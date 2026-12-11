@@ -4012,6 +4012,30 @@ impl HwpDocument {
         .map_err(|e| e.into())
     }
 
+    /// `getCursorRectOnLine` 의 셀 경로판 (표 안의 표 칸).
+    ///
+    /// `at_end=false` 이면 lineIndex 줄의 시작, `at_end=true` 이면 그 줄의 끝을 반환한다.
+    /// path_json 은 `getCursorRectByPath` 와 같다. 한 단계 경로는 `getCursorRectOnLine` 의 셀
+    /// 호출과 같다.
+    #[wasm_bindgen(js_name = getCursorRectOnLineByPath)]
+    pub fn get_cursor_rect_on_line_by_path(
+        &self,
+        section_idx: u32,
+        parent_para_idx: u32,
+        path_json: &str,
+        line_index: u32,
+        at_end: bool,
+    ) -> Result<String, JsValue> {
+        self.get_cursor_rect_on_line_by_path_native(
+            section_idx as usize,
+            parent_para_idx as usize,
+            path_json,
+            line_index as usize,
+            at_end,
+        )
+        .map_err(|e| e.into())
+    }
+
     /// 페이지 좌표에서 문서 위치를 찾는다.
     ///
     /// 반환: JSON `{"sectionIndex":N,"paragraphIndex":N,"charOffset":N}`
@@ -4328,6 +4352,28 @@ impl HwpDocument {
             control_idx as usize,
             cell_idx as usize,
             cell_para_idx as usize,
+            char_offset as usize,
+        )
+        .map_err(|e| e.into())
+    }
+
+    /// 셀 경로가 가리키는 문단의 줄 정보를 반환한다 (표 안의 표 칸).
+    ///
+    /// path_json: `[{"controlIndex":N,"cellIndex":N,"cellParaIndex":N}, ...]`
+    /// 반환: JSON `{"lineIndex":N,"lineCount":N,"charStart":N,"charEnd":N}` — `getLineInfoInCell` 과
+    /// 같은 모양. 한 단계 경로는 `getLineInfoInCell` 과 같다.
+    #[wasm_bindgen(js_name = getLineInfoInCellByPath)]
+    pub fn get_line_info_in_cell_by_path(
+        &self,
+        section_idx: u32,
+        parent_para_idx: u32,
+        path_json: &str,
+        char_offset: u32,
+    ) -> Result<String, JsValue> {
+        self.get_line_info_in_cell_by_path_native(
+            section_idx as usize,
+            parent_para_idx as usize,
+            path_json,
             char_offset as usize,
         )
         .map_err(|e| e.into())

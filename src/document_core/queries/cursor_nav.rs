@@ -260,6 +260,34 @@ impl DocumentCore {
         Self::compute_line_info(para, char_offset)
     }
 
+    /// 셀 경로가 가리키는 문단의 줄 정보를 반환한다 (표 안의 표 칸).
+    ///
+    /// 평면 [`Self::get_line_info_in_cell_native`] 는 바깥 칸 문단만 지목할 수 있다. 한 단계
+    /// 경로(머리말·꼬리말 제외)는 평면 호출과 같다.
+    pub fn get_line_info_in_cell_by_path_native(
+        &self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        path_json: &str,
+        char_offset: usize,
+    ) -> Result<String, HwpError> {
+        let path = Self::parse_cell_path(path_json)?;
+        if let [(control, cell, cell_para)] = path[..] {
+            if !self.is_header_footer_control(section_idx, parent_para_idx, control) {
+                return self.get_line_info_in_cell_native(
+                    section_idx,
+                    parent_para_idx,
+                    control,
+                    cell,
+                    cell_para,
+                    char_offset,
+                );
+            }
+        }
+        let para = self.resolve_paragraph_by_path(section_idx, parent_para_idx, &path)?;
+        Self::compute_line_info(para, char_offset)
+    }
+
     /// 문단의 line_segs에서 charOffset이 속한 줄 정보를 계산한다 (JSON 반환).
     pub(crate) fn compute_line_info(
         para: &crate::model::paragraph::Paragraph,
@@ -570,6 +598,76 @@ impl DocumentCore {
                 target_range.0
             };
             self.get_cursor_rect_values(sec, para, fallback_offset, cell_ctx)?
+        };
+
+        Ok(format!(
+            "{{\"pageIndex\":{},\"x\":{:.1},\"y\":{:.1},\"height\":{:.1}}}",
+            page_idx, x, y, height
+        ))
+    }
+
+    /// [`Self::get_cursor_rect_on_line_native`] 의 셀 경로판 (표 안의 표 칸).
+    ///
+    /// 줄 경계 자리는 앞 줄 끝과 다음 줄 처음을 함께 뜻하므로, 자리만 받는
+    /// `getCursorRectByPath` 로는 Home(다음 줄 처음)을 그릴 수 없다. 평면판처럼 그 줄의
+    /// 글 조각에서 맨 앞(맨 끝) 캐럿을 고르되, 렌더 노드는 전체 경로로 맞춘다.
+    /// 한 단계 경로(머리말·꼬리말 제외)는 평면 호출과 같다.
+    pub fn get_cursor_rect_on_line_by_path_native(
+        &self,
+        sec: usize,
+        parent_para_idx: usize,
+        path_json: &str,
+        line_index: usize,
+        at_end: bool,
+    ) -> Result<String, HwpError> {
+        let path = Self::parse_cell_path(path_json)?;
+        if let [(control, cell, cell_para)] = path[..] {
+            if !self.is_header_footer_control(sec, parent_para_idx, control) {
+                return self.get_cursor_rect_on_line_native(
+                    sec,
+                    parent_para_idx,
+                    line_index,
+                    at_end,
+                    Some((parent_para_idx, control, cell, cell_para)),
+                );
+            }
+        }
+        let current_para = self.resolve_paragraph_by_path(sec, parent_para_idx, &path)?;
+        let line_count = Self::build_line_char_starts(current_para).len().max(1);
+        let target_line = line_index.min(line_count - 1);
+        let target_range = Self::get_line_char_range(current_para, target_line);
+        let preferred_x = if at_end { 1.0e12 } else { -1.0e12 };
+        let (control, cell, cell_para) = path[0];
+        let hit = self.find_cursor_hit_at_x_on_line_in(
+            sec,
+            parent_para_idx,
+            Some((parent_para_idx, control, cell, cell_para)),
+            Some(&path),
+            target_range,
+            preferred_x,
+        )?;
+
+        let (page_idx, x, y, height) = if let Some((p, x, y, h)) = hit.rect {
+            (p, x, y, h)
+        } else {
+            let fallback_offset = if at_end {
+                target_range.1
+            } else {
+                target_range.0
+            };
+            let json = self.get_cursor_rect_by_path_native(
+                sec,
+                parent_para_idx,
+                path_json,
+                fallback_offset,
+            )?;
+            use super::super::helpers::json_f64;
+            (
+                json_f64(&json, "pageIndex").unwrap_or(0.0) as u32,
+                json_f64(&json, "x").unwrap_or(0.0),
+                json_f64(&json, "y").unwrap_or(0.0),
+                json_f64(&json, "height").unwrap_or(0.0),
+            )
         };
 
         Ok(format!(
@@ -1114,6 +1212,21 @@ impl DocumentCore {
         char_range: (usize, usize),
         preferred_x: f64,
     ) -> Result<LineCursorHit, HwpError> {
+        self.find_cursor_hit_at_x_on_line_in(sec, para, cell_ctx, None, char_range, preferred_x)
+    }
+
+    /// [`Self::find_cursor_hit_at_x_on_line`] 에 셀 경로를 더한 판. `cell_path` 가 있으면
+    /// 문단은 그 경로로 찾고, 렌더 노드는 전체 경로가 같은 것만 고른다(표 안의 표 칸).
+    /// 이때 `cell_ctx` 는 쪽을 찾는 바깥 칸(경로 첫 단계)이다.
+    fn find_cursor_hit_at_x_on_line_in(
+        &self,
+        sec: usize,
+        para: usize,
+        cell_ctx: Option<(usize, usize, usize, usize)>,
+        cell_path: Option<&[(usize, usize, usize)]>,
+        char_range: (usize, usize),
+        preferred_x: f64,
+    ) -> Result<LineCursorHit, HwpError> {
         use crate::renderer::render_tree::{RenderNode, RenderNodeType};
 
         // 해당 문단이 포함된 페이지의 렌더 트리 빌드
@@ -1148,8 +1261,13 @@ impl DocumentCore {
             sec: usize,
             para: usize,
             cell_ctx: Option<(usize, usize, usize, usize)>,
+            cell_path: Option<&[(usize, usize, usize)]>,
         ) -> bool {
-            if let Some((ppi, ci, cei, cpi)) = cell_ctx {
+            if let (Some((ppi, ..)), Some(path)) = (cell_ctx, cell_path) {
+                let cpi = path.last().map_or(0, |entry| entry.2);
+                node_sec == Some(sec)
+                    && node_cell_ctx.is_some_and(|ctx| path_cell_ctx_matches(ctx, ppi, path, cpi))
+            } else if let Some((ppi, ci, cei, cpi)) = cell_ctx {
                 node_sec == Some(sec)
                     && node_cell_ctx.as_ref().map_or(false, |ctx| {
                         ctx.parent_para_index == ppi
@@ -1174,6 +1292,7 @@ impl DocumentCore {
             sec: usize,
             para: usize,
             cell_ctx: Option<(usize, usize, usize, usize)>,
+            cell_path: Option<&[(usize, usize, usize)]>,
             char_range: (usize, usize),
             result: &mut Vec<RunMatch>,
         ) {
@@ -1185,6 +1304,7 @@ impl DocumentCore {
                     sec,
                     para,
                     cell_ctx,
+                    cell_path,
                 );
                 // 번호/글머리표 TextRun (char_start: None)은 건너뛴다
                 if let (true, Some(cs)) = (matches, tr.char_start) {
@@ -1204,7 +1324,7 @@ impl DocumentCore {
                 }
             }
             for child in &node.children {
-                collect_matching_runs(child, sec, para, cell_ctx, char_range, result);
+                collect_matching_runs(child, sec, para, cell_ctx, cell_path, char_range, result);
             }
         }
 
@@ -1213,6 +1333,7 @@ impl DocumentCore {
             sec: usize,
             para: usize,
             cell_ctx: Option<(usize, usize, usize, usize)>,
+            cell_path: Option<&[(usize, usize, usize)]>,
             char_range: (usize, usize),
             control_positions: &[usize],
             caret_inline_controls: &[bool],
@@ -1227,6 +1348,7 @@ impl DocumentCore {
                     sec,
                     para,
                     cell_ctx,
+                    cell_path,
                 );
                 if matches {
                     if let Some(ci) = img.control_index {
@@ -1267,6 +1389,7 @@ impl DocumentCore {
                     sec,
                     para,
                     cell_ctx,
+                    cell_path,
                     char_range,
                     control_positions,
                     caret_inline_controls,
@@ -1276,8 +1399,11 @@ impl DocumentCore {
             }
         }
 
-        let (control_positions, caret_inline_controls) = self
-            .resolve_paragraph(sec, para, cell_ctx)
+        let resolved = match cell_path {
+            Some(path) => self.resolve_paragraph_by_path(sec, para, path),
+            None => self.resolve_paragraph(sec, para, cell_ctx),
+        };
+        let (control_positions, caret_inline_controls) = resolved
             .map(|para| {
                 (
                     find_logical_control_positions(para),
@@ -1293,13 +1419,16 @@ impl DocumentCore {
         for &page_num in &pages {
             let tree = self.build_page_tree(page_num)?;
             let mut runs = Vec::new();
-            collect_matching_runs(&tree.root, sec, para, cell_ctx, char_range, &mut runs);
+            collect_matching_runs(
+                &tree.root, sec, para, cell_ctx, cell_path, char_range, &mut runs,
+            );
             let mut candidates = Vec::new();
             collect_image_candidates(
                 &tree.root,
                 sec,
                 para,
                 cell_ctx,
+                cell_path,
                 char_range,
                 &control_positions,
                 &caret_inline_controls,
