@@ -5161,6 +5161,47 @@ impl DocumentCore {
         )))
     }
 
+    /// 표 셀(중첩 표 포함) 문단에 단 나누기를 넣는다 (셀 안 Ctrl+Shift+Enter, #9747).
+    ///
+    /// 한/글 2022는 셀 문단을 캐럿 자리에서 둘로 나누고 뒤 문단에 단 나누기
+    /// (HWPX `columnBreak="1"`)를 둔다. 분할은 `split_paragraph_in_cell_by_path`를 그대로
+    /// 쓰고, 뒤 문단의 나누기 값은 본문 `insert_column_break_native`와 같다.
+    /// `path`는 `...ByPath` API의 셀 경로이고 마지막 단계 문단이 나눌 문단이다.
+    /// 반환: JSON `{"ok":true,"cellParaIndex":N,"charOffset":0}`
+    pub fn insert_column_break_by_path_native(
+        &mut self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        path: &[(usize, usize, usize)],
+        char_offset: usize,
+    ) -> Result<String, HwpError> {
+        use crate::model::paragraph::ColumnBreakType;
+
+        let result = self.split_paragraph_in_cell_by_path(
+            section_idx,
+            parent_para_idx,
+            path,
+            char_offset,
+            None,
+        )?;
+        // 분할이 성공했으면 경로는 비어 있지 않다.
+        let new_cell_para_idx = path.last().map_or(0, |&(_, _, cpi)| cpi + 1);
+        let new_para = self
+            .get_cell_paragraphs_mut_by_path(section_idx, parent_para_idx, path)?
+            .get_mut(new_cell_para_idx)
+            .ok_or_else(|| HwpError::RenderError("셀문단 범위 초과".to_string()))?;
+        new_para.column_type = ColumnBreakType::Column;
+        new_para.raw_break_type = 0x08;
+
+        // 분할 뒤 바뀐 나누기 값을 조판에 반영한다.
+        self.mark_cell_control_dirty(section_idx, parent_para_idx, path[0].0);
+        self.document.sections[section_idx].raw_stream = None;
+        self.mark_section_dirty(section_idx);
+        self.paginate_if_needed();
+        self.invalidate_page_tree_cache();
+        Ok(result)
+    }
+
     /// 다단 설정 변경
     ///
     /// 구역의 초기 ColumnDef 컨트롤을 찾아 수정한다.

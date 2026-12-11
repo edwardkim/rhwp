@@ -5,7 +5,7 @@ import { PageBorderDialog } from '@/ui/page-border-dialog';
 import { SectionSettingsDialog } from '@/ui/section-settings-dialog';
 import { ColumnSettingsDialog } from '@/ui/column-settings-dialog';
 import { NewNumberDialog } from '@/ui/new-number-dialog';
-import { InsertFieldInHeaderFooterCommand } from '@/engine/command';
+import { InsertFieldInHeaderFooterCommand, cellParagraphPosition, cellPathForEdit } from '@/engine/command';
 import { emitHeaderFooterModeChanged } from '@/engine/header-footer-mode';
 
 import { t } from '../../i18n/index.ts';
@@ -344,18 +344,25 @@ export const pageCommands: CommandDef[] = [
     id: 'page:new-page-num',
     opensDialog: true,
     label: t('command.page.newPageNum.label'),
-    canExecute: (ctx) => ctx.hasDocument && !ctx.inTable,
+    // [#9747] 한/글은 표 셀 안에서도 새 번호를 넣는다(그 셀 문단의 캐럿 자리).
+    canExecute: (ctx) => ctx.hasDocument,
     execute(services) {
       const ih = services.getInputHandler();
       if (!ih) return;
       const cursor = (ih as any).cursor;
       if (!cursor) return;
-      const pos = cursor.getPosition();
+      const pos = cursor.getPosition() as DocumentPosition;
+      // 글상자 안은 한/글 동작을 확인하지 않아 종전처럼 열지 않는다.
+      if (pos.isTextBox) return;
       const wasm = services.wasm;
       const eventBus = services.eventBus;
       if (!wasm || !eventBus) return;
+      const inCell = pos.parentParaIndex !== undefined;
       const dlg = new NewNumberDialog(wasm, eventBus, {
-        sec: pos.sectionIndex, para: pos.paragraphIndex, offset: pos.charOffset,
+        sec: pos.sectionIndex,
+        para: inCell ? pos.parentParaIndex! : pos.paragraphIndex,
+        offset: pos.charOffset,
+        cellPath: inCell ? cellPathForEdit(pos) : undefined,
       }, services);
       dlg.show();
     },
@@ -514,7 +521,31 @@ export const pageCommands: CommandDef[] = [
     execute(services) {
       const ih = services.getInputHandler();
       if (!ih) return;
-      const pos = ih.getPosition();
+      const pos = ih.getCursorPosition();
+      // [#9747] 셀 안의 paragraphIndex 는 셀 문단 번호라 본문 API 에 넘기면 엉뚱한 본문 문단이
+      // 나뉜다. 표 셀(중첩 포함)은 한/글처럼 그 셀 문단을 나누는 경로 API 를 쓴다.
+      // 글상자 안의 단 나누기는 한/글 동작을 확인하지 않아 이 명령에서 다루지 않는다.
+      if (pos.parentParaIndex !== undefined) {
+        if (pos.isTextBox) return;
+        try {
+          const cellPath = cellPathForEdit(pos);
+          ih.executeOperation({
+            kind: 'snapshot',
+            operationType: 'columnBreak',
+            operation: (wasm) => {
+              const result = JSON.parse(wasm.insertColumnBreakByPath(
+                pos.sectionIndex, pos.parentParaIndex!, JSON.stringify(cellPath), pos.charOffset,
+              ));
+              if (!result.ok) return pos;
+              return cellParagraphPosition(pos, result.cellParaIndex, result.charOffset ?? 0);
+            },
+            meta: { actionId: 'page:column-break', domain: 'page', refresh: 'full', dirtyScope: 'document' },
+          });
+        } catch (err) {
+          console.warn('[page:column-break] 셀 단 나누기 실패:', err);
+        }
+        return;
+      }
       try {
         ih.executeOperation({
           kind: 'snapshot',
