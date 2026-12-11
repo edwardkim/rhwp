@@ -146,6 +146,15 @@ fn parse_cell_path_arg(cell_path_json: &str) -> Result<Vec<(usize, usize, usize)
     }
 }
 
+/// `moveTableCellEdge[ByPath]`의 `axis` 인자: `"width"`(오른쪽 경계) 또는 `"height"`(아래 경계).
+fn cell_edge_axis(axis: &str) -> Result<crate::model::table::CellSizeAxis, JsValue> {
+    match axis {
+        "width" => Ok(crate::model::table::CellSizeAxis::Width),
+        "height" => Ok(crate::model::table::CellSizeAxis::Height),
+        _ => Err(JsValue::from_str("axis는 width 또는 height입니다")),
+    }
+}
+
 #[cfg(any(target_arch = "wasm32", test))]
 const MAX_CANVAS_DIMENSION: f64 = 16_384.0;
 
@@ -4536,6 +4545,42 @@ impl HwpDocument {
             control_idx as usize,
             (start_row, start_col, end_row, end_col),
             axis,
+        )
+        .map_err(|e| e.into())
+    }
+
+    /// 셀 블록의 현재 칸 오른쪽(아래) 경계를 블록이 덮는 행(열)에서만 옮긴다 (한/글 셀 블록 +
+    /// Shift+방향키: 고른 칸만 크기를 바꾸고 표 크기는 그대로).
+    ///
+    /// `axis`가 `"width"`면 `cell_idx` 칸의 오른쪽 경계를 `block_start..=block_end` 행에서,
+    /// `"height"`면 아래 경계를 그 범위의 열에서 `delta`(HWPUNIT, 오른쪽·아래가 +)만큼 옮긴다.
+    /// 경계에 닿은 이웃 칸이 그만큼 줄거나 늘고, 블록 밖 행(열)의 경계는 제자리에 남아 표 격자를
+    /// 다시 나눈다. 줄어드는 칸은 내용 높이(너비는 최소 칸 크기)까지만 줄인다.
+    /// 반환: JSON `{"ok":true,"changed":false}`(마지막 열·행이거나 더 옮길 수 없음, 문서 그대로) 또는
+    /// `{"ok":true,"changed":true,"rowCount":N,"colCount":M,"cellMap":[..]}` —
+    /// `cellMap[옛 칸 번호]`는 새 칸 번호다.
+    #[wasm_bindgen(js_name = moveTableCellEdge)]
+    #[allow(clippy::too_many_arguments)]
+    pub fn move_table_cell_edge(
+        &mut self,
+        section_idx: u32,
+        parent_para_idx: u32,
+        control_idx: u32,
+        cell_idx: u32,
+        block_start: u16,
+        block_end: u16,
+        axis: &str,
+        delta: i32,
+    ) -> Result<String, JsValue> {
+        let axis = cell_edge_axis(axis)?;
+        self.move_table_cell_edge_native(
+            section_idx as usize,
+            parent_para_idx as usize,
+            control_idx as usize,
+            cell_idx as usize,
+            (block_start, block_end),
+            axis,
+            delta,
         )
         .map_err(|e| e.into())
     }
