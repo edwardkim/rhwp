@@ -14,6 +14,27 @@
 /// 단일선(및 파선 등 shape 0~6, 11)의 기준선 아래 오프셋 비율 (em).
 pub(crate) const UNDERLINE_BASELINE_RATIO: f64 = 0.17;
 
+/// 글자의 하강 높이(em). 단일선 위치 0.17em은 이 하강 끝(0.15em)에 굵기 0.04em의
+/// 절반을 더한 값이다.
+const UNDERLINE_TEXT_DESCENT_RATIO: f64 = 0.15;
+
+/// [#10202] 같은 글줄에 글자처럼 취급 개체가 놓여 기준선 아래로 글자보다 더 내려가면,
+/// 한컴은 그 줄의 아래 밑줄을 개체 아래 끝으로 내린다. 단일선·다중선·일점쇄선이
+/// 같은 이동량을 소비한다(한컴 2024 Print 실측: 그림과 같은 줄의 글자 밑줄이 그림
+/// 아래 끝 y=826.30px에 윗변을 두고 그려짐, 글자 기준선 814.95px).
+pub(crate) fn bottom_underline_shift(style: &super::TextStyle, font_size: f64) -> f64 {
+    style
+        .underline_line_descent
+        .filter(|descent| descent.is_finite())
+        .map(|descent| (descent - font_size * UNDERLINE_TEXT_DESCENT_RATIO).max(0.0))
+        .unwrap_or(0.0)
+}
+
+/// 아래 단일선의 기준선 아래 오프셋(px).
+pub(crate) fn bottom_underline_offset(style: &super::TextStyle, font_size: f64) -> f64 {
+    font_size * UNDERLINE_BASELINE_RATIO + bottom_underline_shift(style, font_size)
+}
+
 /// 밑줄 다중선(shape 7~10)의 (기준선 아래 오프셋 em, 선 굵기 em) 목록.
 ///
 /// 한글 2022 실측 (15pt/24pt 프로브, PDF 드로잉 좌표):
@@ -161,7 +182,7 @@ pub(crate) fn underline_geometry(
             .filter(|phase| phase.is_finite())
             .unwrap_or(0.0),
         strokes: vec![DecorationStroke {
-            offset: font_size * UNDERLINE_BASELINE_RATIO,
+            offset: bottom_underline_offset(style, font_size),
             width: font_size * 0.04,
             dash: vec![scale * 20.0, gap, dot, gap],
         }],

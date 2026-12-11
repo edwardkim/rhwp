@@ -1077,7 +1077,12 @@ impl SkiaTextReplay<'_> {
                             for (dy_em, width_em) in multi_lines {
                                 lines.styled(
                                     start_x,
-                                    y as f32 + font_size * *dy_em as f32,
+                                    y as f32
+                                        + font_size * *dy_em as f32
+                                        + crate::renderer::text_decoration::bottom_underline_shift(
+                                            style,
+                                            font_size as f64,
+                                        ) as f32,
                                     end_x,
                                     color,
                                     (font_size * *width_em as f32).max(0.3),
@@ -1086,13 +1091,15 @@ impl SkiaTextReplay<'_> {
                                 );
                             }
                         } else {
-                            let line_y = match style.underline {
-                                UnderlineType::Top => y as f32 - font_size + 1.0,
-                                _ => y as f32
-                                    + font_size
-                                        * crate::renderer::text_decoration::UNDERLINE_BASELINE_RATIO
-                                            as f32,
-                            };
+                            let line_y =
+                                match style.underline {
+                                    UnderlineType::Top => y as f32 - font_size + 1.0,
+                                    _ => y as f32
+                                        + crate::renderer::text_decoration::bottom_underline_offset(
+                                            style,
+                                            font_size as f64,
+                                        ) as f32,
+                                };
                             lines.shape(start_x, line_y, end_x, color, style.underline_shape);
                         }
                     }
