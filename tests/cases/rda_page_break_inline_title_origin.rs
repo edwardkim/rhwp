@@ -185,3 +185,14 @@ fn a_wrapped_title_shape_moves_its_continuation_to_the_following_page() {
     assert!(line_with_text(&title_page.root, continuation).is_none());
     assert!(line_with_text(&next_page.root, continuation).is_some());
 }
+
+#[test]
+fn terminal_inline_title_keeps_its_render_geometry_after_hwpx_save() {
+    use rhwp::diagnostics::render_geom_diff::{roundtrip_geom, Via};
+
+    let geometry = roundtrip_geom(&rda_document_bytes(), Via::Hwpx).unwrap();
+    assert_eq!(geometry.page_count_a, 63);
+    assert_eq!(geometry.page_count_b, geometry.page_count_a);
+    assert!(!geometry.any_structure_mismatch());
+    assert_eq!(geometry.max_disp, 0.0);
+}

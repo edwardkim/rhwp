@@ -674,7 +674,7 @@ fn sweep_paragraph(base: &str, a: &Paragraph, b: &Paragraph, out: &mut Divergenc
         layout_space_metrics: _,
         hwp3_saved_space_corrections: _,
         layout_object_projection: _,
-        layout_revalidated_terminal_inline_shape: _,
+        source_terminal_inline_shape_line: _,
         layout_float_band: _,
         layout_cell_grid: _,
         layout_field_values: _,

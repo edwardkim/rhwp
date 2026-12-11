@@ -52,8 +52,12 @@ pub(crate) fn reflow_overfull_terminal_inline_shape(
     if !matches!(rows.as_slice(), [_, last] if last.text_start == shape_start) {
         return false;
     }
+    let mut source_line = stored.clone();
+    if let Some([source_vertical_pos]) = para.source_line_seg_vertical_pos.as_deref() {
+        source_line.vertical_pos = *source_vertical_pos;
+    }
     para.replace_line_segs_with_space_metrics(rows, frame.project_space_metrics());
-    para.layout_revalidated_terminal_inline_shape = true;
+    para.source_terminal_inline_shape_line = Some(Box::new(source_line));
     true
 }
 

@@ -82,10 +82,10 @@ pub struct Paragraph {
     /// 재조판 입력을 무효화하거나 줄을 교체하면 지우며, 직렬화하지 않는다.
     #[serde(skip_serializing)]
     pub layout_object_projection: bool,
-    /// The saved body row was checked in its frame and gained a shape-only continuation.
-    /// The continuation advances the rebuilt body axis. This provenance never goes on disk.
+    /// Saved row before reflow split a terminal inline shape onto its own line.
+    /// Layout uses the rebuilt rows, while saving retains this source row.
     #[serde(skip)]
-    pub layout_revalidated_terminal_inline_shape: bool,
+    pub source_terminal_inline_shape_line: Option<Box<LineSeg>>,
     /// [#8399] 어울림 밴드 소유자(`layout_picture_band`)가 개체 바깥 상자로 확정한 줄 기하.
     /// 합성 줄(구현 태그)이라도 이 줄의 cs/sw 가 줄 상자다 — 밴드 없는 프레임이 다시 채우지 않는다.
     /// 줄을 교체하거나 재조판 입력을 무효화하면 지우며, 직렬화하지 않는다.
@@ -996,6 +996,9 @@ impl Paragraph {
     /// cannot disagree about where source state ends.
     #[inline]
     pub fn serializable_line_segs(&self) -> &[LineSeg] {
+        if let Some(source) = self.source_terminal_inline_shape_line.as_deref() {
+            return std::slice::from_ref(source);
+        }
         let source_len = self
             .line_segs
             .len()
@@ -1030,7 +1033,7 @@ impl Paragraph {
         self.layout_stored_first_origin = None;
         self.hwp3_saved_space_corrections.clear();
         self.layout_object_projection = false;
-        self.layout_revalidated_terminal_inline_shape = false;
+        self.source_terminal_inline_shape_line = None;
         self.layout_float_band = false;
         self.layout_field_values.clear();
     }
@@ -1069,7 +1072,7 @@ impl Paragraph {
         self.line_segs = line_segs;
         self.hwp3_saved_space_corrections.clear();
         self.layout_object_projection = false;
-        self.layout_revalidated_terminal_inline_shape = false;
+        self.source_terminal_inline_shape_line = None;
         self.layout_float_band = false;
         self.layout_space_metrics.clear();
         // A fresh vector has no renderer-appended suffix and cannot reuse a
@@ -2578,7 +2581,7 @@ impl Paragraph {
     /// 문단의 원래 값을 되돌려야 한다 (Task #2342).
     pub fn split_at(&mut self, char_offset: usize) -> Paragraph {
         self.layout_object_projection = false;
-        self.layout_revalidated_terminal_inline_shape = false;
+        self.source_terminal_inline_shape_line = None;
         self.layout_float_band = false;
         let control_positions = self.split_logical_control_positions();
         let split_pos = self.split_text_pos_for_logical_offset(char_offset, &control_positions);
@@ -3023,7 +3026,7 @@ impl Paragraph {
             layout_space_metrics: Vec::new(),
             hwp3_saved_space_corrections: Vec::new(),
             layout_object_projection: false,
-            layout_revalidated_terminal_inline_shape: false,
+            source_terminal_inline_shape_line: None,
             layout_float_band: false,
             layout_field_values: Vec::new(),
             // 분리된 문단의 줄은 새로 계산된 것이라 조판 전용 보강 줄이 없다 (#4677).

@@ -3058,7 +3058,7 @@ impl HeightCursor {
             // can account for its advance on the same page without rebasing the ladder.
             let follows_revalidated_inline_row = is_page_path
                 && !self.session_edited
-                && prev_para.layout_revalidated_terminal_inline_shape
+                && prev_para.source_terminal_inline_shape_line.is_some()
                 && item_para == prev_pi + 1
                 && result - y_offset
                     <= hwpunit_to_px(seg.line_height.saturating_add(seg.line_spacing), self.dpi)

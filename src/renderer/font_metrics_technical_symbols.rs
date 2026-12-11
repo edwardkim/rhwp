@@ -269,10 +269,10 @@ pub(crate) fn verified_program_glyph_width(metric: &FontMetric, ch: char) -> Opt
         ("HYGothic-Medium", 1024, false, false, 8220 | 8221) => Some(1024),
         // H2hdrM의 한컴 2020·2024 PDF에 공통으로 실린 1024-em 프로그램의 hmtx.
         // 기존 폭 표와 다른, 두 프로그램에서 모두 확인된 글자만 보정한다.
+        // KTX 목차의 마침표는 기존 폭에서 독립 인쇄의 첫 점 위치와 맞는다.
         ("HYHeadLine-Medium", 1024, false, false, 0x29) => Some(301),
         ("HYHeadLine-Medium", 1024, false, false, 0x2C) => Some(244),
         ("HYHeadLine-Medium", 1024, false, false, 0x2D) => Some(515),
-        ("HYHeadLine-Medium", 1024, false, false, 0x2E) => Some(248),
         ("HYHeadLine-Medium", 1024, false, false, 0x3A) => Some(271),
         ("HYHeadLine-Medium", 1024, false, false, 0x46) => Some(498),
         ("HYHeadLine-Medium", 1024, false, false, 0x49) => Some(297),
