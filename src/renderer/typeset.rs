@@ -9381,6 +9381,92 @@ mod tests {
     }
 
     #[test]
+    fn page_display_controls_preserve_saved_multiline_fit() {
+        let engine = TypesetEngine::with_default_dpi();
+        let styles = ResolvedStyleSet::default();
+        let page_def = a4_page_def();
+        let col_def = ColumnDef::default();
+        let layout = PageLayoutInfo::from_page_def(&page_def, &col_def, DEFAULT_DPI);
+        let body_height =
+            crate::renderer::px_to_hwpunit(layout.available_body_height(), DEFAULT_DPI);
+        let line_step = 1172;
+        let last_line_height = 1500;
+        let stored_span = 4 * line_step + last_line_height;
+        let first_vpos = body_height - stored_span - 360;
+
+        let lead = Paragraph {
+            text: "lead".to_string(),
+            line_segs: vec![LineSeg {
+                line_height: first_vpos,
+                text_height: first_vpos,
+                ..Default::default()
+            }],
+            ..Default::default()
+        };
+        let tail = Paragraph {
+            text: "one\ntwo\nsix\nten\nend".to_string(),
+            controls: vec![
+                Control::PageHide(Default::default()),
+                Control::Header(Box::default()),
+                Control::PageHide(Default::default()),
+            ],
+            line_segs: (0..5)
+                .map(|index| LineSeg {
+                    text_start: index * 4,
+                    vertical_pos: first_vpos + index as i32 * line_step,
+                    line_height: if index == 0 { 900 } else { last_line_height },
+                    text_height: if index == 4 { last_line_height } else { 900 },
+                    baseline_distance: if index == 4 { 1275 } else { 765 },
+                    line_spacing: if index == 4 { 452 } else { 272 },
+                    tag: LineSeg::TAG_SINGLE_SEGMENT_LINE,
+                    ..Default::default()
+                })
+                .collect(),
+            ..Default::default()
+        };
+        let fit = engine.format_paragraph(&tail, None, &styles, None);
+        assert_eq!(fit.height_for_fit, hwpunit_to_px(stored_span, DEFAULT_DPI));
+        assert!(fit.total_height > fit.height_for_fit);
+
+        let mut edited_tail = tail.clone();
+        edited_tail.invalidate_layout_inputs();
+        let mut reformatted_tail = tail.clone();
+        reformatted_tail.cell_format_vpos_dirty = true;
+        let mut footnoted_tail = tail.clone();
+        footnoted_tail
+            .controls
+            .push(Control::Footnote(Box::default()));
+        for (label, changed_tail) in [
+            ("edited text partition", edited_tail),
+            ("reformatted cell", reformatted_tail),
+            ("body footnote", footnoted_tail),
+        ] {
+            let changed_fit = engine.format_paragraph(&changed_tail, None, &styles, None);
+            assert!(changed_fit.height_for_fit > fit.height_for_fit, "{label}");
+        }
+
+        let result = engine.typeset_section(
+            &[lead, tail],
+            &[],
+            &styles,
+            &page_def,
+            &col_def,
+            0,
+            &[],
+            false,
+            &std::collections::HashSet::new(),
+        );
+        assert_eq!(result.pages.len(), 1);
+        assert!(matches!(
+            result.pages[0].column_contents[0].items.as_slice(),
+            [
+                PageItem::FullParagraph { para_index: 0 },
+                PageItem::FullParagraph { para_index: 1 }
+            ]
+        ));
+    }
+
+    #[test]
     fn page_bottom_empty_paragraph_before_vpos_reset_does_not_create_blank_page() {
         let engine = TypesetEngine::with_default_dpi();
         let styles = ResolvedStyleSet::default();
