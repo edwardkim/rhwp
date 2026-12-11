@@ -402,10 +402,36 @@ pub(crate) fn stored_first_margin_is_page_relative(
     let overlapping_inline_frame = control_only_overlapping_shape_frame(first)
         && !next.stored_text_partition_is_dirty()
         && !next.cell_format_vpos_dirty;
+    // 명시적으로 새 쪽을 여는 본문 제목의 끝 도형이 저장 글줄 안에 들어가면
+    // 도형을 위한 별도 세로 밴드는 없다. 다음 문단이 저장 간격을 완전히 닫을 때
+    // 첫 줄 앞 여백은 쪽 원점부터의 거리다.
+    let inline_title_fits_line = match (first.line_segs.as_slice(), first.controls.as_slice()) {
+        ([line], [Control::Shape(shape)])
+            if first.column_type == crate::model::paragraph::ColumnBreakType::Page
+                && shape.common().treat_as_char
+                && !shape.common().affect_line_spacing
+                && shape.common().vertical_offset == 0
+                && super::composer::shape_caption_for_layout(shape).is_none()
+                && !first.stored_text_partition_is_dirty()
+                && !first.cell_format_vpos_dirty
+                && !next.stored_text_partition_is_dirty()
+                && !next.cell_format_vpos_dirty
+                && complete_margin_step
+                && !first.text.trim().is_empty()
+                && first.control_text_positions()[0] == first.text.chars().count() =>
+        {
+            let frame = i64::from(shape.flow_height_hu())
+                + i64::from(shape.common().margin.top)
+                + i64::from(shape.common().margin.bottom);
+            frame > 0 && frame <= i64::from(line.line_height)
+        }
+        _ => false,
+    };
     let first_vpos_px = hwpunit_to_px(first_seg.vertical_pos, dpi);
     let first_margin_matches = (first_vpos_px - first_before).abs() <= 0.5
         || (overlapping_inline_frame && first_vpos_px > 0.0 && first_vpos_px <= first_before);
     (overlapping_inline_frame
+        || inline_title_fits_line
         || !first.controls.iter().any(
             |control| matches!(control, Control::Shape(shape) if shape.common().treat_as_char),
         ))

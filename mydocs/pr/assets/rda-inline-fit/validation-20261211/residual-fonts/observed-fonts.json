@@ -1,0 +1,218 @@
+{
+  "source": "2baa8a5d61e7557ae9294b12faaac1731038c74a",
+  "method": {
+    "oracle": "MuPDF structured text program names with the independent Hancom 2020 Print",
+    "native": "Skia actual typeface selection records; substitutions are the separate supply plan",
+    "wasm": "Paired Canvas CSS requests and browser CDP platform faces for one matching glyph"
+  },
+  "representative_pages": {
+    "1": {
+      "glyph": "행",
+      "oracle_print_programs_and_occurrences": {
+        "H2hdrM": 1
+      },
+      "native_font_supply_plan": {
+        "HY헤드라인M": "NotoSansKRThin-Bold",
+        "한양신명조": "NotoSansKR-Regular",
+        "한양중고딕": "NotoSansKR-Regular"
+      },
+      "native_actual_typeface_selections": [],
+      "wasm_browser_font_trace": {
+        "glyph": "행",
+        "requests": [
+          {
+            "cssFont": "bold 37.333px __rhwp_intrinsic__HY헤드라인M, __rhwp_ttf__HY헤드라인M, HY헤드라인M, HYHeadLine, \"HYHeadLine M\", HYHeadLine-Medium, \"HCR Dotum\", 함초롬돋움, \"Malgun Gothic\", \"맑은 고딕\", \"Apple SD Gothic Neo\", \"HCR Dotum\", 함초롬돋움, \"Noto Sans KR ExtraLight\", \"Noto Sans KR\", \"Noto Sans CJK KR\", Pretendard, \"HCR Batang\", 함초롬바탕, \"HCR Batang Ext\", \"함초롬바탕 확장\", \"HCR Batang ExtB\", \"함초롬바탕 확장B\", \"RHWP Old Hangul\", \"Segoe UI Emoji\", \"Noto Emoji\", \"Noto Color Emoji\", sans-serif",
+            "faces": [
+              {
+                "familyName": "HCR Dotum",
+                "postScriptName": "HCRDotum",
+                "isCustomFont": true
+              }
+            ]
+          }
+        ]
+      },
+      "native_png_sha256": {
+        "candidate": "93b45139db79f58b96e52329c54d136433c0ff0346da76053fcd2f937c20d11f",
+        "oracle": "05e2f9cdaa5652a9a7e3b6955af0fce5ef9fae18b8ba0a930f7f57b25fe95748"
+      },
+      "wasm_png_sha256": {
+        "candidate": "0902ad97d85807793c123fb7317c4d5e4fb10609dc87ccb1228d46b5a8f696bf",
+        "oracle": "05e2f9cdaa5652a9a7e3b6955af0fce5ef9fae18b8ba0a930f7f57b25fe95748"
+      },
+      "original_crop_px_at_96dpi": [
+        95,
+        352,
+        705,
+        414
+      ]
+    },
+    "9": {
+      "glyph": "민",
+      "oracle_print_programs_and_occurrences": {
+        "H2hdrM": 1,
+        "T7": 3,
+        "T8": 2,
+        "T9": 1
+      },
+      "native_font_supply_plan": {
+        "HY헤드라인M": "NotoSansKRThin-Bold",
+        "한양신명조": "NotoSansKR-Regular",
+        "한양중고딕": "NotoSansKR-Regular"
+      },
+      "native_actual_typeface_selections": [
+        {
+          "bold": true,
+          "italic": false,
+          "requested": "NotoSansKRThin-Bold",
+          "resolved": "Noto Sans KR",
+          "source": "custom"
+        }
+      ],
+      "wasm_browser_font_trace": {
+        "glyph": "민",
+        "requests": [
+          {
+            "cssFont": "17.333px 한양신명조, \"HY Sinmyeongjo\", HYSinMyeongJo, HY신명조, HYSinMyeongJo-Medium, \"Haansoft Batang\", Batang, 바탕, \"Nanum Myeongjo\", AppleMyungjo, \"Noto Serif KR\", \"Noto Serif CJK KR\", \"HCR Batang\", 함초롬바탕, \"HCR Batang Ext\", \"함초롬바탕 확장\", \"HCR Batang ExtB\", \"함초롬바탕 확장B\", \"RHWP Old Hangul\", \"Segoe UI Emoji\", \"Noto Emoji\", \"Noto Color Emoji\", serif",
+            "faces": [
+              {
+                "familyName": "Noto Serif CJK KR",
+                "postScriptName": "NotoSerifCJKkr-Regular",
+                "isCustomFont": true
+              }
+            ]
+          },
+          {
+            "cssFont": "17.333px 한양중고딕, \"HY Junggothic\", HY중고딕, HYGothic, HYGothic-Medium, \"HCR Dotum\", 함초롬돋움, \"Malgun Gothic\", \"맑은 고딕\", \"Apple SD Gothic Neo\", \"HCR Dotum\", 함초롬돋움, \"Noto Sans KR ExtraLight\", \"Noto Sans KR\", \"Noto Sans CJK KR\", Pretendard, \"HCR Batang\", 함초롬바탕, \"HCR Batang Ext\", \"함초롬바탕 확장\", \"HCR Batang ExtB\", \"함초롬바탕 확장B\", \"RHWP Old Hangul\", \"Segoe UI Emoji\", \"Noto Emoji\", \"Noto Color Emoji\", sans-serif",
+            "faces": [
+              {
+                "familyName": "HCR Dotum",
+                "postScriptName": "HCRDotum",
+                "isCustomFont": true
+              }
+            ]
+          },
+          {
+            "cssFont": "20px 한양신명조, \"HY Sinmyeongjo\", HYSinMyeongJo, HY신명조, HYSinMyeongJo-Medium, \"Haansoft Batang\", Batang, 바탕, \"Nanum Myeongjo\", AppleMyungjo, \"Noto Serif KR\", \"Noto Serif CJK KR\", \"HCR Batang\", 함초롬바탕, \"HCR Batang Ext\", \"함초롬바탕 확장\", \"HCR Batang ExtB\", \"함초롬바탕 확장B\", \"RHWP Old Hangul\", \"Segoe UI Emoji\", \"Noto Emoji\", \"Noto Color Emoji\", serif",
+            "faces": [
+              {
+                "familyName": "Noto Serif CJK KR",
+                "postScriptName": "NotoSerifCJKkr-Regular",
+                "isCustomFont": true
+              }
+            ]
+          },
+          {
+            "cssFont": "21.333px __rhwp_ttf__HY헤드라인M, HY헤드라인M, HYHeadLine, \"HYHeadLine M\", HYHeadLine-Medium, \"HCR Dotum\", 함초롬돋움, \"Malgun Gothic\", \"맑은 고딕\", \"Apple SD Gothic Neo\", \"HCR Dotum\", 함초롬돋움, \"Noto Sans KR ExtraLight\", \"Noto Sans KR\", \"Noto Sans CJK KR\", Pretendard, \"HCR Batang\", 함초롬바탕, \"HCR Batang Ext\", \"함초롬바탕 확장\", \"HCR Batang ExtB\", \"함초롬바탕 확장B\", \"RHWP Old Hangul\", \"Segoe UI Emoji\", \"Noto Emoji\", \"Noto Color Emoji\", sans-serif",
+            "faces": [
+              {
+                "familyName": "HCR Dotum",
+                "postScriptName": "HCRDotum",
+                "isCustomFont": true
+              }
+            ]
+          }
+        ]
+      },
+      "native_png_sha256": {
+        "candidate": "d5a8c86b7f43bc1415cebed3ae3a17598598ed00d468b7ebebe1cd80dabae4c5",
+        "oracle": "6caf12a000eec9605a45cf0c7cdd7a5a824d30bed53055d1732d652db29a4153"
+      },
+      "wasm_png_sha256": {
+        "candidate": "22b62539eab4da9209f46aaf6382c5633569394afaff5c452062c8993e6854d6",
+        "oracle": "6caf12a000eec9605a45cf0c7cdd7a5a824d30bed53055d1732d652db29a4153"
+      },
+      "original_crop_px_at_96dpi": [
+        90,
+        98,
+        398,
+        136
+      ]
+    },
+    "13": {
+      "glyph": "영",
+      "oracle_print_programs_and_occurrences": {
+        "H2hdrM": 2,
+        "T8": 3,
+        "T9": 1
+      },
+      "native_font_supply_plan": {
+        "HY헤드라인M": "NotoSansKRThin-Bold",
+        "한양신명조": "NotoSansKR-Regular",
+        "한양중고딕": "NotoSansKR-Regular"
+      },
+      "native_actual_typeface_selections": [
+        {
+          "bold": true,
+          "italic": false,
+          "requested": "NotoSansKRThin-Bold",
+          "resolved": "HCR Batang",
+          "source": "custom"
+        },
+        {
+          "bold": false,
+          "italic": false,
+          "requested": "Pretendard-Regular",
+          "resolved": "HCR Batang",
+          "source": "custom"
+        },
+        {
+          "bold": false,
+          "italic": false,
+          "requested": "Pretendard-Regular",
+          "resolved": "Pretendard",
+          "source": "custom"
+        }
+      ],
+      "wasm_browser_font_trace": {
+        "glyph": "영",
+        "requests": [
+          {
+            "cssFont": "17.333px 한양중고딕, \"HY Junggothic\", HY중고딕, HYGothic, HYGothic-Medium, \"HCR Dotum\", 함초롬돋움, \"Malgun Gothic\", \"맑은 고딕\", \"Apple SD Gothic Neo\", \"HCR Dotum\", 함초롬돋움, \"Noto Sans KR ExtraLight\", \"Noto Sans KR\", \"Noto Sans CJK KR\", Pretendard, \"HCR Batang\", 함초롬바탕, \"HCR Batang Ext\", \"함초롬바탕 확장\", \"HCR Batang ExtB\", \"함초롬바탕 확장B\", \"RHWP Old Hangul\", \"Segoe UI Emoji\", \"Noto Emoji\", \"Noto Color Emoji\", sans-serif",
+            "faces": [
+              {
+                "familyName": "HCR Dotum",
+                "postScriptName": "HCRDotum",
+                "isCustomFont": true
+              }
+            ]
+          },
+          {
+            "cssFont": "20px 한양신명조, \"HY Sinmyeongjo\", HYSinMyeongJo, HY신명조, HYSinMyeongJo-Medium, \"Haansoft Batang\", Batang, 바탕, \"Nanum Myeongjo\", AppleMyungjo, \"Noto Serif KR\", \"Noto Serif CJK KR\", \"HCR Batang\", 함초롬바탕, \"HCR Batang Ext\", \"함초롬바탕 확장\", \"HCR Batang ExtB\", \"함초롬바탕 확장B\", \"RHWP Old Hangul\", \"Segoe UI Emoji\", \"Noto Emoji\", \"Noto Color Emoji\", serif",
+            "faces": [
+              {
+                "familyName": "Noto Serif CJK KR",
+                "postScriptName": "NotoSerifCJKkr-Regular",
+                "isCustomFont": true
+              }
+            ]
+          },
+          {
+            "cssFont": "bold 21.333px __rhwp_intrinsic__HY헤드라인M, __rhwp_ttf__HY헤드라인M, HY헤드라인M, HYHeadLine, \"HYHeadLine M\", HYHeadLine-Medium, \"HCR Dotum\", 함초롬돋움, \"Malgun Gothic\", \"맑은 고딕\", \"Apple SD Gothic Neo\", \"HCR Dotum\", 함초롬돋움, \"Noto Sans KR ExtraLight\", \"Noto Sans KR\", \"Noto Sans CJK KR\", Pretendard, \"HCR Batang\", 함초롬바탕, \"HCR Batang Ext\", \"함초롬바탕 확장\", \"HCR Batang ExtB\", \"함초롬바탕 확장B\", \"RHWP Old Hangul\", \"Segoe UI Emoji\", \"Noto Emoji\", \"Noto Color Emoji\", sans-serif",
+            "faces": [
+              {
+                "familyName": "HCR Dotum",
+                "postScriptName": "HCRDotum",
+                "isCustomFont": true
+              }
+            ]
+          }
+        ]
+      },
+      "native_png_sha256": {
+        "candidate": "a449cb10f6dd6ec34fcf19cbd3faa8d13d60438459dc735ee3b2f9c5e59079c7",
+        "oracle": "75ada17373343dec10fd7515ee828efa751e12f148bf6e55996f321b95ab8404"
+      },
+      "wasm_png_sha256": {
+        "candidate": "953b823c49fb4489a3387eb2c81f6e0c1ab353ab87f2830f60e826b270818e0c",
+        "oracle": "75ada17373343dec10fd7515ee828efa751e12f148bf6e55996f321b95ab8404"
+      },
+      "original_crop_px_at_96dpi": [
+        90,
+        87,
+        431,
+        124
+      ]
+    }
+  }
+}

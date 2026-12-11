@@ -1,0 +1,9 @@
+{
+  "cases": 4,
+  "scanned": 2040,
+  "skipped": 1,
+  "regressions": 0,
+  "ledger_sha256": "9db5a54fd79816ad407fd8c0d5dd61b2702ff81a5c2c2e5bbe69e1a29bc330f2",
+  "native_rlib_sha256": "4bbcf252f77a391c8ee9a6152b6900d1616d0a36106448f07507bbdb98ac1e44",
+  "binding_source_commit": "047fb313632ebd9c641c9b85dc998433bcffa17a"
+}

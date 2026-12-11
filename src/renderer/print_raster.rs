@@ -65,6 +65,13 @@ impl PrintRasterFrame {
         self.values
     }
 
+    /// 원본 clip은 유지하고 전송된 표본 수에 비례해 그리기 높이만 늘린다.
+    pub(crate) fn with_draw_height_ratio(self, ratio: f64) -> Option<Self> {
+        let mut values = self.values;
+        values[5] = (values[5] * ratio).round();
+        Self::from_values(values)
+    }
+
     /// 원본 그림의 연속 행을 같은 인쇄 장치 원점에서 채운다.
     pub(crate) fn vertical_band(self, first: u32, end: u32, rows: u32) -> Option<Self> {
         if first >= end || end > rows {

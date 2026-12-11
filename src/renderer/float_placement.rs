@@ -3126,6 +3126,8 @@ impl StoredEmptyPictureCellFrame {
 /// that line and the picture boxes, including their negative top extents.
 fn stored_empty_square_picture_cell_frame(
     cell: &crate::model::table::Cell,
+    hwpx_styles: Option<&super::style_resolver::ResolvedStyleSet>,
+    dpi: f64,
 ) -> Option<StoredEmptyPictureCellFrame> {
     use crate::model::paragraph::LineSeg;
     use crate::model::table::VerticalAlign;
@@ -3157,7 +3159,6 @@ fn stored_empty_square_picture_cell_frame(
         || para.cell_format_vpos_dirty
         || para.controls.is_empty()
         || line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
-        || line.vertical_pos != 0
         || line.line_height <= 0
     {
         return None;
@@ -3196,6 +3197,25 @@ fn stored_empty_square_picture_cell_frame(
     }
     if !has_picture {
         return None;
+    }
+    if line.vertical_pos != 0 {
+        // 그림만 있는 가운데 정렬 칸의 문단 앞 간격은 빈 줄에 기록된다.
+        // 저장 줄 전체가 단독 그림 안에 들면 사진 바깥에 그 간격을 더하지 않는다.
+        let [Control::Picture(picture)] = para.controls.as_slice() else {
+            return None;
+        };
+        let style = hwpx_styles?.para_styles.get(para.para_shape_id as usize)?;
+        if cell.vertical_align != VerticalAlign::Center
+            || cell.row_span != 1
+            || line.segment_width != 0
+            || line.vertical_pos < 0
+            || super::px_to_hwpunit(style.spacing_before, dpi) != line.vertical_pos
+            || picture.common.allow_overlap
+            || picture.common.vertical_offset != 0
+            || line.vertical_pos.checked_add(line.line_height)? > bottom
+        {
+            return None;
+        }
     }
     let origin = top.checked_neg()?;
     Some(StoredEmptyPictureCellFrame {
@@ -3338,10 +3358,12 @@ pub(crate) fn stored_picture_cell_flow(
 pub(crate) fn stored_empty_picture_cell_frame(
     cell: &crate::model::table::Cell,
     table: &Table,
+    hwpx_styles: Option<&super::style_resolver::ResolvedStyleSet>,
+    dpi: f64,
 ) -> Option<StoredEmptyPictureCellFrame> {
     use crate::model::paragraph::LineSeg;
     use crate::model::table::VerticalAlign;
-    if let Some(frame) = stored_empty_square_picture_cell_frame(cell) {
+    if let Some(frame) = stored_empty_square_picture_cell_frame(cell, hwpx_styles, dpi) {
         return Some(frame);
     }
     if cell.row_span != 1

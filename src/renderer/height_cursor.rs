@@ -3053,6 +3053,32 @@ impl HeightCursor {
         // 정본 PDF 대조 240문서에서 크기 제한을 없애면 개선 3쪽(53.5→0.7, 240.9→3.2,
         // 295.0→7.2px)·악화 0, 36457457 은 8→7쪽으로 한/글 쪽수와 같아진다.
         if synthetic_prev_seg && result > y_offset + 0.5 {
+            // A shape-only row revalidated in its saved frame is already in the rebuilt
+            // body axis. If paint has yet to consume that row, the shifted saved successor
+            // can account for its advance on the same page without rebasing the ladder.
+            let follows_revalidated_inline_row = is_page_path
+                && !self.session_edited
+                && prev_para.source_terminal_inline_shape_line.is_some()
+                && item_para == prev_pi + 1
+                && result - y_offset
+                    <= hwpunit_to_px(seg.line_height.saturating_add(seg.line_spacing), self.dpi)
+                        + self.dpi / 7200.0
+                && paragraphs.get(item_para).is_some_and(|current| {
+                    current.column_type == crate::model::paragraph::ColumnBreakType::None
+                        && !current.stored_text_partition_is_dirty()
+                        && current.line_segs.first().is_some_and(|first| {
+                            first.vertical_pos == vpos_end
+                                && first.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+                                && current
+                                    .source_line_seg_vertical_pos
+                                    .as_ref()
+                                    .and_then(|source| source.first())
+                                    .is_some_and(|&original| original < first.vertical_pos)
+                        })
+                });
+            if follows_revalidated_inline_row {
+                return result;
+            }
             // 거부한 합성 줄의 원점을 다음 저장 문단으로 넘기지 않는다.
             // 현재 줄은 실제 흐름에 남았으므로 같은 사다리의 후속 상대 좌표도
             // 이 원점에서 이어져야 한다. 커서만 되돌리면 다음 저장 줄에서

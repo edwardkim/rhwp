@@ -56,12 +56,16 @@ fn project(paragraphs: &mut [Paragraph], body_uses_source_frames: bool) {
         if !crate::serializer::line_cache::can_serialize_hwpx_line_partition(
             para,
             body_uses_source_frames,
-        ) || para
-            .line_segs
-            .iter()
-            .all(|line| line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0)
+        ) || (para.source_terminal_inline_shape_line.is_none()
+            && para
+                .line_segs
+                .iter()
+                .all(|line| line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0))
         {
             para.line_segs.clear();
+        } else if let Some(source) = para.source_terminal_inline_shape_line.take() {
+            para.line_segs.clear();
+            para.line_segs.push(*source);
         } else if let Some(positions) =
             crate::serializer::line_cache::source_vertical_positions(para).map(<[i32]>::to_vec)
         {
