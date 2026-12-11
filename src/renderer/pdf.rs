@@ -1656,6 +1656,39 @@ fn create_fontdb(options: &PdfExportOptions) -> usvg::fontdb::Database {
     fontdb
 }
 
+#[cfg(not(target_arch = "wasm32"))]
+fn compatibility_pdf_font_resolver(
+    fontdb: &usvg::fontdb::Database,
+    fallback_serif: &str,
+) -> usvg::FontResolver<'static> {
+    const BUNDLED_CJK_FAMILY: &str = "Noto Sans KR";
+    let mut resolver = usvg::FontResolver {
+        select_fallback: pdf_font_fallback_selector_with_limits(
+            PDF_FONT_FALLBACK_INDEX_MAX_CHARS,
+            PDF_FONT_FALLBACK_INDEX_MAX_FACE_SLOTS,
+        ),
+        ..Default::default()
+    };
+    if fallback_serif == default_serif_family()
+        && !font_family_exists(fontdb, fallback_serif)
+        && font_family_exists(fontdb, BUNDLED_CJK_FAMILY)
+    {
+        let select_font = resolver.select_font;
+        // usvg needs a face for the text run before it can try per-character fallbacks.
+        resolver.select_font = Box::new(move |font, fontdb| {
+            select_font(font, fontdb).or_else(|| {
+                fontdb.query(&usvg::fontdb::Query {
+                    families: &[usvg::fontdb::Family::Name(BUNDLED_CJK_FAMILY)],
+                    weight: usvg::fontdb::Weight(font.weight()),
+                    stretch: font.stretch().into(),
+                    style: font.style().into(),
+                })
+            })
+        });
+    }
+    resolver
+}
+
 // A document with more distinct fallback characters than this is unusual enough
 // that keeping the stock resolver is safer than retaining an unbounded index.
 #[cfg(not(target_arch = "wasm32"))]
@@ -2479,13 +2512,12 @@ where
     use std::collections::HashMap;
 
     let fontdb = create_fontdb(export_options);
-    let mut options = usvg::Options::default();
-    options.fontdb = std::sync::Arc::new(fontdb);
-    options.font_resolver.select_fallback = pdf_font_fallback_selector_with_limits(
-        PDF_FONT_FALLBACK_INDEX_MAX_CHARS,
-        PDF_FONT_FALLBACK_INDEX_MAX_FACE_SLOTS,
-    );
-    options.image_href_resolver = pdf_image_href_resolver();
+    let options = usvg::Options {
+        font_resolver: compatibility_pdf_font_resolver(&fontdb, &export_options.fallback_serif),
+        fontdb: std::sync::Arc::new(fontdb),
+        image_href_resolver: pdf_image_href_resolver(),
+        ..Default::default()
+    };
 
     let mut alloc = Ref::new(1);
     let catalog_ref = alloc.bump();
@@ -3079,6 +3111,62 @@ endbfchar <DB80DEB1>";
         assert!(!options.fallback_sans.is_empty());
         assert!(!options.fallback_mono.is_empty());
         assert!(options.equation_font.is_none());
+    }
+
+    #[test]
+    fn compatibility_pdf_shapes_missing_font_with_bundled_cjk() {
+        let font_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join(crate::renderer::font_paths::BUNDLED_OPENSOURCE_DIR);
+        let mut fontdb = usvg::fontdb::Database::new();
+        fontdb
+            .load_font_file(font_dir.join("NotoSansKR-Regular.ttf"))
+            .unwrap();
+        fontdb
+            .load_font_file(font_dir.join("RHWPPublicBatang-Regular.ttf"))
+            .unwrap();
+        let svg = r#"<svg xmlns="http://www.w3.org/2000/svg" width="400" height="100">
+            <text id="heading" x="10" y="25" font-family="한컴 윤체 B" font-style="italic">KTX 소요시간</text>
+            <text id="named" x="10" y="65" font-family="'RHWP Public Batang', serif">한글</text>
+        </svg>"#;
+        let find_glyphs = |fontdb: &usvg::fontdb::Database, serif: &str| {
+            let mut fontdb = fontdb.clone();
+            fontdb.set_serif_family(serif);
+            let options = usvg::Options {
+                font_resolver: compatibility_pdf_font_resolver(&fontdb, serif),
+                fontdb: std::sync::Arc::new(fontdb),
+                ..Default::default()
+            };
+            usvg::Tree::from_str(svg, &options).unwrap()
+        };
+        let assert_run = |tree: &usvg::Tree, id: &str, expected: &str, family: &str| {
+            let Some(usvg::Node::Text(text)) = tree.node_by_id(id) else {
+                panic!("missing text run {id}");
+            };
+            let glyphs: Vec<_> = text
+                .layouted()
+                .iter()
+                .flat_map(|span| &span.positioned_glyphs)
+                .collect();
+            let shaped: String = glyphs.iter().map(|glyph| glyph.text.as_str()).collect();
+            assert_eq!(shaped, expected);
+            for glyph in glyphs {
+                assert_ne!(glyph.id.0, 0, "missing outline for {}", glyph.text);
+                assert!(tree
+                    .fontdb()
+                    .face(glyph.font)
+                    .unwrap()
+                    .families
+                    .iter()
+                    .any(|(name, _)| name == family));
+            }
+        };
+        let tree = find_glyphs(&fontdb, default_serif_family());
+        assert_run(&tree, "heading", "KTX 소요시간", "Noto Sans KR");
+        assert_run(&tree, "named", "한글", "RHWP Public Batang");
+        assert!(svg2pdf_to_chunk(&tree, true).is_ok());
+
+        let explicit = find_glyphs(&fontdb, "RHWP Public Batang");
+        assert_run(&explicit, "heading", "KTX 소요시간", "RHWP Public Batang");
     }
 
     #[test]
