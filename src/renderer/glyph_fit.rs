@@ -128,36 +128,66 @@ pub(crate) fn terminal_underline_positions(
     Some(positions)
 }
 
-/// 한양중고딕 HFT의 좁은 따옴표는 원래 잉크의 왼쪽 베어링을 가진다.
-/// 한컴 2020 독립 문자표의 1,000단위 글리프 경계에서 여는 글자는 71, 닫는 글자는 60이다.
+/// 원본 HFT의 좁은 따옴표는 원래 잉크의 왼쪽 베어링을 가진다.
 /// 더 넓은 대체 프로그램을 그릴 때 외곽과 다음 글자의 원점을 각각 보존한다.
+///
+/// - 한양중고딕: 한컴 2020 독립 문자표의 1,000단위 글리프 경계에서 여는 글자는 71,
+///   닫는 글자는 60이다(#8697).
+/// - 한양신명조: 한컴 2024 Print(`pdf/issue8481/1051000-201000050_mode4_final_report-2024.pdf`
+///   415쪽)가 작은따옴표를 그린 전체 임베드 프로그램의 `glyf` 경계는 1,024단위에서
+///   여는 글자 108, 닫는 글자 97이고 원점은 원본 0.23em 칸에 놓인다(#10081).
+///   큰따옴표는 독립 기준이 없어 대상이 아니다.
 pub(crate) fn hft_quote_ink_offset(
     style: &TextStyle,
     cluster: &str,
     measure: impl FnOnce(f64) -> Option<(f64, f64)>,
 ) -> Option<f64> {
-    let bearing = match cluster {
-        "‘" | "“" => 71.0,
-        "’" | "”" => 60.0,
-        _ => return None,
-    };
-    if !style.source_font_is_hft
-        || style.bold
-        || style.italic
-        || style.natural_program_metrics
-        || style.metric_font_family.as_deref() != Some("한양중고딕 (HFT)")
-    {
+    if !style.source_font_is_hft || style.bold || style.italic || style.natural_program_metrics {
         return None;
     }
+    let character = cluster.chars().next()?;
     let (size, _) = style.script_draw_metrics(style.effective_font_size(), 0.0);
     let em = size * style.ratio_draw_params(1.0).1;
-    let source = super::font_metrics_data::find_metric("한양중고딕 (HFT)", false, false)?.metric;
-    let width = f64::from(source.get_width(cluster.chars().next()?)?);
+    let (bearing_em, cell_em) = if style.metric_font_family.as_deref() == Some("한양중고딕 (HFT)")
+    {
+        let bearing = match cluster {
+            "‘" | "“" => 71.0,
+            "’" | "”" => 60.0,
+            _ => return None,
+        };
+        let source =
+            super::font_metrics_data::find_metric("한양중고딕 (HFT)", false, false)?.metric;
+        let width = f64::from(source.get_width(character)?);
+        (bearing / 1000.0, width / f64::from(source.em_size))
+    } else {
+        // 측정이 원본 전진을 읽는 선언 face 와 같은 출처를 쓴다.
+        let source = style
+            .original_glyph_metric_family
+            .as_deref()
+            .map(String::as_str)
+            .or(style.metric_font_family.as_deref())
+            .unwrap_or(&style.font_family);
+        if !matches!(source, "한양신명조" | "한양신명조 (HFT)") {
+            return None;
+        }
+        let bearing = match cluster {
+            "‘" => 108.0,
+            "’" => 97.0,
+            _ => return None,
+        };
+        let cell = super::font_metrics_data::declared_original_glyph_advance_em(
+            "한양신명조",
+            false,
+            false,
+            character,
+        )?;
+        (bearing / 1024.0, cell)
+    };
     let (physical_advance, physical_bearing) = measure(em)?;
     (physical_advance.is_finite()
-        && physical_advance > em * width / f64::from(source.em_size)
+        && physical_advance > em * cell_em
         && physical_bearing.is_finite())
-    .then_some(em * bearing / 1000.0 - physical_bearing)
+    .then_some(em * bearing_em - physical_bearing)
 }
 
 /// Canvas 폰트의 glyph를 레이아웃 advance 칸에 놓을 `(가로 배율, x 이동)`을 계산한다.
