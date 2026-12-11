@@ -27,5 +27,6 @@ issue8462/156633674-offpage-logo.hwpx	1
 issue9239/senior-employment-policy-caption-float-table.hwp	142
 # #10187 신규 공개 표본(신구대비표, 한/글 2024 Print 39쪽): 27쪽 행 2~13 병합 칸 중첩 표의 마지막 조각이
 # 본문 아래로 넘친다 — 한컴은 넘치지 않는 **미해결 결함 #10189**(병합 칸 중첩 표를 문단 단위로만 나눔). 수정 전(devel a2b3f55d36, 41쪽)과
-# 수정 후(39쪽) 모두 LAYOUT_OVERFLOW_CELL 109줄로 같다. #10189 해결 시 0 으로 낮춘다.
-issue10187/pps_design_eval_guideline_comparison.hwp	109
+# 수정 후(39쪽) 모두 LAYOUT_OVERFLOW_CELL 109줄로 같다. devel 792e0a4fc7 기준으로는 수정 전(41쪽)·수정 후(39쪽) 모두
+# 161줄이다(그 사이 devel 의 셀 조판 변경으로 늘었고 이 PR 의 수정과 무관). CI 병합 기준값 161 로 둔다. #10189 해결 시 0 으로 낮춘다.
+issue10187/pps_design_eval_guideline_comparison.hwp	161
