@@ -1175,7 +1175,7 @@ impl TypesetState {
             pre_emitted_host_heights: data.pre_emitted_host_heights,
             pre_emitted_host_content_heights: data.pre_emitted_host_content_heights,
             endnotes: data.endnotes,
-            endnote_paragraphs: data.endnote_paragraphs,
+            endnote_paragraphs: data.endnote_paragraphs.into_vec(),
             endnote_para_sources: data.endnote_para_sources,
             endnote_measured_tables: data.endnote_measured_tables,
             endnote_between_notes_hu: data.endnote_between_notes_hu,
@@ -1221,7 +1221,12 @@ impl TypesetState {
         if spacing == 0 || !self.owns_endnote_tail(paragraph_index, paragraph.line_segs.len()) {
             return 0;
         }
-        if let Some(line) = self.data.endnote_paragraphs[index].line_segs.last_mut() {
+        if let Some(line) = self
+            .data
+            .endnote_paragraphs
+            .get_mut(index)
+            .and_then(|paragraph| paragraph.line_segs.last_mut())
+        {
             line.line_spacing = 0;
         }
         self.data.current_height -= crate::renderer::hwpunit_to_px(spacing, dpi);

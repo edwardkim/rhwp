@@ -115,7 +115,7 @@ impl TypesetState {
                 hidden_empty_paras: std::collections::HashSet::new(),
                 page_tail_spilled_floats: std::collections::HashSet::new(),
                 endnotes: Vec::new(),
-                endnote_paragraphs: Vec::new(),
+                endnote_paragraphs: Default::default(),
                 reissued_endnote_rows: std::collections::HashMap::new(),
                 endnote_para_sources: Vec::new(),
                 endnote_para_base: None,

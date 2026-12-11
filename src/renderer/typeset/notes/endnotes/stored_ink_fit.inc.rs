@@ -287,7 +287,8 @@ impl TypesetEngine {
         let is_endnote_item = |item: &&PageItem| {
             !origin_recorded || page_item_para_index(item).is_none_or(|pi| pi >= paragraphs.len())
         };
-        let mut local_paras: Vec<Paragraph> = Vec::new();
+        // 이 단에 놓이는 문단의 전역 번호·판 번호·원본. 복제본과 구성은 재생 사이에 보관한다.
+        let mut local_placed: Vec<(usize, u64, &Paragraph)> = Vec::new();
         let mut local_indices: Vec<(usize, usize)> = Vec::new();
         for pi in st
             .current_items
@@ -299,9 +300,18 @@ impl TypesetEngine {
             if local_indices.iter().any(|(global, _)| *global == pi) {
                 continue;
             }
-            if let Some(p) = paragraph_by_global_index(paragraphs, &st.endnote_paragraphs, pi) {
-                let local = local_paras.len();
-                local_paras.push(p.clone());
+            // 본문 문단은 이 구역의 미주 조판 동안 바뀌지 않고, 미주 문단은 쓸 때마다
+            // 새 판 번호를 받는다.
+            let version = match pi.checked_sub(paragraphs.len()) {
+                None => Some(super::replay_slots::BODY_VERSION),
+                Some(endnote_local) => st.endnote_paragraphs.version(endnote_local),
+            };
+            if let (Some(p), Some(version)) = (
+                paragraph_by_global_index(paragraphs, &st.endnote_paragraphs, pi),
+                version,
+            ) {
+                let local = local_placed.len();
+                local_placed.push((pi, version, p));
                 local_indices.push((pi, local));
             }
         }
@@ -315,13 +325,7 @@ impl TypesetEngine {
         // 절대 vpos 를 가산하는 fallback(섹션 첫 문단 제목용)이 있는데, 실제 미주 para 는
         // 큰 글로벌 인덱스라 결코 0 이 아니다. 0-기반 재색인이 이 fallback 을 잘못 발동시켜
         // 단독 측정이 폭발(35px→13721px)하므로 0 을 비워 둔다(더미는 어떤 item 도 미참조).
-        let a3_paras: Vec<Paragraph> = std::iter::once(Paragraph::default())
-            .chain(local_paras)
-            .collect();
-        let a3_composed: Vec<crate::renderer::composer::ComposedParagraph> = a3_paras
-            .iter()
-            .map(crate::renderer::composer::compose_paragraph)
-            .collect();
+        // 더미와 로컬 문단의 배열은 측정 직전에 재생 자리가 만든다(`ReplaySlots::replay_local`).
         let remap = |item: &PageItem| -> Option<PageItem> {
             match item {
                 PageItem::FullParagraph { para_index } => {
@@ -524,23 +528,28 @@ impl TypesetEngine {
         scratch.set_layout_profile(st.profile);
         scratch.set_hwp3_origin_flow_spacing_before(st.profile.hwp3_origin_flow_spacing_before());
         scratch.set_render_normalization_overlay(std::sync::Arc::clone(&self.render_normalization));
-        let (bottom, ink_bottom) = scratch.measure_endnote_column_extent(
-            local_items,
-            &a3_paras,
-            &a3_composed,
-            styles,
-            &col_area,
-            st.current_start_height,
-            st.section_index,
-            (
-                st.endnote_separator_above_hu,
-                st.endnote_between_notes_hu,
-                st.endnote_separator_below_hu,
-            ),
-            (source_base, &local_sources),
-            placements,
-            &[],
-        );
+        let mut slots = self.endnote_replay_slots.take();
+        let (bottom, ink_bottom) =
+            slots.replay_local(paragraphs, &local_placed, styles, |a3_paras, a3_composed| {
+                scratch.measure_endnote_column_extent(
+                    local_items,
+                    a3_paras,
+                    a3_composed,
+                    styles,
+                    &col_area,
+                    st.current_start_height,
+                    st.section_index,
+                    (
+                        st.endnote_separator_above_hu,
+                        st.endnote_between_notes_hu,
+                        st.endnote_separator_below_hu,
+                    ),
+                    (source_base, &local_sources),
+                    placements,
+                    &[],
+                )
+            });
+        self.endnote_replay_slots.replace(slots);
         if ssot_debug {
             eprintln!(
                 "EN_COLSIM start_h={:.1} avail={:.1} items={} bottom={:.1} ink={:?}",
