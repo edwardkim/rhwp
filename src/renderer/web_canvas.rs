@@ -1139,7 +1139,7 @@ impl WebCanvasRenderer {
             let (brightness, contrast) = img.display_brightness_contrast();
             let adjusted = (!preserve_color_watermark)
                 .then(|| {
-                    crate::renderer::image_resolver::adjusted_picture_bytes(
+                    crate::renderer::image_resolver::effect_baked_picture_bytes(
                         &render_data,
                         img.effect,
                         brightness,
@@ -1637,7 +1637,7 @@ impl WebCanvasRenderer {
             };
             let adjusted = (!(baked_watermark || preserve_color_watermark))
                 .then(|| {
-                    crate::renderer::image_resolver::adjusted_picture_bytes(
+                    crate::renderer::image_resolver::effect_baked_picture_bytes(
                         &render_data,
                         img.effect,
                         img.brightness,
