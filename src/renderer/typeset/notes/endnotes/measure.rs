@@ -442,6 +442,7 @@ impl TypesetEngine {
                         &col_area,
                         st.endnote_between_notes_hu,
                         measured_tables,
+                        None,
                     )
                 },
             );

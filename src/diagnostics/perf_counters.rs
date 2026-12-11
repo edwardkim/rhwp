@@ -19,6 +19,7 @@ thread_local! {
     static THREAD_ENDNOTE_EXTENT_REPLAY_PARAGRAPHS_PREPARED: Cell<u64> = const { Cell::new(0) };
     static THREAD_ENDNOTE_EXTENT_REPLAY_PARAGRAPHS_PLACED: Cell<u64> = const { Cell::new(0) };
     static THREAD_ENDNOTE_REPLAY_PARAGRAPHS_REFRESHED: Cell<u64> = const { Cell::new(0) };
+    static THREAD_COLUMN_ITEMS_LAID_OUT: Cell<u64> = const { Cell::new(0) };
 }
 
 /// `DocumentCore::build_page_tree` (비캐시 빌드) 호출 누적.
@@ -121,4 +122,13 @@ pub fn thread_endnote_replay_paragraphs_refreshed() -> u64 {
 pub(crate) fn record_endnote_replay_refresh() {
     THREAD_ENDNOTE_REPLAY_PARAGRAPHS_REFRESHED
         .with(|count| count.set(count.get().saturating_add(1)));
+}
+
+/// 현재 스레드에서 단 조판(`build_single_column`)이 놓은 항목의 누적 수. 그리기와 측정을 모두 센다.
+pub fn thread_column_items_laid_out() -> u64 {
+    THREAD_COLUMN_ITEMS_LAID_OUT.with(Cell::get)
+}
+
+pub(crate) fn record_column_item_layout() {
+    THREAD_COLUMN_ITEMS_LAID_OUT.with(|count| count.set(count.get().saturating_add(1)));
 }

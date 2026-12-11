@@ -3955,6 +3955,8 @@ pub(crate) struct ParagraphVerticalSpacing {
     pub after: f64,
 }
 
+pub(crate) use column_resume::{ColumnResume, ColumnResumePoint};
+
 pub struct LayoutEngine {
     section_column_spacing_hu: std::cell::Cell<Option<i32>>,
     /// DPI
@@ -4225,6 +4227,7 @@ mod anchor_box_flow;
 mod anchored_cell_paint;
 mod border_geometry;
 mod border_rendering;
+mod column_resume;
 mod column_separators;
 mod fill_background;
 mod fixed_textbox_flow;
@@ -7413,6 +7416,7 @@ impl LayoutEngine {
                 outline_numbering_id,
                 wrap_around_paras,
                 &body_wide_reserved,
+                None,
             );
 
             // [Task #874 Case 5] solo-single zone (1단 ColumnDef + 1 paragraph) leaving 시
@@ -7761,6 +7765,7 @@ impl LayoutEngine {
             0,
             &[],
             &[],
+            None,
         );
         // y_offset 은 col_area 절대 프레임의 단 콘텐츠 bottom. 호출부가 `current_height`
         // (=col_area.y 가 단 시작) 프레임과 정합하도록 그대로 반환한다.
@@ -7870,6 +7875,7 @@ impl LayoutEngine {
         col_area: &LayoutRect,
         between_notes_hu: i32,
         measured_tables: &[MeasuredTable],
+        resume: Option<&mut ColumnResume<'_>>,
     ) -> (f64, Option<f64>) {
         self.endnote_between_notes_hu.set(between_notes_hu);
         // 원본 소유자와 본문/미주 경계는 caller가 실제 paint 문맥으로 설정한다.
@@ -7899,6 +7905,7 @@ impl LayoutEngine {
             0,
             &[],
             &[],
+            resume,
         );
         // y_offset 은 col_area 절대 프레임의 단 콘텐츠 bottom. 호출부가 `current_height`
         // (=col_area.y 가 단 시작) 프레임과 정합하도록 그대로 반환한다.
@@ -8443,6 +8450,7 @@ impl LayoutEngine {
         outline_numbering_id: u16,
         wrap_around_paras: &[super::pagination::WrapAroundPara],
         body_wide_reserved: &[(usize, f64)],
+        mut resume: Option<&mut ColumnResume<'_>>,
     ) -> (RenderNode, f64, f64) {
         let col_node_id = tree.next_id();
         let mut col_node = RenderNode::new(
@@ -9067,7 +9075,89 @@ impl LayoutEngine {
         // [#6574] 직전 항목이 그린 글줄(글줄 안 수식 포함) 범위 하단.
         let mut prev_item_ink_bottom_y: Option<f64> = None;
         self.stored_textless_host_end.set(None);
-        for (item_ordinal, item) in col_content.items.iter().enumerate() {
+        // [#10177] 이어 하기. 앞 재생이 `first_item` 직전까지 놓은 상태를 되돌려 거기서부터 놓는다.
+        // 반복 전 준비는 위에서 이번 입력으로 다시 했다. 되돌리는 것은 반복이 항목 사이에
+        // 넘기는 상태(`ColumnFlowLocals`, 엔진의 흐름 상태, 프레임, 용지 그림)뿐이다.
+        // `shape_reserved` 는 반복이 읽기만 하므로 이번 입력으로 만든 것을 그대로 쓴다.
+        let first_item = match resume.as_deref().and_then(|resume| resume.restore) {
+            Some(point) => {
+                self.copy_flow_state_from(&point.engine);
+                tree.clone_from(&point.frame);
+                paper_images.clone_from(&point.paper_images);
+                // 미주 소유자에서 온 두 표는 이번 재생의 입력이다. 되돌린 뒤 다시 넣는다.
+                let endnote_note_first_paras = hcursor.endnote_note_first_paras.clone();
+                let endnote_tail_leading_hu = hcursor.endnote_tail_leading_hu.clone();
+                column_resume::ColumnFlowLocals {
+                    col_node,
+                    y_offset,
+                    endnote_sep_body_floor,
+                    pending_topbottom_post_jump,
+                    para_start_y,
+                    para_float_lanes,
+                    visible_float_exclusions,
+                    para_inline_state,
+                    prev_tac_seg_applied,
+                    tac_seg_applied_para,
+                    paragraph_line_box_end,
+                    prev_endnote_title_gap_px,
+                    prev_endnote_title_gap_from_continued_partial,
+                    pending_textless_equation_tail_gap_restore,
+                    fix_table_start_y,
+                    fix_table_visual_h,
+                    fix_overlay_active,
+                    hcursor,
+                    square_beside_band,
+                    deferred_paragraph_spacing,
+                    last_endnote_content_bottom_y,
+                    prev_item_first_child,
+                    last_endnote_para_top,
+                    prev_item_ink_bottom_y,
+                } = point.locals.clone();
+                hcursor.endnote_note_first_paras = endnote_note_first_paras;
+                hcursor.endnote_tail_leading_hu = endnote_tail_leading_hu;
+                point.item_ordinal
+            }
+            None => 0,
+        };
+        for (item_ordinal, item) in col_content.items.iter().enumerate().skip(first_item) {
+            if let Some(resume) = resume.as_deref_mut() {
+                if resume.capture_at == Some(item_ordinal) {
+                    resume.captured = Some(ColumnResumePoint {
+                        item_ordinal,
+                        engine: self.snapshot_flow_state(),
+                        frame: tree.clone(),
+                        paper_images: paper_images.clone(),
+                        locals: column_resume::ColumnFlowLocals {
+                            col_node: col_node.clone(),
+                            y_offset,
+                            endnote_sep_body_floor,
+                            pending_topbottom_post_jump,
+                            para_start_y: para_start_y.clone(),
+                            para_float_lanes: para_float_lanes.clone(),
+                            visible_float_exclusions: visible_float_exclusions.clone(),
+                            para_inline_state: para_inline_state.clone(),
+                            prev_tac_seg_applied,
+                            tac_seg_applied_para,
+                            paragraph_line_box_end: paragraph_line_box_end.clone(),
+                            prev_endnote_title_gap_px,
+                            prev_endnote_title_gap_from_continued_partial,
+                            pending_textless_equation_tail_gap_restore:
+                                pending_textless_equation_tail_gap_restore.clone(),
+                            fix_table_start_y,
+                            fix_table_visual_h,
+                            fix_overlay_active,
+                            hcursor: hcursor.clone(),
+                            square_beside_band,
+                            deferred_paragraph_spacing: deferred_paragraph_spacing.clone(),
+                            last_endnote_content_bottom_y,
+                            prev_item_first_child,
+                            last_endnote_para_top,
+                            prev_item_ink_bottom_y,
+                        },
+                    });
+                }
+            }
+            crate::diagnostics::perf_counters::record_column_item_layout();
             // 측정에서 전진량이 0인 이월 그림은 보이는 프레임만 그린다.
             // 실제 뒤 글줄이 확정한 단 원점과 이전 문단 상태는 그대로 둔다.
             let stored_picture_keeps_text_origin = match item {

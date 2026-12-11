@@ -292,6 +292,7 @@ fn compact_between_notes_gap_px(raw_gap_hu: i32, dpi: f64, use_pagination_gap: b
     hwpunit_to_px(effective_hu, dpi)
 }
 
+#[derive(Clone)]
 pub(crate) struct HeightCursor {
     /// DPI (px/inch).
     pub dpi: f64,
