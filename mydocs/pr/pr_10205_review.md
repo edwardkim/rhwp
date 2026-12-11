@@ -1,6 +1,6 @@
 # PR #10205 검토
 
-**머지 보류.** 원 제출본의 병합 셀 행 격자와 괘선 문제를 로컬에서 보완했다. 새 소스의 필수 검증을 진행한다.
+**메인테이너 보정 후 수용 가능.** 보완한 표 경계 이동의 저장·인쇄와 최종 코드의 필수 로컬 검증을 완료했다. 수용 PR 제출과 병합은 작업지시자의 원격 처리 승인 뒤에 진행한다.
 
 - [원 PR #10205](https://github.com/edwardkim/rhwp/pull/10205), 제출 커밋 `18928f2b8a89aa7730d9d4ca12e79615eeb15c2b`, 검토 기준 `devel` `407c10cf24e1c5c27d73860335f50e43fb9307c3`. 원 커밋의 [필수 CI](https://github.com/edwardkim/rhwp/actions/runs/48731582035)와 Native Skia, CodeQL, Canvas visual diff, Adapter, Proptest가 통과했다.
 - 리뷰어가 미지정이라 `edwardkim`으로 지정하고 API로 재확인했다. #10158과 개별 병합 시뮬레이션을 한 뒤 공용 로컬 검증 트리 `d1f78198273b29c3d86083965a222e1a51dbcf97`을 사용했다. 표 경계 옮기기 API는 #10205에 있다.
@@ -45,12 +45,43 @@ Native 검증 결과는 `output/pr-review/anthem82-20261211/current-10205/`의 `
 
 기존 병합 행 회귀를 두 저장 형식의 첫 저장본과 두 번째 저장본에서 한컴의 전체 격자와 비교하도록 강화했다.
 
-## 재검토 조건
+## 최종 후보와 최신 devel 대조
 
-- 병합 셀의 경계를 옮길 때 선택 범위 밖 경계의 소속과 좌표를 유지하도록 행 높이의 계산과 저장을 대조한다. 위 표본에서 3행 격자와 B2 뒤에 이어지는 괘선을 확인하고, 반대 방향·일반 표·중첩 표의 동작을 다시 검사한다.
-- HWP와 HWPX 두 번째 저장본을 한컴 Print와 다시 대조한다. 테스트에서 표 크기와 선택 영역 양옆의 관계, 실제 진행한 페이지별 시각 측정 근거를 기록한다.
-- 실행 명령, 저장본, 인쇄 영수증, 비교 이미지와 원본 로그는 기본 작업공간의 `output/pr-review/anthem82-20261211/`에 보관했다.
+- 검증 기준은 `upstream/devel` `ec06d8429c29ad027a1cefbf8fa3752b5a491a23`이고, 생산 소스는 `50978b830869ccdecb55c9b6772db448d1d8ea9d`다. 원 기여 `18928f2b8a89aa7730d9d4ca12e79615eeb15c2b`를 조상 커밋으로 보존했다. 기준의 병합 시뮬레이션과 로컬 후보 트리가 같다.
+- 기준 Native·WASM은 #10158의 병합 검증에 사용한 소스 `18bd13d173af16c28e41bf1dff0ba726ca16e788`에서 빌드했다. 그 트리는 실제 병합 커밋 `b1a0459026f1e5e386f1948e5b97a41c05dec2e4`과 같고, 이후 `ec06d8429c`까지는 검토·인쇄 기록만 추가됐다.
+- 최종 Native 실행 파일 SHA-256은 `819c3180699f70fcaba215bce43b7c48a90e5c1c9d50f8f4eb3a4617d38de3ad`, 새로 최적화한 WASM은 `9343596157a9d36b2b76e4d03cc44d5f9c2c376634484d733674562e587caf9b`다.
+- 집중 회귀 37건과 `release-test` 전체 14,953건이 통과했다. 전체 검사의 skip은 45건이었다. CI의 Native Skia 라이브러리와 통합 모듈 21개에서 4,255건이 통과했고 라이브러리 ignore는 12건이었다.
+- 포맷·Native/WASM32/workspace Clippy·workspace 빌드와 테스트 집계 매니페스트 검사를 통과했다. WASM 바인딩 계약 5건, Rust suite manifest 계약 24건, Studio 집중 검사 13건도 통과했다.
+- 기준에 들어온 [#10158](https://github.com/edwardkim/rhwp/pull/10158)의 수식·새 번호·중첩 셀 단 나누기를 실제 Studio에서 다시 실행했다. HWPX 저장 결과 3개는 #10158 병합 검증본과 바이트 단위로 같다. [#10194](https://github.com/edwardkim/rhwp/pull/10194)의 표 셀 배경 그림은 최종 Native 집중 검사에서 유지됐다.
 
+최종 후보의 병합 셀 HWP·HWPX 저장본은 각각 독립 재인쇄에 사용한 파일과 바이트 단위로 같다. 글자처럼 취급한 표와 빈 서식에도 실제 브라우저 경계 이동을 실행했다. 두 차례 저장·재열기 후 두 형식 모두 한컴 저장본과 표 격자, 칸 크기, 문단 수·내용이 같다. 빈 서식은 7개 칸의 41개 문단을 보존했다.
+
+한컴 Print와 대조한 최종 Native 12쪽·fresh WASM 14쪽의 raw 실루엣 일치율은 모두 100.00%다. 이 범위에는 빈 서식의 양 형식 4개 출력이 포함된다. 빈 서식의 편집 결과는 저장 구조로 판정했다. [TSV 원본 목록] · [전쪽 측정] · [표본별 비교]
+
+### 정본 보호
+
+정본 `final.tsv`의 SHA-256은 `db73d2a0ef0535ee68cb169d99314687166c2edd04c715edd75646d30c377eca`다. 공급 매니페스트 SHA-256은 `dfec350cb2dd7ec5eedda874468bf3ff6f93e1deb31ba72071936f49d0113fdf`다. 최신 `devel`과 후보를 같은 입력·독립 Print PDF·DPI·조판 세대·글꼴 공급 순서에서 실행했다.
+
+| 검증 범위 | 대조 쪽수 | 기존 정본 하한 미달 | 두 빌드의 최저 일치율 |
+| --- | ---: | ---: | ---: |
+| 지정 글꼴 · Native | 2,023 | 223 | 92.40% |
+| 지정 글꼴 · fresh WASM | 2,023 | 27 | 92.57% |
+| 농업직업교육 보고서 · Native | 609 | 235 | 92.67% |
+| 농업직업교육 보고서 · fresh WASM | 609 | 203 | 92.55% |
+
+농업직업교육 보고서의 지정 `MG.TTF`(`7a91c5c5bca026d7a8c4889622e9693ab95faa85794875b3b6c9d4d4a8377ffd`)는 확보하지 못했다. 설치본 `MG.TTF`(`d84a02bf8ff71ba66d3ed51683bebd78b205bcd635c81073fdfa5abddc1951c4`)를 Native에 공급했다. Chrome에서 설치본 적재가 거절되어 WASM에는 `MunhwaGothicStd-Regular.otf`(`2a21cc8f1ec413efbdc5dfbc792724d14bc9345b8ab3e6e39de903ff68de9c62`)를 공급했다. 작업지시자가 backend별 두 빌드의 전쪽 점수와 PNG가 같을 때에 한해 이번 검증에 허용했다.
+
+보호 문서 24종의 Native·fresh WASM 5,264쪽 모두 최신 `devel`과 후보의 점수 및 PNG SHA-256이 같다. 새 하락·누락은 0쪽이다. 정본 하한 미달 688쪽은 두 빌드에 동일한 기존 차이로 기록했다. 대체 글꼴을 공급한 농업직업교육 보고서도 두 backend 각각의 609쪽이 일치해 작업지시자의 이번 검증 조건을 충족했다.
+
+행정업무운영 편람 HWPX의 Native 383쪽은 두 빌드가 같고 최저 일치율 99.97%였다. [보호 전쪽 대조]
+
+## 병합 후 기여자 안내 계획
+
+원 기여의 경계 이동 API와 합친 셀의 인쇄·저장 보정을 각각 기록한다. 병합한 커밋에 고정된 표본별 비교 그림과 Native·WASM TSV를 원 PR에 연결한다. 70행 표의 기존 저장 높이 차이와 두 쪽의 한컴 인쇄 보존을 함께 설명한다. #9146의 종료 상태를 확인하고 검토 기록을 보존한다.
+
+[TSV 원본 목록]: assets/pr10205/silhouette-files.tsv
+[표본별 비교]: assets/pr10205/comparisons
+[보호 전쪽 대조]: assets/pr10205/protected-page-comparison.tsv
 [전쪽 측정]: assets/pr10205/merged-page-metrics.tsv
 [Native 확대 비교]: assets/pr10205/merged-edited-native.png
 [WASM 확대 비교]: assets/pr10205/merged-edited-wasm.png
