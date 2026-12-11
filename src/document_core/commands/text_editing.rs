@@ -3903,9 +3903,7 @@ impl DocumentCore {
                         .get(section_idx)?
                         .section_def
                         .page_def;
-                    let width = page_def.width as i32
-                        - page_def.margin_left as i32
-                        - page_def.margin_right as i32;
+                    let width = page_def.layout_stored_body_width();
                     return (cell_idx == 0).then_some(CellReflowMetrics::new(width, 0, 0, false));
                 }
                 return Self::cell_metrics_for_control(control, cell_idx);

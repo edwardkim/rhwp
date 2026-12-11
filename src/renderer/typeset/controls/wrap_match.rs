@@ -6,6 +6,7 @@ use crate::model::control::Control;
 use crate::model::page::PageDef;
 use crate::model::paragraph::Paragraph;
 use crate::renderer::pagination::WrapAnchorRef;
+use crate::renderer::typeset::{non_tac_square_picture_common, square_picture_right_lane_matches};
 
 #[derive(Clone, Copy)]
 pub(in crate::renderer::typeset) struct WrapBand {
@@ -41,48 +42,24 @@ pub(in crate::renderer::typeset) fn classify(
         .line_segs
         .iter()
         .any(|s| s.column_start == band.cs && s.segment_width as i32 == band.sw);
-    let body_w = (page_def.layout_stored_size().0 as i32)
-        - (page_def.margin_left as i32)
-        - (page_def.margin_right as i32);
+    let body_w = page_def.layout_stored_body_width();
     let sw0_match = band.sw == 0 && is_empty_para && para_sw > 0 && para_sw < body_w / 2;
     // [Task #724] HWP5 변환본 case: anchor host 의 wrap=Square image 위치/폭/margin
     // 으로 expected_cs 정확 계산 후 para_cs 일치 확인. anchor cs=0 (caption-style)
     // 한정 가드. expected_cs = (image_x_offset + width + 2*margin) - body_left.
-    let anchor_image_match = if band.cs == 0 {
-        let body_left = page_def.margin_left as i32;
-        let expected_cs_hu = paragraphs
+    let anchor_image_match = band.cs == 0
+        && paragraphs
             .get(band.anchor_para)
-            .and_then(|p| {
-                p.controls.iter().find_map(|c| {
-                    let cm = match c {
-                        Control::Picture(pic) => Some(&pic.common),
-                        Control::Shape(s) => {
-                            if let crate::model::shape::ShapeObject::Picture(pic) = s.as_ref() {
-                                Some(&pic.common)
-                            } else {
-                                None
-                            }
-                        }
-                        _ => None,
-                    };
-                    cm.filter(|cm| {
-                        !cm.treat_as_char
-                            && matches!(cm.text_wrap, crate::model::shape::TextWrap::Square)
-                    })
-                    .map(|cm| {
-                        cm.horizontal_offset as i32 + cm.width as i32 + 2 * cm.margin.right as i32
-                            - body_left
-                    })
-                })
-            })
-            .unwrap_or(0);
-        expected_cs_hu > 0
-            && (para_cs - expected_cs_hu).abs() < 200
-            && para_sw > 0
-            && para_cs + para_sw <= body_w + 200
-    } else {
-        false
-    };
+            .and_then(|p| p.controls.iter().find_map(non_tac_square_picture_common))
+            .is_some_and(|common| {
+                square_picture_right_lane_matches(
+                    common,
+                    page_def.margin_left,
+                    body_w,
+                    para_cs,
+                    para_sw,
+                )
+            });
     // [Task #901] cs 일치 + 합리적 sw 매칭 (anchor 의 wrap zone region 다양성).
     // pic2.hwp paragraph 1 (cs=24470 sw=18050) vs anchor (wrap_around_cs=24470 sw=2570)
     // — cs 같지만 sw 다름 (다른 wrap region). 기존 매칭 실패 → wrap_anchors 미등록

@@ -83,6 +83,14 @@ impl PageDef {
             (width, height)
         }
     }
+
+    /// 저장 줄 좌표계에서 좌우 여백을 뺀 글 영역 폭.
+    pub(crate) fn layout_stored_body_width(&self) -> i32 {
+        self.layout_stored_size()
+            .0
+            .saturating_sub(self.margin_left)
+            .saturating_sub(self.margin_right) as i32
+    }
 }
 
 /// 제책 방법

@@ -23,6 +23,7 @@ use crate::model::header_footer::HeaderFooterApply;
 use crate::model::page::{ColumnDef, ColumnType, PageDef};
 use crate::model::paragraph::{ColumnBreakType, LineSeg, Paragraph};
 use crate::model::shape::CaptionDirection;
+use crate::model::HwpUnit;
 use crate::renderer::composer::{compose_paragraph, first_text_line, ComposedParagraph};
 use crate::renderer::float_placement::{
     is_last_para_topbottom_float, is_page_bottom_fixed_float, is_para_topbottom_float,
@@ -1443,6 +1444,25 @@ pub(super) fn page_item_vpos_base(item: &PageItem, paragraphs: &[Paragraph]) -> 
     }
 }
 
+fn square_picture_right_lane_matches(
+    common: &crate::model::shape::CommonObjAttr,
+    body_left: HwpUnit,
+    body_width: i32,
+    column_start: i32,
+    segment_width: i32,
+) -> bool {
+    let expected_start = i64::from(signed_hwpunit(common.horizontal_offset))
+        + i64::from(common.width)
+        + 2 * i64::from(common.margin.right)
+        - i64::from(body_left);
+    let column_start = i64::from(column_start);
+    let segment_width = i64::from(segment_width);
+    expected_start > 0
+        && (column_start - expected_start).abs() < 200
+        && segment_width > 0
+        && column_start + segment_width <= i64::from(body_width) + 200
+}
+
 fn square_picture_wrap_anchor_for_para(
     st: &TypesetState,
     body_paragraphs: &[Paragraph],
@@ -1467,8 +1487,7 @@ fn square_picture_wrap_anchor_for_para(
     let any_seg_matches = para.line_segs.iter().any(|s| {
         s.column_start == st.wrap_around_cs && s.segment_width as i32 == st.wrap_around_sw
     });
-    let body_w =
-        (page_def.width as i32) - (page_def.margin_left as i32) - (page_def.margin_right as i32);
+    let body_w = page_def.layout_stored_body_width();
     let sw0_match = st.wrap_around_sw == 0 && is_empty_para && para_sw > 0 && para_sw < body_w / 2;
 
     let anchor_para = paragraph_by_global_index(
@@ -1476,27 +1495,20 @@ fn square_picture_wrap_anchor_for_para(
         &st.endnote_paragraphs,
         st.wrap_around_table_para,
     )?;
-    let anchor_image_match = if st.wrap_around_cs == 0 {
-        let body_left = page_def.margin_left as i32;
-        let expected_cs_hu = anchor_para
+    let anchor_image_match = st.wrap_around_cs == 0
+        && anchor_para
             .controls
             .iter()
-            .find_map(|ctrl| {
-                non_tac_square_picture_common(ctrl).map(|common| {
-                    common.horizontal_offset as i32
-                        + common.width as i32
-                        + 2 * common.margin.right as i32
-                        - body_left
-                })
-            })
-            .unwrap_or(0);
-        expected_cs_hu > 0
-            && (para_cs - expected_cs_hu).abs() < 200
-            && para_sw > 0
-            && para_cs + para_sw <= body_w + 200
-    } else {
-        false
-    };
+            .find_map(non_tac_square_picture_common)
+            .is_some_and(|common| {
+                square_picture_right_lane_matches(
+                    common,
+                    page_def.margin_left,
+                    body_w,
+                    para_cs,
+                    para_sw,
+                )
+            });
     let cs_only_match = st.wrap_around_any_seg && para_cs == st.wrap_around_cs && para_sw > 0;
     let matched = (para_cs == st.wrap_around_cs && para_sw == st.wrap_around_sw)
         || (any_seg_matches && (is_empty_para || st.wrap_around_any_seg))
