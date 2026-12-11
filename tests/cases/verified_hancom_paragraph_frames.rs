@@ -7,12 +7,16 @@ use rhwp::DocumentCore;
 
 const INPUTS: [&str; 2] = ["samples/exam_kor.hwp", "samples/hwpx/exam_kor.hwpx"];
 
-fn page(input: &str, page_index: u32) -> RenderNode {
+fn exam(input: &str) -> DocumentCore {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(input);
     let mut core = DocumentCore::from_bytes(&std::fs::read(path).unwrap()).unwrap();
     core.set_hangul2024_compat(false);
     assert_eq!(core.page_count(), 20, "독립 Print의 전체 쪽수");
-    core.build_page_render_tree(page_index).unwrap().root
+    core
+}
+
+fn page(input: &str, page_index: u32) -> RenderNode {
+    exam(input).build_page_render_tree(page_index).unwrap().root
 }
 
 fn collect<'a>(n: &'a RenderNode, out: &mut Vec<&'a RenderNode>) {
@@ -254,5 +258,132 @@ fn verified_exam_page17_keeps_stored_body_origin_around_square_table() {
             (offset - 396.0 * 96.0 / 7200.0).abs() < 0.25,
             "{input}: [A] must keep its saved offset from the first body line, offset {offset}px"
         );
+    }
+}
+
+#[test]
+fn verified_exam_page17_keeps_authored_line_cuts_beside_square_table() {
+    // 두 원본의 아홉 행과 한컴 Print에서 확인한 글자 소속을 함께 보호한다.
+    let first_words = [
+        "고유어의",
+        "난다.",
+        "천가",
+        "석보상절",
+        "이어 적기도",
+        "월인천강지곡",
+        "ㄹ, ㅿ",
+        "적기를 하였고",
+        "말",
+    ];
+    for input in INPUTS {
+        let root = page(input, 16);
+        let mut nodes = Vec::new();
+        collect(&root, &mut nodes);
+        let column = nodes
+            .into_iter()
+            .filter(|node| matches!(node.node_type, RenderNodeType::Column(_)))
+            .min_by(|left, right| left.bbox.x.total_cmp(&right.bbox.x))
+            .expect("왼쪽 본문 단");
+        let lines: Vec<_> = column
+            .children
+            .iter()
+            .filter(|node| {
+                matches!(&node.node_type, RenderNodeType::TextLine(row)
+                    if row.section_index == Some(2) && row.para_index == Some(2))
+            })
+            .collect();
+        assert_eq!(lines.len(), first_words.len(), "{input}");
+        for (index, (line, first)) in lines.iter().zip(first_words).enumerate() {
+            let text: String = line
+                .children
+                .iter()
+                .filter_map(|node| match &node.node_type {
+                    RenderNodeType::TextRun(run) => Some(run.text.as_str()),
+                    _ => None,
+                })
+                .collect();
+            let words = text.trim_start_matches(|character: char| !character.is_alphanumeric());
+            assert!(
+                words.starts_with(first),
+                "{input} line {}: expected {first:?}, got {text:?}",
+                index + 1
+            );
+            if index == 4 {
+                assert!(
+                    text.trim_end().ends_with("끊어 적기도 하였다."),
+                    "{input} line 5: {text:?}"
+                );
+            }
+        }
+        for (index, line) in lines.iter().enumerate() {
+            let expected = index as f64 * 1_838.0 * 96.0 / 7_200.0;
+            let advance = line.bbox.y - lines[0].bbox.y;
+            assert!(
+                (advance - expected).abs() < 0.03,
+                "{input} line {index}: {advance}"
+            );
+        }
+    }
+}
+
+fn square_passage_rows(root: &RenderNode) -> Vec<String> {
+    let mut nodes = Vec::new();
+    collect(root, &mut nodes);
+    nodes
+        .into_iter()
+        .filter(|node| {
+            matches!(&node.node_type, RenderNodeType::TextLine(line)
+                if line.section_index == Some(2) && line.para_index == Some(2))
+        })
+        .filter_map(|row| {
+            let text: String = row
+                .children
+                .iter()
+                .filter_map(|node| match &node.node_type {
+                    RenderNodeType::TextRun(run) if run.cell_context.is_none() => {
+                        Some(run.text.as_str())
+                    }
+                    _ => None,
+                })
+                .collect();
+            (!text.is_empty()).then_some(text)
+        })
+        .collect()
+}
+
+#[test]
+fn exam_square_rows_with_invalid_source_witness_reflow_in_the_current_frame() {
+    let cases: [(&str, fn(&mut rhwp::model::paragraph::Paragraph)); 3] = [
+        ("control slot", |paragraph| {
+            paragraph.line_segs[1].text_start = paragraph.char_offsets[0] - 1;
+        }),
+        ("carved width", |paragraph| {
+            paragraph.line_segs[1].segment_width -= 1;
+        }),
+        ("row advance", |paragraph| {
+            paragraph.line_segs[1].vertical_pos += 1;
+        }),
+    ];
+    for input in INPUTS {
+        let mut core = exam(input);
+        let source = core.document().clone();
+        let authored = square_passage_rows(&core.build_page_render_tree(16).unwrap().root);
+        assert_eq!(authored.len(), 9, "{input}");
+
+        for (reason, alter) in cases {
+            let mut variant = source.clone();
+            alter(&mut variant.sections[2].paragraphs[2]);
+            core.set_document(variant);
+            let reflowed = square_passage_rows(&core.build_page_render_tree(16).unwrap().root);
+            assert!(!reflowed.is_empty(), "{input}: {reason}");
+            assert_ne!(reflowed, authored, "{input}: {reason}");
+            let visible = |rows: &[String]| {
+                rows.iter()
+                    .flat_map(|row| row.chars())
+                    .filter(|character| !character.is_whitespace() && !character.is_control())
+                    .collect::<String>()
+            };
+            assert_eq!(visible(&reflowed), visible(&authored), "{input}: {reason}");
+        }
     }
 }
