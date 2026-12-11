@@ -474,6 +474,7 @@ impl NativeEditor {
                 before: old_before.or(rollback).expect("changing action baseline"),
                 after: after.expect("changing action snapshot"),
                 after_revision: self.session.revision(),
+                text_section: None,
                 selection_before: undo_selection,
                 selection_after: committed_selection.clone(),
             });

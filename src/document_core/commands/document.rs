@@ -4616,6 +4616,74 @@ impl DocumentCore {
         Ok(super::super::helpers::json_ok())
     }
 
+    /// 스냅샷을 복원하되 `sections` 밖의 파생 상태(조판·측정)는 재사용한다.
+    ///
+    /// 호출자는 스냅샷과 현재 문서가 `sections` 본문에서만 다르고 DocInfo·그림 데이터·
+    /// 구역 구성은 같음을 보장해야 한다(본문 텍스트 입력의 되돌리기). 그 밖의 경우에는
+    /// [`Self::restore_snapshot_native`]가 모든 파생 상태를 다시 만든다.
+    pub(crate) fn restore_snapshot_sections_native(
+        &mut self,
+        id: u32,
+        sections: &[usize],
+    ) -> Result<(), HwpError> {
+        let idx = self
+            .snapshot_store
+            .iter()
+            .position(|snapshot| snapshot.id == id)
+            .ok_or_else(|| HwpError::RenderError(format!("스냅샷 {} 없음", id)))?;
+        let snapshot = &self.snapshot_store[idx];
+        let section_count = self.document.sections.len();
+        // Embedded exact-font slots depend on the document text, so their
+        // registry needs the complete rebuild as well.
+        let embedded_fonts = self
+            .document
+            .doc_info
+            .font_faces
+            .iter()
+            .flatten()
+            .any(|font| {
+                font.is_embedded
+                    || font
+                        .subst_font
+                        .as_ref()
+                        .is_some_and(|font| font.is_embedded)
+            });
+        if self.batch_mode
+            || embedded_fonts
+            || snapshot.document.sections.len() != section_count
+            || sections.iter().any(|&section| section >= section_count)
+            || self.composed.len() != section_count
+            || self.dirty_sections.len() != section_count
+        {
+            self.restore_snapshot_native(id)?;
+            return Ok(());
+        }
+        let snapshot = snapshot.clone();
+        self.document = snapshot.document;
+        self.loaded_unreferenced_bin_data = snapshot.loaded_unreferenced_bin_data;
+        self.restore_text_reflowed_tables_from_snapshot(&snapshot.text_reflowed_tables);
+        self.pending_cell_format_vpos = false;
+        crate::renderer::equation::document_alignment::prepare(&mut self.document);
+        for &section in sections {
+            self.recompose_section(section);
+            if let Some(tables) = self.measured_tables.get_mut(section) {
+                tables.clear();
+            }
+            if let Some(columns) = self.para_column_map.get_mut(section) {
+                columns.clear();
+            }
+        }
+        // Page numbers and inherited headers/footers carry into later sections.
+        if let Some(&first) = sections.iter().min() {
+            self.dirty_sections[first..].fill(true);
+        }
+        self.invalidate_page_tree_cache();
+        self.overflow_links_cache.borrow_mut().clear();
+        self.paginate();
+        self.sync_loaded_frame_text_balance();
+        Ok(())
+    }
+
     pub(crate) fn snapshot_count(&self) -> usize {
         self.snapshot_store.len()
     }
