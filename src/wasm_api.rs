@@ -4615,6 +4615,36 @@ impl HwpDocument {
     // 생략할 수 있고 주어져도 쓰지 않는다). 깊이 1이면 평면 호출로 위임하고, 첫 단계만 글상자를
     // 허용한다. 잘못된 경로·개체 테두리 표·안쪽 표 캡션 변경은 문서를 바꾸지 않고 오류를 돌려준다.
 
+    /// 경로가 가리키는 표에서 칸 경계를 옮긴다 (`moveTableCellEdge`의 경로판).
+    ///
+    /// `cell_path_json` 형식과 중첩 예시는 `getTableDimensionsByPath` 설명을 본다.
+    #[wasm_bindgen(js_name = moveTableCellEdgeByPath)]
+    #[allow(clippy::too_many_arguments)]
+    pub fn move_table_cell_edge_by_path(
+        &mut self,
+        section_idx: u32,
+        parent_para_idx: u32,
+        cell_path_json: &str,
+        cell_idx: u32,
+        block_start: u16,
+        block_end: u16,
+        axis: &str,
+        delta: i32,
+    ) -> Result<String, JsValue> {
+        let axis = cell_edge_axis(axis)?;
+        let path = DocumentCore::parse_table_path(cell_path_json).map_err(JsValue::from)?;
+        self.move_table_cell_edge_by_path_native(
+            section_idx as usize,
+            parent_para_idx as usize,
+            &path,
+            cell_idx as usize,
+            (block_start, block_end),
+            axis,
+            delta,
+        )
+        .map_err(|e| e.into())
+    }
+
     /// 경로가 가리키는 표에 행을 삽입한다 (`insertTableRow`의 경로판).
     ///
     /// `cell_path_json` 형식과 중첩 예시는 `getTableDimensionsByPath` 설명을 본다.
