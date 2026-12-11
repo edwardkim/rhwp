@@ -1,9 +1,13 @@
 //! 고정형·관계형: 칸 경계 옮기기(`moveTableCellEdge[ByPath]`)가 한/글 2022 의 셀 블록 +
 //! Shift+방향키(고른 칸만 크기 바꾸기, 표 크기 그대로)와 같은 표 격자·칸 크기를 만들고, 거절·무변화,
 //! 되돌리기(스냅숏), 반복 저장(HWP·HWPX) 뒤에도 그 결과를 보존하는지 검사한다.
-//! 주석 갱신: 2026-12-11 KST (+09:00). 새 파일.
-//! 시각 측정: 비해당 — 조판·렌더러 코드를 바꾸지 않으며 칸 너비·높이 선언과 격자(행·열 번호,
-//! 합침 수)만 바꾼다. 화면 좌표는 고정하지 않는다.
+//! 주석 갱신: 2026-12-11 19:41 KST (+09:00). 직전 파일 변경은 `18928f2b8a`의 2026-12-11 15:08:25 KST다.
+//! 2026-12-11 시각 측정: 한컴 2020 Print 대비 96dpi, 색상 경계 보정 전 2px raw 실루엣.
+//! `edge_merged.hwpx` 원본과 경계 이동 후 HWP·HWPX 두 번째 저장본은 각각 1쪽이다.
+//! 세 표본 모두 Native·fresh WASM 1쪽 100.00%이고 다른 검증 표본까지 포함한 최저값도
+//! Native 8쪽 100.00%, fresh WASM 10쪽 100.00%다. 화면 좌표는 고정하지 않는다.
+//! 독립 기준 PDF는 `pdf/issue9146/mcp-11.0.0.9172/`, 측정 근거는
+//! `mydocs/pr/assets/pr10205/merged-page-metrics.tsv`에 있다.
 //! 고정형 기대값은 아래 한/글 2022 저장본의 표 격자(행·열 수, 칸마다 행·열·합침·너비·높이·글)와
 //! 표 크기다.
 //! 입력: `tests/fixtures/issue_9146/edge_{t3x3,merged,nested,long,tac}.hwpx` — 한/글 2022 를
@@ -20,11 +24,8 @@
 //! 높이에 닿으면 그 높이까지만 옮긴다. 마지막 열·행, 내용 높이에 이미 닿은 칸은 아무것도
 //! 바꾸지 않는다.
 //!
-//! 한/글과 다른 점(고정하지 않음): 합친 칸 표(3946HU, 내용 행 높이 합 3846HU)에서 한/글은 남는
-//! 100HU 를 합친 칸만 지나는 행(셋째 행)에 그리고, rhwp 는 이미 있는 조판 규칙대로 나머지 세 행에
-//! 33HU 씩 나눠 그린다. 그래서 B2 아래 경계를 올리면 B2 는 두 쪽 모두 내용 높이 1282HU 가 되지만,
-//! 아래 칸 높이(한/글 1382 / rhwp 1349)와 행 수(3 / 4)가 다르다. 이 명령은 그린 행 높이를
-//! 그대로 쓰므로, 그 부분은 관계(경계를 공유함)만 검사한다(`merged_rows_stop_at_the_content_height`).
+//! 합친 칸 표의 B2 아래 경계를 올리면 경계 아래 두 칸이 함께 늘어나고, 선택 바깥의 괘선도
+//! 같은 높이에서 이어진다. 저장 격자와 셀 크기를 한/글 2022 저장본과 비교한다.
 
 use rhwp::document_core::DocumentCore;
 use rhwp::model::control::Control;
@@ -314,56 +315,16 @@ fn the_cell_map_follows_reordered_cells() {
 
 #[test]
 fn merged_rows_stop_at_the_content_height() {
-    // 합친 칸 표 B2(두 행·두 열 합침) 아래 경계를 위로: B2 가 내용 높이에 닿아 283 보다 덜 움직인다.
+    // B2의 아래 경계가 내용 높이에 도달하면 위·아래 칸들이 같은 행 경계를 공유한다.
     let c = case("merged", "merged_big", "f5_s_u", (1, 1), (1, 2), H, -STEP);
-    let expected = hancom(c.sample, c.start, c.op);
-    let want = body_table(&expected).2;
-    let by_text = |t: &Table, text: &str| {
-        t.cells
-            .iter()
-            .find(|cell| cell.paragraphs[0].text == text)
-            .cloned()
-            .unwrap_or_else(|| panic!("칸 {text}"))
-    };
     for (format, export) in FORMATS {
         let mut doc = base(c.sample);
         let r = apply(&mut doc, &c);
         assert_eq!(r["changed"], true, "{r}");
-        let saved = reopened(&export(&doc));
-        let ours = body_table(&saved).2;
-        assert_eq!(
-            (ours.common.width, ours.common.height),
-            (want.common.width, want.common.height),
-            "{format}: 표 크기"
-        );
-        // B2 는 한 행이 되고 한/글과 같은 내용 높이다.
-        let (b2, want_b2) = (by_text(ours, "m라"), by_text(want, "m라"));
-        assert_eq!(
-            (b2.row_span, b2.col_span, b2.width, b2.height),
-            (
-                want_b2.row_span,
-                want_b2.col_span,
-                want_b2.width,
-                want_b2.height
-            ),
-            "{format}: B2"
-        );
-        // B4·C4 는 B2 아래 경계에서 시작한다(경계를 함께 옮김).
-        for text in ["m사", "m아"] {
-            let (cell, want_cell) = (by_text(ours, text), by_text(want, text));
-            assert_eq!(cell.row, b2.row + b2.row_span, "{format}: {text} 위 경계");
-            assert_eq!(cell.width, want_cell.width, "{format}: {text} 너비");
-            assert!(cell.height > b2.height, "{format}: {text} 는 늘어난다");
-        }
-        // 경계에 닿지 않은 칸은 한/글처럼 선언 크기를 그대로 둔다.
-        for text in ["m가합", "m다", "m나", "m바"] {
-            let (cell, want_cell) = (by_text(ours, text), by_text(want, text));
-            assert_eq!(
-                (cell.width, cell.height),
-                (want_cell.width, want_cell.height),
-                "{format}: {text}"
-            );
-        }
+        let first = reopened(&export(&doc));
+        assert_matches_hancom(&first, &c, &format!("{format} 1st"));
+        let second = reopened(&export(&first));
+        assert_matches_hancom(&second, &c, &format!("{format} 2nd"));
     }
 }
 
