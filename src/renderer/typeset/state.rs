@@ -691,6 +691,7 @@ impl TypesetState {
         TableHostShapePage {
             has_items: !self.data.current_items.is_empty(),
             current_height: self.data.current_height,
+            host_tail_line_spacing: 0.0,
         }
     }
 

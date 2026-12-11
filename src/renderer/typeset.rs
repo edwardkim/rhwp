@@ -2280,6 +2280,71 @@ pub(in crate::renderer::typeset) fn place_empty_stack_host_line_on_next_page(
     st.advance_flow_by(fmt.line_advance(0));
 }
 
+/// 글자 없는 host 의 자리차지 표와 그림이 차례로 쌓이고 저장 줄이 그 스택 바로 아래에 있으면
+/// 빈 host 줄은 스택 뒤에서 실제 한 줄을 차지한다. 저장 사다리가 증언한다 — 줄 vpos 가
+/// 문단 원점 + 표 띠 + 그림 띠이고 뒤 문단이 그 줄 다음에서 시작한다(1490000-200800034 구역 1
+/// 문단 975: 원점 8400 + 표 18597 + 그림 22212 = 줄 49209, 문단 976 은 49209 + 1200 + 960).
+/// 표만 있는 host 의 줄은 표 조판이 소유하므로 여기서 다루지 않는다.
+pub(in crate::renderer::typeset) fn place_empty_host_line_below_table_and_picture_stack(
+    st: &mut TypesetState,
+    para_idx: usize,
+    para: &Paragraph,
+    prev_para: Option<&Paragraph>,
+    next_para: Option<&Paragraph>,
+    fmt: &FormattedParagraph,
+) {
+    if !(st.profile.hwp5_stored_pagination_layout() || st.profile.hwpx_stored_layout())
+        || st.profile.session_edited()
+        || para.stored_text_partition_is_dirty()
+        || st.col_count != 1
+        || !para.text.is_empty()
+        || fmt.line_heights.len() != 1
+    {
+        return;
+    }
+    let [seg] = para.line_segs.as_slice() else {
+        return;
+    };
+    if !crate::renderer::float_placement::stored_empty_host_table_picture_stack_reaches_line(
+        para, prev_para,
+    ) {
+        return;
+    }
+    let line = i64::from(seg.vertical_pos);
+    let successor_follows_line = next_para
+        .and_then(|next| next.line_segs.first())
+        .is_some_and(|next| {
+            i64::from(next.vertical_pos)
+                == line + i64::from(seg.line_height) + i64::from(seg.line_spacing.max(0))
+        });
+    let stack_ends_page = matches!(
+        st.current_items.last(),
+        Some(PageItem::Shape { para_index, .. }) if *para_index == para_idx
+    );
+    let table_on_page = st
+        .current_items
+        .iter()
+        .any(|item| matches!(item, PageItem::Table { para_index, .. } if *para_index == para_idx));
+    let host_line_emitted = st.current_items.iter().any(|item| {
+        matches!(item, PageItem::FullParagraph { para_index }
+            | PageItem::PartialParagraph { para_index, .. } if *para_index == para_idx)
+    });
+    if !successor_follows_line
+        || !stack_ends_page
+        || !table_on_page
+        || host_line_emitted
+        || st.current_height + fmt.line_heights[0] > st.available_height() + 0.5
+    {
+        return;
+    }
+    st.append_item(PageItem::PartialParagraph {
+        para_index: para_idx,
+        start_line: 0,
+        end_line: 1,
+    });
+    st.advance_flow_by(fmt.line_advance(0));
+}
+
 fn is_synthetic_line_seg(ls: &LineSeg) -> bool {
     ls.tag & 0x80000000 != 0
 }
