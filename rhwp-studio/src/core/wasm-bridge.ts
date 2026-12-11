@@ -1721,7 +1721,7 @@ export class WasmBridge {
     return (this.doc as any).insertNewNumber(sec, para, charOffset, startNum);
   }
 
-  /** 표 셀(중첩 포함) 문단 새 번호(쪽 번호)(#9747). 반환 `{ok, controlIdx}`. */
+  /** 표 셀(중첩 포함) 문단 새 번호(쪽 번호)(#9747). `charOffset` 은 캐럿 자리(인라인 개체도 한 칸). 반환 `{ok, controlIdx}`. */
   insertNewNumberByPath(sec: number, parentPara: number, pathJson: string, charOffset: number, startNum: number): string {
     if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
     return (this.doc as any).insertNewNumberByPath(sec, parentPara, pathJson, charOffset, startNum);

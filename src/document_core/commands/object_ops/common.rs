@@ -782,6 +782,8 @@ impl crate::document_core::DocumentCore {
     /// `<hp:newNum numType="PAGE">`를 둔다. 컨트롤 삽입은 본문 `insert_new_number_native`와
     /// 같고, 셀 문단 리플로우·더티 처리는 `insert_footnote_by_path_native`와 같다.
     /// `path`는 `...ByPath` API의 셀 경로이고 마지막 단계 문단이 넣을 문단이다.
+    /// `char_offset`은 Studio 캐럿 자리다 — 글자처럼 취급한 개체(수식 등)도 한 칸으로 센다
+    /// (`replaceTextAtCellCaretByPath`·`insertColumnBreakByPath`와 같은 축).
     /// 반환: JSON `{"ok":true,"controlIdx":N}`
     pub fn insert_new_number_by_path_native(
         &mut self,
@@ -798,23 +800,12 @@ impl crate::document_core::DocumentCore {
         else {
             return Err(HwpError::RenderError("cellPath가 비어 있음".into()));
         };
-        let char_count = self
-            .resolve_paragraph_by_path(section_idx, parent_para_idx, path)?
-            .text
-            .chars()
-            .count();
-        if char_offset > char_count {
-            return Err(HwpError::RenderError(format!(
-                "글자 자리 {} 범위 초과",
-                char_offset
-            )));
-        }
+        let (text_offset, insert_idx) = {
+            let para = self.resolve_paragraph_by_path(section_idx, parent_para_idx, path)?;
+            Self::new_number_insert_point_at_caret(para, char_offset)?
+        };
 
         let para = self.get_cell_paragraph_mut_by_path(section_idx, parent_para_idx, path)?;
-        let insert_idx = crate::document_core::helpers::find_control_text_positions(para)
-            .iter()
-            .position(|&pos| pos > char_offset)
-            .unwrap_or(para.controls.len());
         // [#3214] controls 기준 인덱스를 ctrl_data_records 에 그대로 쓰기 전에 정렬한다.
         para.align_ctrl_data_records();
         para.controls.insert(
@@ -825,7 +816,7 @@ impl crate::document_core::DocumentCore {
             }),
         );
         para.ctrl_data_records.insert(insert_idx, None);
-        para.shift_for_inline_control_insert(insert_idx, char_offset);
+        para.shift_for_inline_control_insert(insert_idx, text_offset);
         para.char_count += 8;
         para.control_mask |= 1u32 << 0x0012;
         para.has_para_text = true;
@@ -860,5 +851,40 @@ impl crate::document_core::DocumentCore {
             "\"controlIdx\":{}",
             insert_idx
         )))
+    }
+
+    /// 캐럿 자리를 (글자 자리, 넣을 `controls` 번호)로 바꾼다. 문단 논리 길이를 넘으면 거절한다.
+    ///
+    /// 글자 자리는 `logical_to_text_offset`으로 얻는다. 캐럿 바로 뒤가 같은 글자 자리의
+    /// 글자처럼 취급한 개체면 그 개체 앞에 넣는다 — 글자 자리와 앞뒤 표시만으로는 두 개체 사이를
+    /// 가리킬 수 없어 `insert_body_text_with_field_affinity`처럼 논리 자리로 다음 개체를 찾는다.
+    /// 그 밖에는 본문 새 번호와 같은 글자 차례 규약(그 글자 자리의 컨트롤 뒤)을 따른다.
+    fn new_number_insert_point_at_caret(
+        para: &crate::model::paragraph::Paragraph,
+        caret: usize,
+    ) -> Result<(usize, usize), crate::error::HwpError> {
+        use crate::document_core::helpers::{
+            find_control_text_positions, find_logical_control_positions, logical_paragraph_length,
+            logical_to_text_offset,
+        };
+        if caret > logical_paragraph_length(para) {
+            return Err(crate::error::HwpError::RenderError(format!(
+                "캐럿 자리 {} 범위 초과",
+                caret
+            )));
+        }
+        let (text_offset, _) = logical_to_text_offset(para, caret);
+        let next_object = para
+            .controls
+            .iter()
+            .zip(find_logical_control_positions(para))
+            .position(|(ctrl, slot)| slot == caret && ctrl.is_logical_inline());
+        let insert_idx = next_object.unwrap_or_else(|| {
+            find_control_text_positions(para)
+                .iter()
+                .position(|&pos| pos > text_offset)
+                .unwrap_or(para.controls.len())
+        });
+        Ok((text_offset, insert_idx))
     }
 }

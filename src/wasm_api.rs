@@ -3479,6 +3479,7 @@ impl HwpDocument {
 
     /// 표 셀(중첩 표 포함) 문단에 새 번호 지정 컨트롤 삽입 (#9747).
     /// `path_json`은 `...ByPath` API의 셀 경로이고 `start_num`은 `insertNewNumber`와 같다.
+    /// `char_offset`은 Studio 캐럿 자리다(글자처럼 취급한 개체도 한 칸).
     #[wasm_bindgen(js_name = insertNewNumberByPath)]
     pub fn insert_new_number_by_path(
         &mut self,
