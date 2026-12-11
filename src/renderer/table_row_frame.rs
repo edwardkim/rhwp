@@ -371,7 +371,11 @@ pub(crate) fn declared_tail_row_height(
                 rewinds
             })
     });
-    if has_stored_page_rewind {
+    if has_stored_page_rewind
+        // 마지막 행 칸의 다음 문단이 앞 줄과 같은 자리(새 조각 위끝)에서 다시 시작한 것도
+        // 같은 저장 사실이다.
+        || crate::renderer::stored_float_anchor::stored_last_row_split_inside_cell(table)
+    {
         return None;
     }
 

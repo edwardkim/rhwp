@@ -6340,6 +6340,9 @@ let body_height=match nested_body_heights
             // 경미 모순(≤5%)만 축소한다 — 쪽보다 큰 RowBreak 표(59043: raw/선언
             // 1.24)는 여러 쪽에 걸쳐야 하므로 단일쪽 선언 sz 가 권위일 수 없다.
             && raw_table_height <= common_h * 1.05
+            // 마지막 행을 쪽 경계에서 나눈 원본의 개체 높이는 첫 조각의 높이다. 행 선언과의
+            // 차이는 모순이 아니라 다음 쪽으로 넘어간 줄이다.
+            && !crate::renderer::stored_float_anchor::stored_last_row_split_inside_cell(table)
             && {
                 // [#5757] 비-TAC 표의 **선언끼리 모순** 축소: Σ셀선언(cellSz)이 표
                 // 선언높이(hp:sz)를 넘는 문서에서 한글은 표 선언을 지킨다

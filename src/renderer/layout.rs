@@ -78,6 +78,63 @@ fn explicitly_split_stored_square_host(
         })
 }
 
+/// 마지막 줄에 앵커된 어울림 표 띠가 문단 글 뒤에 놓인 host 의 글줄은 문단 항목이 소유한다.
+/// 조판이 같은 저장 증거(`stored_square_band_after_last_anchor_line`)로 글줄을 일반 문단으로
+/// 나누고 표를 배제 상자로 기록한 결과만 받는다. 표 항목이 다른 쪽에 있으면 이 쪽의 글줄을
+/// 그릴 다른 소유자가 없다.
+fn square_band_host_text_in_paragraph_items(
+    paragraphs: &[Paragraph],
+    para_index: usize,
+    page_content: &PageContent,
+    placements: &std::collections::HashMap<
+        (usize, usize),
+        super::float_placement::ParagraphFloatPlacement,
+    >,
+) -> bool {
+    let Some(para) = paragraphs.get(para_index) else {
+        return false;
+    };
+    para.controls
+        .iter()
+        .enumerate()
+        .any(|(control_index, control)| {
+            let Control::Table(table) = control else {
+                return false;
+            };
+            if crate::renderer::stored_float_anchor::stored_square_band_after_last_anchor_line(
+                para,
+                paragraphs.get(para_index + 1),
+                table,
+                control_index,
+            )
+            .is_none()
+            {
+                return false;
+            }
+            let table_item_on_page = page_content.column_contents.iter().any(|column| {
+                column.items.iter().any(|item| {
+                    matches!(item, PageItem::Table { para_index: owner, control_index: ci }
+                    | PageItem::PartialTable { para_index: owner, control_index: ci, .. }
+                    if *owner == para_index && *ci == control_index)
+                })
+            });
+            let paragraph_item_on_page = page_content.column_contents.iter().any(|column| {
+                column.items.iter().any(|item| {
+                    matches!(item, PageItem::FullParagraph { para_index: owner }
+                    | PageItem::PartialParagraph { para_index: owner, .. }
+                    if *owner == para_index)
+                })
+            });
+            paragraph_item_on_page
+                && (!table_item_on_page
+                    || placements
+                        .get(&(para_index, control_index))
+                        .is_some_and(|placement| {
+                            placement.flow == super::float_placement::ParagraphFloatFlow::Exclusion
+                        }))
+        })
+}
+
 /// 부분 본문과 표가 같은 저장 재시작 원점을 공유하는 확정 계획인지 확인한다.
 fn resolved_stored_square_fragment_in_column(
     para: &Paragraph,
@@ -12688,6 +12745,13 @@ impl LayoutEngine {
                                 && !crate::renderer::height_measurer::decoration_table_beside_inline_row(t, seg_width, para))
                             || (t.common.treat_as_char
                                 && !crate::renderer::height_measurer::is_tac_table_inline_in_para(t, seg_width, para))));
+                    let has_block_table = has_block_table
+                        && !square_band_host_text_in_paragraph_items(
+                            paragraphs,
+                            *para_index,
+                            page_content,
+                            paragraph_float_placements,
+                        );
                     if has_block_table {
                         if para_is_empty_topbottom_table_anchor(para) {
                             // 빈 기본 표 host 문단은 별도 빈 줄로 소비하지 않는다.
@@ -13146,7 +13210,16 @@ impl LayoutEngine {
                             para,
                             px_to_hwpunit(col_area.width, self.dpi),
                         );
-                    if is_wrap_host && !explicit_stored_fragment && !host_text_follows_table {
+                    if is_wrap_host
+                        && !explicit_stored_fragment
+                        && !host_text_follows_table
+                        && !square_band_host_text_in_paragraph_items(
+                            paragraphs,
+                            *para_index,
+                            page_content,
+                            paragraph_float_placements,
+                        )
+                    {
                         return (y_offset, false);
                     }
 
@@ -14832,6 +14905,10 @@ impl LayoutEngine {
                                 .get(para_index + 1)
                                 .and_then(|next| next.line_segs.first())
                                 .map(|seg| seg.vertical_pos),
+                            px_to_hwpunit(
+                                para_style.map_or(0.0, |style| style.spacing_after),
+                                self.dpi,
+                            ),
                         )
                     {
                         let host_line_px = para
@@ -15191,6 +15268,10 @@ impl LayoutEngine {
                                 .get(para_index + 1)
                                 .and_then(|next| next.line_segs.first())
                                 .map(|seg| seg.vertical_pos),
+                            px_to_hwpunit(
+                                para_style.map_or(0.0, |style| style.spacing_after),
+                                self.dpi,
+                            ),
                         )
                     {
                         if issue2439_visible_host_stack {
@@ -15260,6 +15341,20 @@ impl LayoutEngine {
                     flow_y
                 } else if paper_page_square_empty_top.is_some() {
                     table_y_before
+                } else if let Some(placement) = ctx
+                    .paragraph_float_placements
+                    .get(&(para_index, control_index))
+                    .filter(|_| {
+                        square_band_host_text_in_paragraph_items(
+                            paragraphs,
+                            para_index,
+                            page_content,
+                            ctx.paragraph_float_placements,
+                        )
+                    })
+                {
+                    // 글 뒤에 놓인 어울림 표 띠는 바깥 아래 여백까지가 조판이 예약한 끝이다.
+                    table_y_before.max(col_area.y + placement.occupied_bottom)
                 } else if let Some(host_advance_hu) = flanking_host_advance_hu {
                     // 뒤 문단이 표 상자 양옆 차선에서 host 줄 바로 다음에 이어진다(조판과 같은
                     // 판정). 흐름은 host 줄만큼만 전진한다.
@@ -15707,7 +15802,12 @@ impl LayoutEngine {
                         if *owner == para_index
                             && explicitly_split_stored_square_host(para, *start_line, *end_line))
                 })
-            });
+            }) || square_band_host_text_in_paragraph_items(
+                paragraphs,
+                para_index,
+                page_content,
+                ctx.paragraph_float_placements,
+            );
             let table_is_square =
                 matches!(t.common.text_wrap, crate::model::shape::TextWrap::Square);
             if !is_tac && table_is_square {
@@ -18296,10 +18396,14 @@ impl LayoutEngine {
                                 )
                                 .is_some()
                             }))
-                            || ctx
-                                .paragraph_float_placements
-                                .get(&(para_index, control_index))
-                                .is_some_and(|placement| placement.advances_paragraph_flow())))
+                            // 끝 조각 뒤 host 글줄이 조각 아래 흐름을 확정 앞 간격으로 가져갔으면
+                            // (아래 `host_line_owns_trailing_flow`) 점유 끝을 여기서 다시 쓰지 않는다.
+                            || (!(host_item_emitted
+                                && ctx.float_pushed_line_spacings.contains_key(&para_index))
+                                && ctx
+                                    .paragraph_float_placements
+                                    .get(&(para_index, control_index))
+                                    .is_some_and(|placement| placement.advances_paragraph_flow()))))
                 {
                     if let Some(placement) = ctx
                         .paragraph_float_placements
@@ -18431,9 +18535,21 @@ impl LayoutEngine {
                         y_offset += outer_margin_bottom_px;
                     }
                 } else {
+                    // 조판(`fragment/emit.rs`)과 같은 판정: host 줄이 표가 시작한 쪽에 남은
+                    // 빈 host 의 문단 뒤 간격은 끝 조각 뒤에 다시 오지 않는다.
+                    let host_after_stays_on_head_page = is_continuation
+                        && self.profile.get().hwp5_stored_pagination_layout()
+                        && !self.profile.get().session_edited()
+                        && matches!(para.controls.get(control_index), Some(Control::Table(table))
+                        if crate::renderer::stored_float_anchor::stored_empty_host_line_not_after_split_tail(
+                            para,
+                            paragraphs.get(para_index + 1),
+                            table,
+                            px_to_hwpunit(para_style.spacing_after, self.dpi),
+                        ));
                     if let Some(gap) = source_terminal_gap {
                         y_offset += gap;
-                    } else if para_style.spacing_after > 0.0 {
+                    } else if para_style.spacing_after > 0.0 && !host_after_stays_on_head_page {
                         y_offset += para_style.spacing_after;
                     }
                 }

@@ -383,6 +383,56 @@ impl TypesetEngine {
                 return None;
             }
         }
+        // 마지막 줄에 앵커된 어울림 표가 다음 문단을 바깥 상자 아래로 민 저장 사다리: 글줄은
+        // 일반 문단으로 나뉘고(각주·쪽 경계 포함) 표는 앵커 줄 자리 + 세로 오프셋에 놓인다.
+        if st.col_count == 1
+            && (st.profile.hwpx_stored_layout() || st.profile.hwp5_stored_pagination_layout())
+            && !st.profile.session_edited()
+            && is_first_placed
+            && is_last_placed
+            && ft.table_footnotes.is_empty()
+            && !self.render_normalization.table_text_reflowed(table)
+        {
+            if let Some(anchor_line) =
+                crate::renderer::stored_float_anchor::stored_square_band_after_last_anchor_line(
+                    para,
+                    paragraphs_all.get(para_idx + 1),
+                    table,
+                    ctrl_idx,
+                )
+                .filter(|&line| line + 1 == fmt.line_count())
+            {
+                self.typeset_paragraph(st, para_idx, para, fmt, paragraphs_all, styles, false);
+                let anchor_top =
+                    st.current_height - fmt.spacing_after - fmt.line_advance(anchor_line);
+                let outer_top = anchor_top
+                    + hwpunit_to_px(signed_hwpunit(table.common.vertical_offset), self.dpi);
+                let top = outer_top + hwpunit_to_px(table.outer_margin_top as i32, self.dpi);
+                let bottom = top
+                    + ft.effective_height
+                    + hwpunit_to_px(table.outer_margin_bottom as i32, self.dpi);
+                st.record_paragraph_float_placement(
+                    (para_idx, ctrl_idx),
+                    crate::renderer::float_placement::ParagraphFloatPlacement {
+                        flow: crate::renderer::float_placement::ParagraphFloatFlow::Exclusion,
+                        anchor_y: anchor_top,
+                        stored_host_origin: None,
+                        stored_successor_line_origin: None,
+                        table_left: None,
+                        table_top: top,
+                        occupied_bottom: bottom,
+                    },
+                );
+                st.append_item(PageItem::Table {
+                    para_index: para_idx,
+                    control_index: ctrl_idx,
+                });
+                if bottom > st.current_height {
+                    st.advance_flow_by(bottom - st.current_height);
+                }
+                return None;
+            }
+        }
         // [#6764] 다른 문단이 남긴 자리차지 밴드를 표 높이로 먼저 짚는다 — 예산은
         // 밴드 아래에서 시작한다. HWPX 는 문단 프로브가 이미 같은 일을 하므로 제외.
         let flow_before_float_band = st.current_height;
@@ -1328,6 +1378,10 @@ impl TypesetEngine {
             let first_row_fits_current = mt
                 .and_then(|m| m.row_heights.first().copied())
                 .is_some_and(|first_row| {
+                    // 첫 행을 줄여 첫 조각으로 저장한 표는 그 저장 높이가 들어가면 여기서 나눈다.
+                    let first_row = self
+                        .stored_truncated_head_row_px(st, table)
+                        .unwrap_or(first_row);
                     st.current_height + ft.host_spacing.before + top_caption_px + first_row
                         <= available
                 });
