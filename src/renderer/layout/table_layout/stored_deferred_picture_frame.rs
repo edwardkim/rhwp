@@ -31,6 +31,7 @@ impl LayoutEngine {
         successor: &Paragraph,
         table: &Table,
         first: &Cell,
+        styles: &ResolvedStyleSet,
     ) -> Option<StoredEmptyOpeningRowFrame> {
         if !self.profile.get().hwp5_stored_pagination_layout()
             || table.row_count < 2
@@ -48,7 +49,7 @@ impl LayoutEngine {
             return None;
         };
         parallel_cell_picture_band_height(anchor, self.dpi)?;
-        self.stored_empty_picture_cell_frame(first, table)?;
+        self.stored_empty_picture_cell_frame(first, table, styles)?;
         let (_, _, top, bottom) = self.resolve_cell_padding(first, table);
         let opening_height = hwpunit_to_px(line.line_height, self.dpi) + top + bottom;
         if top < 0.0

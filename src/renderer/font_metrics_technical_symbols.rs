@@ -233,7 +233,7 @@ pub(crate) fn verified_non_hft_glyph_width(metric: &FontMetric, ch: char) -> Opt
     }
 }
 
-pub(crate) fn verified_program_punctuation_width(metric: &FontMetric, ch: char) -> Option<u16> {
+pub(crate) fn verified_program_glyph_width(metric: &FontMetric, ch: char) -> Option<u16> {
     if let Some(width) = verified_non_hft_glyph_width(metric, ch) {
         return Some(width);
     }
@@ -267,6 +267,21 @@ pub(crate) fn verified_program_punctuation_width(metric: &FontMetric, ch: char) 
         // 공식 H2GTRM.TTF: SHA 0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5.
         // 원본 한컴 Print와 같은 periodcentered·곡선 따옴표의 실제 hmtx다.
         ("HYGothic-Medium", 1024, false, false, 8220 | 8221) => Some(1024),
+        // H2hdrM의 한컴 2020·2024 PDF에 공통으로 실린 1024-em 프로그램의 hmtx.
+        // 기존 폭 표와 다른, 두 프로그램에서 모두 확인된 글자만 보정한다.
+        // KTX 목차의 마침표는 기존 폭에서 독립 인쇄의 첫 점 위치와 맞는다.
+        ("HYHeadLine-Medium", 1024, false, false, 0x29) => Some(301),
+        ("HYHeadLine-Medium", 1024, false, false, 0x2C) => Some(244),
+        ("HYHeadLine-Medium", 1024, false, false, 0x2D) => Some(515),
+        ("HYHeadLine-Medium", 1024, false, false, 0x3A) => Some(271),
+        ("HYHeadLine-Medium", 1024, false, false, 0x46) => Some(498),
+        ("HYHeadLine-Medium", 1024, false, false, 0x49) => Some(297),
+        ("HYHeadLine-Medium", 1024, false, false, 0x4E) => Some(629),
+        ("HYHeadLine-Medium", 1024, false, false, 0x4F) => Some(636),
+        ("HYHeadLine-Medium", 1024, false, false, 0x53) => Some(606),
+        ("HYHeadLine-Medium", 1024, false, false, 0x54) => Some(532),
+        ("HYHeadLine-Medium", 1024, false, false, 0x5B) => Some(331),
+        ("HYHeadLine-Medium", 1024, false, false, 0x5D) => Some(330),
         _ => None,
     }
 }
