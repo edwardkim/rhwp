@@ -1,6 +1,6 @@
 {
-  "source_input_sha256": "193639ae5408fbb2b332f6f0c950e9eca1b98775c4a01b0acac1b756a56b55a7",
-  "printer_pdf_sha256": "01e02ef968e9e27f42733c6758e6500996ec9d067afd08103502d5f012ce2fb6",
+  "source_input_sha256": "c92e55f4bc1c635b4a9ff16b8c4fb7edf76dd51e3f6a1597ee7cc43b37548683",
+  "printer_pdf_sha256": "8fc44a320dad25e974f11b967b25c295f85a343fee022de7cb36857e52a883b5",
   "print": {
     "backend": "hwp-automation-local-server",
     "engine": "2020",
@@ -223,5 +223,39 @@
       }
     ]
   },
-  "observed_font_pdf_width_em": 0.97
+  "observed_font_pdf_width_em": 0.97,
+  "fixture_roundtrip": {
+    "paragraph_ids_in_source": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "paragraph_ids_after_export": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "ir_field_sweep_divergences": 0,
+    "independent_print_job_id": "589aa7a3-69ca-4688-8604-19437787fa2d",
+    "source_id_normalization_raster_verification": {
+      "native": {
+        "silhouette_raw_match_percent": 98.42996,
+        "identical_raster_sha256": {
+          "rhwp_png/rhwp_001.png": "29d32a265d7dbf92ee360b031a1b68a2cc3e6b48fa8369cffc807ce8c9548a39",
+          "pdf_png/pdf-001.png": "5459c80fa6c0eec40c33b9d8043bb1fb02be95318369d636ff63d24ccc619edb"
+        }
+      },
+      "wasm": {
+        "silhouette_raw_match_percent": 99.32346,
+        "identical_raster_sha256": {
+          "rhwp_png/rhwp_001.png": "f03ae331bbbb780f445bb9d8c6e05e314ac212e2e6870e8e4935207eeb3fb7fa",
+          "pdf_png/pdf-001.png": "5459c80fa6c0eec40c33b9d8043bb1fb02be95318369d636ff63d24ccc619edb"
+        }
+      }
+    }
+  }
 }
