@@ -46,6 +46,9 @@ struct HistoryEntry {
     /// Session revision of `after`. While it is current, the next action can
     /// share `after` as its baseline instead of cloning the same document.
     after_revision: u64,
+    /// Body text edits differ from their snapshots only inside this section,
+    /// so undo/redo can rebuild that section instead of the whole document.
+    text_section: Option<usize>,
     selection_before: NativeTextSelection,
     selection_after: NativeTextSelection,
 }
@@ -275,7 +278,7 @@ impl NativeEditor {
             })
         } else {
             Self::check_editable_text_span(&self.session.core, &self.selection)?;
-            self.commit_edit_transaction(|core| {
+            self.commit_edit_transaction(Self::body_text_section(selection), |core| {
                 let page = Self::apply_replacement(core, selection, text)?;
                 Ok((selection_after, page))
             })
@@ -307,7 +310,7 @@ impl NativeEditor {
     ) -> Result<NativeEditOutcome, NativeHostError> {
         self.check_edit_ready(expected_revision)?;
         Self::check_editable_text_span(&self.session.core, &self.selection)?;
-        self.commit_edit_transaction(|core| Ok((edit(core)?, None)))
+        self.commit_edit_transaction(None, |core| Ok((edit(core)?, None)))
     }
 
     /// Transact over independently validated ranges while retaining the live
@@ -319,7 +322,7 @@ impl NativeEditor {
     ) -> Result<NativeEditOutcome, NativeHostError> {
         self.check_edit_ready(expected_revision)?;
         let event_count = self.session.core.event_log.len();
-        let result = self.commit_edit_transaction(|core| Ok((edit(core)?, None)));
+        let result = self.commit_edit_transaction(None, |core| Ok((edit(core)?, None)));
         if result.is_err() {
             self.session.core.event_log.truncate(event_count);
         }
@@ -328,6 +331,7 @@ impl NativeEditor {
 
     fn commit_edit_transaction(
         &mut self,
+        text_section: Option<usize>,
         edit: impl FnOnce(
             &mut DocumentCore,
         ) -> Result<(NativeTextSelection, Option<u32>), NativeHostError>,
@@ -353,6 +357,7 @@ impl NativeEditor {
             before,
             after,
             after_revision: self.session.revision(),
+            text_section,
             selection_before,
             selection_after,
         });
@@ -467,6 +472,7 @@ impl NativeEditor {
                 before: composition.before,
                 after,
                 after_revision: self.session.revision(),
+                text_section: Self::body_text_section(&composition.replacement_range),
                 selection_before: composition.selection_before,
                 selection_after: self.selection.clone(),
             });
@@ -520,7 +526,7 @@ impl NativeEditor {
             return Ok(self.outcome(false, false));
         };
         self.check_mutation_capacity()?;
-        self.session.core.restore_snapshot_native(entry.before)?;
+        Self::restore_history_snapshot(&mut self.session.core, entry.before, entry.text_section)?;
         self.session.did_mutate()?;
         let entry = self.undo.pop_back().expect("checked history entry");
         self.selection = entry.selection_before.clone();
@@ -535,7 +541,7 @@ impl NativeEditor {
             return Ok(self.outcome(false, false));
         };
         self.check_mutation_capacity()?;
-        self.session.core.restore_snapshot_native(entry.after)?;
+        Self::restore_history_snapshot(&mut self.session.core, entry.after, entry.text_section)?;
         self.session.did_mutate()?;
         let entry = self.redo.pop().expect("checked history entry");
         self.selection = entry.selection_after.clone();
@@ -916,6 +922,27 @@ impl NativeEditor {
     fn discard_entry(&mut self, entry: HistoryEntry) {
         self.release_snapshot(entry.before);
         self.release_snapshot(entry.after);
+    }
+
+    /// The only section a body text replacement can change.
+    fn body_text_section(selection: &NativeTextSelection) -> Option<usize> {
+        let (start, end) = selection.ordered();
+        (start.cell_path.is_empty() && end.cell_path.is_empty() && start.section == end.section)
+            .then_some(start.section as usize)
+    }
+
+    fn restore_history_snapshot(
+        core: &mut DocumentCore,
+        snapshot: u32,
+        text_section: Option<usize>,
+    ) -> Result<(), NativeHostError> {
+        match text_section {
+            Some(section) => core.restore_snapshot_sections_native(snapshot, &[section])?,
+            None => {
+                core.restore_snapshot_native(snapshot)?;
+            }
+        }
+        Ok(())
     }
 
     /// Baseline snapshot for the next action. Consecutive actions share the

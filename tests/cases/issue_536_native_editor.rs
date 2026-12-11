@@ -1471,3 +1471,66 @@ fn issue_536_native_editor_consecutive_edits_share_baselines_across_eviction() {
     editor.undo(revision).unwrap();
     assert_eq!(text(&editor), "a123가b");
 }
+
+fn all_pages_svg(editor: &NativeEditor) -> Vec<String> {
+    let core = editor.session().document();
+    (0..core.page_count())
+        .map(|page| core.render_page_svg_native(page).unwrap())
+        .collect()
+}
+
+#[test]
+fn issue_536_native_editor_text_undo_restores_every_page_of_a_multi_section_document() {
+    let bytes = include_bytes!("../../samples/exam_kor.hwp");
+    let session = NativeDocumentSession::open_bytes(bytes, None).unwrap();
+    let sections = session.document().document().sections.len();
+    assert!(
+        sections > 2,
+        "the sample must have sections after the edited one"
+    );
+    // Edit the middle section so earlier and later sections keep their layout.
+    let paragraph = session.document().document().sections[1]
+        .paragraphs
+        .iter()
+        .position(|paragraph| paragraph.controls.is_empty() && paragraph.text.chars().count() > 1)
+        .unwrap() as u32;
+    let point = NativeTextPosition {
+        section: 1,
+        paragraph,
+        scalar_offset: 1,
+        cell_path: Vec::new(),
+    };
+    let mut editor = NativeEditor::new(
+        session,
+        NativeTextSelection {
+            anchor: point.clone(),
+            focus: point,
+        },
+    )
+    .unwrap();
+    let original = all_pages_svg(&editor);
+    for text in ["가", "나"] {
+        let revision = editor.session().revision();
+        editor.replace_selection(revision, text).unwrap();
+    }
+    compose(&mut editor, &["ㅎ", "한"]);
+    let edited_text = editor.session().document().document().sections[1].paragraphs
+        [paragraph as usize]
+        .text
+        .clone();
+
+    for _ in 0..3 {
+        let revision = editor.session().revision();
+        editor.undo(revision).unwrap();
+    }
+    assert_eq!(all_pages_svg(&editor), original);
+
+    for _ in 0..3 {
+        let revision = editor.session().revision();
+        editor.redo(revision).unwrap();
+    }
+    assert_eq!(
+        editor.session().document().document().sections[1].paragraphs[paragraph as usize].text,
+        edited_text
+    );
+}
