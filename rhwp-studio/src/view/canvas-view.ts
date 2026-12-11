@@ -87,6 +87,14 @@ function isDocumentIndex(value: unknown): value is number {
   return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 0xffffffff;
 }
 
+function readBodyParagraphAddress(value: unknown): BodyParagraphAddress | undefined {
+  const { sectionIndex, paragraphIndex } = (value ?? {}) as Partial<BodyParagraphAddress>;
+  if (isDocumentIndex(sectionIndex) && isDocumentIndex(paragraphIndex)) {
+    return { sectionIndex, paragraphIndex };
+  }
+  return undefined;
+}
+
 type VisibilityUpdateReason =
   | 'scroll'
   | 'scroll-settled'
@@ -241,11 +249,11 @@ export class CanvasView {
       eventBus.on('document-page-invalidated', (payload) => {
         void this.refreshInvalidatedPageForMutation(payload);
       }),
-      eventBus.on('document-changed', (reason) => {
+      eventBus.on('document-changed', (reason, bodyParagraph) => {
         // document-agent는 host 응답 전 strict render를 이미 완료한다. 나머지 observer에는
         // commit event를 전달하되 CanvasView만 같은 revision을 두 번 그리지 않는다.
         if (reason === 'document-agent-rendered') return;
-        void this.refreshPagesForMutation();
+        void this.refreshPagesForMutation(bodyParagraph);
       }),
       eventBus.on('document-view-changed', () => {
         void this.refreshPagesForRevision();
@@ -459,9 +467,12 @@ export class CanvasView {
     this.refreshPages();
   }
 
-  private async refreshPagesForMutation(): Promise<void> {
+  private async refreshPagesForMutation(bodyParagraph?: unknown): Promise<void> {
+    const paragraph = !this.rendererSelectionPending && !this.fullMutationRefreshPending
+      && this.pendingPageMutationRefreshes.length === 0
+      ? readBodyParagraphAddress(bodyParagraph) : undefined;
     this.fullMutationRefreshPending = true;
-    await this.refreshPendingMutations();
+    await this.refreshPendingMutations(null, paragraph);
   }
 
   /** document-agent RPC 응답 전에 현재 visible page가 실제 canvas로 그려졌는지 확인한다. */
@@ -492,9 +503,7 @@ export class CanvasView {
     const edit = payload as { reason?: unknown; bodyParagraph?: Partial<BodyParagraphAddress> } | null;
     const editedPage = !this.rendererSelectionPending && !this.fullMutationRefreshPending && edit?.reason === 'text-edit'
       ? this.pageIndexFromPayload(payload) : null;
-    const { sectionIndex, paragraphIndex } = edit?.bodyParagraph ?? {};
-    const paragraph = editedPage !== null && isDocumentIndex(sectionIndex) && isDocumentIndex(paragraphIndex)
-      ? { sectionIndex, paragraphIndex } : undefined;
+    const paragraph = editedPage !== null ? readBodyParagraphAddress(edit?.bodyParagraph) : undefined;
     await this.refreshPendingMutations(editedPage, paragraph);
   }
 

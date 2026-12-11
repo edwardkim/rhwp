@@ -86,13 +86,14 @@ test('일반 Canvas2D는 준비된 본문 문단의 키만 재사용하고 새 �
     };
     const full = ['metafile', 'text-shadow', 'opentype', 'document'];
     const target = { sectionIndex: 0, paragraphIndex: 2 };
-    const prepare = async (paragraph?: typeof target) => {
+    const prepare = async (paragraph?: typeof target, editedPage: number | null = 1) => {
       requests.length = 0;
-      await bridge.prepareCanvasMetrics('canvas2d', () => true, 1, paragraph);
+      await bridge.prepareCanvasMetrics('canvas2d', () => true, editedPage, paragraph);
       return requests.slice();
     };
     assert.deepEqual(await prepare(target), full, 'first edit establishes the full generation');
     assert.deepEqual(await prepare(target), ['paragraph 0:2']);
+    assert.deepEqual(await prepare(target, null), ['paragraph 0:2'], 'repainting multiple pages can reuse the same text metrics');
     covered = false;
     assert.deepEqual(await prepare(target), ['paragraph 0:2', ...full]);
     covered = true;

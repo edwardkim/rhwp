@@ -4,6 +4,7 @@ import type {
   RemovedParaMeta,
   WasmBridge,
 } from '@/core/wasm-bridge';
+import type { BodyParagraphAddress } from '@/core/canvas-metric-session';
 import type { DocumentPosition, CharProperties, ParaProperties, CellPathLike, CellPathEntry, SectionDef, CellProperties } from '@/core/types';
 import type { HeaderFooterTextPosition, CellBlockSelectionState } from './cursor';
 import type { CharShapeRun } from '@/core/types';
@@ -144,6 +145,7 @@ export interface TextMutationEffects {
   readonly flowChanged: boolean;
   readonly paginationCompleted: boolean;
   readonly affectedPageIndex?: number;
+  readonly bodyParagraph?: BodyParagraphAddress;
   readonly focusedCursorGeometry?: FocusedCellCursorGeometry;
   readonly focusedPagePatch?: DeferredFocusedPagePatch;
 }
@@ -176,6 +178,13 @@ export class TextMutationEffectAccumulator {
     const affectedPageIndex = accumulatedMutation && incomingMutation && previousPage !== incomingPage
       ? undefined
       : incomingPage ?? previousPage;
+    const previousParagraph = this.effects.bodyParagraph;
+    const incomingParagraph = effects.bodyParagraph;
+    const bodyParagraph = accumulatedMutation && incomingMutation
+      && (previousParagraph?.sectionIndex !== incomingParagraph?.sectionIndex
+        || previousParagraph?.paragraphIndex !== incomingParagraph?.paragraphIndex)
+      ? undefined
+      : incomingParagraph ?? previousParagraph;
     // 두 mutation을 한 번에 묶으면 중간 source rect를 보장할 수 없다. 단일 mutation이거나
     // 앞뒤가 NO effect인 경우에만 focused geometry를 전달한다.
     const focusedCursorGeometry = accumulatedMutation
@@ -194,6 +203,7 @@ export class TextMutationEffectAccumulator {
       flowChanged: this.effects.flowChanged || effects.flowChanged,
       paginationCompleted: this.effects.paginationCompleted || effects.paginationCompleted,
       ...(affectedPageIndex !== undefined ? { affectedPageIndex } : {}),
+      ...(bodyParagraph ? { bodyParagraph } : {}),
       ...(focusedCursorGeometry ? { focusedCursorGeometry } : {}),
       ...(focusedPagePatch ? { focusedPagePatch } : {}),
     };
@@ -527,6 +537,7 @@ export function replaceBodyTextWithMutationEffects(
     documentPaginationPending: result.documentPaginationPending,
     flowChanged: result.flowChanged,
     paginationCompleted: !result.documentPaginationPending,
+    bodyParagraph: { sectionIndex: pos.sectionIndex, paragraphIndex: pos.paragraphIndex },
     ...(affectedPageIndex !== undefined ? { affectedPageIndex } : {}),
     ...(focusedPagePatch ? { focusedPagePatch } : {}),
   };

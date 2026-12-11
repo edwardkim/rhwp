@@ -556,6 +556,7 @@ test('본문 insert와 delete command는 stable local replace effect를 반환�
     documentPaginationPending: true,
     flowChanged: false,
     paginationCompleted: false,
+    bodyParagraph: { sectionIndex: 0, paragraphIndex: 2 },
   });
   assert.deepEqual(wasm.calls.at(-1), {
     name: 'body-local',
@@ -568,6 +569,7 @@ test('본문 insert와 delete command는 stable local replace effect를 반환�
     documentPaginationPending: true,
     flowChanged: false,
     paginationCompleted: false,
+    bodyParagraph: { sectionIndex: 0, paragraphIndex: 2 },
   });
   assert.deepEqual(wasm.calls.at(-1), {
     name: 'body-local',
@@ -592,6 +594,7 @@ test('본문 local result의 focusedPagePatch 를 text-edit 렌더에 넘긴다'
       documentPaginationPending: true,
       flowChanged: false,
       paginationCompleted: false,
+      bodyParagraph: { sectionIndex: 0, paragraphIndex: 2 },
       focusedPagePatch: { pageIndex: 0, x: 10, y: 20, width: 30, height: 12 },
     },
   );
@@ -613,6 +616,7 @@ test('본문 flow boundary local result는 pagination 완료 effect로 전달된
       documentPaginationPending: false,
       flowChanged: true,
       paginationCompleted: true,
+      bodyParagraph: { sectionIndex: 0, paragraphIndex: 2 },
     },
   );
 });
@@ -633,6 +637,7 @@ test('settled body edits preserve a page hint only when all batched edits agree 
     flowChanged: false,
     paginationCompleted: true,
     affectedPageIndex: 0,
+    bodyParagraph: { sectionIndex: 0, paragraphIndex: 2 },
   });
 
   const accumulator = new TextMutationEffectAccumulator();

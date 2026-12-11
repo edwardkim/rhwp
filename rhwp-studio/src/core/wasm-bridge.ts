@@ -330,7 +330,7 @@ export class WasmBridge {
     const webFontHost = backend === 'canvas2d' && !hasHostFontProvider() ? getHostFontState().generation : null;
     const prepared = this.preparedWebCanvasFonts;
     const metricDoc = this.canvasMetricDocument();
-    if (bodyParagraph && editedPage !== null && webFontHost !== null
+    if (bodyParagraph && webFontHost !== null
       && prepared?.document === documentGeneration && prepared.fonts === fonts && prepared.host === webFontHost
       && document.fonts.status === 'loaded' && current()
       && metricDoc?.canvasMetricsCoverBodyParagraph?.(documentGeneration, fonts,

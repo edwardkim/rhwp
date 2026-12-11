@@ -301,6 +301,35 @@ test('body edit results drive Studio repaint and pagination scheduling', async (
       }
     });
 
+    await t.test('a split paragraph repaints both pages without flushing deferred pagination', () => {
+      const { handler, counts } = handlerFor({ ...settled, documentPaginationPending: true }, 2);
+      handler.wasm.getFieldInfoAt = () => ({ inField: false });
+      handler.wasm.getParagraphLength = () => 20;
+      handler.wasm.getCursorRect = (_section: number, _paragraph: number, offset: number) =>
+        ({ pageIndex: offset === 0 ? 2 : 3 });
+      const emitted: unknown[][] = [];
+      handler.eventBus.emit = (...args: unknown[]) => emitted.push(args);
+      const effects = replaceBodyTextWithMutationEffects(handler.wasm, before, 1, '');
+      const boundary = handler.prepareTextMutationBeforeCursor(effects);
+      handler.refreshAfterOperation(undefined, 'auto', 'deleteText', after, before, {
+        beforePageIndex: 2, afterPageIndex: 2, deleteCount: 1,
+      }, boundary);
+      assert.deepEqual(emitted, [
+        ['document-mutated', 'input-handler-edit'],
+        ['document-changed', undefined, { sectionIndex: 0, paragraphIndex: 7 }],
+      ]);
+      assert.equal(handler.hasDeferredPaginationPending(), true);
+      assert.equal(counts.scheduled, 1);
+    });
+
+    await t.test('a mutation spanning two paragraphs does not certify a single metric scope', () => {
+      const { handler } = handlerFor({ ...settled, flowChanged: true }, 2);
+      const effects = handler.rawTextMutationEffects;
+      effects.add(replaceBodyTextWithMutationEffects(handler.wasm, before, 0, '가'));
+      effects.add(replaceBodyTextWithMutationEffects(handler.wasm, { ...before, paragraphIndex: 8 }, 0, '나'));
+      assert.equal(effects.consume().bodyParagraph, undefined);
+    });
+
     await t.test('formatting during a composition invalidates the earlier single-page result', () => {
       const { handler, events } = handlerFor({ ...settled, affectedPageIndex: 0 }, 0);
       handler.getPendingCharShape = () => ({ fontSize: 20 });
