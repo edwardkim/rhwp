@@ -414,6 +414,8 @@ pub struct TypesetEngine {
         std::sync::Arc<crate::renderer::render_normalization::RenderNormalizationOverlay>,
     /// 같은 상태 세대에서 반복된 미주 단 측정 결과.
     endnote_measure_memo: std::cell::RefCell<notes::endnotes::measure_memo::EndnoteMeasureMemo>,
+    /// 미주 단 재생이 이어 쓰는 문단·구성 자리. 구역의 미주 조판을 시작할 때 비운다.
+    endnote_replay_slots: std::cell::RefCell<notes::endnotes::replay_slots::ReplaySlots>,
 }
 
 /// 조판 중 현재 페이지/단 상태
@@ -3679,6 +3681,7 @@ impl TypesetEngine {
             format_next_stored_vpos: std::cell::Cell::new(None),
             render_normalization,
             endnote_measure_memo: Default::default(),
+            endnote_replay_slots: Default::default(),
         }
     }
 
