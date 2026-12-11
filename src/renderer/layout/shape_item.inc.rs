@@ -366,8 +366,18 @@ impl LayoutEngine {
                             // [#8735] 저장 gap 이 그림 상자를 담으면 상자 바닥은 host 의 저장 줄
                             // 윗변이다. 문단 시작은 그 줄에서 문단 위 간격을 뺀 자리이므로 위
                             // 간격을 되돌려 줄 윗변을 구한다(오프셋은 줄 위 띠 안에 이미 들어 있다).
-                            let stored_gap_line_y = vpos_accounts_for_height
-                                .then(|| pic_y + para_style.map_or(0.0, |s| s.spacing_before));
+                            //
+                            // 상자 바닥이 닿는 것은 실제로 배치한 host 첫 줄이다. 문단 원점이 띠
+                            // 앞(앞 문단 끝)에 남고 줄만 저장 vpos 로 내려간 형상에서는 `문단 y +
+                            // 위 간격` 이 그 줄이 아니다 — 426_20070622 7쪽 문단 92: 원점 610.8,
+                            // 줄 756.2, 띠 = 오프셋 75 + 그림 9180HU 로 그림이 145px 위에 그려졌다.
+                            // 배치된 줄이 없을 때만 종전 등식(문단 y = 줄 − 위 간격)을 쓴다.
+                            let stored_gap_line_y = vpos_accounts_for_height.then(|| {
+                                picture_footnote::emitted_text_line_top(col_node, para_index, 0)
+                                    .unwrap_or_else(|| {
+                                        pic_y + para_style.map_or(0.0, |s| s.spacing_before)
+                                    })
+                            });
                             // 조판이 확정한 저장 그림 프레임은 실제 배치에서도 같은 앵커를 쓴다.
                             // 뒤 호스트 줄의 원점이나 그림 높이로 이 앵커를 다시 추정하지 않는다.
                             let stored_picture = ctx.paragraph_float_placements
