@@ -82,6 +82,12 @@ impl LayoutEngine {
 
     /// 앞 조각에 빈 앵커 줄을 이미 수용한 경우, 새 조각의 첫 상자는
     /// 단독 그림이다. 앞 조각의 오프셋과 겹침 공제를 이 상자에 재적용하지 않는다.
+    ///
+    /// 어울림 그림은 저장 띠의 부족분이 앞 조각의 줄과 같을 때, 자리차지 그림은 저장
+    /// 행 높이가 「안여백 + 세로 오프셋 + 그림 띠」와 같을 때(앵커 줄이 그림 띠 안에
+    /// 있음) 이 규칙을 쓴다. 자리차지 그림의 새 상자는 그림과 바깥 여백뿐이다
+    /// (#10185, HACCP 연구보고서 39쪽: 한컴 2020 조각 284px, 그림 21082HU 위끝이 위
+    /// 괘선 바로 아래 — 세로 오프셋 306HU 를 버림).
     pub(super) fn stored_continued_square_picture(
         &self,
         cell: &Cell,
@@ -121,15 +127,16 @@ impl LayoutEngine {
             return None;
         };
         let common = &picture.common;
+        let top_and_bottom = common.text_wrap == TextWrap::TopAndBottom;
         if !paragraph.text.is_empty()
             || !original_lines(paragraph)
-            || line.vertical_pos == 0
+            || (!top_and_bottom && line.vertical_pos == 0)
             || first.para_idx + 1 != cell.paragraphs.len()
             || common.treat_as_char
             || !common.flow_with_text
             || common.vert_rel_to != VertRelTo::Para
             || common.vert_align != VertAlign::Top
-            || common.text_wrap != TextWrap::Square
+            || !matches!(common.text_wrap, TextWrap::Square | TextWrap::TopAndBottom)
             || (common.vertical_offset as i32) <= 0
             || common.margin.top != 0
             || picture.caption.is_some()
@@ -140,6 +147,21 @@ impl LayoutEngine {
             })
         {
             return None;
+        }
+        if top_and_bottom {
+            // 저장 행이 그림 띠 하나로 닫혀야 앵커 줄이 띠 안에 있다는 근거가 된다.
+            let padding = cell.effective_padding(&table.padding);
+            let band_hu = i64::from(padding.top)
+                + i64::from(padding.bottom)
+                + i64::from(common.vertical_offset as i32)
+                + i64::from(common.height as i32)
+                + i64::from(common.margin.bottom);
+            if (i64::from(cell.height) - band_hu).abs() > 1 {
+                return None;
+            }
+            let height = hwpunit_to_px(common.height as i32, self.dpi)
+                + hwpunit_to_px(i32::from(common.margin.bottom), self.dpi);
+            return (height > 0.0).then_some((first.para_idx, height));
         }
         let height = self.cell_non_inline_control_flow_height(common);
         let charged_advance =
