@@ -1,0 +1,133 @@
+{
+  "native": {
+    "measurements": {
+      "before": {
+        "page33": 93.21022,
+        "lowest": 93.21022,
+        "lowest_page": 33,
+        "below_98": {
+          "6": 97.71435,
+          "26": 95.68489,
+          "28": 97.09127,
+          "33": 93.21022
+        }
+      },
+      "after": {
+        "page33": 99.9649,
+        "lowest": 95.68489,
+        "lowest_page": 26,
+        "below_98": {
+          "6": 97.71435,
+          "26": 95.68489,
+          "28": 97.09127
+        }
+      }
+    },
+    "changed_pages": [
+      33
+    ],
+    "pdf_pages_same_sha": 37,
+    "probe_page1": 98.42996
+  },
+  "wasm": {
+    "measurements": {
+      "before": {
+        "page33": 93.45779,
+        "lowest": 93.45779,
+        "lowest_page": 33,
+        "below_98": {
+          "1": 96.6494,
+          "28": 97.32802,
+          "33": 93.45779
+        }
+      },
+      "after": {
+        "page33": 99.95682,
+        "lowest": 96.6494,
+        "lowest_page": 1,
+        "below_98": {
+          "1": 96.6494,
+          "28": 97.32802
+        }
+      }
+    },
+    "changed_pages": [
+      33
+    ],
+    "pdf_pages_same_sha": 37,
+    "probe_page1": 99.32346
+  },
+  "contributor_cases": [
+    {
+      "document_id": "52ee61fe7201e36b",
+      "input": "samples/re-03-latin-only-hancom.hwp",
+      "backend": "native",
+      "status": "passed",
+      "minimum": "100.0"
+    },
+    {
+      "document_id": "52ee61fe7201e36b",
+      "input": "samples/re-03-latin-only-hancom.hwp",
+      "backend": "wasm",
+      "status": "passed",
+      "minimum": "100.0"
+    },
+    {
+      "document_id": "59f6ab1155623bda",
+      "input": "mydocs/pr/assets/issue_8371/angle-narrow/angle-2400.hwpx",
+      "backend": "native",
+      "status": "passed",
+      "minimum": "100.0"
+    },
+    {
+      "document_id": "59f6ab1155623bda",
+      "input": "mydocs/pr/assets/issue_8371/angle-narrow/angle-2400.hwpx",
+      "backend": "wasm",
+      "status": "passed",
+      "minimum": "100.0"
+    },
+    {
+      "document_id": "cdacd874b6e6ac66",
+      "input": "samples/pic-crop-01.hwp",
+      "backend": "native",
+      "status": "passed",
+      "minimum": "99.99756"
+    },
+    {
+      "document_id": "cdacd874b6e6ac66",
+      "input": "samples/pic-crop-01.hwp",
+      "backend": "wasm",
+      "status": "passed",
+      "minimum": "99.99756"
+    },
+    {
+      "document_id": "d03a9dde3d5dc7ac",
+      "input": "samples/shape-group-02.hwp",
+      "backend": "native",
+      "status": "passed",
+      "minimum": "100.0"
+    },
+    {
+      "document_id": "d03a9dde3d5dc7ac",
+      "input": "samples/shape-group-02.hwp",
+      "backend": "wasm",
+      "status": "passed",
+      "minimum": "100.0"
+    }
+  ],
+  "source": {
+    "Native_and_WASM_baseline": "3e53eba9f0a6927fda711d01a16ddcdc4bd1b1ed",
+    "candidate": "fa5d7eb28cc59835dfa292c19be174b0846ceaff",
+    "candidate_protected_capture": "b4fdf0bddd9cf4bbfb3a199efc33c4705277c071"
+  },
+  "engines": {
+    "before_native": "1ce2717eca321c60cd2853630686af9396c3fbb1ab09f03fec8489f9f741b4ac",
+    "after_native": "c05f6215224328c379a90f58e3cdc2c5c47bb96c863eab45157a5085795822d4",
+    "before_wasm": "b818eca17f768b2be46865ba233e79527ef22b6abd76e97b03fb375178d0bab8",
+    "after_wasm": "9e08ed8b898eb3a9a5f4ad00176a914100f39057ababab51294a20040756b5b8"
+  },
+  "inputs": {
+    "original_hwpx": "c4d09f1a9d83a9d69676da94718036a483213db53aa6f772b5bbe3ddf2097d1a",
+    "hancom_print_pdf": "c5e350e7ad83f8b60e80a1f1252384b5629cda7e822ea6d02b7d602dd5f2a71d"
+  }
+}

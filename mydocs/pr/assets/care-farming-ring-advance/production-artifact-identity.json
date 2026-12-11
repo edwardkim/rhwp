@@ -1,0 +1,27 @@
+{
+  "native": {
+    "native_release_test_compat": true,
+    "candidate_current": "fa5d7eb28cc59835dfa292c19be174b0846ceaff",
+    "candidate_first_capture": "b4fdf0bddd9cf4bbfb3a199efc33c4705277c071",
+    "native_binary_sha256": "c05f6215224328c379a90f58e3cdc2c5c47bb96c863eab45157a5085795822d4",
+    "saved_bytes": 91594752
+  },
+  "wasm": {
+    "source_before": "b4fdf0bddd9cf4bbfb3a199efc33c4705277c071",
+    "source_now": "fa5d7eb28cc59835dfa292c19be174b0846ceaff",
+    "engines": {
+      "rhwp_bg.wasm": {
+        "original": "9e08ed8b898eb3a9a5f4ad00176a914100f39057ababab51294a20040756b5b8",
+        "current": "9e08ed8b898eb3a9a5f4ad00176a914100f39057ababab51294a20040756b5b8"
+      },
+      "rhwp.js": {
+        "original": "c9bdcbc3d560caa6a443c8cd43434c4e1088f4d7acd8f523c39a36393eda2666",
+        "current": "c9bdcbc3d560caa6a443c8cd43434c4e1088f4d7acd8f523c39a36393eda2666"
+      }
+    },
+    "fresh_wasm_tables_equal": true,
+    "identical_page_pngs": 37,
+    "compact_page1": 99.32346,
+    "page33": 99.95682
+  }
+}
