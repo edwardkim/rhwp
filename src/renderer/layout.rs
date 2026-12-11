@@ -2049,6 +2049,10 @@ fn para_is_empty_topbottom_table_anchor(para: &Paragraph) -> bool {
 /// 수 없어 하위 노드까지 건너뛴다.
 fn painted_flow_text_bottom(node: &RenderNode) -> Option<f64> {
     fn walk(node: &RenderNode, out: &mut f64) {
+        // 빈 줄의 캐럿 상자는 줄간격대로 전진하지만, 표를 피하게 할 잉크는 없다.
+        if node.is_empty_text_carrier() {
+            return;
+        }
         match &node.node_type {
             RenderNodeType::Image(_)
             | RenderNodeType::Rectangle(_)
