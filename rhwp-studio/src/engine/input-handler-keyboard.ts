@@ -990,7 +990,7 @@ export function onKeyDown(this: any, e: KeyboardEvent): void {
         const bodyY = pageInfo.marginTop + pageInfo.marginHeader + 1;
         const hit = this.wasm.hitTest(hfPage, bodyX, bodyY);
         if (hit.paragraphIndex < 0xFFFFFF00) {
-          this.cursor.moveTo(hit);
+          this.cursor.moveToHit(hit);
         }
       } catch { /* hitTest 실패 시 기존 위치 유지 */ }
       this.afterEdit();

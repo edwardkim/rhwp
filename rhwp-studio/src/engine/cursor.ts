@@ -639,9 +639,11 @@ export class CursorState {
     }
   }
 
-  /** 커서를 문서 위치로 이동한다 */
+  /** 현재 조판에서 문서 위치의 캐럿 좌표를 구한다. */
   moveTo(pos: DocumentPosition): void {
-    this.position = { ...pos };
+    // 편집 명령이나 조합 앵커는 이전 클릭의 좌표를 물려받을 수 있다.
+    const { cursorRect: _hitRect, ...position } = pos;
+    this.position = position;
     this.atLineEnd = false;
     this.updateRect();
   }

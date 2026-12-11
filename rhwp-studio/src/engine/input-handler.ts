@@ -3904,13 +3904,14 @@ export class InputHandler {
         this.afterEdit();
         return;
       case 'auto':
-      default:
+      default: {
+        const bodyParagraph = this.editedBodyParagraph(commandType, beforePos, afterPos, pageLocalOptions);
         if (this.shouldUsePageLocalRefresh(commandType, beforePos, afterPos, pageLocalOptions)) {
-          const bodyParagraph = this.editedBodyParagraph(commandType, beforePos, afterPos, pageLocalOptions);
           this.afterPageLocalEdit(bodyParagraph);
         } else {
-          this.afterEdit();
+          this.afterEdit(bodyParagraph === undefined, bodyParagraph);
         }
+      }
     }
   }
 
@@ -3921,15 +3922,15 @@ export class InputHandler {
     after: DocumentPosition,
     options: PageLocalTextEditOptions,
   ): BodyParagraphAddress | undefined {
-    const page = options.beforePageIndex;
-    const damage = this.pendingTextEditDamage;
-    const paragraph = damage?.bodyParagraph;
+    const { beforePageIndex, afterPageIndex, insertedText, deleteCount } = options;
+    const { bodyParagraph: paragraph, affectedPageIndex } = this.pendingTextEditDamage ?? {};
+    // 한 문단의 글꼴 요구는 캐럿이 쪽을 넘어도 같다. 엔진이 영향 쪽을 확정한 경우에는 쪽도 대조한다.
     if (!paragraph || paragraph.sectionIndex !== before.sectionIndex || paragraph.paragraphIndex !== before.paragraphIndex
-      || typeof page !== 'number' || page !== options.afterPageIndex
-      || (damage?.affectedPageIndex !== undefined && damage.affectedPageIndex !== page)
+      || typeof beforePageIndex !== 'number' || typeof afterPageIndex !== 'number'
+      || (affectedPageIndex !== undefined && (affectedPageIndex !== beforePageIndex || affectedPageIndex !== afterPageIndex))
       || before.parentParaIndex !== undefined || before.isTextBox || after.isTextBox
       || this.isFormMode() || this.f11Field || this.pendingCharShape
-      || !isPageLocalTextEditCommand(commandType, before, after, options)) return;
+      || !isPageLocalTextEditCommand(commandType, before, after, { insertedText, deleteCount })) return;
     try {
       if (this.wasm.getFieldInfoAt(before).inField || this.wasm.getFieldInfoAt(after).inField) return;
       return paragraph;
