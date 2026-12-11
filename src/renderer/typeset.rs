@@ -9510,8 +9510,9 @@ mod tests {
         ));
     }
 
-    #[test]
-    fn page_bottom_empty_run_before_vpos_reset_does_not_create_blank_page() {
+    /// 앞 글 줄 높이 `lead_hu` 뒤에 저장 reset 전 빈 줄 둘(줄 1200 + 간격 720 HU)과
+    /// reset=0 본문 한 줄을 둔 구역을 조판한다.
+    fn typeset_empty_run_before_reset(lead_hu: i32) -> PaginationResult {
         let engine = TypesetEngine::with_default_dpi();
         let styles = ResolvedStyleSet::default();
         let page_def = a4_page_def();
@@ -9521,38 +9522,29 @@ mod tests {
             crate::renderer::px_to_hwpunit(layout.available_body_height(), DEFAULT_DPI);
         let line_height = 1200;
         let line_spacing = 720;
-
+        let empty = |vertical_pos| Paragraph {
+            line_segs: vec![LineSeg {
+                vertical_pos,
+                line_height,
+                text_height: line_height,
+                line_spacing,
+                ..Default::default()
+            }],
+            ..Default::default()
+        };
         let paras = vec![
             Paragraph {
                 text: "lead".to_string(),
                 line_segs: vec![LineSeg {
                     vertical_pos: 0,
-                    line_height: body_height_hu - 5000,
-                    text_height: body_height_hu - 5000,
+                    line_height: body_height_hu - lead_hu,
+                    text_height: body_height_hu - lead_hu,
                     ..Default::default()
                 }],
                 ..Default::default()
             },
-            Paragraph {
-                line_segs: vec![LineSeg {
-                    vertical_pos: body_height_hu - 3800,
-                    line_height,
-                    text_height: line_height,
-                    line_spacing,
-                    ..Default::default()
-                }],
-                ..Default::default()
-            },
-            Paragraph {
-                line_segs: vec![LineSeg {
-                    vertical_pos: body_height_hu - 1880,
-                    line_height,
-                    text_height: line_height,
-                    line_spacing,
-                    ..Default::default()
-                }],
-                ..Default::default()
-            },
+            empty(body_height_hu - lead_hu),
+            empty(body_height_hu - lead_hu + line_height + line_spacing),
             Paragraph {
                 text: "next page".to_string(),
                 line_segs: vec![LineSeg {
@@ -9566,8 +9558,7 @@ mod tests {
             },
         ];
         let composed: Vec<ComposedParagraph> = Vec::new();
-
-        let result = engine.typeset_section(
+        engine.typeset_section(
             &paras,
             &composed,
             &styles,
@@ -9577,12 +9568,11 @@ mod tests {
             &[],
             false,
             &std::collections::HashSet::new(),
-        );
+        )
+    }
 
-        assert_eq!(result.pages.len(), 2);
-        assert!(result.hidden_empty_paras.contains(&1));
-        assert!(result.hidden_empty_paras.contains(&2));
-        let has_empty_only_page = result.pages.iter().any(|page| {
+    fn has_empty_only_page(result: &PaginationResult) -> bool {
+        result.pages.iter().any(|page| {
             page.column_contents.iter().any(|col| {
                 matches!(
                     col.items.as_slice(),
@@ -9594,8 +9584,39 @@ mod tests {
                         ]
                 )
             })
-        });
-        assert!(!has_empty_only_page);
+        })
+    }
+
+    #[test]
+    fn page_bottom_empty_run_before_vpos_reset_does_not_create_blank_page() {
+        // 남은 3000 HU 에 빈 줄 묶음(1920 + 1200 = 3120 HU)이 넘친다: 빈 꼬리 줄만 있는
+        // 쪽을 만들지 않도록 흡수한다(#1733).
+        let result = typeset_empty_run_before_reset(3000);
+        assert_eq!(result.pages.len(), 2);
+        assert!(result.hidden_empty_paras.contains(&1));
+        assert!(result.hidden_empty_paras.contains(&2));
+        assert!(!has_empty_only_page(&result));
+        assert!(matches!(
+            result.pages[1].column_contents[0].items.as_slice(),
+            [PageItem::FullParagraph { para_index: 3 }]
+        ));
+
+        // 남은 5000 HU 에 빈 줄 묶음(3120 HU)이 들어간다: 원본도 이 쪽에서 점유하므로
+        // 묶음 흡수로 숨기지 않는다. reset 바로 앞 마지막 빈 줄은 종전 reset 직전 규칙이
+        // 그대로 다룬다. reset 뒤 본문(1200 HU)은 빈 줄 뒤 남은 1160 HU 에 들어가지 않아
+        // 다음 쪽에서 시작한다(#10224).
+        let result = typeset_empty_run_before_reset(5000);
+        assert_eq!(result.pages.len(), 2);
+        assert!(!result.hidden_empty_paras.contains(&1));
+        assert!(!has_empty_only_page(&result));
+        assert!(matches!(
+            result.pages[0].column_contents[0].items.as_slice(),
+            [
+                PageItem::FullParagraph { para_index: 0 },
+                PageItem::FullParagraph { para_index: 1 },
+                ..
+            ]
+        ));
         assert!(matches!(
             result.pages[1].column_contents[0].items.as_slice(),
             [PageItem::FullParagraph { para_index: 3 }]
