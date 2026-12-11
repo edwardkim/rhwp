@@ -1121,6 +1121,9 @@ pub(crate) struct ReflowPictureCellFrame {
     pub pictures: Vec<(usize, usize, LayoutRect)>,
     pub content_height: f64,
     pub text_paragraph_offsets: Option<Vec<f64>>,
+    /// 첫 문단이 보이는 글줄을 가진 그림 호스트다. 그 글줄은 일반 문단 배치로 그리고,
+    /// 그림만 이 프레임의 자리에 놓는다.
+    pub host_text: bool,
 }
 
 struct ReflowPictureParagraphFrame {
@@ -1140,6 +1143,10 @@ pub(crate) fn reflow_picture_cell_frame(
         return None;
     }
     if let Some(frame) = reflow_picture_and_text_frame(&cell.paragraphs, inner_width, styles, dpi) {
+        return Some(frame);
+    }
+    if let Some(frame) = reflow_text_host_picture_frame(&cell.paragraphs, inner_width, styles, dpi)
+    {
         return Some(frame);
     }
     let mut pictures = Vec::new();
@@ -1166,6 +1173,7 @@ pub(crate) fn reflow_picture_cell_frame(
         pictures,
         content_height,
         text_paragraph_offsets: None,
+        host_text: false,
     })
 }
 
@@ -1233,6 +1241,153 @@ fn reflow_picture_and_text_frame(
             .collect(),
         content_height,
         text_paragraph_offsets: Some(text_paragraph_offsets),
+        host_text: false,
+    })
+}
+
+/// 저장 줄 없는 첫 문단이 글줄과 문단 기준 자리차지(TopAndBottom) 그림을 함께 가진 칸.
+///
+/// 그림은 문단 원점에서 세로 오프셋만큼 내려간 자리에 놓이고, 오프셋이 호스트 글줄
+/// 높이 이상이면 글줄은 그림 위 공간에 놓여 둘이 같은 문단 원점을 쓴다
+/// ([`topbottom_host_line_below`], #4138·#8688 과 같은 규칙). 문단 점유는 글줄 전진과
+/// 그림 띠 끝의 최댓값이다. 한/글 2024 가 같은 문서를 HWPX 로 저장한 줄 정보가 이 관계를
+/// 적는다(호스트 줄 vpos 0·lh 1000·ls 1300, 그림 오프셋 1465·높이 19440, 다음 문단
+/// vpos 20905 = 오프셋 + 그림 높이).
+///
+/// 뒤 문단은 개체가 없고 저장 줄이 없거나 저장 사다리가 없는(첫 줄 vpos 0 하나) 문단만
+/// 받는다 — 저장 vpos 가 흐름을 적은 칸은 기존 저장 흐름 경로가 맡는다.
+fn reflow_text_host_picture_frame(
+    paragraphs: &[Paragraph],
+    inner_width: f64,
+    styles: &super::style_resolver::ResolvedStyleSet,
+    dpi: f64,
+) -> Option<ReflowPictureCellFrame> {
+    use super::layout_frame::ParagraphBox;
+    let (host, following) = paragraphs.split_first()?;
+    if !super::para_has_no_stored_line_segs(host)
+        || host.text.trim().is_empty()
+        || host.text.contains(['\r', '\n'])
+        || host.controls.is_empty()
+        || following.iter().any(|para| {
+            !para.controls.is_empty()
+                || !(super::para_has_no_stored_line_segs(para)
+                    || matches!(para.line_segs.as_slice(), [line] if line.vertical_pos == 0))
+        })
+    {
+        return None;
+    }
+    let px = |hu: i32| hwpunit_to_px(hu, dpi);
+    let host_style = styles.para_styles.get(host.para_shape_id as usize);
+    let host_box = ParagraphBox::content_for_style(inner_width, host_style, dpi);
+    if !host_box.is_usable() {
+        return None;
+    }
+    let mut host_lines = host.clone();
+    host_lines.line_segs.clear();
+    super::composer::reflow_line_segs(&mut host_lines, host_box, styles, dpi);
+    let [host_line] = host_lines.line_segs.as_slice() else {
+        return None;
+    };
+    if host_line.line_height <= 0 {
+        return None;
+    }
+
+    let mut pictures: Vec<(usize, usize, LayoutRect)> = Vec::new();
+    let mut band_end = 0.0f64;
+    for (index, control) in host.controls.iter().enumerate() {
+        let Control::Picture(picture) = control else {
+            return None;
+        };
+        let c = &picture.common;
+        if c.treat_as_char
+            || picture.caption.is_some()
+            || !c.flow_with_text
+            || c.allow_overlap
+            || c.text_wrap != TextWrap::TopAndBottom
+            || c.vert_rel_to != VertRelTo::Para
+            || c.vert_align != VertAlign::Top
+            || !matches!(c.horz_rel_to, HorzRelTo::Column | HorzRelTo::Para)
+            || signed_hwpunit(c.width) <= 0
+            || signed_hwpunit(c.height) <= 0
+            // 글줄이 그림 아래로 밀리는 형상은 이 프레임의 계약이 아니다.
+            || topbottom_flow_vertical_offset_hu(c) < host_line.line_height
+        {
+            return None;
+        }
+        let width = px(signed_hwpunit(c.width));
+        let height = px(signed_hwpunit(c.height));
+        let reference_left = if c.horz_rel_to == HorzRelTo::Para {
+            host_style.map_or(0.0, |s| s.margin_left)
+        } else {
+            0.0
+        };
+        let x = crate::renderer::object_alignment::aligned_horizontal_origin(
+            reference_left,
+            (inner_width - reference_left).max(width),
+            width,
+            c.horz_align,
+            px(signed_hwpunit(c.horizontal_offset)),
+        );
+        let y = px(topbottom_flow_vertical_offset_hu(c)) + px(i32::from(c.margin.top));
+        let rect = LayoutRect {
+            x,
+            y,
+            width,
+            height,
+        };
+        if pictures.iter().any(|(_, _, other)| {
+            rect.x < other.x + other.width
+                && other.x < rect.x + rect.width
+                && rect.y < other.y + other.height
+                && other.y < rect.y + rect.height
+        }) {
+            return None;
+        }
+        band_end = band_end.max(y + height + px(i32::from(c.margin.bottom)));
+        pictures.push((0, index, rect));
+    }
+
+    let host_top = super::cell_paragraph_spacing_before(
+        host,
+        0,
+        host_style.map_or(0.0, |style| style.spacing_before),
+    );
+    let line_end = px(host_line.line_height);
+    let line_advance = line_end + px(host_line.line_spacing);
+    let mut content_height = host_top + line_end.max(band_end);
+    let mut y =
+        host_top + line_advance.max(band_end) + host_style.map_or(0.0, |style| style.spacing_after);
+    let mut text_paragraph_offsets = vec![0.0];
+    for (index, para) in following.iter().enumerate() {
+        text_paragraph_offsets.push(y);
+        let style = styles.para_styles.get(para.para_shape_id as usize);
+        let width = ParagraphBox::content_for_style(inner_width, style, dpi);
+        if !width.is_usable() {
+            return None;
+        }
+        let mut reflowed = para.clone();
+        reflowed.line_segs.clear();
+        super::composer::reflow_line_segs(&mut reflowed, width, styles, dpi);
+        y += super::cell_paragraph_spacing_before(
+            para,
+            index + 1,
+            style.map_or(0.0, |style| style.spacing_before),
+        );
+        for line in &reflowed.line_segs {
+            y += px(line.line_height);
+            content_height = content_height.max(y);
+            y += px(line.line_spacing);
+        }
+        y += style.map_or(0.0, |style| style.spacing_after);
+    }
+    for (_, _, rect) in &mut pictures {
+        rect.y += host_top;
+    }
+    Some(ReflowPictureCellFrame {
+        pictures,
+        content_height,
+        text_paragraph_offsets: Some(text_paragraph_offsets),
+        host_text: true,
     })
 }
 
