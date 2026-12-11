@@ -1,0 +1,52 @@
+{
+  "status": "passed",
+  "layout": {
+    "rows": [
+      {
+        "textpos": "0",
+        "vertpos": "9277",
+        "vertsize": "1600",
+        "textheight": "1600",
+        "baseline": "1360",
+        "spacing": "1280",
+        "horzpos": "0",
+        "horzsize": "48188",
+        "flags": "393216"
+      }
+    ],
+    "shape_instance": "21168639",
+    "shape_size": {
+      "width": "5022",
+      "widthRelTo": "ABSOLUTE",
+      "height": "1566",
+      "heightRelTo": "ABSOLUTE",
+      "protect": "0"
+    }
+  },
+  "cross_format_layout": {
+    "rows": [
+      {
+        "textpos": "0",
+        "vertpos": "9277",
+        "vertsize": "1600",
+        "textheight": "1600",
+        "baseline": "1360",
+        "spacing": "1280",
+        "horzpos": "0",
+        "horzsize": "48188",
+        "flags": "393216"
+      }
+    ],
+    "shape_instance": "21168639",
+    "shape_size": {
+      "width": "5022",
+      "widthRelTo": "ABSOLUTE",
+      "height": "1566",
+      "heightRelTo": "ABSOLUTE",
+      "protect": "0"
+    }
+  },
+  "edited_first_page_in_four_saves": true,
+  "source": "2baa8a5d61e7557ae9294b12faaac1731038c74a",
+  "legacy_saved_by": "3e53eba9f0a6927fda711d01a16ddcdc4bd1b1ed"
+}
