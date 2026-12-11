@@ -187,9 +187,15 @@ fn resource_path(list: &str, item: &str, index: usize) -> String {
 fn validate_char_shape(shape: &CharShape, path: &str, blockers: &mut Vec<HmlSaveBlocker>) {
     let default = CharShape::default();
     let omitted = shape.raw_data.is_some()
-        || shape.attr != default.attr
-        || shape.italic != default.italic
-        || shape.bold != default.bold
+        // [#9031] 기울임·진하게(bit 0·1), 양각·음각·위/아래 첨자(bit 13~16)는 같은 이름의
+        // 빈 자식 요소로 왕복한다. 비트와 플래그가 어긋난 IR 은 표현할 수 없다.
+        || shape.attr & !(0x03 | (0x0F << 13)) != 0
+        || (shape.attr & 0x01 != 0) != shape.italic
+        || (shape.attr & 0x02 != 0) != shape.bold
+        || (shape.attr & (1 << 13) != 0) != shape.emboss
+        || (shape.attr & (1 << 14) != 0) != shape.engrave
+        || (shape.attr & (1 << 15) != 0) != shape.superscript
+        || (shape.attr & (1 << 16) != 0) != shape.subscript
         || shape.underline_type != default.underline_type
         || shape.outline_type != default.outline_type
         || shape.shadow_type != default.shadow_type
@@ -199,10 +205,6 @@ fn validate_char_shape(shape: &CharShape, path: &str, blockers: &mut Vec<HmlSave
         || shape.shadow_color != default.shadow_color
         || shape.strike_color != default.strike_color
         || shape.strikethrough != default.strikethrough
-        || shape.subscript != default.subscript
-        || shape.superscript != default.superscript
-        || shape.emboss != default.emboss
-        || shape.engrave != default.engrave
         || shape.emphasis_dot != default.emphasis_dot
         || shape.underline_shape != default.underline_shape
         || shape.strike_shape != default.strike_shape
@@ -231,11 +233,16 @@ fn validate_tab_def(tab: &TabDef, path: &str, blockers: &mut Vec<HmlSaveBlocker>
 }
 
 fn validate_para_shape(shape: &ParaShape, path: &str, blockers: &mut Vec<HmlSaveBlocker>) {
+    // [#9031] 줄 나눔 단위(bit 5-7)와 문단 보호(bit 16-19), 줄 바꿈 방식(attr2 bit 0-1)은
+    // `PARASHAPE` 속성으로 왕복한다(`head::para_break_attributes`).
+    const HML_ATTR1_MAPPED: u32 = (0x03 << 5) | (1 << 7) | (0x0F << 16);
     let omitted = shape.raw_data.is_some()
-        || shape.attr1 != 0
+        || shape.attr1 & !HML_ATTR1_MAPPED != 0
+        || (shape.attr1 >> 5) & 0x03 == 3
         || shape.numbering_id != 0
         || shape.border_spacing != [0; 4]
-        || shape.attr2 != 0
+        || shape.attr2 & !crate::model::style::PARA_ATTR2_LINE_WRAP_MASK != 0
+        || shape.attr2 & crate::model::style::PARA_ATTR2_LINE_WRAP_MASK == 3
         || shape.attr3 != 0
         || shape.line_spacing_v2 != 0
         || shape.head_type != Default::default()
@@ -382,6 +389,7 @@ fn validate_equation(
         &common_without_packed_attr,
         crate::parser::tags::CTRL_EQUATION,
         path,
+        false,
         blockers,
     );
     let common = &equation.common;
@@ -535,7 +543,7 @@ fn validate_rectangle(rectangle: &RectangleShape, path: &str, blockers: &mut Vec
         "zero object size is replaced from original shape size by the HML reader",
         blockers,
     );
-    validate_common(&rectangle.common, 0x2472_6563, path, blockers);
+    validate_common(&rectangle.common, 0x2472_6563, path, false, blockers);
     validate_shape_attr(&rectangle.drawing.shape_attr, path, blockers);
     validate_shape_line(&rectangle.drawing.border_line, path, blockers);
     validate_shape_fill(&rectangle.drawing.fill, path, blockers);
@@ -557,12 +565,14 @@ fn validate_common(
     common: &CommonObjAttr,
     ctrl_id: u32,
     path: &str,
+    margin_mappable: bool,
     blockers: &mut Vec<HmlSaveBlocker>,
 ) {
     let omitted = common.ctrl_id != ctrl_id
         || common.attr != 0
         || common.z_order != 0
-        || padding_nonzero(common.margin)
+        // [#9031] 표만 `SHAPEOBJECT/OUTSIDEMARGIN` 을 방출한다.
+        || (!margin_mappable && padding_nonzero(common.margin))
         || common.instance_id != 0
         || common.prevent_page_break != 0
         || common.size_protect
@@ -702,12 +712,19 @@ fn validate_table(table: &Table, path: &str, blockers: &mut Vec<HmlSaveBlocker>)
         || !table.repeat_header
         || !table.zones.is_empty()
         || table.caption.is_some()
+        // [#9031] 바깥 여백은 `SHAPEOBJECT/OUTSIDEMARGIN` 하나로 왕복하므로
+        // 개체 공통 여백과 같은 값일 때만 표현할 수 있다.
         || [
             table.outer_margin_left,
             table.outer_margin_right,
             table.outer_margin_top,
             table.outer_margin_bottom,
-        ] != [0; 4]
+        ] != [
+            table.common.margin.left,
+            table.common.margin.right,
+            table.common.margin.top,
+            table.common.margin.bottom,
+        ]
         || !table.raw_ctrl_data.is_empty()
         || table.raw_table_record_attr != 0
         || !table.raw_table_record_extra.is_empty()
@@ -728,7 +745,7 @@ fn validate_table(table: &Table, path: &str, blockers: &mut Vec<HmlSaveBlocker>)
         "table fields cannot round-trip through HML",
         blockers,
     );
-    validate_common(&table.common, 0, path, blockers);
+    validate_common(&table.common, 0, path, true, blockers);
     for (index, cell) in table.cells.iter().enumerate() {
         validate_cell(cell, &format!("{path}/CELL[{index}]"), blockers);
     }
@@ -738,9 +755,9 @@ fn validate_cell(cell: &Cell, path: &str, blockers: &mut Vec<HmlSaveBlocker>) {
     // [#3189] cell.vertical_align 은 이제 PARALIST@VertAlign 으로 왕복하므로
     // 더 이상 blocker 가 아니다 (Top/Bottom 셀도 저장 가능). 글상자
     // (`validate_text_box`) 쪽 vertical_align 은 아직 방출 경로가 없어 그대로 둔다.
+    // [#9031] `apply_inner_margin` 은 `CELL@HasMargin` 으로 왕복한다.
     let omitted = cell.list_header_width_ref != 0
         || cell.text_direction != 0
-        || !cell.apply_inner_margin
         || cell.is_header
         || !cell.raw_list_extra.is_empty()
         || cell.field_name.is_some();
