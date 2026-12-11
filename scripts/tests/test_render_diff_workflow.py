@@ -371,7 +371,7 @@ class RenderDiffEvidenceTests(unittest.TestCase):
         import textwrap
 
         step = WORKFLOW_PATH.read_text().split("      - name: Add render diff summary\n", 1)[1]
-        command = textwrap.dedent(step.split("        run: |\n", 1)[1])
+        command = textwrap.dedent(step.split("        run: |\n", 1)[1].split("\n      - ", 1)[0])
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             reports = ["rhwp-studio/e2e/screenshots/render-diff/summary.md",
@@ -387,7 +387,8 @@ class RenderDiffEvidenceTests(unittest.TestCase):
                 if indexed:
                     (root / "output/render-diff-build/evidence.md").write_text("INDEX")
                 subprocess.run(["bash", "-eu", "-c", command], check=True, cwd=root,
-                               env={**os.environ, "ARTIFACT_URL": "", "GITHUB_STEP_SUMMARY": str(target)})
+                               env={**os.environ, "ARTIFACT_URL": "", "PROTECTED_OUTCOME": "skipped",
+                                    "GITHUB_STEP_SUMMARY": str(target)})
                 summary = target.read_text()
                 folded = summary.split("<details>", 1)[1].split("</details>", 1)[0]
                 for path in reports:

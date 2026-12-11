@@ -55,6 +55,17 @@ class NativeWebfontTests(unittest.TestCase):
             self.assertFalse(any('blocked' in name for name in names))
             self.assertTrue({'available', 'availableregular', 'availableps'} <= names)
 
+    def test_public_supply_ignores_installed_faces_and_uses_its_own_preparation(self):
+        plan = {'embeddedFamilies': [], 'requests': []}
+        with patch.object(web, '_installed_names', return_value=set()) as installed, \
+                patch.object(web, '_run', return_value=plan):
+            web.prepare(self.root, self.hwp, 'rhwp', [], None, '2022', 96)
+            installed.assert_called_once()
+            installed.reset_mock()
+            web.prepare(self.root, self.hwp, 'rhwp', [], None, '2022', 96, use_installed_fonts=False)
+            installed.assert_not_called()
+        self.assertEqual(len(web._PREPARED), 2)
+
     def test_os_font_directories_are_scanned_only_without_fontconfig(self):
         from types import SimpleNamespace
         with tempfile.TemporaryDirectory() as temp:

@@ -20,6 +20,7 @@ FALLBACK = 'fonts/NotoSansKR-Regular.woff2'
 MAX_BYTES = 32 * 1024 * 1024
 _PREPARED = {}
 PUBLIC_SOURCE_SHA256 = {
+    'HCRDotum.woff': '49bf312aec309ba88c3eb612c591c2d8e28b765c156c808691850137431bb1bf',
     'ROKG_R.woff2': '2c79a998f6b730afe2e311b6098055e9b6b29c1f2ba75f2871fd5dd8f4787426',
     'NotoSerif%5Bwdth,wght%5D.ttf': '4d8e6761424656867019081a1a01336f3cb086982682698714054fc33f782713',
     'MunhwaGothicStd-Regular.woff2': '0dca5496b7fa2ddf453fdb4f249b99bc9032dd3bfac4affef146622a4829ec04',
@@ -243,7 +244,7 @@ def _resource(root, cache, url):
             'native_sha256': _sha(native.read_bytes()), 'native_face': postscript}
 
 
-def prepare(root, hwp, binary, paths, explicit_environment, compat, dpi):
+def prepare(root, hwp, binary, paths, explicit_environment, compat, dpi, *, use_installed_fonts=True):
     """문서 요청에서 로컬을 우선하고 없는 face에만 웹폰트를 준비한다."""
     root, hwp = Path(root), Path(hwp)
     paths = tuple(Path(p) if Path(p).is_absolute() else root / p for p in paths)
@@ -255,7 +256,7 @@ def prepare(root, hwp, binary, paths, explicit_environment, compat, dpi):
     environment_sha = _sha(Path(explicit_environment).read_bytes()) if explicit_environment else None
     # 프로세스 내 쪽 묶음은 동일 source·binary·font 공급을 재사용한다.
     key = (str(root), _sha(hwp.read_bytes()), str(binary), tuple(str(x) for x in paths),
-           environment_sha, compat, dpi, registry_sha)
+           environment_sha, compat, dpi, registry_sha, use_installed_fonts)
     if key in _PREPARED:
         return _PREPARED[key]
     plan = _run([str(binary), 'info', str(hwp), '--font-plan'], root)
@@ -263,7 +264,7 @@ def prepare(root, hwp, binary, paths, explicit_environment, compat, dpi):
     embedded = {_normal(x) for x in plan.get('embeddedFamilies', []) if isinstance(x, str)}
     if not isinstance(requests, list):
         raise ValueError('Native 글꼴 선택 계획에 요청 목록이 없습니다')
-    installed = _installed_names(root, paths)
+    installed = _installed_names(root, paths) if use_installed_fonts else set()
     postscript_aliases = _postscript_aliases(paths)
     rules, registry_sha = _rules(root)
     cache = root / 'output/pr-review/native-webfont-cache'
