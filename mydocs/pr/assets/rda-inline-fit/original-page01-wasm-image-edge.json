@@ -1,0 +1,184 @@
+{
+  "input_image": {
+    "href": "BinData/image3.bmp",
+    "format": "BMP",
+    "size": [
+      429,
+      46
+    ],
+    "sha256": "b19bd0942c190d937b9dd71338ab77ea5076f3ca34d1f1c56e2e55b3e3b35497"
+  },
+  "independent_pdf_jpeg": {
+    "size": [
+      429,
+      46
+    ],
+    "box_px_96dpi": [
+      396.58667,
+      95.89465,
+      318.708,
+      34.52267
+    ]
+  },
+  "rhwp_image_box_px_96dpi": [
+    396.9,
+    96.0,
+    318.9,
+    34.5
+  ],
+  "raster_crop": {
+    "area_px_96dpi": [
+      396,
+      94,
+      717,
+      131
+    ],
+    "base_candidate_bytes_identical": true,
+    "crop_sha256": "c41d19cf5682c6887872f8a04311e1e8869d7e87b45400d3e6ad3a7d40446a77"
+  },
+  "unmatched_pixels": {
+    "count": 17,
+    "coordinates_px_96dpi": [
+      [
+        402,
+        95
+      ],
+      [
+        403,
+        95
+      ],
+      [
+        408,
+        95
+      ],
+      [
+        444,
+        95
+      ],
+      [
+        511,
+        95
+      ],
+      [
+        512,
+        95
+      ],
+      [
+        518,
+        95
+      ],
+      [
+        519,
+        95
+      ],
+      [
+        520,
+        95
+      ],
+      [
+        527,
+        95
+      ],
+      [
+        528,
+        95
+      ],
+      [
+        537,
+        95
+      ],
+      [
+        538,
+        95
+      ],
+      [
+        541,
+        95
+      ],
+      [
+        556,
+        95
+      ],
+      [
+        561,
+        95
+      ],
+      [
+        671,
+        95
+      ]
+    ],
+    "reference_min_channel": [
+      231,
+      230,
+      226,
+      226,
+      225,
+      224,
+      228,
+      225,
+      229,
+      229,
+      225,
+      227,
+      225,
+      225,
+      231,
+      230,
+      230
+    ],
+    "candidate_min_channel": [
+      255,
+      255,
+      255,
+      255,
+      255,
+      255,
+      255,
+      255,
+      255,
+      255,
+      255,
+      255,
+      255,
+      255,
+      255,
+      255,
+      255
+    ]
+  },
+  "base_raw_percent": 96.80633,
+  "candidate_raw_percent": 96.81905,
+  "raw_unmatched_total": 1272,
+  "raw_unmatched_text_boxes": 1255,
+  "embedded_unscaled_top_rows": {
+    "0": {
+      "source_below232": 0,
+      "printed_below232": 37,
+      "threshold_difference": 37,
+      "source_minimum": 255,
+      "printed_minimum": 170
+    },
+    "1": {
+      "source_below232": 0,
+      "printed_below232": 9,
+      "threshold_difference": 9,
+      "source_minimum": 255,
+      "printed_minimum": 193
+    },
+    "2": {
+      "source_below232": 0,
+      "printed_below232": 10,
+      "threshold_difference": 10,
+      "source_minimum": 255,
+      "printed_minimum": 207
+    },
+    "3": {
+      "source_below232": 0,
+      "printed_below232": 13,
+      "threshold_difference": 13,
+      "source_minimum": 255,
+      "printed_minimum": 204
+    }
+  }
+}

@@ -245,7 +245,7 @@ const BASELINE: Readonly<Record<string, number>> = {
   'src/command/commands/edit.ts': 1,
   'src/command/commands/format.ts': 1,
   'src/command/commands/insert.ts': 16, // -3: z순서 4 호출부를 changeZOrder 헬퍼 1곳으로 합침(#2370 A)
-  'src/command/commands/page.ts': 13,
+  'src/command/commands/page.ts': 14, // +1 [#9747]: 셀 안 단 나누기 insertColumnBreakByPath — 본문 단 나누기와 같은 executeOperation snapshot 안 (undo 기록됨)
   'src/command/commands/table.ts': 41, // +1 [#8262]: 칸 안 표 만들기 createTableInCellByPath — 본문 생성과 같은 executeOperation snapshot 안 (undo 기록됨) / +1: 블록계산 이관 시 evaluateTableFormula dry-run(write=false, 검증) 추가 / +2: 표 나누기·붙이기(splitTable·mergeTableWithNext) — 둘 다 executeOperation snapshot 으로 라우팅 (undo 기록됨) / +2 [#9146]: 중첩 표 구조·병합·분할·삭제 ByPath 분기 추가(중복 평면 6곳 헬퍼 통합 상쇄, 모두 기존 executeOperation snapshot 내부에서 평면과 배타 실행) / +2 [#9146]: 중첩 표 나누기·붙이기 splitTableByPath·mergeTableWithNextByPath 분기 (기존 executeOperation snapshot 안, 평면 호출과 배타)
   'src/ui/bookmark-dialog.ts': 3,
   'src/ui/cell-border-bg-dialog.ts': 5,
@@ -256,7 +256,7 @@ const BASELINE: Readonly<Record<string, number>> = {
   'src/ui/equation-props-dialog.ts': 2,
   'src/ui/find-dialog.ts': 4,
   'src/ui/formula-dialog.ts': 4, // +1: [#2367] 쉼표 포맷이 원시 결과 위에 겹치지 않도록 deleteTextInCell 추가(commit() snapshot 내부 — 라우팅 유지)
-  'src/ui/new-number-dialog.ts': 1,
+  'src/ui/new-number-dialog.ts': 2, // +1 [#9747]: 셀 새 번호 insertNewNumberByPath — 본문과 같은 applyThroughRouter snapshot 안 (undo 기록됨)
   'src/ui/numbering-dialog.ts': 1,
   'src/ui/page-border-dialog.ts': 1,
   'src/ui/page-setup-dialog.ts': 1,

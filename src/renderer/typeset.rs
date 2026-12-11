@@ -414,6 +414,8 @@ pub struct TypesetEngine {
         std::sync::Arc<crate::renderer::render_normalization::RenderNormalizationOverlay>,
     /// 같은 상태 세대에서 반복된 미주 단 측정 결과.
     endnote_measure_memo: std::cell::RefCell<notes::endnotes::measure_memo::EndnoteMeasureMemo>,
+    /// 미주 단 재생이 이어 쓰는 문단·구성 자리. 구역의 미주 조판을 시작할 때 비운다.
+    endnote_replay_slots: std::cell::RefCell<notes::endnotes::replay_slots::ReplaySlots>,
 }
 
 /// 조판 중 현재 페이지/단 상태
@@ -3679,6 +3681,7 @@ impl TypesetEngine {
             format_next_stored_vpos: std::cell::Cell::new(None),
             render_normalization,
             endnote_measure_memo: Default::default(),
+            endnote_replay_slots: Default::default(),
         }
     }
 
@@ -6582,6 +6585,7 @@ impl TypesetEngine {
                     para,
                     table,
                     st.next_para_first_stored_vpos,
+                    crate::renderer::px_to_hwpunit(fmt.spacing_after, self.dpi),
                 )
             {
                 if let Some(bottom) = st
@@ -7325,7 +7329,33 @@ impl TypesetEngine {
         if !para_has_visible_text(para) && !empty_stored_host {
             return;
         }
+        // 글 있는 host 의 저장 첫 줄이 앞 문단의 저장 줄보다 위로 되감겼고 지금 흐름 위치보다
+        // 위에서 끝나면, 그 줄은 이 쪽의 줄이 아니다 — 원본은 host 를 표와 함께 다음 쪽에서
+        // 시작했다. 남은 자리에 줄 상자만 들어간다고 이 쪽에 먼저 내지 않는다(문단 앞 간격을
+        // 더한 실제 줄은 본문 아래로 나간다). 1613000-202200037 2구역 문단 9: 앞 문단 8 의
+        // 저장 줄 69740(184쪽 끝 조각 아래), host 줄 3000(185쪽 위, 앞 간격 3000).
+        let visible_host_restarts_page = !empty_stored_host
+            && (st.profile.hwp5_stored_pagination_layout() || st.profile.hwpx_stored_layout())
+            && !st.profile.session_edited()
+            && !para.stored_text_partition_is_dirty()
+            && para_idx
+                .checked_sub(1)
+                .and_then(|previous| paragraphs_all.get(previous))
+                .filter(|previous| !previous.stored_text_partition_is_dirty())
+                .and_then(|previous| {
+                    previous
+                        .line_segs
+                        .iter()
+                        .rev()
+                        .find(|line| !is_synthetic_line_seg(line))
+                })
+                .is_some_and(|previous| host_seg.vertical_pos < previous.vertical_pos)
+            && hwpunit_to_px(host_seg.vertical_pos + host_seg.line_height, self.dpi)
+                <= st.current_height;
         let pre_emit_host = |engine: &Self, st: &mut TypesetState| {
+            if visible_host_restarts_page {
+                return false;
+            }
             if empty_stored_host {
                 engine.pre_emit_deferred_host_lines(st, para_idx, para, composed_all, styles, false)
             } else {

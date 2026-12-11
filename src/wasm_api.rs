@@ -146,6 +146,15 @@ fn parse_cell_path_arg(cell_path_json: &str) -> Result<Vec<(usize, usize, usize)
     }
 }
 
+/// `moveTableCellEdge[ByPath]`의 `axis` 인자: `"width"`(오른쪽 경계) 또는 `"height"`(아래 경계).
+fn cell_edge_axis(axis: &str) -> Result<crate::model::table::CellSizeAxis, JsValue> {
+    match axis {
+        "width" => Ok(crate::model::table::CellSizeAxis::Width),
+        "height" => Ok(crate::model::table::CellSizeAxis::Height),
+        _ => Err(JsValue::from_str("axis는 width 또는 height입니다")),
+    }
+}
+
 #[cfg(any(target_arch = "wasm32", test))]
 const MAX_CANVAS_DIMENSION: f64 = 16_384.0;
 
@@ -3436,6 +3445,26 @@ impl HwpDocument {
         .map_err(|e| e.into())
     }
 
+    /// 표 셀(중첩 표 포함) 문단에 단 나누기 삽입 (셀 안 Ctrl+Shift+Enter, #9747).
+    /// `path_json`은 `...ByPath` API의 셀 경로다.
+    #[wasm_bindgen(js_name = insertColumnBreakByPath)]
+    pub fn insert_column_break_by_path(
+        &mut self,
+        section_idx: u32,
+        parent_para_idx: u32,
+        path_json: &str,
+        char_offset: u32,
+    ) -> Result<String, JsValue> {
+        let path = DocumentCore::parse_cell_path(path_json)?;
+        self.insert_column_break_by_path_native(
+            section_idx as usize,
+            parent_para_idx as usize,
+            &path,
+            char_offset as usize,
+        )
+        .map_err(|e| e.into())
+    }
+
     /// 새 번호 지정 컨트롤 삽입 (쪽 > 새 번호로 시작)
     #[wasm_bindgen(js_name = insertNewNumber)]
     pub fn insert_new_number(
@@ -3451,6 +3480,32 @@ impl HwpDocument {
         self.insert_new_number_native(
             section_idx as usize,
             para_idx as usize,
+            char_offset as usize,
+            start_num as u16,
+        )
+        .map_err(|e| e.into())
+    }
+
+    /// 표 셀(중첩 표 포함) 문단에 새 번호 지정 컨트롤 삽입 (#9747).
+    /// `path_json`은 `...ByPath` API의 셀 경로이고 `start_num`은 `insertNewNumber`와 같다.
+    /// `char_offset`은 Studio 캐럿 자리다(글자처럼 취급한 개체도 한 칸).
+    #[wasm_bindgen(js_name = insertNewNumberByPath)]
+    pub fn insert_new_number_by_path(
+        &mut self,
+        section_idx: u32,
+        parent_para_idx: u32,
+        path_json: &str,
+        char_offset: u32,
+        start_num: u32,
+    ) -> Result<String, JsValue> {
+        if start_num == 0 || start_num > 65535 {
+            return Err(JsValue::from_str("start_num must be 1~65535"));
+        }
+        let path = DocumentCore::parse_cell_path(path_json)?;
+        self.insert_new_number_by_path_native(
+            section_idx as usize,
+            parent_para_idx as usize,
+            &path,
             char_offset as usize,
             start_num as u16,
         )
@@ -4486,6 +4541,56 @@ impl HwpDocument {
             .map_err(|e| e.into())
     }
 
+    /// 표 칸 배경을 그림으로 채운다 — 한/글 [표/셀 속성]→[테두리/배경]→[배경]→[그림]
+    /// (크기에 맞추어).
+    ///
+    /// 칸의 테두리·대각선은 그대로 두고 채우기만 그림으로 바꾼 BorderFill 을 칸에 단다.
+    /// 다른 칸 배경과 같은 그림(바이트·확장자)이면 그림 자원과 BorderFill 을 함께 쓴다.
+    /// 반환: JSON `{"ok":true,"changes":[{cellIdx,beforeId,afterId}],"zones":[],
+    /// "borderFillLenBefore":N,"docInfoDirtyBefore":bool,"binDataId":M}` — 되돌리기는
+    /// `setCellProperties` 와 같이 `applyCellBorderFillIds` + `removeBorderFillTails` 로 한다.
+    #[wasm_bindgen(js_name = setCellBackgroundImage)]
+    pub fn set_cell_background_image(
+        &mut self,
+        section_idx: u32,
+        parent_para_idx: u32,
+        control_idx: u32,
+        cell_idx: u32,
+        image_data: &[u8],
+        extension: &str,
+    ) -> Result<String, JsValue> {
+        self.set_cell_background_image_native(
+            section_idx as usize,
+            parent_para_idx as usize,
+            control_idx as usize,
+            cell_idx as usize,
+            image_data,
+            extension,
+        )
+        .map_err(|e| e.into())
+    }
+
+    /// 표 칸 배경 그림을 지운다. 테두리·대각선은 그대로 두고 그림 채우기만 뺀다.
+    /// 칸에 그림이 없으면 `changes` 가 비고 문서는 그대로다.
+    /// 반환: JSON `{"ok":true,"changes":[...],"zones":[],"borderFillLenBefore":N,
+    /// "docInfoDirtyBefore":bool}` (되돌리기는 `setCellBackgroundImage` 와 같다)
+    #[wasm_bindgen(js_name = clearCellBackgroundImage)]
+    pub fn clear_cell_background_image(
+        &mut self,
+        section_idx: u32,
+        parent_para_idx: u32,
+        control_idx: u32,
+        cell_idx: u32,
+    ) -> Result<String, JsValue> {
+        self.clear_cell_background_image_native(
+            section_idx as usize,
+            parent_para_idx as usize,
+            control_idx as usize,
+            cell_idx as usize,
+        )
+        .map_err(|e| e.into())
+    }
+
     /// 여러 셀의 width/height를 한 번에 조절한다 (배치).
     ///
     /// json: `[{"cellIdx":0,"widthDelta":150},{"cellIdx":2,"heightDelta":-100}]`
@@ -4540,6 +4645,42 @@ impl HwpDocument {
         .map_err(|e| e.into())
     }
 
+    /// 셀 블록의 현재 칸 오른쪽(아래) 경계를 블록이 덮는 행(열)에서만 옮긴다 (한/글 셀 블록 +
+    /// Shift+방향키: 고른 칸만 크기를 바꾸고 표 크기는 그대로).
+    ///
+    /// `axis`가 `"width"`면 `cell_idx` 칸의 오른쪽 경계를 `block_start..=block_end` 행에서,
+    /// `"height"`면 아래 경계를 그 범위의 열에서 `delta`(HWPUNIT, 오른쪽·아래가 +)만큼 옮긴다.
+    /// 경계에 닿은 이웃 칸이 그만큼 줄거나 늘고, 블록 밖 행(열)의 경계는 제자리에 남아 표 격자를
+    /// 다시 나눈다. 줄어드는 칸은 내용 높이(너비는 최소 칸 크기)까지만 줄인다.
+    /// 반환: JSON `{"ok":true,"changed":false}`(마지막 열·행이거나 더 옮길 수 없음, 문서 그대로) 또는
+    /// `{"ok":true,"changed":true,"rowCount":N,"colCount":M,"cellMap":[..]}` —
+    /// `cellMap[옛 칸 번호]`는 새 칸 번호다.
+    #[wasm_bindgen(js_name = moveTableCellEdge)]
+    #[allow(clippy::too_many_arguments)]
+    pub fn move_table_cell_edge(
+        &mut self,
+        section_idx: u32,
+        parent_para_idx: u32,
+        control_idx: u32,
+        cell_idx: u32,
+        block_start: u16,
+        block_end: u16,
+        axis: &str,
+        delta: i32,
+    ) -> Result<String, JsValue> {
+        let axis = cell_edge_axis(axis)?;
+        self.move_table_cell_edge_native(
+            section_idx as usize,
+            parent_para_idx as usize,
+            control_idx as usize,
+            cell_idx as usize,
+            (block_start, block_end),
+            axis,
+            delta,
+        )
+        .map_err(|e| e.into())
+    }
+
     /// [#7189] 중첩 표의 셀 크기를 셀 경로로 조절한다 (배치).
     ///
     /// `cell_path_json`: `[{"controlIndex":0,"cellIndex":0,"cellParaIndex":9},...]`
@@ -4569,6 +4710,36 @@ impl HwpDocument {
     // 마지막 단계는 대상 표를 고르므로 `controlIndex`만 필수다(`cellIndex`·`cellParaIndex`는
     // 생략할 수 있고 주어져도 쓰지 않는다). 깊이 1이면 평면 호출로 위임하고, 첫 단계만 글상자를
     // 허용한다. 잘못된 경로·개체 테두리 표·안쪽 표 캡션 변경은 문서를 바꾸지 않고 오류를 돌려준다.
+
+    /// 경로가 가리키는 표에서 칸 경계를 옮긴다 (`moveTableCellEdge`의 경로판).
+    ///
+    /// `cell_path_json` 형식과 중첩 예시는 `getTableDimensionsByPath` 설명을 본다.
+    #[wasm_bindgen(js_name = moveTableCellEdgeByPath)]
+    #[allow(clippy::too_many_arguments)]
+    pub fn move_table_cell_edge_by_path(
+        &mut self,
+        section_idx: u32,
+        parent_para_idx: u32,
+        cell_path_json: &str,
+        cell_idx: u32,
+        block_start: u16,
+        block_end: u16,
+        axis: &str,
+        delta: i32,
+    ) -> Result<String, JsValue> {
+        let axis = cell_edge_axis(axis)?;
+        let path = DocumentCore::parse_table_path(cell_path_json).map_err(JsValue::from)?;
+        self.move_table_cell_edge_by_path_native(
+            section_idx as usize,
+            parent_para_idx as usize,
+            &path,
+            cell_idx as usize,
+            (block_start, block_end),
+            axis,
+            delta,
+        )
+        .map_err(|e| e.into())
+    }
 
     /// 경로가 가리키는 표에 행을 삽입한다 (`insertTableRow`의 경로판).
     ///
@@ -4866,6 +5037,52 @@ impl HwpDocument {
             parent_para_idx as usize,
             &path,
             json,
+        )
+        .map_err(|e| e.into())
+    }
+
+    /// 경로가 가리키는 표의 칸 배경을 그림으로 채운다 (`setCellBackgroundImage`의 경로판).
+    ///
+    /// `cell_path_json` 형식과 중첩 예시는 `getTableDimensionsByPath` 설명을 본다.
+    #[wasm_bindgen(js_name = setCellBackgroundImageByPath)]
+    pub fn set_cell_background_image_by_path(
+        &mut self,
+        section_idx: u32,
+        parent_para_idx: u32,
+        cell_path_json: &str,
+        cell_idx: u32,
+        image_data: &[u8],
+        extension: &str,
+    ) -> Result<String, JsValue> {
+        let path = DocumentCore::parse_table_path(cell_path_json).map_err(JsValue::from)?;
+        self.set_cell_background_image_by_path_native(
+            section_idx as usize,
+            parent_para_idx as usize,
+            &path,
+            cell_idx as usize,
+            image_data,
+            extension,
+        )
+        .map_err(|e| e.into())
+    }
+
+    /// 경로가 가리키는 표의 칸 배경 그림을 지운다 (`clearCellBackgroundImage`의 경로판).
+    ///
+    /// `cell_path_json` 형식과 중첩 예시는 `getTableDimensionsByPath` 설명을 본다.
+    #[wasm_bindgen(js_name = clearCellBackgroundImageByPath)]
+    pub fn clear_cell_background_image_by_path(
+        &mut self,
+        section_idx: u32,
+        parent_para_idx: u32,
+        cell_path_json: &str,
+        cell_idx: u32,
+    ) -> Result<String, JsValue> {
+        let path = DocumentCore::parse_table_path(cell_path_json).map_err(JsValue::from)?;
+        self.clear_cell_background_image_by_path_native(
+            section_idx as usize,
+            parent_para_idx as usize,
+            &path,
+            cell_idx as usize,
         )
         .map_err(|e| e.into())
     }

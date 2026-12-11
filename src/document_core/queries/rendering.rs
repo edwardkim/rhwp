@@ -7120,6 +7120,19 @@ impl DocumentCore {
                     .filter(|(_, para)| unplaced_rows && has_widthless_stored_rows(para))
                     .map(|(index, _)| index),
             )?;
+            // 저장 사다리가 host 줄을 표 바깥 상자 아래로 민 어울림 표는 자리차지 배치다.
+            let pushed_square_hosts: Vec<usize> =
+                if profile.hwp5_stored_pagination_layout() && !profile.session_edited() {
+                    storage.collect(
+                        crate::renderer::render_normalization::pushed_square_host::hosts(
+                            source_paragraphs,
+                            &self.styles,
+                            self.dpi,
+                        ),
+                    )?
+                } else {
+                    Vec::new()
+                };
             let mut inline_frames = storage.vec(0)?;
             if (profile.hwp5_stored_pagination_layout() || profile.hwpx_stored_layout())
                 && !profile.session_edited()
@@ -7156,6 +7169,7 @@ impl DocumentCore {
                     .is_some()
                 });
             if matches.is_empty()
+                && pushed_square_hosts.is_empty()
                 && !band_crossing
                 && !has_cell_stack
                 && widthless.is_empty()
@@ -7269,6 +7283,11 @@ impl DocumentCore {
             }
             for &index in &widthless {
                 discard_widthless_rows_for_render(&mut np[index]);
+            }
+            for &index in &pushed_square_hosts {
+                crate::renderer::render_normalization::pushed_square_host::reclassify(
+                    &mut np[index],
+                );
             }
             let grid_rows = cell_grid.map_or_else(Vec::new, |grid| {
                 crate::renderer::cell_grid::project_section_rows(

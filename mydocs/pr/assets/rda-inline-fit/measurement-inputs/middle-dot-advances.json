@@ -1,0 +1,68 @@
+[
+  {
+    "name": "h15m5",
+    "face": "HFT",
+    "points": 15.0,
+    "tracking": -5,
+    "first_dot_device_units": 45.0,
+    "per_dot_8_device_units": 45.625,
+    "nominal_em_devices": 125.0,
+    "natural_em": 0.384211,
+    "single_font_em": 0.378947
+  },
+  {
+    "name": "h150",
+    "face": "HFT",
+    "points": 15.0,
+    "tracking": 0,
+    "first_dot_device_units": 48.0,
+    "per_dot_8_device_units": 48.0,
+    "nominal_em_devices": 125.0,
+    "natural_em": 0.384,
+    "single_font_em": 0.384
+  },
+  {
+    "name": "h300",
+    "face": "HFT",
+    "points": 30.0,
+    "tracking": 0,
+    "first_dot_device_units": 96.0,
+    "per_dot_8_device_units": 96.0,
+    "nominal_em_devices": 250.0,
+    "natural_em": 0.384,
+    "single_font_em": 0.384
+  },
+  {
+    "name": "h30m5",
+    "face": "HFT",
+    "points": 30.0,
+    "tracking": -5,
+    "first_dot_device_units": 92.0,
+    "per_dot_8_device_units": 91.375,
+    "nominal_em_devices": 250.0,
+    "natural_em": 0.384737,
+    "single_font_em": 0.387368
+  },
+  {
+    "name": "h12p5",
+    "face": "HFT",
+    "points": 12.0,
+    "tracking": 5,
+    "first_dot_device_units": 40.0,
+    "per_dot_8_device_units": 40.375,
+    "nominal_em_devices": 100.0,
+    "natural_em": 0.384524,
+    "single_font_em": 0.380952
+  },
+  {
+    "name": "t15m5",
+    "face": "TTF",
+    "points": 15.0,
+    "tracking": -5,
+    "first_dot_device_units": 38.0,
+    "per_dot_8_device_units": 38.0,
+    "nominal_em_devices": 125.0,
+    "natural_em": 0.32,
+    "single_font_em": 0.32
+  }
+]

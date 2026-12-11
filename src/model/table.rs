@@ -14,6 +14,9 @@ mod row_frames;
 #[path = "table_equal_size.rs"]
 mod equal_size;
 pub use equal_size::CellSizeAxis;
+#[path = "table_edge_move.rs"]
+mod edge_move;
+pub use edge_move::CellEdgeNeighbours;
 
 /// [#2722] `Table::rebuild_grid()` 가 예약할 수 있는 최대 그리드 칸 수.
 ///

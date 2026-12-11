@@ -24,6 +24,7 @@ export const MUTATING_METHODS: readonly string[] = [
   // 본문 텍스트/문단
   'insertText', 'insertTextLogical', 'replaceBodyTextLocal', 'deleteText', 'deleteRange', 'splitParagraph', 'mergeParagraph',
   'insertPageBreak', 'insertColumnBreak', 'insertNewNumber', 'setNumberingRestart',
+  'insertColumnBreakByPath', 'insertNewNumberByPath', // #9747 표 셀(중첩 포함) 문단
   // 셀 텍스트/문단
   'insertTextInCell', 'insertTextInCellDeferredPagination', 'deleteTextInCell',
   'deleteTextInCellDeferredPagination', 'replaceTextInCellDeferredPagination',

@@ -5413,9 +5413,14 @@ let body_height=match nested_body_heights
                     && !self.session_edited
                     && !self.render_normalization.cell_frame_reflowed(table, cell)
                 {
-                    crate::renderer::float_placement::stored_empty_picture_cell_frame(cell, table)
-                        .map(|frame| hwpunit_to_px(frame.content_height_hu, self.dpi))
-                        .unwrap_or(text_height)
+                    crate::renderer::float_placement::stored_empty_picture_cell_frame(
+                        cell,
+                        table,
+                        self.hwpx_stored_layout.then_some(styles),
+                        self.dpi,
+                    )
+                    .map(|frame| hwpunit_to_px(frame.content_height_hu, self.dpi))
+                    .unwrap_or(text_height)
                 } else {
                     text_height
                 };
@@ -6124,8 +6129,13 @@ let body_height=match nested_body_heights
             && !self.is_hwp3_variant
             && !self.render_normalization.table_text_reflowed(table))
         .then(|| {
-            super::float_placement::stored_complete_row_frame_heights(table, styles, stored)
-                .or_else(|| super::float_placement::stored_plain_object_row_frame_heights(table))
+            super::float_placement::stored_complete_row_frame_heights(
+                table,
+                styles,
+                stored,
+                self.hwpx_stored_layout,
+            )
+            .or_else(|| super::float_placement::stored_plain_object_row_frame_heights(table))
         })
         .flatten();
         if let Some(rows) = &stored_rows {
@@ -6340,6 +6350,9 @@ let body_height=match nested_body_heights
             // 경미 모순(≤5%)만 축소한다 — 쪽보다 큰 RowBreak 표(59043: raw/선언
             // 1.24)는 여러 쪽에 걸쳐야 하므로 단일쪽 선언 sz 가 권위일 수 없다.
             && raw_table_height <= common_h * 1.05
+            // 마지막 행을 쪽 경계에서 나눈 원본의 개체 높이는 첫 조각의 높이다. 행 선언과의
+            // 차이는 모순이 아니라 다음 쪽으로 넘어간 줄이다.
+            && !crate::renderer::stored_float_anchor::stored_last_row_split_inside_cell(table)
             && {
                 // [#5757] 비-TAC 표의 **선언끼리 모순** 축소: Σ셀선언(cellSz)이 표
                 // 선언높이(hp:sz)를 넘는 문서에서 한글은 표 선언을 지킨다
@@ -6442,10 +6455,16 @@ let body_height=match nested_body_heights
             // max(선언, 콘텐츠)로 배치한다 (80168 pi=354/357/362 조문 표 오라클:
             // 콘텐츠 154.2px 인 세 표를 각각 선언 211.8/192.6, 콘텐츠 212.4 로 렌더).
             // 셀 선언높이(cellSz=284HU)가 stale-min 인 생성계 문서에서 표 선언높이가
-            // 권위. 부족분은 행 높이에 비례 배분한다 (1행 표는 정확).
-            let scale = common_h / raw_table_height;
-            for h in &mut row_heights {
-                *h *= scale;
+            // 권위. 엇갈린 병합 칸 사이로 높이를 닫을 수 있으면 그 경계를 사용한다.
+            if !crate::renderer::table_row_frame::fit_staggered_rowspan_height(
+                table,
+                &mut row_heights,
+                common_h - raw_table_height,
+            ) {
+                let scale = common_h / raw_table_height;
+                for h in &mut row_heights {
+                    *h *= scale;
+                }
             }
             common_h
         } else {

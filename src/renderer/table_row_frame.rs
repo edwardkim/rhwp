@@ -4,10 +4,51 @@
 use crate::model::{
     control::Control,
     paragraph::{ColumnBreakType, LineSeg, Paragraph},
+    shape::SizeCriterion,
     table::Table,
 };
 use crate::renderer::float_placement::ParagraphFloatPlacement;
 use crate::renderer::hwpunit_to_px;
+
+/// 엇갈려 병합된 셀이 위·아래 경계를 정한 행의 물리 높이를 닫는다.
+///
+/// 셀 간격이 없는 비인라인 표에서는 한 행으로 닫힌 셀의 높이와 표 전체의 절대 높이를
+/// 함께 보존한다. 병합 셀만 지나는 행 하나의 높이가 정해지지 않았고 그 행의 위와 아래에
+/// 각각 독립된 칸 경계가 있으면, 표의 나머지 높이가 두 경계 사이의 공간이다.
+/// 행 높이 하한을 모두 적용한 전체 표만 받는다. 일반 행 확대와 여러 미결정 행의 배분은
+/// 호출자의 높이 맞춤 경로가 처리한다.
+pub(crate) fn fit_staggered_rowspan_height(
+    table: &Table,
+    row_heights: &mut [f64],
+    residual: f64,
+) -> bool {
+    if table.common.treat_as_char
+        || table.common.height_criterion != SizeCriterion::Absolute
+        || table.cell_spacing != 0
+        || row_heights.len() != usize::from(table.row_count)
+    {
+        return false;
+    }
+    let Some(row) = row_heights.iter().position(|&height| height == 0.0) else {
+        return false;
+    };
+    if row == 0 || row + 1 == row_heights.len() || row_heights[row + 1..].contains(&0.0) {
+        return false;
+    }
+
+    let starts_at_top = table
+        .cells
+        .iter()
+        .any(|cell| usize::from(cell.row) == row && cell.row_span > 1);
+    let ends_at_bottom = table.cells.iter().any(|cell| {
+        cell.row_span > 1 && usize::from(cell.row) + usize::from(cell.row_span) == row + 1
+    });
+    if !starts_at_top || !ends_at_bottom {
+        return false;
+    }
+    row_heights[row] = residual;
+    true
+}
 
 /// 첫 조각과 종료 쪽의 저장 원점이 전체 원본 행 본체를 정확히 나눈다.
 /// 다음 원점에 남은 본체를 독립 빈 간격으로 다시 더하지 않기 위한 정수 단위 근거다.
@@ -371,7 +412,11 @@ pub(crate) fn declared_tail_row_height(
                 rewinds
             })
     });
-    if has_stored_page_rewind {
+    if has_stored_page_rewind
+        // 마지막 행 칸의 다음 문단이 앞 줄과 같은 자리(새 조각 위끝)에서 다시 시작한 것도
+        // 같은 저장 사실이다.
+        || crate::renderer::stored_float_anchor::stored_last_row_split_inside_cell(table)
+    {
         return None;
     }
 

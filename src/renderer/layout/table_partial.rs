@@ -2200,6 +2200,7 @@ impl LayoutEngine {
                                     split_para_count,
                                     para_style,
                                     styles,
+                                    Some(inner_width),
                                 ),
                             );
                         }
@@ -2302,6 +2303,7 @@ impl LayoutEngine {
                         composed_store.eager_slice(),
                         &cell.paragraphs,
                         styles,
+                        Some(inner_width),
                     );
                     let nested_bottom = self.calc_nested_controls_bottom_height(
                         table,
@@ -2321,6 +2323,7 @@ impl LayoutEngine {
                         composed_store.eager_slice(),
                         &cell.paragraphs,
                         styles,
+                        Some(inner_width),
                     )
                     .max(max_inline_h)
                     .max(self.calc_non_inline_controls_flow_height(&cell.paragraphs))
@@ -2432,7 +2435,7 @@ impl LayoutEngine {
             let stored_empty_picture_frame = (!cell_was_split
                 && !is_rowbreak_straddle
                 && stored_picture_cut_frame.is_none())
-            .then(|| self.stored_empty_picture_cell_frame(cell, table))
+            .then(|| self.stored_empty_picture_cell_frame(cell, table, styles))
             .flatten()
             .filter(|frame| hwpunit_to_px(frame.content_height_hu, self.dpi) <= inner_height + 0.5);
             // 닫는 저장 빈 줄과 자식은 수용한 조각의 같은 세로 상자에 속한다.
@@ -2629,6 +2632,7 @@ impl LayoutEngine {
                                         para_count,
                                         para_style,
                                         styles,
+                                        Some(inner_width),
                                     ),
                                 );
                             }
@@ -2726,6 +2730,7 @@ impl LayoutEngine {
                     composed_store.eager_slice(),
                     &cell.paragraphs,
                     styles,
+                    Some(inner_width),
                 );
                 let bottom = self.calc_cell_flow_objects_bottom_height(
                     &cell.paragraphs,

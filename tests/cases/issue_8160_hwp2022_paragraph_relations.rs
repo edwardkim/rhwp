@@ -68,6 +68,25 @@ fn owned_lines<'a>(lines: &[&'a RenderNode], owner: (usize, usize)) -> Vec<&'a R
 }
 
 #[test]
+fn issue_8160_sample16_2022_terminal_shape_preserves_the_saved_heading_row() {
+    let core = load();
+    let heading = &core.document().sections[0].paragraphs[657];
+    assert_eq!(heading.text, "<별첨 2> 기술제안서 작성양식");
+    assert!(matches!(heading.controls.as_slice(), [Control::Shape(_)]));
+    // The saved title uses one 1,600-HU line. Its rectangle has a taller
+    // underlying drawing frame, which must not become a second body line.
+    assert_eq!(heading.line_segs.len(), 1);
+    assert_eq!(heading.line_segs[0].line_height, 1_600);
+
+    let page = core.build_page_render_tree(40).expect("Print 41쪽 본문");
+    let mut lines = Vec::new();
+    body_lines(&page.root, false, &mut lines);
+    let rows = owned_lines(&lines, (0, 657));
+    assert_eq!(rows.len(), 1);
+    assert_eq!(normalized(&text(rows[0])), normalized(&heading.text));
+}
+
+#[test]
 fn issue_8160_sample16_2022_bcp_keeps_both_authored_rows_and_owned_successor() {
     let core = load();
     let sources: Vec<_> = core

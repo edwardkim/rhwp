@@ -431,6 +431,9 @@ pub struct TextStyle {
     /// 휴먼명조의 전진에 적용할 세션의 한컴 2024 조판 여부다.
     #[serde(skip)]
     pub hangul2024_layout: bool,
+    /// 한컴 2020 이후 저장본에서 확인한 한양신명조 삼각 기호 대체 글리프의 전진폭.
+    #[serde(skip)]
+    pub modern_hft_triangle_advance: bool,
     /// 실제 공급 글꼴에서 확인한 합성 굵기 전진. 출력 세션 안에서만 사용한다.
     #[serde(skip_serializing)]
     pub h2gtrm_faux_bold_tracking: bool,
@@ -653,7 +656,7 @@ pub struct TextStyle {
     #[serde(skip_serializing)]
     pub ascii_punct_latin: Option<Box<LatinSlotMetrics>>,
 }
-crate::storage::clone_fields!(TextStyle, {literal_soft_hyphen, text_paint, continuous_shadow, inherited_half_space_em, script_metrics, shadow_offset_percent, space_compression, literal_figure_space, literal_figure_space_em, native_pua_metrics, native_otf_metrics, bidi_layout, emphasis_skip_first_cluster, top_underline_font_size, top_underline_phase, supplemental_metrics, isolated_jamo_font, font_family, font_size, fixed_glyph_advances, source_font_is_hft, source_font_is_ttf, selected_primary_font_program, source_verified_hft_bold_tracking, source_hwp3_hft_bold, hangul2024_layout, h2gtrm_faux_bold_tracking, resolved_font_size, print_ink_font_size, font_position, hft_print_frame, print_text_device_frame, source_dc_frame, preserve_glyph_ink, natural_program_metrics, latin_decimal_halfwidth, color, bold, italic, underline, strikethrough, kerning, letter_spacing, ratio, default_tab_width, tab_stops, auto_tab_right, auto_left_tab_position, available_width, line_x_offset, text_start_offset, right_tab_block_width_override, tab_leaders, inline_tabs, extra_word_spacing, unjustified_leading_spaces, extra_char_spacing, cell_advance_scale, extra_dash_advance, outline_type, shadow_type, shadow_color, shadow_offset_x, shadow_offset_y, emboss, engrave, superscript, subscript, emphasis_dot, underline_shape, strike_shape, underline_color, strike_color, shade_color, font_metric_trusted, glyph_fallback_advance_explicit, latin_slot_gulim_supply, metric_font_family, original_glyph_metric_family, font_space_em, layout_half_space, layout_half_space_em, regenerated_font_metrics, hft_hangul_face, hft_font_face, hft_fullwidth_dot, ascii_punct_latin});
+crate::storage::clone_fields!(TextStyle, {literal_soft_hyphen, text_paint, continuous_shadow, inherited_half_space_em, script_metrics, shadow_offset_percent, space_compression, literal_figure_space, literal_figure_space_em, native_pua_metrics, native_otf_metrics, bidi_layout, emphasis_skip_first_cluster, top_underline_font_size, top_underline_phase, supplemental_metrics, isolated_jamo_font, font_family, font_size, fixed_glyph_advances, source_font_is_hft, source_font_is_ttf, selected_primary_font_program, source_verified_hft_bold_tracking, source_hwp3_hft_bold, hangul2024_layout, modern_hft_triangle_advance, h2gtrm_faux_bold_tracking, resolved_font_size, print_ink_font_size, font_position, hft_print_frame, print_text_device_frame, source_dc_frame, preserve_glyph_ink, natural_program_metrics, latin_decimal_halfwidth, color, bold, italic, underline, strikethrough, kerning, letter_spacing, ratio, default_tab_width, tab_stops, auto_tab_right, auto_left_tab_position, available_width, line_x_offset, text_start_offset, right_tab_block_width_override, tab_leaders, inline_tabs, extra_word_spacing, unjustified_leading_spaces, extra_char_spacing, cell_advance_scale, extra_dash_advance, outline_type, shadow_type, shadow_color, shadow_offset_x, shadow_offset_y, emboss, engrave, superscript, subscript, emphasis_dot, underline_shape, strike_shape, underline_color, strike_color, shade_color, font_metric_trusted, glyph_fallback_advance_explicit, latin_slot_gulim_supply, metric_font_family, original_glyph_metric_family, font_space_em, layout_half_space, layout_half_space_em, regenerated_font_metrics, hft_hangul_face, hft_font_face, hft_fullwidth_dot, ascii_punct_latin});
 
 /// [#7418] 영문 슬롯의 기본 메트릭 — [`TextStyle::ascii_punct_latin`] 참조.
 #[derive(Debug, Clone, PartialEq)]
@@ -875,6 +878,7 @@ impl Default for TextStyle {
             source_verified_hft_bold_tracking: false,
             source_hwp3_hft_bold: false,
             hangul2024_layout: false,
+            modern_hft_triangle_advance: false,
             h2gtrm_faux_bold_tracking: false,
             resolved_font_size: false,
             print_ink_font_size: None,
@@ -2913,41 +2917,89 @@ pub(crate) fn tac_object_stack_line_metrics_with_storage<S: crate::storage::Stor
     para_style: Option<&crate::renderer::style_resolver::ResolvedParaStyle>,
     storage: &S,
 ) -> Result<Option<Vec<(f64, f64)>>, S::Error> {
-    use crate::model::control::Control;
     if !para_has_no_stored_line_segs(para) {
         return Ok(None);
     }
-    let objs: Vec<(f64, f64)> = storage.collect(para.controls.iter().filter_map(|c| {
-        let common = match c {
-            Control::Picture(pic) if pic.common.treat_as_char => &pic.common,
-            Control::Shape(s) if s.common().treat_as_char => s.common(),
-            _ => return None,
-        };
-        let w = hwpunit_to_px(common.width as i32, dpi);
-        let h = hwpunit_to_px(common.height as i32, dpi);
-        (h > 0.5).then_some((w, h))
-    }))?;
-    if objs.is_empty() {
+    let mut has_object = false;
+    for_each_tac_object_stack_slot(para, dpi, available_width_px, |_| has_object = true);
+    if !has_object {
         return Ok(None);
     }
     let leading = tac_object_stack_line_leading_px(para, styles, para_style);
-    let avail = available_width_px.unwrap_or(f64::INFINITY).max(1.0);
     let mut lines: Vec<(f64, f64)> = Vec::new();
-    let mut line_w = 0.0f64;
-    let mut line_h = 0.0f64;
-    for (w, h) in objs {
-        if line_w > 0.0 && line_w + w > avail + 0.5 {
-            storage.push(&mut lines, (line_h, leading))?;
-            line_w = 0.0;
-            line_h = 0.0;
+    let mut failure = None;
+    for_each_tac_object_stack_slot(para, dpi, available_width_px, |slot| {
+        if failure.is_some() {
+            return;
         }
-        line_w += w;
-        line_h = line_h.max(h);
-    }
-    if line_h > 0.0 {
-        storage.push(&mut lines, (line_h, leading))?;
+        if slot.row == lines.len() {
+            if let Err(error) = storage.push(&mut lines, (0.0, leading)) {
+                failure = Some(error);
+                return;
+            }
+        }
+        let line = &mut lines[slot.row];
+        line.0 = line.0.max(slot.height);
+    });
+    if let Some(error) = failure {
+        return Err(error);
     }
     Ok((!lines.is_empty()).then_some(lines))
+}
+
+/// 저장 줄 없는 TAC 개체 줄 구성의 한 개체 자리.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct TacObjectStackSlot {
+    /// 문단 컨트롤 인덱스.
+    pub control: usize,
+    /// 0부터 세는 합성 줄 번호.
+    pub row: usize,
+    /// 같은 줄에서 이 개체 앞의 폭 합(px).
+    pub x: f64,
+    pub width: f64,
+    pub height: f64,
+}
+
+/// [#10114] 저장 줄 없는 문단의 글자처럼 취급 그림·도형을 가용 폭에 차례로 채운
+/// 줄 구성. [`tac_object_stack_line_metrics`] 의 줄 높이·전진과 칸 그림 배치의 줄 소속이
+/// 이 하나의 결과를 소비한다 — 같은 줄의 개체는 한 줄 높이로, 넘친 개체는 다음 줄로 간다.
+pub(crate) fn for_each_tac_object_stack_slot(
+    para: &crate::model::paragraph::Paragraph,
+    dpi: f64,
+    available_width_px: Option<f64>,
+    mut visit: impl FnMut(TacObjectStackSlot),
+) {
+    use crate::model::control::Control;
+    if !para_has_no_stored_line_segs(para) {
+        return;
+    }
+    let avail = available_width_px.unwrap_or(f64::INFINITY).max(1.0);
+    let mut row = 0usize;
+    let mut line_w = 0.0f64;
+    for (control, c) in para.controls.iter().enumerate() {
+        let common = match c {
+            Control::Picture(pic) if pic.common.treat_as_char => &pic.common,
+            Control::Shape(s) if s.common().treat_as_char => s.common(),
+            _ => continue,
+        };
+        let width = hwpunit_to_px(common.width as i32, dpi);
+        let height = hwpunit_to_px(common.height as i32, dpi);
+        if height <= 0.5 {
+            continue;
+        }
+        if line_w > 0.0 && line_w + width > avail + 0.5 {
+            row += 1;
+            line_w = 0.0;
+        }
+        visit(TacObjectStackSlot {
+            control,
+            row,
+            x: line_w,
+            width,
+            height,
+        });
+        line_w += width;
+    }
 }
 
 /// 저장 줄이 없는 문단의 텍스트가 줄을 따로 만들지 않는지 — 비었거나, 줄 머리의 글자처럼
@@ -5222,6 +5274,59 @@ mod tests {
             assert!((wide_left + shift - original_left).abs() < 1e-9);
             assert_eq!(
                 canvas_cluster_fit(&hft, quote, cell, cell, Some((original_left, 1.0)), false),
+                None,
+            );
+        }
+        // #10081 한양신명조(HFT) 작은따옴표는 한컴 2024 Print 가 그린 프로그램의
+        // 1,024단위 왼쪽 베어링(여는 108, 닫는 97)을 원본 칸에서 유지한다.
+        // 큰따옴표·굵게·TTF 선언은 독립 기준이 없어 이 맞춤의 대상이 아니다.
+        let sinmyeong = TextStyle {
+            source_font_is_hft: true,
+            metric_font_family: Some("한양신명조 (HFT)".into()),
+            ..Default::default()
+        };
+        for (quote, source_left, substitute_left) in [("‘", 108.0, 811.0), ("’", 97.0, 93.0)] {
+            // 측정이 쓰는 원본 전진(0.23em)이 맞춤의 칸이다.
+            let cell = em
+                * font_metrics_data::declared_original_glyph_advance_em(
+                    "한양신명조",
+                    false,
+                    false,
+                    quote.chars().next().unwrap(),
+                )
+                .expect("한양신명조 작은따옴표의 원본 전진");
+            assert!(cell < em / 2.0, "원본 칸은 반각보다 좁다: {quote} {cell}");
+            let wide_left = em * substitute_left / 1024.0;
+            let (scale, shift) =
+                canvas_cluster_fit(&sinmyeong, quote, cell, em, Some((wide_left, 1.0)), false)
+                    .expect("원 칸보다 넓은 대체 글리프의 잉크 정렬");
+            assert_eq!(scale, 1.0);
+            assert!((wide_left + shift - em * source_left / 1024.0).abs() < 1e-9);
+            // 원본 칸과 같은 전진의 프로그램(굴림 공급 환경)은 옮기지 않는다.
+            assert_eq!(
+                glyph_fit::hft_quote_ink_offset(&sinmyeong, quote, |_| Some((cell, wide_left))),
+                None,
+            );
+        }
+        for (style, quote) in [
+            (sinmyeong.clone(), "“"),
+            (
+                TextStyle {
+                    bold: true,
+                    ..sinmyeong.clone()
+                },
+                "‘",
+            ),
+            (
+                TextStyle {
+                    source_font_is_hft: false,
+                    ..sinmyeong.clone()
+                },
+                "‘",
+            ),
+        ] {
+            assert_eq!(
+                glyph_fit::hft_quote_ink_offset(&style, quote, |em| Some((em, em * 0.8))),
                 None,
             );
         }

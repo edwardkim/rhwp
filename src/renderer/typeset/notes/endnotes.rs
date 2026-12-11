@@ -19,6 +19,7 @@ pub(in crate::renderer::typeset) mod metrics;
 pub(in crate::renderer::typeset) mod paragraph;
 pub(in crate::renderer::typeset) mod prepare;
 pub(in crate::renderer::typeset) mod profile;
+pub(in crate::renderer::typeset) mod replay_slots;
 pub(in crate::renderer::typeset) mod row_projection;
 pub(in crate::renderer::typeset) mod types;
 
@@ -58,6 +59,8 @@ impl TypesetEngine {
         // 한컴 정합: 미주는 섹션 마지막에 일반 본문처럼 2단 레이아웃 플로우를 따름
         // 미주 paragraphs를 endnote_paragraphs Vec에 모으고, ENDNOTE_PARA_BASE 이상 인덱스로 마킹
         if !st.endnotes.is_empty() {
+            // 재생 자리의 빈 구성은 이 구역의 스타일로 만든 것이어야 한다.
+            self.endnote_replay_slots.take();
             st.begin_endnote_paragraphs(paragraphs.len());
             let endnote_refs: Vec<EndnoteRef> = st.endnotes.clone();
             // 미주는 문서 본문과 마지막 쪽 각주의 실제 점유 뒤에 시작한다.

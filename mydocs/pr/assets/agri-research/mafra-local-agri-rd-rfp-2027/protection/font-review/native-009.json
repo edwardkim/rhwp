@@ -1,0 +1,55 @@
+{
+  "classification": "90-to-98-percent documented font review",
+  "source_sha": "2958e6aef44038520ac92564a3600fb04246fdd4",
+  "input_sha256": "a31676d3a49e5aabd5932a1d317471730e05a00c199aa9a0766496e714f827b9",
+  "reference_pdf_sha256": "d2a044505c7dfff15d9b77e802fc6ca114061e438087780b02b482200b8e4cf5",
+  "backend": "native-skia",
+  "page": 9,
+  "raw_match_percent": "97.77",
+  "requested_hwp_face": "돋움체",
+  "hancom_pdf_faces": {
+    "DotumChe": "316 structured text entries, including the CO₂ runs",
+    "HCRDotum": "3 structured text entries"
+  },
+  "actual_native_resolution": "돋움체 → NotoSansKRExtraLight → HCR Dotum",
+  "supply_attempt": "Explicit existing system, repository and generated webfont paths reproduced the canonical p9 PNG byte-for-byte. HCR Dotum is available in the registered supply. DotumChe is absent from the captured inventory and local fontconfig selections. The final product's repeated font probe returned the same resolved face. The measured page and both reference rasters equal the previous proof byte-for-byte.",
+  "dotumche_source": "https://learn.microsoft.com/en-us/typography/font-list/dotum",
+  "hcr_usage_source": "https://download.hancom.com/support/faqCenter/faq/detail/2301",
+  "geometry": "Five horizontal rule centers coincide; three vertical rule centers differ by at most 0.5px. All 35 line bands pair with maximum y difference 2px. Both outputs contain 29 pages.",
+  "visual_review": "The first line, CO₂ runs, wrapping, the cell divisions, row borders and lower table crops were reviewed in the unmodified Native/PDF/overlay panel.",
+  "original_proof_sha256": "6cd311cc30e6e15103c784d97101ccf1cc0aed22df2bad469a7e32f1f6ba3109",
+  "source_artifacts": [
+    {
+      "name": "rhwp_009.png",
+      "sha256": "7cb24abf4a8a2ef109d26ec96d7a71d5dd343f5b20f70f3f5c63d8b7ab3bb7a0"
+    },
+    {
+      "name": "pdf-009.png",
+      "sha256": "190cdd7adaaf0a250913d4c70f55d7d23c074361f269db58523f378aa05bf264"
+    },
+    {
+      "name": "render_tree_009.json",
+      "sha256": "22fc5c5b50bb0eebab8051e3e90dc4459f1be9226308f8e2237a98808194019c"
+    },
+    {
+      "name": "native-below-98-review.json",
+      "sha256": "8167f07138fda74b4fc9997c5df432089b568960395c7ee20ae794c41680db6c"
+    },
+    {
+      "name": "review_009.png",
+      "sha256": "928bd705778f6537453cf1ea3d486bb8928fa9c0fc0f2c06b117f8ce215df3b1"
+    },
+    {
+      "name": "argv.json",
+      "sha256": "d8d5347852765d6e2d0c19d97718e9f3d6e550b29a6b10e847838b11cabdead3"
+    },
+    {
+      "name": "verified-artifacts.sha256",
+      "sha256": "def6fbedd5a5c467a0f1b8950f2b34a9ab2d8c7a778509b9c9046314c92185b7"
+    },
+    {
+      "name": "stdout.json",
+      "sha256": "44d52dbbb7b79d090b9fa2419940939fd16b3210a5a8a9aeb07311aa7b8ec5fa"
+    }
+  ]
+}

@@ -746,3 +746,50 @@ fn issue7702_size_ratio_relsize_keeps_print_glyph_origins() {
         ],
     );
 }
+
+#[test]
+fn malgun_ring_operator_uses_hancom_print_supplier_advance() {
+    use rhwp::renderer::render_tree::RenderNodeType;
+
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("samples/hwpx/korean-government/rda-care-farming-plan-2023.hwpx");
+    let bytes = std::fs::read(&path).expect("치유농업 시행계획 원본");
+    let core = DocumentCore::from_bytes(&bytes).expect("시행계획 열기");
+    assert_eq!(core.page_count(), 37, "한컴 Print 쪽수");
+    let page = core
+        .build_page_render_tree(32)
+        .expect("원본 33쪽 렌더 트리");
+    let mut pending = vec![&page.root];
+    let mut ring_count = 0;
+    let mut advances_for_first_target = Vec::new();
+    while let Some(node) = pending.pop() {
+        pending.extend(node.children.iter());
+        if !matches!(node.node_type, RenderNodeType::TextLine(_)) {
+            continue;
+        }
+        for pair in node.children.windows(2) {
+            let [mark, following] = pair else { continue };
+            let (RenderNodeType::TextRun(ring), RenderNodeType::TextRun(text)) =
+                (&mark.node_type, &following.node_type)
+            else {
+                continue;
+            };
+            if ring.text != "∘" {
+                continue;
+            }
+            ring_count += 1;
+            if text.text == "34" {
+                advances_for_first_target.push(following.bbox.x - mark.bbox.x);
+            }
+        }
+    }
+    assert_eq!(ring_count, 53, "인쇄본의 원형 연산자 수");
+    let [advance] = advances_for_first_target.as_slice() else {
+        panic!("원본의 ∘34종이 한 번 있어야 합니다");
+    };
+    // 독립 PDF의 ∘·3 원점은 294.72·303.84pt다. 96 DPI 전진폭은 12.16px이다.
+    assert!(
+        (advance - 12.16).abs() <= 1.0,
+        "원형 연산자 전진 {advance}px"
+    );
+}

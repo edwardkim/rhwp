@@ -513,6 +513,20 @@ impl TypesetEngine {
         (slack > 0.5).then(|| band.min(slack))
     }
 
+    /// 저장 조판을 그대로 쓰는 문서에서 첫 행을 줄여 저장한 첫 조각의 높이(px).
+    pub(in crate::renderer::typeset) fn stored_truncated_head_row_px(
+        &self,
+        st: &TypesetState,
+        table: &crate::model::table::Table,
+    ) -> Option<f64> {
+        (st.profile.hwp5_stored_pagination_layout()
+            && !st.profile.session_edited()
+            && !self.render_normalization.table_text_reflowed(table))
+        .then(|| crate::renderer::stored_float_anchor::stored_truncated_head_row_hu(table))
+        .flatten()
+        .map(|height| hwpunit_to_px(height, self.dpi))
+    }
+
     pub(super) fn stored_fragment_row_plan(
         &self,
         st: &TypesetState,
@@ -526,6 +540,18 @@ impl TypesetEngine {
         if cursor.row == 0 && !cursor.is_continuation && physical_start_cut.is_empty() {
             if let Some(rows) = prepared.relocated_picture_caption_rows {
                 return Some(rows.to_vec());
+            }
+            // 첫 행이 통째로는 안 들어가는 자리에서만 저장된 첫 조각 높이로 줄인다.
+            if let Some(head) = self.stored_truncated_head_row_px(st, table) {
+                let rows = &source.measured_table.row_heights;
+                let top = hwpunit_to_px(table.outer_margin_top as i32, self.dpi);
+                if rows.first().is_some_and(|&first| {
+                    head < first && st.current_height + top + first > st.available_height()
+                }) {
+                    let mut rows = rows.clone();
+                    rows[0] = head;
+                    return Some(rows);
+                }
             }
         }
         if let Some(frame) = cursor
