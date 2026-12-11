@@ -447,37 +447,17 @@ impl LayoutEngine {
                                     + placement.paragraph_end(saved_y_offset - col_area.y, 0.0);
                             }
                             // layout_body_picture needs the host paragraph y for Para-relative
-                            // positioning, but InFront pictures must not rewind the
-                            // already-advanced text flow cursor back to that paragraph y.
-                            //
-                            // Keep BehindText on the legacy non-advancing path. HWP5 files such
-                            // as samples/복학원서.hwp use an empty first paragraph with a
-                            // BehindText logo; preserving the advanced cursor there inserts an
-                            // extra line-height before the following table.
-                            //
-                            // Exception: a document with no stored line layout at all (machine
-                            // generated HWPX) has no ladder to testify, so the host line that
-                            // typeset and the FullParagraph path both account for must stay.
+                            // positioning, but neither InFront nor Behind pictures take part in
+                            // the text flow: they must not rewind the already-advanced cursor
+                            // back to that paragraph y. Rewinding a BehindText logo host put the
+                            // next paragraph on the host's own line and shifted every following
+                            // line above its stored vpos (#10170).
                             if matches!(
                                 pic.common.text_wrap,
                                 crate::model::shape::TextWrap::InFrontOfText
-                            ) || textless_synthesized_host_keeps_line_for_behind_text_picture(
-                                para, pic,
+                                    | crate::model::shape::TextWrap::BehindText
                             ) {
                                 result_y = saved_y_offset;
-                            }
-                            // A co-anchored fixed title needs the otherwise
-                            // empty host's content line. Keep ordinary BehindText
-                            // logo hosts on the legacy path described above.
-                            if self.profile.get().hwp5_stored_pagination_layout() {
-                                if let Some(floor) = anchor_box_flow::backdrop_title_host_floor(
-                                    para,
-                                    &pic.common,
-                                    pic_y,
-                                    self.dpi,
-                                ) {
-                                    result_y = result_y.max(floor.min(saved_y_offset));
-                                }
                             }
                             // [Task #959] horz_rel_to=Column 의 picture 가 col_area 우측을
                             // 초과하는 위치에 emit 되면 한컴 viewer 는 column flow 에
