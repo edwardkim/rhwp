@@ -6445,10 +6445,16 @@ let body_height=match nested_body_heights
             // max(선언, 콘텐츠)로 배치한다 (80168 pi=354/357/362 조문 표 오라클:
             // 콘텐츠 154.2px 인 세 표를 각각 선언 211.8/192.6, 콘텐츠 212.4 로 렌더).
             // 셀 선언높이(cellSz=284HU)가 stale-min 인 생성계 문서에서 표 선언높이가
-            // 권위. 부족분은 행 높이에 비례 배분한다 (1행 표는 정확).
-            let scale = common_h / raw_table_height;
-            for h in &mut row_heights {
-                *h *= scale;
+            // 권위. 엇갈린 병합 칸 사이로 높이를 닫을 수 있으면 그 경계를 사용한다.
+            if !crate::renderer::table_row_frame::fit_staggered_rowspan_height(
+                table,
+                &mut row_heights,
+                common_h - raw_table_height,
+            ) {
+                let scale = common_h / raw_table_height;
+                for h in &mut row_heights {
+                    *h *= scale;
+                }
             }
             common_h
         } else {

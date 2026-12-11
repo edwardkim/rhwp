@@ -6271,7 +6271,7 @@ impl LayoutEngine {
             // 여기서 개체 선언을 최소 높이로 다시 적용하면 회수한 낡은
             // 프레임이 paint에서 부활하여 조판과 실제 표 높이가 달라진다.
             if fit_common_height && !table.common.treat_as_char && stored_opening_frame.is_none() {
-                self.fit_row_heights_to_common_height(table, &mut rh);
+                self.fit_row_heights_to_common_height(table, &mut rh, false);
             }
             if let Some(frame) = &stored_opening_frame {
                 frame.apply_to(&mut rh, self.dpi);
@@ -6624,7 +6624,11 @@ impl LayoutEngine {
             }
         }
         if fit_common_height && stored_opening_frame.is_none() {
-            self.fit_row_heights_to_common_height(table, &mut row_heights);
+            self.fit_row_heights_to_common_height(
+                table,
+                &mut row_heights,
+                self.declared_trust_allowed.get(),
+            );
         }
         if let Some(frame) = &stored_opening_frame {
             frame.apply_to(&mut row_heights, self.dpi);
@@ -6675,6 +6679,7 @@ impl LayoutEngine {
         &self,
         table: &crate::model::table::Table,
         row_heights: &mut [f64],
+        resolve_unmeasured_rows: bool,
     ) {
         if row_heights.is_empty()
             || crate::renderer::float_placement::reflow_table_uses_row_height_constraints(table)
@@ -6725,6 +6730,15 @@ impl LayoutEngine {
                         row_heights.len(),
                         current,
                         target_row_sum,
+                    )
+                {
+                    return;
+                }
+                if resolve_unmeasured_rows
+                    && crate::renderer::table_row_frame::fit_staggered_rowspan_height(
+                        table,
+                        row_heights,
+                        residual,
                     )
                 {
                     return;
