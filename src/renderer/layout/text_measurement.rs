@@ -2636,9 +2636,20 @@ fn measure_scalar_advance<'a>(
             && !style.hft_fullwidth_dot
             && !style.source_font_is_hft
         {
+            let explicit_glyph_primary = style
+                .glyph_fallback_advance_explicit
+                .then(|| css_primary_face(display_family));
+            let allow_ttf_source_fallback = source_ttf
+                && !style.italic
+                && (explicit_glyph_primary.is_none() || style.metric_font_family.is_some());
             if let Some(metric) = embedded.metric.and_then(|primary| {
-                font_metrics_data::verified_missing_glyph_supplier(primary.metric, c)
-                    .and_then(|face| font_metrics_data::find_metric_decision(face, false, false))
+                font_metrics_data::verified_missing_glyph_supplier(
+                    primary.metric,
+                    c,
+                    allow_ttf_source_fallback,
+                    explicit_glyph_primary,
+                )
+                .and_then(|face| font_metrics_data::find_metric_decision(face, false, false))
             }) {
                 if let Some(width) = metric.metric.get_width(c) {
                     embedded = EmbeddedWidthDecision {
@@ -2898,10 +2909,9 @@ fn measure_scalar_advance<'a>(
                 embedded.metric,
                 embedded.character_match,
             )
-        // 한글 슬롯의 결측 한점 리더는 전각 대체 기호로 전진한다. 휴먼명조
-        // TrueType에도 U+2024가 없으며 한컴 Print는 별도 Type3 전각 기호를 쓴다.
-        // HFT 여부로 제한하면 같은 결측을 반각으로 좁힌다. 위의 실제 폭 hit와
-        // 영문 슬롯은 보존하며, 폭 표가 없는 미확인 글꼴까지 일반화하지 않는다.
+        // 원본 기호 슬롯의 한점 리더 공급자를 확인하지 못하면 전각 호환 폭을 쓴다.
+        // 한양신명조 HFT의 Type3 전각 인쇄와 확인된 TrueType 공급자의 전진은
+        // 원본 기호 슬롯 및 위의 글리프 공급 결과로 구분한다.
         } else if cluster_len[i] > 1
             // U+3000 is an ideographic (fullwidth) space. A missing glyph
             // metric must not turn it into an ASCII half-space: PDF lowering
