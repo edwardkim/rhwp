@@ -2913,41 +2913,89 @@ pub(crate) fn tac_object_stack_line_metrics_with_storage<S: crate::storage::Stor
     para_style: Option<&crate::renderer::style_resolver::ResolvedParaStyle>,
     storage: &S,
 ) -> Result<Option<Vec<(f64, f64)>>, S::Error> {
-    use crate::model::control::Control;
     if !para_has_no_stored_line_segs(para) {
         return Ok(None);
     }
-    let objs: Vec<(f64, f64)> = storage.collect(para.controls.iter().filter_map(|c| {
-        let common = match c {
-            Control::Picture(pic) if pic.common.treat_as_char => &pic.common,
-            Control::Shape(s) if s.common().treat_as_char => s.common(),
-            _ => return None,
-        };
-        let w = hwpunit_to_px(common.width as i32, dpi);
-        let h = hwpunit_to_px(common.height as i32, dpi);
-        (h > 0.5).then_some((w, h))
-    }))?;
-    if objs.is_empty() {
+    let mut has_object = false;
+    for_each_tac_object_stack_slot(para, dpi, available_width_px, |_| has_object = true);
+    if !has_object {
         return Ok(None);
     }
     let leading = tac_object_stack_line_leading_px(para, styles, para_style);
-    let avail = available_width_px.unwrap_or(f64::INFINITY).max(1.0);
     let mut lines: Vec<(f64, f64)> = Vec::new();
-    let mut line_w = 0.0f64;
-    let mut line_h = 0.0f64;
-    for (w, h) in objs {
-        if line_w > 0.0 && line_w + w > avail + 0.5 {
-            storage.push(&mut lines, (line_h, leading))?;
-            line_w = 0.0;
-            line_h = 0.0;
+    let mut failure = None;
+    for_each_tac_object_stack_slot(para, dpi, available_width_px, |slot| {
+        if failure.is_some() {
+            return;
         }
-        line_w += w;
-        line_h = line_h.max(h);
-    }
-    if line_h > 0.0 {
-        storage.push(&mut lines, (line_h, leading))?;
+        if slot.row == lines.len() {
+            if let Err(error) = storage.push(&mut lines, (0.0, leading)) {
+                failure = Some(error);
+                return;
+            }
+        }
+        let line = &mut lines[slot.row];
+        line.0 = line.0.max(slot.height);
+    });
+    if let Some(error) = failure {
+        return Err(error);
     }
     Ok((!lines.is_empty()).then_some(lines))
+}
+
+/// 저장 줄 없는 TAC 개체 줄 구성의 한 개체 자리.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct TacObjectStackSlot {
+    /// 문단 컨트롤 인덱스.
+    pub control: usize,
+    /// 0부터 세는 합성 줄 번호.
+    pub row: usize,
+    /// 같은 줄에서 이 개체 앞의 폭 합(px).
+    pub x: f64,
+    pub width: f64,
+    pub height: f64,
+}
+
+/// [#10114] 저장 줄 없는 문단의 글자처럼 취급 그림·도형을 가용 폭에 차례로 채운
+/// 줄 구성. [`tac_object_stack_line_metrics`] 의 줄 높이·전진과 칸 그림 배치의 줄 소속이
+/// 이 하나의 결과를 소비한다 — 같은 줄의 개체는 한 줄 높이로, 넘친 개체는 다음 줄로 간다.
+pub(crate) fn for_each_tac_object_stack_slot(
+    para: &crate::model::paragraph::Paragraph,
+    dpi: f64,
+    available_width_px: Option<f64>,
+    mut visit: impl FnMut(TacObjectStackSlot),
+) {
+    use crate::model::control::Control;
+    if !para_has_no_stored_line_segs(para) {
+        return;
+    }
+    let avail = available_width_px.unwrap_or(f64::INFINITY).max(1.0);
+    let mut row = 0usize;
+    let mut line_w = 0.0f64;
+    for (control, c) in para.controls.iter().enumerate() {
+        let common = match c {
+            Control::Picture(pic) if pic.common.treat_as_char => &pic.common,
+            Control::Shape(s) if s.common().treat_as_char => s.common(),
+            _ => continue,
+        };
+        let width = hwpunit_to_px(common.width as i32, dpi);
+        let height = hwpunit_to_px(common.height as i32, dpi);
+        if height <= 0.5 {
+            continue;
+        }
+        if line_w > 0.0 && line_w + width > avail + 0.5 {
+            row += 1;
+            line_w = 0.0;
+        }
+        visit(TacObjectStackSlot {
+            control,
+            row,
+            x: line_w,
+            width,
+            height,
+        });
+        line_w += width;
+    }
 }
 
 /// 저장 줄이 없는 문단의 텍스트가 줄을 따로 만들지 않는지 — 비었거나, 줄 머리의 글자처럼
