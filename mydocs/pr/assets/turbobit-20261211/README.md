@@ -37,7 +37,7 @@ WSL Linux의 Native Skia와 새로 빌드한 브라우저 WASM을 사용했다. 
 | 지정 글꼴을 공급한 23종 | 2,023쪽 | 2,023쪽 | Native 223행, WASM 27행 |
 | 농업직업교육 보고서의 대체 공급 | 609쪽 | 609쪽 | Native 223행, WASM 203행 |
 
-농업직업교육 보고서의 지정 `MG.TTF`(`7a91c5c5bca026d7a8c4889622e9693ab95faa85794875b3b6c9d4d4a8377ffd`)를 확보하지 못했다. 두 빌드에 `MunhwaGothicStd-Regular.otf`(`2a21cc8f1ec413efbdc5dfbc792724d14bc9345b8ab3e6e39de903ff68de9c62`)를 같은 순서로 공급한 진단의 최저는 Native 92.67%와 WASM 92.55%다. 정본의 기존 하한 미달 676행은 직전 검증과 행별 수치·PNG가 같다. 대체 공급과 동일하게 재현된 미달은 작업지시자의 수용 결정을 기다린다. [지정 글꼴 전쪽 대조](protected-comparison.tsv) · [대체 공급 전쪽 대조](agri-font-diagnostic.tsv) · [기존 미달 전체](protected-existing-below.tsv) · [목표 98% 미달 전쪽](target-below-98.tsv)
+농업직업교육 보고서의 지정 `MG.TTF`(`7a91c5c5bca026d7a8c4889622e9693ab95faa85794875b3b6c9d4d4a8377ffd`)를 확보하지 못했다. 두 빌드에 `MunhwaGothicStd-Regular.otf`(`2a21cc8f1ec413efbdc5dfbc792724d14bc9345b8ab3e6e39de903ff68de9c62`)를 같은 순서로 공급한 진단의 최저는 Native 92.67%와 WASM 92.55%다. 정본의 기존 하한 미달 676행은 직전 검증과 행별 수치·PNG가 같다. 작업지시자는 2026-12-12 KST에 이 통합에 한해 두 소스에서 같았던 정본 미달 676행과 나머지 목표 미달 8쪽, 농업 보고서의 대체 글꼴 공급을 수용했다. 적용 근거는 두 소스의 해당 쪽 점수·PNG 일치다. [지정 글꼴 전쪽 대조](protected-comparison.tsv) · [대체 공급 전쪽 대조](agri-font-diagnostic.tsv) · [기존 미달 전체](protected-existing-below.tsv) · [목표 98% 미달 전쪽](target-below-98.tsv)
 
 ## Rust 검사
 
