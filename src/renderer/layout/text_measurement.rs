@@ -2191,9 +2191,9 @@ fn measure_scalar_advance<'a>(
         .flatten();
     let ratio = latin.map_or(ratio, |l| if l.ratio > 0.0 { l.ratio } else { 1.0 });
     let letter_spacing = latin.map_or(style.letter_spacing, |l| l.letter_spacing);
-    // 한컴 Print에서 휴먼명조와 HCI Poppy 첨자의 자간은 축소된 글자
-    // 전진폭을 기준으로 한다. 예를 들어 15pt 본문 위의 9.6pt 휴먼명조
-    // 음절은 자간 -14%에서 11px 전진한다. 본문 공백 계약은 유지한다.
+    // 한컴 Print는 휴먼명조·HCI Poppy·한양중고딕 HFT 위첨자의 자간에
+    // 축소된 크기를 적용한다. 치유농업 시행계획 6쪽의 숫자와 화살표도
+    // 이 크기를 써야 독립 Print의 전진과 일치한다. 첨자 공백은 본문 em을 유지한다.
     let letter_spacing = if style.script_metrics
         == super::super::script_metrics::ScriptMetricsContract::Hangul2024
         && style.superscript
@@ -2208,7 +2208,7 @@ fn measure_scalar_advance<'a>(
                 .unwrap_or_else(|| css_primary_face(
                     latin.map_or(&style.font_family, |slot| { &slot.font_family })
                 )),
-            "휴먼명조" | "HumanMyeongJo" | "HCI Poppy"
+            "휴먼명조" | "HumanMyeongJo" | "HCI Poppy" | "한양중고딕"
         ) {
         style.script_font_size(letter_spacing)
     } else {
