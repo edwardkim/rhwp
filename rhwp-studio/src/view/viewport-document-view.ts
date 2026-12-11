@@ -193,15 +193,20 @@ export class ViewportDocumentView {
     if (batch && !this.closed) this.sendEdits(batch.page, batch.edits);
   }
 
+  private isPageVisible(surface: PageSurface | undefined): boolean {
+    if (!surface) return false;
+    const page = surface.element.getBoundingClientRect();
+    const viewport = this.element.getBoundingClientRect();
+    return page.top < viewport.bottom && page.bottom > viewport.top;
+  }
+
   private sendEdits(pageIndex: number, edits: ViewportEdit[]): void {
     const previous = this.pages.get(pageIndex)?.frame;
     const retained = previous?.pages.every(({info}) => {
       const surface = this.pages.get(info.pageIndex);
       return surface?.image && surface.frame === previous;
     }) ? previous : undefined;
-    const following = this.pages.get(pageIndex + 1)?.element.getBoundingClientRect();
-    const viewport = this.element.getBoundingClientRect();
-    const nextVisible = !!following && following.top < viewport.bottom && following.bottom > viewport.top;
+    const nextVisible = this.isPageVisible(this.pages.get(pageIndex + 1));
     const response = this.session.edit(pageIndex, edits, retained, nextVisible);
     this.inFlightEdits++;
     void response.catch(() => {});
@@ -235,7 +240,15 @@ export class ViewportDocumentView {
     }).catch(this.options.error).finally(() => {
       this.inFlightEdits--;
       this.pendingTextEdits -= edits.filter(edit => edit.kind !== 'move').length;
-      if (!this.inFlightEdits) this.flushPendingEdits();
+      if (this.inFlightEdits) return;
+      this.flushPendingEdits();
+      if (this.closed || this.inFlightEdits || this.viewRequest !== -1) return;
+
+      // Scrolling can expose a cached next page before the edit publishes its new revision.
+      const following = this.pages.get(pageIndex + 1);
+      if (following?.frame?.layoutRevision !== this.displayedLayoutRevision && this.isPageVisible(following)) {
+        this.goTo(pageIndex);
+      }
     });
   }
 

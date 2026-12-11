@@ -285,7 +285,7 @@ export const pageCommands: CommandDef[] = [
         const bodyY = pageInfo.marginTop + pageInfo.marginHeader + 1;
         const hit = services.wasm.hitTest(hfPage, bodyX, bodyY);
         if (hit.paragraphIndex < 0xFFFFFF00) {
-          cursor.moveTo(hit);
+          cursor.moveToHit(hit);
         }
       } catch { /* hitTest 실패 시 기존 위치 유지 */ }
       (ih as any).afterEdit?.();

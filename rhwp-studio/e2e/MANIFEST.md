@@ -18,9 +18,10 @@ e2e 스크립트의 **단일 권위 목록**이다. 파일 추가/변경/폐기 
 | `ai-providers.test.mjs` | 상시 | active | OpenAI·Gemini 연결·모델·전송 동의·도구 왕복·오류·문서 바이트 보존 | 합성 문서 | npm e2e:ai-providers | SSE 응답 가로채기, 실제 키·외부 API 미사용 |
 | `ai-settings.test.mjs` | 상시 | active | AI 모델·키 설정·동의·암호화 저장·잠금·삭제 | 빈 문서 | npm e2e:ai-settings | Anthropic 응답 가로채기, 실제 키·외부 API 미사용 |
 | `standard-rapid-korean.test.mjs` | 상시 | active | #10041 일반 편집기에서 열 음절의 연속 조합 중 글자·캐럿 표시, 마지막 문단의 선택·복사 | 2025 행정업무운영 편람(최종).hwpx | 수동 | 383쪽 중 물리 2쪽, Chrome 합성 프레임과 단계별 화면 비교 |
+| `standard-next-page-issue10041.test.mjs` | 상시 | active | #10041 일반 편집기에서 쪽 경계의 입력과 Backspace 뒤 본문과 캐럿 갱신 | agri_vocational_education_report.hwp | 수동 | 물리 22·23쪽을 함께 표시하고 본문·캔버스·캐럿 대조, `--ime`으로 한글 조합 검사 |
 | `viewport-document-edit.test.mjs` | 상시 | active | #10041 뒤쪽 조판 중지 상태의 본문 조합·삭제·자동 저장·실행 취소·HWP와 HWPX 재열기·인쇄 | 2025 행정업무운영 편람(최종).hwpx, hwp3-sample14-hwp5.hwpx | 수동 | 화면 우선 편집기 |
 | `viewport-document-paint-timing.mjs` | 유틸 | active | 한 글자씩 입력할 때 Chrome 합성 프레임에서 글자·캐럿의 첫 표시 측정 | 호출한 입력 검사의 문서 | 수동 | viewport-document-edit.test.mjs의 --measure 옵션으로 실행 |
-| `viewport-document-priority.test.mjs` | 상시 | active | #10041 뒤쪽 글꼴·그림의 지연 및 취소 뒤에도 현재 쪽의 편집이 우선되는지 확인 | 2025 행정업무운영 편람(최종).hwpx, hwp3-sample14-hwp5.hwpx | 수동 | 뒤늦게 도착한 이전 요청의 응답도 확인 |
+| `viewport-document-priority.test.mjs` | 상시 | active | #10041 뒤쪽 글꼴·그림 지연 중의 편집과 편집 도중 보이기 시작한 다음 쪽 갱신 | 2025 행정업무운영 편람(최종).hwpx, hwp3-sample14-hwp5.hwpx, 합성 본문 | 수동 | 이전 요청 취소, 줄 추가 및 Backspace 뒤 픽셀 대조 |
 | `viewport-document-replacement.test.mjs` | 상시 | active | #10041 문서 교체 중 본문 입력 잠금과 열기 실패·취소 후 조합 및 캐럿 복원 | 2025 행정업무운영 편람(최종).hwpx, hwp3-sample14-hwp5.hwpx | 수동 | 교체 전 두 쪽의 본문을 HWPX에 저장해 확인 |
 | `side-panel.test.mjs` | 상시 | active | AI 도우미 패널 열기·닫기·폭·눈금자·선택문 보존 | 합성 문서 | npm e2e:side-panel | 실제 Studio DOM·키 입력 |
 | `canvaskit-periodic-borders-issue7998.test.mjs` | 상시 | active | #7998 주기 괘선의 CanvasKit dash 소비와 투명 프레임 무출력 | issue7998/periodic-borders/native-dot-widths.hwpx | 수동 | 실제 software CanvasKit·독립 Print 주기 대조 |

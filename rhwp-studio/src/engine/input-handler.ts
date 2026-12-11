@@ -6,6 +6,7 @@ import { isBodyControl } from './picture-hit-policy';
 import { showToast } from '@/ui/toast';
 import { t } from '@/i18n/index';
 import { WasmBridge } from '@/core/wasm-bridge';
+import type { BodyParagraphAddress } from '@/core/canvas-metric-session';
 import { isCharFormatError, CharFormatRecoveryError } from '@/core/char-format-error';
 import { EventBus } from '@/core/event-bus';
 import { CursorState } from './cursor';
@@ -3647,13 +3648,12 @@ export class InputHandler {
   }
 
   /** 편집 후 처리: 재렌더링 + 캐럿 갱신 */
-  private afterEdit(flushDeferredPagination = true): void {
+  private afterEdit(flushDeferredPagination = true, bodyParagraph?: BodyParagraphAddress): void {
     this.pendingTextEditDamage = null;
     if (flushDeferredPagination) {
       this.flushDeferredPaginationIfNeeded('before-full-edit', false);
     } else if (this.deferredPaginationPending) {
-      // 경계 pre-flush 후 추가된 stable raw 입력은 즉시 재-flush하지 않고
-      // 기존 작은 문서 idle 정책으로만 마무리한다.
+      // 가시 쪽을 다시 그린 뒤 기존 idle 정책으로 남은 조판을 마무리한다.
       this.scheduleDeferredPaginationFlush();
     }
     this.lastCellKey = null; // 편집 후 셀 bbox 캐시 무효화
@@ -3665,20 +3665,27 @@ export class InputHandler {
     // undo/redo 경로가 이미 같은 이유로 이 루틴을 부른다.
     this.clearTableResizeRuntimeCache();
     this.eventBus.emit('document-mutated', 'input-handler-edit');
-    this.eventBus.emit('document-changed');
+    this.eventBus.emit('document-changed', undefined, bodyParagraph);
     this.updateCaret();
   }
 
   /** 국소 텍스트 편집으로 바뀐 페이지 canvas를 갱신한다. */
-  private afterPageLocalEdit(bodyParagraph?: Pick<DocumentPosition, 'sectionIndex' | 'paragraphIndex'>): void {
-    const { affectedPageIndex, focusedPagePatch } = this.pendingTextEditDamage ?? {};
+  private afterPageLocalEdit(bodyParagraph?: BodyParagraphAddress): void {
+    const { affectedPageIndex, focusedPagePatch, documentPaginationPending } = this.pendingTextEditDamage ?? {};
     this.pendingTextEditDamage = null;
     if (this.flushDeferredPaginationForCellOverflow()) return;
+
+    const pageIndex = affectedPageIndex ?? this.cursor.getRect()?.pageIndex;
+    if (bodyParagraph && documentPaginationPending && affectedPageIndex === undefined
+      && !this.bodyParagraphFitsPage(bodyParagraph, pageIndex)) {
+      // 쪽 경계가 유지돼도 다음 쪽의 문단 조각이 새로운 글자를 그려야 할 수 있다.
+      this.afterEdit(false, bodyParagraph);
+      return;
+    }
 
     // 텍스트 입력은 셀 폭을 바꾸지 않으므로 눈금자 셀 bbox 캐시를 무효화하지 않는다.
     this.protectedCellHitCache = null;
     this.eventBus.emit('document-mutated', 'input-handler-edit');
-    const pageIndex = affectedPageIndex ?? this.cursor.getRect()?.pageIndex;
     if (typeof pageIndex === 'number' && Number.isInteger(pageIndex) && pageIndex >= 0) {
       this.eventBus.emit('document-page-invalidated', {
         pageIndex,
@@ -3693,6 +3700,17 @@ export class InputHandler {
       this.scheduleDeferredPaginationFlush();
     }
     this.updateCaret();
+  }
+
+  private bodyParagraphFitsPage({ sectionIndex, paragraphIndex }: BodyParagraphAddress, pageIndex?: number): boolean {
+    if (pageIndex === undefined) return false;
+    try {
+      const length = this.wasm.getParagraphLength(sectionIndex, paragraphIndex);
+      return this.wasm.getCursorRect(sectionIndex, paragraphIndex, 0).pageIndex === pageIndex
+        && this.wasm.getCursorRect(sectionIndex, paragraphIndex, length).pageIndex === pageIndex;
+    } catch {
+      return false;
+    }
   }
 
   /** 셀 안 새 줄이 기존 가시 높이를 넘으면 즉시 전체 표 레이아웃을 다시 계산한다. */
@@ -3803,8 +3821,9 @@ export class InputHandler {
 
   private consumeRawTextMutationBeforeCursor(characterFormatApplied = false): boolean {
     const effects = this.rawTextMutationEffects.consume();
+    if (!characterFormatApplied) return this.prepareTextMutationBeforeCursor(effects);
     return this.prepareTextMutationBeforeCursor(
-      characterFormatApplied && effects.affectedPageIndex !== undefined ? IMMEDIATE_TEXT_MUTATION_EFFECTS : effects,
+      effects.affectedPageIndex !== undefined ? IMMEDIATE_TEXT_MUTATION_EFFECTS : { ...effects, bodyParagraph: undefined },
     );
   }
 
@@ -3868,7 +3887,7 @@ export class InputHandler {
     boundaryHandled = false,
   ): void {
     if (boundaryHandled) {
-      this.afterEdit(false);
+      this.afterEdit(false, this.editedBodyParagraph(commandType, beforePos, afterPos, pageLocalOptions));
       return;
     }
     const policy = requested ?? fallback;
@@ -3885,34 +3904,36 @@ export class InputHandler {
         this.afterEdit();
         return;
       case 'auto':
-      default:
+      default: {
+        const bodyParagraph = this.editedBodyParagraph(commandType, beforePos, afterPos, pageLocalOptions);
         if (this.shouldUsePageLocalRefresh(commandType, beforePos, afterPos, pageLocalOptions)) {
-          const bodyParagraph = this.editedBodyParagraph(commandType, beforePos, afterPos, pageLocalOptions);
           this.afterPageLocalEdit(bodyParagraph);
         } else {
-          this.afterEdit();
+          this.afterEdit(bodyParagraph === undefined, bodyParagraph);
         }
+      }
     }
   }
 
-  /** 짧은 본문 편집의 실제 문단을 글꼴 측정기에 전달한다. 쪽·필드·서식 경계는 전체 측정한다. */
+  /** 한 본문 문단의 짧은 텍스트 편집이면 그 문단의 글꼴 요구만 대조할 수 있다. */
   private editedBodyParagraph(
     commandType: string,
     before: DocumentPosition,
     after: DocumentPosition,
     options: PageLocalTextEditOptions,
-  ): Pick<DocumentPosition, 'sectionIndex' | 'paragraphIndex'> | undefined {
-    const page = options.beforePageIndex;
-    const damage = this.pendingTextEditDamage;
-    if (!damage || damage.flowChanged || (!damage.documentPaginationPending && damage.affectedPageIndex === undefined)
-      || typeof page !== 'number' || page !== options.afterPageIndex
-      || (damage.affectedPageIndex !== undefined && damage.affectedPageIndex !== page)
+  ): BodyParagraphAddress | undefined {
+    const { beforePageIndex, afterPageIndex, insertedText, deleteCount } = options;
+    const { bodyParagraph: paragraph, affectedPageIndex } = this.pendingTextEditDamage ?? {};
+    // 한 문단의 글꼴 요구는 캐럿이 쪽을 넘어도 같다. 엔진이 영향 쪽을 확정한 경우에는 쪽도 대조한다.
+    if (!paragraph || paragraph.sectionIndex !== before.sectionIndex || paragraph.paragraphIndex !== before.paragraphIndex
+      || typeof beforePageIndex !== 'number' || typeof afterPageIndex !== 'number'
+      || (affectedPageIndex !== undefined && (affectedPageIndex !== beforePageIndex || affectedPageIndex !== afterPageIndex))
       || before.parentParaIndex !== undefined || before.isTextBox || after.isTextBox
       || this.isFormMode() || this.f11Field || this.pendingCharShape
-      || !isPageLocalTextEditCommand(commandType, before, after, options)) return;
+      || !isPageLocalTextEditCommand(commandType, before, after, { insertedText, deleteCount })) return;
     try {
       if (this.wasm.getFieldInfoAt(before).inField || this.wasm.getFieldInfoAt(after).inField) return;
-      return { sectionIndex: before.sectionIndex, paragraphIndex: before.paragraphIndex };
+      return paragraph;
     } catch {
       return undefined;
     }

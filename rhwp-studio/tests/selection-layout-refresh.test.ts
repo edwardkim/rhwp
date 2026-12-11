@@ -174,14 +174,15 @@ test('a page edit superseding full mutation preparation still refreshes the docu
       refreshInvalidatedPage: () => assert.fail('full refresh covers the page edit'),
       eventBus: { emit: (event: string) => calls.push(event) },
     });
-    const full = view.refreshPagesForMutation();
+    const body = { sectionIndex: 0, paragraphIndex: 3 };
+    const full = view.refreshPagesForMutation(body);
     const page = view.refreshInvalidatedPageForMutation({
       pageIndex: 0, reason: 'text-edit', bodyParagraph: { sectionIndex: 0, paragraphIndex: 2 },
     });
     first.resolve(null);
     second.resolve({ selection: {} });
     await Promise.all([full, page]);
-    assert.deepEqual(scopes, [[null, undefined], [null, undefined]]);
+    assert.deepEqual(scopes, [[null, body], [null, undefined]]);
     assert.deepEqual(calls, ['layout', 'document-layout-refreshed']);
   } finally {
     await vite.close();

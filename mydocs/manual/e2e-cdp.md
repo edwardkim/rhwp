@@ -155,6 +155,7 @@ runTest('테스트 제목', async ({ page, browser }) => {
 
 옵션:
 - `{ skipLoadApp: true }` — 앱 로드 생략 (hwpctl-basic처럼 별도 HTML 페이지 사용 시)
+- `{ isolatedContext: true }` — 새 브라우저 컨텍스트에서 실행해 첫 로드의 글꼴 선택을 재현하고, 테스트가 만든 컨텍스트만 닫는다.
 
 ### 3.2 문서 로드 패턴
 
@@ -170,6 +171,17 @@ await createNewDocument(page);  // eventBus emit + 캔버스 대기
 const { pageCount } = await loadHwpFile(page, 'biz_plan.hwp');
 // samples/ 폴더에서 fetch → WASM loadDocument → 캔버스 대기
 ```
+
+**일반 편집기의 파일 선택 검증**
+
+```javascript
+await loadApp(page, '?layout=standard');
+await openSampleInStandardEditor(page, 'issue9833/agri_vocational_education_report.hwp');
+```
+
+`openSampleInStandardEditor`는 Vite의 `/samples/`에서 문서를 읽어 Studio의 파일 선택으로 연다.
+새 Chrome 컨텍스트의 **로컬 글꼴 감지** 창에서는 **대체 글꼴로 보기**를 선택한다.
+파일 열기와 글꼴 준비가 끝나고 해당 문서의 첫 캔버스가 그려지면 다음 테스트 동작을 실행한다.
 
 ### 3.3 헬퍼 함수 (helpers.mjs)
 
@@ -189,6 +201,7 @@ const { pageCount } = await loadHwpFile(page, 'biz_plan.hwp');
 | `loadApp(page)` | Vite 서버에서 앱 로드 + WASM 초기화 대기 |
 | `createNewDocument(page)` | 새 빈 문서 생성 + 캔버스 대기 |
 | `loadHwpFile(page, filename)` | HWP 파일 fetch + loadDocument + 캔버스 대기 |
+| `openSampleInStandardEditor(page, sample)` | 일반 편집기에서 샘플 파일 선택, 글꼴 대화상자 처리, 새 문서의 첫 화면 대기 |
 | `waitForCanvas(page, timeout?)` | 편집 영역 캔버스 대기 |
 
 #### 편집/입력
@@ -425,6 +438,7 @@ Error: 편집 영역 캔버스를 찾을 수 없습니다
 
 ### 테스트가 타이밍 문제로 실패
 
+- 첫 문서 열기에서 멈추면 **로컬 글꼴 감지** 창을 확인한다. 일반 편집기 테스트는 [파일 선택 검증](#32-문서-로드-패턴)의 준비 대기를 사용한다.
 - `typeText` 대신 `page.keyboard.type(text, { delay: 5 })`로 빠르게 입력
 - WASM API 직접 호출로 전환 (키보드 입력보다 안정적)
 - 안정화 대기 시간 증가 (`setTimeout` 값 조정)
