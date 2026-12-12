@@ -1,3 +1,12 @@
+//! 관계형·고정형 검사. 표시 글꼴 치환 전후의 한글·공백 전진폭 및 원본 글꼴의 전진폭 표 해시.
+//! 주석 갱신 2026-12-13T04:28:35+09:00. 직전 파일 커밋 2026-12-12T18:13:58+09:00 (0f3bc355bda6347e077c1d00eeaa45d69fe0273b).
+//! 측정 완료일(KST) Native 2026-12-12, fresh WASM 2026-12-12.
+//! PDFium 96 DPI 인쇄 비교. 색상 경계 보정 전 2px 실루엣 raw (`silhouette_raw_match_percent`).
+//! `yongin-culture-application-2026.hwpx`, 한컴 2024 Print 기준, 2024 호환.
+//! 4쪽 Native 98.39002% / fresh WASM 98.48021%.
+//! 전 4쪽 최저 Native 98.39002% / fresh WASM 98.48021%.
+//! 근거 `mydocs/pr/assets/institution-089/metrics.json` 및 같은 폴더의 `native.tsv`, `wasm.tsv`, `images/yongin-culture-application-2026/`.
+//! 시각 수치는 신청서의 결과다. 전진폭 표의 해시는 경기도 배포 TTF를 기준으로 한다.
 //! 용인문화원 신청서 4쪽의 제목과 본문은 서로 다른 경기천년 원본 TTF를 선언한다.
 //! 표시 글꼴과 독립적으로 원본의 한글 폭과 한컴의 반각 공백을 유지한다.
 use rhwp::{
