@@ -1,10 +1,21 @@
-//! 관계형 — [#10224] 본문에 들어가는 쪽 아래 빈 줄은 저장 reset 앞이어도 점유하고, reset 뒤 표는 다음 쪽에서 시작.
-//! 주석 갱신: 2026-12-12 12:15 KST (새 파일, 직전 파일 변경 커밋 없음)
-//! 측정: 2026-12-12, `scripts/visual_sweep.py --silhouette-only` raw 실루엣(`silhouette_raw_match_percent`), 96 DPI.
-//! 대상 쪽 Native / fresh WASM: 8쪽 99.99 / 99.98, 9쪽 99.87 / 99.85, 10쪽 99.53 / 99.57, 11쪽 99.92 / 99.89
-//! (수정 전 Native 84.49·34.54·43.98·37.19).
-//! 전체 14쪽(독립 Print 14쪽과 같음), 전쪽 최저 Native 99.18 · fresh WASM 99.18 (12쪽).
-//! 증거: `mydocs/pr/assets/issue_10224/` 의 Native·fresh WASM TSV 와 대표 review·overlay PNG.
+//! 관계형·고정형 회귀. 쪽 끝 빈 줄의 문단 간격과 후속 표의 행·셀 이월 (#10224).
+//! 주석 갱신: 2026-12-12T19:26:16+09:00.
+//! 직전 파일 변경 커밋: 2026-12-12T12:36:51+09:00 (77d861d777d5e8c848a7d4dabc69815b62f12402).
+//! 측정일: 2026-12-12 (KST, 쪽별 TSV 생성일). 측정 소스: `58bc193ce9d776950e8f5b64164ac78b3ea78b7a`.
+//! 독립 한컴오피스 2020 Print PDF와 `scripts/visual_sweep.py --silhouette-only`로 비교했다.
+//! 인쇄 프로필, `--compat 2022`, PDFium 96 DPI, 색상 경계 보정 전 2px 실루엣(`silhouette_raw_match_percent`).
+//! 각 수치는 Native Skia / fresh WASM 순서이며 두 출력과 기준 PDF의 전체 쪽수가 일치한다.
+//! - 산업안전보건교육 요령 HWP `safety` 총 14쪽, 전쪽 최저 98.92%/98.91%.
+//!   8쪽 99.96%/99.94%, 9쪽 99.86%/99.86%, 10쪽 99.45%/99.45%,
+//!   11쪽 99.91%/99.84%, 12쪽 98.92%/98.91%.
+//! - 빈 문단 서식 변경 HWP `tail_spacing` 총 15쪽, 전쪽 최저 98.79%/98.82%.
+//!   8쪽 99.96%/99.94%, 9쪽 99.26%/99.21%, 10쪽 100.00%/100.00%,
+//!   11쪽 99.47%/99.47%, 12쪽 99.94%/99.86%.
+//! - 한컴 재저장 HWPX `normalized-tail_spacing` 총 15쪽, 전쪽 최저 98.79%/98.82%.
+//!   8쪽 99.96%/99.94%, 9쪽 100.00%/100.00%, 10쪽 100.00%/100.00%,
+//!   11쪽 99.98%/99.98%, 12쪽 99.94%/99.86%.
+//! 근거: [쪽별 수치와 PNG 해시](../../mydocs/pr/assets/planet6897-20261212/maintainer/pages.tsv),
+//! [입력·독립 인쇄와 비교 조건](../../mydocs/pr/assets/planet6897-20261212/maintainer/README.md).
 //!
 //! 원본 `samples/issue10224/industrial_safety_education_guide.hwp`(HWP 5.0, 한/글 2010 저장, 14쪽)와
 //! 같은 원본의 한/글 2020 Print `pdf/issue10224/industrial_safety_education_guide-hancom2020.pdf`.
@@ -153,4 +164,161 @@ fn table_after_reset_opens_the_next_page() {
         title_table.y,
         first_body
     );
+}
+
+fn continuation_cell_lines(cell: &RenderNode) -> Vec<(Option<usize>, String)> {
+    nodes(cell)
+        .into_iter()
+        .filter_map(|node| {
+            let RenderNodeType::TextLine(line) = &node.node_type else {
+                return None;
+            };
+            let text = nodes(node)
+                .into_iter()
+                .filter_map(|part| match &part.node_type {
+                    RenderNodeType::TextRun(run) => Some(run.text.as_str()),
+                    _ => None,
+                })
+                .collect();
+            Some((line.para_index, text))
+        })
+        .collect()
+}
+
+// 산업안전보건교육 요령 원본에서 92~94번 빈 문단에 기존 문단 모양 54를
+// 적용하고 저장 줄 사다리만 다시 쌓는다. 한컴 2020 인쇄와 재저장 HWPX는
+// 모두 9쪽 참고2, 10쪽 본표·후속 첫 행, 11~12쪽 분할, 12쪽 참고3이다.
+#[test]
+fn paragraph_spacing_carries_the_empty_line_and_moves_the_following_table() {
+    let mut core = document();
+    // 원본의 11쪽에서는 같은 두 칸이 한 조각이다. 각 문단의 글줄을
+    // 보존해 조각별로 비교한다. 분할 위치는 간격 변경본의 독립 Print로 확인했다.
+    let original = core.build_page_render_tree(10).expect("원본 11쪽");
+    let table_101 = nodes(&original.root)
+        .into_iter()
+        .find(|node| {
+            matches!(&node.node_type, RenderNodeType::Table(t)
+            if t.section_index == Some(0) && t.para_index == Some(101) && t.cell_context.is_none())
+        })
+        .expect("원본 후속 표");
+    let original_lines = [0, 1].map(|col| {
+        let cell = table_101
+            .children
+            .iter()
+            .find(|node| {
+                matches!(&node.node_type, RenderNodeType::TableCell(c)
+                if c.row == 7 && c.col == col)
+            })
+            .expect("원본 분할 대상 칸");
+        continuation_cell_lines(cell)
+    });
+
+    let mut source = core.document().clone();
+    let spacing = &source.doc_info.para_shapes[54];
+    assert_eq!((spacing.spacing_before, spacing.spacing_after), (0, 3968));
+    let paras = &mut source.sections[0].paragraphs;
+    let prev = &paras[91].line_segs[0];
+    let mut top = prev.vertical_pos + prev.line_height + prev.line_spacing;
+    for para in &mut paras[92..=94] {
+        assert!(para.text.is_empty() && para.controls.is_empty());
+        para.para_shape_id = 54;
+        let line = &mut para.line_segs[0];
+        line.vertical_pos = top;
+        top += line.line_height + line.line_spacing + spacing.spacing_after / 2;
+    }
+    paras[95].line_segs[0].vertical_pos = top;
+    core.set_document(source);
+
+    let mut owners = Vec::new();
+    let mut fragments = Vec::new();
+    let mut split_cells = Vec::new();
+    for page in 0..core.page_count() {
+        let root = core.build_page_render_tree(page).unwrap().root;
+        for node in nodes(&root) {
+            let RenderNodeType::Table(t) = &node.node_type else {
+                continue;
+            };
+            let Some(para @ (96 | 99 | 101 | 106)) = t.para_index else {
+                continue;
+            };
+            if t.cell_context.is_some() || t.section_index != Some(0) {
+                continue;
+            }
+            owners.push((page + 1, para));
+            if para == 101 {
+                let rows: Vec<u16> = node
+                    .children
+                    .iter()
+                    .filter_map(|child| match &child.node_type {
+                        RenderNodeType::TableCell(cell) if cell.col == 0 => Some(cell.row),
+                        _ => None,
+                    })
+                    .collect();
+                fragments.push(rows);
+                for child in &node.children {
+                    if let RenderNodeType::TableCell(cell) = &child.node_type {
+                        if cell.row == 7 {
+                            split_cells.push((page + 1, cell.col, continuation_cell_lines(child)));
+                        }
+                    }
+                }
+            }
+        }
+        if page == 8 {
+            let blank = body_line(&root, 95).expect("이월한 빈 줄");
+            let title = table(&root, 96).expect("참고2");
+            let heading = body_line(&root, 98).expect("참고2 제목");
+            assert!(blank.y + blank.height <= title.y && title.y + title.height <= heading.y);
+        }
+        if page == 9 {
+            let main = table(&root, 99).expect("교육 대상 표");
+            let lead = body_line(&root, 100).expect("표 뒤 설명");
+            let first = table(&root, 101).expect("후속 첫 행");
+            assert!(main.y + main.height <= lead.y && lead.y + lead.height <= first.y);
+        }
+        if page == 11 {
+            let prev = body_line(&root, 105).expect("참고3 직전 문단");
+            let title = table(&root, 106).expect("참고3");
+            assert!(prev.y + prev.height <= title.y);
+        }
+    }
+    assert_eq!(
+        owners,
+        [
+            (9, 96),
+            (10, 99),
+            (10, 101),
+            (11, 101),
+            (12, 101),
+            (12, 106)
+        ]
+    );
+    // 7행이 두 쪽에 걸쳐 이어진다. 첫 행은 10쪽에서 이미 수용했다.
+    assert_eq!(fragments, [vec![0], (1..=7).collect(), (7..12).collect()]);
+    // 한컴 2020 Print의 11쪽에서는 각 칸 첫 줄 하나만 남고, 12쪽은
+    // 왼쪽 칸의 같은 문단 다음 줄과 오른쪽 칸의 다음 문단에서 이어진다.
+    let cells: Vec<_> = split_cells
+        .iter()
+        .map(|(page, col, lines)| (*page, *col, lines.as_slice()))
+        .collect();
+    let [left, right] = &original_lines;
+    assert_eq!(
+        cells,
+        [
+            (11, 0, &left[..1]),
+            (11, 1, &right[..1]),
+            (12, 0, &left[1..]),
+            (12, 1, &right[1..]),
+        ],
+        "7행 양쪽 칸의 문단·글줄 소속과 전체 내용 보존"
+    );
+    assert_eq!(left[0].0, left[1].0, "왼쪽 칸의 문단은 두 쪽에 걸친다");
+    assert_ne!(right[0].0, right[1].0, "오른쪽 칸은 새 문단부터 이어진다");
+    assert_eq!(left[0].1.trim(), "나. 전열면적이 3제곱미터");
+    assert_eq!(left[1].1.trim(), "이하인 증기보일러");
+    assert_eq!(
+        right[0].1.trim(),
+        "○ 기계 및 기기 점화장치 계측기의 점검에 관한 사항"
+    );
+    assert_eq!(right[1].1.trim(), "○ 열관리 및 방호장치에 관한 사항");
 }

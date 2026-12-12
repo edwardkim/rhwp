@@ -1,7 +1,32 @@
-//! [#8382] 관계형·고정형 회귀 — 자리차지 표·그림 묶음, 쪽을 넘는 1×1 칸, 겹친 저장 줄, 결합 네모를
-//! 저장 줄 사다리가 증언한 자리에 둔다.
-//!
-//! 주석 갱신: 2026-12-12 01:18 KST, 새 파일.
+//! 관계형·고정형 회귀. 저장 줄의 배치와 설문 표 안의 중첩 표·뒤 글줄 이월 (#8382).
+//! 주석 갱신: 2026-12-12T19:26:16+09:00.
+//! 직전 파일 변경 커밋: 2026-12-12T12:20:35+09:00 (012641bb13d846e77d633fcdcf2410afd24c1454).
+//! 측정일: 2026-12-12 (KST, 쪽별 TSV 생성일). 측정 소스: `58bc193ce9d776950e8f5b64164ac78b3ea78b7a`.
+//! 독립 한컴오피스 2020 Print PDF와 `scripts/visual_sweep.py --silhouette-only`로 비교했다.
+//! 인쇄 프로필, `--compat 2022`, PDFium 96 DPI, 색상 경계 보정 전 2px 실루엣(`silhouette_raw_match_percent`).
+//! 각 수치는 Native Skia / fresh WASM 순서이며 두 출력과 기준 PDF의 전체 쪽수가 일치한다.
+//! - 베트남 노동 보고서 HWP `vietnam` 총 123쪽, 전쪽 최저 98.54%/98.53%.
+//!   51쪽 99.98%/99.98%, 64쪽 99.79%/99.81%, 72쪽 99.99%/99.99%,
+//!   73쪽 99.97%/99.97%, 77쪽 99.95%/99.95%, 78쪽 99.87%/99.88%,
+//!   79쪽 99.97%/99.96%, 80쪽 99.98%/99.97%, 81쪽 99.97%/99.97%,
+//!   109쪽 99.69%/99.73%, 110쪽 99.92%/99.92%, 111쪽 99.73%/99.74%,
+//!   112쪽 99.83%/99.94%, 113쪽 99.71%/99.79%, 114쪽 99.87%/99.92%,
+//!   115쪽 99.81%/99.89%, 116쪽 99.86%/99.89%, 117쪽 99.78%/99.83%,
+//!   118쪽 99.83%/99.91%, 119쪽 99.87%/99.91%, 120쪽 99.86%/99.92%,
+//!   121쪽 99.80%/99.95%, 122쪽 99.73%/99.76%, 123쪽 99.78%/99.85%.
+//! - rhwp 저장 HWPX `vietnam_rhwp_hwpx` 총 123쪽, 전쪽 최저 98.54%/98.53%.
+//!   110쪽 99.92%/99.92%, 123쪽 99.90%/99.85%.
+//! - 중첩 표 뒤 B 추가 HWPX `after-table-1` 총 123쪽, 전쪽 최저 98.54%/98.53%.
+//!   110쪽 99.91%/99.92%, 111쪽 99.74%/99.74%, 112쪽 99.96%/99.91%,
+//!   113쪽 99.84%/99.83%, 114쪽 99.97%/99.93%, 115쪽 99.91%/99.89%,
+//!   123쪽 99.90%/99.85%.
+//! - 한컴 재저장 HWP `normalized-after-table-1` 총 123쪽, 전쪽 최저 98.98%/98.94%.
+//!   110쪽 99.90%/99.91%, 111쪽 99.73%/99.75%, 112쪽 99.79%/99.91%,
+//!   113쪽 99.68%/99.84%, 114쪽 99.84%/99.94%, 115쪽 99.82%/99.89%,
+//!   123쪽 99.79%/99.85%.
+//! 근거: [쪽별 수치와 PNG 해시](../../mydocs/pr/assets/planet6897-20261212/maintainer/pages.tsv),
+//! [입력·독립 인쇄와 비교 조건](../../mydocs/pr/assets/planet6897-20261212/maintainer/README.md).
+//! 기존 고정 좌표는 한컴 인쇄의 64·109·123쪽을 기준으로 ±2px 이내에서 검사한다.
 //!
 //! 입력: `samples/issue5714/1490000-200800034_vietnam_labor_report.hwp` — 공개 연구보고서(HWP 5.0.0.6,
 //! 원본 그대로). 검사 문단은 모두 구역 1 이다.
@@ -24,19 +49,6 @@
 //! - 쪽별 본문: 78쪽 머리 「그러나 품질면에서는」(문단 952), 79쪽 「5) 경영현지화」(976), 80쪽
 //!   「특히 노무관리면에서」(981).
 //!
-//! 측정: 2026-12-11~12, `scripts/visual_sweep.py --silhouette-only --compat 2022 --dpi 96`(4열
-//! `silhouette_raw_match_percent`, 색상 경계 보정 전 2px 실루엣), source = 이 파일을 추가한 커밋의
-//! 작업트리(base 792e0a4fc7 + 수정), 전체 123쪽 = PDF 123쪽.
-//! - 인쇄 환경: 기준 PDF 는 TrueType 휴먼명조를 임베드한다(`pdffonts`). 두 경로 모두
-//!   `mydocs/pr/assets/issue_8382/vietnam-hwp2020-print-environment.json` 을 `--font-environment` 로 준다.
-//! - 전쪽 최저: Native 98.52%(1쪽), fresh WASM 98.50%(1쪽). 98% 미만 쪽 없음.
-//! - 고정 좌표 쪽(Native/fresh WASM): 64쪽 99.80/99.68, 109쪽 99.73/99.69, 123쪽 99.78/99.93.
-//! - 관계 검사 쪽(Native/fresh WASM): 51쪽 99.98/99.95, 72쪽 99.99/99.99, 73쪽 99.98/99.94, 77쪽 99.97/99.90,
-//!   78쪽 99.92/99.71, 79쪽 99.97/99.91, 80쪽 99.96/99.93, 81쪽 99.98/99.98, 110쪽 99.91/99.91,
-//!   111쪽 99.70/99.75.
-//! - rhwp 가 같은 원본을 저장한 HWPX(`samples/issue8382/1490000-200800034_vietnam_labor_report-rhwp.hwpx`)와
-//!   그 한/글 2020 Print(`pdf/issue8382/1490000-200800034_vietnam_labor_report-rhwp-hwp2020.pdf`, 123쪽):
-//!   123쪽, 전쪽 최저 Native 98.52%, fresh WASM 98.50%.
 //! - 수정 전(792e0a4fc7): 124쪽. 951 의 그림이 78쪽으로 밀리고 985 의 그림이 984 의 표를 덮었다.
 //!   51쪽 (5,0) 칸의 줄 전진 17.2px(저장 12.13px), 설문 표 마지막 조각의 첫 글줄 130.8px.
 //! - 증거: `mydocs/pr/assets/issue_8382/` (Native·fresh WASM·base TSV, 대표 review·overlay).
@@ -387,4 +399,151 @@ fn survey_last_fragment_keeps_the_closing_empty_line() {
         lines[0].top
     );
     assert!(lines[0].top - cell.top <= hu(141.0) + 1.0, "칸 위 여백");
+}
+
+// tests/cases/issue_8382_vietnam_stored_ladder.rs의 items·page를 함께 쓴다.
+// #10227 파생 경계. 한컴 2020 인쇄에서 같은 문단에 표 뒤 첫 글줄을 붙여도
+// 설문 표의 첫 조각에 중첩 표와 B가 각각 한 번 나타난다. 뒤 네 조각의 첫 줄은
+// 원래 칸의 저장 되감김보다 한 문단씩 앞서고 다섯 번째부터 원래 위치를 회복한다.
+#[test]
+fn survey_inline_table_and_following_lines_flow_once_across_cell_fragments() {
+    use rhwp::model::control::CTRL_CHAR_CODE_UNITS;
+
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(SAVED_HWPX);
+    let mut core = DocumentCore::from_bytes(&std::fs::read(path).unwrap()).unwrap();
+    let is_host =
+        |item: &&Item| item.depth == 1 && item.table == Some(SURVEY as u64) && item.para == 16;
+    let original = items(&page(&core, 110));
+    let reference = original
+        .iter()
+        .filter(is_host)
+        .find(|item| item.kind == "Table")
+        .expect("뒤 줄을 추가하기 전 첫 조각의 중첩 표");
+    let mut document = core.document().clone();
+    let Control::Table(survey) = &mut document.sections[1].paragraphs[SURVEY].controls[0] else {
+        panic!("설문 표");
+    };
+    // 공개 저장본의 표 전용 줄 바로 뒤에 같은 문단의 글줄을 하나 둔다.
+    // 두 줄은 가시 글자 위치가 같지만 원시 제어 슬롯의 양쪽에 있다.
+    let host = &mut survey.cells[0].paragraphs[16];
+    let [before, table_line] = host.line_segs.as_slice() else {
+        panic!("설명과 글자처럼 취급한 표가 별도 저장 줄이어야 한다");
+    };
+    let mut after = before.clone();
+    after.text_start = table_line.text_start + CTRL_CHAR_CODE_UNITS;
+    after.vertical_pos = table_line.vertical_pos + table_line.line_height + table_line.line_spacing;
+    host.text.push('B');
+    host.char_count += 1;
+    host.char_offsets.push(after.text_start);
+    host.line_segs.push(after);
+    // 문단별 글줄과 글자를 재조판 이전 입력에서 확정한다. 표만 든 문단에는
+    // 독립 글줄이 없고, 빈 문단이나 공백 문단에는 그 자체의 글줄이 있다.
+    let source = &survey.cells[0].paragraphs;
+    let expected: Vec<_> = source[16..=117]
+        .iter()
+        .map(|para| {
+            let count = if para.text.trim().is_empty() && !para.controls.is_empty() {
+                0
+            } else {
+                para.line_segs.len()
+            };
+            (count, para.text.clone())
+        })
+        .collect();
+    core.set_document(document);
+
+    let first = items(&page(&core, 110));
+    let mut tables = first
+        .iter()
+        .filter(is_host)
+        .filter(|item| item.kind == "Table");
+    let nested = tables.next().expect("첫 조각에 있는 중첩 표");
+    assert!(tables.next().is_none(), "같은 조각에 중첩 표가 중복됐다");
+    assert_eq!(nested.cell, reference.cell, "중첩 표의 소유 칸이 바뀌었다");
+    assert!(
+        (nested.x - reference.x).abs() < 0.5,
+        "바로 뒤 글줄 때문에 중첩 표의 가로 원점이 움직였다"
+    );
+    let mut letters = first
+        .iter()
+        .filter(is_host)
+        .filter(|item| item.kind == "TextRun" && item.text == "B");
+    let letter = letters.next().expect("중첩 표 바로 뒤 글자");
+    assert!(letters.next().is_none(), "같은 조각에 뒤 글자가 중복됐다");
+    assert!(nested.bottom <= letter.top, "중첩 표와 뒤 글줄이 겹친다");
+
+    // 한컴 2020 인쇄 대조. 111·112·114쪽 첫 빈 줄도 독립 줄이며
+    // 113쪽은 7번 문항의 '1순위 지역' 줄로 시작한다. 115쪽은 '<금융 조달>'.
+    // 110쪽은 표를 품은 문단부터, 115쪽은 복귀한 첫 문단까지만 비교한다.
+    let cuts = [16_usize, 17, 45, 66, 93, 117, 118];
+    for (page_no, range) in (110_u32..).zip(cuts.windows(2)) {
+        let (start, end) = (range[0], range[1]);
+        let fragment = items(&page(&core, page_no));
+        if page_no != 110 {
+            assert!(
+                !fragment
+                    .iter()
+                    .filter(is_host)
+                    .any(|item| matches!(item.kind.as_str(), "Table" | "TextLine" | "TextRun")),
+                "{page_no}쪽에 첫 조각의 표나 글줄이 다시 나타났다"
+            );
+        }
+        let lines = survey_lines(&fragment);
+        let ids: Vec<_> = lines
+            .iter()
+            .map(|line| line.para)
+            .filter(|pi| (16..=117).contains(pi))
+            .collect();
+        let wanted: Vec<_> = (start..end)
+            .flat_map(|pi| std::iter::repeat_n(pi as u64, expected[pi - 16].0))
+            .collect();
+        assert_eq!(ids, wanted, "{page_no}쪽 글줄 소유·순서·누락·중복");
+        if page_no > 110 {
+            assert_eq!(
+                lines.first().map(|line| line.para),
+                Some(start as u64),
+                "{page_no}쪽 첫 문단"
+            );
+            // 칸의 세로 가운데 정렬은 이 조각이 실제로 소유한 빈 줄까지 포함한다.
+            // 저장 원점이 어긋나고 다음 저장 시작에 복귀할 때까지도 같은 계약이다.
+            let cell = fragment
+                .iter()
+                .find(|item| {
+                    item.kind == "Cell"
+                        && item.depth == 1
+                        && item.table == Some(SURVEY as u64)
+                        && item.cell == Some((0, 0))
+                })
+                .expect("설문 표의 이어받기 칸");
+            let above = lines.first().expect("첫 글줄").top - cell.top;
+            let below = cell.bottom - lines.last().expect("끝 글줄").bottom;
+            assert!(
+                above >= 0.0 && below >= 0.0 && (above - below).abs() < 0.5,
+                "{page_no}쪽의 칸 위·아래 여백 {above} / {below}"
+            );
+        }
+
+        // 글꼴에 따라 나뉘는 TextRun 경계는 무시하되 공백까지 원문과 대조한다.
+        // 표 안의 다른 문항도 동일한 문구가 있어 쪽과 문단을 묶어 확인한다.
+        let mut runs = fragment
+            .iter()
+            .filter(|item| {
+                item.table == Some(SURVEY as u64)
+                    && item.depth == 1
+                    && item.kind == "TextRun"
+                    && (16..=117).contains(&item.para)
+            })
+            .peekable();
+        for pi in start..end {
+            let mut actual = String::new();
+            while let Some(run) = runs.next_if(|item| item.para == pi as u64) {
+                actual.push_str(&run.text);
+            }
+            assert_eq!(actual, expected[pi - 16].1, "{page_no}쪽 문단 {pi} 원문");
+        }
+        assert!(
+            runs.next().is_none(),
+            "{page_no}쪽에 중복되거나 순서가 바뀐 글자가 있다"
+        );
+    }
 }

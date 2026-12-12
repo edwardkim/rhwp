@@ -1,13 +1,49 @@
-//! 관계형·고정형 회귀. 합성 줄 문단의 자리차지 표 앵커 줄·뒤 줄 밀기와 TAC 표 줄의 채움·양쪽 정렬(#10183).
-//! 주석 갱신: 2026-12-11T16:00:23+09:00, 새 파일.
-//!
-//! 측정: 2026-12-11 KST, `scripts/visual_sweep.py --silhouette-only`, Print·compat2022·96DPI·보정 전2px raw.
-//! `anchor_line_inline_float.hwpx` 전2쪽: Native 100.00/100.00%, fresh WASM 100.00/100.00%.
-//! `anchor_line_split_host.hwpx` 전1쪽: Native 100.00%, fresh WASM 100.00%.
-//! 두 원본 모두 독립 Print 와 쪽수가 같고 전쪽 최저 Native 100.00% / fresh WASM 100.00%.
-//! 근거: mydocs/pr/assets/issue_10183/{native,wasm}/anchor_line_*_silhouette.tsv.
-//! PDF: pdf/issue10183/anchor_line_inline_float-2020.pdf, pdf/issue10183/anchor_line_split_host-2020.pdf.
-//! 표 위끝·뒤 줄·뒤 문단의 ±1px 관계는 양쪽 100.00% 쪽에서 독립 Print 확대 판독 뒤 고정한다.
+//! 관계형·고정형 회귀. 자리차지 표의 앵커 줄, 첫 행 수용과 마지막 글줄 뒤 간격 (#10183).
+//! 주석 갱신: 2026-12-12T19:26:16+09:00.
+//! 직전 파일 변경 커밋: 2026-12-12T11:45:18+09:00 (9d84f3bb77313f8b384e4c3e5eae14a0a14f0f25).
+//! 측정일: 2026-12-12 (KST, 쪽별 TSV 생성일). 측정 소스: `58bc193ce9d776950e8f5b64164ac78b3ea78b7a`.
+//! 독립 한컴오피스 2020 Print PDF와 `scripts/visual_sweep.py --silhouette-only`로 비교했다.
+//! 인쇄 프로필, `--compat 2022`, PDFium 96 DPI, 색상 경계 보정 전 2px 실루엣(`silhouette_raw_match_percent`).
+//! 각 수치는 Native Skia / fresh WASM 순서이며 두 출력과 기준 PDF의 전체 쪽수가 일치한다.
+//! 파생 HWPX는 split 원본의 아래 여백을 바꿨다. cell은 칸 간격, after는 문단 아래 간격이다.
+//! - anchor_line_inline_float.hwpx `inline` 총 2쪽, 전쪽 최저 100.00%/100.00%.
+//!   1쪽 100.00%/100.00%, 2쪽 100.00%/100.00%.
+//! - anchor_line_split_host.hwpx `split` 총 1쪽, 전쪽 최저 100.00%/100.00%.
+//!   1쪽 100.00%/100.00%.
+//! - `split-bottom-40000` 총 3쪽, 전쪽 최저 100.00%/100.00%.
+//!   1쪽 100.00%/100.00%, 2쪽 100.00%/100.00%, 3쪽 100.00%/100.00%.
+//! - `split-bottom-48000` 총 2쪽, 전쪽 최저 100.00%/100.00%.
+//!   1쪽 100.00%/100.00%, 2쪽 100.00%/100.00%.
+//! - `split-bottom-52000` 총 2쪽, 전쪽 최저 100.00%/100.00%.
+//!   1쪽 100.00%/100.00%, 2쪽 100.00%/100.00%.
+//! - `compat29-38800-cell0` 총 3쪽, 전쪽 최저 100.00%/100.00%.
+//!   1쪽 100.00%/100.00%, 2쪽 100.00%/100.00%, 3쪽 100.00%/100.00%.
+//! - `compat29-39800-cell0` 총 3쪽, 전쪽 최저 100.00%/100.00%.
+//!   1쪽 100.00%/100.00%, 2쪽 100.00%/100.00%, 3쪽 100.00%/100.00%.
+//! - `compat29-40000-after500` 총 3쪽, 전쪽 최저 100.00%/100.00%.
+//!   1쪽 100.00%/100.00%, 2쪽 100.00%/100.00%, 3쪽 100.00%/100.00%.
+//! - `compat29-40000-cell40` 총 3쪽, 전쪽 최저 100.00%/100.00%.
+//!   1쪽 100.00%/100.00%, 2쪽 100.00%/100.00%, 3쪽 100.00%/100.00%.
+//! - `compat29-40000-cell80` 총 3쪽, 전쪽 최저 100.00%/100.00%.
+//!   1쪽 100.00%/100.00%, 2쪽 100.00%/100.00%, 3쪽 100.00%/100.00%.
+//! - `compat29-40000-cell140` 총 3쪽, 전쪽 최저 100.00%/100.00%.
+//!   1쪽 100.00%/100.00%, 2쪽 100.00%/100.00%, 3쪽 100.00%/100.00%.
+//! - `compat29-48000-cell80` 총 2쪽, 전쪽 최저 100.00%/100.00%.
+//!   1쪽 100.00%/100.00%, 2쪽 100.00%/100.00%.
+//! - `compat29-52000-cell80` 총 2쪽, 전쪽 최저 100.00%/100.00%.
+//!   1쪽 100.00%/100.00%, 2쪽 100.00%/100.00%.
+//! - `compat29-48000-after500` 총 2쪽, 전쪽 최저 100.00%/100.00%.
+//!   1쪽 100.00%/100.00%, 2쪽 100.00%/100.00%.
+//! - `compat29-52000-after500` 총 2쪽, 전쪽 최저 100.00%/100.00%.
+//!   1쪽 100.00%/100.00%, 2쪽 100.00%/100.00%.
+//! - `compat29-52000-cell80-vpos0` 총 2쪽, 전쪽 최저 100.00%/100.00%.
+//!   1쪽 100.00%/100.00%, 2쪽 100.00%/100.00%.
+//! - `compat29-52000-cell80-vpos50242` 총 2쪽, 전쪽 최저 100.00%/100.00%.
+//!   1쪽 100.00%/100.00%, 2쪽 100.00%/100.00%.
+//! 근거: [쪽별 수치와 PNG 해시](../../mydocs/pr/assets/planet6897-20261212/maintainer/pages.tsv),
+//! [입력·독립 인쇄와 비교 조건](../../mydocs/pr/assets/planet6897-20261212/maintainer/README.md).
+//! 원본 PDF: `pdf/issue10183/anchor_line_inline_float-2020.pdf`,
+//! `pdf/issue10183/anchor_line_split_host-2020.pdf`.
 //!
 //! 재현물은 비공개 결재문서 원본 두 건(10k 오라클 36383989·36414662, 한컴오피스 2020 저장,
 //! `linesegarray` 없음)에서 본문 글자만 중립 문자(한글 `가`, 숫자 `0`, 라틴 `a`)로 바꾼
@@ -119,10 +155,17 @@ fn collect(n: &RenderNode, page: &mut Page) {
     }
 }
 
-fn pages(fixture: &str) -> Vec<Page> {
+fn fixture_core(fixture: &str) -> DocumentCore {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(fixture);
     let bytes = std::fs::read(&path).unwrap_or_else(|e| panic!("read {}: {e}", path.display()));
-    let core = DocumentCore::from_bytes(&bytes).expect("문서 로드");
+    DocumentCore::from_bytes(&bytes).expect("문서 로드")
+}
+
+fn pages(fixture: &str) -> Vec<Page> {
+    core_pages(&fixture_core(fixture))
+}
+
+fn core_pages(core: &DocumentCore) -> Vec<Page> {
     (0..core.page_count())
         .map(|page| {
             let tree = core.build_page_render_tree(page).expect("render tree");
@@ -232,4 +275,298 @@ fn inline_float_host_anchors_on_tac_row_and_justifies_after_anchor() {
         (first.rect.y - band_end).abs() <= TOL_PX,
         "뒤 문단은 자리차지 표 바깥 아래끝 {band_end:.2} 에서 시작: {first:?}"
     );
+}
+
+#[derive(Debug, PartialEq)]
+struct HostCell {
+    row: u16,
+    col: u16,
+    text: String,
+}
+
+fn host_table_fragments(core: &DocumentCore) -> Vec<(u32, Vec<HostCell>)> {
+    fn visit(node: &RenderNode, page: u32, fragments: &mut Vec<(u32, Vec<HostCell>)>) {
+        if let RenderNodeType::Table(table) = &node.node_type {
+            if (table.para_index, table.control_index) == (Some(2), Some(0)) {
+                let mut cells = Vec::new();
+                for child in &node.children {
+                    if let RenderNodeType::TableCell(cell) = &child.node_type {
+                        let mut text = String::new();
+                        text_of(child, &mut text);
+                        cells.push(HostCell {
+                            row: cell.row,
+                            col: cell.col,
+                            text,
+                        });
+                    }
+                }
+                fragments.push((page, cells));
+            }
+            // 다른 표의 셀 안에서 같은 문단·제어 번호를 가진 중첩 표는 제외한다.
+            return;
+        }
+        for child in &node.children {
+            visit(child, page, fragments);
+        }
+    }
+
+    let mut fragments = Vec::new();
+    for page in 0..core.page_count() {
+        let tree = core.build_page_render_tree(page).expect("표 행 소속");
+        visit(&tree.root, page, &mut fragments);
+    }
+    fragments
+}
+
+#[test]
+fn split_host_spacing_only_follows_the_final_text_line() {
+    let mut core = fixture_core(SPLIT_HOST);
+    let mut doc = core.document().clone();
+    let page = &mut doc.sections[0].section_def.page_def;
+    page.margin_bottom += page.height - 40_000;
+    core.set_document(doc.clone());
+    let baseline = core_pages(&core);
+    let paragraph = &doc.sections[0].paragraphs[2];
+    // 문단 아래 500 HWPUNIT를 주어 한컴 2020으로 인쇄한 대조본이다.
+    // 이어받은 표 아래 같은 문단 세 줄은 그대로이고 다음 문단부터 간격이 붙는다.
+    let style = &mut doc.doc_info.para_shapes[paragraph.para_shape_id as usize];
+    assert_eq!(style.spacing_after, 0);
+    style.spacing_after = 2 * 500;
+    core.set_document(doc);
+    let after = core_pages(&core);
+    let before_tail = para_lines(&baseline[1], 2);
+    let after_tail = para_lines(&after[1], 2);
+    assert_eq!(before_tail.len(), 3);
+    assert_eq!(before_tail.len(), after_tail.len());
+    for (a, b) in before_tail.iter().zip(&after_tail) {
+        assert_eq!(a.text, b.text);
+        assert!(
+            (b.rect.y - a.rect.y).abs() < TOL_PX,
+            "뒤 줄에 문단 아래 간격이 들어갔다"
+        );
+    }
+    let delta = para_lines(&after[1], 3)[0].rect.y - para_lines(&baseline[1], 3)[0].rect.y;
+    assert!(
+        (delta - 500.0 * HU).abs() < TOL_PX,
+        "문단 아래 간격의 중복 또는 누락 {delta}"
+    );
+}
+
+// 단에 실제로 방출한 표만 그 단의 문단 점유 끝을 소유한다. 표가 다음 쪽으로
+// 통째로 넘어가면 앞 단의 글줄만으로는 렌더 트리에 남지 않는 배치 정보도 확인한다.
+fn assert_split_host_column_ownership(
+    core: &DocumentCore,
+    fragments: &[(u32, Vec<HostCell>)],
+    case: &str,
+) {
+    use rhwp::renderer::{
+        composer::compose_section,
+        height_measurer::HeightMeasurer,
+        pagination::{EndnoteDeferral, PageItem},
+        style_resolver::resolve_styles,
+        typeset::TypesetEngine,
+    };
+    let doc = core.document();
+    let section = &doc.sections[0];
+    let def = &section.section_def;
+    let page = &def.page_def;
+    // 이 원본의 모든 단 정의는 한 단이다.
+    let width = f64::from(page.width - page.margin_left - page.margin_right) * HU;
+    let styles = resolve_styles(&doc.doc_info, 96.0);
+    let composed = compose_section(section);
+    let measured = HeightMeasurer::new(96.0).measure_section(
+        &section.paragraphs,
+        &composed,
+        &styles,
+        Some(width),
+    );
+    let result = TypesetEngine::new(96.0).typeset_section_with_variant(
+        &section.paragraphs,
+        &composed,
+        &styles,
+        page,
+        &Default::default(),
+        0,
+        &measured.tables,
+        def.hide_empty_line,
+        doc.layout_profile(),
+        false,
+        false,
+        Some(&def.footnote_shape),
+        Some(&def.endnote_shape),
+        &Default::default(),
+        EndnoteDeferral::None,
+    );
+    let mut owners = Vec::new();
+    for (index, page) in result.pages.iter().enumerate() {
+        for column in &page.column_contents {
+            let items = column
+                .items
+                .iter()
+                .filter(|item| {
+                    matches!(
+                        item,
+                        PageItem::Table {
+                            para_index: 2,
+                            control_index: 0,
+                        } | PageItem::PartialTable {
+                            para_index: 2,
+                            control_index: 0,
+                            ..
+                        }
+                    )
+                })
+                .count();
+            let placement = column.paragraph_float_placements.get(&(2, 0));
+            assert_eq!(
+                items,
+                usize::from(placement.is_some()),
+                "{case} {}쪽 {}단 표 항목과 확정 배치가 다름 {placement:?}",
+                index + 1,
+                column.column_index + 1,
+            );
+            if items != 0 {
+                owners.push(index as u32);
+            }
+        }
+    }
+    let painted: Vec<_> = fragments.iter().map(|(owner, _)| *owner).collect();
+    assert_eq!(owners, painted, "{case} 조판한 표와 그린 표의 쪽 소속");
+}
+
+#[test]
+fn first_row_reserves_the_table_cell_spacing_at_both_edges() {
+    use rhwp::model::control::Control;
+    let mut core = fixture_core(SPLIT_HOST);
+    let original = core.document().clone();
+    let reference = core_pages(&core);
+    let source = para_lines(&reference[0], 2);
+    let source_next = para_lines(&reference[0], 3);
+    let reference_cells = host_table_fragments(&core);
+    assert_eq!(source.len(), 8);
+    assert_eq!(source_next.len(), 1);
+    assert_eq!(reference_cells.len(), 1);
+    let original_cells = &reference_cells[0].1;
+    let advance = source[7].rect.y - source[6].rect.y;
+    let next_gap = source_next[0].rect.y - source[7].rect.y - advance;
+    assert!(next_gap > 0.0);
+
+    // 한컴 2020 인쇄 대조. 첫 행이 들어가면 같은 쪽에는 앵커까지만,
+    // 표가 통째로 이월되면 그 앞에 들어가는 뒤 글줄까지 먼저 놓는다.
+    // 38800은 뒤 글줄도 들어가지 않는다. 표와 뒤 글줄의 경계는 서로 다르다.
+    // 표 전체와 뒤 세 줄을 전부 담은 경우에도 다음 문단의 앞 간격을 보존한다.
+    for (target, spacing, first_rows, first_lines) in [
+        (40_000, 0u16, 1u16, 5usize),
+        (40_000, 40, 0, 6),
+        (40_000, 80, 0, 6),
+        (40_000, 140, 0, 6),
+        (39_800, 0, 0, 6),
+        (38_800, 0, 0, 5),
+        (48_000, 0, 4, 6),
+        (52_000, 0, 4, 8),
+        (48_000, 80, 4, 6),
+        (52_000, 80, 4, 8),
+    ] {
+        let mut document = original.clone();
+        let section = &mut document.sections[0];
+        let page = &mut section.section_def.page_def;
+        page.margin_bottom += page.height - target;
+        let body_top = f64::from(page.margin_top + page.margin_header) * HU;
+        let Control::Table(host) = &mut section.paragraphs[2].controls[0] else {
+            panic!("표가 없다")
+        };
+        // 원래 칸 내용과 크기를 유지하고 병합 칸 안쪽의 간격을 포함한다.
+        assert_eq!(host.cell_spacing, 0);
+        host.cell_spacing = i16::try_from(spacing).unwrap();
+        let gap = u32::from(spacing);
+        host.common.width += gap * (u32::from(host.col_count) + 1);
+        let outer_and_inner = gap * (u32::from(host.row_count) + 1);
+        host.common.height += outer_and_inner;
+        for cell in &mut host.cells {
+            cell.width += gap * u32::from(cell.col_span - 1);
+            cell.height += gap * u32::from(cell.row_span - 1);
+        }
+        core.set_document(document);
+        let case = format!("높이 {target}, 칸 간격 {spacing}");
+        let actual = core_pages(&core);
+        let lines: Vec<_> = actual.iter().flat_map(|page| para_lines(page, 2)).collect();
+        assert_eq!(lines.len(), source.len(), "{case} 본문 줄 수");
+        for (line, original_line) in lines.iter().zip(&source) {
+            assert_eq!(line.index, original_line.index, "{case} 글줄 순서");
+            assert_eq!(line.text, original_line.text, "{case} 본문 누락·중복");
+        }
+        assert_eq!(
+            para_lines(&actual[0], 2).len(),
+            first_lines,
+            "{case} 첫 쪽 본문"
+        );
+        let tail = para_lines(&actual[1], 2);
+        assert_eq!(
+            tail.len(),
+            source.len() - first_lines,
+            "{case} 이어받은 본문"
+        );
+        let fragments = host_table_fragments(&core);
+        let cut = original_cells.partition_point(|cell| cell.row < first_rows);
+        let mut expected = Vec::new();
+        if cut > 0 {
+            expected.push((0, &original_cells[..cut]));
+        }
+        if cut < original_cells.len() {
+            expected.push((1, &original_cells[cut..]));
+        }
+        let emitted: Vec<_> = fragments
+            .iter()
+            .map(|(owner, cells)| (*owner, cells.as_slice()))
+            .collect();
+        assert_eq!(emitted, expected, "{case} 행·열·칸 내용과 쪽 소속");
+        assert_split_host_column_ownership(&core, &fragments, &case);
+        if spacing > 0 && fragments.len() == 1 {
+            // 칸 높이는 그대로이며 통째 배치된 표의 증분은 안팎 간격의 합이다.
+            let whole = table(&actual[fragments[0].0 as usize], 2, 0);
+            let growth = whole.h - table(&reference[0], 2, 0).h;
+            assert!(
+                (growth - f64::from(outer_and_inner) * HU).abs() < TOL_PX,
+                "{case} 통째 표의 양끝 간격이 행 높이에 다시 들어갔다"
+            );
+        }
+        if first_rows > 0 {
+            let first = table(&actual[0], 2, 0);
+            assert!(
+                lines[4].rect.bottom() <= first.y,
+                "{case} 앵커와 첫 행 겹침"
+            );
+            if first_lines > 5 {
+                assert!(
+                    first.bottom() <= lines[5].rect.y,
+                    "{case} 끝 행과 뒤 글줄 겹침"
+                );
+            }
+        } else if first_lines > 5 {
+            assert!(
+                (lines[5].rect.y - lines[4].rect.y - advance).abs() < TOL_PX,
+                "{case} 표가 옮겨 간 자리에 남은 글줄"
+            );
+        }
+        if cut < original_cells.len() {
+            let last = table(&actual[1], 2, 0);
+            assert!(
+                last.bottom() <= tail[0].rect.y,
+                "{case} 이월한 표와 뒤 글줄 겹침"
+            );
+        }
+        let next: Vec<_> = actual.iter().flat_map(|page| para_lines(page, 3)).collect();
+        assert_eq!(next.len(), 1, "{case} 다음 문단 누락·중복");
+        assert_eq!(next[0].text, source_next[0].text, "{case} 다음 문단 내용");
+        assert_eq!(
+            para_lines(&actual[1], 3).len(),
+            1,
+            "{case} 다음 문단의 쪽 소속"
+        );
+        let origin = tail.last().map_or(body_top, |last| last.rect.y + advance);
+        assert!(
+            (next[0].rect.y - origin - next_gap).abs() <= TOL_PX,
+            "{case} 다음 문단 앞 간격"
+        );
+    }
 }

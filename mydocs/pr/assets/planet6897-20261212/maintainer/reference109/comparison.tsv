@@ -1,0 +1,11 @@
+backend	variant	raw109_percent	period_x_px	delta_from_pdf_px	sha256
+native	prior	93.61	443.4	-29.4	2f7593c19ee6faf49f509ae1e9ed892ceee38f7e0090e0b1e525d293022265b6
+native	poppy	99.67	473.3	0.5	956e27993fe6c360ec77690957d0a2a8fabcb1e2f6f7f746b91ac85202593b5f
+native	poppy-italic	99.67	473.3	0.5	956e27993fe6c360ec77690957d0a2a8fabcb1e2f6f7f746b91ac85202593b5f
+native	only-gulim-slot	91.29	484.9	12.1	e4c26195c7f53ea389e1fd37cfff68a3aba637e4b73b25faabca2359308c4e67
+native	only-gulim-family	99.86	473.3	0.5	9258b5a6e90fb84bd19f369e970d7a52f71c90b904a664c5a19798f41a4aa672
+wasm	prior	93.79	443.4	-29.4	2561e04f65b9c2328c9c7827cfcaa27f835dc26615fcd99eab1ff2bd8a383d2d
+wasm	poppy	99.72	473.3	0.5	c32410cee96eddbeb1764ddda83fa8afbd001f9eed0af5cd6e9cde6f3c2a157a
+wasm	poppy-italic	99.72	473.3	0.5	c32410cee96eddbeb1764ddda83fa8afbd001f9eed0af5cd6e9cde6f3c2a157a
+wasm	only-gulim-slot	91.29	484.9	12.1	da9426eee68ba96951bcf7b530faf047746f3e203ef3dcd8f83dbedd65239c42
+wasm	only-gulim-family	99.9	473.3	0.5	a4d85746fe2f310d6832e8aff5d54248675e3537f48cbbea4766b83169e96abd

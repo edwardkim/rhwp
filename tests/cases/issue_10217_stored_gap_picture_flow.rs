@@ -1,12 +1,19 @@
-//! 관계형 — [#10217] 저장 gap 안 문단 기준 자리차지 그림: 상자 바닥 = 배치된 host 줄, 흐름 끝 = 그 줄.
-//! 주석 갱신: 2026-12-12 00:27 KST (새 파일, 직전 파일 변경 커밋 없음)
-//! 측정: 2026-12-11, `scripts/visual_sweep.py --silhouette-only` raw 실루엣(`silhouette_raw_match_percent`), 96 DPI.
-//! 대상 쪽 Native / fresh WASM: 5쪽 99.96 / 99.97, 6쪽 98.32 / 98.41, 7쪽 98.78 / 98.85
-//! (수정 전 Native 87.92·76.90·83.10).
-//! 전체 11쪽(독립 Print 11쪽과 같음), 전쪽 최저 Native 96.02 · fresh WASM 96.12 (2쪽).
-//! 2·4쪽(Native 96.02·96.90, WASM 96.12·97.03)은 수정 전후 같은 값이며 한양신명조·휴먼고딕(HFT,
-//! 한컴 Print 는 Type3) 미공급 글꼴 차이만 남아 글꼴 예외 증거로 제출한다(괘선·줄 시작 일치).
-//! 증거: `mydocs/pr/assets/issue_10217/` 의 Native·fresh WASM TSV 와 대표 review·overlay PNG.
+//! 관계형·고정형 회귀. 문단 번호가 같은 셀과 본문의 그림 기준 줄 구분 (#10217).
+//! 주석 갱신: 2026-12-12T19:26:16+09:00.
+//! 직전 파일 변경 커밋: 2026-12-12T02:45:00+09:00 (13b0bb2ac0b857f47534148ac9d9e9a2b4e0242c).
+//! 측정일: 2026-12-12 (KST, 쪽별 TSV 생성일). 측정 소스: `58bc193ce9d776950e8f5b64164ac78b3ea78b7a`.
+//! 독립 한컴오피스 2020 Print PDF와 `scripts/visual_sweep.py --silhouette-only`로 비교했다.
+//! 인쇄 프로필, `--compat 2022`, PDFium 96 DPI, 색상 경계 보정 전 2px 실루엣(`silhouette_raw_match_percent`).
+//! 각 수치는 Native Skia / fresh WASM 순서이며 두 출력과 기준 PDF의 전체 쪽수가 일치한다.
+//! - 대부업 광고 안내서 HWP `money` 총 11쪽, 전쪽 최저 98.78%/98.78%.
+//!   2쪽 100.00%/100.00%, 4쪽 99.76%/99.72%, 5쪽 99.98%/99.97%,
+//!   6쪽 98.78%/98.78%, 7쪽 99.21%/99.21%.
+//! - 표·그림 발췌 HWPX `natural-91` 총 1쪽, 전쪽 최저 98.59%/98.57%.
+//!   1쪽 98.59%/98.57%.
+//! - 한컴 재저장 HWP `normalized-natural-91` 총 1쪽, 전쪽 최저 99.01%/98.98%.
+//!   1쪽 99.01%/98.98%.
+//! 근거: [쪽별 수치와 PNG 해시](../../mydocs/pr/assets/planet6897-20261212/maintainer/pages.tsv),
+//! [입력·독립 인쇄와 비교 조건](../../mydocs/pr/assets/planet6897-20261212/maintainer/README.md).
 //!
 //! 원본 `samples/issue10217/moneylending_ad_guide_2007.hwp`(HWP 5.0, 11쪽)와
 //! 같은 원본의 한/글 2020 Print `pdf/issue10217/moneylending_ad_guide_2007-hancom2020.pdf`.
@@ -122,4 +129,67 @@ fn paragraph_after_offset_picture_follows_stored_ladder() {
             page + 1
         );
     }
+}
+
+#[test]
+fn stored_picture_uses_body_line_even_when_an_earlier_cell_has_the_same_line_number() {
+    // 원본 순서의 표, 띠 직전 도형과 그림을 한 단에 둔다. 한컴 2020에서 다시
+    // 저장한 대조본에도 같은 본문/셀 문단 번호와 그림 아래의 첫 글줄이 있다.
+    let mut core = document();
+    let mut doc = core.document().clone();
+    let section = &mut doc.sections[0];
+    let mut paragraphs = [0, 44, 91, 92, 93, 94].map(|i| section.paragraphs[i].clone());
+    let mut top = 0_i32;
+    for (i, para) in paragraphs.iter_mut().enumerate() {
+        if i == 3 {
+            let rhwp::model::control::Control::Picture(pic) = &para.controls[0] else {
+                panic!("광고 그림");
+            };
+            top += pic.common.vertical_offset as i32 + pic.common.height as i32;
+        }
+        for line in &mut para.line_segs {
+            line.vertical_pos = top;
+            top += line.line_height + line.line_spacing;
+        }
+    }
+    section.paragraphs = Vec::from(paragraphs);
+    core.set_document(doc);
+    let root = core.build_page_render_tree(0).expect("대조본 첫 쪽").root;
+    let body = root
+        .children
+        .iter()
+        .find(|n| matches!(n.node_type, RenderNodeType::Body { .. }))
+        .unwrap();
+    let column = body
+        .children
+        .iter()
+        .find(|n| matches!(n.node_type, RenderNodeType::Column(_)))
+        .unwrap();
+    let table = column
+        .children
+        .iter()
+        .find(|n| matches!(n.node_type, RenderNodeType::Table(_)))
+        .unwrap();
+    let host_line = |n: &&RenderNode| {
+        matches!(&n.node_type, RenderNodeType::TextLine(l)
+        if l.para_index == Some(3) && l.line_index == Some(0))
+    };
+    assert!(
+        nodes(table).iter().any(host_line),
+        "앞 표 안에 같은 번호의 첫 줄이 있어야 한다"
+    );
+    let host = column
+        .children
+        .iter()
+        .find(host_line)
+        .expect("본문 그림 문단의 첫 줄");
+    let picture = image(column, 3);
+    assert!(
+        picture.y >= table.bbox.y + table.bbox.height,
+        "그림은 앞 표를 가리지 않는다"
+    );
+    assert!(
+        (picture.y + picture.height - host.bbox.y).abs() <= TOLERANCE_PX,
+        "그림 아래에 본문 줄이 이어진다"
+    );
 }
