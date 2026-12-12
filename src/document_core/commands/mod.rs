@@ -32,6 +32,7 @@ mod html_import;
 mod master_page_ops;
 mod numbering_char_shape;
 mod numbering_define;
+mod numbering_restart;
 mod object_ops;
 pub(crate) mod paragraph_block;
 mod paragraph_format_path;

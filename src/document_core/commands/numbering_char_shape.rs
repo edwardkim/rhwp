@@ -80,6 +80,29 @@ fn set_para_head_char_shape(raw: &str, level: usize, id: u32) -> Option<String> 
 /// 수준은 `level` 속성(1부터)이고 없으면 0이다. `map`이 `None`을 돌려주거나 값을 읽지 못하면 `None`이다.
 pub(super) fn map_para_head_char_refs(
     raw: &str,
+    map: impl FnMut(usize, u32) -> Option<u32>,
+) -> Option<String> {
+    map_para_head_values(raw, "charPrIDRef", None, map)
+}
+
+/// 번호 목록을 새로 시작할 때 HWPX의 checkable·확장 속성과 다른 수준은 그대로 둔다.
+pub(super) fn set_para_head_start(raw: &str, level: usize, start: u32) -> Option<String> {
+    let mut found = false;
+    let raw = map_para_head_values(raw, "start", Some(level), |at, old| {
+        if at == level {
+            found = true;
+            Some(start)
+        } else {
+            Some(old)
+        }
+    })?;
+    found.then_some(raw)
+}
+
+fn map_para_head_values(
+    raw: &str,
+    key: &str,
+    insert_at: Option<usize>,
     mut map: impl FnMut(usize, u32) -> Option<u32>,
 ) -> Option<String> {
     use quick_xml::{events::Event, Reader, XmlVersion};
@@ -103,7 +126,7 @@ pub(super) fn map_para_head_char_refs(
                                 .parse()
                                 .ok()?;
                         }
-                        "charPrIDRef" => {
+                        name if name == key => {
                             old = Some(
                                 attribute
                                     .normalized_value(XmlVersion::Implicit1_0)
@@ -116,13 +139,25 @@ pub(super) fn map_para_head_char_refs(
                     }
                 }
                 let Some(old) = old else {
+                    // 원본에서 생략한 start만 추가한다. 정의 전체를 다시 쓰면
+                    // 나머지 수준의 사용자 속성과 확장 자식까지 사라진다.
+                    if insert_at == Some(level) {
+                        let value = map(level, 1)?;
+                        let end = open + 1 + tag.name().as_ref().len();
+                        out.push_str(&raw[copied..end]);
+                        out.push_str(&format!(" {key}=\"{value}\""));
+                        copied = end;
+                    }
                     continue;
                 };
                 let id = map(level, old)?;
+                if id == old {
+                    continue;
+                }
                 let close = usize::try_from(reader.buffer_position()).ok()?;
                 // 태그 경계·속성의 의미는 XML parser로 읽고, 해당 값의 원문 범위만
                 // 교체한다. 작은따옴표·공백과 알 수 없는 속성·본문은 그대로 남긴다.
-                let value = raw_attribute_value_range(&raw[open..close], "charPrIDRef")?;
+                let value = raw_attribute_value_range(&raw[open..close], key)?;
                 out.push_str(&raw[copied..open + value.start]);
                 out.push_str(&id.to_string());
                 copied = open + value.end;

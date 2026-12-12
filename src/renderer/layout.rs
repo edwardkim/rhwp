@@ -3109,26 +3109,29 @@ fn is_tolerated_endnote_column_bottom_bleed_with_limit(
         && content_bottom <= col_bottom + log_tolerance_px
 }
 
-/// 문단 번호 상태 (수준별 카운터)
+/// 목록 하나의 수준별 진행 상태. 계수기는 1부터 센 순번이며, 명시한 시작값은
+/// 문서의 번호 정의 대신 해당 수준에만 적용한다.
+#[derive(Debug, Clone, Copy, Default)]
+struct NumberingProgress {
+    counters: [u32; crate::model::style::NUMBERING_LEVELS],
+    starts: [u32; crate::model::style::NUMBERING_LEVELS],
+}
+
 #[derive(Debug, Clone, Default)]
 pub(crate) struct NumberingState {
-    /// 현재 활성 numbering_id
     current_id: Option<u16>,
-    /// 수준별 카운터 (0~9 → 1~10수준)
-    counters: [u32; crate::model::style::NUMBERING_LEVELS],
-    /// numbering_id별 카운터 히스토리 ("이전 번호 목록에 이어" 지원)
-    history: std::collections::HashMap<u16, [u32; crate::model::style::NUMBERING_LEVELS]>,
+    current: NumberingProgress,
+    /// 이전 번호 목록에 이을 때 순번과 재시작 값을 함께 복원한다.
+    history: std::collections::HashMap<u16, NumberingProgress>,
 }
 
 impl NumberingState {
-    /// 카운터를 초기 상태로 리셋
     fn reset(&mut self) {
         self.current_id = None;
-        self.counters = [0; crate::model::style::NUMBERING_LEVELS];
+        self.current = NumberingProgress::default();
         self.history.clear();
     }
 
-    /// 번호 문단 처리: 카운터를 갱신하고 현재 수준의 번호를 반환
     pub(crate) fn advance(
         &mut self,
         numbering_id: u16,
@@ -3138,51 +3141,53 @@ impl NumberingState {
         use crate::model::paragraph::NumberingRestart;
         let level = (level as usize).min(crate::model::style::NUMBERING_LEVELS - 1);
 
-        // numbering_id가 변경되면 현재 카운터를 히스토리에 저장하고
-        // 새 numbering_id의 히스토리에서 복원 (없으면 리셋)
-        // HWP 동작:
-        //   - 같은 id 연속 = "앞 번호 이어" (카운터 유지)
-        //   - 다른 id (히스토리 있음) = "이전 번호 이어" (히스토리 복원)
-        //   - 다른 id (히스토리 없음) = "새 번호 시작" (리셋)
         if self.current_id != Some(numbering_id) {
             if let Some(prev_id) = self.current_id {
-                self.history.insert(prev_id, self.counters);
+                self.history.insert(prev_id, self.current);
             }
             if let Some(saved) = self.history.get(&numbering_id).copied() {
-                // 이전에 사용한 id → 히스토리에서 복원
-                self.counters = saved;
+                self.current = saved;
             } else {
-                // 처음 등장하는 id → 상위 레벨 카운터 상속, 현재 레벨 이하 리셋
-                let prev = self.counters;
-                self.counters = [0; crate::model::style::NUMBERING_LEVELS];
-                self.counters[..level].copy_from_slice(&prev[..level]);
+                // 처음 등장하는 ID는 상위 수준을 상속하고 현재 수준부터 새로 센다.
+                self.current.counters[level..].fill(0);
+                self.current.starts[level..].fill(0);
             }
             self.current_id = Some(numbering_id);
         }
+        if let Some(NumberingRestart::NewStart(start)) = restart {
+            // 시작값을 순번에 더하면 형식 확장 때 정의의 시작값까지 중복 적용된다.
+            self.current.starts[level] = start.max(1);
+            self.current.counters[level] = 0;
+        }
+        self.current.counters[level] += 1;
+        self.current.counters[level + 1..].fill(0);
+        self.current.starts[level + 1..].fill(0);
+        self.current.counters
+    }
 
-        // restart 모드 처리
-        match restart {
-            Some(NumberingRestart::ContinuePrevious) => {
-                // 히스토리에서 복원 (이미 위에서 처리됨) — 카운터 증가만
-            }
-            Some(NumberingRestart::NewStart(start)) => {
-                // 해당 수준의 카운터를 지정 값 - 1로 설정 (advance에서 +1 하므로)
-                self.counters[level] = start.saturating_sub(1);
-                // 하위 수준 리셋
-                self.counters[level + 1..].fill(0);
-            }
-            None => {
-                // 기본: 앞 번호 목록에 이어
+    /// 사전 계산·실제 배치와 개요 탐색이 동일한 시작값으로 번호를 확장한다.
+    pub(crate) fn advance_and_format(
+        &mut self,
+        numbering_id: u16,
+        level: u8,
+        restart: Option<crate::model::paragraph::NumberingRestart>,
+        numbering: &crate::model::style::Numbering,
+    ) -> String {
+        let counters = self.advance(numbering_id, level, restart);
+        let mut starts = numbering.level_start_numbers;
+        for (start, explicit) in starts.iter_mut().zip(self.current.starts) {
+            if explicit != 0 {
+                *start = explicit;
             }
         }
-
-        // 현재 수준 증가
-        self.counters[level] += 1;
-
-        // 하위 수준 리셋
-        self.counters[level + 1..].fill(0);
-
-        self.counters
+        let index = usize::from(level).min(starts.len() - 1);
+        expand_numbering_format(
+            &numbering.level_formats[index],
+            &counters,
+            numbering,
+            &starts,
+            index,
+        )
     }
 }
 

@@ -794,14 +794,11 @@ pub(crate) fn numbering_head_text(
         None => return None,
     };
 
-    let counters = state.advance(numbering_id, level, para.numbering_restart);
-    let start_numbers = numbering.level_start_numbers;
-
-    let level_idx = (level as usize).min(crate::model::style::NUMBERING_LEVELS - 1);
-    let format_str = &numbering.level_formats[level_idx];
     // 빈 번호도 해당 수준의 본문 거리를 점유한다. 문자열 표시와 머리 기하를
     // 함께 버리면 한컴 저장본의 빈 개요 수준에서 본문이 거리만큼 당겨진다.
-    let text = expand_numbering_format(format_str, &counters, numbering, &start_numbers, level_idx);
+    let text = state.advance_and_format(numbering_id, level, para.numbering_restart, numbering);
+    let level_idx = (level as usize).min(crate::model::style::NUMBERING_LEVELS - 1);
+    let format_str = &numbering.level_formats[level_idx];
     let head = numbering.heads.get(level_idx).copied().unwrap_or_default();
     if reference_width_em.is_none() && head.attr & (1 << 2) == 0 {
         // 표40 bit2가 꺼진 번호는 실제 계수기의 자릿수나 비례 글꼴 폭을 예약하지 않는다.
