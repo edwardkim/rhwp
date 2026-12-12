@@ -14424,6 +14424,19 @@ impl LayoutEngine {
                     )
                     .map(|_| hwpunit_to_px(t.outer_margin_top as i32, self.dpi))
                     .unwrap_or_else(|| {
+                        // 저장 줄이 표·그림 바깥 상자 스택 끝에 있으면 표는 제 위 여백 아래다.
+                        if (self.profile.get().hwp5_stored_pagination_layout()
+                            || self.profile.get().hwpx_stored_layout())
+                            && !self.profile.get().session_edited()
+                            && !para.stored_text_partition_is_dirty()
+                            && signed_hwpunit(t.common.vertical_offset) == 0
+                            && crate::renderer::float_placement::stored_empty_host_table_picture_stack_reaches_line(
+                                para,
+                                para_index.checked_sub(1).and_then(|i| paragraphs.get(i)),
+                            )
+                        {
+                            return hwpunit_to_px(t.outer_margin_top as i32, self.dpi);
+                        }
                         // rhwp가 HWP5에서 내보낸 HWPX의 비분할 빈-host 표는
                         // 저장 HWPX 줄 배치 계약을 쓰지 않는다. 측정이 예약한
                         // outer_top을 실제 첫 표 원점에도 소비한다. 저장 top이나

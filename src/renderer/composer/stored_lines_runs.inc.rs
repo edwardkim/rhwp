@@ -291,7 +291,9 @@ fn try_compose_lines<S: crate::storage::Storage>(
                 // 글자 테두리 등으로 텍스트 점유 높이가 명목 줄 높이를 넘을 수
                 // 있다. 한컴 저장 줄(1000/1056/632)은 1688HU씩 전진한다.
                 // 공통 구성 결과에 점유 높이를 싣고 측정과 paint가 함께 소비한다.
-                stored_line_box_height(line_seg)
+                // 다음 저장 줄의 원점이 더 작은 상자를 입증하면 그 상자가 줄 높이다.
+                crate::renderer::stored_overlapped_line_box_hu(para, line_idx)
+                    .unwrap_or_else(|| stored_line_box_height(line_seg))
             };
 
             let mut push_segment = |segment_start: usize, segment_end: usize, has_break: bool| {

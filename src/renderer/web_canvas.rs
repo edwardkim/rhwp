@@ -3247,7 +3247,8 @@ impl Renderer for WebCanvasRenderer {
                             || retain_print_outline
                         {
                             None
-                        } else if cluster_advance > 0.0 {
+                        } else if cluster_advance > 0.0 || cluster_str == "\u{20DE}" {
+                            // 전진 0인 단독 결합 네모도 잉크 위치 계약은 소비한다.
                             self.ctx.measure_text(glyph_text).ok().and_then(|metrics| {
                                 let ink_width = metrics.actual_bounding_box_left()
                                     + metrics.actual_bounding_box_right();

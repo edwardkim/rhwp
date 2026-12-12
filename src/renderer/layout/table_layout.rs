@@ -18218,6 +18218,13 @@ impl LayoutEngine {
                                     (forward - slot).abs() <= 2
                                         || (!next_para.text.trim().is_empty()
                                             && stored_empty_successor_advance.is_some())
+                                        // 다음 앵커의 호스트 줄이 `이 빈 줄 슬롯 + 표 상자`에
+                                        // 놓이면 표는 이 빈 줄 아래에서 시작한다.
+                                        || crate::renderer::float_placement::stored_empty_anchor_line_follows_block_table(
+                                            &cell.paragraphs,
+                                            pi + 1,
+                                        )
+                                        .is_some()
                                 }
                             })
                         }
@@ -18262,6 +18269,28 @@ impl LayoutEngine {
                                 }
                                 _ => false,
                             }
+                        }
+                        // 칸의 마지막 빈 줄은 견줄 다음 문단이 없다. 앞 문단의 저장 슬롯이
+                        // 이 줄의 vpos 에 정확히 닿으면 한/글이 그 줄 상자를 조판한 것이다
+                        // (1490000-200800034 설문지 칸 끝: 54291 + 1400 + 840 = 56531).
+                        // 접으면 마지막 조각에 줄 하나만큼 여분이 생겨 가운데 정렬이
+                        // 내용을 아래로 민다.
+                        (Some(seg), None)
+                            if pi > 0
+                                && profile.hwp5_stored_pagination_layout()
+                                && seg.line_height > 0 =>
+                        {
+                            let previous = &cell.paragraphs[pi - 1];
+                            previous.controls.is_empty()
+                                && previous.line_segs.last().is_some_and(|prev| {
+                                    !line_seg_is_synthetic(prev)
+                                        && prev.line_height > 0
+                                        && prev.line_spacing >= 0
+                                        && i64::from(prev.vertical_pos)
+                                            + i64::from(prev.line_height)
+                                            + i64::from(prev.line_spacing)
+                                            == i64::from(seg.vertical_pos)
+                                })
                         }
                         _ => false,
                     }
@@ -18730,6 +18759,17 @@ impl LayoutEngine {
             } else {
                 line_core_height
             };
+            // 저장 사다리가 표 뒤 호스트 줄의 전진을 닫으면 글자 없는 앵커도 그 줄을 소유한다.
+            let stored_anchor_line = (!text_reflowed
+                && !self.profile.get().session_edited()
+                && self.profile.get().hwp5_stored_pagination_layout())
+            .then(|| {
+                crate::renderer::float_placement::stored_empty_anchor_line_follows_block_table(
+                    &cell.paragraphs,
+                    pi,
+                )
+            })
+            .flatten();
             let following_block_host_height = if has_separate_table_units
                 && line_count == 1
                 && !p.controls.iter().enumerate().any(|(ci, control)| {
@@ -20109,7 +20149,13 @@ impl LayoutEngine {
                         ),
                         _ => None,
                     };
-                    let target_h = if stored_before_visible_host.is_some() {
+                    let target_h = if stored_before_visible_host.is_some()
+                        || (!text_reflowed
+                            && !self.profile.get().session_edited()
+                            && self.profile.get().hwp5_stored_pagination_layout()
+                            && crate::renderer::float_placement::stored_line_holds_inline_table(p))
+                    {
+                        // 표를 품은 저장 줄 상자가 이미 표 바깥 상자를 소유한다.
                         0.0
                     } else if let Some(frame) = stored_float_frame {
                         // 위에서 이미 계상한 호스트 줄과 float의 겹치는 예약을 뺀다.
@@ -20558,6 +20604,9 @@ impl LayoutEngine {
                         // (`table_partial` 의 같은 helper)와 같은 값을 쓴다. 음수 줄간격이면
                         // 다음 줄이 표 바깥 상자 아래끝보다 위에서 시작한다.
                         spacing_before + advance
+                    } else if let Some(slot) = stored_anchor_line.filter(|_| nested_h > 0.0) {
+                        // 저장 호스트 줄은 표 바깥 상자 아래에서 제 슬롯을 따로 소비한다.
+                        spacing_before + nested_h + hwpunit_to_px(slot, self.dpi) + spacing_after
                     } else {
                         nested_h.max(line_based_h)
                     }

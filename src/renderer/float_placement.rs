@@ -2423,6 +2423,171 @@ pub(crate) fn whitespace_follows_block_table(para: &Paragraph) -> bool {
         && table.caption.is_none()
 }
 
+/// 글자 없는 host 의 문단 기준 자리차지 표와 그림이 바깥 상자째 차례로 쌓여 저장 줄에 닿는다.
+/// 줄 vpos = 앞 문단 끝 + Σ(표 위 여백 + 본체 + 아래 여백) + Σ(그림 위 여백 + 본체 + 아래 여백)
+/// 이면 각 개체는 제 위 여백 아래에서 시작한다(1490000-200800034 구역 1 문단 975: 원점 8400 +
+/// 표 141 + 18315 + 141 + 그림 22212 = 줄 49209. 한/글 2020 Print 79쪽 표 첫 줄이 원점 + 141HU).
+/// 조판의 host 줄 배치와 출력의 표 원점이 같은 판정을 쓴다.
+pub(crate) fn stored_empty_host_table_picture_stack_reaches_line(
+    para: &Paragraph,
+    prev: Option<&Paragraph>,
+) -> bool {
+    use crate::model::shape::{TextWrap, VertRelTo};
+    let [seg] = para.line_segs.as_slice() else {
+        return false;
+    };
+    if !para.text.is_empty() || seg.tag & 0x80000000 != 0 || seg.line_height <= 0 {
+        return false;
+    }
+    let (mut tables, mut pictures, mut bands) = (0usize, 0usize, 0i64);
+    for control in &para.controls {
+        match control {
+            Control::Table(table) if is_para_topbottom_float(&table.common) => {
+                tables += 1;
+                bands += i64::from(table.outer_margin_top)
+                    + i64::from(table.common.height)
+                    + i64::from(table.outer_margin_bottom);
+            }
+            Control::Picture(picture)
+                if !picture.common.treat_as_char
+                    && matches!(picture.common.text_wrap, TextWrap::TopAndBottom)
+                    && matches!(picture.common.vert_rel_to, VertRelTo::Para)
+                    && picture.caption.is_none() =>
+            {
+                pictures += 1;
+                bands += i64::from(picture.common.height)
+                    + i64::from(picture.common.margin.top)
+                    + i64::from(picture.common.margin.bottom);
+            }
+            _ => return false,
+        }
+    }
+    let Some(origin) = prev.and_then(|prev| prev.line_segs.last()).map(|last| {
+        i64::from(last.vertical_pos)
+            + i64::from(last.line_height)
+            + i64::from(last.line_spacing.max(0))
+    }) else {
+        return false;
+    };
+    tables > 0 && pictures > 0 && i64::from(seg.vertical_pos) == origin + bands
+}
+
+/// 글자 없는 앵커 문단의 저장 줄이 자리차지 표 뒤에서 제 줄 상자를 소비하는가.
+///
+/// 저장 사다리가 두 등식을 모두 닫을 때만 인정한다: 호스트 줄의 `vpos`가
+/// `문단 원점 + 표 바깥 상자`이고, 다음 문단의 첫 줄이 `호스트 줄 + lh + ls`에 놓인다.
+/// (1490000-200800034 설문지 칸: 2160 + 6080 = 8240, 8240 + 1920 = 10160.)
+/// 다음 문단이 호스트 줄과 같은 자리에서 시작하는 빈 앵커는 표 띠만 소유한다.
+pub(crate) fn stored_empty_anchor_line_follows_block_table(
+    paragraphs: &[Paragraph],
+    index: usize,
+) -> Option<i32> {
+    use crate::model::paragraph::LineSeg;
+    let para = paragraphs.get(index)?;
+    let [Control::Table(table)] = para.controls.as_slice() else {
+        return None;
+    };
+    let ([line], Some(next)) = (
+        para.line_segs.as_slice(),
+        paragraphs.get(index + 1)?.line_segs.first(),
+    ) else {
+        return None;
+    };
+    let authentic = |seg: &LineSeg| {
+        seg.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+            && seg.line_height > 0
+            && seg.line_spacing >= 0
+    };
+    if !para.text.is_empty()
+        || !is_para_topbottom_float(&table.common)
+        || !table.common.flow_with_text
+        || table.common.vert_align != VertAlign::Top
+        // 문단 위로 올리는 음수 오프셋은 띠를 줄이지 않는다. 아래 등식이 그 띠를 직접 닫는다.
+        || signed_hwpunit(table.common.vertical_offset) > 0
+        || table.caption.is_some()
+        || !authentic(line)
+        || !authentic(next)
+        || paragraphs[index.saturating_sub(1)..=index + 1]
+            .iter()
+            .any(|p| p.stored_text_partition_is_dirty() || p.cell_format_vpos_dirty)
+    {
+        return None;
+    }
+    let origin = match index.checked_sub(1) {
+        None => 0,
+        Some(previous) => {
+            let previous = &paragraphs[previous];
+            let last = previous.line_segs.last()?;
+            if !previous.controls.is_empty() || !authentic(last) {
+                return None;
+            }
+            i64::from(last.vertical_pos)
+                + i64::from(last.line_height)
+                + i64::from(last.line_spacing)
+        }
+    };
+    let band = i64::from(table.common.height)
+        + i64::from(table.outer_margin_top)
+        + i64::from(table.outer_margin_bottom);
+    let slot = line.line_height.checked_add(line.line_spacing)?;
+    (i64::from(line.vertical_pos) == origin + band
+        && i64::from(next.vertical_pos) == i64::from(line.vertical_pos) + i64::from(slot))
+    .then_some(slot)
+}
+
+/// 글 뒤의 글자처럼 취급 표 하나를 저장 줄 상자가 그대로 품는가.
+///
+/// 표의 제어 문자가 속한 저장 줄의 높이가 `표 높이 + 위·아래 바깥여백`과 같으면
+/// 그 줄이 표의 세로 자리 전체다(1490000-200800034 설문지 칸: 3449 + 568 = 4017).
+/// 줄 뒤에 표 높이를 다시 더하지 않는다.
+pub(crate) fn stored_line_holds_inline_table(para: &Paragraph) -> bool {
+    use crate::model::paragraph::LineSeg;
+    let [Control::Table(table)] = para.controls.as_slice() else {
+        return false;
+    };
+    if !table.common.treat_as_char
+        || para.text.trim().is_empty()
+        || para.line_segs.len() < 2
+        || para.stored_text_partition_is_dirty()
+        || para.cell_format_vpos_dirty
+        || para
+            .line_segs
+            .iter()
+            .any(|seg| seg.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0)
+    {
+        return false;
+    }
+    let Some(position) = para.control_text_positions().first().copied() else {
+        return false;
+    };
+    // 표가 시작하는 줄에 다른 글자가 없어야 줄 상자가 표만의 것이다.
+    let chars: Vec<char> = para.text.chars().collect();
+    let Some(line_index) = para
+        .line_segs
+        .iter()
+        .rposition(|seg| para.utf16_pos_to_char_idx(seg.text_start) <= position)
+    else {
+        return false;
+    };
+    let line = &para.line_segs[line_index];
+    let start = para.utf16_pos_to_char_idx(line.text_start);
+    let end = para
+        .line_segs
+        .get(line_index + 1)
+        .map_or(chars.len(), |next| {
+            para.utf16_pos_to_char_idx(next.text_start)
+        });
+    line_index > 0
+        && start == position
+        && chars
+            .get(start..end.min(chars.len()))
+            .is_some_and(|line| line.iter().all(|ch| ch.is_whitespace()))
+        && i64::from(line.line_height)
+            == i64::from(table.common.height)
+                + i64::from(table.outer_margin_top)
+                + i64::from(table.outer_margin_bottom)
+}
+
 /// 제한 없는 문단 기준 자리차지 개체는 셀 내용 clip 밖에서도 그린다.
 /// 실제 개체 주소는 CellContext로 보존하며 부모 글줄의 clip은 유지한다.
 /// 칸 안 개체의 세로 기준이 `쪽`·`종이`이면 칸이 아니라 현재 쪽에서 위치를 잰다.
