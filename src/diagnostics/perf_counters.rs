@@ -6,11 +6,18 @@
 //! 프로세스 전역 누적 카운터를 쓰는 테스트는 파일당 1개(전용 프로세스)로 두고, 측정 구간
 //! 직전에 [`reset`]을 호출한다. generated integration suite처럼 여러 테스트가 한 프로세스에서
 //! 병렬 실행될 때 page tree 측정은 current-thread 카운터를 사용한다.
+//! 벤치와 편집·렌더 검사는 [`WorkCounters::current`]로 구간 양 끝을 읽고
+//! [`WorkCounters::since`]로 차이를 구한다. 이 카운터는 [`reset`]과 독립적이다.
 
 use std::cell::Cell;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 thread_local! {
+    static THREAD_PAGE_TREE_COPIES: Cell<u64> = const { Cell::new(0) };
+    static THREAD_LAYER_TREE_BUILDS: Cell<u64> = const { Cell::new(0) };
+    static THREAD_TYPESET_PARAGRAPHS: Cell<u64> = const { Cell::new(0) };
+    static THREAD_DOCUMENT_SNAPSHOTS: Cell<u64> = const { Cell::new(0) };
+    static THREAD_CELL_UNIT_PARAGRAPHS: Cell<u64> = const { Cell::new(0) };
     static THREAD_PAGE_TREE_BUILDS: Cell<u64> = const { Cell::new(0) };
     static THREAD_EQUATION_FRAME_LAYOUTS: Cell<u64> = const { Cell::new(0) };
     static THREAD_EQUATION_KEY_COPIES: Cell<u64> = const { Cell::new(0) };
@@ -19,6 +26,78 @@ thread_local! {
     static THREAD_ENDNOTE_EXTENT_REPLAY_PARAGRAPHS_PREPARED: Cell<u64> = const { Cell::new(0) };
     static THREAD_ENDNOTE_EXTENT_REPLAY_PARAGRAPHS_PLACED: Cell<u64> = const { Cell::new(0) };
     static THREAD_ENDNOTE_REPLAY_PARAGRAPHS_REFRESHED: Cell<u64> = const { Cell::new(0) };
+}
+
+/// 호출 스레드의 작업량. worker나 병렬 테스트의 작업은 포함하지 않는다.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WorkCounters {
+    /// PageRenderTree 전체 복사 횟수. Arc 복제나 빌림은 제외한다.
+    pub page_tree_copies: u64,
+    /// 렌더 트리로부터 새로 만든 쪽 레이어 트리 수.
+    pub layer_tree_builds: u64,
+    /// 각 조판 패스에서 배치를 마친 구역 본문 문단 수. 셀 내부 문단은 제외한다.
+    pub typeset_paragraphs: u64,
+    /// save_snapshot_native로 새로 저장한 스냅샷 수. 복원은 제외한다.
+    pub document_snapshots: u64,
+    /// 셀 유닛 캐시 미스 때마다 처리한 셀의 직속 문단 수 합계.
+    pub cell_unit_paragraphs: u64,
+}
+
+impl WorkCounters {
+    pub fn current() -> Self {
+        Self {
+            page_tree_copies: THREAD_PAGE_TREE_COPIES.with(Cell::get),
+            layer_tree_builds: THREAD_LAYER_TREE_BUILDS.with(Cell::get),
+            typeset_paragraphs: THREAD_TYPESET_PARAGRAPHS.with(Cell::get),
+            document_snapshots: THREAD_DOCUMENT_SNAPSHOTS.with(Cell::get),
+            cell_unit_paragraphs: THREAD_CELL_UNIT_PARAGRAPHS.with(Cell::get),
+        }
+    }
+
+    /// 같은 스레드에서 읽은 이전 값 이후의 증가량을 구한다.
+    #[must_use]
+    pub fn since(self, before: Self) -> Self {
+        self.combine(before, u64::saturating_sub)
+    }
+
+    fn combine(self, other: Self, op: fn(u64, u64) -> u64) -> Self {
+        Self {
+            page_tree_copies: op(self.page_tree_copies, other.page_tree_copies),
+            layer_tree_builds: op(self.layer_tree_builds, other.layer_tree_builds),
+            typeset_paragraphs: op(self.typeset_paragraphs, other.typeset_paragraphs),
+            document_snapshots: op(self.document_snapshots, other.document_snapshots),
+            cell_unit_paragraphs: op(self.cell_unit_paragraphs, other.cell_unit_paragraphs),
+        }
+    }
+}
+
+impl std::ops::AddAssign for WorkCounters {
+    fn add_assign(&mut self, rhs: Self) {
+        *self = self.combine(rhs, u64::saturating_add);
+    }
+}
+
+pub(crate) fn record_page_tree_copy() {
+    THREAD_PAGE_TREE_COPIES.with(|count| count.set(count.get().saturating_add(1)));
+}
+
+pub(crate) fn record_layer_tree_build() {
+    THREAD_LAYER_TREE_BUILDS.with(|count| count.set(count.get().saturating_add(1)));
+}
+
+pub(crate) fn record_typeset_paragraphs(paragraphs: usize) {
+    THREAD_TYPESET_PARAGRAPHS
+        .with(|count| count.set(count.get().saturating_add(paragraphs as u64)));
+}
+
+pub(crate) fn record_document_snapshot() {
+    THREAD_DOCUMENT_SNAPSHOTS.with(|count| count.set(count.get().saturating_add(1)));
+}
+
+pub(crate) fn record_cell_unit_paragraphs(paragraphs: usize) {
+    THREAD_CELL_UNIT_PARAGRAPHS
+        .with(|count| count.set(count.get().saturating_add(paragraphs as u64)));
 }
 
 /// `DocumentCore::build_page_tree` (비캐시 빌드) 호출 누적.

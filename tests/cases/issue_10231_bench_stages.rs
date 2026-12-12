@@ -142,3 +142,34 @@ fn raster_error_is_a_runtime_failure_with_no_partial_output() {
     assert!(output.stdout.is_empty());
     assert!(!output.stderr.is_empty());
 }
+
+#[test]
+fn json_reports_per_iteration_work_only_for_measured_stages() {
+    let mut core = blank();
+    core.insert_text_native(0, 0, 0, "원문").unwrap();
+    let json = success(run("work", &core, &["--json", "-n", "2"]));
+    let doc: serde_json::Value = serde_json::from_str(&json).unwrap();
+    let sample = &doc["samples"][0];
+    let iterations = sample["work"].as_array().unwrap();
+    assert_eq!(iterations.len(), 2);
+    for work in iterations {
+        let stages = work.as_object().unwrap();
+        for name in [
+            "layerTree",
+            "layerJson",
+            "skiaRaster",
+            "directPdf",
+            "hitTest",
+            "insertText",
+        ] {
+            assert_eq!(
+                stages.contains_key(name),
+                sample["timings"][name].is_number()
+            );
+        }
+        assert_eq!(work["layerTree"]["layerTreeBuilds"], 1);
+        assert_eq!(work["layerJson"]["layerTreeBuilds"], 0);
+        assert_eq!(work["hitTest"]["typesetParagraphs"], 0);
+        assert_eq!(work["insertText"]["typesetParagraphs"], 1);
+    }
+}

@@ -64,6 +64,7 @@ impl Row {
             "position": stages.position,
             "timings": timings,
             "unavailable": unavailable,
+            "work": stages.work,
         })
     }
 }
