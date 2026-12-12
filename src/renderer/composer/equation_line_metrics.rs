@@ -310,6 +310,10 @@ fn try_refresh_rows<S: crate::storage::Storage>(
             && has_equation
             && !has_form
             && text_height > 0
+            // 저장 상자가 수식의 옛 상자만 되풀이하면 독립된 글자 줄의 근거가 없다.
+            // 명목 줄 높이의 글자 기준선까지 설명되는 경우에만 줄 상자를 유지한다.
+            // 구형 수식의 자체 기준선은 현재 프레임을 써서 합집합을 다시 낸다(#7640).
+            && line.baseline_distance == super::line_breaking::baseline_distance_hwp(line.line_height)
             && new_ascent <= line.baseline_distance
             && new_descent <= line.line_height.saturating_sub(line.baseline_distance)
             && para.line_segs.get(line_index).is_some_and(|source| {
