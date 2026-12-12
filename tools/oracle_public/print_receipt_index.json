@@ -22,6 +22,11 @@
       "format": "cases-v1"
     },
     {
+      "path": "mydocs/pr/assets/institution-081/print-receipts.json",
+      "sha256": "fe2067fb0dd5d0d16ae1d784243bebb85d0893dcd2459dc221cc372b6ffbaafd",
+      "format": "cases-v1"
+    },
+    {
       "path": "mydocs/pr/assets/all_open_prs_20261116/mcp-print-references.json",
       "sha256": "fb2cea9ed6d62cd641ac47f926126908e958e79fae02aa128efeecc73467bad2",
       "format": "mcp-print-references-v1"
