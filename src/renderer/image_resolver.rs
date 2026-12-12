@@ -50,6 +50,7 @@ mod picture_adjustments;
 mod picture_shadow;
 mod picture_soft_edge;
 pub use jpeg_orientation::upright_jpeg;
+pub use picture_adjustments::effect_baked_picture_bytes;
 pub(crate) use picture_adjustments::{
     adjusted_picture_bytes, picture_tone_parameters, resolve_page_background_tone,
 };

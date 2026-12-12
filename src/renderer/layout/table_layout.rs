@@ -7968,6 +7968,17 @@ impl LayoutEngine {
                     && matches!(table_text_wrap, TextWrap::TopAndBottom)
                     && depth == 0
                     && self.para_float_host_is_whitespace.get())
+                // [#10170] 글자 없는 빈 host 도 공백 host(#8735)와 같다 — 문단 상단이 바깥
+                // 상자의 원점이고 양수 세로 오프셋은 그 윗변까지다(2744465 1쪽: 한/글 2020
+                // 표 상단 = 흐름 상단 138.4 + vOff 31.41 + om_top 1.88). 글 host 는 표가 민
+                // 글줄 쪽이 기준이라 제외한다(제주 관광교육 계획 29쪽: 종전 위치가 정본).
+                // 단 맨 위 앵커는 paint inset 경로가 맡는다.
+                || (matches!(vert_rel_to, crate::model::shape::VertRelTo::Para)
+                    && matches!(table_text_wrap, TextWrap::TopAndBottom)
+                    && depth == 0
+                    && !para_anchor_is_column_top
+                    && !self.para_float_host_has_text.get()
+                    && signed_hwpunit(table.common.vertical_offset) > 0)
                 || (matches!(vert_rel_to, crate::model::shape::VertRelTo::Para)
                     && matches!(
                         table_text_wrap,
