@@ -411,21 +411,70 @@ impl TypesetEngine {
                 .last()
                 .cloned()
                 .unwrap_or_else(|| st.new_page_content(Vec::new()));
+            // [#10177] 앞 재생에서 이어 갈 수 있는지 볼 입력. 쪽은 이 단을 게시하기 전의 것을 적는다.
+            let resume_mode = crate::diagnostics::replay_resume::mode();
+            let resume_inputs =
+                (resume_mode != crate::diagnostics::replay_resume::Mode::Off).then(|| {
+                    super::replay_resume::ReplayInputs::of(
+                        &column,
+                        &page,
+                        &col_area,
+                        measured_tables,
+                        &(
+                            (paragraphs.as_ptr() as usize, paragraphs.len()),
+                            std::ptr::from_ref(styles) as usize,
+                            (self.dpi.to_bits(), st.profile),
+                            std::sync::Arc::as_ptr(&self.render_normalization) as usize,
+                            (
+                                st.endnote_separator_above_hu,
+                                st.endnote_between_notes_hu,
+                                st.endnote_separator_below_hu,
+                            ),
+                        ),
+                        paragraphs.len(),
+                        future_base + future_count,
+                        placed
+                            .iter()
+                            .map(|entry| match entry {
+                                super::replay_slots::Placed::Kept { index, version, .. } => {
+                                    (*index, Some(*version))
+                                }
+                                super::replay_slots::Placed::Once { index, .. } => (*index, None),
+                            })
+                            .collect(),
+                    )
+                });
             // flush_column과 같이 현재 단의 후보 항목을 페이지에도 게시한다.
             // 빈 float host의 줄 예약은 페이지가 소유한 Shape 항목을 확인한다.
             // 단만 전달하면 실제 개체가 있는데도 일반 빈 문단으로 측정한다.
             page.column_contents.push(column.clone());
-            let scratch = crate::renderer::layout::LayoutEngine::new(self.dpi);
-            scratch.set_layout_profile(st.profile);
-            scratch.set_render_normalization_overlay(std::sync::Arc::clone(
-                &self.render_normalization,
-            ));
-            scratch.set_endnote_para_sources(paragraphs.len(), &sources);
-            scratch.set_endnote_shape_margins_hu(
-                st.endnote_separator_above_hu,
-                st.endnote_between_notes_hu,
-                st.endnote_separator_below_hu,
-            );
+            let new_scratch = || {
+                let scratch = crate::renderer::layout::LayoutEngine::new(self.dpi);
+                scratch.set_layout_profile(st.profile);
+                scratch.set_render_normalization_overlay(std::sync::Arc::clone(
+                    &self.render_normalization,
+                ));
+                scratch.set_endnote_para_sources(paragraphs.len(), &sources);
+                scratch.set_endnote_shape_margins_hu(
+                    st.endnote_separator_above_hu,
+                    st.endnote_between_notes_hu,
+                    st.endnote_separator_below_hu,
+                );
+                scratch
+            };
+            let scratch = new_scratch();
+            let mut resume_store = self.endnote_replay_resume.take();
+            let restore = resume_inputs
+                .as_ref()
+                .and_then(|inputs| resume_store.usable(inputs, &sources));
+            let resumed_at = restore.map(|point| point.item_ordinal);
+            let mut resume = crate::renderer::layout::ColumnResume {
+                restore,
+                // 이어 간 자리와 같은 자리면 남겨 둔 상태를 그대로 둔다.
+                capture_at: super::replay_resume::capture_position(column.items.len())
+                    .filter(|position| resume_inputs.is_some() && Some(*position) != resumed_at),
+                captured: None,
+            };
             let mut slots = self.endnote_replay_slots.take();
             let (flow_bottom, occupied_bottom) = slots.replay(
                 future_base + future_count,
@@ -433,7 +482,7 @@ impl TypesetEngine {
                 placed,
                 styles,
                 |paint_paras, paint_composed| {
-                    scratch.measure_endnote_column_bottom(
+                    let measured = scratch.measure_endnote_column_bottom(
                         &column,
                         &page,
                         paint_paras,
@@ -442,10 +491,46 @@ impl TypesetEngine {
                         &col_area,
                         st.endnote_between_notes_hu,
                         measured_tables,
-                    )
+                        resume_inputs.is_some().then_some(&mut resume),
+                    );
+                    if resumed_at.is_some()
+                        && resume_mode == crate::diagnostics::replay_resume::Mode::Check
+                    {
+                        let whole = new_scratch().measure_endnote_column_bottom(
+                            &column,
+                            &page,
+                            paint_paras,
+                            paint_composed,
+                            styles,
+                            &col_area,
+                            st.endnote_between_notes_hu,
+                            measured_tables,
+                            None,
+                        );
+                        let bits = |(flow, occupied): (f64, Option<f64>)| {
+                            (flow.to_bits(), occupied.map(f64::to_bits))
+                        };
+                        assert!(
+                            bits(measured) == bits(whole),
+                            "미주 단 재생: 이어 간 결과가 처음부터 놓은 결과와 다르다. \
+                             이어 간 자리 {resumed_at:?}, 항목 {}개, 이어 간 결과 {measured:?}, \
+                             처음부터 {whole:?}, 항목 {:?}",
+                            column.items.len(),
+                            column.items,
+                        );
+                    }
+                    measured
                 },
             );
             self.endnote_replay_slots.replace(slots);
+            if let Some(skipped) = resumed_at {
+                crate::diagnostics::perf_counters::record_endnote_replay_resume(skipped);
+            }
+            let captured = resume.captured.take();
+            if let (Some(inputs), Some(point)) = (resume_inputs, captured) {
+                resume_store.store(inputs, sources, point);
+            }
+            self.endnote_replay_resume.replace(resume_store);
             // 실제 배치는 용지 좌표, typeset 예산은 현재 단 원점 기준이다.
             let flow_bottom = flow_bottom - col_area.y;
             let occupied_bottom = occupied_bottom.map(|bottom| bottom - col_area.y);

@@ -69,7 +69,7 @@ pub(crate) fn gap_is_reserved(flow_origin: f64, occupied_end: f64, gap: f64) -> 
 
 /// 인라인 제어 항목도 같은 호스트가 실제 소비한 글줄 상자의 끝을 이어받는다.
 /// 다른 문단·단이나 독립 개체의 점유를 호스트 글줄로 누적하지 않는다.
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub(crate) struct ParagraphLineBoxEnd {
     owner: Option<usize>,
     bottom: Option<f64>,

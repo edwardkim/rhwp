@@ -417,6 +417,8 @@ pub struct TypesetEngine {
     endnote_measure_memo: std::cell::RefCell<notes::endnotes::measure_memo::EndnoteMeasureMemo>,
     /// 미주 단 재생이 이어 쓰는 문단·구성 자리. 구역의 미주 조판을 시작할 때 비운다.
     endnote_replay_slots: std::cell::RefCell<notes::endnotes::replay_slots::ReplaySlots>,
+    /// [#10177] 앞 단 바닥 재생이 남긴 조판 상태. 다음 재생이 조건이 맞으면 거기서 이어 간다.
+    endnote_replay_resume: std::cell::RefCell<notes::endnotes::replay_resume::ReplayResume>,
 }
 
 /// 조판 중 현재 페이지/단 상태
@@ -3694,6 +3696,7 @@ impl TypesetEngine {
             render_normalization,
             endnote_measure_memo: Default::default(),
             endnote_replay_slots: Default::default(),
+            endnote_replay_resume: Default::default(),
         }
     }
 
