@@ -5812,6 +5812,54 @@ pub(crate) fn stored_table_column_origin(
     }
 }
 
+/// 한 문단의 첫 표 위에 인라인 표 줄이 들어가지 않는 경우, 그 줄이
+/// 시작할 수 있는 문단 기준 최소 거리(HU). 단의 절대 저장 좌표에 의존하지 않는다.
+/// 앞 그림의 줄을 다시 계산하면 뒤의 모든 저장 좌표가 함께 이동할 수 있다.
+pub(crate) fn offset_float_before_inline_line_hu(
+    para: &Paragraph,
+    next: Option<&Paragraph>,
+) -> Option<i32> {
+    use crate::model::paragraph::LineSeg;
+
+    let [Control::Table(float), Control::Table(inline)] = para.controls.as_slice() else {
+        return None;
+    };
+    let [line] = para.line_segs.as_slice() else {
+        return None;
+    };
+    let next = next?;
+    let following = next.line_segs.first()?;
+    let offset = signed_hwpunit(float.common.vertical_offset);
+    if !textless_float_host_ignoring_inline_tables(para, float)
+        || !inline.common.treat_as_char
+        || !matches!(float.common.vert_align, VertAlign::Top)
+        || float.caption.is_some()
+        || inline.caption.is_some()
+        || offset <= 0
+        || line.line_height <= offset
+        || (line.tag | following.tag) & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+        || [para, next]
+            .iter()
+            .any(|p| p.stored_text_partition_is_dirty() || p.cell_format_vpos_dirty)
+    {
+        return None;
+    }
+    let outer_height = |t: &Table| {
+        i64::from(t.common.height)
+            + i64::from(t.outer_margin_top)
+            + i64::from(t.outer_margin_bottom)
+    };
+    // 인라인 표가 한 줄을 온전히 차지하고 다음 문단까지 정확히 한 줄
+    // 전진한 경우에만 앞 표의 상자와 인라인 줄을 별도 점유로 인정한다.
+    if i64::from(line.line_height) != outer_height(inline)
+        || i64::from(following.vertical_pos) - i64::from(line.vertical_pos)
+            != i64::from(line.line_height) + i64::from(line.line_spacing)
+    {
+        return None;
+    }
+    i32::try_from(i64::from(offset) + outer_height(float)).ok()
+}
+
 /// 단을 여는 host 에서 저장 줄이 자리차지 표 상자 바로 아래에 있고 그 줄에 글자처럼 취급한 표가
 /// 있으면, 그 줄의 단 원점 기준 위끝(HU)을 돌려준다. 줄은 표 상자의 바깥 아래 여백까지 지난 뒤에
 /// 시작하므로 표가 전진시킨 높이가 아니라 이 저장 위치가 줄 위끝이다.
@@ -13052,6 +13100,70 @@ mod tests {
             resolve_picture_exclusion(&picture, 0..1_000, 0..1_000, 0, PaperOrigin::default())
                 .is_none()
         );
+    }
+
+    #[test]
+    fn mixed_float_preserves_the_outer_box_before_the_inline_line() {
+        let mut host = Paragraph {
+            controls: vec![
+                Control::Table(Box::new(Table {
+                    common: CommonObjAttr {
+                        text_wrap: TextWrap::TopAndBottom,
+                        vert_rel_to: VertRelTo::Para,
+                        vert_align: VertAlign::Top,
+                        vertical_offset: 978,
+                        height: 2745,
+                        treat_as_char: false,
+                        ..Default::default()
+                    },
+                    outer_margin_top: 283,
+                    outer_margin_bottom: 283,
+                    ..Default::default()
+                })),
+                Control::Table(Box::new(Table {
+                    common: CommonObjAttr {
+                        treat_as_char: true,
+                        height: 2934,
+                        ..Default::default()
+                    },
+                    outer_margin_top: 283,
+                    outer_margin_bottom: 283,
+                    ..Default::default()
+                })),
+            ],
+            line_segs: vec![LineSeg {
+                vertical_pos: 7096,
+                line_height: 3500,
+                line_spacing: 900,
+                ..Default::default()
+            }],
+            ..Default::default()
+        };
+        let mut next = Paragraph {
+            line_segs: vec![LineSeg {
+                vertical_pos: 11496,
+                ..Default::default()
+            }],
+            ..Default::default()
+        };
+        assert_eq!(
+            offset_float_before_inline_line_hu(&host, Some(&next)),
+            Some(4289)
+        );
+        // 다시 계산된 앞 문단으로 두 줄이 함께 이동해도 상대 거리는 같다.
+        host.line_segs[0].vertical_pos -= 4289;
+        next.line_segs[0].vertical_pos -= 4289;
+        assert_eq!(
+            offset_float_before_inline_line_hu(&host, Some(&next)),
+            Some(4289)
+        );
+        next.line_segs[0].vertical_pos += 1;
+        assert_eq!(offset_float_before_inline_line_hu(&host, Some(&next)), None);
+        next.line_segs[0].vertical_pos -= 1;
+        if let Control::Table(t) = &mut host.controls[0] {
+            t.common.vertical_offset = 3500;
+        }
+        assert_eq!(offset_float_before_inline_line_hu(&host, Some(&next)), None);
     }
 
     #[test]
