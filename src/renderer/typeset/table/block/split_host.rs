@@ -182,8 +182,9 @@ impl TypesetEngine {
             table_extent = fresh_extent;
             placement.occupied_bottom = st.current_height + table_extent;
         }
-        st.record_paragraph_float_placement((input.para_idx, input.ctrl_idx), placement);
         if owns_whole_object || placement.occupied_bottom + suffix_fit <= current_available {
+            // 분할 경로에서는 실제로 수용된 조각만 해당 단의 점유를 기록한다.
+            st.record_paragraph_float_placement((input.para_idx, input.ctrl_idx), placement);
             self.place_table_with_text(
                 st,
                 input.para_idx,

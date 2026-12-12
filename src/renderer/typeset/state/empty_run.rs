@@ -116,26 +116,6 @@ impl TypesetState {
                 (source.len() == 1).then(|| source[0])
             })
             .map(|vpos| crate::renderer::hwpunit_to_px(vpos.saturating_add(last.line_height), dpi));
-        // 뒤 간격은 빈 줄이 모두 소거될 근거가 아니다. 앞줄은 현 쪽에,
-        // 남은 줄은 다음 쪽에 두고 실제로 이월한 경우에만 뒤 reset을 소비한다.
-        if !self.data.profile.session_edited()
-            && (self.data.profile.hwp5_stored_pagination_layout()
-                || self.data.profile.hwpx_stored_layout())
-            && stored_spacing_carries_empty_line(
-                &paragraphs[first..reset],
-                styles,
-                self.data.current_height,
-                self.available_height(),
-                dpi,
-            )
-        {
-            self.data.saved_empty_run = Some(SavedEmptyRun {
-                first,
-                reset,
-                page: self.data.pages.len(),
-            });
-            return;
-        }
         // 이미 수용한 본문의 커서가 물리 프레임을 넘었으면 원래 reset의
         // 꼬리 흡수로 다음 쪽의 빈 prefix까지 없애지 않는다. dirty 표식은
         // 저장 줄 재기준에도 생기므로, 아직 프레임 안인 본문 뒤의 빈 줄이
@@ -206,6 +186,26 @@ impl TypesetState {
                     }
                 }
             }
+        }
+        // 각주 실측으로 본문 경계를 확정할 수 있으면 그 결과가 우선한다.
+        // 뒤 간격은 빈 줄이 모두 소거될 근거가 아니다. 앞줄은 현 쪽에,
+        // 남은 줄은 다음 쪽에 두고 실제로 이월한 경우에만 뒤 reset을 소비한다.
+        if !self.data.profile.session_edited()
+            && (self.data.profile.hwp5_stored_pagination_layout()
+                || self.data.profile.hwpx_stored_layout())
+            && stored_spacing_carries_empty_line(
+                &paragraphs[first..reset],
+                styles,
+                self.data.current_height,
+                self.available_height(),
+                dpi,
+            )
+        {
+            self.data.saved_empty_run = Some(SavedEmptyRun {
+                first,
+                reset,
+                page: self.data.pages.len(),
+            });
             return;
         }
         if !self.data.current_footnote_body_bottom_reserved {

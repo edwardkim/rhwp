@@ -40,8 +40,10 @@ impl ParagraphFloatPlacement {
         else {
             return false;
         };
-        Self::split_host_control_position(para, control_index)
-            .is_some_and(|(position, _)| position < first_tail.char_start)
+        // SplitHost 생성 시 이미 확인한 제어문자의 문자 위치만 필요하다.
+        para.control_text_positions()
+            .get(control_index)
+            .is_some_and(|&position| position < first_tail.char_start)
     }
 
     pub(crate) fn advances_paragraph_flow(self) -> bool {

@@ -420,8 +420,11 @@ fn stored_suffix_at_line(
         .iter()
         .map(|&row| heights[row] + spacing)
         .sum::<i64>();
-    let mut suffix =
-        repeated + i64::from(table.outer_margin_top) + i64::from(table.outer_margin_bottom);
+    // 조각의 실제 점유와 같이 행 사이 간격과 양 끝의 빈 띠를 구분한다.
+    let mut suffix = repeated
+        + i64::from(table.outer_cell_spacing_hu())
+        + i64::from(table.outer_margin_top)
+        + i64::from(table.outer_margin_bottom);
     for row in (headers.len()..rows).rev() {
         if heights[row] <= 0 {
             return None;

@@ -11640,8 +11640,17 @@ impl LayoutEngine {
                                 | super::float_placement::ParagraphFloatFlow::EmptyHost
                         )
                     {
-                        new_y =
-                            col_area.y + placement.paragraph_end(new_y - col_area.y, spacing_after);
+                        // 단의 마지막 항목이 표 조각이어도 같은 문단의 글줄이 남는다.
+                        // SplitHost의 뒤 간격은 조판과 같이 마지막 글줄에서만 소비한다.
+                        let closing_spacing = if placement.split_host_prefix().is_some()
+                            && matches!(item, PageItem::PartialTable { .. })
+                        {
+                            0.0
+                        } else {
+                            spacing_after
+                        };
+                        new_y = col_area.y
+                            + placement.paragraph_end(new_y - col_area.y, closing_spacing);
                         owns_flow_floor = true;
                     }
                 }
