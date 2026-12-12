@@ -2400,6 +2400,22 @@ impl LayoutEngine {
                 .then(|| hwpunit_to_px(content_hu, self.dpi))
             })
             .flatten();
+            // 같은 규칙은 여러 칸 표의 칸에도 적용된다. 칸의 컷이 첫 유닛에서 시작해 저장
+            // 되감김 바로 앞에서 끝나면 이 조각은 한/글이 그 칸의 첫 쪽에 배치한 내용이고,
+            // 칸 정렬은 이 조각의 띠 안에서 그 내용으로 적용된다(#10235 24쪽: 행 2~3 병합
+            // 칸, 되감김 앞 내용 13564HU, 띠 206.2px, valign=Center → 내용이 띠 위에서
+            // 여분의 절반 아래). 띠보다 큰 내용은 가운데 정렬 여분이 0 이라 위 정렬과 같다.
+            let slack_opening_content = slack_opening_content.or_else(|| {
+                let (start, end) = cut_units?;
+                if start != 0 || end == 0 {
+                    return None;
+                }
+                let (reset, content_hu) = self.stored_cell_rewind_opening_content(table, cell)?;
+                let units = self.cell_units(cell, table, styles);
+                (units.get(end).is_some_and(|unit| unit.para_idx == reset)
+                    && units.get(end - 1).is_some_and(|unit| unit.para_idx < reset))
+                .then(|| hwpunit_to_px(content_hu, self.dpi))
+            });
             let effective_align = if slack_opening_content.is_some() {
                 cell.vertical_align
             } else if descendant_owns_closing_band && stored_nested_block_frame.is_none() {
