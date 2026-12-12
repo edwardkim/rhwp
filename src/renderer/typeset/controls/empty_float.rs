@@ -252,6 +252,17 @@ pub(super) fn prepare(
                     .source_prefix_origin_hu
                     .map_or(0.0, |origin| hwpunit_to_px(origin, dpi))
             });
+    // 직전 문단보다 되감긴 host 의 저장 vpos 는 새 쪽의 원점이다. 그 raw 앵커가 현재 쪽에
+    // 이미 수용한 흐름 위에 놓이면 새 쪽 상자를 현재 쪽에 겹치지 않는다. 아래 닫힌 상자
+    // 경로와 같은 규칙으로 block 경로의 쪽 전이에 맡긴다(#10239: 보도자료 pi=36 vpos 5131 →
+    // pi=37 vpos 200, 흐름 913.72px 인 3쪽의 0.79px 에 놓여 앞 표들을 덮었다).
+    if legacy_stored_top.is_some_and(|top| top + 0.5 < page.current_height)
+        && prev_para.is_some_and(|previous| {
+            crate::renderer::height_cursor::paragraph_origin_rewinds(previous, para)
+        })
+    {
+        return None;
+    }
     // 다음 저장 위치와의 차이는 높이 증거이며 절대 쪽 원점의 증거가 아니다.
     // 새로 수용하는 바깥 상자는 현재 문단의 흐름 원점에서 배치한다.
     let mut restored_stored_outer_box = false;
