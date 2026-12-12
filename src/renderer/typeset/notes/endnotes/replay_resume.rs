@@ -1,8 +1,12 @@
-//! [#10177] 미주 단 바닥 재생을 앞 재생에서 이어 갈 수 있는지 판정한다.
+//! [#10177] 미주 단 재생을 앞 재생에서 이어 갈 수 있는지 판정한다.
 //!
 //! 재생은 단의 항목 목록 전체를 다시 놓는다. 이어지는 재생의 목록은 대부분 앞 재생의 목록에
 //! 항목 하나를 붙이거나 끝 항목을 바꾼 것이므로, 재생마다 뒤에서 [`LOOKAHEAD_ITEMS`]번째
 //! 항목 직전까지 놓은 상태를 남겨 두면 다음 재생은 거기서부터 놓으면 된다.
+//!
+//! 재생은 두 가지다. 단 바닥 재생([`ReplayInputs::of`])은 조판 중인 단과 쪽을 그대로 놓고,
+//! 잉크 범위 재생([`ReplayInputs::of_extent`])은 그 단의 문단만 번호를 다시 매겨 놓는다.
+//! 두 재생의 입력은 서로 바꿔 쓸 수 없으므로 남겨 둔 상태도 따로 보관한다.
 //!
 //! 이어 가는 조건은 「남겨 둔 상태를 만든 입력」과 「이번 입력」을 비교해 정한다.
 //! 남겨 둔 자리 앞의 항목들을 앞부분, 앞부분의 문단과 그 다음 문단, 그리고 남겨 둔 자리부터
@@ -18,11 +22,11 @@
 //! 처음부터 놓는 재생을 한 번 더 돌려 결과를 비트 단위로 비교한다.
 
 use crate::renderer::height_measurer::{MeasuredCell, MeasuredTable};
-use crate::renderer::layout::ColumnResumePoint;
+use crate::renderer::layout::{ColumnResumePoint, EndnoteColumnPlacements};
 use crate::renderer::page_layout::LayoutRect;
 use crate::renderer::pagination::{ColumnContent, EndnoteParaSource, PageContent, PageItem};
 use crate::renderer::typeset::page_item_para_index;
-use std::collections::VecDeque;
+use std::collections::{HashMap, VecDeque};
 use std::fmt::Write;
 
 /// 앞 항목의 배치가 읽는 뒤 항목의 수. 남겨 두는 자리는 목록 끝에서 이만큼 앞이다.
@@ -185,6 +189,17 @@ fn table_words(table: &MeasuredTable) -> Vec<u64> {
     words.0
 }
 
+/// 재생 자리에 놓은 문단: (자리, 문단의 전역 번호, 판). 판이 없는 문단은 `None`.
+/// 단 바닥 재생은 자리가 전역 번호와 같고, 잉크 범위 재생은 단 안에서 매긴 번호다.
+pub(super) type Slot = (usize, usize, Option<u64>);
+
+/// 키 순으로 늘어놓은 표. 재생마다 새로 만든 `HashMap` 은 내용이 같아도 도는 순서가 다르다.
+fn in_key_order<K: Ord + Copy, V>(map: &HashMap<K, V>) -> Vec<(K, &V)> {
+    let mut entries: Vec<(K, &V)> = map.iter().map(|(key, value)| (*key, value)).collect();
+    entries.sort_unstable_by_key(|(key, _)| *key);
+    entries
+}
+
 /// 재생 한 번의 입력 가운데 이어 하기 판정에 쓰는 것.
 pub(super) struct ReplayInputs {
     /// 문단마다 든 입력을 뺀 나머지를 적은 글. 같은 글이면 같은 입력이다.
@@ -194,8 +209,8 @@ pub(super) struct ReplayInputs {
     source_base: usize,
     /// 재생 자리의 수. 재생이 받는 문단 목록의 길이다.
     slot_len: usize,
-    /// 재생 자리에 놓은 문단. (전역 번호, 판) 을 번호 순으로 든다. 판이 없는 문단은 `None`.
-    slots: Vec<(usize, Option<u64>)>,
+    /// 재생 자리에 놓은 문단을 자리 순으로 든다.
+    slots: Vec<Slot>,
     /// 표 측정. (문단, 측정을 적은 수열) 을 목록 순서대로 든다.
     tables: Vec<(usize, Vec<u64>)>,
     /// 어울림 기준. (문단, 기준 문단, 표기) 를 문단 순으로 든다.
@@ -204,6 +219,9 @@ pub(super) struct ReplayInputs {
     inline_placements: Vec<((usize, usize), String)>,
 }
 
+// 저장소는 `unused_variables` 를 허용한다. 여기서는 구조 분해로 받은 필드를 적지 않으면
+// 멈추게 한다.
+#[deny(unused_variables)]
 impl ReplayInputs {
     /// `column` 은 항목 목록과 `used_height` 를 빼고 전부 적는다. `used_height` 는 조판 뒤의
     /// 진단과 편집만 읽고 단 조판은 읽지 않는다
@@ -218,7 +236,7 @@ impl ReplayInputs {
         settings: &dyn std::fmt::Debug,
         source_base: usize,
         slot_len: usize,
-        mut slots: Vec<(usize, Option<u64>)>,
+        slots: Vec<Slot>,
     ) -> Self {
         // 필드를 더하면 여기서 컴파일이 멈춘다.
         let ColumnContent {
@@ -255,30 +273,97 @@ impl ReplayInputs {
              {page_band_flow_starts:?}|{inline_flow_plans:?}|\
              {page:?}|{col_area:?}|{settings:?}"
         );
-        slots.sort_unstable();
-        let mut wrap_anchors: Vec<(usize, usize, String)> = wrap_anchors
-            .iter()
-            .map(|(para, anchor)| (*para, anchor.anchor_para_index, format!("{anchor:?}")))
-            .collect();
-        wrap_anchors.sort_unstable();
-        let mut inline_placements: Vec<((usize, usize), String)> = inline_placements
-            .iter()
-            .map(|(key, placement)| (*key, format!("{placement:?}")))
-            .collect();
-        inline_placements.sort_unstable();
         ReplayInputs {
             context,
             items: ItemList::of(items),
             source_base,
             slot_len,
-            slots,
+            slots: Self::slots_in_order(slots),
             tables: tables
                 .iter()
                 .map(|table| (table.para_index, table_words(table)))
                 .collect(),
+            wrap_anchors: Self::wrap_anchors_in_order(wrap_anchors),
+            inline_placements: Self::inline_placements_in_order(inline_placements),
+        }
+    }
+
+    /// 잉크 범위 재생의 입력. 배치 엔진은 단과 쪽을 `items`, `placements`, `col_area` 와
+    /// 호출자가 주는 나머지 값(`settings`)만으로 만든다
+    /// (`LayoutEngine::measure_endnote_column_extent`). 표 측정은 주지 않는다.
+    pub(super) fn of_extent(
+        items: &[PageItem],
+        placements: &EndnoteColumnPlacements,
+        col_area: &LayoutRect,
+        settings: &dyn std::fmt::Debug,
+        source_base: usize,
+        slot_len: usize,
+        slots: Vec<Slot>,
+    ) -> Self {
+        // 필드를 더하면 여기서 컴파일이 멈춘다.
+        let EndnoteColumnPlacements {
+            host_compositions,
+            stored_paragraph_flow_ends,
+            stored_column_top_spacings,
             wrap_anchors,
             inline_placements,
+            inline_flow_plans,
+            paragraph_float_placements,
+            float_pushed_line_spacings,
+            page_band_flow_starts,
+        } = placements;
+        let mut context = String::with_capacity(1024);
+        let _ = write!(
+            context,
+            "{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{col_area:?}|{settings:?}",
+            in_key_order(host_compositions),
+            in_key_order(stored_paragraph_flow_ends),
+            in_key_order(stored_column_top_spacings),
+            in_key_order(inline_flow_plans),
+            in_key_order(paragraph_float_placements),
+            in_key_order(float_pushed_line_spacings),
+            in_key_order(page_band_flow_starts),
+        );
+        ReplayInputs {
+            context,
+            items: ItemList::of(items),
+            source_base,
+            slot_len,
+            slots: Self::slots_in_order(slots),
+            tables: Vec::new(),
+            wrap_anchors: Self::wrap_anchors_in_order(wrap_anchors),
+            inline_placements: Self::inline_placements_in_order(inline_placements),
         }
+    }
+
+    fn slots_in_order(mut slots: Vec<Slot>) -> Vec<Slot> {
+        slots.sort_unstable();
+        slots
+    }
+
+    fn wrap_anchors_in_order(
+        wrap_anchors: &HashMap<usize, crate::renderer::pagination::WrapAnchorRef>,
+    ) -> Vec<(usize, usize, String)> {
+        let mut wrap_anchors: Vec<(usize, usize, String)> = wrap_anchors
+            .iter()
+            .map(|(para, anchor)| (*para, anchor.anchor_para_index, format!("{anchor:?}")))
+            .collect();
+        wrap_anchors.sort_unstable();
+        wrap_anchors
+    }
+
+    fn inline_placements_in_order(
+        inline_placements: &HashMap<
+            (usize, usize),
+            crate::renderer::float_placement::InlineBoxPlacement,
+        >,
+    ) -> Vec<((usize, usize), String)> {
+        let mut inline_placements: Vec<((usize, usize), String)> = inline_placements
+            .iter()
+            .map(|(key, placement)| (*key, format!("{placement:?}")))
+            .collect();
+        inline_placements.sort_unstable();
+        inline_placements
     }
 }
 
@@ -336,7 +421,7 @@ impl Kept {
             return Err("문단 목록의 길이가 다르다");
         }
         let read_slots = |inputs: &ReplayInputs| -> usize {
-            inputs.slots.partition_point(|(index, _)| *index <= bound)
+            inputs.slots.partition_point(|(slot, _, _)| *slot <= bound)
         };
         let (before, after) = (
             &kept.slots[..read_slots(kept)],
@@ -345,7 +430,7 @@ impl Kept {
         if before != after {
             return Err("놓은 문단이나 판이 다르다");
         }
-        if before.iter().any(|(_, version)| version.is_none()) {
+        if before.iter().any(|(_, _, version)| version.is_none()) {
             return Err("판이 없는 문단이 있다");
         }
         let source_end = (bound + 1).saturating_sub(kept.source_base);
@@ -442,9 +527,30 @@ impl ReplayResume {
             point,
         });
     }
+
+    /// 이 상태 하나만 남긴다. 잉크 범위 재생이 쓴다. 그 재생은 한 단에서 놓인 항목이 늘어나는
+    /// 순서로 불리고 줄 나눔 후보는 상태를 새로 남기지 않아서, 가장 최근 상태만 쓰인다.
+    pub(super) fn store_only(
+        &mut self,
+        inputs: ReplayInputs,
+        sources: Vec<EndnoteParaSource>,
+        point: ColumnResumePoint,
+    ) {
+        self.kept.clear();
+        self.kept.push_back(Kept {
+            inputs,
+            sources,
+            point,
+        });
+    }
 }
 
 /// 이번 재생이 상태를 남길 자리. 앞부분이 없으면 남기지 않는다.
+///
+/// 단 바닥 재생은 `item_count` 에 목록 전체의 길이를 준다. 잉크 범위 재생은 이미 단에 놓인
+/// 항목의 수만 준다. 그 재생은 놓인 항목 뒤에 후보 하나를 붙이는데, 줄 나눔 후보를 차례로
+/// 바꿔 가며 같은 단을 여러 번 재생한다. 후보를 뺀 자리에 남겨 두면 후보가 바뀌어도 그
+/// 상태에서 이어 간다.
 pub(super) fn capture_position(item_count: usize) -> Option<usize> {
     item_count
         .checked_sub(LOOKAHEAD_ITEMS)

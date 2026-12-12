@@ -7679,6 +7679,7 @@ impl LayoutEngine {
         (source_base, sources): (usize, &[EndnoteParaSource]),
         placements: EndnoteColumnPlacements,
         measured_tables: &[MeasuredTable],
+        resume: Option<&mut ColumnResume<'_>>,
     ) -> (f64, Option<f64>) {
         // 실제 렌더 셋업(`set_endnote_shape_margins_hu`)과 같은 미주 모양 여백을 싣는다.
         // 사이 간격만 실으면 위·아래 여백이 0 으로 남아 영 여백 프로필로 오인된다.
@@ -7765,7 +7766,7 @@ impl LayoutEngine {
             0,
             &[],
             &[],
-            None,
+            resume,
         );
         // y_offset 은 col_area 절대 프레임의 단 콘텐츠 bottom. 호출부가 `current_height`
         // (=col_area.y 가 단 시작) 프레임과 정합하도록 그대로 반환한다.
@@ -19749,7 +19750,7 @@ pub(crate) fn compute_tac_leading_width(
 
 /// [#6574] 조판 중 scratch 미주 단 측정에 싣는 단 배치 메타데이터(로컬 문단 인덱스).
 /// 실제 렌더는 단을 닫을 때 같은 값을 `ColumnContent` 로 받는다.
-#[derive(Default)]
+#[derive(Default, Clone)]
 pub(crate) struct EndnoteColumnPlacements {
     pub(crate) host_compositions:
         std::collections::HashMap<usize, std::sync::Arc<ComposedParagraph>>,
