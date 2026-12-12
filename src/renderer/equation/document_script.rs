@@ -32,6 +32,18 @@ pub(crate) fn tokenize(script: &str) -> Vec<Token> {
     tokenize_with_display(script, false)
 }
 
+/// [#10147] 일반 문자로 인쇄되는 비정형 혼합 철자를 문서 명령 처리 전에 구분한다.
+/// 소문자, 대문자, 첫 글자만 대문자인 기존 명령과 다른 계열의 철자 규칙은 유지한다.
+fn mixed_literal(name: &str) -> bool {
+    let bytes = name.as_bytes();
+    matches!(bytes.len(), 2..=4)
+        && bytes[1..].iter().any(u8::is_ascii_uppercase)
+        && bytes.iter().any(u8::is_ascii_lowercase)
+        && ["rm", "it", "over", "bar"]
+            .iter()
+            .any(|key| name.eq_ignore_ascii_case(key))
+}
+
 fn tokenize_with_display(script: &str, legacy_display: bool) -> Vec<Token> {
     let normalized = super::legacy_hwpeq::normalize(script);
     let script = normalized.as_deref().unwrap_or(script);
@@ -44,6 +56,14 @@ fn tokenize_with_display(script: &str, legacy_display: bool) -> Vec<Token> {
     let chars: Vec<char> = script.chars().collect();
     let mut roman_literal = false;
     for token in &mut tokens {
+        // 혼합 철자 iT는 백슬래시로 설정한 문자 표시 상태도 바꾸지 않는다.
+        if !legacy_display
+            && normalized.is_none()
+            && token.ty == TokenType::Command
+            && mixed_literal(&token.value)
+        {
+            token.ty = TokenType::Text;
+        }
         // 한컴의 백슬래시 문자 전환은 그룹 닫힘을 넘어 유지되며
         // 명시적 it에서 변수 글리프로 복귀한다. 일반 rm/it의 그룹
         // 스타일과 섞지 않고 각 문자 토큰에 표시 속성으로 전달한다.
