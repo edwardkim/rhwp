@@ -33,6 +33,7 @@ impl TypesetEngine {
             .as_deref()
             .or(input.fragment_row_heights)
             .unwrap_or(&input.prepared.cut_row_heights);
+        let nested_row_trims = continuation.nested_row_trims.clone();
         let straddle_row_relief = &input.start.straddle_row_relief;
         let straddle_page_bands = &input.start.straddle_page_bands;
         let caption_is_top = input.prepared.caption_is_top;
@@ -1579,6 +1580,9 @@ impl TypesetEngine {
                     straddle_page_bands: straddle_page_bands.clone(),
                     fragment_row_heights: fragment_rows.clone(),
                     fragment_block_frames: fragment_block_frames.clone(),
+                    nested_row_trims: crate::renderer::pagination::NestedRowTrims::boxed(
+                        &nested_row_trims,
+                    ),
                     end_row_owns_stored_frame: completed_empty_row_frame
                         || closed_carried_row
                         || stored_terminal_blank.is_some(),
@@ -2684,6 +2688,34 @@ impl TypesetEngine {
                 )
             })
             .map(|band| band.remaining_child_row);
+        // 이번 조각이 쪽 프레임에서 줄인 중첩 표 끝 행은 다음 조각의 병합 칸이 이어받는다.
+        let next_nested_row_trims = {
+            let drawn_end_row = end_row_height_override.map(|height| height - ledger_end_row_trim);
+            let row_box = |row: usize| {
+                drawn_end_row
+                    .filter(|_| row + 1 == end_row)
+                    .or_else(|| {
+                        fragment_rows
+                            .as_ref()
+                            .and_then(|rows| rows.get(row).copied())
+                    })
+                    .or_else(|| cut_row_h.get(row).copied())
+                    .unwrap_or(0.0)
+            };
+            let cell_box = |first: usize, end: usize| (first..end).map(row_box).sum::<f64>();
+            layout_engine.nested_row_trims_after_fragment(
+                row_geometry_table,
+                cursor_row,
+                end_row,
+                &continuation.start_cut,
+                start_cut_is_block,
+                &split_end_cut,
+                split_block_start.is_some(),
+                &cell_box,
+                &nested_row_trims,
+                styles,
+            )
+        };
         st.append_item(PageItem::PartialTable {
             para_index: para_idx,
             control_index: ctrl_idx,
@@ -2706,6 +2738,7 @@ impl TypesetEngine {
             straddle_page_bands: accepted_straddle_cells.clone(),
             fragment_row_heights: fragment_rows.clone(),
             fragment_block_frames: fragment_block_frames.clone(),
+            nested_row_trims: crate::renderer::pagination::NestedRowTrims::boxed(&nested_row_trims),
             // 걸침 칸·나뉜 행의 몫으로 쪽 끝 띠까지 수용한 끝 행 상자도 원본 프레임이다.
             // 배치는 이 상자를 끝 줄간격 접기로 다시 줄이지 않는다.
             end_row_owns_stored_frame: source_frame_band > 0.0
@@ -3560,6 +3593,7 @@ impl TypesetEngine {
                 page_end_band,
                 plain_cut_owns_blank_band,
             );
+        continuation.nested_row_trims = next_nested_row_trims;
         continuation.stored_block_frame = block_acceptance.and_then(|accepted| accepted.frame);
         continuation.advance(
             end_row,

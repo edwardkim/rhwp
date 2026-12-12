@@ -365,6 +365,7 @@ impl TypesetEngine {
                     straddle_page_bands,
                     fragment_row_heights,
                     fragment_block_frames,
+                    nested_row_trims,
                     end_row_owns_stored_frame,
                 } => lookup_local(*para_index).map(|l| PageItem::PartialTable {
                     para_index: l + 1,
@@ -384,6 +385,7 @@ impl TypesetEngine {
                     straddle_page_bands: straddle_page_bands.clone(),
                     fragment_row_heights: fragment_row_heights.clone(),
                     fragment_block_frames: fragment_block_frames.clone(),
+                    nested_row_trims: nested_row_trims.clone(),
                     end_row_owns_stored_frame: *end_row_owns_stored_frame,
                 }),
                 PageItem::Shape {

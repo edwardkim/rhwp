@@ -2518,10 +2518,27 @@ fn measure_scalar_advance<'a>(
             && chars[i] == '\u{2027}'
             && original_glyph_face.map(String::as_str) == Some("한양신명조"))
         .then_some(0.5);
+        // 한컴 2024 Print 는 한컴바탕(HFT 가 아닌 선언)의 낫표 「」 와 겹낫표형 괄호 【】 를
+        // 함초롬바탕 프로그램으로 그리고 그 전진(500/1000em)을 쓴다. 한컴 2020·2022 Print 는
+        // 같은 글자를 Haansoft Batang 의 1em 으로 그린다.
+        //  · `pdf/issue10187/pps_design_eval_guideline_comparison-2024.pdf`(Hwp 2024 13.0.0.564):
+        //    「」 48개가 `HCRBatang`, 13pt 에서 「 원점 286.2 → 다음 한글 294.9(8.7px = 0.5em).
+        //    굵은 9pt·자간 -10% 의 【 는 `HCRBatang-Bold` 로 90.5 → 95.9(0.5em × 0.9).
+        //    같은 문서의 한글·숫자는 `Haansoft Batang` 으로 남는다.
+        //  · 행정업무운영 편람: 2020·2022 Print 는 `Haansoft Batang` 1.0em,
+        //    `…편람(최종)-2024.pdf`(Hwp 2024 13.0.0.3622)는 `HCRBatang-Bold` 0.5em.
+        //  · 같은 PDF 6쪽 `자문․연구․용역` 의 한점 리더 ․ 도 `HCRBatang` 이고 13pt·자간 -5%
+        //    에서 233.0 → 237.8(289/1000em × 0.95)이다. Haansoft Batang 의 좁은 폭이 아니다.
+        // 저장 줄은 저장 당시 프로그램의 1em 으로 나눈 것이라 이 전진과 맞지 않는다
+        // (`stored_rows_hold_resupplied_glyph`).
+        let hancom2024_glyph_supplier = (latin.is_none() && hancom2024_resupplies_glyph(style, c))
+            .then(|| font_metrics_data::find_metric_decision("HCR Batang", measured_bold, false))
+            .flatten();
+        let glyph_supplier = hft_bullet_fallback.or(hancom2024_glyph_supplier);
         let original_glyph_em = implicit_symbol_em
             .or(saved_symbol_point_em)
             .or_else(|| {
-                hft_bullet_fallback.and_then(|supplier| {
+                glyph_supplier.and_then(|supplier| {
                     supplier
                         .metric
                         .get_width(c)
@@ -2590,12 +2607,12 @@ fn measure_scalar_advance<'a>(
                 em_fraction: Some(em),
                 width_source: if implicit_symbol_em.is_some() {
                     "implicitSymbolProgram"
-                } else if hft_bullet_fallback.is_some() {
+                } else if glyph_supplier.is_some() {
                     "metricGlyphFallback"
                 } else {
                     "measuredOriginalGlyph"
                 },
-                metric: hft_bullet_fallback,
+                metric: glyph_supplier,
                 character_match: "hit",
             }
         } else {
@@ -3614,6 +3631,35 @@ fn is_unicode_halfwidth_form(c: char) -> bool {
 /// 다만 휴먼명조·HY헤드라인M 에서는 한글이 전폭을 쓴다 (#6060). 메트릭 DB 의
 /// 「 폭은 두 계열 모두 `em_size` 이므로 일괄 반각 오버레이가 아니라 글꼴별로
 /// 갈라야 한다.
+/// 한컴 2024 Print 가 한컴바탕 선언에서 함초롬바탕으로 공급하는 것을 확인한 글리프
+/// (낫표 「」, 괄호 【】, 한점 리더 ․).
+pub(crate) fn is_hancom2024_hcr_supplied_glyph(c: char) -> bool {
+    matches!(
+        c,
+        '\u{2024}' | '\u{300C}' | '\u{300D}' | '\u{3010}' | '\u{3011}'
+    )
+}
+
+/// 이 글자 모양의 `c` 를 한컴 2024 Print 가 함초롬바탕으로 공급하는가 — 측정과 저장 줄
+/// 판정(`stored_rows_hold_resupplied_glyph`)이 같은 판정을 쓴다.
+pub(crate) fn hancom2024_resupplies_glyph(style: &TextStyle, c: char) -> bool {
+    if !is_hancom2024_hcr_supplied_glyph(c)
+        || !style.hangul2024_layout
+        || style.source_font_is_hft
+        || style.natural_program_metrics
+        || style.italic
+    {
+        return false;
+    }
+    let metric_family = style
+        .metric_font_family
+        .as_deref()
+        .unwrap_or(&style.font_family);
+    css_primary_face(crate::renderer::legacy_font_advances::measurement_face(
+        metric_family,
+    )) == "한컴바탕"
+}
+
 pub(crate) fn is_halfwidth_cjk_quote(c: char) -> bool {
     matches!(c, '\u{300C}' | '\u{300D}')
 }

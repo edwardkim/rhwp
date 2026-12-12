@@ -66,6 +66,10 @@ pub(crate) fn try_resolve_styles_for_document<S: storage::Storage>(
         .provenance
         .hancom_save_major
         .is_some_and(|major| major >= 11);
+    styles.stored_rows_before_hancom_2024 = document
+        .provenance
+        .hancom_save_major
+        .is_some_and(|major| (1..13).contains(&major));
     let compatibility = crate::model::document_compatibility::DocumentCompatibility::from_records(
         &document.doc_info,
     );
@@ -814,6 +818,7 @@ fn try_resolve_styles_with_variant<S: storage::Storage>(
         hangul2024_layout: false,
         modern_hft_triangle_advance: false,
         legacy_hft_symbol_point: false,
+        stored_rows_before_hancom_2024: false,
         native_pua_fonts: Default::default(),
         display_only_otf_slots: Default::default(),
         inferred_ttf_requires_selection: false,

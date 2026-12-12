@@ -46,6 +46,9 @@ pub(in crate::renderer::typeset) struct TableContinuationCursor {
     /// 다음 조각의 scan 과 paint 가 같은 행 높이 덜기(`straddle_page_band_relief`)를 쓴다.
     pub(in crate::renderer::typeset) straddle_page_bands:
         Vec<crate::renderer::pagination::StraddleCellCarry>,
+    /// 앞 조각이 쪽 프레임에서 줄인 중첩 표 끝 행. 다음 조각의 병합 칸이 이어받는다.
+    pub(in crate::renderer::typeset) nested_row_trims:
+        Vec<crate::renderer::pagination::NestedRowTrim>,
     /// Complete row boxes actually accepted in preceding stored fragments.
     /// Repeated headers and content cuts are separate owners.
     pub(in crate::renderer::typeset) accepted_row_boxes: Vec<Option<f64>>,
@@ -134,6 +137,7 @@ impl TableContinuationCursor {
         self.start_cut_is_block = false;
         self.start_row_height_override = None;
         self.straddle_page_bands.clear();
+        self.nested_row_trims.clear();
         self.stored_block_frame = None;
         self.pending_row_box = None;
         if emitted_fragment {

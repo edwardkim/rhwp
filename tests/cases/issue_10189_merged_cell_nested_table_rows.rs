@@ -1,7 +1,7 @@
 //! [#10189] 관계형·고정형 회귀 — 병합 칸 안의 중첩 표는 저장 개체 프레임이 닫는 행 경계에서
 //! 다음 쪽으로 이어지고, 쪽을 넘는 일반 행의 마지막 조각은 선언 높이의 남은 몫을 차지한다.
 //!
-//! 주석 갱신: 2026-12-12 KST, 새 파일.
+//! 주석 갱신: 2026-12-12 23:55 KST, 새 파일.
 //!
 //! 입력: `samples/issue10187/pps_design_eval_guideline_comparison.hwp` — 공개 문서 「조달청
 //! 건축설계용역 평가지침」 개정 신·구조문 대비표(HWP 5.0.2.5, 원본 그대로).
@@ -16,22 +16,24 @@
 //! 두 열 영역의 첫 줄을 뽑은 값이고, 두 열이 같다. 15쪽 괘선은 96DPI 에서 행 1 끝 680px,
 //! 본문 끝 712px(행 2 조각 32.4px)이다.
 //!
+//! - 행 14 칸(두 열)의 중첩 표 두 개(11×4, 쪽나눔 «행 단위», 바깥여백 141HU)는 행 경계에서
+//!   29~31쪽·34~36쪽으로 나뉜다. 한/글 2024 Print 의 비끝 조각은 칸 안쪽 아래 − 아래 바깥여백 −
+//!   100HU(96DPI 707.62px, 바깥 괘선 712.74px)에서 닫히고 그 선을 넘는 끝 행의 빈 띠를 버린다.
+//!   34·35쪽 괘선: 행 5 17005→16719HU, 같은 병합 칸(행 5–6, 42695HU)의 행 6 25690→25954HU,
+//!   행 7 17135→16851HU, 행 8 은 선언 16698HU 그대로(행 7–8 칸 33550HU < 행 합).
+//!
 //! 측정: 2026-12-12, `scripts/visual_sweep.py --silhouette-only --compat 2024 --dpi 96`(4열
 //! `silhouette_raw_match_percent`, 색상 경계 보정 전 2px 실루엣), 전체 39쪽 = PDF 39쪽.
-//! - Native 검사 쪽 15~27: 15=99.04 16=97.50 17=99.97 18=99.98 19=99.99 20=99.95 21=99.98
-//!   22=97.37 23=99.97 24=99.98 25=99.57 26=99.97 27=99.99. 전쪽 최저 89.67(1쪽).
-//! - fresh WASM 검사 쪽 15~27: 15=99.12 16=97.46 17=99.99 18=99.99 19=100.00 20=99.97 21=100.00
-//!   22=97.42 23=99.99 24=99.98 25=99.58 26=99.97 27=99.99, 28~38: 28=99.55 29=98.69 30=97.90
-//!   31=99.87 32=97.26 33=99.52 34=98.42 35=97.54 36=97.68 37=99.27 38=99.60. 전쪽 최저 89.24(1쪽).
-//!   Native·fresh WASM 수치는 6265b898bb(병합 칸 인증 범위 한정 뒤)에서 다시 쟀고 Native 는 그대로다.
+//! - Native 15~38쪽: 15=99.78 16=99.80 17=99.97 18=99.98 19=99.99 20=99.95 21=99.98 22=99.92
+//!   23=99.97 24=99.98 25=99.99 26=99.97 27=99.99 28=99.93 29=99.97 30=99.97 31=99.84 32=99.95
+//!   33=99.90 34=99.79 35=99.96 36=99.79 37=99.95 38=99.96. 전쪽 최저 98.23(39쪽).
+//! - fresh WASM 15~38쪽: 15=99.86 16=99.70 17=99.99 18=99.99 19=100.00 20=99.97 21=100.00
+//!   22=99.78 23=99.99 24=99.98 25=100.00 26=99.97 27=99.99 28=99.92 29=99.99 30=99.97 31=99.87
+//!   32=99.94 33=99.90 34=99.82 35=99.97 36=99.77 37=99.91 38=99.95. 전쪽 최저 98.27(39쪽).
 //! - 수정 전(이 PR 의 #10187 커밋) Native: 15=89.78 16=56.52 18=75.23 23=28.33 27=47.52, 27쪽
-//!   마지막 조각이 용지 아래로 507px 넘쳤다.
-//! - 블록 조각 28~38쪽(행 14~16): 한/글 2024 Print 는 조각을 모두 쪽 프레임 끝(96DPI 712px 괘선)에서
-//!   닫고, 37쪽 왼쪽 열은 행 14–15 병합 칸의 안여백 띠(282HU = 3.76px) 아래에서 행 16 칸을 연다.
-//!   Native 28=99.55 29=98.83 30=97.55 31=99.84 32=97.09 33=99.51 34=98.50 35=97.22 36=97.52
-//!   37=99.21 38=99.58. 수정 전 28=94.65 32=93.95 33=96.24 36=95.11 37=78.90 38=94.52.
-//! - 1쪽(89.67)은 한/글 2024 가 저장 줄을 다시 접는 줄(#10137)이라 90% 선행 조건 밖이다. 검사하지
-//!   않는다. 전체 쪽수도 고정하지 않는다.
+//!   마지막 조각이 용지 아래로 507px 넘쳤다. 중첩 표 쪽 프레임 수정 전(c50831cb3a) Native:
+//!   29=98.83 30=97.55 34=98.50 35=97.22.
+//! - 전체 쪽수는 고정하지 않는다.
 //! - 증거: `mydocs/pr/assets/issue_10187/` (Native·fresh WASM TSV, 대표 review·overlay).
 #![cfg(not(target_arch = "wasm32"))]
 
@@ -288,4 +290,160 @@ fn exhausted_span_cell_keeps_its_padding_band_before_the_next_row() {
             .any(|node| matches!(node.node_type, RenderNodeType::TextRun(_))),
         "띠에는 글자가 없다"
     );
+}
+
+const HU_PX: f64 = 96.0 / 7200.0;
+/// 행 14 칸의 중첩 표 두 개(문단 순서): 0 = 29~31쪽, 1 = 34~36쪽.
+const NESTED_PAGES: [(usize, u32); 2] = [(0, 29), (1, 34)];
+
+fn outer_model(core: &DocumentCore) -> &rhwp::model::table::Table {
+    core.document().sections[0].paragraphs[1]
+        .controls
+        .iter()
+        .find_map(|control| match control {
+            rhwp::model::control::Control::Table(table) => Some(table.as_ref()),
+            _ => None,
+        })
+        .expect("문단 1 의 표")
+}
+
+/// 바깥 행 14 열 `col` 칸의 `nth` 번째 중첩 표.
+fn nested_model(core: &DocumentCore, col: u16, nth: usize) -> &rhwp::model::table::Table {
+    outer_model(core)
+        .cells
+        .iter()
+        .find(|cell| cell.row == 14 && cell.col == col)
+        .expect("행 14 칸")
+        .paragraphs
+        .iter()
+        .flat_map(|para| para.controls.iter())
+        .filter_map(|control| match control {
+            rhwp::model::control::Control::Table(table) => Some(table.as_ref()),
+            _ => None,
+        })
+        .nth(nth)
+        .expect("행 14 칸의 중첩 표")
+}
+
+/// 쪽 `page` 의 바깥 행 14 열 `col` 칸 상자 `(위, 아래)` 와 그 안 중첩 표의 행 상자들.
+fn nested_fragment(
+    core: &DocumentCore,
+    page: u32,
+    col: u16,
+) -> ((f64, f64), (f64, f64), Vec<(u16, f64, f64)>) {
+    let tree = core.build_page_render_tree(page - 1).expect("렌더 트리");
+    let mut nodes = Vec::new();
+    walk(&tree.root, &mut nodes);
+    let table = outer_table(&nodes, page);
+    let cell = outer_cell(table, 14, col).unwrap_or_else(|| panic!("{page}쪽 행 14 열 {col}"));
+    let mut inner = Vec::new();
+    walk(cell, &mut inner);
+    let nested = inner
+        .iter()
+        .skip(1)
+        .find(|node| matches!(node.node_type, RenderNodeType::Table(_)))
+        .unwrap_or_else(|| panic!("{page}쪽 열 {col} 중첩 표"));
+    let rows = nested
+        .children
+        .iter()
+        .filter_map(|node| match &node.node_type {
+            RenderNodeType::TableCell(cell) if cell.row_span == 1 => {
+                Some((cell.row, node.bbox.y, node.bbox.y + node.bbox.height))
+            }
+            _ => None,
+        })
+        .collect();
+    (
+        (cell.bbox.y, cell.bbox.y + cell.bbox.height),
+        (nested.bbox.y, nested.bbox.y + nested.bbox.height),
+        rows,
+    )
+}
+
+fn row_box(rows: &[(u16, f64, f64)], row: u16) -> (f64, f64) {
+    rows.iter()
+        .filter(|(r, _, _)| *r == row)
+        .fold((f64::MAX, f64::MIN), |(top, bottom), (_, y0, y1)| {
+            (top.min(*y0), bottom.max(*y1))
+        })
+}
+
+/// 29·30·34·35쪽: 행 경계에서 다음 쪽으로 이어지는 중첩 표 조각은 부모 칸 안쪽 아래에서
+/// 표 아래 바깥여백과 조각 inset(100HU)을 뺀 자리에서 닫힌다(한/글 2024 Print 707.62px,
+/// 바깥 괘선 712.74px). 끝 행의 빈 띠는 그 선에서 잘린다.
+#[test]
+fn nested_row_fragment_closes_at_the_page_frame_inside_the_parent_cell() {
+    let core = core();
+    let pad_bottom = f64::from(outer_model(&core).padding.bottom) * HU_PX;
+    for (nth, first_page) in NESTED_PAGES {
+        for page in [first_page, first_page + 1] {
+            for col in 0..2 {
+                let child = nested_model(&core, col, nth);
+                let (cell, nested, rows) = nested_fragment(&core, page, col);
+                let expected =
+                    cell.1 - pad_bottom - (f64::from(child.outer_margin_bottom) + 100.0) * HU_PX;
+                assert!(
+                    (nested.1 - expected).abs() <= 0.5,
+                    "{page}쪽 열 {col} 중첩 표 조각 끝 {:.2} 은 쪽 프레임 {expected:.2} 이어야 한다",
+                    nested.1
+                );
+                let last = rows.iter().map(|(row, _, _)| *row).max().expect("중첩 행");
+                assert!(
+                    row_box(&rows, last).1 <= expected + 0.5,
+                    "{page}쪽 열 {col} 끝 행 {last} 은 쪽 프레임 안에서 닫힌다"
+                );
+            }
+        }
+    }
+}
+
+/// 병합 칸은 쪽을 넘어도 선언 높이를 지킨다. 앞 쪽이 쪽 프레임에서 줄인 행 5 의 몫은
+/// 같은 병합 칸의 행 6 이 이어받고(한/글 2024 Print: 행 5 17005→16719HU, 행 6 25690→25954HU),
+/// 행 합이 이미 선언 높이를 넘는 행 7–8 병합 칸의 행 8 은 선언 높이 그대로다.
+#[test]
+fn nested_span_cell_keeps_its_declared_height_across_the_page_frame() {
+    let core = core();
+    for (nth, first_page) in NESTED_PAGES {
+        for col in 0..2 {
+            let child = nested_model(&core, col, nth);
+            let declared = |row: u16, span: u16| {
+                child
+                    .cells
+                    .iter()
+                    .filter(|cell| cell.row == row && cell.row_span == span)
+                    .map(|cell| f64::from(cell.height) * HU_PX)
+                    .fold(0.0f64, f64::max)
+            };
+            let box_height = |page: u32, row: u16| {
+                let (_, _, rows) = nested_fragment(&core, page, col);
+                let (top, bottom) = row_box(&rows, row);
+                assert!(bottom > top, "{page}쪽 열 {col} 중첩 행 {row}");
+                bottom - top
+            };
+            let (row5, row6) = (box_height(first_page, 5), box_height(first_page + 1, 6));
+            assert!(
+                row5 + 2.0 < declared(5, 1),
+                "{first_page}쪽 열 {col} 행 5 상자 {row5:.2} 는 선언 {:.2} 보다 작게 닫힌다",
+                declared(5, 1)
+            );
+            assert!(
+                (row5 + row6 - declared(5, 2)).abs() <= 0.5,
+                "열 {col} 행 5–6 병합 칸 조각 합 {:.2} 은 선언 {:.2} 이다",
+                row5 + row6,
+                declared(5, 2)
+            );
+            let (row7, row8) = (box_height(first_page + 1, 7), box_height(first_page + 2, 8));
+            assert!(
+                row7 + row8 + 0.5 >= declared(7, 2),
+                "열 {col} 행 7–8 병합 칸 조각 합 {:.2} 은 선언 {:.2} 이상이다",
+                row7 + row8,
+                declared(7, 2)
+            );
+            assert!(
+                (row8 - declared(8, 1)).abs() <= 0.5,
+                "열 {col} 행 8 상자 {row8:.2} 는 선언 {:.2} 그대로다",
+                declared(8, 1)
+            );
+        }
+    }
 }

@@ -3533,6 +3533,7 @@ impl DocumentCore {
             straddle_page_bands,
             fragment_row_heights,
             fragment_block_frames,
+            nested_row_trims,
             end_row_owns_stored_frame,
         }) = col.items.first()
         else {
@@ -3762,6 +3763,9 @@ impl DocumentCore {
                     let mut measured = measured.clone();
                     measured.row_heights = rows.to_vec();
                     measured.fragment_block_frames = fragment_block_frames.clone();
+                    measured.nested_row_trims =
+                        crate::renderer::pagination::NestedRowTrims::slice(nested_row_trims)
+                            .to_vec();
                     measured
                 });
         let pt_mt = fragment_measurement.as_ref().or(pt_mt);

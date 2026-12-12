@@ -1,5 +1,6 @@
 //! 페이지 분할 표 레이아웃 (layout_partial_table)
 
+mod nested_row_trims;
 mod row_band;
 mod tail_alignment;
 
@@ -5551,6 +5552,7 @@ impl LayoutEngine {
                                             preserve_source_cut_origin: split
                                                 .preserve_source_cut_origin,
                                             terminal: split.terminal,
+                                            row_growth: split.row_growth.clone(),
                                             recursive_cut: split.recursive_cut.clone(),
                                         })
                                     } else if let Some(split) = nested_cursor_split.as_ref() {
@@ -5565,6 +5567,7 @@ impl LayoutEngine {
                                             preserve_source_cut_origin: split
                                                 .preserve_source_cut_origin,
                                             terminal: split.terminal,
+                                            row_growth: split.row_growth.clone(),
                                             recursive_cut: split.recursive_cut.clone(),
                                         })
                                     } else if let Some((row_lo, row_hi)) = nested_cut_rows {
@@ -5581,32 +5584,56 @@ impl LayoutEngine {
                                             styles,
                                             true,
                                         );
-                                        let ncs = hwpunit_to_px(
-                                            nested_table.cell_spacing as i32,
-                                            self.dpi,
-                                        );
                                         let start_row = row_lo.min(nrow);
                                         let end_row = row_hi.min(nrow).max(start_row);
-                                        let mut vis_h = 0.0;
-                                        for r in start_row..end_row {
-                                            vis_h += nrow_heights[r];
-                                            if r + 1 < end_row {
-                                                vis_h += ncs;
-                                            }
-                                        }
+                                        // 행 컷이 자식 행을 정한다. 비끝 조각의 상자는 부모 칸
+                                        // 조각 안의 쪽 프레임에서 닫히고, 앞 조각이 줄인 병합
+                                        // 칸의 몫은 이번 조각의 마지막 병합 행이 이어받는다.
+                                        let overlay = self.nested_table_takes_no_flow(cell, cp_idx, nested_table)
+                                            && crate::renderer::float_placement::nested_table_is_overlay(nested_table);
+                                        let page_band = self.nested_row_page_band(
+                                            nested_table,
+                                            &nrow_heights,
+                                            start_row,
+                                            end_row,
+                                            self.resolved_nested_header_height(
+                                                nested_table,
+                                                start_row,
+                                                styles,
+                                            ),
+                                            (!overlay).then(|| {
+                                                available_h
+                                                    - hwpunit_to_px(
+                                                        i32::from(nested_table.outer_margin_top),
+                                                        self.dpi,
+                                                    )
+                                            }),
+                                            measured_table.and_then(|measured| {
+                                                Self::incoming_nested_row_trim(
+                                                    &measured.nested_row_trims,
+                                                    cell_idx,
+                                                    cp_idx,
+                                                    start_row,
+                                                )
+                                            }),
+                                            styles,
+                                        );
+                                        let mut vis_h = page_band.visible_height;
                                         // The row cut assigns the child rows. Their visible
                                         // frame also reserves the child's outer margins inside
                                         // the physical fragment of the parent cell.
-                                        if self.nested_table_takes_no_flow(cell, cp_idx, nested_table)
-                                            && crate::renderer::float_placement::nested_table_is_overlay(nested_table)
-                                        {
+                                        if overlay {
                                             let margins = i32::from(nested_table.outer_margin_top)
                                                 + i32::from(nested_table.outer_margin_bottom);
-                                            vis_h = vis_h.min((available_h - hwpunit_to_px(margins, self.dpi)).max(0.0));
+                                            vis_h = vis_h.min(
+                                                (available_h - hwpunit_to_px(margins, self.dpi))
+                                                    .max(0.0),
+                                            );
                                         }
                                         Some(NestedTableSplit {
                                             start_row,
                                             end_row,
+                                            row_growth: page_band.row_growth,
                                             visible_height: vis_h,
                                             flow_height: vis_h,
                                             content_offset: 0.0,

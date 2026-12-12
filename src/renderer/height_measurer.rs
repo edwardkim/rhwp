@@ -973,6 +973,8 @@ pub struct MeasuredTable {
     pub baseline_declared_row_heights: Vec<f64>,
     /// 조각이 실제 수용한 물리 행 상자의 소유 범위. 원본 전체 측정은 비어 있다.
     pub fragment_block_frames: Vec<(usize, usize)>,
+    /// 앞 조각이 쪽 프레임에서 줄인 중첩 표 끝 행. 조각 배치만 채운다.
+    pub nested_row_trims: Vec<crate::renderer::pagination::NestedRowTrim>,
     /// 캡션 높이 (px)
     pub caption_height: f64,
     /// 셀 간격 (px)
@@ -997,7 +999,7 @@ pub struct MeasuredTable {
     /// 단일 행 블록이면 row_block_end[r] == r + 1.
     pub row_block_end: Vec<usize>,
 }
-crate::storage::clone_fields!(MeasuredTable, {para_index, control_index, unwrapped_table_depth, total_height, row_heights, row_frame_heights, baseline_row_heights, baseline_declared_row_heights, fragment_block_frames, caption_height, cell_spacing, cumulative_heights, repeat_header, has_header_cells, cells, page_break, row_block_start, row_block_end});
+crate::storage::clone_fields!(MeasuredTable, {para_index, control_index, unwrapped_table_depth, total_height, row_heights, row_frame_heights, baseline_row_heights, baseline_declared_row_heights, fragment_block_frames, nested_row_trims, caption_height, cell_spacing, cumulative_heights, repeat_header, has_header_cells, cells, page_break, row_block_start, row_block_end});
 
 /// 측정된 행 높이가 문서의 **행별 선언 높이**와 이미 일치하는가.
 ///
@@ -4380,6 +4382,7 @@ let body_height=match nested_body_heights
                 baseline_declared_row_heights: Vec::new(),
                 row_frame_heights: None,
                 fragment_block_frames: Vec::new(),
+                nested_row_trims: Vec::new(),
                 unwrapped_table_depth: 0,
                 caption_height: 0.0,
                 cell_spacing: 0.0,
@@ -6991,6 +6994,7 @@ let mut tables=p.controls.iter().filter_map(|c| match c{Control::Table(t)=>Some(
             baseline_declared_row_heights,
             row_frame_heights,
             fragment_block_frames: Vec::new(),
+            nested_row_trims: Vec::new(),
             unwrapped_table_depth: 0,
             caption_height,
             cell_spacing,
@@ -8255,6 +8259,7 @@ mod tests {
             baseline_declared_row_heights: Vec::new(),
             row_frame_heights: None,
             fragment_block_frames: Vec::new(),
+            nested_row_trims: Vec::new(),
             unwrapped_table_depth: 0,
             caption_height: 0.0,
             cell_spacing: 5.0,
@@ -8282,6 +8287,7 @@ mod tests {
             baseline_declared_row_heights: Vec::new(),
             row_frame_heights: None,
             fragment_block_frames: Vec::new(),
+            nested_row_trims: Vec::new(),
             unwrapped_table_depth: 0,
             caption_height: 0.0,
             cell_spacing: 5.0,
@@ -8316,6 +8322,7 @@ mod tests {
             baseline_declared_row_heights: Vec::new(),
             row_frame_heights: None,
             fragment_block_frames: Vec::new(),
+            nested_row_trims: Vec::new(),
             unwrapped_table_depth: 0,
             caption_height: 0.0,
             cell_spacing: 5.0,
@@ -8342,6 +8349,7 @@ mod tests {
             baseline_declared_row_heights: Vec::new(),
             row_frame_heights: None,
             fragment_block_frames: Vec::new(),
+            nested_row_trims: Vec::new(),
             unwrapped_table_depth: 0,
             caption_height: 0.0,
             cell_spacing: 5.0,
@@ -8379,6 +8387,7 @@ mod tests {
             baseline_declared_row_heights: Vec::new(),
             row_frame_heights: None,
             fragment_block_frames: Vec::new(),
+            nested_row_trims: Vec::new(),
             unwrapped_table_depth: 0,
             caption_height: 0.0,
             cell_spacing: 5.0,
@@ -8411,6 +8420,7 @@ mod tests {
             baseline_declared_row_heights: Vec::new(),
             row_frame_heights: None,
             fragment_block_frames: Vec::new(),
+            nested_row_trims: Vec::new(),
             unwrapped_table_depth: 0,
             caption_height: 0.0,
             cell_spacing: 0.0,
@@ -8437,6 +8447,7 @@ mod tests {
             baseline_declared_row_heights: Vec::new(),
             row_frame_heights: None,
             fragment_block_frames: Vec::new(),
+            nested_row_trims: Vec::new(),
             unwrapped_table_depth: 0,
             caption_height: 0.0,
             cell_spacing: 0.0,
@@ -8565,6 +8576,7 @@ mod tests {
             baseline_declared_row_heights: Vec::new(),
             row_frame_heights: None,
             fragment_block_frames: Vec::new(),
+            nested_row_trims: Vec::new(),
             unwrapped_table_depth: 0,
             caption_height: 0.0,
             cell_spacing: 5.0,
@@ -8602,6 +8614,7 @@ mod tests {
             baseline_declared_row_heights: Vec::new(),
             row_frame_heights: None,
             fragment_block_frames: Vec::new(),
+            nested_row_trims: Vec::new(),
             unwrapped_table_depth: 0,
             caption_height: 0.0,
             cell_spacing: 5.0,
@@ -8633,6 +8646,7 @@ mod tests {
             baseline_declared_row_heights: Vec::new(),
             row_frame_heights: None,
             fragment_block_frames: Vec::new(),
+            nested_row_trims: Vec::new(),
             unwrapped_table_depth: 0,
             caption_height: 0.0,
             cell_spacing: 0.0,
@@ -8670,6 +8684,7 @@ mod tests {
             baseline_declared_row_heights: Vec::new(),
             row_frame_heights: None,
             fragment_block_frames: Vec::new(),
+            nested_row_trims: Vec::new(),
             unwrapped_table_depth: 0,
             caption_height: 0.0,
             cell_spacing: 0.0,
@@ -8699,6 +8714,7 @@ mod tests {
             baseline_declared_row_heights: Vec::new(),
             row_frame_heights: None,
             fragment_block_frames: Vec::new(),
+            nested_row_trims: Vec::new(),
             unwrapped_table_depth: 0,
             caption_height: 0.0,
             cell_spacing: 0.0,

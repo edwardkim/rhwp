@@ -7,6 +7,7 @@ mod deferred_flow_units;
 mod empty_line_flow;
 mod nested_empty_line_flow;
 mod nested_header_frame;
+mod nested_row_page_band;
 mod plain_cell_flow;
 mod reflow_block_frames;
 mod reflow_external_cut;
@@ -1953,7 +1954,7 @@ pub(super) struct CellUnit {
     vis_end: usize,
     /// [Task #1073] 이 유닛이 중첩 표의 한 행을 표현하면 그 행 인덱스. 텍스트/일반 유닛은 None.
     /// 분할 행에서 컷 → `NestedTableSplit`(중첩행 범위) 매핑에 사용.
-    nested_row: Option<usize>,
+    pub(super) nested_row: Option<usize>,
     /// 같은 행 생산자가 계상한 호스트 공간. 자식 내용 컷의 물리 높이와 분리한다.
     nested_row_flow_edges: Option<reflowed_nested_row::NestedRowFlowEdges>,
     /// 이 유닛에서 실제로 잘릴 때만 다시 닫히는 자식 표의 아래 바깥여백.
@@ -2278,6 +2279,8 @@ pub(crate) struct NestedTableCut {
 pub(crate) struct NestedTableSplit {
     pub start_row: usize,
     pub end_row: usize,
+    /// 앞 조각이 쪽 프레임에서 줄인 몫을 이어받는 병합 칸의 마지막 행 `(행, 더할 높이)`.
+    pub row_growth: Vec<(usize, f64)>,
     /// 실제 표시할 높이 (마지막 행이 부분적으로 보일 때 전체 행 높이 대신 사용)
     pub visible_height: f64,
     /// 다음 셀 내용의 흐름 위치를 전진시킬 높이. 일반 split 에서는 visible_height 와 같고,
@@ -2373,6 +2376,7 @@ pub(crate) fn calc_nested_split_rows(
             force_source_start_cut: false,
             preserve_source_cut_origin: false,
             terminal: false,
+            row_growth: Vec::new(),
             recursive_cut: None,
         };
     }
@@ -2444,6 +2448,7 @@ pub(crate) fn calc_nested_split_rows(
         force_source_start_cut: false,
         preserve_source_cut_origin: false,
         terminal: false,
+        row_growth: Vec::new(),
         recursive_cut: None,
     }
 }
@@ -4689,6 +4694,13 @@ impl LayoutEngine {
             .flatten()
         {
             row_heights[..2].copy_from_slice(&prefix);
+        }
+        if let Some(split) = nested_split {
+            for (row, height) in &split.row_growth {
+                if let Some(slot) = row_heights.get_mut(*row) {
+                    *slot += *height;
+                }
+            }
         }
         if std::env::var("RHWP_DIAG_TAC").is_ok() {
             let decl: Vec<f64> = table
@@ -30427,6 +30439,7 @@ impl LayoutEngine {
                             force_source_start_cut: false,
                             preserve_source_cut_origin: false,
                             terminal: true,
+                            row_growth: Vec::new(),
                             recursive_cut: Some(NestedTableCut {
                                 start_row: rows.start_row,
                                 end_row: rows.end_row,
@@ -30513,6 +30526,7 @@ impl LayoutEngine {
             force_source_start_cut,
             preserve_source_cut_origin: native_short_terminal_child,
             terminal,
+            row_growth: Vec::new(),
             recursive_cut,
         })
     }
@@ -30700,6 +30714,7 @@ impl LayoutEngine {
             force_source_start_cut: false,
             preserve_source_cut_origin: false,
             terminal,
+            row_growth: Vec::new(),
             recursive_cut: Some(cut),
         })
     }
