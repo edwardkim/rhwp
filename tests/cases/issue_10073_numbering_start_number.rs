@@ -1,8 +1,9 @@
 //! [관계형·고정형] 번호 정의와 문단 간 번호 흐름, 재시작 값과 저장 보존을 검사한다.
-//! 주석 갱신 2026-12-13 04:50:41 KST. 직전 파일 변경 cc0a99630bf0db26dc1cc8fca4bb0340e499609e (2026-12-12 19:56:54 +09:00).
+//! 주석 갱신 2026-12-13 05:26:25 KST. 직전 파일 변경 93006e048208b8529c602ed7c5f59ccfce268104 (2026-12-13 04:51:17 +0900).
 //! 2026-12-13 한컴 2020 Print 대비 96dpi, 색상 경계 보정 전 2px 내용 실루엣.
-//! numbering-5024-start-26.hwp 전체 1쪽, 1쪽 및 전쪽 최저 Native 100.00%, fresh WASM 100.00%.
-//! 근거 mydocs/pr/assets/rionhwang0-20261213/comparison.tsv
+//! numbering-5024-start-26.hwp 전체 1쪽, 1쪽 및 전쪽 최저 Native 100.00%·fresh WASM 100.00%.
+//! caption_numbering.hwp 1·2·3쪽(전 3쪽) 최저 Native 100.00%·fresh WASM 100.00%.
+//! 근거 mydocs/pr/assets/rionhwang0-20261213/maintainer.tsv 및 같은 폴더의 print-receipts.json.
 //!
 //! [#10073] HWP 5.0.2.5 미만 `HWPTAG_NUMBERING` 의 시작 번호가 1로 덮어써지던 문제.
 //!
@@ -191,10 +192,12 @@ fn restart_only_changes_the_selected_level_until_its_parent_resumes() {
             .unwrap();
     }
     document.set_numbering_restart_native(0, 1, 2, 9).unwrap();
-    for hwpx in [true, false] {
-        document = reopen(&document, hwpx);
-        check_heads(&document, ["26.", "자.", "차.", "27."]);
-        check_restart(&document, 1, 2, 9);
+    for hwpx in [false, true] {
+        let reopened = reopen(&document, hwpx);
+        for saved in [&reopened, &reopen(&reopened, !hwpx)] {
+            check_heads(saved, ["26.", "자.", "차.", "27."]);
+            check_restart(saved, 1, 2, 9);
+        }
     }
 }
 
@@ -239,4 +242,180 @@ fn restart_retains_other_attributes_when_the_source_omits_start() {
         .as_deref()
         .unwrap()
         .contains("checkable='1'"));
+}
+
+mod list_flow {
+    use super::*;
+
+    use rhwp::renderer::render_tree::{RenderNode, RenderNodeType};
+
+    const FIXTURE: &str = "samples/issue10045/caption_numbering.hwp";
+
+    fn core() -> DocumentCore {
+        let bytes = std::fs::read(FIXTURE).unwrap_or_else(|error| panic!("{FIXTURE}: {error}"));
+        DocumentCore::from_bytes(&bytes).expect("fixture 를 연다")
+    }
+
+    fn collect_runs(node: &RenderNode, out: &mut Vec<String>) {
+        if let RenderNodeType::TextRun(run) = &node.node_type {
+            out.push(run.text.clone());
+        }
+        for child in &node.children {
+            collect_runs(child, out);
+        }
+    }
+
+    /// 쪽마다 그린 「〈표 2-N〉」 번호의 N (그린 순서).
+    fn painted_table_numbers(core: &DocumentCore) -> Vec<(u32, u32)> {
+        let mut out = Vec::new();
+        for page in 0..core.page_count() {
+            let tree = core.build_page_render_tree(page).expect("쪽 렌더 트리");
+            let mut runs = Vec::new();
+            collect_runs(&tree.root, &mut runs);
+            let text = runs.concat();
+            for (start, _) in text.match_indices("〈표 2-") {
+                let digits: String = text[start + "〈표 2-".len()..]
+                    .chars()
+                    .take_while(char::is_ascii_digit)
+                    .collect();
+                let number = digits
+                    .parse()
+                    .unwrap_or_else(|_| panic!("{page}쪽 번호를 읽지 못했다: {text}"));
+                out.push((page, number));
+            }
+        }
+        out
+    }
+
+    use rhwp::model::{control::Control, style::HeadType};
+
+    #[test]
+    fn restore_from_caption() {
+        let mut doc = core();
+        let numbers = |doc: &DocumentCore| {
+            painted_table_numbers(doc)
+                .into_iter()
+                .map(|(_, n)| n)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(numbers(&doc), [1, 2, 3]);
+        doc.set_numbering_restart_native(0, 11, 2, 9).unwrap();
+        assert_eq!(numbers(&doc), [1, 2, 9]);
+        doc.set_numbering_restart_native(0, 11, 0, 0).unwrap();
+        check_restart(&doc, 11, 0, 1);
+        assert_eq!(numbers(&doc), [1, 2, 3]);
+        for xml in [false, true] {
+            assert_eq!(numbers(&reopen(&doc, xml)), [1, 2, 3]);
+        }
+    }
+
+    #[test]
+    fn mutate_forward_captions() {
+        let mut doc = core();
+        let mut ir = doc.document().clone();
+        let first = ir.sections[0].paragraphs[11].clone();
+        ir.sections[0].paragraphs.insert(6, first);
+        doc.set_document(ir);
+        let next = doc.document().doc_info.numberings.len() as u16 + 1;
+        doc.set_numbering_restart_native(0, 6, 2, 9).unwrap();
+        let ir = doc.document();
+        let paras = &ir.sections[0].paragraphs;
+        for host in [7, 9] {
+            let caption = paras[host]
+                .controls
+                .iter()
+                .find_map(|control| match control {
+                    Control::Table(t) => t.caption.as_ref(),
+                    _ => None,
+                })
+                .unwrap();
+            let ps = caption.paragraphs[0].para_shape_id;
+            assert_eq!(ir.doc_info.para_shapes[usize::from(ps)].numbering_id, next);
+        }
+        assert_eq!(
+            ir.doc_info.para_shapes[usize::from(paras[12].para_shape_id)].numbering_id,
+            next
+        );
+    }
+
+    #[test]
+    fn mixed_outline_following_numbers() {
+        let mut doc = numbered_document();
+        let mut ir = doc.document().clone();
+        let ps = &mut ir.sections[0].paragraphs[2].para_shape_id;
+        let mut original = ir.doc_info.para_shapes[usize::from(*ps)].clone();
+        original.head_type = HeadType::Outline;
+        original.numbering_id = 0;
+        *ps = ir.doc_info.para_shapes.len() as u16;
+        ir.doc_info.para_shapes.push(original);
+        ir.sections[0].section_def.outline_numbering_id = 1;
+        doc.set_document(ir);
+        check_heads(&doc, ["26.", "27.", "28.", "29."]);
+        doc.set_numbering_restart_native(0, 1, 2, 9).unwrap();
+        check_heads(&doc, ["26.", "9.", "10.", "11."]);
+        doc.set_numbering_restart_native(0, 2, 2, 26).unwrap();
+        check_heads(&doc, ["26.", "9.", "26.", "27."]);
+        doc.set_numbering_restart_native(0, 2, 0, 0).unwrap();
+        check_heads(&doc, ["26.", "9.", "10.", "11."]);
+    }
+
+    #[test]
+    fn reject_missing_nonzero_definition() {
+        for kind in [HeadType::Outline, HeadType::Number] {
+            let mut doc = numbered_document();
+            let mut ir = doc.document().clone();
+            let ps = ir.sections[0].paragraphs[1].para_shape_id;
+            let num = ir.doc_info.numberings.len() as u16 + 1;
+            let s = &mut ir.doc_info.para_shapes[usize::from(ps)];
+            s.head_type = kind;
+            s.numbering_id = num;
+            doc.set_document(ir);
+            assert!(doc.set_numbering_restart_native(0, 1, 2, 9).is_err());
+            assert_eq!(doc.document().doc_info.numberings.len() as u16, num - 1);
+        }
+    }
+
+    #[test]
+    fn zero_outline_must_not_strip_numbered_paragraphs() {
+        let mut doc = numbered_document();
+        let mut ir = doc.document().clone();
+        ir.sections[0].section_def.outline_numbering_id = 0;
+        for idx in [0, 1] {
+            let ps = &mut ir.sections[0].paragraphs[idx].para_shape_id;
+            let mut original = ir.doc_info.para_shapes[usize::from(*ps)].clone();
+            original.head_type = HeadType::Outline;
+            original.numbering_id = idx as u16;
+            *ps = ir.doc_info.para_shapes.len() as u16;
+            ir.doc_info.para_shapes.push(original);
+        }
+        doc.set_document(ir);
+        let before: Vec<_> = doc.document().sections[0]
+            .paragraphs
+            .iter()
+            .map(|p| p.para_shape_id)
+            .collect();
+        assert!(doc.set_numbering_restart_native(0, 1, 0, 0).is_err());
+        let after: Vec<_> = doc.document().sections[0]
+            .paragraphs
+            .iter()
+            .map(|p| p.para_shape_id)
+            .collect();
+        assert_eq!(before, after);
+    }
+}
+
+#[test]
+fn missing_shape_outside_the_selection_cannot_gain_a_number() {
+    let mut doc = numbered_document();
+    let mut ir = doc.document().clone();
+    let missing = ir.doc_info.para_shapes.len() as u16;
+    let before = ir.doc_info.numberings.len();
+    ir.sections[0].paragraphs[0].para_shape_id = missing;
+    doc.set_document(ir);
+    assert!(doc.set_numbering_restart_native(0, 1, 2, 9).is_err());
+    assert_eq!(
+        doc.document().doc_info.para_shapes.len(),
+        usize::from(missing)
+    );
+    assert_eq!(doc.document().doc_info.numberings.len(), before);
 }

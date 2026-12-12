@@ -4249,6 +4249,7 @@ mod nested_table_origin;
 mod note_reference;
 pub(crate) use note_reference::note_reference_advance;
 mod note_separator;
+pub(crate) mod numbering_flow;
 mod paragraph_border;
 mod paragraph_layout;
 mod picture_border;
