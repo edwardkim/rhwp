@@ -47,6 +47,11 @@
       "format": "cases-v1"
     },
     {
+      "path": "mydocs/pr/assets/institution-088/print-receipts.json",
+      "sha256": "04764012130ba69837c428cfa413553b22d799595301740c43d29773a593a354",
+      "format": "cases-v1"
+    },
+    {
       "path": "mydocs/pr/assets/hyunmyungjanelee_20261112/mcp-print-reference/receipts.json",
       "sha256": "d520d543931cbc4f6163761e379328d36dbe08dedb54b9cfba620d673ac8980b",
       "format": "cases-v1"
