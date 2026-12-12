@@ -437,9 +437,11 @@ impl TypesetEngine {
                             .iter()
                             .map(|entry| match entry {
                                 super::replay_slots::Placed::Kept { index, version, .. } => {
-                                    (*index, Some(*version))
+                                    (*index, *index, Some(*version))
                                 }
-                                super::replay_slots::Placed::Once { index, .. } => (*index, None),
+                                super::replay_slots::Placed::Once { index, .. } => {
+                                    (*index, *index, None)
+                                }
                             })
                             .collect(),
                     )

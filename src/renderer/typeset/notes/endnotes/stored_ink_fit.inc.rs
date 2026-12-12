@@ -399,6 +399,7 @@ impl TypesetEngine {
             }
         };
         let extra_local = extra_item.and_then(&remap);
+        let candidate_count = usize::from(extra_local.is_some());
         let local_items: Vec<PageItem> = st
             .current_items
             .iter()
@@ -521,17 +522,72 @@ impl TypesetEngine {
                 .filter_map(|(para, start)| to_local(*para).map(|local| (local, *start)))
                 .collect(),
         };
-        let scratch = crate::renderer::layout::LayoutEngine::new(self.dpi);
-        self.prime_section_cell_context(&scratch);
-        // 렌더 셋업과 같은 출처 프로필·정규화를 싣는다. 프로필이 기본값이면 HWP3 변환본의
-        // 수식 줄 들여쓰기 배율이 두 배가 되어 이어지는 수식 줄이 좁아지고 한 줄 더 꺾인다.
-        scratch.set_layout_profile(st.profile);
-        scratch.set_hwp3_origin_flow_spacing_before(st.profile.hwp3_origin_flow_spacing_before());
-        scratch.set_render_normalization_overlay(std::sync::Arc::clone(&self.render_normalization));
+        let new_scratch = || {
+            let scratch = crate::renderer::layout::LayoutEngine::new(self.dpi);
+            self.prime_section_cell_context(&scratch);
+            // 렌더 셋업과 같은 출처 프로필·정규화를 싣는다. 프로필이 기본값이면 HWP3 변환본의
+            // 수식 줄 들여쓰기 배율이 두 배가 되어 이어지는 수식 줄이 좁아지고 한 줄 더 꺾인다.
+            scratch.set_layout_profile(st.profile);
+            scratch
+                .set_hwp3_origin_flow_spacing_before(st.profile.hwp3_origin_flow_spacing_before());
+            scratch.set_render_normalization_overlay(std::sync::Arc::clone(
+                &self.render_normalization,
+            ));
+            scratch
+        };
+        let margins = (
+            st.endnote_separator_above_hu,
+            st.endnote_between_notes_hu,
+            st.endnote_separator_below_hu,
+        );
+        // [#10177] 앞 재생에서 이어 갈 수 있는지 볼 입력. 배치 엔진에 주는 값을 전부 적는다.
+        let resume_mode = crate::diagnostics::replay_resume::mode();
+        let resume_inputs = (resume_mode != crate::diagnostics::replay_resume::Mode::Off).then(|| {
+            super::replay_resume::ReplayInputs::of_extent(
+                &local_items,
+                &placements,
+                &col_area,
+                &(
+                    (paragraphs.as_ptr() as usize, paragraphs.len()),
+                    std::ptr::from_ref(styles) as usize,
+                    (self.dpi.to_bits(), st.profile),
+                    std::sync::Arc::as_ptr(&self.render_normalization) as usize,
+                    self.section_column_spacing_hu.get(),
+                    margins,
+                    (st.current_start_height.to_bits(), st.section_index),
+                ),
+                source_base,
+                local_placed.len() + 1,
+                local_placed
+                    .iter()
+                    .enumerate()
+                    .map(|(local, (global, version, _))| (local + 1, *global, Some(*version)))
+                    .collect(),
+            )
+        });
+        let scratch = new_scratch();
+        let mut resume_store = self.endnote_extent_replay_resume.take();
+        let restore = resume_inputs
+            .as_ref()
+            .and_then(|inputs| resume_store.usable(inputs, &local_sources));
+        let resumed_at = restore.map(|point| point.item_ordinal);
+        let mut resume = crate::renderer::layout::ColumnResume {
+            restore,
+            // 후보를 뺀 자리에 남긴다. 이어 간 자리와 같으면 남겨 둔 상태를 그대로 둔다.
+            capture_at: super::replay_resume::capture_position(
+                local_items.len() - candidate_count,
+            )
+            .filter(|position| resume_inputs.is_some() && Some(*position) != resumed_at),
+            captured: None,
+        };
+        // 검증 모드는 같은 입력으로 처음부터 한 번 더 놓는다.
+        let whole_inputs = (resumed_at.is_some()
+            && resume_mode == crate::diagnostics::replay_resume::Mode::Check)
+            .then(|| (local_items.clone(), placements.clone()));
         let mut slots = self.endnote_replay_slots.take();
         let (bottom, ink_bottom) =
             slots.replay_local(paragraphs, &local_placed, styles, |a3_paras, a3_composed| {
-                scratch.measure_endnote_column_extent(
+                let measured = scratch.measure_endnote_column_extent(
                     local_items,
                     a3_paras,
                     a3_composed,
@@ -539,17 +595,49 @@ impl TypesetEngine {
                     &col_area,
                     st.current_start_height,
                     st.section_index,
-                    (
-                        st.endnote_separator_above_hu,
-                        st.endnote_between_notes_hu,
-                        st.endnote_separator_below_hu,
-                    ),
+                    margins,
                     (source_base, &local_sources),
                     placements,
                     &[],
-                )
+                    resume_inputs.is_some().then_some(&mut resume),
+                );
+                if let Some((items, placements)) = whole_inputs {
+                    let whole = new_scratch().measure_endnote_column_extent(
+                        items.clone(),
+                        a3_paras,
+                        a3_composed,
+                        styles,
+                        &col_area,
+                        st.current_start_height,
+                        st.section_index,
+                        margins,
+                        (source_base, &local_sources),
+                        placements,
+                        &[],
+                        None,
+                    );
+                    let bits = |(bottom, ink): (f64, Option<f64>)| {
+                        (bottom.to_bits(), ink.map(f64::to_bits))
+                    };
+                    assert!(
+                        bits(measured) == bits(whole),
+                        "미주 잉크 범위 재생: 이어 간 결과가 처음부터 놓은 결과와 다르다. \
+                         이어 간 자리 {resumed_at:?}, 항목 {}개, 이어 간 결과 {measured:?}, \
+                         처음부터 {whole:?}, 항목 {items:?}",
+                        items.len(),
+                    );
+                }
+                measured
             });
         self.endnote_replay_slots.replace(slots);
+        if let Some(skipped) = resumed_at {
+            crate::diagnostics::perf_counters::record_endnote_extent_replay_resume(skipped);
+        }
+        let captured = resume.captured.take();
+        if let (Some(inputs), Some(point)) = (resume_inputs, captured) {
+            resume_store.store_only(inputs, local_sources, point);
+        }
+        self.endnote_extent_replay_resume.replace(resume_store);
         if ssot_debug {
             eprintln!(
                 "EN_COLSIM start_h={:.1} avail={:.1} items={} bottom={:.1} ink={:?}",

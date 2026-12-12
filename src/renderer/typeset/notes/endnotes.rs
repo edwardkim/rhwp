@@ -63,6 +63,7 @@ impl TypesetEngine {
             // 재생 자리의 빈 구성은 이 구역의 스타일로 만든 것이어야 한다.
             self.endnote_replay_slots.take();
             self.endnote_replay_resume.take();
+            self.endnote_extent_replay_resume.take();
             st.begin_endnote_paragraphs(paragraphs.len());
             let endnote_refs: Vec<EndnoteRef> = st.endnotes.clone();
             // 미주는 문서 본문과 마지막 쪽 각주의 실제 점유 뒤에 시작한다.
