@@ -2191,9 +2191,9 @@ fn measure_scalar_advance<'a>(
         .flatten();
     let ratio = latin.map_or(ratio, |l| if l.ratio > 0.0 { l.ratio } else { 1.0 });
     let letter_spacing = latin.map_or(style.letter_spacing, |l| l.letter_spacing);
-    // 한컴 Print에서 휴먼명조와 HCI Poppy 첨자의 자간은 축소된 글자
-    // 전진폭을 기준으로 한다. 예를 들어 15pt 본문 위의 9.6pt 휴먼명조
-    // 음절은 자간 -14%에서 11px 전진한다. 본문 공백 계약은 유지한다.
+    // 한컴 Print는 휴먼명조·HCI Poppy·한양중고딕 HFT 위첨자의 자간에
+    // 축소된 크기를 적용한다. 치유농업 시행계획 6쪽의 숫자와 화살표도
+    // 이 크기를 써야 독립 Print의 전진과 일치한다. 첨자 공백은 본문 em을 유지한다.
     let letter_spacing = if style.script_metrics
         == super::super::script_metrics::ScriptMetricsContract::Hangul2024
         && style.superscript
@@ -2208,7 +2208,7 @@ fn measure_scalar_advance<'a>(
                 .unwrap_or_else(|| css_primary_face(
                     latin.map_or(&style.font_family, |slot| { &slot.font_family })
                 )),
-            "휴먼명조" | "HumanMyeongJo" | "HCI Poppy"
+            "휴먼명조" | "HumanMyeongJo" | "HCI Poppy" | "한양중고딕"
         ) {
         style.script_font_size(letter_spacing)
     } else {
@@ -2639,9 +2639,20 @@ fn measure_scalar_advance<'a>(
             && !style.hft_fullwidth_dot
             && !style.source_font_is_hft
         {
+            let explicit_glyph_primary = style
+                .glyph_fallback_advance_explicit
+                .then(|| css_primary_face(display_family));
+            let allow_ttf_source_fallback = source_ttf
+                && !style.italic
+                && (explicit_glyph_primary.is_none() || style.metric_font_family.is_some());
             if let Some(metric) = embedded.metric.and_then(|primary| {
-                font_metrics_data::verified_missing_glyph_supplier(primary.metric, c)
-                    .and_then(|face| font_metrics_data::find_metric_decision(face, false, false))
+                font_metrics_data::verified_missing_glyph_supplier(
+                    primary.metric,
+                    c,
+                    allow_ttf_source_fallback,
+                    explicit_glyph_primary,
+                )
+                .and_then(|face| font_metrics_data::find_metric_decision(face, false, false))
             }) {
                 if let Some(width) = metric.metric.get_width(c) {
                     embedded = EmbeddedWidthDecision {
@@ -2901,10 +2912,9 @@ fn measure_scalar_advance<'a>(
                 embedded.metric,
                 embedded.character_match,
             )
-        // 한글 슬롯의 결측 한점 리더는 전각 대체 기호로 전진한다. 휴먼명조
-        // TrueType에도 U+2024가 없으며 한컴 Print는 별도 Type3 전각 기호를 쓴다.
-        // HFT 여부로 제한하면 같은 결측을 반각으로 좁힌다. 위의 실제 폭 hit와
-        // 영문 슬롯은 보존하며, 폭 표가 없는 미확인 글꼴까지 일반화하지 않는다.
+        // 원본 기호 슬롯의 한점 리더 공급자를 확인하지 못하면 전각 호환 폭을 쓴다.
+        // 한양신명조 HFT의 Type3 전각 인쇄와 확인된 TrueType 공급자의 전진은
+        // 원본 기호 슬롯 및 위의 글리프 공급 결과로 구분한다.
         } else if cluster_len[i] > 1
             // U+3000 is an ideographic (fullwidth) space. A missing glyph
             // metric must not turn it into an ASCII half-space: PDF lowering
