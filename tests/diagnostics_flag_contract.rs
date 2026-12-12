@@ -1,6 +1,6 @@
-//! [#3884 G1·G2·G3] 자기서술 밖 진단 명령(bench·dump·diag)의 플래그·실패 계약.
+//! [#3884 G1·G2·G3] 진단 명령(bench·dump·diag)의 플래그·실패 계약.
 //!
-//! 이 셋은 capabilities 에 `flags`·`json` 을 선언하지 않는 명령이라 드리프트 가드의
+//! 과거 세 명령은 capabilities 에 `flags`·`json` 을 선언하지 않는 명령이라 드리프트 가드의
 //! 시야 밖에 있었고, 그 사각에서 두 가지가 자랐다:
 //!
 //! - **미지 플래그 침묵 무시** — `--json` 을 붙여도 사람용 텍스트가 exit 0 으로
@@ -65,11 +65,10 @@ fn assert_rejects(args: &[&str], flag: &str) {
 // ── bench ────────────────────────────────────────────────────────────────
 
 #[test]
-fn bench_rejects_json_flag_with_silent_stdout() {
-    // [G1 의 대표 증상] --json 이 "실패한 파일"이 되어 exit 1 + 반쪽 표 518 B 가
-    // stdout 으로 새던 자리다. 이제 문서를 열기 전에 사용법 오류로 끊는다.
+fn bench_rejects_misspelled_json_flag_with_silent_stdout() {
+    // #10231에서 지원하는 --json과 비슷한 오타도 파일로 취급하지 않는다.
     let s = sample();
-    assert_rejects(&["bench", s.to_str().unwrap(), "--json"], "--json");
+    assert_rejects(&["bench", s.to_str().unwrap(), "--jsonx"], "--jsonx");
 }
 
 #[test]
