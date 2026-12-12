@@ -51,6 +51,7 @@ pub(crate) fn stored_plain_opening_row_frame(table: &Table) -> Option<StoredOpen
     // 병합 없는 표의 마지막 행은 종전처럼 후보에서 제외한다.
     let candidates = if has_spans { count } else { count - 1 };
     for last in 0..candidates {
+        let before = prefix;
         prefix += i64::from(rows[last]);
         if last > 0 {
             prefix += i64::from(table.cell_spacing);
@@ -67,43 +68,69 @@ pub(crate) fn stored_plain_opening_row_frame(table: &Table) -> Option<StoredOpen
         if closing <= 0 {
             return None;
         }
-        rows[last] = closing;
-        for cell in table
-            .cells
-            .iter()
-            .filter(|cell| usize::from(cell.row) <= last)
-        {
-            let top = usize::from(cell.row);
-            let end = top + usize::from(cell.row_span.max(1));
-            // 닫는 경계를 가로지르는 병합 칸의 상자는 경계 앞뒤를 함께 소유한다.
-            if end > last + 1 {
-                return None;
-            }
-            let ink = if has_spans {
-                stored_line_owned_cell_ink_height(cell)?
-            } else {
-                stored_plain_cell_ink_height(cell)?
-            };
-            let padding = cell.effective_padding(&table.padding);
-            let frame = rows[top..end]
-                .iter()
-                .map(|row| i64::from(*row))
-                .sum::<i64>()
-                + table.inner_cell_spacing_hu(end - top);
-            if padding.top < 0
-                || padding.bottom < 0
-                || i64::from(ink) + i64::from(padding.top) + i64::from(padding.bottom) > frame
-            {
-                return None;
-            }
+        let mut closed = rows.clone();
+        closed[last] = closing;
+        if cells_fit_stored_rows(table, &closed, last + 1, has_spans) {
+            closed.truncate(last + 1);
+            return Some(StoredOpeningRowFrame {
+                row_heights: closed,
+                end_row: last + 1,
+            });
         }
-        rows.truncate(last + 1);
+        // 닫는 행의 칸이 남은 띠에 들어가지 않으면 그 행은 다음 조각에서 시작하고, 첫 조각은
+        // 앞 행 경계와 빈 띠로 닫힌다. 병합 칸 선언의 잉여를 끝 행에 더한 높이로는 저장 개체
+        // 상자에 들어가지 않으므로, 앞 행들은 원래 행 높이를 쓴다(조달청 설계 평가지침 대비표
+        // 33쪽 개정안 열: 개체 34383HU = 행 0~2 34073HU + 310HU, 한/글 2024 Print 는 행 2 를
+        // 3482HU 로 그리고 쪽 프레임 안에서 닫는다).
+        if !has_spans || last == 0 {
+            return None;
+        }
+        let band = i32::try_from(i64::from(table.common.height) - before).ok()?;
+        let mut opened = rows.clone();
+        opened[last - 1] = opened[last - 1].checked_add(band)?;
+        if !cells_fit_stored_rows(table, &opened, last, true) {
+            return None;
+        }
+        opened.truncate(last);
         return Some(StoredOpeningRowFrame {
-            row_heights: rows,
-            end_row: last + 1,
+            row_heights: opened,
+            end_row: last,
         });
     }
     None
+}
+
+/// `end` 행 앞의 칸이 모두 그 경계 안에서 끝나고, 저장 줄 잉크와 안여백이 걸친 행 합에 든다.
+fn cells_fit_stored_rows(table: &Table, rows: &[i32], end: usize, has_spans: bool) -> bool {
+    table
+        .cells
+        .iter()
+        .filter(|cell| usize::from(cell.row) < end)
+        .all(|cell| {
+            let top = usize::from(cell.row);
+            let bottom = top + usize::from(cell.row_span.max(1));
+            // 닫는 경계를 가로지르는 병합 칸의 상자는 경계 앞뒤를 함께 소유한다.
+            if bottom > end {
+                return false;
+            }
+            let ink = if has_spans {
+                stored_line_owned_cell_ink_height(cell)
+            } else {
+                stored_plain_cell_ink_height(cell)
+            };
+            let Some(ink) = ink else {
+                return false;
+            };
+            let padding = cell.effective_padding(&table.padding);
+            let frame = rows[top..bottom]
+                .iter()
+                .map(|row| i64::from(*row))
+                .sum::<i64>()
+                + table.inner_cell_spacing_hu(bottom - top);
+            padding.top >= 0
+                && padding.bottom >= 0
+                && i64::from(ink) + i64::from(padding.top) + i64::from(padding.bottom) <= frame
+        })
 }
 
 /// 저장 줄 상자가 높이를 품는 개체만 가진 칸의 잉크 끝.

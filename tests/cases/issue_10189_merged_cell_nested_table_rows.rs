@@ -19,11 +19,16 @@
 //! 측정: 2026-12-12, `scripts/visual_sweep.py --silhouette-only --compat 2024 --dpi 96`(4열
 //! `silhouette_raw_match_percent`, 색상 경계 보정 전 2px 실루엣), 전체 39쪽 = PDF 39쪽.
 //! - Native 검사 쪽 15~27: 15=99.04 16=97.50 17=99.97 18=99.98 19=99.99 20=99.95 21=99.98
-//!   22=97.37 23=99.97 24=99.98 25=99.57 26=99.97 27=99.99. 전쪽 최저 78.90(37쪽).
+//!   22=97.37 23=99.97 24=99.98 25=99.57 26=99.97 27=99.99. 전쪽 최저 89.67(1쪽).
 //! - fresh WASM 검사 쪽 15~27: PR 본문의 TSV 로 기록한다(이 주석 작성 시점에는 Native 만 쟀다).
 //! - 수정 전(이 PR 의 #10187 커밋) Native: 15=89.78 16=56.52 18=75.23 23=28.33 27=47.52, 27쪽
 //!   마지막 조각이 용지 아래로 507px 넘쳤다.
-//! - 1쪽(89.67)·37쪽(78.90)은 90% 선행 조건 밖이라 검사하지 않는다. 전체 쪽수도 고정하지 않는다.
+//! - 블록 조각 28~38쪽(행 14~16): 한/글 2024 Print 는 조각을 모두 쪽 프레임 끝(96DPI 712px 괘선)에서
+//!   닫고, 37쪽 왼쪽 열은 행 14–15 병합 칸의 안여백 띠(282HU = 3.76px) 아래에서 행 16 칸을 연다.
+//!   Native 28=99.55 29=98.83 30=97.55 31=99.84 32=97.09 33=99.51 34=98.50 35=97.22 36=97.52
+//!   37=99.21 38=99.58. 수정 전 28=94.65 32=93.95 33=96.24 36=95.11 37=78.90 38=94.52.
+//! - 1쪽(89.67)은 한/글 2024 가 저장 줄을 다시 접는 줄(#10137)이라 90% 선행 조건 밖이다. 검사하지
+//!   않는다. 전체 쪽수도 고정하지 않는다.
 //! - 증거: `mydocs/pr/assets/issue_10187/` (Native·fresh WASM TSV, 대표 review·overlay).
 #![cfg(not(target_arch = "wasm32"))]
 
@@ -174,5 +179,110 @@ fn page_27_last_fragment_stays_inside_the_page() {
     assert!(
         cell_text(&core, 28, MERGED_ROW, 0).is_none(),
         "28쪽에 병합 칸 조각이 남았다"
+    );
+}
+
+fn outer_table<'a>(nodes: &[&'a RenderNode], page: u32) -> &'a RenderNode {
+    nodes
+        .iter()
+        .find(|node| matches!(node.node_type, RenderNodeType::Table(_)))
+        .copied()
+        .unwrap_or_else(|| panic!("{page}쪽 바깥 표"))
+}
+
+fn outer_cell<'a>(table: &'a RenderNode, row: u16, col: u16) -> Option<&'a RenderNode> {
+    table.children.iter().find(|node| {
+        matches!(&node.node_type, RenderNodeType::TableCell(cell)
+            if cell.row == row && cell.col == col)
+    })
+}
+
+/// 28~38쪽: 행 14~16 블록의 조각은 행 1 의 중간 쪽(2쪽)과 같은 원본 쪽 프레임 끝에서 닫힌다.
+#[test]
+fn span_block_fragments_close_at_the_page_frame_of_ordinary_row_pages() {
+    let core = core();
+    let bottom = |page: u32| {
+        let tree = core.build_page_render_tree(page - 1).expect("렌더 트리");
+        let mut nodes = Vec::new();
+        walk(&tree.root, &mut nodes);
+        let table = outer_table(&nodes, page);
+        table.bbox.y + table.bbox.height
+    };
+    // 2쪽은 행 1 이 저장 되감김으로 쪽 프레임 한 장을 차지하는 쪽이다(#10187 검사 대상).
+    let frame_bottom = bottom(2);
+    for page in 28..=38 {
+        let actual = bottom(page);
+        assert!(
+            (actual - frame_bottom).abs() <= 0.5,
+            "{page}쪽 표 조각 끝 {actual:.2} 은 쪽 프레임 끝 {frame_bottom:.2} 과 같아야 한다"
+        );
+    }
+}
+
+/// 37쪽: 36쪽에서 내용을 다 쓴 행 14–15 병합 칸은 행 15 에 위·아래 안여백 띠만 남기고,
+/// 행 16 칸은 그 띠 아래에서, 행 15–16 병합 칸은 조각 머리에서 시작한다.
+#[test]
+fn exhausted_span_cell_keeps_its_padding_band_before_the_next_row() {
+    let core = core();
+    let table_model = core.document().sections[0].paragraphs[1]
+        .controls
+        .iter()
+        .find_map(|control| match control {
+            rhwp::model::control::Control::Table(table) => Some(table),
+            _ => None,
+        })
+        .expect("문단 1 의 표");
+    let source = table_model
+        .cells
+        .iter()
+        .find(|cell| cell.row == 14 && cell.col == 0)
+        .expect("행 14 열 0 칸");
+    assert_eq!(source.row_span, 2, "행 14–15 병합 칸");
+    // 띠 높이는 저장 칸 높이에서 온다: 행 15–16 칸 − 행 16 칸 = 282HU(이 표의 위·아래 안여백 합).
+    let stored = |row: u16, col: u16| {
+        table_model
+            .cells
+            .iter()
+            .find(|cell| cell.row == row && cell.col == col)
+            .map(|cell| cell.height as i32)
+            .expect("저장 칸")
+    };
+    let band_hu = stored(15, 1) - stored(16, 0);
+    assert_eq!(
+        band_hu,
+        i32::from(table_model.padding.top) + i32::from(table_model.padding.bottom),
+        "저장 높이 차 = 표 안여백 띠"
+    );
+    let band = f64::from(band_hu) * 96.0 / 7200.0;
+
+    let tree = core.build_page_render_tree(36).expect("렌더 트리");
+    let mut nodes = Vec::new();
+    walk(&tree.root, &mut nodes);
+    let table = outer_table(&nodes, 37);
+    let tail = outer_cell(table, 14, 0).expect("37쪽 행 14–15 병합 칸 조각");
+    let next = outer_cell(table, 16, 0).expect("37쪽 행 16 칸");
+    let right = outer_cell(table, 15, 1).expect("37쪽 행 15–16 병합 칸");
+    assert!(
+        (tail.bbox.height - band).abs() <= 0.5,
+        "병합 칸 조각 높이 {:.2} 는 안여백 띠 {band:.2} 여야 한다",
+        tail.bbox.height
+    );
+    assert!(
+        (tail.bbox.y - right.bbox.y).abs() <= 0.5,
+        "띠와 오른쪽 병합 칸은 조각 머리에서 함께 시작한다"
+    );
+    assert!(
+        (next.bbox.y - (tail.bbox.y + tail.bbox.height)).abs() <= 0.5,
+        "행 16 칸 {:.2} 은 띠 끝 {:.2} 에서 시작해야 한다",
+        next.bbox.y,
+        tail.bbox.y + tail.bbox.height
+    );
+    let mut tail_nodes = Vec::new();
+    walk(tail, &mut tail_nodes);
+    assert!(
+        !tail_nodes
+            .iter()
+            .any(|node| matches!(node.node_type, RenderNodeType::TextRun(_))),
+        "띠에는 글자가 없다"
     );
 }
