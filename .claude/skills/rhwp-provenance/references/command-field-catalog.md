@@ -25,7 +25,7 @@
 | 특수-표면 | 이미지·차이 키·배치 합집합처럼 한눈에 안 보이는 통로 |
 | 엔진-전용 | 지도가 빈 목록을 선언한다. 그래도 표지 키는 있어야 한다 |
 
-이 카탈로그가 다루는 명령 수: **67**.
+이 카탈로그는 명령 **68개**를 다룬다.
 
 ## 1. `info`
 
@@ -3165,6 +3165,19 @@ PDF의 전체 또는 선택한 쪽을 HWPX/HWP로 저장한다. `pdf-import` 활
 
 - `fixtures/command-untrusted-fields.json` → `commands["import-pdf"]`
 - `fixtures/forbidden-prompt-slots.json` — 자리별 거부 규칙
+
+---
+
+## 68. `bench`
+
+`bench --json`은 문서 본문이나 렌더 결과를 내보내지 않는다.
+출처 표지는 `untrustedContent: false`와 `untrustedFields: []`다.
+
+| 필드 | 분류 | 소비 경계 |
+| --- | --- | --- |
+| `samples[].source` | C | 입력 경로 또는 지정한 폴더에서 찾은 파일 경로다. 파일명은 데이터로 취급한다. |
+| `samples[].timings`·`work` | R | 같은 환경과 입력에서 단계별 중앙값과 회차별 작업량을 대조한다. |
+| `samples[].unavailable` | R | 미측정 사유다. 해당 단계의 `null`을 0ms로 계산하지 않는다. |
 
 ---
 
