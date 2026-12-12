@@ -988,10 +988,21 @@ impl LayoutFrame {
 
         metrics.vertical_pos = self.top;
         let row_index = self.rows.len();
+        // 새로 만든 글자 줄은 테두리를 포함한 점유 끝에서 전진한다.
+        // 기존 저장 줄의 원점·간격은 저장된 물리 상자가 소유한다.
+        let occupied_height = if metrics.text_height > metrics.line_height
+            && segments
+                .iter()
+                .all(|s| s.source_tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0)
+        {
+            metrics.text_height
+        } else {
+            metrics.line_height
+        };
         storage.push(&mut self.rows, PhysicalRow { metrics, segments })?;
         self.top = self
             .top
-            .saturating_add(metrics.line_height)
+            .saturating_add(occupied_height)
             .saturating_add(metrics.line_spacing);
         // A carved interval belongs only to the row just committed. Requiring
         // a new carve prevents a caller from advancing this frame twice with

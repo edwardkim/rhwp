@@ -4874,6 +4874,108 @@ fn apply_inline_control_frame_height(metrics: &mut FrameRowMetrics, height_hwp: 
     }
 }
 
+/// 글자 테두리가 점유하는 위·아래 두께는 글자 크기에 따른 간격의 기준이다.
+/// 인쇄 장치 격자에 맞춰 그리는 펜 폭과 구별한다. 한컴 저장 줄에서
+/// 10pt의 text_height는 상하 실선 0.10mm일 때 1056, 0.12mm일 때 1066이다.
+/// 확인하지 않은 선 조합·호환 모드의 줄 계산은 유지한다.
+pub(super) fn bordered_char_extent_px(
+    style: &crate::renderer::style_resolver::ResolvedCharStyle,
+    styles: &ResolvedStyleSet,
+    spacing: LineSpacingType,
+    dpi: f64,
+) -> Option<f64> {
+    let edge = character_border_edge_hu(style, styles, spacing)?;
+    Some(style.font_size + hwpunit_to_px(2 * edge, dpi))
+}
+
+/// 위·아래가 같은 단일 실선일 때 한쪽의 점유 두께다.
+pub(super) fn character_border_edge_hu(
+    style: &crate::renderer::style_resolver::ResolvedCharStyle,
+    styles: &ResolvedStyleSet,
+    spacing: LineSpacingType,
+) -> Option<i32> {
+    use crate::model::style::BorderLineType;
+    if spacing != LineSpacingType::Percent
+        || styles.word_compat_target
+        || styles.hwp3_variant
+        || style.font_size <= 0.0
+    {
+        return None;
+    }
+    let index = usize::from(style.border_fill_id.checked_sub(1)?);
+    let [_, _, top, bottom] = &styles.border_styles.get(index)?.borders;
+    if top.line_type != BorderLineType::Solid
+        || bottom.line_type != BorderLineType::Solid
+        || top.width != bottom.width
+    {
+        return None;
+    }
+    match top.width {
+        0 => Some(28),
+        1 => Some(33),
+        _ => None,
+    }
+}
+
+/// 인라인 개체 없는 빈 문단도 끝 표지의 글자 모양을 가진다.
+/// 저장 줄이 없을 때만 측정·배치·재조판에 같은 점유 높이와 간격을 공급한다.
+pub(crate) fn unstored_bordered_empty_row(
+    para: &Paragraph,
+    styles: &ResolvedStyleSet,
+    dpi: f64,
+) -> Option<FrameRowMetrics> {
+    if !para.text.is_empty() {
+        return None;
+    }
+    unstored_bordered_char_frame(para, styles, dpi)
+}
+
+/// 단일 글자 모양의 일반 줄과 빈 문단 끝 표지는 같은 상하 글자 테두리를 갖는다.
+/// 명목 높이와 기준선은 그대로 두고 글자 상자와 비율 간격에만 점유를 싣는다.
+/// 저장한 줄의 간격이나 다른 글자·개체가 함께 점유하는 줄은 덮어쓰지 않는다.
+fn unstored_bordered_char_frame(
+    para: &Paragraph,
+    styles: &ResolvedStyleSet,
+    dpi: f64,
+) -> Option<FrameRowMetrics> {
+    if !para.controls.is_empty()
+        || para.char_count == 0
+        || para.source_line_seg_vertical_pos.is_some()
+        || (!para.text.is_empty()
+            && (para.char_shapes.len() != 1
+                || !crate::renderer::para_has_no_stored_line_segs(para)))
+    {
+        return None;
+    }
+    let ps = styles.para_styles.get(para.para_shape_id as usize)?;
+    let id = para
+        .char_shape_id_at(0)
+        .or_else(|| para.char_shapes.first().map(|s| s.char_shape_id))?;
+    let style = styles.char_styles.get(id as usize)?;
+    let extent = bordered_char_extent_px(style, styles, ps.line_spacing_type, dpi)?;
+    let mut frame = frame_metrics_for_line(
+        style.font_size,
+        style.font_size,
+        ps.line_spacing_type,
+        ps.line_spacing,
+        dpi,
+    );
+    frame.text_height = font_size_to_line_height(extent, dpi);
+    frame.line_spacing = compute_line_spacing_hwp(
+        ps.line_spacing_type,
+        ps.line_spacing,
+        frame.text_height,
+        dpi,
+    );
+    match para.line_segs.as_slice() {
+        [] => Some(frame),
+        [row] if row.text_height == frame.text_height && row.line_spacing == frame.line_spacing => {
+            Some(frame)
+        }
+        _ => None,
+    }
+}
+
 pub(crate) fn frame_metrics_for_line(
     max_font_size: f64,
     fallback_font_size: f64,
@@ -5841,8 +5943,18 @@ fn try_layout_paragraph_in_frame_impl<S: Storage>(
                         metrics.text_height = metrics.line_height;
                     }
                 }
-                if metrics.line_height != candidate_height {
-                    candidate_height = metrics.line_height;
+                // 줄 나눔이 끝난 단일 물리 줄에서만 문단 전체의 단일 서식을 쓴다.
+                if cursor.finished && start_char == 0 && frame.row_count() == first_row {
+                    if let Some(bordered) = unstored_bordered_char_frame(para, styles, dpi) {
+                        if bordered.line_height == metrics.line_height {
+                            metrics.text_height = bordered.text_height;
+                            metrics.line_spacing = bordered.line_spacing;
+                        }
+                    }
+                }
+                let occupied_height = metrics.line_height.max(metrics.text_height);
+                if occupied_height != candidate_height {
+                    candidate_height = occupied_height;
                     continue;
                 }
 
@@ -7204,6 +7316,11 @@ fn try_reflow_line_segs_impl<S: Storage>(
             let font_size = word_compat_line_font_size(para, styles, ls_type, 0..0, true)
                 .map_or(font_size, |scaled| font_size.max(scaled));
             let mut seg = make_line_seg(0, font_size);
+            if let Some(frame) = unstored_bordered_empty_row(para, styles, dpi) {
+                // 글자 크기와 기준선은 원래 값이다. 글자 영역과 간격에만 테두리가 참여한다.
+                seg.text_height = frame.text_height;
+                seg.line_spacing = frame.line_spacing;
+            }
             if let Some(template) = orig.as_ref() {
                 seg.vertical_pos = template.vertical_pos;
                 // 폭0인 빈 floating table 호스트는 개체 앵커다. 본문 글줄의
@@ -7632,6 +7749,14 @@ fn try_reflow_line_segs_impl<S: Storage>(
         )
         .map_or(fs, |scaled| fs.max(scaled));
         let mut text_seg = make_line_seg(utf16_start, fs);
+        if preserved_prefix_len == 0 && line_breaks.len() == 1 {
+            if let Some(bordered) = unstored_bordered_char_frame(para, styles, dpi) {
+                if bordered.line_height == text_seg.line_height {
+                    text_seg.text_height = bordered.text_height;
+                    text_seg.line_spacing = bordered.line_spacing;
+                }
+            }
+        }
         if line_idx + 1 == line_breaks.len() {
             let extra =
                 word_compat_last_line_extra_px(para, styles, ls_type, lb.start_idx..lb.end_idx);
@@ -7895,22 +8020,7 @@ pub(crate) fn recalculate_section_vpos_with_start(
         px_to_hwpunit(spacing_after + spacing_before, dpi)
     };
 
-    // 줄 전진량 — 로드 경로와 동일한 TAC th-관례. saturating: 조작 파일의 극단
-    // spacing/좌표로 i32 가 넘치지 않게 한다 (release wasm 은 overflow-check 가
-    // 없어 무음 랩 → 전 문단 오판으로 이어진다).
-    let seg_advance = |ls: &LineSeg| -> i32 {
-        let height = if ls.line_height > ls.text_height && ls.text_height > 0 {
-            ls.text_height
-        } else {
-            ls.line_height
-        };
-        height.saturating_add(ls.line_spacing)
-    };
-    let seg_end = |p: &Paragraph| -> Option<i32> {
-        p.line_segs
-            .last()
-            .map(|ls| ls.vertical_pos.saturating_add(seg_advance(ls)))
-    };
+    let seg_end = paragraph_flow_end;
     let is_ignored = |pi: usize| {
         ignore_reset_range
             .as_ref()
@@ -8060,6 +8170,7 @@ pub(crate) fn recalculate_section_vpos_with_start(
         let mut tail_delta = delta;
         if delta != 0 {
             let mut saved_line_end = None;
+            let text_only = paragraphs[pi].controls.is_empty();
             for seg in &mut paragraphs[pi].line_segs {
                 // [#9593] 바뀌지 않은 문단이 여러 쪽에 걸치면 첫 쪽의 이동량만
                 // 전달한다. 다음 저장 쪽의 줄과 그 뒤 문단은 별도 원점을 쓴다.
@@ -8071,7 +8182,10 @@ pub(crate) fn recalculate_section_vpos_with_start(
                     tail_delta = 0;
                     break;
                 }
-                saved_line_end = Some(seg.vertical_pos.saturating_add(seg_advance(seg)));
+                saved_line_end = Some(
+                    seg.vertical_pos
+                        .saturating_add(line_flow_advance_hu(seg, text_only)),
+                );
                 seg.vertical_pos = seg.vertical_pos.saturating_add(delta);
             }
         }
@@ -8108,14 +8222,21 @@ pub(crate) fn recalculate_section_vpos_with_start(
 /// 좌표를 복원할 수 없다.
 pub(crate) fn paragraph_flow_end(para: &Paragraph) -> Option<i32> {
     para.line_segs.last().map(|ls| {
-        let height = if ls.line_height > ls.text_height && ls.text_height > 0 {
-            ls.text_height
-        } else {
-            ls.line_height
-        };
         ls.vertical_pos
-            .saturating_add(height.saturating_add(ls.line_spacing))
+            .saturating_add(line_flow_advance_hu(ls, para.controls.is_empty()))
     })
+}
+
+/// 로드와 편집의 문단 간 전진. TAC 줄은 lh에 개체 높이가 들어가면 기존 th를 쓴다.
+/// 합성 일반 글자 줄은 위아래 테두리까지 이미 센 텍스트 점유를 한 번만 전진한다.
+pub(crate) fn line_flow_advance_hu(seg: &LineSeg, text_only: bool) -> i32 {
+    let composed_text = text_only && seg.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0;
+    let height = if seg.text_height > 0 && (seg.line_height > seg.text_height || composed_text) {
+        seg.text_height
+    } else {
+        seg.line_height
+    };
+    height.saturating_add(seg.line_spacing)
 }
 
 /// font_size(px)를 LineSeg의 line_height(HWPUNIT)로 변환한다.
