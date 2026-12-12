@@ -102,6 +102,10 @@ hwp5rb	inner-table-01.hwp	sections[].paragraphs[].controls[].cells[].list_header
 hwp5rb	issue-986-receipt.hwp	sections[].paragraphs[].controls[].cells[].list_header_width_ref	240
 hwp5rb	issue10032/stale_body_width_lines.hwp	sections[].paragraphs[].controls[].section_def.raw_ctrl_extra.len	1
 hwp5rb	issue10032/stale_body_width_lines.hwp	sections[].section_def.raw_ctrl_extra.len	1
+hwp5rb	issue10217/moneylending_ad_guide_2007.hwp	sections[].paragraphs[].controls[].img_dim[]	10
+hwp5rb	issue10217/moneylending_ad_guide_2007.hwp	sections[].paragraphs[].controls[].raw_picture_extra.len	5
+hwp5rb	issue10217/moneylending_ad_guide_2007.hwp	sections[].paragraphs[].controls[].section_def.raw_ctrl_extra.len	1
+hwp5rb	issue10217/moneylending_ad_guide_2007.hwp	sections[].section_def.raw_ctrl_extra.len	1
 hwp5rb	issue1510_coanchored_float_tables.hwp	sections[].paragraphs[].controls[].cells[].list_header_width_ref	9
 hwp5rb	issue1510_coanchored_float_tables.hwp	sections[].paragraphs[].controls[].cells[].paragraphs[].raw_header_extra.len	9
 hwp5rb	issue1510_coanchored_float_tables.hwp	sections[].paragraphs[].controls[].cells[].raw_list_extra.len	9

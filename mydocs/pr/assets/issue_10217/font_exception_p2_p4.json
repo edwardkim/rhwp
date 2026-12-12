@@ -1,0 +1,14 @@
+{
+  "source_sha": "11c8babe915a59a32d0cb812d3ed4d1daafd79ae",
+  "hwp_sha256": "4097c248a5426236ecb6d151c944b65add13a0f6b0f86ef455b50dce54e4c50a",
+  "pdf_sha256": "638481d33f61ba0df8fc0efa738af44e3841e14d521a08cfde9f87eeef0d733d",
+  "affected_pages": [2, 4],
+  "pdf_fonts": ["한/글 2020 Print PDF 의 본문은 한양신명조·휴먼고딕·한양중고딕 HFT 글꼴이 Type3(T3·T5·T6·T9~T12)로 들어 있다(pdffonts). 같은 쪽의 굴림·바탕·새굴림은 CID TrueType"],
+  "rhwp_fonts": ["rhwp SVG 의 font-family 첫 항목은 한양신명조(380 run)·휴먼고딕(49)·HY중고딕(24)이고, HFT 프로그램이 없어 바탕 계열·맑은 고딕 계열 대체 글꼴로 그린다(export-svg 4쪽)"],
+  "font_supply_attempts": ["RHWP_FONT_PATH=kopub 디렉터리와 사용자 글꼴 폴더(87개, H2·HY TrueType 포함), WASM 은 같은 두 경로를 --font-path 로 공급. HFT 원본(한양신명조·휴먼고딕)은 TrueType/OpenType 파일로 존재하지 않아 공급할 수 없다"],
+  "unresolvable_reason": "한양신명조·휴먼고딕은 한컴 전용 HFT 형식이라 rhwp 의 글꼴 공급 경로(TrueType/OpenType)로 같은 글리프를 넣을 수 없고, 한컴 Print 도 이를 Type3 로 내보낸다",
+  "geometry_review_evidence": "2쪽 목차 표 외곽선·각 줄 시작·쪽번호 점선 끝, 4쪽 본문 줄 시작과 광고 예시 상자 괘선이 PDF 와 같은 좌표다(overlay 확대). 차이는 글자 모양과 줄을 따라 누적되는 글자 폭뿐이며 수정 전후 값이 같다",
+  "font_issue_unresolvable": true,
+  "layout_geometry_matched": true,
+  "page_count_matched": true
+}
