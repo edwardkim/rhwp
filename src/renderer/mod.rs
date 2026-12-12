@@ -2137,6 +2137,21 @@ pub(crate) fn cell_paragraph_has_only_text_metadata(
     para.controls.iter().all(cell_control_is_text_metadata)
 }
 
+/// 저장 줄 프레임을 그대로 소유하는 셀 문단인가.
+///
+/// 텍스트 메타데이터에 더해 글자 겹침(`tcps`, HWP 표 152)도 허용한다. 글자 겹침은 본문 글자
+/// 한 칸을 차지하는 인라인 글자여서 그 높이·폭이 이미 저장 LINE_SEG 의 줄 상자에 들어 있고,
+/// 별도 개체 프레임이나 흐름 밀어내기를 만들지 않는다. 폭이 0 인 표식만 가리는
+/// [`cell_paragraph_has_only_text_metadata`] 와 달리 폭 계산에는 쓰지 않는다.
+pub(crate) fn cell_paragraph_keeps_stored_line_frame(
+    para: &crate::model::paragraph::Paragraph,
+) -> bool {
+    para.controls.iter().all(|control| {
+        cell_control_is_text_metadata(control)
+            || matches!(control, crate::model::control::Control::CharOverlap(_))
+    })
+}
+
 /// Stored cell starts already express their lead in the saved frame. Reflow
 /// starts have no such frame and own the paragraph's declared before-space.
 /// Later paragraphs own that space in both paths.

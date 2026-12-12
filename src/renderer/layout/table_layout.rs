@@ -22587,7 +22587,8 @@ impl LayoutEngine {
                     && stored_text_paragraphs_share_vpos_frame(cell, styles, self.dpi)));
         if !stored(last)
             || !stored(first)
-            || !closing_para.controls.is_empty()
+            // 글자 겹침처럼 줄 상자 안의 한 글자 칸만 차지하는 컨트롤은 저장 줄 상자를 바꾸지 않는다.
+            || !crate::renderer::cell_paragraph_keeps_stored_line_frame(closing_para)
             || last.vertical_pos < 0
             || (!progressing_source_boundary
                 && first.vertical_pos != 0

@@ -107,3 +107,7 @@ issue9698/tac_table_after_decoration.hwp	1
 # #10019 issue-docs #243 프랜차이즈 조사(한컴 2024 Print 20쪽, Native/fresh WASM 전쪽 최저 97.93): 3쪽 pi=31 TAC 목차 표가
 # 저장 크기 47907×209930HU(740.6mm, 줄 lh 210212)로 용지 아래를 넘는다. 한컴 PDF 도 같은 쪽 한 장에 보이는 부분만 인쇄(3쪽 raw 99.93). 수정 전(devel eada9623a7)과 같은 1건.
 issue10019_franchise_survey.hwp	1
+# #10187 신규 공개 표본(신구대비표, 한/글 2024 Print 39쪽): 27쪽 행 2~13 병합 칸 중첩 표의 마지막 조각이
+# 본문 아래로 넘친다 — 한컴은 넘치지 않는 **미해결 결함 #10189**(병합 칸 중첩 표를 문단 단위로만 나눔). 수정 전(devel a2b3f55d36, 41쪽)과
+# 수정 후(39쪽) 모두 off-canvas 1건(507.2px)으로 같다. #10189 해결 시 제거한다.
+issue10187/pps_design_eval_guideline_comparison.hwp	1
