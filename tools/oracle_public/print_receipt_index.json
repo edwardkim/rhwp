@@ -22,6 +22,11 @@
       "format": "mcp-print-references-v1"
     },
     {
+      "path": "mydocs/pr/assets/institution-089/print-receipts.json",
+      "sha256": "61838cd8f30e57e14d0ca394855e87f7409e4f1a76c6de8e3c1922f11188be56",
+      "format": "cases-v1"
+    },
+    {
       "path": "mydocs/pr/assets/valign-fixtures-print/receipts.json",
       "sha256": "b41b5ffb6a1b46751b91ee40bf4745207b04b8288b2b559b8748f6755aa1e0b0",
       "format": "cases-v1"
