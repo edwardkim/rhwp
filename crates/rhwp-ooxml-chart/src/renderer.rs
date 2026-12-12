@@ -5,8 +5,8 @@
 //! - **콤보 차트** (bar + line) 및 **이중 Y축** 지원
 
 use super::{
-    AxisPos, BarGrouping, LegendPos, OfPieInfo, OfPieType, OoxmlAxis, OoxmlChart, OoxmlChartType,
-    OoxmlSeries, SeriesMarker, TickMark, View3D,
+    AxisKind, AxisPos, BarGrouping, LegendPos, OfPieInfo, OfPieType, OoxmlAxis, OoxmlChart,
+    OoxmlChartType, OoxmlSeries, SeriesMarker, TickMark, View3D,
 };
 
 use super::LineSpec;
@@ -302,6 +302,42 @@ fn format_grid_value(v: f64, format_code: Option<&str>, percent: bool, decimal: 
     }
 }
 
+/// 값축 표시 단위(`c:dispUnits`)를 계열 값과 축 범위에 미리 적용한 사본.
+///
+/// 한컴은 `hundredMillions` 값축의 막대 값 254,267,546 을 2.5 로, 축 `max=500000000` 을 5 로
+/// 그린다 — 눈금 라벨과 데이터 레이블이 모두 나눈 값이다. 축 하나에 묶인 단일 값축 차트만
+/// 대상으로 한다 (이중 축·분산형은 계열↔축 대응이 둘 이상이라 종전대로 둔다).
+fn chart_in_display_units(chart: &OoxmlChart) -> Option<OoxmlChart> {
+    if chart.has_secondary_axis
+        || matches!(
+            chart.chart_type,
+            OoxmlChartType::Scatter | OoxmlChartType::Pie | OoxmlChartType::Unknown
+        )
+    {
+        return None;
+    }
+    let mut value_axes = chart.axes.iter().filter(|a| a.kind == AxisKind::Value);
+    let axis = value_axes.next()?;
+    if value_axes.next().is_some() {
+        return None;
+    }
+    let unit = axis
+        .display_unit
+        .filter(|u| u.is_finite() && *u > 0.0 && (*u - 1.0).abs() > f64::EPSILON)?;
+    let mut scaled = chart.clone();
+    for ser in &mut scaled.series {
+        for v in &mut ser.values {
+            *v /= unit;
+        }
+    }
+    for ax in scaled.axes.iter_mut().filter(|a| a.kind == AxisKind::Value) {
+        ax.minimum = ax.minimum.map(|v| v / unit);
+        ax.maximum = ax.maximum.map(|v| v / unit);
+        ax.display_unit = None;
+    }
+    Some(scaled)
+}
+
 /// 차트 전체를 SVG 조각으로 렌더
 pub fn render_chart_svg(chart: &OoxmlChart, x: f64, y: f64, w: f64, h: f64) -> String {
     render_chart_svg_with_text_measure(chart, x, y, w, h, &|text, font, _| {
@@ -321,6 +357,14 @@ pub fn render_chart_svg_with_text_measure(
     if chart.series.is_empty() || chart.chart_type == OoxmlChartType::Unknown {
         return render_fallback(chart, x, y, w, h);
     }
+    let scaled;
+    let chart = match chart_in_display_units(chart) {
+        Some(c) => {
+            scaled = c;
+            &scaled
+        }
+        None => chart,
+    };
 
     let frame_line = match chart.chart_line {
         LineSpec::Unspecified => hancom_default::FRAME_LINE,
@@ -2564,6 +2608,56 @@ fn render_legend_right(svg: &mut String, chart: &OoxmlChart, x: f64, y: f64, h: 
 mod tests {
     use super::*;
     use crate::ScatterStyle;
+
+    /// 값축 표시 단위(`hundredMillions`)는 눈금 라벨·데이터 레이블을 1e8 로 나눠 그린다.
+    #[test]
+    fn test_display_unit_scales_axis_and_labels() {
+        let chart = OoxmlChart {
+            chart_type: OoxmlChartType::Bar,
+            series: vec![OoxmlSeries {
+                name: "수입".into(),
+                values: vec![153_176_344.0],
+                series_type: OoxmlChartType::Bar,
+                show_values: true,
+                ..Default::default()
+            }],
+            categories: vec!["동시취득".into()],
+            // 데이터 레이블은 누적 막대 경로가 그린다 (한컴 원본 차트도 stacked).
+            grouping: BarGrouping::Stacked,
+            axes: vec![
+                OoxmlAxis {
+                    kind: AxisKind::Category,
+                    pos: AxisPos::Left,
+                    ..Default::default()
+                },
+                OoxmlAxis {
+                    kind: AxisKind::Value,
+                    pos: AxisPos::Bottom,
+                    major_gridlines: true,
+                    maximum: Some(500_000_000.0),
+                    display_unit: Some(1e8),
+                    ..Default::default()
+                },
+            ],
+            ..Default::default()
+        };
+        let svg = render_chart_svg(&chart, 0.0, 0.0, 400.0, 200.0);
+        assert!(
+            !svg.contains("100000000"),
+            "원값 눈금 라벨이 남으면 안 됨: {svg}"
+        );
+        assert!(svg.contains(">5</text>"), "축 최대 5(=5억/1억) 라벨: {svg}");
+        assert!(
+            svg.contains(">1.53</text>"),
+            "데이터 레이블은 나눈 값: {svg}"
+        );
+
+        // 단위가 없으면 종전대로 원값을 그린다.
+        let mut raw = chart.clone();
+        raw.axes[1].display_unit = None;
+        let raw_svg = render_chart_svg(&raw, 0.0, 0.0, 400.0, 200.0);
+        assert!(raw_svg.contains("153176344"));
+    }
 
     #[test]
     fn test_render_empty_chart() {
