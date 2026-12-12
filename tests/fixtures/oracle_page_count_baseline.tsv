@@ -950,3 +950,11 @@ samples/issue9763_square_offset/square-offset-2174.hwp	1	1
 samples/topbottom_photo_rows/topbottom-photo-rows.hwp	2	2
 # 검증한 과거 경로: pdf/issue9702/topbottom-photo-rows-2024.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
 samples/topbottom_photo_rows/topbottom-photo-rows.hwpx	2	2
+
+# New public institution fixtures. Independent Windows Hancom 2020 1-up Print.
+samples/hwp/korean-public-institutions/nifs-fisheries-climate-2024-script-free.hwp	4	4
+samples/hwp/korean-public-institutions/seoul-south-program-form-2026-script-free.hwp	3	3
+samples/hwp/korean-public-institutions/seoul-west-delegation-rules-2023-script-free.hwp	6	6
+samples/hwpx/korean-public-institutions/kmcc-meeting-results-2026.hwpx	2	2
+samples/hwpx/korean-public-institutions/mogef-family-announcement-2026.hwpx	4	4
+samples/hwpx/korean-public-institutions/nas-agricultural-environment-2025.hwpx	4	4
