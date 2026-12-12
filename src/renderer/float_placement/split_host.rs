@@ -31,8 +31,10 @@ impl ParagraphFloatPlacement {
         table_height: f64,
         dpi: f64,
     ) -> Option<Self> {
-        let position = Self::text_tail_control_position(para, control_index)
-            .or_else(|| Self::text_head_control_position(para, control_index))?;
+        let edge_position = Self::text_tail_control_position(para, control_index)
+            .or_else(|| Self::text_head_control_position(para, control_index));
+        let position =
+            edge_position.or_else(|| Self::computed_inner_control_position(para, control_index))?;
         let text_len = para.text.chars().count();
         if !dpi.is_finite()
             || dpi <= 0.0
@@ -66,15 +68,27 @@ impl ParagraphFloatPlacement {
         if prefix_lines == 0 && offset <= 0.0 {
             return None;
         }
-        // 모든 글줄이 표 앞에 들어가면 기존 소유 경로가 처리한다.
-        if offset >= anchor.height {
-            return None;
-        }
         let outer_top = hwpunit_to_px(i32::from(table.outer_margin_top), dpi);
         let outer_bottom = hwpunit_to_px(i32::from(table.outer_margin_bottom), dpi);
         if outer_top < 0.0 || outer_bottom < 0.0 {
             return None;
         }
+        if offset >= anchor.height {
+            // 표가 앵커 줄 아래에서 시작하면 앵커 줄까지는 제자리다. 문단 기준 오프셋은
+            // 제어문자가 든 줄 위에서 재고, 표 바깥 상자에 처음 걸리는 뒤 줄부터 표 아래로
+            // 잇는다(#10183). 걸리는 뒤 줄이 없으면(모든 줄이 표 앞) 기존 소유 경로가 처리한다.
+            return Self::split_after_anchor_line(
+                prefix_lines,
+                text_origin,
+                lines,
+                offset,
+                outer_top,
+                table_height,
+                outer_bottom,
+            );
+        }
+        // 글 중간 제어문자의 앵커 줄이 표와 겹치는 배치는 이 계획의 범위 밖이다.
+        edge_position?;
         let prefix_end = text_origin + anchor.top;
         let proposed_top = prefix_end + offset;
         let proposed_end = proposed_top + outer_top + table_height + outer_bottom;
@@ -102,5 +116,64 @@ impl ParagraphFloatPlacement {
             table_top,
             occupied_bottom,
         })
+    }
+
+    /// 앵커 줄 아래에서 시작하는 표의 앞·뒤 글줄 계획.
+    ///
+    /// 한/글 Print(#10183, 결재문서본문 36414662 둘째 문단): 8줄 문단의 다섯째 줄 머리에
+    /// 표 제어문자가 있고 세로 오프셋 1345 HU 다. 표는 그 줄 위 + 오프셋에 서고, 앞 다섯 줄은
+    /// 제자리에 남으며, 표 띠에 걸리는 여섯째 줄부터 표 아래로 이어진다.
+    fn split_after_anchor_line(
+        anchor_index: usize,
+        text_origin: f64,
+        lines: &[ParagraphHostLine],
+        offset: f64,
+        outer_top: f64,
+        table_height: f64,
+        outer_bottom: f64,
+    ) -> Option<Self> {
+        let anchor = lines.get(anchor_index)?;
+        let band_top = anchor.top + offset;
+        let band_bottom = band_top + outer_top + table_height + outer_bottom;
+        let prefix_lines = lines
+            .iter()
+            .enumerate()
+            .skip(anchor_index + 1)
+            .find(|(_, line)| line.top < band_bottom && line.top + line.height > band_top)
+            .map(|(index, _)| index)?;
+        let table_top = text_origin + band_top + outer_top;
+        let occupied_bottom = table_top + table_height + outer_bottom;
+        if !occupied_bottom.is_finite() {
+            return None;
+        }
+        Some(Self {
+            flow: ParagraphFloatFlow::SplitHost { prefix_lines },
+            anchor_y: text_origin + lines[prefix_lines].top,
+            stored_host_origin: Some(text_origin),
+            stored_successor_line_origin: None,
+            table_left: None,
+            table_top,
+            occupied_bottom,
+        })
+    }
+
+    /// 계산 줄 문단의 글 중간 제어문자 위치. 강제 줄바꿈이 있어도 계산 줄의 문자 경계가
+    /// 소속 줄을 정하므로 받는다. 보이는 글자가 없는 호스트는 다른 소유 경로가 처리한다.
+    fn computed_inner_control_position(para: &Paragraph, control_index: usize) -> Option<usize> {
+        let text_len = para.text.chars().count();
+        if text_len == 0
+            || para.char_offsets.len() != text_len
+            || !crate::renderer::para_has_no_stored_line_segs(para)
+        {
+            return None;
+        }
+        let position = *para.control_text_positions().get(control_index)?;
+        (position > 0
+            && position < text_len
+            && para
+                .text
+                .chars()
+                .any(|ch| !ch.is_whitespace() && !ch.is_control() && ch != '\u{FFFC}'))
+        .then_some(position)
     }
 }

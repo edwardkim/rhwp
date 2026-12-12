@@ -4412,6 +4412,58 @@ pub(super) fn supports_tac_table_band_frame_controls(para: &Paragraph) -> bool {
     tac_tables == 1 || (tac_tables > 1 && crate::renderer::para_has_no_stored_line_segs(para))
 }
 
+/// [#10183] 첫 TAC 표 앞이 공백뿐이고 그 앞에 다른 글자처럼 취급 개체가 없는지.
+fn leading_tac_table_follows_only_blank_text(para: &Paragraph, text_chars: &[char]) -> bool {
+    let positions = para.control_text_positions();
+    let Some(first_tac) = para
+        .controls
+        .iter()
+        .zip(positions.iter().copied())
+        .filter(
+            |(control, _)| matches!(control, Control::Table(table) if table.common.treat_as_char),
+        )
+        .map(|(_, position)| position)
+        .min()
+    else {
+        return false;
+    };
+    let other_inline_before =
+        para.controls
+            .iter()
+            .zip(positions.iter().copied())
+            .any(|(control, position)| {
+                position < first_tac
+                    && match control {
+                        Control::Picture(picture) => picture.common.treat_as_char,
+                        Control::Equation(equation) => equation.common.treat_as_char,
+                        _ => false,
+                    }
+            });
+    !other_inline_before
+        && text_chars
+            .iter()
+            .take(first_tac)
+            .all(|ch| ch.is_whitespace())
+}
+
+/// [#10183] TAC 표 줄 채움의 개체 조건에 폭 없는 자리차지(비 TAC) 표 앵커를 더한다.
+/// 자리차지 표는 별도 배치가 자리를 예약하고 글줄 폭을 차지하지 않는다.
+fn supports_tac_table_band_frame_controls_with_floating_tables(para: &Paragraph) -> bool {
+    let mut tac_tables = 0usize;
+    for control in &para.controls {
+        match control {
+            Control::Table(table) if table.common.treat_as_char => tac_tables += 1,
+            Control::Table(_) => {}
+            Control::Picture(picture) if picture.common.treat_as_char => {}
+            Control::Equation(equation) if equation.common.treat_as_char => {}
+            Control::Header(_) | Control::Footer(_) => {}
+            other if control_is_width_neutral_marker(other) => {}
+            _ => return false,
+        }
+    }
+    tac_tables >= 1
+}
+
 pub(crate) fn supports_picture_band_frame_controls(para: &Paragraph) -> bool {
     let mut non_tac_pictures = 0usize;
     let mut has_floating_square_equation = false;
@@ -7264,13 +7316,24 @@ fn try_reflow_line_segs_impl<S: Storage>(
     // the common fill decides which of its trailing spaces fit on that row.
     // A floating table shares the host in #9062. Its separate placement already
     // reserves the space below the inline title and the following text.
+    // [#10183] 자리차지 표 앵커와 줄 머리 TAC 표가 함께 있고 TAC 표 뒤에 글이 이어지는
+    // 문단도 같은 합성 행이 표 폭을 소유한다. 표 앞에는 공백과 폭 없는 앵커만 올 수 있다.
+    // 자리차지 표가 없는 `[TAC 표]글` 셀 문단은 기존 개체 배치 경로가 한/글 저장 줄과
+    // 같은 두 줄을 만든다(container_charts inline-anchor 독립 HWP).
+    // 한/글 2020 Print(36383989 pi=7 `[자리차지 표][공백][TAC 표][공백 4]나. …`):
+    // 표 뒤 공백 2개가 첫 줄 끝에 걸리고 다음 줄은 공백 2개 + `나.`(x 90.8px)로 시작한다.
     let inline_controls = if para.line_segs.is_empty()
-        && crate::renderer::tac_table_host_text_is_line_tail(para)
-        && text_chars.iter().all(|ch| *ch == ' ')
-        && !para
-            .controls
-            .iter()
-            .any(|control| matches!(control, Control::Table(table) if !table.common.treat_as_char))
+        && ((crate::renderer::tac_table_host_text_is_line_tail(para)
+            && text_chars.iter().all(|ch| *ch == ' ')
+            && !para.controls.iter().any(
+                |control| matches!(control, Control::Table(table) if !table.common.treat_as_char),
+            ))
+            || (text_chars.iter().any(|ch| !ch.is_whitespace())
+                && para.controls.iter().any(
+                    |control| matches!(control, Control::Table(table) if !table.common.treat_as_char),
+                )
+                && supports_tac_table_band_frame_controls_with_floating_tables(para)
+                && leading_tac_table_follows_only_blank_text(para, &text_chars)))
     {
         flow_inline_controls_with_tac_tables_with_storage(para, styles, dpi, storage)?
     } else {

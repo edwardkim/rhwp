@@ -3411,6 +3411,109 @@ fn needs_word_distribution(
     }
 }
 
+/// 글줄 폭을 차지하지 않고 별도 배치가 자리를 갖는 개체의 앵커 제어문자.
+/// 양쪽 정렬에서는 이 앵커도 줄 요소다 — 앵커 뒤 공백은 줄 머리 공백이 아니다(#10183).
+fn is_floating_object_anchor(control: &Control) -> bool {
+    match control {
+        Control::Table(table) => !table.common.treat_as_char,
+        Control::Picture(picture) => !picture.common.treat_as_char,
+        Control::Shape(shape) => !shape.common().treat_as_char,
+        _ => false,
+    }
+}
+
+/// 줄 `[start, end)` 에 놓인 자리차지 개체 앵커의 글자 축 위치.
+fn floating_object_anchor_positions(
+    para: Option<&Paragraph>,
+    range: std::ops::Range<usize>,
+) -> Vec<usize> {
+    para.map(|para| {
+        para.controls
+            .iter()
+            .zip(para.control_text_positions())
+            .filter(|(control, position)| {
+                is_floating_object_anchor(control) && range.contains(position)
+            })
+            .map(|(_, position)| position)
+            .collect()
+    })
+    .unwrap_or_default()
+}
+
+/// 양쪽 정렬 줄에서 `control_index` 개체 앞에 놓인 분배 공백의 몫(0..=1).
+///
+/// 분배 공백은 앞뒤에 줄 요소가 있는 공백이다. 요소는 보이는 글자, 글자처럼 취급
+/// 개체와 글줄 폭을 차지하지 않는 개체(표·그림·그리기)의 앵커 제어문자다. 줄 머리
+/// 공백과 줄 끝 공백은 분배하지 않는다.
+///
+/// 한/글 2020 Print(#10183, 36383989 pi=7 합성 변형, 표 머리글 x): 원본
+/// `[자리차지 표][공백][TAC 표]` 125.7px, 자리차지 표를 뺀 `[공백][TAC 표]` 118.2px,
+/// 공백을 뺀 `[자리차지 표][TAC 표]` 111.5px. 앵커 뒤 공백은 남는 폭 전부를 받고
+/// (+14.2px), 앵커가 없으면 줄 머리 공백이라 자연 폭(+6.7px)에 머문다.
+fn justified_space_share_before_control(
+    para: &Paragraph,
+    owners: &[Option<usize>],
+    owner: usize,
+    control_index: usize,
+    range: std::ops::Range<usize>,
+) -> f64 {
+    let positions = para.control_text_positions();
+    let Some(&target) = positions.get(control_index) else {
+        return 0.0;
+    };
+    // 글자 i 는 경계 i 와 i+1 사이(2i+1), 개체는 경계 p(2p)에 놓인다.
+    let mut elements: Vec<usize> = para
+        .text
+        .chars()
+        .enumerate()
+        .skip(range.start)
+        .take(range.len())
+        .filter(|(_, ch)| !ch.is_whitespace())
+        .map(|(index, _)| 2 * index + 1)
+        .collect();
+    for (index, control) in para.controls.iter().enumerate() {
+        let occupies_line_slot = is_floating_object_anchor(control)
+            || match control {
+                Control::Table(table) => table.common.treat_as_char,
+                Control::Picture(picture) => picture.common.treat_as_char,
+                Control::Shape(shape) => shape.common().treat_as_char,
+                Control::Equation(equation) => equation.common.treat_as_char,
+                Control::Form(form) => form.common.treat_as_char,
+                _ => false,
+            };
+        if occupies_line_slot && owners.get(index).copied().flatten() == Some(owner) {
+            if let Some(&position) = positions.get(index) {
+                elements.push(2 * position);
+            }
+        }
+    }
+    let (Some(&first), Some(&last)) = (elements.iter().min(), elements.iter().max()) else {
+        return 0.0;
+    };
+    let mut interior = 0usize;
+    let mut before = 0usize;
+    for (index, ch) in para
+        .text
+        .chars()
+        .enumerate()
+        .skip(range.start)
+        .take(range.len())
+    {
+        let slot = 2 * index + 1;
+        if ch == ' ' && first < slot && slot < last {
+            interior += 1;
+            if slot < 2 * target {
+                before += 1;
+            }
+        }
+    }
+    if interior == 0 {
+        0.0
+    } else {
+        before as f64 / interior as f64
+    }
+}
+
 /// 조판부호 모드의 인라인 컨트롤 마커 하나.
 struct ShapeMarkerLabel {
     /// 논리 위치(캐럿 축). `FieldMarkerType::ShapeMarker` 에 싣는다.
@@ -4124,8 +4227,8 @@ impl LayoutEngine {
         // Preserve the original PARA_TEXT axis. Projecting controls onto
         // visible characters collapses distinct objects in the same text gap
         // and can put a later-line object back after the preceding picture.
-        let owners = composed.control_line_indices(para)?;
-        let owner = *owners.get(control_index)?;
+        let owners = composed.control_line_owners(para);
+        let owner = (*owners.get(control_index)?)?;
         let line = composed.lines.get(owner)?;
         let positions = para.control_text_positions();
         let position = *positions.get(control_index)?;
@@ -4142,7 +4245,7 @@ impl LayoutEngine {
         }
         let mut last_inline_object_pos = None;
         for (index, control) in para.controls.iter().enumerate() {
-            if owners.get(index).copied() != Some(owner) {
+            if owners.get(index).copied().flatten() != Some(owner) {
                 continue;
             }
             let width = match control {
@@ -4255,6 +4358,26 @@ impl LayoutEngine {
         let alignment = match style.alignment {
             Alignment::Center | Alignment::Distribute => free_width / 2.0,
             Alignment::Right => free_width,
+            Alignment::Justify | Alignment::Split
+                if needs_word_distribution(
+                    style.alignment,
+                    owner + 1 == composed.lines.len(),
+                    line.has_line_break,
+                ) =>
+            {
+                let end = composed
+                    .lines
+                    .get(owner + 1)
+                    .map_or(para.text.chars().count(), |next| next.char_start);
+                free_width
+                    * justified_space_share_before_control(
+                        para,
+                        &owners,
+                        owner,
+                        control_index,
+                        line.char_start..end,
+                    )
+            }
             _ => 0.0,
         };
         Some(area.x + left_margin + alignment + prefix_width)
@@ -8698,9 +8821,16 @@ impl LayoutEngine {
             // 저장 줄이 상자를 넘더라도 접두 원점을 줄이지 않고 뒤 본문의
             // 같은 분배 배열이 남은 압축을 소비한다.
             // 글줄 소유 개체/각주는 가시 문자열 바깥에도 있으므로 선행 공백의 끝을 제한한다.
+            // [#10183] 자리차지 개체 앵커도 줄 요소다. 앵커 뒤 공백은 들여쓰기가 아니라
+            // 본문 배분 공백이다(한/글 2020 Print, `justified_space_share_before_control`).
+            let floating_anchors = floating_object_anchor_positions(
+                para,
+                comp_line.char_start..composed_line_char_end(composed, line_idx),
+            );
             let first_owned_inline = line_tac_offsets_for_width
                 .iter()
                 .map(|(pos, _, _)| *pos)
+                .chain(floating_anchors.iter().copied())
                 .chain(composed.footnote_positions.iter().map(|(pos, _, _)| *pos))
                 .chain(note_line.positions.iter().map(|(pos, _, _)| *pos))
                 .chain(click_here_positions.iter().copied())
@@ -8937,7 +9067,8 @@ impl LayoutEngine {
                         line_tac_offsets_for_width
                             .iter()
                             .filter(|(_, width, _)| *width > 0.0)
-                            .count(),
+                            .count()
+                            + floating_anchors.len(),
                         trailing_space_limit,
                         &leading_space_plan,
                         soft_wrap_separator_width,

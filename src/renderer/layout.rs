@@ -951,6 +951,9 @@ struct VisibleFloatExclusion {
     /// false: 본문은 옆을 흐르고, 후속 자리차지(T&B) 표만 밴드 아래로 밀린다
     /// (어울림 Square 그림, #5929).
     blocks_text: bool,
+    /// 앵커 문단의 글 원점 y와 그 첫 저장 줄 vpos. 후속 문단의 저장 줄이 밴드
+    /// 아래끝에서 시작하는지 같은 저장 축으로 잰다. 근거가 없으면 None.
+    owner_stored_origin: Option<(f64, i32)>,
 }
 
 /// 그린 노드에서 해당 컨트롤의 페인트 bbox 를 찾는다.
@@ -1003,6 +1006,7 @@ fn square_picture_side_wrap_exclusion(
         bottom: bbox.y + bbox.height,
         owner_para: para_index,
         blocks_text: false,
+        owner_stored_origin: None,
     })
 }
 
@@ -10552,27 +10556,30 @@ impl LayoutEngine {
                 // [#7687] 저장 줄 없이 재조판하는 문단도 흡수한다 — 한/글 2020 Print 정본(합성
                 // H6: 앞 간격 있는 문단이 둘째 표 띠 끝 467.7 에 바로 선다). 저장 줄 있는 HWPX 는
                 // 생성기별로 갈려 종전대로 둔다. 조판 `apply_visible_float_exclusions_absorbing` 과 짝.
-                let band_absorbed_spacing_before = match item {
-                    PageItem::FullParagraph { .. }
-                        if self.profile.get().hwp5_stored_pagination_layout()
-                            || paragraphs
-                                .get(item_para)
-                                .is_some_and(crate::renderer::para_has_no_stored_line_segs) =>
-                    {
-                        paragraphs
-                            .get(item_para)
-                            .and_then(|p| styles.para_styles.get(p.para_shape_id as usize))
-                            .map(|s| {
-                                crate::renderer::hwp3_variant_flow_spacing_before(
-                                    s.spacing_before,
-                                    self.use_hwp3_origin_flow_spacing_before.get(),
-                                )
-                            })
-                            .unwrap_or(0.0)
-                            .max(0.0)
-                    }
+                let item_spacing_before = match item {
+                    PageItem::FullParagraph { .. } => paragraphs
+                        .get(item_para)
+                        .and_then(|p| styles.para_styles.get(p.para_shape_id as usize))
+                        .map(|s| {
+                            crate::renderer::hwp3_variant_flow_spacing_before(
+                                s.spacing_before,
+                                self.use_hwp3_origin_flow_spacing_before.get(),
+                            )
+                        })
+                        .unwrap_or(0.0)
+                        .max(0.0),
                     _ => 0.0,
                 };
+                let band_absorbed_spacing_before =
+                    if self.profile.get().hwp5_stored_pagination_layout()
+                        || paragraphs
+                            .get(item_para)
+                            .is_some_and(crate::renderer::para_has_no_stored_line_segs)
+                    {
+                        item_spacing_before
+                    } else {
+                        0.0
+                    };
                 let mut jump_line_lead = 0.0;
                 for zone in &visible_float_exclusions {
                     // [Issue #1549] 자기 문단에 앵커된 float 표는 그 문단의 텍스트(제목)를
@@ -10588,7 +10595,24 @@ impl LayoutEngine {
                     if !zone.blocks_text {
                         continue;
                     }
-                    if item_para_inkless {
+                    // 그 예외의 근거는 밴드 안에 남은 저장 줄이다. 앵커 문단의 저장 첫 줄에서
+                    // 잰 이 문단의 저장 첫 줄이 이미 밴드 아래끝에서 시작하면 다른 줄과 같이
+                    // 띠 아래로 보낸다 (#10183 / 36383989 pi=8: 60767−31085 = 29682HU =
+                    // 표 바깥 상자 하단까지 395.76px, 한컴 2020 Print 도 표 아래).
+                    // 저장 줄이 기록한 것은 첫 줄 위끝이므로 앞 간격은 밴드 안에서 소비한다
+                    // (#6761 규칙). issue1853 1쪽 pi=8: 저장 줄 위끝이 표 상자 하단 바로 아래라
+                    // 한/글 2024 Print 와 같이 움직이지 않는다.
+                    let stored_line_below_band = item_para_inkless
+                        && zone
+                            .owner_stored_origin
+                            .zip(paragraphs.get(item_para).and_then(|p| p.line_segs.first()))
+                            .is_some_and(|((origin_y, origin_vpos), seg)| {
+                                origin_y
+                                    + hwpunit_to_px(seg.vertical_pos - origin_vpos, self.dpi)
+                                    + 0.5
+                                    >= zone.bottom
+                            });
+                    if item_para_inkless && !stored_line_below_band {
                         continue;
                     }
                     let starts_in_zone = jump_to + 0.5 >= zone.top && jump_to < zone.bottom;
@@ -10598,6 +10622,8 @@ impl LayoutEngine {
                     if starts_in_zone || overlaps_zone {
                         let absorbed = if zone.fixed_textbox {
                             0.0
+                        } else if stored_line_below_band {
+                            item_spacing_before
                         } else {
                             band_absorbed_spacing_before
                         };
@@ -15441,6 +15467,10 @@ impl LayoutEngine {
                             }),
                             owner_para: para_index,
                             blocks_text: true,
+                            owner_stored_origin: placement
+                                .and_then(|p| p.stored_host_origin)
+                                .zip(para.line_segs.first().map(|seg| seg.vertical_pos))
+                                .map(|(origin, vpos)| (col_area.y + origin, vpos)),
                         });
                     }
                 }
