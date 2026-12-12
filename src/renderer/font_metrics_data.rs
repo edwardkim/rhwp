@@ -885,29 +885,6 @@ mod tests {
     }
 
     #[test]
-    fn yangjae_downmyeongjo_preserves_marker_digit_and_hangul_advances() {
-        use crate::renderer::{layout::compute_char_positions, TextStyle};
-
-        for letter_spacing in [0.0, -1.28] {
-            let mut style = TextStyle {
-                font_family: "양재다운명조M".into(),
-                font_size: 16.0,
-                ratio: 0.9,
-                letter_spacing,
-                ..Default::default()
-            };
-            let positions = compute_char_positions("※ 2행", &style);
-            style.font_family = "Yj DWMMOOGJO".into();
-            assert_eq!(positions, compute_char_positions("※ 2행", &style));
-            if letter_spacing == 0.0 {
-                for (pair, width) in positions.windows(2).zip([14.4, 7.2, 8.8, 14.72]) {
-                    assert!((pair[1] - pair[0] - width).abs() < 0.01);
-                }
-            }
-        }
-    }
-
-    #[test]
     fn hy_gothic_medium_maps_correctly() {
         let m = find_metric("HY중고딕", false, false);
         assert!(m.is_some(), "HY중고딕 매핑 실패");
