@@ -1,6 +1,6 @@
 //! 관계형·고정형 회귀. 자리차지 표의 앵커 줄, 첫 행 수용과 마지막 글줄 뒤 간격 (#10183).
-//! 주석 갱신: 2026-12-12T19:26:16+09:00.
-//! 직전 파일 변경 커밋: 2026-12-12T11:45:18+09:00 (9d84f3bb77313f8b384e4c3e5eae14a0a14f0f25).
+//! 주석 갱신 일시 2026-12-12T23:24:25+09:00
+//! 직전 파일 변경 커밋 2026-12-12T19:26:32+09:00 (bedce3c1591c6e2cef4115fcd0acc8f9ed8efda8)
 //! 측정일: 2026-12-12 (KST, 쪽별 TSV 생성일). 측정 소스: `58bc193ce9d776950e8f5b64164ac78b3ea78b7a`.
 //! 독립 한컴오피스 2020 Print PDF와 `scripts/visual_sweep.py --silhouette-only`로 비교했다.
 //! 인쇄 프로필, `--compat 2022`, PDFium 96 DPI, 색상 경계 보정 전 2px 실루엣(`silhouette_raw_match_percent`).
@@ -40,6 +40,19 @@
 //!   1쪽 100.00%/100.00%, 2쪽 100.00%/100.00%.
 //! - `compat29-52000-cell80-vpos50242` 총 2쪽, 전쪽 최저 100.00%/100.00%.
 //!   1쪽 100.00%/100.00%, 2쪽 100.00%/100.00%.
+//!
+//! 마지막 행과 병합 칸 추가 대조. 2026-12-12 KST, 제품 소스 `05762c0e070734f4640d10342166d3786016dbca`.
+//! 위와 같은 독립 한컴 2020 Print, 96 DPI 2px 실루엣으로 아래 여백만 바꾼 문서를 대조했다.
+//! 모두 Native Skia와 fresh WASM 순서다. 각 파일의 모든 쪽과 전쪽 최저값을 기록한다.
+//! - `compat29-45790-after500` 총 2쪽. 1쪽 100.00%/100.00%, 2쪽 100.00%/100.00%, 최저 100.00%/100.00%.
+//! - `compat29-45800-after500` 총 2쪽. 1쪽 100.00%/100.00%, 2쪽 100.00%/100.00%, 최저 100.00%/100.00%.
+//! - `compat29-45900-after500` 총 2쪽. 1쪽 100.00%/100.00%, 2쪽 100.00%/100.00%, 최저 100.00%/100.00%.
+//! - `compat29-46000-after500` 총 2쪽. 1쪽 100.00%/100.00%, 2쪽 100.00%/100.00%, 최저 100.00%/100.00%.
+//! - `compat29-46080-after500` 총 2쪽. 1쪽 100.00%/100.00%, 2쪽 100.00%/100.00%, 최저 100.00%/100.00%.
+//! - `compat29-47000-after500` 총 2쪽. 1쪽 100.00%/100.00%, 2쪽 100.00%/100.00%, 최저 100.00%/100.00%.
+//! - `compat29-47500-after500` 총 2쪽. 1쪽 100.00%/100.00%, 2쪽 100.00%/100.00%, 최저 100.00%/100.00%.
+//!
+//! [추가 대조의 쪽별 측정과 PNG 해시](../../mydocs/pr/assets/planet6897-20261212/maintainer/final/pages.tsv)
 //! 근거: [쪽별 수치와 PNG 해시](../../mydocs/pr/assets/planet6897-20261212/maintainer/pages.tsv),
 //! [입력·독립 인쇄와 비교 조건](../../mydocs/pr/assets/planet6897-20261212/maintainer/README.md).
 //! 원본 PDF: `pdf/issue10183/anchor_line_inline_float-2020.pdf`,
@@ -567,6 +580,94 @@ fn first_row_reserves_the_table_cell_spacing_at_both_edges() {
         assert!(
             (next[0].rect.y - origin - next_gap).abs() <= TOL_PX,
             "{case} 다음 문단 앞 간격"
+        );
+    }
+}
+
+#[test]
+fn closing_row_and_following_lines_fit_independently() {
+    // 한컴 2020 Print에서 아래 여백만 바꾼 대조군. 마지막 행 평칸의
+    // 저장 글줄 시작 300 + 높이 1000 + 안 여백 284 = 1584 HWPUNIT.
+    // 1578이 남으면 마지막 행은 넘어가고, 1588이면 앞쪽에서 닫힌다.
+    let mut core = fixture_core(SPLIT_HOST);
+    let mut original = core.document().clone();
+    let owner = original.sections[0].paragraphs[2].para_shape_id as usize;
+    original.doc_info.para_shapes[owner].spacing_after = 2 * 500;
+    let cell_content = |parts: &[(u32, Vec<HostCell>)]| {
+        let mut result = std::collections::BTreeMap::new();
+        for (_, cells) in parts {
+            for cell in cells {
+                result
+                    .entry((cell.row, cell.col))
+                    .or_insert_with(String::new)
+                    .push_str(&cell.text);
+            }
+        }
+        result
+    };
+    let expected_cells = cell_content(&host_table_fragments(&core));
+    let reference = core_pages(&core);
+    let expected_lines = para_lines(&reference[0], 2);
+    let advance = expected_lines[7].rect.y - expected_lines[6].rect.y;
+    let next_gap = para_lines(&reference[0], 3)[0].rect.y - expected_lines[7].rect.y - advance;
+    for (height, last_page, first_lines) in [
+        (45_790, 1, 5),
+        (45_800, 0, 5),
+        (45_900, 0, 5),
+        (46_000, 0, 5),
+        (46_080, 0, 5),
+        (47_000, 0, 5),
+        (47_500, 0, 6),
+    ] {
+        let mut doc = original.clone();
+        let page = &mut doc.sections[0].section_def.page_def;
+        page.margin_bottom += page.height - height;
+        core.set_document(doc);
+        let actual = core_pages(&core);
+        assert_eq!(actual.len(), 2, "높이 {height}");
+        let fragments = host_table_fragments(&core);
+        let owners: Vec<_> = fragments
+            .iter()
+            .flat_map(|(p, cells)| {
+                cells
+                    .iter()
+                    .filter(|cell| cell.row == 3)
+                    .map(|cell| (*p, cell.col))
+            })
+            .collect();
+        assert_eq!(
+            owners,
+            (0..4).map(|col| (last_page, col)).collect::<Vec<_>>(),
+            "높이 {height} 마지막 행"
+        );
+        assert_eq!(
+            cell_content(&fragments),
+            expected_cells,
+            "높이 {height} 병합 칸과 평칸"
+        );
+        assert_split_host_column_ownership(&core, &fragments, &format!("높이 {height}"));
+        let head = para_lines(&actual[0], 2);
+        let tail = para_lines(&actual[1], 2);
+        assert_eq!(head.len(), first_lines, "높이 {height} 뒤 글줄의 소속");
+        assert!(
+            head.iter()
+                .chain(&tail)
+                .map(|line| &line.text)
+                .eq(expected_lines.iter().map(|line| &line.text)),
+            "높이 {height} 글줄 순서와 내용"
+        );
+        let last = table(&actual[last_page as usize], 2, 0);
+        if last_page == 1 {
+            assert!(last.bottom() <= tail[0].rect.y);
+        } else if first_lines > 5 {
+            assert!(last.bottom() <= head[5].rect.y);
+        }
+        let next = para_lines(&actual[1], 3);
+        assert_eq!(next.len(), 1);
+        let gap = next[0].rect.y - tail.last().unwrap().rect.y - advance;
+        assert!(
+            (gap - next_gap - 500.0 * HU).abs() < TOL_PX,
+            "높이 {height} 문단 뒤 간격 {gap}"
         );
     }
 }

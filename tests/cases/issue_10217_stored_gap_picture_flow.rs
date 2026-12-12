@@ -1,6 +1,6 @@
 //! 관계형·고정형 회귀. 문단 번호가 같은 셀과 본문의 그림 기준 줄 구분 (#10217).
-//! 주석 갱신: 2026-12-12T19:26:16+09:00.
-//! 직전 파일 변경 커밋: 2026-12-12T02:45:00+09:00 (13b0bb2ac0b857f47534148ac9d9e9a2b4e0242c).
+//! 주석 갱신 일시 2026-12-12T23:24:25+09:00
+//! 직전 파일 변경 커밋 2026-12-12T19:26:32+09:00 (bedce3c1591c6e2cef4115fcd0acc8f9ed8efda8)
 //! 측정일: 2026-12-12 (KST, 쪽별 TSV 생성일). 측정 소스: `58bc193ce9d776950e8f5b64164ac78b3ea78b7a`.
 //! 독립 한컴오피스 2020 Print PDF와 `scripts/visual_sweep.py --silhouette-only`로 비교했다.
 //! 인쇄 프로필, `--compat 2022`, PDFium 96 DPI, 색상 경계 보정 전 2px 실루엣(`silhouette_raw_match_percent`).
@@ -12,6 +12,7 @@
 //!   1쪽 98.59%/98.57%.
 //! - 한컴 재저장 HWP `normalized-natural-91` 총 1쪽, 전쪽 최저 99.01%/98.98%.
 //!   1쪽 99.01%/98.98%.
+//!
 //! 근거: [쪽별 수치와 PNG 해시](../../mydocs/pr/assets/planet6897-20261212/maintainer/pages.tsv),
 //! [입력·독립 인쇄와 비교 조건](../../mydocs/pr/assets/planet6897-20261212/maintainer/README.md).
 //!
