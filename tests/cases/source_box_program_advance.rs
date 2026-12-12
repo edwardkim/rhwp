@@ -1,3 +1,12 @@
+//! 관계형 검사. 신청서의 두 자간에서 원문 기호와 일반 네모의 글꼴 요청 및 전진폭 비교.
+//! 주석 갱신 2026-12-13T04:28:46+09:00. 직전 파일 커밋 2026-12-12T18:15:03+09:00 (dac5489ad861925629b51ec07931196c9747a8f5).
+//! 측정 완료일(KST) Native 2026-12-12, fresh WASM 2026-12-13.
+//! PDFium 96 DPI 인쇄 비교. 색상 경계 보정 전 2px 실루엣 raw (`silhouette_raw_match_percent`).
+//! `gumi-public-work-form-2026.hwpx`, 한컴 2020 Print 기준, 2022 호환.
+//! 2쪽 Native 99.92765% / fresh WASM 99.55266%.
+//! 전 3쪽 최저 Native 99.42516% / fresh WASM 98.94027%.
+//! 근거 `mydocs/pr/assets/institution-088/metrics.json` 및 같은 폴더의 `native.tsv`, `wasm.tsv`, `images/gumi-public-work-form-2026/`.
+//! 시각 수치는 신청서의 결과다. 원문 기호의 폭은 별도로 공급한 Last Resort TTF와 대조한다.
 //! 구미시 공공근로 신청서 2쪽의 U+F02EA는 원 프로그램이 공급된 경우에만
 //! 해당 글리프의 전진을 사용한다. 일반 Unicode 빈 네모의 전진과 구별한다.
 use rhwp::{
