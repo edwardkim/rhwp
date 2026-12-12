@@ -1,11 +1,15 @@
 //! 검사 유형: 관계형(낱 글리프 상자의 원 수식 face 사설 영역 글자와 그 대체, 원 face가 글리프를 가질 때의 불변).
-//! 주석 갱신: 2026-12-12T22:11:01+09:00, 관계 화살표 조각의 윤곽 대체 사례 추가.
+//! 주석 갱신: 2026-12-13T00:39:09+09:00, 측정 수치 추가·기준 PDF 표현 정정(관계 화살표 사례는 2026-12-12 추가).
+//! 2026-12-13 측정 raw(2px 이웃 내용 실루엣, 96dpi), 원 수식 글꼴 없음 기준:
+//!   ① 1쪽 Native 100.00% / fresh WASM 100.00%(전 1쪽).
+//!   ② 59쪽 Native 99.50% / fresh WASM 99.37%, 전 66쪽 최저 95.04% / 96.13%(26·56·62쪽, 59쪽과 무관하며 devel과 PNG 동일).
+//!   원 수식 글꼴 공급: ① 100.00% / 100.00%, ② 59쪽 99.83% / 99.83%, 전쪽 최저 97.76% / 97.65%(56쪽).
 //! 입력 ①은 한컴 저장본 mydocs/pr/assets/legacy_literal_operator_plane_20261025/inputs/equation-cc9-modern-percent.hwpx다.
 //! 현대 수식의 %를 producer가 원 face(HYhwpEQ)의 U+E042 한 글자로 된 낱 글리프 상자로 만든다.
 //! 독립 Print pdf/legacy-literal-operator-plane/equation-cc9-modern-percent-2020.pdf는 %를 그린다.
 //! 입력 ②는 한컴 저장본 mydocs/pr/assets/issue7445/remaining-regressions-20261019/catalog-full-scope/
 //! equation-command-catalog-generated-saved-2024.hwp다. 59쪽의 REL·BUILDREL 오른쪽 화살표를 producer가 원 face의
-//! 몸통(U+E059, 가로 배율)과 오른쪽 머리(U+E05A) 조각으로 만든다. 같은 폴더의 한컴 2024 Print는 화살표를 그린다.
+//! 몸통(U+E059, 가로 배율)과 오른쪽 머리(U+E05A) 조각으로 만든다. 같은 폴더의 한컴 Print는 화살표를 그린다.
 //! 이 검사는 실제 producer의 상자를 공개 fixture 글꼴로 그려 글자·글꼴·원점·잉크 범위의 관계만 대조한다.
 //! 화살표 조각의 기대 잉크 범위는 HYhwpEQ의 글리프 bbox(UPM 1024) 메트릭이며 윤곽은 쓰지 않는다.
 //! 대체하지 않아야 할 경계(첫 family가 원 face가 아님, 두 글자, HancomEQN의 화살표 조각,

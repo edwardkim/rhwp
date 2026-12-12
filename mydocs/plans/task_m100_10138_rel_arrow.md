@@ -8,7 +8,7 @@
 | 구분 | 내용 |
 |---|---|
 | 재현 입력 | `mydocs/pr/assets/issue7445/remaining-regressions-20261019/catalog-full-scope/equation-command-catalog-generated-saved-2024.hwp`(한컴 저장본, 66쪽). 59쪽의 `229: rel_arrow`(`f` 위·`g` 아래 오른쪽 화살표)와 `230: buildrel_arrow`(`def` 위 오른쪽 화살표) |
-| 기준 ① | 같은 폴더의 한컴 2024 Print `equation-command-catalog-generated-saved-2024.pdf` |
+| 기준 ① | 같은 폴더의 한컴 Print `equation-command-catalog-generated-saved-2024.pdf` |
 | 기준 ② | 원 수식 글꼴을 공급한 현재 출력. 공급 조건은 수정 전후 PNG가 바이트 단위로 같아야 한다 |
 | 기준 ③ | HYhwpEQ 화살표 조각의 잉크 상자(UPM 1024, 메트릭만): 왼쪽 머리 U+E058 x 98–512 · y 75.4–441.6, 몸통 U+E059 x 0–511 · y 239–279, 오른쪽 머리 U+E05A x 0–414 · y 75.2–441.2. 모두 전진 512 |
 
@@ -47,5 +47,5 @@ devel `73ccd52b82` Native 59쪽: 원 수식 글꼴 없음 95.27%(화살표 자�
   - Native: 59쪽의 실제 화살표를 8배로 그려 원 face가 조각을 갖지 않으면 잉크가 기준 ③의 범위(머리 끝·높이, 몸통 띠)에 놓이고 몸통이 끊기지 않는다. 같은 코드를 다른 뜻으로 쓰는 face의 글리프를 그리지 않는다. 원 face가 조각을 가지면 기존 경로 그대로다.
   - 경계: 의미 문자도 윤곽도 없는 PUA는 기존 경로 그대로.
 - 브라우저 검사(Canvas2D, fresh WASM): 59쪽에서 원 face 없음이면 화살표 조각의 PUA `fillText`가 없다.
-- Visual Sweep: 카탈로그 66쪽(한컴 2024 Print, `--compat 2024`)과 #10215의 입력 열세 개를 Native·fresh WASM × 원 수식 글꼴 없음·공급으로 기준(devel)과 비교. 판정: 59쪽 없음 조건 상승, 그 밖의 쪽·조건은 PNG 동일(장식 화살표가 있는 `issue7593` 포함), 쪽수 일치.
+- Visual Sweep: 카탈로그 66쪽(한컴 Print, `--compat 2024`)과 #10215의 입력 열세 개를 Native·fresh WASM × 원 수식 글꼴 없음·공급으로 기준(devel)과 비교. 판정: 59쪽 없음 조건 상승, 그 밖의 쪽·조건은 PNG 동일(장식 화살표가 있는 `issue7593` 포함), 쪽수 일치.
 - CONTRIBUTING의 Rust 게이트: lint 묶음, 전체 nextest, Native Skia, 편람 gate.
