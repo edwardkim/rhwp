@@ -36,10 +36,10 @@ const EXISTING_SUPPORTED_SYMBOLS: [char; 11] = [
 /// 원본 글꼴이 공급된 HWP3 괘선도 같은 측정·paint 경로에서 원 glyph를 쓴다.
 /// 앞선 11개 기호의 공급 순서는 유지하고, 독립 한컴 저장값 77개 중 기존 2개를
 /// 제외한 75개만 추가한다. 방향·굵기·점선의 Unicode 추정으로 IR을 바꾸지 않는다.
-pub const SUPPORTED_SYMBOLS: [char; 87] = with_hwp3_line_symbols();
+pub const SUPPORTED_SYMBOLS: [char; 88] = with_hwp3_line_symbols();
 
-const fn with_hwp3_line_symbols() -> [char; 87] {
-    let mut symbols = ['\0'; 87];
+const fn with_hwp3_line_symbols() -> [char; 88] {
+    let mut symbols = ['\0'; 88];
     let mut count = 0;
     while count < EXISTING_SUPPORTED_SYMBOLS.len() {
         symbols[count] = EXISTING_SUPPORTED_SYMBOLS[count];
@@ -70,6 +70,10 @@ const fn with_hwp3_line_symbols() -> [char; 87] {
     // 기존 86개 공급자 탐색 순서는 유지한다. Enter 키의 원 프로그램이
     // 실제 공급된 경우에만 같은 glyph와 전진폭을 쓰고, 없으면 의미 대체한다.
     symbols[count] = '\u{F03A0}';
+    count += 1;
+    // 구미시 공공근로 신청서의 빈 네모는 HCR Dotum의 U+F02EA다.
+    // 원본 글꼴이 있을 때만 해당 프로그램의 hmtx를 쓰고 일반 □와 구별한다.
+    symbols[count] = '\u{F02EA}';
     count += 1;
     assert!(count == symbols.len());
     symbols
@@ -890,5 +894,51 @@ impl NativePuaFonts {
         self.programs
             .get(family)
             .is_some_and(|programs| programs.contains_key(&(bold, italic, Some(source_ttf))))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::renderer::{layout::char_width_decision, TextStyle};
+
+    #[test]
+    fn source_box_requests_a_program_without_reclassifying_unicode_square() {
+        for (text, requested) in [("\u{F02EA}", true), ("□", false)] {
+            let mut core = crate::DocumentCore::new_empty();
+            core.create_blank_document_native().unwrap();
+            core.insert_text_native(0, 0, 0, text).unwrap();
+            assert_eq!(!core.native_pua_font_requests().is_empty(), requested);
+        }
+    }
+
+    #[test]
+    fn source_box_uses_supplied_advance_with_and_without_tracking() {
+        const SYMBOL: char = '\u{F02EA}';
+        // HCR Dotum의 원 글리프 전진 970/1000em, 9pt, 자간 0%와 −4%.
+        // 다른 공급자와 미공급 대조도 같은 경로에서 검사한다.
+        for (em, spacing, units) in [
+            (Some(0.97), 0.0, 218.0),
+            (Some(0.97), -0.04, 209.0),
+            (Some(0.8), 0.0, 180.0),
+            (None, 0.0, 113.0),
+        ] {
+            let style = TextStyle {
+                font_family: "Pretendard-Regular".into(),
+                metric_font_family: Some("맑은 고딕".into()),
+                source_font_is_ttf: true,
+                font_size: 12.0,
+                letter_spacing: 12.0 * spacing,
+                native_pua_metrics: Some(Arc::new(NativePuaMetrics {
+                    digest: [0; 32],
+                    face_index: 0,
+                    advances: SUPPORTED_SYMBOLS.map(|ch| if ch == SYMBOL { em } else { None }),
+                })),
+                ..Default::default()
+            };
+            let width = char_width_decision(&[SYMBOL], &[1], 0, &style, true);
+            assert_eq!(width.width_source == "verifiedSourcePua", em.is_some());
+            assert!((width.final_width_px - units * 4.0 / 75.0).abs() < 0.001);
+        }
     }
 }
