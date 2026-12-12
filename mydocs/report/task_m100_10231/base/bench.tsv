@@ -1,0 +1,5 @@
+file	size_kb	pages	out_kb	parse_ms	layout_ms	render_ms	serialize_ms	total_ms
+samples/hwpx/korean-public-institutions/kmcc-meeting-results-2026.hwpx	109.8	2	100.9	4.64	5.33	16.33	6.17	32.46
+samples/hwp/korean-public-institutions/nifs-fisheries-climate-2024-script-free.hwp	546.5	4	480.3	2.37	9.26	50.31	17.94	79.88
+samples/hwp/korean-public-institutions/seoul-south-program-form-2026-script-free.hwp	100.0	3	53.2	3.18	11.42	61.27	11.45	87.32
+samples/hwp/korean-public-institutions/seoul-west-delegation-rules-2023-script-free.hwp	230.0	6	187.5	1.87	11.97	37.02	9.90	60.76

@@ -2147,10 +2147,15 @@ HWP5 → IR → HWP5 roundtrip 무손실 검증(#1552). 재조립 `.rt.hwp` 와 
 
 ```sh
 cargo run --locked --release --bin rhwp --features native-skia -- bench samples/para-001.hwp -n 5 --json
-rhwp bench --batch samples/hml --stages --tsv output/bench.tsv
+inputs=$(mktemp -d)
+cp samples/hwpx/korean-public-institutions/kmcc-meeting-results-2026.hwpx \
+   samples/hwp/korean-public-institutions/nifs-fisheries-climate-2024-script-free.hwp "$inputs/"
+rhwp bench --batch "$inputs" --stages --tsv "$inputs/bench.tsv"
 ```
 
 - `-n` 또는 `--iters`로 워밍업 1회를 제외한 측정 횟수를 정한다. 기본 3회이며 0은 1회로 처리한다.
+  기본 네 단계는 먼저 문서를 한 번 연다. SVG와 HWPX 직렬화는 별도 워밍업을 하지 않는다.
+  추가 여섯 단계는 측정과 같은 순서를 한 번 실행한 뒤부터 기록한다.
 - `--batch`는 하위 폴더까지 `.hwp`·`.hwpx`를 대소문자 구분 없이 찾아 경로순으로 측정한다.
   `batch` 명령이 표준 입력에서 경로를 받는 방식과 구분한다.
 - 기본 표와 `--tsv`는 파일 크기, 쪽 수, 네 단계와 합계를 표시한다. TSV는 HWPX 출력 크기도 기록한다.
@@ -2185,6 +2190,9 @@ rhwp bench --batch samples/hml --stages --tsv output/bench.tsv
   Direct PDF 사전 검사 거절에는 원본의 0 기준 쪽 번호 `sourcePage`와 사유 `reason`이 함께 실린다.
 - `work`는 워밍업을 제외한 회차 순서의 배열이다. 각 원소는 측정한 추가 단계 이름별로 그 구간의
   작업 횟수를 담는다. 0은 관측한 횟수이며, 미측정 단계에는 키가 없다.
+  각 구간에서 쪽 트리 복사(`pageTreeCopies`), 레이어 트리 생성(`layerTreeBuilds`), 본문 조판 문단(`typesetParagraphs`),
+  셀 유닛 계산 문단(`cellUnitParagraphs`), 문서 스냅샷 생성(`documentSnapshots`)을 센다.
+  타일 재생 횟수는 Native worker의 `tileReplays`에서 확인한다.
 
 `--json --tsv`는 TSV를 별도 파일에 쓰며 표준 출력에 경로 안내를 섞지 않는다. 잘못된 인자는 종료 코드 2,
 한 건이라도 실제 처리 오류가 발생하거나 TSV 쓰기가 실패하면 1이며 두 경우 모두 표준 출력은 비어 있다.
