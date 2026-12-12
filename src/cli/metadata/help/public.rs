@@ -541,9 +541,14 @@ pub(super) fn print() {
     println!("      --batch: 폴더를 재귀해 .hwp/.hwpx 를 정렬 순으로 스캔. 파일별 오류는 error 레코드(DATA)");
     println!("      --json: 단건은 한 줄 봉투(offCanvasCount·textOverlapCount·storedLineEscapeCount·pages[].offCanvas/textOverlap/storedLineEscape), --batch 는 NDJSON. 기본 종료 코드는 0(판정=데이터)");
     println!("      --strict: overflow·off-canvas·overlap·text-overlap·stored-line-escape 확정 신호만 exit 3 (empty_page 제외)");
-    println!("  bench <파일...> | --batch <폴더> [-n <반복수>] [--tsv <출력.tsv>]");
+    println!(
+        "  bench <파일...> | --batch <폴더> [-n <반복수>] [--stages] [--json] [--tsv <출력.tsv>]"
+    );
     println!("      단계별 처리 성능 계측 — parse/layout/render/serialize median(ms)");
-    println!("      워밍업 1회 후 N회(기본 3) 반복. 파일별 크기/쪽수 + total 표 + TSV");
+    println!("      -n, --iters: 워밍업 1회 후 N회(기본 3, 0은 1회) 반복. --batch는 .hwp/.hwpx를 재귀 수집해 경로순으로 측정");
+    println!("      --tsv: 기본 네 단계와 합계를 저장. 추가 단계는 합계와 TSV에서 제외");
+    println!("      --json: 추가 단계까지 포함한 단일 객체 출력. samples[].timings에서 값이 null인 단계는 unavailable에 사유 표시");
+    println!("      --stages: 레이어 트리·JSON·hit-test·본문 한 글자 삽입과 Native Skia 빌드의 래스터·Direct PDF를 별도 표로 출력");
     println!("      주의: 절대 수치는 머신·빌드 의존, 동일 환경 상대·재현 지표로 해석");
     println!();
     println!("  thumbnail <파일.hwp> [옵션]");

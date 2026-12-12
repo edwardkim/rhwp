@@ -2,7 +2,7 @@
 kind: guide
 status: active
 canonical: mydocs/tech/agent_roadmap/track_f_scale_perf.md
-last_verified: 2026-08-16
+last_verified: 2026-12-12
 ---
 
 # 트랙 F — 대량·성능 (R51~R60)
@@ -49,24 +49,16 @@ last_verified: 2026-08-16
 - **DoD** — 달성(재현 절차가 #3624 에 있다).
 - **의존** — 세션 기구(트랙 C 세션 수명·동시성, 트랙 H MCP 서버와 공유).
 
-## R53 bench --json 계약 `[가설]`
+## R53 bench --json 계약 [#10231](https://github.com/edwardkim/rhwp/issues/10231)
 
-- **한 줄** — `bench` 의 **성공** 출력에 기계가 읽는 봉투 계약을 준다.
-- **지금** — R4(#3897)가 고친 것은 **실패 경로의 stdout 오염**뿐이다 — 수정 전
-  `bench <문서> --json` 은 `--json` 을 파일 이름으로 접어 exit 1 + 배너 섞인 반쪽
-  출력을 냈고, 지금은 전건 실패 시 산출물을 아예 안 낸다. 하지만 **성공 봉투
-  계약은 아직 없다** — bench 는 `capabilities` 에 `json`·`recordFields` 를 선언하지
-  않는 회색지대(트랙 A R8) 안에 있다.
-- **설계** — 봉투 스케치: `{schemaVersion, samples[], metric, unit, note}`. bench
-  출력이 스스로 밝히는 규약("절대 수치는 머신 의존, 상대·재현 지표로 해석")을
-  봉투에도 명문화한다(수치 옆에 해석 표지). recordFields·출처 스윕·R6 전수 대조에
-  편입.
-- **착수 게이트** — 트랙 A R8(진단 명령 부류 판정)이 (a)안(자기서술 등재)으로
-  갈릴 것. (b)안(자기서술 밖 부류)이면 bench 는 봉투 계약 대상이 아니므로 이
-  단계는 접는다.
-- **DoD** — `bench --json` 이 계약 봉투를 내고 capabilities 에 선언되며, 드리프트
-  가드 시야에 든다.
-- **의존** — 트랙 A R8·R4, R52(측정 대상).
+`rhwp bench samples/para-001.hwp --json -n 5`는 성공 시 버전 1.0 객체 하나를 쓴다.
+`samples`의 파일별 중앙값은 밀리초이며 `note`에 조판 추정식과 비교 조건이 있다.
+실행할 수 없는 단계는 `null`과 사유를 보존한다. 작업량은 회차별 정수로 별도 기록한다.
+시간과 작업 횟수의 범위는 [CLI 매뉴얼](../../manual/cli_commands.md)에 정리했다.
+
+`capabilities`와 읽기 전용 MCP 도구 `hwp_bench`가 최상위 필드를 함께 선언한다.
+[출처 계약 검사](../../../tests/provenance_contract.rs)가 두 선언을 실제 출력에 대조한다.
+파일 일부가 실패하거나 TSV 쓰기가 실패하면 종료 코드 1과 빈 표준 출력을 반환한다.
 
 ## R54 성능 회귀 CI 게이트 `[가설]`
 

@@ -567,9 +567,9 @@ pub unsafe extern "C" fn rhwp_native_host_request(
                 let mut host=host.borrow_mut();
                 let runtime=host.workers.get_mut(&worker).ok_or_else(invalid_handle)?;
                 let wait = Duration::from_millis(wait_ms.unwrap_or(0).min(MAX_WORKER_POLL_WAIT_MS));
-                match runtime.recv_timeout(wait) {
+                match runtime.recv_timeout_with_open_timings(wait) {
                     Ok(None) => Ok(json!({"ok":true,"completion":null})),
-                    Ok(Some(completion)) => {
+                    Ok(Some((completion, open_timings))) => {
                         let mut output=match completion.result {
                             Ok(output) => worker_output(&mut host,worker,output),
                             Err(error) => {
@@ -586,6 +586,9 @@ pub unsafe extern "C" fn rhwp_native_host_request(
                             },
                         };
                         output["requestId"]=json!(completion.request_id);
+                        if let Some(timings) = open_timings {
+                            output["openTimingsUs"] = json!(timings);
+                        }
                         Ok(json!({"ok":true,"completion":output}))
                     }
                     Err(error) => Ok(json!({"ok":false,"code":error.code(),"error":error.to_string()})),

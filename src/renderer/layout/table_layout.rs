@@ -17251,6 +17251,7 @@ impl LayoutEngine {
         table: &crate::model::table::Table,
         styles: &ResolvedStyleSet,
     ) -> Vec<CellUnit> {
+        crate::diagnostics::perf_counters::record_cell_unit_paragraphs(cell.paragraphs.len());
         if let Some(flow) = self.stored_single_column_cell_flow(&cell.paragraphs) {
             return flow
                 .line_advances_hu()

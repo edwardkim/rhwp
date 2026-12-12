@@ -549,6 +549,11 @@ pub const MAP: &[CommandProvenance] = &[
         note: "단일 렌더 트리의 overflow·overlap·빈 쪽 신호는 경로·노드 유형·좌표·집계만 싣는다. 본문 텍스트와 이미지 바이트는 봉투에 넣지 않는다.",
     },
     CommandProvenance {
+        command: "bench",
+        untrusted: NONE,
+        note: "입력 경로, 크기, 쪽 수, 본문 좌표, 시간과 작업량은 파일 정보나 엔진 측정값이다. 미측정 사유는 고정된 분류이며 문서 본문과 렌더 결과는 싣지 않는다.",
+    },
+    CommandProvenance {
         command: "thumbnail",
         untrusted: &[
             f("base64", "문서에 내장된 PrvImage 미리보기 이미지 바이트"),

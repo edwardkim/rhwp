@@ -182,7 +182,10 @@ impl NativeDocumentSession {
             let renderer = crate::renderer::skia::SkiaLayerRenderer::new()
                 .with_cache_limits(MAX_RENDER_CACHE_ENTRIES, MAX_RENDER_CACHE_BYTES);
             // 공급을 확인하지 못하면 원본 HFT 메트릭을 유지한다.
-            let _ = renderer.prepare_native_otf_fonts(&mut core);
+            let _ = runtime::NativeOpenTimings::measure(
+                |t| &mut t.font_preparation,
+                || renderer.prepare_native_otf_fonts(&mut core),
+            );
             (core, std::cell::OnceCell::from(renderer))
         };
         Self {

@@ -826,7 +826,12 @@ pub(super) fn extend(commands: &mut Vec<serde_json::Value>) {
         cmd("hwp5-roundtrip", "HWP5 왕복 무손실 게이트"),
         cmd("measure-width", "텍스트 폭 측정 프로브"),
         cmd("core-pages", "코어 페이지 수 프로브"),
-        cmd("bench", "성능 벤치마크"),
+        cmd_json(
+            "bench",
+            "문서 처리 단계별 중앙값(ms) 측정. --stages와 --json은 렌더·편집 6단계 추가. --json은 여러 파일도 한 객체로 출력",
+            &["--json", "--stages", "--batch", "-n", "--iters", "--tsv"],
+            super::super::BENCH_FIELDS,
+        ),
         cmd("hwp5-inventory", "HWP5 레코드 인벤토리"),
         cmd("hwp5-inventory-diff", "HWP5 인벤토리 비교"),
         cmd(
