@@ -2180,19 +2180,32 @@ pub(crate) fn cell_paragraph_has_only_text_metadata(
     para.controls.iter().all(cell_control_is_text_metadata)
 }
 
+/// 저장 줄 상자가 높이를 이미 품는 칸 안 컨트롤인가.
+///
+/// 텍스트 메타데이터, 글자 겹침(`tcps`, HWP 표 152), 글자처럼 취급하는 개체·수식이다.
+/// 글자 겹침은 본문 글자 한 칸을 차지하는 인라인 글자이고, 글자처럼 취급하는 개체는
+/// 저장 LINE_SEG 의 줄 높이가 개체 높이를 싣는다. 둘 다 별도 개체 프레임이나 흐름
+/// 밀어내기를 만들지 않는다. 자리차지·어울림 개체는 줄 사다리 밖의 상자를 가진다.
+pub(crate) fn cell_control_is_line_box_owned(control: &crate::model::control::Control) -> bool {
+    use crate::model::control::Control;
+    match control {
+        Control::Table(table) => table.common.treat_as_char,
+        Control::Picture(picture) => picture.common.treat_as_char,
+        Control::Shape(shape) => shape.common().treat_as_char,
+        Control::Equation(equation) => equation.common.treat_as_char,
+        Control::CharOverlap(_) => true,
+        other => cell_control_is_text_metadata(other),
+    }
+}
+
 /// 저장 줄 프레임을 그대로 소유하는 셀 문단인가.
 ///
-/// 텍스트 메타데이터에 더해 글자 겹침(`tcps`, HWP 표 152)도 허용한다. 글자 겹침은 본문 글자
-/// 한 칸을 차지하는 인라인 글자여서 그 높이·폭이 이미 저장 LINE_SEG 의 줄 상자에 들어 있고,
-/// 별도 개체 프레임이나 흐름 밀어내기를 만들지 않는다. 폭이 0 인 표식만 가리는
-/// [`cell_paragraph_has_only_text_metadata`] 와 달리 폭 계산에는 쓰지 않는다.
+/// 폭이 0 인 표식만 가리는 [`cell_paragraph_has_only_text_metadata`] 와 달리 폭 계산에는
+/// 쓰지 않는다.
 pub(crate) fn cell_paragraph_keeps_stored_line_frame(
     para: &crate::model::paragraph::Paragraph,
 ) -> bool {
-    para.controls.iter().all(|control| {
-        cell_control_is_text_metadata(control)
-            || matches!(control, crate::model::control::Control::CharOverlap(_))
-    })
+    para.controls.iter().all(cell_control_is_line_box_owned)
 }
 
 /// Stored cell starts already express their lead in the saved frame. Reflow

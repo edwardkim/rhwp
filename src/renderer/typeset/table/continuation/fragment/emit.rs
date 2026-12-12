@@ -3485,6 +3485,35 @@ impl TypesetEngine {
             // 늘리지 않는다. 다음 스캔이 이 컷에서 실제 수용할 유닛을 선택한다.
             (tail > 0.5 && tail_band_continues).then_some(tail)
         }));
+        // 원본 쪽 프레임으로 닫은 조각들의 상자 합은 같은 행의 선언 높이에서 한 번씩만 뺀다.
+        // 앞 조각 하나라도 원본 프레임을 닫지 않았으면 그 합은 선언의 몫을 증언하지 않는다.
+        let stored_body_frame_row_box = (split_block_start.is_none()
+            && split_end_limit > 0.0
+            && (closes_original_body_frame || first_fragment_blank_band))
+            .then(|| end_row.checked_sub(1).zip(end_row_height_override))
+            .flatten()
+            .and_then(|(row, accepted)| {
+                let before = if row == cursor_row && !start_cut.is_empty() {
+                    continuation
+                        .stored_body_frame_row_box
+                        .filter(|(owner, _)| *owner == row)?
+                        .1
+                } else {
+                    0.0
+                };
+                Some((row, before + accepted))
+            });
+        let next_start_row_height_override = next_start_row_height_override.or_else(|| {
+            let (row, accepted) = stored_body_frame_row_box?;
+            if !table_footnotes.is_empty()
+                || !layout_engine
+                    .row_cut_remaining_is_single_stored_frame(table, row, &next_cut, None, styles)
+            {
+                return None;
+            }
+            let content = layout_engine.row_cut_content_height(table, row, &next_cut, &[], styles);
+            self.stored_body_frame_row_remainder(st, input, row, accepted, content, header_overhead)
+        });
         // 완료 일반 칸의 잔여와 같은 끝 행에 걸친 병합 칸의 잔여는 별도 소유다.
         let next_start_row_height_override = match (
             next_start_row_height_override,
@@ -3551,6 +3580,7 @@ impl TypesetEngine {
             (ordinary, child) => ordinary.or(child),
         };
         continuation.stored_reset_band_row_box = span_band_row_box;
+        continuation.stored_body_frame_row_box = stored_body_frame_row_box;
         if let Some(((_, row, cut, height), _)) = stored_rowspan_frame {
             continuation.row = row;
             continuation.start_cut = cut;
