@@ -14556,6 +14556,14 @@ impl LayoutEngine {
                         // outMargin.top 이 빈 host 상단에 안 실린다. 같은
                         // 문서 HWP 는 y 가 3.8px 아래(283HU)다. 모든 T&B
                         // 빈 host 에 더하면 #1133 연속 표 간격이 줄어든다.
+                        if crate::renderer::float_placement::offset_float_before_inline_line_hu(
+                            para,
+                            paragraphs.get(para_index + 1),
+                        )
+                        .is_some()
+                        {
+                            return hwpunit_to_px(t.outer_margin_top as i32, self.dpi);
+                        }
                         original_hwpx_column_rowbreak_equal_outer_margin_hu(
                             !self.profile.get().hwp5_stored_pagination_layout(),
                             t,
@@ -16358,6 +16366,18 @@ impl LayoutEngine {
                 .saturating_sub(table.outer_margin_top as i32);
             (delta_hu > 0).then(|| hwpunit_to_px(delta_hu as i32, self.dpi))
         });
+        if is_current_tac {
+            if let Some(start) = para_start_y.get(&para_index) {
+                if let Some(distance) = paragraphs.get(para_index).and_then(|para| {
+                    crate::renderer::float_placement::offset_float_before_inline_line_hu(
+                        para,
+                        paragraphs.get(para_index + 1),
+                    )
+                }) {
+                    y_offset = y_offset.max(start + hwpunit_to_px(distance, self.dpi));
+                }
+            }
+        }
         // 머리 표 아래에 저장된 host 줄의 글자처럼 취급한 표는 조판과 같은 저장 줄 위끝에서 시작한다.
         // 앞 표의 pen 은 표의 바깥 아래 여백을 지나지 않는다.
         if is_current_tac

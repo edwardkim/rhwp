@@ -415,6 +415,11 @@ pub(in crate::renderer::typeset) fn place_with_storage<S: crate::storage::Storag
             )
         })
         .flatten();
+    // 연속된 두 표가 함께 놓일 때만 문단 시작 높이를 기준으로 삼는다.
+    let mut offset_line_top = crate::renderer::float_placement::offset_float_before_inline_line_hu(
+        para, next_para,
+    )
+    .map(|distance| para_start_height + crate::renderer::hwpunit_to_px(distance, engine.dpi));
     let mut para_float_lanes = FloatLaneSet::new();
 
     let preserve_split_pair_order = engine.profile.get().hwp5_stored_pagination_layout()
@@ -492,6 +497,16 @@ pub(in crate::renderer::typeset) fn place_with_storage<S: crate::storage::Storag
         match ctrl {
             Control::Table(table) => {
                 if table.common.treat_as_char {
+                    if let Some(line_top) = offset_line_top.take().filter(|_| {
+                        st.flow_table_page_count() == page_count_before
+                            && st.current_height >= para_start_height
+                    }) {
+                        if line_top > st.current_height {
+                            st.align_flow_to(line_top);
+                        }
+                        // 뒤의 높이 상한은 인라인 줄에만 적용한다.
+                        height_before = st.current_height;
+                    }
                     if let Some(top) = inline_line_top_below_float.take() {
                         let line_top = st.tac_height_page().vpos_col_anchor
                             + crate::renderer::hwpunit_to_px(top, engine.dpi);
