@@ -227,6 +227,26 @@ pub(super) fn stored_plain_cell_ink_height_from(
     stored_plain_cell_ink_height_with_empty_lines(cell, first_origin, false)
 }
 
+/// 행을 닫을 때 한 단 정의 등 글줄을 추가하지 않는 메타데이터를 보존한다.
+pub(super) fn stored_text_cell_ink_height_from(
+    cell: &crate::model::table::Cell,
+    first_origin: i32,
+) -> Option<i32> {
+    use crate::model::{control::Control, paragraph::ColumnBreakType};
+    stored_cell_ink_height_with_controls(cell, first_origin, false, |para, first| {
+        // HWPX의 첫 한 단 정의에도 MultiColumn이 붙는다. 실제 단·쪽 나눔과
+        // 다단, 후속 문단에서의 단 재설정은 이 줄의 닫힘 근거가 아니다.
+        let initial_column = first
+            && para.column_type == ColumnBreakType::MultiColumn
+            && para.controls.iter().any(
+                |control| matches!(control, Control::ColumnDef(column) if column.column_count == 1),
+            );
+        ((para.column_type == ColumnBreakType::None || initial_column)
+            && super::cell_paragraph_has_only_text_metadata(para))
+        .then_some(0)
+    })
+}
+
 fn stored_plain_cell_ink_height_with_empty_lines(
     cell: &crate::model::table::Cell,
     first_origin: i32,
@@ -243,6 +263,25 @@ fn stored_cell_ink_height(
     allow_compact_empty_lines: bool,
     control_end: impl Fn(&Paragraph) -> Option<i32>,
 ) -> Option<i32> {
+    stored_cell_ink_height_with_controls(
+        cell,
+        first_origin,
+        allow_compact_empty_lines,
+        |para, _| {
+            if para.column_type != crate::model::paragraph::ColumnBreakType::None {
+                return None;
+            }
+            control_end(para)
+        },
+    )
+}
+
+fn stored_cell_ink_height_with_controls(
+    cell: &crate::model::table::Cell,
+    first_origin: i32,
+    allow_compact_empty_lines: bool,
+    control_end: impl Fn(&Paragraph, bool) -> Option<i32>,
+) -> Option<i32> {
     use crate::model::paragraph::LineSeg;
     if cell.dirty_flag || cell.text_direction != 0 || cell.height >= 0x8000_0000 {
         return None;
@@ -252,14 +291,13 @@ fn stored_cell_ink_height(
     let mut exact_successor = false;
     let mut first = true;
     for para in &cell.paragraphs {
-        if para.column_type != crate::model::paragraph::ColumnBreakType::None
-            || para.stored_text_partition_is_dirty()
+        if para.stored_text_partition_is_dirty()
             || para.cell_format_vpos_dirty
             || para.line_segs.is_empty()
         {
             return None;
         }
-        ink_end = ink_end.max(control_end(para)?);
+        ink_end = ink_end.max(control_end(para, first)?);
         for line in &para.line_segs {
             let compact_empty_line = allow_compact_empty_lines
                 && line.line_spacing < 0

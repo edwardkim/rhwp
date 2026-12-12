@@ -11640,11 +11640,14 @@ impl LayoutEngine {
                                 | super::float_placement::ParagraphFloatFlow::EmptyHost
                         )
                     {
-                        // 단의 마지막 항목이 표 조각이어도 같은 문단의 글줄이 남는다.
-                        // SplitHost의 뒤 간격은 조판과 같이 마지막 글줄에서만 소비한다.
+                        // SplitHost는 표 뒤에도 같은 문단의 글줄이 남는다.
+                        // 표 전체가 들어가도 뒤 글줄이 다음 단에서 시작하면
+                        // 문단 뒤 간격은 조판과 같이 마지막 글줄에서만 소비한다.
                         let closing_spacing = if placement.split_host_prefix().is_some()
-                            && matches!(item, PageItem::PartialTable { .. })
-                        {
+                            && matches!(
+                                item,
+                                PageItem::Table { .. } | PageItem::PartialTable { .. }
+                            ) {
                             0.0
                         } else {
                             spacing_after

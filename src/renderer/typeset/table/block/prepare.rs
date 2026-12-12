@@ -1225,25 +1225,7 @@ impl TypesetEngine {
             .filter(|_| split_host_opening && remaining_on_page_for_first_unit < split_unit_h)
         {
             tail.opening_row_height = layout_engine
-                .cells_starting_on_row(table, 0)
-                .try_fold(0_i32, |height, cell| {
-                    let first = cell.paragraphs.first()?;
-                    let before = styles
-                        .para_styles
-                        .get(first.para_shape_id as usize)?
-                        .spacing_before;
-                    let origin = crate::renderer::px_to_hwpunit(before, self.dpi);
-                    let end = crate::renderer::float_placement::stored_plain_cell_ink_height_from(
-                        cell, origin,
-                    )?
-                    .checked_add(cell.effective_vertical_padding_hu(&table.padding))?;
-                    let advance = cell.paragraphs.last()?.line_segs.last()?.line_spacing;
-                    // 마지막 줄의 간격보다 큰 독립된 빈 띠나 병합 셀은 줄이지 않는다.
-                    (cell.row_span == 1
-                        && i32::try_from(cell.height).ok()? <= end.checked_add(advance)?)
-                    .then_some(height.max(end))
-                })
-                .map(|height| hwpunit_to_px(height, self.dpi))
+                .stored_plain_row_closing_height(table, 0, styles)
                 .filter(|&height| height > 0.0 && height <= remaining_on_page_for_first_unit);
             tail.opening_row_height.unwrap_or(split_unit_h)
         } else {
