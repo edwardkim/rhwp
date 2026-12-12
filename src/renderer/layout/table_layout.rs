@@ -14540,6 +14540,59 @@ impl LayoutEngine {
         None
     }
 
+    /// 칸 저장 줄이 쪽 되감김(vpos 감소)으로 다시 시작하면 그 앞 줄 묶음은 한/글이 첫
+    /// 쪽 조각에 배치한 내용이다. 되감김 문단 번호와 그 앞 내용의 끝(HU)을 돌려준다.
+    /// 저장 줄을 믿을 수 없는 칸(편집·재조판·구현 표지·개체 문단)은 제외한다.
+    pub(super) fn stored_cell_rewind_opening_content(
+        &self,
+        table: &crate::model::table::Table,
+        cell: &crate::model::table::Cell,
+    ) -> Option<(usize, i32)> {
+        let profile = self.profile.get();
+        if !profile.hwp5_stored_pagination_layout()
+            || profile.session_edited()
+            || self
+                .render_normalization
+                .borrow()
+                .table_text_reflowed(table)
+            || table.common.treat_as_char
+            || cell.dirty_flag
+            || table.layout_page_break() != TablePageBreak::RowBreak
+        {
+            return None;
+        }
+        let mut previous: Option<&crate::model::paragraph::LineSeg> = None;
+        let mut bottom = 0_i64;
+        for (index, paragraph) in cell.paragraphs.iter().enumerate() {
+            if paragraph.stored_text_partition_is_dirty()
+                || paragraph.cell_format_vpos_dirty
+                || paragraph.line_segs.is_empty()
+            {
+                return None;
+            }
+            for (line_index, line) in paragraph.line_segs.iter().enumerate() {
+                if line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+                    || line.vertical_pos < 0
+                    || line.line_height <= 0
+                {
+                    return None;
+                }
+                if previous.is_some_and(|last| line.vertical_pos < last.vertical_pos) {
+                    return (index > 0 && line_index == 0)
+                        .then(|| i32::try_from(bottom).ok())
+                        .flatten()
+                        .map(|content| (index, content));
+                }
+                if !paragraph.controls.is_empty() {
+                    return None;
+                }
+                bottom = bottom.max(i64::from(line.vertical_pos) + i64::from(line.line_height));
+                previous = Some(line);
+            }
+        }
+        None
+    }
+
     pub(super) fn declared_nested_opening_cut_height(
         &self,
         table: &crate::model::table::Table,

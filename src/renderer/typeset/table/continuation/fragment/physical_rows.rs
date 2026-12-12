@@ -759,34 +759,9 @@ impl TypesetEngine {
                 .copied()
                 .filter(|cell| prefix_known(usize::from(cell.row), accepted_prefix_end.min(row)))
                 .collect();
-            // 앞 조각이 수용한 상자뿐 아니라 이 루프가 방금 다시 푼 행도 걸침의 남은
-            // 요구를 바꾼다.
-            if !closing.iter().any(|cell| {
-                let first = cell.row as usize;
-                (first..row).any(|prior| (heights[prior] - original[prior]).abs() > 0.5)
-            }) {
-                continue;
-            }
-            // Whole-row content and single-row declarations provide the floor.
-            // A row with no single-row owner is the unknown row of the spans that
-            // close on it: its height is what those spans still require after the
-            // accepted prefix. 한/글은 걸침 칸의 총높이를 쪽을 넘어서도 지킨다 —
-            // `21761835` 표: 칸 (6,0) rs=5 462.6px 가 1쪽에서 449.1px 를 썼으므로
-            // 2쪽 행 10 은 13.6px, 행 10~11 칸(105.9px)의 행 11 은 92.3px 다
-            // (한/글 2020 PDF 2쪽 행 10~11 106px, 행 17 138px).
-            let has_single_row_owner = table
-                .cells
-                .iter()
-                .any(|cell| cell.row as usize == row && cell.row_span == 1);
-            let mut floor = if has_single_row_owner {
-                prepared
-                    .layout_engine
-                    .row_cut_content_height(table, row, &[], &[], source.styles)
-            } else {
-                0.0
-            };
             // 단일 행 셀이 없어도 이어받은 병합 셀의 빈 문단이 줄 상자를
             // 소유할 수 있다. paint의 공통 요구를 같은 컷/셀 원장으로 소비한다.
+            let mut carried_floor = 0.0f64;
             if !cursor.start_cut_is_block {
                 if let Some(demand) = layout.straddle_continuation_demand(
                     table,
@@ -807,9 +782,43 @@ impl TypesetEngine {
                             prefix += first - heights[cursor.row];
                         }
                     }
-                    floor = floor.max((demand.required() - prefix).max(0.0));
+                    carried_floor = (demand.required() - prefix).max(0.0);
                 }
             }
+            // 앞 조각이 수용한 상자뿐 아니라 이 루프가 방금 다시 푼 행도 걸침의 남은
+            // 요구를 바꾼다. 이어받은 병합 칸의 남은 내용이 이 행을 키우는 것도 같다:
+            // 그 성장을 이 원장에 넣지 않으면 뒤에서 닫히는 걸침 칸이 측정 때 마지막
+            // 행에 준 부족분을 그대로 두어, 같은 높이가 두 번 쌓인다(#10235 25쪽:
+            // 행 3 이 이어받은 내용으로 118px 가 되었는데 행 3~10 칸의 부족분 7.2px 가
+            // 행 10 에 남았다 — 한/글은 행 10 을 선언 높이로 둔다).
+            let carried_growth = carried_floor > heights[row] + 0.5;
+            if !carried_growth
+                && !closing.iter().any(|cell| {
+                    let first = cell.row as usize;
+                    (first..row).any(|prior| (heights[prior] - original[prior]).abs() > 0.5)
+                })
+            {
+                continue;
+            }
+            // Whole-row content and single-row declarations provide the floor.
+            // A row with no single-row owner is the unknown row of the spans that
+            // close on it: its height is what those spans still require after the
+            // accepted prefix. 한/글은 걸침 칸의 총높이를 쪽을 넘어서도 지킨다 —
+            // `21761835` 표: 칸 (6,0) rs=5 462.6px 가 1쪽에서 449.1px 를 썼으므로
+            // 2쪽 행 10 은 13.6px, 행 10~11 칸(105.9px)의 행 11 은 92.3px 다
+            // (한/글 2020 PDF 2쪽 행 10~11 106px, 행 17 138px).
+            let has_single_row_owner = table
+                .cells
+                .iter()
+                .any(|cell| cell.row as usize == row && cell.row_span == 1);
+            let floor = if has_single_row_owner {
+                prepared
+                    .layout_engine
+                    .row_cut_content_height(table, row, &[], &[], source.styles)
+            } else {
+                0.0
+            }
+            .max(carried_floor);
             let independent_opening_row = row == cursor.row
                 && physical_start_cut.is_empty()
                 && cursor.start_row_height_override.is_none()
