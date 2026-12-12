@@ -2,6 +2,9 @@ use quick_xml::events::{BytesStart, Event};
 use quick_xml::Reader;
 use std::collections::{BTreeMap, BTreeSet};
 
+use crate::model::control::{AutoNumber, AutoNumberType};
+use crate::model::header_footer::HeaderFooterApply;
+use crate::model::image::{ImageEffect, Picture};
 use crate::model::page::{ColumnDef, ColumnDirection, ColumnType, PageDef};
 use crate::model::paragraph::{CharShapeRef, ColumnBreakType};
 use crate::model::shape::{
@@ -90,6 +93,10 @@ pub(crate) struct HmlSource {
     pub tab_defs: Vec<TabDef>,
     pub styles: Vec<Style>,
     pub sections: Vec<HmlSection>,
+    /// [#9031] `BINDATALIST` 의 항목. 순번(1부터)이 `IMAGE@BinItem` 값이다.
+    pub bin_items: Vec<HmlBinItem>,
+    /// [#9031] `BINDATASTORAGE/BINDATA@Id` → 복호한 바이트.
+    pub bin_data: BTreeMap<u16, Vec<u8>>,
 }
 
 #[derive(Debug, Default)]
@@ -124,6 +131,40 @@ pub(crate) enum HmlControl {
     Rectangle(HmlRectangle),
     Table(HmlTable),
     ColumnDef(ColumnDef),
+    /// [#9031] `TEXT/HEADER`·`TEXT/FOOTER` — 문단 목록을 가진 머리말·꼬리말.
+    HeaderFooter(HmlHeaderFooter),
+    /// [#9031] `TEXT/AUTONUM` — 쪽 번호·총 쪽수 등 자동 번호.
+    AutoNumber(AutoNumber),
+    /// [#9031] `TEXT/PICTURE` — `IMAGE@BinItem` 이 `BINDATALIST` 의 순번을 가리키는 그림.
+    Picture(Box<Picture>),
+}
+
+/// [#9031] `HEADER`/`FOOTER` 요소. `PARALIST` 의 `TextWidth`/`TextHeight` 는 HWPX
+/// `subList` 의 `textWidth`/`textHeight` 와 같은 의미라 같은 IR 필드로 옮긴다.
+#[derive(Debug, Default)]
+pub(crate) struct HmlHeaderFooter {
+    pub is_footer: bool,
+    pub apply_to: HeaderFooterApply,
+    pub text_width: u32,
+    pub text_height: u32,
+    /// [#9031] `PARALIST@VertAlign` → LIST_HEADER list_attr bit 21~22(0 위, 1 가운데, 2 아래).
+    /// HWPX `subList@vertAlign` 과 같은 규약이며 렌더러가 꼬리말 아래 정렬에 쓴다.
+    pub list_attr: u32,
+    pub paragraphs: Vec<HmlParagraph>,
+}
+
+/// [#9031] `HEAD/MAPPINGTABLE/BINDATALIST/BINITEM` 한 개.
+#[derive(Debug, Default, Clone)]
+pub(crate) struct HmlBinItem {
+    /// `Type` — `Embedding`·`Link`·`Storage`.
+    pub kind: String,
+    /// `BinData` — `TAIL/BINDATASTORAGE/BINDATA@Id` 참조.
+    pub bin_data: u16,
+    /// `Format` — 확장자(png, bmp, ...).
+    pub format: String,
+    /// `APath`/`RPath` — 연결 그림 경로.
+    pub abs_path: Option<String>,
+    pub rel_path: Option<String>,
 }
 
 #[derive(Debug, Default)]
@@ -170,6 +211,8 @@ pub(crate) struct HmlTable {
     pub cell_spacing: i16,
     pub border_fill_id: u16,
     pub padding: Padding,
+    /// [#9031] `SHAPEOBJECT/OUTSIDEMARGIN`.
+    pub outer_margin: Padding,
     pub cells: Vec<HmlCell>,
 }
 
@@ -182,6 +225,9 @@ pub(crate) struct HmlCell {
     pub width: u32,
     pub height: u32,
     pub padding: Padding,
+    /// [#9031] `CELL@HasMargin`. `false` 면 셀 자신의 `CELLMARGIN` 대신 표의 안쪽 여백을 쓴다
+    /// (HWPX `hasMargin`, HWP5 `apply_inner_margin` 과 같은 의미). 속성이 없으면 종전처럼 `true`.
+    pub has_margin: bool,
     pub border_fill_id: u16,
     /// [#3189] `<PARALIST VertAlign="...">` 의 셀 세로 정렬.
     /// `VerticalAlign::default()` 는 `Top` 이지만 HML 경로의 실효 기본값은 `Center`
@@ -190,6 +236,23 @@ pub(crate) struct HmlCell {
     /// 파생 기본값으로 두면 PARALIST 가 없는 기존 문서의 정렬이 통째로 바뀐다.
     pub vertical_align: VerticalAlign,
     pub paragraphs: Vec<HmlParagraph>,
+}
+
+/// [#9031] `SIZE`/`POSITION`/`SHAPEOBJECT` 등 개체 자식을 귀속할 가장 안쪽 개체.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum NearestObject {
+    Table,
+    Rectangle,
+    Picture,
+}
+
+/// [#9031] 닫히는 `P` 를 받을 소유 요소.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ParagraphOwner {
+    Cell,
+    TextBox,
+    HeaderFooter,
+    Section,
 }
 
 /// 캡처 시작 지점을 기록해두었다가 대응하는 종료 태그에서 원문을 잘라내기 위한 대기 상태.
@@ -214,6 +277,12 @@ struct ReadState<'a> {
     rectangles: Vec<HmlRectangle>,
     tables: Vec<HmlTable>,
     cells: Vec<HmlCell>,
+    /// [#9031] 열린 `HEADER`/`FOOTER`.
+    header_footers: Vec<HmlHeaderFooter>,
+    /// [#9031] 열린 `PICTURE`.
+    pictures: Vec<Picture>,
+    /// [#9031] 열린 `BINDATASTORAGE/BINDATA` 의 `Id`·압축 여부와 누적 Base64 원문.
+    open_bin_data: Option<(u16, bool, String)>,
     font_language: Option<usize>,
     current_border_fill: Option<usize>,
     /// 자식 요소(FONTID/RATIO/...)를 귀속할 CHARSHAPE 의 `Id` 위치.
@@ -249,6 +318,9 @@ impl<'a> ReadState<'a> {
             rectangles: Vec::new(),
             tables: Vec::new(),
             cells: Vec::new(),
+            header_footers: Vec::new(),
+            pictures: Vec::new(),
+            open_bin_data: None,
             font_language: None,
             current_border_fill: None,
             current_char_shape: None,
@@ -475,14 +547,41 @@ impl<'a> ReadState<'a> {
             "PARALIST" => self.capture_paralist(element),
             "SIZE" => self.capture_object_size(element),
             "POSITION" => self.capture_object_position(element),
-            "INSIDEMARGIN" => self.capture_table_padding(element),
+            "INSIDEMARGIN" => self.capture_inside_margin(element),
+            "OUTSIDEMARGIN" => self.capture_outside_margin(element),
             "CELLMARGIN" => self.capture_cell_padding(element),
+            "HEADER" | "FOOTER" if self.parent_is("TEXT") => {
+                self.start_header_footer(name == "FOOTER", element)
+            }
+            "AUTONUM" if self.parent_is("TEXT") => self.start_auto_number(element),
+            "AUTONUMFORMAT" if self.parent_is("AUTONUM") => {
+                self.capture_auto_number_format(element)
+            }
+            "PICTURE" if self.parent_is("TEXT") => self.start_picture(element),
+            "IMAGERECT" if self.parent_is("PICTURE") => self.capture_image_rect(element),
+            "IMAGECLIP" if self.parent_is("PICTURE") => self.capture_image_clip(element),
+            "IMAGE" if self.parent_is("PICTURE") => self.capture_image(element),
+            "BOLD" | "ITALIC" | "EMBOSS" | "ENGRAVE" | "SUPERSCRIPT" | "SUBSCRIPT"
+                if self.parent_is("CHARSHAPE") =>
+            {
+                self.capture_char_shape_flag(name);
+                Ok(())
+            }
+            "BINITEM" if self.parent_is("BINDATALIST") => self.capture_bin_item(element),
             "BINDATA" => {
                 self.source.resource_count += 1;
+                if self.parent_is("BINDATASTORAGE") {
+                    self.start_bin_data(element)?;
+                }
                 Ok(())
             }
             _ => Ok(()),
         }
+    }
+
+    /// 스택 맨 위(지금 처리 중인 요소)의 바로 위 부모가 `name` 인가.
+    fn parent_is(&self, name: &str) -> bool {
+        self.stack.iter().rev().nth(1).map(String::as_str) == Some(name)
     }
 
     fn finish_element(&mut self, name: &str) -> Result<(), HmlError> {
@@ -499,6 +598,9 @@ impl<'a> ReadState<'a> {
             "RECTANGLE" => self.finish_rectangle()?,
             "CELL" => self.finish_cell()?,
             "TABLE" => self.finish_table()?,
+            "HEADER" | "FOOTER" if self.parent_is("TEXT") => self.finish_header_footer()?,
+            "PICTURE" if self.parent_is("TEXT") => self.finish_picture()?,
+            "BINDATA" if self.parent_is("BINDATASTORAGE") => self.finish_bin_data()?,
             _ => {}
         }
         Ok(())
@@ -677,12 +779,55 @@ impl<'a> ReadState<'a> {
         Ok(())
     }
 
+    /// [#9031] `CHARSHAPE` 의 빈 자식(`BOLD`/`ITALIC`/`EMBOSS`/`ENGRAVE`/`SUPERSCRIPT`/
+    /// `SUBSCRIPT`)은 존재 자체가 켜짐이다.
+    /// HWP5 글자 모양 속성(표 35) bit 0 = 기울임, bit 1 = 진하게와 같은 값을 함께 둔다.
+    fn capture_char_shape_flag(&mut self, name: &str) {
+        let Some(shape) = self
+            .current_char_shape
+            .and_then(|index| self.source.char_shapes.get_mut(index))
+        else {
+            return;
+        };
+        match name {
+            "BOLD" => {
+                shape.bold = true;
+                shape.attr |= 0x02;
+            }
+            "ITALIC" => {
+                shape.italic = true;
+                shape.attr |= 0x01;
+            }
+            // HWP5 글자 모양 속성 bit 13 양각, 14 음각, 15 위 첨자, 16 아래 첨자
+            // (`parser/doc_info.rs` 가 같은 비트에서 플래그를 만든다).
+            "EMBOSS" => {
+                shape.emboss = true;
+                shape.attr |= 1 << 13;
+            }
+            "ENGRAVE" => {
+                shape.engrave = true;
+                shape.attr |= 1 << 14;
+            }
+            "SUPERSCRIPT" => {
+                shape.superscript = true;
+                shape.attr |= 1 << 15;
+            }
+            "SUBSCRIPT" => {
+                shape.subscript = true;
+                shape.attr |= 1 << 16;
+            }
+            _ => {}
+        }
+    }
+
     fn capture_para_shape(&mut self, element: &BytesStart<'_>) -> Result<(), HmlError> {
         let id = parse_attribute::<usize>(element, b"Id")?.unwrap_or(0);
         let shape = ParaShape {
             alignment: parse_alignment(attribute(element, b"Align")?.as_deref()),
             tab_def_id: parse_attribute(element, b"TabDef")?.unwrap_or(0),
             para_level: parse_attribute(element, b"Level")?.unwrap_or(0),
+            attr1: para_shape_break_attr1(element)?,
+            attr2: parse_line_wrap(attribute(element, b"LineWrap")?.as_deref()),
             ..super::default_para_shape()
         };
         if !set_indexed(
@@ -982,6 +1127,7 @@ impl<'a> ReadState<'a> {
             width: parse_attribute(element, b"Width")?.unwrap_or(0),
             height: parse_attribute(element, b"Height")?.unwrap_or(0),
             border_fill_id: parse_attribute(element, b"BorderFill")?.unwrap_or(0),
+            has_margin: attribute(element, b"HasMargin")?.as_deref() != Some("false"),
             // [#3189] PARALIST 가 아예 없는 셀도 종전 동작(Center)을 유지해야 한다.
             vertical_align: VerticalAlign::Center,
             ..Default::default()
@@ -995,6 +1141,23 @@ impl<'a> ReadState<'a> {
     /// PARALIST 가 바깥 셀 값을 덮어쓰지 않도록 문단 귀속과 같은
     /// `nearest_paragraph_owner_is_cell` 판정을 재사용한다(#2723 과 동일한 규칙).
     fn capture_paralist(&mut self, element: &BytesStart<'_>) -> Result<(), HmlError> {
+        if (self.parent_is("HEADER") || self.parent_is("FOOTER"))
+            && self.nearest_paragraph_owner() == ParagraphOwner::HeaderFooter
+        {
+            let text_width = parse_attribute(element, b"TextWidth")?.unwrap_or(0);
+            let text_height = parse_attribute(element, b"TextHeight")?.unwrap_or(0);
+            let list_attr = match attribute(element, b"VertAlign")?.as_deref() {
+                Some("Center") => 1 << 21,
+                Some("Bottom") => 2 << 21,
+                _ => 0,
+            };
+            if let Some(header_footer) = self.header_footers.last_mut() {
+                header_footer.text_width = text_width;
+                header_footer.text_height = text_height;
+                header_footer.list_attr = list_attr;
+            }
+            return Ok(());
+        }
         if !self.nearest_paragraph_owner_is_cell() {
             return Ok(());
         }
@@ -1007,7 +1170,13 @@ impl<'a> ReadState<'a> {
     }
 
     fn capture_object_size(&mut self, element: &BytesStart<'_>) -> Result<(), HmlError> {
-        if self.nearest_object_is_table() {
+        if self.nearest_object() == Some(NearestObject::Picture) {
+            if let Some(picture) = self.pictures.last_mut() {
+                picture.common.width = parse_attribute(element, b"Width")?.unwrap_or(0);
+                picture.common.height = parse_attribute(element, b"Height")?.unwrap_or(0);
+                picture.common.size_protect = parse_bool_attribute(element, b"Protect")?;
+            }
+        } else if self.nearest_object_is_table() {
             if let Some(table) = self.tables.last_mut() {
                 table.common.width = parse_attribute(element, b"Width")?.unwrap_or(0);
                 table.common.height = parse_attribute(element, b"Height")?.unwrap_or(0);
@@ -1020,7 +1189,25 @@ impl<'a> ReadState<'a> {
     }
 
     fn capture_object_position(&mut self, element: &BytesStart<'_>) -> Result<(), HmlError> {
-        if self.nearest_object_is_table() {
+        if self.nearest_object() == Some(NearestObject::Picture) {
+            if let Some(picture) = self.pictures.last_mut() {
+                let common = &mut picture.common;
+                common.horizontal_offset =
+                    parse_attribute::<i32>(element, b"HorzOffset")?.unwrap_or(0) as u32;
+                common.vertical_offset =
+                    parse_attribute::<i32>(element, b"VertOffset")?.unwrap_or(0) as u32;
+                common.treat_as_char = parse_bool_attribute(element, b"TreatAsChar")?;
+                common.affect_line_spacing = parse_bool_attribute(element, b"AffectLSpacing")?;
+                common.flow_with_text = parse_bool_attribute(element, b"FlowWithText")?;
+                common.allow_overlap = parse_bool_attribute(element, b"AllowOverlap")?;
+                common.horz_rel_to =
+                    parse_horz_rel_to(attribute(element, b"HorzRelTo")?.as_deref());
+                common.vert_rel_to =
+                    parse_vert_rel_to(attribute(element, b"VertRelTo")?.as_deref());
+                common.horz_align = parse_horz_align(attribute(element, b"HorzAlign")?.as_deref());
+                common.vert_align = parse_vert_align(attribute(element, b"VertAlign")?.as_deref());
+            }
+        } else if self.nearest_object_is_table() {
             if let Some(table) = self.tables.last_mut() {
                 table.common.horizontal_offset =
                     parse_attribute::<i32>(element, b"HorzOffset")?.unwrap_or(0) as u32;
@@ -1064,9 +1251,25 @@ impl<'a> ReadState<'a> {
     /// rposition 비교를 쓴다. 사각형이 문단을 받는 자식은 DRAWTEXT 뿐이므로
     /// RECTANGLE 대신 DRAWTEXT 를 비교해 형제 요소로 인한 오판을 배제한다.
     fn nearest_paragraph_owner_is_cell(&self) -> bool {
-        let draw_text = self.stack.iter().rposition(|name| name == "DRAWTEXT");
-        let cell = self.stack.iter().rposition(|name| name == "CELL");
-        cell.is_some_and(|cell_index| draw_text.is_none_or(|text_index| cell_index > text_index))
+        self.nearest_paragraph_owner() == ParagraphOwner::Cell
+    }
+
+    /// [#9031] 문단을 받는 가장 안쪽 소유 요소. 종전엔 셀·글상자만 보았기 때문에
+    /// `HEADER`/`FOOTER` 의 문단(그 안 표의 바깥 문단 포함)이 구역 본문으로 새었다.
+    /// [#2723] 과 같은 규칙으로 스택상 더 안쪽 요소가 소유자다. `HEADER`/`FOOTER` 는
+    /// `TEXT` 의 자식일 때만 머리말·꼬리말이다(`start_header_footer` 와 같은 조건).
+    fn nearest_paragraph_owner(&self) -> ParagraphOwner {
+        for (index, name) in self.stack.iter().enumerate().rev() {
+            match name.as_str() {
+                "CELL" => return ParagraphOwner::Cell,
+                "DRAWTEXT" => return ParagraphOwner::TextBox,
+                "HEADER" | "FOOTER" if index > 0 && self.stack[index - 1] == "TEXT" => {
+                    return ParagraphOwner::HeaderFooter
+                }
+                _ => {}
+            }
+        }
+        ParagraphOwner::Section
     }
 
     fn capture_shape_object(&mut self, element: &BytesStart<'_>) -> Result<(), HmlError> {
@@ -1075,7 +1278,12 @@ impl<'a> ReadState<'a> {
         // 표의 common.text_wrap 도 되읽어야 한다. 종전엔 rectangle 만 처리해 표의
         // TextWrap(예: TopAndBottom)이 HML 재로드 시 기본값 Square 로 유실됐다.
         // capture_object_position 과 동일한 표/사각형 판별을 사용한다.
-        if self.nearest_object_is_table() {
+        if self.nearest_object() == Some(NearestObject::Picture) {
+            if let Some(picture) = self.pictures.last_mut() {
+                picture.common.text_wrap = text_wrap;
+                picture.common.z_order = parse_attribute(element, b"ZOrder")?.unwrap_or(0);
+            }
+        } else if self.nearest_object_is_table() {
             if let Some(table) = self.tables.last_mut() {
                 table.common.text_wrap = text_wrap;
             }
@@ -1086,6 +1294,31 @@ impl<'a> ReadState<'a> {
     }
 
     fn capture_shape_component(&mut self, element: &BytesStart<'_>) -> Result<(), HmlError> {
+        if self.nearest_object() == Some(NearestObject::Picture) {
+            if let Some(picture) = self.pictures.last_mut() {
+                let shape = &mut picture.shape_attr;
+                shape.offset_x = parse_attribute(element, b"XPos")?.unwrap_or(0);
+                shape.offset_y = parse_attribute(element, b"YPos")?.unwrap_or(0);
+                shape.group_level = parse_attribute(element, b"GroupLevel")?.unwrap_or(0);
+                shape.original_width = parse_attribute(element, b"OriWidth")?.unwrap_or(0);
+                shape.original_height = parse_attribute(element, b"OriHeight")?.unwrap_or(0);
+                shape.current_width = parse_attribute(element, b"CurWidth")?
+                    .filter(|value| *value > 0)
+                    .unwrap_or(shape.original_width);
+                shape.current_height = parse_attribute(element, b"CurHeight")?
+                    .filter(|value| *value > 0)
+                    .unwrap_or(shape.original_height);
+                shape.horz_flip = parse_bool_attribute(element, b"HorzFlip")?;
+                shape.vert_flip = parse_bool_attribute(element, b"VertFlip")?;
+                if picture.common.width == 0 {
+                    picture.common.width = shape.current_width;
+                }
+                if picture.common.height == 0 {
+                    picture.common.height = shape.current_height;
+                }
+            }
+            return Ok(());
+        }
         if let Some(rectangle) = self.rectangles.last_mut() {
             rectangle.shape_attr.offset_x = parse_attribute(element, b"XPos")?.unwrap_or(0);
             rectangle.shape_attr.offset_y = parse_attribute(element, b"YPos")?.unwrap_or(0);
@@ -1182,10 +1415,259 @@ impl<'a> ReadState<'a> {
         Ok(())
     }
 
-    fn capture_table_padding(&mut self, element: &BytesStart<'_>) -> Result<(), HmlError> {
-        if let Some(table) = self.tables.last_mut() {
-            table.padding = parse_padding(element)?;
+    /// `INSIDEMARGIN` 은 표(`TABLE/INSIDEMARGIN`)와 그림(`PICTURE/INSIDEMARGIN`)에 모두
+    /// 나온다. [#9031] 종전엔 표에만 귀속해, 표 셀 안 그림의 안쪽 여백이 바깥 표의
+    /// 안쪽 여백을 덮어썼다. 부모 요소로 대상을 고른다.
+    fn capture_inside_margin(&mut self, element: &BytesStart<'_>) -> Result<(), HmlError> {
+        if self.parent_is("PICTURE") {
+            if let Some(picture) = self.pictures.last_mut() {
+                picture.padding = parse_padding(element)?;
+            }
+        } else if self.parent_is("TABLE") {
+            if let Some(table) = self.tables.last_mut() {
+                table.padding = parse_padding(element)?;
+            }
         }
+        Ok(())
+    }
+
+    /// [#9031] `SHAPEOBJECT/OUTSIDEMARGIN` — 개체 바깥 여백.
+    ///
+    /// HWP5 개체 공통 속성(표 68)의 바깥 여백 4개 값이다. HWP5 표 파서는 같은 바이트를
+    /// `common.margin` 과 `outer_margin_*` 양쪽에 싣기 때문에(`parser/control.rs`)
+    /// 표는 두 곳에 같은 값을 둔다.
+    fn capture_outside_margin(&mut self, element: &BytesStart<'_>) -> Result<(), HmlError> {
+        if !self.parent_is("SHAPEOBJECT") {
+            return Ok(());
+        }
+        let margin = parse_padding(element)?;
+        match self.nearest_object() {
+            Some(NearestObject::Picture) => {
+                if let Some(picture) = self.pictures.last_mut() {
+                    picture.common.margin = margin;
+                }
+            }
+            Some(NearestObject::Table) => {
+                if let Some(table) = self.tables.last_mut() {
+                    table.common.margin = margin;
+                    table.outer_margin = margin;
+                }
+            }
+            _ => {}
+        }
+        Ok(())
+    }
+
+    /// 가장 안쪽에서 열려 있는 개체 요소.
+    fn nearest_object(&self) -> Option<NearestObject> {
+        self.stack
+            .iter()
+            .rev()
+            .find_map(|name| match name.as_str() {
+                "TABLE" => Some(NearestObject::Table),
+                "RECTANGLE" => Some(NearestObject::Rectangle),
+                "PICTURE" => Some(NearestObject::Picture),
+                _ => None,
+            })
+    }
+
+    /// [#9031] `TEXT/HEADER`·`TEXT/FOOTER` 시작. HWP5 의 머리말·꼬리말은 확장 컨트롤이라
+    /// 본문 문단에서 8 유닛 자리만 차지하고 보이는 글자는 없다.
+    fn start_header_footer(
+        &mut self,
+        is_footer: bool,
+        element: &BytesStart<'_>,
+    ) -> Result<(), HmlError> {
+        self.reserve_control_slot()?;
+        self.header_footers.push(HmlHeaderFooter {
+            is_footer,
+            apply_to: parse_apply_page_type(attribute(element, b"ApplyPageType")?.as_deref()),
+            ..Default::default()
+        });
+        Ok(())
+    }
+
+    fn finish_header_footer(&mut self) -> Result<(), HmlError> {
+        let header_footer = self
+            .header_footers
+            .pop()
+            .ok_or_else(|| HmlError::InvalidXml("unexpected HEADER/FOOTER end".to_string()))?;
+        self.current_paragraph()?
+            .controls
+            .push(HmlControl::HeaderFooter(header_footer));
+        Ok(())
+    }
+
+    /// [#9031] `TEXT/AUTONUM`. HWP5 본문 파서와 같이 컨트롤 자리(8 유닛)의 첫 위치에
+    /// 공백 자리 글자를 하나 두어 렌더러가 그 글자에 번호를 투영하게 한다.
+    fn start_auto_number(&mut self, element: &BytesStart<'_>) -> Result<(), HmlError> {
+        let number = parse_attribute(element, b"Number")?.unwrap_or(0);
+        let auto_number = AutoNumber {
+            number_type: parse_auto_number_type(attribute(element, b"NumberType")?.as_deref()),
+            number,
+            assigned_number: number,
+            ..Default::default()
+        };
+        let paragraph = self.current_paragraph()?;
+        paragraph.char_offsets.push(paragraph.raw_pos);
+        paragraph.text.push(' ');
+        paragraph.raw_pos += 8;
+        paragraph.controls.push(HmlControl::AutoNumber(auto_number));
+        Ok(())
+    }
+
+    fn capture_auto_number_format(&mut self, element: &BytesStart<'_>) -> Result<(), HmlError> {
+        let format = parse_number_format(attribute(element, b"Type")?.as_deref());
+        let superscript = parse_bool_attribute(element, b"Superscript")?;
+        let user_symbol = attribute(element, b"UserChar")?.and_then(|value| value.chars().next());
+        let prefix = attribute(element, b"PrefixChar")?.and_then(|value| value.chars().next());
+        let suffix = attribute(element, b"SuffixChar")?.and_then(|value| value.chars().next());
+        if let Some(HmlControl::AutoNumber(auto_number)) =
+            self.current_paragraph()?.controls.last_mut()
+        {
+            auto_number.format = format;
+            auto_number.superscript = superscript;
+            if let Some(value) = user_symbol {
+                auto_number.user_symbol = value;
+            }
+            if let Some(value) = prefix {
+                auto_number.prefix_char = value;
+            }
+            if let Some(value) = suffix {
+                auto_number.suffix_char = value;
+            }
+        }
+        Ok(())
+    }
+
+    /// [#9031] `TEXT/PICTURE` 시작. 표·사각형과 같은 확장 컨트롤 자리를 차지한다.
+    fn start_picture(&mut self, element: &BytesStart<'_>) -> Result<(), HmlError> {
+        self.reserve_control_slot()?;
+        let mut picture = Picture {
+            reverse: parse_bool_attribute(element, b"Reverse")?,
+            ..Default::default()
+        };
+        picture.common.ctrl_id = crate::parser::tags::CTRL_GEN_SHAPE;
+        self.pictures.push(picture);
+        Ok(())
+    }
+
+    fn finish_picture(&mut self) -> Result<(), HmlError> {
+        let picture = self
+            .pictures
+            .pop()
+            .ok_or_else(|| HmlError::InvalidXml("unexpected PICTURE end".to_string()))?;
+        self.current_paragraph()?
+            .controls
+            .push(HmlControl::Picture(Box::new(picture)));
+        Ok(())
+    }
+
+    /// `IMAGERECT` 의 네 꼭짓점 — HWP5 그림 레코드의 테두리 좌표 순서
+    /// `[x0, y0, x1, y1]`, `[x2, y2, x3, y3]` 로 둔다(`model::image::Picture`).
+    fn capture_image_rect(&mut self, element: &BytesStart<'_>) -> Result<(), HmlError> {
+        let mut values = [0i32; 8];
+        for (index, key) in [b"X0", b"Y0", b"X1", b"Y1", b"X2", b"Y2", b"X3", b"Y3"]
+            .iter()
+            .enumerate()
+        {
+            values[index] = parse_attribute(element, *key)?.unwrap_or(0);
+        }
+        if let Some(picture) = self.pictures.last_mut() {
+            picture.border_x.copy_from_slice(&values[..4]);
+            picture.border_y.copy_from_slice(&values[4..]);
+        }
+        Ok(())
+    }
+
+    fn capture_image_clip(&mut self, element: &BytesStart<'_>) -> Result<(), HmlError> {
+        if let Some(picture) = self.pictures.last_mut() {
+            picture.crop.left = parse_attribute(element, b"Left")?.unwrap_or(0);
+            picture.crop.top = parse_attribute(element, b"Top")?.unwrap_or(0);
+            picture.crop.right = parse_attribute(element, b"Right")?.unwrap_or(0);
+            picture.crop.bottom = parse_attribute(element, b"Bottom")?.unwrap_or(0);
+        }
+        Ok(())
+    }
+
+    fn capture_image(&mut self, element: &BytesStart<'_>) -> Result<(), HmlError> {
+        let bin_item = parse_attribute(element, b"BinItem")?.unwrap_or(0);
+        let brightness = parse_attribute(element, b"Bright")?.unwrap_or(0);
+        let contrast = parse_attribute(element, b"Contrast")?.unwrap_or(0);
+        let transparency = parse_attribute(element, b"Alpha")?.unwrap_or(0);
+        let effect = parse_image_effect(attribute(element, b"Effect")?.as_deref());
+        if let Some(picture) = self.pictures.last_mut() {
+            picture.image_attr.bin_data_id = bin_item;
+            picture.image_attr.brightness = brightness;
+            picture.image_attr.contrast = contrast;
+            picture.image_attr.transparency = transparency;
+            picture.image_attr.effect = effect;
+        }
+        Ok(())
+    }
+
+    /// [#9031] `BINDATALIST/BINITEM`. 등장 순번(1부터)이 `IMAGE@BinItem` 의 대상이다.
+    fn capture_bin_item(&mut self, element: &BytesStart<'_>) -> Result<(), HmlError> {
+        self.source.bin_items.push(HmlBinItem {
+            kind: attribute(element, b"Type")?.unwrap_or_default(),
+            bin_data: parse_attribute(element, b"BinData")?.unwrap_or(0),
+            format: attribute(element, b"Format")?.unwrap_or_default(),
+            abs_path: attribute(element, b"APath")?,
+            rel_path: attribute(element, b"RPath")?,
+        });
+        Ok(())
+    }
+
+    /// [#9031] `TAIL/BINDATASTORAGE/BINDATA` 시작 — 본문은 Base64 텍스트로 누적한다.
+    fn start_bin_data(&mut self, element: &BytesStart<'_>) -> Result<(), HmlError> {
+        let id = parse_attribute(element, b"Id")?.unwrap_or(0);
+        let encoding = attribute(element, b"Encoding")?;
+        if encoding.as_deref().is_some_and(|value| value != "Base64") {
+            self.source.warnings.push(HmlWarning::unsupported_attribute(
+                format!("/{}", self.stack.join("/")),
+                &format!("Encoding={}", encoding.unwrap_or_default()),
+            ));
+            return Ok(());
+        }
+        let compressed = parse_bool_attribute(element, b"Compress")?;
+        self.open_bin_data = Some((id, compressed, String::new()));
+        Ok(())
+    }
+
+    fn finish_bin_data(&mut self) -> Result<(), HmlError> {
+        use base64::Engine;
+        let Some((id, compressed, text)) = self.open_bin_data.take() else {
+            return Ok(());
+        };
+        let compact: String = text.chars().filter(|c| !c.is_ascii_whitespace()).collect();
+        let path = format!("/{}", self.stack.join("/"));
+        let Ok(raw) = base64::engine::general_purpose::STANDARD.decode(compact.as_bytes()) else {
+            self.source.warnings.push(HmlWarning::unsupported_attribute(
+                path,
+                "Encoding=Base64 (decode failed)",
+            ));
+            return Ok(());
+        };
+        let bytes = if compressed {
+            // HWP5 BinData 의 압축과 같은 raw deflate 다.
+            let mut out = Vec::new();
+            let limit = crate::model::bin_data::MAX_BIN_DATA_BYTES as u64;
+            let mut decoder =
+                std::io::Read::take(flate2::read::DeflateDecoder::new(raw.as_slice()), limit + 1);
+            if std::io::Read::read_to_end(&mut decoder, &mut out).is_err()
+                || out.len() as u64 > limit
+            {
+                self.source.warnings.push(HmlWarning::unsupported_attribute(
+                    path,
+                    "Compress=true (inflate failed)",
+                ));
+                return Ok(());
+            }
+            out
+        } else {
+            raw
+        };
+        self.source.bin_data.insert(id, bytes);
         Ok(())
     }
 
@@ -1210,7 +1692,17 @@ impl<'a> ReadState<'a> {
         // 문단이 셀로 흘러들어 글상자는 비고(adapter 가 None 으로 접음) 셀에는 이물
         // 문단이 남았다. 글상자가 스택상 더 안쪽일 때만 글상자를 고르고, 나머지는
         // 종전 순서(셀 → 구역)를 그대로 유지한다.
-        let owner_is_cell = self.nearest_paragraph_owner_is_cell();
+        //
+        // [#9031] 머리말·꼬리말도 같은 규칙으로 소유자에 넣는다. 소유 요소가 열려 있는데
+        // 대응 스택이 비어 있는 일은 없지만, 있으면 종전 순서(글상자 → 셀 → 구역)로 접는다.
+        let owner = self.nearest_paragraph_owner();
+        if owner == ParagraphOwner::HeaderFooter {
+            if let Some(header_footer) = self.header_footers.last_mut() {
+                header_footer.paragraphs.push(paragraph);
+                return Ok(());
+            }
+        }
+        let owner_is_cell = owner == ParagraphOwner::Cell;
         if let Some(rectangle) = self.rectangles.last_mut().filter(|_| !owner_is_cell) {
             rectangle.text_box.push(paragraph);
         } else if let Some(cell) = self.cells.last_mut() {
@@ -1274,6 +1766,12 @@ impl<'a> ReadState<'a> {
 
     fn append_text(&mut self, text: &str) -> Result<(), HmlError> {
         if self.pending_capture.is_some() {
+            return Ok(());
+        }
+        if self.stack.last().map(String::as_str) == Some("BINDATA") {
+            if let Some((_, _, base64)) = self.open_bin_data.as_mut() {
+                base64.push_str(text);
+            }
             return Ok(());
         }
         if self.stack.last().map(String::as_str) == Some("SCRIPT")
@@ -1349,9 +1847,27 @@ impl<'a> ReadState<'a> {
         let unknown_document_child = match parent {
             Some("HEAD") => !matches!(name, "DOCSUMMARY" | "DOCSETTING" | "MAPPINGTABLE"),
             Some("BODY") => name != "SECTION",
-            Some("TAIL") => true,
+            // [#9031] BINDATASTORAGE 는 그림 바이트로 모델링한다(`start_bin_data`).
+            Some("TAIL") => name != "BINDATASTORAGE",
             _ => false,
         };
+        // [#9031] 글자 모양의 모델링하지 않은 자식(밑줄·취소선·외곽선·그림자·첨자 등)은
+        // 종전엔 경고 없이 버려졌다. 손실을 알리도록 미지원 요소로 기록한다.
+        let unsupported_char_shape_child = parent == Some("CHARSHAPE")
+            && !matches!(
+                name,
+                "FONTID"
+                    | "RATIO"
+                    | "CHARSPACING"
+                    | "RELSIZE"
+                    | "CHAROFFSET"
+                    | "BOLD"
+                    | "ITALIC"
+                    | "EMBOSS"
+                    | "ENGRAVE"
+                    | "SUPERSCRIPT"
+                    | "SUBSCRIPT"
+            );
         let unsupported_control = self.is_unsupported_inline(name);
         let unsupported_equation_child = self.stack.iter().any(|item| item == "EQUATION")
             && !(parent == Some("EQUATION") && name == "SCRIPT");
@@ -1360,12 +1876,19 @@ impl<'a> ReadState<'a> {
                 equation.declares_shape_object = true;
             }
         }
-        let explicitly_unsupported = matches!(name, "PICTURE" | "BINDATA");
+        // [#9031] `TEXT/PICTURE` 와 `BINDATASTORAGE/BINDATA` 는 모델링한다. 그 밖의 자리
+        // (예: 묶음 개체 안 그림)는 여전히 미지원이다.
+        let explicitly_unsupported = match name {
+            "PICTURE" => parent != Some("TEXT"),
+            "BINDATA" => parent != Some("BINDATASTORAGE"),
+            _ => false,
+        };
         if unknown_document_child
             || name == "SCRIPTCODE"
             || unsupported_control
             || unsupported_equation_child
             || explicitly_unsupported
+            || unsupported_char_shape_child
         {
             let path = format!("/{}/{}", self.stack.join("/"), name);
             let preserved = unknown_document_child
@@ -1411,7 +1934,16 @@ impl<'a> ReadState<'a> {
         self.stack.last().map(String::as_str) == Some("TEXT")
             && !matches!(
                 name,
-                "CHAR" | "SECDEF" | "COLDEF" | "EQUATION" | "RECTANGLE" | "TABLE"
+                "CHAR"
+                    | "SECDEF"
+                    | "COLDEF"
+                    | "EQUATION"
+                    | "RECTANGLE"
+                    | "TABLE"
+                    | "HEADER"
+                    | "FOOTER"
+                    | "AUTONUM"
+                    | "PICTURE"
             )
     }
 
@@ -1487,6 +2019,17 @@ impl<'a> ReadState<'a> {
                                 ));
                             }
                         }
+                        HmlControl::HeaderFooter(header_footer) => pending.push((
+                            format!(
+                                "{path}/TEXT/{}[{index}]/PARALIST",
+                                if header_footer.is_footer {
+                                    "FOOTER"
+                                } else {
+                                    "HEADER"
+                                }
+                            ),
+                            &header_footer.paragraphs,
+                        )),
                         _ => {}
                     }
                 }
@@ -1826,6 +2369,104 @@ where
         values[index] = parse_attribute(element, name.as_bytes())?.unwrap_or_default();
     }
     Ok(values)
+}
+
+/// [#9031] `PARASHAPE` 의 줄 나눔·문단 보호 속성 → HWP5 문단 모양 속성1(표 46).
+///
+/// - bit 5-6 `BreakLatinWord`: `KeepWord`=0(단어), `Hyphenation`=1, `BreakWord`=2(글자)
+/// - bit 7 `BreakNonLatinWord`: 한글 줄 나눔 단위. 값의 대응은
+///   [`non_latin_break_bit`] 참고
+/// - bit 16-19 `WidowOrphan`·`KeepWithNext`·`KeepLines`·`PageBreakBefore`
+///
+/// HWPX `breakSetting` 이 같은 비트를 채우는 방식(`hwpx/header.rs`)과 같은 IR 계약이다.
+fn para_shape_break_attr1(element: &BytesStart<'_>) -> Result<u32, HmlError> {
+    let mut attr1 = 0u32;
+    let latin = match attribute(element, b"BreakLatinWord")?.as_deref() {
+        Some("Hyphenation") => 1,
+        Some("BreakWord") => 2,
+        _ => 0,
+    };
+    attr1 |= latin << 5;
+    if let Some(value) = attribute(element, b"BreakNonLatinWord")? {
+        attr1 |= non_latin_break_bit(&value) << 7;
+    }
+    for (key, bit) in [
+        (&b"WidowOrphan"[..], 16),
+        (&b"KeepWithNext"[..], 17),
+        (&b"KeepLines"[..], 18),
+        (&b"PageBreakBefore"[..], 19),
+    ] {
+        if parse_bool_attribute(element, key)? {
+            attr1 |= 1 << bit;
+        }
+    }
+    Ok(attr1)
+}
+
+/// [#9031] HWPML `BreakNonLatinWord` 불리언 → 문단 모양 속성1 bit 7(`0`=어절, `1`=글자).
+fn non_latin_break_bit(value: &str) -> u32 {
+    u32::from(value == "true")
+}
+
+/// [#9031] `PARASHAPE@LineWrap` → 문단 모양 속성2 bit 0-1 (`Break`=0, `Squeeze`=1, `Keep`=2).
+fn parse_line_wrap(value: Option<&str>) -> u32 {
+    match value {
+        Some("Squeeze") => 1,
+        Some("Keep") => 2,
+        _ => 0,
+    }
+}
+
+/// [#9031] `HEADER@ApplyPageType`·`FOOTER@ApplyPageType`.
+fn parse_apply_page_type(value: Option<&str>) -> HeaderFooterApply {
+    match value {
+        Some("Even") => HeaderFooterApply::Even,
+        Some("Odd") => HeaderFooterApply::Odd,
+        _ => HeaderFooterApply::Both,
+    }
+}
+
+/// [#9031] `AUTONUM@NumberType`.
+fn parse_auto_number_type(value: Option<&str>) -> AutoNumberType {
+    match value {
+        Some("Footnote") => AutoNumberType::Footnote,
+        Some("Endnote") => AutoNumberType::Endnote,
+        Some("Figure") => AutoNumberType::Picture,
+        Some("Table") => AutoNumberType::Table,
+        Some("Equation") => AutoNumberType::Equation,
+        Some("TotalPage") => AutoNumberType::TotalPage,
+        _ => AutoNumberType::Page,
+    }
+}
+
+/// [#9031] `AUTONUMFORMAT@Type` → HWP5 번호 모양(표 134) 값.
+fn parse_number_format(value: Option<&str>) -> u8 {
+    match value {
+        Some("CircledDigit") => 1,
+        Some("RomanCapital") => 2,
+        Some("RomanSmall") => 3,
+        Some("LatinCapital") => 4,
+        Some("LatinSmall") => 5,
+        Some("CircledLatinCapital") => 6,
+        Some("CircledLatinSmall") => 7,
+        Some("HangulSyllable") => 8,
+        Some("CircledHangulSyllable") => 9,
+        Some("HangulJamo") => 10,
+        Some("CircledHangulJamo") => 11,
+        Some("HangulPhonetic") => 12,
+        Some("Ideograph") => 13,
+        Some("CircledIdeograph") => 14,
+        _ => 0,
+    }
+}
+
+fn parse_image_effect(value: Option<&str>) -> ImageEffect {
+    match value {
+        Some("GrayScale") => ImageEffect::GrayScale,
+        Some("BlackWhite") => ImageEffect::BlackWhite,
+        Some("Pattern8x8") => ImageEffect::Pattern8x8,
+        _ => ImageEffect::RealPic,
+    }
 }
 
 fn parse_alignment(value: Option<&str>) -> Alignment {

@@ -140,6 +140,23 @@ fn write_char_shapes(
             write_language_array(writer, "RELSIZE", &shape.relative_sizes);
         }
         write_language_array(writer, "CHAROFFSET", &shape.char_offsets);
+        // [#9031] HML reader 가 읽는 빈 자식 요소. 켜졌을 때만 방출한다.
+        if shape.italic {
+            writer.empty("ITALIC", &[]);
+        }
+        if shape.bold {
+            writer.empty("BOLD", &[]);
+        }
+        for (on, name) in [
+            (shape.emboss, "EMBOSS"),
+            (shape.engrave, "ENGRAVE"),
+            (shape.superscript, "SUPERSCRIPT"),
+            (shape.subscript, "SUBSCRIPT"),
+        ] {
+            if on {
+                writer.empty(name, &[]);
+            }
+        }
         writer.close("CHARSHAPE");
     }
     writer.close("CHARSHAPELIST");
@@ -182,15 +199,14 @@ fn write_para_shapes(
 }
 
 fn write_para_shape(writer: &mut XmlWriter, id: usize, shape: &ParaShape, implicit: bool) {
-    writer.open(
-        "PARASHAPE",
-        &[
-            ("Id", id.to_string()),
-            ("Align", alignment_name(shape.alignment).into()),
-            ("TabDef", shape.tab_def_id.to_string()),
-            ("Level", shape.para_level.to_string()),
-        ],
-    );
+    let mut attributes = vec![
+        ("Id", id.to_string()),
+        ("Align", alignment_name(shape.alignment).into()),
+        ("TabDef", shape.tab_def_id.to_string()),
+        ("Level", shape.para_level.to_string()),
+    ];
+    attributes.extend(para_break_attributes(shape));
+    writer.open("PARASHAPE", &attributes);
     if !implicit {
         writer.empty(
             "PARAMARGIN",
@@ -213,6 +229,36 @@ fn write_para_shape(writer: &mut XmlWriter, id: usize, shape: &ParaShape, implic
         &[("BorderFill", shape.border_fill_id.to_string())],
     );
     writer.close("PARASHAPE");
+}
+
+/// [#9031] HML reader 가 문단 모양 속성1·2 로 읽는 줄 나눔·문단 보호 속성.
+/// 기본값(모두 0)이면 방출하지 않아 종전 저장 결과를 바꾸지 않는다.
+fn para_break_attributes(shape: &ParaShape) -> Vec<(&'static str, String)> {
+    let mut attributes = Vec::new();
+    match (shape.attr1 >> 5) & 0x03 {
+        1 => attributes.push(("BreakLatinWord", "Hyphenation".to_string())),
+        2 => attributes.push(("BreakLatinWord", "BreakWord".to_string())),
+        _ => {}
+    }
+    if shape.attr1 & (1 << 7) != 0 {
+        attributes.push(("BreakNonLatinWord", "true".to_string()));
+    }
+    for (name, bit) in [
+        ("WidowOrphan", 16),
+        ("KeepWithNext", 17),
+        ("KeepLines", 18),
+        ("PageBreakBefore", 19),
+    ] {
+        if shape.attr1 & (1 << bit) != 0 {
+            attributes.push((name, "true".to_string()));
+        }
+    }
+    match shape.attr2 & crate::model::style::PARA_ATTR2_LINE_WRAP_MASK {
+        1 => attributes.push(("LineWrap", "Squeeze".to_string())),
+        2 => attributes.push(("LineWrap", "Keep".to_string())),
+        _ => {}
+    }
+    attributes
 }
 
 fn write_styles(writer: &mut XmlWriter, document: &Document) {

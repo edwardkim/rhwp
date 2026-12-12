@@ -334,7 +334,7 @@ fn write_rectangle(
     path: &str,
 ) -> Result<(), HmlExportError> {
     writer.open("RECTANGLE", &rectangle_coordinates(rectangle));
-    write_shape_object(writer, &rectangle.common, "Figure");
+    write_shape_object(writer, &rectangle.common, "Figure", None);
     writer.open("DRAWINGOBJECT", &[]);
     write_shape_component(writer, rectangle);
     write_line_shape(writer, rectangle);
@@ -376,7 +376,12 @@ fn rectangle_coordinates(rectangle: &RectangleShape) -> Vec<(&'static str, Strin
         .collect()
 }
 
-fn write_shape_object(writer: &mut XmlWriter, common: &CommonObjAttr, numbering_type: &str) {
+fn write_shape_object(
+    writer: &mut XmlWriter,
+    common: &CommonObjAttr,
+    numbering_type: &str,
+    outside_margin: Option<crate::model::Padding>,
+) {
     writer.open(
         "SHAPEOBJECT",
         &[
@@ -392,6 +397,13 @@ fn write_shape_object(writer: &mut XmlWriter, common: &CommonObjAttr, numbering_
         ],
     );
     writer.empty("POSITION", &position_attributes(common));
+    // [#9031] 바깥 여백은 HML reader 가 `SHAPEOBJECT/OUTSIDEMARGIN` 으로 읽는다.
+    if let Some(margin) = outside_margin.filter(|m| [m.left, m.right, m.top, m.bottom] != [0; 4]) {
+        writer.empty(
+            "OUTSIDEMARGIN",
+            &padding_attributes(margin.left, margin.right, margin.top, margin.bottom),
+        );
+    }
     writer.close("SHAPEOBJECT");
 }
 
@@ -447,7 +459,7 @@ fn write_table(writer: &mut XmlWriter, table: &Table, path: &str) -> Result<(), 
             ("BorderFill", table.border_fill_id.to_string()),
         ],
     );
-    write_shape_object(writer, &table.common, "Table");
+    write_shape_object(writer, &table.common, "Table", Some(table.common.margin));
     writer.empty(
         "INSIDEMARGIN",
         &padding_attributes(
@@ -483,18 +495,20 @@ fn write_table(writer: &mut XmlWriter, table: &Table, path: &str) -> Result<(), 
 }
 
 fn write_cell(writer: &mut XmlWriter, cell: &Cell, path: &str) -> Result<(), HmlExportError> {
-    writer.open(
-        "CELL",
-        &[
-            ("ColAddr", cell.col.to_string()),
-            ("RowAddr", cell.row.to_string()),
-            ("ColSpan", cell.col_span.to_string()),
-            ("RowSpan", cell.row_span.to_string()),
-            ("Width", cell.width.to_string()),
-            ("Height", cell.height.to_string()),
-            ("BorderFill", cell.border_fill_id.to_string()),
-        ],
-    );
+    let mut attributes = vec![
+        ("ColAddr", cell.col.to_string()),
+        ("RowAddr", cell.row.to_string()),
+        ("ColSpan", cell.col_span.to_string()),
+        ("RowSpan", cell.row_span.to_string()),
+        ("Width", cell.width.to_string()),
+        ("Height", cell.height.to_string()),
+        ("BorderFill", cell.border_fill_id.to_string()),
+    ];
+    // [#9031] 표 안쪽 여백을 쓰는 셀만 `HasMargin="false"` 를 적는다(reader 의 부재 기본값은 true).
+    if !cell.apply_inner_margin {
+        attributes.push(("HasMargin", "false".to_string()));
+    }
+    writer.open("CELL", &attributes);
     writer.empty(
         "CELLMARGIN",
         &padding_attributes(
