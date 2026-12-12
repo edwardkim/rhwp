@@ -18511,9 +18511,12 @@ impl LayoutEngine {
                         &[],
                         true,
                     );
-                if crate::renderer::float_placement::column_rowbreak_caption_outer_spacing_px(
-                    opens, para, table, self.dpi,
-                ) > 0.0
+                // 계산된 SplitHost는 첫 조각부터 조판이 수용한 높이와 해당
+                // 조각의 바깥 여백을 소유한다. 문단 끝은 뒤 글줄에서 닫힌다.
+                if computed_fragment_frame
+                    || crate::renderer::float_placement::column_rowbreak_caption_outer_spacing_px(
+                        opens, para, table, self.dpi,
+                    ) > 0.0
                     || (is_continuation
                         && end_cut.is_empty()
                         && end_row >= table.row_count as usize
