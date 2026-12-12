@@ -1,5 +1,5 @@
 //! 검사 유형: 관계형(낱 글리프 상자의 원 수식 face 사설 영역 글자와 그 대체, 원 face가 글리프를 가질 때의 불변).
-//! 주석 갱신: 2026-12-12T20:49:56+09:00, 관계 화살표 조각의 윤곽 대체 사례 추가.
+//! 주석 갱신: 2026-12-12T22:11:01+09:00, 관계 화살표 조각의 윤곽 대체 사례 추가.
 //! 입력 ①은 한컴 저장본 mydocs/pr/assets/legacy_literal_operator_plane_20261025/inputs/equation-cc9-modern-percent.hwpx다.
 //! 현대 수식의 %를 producer가 원 face(HYhwpEQ)의 U+E042 한 글자로 된 낱 글리프 상자로 만든다.
 //! 독립 Print pdf/legacy-literal-operator-plane/equation-cc9-modern-percent-2020.pdf는 %를 그린다.
@@ -8,8 +8,8 @@
 //! 몸통(U+E059, 가로 배율)과 오른쪽 머리(U+E05A) 조각으로 만든다. 같은 폴더의 한컴 2024 Print는 화살표를 그린다.
 //! 이 검사는 실제 producer의 상자를 공개 fixture 글꼴로 그려 글자·글꼴·원점·잉크 범위의 관계만 대조한다.
 //! 화살표 조각의 기대 잉크 범위는 HYhwpEQ의 글리프 bbox(UPM 1024) 메트릭이며 윤곽은 쓰지 않는다.
-//! 대체하지 않아야 할 경계(첫 family가 원 face가 아님, 두 글자, 의미 문자도 윤곽도 없는 PUA)는 같은 상자의
-//! 조건을 하나씩 바꾼 합성 상자로 검사한다.
+//! 대체하지 않아야 할 경계(첫 family가 원 face가 아님, 두 글자, HancomEQN의 화살표 조각,
+//! 의미 문자도 윤곽도 없는 PUA)는 같은 상자의 조건을 하나씩 바꾼 합성 상자로 검사한다.
 //! 한컴 Print와의 시각 대조는 mydocs/pr/assets/issue_10138_font_glyph_source_fallback/(%)와
 //! mydocs/pr/assets/issue_10138_relation_arrow_fallback/(화살표)의 Native·fresh WASM TSV에 있다.
 //! 원 face는 독점 글꼴이라 싣지 않는다. 공개 fixture의 cmap으로 공급 조건을 만든다:
@@ -245,15 +245,15 @@ fn print_svg_relation_arrow_pieces_use_the_source_ink_frame_only_without_source_
     );
 
     let number = |text: &str| text.trim().parse::<f64>().unwrap();
-    // "translate(a,b) scale(s,1)" → (a, b, s)
+    // "translate(a,b) scale(s,1)" → (a, b, s). 둘 중 하나라도 없으면 화살표 조각의 출력이 아니다.
     let transform = |value: &str| {
         let inner = |name: &str| {
-            let start = value.find(name).unwrap() + name.len() + 1;
-            let end = start + value[start..].find(')').unwrap();
-            value[start..end].split(',').map(number).collect::<Vec<_>>()
+            let start = value.find(name)? + name.len() + 1;
+            let end = start + value[start..].find(')')?;
+            Some(value[start..end].split(',').map(number).collect::<Vec<_>>())
         };
-        let (translate, scale) = (inner("translate"), inner("scale"));
-        (translate[0], translate[1], scale[0])
+        let (translate, scale) = (inner("translate")?, inner("scale")?);
+        Some((translate[0], translate[1], scale[0]))
     };
     #[derive(Debug)]
     struct Piece {
@@ -273,7 +273,7 @@ fn print_svg_relation_arrow_pieces_use_the_source_ink_frame_only_without_source_
             ARROW_INK.iter().any(|(code, _)| *code == glyph).then(|| {
                 let fs = number(element.attribute("font-size").unwrap());
                 let (x, baseline, scale) = match element.attribute("transform") {
-                    Some(value) => transform(value),
+                    Some(value) => transform(value).unwrap(),
                     None => (
                         number(element.attribute("x").unwrap()),
                         number(element.attribute("y").unwrap()),
@@ -309,7 +309,7 @@ fn print_svg_relation_arrow_pieces_use_the_source_ink_frame_only_without_source_
         .descendants()
         .filter(|element| element.has_tag_name("path"))
         .filter_map(|element| {
-            let (tx, ty, scale) = transform(element.attribute("transform")?);
+            let (tx, ty, scale) = transform(element.attribute("transform")?)?;
             let numbers: Vec<f64> = element
                 .attribute("d")?
                 .split(|c: char| c.is_ascii_alphabetic() || c == ' ' || c == ',')
@@ -601,6 +601,13 @@ mod native {
                 1.0,
             ),
             // 의미 문자도 대체 윤곽도 없는 원 face 사설 영역 글자. 가로로 늘인다.
+            // 첫 family가 HancomEQN이다. 화살표 조각 윤곽은 HYhwpEQ 메트릭이라 대상이 아니다.
+            (
+                "HancomEQN 조각",
+                with("\u{e059}", "HancomEQN, RHWP Box Fallback", Some(1.5)),
+                "\u{e059}",
+                1.5,
+            ),
             (
                 "대응 없는 PUA",
                 with("\u{f8ff}", "HyhwpEQ, RHWP Box Fallback", Some(1.5)),
@@ -737,7 +744,6 @@ mod native {
             // 빈 글리프가 그려졌다(시스템에 같은 코드를 다른 뜻으로 쓰는 글꼴이 있으면 그 글리프).
             let missing = renderer(&faces, &faces.without_glyph, false);
             let image = paint_scaled(&missing, arrow.clone(), profile, SCALE);
-            let inked = |x: u32, y: u32| image.get_pixel(x, y)[3] > 32;
             let (mut left, mut top, mut right, mut bottom) = (u32::MAX, u32::MAX, 0, 0);
             for (x, y, pixel) in image.enumerate_pixels() {
                 if pixel[3] > 32 {
@@ -758,23 +764,28 @@ mod native {
                 "화살표 잉크 {actual:?} / HYhwpEQ 잉크 {union:?} ({profile:?})"
             );
             // 화살표가 끊기지 않는다: 몸통 시작부터 화살촉까지 열마다 몸통 띠가 몸통 두께만큼 채워진다.
-            // 한컴 Print의 화살표도 몸통이 화살촉까지 이어진다. 가는 띠만 남은 열은 끊긴 것으로 본다.
-            // 화살촉은 끝에서 뾰족해지므로 머리 잉크 폭의 마지막 10%는 보지 않는다.
+            // 한컴 Print의 화살표도 몸통이 화살촉까지 이어진다. 화살촉의 공개 stem은 몸통보다 가늘어
+            // (두께의 약 0.7) 몸통 두께의 연결부가 없으면 이 기준에 걸린다.
+            // 화살촉은 끝에서 뾰족해지므로 머리 잉크 폭의 마지막 20%는 보지 않는다.
             let shaft = frames[0];
             let head = frames[1];
             let thickness = (shaft[3] - shaft[1]) * SCALE;
             let rows =
                 ((shaft[1] * SCALE).floor() as u32 - 1)..=((shaft[3] * SCALE).ceil() as u32 + 1);
-            let tip_margin = 0.1 * (head[2] - head[0]);
+            let tip_margin = 0.2 * (head[2] - head[0]);
             let columns = ((union[0] * SCALE).ceil() as u32 + 2)
                 ..(((union[2] - tip_margin) * SCALE).floor() as u32);
+            // HYhwpEQ 몸통 잉크는 전진 512 중 511까지라 몸통과 머리 조각 사이에 몸통 폭의 1/512 틈이 있다.
+            // 원 face로 그려도 같은 틈이므로 이음매 ±1열은 보지 않는다.
+            let seam = (shaft[2] * SCALE).floor() as u32 - 1..=(head[0] * SCALE).ceil() as u32 + 1;
             let gaps: Vec<u32> = columns
+                .filter(|x| !seam.contains(x))
                 .filter(|&x| {
                     let coverage: f64 = rows
                         .clone()
                         .map(|y| f64::from(image.get_pixel(x, y)[3]) / 255.0)
                         .sum();
-                    coverage < 0.6 * thickness
+                    coverage < 0.9 * thickness
                 })
                 .collect();
             assert!(gaps.is_empty(), "화살표가 끊김: 열 {gaps:?} ({profile:?})");
@@ -842,6 +853,80 @@ mod native {
                     .zip(expected)
                     .all(|(actual, expected)| (actual - expected).abs() <= 1.5 / SCALE),
                 "왼쪽 머리 잉크 {actual:?} / HYhwpEQ 잉크 {expected:?} ({profile:?})"
+            );
+            // 화살촉 끝 20%를 뺀 나머지는 몸통 띠가 몸통 두께만큼 채워진다(연결부와 화살촉 몸체).
+            let [_, shaft_bottom, _, shaft_top] = arrow_ink('\u{e059}');
+            let rows = (((baseline - shaft_top * unit) * SCALE).floor() as u32 - 1)
+                ..=(((baseline - shaft_bottom * unit) * SCALE).ceil() as u32 + 1);
+            let thickness = (shaft_top - shaft_bottom) * unit * SCALE;
+            let columns = (((expected[0] + 0.2 * (expected[2] - expected[0])) * SCALE).ceil()
+                as u32)..((expected[2] * SCALE).floor() as u32 - 2);
+            let gaps: Vec<u32> = columns
+                .filter(|&x| {
+                    let coverage: f64 = rows
+                        .clone()
+                        .map(|y| f64::from(image.get_pixel(x, y)[3]) / 255.0)
+                        .sum();
+                    coverage < 0.9 * thickness
+                })
+                .collect();
+            assert!(
+                gaps.is_empty(),
+                "왼쪽 머리 연결부가 끊김: 열 {gaps:?} ({profile:?})"
+            );
+        }
+    }
+
+    #[test]
+    fn relation_arrow_piece_outline_wins_over_other_faces_in_its_font_list() {
+        // 글꼴 목록에 같은 코드를 가진 다른 face(OTHER_FAMILY = LastResortHE)가 있어도, 원 face가
+        // 조각을 갖지 않으면 윤곽을 그린다. 실제 몸통 조각의 글꼴 목록만 바꾼 합성 상자다.
+        const SCALE: f64 = 8.0;
+        let faces = faces();
+        let arrow = producer_arrow_box(&open(CATALOG));
+        let LayoutKind::Row(pieces) = &arrow.kind else {
+            unreachable!()
+        };
+        let mut shaft = pieces[0].clone();
+        let LayoutKind::FontGlyph {
+            font_family, paint, ..
+        } = &mut shaft.kind
+        else {
+            unreachable!()
+        };
+        *font_family = "HyhwpEQ, RHWP Box Fallback";
+        let scale_x = paint.map_or(1.0, |paint| paint.scale_x);
+        let fs = shaft.font_size;
+        let unit = fs / 1024.0;
+        let x = 13.0 + 11.0;
+        let baseline = 6.0 + 4.0 + shaft.baseline;
+        let [x0, y0, x1, y1] = arrow_ink('\u{e059}');
+        let expected = [
+            x + x0 * unit * scale_x,
+            baseline - y1 * unit,
+            x + x1 * unit * scale_x,
+            baseline - y0 * unit,
+        ];
+        for profile in [RenderProfile::Screen, RenderProfile::Print] {
+            let missing = renderer(&faces, &faces.without_glyph, false);
+            let image = paint_scaled(&missing, shaft.clone(), profile, SCALE);
+            let (mut left, mut top, mut right, mut bottom) = (u32::MAX, u32::MAX, 0, 0);
+            for (x, y, pixel) in image.enumerate_pixels() {
+                if pixel[3] > 32 {
+                    left = left.min(x);
+                    top = top.min(y);
+                    right = right.max(x);
+                    bottom = bottom.max(y);
+                }
+            }
+            assert!(left <= right, "몸통이 그려지지 않음 ({profile:?})");
+            let actual = [left, top, right + 1, bottom + 1].map(|v| v as f64 / SCALE);
+            assert!(
+                actual
+                    .iter()
+                    .zip(expected)
+                    .all(|(actual, expected)| (actual - expected).abs() <= 1.5 / SCALE),
+                "몸통 잉크 {actual:?} / HYhwpEQ 잉크 {expected:?} ({profile:?})"
             );
         }
     }

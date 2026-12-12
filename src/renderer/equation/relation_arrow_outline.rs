@@ -23,6 +23,11 @@ const PUBLIC_WIDTH: f64 = 499.0;
 const RIGHT_STEM_END: f64 = 400.0;
 const LEFT_STEM_START: f64 = 99.0;
 
+/// HYhwpEQ 관계 화살표 조각(왼쪽 머리·몸통·오른쪽 머리)의 코드인가.
+pub(super) fn is_piece(glyph: char) -> bool {
+    matches!(glyph, '\u{e058}'..='\u{e05a}')
+}
+
 /// `glyph` 조각의 윤곽. 좌표는 조각 상자의 왼쪽 위 기준이고, 가로는 상자의 가로 배율을 적용하기 전 값이다.
 /// 화살촉의 공개 stem은 세로 배율로 가늘어지므로 몸통 두께의 연결부를 stem 끝까지 겹친다.
 pub(super) fn piece(glyph: char, font_size: f64, baseline: f64) -> Option<Vec<Command>> {

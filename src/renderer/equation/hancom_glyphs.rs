@@ -252,15 +252,20 @@ pub(crate) fn font_glyph_source_fallback(
     let (Some(glyph), None) = (glyphs.next(), glyphs.next()) else {
         return None;
     };
-    if let Some((semantic, intrinsic_italic)) = source_fallback_glyph(family, glyph, source_covers)
-    {
-        return Some(FontGlyphFallback::Semantic(SourceGlyphFallback {
-            family,
-            semantic,
-            intrinsic_italic,
-        }));
+    // 대체할 것이 있는 글자만 원 face 포함 여부를 묻는다. Native는 이 조회마다 원 face 후보를 만든다.
+    if let Some((semantic, intrinsic_italic)) = semantic_fallback_glyph(family, glyph) {
+        return (!source_covers(family, glyph)).then_some(FontGlyphFallback::Semantic(
+            SourceGlyphFallback {
+                family,
+                semantic,
+                intrinsic_italic,
+            },
+        ));
     }
-    if family != FONT_FAMILY || source_covers(family, glyph) {
+    if family != FONT_FAMILY
+        || !super::relation_arrow_outline::is_piece(glyph)
+        || source_covers(family, glyph)
+    {
         return None;
     }
     super::relation_arrow_outline::piece(glyph, font_size, baseline).map(FontGlyphFallback::Outline)
