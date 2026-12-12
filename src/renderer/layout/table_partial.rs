@@ -1810,7 +1810,20 @@ impl LayoutEngine {
                 self.stored_nested_block_cut_frame(cell, table, styles, &units, start, end)
                     .filter(|&(_, height)| height + pad_top + pad_bottom <= cell_h)
             });
+            // 저장 원점이 바뀐 연속 조각도 수용한 물리 상자 안에서 정렬한다.
+            // 남은 셀의 전체 높이나 이미 지난 저장 원점을 기준으로 삼지 않는다.
+            let displaced_cut_content = cut_units
+                .filter(|_| {
+                    cell.row_span == 1
+                        && !is_block_split
+                        && !start_cut_is_block
+                        && !descendant_owns_closing_band
+                })
+                .and_then(|(start, end)| {
+                    self.displaced_cell_cut_content_height(cell, table, styles, start, end)
+                });
             let frame_owns_alignment = stored_nested_block_frame.is_some()
+                || displaced_cut_content.is_some()
                 || !descendant_owns_closing_band
                     && (ordinary_source_frame_owns_alignment
                         || stored_before_nested_block_height.is_some()
@@ -2443,6 +2456,7 @@ impl LayoutEngine {
             let stored_closing_content_height = stored_wrapper_closing_height
                 .map(|height| (height - pad_top - pad_bottom).max(0.0));
             let total_content_height = stored_closing_content_height
+                .or(displaced_cut_content)
                 .or(declared_opening_content_height
                     .filter(|_| declared_opening_frame_owns_alignment))
                 .or_else(|| {
@@ -2520,7 +2534,9 @@ impl LayoutEngine {
                     .then_some(content)
                 })
                 .flatten();
-            let centered_content_height = if let Some(height) = slack_opening_content {
+            let centered_content_height = if let Some(height) =
+                slack_opening_content.or(displaced_cut_content)
+            {
                 height
             } else if let Some(height) =
                 terminal_blank_content_height.or(stored_closing_content_height)

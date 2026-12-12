@@ -1519,6 +1519,14 @@ pub(crate) fn unstored_square_picture_cell_owns_padding(cell: &crate::model::tab
     })
 }
 
+/// 행과 행 사이의 간격까지가 본체다. 위아래 셀 간격은 별도로 표 전체 높이에
+/// 포함하므로 최초 측정과 저장 높이에 맞춘 재분배 모두 같은 본체 높이를 쓴다.
+fn declared_table_body_height(table: &Table, dpi: f64) -> f64 {
+    (hwpunit_to_px(table.common.height as i32, dpi)
+        - hwpunit_to_px(table.outer_cell_spacing_hu(), dpi))
+    .max(0.0)
+}
+
 pub(crate) fn fit_measured_table_to_declared_height_with_outcome_with_storage<
     S: crate::storage::Storage,
 >(
@@ -1538,7 +1546,7 @@ pub(crate) fn fit_measured_table_to_declared_height_with_outcome_with_storage<
 
     let row_count = fitted.row_heights.len();
     let cell_spacing_total = fitted.cell_spacing * row_count.saturating_sub(1) as f64;
-    let target_body_height = hwpunit_to_px(table.common.height as i32, dpi);
+    let target_body_height = declared_table_body_height(table, dpi);
     let target_row_sum = (target_body_height - cell_spacing_total).max(0.0);
     let current_row_sum = fitted.row_heights.iter().sum::<f64>();
     if crate::renderer::float_placement::reflow_table_uses_row_height_constraints(table)
@@ -6215,9 +6223,7 @@ let body_height=match nested_body_heights
         // TAC 표: common.height(표 속성 높이)를 상한으로 사용
         // 한컴은 TAC 표의 높이를 속성값으로 유지 (셀 콘텐츠 넘침은 클리핑)
         // 비-TAC 표: 셀 콘텐츠 기반 확장 유지 (행 분할 필요)
-        let common_h = (hwpunit_to_px(table.common.height as i32, self.dpi)
-            - hwpunit_to_px(table.outer_cell_spacing_hu(), self.dpi))
-        .max(0.0);
+        let common_h = declared_table_body_height(table, self.dpi);
         // [Task #672] TAC 표 비례 축소 임계값 강화 — 작은 차이 (≤2%) 는 면제.
         //
         // 본질: 셀 콘텐츠 측정값과 common.height 의 미세한 불일치 (측정 오차

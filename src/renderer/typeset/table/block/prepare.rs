@@ -1181,11 +1181,10 @@ impl TypesetEngine {
             0.0
         };
         let remaining_on_page_for_first_unit = remaining_with(first_unit_note_release);
-        // 앵커 글줄은 이미 같은 단에 남았다. 첫 행만 이 단에서 닫을 때는 다음
-        // 줄로의 전진을 소비하지 않는다. 닫힌 높이는 이월 판정과 스캔이 공유한다.
-        let split_unit_h = if let Some(tail) = computed_host_tail.as_mut().filter(|_| {
-            fragment_host_placement.is_some_and(|placement| placement.split_host_anchor_in_prefix())
-                && remaining_on_page_for_first_unit < split_unit_h
+        // 행 스캐너와 같은 물리 하단에서 위·아래 셀 간격을 먼저 예약한다.
+        // 표 바깥 여백은 content_bottom에 이미 반영돼 있다.
+        let split_host_opening = computed_host_tail.as_ref().is_some_and(|tail| {
+            tail.shares_anchor_column(fragment_host_placement)
                 && first_block_is_single_row
                 && !first_row_is_header
                 && row_count > 1
@@ -1195,7 +1194,36 @@ impl TypesetEngine {
                 && ft.table_footnotes.is_empty()
                 && std::ptr::eq(table, row_geometry_table)
                 && !self.render_normalization.table_text_reflowed(table)
-        }) {
+        });
+        let remaining_on_page_for_first_unit = if let Some(placement) =
+            fragment_host_placement.filter(|_| split_host_opening)
+        {
+            let body_filling = crate::renderer::float_placement::stored_body_filling_rowbreak_frame(
+                para,
+                table,
+                st.layout.body_area.height,
+                self.dpi,
+                st.profile.hwpx_stored_layout() || st.profile.hwp5_stored_pagination_layout(),
+                st.profile.session_edited(),
+            );
+            let bounds = crate::renderer::float_placement::rowbreak_fragment_bounds(
+                table,
+                table_available.min(st.inline_flow_column().height),
+                self.dpi,
+                body_filling,
+                layout_engine.table_uses_stored_fragment_coordinates(table),
+            );
+            let overhead =
+                placement.table_top + hwpunit_to_px(table.outer_cell_spacing_hu(), self.dpi);
+            remaining_on_page_for_first_unit.min((bounds.content_bottom - overhead).max(0.0))
+        } else {
+            remaining_on_page_for_first_unit
+        };
+        // 첫 행만 이 단에서 닫을 때는 다음 줄로의 전진을 소비하지 않는다.
+        let split_unit_h = if let Some(tail) = computed_host_tail
+            .as_mut()
+            .filter(|_| split_host_opening && remaining_on_page_for_first_unit < split_unit_h)
+        {
             tail.opening_row_height = layout_engine
                 .cells_starting_on_row(table, 0)
                 .try_fold(0_i32, |height, cell| {
@@ -1683,6 +1711,17 @@ impl TypesetEngine {
                             defer_only_cell,
                         );
                     }
+                    // 앞 단에 앵커를 남기고 표를 이월하면 같은 문단의 뒷줄도
+                    // 그 단의 남은 자리를 쓸 수 있다. 뒤 문단보다 먼저 소비한다.
+                    if let Some(tail) = computed_host_tail.as_mut().filter(|_| {
+                        split_host_opening
+                            && !styles
+                                .para_styles
+                                .get(para.para_shape_id as usize)
+                                .is_some_and(|style| style.keep_lines || style.widow_orphan)
+                    }) {
+                        tail.emit_fitting_lines(st, para_idx, para, self.dpi, true);
+                    }
                     // [Task #1753] visible-host 자리차지 RowBreak 표가 다음 쪽으로 이월되기
                     // 직전, 후속 문단을 현재 쪽 잔여 공간에 선행 채움(한글 fill-before-
                     // deferred-float 정합 — 2814765 pi52/53 은 9쪽 하단, 표는 10쪽부터).
@@ -2149,6 +2188,13 @@ impl TypesetEngine {
                 (top >= before && top <= st.available_height()).then_some((top, top - before))
             })
             .flatten();
+        // 호스트의 뒤 줄을 이어 쓰는 경우 문단 뒤 간격은 step에서 마지막
+        // 글줄을 소비한 뒤 한 번만 부과한다. 표 자체의 바깥 여백은 보존한다.
+        let host_spacing_after_only = if computed_host_tail.is_some() {
+            0.0
+        } else {
+            ft.host_spacing.spacing_after_only
+        };
         let prepared = BlockTableContinuationPreparedState {
             relocated_picture_caption_rows,
             relocated_picture_successor,
@@ -2186,7 +2232,7 @@ impl TypesetEngine {
             table_footnotes: ft.table_footnotes.clone(),
             host_spacing_total: host_spacing_total - deferred_column_top_released_before,
             host_spacing_before: ft.host_spacing.before - deferred_column_top_released_before,
-            host_spacing_after_only: ft.host_spacing.spacing_after_only,
+            host_spacing_after_only,
             terminal_outer_bottom_flow: ft.host_spacing.terminal_outer_bottom_flow,
             terminal_host_spacing,
             strict_following_plain_text_fit: ft.strict_following_plain_text_fit,

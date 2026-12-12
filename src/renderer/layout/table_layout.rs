@@ -1980,6 +1980,8 @@ pub(super) struct CellUnit {
     empty_spacer: bool,
     /// 컷 생산자가 인증한 원본 프레임 직전의 빈 줄. 줄 상자와 끝 간격을 따로 소비한다.
     owns_stored_closing_line: bool,
+    /// 이 유닛부터 이어받을 경우 저장 프레임의 원점과 물리 조각의 원점이 다르다.
+    displaced_frame_start: bool,
     /// Square/Tight/Through non-inline flow fragment가 걸친 원 문단 control index 범위
     /// (inclusive). 높이·unit 경계는 바꾸지 않고 partial renderer의 page owner 판단에만 쓴다.
     non_inline_control_range: Option<(usize, usize)>,
@@ -16137,7 +16139,29 @@ impl LayoutEngine {
             return std::sync::Arc::clone(cached);
         }
         let issue2424_started = issue2424_profile_enabled().then(std::time::Instant::now);
-        let units = std::sync::Arc::new(self.cell_units_uncached(cell, table, styles));
+        let mut units = self.cell_units_uncached(cell, table, styles);
+        // 앞 글자가 이미 차지한 원점에서 이월된 독립 빈 줄은 원래 프레임의
+        // 끝을 소유하지만 다음 저장 프레임을 열지는 않는다. 같은 셀에서 이후
+        // 조각이 실제 저장 시작과 만나는 컷은 원래의 재시작을 다시 사용한다.
+        // 분할 때마다 지난 내용을 탐색하지 않고 칸 유닛을 만들 때 한 번 기록한다.
+        let mut shifted = false;
+        for unit in &mut units {
+            let coincident_closing_line = unit.owns_stored_closing_line
+                && unit.para_idx > 0
+                && cell.paragraphs[unit.para_idx].column_type
+                    == crate::model::paragraph::ColumnBreakType::None
+                && cell.paragraphs[unit.para_idx - 1]
+                    .line_segs
+                    .last()
+                    .zip(cell.paragraphs[unit.para_idx].line_segs.first())
+                    .is_some_and(|(before, line)| {
+                        line.vertical_pos > 0 && before.vertical_pos == line.vertical_pos
+                    });
+            shifted |= coincident_closing_line;
+            unit.displaced_frame_start =
+                coincident_closing_line || (shifted && !unit.stored_frame_break_before);
+        }
+        let units = std::sync::Arc::new(units);
         if std::env::var_os("RHWP_DIAG_CELL_UNITS").is_some() {
             for (i, unit) in units.iter().enumerate() {
                 eprintln!("DIAG_CELL_UNIT id={} r={} c={} u={} p={} lines={}..{} h={:.6} empty={} hard={} frame={}",
@@ -16259,6 +16283,9 @@ impl LayoutEngine {
     ) -> Option<i32> {
         let units = self.cell_units(cell, table, styles);
         let unit = units.get(start_unit)?;
+        if unit.displaced_frame_start {
+            return None;
+        }
         // [#7095] 표 host(저장 LINE_SEG 없음) 바로 뒤의 되감김은 앞 글줄 끝이 쪽 규모가 아니어서
         // `stored_frame_break_before` 가 서지 않는다(7062 p19: 앞 글줄 p17 끝 57.8px, 그 사이
         // 3×3 표 915px 는 어느 줄에도 없다). 그 경계에서 컷이 시작했다면 저장 쪽 프레임이다.
@@ -17253,6 +17280,7 @@ impl LayoutEngine {
                     top_and_bottom_flow: false,
                     empty_spacer: cell.paragraphs[pi].text.trim().is_empty(),
                     owns_stored_closing_line: false,
+                    displaced_frame_start: false,
                     nested_host_closing_line_height: 0.0,
                     non_inline_control_range: None,
                     host_trailing_spacing_charged: false,
@@ -17302,6 +17330,7 @@ impl LayoutEngine {
                 }),
                 empty_spacer: false,
                 owns_stored_closing_line: false,
+                displaced_frame_start: false,
                 nested_host_closing_line_height: 0.0,
                 non_inline_control_range: Some((0, cell.paragraphs[0].controls.len() - 1)),
                 host_trailing_spacing_charged: false,
@@ -17816,6 +17845,7 @@ impl LayoutEngine {
                         top_and_bottom_flow: false,
                         empty_spacer: false,
                         owns_stored_closing_line: false,
+                        displaced_frame_start: false,
                         nested_host_closing_line_height: 0.0,
                         non_inline_control_range: None,
                         host_trailing_spacing_charged: false,
@@ -17858,6 +17888,7 @@ impl LayoutEngine {
                     top_and_bottom_flow: true,
                     empty_spacer: false,
                     owns_stored_closing_line: false,
+                    displaced_frame_start: false,
                     // [#4468] 쪽을 걸친 셀에서 TopAndBottom 그림이 앞·뒤 조각에 중복
                     // 페인트되지 않도록, atomic unit 을 control identity 로 표지한다.
                     // Square 경로와 같이 그 control 의 **첫** unit 을 품은 cut 만 emit 한다.
@@ -19499,6 +19530,7 @@ impl LayoutEngine {
                                         top_and_bottom_flow: false,
                                         empty_spacer: false,
                                         owns_stored_closing_line: false,
+                                        displaced_frame_start: false,
                                         nested_host_closing_line_height: 0.0,
                                         non_inline_control_range: None,
                                         host_trailing_spacing_charged: false,
@@ -19702,6 +19734,7 @@ impl LayoutEngine {
                             top_and_bottom_flow: false,
                             empty_spacer: false,
                             owns_stored_closing_line: false,
+                            displaced_frame_start: false,
                             nested_host_closing_line_height: 0.0,
                             non_inline_control_range: None,
                             host_trailing_spacing_charged,
@@ -19970,6 +20003,7 @@ impl LayoutEngine {
                                 top_and_bottom_flow: false,
                                 empty_spacer: false,
                                 owns_stored_closing_line: false,
+                                displaced_frame_start: false,
                                 nested_host_closing_line_height: 0.0,
                                 non_inline_control_range: None,
                                 host_trailing_spacing_charged: false,
@@ -20109,6 +20143,7 @@ impl LayoutEngine {
                             top_and_bottom_flow: false,
                             empty_spacer: false,
                             owns_stored_closing_line: false,
+                            displaced_frame_start: false,
                             nested_host_closing_line_height: 0.0,
                             non_inline_control_range: None,
                             host_trailing_spacing_charged: false,
@@ -20293,6 +20328,7 @@ impl LayoutEngine {
                                     top_and_bottom_flow: false,
                                     empty_spacer: false,
                                     owns_stored_closing_line: false,
+                                    displaced_frame_start: false,
                                     nested_host_closing_line_height: 0.0,
                                     non_inline_control_range: None,
                                     host_trailing_spacing_charged: false,
@@ -20425,6 +20461,7 @@ impl LayoutEngine {
                                 top_and_bottom_flow: false,
                                 empty_spacer: false,
                                 owns_stored_closing_line: false,
+                                displaced_frame_start: false,
                                 nested_host_closing_line_height: 0.0,
                                 non_inline_control_range: None,
                                 host_trailing_spacing_charged: false,
@@ -20740,6 +20777,7 @@ impl LayoutEngine {
                     top_and_bottom_flow: para_top_and_bottom_flow_unit,
                     empty_spacer: is_empty_spacer_para && !owns_reduced_line_box,
                     owns_stored_closing_line: closing_empty_line_advance.is_some(),
+                    displaced_frame_start: false,
                     nested_host_closing_line_height: 0.0,
                     non_inline_control_range: None,
                     host_trailing_spacing_charged: false,
@@ -20917,6 +20955,7 @@ impl LayoutEngine {
                         top_and_bottom_flow: para_top_and_bottom_flow_unit,
                         empty_spacer: is_empty_spacer_para && !owns_reduced_line_box,
                         owns_stored_closing_line: closing_empty_line_advance.is_some(),
+                        displaced_frame_start: false,
                         nested_host_closing_line_height: 0.0,
                         non_inline_control_range: None,
                         host_trailing_spacing_charged: false,
@@ -21441,6 +21480,7 @@ impl LayoutEngine {
                 top_and_bottom_flow: false,
                 empty_spacer: false,
                 owns_stored_closing_line: false,
+                displaced_frame_start: false,
                 nested_host_closing_line_height: 0.0,
                 non_inline_control_range: None,
                 host_trailing_spacing_charged: false,
@@ -24170,6 +24210,27 @@ impl LayoutEngine {
         result
     }
 
+    /// 같은 셀의 물리 컷은 저장 원점을 다시 쓰지 못하더라도 칸 자체의
+    /// 세로 정렬을 소유한다. 예약에 사용한 유닛과 같은 끝 간격만 분리한다.
+    pub(super) fn displaced_cell_cut_content_height(
+        &self,
+        cell: &crate::model::table::Cell,
+        table: &crate::model::table::Table,
+        styles: &ResolvedStyleSet,
+        start: usize,
+        end: usize,
+    ) -> Option<f64> {
+        let units = self.cell_units(cell, table, styles);
+        if start == 0 || start >= end || end >= units.len() || !units[start].displaced_frame_start {
+            return None;
+        }
+        let advance = units[start..end].iter().map(|unit| unit.height).sum();
+        Some(
+            row_block_cut::CellCutFrame::new(self, cell, table, styles, &units, start)
+                .content_height(end, advance),
+        )
+    }
+
     /// Return the complete source-owned frame beginning at `start_cut` when it
     /// ends at an explicit stored vpos-frame reset.  Unlike a numeric overflow
     /// allowance, this exposes the exact CellUnit boundary that the source
@@ -24200,9 +24261,9 @@ impl LayoutEngine {
             let units = self.cell_units(cell, table, styles);
             start == 0
                 || start == units.len()
-                || units
-                    .get(start)
-                    .is_some_and(|unit| unit.stored_frame_break_before)
+                || units.get(start).is_some_and(|unit| {
+                    unit.stored_frame_break_before && !unit.displaced_frame_start
+                })
         })
     }
 
@@ -26743,8 +26804,12 @@ impl LayoutEngine {
                 .render_normalization
                 .borrow()
                 .cell_text_reflow_start(table, cell);
+            let start = start_cut.get(i).copied().unwrap_or(0).min(units.len());
+            let displaced = units
+                .get(start)
+                .is_some_and(|unit| unit.displaced_frame_start);
             let frame_cut_is_current = |index: usize| {
-                source_frames_are_current
+                (source_frames_are_current && !displaced)
                     || units.get(index).is_some_and(|unit| {
                         reflow_start.is_some_and(|start| unit.para_idx < start)
                             || unit.vis_start == 0
@@ -26756,7 +26821,6 @@ impl LayoutEngine {
                     })
             };
             let source_row_height = self.stored_full_width_row_source_height(table, row, styles);
-            let start = start_cut.get(i).copied().unwrap_or(0).min(units.len());
             let nested_header = self.nested_continuation_header_height(cell, &units, start, styles);
             let avail_height = (avail_height - nested_header).max(0.0);
             let mut j = start;
@@ -27239,6 +27303,7 @@ impl LayoutEngine {
                     // provenance가 있을 때는 일반 capacity cut으로 새 줄을 분할한다.
                     if self.profile.get().hwp5_stored_pagination_layout()
                         && capacity.allows_stored_tail()
+                        && !displaced
                         && !self
                             .render_normalization
                             .borrow()
@@ -32597,6 +32662,7 @@ mod row_cut_tests {
             top_and_bottom_flow: false,
             empty_spacer: false,
             owns_stored_closing_line: false,
+            displaced_frame_start: false,
             nested_host_closing_line_height: 0.0,
             non_inline_control_range: None,
             host_trailing_spacing_charged: false,
@@ -32646,6 +32712,7 @@ mod row_cut_tests {
             top_and_bottom_flow: false,
             empty_spacer: false,
             owns_stored_closing_line: false,
+            displaced_frame_start: false,
             nested_host_closing_line_height: 0.0,
             non_inline_control_range: None,
             host_trailing_spacing_charged: false,

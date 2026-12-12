@@ -33,9 +33,8 @@ impl TypesetState {
             return false;
         }
         // 표의 앵커 줄과 표 뒤 글줄까지 앞 단에서 마친 재조판 호스트다.
-        // 다음 문단의 원래 첫 줄이 그 단의 실제 전진 끝 + 앞 간격에 있고
-        // 본문 밖이면 새 단으로 이월된 줄이다. 줄 보충으로 다시 쌓은 vpos에는
-        // 표의 점유가 빠져 있으므로 원본 사다리에서만 이 경계를 확인한다.
+        // 표 조각 뒤 이어 쓴 글줄이 확정한 흐름 끝을 먼저 쓴다.
+        // 확정 흐름이 없는 통째 배치는 원래 첫 줄의 저장 좌표와 대조한다.
         if let [.., PageItem::Table {
             para_index: owner,
             control_index,
@@ -45,7 +44,13 @@ impl TypesetState {
             end_line,
         }] = column.items.as_slice()
         {
-            let next = &paragraphs[para_index];
+            let (Some(previous), Some(next), Some(host)) = (
+                paragraphs.get(*owner),
+                paragraphs.get(para_index),
+                column.host_compositions.get(owner),
+            ) else {
+                return false;
+            };
             if owner != tail
                 || owner.checked_add(1) != Some(para_index)
                 || self.data.current_column != 0
@@ -58,22 +63,24 @@ impl TypesetState {
                     .paragraph_float_placements
                     .get(&(*owner, *control_index))
                     .is_some_and(|placement| {
-                        placement.split_host_anchor_in_prefix()
-                            && placement.split_host_prefix() == Some(*start_line)
+                        placement.split_host_prefix() == Some(*start_line)
+                            && placement.split_host_anchor_in_prefix(previous, *control_index, host)
                     })
-                || column
-                    .host_compositions
-                    .get(owner)
-                    .is_none_or(|host| host.lines.len() != *end_line)
+                || host.lines.len() != *end_line
             {
                 return false;
             }
+            // 마지막 표 조각과 뒷줄까지 수용한 뒤 확정한 값이다. 열 너비나
+            // 셀 간격이 달라져도 이전 문서의 vpos로 현재 전진량을 취소하지 않는다.
+            if let Some(&end) = column.stored_paragraph_flow_ends.get(owner) {
+                return (end - column.used_height).abs() <= dpi / 7200.0
+                    && end + spacing_before > page.layout.body_area.height;
+            }
             return next.line_segs.first().is_some_and(|line| {
-                let source = next
-                    .source_line_seg_vertical_pos
-                    .as_ref()
-                    .and_then(|positions| positions.first().copied())
-                    .unwrap_or(line.vertical_pos);
+                let Some(source) = crate::renderer::float_placement::source_line_position(next, 0)
+                else {
+                    return false;
+                };
                 let y = hwpunit_to_px(source, dpi);
                 !crate::renderer::typeset::is_synthetic_line_seg(line)
                     && y > page.layout.body_area.height

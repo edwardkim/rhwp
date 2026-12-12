@@ -93,57 +93,21 @@ impl TypesetEngine {
             )
         });
         if continuation_context.is_complete() {
-            if let Some(tail) = continuation_context.prepared.computed_host_tail.take() {
+            if let Some(mut tail) = continuation_context.prepared.computed_host_tail.take() {
                 let st = &mut continuation_context.flow_state;
-                let fmt = &tail.paragraph;
-                // 앵커 줄을 이미 소비한 분할 호스트는 마지막 표 조각 아래의
-                // 실제 남은 공간에 맞춰 뒤 줄을 잇는다. 표 행의 컷과 글줄의
-                // 컷은 독립적이며 문단 뒤 간격은 마지막 한 번만 전진한다.
-                let split_lines = continuation_context
-                    .prepared
-                    .host_placement
-                    .is_some_and(|placement| placement.split_host_anchor_in_prefix())
+                // 표가 넘어가기 전 이미 소비한 글줄 다음에서 시작한다.
+                let split_lines = tail
+                    .shares_anchor_column(continuation_context.prepared.host_placement)
                     && !styles
                         .para_styles
                         .get(para.para_shape_id as usize)
                         .is_some_and(|style| style.keep_lines || style.widow_orphan);
-                let mut start = tail.first_line;
-                while start < fmt.line_count() {
-                    let mut end = fmt.line_count();
-                    if split_lines {
-                        let mut top = st.current_height;
-                        let limit = st.available_height();
-                        for line in start..end {
-                            if top + fmt.line_heights[line] > limit {
-                                end = line;
-                                break;
-                            }
-                            top += fmt.line_advance(line);
-                        }
-                        if end == start {
-                            if !st.current_items.is_empty() {
-                                st.advance_column_or_new_page();
-                                continue;
-                            }
-                            // 빈 단보다 높은 한 줄도 한 번만 소비한다.
-                            end += 1;
-                        }
-                    } else if st.current_height + fmt.line_content_height(start..end, 0.0)
-                        > st.available_height()
-                        && !st.current_items.is_empty()
-                    {
+                while tail.next_line < tail.paragraph.line_count() {
+                    if !tail.emit_fitting_lines(st, para_idx, para, self.dpi, split_lines) {
                         st.advance_column_or_new_page();
                     }
-                    st.record_host_text_fragment(para_idx, start..end, para, fmt, self.dpi);
-                    st.append_item(crate::renderer::pagination::PageItem::PartialParagraph {
-                        para_index: para_idx,
-                        start_line: start,
-                        end_line: end,
-                    });
-                    st.advance_flow_by(fmt.line_advances_sum(start..end));
-                    start = end;
                 }
-                st.advance_flow_by(fmt.spacing_after);
+                st.advance_flow_by(tail.paragraph.spacing_after);
                 st.record_stored_paragraph_flow_end(para_idx, st.current_height);
             }
         }

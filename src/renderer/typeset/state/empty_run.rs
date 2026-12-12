@@ -40,6 +40,7 @@ fn stored_spacing_carries_empty_line(
     let mut occupied = cursor;
     let mut after = 0.0;
     let mut previous_end = None;
+    let mut spacing_caused_break = false;
     for para in run {
         let seg = &para.line_segs[0];
         let Some(style) = styles.para_styles.get(para.para_shape_id as usize) else {
@@ -58,7 +59,9 @@ fn stored_spacing_carries_empty_line(
         }
         let bottom = top + f64::from(seg.line_height) * unit;
         if bottom > available && occupied <= available {
-            return after > 0.0 && bottom - after <= available;
+            // reset까지 하나의 묶음으로 등록하므로 뒤의 불연속이나 명시적인
+            // 쪽 나누기도 확인한 뒤에만 앞에서 찾은 경계를 사용한다.
+            spacing_caused_break = after > 0.0 && bottom - after <= available;
         }
         occupied = occupied.max(bottom);
         let advance = f64::from(seg.line_spacing) * unit + style.spacing_after;
@@ -66,7 +69,7 @@ fn stored_spacing_carries_empty_line(
         previous_end = Some(stored_top + f64::from(seg.line_height) * unit + advance);
         after += style.spacing_after;
     }
-    false
+    spacing_caused_break
 }
 
 impl TypesetState {

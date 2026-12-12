@@ -15,6 +15,61 @@ pub(super) enum SplitHostHandoff {
     },
 }
 
+impl FormattedHostTail {
+    pub(in crate::renderer::typeset::table) fn shares_anchor_column(
+        &self,
+        placement: Option<ParagraphFloatPlacement>,
+    ) -> bool {
+        self.anchor_in_prefix
+            && placement.and_then(|p| p.split_host_prefix()) == Some(self.first_line)
+    }
+
+    /// 표를 이월하기 직전과 마지막 조각 뒤에서 같은 줄 상자와 전진량을 쓴다.
+    /// 앞 단은 들어가는 글줄만 수용하고, 빈 단에서는 너무 큰 한 줄도 한 번만 낸다.
+    pub(in crate::renderer::typeset::table) fn emit_fitting_lines(
+        &mut self,
+        st: &mut TypesetState,
+        owner: usize,
+        para: &crate::model::paragraph::Paragraph,
+        dpi: f64,
+        split: bool,
+    ) -> bool {
+        let fmt = &self.paragraph;
+        let start = self.next_line;
+        let mut end = fmt.line_count();
+        if split {
+            let mut top = st.current_height;
+            for line in start..end {
+                if top + fmt.line_heights[line] > st.available_height() {
+                    end = line;
+                    break;
+                }
+                top += fmt.line_advance(line);
+            }
+            if end == start && st.current_items.is_empty() && start < fmt.line_count() {
+                end += 1;
+            }
+        } else if st.current_height + fmt.line_content_height(start..end, 0.0)
+            > st.available_height()
+            && !st.current_items.is_empty()
+        {
+            return false;
+        }
+        if end == start {
+            return false;
+        }
+        st.record_host_text_fragment(owner, start..end, para, fmt, dpi);
+        st.append_item(PageItem::PartialParagraph {
+            para_index: owner,
+            start_line: start,
+            end_line: end,
+        });
+        st.advance_flow_by(fmt.line_advances_sum(start..end));
+        self.next_line = end;
+        true
+    }
+}
+
 impl TypesetEngine {
     pub(super) fn place_computed_split_host(
         &self,
@@ -25,7 +80,7 @@ impl TypesetEngine {
     ) -> Option<SplitHostHandoff> {
         let prefix = placement.split_host_prefix()?;
         let fmt = input.fmt;
-        fmt.host_composition.as_ref()?;
+        let host = fmt.host_composition.as_deref()?;
         input.mt.filter(|table| !table.row_heights.is_empty())?;
         // 여러 개체의 공동 호스트는 전체 개체 순서의 기존 소유자가 처리한다.
         // 단일 개체 계획이 중간 표 뒤에서 호스트 꼬리를 먼저 소비하지 않는다.
@@ -34,7 +89,8 @@ impl TypesetEngine {
         }
         let table_distance = placement.table_top - placement.anchor_y;
         let mut table_extent = placement.occupied_bottom - placement.anchor_y;
-        let anchored_prefix = placement.split_host_anchor_in_prefix();
+        let anchored_prefix =
+            placement.split_host_anchor_in_prefix(input.para, input.ctrl_idx, host);
         let fresh_distance = if anchored_prefix {
             // 표가 앵커 줄과 같은 단에 있으면 뒤 줄 기준 거리가 음수일 수 있다.
             // 앵커 줄이 앞 단에 남으면 그 거리는 소진되고 위 바깥 여백에서 시작한다.
@@ -142,13 +198,19 @@ impl TypesetEngine {
                 input.ft.strict_following_plain_text_fit,
                 input.styles,
             );
+            if anchored_prefix {
+                // 표와 뒤 글줄이 한 단에 들어가도 분할 배치와 같은 문단 끝을 넘긴다.
+                st.record_stored_paragraph_flow_end(input.para_idx, st.current_height);
+            }
             Some(SplitHostHandoff::Placed)
         } else {
             Some(SplitHostHandoff::Fragment {
                 placement,
                 tail: Box::new(FormattedHostTail {
+                    anchor_in_prefix: anchored_prefix,
                     opening_row_height: None,
                     first_line: prefix,
+                    next_line: prefix,
                     paragraph: fmt.clone(),
                 }),
                 available: current_available,

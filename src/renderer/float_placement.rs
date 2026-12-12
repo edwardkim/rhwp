@@ -28,6 +28,7 @@ pub(crate) use stored_table_source::{
 };
 mod overlay_outer_frame;
 pub(crate) use overlay_outer_frame::overlay_table_outer_margin_left_hu;
+pub(in crate::renderer) use stored_column_spacing::source_line_position;
 pub(crate) use stored_column_spacing::stored_column_top_spacing_before;
 pub use stored_column_spacing::StoredColumnTopSpacing;
 
@@ -5483,8 +5484,6 @@ pub enum ParagraphFloatFlow {
     /// 같은 문단의 앞 글줄과 뒤 글줄 사이에 놓인 자리차지 표다.
     SplitHost {
         prefix_lines: usize,
-        /// 앵커 줄까지 표 앞에 놓였다면 줄 기준 거리는 그 단에서만 유효하다.
-        anchor_in_prefix: bool,
     },
     /// A valid saved successor strip participates in the object's side flow.
     /// The host advances independently; leaving the strip closes the accepted
@@ -6208,7 +6207,6 @@ pub(crate) fn stored_paragraph_successor_flow(
     dpi: f64,
 ) -> Option<StoredParagraphSuccessorFlow> {
     use crate::model::paragraph::LineSeg;
-    use stored_column_spacing::source_line_position;
 
     let text_before_flow_table = para.controls.is_empty()
         && !para.text.trim().is_empty()

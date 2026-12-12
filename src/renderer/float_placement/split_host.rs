@@ -7,19 +7,41 @@ use super::{
 impl ParagraphFloatPlacement {
     pub(crate) fn split_host_prefix(self) -> Option<usize> {
         match self.flow {
-            ParagraphFloatFlow::SplitHost { prefix_lines, .. } => Some(prefix_lines),
+            ParagraphFloatFlow::SplitHost { prefix_lines } => Some(prefix_lines),
             _ => None,
         }
     }
 
-    pub(crate) fn split_host_anchor_in_prefix(self) -> bool {
-        matches!(
-            self.flow,
-            ParagraphFloatFlow::SplitHost {
-                anchor_in_prefix: true,
-                ..
-            }
-        )
+    /// 표 제어문자의 문자 위치와 문단 양끝 여부를 함께 구한다.
+    fn split_host_control_position(
+        para: &Paragraph,
+        control_index: usize,
+    ) -> Option<(usize, bool)> {
+        if let Some(position) = Self::text_tail_control_position(para, control_index)
+            .or_else(|| Self::text_head_control_position(para, control_index))
+        {
+            return Some((position, true));
+        }
+        Self::computed_inner_control_position(para, control_index).map(|position| (position, false))
+    }
+
+    /// 현재 구성에서 줄 시작은 엄격히 증가한다. 표 뒤 첫 줄의 시작보다
+    /// 제어문자가 앞서면 앵커 줄까지 앞 단에서 소비했다. 경계가 같으면
+    /// 앵커 줄 자체가 표 뒤에 놓인다.
+    pub(crate) fn split_host_anchor_in_prefix(
+        self,
+        para: &Paragraph,
+        control_index: usize,
+        host: &crate::renderer::composer::ComposedParagraph,
+    ) -> bool {
+        let Some(first_tail) = self
+            .split_host_prefix()
+            .and_then(|prefix| host.lines.get(prefix))
+        else {
+            return false;
+        };
+        Self::split_host_control_position(para, control_index)
+            .is_some_and(|(position, _)| position < first_tail.char_start)
     }
 
     pub(crate) fn advances_paragraph_flow(self) -> bool {
@@ -41,10 +63,7 @@ impl ParagraphFloatPlacement {
         table_height: f64,
         dpi: f64,
     ) -> Option<Self> {
-        let edge_position = Self::text_tail_control_position(para, control_index)
-            .or_else(|| Self::text_head_control_position(para, control_index));
-        let position =
-            edge_position.or_else(|| Self::computed_inner_control_position(para, control_index))?;
+        let (position, at_edge) = Self::split_host_control_position(para, control_index)?;
         let text_len = para.text.chars().count();
         if !dpi.is_finite()
             || dpi <= 0.0
@@ -98,7 +117,9 @@ impl ParagraphFloatPlacement {
             );
         }
         // 글 중간 제어문자의 앵커 줄이 표와 겹치는 배치는 이 계획의 범위 밖이다.
-        edge_position?;
+        if !at_edge {
+            return None;
+        }
         let prefix_end = text_origin + anchor.top;
         let proposed_top = prefix_end + offset;
         let proposed_end = proposed_top + outer_top + table_height + outer_bottom;
@@ -118,10 +139,7 @@ impl ParagraphFloatPlacement {
             return None;
         }
         Some(Self {
-            flow: ParagraphFloatFlow::SplitHost {
-                prefix_lines,
-                anchor_in_prefix: false,
-            },
+            flow: ParagraphFloatFlow::SplitHost { prefix_lines },
             anchor_y: prefix_end,
             stored_host_origin: Some(text_origin),
             stored_successor_line_origin: None,
@@ -160,10 +178,7 @@ impl ParagraphFloatPlacement {
             return None;
         }
         Some(Self {
-            flow: ParagraphFloatFlow::SplitHost {
-                prefix_lines,
-                anchor_in_prefix: true,
-            },
+            flow: ParagraphFloatFlow::SplitHost { prefix_lines },
             anchor_y: text_origin + lines[prefix_lines].top,
             stored_host_origin: Some(text_origin),
             stored_successor_line_origin: None,

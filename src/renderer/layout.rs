@@ -18682,7 +18682,12 @@ impl LayoutEngine {
                         ));
                     if let Some(gap) = source_terminal_gap {
                         y_offset += gap;
-                    } else if para_style.spacing_after > 0.0 && !host_after_stays_on_head_page {
+                    } else if para_style.spacing_after > 0.0
+                        && !host_after_stays_on_head_page
+                        && !computed_fragment_flow_end_consumed
+                    {
+                        // 계산된 SplitHost 프레임은 표 아래 같은 문단의 글줄로 이어진다.
+                        // 조판과 같이 문단 뒤 간격은 그 마지막 글줄에서만 소비한다.
                         y_offset += para_style.spacing_after;
                     }
                 }
