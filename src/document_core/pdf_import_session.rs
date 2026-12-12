@@ -1,5 +1,6 @@
 //! Request ownership is separate from the editable document's lifetime.
 use super::DocumentCore;
+use crate::diagnostics::open_timings::NativeOpenTimings;
 use crate::error::HwpError;
 use crate::parser::pdf::{PdfImportError, PdfImportOptions, PdfImportPolicy, PdfImportProgress};
 use pdf_oxide::import_limits::{ImportBudget, ImportBudgetSnapshot};
@@ -237,12 +238,17 @@ impl PdfImportSession {
         options: &PdfImportOptions,
         progress: &mut dyn FnMut(PdfImportProgress) -> Result<(), PdfImportError>,
     ) -> Result<DocumentCore, HwpError> {
-        let parsed = crate::parser::parse_pdf_with_metadata_and_request(
-            bytes,
-            options,
-            self.policy,
-            Arc::clone(&self.request),
-            progress,
+        let parsed = NativeOpenTimings::measure(
+            |t| &mut t.parse,
+            || {
+                crate::parser::parse_pdf_with_metadata_and_request(
+                    bytes,
+                    options,
+                    self.policy,
+                    Arc::clone(&self.request),
+                    progress,
+                )
+            },
         )
         .map_err(|error| HwpError::InvalidFile(error.to_string()))?;
         let mut core = DocumentCore::from_parsed_document_with_storage(

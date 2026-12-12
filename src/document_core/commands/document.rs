@@ -11,6 +11,7 @@ mod reflowed_table_frames;
 mod section_activation;
 mod word_compatibility_cache;
 
+use crate::diagnostics::open_timings::NativeOpenTimings;
 use crate::document_core::validation::{
     CellPath, ValidationReport, ValidationWarning, WarningKind,
 };
@@ -246,8 +247,11 @@ impl DocumentCore {
                 .map_err(|e| HwpError::InvalidFile(format!("PDF 오류: {e}")))?;
             return Self::from_pdf_bytes(data, &options);
         }
-        let parsed = crate::parser::parse_document_for_core(data, password, false)
-            .map_err(|e| HwpError::InvalidFile(e.to_string()))?;
+        let parsed = NativeOpenTimings::measure(
+            |t| &mut t.parse,
+            || crate::parser::parse_document_for_core(data, password, false),
+        )
+        .map_err(|e| HwpError::InvalidFile(e.to_string()))?;
         Self::from_parsed_document(parsed, source_format)
     }
 
@@ -384,10 +388,15 @@ impl DocumentCore {
         // [Task #1001] HWP3 변환본의 ParaShape 단위 1/2 추가 보정
         let activated_sections =
             section_activation::activate_page_geometry(&mut document, source_format);
-        let mut styles = crate::renderer::style_resolver::try_resolve_styles_for_document(
-            &document,
-            DEFAULT_DPI,
-            storage,
+        let mut styles = NativeOpenTimings::measure(
+            |t| &mut t.styles,
+            || {
+                crate::renderer::style_resolver::try_resolve_styles_for_document(
+                    &document,
+                    DEFAULT_DPI,
+                    storage,
+                )
+            },
         )
         .map_err(storage_error)?;
         // [#7051] 계보 신호가 없는 저장본은 저장 줄 사다리로 HFT ASCII 반각 조판을 판정한다.
@@ -591,13 +600,18 @@ impl DocumentCore {
             doc.viewport_layout = Some(crate::document_core::ViewportLayout::default());
             doc.composed.resize_with(sec_count, Vec::new);
         } else {
-            doc.try_recompose_all_with_horizontal_shaping(storage)
-                .map_err(|error| {
-                    HwpError::InvalidFile(format!("PDF 오류: PDF composition: {error}"))
-                })?;
-            doc.paginate_with_storage(storage).map_err(|error| {
-                HwpError::InvalidFile(format!("PDF 오류: PDF pagination: {error}"))
+            NativeOpenTimings::measure(
+                |t| &mut t.recompose,
+                || doc.try_recompose_all_with_horizontal_shaping(storage),
+            )
+            .map_err(|error| {
+                HwpError::InvalidFile(format!("PDF 오류: PDF composition: {error}"))
             })?;
+            NativeOpenTimings::measure(
+                |t| &mut t.pagination,
+                || doc.paginate_with_storage(storage),
+            )
+            .map_err(|error| HwpError::InvalidFile(format!("PDF 오류: PDF pagination: {error}")))?;
         }
 
         // [#4488/#4495] 로드 픽스업(손상 lineseg 제거·빈 문단 reflow·안내문 제거)과

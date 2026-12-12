@@ -184,6 +184,67 @@ fn completion_credit_and_input_byte_capacity_reject_without_losing_input() {
 }
 
 #[test]
+fn open_timings_follow_the_successful_request_and_skip_info_and_cancellation() {
+    let mut core = DocumentCore::new_empty();
+    core.create_blank_document_native().unwrap();
+    let data = core.export_hwpx_native().unwrap();
+    let mut runtime = runtime();
+    let receive = |worker: &mut NativeRuntime| {
+        worker
+            .recv_timeout_with_open_timings(Duration::from_secs(30))
+            .unwrap()
+            .unwrap()
+    };
+    let open = runtime
+        .try_submit(Command::Open {
+            replace: None,
+            bytes: data.clone(),
+            password: None,
+        })
+        .unwrap();
+    let query = runtime.try_submit(Command::Info {}).unwrap();
+    let (completion, stamps) = receive(&mut runtime);
+    assert_eq!(completion.request_id, open);
+    let initial = info(completion.result.unwrap());
+    let fields = serde_json::to_value(stamps.unwrap()).unwrap();
+    for key in ["parse", "styles", "recompose", "pagination"] {
+        assert!(fields[key].is_u64(), "{key} missing in {fields}");
+    }
+    assert_eq!(
+        fields.get("fontPreparation").is_some(),
+        cfg!(feature = "native-skia")
+    );
+    let (completion, stamps) = receive(&mut runtime);
+    assert_eq!(completion.request_id, query);
+    assert_eq!(info(completion.result.unwrap()), initial);
+    assert!(stamps.is_none());
+
+    let replace = runtime
+        .try_submit(Command::Open {
+            replace: Some(initial.target()),
+            bytes: data,
+            password: None,
+        })
+        .unwrap();
+    let cancellation = runtime.cancel(replace);
+    let (completion, stamps) = receive(&mut runtime);
+    assert_eq!(completion.request_id, replace);
+    match cancellation {
+        NativeRuntimeCancelOutcome::Cancelled => {
+            assert!(matches!(completion.result.unwrap(), Output::Cancelled));
+            assert!(stamps.is_none());
+        }
+        NativeRuntimeCancelOutcome::TooLate => {
+            assert_eq!(info(completion.result.unwrap()).document_id, replace);
+            assert!(stamps.is_some());
+        }
+        NativeRuntimeCancelOutcome::Unknown => panic!("unread open disappeared"),
+    }
+    runtime.try_submit(Command::Info {}).unwrap();
+    assert!(receive(&mut runtime).1.is_none());
+}
+
+#[test]
 fn failed_open_and_failed_begin_edit_preserve_the_previous_owner() {
     let mut runtime = runtime();
     let original = new(&mut runtime);

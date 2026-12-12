@@ -106,6 +106,7 @@ fn execute(
     shared: &Shared,
     phase: &AtomicU8,
     reservation: &ByteReservation,
+    open_timings: &mut Option<Box<NativeOpenTimings>>,
 ) -> Result<NativeRuntimeOutput, NativeHostError> {
     use NativeRuntimeCommand as C;
     use NativeRuntimeOutput as O;
@@ -125,7 +126,10 @@ fn execute(
             password,
         } => {
             replacement(owner, replace)?;
-            let session = NativeDocumentSession::open_bytes(&bytes, password.as_deref())?;
+            let (session, timings) = NativeOpenTimings::capture(|| {
+                NativeDocumentSession::open_bytes(&bytes, password.as_deref())
+            })?;
+            *open_timings = Some(Box::new(timings));
             *owner = Some(OwnedDocument {
                 id,
                 owner: DocumentOwner::Viewer(Box::new(session)),
@@ -834,7 +838,7 @@ fn discard_prepared(
 // is normal; neither path blocks or leaks an undisclosed save checkpoint.
 pub(super) fn worker_loop(
     requests: Receiver<Request>,
-    results: SyncSender<NativeRuntimeCompletion>,
+    results: SyncSender<NativeRuntimeTimedCompletion>,
     shared: &Shared,
 ) -> bool {
     let mut owner = None; // All !Send document/renderer state is born here.
@@ -849,6 +853,7 @@ pub(super) fn worker_loop(
                 | NativeRuntimeCommand::ParagraphStyles { .. }
                 | NativeRuntimeCommand::TableCellAppearance { .. }
         );
+        let mut open_timings = None;
         let mut result = if request
             .phase
             .compare_exchange(QUEUED, CLAIMED, Ordering::AcqRel, Ordering::Acquire)
@@ -867,6 +872,7 @@ pub(super) fn worker_loop(
                 shared,
                 &request.phase,
                 &request.reservation,
+                &mut open_timings,
             )
             .map_err(NativeRuntimeFailure::from)
         };
@@ -951,17 +957,20 @@ pub(super) fn worker_loop(
             discard_prepared(&mut owner, &result);
             break;
         }
+        if !matches!(&result, Ok(NativeRuntimeOutput::Info(_))) {
+            open_timings = None;
+        }
         let completion = NativeRuntimeCompletion {
             request_id: request.id,
             result,
         };
-        match results.try_send(completion) {
+        match results.try_send((completion, open_timings)) {
             Ok(()) => (),
-            Err(TrySendError::Disconnected(completion)) => {
+            Err(TrySendError::Disconnected((completion, _))) => {
                 discard_prepared(&mut owner, &completion.result);
                 break;
             }
-            Err(TrySendError::Full(completion)) => {
+            Err(TrySendError::Full((completion, _))) => {
                 discard_prepared(&mut owner, &completion.result);
                 return false;
             }
