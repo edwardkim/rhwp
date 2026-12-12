@@ -17,3 +17,10 @@ Rust 1.93.1 기본 빌드의 1단계 rlib에 변경한 bench와 출처 모듈을
 - 위 네 입력에 `samples/hml/exambank_math_equations_min.hwpx`를 추가하면 종료 코드 1과 표준 출력 0바이트였다.
   별도 진단으로 이 샘플의 0구역 0~3번 문단 시작에서 캐럿 높이 0, 4번 문단 캐럿 중앙의 hit-test에서도
   `InvalidCoreResult`를 확인했다. 오류를 미측정 성공으로 처리하지 않는다. 캐럿 좌표 계산 변경은 범위 밖이다.
+
+## 전체 회귀에서 확인한 등록 누락
+
+제출 전 전체 검사에서 `agent_profile_router_contract`와 `agent_provenance_skill_contract`가
+무상태 도구의 업무 프로필 누락과 출처 지도의 두 소비자 누락을 검출했다.
+`hwp_bench`를 품질검증 프로필에 넣고 명령별 출처 목록과 설명에 `bench`를 추가했다.
+도구의 인자 범위와 기존 검사의 판정 조건은 유지했다.
