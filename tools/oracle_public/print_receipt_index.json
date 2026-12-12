@@ -2,6 +2,11 @@
   "schema_version": 1,
   "receipts": [
     {
+      "path": "mydocs/pr/assets/institution-print-expansion/print-receipts.json",
+      "sha256": "ecd0425948d3974b3451c58a241af66243b8f5f5f22af62e86b28b6f31a605fb",
+      "format": "cases-v1"
+    },
+    {
       "path": "mydocs/pr/assets/issue9721-print/receipts.json",
       "sha256": "b714d96c38d505b25f5bff5e9d9c397bec0220d04db89cad40ae3fa28e5bc7b3",
       "format": "cases-v1"
