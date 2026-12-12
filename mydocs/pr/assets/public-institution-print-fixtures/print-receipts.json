@@ -1,0 +1,220 @@
+{
+  "cases": [
+    {
+      "input": "samples/hwpx/korean-public-institutions/kmcc-meeting-results-2026.hwpx",
+      "input_sha256": "6f135b68115cbfcafde850a7e1f5c7ddf5fa0ba2cc192b0d233c9fa1755a623f",
+      "pdf": "pdf/hwpx/korean-public-institutions/kmcc-meeting-results-2026-hwpx-2020.pdf",
+      "pdf_sha256": "279f409767d8ac562aaa20818364501d46e67b18eeec97194c6214bdad07b25d",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "f6e4364f-5f7c-4ff8-963f-4e4821085ee9",
+        "print_result": {
+          "job_id": "f6e4364f-5f7c-4ff8-963f-4e4821085ee9",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 2,
+          "comment": "한컴 PDF 출력의 글꼴 이름 공백 문법 오류를 보정했습니다. PDF 구조 및 전체 쪽 검사를 통과했습니다.",
+          "bytes": 138067
+        },
+        "download_result": {
+          "job_id": "f6e4364f-5f7c-4ff8-963f-4e4821085ee9",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 2,
+          "comment": "한컴 PDF 출력의 글꼴 이름 공백 문법 오류를 보정했습니다. PDF 구조 및 전체 쪽 검사를 통과했습니다.",
+          "size": 138067,
+          "sha256": "279f409767d8ac562aaa20818364501d46e67b18eeec97194c6214bdad07b25d"
+        },
+        "request_options": {
+          "timeout_seconds": 900
+        }
+      }
+    },
+    {
+      "input": "samples/hwpx/korean-public-institutions/mogef-family-announcement-2026.hwpx",
+      "input_sha256": "d092ccebec08eeb63c6107a34c7e4ce1f3572df74855d2514e126cc91bf45d1d",
+      "pdf": "pdf/hwpx/korean-public-institutions/mogef-family-announcement-2026-hwpx-2020.pdf",
+      "pdf_sha256": "61095141da8134d604561129a07b9f157f3fe58fe23cb2383418d0913c02411a",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "7d4494a1-5e76-4069-86b2-f2c3d7e83f24",
+        "print_result": {
+          "job_id": "7d4494a1-5e76-4069-86b2-f2c3d7e83f24",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 4,
+          "bytes": 336892
+        },
+        "download_result": {
+          "job_id": "7d4494a1-5e76-4069-86b2-f2c3d7e83f24",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 4,
+          "size": 336892,
+          "sha256": "61095141da8134d604561129a07b9f157f3fe58fe23cb2383418d0913c02411a"
+        },
+        "request_options": {
+          "timeout_seconds": 900
+        }
+      }
+    },
+    {
+      "input": "samples/hwpx/korean-public-institutions/nas-agricultural-environment-2025.hwpx",
+      "input_sha256": "bf90bc1a72272b96b1bf55cc123f9981279f719bd51550105333786578ad9851",
+      "pdf": "pdf/hwpx/korean-public-institutions/nas-agricultural-environment-2025-hwpx-2020.pdf",
+      "pdf_sha256": "47a5ceb935bf81abeaac8c45dc45edfcccfe57da78d85b87da9d16be98ce2913",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "0b493522-a0e3-444e-b521-f21f9bcf2f35",
+        "print_result": {
+          "job_id": "0b493522-a0e3-444e-b521-f21f9bcf2f35",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 4,
+          "bytes": 251384
+        },
+        "download_result": {
+          "job_id": "0b493522-a0e3-444e-b521-f21f9bcf2f35",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 4,
+          "size": 251384,
+          "sha256": "47a5ceb935bf81abeaac8c45dc45edfcccfe57da78d85b87da9d16be98ce2913"
+        },
+        "request_options": {
+          "timeout_seconds": 900
+        }
+      }
+    },
+    {
+      "input": "samples/hwp/korean-public-institutions/nifs-fisheries-climate-2024-script-free.hwp",
+      "input_sha256": "5bbe230d94cff1d076e6e2126aa42b6e4ff60fc0691ce69e5233bee07c955428",
+      "pdf": "pdf/hwp/korean-public-institutions/nifs-fisheries-climate-2024-script-free-hwp-2020.pdf",
+      "pdf_sha256": "c4417d9eea9674bafdf379e6ecb1341e475b8999f89bd43a3ab9b87ec194c4d5",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "1cfa318a-05dd-4662-bef0-df60e1a1213d",
+        "print_result": {
+          "job_id": "1cfa318a-05dd-4662-bef0-df60e1a1213d",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 4,
+          "comment": "한컴 PDF 출력의 글꼴 이름 공백 문법 오류를 보정했습니다. PDF 구조 및 전체 쪽 검사를 통과했습니다.",
+          "bytes": 202742
+        },
+        "download_result": {
+          "job_id": "1cfa318a-05dd-4662-bef0-df60e1a1213d",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 4,
+          "comment": "한컴 PDF 출력의 글꼴 이름 공백 문법 오류를 보정했습니다. PDF 구조 및 전체 쪽 검사를 통과했습니다.",
+          "size": 202742,
+          "sha256": "c4417d9eea9674bafdf379e6ecb1341e475b8999f89bd43a3ab9b87ec194c4d5"
+        },
+        "request_options": {
+          "timeout_seconds": 900
+        }
+      }
+    },
+    {
+      "input": "samples/hwp/korean-public-institutions/seoul-south-program-form-2026-script-free.hwp",
+      "input_sha256": "fe17fd32070ef14695a126f7dcc1db24239b400d985befcc1485e49bd29d3619",
+      "pdf": "pdf/hwp/korean-public-institutions/seoul-south-program-form-2026-script-free-hwp-2020.pdf",
+      "pdf_sha256": "bd881e18f5b158759413eb93af91463499355c6c1bffb57b1b3809a1e36cdbea",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "d77462eb-7fe3-4690-9680-86b108ef1d17",
+        "print_result": {
+          "job_id": "d77462eb-7fe3-4690-9680-86b108ef1d17",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 3,
+          "bytes": 277627
+        },
+        "download_result": {
+          "job_id": "d77462eb-7fe3-4690-9680-86b108ef1d17",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 3,
+          "size": 277627,
+          "sha256": "bd881e18f5b158759413eb93af91463499355c6c1bffb57b1b3809a1e36cdbea"
+        },
+        "request_options": {
+          "timeout_seconds": 900
+        }
+      }
+    },
+    {
+      "input": "samples/hwp/korean-public-institutions/seoul-west-delegation-rules-2023-script-free.hwp",
+      "input_sha256": "e859afffa7e40162d044563c325ab198da364c7e2ae8ff42f72bb4b627305910",
+      "pdf": "pdf/hwp/korean-public-institutions/seoul-west-delegation-rules-2023-script-free-hwp-2020.pdf",
+      "pdf_sha256": "2309d7eb854a5e4451d4065771ad88f32aeb50cf64a929e7c5acbb07315f5b7e",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "0887907f-6e42-430e-b318-2dcb63075379",
+        "print_result": {
+          "job_id": "0887907f-6e42-430e-b318-2dcb63075379",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 6,
+          "comment": "한컴 PDF 출력의 글꼴 이름 공백 문법 오류를 보정했습니다. PDF 구조 및 전체 쪽 검사를 통과했습니다.",
+          "bytes": 155000
+        },
+        "download_result": {
+          "job_id": "0887907f-6e42-430e-b318-2dcb63075379",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 6,
+          "comment": "한컴 PDF 출력의 글꼴 이름 공백 문법 오류를 보정했습니다. PDF 구조 및 전체 쪽 검사를 통과했습니다.",
+          "size": 155000,
+          "sha256": "2309d7eb854a5e4451d4065771ad88f32aeb50cf64a929e7c5acbb07315f5b7e"
+        },
+        "request_options": {
+          "timeout_seconds": 900
+        }
+      }
+    }
+  ]
+}

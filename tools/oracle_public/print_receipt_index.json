@@ -105,6 +105,11 @@
       "path": "mydocs/pr/assets/rda-inline-fit/print-receipts.json",
       "sha256": "5ddf65abff7ffc855d92697b9f3da0c75665578fdfdcae5eb71222c623184277",
       "format": "cases-v1"
+    },
+    {
+      "path": "mydocs/pr/assets/public-institution-print-fixtures/print-receipts.json",
+      "sha256": "035adc03f164b3a0d79caa81fd3276040d8be96e293fd89ff4edb7f49caf9d13",
+      "format": "cases-v1"
     }
   ]
 }
