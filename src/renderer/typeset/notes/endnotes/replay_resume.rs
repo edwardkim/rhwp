@@ -17,7 +17,7 @@
 //! 검증 모드([`crate::diagnostics::replay_resume`])를 둔다. 검증 모드에서는 이어 간 재생마다
 //! 처음부터 놓는 재생을 한 번 더 돌려 결과를 비트 단위로 비교한다.
 
-use crate::renderer::height_measurer::MeasuredTable;
+use crate::renderer::height_measurer::{MeasuredCell, MeasuredTable};
 use crate::renderer::layout::ColumnResumePoint;
 use crate::renderer::page_layout::LayoutRect;
 use crate::renderer::pagination::{ColumnContent, EndnoteParaSource, PageContent, PageItem};
@@ -71,6 +71,120 @@ impl ItemList {
     }
 }
 
+/// 값을 수열로 적는다. 길이가 바뀌는 것은 길이를 먼저 적으므로 같은 수열이면 같은 값이다.
+/// 실수는 비트로 적는다.
+struct Words(Vec<u64>);
+
+impl Words {
+    fn count(&mut self, value: usize) {
+        self.0.push(value as u64);
+    }
+
+    fn flag(&mut self, value: bool) {
+        self.0.push(u64::from(value));
+    }
+
+    fn real(&mut self, value: f64) {
+        self.0.push(value.to_bits());
+    }
+
+    fn counts(&mut self, values: &[usize]) {
+        self.count(values.len());
+        self.0.extend(values.iter().map(|value| *value as u64));
+    }
+
+    fn reals(&mut self, values: &[f64]) {
+        self.count(values.len());
+        self.0.extend(values.iter().map(|value| value.to_bits()));
+    }
+
+    fn optional_reals(&mut self, values: Option<&[f64]>) {
+        self.flag(values.is_some());
+        if let Some(values) = values {
+            self.reals(values);
+        }
+    }
+}
+
+/// 표 측정 하나를 수열로 적는다. 재생마다 모든 표 측정을 적으므로 글로 옮기지 않는다.
+// 저장소는 `unused_variables` 를 허용한다. 여기서는 받은 필드를 적지 않으면 멈추게 한다.
+#[deny(unused_variables)]
+fn table_words(table: &MeasuredTable) -> Vec<u64> {
+    // 필드를 더하면 여기서 컴파일이 멈춘다.
+    let MeasuredTable {
+        para_index,
+        control_index,
+        unwrapped_table_depth,
+        total_height,
+        row_heights,
+        row_frame_heights,
+        baseline_row_heights,
+        baseline_declared_row_heights,
+        fragment_block_frames,
+        caption_height,
+        cell_spacing,
+        cumulative_heights,
+        repeat_header,
+        has_header_cells,
+        cells,
+        page_break,
+        row_block_start,
+        row_block_end,
+    } = table;
+    let mut words = Words(Vec::with_capacity(64 + cells.len() * 16));
+    words.count(*para_index);
+    words.count(*control_index);
+    words.count(*unwrapped_table_depth);
+    words.real(*total_height);
+    words.reals(row_heights);
+    words.optional_reals(row_frame_heights.as_deref());
+    words.optional_reals(baseline_row_heights.as_deref());
+    words.reals(baseline_declared_row_heights);
+    words.count(fragment_block_frames.len());
+    for (start, end) in fragment_block_frames {
+        words.count(*start);
+        words.count(*end);
+    }
+    words.real(*caption_height);
+    words.real(*cell_spacing);
+    words.reals(cumulative_heights);
+    words.flag(*repeat_header);
+    words.flag(*has_header_cells);
+    words.count(cells.len());
+    for cell in cells {
+        let MeasuredCell {
+            row,
+            col,
+            row_span,
+            padding_top,
+            padding_bottom,
+            content_width,
+            line_heights,
+            total_content_height,
+            para_line_counts,
+            has_nested_table,
+            nested_split_row_count,
+            deferrable_top_and_bottom_picture,
+        } = cell;
+        words.count(*row);
+        words.count(*col);
+        words.count(*row_span);
+        words.real(*padding_top);
+        words.real(*padding_bottom);
+        words.real(*content_width);
+        words.reals(line_heights);
+        words.real(*total_content_height);
+        words.counts(para_line_counts);
+        words.flag(*has_nested_table);
+        words.count(*nested_split_row_count);
+        words.flag(*deferrable_top_and_bottom_picture);
+    }
+    words.count(*page_break as usize);
+    words.counts(row_block_start);
+    words.counts(row_block_end);
+    words.0
+}
+
 /// 재생 한 번의 입력 가운데 이어 하기 판정에 쓰는 것.
 pub(super) struct ReplayInputs {
     /// 문단마다 든 입력을 뺀 나머지를 적은 글. 같은 글이면 같은 입력이다.
@@ -82,8 +196,8 @@ pub(super) struct ReplayInputs {
     slot_len: usize,
     /// 재생 자리에 놓은 문단. (전역 번호, 판) 을 번호 순으로 든다. 판이 없는 문단은 `None`.
     slots: Vec<(usize, Option<u64>)>,
-    /// 표 측정. (문단, 표기) 를 목록 순서대로 든다.
-    tables: Vec<(usize, String)>,
+    /// 표 측정. (문단, 측정을 적은 수열) 을 목록 순서대로 든다.
+    tables: Vec<(usize, Vec<u64>)>,
     /// 어울림 기준. (문단, 기준 문단, 표기) 를 문단 순으로 든다.
     wrap_anchors: Vec<(usize, usize, String)>,
     /// 글자처럼 놓인 개체의 자리. ((문단, 컨트롤), 표기) 를 키 순으로 든다.
@@ -160,7 +274,7 @@ impl ReplayInputs {
             slots,
             tables: tables
                 .iter()
-                .map(|table| (table.para_index, format!("{table:?}")))
+                .map(|table| (table.para_index, table_words(table)))
                 .collect(),
             wrap_anchors,
             inline_placements,
@@ -247,7 +361,7 @@ impl Kept {
             return Err("미주 소유자가 다르다");
         }
         // 표 측정은 놓는 항목의 문단으로 찾는다.
-        let read_tables = |tables: &[(usize, String)], other: &[(usize, String)]| {
+        let read_tables = |tables: &[(usize, Vec<u64>)], other: &[(usize, Vec<u64>)]| {
             tables
                 .iter()
                 .filter(|(para, _)| *para <= bound)
