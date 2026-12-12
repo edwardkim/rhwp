@@ -1284,8 +1284,17 @@ impl TypesetEngine {
                     && row_start_cut.is_empty()
                     && !res.end_cut.is_empty()
                     && row_total > declared_overflow_rest
+                    // 내용은 칸마다 자기 안 여백과 함께 잰다. 행의 최대 안 여백을 다른 칸의
+                    // 내용에 더하면 실제로 어느 칸도 차지하지 않는 높이가 된다(#10235
+                    // LIPS 공고 19쪽: 내용 칸 여백 141+141HU · 제목 칸 283+283HU).
                     && layout_engine.row_content_fits_page_rest(
-                        res.consumed_height + mt.max_padding_for_row(r),
+                        layout_engine.row_cut_content_height(
+                            table,
+                            r,
+                            row_start_cut,
+                            &res.end_cut,
+                            styles,
+                        ),
                         declared_overflow_rest,
                     )
                 {
