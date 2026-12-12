@@ -101,3 +101,69 @@ fn floating_shape_draws_its_current_height() {
         63302.0 * PX_PER_HU
     );
 }
+
+/// 반례: 저장 글줄과 안 여백이 프레임을 채우면 현재 높이가 더 커도 프레임으로 그린다.
+/// 편람 HWPX 8쪽 문단 96 글상자(글 앞으로): 프레임 3908HU = 글줄 끝(1358 + 850) + 안 여백 850·850,
+/// 현재 높이 5265HU(초기 7581 × 세로 배율 0.695). 한/글 2020 Print 는 프레임 높이로 두 줄을 그린다.
+#[test]
+fn textbox_whose_lines_fill_the_frame_keeps_the_frame() {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("samples/2025 행정업무운영 편람(최종).hwpx");
+    let core =
+        DocumentCore::from_bytes(&std::fs::read(path).expect("편람 읽기")).expect("편람 열기");
+    let root = core.build_page_render_tree(7).expect("8쪽").root;
+    let rect = rectangle(&root, 96);
+    let frame = 3908.0 * PX_PER_HU;
+    assert!(
+        (rect.height - frame).abs() <= TOLERANCE_PX,
+        "편람 8쪽 글상자 높이 {:.2} (프레임 {frame:.2}, 현재 {:.2})",
+        rect.height,
+        5265.0 * PX_PER_HU
+    );
+}
+
+/// 반례: 회전한 개체의 현재 크기는 회전 전 틀이므로 흐름 높이가 아니다.
+/// `samples/issue4690/30098_indent_over_stored_cs.hwp` 6쪽, 표(문단 103) 칸 문단 6의 글자처럼 취급한
+/// 묶음(화살표): 270° 회전·세로 뒤집힘, 현재 크기 1939 × 0xFFFFF825(-2011)HU, 공통 크기(회전 뒤 외곽)
+/// 2011 × 1939HU, 저장 줄 vpos 16216 · lh 1939. 한/글은 줄 높이 1939 를 외곽 높이로 써서 묶음 위끝이
+/// 저장 줄 위끝과 같다. 현재 높이 크기 2011 을 흐름 높이로 쓰면 묶음이 줄 위로 약 0.8px 올라간다.
+#[test]
+fn rotated_inline_group_keeps_its_rotated_frame_in_the_line() {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("samples/issue4690/30098_indent_over_stored_cs.hwp");
+    let core =
+        DocumentCore::from_bytes(&std::fs::read(path).expect("30098 읽기")).expect("30098 열기");
+    let root = core.build_page_render_tree(5).expect("6쪽").root;
+    let all = nodes(&root);
+    let group = all
+        .iter()
+        .find(|node| {
+            matches!(&node.node_type, RenderNodeType::Group(group)
+                if group.para_index == Some(103) && group.control_index == Some(0))
+        })
+        .map(|node| node.bbox.clone())
+        .expect("6쪽 문단 103 묶음");
+    let line = all
+        .iter()
+        .find(|node| {
+            matches!(&node.node_type, RenderNodeType::TextLine(line)
+                if line.para_index == Some(6) && line.vpos == Some(16216))
+        })
+        .map(|node| node.bbox.clone())
+        .expect("칸 문단 6 저장 줄");
+    // 결함 크기(약 0.8px)보다 작고 부동소수 오차보다 크다.
+    let tolerance = 0.4;
+    assert!(
+        (group.y - line.y).abs() <= tolerance,
+        "6쪽 묶음 위끝 {:.3} · 저장 줄 위끝 {:.3}",
+        group.y,
+        line.y
+    );
+    assert!(
+        (group.height - 1939.0 * PX_PER_HU).abs() <= tolerance,
+        "6쪽 묶음 높이 {:.3} (회전 뒤 외곽 {:.3}, 회전 전 현재 {:.3})",
+        group.height,
+        1939.0 * PX_PER_HU,
+        2011.0 * PX_PER_HU
+    );
+}
