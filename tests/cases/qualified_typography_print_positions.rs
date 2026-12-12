@@ -793,3 +793,63 @@ fn malgun_ring_operator_uses_hancom_print_supplier_advance() {
         "원형 연산자 전진 {advance}px"
     );
 }
+
+#[test]
+fn humanmyeongjo_one_dot_keeps_print_advance_with_display_substitution() {
+    use rhwp::renderer::font_environment::FontEnvironment;
+    use rhwp::renderer::render_tree::RenderNodeType;
+
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("samples/hwpx/korean-government/rda-care-farming-plan-2023.hwpx");
+    let bytes = std::fs::read(path).expect("치유농업 시행계획 원본");
+    let mut core = DocumentCore::from_bytes(&bytes).expect("시행계획 열기");
+    let environment = FontEnvironment::from_json(
+        r#"{"id":"care-print-display", "substitutions":{"휴먼명조":"NotoSansKR-Regular"},
+             "glyphFallbacks":{"NotoSansKR-Regular":["HCR Batang","HCR Dotum"]},
+             "preserveSourceMetrics":true}"#,
+    )
+    .expect("Native 표시 대체 설정");
+    core.set_font_environment(Some(environment))
+        .expect("표시 대체 적용");
+    assert_eq!(core.page_count(), 37, "한컴 Print 쪽수");
+
+    let source = &core.document().doc_info;
+    let page = core
+        .build_page_render_tree(25)
+        .expect("물리 26쪽 렌더 트리");
+    let mut pending = vec![&page.root];
+    let mut following_runs = Vec::new();
+    while let Some(node) = pending.pop() {
+        pending.extend(node.children.iter());
+        if !matches!(node.node_type, RenderNodeType::TextLine(_)) {
+            continue;
+        }
+        for pair in node.children.windows(2) {
+            let [mark, following] = pair else { continue };
+            let (RenderNodeType::TextRun(dot), RenderNodeType::TextRun(text)) =
+                (&mark.node_type, &following.node_type)
+            else {
+                continue;
+            };
+            if dot.text != "․" || dot.section_index != Some(0) || dot.para_index != Some(443) {
+                continue;
+            }
+            let shape = &source.char_shapes[dot.char_shape_id.expect("원본 글자 모양") as usize];
+            let font = &source.font_faces[5][shape.font_ids[5] as usize];
+            assert_eq!((font.name.as_str(), font.alt_type), ("휴먼명조", 1));
+            assert!(dot.style.font_family.starts_with("NotoSansKR-Regular"));
+            assert!(dot.style.glyph_fallback_advance_explicit);
+            assert_eq!(mark.bbox.y, following.bbox.y);
+
+            // 두 기호 모두 독립 한컴 2020 Print에서 한컴바탕으로 2.64pt 전진한다.
+            let advance = following.bbox.x - mark.bbox.x;
+            assert!((advance - 3.52).abs() < 0.5, "한점 리더 전진 {advance}px");
+            following_runs.push(text.text.as_str());
+        }
+    }
+    let [psychology, counseling] = following_runs.as_slice() else {
+        panic!("농업․심리․상담의 두 한점 리더가 각각 한 번 표시되어야 합니다");
+    };
+    assert_eq!(*psychology, "심리");
+    assert!(counseling.starts_with("상담"));
+}

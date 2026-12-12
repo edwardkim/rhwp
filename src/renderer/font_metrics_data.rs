@@ -271,6 +271,8 @@ pub(crate) fn verified_program_glyph_fallback_families(face: &str) -> &'static [
 pub(crate) fn verified_missing_glyph_supplier(
     metric: &FontMetric,
     ch: char,
+    allow_ttf_source_fallback: bool,
+    explicit_glyph_primary: Option<&str>,
 ) -> Option<&'static str> {
     match (metric.name, metric.em_size, metric.bold, metric.italic, ch) {
         // 독립 한컴 2024 Print online-search-rfp의 5·6쪽은 MBatang에 없는
@@ -288,6 +290,19 @@ pub(crate) fn verified_missing_glyph_supplier(
         // 휴먼명조 HMKMM_MAC.TTF의 cmap에는 긴 줄표가 없다. tac-img-02의 한컴 2024
         // Print 24쪽과 29쪽에서는 HBATANG이 이 글리프를 881/1024em으로 공급한다.
         ("HumanMyeongJo", 1024, false, false, '\u{2014}') => Some("Haansoft Batang"),
+        // 휴먼명조 TrueType에 없는 한점 리더는 치유농업 26쪽의 한컴 2020 Print에서
+        // 한컴바탕으로 178/1024em 전진한다. 표시 글꼴이 대체돼도 확인된 원본의
+        // 공급 계약을 유지한다. 원본 face의 명시 글리프 공급 체인은 우선하고,
+        // 표시 대체 face에 붙은 체인은 원본 전진폭을 바꾸지 않는다.
+        ("HumanMyeongJo", 1024, false, false, '\u{2024}')
+            if allow_ttf_source_fallback
+                && explicit_glyph_primary.is_none_or(|name| {
+                    find_metric(name, false, false)
+                        .is_none_or(|display| display.metric.name != metric.name)
+                }) =>
+        {
+            Some("Haansoft Batang")
+        }
         // arial.ttf b2374214…abfd의 cmap에는 두 점이 없다. 명시적 Arial
         // 대조군의 독립 한컴2020 Print는 두 문자 모두 HBATANG으로 출력한다.
         // Arial의 다른 문자나 다른 weight/style의 공급자는 변경하지 않는다.

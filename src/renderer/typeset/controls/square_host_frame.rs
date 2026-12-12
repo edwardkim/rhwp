@@ -1,6 +1,14 @@
 //! 저장 단의 좌표와 현재 호스트 plan이 공유할 원점을 조회한다.
+use crate::model::{
+    paragraph::ColumnBreakType,
+    shape::{HorzRelTo, TextWrap},
+    style::Alignment,
+};
 use crate::renderer::typeset::{
     is_synthetic_line_seg, ComposedParagraph, Control, PageItem, Paragraph, TypesetState,
+};
+use crate::renderer::{
+    float_placement::ObjectPlacementFrame, hwpunit_to_px, page_layout::LayoutRect,
 };
 
 pub(super) fn stored_host_origin(
@@ -16,8 +24,25 @@ pub(super) fn stored_host_origin(
     {
         return None;
     }
-    let first = match st.current_items.first()? {
-        PageItem::FullParagraph { para_index } => *para_index,
+    let (first, opening_band) = match st.current_items.first()? {
+        PageItem::FullParagraph { para_index } => (*para_index, false),
+        // 절대 전폭 표 아래의 온전한 한 줄도 PartialParagraph로 배치된다.
+        // 표 바깥 끝과 일치하는 첫 줄은 본문 원점부터의 거리를 보존한다.
+        PageItem::PartialParagraph {
+            para_index,
+            start_line: 0,
+            end_line: 1,
+        } => {
+            if !opening_band_carries_source_origin(
+                st,
+                *para_index,
+                paragraphs.get(*para_index)?,
+                dpi,
+            ) {
+                return None;
+            }
+            (*para_index, true)
+        }
         PageItem::Table {
             para_index,
             control_index,
@@ -30,12 +55,12 @@ pub(super) fn stored_host_origin(
             if !table.common.treat_as_char {
                 return None;
             }
-            *para_index
+            (*para_index, false)
         }
         _ => return None,
     };
     let chain = paragraphs.get(first..=index)?;
-    if chain.first()?.line_segs.first()?.vertical_pos != 0 {
+    if !opening_band && chain.first()?.line_segs.first()?.vertical_pos != 0 {
         return None;
     }
     // dirty 자체가 아니라 실제 이전 plan의 세로 구성이 저장 축을 보존했는지 확인한다.
@@ -46,7 +71,8 @@ pub(super) fn stored_host_origin(
     let mut previous = None;
     for (offset, para) in chain.iter().enumerate() {
         let owner = first + offset;
-        if para.stored_text_partition_is_dirty()
+        if (opening_band && offset > 0 && para.column_type != ColumnBreakType::None)
+            || para.stored_text_partition_is_dirty()
             || para.cell_format_vpos_dirty
             || para.line_segs.is_empty()
             || para
@@ -112,11 +138,88 @@ pub(super) fn stored_host_origin(
             }
         }
     }
-    Some(
-        st.current_start_height
-            + crate::renderer::hwpunit_to_px(
-                paragraphs[index].line_segs.first()?.vertical_pos,
-                dpi,
-            ),
-    )
+    let origin = st.current_start_height
+        + hwpunit_to_px(paragraphs[index].line_segs.first()?.vertical_pos, dpi);
+    if opening_band && (origin < st.current_height || origin >= st.available_height()) {
+        return None;
+    }
+    Some(origin)
+}
+
+fn opening_band_carries_source_origin(
+    st: &TypesetState,
+    para_index: usize,
+    para: &Paragraph,
+    dpi: f64,
+) -> bool {
+    let [row] = para.line_segs.as_slice() else {
+        return false;
+    };
+    if st.current_column != 0
+        || st.col_count < 2
+        || st.current_start_height != 0.0
+        || st.current_zone_y_offset != 0.0
+        || st.current_endnote_flow
+        || para.column_type != ColumnBreakType::Page
+        || row.vertical_pos <= 0
+        || row.line_height <= 0
+    {
+        return false;
+    }
+    let body = &st.layout.body_area;
+    let paper = LayoutRect {
+        x: 0.0,
+        y: 0.0,
+        width: st.layout.page_width,
+        height: st.layout.page_height,
+    };
+    let frame = ObjectPlacementFrame {
+        container: body,
+        column: body,
+        body,
+        paper: &paper,
+        paragraph_y: body.y,
+        alignment: Alignment::Left,
+        dpi,
+    };
+    let epsilon = hwpunit_to_px(1, dpi);
+    let mut witnessed_band = false;
+    for (control_index, control) in para.controls.iter().enumerate() {
+        let table = match control {
+            Control::SectionDef(_) | Control::ColumnDef(_) | Control::PageHide(_) => continue,
+            Control::Shape(shape)
+                if !shape.common().treat_as_char
+                    && matches!(
+                        shape.common().text_wrap,
+                        TextWrap::BehindText | TextWrap::InFrontOfText
+                    ) =>
+            {
+                continue;
+            }
+            Control::Table(table) if !witnessed_band => table,
+            _ => return false,
+        };
+        let Ok(width) = i32::try_from(table.common.width) else {
+            return false;
+        };
+        let width = hwpunit_to_px(width, dpi);
+        let (x, _) = frame.position(&table.common, width, 0.0);
+        let Some((top, bottom)) = frame.page_anchored_topbottom_table_band(table) else {
+            return false;
+        };
+        if !matches!(table.common.horz_rel_to, HorzRelTo::Paper | HorzRelTo::Page)
+            || x > body.x + epsilon
+            || x + width < body.x + body.width - epsilon
+            || top > body.y + epsilon
+            || (bottom - body.y - hwpunit_to_px(row.vertical_pos, dpi)).abs() > epsilon
+            || !st.current_items.iter().any(|item| {
+                matches!(item, PageItem::Table { para_index: pi, control_index: ci }
+                    if *pi == para_index && *ci == control_index)
+            })
+        {
+            return false;
+        }
+        witnessed_band = true;
+    }
+    witnessed_band
 }
