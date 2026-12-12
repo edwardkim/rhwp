@@ -70,6 +70,9 @@ fn ends_with_script(node: &EqNode) -> bool {
 fn operand_end(node: &EqNode) -> bool {
     match node.ungrouped() {
         EqNode::Text(_) | EqNode::Number(_) | EqNode::Function(_) => true,
+        // [#10149] 첨자가 붙은 항도 피연산자다. 한/글 2022는 `x ^ {2} ( x - 4 )`의
+        // `(` 앞을 글자 뒤 괄호와 같이 띄운다(위첨자 `2`→`(` 4.79pt).
+        EqNode::Superscript { .. } | EqNode::Subscript { .. } | EqNode::SubSup { .. } => true,
         EqNode::Symbol(text) | EqNode::MathSymbol(text) => {
             matches!(text.as_str(), "'" | "′")
                 || (text.chars().count() == 1
