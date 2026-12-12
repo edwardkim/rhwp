@@ -1,8 +1,11 @@
-//! [관계형] #10147의 이중 세로선과 뒤따르는 글자의 전진폭.
-//! 주석 갱신 2026-12-13 05:26:25 KST. 직전 파일 변경 d1d80e919f7ff4813c27ee573d778a00b93f5d22 (2026-12-12 21:32:12 +0900).
+//! [관계형] 문서 수식의 이중 세로선 전진폭과 표시되는 명령·문자 구분.
+//! 주석 갱신 2026-12-13 06:48:27 KST. 직전 파일 변경 3d3be6b3755aaf69172bb3c862d220e4f211affa (2026-12-13 05:31:39 +0900).
 //! 2026-12-13 한컴 2020 Print 대비 96dpi, 색상 경계 보정 전 2px 내용 실루엣.
-//! vert-pair-none HWP 전체 1쪽, 1쪽 및 전쪽 최저 Native 100.00%·fresh WASM 100.00%.
-//! vert-pair-none HWPX 전체 1쪽, 1쪽 및 전쪽 최저 Native 100.00%·fresh WASM 100.00%.
+//! vert-pair-none-2020.hwp 전체 1쪽, 1쪽 및 전쪽 최저 Native 100.00%·fresh WASM 100.00%.
+//! vert-pair-none.hwpx 전체 1쪽, 1쪽 및 전쪽 최저 Native 100.00%·fresh WASM 100.00%.
+//! repro_eq_case.hwpx 전체 1쪽, 1쪽 및 전쪽 최저 Native 100.00%·fresh WASM 100.00%.
+//! mixed-four-none.hwpx 전체 1쪽, 1쪽 및 전쪽 최저 Native 100.00%·fresh WASM 100.00%.
+//! case-control.hwpx 전체 1쪽, 1쪽 및 전쪽 최저 Native 100.00%·fresh WASM 100.00%.
 //! 근거 mydocs/pr/assets/rionhwang0-20261213/maintainer.tsv 및 같은 폴더의 print-receipts.json.
 //!
 //! [#10147] 수식 `Vert`(첫 글자만 대문자)는 `VERT` 와 같은 이중 세로선이다.
@@ -112,6 +115,160 @@ fn modern_double_bar_uses_the_print_face_and_advances_past_the_full_slot() {
         assert!(
             (dx - pt * 96.0 / 72.0).abs() <= 2.0,
             "인쇄 원점 {origins:?}"
+        );
+    }
+}
+
+mod command_case {
+    use rhwp::renderer::equation::layout::{LayoutBox, LayoutKind};
+    use rhwp::renderer::equation::symbols::{DecoKind, FontStyleKind};
+    use rhwp::renderer::render_tree::{RenderNode, RenderNodeType};
+
+    const FIXTURE_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/samples/issue10147");
+
+    // 독립 인쇄본의 HYhwpEQ 문자와 공개 수학 글꼴의 같은 변수를 비교한다.
+    // 1과 2는 이 대조본에 쓰인 두 숫자다. 명령의 유무는 별도로 배치 구조에서 검사한다.
+    fn letter(ch: char) -> char {
+        let (first, latin) = match ch {
+            '\u{e000}'..='\u{e019}' => ('\u{e000}', 'A'),
+            '\u{e0e5}'..='\u{e0fe}' => ('\u{e0e5}', 'a'),
+            '𝐴'..='𝑍' => ('𝐴', 'A'),
+            '𝑎'..='𝑧' => ('𝑎', 'a'),
+            '\u{e034}' => return '1',
+            '\u{e035}' => return '2',
+            _ => return ch,
+        };
+        char::from_u32(u32::from(latin) + u32::from(ch) - u32::from(first)).unwrap()
+    }
+
+    fn signature(node: &LayoutBox, out: &mut String) {
+        match &node.kind {
+            LayoutKind::Row(items) => {
+                for item in items {
+                    signature(item, out);
+                }
+            }
+            LayoutKind::HancomGlyphs(run) => out.extend(run.glyphs.chars().map(letter)),
+            LayoutKind::Text(text)
+            | LayoutKind::Number(text)
+            | LayoutKind::FontGlyph { text, .. } => out.extend(text.chars().map(letter)),
+            LayoutKind::FontStyle { style, body } => {
+                // 같은 서식을 겹쳐 적용해도 인쇄한 글자는 한 번만 로만 또는 이탤릭으로 보인다.
+                let mut leaf = body.as_ref();
+                while let LayoutKind::FontStyle {
+                    style: nested,
+                    body: child,
+                } = &leaf.kind
+                {
+                    if nested != style {
+                        break;
+                    }
+                    leaf = child.as_ref();
+                }
+                out.push_str(match style {
+                    FontStyleKind::Roman => "rm{",
+                    FontStyleKind::Italic => "it{",
+                    other => panic!("예상하지 않은 글꼴 전환 {other:?}"),
+                });
+                signature(leaf, out);
+                out.push('}');
+            }
+            LayoutKind::Fraction {
+                numer,
+                denom,
+                rule_start,
+                rule_end,
+                rule_thickness,
+                ..
+            } => {
+                assert!(numer.y + numer.baseline < denom.y + denom.baseline);
+                assert!(rule_start < rule_end && *rule_thickness > 0.0);
+                out.push_str("over{");
+                signature(numer, out);
+                out.push_str("}{");
+                signature(denom, out);
+                out.push('}');
+            }
+            LayoutKind::Decoration {
+                kind: DecoKind::Bar,
+                body,
+                ..
+            } => {
+                out.push_str("bar{");
+                signature(body, out);
+                out.push('}');
+            }
+            LayoutKind::Space(_) | LayoutKind::Empty => {}
+            other => panic!("예상하지 않은 수식 배치 {other:?}"),
+        }
+    }
+
+    fn collect<'a>(node: &'a RenderNode, out: &mut Vec<(&'a str, &'a LayoutBox)>) {
+        if let RenderNodeType::Equation(eq) = &node.node_type {
+            out.push((&eq.script, &eq.layout_box));
+        }
+        for child in &node.children {
+            collect(child, out);
+        }
+    }
+
+    fn check_document(name: &str, expected: &[(&str, &str)]) {
+        let bytes = std::fs::read(std::path::Path::new(FIXTURE_DIR).join(name)).unwrap();
+        let core = rhwp::DocumentCore::from_bytes(&bytes).unwrap();
+        assert_eq!(core.page_count(), 1, "{name}");
+        let page = core.build_page_render_tree(0).unwrap();
+        let mut equations = Vec::new();
+        collect(&page.root, &mut equations);
+        assert_eq!(equations.len(), expected.len(), "{name}");
+        for ((script, layout), &(original, printed)) in equations.into_iter().zip(expected) {
+            assert_eq!(script, original, "{name} 수식 원문과 순서");
+            let mut actual = String::new();
+            signature(layout, &mut actual);
+            assert_eq!(actual, printed, "{name} {script:?}");
+        }
+    }
+
+    #[test]
+    fn original_mixed_commands_are_printed_as_variables() {
+        check_document(
+            "repro_eq_case.hwpx",
+            &[
+                ("rM A", "rMA"),
+                ("a iT B", "aiTB"),
+                ("1 oVer 2", "1oVer2"),
+                ("bAr {x}", "bArx"),
+                ("Vert", "∥"),
+            ],
+        );
+    }
+
+    #[test]
+    fn lower_upper_and_initial_capital_forms_keep_their_command_roles() {
+        // 두 글자 명령의 두 번째 대문자와 끝 대문자는 같은 입력으로 두 번 등장한다.
+        check_document(
+            "mixed-four-none.hwpx",
+            &[
+                ("rm A", "rm{A}"),
+                ("RM A", "rm{A}"),
+                ("Rm A", "rm{A}"),
+                ("rM A", "rMA"),
+                ("rM A", "rMA"),
+                ("a it B", "ait{B}"),
+                ("a IT B", "ait{B}"),
+                ("a It B", "ait{B}"),
+                ("a iT B", "aiTB"),
+                ("a iT B", "aiTB"),
+                ("1 over 2", "over{1}{2}"),
+                ("1 OVER 2", "over{1}{2}"),
+                ("1 Over 2", "over{1}{2}"),
+                ("1 oVer 2", "1oVer2"),
+                ("1 oveR 2", "1oveR2"),
+                ("bar {x}", "bar{x}"),
+                ("BAR {x}", "bar{x}"),
+                ("Bar {x}", "bar{x}"),
+                ("bAr {x}", "bArx"),
+                ("baR {x}", "baRx"),
+            ],
         );
     }
 }
