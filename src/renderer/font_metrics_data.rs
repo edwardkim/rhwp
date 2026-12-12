@@ -14,6 +14,9 @@ pub(crate) use vertical::{
     bottom_aligned_descent_em, font_line_box_em, top_aligned_ascent_em, win_descent_em,
 };
 
+#[path = "font_metric_gyeonggi.rs"]
+mod gyeonggi;
+
 #[path = "font_metric_han_santteut.rs"]
 mod han_santteut;
 
@@ -844,6 +847,7 @@ impl FontMetrics {
             .chain(hci_poppy::METRICS.iter())
             .chain(hci_tulip::METRICS.iter())
             .chain(nimbus_roman::METRICS.iter())
+            .chain(gyeonggi::METRICS.iter())
     }
 }
 
