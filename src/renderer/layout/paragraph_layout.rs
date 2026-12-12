@@ -12939,10 +12939,22 @@ impl LayoutEngine {
                         && super::control_line_seg_index(p, *ci) == Some(vars.line_idx)
                 })
         });
+        // 저장 줄 하나를 차지하는 중첩 표는 칸 배치가 그 줄의 소속과 원점을
+        // 소비한다. 뒤 글줄의 가시 글자 시작 위치가 같아도 빈 줄에서 다시
+        // 그리지 않는다. 아래의 가로 진행과 논리적 글자 이동은 유지한다.
+        let cell_owns_stored_table = owns_boundary_tac
+            && !line_tac_offsets.is_empty()
+            && cell_ctx.as_ref().is_some_and(|ctx| !ctx.in_textbox)
+            && !self.profile.get().session_edited()
+            && self.profile.get().hwp5_stored_pagination_layout()
+            && para.is_some_and(|p| {
+                !composed.uses_reflowed_control_lines(p)
+                    && crate::renderer::float_placement::stored_line_holds_inline_table(p)
+            });
         let empty_line_tac_allowed = composed.is_caption
             || cell_ctx.is_none()
             || is_caption_cell_context(cell_ctx.as_ref())
-            || owns_boundary_tac
+            || (owns_boundary_tac && !cell_owns_stored_table)
             || generated_picture_row;
         if !line_tac_offsets.is_empty() {
             if let (Some(p), Some(bdc)) = (para, bin_data_content) {

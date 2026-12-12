@@ -19,6 +19,7 @@ impl TypesetState {
                 pages: Vec::new(),
                 current_items: Vec::new(),
                 saved_empty_run: None,
+                empty_prefix_consumed_reset: false,
                 paragraph_fragment_content_bottoms: Default::default(),
                 current_height: 0.0,
                 current_start_height: 0.0,
@@ -191,6 +192,7 @@ impl TypesetState {
         self.data.vpos_page_base = None;
         self.data.vpos_lazy_base = None;
         self.data.vpos_stored_column_origin = None;
+        self.data.empty_prefix_consumed_reset = false;
         self.data.vpos_page_base_stored = false;
         self.data.vpos_ladder_dirty = false;
         self.data.vpos_compacted_stored_delta = 0.0;

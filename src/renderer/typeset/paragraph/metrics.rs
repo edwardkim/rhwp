@@ -49,6 +49,8 @@ pub(in crate::renderer::typeset) struct FormattedParagraph {
 /// 표의 마지막 조각 뒤까지 남겨 둔 현재 구성의 줄 범위.
 #[derive(Debug, Clone)]
 pub(in crate::renderer::typeset) struct FormattedHostTail {
+    /// 앵커 줄을 남긴 단에서 첫 행의 마지막 글줄과 안 여백까지 수용한 높이.
+    pub opening_row_height: Option<f64>,
     pub first_line: usize,
     pub paragraph: FormattedParagraph,
 }

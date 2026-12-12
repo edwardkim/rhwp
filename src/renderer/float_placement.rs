@@ -389,11 +389,21 @@ pub(crate) fn stored_table_terminal_suffix_start(
     {
         return None;
     }
-    let rows = usize::from(table.row_count);
     let headers = table.leading_header_rows();
     if headers.is_empty() {
         return None;
     }
+    stored_suffix_at_line(table, next, &headers)
+}
+
+/// 원본 끝 조각의 행 상자와 여백이 다음 저장 줄의 원점을 정확히 닫는지 확인한다.
+/// 호출자는 먼저 저장 그리드와 반복하는 제목 행의 소유를 확인한다.
+fn stored_suffix_at_line(
+    table: &Table,
+    next: &crate::model::paragraph::LineSeg,
+    headers: &[usize],
+) -> Option<usize> {
+    let rows = usize::from(table.row_count);
     let mut heights = vec![0_i64; rows];
     for cell in &table.cells {
         if cell.row_span == 1 && cell.height < 0x8000_0000 {
@@ -2557,31 +2567,30 @@ pub(crate) fn stored_line_holds_inline_table(para: &Paragraph) -> bool {
     {
         return false;
     }
-    let Some(position) = para.control_text_positions().first().copied() else {
+    // 표의 줄과 바로 뒤 글줄은 보이는 글자 위치가 같다. 배치와 같은 제어 슬롯 축에서
+    // 소유 줄을 먼저 고른다. 글자 위치로 압축하면 표 다음 줄까지 표의 줄로 보게 된다.
+    let Some(line_index) = crate::renderer::layout::control_line_seg_index(para, 0) else {
         return false;
     };
-    // 표가 시작하는 줄에 다른 글자가 없어야 줄 상자가 표만의 것이다.
-    let chars: Vec<char> = para.text.chars().collect();
-    let Some(line_index) = para
-        .line_segs
-        .iter()
-        .rposition(|seg| para.utf16_pos_to_char_idx(seg.text_start) <= position)
-    else {
+    let line_start = para.line_seg_text_start(line_index);
+    if line_index == 0 || para.control_utf16_positions().first().copied() != Some(line_start) {
         return false;
-    };
+    }
     let line = &para.line_segs[line_index];
-    let start = para.utf16_pos_to_char_idx(line.text_start);
-    let end = para
-        .line_segs
-        .get(line_index + 1)
-        .map_or(chars.len(), |next| {
-            para.utf16_pos_to_char_idx(next.text_start)
-        });
-    line_index > 0
-        && start == position
-        && chars
-            .get(start..end.min(chars.len()))
-            .is_some_and(|line| line.iter().all(|ch| ch.is_whitespace()))
+    // 표가 시작하는 줄 안의 글자만 검사한다. 다음 줄의 첫 글자는 이 범위 밖이다.
+    let start = para.utf16_pos_to_char_idx(line_start);
+    let end = if line_index + 1 < para.line_segs.len() {
+        para.utf16_pos_to_char_idx(para.line_seg_text_start(line_index + 1))
+    } else {
+        para.text.chars().count()
+    };
+    start <= end
+        && para
+            .text
+            .chars()
+            .skip(start)
+            .take(end - start)
+            .all(char::is_whitespace)
         && i64::from(line.line_height)
             == i64::from(table.common.height)
                 + i64::from(table.outer_margin_top)
@@ -5474,6 +5483,8 @@ pub enum ParagraphFloatFlow {
     /// 같은 문단의 앞 글줄과 뒤 글줄 사이에 놓인 자리차지 표다.
     SplitHost {
         prefix_lines: usize,
+        /// 앵커 줄까지 표 앞에 놓였다면 줄 기준 거리는 그 단에서만 유효하다.
+        anchor_in_prefix: bool,
     },
     /// A valid saved successor strip participates in the object's side flow.
     /// The host advances independently; leaving the strip closes the accepted
@@ -5675,6 +5686,59 @@ pub(crate) fn stored_frame_successor_shared_spacing_px(
         .unwrap_or(0.0)
 }
 
+/// 저장된 끝 조각의 외곽과 다음 글줄의 원점이 닿으면 앞쪽 이월로
+/// 조각이 줄어도 앞 간격을 다시 더하지 않는다. 현재 쪽의 시작 행과
+/// 그 행 내부의 컷을 사용해 원래 조각보다 실제로 줄어든 경우만 고른다.
+fn shifted_suffix_shares_successor_origin(
+    previous_item: Option<&crate::renderer::pagination::PageItem>,
+    host: &Paragraph,
+    table: &Table,
+    next: Option<&Paragraph>,
+    successor_origin: f64,
+    dpi: f64,
+) -> bool {
+    use crate::model::paragraph::{ColumnBreakType, LineSeg};
+    use crate::renderer::pagination::PageItem;
+
+    let Some(PageItem::PartialTable {
+        is_continuation: true,
+        start_row,
+        start_cut,
+        end_cut,
+        ..
+    }) = previous_item
+    else {
+        return false;
+    };
+    let Some(next) = next else {
+        return false;
+    };
+    let Some(line) = next.line_segs.first() else {
+        return false;
+    };
+    if !end_cut.is_empty()
+        || table.repeat_header
+        || table.caption.is_some()
+        || table.layout_page_break() != TablePageBreak::RowBreak
+        || !matches!(host.controls.as_slice(), [Control::Table(_)])
+        || host.stored_text_partition_is_dirty()
+        || host.cell_format_vpos_dirty
+        || next.column_type != ColumnBreakType::None
+        || !next.controls.is_empty()
+        || next.stored_text_partition_is_dirty()
+        || next.cell_format_vpos_dirty
+        || line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+        || hwpunit_to_px(line.vertical_pos, dpi) <= successor_origin
+        || !stored_complete_column_frame(table)
+    {
+        return false;
+    }
+    let Some(row) = stored_suffix_at_line(table, line, &[]) else {
+        return false;
+    };
+    row < *start_row || (row == *start_row && !start_cut.is_empty())
+}
+
 /// [#8149] 글 없는 host 의 문단 기준 자리차지 표 상자 바로 뒤 문단은 한/글이 앞 간격을 그
 /// 표의 바깥 아래 여백 안에서 소비한다 — 다음 글줄이 상자 바닥에 놓인다. 저장 사다리가 상자를
 /// 인증하면 `stored_frame_successor_shared_spacing_px` 가 같은 일을 하므로, 이 함수는 인증
@@ -5772,6 +5836,21 @@ pub(crate) fn empty_host_float_successor_absorbed_spacing_px(
         return 0.0;
     }
     let outer_bottom = hwpunit_to_px(i32::from(table.outer_margin_bottom), dpi).max(0.0);
+    // HWP는 끝 조각 확정 시 host 문단의 뒤 간격을 첫 쪽에 남겨 둔다.
+    // HWPX에서만 원래 끝 조각으로 입증한 공유 관계를 옮긴다.
+    if stored_layout
+        && hwpx_container
+        && shifted_suffix_shares_successor_origin(
+            previous_item,
+            host,
+            table,
+            paragraphs.get(para_index),
+            flow_from_body_top + spacing_before,
+            dpi,
+        )
+    {
+        return spacing_before;
+    }
     // 저장 HWPX의 종료 조각 뒤에 같은 문단 모양이 이어질 때, 앞 쪽
     // 좌표에 남은 저장 줄은 이 조각의 끝과 별도의 앞 간격을 증명하지 않는다.
     // 한컴 인쇄는 이 줄을 조각 끝에서 시작한다. 새로 편집한 문단이나 표

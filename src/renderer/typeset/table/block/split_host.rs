@@ -33,7 +33,19 @@ impl TypesetEngine {
             return None;
         }
         let table_distance = placement.table_top - placement.anchor_y;
-        let table_extent = placement.occupied_bottom - placement.anchor_y;
+        let mut table_extent = placement.occupied_bottom - placement.anchor_y;
+        let anchored_prefix = placement.split_host_anchor_in_prefix();
+        let fresh_distance = if anchored_prefix {
+            // 표가 앵커 줄과 같은 단에 있으면 뒤 줄 기준 거리가 음수일 수 있다.
+            // 앵커 줄이 앞 단에 남으면 그 거리는 소진되고 위 바깥 여백에서 시작한다.
+            crate::renderer::typeset::hwpunit_to_px(
+                i32::from(input.table.outer_margin_top),
+                self.dpi,
+            )
+        } else {
+            table_distance
+        };
+        let fresh_extent = fresh_distance + (placement.occupied_bottom - placement.table_top);
         // 앞줄 0개는 아무 글줄도 방출하지 않았다. 이 문단을 pre-emitted로
         // 표시하면 표 뒤의 같은 호스트까지 이미 그렸다고 오인해 누락한다.
         if prefix > 0 && !st.pre_emitted_host_paras.contains(&input.para_idx) {
@@ -81,7 +93,12 @@ impl TypesetEngine {
         placement.stored_host_origin = None;
         placement.stored_successor_line_origin = None;
         let suffix_fit = fmt.line_content_height(prefix..fmt.line_count(), 0.0);
-        let group_height = table_extent + suffix_fit;
+        // 앞 단에서 이미 소비한 앵커 줄은 표 전체나 뒤 글줄과 묶이지 않는다.
+        // 분할 가능한 표는 첫 행의 실제 수용 여부를 행 예산에서 결정한다.
+        let scan_before_deferral = anchored_prefix
+            && input.table.common.flow_with_text
+            && input.table.layout_page_break() != crate::model::table::TablePageBreak::None;
+        let group_height = fresh_extent + suffix_fit;
         // 쪽 제한을 끈 NONE 표 등은 본체의 통째 배치 소유자가 우선한다.
         // TopAndBottom의 뒤 글줄 흐름과 쪽 영역 제한을 같은 조건으로 취급하지 않는다.
         let owns_whole_object = super::unrestricted_float::owns_whole_object(
@@ -91,6 +108,7 @@ impl TypesetEngine {
         );
         let mut current_available = available.min(st.available_height());
         if !owns_whole_object
+            && !scan_before_deferral
             && placement.occupied_bottom + suffix_fit > current_available
             && group_height <= st.base_available_height()
             && !st.current_items.is_empty()
@@ -104,7 +122,8 @@ impl TypesetEngine {
                 .max(0.0)
                 .min(st.available_height());
             placement.anchor_y = st.current_height;
-            placement.table_top = st.current_height + table_distance;
+            placement.table_top = st.current_height + fresh_distance;
+            table_extent = fresh_extent;
             placement.occupied_bottom = st.current_height + table_extent;
         }
         st.record_paragraph_float_placement((input.para_idx, input.ctrl_idx), placement);
@@ -128,6 +147,7 @@ impl TypesetEngine {
             Some(SplitHostHandoff::Fragment {
                 placement,
                 tail: Box::new(FormattedHostTail {
+                    opening_row_height: None,
                     first_line: prefix,
                     paragraph: fmt.clone(),
                 }),

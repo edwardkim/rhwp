@@ -1,4 +1,4 @@
-//! 앞 단의 나누지 않는 표 뒤에서 수용한 문단 간격을 출력에도 전달한다.
+//! 앞 단의 자리차지 표 뒤에서 수용한 문단 간격을 출력에도 전달한다.
 
 use super::TypesetState;
 use crate::model::{control::Control, paragraph::Paragraph, table::TablePageBreak};
@@ -6,10 +6,11 @@ use crate::renderer::pagination::PageItem;
 use crate::renderer::{float_placement::is_para_topbottom_float, hwpunit_to_px};
 
 impl TypesetState {
-    pub(in crate::renderer::typeset) fn starts_after_overheight_whole_float(
+    pub(in crate::renderer::typeset) fn starts_after_float_with_reserved_spacing(
         &self,
         paragraphs: &[Paragraph],
         para_index: usize,
+        spacing_before: f64,
         dpi: f64,
     ) -> bool {
         if !self.data.current_items.is_empty()
@@ -30,6 +31,54 @@ impl TypesetState {
         };
         if page.section_index != self.data.section_index {
             return false;
+        }
+        // 표의 앵커 줄과 표 뒤 글줄까지 앞 단에서 마친 재조판 호스트다.
+        // 다음 문단의 원래 첫 줄이 그 단의 실제 전진 끝 + 앞 간격에 있고
+        // 본문 밖이면 새 단으로 이월된 줄이다. 줄 보충으로 다시 쌓은 vpos에는
+        // 표의 점유가 빠져 있으므로 원본 사다리에서만 이 경계를 확인한다.
+        if let [.., PageItem::Table {
+            para_index: owner,
+            control_index,
+        }, PageItem::PartialParagraph {
+            para_index: tail,
+            start_line,
+            end_line,
+        }] = column.items.as_slice()
+        {
+            let next = &paragraphs[para_index];
+            if owner != tail
+                || owner.checked_add(1) != Some(para_index)
+                || self.data.current_column != 0
+                || self.data.profile.session_edited()
+                || next.column_type != crate::model::paragraph::ColumnBreakType::None
+                || next.stored_text_partition_is_dirty()
+                || next.cell_format_vpos_dirty
+                || spacing_before <= 0.0
+                || !column
+                    .paragraph_float_placements
+                    .get(&(*owner, *control_index))
+                    .is_some_and(|placement| {
+                        placement.split_host_anchor_in_prefix()
+                            && placement.split_host_prefix() == Some(*start_line)
+                    })
+                || column
+                    .host_compositions
+                    .get(owner)
+                    .is_none_or(|host| host.lines.len() != *end_line)
+            {
+                return false;
+            }
+            return next.line_segs.first().is_some_and(|line| {
+                let source = next
+                    .source_line_seg_vertical_pos
+                    .as_ref()
+                    .and_then(|positions| positions.first().copied())
+                    .unwrap_or(line.vertical_pos);
+                let y = hwpunit_to_px(source, dpi);
+                !crate::renderer::typeset::is_synthetic_line_seg(line)
+                    && y > page.layout.body_area.height
+                    && (y - column.used_height - spacing_before).abs() <= dpi / 7200.0
+            });
         }
         // 실제로 앞 단이 소유한 통째 표를 확인한다. 좌표가 크다는 이유만으로
         // 일반 저장 줄이나 이어받기 조각의 앞 간격 계약을 바꾸지 않는다.

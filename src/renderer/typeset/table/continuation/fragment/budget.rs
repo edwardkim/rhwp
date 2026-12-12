@@ -1946,6 +1946,17 @@ impl TypesetEngine {
             }
             (owners > 0).then_some((row, remainder))
         });
+        // 앞에 둔 앵커 줄과 같은 단에서만 마지막 줄 간격을 제외한 첫 행을
+        // 쓴다. 기존 완전 행 컷으로 전달해 스캔·방출·그리기가 같은 높이를 쓴다.
+        let source_complete_frame_last_row = source_complete_frame_last_row.or_else(|| {
+            let height = prepared.computed_host_tail.as_ref()?.opening_row_height?;
+            (!is_continuation
+                && on_host_frame
+                && cursor_row == 0
+                && start_cut.is_empty()
+                && height <= avail_for_rows)
+                .then_some((0, height))
+        });
         let scan_row_count = source_complete_frame_last_row
             .map_or(scan_row_count, |(row, _)| scan_row_count.min(row + 1));
         // 후속 host의 양수 vpos rewind는 표 continuation이 새 source page에서

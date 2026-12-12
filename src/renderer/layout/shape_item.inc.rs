@@ -415,7 +415,12 @@ impl LayoutEngine {
                             // 배치된 줄이 아직 없으면 앞 자리차지 표가 연 저장 gap 의 줄 윗변
                             // (#8382), 그것도 없으면 종전 등식(문단 y = 줄 − 위 간격)을 쓴다.
                             let stored_gap_line_y = vpos_accounts_for_height.then(|| {
-                                picture_footnote::emitted_text_line_top(col_node, para_index, 0)
+                                picture_footnote::emitted_text_line_top(
+                                    &col_node.children,
+                                    page_content.section_index,
+                                    para_index,
+                                    0,
+                                )
                                     .or(sibling_table_gap_line_y)
                                     .unwrap_or_else(|| {
                                         pic_y + para_style.map_or(0.0, |s| s.spacing_before)

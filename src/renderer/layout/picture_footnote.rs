@@ -82,23 +82,24 @@ fn fragment_draws_number(fragment: Option<FootnoteFragment>) -> bool {
         .unwrap_or(true)
 }
 
-/// 글줄 경로가 발행한 `(문단 표지, 줄)`의 TextLine 상단. 캡션 줄은 제외한다.
+/// 이 프레임에서 직접 배치한 글줄만 찾는다. 셀과 글상자에서는 문단 번호가
+/// 다시 시작하므로 내부 프레임으로 내려가면 본문과 같은 번호의 줄을 고를 수 있다.
 pub(super) fn emitted_text_line_top(
-    node: &RenderNode,
-    para_marker: usize,
+    children: &[RenderNode],
+    section: usize,
+    para: usize,
     line: usize,
 ) -> Option<f64> {
-    if let RenderNodeType::TextLine(text_line) = &node.node_type {
-        if text_line.caption_owner.is_none()
-            && text_line.para_index == Some(para_marker)
-            && text_line.line_index == Some(line as u32)
-        {
-            return Some(node.bbox.y);
-        }
-    }
-    node.children
-        .iter()
-        .find_map(|child| emitted_text_line_top(child, para_marker, line))
+    children.iter().find_map(|node| {
+        let RenderNodeType::TextLine(text_line) = &node.node_type else {
+            return None;
+        };
+        (text_line.caption_owner.is_none()
+            && text_line.section_index == Some(section)
+            && text_line.para_index == Some(para)
+            && text_line.line_index == Some(line as u32))
+        .then_some(node.bbox.y)
+    })
 }
 
 /// [#6034] 저장 LINE_SEG 가 없는 각주 문단은 45자 고정 휴리스틱(compose_lines
@@ -2498,10 +2499,12 @@ impl LayoutEngine {
             if !selected.contains(&line) {
                 continue;
             }
-            let Some(line_top) = fn_node.children[first_new_child..]
-                .iter()
-                .find_map(|node| emitted_text_line_top(node, marker_para, line))
-            else {
+            let Some(line_top) = emitted_text_line_top(
+                &fn_node.children[first_new_child..],
+                marker_section,
+                marker_para,
+                line,
+            ) else {
                 continue;
             };
             let measured = self.footnote_measure_table(table, styles);

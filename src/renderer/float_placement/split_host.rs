@@ -7,9 +7,19 @@ use super::{
 impl ParagraphFloatPlacement {
     pub(crate) fn split_host_prefix(self) -> Option<usize> {
         match self.flow {
-            ParagraphFloatFlow::SplitHost { prefix_lines } => Some(prefix_lines),
+            ParagraphFloatFlow::SplitHost { prefix_lines, .. } => Some(prefix_lines),
             _ => None,
         }
+    }
+
+    pub(crate) fn split_host_anchor_in_prefix(self) -> bool {
+        matches!(
+            self.flow,
+            ParagraphFloatFlow::SplitHost {
+                anchor_in_prefix: true,
+                ..
+            }
+        )
     }
 
     pub(crate) fn advances_paragraph_flow(self) -> bool {
@@ -108,7 +118,10 @@ impl ParagraphFloatPlacement {
             return None;
         }
         Some(Self {
-            flow: ParagraphFloatFlow::SplitHost { prefix_lines },
+            flow: ParagraphFloatFlow::SplitHost {
+                prefix_lines,
+                anchor_in_prefix: false,
+            },
             anchor_y: prefix_end,
             stored_host_origin: Some(text_origin),
             stored_successor_line_origin: None,
@@ -147,7 +160,10 @@ impl ParagraphFloatPlacement {
             return None;
         }
         Some(Self {
-            flow: ParagraphFloatFlow::SplitHost { prefix_lines },
+            flow: ParagraphFloatFlow::SplitHost {
+                prefix_lines,
+                anchor_in_prefix: true,
+            },
             anchor_y: text_origin + lines[prefix_lines].top,
             stored_host_origin: Some(text_origin),
             stored_successor_line_origin: None,

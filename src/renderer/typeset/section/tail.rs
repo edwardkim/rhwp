@@ -52,7 +52,7 @@ impl TypesetEngine {
     ) -> Result<bool, S::Error> {
         // 조기 흡수 전에 실제 paint와 같은 각주 경계를 조회한다.
         // 원본 프레임의 소속과 현재 fit을 분리하며 뒤 flow도 같은 예약을 소비한다.
-        st.prepare_saved_empty_run(para_idx, paragraphs, self.dpi, |st| {
+        st.prepare_saved_empty_run(para_idx, paragraphs, styles, self.dpi, |st| {
             crate::renderer::typeset::notes::footnotes::measure::BodyFootnoteMeasure {
                 engine: self,
                 styles,

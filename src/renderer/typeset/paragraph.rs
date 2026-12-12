@@ -511,7 +511,7 @@ pub(super) fn place_split_paragraph_with_storage<S: crate::storage::Storage>(
             // 통째 fit 실패 뒤 새 단에서 전체 문단을 수용하는 재시도도
             // 같은 첫 줄 계약을 쓴다. 항목 이름이 FullParagraph여도
             // 이 경로는 place_fitted_paragraph를 통과하지 않는다.
-            if st.starts_after_overheight_whole_float(paragraphs, para_idx, dpi) {
+            if st.starts_after_float_with_reserved_spacing(paragraphs, para_idx, sp_b, dpi) {
                 st.record_float_pushed_line_spacing(para_idx, sp_b);
             }
         }
@@ -702,8 +702,8 @@ pub(super) fn place_fitted_paragraph_with_storage<S: crate::storage::Storage>(
     record_stored_column_top_spacing_with_storage(
         st, paragraphs, para_idx, fmt, styles, dpi, storage,
     )?;
-    let after_overheight_whole_float =
-        st.starts_after_overheight_whole_float(paragraphs, para_idx, dpi);
+    let after_float_with_reserved_spacing =
+        st.starts_after_float_with_reserved_spacing(paragraphs, para_idx, fmt.spacing_before, dpi);
     record_note_body_rows(st, para_idx, fmt, storage)?;
     st.insert_fitted_paragraph_with_storage(para_idx, defer_preceding_float, storage)?;
     let stored_successor_flow =
@@ -729,10 +729,10 @@ pub(super) fn place_fitted_paragraph_with_storage<S: crate::storage::Storage>(
                 st.vpos_page_base.is_none(),
             )
         });
-    // 앞 단의 통째 표 뒤에서 새로 수용한 앞 간격이다. 이전 단의 저장 vpos를
+    // 앞 단의 표 또는 표 뒤 글줄 다음에 새로 수용한 앞 간격이다. 이전 단의 저장 vpos를
     // 새 단의 원점으로 해석하거나 출력 단계의 상단 트림으로 버리지 않는다.
     // 흐름이 이미 이 간격을 포함하므로 다시 더하지 않고 확정값만 공유한다.
-    if after_overheight_whole_float
+    if after_float_with_reserved_spacing
         && stored_successor_flow.is_none()
         && stored_guide_advance.is_none()
         && advance + dpi / 7200.0 >= fmt.total_height

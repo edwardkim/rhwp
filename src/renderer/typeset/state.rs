@@ -938,6 +938,7 @@ impl TypesetState {
     /// 일반 TAC 배치 전 판단에 필요한 읽기 전용 상태만 전달한다.
     pub(super) fn tac_fit_page(&self) -> TacFitPage<'_> {
         TacFitPage {
+            empty_prefix_consumed_reset: self.data.empty_prefix_consumed_reset,
             profile: self.data.profile,
             current_height: self.data.current_height,
             base_column_height: self.base_available_height(),
