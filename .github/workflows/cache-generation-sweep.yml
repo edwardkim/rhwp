@@ -169,7 +169,13 @@ jobs:
             core.info(`현재 캐시 ${caches.length}개 / ${gb(before)}GiB (열린 PR ${openPrs.length}건 보호)`);
 
             // 키에서 후행 해시를 떼어 논리 그룹으로 묶는다.
-            const groupOf = (key) => key.replace(/[-_][0-9a-f]{8,}$/, '');
+            const groupOf = (key) => {
+              // fuzz-smoke의 rust-cache 키는 환경과 의존성 해시가 모두 바뀔 수 있다.
+              // 기존 타깃별 키와 공유 키, 러너 이미지와 아키텍처는 각각 보존한다.
+              const fuzz = key.match(/^(v0-rust-fuzz-smoke-.+)-[0-9a-f]{8}-[0-9a-f]{8}$/);
+              if (fuzz) return fuzz[1];
+              return key.replace(/[-_][0-9a-f]{8,}$/, '');
+            };
 
             const orphans = [];
             const groups = new Map();
