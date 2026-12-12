@@ -564,7 +564,7 @@ where
     for entry in entries.iter() {
         keys.push(
             storage
-                .chars(entry.name.chars().flat_map(char::to_uppercase))
+                .chars(entry.name.chars().map(cfb_uppercase))
                 .map_err(|error| error.to_string())?,
         );
     }
@@ -585,11 +585,14 @@ where
         storage
             .bytes(sorted.len().saturating_mul(std::mem::size_of::<usize>()))
             .map_err(|error| error.to_string())?;
+        // MS-CFB 2.6.4: 이름 길이(UTF-16 코드 단위 수)가 먼저, 같으면 대문자 이름의 코드 단위 순.
+        // UTF-8 바이트 길이로 세면 한글 한 글자(3바이트)가 영문 두 글자보다 길어진다.
         sorted.sort_by(|&a, &b| {
             keys[a]
-                .len()
-                .cmp(&keys[b].len())
-                .then(keys[a].cmp(&keys[b]))
+                .encode_utf16()
+                .count()
+                .cmp(&keys[b].encode_utf16().count())
+                .then_with(|| keys[a].encode_utf16().cmp(keys[b].encode_utf16()))
         });
         let root = build_balanced_tree(entries, &sorted);
         entries[idx].child = root;
@@ -605,6 +608,16 @@ where
         }
     }
     Ok(())
+}
+
+/// 정렬용 대문자 — 글자 하나를 글자 하나로만 바꾼다. `ß` → `SS` 처럼 글자 수가 바뀌는
+/// 변환은 그대로 두어야 이름 길이 비교가 원래 이름과 같다(MS-CFB 2.6.4).
+fn cfb_uppercase(c: char) -> char {
+    let mut upper = c.to_uppercase();
+    match (upper.next(), upper.next()) {
+        (Some(u), None) => u,
+        _ => c,
+    }
 }
 
 fn tree_max_depth(entries: &[DirEntry], idx: u32, depth: usize) -> usize {
