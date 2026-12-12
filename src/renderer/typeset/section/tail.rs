@@ -171,8 +171,20 @@ impl TypesetEngine {
                     .iter()
                     .map(|line| line.line_height.saturating_add(line.line_spacing))
                     .sum();
+                let spacing_before = |p: &Paragraph| {
+                    styles
+                        .para_styles
+                        .get(p.para_shape_id as usize)
+                        .map_or(0.0, |style| style.spacing_before)
+                };
+                let mut run_spacing_before_px = spacing_before(para);
+                let run_absorbed_before = para_idx > 0
+                    && paragraphs[para_idx - 1].text.is_empty()
+                    && paragraphs[para_idx - 1].controls.is_empty()
+                    && st.hidden_empty_paras.contains(&(para_idx - 1));
                 while let Some(next_para) = paragraphs.get(idx) {
                     if next_para.text.is_empty() && next_para.controls.is_empty() {
+                        run_spacing_before_px += spacing_before(next_para);
                         empty_advance_hu = empty_advance_hu.saturating_add(
                             next_para
                                 .line_segs
@@ -208,7 +220,26 @@ impl TypesetEngine {
                             ))
                         && !stored_tail_boundary_invalidated_at_current_flow(
                             st, paragraphs, idx, styles,
-                        );
+                        )
+                        // [#10224] 흡수는 빈 꼬리 줄만 남는 쪽을 막는 것이다. 빈 줄 묶음이
+                        // 남은 본문에 들어가면 그 줄은 원본에서도 이 쪽을 점유하므로 숨기지
+                        // 않는다. 숨기면 비운 자리에 reset 뒤 개체가 들어가 앞 쪽에 남는다
+                        // (산업안전보건교육 요령 8쪽: 빈 줄 끝 868.8px, 「참고2」 표 47.7px,
+                        // 본문 914.7px → 한/글은 표를 다음 쪽에 둔다).
+                        // 마지막 줄은 뒤 줄간격이 아니라 줄 높이 끝까지 들어가야 한다
+                        // (음수 줄간격 빈 줄: 인구동향 10쪽 끝 939.6 + 줄 높이 13.3 > 948.7).
+                        // 흡수는 묶음 단위다. 앞 빈 줄을 이 규칙으로 이미 숨겼으면 뒤
+                        // 빈 줄도 남은 묶음만으로 다시 재지 않는다.
+                        && (run_absorbed_before
+                            || st.current_height
+                                + run_spacing_before_px
+                                + hwpunit_to_px(
+                                    empty_advance_hu.saturating_sub(
+                                        prev.line_segs.last().map_or(0, |line| line.line_spacing),
+                                    ),
+                                    self.dpi,
+                                )
+                                > st.available_height());
                     break;
                 }
                 found
