@@ -148,15 +148,51 @@ class NextestArchiveWorkflowTests(unittest.TestCase):
                     worker,
                 )
 
-    def test_only_library_checkout_excludes_review_pngs(self):
-        library = step_body(self.builder, "Check out library test inputs")
+    def test_only_a_and_b_exclude_review_pngs(self):
+        library = step_body(self.builder, "Check out A and B test inputs")
         integration = step_body(self.builder, "Check out integration test inputs")
-        self.assertIn("if: inputs.target_group == 'lib'", library)
+        self.assertIn("if: inputs.target_group == 'lib' || inputs.target_group == 'integration-b'", library)
         self.assertIn("sparse-checkout-cone-mode: false", library)
         patterns = library.split("sparse-checkout: |", 1)[1].strip().splitlines()
         self.assertEqual([line.strip() for line in patterns], ["/*", "!/mydocs/pr/assets/**/*.png"])
-        self.assertIn("if: inputs.target_group != 'lib'", integration)
+        self.assertIn("if: inputs.target_group != 'lib' && inputs.target_group != 'integration-b'", integration)
         self.assertNotIn("sparse-checkout", integration)
+
+    def test_archive_b_runs_and_publishes_durations_in_the_same_attempt(self):
+        worker = job_body(self.ci, "test-archive-b-shard-1")
+        self.assertIn("uses: ./.github/workflows/build-nextest-archives.yml", worker)
+        self.assertIn("target_group: integration-b", worker)
+        self.assertIn("Default-feature tests (Archive B)", self.builder)
+        build = step_body(self.builder, "Build default-feature test archive")
+        self.assertIn('"${cargo_target_args[@]}" > "$RUNNER_TEMP/archive-b-args"', build)
+        run = step_body(self.builder, "Run Archive B in the build checkout")
+        self.assertIn("mapfile -d '' -t targets < \"$RUNNER_TEMP/archive-b-args\"", run)
+        self.assertIn('"${targets[@]}" --profile ci-duration-observation', run)
+        self.assertIn("--filterset 'all()' --partition 'hash:1/1' --no-tests fail", run)
+        self.assertIn("scripts/collect-nextest-target-durations.mjs", run)
+        upload = step_body(self.builder, "Upload upstream PR B target durations")
+        self.assertIn("github.repository == 'edwardkim/rhwp'", upload)
+        self.assertIn("github.event.pull_request.base.ref == 'devel'", upload)
+        self.assertIn("-attempt-${{ github.run_attempt }}-", upload)
+        self.assertIn("inputs.target_group != 'integration-b'", step_body(self.builder, "Upload test archive"))
+
+    def test_b_count_gate_rejects_missing_empty_and_mismatched_results(self):
+        gate = job_body(self.ci, "build-test-archive-b")
+        self.assertNotIn("checkout@", gate)
+        self.assertIn("needs.test-archive-b-shard-1.outputs.integration_expected", gate)
+        self.assertIn("needs.test-archive-b-shard-1.outputs.integration_executed", gate)
+        self.assertIn("name: shard-count-b-1", gate)
+        step = step_body(gate, "Check Archive B integration test coverage")
+        script = textwrap.dedent(step.split("        run: |", 1)[1])
+        for expected, actual in [("5", "5"), ("5", "4"), ("5", "6"), ("0", "0"), ("", ""), ("5", "")]:
+            with self.subTest(expected=expected, actual=actual), tempfile.TemporaryDirectory() as tmp:
+                result = run_script(f'cd "{tmp}"\n' + script, {"EXPECTED": expected, "EXECUTED": actual})
+                self.assertEqual(result.returncode == 0, actual == "5", result.stderr)
+                count = Path(tmp) / "shard-count-b-1.txt"
+                if actual == "5":
+                    self.assertEqual(count.read_text(), "5\n")
+                else:
+                    self.assertFalse(count.exists())
 
     def test_library_worker_uses_existing_checkout_and_validates_count(self):
         worker = job_body(self.ci, "test-archive-a-shard-1")
@@ -174,7 +210,7 @@ class NextestArchiveWorkflowTests(unittest.TestCase):
         builder = (root / ".github/workflows/build-nextest-archives.yml").read_text()
         runner = (root / ".github/workflows/run-nextest-archives.yml").read_text()
         self.assertIn("build-test-archive-a:", ci); self.assertIn("build-test-archive-b:", ci); self.assertIn("build-test-archive-c:", ci); self.assertIn("build-test-archive-d:", ci)
-        self.assertNotIn("test-slow-shard:", ci); self.assertNotIn('partition: "hash:1/2"', ci); self.assertNotIn('partition: "hash:2/2"', ci); self.assertEqual(4, ci.count('partition: "hash:1/1"'))
+        self.assertNotIn("test-slow-shard:", ci); self.assertNotIn('partition: "hash:1/2"', ci); self.assertNotIn('partition: "hash:2/2"', ci); self.assertEqual(3, ci.count('partition: "hash:1/1"'))
         self.assertIn("target_group: lib", ci); self.assertIn("target_group: integration-b", ci); self.assertIn("target_group: integration-c", ci); self.assertIn("target_group: integration-d", ci)
         self.assertIn("cargo metadata --no-deps --format-version 1", builder)
         self.assertIn("scripts/select-nextest-archive-targets.mjs", builder)

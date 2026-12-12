@@ -724,7 +724,7 @@ class CiImpactWorkflowTests(unittest.TestCase):
         for archive_name, target_group, expected_needs in (
             ("build-test-archive-a", "lib", "needs: [preflight]"),
             (
-                "build-test-archive-b",
+                "test-archive-b-shard-1",
                 "integration-b",
                 "needs: [preflight, resolve-nextest-duration-policy]",
             ),
@@ -1153,9 +1153,9 @@ mod support;
 
     def test_rust_workers_wait_only_for_their_archive_partition(self) -> None:
         self.assertIn("needs: [preflight, build-test-archive-a]", self._job("test-archive-a-shard-1"))
+        self.assertIn("needs: [preflight, test-archive-b-shard-1]", self._job("build-test-archive-b"))
         for archive_label, index, partition in (
             ("e", 1, "hash:1/1"),
-            ("b", 1, "hash:1/1"),
             ("c", 1, "hash:1/1"),
             ("d", 1, "hash:1/1"),
         ):
