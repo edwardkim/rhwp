@@ -2221,6 +2221,8 @@ fn measure_scalar_advance<'a>(
         (_, '\u{200B}') => Some("zeroWidthSpace"),
         // 결합 원은 원점 주위에 그린다. 단독 표시는 셀 가운데에 놓인다.
         (_, '\u{20DD}') => Some("combiningEnclosingCircle"),
+        // 한컴 2020 인쇄에서 줄 머리의 단독 결합 네모 뒤 공백도 같은 원점에서 시작한다.
+        (_, '\u{20DE}') => Some("combiningEnclosingMark"),
         _ => None,
     };
     if let Some(width_source) = zero_width_source {

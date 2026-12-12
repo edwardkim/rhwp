@@ -2019,10 +2019,49 @@ pub(crate) fn stored_line_advance_attested(
         && line.line_height > 0
         && line.line_spacing >= 0
         && next.text_start > line.text_start
-        && i64::from(next.vertical_pos)
+        && (i64::from(next.vertical_pos)
             == i64::from(line.vertical_pos)
                 + i64::from(line.line_height)
                 + i64::from(line.line_spacing)
+            || stored_overlapped_line_box_hu(para, line_idx).is_some())
+}
+
+/// 다음 저장 줄이 이 줄의 `lh + ls`보다 앞에서 시작하면, 줄 상자는 그 전진에서 줄간격을
+/// 뺀 높이다.
+///
+/// 한/글은 좁은 줄간격 문단의 줄 상자를 글자 크기보다 작게 적는다(같은 문단 모양의 이웃
+/// 칸: lh 570·ls 340, 다음 줄 vpos 910). 같은 전진(910)을 적고도 `lh`만 글자 크기(950)로
+/// 남은 줄이 있다 — 1490000-200800034 51쪽 "기타 서비스" 칸. 한/글 2020 Print의 그 행은
+/// 저장 vpos 대로 2142HU(910 + 950 + 안 여백 282)이고, `lh + ls`(1290)로 쌓은 2522HU가
+/// 아니다. 다음 줄의 저장 원점이 입증하는 상자를 쓴다. 글자처럼 취급 개체·수식이 있는
+/// 문단의 줄은 개체가 높이를 소유하므로 다루지 않는다.
+pub(crate) fn stored_overlapped_line_box_hu(
+    para: &crate::model::paragraph::Paragraph,
+    line_idx: usize,
+) -> Option<i32> {
+    use crate::model::paragraph::LineSeg;
+    // 개체를 품은 줄은 개체 높이가 줄 상자를 정한다. 글자만 있는 문단에만 적용한다.
+    if !para.controls.is_empty()
+        || para.stored_text_partition_is_dirty()
+        || para.cell_format_vpos_dirty
+    {
+        return None;
+    }
+    let line = para.line_segs.get(line_idx)?;
+    let next = para.line_segs.get(line_idx + 1)?;
+    let stored = |seg: &LineSeg| seg.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0;
+    let advance = i64::from(next.vertical_pos) - i64::from(line.vertical_pos);
+    let spacing = i64::from(line.line_spacing);
+    (stored(line)
+        && stored(next)
+        && line.line_height > 0
+        && line.line_spacing >= 0
+        && next.text_start > line.text_start
+        && next.column_start == line.column_start
+        && next.segment_width == line.segment_width
+        && advance > spacing
+        && advance < i64::from(line.line_height) + spacing)
+        .then(|| (advance - spacing) as i32)
 }
 
 /// 저장된 순수 텍스트 줄은 `vertsize`에 내부 여백이 포함되어도 한컴의 줄 진행이
@@ -4970,22 +5009,30 @@ pub(crate) fn stored_previous_flow_end_hu(
         .controls
         .iter()
         .filter_map(|control| match control {
-            Control::Picture(pic) => Some(&pic.common),
-            Control::Shape(shape) => Some(shape.common()),
+            Control::Picture(pic) => Some((&pic.common, i32::from(pic.common.margin.bottom))),
+            Control::Shape(shape) => {
+                Some((shape.common(), i32::from(shape.common().margin.bottom)))
+            }
+            // 표의 띠는 위·아래 바깥 여백을 포함한다(1490000-200800034 구역 1 문단 984: 줄
+            // 8400 + 141 + 표 28400 + 141 = 문단 985 줄 37082).
+            Control::Table(table) => Some((
+                &table.common,
+                i32::from(table.outer_margin_top) + i32::from(table.outer_margin_bottom),
+            )),
             _ => None,
         })
-        .filter(|common| {
+        .filter(|(common, _)| {
             !common.treat_as_char
                 && matches!(common.text_wrap, TextWrap::TopAndBottom)
                 && matches!(common.vert_rel_to, VertRelTo::Para)
         })
-        .map(|common| {
+        .map(|(common, margin)| {
             anchor
                 .saturating_add(crate::renderer::float_placement::signed_hwpunit(
                     common.vertical_offset,
                 ))
                 .saturating_add(common.height as i32)
-                .saturating_add(common.margin.bottom as i32)
+                .saturating_add(margin)
         })
         .max();
     Some(band_end.map_or(line_end, |end| end.max(line_end)))

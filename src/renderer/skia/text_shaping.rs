@@ -71,8 +71,11 @@ pub(super) fn prepare_shaped_spans(
     // Spaces retain layout advances, and current special symbol/PUA/halfwidth
     // replay remains authoritative. Only neighboring complex spans are joined.
     let eligible = |text: &str| {
-        !text.chars().any(|character| {
-            character.is_whitespace()
+        // 단독 결합 네모는 둘러쌀 바탕 글자가 없다. cluster 경로의 원본 잉크
+        // 위치 계약(`standalone_enclosing_square_ink_offset`)이 소유한다.
+        text != "\u{20DE}"
+            && !text.chars().any(|character| {
+                character.is_whitespace()
                 || character.is_control()
                 // 개체 마커를 이웃 결합 문자와 같은 blob에 넣으면 별도 cluster의
                 // 비표시 계약을 우회한다. 앞뒤 span은 기존 배치 원점을 유지한다.
@@ -80,7 +83,7 @@ pub(super) fn prepare_shaped_spans(
                 || matches!(character, '\u{00ad}' | '\u{00b7}' | '\u{2018}'..='\u{2027}'
                     | '\u{203b}' | '\u{2460}'..='\u{27bf}')
                 || crate::renderer::enclosed_pua(character).is_some()
-        })
+            })
     };
     let fonts: Vec<_> = clusters.iter().map(|(_, text)| make_font(text)).collect();
     let profiles: Vec<_> = clusters

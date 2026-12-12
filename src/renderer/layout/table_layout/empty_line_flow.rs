@@ -198,9 +198,53 @@ impl LayoutEngine {
             + i64::from(before.line_height)
             + i64::from(before.line_spacing)
             - i64::from(line.vertical_pos);
-        (paragraph_gap_hu.is_finite() && (incoming_delta as f64 + paragraph_gap_hu).abs() <= 2.0)
-            .then(|| line.line_height.checked_add(line.line_spacing))
-            .flatten()
+        if !paragraph_gap_hu.is_finite() {
+            return None;
+        }
+        if (incoming_delta as f64 + paragraph_gap_hu).abs() > 2.0 {
+            // 저장 시 같은 원점에 겹친 두 줄이라도 앞 문단의 끝에 글자가
+            // 추가된 경우 기존의 독립 빈 문단은 접히지 않고 다음 단으로 간다.
+            // 직전 슬롯이 그 원점까지 닫히고 실제 글자가 끝 줄을 차지해야 한다.
+            let last = previous.line_segs.len() - 1;
+            let start = previous.utf16_pos_to_char_idx(previous.line_seg_text_start(last));
+            let (prior, gap) = if last > 0 {
+                (&previous.line_segs[last - 1], 0.0)
+            } else {
+                // 새 글줄이 별도 문단이면 문단 경계 양쪽의 간격도 반영한다.
+                let lead = cell.paragraphs.get(index.checked_sub(2)?)?;
+                if lead.stored_text_partition_is_dirty() || lead.cell_format_vpos_dirty {
+                    return None;
+                }
+                let style = styles.para_styles.get(lead.para_shape_id as usize)?;
+                (
+                    lead.line_segs.last()?,
+                    (style.spacing_after + left_style.spacing_before)
+                        * crate::renderer::HWPUNIT_PER_INCH
+                        / self.dpi,
+                )
+            };
+            let delta = i64::from(prior.vertical_pos)
+                + i64::from(prior.line_height)
+                + i64::from(prior.line_spacing)
+                - i64::from(line.vertical_pos);
+            if line.vertical_pos == 0
+                || before.vertical_pos != line.vertical_pos
+                || prior.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+                || prior.line_height <= 0
+                || prior.vertical_pos < 0
+                || prior.vertical_pos >= line.vertical_pos
+                || !gap.is_finite()
+                || (delta as f64 + gap).abs() > 2.0
+                || !previous
+                    .text
+                    .chars()
+                    .skip(start)
+                    .any(|ch| !ch.is_whitespace() && !ch.is_control() && ch != '\u{fffc}')
+            {
+                return None;
+            }
+        }
+        line.line_height.checked_add(line.line_spacing)
     }
 
     /// 실제 저장 줄 상자는 글자가 없어도 높이를 소유한다. 보조 spacer의

@@ -30,6 +30,8 @@ pub(in crate::renderer::typeset) struct StateView {
     >,
     /// 축소된 본문 프레임에서 실제 빈 줄을 이어받은 저장 쪽 경계.
     pub(in crate::renderer::typeset) saved_empty_run: Option<super::empty_run::SavedEmptyRun>,
+    /// 이월된 빈 줄이 저장 reset 앞을 차지해 단의 0과 저장 0이 달라졌는가.
+    pub(in crate::renderer::typeset) empty_prefix_consumed_reset: bool,
     /// 현재 단에서 소비된 높이 (px)
     pub(in crate::renderer::typeset) current_height: f64,
     /// 현재 단 시작 시점의 논리 높이 (px)

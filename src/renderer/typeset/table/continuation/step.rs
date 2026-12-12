@@ -93,21 +93,21 @@ impl TypesetEngine {
             )
         });
         if continuation_context.is_complete() {
-            if let Some(tail) = continuation_context.prepared.computed_host_tail.take() {
+            if let Some(mut tail) = continuation_context.prepared.computed_host_tail.take() {
                 let st = &mut continuation_context.flow_state;
-                let fmt = &tail.paragraph;
-                let range = tail.first_line..fmt.line_count();
-                let fit = fmt.line_content_height(range.clone(), 0.0);
-                if st.current_height + fit > st.available_height() && !st.current_items.is_empty() {
-                    st.advance_column_or_new_page();
+                // 표가 넘어가기 전 이미 소비한 글줄 다음에서 시작한다.
+                let split_lines = tail
+                    .shares_anchor_column(continuation_context.prepared.host_placement)
+                    && !styles
+                        .para_styles
+                        .get(para.para_shape_id as usize)
+                        .is_some_and(|style| style.keep_lines || style.widow_orphan);
+                while tail.next_line < tail.paragraph.line_count() {
+                    if !tail.emit_fitting_lines(st, para_idx, para, self.dpi, split_lines) {
+                        st.advance_column_or_new_page();
+                    }
                 }
-                st.record_host_text_fragment(para_idx, range.clone(), para, fmt, self.dpi);
-                st.append_item(crate::renderer::pagination::PageItem::PartialParagraph {
-                    para_index: para_idx,
-                    start_line: range.start,
-                    end_line: range.end,
-                });
-                st.advance_flow_by(fmt.line_advances_sum(range) + fmt.spacing_after);
+                st.advance_flow_by(tail.paragraph.spacing_after);
                 st.record_stored_paragraph_flow_end(para_idx, st.current_height);
             }
         }

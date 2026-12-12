@@ -280,6 +280,50 @@ impl TypesetState {
         }
     }
 
+    /// 저장 단 첫 글줄이 원래 영점보다 아래에서 끝났고, 바로 다음 문단의
+    /// 저장 앵커와 현재 커서가 각각 그 줄의 저장 끝과 실측 끝에 닿는가.
+    pub(in crate::renderer::typeset) fn displaced_stored_successor(
+        &self,
+        paragraphs: &[Paragraph],
+        para_idx: usize,
+        dpi: f64,
+    ) -> bool {
+        use crate::renderer::typeset::is_synthetic_line_seg;
+        use crate::renderer::typeset::paragraph::stored_lines::stored_tail_end_and_advance_hu;
+
+        use crate::renderer::float_placement::source_line_position;
+
+        let Some((owner, end_line, bottom, Some(spacing))) =
+            self.previous_text_content_bottom(paragraphs)
+        else {
+            return false;
+        };
+        let (Some(previous), Some(next)) = (paragraphs.get(owner), paragraphs.get(para_idx)) else {
+            return false;
+        };
+        let (Some(first), Some(anchor)) = (previous.line_segs.first(), next.line_segs.first())
+        else {
+            return false;
+        };
+        let Some(source_anchor) = source_line_position(next, 0) else {
+            return false;
+        };
+        let epsilon = dpi / 7200.0;
+        owner.checked_add(1) == Some(para_idx)
+            && end_line == previous.line_segs.len()
+            && !self.profile.session_edited()
+            && !previous.cell_format_vpos_dirty
+            && !next.cell_format_vpos_dirty
+            && !next.stored_text_partition_is_dirty()
+            && !is_synthetic_line_seg(first)
+            && !is_synthetic_line_seg(anchor)
+            && source_line_position(previous, 0) == Some(0)
+            && source_anchor > 0
+            && stored_tail_end_and_advance_hu(previous).is_some_and(|(end, _)| end == source_anchor)
+            && (self.current_height - bottom - spacing).abs() <= epsilon
+            && self.current_height > crate::renderer::hwpunit_to_px(source_anchor, dpi) + epsilon
+    }
+
     /// 같은 문단의 인라인 표시와 흐름을 전진시키지 않은 표 뒤에서도 글줄 소유를 유지한다.
     /// 공간을 소비한 표나 다른 문단을 넘어 앞 내용 하단을 조회하지 않는다.
     fn previous_text_content_bottom(

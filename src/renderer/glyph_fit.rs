@@ -190,6 +190,26 @@ pub(crate) fn hft_quote_ink_offset(
     .then_some(em * bearing_em - physical_bearing)
 }
 
+/// 단독 결합 네모(U+20DE)는 전진 없이 제 원점 왼쪽의 반각 칸을 둘러싼다.
+/// 한/글 2020 Print(1490000-200800034 베트남 노동 보고서 66쪽, 12pt)의 1,200dpi
+/// 외곽은 원점 기준 -6.90pt..+1.02pt, 중심 -0.245em이다. 표시 글꼴의 윤곽은
+/// 늘리거나 누르지 않고 그 중심에만 맞춘다.
+pub(crate) fn standalone_enclosing_square_ink_offset(
+    style: &TextStyle,
+    cluster: &str,
+    ink: Option<(f64, f64)>,
+) -> Option<f64> {
+    const SOURCE_INK_CENTER_EM: f64 = -0.245;
+    if cluster != "\u{20DE}" {
+        return None;
+    }
+    let (left, width) = ink?;
+    let (size, _) = style.script_draw_metrics(style.effective_font_size(), 0.0);
+    let em = size * style.ratio_draw_params(1.0).1;
+    (left.is_finite() && width.is_finite() && width > 0.0 && em.is_finite())
+        .then(|| em * SOURCE_INK_CENTER_EM - (left + width / 2.0))
+}
+
 /// Canvas 폰트의 glyph를 레이아웃 advance 칸에 놓을 `(가로 배율, x 이동)`을 계산한다.
 ///
 /// 양수 문자 간격은 다음 cluster의 시작 위치를 바꾸는 값이므로 glyph 폭 맞춤과
@@ -216,6 +236,9 @@ pub(crate) fn canvas_cluster_fit(
     pin_ascii_advance: bool,
 ) -> Option<(f64, f64)> {
     if let Some(dx) = hft_quote_ink_offset(style, cluster, |_| Some((visual_width, ink?.0))) {
+        return Some((1.0, dx));
+    }
+    if let Some(dx) = standalone_enclosing_square_ink_offset(style, cluster, ink) {
         return Some((1.0, dx));
     }
     let ink_width = ink.map(|(_, width)| width);

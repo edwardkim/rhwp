@@ -1,0 +1,5 @@
+sample	font	parent_xref	descendant_xref	descriptor_xref	program_xref	local	embedded_rev	local_rev	embedded_upem	local_upem	used	metrics_match	drawing_match	sha256
+normalized-after-table-1	F2	14	812	808	810	Gulim	5.03	5.03	1024	1024	49	49	49	4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226
+normalized-after-table-1	F3	16	824	820	822	HMKMM	1.0	1.0	512	512	11	11	11	d033df71fa41de48905407f7d39aca74ebd9ae87298c5420513acaa187fbefc6
+after-table-1	F2	14	812	808	810	Gulim	5.03	5.03	1024	1024	49	49	49	4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226
+after-table-1	F3	16	824	820	822	HMKMM	1.0	1.0	512	512	11	11	11	d033df71fa41de48905407f7d39aca74ebd9ae87298c5420513acaa187fbefc6

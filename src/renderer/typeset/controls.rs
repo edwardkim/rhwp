@@ -642,7 +642,18 @@ pub(super) fn place_table_host_shape_with_storage<S: crate::storage::Storage>(
             && st.layout.body_area.y + st.current_height + extra <= st.layout.page_height + 0.5
     });
     while !spills_to_leaving_page
-        && flow.needs_advance(st.table_host_shape_page(), || st.available_height())
+        && flow.needs_advance(
+            shape_flow::TableHostShapePage {
+                host_tail_line_spacing: shape_flow::placed_host_tail_line_spacing_px(
+                    para_idx,
+                    para,
+                    &st.current_items,
+                    dpi,
+                ),
+                ..st.table_host_shape_page()
+            },
+            || st.available_height(),
+        )
     {
         // 단 기준 개체가 다음 단에 들어가면 개체만 이월한다. 뒤 본문은 남은
         // 현재 단을 채우며, 저장 줄의 단 경계에서 예약 개체 뒤로 이어진다.

@@ -677,6 +677,14 @@ pub(in crate::renderer::typeset) fn place_with_storage<S: crate::storage::Storag
     // 1×1·5×2 표가 22쪽을 채우고 host 줄은 23쪽 0, 문단 262 는 vpos 1900; 한/글 2020
     // Print 23쪽 장 제목 상자가 줄 하나만큼 아래).
     super::super::place_empty_stack_host_line_on_next_page(st, para_idx, para, &fmt);
+    super::super::place_empty_host_line_below_table_and_picture_stack(
+        st,
+        para_idx,
+        para,
+        para_idx.checked_sub(1).and_then(|i| paragraphs_all.get(i)),
+        next_para,
+        &fmt,
+    );
 
     // 모든 컨트롤 원점이 정해진 뒤, TAC 높이 조정 전에 호스트 글줄을 한 번 방출한다.
     controls::place_decoration_host_text_with_storage(

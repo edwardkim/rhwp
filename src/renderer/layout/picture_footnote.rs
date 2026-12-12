@@ -82,16 +82,24 @@ fn fragment_draws_number(fragment: Option<FootnoteFragment>) -> bool {
         .unwrap_or(true)
 }
 
-/// 글줄 경로가 발행한 `(문단 표지, 줄)`의 TextLine 상단.
-fn footnote_text_line_top(node: &RenderNode, para_marker: usize, line: usize) -> Option<f64> {
-    if let RenderNodeType::TextLine(text_line) = &node.node_type {
-        if text_line.para_index == Some(para_marker) && text_line.line_index == Some(line as u32) {
-            return Some(node.bbox.y);
-        }
-    }
-    node.children
-        .iter()
-        .find_map(|child| footnote_text_line_top(child, para_marker, line))
+/// 이 프레임에서 직접 배치한 글줄만 찾는다. 셀과 글상자에서는 문단 번호가
+/// 다시 시작하므로 내부 프레임으로 내려가면 본문과 같은 번호의 줄을 고를 수 있다.
+pub(super) fn emitted_text_line_top(
+    children: &[RenderNode],
+    section: usize,
+    para: usize,
+    line: usize,
+) -> Option<f64> {
+    children.iter().find_map(|node| {
+        let RenderNodeType::TextLine(text_line) = &node.node_type else {
+            return None;
+        };
+        (text_line.caption_owner.is_none()
+            && text_line.section_index == Some(section)
+            && text_line.para_index == Some(para)
+            && text_line.line_index == Some(line as u32))
+        .then_some(node.bbox.y)
+    })
 }
 
 /// [#6034] 저장 LINE_SEG 가 없는 각주 문단은 45자 고정 휴리스틱(compose_lines
@@ -1115,8 +1123,11 @@ impl LayoutEngine {
         let flow_end = match (picture.common.vert_rel_to, picture.common.text_wrap) {
             (VertRelTo::Para, TextWrap::BehindText | TextWrap::InFrontOfText) => y_offset,
             // [Task #1079] 파일 vpos 가 그림 공간을 이미 반영하면 그림은 gap 안에 그려졌고
-            // 후속 문단은 파일 vpos(그림 para 줄)로 흐르므로 추가 진행 없이 base_y 반환.
-            (VertRelTo::Para, _) if vpos_accounts_for_height => base_y,
+            // 후속 문단은 파일 vpos(그림 para 줄)로 흐르므로 추가 진행 없이 그 줄 윗변을
+            // 반환한다. `base_y` 는 세로 오프셋을 더한 상자 원점이라 그 줄보다 오프셋만큼
+            // 아래다 — 뒤 빈 host 줄 전진이 그 위에 더해지면 다음 문단이 오프셋만큼 밀린다
+            // (426_20070622 5쪽 오프셋 375HU → +5px, 6쪽 1425HU → +19px).
+            (VertRelTo::Para, _) if vpos_accounts_for_height => stored_gap_line_y.unwrap_or(base_y),
             (VertRelTo::Para, _) => base_y + box_height,
             (VertRelTo::Page | VertRelTo::Paper, _) => y_offset,
         };
@@ -2488,10 +2499,12 @@ impl LayoutEngine {
             if !selected.contains(&line) {
                 continue;
             }
-            let Some(line_top) = fn_node.children[first_new_child..]
-                .iter()
-                .find_map(|node| footnote_text_line_top(node, marker_para, line))
-            else {
+            let Some(line_top) = emitted_text_line_top(
+                &fn_node.children[first_new_child..],
+                marker_section,
+                marker_para,
+                line,
+            ) else {
                 continue;
             };
             let measured = self.footnote_measure_table(table, styles);

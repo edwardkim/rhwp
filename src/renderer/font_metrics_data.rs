@@ -687,7 +687,11 @@ pub(crate) fn find_metric_decision_for_character<'a>(
     let Some((source_slot, source)) = hci_poppy::METRICS.iter().enumerate().find(|(_, source)| {
         decision.alias_resolved_name == source.name
             && bold == source.bold
-            && italic == source.italic
+            // 기울임은 일반체를 기울여 그리며 전진은 일반체와 같다. 독립 한/글 2020 Print
+            // (1490000-200800034 109쪽, 12pt 기울임): 낱말 시작 간격 `Development` 95.84px
+            // = 일반체 표 96.00px, `private` 58.24px = 50.41px + 공백. 굵은 기울임은
+            // 확인하지 않았으므로 옮기지 않는다.
+            && (italic == source.italic || (italic && !bold))
             && source.get_width(character).is_some()
     }) else {
         return Some(decision);

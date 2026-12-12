@@ -1,0 +1,30 @@
+{
+ "id": "issue8382-hwp2020-print-truetype-human-myeongjo",
+ "preserveSourceMetrics": true,
+ "substitutions": {
+  "#태고딕": "NotoSansKRExtraLight",
+  "#태명조": "NotoSerifCJKkr-Regular",
+  "-윤고딕120": "NotoSansKR-Regular",
+  "Arial": "NotoSansKR-Regular",
+  "HCI Poppy": "NotoSerifKRExtraLight-Regular",
+  "HY신명조": "NotoSerifKRExtraLight-Regular",
+  "Times New Roman": "NotoSerifCJKkr-Regular",
+  "굴림": "NotoSansKRExtraLight",
+  "궁서": "GowunBatang-Regular",
+  "맑은 고딕": "Pretendard-Regular",
+  "명조": "NotoSerifKRExtraLight-Bold",
+  "바탕": "NotoSerifKRExtraLight-Regular",
+  "산돌명조 L": "NotoSerifCJKkr-Regular",
+  "산세리프": "NotoSansKR-Regular",
+  "신명 견명조": "NotoSerifKRExtraLight-Bold",
+  "신명 태고딕": "NotoSansKR-Regular",
+  "신명 태명조": "NotoSerifKRExtraLight-Regular",
+  "한양신명조": "NotoSerifCJKkr-Regular",
+  "한양중고딕": "NotoSansKR-Regular",
+  "한컴바탕": "HCRBatang",
+  "휴먼명조": "휴먼명조"
+ },
+ "trueTypeFaces": [
+  "휴먼명조"
+ ]
+}

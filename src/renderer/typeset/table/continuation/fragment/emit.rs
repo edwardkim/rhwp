@@ -1526,6 +1526,26 @@ impl TypesetEngine {
                             .map(|(_, height)| height)
                     });
                 }
+                // 앞 단의 첫 행이 저장 줄 끝에서 닫혔다면 그 뒤의 온전한 행은
+                // 스캐너의 물리 상자를 그대로 쓴다. 원래 표 전체 높이를 다시
+                // 맞추면 앞 단에서 쓰지 않은 줄간격이 마지막 행으로 넘어간다.
+                if is_continuation
+                    && start_cut.is_empty()
+                    && split_end_cut.is_empty()
+                    && !start_cut_is_block
+                    && end_row == row_count
+                    && fragment_rows.is_some()
+                    && input
+                        .prepared
+                        .computed_host_tail
+                        .as_ref()
+                        .and_then(|tail| tail.opening_row_height)
+                        .is_some_and(|height| {
+                            continuation.accepted_row_boxes.first() == Some(&Some(height))
+                        })
+                {
+                    fragment_block_frames.push((cursor_row, end_row));
+                }
                 self.record_stored_fragment_rows(
                     st,
                     continuation,

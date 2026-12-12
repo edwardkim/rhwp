@@ -1047,6 +1047,36 @@ pub(super) fn prepare(
                     {
                         return None;
                     }
+                    // 앞 흐름이 재기준된 단에서 원래 다음 쪽으로 이월했던 표가
+                    // 다시 들어가는 경우다. 줄이 자기 앞 간격으로 시작하고 직전
+                    // 글줄이 옮긴 축과 일치할 때만 실제 끝에서 새 원점을 잰다.
+                    // 아래의 같은 실측·점유 검사에서 안 들어가면 일반 이월한다.
+                    if !same_frame
+                        && next.vertical_pos < last.vertical_pos
+                        && next.vertical_pos > 0
+                        && next.vertical_pos
+                            == crate::renderer::px_to_hwpunit(fmt.spacing_before, dpi)
+                        && page
+                            .vpos_page_base
+                            .or(page.vpos_lazy_base)
+                            .is_some_and(|base| {
+                                base > 0
+                                    && (hwpunit_to_px(
+                                        last.vertical_pos
+                                            .saturating_add(last.line_height)
+                                            .saturating_sub(base),
+                                        dpi,
+                                    ) + page.vpos_col_anchor
+                                        - content_end)
+                                        .abs()
+                                        <= dpi / 7200.0
+                            })
+                        && previous.controls.is_empty()
+                        && !crate::renderer::typeset::is_synthetic_line_seg(last)
+                        && para.column_type == crate::model::paragraph::ColumnBreakType::None
+                    {
+                        return Some(unreserved_origin);
+                    }
                     // 확정된 내용 하단에 원본의 같은 줄 사다리가 소유하는
                     // 상대 간격을 한 번 연결한다. 스타일 뒤 간격의 소비량을 추측하지 않는다.
                     let source_end = last.vertical_pos.checked_add(last.line_height)?;

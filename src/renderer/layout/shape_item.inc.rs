@@ -350,8 +350,49 @@ impl LayoutEngine {
                                         hwpunit_to_px((line - prev_end - band).abs(), self.dpi)
                                             <= 0.5
                                     });
+                            // 같은 문단의 앞 자리차지 표가 이 쪽에서 문단 원점을 열었으면 저장 gap 은
+                            // 표 띠와 그림 띠를 함께 담는다. 문단 원점은 gap 의 윗변이므로 host 저장
+                            // 줄 윗변은 원점 + (저장 줄 − 앞 흐름 끝)이다. 그림 상자 바닥은 그 줄
+                            // 윗변이다(1490000-200800034 구역 1 문단 951: 앞 흐름 끝 25080 + 표 18459 +
+                            // 그림 20621 = 저장 줄 64160, 문단 911: 31487 + 표 12032 + 그림 19560 = 63079).
+                            let sibling_table_gap_line_y = (vpos_accounts_for_height
+                                && page_content.column_contents.iter().any(|column| {
+                                    column.items.iter().any(|item| {
+                                        matches!(item, PageItem::Table {
+                                            para_index: owner,
+                                            control_index: sibling,
+                                        } if *owner == para_index && *sibling < control_index)
+                                    })
+                                }))
+                            .then(|| {
+                                paragraphs[para_index]
+                                    .line_segs
+                                    .first()
+                                    .map(|seg| seg.vertical_pos)
+                                    .zip(crate::renderer::stored_previous_flow_end_hu(
+                                        paragraphs, para_index,
+                                    ))
+                                    .map(|(line, prev_end)| {
+                                        // 문단 원점은 앞 문단 끝 줄의 줄 뒤 간격까지 지난 자리다.
+                                        let prev_line_advance = paragraphs[para_index - 1]
+                                            .line_segs
+                                            .last()
+                                            .map_or(prev_end, |seg| {
+                                                seg.vertical_pos
+                                                    .saturating_add(seg.line_height)
+                                                    .saturating_add(seg.line_spacing.max(0))
+                                            });
+                                        para_base_y
+                                            + hwpunit_to_px(
+                                                line - prev_end.max(prev_line_advance),
+                                                self.dpi,
+                                            )
+                                    })
+                            })
+                            .flatten();
                             let rejects_gap_alignment = vpos_accounts_for_height
-                                && pic_y - hwpunit_to_px(pic.common.height as i32, self.dpi)
+                                && sibling_table_gap_line_y.unwrap_or(pic_y)
+                                    - hwpunit_to_px(pic.common.height as i32, self.dpi)
                                     < col_area.y - 0.5;
                             let own_line_below_band = rejects_gap_alignment && own_line_below_band;
                             let (vpos_accounts_for_height, pic_y) = if rejects_gap_alignment {
@@ -366,8 +407,25 @@ impl LayoutEngine {
                             // [#8735] 저장 gap 이 그림 상자를 담으면 상자 바닥은 host 의 저장 줄
                             // 윗변이다. 문단 시작은 그 줄에서 문단 위 간격을 뺀 자리이므로 위
                             // 간격을 되돌려 줄 윗변을 구한다(오프셋은 줄 위 띠 안에 이미 들어 있다).
-                            let stored_gap_line_y = vpos_accounts_for_height
-                                .then(|| pic_y + para_style.map_or(0.0, |s| s.spacing_before));
+                            //
+                            // 상자 바닥이 닿는 것은 실제로 배치한 host 첫 줄이다. 문단 원점이 띠
+                            // 앞(앞 문단 끝)에 남고 줄만 저장 vpos 로 내려간 형상에서는 `문단 y +
+                            // 위 간격` 이 그 줄이 아니다 — 426_20070622 7쪽 문단 92: 원점 610.8,
+                            // 줄 756.2, 띠 = 오프셋 75 + 그림 9180HU 로 그림이 145px 위에 그려졌다.
+                            // 배치된 줄이 아직 없으면 앞 자리차지 표가 연 저장 gap 의 줄 윗변
+                            // (#8382), 그것도 없으면 종전 등식(문단 y = 줄 − 위 간격)을 쓴다.
+                            let stored_gap_line_y = vpos_accounts_for_height.then(|| {
+                                picture_footnote::emitted_text_line_top(
+                                    &col_node.children,
+                                    page_content.section_index,
+                                    para_index,
+                                    0,
+                                )
+                                    .or(sibling_table_gap_line_y)
+                                    .unwrap_or_else(|| {
+                                        pic_y + para_style.map_or(0.0, |s| s.spacing_before)
+                                    })
+                            });
                             // 조판이 확정한 저장 그림 프레임은 실제 배치에서도 같은 앵커를 쓴다.
                             // 뒤 호스트 줄의 원점이나 그림 높이로 이 앵커를 다시 추정하지 않는다.
                             let stored_picture = ctx.paragraph_float_placements
@@ -429,6 +487,12 @@ impl LayoutEngine {
                                 stored_gap_line_y.filter(|_| vpos_accounts_for_height),
                             );
                             result_y = picture_placement.flow_end;
+                            // 표 뒤 그림 띠는 host 저장 줄 윗변에서 끝난다. 뒤 흐름은 그 줄부터다.
+                            if let Some(line_y) =
+                                sibling_table_gap_line_y.filter(|_| vpos_accounts_for_height)
+                            {
+                                result_y = result_y.max(line_y);
+                            }
                             if own_line_below_band {
                                 result_y = result_y.max(saved_y_offset);
                             }

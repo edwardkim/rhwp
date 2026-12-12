@@ -2294,6 +2294,71 @@ pub(in crate::renderer::typeset) fn place_empty_stack_host_line_on_next_page(
     st.advance_flow_by(fmt.line_advance(0));
 }
 
+/// 글자 없는 host 의 자리차지 표와 그림이 차례로 쌓이고 저장 줄이 그 스택 바로 아래에 있으면
+/// 빈 host 줄은 스택 뒤에서 실제 한 줄을 차지한다. 저장 사다리가 증언한다 — 줄 vpos 가
+/// 문단 원점 + 표 띠 + 그림 띠이고 뒤 문단이 그 줄 다음에서 시작한다(1490000-200800034 구역 1
+/// 문단 975: 원점 8400 + 표 18597 + 그림 22212 = 줄 49209, 문단 976 은 49209 + 1200 + 960).
+/// 표만 있는 host 의 줄은 표 조판이 소유하므로 여기서 다루지 않는다.
+pub(in crate::renderer::typeset) fn place_empty_host_line_below_table_and_picture_stack(
+    st: &mut TypesetState,
+    para_idx: usize,
+    para: &Paragraph,
+    prev_para: Option<&Paragraph>,
+    next_para: Option<&Paragraph>,
+    fmt: &FormattedParagraph,
+) {
+    if !(st.profile.hwp5_stored_pagination_layout() || st.profile.hwpx_stored_layout())
+        || st.profile.session_edited()
+        || para.stored_text_partition_is_dirty()
+        || st.col_count != 1
+        || !para.text.is_empty()
+        || fmt.line_heights.len() != 1
+    {
+        return;
+    }
+    let [seg] = para.line_segs.as_slice() else {
+        return;
+    };
+    if !crate::renderer::float_placement::stored_empty_host_table_picture_stack_reaches_line(
+        para, prev_para,
+    ) {
+        return;
+    }
+    let line = i64::from(seg.vertical_pos);
+    let successor_follows_line = next_para
+        .and_then(|next| next.line_segs.first())
+        .is_some_and(|next| {
+            i64::from(next.vertical_pos)
+                == line + i64::from(seg.line_height) + i64::from(seg.line_spacing.max(0))
+        });
+    let stack_ends_page = matches!(
+        st.current_items.last(),
+        Some(PageItem::Shape { para_index, .. }) if *para_index == para_idx
+    );
+    let table_on_page = st
+        .current_items
+        .iter()
+        .any(|item| matches!(item, PageItem::Table { para_index, .. } if *para_index == para_idx));
+    let host_line_emitted = st.current_items.iter().any(|item| {
+        matches!(item, PageItem::FullParagraph { para_index }
+            | PageItem::PartialParagraph { para_index, .. } if *para_index == para_idx)
+    });
+    if !successor_follows_line
+        || !stack_ends_page
+        || !table_on_page
+        || host_line_emitted
+        || st.current_height + fmt.line_heights[0] > st.available_height() + 0.5
+    {
+        return;
+    }
+    st.append_item(PageItem::PartialParagraph {
+        para_index: para_idx,
+        start_line: 0,
+        end_line: 1,
+    });
+    st.advance_flow_by(fmt.line_advance(0));
+}
+
 fn is_synthetic_line_seg(ls: &LineSeg) -> bool {
     ls.tag & 0x80000000 != 0
 }
@@ -9525,8 +9590,9 @@ mod tests {
         ));
     }
 
-    #[test]
-    fn page_bottom_empty_run_before_vpos_reset_does_not_create_blank_page() {
+    /// 앞 글 줄 높이 `lead_hu` 뒤에 저장 reset 전 빈 줄 둘(줄 1200 + 간격 720 HU)과
+    /// reset=0 본문 한 줄을 둔 구역을 조판한다.
+    fn typeset_empty_run_before_reset(lead_hu: i32) -> PaginationResult {
         let engine = TypesetEngine::with_default_dpi();
         let styles = ResolvedStyleSet::default();
         let page_def = a4_page_def();
@@ -9536,38 +9602,29 @@ mod tests {
             crate::renderer::px_to_hwpunit(layout.available_body_height(), DEFAULT_DPI);
         let line_height = 1200;
         let line_spacing = 720;
-
+        let empty = |vertical_pos| Paragraph {
+            line_segs: vec![LineSeg {
+                vertical_pos,
+                line_height,
+                text_height: line_height,
+                line_spacing,
+                ..Default::default()
+            }],
+            ..Default::default()
+        };
         let paras = vec![
             Paragraph {
                 text: "lead".to_string(),
                 line_segs: vec![LineSeg {
                     vertical_pos: 0,
-                    line_height: body_height_hu - 5000,
-                    text_height: body_height_hu - 5000,
+                    line_height: body_height_hu - lead_hu,
+                    text_height: body_height_hu - lead_hu,
                     ..Default::default()
                 }],
                 ..Default::default()
             },
-            Paragraph {
-                line_segs: vec![LineSeg {
-                    vertical_pos: body_height_hu - 3800,
-                    line_height,
-                    text_height: line_height,
-                    line_spacing,
-                    ..Default::default()
-                }],
-                ..Default::default()
-            },
-            Paragraph {
-                line_segs: vec![LineSeg {
-                    vertical_pos: body_height_hu - 1880,
-                    line_height,
-                    text_height: line_height,
-                    line_spacing,
-                    ..Default::default()
-                }],
-                ..Default::default()
-            },
+            empty(body_height_hu - lead_hu),
+            empty(body_height_hu - lead_hu + line_height + line_spacing),
             Paragraph {
                 text: "next page".to_string(),
                 line_segs: vec![LineSeg {
@@ -9581,8 +9638,7 @@ mod tests {
             },
         ];
         let composed: Vec<ComposedParagraph> = Vec::new();
-
-        let result = engine.typeset_section(
+        engine.typeset_section(
             &paras,
             &composed,
             &styles,
@@ -9592,12 +9648,11 @@ mod tests {
             &[],
             false,
             &std::collections::HashSet::new(),
-        );
+        )
+    }
 
-        assert_eq!(result.pages.len(), 2);
-        assert!(result.hidden_empty_paras.contains(&1));
-        assert!(result.hidden_empty_paras.contains(&2));
-        let has_empty_only_page = result.pages.iter().any(|page| {
+    fn has_empty_only_page(result: &PaginationResult) -> bool {
+        result.pages.iter().any(|page| {
             page.column_contents.iter().any(|col| {
                 matches!(
                     col.items.as_slice(),
@@ -9609,8 +9664,39 @@ mod tests {
                         ]
                 )
             })
-        });
-        assert!(!has_empty_only_page);
+        })
+    }
+
+    #[test]
+    fn page_bottom_empty_run_before_vpos_reset_does_not_create_blank_page() {
+        // 남은 3000 HU 에 빈 줄 묶음(1920 + 1200 = 3120 HU)이 넘친다: 빈 꼬리 줄만 있는
+        // 쪽을 만들지 않도록 흡수한다(#1733).
+        let result = typeset_empty_run_before_reset(3000);
+        assert_eq!(result.pages.len(), 2);
+        assert!(result.hidden_empty_paras.contains(&1));
+        assert!(result.hidden_empty_paras.contains(&2));
+        assert!(!has_empty_only_page(&result));
+        assert!(matches!(
+            result.pages[1].column_contents[0].items.as_slice(),
+            [PageItem::FullParagraph { para_index: 3 }]
+        ));
+
+        // 남은 5000 HU 에 빈 줄 묶음(3120 HU)이 들어간다: 원본도 이 쪽에서 점유하므로
+        // 묶음 흡수로 숨기지 않는다. reset 바로 앞 마지막 빈 줄은 종전 reset 직전 규칙이
+        // 그대로 다룬다. reset 뒤 본문(1200 HU)은 빈 줄 뒤 남은 1160 HU 에 들어가지 않아
+        // 다음 쪽에서 시작한다(#10224).
+        let result = typeset_empty_run_before_reset(5000);
+        assert_eq!(result.pages.len(), 2);
+        assert!(!result.hidden_empty_paras.contains(&1));
+        assert!(!has_empty_only_page(&result));
+        assert!(matches!(
+            result.pages[0].column_contents[0].items.as_slice(),
+            [
+                PageItem::FullParagraph { para_index: 0 },
+                PageItem::FullParagraph { para_index: 1 },
+                ..
+            ]
+        ));
         assert!(matches!(
             result.pages[1].column_contents[0].items.as_slice(),
             [PageItem::FullParagraph { para_index: 3 }]

@@ -12,6 +12,7 @@ use crate::model::{
 use crate::renderer::{height_measurer::MeasuredTable, hwpunit_to_px, pagination::PageItem};
 
 pub(in crate::renderer::typeset) struct TacFitPage<'a> {
+    pub empty_prefix_consumed_reset: bool,
     pub profile: LayoutCompatibilityProfile,
     pub current_height: f64,
     pub base_column_height: f64,
@@ -150,7 +151,12 @@ pub(super) fn prepare<S: crate::storage::Storage>(
     } else {
         fmt.total_height
     };
-    let saved_single_tac_bottom_fits = if has_tac && tac_count <= 1 && measured_tac_floor.is_none()
+    // 빈 줄 이월 뒤에 소비한 reset은 현재 단의 원점이 아니다.
+    // 앞줄의 실제 점유를 뺀 저장 하단으로 표 이월을 다시 취소하지 않는다.
+    let saved_single_tac_bottom_fits = if !page.empty_prefix_consumed_reset
+        && has_tac
+        && tac_count <= 1
+        && measured_tac_floor.is_none()
     {
         para.controls
             .iter()

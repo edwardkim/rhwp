@@ -1810,7 +1810,20 @@ impl LayoutEngine {
                 self.stored_nested_block_cut_frame(cell, table, styles, &units, start, end)
                     .filter(|&(_, height)| height + pad_top + pad_bottom <= cell_h)
             });
+            // 저장 원점이 바뀐 연속 조각도 수용한 물리 상자 안에서 정렬한다.
+            // 남은 셀의 전체 높이나 이미 지난 저장 원점을 기준으로 삼지 않는다.
+            let displaced_cut_content = cut_units
+                .filter(|_| {
+                    cell.row_span == 1
+                        && !is_block_split
+                        && !start_cut_is_block
+                        && !descendant_owns_closing_band
+                })
+                .and_then(|(start, end)| {
+                    self.displaced_cell_cut_content_height(cell, table, styles, start, end)
+                });
             let frame_owns_alignment = stored_nested_block_frame.is_some()
+                || displaced_cut_content.is_some()
                 || !descendant_owns_closing_band
                     && (ordinary_source_frame_owns_alignment
                         || stored_before_nested_block_height.is_some()
@@ -2443,6 +2456,7 @@ impl LayoutEngine {
             let stored_closing_content_height = stored_wrapper_closing_height
                 .map(|height| (height - pad_top - pad_bottom).max(0.0));
             let total_content_height = stored_closing_content_height
+                .or(displaced_cut_content)
                 .or(declared_opening_content_height
                     .filter(|_| declared_opening_frame_owns_alignment))
                 .or_else(|| {
@@ -2520,7 +2534,9 @@ impl LayoutEngine {
                     .then_some(content)
                 })
                 .flatten();
-            let centered_content_height = if let Some(height) = slack_opening_content {
+            let centered_content_height = if let Some(height) =
+                slack_opening_content.or(displaced_cut_content)
+            {
                 height
             } else if let Some(height) =
                 terminal_blank_content_height.or(stored_closing_content_height)
@@ -5192,6 +5208,13 @@ impl LayoutEngine {
                                     continue;
                                 }
                                 let nested_h = self.calc_nested_table_height(nested_table, styles);
+                                let stored_line_holds_table = !self.profile.get().session_edited()
+                                    && self.profile.get().hwp5_stored_pagination_layout()
+                                    && !self
+                                        .render_normalization
+                                        .borrow()
+                                        .cell_frame_reflowed(table, cell)
+                                    && crate::renderer::float_placement::stored_line_holds_inline_table(para);
 
                                 // [Task #993] 컷 모델: 중첩 표는 atomic 유닛이라
                                 // line_ranges 가 가시 여부를 이미 결정했다. 가시
@@ -5321,7 +5344,11 @@ impl LayoutEngine {
                                         )
                                     } else if has_preceding_text {
                                         NestedTableOrigin::Paragraph(
-                                            if table_host_line_only_fragment {
+                                            // 글줄과 같은 조각에 있어도, 표를 품은 저장 줄이
+                                            // 표의 자리다. 글줄들 뒤에 표를 다시 쌓지 않는다.
+                                            if table_host_line_only_fragment
+                                                || stored_line_holds_table
+                                            {
                                                 // [#6653] 은 "표는 그 줄이 시작한 자리에 놓는다" 인데
                                                 // `para_y_before_lines` 는 **문단**의 시작이다.
                                                 // [#6923] 저장 사다리가 표를 별도 줄에 적어 둔 문단
@@ -6224,7 +6251,12 @@ impl LayoutEngine {
                                     {
                                         // 저장 호스트가 이미 예약한 표와 흐름 밖의 겹침 표는
                                         // 후속 문단의 원점을 한 번 더 전진시키지 않는다.
-                                        para_y = flow_end;
+                                        // 표를 품은 저장 줄은 줄간격까지 이미 전진했다.
+                                        para_y = if stored_line_holds_table {
+                                            para_y.max(flow_end)
+                                        } else {
+                                            flow_end
+                                        };
                                     }
                                     has_preceding_text = true;
                                 }

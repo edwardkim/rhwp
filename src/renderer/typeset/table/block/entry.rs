@@ -1385,6 +1385,13 @@ impl TypesetEngine {
                     st.current_height + ft.host_spacing.before + top_caption_px + first_row
                         <= available
                 });
+            // 저장 단 첫 글줄이 현재 단의 실제 점유 뒤로 밀리면 그 줄에 이어진
+            // 표의 선언 높이도 원래 축에 있다. 한 쪽을 넘는 표가 첫 행을
+            // 수용할 수 있을 때 실제 조각의 범위는 분할 스캔에서 결정한다.
+            let first_row_after_displaced_reset = first_row_fits_current
+                && table_total > available
+                && table.layout_page_break() == crate::model::table::TablePageBreak::RowBreak
+                && st.displaced_stored_successor(paragraphs_all, para_idx, self.dpi);
             let declared_overflows_current = st.current_height + declared_total > available;
             let measured_declared_excess = (table_total - declared_total).max(0.0);
             // [#5941] `anchor_delay <= measured_declared_excess` 는 둘 다 0 인 정상 형상에서
@@ -1772,6 +1779,7 @@ impl TypesetEngine {
             if !st.current_items.is_empty()
                 && !ft.strict_following_plain_text_fit
                 && declared_overflows_current
+                && !first_row_after_displaced_reset
                 && !saved_object_bottom_fits_current
                 && !saved_anchor_splits_here
                 && !native_hwp5_near_anchor_rowbreak_needs_fragment_scan

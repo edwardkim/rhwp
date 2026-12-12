@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::model::paragraph::{ColumnBreakType, LineSeg, Paragraph};
+use crate::renderer::style_resolver::ResolvedStyleSet;
 
 #[derive(Clone)]
 pub(in crate::renderer::typeset) struct SavedEmptyRun {
@@ -24,11 +25,59 @@ fn saved_empty(para: &Paragraph) -> Option<&LineSeg> {
     (seg.line_height > 0 && seg.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0).then_some(seg)
 }
 
+/// 저장 줄 사이의 문단 뒤 간격 때문에 마지막 줄 상자가 본문을 넘는가.
+/// 실제 줄 위치 차이와 대조해 합성 줄·비연속 저장 좌표를 흡수 예외로 쓰지 않는다.
+/// 마지막 줄 자신의 뒤 간격은 다음 줄까지의 전진량이므로 점유에서 제외한다.
+fn stored_spacing_carries_empty_line(
+    run: &[Paragraph],
+    styles: &ResolvedStyleSet,
+    cursor: f64,
+    available: f64,
+    dpi: f64,
+) -> bool {
+    let unit = dpi / 7200.0;
+    let mut top = cursor;
+    let mut occupied = cursor;
+    let mut after = 0.0;
+    let mut previous_end = None;
+    let mut spacing_caused_break = false;
+    for para in run {
+        let seg = &para.line_segs[0];
+        let Some(style) = styles.para_styles.get(para.para_shape_id as usize) else {
+            return false;
+        };
+        if style.page_break_before {
+            return false;
+        }
+        top += style.spacing_before;
+        let stored_top = f64::from(seg.vertical_pos) * unit;
+        if let Some(end) = previous_end {
+            let diff: f64 = stored_top - end - style.spacing_before;
+            if diff.abs() > unit {
+                return false;
+            }
+        }
+        let bottom = top + f64::from(seg.line_height) * unit;
+        if bottom > available && occupied <= available {
+            // reset까지 하나의 묶음으로 등록하므로 뒤의 불연속이나 명시적인
+            // 쪽 나누기도 확인한 뒤에만 앞에서 찾은 경계를 사용한다.
+            spacing_caused_break = after > 0.0 && bottom - after <= available;
+        }
+        occupied = occupied.max(bottom);
+        let advance = f64::from(seg.line_spacing) * unit + style.spacing_after;
+        top = bottom + advance;
+        previous_end = Some(stored_top + f64::from(seg.line_height) * unit + advance);
+        after += style.spacing_after;
+    }
+    spacing_caused_break
+}
+
 impl TypesetState {
     pub(in crate::renderer::typeset) fn prepare_saved_empty_run(
         &mut self,
         first: usize,
         paragraphs: &[Paragraph],
+        styles: &ResolvedStyleSet,
         dpi: f64,
         measured_note_area: impl FnOnce(&Self) -> Option<f64>,
     ) {
@@ -137,6 +186,26 @@ impl TypesetState {
                     }
                 }
             }
+        }
+        // 각주 실측으로 본문 경계를 확정할 수 있으면 그 결과가 우선한다.
+        // 뒤 간격은 빈 줄이 모두 소거될 근거가 아니다. 앞줄은 현 쪽에,
+        // 남은 줄은 다음 쪽에 두고 실제로 이월한 경우에만 뒤 reset을 소비한다.
+        if !self.data.profile.session_edited()
+            && (self.data.profile.hwp5_stored_pagination_layout()
+                || self.data.profile.hwpx_stored_layout())
+            && stored_spacing_carries_empty_line(
+                &paragraphs[first..reset],
+                styles,
+                self.data.current_height,
+                self.available_height(),
+                dpi,
+            )
+        {
+            self.data.saved_empty_run = Some(SavedEmptyRun {
+                first,
+                reset,
+                page: self.data.pages.len(),
+            });
             return;
         }
         if !self.data.current_footnote_body_bottom_reserved {
@@ -176,7 +245,7 @@ impl TypesetState {
             return false;
         }
         let run = self.data.saved_empty_run.take().unwrap();
-        self.data.pages.len() > run.page
+        let consumed = self.data.pages.len() > run.page
             && !self.data.current_items.is_empty()
             && self.data.current_items.iter().all(|item| {
                 let index = match item {
@@ -191,6 +260,8 @@ impl TypesetState {
                 index >= run.first
                     && index < run.reset
                     && paragraphs.get(index).and_then(saved_empty).is_some()
-            })
+            });
+        self.data.empty_prefix_consumed_reset |= consumed;
+        consumed
     }
 }
