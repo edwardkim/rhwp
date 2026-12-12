@@ -1,6 +1,6 @@
 //! 관계형 — 글자처럼 취급 그림과 그 그림을 소유한 글자 모양의 아래 밑줄 관계(그림 폭·그림 아래 끝).
-//! 주석 갱신: 2026-12-12 14:05 KST (신규 파일, 최종 head 재측정 반영).
-//! 측정: 2026-12-12 KST(최종 head 32b9302078 재측정, 2026-12-11 측정과 같은 값), scripts/visual_sweep.py --silhouette-only(색상 경계 보정 전 2px 내용 실루엣
+//! 주석 갱신: 2026-12-12 18:40 KST (신규 파일, rebase 후 최종 head 재측정 반영).
+//! 측정: 2026-12-12 KST(upstream/devel affde1d04f 위 최종 head 722df20dbb), scripts/visual_sweep.py --silhouette-only(색상 경계 보정 전 2px 내용 실루엣
 //!   raw, silhouette_raw_match_percent), 96 DPI, 기준 pdf/issue10202/gne_bid_notice_qr_underline-2024.pdf
 //!   (Hancom PDF 1.3.0.404, Hwp 2024 13.0.0.564, 전체 7쪽 = rhwp 7쪽).
 //!   대상 1쪽(QR 그림 밑줄): Native 98.06%, fresh WASM 98.05%.
