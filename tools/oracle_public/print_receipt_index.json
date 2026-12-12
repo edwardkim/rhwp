@@ -37,6 +37,11 @@
       "format": "mcp-print-execution-list-v1"
     },
     {
+      "path": "mydocs/pr/assets/institution-091/print-receipts.json",
+      "sha256": "08d29785d94dd15359ae23b8406ad8ce5503c2ac8a1110e3a7cf2ff246b58c99",
+      "format": "cases-v1"
+    },
+    {
       "path": "mydocs/pr/assets/open_prs_20261117/reference-pdfs.json",
       "sha256": "0bad208d71e9e313b19041221bc918d716e04abf4e6760b68b1733ae2b8fad36",
       "format": "mcp-print-terminal-pairs-v1"
