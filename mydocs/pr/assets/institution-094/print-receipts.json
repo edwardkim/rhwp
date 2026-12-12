@@ -1,0 +1,39 @@
+{
+  "cases": [
+    {
+      "input": "tests/fixtures/institution-rendering/seoul-south-special-program-form-2026.hwpx",
+      "input_sha256": "2b7808474b4fd19c362b3cfcbde4d9e9ee6e5045b3e05c465fb79e74fc70019d",
+      "pdf": "pdf/institution-rendering/seoul-south-special-program-form-2026-hwpx-2024.pdf",
+      "pdf_sha256": "3c29e1ed77314c9ca56bf3857303c3291b7b8e4e442555a283e5b0897cda7bc7",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2024",
+        "job_id": "0ccc3b59-6a60-4458-814a-83dc596e4f55",
+        "print_result": {
+          "job_id": "0ccc3b59-6a60-4458-814a-83dc596e4f55",
+          "engine": "2024",
+          "hancom_version": "13.0.0.4225",
+          "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 9,
+          "bytes": 192205
+        },
+        "download_result": {
+          "job_id": "0ccc3b59-6a60-4458-814a-83dc596e4f55",
+          "engine": "2024",
+          "hancom_version": "13.0.0.4225",
+          "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 9,
+          "size": 192205,
+          "sha256": "3c29e1ed77314c9ca56bf3857303c3291b7b8e4e442555a283e5b0897cda7bc7"
+        },
+        "request_options": {
+          "timeout_seconds": 900
+        }
+      }
+    }
+  ]
+}
