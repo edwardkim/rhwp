@@ -230,8 +230,6 @@ impl LayoutEngine {
         end_cut: &[usize],
         styles: &ResolvedStyleSet,
     ) -> bool {
-        use crate::model::{control::Control, paragraph::LineSeg};
-
         let profile = self.profile.get();
         if !profile.hwp5_stored_pagination_layout()
             || profile.session_edited()
@@ -251,71 +249,158 @@ impl LayoutEngine {
             return false;
         }
         let mut opens_next_frame = false;
+        // 한 칸이 저장 쪽 프레임 한 장을 온전히 여닫으면 이 조각이 그 원본 쪽이다. 같은 조각의 다른
+        // 칸은 중첩 표의 행 경계처럼 바깥 줄에 되감김이 없는 곳에서 끊길 수 있다. 그런 칸은 쪽을
+        // 인증하지 않지만, 컷 안쪽에 다른 저장 쪽 경계를 품지 않아야 한다(조달청 설계 평가지침
+        // 대비표 28~38쪽: 사유 칸은 22줄마다 되감기고 현행·개정 칸은 중첩 표 행에서 끊긴다.
+        // 한/글 2024 Print 는 이 조각들을 모두 쪽 프레임 끝 712px 에서 닫는다).
         for ((cell, &start), &end) in cells.iter().zip(start_cut).zip(end_cut) {
             let units = self.cell_units(cell, table, styles);
             if cell.dirty_flag || start > end || end > units.len() {
                 return false;
             }
             if start == end {
-                if end != units.len() {
+                // 다 소비했거나 아직 열리지 않은 칸은 이 조각에 내용이 없다.
+                if end != units.len() && start != 0 {
                     return false;
                 }
                 continue;
             }
-            if start == 0 || !units[start].page_frame_reset_before {
-                return false;
-            }
-            if end < units.len() {
-                if !units[end].page_frame_reset_before {
-                    return false;
-                }
-                opens_next_frame = true;
-            }
-            let mut index = start;
-            while index < end {
-                let unit = &units[index];
-                let para = &cell.paragraphs[unit.para_idx];
-                if matches!(para.controls.as_slice(), [Control::Table(_)]) {
-                    let stop = units[index..end]
-                        .iter()
-                        .position(|next| next.para_idx != unit.para_idx)
-                        .map_or(end, |length| index + length);
-                    if !self.stored_nested_group_matches_source_advance(
-                        cell,
-                        unit.para_idx,
-                        &units[index..stop],
-                    ) {
-                        return false;
-                    }
-                    index = stop;
-                    continue;
-                }
-                if unit.reflowed_line_slot
-                    || unit.vis_end <= unit.vis_start
-                    || para.stored_text_partition_is_dirty()
-                    || para.cell_format_vpos_dirty
-                    || para
-                        .controls
-                        .iter()
-                        .any(|control| !matches!(control, Control::Header(_) | Control::Footer(_)))
-                    || !para
-                        .line_segs
-                        .get(unit.vis_start..unit.vis_end)
-                        .is_some_and(|lines| {
-                            lines.iter().all(|line| {
-                                line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
-                                    && line.vertical_pos >= 0
-                                    && line.line_height > 0
-                                    && line.line_spacing >= 0
-                            })
-                        })
+            let certified = start > 0
+                && units[start].page_frame_reset_before
+                && (end == units.len() || units[end].page_frame_reset_before)
+                && self.stored_cell_cut_keeps_source_units(cell, &units, start, end);
+            if !certified {
+                if units[start + 1..end]
+                    .iter()
+                    .any(|unit| unit.page_frame_reset_before)
                 {
                     return false;
                 }
-                index += 1;
+                continue;
+            }
+            if end < units.len() {
+                opens_next_frame = true;
             }
         }
         opens_next_frame
+    }
+
+    /// 블록의 첫 조각이 원본 쪽 프레임 한 장을 가득 채우는가.
+    ///
+    /// 첫 조각에는 여는 되감김이 없다. 대신 한 칸이 처음부터 저장 되감김까지를 원본 줄 그대로
+    /// 소유하고, 그 다음 저장 줄을 같은 프레임(`frame_height`)에 더 놓을 수 없으면 한/글이 프레임이
+    /// 차서 쪽을 넘긴 것이다. 행이 쪽 중간에서 시작했다면 첫 저장 프레임은 그보다 짧다.
+    pub(crate) fn row_block_opening_cut_fills_source_page(
+        &self,
+        table: &Table,
+        range: (usize, usize),
+        end_cut: &[usize],
+        frame_height: f64,
+        styles: &ResolvedStyleSet,
+    ) -> bool {
+        let profile = self.profile.get();
+        if !profile.hwp5_stored_pagination_layout()
+            || profile.session_edited()
+            || table.common.treat_as_char
+            || table.cell_spacing != 0
+            || table.layout_page_break() != TablePageBreak::RowBreak
+            || self
+                .render_normalization
+                .borrow()
+                .table_text_reflowed(table)
+        {
+            return false;
+        }
+        let mut cells = Self::row_block_cells(table, range.0, range.1);
+        cells.sort_by_key(|cell| (cell.row, cell.col));
+        if cells.is_empty() || cells.len() != end_cut.len() {
+            return false;
+        }
+        let mut fills_frame = false;
+        for (cell, &end) in cells.iter().zip(end_cut) {
+            let units = self.cell_units(cell, table, styles);
+            if cell.dirty_flag || end > units.len() {
+                return false;
+            }
+            if end == 0 {
+                continue;
+            }
+            let certified = end < units.len()
+                && units[end].page_frame_reset_before
+                && self.stored_cell_cut_keeps_source_units(cell, &units, 0, end);
+            if units[1..end]
+                .iter()
+                .any(|unit| unit.page_frame_reset_before)
+            {
+                return false;
+            }
+            if !certified {
+                continue;
+            }
+            let (_, _, top, bottom) = self.resolve_stored_nested_cell_padding(cell, table, styles);
+            let extent = units[..end].iter().map(|unit| unit.height).sum::<f64>() + top + bottom;
+            if extent <= frame_height + 0.5 && extent + units[end].height > frame_height + 0.5 {
+                fills_frame = true;
+            }
+        }
+        fills_frame
+    }
+
+    /// 컷 `start..end` 의 유닛이 모두 원본 저장 줄·온전한 중첩 표 전진을 그대로 쓰는가.
+    fn stored_cell_cut_keeps_source_units(
+        &self,
+        cell: &crate::model::table::Cell,
+        units: &[CellUnit],
+        start: usize,
+        end: usize,
+    ) -> bool {
+        use crate::model::{control::Control, paragraph::LineSeg};
+
+        let mut index = start;
+        while index < end {
+            let unit = &units[index];
+            let para = &cell.paragraphs[unit.para_idx];
+            if matches!(para.controls.as_slice(), [Control::Table(_)]) {
+                let stop = units[index..end]
+                    .iter()
+                    .position(|next| next.para_idx != unit.para_idx)
+                    .map_or(end, |length| index + length);
+                if !self.stored_nested_group_matches_source_advance(
+                    cell,
+                    unit.para_idx,
+                    &units[index..stop],
+                ) {
+                    return false;
+                }
+                index = stop;
+                continue;
+            }
+            if unit.reflowed_line_slot
+                || unit.vis_end <= unit.vis_start
+                || para.stored_text_partition_is_dirty()
+                || para.cell_format_vpos_dirty
+                || para
+                    .controls
+                    .iter()
+                    .any(|control| !matches!(control, Control::Header(_) | Control::Footer(_)))
+                || !para
+                    .line_segs
+                    .get(unit.vis_start..unit.vis_end)
+                    .is_some_and(|lines| {
+                        lines.iter().all(|line| {
+                            line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+                                && line.vertical_pos >= 0
+                                && line.line_height > 0
+                                && line.line_spacing >= 0
+                        })
+                    })
+            {
+                return false;
+            }
+            index += 1;
+        }
+        true
     }
 
     /// 온전한 중첩 표의 원본 전진과 선언 상자, 현재 행 유닛의 점유가 같은가.
@@ -572,10 +657,37 @@ impl LayoutEngine {
         // 먼저 끝나는 셀에 배정한 공간은 뒤에서 끝나는 겹친 셀도 사용할 수 있다.
         spans.sort_by_key(|&(stop, start, index, _)| (stop, start, index));
         let spacing = crate::renderer::hwpunit_to_px(i32::from(table.cell_spacing), self.dpi);
+        // 이 조각에서 처음 열리는 행: 그 행에서 시작하는 칸이 아직 한 유닛도 소비하지 않았다.
+        let opened_rows: Vec<bool> = (0..rows.len())
+            .map(|offset| {
+                let mut ordered = Self::row_block_cells(table, first, end);
+                ordered.sort_by_key(|cell| (cell.row, cell.col));
+                let mut starting = ordered
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, cell)| usize::from(cell.row) == first + offset)
+                    .peekable();
+                starting.peek().is_some()
+                    && starting.all(|(index, _)| start_cut.get(index).copied().unwrap_or(0) == 0)
+            })
+            .collect();
         for (stop, start, index, cell) in spans {
             let su = start_cut.get(index).copied().unwrap_or(0);
             let eu = end_cut.get(index).copied().unwrap_or(usize::MAX);
-            let required = self.cell_cut_visible_height(cell, table, styles, su, eu);
+            let mut required = self.cell_cut_visible_height(cell, table, styles, su, eu);
+            // 내용을 앞 조각에서 다 소비한 병합 칸도, 이 조각에서 처음 열리는 행까지 걸치면 그 행에
+            // 조각 상자를 가진다. 내용이 없는 조각 상자는 위·아래 안여백이다(조달청 설계 평가지침
+            // 대비표 17×3 표 37쪽: 행 14–15 병합 칸은 36쪽에서 끝났지만 한/글 2024 Print 는 행 15 에
+            // 282HU(안여백 141+141) 띠를 그리고, 저장 높이도 행 15–16 칸 130187 − 행 16 칸 129905
+            // = 282HU 다).
+            if su > 0
+                && su >= self.cell_units(cell, table, styles).len()
+                && opened_rows[start..stop].iter().any(|&opened| opened)
+            {
+                let (_, _, top, bottom) =
+                    self.resolve_stored_nested_cell_padding(cell, table, styles);
+                required = required.max(top + bottom);
+            }
             let occupied = rows[start..stop].iter().filter(|&&height| height > 0.0);
             let gaps = occupied.clone().count().saturating_sub(1);
             let available = occupied.sum::<f64>() + spacing * gaps as f64;
