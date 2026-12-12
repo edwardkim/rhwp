@@ -2005,7 +2005,11 @@ fn preceding_topbottom_band_height_px(para: &Paragraph, control_index: usize, dp
 
 /// [#6133] `control_index` 앞에 놓인 비-TAC 자리차지(TopAndBottom, vert=문단) 개체의
 /// 양수 세로 오프셋이 host 글줄 높이 이상인가.
-fn host_line_fits_above_offset_float(para: &Paragraph, control_index: usize, dpi: f64) -> bool {
+pub(super) fn host_line_fits_above_offset_float(
+    para: &Paragraph,
+    control_index: usize,
+    dpi: f64,
+) -> bool {
     let Some(line_height) = para
         .line_segs
         .iter()
@@ -14559,6 +14563,7 @@ impl LayoutEngine {
                         if crate::renderer::float_placement::offset_float_before_inline_line_hu(
                             para,
                             paragraphs.get(para_index + 1),
+                            self.dpi,
                         )
                         .is_some()
                         {
@@ -16372,6 +16377,7 @@ impl LayoutEngine {
                     crate::renderer::float_placement::offset_float_before_inline_line_hu(
                         para,
                         paragraphs.get(para_index + 1),
+                        self.dpi,
                     )
                 }) {
                     y_offset = y_offset.max(start + hwpunit_to_px(distance, self.dpi));

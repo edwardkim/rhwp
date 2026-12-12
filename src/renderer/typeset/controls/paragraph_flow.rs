@@ -417,7 +417,7 @@ pub(in crate::renderer::typeset) fn place_with_storage<S: crate::storage::Storag
         .flatten();
     // 연속된 두 표가 함께 놓일 때만 문단 시작 높이를 기준으로 삼는다.
     let mut offset_line_top = crate::renderer::float_placement::offset_float_before_inline_line_hu(
-        para, next_para,
+        para, next_para, engine.dpi,
     )
     .map(|distance| para_start_height + crate::renderer::hwpunit_to_px(distance, engine.dpi));
     let mut para_float_lanes = FloatLaneSet::new();
