@@ -5818,6 +5818,7 @@ pub(crate) fn stored_table_column_origin(
 pub(crate) fn offset_float_before_inline_line_hu(
     para: &Paragraph,
     next: Option<&Paragraph>,
+    dpi: f64,
 ) -> Option<i32> {
     use crate::model::paragraph::LineSeg;
 
@@ -5836,7 +5837,8 @@ pub(crate) fn offset_float_before_inline_line_hu(
         || float.caption.is_some()
         || inline.caption.is_some()
         || offset <= 0
-        || line.line_height <= offset
+        || line.line_height <= 0
+        || super::layout::host_line_fits_above_offset_float(para, 1, dpi)
         || (line.tag | following.tag) & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
         || [para, next]
             .iter()
@@ -13147,23 +13149,29 @@ mod tests {
             ..Default::default()
         };
         assert_eq!(
-            offset_float_before_inline_line_hu(&host, Some(&next)),
+            offset_float_before_inline_line_hu(&host, Some(&next), 96.0),
             Some(4289)
         );
         // 다시 계산된 앞 문단으로 두 줄이 함께 이동해도 상대 거리는 같다.
         host.line_segs[0].vertical_pos -= 4289;
         next.line_segs[0].vertical_pos -= 4289;
         assert_eq!(
-            offset_float_before_inline_line_hu(&host, Some(&next)),
+            offset_float_before_inline_line_hu(&host, Some(&next), 96.0),
             Some(4289)
         );
         next.line_segs[0].vertical_pos += 1;
-        assert_eq!(offset_float_before_inline_line_hu(&host, Some(&next)), None);
+        assert_eq!(
+            offset_float_before_inline_line_hu(&host, Some(&next), 96.0),
+            None
+        );
         next.line_segs[0].vertical_pos -= 1;
         if let Control::Table(t) = &mut host.controls[0] {
-            t.common.vertical_offset = 3500;
+            t.common.vertical_offset = 3499;
         }
-        assert_eq!(offset_float_before_inline_line_hu(&host, Some(&next)), None);
+        assert_eq!(
+            offset_float_before_inline_line_hu(&host, Some(&next), 96.0),
+            None
+        );
     }
 
     #[test]
