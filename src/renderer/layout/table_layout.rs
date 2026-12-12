@@ -22728,10 +22728,20 @@ impl LayoutEngine {
                     && self.direct_hwpx_cell_has_declared_stored_frame(cell, table)
                     && self.direct_hwpx_cell_has_progressing_source_frames(cell)
                     && stored_text_paragraphs_share_vpos_frame(cell, styles, self.dpi)));
+        // 글자 겹침처럼 줄 상자 안의 한 글자 칸만 차지하는 컨트롤은 저장 줄 상자를 바꾸지 않는다.
+        // 글자처럼 취급하는 개체의 줄도 저장 줄 상자가 개체 높이를 품지만, 그 줄 뒤 간격은 소비처에
+        // 따라 다르게 증언된다. 위쪽 정렬 칸에서는 간격이 조각의 수용 여부만 정하고 다음 프레임
+        // 앞으로 넘어간다(조달청 설계 평가지침 대비표 22~27쪽: 표 한 줄 문단 뒤 1172HU 를 싣으면
+        // 조각이 쪽 프레임을 넘는다). 가운데·아래 정렬 칸은 같은 간격까지 조각 내용 높이로 세어
+        // 정렬한다(`samples/issue7062/tac_object_host_line_height.hwp` 7쪽 첫 줄 기준선 74.80px,
+        // 한/글 2020 Print). 그래서 개체 줄의 회수는 위쪽 정렬 칸에만 쓴다.
+        let closing_keeps_line_frame =
+            crate::renderer::cell_paragraph_keeps_stored_line_frame(closing_para)
+                || (cell.vertical_align == crate::model::table::VerticalAlign::Top
+                    && crate::renderer::cell_paragraph_is_line_box_owned(closing_para));
         if !stored(last)
             || !stored(first)
-            // 글자 겹침·글자처럼 취급하는 개체처럼 줄 상자가 품는 컨트롤은 저장 줄 상자를 바꾸지 않는다.
-            || !crate::renderer::cell_paragraph_keeps_stored_line_frame(closing_para)
+            || !closing_keeps_line_frame
             || last.vertical_pos < 0
             || (!progressing_source_boundary
                 && first.vertical_pos != 0

@@ -25,7 +25,15 @@ impl StoredOpeningRowFrame {
 /// 병합 칸은 닫는 경계를 가로지르지 않을 때만 인증하고, 걸친 행들의 합 안에서 잉크를
 /// 대조한다. 글자처럼 취급하는 개체·수식은 저장 줄 상자가 그 높이를 이미 품으므로
 /// 같은 줄 사다리로 잰다. 마지막 행 안에서 닫히는 개체는 표 전체가 첫 조각이다.
-pub(crate) fn stored_plain_opening_row_frame(table: &Table) -> Option<StoredOpeningRowFrame> {
+///
+/// 병합 칸 인증은 칸 안 중첩 표(`cell_hosted`)에만 쓴다. 본문에 직접 놓인 병합 표의 첫 조각은
+/// 본문 쪽 나눔의 행 이월·빈 띠 계약이 소유하며, 개체 높이로 행 상자를 다시 닫으면 그 계약과
+/// 어긋난다(`rowbreak_carried_row_band`, `rowbreak_short_row_whole_carry`,
+/// `issue_7732_rowbreak_page_end_rows` 의 한/글 대조 쪽 경계).
+pub(crate) fn stored_plain_opening_row_frame(
+    table: &Table,
+    cell_hosted: bool,
+) -> Option<StoredOpeningRowFrame> {
     let count = usize::from(table.row_count);
     if count < 2
         || table.common.treat_as_char
@@ -39,6 +47,9 @@ pub(crate) fn stored_plain_opening_row_frame(table: &Table) -> Option<StoredOpen
         return None;
     }
     let has_spans = table.cells.iter().any(|cell| cell.row_span != 1);
+    if has_spans && !cell_hosted {
+        return None;
+    }
     let mut rows = table
         .get_raw_row_heights()
         .into_iter()
@@ -86,6 +97,29 @@ pub(crate) fn stored_plain_opening_row_frame(table: &Table) -> Option<StoredOpen
             return None;
         }
         let band = i32::try_from(i64::from(table.common.height) - before).ok()?;
+        // 닫는 행의 모든 칸이 첫 저장 줄을 남은 띠에 놓을 수 있으면 그 행은 이 조각에서 열려
+        // 줄 단위로 나뉜다. 한 칸이라도 첫 줄을 놓지 못할 때만 행 전체가 다음 조각으로 간다
+        // (`samples/inner-table-01.hwp` 중첩 표: 띠 34378HU 에 행 6 의 첫 줄 1582HU 가 들어가
+        // 행 6 이 쪽을 넘어 나뉜다).
+        let row_opens_in_band = table
+            .cells
+            .iter()
+            .filter(|cell| usize::from(cell.row) == last)
+            .all(|cell| {
+                let padding = cell.effective_padding(&table.padding);
+                cell.paragraphs
+                    .first()
+                    .and_then(|para| para.line_segs.first())
+                    .is_some_and(|line| {
+                        i64::from(padding.top)
+                            + i64::from(line.line_height)
+                            + i64::from(padding.bottom)
+                            <= i64::from(band)
+                    })
+            });
+        if row_opens_in_band {
+            return None;
+        }
         let mut opened = rows.clone();
         opened[last - 1] = opened[last - 1].checked_add(band)?;
         if !cells_fit_stored_rows(table, &opened, last, true) {
@@ -138,7 +172,7 @@ fn cells_fit_stored_rows(table: &Table, rows: &[i32], end: usize, has_spans: boo
 fn stored_line_owned_cell_ink_height(cell: &crate::model::table::Cell) -> Option<i32> {
     cell.paragraphs
         .iter()
-        .all(crate::renderer::cell_paragraph_keeps_stored_line_frame)
+        .all(crate::renderer::cell_paragraph_is_line_box_owned)
         .then(|| super::stored_cell_ink_height(cell, 0, false, |_| Some(0)))
         .flatten()
 }

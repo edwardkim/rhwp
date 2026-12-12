@@ -468,8 +468,8 @@ impl LayoutEngine {
             // 프레임의 공동 종료는 각 셀의 실제 컷을 대조하며 글꼴 높이를 같다고
             // 가정하지 않는다. 줄 상자 밖의 상자를 가진 개체 문단의 로컬 재시작은 이
             // 증거에 포함하지 않는다. 글자처럼 취급하는 개체는 저장 줄 상자가 품는다.
-            if !crate::renderer::cell_paragraph_keeps_stored_line_frame(before_para)
-                || !crate::renderer::cell_paragraph_keeps_stored_line_frame(after_para)
+            if !crate::renderer::cell_paragraph_is_line_box_owned(before_para)
+                || !crate::renderer::cell_paragraph_is_line_box_owned(after_para)
                 || (before.tag | after.tag)
                     & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY
                     != 0

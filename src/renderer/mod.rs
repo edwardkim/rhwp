@@ -2205,6 +2205,14 @@ pub(crate) fn cell_control_is_line_box_owned(control: &crate::model::control::Co
 pub(crate) fn cell_paragraph_keeps_stored_line_frame(
     para: &crate::model::paragraph::Paragraph,
 ) -> bool {
+    para.controls.iter().all(|control| {
+        cell_control_is_text_metadata(control)
+            || matches!(control, crate::model::control::Control::CharOverlap(_))
+    })
+}
+
+/// 저장 줄 상자가 모든 컨트롤의 높이를 품는 셀 문단인가.
+pub(crate) fn cell_paragraph_is_line_box_owned(para: &crate::model::paragraph::Paragraph) -> bool {
     para.controls.iter().all(cell_control_is_line_box_owned)
 }
 
