@@ -1,6 +1,6 @@
 //! [#3884 G2] dump·diag·bench 미지 플래그 거부 계약.
 //!
-//! 이 셋은 capabilities 에 `json`·`flags` 를 선언하지 않는 진단 명령이다.
+//! 과거 세 명령은 capabilities 에 `json`·`flags` 를 선언하지 않았다. #10231에서 bench는 --json을 지원한다.
 //! `--json` / `--bogus-flag` 를 침묵 무시하고 exit 0 으로 사람용 텍스트를 내면
 //! 에이전트는 JSON 을 기대하고 파싱하다 깨진다. 모르는 옵션은 사용법 오류:
 //! exit 2, stdout 0바이트, stderr 에 그 플래그 이름.
@@ -124,9 +124,9 @@ fn bench_rejects_bogus_flag() {
 }
 
 #[test]
-fn bench_rejects_json_flag() {
+fn bench_rejects_misspelled_json_flag() {
     let s = sample();
-    assert_rejects(&["bench", s.to_str().unwrap(), "--json"], "--json");
+    assert_rejects(&["bench", s.to_str().unwrap(), "--jsonx"], "--jsonx");
 }
 
 #[test]

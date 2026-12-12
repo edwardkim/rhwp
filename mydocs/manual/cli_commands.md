@@ -2140,15 +2140,55 @@ HWP5 → IR → HWP5 roundtrip 무손실 검증(#1552). 재조립 `.rt.hwp` 와 
   `error` 레코드도 같은 카운트 키를 0으로 채운다. 자동화는 사람용 출력이 아니라 이 필드와 종료 코드로만
   판정한다.
 
-### `bench <파일...> | --batch <폴더> [-n <반복수>] [--tsv <출력.tsv>]`
-**단계별 처리 성능 계측** — parse / layout / render / serialize 를 워밍업 1회 후 N회(기본 3)
-반복하여 median(ms)으로 보고한다.
-- 단계: `parse`(바이트→IR, `parse_document`) · `layout`(=load−parse 근사) ·
-  `render`(전 페이지 SVG) · `serialize`(`serialize_hwpx`, 저장 비용).
-- 파일별 크기KB/쪽수 + 단계별 median + total 표, 다파일 시 합계·쪽당 평균.
-- `--batch <폴더>` 재귀 전수(.hwp/.hwpx), `--tsv <경로>` 산출(부모 폴더 자동 생성).
-- **주의**: 절대 수치는 측정 머신·빌드(release/debug) 의존. 동일 환경 **상대 비교·재현**
-  지표로 해석(한컴 등 외부 기준 아님). release 빌드 권장.
+### `bench <파일...> | --batch <폴더> [-n <반복수>] [--stages] [--json] [--tsv <출력.tsv>]`
+
+문서 처리 단계별 중앙값을 밀리초로 측정한다. 같은 컴퓨터에서 글꼴·빌드 설정·입력·반복 수를 고정해
+변경 전후를 비교한다. 시간은 성능 회귀의 절대 합격선으로 사용하지 않는다.
+
+```sh
+cargo run --locked --release --bin rhwp --features native-skia -- bench samples/para-001.hwp -n 5 --json
+rhwp bench --batch samples/hml --stages --tsv output/bench.tsv
+```
+
+- `-n` 또는 `--iters`로 워밍업 1회를 제외한 측정 횟수를 정한다. 기본 3회이며 0은 1회로 처리한다.
+- `--batch`는 하위 폴더까지 `.hwp`·`.hwpx`를 대소문자 구분 없이 찾아 경로순으로 측정한다.
+  `batch` 명령이 표준 입력에서 경로를 받는 방식과 구분한다.
+- 기본 표와 `--tsv`는 파일 크기, 쪽 수, 네 단계와 합계를 표시한다. TSV는 HWPX 출력 크기도 기록한다.
+  `parse`는 입력 바이트를 문서 모델로 바꾸는 시간이다. `layout`은 `max(0, median(load) − median(parse))`로 추정한다.
+  `render`는 전쪽 SVG 렌더, `serialize`는 HWPX 직렬화다. `total`은 이 네 값의 합이다.
+- `--stages`는 아래 여섯 단계를 별도 표로 출력한다. `--json`은 이 단계들을 자동으로 포함한다.
+  기존 `total`과 TSV 열은 유지한다. 쪽별로 잰 값은 회차마다 전쪽을 합산한 뒤 회차 간 중앙값을 구한다.
+  워밍업과 각 측정 회차에서 화면·인쇄·편집용 문서를 따로 열며 이 열기 비용은 추가 단계에서 제외한다.
+
+| 측정값 | 측정 구간 |
+|---|---|
+| `layerTree` | 기존 SVG가 채운 캐시를 공유하지 않는 문서에서 각 쪽의 Screen 레이어 트리를 처음 생성한다. |
+| `layerJson` | 방금 만든 트리를 그림·글꼴 포함 기본 옵션으로 JSON 직렬화한다. |
+| `skiaRaster` | 같은 트리로 배율 1의 CPU RGBA 픽셀을 만든다. 쪽 사이에 렌더러를 재사용하고 PNG 인코딩은 제외한다. |
+| `directPdf` | 전쪽 Print 트리, 사전 검사와 링크 처리를 포함해 Direct PDF를 한 번 생성한다. 호환 PDF로 재시도하지 않는다. |
+| `hitTest` | 첫 지원 본문 위치의 캐럿을 미리 구한 뒤 높이 중앙에서 한 번 조회한다. 준비된 쪽 캐시를 사용한다. |
+| `insertText` | 매회 같은 본문 위치에 ‘가’를 한 번 삽입한다. 변경 확인은 타이머 밖에서 수행하며 문서를 저장하지 않는다. |
+
+#### `bench --json` 결과 읽기
+
+표준 출력에는 여러 파일도 한 줄의 JSON 객체로 담는다. `schemaVersion`은 `"1.0"`, `metric`은 `"median"`,
+`unit`은 `"ms"`다. `iterations`는 실제 반복 수, `warmups`는 제외한 워밍업 수, `nativeSkia`는 기능 활성 여부,
+`note`는 비교 조건과 조판 추정식이다. 공통 출처 표지는 `untrustedContent: false`와 `untrustedFields: []`다.
+
+`samples`의 각 원소는 입력 경로 `source`, 입력과 HWPX 직렬화 결과의 바이트 수 `inputBytes`·`hwpxBytes`,
+쪽 수 `pageCount`와 다음 측정 결과를 담는다.
+
+- `position`은 0부터 세는 `section`·`paragraph`와 `scalarOffset: 0`, `cellPath: []`인 본문 위치다.
+  지원하는 위치가 없으면 `null`이다.
+- `timings`는 위 네 값과 `total`, 추가 여섯 값이다. 미측정 값은 `null`이며 같은 이름으로 `unavailable`에서
+  사유를 찾는다. `kind`는 `nativeSkiaDisabled`, `noBodyPosition`, `unsupportedHit`, `directPdfPreflight` 중 하나다.
+  Direct PDF 사전 검사 거절에는 원본의 0 기준 쪽 번호 `sourcePage`와 사유 `reason`이 함께 실린다.
+- `work`는 워밍업을 제외한 회차 순서의 배열이다. 각 원소는 측정한 추가 단계 이름별로 그 구간의
+  작업 횟수를 담는다. 0은 관측한 횟수이며, 미측정 단계에는 키가 없다.
+
+`--json --tsv`는 TSV를 별도 파일에 쓰며 표준 출력에 경로 안내를 섞지 않는다. 잘못된 인자는 종료 코드 2,
+한 건이라도 실제 처리 오류가 발생하거나 TSV 쓰기가 실패하면 1이며 두 경우 모두 표준 출력은 비어 있다.
+일부 파일만 성공하면 그 파일들의 TSV가 남을 수 있다. 미측정 사유만 있는 경우는 정상 종료한다.
 
 ---
 

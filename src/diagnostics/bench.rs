@@ -7,8 +7,8 @@
 //! 동일 빌드에서의 **상대 비교·재현용 지표**로 해석한다(한컴 등 외부 기준 아님).
 //!
 //! 사용법:
-//!   rhwp bench <파일...> [-n 반복수] [--stages] [--tsv 출력.tsv]
-//!   rhwp bench --batch <폴더> [-n 반복수] [--stages] [--tsv 출력.tsv]
+//!   rhwp bench <파일...> [-n 반복수] [--stages] [--json] [--tsv 출력.tsv]
+//!   rhwp bench --batch <폴더> [-n 반복수] [--stages] [--json] [--tsv 출력.tsv]
 
 mod stages;
 
@@ -21,14 +21,67 @@ use crate::serializer::serialize_hwpx;
 
 struct Row {
     name: String,
-    size_kb: f64,
+    input_bytes: usize,
     pages: u32,
-    out_kb: f64,
+    hwpx_bytes: usize,
     parse_ms: f64,
     layout_ms: f64,
     render_ms: f64,
     serialize_ms: f64,
     stages: Option<stages::Stages>,
+}
+
+impl Row {
+    fn total_ms(&self) -> f64 {
+        self.parse_ms + self.layout_ms + self.render_ms + self.serialize_ms
+    }
+
+    fn sample_json(&self) -> serde_json::Value {
+        use serde_json::json;
+        let stages = self
+            .stages
+            .as_ref()
+            .expect("JSON always measures extended stages");
+        let mut timings = json!({
+            "parse": self.parse_ms,
+            "layout": self.layout_ms,
+            "render": self.render_ms,
+            "serialize": self.serialize_ms,
+            "total": self.total_ms(),
+        });
+        let mut unavailable = json!({});
+        for (name, timing) in stages.iter() {
+            timings[name] = json!(timing.as_ref().ok());
+            if let Err(reason) = timing {
+                unavailable[name] = json!(reason);
+            }
+        }
+        json!({
+            "source": self.name,
+            "inputBytes": self.input_bytes,
+            "hwpxBytes": self.hwpx_bytes,
+            "pageCount": self.pages,
+            "position": stages.position,
+            "timings": timings,
+            "unavailable": unavailable,
+        })
+    }
+}
+
+fn json_report(rows: &[Row], iters: usize) -> serde_json::Value {
+    crate::provenance::marked(
+        serde_json::json!({
+            "schemaVersion": crate::schema_registry::ENVELOPE_SCHEMA_VERSION,
+            "metric": "median",
+            "unit": "ms",
+            "iterations": iters,
+            "warmups": 1,
+            "nativeSkia": cfg!(all(feature = "native-skia", not(target_arch = "wasm32"))),
+            "note": "동일한 환경과 빌드에서 비교한다. layout = max(0, median(load) − median(parse)). total = parse + layout + render + serialize.",
+            "samples": rows.iter().map(Row::sample_json).collect::<Vec<_>>(),
+        }),
+        "bench",
+    )
 }
 
 fn median(mut v: Vec<f64>) -> f64 {
@@ -56,6 +109,7 @@ pub fn run(args: &[String]) -> i32 {
     let mut iters = 3usize;
     let mut tsv: Option<String> = None;
     let mut extended = false;
+    let mut json = false;
 
     let mut i = 0;
     while i < args.len() {
@@ -87,6 +141,7 @@ pub fn run(args: &[String]) -> i32 {
                 }
             }
             "--stages" => extended = true,
+            "--json" => json = true,
             "--tsv" => {
                 i += 1;
                 let Some(value) = args.get(i) else {
@@ -105,7 +160,7 @@ pub fn run(args: &[String]) -> i32 {
             other if other.starts_with('-') => {
                 eprintln!("오류: 알 수 없는 옵션입니다 - {other}");
                 eprintln!(
-                    "사용법: rhwp bench <파일...> | --batch <폴더> [-n 반복수] [--stages] [--tsv 출력.tsv]"
+                    "사용법: rhwp bench <파일...> | --batch <폴더> [-n 반복수] [--stages] [--json] [--tsv 출력.tsv]"
                 );
                 return super::EXIT_USAGE;
             }
@@ -123,7 +178,7 @@ pub fn run(args: &[String]) -> i32 {
     }
     if files.is_empty() {
         eprintln!(
-            "사용법: rhwp bench <파일...> | --batch <폴더> [-n 반복수] [--stages] [--tsv 출력.tsv]"
+            "사용법: rhwp bench <파일...> | --batch <폴더> [-n 반복수] [--stages] [--json] [--tsv 출력.tsv]"
         );
         return super::EXIT_USAGE;
     }
@@ -134,7 +189,7 @@ pub fn run(args: &[String]) -> i32 {
     let mut rows: Vec<Row> = Vec::new();
     let mut failures = 0usize;
     for f in &files {
-        match bench_one(f, iters, extended) {
+        match bench_one(f, iters, extended || json) {
             Ok(r) => rows.push(r),
             Err(e) => {
                 eprintln!("  {f}: 실패 — {e}");
@@ -170,6 +225,11 @@ pub fn run(args: &[String]) -> i32 {
             eprintln!("TSV: {path}");
         }
         return super::EXIT_RUNTIME;
+    }
+
+    if json {
+        println!("{}", json_report(&rows, iters));
+        return super::EXIT_OK;
     }
 
     if !rows.is_empty() {
@@ -214,7 +274,6 @@ fn collect_samples(dir: &std::path::Path, acc: &mut Vec<String>) -> std::io::Res
 
 fn bench_one(path: &str, iters: usize, extended: bool) -> Result<Row, String> {
     let data = fs::read(path).map_err(|e| e.to_string())?;
-    let size_kb = data.len() as f64 / 1024.0;
 
     // 워밍업 (페이지 캐시·할당자 정상화) — 측정에서 제외.
     let _ = DocumentCore::from_bytes(&data).map_err(|e| format!("{e:?}"))?;
@@ -224,7 +283,7 @@ fn bench_one(path: &str, iters: usize, extended: bool) -> Result<Row, String> {
     let mut render_v = Vec::with_capacity(iters);
     let mut ser_v = Vec::with_capacity(iters);
     let mut pages = 0u32;
-    let mut out_kb = 0.0;
+    let mut hwpx_bytes = 0;
 
     for _ in 0..iters {
         // parse: 바이트 → Document IR (격리)
@@ -250,7 +309,7 @@ fn bench_one(path: &str, iters: usize, extended: bool) -> Result<Row, String> {
         let t = Instant::now();
         let bytes = serialize_hwpx(core.document()).map_err(|e| format!("{e:?}"))?;
         ser_v.push(ms_since(t));
-        out_kb = bytes.len() as f64 / 1024.0;
+        hwpx_bytes = bytes.len();
     }
 
     let parse_ms = median(parse_v);
@@ -259,9 +318,9 @@ fn bench_one(path: &str, iters: usize, extended: bool) -> Result<Row, String> {
 
     Ok(Row {
         name: path.to_string(),
-        size_kb,
+        input_bytes: data.len(),
         pages,
-        out_kb,
+        hwpx_bytes,
         parse_ms,
         layout_ms,
         render_ms: median(render_v),
@@ -300,11 +359,11 @@ fn print_table(rows: &[Row]) {
     );
     println!("{}", "-".repeat(112));
     for r in rows {
-        let total = r.parse_ms + r.layout_ms + r.render_ms + r.serialize_ms;
+        let total = r.total_ms();
         println!(
             "{:<40} {:>8.1} {:>5} {:>7.1}ms {:>7.1}ms {:>8.1}ms {:>9.1}ms {:>8.1}ms",
             short_name(&r.name, 40),
-            r.size_kb,
+            r.input_bytes as f64 / 1024.0,
             r.pages,
             r.parse_ms,
             r.layout_ms,
@@ -314,10 +373,7 @@ fn print_table(rows: &[Row]) {
         );
     }
     if rows.len() > 1 {
-        let sum_total: f64 = rows
-            .iter()
-            .map(|r| r.parse_ms + r.layout_ms + r.render_ms + r.serialize_ms)
-            .sum();
+        let sum_total: f64 = rows.iter().map(Row::total_ms).sum();
         let pages: u32 = rows.iter().map(|r| r.pages).sum();
         println!("{}", "-".repeat(112));
         println!(
@@ -347,14 +403,14 @@ fn write_tsv(path: &str, rows: &[Row]) -> std::io::Result<()> {
         "file\tsize_kb\tpages\tout_kb\tparse_ms\tlayout_ms\trender_ms\tserialize_ms\ttotal_ms"
     )?;
     for r in rows {
-        let total = r.parse_ms + r.layout_ms + r.render_ms + r.serialize_ms;
+        let total = r.total_ms();
         writeln!(
             w,
             "{}\t{:.1}\t{}\t{:.1}\t{:.2}\t{:.2}\t{:.2}\t{:.2}\t{:.2}",
             r.name,
-            r.size_kb,
+            r.input_bytes as f64 / 1024.0,
             r.pages,
-            r.out_kb,
+            r.hwpx_bytes as f64 / 1024.0,
             r.parse_ms,
             r.layout_ms,
             r.render_ms,

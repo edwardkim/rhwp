@@ -2,8 +2,7 @@
 //!
 //! `capabilities.jsonContract.failure` 는 단건 실패 시 stdout 0바이트를 선언한다.
 //! `bench <문서> --json` 이 사람용 배너·표를 stdout 에 흘리며 exit 1 이 되던 구멍이
-//! 그 대표 증상이다. `--json` 자체는 아직 JSON 봉투가 없어 사용법 오류(exit 2)로
-//! 거부하되, 어떤 실패든 stdout 은 비고 사람용 전말은 stderr 로만 나간다.
+//! 그 대표 증상이다. #10231 이후 성공하면 JSON 한 줄만 내고, 실패하면 stdout은 비어야 한다.
 #![cfg(not(target_arch = "wasm32"))]
 
 use std::path::{Path, PathBuf};
@@ -39,12 +38,7 @@ fn describe(args: &[&str], out: &Output) -> String {
 fn bench_json_on_missing_file_keeps_stdout_empty() {
     let args = ["bench", "no-such-file-3884.hwp", "--json"];
     let out = run(&args);
-    assert_ne!(
-        out.status.code(),
-        Some(0),
-        "실패인데 성공이면 안 된다: {}",
-        describe(&args, &out)
-    );
+    assert_eq!(out.status.code(), Some(1), "{}", describe(&args, &out));
     assert!(
         out.stdout.is_empty(),
         "bench --json 실패 경로 stdout 은 0바이트여야 한다: {}",
@@ -103,20 +97,82 @@ fn bench_partial_failure_keeps_stdout_empty() {
 #[test]
 fn bench_json_flag_does_not_leak_human_table() {
     let s = sample();
-    let args = ["bench", s.to_str().unwrap(), "--json"];
+    let tsv = std::env::temp_dir().join(format!("rhwp-bench-{}.tsv", std::process::id()));
+    let args = [
+        "bench",
+        s.to_str().unwrap(),
+        "--json",
+        "-n",
+        "0",
+        "--tsv",
+        tsv.to_str().unwrap(),
+    ];
     let out = run(&args);
-    assert_eq!(out.status.code(), Some(2), "{}", describe(&args, &out));
-    assert!(
-        out.stdout.is_empty(),
-        "--json 을 파일로 접어 반쪽 표를 stdout 에 흘리면 안 된다: {}",
-        describe(&args, &out)
+    assert_eq!(out.status.code(), Some(0), "{}", describe(&args, &out));
+    let table = std::fs::read_to_string(&tsv).unwrap();
+    std::fs::remove_file(&tsv).unwrap();
+    assert_eq!(table.lines().count(), 2);
+    assert_eq!(
+        table.lines().next().unwrap(),
+        "file\tsize_kb\tpages\tout_kb\tparse_ms\tlayout_ms\trender_ms\tserialize_ms\ttotal_ms"
     );
-    let err = String::from_utf8_lossy(&out.stderr);
-    assert!(
-        err.contains("--json"),
-        "무엇이 거부됐는지 stderr 가 말해야 한다: {}",
-        describe(&args, &out)
-    );
+    assert_eq!(out.stdout.iter().filter(|&&b| b == b'\n').count(), 1);
+    let doc: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(doc["schemaVersion"], "1.0");
+    assert_eq!(doc["iterations"], 1);
+    assert_eq!(doc["warmups"], 1);
+    assert_eq!(doc["metric"], "median");
+    assert_eq!(doc["unit"], "ms");
+    assert_eq!(doc["nativeSkia"], cfg!(feature = "native-skia"));
+    assert_eq!(doc["samples"].as_array().unwrap().len(), 1);
+    let row = &doc["samples"][0];
+    assert_eq!(row["source"], s.to_str().unwrap());
+    assert_eq!(row["inputBytes"], s.metadata().unwrap().len());
+    assert!(row["hwpxBytes"].as_u64().unwrap() > 0);
+    assert!(row["pageCount"].as_u64().unwrap() > 0);
+    let times = row["timings"].as_object().unwrap();
+    assert_eq!(times.len(), 11);
+    let reasons = row["unavailable"].as_object().unwrap();
+    for name in [
+        "parse",
+        "layout",
+        "render",
+        "serialize",
+        "total",
+        "layerTree",
+        "layerJson",
+        "skiaRaster",
+        "directPdf",
+        "hitTest",
+        "insertText",
+    ] {
+        assert_eq!(times[name].is_null(), reasons.contains_key(name));
+        if let Some(ms) = times[name].as_f64() {
+            assert!(ms.is_finite() && ms >= 0.0);
+        } else {
+            assert!(["skiaRaster", "directPdf", "hitTest", "insertText"].contains(&name));
+            assert!(reasons[name]["kind"].is_string());
+        }
+    }
+    if !cfg!(feature = "native-skia") {
+        for name in ["skiaRaster", "directPdf"] {
+            assert_eq!(reasons[name]["kind"], "nativeSkiaDisabled");
+        }
+    }
+}
+
+#[test]
+fn bench_json_partial_or_tsv_failure_never_prints_a_success_envelope() {
+    let s = sample();
+    let path = s.to_str().unwrap();
+    for tail in [vec!["no-such-file-3884.hwp"], vec!["--tsv", "."]] {
+        let mut args = vec!["bench", path, "--json", "-n", "1"];
+        args.extend(tail);
+        let out = run(&args);
+        assert_eq!(out.status.code(), Some(1), "{}", describe(&args, &out));
+        assert!(out.stdout.is_empty());
+        assert!(!out.stderr.is_empty());
+    }
 }
 
 #[test]
