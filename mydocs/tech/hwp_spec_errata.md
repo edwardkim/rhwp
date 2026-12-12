@@ -2,7 +2,7 @@
 kind: canonical
 status: active
 canonical: mydocs/tech/hwp_spec_errata.md
-last_verified: 2026-11-12
+last_verified: 2026-12-12
 ---
 
 # HWP 5.0 스펙 문서 정오표
@@ -1080,6 +1080,31 @@ IR `SolidFill.pattern_type`은 HWP 저장값을 그대로 둔다. HWPX 파서·�
 `src/renderer/layout/paragraph_layout/list_marker_geometry.rs`의
 `unreferenced_bullet_marker_style`이 소유하며 줄 나눔·배치·paint가 같은 결과를 소비한다.
 기울임·밑줄 등 다른 꾸밈은 독립 근거가 없어 끝 모양을 그대로 쓴다.
+
+## 42. 개체 요소 속성 (표 83) — 현재 높이의 부호
+
+- **발견일**: 2026-12-12, planet6897/rhwp-issue-docs#1243 → edwardkim/rhwp#10242.
+- **분류**: 사양 오류(자료형). 표 83 은 「개체의 현재 높이」를 `UINT32` 로 적지만, 한/글은
+  렌더링 행렬(표 84)의 세로 배율이 음수인(세로로 뒤집힌) 개체에 `초기 높이 × 세로 배율` 을
+  **부호 있는 32비트 값**으로 그대로 저장한다. 원문 PDF는 변경하지 않는다.
+- **확인한 동작**: 표시·조판 높이는 그 값의 **크기**다. 한/글은 글자처럼 취급한 개체를 이 크기로
+  줄 기준선에 정렬하고, 저장 줄 높이도 이 크기로 만든다.
+
+### 근거
+
+`samples/issue10242/ulsan_edu_service_charter.hwp`(SHA-256 앞 16자리 `2aa5676c204ec95f`, 한/글 2022 저장)
+9쪽 문단 161 의 글자처럼 취급한 둥근 사각형: 프레임(CommonObjAttr) 높이 25318HU, 초기 높이 9159,
+렌더링 행렬 `[1.125, 0, 0; 0, -2.995, 27435]`, 현재 높이 바이트 `0xFFFF94D6`(= -27434).
+같은 문단의 저장 줄 높이는 27435HU 이고, 한/글 2020 Print
+`pdf/issue10242/ulsan_edu_service_charter-hancom2020.pdf` 는 상자를 줄 위끝(본문 위 + vpos 34563HU)부터
+365.8px(27434HU) 높이로 그린다. 부호 없는 값으로 읽어 버리면(또는 음수를 무시하면) 프레임 25318HU 로
+정렬해 상자가 24px 아래로 내려간다.
+
+구현은 `ShapeComponentAttr::signed_current_height_hu` 가 부호 있는 값을 읽고
+`ShapeObject::flow_height_hu` 가 그 크기를 조판·그리기 높이로 쓴다. 현재 폭은 같은 부호 저장을
+확인한 실물이 아직 없어 바꾸지 않았다.
+
+---
 
 ## 검증 원칙
 

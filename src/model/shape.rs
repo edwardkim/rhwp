@@ -465,6 +465,15 @@ impl ShapeComponentAttr {
             && self.render_sx * self.render_sy - self.render_b * self.render_c != 0.0
             && matrix != [1.0, 0.0, 0.0, 0.0, 1.0, 0.0]
     }
+
+    /// 저장된 현재 높이(HWPUNIT)를 부호 있는 값으로 읽는다.
+    ///
+    /// 사양(표 83)은 UINT32 로 적지만, 한/글은 렌더링 행렬의 세로 배율이 음수인
+    /// (세로로 뒤집힌) 개체에 `초기 높이 × 배율` 을 그대로 부호 있는 값으로 저장한다
+    /// (예: 초기 9159 × -2.995 → 0xFFFF_94D6 = -27434). 표시·조판 높이는 그 크기다.
+    pub(crate) fn signed_current_height_hu(&self) -> i32 {
+        self.current_height as i32
+    }
 }
 
 /// 그리기 개체 공통 속성
@@ -723,7 +732,9 @@ impl ShapeObject {
         let current = if attr.current_height_was_zero {
             0
         } else {
-            attr.current_height as i32
+            attr.signed_current_height_hu()
+                .unsigned_abs()
+                .min(i32::MAX as u32) as i32
         };
         (self.common().height as i32)
             .max(current)
