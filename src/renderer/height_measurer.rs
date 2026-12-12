@@ -595,6 +595,48 @@ pub(crate) fn decoration_table_beside_inline_row(
         })
 }
 
+/// 이 표를 담은 한/글 저장 줄의 글자 범위에 가시 글자(공백·제어·개체 표지·한컴 PUA 필러 제외)가
+/// 있는지. 합성 줄(bit 31)이나 편집으로 낡은 줄은 줄 구성의 증거가 아니다.
+fn stored_line_shares_visible_text(table: &Table, para: &Paragraph) -> bool {
+    if crate::renderer::para_has_no_stored_line_segs(para)
+        || para.stored_text_partition_is_dirty()
+        || para.cell_format_vpos_dirty
+        || para.char_offsets.len() != para.text.chars().count()
+    {
+        return false;
+    }
+    let Some(control_index) = para.controls.iter().position(
+        |control| matches!(control, Control::Table(candidate) if std::ptr::eq(candidate.as_ref(), table)),
+    ) else {
+        return false;
+    };
+    let Some(line) = crate::renderer::layout::control_line_seg_index(para, control_index) else {
+        return false;
+    };
+    let Some(seg) = para.line_segs.get(line) else {
+        return false;
+    };
+    if seg.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0 {
+        return false;
+    }
+    let start = seg.text_start;
+    let end = para
+        .line_segs
+        .get(line + 1)
+        .map_or(u32::MAX, |next| next.text_start);
+    para.text
+        .chars()
+        .zip(para.char_offsets.iter())
+        .any(|(ch, &offset)| {
+            (start..end).contains(&offset)
+                && !ch.is_whitespace()
+                && ch > '\u{001F}'
+                && ch != '\u{FFFC}'
+                && !('\u{E000}'..='\u{F8FF}').contains(&ch)
+                && (ch as u32) < 0xF0000
+        })
+}
+
 /// treat_as_char 표가 문단 문맥에서 인라인인지 판별
 ///
 /// 앵커 양쪽에 실제 텍스트(Letter/Number 가시 글자)가 있으면 텍스트 순서를
@@ -622,6 +664,13 @@ pub fn is_tac_table_inline_in_para(table: &Table, seg_width: i32, para: &Paragra
                     })
         });
     if has_middle_anchor {
+        return true;
+    }
+
+    // [#1248] 한/글이 계산한 저장 줄이 이 표와 가시 글자를 **한 줄**에 담았으면 표는 그
+    // 글자와 줄을 나눠 쓴 인라인 개체다. 줄 폭 90% 문턱은 저장 줄이 없는(합성) 문단에서
+    // 줄 구성을 추정하는 대체 규칙이다 — #6101 의 두 반례는 합성 줄(bit 31)뿐인 문단이다.
+    if stored_line_shares_visible_text(table, para) {
         return true;
     }
 

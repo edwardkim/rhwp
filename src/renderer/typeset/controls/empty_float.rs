@@ -508,6 +508,11 @@ pub(super) fn prepare(
             let Some(Control::Table(previous)) = para.controls.get(previous_ctrl) else {
                 return false;
             };
+            // 글자처럼 취급한 형제 표는 앵커 줄의 내용이지 block 경로의 자리차지 상자가
+            // 아니다. 문단 기준 오프셋은 문단 위에서 재며, 그 줄의 끝으로 밀지 않는다.
+            if previous.common.treat_as_char {
+                return false;
+            }
             let previous_width = hwpunit_to_px(signed_hwpunit(previous.common.width), dpi);
             let (previous_start, previous_end) =
                 horizontal_range(&previous.common, previous_width, placement_ctx, dpi);

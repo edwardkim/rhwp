@@ -1652,7 +1652,7 @@ pub(crate) fn center_alignment_excludes_trailing_space(
     stored_geometry_source: bool,
 ) -> bool {
     alignment == Alignment::Center
-        && (is_last_line || !stored_geometry_source)
+        && (is_last_line || !stored_geometry_source || last_inline_object_pos.is_some())
         && (last_inline_object_pos.is_some()
             || line
                 .runs
@@ -7614,9 +7614,22 @@ impl LayoutEngine {
                     })
                 })
             });
+            // [#1248] 그림만 실린 가운데 정렬 저장 줄도 같은 정렬점이다. 그림 상자는
+            // 기존 개체 기준선으로 줄 상자를 채우고, 글자는 그 중심에서 0.35em 아래에
+            // 기준선을 둔다(한/글 2020 Print: 버튼 그림 줄의 글자 상자가 그림 중앙).
+            let stored_picture_center = stored_object_center.filter(|_| {
+                !has_tac_shape
+                    && para.is_some_and(|p| {
+                        line_tac_offsets_for_width.iter().all(|(_, _, ci)| {
+                            matches!(p.controls.get(*ci), Some(Control::Picture(picture))
+                                if picture.common.treat_as_char)
+                        })
+                    })
+            });
             let object_baseline = stored_shape_center.unwrap_or(object_baseline);
             let text_center = stored_equation_center
-                .or(stored_shape_center.filter(|_| !runs_all_whitespace && max_fs > 0.0));
+                .or(stored_shape_center.filter(|_| !runs_all_whitespace && max_fs > 0.0))
+                .or(stored_picture_center.filter(|_| !runs_all_whitespace && max_fs > 0.0));
             let baseline = if let Some(center) = text_center {
                 center + max_fs * (0.85 - 0.5)
             } else if centered_inline_table_baseline {
