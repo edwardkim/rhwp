@@ -1,8 +1,9 @@
 //! [#10177] 미주 단 재생을 앞 재생에서 이어 갈 수 있는지 판정한다.
 //!
-//! 재생은 단의 항목 목록 전체를 다시 놓는다. 이어지는 재생의 목록은 대부분 앞 재생의 목록에
-//! 항목 하나를 붙이거나 끝 항목을 바꾼 것이므로, 재생마다 뒤에서 [`LOOKAHEAD_ITEMS`]번째
-//! 항목 직전까지 놓은 상태를 남겨 두면 다음 재생은 거기서부터 놓으면 된다.
+//! 재생은 단의 항목 목록 전체를 다시 놓는다. 목록은 이미 단에 놓인 항목 뒤에 이번에 재어 볼
+//! 후보를 붙인 것이고, 이어지는 재생은 놓인 항목이 하나 늘거나 후보만 바뀐다. 그래서 재생마다
+//! 놓인 항목의 끝에서 [`LOOKAHEAD_ITEMS`]번째 항목 직전까지 놓은 상태를 남겨 두면 다음 재생은
+//! 거기서부터 놓으면 된다. 후보가 바뀌어도 그 상태는 그대로 쓴다.
 //!
 //! 재생은 두 가지다. 단 바닥 재생([`ReplayInputs::of`])은 조판 중인 단과 쪽을 그대로 놓고,
 //! 잉크 범위 재생([`ReplayInputs::of_extent`])은 그 단의 문단만 번호를 다시 매겨 놓는다.
@@ -22,17 +23,18 @@
 //! 처음부터 놓는 재생을 한 번 더 돌려 결과를 비트 단위로 비교한다.
 
 use crate::renderer::height_measurer::{MeasuredCell, MeasuredTable};
-use crate::renderer::layout::{ColumnResumePoint, EndnoteColumnPlacements};
+use crate::renderer::layout::{ColumnRestore, ColumnResumePoint, EndnoteColumnPlacements};
 use crate::renderer::page_layout::LayoutRect;
 use crate::renderer::pagination::{ColumnContent, EndnoteParaSource, PageContent, PageItem};
 use crate::renderer::typeset::page_item_para_index;
 use std::collections::{HashMap, VecDeque};
 use std::fmt::Write;
 
-/// 앞 항목의 배치가 읽는 뒤 항목의 수. 남겨 두는 자리는 목록 끝에서 이만큼 앞이다.
+/// 앞 항목의 배치가 읽는 뒤 항목의 수. 남겨 두는 자리는 놓인 항목의 끝에서 이만큼 앞이다.
 pub(super) const LOOKAHEAD_ITEMS: usize = 2;
 
-/// 보관하는 상태의 수. 끝 항목이 바뀌거나 두 호출자가 번갈아 재생할 때 더 앞의 상태를 쓴다.
+/// 보관하는 상태의 수. 단 바닥 재생은 서로 다른 표 측정을 든 호출자들이 같은 단을 번갈아
+/// 재생하므로, 호출자마다 자기 입력으로 남긴 상태가 하나씩 있어야 이어 간다.
 const KEPT_POINTS: usize = 4;
 
 /// 항목 목록의 표기. 항목마다 글을 따로 두지 않고 한 줄에 이어 적는다.
@@ -499,17 +501,34 @@ pub(in crate::renderer::typeset) struct ReplayResume {
 }
 
 impl ReplayResume {
-    /// 이번 입력이 이어 갈 수 있는 상태 가운데 가장 뒤의 것.
-    pub(super) fn usable(
-        &self,
+    /// 이번 입력이 이어 갈 수 있는 상태 가운데 가장 뒤의 것을 내준다.
+    ///
+    /// `capture_position` 은 이번 재생이 상태를 남길 자리다. 그 자리가 내줄 상태의 자리보다
+    /// 뒤면 이번 재생이 새 상태를 남기고, 다음 재생은 그 새 상태에서 이어 간다. 그때는 내줄
+    /// 상태를 보관에서 빼서 넘긴다. 받은 쪽은 복제하지 않고 그대로 쓴다. 자리가 같으면(후보만
+    /// 바뀐 재생) 새 상태를 남기지 않으므로 보관한 채로 빌려준다.
+    pub(super) fn resume_from(
+        &mut self,
         next: &ReplayInputs,
         next_sources: &[EndnoteParaSource],
-    ) -> Option<&ColumnResumePoint> {
-        self.kept
+        capture_position: Option<usize>,
+    ) -> Option<ColumnRestore<'_>> {
+        let (index, at) = self
+            .kept
             .iter()
-            .filter(|kept| kept.continues_into(next, next_sources).is_ok())
-            .map(|kept| &kept.point)
-            .max_by_key(|point| point.item_ordinal)
+            .enumerate()
+            .filter(|(_, kept)| kept.continues_into(next, next_sources).is_ok())
+            .map(|(index, kept)| (index, kept.point.item_ordinal))
+            .max_by_key(|(_, at)| *at)?;
+        if capture_position.is_some_and(|position| position > at) {
+            self.kept
+                .remove(index)
+                .map(|kept| ColumnRestore::Taken(Box::new(kept.point)))
+        } else {
+            self.kept
+                .get(index)
+                .map(|kept| ColumnRestore::Shared(&kept.point))
+        }
     }
 
     pub(super) fn store(
@@ -529,7 +548,7 @@ impl ReplayResume {
     }
 
     /// 이 상태 하나만 남긴다. 잉크 범위 재생이 쓴다. 그 재생은 한 단에서 놓인 항목이 늘어나는
-    /// 순서로 불리고 줄 나눔 후보는 상태를 새로 남기지 않아서, 가장 최근 상태만 쓰인다.
+    /// 순서로 불리고 후보만 바뀐 재생은 상태를 새로 남기지 않아서, 가장 최근 상태만 쓰인다.
     pub(super) fn store_only(
         &mut self,
         inputs: ReplayInputs,
@@ -547,12 +566,11 @@ impl ReplayResume {
 
 /// 이번 재생이 상태를 남길 자리. 앞부분이 없으면 남기지 않는다.
 ///
-/// 단 바닥 재생은 `item_count` 에 목록 전체의 길이를 준다. 잉크 범위 재생은 이미 단에 놓인
-/// 항목의 수만 준다. 그 재생은 놓인 항목 뒤에 후보 하나를 붙이는데, 줄 나눔 후보를 차례로
-/// 바꿔 가며 같은 단을 여러 번 재생한다. 후보를 뺀 자리에 남겨 두면 후보가 바뀌어도 그
-/// 상태에서 이어 간다.
-pub(super) fn capture_position(item_count: usize) -> Option<usize> {
-    item_count
+/// `placed_count` 는 이미 단에 놓인 항목의 수다. 재생은 놓인 항목 뒤에 후보를 붙이고, 후보를
+/// 차례로 바꿔 가며 같은 단을 여러 번 재생한다. 후보를 뺀 자리에 남겨 두면 후보가 바뀌어도 그
+/// 상태에서 이어 가고, 그 재생들은 상태를 새로 남기지 않는다.
+pub(super) fn capture_position(placed_count: usize) -> Option<usize> {
+    placed_count
         .checked_sub(LOOKAHEAD_ITEMS)
         .filter(|position| *position > 0)
 }

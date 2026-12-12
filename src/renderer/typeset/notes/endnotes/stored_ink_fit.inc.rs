@@ -567,17 +567,26 @@ impl TypesetEngine {
         });
         let scratch = new_scratch();
         let mut resume_store = self.endnote_extent_replay_resume.take();
-        let restore = resume_inputs
+        // 후보를 뺀 자리에 남긴다.
+        let capture_position =
+            super::replay_resume::capture_position(local_items.len() - candidate_count);
+        let restore = resume_inputs.as_ref().and_then(|inputs| {
+            resume_store.resume_from(inputs, &local_sources, capture_position)
+        });
+        let resumed_at = restore
             .as_ref()
-            .and_then(|inputs| resume_store.usable(inputs, &local_sources));
-        let resumed_at = restore.map(|point| point.item_ordinal);
+            .map(crate::renderer::layout::ColumnRestore::item_ordinal);
+        let state_taken = restore
+            .as_ref()
+            .is_some_and(crate::renderer::layout::ColumnRestore::is_taken);
+        if state_taken {
+            crate::diagnostics::perf_counters::record_endnote_extent_replay_state_taken();
+        }
         let mut resume = crate::renderer::layout::ColumnResume {
             restore,
-            // 후보를 뺀 자리에 남긴다. 이어 간 자리와 같으면 남겨 둔 상태를 그대로 둔다.
-            capture_at: super::replay_resume::capture_position(
-                local_items.len() - candidate_count,
-            )
-            .filter(|position| resume_inputs.is_some() && Some(*position) != resumed_at),
+            // 이어 간 자리와 같으면 남겨 둔 상태를 그대로 둔다.
+            capture_at: capture_position
+                .filter(|position| resume_inputs.is_some() && Some(*position) != resumed_at),
             captured: None,
         };
         // 검증 모드는 같은 입력으로 처음부터 한 번 더 놓는다.
@@ -634,7 +643,15 @@ impl TypesetEngine {
             crate::diagnostics::perf_counters::record_endnote_extent_replay_resume(skipped);
         }
         let captured = resume.captured.take();
+        // 받아 쓴 상태는 보관에 없다. 새 상태를 남기지 못하면 다음 재생이 이어 갈 곳을 잃는다.
+        if state_taken && resume_mode == crate::diagnostics::replay_resume::Mode::Check {
+            assert!(
+                captured.is_some(),
+                "미주 잉크 범위 재생: 상태를 받아 쓰고 새 상태를 남기지 않았다.                  이어 간 자리 {resumed_at:?}, 남길 자리 {capture_position:?}"
+            );
+        }
         if let (Some(inputs), Some(point)) = (resume_inputs, captured) {
+            crate::diagnostics::perf_counters::record_endnote_extent_replay_state_kept();
             resume_store.store_only(inputs, local_sources, point);
         }
         self.endnote_extent_replay_resume.replace(resume_store);

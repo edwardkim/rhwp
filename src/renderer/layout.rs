@@ -3955,7 +3955,7 @@ pub(crate) struct ParagraphVerticalSpacing {
     pub after: f64,
 }
 
-pub(crate) use column_resume::{ColumnResume, ColumnResumePoint};
+pub(crate) use column_resume::{ColumnRestore, ColumnResume, ColumnResumePoint};
 
 pub struct LayoutEngine {
     section_column_spacing_hu: std::cell::Cell<Option<i32>>,
@@ -9080,11 +9080,22 @@ impl LayoutEngine {
         // 반복 전 준비는 위에서 이번 입력으로 다시 했다. 되돌리는 것은 반복이 항목 사이에
         // 넘기는 상태(`ColumnFlowLocals`, 엔진의 흐름 상태, 프레임, 용지 그림)뿐이다.
         // `shape_reserved` 는 반복이 읽기만 하므로 이번 입력으로 만든 것을 그대로 쓴다.
-        let first_item = match resume.as_deref().and_then(|resume| resume.restore) {
-            Some(point) => {
-                self.copy_flow_state_from(&point.engine);
-                tree.clone_from(&point.frame);
-                paper_images.clone_from(&point.paper_images);
+        let first_item = match resume
+            .as_deref_mut()
+            .and_then(|resume| resume.restore.take())
+        {
+            Some(restore) => {
+                // 필드를 더하면 여기서 컴파일이 멈춘다.
+                let ColumnResumePoint {
+                    item_ordinal: restored_at,
+                    engine,
+                    frame,
+                    paper_images: restored_paper_images,
+                    locals,
+                } = restore.into_point();
+                self.copy_flow_state_from(&engine);
+                *tree = frame;
+                *paper_images = restored_paper_images;
                 // 미주 소유자에서 온 두 표는 이번 재생의 입력이다. 되돌린 뒤 다시 넣는다.
                 let endnote_note_first_paras = hcursor.endnote_note_first_paras.clone();
                 let endnote_tail_leading_hu = hcursor.endnote_tail_leading_hu.clone();
@@ -9113,10 +9124,10 @@ impl LayoutEngine {
                     prev_item_first_child,
                     last_endnote_para_top,
                     prev_item_ink_bottom_y,
-                } = point.locals.clone();
+                } = locals;
                 hcursor.endnote_note_first_paras = endnote_note_first_paras;
                 hcursor.endnote_tail_leading_hu = endnote_tail_leading_hu;
-                point.item_ordinal
+                restored_at
             }
             None => 0,
         };
