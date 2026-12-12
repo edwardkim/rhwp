@@ -74,9 +74,15 @@ pub(super) fn prepare(
                     && matches!(p.common.text_wrap, TextWrap::TopAndBottom)
                     && matches!(p.common.vert_rel_to, VertRelTo::Para) =>
             {
+                // 음수 오프셋으로 문단 위끝 위에 걸친 그림은 위끝 아래로 들어온 몫만 민다
+                // (한/글 저장 줄 vpos = 오프셋 + 높이, `topbottom_picture_overhang_above_para_px`).
                 topbottom_pushdown_height(&p.common, dpi).map(|height| {
-                    height - hwpunit_to_px(p.common.height as i32, dpi)
+                    (height - hwpunit_to_px(p.common.height as i32, dpi)
                         + crate::renderer::composer::captioned_picture_height_px(p, dpi)
+                        - crate::renderer::float_placement::topbottom_picture_overhang_above_para_px(
+                            &p.common, dpi,
+                        ))
+                    .max(0.0)
                 })
             }
             Control::Shape(s)

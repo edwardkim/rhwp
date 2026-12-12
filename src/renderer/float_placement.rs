@@ -3040,6 +3040,35 @@ pub(crate) fn body_para_topbottom_vertical_offset_hu(common: &CommonObjAttr) -> 
     }
 }
 
+/// 문단 기준 위쪽 정렬 자리차지(TopAndBottom) 그림이 음수 세로 오프셋으로 **문단 위끝보다
+/// 위**로 올라간 몫(px). 한/글은 그 몫을 앞 흐름(쪽 위 여백 등) 위에 겹쳐 그리고, 본문 흐름은
+/// 문단 위끝 아래로 들어온 띠(`오프셋 + 높이 + 아래 여백`)만큼만 민다. 2026-12 산업통상부
+/// 보도자료 머리 배너(국민예산 BI):
+///
+/// ```text
+///   198608525 문단 0  그림 오프셋 −5668 · 높이 6074 → 같은 문단 저장 줄 vpos 406 (= −5668 + 6074)
+///   198608455 문단 0  그림 오프셋 −7085 · 높이 6877 → 띠 끝 −208, 다음 문단 vpos 300 (= 빈 줄 500 − 200)
+/// ```
+///
+/// 배치(`layout_body_picture`)가 그림 원점에 쓰는 유효 오프셋
+/// ([`body_para_topbottom_vertical_offset_hu`] — 쪽 영역 안으로 제한된 그림은 0)을 그대로 쓴다.
+/// 그 밖의 정렬·글자처럼 취급 그림은 0 이다.
+pub(crate) fn topbottom_picture_overhang_above_para_px(common: &CommonObjAttr, dpi: f64) -> f64 {
+    if common.treat_as_char
+        || !matches!(common.vert_rel_to, VertRelTo::Para)
+        || !matches!(common.text_wrap, TextWrap::TopAndBottom)
+        || !matches!(common.vert_align, VertAlign::Top | VertAlign::Inside)
+    {
+        return 0.0;
+    }
+    let offset = body_para_topbottom_vertical_offset_hu(common);
+    if offset >= 0 {
+        0.0
+    } else {
+        hwpunit_to_px(offset.saturating_neg(), dpi)
+    }
+}
+
 /// 위쪽 정렬 자리차지 도형의 잉크는 바깥 상자의 위 여백 안쪽에서 시작한다.
 /// 조판의 점유 높이와 실제 도형·후속 본문 배치가 같은 값을 소비한다.
 pub(crate) fn topbottom_shape_top_margin_hu(common: &CommonObjAttr) -> i32 {
