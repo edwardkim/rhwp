@@ -9,6 +9,7 @@
 
 mod accent_outline;
 mod advance_contract;
+mod arrow_head_outline;
 pub mod ast;
 mod box_types;
 mod brace_outline;
