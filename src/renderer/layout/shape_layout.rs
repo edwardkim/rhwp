@@ -1298,6 +1298,20 @@ impl LayoutEngine {
         if let Some(saved_height) = overlay_textbox::saved_line_box_height(shape, self.dpi) {
             shape_h = shape_h.max(saved_height);
         }
+        // 도형의 표시 높이는 조판 높이와 같은 정의(`flow_height_hu`: 저장 프레임과 개체
+        // 요소 현재 높이 중 큰 값)를 쓴다. 한/글은 현재 높이가 프레임보다 큰 부동 도형을
+        // 현재 높이로 그린다(울산교육 행정서비스헌장 1쪽: 프레임 63302HU · 현재 63854HU
+        // 둥근 사각형, 한/글 바닥 테두리 7px 아래). 절대 크기 기준에서만 HU 값을 비교한다.
+        // 글자처럼 취급한 도형은 줄 상자·글상자 내용이 높이를 소유하므로 제외한다
+        // (3-11월 실전 통합 2쪽 TAC 글상자: 현재 8478HU 보다 작은 저장 줄 상자로 그린다).
+        if !common.treat_as_char
+            && matches!(
+                common.height_criterion,
+                crate::model::shape::SizeCriterion::Absolute
+            )
+        {
+            shape_h = shape_h.max(hwpunit_to_px(shape.flow_height_hu(), self.dpi));
+        }
 
         if shape
             .drawing()
