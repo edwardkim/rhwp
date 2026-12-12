@@ -1,0 +1,58 @@
+{
+  "vendor_and_lock_blobs": {
+    "vendor": "e4d530bf15c5ba159e7dc16f35c531566d7f26e7",
+    "Cargo.lock": "5bb34eaa7c4afcdea162e29eb1c9ab694f3d9998"
+  },
+  "comparisons": [
+    {
+      "side": "base",
+      "tested_sha": "c298dce81c73db2b7385651ffe2faee9d37acaa9",
+      "fresh_sha": "affde1d04fe65724f6ed8e524e2b35a7ffffd3b6",
+      "artifacts": [
+        {
+          "path": "rhwp",
+          "tested_sha256": "6776ecbaa4e4ef9d137a064c736ac9170291e29e91e22b7e015b92e0b748a8b7",
+          "fresh_sha256": "6776ecbaa4e4ef9d137a064c736ac9170291e29e91e22b7e015b92e0b748a8b7",
+          "changed_vendor_source_path_literals": 0
+        },
+        {
+          "path": "pkg/rhwp.js",
+          "tested_sha256": "e5728a946cd90b6767c91821f2f0dad5d28c274879562cf16c1d6899f8ef61b2",
+          "fresh_sha256": "e5728a946cd90b6767c91821f2f0dad5d28c274879562cf16c1d6899f8ef61b2",
+          "changed_vendor_source_path_literals": 0
+        },
+        {
+          "path": "pkg/rhwp_bg.wasm",
+          "tested_sha256": "f00bdac909e1d14662ef820255e790ba517f3ec425e925934f010f124bd347b8",
+          "fresh_sha256": "d43e57efaaf761a430faa75624a2f7457169143a7d92530af4c692ee5289b9d6",
+          "changed_vendor_source_path_literals": 22
+        }
+      ]
+    },
+    {
+      "side": "candidate",
+      "tested_sha": "e243eb6772db9116796171047d9f618254d9a812",
+      "fresh_sha": "4a1fa05336faaa012e16c7af7e5b807eac1919b0",
+      "artifacts": [
+        {
+          "path": "rhwp",
+          "tested_sha256": "edf10493fe78eb7b4fdeab163ec7f2897cfaa3a273d7fb0c7bf603e3a58cf48f",
+          "fresh_sha256": "edf10493fe78eb7b4fdeab163ec7f2897cfaa3a273d7fb0c7bf603e3a58cf48f",
+          "changed_vendor_source_path_literals": 0
+        },
+        {
+          "path": "pkg/rhwp.js",
+          "tested_sha256": "e5728a946cd90b6767c91821f2f0dad5d28c274879562cf16c1d6899f8ef61b2",
+          "fresh_sha256": "e5728a946cd90b6767c91821f2f0dad5d28c274879562cf16c1d6899f8ef61b2",
+          "changed_vendor_source_path_literals": 0
+        },
+        {
+          "path": "pkg/rhwp_bg.wasm",
+          "tested_sha256": "fe013b1632842c41ea0a48d22031853c8db320f6def2671857d068b8414431e8",
+          "fresh_sha256": "fe013b1632842c41ea0a48d22031853c8db320f6def2671857d068b8414431e8",
+          "changed_vendor_source_path_literals": 0
+        }
+      ]
+    }
+  ]
+}
