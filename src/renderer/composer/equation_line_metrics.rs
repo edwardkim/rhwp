@@ -284,6 +284,32 @@ fn try_refresh_rows<S: crate::storage::Storage>(
             });
         let stale_single_equation_row =
             saved_equation_owns_line && new_logical_height != para.line_segs[0].line_height;
+        // 원문 글자와 수식이 함께 쓰는 정상 저장 줄에서는 수식 글리프의
+        // 자연 높이가 작아져도 호스트 줄의 전진을 줄일 근거가 되지 않는다.
+        // 실제 점유가 커지거나 편집으로 줄을 다시 짜면 새 합집합을 사용한다.
+        if changed
+            && !regenerated
+            && has_equation
+            && !has_form
+            && text_height > 0
+            && new_ascent <= line.baseline_distance
+            && new_descent <= line.line_height.saturating_sub(line.baseline_distance)
+            && para.line_segs.get(line_index).is_some_and(|source| {
+                let style = styles.para_styles.get(usize::from(para.para_shape_id));
+                crate::renderer::stored_line_ladder::inline_equations_explain_row(
+                    para,
+                    source,
+                    hwpunit_to_px(text_height, dpi),
+                    style.map_or(crate::model::style::LineSpacingType::Percent, |s| {
+                        s.line_spacing_type
+                    }),
+                    style.map_or(160.0, |s| s.line_spacing),
+                    dpi,
+                )
+            })
+        {
+            continue;
+        }
         // 저장 줄이 이 개체 합집합에서 나온 경우만 메트릭을 다시 발행한다.
         // 별도 줄 높이·수직 정렬 계약을 실제 상자의 대용으로 덮어쓰지 않는다.
         if (changed
