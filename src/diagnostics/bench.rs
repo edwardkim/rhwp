@@ -7,8 +7,10 @@
 //! 동일 빌드에서의 **상대 비교·재현용 지표**로 해석한다(한컴 등 외부 기준 아님).
 //!
 //! 사용법:
-//!   rhwp bench <파일...> [-n 반복수] [--tsv 출력.tsv]
-//!   rhwp bench --batch <폴더> [-n 반복수] [--tsv 출력.tsv]
+//!   rhwp bench <파일...> [-n 반복수] [--stages] [--tsv 출력.tsv]
+//!   rhwp bench --batch <폴더> [-n 반복수] [--stages] [--tsv 출력.tsv]
+
+mod stages;
 
 use std::fs;
 use std::time::Instant;
@@ -26,6 +28,7 @@ struct Row {
     layout_ms: f64,
     render_ms: f64,
     serialize_ms: f64,
+    stages: Option<stages::Stages>,
 }
 
 fn median(mut v: Vec<f64>) -> f64 {
@@ -52,6 +55,7 @@ pub fn run(args: &[String]) -> i32 {
     let mut batch: Option<String> = None;
     let mut iters = 3usize;
     let mut tsv: Option<String> = None;
+    let mut extended = false;
 
     let mut i = 0;
     while i < args.len() {
@@ -82,6 +86,7 @@ pub fn run(args: &[String]) -> i32 {
                     }
                 }
             }
+            "--stages" => extended = true,
             "--tsv" => {
                 i += 1;
                 let Some(value) = args.get(i) else {
@@ -100,7 +105,7 @@ pub fn run(args: &[String]) -> i32 {
             other if other.starts_with('-') => {
                 eprintln!("오류: 알 수 없는 옵션입니다 - {other}");
                 eprintln!(
-                    "사용법: rhwp bench <파일...> | --batch <폴더> [-n 반복수] [--tsv 출력.tsv]"
+                    "사용법: rhwp bench <파일...> | --batch <폴더> [-n 반복수] [--stages] [--tsv 출력.tsv]"
                 );
                 return super::EXIT_USAGE;
             }
@@ -117,7 +122,9 @@ pub fn run(args: &[String]) -> i32 {
         files.sort();
     }
     if files.is_empty() {
-        eprintln!("사용법: rhwp bench <파일...> | --batch <폴더> [-n 반복수] [--tsv 출력.tsv]");
+        eprintln!(
+            "사용법: rhwp bench <파일...> | --batch <폴더> [-n 반복수] [--stages] [--tsv 출력.tsv]"
+        );
         return super::EXIT_USAGE;
     }
     if iters == 0 {
@@ -127,7 +134,7 @@ pub fn run(args: &[String]) -> i32 {
     let mut rows: Vec<Row> = Vec::new();
     let mut failures = 0usize;
     for f in &files {
-        match bench_one(f, iters) {
+        match bench_one(f, iters, extended) {
             Ok(r) => rows.push(r),
             Err(e) => {
                 eprintln!("  {f}: 실패 — {e}");
@@ -169,6 +176,20 @@ pub fn run(args: &[String]) -> i32 {
         println!("=== bench: 단계별 처리 성능 (median of {iters}회, 워밍업 1회) ===");
         println!("주의: 절대 수치는 측정 머신·빌드 의존. 동일 환경 상대·재현 지표로 해석.");
         print_table(&rows);
+        if extended {
+            println!("\n추가 측정 (단계별 중앙값, 기존 total과 TSV에서 제외)");
+            for row in &rows {
+                if let Some(stages) = &row.stages {
+                    println!("{}", row.name);
+                    for (name, timing) in stages.iter() {
+                        match timing {
+                            Ok(ms) => println!("  {name:<12} {ms:.6}ms"),
+                            Err(reason) => println!("  {name:<12} 미측정 ({reason:?})"),
+                        }
+                    }
+                }
+            }
+        }
     }
     if let Some(path) = tsv_written {
         println!("\nTSV: {path}");
@@ -191,7 +212,7 @@ fn collect_samples(dir: &std::path::Path, acc: &mut Vec<String>) -> std::io::Res
     Ok(())
 }
 
-fn bench_one(path: &str, iters: usize) -> Result<Row, String> {
+fn bench_one(path: &str, iters: usize, extended: bool) -> Result<Row, String> {
     let data = fs::read(path).map_err(|e| e.to_string())?;
     let size_kb = data.len() as f64 / 1024.0;
 
@@ -245,6 +266,10 @@ fn bench_one(path: &str, iters: usize) -> Result<Row, String> {
         layout_ms,
         render_ms: median(render_v),
         serialize_ms: median(ser_v),
+        stages: extended
+            .then(|| stages::measure(&data, iters))
+            .transpose()
+            .map_err(|error| error.to_string())?,
     })
 }
 
