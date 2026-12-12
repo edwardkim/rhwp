@@ -890,9 +890,15 @@ fn parse_numbering(data: &[u8]) -> Result<Numbering, DocInfoError> {
     // 시작 번호
     numbering.start_number = r.read_u16().unwrap_or(1);
 
-    // 수준별 시작번호 (5.0.2.5 이상, 7회 반복)
-    for level in 0..7 {
-        numbering.level_start_numbers[level] = r.read_u32().unwrap_or(1);
+    // 수준별 시작번호 (5.0.2.5 이상, 7회 반복).
+    // 5.0.2.5 미만 레코드는 시작 번호에서 끝난다. 한/글은 그 시작 번호를 1수준 시작번호로 쓰고
+    // 나머지 수준은 1부터 센다 (#10073).
+    if r.remaining() >= 4 {
+        for level in 0..7 {
+            numbering.level_start_numbers[level] = r.read_u32().unwrap_or(1);
+        }
+    } else if numbering.start_number > 0 {
+        numbering.level_start_numbers[0] = u32::from(numbering.start_number);
     }
 
     // 한/글 5.1 이상은 8~10수준을 같은 꼴(머리 정보·형식 문자열 3회, 시작 번호 3회)로 덧붙인다.
