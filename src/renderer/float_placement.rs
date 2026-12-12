@@ -5812,9 +5812,10 @@ pub(crate) fn stored_table_column_origin(
     }
 }
 
-/// 단을 여는 host 에서 저장 줄이 자리차지 표 상자 바로 아래에 있고 그 줄에 글자처럼 취급한 표가
-/// 있으면, 그 줄의 단 원점 기준 위끝(HU)을 돌려준다. 줄은 표 상자의 바깥 아래 여백까지 지난 뒤에
-/// 시작하므로 표가 전진시킨 높이가 아니라 이 저장 위치가 줄 위끝이다.
+/// 단을 여는 host 에서 첫 저장 줄이 자리차지 표 상자 바로 아래에 있고 그 host 에 글자처럼 취급한
+/// 표가 있으면, 첫 줄의 단 원점 기준 위끝(HU)을 돌려준다. 줄은 표 상자의 바깥 아래 여백까지 지난
+/// 뒤에 시작하므로 표가 전진시킨 높이가 아니라 이 저장 위치가 줄 위끝이다. 표가 뒤 줄에 있으면
+/// 그 줄은 첫 줄 위끝에서 저장 줄 전진만큼 아래다(#10233).
 pub(crate) fn stored_inline_host_line_top_below_float(
     para: &Paragraph,
     next: Option<&Paragraph>,
@@ -5888,17 +5889,32 @@ fn stored_textless_float_box_origin(
     // 그 원점도 같은 등식의 해다(36388005: 0 + 140 + 16653 + 852 = host 17645, 다음 줄
     // 17645 + 1200 + 240 = 19085). 위 갈래가 쓰는 "다음 줄 − 상자" 는 host 줄 전진을 빼지 않아
     // 이 형상에서 1440 으로 어긋나므로 host 줄에서 상자를 뺀다.
-    let [host] = para.line_segs.as_slice() else {
-        return None;
-    };
-    if host.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0 {
+    //
+    // [#10233] host 줄이 여럿이어도 같다 — 표 상자 아래 첫 줄부터 저장 줄이 한 줄 전진씩
+    // 이어지고 다음 문단이 마지막 줄 전진 뒤에 있으면 첫 줄 위끝이 상자 바닥이다
+    // (36306566: 0 + 140 + 16653 + 852 = 첫 줄 17645, 표 줄 17645 + 1200 + 720 = 19565,
+    // 다음 문단 19565 + 17028 + 780 = 37373). 한 줄 전진만 맞추면 뒤 줄의 글자처럼 취급한
+    // 표가 아래 여백만큼 위로 온다.
+    let host_lines = para.line_segs.as_slice();
+    let last = host_lines.last()?;
+    if host_lines
+        .iter()
+        .any(|line| line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0)
+    {
         return None;
     }
+    let advance = |line: &crate::model::paragraph::LineSeg| {
+        i64::from(line.line_height) + i64::from(line.line_spacing)
+    };
+    let continuous = host_lines.windows(2).all(|pair| {
+        i64::from(pair[1].vertical_pos) == i64::from(pair[0].vertical_pos) + advance(&pair[0])
+    });
     let below_origin = i64::from(source) - frame;
-    let host_advance = i64::from(host.line_height) + i64::from(host.line_spacing);
-    (below_origin >= 0 && i64::from(next_line.vertical_pos) == i64::from(source) + host_advance)
-        .then(|| i32::try_from(below_origin).ok())
-        .flatten()
+    (below_origin >= 0
+        && continuous
+        && i64::from(next_line.vertical_pos) == i64::from(last.vertical_pos) + advance(last))
+    .then(|| i32::try_from(below_origin).ok())
+    .flatten()
 }
 
 /// A saved restart at the current paragraph's own before-margin is a page

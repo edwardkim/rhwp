@@ -17650,12 +17650,25 @@ impl LayoutEngine {
                                             .is_some_and(|line| line < owner)
                                 })
                     });
+                // [#10233] 저장 사다리가 머리 자리차지 표 상자를 host 첫 줄 위에서 닫았고
+                // (`stored_inline_host_line_top_below_float`) 이 표 줄이 그 뒤 줄이면, 앞 표는
+                // 표 줄을 공유하지 않는다. test_521 의 같은 줄 이중 가산 계약의 대상이 아니며
+                // 조판도 이 줄간격을 흐름에 싣는다 — 버리면 다음 문단이 그만큼 당겨진다
+                // (36306566 1쪽: 표 줄 ls 780HU = 10.4px).
+                let float_box_closed_above_tac_line = control_line_seg_index(para, control_index)
+                    .is_some_and(|owner| owner > 0)
+                    && crate::renderer::float_placement::stored_inline_host_line_top_below_float(
+                        para,
+                        paragraphs.get(para_index + 1),
+                    )
+                    .is_some();
                 let projected_seg = if (self.profile.get().hwp5_stored_pagination_layout()
                     || (self.profile.get().hwpx_stored_layout() && all_segs_stored))
                     && (only_invisible_before_tac
                         || continuous_stored_table_line
                         || shared_row_float_before_tac
-                        || visible_before_tac_on_earlier_lines)
+                        || visible_before_tac_on_earlier_lines
+                        || float_box_closed_above_tac_line)
                 {
                     let table_h = para.controls.get(control_index).and_then(|c| match c {
                         Control::Table(t) if t.common.height < 0x8000_0000 => {
