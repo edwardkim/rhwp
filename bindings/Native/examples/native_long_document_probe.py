@@ -41,9 +41,12 @@ def probe(library, document):
                 raise NativeCallError(result)
             return result
 
-        info = wait(worker.open_bytes(data))["info"]
+        opened = wait(worker.open_bytes(data))
+        info = opened["info"]
         del data
         report["openMs"] = (time.perf_counter_ns() - started) / 1e6
+        if "openTimingsUs" in opened:
+            report["openTimingsUs"] = opened["openTimingsUs"]
         count = report["pageCount"] = info["pageCount"]
         if count < 1:
             raise ValueError("opened document has no pages")
@@ -86,7 +89,10 @@ def probe(library, document):
             if visit == 1:
                 report["cacheAfterFirstVisit"] = command("rasterCacheStats")["stats"]
         report["cacheBeforeTrim"] = command("rasterCacheStats")["stats"]
-        report["revisitTileHits"] = report["cacheBeforeTrim"]["tileHits"] - report["cacheAfterFirstVisit"]["tileHits"]
+        first, second = report["cacheAfterFirstVisit"], report["cacheBeforeTrim"]
+        report["revisitTileHits"] = second["tileHits"] - first["tileHits"]
+        if "tileReplays" in first and "tileReplays" in second:
+            report["revisitTileReplays"] = second["tileReplays"] - first["tileReplays"]
         if report["cacheBeforeTrim"]["retainedBytes"] > cache_bytes:
             raise ValueError("cache exceeded its configured byte limit")
         command("setRasterCacheLimit", maxBytes=0)

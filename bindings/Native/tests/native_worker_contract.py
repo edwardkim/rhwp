@@ -9,6 +9,8 @@ import threading
 import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "examples"))
+import benchmark_cell_typing
+import native_long_document_probe
 from native_host import NativeCallError
 from native_worker import NativeWorker
 
@@ -494,6 +496,45 @@ def wait_with_worker_poll(worker, request_id):
     raise TimeoutError("workerPoll wait did not return the accepted request")
 
 
+def worker_open_timings_contract(library):
+    data = BASIC_TABLE.read_bytes()
+    with NativeWorker(library) as worker:
+        opened = worker.open_bytes(data)
+        # Receive the following Info first to exercise deferred completion ownership.
+        status = accepted(worker, {"op": "info"})
+        result = worker.wait(opened)
+        assert result["ok"] and result["requestId"] == opened
+        info = result["info"]
+        assert status["info"] == info
+        assert "openTimingsUs" not in status and "openTimingsUs" not in info
+        timings = result["openTimingsUs"]
+        assert set(timings) == {"parse", "styles", "recompose", "pagination", "fontPreparation"}
+        assert all(type(value) is int and value >= 0 for value in timings.values())
+
+        target = {key: info[key] for key in ("documentId", "revision")}
+        failed = worker.wait(worker.open_bytes(b"not-a-document", replace=target))
+        assert not failed["ok"] and "openTimingsUs" not in failed
+        reopened = worker.wait(worker.open_bytes(data, replace=target))
+        assert reopened["ok"] and reopened["info"]["documentId"] != target["documentId"]
+        assert set(reopened["openTimingsUs"]) == set(timings)
+        target["documentId"] = reopened["info"]["documentId"]
+        recovered = worker.wait(worker.open_recovery_bytes(data, replace=target))
+        assert recovered["ok"] and "openTimingsUs" not in recovered
+
+
+def worker_probe_contract(library):
+    fixture = APPLICATION_FORM.relative_to(benchmark_cell_typing.SAMPLES).as_posix()
+    timings = benchmark_cell_typing.measure_worker_operations(
+        library, APPLICATION_FORM.read_bytes(), benchmark_cell_typing.cell_start(fixture))
+    assert set(timings) == {"search_text", "hit_test", "recovery_autosave"}
+    assert all(isinstance(value, float) and value >= 0 for value in timings.values())
+
+    report = native_long_document_probe.probe(library, BASIC_TABLE)
+    first, second = report["cacheAfterFirstVisit"], report["cacheBeforeTrim"]
+    assert report["revisitTileHits"] == second["tileHits"] - first["tileHits"]
+    assert report["revisitTileReplays"] == second["tileReplays"] - first["tileReplays"]
+
+
 def worker_wait_contract(library):
     with NativeWorker(library, {"maxOutstanding": 1}) as worker:
         assert worker.host.call("capabilities").get("workerWait") is True
@@ -645,6 +686,8 @@ def run(library):
     buffer_quota_contract(library)
     viewport_budget_contract(library)
     worker_wait_contract(library)
+    worker_open_timings_contract(library)
+    worker_probe_contract(library)
     tiled_cancellation_contract(library)
     cell_edit_contract(library)
     cell_ime_contract(library)

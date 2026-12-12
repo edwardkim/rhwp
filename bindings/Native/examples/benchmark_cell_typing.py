@@ -1,15 +1,18 @@
 """Measure a Korean IME commit through the native ABI in two repository documents."""
 
 import argparse
-from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from hashlib import sha256
 import json
 from multiprocessing import get_context
 from pathlib import Path
 from statistics import median
+from tempfile import TemporaryDirectory
 from time import perf_counter_ns, thread_time_ns
 
-from native_host import NativeHost
+from native_host import NativeCallError, NativeHost
+from native_worker import NativeWorker
+from native_worker_file_store import NativeWorkerFileStore
 
 
 SAMPLES = Path(__file__).resolve().parents[3] / "samples"
@@ -21,22 +24,87 @@ CASES = {
 TEXT = "한글입력확인"
 
 
-def measure(library, fixture, render_patch):
+def cell_start(fixture):
+    paragraph, path = CASES[fixture]
+    return {
+        "section": 0,
+        "paragraph": paragraph,
+        "scalarOffset": 0,
+        "cellPath": [
+            {"control": control, "cell": cell, "paragraph": index}
+            for control, cell, index in path
+        ],
+    }
+
+
+def measure_worker_operations(library, data, point):
+    """Time complete requests on a fresh worker after the direct IME measurements."""
+    with NativeWorker(library) as worker, TemporaryDirectory(prefix="rhwp-recovery-") as directory:
+        def wait(request):
+            result = worker.wait(request, timeout=120)
+            if not result["ok"]:
+                raise NativeCallError(result)
+            return result
+
+        def execute(command):
+            return wait(worker.submit(command))
+
+        info = wait(worker.open_bytes(data))["info"]
+        target = {key: info[key] for key in ("documentId", "revision")}
+        execute({"op": "beginEdit", "target": target, "selection": {"anchor": point, "focus": point}})
+        outcome = execute({"op": "replace", "target": target, "text": TEXT})["outcome"]
+        target["revision"] = outcome["revision"]
+        edited = execute({"op": "info"})["info"]
+        if not edited["isDirty"] or not edited["canUndo"]:
+            raise RuntimeError("worker insertion did not create a dirty, undoable revision")
+
+        search = {"op": "searchText", "target": target,
+                  "request": {"query": TEXT, "caseSensitive": True, "maxMatches": 2}}
+        started = perf_counter_ns()
+        found = execute(search)["result"]
+        search_ms = (perf_counter_ns() - started) / 1_000_000
+        if not any(match["selection"]["anchor"] == point for match in found["matches"]):
+            raise RuntimeError("search missed the inserted cell text")
+
+        caret = execute({"op": "caretRect", "target": target,
+                         "position": outcome["selection"]["focus"]})["caret"]
+        hit_test = {"op": "hitTest", "target": target, "page": caret["page"],
+                    "x": caret["x"], "y": caret["y"] + caret["height"] / 2}
+        started = perf_counter_ns()
+        hit = execute(hit_test)["hit"]
+        hit_ms = (perf_counter_ns() - started) / 1_000_000
+        if hit["caret"]["page"] != caret["page"]:
+            raise RuntimeError("hit test returned a different page")
+
+        store = NativeWorkerFileStore(target["documentId"])
+        with ThreadPoolExecutor(max_workers=1) as io:
+            started = perf_counter_ns()
+            recovery = store.begin_recovery(target, directory, is_dirty=edited["isDirty"])
+            if recovery is None:
+                raise RuntimeError("dirty revision was skipped for recovery")
+            try:
+                recovery.receive_prepared(execute(recovery.prepare_command), worker.copy_buffer)
+                io.submit(recovery.publish).result()
+            except Exception:
+                if recovery.cancel_command is not None:
+                    execute(recovery.cancel_command)
+                recovery.cancelled()
+                raise
+            recovery.recovery_completed(execute(recovery.cancel_command))
+            recovery_ms = (perf_counter_ns() - started) / 1_000_000
+        if store.busy or execute({"op": "info"})["info"] != edited:
+            raise RuntimeError("recovery save changed the document or left a pending token")
+        return {"search_text": search_ms, "hit_test": hit_ms, "recovery_autosave": recovery_ms}
+
+
+def measure(library, fixture, render_patch, worker_operations=False):
     host = NativeHost(library)
-    handle = host.open_bytes((SAMPLES / fixture).read_bytes())
+    data = (SAMPLES / fixture).read_bytes()
+    handle = host.open_bytes(data)
     try:
         info = host.request(handle, op="info")
         revision = info["revision"]
-        paragraph, path = CASES[fixture]
-        point = {
-            "section": 0,
-            "paragraph": paragraph,
-            "scalarOffset": 0,
-            "cellPath": [
-                {"control": control, "cell": cell, "paragraph": index}
-                for control, cell, index in path
-            ],
-        }
+        point = cell_start(fixture)
         host.request(handle, op="beginEdit", expectedRevision=revision,
                      selection={"anchor": point, "focus": point})
         samples = []
@@ -74,9 +142,13 @@ def measure(library, fixture, render_patch):
         cursor = final["cursorScalar"]
         if final["text"][cursor - len(TEXT):cursor] != TEXT:
             raise RuntimeError(f"IME context did not contain the committed text at the caret in {fixture}")
-        return {"pages_at_open": info["pageCount"], "commits": samples}
     finally:
         host.call("close", handle)
+
+    result = {"pages_at_open": info["pageCount"], "commits": samples}
+    if worker_operations:
+        result["worker_ms"] = measure_worker_operations(library, data, point)
+    return result
 
 
 def main():
@@ -86,6 +158,8 @@ def main():
     parser.add_argument("--rounds", type=int, default=4, help="fresh processes per library and document")
     parser.add_argument("--render-patch", action="store_true",
                         help="also time caret lookup and copying a Native Skia RGBA patch around the caret")
+    parser.add_argument("--worker-operations", action="store_true",
+                        help="also time worker search, hit test and temporary recovery autosave")
     args = parser.parse_args()
     if args.rounds < 1:
         parser.error("--rounds must be positive")
@@ -101,7 +175,9 @@ def main():
             for label in order:
                 # Native font and layout caches have process-wide state. Give each arm a fresh process.
                 with ProcessPoolExecutor(max_workers=1, mp_context=get_context("spawn")) as worker:
-                    results[label].append(worker.submit(measure, libraries[label], fixture, args.render_patch).result())
+                    run = worker.submit(measure, libraries[label], fixture,
+                                        args.render_patch, args.worker_operations)
+                    results[label].append(run.result())
 
         report[fixture] = {}
         for label, runs in results.items():
@@ -112,6 +188,10 @@ def main():
                 "median_thread_cpu_ms": median(row["thread_cpu_ms"] for row in commits),
                 "runs": runs,
             }
+            if args.worker_operations:
+                report[fixture][label]["median_worker_ms"] = {
+                    key: median(run["worker_ms"][key] for run in runs) for key in runs[0]["worker_ms"]
+                }
             if args.render_patch:
                 report[fixture][label]["median_commit_to_pixels_ms"] = median(
                     row["commit_to_pixels_ms"] for row in commits

@@ -25,6 +25,8 @@ use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
+pub use crate::diagnostics::open_timings::NativeOpenTimings;
+
 use super::accessibility::{NativeAccessibilityRequest, NativeAccessibilitySnapshot};
 use super::clipboard::{NativeClipboardPayload, MAX_CLIPBOARD_BYTES};
 use super::commands::{
@@ -942,6 +944,9 @@ pub struct NativeRuntimeCompletion {
     pub result: Result<NativeRuntimeOutput, NativeRuntimeFailure>,
 }
 
+/// Keep completion metadata with its request without growing every queue slot by five timings.
+pub type NativeRuntimeTimedCompletion = (NativeRuntimeCompletion, Option<Box<NativeOpenTimings>>);
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum NativeRuntimeError {
     InvalidConfig,
@@ -1140,7 +1145,7 @@ struct InFlight {
 pub struct NativeRuntime {
     config: NativeRuntimeConfig,
     sender: Option<SyncSender<Request>>,
-    completions: Option<Receiver<NativeRuntimeCompletion>>,
+    completions: Option<Receiver<NativeRuntimeTimedCompletion>>,
     in_flight: HashMap<NativeRequestId, InFlight>,
     shared: Arc<Shared>,
     worker: Option<JoinHandle<()>>,
@@ -1302,6 +1307,15 @@ impl NativeRuntime {
         &mut self,
         timeout: Duration,
     ) -> Result<Option<NativeRuntimeCompletion>, NativeRuntimeError> {
+        self.recv_timeout_with_open_timings(timeout)
+            .map(|receipt| receipt.map(|(completion, _)| completion))
+    }
+
+    /// Like [`Self::recv_timeout`], including phase durations only for a successful Open.
+    pub fn recv_timeout_with_open_timings(
+        &mut self,
+        timeout: Duration,
+    ) -> Result<Option<NativeRuntimeTimedCompletion>, NativeRuntimeError> {
         let Some(receiver) = &self.completions else {
             return Err(NativeRuntimeError::Closed);
         };
@@ -1314,7 +1328,7 @@ impl NativeRuntime {
             })
         };
         match result {
-            Ok(mut completion) => {
+            Ok((mut completion, open_timings)) => {
                 if let Some(request) = self.in_flight.remove(&completion.request_id) {
                     request.reservation.release();
                     if request.render
@@ -1365,7 +1379,7 @@ impl NativeRuntime {
                         ));
                     }
                 }
-                Ok(Some(completion))
+                Ok(Some((completion, open_timings)))
             }
             Err(TryRecvError::Empty) => Ok(None),
             Err(TryRecvError::Disconnected) => {
