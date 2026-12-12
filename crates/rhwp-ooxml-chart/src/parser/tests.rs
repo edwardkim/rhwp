@@ -631,3 +631,62 @@ fn test_scatter_no_secondary_axis() {
         "scatter 시리즈는 모두 기본축(axis_group=0)",
     );
 }
+
+// --- 서식 문자열로 저장된 numLit 값 + 표시 단위 (관세청 AEO 보도자료 실측) ---
+
+/// 한컴 저장 실태 미러: `c:numLit` 의 `c:v` 에 앞뒤 공백·천 단위 쉼표가 든 문자열,
+/// 값축은 `hundredMillions` 표시 단위.
+const FORMATTED_NUMLIT_XML: &str = r#"<?xml version="1.0"?>
+<c:chartSpace xmlns:c="x" xmlns:a="y"><c:chart><c:plotArea>
+<c:barChart><c:barDir val="bar"/><c:grouping val="clustered"/>
+<c:ser><c:idx val="0"/><c:order val="0"/>
+  <c:tx><c:v>혜택</c:v></c:tx>
+  <c:cat><c:strLit><c:ptCount val="2"/>
+    <c:pt idx="0"><c:v>중소(136)</c:v></c:pt><c:pt idx="1"><c:v>대기업(86)</c:v></c:pt>
+  </c:strLit></c:cat>
+  <c:val><c:numLit><c:formatCode>General</c:formatCode><c:ptCount val="3"/>
+    <c:pt idx="0"><c:v xml:space="preserve"> 254,267,546</c:v></c:pt>
+    <c:pt idx="1"><c:v xml:space="preserve">2,619,765,727 </c:v></c:pt>
+    <c:pt idx="2"><c:v>-1,080.5</c:v></c:pt>
+  </c:numLit></c:val>
+</c:ser>
+<c:axId val="1"/><c:axId val="2"/></c:barChart>
+<c:catAx><c:axId val="1"/><c:axPos val="l"/><c:crossAx val="2"/></c:catAx>
+<c:valAx><c:axId val="2"/><c:scaling><c:orientation val="minMax"/><c:max val="500000000"/></c:scaling>
+  <c:axPos val="b"/><c:crossAx val="1"/>
+  <c:dispUnits><c:builtInUnit val="hundredMillions"/></c:dispUnits></c:valAx>
+</c:plotArea></c:chart></c:chartSpace>"#;
+
+#[test]
+fn test_parse_formatted_numlit_values() {
+    let c = parse_chart_xml(FORMATTED_NUMLIT_XML.as_bytes()).expect("parse OK");
+    assert_eq!(c.series.len(), 1);
+    assert_eq!(
+        c.series[0].values,
+        vec![254_267_546.0, 2_619_765_727.0, -1080.5]
+    );
+}
+
+#[test]
+fn test_parse_display_unit() {
+    let c = parse_chart_xml(FORMATTED_NUMLIT_XML.as_bytes()).expect("parse OK");
+    let val_ax = c
+        .axes
+        .iter()
+        .find(|a| a.kind == AxisKind::Value)
+        .expect("값축");
+    assert_eq!(val_ax.display_unit, Some(1e8));
+    assert_eq!(val_ax.maximum, Some(500_000_000.0));
+}
+
+#[test]
+fn test_parse_cached_number_grouping_only() {
+    assert_eq!(parse_cached_number(" 12.5 "), Some(12.5));
+    assert_eq!(parse_cached_number("1,234,567"), Some(1_234_567.0));
+    assert_eq!(parse_cached_number("+1,000.25"), Some(1000.25));
+    // 천 단위 묶음이 아닌 쉼표(소수 쉼표 등)는 숫자로 보지 않는다.
+    assert_eq!(parse_cached_number("1,5"), None);
+    assert_eq!(parse_cached_number("12,34,567"), None);
+    assert_eq!(parse_cached_number("abc"), None);
+    assert_eq!(parse_cached_number(""), None);
+}

@@ -288,6 +288,9 @@ pub struct OoxmlAxis {
     pub maximum: Option<f64>,
     /// 값축의 숫자 서식 (`0%` 등). 계열의 데이터 서식과 독립적이다.
     pub format_code: Option<String>,
+    /// 표시 단위 (`c:dispUnits` 의 `c:builtInUnit`/`c:custUnit`). 예: `hundredMillions` → 1e8.
+    /// 한컴은 이 축에 묶인 값(눈금·데이터 레이블)을 이 수로 나눈 값으로 그린다.
+    pub display_unit: Option<f64>,
 }
 
 /// 범례 위치 (`c:legendPos`). C1c #1882 갭③.
