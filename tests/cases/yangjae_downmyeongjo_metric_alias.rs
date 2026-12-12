@@ -1,3 +1,12 @@
+//! 관계형 검사. 양재다운명조M의 별칭과 원문 자간에 따른 글자별 전진폭 비교.
+//! 주석 갱신 2026-12-13T04:28:25+09:00. 직전 파일 커밋 2026-12-12T18:13:43+09:00 (d91bedcfeb885aec823ec53d14274ddbb52d7df0).
+//! 측정 완료일(KST) Native 2026-12-12, fresh WASM 2026-12-12.
+//! PDFium 96 DPI 인쇄 비교. 색상 경계 보정 전 2px 실루엣 raw (`silhouette_raw_match_percent`).
+//! `seoul-south-special-program-form-2026.hwpx`, 한컴 2024 Print 기준, 2024 호환.
+//! 4쪽 Native 99.88411% / fresh WASM 99.94367%.
+//! 전 9쪽 최저 Native 99.24242% / fresh WASM 99.05206%.
+//! 근거 `mydocs/pr/assets/institution-094/metrics.json` 및 같은 폴더의 `native.tsv`, `wasm.tsv`, `images/seoul-south-special-program-form-2026/`.
+//! 시각 수치는 원본의 결과다. 두 자간에서 글꼴의 한글명과 영문명에 따른 폭도 따로 비교한다.
 //! 서울남부 특별교육 운영계획서 4쪽의 두 주석은 같은 양재다운명조M에 자간만 다르다.
 //! 원본과 영문 프로그램 이름으로 측정한 각 글자의 전진을 비교한다.
 use rhwp::{
