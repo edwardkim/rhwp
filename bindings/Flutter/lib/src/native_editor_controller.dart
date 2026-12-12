@@ -44,6 +44,7 @@ class NativeEditorController extends ChangeNotifier {
     this.document, {
     this.readClipboard,
     this.writeClipboard,
+    this._requestKeyboard,
   }) : documentId = document.info?.documentId,
        editorGeneration = document.beginEditor() {
     if (documentId == null) {
@@ -53,6 +54,7 @@ class NativeEditorController extends ChangeNotifier {
   final NativeDocument document;
   final NativeClipboardReader? readClipboard;
   final NativeClipboardWriter? writeClipboard;
+  final VoidCallback? _requestKeyboard;
   final int? documentId;
   final int editorGeneration;
   int _optimisticBatches = 0;
@@ -223,6 +225,12 @@ class NativeEditorController extends ChangeNotifier {
   });
 
   Future<void> refresh() => _run(_synchronize);
+
+  /// Refreshes an externally positioned Native caret before opening input.
+  Future<void> focusTextInput() => _run(() async {
+    await _synchronize();
+    if (ready) _requestKeyboard?.call();
+  });
 
   Future<void> _readIme() async {
     final result = await document.request('imeEditContext');

@@ -215,6 +215,11 @@ class _NativeEditorViewState extends State<NativeEditorView>
       widget.document,
       readClipboard: widget.readClipboard,
       writeClipboard: widget.writeClipboard,
+      requestKeyboard: () {
+        if (!mounted) return;
+        _caretIntent();
+        _requestKeyboard();
+      },
     );
     _editor = editor;
     editor.addListener(_changed);

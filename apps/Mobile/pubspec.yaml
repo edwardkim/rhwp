@@ -1,0 +1,28 @@
+name: rhwp_mobile
+description: RHWP document editor for Android and iOS.
+version: 0.1.0+1
+publish_to: none
+
+environment:
+  sdk: '>=3.13.0 <4.0.0'
+  flutter: '>=3.47.0'
+
+dependencies:
+  crypto: ^3.0.8
+  flutter:
+    sdk: flutter
+  rhwp_native_reference:
+    path: ../../bindings/Flutter
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter
+  integration_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/rhwp-logo.webp
+    - assets/LICENSE.rhwp.txt

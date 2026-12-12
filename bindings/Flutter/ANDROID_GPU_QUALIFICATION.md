@@ -13,6 +13,10 @@ Android ABI별 Native cdylib와 owner가 모두 필요하다. 이미 빌드한 �
 `RHWP_ANDROID_JNI_LIBS`에 ABI 디렉터리가 있는 경로를 지정한다. Native·Flutter·앱 source SHA와
 실제 라이브러리·APK 해시를 함께 기록한다.
 
+[Android 빌드 안내](../../apps/Mobile/README.md#android)에 따라 빌드하면 지정된 Native 엔진을 자동으로
+준비한다. 기존 엔진 작업 사본은 `RHWP_ANDROID_CORE_SOURCE`로 지정할 수 있다. 미리 빌드한 JNI를 재사용할 때는
+라이브러리와 해당 ABI의 `.core.sha256` 파일을 함께 둔다.
+
 ```sh
 cd apps/Mobile
 tool/build-android-native.sh arm64-v8a
