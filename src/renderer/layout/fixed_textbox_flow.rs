@@ -66,6 +66,7 @@ pub(super) fn reserve_painted_bounds(
             bottom,
             owner_para,
             blocks_text: true,
+            owner_stored_origin: None,
         });
     }
 }

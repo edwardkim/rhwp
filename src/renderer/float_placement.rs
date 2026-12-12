@@ -8568,7 +8568,16 @@ impl ParagraphFloatPlacement {
         dpi: f64,
     ) -> Option<Self> {
         let char_pos = Self::text_tail_control_position(para, control_index)?;
-        Self::from_computed_host_at(char_pos, para, table, text_origin, lines, table_height, dpi)
+        Self::from_computed_host_at(
+            char_pos,
+            control_index,
+            para,
+            table,
+            text_origin,
+            lines,
+            table_height,
+            dpi,
+        )
     }
 
     /// [#7418] 표 제어문자가 글 **앞**에 있는 host 의 계산 줄 배치.
@@ -8589,7 +8598,16 @@ impl ParagraphFloatPlacement {
         dpi: f64,
     ) -> Option<Self> {
         let char_pos = Self::text_head_control_position(para, control_index)?;
-        Self::from_computed_host_at(char_pos, para, table, text_origin, lines, table_height, dpi)
+        Self::from_computed_host_at(
+            char_pos,
+            control_index,
+            para,
+            table,
+            text_origin,
+            lines,
+            table_height,
+            dpi,
+        )
     }
 
     /// 공백 호스트도 실제 재조판 줄을 점유한다. 줄이 양수 표 오프셋 안에
@@ -8614,11 +8632,22 @@ impl ParagraphFloatPlacement {
             return None;
         }
         let char_pos = *para.control_text_positions().get(control_index)?;
-        Self::from_computed_host_at(char_pos, para, table, text_origin, lines, table_height, dpi)
+        Self::from_computed_host_at(
+            char_pos,
+            control_index,
+            para,
+            table,
+            text_origin,
+            lines,
+            table_height,
+            dpi,
+        )
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn from_computed_host_at(
         char_pos: usize,
+        control_index: usize,
         para: &Paragraph,
         table: &Table,
         text_origin: f64,
@@ -8650,10 +8679,12 @@ impl ParagraphFloatPlacement {
         {
             return None;
         }
-        let anchor = lines
-            .iter()
-            .rev()
-            .find(|line| line.char_start <= char_pos)?;
+        let anchor = lines.get(Self::computed_anchor_line(
+            para,
+            control_index,
+            char_pos,
+            lines,
+        )?)?;
         if signed_hwpunit(table.common.vertical_offset) <= 0 {
             return computed_host_origin::stacked_frame(
                 para,
@@ -8691,6 +8722,34 @@ impl ParagraphFloatPlacement {
                 table_top,
                 occupied_bottom,
             })
+    }
+
+    /// 계산 줄에서 제어문 `control_index`가 놓인 줄을 고른다.
+    ///
+    /// 글자가 없는 인라인 개체 줄과 그 뒤 글줄은 같은 `char_start`를 갖는다. 제어문이
+    /// 그 시작 위치에 있고 문단 순서에서 이 위치 이후의 인라인 개체보다 앞서면, 같은
+    /// 시작 위치의 첫 줄(개체 줄)에 속한다 — 개체가 그 앞 줄을 열었기 때문이다. 그 밖에는
+    /// 위치가 시작한 마지막 줄이다. (#10183 / 36383989 pi=7: 자리차지 표 → 공백 →
+    /// 인라인 표 → 본문. 한컴 Print는 표를 문단 위끝 + 세로 오프셋 182.2px에 둔다.)
+    fn computed_anchor_line(
+        para: &Paragraph,
+        control_index: usize,
+        char_pos: usize,
+        lines: &[ParagraphHostLine],
+    ) -> Option<usize> {
+        let last = lines.iter().rposition(|line| line.char_start <= char_pos)?;
+        let start = lines[last].char_start;
+        if start != char_pos {
+            return Some(last);
+        }
+        let first = lines.iter().position(|line| line.char_start == start)?;
+        let precedes_run_objects = para
+            .controls
+            .iter()
+            .zip(para.control_text_positions())
+            .take(control_index)
+            .all(|(control, position)| !control.is_treat_as_char_object() || position < start);
+        Some(if precedes_run_objects { first } else { last })
     }
 
     /// 선행 개체의 점유 구간을 지나도록 표 상자만 전진시킨다.
