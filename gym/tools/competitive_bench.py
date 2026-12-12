@@ -19,12 +19,12 @@
 ## 사용
 
     # 1) rhwp 바이너리 빌드 (하네스의 유일한 전제)
-    cargo build --bin rhwp
+    cargo build --release --bin rhwp
     # 2) (선택) pyhwp 경쟁자 — 휴면 패키지라 six 를 수동으로 얹어야 import 된다
     python -m venv .venv && .venv/Scripts/pip install pyhwp six
     # 3) 벤치 실행 — JSON + 마크다운 리포트 동시 산출
     python gym/tools/competitive_bench.py \
-        --rhwp target/debug/rhwp --pyhwp .venv/Scripts/hwp5txt \
+        --pyhwp .venv/Scripts/hwp5txt \
         --limit 25 \
         --out-json mydocs/tech/benchmark_vs_alternatives.json \
         --out-md   mydocs/tech/benchmark_vs_alternatives.md
@@ -570,14 +570,12 @@ def export_text_verdict(rhwp: dict | None, pyhwp: dict | None) -> list[str]:
     if cmp == "tool_faster":
         lines.append(
             f"속도(동일 파일집합, 둘 다 연 HWP5): pyhwp 가 더 빨랐다"
-            f"(pyhwp {p_ms}ms vs rhwp {r_ms}ms 중앙값). rhwp 는 디버그 빌드이며 JSON "
-            f"봉투·출처 표지를 함께 낸다 — 릴리스 빌드로는 좁혀진다. 그래도 더 빠른 축은 "
-            f"그대로 적는다."
+            f"(pyhwp {p_ms}ms vs rhwp {r_ms}ms 중앙값)."
         )
     elif cmp == "ref_faster":
         lines.append(
             f"속도(동일 파일집합, 둘 다 연 HWP5): rhwp 가 더 빨랐다"
-            f"(rhwp {r_ms}ms vs pyhwp {p_ms}ms 중앙값) — 디버그 빌드임에도."
+            f"(rhwp {r_ms}ms vs pyhwp {p_ms}ms 중앙값)."
         )
     elif cmp == "tie":
         lines.append(
@@ -665,6 +663,15 @@ def verdict_lines(payload: dict) -> list[str]:
     et = tasks.get("export-text") or {}
     res = _result_index(et.get("results") if isinstance(et, dict) else [])
     lines.extend(export_text_verdict(res.get("rhwp"), res.get("pyhwp")))
+    if res.get("rhwp", {}).get("available"):
+        env = payload.get("env")
+        profile = env.get("rhwpProfile") if isinstance(env, dict) else None
+        if profile == "release":
+            lines.append("rhwp 릴리스 빌드로 측정했다.")
+        elif profile == "debug":
+            lines.append("rhwp 디버그 빌드로 측정했다.")
+        else:
+            lines.append("rhwp가 디버그 빌드인지 릴리스 빌드인지 확인할 수 없다.")
     lines.extend(soffice_verdict(res.get("soffice")))
     lines.extend(width_verdict(tasks))
     matrix = payload.get("capabilityMatrix")
@@ -801,27 +808,29 @@ def render_report(payload: dict) -> str:
     for line in payload.get("verdict", []):
         out.append(f"- {line}")
     out.append("")
-    out.append(
-        "요약: rhwp 가 **못 하는 게 없고**, 벤치한 대안 중 유일하게 크로스플랫폼 단일 "
-        "바이너리 + 에이전트-네이티브 CLI(JSON 봉투) + MCP + 검증 가능 작업 + HWPX/편집/렌더를 "
-        "한 도구로 덮는다. 경쟁자가 앞서거나 rhwp 가 못 하는 지점은 위 평결 항목에 잰 값 그대로 "
-        "적었다 — 예컨대 LibreOffice 는 (설치돼 있고 HWP5 를 열 수만 있다면) PDF 렌더·완전 편집 "
-        "UI 가 성숙하고, 속도 비교의 방향은 코퍼스·빌드 프로파일에 따라 달라질 수 있다(디버그 "
-        "빌드로 측정). 그러나 에이전트가 기본으로 집는 축 — 설치 한 방, 구조화 출력, 형식 폭, "
-        "재현 가능성 — 에서 rhwp 가 앞선다. **이 정직함이 채택 논거다.**")
+    out.append("속도는 같은 코퍼스와 빌드 프로파일에서 실행한 결과끼리 비교한다.")
     out.append("")
 
     # 재현
     out.append("## 재현")
     out.append("")
     out.append("```sh")
-    out.append("# 1) 하네스의 유일한 전제: rhwp 바이너리")
-    out.append("cargo build --bin rhwp")
+    out.append("# 1) 측정 당시의 rhwp 빌드 준비")
+    profile = env.get("rhwpProfile")
+    if profile == "release":
+        out.append("cargo build --release --bin rhwp")
+        rhwp_arg = ""
+    elif profile == "debug":
+        out.append("cargo build --bin rhwp")
+        rhwp_arg = "--rhwp target/debug/rhwp "
+    else:
+        out.append("# 측정에 사용한 실행 파일의 경로를 RHWP_BIN 환경 변수에 지정한다.")
+        rhwp_arg = '--rhwp "$RHWP_BIN" '
     out.append("# 2) (선택) pyhwp — 휴면 패키지라 six 를 수동으로 얹어야 import 된다")
     out.append("python -m venv .venv && .venv/Scripts/pip install pyhwp six")
     out.append("# 3) 벤치 실행 — 이 리포트와 옆의 JSON 을 재생성한다")
     out.append("python gym/tools/competitive_bench.py \\")
-    out.append("    --rhwp target/debug/rhwp --pyhwp .venv/Scripts/hwp5txt \\")
+    out.append(f"    {rhwp_arg}--pyhwp .venv/Scripts/hwp5txt \\")
     out.append("    --limit 25 \\")
     out.append("    --out-json mydocs/tech/benchmark_vs_alternatives.json \\")
     out.append("    --out-md   mydocs/tech/benchmark_vs_alternatives.md")
@@ -1005,14 +1014,28 @@ def probe(path: str | None, names: list[str]) -> str | None:
     return resolve_tool(path, names)
 
 
-def rhwp_profile_from_path(path: str) -> str:
-    """경로 세그먼트로 release/debug 를 가른다. 'prerelease' 에 속지 않는다."""
-    parts = [p.lower() for p in posix_rel(path).split("/") if p]
-    if "release" in parts:
-        return "release"
-    if "debug" in parts:
-        return "debug"
-    return "debug"
+def rhwp_profile_from_path(path: str, *, fallback: str = "debug") -> str:
+    """실행 파일의 직속 폴더를 본다. 기존 호출자의 기본값은 유지하고 실측은 unknown을 쓴다."""
+    parent = Path(posix_rel(path)).parent.name.lower()
+    return parent if parent in ("release", "debug") else fallback
+
+
+def resolve_rhwp(explicit: str | None) -> str | None:
+    """자동 탐색은 Cargo release 산출물만, 별도 빌드나 PATH 탐색은 명시 요청만 허용한다."""
+    if explicit is None:
+        target = os.environ.get("CARGO_TARGET_DIR") or Path(REPO_ROOT) / "target"
+        binary = Path(target) / "release" / ("rhwp.exe" if os.name == "nt" else "rhwp")
+    else:
+        found = probe(explicit, [])
+        if not found:
+            return None
+        binary = Path(found)
+    if not binary.is_file() or not os.access(binary, os.X_OK):
+        return None
+    resolved = str(binary.resolve())
+    if explicit is None and rhwp_profile_from_path(resolved, fallback="unknown") != "release":
+        return None
+    return resolved
 
 
 def write_text_lf(path, text: str) -> None:
@@ -1814,7 +1837,7 @@ def _rhwp_version(rhwp: str, cwd: str) -> str:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="rhwp 경쟁 벤치마크 하네스")
-    ap.add_argument("--rhwp", default=None, help="rhwp 바이너리 경로(기본: target/{release,debug}/rhwp)")
+    ap.add_argument("--rhwp", default=None, help="rhwp 실행 파일 경로(기본 target/release/rhwp)")
     ap.add_argument("--pyhwp", default=None, help="hwp5txt 경로(pyhwp). 없으면 자동탐지/미가용")
     ap.add_argument("--soffice", default=None, help="soffice/libreoffice 경로. 없으면 자동탐지/미가용")
     ap.add_argument("--samples", default=os.path.join(REPO_ROOT, "samples"), help="코퍼스 폴더")
@@ -1860,19 +1883,15 @@ def main(argv=None) -> int:
     cwd = REPO_ROOT
 
     # rhwp 바이너리 확정(하네스의 유일한 필수 전제)
-    rhwp = args.rhwp
+    rhwp = resolve_rhwp(args.rhwp)
     if not rhwp:
-        for cand in ("target/release/rhwp.exe", "target/release/rhwp",
-                     "target/debug/rhwp.exe", "target/debug/rhwp"):
-            if (Path(cwd) / cand).exists():
-                rhwp = str(Path(cwd) / cand)
-                break
-    rhwp = probe(rhwp, ["rhwp"])
-    if not rhwp:
-        print("오류: rhwp 바이너리를 찾을 수 없습니다. `cargo build --bin rhwp` 후 --rhwp 로 지정하세요.",
-              file=sys.stderr)
+        if args.rhwp is None:
+            print("rhwp release 실행 파일이 없습니다. `cargo build --release --bin rhwp`로 "
+                  "빌드하거나 --rhwp로 직접 지정하세요.", file=sys.stderr)
+        else:
+            print(f"--rhwp로 지정한 파일을 실행할 수 없습니다. {args.rhwp}", file=sys.stderr)
         return 2
-    rhwp_profile = rhwp_profile_from_path(rhwp)
+    rhwp_profile = rhwp_profile_from_path(rhwp, fallback="unknown")
 
     pyhwp = probe(args.pyhwp, ["hwp5txt"])
     soffice = probe(args.soffice, ["soffice", "libreoffice"])
