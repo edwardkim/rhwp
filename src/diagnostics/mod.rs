@@ -65,4 +65,5 @@ pub mod ir_field_sweep;
 pub mod layout_anomaly;
 pub mod perf_counters;
 pub mod render_geom_diff;
+pub mod replay_resume;
 pub mod text_width_probe;

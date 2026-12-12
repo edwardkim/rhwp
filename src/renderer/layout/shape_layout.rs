@@ -37,7 +37,7 @@ use super::{CellContext, CellPathEntry};
 
 /// 여러 단 걸침 개체의 원본 자리차지 높이와 실제 Square 배제 상자(HU).
 /// Square는 폭/높이만 재추정하지 않고 조판이 사용하는 ObjectPlacementFrame 결과를 소비한다.
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub(crate) struct PageSpanningFloatFrames {
     pub(crate) topbottom_heights: Vec<i32>,
     pub(crate) square_exclusions: Vec<crate::renderer::layout_frame::FrameExclusion>,
