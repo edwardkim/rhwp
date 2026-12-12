@@ -198,6 +198,24 @@ pub(in crate::renderer::typeset) fn place_with_storage<S: crate::storage::Storag
             )
         });
 
+    // 원문 줄을 보존할 때 현재 표 하나가 그 줄의 어울림 차선을 소유해야 한다.
+    let allow_opening_stored_rows = matches!(para.controls.as_slice(), [Control::Table(table)]
+        if !table.common.treat_as_char
+            && table.common.text_wrap == crate::model::shape::TextWrap::Square)
+        && (st.profile.hwp5_container() || st.profile.hwpx_container())
+        && !st.profile.session_edited()
+        && !st.current_endnote_flow
+        && st.current_zone_y_offset == 0.0
+        && !st.current_column_wrap_anchors.contains_key(&para_idx)
+        && {
+            let frame = st.inline_flow_input(0.0, true);
+            frame
+                .exclusions
+                .is_none_or(|exclusions| exclusions.is_empty())
+                && frame
+                    .visible_float_exclusions
+                    .is_none_or(|exclusions| exclusions.is_empty())
+        };
     if let Some(plan) = crate::renderer::inline_flow::plan_square_table_host(
         para,
         para_idx,
@@ -205,6 +223,7 @@ pub(in crate::renderer::typeset) fn place_with_storage<S: crate::storage::Storag
         measured_tables,
         host_col_w,
         engine.dpi,
+        allow_opening_stored_rows,
     ) {
         if let Some(origin) = super::square_host_frame::stored_host_origin(
             st,

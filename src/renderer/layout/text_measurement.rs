@@ -2214,15 +2214,18 @@ fn measure_scalar_advance<'a>(
     } else {
         letter_spacing
     };
-    // 결합 원의 획은 원점 주위에 그대로 그리고 전진은 소비하지 않는다.
-    // 한/글 2020 Print의 단독 표 표시도 셀 가운데에 폭 0으로 배치한다.
-    if cluster_len[i] == 0 || c == '\u{20DD}' {
+    // 한컴 Print는 옛한글 음절 뒤의 U+200B에도 원문 위치를 남기고 전진은
+    // 소비하지 않는다. 기호의 폭 대체나 자간을 적용하기 전에 처리한다.
+    let zero_width_source = match (cluster_len[i], c) {
+        (0, _) => Some("clusterContinuation"),
+        (_, '\u{200B}') => Some("zeroWidthSpace"),
+        // 결합 원은 원점 주위에 그린다. 단독 표시는 셀 가운데에 놓인다.
+        (_, '\u{20DD}') => Some("combiningEnclosingCircle"),
+        _ => None,
+    };
+    if let Some(width_source) = zero_width_source {
         return CharWidthDecision {
-            width_source: if cluster_len[i] == 0 {
-                "clusterContinuation"
-            } else {
-                "combiningEnclosingCircle"
-            },
+            width_source,
             measurement_character: None,
             base_width_px: 0.0,
             final_width_px: 0.0,
