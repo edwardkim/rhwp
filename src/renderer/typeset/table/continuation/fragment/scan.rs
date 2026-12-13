@@ -1002,6 +1002,33 @@ impl TypesetEngine {
             }
         }
 
+        // 저장 쪽 재시작에서 실제 컷이 닫히면 첫 셀이 선언한 빈 공간도
+        // 같은 조각의 높이에 포함한다. 다음 쪽에서 재개하는 컷은 유지한다.
+        if let Some(height) = input.prepared.source_closed_predecessor_opening_height {
+            if !is_continuation
+                && cursor_row == 0
+                && end_row == 1
+                && start_cut.is_empty()
+                && split_block_start.is_none()
+                && end_row_height_override.is_none()
+                && input.prepared.table_footnotes.is_empty()
+                && std::ptr::eq(table, row_geometry_table)
+                && table.cells[0].height == table.common.height
+                && height > consumed
+                && height <= avail_for_rows
+                && layout_engine.row_cut_ends_at_stored_page_reset(
+                    table,
+                    0,
+                    start_cut,
+                    &split_end_cut,
+                    styles,
+                )
+            {
+                consumed = height;
+                end_row_height_override = Some(height);
+            }
+        }
+
         // 내용을 완료한 행도 최종 수용한 원본 상자에 물리 잔여가 있을 수 있다.
         // 유닛과 수용 상자를 여기서 함께 확정해 emit이 빈 컷을 다음 행으로
         // 해석하면서 독립 최소를 버리지 않게 한다. 블록의 셀 순서 컷과

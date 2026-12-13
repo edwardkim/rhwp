@@ -2348,7 +2348,10 @@ pub(crate) fn native_hwp5_internal_reset_rowbreak_opening_frame(
         && !para.cell_format_vpos_dirty
         && table.common.vertical_offset == 0
         && table.caption.is_none()
-        && !table.cells[0].dirty_flag;
+        && !table.cells[0].dirty_flag
+        && table.cells[0].paragraphs.iter().all(|paragraph| {
+            !paragraph.stored_text_partition_is_dirty() && !paragraph.cell_format_vpos_dirty
+        });
 
     // [#7203] 앵커의 **저장 줄** vpos 가 아니라 **문단 상자 top** 에 건다.
     //

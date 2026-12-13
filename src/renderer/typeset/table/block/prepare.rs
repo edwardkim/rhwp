@@ -2177,10 +2177,12 @@ impl TypesetEngine {
         } else {
             ft.host_spacing.spacing_after_only
         };
+        let source_closed_predecessor_opening_height =
+            legacy_source_frame.and_then(|frame| frame.declared_height);
         let source_text_first_frame_height = source_text_frame_top
             .filter(|_| st.profile.hwp5_stored_pagination_layout())
             .map(|_| hwpunit_to_px(table.common.height as i32, self.dpi))
-            .or_else(|| legacy_source_frame.and_then(|frame| frame.declared_height));
+            .or(source_closed_predecessor_opening_height);
         let prepared = BlockTableContinuationPreparedState {
             relocated_picture_caption_rows,
             relocated_picture_successor,
@@ -2202,6 +2204,7 @@ impl TypesetEngine {
             // 그 포맷의 첫 물리 상자는 saved_single_cell_opening_frame_cut이
             // 종료 줄·패딩과 선언 상자를 독립적으로 인증한 경로에서 예약한다.
             source_text_first_frame_height,
+            source_closed_predecessor_opening_height,
             source_row_frames,
             rowspan_touched,
             cut_row_heights: cut_row_h,

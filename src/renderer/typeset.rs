@@ -8802,6 +8802,7 @@ mod tests {
             host_placement: None,
             empty_opening_row_frame: None,
             source_text_first_frame_height: None,
+            source_closed_predecessor_opening_height: None,
             source_terminal_suffix_start: None,
             source_row_frames: None,
             relocated_picture_caption_rows: None,
