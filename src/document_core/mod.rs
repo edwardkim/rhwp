@@ -247,6 +247,35 @@ enum PrintSolidFillPrefix {
     FirstFillOn(u32),
 }
 
+/// 마지막 전체 무효화 이후 내용이 달라질 수 있는 쪽만 별도로 기록한다.
+/// 캐시에서 트리가 축출돼도 이전 쪽의 래스터가 유효할 수 있어 슬롯과 수명을 분리한다.
+#[derive(Default)]
+struct PageGenerations {
+    sequence: u64,
+    baseline: u64,
+    changed: HashMap<u32, u64>,
+}
+
+impl PageGenerations {
+    fn advance(&mut self) -> u64 {
+        self.sequence = self
+            .sequence
+            .checked_add(1)
+            .expect("page generation exhausted");
+        self.sequence
+    }
+
+    fn invalidate_all(&mut self) {
+        self.baseline = self.advance();
+        self.changed.clear();
+    }
+
+    fn invalidate_page(&mut self, page: u32) {
+        let generation = self.advance();
+        self.changed.insert(page, generation);
+    }
+}
+
 /// HWP 문서 핵심 도메인 모델
 ///
 /// 문서 데이터, 레이아웃 상태, 설정, 캐시를 포함한다.
@@ -335,6 +364,7 @@ pub struct DocumentCore {
     pub(crate) deferred_pagination_descriptor: Option<DeferredPaginationDescriptor>,
     /// [#2424] 공개 pagination과 분리된 shadow continuation job.
     pub(crate) pending_pagination_job: Option<PendingPaginationJob>,
+    page_generations: RefCell<PageGenerations>,
     /// 페이지별 렌더 트리 캐시 (지연 구축, 부분 무효화)
     pub(crate) page_tree_cache: RefCell<Vec<Option<Arc<PageRenderTree>>>>,
     /// 화면에 조판부호나 그림 자리표시자가 있을 때만 편집 표시 없는 마지막 한 쪽을 보존한다.
@@ -484,6 +514,18 @@ impl DocumentCore {
             .map(|pr| pr.pages.len() as u32)
             .sum::<u32>()
             .max(1)
+    }
+
+    /// 같은 코어의 화면 쪽을 다시 그려야 하는지 판정하는 세대다.
+    /// 쪽 이동 등 영향 범위가 불확실하면 모든 쪽이 전진한다. 조회는 쪽을 만들지
+    /// 않으며 유효한 쪽 번호, 문서 세션과 글꼴 세대는 호출자가 별도로 확인한다.
+    pub fn page_generation(&self, page: u32) -> u64 {
+        let generations = self.page_generations.borrow();
+        generations
+            .changed
+            .get(&page)
+            .copied()
+            .unwrap_or(generations.baseline)
     }
 
     /// 문서 정보를 JSON 문자열로 반환한다.
@@ -732,6 +774,7 @@ impl DocumentCore {
             deferred_pagination_descriptor: None,
             pending_pagination_job: None,
             viewport_layout: None,
+            page_generations: Default::default(),
             page_tree_cache: RefCell::new(Vec::new()),
             print_page_tree_cache: RefCell::new(None),
             header_footer_preview_tree_cache: RefCell::new(None),

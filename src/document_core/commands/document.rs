@@ -199,6 +199,10 @@ impl DocumentCore {
     pub fn load_bytes(&mut self, data: &[u8], password: Option<&[u8]>) -> Result<(), HwpError> {
         let mut replacement = Self::from_bytes_inner(data, password)?;
         replacement.last_canvas_metric_ticket = self.last_canvas_metric_ticket;
+        // 같은 코어에 문서를 다시 열어도 이전 문서의 래스터 키를 재사용하지 않는다.
+        let generations = replacement.page_generations.get_mut();
+        generations.sequence = self.page_generations.get_mut().sequence;
+        generations.invalidate_all();
         *self = replacement;
         Ok(())
     }
@@ -560,6 +564,7 @@ impl DocumentCore {
             deferred_pagination_descriptor: None,
             pending_pagination_job: None,
             viewport_layout: None,
+            page_generations: Default::default(),
             page_tree_cache: RefCell::new(Vec::new()),
             print_page_tree_cache: RefCell::new(None),
             header_footer_preview_tree_cache: RefCell::new(None),

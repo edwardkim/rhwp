@@ -50,6 +50,17 @@ use std::sync::Arc;
 const MAX_EMBEDDED_FONT_BYTES: usize = 32 * 1024 * 1024;
 const MAX_EMBEDDED_FONT_BYTES_PER_PAGE: usize = 64 * 1024 * 1024;
 const FOCUSED_PAGE_REPAINT_PAD: f64 = 3.0;
+const LAYER_PROFILE_MASK: u16 = 0b11 << 5;
+
+fn layer_profile_bits(profile: RenderProfile) -> u16 {
+    let bits = match profile {
+        RenderProfile::FastPreview => 0,
+        RenderProfile::Screen => 1,
+        RenderProfile::Print => 2,
+        RenderProfile::HighQuality => 3,
+    };
+    bits << 5
+}
 
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct FocusedPageTreePatch {
@@ -2850,18 +2861,12 @@ impl DocumentCore {
         profile: RenderProfile,
         options: crate::paint::LayerJsonOptions,
     ) -> u16 {
-        let profile_bits: u16 = match profile {
-            RenderProfile::FastPreview => 0,
-            RenderProfile::Screen => 1,
-            RenderProfile::Print => 2,
-            RenderProfile::HighQuality => 3,
-        };
         u16::from(self.show_paragraph_marks)
             | (u16::from(self.show_control_codes) << 1)
             | (u16::from(self.show_transparent_borders) << 2)
             | (u16::from(self.clip_enabled) << 3)
             | (u16::from(self.debug_overlay) << 4)
-            | (profile_bits << 5)
+            | layer_profile_bits(profile)
             | (u16::from(options.omit_image_bytes) << 7)
             | (u16::from(options.omit_font_bytes) << 8)
     }
@@ -8661,6 +8666,15 @@ impl DocumentCore {
 
     /// 페이지 렌더 트리 캐시 무효화 (from_page 이상 페이지만 무효화).
     pub(crate) fn invalidate_page_tree_cache_from(&self, from_page: u32) {
+        if from_page == 0 {
+            self.page_generations.borrow_mut().invalidate_all();
+        } else {
+            let mut generations = self.page_generations.borrow_mut();
+            let generation = generations.advance();
+            generations
+                .changed
+                .extend((from_page..self.page_count()).map(|page| (page, generation)));
+        }
         let mut cache = self.page_tree_cache.borrow_mut();
         let from = from_page as usize;
         self.print_alpha_prefix
@@ -8679,7 +8693,15 @@ impl DocumentCore {
 
     /// 한 페이지의 렌더 트리와 그 파생 표현을 함께 무효화한다.
     pub(crate) fn invalidate_page_tree_cache_page(&self, page_num: u32) {
+        self.page_generations.borrow_mut().invalidate_page(page_num);
         let idx = page_num as usize;
+        // 앞쪽에 이미 채움이 있었거나 뒤쪽에서 이 쪽까지의 이력을 읽지 않았다면
+        // 뒤쪽 Print 변형을 찾을 필요도 없다. 투명 PNG의 순번은 별도로 이어진다.
+        let affects_print_suffix = match self.print_solid_fill_prefix.get() {
+            PrintSolidFillPrefix::FirstFillOn(first) => first >= page_num,
+            PrintSolidFillPrefix::NoFillBefore(next) => next > page_num,
+        } || self.print_alpha_prefix.borrow().len()
+            > idx.saturating_add(1);
         self.print_alpha_prefix
             .borrow_mut()
             .truncate(idx.saturating_add(1));
@@ -8689,9 +8711,41 @@ impl DocumentCore {
         }
         // 대표 HF tree도 페이지 숨김 상태를 포함하므로 함께 무효화한다 (#6452).
         self.header_footer_preview_tree_cache.borrow_mut().take();
-        // 한 쪽의 source fill 변경은 뒤쪽 Print 좌표에도 영향을 줄 수 있다.
-        // semantic layout은 해당 쪽만 비우고 파생 output cache는 뒤쪽도 비운다.
-        self.invalidate_layer_trees_from(idx);
+        self.invalidate_layer_trees_page(idx, affects_print_suffix);
+    }
+
+    fn invalidate_layer_trees_page(&self, page: usize, affects_print_suffix: bool) {
+        fn invalidate<T>(cache: &mut [Vec<(u16, T)>], page: usize, affects_print_suffix: bool) {
+            let Some(slots) = cache.get_mut(page..) else {
+                return;
+            };
+            let Some((current, later)) = slots.split_first_mut() else {
+                return;
+            };
+            current.clear();
+            // 앞쪽 인쇄 순서를 사용하는 Print만 뒤쪽의 좌표나 투명도에 영향을 받는다.
+            if affects_print_suffix {
+                for variants in later {
+                    variants.retain(|(key, _)| {
+                        *key & LAYER_PROFILE_MASK != layer_profile_bits(RenderProfile::Print)
+                    });
+                }
+            }
+        }
+
+        self.print_page_tree_cache
+            .borrow_mut()
+            .take_if(|(cached, _)| *cached as usize == page);
+        invalidate(
+            &mut self.layer_tree_json_cache.borrow_mut(),
+            page,
+            affects_print_suffix,
+        );
+        invalidate(
+            &mut self.page_layer_tree_cache.borrow_mut(),
+            page,
+            affects_print_suffix,
+        );
     }
 
     fn invalidate_layer_trees_from(&self, page: usize) {
@@ -8963,29 +9017,13 @@ impl DocumentCore {
             had_fill != LayerBuilder::node_has_print_solid_fill(line_node, self.hangul2024_compat)
         };
 
+        self.page_generations
+            .borrow_mut()
+            .invalidate_page(template.page_index as u32);
         if print_fill_changed {
             self.invalidate_print_solid_fill_from(template.page_index as u32);
-            self.invalidate_layer_trees_from(template.page_index);
-        } else {
-            // 화면 트리에만 직접 반영한 셀 문구를 다음 인쇄 조회에서도 다시 읽는다.
-            self.print_page_tree_cache
-                .borrow_mut()
-                .take_if(|(cached, _)| *cached as usize == template.page_index);
-            if let Some(variants) = self
-                .layer_tree_json_cache
-                .borrow_mut()
-                .get_mut(template.page_index)
-            {
-                variants.clear();
-            }
-            if let Some(variants) = self
-                .page_layer_tree_cache
-                .borrow_mut()
-                .get_mut(template.page_index)
-            {
-                variants.clear();
-            }
         }
+        self.invalidate_layer_trees_page(template.page_index, print_fill_changed);
         self.header_footer_preview_tree_cache.borrow_mut().take();
         Some(FocusedPageTreePatch {
             page_index: template.page_index as u32,
@@ -9000,6 +9038,12 @@ impl DocumentCore {
 
     /// 페이지 렌더 트리 캐시 전체 무효화.
     pub(crate) fn invalidate_page_tree_cache(&self) {
+        self.page_generations.borrow_mut().invalidate_all();
+        self.clear_render_caches();
+    }
+
+    /// 문서 내용과 화면 쪽 세대를 그대로 두고 렌더 트리와 셀 조판 캐시를 비운다.
+    pub fn clear_render_caches(&self) {
         self.page_tree_cache.borrow_mut().clear();
         self.print_page_tree_cache.borrow_mut().take();
         self.print_alpha_prefix.borrow_mut().clear();
