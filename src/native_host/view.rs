@@ -289,10 +289,17 @@ impl NativeView {
         let viewport = self.state.config.viewport;
         let scroll = self.state.scroll;
         let zoom = self.state.config.zoom;
-        self.page_bounds
+        // Layout stacks non-overlapping pages in increasing y order. Touching
+        // either viewport edge alone cannot yield a positive-area intersection.
+        let first = self
+            .page_bounds
+            .partition_point(|rect| rect.y + rect.height <= scroll.y);
+        self.page_bounds[first..]
             .iter()
+            .take_while(|rect| rect.y < scroll.y + viewport.height)
             .enumerate()
-            .filter_map(|(page, rect)| {
+            .filter_map(|(offset, rect)| {
+                let page = first + offset;
                 let left = rect.x.max(scroll.x);
                 let top = rect.y.max(scroll.y);
                 let right = (rect.x + rect.width).min(scroll.x + viewport.width);
