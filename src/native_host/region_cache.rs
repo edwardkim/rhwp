@@ -43,6 +43,8 @@ pub struct NativeRegionCacheStats {
     pub tile_hits: u64,
     pub tile_misses: u64,
     pub tile_replays: u64,
+    /// Tree visits for tile misses. A picture can supply several completed tiles.
+    pub tile_tree_replays: u64,
     pub tile_evictions: u64,
     pub tile_bypassed_oversized: u64,
 }
@@ -263,7 +265,10 @@ impl NativeRegionCache {
         key: RegionKey,
         bounds: SkiaTileBounds,
         output_bytes: usize,
-        render: impl FnOnce() -> crate::renderer::layer_renderer::LayerRenderResult<PreparedSkiaTile>,
+        render: impl FnOnce(
+            &mut Self,
+        )
+            -> crate::renderer::layer_renderer::LayerRenderResult<PreparedSkiaTile>,
     ) -> crate::renderer::layer_renderer::LayerRenderResult<PreparedSkiaTile> {
         if let Some(index) = self.entries.iter().position(|entry| {
             entry.key == key
@@ -281,7 +286,7 @@ impl NativeRegionCache {
         self.stats.tile_misses = self.stats.tile_misses.saturating_add(1);
         let bytes = bounds.retained_bytes();
         self.reserve(bytes, true, bytes as u64 + output_bytes as u64);
-        let tile = render()?;
+        let tile = render(self)?;
         self.stats.tile_replays = self.stats.tile_replays.saturating_add(1);
         if tile.retained_bytes() <= self.max_bytes {
             self.entries.push_back(RegionEntry {
@@ -454,6 +459,7 @@ impl NativeDocumentSession {
         let mut cache = self.region_cache.borrow_mut();
         cache.evict_for_allocation(plan.peak_bitmap_bytes());
         let key = RegionKey::new(self, page, scale);
+        let mut picture = None;
         let output = self
             .renderer()
             .for_shared_page(&tree)
@@ -462,8 +468,16 @@ impl NativeDocumentSession {
                 region,
                 options,
                 |bounds, replay| {
-                    cache.tile(key, bounds, plan.output_bytes(), || {
-                        replay.rasterize(bounds)
+                    cache.tile(key, bounds, plan.output_bytes(), |cache| {
+                        if picture.is_none() {
+                            cache.stats.tile_tree_replays =
+                                cache.stats.tile_tree_replays.saturating_add(1);
+                            if plan.tile_count() == 1 {
+                                return replay.rasterize(bounds);
+                            }
+                            picture = Some(replay.record(plan)?);
+                        }
+                        picture.as_ref().expect("recorded page").rasterize(bounds)
                     })
                 },
                 should_continue,
