@@ -1,5 +1,5 @@
 //! 관계형·고정형 — [#10242] 음수로 저장된 개체 요소 현재 높이(세로 뒤집힘)와 부동 도형의 표시 높이. 쪽수는 고정형.
-//! 주석 갱신: 2026-12-13 11:10 KST. 측정: 2026-12-13 09:29~09:32 KST, head 9b8a9b923d(devel 46e99245f7 위), `scripts/visual_sweep.py`
+//! 주석 갱신: 2026-12-13 14:35 KST. 측정: 2026-12-13 13:07~13:09 KST, head b42e051cd9(devel b7fffafd77 위), `scripts/visual_sweep.py`
 //! `silhouette_raw_match_percent`(색상 경계 보정 전 2px 내용 실루엣) 96 DPI, Native(release-test·native-skia)와 fresh WASM.
 //!   울산 39쪽(Print 39쪽): 1쪽 Native 100.00 / WASM 100.00, 9쪽 100.00 / 100.00, 전쪽 최저 Native 99.88 / WASM 99.91.
 //!   30098 15쪽(Print 15쪽, 회전 반례): 6쪽 99.99 / 99.99, 전쪽 최저 Native 99.72 / WASM 99.87.
