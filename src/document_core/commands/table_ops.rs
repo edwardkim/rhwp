@@ -4383,14 +4383,15 @@ impl DocumentCore {
 
         let total_pages = self.page_count() as usize;
         for page_num in 0..total_pages {
-            let tree = self.build_page_tree_cached(page_num as u32)?;
-            if let Some(result) = find_shape_bbox(
-                &tree.root,
-                section_idx,
-                parent_para_idx,
-                control_idx,
-                page_num,
-            ) {
+            if let Some(result) = self.with_page_tree_cached(page_num as u32, |tree| {
+                Ok(find_shape_bbox(
+                    &tree.root,
+                    section_idx,
+                    parent_para_idx,
+                    control_idx,
+                    page_num,
+                ))
+            })? {
                 return Ok(result);
             }
         }

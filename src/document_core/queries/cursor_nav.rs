@@ -9,6 +9,7 @@ use crate::error::HwpError;
 use crate::model::control::Control;
 use crate::model::paragraph::{LineSeg, Paragraph};
 use crate::renderer::render_tree::TextRunNode;
+use std::sync::Arc;
 
 /// 선택 영역이 문단 끝을 넘을 때 글자 끝에 더 칠하는 문단 부호 폭(px, 2.5pt).
 /// 한컴 12.30 Mac에서 10pt·20pt 글자 모두 2.5pt로 같아 글자 크기와 무관한 상수로 둔다.
@@ -2240,6 +2241,10 @@ impl DocumentCore {
                 bias: CursorBias,
                 best: &mut Option<(u8, CursorHit)>,
             ) {
+                // 같은 주소를 쓰는 머리말·꼬리말·바탕쪽 표 칸은 본문 선택에서 제외한다.
+                if node.node_type.is_page_area() {
+                    return;
+                }
                 // 양식은 평면 주소만 가지므로 같은 실제 글줄의 전체 셀 경로로 소유를 확인한다.
                 let line_context = if matches!(node.node_type, RenderNodeType::TextLine(_)) {
                     node.children.iter().find_map(|child| {
@@ -2515,26 +2520,11 @@ impl DocumentCore {
             }
         }
 
-        // ── 후보 페이지별 렌더 트리 캐시 ──
-        let mut tree_cache: Vec<(u32, crate::renderer::render_tree::PageRenderTree)> = Vec::new();
-
-        // 선택 범위에 관련된 페이지 번호 수집 (중복 제거)
+        // 본문 선택이 여러 문단에 걸치면 각 문단을 처리할 때 필요한 쪽만 추가한다.
         let lookup_para = cell_target
             .map(SelectionCellTarget::parent_para_idx)
             .unwrap_or(start_para_idx);
         let full_page_nums = self.find_pages_for_paragraph(section_idx, lookup_para)?;
-        // 끝 문단이 다른 페이지에 있을 수 있으므로 추가
-        if cell_target.is_none() && end_para_idx != start_para_idx {
-            if let Ok(end_pages) = self.find_pages_for_paragraph(section_idx, end_para_idx) {
-                for &p in &end_pages {
-                    if !full_page_nums.contains(&p) {
-                        // page_nums에 없는 페이지만 추가 (tree_cache에서 처리)
-                        let _ = p; // 아래에서 on-demand로 빌드
-                    }
-                }
-            }
-        }
-
         let page_plan = if cell_target.is_some() {
             plan_selection_pages(
                 &full_page_nums,
@@ -2551,32 +2541,23 @@ impl DocumentCore {
 
         let selection_tree = |pn| {
             if used_hints {
-                return self.build_page_tree_cached(pn);
+                return self.shared_page_tree_cached(pn);
             }
-            // 본문은 렌더·캐럿 질의가 이미 만든 유효한 트리만 재사용한다.
-            if cell_target.is_none() {
-                if let Some(tree) = self
-                    .page_tree_cache
-                    .borrow()
-                    .get(pn as usize)
-                    .and_then(Option::as_ref)
-                {
-                    return Ok(tree.clone());
-                }
+            if let Some(tree) = self
+                .page_tree_cache
+                .borrow()
+                .get(pn as usize)
+                .and_then(Option::as_ref)
+            {
+                return Ok(Arc::clone(tree));
             }
-            // 캐시가 없는 쪽은 기존 함수 로컬 수명을 유지한다. 긴 선택 범위 때문에
-            // 보이지 않는 쪽까지 shared cache에 남겨 메모리 체류를 늘리지 않는다.
-            self.build_page_tree(pn)
+            // 긴 선택에서 아직 보이지 않는 쪽까지 공유 캐시에 남기지 않는다.
+            self.build_page_tree(pn).map(Arc::new)
         };
 
-        // 주요 페이지 트리 미리 빌드
-        for &pn in &page_nums {
-            let mut tree = selection_tree(pn)?;
-            // 본문 칸이다. 같은 문단·컨트롤 번호의 머리말·꼬리말 표 칸을 잡지 않는다.
-            if cell_target.is_some() {
-                tree.root.remove_page_areas();
-            }
-            tree_cache.push((pn, tree));
+        let mut tree_cache = Vec::with_capacity(page_nums.len());
+        for pn in page_nums {
+            tree_cache.push((pn, selection_tree(pn)?));
         }
 
         // 한 line segment의 양 cursor는 반드시 같은 page tree에서 찾는다. split paragraph의

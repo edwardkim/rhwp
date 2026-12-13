@@ -2265,18 +2265,21 @@ impl DocumentCore {
         }
 
         let pages = self.find_pages_for_paragraph(section_idx, para_idx).ok()?;
+        let key = [section_idx, para_idx, control_idx];
         let mut placement = None;
         for page in pages {
-            let tree = self.build_page_tree_cached(page).ok()?;
-            let Some(node) = find(&tree.root, [section_idx, para_idx, control_idx]) else {
+            let Some(bbox) = self
+                .with_page_tree_cached(page, |tree| Ok(find(&tree.root, key).map(|node| node.bbox)))
+                .ok()?
+            else {
                 continue;
             };
             // 명령에는 쪽 번호가 없으므로 여러 쪽에 배치된 주소를 특정할 수 없다.
             if placement.is_some() {
                 return None;
             }
-            let cx = node.bbox.x + node.bbox.width / 2.0;
-            let cy = node.bbox.y + node.bbox.height / 2.0;
+            let cx = bbox.x + bbox.width / 2.0;
+            let cy = bbox.y + bbox.height / 2.0;
             let origin = (
                 crate::renderer::px_to_hwpunit(cx, self.dpi) - common.width as i32 / 2,
                 crate::renderer::px_to_hwpunit(cy, self.dpi) - common.height as i32 / 2,
