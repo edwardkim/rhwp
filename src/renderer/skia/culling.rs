@@ -42,7 +42,7 @@ pub(super) struct CullingIndex {
 }
 
 impl CullingIndex {
-    /// One bounded post-order walk per replay. No retained cache or recursion.
+    /// One bounded, iterative post-order walk per immutable replay index.
     pub fn new(root: &LayerNode, enabled: bool, screen_tile_culling: bool) -> Self {
         let mut index = Self::default();
         if !enabled {

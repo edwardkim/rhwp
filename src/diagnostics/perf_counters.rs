@@ -14,6 +14,10 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 thread_local! {
     #[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+    static THREAD_SKIA_REPLAY_INDEXES: Cell<u64> = const { Cell::new(0) };
+    #[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+    static THREAD_SKIA_CONTENT_DIGESTS: Cell<u64> = const { Cell::new(0) };
+    #[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
     static THREAD_SKIA_FAMILY_ENUMERATIONS: Cell<u64> = const { Cell::new(0) };
     #[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
     static THREAD_SKIA_FONT_SOURCE_COPIES: Cell<u64> = const { Cell::new(0) };
@@ -113,6 +117,28 @@ pub fn thread_skia_family_enumerations() -> u64 {
 #[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
 pub(crate) fn record_skia_family_enumeration() {
     THREAD_SKIA_FAMILY_ENUMERATIONS.with(|count| count.set(count.get().saturating_add(1)));
+}
+
+/// 같은 불변 쪽과 재생 모드에서 재사용할 수 있는 색인의 실제 생성 횟수.
+#[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+pub fn thread_skia_replay_indexes() -> u64 {
+    THREAD_SKIA_REPLAY_INDEXES.with(Cell::get)
+}
+
+/// 정적 그림과 글리프 키를 위해 원본을 읽어 digest를 계산한 횟수.
+#[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+pub fn thread_skia_content_digests() -> u64 {
+    THREAD_SKIA_CONTENT_DIGESTS.with(Cell::get)
+}
+
+#[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+pub(crate) fn record_skia_replay_index() {
+    THREAD_SKIA_REPLAY_INDEXES.with(|count| count.set(count.get().saturating_add(1)));
+}
+
+#[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+pub(crate) fn record_skia_content_digest() {
+    THREAD_SKIA_CONTENT_DIGESTS.with(|count| count.set(count.get().saturating_add(1)));
 }
 
 pub(crate) fn record_page_tree_copy() {
