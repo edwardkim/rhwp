@@ -138,13 +138,27 @@ pub(crate) fn resolve(xml: &[u8], chart: &mut OoxmlChart) {
                             }
                         }
                     }
+                    "bodyPr" => {
+                        let names: Vec<_> = path.iter().map(String::as_str).collect();
+                        if names.ends_with(&["catAx", "txPr", "bodyPr"]) {
+                            if let Some(axis) = axis.and_then(|i| chart.axes.get_mut(i)) {
+                                axis.east_asian_vertical =
+                                    attr("vert").as_deref() == Some("eaVert");
+                            }
+                        }
+                    }
                     "defRPr" => {
                         let names: Vec<_> = path.iter().map(String::as_str).collect();
+                        let size = attr("sz")
+                            .and_then(|value| value.parse::<f64>().ok())
+                            .filter(|size| size.is_finite() && *size > 0.0)
+                            .map(|size| size / 100.0);
                         if names.ends_with(&["legend", "txPr", "p", "pPr", "defRPr"]) {
-                            chart.legend_size_pt = attr("sz")
-                                .and_then(|value| value.parse::<f64>().ok())
-                                .filter(|size| size.is_finite() && *size > 0.0)
-                                .map(|size| size / 100.0);
+                            chart.legend_size_pt = size;
+                        } else if names.ends_with(&["catAx", "txPr", "p", "pPr", "defRPr"]) {
+                            if let Some(axis) = axis.and_then(|i| chart.axes.get_mut(i)) {
+                                axis.label_size_pt = size;
+                            }
                         }
                     }
                     "latin" => {
