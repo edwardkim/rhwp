@@ -14,7 +14,6 @@ use super::super::{
     format_number, hwpunit_to_px, px_to_hwpunit, AutoNumberCounter, NumberFormat as NumFmt,
     ShapeStyle, TabStop, TextStyle,
 };
-use super::border_rendering::{create_box_border_line_nodes, text_border_is_drawn};
 use super::terminal_tracking::terminal_tracking_for_alignment;
 use super::text_measurement::{
     compute_char_positions, estimate_text_width, estimate_text_width_exact,
@@ -40,6 +39,7 @@ pub(crate) enum ParagraphLineRange {
 }
 
 mod condense_spacing;
+mod inline_char_border;
 mod inline_table_context;
 mod justification_spacing;
 mod leading_justification;
@@ -794,14 +794,11 @@ pub(crate) fn numbering_head_text(
         None => return None,
     };
 
-    let counters = state.advance(numbering_id, level, para.numbering_restart);
-    let start_numbers = numbering.level_start_numbers;
-
-    let level_idx = (level as usize).min(crate::model::style::NUMBERING_LEVELS - 1);
-    let format_str = &numbering.level_formats[level_idx];
     // 빈 번호도 해당 수준의 본문 거리를 점유한다. 문자열 표시와 머리 기하를
     // 함께 버리면 한컴 저장본의 빈 개요 수준에서 본문이 거리만큼 당겨진다.
-    let text = expand_numbering_format(format_str, &counters, numbering, &start_numbers, level_idx);
+    let text = state.advance_and_format(numbering_id, level, para.numbering_restart, numbering);
+    let level_idx = (level as usize).min(crate::model::style::NUMBERING_LEVELS - 1);
+    let format_str = &numbering.level_formats[level_idx];
     let head = numbering.heads.get(level_idx).copied().unwrap_or_default();
     if reference_width_em.is_none() && head.attr & (1 << 2) == 0 {
         // 표40 bit2가 꺼진 번호는 실제 계수기의 자릿수나 비례 글꼴 폭을 예약하지 않는다.
@@ -896,90 +893,41 @@ pub(crate) fn assign_numbering_markers(
             }
         }
     }
-    fn visit(
-        para: &mut Paragraph,
-        styles: &ResolvedStyleSet,
-        outline_numbering_id: u16,
-        state: &mut super::NumberingState,
-    ) {
-        para.numbering_marker = match styles.para_styles.get(para.para_shape_id as usize) {
-            Some(style) if style.head_type == HeadType::Bullet => bullet_marker_text(style, styles)
-                .map_or(NumberingMarker::Absent, |(text, head)| {
-                    NumberingMarker::Text(text, head)
-                }),
-            Some(style)
-                if matches!(style.head_type, HeadType::Number | HeadType::Outline)
-                    && !super::para_is_empty_topbottom_table_anchor(para) =>
-            {
-                match numbering_head_text(para, style, styles, outline_numbering_id, state) {
-                    Some((text, head)) => NumberingMarker::Text(text, head),
-                    None => NumberingMarker::Absent,
-                }
-            }
-            _ => NumberingMarker::Absent,
-        };
-        // [#10045] 개체 캡션 문단도 본문과 한 계수기로 센다. 한/글 2020 Print: 표 캡션의 번호 문단
-        // 〈표 2-1〉·〈표 2-2〉 뒤의 본문 번호 문단이 〈표 2-3〉 이다. 캡션 목록은 저장 순서상 개체
-        // 내용(표 칸)보다 앞이다.
-        fn visit_caption(
-            caption: Option<&mut crate::model::shape::Caption>,
-            styles: &ResolvedStyleSet,
-            outline_numbering_id: u16,
-            state: &mut super::NumberingState,
-        ) {
-            if let Some(caption) = caption {
-                for caption_para in &mut caption.paragraphs {
-                    visit(caption_para, styles, outline_numbering_id, state);
-                }
-            }
-        }
-        for control in &mut para.controls {
-            match control {
-                Control::Table(table) => {
-                    visit_caption(table.caption.as_mut(), styles, outline_numbering_id, state);
-                    for cell in &mut table.cells {
-                        for cell_para in &mut cell.paragraphs {
-                            visit(cell_para, styles, outline_numbering_id, state);
-                        }
-                    }
-                }
-                Control::Picture(picture) => visit_caption(
-                    picture.caption.as_mut(),
-                    styles,
-                    outline_numbering_id,
-                    state,
-                ),
-                // 머리말·꼬리말 문단도 조판부호 자리에서 본문과 한 계수기로 센다. 한/글 12.30
-                // PDF: 첫 문단에 든 머리말의 번호·개요 문단이 1·2, 이어지는 본문이 3·4 다.
-                Control::Header(header) => {
-                    for hf_para in &mut header.paragraphs {
-                        visit(hf_para, styles, outline_numbering_id, state);
-                    }
-                }
-                Control::Footer(footer) => {
-                    for hf_para in &mut footer.paragraphs {
-                        visit(hf_para, styles, outline_numbering_id, state);
-                    }
-                }
-                Control::Shape(shape) => {
-                    let caption = match shape.as_mut() {
-                        ShapeObject::Picture(picture) => picture.caption.as_mut(),
-                        other => other
-                            .drawing_mut()
-                            .and_then(|drawing| drawing.caption.as_mut()),
-                    };
-                    visit_caption(caption, styles, outline_numbering_id, state);
-                    visit_shape(shape, styles, outline_numbering_id);
-                }
-                _ => {}
-            }
-        }
-    }
     let mut state = super::NumberingState::default();
     for section in sections {
         let outline_numbering_id = section.section_def.outline_numbering_id;
-        for para in &mut section.paragraphs {
-            visit(para, styles, outline_numbering_id, &mut state);
+        for root in &mut section.paragraphs {
+            super::numbering_flow::walk_mut(root, &mut |para| {
+                para.numbering_marker = match styles.para_styles.get(para.para_shape_id as usize) {
+                    Some(style) if style.head_type == HeadType::Bullet => {
+                        bullet_marker_text(style, styles)
+                            .map_or(NumberingMarker::Absent, |(text, head)| {
+                                NumberingMarker::Text(text, head)
+                            })
+                    }
+                    Some(style)
+                        if matches!(style.head_type, HeadType::Number | HeadType::Outline)
+                            && super::numbering_flow::counts(para) =>
+                    {
+                        match numbering_head_text(
+                            para,
+                            style,
+                            styles,
+                            outline_numbering_id,
+                            &mut state,
+                        ) {
+                            Some((text, head)) => NumberingMarker::Text(text, head),
+                            None => NumberingMarker::Absent,
+                        }
+                    }
+                    _ => NumberingMarker::Absent,
+                };
+                for control in &mut para.controls {
+                    if let Control::Shape(shape) = control {
+                        visit_shape(shape, styles, outline_numbering_id);
+                    }
+                }
+            });
         }
     }
 }
@@ -6389,6 +6337,8 @@ impl LayoutEngine {
         } else {
             0.0
         };
+        let mut borders =
+            inline_char_border::EquationBorders::for_line(para, styles, line_tac_offsets);
         for (tac_k, &(tac_pos, tac_w, tac_ci)) in tac_offsets_px.iter().enumerate() {
             if !tac_on_line(tac_k, tac_pos) {
                 continue;
@@ -6473,9 +6423,19 @@ impl LayoutEngine {
                         content_x,
                         eq_y,
                     );
+                    if let Some(borders) = &mut borders {
+                        borders.equation(
+                            tac_ci,
+                            BoundingBox::new(inline_x, row_y, tac_w, line_height),
+                        );
+                    }
                     row_inline_x[tac_row] += tac_w;
                 }
             }
+        }
+
+        if let Some(borders) = borders {
+            borders.finish(tree, line_node);
         }
 
         if defer_empty_line_control_marker
@@ -10317,6 +10277,8 @@ impl LayoutEngine {
         // 글자·참조 번호·글자 배경은 최종 글줄 원점을 소비한다.
         // 상태의 y는 개체 배치와 문단 흐름의 원점이므로 그대로 돌려준다.
         let text_y = line_node.bbox.y;
+        let mut borders =
+            inline_char_border::EquationBorders::for_line(para, styles, line_tac_offsets);
         // [#7150] 정렬·방출이 사용하는 줄별 TAC 집합에서 표 앵커를 한 번 선택한다.
         // 저장 UTF-16 줄 경계에서는 이전 줄 끝 표와 다음 줄 첫 개체가 같은 가시
         // 문자 위치에 투영된다. composed.tac_controls를 문자 구간으로 다시 나누면
@@ -11284,40 +11246,11 @@ impl LayoutEngine {
                     }
                 }
 
-                // 글자 테두리선 (텍스트 뒤에 삽입)
-                if run_border_fill_id > 0 {
-                    let bf_idx = (run_border_fill_id as usize).saturating_sub(1);
-                    if let Some(bs) = styles.border_styles.get(bf_idx) {
-                        let bx = x;
-                        let by = text_y;
-                        let bw = full_width;
-                        let bh = line_height;
-                        // borders[0]=left, [1]=right, [2]=top, [3]=bottom
-                        let border_pairs: [(f64, f64, f64, f64, usize); 4] = [
-                            (bx, by, bx, by + bh, 0),           // left
-                            (bx + bw, by, bx + bw, by + bh, 1), // right
-                            (bx, by, bx + bw, by, 2),           // top
-                            (bx, by + bh, bx + bw, by + bh, 3), // bottom
-                        ];
-                        for (lx1, ly1, lx2, ly2, bi) in border_pairs {
-                            if !text_border_is_drawn(&bs.borders[bi]) {
-                                continue;
-                            }
-                            let far_side = matches!(bi, 1 | 3);
-                            let nodes = create_box_border_line_nodes(
-                                tree,
-                                &bs.borders[bi],
-                                far_side,
-                                lx1,
-                                ly1,
-                                lx2,
-                                ly2,
-                            );
-                            for n in nodes {
-                                line_node.children.push(n);
-                            }
-                        }
-                    }
+                let bounds = BoundingBox::new(x, text_y, full_width, line_height);
+                if let Some(borders) = &mut borders {
+                    borders.push(run_border_fill_id, bounds);
+                } else if run_border_fill_id > 0 {
+                    inline_char_border::paint(tree, line_node, styles, run_border_fill_id, bounds);
                 }
 
                 x += emitted_text_width + fn_split_extra;
@@ -11446,6 +11379,12 @@ impl LayoutEngine {
                                 BoundingBox::new(x, text_y, seg_w, line_height),
                             );
                             line_node.children.push(sub_run_node);
+                        }
+                        if let Some(borders) = &mut borders {
+                            borders.push(
+                                run_border_fill_id,
+                                BoundingBox::new(x, text_y, seg_w, line_height),
+                            );
                         }
                         x += seg_w;
                         sub_char_offset += seg_char_count;
@@ -11739,6 +11678,13 @@ impl LayoutEngine {
                                 BoundingBox::new(content_x, eq_y, content_width, eq_h),
                             );
                             line_node.children.push(eq_node);
+                            if let Some(borders) = &mut borders {
+                                // 양쪽 바깥 여백을 포함한 실제 칸의 전진량과 글줄 높이다.
+                                borders.equation(
+                                    tac_ci,
+                                    BoundingBox::new(x, text_y, tac_w, line_height),
+                                );
+                            }
                             // 인라인 좌표 등록 → shape_layout에서 이 수식을 스킵
                             tree.set_inline_shape_position(
                                 section_index,
@@ -12050,6 +11996,12 @@ impl LayoutEngine {
                         );
                         line_node.children.push(sub_run_node);
                     }
+                    if let Some(borders) = &mut borders {
+                        borders.push(
+                            run_border_fill_id,
+                            BoundingBox::new(x, text_y, seg_w, line_height),
+                        );
+                    }
                     x += seg_w;
                 } else if is_last_run {
                     // 마지막 run이 tac로 끝나는 경우: 빈 TextRun으로 is_para_end 표시
@@ -12092,6 +12044,9 @@ impl LayoutEngine {
             inline_tab_cursor_render += run.text.chars().filter(|c| *c == '\t').count();
             // 필드 마커는 원문 축을 쓰므로 방출한 주석·TAC 논리 칸을 제외한다.
             char_x_map.push((char_offset - emitted_inline_slots, x));
+        }
+        if let Some(borders) = borders {
+            borders.finish(tree, line_node);
         }
         RunEmitState {
             x,

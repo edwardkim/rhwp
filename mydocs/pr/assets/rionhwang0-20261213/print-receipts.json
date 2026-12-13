@@ -1,0 +1,494 @@
+{
+  "cases": [
+    {
+      "input": "samples/issue10073/numbering-5024-start-26.hwp",
+      "input_sha256": "2fa36755ce583af85b13aa28ec643e2d99d5c8f27ba0e18252d0728d5fd1f50e",
+      "pdf": "pdf/issue10073/numbering-5024-start-26-hwp-2020.pdf",
+      "pdf_sha256": "025edaebb387c6c348f2a7b944dd21361df3d62175bfd703e29bf36d691a8f76",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "bbd43c5f-deef-4c1b-98ee-197a36bb4998",
+        "print_result": {
+          "job_id": "bbd43c5f-deef-4c1b-98ee-197a36bb4998",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 1,
+          "bytes": 12836
+        },
+        "download_result": {
+          "job_id": "bbd43c5f-deef-4c1b-98ee-197a36bb4998",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 1,
+          "size": 12836,
+          "sha256": "025edaebb387c6c348f2a7b944dd21361df3d62175bfd703e29bf36d691a8f76"
+        },
+        "request_options": {
+          "timeout_seconds": 300
+        }
+      }
+    },
+    {
+      "input": "samples/issue10149/paren-five-none-2020.hwp",
+      "input_sha256": "3e9e43e8f2c03213b1e02ca7f26b4c10d6d90a880acb80b02fa8042c03bd5b87",
+      "pdf": "pdf/issue10149/paren-five-none-2020-hwp-2020.pdf",
+      "pdf_sha256": "c380abda3f896078d2266fe426eabde4fb86a6c9423938bdc1c1c1597a4d90ca",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "a0322000-7e7c-4afb-ac5a-b46e0cf2c1d3",
+        "print_result": {
+          "job_id": "a0322000-7e7c-4afb-ac5a-b46e0cf2c1d3",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 1,
+          "bytes": 9733
+        },
+        "download_result": {
+          "job_id": "a0322000-7e7c-4afb-ac5a-b46e0cf2c1d3",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 1,
+          "size": 9733,
+          "sha256": "c380abda3f896078d2266fe426eabde4fb86a6c9423938bdc1c1c1597a4d90ca"
+        },
+        "request_options": {
+          "timeout_seconds": 300
+        }
+      }
+    },
+    {
+      "input": "samples/issue10149/paren-five-none.hwpx",
+      "input_sha256": "e0561e5f75d5a472e4160c7ca82ce6066204f535dcc8250732d04722444ede20",
+      "pdf": "pdf/issue10149/paren-five-none-hwpx-2020.pdf",
+      "pdf_sha256": "0941beba08862bae229000051b657a9f6fce6c822ce8cb07acd226689036db4c",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "559597a6-47a3-46b8-9da0-44dd49be94d5",
+        "print_result": {
+          "job_id": "559597a6-47a3-46b8-9da0-44dd49be94d5",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 1,
+          "bytes": 9733
+        },
+        "download_result": {
+          "job_id": "559597a6-47a3-46b8-9da0-44dd49be94d5",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 1,
+          "size": 9733,
+          "sha256": "0941beba08862bae229000051b657a9f6fce6c822ce8cb07acd226689036db4c"
+        },
+        "request_options": {
+          "timeout_seconds": 300
+        }
+      }
+    },
+    {
+      "input": "samples/issue10149/paren-repeat-none-2020.hwp",
+      "input_sha256": "b50d8ffa68c03f955133b84bfec8818d59083507e241022d18f24b5cf1b2b849",
+      "pdf": "pdf/issue10149/paren-repeat-none-2020-hwp-2020.pdf",
+      "pdf_sha256": "b6e2fedb0b8b40f2d21651871376bd9ecf91505d1ee6b3e34ca0524f86ebbe44",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "8dd4e211-bc93-4013-b422-34b5fe6a6b48",
+        "print_result": {
+          "job_id": "8dd4e211-bc93-4013-b422-34b5fe6a6b48",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 1,
+          "bytes": 16539
+        },
+        "download_result": {
+          "job_id": "8dd4e211-bc93-4013-b422-34b5fe6a6b48",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 1,
+          "size": 16539,
+          "sha256": "b6e2fedb0b8b40f2d21651871376bd9ecf91505d1ee6b3e34ca0524f86ebbe44"
+        },
+        "request_options": {
+          "timeout_seconds": 300
+        }
+      }
+    },
+    {
+      "input": "samples/issue10149/paren-repeat-none.hwpx",
+      "input_sha256": "9f01b1a0942435b212d0b55ac915172fbc23610a405c78ae80e396ce7cdb66fe",
+      "pdf": "pdf/issue10149/paren-repeat-none-hwpx-2020.pdf",
+      "pdf_sha256": "8e726583c97bc80fa130acfd9e2806aab0f7090ed7f32106c167eb2348a8eeab",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "5401e1ae-8233-455a-b6ca-1849baf97bfa",
+        "print_result": {
+          "job_id": "5401e1ae-8233-455a-b6ca-1849baf97bfa",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 1,
+          "bytes": 16539
+        },
+        "download_result": {
+          "job_id": "5401e1ae-8233-455a-b6ca-1849baf97bfa",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 1,
+          "size": 16539,
+          "sha256": "8e726583c97bc80fa130acfd9e2806aab0f7090ed7f32106c167eb2348a8eeab"
+        },
+        "request_options": {
+          "timeout_seconds": 300
+        }
+      }
+    },
+    {
+      "input": "samples/issue10147/vert-pair-none-2020.hwp",
+      "input_sha256": "1c63baadc9a241030f68a51094926b3adc6a67a95f297aed41fa0eef78d020bf",
+      "pdf": "pdf/issue10147/vert-pair-none-2020-hwp-2020.pdf",
+      "pdf_sha256": "b4f6ab6e4d6c17d82857a22c9fcc3fce8255c6d9d7727b4d6ccdc81750af2696",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "f01083b1-4453-4701-bd5c-fc61642bfe7c",
+        "print_result": {
+          "job_id": "f01083b1-4453-4701-bd5c-fc61642bfe7c",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 1,
+          "bytes": 12359
+        },
+        "download_result": {
+          "job_id": "f01083b1-4453-4701-bd5c-fc61642bfe7c",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 1,
+          "size": 12359,
+          "sha256": "b4f6ab6e4d6c17d82857a22c9fcc3fce8255c6d9d7727b4d6ccdc81750af2696"
+        },
+        "request_options": {
+          "timeout_seconds": 300
+        }
+      }
+    },
+    {
+      "input": "samples/issue10147/vert-pair-none.hwpx",
+      "input_sha256": "4fcc8571f171b57c5b8e86b7171d1510a9bb1f8f2365456049a8d1fd0b2534bb",
+      "pdf": "pdf/issue10147/vert-pair-none-hwpx-2020.pdf",
+      "pdf_sha256": "695fdedb6f3578d140c9e9fdb5251ca9d00ed9f60eb7ee4934ee2ac54bae1967",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "fe95a753-242c-4342-966c-64ba30b23d43",
+        "print_result": {
+          "job_id": "fe95a753-242c-4342-966c-64ba30b23d43",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 1,
+          "bytes": 12359
+        },
+        "download_result": {
+          "job_id": "fe95a753-242c-4342-966c-64ba30b23d43",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 1,
+          "size": 12359,
+          "sha256": "695fdedb6f3578d140c9e9fdb5251ca9d00ed9f60eb7ee4934ee2ac54bae1967"
+        },
+        "request_options": {
+          "timeout_seconds": 300
+        }
+      }
+    },
+    {
+      "input": "samples/issue10147/case-control.hwpx",
+      "input_sha256": "fde0eef7438a416c82e9f19f3e76503304c813102611754347027a9f9511f51a",
+      "pdf": "pdf/issue10147/case-control-hwpx-2020.pdf",
+      "pdf_sha256": "22bc3ad956eed7b3c0c51cf467bef9b9a01ead98d1759fe05d1fab0dac9102c7",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "dba2d840-fc35-43f4-8110-b04466c12b60",
+        "print_result": {
+          "job_id": "dba2d840-fc35-43f4-8110-b04466c12b60",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 1,
+          "bytes": 19880
+        },
+        "download_result": {
+          "job_id": "dba2d840-fc35-43f4-8110-b04466c12b60",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 1,
+          "size": 19880,
+          "sha256": "22bc3ad956eed7b3c0c51cf467bef9b9a01ead98d1759fe05d1fab0dac9102c7"
+        },
+        "request_options": {
+          "timeout_seconds": 300
+        }
+      }
+    },
+    {
+      "input": "samples/issue10149/paren-control.hwpx",
+      "input_sha256": "eafa00dc4d7afbe32be2018197ac51e877db7d2ce9e3bdcb56af7a34d52212a5",
+      "pdf": "pdf/issue10149/paren-control-hwpx-2020.pdf",
+      "pdf_sha256": "c6ed4e0489abbbf2a867b99348dc169f3831ae09fdfc25d1b9dbcacef72b9d3e",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "a20de679-353d-4c37-90f3-fae2945ceecc",
+        "print_result": {
+          "job_id": "a20de679-353d-4c37-90f3-fae2945ceecc",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 1,
+          "bytes": 16546
+        },
+        "download_result": {
+          "job_id": "a20de679-353d-4c37-90f3-fae2945ceecc",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 1,
+          "size": 16546,
+          "sha256": "c6ed4e0489abbbf2a867b99348dc169f3831ae09fdfc25d1b9dbcacef72b9d3e"
+        },
+        "request_options": {
+          "timeout_seconds": 300
+        }
+      }
+    },
+    {
+      "input": "samples/issue10147/repro_eq_case.hwpx",
+      "input_sha256": "f9798f68b651dceff5b68288becd6ba7703f273ef46b05622aaa377c75e8bc8c",
+      "pdf": "pdf/issue10147/repro_eq_case-hwpx-2020.pdf",
+      "pdf_sha256": "710096bc92af3827d1d00d9dd993fed2469728a77e199f3b39110870a3e2a544",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "34ae8336-9962-49e8-83fc-b50d1e34550b",
+        "print_result": {
+          "job_id": "34ae8336-9962-49e8-83fc-b50d1e34550b",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 1,
+          "bytes": 21514
+        },
+        "download_result": {
+          "job_id": "34ae8336-9962-49e8-83fc-b50d1e34550b",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 1,
+          "size": 21514,
+          "sha256": "710096bc92af3827d1d00d9dd993fed2469728a77e199f3b39110870a3e2a544"
+        },
+        "request_options": {
+          "timeout_seconds": 300
+        }
+      }
+    },
+    {
+      "input": "samples/issue10149/repro_sup_paren_gap.hwpx",
+      "input_sha256": "79f1e1dd6833f80adea924841f93b6e83ca99faa54b1bbdb435c9ec80e5c9ca5",
+      "pdf": "pdf/issue10149/repro_sup_paren_gap-hwpx-2020.pdf",
+      "pdf_sha256": "ac65dff831893d809daf4a5ac72454a5d77c2a05bb23a808c607bcb6ac3a7b81",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "c2fc0195-e9a7-4984-bb21-f38c01627baf",
+        "print_result": {
+          "job_id": "c2fc0195-e9a7-4984-bb21-f38c01627baf",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 1,
+          "bytes": 14996
+        },
+        "download_result": {
+          "job_id": "c2fc0195-e9a7-4984-bb21-f38c01627baf",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 1,
+          "size": 14996,
+          "sha256": "ac65dff831893d809daf4a5ac72454a5d77c2a05bb23a808c607bcb6ac3a7b81"
+        },
+        "request_options": {
+          "timeout_seconds": 300
+        }
+      }
+    },
+    {
+      "input": "samples/issue10149/grid-border.hwpx",
+      "input_sha256": "ba13d66a8dad10555b68107a59298cc570544092503ea12625af85fc9a26c3e4",
+      "pdf": "pdf/issue10149/grid-border-hwpx-2020.pdf",
+      "pdf_sha256": "57b366b140e121b53e994f0718dd37edbd2d327f9c4cfe470c60394ae60c5c24",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "ac0e2178-e208-49b3-a16b-32159ed88f0c",
+        "print_result": {
+          "job_id": "ac0e2178-e208-49b3-a16b-32159ed88f0c",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 1,
+          "bytes": 16783
+        },
+        "download_result": {
+          "job_id": "ac0e2178-e208-49b3-a16b-32159ed88f0c",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 1,
+          "size": 16783,
+          "sha256": "57b366b140e121b53e994f0718dd37edbd2d327f9c4cfe470c60394ae60c5c24"
+        },
+        "request_options": {
+          "timeout_seconds": 300
+        }
+      }
+    },
+    {
+      "input": "samples/issue10147/mixed-four-none.hwpx",
+      "input_sha256": "ab35ca42e5f2c077a3562ad55ba94d4b41afd0eefe307123d9966d433a46d989",
+      "pdf": "pdf/issue10147/mixed-four-none-hwpx-2020.pdf",
+      "pdf_sha256": "94cf69bd8d3da5eb993bcf533510eff7b36372c73c595d63751a8fa11a3b4d95",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "34ffdbad-08f7-455b-872e-0ce9c0dc99dd",
+        "print_result": {
+          "job_id": "34ffdbad-08f7-455b-872e-0ce9c0dc99dd",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 1,
+          "bytes": 17183
+        },
+        "download_result": {
+          "job_id": "34ffdbad-08f7-455b-872e-0ce9c0dc99dd",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 1,
+          "size": 17183,
+          "sha256": "94cf69bd8d3da5eb993bcf533510eff7b36372c73c595d63751a8fa11a3b4d95"
+        },
+        "request_options": {
+          "timeout_seconds": 300
+        }
+      }
+    },
+    {
+      "input": "samples/issue10149/grid-border-010.hwpx",
+      "input_sha256": "fea886a55f6939f0b7d6c3df6718bb4dc131c73c20c08970bdf3d82dece25cb3",
+      "pdf": "pdf/issue10149/grid-border-010-hwpx-2020.pdf",
+      "pdf_sha256": "862fc333bbb1decebae1eb65a28a8425c65e9621d488572bb9a05f3830d4bfb4",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "a60601c5-7bac-4f32-8bd6-7eb66bd17d22",
+        "print_result": {
+          "job_id": "a60601c5-7bac-4f32-8bd6-7eb66bd17d22",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 1,
+          "bytes": 16806
+        },
+        "download_result": {
+          "job_id": "a60601c5-7bac-4f32-8bd6-7eb66bd17d22",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 1,
+          "size": 16806,
+          "sha256": "862fc333bbb1decebae1eb65a28a8425c65e9621d488572bb9a05f3830d4bfb4"
+        },
+        "request_options": {
+          "timeout_seconds": 300
+        }
+      }
+    }
+  ]
+}

@@ -187,7 +187,7 @@ pub(super) fn parse_hwpx_header_with_plain_margin_units(
                     }
                     b"style" => parse_style(e, &mut doc_info),
                     b"borderFill" => {
-                        parse_border_fill(e, &mut reader, &mut doc_info)?;
+                        parse_border_fill(e, &mut reader, &mut doc_info, true)?;
                     }
                     b"tabPr" => {
                         parse_tab_def(e, &mut reader, &mut doc_info)?;
@@ -221,6 +221,10 @@ pub(super) fn parse_hwpx_header_with_plain_margin_units(
                         parse_font(e, &mut reader, &mut doc_info, current_font_group, false)?;
                     }
                     b"style" => parse_style(e, &mut doc_info),
+                    b"borderFill" => {
+                        // 자식이 없어도 다음 서식의 1-based 참조 번호를 유지한다.
+                        parse_border_fill(e, &mut reader, &mut doc_info, false)?;
+                    }
                     b"tabPr" => {
                         // 자기 닫힘 태그: 빈 TabDef만 push
                         let mut td = TabDef::default();
@@ -1643,8 +1647,14 @@ fn parse_border_fill(
     e: &quick_xml::events::BytesStart,
     reader: &mut Reader<&[u8]>,
     doc_info: &mut DocInfo,
+    has_children: bool,
 ) -> Result<(), HwpxError> {
+    // OWPML BorderFillType은 각 변을 생략할 수 있다. 한컴 저장본에서
+    // 생략한 변은 검정 실선 0.12 mm이고, 명시한 NONE은 선 없음이다.
     let mut bf = BorderFill::default();
+    for edge in &mut bf.borders {
+        edge.width = 1;
+    }
     for attr in e.attributes().flatten() {
         match attr.key.as_ref().as_bytes() {
             b"centerLine" => {
@@ -1672,7 +1682,7 @@ fn parse_border_fill(
         }
     }
 
-    if !is_empty_event(e) {
+    if has_children {
         let mut buf = Vec::new();
         let mut border_idx = 0usize;
         loop {

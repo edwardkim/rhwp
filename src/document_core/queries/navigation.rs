@@ -15,9 +15,7 @@ use crate::model::control::Control;
 use crate::model::document::Document;
 use crate::model::paragraph::Paragraph;
 use crate::model::style::HeadType;
-use crate::renderer::layout::{
-    default_outline_numbering, expand_numbering_format, resolve_numbering_id, NumberingState,
-};
+use crate::renderer::layout::{default_outline_numbering, resolve_numbering_id, NumberingState};
 
 /// 표 안 표를 따라 내려갈 최대 깊이. 다른 질의(`table_extract`, `hidden_text`)와 같은 값이다.
 const MAX_NEST_DEPTH: usize = 8;
@@ -113,24 +111,14 @@ fn advance_paragraph_number(
         None => return None,
     };
 
-    let counters = numbering_state.advance(
+    let number = numbering_state.advance_and_format(
         numbering_id,
         para_shape.para_level,
         paragraph.numbering_restart,
+        numbering,
     );
     let level_index =
         (para_shape.para_level as usize).min(crate::model::style::NUMBERING_LEVELS - 1);
-    let format = &numbering.level_formats[level_index];
-    if format.is_empty() {
-        return None;
-    }
-    let number = expand_numbering_format(
-        format,
-        &counters,
-        numbering,
-        &numbering.level_start_numbers,
-        level_index,
-    );
     if number.is_empty() || para_shape.head_type != HeadType::Outline {
         return None;
     }

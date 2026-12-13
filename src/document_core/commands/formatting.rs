@@ -318,8 +318,6 @@ impl DocumentCore {
         sec_idx: usize,
         para_idx: usize,
     ) -> Result<String, HwpError> {
-        use crate::model::control::Control;
-        use crate::model::style::HeadType;
         let section = self
             .document
             .sections
@@ -341,47 +339,7 @@ impl DocumentCore {
         };
         let mut json = self.build_para_properties_json(para.para_shape_id, sec_idx);
 
-        // 번호 시작 방식 판별: numbering_id 패턴 기반
-        let ps = self.styles.para_styles.get(para.para_shape_id as usize);
-        let head_type = ps.map(|s| s.head_type).unwrap_or(HeadType::None);
-        if head_type != HeadType::None {
-            let cur_nid = ps.map(|s| s.numbering_id).unwrap_or(0);
-            // NewNumber 컨트롤 체크
-            let new_number = para.controls.iter().find_map(|c| {
-                if let Control::NewNumber(nn) = c {
-                    Some(nn.number)
-                } else {
-                    None
-                }
-            });
-            let (mode, start_num) = if let Some(num) = new_number {
-                (2, num as u32) // 새 번호 목록 시작 (NewNumber 컨트롤)
-            } else {
-                // 이전 번호 문단의 numbering_id를 역순 스캔
-                let mut prev_nid: Option<u16> = None;
-                let mut seen_before = false;
-                for pi in (0..para_idx).rev() {
-                    let pp = &section.paragraphs[pi];
-                    let pps = self.styles.para_styles.get(pp.para_shape_id as usize);
-                    let pht = pps.map(|s| s.head_type).unwrap_or(HeadType::None);
-                    if pht == HeadType::None {
-                        continue;
-                    }
-                    let pnid = pps.map(|s| s.numbering_id).unwrap_or(0);
-                    if prev_nid.is_none() {
-                        prev_nid = Some(pnid);
-                    }
-                    if pnid == cur_nid {
-                        seen_before = true;
-                        break;
-                    }
-                }
-                match (prev_nid, seen_before) {
-                    (Some(pid), _) if pid == cur_nid => (0, 1), // 앞 번호 이어
-                    (_, true) => (1, 1),                        // 이전 번호 이어
-                    _ => (2, 1),                                // 새 번호 시작
-                }
-            };
+        if let Some((mode, start_num)) = self.numbering_restart_properties(sec_idx, para_idx) {
             json.pop(); // 마지막 '}' 제거
             json.push_str(&format!(
                 ",\"numberingRestartMode\":{},\"numberingStartNum\":{}}}",
@@ -2680,45 +2638,6 @@ impl DocumentCore {
                     .ok_or_else(|| HwpError::RenderError(format!("글자 모양 변환 ID {id} 누락")))
             },
         )
-    }
-
-    /// 문단 번호 시작 방식을 설정한다.
-    /// mode: 0 = 앞 번호 목록에 이어 (기본), 1 = 이전 번호 목록에 이어, 2 = 새 번호 목록 시작
-    /// start_num: mode=2일 때 시작 번호
-    pub fn set_numbering_restart_native(
-        &mut self,
-        section_idx: usize,
-        para_idx: usize,
-        mode: u8,
-        start_num: u32,
-    ) -> Result<String, crate::error::HwpError> {
-        use crate::model::paragraph::NumberingRestart;
-
-        if section_idx >= self.document.sections.len() {
-            return Err(crate::error::HwpError::RenderError(
-                "구역 범위 초과".to_string(),
-            ));
-        }
-        if para_idx >= self.document.sections[section_idx].paragraphs.len() {
-            return Err(crate::error::HwpError::RenderError(
-                "문단 범위 초과".to_string(),
-            ));
-        }
-
-        let restart = match mode {
-            0 => None,
-            1 => Some(NumberingRestart::ContinuePrevious),
-            2 => Some(NumberingRestart::NewStart(start_num)),
-            _ => None,
-        };
-
-        self.document.sections[section_idx].paragraphs[para_idx].numbering_restart = restart;
-        self.document.sections[section_idx].raw_stream = None;
-
-        self.recompose_section(section_idx);
-        self.paginate_if_needed();
-
-        Ok(crate::document_core::helpers::json_ok())
     }
 
     /// 감추기(PageHide) 컨트롤을 현재 문단에 삽입 또는 갱신한다.

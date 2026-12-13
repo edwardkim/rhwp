@@ -1737,12 +1737,10 @@ impl DocumentCore {
                             inner_vpos = running_vpos
                                 .saturating_add(source_vpos.saturating_sub(source_positions[0]));
                         }
-                        let advance = if seg.line_height > seg.text_height && seg.text_height > 0 {
-                            // lh가 th보다 큼 = TAC 컨트롤 높이 포함 → th 기준 누적
-                            seg.text_height + seg.line_spacing
-                        } else {
-                            seg.line_height + seg.line_spacing
-                        };
+                        let advance = crate::renderer::composer::line_flow_advance_hu(
+                            seg,
+                            para.controls.is_empty(),
+                        );
                         if let Some((row_source, row_top, row_advance)) = row {
                             if !seg.is_first_segment() && source_vpos == row_source {
                                 let row_advance = row_advance.max(advance);
