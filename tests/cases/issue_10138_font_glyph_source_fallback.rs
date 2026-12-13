@@ -1,5 +1,12 @@
 //! 검사 유형: 관계형(낱 글리프 상자의 원 수식 face 사설 영역 글자와 그 대체, 원 face가 글리프를 가질 때의 불변).
-//! 주석 갱신: 2026-12-13T00:39:09+09:00, 측정 수치 추가·기준 PDF 표현 정정(관계 화살표 사례는 2026-12-12 추가).
+//! 주석 갱신 2026-12-13T19:34:14+09:00. Linux에서 글리프 보유 조건을 재현할 때 Last Resort 18.000 일반판을 쓴다.
+//! 직전 변경 2026-12-13T00:43:09+09:00, cb537c9447dd454e8cff4f65acd6bed17be57ecb.
+//! 2026-12-13 메인테이너 측정(96dpi, 2px 내용 실루엣 raw). Native / fresh WASM 순서다.
+//!   ① 공급·미공급 모두 전 1쪽 100.00% / 100.00%.
+//!   ② 미공급 59쪽 99.30% / 99.52%, 전 66쪽 최저 93.19% / 92.22%.
+//!   ② 공급 59쪽 99.83% / 99.83%, 전 66쪽 최저 98.53% / 98.53%.
+//!   전쪽 측정 근거는 mydocs/pr/assets/pr10260/target.tsv에 있다. 아래는 기여자의 별도 측정이다.
+//! 기여자 기록은 2026-12-13T00:39:09+09:00, 측정 수치 추가·기준 PDF 표현 정정(관계 화살표 사례는 2026-12-12 추가).
 //! 2026-12-13 측정 raw(2px 이웃 내용 실루엣, 96dpi), 원 수식 글꼴 없음 기준:
 //!   ① 1쪽 Native 100.00% / fresh WASM 100.00%(전 1쪽).
 //!   ② 59쪽 Native 99.50% / fresh WASM 99.37%, 전 66쪽 최저 95.04% / 96.13%(26·56·62쪽, 59쪽과 무관하며 devel과 PNG 동일).
@@ -17,7 +24,7 @@
 //! 한컴 Print와의 시각 대조는 mydocs/pr/assets/issue_10138_font_glyph_source_fallback/(%)와
 //! mydocs/pr/assets/issue_10138_relation_arrow_fallback/(화살표)의 Native·fresh WASM TSV에 있다.
 //! 원 face는 독점 글꼴이라 싣지 않는다. 공개 fixture의 cmap으로 공급 조건을 만든다:
-//!   LastResortHE(U+E042·E058·E059·E05A·F8FF 포함) = 원 face가 글리프를 가짐, 또는 같은 코드를 다른 뜻으로 쓰는 다른 face.
+//!   Last Resort(U+E042·E058·E059·E05A·F8FF 포함) = 원 face가 글리프를 가짐, 또는 같은 코드를 다른 뜻으로 쓰는 다른 face.
 //!   RHWPExactKerningSmoke(위 코드와 % 없음) = 원 face가 있지만 그 글리프가 없음.
 //!   RHWPEquationCJKRegular(% 포함, U+E042 없음) = 공개 수식 글꼴.
 //! Native 검사는 HyhwpEQ가 시스템에 설치되지 않은 환경을 전제로 하고, 설치돼 있으면 그 사실로 실패한다.
@@ -48,7 +55,7 @@ fn arrow_ink(glyph: char) -> [f64; 4] {
         .map(|(_, ink)| *ink)
         .unwrap()
 }
-const LAST_RESORT: &[u8] = include_bytes!("../fixtures/fonts/last-resort/LastResortHE-Regular.ttf");
+const LAST_RESORT: &[u8] = include_bytes!("../fixtures/fonts/last-resort/LastResort-Regular.ttf");
 
 fn core() -> DocumentCore {
     open(INPUT)
@@ -369,7 +376,7 @@ mod native {
     const SOURCE_WITHOUT_GLYPH: &[u8] =
         include_bytes!("../fixtures/fonts/RHWPExactKerningSmoke.ttf");
     const PUBLIC_EQUATION: &[u8] = include_bytes!("../fixtures/fonts/RHWPEquationCJKRegular.ttf");
-    /// 검사용 family. 원 수식 face가 아닌 이름으로 LastResortHE를 가리킨다.
+    /// 검사용 family. 원 수식 face가 아닌 이름으로 Last Resort를 가리킨다.
     const OTHER_FAMILY: &str = "RHWP Box Fallback";
 
     struct Faces {
@@ -415,7 +422,7 @@ mod native {
     }
 
     /// `source`가 원 face(HYhwpEQ) 자리에 들어간다. `other_in_producer_list`면 producer 글꼴 목록의
-    /// 뒤 family(STIX Two Math)도 LastResortHE를 가리켜, 같은 코드를 다른 뜻으로 쓰는 face가 목록에 있게 된다.
+    /// 뒤 family(STIX Two Math)도 Last Resort를 가리켜, 같은 코드를 다른 뜻으로 쓰는 face가 목록에 있게 된다.
     fn renderer(
         faces: &Faces,
         source: &Typeface,
@@ -571,7 +578,7 @@ mod native {
     #[test]
     fn boxes_outside_the_source_fallback_keep_the_face_of_their_font_list() {
         // 원 face(HYhwpEQ 자리)는 세 사례 모두 그 글자를 갖지 않는다. 대체 조건 중 하나라도 빠지면
-        // 기존 경로대로 글꼴 목록에서 그 글자를 가진 face(OTHER_FAMILY = LastResortHE)를 써야 한다.
+        // 기존 경로대로 글꼴 목록에서 그 글자를 가진 face(OTHER_FAMILY = Last Resort)를 써야 한다.
         // 합성 상자다. producer의 상자 모양(글자·글꼴 목록·가로 배율)을 조건 하나씩만 바꿔 만든다.
         let faces = faces();
         let percent = producer_percent_box(&core());
@@ -883,7 +890,7 @@ mod native {
 
     #[test]
     fn relation_arrow_piece_outline_wins_over_other_faces_in_its_font_list() {
-        // 글꼴 목록에 같은 코드를 가진 다른 face(OTHER_FAMILY = LastResortHE)가 있어도, 원 face가
+        // 글꼴 목록에 같은 코드를 가진 다른 face(OTHER_FAMILY = Last Resort)가 있어도, 원 face가
         // 조각을 갖지 않으면 윤곽을 그린다. 실제 몸통 조각의 글꼴 목록만 바꾼 합성 상자다.
         const SCALE: f64 = 8.0;
         let faces = faces();
