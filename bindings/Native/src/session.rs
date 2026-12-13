@@ -825,6 +825,9 @@ fn worker_output(host: &mut Host, worker: u64, output: NativeRuntimeOutput) -> V
                 json!({"ok":true,"kind":"info","info":encoded})
             }
             NativeRuntimeOutput::DocumentClosed => json!({"ok":true,"kind":"documentClosed"}),
+            NativeRuntimeOutput::CachesCleared { target } => {
+                json!({"ok":true,"kind":"cachesCleared","target":target})
+            }
             NativeRuntimeOutput::RasterCacheLimit { target, max_bytes } => {
                 json!({"ok":true,"kind":"rasterCacheLimit","target":target,"maxBytes":max_bytes})
             }
@@ -1060,6 +1063,7 @@ pub extern "C" fn rhwp_session_capabilities() -> *mut c_char {
         capabilities["tableCellParagraphSelection"] = true.into();
         capabilities["tableObjectProperties"] = true.into();
         capabilities["pageSetup"] = true.into();
+        capabilities["workerClearCaches"] = true.into();
         capabilities["pageSizes"] = true.into();
         capabilities["maxPageSizes"] = rhwp_core::native_host::MAX_PAGE_SIZES.into();
         capabilities["insertEquation"] = true.into();

@@ -369,6 +369,8 @@ def nested_cell_contract(library):
         name_only = {name_label + 1: "홍길동"}
         expected = expected_contents({**name_only, applicant_birth_label + 1: birthdate})
         assert contents(worker, target) == expected
+        assert call("clearCaches")["target"] == target
+        assert contents(worker, target) == expected
         undone = edit("undo")
         assert undone["selection"] == selection_at(applicant_birth), undone
         assert contents(worker, target) == expected_contents(name_only)
@@ -627,6 +629,13 @@ def run(library):
         assert not stale["ok"] and stale["code"] == "staleRevision"
         size = accepted(worker, {"op": "pageSize", "target": target, "page": 0})
         assert size["size"]["width"] > 0
+        before_clear = accepted(worker, {"op": "info"})["info"]
+        clear = {"op": "clearCaches", "target": target}
+        rejected = worker.wait(worker.submit(dict(clear, target=original)))
+        assert not rejected["ok"] and rejected["code"] == "staleRevision", rejected
+        cleared = accepted(worker, clear)
+        assert cleared["kind"] == "cachesCleared" and cleared["target"] == target, cleared
+        assert accepted(worker, {"op": "info"})["info"] == before_clear
         assert worker.max_page_sizes == 256
         query = {"op": "pageSizes", "target": target, "firstPage": 0, "pageCount": 1}
         sizes = accepted(worker, query)

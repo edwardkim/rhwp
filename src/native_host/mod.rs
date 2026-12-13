@@ -268,7 +268,10 @@ impl NativeDocumentSession {
         self.revision == revision && self.font_generation == font_generation
     }
 
+    /// Relieve memory pressure without changing the document, its revision
+    /// or frame validity. Live snapshots keep their own references.
     pub fn clear_caches(&self) {
+        self.core.clear_render_caches();
         #[cfg(feature = "native-skia")]
         self.region_cache.borrow_mut().invalidate();
         #[cfg(feature = "native-skia")]

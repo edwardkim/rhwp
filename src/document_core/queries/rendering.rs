@@ -9081,11 +9081,13 @@ impl DocumentCore {
     /// 페이지 렌더 트리 캐시 전체 무효화.
     pub(crate) fn invalidate_page_tree_cache(&self) {
         self.page_generations.borrow_mut().invalidate_all();
-        self.clear_render_caches();
+        self.clear_page_tree_storage();
+        self.layout_engine.clear_layout_caches();
     }
 
     /// 문서 내용과 화면 쪽 세대를 그대로 두고 렌더 트리와 셀 조판 캐시를 비운다.
     pub fn clear_render_caches(&self) {
+        self.embedded_font_cache.entries.take();
         self.clear_page_tree_storage();
         self.layout_engine.clear_layout_caches();
     }

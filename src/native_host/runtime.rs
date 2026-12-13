@@ -355,6 +355,10 @@ pub enum NativeRuntimeCommand {
         region: NativeRuntimeRegion,
         scale: f64,
     },
+    /// Release rebuildable document, raster and renderer caches on the owner thread.
+    ClearCaches {
+        target: NativeRuntimeTarget,
+    },
     /// Combined full-page and tile raster retention, separate from renderer resources.
     SetRasterCacheLimit {
         target: NativeRuntimeTarget,
@@ -818,6 +822,9 @@ pub enum NativeRuntimeOutput {
         snapshot: Arc<NativeRenderSnapshot>,
     },
     DocumentClosed,
+    CachesCleared {
+        target: NativeRuntimeTarget,
+    },
     RasterCacheLimit {
         target: NativeRuntimeTarget,
         max_bytes: usize,
@@ -899,6 +906,7 @@ impl fmt::Debug for NativeRuntimeOutput {
             Self::ReplaceAllMatches { .. } => "ReplaceAllMatches",
             Self::RenderSnapshot { .. } => "RenderSnapshot",
             Self::DocumentClosed => "DocumentClosed",
+            Self::CachesCleared { .. } => "CachesCleared",
             Self::RasterCacheLimit { .. } => "RasterCacheLimit",
             #[cfg(feature = "native-skia")]
             Self::RasterCacheStats { .. } => "RasterCacheStats",
