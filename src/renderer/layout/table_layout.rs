@@ -16255,11 +16255,6 @@ content_cell_y + pad_top + match cell.vertical_align {
             return std::sync::Arc::clone(cached);
         }
         let issue2424_started = issue2424_profile_enabled().then(std::time::Instant::now);
-        // Cursor probes can run outside the section's tab scope. Do not
-        // extend the lifetime of units measured under a different tab key.
-        if self.section_tab_key.get() != styles.section_tab_key() {
-            self.cell_context_changed.set(true);
-        }
         let mut units = self.cell_units_uncached(cell, table, styles);
         // 앞 글자가 이미 차지한 원점에서 이월된 독립 빈 줄은 원래 프레임의
         // 끝을 소유하지만 다음 저장 프레임을 열지는 않는다. 같은 셀에서 이후
@@ -17372,6 +17367,11 @@ content_cell_y + pad_top + match cell.vertical_align {
         table: &crate::model::table::Table,
         styles: &ResolvedStyleSet,
     ) -> Vec<CellUnit> {
+        // Cursor probes can run outside the section's tab scope. Do not
+        // extend the lifetime of units measured under a different tab key.
+        if self.section_tab_key.get() != styles.section_tab_key() {
+            self.cell_context_changed.set(true);
+        }
         crate::diagnostics::perf_counters::record_cell_unit_paragraphs(cell.paragraphs.len());
         if let Some(flow) = self.stored_single_column_cell_flow(&cell.paragraphs) {
             return flow
