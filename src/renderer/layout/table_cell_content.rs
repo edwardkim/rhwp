@@ -782,7 +782,10 @@ impl LayoutEngine {
                 }
                 HorzRelTo::Column => (inner_area.x, inner_area.width),
             };
-            let x = match child_common.horz_align {
+            let x = match child_common
+                .horz_align
+                .on_page(self.current_page_number.get())
+            {
                 HorzAlign::Right | HorzAlign::Outside => ref_x + ref_w - child_w - h_offset,
                 HorzAlign::Center => ref_x + (ref_w - child_w) / 2.0 + h_offset,
                 _ => {

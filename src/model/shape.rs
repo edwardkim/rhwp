@@ -271,6 +271,24 @@ pub enum HorzAlign {
     Outside,
 }
 
+impl HorzAlign {
+    /// 안쪽·바깥쪽을 쪽 번호의 홀짝에 따라 왼쪽·오른쪽으로 푼다.
+    ///
+    /// 한/글은 제본 여백 종류와 관계없이 홀수 쪽의 안쪽을 왼쪽, 짝수 쪽의 안쪽을
+    /// 오른쪽에 둔다(바깥쪽은 반대). 쪽 번호가 아직 정해지지 않은 조판 단계는 0을
+    /// 넘기며 홀수 쪽과 같게 푼다.
+    pub fn on_page(self, page_number: u32) -> Self {
+        let even_page = page_number != 0 && page_number.is_multiple_of(2);
+        match self {
+            HorzAlign::Inside if even_page => HorzAlign::Right,
+            HorzAlign::Inside => HorzAlign::Left,
+            HorzAlign::Outside if even_page => HorzAlign::Left,
+            HorzAlign::Outside => HorzAlign::Right,
+            other => other,
+        }
+    }
+}
+
 /// 크기 기준 (너비/높이)
 #[derive(Debug, Clone, Copy, Default, PartialEq, serde::Serialize)]
 pub enum SizeCriterion {

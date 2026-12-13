@@ -97,6 +97,7 @@ pub(in crate::renderer::typeset) fn build_plan_with_storage<S: crate::storage::S
         paragraph_y: column.y + input.start,
         alignment: style.alignment,
         dpi,
+        page_number: 0,
     };
     // 쪽·종이 기준 표는 앵커 줄의 y와 독립적인 상자다. 같은 문단의
     // 줄 구성도 이 프레임의 배제 영역을 소비하며 paint는 아래 확정 좌표를 쓴다.

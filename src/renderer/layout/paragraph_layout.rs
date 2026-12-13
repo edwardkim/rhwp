@@ -4025,7 +4025,7 @@ impl LayoutEngine {
                         super::super::float_placement::signed_hwpunit(common.horizontal_offset),
                         self.dpi,
                     );
-                    let left = match common.horz_align {
+                    let left = match common.horz_align.on_page(self.current_page_number.get()) {
                         crate::model::shape::HorzAlign::Left
                         | crate::model::shape::HorzAlign::Inside => ref_x + offset,
                         crate::model::shape::HorzAlign::Center => {

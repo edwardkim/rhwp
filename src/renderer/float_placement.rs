@@ -9114,6 +9114,8 @@ pub(crate) struct ObjectPlacementFrame<'a> {
     pub(crate) paragraph_y: f64,
     pub(crate) alignment: Alignment,
     pub(crate) dpi: f64,
+    /// 안쪽·바깥쪽 정렬을 풀 쪽 번호. 쪽 번호가 정해지기 전의 조판 단계는 0이다.
+    pub(crate) page_number: u32,
 }
 
 impl ObjectPlacementFrame<'_> {
@@ -9140,7 +9142,7 @@ impl ObjectPlacementFrame<'_> {
                 reference.x,
                 reference.width,
                 width,
-                common.horz_align,
+                common.horz_align.on_page(self.page_number),
                 h_offset,
             )
         };

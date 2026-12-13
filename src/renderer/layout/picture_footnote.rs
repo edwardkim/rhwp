@@ -570,7 +570,11 @@ impl LayoutEngine {
         let (pic_x, pic_y) = if !picture.common.treat_as_char {
             let h_offset = hwpunit_to_px(picture.common.horizontal_offset as i32, self.dpi);
             let v_offset = hwpunit_to_px(picture.common.vertical_offset as i32, self.dpi);
-            let frame_x = match picture.common.horz_align {
+            let frame_x = match picture
+                .common
+                .horz_align
+                .on_page(self.current_page_number.get())
+            {
                 HorzAlign::Left | HorzAlign::Inside => container.x + h_offset,
                 HorzAlign::Center => container.x + (container.width - block_width) / 2.0 + h_offset,
                 HorzAlign::Right | HorzAlign::Outside => {
@@ -850,6 +854,7 @@ impl LayoutEngine {
             paragraph_y: para_y,
             alignment,
             dpi: self.dpi,
+            page_number: self.current_page_number.get(),
         }
         .position(common, obj_width, obj_height)
     }

@@ -3733,6 +3733,7 @@ pub(crate) fn stored_page_square_preserves_source_origin(
         paragraph_y: layout.body_area.y,
         alignment: crate::model::style::Alignment::Left,
         dpi,
+        page_number: 0,
     };
     let body_top = px_to_hwpunit(layout.body_area.y, dpi);
     let mut previous = first_seg.vertical_pos;
@@ -8378,6 +8379,7 @@ impl LayoutEngine {
             paragraph_y: col_area.y,
             alignment: crate::model::style::Alignment::Left,
             dpi: self.dpi,
+            page_number: self.current_page_number.get(),
         };
         let (top, _) = frame.page_anchored_topbottom_table_band(table)?;
         let line = control_line_seg_index(para, control_index)
@@ -8776,6 +8778,7 @@ impl LayoutEngine {
                                     paragraph_y: col_area.y,
                                     alignment: crate::model::style::Alignment::Left,
                                     dpi: self.dpi,
+                                    page_number: self.current_page_number.get(),
                                 };
                                 frame
                                     .stored_topbottom_host_line_origin(para)
@@ -14120,7 +14123,7 @@ impl LayoutEngine {
                 let om_l = para_relative_left_aligned_outer_margin_left_hu(t)
                     .map(|hu| hwpunit_to_px(hu, self.dpi))
                     .unwrap_or(0.0);
-                let x = match t.common.horz_align {
+                let x = match t.common.horz_align.on_page(self.current_page_number.get()) {
                     crate::model::shape::HorzAlign::Right
                     | crate::model::shape::HorzAlign::Outside => area_x + (area_w - tbl_w).max(0.0),
                     crate::model::shape::HorzAlign::Center => {
