@@ -36,11 +36,17 @@ pub(super) fn explicit_advances<'a>(
         if errors || record.string.get(offset..end)? != bytes.as_ref() {
             return None;
         }
-        cells.push((grapheme, advance));
-        advance += record.dx[offset..end]
+        let cell_advance = record.dx[offset..end]
             .iter()
             .map(|&dx| i32::from(dx))
             .sum::<i32>();
+        // GDI가 EMF→WMF로 내릴 때 글꼴 문자 집합에 없는 글자(예: U+200B)는 `?`(0x3F)로
+        // 바뀌고 Dx에는 원래 글자의 폭 0이 남는다. 한/글은 이 자리에 아무것도 그리지
+        // 않는다. 전진 0인 `?` 셀만 그리지 않고 전진(0)은 그대로 누적한다.
+        if !(bytes.as_ref() == b"?" && cell_advance == 0) {
+            cells.push((grapheme, advance));
+        }
+        advance += cell_advance;
         offset = end;
     }
     while record.string.get(offset) == Some(&0) {
