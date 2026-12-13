@@ -127,11 +127,11 @@ class NextestArchiveWorkflowTests(unittest.TestCase):
         )
 
     def test_new_sample_security_sweep_list_flows_to_archive_workers(self) -> None:
-        self.assertIn("security_sweep_samples_json:", self.runner)
+        self.assertIn("security_sweep_samples_json:", self.builder)
         self.assertIn(
             "RHWP_SECURITY_SWEEP_SAMPLES_JSON: "
             "${{ inputs.security_sweep_samples_json }}",
-            self.runner,
+            self.builder,
         )
         for job_name in (
             "build-test-archive-a",
@@ -148,51 +148,60 @@ class NextestArchiveWorkflowTests(unittest.TestCase):
                     worker,
                 )
 
-    def test_only_a_and_b_exclude_review_pngs(self):
-        library = step_body(self.builder, "Check out A and B test inputs")
-        integration = step_body(self.builder, "Check out integration test inputs")
-        self.assertIn("if: inputs.target_group == 'lib' || inputs.target_group == 'integration-b'", library)
+    def test_all_archives_exclude_only_review_pngs(self):
+        library = step_body(self.builder, "Check out test inputs")
+        self.assertEqual(self.builder.count("uses: actions/checkout@"), 1)
+        self.assertNotIn("if:", library)
         self.assertIn("sparse-checkout-cone-mode: false", library)
-        patterns = library.split("sparse-checkout: |", 1)[1].strip().splitlines()
+        patterns = library.split("sparse-checkout: |", 1)[1].split("\n\n", 1)[0].strip().splitlines()
         self.assertEqual([line.strip() for line in patterns], ["/*", "!/mydocs/pr/assets/**/*.png"])
-        self.assertIn("if: inputs.target_group != 'lib' && inputs.target_group != 'integration-b'", integration)
-        self.assertNotIn("sparse-checkout", integration)
 
-    def test_archive_b_runs_and_publishes_durations_in_the_same_attempt(self):
-        worker = job_body(self.ci, "test-archive-b-shard-1")
-        self.assertIn("uses: ./.github/workflows/build-nextest-archives.yml", worker)
-        self.assertIn("target_group: integration-b", worker)
-        self.assertIn("Default-feature tests (Archive B)", self.builder)
+    def test_integration_workers_run_and_publish_durations_in_the_same_attempt(self):
+        for label in "bcde":
+            worker = job_body(self.ci, f"test-archive-{label}-shard-1")
+            self.assertIn("uses: ./.github/workflows/build-nextest-archives.yml", worker)
+            self.assertIn(f"target_group: integration-{label}", worker)
+            self.assertIn(f"archive_label: {label}", worker)
+            self.assertIn(f"worker_name: Default-feature tests (Archive {label.upper()})", worker)
+        self.assertIn("name: ${{ inputs.worker_name }}", self.builder)
         build = step_body(self.builder, "Build default-feature test archive")
-        self.assertIn('"${cargo_target_args[@]}" > "$RUNNER_TEMP/archive-b-args"', build)
-        run = step_body(self.builder, "Run Archive B in the build checkout")
-        self.assertIn("mapfile -d '' -t targets < \"$RUNNER_TEMP/archive-b-args\"", run)
+        self.assertIn('"${cargo_target_args[@]}" > "$RUNNER_TEMP/integration-args"', build)
+        run = step_body(self.builder, "Run integration tests in the build checkout")
+        self.assertIn("mapfile -d '' -t targets < \"$RUNNER_TEMP/integration-args\"", run)
         self.assertIn('"${targets[@]}" --profile ci-duration-observation', run)
         self.assertIn("--filterset 'all()' --partition 'hash:1/1' --no-tests fail", run)
         self.assertIn("scripts/collect-nextest-target-durations.mjs", run)
-        upload = step_body(self.builder, "Upload upstream PR B target durations")
+        upload = step_body(self.builder, "Upload upstream PR B/C/D/E target durations")
         self.assertIn("github.repository == 'edwardkim/rhwp'", upload)
         self.assertIn("github.event.pull_request.base.ref == 'devel'", upload)
         self.assertIn("-attempt-${{ github.run_attempt }}-", upload)
-        self.assertIn("inputs.target_group != 'integration-b'", step_body(self.builder, "Upload test archive"))
+        self.assertIn("inputs.target_group != 'lib'", upload)
+        self.assertIn('--archive-label "$ARCHIVE_LABEL"', run)
+        self.assertIn('ARCHIVE_LABEL: ${{ inputs.archive_label }}', run)
+        self.assertIn('--output "target-durations-${ARCHIVE_LABEL}.json"', run)
 
-    def test_b_count_gate_rejects_missing_empty_and_mismatched_results(self):
-        gate = job_body(self.ci, "build-test-archive-b")
-        self.assertNotIn("checkout@", gate)
-        self.assertIn("needs.test-archive-b-shard-1.outputs.integration_expected", gate)
-        self.assertIn("needs.test-archive-b-shard-1.outputs.integration_executed", gate)
-        self.assertIn("name: shard-count-b-1", gate)
-        step = step_body(gate, "Check Archive B integration test coverage")
+    def test_count_gate_rejects_missing_empty_and_mismatched_results(self):
+        self.assertNotIn("checkout@", self.runner)
+        for label in "bcde":
+            gate = job_body(self.ci, f"build-test-archive-{label}")
+            self.assertIn("uses: ./.github/workflows/run-nextest-archives.yml", gate)
+            for field in ("expected", "executed"):
+                self.assertIn(f"needs.test-archive-{label}-shard-1.outputs.integration_{field}", gate)
+        self.assertIn("name: shard-count-${{ inputs.archive_label }}-1", self.runner)
+        step = step_body(self.runner, "Check integration test coverage")
         script = textwrap.dedent(step.split("        run: |", 1)[1])
-        for expected, actual in [("5", "5"), ("5", "4"), ("5", "6"), ("0", "0"), ("", ""), ("5", "")]:
-            with self.subTest(expected=expected, actual=actual), tempfile.TemporaryDirectory() as tmp:
-                result = run_script(f'cd "{tmp}"\n' + script, {"EXPECTED": expected, "EXECUTED": actual})
-                self.assertEqual(result.returncode == 0, actual == "5", result.stderr)
-                count = Path(tmp) / "shard-count-b-1.txt"
-                if actual == "5":
-                    self.assertEqual(count.read_text(), "5\n")
-                else:
-                    self.assertFalse(count.exists())
+        for label in ("b", "c", "d", "e", "a", ""):
+            for expected, actual in [("5", "5"), ("5", "4"), ("5", "6"), ("0", "0"), ("", ""), ("5", ""), ("x", "x")]:
+                with self.subTest(label=label, expected=expected, actual=actual), tempfile.TemporaryDirectory() as tmp:
+                    env = {"LABEL": label, "EXPECTED": expected, "EXECUTED": actual}
+                    result = run_script(f'cd "{tmp}"\n' + script, env)
+                    ok = label in set("bcde") and actual == "5"
+                    self.assertEqual(result.returncode == 0, ok, result.stderr)
+                    count = Path(tmp) / f"shard-count-{label}-1.txt"
+                    if ok:
+                        self.assertEqual(count.read_text(), "5\n")
+                    else:
+                        self.assertFalse(count.exists())
 
     def test_library_worker_uses_existing_checkout_and_validates_count(self):
         worker = job_body(self.ci, "test-archive-a-shard-1")
@@ -208,9 +217,9 @@ class NextestArchiveWorkflowTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[2]
         ci = (root / ".github/workflows/ci.yml").read_text()
         builder = (root / ".github/workflows/build-nextest-archives.yml").read_text()
-        runner = (root / ".github/workflows/run-nextest-archives.yml").read_text()
+        runner = self.builder
         self.assertIn("build-test-archive-a:", ci); self.assertIn("build-test-archive-b:", ci); self.assertIn("build-test-archive-c:", ci); self.assertIn("build-test-archive-d:", ci)
-        self.assertNotIn("test-slow-shard:", ci); self.assertNotIn('partition: "hash:1/2"', ci); self.assertNotIn('partition: "hash:2/2"', ci); self.assertEqual(3, ci.count('partition: "hash:1/1"'))
+        self.assertNotIn("test-slow-shard:", ci); self.assertNotIn('partition: "hash:1/2"', ci); self.assertNotIn('partition: "hash:2/2"', ci); self.assertNotIn("partition:", ci)
         self.assertIn("target_group: lib", ci); self.assertIn("target_group: integration-b", ci); self.assertIn("target_group: integration-c", ci); self.assertIn("target_group: integration-d", ci)
         self.assertIn("cargo metadata --no-deps --format-version 1", builder)
         self.assertIn("scripts/select-nextest-archive-targets.mjs", builder)
@@ -229,12 +238,12 @@ class NextestArchiveWorkflowTests(unittest.TestCase):
         self.assertIn("scripts/collect-nextest-target-durations.mjs", runner)
         self.assertIn("nextest-target-durations-${{ github.run_id }}-${{ inputs.archive_label }}", runner)
 
-    def test_duration_policy_collects_devel_and_same_repository_pr_b_c_d_measurements(self):
+    def test_duration_policy_collects_devel_and_upstream_pr_integration_measurements(self):
         from pathlib import Path
         root = Path(__file__).resolve().parents[2]
         policy = (root / "tests/suites/nextest-target-duration-policy.json").read_text()
         config = (root / ".config/nextest.toml").read_text()
-        runner = (root / ".github/workflows/run-nextest-archives.yml").read_text()
+        runner = self.builder
         selector = (root / "scripts/select-nextest-archive-targets.mjs").read_text()
         collector = (root / "scripts/collect-nextest-target-durations.mjs").read_text()
         refresh = (root / "scripts/refresh-nextest-target-duration-policy.mjs").read_text()
@@ -256,9 +265,6 @@ class NextestArchiveWorkflowTests(unittest.TestCase):
         self.assertIn("github.event.pull_request.base.ref == 'devel'", runner)
         self.assertIn("-attempt-${{ github.run_attempt }}-", runner)
         self.assertNotIn("github.event.pull_request.head.repo.full_name == github.repository", runner)
-        self.assertIn("inputs.archive_label == 'b'", runner)
-        self.assertIn("inputs.archive_label == 'c'", runner)
-        self.assertIn("inputs.archive_label == 'd'", runner)
         self.assertIn("retention-days: 3", runner)
         self.assertIn("retention-days: 30", runner)
         self.assertIn("estimatedSeconds", selector)
@@ -668,25 +674,23 @@ class NextestArchiveWorkflowTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[2]
         ci = (root / ".github/workflows/ci.yml").read_text()
         builder = (root / ".github/workflows/build-nextest-archives.yml").read_text()
-        runner = (root / ".github/workflows/run-nextest-archives.yml").read_text()
         self.assertIn("inputs.target_group", builder)
-        self.assertIn("test-archive-${{ github.run_id }}-${{ inputs.archive_label }}", builder)
+        self.assertNotIn("tests.tar.zst", builder)
         self.assertIn("archive-expected-${{ github.run_id }}-${{ inputs.archive_label }}", builder)
-        self.assertIn("test-archive-${{ github.run_id }}-${{ inputs.archive_label }}", runner)
+        self.assertNotIn("download-artifact", self.runner)
 
     def test_builder_prepares_derived_suites_before_compiling_the_archive(self) -> None:
         prepare = "node scripts/rust-test-suite-manifest.mjs --prepare"
-        archive = "cargo nextest archive"
+        archive = "cargo nextest list"
         self.assertIn(prepare, self.builder)
         self.assertIn(archive, self.builder)
         self.assertLess(self.builder.index(prepare), self.builder.index(archive))
 
-    def test_four_workers_validate_each_archive_coverage(self):
+    def test_five_workers_validate_each_archive_coverage(self):
         from pathlib import Path
         root = Path(__file__).resolve().parents[2]
         ci = (root / ".github/workflows/ci.yml").read_text()
         builder = (root / ".github/workflows/build-nextest-archives.yml").read_text()
-        runner = (root / ".github/workflows/run-nextest-archives.yml").read_text()
         for name in ("test-archive-a-shard-1:", "test-archive-b-shard-1:", "test-archive-c-shard-1:", "test-archive-d-shard-1:"):
             self.assertIn(name, ci)
         self.assertIn("Archive A shard total mismatch", ci); self.assertIn("Archive B shard total mismatch", ci); self.assertIn("Archive C shard total mismatch", ci); self.assertIn("Archive D shard total mismatch", ci)
@@ -817,7 +821,7 @@ class NextestArchiveWorkflowTests(unittest.TestCase):
         )
 
     def test_worker_has_finite_sixty_minute_limit(self):
-        self.assertIn("    timeout-minutes: 60", self.runner)
+        self.assertIn("    timeout-minutes: 5", self.runner)
         self.assertNotIn("    timeout-minutes: 30", self.runner)
 
     def test_e_count_is_actually_checked(self):
