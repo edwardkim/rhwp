@@ -1,0 +1,154 @@
+//! 관계형(같은 문단 두 줄의 글자 x): 기저 한자 없이 홀로 놓인 이체자 선택자(IVS)는 1em 전진한다.
+//! 주석 갱신: 2026-12-13 (새 파일).
+//!
+//! 농촌진흥청 국립축산과학원 보도자료(korea.kr 2026-12-11 게시) 3쪽 「붙임 1」 아래 문단
+//! (s0:pi=35, 양쪽 정렬, 내어쓰기 −4302 HU)은 바탕체 14pt 진하게 run 하나에 U+E0100(VS17)만
+//! 담고 시작한다. 앞에 수정할 한자가 없는 저작 잔재다. 한컴 Print 는 이 자리에 대체 글꼴의
+//! glyph 0(빈 네모)을 찍고 1em(18.67px) 전진해 첫 줄 「두」가 둘째 줄 「포메라니안」의 내어쓰기
+//! 열(약 104.2px)에 맞는다. 수정 전 rhwp 는 메트릭이 없는 이 글자를 반각 폴백(0.5em)으로
+//! 재어 첫 줄 본문이 8px 왼쪽으로 쏠렸다.
+//!
+//! 기준 PDF 는 배포처가 함께 올린 한컴 출력이며 이 저장소에서 다시 출력한 독립 Print 가 아니다.
+//! PDF 3쪽 내용 스트림: `/F7 117 Tf … 472 1041 Tm [<0000>]TJ`, 다음 공백 글자는 589 (= 1em).
+//!
+//! - `samples/rda-orphan-ivs-advance/156793376-orphan-ivs-bullet.hwpx`
+//!   (SHA-256 `e8f8ead3e3bbeec3235122d08f5969e48c475f6e77c03d3814f679dcf51e3e5f`) ↔
+//!   `pdf/rda-orphan-ivs-advance/156793376-orphan-ivs-bullet.pdf`.
+//!
+//! 음성 대조: 같은 문서의 선택자 앞에 기저 한자 `一` 를 넣으면 정상 IVS 열이다. 이 열은 한컴
+//! 근거가 없으므로 종전 측정(선택자 0.5em)을 유지한다. `一` 는 한자 슬롯, IVS 는 기본 한글
+//! 슬롯이라 언어 run 이 갈라지면 IVS 가 새 run 머리가 되어 홀로 놓인 것으로 오판된다.
+#![cfg(not(target_arch = "wasm32"))]
+
+use std::io::{Cursor, Read, Write};
+
+use rhwp::DocumentCore;
+
+const SAMPLE: &str = "samples/rda-orphan-ivs-advance/156793376-orphan-ivs-bullet.hwpx";
+
+struct Glyph {
+    x: f64,
+    y: f64,
+    text: String,
+}
+
+fn glyphs(svg: &str) -> Vec<Glyph> {
+    let doc = roxmltree::Document::parse(svg).expect("SVG XML");
+    doc.descendants()
+        .filter(|n| n.has_tag_name("text"))
+        .filter_map(|n| {
+            Some(Glyph {
+                x: n.attribute("x")?.parse().ok()?,
+                y: n.attribute("y")?.parse().ok()?,
+                text: n.text()?.to_string(),
+            })
+        })
+        .collect()
+}
+
+fn sample_bytes() -> Vec<u8> {
+    std::fs::read(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(SAMPLE))
+        .expect("korea.kr 보도자료 원본")
+}
+
+/// 선택자 앞에 기저 한자 `一` 를 넣은 사본.
+fn with_hanja_base(bytes: &[u8]) -> Vec<u8> {
+    const SECTION: &str = "Contents/section0.xml";
+    const ORPHAN: &str = "<hp:t>\u{E0100}</hp:t>";
+    let mut source = zip::ZipArchive::new(Cursor::new(bytes)).expect("HWPX zip");
+    let mut output = zip::ZipWriter::new(Cursor::new(Vec::new()));
+    for index in 0..source.len() {
+        let mut entry = source.by_index(index).expect("zip 항목");
+        if entry.name().expect("항목 이름") == SECTION {
+            let mut xml = String::new();
+            entry.read_to_string(&mut xml).expect("section0.xml");
+            assert_eq!(xml.matches(ORPHAN).count(), 1, "홀로 놓인 선택자 run 하나");
+            output
+                .start_file(SECTION, zip::write::SimpleFileOptions::default())
+                .expect("section0.xml 쓰기");
+            output
+                .write_all(xml.replace(ORPHAN, "<hp:t>一\u{E0100}</hp:t>").as_bytes())
+                .expect("section0.xml 쓰기");
+        } else {
+            output.raw_copy_file(entry).expect("항목 복사");
+        }
+    }
+    output.finish().expect("HWPX zip").into_inner()
+}
+
+#[test]
+fn orphan_ivs_advances_one_em_so_first_line_meets_hanging_indent() {
+    let bytes = sample_bytes();
+    let core = DocumentCore::from_bytes(&bytes).expect("원본 배치");
+    let svg = core.render_page_svg_native(2).expect("3쪽 SVG");
+    let glyphs = glyphs(&svg);
+
+    let ivs = glyphs
+        .iter()
+        .find(|g| g.text == "\u{E0100}")
+        .expect("3쪽 문단 머리의 U+E0100");
+    let first = glyphs
+        .iter()
+        .filter(|g| g.text == "두" && (g.y - ivs.y).abs() < 0.5 && g.x > ivs.x)
+        .min_by(|a, b| a.x.total_cmp(&b.x))
+        .expect("첫 줄 「두」");
+    // 첫 줄 바로 아래 줄(같은 문단 둘째 줄)의 첫 글자.
+    let next_y = glyphs
+        .iter()
+        .map(|g| g.y)
+        .filter(|y| *y > ivs.y + 5.0)
+        .min_by(f64::total_cmp)
+        .expect("둘째 줄");
+    let second = glyphs
+        .iter()
+        .filter(|g| (g.y - next_y).abs() < 0.5 && !g.text.trim().is_empty())
+        .min_by(|a, b| a.x.total_cmp(&b.x))
+        .expect("둘째 줄 첫 글자");
+    assert_eq!(second.text, "포", "둘째 줄은 「포메라니안」 으로 시작한다");
+
+    // 한컴: 빈 네모 75.5 → 공백 94.2 → 「두」 104.2, 둘째 줄 「포」 104.2.
+    let em = 14.0 * 96.0 / 72.0;
+    assert!(
+        first.x - ivs.x >= em + 0.25 * em,
+        "선택자는 1em 전진해야 한다: 선택자 {:.2} → 「두」 {:.2}",
+        ivs.x,
+        first.x
+    );
+    assert!(
+        (first.x - second.x).abs() <= 0.5,
+        "첫 줄 「두」 {:.2}px 가 내어쓰기 열(둘째 줄 「포」 {:.2}px)에 맞아야 한다",
+        first.x,
+        second.x
+    );
+}
+
+#[test]
+fn ivs_after_hanja_keeps_its_previous_advance() {
+    let core = DocumentCore::from_bytes(&with_hanja_base(&sample_bytes())).expect("사본 배치");
+    let svg = core.render_page_svg_native(2).expect("3쪽 SVG");
+    let glyphs = glyphs(&svg);
+
+    let ivs = glyphs
+        .iter()
+        .find(|g| g.text == "\u{E0100}")
+        .expect("3쪽 문단 머리의 U+E0100");
+    let base = glyphs
+        .iter()
+        .find(|g| g.text == "一" && (g.y - ivs.y).abs() < 0.5)
+        .expect("기저 한자 一");
+    assert!(base.x < ivs.x, "기저 한자가 선택자 앞에 놓인다");
+    let first = glyphs
+        .iter()
+        .filter(|g| g.text == "두" && (g.y - ivs.y).abs() < 0.5 && g.x > ivs.x)
+        .min_by(|a, b| a.x.total_cmp(&b.x))
+        .expect("첫 줄 「두」");
+
+    // 종전 측정: 선택자 0.5em + 공백 0.5em = 1em.
+    let em = 14.0 * 96.0 / 72.0;
+    assert!(
+        (first.x - ivs.x - em).abs() <= 0.5,
+        "한자 뒤 선택자는 종전 0.5em 을 유지해야 한다: 선택자 {:.2} → 「두」 {:.2}",
+        ivs.x,
+        first.x
+    );
+}

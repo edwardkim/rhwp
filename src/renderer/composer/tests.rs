@@ -1370,6 +1370,8 @@ fn test_is_lang_neutral() {
     assert!(!is_lang_neutral('A'));
     assert!(!is_lang_neutral('가'));
     assert!(!is_lang_neutral('漢'));
+    // 이체자 선택자는 기저 한자의 언어 슬롯을 따른다.
+    assert!(is_lang_neutral('\u{E0100}'));
 }
 
 /// 언어 인식 리플로우: 한국어+영어 혼합 문단
