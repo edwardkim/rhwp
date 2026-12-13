@@ -111,6 +111,7 @@ fn compare_input(bytes: &[u8], selected: NativeTextSelection, format: NativeSave
     }
     eprintln!("{format:?} IME cancel and commit snapshots {counts:?}");
     assert!(counts[1] > 0);
+    assert_eq!(counts[0], 0);
     check_equal_save(&mut live, &mut reference, format);
     for ed in [&mut live, &mut reference] {
         let undone = ed.undo(ed.session().revision()).unwrap();
@@ -217,4 +218,211 @@ fn budget_trims_distant_undo_then_farthest_redo_without_changing_contents() {
     live.replace_selection(rev, "라").unwrap();
     assert!(!live.can_undo() && !live.can_redo());
     assert_eq!(live.history_payload_bytes(), 0);
+}
+
+#[test]
+fn selected_preview_commits_once_and_undo_restores_reverse_selection() {
+    let mut live = body_editor(false);
+    let mut full = body_editor(true);
+    let mut reverse = selection(0, &[]);
+    reverse.anchor.scalar_offset = 2;
+    let mut snapshots = Vec::new();
+    for ed in [&mut live, &mut full] {
+        ed.set_selection(0, reverse.clone()).unwrap();
+        let start = WorkCounters::current();
+        let id = ed.begin_composition(0).unwrap().composition_id.unwrap();
+        for preedit in ["ㅎ", "하", "", "한"] {
+            ed.update_composition(ed.session().revision(), id, preedit)
+                .unwrap();
+        }
+        ed.commit_composition(ed.session().revision(), id).unwrap();
+        assert_eq!(
+            ed.ime_edit_context(ed.session().revision())
+                .unwrap()
+                .context
+                .text,
+            "한C"
+        );
+        ed.undo(ed.session().revision()).unwrap();
+        assert_eq!(*ed.selection(), reverse);
+        ed.redo(ed.session().revision()).unwrap();
+        snapshots.push(WorkCounters::current().since(start).document_snapshots);
+    }
+    assert_eq!(snapshots[0], 0);
+    assert!(snapshots[1] > 0);
+    check_equal_save(&mut live, &mut full, NativeSaveFormat::Hwp);
+}
+
+#[test]
+fn atomic_commit_and_next_preview_keep_separate_undo_and_cancel_origins() {
+    use rhwp::native_host::editor::ime_edit::{
+        NativeImeEdit, NativeImePreedit, NativeImeReplacement, NativeImeUtf16Range,
+    };
+    let mut live = body_editor(false);
+    let mut full = body_editor(true);
+    let replace = |start, end, text: &str| NativeImeReplacement {
+        range: NativeImeUtf16Range { start, end },
+        text: text.into(),
+    };
+    for (index, ed) in [&mut live, &mut full].into_iter().enumerate() {
+        let start = WorkCounters::current();
+        let ctx = ed.ime_edit_context(0).unwrap();
+        let outcome = ed
+            .apply_ime_edit(
+                0,
+                &ctx,
+                NativeImeEdit::Commit {
+                    replacement: replace(0, 0, "가"),
+                    selection: None,
+                    preedit: Some(NativeImePreedit {
+                        replacement: replace(1, 1, "ㄴ"),
+                        selection: None,
+                    }),
+                },
+            )
+            .unwrap();
+        let next = ed.ime_edit_context(outcome.revision).unwrap();
+        let changed = ed
+            .apply_ime_edit(
+                outcome.revision,
+                &next,
+                NativeImeEdit::Continue {
+                    replacement: replace(1, 2, "나"),
+                    selection: None,
+                },
+            )
+            .unwrap();
+        let cancel = ed
+            .cancel_composition(changed.revision, outcome.composition_id.unwrap())
+            .unwrap();
+        let ctx = ed.ime_edit_context(cancel.revision).unwrap();
+        assert_eq!(ctx.context.text, "가ABC");
+        let applied = ed
+            .apply_ime_edit(
+                cancel.revision,
+                &ctx,
+                NativeImeEdit::CommitBatch {
+                    replacements: vec![replace(1, 2, "하"), replace(3, 4, "다")],
+                    selection: None,
+                },
+            )
+            .unwrap();
+        assert_eq!(
+            ed.ime_edit_context(applied.revision).unwrap().context.text,
+            "가하B다"
+        );
+        let undone = ed.undo(applied.revision).unwrap();
+        assert_eq!(
+            ed.ime_edit_context(undone.revision).unwrap().context.text,
+            "가ABC"
+        );
+        ed.undo(undone.revision).unwrap();
+        let snapshots = WorkCounters::current().since(start).document_snapshots;
+        assert_eq!(
+            ed.ime_edit_context(ed.session().revision())
+                .unwrap()
+                .context
+                .text,
+            "ABC"
+        );
+        eprintln!("atomic commit with preedit and batch {snapshots}");
+        assert_eq!(snapshots == 0, index == 0);
+    }
+    check_equal_save(&mut live, &mut full, NativeSaveFormat::Hwp);
+}
+
+#[test]
+fn committing_a_paragraph_break_during_preedit_can_restore_the_original_shape() {
+    use rhwp::native_host::editor::ime_edit::{
+        NativeImeEdit, NativeImeReplacement, NativeImeUtf16Range,
+    };
+    let mut live = body_editor(false);
+    let mut full = body_editor(true);
+    for ed in [&mut live, &mut full] {
+        let id = ed.begin_composition(0).unwrap().composition_id.unwrap();
+        let preview = ed.update_composition(0, id, "ㅎ").unwrap();
+        let ctx = ed.ime_edit_context(preview.revision).unwrap();
+        let outcome = ed
+            .apply_ime_edit(
+                preview.revision,
+                &ctx,
+                NativeImeEdit::Commit {
+                    replacement: NativeImeReplacement {
+                        range: NativeImeUtf16Range { start: 0, end: 1 },
+                        text: "한\n".into(),
+                    },
+                    selection: None,
+                    preedit: None,
+                },
+            )
+            .unwrap();
+        assert!(
+            ed.session().document().document().sections[0]
+                .paragraphs
+                .len()
+                > 1
+        );
+        let undone = ed.undo(outcome.revision).unwrap();
+        assert_eq!(
+            ed.ime_edit_context(undone.revision).unwrap().context.text,
+            "ABC"
+        );
+    }
+    check_equal_save(&mut live, &mut full, NativeSaveFormat::Hwp);
+    for ed in [&mut live, &mut full] {
+        ed.redo(ed.session().revision()).unwrap();
+    }
+    check_equal_save(&mut live, &mut full, NativeSaveFormat::Hwp);
+}
+
+#[test]
+fn rejected_body_preview_preserves_revision_and_cancel_token() {
+    use rhwp::model::control::Control;
+    use rhwp::native_host::NativeHostError;
+
+    let mut core = DocumentCore::new_empty();
+    core.create_blank_document_native().unwrap();
+    core.insert_text_native(0, 0, 0, "A").unwrap();
+    let mut doc = core.document().clone();
+    doc.sections[0].paragraphs[0]
+        .controls
+        .push(Control::Bookmark(Default::default()));
+    core.set_document(doc);
+    let caret = selection(0, &[]);
+    let mut live = editor(core, &caret, false);
+    let prepared = live.prepare_save(NativeSaveFormat::Hwp).unwrap();
+    assert!(!live.acknowledge_save(prepared.token()).unwrap().dirty);
+    let id = live.begin_composition(0).unwrap().composition_id.unwrap();
+    assert!(matches!(
+        live.update_composition(0, id, "ㅎ"),
+        Err(NativeHostError::Unsupported(_))
+    ));
+    assert_eq!(live.session().revision(), 0);
+    live.cancel_composition(0, id).unwrap();
+    assert_eq!(live.selection(), &caret);
+    assert_eq!(
+        live.session().document().document().sections[0].paragraphs[0].text,
+        "A"
+    );
+    assert!(!live.session().is_dirty());
+    assert!(!live.can_undo());
+}
+
+#[test]
+fn oversized_direct_preview_is_rejected_before_editing() {
+    use rhwp::native_host::NativeHostError;
+
+    let mut core = DocumentCore::new_empty();
+    core.create_blank_document_native().unwrap();
+    let mut live = editor(core, &selection(0, &[]), false);
+    let id = live.begin_composition(0).unwrap().composition_id.unwrap();
+    let initial = live.ime_edit_context(0).unwrap();
+    for text in ["가".repeat(4097), "🙂".repeat(4097)] {
+        assert!(matches!(
+            live.update_composition(0, id, &text),
+            Err(NativeHostError::LimitExceeded(_))
+        ));
+        assert_eq!(live.ime_edit_context(0).unwrap(), initial);
+    }
+    live.cancel_composition(0, id).unwrap();
 }

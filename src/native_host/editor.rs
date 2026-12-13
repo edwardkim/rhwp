@@ -58,7 +58,7 @@ struct HistoryEntry {
 
 struct Composition {
     id: u64,
-    before: u32,
+    before: Checkpoint,
     selection_before: NativeTextSelection,
     /// The replaced span can differ from the user's undo/cancel selection when
     /// an atomic IME event supplies an explicit surrounding-text range.
@@ -392,7 +392,9 @@ impl NativeEditor {
             NativeHostError::LimitExceeded("composition identifiers exhausted".into())
         })?;
         let original_text = self.selected_text(&self.selection);
-        let before = self.current_baseline();
+        ime_edit::check_text_bound(&original_text)?;
+        let range = self.selection.clone();
+        let before = self.checkpoint(Some(&range));
         self.composition = Some(Composition {
             id: self.next_composition_id,
             before,
@@ -406,8 +408,8 @@ impl NativeEditor {
         Ok(self.outcome(false, false))
     }
 
-    /// Preview from the original selection each time. This preserves formatting
-    /// on composition cancellation and never records intermediate Korean jamo.
+    /// Replace the current preview while keeping the original selection and
+    /// formatting for cancellation. Intermediate jamo are never history entries.
     pub fn update_composition(
         &mut self,
         expected_revision: u64,
@@ -416,43 +418,22 @@ impl NativeEditor {
     ) -> Result<NativeEditOutcome, NativeHostError> {
         self.session.check_revision(expected_revision)?;
         let composition = self.require_composition(composition_id)?;
+        ime_edit::check_text_bound(text)?;
         Self::validate_text(text)?;
         if composition.preview_text.as_deref() == Some(text) {
             return Ok(self.outcome(false, false));
         }
         let selection_before = composition.replacement_range.clone();
         let selection_after = Self::replacement_end(&selection_before, text)?;
-        let before = composition.before;
+        let before = composition.before.clone();
         let changed = text != composition.original_text;
         let needs_mutation = changed || composition.changed;
-        if needs_mutation && selection_before.anchor == selection_before.focus {
+        if needs_mutation {
             let current = composition
                 .preview_text
                 .clone()
                 .filter(|_| composition.changed);
-            self.replace_collapsed_preview(before, &selection_before, current, text)?;
-        } else if needs_mutation {
-            self.check_mutation_capacity()?;
-            self.check_snapshot_slots(1)?;
-            let rollback = self.session.core.save_snapshot_native();
-            let result = self
-                .session
-                .core
-                .restore_snapshot_native(before)
-                .map_err(NativeHostError::from)
-                .and_then(|_| {
-                    if changed {
-                        Self::apply_replacement(&mut self.session.core, &selection_before, text)
-                            .map(|_| ())
-                    } else {
-                        Ok(())
-                    }
-                })
-                .and_then(|_| self.session.did_mutate().map(|_| ()));
-            if let Err(error) = result {
-                return Err(self.rollback_and_discard(rollback, error));
-            }
-            self.session.core.discard_snapshot_native(rollback);
+            self.replace_preview(&before, &selection_before, current, changed.then_some(text))?;
         }
         self.selection = selection_after;
         let composition = self.composition.as_mut().expect("validated composition");
@@ -469,23 +450,27 @@ impl NativeEditor {
         composition_id: u64,
     ) -> Result<NativeEditOutcome, NativeHostError> {
         self.session.check_revision(expected_revision)?;
-        let changed = self.require_composition(composition_id)?.changed;
-        if changed {
+        let composition = self.require_composition(composition_id)?;
+        let changed = composition.changed;
+        let before = composition.before.clone();
+        let after = if changed {
             self.check_snapshot_slots(1)?;
-        }
+            Some(before.recapture(&mut self.session.core)?)
+        } else {
+            None
+        };
         let composition = self.composition.take().expect("validated composition");
-        if changed {
-            let after = self.session.core.save_snapshot_native();
+        if let Some(after) = after {
             self.record(HistoryEntry {
-                before: Checkpoint::document(&self.session.core, composition.before),
-                after: Checkpoint::document(&self.session.core, after),
+                before,
+                after,
                 after_revision: self.session.revision(),
                 text_section: Self::body_text_section(&composition.replacement_range),
                 selection_before: composition.selection_before,
                 selection_after: self.selection.clone(),
             });
         } else {
-            self.release_snapshot(composition.before);
+            self.release_checkpoint(&before);
         }
         Ok(self.outcome(false, changed))
     }
@@ -498,15 +483,15 @@ impl NativeEditor {
         self.session.check_revision(expected_revision)?;
         let composition = self.require_composition(composition_id)?;
         let changed = composition.changed;
-        let before = composition.before;
+        let before = composition.before.clone();
         if changed {
             self.check_mutation_capacity()?;
-            self.session.core.restore_snapshot_native(before)?;
+            before.restore(&mut self.session.core, None)?;
             self.session.did_mutate()?;
         }
         let composition = self.composition.take().expect("validated composition");
         self.selection = composition.selection_before;
-        self.release_snapshot(before);
+        self.release_checkpoint(&before);
         Ok(self.outcome(changed, false))
     }
 
@@ -774,6 +759,14 @@ impl NativeEditor {
         // Also covers IME previews and command edit ranges distinct from the
         // editor's current selection. This check precedes all core mutations.
         Self::check_editable_text_span(core, selection)?;
+        Self::apply_checked_replacement(core, selection, text)
+    }
+
+    fn apply_checked_replacement(
+        core: &mut DocumentCore,
+        selection: &NativeTextSelection,
+        text: &str,
+    ) -> Result<Option<u32>, NativeHostError> {
         let (start, end) = selection.ordered();
         if !start.cell_path.is_empty() {
             let path = legacy_cell_path(&start.cell_path);
@@ -845,34 +838,46 @@ impl NativeEditor {
         Ok(None)
     }
 
-    /// Replace the preview of a collapsed composition in place. Its baseline
-    /// differs from the document only by `current`, so restoring the whole
-    /// baseline snapshot (and rebuilding every section) for each IME step is
-    /// unnecessary. Errors fall back to that slow restore.
-    pub(super) fn replace_collapsed_preview(
+    /// Replace the current preedit span. Returning to the original text
+    /// restores its exact styles and coordinates, even for a reverse selection.
+    fn replace_preview(
         &mut self,
-        before: u32,
+        before: &Checkpoint,
         range: &NativeTextSelection,
         current: Option<String>,
-        text: &str,
+        text: Option<&str>,
     ) -> Result<(), NativeHostError> {
-        debug_assert_eq!(range.anchor, range.focus);
         self.check_mutation_capacity()?;
-        if text.is_empty() {
-            // Deleting the preview can reflow adjacent lines. Restore their
-            // original layout when the entire preview is cleared.
-            self.session.core.restore_snapshot_native(before)?;
+        let Some(text) = text else {
+            before.restore(&mut self.session.core, None)?;
             self.session.did_mutate()?;
+            return Ok(());
+        };
+        // A structural selection can span paragraphs and formatted controls.
+        // Rebuild it from its full baseline rather than changing its shape twice.
+        if range.anchor != range.focus && before.snapshot().is_some() {
+            self.check_snapshot_slots(1)?;
+            let rollback = Checkpoint::capture(&mut self.session.core, None);
+            let result = before
+                .restore(&mut self.session.core, None)
+                .and_then(|_| Self::apply_replacement(&mut self.session.core, range, text))
+                .and_then(|_| self.session.did_mutate().map(|_| ()));
+            if let Err(error) = result {
+                return Err(self.rollback_and_release(rollback, error));
+            }
+            self.release_checkpoint(&rollback);
             return Ok(());
         }
         let span = match current.as_deref() {
             Some(preview) => NativeTextSelection {
-                anchor: range.anchor.clone(),
+                anchor: range.ordered().0.clone(),
                 focus: Self::replacement_end(range, preview)?.focus,
             },
             None => range.clone(),
         };
-        let result = Self::apply_replacement(&mut self.session.core, &span, text)
+        // Reject protected spans before changing or restoring anything.
+        Self::check_editable_text_span(&self.session.core, &span)?;
+        let result = Self::apply_checked_replacement(&mut self.session.core, &span, text)
             .and_then(|page| self.session.did_mutate_with_affected_page(page).map(|_| ()));
         match result {
             Ok(()) => Ok(()),
@@ -884,39 +889,25 @@ impl NativeEditor {
     /// preview edit failed. This slow path restores the composition baseline.
     fn restore_composition_preview(
         &mut self,
-        before: u32,
+        before: &Checkpoint,
         replacement: &NativeTextSelection,
         preview: Option<String>,
         original_error: NativeHostError,
     ) -> NativeHostError {
-        let restored = self
-            .session
-            .core
-            .restore_snapshot_native(before)
-            .map_err(NativeHostError::from)
-            .and_then(|_| match preview.as_deref() {
-                Some(text) => {
-                    Self::apply_replacement(&mut self.session.core, replacement, text).map(|_| ())
-                }
-                None => Ok(()),
-            })
-            .and_then(|_| self.session.did_mutate().map(|_| ()));
+        let restored =
+            before
+                .restore(&mut self.session.core, None)
+                .and_then(|_| match preview.as_deref() {
+                    Some(text) => {
+                        Self::apply_replacement(&mut self.session.core, replacement, text)
+                            .map(|_| ())
+                    }
+                    None => Ok(()),
+                });
+        // A rejected update must leave the previously published revision valid.
         match restored {
             Ok(()) => original_error,
             Err(error) => error,
-        }
-    }
-
-    fn rollback_and_discard(
-        &mut self,
-        snapshot: u32,
-        original_error: NativeHostError,
-    ) -> NativeHostError {
-        let restored = self.session.core.restore_snapshot_native(snapshot);
-        self.session.core.discard_snapshot_native(snapshot);
-        match restored {
-            Ok(_) => original_error,
-            Err(error) => NativeHostError::Core(error),
         }
     }
 
@@ -940,14 +931,6 @@ impl NativeEditor {
             .then_some(start.section as usize)
     }
 
-    /// Baseline snapshot for the next action. Consecutive actions share the
-    /// previous action's `after` snapshot while the document is unchanged.
-    pub(super) fn current_baseline(&mut self) -> u32 {
-        self.checkpoint(None)
-            .snapshot()
-            .expect("requested a document baseline")
-    }
-
     /// Discard a snapshot unless remaining history or composition still uses it.
     pub(super) fn release_snapshot(&mut self, id: u32) {
         let shared =
@@ -956,7 +939,7 @@ impl NativeEditor {
             }) || self
                 .composition
                 .as_ref()
-                .is_some_and(|value| value.before == id);
+                .is_some_and(|value| value.before.snapshot() == Some(id));
         if !shared {
             self.session.core.discard_snapshot_native(id);
         }
