@@ -62,11 +62,14 @@ impl ImageResourcePool {
     }
 }
 
+#[cfg(all(feature = "native-skia", not(target_arch = "wasm32")))]
+type NativeSkiaIdentity = Option<([u8; 32], usize)>;
+
 /// 레이어 replay가 공유하는 바이너리/문자열 자원 저장소.
 ///
 /// 현재 leaf payload는 대부분 직접 보관하지만, P12부터 font blob/face
 /// identity는 glyph replay contract에서 참조할 수 있게 한다.
-#[derive(Debug, Clone, Default)]
+#[derive(Clone, Default)]
 pub struct ResourceArena {
     /// 그림 신원 키에 섞는 문서 단위 세대. 기존 공개 `PageLayerTree` 모양은 바꾸지 않는다.
     source_image_epoch: u32,
@@ -86,9 +89,52 @@ pub struct ResourceArena {
     font_blob_lookup: HashMap<u64, Vec<FontBlobResourceId>>,
     font_blob_ref_lookup: HashMap<String, FontBlobResourceId>,
     font_resources: FontResourceTable,
+    /// 마지막 자원 변경 이후의 digest와 원본 바이트 합. 상한을 넘긴 None도
+    /// 저장한다. Clone은 현재 값만 복제하므로 각 arena가 독립적으로 무효화된다.
+    #[cfg(all(feature = "native-skia", not(target_arch = "wasm32")))]
+    native_skia_identity: std::sync::OnceLock<NativeSkiaIdentity>,
+}
+
+// Debug를 키에 사용하는 소비자가 있다. 읽기 전후에 표현이 달라지지 않도록
+// 지연 계산 상태는 제외하고 기존 필드 순서를 유지한다.
+impl std::fmt::Debug for ResourceArena {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ResourceArena")
+            .field("source_image_epoch", &self.source_image_epoch)
+            .field("print_2024_raster", &self.print_2024_raster)
+            .field("images", &self.images)
+            .field("image_lookup", &self.image_lookup)
+            .field("svg_fragments", &self.svg_fragments)
+            .field("svg_hashes", &self.svg_hashes)
+            .field("svg_fingerprints", &self.svg_fingerprints)
+            .field("svg_resource_keys", &self.svg_resource_keys)
+            .field("svg_lookup", &self.svg_lookup)
+            .field("font_blob_bytes", &self.font_blob_bytes)
+            .field("font_blob_hashes", &self.font_blob_hashes)
+            .field("font_blob_fingerprints", &self.font_blob_fingerprints)
+            .field("font_blob_resource_keys", &self.font_blob_resource_keys)
+            .field("font_blob_lookup", &self.font_blob_lookup)
+            .field("font_blob_ref_lookup", &self.font_blob_ref_lookup)
+            .field("font_resources", &self.font_resources)
+            .finish()
+    }
 }
 
 impl ResourceArena {
+    #[cfg(all(feature = "native-skia", not(target_arch = "wasm32")))]
+    pub(crate) fn native_skia_identity_or_init(
+        &self,
+        compute: impl FnOnce(&Self) -> NativeSkiaIdentity,
+    ) -> NativeSkiaIdentity {
+        *self.native_skia_identity.get_or_init(|| compute(self))
+    }
+
+    fn invalidate_native_skia_identity(&mut self) {
+        #[cfg(all(feature = "native-skia", not(target_arch = "wasm32")))]
+        let _ = self.native_skia_identity.take();
+    }
+
+    // 인쇄 세대는 replay seed에서 별도로 읽으며 자원 digest에 포함되지 않는다.
     pub(crate) fn set_print_2024_raster(&mut self, enabled: Option<bool>) {
         self.print_2024_raster = enabled;
     }
@@ -96,8 +142,12 @@ impl ResourceArena {
     pub(crate) fn print_2024_raster(&self) -> Option<bool> {
         self.print_2024_raster
     }
+
     pub(crate) fn set_source_image_epoch(&mut self, epoch: u32) {
-        self.source_image_epoch = epoch;
+        if self.source_image_epoch != epoch {
+            self.invalidate_native_skia_identity();
+            self.source_image_epoch = epoch;
+        }
     }
 
     pub(crate) fn source_image_epoch(&self) -> u32 {
@@ -139,6 +189,7 @@ impl ResourceArena {
         if let Some(mut slot) = slot {
             *slot = Arc::downgrade(&entry);
         }
+        self.invalidate_native_skia_identity();
         self.images.push(entry);
         self.image_lookup.entry(hash).or_default().push(id);
         id
@@ -186,6 +237,7 @@ impl ResourceArena {
         let mut fingerprint = [0; 16];
         fingerprint.copy_from_slice(&digest.as_bytes()[..16]);
         let resource_key = svg_resource_key(svg.len(), digest.to_hex().as_str());
+        self.invalidate_native_skia_identity();
         self.svg_fragments.push(svg.to_string());
         self.svg_hashes.push(hash);
         self.svg_fingerprints.push(fingerprint);
@@ -237,6 +289,7 @@ impl ResourceArena {
         fingerprint.copy_from_slice(&digest.as_bytes()[..16]);
         let digest_hex = digest.to_hex();
         let resource_key = font_blob_resource_key(bytes.len(), digest_hex.as_str());
+        self.invalidate_native_skia_identity();
         self.font_blob_bytes.push(Arc::from(bytes));
         self.font_blob_hashes.push(hash);
         self.font_blob_fingerprints.push(fingerprint);
@@ -274,6 +327,7 @@ impl ResourceArena {
         }
 
         let id = FontBlobResourceId(self.font_blob_bytes.len());
+        self.invalidate_native_skia_identity();
         self.font_blob_bytes.push(bytes);
         self.font_blob_hashes.push(hash);
         self.font_blob_fingerprints.push(fingerprint);
@@ -324,6 +378,8 @@ impl ResourceArena {
     }
 
     pub fn font_resources_mut(&mut self) -> &mut FontResourceTable {
+        // 공개 Vec에서 일어나는 in-place 변경을 모두 포착하도록 대여 직전에 비운다.
+        self.invalidate_native_skia_identity();
         &mut self.font_resources
     }
 }
@@ -700,6 +756,60 @@ mod tests {
         assert_eq!(digest.len(), 64);
         assert_eq!(digest, resource_digest_hex([1, 2, 3, 4]));
         assert_ne!(digest, resource_digest_hex([1, 2, 3, 5]));
+
+        #[cfg(all(feature = "native-skia", not(target_arch = "wasm32")))]
+        {
+            let mut arena = ResourceArena::default();
+            let mut calls = 0;
+            let mut generation = |arena: &ResourceArena| {
+                arena
+                    .native_skia_identity_or_init(|_| {
+                        calls += 1;
+                        Some(([0; 32], calls))
+                    })
+                    .unwrap()
+                    .1
+            };
+            let before = format!("{arena:?}");
+            assert_eq!(generation(&arena), 1);
+            assert_eq!(format!("{arena:?}"), before);
+            arena.intern_image_bytes(&[1, 2]);
+            assert_eq!(generation(&arena), 2);
+            arena.intern_svg_fragment("<svg/>");
+            assert_eq!(generation(&arena), 3);
+            arena.intern_font_blob_bytes(&[3, 4]);
+            assert_eq!(generation(&arena), 4);
+            let prepared = [5, 6];
+            arena.intern_prepared_font_blob_arc(
+                std::sync::Arc::from(prepared),
+                super::resource_hash(prepared),
+                resource_fingerprint(prepared),
+                font_blob_resource_key(prepared.len(), &resource_digest_hex(prepared)),
+            );
+            assert_eq!(generation(&arena), 5);
+
+            // 중복 등록, 같은 세대, 별도 seed의 인쇄 설정은 자원을 바꾸지 않는다.
+            arena.intern_image_bytes(&[1, 2]);
+            arena.intern_svg_fragment("<svg/>");
+            arena.intern_font_blob_bytes(&[3, 4]);
+            arena.intern_font_blob_bytes(&prepared);
+            arena.set_source_image_epoch(arena.source_image_epoch());
+            arena.set_print_2024_raster(Some(true));
+            assert_eq!(generation(&arena), 5);
+            let copy = arena.clone();
+            arena.set_source_image_epoch(1);
+            assert_eq!(generation(&arena), 6);
+            arena.font_resources_mut().blobs.clear();
+            assert_eq!(generation(&arena), 7);
+            assert_eq!(generation(&copy), 5);
+
+            arena.set_source_image_epoch(2);
+            assert_eq!(arena.native_skia_identity_or_init(|_| None), None);
+            assert_eq!(
+                arena.native_skia_identity_or_init(|_| panic!("상한 재검사")),
+                None
+            );
+        }
     }
 
     #[test]

@@ -376,6 +376,10 @@ impl<'a> ReplayCacheContext<'a> {
 }
 
 fn resource_identity(resources: &ResourceArena) -> Option<(CacheKey, usize)> {
+    resources.native_skia_identity_or_init(compute_resource_identity)
+}
+
+fn compute_resource_identity(resources: &ResourceArena) -> Option<(CacheKey, usize)> {
     let metadata = debug_key(&(resources.source_image_epoch(), resources.font_resources()))?;
     let mut hasher = blake3::Hasher::new();
     hasher.update(&metadata);
