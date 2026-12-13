@@ -8,12 +8,13 @@
 //! 열(약 104.2px)에 맞는다. 수정 전 rhwp 는 메트릭이 없는 이 글자를 반각 폴백(0.5em)으로
 //! 재어 첫 줄 본문이 8px 왼쪽으로 쏠렸다.
 //!
-//! 기준 PDF 는 배포처가 함께 올린 한컴 출력이며 이 저장소에서 다시 출력한 독립 Print 가 아니다.
+//! 독립 한컴 2020 Print와 배포처의 한컴 2024 PDF에서 선택자의 윤곽과 간격이 일치한다.
 //! PDF 3쪽 내용 스트림: `/F7 117 Tf … 472 1041 Tm [<0000>]TJ`, 다음 공백 글자는 589 (= 1em).
 //!
 //! - `samples/rda-orphan-ivs-advance/156793376-orphan-ivs-bullet.hwpx`
 //!   (SHA-256 `e8f8ead3e3bbeec3235122d08f5969e48c475f6e77c03d3814f679dcf51e3e5f`) ↔
-//!   `pdf/rda-orphan-ivs-advance/156793376-orphan-ivs-bullet.pdf`.
+//!   `pdf/rda-orphan-ivs-advance/156793376-orphan-ivs-bullet-2020.pdf` (독립 Print),
+//!   `pdf/rda-orphan-ivs-advance/156793376-orphan-ivs-bullet.pdf` (배포처).
 //!
 //! 음성 대조: 같은 문서의 선택자 앞에 기저 한자 `一` 를 넣으면 정상 IVS 열이다. 이 열은 한컴
 //! 근거가 없으므로 종전 측정(선택자 0.5em)을 유지한다. `一` 는 한자 슬롯, IVS 는 기본 한글
@@ -30,6 +31,7 @@ struct Glyph {
     x: f64,
     y: f64,
     text: String,
+    transparent: bool,
 }
 
 fn glyphs(svg: &str) -> Vec<Glyph> {
@@ -41,6 +43,7 @@ fn glyphs(svg: &str) -> Vec<Glyph> {
                 x: n.attribute("x")?.parse().ok()?,
                 y: n.attribute("y")?.parse().ok()?,
                 text: n.text()?.to_string(),
+                transparent: n.attribute("fill-opacity") == Some("0"),
             })
         })
         .collect()
@@ -82,6 +85,41 @@ fn with_hanja_base(bytes: &[u8], separate_style: bool) -> Vec<u8> {
     output.finish().expect("HWPX zip").into_inner()
 }
 
+/// 한컴 2020 Print F7 glyph 0은 UPEM 1024, 바깥 716, 안쪽 616인 네모다.
+/// 2 Tr 2.34 w / 117 Tf로 획을 더한 뒤의 비율을 원문 글자의 기준점과 대조한다.
+fn assert_orphan_frame(svg: &str, ivs: &Glyph, em: f64) {
+    let doc = roxmltree::Document::parse(svg).unwrap();
+    let source = doc
+        .descendants()
+        .find(|n| n.has_tag_name("text") && n.text() == Some("\u{E0100}"))
+        .unwrap();
+    assert!(ivs.transparent, "선택자는 검색용 원문으로만 남긴다");
+    let frame = source.prev_sibling_element().expect("선택자의 빈 네모");
+    assert!(frame.has_tag_name("path"));
+    assert_eq!(frame.attribute("fill-rule"), Some("evenodd"));
+    assert_ne!(frame.attribute("fill"), Some("none"));
+    assert_eq!(
+        frame.attribute("stroke"),
+        None,
+        "굵게 획을 두 번 적용하지 않는다"
+    );
+    let mut contours = frame.attribute("d").unwrap().split('M').skip(1);
+    for expected_side in [716.0 / 1024.0 + 0.02, 616.0 / 1024.0 - 0.02] {
+        let contour = contours.next().expect("바깥과 안쪽 윤곽");
+        let (origin, edges) = contour.split_once('h').unwrap();
+        let (x, y) = origin.split_once(' ').unwrap();
+        let (w, rest) = edges.split_once('v').unwrap();
+        let (h, _) = rest.split_once('h').unwrap();
+        let (x, y) = (x.parse::<f64>().unwrap(), y.parse::<f64>().unwrap());
+        let (w, h) = (w.parse::<f64>().unwrap(), h.parse::<f64>().unwrap());
+        assert!((w / em - expected_side).abs() < 0.002);
+        assert!((h / em - expected_side).abs() < 0.002);
+        assert!(((x + w / 2.0 - ivs.x) / em - 0.5).abs() < 0.002);
+        assert!(((ivs.y - y - h / 2.0) / em - 367.0 / 1024.0).abs() < 0.002);
+    }
+    assert!(contours.next().is_none());
+}
+
 #[test]
 fn orphan_ivs_advances_one_em_so_first_line_meets_hanging_indent() {
     let bytes = sample_bytes();
@@ -114,6 +152,7 @@ fn orphan_ivs_advances_one_em_so_first_line_meets_hanging_indent() {
 
     // 한컴: 빈 네모 75.5 → 공백 94.2 → 「두」 104.2, 둘째 줄 「포」 104.2.
     let em = 14.0 * 96.0 / 72.0;
+    assert_orphan_frame(&svg, ivs, em);
     assert!(
         first.x - ivs.x >= em + 0.25 * em,
         "선택자는 1em 전진해야 한다: 선택자 {:.2} → 「두」 {:.2}",
@@ -153,6 +192,7 @@ fn assert_hanja_advance(separate_style: bool) {
         .find(|g| g.text == "一" && (g.y - ivs.y).abs() < 0.5)
         .expect("기저 한자 一");
     assert!(base.x < ivs.x, "기저 한자가 선택자 앞에 놓인다");
+    assert!(!ivs.transparent, "한자 뒤의 선택자를 네모로 바꾸지 않는다");
     let first = glyphs
         .iter()
         .filter(|g| g.text == "두" && (g.y - ivs.y).abs() < 0.5 && g.x > ivs.x)

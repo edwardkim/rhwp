@@ -75,7 +75,7 @@ fn implicit_symbol_svg(
                 ellipse(rx * inner, ry * inner),
             )
         }
-        super::implicit_symbol::InkShape::Frame { inner } => {
+        super::implicit_symbol::InkShape::Frame { inner, .. } => {
             let rect = |rx: f64, ry: f64| {
                 format!(
                     "M{:.4} {:.4}h{:.4}v{:.4}h{:.4}Z",
@@ -4091,7 +4091,17 @@ impl Renderer for SvgRenderer {
                     } else {
                         &color
                     };
-                    let attrs = attrs_for_cluster(cluster_str, fill);
+                    let attrs = if matches!(
+                        shape,
+                        super::implicit_symbol::InkShape::Frame {
+                            emboldened: true,
+                            ..
+                        }
+                    ) {
+                        format!("fill=\"{fill}\"")
+                    } else {
+                        attrs_for_cluster(cluster_str, fill)
+                    };
                     let outline = outline_attrs.as_deref().unwrap_or("");
                     self.output.push_str(&implicit_symbol_svg(
                         shape,
