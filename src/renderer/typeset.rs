@@ -6504,12 +6504,11 @@ impl TypesetEngine {
                         .iter()
                         .find(|seg| !is_synthetic_line_seg(seg))
                         .map_or(0.0, |seg| hwpunit_to_px(seg.line_spacing.max(0), self.dpi));
-                    let outer_frame_px = hwpunit_to_px(
-                        i32::from(table.outer_margin_top)
-                            + table.common.height.min(i32::MAX as u32) as i32
-                            + i32::from(table.outer_margin_bottom),
-                        self.dpi,
-                    );
+                    let margins_hu =
+                        i32::from(table.outer_margin_top) + i32::from(table.outer_margin_bottom);
+                    let height_hu = table.common.height.min(i32::MAX as u32) as i32;
+                    let outer_frame_px =
+                        hwpunit_to_px(height_hu.saturating_add(margins_hu), self.dpi);
                     band_top
                         + (table_total_height - host_tail_px).max(outer_frame_px)
                         + hwpunit_to_px(offset, self.dpi)
