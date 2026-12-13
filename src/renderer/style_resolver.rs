@@ -59,6 +59,9 @@ pub(crate) fn try_resolve_styles_for_document<S: storage::Storage>(
     styles.source_hwp3_native = profile.hwp3_native_layout();
     styles.hangul2024_layout = profile.hangul2024_layout();
     styles.legacy_body_symbols = document.uses_legacy_body_symbols();
+    styles.legacy_hft_symbol_point = document.provenance.format
+        == crate::model::provenance::SourceFormat::Hwp5
+        && matches!(document.provenance.hancom_save_major, Some(7 | 8));
     styles.modern_hft_triangle_advance = document
         .provenance
         .hancom_save_major
@@ -810,6 +813,7 @@ fn try_resolve_styles_with_variant<S: storage::Storage>(
         script_metrics: Default::default(),
         hangul2024_layout: false,
         modern_hft_triangle_advance: false,
+        legacy_hft_symbol_point: false,
         native_pua_fonts: Default::default(),
         display_only_otf_slots: Default::default(),
         inferred_ttf_requires_selection: false,
