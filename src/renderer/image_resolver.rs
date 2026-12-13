@@ -440,13 +440,17 @@ fn fits_beside(held: &image::RgbaImage, bytes: &[u8]) -> bool {
 /// `bytes` 를 `image::load_from_memory(bytes)?.to_rgba8()` 로 디코드한 것과 같은 픽셀을 맡긴다.
 /// 캔버스는 형식을 추측해 디코드하므로 추측이 `format` 과 다르면 맡기지 않는다.
 #[allow(unused_variables)]
-fn hand_off_decoded(bytes: &[u8], format: image::ImageFormat, pixels: image::RgbaImage) {
+fn hand_off_decoded(
+    bytes: &[u8],
+    format: image::ImageFormat,
+    pixels: impl FnOnce() -> image::RgbaImage,
+) {
     #[cfg(any(target_arch = "wasm32", test))]
     DECODED_HANDOFF.with(|handoff| {
         if let Some(slot) = handoff.borrow_mut().as_mut() {
             // 들고 있는 그림이 남아 있으면 이 그림은 그 옆에서 푼 작은 그림이다.
             if slot.is_none() && image::guess_format(bytes).ok() == Some(format) {
-                *slot = Some((handoff_key(bytes), pixels));
+                *slot = Some((handoff_key(bytes), pixels()));
             }
         }
     });
@@ -1302,43 +1306,55 @@ fn grayscale_jpeg_bytes_to_png_bytes_uncached(data: &[u8]) -> Option<Vec<u8>> {
         return None;
     }
 
-    let mut img = decode_image_with_format_limited(data, ImageFormat::Jpeg)?.to_rgba8();
+    let img = decode_image_with_format_limited(data, ImageFormat::Jpeg)?;
     if img.width() == 0 || img.height() == 0 {
         return None;
     }
 
-    let has_photoshop_profile = data
-        .windows(b"Adobe Photoshop".len())
-        .any(|chunk| chunk == b"Adobe Photoshop")
-        || data
-            .windows(b"Adobe_CM".len())
-            .any(|chunk| chunk == b"Adobe_CM");
-    let is_gray = img.pixels().all(|px| {
-        let [r, g, b, _] = px.0;
-        let min = r.min(g).min(b);
-        let max = r.max(g).max(b);
-        max.saturating_sub(min) <= 2
-    });
-    let is_luma_plane_gray = has_photoshop_profile
-        && img.pixels().all(|px| {
-            let [_, g, b, _] = px.0;
-            g.abs_diff(128) <= 2 && b.abs_diff(128) <= 2
-        });
+    // RGB8 사진의 회색 판정은 알파가 필요 없다. 다른 형식은 기존과 같이
+    // RGBA8로 정규화하여 채널 순서와 8비트 판정 기준을 유지한다.
+    let img = if img.as_rgb8().is_some() {
+        img
+    } else {
+        image::DynamicImage::ImageRgba8(img.into_rgba8())
+    };
+    let mut is_gray = true;
+    let mut possible_luma = true;
+    let stride = usize::from(img.color().bytes_per_pixel());
+    for pixel in img.as_bytes().chunks_exact(stride) {
+        let (r, g, b) = (pixel[0], pixel[1], pixel[2]);
+        is_gray &= r.max(g).max(b) - r.min(g).min(b) <= 2;
+        possible_luma &= g.abs_diff(128) <= 2 && b.abs_diff(128) <= 2;
+        if !is_gray && !possible_luma {
+            break;
+        }
+    }
+    // 모든 픽셀이 휘도 평면 조건을 만족한 경우에만 Photoshop 표식을 찾는다.
+    let is_luma_plane_gray = possible_luma
+        && (data
+            .windows(b"Adobe Photoshop".len())
+            .any(|chunk| chunk == b"Adobe Photoshop")
+            || data
+                .windows(b"Adobe_CM".len())
+                .any(|chunk| chunk == b"Adobe_CM"));
+    if !is_gray && !is_luma_plane_gray {
+        // 캔버스가 실제로 픽셀을 넘겨받을 때만 RGB 사진을 RGBA로 확장한다.
+        hand_off_decoded(data, ImageFormat::Jpeg, || img.into_rgba8());
+        return None;
+    }
+
+    let mut img = img.into_rgba8();
     if is_luma_plane_gray {
         for px in img.pixels_mut() {
             let gray = px.0[0];
             px.0 = [gray, gray, gray, px.0[3]];
         }
-    } else if !is_gray {
-        // 색 사진은 원본 JPEG 그대로 그린다.
-        hand_off_decoded(data, ImageFormat::Jpeg, img);
-        return None;
     }
 
     let mut out = Vec::new();
     img.write_to(&mut Cursor::new(&mut out), ImageFormat::Png)
         .ok()?;
-    hand_off_decoded(&out, ImageFormat::Png, img);
+    hand_off_decoded(&out, ImageFormat::Png, || img);
     Some(out)
 }
 
@@ -1879,6 +1895,9 @@ mod tests {
             "/samples/images/tiger01.jpg"
         ))
         .expect("samples/images/tiger01.jpg");
+        super::hand_off_decoded(&photo, ImageFormat::Jpeg, || {
+            panic!("캔버스 그리기 밖에서는 사진을 RGBA로 확장하지 않는다")
+        });
         with_decoded_handoff(|| {
             assert!(grayscale_jpeg_bytes_to_png_bytes(&photo).is_none());
             let taken = take_decoded(&photo).expect("색 사진은 원본 JPEG 의 픽셀을 맡긴다");
