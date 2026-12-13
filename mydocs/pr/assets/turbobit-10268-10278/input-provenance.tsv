@@ -1,0 +1,17 @@
+key	type	pdf_producer	path	bytes	sha256	git_blob
+oct-2022-hwpx	input	-	samples/3-10월_교육_통합_2022.hwpx	2677940	f37246219339c8900b19f3da65afc105fbf6823afe5f2bb357a7e4c2b14b0314	5a3ffb2de2f41faa0a5cf9f6fa124395173d8ca9
+oct-2022-hwpx	pdf	Hancom PDF 1.3.0.550	pdf/issue7642-equation-print/equation-12-3-10월_교육_통합_2022-hwpx-print-2024.pdf	872559	a0cd2d828682a4eb6baae60d7d9d1409b04c7665213030063ccf1ae1a6d135ce	07f6e6608664d6da60f965e1927ac962abd88136
+nov-2022-hwp	input	-	samples/3-11월_실전_통합_2022.hwp	5534720	bc8bccbb954c337d813d1af96f4e3047242124c2f2939163e282634eb721accd	b7ad6803814ce9a3bbd560325801085e91c12d1a
+nov-2022-hwp	pdf	Hancom PDF 1.3.0.550	mydocs/pr/assets/pr_7600_control_print_20261006/input-09-3-11월_실전_통합_2022-2020.pdf	1503250	b5dc3580c0c3716963c9686ec62fd779cedfea97f50d8f49eb98a2ec8fae369a	4be0395d085fd188f3635511349211e27abb4669
+sep-2022-hwpx	input	-	samples/3-09월_교육_통합_2022.hwpx	4668977	b3ed3d5c4f0f95f9a8990b17720da3bef566b5a36174153aa3def28fd46e6029	f055c2e0cc171c825d31428a62b5207eb6ae75e3
+sep-2022-hwpx	pdf	Hancom PDF 1.3.0.550	pdf/issue10177/sep-2022-hwpx-hancom2024-print.pdf	2167463	1ee09c325a5cbe2fcc1d72ea61e333612e1a4e449af5e37942a6c2200addfa4c	b9fd06b31e4b468ff793ddd7063d0fde0ef66a80
+sep-2024-gap-hwp	input	-	samples/3-09월_교육_통합_2024-미주사이20.hwp	5820928	d306a1025776e56766227e1c2f53d0deda9f1b7ec1ff314dbdfdd323bb800d3e	9e6a68a51d32cdf43beef4287e684292396c7823
+sep-2024-gap-hwp	pdf	Hancom PDF 1.3.0.550	mydocs/pr/assets/pr_7600_control_print_20261006/input-07-3-09월_교육_통합_2024-미주사이20-2024.pdf	1287190	444f9338d0987130ffa850d755d90c95c4e3ae60d6b032c7c1dee69215a988e4	48c18da0328262d83cbc2e9f53a52f82f2fc17ca
+endnote-control-hwp	input	-	samples/endnote-01.hwp	32768	07ae69995ef24da322ae85f99c9f5dbee9a919bea15077863ebced38e13e1541	ba0a6aa76a423b1276b54b537c3276c628aa27f6
+endnote-control-hwp	pdf	Hancom PDF 1.3.0.550	pdf/endnote-01-2022.pdf	103165	e36aa55954f85ed7b4c53fc2950be96751ee1668da16641e45e3dc131c7cfeaf	8bffa03d10ce1f92c81c74e7656e674539bc2d78
+equation-command-catalog	input	-	mydocs/pr/assets/issue7445/remaining-regressions-20261019/catalog-full-scope/equation-command-catalog-generated-saved-2024.hwp	44544	d9e12d2f5ee51ff66d4935e779723c9255113534639722389f252991c85cf313	6050734c27df09cbd5f8ba9672de032101680d4d
+equation-command-catalog	pdf	Hancom PDF 1.3.0.550	mydocs/pr/assets/issue7445/remaining-regressions-20261019/catalog-full-scope/equation-command-catalog-generated-saved-2024.pdf	92773	387f172d0961c46d7653e1ef6741ae5c769de17d65c3b047756b36f9846565df	fc2590b978713f2ff75f4e1d34337f6d752152be
+equation-cc9-modern-percent	input	-	mydocs/pr/assets/legacy_literal_operator_plane_20261025/inputs/equation-cc9-modern-percent.hwpx	10255	d1ad6abdfbcd7b11d982f556df85e04da67f1ad0502d8ef756dd750d45b39a1b	6a11f459bcfb72c7008fe659ae3afa36e1f55753
+equation-cc9-modern-percent	pdf	Hancom PDF 1.3.0.550	pdf/legacy-literal-operator-plane/equation-cc9-modern-percent-2020.pdf	8968	3216b6784c61b83e2e34d47d0df6a158aec9a1377e6403040bf7e55814fc01f7	9f2d8465e8bfa4affbabad9631255b32318f3d8e
+issue7593	input	-	samples/issue7593/repro-equation-issue7593.hwpx	14835	88a3683c34e92f8887e54b9b379f8c399a8ec844e46e127793c6486cba8d31ec	d0c323cd037a593f88292feb28651c0f50eaa78b
+issue7593	pdf	Hancom PDF 1.3.0.550	pdf/issue7593/repro-equation-issue7593-hwpx-2020.pdf	42595	206b9fc127a8f40e63fc49ba86ebd455f7d4e651e1f32dbf68d3915052d9f8db	086d5548169995774491ea351390a89985f2d2c8
