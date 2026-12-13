@@ -85,3 +85,22 @@ U+E0100 앞에 수정할 한자가 없다.
   - 기저 한자는 보통, 선택자는 진하게로 글자 모양이 달라도 같은 간격을 유지한다. 두 대조군 모두 선택자 자리에 네모가 생기지 않는지 확인한다.
 - `following_picture_keeps_the_opening_table_line_before_space`
   - 원본 5쪽 제목 표와 그림을 각각 한 번씩 배치한다. 표 아래와 그림 사이 간격(773 HU), 본문 위끝에서 그림까지의 거리(3949 HU), 본문 아래끝 안에 든 그림을 함께 확인한다.
+
+## 독립 인쇄본 전 쪽 대조
+
+정책브리핑 원본을 Windows 한컴 2020 11.0.0.9172와 Hancom PDF 1.3.0.550으로 한 면에 한 쪽씩 인쇄했다. 발행처 PDF로 확인한 초기 SVG 결과와 별도로, 이 인쇄본과 Native Skia 및 새 WASM Canvas2D 출력을 96 DPI에서 대조했다. 아래 수치는 색상 경계 보정 전 2px 실루엣 일치율이다.
+
+### 156793376
+
+[HWPX](../../../../samples/rda-orphan-ivs-advance/156793376-orphan-ivs-bullet.hwpx) · [한컴 Print PDF](../../../../pdf/rda-orphan-ivs-advance/156793376-orphan-ivs-bullet-2020.pdf) · [인쇄 영수증](print-receipts/9a798811e29eb93e6657d98b0556a0425ee406075fc6b2686d9c475417695d20.json)
+
+| 버전 | 출력 | 쪽수 | 최저 일치율 | 98% 미만 | 전 쪽 측정 |
+| --- | --- | --- | --- | --- | --- |
+| devel | native | 5쪽 | 76.37% (p5) | 5 | [TSV](base/native/376_silhouette.tsv) |
+| devel | wasm | 5쪽 | 76.37% (p5) | 5 | [TSV](base/wasm/376_silhouette.tsv) |
+| 수정 후 | native | 5쪽 | 99.37% (p3) | 없음 | [TSV](head/native/376_silhouette.tsv) |
+| 수정 후 | wasm | 5쪽 | 99.39% (p3) | 없음 | [TSV](head/wasm/376_silhouette.tsv) |
+
+3쪽 [native review](376-p003-native-review.png) · [native overlay](376-p003-native-overlay.png) · [wasm review](376-p003-wasm-review.png) · [wasm overlay](376-p003-wasm-overlay.png)
+
+5쪽 [native review](376-p005-native-review.png) · [native overlay](376-p005-native-overlay.png) · [wasm review](376-p005-wasm-review.png) · [wasm overlay](376-p005-wasm-overlay.png)
