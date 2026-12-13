@@ -14,11 +14,15 @@ viewport scratch를 모두 준비한 뒤 host FBO에 게시하는 기존 경계�
 
 ## key와 좌표
 
-tile key는 context identity/device generation, document ID/revision/font generation과
-fingerprint, page/profile, 정확한 raster scale, page raster의 정수 region, subpixel phase,
-opaque page background를 포함한다. **view generation은 포함하지 않는다.** frame을
-게시할 때는 P89의 전체 source/view/device stamp를 다시 검사하므로 cache hit가 stale
-frame 게시를 허용하지 않는다. 원래 snapshot handle은 다른 view에서 재사용할 수 있다.
+GL·Metal·D3D의 공통 타일 키에는 context ID, 기기 세대와 배율, 문서 ID, 쪽 번호와
+프로필, 글꼴 세대와 지문, 출력 옵션, 정확한 래스터 배율과 정수 영역, 소수점 위상,
+불투명한 쪽 배경이 들어간다. Screen·FastPreview·HighQuality는 스냅샷을 만들 때
+저장한 쪽 내용 세대를 사용한다. 다른 쪽만 편집했다면 같은 문서의 기존 타일을
+다시 쓸 수 있다. Print는 앞쪽 채움 순서에 따라 출력이 달라져 문서 revision을 유지한다.
+
+**view generation은 타일 키에서 제외한다.** 입력을 받을 때와 프레임을 게시할 때는
+문서 ID, revision, 글꼴과 뷰·기기 세대를 포함한 전체 stamp를 검사한다. 타일을 재사용해도
+이전 revision의 스냅샷을 게시할 수 없다. 현재 스냅샷은 새로운 뷰에서 다시 쓸 수 있다.
 
 page 좌표를 매 tile의 작은 target에 다른 CTM으로 직접 replay하지 않는다. miss가 나면
 제한된 canonical full-page GPU target에 먼저 strict replay하고 GPU copy로 별도 tile

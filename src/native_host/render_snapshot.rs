@@ -97,6 +97,7 @@ pub struct NativeRenderSnapshotUsage {
 pub struct NativeRenderSnapshot {
     tree: Arc<PageLayerTree>,
     revision: u64,
+    page_generation: u64,
     font_generation: u64,
     page: u32,
     font_state: NativeFontState,
@@ -118,6 +119,13 @@ impl NativeRenderSnapshot {
 
     pub fn revision(&self) -> u64 {
         self.revision
+    }
+
+    /// Frozen screen content generation, scoped to a single document and page.
+    /// Print can also depend on earlier pages. Publication and print reuse
+    /// must continue to check the document revision.
+    pub fn page_generation(&self) -> u64 {
+        self.page_generation
     }
 
     pub fn font_generation(&self) -> u64 {
@@ -185,6 +193,7 @@ impl NativeDocumentSession {
         Ok(NativeRenderSnapshot {
             tree,
             revision: self.revision,
+            page_generation: self.core.page_generation(page),
             font_generation: self.font_generation,
             page,
             font_state: self.fonts.clone(),

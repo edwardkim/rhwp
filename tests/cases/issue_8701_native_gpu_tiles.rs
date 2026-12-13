@@ -1,6 +1,7 @@
 //! 관계형: 공통 GPU 타일 키·LRU pin·count/byte admission 사이의 관계를 검사한다.
 //! 주석 갱신: 2026-11-12T02:22:57+09:00; 신규 파일.
-//! 입력은 합성 blank snapshot 또는 자원 drop 계수이며 설치 글꼴에 의존하지 않는다.
+//! #10269에서는 합성 3쪽 문서의 한 쪽을 편집한 뒤 화면과 인쇄 키의 재사용 범위를 비교한다.
+//! 합성 snapshot과 자원 drop 계수는 설치 글꼴에 의존하지 않는다.
 //! API·할당량·수명 계약이며 실제 문서의 절대 좌표·golden·조판 일치를 고정하지 않는다.
 //! Native/fresh WASM·독립 한컴 PDF의 실물 시각 측정은 이 assertion에 비해당이다.
 //! Apple SDK/실제 Metal 실행은 Linux에서 미실행이며 portable 통과로 대신하지 않는다.
@@ -23,6 +24,10 @@ mod native_host {
     include!("../support/native_gpu_tiles.rs");
 }
 use native_host::gpu_tiles::*;
+
+mod raster_pages {
+    include!("../support/native_raster_pages.rs");
+}
 
 fn config() -> TileConfig {
     TileConfig {
@@ -155,6 +160,51 @@ fn integer_scroll_reuses_tiles_but_phase_scale_source_and_device_changes_miss() 
     );
     let print = blank_snapshot(RenderProfile::Print);
     assert!(original.keys != plan(&print, stamp(), target(), placement()).keys);
+}
+
+fn page_keys(session: &NativeDocumentSession, page: u32, profile: RenderProfile) -> Vec<TileKey> {
+    let current = NativePresentationStamp {
+        revision: session.revision(),
+        font_generation: session.font_generation(),
+        ..stamp()
+    };
+    let snapshot = session.render_snapshot(page, profile).unwrap();
+    plan(&snapshot, current, target(), placement()).keys
+}
+
+#[test]
+fn matching_stamps_reuse_only_unedited_pages_across_revisions() {
+    let mut editor = raster_pages::editor(3, "ABC");
+    let screen = |session: &NativeDocumentSession| {
+        [0, 1, 2].map(|page| page_keys(session, page, RenderProfile::Screen))
+    };
+    let before = screen(editor.session());
+    let edit = editor.replace_selection(0, "Z").unwrap();
+    assert_ne!(edit.revision, 0);
+    let after = screen(editor.session());
+    assert!(before[1] != after[1]);
+    assert!(before[0] == after[0]);
+    assert!(before[2] == after[2]);
+}
+
+#[test]
+fn print_history_and_font_supply_keep_their_own_invalidation_boundaries() {
+    use rhwp::renderer::font_environment::FontEnvironment;
+
+    let mut editor = raster_pages::editor(3, "ABC");
+    let print = page_keys(editor.session(), 2, RenderProfile::Print);
+    let screen = page_keys(editor.session(), 2, RenderProfile::Screen);
+    let edit = editor.replace_selection(0, "Z").unwrap();
+    assert!(print != page_keys(editor.session(), 2, RenderProfile::Print));
+    assert!(screen == page_keys(editor.session(), 2, RenderProfile::Screen));
+
+    let environment =
+        FontEnvironment::from_json(r#"{"id":"gpu-font-generation","substitutions":{}}"#).unwrap();
+    assert!(editor
+        .set_font_sources(edit.revision, &[], Some(environment))
+        .unwrap());
+    assert_eq!(editor.session().revision(), edit.revision);
+    assert!(screen != page_keys(editor.session(), 2, RenderProfile::Screen));
 }
 
 #[test]
