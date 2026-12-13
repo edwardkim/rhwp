@@ -1,5 +1,9 @@
 //! 관계형 — [#10288] 다단 나누기로 쌓인 다단 구역의 간격과 앞 단에서 이어진 단의 글자처럼 취급 표 위치. 쪽수는 고정형.
-//! __MEASURE__
+//! 주석 갱신: 2026-12-14 06:20 KST. 측정: 2026-12-14 04:16 KST, 코드 head 8c900a3428(devel d7767f6940 위, 이 주석 갱신 커밋은 주석·증적만 바뀜), `scripts/visual_sweep.py`
+//! `silhouette_raw_match_percent`(색상 경계 보정 전 2px 내용 실루엣) 96 DPI, Native(release-test·native-skia)와 fresh WASM.
+//!   교육지원카드 안내문 2쪽(Print 2쪽): 2쪽 Native 98.87 / WASM 98.87(수정 전 Native 44.63), 1쪽 99.40 / 99.40,
+//!   전쪽 최저 Native 98.87 / WASM 98.87. 편람 HWPX 383쪽 gate(Native) 최저 99.97, rc 0.
+//!   증거: `mydocs/pr/assets/issue_10288/{native,wasm}/*_silhouette.tsv` 와 같은 폴더의 review·overlay PNG.
 //!
 //! 원본 `samples/issue10288/daegu_edu_card_notice.hwp`(HWP 5.0, 2쪽, 공개 안내문)와 같은 원본의
 //! 한/글 2020 Print `pdf/issue10288/daegu_edu_card_notice-hancom2020.pdf`.
