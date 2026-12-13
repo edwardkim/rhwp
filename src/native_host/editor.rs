@@ -7,6 +7,9 @@
 
 use std::collections::VecDeque;
 
+mod history;
+use history::{Checkpoint, DEFAULT_HISTORY_BYTES};
+
 use crate::document_core::native_interaction::{legacy_cell_path, NativeTextSelection};
 use crate::model::control::Control;
 use crate::DocumentCore;
@@ -41,8 +44,8 @@ pub struct NativeEditOutcome {
 }
 
 struct HistoryEntry {
-    before: u32,
-    after: u32,
+    before: Checkpoint,
+    after: Checkpoint,
     /// Session revision of `after`. While it is current, the next action can
     /// share `after` as its baseline instead of cloning the same document.
     after_revision: u64,
@@ -67,18 +70,17 @@ struct Composition {
 
 /// A single owner of document edits, selection, composition and bounded history.
 ///
-/// A snapshot pair is deliberately retained for each committed action in this
-/// initial API. The capacity bounds snapshot count, not document byte size.
-/// Existing snapshots owned by the caller are preserved. Two free slots cover
-/// either a new action's before/after pair or composition plus rollback state.
-/// The core event log keeps its existing semantics; this is not a total-memory
-/// budget or a promise to rewind previously emitted events on undo.
+/// Retention is bounded by both action count and estimated model bytes.
+/// The core's existing snapshot reservation still covers structural edits,
+/// pending composition and rollback. Undo does not rewind published events.
 pub struct NativeEditor {
     session: NativeDocumentSession,
     selection: NativeTextSelection,
     undo: VecDeque<HistoryEntry>,
     redo: Vec<HistoryEntry>,
     history_capacity: usize,
+    history_byte_budget: usize,
+    has_external_snapshots: bool,
     composition: Option<Composition>,
     next_composition_id: u64,
 }
@@ -142,6 +144,8 @@ impl NativeEditor {
             )));
         }
         Ok(Self {
+            has_external_snapshots: session.core.snapshot_count() != 0,
+            history_byte_budget: DEFAULT_HISTORY_BYTES,
             session,
             selection,
             undo: VecDeque::new(),
@@ -278,7 +282,7 @@ impl NativeEditor {
             })
         } else {
             Self::check_editable_text_span(&self.session.core, &self.selection)?;
-            self.commit_edit_transaction(Self::body_text_section(selection), |core| {
+            self.commit_edit_transaction(Some(selection), |core| {
                 let page = Self::apply_replacement(core, selection, text)?;
                 Ok((selection_after, page))
             })
@@ -331,7 +335,7 @@ impl NativeEditor {
 
     fn commit_edit_transaction(
         &mut self,
-        text_section: Option<usize>,
+        text_range: Option<&NativeTextSelection>,
         edit: impl FnOnce(
             &mut DocumentCore,
         ) -> Result<(NativeTextSelection, Option<u32>), NativeHostError>,
@@ -339,7 +343,7 @@ impl NativeEditor {
         self.check_mutation_capacity()?;
         self.check_snapshot_slots(2)?;
         let selection_before = self.selection.clone();
-        let before = self.current_baseline();
+        let before = self.checkpoint(text_range);
         let result = edit(&mut self.session.core).and_then(|(selection, page)| {
             Self::validate_selection(&self.session.core, &selection)?;
             Ok((selection, page))
@@ -348,16 +352,20 @@ impl NativeEditor {
             Ok(result) => result,
             Err(error) => return Err(self.rollback_and_release(before, error)),
         };
+        let after = match before.recapture(&mut self.session.core) {
+            Ok(after) => after,
+            Err(error) => return Err(self.rollback_and_release(before, error)),
+        };
         if let Err(error) = self.session.did_mutate_with_affected_page(affected_page) {
+            self.release_checkpoint(&after);
             return Err(self.rollback_and_release(before, error));
         }
-        let after = self.session.core.save_snapshot_native();
         self.selection = selection_after.clone();
         self.record(HistoryEntry {
             before,
             after,
             after_revision: self.session.revision(),
-            text_section,
+            text_section: text_range.and_then(Self::body_text_section),
             selection_before,
             selection_after,
         });
@@ -469,8 +477,8 @@ impl NativeEditor {
         if changed {
             let after = self.session.core.save_snapshot_native();
             self.record(HistoryEntry {
-                before: composition.before,
-                after,
+                before: Checkpoint::document(&self.session.core, composition.before),
+                after: Checkpoint::document(&self.session.core, after),
                 after_revision: self.session.revision(),
                 text_section: Self::body_text_section(&composition.replacement_range),
                 selection_before: composition.selection_before,
@@ -526,7 +534,9 @@ impl NativeEditor {
             return Ok(self.outcome(false, false));
         };
         self.check_mutation_capacity()?;
-        Self::restore_history_snapshot(&mut self.session.core, entry.before, entry.text_section)?;
+        entry
+            .before
+            .restore(&mut self.session.core, entry.text_section)?;
         self.session.did_mutate()?;
         let entry = self.undo.pop_back().expect("checked history entry");
         self.selection = entry.selection_before.clone();
@@ -541,7 +551,9 @@ impl NativeEditor {
             return Ok(self.outcome(false, false));
         };
         self.check_mutation_capacity()?;
-        Self::restore_history_snapshot(&mut self.session.core, entry.after, entry.text_section)?;
+        entry
+            .after
+            .restore(&mut self.session.core, entry.text_section)?;
         self.session.did_mutate()?;
         let entry = self.redo.pop().expect("checked history entry");
         self.selection = entry.selection_after.clone();
@@ -913,15 +925,12 @@ impl NativeEditor {
             self.discard_entry(entry);
         }
         self.undo.push_back(entry);
-        while self.undo.len() > self.history_capacity {
-            let entry = self.undo.pop_front().expect("history over capacity");
-            self.discard_entry(entry);
-        }
+        self.trim_history();
     }
 
     fn discard_entry(&mut self, entry: HistoryEntry) {
-        self.release_snapshot(entry.before);
-        self.release_snapshot(entry.after);
+        self.release_checkpoint(&entry.before);
+        self.release_checkpoint(&entry.after);
     }
 
     /// The only section a body text replacement can change.
@@ -931,41 +940,20 @@ impl NativeEditor {
             .then_some(start.section as usize)
     }
 
-    fn restore_history_snapshot(
-        core: &mut DocumentCore,
-        snapshot: u32,
-        text_section: Option<usize>,
-    ) -> Result<(), NativeHostError> {
-        match text_section {
-            Some(section) => core.restore_snapshot_sections_native(snapshot, &[section])?,
-            None => {
-                core.restore_snapshot_native(snapshot)?;
-            }
-        }
-        Ok(())
-    }
-
     /// Baseline snapshot for the next action. Consecutive actions share the
     /// previous action's `after` snapshot while the document is unchanged.
     pub(super) fn current_baseline(&mut self) -> u32 {
-        match self.undo.back() {
-            Some(last)
-                if self.redo.is_empty() && last.after_revision == self.session.revision() =>
-            {
-                last.after
-            }
-            _ => self.session.core.save_snapshot_native(),
-        }
+        self.checkpoint(None)
+            .snapshot()
+            .expect("requested a document baseline")
     }
 
     /// Discard a snapshot unless remaining history or composition still uses it.
     pub(super) fn release_snapshot(&mut self, id: u32) {
-        let shared = self
-            .undo
-            .iter()
-            .chain(&self.redo)
-            .any(|entry| entry.before == id || entry.after == id)
-            || self
+        let shared =
+            self.undo.iter().chain(&self.redo).any(|entry| {
+                entry.before.snapshot() == Some(id) || entry.after.snapshot() == Some(id)
+            }) || self
                 .composition
                 .as_ref()
                 .is_some_and(|value| value.before == id);
@@ -977,15 +965,12 @@ impl NativeEditor {
     /// Restore a failed action's baseline; release it only if this action owned it.
     fn rollback_and_release(
         &mut self,
-        snapshot: u32,
+        before: Checkpoint,
         original_error: NativeHostError,
     ) -> NativeHostError {
-        let restored = self.session.core.restore_snapshot_native(snapshot);
-        self.release_snapshot(snapshot);
-        match restored {
-            Ok(_) => original_error,
-            Err(error) => NativeHostError::Core(error),
-        }
+        let restored = before.restore(&mut self.session.core, None);
+        self.release_checkpoint(&before);
+        restored.err().unwrap_or(original_error)
     }
 
     fn discard_history(&mut self) {

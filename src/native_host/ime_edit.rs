@@ -11,7 +11,7 @@ use std::ops::Range;
 
 use serde::{Deserialize, Serialize};
 
-use super::{Composition, HistoryEntry, NativeEditOutcome, NativeEditor};
+use super::{Checkpoint, Composition, HistoryEntry, NativeEditOutcome, NativeEditor};
 use crate::document_core::native_interaction::{NativeTextPosition, NativeTextSelection};
 use crate::native_host::accessibility::{native_scalar_to_utf16, native_utf16_to_scalar};
 use crate::native_host::commands::{NativeImeContext, NATIVE_IME_CONTEXT_SCALARS};
@@ -471,8 +471,14 @@ impl NativeEditor {
         let old = self.composition.take();
         if history_changed {
             self.record(HistoryEntry {
-                before: old_before.or(rollback).expect("changing action baseline"),
-                after: after.expect("changing action snapshot"),
+                before: Checkpoint::document(
+                    &self.session.core,
+                    old_before.or(rollback).expect("changing action baseline"),
+                ),
+                after: Checkpoint::document(
+                    &self.session.core,
+                    after.expect("changing action snapshot"),
+                ),
                 after_revision: self.session.revision(),
                 text_section: None,
                 selection_before: undo_selection,

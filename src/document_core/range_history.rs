@@ -147,7 +147,11 @@ impl TextCheckpoint {
         Ok(())
     }
 
-    pub(crate) fn restore(&self, core: &mut DocumentCore) -> Result<(), HwpError> {
+    pub(crate) fn restore(
+        &self,
+        core: &mut DocumentCore,
+        text_section: Option<usize>,
+    ) -> Result<(), HwpError> {
         self.check_structure(core)?;
         let caret_range = core
             .document
@@ -188,7 +192,10 @@ impl TextCheckpoint {
             raw[range].copy_from_slice(bytes);
         }
         core.restore_text_reflowed_tables_from_snapshot(&self.reflowed_tables);
-        if profile == core.effective_layout_profile()
+        // Body undo/redo already has the section-only restore contract of
+        // restore_snapshot_sections_native. Rebuilding unrelated sections
+        // can move existing runs when the first HWP5 edit is undone.
+        if (text_section == Some(section_idx) || profile == core.effective_layout_profile())
             && core.can_restore_text_sections(&[section_idx])
         {
             core.rebuild_restored_text_sections(&[section_idx]);
