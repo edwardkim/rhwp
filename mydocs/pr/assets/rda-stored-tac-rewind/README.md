@@ -33,7 +33,9 @@ pi=50의 저장 vpos 4502 = 1000 + 2282 + 720 + 500(위 간격)도 pi=49가 3쪽
 
 ## 수정
 
-앞 문단의 마지막 실제 저장 줄에서 이 문단의 저장 vpos가 되감겼으면(`stored_vpos_rewinds`, #3837과 같은 술어) #7642 영점 절로 `same_frame`을 인증하지 않는다. 그러면 `prepare()`가 `None`을 돌려주고, 일반 TAC 경로가 위 간격을 세어 다음 쪽으로 넘긴다. 다음 쪽에서는 `prepare_computed`의 `saved_column_top` 분기가 저장 vpos 1000(13.3px)에 놓는다.
+바로 앞 문단의 마지막 유효한 저장 줄에서 이 문단의 저장 vpos가 되감겼으면(`stored_vpos_rewinds`, #3837과 같은 술어) #7642 영점 절로 `same_frame`을 인증하지 않는다. 그러면 `prepare()`가 `None`을 돌려주고, 일반 TAC 경로가 위 간격을 세어 다음 쪽으로 넘긴다. 다음 쪽에서는 `prepare_computed`의 `saved_column_top` 분기가 저장 vpos 1000(13.3px)에 놓는다.
+
+앞 문단의 텍스트가 바뀌어 저장 줄 구성이 무효가 되었거나 셀 서식 변경에 따른 위치 갱신이 남아 있다면 이전 좌표를 쓰지 않는다. 같은 단의 실제 흐름과 원점이 일치하는 경우 등 독립적인 근거도 그대로 인정한다.
 
 ## 정답지
 
@@ -53,3 +55,5 @@ korea.kr 보도자료 117쌍(hwp/hwpx + 배포처 PDF)을 `tools/fidelity_compar
 - 쪽수 3
 - 2쪽에 pi=49 표 없음
 - 3쪽 pi=49 표 위끝 = 본문 위끝 + 1000 HU(±1px)
+
+기존 단위 검사 `stored_vpos_rewind_ignores_synthetic_line_segments`에서 합성 줄을 제외한 실제 되감김과 텍스트·서식 편집으로 무효가 된 앞 문단을 대조한다.
