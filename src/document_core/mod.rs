@@ -29,6 +29,8 @@ pub mod builders;
 mod canvas_metric_requests;
 mod canvas_metrics;
 mod page_cache;
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) mod range_history;
 use page_cache::{OutputCache, PageCache};
 
 // 문서별 보유 입력 상한. 레이어 트리에는 Native 스냅샷 한 건까지 담을 수 있다.
