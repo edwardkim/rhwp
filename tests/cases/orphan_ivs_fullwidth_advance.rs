@@ -1,4 +1,5 @@
 //! 관계형(같은 문단 두 줄의 글자 x): 기저 한자 없이 홀로 놓인 이체자 선택자(IVS)는 1em 전진한다.
+//! 같은 원본 5쪽의 제목 표와 논문 표지는 문단 위 간격을 포함한 두 저장 줄에 배치한다.
 //! 주석 갱신: 2026-12-13 (새 파일).
 //!
 //! 농촌진흥청 국립축산과학원 보도자료(korea.kr 2026-12-11 게시) 3쪽 「붙임 1」 아래 문단
@@ -23,6 +24,7 @@
 
 use std::io::{Cursor, Read, Write};
 
+use rhwp::renderer::render_tree::RenderNodeType;
 use rhwp::DocumentCore;
 
 const SAMPLE: &str = "samples/rda-orphan-ivs-advance/156793376-orphan-ivs-bullet.hwpx";
@@ -207,4 +209,51 @@ fn assert_hanja_advance(separate_style: bool) {
         ivs.x,
         first.x
     );
+}
+
+/// 5쪽 「붙임 2」는 하나의 빈 문단 안에서 표와 그림이 각각 저장 줄을 소유한다.
+/// 2020 독립 Print와 2024 배포처 PDF 모두 표 아래에 바깥 여백과 줄 간격이 남는다.
+#[test]
+fn following_picture_keeps_the_opening_table_line_before_space() {
+    let core = DocumentCore::from_bytes(&sample_bytes()).expect("원본 배치");
+    assert_eq!(core.page_count(), 5, "독립 한컴 Print 전체 쪽수");
+    let tree = core.build_page_render_tree(4).expect("5쪽 배치");
+    let body = tree
+        .root
+        .children
+        .iter()
+        .find(|node| matches!(node.node_type, RenderNodeType::Body { .. }))
+        .expect("5쪽 본문");
+    let column = body
+        .children
+        .iter()
+        .find(|node| matches!(node.node_type, RenderNodeType::Column(0)))
+        .expect("본문 단");
+    let mut tables = column.children.iter().filter(|node| {
+        matches!(&node.node_type, RenderNodeType::Table(t) if t.para_index == Some(45) && t.control_index == Some(0))
+    });
+    let mut pictures = column.children.iter().filter(|node| {
+        matches!(&node.node_type, RenderNodeType::Image(i) if i.para_index == Some(45) && i.control_index == Some(1))
+    });
+    let table = tables.next().expect("첫 줄의 붙임 2 표").bbox;
+    let image = pictures.next().expect("둘째 줄의 논문 표지").bbox;
+    assert!(
+        tables.next().is_none() && pictures.next().is_none(),
+        "각 개체를 한 번씩만 그린다"
+    );
+
+    // 원본 첫 줄 vpos 500, 높이 2817(표 2535와 위아래 여백 141씩),
+    // 간격 632. 둘째 줄 vpos는 3949이고 그림에 바깥 여백이 없다.
+    let px = 96.0 / 7200.0;
+    let gap = image.y - (table.y + table.height);
+    assert!(
+        (gap - (141.0 + 632.0) * px).abs() <= 0.5,
+        "표 아래 여백과 줄 간격을 보존해야 한다. 실제 간격 {gap}px"
+    );
+    let top = image.y - body.bbox.y;
+    assert!(
+        (top - 3949.0 * px).abs() <= 0.5,
+        "첫 줄의 문단 위 간격을 한 번 소비해야 한다. 본문 기준 그림 위치 {top}px"
+    );
+    assert!(image.y + image.height <= body.bbox.y + body.bbox.height + 0.5);
 }
