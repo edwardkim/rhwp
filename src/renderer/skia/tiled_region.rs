@@ -16,7 +16,7 @@ use crate::renderer::raster_pixels::{
 /// Allocation-free preflight for a bounded tiled region.
 ///
 /// Every page pixel belongs to a fixed 512-pixel tile, independent of the
-/// requested window. Only one tile surface exists at a time. Its two-pixel
+/// requested window. The direct path needs one tile surface. Its two-pixel
 /// guard is clipped to the scaled page, never to the requested window.
 ///
 /// This is a separate raster contract from the full-page exact-crop API:
@@ -121,6 +121,31 @@ impl SkiaTilePlan {
     }
     pub fn peak_bitmap_bytes(self) -> u64 {
         self.region.peak_bitmap_bytes()
+    }
+
+    fn bounds(self, (x, y): (i32, i32)) -> SkiaTileBounds {
+        SkiaTileBounds {
+            origin: (x, y),
+            left: (x - Self::GUARD_PIXELS).max(0),
+            top: (y - Self::GUARD_PIXELS).max(0),
+            right: (x + Self::TILE_SIZE + Self::GUARD_PIXELS).min(self.region.page_width()),
+            bottom: (y + Self::TILE_SIZE + Self::GUARD_PIXELS).min(self.region.page_height()),
+        }
+    }
+
+    /// Follow exactly the same row-major order as the output copy loop.
+    pub(crate) fn following_tile(self, (x, y): (i32, i32)) -> Option<SkiaTileBounds> {
+        let (left, _, right, bottom) = self.region.intersection()?;
+        if x + Self::TILE_SIZE < right {
+            Some(self.bounds((x + Self::TILE_SIZE, y)))
+        } else if y + Self::TILE_SIZE < bottom {
+            Some(self.bounds((
+                left / Self::TILE_SIZE * Self::TILE_SIZE,
+                y + Self::TILE_SIZE,
+            )))
+        } else {
+            None
+        }
     }
 
     /// Number of complete tile replays required by this request.
@@ -246,17 +271,7 @@ impl SkiaLayerRenderer {
                     let y = tile_y * SkiaTilePlan::TILE_SIZE;
                     let tile_right = (x + SkiaTilePlan::TILE_SIZE).min(plan.page_width());
                     let tile_bottom = (y + SkiaTilePlan::TILE_SIZE).min(plan.page_height());
-                    let tile = tile_provider(
-                        SkiaTileBounds {
-                            origin: (x, y),
-                            left: (x - SkiaTilePlan::GUARD_PIXELS).max(0),
-                            top: (y - SkiaTilePlan::GUARD_PIXELS).max(0),
-                            right: (tile_right + SkiaTilePlan::GUARD_PIXELS).min(plan.page_width()),
-                            bottom: (tile_bottom + SkiaTilePlan::GUARD_PIXELS)
-                                .min(plan.page_height()),
-                        },
-                        &replay,
-                    )?;
+                    let tile = tile_provider(tile_plan.bounds((x, y)), &replay)?;
 
                     let copy_left = left.max(x);
                     let copy_top = top.max(y);
