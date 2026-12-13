@@ -1226,7 +1226,22 @@ fn try_measure_token_chars<S: crate::renderer::style_resolver::storage::Storage>
 /// [#7702] `start` 에서 시작하는 첫가끝 자모 묶음(초성 + 중성 (+ 종성))의 끝 (배타).
 /// 초성으로 시작하지 않거나 중성이 따르지 않으면 한 글자다. 그리기의 클러스터
 /// (`split_into_clusters`)와 같은 묶음이다.
+///
+/// 한자 뒤의 이체자 선택자(IVS)도 기저 한자와 한 묶음으로 잰다. 따로 재면 IVS가
+/// 기저 한자 없는 홀로 놓인 IVS(1em)로 측정되어 배치(0.5em)와 어긋난다.
 fn hangul_jamo_cluster_end(chars: &[char], start: usize) -> usize {
+    use crate::renderer::layout::{
+        is_ideographic_variation_base, is_ideographic_variation_selector,
+    };
+    if chars
+        .get(start)
+        .is_some_and(|&c| is_ideographic_variation_base(c))
+        && chars
+            .get(start + 1)
+            .is_some_and(|&c| is_ideographic_variation_selector(c))
+    {
+        return start + 2;
+    }
     let is_choseong =
         |c: char| ('\u{1100}'..='\u{115F}').contains(&c) || ('\u{A960}'..='\u{A97F}').contains(&c);
     let is_jungseong =

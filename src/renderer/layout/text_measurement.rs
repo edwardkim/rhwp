@@ -2936,6 +2936,14 @@ fn measure_scalar_advance<'a>(
                 && unicode_width::UnicodeWidthChar::width(c) == Some(2))
             || is_cjk_char(c)
             || is_fullwidth_symbol(c)
+            // 기저 한자 없이 홀로 놓인 이체자 선택자(U+E0100–E01EF)는 수정할 글자가 없어
+            // 한컴 Print가 대체 글꼴의 glyph 0(빈 네모)을 1em 전진으로 찍는다
+            // (`samples/rda-orphan-ivs-advance/156793376-orphan-ivs-bullet.hwpx` 3쪽
+            // s0:pi=35 머리: 바탕체 14pt run의 U+E0100을 Haansoft Batang `<0000>`으로
+            // 찍고 다음 공백까지 117/117 단위 = 18.72px). 반각 폴백이면 줄 전체가 8px
+            // 왼쪽으로 쏠린다. 전각 갈래는 캔버스 보충 측정(heuristicHalfwidth 전용)
+            // 대상에서도 빠진다.
+            || is_orphan_ideographic_variation_selector(chars, i)
             // 한컴 Print의 HFT 기호 슬롯에서 원본 폭을 찾지 못한 ∼와 ※는
             // 전각으로 전진한다. 실제 글리프 메트릭이 있으면 위의 hit 또는
             // 아래의 준비된 OTF 전진이 우선한다.
@@ -3694,6 +3702,33 @@ fn is_dash_leader_run(chars: &[char], i: usize) -> bool {
         }
     }
     false
+}
+
+/// 이체자 선택자(IVS, U+E0100–E01EF).
+pub(crate) fn is_ideographic_variation_selector(c: char) -> bool {
+    ('\u{E0100}'..='\u{E01EF}').contains(&c)
+}
+
+/// 이체자 선택자가 수정할 수 있는 기저 한자(CJK 통합 한자·확장·호환 한자).
+pub(crate) fn is_ideographic_variation_base(c: char) -> bool {
+    matches!(c,
+        '\u{3400}'..='\u{4DBF}'
+            | '\u{4E00}'..='\u{9FFF}'
+            | '\u{F900}'..='\u{FAFF}'
+            | '\u{20000}'..='\u{3FFFF}')
+}
+
+/// 앞 글자가 한자가 아닌(run 머리 포함) 이체자 선택자.
+///
+/// 한자 뒤의 정상 IVS 열은 한컴 근거가 없으므로 종전 측정을 유지한다. IVS는 앞 글자의
+/// 언어 슬롯을 따르고(`is_lang_neutral`) 줄 나눔도 기저 한자와 한 묶음으로 재므로
+/// (`hangul_jamo_cluster_end`), 정상 열의 IVS는 여기서 항상 앞 한자를 본다.
+fn is_orphan_ideographic_variation_selector(chars: &[char], i: usize) -> bool {
+    is_ideographic_variation_selector(chars[i])
+        && !i
+            .checked_sub(1)
+            .and_then(|prev| chars.get(prev))
+            .is_some_and(|&prev| is_ideographic_variation_base(prev))
 }
 
 /// 한컴이 전각으로 처리하는 기호 (메트릭 폴백 시 font_size 사용)

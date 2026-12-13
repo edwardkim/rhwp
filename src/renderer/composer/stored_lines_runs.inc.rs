@@ -748,7 +748,10 @@ pub(crate) fn is_lang_neutral(ch: char) -> bool {
         0x0021..=0x002F | 0x003A..=0x0040 | 0x005B..=0x0060 | 0x007B..=0x007F |
         // Latin-1 Supplement 의 NBSP·소프트 하이픈. 나머지 구두점·기호는 한/글이 영문 슬롯으로
         // 그린다(#8136, `style_resolver::is_latin_slot_symbol`).
-        0x00A0 | 0x00AD
+        0x00A0 | 0x00AD |
+        // 이체자 선택자(IVS)는 기저 한자를 수정하는 글자라 앞 글자의 언어를 따른다. 한글
+        // 슬롯(0)으로 갈라지면 `一󠄀` 의 IVS 가 새 run 머리가 되어 기저 한자를 잃는다.
+        0xE0100..=0xE01EF
     )
 }
 
