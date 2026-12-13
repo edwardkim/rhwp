@@ -1,5 +1,15 @@
 //! 관계형 검사로 일자리행정통계의 그림이 차지하는 행 높이와 표의 바깥 여백을 확인한다.
-//! 주석 갱신 2026-12-13 16:16 KST (신규 파일)
+//! 주석 갱신 2026-12-13 18:12:33 KST (직전 변경 bf9d28be765 2026-12-13 16:18:06 +0900)
+//! 한컴 2020 독립 Print와 96 DPI로 렌더링한 2px 실루엣 원값을 비교했다.
+//! - 156793334 (한컴 PDF와 같은 쪽 번호)
+//!   2026-12-13 17:30 KST Native Skia 12쪽 98.98%, 14쪽 99.82%, 21쪽 99.80%,
+//!   44쪽 99.95%, 45쪽 99.94%, 46쪽 99.93%, 47쪽 99.94%, 48쪽 99.94%,
+//!   49쪽 99.93%, 50쪽 99.91%, 51쪽 99.93%, 전체 66쪽 최저 98.18%.
+//!   `mydocs/pr/assets/wmf-zero-advance-replacement-char/head/native/334_silhouette.tsv`
+//!   2026-12-13 17:53 KST fresh WASM Canvas2D 12쪽 99.03%, 14쪽 99.83%, 21쪽 99.79%,
+//!   44쪽 99.94%, 45쪽 99.93%, 46쪽 99.93%, 47쪽 99.92%, 48쪽 99.93%,
+//!   49쪽 99.92%, 50쪽 99.90%, 51쪽 99.92%, 전체 66쪽 최저 98.17%.
+//!   `mydocs/pr/assets/wmf-zero-advance-replacement-char/head/wasm/334_silhouette.tsv`
 //!
 //! `samples/wmf-zero-advance-replacement-char/156793334-jobs-admin-stats-chart.hwpx`
 //! 한컴 2020 직접 인쇄본 `pdf/wmf-zero-advance-replacement-char/156793334-jobs-admin-stats-chart-2020.pdf`

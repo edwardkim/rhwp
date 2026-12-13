@@ -1,3 +1,12 @@
+//! 관계형 검사로 실제 WMF의 원문과 전진 폭을 바꾸어 문자와 원점을 대조한다.
+//! 주석 갱신 2026-12-13 18:12:34 KST (직전 변경 83c3e501762 2026-12-13 15:33:00 +0900)
+//! 한컴 2020 독립 Print와 96 DPI로 렌더링한 2px 실루엣 원값을 비교했다.
+//! - 156793334 (한컴 PDF와 같은 쪽 번호)
+//!   2026-12-13 17:30 KST Native Skia 11쪽 99.73%, 전체 66쪽 최저 98.18%.
+//!   `mydocs/pr/assets/wmf-zero-advance-replacement-char/head/native/334_silhouette.tsv`
+//!   2026-12-13 17:53 KST fresh WASM Canvas2D 11쪽 99.75%, 전체 66쪽 최저 98.17%.
+//!   `mydocs/pr/assets/wmf-zero-advance-replacement-char/head/wasm/334_silhouette.tsv`
+//!
 //! WMF의 Dx는 글자 원점 간 거리이다. 원본 EMF가 같은 위치의 U+200B를 입증한
 //! 경우에만 대체 물음표를 생략한다. korea.kr 보도자료 156793334의 11쪽
 //! 차트 원본과 해당 레코드를 바꾼 대조군으로 확인한다.
