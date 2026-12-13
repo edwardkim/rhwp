@@ -12,6 +12,7 @@ use super::diagnostics::ReplayDiagnostics;
 use super::font_lookup::TextCandidateCache;
 use super::glyph_replay::gradient_stop_byte_cost;
 use super::replay_policy::ReplayPolicy;
+use crate::paint::replay_order::ReplayPlanes;
 use crate::paint::{
     validate_text_variant_scope, ColorPaintGraphNodeKind, ColorPaintGraphPayload, LayerNode,
     LayerNodeKind, PageLayerTree, PaintOp, ResourceArena, TextVariantScopeError, LAYER_TREE_SCHEMA,
@@ -278,6 +279,7 @@ fn decoded_resource_cost(bytes: &[u8], svg_estimate: usize) -> usize {
 pub(super) type CheckedReplayPreparation = Result<ReplayPreparation, TextVariantScopeError>;
 
 struct ReplayIndex {
+    planes: ReplayPlanes,
     culling: CullingIndex,
     replay_keys: ReplayKeys,
     viewport: bool,
@@ -322,6 +324,7 @@ impl SharedReplayIndex {
         validate_text_variant_scope(tree)?;
         perf_counters::record_skia_replay_index();
         let index = Rc::new(ReplayIndex {
+            planes: ReplayPlanes::for_tree(&tree.root),
             culling: CullingIndex::new(&tree.root, viewport, screen_tiles),
             replay_keys: ReplayKeys::default(),
             viewport,
@@ -344,6 +347,10 @@ pub(super) struct ReplayPreparation {
 }
 
 impl ReplayPreparation {
+    pub(super) fn planes(&self) -> ReplayPlanes {
+        self.index.planes
+    }
+
     pub(super) fn new(
         tree: &PageLayerTree,
         viewport_culling: bool,

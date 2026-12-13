@@ -5,10 +5,11 @@ use super::svg::{
     OverlayVposReset, SvgPaintDisposition, SvgRenderer,
 };
 use crate::error::HwpError;
+use crate::paint::replay_order::{ReplayPlanes, ReplaySpan};
 use crate::paint::{
-    paint_op_replay_plane_with_layer, render_layer_replay_plane, text_visual_replay_role,
-    validate_text_variant_scope, ClipKind, LayerNode, LayerNodeKind, PageLayerTree, PaintOp,
-    PaintReplayPlane, TextVisualReplayRole,
+    paint_op_replay_plane_with_layer, text_visual_replay_role, validate_text_variant_scope,
+    ClipKind, LayerNode, LayerNodeKind, PageLayerTree, PaintOp, PaintReplayPlane,
+    TextVisualReplayRole,
 };
 
 /// Translates the canonical `PageLayerTree` paint contract into SVG syntax.
@@ -215,35 +216,29 @@ impl SvgLayerRenderer {
         !matches!(op, PaintOp::GlyphRun { .. } | PaintOp::GlyphOutline { .. })
     }
 
-    fn node_has_plane(
-        node: &LayerNode,
-        inherited_layer: Option<RenderLayerInfo>,
-        plane: PaintReplayPlane,
-    ) -> bool {
-        let active_layer = Self::active_layer(node, inherited_layer);
-        match &node.kind {
-            LayerNodeKind::Group { children, .. } => children
-                .iter()
-                .any(|child| Self::node_has_plane(child, active_layer, plane)),
-            LayerNodeKind::ClipRect { child, .. } | LayerNodeKind::ClipPath { child, .. } => {
-                Self::node_has_plane(child, active_layer, plane)
-            }
-            LayerNodeKind::Leaf { ops } => ops.iter().any(|op| {
-                Self::svg_emits_paint_op(op)
-                    && paint_op_replay_plane_with_layer(op, active_layer) == plane
-            }),
-        }
-    }
-
     fn render_node(
         &mut self,
         node: &LayerNode,
         inherited_layer: Option<RenderLayerInfo>,
         plane: PaintReplayPlane,
+        spans: &mut &[ReplaySpan],
     ) -> LayerRenderResult<()> {
-        if !Self::node_has_plane(node, inherited_layer, plane) {
-            return Ok(());
-        }
+        let planes = if let Some((span, rest)) = spans.split_first() {
+            if !span.planes.contains(plane) {
+                *spans = &spans[usize::from(span.len)..];
+                return Ok(());
+            }
+            *spans = rest;
+            span.planes
+        } else {
+            // 색인 상한을 넘긴 노드도 같은 판정으로 직접 읽는다.
+            let planes =
+                ReplayPlanes::classify(node, inherited_layer, Self::svg_emits_paint_op, None, None);
+            if !planes.contains(plane) {
+                return Ok(());
+            }
+            planes
+        };
         let active_layer = Self::active_layer(node, inherited_layer);
         match &node.kind {
             LayerNodeKind::Group {
@@ -264,7 +259,7 @@ impl SvgLayerRenderer {
                     self.renderer.begin_layer_transform(matrix);
                 }
                 for child in children {
-                    self.render_node(child, active_layer, plane)?;
+                    self.render_node(child, active_layer, plane, spans)?;
                 }
                 if matrix.is_some() {
                     self.renderer.end_layer_transform();
@@ -273,7 +268,7 @@ impl SvgLayerRenderer {
             LayerNodeKind::ClipPath { paths, child } => {
                 let id = format!("source-text-clip-{}-{}", self.node_id(node), plane.as_str());
                 self.renderer.begin_layer_path_clip(paths, &id);
-                self.render_node(child, active_layer, plane)?;
+                self.render_node(child, active_layer, plane, spans)?;
                 for _ in paths {
                     self.renderer.end_layer_clip();
                 }
@@ -283,11 +278,8 @@ impl SvgLayerRenderer {
                 child,
                 clip_kind,
             } => {
-                if !Self::node_has_plane(child, active_layer, plane) {
-                    return Ok(());
-                }
                 if !self.clip_enabled {
-                    return self.render_node(child, active_layer, plane);
+                    return self.render_node(child, active_layer, plane, spans);
                 }
                 let node_id = self.node_id(node);
                 let prefix = match clip_kind {
@@ -297,17 +289,14 @@ impl SvgLayerRenderer {
                     ClipKind::Generic => "generic",
                     ClipKind::PrintBitmapFill => "print-bitmap-fill",
                 };
-                let pass_count = PaintReplayPlane::ORDERED
-                    .iter()
-                    .filter(|candidate| Self::node_has_plane(child, active_layer, **candidate))
-                    .count();
-                let clip_id = if pass_count > 1 {
+                // ClipRect의 평면 집합은 이 clip을 상속한 자식의 집합과 같다.
+                let clip_id = if planes.multiple() {
                     format!("{prefix}-clip-{node_id}-{}", plane.as_str())
                 } else {
                     format!("{prefix}-clip-{node_id}")
                 };
                 self.renderer.begin_layer_clip(*clip, &clip_id);
-                self.render_node(child, active_layer, plane)?;
+                self.render_node(child, active_layer, plane, spans)?;
                 self.renderer.end_layer_clip();
             }
             LayerNodeKind::Leaf { ops } => {
@@ -377,9 +366,17 @@ impl LayerRenderer for SvgLayerRenderer {
             self.renderer
                 .apply_layer_debug_overlay(project_debug_overlay(&tree.root));
         }
+        let mut spans = Vec::new();
+        let planes = ReplayPlanes::classify(
+            &tree.root,
+            None,
+            Self::svg_emits_paint_op,
+            None,
+            Some(&mut spans),
+        );
         for plane in PaintReplayPlane::ORDERED {
-            if Self::node_has_plane(&tree.root, None, plane) {
-                self.render_node(&tree.root, None, plane)?;
+            if planes.contains(plane) {
+                self.render_node(&tree.root, None, plane, &mut spans.as_slice())?;
             }
         }
         self.renderer.end_layer_page();
