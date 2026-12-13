@@ -774,15 +774,14 @@ impl NativeEditor {
             let paragraph = start.paragraph as usize;
             let offset = start.scalar_offset as usize;
             if start.leaf_paragraph() == end.leaf_paragraph() {
-                core.replace_text_in_cell_by_path(
+                return Ok(core.replace_text_in_editor_cell(
                     section,
                     paragraph,
                     &path,
                     offset,
                     (end.scalar_offset - start.scalar_offset) as usize,
                     text,
-                    false,
-                )?;
+                )?);
             } else {
                 core.delete_range_in_cell_by_path(
                     section,
@@ -816,6 +815,14 @@ impl NativeEditor {
                 core.paginate_if_needed();
             }
             return Ok(result.affected_page_index);
+        }
+        if start == end && !text.is_empty() {
+            return Ok(core.insert_text_for_editor(
+                start.section as usize,
+                start.paragraph as usize,
+                start.scalar_offset as usize,
+                text,
+            )?);
         }
         if start != end {
             core.delete_range_native(
