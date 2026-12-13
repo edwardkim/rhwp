@@ -57,12 +57,31 @@
 
 ## 테스트
 
-- `crates/rhwp-ooxml-chart`
-  - `parser::tests::test_parse_formatted_numlit_values`
-  - `test_parse_display_unit`
-  - `test_parse_cached_number_grouping_only`
-  - `renderer::tests::test_display_unit_scales_axis_and_labels`
-  - `test_parse_legend_element_presence`, `test_parse_point_data_label_overrides_series`
-  - `renderer::tests::test_point_data_label_format_series_name_and_absent_legend`, `test_format_number_code_sections`
-  - `renderer::tests::horizontal_*`에서 지정 범위와 폭, 저장 단위와 표시 단위, 겹치는 범주, 세로쓰기와 축별 크기를 대조한다. 네 가지 시나리오가 축 보정 전 `0813bf206a7`에서 실패했다. 잘못된 단위의 자동 간격 복귀 대조군을 포함해 보정한 차트 크레이트 178개 검사가 통과했다.
-- `tests/cases/customs_aeo_chart_numlit_display_units.rs`에서 원본 2쪽의 막대 길이 비율, 전체 축 눈금 순서, 표시된 범주·세로쓰기, 누적 레이블과 범례 부재를 검사한다.
+- `tests/cases/customs_aeo_chart_numlit_display_units.rs`에서 원본 2쪽의 막대 길이 비율, 값축 눈금 순서, 표시 범주·세로쓰기, 누적 레이블과 범례 부재를 검사한다. 숫자 서식, 단위, 레이블 우선순위, 축 크기와 잘못된 단위의 대조군 등 13개 검사를 같은 파일로 옮겨 공개 API를 검증한다.
+
+## 7쪽 표의 마지막 행
+
+쪽 전체를 비교하면서 마지막 행의 아래 괘선이 본문 밖으로 나가는 현상도 찾았다. 표 높이는 68,729 HU이고 행의 선언 높이를 더하면 69,100 HU다. 인쇄본에서 첫 아홉 행은 저장 높이와 일치한다. 마지막 행은 약 94.6px로, 371 HU를 뺀 7,105 HU와 일치한다.
+
+문단 위끝 기준으로 본문을 따르는 단순한 어울림 표에 기존 행 높이 검사를 적용한다. 마지막 행의 글줄과 안 여백이 들어가는 경우에만 남는 높이를 회수한다. 캡션·병합·겹침이 있는 표와 편집이나 되감기로 무효화된 좌표를 제외한다. 본문 넘침 원장은 변경하지 않는다.
+
+`tests/cases/customs_aeo_stored_square_tail.rs`에서 각 행의 원점, 30개 칸의 글자와 줄 보존, 본문 포함을 검사한다. 마지막 행이 1 HU 부족한 경우와 편집·되감기·열 너비 부족 대조군도 둔다.
+
+## 독립 인쇄본 전 쪽 대조
+
+정책브리핑 원본을 Windows 한컴 2020 11.0.0.9172와 Hancom PDF 1.3.0.550으로 한 면에 한 쪽씩 인쇄했다. 발행처 PDF로 확인한 초기 SVG 결과와 별도로, 이 인쇄본과 Native Skia 및 새 WASM Canvas2D 출력을 96 DPI에서 대조했다. 아래 수치는 색상 경계 보정 전 2px 실루엣 일치율이다.
+
+### 156793437
+
+[HWPX](../../../../samples/customs-aeo-chart-numlit/156793437-aeo-formatted-numlit-chart.hwpx) · [한컴 Print PDF](../../../../pdf/customs-aeo-chart-numlit/156793437-aeo-formatted-numlit-chart-2020.pdf) · [인쇄 영수증](print-receipts/6908bc3e1966f86f44e25f2fca39a19be11bfcf3f1d5a600ac9d61230de1a4e0.json)
+
+| 버전 | 출력 | 쪽수 | 최저 일치율 | 98% 미만 | 전 쪽 측정 |
+| --- | --- | --- | --- | --- | --- |
+| devel | native | 9쪽 | 93.64% (p2) | 2, 7 | [TSV](base/native/437_silhouette.tsv) |
+| devel | wasm | 9쪽 | 93.34% (p2) | 2, 7 | [TSV](base/wasm/437_silhouette.tsv) |
+| 수정 후 | native | 9쪽 | 98.61% (p2) | 없음 | [TSV](head/native/437_silhouette.tsv) |
+| 수정 후 | wasm | 9쪽 | 98.55% (p2) | 없음 | [TSV](head/wasm/437_silhouette.tsv) |
+
+2쪽 [native review](437-p002-native-review.png) · [native overlay](437-p002-native-overlay.png) · [wasm review](437-p002-wasm-review.png) · [wasm overlay](437-p002-wasm-overlay.png)
+
+7쪽 [native review](437-p007-native-review.png) · [native overlay](437-p007-native-overlay.png) · [wasm review](437-p007-wasm-review.png) · [wasm overlay](437-p007-wasm-overlay.png)
