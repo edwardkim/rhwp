@@ -469,6 +469,31 @@ fn hyphenation_point_selects_the_symbol_slot_before_glyph_fallback() {
     }
 }
 #[test]
+fn older_hwp5_nested_symbol_point_preserves_the_saved_half_em() {
+    // 관계형 검사. 중첩 표 한컴 2020 Print 17쪽 T7의 반각과 다음 원점이 근거다.
+    // 변경 후 재실측 점수는 통합 검토에 기록하며 이 검사는 절대 좌표를 사용하지 않는다.
+    let core = DocumentCore::from_bytes(include_bytes!(
+        "../../samples/basic/issue2007_nested_cell_pagination_42065.hwp"
+    ))
+    .unwrap();
+    let metrics: Value = serde_json::from_str(
+        &core
+            .get_font_decision_trace_native(16, r#"{"maxCharacters":4096}"#)
+            .unwrap(),
+    )
+    .unwrap();
+    let dot = metrics["records"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|record| record["source"]["character"] == "‧")
+        .unwrap();
+    assert_eq!(dot["document"]["face"], "한양신명조");
+    assert_eq!(dot["document"]["languageSlot"], 5);
+    assert_eq!(advance(dot), 1500.0 * 0.5, "15pt 기호 슬롯의 원본 반각");
+}
+
+#[test]
 fn worklife_symbol_point_preserves_source_and_independent_completed_page_position() {
     // C93 Native/fresh WASM 전6쪽90% 이상. 변경 경계인5쪽은 각각
     // raw99.93989/99.94147%,96DPI 직접 review/overlay 판독 완료.

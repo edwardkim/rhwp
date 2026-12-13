@@ -1,0 +1,39 @@
+{
+  "cases": [
+    {
+      "input": "tests/fixtures/institution-rendering/yongin-culture-application-2026.hwpx",
+      "input_sha256": "997781f7a7cc9be692c00da8777b3dbfb870b0ad220d07ed64bf718a77068d5c",
+      "pdf": "pdf/institution-rendering/yongin-culture-application-2026-hwpx-2024.pdf",
+      "pdf_sha256": "e851c72c6c03f467888eeb665eaa0c8b9d5afd5e79709c8e453c65572641ef5a",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2024",
+        "job_id": "b05b4887-6a9d-4fe3-90be-092f405b4cd9",
+        "print_result": {
+          "job_id": "b05b4887-6a9d-4fe3-90be-092f405b4cd9",
+          "engine": "2024",
+          "hancom_version": "13.0.0.4225",
+          "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 4,
+          "bytes": 122128
+        },
+        "download_result": {
+          "job_id": "b05b4887-6a9d-4fe3-90be-092f405b4cd9",
+          "engine": "2024",
+          "hancom_version": "13.0.0.4225",
+          "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 4,
+          "size": 122128,
+          "sha256": "e851c72c6c03f467888eeb665eaa0c8b9d5afd5e79709c8e453c65572641ef5a"
+        },
+        "request_options": {
+          "timeout_seconds": 900
+        }
+      }
+    }
+  ]
+}

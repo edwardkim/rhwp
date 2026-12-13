@@ -14,6 +14,9 @@ pub(crate) use vertical::{
     bottom_aligned_descent_em, font_line_box_em, top_aligned_ascent_em, win_descent_em,
 };
 
+#[path = "font_metric_gyeonggi.rs"]
+mod gyeonggi;
+
 #[path = "font_metric_han_santteut.rs"]
 mod han_santteut;
 
@@ -427,6 +430,7 @@ fn resolve_projected_metric_alias(name: &str) -> (&str, Option<&'static str>) {
 fn local_program_metric_name(name: &str) -> Option<&'static str> {
     match name {
         "양재난초체M" => Some("Yj NANCHO Medium"),
+        "양재다운명조M" => Some("Yj DWMMOOGJO"),
         "문체부 바탕체" => Some("MBatang"),
         "나눔고딕 Light" => Some("NanumGothic Light"),
         _ => None,
@@ -843,6 +847,7 @@ impl FontMetrics {
             .chain(hci_poppy::METRICS.iter())
             .chain(hci_tulip::METRICS.iter())
             .chain(nimbus_roman::METRICS.iter())
+            .chain(gyeonggi::METRICS.iter())
     }
 }
 
@@ -1125,6 +1130,7 @@ mod tests {
         }
         for (name, table) in [
             ("양재난초체M", "Yj NANCHO Medium"),
+            ("양재다운명조M", "Yj DWMMOOGJO"),
             ("문체부 바탕체", "MBatang"),
             ("나눔고딕 Light", "NanumGothic Light"),
         ] {

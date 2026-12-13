@@ -1,0 +1,119 @@
+{
+  "base": "4c254ee93fe4cd28c96742464eab5288fca3aaaa",
+  "head": "4459c8b62a5f4aae6cf3a7a91b1709bcb2c1bf55",
+  "new_tips": {
+    "10240": "61e4ee971dc3cc14b5b963ac6135cfa16eace30c",
+    "10246": "99f3e0a299fa557523784fe6baa6eda3a69a4e24",
+    "10248": "b56c638cb3134f26b42c1cdebf8ba86ebe77e208",
+    "10252": "4bb372621bf606f9c53e18c926d2060ed3e06a30",
+    "10253": "af2b1d0707127068d423e75f5853f53106d61cfb",
+    "10256": "bf5aa58caa04243acf95597f1264d956013848e5",
+    "10258": "b962a7b281f40f7c72fcbd29c3be24a66bb52ab9",
+    "10264": "8b7e48c84c4ed651088b2f58075767c1c7c0db1e",
+    "10265": "eb066e510fcaca4003c32868b89af53de20be651"
+  },
+  "reference_branch": "refs/heads/review/integration-20261213-render-repair",
+  "rebased_from": {
+    "base": "59737d393f75c525b0ab6a16d9f268b3ed8de3aa",
+    "head": "929ba154e8f6bdc3c986c37fdc32d6a4db834a75"
+  },
+  "rebase_commit_map": {
+    "6678cbf14b9072213da2b34388fb742eb7149062": "f71d6d35e3971ae83cf3580d36b93b0dfb5621fd",
+    "60558b5b9db0f11d6309ea92526967f5a03d1596": "3a76f7d92e016c5ecd012757483830e6ae620853",
+    "326c17b0d00806ba30b1c6d8b2c741b842cf14ed": "61e4ee971dc3cc14b5b963ac6135cfa16eace30c",
+    "15f97864daba53a08576afca4c89b853461e0a25": "99f3e0a299fa557523784fe6baa6eda3a69a4e24",
+    "b1fb76fdbeeb468aea0e0705e40567ce1684ffe4": "95a9ee46a6168518da219e8683195793c600b3c1",
+    "2c782b3e099ce139f480236ade28e7cd6920f403": "b56c638cb3134f26b42c1cdebf8ba86ebe77e208",
+    "84c4085776bfe3408e10d83b65e4639ba7b6410f": "ca3c0e6370431c2f2b007e43837cfab1e588a419",
+    "c73b5b3a478369880a7f9b50a0814fc892fd2796": "338b1a7b35a3892709172140f85e14c142a61264",
+    "0c4f0741d538b3c8b633b4e8c462b62320b391ca": "b55e1ff2fefbc0439b74104d902bab3fd4d06bc3",
+    "e60b154d26004ac335281aa328d1a21138768215": "4cc3214faf03340946b9595d44f9ad24615add7d",
+    "6da3269e079f9186d0f9e5af61ca78b187dc8c84": "72e49044b72362057e3ad4b6c8c1badbc1d1ccb1",
+    "36e55414209f3c7d48404d0773ad96d40479fa21": "32467547ad7142b8863d8c1027f5d01cf61a500f",
+    "e8fafe1e6d1f0bae9d341a6f67ea7ff5c0085bff": "4bb372621bf606f9c53e18c926d2060ed3e06a30",
+    "30933fcf3668e738acf99a24b86bf686a0173cc5": "fd2a9179fbee49b896c1b635f07eb37842e013df",
+    "0f5611c756ee9e009b436de3735558f6bb94ca9b": "60923ff8226200ee0852fcfb66bebbd834cd3ada",
+    "2dd8e61ce02d199cdb46adb34bc9e1db2e3b6a42": "d46810910311337655de5ef8e7b87d03e5346ab3",
+    "d5bde80eee6abc516a59f661a35ec5e65053dd78": "2ea701a0a81e65fcce84ada7f53e202d3340632a",
+    "dc22a7586b3ed6d587585935863f9263fca013e6": "c79951852a013b97d107f04493028dbf59cfe269",
+    "75cb3b761b46013d6a19e1a35492e4ce5eba57e2": "af2b1d0707127068d423e75f5853f53106d61cfb",
+    "af2044dc03c9357d1849993eb058ebefe6e9efad": "a5ee5942935cfaafb02dea746fad6bac8f4c9117",
+    "b20b5ea9ad0b50c2782566a91955d37fd11601cd": "0a3158858cb8b15eb588ba5568048a0a35a5040b",
+    "8699023ec6b00bfeeaadc105ffdada505d852710": "0d678668f928330b24877511af5dd01652868e67",
+    "c0ada7254a4ebe067c32eb5dbb6ba7d073e830a2": "bb2c88fb51dc738e13f1dad78698f54b14f5e27d",
+    "a70dbe3a2dfdaf799a42e58f0662fa5ec6e02549": "c57022bc721bd9864049d28e8b8608169b0d45d9",
+    "aff10b7aae8c7cdf3d14bdc717d5f7221aab578e": "bf5aa58caa04243acf95597f1264d956013848e5",
+    "d7c63e9fb91248cc0d33e1c787fd88b17649187e": "09023f1a2ff77e1706063ef107d6691aef8a80fe",
+    "025cea272031d8814c4fe7c8b3554b0bd81d709d": "d043b24c390e754ab7b4eb7ce54ef4ff14c4980f",
+    "1ee98a958c44edb9ba265b80a890628ef6440c7e": "d1c7e3481c23c2db3a93ef76dd40adab2790fcf0",
+    "794a1c4edaafa31d1b567b28e28077ef8c284bf5": "9167ec454caeadd2bf75003b7d8bec4cf42a4a4a",
+    "4e953a448372c40595a0b0547dfcf3677cc3b9a9": "35abb8cdc7dc17ba1f5133c8246f36a7030cc1ba",
+    "c4d506d76ca619cb749a24da4793e0064156bc47": "b962a7b281f40f7c72fcbd29c3be24a66bb52ab9",
+    "d0d46f128c3967a1863da18bc7e1925482e5b502": "7bfd61baf5837368a929666cca9dc623bd4d70ef",
+    "b2b1fc0bf53b752185e7696ba7c7e227319db34c": "c74b2ada992b82f1a1ca5b98ccd22a6759e624dc",
+    "662c6f38131a727b8547ceade0dd117c0fac91f7": "58a780bf396d057f2d7c39ed7a94d9406ca1be67",
+    "b923204f6ce4cbcaeb6354312aafcecc546e8a11": "8d57cf2015e6eeb446bbae7c3f2cfff6ec19c720",
+    "4fba1e0dc9047dcad4730812ec93b9dccddeb53c": "0bb7541b55a8e8e112ed2f137718a6078c93f90a",
+    "5818636944f49ce697e583dd08e5a0a9970a42c9": "8b7e48c84c4ed651088b2f58075767c1c7c0db1e",
+    "b1c9975a2191a64f2de5a0497bb9429b9e18ec22": "54a03950314814dcf487f18a80c01aef17c1ebc3",
+    "dfc453fd08596bbb221b38ca365afec77ddc9cad": "94a15fe0326c240615131d2d61447af173151644",
+    "717079dc46bc7315de4f8b1692939bf4aaf11b4b": "eb066e510fcaca4003c32868b89af53de20be651",
+    "4c557367abcef6ff8011a5d6a619d924cf585f02": "fc2bc58a81278c2456c6ddba9d38ab26b2001844",
+    "47acd2be8d7aa2924ff04ba06f8d497300912a09": "b5903bcfcce7660fc07c86d650920f3f25a5e486",
+    "5476c1715201f956f9df63e20a0813a22297c0a5": "34f94a3ba0650c72ddeef48259ef842e8e16254b",
+    "74d68defaa6fbaa52891e72172c660d78011e46f": "7dd7670feae216c698f75286f204ce318fa8d69b",
+    "cdec787b792196d6a8abf75cf8d3b11d7a995d0c": "89a68d70548ba858368fc1d554e5b491d8300e8c",
+    "384113539a63436b19308024e5f8686390cc3b32": "49250ed3f3414aa51aebc8e0a48d436d26ea3d89",
+    "358dd9cf388ce92297c179c766f423ac12a501ab": "d7817debc2700a63f37f47c28c15e0fc5594fd1c",
+    "a02536d7ffb439855a72b4c7525259232ecf2c9d": "c6e835d066d2b77fa1e57e99c8a1eca5b7427e91",
+    "929ba154e8f6bdc3c986c37fdc32d6a4db834a75": "4459c8b62a5f4aae6cf3a7a91b1709bcb2c1bf55"
+  },
+  "validated_code_head": "4459c8b62a5f4aae6cf3a7a91b1709bcb2c1bf55",
+  "originals": {
+    "10240": {
+      "head": "1d4143815f17a785796ab5f84b5e25f6f9234a02",
+      "author": "planet6897",
+      "url": "https://github.com/edwardkim/rhwp/pull/10240"
+    },
+    "10246": {
+      "head": "7b3b18072f1e610e14355b5773d07c8811b54b05",
+      "author": "planet6897",
+      "url": "https://github.com/edwardkim/rhwp/pull/10246"
+    },
+    "10248": {
+      "head": "4dac1e63d16b98eabb9a4e61871a0e33f859d51d",
+      "author": "planet6897",
+      "url": "https://github.com/edwardkim/rhwp/pull/10248"
+    },
+    "10252": {
+      "head": "e30b35f9b1a1b1540396deb970a51499a87d0e70",
+      "author": "seo-rii",
+      "url": "https://github.com/edwardkim/rhwp/pull/10252"
+    },
+    "10253": {
+      "head": "25c408821ff1321407dbb0284f8be71c31f2347d",
+      "author": "seo-rii",
+      "url": "https://github.com/edwardkim/rhwp/pull/10253"
+    },
+    "10256": {
+      "head": "29392fcb8e988dd3540c8e22a9eff05b331bf1cf",
+      "author": "seo-rii",
+      "url": "https://github.com/edwardkim/rhwp/pull/10256"
+    },
+    "10258": {
+      "head": "0624f3050585ab5561483915a6161b96998ea220",
+      "author": "seo-rii",
+      "url": "https://github.com/edwardkim/rhwp/pull/10258"
+    },
+    "10264": {
+      "head": "8e95b06fd552ebeb05f59bde0f1476c6e0f42264",
+      "author": "seo-rii",
+      "url": "https://github.com/edwardkim/rhwp/pull/10264"
+    },
+    "10265": {
+      "head": "3c82a265ed338fdbf4d733a25fd07e77afd483af",
+      "author": "planet6897",
+      "url": "https://github.com/edwardkim/rhwp/pull/10265"
+    }
+  }
+}

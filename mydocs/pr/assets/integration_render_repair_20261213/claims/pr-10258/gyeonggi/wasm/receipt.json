@@ -1,0 +1,23 @@
+{
+  "pr": 10258,
+  "case": "gyeonggi",
+  "backend": "wasm",
+  "head": "4459c8b62a5f4aae6cf3a7a91b1709bcb2c1bf55",
+  "pages": 4,
+  "minimum": 98.45303,
+  "tsv_sha256": "f76cea9a2e90b259d98e0058fa5ac6a77cb228f9d1bc87e66d0908acac04be60",
+  "input_sha256": "997781f7a7cc9be692c00da8777b3dbfb870b0ad220d07ed64bf718a77068d5c",
+  "pdf_sha256": "e851c72c6c03f467888eeb665eaa0c8b9d5afd5e79709c8e453c65572641ef5a",
+  "visual_evidence": [
+    {
+      "page": 4,
+      "raw_score": 98.45303,
+      "files": {
+        "overlay-004.png": "19d3d668595d1ba9a2f55a310cbde17b213476b0c225313e0287f675ad9c3346",
+        "pdf-004.png": "9c45698a4e83730043c292566895fb30b95f93fc6011e20fee7a120f1708fc6a",
+        "raw-004.png": "534403d419ef59f3adbb96fb80983f7db3fd78c435f187ccf48c9611af05d209",
+        "review-004.png": "1a9eee503cd20b277f337f9a09258b92971d5981e7a288615ece9db27a0b3086"
+      }
+    }
+  ]
+}

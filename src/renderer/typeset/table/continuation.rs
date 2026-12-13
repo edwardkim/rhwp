@@ -202,6 +202,8 @@ pub(in crate::renderer::typeset) struct BlockTableContinuationPreparedState {
     /// Paint와 공유하는 저장 첫 조각 원점(단 위쪽 기준).
     pub(in crate::renderer::typeset) first_fragment_saved_offset: Option<f64>,
     pub(in crate::renderer::typeset) source_text_first_frame_height: Option<f64>,
+    /// 닫힌 앞 표 뒤에서 원본에 선언된 첫 조각의 물리 높이.
+    pub(in crate::renderer::typeset) source_closed_predecessor_opening_height: Option<f64>,
     pub(in crate::renderer::typeset) source_row_frames:
         Option<crate::renderer::float_placement::StoredRowFrames>,
     /// Both stored fragment heights independently prove this whole-row boundary.

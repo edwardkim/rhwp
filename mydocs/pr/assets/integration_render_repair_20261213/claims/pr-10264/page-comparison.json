@@ -1,0 +1,122 @@
+[
+  {
+    "pr": 10264,
+    "key": "hcrdotum-box",
+    "backend": "native",
+    "submitted_path": "mydocs/pr/assets/institution-088/native.tsv",
+    "submitted_head": "8e95b06fd552ebeb05f59bde0f1476c6e0f42264",
+    "measured_pdf_sha256": "84c35339c27c87d474a7fe0a40b880cff067770cc0c57d1e592b1a2ff7dddcc9",
+    "submitted_pdf_identity_confirmed": true,
+    "submitted_tsv_sha256": "573037637098785a0a9fecb558a39066e0a741e9ec0b94dd031c35c1018d77f3",
+    "conditions_equal": true,
+    "candidate_tsv": "mydocs/pr/assets/integration_render_repair_20261213/claims/pr-10264/hcrdotum-box/native/silhouette.tsv",
+    "base_doc_counts": {
+      "rhwp": 3,
+      "pdf": 3
+    },
+    "candidate_doc_counts": {
+      "rhwp": 3,
+      "pdf": 3
+    },
+    "matching_pdf_page_pngs": true,
+    "all_source_page_sets_match": true,
+    "pages": [
+      {
+        "page": 1,
+        "base_raw": "99.59702",
+        "candidate_raw": "99.59702",
+        "submitted_display": "99.43",
+        "candidate_display": "99.60",
+        "png_sha_equal": true,
+        "below_90": false,
+        "below_98": false,
+        "below_submitted": false,
+        "devel_drop_over_2pp": false
+      },
+      {
+        "page": 2,
+        "base_raw": "98.22899",
+        "candidate_raw": "100.0",
+        "submitted_display": "99.93",
+        "candidate_display": "100.00",
+        "png_sha_equal": false,
+        "below_90": false,
+        "below_98": false,
+        "below_submitted": false,
+        "devel_drop_over_2pp": false
+      },
+      {
+        "page": 3,
+        "base_raw": "99.99746",
+        "candidate_raw": "99.99746",
+        "submitted_display": "99.96",
+        "candidate_display": "100.00",
+        "png_sha_equal": true,
+        "below_90": false,
+        "below_98": false,
+        "below_submitted": false,
+        "devel_drop_over_2pp": false
+      }
+    ]
+  },
+  {
+    "pr": 10264,
+    "key": "hcrdotum-box",
+    "backend": "wasm",
+    "submitted_path": "mydocs/pr/assets/institution-088/wasm.tsv",
+    "submitted_head": "8e95b06fd552ebeb05f59bde0f1476c6e0f42264",
+    "measured_pdf_sha256": "84c35339c27c87d474a7fe0a40b880cff067770cc0c57d1e592b1a2ff7dddcc9",
+    "submitted_pdf_identity_confirmed": true,
+    "submitted_tsv_sha256": "c394b7263ad75816712b164d3599c48aadda3cb41f95710e407b94e0b2999fd4",
+    "conditions_equal": true,
+    "candidate_tsv": "mydocs/pr/assets/integration_render_repair_20261213/claims/pr-10264/hcrdotum-box/wasm/silhouette.tsv",
+    "base_doc_counts": {
+      "rhwp": 3,
+      "pdf": 3
+    },
+    "candidate_doc_counts": {
+      "rhwp": 3,
+      "pdf": 3
+    },
+    "matching_pdf_page_pngs": true,
+    "all_source_page_sets_match": true,
+    "pages": [
+      {
+        "page": 1,
+        "base_raw": "99.56257",
+        "candidate_raw": "99.56237",
+        "submitted_display": "98.94",
+        "candidate_display": "99.56",
+        "png_sha_equal": false,
+        "below_90": false,
+        "below_98": false,
+        "below_submitted": false,
+        "devel_drop_over_2pp": false
+      },
+      {
+        "page": 2,
+        "base_raw": "98.23143",
+        "candidate_raw": "100.0",
+        "submitted_display": "99.55",
+        "candidate_display": "100.00",
+        "png_sha_equal": false,
+        "below_90": false,
+        "below_98": false,
+        "below_submitted": false,
+        "devel_drop_over_2pp": false
+      },
+      {
+        "page": 3,
+        "base_raw": "99.99746",
+        "candidate_raw": "99.99746",
+        "submitted_display": "99.96",
+        "candidate_display": "100.00",
+        "png_sha_equal": false,
+        "below_90": false,
+        "below_98": false,
+        "below_submitted": false,
+        "devel_drop_over_2pp": false
+      }
+    ]
+  }
+]

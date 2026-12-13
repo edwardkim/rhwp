@@ -1,0 +1,11 @@
+{
+  "job_id": "49b5b9ea-6d36-4e39-83a5-3560faa25bc6",
+  "engine": "2024",
+  "hancom_version": "13.0.0.4225",
+  "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+  "pdf_print_method": 0,
+  "path": "pdf/issue10235/lips_small_business_loan_notice-2024.pdf",
+  "sha256": "1f37e130d7ab7be3c27741e716e6f99cf9e82b2b59a4e0c9b0e10787dc2d5a3b",
+  "bytes": 933961,
+  "pages": 30
+}

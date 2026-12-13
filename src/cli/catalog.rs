@@ -838,9 +838,9 @@ pub(crate) const COMMANDS: &[CommandSpec] = &[
         Category::Diagnostic,
         Visibility::Public,
         None,
+        true,
         false,
-        false,
-        false,
+        true,
     ),
     spec(
         "hwp5-inventory",

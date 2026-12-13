@@ -335,6 +335,7 @@ impl LayerBuilder {
             self.prior_print_solid_fill,
             self.hangul2024_print,
         );
+        crate::diagnostics::perf_counters::record_layer_tree_build();
         layer_tree
     }
 

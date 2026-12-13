@@ -1300,6 +1300,8 @@ impl Paginator {
             }
         }
 
+        crate::diagnostics::perf_counters::record_typeset_paragraphs(paragraphs.len());
+
         // 마지막 남은 항목 처리
         if !st.current_items.is_empty() {
             st.flush_column_always_with_storage(storage)?;

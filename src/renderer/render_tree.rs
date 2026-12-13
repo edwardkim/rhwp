@@ -2533,13 +2533,23 @@ impl PageLayoutContext {
 pub type LayoutFrame = PageLayoutContext;
 
 /// 한 페이지의 렌더 트리
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Serialize)]
 pub struct PageRenderTree {
     /// 루트 노드
     pub root: RenderNode,
     /// 레이아웃 흐름 상태 (id 카운터 + 인라인 Shape 레지스트리). 직렬화 대상 아님.
     #[serde(skip)]
     pub(crate) frame: PageLayoutContext,
+}
+
+impl Clone for PageRenderTree {
+    fn clone(&self) -> Self {
+        crate::diagnostics::perf_counters::record_page_tree_copy();
+        Self {
+            root: self.root.clone(),
+            frame: self.frame.clone(),
+        }
+    }
 }
 
 /// `clip_overlapping_same_bin_images` 전용 대략적 replay plane 분류.
