@@ -14,7 +14,7 @@ pub(super) fn append_missing_serif_font_css(
     css: &mut String,
     renderer: &SvgRenderer,
     font_paths: &[PathBuf],
-    embedded_fonts: &HashMap<String, Vec<u8>>,
+    embedded_fonts: &HashMap<String, impl AsRef<[u8]>>,
 ) {
     const FALLBACK: &str = "Haansoft Batang";
     if renderer.font_embed_mode == FontEmbedMode::None
@@ -28,10 +28,14 @@ pub(super) fn append_missing_serif_font_css(
             continue;
         }
         // 주 글꼴의 cmap를 실제로 읽을 수 없는 경우에는 누락을 추측하지 않는다.
-        let bytes = embedded_fonts.get(family).cloned().or_else(|| {
-            find_font_file(&plan_svg_font_file_lookup(family, font_paths, false))
-                .and_then(|path| std::fs::read(path).ok())
-        });
+        let bytes = embedded_fonts
+            .get(family)
+            .map(|b| std::borrow::Cow::Borrowed(b.as_ref()))
+            .or_else(|| {
+                find_font_file(&plan_svg_font_file_lookup(family, font_paths, false))
+                    .and_then(|path| std::fs::read(path).ok())
+                    .map(std::borrow::Cow::Owned)
+            });
         let Some(bytes) = bytes else { continue };
         let Ok(face) = ttf_parser::Face::parse(&bytes, 0) else {
             continue;

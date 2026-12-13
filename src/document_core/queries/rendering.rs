@@ -308,38 +308,82 @@ pub(crate) fn paragraph_text_with_equations(para: &Paragraph) -> String {
     output
 }
 
-fn load_bounded_embedded_font_bytes(
-    contents: &[crate::model::bin_data::BinDataContent],
-    font_ids: &[u16],
-    per_font_limit: usize,
-    page_limit: usize,
-) -> std::collections::HashMap<u16, Vec<u8>> {
-    let mut bytes_by_id = std::collections::HashMap::new();
-    let mut attempted_ids = std::collections::HashSet::new();
-    let mut loaded_bytes = 0usize;
+/// 동일 문서의 조판, 레이어, 메타파일과 SVG가 내장 글꼴 원본을 공유한다.
+/// BinData 세대 교체나 공개 IR 가변 접근 때 비운다. 실패는 보관하지 않는다.
+#[derive(Default)]
+pub(crate) struct EmbeddedFontCache {
+    entries: std::cell::RefCell<EmbeddedFontEntries>,
+}
 
-    for &font_id in font_ids {
-        if !attempted_ids.insert(font_id) {
-            continue;
+#[derive(Default)]
+struct EmbeddedFontEntries {
+    bytes: std::collections::HashMap<(u16, usize), Arc<[u8]>>,
+    size: usize,
+}
+
+impl EmbeddedFontCache {
+    fn load_bounded(
+        &self,
+        contents: &[crate::model::bin_data::BinDataContent],
+        font_ids: &[u16],
+        per_font_limit: usize,
+        page_limit: usize,
+    ) -> std::collections::HashMap<u16, Arc<[u8]>> {
+        let mut bytes_by_id = std::collections::HashMap::new();
+        let mut attempted_ids = std::collections::HashSet::new();
+        let mut loaded_bytes = 0usize;
+
+        for &font_id in font_ids {
+            if !attempted_ids.insert(font_id) {
+                continue;
+            }
+            let remaining = page_limit.saturating_sub(loaded_bytes);
+            let load_limit = per_font_limit.min(remaining);
+            if load_limit == 0 {
+                break;
+            }
+            // OLE 정규화 전의 길이 제한도 같을 때만 같은 결과를 쓴다.
+            let key = (font_id, load_limit);
+            let cached = self.entries.borrow().bytes.get(&key).cloned();
+            let bytes = if let Some(bytes) = cached {
+                bytes
+            } else {
+                let Some(content) = contents.iter().find(|content| content.id == font_id) else {
+                    continue;
+                };
+                // 예약·취소 확인이 필요한 컨테이너와 외부 가변 리졸버는 매번 읽는다.
+                let reusable = match &content.data {
+                    crate::model::bin_data::BinDataBytes::Lazy { resolver, .. } => {
+                        resolver.allows_document_cache()
+                    }
+                    crate::model::bin_data::BinDataBytes::Loaded(_) => true,
+                };
+                let Some(bytes) = content
+                    .data
+                    .load_limited_shared(load_limit)
+                    .filter(|bytes| !bytes.is_empty())
+                else {
+                    continue;
+                };
+                let mut cache = self.entries.borrow_mut();
+                if reusable
+                    && cache.bytes.len() < 256
+                    && cache.size + bytes.len() <= MAX_EMBEDDED_FONT_BYTES_PER_PAGE
+                {
+                    if let std::collections::hash_map::Entry::Vacant(entry) = cache.bytes.entry(key)
+                    {
+                        entry.insert(Arc::clone(&bytes));
+                        cache.size += bytes.len();
+                    }
+                }
+                bytes
+            };
+            loaded_bytes = loaded_bytes.saturating_add(bytes.len());
+            bytes_by_id.insert(font_id, bytes);
         }
-        let remaining = page_limit.saturating_sub(loaded_bytes);
-        let load_limit = per_font_limit.min(remaining);
-        if load_limit == 0 {
-            break;
-        }
-        let Some(bytes) = contents
-            .iter()
-            .find(|content| content.id == font_id)
-            .and_then(|content| content.data.load_limited(load_limit))
-            .filter(|bytes| !bytes.is_empty())
-        else {
-            continue;
-        };
-        loaded_bytes = loaded_bytes.saturating_add(bytes.len());
-        bytes_by_id.insert(font_id, bytes);
+
+        bytes_by_id
     }
-
-    bytes_by_id
 }
 
 fn collect_exact_font_slots_from_paragraphs(
@@ -1425,7 +1469,7 @@ impl DocumentCore {
                 embedded_font_ids.push(bin_data_id);
             }
         }
-        let font_bytes_by_id = load_bounded_embedded_font_bytes(
+        let font_bytes_by_id = self.embedded_font_cache.load_bounded(
             &self.document.bin_data_content,
             &embedded_font_ids,
             MAX_EMBEDDED_FONT_BYTES,
@@ -1744,7 +1788,7 @@ impl DocumentCore {
                     embedded_font_ids.push(bin_data_id);
                 }
             }
-            let font_bytes_by_id = load_bounded_embedded_font_bytes(
+            let font_bytes_by_id = self.embedded_font_cache.load_bounded(
                 &self.document.bin_data_content,
                 &embedded_font_ids,
                 MAX_EMBEDDED_FONT_BYTES,
@@ -1852,7 +1896,11 @@ impl DocumentCore {
                         || crate::paint::text_shadow::needs_font_metrics(&tree.root)
                         || crate::paint::dot_leader::needs_font_program(&tree.root))
                 {
-                    metafile_fonts::with_document_fonts(paint_fonts, &self.document)
+                    metafile_fonts::with_document_fonts(
+                        paint_fonts,
+                        &self.document,
+                        &self.embedded_font_cache,
+                    )
                 } else {
                     paint_fonts.clone()
                 })
@@ -1999,8 +2047,10 @@ impl DocumentCore {
         // [#2524/#3126] print/profile SVG도 브라우저가 문서 내장 폰트를 직접
         // 해석할 수 있게 원본 font bytes를 data URI로 포함한다. Layer SVG가
         // TextRun fallback을 재생하더라도 Blink에서 두부(□)가 되지 않는다.
-        let style_css =
-            crate::renderer::svg::generate_embedded_font_style(renderer.inner(), &embedded_fonts);
+        let style_css = crate::renderer::svg::embedded_font_style_from_sources(
+            renderer.inner(),
+            &embedded_fonts,
+        );
         if !style_css.is_empty() {
             let insert = crate::renderer::svg::svg_font_style_element(&style_css);
             renderer.inner_mut().insert_output_style(&insert);
@@ -2294,7 +2344,7 @@ impl DocumentCore {
     /// SVG `@font-face` 직접 임베딩용. 미설치 임베디드 폰트(bitmap 등)가
     /// `local()` 폴백으로 chrome 두부가 되던 문제 해소. 동일 face 명이 여러
     /// 언어 슬롯에 있으면 첫 항목만 담는다.
-    fn collect_embedded_font_bytes_by_name(&self) -> std::collections::HashMap<String, Vec<u8>> {
+    fn collect_embedded_font_bytes_by_name(&self) -> std::collections::HashMap<String, Arc<[u8]>> {
         let mut ids = Vec::new();
         let mut name_id: Vec<(String, u16)> = Vec::new();
         for fonts in &self.document.doc_info.font_faces {
@@ -2310,7 +2360,7 @@ impl DocumentCore {
         if ids.is_empty() {
             return std::collections::HashMap::new();
         }
-        let bytes_by_id = load_bounded_embedded_font_bytes(
+        let bytes_by_id = self.embedded_font_cache.load_bounded(
             &self.document.bin_data_content,
             &ids,
             MAX_EMBEDDED_FONT_BYTES,
@@ -2370,7 +2420,7 @@ impl DocumentCore {
         if font_embed_mode != crate::renderer::svg::FontEmbedMode::None {
             // [#2524] 문서 임베디드(BinData) 폰트를 face명 → bytes 로 수집해
             // @font-face 직접 임베딩에 쓴다(미설치 임베디드 폰트 chrome 두부 해소).
-            let style_css = crate::renderer::svg::generate_font_style(
+            let style_css = crate::renderer::svg::font_style_from_sources(
                 renderer.inner(),
                 font_paths,
                 &embedded_fonts,
@@ -10841,13 +10891,13 @@ mod tests {
             },
         ];
 
-        let loaded = load_bounded_embedded_font_bytes(&contents, &[1, 2, 3, 1], 4, 6);
+        let loaded = EmbeddedFontCache::default().load_bounded(&contents, &[1, 2, 3, 1], 4, 6);
 
         assert_eq!(loaded.len(), 2);
-        assert_eq!(loaded.get(&1).map(Vec::len), Some(4));
+        assert_eq!(loaded.get(&1).map(|data| data.len()), Some(4));
         assert!(!loaded.contains_key(&2));
-        assert_eq!(loaded.get(&3).map(Vec::len), Some(2));
-        assert_eq!(loaded.values().map(Vec::len).sum::<usize>(), 6);
+        assert_eq!(loaded.get(&3).map(|data| data.len()), Some(2));
+        assert_eq!(loaded.values().map(|data| data.len()).sum::<usize>(), 6);
     }
 
     #[test]
@@ -10883,7 +10933,7 @@ mod tests {
             extension: "ttf".to_string(),
         }];
 
-        let loaded = load_bounded_embedded_font_bytes(&contents, &[1, 1], 32, 24);
+        let loaded = EmbeddedFontCache::default().load_bounded(&contents, &[1, 1], 32, 24);
 
         assert!(loaded.is_empty());
         assert_eq!(resolver.bounded_limit.load(Ordering::SeqCst), 24);
