@@ -36,6 +36,10 @@
 | Chrome Canvas2D | 원 글꼴 공급 여부에 따른 화면 및 인쇄 경로 재실행 통과 |
 | [퍼센트 1쪽·수식 카탈로그 66쪽 재출력](assets/pr10260/visual-replay.tsv) | Native·WASM 각각 원 수식 글꼴 공급·미공급 조건에서 268건의 점수와 양쪽 PNG 해시 일치 |
 
+[수용 PR #10277](https://github.com/edwardkim/rhwp/pull/10277)의 첫 제출 커밋 `cc33b091b0`에서 [공개 글꼴 전수 검사](https://github.com/edwardkim/rhwp/actions/runs/49104879155/job/151052223144)가 일반판 등록 누락을 검출했다. 같은 실패를 로컬에서 재현한 뒤 [글꼴 고지 목록](../../assets/fonts/licenses/font-notices.json)의 `repositoryOnlyFonts`에 원본 SHA-256, name table의 저작권 문구, OFL 전문과 출처를 연결했다. 기존 항목과 배포용 글꼴 목록, CI 판정 코드는 그대로 유지했다.
+
+Node.js 22.18.0에서 Studio·Chrome·Firefox·VS Code를 다시 빌드했다. 글꼴 계약 8건, 확장 배포 검사 3건, VS Code 개요 검사 6건이 통과했다. 네 배포물의 고지 목록은 원본과 같았으며 일반판 TTF는 포함되지 않았다.
+
 시각 검증에 사용한 제품 코드는 최초 병합본 `06f3f36ea1`과 보완본이 같다. 최초 병합본에서 빌드한 Native와 최적화 WASM을 고정해 위 두 문서를 다시 렌더링했다. 각 문서에서 글꼴 공급 순서와 파일 해시도 대조했다. 아래 전쪽 검증은 최초 빌드에서 측정했으며, 보완 후 104개 조건의 실행 파일 해시 및 양쪽 제품 소스의 동일성을 재확인했다.
 
 ## 변경과 검토 범위
