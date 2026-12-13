@@ -1,6 +1,6 @@
 // 관계형·고정형: Canvas2D 수식의 원 face 글리프 선택. 등록된 실제 프로그램의 cmap에 없는 PUA만
 // 공개 수식 글꼴의 의미 문자로 그리고, 조건과 무관하게 같은 원점·기준선·크기를 쓴다.
-// 주석 갱신: 2026-12-07T23:18:00+09:00, HancomEQN 공급·낱 글리프 상자(%) 조건 추가.
+// 주석 갱신: 2026-12-12T21:42:53+09:00, 관계 화살표 조각(59쪽 카탈로그) 조건 추가.
 // 입력은 한컴 저장본 samples/hml/exambank_math_equations_min.hwpx(HYhwpEQ, 수식 x²+1 둘과 3 둘)와
 // samples/issue8927/a4-inserted-HancomEQN.hwp(HancomEQN), 그리고 현대 수식의 %를 원 face의 낱 글리프 상자로
 // 그리는 mydocs/pr/assets/legacy_literal_operator_plane_20261025/inputs/equation-cc9-modern-percent.hwpx다. 독립 Print는
@@ -34,6 +34,8 @@ test('Canvas2D 수식은 원 face에 없는 PUA만 공개 수식 글꼴의 의�
     ['/hy.hwpx', asset('samples/hml/exambank_math_equations_min.hwpx')],
     ['/eqn.hwp', asset('samples/issue8927/a4-inserted-HancomEQN.hwp')],
     ['/pct.hwpx', asset('mydocs/pr/assets/legacy_literal_operator_plane_20261025/inputs/equation-cc9-modern-percent.hwpx')],
+    // 한컴 저장 수식 카탈로그. 59쪽에 원 face 조각(몸통 U+E059·오른쪽 머리 U+E05A)으로 된 오른쪽 화살표가 둘 있다.
+    ['/catalog.hwp', asset('mydocs/pr/assets/issue7445/remaining-regressions-20261019/catalog-full-scope/equation-command-catalog-generated-saved-2024.hwp')],
     ['/full.ttf', asset('tests/fixtures/fonts/last-resort/LastResortHE-Regular.ttf')],
     ['/partial.ttf', asset('ttfs/redistributable/happiness-sans/HappinessSansVF.ttf')],
   ]);
@@ -54,14 +56,16 @@ test('Canvas2D 수식은 원 face에 없는 PUA만 공개 수식 글꼴의 의�
   const result = await page.evaluate(async () => {
     const wasm = await import('/rhwp.js'); await wasm.default();
     const bytes = async url => new Uint8Array(await (await fetch(url)).arrayBuffer());
-    const [hy, eqn, pct, full, partial] = await Promise.all(
-      ['/hy.hwpx', '/eqn.hwp', '/pct.hwpx', '/full.ttf', '/partial.ttf'].map(bytes));
+    const [hy, eqn, pct, catalog, full, partial] = await Promise.all(
+      ['/hy.hwpx', '/eqn.hwp', '/pct.hwpx', '/catalog.hwp', '/full.ttf', '/partial.ttf'].map(bytes));
 
     // 실제 paint 호출을 기록한다. 원 face 글리프 런은 글자마다 transform으로 원점을 옮기고 (0, 0)에 그린다.
     const proto = CanvasRenderingContext2D.prototype;
     const font = Object.getOwnPropertyDescriptor(proto, 'font');
     const fillText = proto.fillText;
-    let requests = [], calls = [];
+    const fill = proto.fill;
+    let requests = [], calls = [], fills = 0;
+    proto.fill = function (...args) { fills += 1; return fill.apply(this, args); };
     Object.defineProperty(proto, 'font', {...font, set(value) { requests.push(String(value)); font.set.call(this, value); }});
     proto.fillText = function (text, x, y, ...rest) {
       const m = this.getTransform();
@@ -72,13 +76,13 @@ test('Canvas2D 수식은 원 face에 없는 PUA만 공개 수식 글꼴의 의�
     const glyphRun = call => [...call.text].length === 1 && call.x === 0 && call.y === 0
       && (/px (HyhwpEQ|HancomEQN)$/.test(call.font) || call.font.includes('Latin Modern Math'));
 
-    const render = (source, profile, supply, family = 'HyhwpEQ') => {
+    const render = (source, profile, supply, family = 'HyhwpEQ', page = 0) => {
       const doc = new wasm.HwpDocument(source);
       try {
         const registered = supply ? doc.registerTextFontGlyphCoverage(family, supply, 0) : null;
-        requests = []; calls = [];
-        doc.renderPageToCanvasFilteredWithProfile(0, document.createElement('canvas'), 1, 'all', profile);
-        return {registered, requests, all: calls, glyphs: calls.filter(glyphRun), others: calls.filter(call => !glyphRun(call))};
+        requests = []; calls = []; fills = 0;
+        doc.renderPageToCanvasFilteredWithProfile(page, document.createElement('canvas'), 1, 'all', profile);
+        return {registered, requests, fills, all: calls, glyphs: calls.filter(glyphRun), others: calls.filter(call => !glyphRun(call))};
       } finally { doc.free(); }
     };
     const rows = {};
@@ -91,6 +95,8 @@ test('Canvas2D 수식은 원 face에 없는 PUA만 공개 수식 글꼴의 의�
         eqnFull: render(eqn, profile, full, 'HancomEQN'),
         pctMissing: render(pct, profile, null),
         pctFull: render(pct, profile, full),
+        arrowMissing: render(catalog, profile, null, 'HyhwpEQ', 58),
+        arrowFull: render(catalog, profile, full, 'HyhwpEQ', 58),
       };
     }
     return rows;
@@ -107,7 +113,7 @@ test('Canvas2D 수식은 원 face에 없는 PUA만 공개 수식 글꼴의 의�
     .map(call => `${visible(call.text)} ${call.font}`);
   const place = call => JSON.stringify([call.x, call.y, call.matrix, size(call)]);
   for (const profile of ['screen', 'print']) {
-    const {missing, full, partial, eqnMissing, eqnFull, pctMissing, pctFull} = result[profile];
+    const {missing, full, partial, eqnMissing, eqnFull, pctMissing, pctFull, arrowMissing, arrowFull} = result[profile];
     // 공급 없음: 한컴 Print와 같은 문자를 공개 수식 글꼴로 그린다. 변수 x만 기울인다.
     assert.equal(text(missing), 'x2+1x2+133', `${profile}: 원 face 없음`);
     assert.ok(missing.glyphs.every(glyph => glyph.font.includes('Latin Modern Math')
@@ -162,8 +168,18 @@ test('Canvas2D 수식은 원 face에 없는 PUA만 공개 수식 글꼴의 의�
       JSON.stringify(replaced));
     assert.ok(pctMissing.requests.some(request => /px HYhwpEQ, /.test(request)), `${profile}: % 원 face 요청`);
 
-    // 원 face가 없는 세 입력 어디에도 원 face 코드가 남지 않는다(글리프 런 밖의 낱 상자 포함).
-    for (const [name, row] of Object.entries({missing, eqnMissing, pctMissing})) {
+    // 관계 화살표 조각은 의미 문자가 없다. 원 face가 없으면 조각마다 공개 윤곽을 채우고, 원 face 요청은 남긴다.
+    const arrowPieces = row => row.all.filter(call => /^[\ue058-\ue05a]$/.test(call.text));
+    assert.equal(arrowPieces(arrowFull).length, 4, `${profile}: 공급한 원 face의 화살표 조각(둘 × 몸통·머리)`);
+    assert.ok(arrowPieces(arrowFull).every(call => /px HyhwpEQ$/.test(call.font)), JSON.stringify(arrowPieces(arrowFull)));
+    assert.deepEqual(arrowPieces(arrowMissing), [], `${profile}: 원 face 없는 화살표 조각`);
+    assert.equal(arrowMissing.fills - arrowFull.fills, 4, `${profile}: 조각마다 윤곽 채우기`);
+    assert.deepEqual(arrowMissing.others.filter(call => !/^[\ue058-\ue05a]$/.test(call.text)).length,
+      arrowFull.others.filter(call => !/^[\ue058-\ue05a]$/.test(call.text)).length, `${profile}: 화살표 밖의 글자`);
+    assert.ok(arrowMissing.requests.some(request => /px HyhwpEQ$/.test(request)), `${profile}: 화살표 원 face 요청`);
+
+    // 원 face가 없는 네 입력 어디에도 원 face 코드가 남지 않는다(글리프 런 밖의 낱 상자 포함).
+    for (const [name, row] of Object.entries({missing, eqnMissing, pctMissing, arrowMissing})) {
       assert.deepEqual(sourceCodes(row), [], `${profile}: ${name}`);
     }
   }

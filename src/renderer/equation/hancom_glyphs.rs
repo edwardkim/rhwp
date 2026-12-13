@@ -220,15 +220,26 @@ pub(crate) struct SourceGlyphFallback {
     pub(crate) intrinsic_italic: bool,
 }
 
-/// 낱 글리프 상자가 원 수식 face의 PUA 한 글자를 그리는데 원 face가 그 글리프를 갖지 않으면,
-/// 글리프 런과 같은 판정(`source_fallback_glyph`)의 의미 문자를 돌려준다.
-/// 글꼴 목록의 첫 family가 원 수식 face가 아니거나, 글자가 하나가 아니거나, 의미 대응이 없으면
-/// (관계 화살표 조각 등) `None`이고 상자를 원래대로 그린다. SVG·Canvas·Native가 같은 판정을 쓴다.
+/// 낱 글리프 상자가 원 face 글자 대신 그릴 것.
+#[derive(Clone, Debug)]
+pub(crate) enum FontGlyphFallback {
+    /// 글리프 런과 같은 의미 문자(`%` 등).
+    Semantic(SourceGlyphFallback),
+    /// 의미 문자가 없는 관계 화살표 조각의 공개 윤곽. 좌표는 상자 기준이고 가로 배율을 적용하기 전이다.
+    Outline(Vec<super::GlyphOutlineCommand>),
+}
+
+/// 낱 글리프 상자가 원 수식 face의 PUA 한 글자를 그리는데 원 face가 그 글리프를 갖지 않으면 대신 그릴 것.
+/// 의미 문자가 있으면 글리프 런과 같은 판정(`semantic_fallback_glyph`)의 문자를, 없으면 HYhwpEQ 관계 화살표
+/// 조각의 공개 윤곽을 돌려준다. 글꼴 목록의 첫 family가 원 수식 face가 아니거나, 글자가 하나가 아니거나,
+/// 원 face가 글리프를 갖거나, 둘 다 없으면 `None`이고 상자를 원래대로 그린다. SVG·Canvas·Native가 같은 판정을 쓴다.
 pub(crate) fn font_glyph_source_fallback(
     font_family: &str,
     text: &str,
+    font_size: f64,
+    baseline: f64,
     source_covers: &dyn Fn(&str, char) -> bool,
-) -> Option<SourceGlyphFallback> {
+) -> Option<FontGlyphFallback> {
     let first = font_family
         .split(',')
         .next()?
@@ -241,12 +252,23 @@ pub(crate) fn font_glyph_source_fallback(
     let (Some(glyph), None) = (glyphs.next(), glyphs.next()) else {
         return None;
     };
-    let (semantic, intrinsic_italic) = source_fallback_glyph(family, glyph, source_covers)?;
-    Some(SourceGlyphFallback {
-        family,
-        semantic,
-        intrinsic_italic,
-    })
+    // 대체할 것이 있는 글자만 원 face 포함 여부를 묻는다. Native는 이 조회마다 원 face 후보를 만든다.
+    if let Some((semantic, intrinsic_italic)) = semantic_fallback_glyph(family, glyph) {
+        return (!source_covers(family, glyph)).then_some(FontGlyphFallback::Semantic(
+            SourceGlyphFallback {
+                family,
+                semantic,
+                intrinsic_italic,
+            },
+        ));
+    }
+    if family != FONT_FAMILY
+        || !super::relation_arrow_outline::is_piece(glyph)
+        || source_covers(family, glyph)
+    {
+        return None;
+    }
+    super::relation_arrow_outline::piece(glyph, font_size, baseline).map(FontGlyphFallback::Outline)
 }
 
 /// 원본 수식 face 큰 연산자 PUA의 전진(px). 본문의 1.8배를 논리 크기(2px 짝수 격자)로

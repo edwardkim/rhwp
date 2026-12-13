@@ -156,7 +156,24 @@ fn render_box(
             outline,
             paint,
         } => {
-            if let Some(commands) = outline {
+            // 원 수식 face의 PUA 한 글자인데 그 face에 글리프가 없으면 대체한다. 의미 문자는 같은 글자를
+            // 글리프 런으로 그릴 때와 같은 대체로, 관계 화살표 조각은 원 face 잉크 상자의 공개 윤곽으로 그린다.
+            // 원 face가 글리프를 가지면 아래 기존 경로 그대로다.
+            use crate::renderer::equation::hancom_glyphs::{
+                font_glyph_source_fallback, FontGlyphFallback,
+            };
+            let fallback = if outline.is_none() {
+                font_glyph_source_fallback(font_family, text, fs, lb.baseline, &|family, glyph| {
+                    source_face_covers(fonts, family, glyph)
+                })
+            } else {
+                None
+            };
+            let fallback_outline = match &fallback {
+                Some(FontGlyphFallback::Outline(commands)) => Some(commands.as_slice()),
+                _ => None,
+            };
+            if let Some(commands) = outline.as_deref().or(fallback_outline) {
                 super::equation_glyph::draw_outline(canvas, commands, x, y, color, *paint);
                 return;
             }
@@ -169,14 +186,7 @@ fn render_box(
             } else {
                 (x, y + lb.baseline)
             };
-            // 원 수식 face의 PUA 한 글자인데 그 face에 글리프가 없으면, 같은 글자를 글리프 런으로 그릴
-            // 때와 같은 대체(의미 문자·원점·기준선)로 그린다. 원 face가 글리프를 가지면 아래 경로 그대로다.
-            let fallback = crate::renderer::equation::hancom_glyphs::font_glyph_source_fallback(
-                font_family,
-                text,
-                &|family, glyph| source_face_covers(fonts, family, glyph),
-            );
-            if let Some(fallback) = fallback {
+            if let Some(FontGlyphFallback::Semantic(fallback)) = fallback {
                 let run = crate::renderer::equation::hancom_glyphs::GlyphRun {
                     font_family: fallback.family,
                     glyphs: text.clone(),
