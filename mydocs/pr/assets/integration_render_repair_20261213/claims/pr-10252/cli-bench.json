@@ -1,0 +1,23 @@
+{
+  "head": "4459c8b62a5f4aae6cf3a7a91b1709bcb2c1bf55",
+  "cases": [
+    {
+      "pages": 2,
+      "timings": [
+        "directPdf",
+        "hitTest",
+        "insertText",
+        "layerJson",
+        "layerTree",
+        "layout",
+        "parse",
+        "render",
+        "serialize",
+        "skiaRaster",
+        "total"
+      ],
+      "iterations": 2,
+      "work_rows": 2
+    }
+  ]
+}

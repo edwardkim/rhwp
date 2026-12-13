@@ -6499,7 +6499,22 @@ impl TypesetEngine {
                         table,
                     )
                     .unwrap_or(0);
-                    band_top + table_total_height + hwpunit_to_px(offset, self.dpi)
+                    // 표 옆에 놓인 host 줄의 줄간격은 그 줄과 함께 표 옆에서 끝난다. 띠는
+                    // 표 바깥 상자(위 여백 + 표 + 아래 여백)까지다 — 156485014 1쪽 pi=0:
+                    // 상자 15849HU = 다음 문단 저장 줄, 줄간격 1200 을 더하면 16px 아래.
+                    let host_tail_px = para
+                        .line_segs
+                        .iter()
+                        .find(|seg| !is_synthetic_line_seg(seg))
+                        .map_or(0.0, |seg| hwpunit_to_px(seg.line_spacing.max(0), self.dpi));
+                    let margins_hu =
+                        i32::from(table.outer_margin_top) + i32::from(table.outer_margin_bottom);
+                    let height_hu = table.common.height.min(i32::MAX as u32) as i32;
+                    let outer_frame_px =
+                        hwpunit_to_px(height_hu.saturating_add(margins_hu), self.dpi);
+                    band_top
+                        + (table_total_height - host_tail_px).max(outer_frame_px)
+                        + hwpunit_to_px(offset, self.dpi)
                 };
                 st.register_square_band(
                     // Absorbed source offsets are relative to the host's
@@ -8790,6 +8805,7 @@ mod tests {
             host_placement: None,
             empty_opening_row_frame: None,
             source_text_first_frame_height: None,
+            source_closed_predecessor_opening_height: None,
             source_terminal_suffix_start: None,
             source_row_frames: None,
             relocated_picture_caption_rows: None,

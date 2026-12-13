@@ -1041,6 +1041,7 @@ fn try_char_style_to_text_style<S: crate::renderer::style_resolver::storage::Sto
             source_hwp3_hft_bold: (styles.hwp3_variant || styles.source_hwp3_native)
                 && cs.source_hft_for_lang(lang_index),
             hangul2024_layout: styles.hangul2024_layout,
+            legacy_hft_symbol_point: styles.legacy_hft_symbol_point && lang_index == 5,
             modern_hft_triangle_advance: styles.modern_hft_triangle_advance
                 && !styles.has_exact_font_source(char_style_id, lang_index),
             hft_print_frame: cs.hft_print_frame_for_lang(lang_index),
@@ -2507,7 +2508,18 @@ fn measure_scalar_advance<'a>(
             && original_glyph_face.map(String::as_str) == Some("한양신명조"))
         .then(|| font_metrics_data::find_metric_decision("Haansoft Batang", false, false))
         .flatten();
+        // 구형 HWP5에서 세 글꼴 슬롯이 독립적이다. 한컴 2020 Print의
+        // 중첩 표 T7은 U+2027에 반각을 쓰고, 농업·화학 보고서는 좁은
+        // 대체 획을 그려도 다음 비공백 글자를 반각 원점에 놓는다.
+        let saved_symbol_point_em = (style.legacy_hft_symbol_point
+            && source_hft
+            && !style.natural_program_metrics
+            && !style.italic
+            && chars[i] == '\u{2027}'
+            && original_glyph_face.map(String::as_str) == Some("한양신명조"))
+        .then_some(0.5);
         let original_glyph_em = implicit_symbol_em
+            .or(saved_symbol_point_em)
             .or_else(|| {
                 hft_bullet_fallback.and_then(|supplier| {
                     supplier

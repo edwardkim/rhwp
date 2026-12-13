@@ -91,6 +91,7 @@ mod tests {
             script_metrics: Default::default(),
             hangul2024_layout: false,
             modern_hft_triangle_advance: false,
+            legacy_hft_symbol_point: false,
             native_pua_fonts: Default::default(),
             display_only_otf_slots: Default::default(),
             inferred_ttf_requires_selection: false,

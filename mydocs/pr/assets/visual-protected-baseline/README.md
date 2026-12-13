@@ -312,3 +312,7 @@ PDF에서 이름 없는 Type 3으로 기록된 글자 중 2,492자는 새 PDF에
 211쪽 하한을 99.84%에서 99.85%로 상향했다.
 [전쪽 표와 공급 조건](../integration_20261209_edit_sample10/protected/agri-wasm-conditions.json) ·
 [갱신 영수증](updates/agri-wasm-20261209.json)
+
+## 2026-12-14 편집·조판 통합의 보호값 상승 반영
+
+코드 `4459c8b62a5f4aae6cf3a7a91b1709bcb2c1bf55`의 Native·fresh WASM 48개 데이터셋 5,264쪽을 같은 조건에서 검사했습니다. 하락·누락은 각각 0쪽이며 상승 2쪽의 공식 표시값을 상향했습니다. 원본과 독립 Print PDF, 비교 조건을 유지했습니다. [전쪽 검증](../integration_render_repair_20261213/protected-validation.json) · [갱신 영수증](updates/integration-render-repair-20261213.json).

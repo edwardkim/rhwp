@@ -2794,6 +2794,7 @@ fn compute_line_extra_spacing_with_dash_plan(
     trailing_space_limit: usize,
     leading_space_plan: &LeadingSpacePlan<'_>,
     soft_wrap_separator_width: f64,
+    reserve_bullet_wrap_separator: bool,
     terminal_tracking: f64,
     unjustified_leading_spaces: &[usize],
     styles: &ResolvedStyleSet,
@@ -3182,7 +3183,15 @@ fn compute_line_extra_spacing_with_dash_plan(
                 if slots == 0 {
                     return (0.0, 0.0, 0.0);
                 }
-                let raw = slack / slots as f64;
+                // 구형 행 병합 셀의 저장 글머리표는 단어 뒤 구분 공백의
+                // 자연 전진을 먼저 예약한다. 일반 셀은 가시 글자만 배분한다
+                // (농업직업교육 한컴 Print 541쪽과 568쪽).
+                let distributable = if reserve_bullet_wrap_separator && slack > 0.0 {
+                    (slack - trailing_width).max(0.0)
+                } else {
+                    slack
+                };
+                let raw = distributable / slots as f64;
                 let avg_char_w = (visible_text_width
                     - leading_space_plan.natural_width(styles, tab_width))
                     / visible_body_count as f64;
@@ -9013,6 +9022,25 @@ impl LayoutEngine {
                 && total_text_width > available_width
                 && line_tac_offsets_for_width.is_empty()
                 && note_line.positions.is_empty();
+            let reserve_bullet_wrap_separator = matches!(
+                &col_node.node_type,
+                RenderNodeType::TableCell(cell) if cell.row_span > 1
+            ) && line_idx == 0
+                && soft_wrap_separator_width > 0.0
+                && !source_metrics_reflowed
+                && profile.hwp5_stored_pagination_layout()
+                && !profile.session_edited()
+                && profile
+                    .stored_geometry_policy()
+                    .stored_rows_before_hancom_2020
+                && para_style_is_bullet(styles, composed.para_style_id as usize)
+                && para.is_some_and(|paragraph| {
+                    !paragraph.stored_text_partition_is_dirty()
+                        && paragraph.controls.is_empty()
+                        && matches!(paragraph.line_segs.as_slice(), [first, next]
+                            if first.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+                                && next.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0)
+                });
             let (mut extra_word_sp, extra_char_sp, extra_dash_sp) =
                 if compression.is_some() || fit_cell_text {
                     (0.0, 0.0, 0.0)
@@ -9045,6 +9073,7 @@ impl LayoutEngine {
                         trailing_space_limit,
                         &leading_space_plan,
                         soft_wrap_separator_width,
+                        reserve_bullet_wrap_separator,
                         terminal_tracking_for_fit,
                         &unjustified_leading_spaces,
                         styles,
@@ -13607,6 +13636,7 @@ mod issue_2809_split_alignment_tests {
             trailing_space_limit,
             leading_space_plan,
             soft_wrap_separator_width,
+            false,
             terminal_tracking,
             unjustified_leading_spaces,
             styles,

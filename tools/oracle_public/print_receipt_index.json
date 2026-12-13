@@ -17,8 +17,18 @@
       "format": "cases-v1"
     },
     {
+      "path": "mydocs/pr/assets/institution-094/print-receipts.json",
+      "sha256": "f3730e7416cef09177b9320e90a254fdeb46a49470c3f69a6776c72123c4b537",
+      "format": "cases-v1"
+    },
+    {
       "path": "mydocs/pr/assets/issue9724-print/receipts.json",
       "sha256": "bdb0515f9e52e436c49c7a8aac3f1c82d28df5a3cf0eec80cace2400cb1ef85c",
+      "format": "cases-v1"
+    },
+    {
+      "path": "mydocs/pr/assets/institution-081/print-receipts.json",
+      "sha256": "fe2067fb0dd5d0d16ae1d784243bebb85d0893dcd2459dc221cc372b6ffbaafd",
       "format": "cases-v1"
     },
     {
@@ -27,8 +37,18 @@
       "format": "mcp-print-references-v1"
     },
     {
+      "path": "mydocs/pr/assets/institution-089/print-receipts.json",
+      "sha256": "61838cd8f30e57e14d0ca394855e87f7409e4f1a76c6de8e3c1922f11188be56",
+      "format": "cases-v1"
+    },
+    {
       "path": "mydocs/pr/assets/valign-fixtures-print/receipts.json",
       "sha256": "b41b5ffb6a1b46751b91ee40bf4745207b04b8288b2b559b8748f6755aa1e0b0",
+      "format": "cases-v1"
+    },
+    {
+      "path": "mydocs/pr/assets/institution-088/print-receipts.json",
+      "sha256": "04764012130ba69837c428cfa413553b22d799595301740c43d29773a593a354",
       "format": "cases-v1"
     },
     {

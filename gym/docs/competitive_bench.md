@@ -2,7 +2,7 @@
 kind: guide
 status: active
 canonical: gym/docs/competitive_bench.md
-last_verified: 2026-08-18
+last_verified: 2026-12-12
 ---
 
 # gym 경쟁 벤치 — 순수 집계·평결·명시 예외
@@ -55,18 +55,31 @@ rhwp 와 대안 도구에 돌려, 성공률·중앙값 시간·간이 충실도�
 
 ## 3. 사용
 
-라이브 스윕(이 문서의 단위 시험이 아님 — rhwp 바이너리가 필요하다):
+저장소 루트에서 release 빌드를 준비하고 라이브 스윕을 실행한다.
 
 ```bash
-cargo build --bin rhwp
+cargo build --release --bin rhwp
 python gym/tools/competitive_bench.py \
-    --rhwp target/debug/rhwp --pyhwp .venv/Scripts/hwp5txt \
+    --pyhwp .venv/Scripts/hwp5txt \
     --limit 25 \
     --out-json mydocs/tech/benchmark_vs_alternatives.json \
     --out-md   mydocs/tech/benchmark_vs_alternatives.md
 ```
 
-재렌더(벤치 재실행 없음, 결정론):
+`--rhwp`를 생략하면 `target/release/rhwp`(Windows는 `rhwp.exe`)만 자동으로 선택한다.
+`CARGO_TARGET_DIR` 환경 변수를 설정했다면 그 디렉터리의 `release` 폴더를 사용한다.
+실행 파일이 없을 때는 빌드 명령을 표준 오류에 출력하고 종료 코드 2로 끝난다.
+debug 빌드나 PATH의 다른 설치본으로 자동 전환하지 않는다.
+
+별도 빌드를 재현할 때는 `--rhwp`에 경로나 명령 이름을 직접 지정한다.
+예를 들어 기존 debug 측정을 다시 하려면 `cargo build --bin rhwp`로 빌드하고
+`--rhwp target/debug/rhwp`를 추가한다. 새 측정의 `env.rhwpProfile`은 링크를 해석한
+실행 파일의 바로 위 폴더 이름이 `release` 또는 `debug`이면 해당 값이고 그 밖에는
+`unknown`이다. 실행 파일의 컴파일 옵션을 검증하는 값은 아니다.
+
+저장한 JSON에서 보고서를 다시 만들 때는 바이너리를 찾지 않는다. `--from-json`은
+원래 `env.rhwpProfile`을 보존하고 재현 명령에도 같은 프로파일을 사용한다.
+정보가 없거나 확인되지 않은 경우 재현하려면 측정에 쓴 실행 파일을 직접 지정해야 한다.
 
 ```bash
 python gym/tools/competitive_bench.py \

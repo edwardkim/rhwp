@@ -1,0 +1,23 @@
+{
+  "pr": 10252,
+  "case": "kmcc",
+  "backend": "native",
+  "head": "4459c8b62a5f4aae6cf3a7a91b1709bcb2c1bf55",
+  "pages": 2,
+  "minimum": 99.96216,
+  "tsv_sha256": "0ceb3cad6dd63fbf4eaf28266087d64c3ccfeaa6ea5a1117af5bcb6100a8eadc",
+  "input_sha256": "6f135b68115cbfcafde850a7e1f5c7ddf5fa0ba2cc192b0d233c9fa1755a623f",
+  "pdf_sha256": "279f409767d8ac562aaa20818364501d46e67b18eeec97194c6214bdad07b25d",
+  "visual_evidence": [
+    {
+      "page": 1,
+      "raw_score": 99.98535,
+      "files": {
+        "overlay-001.png": "6fda47f355f4793fcbe4084f04c94425472a21e556b5ca7c937d972c6f689150",
+        "pdf-001.png": "6962645c7d9253989d1ed6c4e4d599a51fce3dbf358a0e976bf85d8a2c878db4",
+        "raw-001.png": "b7476b61d89b646c925267bc8bffd59154b6d8116393e2b3bc2b4afada444dba",
+        "review-001.png": "73769f1c3c6b22855a03fad530775c44c5d9225325b99a449992da0a00d2432b"
+      }
+    }
+  ]
+}

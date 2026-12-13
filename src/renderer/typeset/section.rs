@@ -871,6 +871,8 @@ impl TypesetEngine {
             // [Task #1007] variant vpos reset 감지용 prev_para_idx 갱신
             variant_prev_para_idx = Some(para_idx);
         }
+        // 여러 조각에 걸쳐 배치하는 표 문단은 커서가 다음 문단으로 넘어갈 때 한 번 센다.
+        crate::diagnostics::perf_counters::record_typeset_paragraphs(next_paragraph - start);
         cursor.next_paragraph = next_paragraph;
         cursor.variant_prev_para_idx = variant_prev_para_idx;
         cursor.placed_through = placed_through;

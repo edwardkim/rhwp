@@ -2039,8 +2039,8 @@ impl TypesetEngine {
                 );
             }
         }
-        let legacy_source_top =
-            crate::renderer::layout::native_hwp5_internal_reset_rowbreak_first_fragment_saved_top(
+        let legacy_source_frame =
+            crate::renderer::layout::native_hwp5_internal_reset_rowbreak_opening_frame(
                 self.profile.get().hwp5_stored_pagination_layout(),
                 para,
                 para_idx.checked_sub(1).and_then(|i| paragraphs_all.get(i)),
@@ -2177,6 +2177,12 @@ impl TypesetEngine {
         } else {
             ft.host_spacing.spacing_after_only
         };
+        let source_closed_predecessor_opening_height =
+            legacy_source_frame.and_then(|frame| frame.declared_height);
+        let source_text_first_frame_height = source_text_frame_top
+            .filter(|_| st.profile.hwp5_stored_pagination_layout())
+            .map(|_| hwpunit_to_px(table.common.height as i32, self.dpi))
+            .or(source_closed_predecessor_opening_height);
         let prepared = BlockTableContinuationPreparedState {
             relocated_picture_caption_rows,
             relocated_picture_successor,
@@ -2197,9 +2203,8 @@ impl TypesetEngine {
             // cut 전진 높이에 포함되므로 같은 선언 높이가 cut의 상한은 아니다.
             // 그 포맷의 첫 물리 상자는 saved_single_cell_opening_frame_cut이
             // 종료 줄·패딩과 선언 상자를 독립적으로 인증한 경로에서 예약한다.
-            source_text_first_frame_height: source_text_frame_top
-                .filter(|_| st.profile.hwp5_stored_pagination_layout())
-                .map(|_| hwpunit_to_px(table.common.height as i32, self.dpi)),
+            source_text_first_frame_height,
+            source_closed_predecessor_opening_height,
             source_row_frames,
             rowspan_touched,
             cut_row_heights: cut_row_h,
@@ -2228,8 +2233,7 @@ impl TypesetEngine {
                     // shortening that box again by a heuristic safety band.
                     // The cut and paint consume the same saved origin and cap;
                     // queued new notes still require their own physical fit.
-                    || (st.profile.hwp5_stored_pagination_layout()
-                        && source_text_frame_top.is_some())
+                    || source_text_first_frame_height.is_some()
                     || empty_opening_row_frame.is_some()
                     || source_row_first_placement.is_some()
                     // [#8105] 한/글 실측(사다리 D): 쪽 끝 경계는 이미 놓인 각주 영역의 위(구분선 위
@@ -2267,7 +2271,7 @@ impl TypesetEngine {
                     .map(|placement| placement.anchor_y)
                     .or_else(|| {
                         source_text_frame_top
-                            .or(legacy_source_top)
+                            .or(legacy_source_frame.map(|frame| frame.top))
                             .map(|top| top - column.y)
                     })
                     .or_else(|| {
