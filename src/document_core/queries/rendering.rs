@@ -1876,7 +1876,12 @@ impl DocumentCore {
                 .with_prior_print_alpha_order(prior_print_alpha_order)
                 .with_hangul2024_print(hangul2024_print)
                 .with_print_crop_marks(self.document.print_crop_marks());
-            Ok(builder.build_with_print_footer(tree, &embedded_fonts, print_footer))
+            Ok(builder.build_with_print_footer(
+                tree,
+                &embedded_fonts,
+                print_footer,
+                Some(&self.image_resource_pool),
+            ))
         })?;
         let layer_tree = Arc::new(layer_tree);
         if supplied_fonts.is_none() {

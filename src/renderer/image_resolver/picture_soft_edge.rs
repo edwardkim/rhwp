@@ -15,11 +15,11 @@ const WORKING_DPI: f64 = 96.0;
 const RADIUS_HU_PER_SAMPLE: f64 = 120.0;
 
 pub(crate) fn prepare_picture_soft_edge(
-    image: &mut ImageNode,
+    image: &ImageNode,
     frame: BoundingBox,
     logical_frame: BoundingBox,
     dpi: f64,
-    page_aligned: bool,
+    page_aligned_print_2024: bool,
 ) -> Option<ResolvedImagePayload> {
     let radius = image
         .soft_edge_radius_hu
@@ -33,8 +33,7 @@ pub(crate) fn prepare_picture_soft_edge(
         super::canvaskit_encoded_image_header(source).filter(|h| h.is_within_decode_limits())?;
     // 2024 PNG 효과는 RGB와 1bit 마스크를 각각 장치에 보낸다. JPEG 압축·
     // 묶음/회전의 별도 계약을 이 근거만으로 바꾸지 않는다.
-    let print_planes = page_aligned
-        && image.hancom2024_print_bitmap
+    let print_planes = page_aligned_print_2024
         && format == image::ImageFormat::Png
         && image.effect == crate::model::image::ImageEffect::RealPic
         && image.brightness == 0
@@ -134,9 +133,6 @@ pub(crate) fn prepare_picture_soft_edge(
         pixels.write_to(&mut bytes, image::ImageFormat::Png).ok()?;
         Some(bytes.into_inner())
     })?;
-    image.data = Some(bytes.clone());
-    image.crop = None;
-    image.original_size_hu = None;
     Some(ResolvedImagePayload {
         data: bytes,
         mime: "image/png",

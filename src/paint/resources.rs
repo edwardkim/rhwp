@@ -1,5 +1,6 @@
+use std::cell::RefCell;
 use std::collections::HashMap;
-use std::sync::Arc;
+use std::sync::{Arc, Weak};
 
 use crate::paint::font::{BinaryResourceKind, BinaryResourceRef, FontResourceTable};
 
@@ -14,6 +15,53 @@ pub struct FontBlobResourceId(pub usize);
 
 pub const RESOURCE_KEY_ALGORITHM: &str = "blake3";
 
+/// 바이트와 두 종류의 키를 함께 공유한다. 마지막 쪽이 놓으면 바이트도 해제된다.
+#[derive(Debug)]
+struct ImageResource {
+    bytes: Box<[u8]>,
+    hash: u64,
+    fingerprint: [u8; 16],
+    key: String,
+}
+
+impl ImageResource {
+    fn new(bytes: &[u8], hash: u64) -> Self {
+        let digest = blake3::hash(bytes);
+        let mut fingerprint = [0; 16];
+        fingerprint.copy_from_slice(&digest.as_bytes()[..16]);
+        Self {
+            bytes: bytes.into(),
+            hash,
+            fingerprint,
+            key: image_resource_key(bytes.len(), digest.to_hex().as_str()),
+        }
+    }
+}
+
+/// 한 문서 안에서 살아 있는 쪽 사이에 이미지 자원을 공유한다.
+/// 슬롯에는 약한 참조만 둔다. 쪽 캐시가 비면 원본 바이트를 붙잡지 않는다.
+#[derive(Debug, Default)]
+pub(crate) struct ImageResourcePool {
+    slots: RefCell<Vec<Weak<ImageResource>>>,
+}
+
+impl ImageResourcePool {
+    // 비트맵 글리프가 없는 문서는 슬롯을 할당하지 않는다.
+    const SLOT_COUNT: usize = 256;
+
+    fn slot(&self, bytes: &[u8]) -> std::cell::RefMut<'_, Weak<ImageResource>> {
+        // 길이와 가운데 표본은 후보 한 개만 고른다. 충돌·문서 교체 시에도
+        // 전체 바이트가 일치해야만 이전 키와 저장소를 재사용한다.
+        let start = bytes.len() / 2;
+        let sample = &bytes[start..bytes.len().min(start + 16)];
+        let index = (bytes.len() ^ resource_hash(sample) as usize) % Self::SLOT_COUNT;
+        std::cell::RefMut::map(self.slots.borrow_mut(), |slots| {
+            slots.resize_with(Self::SLOT_COUNT, Weak::new);
+            &mut slots[index]
+        })
+    }
+}
+
 /// 레이어 replay가 공유하는 바이너리/문자열 자원 저장소.
 ///
 /// 현재 leaf payload는 대부분 직접 보관하지만, P12부터 font blob/face
@@ -24,10 +72,7 @@ pub struct ResourceArena {
     source_image_epoch: u32,
     /// 문서가 명시한 Print 래스터 세대. 직접 만든 layer는 기존 기본값을 쓴다.
     print_2024_raster: Option<bool>,
-    image_bytes: Vec<Vec<u8>>,
-    image_hashes: Vec<u64>,
-    image_fingerprints: Vec<[u8; 16]>,
-    image_resource_keys: Vec<String>,
+    images: Vec<Arc<ImageResource>>,
     image_lookup: HashMap<u64, Vec<ImageResourceId>>,
     svg_fragments: Vec<String>,
     svg_hashes: Vec<u64>,
@@ -60,53 +105,70 @@ impl ResourceArena {
     }
 
     pub fn intern_image_bytes(&mut self, bytes: &[u8]) -> ImageResourceId {
-        let hash = resource_hash(bytes);
+        self.intern_image_bytes_with_pool(bytes, None)
+    }
+
+    pub(super) fn intern_image_bytes_with_pool(
+        &mut self,
+        bytes: &[u8],
+        pool: Option<&ImageResourcePool>,
+    ) -> ImageResourceId {
+        let slot = pool.map(|pool| pool.slot(bytes));
+        let shared = slot
+            .as_ref()
+            .and_then(|slot| slot.upgrade())
+            .filter(|entry| entry.bytes.as_ref() == bytes);
+        let hash = shared
+            .as_ref()
+            .map_or_else(|| resource_hash(bytes), |entry| entry.hash);
         if let Some(candidates) = self.image_lookup.get(&hash) {
             for id in candidates {
-                if self.image_bytes[id.0].as_slice() == bytes {
+                let entry = &self.images[id.0];
+                if shared
+                    .as_ref()
+                    .is_some_and(|shared| Arc::ptr_eq(entry, shared))
+                    || entry.bytes.as_ref() == bytes
+                {
                     return *id;
                 }
             }
         }
 
-        let id = ImageResourceId(self.image_bytes.len());
-        let digest = blake3::hash(bytes);
-        let mut fingerprint = [0; 16];
-        fingerprint.copy_from_slice(&digest.as_bytes()[..16]);
-        let resource_key = image_resource_key(bytes.len(), digest.to_hex().as_str());
-        self.image_bytes.push(bytes.to_vec());
-        self.image_hashes.push(hash);
-        self.image_fingerprints.push(fingerprint);
-        self.image_resource_keys.push(resource_key);
+        let id = ImageResourceId(self.images.len());
+        let entry = shared.unwrap_or_else(|| Arc::new(ImageResource::new(bytes, hash)));
+        if let Some(mut slot) = slot {
+            *slot = Arc::downgrade(&entry);
+        }
+        self.images.push(entry);
         self.image_lookup.entry(hash).or_default().push(id);
         id
     }
 
     pub fn image_bytes(&self, id: ImageResourceId) -> Option<&[u8]> {
-        self.image_bytes.get(id.0).map(Vec::as_slice)
+        self.images.get(id.0).map(|entry| entry.bytes.as_ref())
     }
 
     pub fn image_count(&self) -> usize {
-        self.image_bytes.len()
+        self.images.len()
     }
 
     pub fn image_hash(&self, id: ImageResourceId) -> Option<u64> {
-        self.image_hashes.get(id.0).copied()
+        self.images.get(id.0).map(|entry| entry.hash)
     }
 
     pub fn image_fingerprint(&self, id: ImageResourceId) -> Option<[u8; 16]> {
-        self.image_fingerprints.get(id.0).copied()
+        self.images.get(id.0).map(|entry| entry.fingerprint)
     }
 
     pub fn image_resource_key(&self, id: ImageResourceId) -> Option<&str> {
-        self.image_resource_keys.get(id.0).map(String::as_str)
+        self.images.get(id.0).map(|entry| entry.key.as_str())
     }
 
     pub fn image_resources(&self) -> impl Iterator<Item = (ImageResourceId, &[u8])> + '_ {
-        self.image_bytes
+        self.images
             .iter()
             .enumerate()
-            .map(|(index, bytes)| (ImageResourceId(index), bytes.as_slice()))
+            .map(|(index, entry)| (ImageResourceId(index), entry.bytes.as_ref()))
     }
 
     pub fn intern_svg_fragment(&mut self, svg: &str) -> SvgResourceId {
@@ -539,6 +601,29 @@ mod tests {
             arena.image_resources().collect::<Vec<_>>(),
             vec![(ImageResourceId(0), &[1, 2, 3, 4][..])]
         );
+
+        // 서로 다른 쪽이 같은 내용을 등록하면 저장소와 키를 함께 빌린다.
+        let pool = super::ImageResourcePool::default();
+        let mut first = ResourceArena::default();
+        let mut second = ResourceArena::default();
+        let first_id = first.intern_image_bytes_with_pool(&[1, 2, 3, 4], Some(&pool));
+        let second_id = second.intern_image_bytes_with_pool(&[1, 2, 3, 4], Some(&pool));
+        assert!(std::sync::Arc::ptr_eq(
+            &first.images[first_id.0],
+            &second.images[second_id.0]
+        ));
+        assert_eq!(
+            second.image_resource_key(second_id),
+            Some(image_key.as_str())
+        );
+
+        // 길이와 표본은 같지만 앞 부분이 다른 경우에도 이전 바이트가 나오면 안 된다.
+        let other = second.intern_image_bytes_with_pool(&[5, 6, 3, 4], Some(&pool));
+        assert_ne!(other, second_id);
+        assert_eq!(second.image_bytes(other), Some(&[5, 6, 3, 4][..]));
+        assert_eq!(first.image_bytes(first_id), Some(&[1, 2, 3, 4][..]));
+        drop(second);
+        assert!(pool.slot(&[5, 6, 3, 4]).upgrade().is_none());
 
         assert_eq!(svg_a, SvgResourceId(0));
         assert_eq!(svg_b, SvgResourceId(0));

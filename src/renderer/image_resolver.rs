@@ -862,25 +862,22 @@ pub(crate) fn image_node_with_resolved_payload(
     image: &ImageNode,
     resolved: Option<&ResolvedImagePayload>,
 ) -> ImageNode {
-    let fallback = resolved
-        .is_none()
-        .then(|| resolve_image_payload(image))
-        .flatten();
-    let resolved = resolved.or(fallback.as_ref());
-    let mut image = image.clone();
-    image.original_size_hu = image_crop_reference(&image);
-    if let Some(payload) = resolved {
-        normalize_resolved_image_window(&mut image, payload);
-        image.data = Some(payload.data.clone());
+    let mut output = image.with_data(None);
+    output.original_size_hu = image_crop_reference(image);
+    if let Some(payload) = resolved.cloned().or_else(|| resolve_image_payload(image)) {
+        normalize_resolved_image_window(&mut output, &payload);
+        output.data = Some(payload.data);
         // payload는 이미 출력 색을 가진다. 내부 재생에서 다시 확장하지 않는다.
-        image.hancom2024_print_bitmap = false;
+        output.hancom2024_print_bitmap = false;
         if payload.suppress_effects {
-            image.effect = ImageEffect::RealPic;
-            image.brightness = 0;
-            image.contrast = 0;
+            output.effect = ImageEffect::RealPic;
+            output.brightness = 0;
+            output.contrast = 0;
         }
+    } else {
+        output.data = image.data.clone();
     }
-    image
+    output
 }
 
 /// 이미 원본 창을 담은 바이트는 모든 painter에서 한 번만 자른다.
