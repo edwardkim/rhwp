@@ -1,8 +1,8 @@
 # RionHwang0 님의 문단 번호·수식 PR 검증
 
-2026-12-13 KST. [#10241](../../pr_10241_review.md) · [#10244](../../pr_10244_review.md) · [#10245](../../pr_10245_review.md)
+2026-12-13 KST. [#10241](../../archives/pr_10241_review.md) · [#10244](../../archives/pr_10244_review.md) · [#10245](../../archives/pr_10245_review.md)
 
-[메인테이너 보완 후 통합 검증](maintainer-review.md)에 최종 비교와 남은 판단을 기록했다. 아래는 원 기여의 접수 당시 기록이다.
+[메인테이너 보완 후 통합 검증](maintainer-review.md)에 최종 비교와 수용 범위을 기록했다. 아래는 원 기여의 접수 당시 기록이다.
 
 ## 검토 대상
 
