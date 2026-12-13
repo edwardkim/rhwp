@@ -21,7 +21,7 @@ on:
         required: true
         type: string
       security_sweep_samples_json:
-        description: Newly added sample documents for library clean-sweep tests.
+        description: Newly added sample documents for tests in the build checkout.
         required: false
         type: string
         default: '[]'
@@ -35,10 +35,16 @@ on:
         value: ${{ jobs.build.outputs.lib_expected }}
       lib_executed:
         value: ${{ jobs.build.outputs.lib_executed }}
+      integration_expected:
+        value: ${{ jobs.build.outputs.integration_expected }}
+      integration_executed:
+        value: ${{ jobs.build.outputs.integration_executed }}
 jobs:
   build:
-    name: Build test archive (${{ inputs.archive_label }})
+    name: ${{ inputs.target_group == 'integration-b' && 'Default-feature tests (Archive B)' || format('Build test archive ({0})', inputs.archive_label) }}
     outputs:
+      integration_expected: ${{ steps.build.outputs.expected }}
+      integration_executed: ${{ steps.integration-tests.outputs.executed }}
       lib_expected: ${{ steps.build.outputs.expected }}
       lib_executed: ${{ steps.lib-tests.outputs.executed }}
     runs-on: ubuntu-24.04
@@ -78,8 +84,8 @@ jobs:
               ;;
           esac
 
-      - name: Check out library test inputs
-        if: inputs.target_group == 'lib'
+      - name: Check out A and B test inputs
+        if: inputs.target_group == 'lib' || inputs.target_group == 'integration-b'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           sparse-checkout-cone-mode: false
@@ -88,7 +94,7 @@ jobs:
             !/mydocs/pr/assets/**/*.png
 
       - name: Check out integration test inputs
-        if: inputs.target_group != 'lib'
+        if: inputs.target_group != 'lib' && inputs.target_group != 'integration-b'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # [Task #1109 / #1192 C] ubuntu-latest runner의 미사용 사전 설치 toolchain을 제거해
@@ -231,7 +237,9 @@ jobs:
               ;;
           esac
 
-          if [[ "${{ inputs.target_group }}" != lib ]]; then
+          if [[ "${{ inputs.target_group }}" == integration-b ]]; then
+            printf '%s\0' "${cargo_target_args[@]}" > "$RUNNER_TEMP/archive-b-args"
+          elif [[ "${{ inputs.target_group }}" != lib ]]; then
             cargo nextest archive \
               --package rhwp \
               --cargo-profile "${{ inputs.cargo_profile }}" \
@@ -267,8 +275,54 @@ jobs:
           executed=$(echo "$summary" | grep -oE '[0-9]+ tests? run' | cut -d' ' -f1)
           echo "executed=${executed}" >> "$GITHUB_OUTPUT"
 
+      - name: Run Archive B in the build checkout
+        id: integration-tests
+        if: inputs.target_group == 'integration-b'
+        env:
+          RHWP_SECURITY_SWEEP_SAMPLES_JSON: ${{ inputs.security_sweep_samples_json }}
+          DURATION_PULL_NUMBER: ${{ github.event.pull_request.number }}
+          DURATION_HEAD_REPOSITORY_ID: ${{ github.event.pull_request.head.repo.id }}
+          DURATION_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          DURATION_HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: |
+          set -euo pipefail
+          mapfile -d '' -t targets < "$RUNNER_TEMP/archive-b-args"
+          (( ${#targets[@]} > 0 ))
+          cargo nextest run --package rhwp --cargo-profile "${{ inputs.cargo_profile }}" \
+            "${targets[@]}" --profile ci-duration-observation \
+            --filterset 'all()' --partition 'hash:1/1' --no-tests fail 2>&1 | tee nextest-b-1.log
+          summary=$(sed 's/\x1b\[[0-9;]*m//g' nextest-b-1.log | grep -E 'Summary \[' | tail -1)
+          executed=$(echo "$summary" | grep -oE '[0-9]+ tests? run' | cut -d' ' -f1)
+          echo "executed=${executed}" >> "$GITHUB_OUTPUT"
+          node scripts/collect-nextest-target-durations.mjs \
+            --archive-label b --input target/nextest/ci-duration-observation/junit.xml \
+            --output target-durations-b.json
+
+      # Upstream-run same-repository and fork PRs may publish untrusted metrics.
+      # This read-only job cannot update the policy. The trusted post-merge
+      # verifier binds the exact PR/run/attempt/tree and validates JSON before use.
+      - name: Upload upstream PR B target durations
+        if: ${{ success() && github.event_name == 'pull_request' && github.repository == 'edwardkim/rhwp' && github.event.pull_request.base.repo.id == github.repository_id && github.event.pull_request.base.ref == 'devel' && inputs.target_group == 'integration-b' }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: nextest-target-durations-${{ github.run_id }}-attempt-${{ github.run_attempt }}-${{ inputs.archive_label }}
+          path: target-durations-${{ inputs.archive_label }}.json
+          retention-days: 3
+          if-no-files-found: error
+
+      # Only successful devel B measurements are baseline candidates. They are
+      # retained longer so their provenance can be audited after policy refresh.
+      - name: Upload devel B target durations
+        if: ${{ success() && github.event_name == 'push' && github.ref == 'refs/heads/devel' && inputs.target_group == 'integration-b' }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: nextest-target-durations-${{ github.run_id }}-${{ inputs.archive_label }}
+          path: target-durations-${{ inputs.archive_label }}.json
+          retention-days: 30
+          if-no-files-found: error
+
       - name: Upload test archive
-        if: inputs.target_group != 'lib'
+        if: inputs.target_group != 'lib' && inputs.target_group != 'integration-b'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: test-archive-${{ github.run_id }}-${{ inputs.archive_label }}

@@ -1199,7 +1199,8 @@ jobs:
       security_sweep_samples_json: ${{ needs.preflight.outputs.security_sweep_samples_json || '[]' }}
 
 
-  build-test-archive-b:
+  # Keep the duration artifact in the actual test worker's run attempt.
+  test-archive-b-shard-1:
     uses: ./.github/workflows/build-nextest-archives.yml
     needs: [preflight, resolve-nextest-duration-policy]
     if: >-
@@ -1217,6 +1218,7 @@ jobs:
       timeout_minutes: ${{ fromJSON(needs.preflight.outputs.test_archive_timeout_minutes || '60') }}
       archive_label: b
       target_group: integration-b
+      security_sweep_samples_json: ${{ needs.preflight.outputs.security_sweep_samples_json || '[]' }}
       duration_policy_sha: ${{ needs.resolve-nextest-duration-policy.outputs.duration_policy_sha }}
 
 
@@ -2103,27 +2105,41 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
-  test-archive-b-shard-1:
-    uses: ./.github/workflows/run-nextest-archives.yml
-    needs: [preflight, build-test-archive-b]
+  build-test-archive-b:
+    # Preserve the existing required check and shard-count artifact.
+    name: build-test-archive-b / Build test archive (b)
+    needs: [preflight, test-archive-b-shard-1]
     if: >-
       ${{
         always()
         && needs.preflight.result == 'success'
         && needs.preflight.outputs.fast_pass != 'true'
         && needs.preflight.outputs.rust_required == 'true'
-        && needs['build-test-archive-b'].result == 'success'
+        && needs['test-archive-b-shard-1'].result == 'success'
       }}
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
-    with:
-      label: Archive B
-      count_label: b-1
-      archive_label: b
-      filterset: "all()"
-      partition: "hash:1/1"
-      security_sweep_samples_json: ${{ needs.preflight.outputs.security_sweep_samples_json || '[]' }}
-
+    steps:
+      - name: Check Archive B integration test coverage
+        env:
+          EXPECTED: ${{ needs.test-archive-b-shard-1.outputs.integration_expected }}
+          EXECUTED: ${{ needs.test-archive-b-shard-1.outputs.integration_executed }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$EXPECTED" =~ ^[1-9][0-9]*$ && "$EXPECTED" == "$EXECUTED" ]]; then
+            echo "::error::Archive B count mismatch: expected=$EXPECTED executed=$EXECUTED"
+            exit 1
+          fi
+          echo "worker=b-1 filter=all() partition=hash:1/1 run=${EXECUTED}"
+          echo "$EXECUTED" > shard-count-b-1.txt
+      - name: Upload Archive B count
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: shard-count-b-1
+          path: shard-count-b-1.txt
+          retention-days: 1
+          if-no-files-found: error
 
   test-archive-c-shard-1:
     uses: ./.github/workflows/run-nextest-archives.yml
