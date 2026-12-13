@@ -1,5 +1,5 @@
 //! 관계형 — 나뉜 표의 이어진 조각으로 넘어온 칸 자리차지 그림은 세로 오프셋 없이 조각 위에서 시작하고, 뒤 문단은 저장 사다리를 따른다.
-//! 주석 갱신: 2026-12-11 10:45 KST
+//! 주석 갱신: 2026-12-13 15:20 KST
 //!
 //! 원본: 공공 연구보고서(HWP, 한컴 2018 저장, 72쪽) 38~39쪽을 `rhwp extract-pages` 로 발췌하고,
 //! 끝 표의 범례 행(다음 쪽으로 나뉘던 행)을 `rhwp edit delete-row` 로 지운 뒤 한컴 2020
@@ -13,8 +13,8 @@
 //! - 1쪽: Native 100.00 / fresh WASM 100.00
 //! - 2쪽(이어진 조각): Native 99.99 / fresh WASM 99.99
 //! - 전체 2쪽 = 한컴 2쪽, 전쪽 최저 Native 99.99 · fresh WASM 99.99
-//! - 원본 72쪽 보고서 39쪽: Native 96.18 → 97.50, fresh WASM 97.50(남은 차이는 다음 표 범례
-//!   그림의 쪽 배치로 수정 전후 같은 기존 결함)
+//! - 원본 72쪽 보고서 39쪽: Native 96.18 → 97.50, fresh WASM 97.50(당시 남은 차이였던 다음 표
+//!   범례 그림의 쪽 배치는 `issue_10185_haccp_report_split_frames.rs` 가 원본으로 검사한다)
 //! - 증거: `mydocs/pr/assets/issue_10185/{native,wasm}/split_picture_continuation_silhouette.tsv`
 #![cfg(not(target_arch = "wasm32"))]
 

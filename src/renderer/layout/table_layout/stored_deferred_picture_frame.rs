@@ -137,7 +137,7 @@ impl LayoutEngine {
             || common.vert_rel_to != VertRelTo::Para
             || common.vert_align != VertAlign::Top
             || !matches!(common.text_wrap, TextWrap::Square | TextWrap::TopAndBottom)
-            || (common.vertical_offset as i32) <= 0
+            || (!top_and_bottom && (common.vertical_offset as i32) <= 0)
             || common.margin.top != 0
             || picture.caption.is_some()
             || units[start..].iter().any(|unit| {
@@ -149,16 +149,6 @@ impl LayoutEngine {
             return None;
         }
         if top_and_bottom {
-            // 저장 행이 그림 띠 하나로 닫혀야 앵커 줄이 띠 안에 있다는 근거가 된다.
-            let padding = cell.effective_padding(&table.padding);
-            let band_hu = i64::from(padding.top)
-                + i64::from(padding.bottom)
-                + i64::from(common.vertical_offset as i32)
-                + i64::from(common.height as i32)
-                + i64::from(common.margin.bottom);
-            if (i64::from(cell.height) - band_hu).abs() > 1 {
-                return None;
-            }
             let height = hwpunit_to_px(common.height as i32, self.dpi)
                 + hwpunit_to_px(i32::from(common.margin.bottom), self.dpi);
             return (height > 0.0).then_some((first.para_idx, height));

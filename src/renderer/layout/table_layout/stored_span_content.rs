@@ -58,6 +58,179 @@ impl LayoutEngine {
             .map_or(0.0, |height| (accepted - height).max(0.0))
     }
 
+    /// 조각 끝 행에서 닫히는 저장 글줄 병합 칸이 수용 상자보다 길 때 들어가는 줄 수.
+    /// 이 조각 안에서 온전히 시작한 칸만 대상이다. `cell_box`는 칸이 시작한 행부터
+    /// 끝 행까지의 수용 상자다.
+    ///
+    /// 한/글 2020 Print(HACCP 보고서 70·71쪽, 표 문단 1246 행 174~180 병합 칸, 한 줄
+    /// 1000+600HU 문단 14개): 14번째 줄이 쪽 끝에 들지 않으면 끝 행은 13번째 줄의
+    /// 글줄 상자와 아래 안 여백(괘선 939→1008px)에서 닫히고, 남은 줄은 다음 쪽
+    /// 첫머리의 줄 높이 + 위아래 안 여백 띠(115→130px)로 이어진다.
+    pub(crate) fn stored_ending_span_fitting_lines(
+        &self,
+        table: &Table,
+        cell: &Cell,
+        cell_box: f64,
+        styles: &ResolvedStyleSet,
+    ) -> Option<usize> {
+        if !matches!(
+            table.layout_page_break(),
+            TablePageBreak::RowBreak | TablePageBreak::CellBreak
+        ) || !self.stored_plain_text_span_frame(table, cell)
+            || cell.paragraphs.iter().any(|para| {
+                !para.controls.is_empty()
+                    || para.stored_text_partition_is_dirty()
+                    || para.line_segs.is_empty()
+            })
+        {
+            return None;
+        }
+        let count = self.cell_units(cell, table, styles).len();
+        if count < 2
+            || self.cell_cut_visible_height(cell, table, styles, 0, count) <= cell_box + 0.5
+        {
+            return None;
+        }
+        (1..count).rev().find(|end| {
+            self.cell_cut_visible_height(cell, table, styles, 0, *end) <= cell_box + 0.1
+        })
+    }
+
+    /// 끝 행 상자가 위 줄 경계에서 닫힌 병합 칸인가. 스캔이 정한 상자와 배치가 같은
+    /// 줄 수를 소비한다. 쪽 끝까지 채운 상자(줄 경계가 아닌 상자)는 해당하지 않는다.
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn stored_ending_span_closes_at_line(
+        &self,
+        table: &Table,
+        cell: &Cell,
+        start_row: usize,
+        start_cut: &[usize],
+        start_row_height_override: Option<f64>,
+        end_row: usize,
+        end_row_height_override: Option<f64>,
+        cell_box: f64,
+        styles: &ResolvedStyleSet,
+    ) -> Option<usize> {
+        let cell_row = usize::from(cell.row);
+        if end_row_height_override.is_none()
+            || cell.row_span <= 1
+            || cell_row + usize::from(cell.row_span) != end_row
+            || cell_row < start_row
+            || (cell_row == start_row
+                && (!start_cut.is_empty() || start_row_height_override.is_some()))
+        {
+            return None;
+        }
+        let lines = self.stored_ending_span_fitting_lines(table, cell, cell_box, styles)?;
+        ((self.cell_cut_visible_height(cell, table, styles, 0, lines) - cell_box).abs() <= 0.1)
+            .then_some(lines)
+    }
+
+    /// 쪽 끝 행 `row`에서 닫히는 저장 글줄 병합 칸의 줄 경계 상자.
+    /// 반환값은 끝 행이 이 조각에서 차지할 높이다.
+    pub(crate) fn stored_ending_span_line_band(
+        &self,
+        table: &Table,
+        row: usize,
+        start_row: usize,
+        start_cut: &[usize],
+        start_row_height_override: Option<f64>,
+        resolved_row_heights: &[f64],
+        rest: f64,
+        styles: &ResolvedStyleSet,
+    ) -> Option<f64> {
+        let spacing = hwpunit_to_px(table.cell_spacing as i32, self.dpi);
+        table
+            .cells
+            .iter()
+            .filter(|cell| {
+                let cell_row = usize::from(cell.row);
+                cell.row_span > 1
+                    && cell_row + usize::from(cell.row_span) == row + 1
+                    && (cell_row > start_row
+                        || (cell_row == start_row
+                            && start_cut.is_empty()
+                            && start_row_height_override.is_none()))
+            })
+            .filter_map(|cell| {
+                let prefix = (usize::from(cell.row)..row)
+                    .map(|r| resolved_row_heights.get(r).copied().unwrap_or(0.0) + spacing)
+                    .sum::<f64>();
+                let lines =
+                    self.stored_ending_span_fitting_lines(table, cell, prefix + rest, styles)?;
+                let band = self.cell_cut_visible_height(cell, table, styles, 0, lines) - prefix;
+                (band > 0.5).then_some(band)
+            })
+            .reduce(f64::max)
+    }
+
+    /// 끝 행 상자 `end_box`가 그 행에서 닫히는 병합 칸의 줄 경계인가.
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn end_row_box_is_stored_span_line_cut(
+        &self,
+        table: &Table,
+        start_row: usize,
+        start_cut: &[usize],
+        start_row_height_override: Option<f64>,
+        end_row: usize,
+        end_box: Option<f64>,
+        resolved_row_heights: &[f64],
+        styles: &ResolvedStyleSet,
+    ) -> bool {
+        let (Some(end_box), Some(last)) = (end_box, end_row.checked_sub(1)) else {
+            return false;
+        };
+        let spacing = hwpunit_to_px(table.cell_spacing as i32, self.dpi);
+        table.cells.iter().any(|cell| {
+            let prefix = (usize::from(cell.row)..last)
+                .map(|r| resolved_row_heights.get(r).copied().unwrap_or(0.0) + spacing)
+                .sum::<f64>();
+            self.stored_ending_span_closes_at_line(
+                table,
+                cell,
+                start_row,
+                start_cut,
+                start_row_height_override,
+                end_row,
+                Some(end_box),
+                prefix + end_box,
+                styles,
+            )
+            .is_some()
+        })
+    }
+
+    /// 줄 경계에서 닫힌 끝 병합 칸이 다음 조각 첫머리에 이어받는 상자.
+    pub(crate) fn stored_ending_span_line_carry(
+        &self,
+        table: &Table,
+        end_row: usize,
+        accepted: &[crate::renderer::pagination::StraddleCellCarry],
+        styles: &ResolvedStyleSet,
+    ) -> Option<f64> {
+        accepted
+            .iter()
+            .filter_map(|carry| {
+                let cell = table.cells.get(carry.cell_index)?;
+                if usize::from(cell.row) + usize::from(cell.row_span) != end_row
+                    || carry.accepted_before_fragment != Some(0.0)
+                {
+                    return None;
+                }
+                let (_, end) = carry.fragment_cut?;
+                let lines = self.stored_ending_span_fitting_lines(
+                    table,
+                    cell,
+                    carry.accepted_physical_height?,
+                    styles,
+                )?;
+                let count = self.cell_units(cell, table, styles).len();
+                (lines == end && end < count)
+                    .then(|| self.cell_cut_visible_height(cell, table, styles, end, count))
+            })
+            .reduce(f64::max)
+    }
+
     /// RowBreak/CellBreak의 경계 rowspan 셀이 소유하는 유닛 범위.
     /// 높이 예약과 실제 셀 배치가 시작 컷 및 native 저장 문단 owner를 함께 사용한다.
     #[allow(clippy::too_many_arguments)]
@@ -97,7 +270,20 @@ impl LayoutEngine {
         ) || (cell_row < end_row
             && cell_row + usize::from(cell.row_span) == end_row
             && end_row_height_override.is_some()
-            && self.cell_uses_plain_reflow_units(cell, table));
+            && self.cell_uses_plain_reflow_units(cell, table))
+            || self
+                .stored_ending_span_closes_at_line(
+                    table,
+                    cell,
+                    start_row,
+                    start_cut,
+                    start_row_height_override,
+                    end_row,
+                    end_row_height_override,
+                    cell_height,
+                    styles,
+                )
+                .is_some();
         // 원본에서 인증한 재시작 소유와 실제 수용 상자·이전 소비 컷을 공유한다.
         let stored_opening_owner = self
             .stored_span_opening_frame(table, cell_row)

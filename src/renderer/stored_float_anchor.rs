@@ -642,11 +642,86 @@ pub(crate) fn stored_truncated_head_row_hu(table: &Table) -> Option<i32> {
     if head_cells.clone().any(stored_cell_ladder_rewinds) {
         return None;
     }
+    // 첫 행 칸의 문단 기준 자리차지 그림이 저장 첫 조각에 들지 않으면 그 행은 줄어든 것이
+    // 아니라 그림 앞에서 갈린 것이다 — 첫 조각은 빈 칸으로 남고 그림은 다음 쪽 조각이
+    // 소유한다(HACCP 연구보고서 41·42쪽 pi=653: 개체 높이 24471, 첫 행 33261, 그림 32421.
+    // 한/글 2020 Print 는 41쪽에 326px 빈 칸, 42쪽 맨 위에 그림을 담은 436px 조각을 둔다).
+    if head_cells
+        .clone()
+        .any(|cell| stored_cell_block_exceeds_frame(table, cell, stored))
+    {
+        return None;
+    }
     let first_row = head_cells
         .by_ref()
         .map(|cell| i32::try_from(cell.height).unwrap_or(i32::MAX))
         .max()?;
     (stored < first_row).then_some(stored)
+}
+
+/// 칸 문단에 앵커된 자리차지 그림이 칸 위아래 안 여백을 뺀 `frame` 에 들지 않는다.
+fn stored_cell_block_exceeds_frame(
+    table: &Table,
+    cell: &crate::model::table::Cell,
+    frame: i32,
+) -> bool {
+    let inner = i64::from(frame) - i64::from(cell.effective_vertical_padding_hu(&table.padding));
+    cell.paragraphs.iter().any(|paragraph| {
+        paragraph.controls.iter().any(|control| {
+            matches!(control, crate::model::control::Control::Picture(picture)
+                if crate::renderer::float_placement::is_para_topbottom_float(&picture.common)
+                    && i64::from(picture.common.height) > inner)
+        })
+    })
+}
+
+/// 한 행짜리 RowBreak 표의 개체 높이가 첫 조각 높이라는 저장 증거.
+///
+/// 개체 높이가 칸 선언보다 작고, 다음 문단의 저장 첫 줄이 host 보다 위로 되감겨 쪽 위끝이
+/// 아닌 자리에서 시작하며, 그 자리가 남은 칸 선언과 바깥 위·아래 여백을 담으면 그 줄 위에는
+/// 이 표의 끝 조각만 놓인다. 끝 조각이 남은 선언보다 큰 것은 넘어간 개체가 조각을 키운
+/// 경우다(HACCP 연구보고서 42~43쪽 pi=663 1×1: 칸 41751, 개체 3858, pi=664 저장 38459 =
+/// 37893 + 283 + 283. 44~45쪽 pi=684: 칸 29016, 개체 7265, pi=685 저장 32828 = 안 여백 282 +
+/// 그림 31980 + 283 + 283 — 한/글 2020 Print 의 첫 조각은 51px·97px 로 개체 높이와 같다).
+pub(crate) fn stored_single_row_first_frame(
+    host: &Paragraph,
+    successor: &Paragraph,
+    table: &Table,
+) -> bool {
+    use crate::model::table::TablePageBreak;
+    let [cell] = table.cells.as_slice() else {
+        return false;
+    };
+    let ([anchor], [tail]) = (host.line_segs.as_slice(), successor.line_segs.as_slice()) else {
+        return false;
+    };
+    if table.row_count != 1
+        || table.common.treat_as_char
+        || !crate::renderer::float_placement::is_para_topbottom_float(&table.common)
+        || table.layout_page_break() != TablePageBreak::RowBreak
+        || table.caption.is_some()
+        || table.common.height == 0
+        || cell.dirty_flag
+        || cell.height >= 0x8000_0000
+        || table.common.height >= cell.height
+        || host.controls.len() != 1
+        || !successor.controls.is_empty()
+        || host.stored_text_partition_is_dirty()
+        || successor.stored_text_partition_is_dirty()
+        || host.cell_format_vpos_dirty
+        || successor.cell_format_vpos_dirty
+        || [anchor, tail]
+            .iter()
+            .any(|line| line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0)
+        || tail.vertical_pos <= 0
+        || tail.vertical_pos >= anchor.vertical_pos
+    {
+        return false;
+    }
+    let closing = i64::from(tail.vertical_pos)
+        - i64::from(table.outer_margin_top)
+        - i64::from(table.outer_margin_bottom);
+    closing >= i64::from(cell.height) - i64::from(table.common.height)
 }
 
 /// 마지막 행의 칸 안에서 저장 줄 사다리가 되감긴 형상 — 원본이 그 행을 쪽 경계에서 나눴다.

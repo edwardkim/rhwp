@@ -131,6 +131,12 @@ pub(in crate::renderer::typeset) fn finalize_pages_with_storage<S: crate::storag
         crate::renderer::page_number::PageNumberAssigner::new_for_pages(&events.new_numbers, 1)
             .with_parity_adjusts(&events.parity_adjusts);
 
+    // 떠 있는 개체만 다음 쪽으로 넘어간 host 문단의 머리말·꼬리말은 host 줄이 놓인 쪽부터
+    // 적용된다. 쪽마다 다음 쪽 첫 항목을 보고 그 host 문단을 미리 찾아 둔다.
+    let carried_hosts = crate::renderer::pagination::header_footer_carried_hosts_with_storage(
+        pages, paragraphs, storage,
+    )?;
+
     for (i, page) in pages.iter_mut().enumerate() {
         let page_num = assigner.assign_with_storage(page, storage)?;
 
@@ -147,7 +153,8 @@ pub(in crate::renderer::typeset) fn finalize_pages_with_storage<S: crate::storag
                 PageItem::Shape { para_index, .. } => Some(*para_index),
                 PageItem::EndnoteSeparator { .. } => None,
             })
-            .max();
+            .max()
+            .max(carried_hosts[i]);
 
         if let Some(last_pi) = page_last_para {
             active_hf.accumulate_with_storage(hf_entries, last_pi, storage)?;

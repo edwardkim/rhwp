@@ -1365,7 +1365,16 @@ impl TypesetEngine {
                 table.layout_page_break(),
                 crate::model::table::TablePageBreak::RowBreak
             )
-            && row_count > 1
+            && (row_count > 1
+                || input
+                    .source
+                    .paragraphs_all
+                    .get(para_idx + 1)
+                    .is_some_and(|next| {
+                        crate::renderer::stored_float_anchor::stored_single_row_first_frame(
+                            para, next, table,
+                        )
+                    }))
             && table_footnotes.is_empty()
             && table.common.height > 0
             && table.common.height <= i32::MAX as u32

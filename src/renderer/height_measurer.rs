@@ -7934,11 +7934,11 @@ pub(crate) fn stored_continuation_declared_rows(
             && seg.line_height > 0
             && seg.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
     };
-    let next = next.filter(|next| {
-        next.controls.is_empty()
-            && !next.stored_text_partition_is_dirty()
-            && !next.cell_format_vpos_dirty
-    })?;
+    // 다음 문단이 개체를 품어도 그 저장 첫 줄은 문단의 앵커 줄이다(HACCP 연구보고서 32~33쪽
+    // pi=534 4×1: 칸 선언 합 58898, 표 선언 56767 = 앞 세 행, 표를 품은 pi=535 저장 2697 =
+    // 끝 행 2131 + 283 + 283. 한/글 2020 Print 는 「Alt-2」 행을 33쪽 맨 위에 둔다).
+    let next =
+        next.filter(|next| !next.stored_text_partition_is_dirty() && !next.cell_format_vpos_dirty)?;
     let host = &para.line_segs[0];
     let tail = next.line_segs.first()?;
     if !source_line(host)
@@ -7959,14 +7959,23 @@ pub(crate) fn stored_continuation_declared_rows(
         return None;
     }
     // 넘치는 마지막 행은 글줄 단위로 쪽에서 나뉘는 칸이어야 한다. 개체를 품은 칸은 행
-    // 중간에서 나눌 수 없어 같은 등식이라도 행 전체가 다음 쪽으로 가 쪽 흐름이 달라진다
-    // (06550 문단 550: 그림 칸 — 복원하면 한/글 72쪽보다 한 쪽 늘어난다).
+    // 중간에서 나눌 수 없다. 다만 그 칸의 저장 내용(글줄·문단 기준 자리차지 그림)이 첫
+    // 조각의 몫(표 선언 − 앞 행 합) 안에서 끝나면 넘는 것은 빈 띠뿐이다. 한/글은 그림을
+    // 첫 조각에 두고 빈 띠만 다음 쪽에 그린다(HACCP 연구보고서 35~36쪽 pi=550 2×1: 칸 선언
+    // 30997 × 2, 표 선언 59058, 끝 행 몫 28061 ≥ 안 여백 282 + 그림 26520, 한/글 2020 Print 는
+    // 36쪽 위에 39px 빈 상자를 그리고 pi=551 을 저장 3502HU 에 둔다).
+    let tail_share = i64::from(table.common.height)
+        - declared[..row_count - 1].iter().sum::<i64>()
+        - i64::from(table.cell_spacing) * (row_count as i64 - 1);
     if table.cells.iter().any(|cell| {
         usize::from(cell.row) + usize::from(cell.row_span) == row_count
             && cell
                 .paragraphs
                 .iter()
                 .any(|paragraph| !paragraph.controls.is_empty())
+            && !crate::renderer::table_row_frame::stored_object_cell_closes_within(
+                table, cell, tail_share,
+            )
     }) {
         return None;
     }
@@ -8002,12 +8011,14 @@ fn restore_declared_rows_for_stored_continuation(
         return;
     };
     let unit = dpi / 7200.0;
-    // 앞 행은 측정이 칸 선언과 같고 마지막 행만 줄어든 경우로 한정한다.
-    if !measured.row_heights[..row_count - 1]
+    // 측정이 칸 선언을 표 선언에 맞춰 줄이기만 한 경우로 한정한다. 마지막 행만 줄였든
+    // 모든 행을 비례로 줄였든 같은 저장 등식이 되돌린다. 내용이 선언보다 키운 행이 있으면
+    // 저장 등식이 그 행을 설명하지 못한다.
+    if measured
+        .row_heights
         .iter()
         .zip(&declared_px)
-        .all(|(measured_row, declared_row)| (measured_row - declared_row).abs() <= unit)
-        || measured.row_heights[row_count - 1] > declared_px[row_count - 1] + unit
+        .any(|(measured_row, declared_row)| *measured_row > declared_row + unit)
     {
         return;
     }
