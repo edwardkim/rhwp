@@ -2,7 +2,7 @@
 kind: canonical
 status: active
 canonical: mydocs/manual/github_operations.md
-last_verified: 2026-11-05
+last_verified: 2026-12-13
 ---
 
 # GitHub 저장소 운영 매뉴얼
@@ -43,6 +43,41 @@ issue close 자동화는 업무 메타데이터 처리로 유지한다. release 
 push trigger 제거와 새 duration workflow는 해당 변경의 devel 병합부터 적용된다. 반면
 CI Impact Policy Controller의 `pull_request_target`/`workflow_run` 배선 변경은 기본 branch
 main에 정상 release된 뒤 활성화된다. policy 모듈은 live base에서 로드하므로 이를 구분해 보고한다.
+
+### nextest 실행 시간 자료 게시 확인
+
+후속 문서 커밋을 push하거나 후속 기록 PR을 병합하기 전에 원 PR의 **병합 SHA**로
+[`Refresh nextest target duration data`](../../.github/workflows/refresh-nextest-duration.yml)를 찾는다.
+문서만 바뀌어도 `devel`이 전진하면 이 실행은 이전 측정값 게시를 건너뛸 수 있다.
+일반 문서 push는 새 갱신도 시작하지 않는다.
+
+~~~bash
+# pr_number는 병합된 원 PR의 번호다.
+merge_sha=$(gh api "repos/edwardkim/rhwp/pulls/$pr_number" --jq '.merge_commit_sha')
+gh run list --repo edwardkim/rhwp --workflow refresh-nextest-duration.yml \
+  --branch devel --event push --commit "$merge_sha" --json databaseId,headSha,status,conclusion,url
+# headSha가 일치하는 실행이 끝나면 해당 databaseId를 run_id로 사용한다.
+job_id=$(gh api "repos/edwardkim/rhwp/actions/runs/$run_id/jobs" \
+  --jq '.jobs[] | select(.name=="Refresh nextest target duration data") | .id')
+gh api "repos/edwardkim/rhwp/actions/jobs/$job_id/logs"
+~~~
+
+실행 요약의 `Duration metadata publication` 또는 게시 단계 로그에서
+[결과 객체](../../scripts/publish-nextest-duration-data.mjs)를 읽는다. `sourceMergeSha`가 병합 SHA와
+같은지 확인한다. 실행 전체나 게시 단계가 `success`여도 실제 쓰기가 생략될 수 있다.
+결과 객체가 없으면 수집·준비 단계의 로그와 게시 단계의 `skipped` 사유를 확인한다.
+
+| 확인 결과 | 후속 문서 처리 |
+|---|---|
+| 실행 대기·진행 중 | 로컬에서 문서와 증적을 준비하며 실행이 끝날 때까지 기다린다. |
+| `published: true` 또는 `reason: unchanged` | 게시된 커밋 `commitSha`를 기록하고 진행한다. `unchanged`는 이미 같은 자료가 있다는 뜻이다. |
+| 변경 파일이 전부 위 경로 필터의 실행 제외 대상 | 제외 근거를 기록하고 진행한다. 실행 목록이 비어 있다는 사실만으로 제외를 판정하지 않는다. |
+| `devel-advanced` 또는 준비 단계의 `A newer devel commit exists` 알림 | 이전 자료가 게시되지 않은 사유를 기록한다. 최신 `upstream/devel`을 가져와 새 SHA의 갱신 여부를 같은 기준으로 확인한 후 진행한다. |
+| 실패·취소, 예상 밖의 실행 누락·`skipped`, `metrics-advanced` 등 | push와 병합을 보류한다. 수집 결과와 단계별 로그에서 원인을 확인하고 기록한 뒤 처리한다. |
+
+진행 조건을 충족한 `devel` 커밋을 `checked_sha`로 기록한다. 후속 문서 반영 직전 원격
+`devel`이 그사이 바뀌었다면 새 SHA에 대해 다시 확인한다. 게시가 생략됐다는 이유로 검증 CI를 다시 실행하지 않는다.
+[후속 처리 순서](pr_review/post_merge.md#7-필수-실행-순서)에 따라 실행 링크와 판정 근거를 남긴다.
 
 ## 프런트엔드 WASM Cargo 캐시
 
