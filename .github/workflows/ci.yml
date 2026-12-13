@@ -1217,12 +1217,13 @@ jobs:
       cargo_profile: ${{ needs.preflight.outputs.test_profile || 'release' }}
       timeout_minutes: ${{ fromJSON(needs.preflight.outputs.test_archive_timeout_minutes || '60') }}
       archive_label: b
+      worker_name: Default-feature tests (Archive B)
       target_group: integration-b
       security_sweep_samples_json: ${{ needs.preflight.outputs.security_sweep_samples_json || '[]' }}
       duration_policy_sha: ${{ needs.resolve-nextest-duration-policy.outputs.duration_policy_sha }}
 
 
-  build-test-archive-c:
+  test-archive-c-shard-1:
     uses: ./.github/workflows/build-nextest-archives.yml
     needs: [preflight, resolve-nextest-duration-policy]
     if: >-
@@ -1239,11 +1240,13 @@ jobs:
       cargo_profile: ${{ needs.preflight.outputs.test_profile || 'release' }}
       timeout_minutes: ${{ fromJSON(needs.preflight.outputs.test_archive_timeout_minutes || '60') }}
       archive_label: c
+      worker_name: Default-feature tests (Archive C)
       target_group: integration-c
+      security_sweep_samples_json: ${{ needs.preflight.outputs.security_sweep_samples_json || '[]' }}
       duration_policy_sha: ${{ needs.resolve-nextest-duration-policy.outputs.duration_policy_sha }}
 
 
-  build-test-archive-d:
+  test-archive-d-shard-1:
     uses: ./.github/workflows/build-nextest-archives.yml
     needs: [preflight, resolve-nextest-duration-policy]
     if: >-
@@ -1260,10 +1263,12 @@ jobs:
       cargo_profile: ${{ needs.preflight.outputs.test_profile || 'release' }}
       timeout_minutes: ${{ fromJSON(needs.preflight.outputs.test_archive_timeout_minutes || '60') }}
       archive_label: d
+      worker_name: Default-feature tests (Archive D)
       target_group: integration-d
+      security_sweep_samples_json: ${{ needs.preflight.outputs.security_sweep_samples_json || '[]' }}
       duration_policy_sha: ${{ needs.resolve-nextest-duration-policy.outputs.duration_policy_sha }}
 
-  build-test-archive-e:
+  test-archive-e-shard-1:
     uses: ./.github/workflows/build-nextest-archives.yml
     needs: [preflight, resolve-nextest-duration-policy]
     if: >-
@@ -1280,7 +1285,9 @@ jobs:
       cargo_profile: ${{ needs.preflight.outputs.test_profile || 'release' }}
       timeout_minutes: ${{ fromJSON(needs.preflight.outputs.test_archive_timeout_minutes || '60') }}
       archive_label: e
+      worker_name: Default-feature tests (Archive E)
       target_group: integration-e
+      security_sweep_samples_json: ${{ needs.preflight.outputs.security_sweep_samples_json || '[]' }}
       duration_policy_sha: ${{ needs.resolve-nextest-duration-policy.outputs.duration_policy_sha }}
 
   lint:
@@ -2107,7 +2114,7 @@ jobs:
 
   build-test-archive-b:
     # Preserve the existing required check and shard-count artifact.
-    name: build-test-archive-b / Build test archive (b)
+    uses: ./.github/workflows/run-nextest-archives.yml
     needs: [preflight, test-archive-b-shard-1]
     if: >-
       ${{
@@ -2117,95 +2124,69 @@ jobs:
         && needs.preflight.outputs.rust_required == 'true'
         && needs['test-archive-b-shard-1'].result == 'success'
       }}
-    runs-on: ubuntu-24.04
     permissions:
       contents: read
-    steps:
-      - name: Check Archive B integration test coverage
-        env:
-          EXPECTED: ${{ needs.test-archive-b-shard-1.outputs.integration_expected }}
-          EXECUTED: ${{ needs.test-archive-b-shard-1.outputs.integration_executed }}
-        run: |
-          set -euo pipefail
-          if ! [[ "$EXPECTED" =~ ^[1-9][0-9]*$ && "$EXPECTED" == "$EXECUTED" ]]; then
-            echo "::error::Archive B count mismatch: expected=$EXPECTED executed=$EXECUTED"
-            exit 1
-          fi
-          echo "worker=b-1 filter=all() partition=hash:1/1 run=${EXECUTED}"
-          echo "$EXECUTED" > shard-count-b-1.txt
-      - name: Upload Archive B count
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: shard-count-b-1
-          path: shard-count-b-1.txt
-          retention-days: 1
-          if-no-files-found: error
+    with:
+      archive_label: b
+      expected: ${{ needs.test-archive-b-shard-1.outputs.integration_expected }}
+      executed: ${{ needs.test-archive-b-shard-1.outputs.integration_executed }}
 
-  test-archive-c-shard-1:
+  build-test-archive-c:
+    # Preserve the existing required check and shard-count artifact.
     uses: ./.github/workflows/run-nextest-archives.yml
-    needs: [preflight, build-test-archive-c]
+    needs: [preflight, test-archive-c-shard-1]
     if: >-
       ${{
         always()
         && needs.preflight.result == 'success'
         && needs.preflight.outputs.fast_pass != 'true'
         && needs.preflight.outputs.rust_required == 'true'
-        && needs['build-test-archive-c'].result == 'success'
+        && needs['test-archive-c-shard-1'].result == 'success'
       }}
     permissions:
       contents: read
     with:
-      label: Archive C
-      count_label: c-1
       archive_label: c
-      filterset: "all()"
-      partition: "hash:1/1"
-      security_sweep_samples_json: ${{ needs.preflight.outputs.security_sweep_samples_json || '[]' }}
+      expected: ${{ needs.test-archive-c-shard-1.outputs.integration_expected }}
+      executed: ${{ needs.test-archive-c-shard-1.outputs.integration_executed }}
 
-
-  test-archive-d-shard-1:
+  build-test-archive-d:
+    # Preserve the existing required check and shard-count artifact.
     uses: ./.github/workflows/run-nextest-archives.yml
-    needs: [preflight, build-test-archive-d]
+    needs: [preflight, test-archive-d-shard-1]
     if: >-
       ${{
         always()
         && needs.preflight.result == 'success'
         && needs.preflight.outputs.fast_pass != 'true'
         && needs.preflight.outputs.rust_required == 'true'
-        && needs['build-test-archive-d'].result == 'success'
+        && needs['test-archive-d-shard-1'].result == 'success'
       }}
     permissions:
       contents: read
     with:
-      label: Archive D
-      count_label: d-1
       archive_label: d
-      filterset: "all()"
-      partition: "hash:1/1"
-      security_sweep_samples_json: ${{ needs.preflight.outputs.security_sweep_samples_json || '[]' }}
+      expected: ${{ needs.test-archive-d-shard-1.outputs.integration_expected }}
+      executed: ${{ needs.test-archive-d-shard-1.outputs.integration_executed }}
 
-
-  test-archive-e-shard-1:
+  build-test-archive-e:
+    # Preserve the existing required check and shard-count artifact.
     uses: ./.github/workflows/run-nextest-archives.yml
-    needs: [preflight, build-test-archive-e]
+    needs: [preflight, test-archive-e-shard-1]
     if: >-
       ${{
         always()
         && needs.preflight.result == 'success'
         && needs.preflight.outputs.fast_pass != 'true'
         && needs.preflight.outputs.rust_required == 'true'
-        && needs['build-test-archive-e'].result == 'success'
+        && needs['test-archive-e-shard-1'].result == 'success'
       }}
     permissions:
       contents: read
     with:
-      label: Archive E
-      count_label: e-1
       archive_label: e
-      filterset: "all()"
-      partition: "hash:1/1"
-      security_sweep_samples_json: ${{ needs.preflight.outputs.security_sweep_samples_json || '[]' }}
-
+      expected: ${{ needs.test-archive-e-shard-1.outputs.integration_expected }}
+      executed: ${{ needs.test-archive-e-shard-1.outputs.integration_executed }}
 
   workflow-promotion-preflight:
     name: Workflow promotion preflight

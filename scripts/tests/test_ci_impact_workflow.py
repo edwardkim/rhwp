@@ -729,17 +729,17 @@ class CiImpactWorkflowTests(unittest.TestCase):
                 "needs: [preflight, resolve-nextest-duration-policy]",
             ),
             (
-                "build-test-archive-c",
+                "test-archive-c-shard-1",
                 "integration-c",
                 "needs: [preflight, resolve-nextest-duration-policy]",
             ),
             (
-                "build-test-archive-d",
+                "test-archive-d-shard-1",
                 "integration-d",
                 "needs: [preflight, resolve-nextest-duration-policy]",
             ),
             (
-                "build-test-archive-e",
+                "test-archive-e-shard-1",
                 "integration-e",
                 "needs: [preflight, resolve-nextest-duration-policy]",
             ),
@@ -1153,28 +1153,15 @@ mod support;
 
     def test_rust_workers_wait_only_for_their_archive_partition(self) -> None:
         self.assertIn("needs: [preflight, build-test-archive-a]", self._job("test-archive-a-shard-1"))
-        self.assertIn("needs: [preflight, test-archive-b-shard-1]", self._job("build-test-archive-b"))
-        for archive_label, index, partition in (
-            ("e", 1, "hash:1/1"),
-            ("c", 1, "hash:1/1"),
-            ("d", 1, "hash:1/1"),
-        ):
-            job_name = f"test-archive-{archive_label}-shard-{index}"
-            with self.subTest(job=job_name):
-                    job = self._job(job_name)
-                    self.assertIn("needs.preflight.outputs.rust_required == 'true'", job)
-                    self.assertIn(
-                        f"needs: [preflight, build-test-archive-{archive_label}]", job
-                    )
-                    self.assertIn(
-                        f"needs['build-test-archive-{archive_label}'].result == 'success'",
-                        job,
-                    )
-                    self.assertIn(f"archive_label: {archive_label}", job)
-                    self.assertIn('filterset: "all()"', job)
-                    self.assertIn(f'partition: "{partition}"', job)
-                    self.assertNotIn("native-skia-tests", job)
-                    self.assertNotIn("native_skia_required", job)
+        for label in "bcde":
+            worker = f"test-archive-{label}-shard-1"
+            gate = self._job(f"build-test-archive-{label}")
+            self.assertIn(f"needs: [preflight, {worker}]", gate)
+            self.assertIn(f"needs['{worker}'].result == 'success'", gate)
+            self.assertIn("needs.preflight.outputs.rust_required == 'true'", gate)
+            self.assertIn(f"archive_label: {label}", gate)
+            self.assertNotIn("native-skia-tests", gate)
+            self.assertNotIn("native_skia_required", gate)
         self.assertNotIn("test-slow-shard:", self.workflow)
 
     def test_aggregate_validates_expected_success_and_skipped_states(self) -> None:

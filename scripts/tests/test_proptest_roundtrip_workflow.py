@@ -100,7 +100,7 @@ class ProptestRoundtripWorkflowTests(unittest.TestCase):
         self.assertNotIn("prop_hwpx_roundtrip", RUN_ARCHIVE.read_text(encoding="utf-8"))
         self.assertNotIn('partition: "hash:1/2"', self.ci)
         self.assertNotIn('partition: "hash:2/2"', self.ci)
-        self.assertEqual(3, self.ci.count('partition: "hash:1/1"'))
+        self.assertEqual(4, self.ci.count("worker_name: Default-feature tests (Archive "))
         builder = RUN_ARCHIVE.with_name("build-nextest-archives.yml").read_text()
         self.assertEqual(2, builder.count("--filterset 'all()' --partition 'hash:1/1'"))
         for count_label in ("a-1", "b-1", "c-1", "d-1", "e-1"):
