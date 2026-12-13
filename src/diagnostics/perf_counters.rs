@@ -14,6 +14,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 thread_local! {
     static THREAD_PAGE_TREE_COPIES: Cell<u64> = const { Cell::new(0) };
+    static THREAD_LAYER_TREE_COPIES: Cell<u64> = const { Cell::new(0) };
     static THREAD_LAYER_TREE_BUILDS: Cell<u64> = const { Cell::new(0) };
     static THREAD_TYPESET_PARAGRAPHS: Cell<u64> = const { Cell::new(0) };
     static THREAD_DOCUMENT_SNAPSHOTS: Cell<u64> = const { Cell::new(0) };
@@ -89,6 +90,16 @@ impl std::ops::AddAssign for WorkCounters {
 
 pub(crate) fn record_page_tree_copy() {
     THREAD_PAGE_TREE_COPIES.with(|count| count.set(count.get().saturating_add(1)));
+}
+
+/// 현재 스레드가 소유한 레이어 트리 전체를 복제한 횟수다. Arc 복제는 제외한다.
+/// 기존 벤치 JSON의 작업량 스키마와 독립적으로 구간 양 끝의 차이를 읽는다.
+pub fn thread_layer_tree_copies() -> u64 {
+    THREAD_LAYER_TREE_COPIES.with(Cell::get)
+}
+
+pub(crate) fn record_layer_tree_copy() {
+    THREAD_LAYER_TREE_COPIES.with(|count| count.set(count.get().saturating_add(1)));
 }
 
 pub(crate) fn record_layer_tree_build() {

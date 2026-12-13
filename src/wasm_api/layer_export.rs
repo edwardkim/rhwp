@@ -2,6 +2,7 @@
 //! serialization path; these adapters do not maintain a second paint writer.
 
 use std::collections::HashSet;
+use std::sync::Arc;
 
 use js_sys::{Array, Reflect, Uint8Array};
 use wasm_bindgen::prelude::*;
@@ -100,10 +101,10 @@ fn object_value(
 }
 
 impl HwpDocument {
-    fn export_text_tree(&self, page: u32, profile: &str) -> Result<PageLayerTree, JsValue> {
+    fn export_text_tree(&self, page: u32, profile: &str) -> Result<Arc<PageLayerTree>, JsValue> {
         let profile = RenderProfile::parse(profile)
             .ok_or_else(|| JsValue::from_str(&format!("unsupported render profile: {profile}")))?;
-        self.build_page_layer_tree_with_profile(page, profile)
+        self.build_page_layer_tree_shared_with_profile(page, profile)
             .map_err(JsValue::from)
     }
 
@@ -144,7 +145,8 @@ pub(crate) fn export_text_json_impl(
     profile: &str,
     format: TextExport,
 ) -> Result<String, JsValue> {
-    serialize(&document.export_text_tree(page, profile)?, format)
+    let tree = document.export_text_tree(page, profile)?;
+    serialize(&tree, format)
 }
 
 pub(crate) fn export_text_value_impl(
