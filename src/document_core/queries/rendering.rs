@@ -5847,6 +5847,35 @@ impl DocumentCore {
         &mut self,
         storage: &S,
     ) -> Result<(), S::Error> {
+        self.paginate_with_clean_prefix(storage, 0)
+    }
+
+    /// A synchronous edit changes the cells of one section. Earlier body tables
+    /// retain their owners. Deferred, batched or partial jobs have no such proof.
+    pub(crate) fn paginate_after_cell_text_edit(&mut self, section: usize) {
+        if section == 0
+            || self.batch_mode
+            || self.viewport_layout.is_some()
+            || self.pending_pagination_job.is_some()
+            || self.deferred_pagination_descriptor.is_some()
+            || self.dirty_sections.len() != self.document.sections.len()
+            || self
+                .dirty_sections
+                .iter()
+                .enumerate()
+                .any(|(i, &dirty)| dirty && i != section)
+        {
+            self.paginate_if_needed();
+            return;
+        }
+        let Ok(()) = self.paginate_with_clean_prefix(&crate::storage::Unbounded, section);
+    }
+
+    fn paginate_with_clean_prefix<S: crate::storage::Storage>(
+        &mut self,
+        storage: &S,
+        clean_prefix: usize,
+    ) -> Result<(), S::Error> {
         self.pending_pagination_job = None;
         let sec_count = self.document.sections.len().max(1);
         let empty_breaks: Vec<std::collections::HashSet<usize>> = {
@@ -5855,7 +5884,7 @@ impl DocumentCore {
             out
         };
         self.body_page_field_error = None;
-        self.paginate_pass_with_storage(&empty_breaks, storage)?;
+        self.paginate_viewport_pass_with_storage(&empty_breaks, None, clean_prefix, storage)?;
         self.settle_body_page_fields(&empty_breaks);
         // [#2424] full path가 최신 dirty state를 반영했으므로 deferred target을 소비한다.
         // 이후 resumable job도 shadow result commit 성공 시 같은 수명 규칙을 적용한다.
@@ -5876,7 +5905,7 @@ impl DocumentCore {
         force_breaks: &[std::collections::HashSet<usize>],
         storage: &S,
     ) -> Result<(), S::Error> {
-        self.paginate_viewport_pass_with_storage(force_breaks, None, storage)
+        self.paginate_viewport_pass_with_storage(force_breaks, None, 0, storage)
     }
 
     pub(crate) fn settle_viewport_fields(
@@ -5894,6 +5923,7 @@ impl DocumentCore {
             &mut crate::document_core::ViewportLayout,
             std::num::NonZeroUsize,
         )>,
+        clean_prefix: usize,
         storage: &S,
     ) -> Result<(), S::Error> {
         // [#4968 R4C-3] 이번 pass의 모든 fresh-layout 경로가 동일한 exact-source
@@ -5929,7 +5959,43 @@ impl DocumentCore {
             .count();
         let issue2424_invalidate_started = issue2424_profile_enabled.then(std::time::Instant::now);
         if viewport.is_none() {
-            self.invalidate_page_tree_cache();
+            if clean_prefix == 0
+                || !self.layout_engine.can_retain_cell_units(
+                    self.effective_layout_profile(),
+                    self.pagination
+                        .iter()
+                        .flat_map(|s| s.pages.iter().map(|p| p.layout.body_area.height)),
+                )
+            {
+                self.invalidate_page_tree_cache();
+            } else {
+                // Only retain cells owned by the source IR. A projected copy,
+                // temporary endnote, inherited header or unwrapped table can be
+                // rebuilt independently, even if the host section is clean.
+                let tables = self
+                    .measured_tables
+                    .iter()
+                    .take(clean_prefix)
+                    .enumerate()
+                    .flat_map(|(idx, measured)| {
+                        let paragraphs = &self.document.sections[idx].paragraphs;
+                        measured.iter().filter_map(move |m| {
+                            let control = paragraphs
+                                .get(m.para_index)?
+                                .controls
+                                .get(m.control_index)?;
+                            match control {
+                                Control::Table(table) if m.unwrapped_table_depth == 0 => {
+                                    Some(table.as_ref())
+                                }
+                                _ => None,
+                            }
+                        })
+                    });
+                self.page_generations.borrow_mut().invalidate_all();
+                self.clear_page_tree_storage();
+                self.layout_engine.retain_stable_cell_units(tables);
+            }
         }
         let issue2424_invalidate_elapsed = issue2424_invalidate_started
             .map(|started| started.elapsed())
@@ -9020,6 +9086,11 @@ impl DocumentCore {
 
     /// 문서 내용과 화면 쪽 세대를 그대로 두고 렌더 트리와 셀 조판 캐시를 비운다.
     pub fn clear_render_caches(&self) {
+        self.clear_page_tree_storage();
+        self.layout_engine.clear_layout_caches();
+    }
+
+    fn clear_page_tree_storage(&self) {
         self.page_tree_cache.borrow_mut().clear();
         self.print_page_tree_cache.borrow_mut().take();
         self.print_alpha_prefix.borrow_mut().clear();
@@ -9028,9 +9099,6 @@ impl DocumentCore {
         self.header_footer_preview_tree_cache.borrow_mut().take();
         self.layer_tree_json_cache.borrow_mut().clear();
         self.page_layer_tree_cache.borrow_mut().clear();
-        // [Task #1949] IR 이 바뀌는 재조판 경계에서 셀 단위 레이아웃 캐시(포인터 키)도
-        // 함께 비워 다른 IR 의 셀 포인터 재사용으로 인한 오재사용을 방지한다.
-        self.layout_engine.clear_layout_caches();
     }
 
     /// 읽는 쪽이 여러 쪽을 보유하거나 JS를 거쳐 재진입하더라도 캐시 자체를 빌려 두지 않는다.
