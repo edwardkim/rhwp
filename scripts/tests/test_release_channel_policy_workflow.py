@@ -458,7 +458,9 @@ class LinuxRunnerBaselineWorkflowTests(unittest.TestCase):
         self.assertIn("${{ runner.os }}-${{ env.RHWP_RUNNER_IMAGE }}-full-renderer-sweep-cargo-", sweep)
         self.assertNotIn("${{ runner.os }}-cargo-", sweep)
         fuzz = self.workflow("fuzz-smoke.yml")
-        self.assertIn("shared-key: fuzz-smoke-${{ matrix.target }}-${{ env.RHWP_RUNNER_IMAGE }}", fuzz)
+        self.assertIn("shared-key: fuzz-smoke-shared-${{ env.RHWP_RUNNER_IMAGE }}", fuzz)
+        self.assertIn("save-if: ${{ matrix.target == 'parse_hwp' }}", fuzz)
+        self.assertEqual(fuzz.count("          - parse_hwp\n"), 1)
 
 
 class LinuxAbiRequirementTests(unittest.TestCase):

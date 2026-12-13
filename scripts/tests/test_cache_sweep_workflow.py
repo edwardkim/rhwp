@@ -262,6 +262,27 @@ class CacheSweepWorkflowTests(unittest.TestCase):
 
     # --- 세대 상한 (#3684 기존 계약) ---
 
+    def test_fuzz_generations_use_both_hashes_and_preserve_scope(self):
+        ref = "refs/heads/devel"
+        for prefix in ("v0-rust-fuzz-smoke-parse_hwp", "v0-rust-fuzz-smoke-shared"):
+            group = prefix + "-ubuntu-24.04-Linux-x64-"
+            old = group + "bb7b6a99-8c00e913"
+            caches = [
+                cache(1, old, ref, "2026-12-05T11:00:00Z"),
+                cache(2, group + "85f9360f-8c00e913", ref, "2026-12-11T18:00:00Z"),
+                cache(3, group + "9711b1a7-8c00e913", ref, "2026-12-12T17:00:00Z"),
+                cache(4, old.replace("24.04", "26.04"), ref, "2026-12-01T00:00:00Z"),
+                cache(5, old, "refs/heads/main", "2026-12-01T00:00:00Z"),
+                cache(6, old.replace(prefix, "v0-rust-fuzz-smoke-parse_hwpx"), ref,
+                      "2026-12-01T00:00:00Z"),
+            ]
+            fixture = dict(caches=caches, branches=[{"name": "main"}, {"name": "devel"}])
+            with self.subTest(prefix=prefix):
+                self.assertEqual(self.run_sweep(**fixture)["deleted"], [1])
+                dry = self.run_sweep(**fixture, env={"DRY_RUN": "true"})
+                self.assertEqual(dry["deleted"], [])
+                self.assertTrue(any(old in line and "(예정)" in line for line in dry["info"]))
+
     def test_keeps_latest_generations_per_ref_and_group(self):
         out = self.run_sweep(
             caches=[
