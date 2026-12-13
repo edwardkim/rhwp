@@ -398,6 +398,19 @@ fn execute(
                 .page_size(page)
                 .map(|size| O::PageSize { target, page, size })
         }
+        C::PageSizes {
+            target,
+            first_page,
+            page_count,
+        } => {
+            let doc = document(owner)?;
+            doc.check(target)?;
+            Ok(O::PageSizes {
+                target,
+                first_page,
+                sizes: doc.session().page_sizes(first_page, page_count)?,
+            })
+        }
         C::CaretRect { target, position } => {
             let doc = document(owner)?;
             doc.check(target)?;
@@ -884,6 +897,9 @@ pub(super) fn worker_loop(
                 .capacity()
                 .saturating_add(context.context.selected_text.capacity()),
             Ok(NativeRuntimeOutput::Frame { frame, .. }) => frame.pixels.bytes.capacity(),
+            Ok(NativeRuntimeOutput::PageSizes { sizes, .. }) => {
+                std::mem::size_of_val(sizes.as_ref())
+            }
             Ok(NativeRuntimeOutput::PictureOriginal { original, .. }) => original.bytes.len(),
             Ok(NativeRuntimeOutput::ExportedPdf { bytes, .. }) => bytes.len(),
             Ok(NativeRuntimeOutput::EditableObject { object, .. }) => {
