@@ -1587,14 +1587,37 @@ impl DocumentCore {
         profile: RenderProfile,
         read: impl FnOnce(&PageRenderTree) -> Result<T, HwpError>,
     ) -> Result<T, HwpError> {
-        if !profile.shows_editor_visuals() && (self.show_control_codes || !self.show_pictures) {
-            // The screen cache can contain placeholders or spacing for editor marks.
-            let tree = self.build_page_tree_with_header_footer_override(page_num, None, false);
-            self.layout_engine
-                .set_show_control_codes(self.show_control_codes);
-            return read(&tree?);
+        let tree = if profile.shows_editor_visuals() {
+            self.shared_page_tree_cached(page_num)?
+        } else {
+            self.shared_print_page_tree(page_num, true)?
+        };
+        read(&tree)
+    }
+
+    /// Print와 HighQuality는 편집 표시를 제외한 같은 트리를 쓴다. 앞쪽의 인쇄
+    /// 순서를 계산할 때도 이 슬롯을 읽되, 글꼴 조회와 레이어 생성 사이에 요청 쪽을 밀어내지 않는다.
+    fn shared_print_page_tree(
+        &self,
+        page_num: u32,
+        remember: bool,
+    ) -> Result<Arc<PageRenderTree>, HwpError> {
+        if !self.show_control_codes && self.show_pictures {
+            return self.shared_page_tree_cached(page_num);
         }
-        self.with_page_tree_cached(page_num, read)
+        if let Some((cached, tree)) = self.print_page_tree_cache.borrow().as_ref() {
+            if *cached == page_num {
+                return Ok(Arc::clone(tree));
+            }
+        }
+        let result = self.build_page_tree_with_header_footer_override(page_num, None, false);
+        self.layout_engine
+            .set_show_control_codes(self.show_control_codes);
+        let tree = Arc::new(result?);
+        if remember {
+            *self.print_page_tree_cache.borrow_mut() = Some((page_num, Arc::clone(&tree)));
+        }
+        Ok(tree)
     }
 
     pub(crate) fn build_canvas_page_layer_tree_shared_with_profile(
@@ -1617,10 +1640,8 @@ impl DocumentCore {
                 }
                 (prefix.len() - 1, prefix.last().copied().unwrap_or(0))
             };
-            let (count, _) =
-                self.with_profile_page_tree(previous as u32, RenderProfile::Print, |tree| {
-                    Ok(LayerBuilder::page_print_alpha_count(tree))
-                })?;
+            let tree = self.shared_print_page_tree(previous as u32, false)?;
+            let (count, _) = LayerBuilder::page_print_alpha_count(&tree);
             self.print_alpha_prefix
                 .borrow_mut()
                 .push(order.wrapping_add(count));
@@ -1633,12 +1654,9 @@ impl DocumentCore {
             PrintSolidFillPrefix::NoFillBefore(next) => next,
         };
         for previous in next..page {
-            let filled = self.with_profile_page_tree(previous, RenderProfile::Print, |tree| {
-                Ok(LayerBuilder::node_has_print_solid_fill(
-                    &tree.root,
-                    self.hangul2024_compat,
-                ))
-            })?;
+            let tree = self.shared_print_page_tree(previous, false)?;
+            let filled =
+                LayerBuilder::node_has_print_solid_fill(&tree.root, self.hangul2024_compat);
             if filled {
                 self.print_solid_fill_prefix
                     .set(PrintSolidFillPrefix::FirstFillOn(previous));
@@ -1710,15 +1728,6 @@ impl DocumentCore {
                 }
             }
         }
-        let prior_print_alpha_order = if profile == RenderProfile::Print
-            && page_num != 0
-            && self.with_profile_page_tree(page_num, profile, |tree| {
-                Ok(LayerBuilder::page_print_alpha_count(tree).1)
-            })? {
-            self.print_alpha_order_before(page_num)?
-        } else {
-            0
-        };
         let show_editor_visuals = profile.shows_editor_visuals();
         let output_options = LayerOutputOptions {
             show_paragraph_marks: show_editor_visuals && self.show_paragraph_marks,
@@ -1728,6 +1737,14 @@ impl DocumentCore {
             debug_overlay: show_editor_visuals && self.debug_overlay,
         };
         let layer_tree = self.with_profile_page_tree(page_num, profile, |tree| {
+            let prior_print_alpha_order = if profile == RenderProfile::Print
+                && page_num != 0
+                && LayerBuilder::page_print_alpha_count(tree).1
+            {
+                self.print_alpha_order_before(page_num)?
+            } else {
+                0
+            };
             let mut used_font_slots = Vec::new();
             let mut nodes = vec![&tree.root];
             while let Some(node) = nodes.pop() {
@@ -8678,6 +8695,9 @@ impl DocumentCore {
     }
 
     fn invalidate_layer_trees_from(&self, page: usize) {
+        self.print_page_tree_cache
+            .borrow_mut()
+            .take_if(|(cached, _)| *cached as usize >= page);
         for variants in self
             .layer_tree_json_cache
             .borrow_mut()
@@ -8947,6 +8967,10 @@ impl DocumentCore {
             self.invalidate_print_solid_fill_from(template.page_index as u32);
             self.invalidate_layer_trees_from(template.page_index);
         } else {
+            // 화면 트리에만 직접 반영한 셀 문구를 다음 인쇄 조회에서도 다시 읽는다.
+            self.print_page_tree_cache
+                .borrow_mut()
+                .take_if(|(cached, _)| *cached as usize == template.page_index);
             if let Some(variants) = self
                 .layer_tree_json_cache
                 .borrow_mut()
@@ -8977,6 +9001,7 @@ impl DocumentCore {
     /// 페이지 렌더 트리 캐시 전체 무효화.
     pub(crate) fn invalidate_page_tree_cache(&self) {
         self.page_tree_cache.borrow_mut().clear();
+        self.print_page_tree_cache.borrow_mut().take();
         self.print_alpha_prefix.borrow_mut().clear();
         self.print_solid_fill_prefix
             .set(PrintSolidFillPrefix::NoFillBefore(0));
