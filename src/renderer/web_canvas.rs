@@ -53,11 +53,11 @@ use super::{
 use crate::error::HwpError;
 use crate::model::style::ImageFillMode;
 use crate::model::style::UnderlineType;
-use crate::paint::replay_order::layer_node_has_replay_plane;
+use crate::paint::replay_order::{layer_node_has_replay_plane, ReplayPlanes};
 use crate::paint::{
-    paint_op_replay_plane_with_layer, render_layer_replay_plane, text_visual_replay_role,
-    validate_text_variant_scope, GroupKind, LayerNode, LayerNodeKind, PageLayerTree, PaintOp,
-    PaintReplayPlane, TextDecorationKind, TextVisualReplayRole,
+    paint_op_replay_plane_with_layer, text_visual_replay_role, validate_text_variant_scope,
+    GroupKind, LayerNode, LayerNodeKind, PageLayerTree, PaintOp, PaintReplayPlane,
+    TextDecorationKind, TextVisualReplayRole,
 };
 
 struct ImageSmoothingScope {
@@ -742,8 +742,9 @@ impl WebCanvasRenderer {
         self.begin_page(tree.page_width, tree.page_height);
         if self.layer_filter == LayerFilter::All {
             let prev = self.active_replay_plane;
+            let planes = ReplayPlanes::for_tree(&tree.root);
             for replay_plane in PaintReplayPlane::ORDERED {
-                if !layer_node_has_replay_plane(&tree.root, replay_plane) {
+                if !planes.contains(replay_plane) {
                     continue;
                 }
                 self.active_replay_plane = Some(replay_plane);

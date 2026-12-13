@@ -12,7 +12,6 @@ use crate::error::HwpError;
 use crate::model::image::ImageEffect;
 use crate::model::style::UnderlineType;
 use crate::model::ColorRef;
-use crate::paint::replay_order::layer_node_has_replay_plane;
 use crate::paint::{
     paint_op_replay_plane_with_layer, text_visual_replay_role, CacheHint, GlyphRunOrientation,
     GlyphRunReplayEligibility, LayerGlyphRunPaint, LayerNode, LayerNodeKind, LayerOutputOptions,
@@ -1213,7 +1212,7 @@ impl SkiaLayerRenderer {
         let setup_time = setup_start.elapsed();
         let replay_start = Instant::now();
         for replay_plane in PaintReplayPlane::ORDERED {
-            if !layer_node_has_replay_plane(&tree.root, replay_plane) {
+            if !preparation.planes().contains(replay_plane) {
                 continue;
             }
             self.render_node(
