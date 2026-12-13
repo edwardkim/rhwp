@@ -388,10 +388,15 @@ pub(crate) fn stored_first_margin_is_page_relative(
     // 저장 위끝을 가지면, 두 쪽이 같은 「쪽 위끝 + 앞 간격」 인코딩임을 서로 입증한다
     // (한/글 2020 Print·저장 vpos: ODA 보고서 79쪽 <표 3-23> 줄 vpos 420 = 앞 간격, 쪽을
     // 채운 뒤 다음 문단 vpos 300 = 그 문단의 앞 간격, 한컴 표 위 괘선이 본문 위끝 + 5.6px).
+    // 새 쪽 첫머리에서 저장 위끝 0 으로 다시 시작해도(한/글이 그 문단의 앞 간격을 쪽 위에서
+    // 버린 경우) 같은 쪽마다 원점 0 인 인코딩의 증거다(용역설계서 14쪽: 쪽을 채운 표 문단
+    // vpos 568 = 앞 간격, 다음 표 문단은 새 쪽 vpos 0, 한컴 Print 표 위 괘선은 본문 위끝 + 앞 간격
+    // + 바깥 위 여백).
     let next_restarts_at_own_margin = i64::from(next_seg.vertical_pos)
         < i64::from(last_seg.vertical_pos) + i64::from(last_seg.line_height)
-        && next_before > 0.5
-        && (hwpunit_to_px(next_seg.vertical_pos, dpi) - next_before).abs() <= 0.5
+        && (next_seg.vertical_pos == 0
+            || (next_before > 0.5
+                && (hwpunit_to_px(next_seg.vertical_pos, dpi) - next_before).abs() <= 0.5))
         && !first.stored_text_partition_is_dirty()
         && !next.stored_text_partition_is_dirty()
         && !first.cell_format_vpos_dirty

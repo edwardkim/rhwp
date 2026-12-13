@@ -1,0 +1,110 @@
+//! 관계형 — [#10292] 칸 첫 빈 문단의 저장 앞 띠와 쪽을 채운 표 다음 쪽 첫 표의 앞 간격. 쪽수는 고정형.
+//! __MEASURE__
+//!
+//! 원본 `samples/issue10292/service_design_ukraine.hwp`(HWP 5.0, 18쪽, 공공 용역설계서)와 같은 원본의
+//! 한/글 2020 Print `pdf/issue10292/service_design_ukraine-hancom2020.pdf`.
+//! 기대값은 저장값(HWPUNIT)과 한/글 출력의 관계에서 정하며 구현의 계산값을 빌리지 않는다.
+//!
+//! ```text
+//!   1쪽 표 3행 칸(세로 가운데, 높이 55168, 안 여백 141): 문단 17개
+//!     문단 0 빈 줄 vpos 568(= 문단 앞 간격), 문단 1 vpos 4016, 문단 3 vpos 10912,
+//!     마지막 문단 16 vpos 50288 · lh 1500
+//!   → 한/글 2020 Print: 줄 간격이 저장 vpos 차이 그대로이고, 저장 내용 상자 [0, 50288+1500]
+//!     가 안쪽 높이의 가운데에 놓인다(제목 줄이 수정 전 rhwp 보다 568HU 아래).
+//!   14쪽: 앞 쪽을 채운 표 문단 198 다음, 표 문단 199(vpos 568 = 앞 간격 1136 중 저장분,
+//!     표 바깥 위 여백 140) → 한/글 표 위 괘선 = 본문 위 + 568 + 140 HU.
+//! ```
+#![cfg(not(target_arch = "wasm32"))]
+
+use rhwp::document_core::DocumentCore;
+use rhwp::renderer::render_tree::{BoundingBox, RenderNode, RenderNodeType};
+
+const SAMPLE: &str = "samples/issue10292/service_design_ukraine.hwp";
+/// 독립 Print 의 전체 쪽수.
+const PRINT_PAGE_COUNT: u32 = 18;
+const PX_PER_HU: f64 = 96.0 / 7200.0;
+/// 부동소수 오차보다 크고 결함 크기(7px 이상)보다 작다.
+const TOLERANCE_PX: f64 = 0.5;
+
+fn core() -> DocumentCore {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(SAMPLE);
+    let core =
+        DocumentCore::from_bytes(&std::fs::read(path).expect("원문 읽기")).expect("원문 열기");
+    assert_eq!(
+        core.page_count(),
+        PRINT_PAGE_COUNT,
+        "독립 Print 의 전체 쪽수"
+    );
+    core
+}
+
+fn walk<'a>(node: &'a RenderNode, out: &mut Vec<&'a RenderNode>) {
+    out.push(node);
+    for child in &node.children {
+        walk(child, out);
+    }
+}
+
+fn nodes(root: &RenderNode) -> Vec<&RenderNode> {
+    let mut out = Vec::new();
+    walk(root, &mut out);
+    out
+}
+
+fn body(root: &RenderNode) -> BoundingBox {
+    nodes(root)
+        .into_iter()
+        .find(|node| matches!(node.node_type, RenderNodeType::Body { .. }))
+        .map(|node| node.bbox.clone())
+        .expect("본문 영역")
+}
+
+#[test]
+fn centered_cell_keeps_stored_steps_after_empty_first_paragraph() {
+    let root = core().build_page_render_tree(0).expect("1쪽").root;
+    let cell = nodes(&root)
+        .into_iter()
+        .find(|node| matches!(&node.node_type, RenderNodeType::TableCell(cell) if cell.row == 2 && cell.col == 0))
+        .expect("표 3행 칸");
+    let lines: Vec<BoundingBox> = nodes(cell)
+        .into_iter()
+        .filter(|node| matches!(node.node_type, RenderNodeType::TextLine(_)))
+        .map(|node| node.bbox.clone())
+        .collect();
+    assert_eq!(lines.len(), 17, "칸 문단 17개의 줄");
+    // 저장 vpos 차이가 곧 줄 위끝 차이다.
+    for (index, vpos) in [(1, 4016.0), (3, 10912.0), (16, 50288.0)] {
+        let step = lines[index].y - lines[0].y;
+        let expected = (vpos - 568.0) * PX_PER_HU;
+        assert!(
+            (step - expected).abs() <= TOLERANCE_PX,
+            "문단 0→{index} 간격 {step:.2}px, 저장 vpos 차이 {expected:.2}px"
+        );
+    }
+    // 저장 내용 상자 [0, 50288 + 1500] 가 안 여백 안쪽의 가운데에 놓인다.
+    let pad = 141.0 * PX_PER_HU;
+    let origin = lines[0].y - 568.0 * PX_PER_HU;
+    let top_slack = origin - (cell.bbox.y + pad);
+    let bottom_slack = cell.bbox.y + cell.bbox.height - pad - (origin + 51788.0 * PX_PER_HU);
+    assert!(
+        (top_slack - bottom_slack).abs() <= 2.0 * TOLERANCE_PX,
+        "가운데 정렬 위 여유 {top_slack:.2}px, 아래 여유 {bottom_slack:.2}px"
+    );
+}
+
+#[test]
+fn table_after_filled_page_keeps_stored_lead() {
+    let root = core().build_page_render_tree(13).expect("14쪽").root;
+    let body = body(&root);
+    let table = nodes(&root)
+        .into_iter()
+        .find(|node| matches!(&node.node_type, RenderNodeType::Table(table) if table.para_index == Some(199)))
+        .map(|node| node.bbox.clone())
+        .expect("문단 199 표");
+    let expected = body.y + (568.0 + 140.0) * PX_PER_HU;
+    assert!(
+        (table.y - expected).abs() <= TOLERANCE_PX,
+        "표 위끝 {:.2}px, 본문 위 + 저장 앞 띠 + 바깥 위 여백 {expected:.2}px",
+        table.y
+    );
+}
