@@ -285,15 +285,68 @@ fn memoized(
     converted
 }
 
+/// WMFC의 EMF 원문에서 독립된 U+200B의 장치 경계를 읽는다. 비트맵은
+/// 디코딩하지 않고 텍스트 레코드 순번만 보존한다. 불완전한 스트림은 쓰지 않는다.
+fn emf_zero_width_spaces(emf: &[u8]) -> Option<std::collections::VecDeque<Option<[i32; 3]>>> {
+    use crate::emf::parser::{constants::RecordType, records, Cursor, Header};
+
+    let mut cursor = Cursor::new(emf);
+    let first = cursor.peek_record_header().ok()?;
+    if first.record_type != RecordType::EmrHeader as u32 || first.size < 88 {
+        return None;
+    }
+    let header = Header::read(&mut cursor).ok()?;
+    if header.bytes as usize != emf.len() {
+        return None;
+    }
+    let mut spaces = std::collections::VecDeque::new();
+    for index in 1..header.records {
+        let h = cursor.peek_record_header().ok()?;
+        let record = cursor.take(h.size as usize).ok()?;
+        if h.record_type == RecordType::EmrEof as u32 {
+            return (index + 1 == header.records && cursor.is_empty()).then_some(spaces);
+        }
+        let wide = h.record_type == RecordType::EmrExtTextOutW as u32;
+        if !wide && h.record_type != RecordType::EmrExtTextOutA as u32 {
+            continue;
+        }
+        // MS-EMF 2.3.5.7의 고정부(76바이트) 뒤에 단독 공백을 저장한 경우만 쓴다.
+        if record.len() < 76 {
+            return None;
+        }
+        let mut bounds = None;
+        if wide && record[44..48] == 1u32.to_le_bytes() {
+            let string_offset = u32::from_le_bytes(record[48..52].try_into().ok()?);
+            if string_offset < 76 {
+                return None;
+            }
+            let text = records::text::parse(&record[8..]).ok()?;
+            let b = text.bounds;
+            if text.options == 0 && text.text == "\u{200b}" && b.left == b.right {
+                bounds = Some([b.left, b.top, b.bottom]);
+            }
+        }
+        spaces.push_back(bounds);
+    }
+    None
+}
+
+/// 화면과 인쇄용 WMF가 같은 내장 원문 증거를 사용한다.
+pub(crate) fn wmf_svg_player(enhanced: Option<&[u8]>) -> crate::wmf::converter::SVGPlayer {
+    crate::wmf::converter::SVGPlayer::new()
+        .with_zero_width_spaces(enhanced.and_then(emf_zero_width_spaces).unwrap_or_default())
+}
+
 /// WMF 바이트를 SVG로 변환한다. 실패 시 None 반환.
 pub(crate) fn convert_wmf_to_svg(data: &[u8]) -> Option<Vec<u8>> {
-    use crate::wmf::converter::{SVGPlayer, WMFConverter};
+    use crate::wmf::converter::WMFConverter;
     memoized(Conversion::WmfSvg, data, || {
-        let player = SVGPlayer::new();
+        let enhanced = crate::parser::ole_container::emf_from_wmf_comment_chunks(data);
+        let player = wmf_svg_player(enhanced.as_deref());
         let converter = WMFConverter::new(data, player);
         let fallback = converter.run().ok()?;
         // 표준 WMFC만 복원한다. 알 수 없는 escape나 불완전한 EMF+를 부분 표시하지 않는다.
-        if let Some(emf) = crate::parser::ole_container::emf_from_wmf_comment_chunks(data) {
+        if let Some(emf) = enhanced {
             if let Some(viewport) = super::metafile_geometry::svg_viewport(&fallback) {
                 if let Some(svg) = crate::emf::emfplus::convert_supported(&emf, viewport) {
                     return Some(svg);

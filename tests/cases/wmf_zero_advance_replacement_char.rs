@@ -1,135 +1,116 @@
-//! WMF `META_EXTTEXTOUT` 의 전진 0인 `?`(0x3F) 셀은 그리지 않는다.
-//!
-//! GDI 가 EMF 를 WMF 로 내릴 때 선택 글꼴의 문자 집합(cp1252 등)으로 옮길 수 없는
-//! 글자는 `?` 로 바뀌지만 Dx 에는 원래 글자의 전진이 남는다. Excel 차트가 라벨 뒤에
-//! 붙이는 U+200B(ZERO WIDTH SPACE)는 그렇게 `?` + Dx 0 이 된다. 한/글 PDF 에는
-//! 이 자리에 아무 글자도 없다(코퍼스 156793334 `198608421.hwpx` `BinData/image13.wmf`,
-//! `소멸일자리`·`신규일자리` 뒤 레코드 @0xdfcde·@0xdfadc).
-//!
-//! 진짜 물음표는 GDI 전진이 양수이므로 그대로 그린다(음성 대조).
+//! WMF의 Dx는 글자 원점 간 거리이다. 원본 EMF가 같은 위치의 U+200B를 입증한
+//! 경우에만 대체 물음표를 생략한다. korea.kr 보도자료 156793334의 11쪽
+//! 차트 원본과 해당 레코드를 바꾼 대조군으로 확인한다.
+#![cfg(not(target_arch = "wasm32"))]
 
-use rhwp::wmf::converter::{SVGPlayer, WMFConverter};
+use std::io::Read;
 
-const META_EXTTEXTOUT: u16 = 0x0A32;
-const META_CREATEFONTINDIRECT: u16 = 0x02FB;
-const META_SELECTOBJECT: u16 = 0x012D;
+use base64::Engine;
+use rhwp::renderer::{svg::SvgRenderer, Renderer};
 
-fn push_header(b: &mut Vec<u8>) {
-    b.extend_from_slice(&1u16.to_le_bytes()); // Type: memory metafile
-    b.extend_from_slice(&9u16.to_le_bytes()); // HeaderSize (words)
-    b.extend_from_slice(&0x0300u16.to_le_bytes()); // Version
-    b.extend_from_slice(&0u16.to_le_bytes()); // SizeLow
-    b.extend_from_slice(&0u16.to_le_bytes()); // SizeHigh
-    b.extend_from_slice(&1u16.to_le_bytes()); // NumberOfObjects — 글꼴 한 개
-    b.extend_from_slice(&0u32.to_le_bytes()); // MaxRecord
-    b.extend_from_slice(&0u16.to_le_bytes()); // NumberOfMembers
-}
+const SAMPLE: &str =
+    "samples/wmf-zero-advance-replacement-char/156793334-jobs-admin-stats-chart.hwpx";
+// BinData/image13.wmf의 META_EXTTEXTOUT 레코드와 WMFC 내 EMR_EXTTEXTOUTW의 문자열.
+const NEW: usize = 0xdfadc;
+const LOST: usize = 0xdfcde;
+const NEW_EMF_STRING: usize = 0x6ec2a;
 
-fn push_eof(b: &mut Vec<u8>) {
-    b.extend_from_slice(&3u32.to_le_bytes());
-    b.extend_from_slice(&0u16.to_le_bytes());
-}
-
-fn push_create_font(b: &mut Vec<u8>) {
-    // RecordSize(2) + Function(1) + Font(25 words) = 28 words, charset 0 (ANSI)
-    b.extend_from_slice(&28u32.to_le_bytes());
-    b.extend_from_slice(&META_CREATEFONTINDIRECT.to_le_bytes());
-    b.extend_from_slice(&(-100i16).to_le_bytes()); // Height
-    b.extend_from_slice(&0i16.to_le_bytes()); // Width
-    b.extend_from_slice(&0i16.to_le_bytes()); // Escapement
-    b.extend_from_slice(&0i16.to_le_bytes()); // Orientation
-    b.extend_from_slice(&700i16.to_le_bytes()); // Weight
-    b.extend_from_slice(&[0u8; 8]); // Italic..Quality, PitchAndFamily
-    b.extend_from_slice(&[0u8; 32]); // Facename
-}
-
-fn push_select_object(b: &mut Vec<u8>, index: u16) {
-    b.extend_from_slice(&4u32.to_le_bytes());
-    b.extend_from_slice(&META_SELECTOBJECT.to_le_bytes());
-    b.extend_from_slice(&index.to_le_bytes());
-}
-
-/// Dx 배열을 가진 `META_EXTTEXTOUT`(fwOpts = 0, Rectangle 없음).
-fn push_ext_text_out(b: &mut Vec<u8>, x: i16, text: &[u8], dx: &[i16]) {
-    assert_eq!(text.len(), dx.len());
-    let string_words = text.len().div_ceil(2);
-    let words = 3 + 4 + string_words + dx.len();
-    b.extend_from_slice(&(words as u32).to_le_bytes());
-    b.extend_from_slice(&META_EXTTEXTOUT.to_le_bytes());
-    b.extend_from_slice(&100i16.to_le_bytes()); // Y
-    b.extend_from_slice(&x.to_le_bytes()); // X
-    b.extend_from_slice(&(text.len() as i16).to_le_bytes()); // StringLength
-    b.extend_from_slice(&0u16.to_le_bytes()); // fwOpts
-    b.extend_from_slice(text);
-    if text.len() % 2 == 1 {
-        b.push(0); // WORD 정렬 채움
+fn chart() -> Vec<u8> {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(SAMPLE);
+    let mut zip = zip::ZipArchive::new(std::fs::File::open(path).unwrap()).unwrap();
+    let mut wmf = Vec::new();
+    zip.by_name("BinData/image13.wmf")
+        .unwrap()
+        .read_to_end(&mut wmf)
+        .unwrap();
+    for offset in [NEW, LOST] {
+        assert_eq!(&wmf[offset + 4..offset + 6], &0x0a32u16.to_le_bytes());
+        assert_eq!(&wmf[offset + 14..offset + 18], b"?\0\0\0");
     }
-    for d in dx {
-        b.extend_from_slice(&d.to_le_bytes());
-    }
+    assert_eq!(
+        &wmf[NEW_EMF_STRING..NEW_EMF_STRING + 2],
+        &0x200bu16.to_le_bytes()
+    );
+    wmf
 }
 
-fn svg() -> String {
-    let mut b = Vec::new();
-    push_header(&mut b);
-    push_create_font(&mut b);
-    push_select_object(&mut b, 0);
-    push_ext_text_out(&mut b, 100, b"AB", &[50, 50]);
-    // GDI 가 U+200B 대신 쓴 `?` — 전진 0.
-    push_ext_text_out(&mut b, 300, b"?", &[0]);
-    // 진짜 물음표 — 전진 양수.
-    push_ext_text_out(&mut b, 500, b"?", &[50]);
-    // 라벨 가운데 낀 대체 문자.
-    push_ext_text_out(&mut b, 700, b"A?B", &[50, 0, 50]);
-    push_eof(&mut b);
-    let out = WMFConverter::new(&*b, SVGPlayer::new())
-        .run()
-        .expect("WMF→SVG 변환");
-    String::from_utf8_lossy(&out).into_owned()
+/// 실물 그림을 공통 WMF 경로로 내보내고 글자와 해당 셀의 장치 원점을 함께 읽는다.
+fn cells(wmf: &[u8]) -> Vec<(String, i32)> {
+    let mut renderer = SvgRenderer::new();
+    renderer.draw_image(wmf, 0.0, 0.0, 100.0, 100.0);
+    let image = roxmltree::Document::parse(renderer.output()).unwrap();
+    let data = image
+        .root_element()
+        .attribute("href")
+        .unwrap()
+        .strip_prefix("data:image/svg+xml;base64,")
+        .unwrap();
+    let bytes = base64::engine::general_purpose::STANDARD
+        .decode(data)
+        .unwrap();
+    let svg = roxmltree::Document::parse(std::str::from_utf8(&bytes).unwrap()).unwrap();
+    svg.descendants()
+        .filter(|n| n.has_tag_name("tspan"))
+        .map(|n| {
+            (
+                n.text().unwrap().to_owned(),
+                n.attribute("x").unwrap().parse().unwrap(),
+            )
+        })
+        .collect()
 }
 
-/// 텍스트 노드에 담긴 글자만 모은다(마크업 제거).
-fn text_nodes(svg: &str) -> Vec<String> {
-    let mut out = Vec::new();
-    let mut rest = svg;
-    while let Some(open) = rest.find("<text") {
-        rest = &rest[open..];
-        let Some(gt) = rest.find('>') else { break };
-        let body = &rest[gt + 1..];
-        let Some(close) = body.find("</text>") else {
-            break;
-        };
-        let mut text = String::new();
-        let mut in_tag = false;
-        for c in body[..close].chars() {
-            match c {
-                '<' => in_tag = true,
-                '>' => in_tag = false,
-                _ if !in_tag => text.push(c),
-                _ => {}
-            }
-        }
-        out.push(text);
-        rest = &body[close..];
-    }
-    out
+fn x(wmf: &[u8], record: usize) -> i32 {
+    i16::from_le_bytes(wmf[record + 8..record + 10].try_into().unwrap()).into()
 }
 
 #[test]
-fn zero_advance_question_mark_is_not_drawn() {
-    let nodes = text_nodes(&svg());
-    assert_eq!(
-        nodes.iter().filter(|t| t.contains('?')).count(),
-        1,
-        "전진 0인 `?` 는 그리지 않고 진짜 `?` 하나만 남아야 합니다: {nodes:?}"
-    );
-    assert!(
-        nodes.iter().any(|t| t == "?"),
-        "전진이 양수인 진짜 `?` 는 그대로 그려야 합니다: {nodes:?}"
-    );
-    assert_eq!(
-        nodes.iter().filter(|t| t.as_str() == "AB").count(),
-        2,
-        "`AB` 와 `A?B` 의 나머지 글자는 그대로 남아야 합니다: {nodes:?}"
-    );
+fn zero_advance_question_mark_is_not_drawn_for_confirmed_emf_spaces() {
+    let mut wmf = chart();
+    let actual = cells(&wmf);
+    // WMFC의 첫 청크를 무효화하면 원문을 복구할 수 없으므로 두 물음표를 유지한다.
+    assert_eq!(&wmf[28..32], b"WMFC");
+    wmf[28] = b'X';
+    let mut raw = cells(&wmf);
+    let text: String = raw.iter().map(|(s, _)| s.as_str()).collect();
+    assert!(text.contains("신규일자리?") && text.contains("소멸일자리?"));
+    raw.retain(|(s, _)| s != "?");
+    assert_eq!(actual, raw, "두 대체 문자만 빠지고 나머지 셀과 원점은 같다");
+}
+
+#[test]
+fn literal_question_mark_and_different_device_origin_are_preserved() {
+    let mut wmf = chart();
+    // 원문이 실제 물음표이거나 WMF가 해당 공백과 다른 위치이면 삭제하지 않는다.
+    wmf[NEW_EMF_STRING..NEW_EMF_STRING + 2].copy_from_slice(&u16::from(b'?').to_le_bytes());
+    wmf[LOST + 8] ^= 1;
+    let actual = cells(&wmf);
+    for offset in [NEW, LOST] {
+        assert!(actual.contains(&("?".into(), x(&wmf, offset))));
+    }
+}
+
+#[test]
+fn positive_advance_and_other_zero_advance_cells_keep_their_origins() {
+    let mut wmf = chart();
+    wmf[NEW + 16] = 50;
+    wmf[LOST + 14] = b'!';
+    // 기존 4바이트 숫자 라벨을 폭 0의 물음표를 포함한 문자열로 바꾼다.
+    const LABEL: usize = 0xdfb7c;
+    assert_eq!(&wmf[LABEL + 14..LABEL + 18], b"280 ");
+    wmf[LABEL + 14..LABEL + 18].copy_from_slice(b"A?BC");
+    wmf[LABEL + 18..LABEL + 26].copy_from_slice(&[20, 0, 0, 0, 30, 0, 40, 0]);
+    let actual = cells(&wmf);
+    assert!(actual.contains(&("?".into(), x(&wmf, NEW))));
+    assert!(actual.contains(&("!".into(), x(&wmf, LOST))));
+    let start = x(&wmf, LABEL);
+    let expected: [(String, i32); 4] = [
+        ("A".into(), start),
+        ("?".into(), start + 20),
+        ("B".into(), start + 20),
+        ("C".into(), start + 50),
+    ];
+    assert!(actual
+        .windows(expected.len())
+        .any(|cells| cells == expected));
 }

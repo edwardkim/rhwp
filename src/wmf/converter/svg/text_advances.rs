@@ -12,6 +12,7 @@ pub(super) fn explicit_advances<'a>(
     record: &META_EXTTEXTOUT,
     charset: CharacterSet,
     decoded: &'a str,
+    space_at_origin: bool,
 ) -> Option<ExplicitTextAdvances<'a>> {
     if record.dx.is_empty()
         || record.dx.len() != record.string.len()
@@ -40,10 +41,9 @@ pub(super) fn explicit_advances<'a>(
             .iter()
             .map(|&dx| i32::from(dx))
             .sum::<i32>();
-        // GDI가 EMF→WMF로 내릴 때 글꼴 문자 집합에 없는 글자(예: U+200B)는 `?`(0x3F)로
-        // 바뀌고 Dx에는 원래 글자의 폭 0이 남는다. 한/글은 이 자리에 아무것도 그리지
-        // 않는다. 전진 0인 `?` 셀만 그리지 않고 전진(0)은 그대로 누적한다.
-        if !(bytes.as_ref() == b"?" && cell_advance == 0) {
+        // Dx는 셀 원점 사이 거리다. 전진 0만으로는 잉크가 없다고 볼 수 없다.
+        // 내장 원문이 같은 자리의 단일 공백을 입증하는 경우에만 대체 문자를 뺀다.
+        if !(space_at_origin && record.string.as_slice() == b"?" && cell_advance == 0) {
             cells.push((grapheme, advance));
         }
         advance += cell_advance;
