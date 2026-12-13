@@ -1,6 +1,7 @@
 """Same-thread client for the native document worker and its nonblocking queue."""
 
 from collections import deque
+from functools import cached_property
 import math
 from pathlib import Path
 import sys
@@ -24,6 +25,15 @@ class NativeWorker:
     def _check_open(self):
         if self._closed:
             raise RuntimeError("native worker is closed")
+
+    @cached_property
+    def max_page_sizes(self):
+        """Zero selects the single-page request on older ABI v1 libraries."""
+        capabilities = self.host.call("capabilities")
+        limit = capabilities.get("maxPageSizes")
+        if capabilities.get("pageSizes") and type(limit) is int and limit > 0:
+            return limit
+        return 0
 
     def submit(self, command):
         self._check_open()

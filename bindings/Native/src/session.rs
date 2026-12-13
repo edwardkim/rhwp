@@ -377,6 +377,10 @@ enum Request {
     PageSize {
         page: u32,
     },
+    PageSizes {
+        first_page: u32,
+        page_count: u32,
+    },
     Render {
         page: u32,
         scale: f64,
@@ -831,6 +835,13 @@ fn worker_output(host: &mut Host, worker: u64, output: NativeRuntimeOutput) -> V
             NativeRuntimeOutput::PageSize { target, page, size } => {
                 json!({"ok":true,"kind":"pageSize","target":target,"page":page,"size":size})
             }
+            NativeRuntimeOutput::PageSizes {
+                target,
+                first_page,
+                sizes,
+            } => {
+                json!({"ok":true,"kind":"pageSizes","target":target,"firstPage":first_page,"sizes":sizes})
+            }
             NativeRuntimeOutput::CaretRect { target, caret } => {
                 json!({"ok":true,"kind":"caret","target":target,"caret":caret})
             }
@@ -1046,6 +1057,8 @@ pub extern "C" fn rhwp_session_capabilities() -> *mut c_char {
         capabilities["tableCellParagraphSelection"] = true.into();
         capabilities["tableObjectProperties"] = true.into();
         capabilities["pageSetup"] = true.into();
+        capabilities["pageSizes"] = true.into();
+        capabilities["maxPageSizes"] = rhwp_core::native_host::MAX_PAGE_SIZES.into();
         capabilities["insertEquation"] = true.into();
         capabilities["maxEquationScriptBytes"] = MAX_EQUATION_SCRIPT_BYTES.into();
         capabilities["minEquationFontSize"] = MIN_EQUATION_FONT_SIZE.into();
@@ -1282,6 +1295,7 @@ pub unsafe extern "C" fn rhwp_session_request(
                     Ok(json!({"ok":true,"pageCount":session.document().page_count(),"revision":session.revision(),"fontGeneration":session.font_generation(),"canUndo":can_undo,"canRedo":can_redo,"compositionId":composition_id,"isDirty":session.is_dirty()}))
                 },
                 Request::PageSize { page } => Ok(json!({"ok":true,"page":page,"size":session.page_size(page)?})),
+                Request::PageSizes { first_page, page_count } => Ok(json!({"ok":true,"firstPage":first_page,"sizes":session.page_sizes(first_page, page_count)?})),
                 Request::Render { page, scale } => {
                     let frame = session.render_page(page, scale)?;
                     frame_result(&mut host, frame)
