@@ -57,3 +57,22 @@ korea.kr 보도자료 117쌍(hwp/hwpx + 배포처 PDF)을 `tools/fidelity_compar
 - 3쪽 pi=49 표 위끝 = 본문 위끝 + 1000 HU(±1px)
 
 기존 단위 검사 `stored_vpos_rewind_ignores_synthetic_line_segments`에서 합성 줄을 제외한 실제 되감김과 텍스트·서식 편집으로 무효가 된 앞 문단을 대조한다.
+
+## 독립 인쇄본 전 쪽 대조
+
+정책브리핑 원본을 Windows 한컴 2020 11.0.0.9172와 Hancom PDF 1.3.0.550으로 한 면에 한 쪽씩 인쇄했다. 발행처 PDF로 확인한 초기 SVG 결과와 별도로, 이 인쇄본과 Native Skia 및 새 WASM Canvas2D 출력을 96 DPI에서 대조했다. 아래 수치는 색상 경계 보정 전 2px 실루엣 일치율이다.
+
+### 156793348
+
+[HWPX](../../../../samples/rda-stored-tac-rewind/156793348-attachment-title-rewind.hwpx) · [한컴 Print PDF](../../../../pdf/rda-stored-tac-rewind/156793348-attachment-title-rewind-2020.pdf) · [인쇄 영수증](print-receipts/2607715578f79d09bee85c7446c60e51b3279e8afd461704fddf6ca4bf44735e.json)
+
+| 버전 | 출력 | 쪽수 | 최저 일치율 | 98% 미만 | 전 쪽 측정 |
+| --- | --- | --- | --- | --- | --- |
+| devel | native | 3쪽 | 26.23% (p3) | 2, 3 | [TSV](base/native/348_silhouette.tsv) |
+| devel | wasm | 3쪽 | 26.01% (p3) | 2, 3 | [TSV](base/wasm/348_silhouette.tsv) |
+| 수정 후 | native | 3쪽 | 99.86% (p3) | 없음 | [TSV](head/native/348_silhouette.tsv) |
+| 수정 후 | wasm | 3쪽 | 99.86% (p3) | 없음 | [TSV](head/wasm/348_silhouette.tsv) |
+
+2쪽 [native review](348-p002-native-review.png) · [native overlay](348-p002-native-overlay.png) · [wasm review](348-p002-wasm-review.png) · [wasm overlay](348-p002-wasm-overlay.png)
+
+3쪽 [native review](348-p003-native-review.png) · [native overlay](348-p003-native-overlay.png) · [wasm review](348-p003-wasm-review.png) · [wasm overlay](348-p003-wasm-overlay.png)
