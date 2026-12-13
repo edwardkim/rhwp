@@ -246,7 +246,7 @@ fn render_page_to_canvas_filtered_with_profile_impl(
     // 레이어 트리의 회색 판정이 디코드한 픽셀을 이 쪽의 캔버스 그리기에 넘긴다.
     crate::renderer::image_resolver::with_decoded_handoff(|| {
         let tree = document
-            .build_canvas_page_layer_tree_with_profile(page_num, profile)
+            .build_canvas_page_layer_tree_shared_with_profile(page_num, profile)
             .map_err(JsValue::from)?;
 
         let scale = normalize_canvas_scale(tree.page_width, tree.page_height, scale)
@@ -299,7 +299,7 @@ fn render_page_patch_to_canvas_filtered_with_profile_impl(
     let profile = RenderProfile::parse(profile)
         .ok_or_else(|| JsValue::from_str(&format!("unsupported render profile: {profile}")))?;
     let tree = document
-        .build_canvas_page_layer_tree_with_profile(page_num, profile)
+        .build_canvas_page_layer_tree_shared_with_profile(page_num, profile)
         .map_err(JsValue::from)?;
     let scale = normalize_canvas_scale(tree.page_width, tree.page_height, scale)
         .map_err(JsValue::from_str)?;

@@ -1948,7 +1948,7 @@ impl DocumentCore {
         page_num: u32,
         profile: RenderProfile,
     ) -> Result<String, HwpError> {
-        let layer_tree = self.build_page_layer_tree_with_profile(page_num, profile)?;
+        let layer_tree = self.build_page_layer_tree_shared_with_profile(page_num, profile)?;
         self.render_layer_tree_svg(&layer_tree)
     }
 
@@ -1962,7 +1962,7 @@ impl DocumentCore {
         maximum: usize,
         reservation: std::sync::Arc<dyn crate::storage::Reservation>,
     ) -> Result<String, HwpError> {
-        let tree = self.build_page_layer_tree_with_profile(page, RenderProfile::Screen)?;
+        let tree = self.build_page_layer_tree_shared_with_profile(page, RenderProfile::Screen)?;
         self.render_layer_tree_svg_with_limit(&tree, Some((maximum, reservation)))
     }
 
@@ -2087,7 +2087,7 @@ impl DocumentCore {
         let mut page_links = Vec::with_capacity(page_nums.len());
         let mut destinations = Vec::with_capacity(page_nums.len());
         for &page_num in page_nums {
-            let tree = self.build_page_layer_tree_with_profile(page_num, profile)?;
+            let tree = self.build_page_layer_tree_shared_with_profile(page_num, profile)?;
             svg_pages.push(self.render_layer_tree_svg(&tree)?);
             destinations.push(self.bookmarks_in_layer_tree(&tree)?);
             page_links.push(self.pdf_links_in_layer_tree(&tree)?);
@@ -2345,7 +2345,7 @@ impl DocumentCore {
         font_paths: &[std::path::PathBuf],
         profile: RenderProfile,
     ) -> Result<String, HwpError> {
-        let tree = self.build_page_layer_tree_with_profile(page_num, profile)?;
+        let tree = self.build_page_layer_tree_shared_with_profile(page_num, profile)?;
         let mut renderer = SvgLayerRenderer::new();
         renderer.inner_mut().source_font_coverage = self.legacy_font_outlines.pua_coverage.clone();
         let embedded_fonts = self.collect_embedded_font_bytes_by_name();
@@ -2395,7 +2395,8 @@ impl DocumentCore {
 
     /// Canvas 렌더링 (네이티브 에러 타입)
     pub fn render_page_canvas_native(&self, page_num: u32) -> Result<u32, HwpError> {
-        let tree = self.build_page_layer_tree(page_num)?;
+        let tree =
+            self.build_page_layer_tree_shared_with_profile(page_num, RenderProfile::Screen)?;
         let mut renderer = CanvasRenderer::new();
         renderer.render_page(&tree)?;
         Ok(renderer.command_count() as u32)
@@ -2443,7 +2444,7 @@ impl DocumentCore {
                 "지원하지 않는 CanvasKit replay mode입니다: {mode}. allowed modes: default, compat"
             ))
         })?;
-        let tree = self.build_page_layer_tree_with_profile(page_num, profile)?;
+        let tree = self.build_page_layer_tree_shared_with_profile(page_num, profile)?;
         let plan = analyze_canvaskit_replay_plan(&tree, mode);
         serde_json::to_string(&plan).map_err(|error| {
             HwpError::RenderError(format!(
@@ -2458,8 +2459,8 @@ impl DocumentCore {
         profile: RenderProfile,
     ) -> Result<String, HwpError> {
         use crate::renderer::canvaskit_policy::{
-            analyze_canvaskit_document_preflight, estimate_canvaskit_page_lowering_work,
-            CanvasKitBoundedWorkCount, CanvasKitPreflightPageBuild, CanvasKitReplayMode,
+            analyze_canvaskit_document_pages, estimate_canvaskit_page_lowering_work,
+            CanvasKitBoundedWorkCount, CanvasKitDocumentPreflightLimits, CanvasKitReplayMode,
         };
 
         let mode = CanvasKitReplayMode::from_str(mode).ok_or_else(|| {
@@ -2467,11 +2468,12 @@ impl DocumentCore {
                 "지원하지 않는 CanvasKit replay mode입니다: {mode}. allowed modes: default, compat"
             ))
         })?;
-        let preflight = analyze_canvaskit_document_preflight(
+        let preflight = analyze_canvaskit_document_pages(
             self.page_count(),
             mode,
             profile,
-            |page_index, remaining_work_units| -> Result<CanvasKitPreflightPageBuild, HwpError> {
+            CanvasKitDocumentPreflightLimits::FIXED,
+            |page_index, remaining_work_units| -> Result<_, HwpError> {
                 let prelower_work = self.with_page_tree_cached(page_index, |tree| {
                     Ok(estimate_canvaskit_page_lowering_work(
                         tree,
@@ -2479,13 +2481,10 @@ impl DocumentCore {
                     ))
                 })?;
                 let CanvasKitBoundedWorkCount::Complete(prelower_work_units) = prelower_work else {
-                    return Ok(CanvasKitPreflightPageBuild::WorkLimitExceeded);
+                    return Ok(None);
                 };
-                let tree = self.build_page_layer_tree_with_profile(page_index, profile)?;
-                Ok(CanvasKitPreflightPageBuild::Complete {
-                    tree: Box::new(tree),
-                    prelower_work_units,
-                })
+                let tree = self.build_page_layer_tree_shared_with_profile(page_index, profile)?;
+                Ok(Some((tree, prelower_work_units)))
             },
         );
         serde_json::to_string(&preflight).map_err(|error| {
@@ -2500,7 +2499,8 @@ impl DocumentCore {
         use crate::renderer::layer_renderer::LayerRasterRenderer;
         use crate::renderer::skia::SkiaLayerRenderer;
 
-        let layer_tree = self.build_page_layer_tree(page_num)?;
+        let layer_tree =
+            self.build_page_layer_tree_shared_with_profile(page_num, RenderProfile::Screen)?;
         SkiaLayerRenderer::new().render_png(&layer_tree)
     }
 
@@ -2513,7 +2513,7 @@ impl DocumentCore {
         profile: RenderProfile,
         font_paths: &[std::path::PathBuf],
     ) -> Result<crate::renderer::raster_pixels::RasterPixels, HwpError> {
-        let tree = self.build_page_layer_tree_with_profile(page_num, profile)?;
+        let tree = self.build_page_layer_tree_shared_with_profile(page_num, profile)?;
         crate::renderer::skia::SkiaLayerRenderer::new()
             .with_font_paths(font_paths)
             .render_pixels_at_width(&tree, width, Default::default())
@@ -2530,7 +2530,8 @@ impl DocumentCore {
         use crate::renderer::layer_renderer::LayerRasterRenderer;
         use crate::renderer::skia::SkiaLayerRenderer;
 
-        let layer_tree = self.build_page_layer_tree(page_num)?;
+        let layer_tree =
+            self.build_page_layer_tree_shared_with_profile(page_num, RenderProfile::Screen)?;
         SkiaLayerRenderer::new()
             .with_font_paths(font_paths)
             .render_png(&layer_tree)
@@ -2751,7 +2752,7 @@ impl DocumentCore {
             }
         }
         let json = self
-            .build_canvas_page_layer_tree_with_profile(page_num, profile)?
+            .build_canvas_page_layer_tree_shared_with_profile(page_num, profile)?
             .to_json_with_options(options);
         {
             // 토글(투명선/잘림보기 등) 왕복이 매번 미스가 되지 않도록 페이지당
