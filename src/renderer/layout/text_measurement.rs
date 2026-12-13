@@ -3738,7 +3738,7 @@ pub(crate) fn is_ideographic_variation_pair(chars: &[char], start: usize) -> boo
 
 /// 앞 글자가 한자가 아닌(run 머리 포함) 이체자 선택자.
 /// 정상 열은 글자 모양·언어 슬롯·줄 나눔에서 기저 한자를 따라 종전 측정을 유지한다.
-fn is_orphan_ideographic_variation_selector(chars: &[char], i: usize) -> bool {
+pub(crate) fn is_orphan_ideographic_variation_selector(chars: &[char], i: usize) -> bool {
     is_ideographic_variation_selector(chars[i])
         && (i == 0 || !is_ideographic_variation_pair(chars, i - 1))
 }
