@@ -992,8 +992,10 @@ impl TypesetState {
         empty_float: bool,
         plain_text: bool,
         lane_probe: Option<crate::renderer::float_placement::StoredLineLaneProbe>,
+        prev_end_vpos: Option<i32>,
     ) {
         self.data.next_para_first_stored_vpos = vpos;
+        self.data.prev_para_stored_end_vpos = prev_end_vpos;
         self.data.next_para_lane_probe = lane_probe;
         self.data.next_para_is_empty_float_table_anchor = empty_float;
         self.data.next_para_is_plain_text = plain_text;
