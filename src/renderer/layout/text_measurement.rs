@@ -2514,7 +2514,6 @@ fn measure_scalar_advance<'a>(
         let saved_symbol_point_em = (style.legacy_hft_symbol_point
             && source_hft
             && !style.natural_program_metrics
-            && !style.bold
             && !style.italic
             && chars[i] == '\u{2027}'
             && original_glyph_face.map(String::as_str) == Some("한양신명조"))
