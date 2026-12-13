@@ -780,12 +780,16 @@ fn handle_start(e: &quick_xml::events::BytesStart, chart: &mut OoxmlChart, st: &
                 ax.display_unit = Some(unit);
             }
         }
-        b"custUnit" if st.in_val_ax => {
+        b"custUnit" | b"majorUnit" if st.in_val_ax => {
             if let (Some(ax), Some(unit)) = (
                 st.cur_axis.and_then(|i| chart.axes.get_mut(i)),
                 attr_f64(e).filter(|v| v.is_finite() && *v > 0.0),
             ) {
-                ax.display_unit = Some(unit);
+                if name_bytes == b"majorUnit" {
+                    ax.major_unit = Some(unit);
+                } else {
+                    ax.display_unit = Some(unit);
+                }
             }
         }
         b"numFmt" if st.in_val_ax => {

@@ -496,6 +496,7 @@ fn chart_in_display_units(chart: &OoxmlChart) -> Option<OoxmlChart> {
     for ax in scaled.axes.iter_mut().filter(|a| a.kind == AxisKind::Value) {
         ax.minimum = ax.minimum.map(|v| v / unit);
         ax.maximum = ax.maximum.map(|v| v / unit);
+        ax.major_unit = ax.major_unit.map(|v| v / unit);
         ax.display_unit = None;
     }
     Some(scaled)
@@ -2162,11 +2163,8 @@ fn render_value_grid(
     // step 기반 눈금: v = vmin + step*i (정수 루프 — 부동소수 누적 드리프트 방지)
     let span = (vmax - vmin).max(1e-9);
     let step = if step > 0.0 { step } else { span / 5.0 };
-    let grid_lines = if vmax <= vmin {
-        0
-    } else {
-        (span / step).round().max(1.0) as usize
-    };
+    // 축 범위가 저장된 단위로 나누어떨어지지 않아도 마지막 격자를 축 밖에 놓지 않는다.
+    let grid_lines = cartesian_layout::tick_intervals(vmin, vmax, step);
     // [#6624] 축 선언대로: 격자선은 `c:majorGridlines` 가 있는 축만, 축선은 숨기지 않은 축,
     // 눈금은 `c:majorTickMark` 방향으로 (한/글 실측: 값축 축선 있음, 눈금 out 약 3px,
     // 주식형은 격자 없음). 셋 다 격자선과 같은 선 스타일.
@@ -2398,7 +2396,20 @@ fn render_category_labels_at(
         if horizontal {
             // 가로 막대: 카테고리 아래→위 (한컴 실측 — 막대 배치와 동일 순서)
             let row = cat_count - 1 - ci;
-            let cy = py + cat_span * row as f64 + cat_span / 2.0 + font * 0.35;
+            let center = py + cat_span * (row as f64 + 0.5);
+            let font = layout.label_font;
+            if layout.east_asian_vertical {
+                svg.push_str(&format!(
+                    "<text x=\"{:.2}\" y=\"{:.2}\" font-family=\"inherit\" font-size=\"{:.2}\" fill=\"{}\" writing-mode=\"vertical-rl\" text-anchor=\"middle\">{}</text>\n",
+                    axis_x - left_gap - font / 2.0,
+                    center,
+                    font,
+                    hancom_default::TEXT_COLOR,
+                    xml_escape(cat)
+                ));
+                continue;
+            }
+            let cy = center + font * 0.35;
             svg.push_str(&format!(
                 "<text x=\"{:.2}\" y=\"{:.2}\" font-family=\"inherit\" font-size=\"{:.2}\" fill=\"{}\" text-anchor=\"end\">{}</text>\n",
                 axis_x - left_gap,
@@ -2834,6 +2845,89 @@ mod tests {
         raw.axes[1].display_unit = None;
         let raw_svg = render_chart_svg(&raw, 0.0, 0.0, 400.0, 200.0);
         assert!(raw_svg.contains("153176344"));
+    }
+
+    fn horizontal_chart_with_axes(category: &str, value: &str) -> OoxmlChart {
+        let xml = format!(
+            r#"<c:chartSpace xmlns:c="x" xmlns:a="y"><c:chart><c:plotArea>
+              <c:barChart><c:barDir val="bar"/><c:ser>
+                <c:cat><c:strLit><c:pt idx="0"><c:v>첫째항목</c:v></c:pt><c:pt idx="1"><c:v>둘째항목</c:v></c:pt>
+                <c:pt idx="2"><c:v>셋째항목</c:v></c:pt><c:pt idx="3"><c:v>넷째항목</c:v></c:pt></c:strLit></c:cat>
+                <c:val><c:numLit><c:pt idx="0"><c:v>1200</c:v></c:pt><c:pt idx="1"><c:v>3700</c:v></c:pt>
+                <c:pt idx="2"><c:v>2400</c:v></c:pt><c:pt idx="3"><c:v>4800</c:v></c:pt></c:numLit></c:val>
+              </c:ser></c:barChart>
+              <c:catAx><c:axPos val="l"/>{category}</c:catAx>
+              <c:valAx><c:scaling><c:max val="5000"/></c:scaling><c:axPos val="b"/>{value}
+                <c:dispUnits><c:builtInUnit val="thousands"/></c:dispUnits></c:valAx>
+            </c:plotArea></c:chart></c:chartSpace>"#
+        );
+        crate::parser::parse_chart_xml(xml.as_bytes()).unwrap()
+    }
+
+    #[test]
+    fn horizontal_fixed_bounds_fit_ticks_to_label_width() {
+        let chart = horizontal_chart_with_axes("", "");
+        let wide = numeric_labels(&render_chart_svg(&chart, 0.0, 0.0, 440.0, 180.0));
+        let narrow = numeric_labels(&render_chart_svg(&chart, 0.0, 0.0, 230.0, 180.0));
+        assert_eq!(wide, (0..=10).map(|i| i as f64 / 2.0).collect::<Vec<_>>());
+        assert_eq!(narrow, [0.0, 1.0, 2.0, 3.0, 4.0, 5.0]);
+    }
+
+    #[test]
+    fn horizontal_stored_major_unit_uses_display_units_and_stays_in_bounds() {
+        let chart = horizontal_chart_with_axes("", r#"<c:majorUnit val="1800"/>"#);
+        let labels = numeric_labels(&render_chart_svg(&chart, 0.0, 0.0, 440.0, 180.0));
+        assert_eq!(labels, [0.0, 1.8, 3.6]);
+    }
+
+    #[test]
+    fn horizontal_unusable_major_units_fall_back_to_automatic_ticks() {
+        let render = |value: &str| {
+            let chart = horizontal_chart_with_axes("", value);
+            numeric_labels(&render_chart_svg(&chart, 0.0, 0.0, 440.0, 180.0))
+        };
+        let automatic = render("");
+        for value in ["0", "-1", "NaN", "inf", "1e-310"] {
+            assert_eq!(
+                render(&format!(r#"<c:majorUnit val="{value}"/>"#)),
+                automatic
+            );
+        }
+    }
+
+    #[test]
+    fn horizontal_dense_categories_keep_bars_and_ticks() {
+        let chart = horizontal_chart_with_axes("", "");
+        let short = render_chart_svg(&chart, 0.0, 0.0, 440.0, 100.0);
+        let tall = render_chart_svg(&chart, 0.0, 0.0, 440.0, 260.0);
+        let labels = |svg: &str| {
+            chart
+                .categories
+                .iter()
+                .filter(|name| svg.contains(name.as_str()))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(labels(&short), [&chart.categories[0], &chart.categories[2]]);
+        assert_eq!(labels(&tall).len(), 4);
+        assert_eq!(short.matches("#6183d7").count(), 4);
+        assert_eq!(
+            short.matches("hwp-chart-tick").count(),
+            tall.matches("hwp-chart-tick").count()
+        );
+    }
+
+    #[test]
+    fn horizontal_east_asian_category_uses_axis_text_properties() {
+        let chart = horizontal_chart_with_axes(
+            r#"<c:txPr><a:bodyPr vert="eaVert"/><a:p><a:pPr><a:defRPr sz="800"/></a:pPr></a:p></c:txPr>"#,
+            "",
+        );
+        let short = render_chart_svg(&chart, 0.0, 0.0, 440.0, 160.0);
+        let tall = render_chart_svg(&chart, 0.0, 0.0, 440.0, 320.0);
+        assert_eq!(short.matches(r#"writing-mode="vertical-rl""#).count(), 2);
+        assert_eq!(short.matches(r#"font-size="10.67""#).count(), 2);
+        assert!(short.contains(">첫째항목</text>") && short.contains(">셋째항목</text>"));
+        assert_eq!(tall.matches(r#"writing-mode="vertical-rl""#).count(), 4);
     }
 
     /// 점별 레이블의 서식·계열 이름(관세청 AEO 보도자료 한컴 출력 "수입 1.5")과 `c:legend` 부재.

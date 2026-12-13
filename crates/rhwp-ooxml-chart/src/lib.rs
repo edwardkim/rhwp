@@ -310,6 +310,11 @@ pub struct OoxmlAxis {
     /// 표시 단위 (`c:dispUnits` 의 `c:builtInUnit`/`c:custUnit`). 예: `hundredMillions` → 1e8.
     /// 한컴은 이 축에 묶인 값(눈금·데이터 레이블)을 이 수로 나눈 값으로 그린다.
     pub display_unit: Option<f64>,
+    /// 값축의 주 눈금 간격(`c:majorUnit`). 표시 단위로 나누기 전의 값이다.
+    pub major_unit: Option<f64>,
+    /// 범주 축 라벨에 직접 지정한 글자 크기와 동아시아 세로쓰기(`c:catAx/c:txPr`).
+    pub label_size_pt: Option<f64>,
+    pub east_asian_vertical: bool,
 }
 
 /// 범례 위치 (`c:legendPos`). C1c #1882 갭③.

@@ -7,10 +7,9 @@
 //! 두 차트 모두 막대가 사라졌다. 값축의 `c:dispUnits/c:builtInUnit val="hundredMillions"` 도
 //! 무시해, 축 최댓값 `500000000` 이 그대로 눈금 라벨로 그려졌다.
 //!
-//! 기준 PDF 는 배포처가 함께 올린 한컴 출력이다(Creator `Hwp 2022 12.0.0.4637`,
-//! Producer `Hancom PDF 1.3.0.550`). 이 저장소에서 다시 출력한 독립 Print 는 아니다.
-//! 기준 PDF 에서 왼쪽 차트는 0~30 축에 막대 2.5/9.2/26.2/10.8, 오른쪽 누적 차트는 0~5 축에
-//! 수입 1.5 · 수출 2.2 · 수출입 5.0 이다.
+//! 한컴 2020 독립 Print와 배포처의 한컴 2022 PDF 모두 왼쪽 차트는 0~30 축(간격 5)에
+//! 막대 2.5/9.2/26.2/10.8, 오른쪽 누적 차트는 0~5 축(간격 0.5)에 수입 1.5 · 수출 2.2 ·
+//! 수출입 5.0이다. 왼쪽에는 범주 두 개가, 오른쪽에는 한 개가 세로쓰기로 남는다.
 //!
 //! 오른쪽 차트의 레이블은 점별 `c:dLbl` 이 `numFmt="0.0_);[빨강](0.0)"`·`showSerName=1`·
 //! 구분자 " " 를 지정하므로 한컴은 "수입 1.5" 처럼 계열 이름과 서식 값을 함께 쓴다. 두 차트
@@ -18,7 +17,7 @@
 //!
 //! - `samples/customs-aeo-chart-numlit/156793437-aeo-formatted-numlit-chart.hwpx`
 //!   (SHA-256 `b183614909dc3ea163674955281f2995a3892bf76990644a29404da3a9847b52`) ↔
-//!   `pdf/customs-aeo-chart-numlit/156793437-aeo-formatted-numlit-chart-2022.pdf` (9쪽).
+//!   `pdf/customs-aeo-chart-numlit/156793437-aeo-formatted-numlit-chart-2020.pdf` (9쪽).
 #![cfg(not(target_arch = "wasm32"))]
 
 use rhwp::DocumentCore;
@@ -79,17 +78,35 @@ fn formatted_numlit_values_and_display_units_draw_scaled_bars() {
         );
     }
     let left_texts = texts(&doc, ids[0]);
-    assert!(
-        left_texts.iter().any(|t| t == "30"),
-        "억 단위 축 0~30: {left_texts:?}"
-    );
+    let tick_labels = |texts: &[String]| {
+        texts
+            .iter()
+            .filter_map(|t| t.parse::<f64>().ok())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(tick_labels(&left_texts), [0., 5., 10., 15., 20., 25., 30.]);
+    let visible: Vec<_> = left_texts
+        .iter()
+        .map(String::as_str)
+        .filter(|t| ["중소(136)", "중견(102)", "대기업(86)", "전체(324)"].contains(t))
+        .collect();
+    assert_eq!(visible, ["중소(136)", "대기업(86)"]);
 
     // 오른쪽 누적 가로 막대: 값축 max=500000000 은 억 단위로 5, 데이터 레이블도 억 단위.
     let right_texts = texts(&doc, ids[1]);
-    assert!(
-        right_texts.iter().any(|t| t == "5"),
-        "억 단위 축 최댓값 5: {right_texts:?}"
+    assert_eq!(
+        tick_labels(&right_texts),
+        [0., 0.5, 1., 1.5, 2., 2.5, 3., 3.5, 4., 4.5, 5.]
     );
+    assert!(!right_texts.iter().any(|t| t == "개별부문"));
+    let vertical: Vec<_> = doc
+        .get_node(ids[1])
+        .unwrap()
+        .descendants()
+        .filter(|n| n.has_tag_name("text") && n.attribute("writing-mode") == Some("vertical-rl"))
+        .filter_map(|n| n.text())
+        .collect();
+    assert_eq!(vertical, ["동시취득"]);
     for t in left_texts.iter().chain(&right_texts) {
         assert!(
             !(t.len() >= 7 && t.bytes().all(|b| b.is_ascii_digit())),
