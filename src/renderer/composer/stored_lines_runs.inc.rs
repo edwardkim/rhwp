@@ -477,6 +477,14 @@ fn try_split_by_char_shapes<S: crate::storage::Storage>(
 
     // TextRun 생성
     let chars: Vec<char> = storage.collect(line_text.chars())?;
+    // 글자 모양 경계가 한자와 IVS 사이에 있어도 줄 나눔과 같은 묶음으로 잰다.
+    // 저장된 CharShapeRef는 보존하고, 표시 run만 선택자 다음에서 바꾼다.
+    for (start, _) in &mut segments {
+        if *start > 0 && crate::renderer::layout::is_ideographic_variation_pair(&chars, *start - 1)
+        {
+            *start += 1;
+        }
+    }
     let mut runs = storage.vec(0)?;
 
     for i in 0..segments.len() {
@@ -748,11 +756,8 @@ pub(crate) fn is_lang_neutral(ch: char) -> bool {
         0x0021..=0x002F | 0x003A..=0x0040 | 0x005B..=0x0060 | 0x007B..=0x007F |
         // Latin-1 Supplement 의 NBSP·소프트 하이픈. 나머지 구두점·기호는 한/글이 영문 슬롯으로
         // 그린다(#8136, `style_resolver::is_latin_slot_symbol`).
-        0x00A0 | 0x00AD |
-        // 이체자 선택자(IVS)는 기저 한자를 수정하는 글자라 앞 글자의 언어를 따른다. 한글
-        // 슬롯(0)으로 갈라지면 `一󠄀` 의 IVS 가 새 run 머리가 되어 기저 한자를 잃는다.
-        0xE0100..=0xE01EF
-    )
+        0x00A0 | 0x00AD
+    ) || crate::renderer::layout::is_ideographic_variation_selector(ch)
 }
 
 /// 문단 내 인라인 컨트롤(표/도형)의 위치를 식별한다.
