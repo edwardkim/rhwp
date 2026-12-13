@@ -526,11 +526,8 @@ impl SkiaLayerRenderer {
     }
 
     pub fn new() -> Self {
-        // [perf] FontMgr::default() + collect_system_families() (시스템 폰트 family 전수
-        // 열거) 는 페이지당 ~8ms 가 드는데, 프로세스(스레드) 내에서 불변이다. 매 렌더마다
-        // 재열거하지 않도록 thread-local 로 1회만 계산하고, 이후 new() 는 캐시를 복제
-        // (FontMgr = refcount bump, families = HashSet clone ~수십 µs) 해 재사용한다.
-        // 폰트 매칭 입력이 동일하므로 렌더 출력은 바이트 단위로 불변이다.
+        // 기본 시스템 family 목록만 프로세스에서 공유한다. Skia 핸들과
+        // PostScript 검색 결과는 기존처럼 스레드마다 초기화한다.
         thread_local! {
             static SKIA_FONT_BASE: (FontMgr, SystemFontFamilies) = {
                 let font_mgr = FontMgr::default();
