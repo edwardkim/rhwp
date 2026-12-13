@@ -93,6 +93,11 @@ pub struct OoxmlChart {
     pub scatter_style: ScatterStyle,
     /// 범례 위치 (`c:legendPos`). 한컴 코퍼스는 전 샘플 `val="r"`. (C1c #1882 갭③)
     pub legend_pos: LegendPos,
+    /// 파싱한 `c:chartSpace` 에 `c:legend` 요소가 없었다. 한컴은 이때 범례를 그리지 않는다
+    /// (`samples/` 의 OOXML 차트 211개 중 `c:legend` 가 없는 것은 관세청 AEO 보도자료의 두
+    /// 차트뿐이고, 한컴 PDF 는 둘 다 범례가 없다). 모델을 직접 구성하는 경로는 기본값
+    /// `false` 로 종전 범례를 유지한다.
+    pub legend_absent: bool,
     /// 3D plot(`bar3DChart`/`pie3DChart`/`line3DChart`) 여부. 축 정책(묶은 0~5
     /// 무헤드룸/누적세로 +1 step — C1c #1882) + 막대 투영 렌더 분기(C2b #2278 v2)에
     /// 사용. 카메라 파라미터는 `view3d` 필드.
@@ -225,6 +230,20 @@ pub enum SeriesMarker {
     Auto,
     /// 명시 심볼 (diamond/square/triangle/x 등 — 코퍼스 밖, 사이클 폴백과 병행)
     Named(String),
+}
+
+/// 점별 데이터 레이블 `c:dLbl`. 지정하지 않은 항목은 계열(`c:dLbls`) 설정을 따른다.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct DataLabelPoint {
+    /// `c:idx` — 계열 안 점 색인.
+    pub index: usize,
+    /// `c:delete val="1"` — 이 점의 레이블을 그리지 않는다.
+    pub deleted: bool,
+    pub show_value: Option<bool>,
+    pub show_series_name: Option<bool>,
+    /// `c:numFmt@formatCode` (`sourceLinked="0"`).
+    pub format_code: Option<String>,
+    pub separator: Option<String>,
 }
 
 /// 선 선언 (`c:spPr > a:ln`) — 플롯 영역·차트 테두리용. [#6624]
@@ -409,6 +428,14 @@ pub struct OoxmlSeries {
     pub data_label_size_pt: Option<f64>,
     /// 계열 데이터 라벨의 `c:dLbls/c:dLblPos@val`.
     pub data_label_position: Option<String>,
+    /// 계열 `c:dLbls/c:numFmt@formatCode` (`sourceLinked="0"`) — 레이블 값 서식.
+    pub data_label_format_code: Option<String>,
+    /// 계열 `c:dLbls/c:showSerName` — 레이블에 계열 이름을 함께 쓴다.
+    pub data_label_show_series_name: bool,
+    /// 계열 `c:dLbls/c:separator` — 이름과 값 사이 구분자.
+    pub data_label_separator: Option<String>,
+    /// 점별 `c:dLbls/c:dLbl` — 해당 점에서 계열 설정을 대신한다.
+    pub data_label_points: Vec<DataLabelPoint>,
     /// 계열 내부 `<c:marker>` 상태 — stock 종가 마커 판별용. (C2a #2277)
     pub marker_symbol: SeriesMarker,
     /// 계열 레벨 `<c:explosion val>` (%) — 쪼개진원형: 전 슬라이스를 중심각

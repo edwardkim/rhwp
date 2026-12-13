@@ -95,6 +95,59 @@ fn test_parse_legend_pos_default_bottom() {
     assert_eq!(c.legend_pos, LegendPos::Bottom);
 }
 
+#[test]
+fn test_parse_legend_element_presence() {
+    // c:legend 가 없는 chartSpace 는 범례 없음으로 기록한다 (한컴은 범례를 그리지 않는다).
+    let absent = parse_chart_xml(titleless_bar_xml("0").as_bytes()).expect("parse OK");
+    assert!(absent.legend_absent);
+    let present = parse_chart_xml(
+        titleless_bar_xml("0")
+            .replace("</c:plotArea>", "</c:plotArea><c:legend/>")
+            .as_bytes(),
+    )
+    .expect("parse OK");
+    assert!(!present.legend_absent);
+    assert!(
+        !OoxmlChart::default().legend_absent,
+        "직접 구성한 모델은 범례 유지"
+    );
+}
+
+#[test]
+fn test_parse_point_data_label_overrides_series() {
+    // 관세청 AEO 보도자료 chart2.xml 의 점별 레이블: 서식·계열 이름·공백 구분자는 idx=1 점에만.
+    let xml = r#"<?xml version="1.0"?><c:chartSpace xmlns:c="x" xmlns:a="y"><c:chart>
+<c:plotArea><c:barChart><c:barDir val="bar"/><c:grouping val="stacked"/><c:ser>
+  <c:tx><c:v>수입</c:v></c:tx>
+  <c:dLbls><c:dLbl><c:idx val="1"/><c:numFmt formatCode="0.0_);[빨강](0.0)" sourceLinked="0"/>
+    <c:dLblPos val="ctr"/><c:showVal val="1"/><c:showSerName val="1"/>
+    <c:separator xml:space="preserve"> </c:separator></c:dLbl>
+    <c:delete val="0"/><c:dLblPos val="ctr"/><c:showVal val="0"/><c:showSerName val="0"/></c:dLbls>
+  <c:val><c:numLit><c:formatCode>General</c:formatCode>
+    <c:pt idx="0"><c:v/></c:pt><c:pt idx="1"><c:v>153,176,344 </c:v></c:pt></c:numLit></c:val>
+</c:ser></c:barChart></c:plotArea></c:chart></c:chartSpace>"#;
+    let c = parse_chart_xml(xml.as_bytes()).expect("parse OK");
+    let ser = &c.series[0];
+    assert_eq!(ser.name, "수입");
+    assert!(
+        !ser.show_values,
+        "점별 showVal 은 계열 전체로 올리지 않는다"
+    );
+    assert!(!ser.data_label_show_series_name);
+    assert_eq!(ser.format_code.as_deref(), Some("General"));
+    assert_eq!(
+        ser.data_label_points,
+        vec![DataLabelPoint {
+            index: 1,
+            deleted: false,
+            show_value: Some(true),
+            show_series_name: Some(true),
+            format_code: Some("0.0_);[빨강](0.0)".into()),
+            separator: Some(" ".into()),
+        }]
+    );
+}
+
 // --- C2b (#2278) v2: view3D / gapWidth / gapDepth 파싱 ---
 
 #[test]
