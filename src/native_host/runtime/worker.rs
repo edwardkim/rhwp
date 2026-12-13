@@ -609,6 +609,12 @@ fn execute(
                 Err(NativeHostError::FeatureDisabled)
             }
         }
+        C::ClearCaches { target } => {
+            let doc = document(owner)?;
+            doc.check(target)?;
+            doc.session().clear_caches();
+            Ok(O::CachesCleared { target })
+        }
         C::SetRasterCacheLimit { target, max_bytes } => {
             let doc = document(owner)?;
             doc.check(target)?;

@@ -1673,7 +1673,7 @@ fn ime_commit_batch_replays_only_the_edited_page_of_seventeen() {
     assert_eq!(replayed, [PAGES / 2]);
     // Rebuild every tree and raster from the edited document.
     session.clear_caches();
-    session.document().clear_render_caches();
+    assert_eq!(session.region_cache_stats().retained_bytes, 0);
     for (page, tile) in tiles.iter().enumerate() {
         let full = session.render_page(page as u32, scale).unwrap();
         assert!(full.pixels == *tile, "stale tile on page {page}");

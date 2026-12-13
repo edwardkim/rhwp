@@ -209,6 +209,7 @@ def edit_and_save_contract(host, handle, other):
 def run(host, expected_native_skia):
     caps = accepted(host.call("capabilities"))
     require(caps["abiVersion"] == 1, "expected native ABI v1")
+    require(caps["workerClearCaches"] is True, "worker cache release not advertised")
     require(caps["pageSizes"] is True and caps["maxPageSizes"] == 256,
             "missing bounded page geometry query")
     require(caps["nativeSkia"] is expected_native_skia,

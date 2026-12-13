@@ -163,6 +163,12 @@ state handoff는 [QPainter](https://doc.qt.io/qt-6/qpainter.html#beginNativePain
 
 - 여러 쪽을 세로로 표시한다. 참조 UI는 최대 512쪽을 읽는다. P58 view 계약이 zoom·DPR·scroll·좌표
   변환을 담당한다. wheel은 스크롤, Ctrl+wheel은 포인터 기준 확대·축소다.
+- 메모리 압박 때 `rhwp_session_capabilities()`의 `workerClearCaches`가 참이면
+  worker에 `{"op":"clearCaches","target":{"documentId":7,"revision":1}}`을 보낼 수 있다.
+  성공 응답은 `kind`가 `cachesCleared`이고 같은 `target`을 돌려준다. 동기 세션의
+  `clearCaches`는 기존대로 `target`을 생략한다. 쪽 트리·레이어·JSON·셀 조판과
+  세션의 CPU 래스터·Skia 캐시를 비운다. 문서와 선택, 편집 이력, revision은 유지한다.
+  보유 중인 프레임·스냅샷과 별도 GPU 프레젠터의 타일은 각 소유자가 해제한다.
 - 화면에 보이는 타일만 페이지별로 순서대로 렌더한다. 유효한 native frame은 복사·release 후
   `Format_RGBA8888_Premultiplied` QImage로 다시 소유한다. 이전 revision/font generation/view의
   결과는 표시하지 않는다. GUI에서 레이아웃을 재계산하지 않는다.
