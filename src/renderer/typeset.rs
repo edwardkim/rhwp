@@ -6365,6 +6365,42 @@ impl TypesetEngine {
             let hangul_flowed_beside_table = is_wrap_around_table
                 && table_total_height > 1.0
                 && stored_host_line_px.is_some_and(|lh| lh < table_total_height * 0.25);
+            // 어울림 표 host 의 저장 줄이 표 바깥 상자 아래끝 이후에서 시작하면 한/글은 표 옆에
+            // 글을 흘리지 않았다 — host 줄이 표 아래로 밀렸다(156454300 1쪽 문단 2: 앞 문단 끝
+            // 108 + 바깥 위 283 + 표 14106 + 바깥 아래 283 = 14780 = host 저장 줄). 띠를 열지
+            // 않고 흐름을 앞 문단 끝에서 host 저장 줄까지의 저장 거리만큼 전진한다.
+            // 반환값은 (앞 문단 끝 → host 줄 위끝 거리, host 줄 전진) HU.
+            let host_line_below_square_frame_hu = (hangul_flowed_beside_table
+                && table.common.vert_rel_to == crate::model::shape::VertRelTo::Para
+                && !para.stored_text_partition_is_dirty()
+                && !para.cell_format_vpos_dirty)
+                .then(|| {
+                    let host = para.line_segs.first().filter(|line| {
+                        line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY
+                            == 0
+                    })?;
+                    let top = st.prev_para_stored_end_vpos?;
+                    let host_vpos = i64::from(host.vertical_pos);
+                    let top = i64::from(top);
+                    if top > host_vpos {
+                        return None;
+                    }
+                    let frame_bottom = top
+                        + i64::from(crate::renderer::px_to_hwpunit(fmt.spacing_before, self.dpi))
+                        + i64::from(crate::renderer::float_placement::signed_hwpunit(
+                            table.common.vertical_offset,
+                        ))
+                        + i64::from(table.outer_margin_top)
+                        + i64::from(table.common.height.min(i32::MAX as u32))
+                        + i64::from(table.outer_margin_bottom);
+                    (host_vpos + 2 >= frame_bottom).then(|| {
+                        (
+                            (host_vpos - top) as i32,
+                            host.line_height.saturating_add(host.line_spacing).max(0),
+                        )
+                    })
+                })
+                .flatten();
             // [#4533 HWP3] 비-tac TopAndBottom float 인데 저장 사다리가 표를
             // 예약하지 않은 서식 문서(하동군 21918361: host lh 13.3px·다음 문단
             // 델타 21.3px vs 표 730px — 표·텍스트 겹침이 한글의 정본인데
@@ -6484,6 +6520,35 @@ impl TypesetEngine {
                 band_host_line_starts_successor = below_band;
             } else if hwp3_topbottom_no_reserve {
                 st.advance_flow_by(pre_height + stored_host_line_px.unwrap_or(0.0));
+            } else if let Some((host_line_top_hu, host_advance_hu)) =
+                host_line_below_square_frame_hu
+            {
+                // 표는 문단 위끝에서 앞 간격·세로 오프셋·바깥 위 여백만큼 아래에 놓인다.
+                // 배치가 흐름 커서(앞 빈 줄 상자 아래끝)가 아니라 이 상자를 쓰도록 확정한다.
+                let para_top = st.current_height;
+                let table_top = para_top
+                    + fmt.spacing_before
+                    + hwpunit_to_px(
+                        crate::renderer::float_placement::signed_hwpunit(
+                            table.common.vertical_offset,
+                        ) + i32::from(table.outer_margin_top),
+                        self.dpi,
+                    );
+                let host_line_top = para_top + hwpunit_to_px(host_line_top_hu, self.dpi);
+                st.record_paragraph_float_placement(
+                    (para_idx, ctrl_idx),
+                    crate::renderer::float_placement::ParagraphFloatPlacement {
+                        flow: crate::renderer::float_placement::ParagraphFloatFlow::Exclusion,
+                        anchor_y: para_top,
+                        stored_host_origin: None,
+                        stored_successor_line_origin: None,
+                        table_left: None,
+                        table_top,
+                        occupied_bottom: host_line_top,
+                    },
+                );
+                st.align_flow_to(host_line_top);
+                st.advance_flow_by(hwpunit_to_px(host_advance_hu, self.dpi));
             } else if hangul_flowed_beside_table {
                 let band_top = st.current_height + pre_height;
                 st.align_flow_to(band_top + stored_host_line_px.unwrap_or(0.0));
