@@ -52,9 +52,15 @@ fn sample_bytes() -> Vec<u8> {
 }
 
 /// 선택자 앞에 기저 한자 `一` 를 넣은 사본.
-fn with_hanja_base(bytes: &[u8]) -> Vec<u8> {
+fn with_hanja_base(bytes: &[u8], separate_style: bool) -> Vec<u8> {
     const SECTION: &str = "Contents/section0.xml";
-    const ORPHAN: &str = "<hp:t>\u{E0100}</hp:t>";
+    const ORPHAN: &str = "<hp:run charPrIDRef=\"51\"><hp:t>\u{E0100}</hp:t></hp:run>";
+    // 두 글자 모양은 모두 바탕체 14pt이다. 49는 보통, 51은 진하게다.
+    let replacement = if separate_style {
+        format!("<hp:run charPrIDRef=\"49\"><hp:t>一</hp:t></hp:run>{ORPHAN}")
+    } else {
+        ORPHAN.replace("<hp:t>", "<hp:t>一")
+    };
     let mut source = zip::ZipArchive::new(Cursor::new(bytes)).expect("HWPX zip");
     let mut output = zip::ZipWriter::new(Cursor::new(Vec::new()));
     for index in 0..source.len() {
@@ -67,7 +73,7 @@ fn with_hanja_base(bytes: &[u8]) -> Vec<u8> {
                 .start_file(SECTION, zip::write::SimpleFileOptions::default())
                 .expect("section0.xml 쓰기");
             output
-                .write_all(xml.replace(ORPHAN, "<hp:t>一\u{E0100}</hp:t>").as_bytes())
+                .write_all(xml.replace(ORPHAN, &replacement).as_bytes())
                 .expect("section0.xml 쓰기");
         } else {
             output.raw_copy_file(entry).expect("항목 복사");
@@ -124,7 +130,17 @@ fn orphan_ivs_advances_one_em_so_first_line_meets_hanging_indent() {
 
 #[test]
 fn ivs_after_hanja_keeps_its_previous_advance() {
-    let core = DocumentCore::from_bytes(&with_hanja_base(&sample_bytes())).expect("사본 배치");
+    assert_hanja_advance(false);
+}
+
+#[test]
+fn ivs_after_hanja_across_char_shape_boundary_keeps_its_previous_advance() {
+    assert_hanja_advance(true);
+}
+
+fn assert_hanja_advance(separate_style: bool) {
+    let core = DocumentCore::from_bytes(&with_hanja_base(&sample_bytes(), separate_style))
+        .expect("사본 배치");
     let svg = core.render_page_svg_native(2).expect("3쪽 SVG");
     let glyphs = glyphs(&svg);
 

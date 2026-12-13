@@ -1230,16 +1230,7 @@ fn try_measure_token_chars<S: crate::renderer::style_resolver::storage::Storage>
 /// 한자 뒤의 이체자 선택자(IVS)도 기저 한자와 한 묶음으로 잰다. 따로 재면 IVS가
 /// 기저 한자 없는 홀로 놓인 IVS(1em)로 측정되어 배치(0.5em)와 어긋난다.
 fn hangul_jamo_cluster_end(chars: &[char], start: usize) -> usize {
-    use crate::renderer::layout::{
-        is_ideographic_variation_base, is_ideographic_variation_selector,
-    };
-    if chars
-        .get(start)
-        .is_some_and(|&c| is_ideographic_variation_base(c))
-        && chars
-            .get(start + 1)
-            .is_some_and(|&c| is_ideographic_variation_selector(c))
-    {
+    if crate::renderer::layout::is_ideographic_variation_pair(chars, start) {
         return start + 2;
     }
     let is_choseong =
