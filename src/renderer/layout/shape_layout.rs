@@ -3330,8 +3330,8 @@ impl LayoutEngine {
                                     let eq_node = RenderNode::new(
                                         tree.next_id(),
                                         RenderNodeType::Equation(EquationNode {
-                                            svg_content,
-                                            layout_box,
+                                            svg_content: svg_content.into(),
+                                            layout_box: std::sync::Arc::new(layout_box),
                                             color_str,
                                             color: 0,
                                             script,

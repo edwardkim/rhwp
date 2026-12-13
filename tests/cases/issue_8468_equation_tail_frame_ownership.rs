@@ -102,7 +102,7 @@ fn implicit_formula(script: &str, font_size: u32) -> rhwp::renderer::equation::l
     use rhwp::model::control::Control;
     fn find(node: &RenderNode) -> Option<rhwp::renderer::equation::layout::LayoutBox> {
         if let RenderNodeType::Equation(value) = &node.node_type {
-            return Some(value.layout_box.clone());
+            return Some((*value.layout_box).clone());
         }
         node.children.iter().find_map(find)
     }

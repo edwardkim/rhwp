@@ -1271,7 +1271,7 @@ impl SvgRenderer {
                         ),
                     )
                 } else {
-                    std::borrow::Cow::Borrowed(eq.svg_content.as_str())
+                    std::borrow::Cow::Borrowed(&*eq.svg_content)
                 };
                 self.output.push_str(&equation_svg);
                 self.output.push_str("</g>\n");

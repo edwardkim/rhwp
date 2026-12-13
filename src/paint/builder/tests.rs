@@ -891,8 +891,8 @@ fn text_run(text: &str) -> TextRunNode {
 
 fn equation_node() -> EquationNode {
     EquationNode {
-        svg_content: "<text>x</text>".to_string(),
-        layout_box: LayoutBox {
+        svg_content: "<text>x</text>".into(),
+        layout_box: std::sync::Arc::new(LayoutBox {
             font_size: 12.0,
             x: 0.0,
             y: 0.0,
@@ -900,7 +900,7 @@ fn equation_node() -> EquationNode {
             height: 12.0,
             baseline: 10.0,
             kind: LayoutKind::Text("x".to_string()),
-        },
+        }),
         color_str: "#000000".to_string(),
         color: 0x00000000,
         font_size: 12.0,

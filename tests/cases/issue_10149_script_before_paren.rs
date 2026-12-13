@@ -31,7 +31,7 @@ fn layout_of(script: &str) -> LayoutBox {
     let tree = doc.build_page_render_tree(0).unwrap();
     fn find(node: &RenderNode) -> Option<LayoutBox> {
         if let RenderNodeType::Equation(equation) = &node.node_type {
-            return Some(equation.layout_box.clone());
+            return Some((*equation.layout_box).clone());
         }
         node.children.iter().find_map(find)
     }

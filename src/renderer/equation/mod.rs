@@ -101,7 +101,7 @@ pub(crate) fn uses_original_hft_glyphs(layout: &layout::LayoutBox) -> bool {
 pub(crate) fn publish_original_hft_print_line(
     equation: &mut crate::renderer::render_tree::EquationNode,
 ) {
-    let value = &mut equation.layout_box;
+    let value = std::sync::Arc::make_mut(&mut equation.layout_box);
     let fs = value.font_size;
     if legacy_glyphs::is_line(value, fs) {
         if let Some((height, _)) = layout::legacy_logical_frame(value, fs) {
@@ -111,7 +111,8 @@ pub(crate) fn publish_original_hft_print_line(
             // Native/Canvas가 읽는 layout과 SVG/PDF가 읽는 표시 조각을
             // 같은 원점에서 함께 발행한다. 캐시된 이전 SVG를 남기지 않는다.
             equation.svg_content =
-                svg_render::render_equation_svg(value, &equation.color_str, equation.font_size);
+                svg_render::render_equation_svg(value, &equation.color_str, equation.font_size)
+                    .into();
         }
     }
 }
@@ -485,11 +486,14 @@ pub(crate) fn inline_baseline_px(
 }
 
 /// 수식 노드가 소비하는 paint 조각. 측정 재생과 실제 paint가 같은 값을 공유한다.
+///
+/// [#10177] 배치 상자와 SVG 조각은 크고 배치가 고치지 않는다. 캐시에서 꺼낼 때도, 노드를
+/// 복제할 때도 복제하지 않도록 나눠 쓴다.
 #[derive(Debug, Clone)]
 pub(crate) struct PaintParts {
-    pub(crate) layout_box: layout::LayoutBox,
+    pub(crate) layout_box: std::sync::Arc<layout::LayoutBox>,
     pub(crate) color_str: String,
-    pub(crate) svg_content: String,
+    pub(crate) svg_content: std::sync::Arc<str>,
 }
 
 /// 문서 스크립트를 paint 원점까지 배치한 상자와 SVG 조각으로 만든다.
@@ -507,9 +511,9 @@ fn compute_paint_parts(equation: &crate::model::control::Equation, dpi: f64) -> 
         super::hwpunit_to_px(equation.font_size as i32, dpi),
     );
     PaintParts {
-        layout_box,
+        layout_box: std::sync::Arc::new(layout_box),
         color_str,
-        svg_content,
+        svg_content: svg_content.into(),
     }
 }
 
