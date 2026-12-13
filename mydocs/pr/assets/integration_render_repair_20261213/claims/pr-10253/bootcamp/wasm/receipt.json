@@ -1,0 +1,23 @@
+{
+  "pr": 10253,
+  "case": "bootcamp",
+  "backend": "wasm",
+  "head": "4459c8b62a5f4aae6cf3a7a91b1709bcb2c1bf55",
+  "pages": 8,
+  "minimum": 99.99335,
+  "tsv_sha256": "e6f16ea54e4d51c72435b10453cb427b302548dc0384d28d878e273eb2b04f7a",
+  "input_sha256": "9209ccb65e062f62f67967f1b92748380c02a0cdd6d5d5653032ac16d8efc8c1",
+  "pdf_sha256": "7aa9ab3e753b2447abb1d9c758aef5dea8a0a0f55e1e56155322d77bb171406d",
+  "visual_evidence": [
+    {
+      "page": 8,
+      "raw_score": 99.99335,
+      "files": {
+        "overlay-008.png": "fd62daee47c74730f576e85411ca2bfc4244edbfa4d7647a9860e01227efb7b4",
+        "pdf-008.png": "98f4c59b1ae56a985556c9c500301bfa2244d3153ec7a716783f685b6cb503d1",
+        "raw-008.png": "8e3a7a690b1c169fe129766df97ecbc8dc326294ef02d27b89588a695abfb330",
+        "review-008.png": "ccb700b2a0fcf4864ac214eaa0c7f2ef486d52bb6c3262b516c98706a0bc5c71"
+      }
+    }
+  ]
+}
