@@ -4249,6 +4249,9 @@ pub struct LayoutEngine {
     /// `DocumentCore` 는 `Send` 여야 한다(native 소비자가 스레드 경계 너머로 소유).
     /// [#3386] 선언 행높이 신뢰를 켤지. 조각 렌더 경로에서만 잠시 끈다.
     declared_trust_allowed: std::cell::Cell<bool>,
+    /// A cursor probe may fill units before a page has set up its layout.
+    /// Never carry mixed page or compatibility contexts across a pagination.
+    cell_context_changed: std::cell::Cell<bool>,
     cell_units_cache: std::cell::RefCell<
         std::collections::HashMap<usize, std::sync::Arc<Vec<table_layout::CellUnit>>>,
     >,
@@ -4461,6 +4464,7 @@ impl LayoutEngine {
             item_flow_snap_context: std::cell::Cell::new(None),
             hwpx_page_preview: std::cell::RefCell::new(None),
             declared_trust_allowed: std::cell::Cell::new(true),
+            cell_context_changed: std::cell::Cell::new(false),
             cell_units_cache: std::cell::RefCell::new(std::collections::HashMap::new()),
             nested_table_ptrs: std::cell::RefCell::new(std::collections::HashSet::new()),
             stored_frame_row_plans: std::cell::RefCell::new(std::collections::HashMap::new()),
@@ -4480,6 +4484,7 @@ impl LayoutEngine {
     /// [Task #1949] 셀 단위 레이아웃 캐시를 비운다. 문서 재조판 등 IR 이 바뀌는
     /// 경계에서 호출해 포인터 키 재사용으로 인한 오재사용을 방지한다.
     pub fn clear_layout_caches(&self) {
+        self.cell_context_changed.set(false);
         self.cell_units_cache.borrow_mut().clear();
         self.nested_table_ptrs.borrow_mut().clear();
         self.stored_frame_row_plans.borrow_mut().clear();
@@ -4488,6 +4493,62 @@ impl LayoutEngine {
         self.table_row_index_cache.clear();
         self.cursor_probe_block_cache.borrow_mut().clear();
         self.single_line_overflow_cache.clear();
+    }
+
+    pub(crate) fn can_retain_cell_units(
+        &self,
+        profile: crate::model::provenance::LayoutCompatibilityProfile,
+        mut body_heights: impl Iterator<Item = f64>,
+    ) -> bool {
+        let height = self.current_body_area.get().3;
+        !self.cell_context_changed.get()
+            && !self.cell_units_cache.borrow().is_empty()
+            && self.profile.get() == profile
+            && height > 0.0
+            && body_heights.all(|h| h == height)
+    }
+
+    /// Reuse only the units of live, top-level body cells. The owner predicate
+    /// and direct nested-table marks are filled alongside the units on a miss.
+    /// Row plans, temporary pointers and all other layout state are discarded.
+    pub(crate) fn retain_stable_cell_units<'a>(
+        &self,
+        tables: impl Iterator<Item = &'a crate::model::table::Table>,
+    ) {
+        let mut prior = self.cell_units_cache.take();
+        let flags = self.table_nested_text_flag_cache.take();
+        let nested = self.nested_table_ptrs.take();
+        self.clear_layout_caches();
+        let mut units = self.cell_units_cache.borrow_mut();
+        let mut stable_flags = self.table_nested_text_flag_cache.borrow_mut();
+        let mut stable_nested = self.nested_table_ptrs.borrow_mut();
+        for table in tables {
+            if prior.is_empty() {
+                break;
+            }
+            let owner = std::ptr::from_ref(table) as usize;
+            let Some(&flag) = flags.get(&owner) else {
+                continue;
+            };
+            for cell in &table.cells {
+                let key = std::ptr::from_ref(cell) as usize;
+                let Some(cached) = prior.remove(&key) else {
+                    continue;
+                };
+                units.insert(key, cached);
+                stable_flags.insert(owner, flag);
+                if !nested.is_empty() {
+                    for control in cell.paragraphs.iter().flat_map(|p| &p.controls) {
+                        if let Control::Table(inner) = control {
+                            let key = std::ptr::from_ref(inner.as_ref()) as usize;
+                            if nested.contains(&key) {
+                                stable_nested.insert(key);
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 
     /// 반환한 guard가 표 borrow와 행 색인을 함께 소유한다.
@@ -5145,6 +5206,9 @@ impl LayoutEngine {
         &self,
         profile: crate::model::provenance::LayoutCompatibilityProfile,
     ) {
+        if self.profile.get() != profile && !self.cell_units_cache.borrow().is_empty() {
+            self.cell_context_changed.set(true);
+        }
         self.profile.set(profile);
         self.use_hwp3_origin_flow_spacing_before
             .set(profile.hwp3_layout());
@@ -8447,6 +8511,10 @@ impl LayoutEngine {
         self.current_paper_origin_x.set(0.0);
         self.current_page_height.set(layout.page_height);
         let ba = &layout.body_area;
+        if self.current_body_area.get().3 != ba.height && !self.cell_units_cache.borrow().is_empty()
+        {
+            self.cell_context_changed.set(true);
+        }
         self.current_body_area
             .set((ba.x, ba.y, ba.width, ba.height));
     }

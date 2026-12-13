@@ -109,6 +109,7 @@ impl DocumentCore {
                     let Ok(()) = self.paginate_viewport_pass_with_storage(
                         &empty_breaks,
                         Some((&mut layout, budget)),
+                        0,
                         &crate::storage::Unbounded,
                     );
                     if layout.section == sec_count {

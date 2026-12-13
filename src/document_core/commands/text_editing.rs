@@ -2733,7 +2733,7 @@ impl DocumentCore {
             self.invalidate_page_tree_cache_from(0);
         }
         if paginate_immediately {
-            self.paginate_if_needed();
+            self.paginate_after_cell_text_edit(section_idx);
         }
 
         self.event_log.push(DocumentEvent::CellTextChanged {
@@ -3101,7 +3101,7 @@ impl DocumentCore {
             self.invalidate_page_tree_cache_from(0);
         }
         if paginate_immediately {
-            self.paginate_if_needed();
+            self.paginate_after_cell_text_edit(section_idx);
         }
 
         self.event_log.push(DocumentEvent::CellTextChanged {
