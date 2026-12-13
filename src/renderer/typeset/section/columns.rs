@@ -34,6 +34,24 @@ impl TypesetEngine {
                     })
                     .map(|(_, bounds)| bounds.content_bottom)
                     .fold(0.0, f64::max),
+                crate::renderer::InlineHeadingBoundary::StackedColumns => {
+                    let zone_offset = st.current_zone_y_offset;
+                    let earlier = st.pages.last().into_iter().flat_map(|page| {
+                        page.column_contents
+                            .iter()
+                            .filter(move |column| (column.zone_y_offset - zone_offset).abs() < 0.1)
+                            .flat_map(|column| column.items.iter())
+                    });
+                    let bottom = hwpunit_to_px(
+                        crate::renderer::stored_zone_line_bottom_hu(
+                            earlier.chain(st.current_items.iter()),
+                            paragraphs,
+                        )?,
+                        self.dpi,
+                    );
+                    // 쪽 누적 좌표처럼 이 쪽의 남은 본문을 넘는 사다리는 구역 높이가 아니다.
+                    (bottom <= st.base_available_height() - zone_offset).then_some(bottom)?
+                }
             };
             Some((bottom, hwpunit_to_px(gap, self.dpi)))
         })
