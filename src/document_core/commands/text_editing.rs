@@ -852,7 +852,7 @@ fn next_picture_band_column(
 impl DocumentCore {
     /// Return the completed Picture band which currently owns a body
     /// paragraph, together with the host's physical column width.
-    fn picture_band_owning_body_paragraph(
+    pub(crate) fn picture_band_owning_body_paragraph(
         &self,
         section_idx: usize,
         para_idx: usize,

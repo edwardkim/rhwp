@@ -4658,9 +4658,24 @@ impl DocumentCore {
             .position(|snapshot| snapshot.id == id)
             .ok_or_else(|| HwpError::RenderError(format!("스냅샷 {} 없음", id)))?;
         let snapshot = &self.snapshot_store[idx];
+        if snapshot.document.sections.len() != self.document.sections.len()
+            || !self.can_restore_text_sections(sections)
+        {
+            self.restore_snapshot_native(id)?;
+            return Ok(());
+        }
+        let snapshot = snapshot.clone();
+        self.document = snapshot.document;
+        self.loaded_unreferenced_bin_data = snapshot.loaded_unreferenced_bin_data;
+        self.restore_text_reflowed_tables_from_snapshot(&snapshot.text_reflowed_tables);
+        self.rebuild_restored_text_sections(sections);
+        Ok(())
+    }
+
+    /// Both whole-document and range history must refresh embedded font slots
+    /// when their text changes. Callers also verify the section structure.
+    pub(crate) fn can_restore_text_sections(&self, sections: &[usize]) -> bool {
         let section_count = self.document.sections.len();
-        // Embedded exact-font slots depend on the document text, so their
-        // registry needs the complete rebuild as well.
         let embedded_fonts = self
             .document
             .doc_info
@@ -4674,20 +4689,14 @@ impl DocumentCore {
                         .as_ref()
                         .is_some_and(|font| font.is_embedded)
             });
-        if self.batch_mode
-            || embedded_fonts
-            || snapshot.document.sections.len() != section_count
-            || sections.iter().any(|&section| section >= section_count)
-            || self.composed.len() != section_count
-            || self.dirty_sections.len() != section_count
-        {
-            self.restore_snapshot_native(id)?;
-            return Ok(());
-        }
-        let snapshot = snapshot.clone();
-        self.document = snapshot.document;
-        self.loaded_unreferenced_bin_data = snapshot.loaded_unreferenced_bin_data;
-        self.restore_text_reflowed_tables_from_snapshot(&snapshot.text_reflowed_tables);
+        !self.batch_mode
+            && !embedded_fonts
+            && sections.iter().all(|&section| section < section_count)
+            && self.composed.len() == section_count
+            && self.dirty_sections.len() == section_count
+    }
+
+    pub(crate) fn rebuild_restored_text_sections(&mut self, sections: &[usize]) {
         self.pending_cell_format_vpos = false;
         crate::renderer::equation::document_alignment::prepare(&mut self.document);
         for &section in sections {
@@ -4707,7 +4716,6 @@ impl DocumentCore {
         self.overflow_links_cache.borrow_mut().clear();
         self.paginate();
         self.sync_loaded_frame_text_balance();
-        Ok(())
     }
 
     pub(crate) fn snapshot_count(&self) -> usize {
