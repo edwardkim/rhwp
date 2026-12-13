@@ -79,8 +79,7 @@ fn customs_aeo_page_seven_keeps_all_rows_and_text_inside_the_body() {
             "{row}행 높이"
         );
 
-        let mut text = String::new();
-        let mut line_count = 0;
+        let mut actual = Vec::new();
         for line in node
             .children
             .iter()
@@ -90,25 +89,42 @@ fn customs_aeo_page_seven_keeps_all_rows_and_text_inside_the_body() {
                 line.bbox.y >= node.bbox.y && bottom(line) <= bottom(node),
                 "칸 ({row}, {col}) 글줄 침범"
             );
-            line_count += 1;
+            let mut text = String::new();
             for child in &line.children {
                 if let RenderNodeType::TextRun(run) = &child.node_type {
                     text.push_str(&run.text);
                 }
             }
+            actual.push(text);
         }
-        let expected: String = source_cell
-            .paragraphs
-            .iter()
-            .map(|p| p.text.as_str())
-            .collect();
-        let stored_lines = source_cell
-            .paragraphs
-            .iter()
-            .map(|p| p.line_segs.len())
-            .sum::<usize>();
-        assert_eq!(line_count, stored_lines, "칸 ({row}, {col}) 줄 수");
-        assert_eq!(text, expected, "칸 ({row}, {col}) 글자 누락·중복·순서");
+
+        // 강제 줄바꿈은 TextRun에 출력되는 문자가 아니라 두 TextLine의 경계다.
+        // 원본의 줄별 문자열과 비교해 글자뿐 아니라 줄의 소유와 순서도 검사한다.
+        let mut expected = Vec::new();
+        for para in &source_cell.paragraphs {
+            let chars: Vec<_> = para.text.chars().collect();
+            let mut start = 0;
+            for i in 0..para.line_segs.len() {
+                let end = if i + 1 == para.line_segs.len() {
+                    chars.len()
+                } else {
+                    para.utf16_pos_to_char_idx(para.line_seg_text_start(i + 1))
+                };
+                let line = &chars[start..end];
+                expected.push(
+                    line.strip_suffix(&['\n'])
+                        .unwrap_or(line)
+                        .iter()
+                        .collect::<String>(),
+                );
+                start = end;
+            }
+            assert_eq!(start, chars.len(), "원본 칸 ({row}, {col})의 저장 줄 범위");
+        }
+        assert_eq!(
+            actual, expected,
+            "칸 ({row}, {col}) 줄별 글자 누락·중복·순서"
+        );
     }
     assert_eq!(seen.len(), 30);
 }
