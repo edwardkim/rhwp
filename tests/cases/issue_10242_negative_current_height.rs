@@ -1,5 +1,10 @@
 //! 관계형·고정형 — [#10242] 음수로 저장된 개체 요소 현재 높이(세로 뒤집힘)와 부동 도형의 표시 높이. 쪽수는 고정형.
-//! 주석 갱신: 측정값 TBD
+//! 주석 갱신: 2026-12-13 09:05 KST. 측정: 2026-12-13 08:15~08:18 KST, head aaac65fb0f, `scripts/visual_sweep.py`
+//! `silhouette_raw_match_percent`(색상 경계 보정 전 2px 내용 실루엣) 96 DPI, Native(release-test·native-skia)와 fresh WASM.
+//!   울산 39쪽(Print 39쪽): 1쪽 Native 100.00 / WASM 100.00, 9쪽 100.00 / 100.00, 전쪽 최저 Native 99.88 / WASM 99.91.
+//!   30098 15쪽(Print 15쪽, 회전 반례): 6쪽 99.99 / 99.99, 전쪽 최저 Native 99.72 / WASM 99.87.
+//!   편람 HWPX 8쪽(글상자 반례): 100.00 / 100.00.
+//!   증거: `mydocs/pr/assets/issue_10242/{native,wasm}/*_silhouette.tsv` 와 같은 폴더의 review·overlay PNG.
 //!
 //! 원본 `samples/issue10242/ulsan_edu_service_charter.hwp`(HWP 5.0, 한/글 2022 12.0.0.3650 저장, 39쪽,
 //! 울산광역시교육청 공개 문서)와 같은 원본의 한/글 2020 Print `pdf/issue10242/ulsan_edu_service_charter-hancom2020.pdf`.
