@@ -324,10 +324,15 @@ pub(crate) struct SkiaTileReplay<'a> {
 /// Contains no session, font-provider callbacks or mutable replay state.
 pub(crate) struct SkiaPagePicture {
     picture: Picture,
+    bytes: usize,
     clear: Color,
 }
 
 impl SkiaPagePicture {
+    pub(crate) fn estimated_bytes(&self) -> usize {
+        self.bytes
+    }
+
     pub(crate) fn rasterize(&self, bounds: SkiaTileBounds) -> LayerRenderResult<PreparedSkiaTile> {
         bounds.paint(self.clear, |canvas| {
             self.picture.playback(canvas);
@@ -339,14 +344,24 @@ impl SkiaPagePicture {
 impl SkiaTileReplay<'_> {
     /// Record in scaled page pixels. Only an integral translation is applied
     /// at playback. The surface bounds clip each expanded tile independently.
-    pub(crate) fn record(&self, plan: SkiaTilePlan) -> LayerRenderResult<SkiaPagePicture> {
+    pub(crate) fn record(
+        &self,
+        plan: SkiaTilePlan,
+        resource_limit: usize,
+    ) -> LayerRenderResult<Option<SkiaPagePicture>> {
+        let scale = self.options.scale as f32;
+        let resources = super::cache::picture_resource_bytes(self.tree, scale);
+        // Preserve viewport culling on large embedded images. Recording those
+        // would eagerly decode even resources outside the requested tiles.
+        if resources > resource_limit {
+            return Ok(None);
+        }
         let bounds = Rect::from_wh(
             plan.region.page_width() as f32,
             plan.region.page_height() as f32,
         );
         let mut recorder = PictureRecorder::new();
         let canvas = recorder.begin_recording(bounds, true);
-        let scale = self.options.scale as f32;
         if scale != 1.0 {
             canvas.scale((scale, scale));
         }
@@ -355,10 +370,14 @@ impl SkiaTileReplay<'_> {
         let picture = recorder
             .finish_recording_as_picture(None)
             .ok_or_else(|| HwpError::RenderError("Skia page picture recording failed".into()))?;
-        Ok(SkiaPagePicture {
+        Ok(Some(SkiaPagePicture {
+            bytes: picture
+                .approximate_bytes_used()
+                .saturating_add(resources)
+                .saturating_add(std::mem::size_of::<SkiaPagePicture>()),
             picture,
             clear: clear_color(self.options),
-        })
+        }))
     }
 
     pub(crate) fn rasterize(&self, bounds: SkiaTileBounds) -> LayerRenderResult<PreparedSkiaTile> {

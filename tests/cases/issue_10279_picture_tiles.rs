@@ -36,3 +36,43 @@ fn four_cold_tiles_use_one_tree_replay_and_warm_tiles_use_none() {
     assert_eq!(warm.tile_tree_replays, cold.tile_tree_replays);
     assert_eq!(warm.tile_replays, cold.tile_replays);
 }
+
+#[test]
+fn neighboring_requests_reuse_the_recording_until_clear_or_pressure() {
+    let session = sample();
+    let small = RasterRegion {
+        width: 10.,
+        height: 10.,
+        ..window()
+    };
+    session.render_tiled_region(0, small, 1.).unwrap();
+    let first = session.region_cache_stats();
+    assert_eq!(first.tile_tree_replays, 1);
+    assert!(first.picture_retained_bytes > 0);
+    session
+        .render_tiled_region(0, RasterRegion { x: 600., ..small }, 1.)
+        .unwrap();
+    let next = session.region_cache_stats();
+    assert_eq!(
+        (next.picture_hits, next.tile_tree_replays, next.tile_replays),
+        (1, 1, 2)
+    );
+    assert!(
+        next.retained_bytes + next.picture_retained_bytes
+            <= rhwp::native_host::region_cache::DEFAULT_REGION_CACHE_BYTES
+    );
+    session.clear_caches();
+    assert_eq!(session.region_cache_stats().picture_retained_bytes, 0);
+    session
+        .set_region_cache_limit(first.retained_bytes)
+        .unwrap();
+    session.render_tiled_region(0, small, 1.).unwrap();
+    let limited = session.region_cache_stats();
+    assert_eq!(limited.picture_retained_bytes, 0);
+    assert_eq!(limited.tile_entries, 1);
+    session.set_region_cache_limit(0).unwrap();
+    session.render_tiled_region(0, window(), 1.).unwrap();
+    let off = session.region_cache_stats();
+    assert_eq!((off.retained_bytes, off.picture_retained_bytes), (0, 0));
+    assert_eq!(off.tile_tree_replays, limited.tile_tree_replays + 1);
+}

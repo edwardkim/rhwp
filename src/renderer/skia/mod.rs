@@ -52,4 +52,4 @@ pub use renderer::{
 
 pub use surface::SkiaSurfaceRenderOptions;
 pub use tiled_region::SkiaTilePlan;
-pub(crate) use tiled_region::{PreparedSkiaTile, SkiaTileBounds};
+pub(crate) use tiled_region::{PreparedSkiaTile, SkiaPagePicture, SkiaTileBounds};
