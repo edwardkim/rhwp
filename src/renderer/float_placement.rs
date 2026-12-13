@@ -781,12 +781,26 @@ pub(crate) fn stored_plain_object_row_frame_heights(table: &Table) -> Option<Vec
             table.cells.as_slice(),
             [cell] if cell.vertical_align == crate::model::table::VerticalAlign::Center
         );
+    // 문단 위끝에서 본문을 따라가는 어울림 표도 앞 행의 원점을 유지한다.
+    // 절대 크기의 단순 다행 표만 대상으로 삼는다. 상대 크기나 캡션이 있으면
+    // 개체 높이만으로 셀 영역의 아래끝을 결정할 수 없다.
+    let plain_square = row_count >= 2
+        && table.common.text_wrap == TextWrap::Square
+        && table.common.vert_rel_to == VertRelTo::Para
+        && table.common.vert_align == VertAlign::Top
+        && table.common.flow_with_text
+        && !table.common.allow_overlap
+        && table.common.height_criterion == crate::model::shape::SizeCriterion::Absolute
+        && table.caption.is_none();
     if (row_count < 2 && !centered_single_cell)
         || table.common.treat_as_char
         || table.layout_page_break() != TablePageBreak::RowBreak
-        || !is_para_topbottom_float(&table.common)
+        || !(is_para_topbottom_float(&table.common) || plain_square)
         || table.common.height > i32::MAX as u32
-        || table.cells.iter().any(|cell| cell.row_span != 1)
+        || table
+            .cells
+            .iter()
+            .any(|cell| cell.row_span != 1 || (plain_square && cell.col_span != 1))
         || !stored_complete_column_frame(table)
     {
         return None;
@@ -812,7 +826,11 @@ pub(crate) fn stored_plain_object_row_frame_heights(table: &Table) -> Option<Vec
     rows[row_count - 1] = closing;
     for cell in &table.cells {
         let ink = stored_plain_cell_ink_height_with_empty_lines(cell, 0, centered_single_cell)?;
-        let required = ink.checked_add(cell.effective_vertical_padding_hu(&table.padding))?;
+        let padding = cell.effective_padding(&table.padding);
+        if plain_square && (padding.top < 0 || padding.bottom < 0) {
+            return None;
+        }
+        let required = ink.checked_add(i32::from(padding.top) + i32::from(padding.bottom))?;
         if required > *rows.get(usize::from(cell.row))? {
             return None;
         }
