@@ -2543,12 +2543,7 @@ impl DocumentCore {
             if used_hints {
                 return self.shared_page_tree_cached(pn);
             }
-            if let Some(tree) = self
-                .page_tree_cache
-                .borrow()
-                .get(pn as usize)
-                .and_then(Option::as_ref)
-            {
+            if let Some(tree) = self.page_tree_cache.borrow().get(pn as usize) {
                 return Ok(Arc::clone(tree));
             }
             // 긴 선택에서 아직 보이지 않는 쪽까지 공유 캐시에 남기지 않는다.
