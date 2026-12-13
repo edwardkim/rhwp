@@ -47,12 +47,34 @@ pub struct NativeRegionCacheStats {
     pub tile_bypassed_oversized: u64,
 }
 
+impl NativeRegionCacheStats {
+    fn record_eviction(&mut self, entry: &RegionEntry) {
+        let counter = if entry.page().is_some() {
+            &mut self.evictions
+        } else {
+            &mut self.tile_evictions
+        };
+        *counter = counter.saturating_add(1);
+    }
+}
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 struct RegionKey {
-    revision: u64,
+    page_generation: u64,
     font_generation: u64,
     page: u32,
     scale: u64,
+}
+
+impl RegionKey {
+    fn new(session: &NativeDocumentSession, page: u32, scale: f64) -> Self {
+        Self {
+            page_generation: session.core.page_generation(page),
+            font_generation: session.font_generation,
+            page,
+            scale: scale.to_bits(),
+        }
+    }
 }
 
 struct RegionEntry {
@@ -133,12 +155,7 @@ impl NativeRegionCache {
 
     fn evict(&mut self, index: usize) {
         if let Some(entry) = self.entries.remove(index) {
-            let counter = if entry.page().is_some() {
-                &mut self.stats.evictions
-            } else {
-                &mut self.stats.tile_evictions
-            };
-            *counter = counter.saturating_add(1);
+            self.stats.record_eviction(&entry);
         }
     }
 
@@ -209,16 +226,22 @@ impl NativeRegionCache {
         self.stats.invalidations = self.stats.invalidations.saturating_add(1);
     }
 
-    pub(super) fn advance_past_page_edit(&mut self, previous: u64, revision: u64, page: u32) {
-        for index in (0..self.entries.len()).rev() {
-            let key = &mut self.entries[index].key;
-            if key.revision != previous || key.page == page {
-                self.evict(index);
-            } else {
-                key.revision = revision;
-            }
-        }
+    /// Keep recency order and the original key of each unaffected raster.
+    pub(super) fn discard_changed_pages(&mut self, core: &crate::DocumentCore) {
         self.stats.invalidations = self.stats.invalidations.saturating_add(1);
+        if self.entries.is_empty() {
+            return;
+        }
+        let page_count = core.page_count();
+        self.entries.retain(|entry| {
+            let key = entry.key;
+            if key.page < page_count && key.page_generation == core.page_generation(key.page) {
+                true
+            } else {
+                self.stats.record_eviction(entry);
+                false
+            }
+        });
     }
 
     fn stats(&self) -> NativeRegionCacheStats {
@@ -312,12 +335,7 @@ impl NativeDocumentSession {
             transparent: false,
             ..Default::default()
         };
-        let key = RegionKey {
-            revision: self.revision,
-            font_generation: self.font_generation,
-            page,
-            scale: scale.to_bits(),
-        };
+        let key = RegionKey::new(self, page, scale);
         let mut cache = self.region_cache.borrow_mut();
         if let Some(output) = cache.read_page(key, region)? {
             return Ok(self.region_frame(output));
@@ -372,12 +390,7 @@ impl NativeDocumentSession {
         region: RasterRegion,
         scale: f64,
     ) -> Result<NativeFrame, NativeHostError> {
-        let key = RegionKey {
-            revision: self.revision,
-            font_generation: self.font_generation,
-            page,
-            scale: scale.to_bits(),
-        };
+        let key = RegionKey::new(self, page, scale);
         if let Some(output) = self.region_cache.borrow_mut().read_page(key, region)? {
             return Ok(self.region_frame(output));
         }
@@ -440,12 +453,7 @@ impl NativeDocumentSession {
         // share the same byte budget and LRU as exact full-page snapshots.
         let mut cache = self.region_cache.borrow_mut();
         cache.evict_for_allocation(plan.peak_bitmap_bytes());
-        let key = RegionKey {
-            revision: self.revision,
-            font_generation: self.font_generation,
-            page,
-            scale: scale.to_bits(),
-        };
+        let key = RegionKey::new(self, page, scale);
         let output = self
             .renderer()
             .for_shared_page(&tree)
