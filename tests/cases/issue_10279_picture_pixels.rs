@@ -1,5 +1,5 @@
 //! 관계형 회귀. 같은 쪽의 고정 격자 직접 재생과 세션 타일의 RGBA 바이트를 대조한다.
-//! 주석 갱신 2026-12-13T21:27:49+09:00.
+//! 주석 갱신 2026-12-13T22:40:01+09:00.
 //! 빈 문서에 그린 도형과 저장소 합성 글꼴의 타일 재사용 계약을 검사한다.
 //! 실제 문서의 조판 좌표를 고정하지 않으므로 한컴 PDF 대비 raw 측정은 해당하지 않는다.
 //! 근거는 mydocs/tech/native_skia_region.md 및 tests/fixtures/fonts/RHWPHostFixture.LICENSE.md.
@@ -133,11 +133,15 @@ fn shape_tiles_match_direct_replay_across_the_grid_corner_and_zoom_changes() {
     compare_tiles(&session, &direct, view, 1.0, 4, 0);
 }
 
-#[test]
-fn growing_text_window_matches_direct_replay_with_one_warm_tile() {
+fn text_session(outline: bool) -> (NativeDocumentSession, SkiaLayerRenderer) {
     let mut core = DocumentCore::new_empty();
     core.create_blank_document_native().unwrap();
-    core.insert_text_native(0, 0, 0, &"A가".repeat(36)).unwrap();
+    let text = "A가".repeat(36);
+    core.insert_text_native(0, 0, 0, &text).unwrap();
+    if outline {
+        core.apply_char_format_native(0, 0, 0, text.chars().count(), r#"{"outlineType":1}"#)
+            .unwrap();
+    }
     let substitutions: std::collections::BTreeMap<_, _> = core
         .document()
         .doc_info
@@ -165,6 +169,12 @@ fn growing_text_window_matches_direct_replay_with_one_warm_tile() {
         .set_font_sources(&[font], Some(environment))
         .unwrap();
 
+    (session, direct)
+}
+
+#[test]
+fn growing_text_window_matches_direct_replay_with_one_warm_tile() {
+    let (session, direct) = text_session(false);
     let left = RasterRegion {
         x: 0.5,
         y: 0.75,
@@ -178,4 +188,21 @@ fn growing_text_window_matches_direct_replay_with_one_warm_tile() {
     compare_tiles(&session, &direct, left, 1.25, 0, 1);
     compare_tiles(&session, &direct, wide, 1.25, 1, 1);
     compare_tiles(&session, &direct, wide, 1.25, 2, 0);
+}
+
+#[test]
+fn outlined_text_keeps_the_device_pixel_stroke_floor_across_zoom_changes() {
+    let (session, direct) = text_session(true);
+    let region = RasterRegion {
+        x: 0.5,
+        y: 0.75,
+        width: 340.25,
+        height: 245.625,
+    };
+    // Begin at 1x to populate the page recording. Reusing the pen chosen
+    // there would scale its one-device-pixel minimum along with the glyphs.
+    compare_tiles(&session, &direct, region, 1.0, 0, 1);
+    compare_tiles(&session, &direct, region, 0.75, 0, 1);
+    compare_tiles(&session, &direct, region, 2.0, 0, 2);
+    compare_tiles(&session, &direct, region, 2.0, 2, 0);
 }

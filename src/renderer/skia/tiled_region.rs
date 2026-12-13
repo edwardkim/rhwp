@@ -236,16 +236,48 @@ impl SkiaLayerRenderer {
             SkiaTileBounds,
             &SkiaTileReplay<'_>,
         ) -> LayerRenderResult<PreparedSkiaTile>,
-        mut should_continue: impl FnMut() -> bool,
+        should_continue: impl FnMut() -> bool,
     ) -> LayerRenderResult<Option<RasterRegionPixels>> {
         let tile_plan = SkiaTilePlan::new(tree.page_width, tree.page_height, region, options)?;
-        let plan = tile_plan.region;
         let replay = SkiaTileReplay {
             renderer: self,
             tree,
             options,
             preparation: OnceCell::new(),
         };
+        tile_plan.read_tiles(
+            options,
+            |bounds| tile_provider(bounds, &replay),
+            should_continue,
+        )
+    }
+}
+
+impl SkiaTilePlan {
+    pub(crate) fn covered_by(self, mut has: impl FnMut((i32, i32)) -> bool) -> bool {
+        let Some((left, top, _, _)) = self.region.intersection() else {
+            return false;
+        };
+        let mut origin = (
+            left / Self::TILE_SIZE * Self::TILE_SIZE,
+            top / Self::TILE_SIZE * Self::TILE_SIZE,
+        );
+        while has(origin) {
+            let Some(next) = self.following_tile(origin) else {
+                return true;
+            };
+            origin = next.origin;
+        }
+        false
+    }
+
+    pub(crate) fn read_tiles(
+        self,
+        options: RasterRenderOptions,
+        mut tile_provider: impl FnMut(SkiaTileBounds) -> LayerRenderResult<PreparedSkiaTile>,
+        mut should_continue: impl FnMut() -> bool,
+    ) -> LayerRenderResult<Option<RasterRegionPixels>> {
+        let plan = self.region;
         if !should_continue() {
             return Ok(None);
         }
@@ -271,7 +303,7 @@ impl SkiaLayerRenderer {
                     let y = tile_y * SkiaTilePlan::TILE_SIZE;
                     let tile_right = (x + SkiaTilePlan::TILE_SIZE).min(plan.page_width());
                     let tile_bottom = (y + SkiaTilePlan::TILE_SIZE).min(plan.page_height());
-                    let tile = tile_provider(tile_plan.bounds((x, y)), &replay)?;
+                    let tile = tile_provider(self.bounds((x, y)))?;
 
                     let copy_left = left.max(x);
                     let copy_top = top.max(y);
@@ -339,17 +371,74 @@ pub(crate) struct SkiaTileReplay<'a> {
 /// Contains no session, font-provider callbacks or mutable replay state.
 pub(crate) struct SkiaPagePicture {
     picture: Picture,
+    logical: bool,
+    playback_scale: f32,
     bytes: usize,
     clear: Color,
 }
 
+// Restrict logical recording to plain screen text and solid paper. Embedded
+// rasters, device-width strokes, transformed runs, and static groups all
+// depend on the recording scale. Unknown future operations stay scale-keyed.
+fn logical_recording(tree: &PageLayerTree) -> bool {
+    use crate::paint::{CacheHint, GroupKind, LayerNodeKind, PaintOp, RenderProfile};
+    if tree.profile != RenderProfile::Screen {
+        return false;
+    }
+    let mut stack = vec![&tree.root];
+    while let Some(node) = stack.pop() {
+        match &node.kind {
+            // Empty headers and footers carry a static hint but draw nothing.
+            LayerNodeKind::Group { children, .. } if children.is_empty() => continue,
+            LayerNodeKind::Group {
+                cache_hint: CacheHint::None,
+                group_kind:
+                    GroupKind::Generic | GroupKind::Body | GroupKind::Column(_) | GroupKind::TextLine(_),
+                children,
+            } => stack.extend(children),
+            LayerNodeKind::ClipRect { child, .. } => stack.push(child),
+            LayerNodeKind::Leaf { ops }
+                if ops.iter().all(|op| match op {
+                    PaintOp::PageBackground { background, .. } => {
+                        background.image.is_none()
+                            && background.gradient.is_none()
+                            && background.border_color.is_none()
+                    }
+                    PaintOp::TextRun {
+                        paint_transform: None,
+                        run,
+                        ..
+                    } => run.rotation == 0.0 && run.style.outline_type == 0,
+                    _ => false,
+                }) =>
+            {
+                ()
+            }
+            _ => return false,
+        }
+    }
+    true
+}
+
 impl SkiaPagePicture {
+    pub(crate) fn accepts_other_scales(&self) -> bool {
+        self.logical
+    }
+
+    pub(crate) fn set_playback_scale(&mut self, scale: f32) {
+        if self.logical {
+            self.playback_scale = scale;
+        }
+    }
     pub(crate) fn estimated_bytes(&self) -> usize {
         self.bytes
     }
 
     pub(crate) fn rasterize(&self, bounds: SkiaTileBounds) -> LayerRenderResult<PreparedSkiaTile> {
         bounds.paint(self.clear, |canvas| {
+            if self.playback_scale != 1.0 {
+                canvas.scale((self.playback_scale, self.playback_scale));
+            }
             self.picture.playback(canvas);
             Ok(())
         })
@@ -357,8 +446,8 @@ impl SkiaPagePicture {
 }
 
 impl SkiaTileReplay<'_> {
-    /// Record in scaled page pixels. Only an integral translation is applied
-    /// at playback. The surface bounds clip each expanded tile independently.
+    /// Record in scaled page pixels unless every operation can be replayed
+    /// in page units. Preserve the full page bounds for the spatial index.
     pub(crate) fn record(
         &self,
         plan: SkiaTilePlan,
@@ -371,21 +460,36 @@ impl SkiaTileReplay<'_> {
         if resources > resource_limit {
             return Ok(None);
         }
-        let bounds = Rect::from_wh(
-            plan.region.page_width() as f32,
-            plan.region.page_height() as f32,
-        );
+        let logical = logical_recording(self.tree);
+        let bounds = if logical {
+            Rect::from_wh(
+                self.tree.page_width.ceil() as f32,
+                self.tree.page_height.ceil() as f32,
+            )
+        } else {
+            Rect::from_wh(
+                plan.region.page_width() as f32,
+                plan.region.page_height() as f32,
+            )
+        };
+        let record_scale = if logical { 1.0 } else { scale };
         let mut recorder = PictureRecorder::new();
         let canvas = recorder.begin_recording(bounds, true);
-        if scale != 1.0 {
-            canvas.scale((scale, scale));
+        if record_scale != 1.0 {
+            canvas.scale((record_scale, record_scale));
         }
-        self.renderer
-            .render_prepared_raster(canvas, self.tree, scale, Some(&self.preparation))?;
+        self.renderer.render_prepared_raster(
+            canvas,
+            self.tree,
+            record_scale,
+            Some(&self.preparation),
+        )?;
         let picture = recorder
             .finish_recording_as_picture(None)
             .ok_or_else(|| HwpError::RenderError("Skia page picture recording failed".into()))?;
         Ok(Some(SkiaPagePicture {
+            logical,
+            playback_scale: if logical { scale } else { 1.0 },
             bytes: picture
                 .approximate_bytes_used()
                 .saturating_add(resources)

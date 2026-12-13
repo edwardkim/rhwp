@@ -105,3 +105,72 @@ fn speculative_neighbor_is_not_admitted_after_cancel() {
         partial.parallel_tile_pairs, complete.parallel_tile_pairs
     );
 }
+
+#[test]
+fn plain_text_picture_survives_zoom_and_preserves_direct_pixels() {
+    use rhwp::paint::RenderProfile;
+    use rhwp::renderer::layer_renderer::RasterRenderOptions;
+    use rhwp::renderer::skia::SkiaLayerRenderer;
+
+    let session = sample();
+    let tree = session
+        .document()
+        .build_page_layer_tree_shared_with_profile(0, RenderProfile::Screen)
+        .unwrap();
+    let direct = SkiaLayerRenderer::new();
+    for scale in [1.25, 0.75, 1.] {
+        let frame = session.render_tiled_region(0, window(), scale).unwrap();
+        let expected = direct
+            .render_tiled_region_pixels_with_options(
+                &tree,
+                window(),
+                RasterRenderOptions {
+                    scale,
+                    transparent: false,
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+        assert!(expected.pixels.bytes == frame.pixels.bytes, "zoom {scale}");
+        assert_eq!(session.region_cache_stats().tile_tree_replays, 1);
+    }
+}
+
+#[test]
+fn preview_returns_only_a_fully_cached_lower_grid() {
+    let session = sample();
+    let small = RasterRegion {
+        width: 32.,
+        height: 32.,
+        ..window()
+    };
+    assert!(session
+        .cached_tiled_preview(0, window(), 2.)
+        .unwrap()
+        .is_none());
+    let lower = session.render_tiled_region(0, window(), 0.5).unwrap();
+    let higher = session.render_tiled_region(0, small, 1.).unwrap();
+    let before = session.region_cache_stats();
+    for (region, scale, reference) in [(window(), 0.5, lower), (small, 1., higher)] {
+        let (actual, preview) = session
+            .cached_tiled_preview(0, region, 2.)
+            .unwrap()
+            .unwrap();
+        assert_eq!(actual, scale);
+        assert_eq!(preview.revision, reference.revision);
+        assert_eq!(preview.font_generation, reference.font_generation);
+        assert!(preview.pixels.bytes == reference.pixels.bytes);
+    }
+    assert!(session
+        .cached_tiled_preview(0, small, 0.5)
+        .unwrap()
+        .is_none());
+    let after = session.region_cache_stats();
+    assert_eq!(before.tile_replays, after.tile_replays);
+    assert_eq!(before.tile_tree_replays, after.tile_tree_replays);
+    session.clear_caches();
+    assert!(session
+        .cached_tiled_preview(0, small, 2.)
+        .unwrap()
+        .is_none());
+}
