@@ -76,6 +76,13 @@ struct RegionKey {
 }
 
 impl RegionKey {
+    fn same_page(self, other: Self) -> bool {
+        Self {
+            scale: other.scale,
+            ..self
+        } == other
+    }
+
     fn new(session: &NativeDocumentSession, page: u32, scale: f64) -> Self {
         Self {
             page_generation: session.core.page_generation(page),
@@ -331,6 +338,18 @@ impl NativeRegionCache {
         })
     }
 
+    fn read_tile(&mut self, key: RegionKey, origin: (i32, i32)) -> Option<PreparedSkiaTile> {
+        let index = self.tile_index(key, origin)?;
+        let entry = self.entries.remove(index).expect("matching tile");
+        let RegionRaster::Tile { tile, .. } = &entry.raster else {
+            unreachable!("matching tile kind")
+        };
+        let tile = tile.clone();
+        self.entries.push_back(entry);
+        self.stats.tile_hits = self.stats.tile_hits.saturating_add(1);
+        Some(tile)
+    }
+
     fn tile(
         &mut self,
         key: RegionKey,
@@ -338,14 +357,7 @@ impl NativeRegionCache {
         output_bytes: usize,
         render: impl FnOnce(&mut Self) -> LayerRenderResult<PreparedSkiaTile>,
     ) -> LayerRenderResult<PreparedSkiaTile> {
-        if let Some(index) = self.tile_index(key, bounds.origin) {
-            let entry = self.entries.remove(index).expect("matching tile");
-            let RegionRaster::Tile { tile, .. } = &entry.raster else {
-                unreachable!("matching tile kind")
-            };
-            let tile = tile.clone();
-            self.entries.push_back(entry);
-            self.stats.tile_hits = self.stats.tile_hits.saturating_add(1);
+        if let Some(tile) = self.read_tile(key, bounds.origin) {
             return Ok(tile);
         }
         self.stats.tile_misses = self.stats.tile_misses.saturating_add(1);
@@ -483,6 +495,62 @@ impl NativeDocumentSession {
         Ok(self.region_frame(output))
     }
 
+    /// Read the highest cached scale strictly below the requested scale.
+    /// Returns the actual scale and its pixel grid. Partial coverage never
+    /// triggers layout, new tile rasterization, or a mixed-scale frame.
+    pub fn cached_tiled_preview(
+        &self,
+        page: u32,
+        region: RasterRegion,
+        requested_scale: f64,
+    ) -> Result<Option<(f64, NativeFrame)>, NativeHostError> {
+        let size = self.page_size(page)?;
+        Self::check_scale(requested_scale)?;
+        let requested = RegionKey::new(self, page, requested_scale);
+        let mut cache = self.region_cache.borrow_mut();
+        let scales = cache
+            .entries
+            .iter()
+            .filter(|entry| {
+                entry.page().is_none()
+                    && entry.key.same_page(requested)
+                    && entry.key.scale < requested.scale
+            })
+            .map(|entry| entry.key.scale)
+            .collect::<std::collections::BTreeSet<_>>();
+        // Positive finite floats have the same order as their unsigned bits.
+        for bits in scales.into_iter().rev() {
+            let scale = f64::from_bits(bits);
+            let key = RegionKey {
+                scale: bits,
+                ..requested
+            };
+            let options = RasterRenderOptions {
+                scale,
+                max_pixels: MAX_FRAME_PIXELS,
+                transparent: false,
+                ..Default::default()
+            };
+            let Ok(plan) = SkiaTilePlan::new(size.width, size.height, region, options) else {
+                continue;
+            };
+            if !plan.covered_by(|origin| cache.tile_index(key, origin).is_some()) {
+                continue;
+            }
+            let output = plan.read_tiles(
+                options,
+                |bounds| {
+                    cache.read_tile(key, bounds.origin).ok_or_else(|| {
+                        crate::HwpError::RenderError("missing cached preview tile".into())
+                    })
+                },
+                || true,
+            )?;
+            return Ok(output.map(|pixels| (scale, self.region_frame(pixels))));
+        }
+        Ok(None)
+    }
+
     pub(super) fn render_tiled_region_cached(
         &self,
         page: u32,
@@ -526,12 +594,13 @@ impl NativeDocumentSession {
         let key = RegionKey::new(self, page, scale);
         // Temporarily borrow the matching picture for the active request, even
         // if its newly produced tiles leave no room to retain it afterwards.
-        let mut picture = if cache
-            .picture
-            .as_ref()
-            .is_some_and(|(stored, _)| *stored == key)
-        {
-            cache.picture.take().map(|(_, p)| p)
+        let mut picture = if cache.picture.as_ref().is_some_and(|(stored, p)| {
+            *stored == key || (stored.same_page(key) && p.accepts_other_scales())
+        }) {
+            cache.picture.take().map(|(_, mut p)| {
+                p.set_playback_scale(scale as f32);
+                p
+            })
         } else {
             None
         };
