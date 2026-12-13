@@ -153,6 +153,7 @@ impl InlineTextAdvance {
                 end - start,
                 &plan,
                 0.0,
+                false,
                 super::terminal_tracking_for_distribution(line, styles, end - start),
                 &fixed_prefix,
                 styles,
