@@ -3964,7 +3964,7 @@ pub(crate) struct ParagraphVerticalSpacing {
     pub after: f64,
 }
 
-pub(crate) use column_resume::{ColumnResume, ColumnResumePoint};
+pub(crate) use column_resume::{ColumnRestore, ColumnResume, ColumnResumePoint};
 
 pub struct LayoutEngine {
     section_column_spacing_hu: std::cell::Cell<Option<i32>>,
@@ -7689,6 +7689,7 @@ impl LayoutEngine {
         (source_base, sources): (usize, &[EndnoteParaSource]),
         placements: EndnoteColumnPlacements,
         measured_tables: &[MeasuredTable],
+        resume: Option<&mut ColumnResume<'_>>,
     ) -> (f64, Option<f64>) {
         // 실제 렌더 셋업(`set_endnote_shape_margins_hu`)과 같은 미주 모양 여백을 싣는다.
         // 사이 간격만 실으면 위·아래 여백이 0 으로 남아 영 여백 프로필로 오인된다.
@@ -7775,7 +7776,7 @@ impl LayoutEngine {
             0,
             &[],
             &[],
-            None,
+            resume,
         );
         // y_offset 은 col_area 절대 프레임의 단 콘텐츠 bottom. 호출부가 `current_height`
         // (=col_area.y 가 단 시작) 프레임과 정합하도록 그대로 반환한다.
@@ -9089,11 +9090,22 @@ impl LayoutEngine {
         // 반복 전 준비는 위에서 이번 입력으로 다시 했다. 되돌리는 것은 반복이 항목 사이에
         // 넘기는 상태(`ColumnFlowLocals`, 엔진의 흐름 상태, 프레임, 용지 그림)뿐이다.
         // `shape_reserved` 는 반복이 읽기만 하므로 이번 입력으로 만든 것을 그대로 쓴다.
-        let first_item = match resume.as_deref().and_then(|resume| resume.restore) {
-            Some(point) => {
-                self.copy_flow_state_from(&point.engine);
-                tree.clone_from(&point.frame);
-                paper_images.clone_from(&point.paper_images);
+        let first_item = match resume
+            .as_deref_mut()
+            .and_then(|resume| resume.restore.take())
+        {
+            Some(restore) => {
+                // 필드를 더하면 여기서 컴파일이 멈춘다.
+                let ColumnResumePoint {
+                    item_ordinal: restored_at,
+                    engine,
+                    frame,
+                    paper_images: restored_paper_images,
+                    locals,
+                } = restore.into_point();
+                self.copy_flow_state_from(&engine);
+                *tree = frame;
+                *paper_images = restored_paper_images;
                 // 미주 소유자에서 온 두 표는 이번 재생의 입력이다. 되돌린 뒤 다시 넣는다.
                 let endnote_note_first_paras = hcursor.endnote_note_first_paras.clone();
                 let endnote_tail_leading_hu = hcursor.endnote_tail_leading_hu.clone();
@@ -9122,10 +9134,10 @@ impl LayoutEngine {
                     prev_item_first_child,
                     last_endnote_para_top,
                     prev_item_ink_bottom_y,
-                } = point.locals.clone();
+                } = locals;
                 hcursor.endnote_note_first_paras = endnote_note_first_paras;
                 hcursor.endnote_tail_leading_hu = endnote_tail_leading_hu;
-                point.item_ordinal
+                restored_at
             }
             None => 0,
         };
@@ -19818,7 +19830,7 @@ pub(crate) fn compute_tac_leading_width(
 
 /// [#6574] 조판 중 scratch 미주 단 측정에 싣는 단 배치 메타데이터(로컬 문단 인덱스).
 /// 실제 렌더는 단을 닫을 때 같은 값을 `ColumnContent` 로 받는다.
-#[derive(Default)]
+#[derive(Default, Clone)]
 pub(crate) struct EndnoteColumnPlacements {
     pub(crate) host_compositions:
         std::collections::HashMap<usize, std::sync::Arc<ComposedParagraph>>,

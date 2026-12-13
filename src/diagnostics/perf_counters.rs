@@ -22,6 +22,12 @@ thread_local! {
     static THREAD_COLUMN_ITEMS_LAID_OUT: Cell<u64> = const { Cell::new(0) };
     static THREAD_ENDNOTE_REPLAYS_RESUMED: Cell<u64> = const { Cell::new(0) };
     static THREAD_ENDNOTE_REPLAY_ITEMS_SKIPPED: Cell<u64> = const { Cell::new(0) };
+    static THREAD_ENDNOTE_EXTENT_REPLAYS_RESUMED: Cell<u64> = const { Cell::new(0) };
+    static THREAD_ENDNOTE_EXTENT_REPLAY_ITEMS_SKIPPED: Cell<u64> = const { Cell::new(0) };
+    static THREAD_ENDNOTE_REPLAY_STATES_TAKEN: Cell<u64> = const { Cell::new(0) };
+    static THREAD_ENDNOTE_REPLAY_STATES_KEPT: Cell<u64> = const { Cell::new(0) };
+    static THREAD_ENDNOTE_EXTENT_REPLAY_STATES_TAKEN: Cell<u64> = const { Cell::new(0) };
+    static THREAD_ENDNOTE_EXTENT_REPLAY_STATES_KEPT: Cell<u64> = const { Cell::new(0) };
 }
 
 /// `DocumentCore::build_page_tree` (비캐시 빌드) 호출 누적.
@@ -149,4 +155,60 @@ pub(crate) fn record_endnote_replay_resume(skipped: usize) {
     THREAD_ENDNOTE_REPLAYS_RESUMED.with(|count| count.set(count.get().saturating_add(1)));
     THREAD_ENDNOTE_REPLAY_ITEMS_SKIPPED
         .with(|count| count.set(count.get().saturating_add(skipped as u64)));
+}
+
+/// 현재 스레드에서 미주 잉크 범위 재생이 앞 재생의 상태에서 이어 간 누적 횟수.
+pub fn thread_endnote_extent_replays_resumed() -> u64 {
+    THREAD_ENDNOTE_EXTENT_REPLAYS_RESUMED.with(Cell::get)
+}
+
+/// 현재 스레드에서 이어 간 잉크 범위 재생이 다시 놓지 않은 항목의 누적 수.
+pub fn thread_endnote_extent_replay_items_skipped() -> u64 {
+    THREAD_ENDNOTE_EXTENT_REPLAY_ITEMS_SKIPPED.with(Cell::get)
+}
+
+pub(crate) fn record_endnote_extent_replay_resume(skipped: usize) {
+    THREAD_ENDNOTE_EXTENT_REPLAYS_RESUMED.with(|count| count.set(count.get().saturating_add(1)));
+    THREAD_ENDNOTE_EXTENT_REPLAY_ITEMS_SKIPPED
+        .with(|count| count.set(count.get().saturating_add(skipped as u64)));
+}
+
+/// 현재 스레드에서 이어 간 미주 단 바닥 재생 가운데 남겨 둔 조판 상태를 복제하지 않고 받아서
+/// 쓴 누적 횟수. 이어 간 횟수에서 이 값을 뺀 만큼은 남겨 둔 상태를 복제해서 이어 갔다.
+pub fn thread_endnote_replay_states_taken() -> u64 {
+    THREAD_ENDNOTE_REPLAY_STATES_TAKEN.with(Cell::get)
+}
+
+pub(crate) fn record_endnote_replay_state_taken() {
+    THREAD_ENDNOTE_REPLAY_STATES_TAKEN.with(|count| count.set(count.get().saturating_add(1)));
+}
+
+/// 현재 스레드에서 미주 단 바닥 재생이 조판 상태를 새로 남긴 누적 횟수. 남길 때마다 그때까지
+/// 만든 단의 렌더 노드 트리를 한 번 복제한다.
+pub fn thread_endnote_replay_states_kept() -> u64 {
+    THREAD_ENDNOTE_REPLAY_STATES_KEPT.with(Cell::get)
+}
+
+pub(crate) fn record_endnote_replay_state_kept() {
+    THREAD_ENDNOTE_REPLAY_STATES_KEPT.with(|count| count.set(count.get().saturating_add(1)));
+}
+
+/// 현재 스레드에서 이어 간 미주 잉크 범위 재생 가운데 남겨 둔 조판 상태를 복제하지 않고
+/// 받아서 쓴 누적 횟수.
+pub fn thread_endnote_extent_replay_states_taken() -> u64 {
+    THREAD_ENDNOTE_EXTENT_REPLAY_STATES_TAKEN.with(Cell::get)
+}
+
+pub(crate) fn record_endnote_extent_replay_state_taken() {
+    THREAD_ENDNOTE_EXTENT_REPLAY_STATES_TAKEN
+        .with(|count| count.set(count.get().saturating_add(1)));
+}
+
+/// 현재 스레드에서 미주 잉크 범위 재생이 조판 상태를 새로 남긴 누적 횟수.
+pub fn thread_endnote_extent_replay_states_kept() -> u64 {
+    THREAD_ENDNOTE_EXTENT_REPLAY_STATES_KEPT.with(Cell::get)
+}
+
+pub(crate) fn record_endnote_extent_replay_state_kept() {
+    THREAD_ENDNOTE_EXTENT_REPLAY_STATES_KEPT.with(|count| count.set(count.get().saturating_add(1)));
 }

@@ -1,7 +1,7 @@
 //! 검사 유형: 관계형. 조판 반복문이 전달하는 상태와 스냅샷의 필드 대응을 검사한다.
-//! 주석 갱신 2026-12-12T10:25:48+09:00. 직전 파일 커밋 2026-12-11T20:47:48+09:00 (9fb338710d4861cb6de439802dd4bac1851deafd).
+//! 주석 갱신 2026-12-13T04:37:41+09:00. 직전 파일 커밋 2026-12-12T10:25:49+09:00 (2f29a41f77c27119f461e6d497e20f69ec0d3465).
 //! 검사 입력은 `src/renderer/layout.rs`와 `src/renderer/layout/column_resume.rs`의 소스다.
-//! 단 스냅샷에 누락된 상태와 `used_height` 의존 여부를 확인하는 소스 계약 검사다.
+//! 단 스냅샷에 누락된 상태, 되돌릴 때 빠진 필드, `used_height` 의존 여부를 확인하는 소스 계약 검사다.
 //! 이 검사에는 실물 문서 원본과 래스터 측정값이 없다.
 //! 변경 경로의 별도 실물 검증은 `mydocs/pr/assets/pr10219/README.md`에 기록한다.
 //!
@@ -12,6 +12,8 @@
 //!   반복이 읽기만 하는 `shape_reserved` 는 뺀다.
 //! - `LayoutEngine` 의 필드는 모두 `copy_flow_state_from` 의 구조 분해에 있다(옮길지 말지를
 //!   정했다). 테스트 빌드에만 있는 필드가 있어 구조 분해가 `..` 을 쓰므로 컴파일러가 잡지 못한다.
+//! - 이어 갈 때 `ColumnResumePoint` 의 필드는 모두 제자리에 넣는다. 구조 분해로 받아 두고 넣지
+//!   않는 것은 컴파일러도 lint 도 잡지 못한다(저장소 설정이 쓰지 않는 변수를 허용한다).
 //! - 단 조판은 `ColumnContent::used_height` 를 읽지 않는다. 이어 하기 판정이 이 값을 비교하지
 //!   않기 때문이다.
 #![cfg(not(target_arch = "wasm32"))]
@@ -139,6 +141,52 @@ fn engine_flow_copy_names_every_engine_field() {
         fields, named,
         "LayoutEngine 의 필드는 모두 copy_flow_state_from 의 구조 분해에 있어야 한다"
     );
+}
+
+/// 이어 갈 때 `ColumnResumePoint` 의 필드마다 값을 제자리에 넣는 문장.
+/// 필드를 더하면 그 필드를 넣는 문장도 여기에 적는다.
+const RESTORE_STATEMENTS: [(&str, &str); 5] = [
+    ("item_ordinal", "restored_at"),
+    ("engine", "self.copy_flow_state_from(&engine);"),
+    ("frame", "*tree = frame;"),
+    ("paper_images", "*paper_images = restored_paper_images;"),
+    ("locals", "} = locals;"),
+];
+
+#[test]
+fn column_restore_puts_back_every_field_of_the_resume_point() {
+    let resume = read(&repo().join("src/renderer/layout/column_resume.rs"));
+    let body = resume
+        .split_once("pub(crate) struct ColumnResumePoint {")
+        .and_then(|(_, rest)| rest.split_once("\n}"))
+        .map(|(body, _)| body)
+        .expect("ColumnResumePoint 를 찾는다");
+    let fields: BTreeSet<&str> = body
+        .lines()
+        .map(str::trim_start)
+        .filter(|line| line.starts_with("pub("))
+        .filter_map(|line| line.split_once(") "))
+        .filter_map(|(_, rest)| rest.split_once(':').map(|(name, _)| name))
+        .collect();
+    let listed: BTreeSet<&str> = RESTORE_STATEMENTS.iter().map(|(field, _)| *field).collect();
+    assert_eq!(
+        fields, listed,
+        "ColumnResumePoint 의 필드마다 되돌리는 문장을 RESTORE_STATEMENTS 에 적어야 한다"
+    );
+
+    let layout = read(&repo().join("src/renderer/layout.rs"));
+    let arm = layout
+        .split_once("} = restore.into_point();")
+        .and_then(|(_, rest)| rest.split_once("None => 0,"))
+        .map(|(arm, _)| arm)
+        .expect("이어 가는 분기를 찾는다");
+    let statements: BTreeSet<&str> = arm.lines().map(str::trim).collect();
+    for (field, statement) in RESTORE_STATEMENTS {
+        assert!(
+            statements.contains(statement),
+            "이어 갈 때 `{field}` 를 제자리에 넣는 문장이 없다: `{statement}`"
+        );
+    }
 }
 
 fn layout_sources(dir: &Path, out: &mut Vec<PathBuf>) {

@@ -437,9 +437,11 @@ impl TypesetEngine {
                             .iter()
                             .map(|entry| match entry {
                                 super::replay_slots::Placed::Kept { index, version, .. } => {
-                                    (*index, Some(*version))
+                                    (*index, *index, Some(*version))
                                 }
-                                super::replay_slots::Placed::Once { index, .. } => (*index, None),
+                                super::replay_slots::Placed::Once { index, .. } => {
+                                    (*index, *index, None)
+                                }
                             })
                             .collect(),
                     )
@@ -464,14 +466,24 @@ impl TypesetEngine {
             };
             let scratch = new_scratch();
             let mut resume_store = self.endnote_replay_resume.take();
+            // 후보(`extra_items` 와 뒤 문단)를 뺀 자리에 남긴다.
+            let capture_position = super::replay_resume::capture_position(st.current_items.len());
             let restore = resume_inputs
                 .as_ref()
-                .and_then(|inputs| resume_store.usable(inputs, &sources));
-            let resumed_at = restore.map(|point| point.item_ordinal);
+                .and_then(|inputs| resume_store.resume_from(inputs, &sources, capture_position));
+            let resumed_at = restore
+                .as_ref()
+                .map(crate::renderer::layout::ColumnRestore::item_ordinal);
+            let state_taken = restore
+                .as_ref()
+                .is_some_and(crate::renderer::layout::ColumnRestore::is_taken);
+            if state_taken {
+                crate::diagnostics::perf_counters::record_endnote_replay_state_taken();
+            }
             let mut resume = crate::renderer::layout::ColumnResume {
                 restore,
                 // 이어 간 자리와 같은 자리면 남겨 둔 상태를 그대로 둔다.
-                capture_at: super::replay_resume::capture_position(column.items.len())
+                capture_at: capture_position
                     .filter(|position| resume_inputs.is_some() && Some(*position) != resumed_at),
                 captured: None,
             };
@@ -527,7 +539,16 @@ impl TypesetEngine {
                 crate::diagnostics::perf_counters::record_endnote_replay_resume(skipped);
             }
             let captured = resume.captured.take();
+            // 받아 쓴 상태는 보관에 없다. 새 상태를 남기지 못하면 다음 재생이 이어 갈 곳을 잃는다.
+            if state_taken && resume_mode == crate::diagnostics::replay_resume::Mode::Check {
+                assert!(
+                    captured.is_some(),
+                    "미주 단 재생: 상태를 받아 쓰고 새 상태를 남기지 않았다.                      이어 간 자리 {resumed_at:?}, 남길 자리 {capture_position:?}, 항목 {}개",
+                    column.items.len(),
+                );
+            }
             if let (Some(inputs), Some(point)) = (resume_inputs, captured) {
+                crate::diagnostics::perf_counters::record_endnote_replay_state_kept();
                 resume_store.store(inputs, sources, point);
             }
             self.endnote_replay_resume.replace(resume_store);

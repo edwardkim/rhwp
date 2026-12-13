@@ -6,6 +6,8 @@
 //! 어느 항목 직전까지 놓은 상태에서 다음 재생이 이어 갈 수 있게 한다.
 //!
 //! 이어 가도 되는지는 호출자가 정한다. 이 모듈은 상태를 빠짐없이 저장하고 되돌리는 일만 맡는다.
+//! 상태에는 그때까지 만든 단의 렌더 노드 트리가 들어 있어 복제가 비싸다. 호출자가 남겨 둔
+//! 상태를 더 쓰지 않으면 [`ColumnRestore::Taken`] 으로 넘겨 복제 없이 이어 간다.
 //! 항목 반복의 상태는 세 군데에 있다.
 //! - 반복 전에 선언한 가변 지역 변수: [`ColumnFlowLocals`]
 //! - 엔진의 `Cell`/`RefCell` 필드: [`LayoutEngine::copy_flow_state_from`]
@@ -62,11 +64,64 @@ pub(crate) struct ColumnResumePoint {
     pub(super) locals: ColumnFlowLocals,
 }
 
+impl ColumnResumePoint {
+    /// 남겨 둔 상태를 그대로 두고 쓸 복제본.
+    fn duplicate(&self) -> ColumnResumePoint {
+        // 필드를 더하면 여기서 컴파일이 멈춘다.
+        let ColumnResumePoint {
+            item_ordinal,
+            engine,
+            frame,
+            paper_images,
+            locals,
+        } = self;
+        ColumnResumePoint {
+            item_ordinal: *item_ordinal,
+            engine: engine.snapshot_flow_state(),
+            frame: frame.clone(),
+            paper_images: paper_images.clone(),
+            locals: locals.clone(),
+        }
+    }
+}
+
+/// 이어 갈 상태를 넘기는 방법.
+pub(crate) enum ColumnRestore<'a> {
+    /// 남겨 둔 상태를 그대로 두고 복제해서 쓴다.
+    Shared(&'a ColumnResumePoint),
+    /// 남겨 둔 상태를 받아서 쓴다. 복제하지 않는다.
+    Taken(Box<ColumnResumePoint>),
+}
+
+impl ColumnRestore<'_> {
+    /// 이 항목부터 다시 놓는다.
+    pub(crate) fn item_ordinal(&self) -> usize {
+        match self {
+            ColumnRestore::Shared(point) => point.item_ordinal,
+            ColumnRestore::Taken(point) => point.item_ordinal,
+        }
+    }
+
+    /// 복제하지 않고 받아서 쓰는가.
+    pub(crate) fn is_taken(&self) -> bool {
+        matches!(self, ColumnRestore::Taken(_))
+    }
+
+    /// 조판이 가져다 쓸 상태. 받은 것은 그대로, 빌린 것은 복제해서 준다. 어느 쪽이든 조판은
+    /// 같은 코드로 되돌린다.
+    pub(super) fn into_point(self) -> ColumnResumePoint {
+        match self {
+            ColumnRestore::Shared(point) => point.duplicate(),
+            ColumnRestore::Taken(point) => *point,
+        }
+    }
+}
+
 /// `build_single_column` 한 번에 대한 이어 하기 요청.
 #[derive(Default)]
 pub(crate) struct ColumnResume<'a> {
-    /// 여기서 이어 간다. `None` 이면 첫 항목부터 놓는다.
-    pub(crate) restore: Option<&'a ColumnResumePoint>,
+    /// 여기서 이어 간다. `None` 이면 첫 항목부터 놓는다. 조판이 꺼내 쓴다.
+    pub(crate) restore: Option<ColumnRestore<'a>>,
     /// 이 항목을 놓기 직전의 상태를 `captured` 에 남긴다.
     pub(crate) capture_at: Option<usize>,
     pub(crate) captured: Option<ColumnResumePoint>,
