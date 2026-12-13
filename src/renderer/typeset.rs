@@ -3022,19 +3022,30 @@ fn preceding_stored_line_span(paragraphs: &[Paragraph], para_idx: usize) -> Opti
         })
 }
 
+fn last_stored_vpos(para: &Paragraph) -> Option<i32> {
+    para.line_segs
+        .iter()
+        .rev()
+        .find(|seg| !is_synthetic_line_seg(seg))
+        .map(|seg| seg.vertical_pos)
+}
+
 /// 값이 있는 가장 가까운 앞 문단의 마지막 저장 `vpos` — 직전 문단이 비어 line_segs 가
 /// 없을 수 있다.
 fn preceding_stored_vpos(paragraphs: &[Paragraph], para_idx: usize) -> Option<i32> {
     paragraphs[..para_idx.min(paragraphs.len())]
         .iter()
         .rev()
-        .find_map(|p| {
-            p.line_segs
-                .iter()
-                .rev()
-                .find(|s| !is_synthetic_line_seg(s))
-                .map(|s| s.vertical_pos)
-        })
+        .find_map(last_stored_vpos)
+}
+
+/// 단일 개체 줄의 단 원점은 바로 앞 문단의 유효한 저장 줄과 대조한다.
+/// 편집 전 줄이나 이전 문단 너머의 좌표로 현재 단의 영점 인증을 취소하지 않는다.
+fn stored_tac_vpos_rewinds(previous: Option<&Paragraph>, para: &Paragraph) -> bool {
+    let previous_vpos = previous
+        .filter(|p| !p.stored_text_partition_is_dirty() && !p.cell_format_vpos_dirty)
+        .and_then(last_stored_vpos);
+    stored_vpos_rewinds(previous_vpos, para)
 }
 
 /// 저장 줄이 쪽 하단까지 찬 직후 `vpos=0`으로 시작하는 문단은 다음 쪽 소유다.
@@ -8337,11 +8348,21 @@ mod tests {
             ],
             ..Default::default()
         };
-        let paragraphs = vec![previous, current.clone()];
+        let mut paragraphs = vec![previous, current.clone()];
 
         let previous_vpos = preceding_stored_vpos(&paragraphs, 1);
         assert_eq!(previous_vpos, Some(41_645));
         assert!(stored_vpos_rewinds(previous_vpos, &current));
+
+        // 단일 표의 영점 인증을 취소할 때도 합성 줄을 건너뛴다. 단, 앞 문단을
+        // 편집하여 저장 줄을 무효화했다면 같은 좌표라도 되감김의 증거가 아니다.
+        let previous = &mut paragraphs[0];
+        assert!(stored_tac_vpos_rewinds(Some(previous), &current));
+        previous.stored_text_partition_dirty = true;
+        assert!(!stored_tac_vpos_rewinds(Some(previous), &current));
+        previous.stored_text_partition_dirty = false;
+        previous.cell_format_vpos_dirty = true;
+        assert!(!stored_tac_vpos_rewinds(Some(previous), &current));
     }
 
     fn hwpx_tail_page_break_candidate(break_type: ColumnBreakType) -> (Paragraph, Paragraph) {
