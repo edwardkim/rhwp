@@ -750,6 +750,17 @@ impl TypesetEngine {
                     // 첫 조각 예산(`host_before_overhead`)은 이미 그 여백을 예약하므로 원점도
                     // 같이 연다(70833 12쪽 `pi=83`: 한/글 2020 괘선 275.06px = 제목 줄 상단
                     // 235.6 + 오프셋 23.79 + 바깥 위 1.88 + 캡션 2.67 + 캡션 간격 11.33).
+                    // 칸 단위로 나뉘어도 저장 글줄이 표 위의 독립된 띠를 소유하면
+                    // 첫 조각의 바깥 여백은 표 몫이다. for_first_fragment가 제거한
+                    // 여백을 공통 원점에 복원해 행 예산과 배치가 한 번씩만 쓰게 한다.
+                    let independent_cellbreak_host = table.layout_page_break()
+                        == crate::model::table::TablePageBreak::CellBreak
+                        && host_owns_opening_line
+                        && table.common.flow_with_text
+                        && !table.common.allow_overlap
+                        && crate::renderer::float_placement::stored_independent_table_frame_host(
+                            para, table,
+                        );
                     if !keeps_empty_outer_box
                         && (crate::renderer::float_placement::stored_hwpx_cut_owns_outer_frame(
                             st.profile.hwpx_stored_layout() && !st.profile.hwp5_origin_hwpx() && !st.profile.session_edited(),
@@ -776,7 +787,8 @@ impl TypesetEngine {
                     ) || ((st.profile.hwp5_stored_pagination_layout()
                         || st.profile.hwpx_stored_layout())
                         && !st.profile.session_edited()
-                        && matches!(table.layout_page_break(), crate::model::table::TablePageBreak::RowBreak)
+                        && (independent_cellbreak_host
+                            || matches!(table.layout_page_break(), crate::model::table::TablePageBreak::RowBreak))
                         && crate::renderer::float_placement::ParagraphFloatPlacement::stored_host_lines_are_valid(
                             para, table, ctrl_idx,
                         )) || (para_has_non_whitespace_text(para)
