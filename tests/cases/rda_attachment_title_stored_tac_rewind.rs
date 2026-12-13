@@ -1,6 +1,11 @@
-//! 관계형·고정형(쪽수와 저장 LINE_SEG): 앞 문단보다 위로 되감긴 저장 vpos 를 가진 글자처럼 취급 표는
-//! 문단 위 간격까지 세어 넘치면 다음 쪽 머리로 간다.
-//! 주석 갱신: 2026-12-13 (새 파일).
+//! 관계형·고정형(쪽수) 검사로 저장 위치가 되감긴 제목 표의 문단 위 간격과 쪽 소유를 확인한다.
+//! 주석 갱신 2026-12-13 17:14:28 KST (직전 변경 bb98b5fd57c 2026-12-13 15:20:22 +0900)
+//! 한컴 2020 독립 Print와 96 DPI로 렌더링한 2px 실루엣 원값을 비교했다.
+//! - 156793348 (한컴 PDF와 같은 쪽 번호)
+//!   2026-12-13 16:51 KST Native Skia 2쪽 100.00%, 3쪽 99.86%, 전체 3쪽 최저 99.86%.
+//!   `mydocs/pr/assets/rda-stored-tac-rewind/head/native/348_silhouette.tsv`
+//!   2026-12-13 17:04 KST fresh WASM Canvas2D 2쪽 100.00%, 3쪽 99.86%, 전체 3쪽 최저 99.86%.
+//!   `mydocs/pr/assets/rda-stored-tac-rewind/head/wasm/348_silhouette.tsv`
 //!
 //! 농촌진흥청 국립원예특작과학원 보도자료(korea.kr 2026-12-11 게시)는 2쪽 끝 담당 부서 표 다음에
 //! 「붙임 | 현장 방문 계획」 제목 표(s0:pi=49, 1×3, 글자처럼 취급)를 둔다. 문단 위 간격 2000 HU,
@@ -9,12 +14,11 @@
 //! 수정 전 rhwp 는 stored-TAC 경로의 영점 인증(#7642)이 되감긴 원점을 같은 단 축으로 받아
 //! 문단 위 간격을 버린 채 2쪽 바닥에 얹었다.
 //!
-//! 기준 PDF 는 배포처가 함께 올린 한컴 출력(Creator `Hwp 2024 13.0.0.4225`,
-//! Producer `Hancom PDF 1.3.0.550`)이며 이 저장소에서 다시 출력한 독립 Print 가 아니다. 3쪽 첫 글자 「붙임」 이 본문 위끝 + 13.3px 근처에 놓인다.
+//! 독립 인쇄본과 배포처 한컴 2024 PDF 모두 제목 표는 3쪽에서 시작한다.
 //!
 //! - `samples/rda-stored-tac-rewind/156793348-attachment-title-rewind.hwpx`
 //!   (SHA-256 `9463008c272bef935d1e3cfde60799e4fb32fd4df7ea583319830db013799bfe`) ↔
-//!   `pdf/rda-stored-tac-rewind/156793348-attachment-title-rewind.pdf` (3쪽).
+//!   `pdf/rda-stored-tac-rewind/156793348-attachment-title-rewind-2020.pdf` (3쪽).
 #![cfg(not(target_arch = "wasm32"))]
 
 use rhwp::renderer::render_tree::{RenderNode, RenderNodeType};
