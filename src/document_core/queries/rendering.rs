@@ -4407,8 +4407,6 @@ impl DocumentCore {
     pub fn get_page_control_layout_native(&self, page_num: u32) -> Result<String, HwpError> {
         use crate::renderer::render_tree::{RenderNode, RenderNodeType};
 
-        let tree = self.build_page_tree_cached(page_num)?;
-
         // 렌더 트리에서 Table, Image 노드를 재귀적으로 수집
         fn collect_controls(
             node: &RenderNode,
@@ -4959,7 +4957,10 @@ impl DocumentCore {
         }
 
         let mut controls = Vec::new();
-        collect_controls(&tree.root, &mut controls, &self.document);
+        self.with_page_tree_cached(page_num, |tree| {
+            collect_controls(&tree.root, &mut controls, &self.document);
+            Ok(())
+        })?;
 
         Ok(format!("{{\"controls\":[{}]}}", controls.join(",")))
     }
@@ -8867,7 +8868,7 @@ impl DocumentCore {
 
         let print_fill_changed = {
             let mut cache = self.page_tree_cache.borrow_mut();
-            let tree = cache.get_mut(template.page_index)?.as_mut()?;
+            let tree = Arc::make_mut(cache.get_mut(template.page_index)?.as_mut()?);
             let mut replacement_nodes = Vec::with_capacity(prepared.len());
             for (run, bbox) in prepared {
                 let node_id = tree.next_id();
@@ -8932,66 +8933,33 @@ impl DocumentCore {
         self.layout_engine.clear_layout_caches();
     }
 
-    /// 캐시된 페이지 렌더 트리를 반환한다 (캐시 미스 시 빌드 후 캐시).
-    pub(crate) fn build_page_tree_cached(&self, page_num: u32) -> Result<PageRenderTree, HwpError> {
-        let idx = page_num as usize;
-
-        // 캐시 크기 확보 + 히트 확인
-        {
-            let mut cache = self.page_tree_cache.borrow_mut();
-            if cache.len() <= idx {
-                cache.resize_with(idx + 1, || None);
-            }
-            if let Some(ref tree) = cache[idx] {
-                return Ok(tree.clone());
-            }
+    /// 읽는 쪽이 여러 쪽을 보유하거나 JS를 거쳐 재진입하더라도 캐시 자체를 빌려 두지 않는다.
+    pub(crate) fn shared_page_tree_cached(
+        &self,
+        page_num: u32,
+    ) -> Result<Arc<PageRenderTree>, HwpError> {
+        let index = page_num as usize;
+        if let Some(Some(tree)) = self.page_tree_cache.borrow().get(index) {
+            return Ok(Arc::clone(tree));
         }
 
-        // 캐시 미스 → 빌드
-        let tree = self.build_page_tree(page_num)?;
-        let cloned = tree.clone();
-
-        {
-            let mut cache = self.page_tree_cache.borrow_mut();
-            if cache.len() <= idx {
-                cache.resize_with(idx + 1, || None);
-            }
-            cache[idx] = Some(cloned);
+        // 잘못된 쪽 번호로 캐시를 늘리지 않도록 빌드 성공 뒤에만 슬롯을 만든다.
+        let tree = Arc::new(self.build_page_tree(page_num)?);
+        let mut cache = self.page_tree_cache.borrow_mut();
+        if cache.len() <= index {
+            cache.resize_with(index + 1, || None);
         }
-
+        cache[index] = Some(Arc::clone(&tree));
         Ok(tree)
     }
 
-    /// 캐시된 페이지 렌더 트리를 참조로 사용한다.
-    ///
-    /// 레이어 tree 생성은 페이지 tree를 소유할 필요가 없다. Canvas2D의 layer summary와
-    /// 실제 재생은 같은 페이지를 연속 조회하므로, 캐시 히트마다 큰 tree를 복제하지 않는다.
     pub(crate) fn with_page_tree_cached<T>(
         &self,
         page_num: u32,
-        build: impl FnOnce(&PageRenderTree) -> Result<T, HwpError>,
+        read: impl FnOnce(&PageRenderTree) -> Result<T, HwpError>,
     ) -> Result<T, HwpError> {
-        let idx = page_num as usize;
-        let cached = self
-            .page_tree_cache
-            .borrow()
-            .get(idx)
-            .is_some_and(Option::is_some);
-
-        if !cached {
-            let tree = self.build_page_tree(page_num)?;
-            let mut cache = self.page_tree_cache.borrow_mut();
-            if cache.len() <= idx {
-                cache.resize_with(idx + 1, || None);
-            }
-            cache[idx] = Some(tree);
-        }
-
-        let cache = self.page_tree_cache.borrow();
-        let tree = cache[idx]
-            .as_ref()
-            .expect("페이지 tree cache는 채운 뒤에 참조해야 한다");
-        build(tree)
+        let tree = self.shared_page_tree_cached(page_num)?;
+        read(&tree)
     }
 
     /// 머리말/꼬리말 정의가 속한 구역의 대표 편집 페이지를 반환한다.
@@ -9051,6 +9019,17 @@ impl DocumentCore {
         is_header: bool,
         apply_to: u8,
     ) -> Result<PageRenderTree, HwpError> {
+        self.shared_header_footer_edit_preview_tree(page_num, section_idx, is_header, apply_to)
+            .map(|tree| tree.as_ref().clone())
+    }
+
+    pub(crate) fn shared_header_footer_edit_preview_tree(
+        &self,
+        page_num: u32,
+        section_idx: usize,
+        is_header: bool,
+        apply_to: u8,
+    ) -> Result<Arc<PageRenderTree>, HwpError> {
         // 바탕쪽은 그 바탕쪽을 고치는 쪽 어디에서나 그 쪽 용지로 그린다.
         if crate::document_core::master_page_slot(apply_to).is_none()
             && self.header_footer_preview_page_for_section(section_idx)? != page_num
@@ -9063,16 +9042,16 @@ impl DocumentCore {
         let key = (page_num, section_idx, is_header, apply_to);
         if let Some((cached_key, tree)) = self.header_footer_preview_tree_cache.borrow().as_ref() {
             if *cached_key == key {
-                return Ok(tree.clone());
+                return Ok(Arc::clone(tree));
             }
         }
 
-        let tree = self.build_page_tree_with_header_footer_override(
+        let tree = Arc::new(self.build_page_tree_with_header_footer_override(
             page_num,
             Some((section_idx, is_header, apply_to)),
             true,
-        )?;
-        *self.header_footer_preview_tree_cache.borrow_mut() = Some((key, tree.clone()));
+        )?);
+        *self.header_footer_preview_tree_cache.borrow_mut() = Some((key, Arc::clone(&tree)));
         Ok(tree)
     }
 
@@ -11165,10 +11144,10 @@ mod tests {
                 .iter_mut()
                 .find_map(remove_image_control_index)
         }
-        let mut partial_tree = core.build_page_tree_cached(0).unwrap();
+        let mut partial_tree = core.shared_page_tree_cached(0).unwrap().as_ref().clone();
         let expected_section = remove_image_control_index(&mut partial_tree.root)
             .expect("fixture has an image with source section");
-        core.page_tree_cache.borrow_mut()[0] = Some(partial_tree);
+        core.page_tree_cache.borrow_mut()[0] = Some(Arc::new(partial_tree));
         let partial: serde_json::Value =
             serde_json::from_str(&core.get_page_control_layout_native(0).unwrap()).unwrap();
         assert!(

@@ -1584,7 +1584,7 @@ impl HwpDocument {
         apply_to: u8,
     ) -> Result<String, JsValue> {
         let tree = self
-            .build_header_footer_edit_preview_tree(
+            .shared_header_footer_edit_preview_tree(
                 page_num,
                 section_idx as usize,
                 is_header,
@@ -1613,7 +1613,7 @@ impl HwpDocument {
         use crate::renderer::web_canvas::WebCanvasRenderer;
 
         let tree = self
-            .build_header_footer_edit_preview_tree(
+            .shared_header_footer_edit_preview_tree(
                 page_num,
                 section_idx as usize,
                 is_header,
@@ -1735,8 +1735,8 @@ impl HwpDocument {
         use crate::renderer::web_canvas::WebCanvasRenderer;
 
         let tree = self
-            .build_page_tree_cached(page_num)
-            .map_err(|e| JsValue::from(e))?;
+            .shared_page_tree_cached(page_num)
+            .map_err(JsValue::from)?;
 
         let scale = normalize_canvas_scale(tree.root.bbox.width, tree.root.bbox.height, scale)
             .map_err(JsValue::from_str)?;
@@ -1757,10 +1757,8 @@ impl HwpDocument {
     /// 페이지 렌더 트리를 JSON 문자열로 반환한다.
     #[wasm_bindgen(js_name = getPageRenderTree)]
     pub fn get_page_render_tree(&self, page_num: u32) -> Result<String, JsValue> {
-        let tree = self
-            .build_page_tree_cached(page_num)
-            .map_err(|e| JsValue::from_str(&e.to_string()))?;
-        Ok(tree.root.to_json())
+        self.with_page_tree_cached(page_num, |tree| Ok(tree.root.to_json()))
+            .map_err(|e| JsValue::from_str(&e.to_string()))
     }
 
     /// 페이지 레이어 트리를 JSON 문자열로 반환한다.
