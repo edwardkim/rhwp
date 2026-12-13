@@ -4,6 +4,9 @@ use super::super::helpers::{
     find_logical_control_positions, get_textbox_from_shape, has_table_control,
     is_treat_as_char_object_control, navigable_text_len, utf16_pos_to_char_idx, LineInfoResult,
 };
+use crate::document_core::native_interaction::{
+    legacy_cell_path, NativeInteractionBounds, NativeSelectionRect, NativeTextPosition,
+};
 use crate::document_core::DocumentCore;
 use crate::error::HwpError;
 use crate::model::control::Control;
@@ -181,6 +184,26 @@ pub(crate) fn plan_selection_pages(
     } else {
         SelectionPagePlan::Hinted(candidates)
     }
+}
+
+// Keep the legacy JSON keys, order and precision at the public string boundary.
+fn selection_rects_json(rects: Vec<NativeSelectionRect>) -> String {
+    use std::fmt::Write;
+    let mut json = String::from("[");
+    for (index, rect) in rects.into_iter().enumerate() {
+        if index != 0 {
+            json.push(',');
+        }
+        let b = rect.bounds;
+        write!(
+            json,
+            "{{\"pageIndex\":{},\"x\":{:.1},\"y\":{:.1},\"width\":{:.1},\"height\":{:.1}}}",
+            rect.page, b.x, b.y, b.width, b.height
+        )
+        .expect("writing to a String cannot fail");
+    }
+    json.push(']');
+    json
 }
 
 impl DocumentCore {
@@ -1993,6 +2016,7 @@ impl DocumentCore {
             ),
             page_hints,
         )
+        .map(selection_rects_json)
     }
 
     /// 전체 cellPath를 사용하는 중첩 셀 선택 사각형 조회(#4272).
@@ -2023,6 +2047,28 @@ impl DocumentCore {
             }),
             page_hints,
         )
+        .map(selection_rects_json)
+    }
+
+    pub(in crate::document_core) fn selection_rects_for_positions(
+        &self,
+        start: &NativeTextPosition,
+        end: &NativeTextPosition,
+    ) -> Result<Vec<NativeSelectionRect>, HwpError> {
+        let path = legacy_cell_path(&start.cell_path);
+        let target = (!path.is_empty()).then_some(SelectionCellTarget::Path {
+            parent_para_idx: start.paragraph as usize,
+            path: &path,
+        });
+        self.get_selection_rects_for_target_native(
+            start.section as usize,
+            start.leaf_paragraph() as usize,
+            start.scalar_offset as usize,
+            end.leaf_paragraph() as usize,
+            end.scalar_offset as usize,
+            target,
+            None,
+        )
     }
 
     fn get_selection_rects_for_target_native(
@@ -2034,7 +2080,7 @@ impl DocumentCore {
         end_char_offset: usize,
         cell_target: Option<SelectionCellTarget<'_>>,
         page_hints: Option<(u32, u32)>,
-    ) -> Result<String, HwpError> {
+    ) -> Result<Vec<NativeSelectionRect>, HwpError> {
         use crate::renderer::render_tree::{RenderNode, RenderNodeType};
 
         // ── 커서 위치를 pre-built tree에서 직접 찾는 헬퍼 ──
@@ -2611,7 +2657,7 @@ impl DocumentCore {
         };
 
         // ── 메인 루프 ──
-        let mut rects: Vec<String> = Vec::new();
+        let mut rects = Vec::new();
         let mut expected_segments = 0usize;
         let mut rendered_segments = 0usize;
         let mut last_segment_page: Option<u32> = None;
@@ -2831,10 +2877,15 @@ impl DocumentCore {
 
                     if width > 0.01 {
                         rendered_segments += 1;
-                        rects.push(format!(
-                            "{{\"pageIndex\":{},\"x\":{:.1},\"y\":{:.1},\"width\":{:.1},\"height\":{:.1}}}",
-                            page_idx, rect_x, rect_y, width, rect_h
-                        ));
+                        rects.push(NativeSelectionRect {
+                            page: page_idx,
+                            bounds: NativeInteractionBounds {
+                                x: rect_x,
+                                y: rect_y,
+                                width,
+                                height: rect_h,
+                            },
+                        });
                     }
                 }
             }
@@ -2854,7 +2905,7 @@ impl DocumentCore {
             );
         }
 
-        Ok(format!("[{}]", rects.join(",")))
+        Ok(rects)
     }
 }
 
