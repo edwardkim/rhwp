@@ -101,20 +101,24 @@ pub(crate) fn uses_original_hft_glyphs(layout: &layout::LayoutBox) -> bool {
 pub(crate) fn publish_original_hft_print_line(
     equation: &mut crate::renderer::render_tree::EquationNode,
 ) {
-    let value = std::sync::Arc::make_mut(&mut equation.layout_box);
-    let fs = value.font_size;
-    if legacy_glyphs::is_line(value, fs) {
-        if let Some((height, _)) = layout::legacy_logical_frame(value, fs) {
-            // HFT 논리 줄의 높이는 기존 측정 프레임이 소유한다. glyph의
-            // 자연 text 기준선(80%)과 저장 호스트의 84% 기준선을 구분한다.
-            value.y += height * 0.8 - value.baseline;
-            // Native/Canvas가 읽는 layout과 SVG/PDF가 읽는 표시 조각을
-            // 같은 원점에서 함께 발행한다. 캐시된 이전 SVG를 남기지 않는다.
-            equation.svg_content =
-                svg_render::render_equation_svg(value, &equation.color_str, equation.font_size)
-                    .into();
-        }
+    // 2024 인쇄는 모든 수식을 방문한다. 구형 단일 글줄의 원점을 바꿀 때만
+    // 이 노드의 배치 상자를 캐시에서 분리한다.
+    let shared = equation.layout_box.as_ref();
+    let fs = shared.font_size;
+    if !legacy_glyphs::is_line(shared, fs) {
+        return;
     }
+    let Some((height, _)) = layout::legacy_logical_frame(shared, fs) else {
+        return;
+    };
+
+    let value = std::sync::Arc::make_mut(&mut equation.layout_box);
+    // HFT 논리 줄의 높이는 기존 측정 프레임이 소유한다. glyph의
+    // 자연 text 기준선(80%)과 저장 호스트의 84% 기준선을 구분한다.
+    value.y += height * 0.8 - value.baseline;
+    // Native/Canvas와 SVG/PDF에 같은 원점으로 조정한 결과를 발행한다.
+    equation.svg_content =
+        svg_render::render_equation_svg(value, &equation.color_str, equation.font_size).into();
 }
 
 /// 수식 스크립트와 BaseUnit에서 레이아웃이 소비할 intrinsic HWPUNIT 크기를 계산한다.

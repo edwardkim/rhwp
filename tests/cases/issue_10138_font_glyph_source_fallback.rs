@@ -656,8 +656,8 @@ mod native {
         layout.y = 4.0;
         let fs = layout.font_size;
         let equation = EquationNode {
-            svg_content: String::new(),
-            layout_box: layout,
+            svg_content: "".into(),
+            layout_box: std::sync::Arc::new(layout),
             color_str: "#000000".into(),
             color: 0,
             font_size: fs,
