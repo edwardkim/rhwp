@@ -331,8 +331,3 @@ issue9909_serious_accident_cases_2026_06.hwp	0
 # 본문(876.9px)보다 길다. 한/글 2024 Print 정본 pdf/issue8481/1051000-201000050_mode4_final_report-2024.pdf 148쪽도
 # 표 괘선을 134.0~1029.0px 로 본문 바닥(1009.1px) 아래까지 그린다. rhwp 134.1~1030.1px, 쪽 raw 99.62%.
 issue8481/1051000-201000050_mode4_final_report.hwp	1
-
-# 관세청 AEO 보도자료(korea.kr 156793437) — 차트 numLit 값·표시 단위 회귀 표본. 7쪽 마지막 표(Table2)가
-# 본문 바닥(1046.9px) 아래 1050.5px 까지 그려진다(over_bottom 3.6px). 배포처 한컴 PDF 7쪽 표 끝은 본문 안(약 1045px)이며,
-# 차트 수정 전(devel 1a62728a8d)에도 같은 1건이라 이번 변경과 무관한 기존 누적 오차다.
-customs-aeo-chart-numlit/156793437-aeo-formatted-numlit-chart.hwpx	1
