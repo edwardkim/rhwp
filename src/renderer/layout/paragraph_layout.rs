@@ -3183,9 +3183,9 @@ fn compute_line_extra_spacing_with_dash_plan(
                 if slots == 0 {
                     return (0.0, 0.0, 0.0);
                 }
-                // 구형 저장 글머리표의 첫 줄은 단어 뒤 실제 구분 공백을
-                // 남긴다. 보이는 한 단어 사이에만 양수 여분을 배분하면서 그
-                // 공백의 자연 전진을 먼저 예약한다(농업직업교육 541쪽).
+                // 구형 행 병합 셀의 저장 글머리표는 단어 뒤 구분 공백의
+                // 자연 전진을 먼저 예약한다. 일반 셀은 가시 글자만 배분한다
+                // (농업직업교육 한컴 Print 541쪽과 568쪽).
                 let distributable = if reserve_bullet_wrap_separator && slack > 0.0 {
                     (slack - trailing_width).max(0.0)
                 } else {
@@ -9022,8 +9022,10 @@ impl LayoutEngine {
                 && total_text_width > available_width
                 && line_tac_offsets_for_width.is_empty()
                 && note_line.positions.is_empty();
-            let reserve_bullet_wrap_separator = cell_ctx.is_some()
-                && line_idx == 0
+            let reserve_bullet_wrap_separator = matches!(
+                &col_node.node_type,
+                RenderNodeType::TableCell(cell) if cell.row_span > 1
+            ) && line_idx == 0
                 && soft_wrap_separator_width > 0.0
                 && !source_metrics_reflowed
                 && profile.hwp5_stored_pagination_layout()
