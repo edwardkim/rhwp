@@ -337,6 +337,8 @@ pub struct DocumentCore {
     pub(crate) pending_pagination_job: Option<PendingPaginationJob>,
     /// 페이지별 렌더 트리 캐시 (지연 구축, 부분 무효화)
     pub(crate) page_tree_cache: RefCell<Vec<Option<Arc<PageRenderTree>>>>,
+    /// 화면에 조판부호나 그림 자리표시자가 있을 때만 편집 표시 없는 마지막 한 쪽을 보존한다.
+    print_page_tree_cache: RefCell<Option<(u32, Arc<PageRenderTree>)>>,
     /// [#6452] 구역 첫 페이지에 임시 투영한 머리말/꼬리말 편집 tree의 단일-entry 캐시.
     ///
     /// Studio는 한 번에 한 HF 정의만 편집하므로 마지막 `(page, section, header,
@@ -731,6 +733,7 @@ impl DocumentCore {
             pending_pagination_job: None,
             viewport_layout: None,
             page_tree_cache: RefCell::new(Vec::new()),
+            print_page_tree_cache: RefCell::new(None),
             header_footer_preview_tree_cache: RefCell::new(None),
             layer_tree_json_cache: RefCell::new(Vec::new()),
             page_layer_tree_cache: RefCell::new(Vec::new()),

@@ -561,6 +561,7 @@ impl DocumentCore {
             pending_pagination_job: None,
             viewport_layout: None,
             page_tree_cache: RefCell::new(Vec::new()),
+            print_page_tree_cache: RefCell::new(None),
             header_footer_preview_tree_cache: RefCell::new(None),
             layer_tree_json_cache: RefCell::new(Vec::new()),
             page_layer_tree_cache: RefCell::new(Vec::new()),
