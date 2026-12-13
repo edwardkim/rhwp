@@ -992,6 +992,22 @@ pub(super) fn prepare(
             if single_saved_line {
                 let unreserved_origin =
                     page.current_height + fmt.spacing_before - shared_spacing_before;
+                // 앞 문단의 저장 줄보다 위로 되감긴 원점(#3837)은 같은 단 축의 작은
+                // 표류가 아니라 한/글이 이 줄을 다음 쪽 맨 위에 둔 저장 증거다. 아래
+                // 영점 인증으로 현재 흐름에 수용하면 문단 위 간격을 버린 채 쪽 끝에
+                // 얹는다(198608460 2쪽: 흐름 903.0px + 위 간격 26.7 + 표 30.4 >
+                // 본문 944.9, 저장 vpos 65482 → 1000). 일반 TAC 경로가 판정한다.
+                let source_ladder_rewound = crate::renderer::typeset::stored_vpos_rewinds(
+                    previous_para.and_then(|previous| {
+                        previous
+                            .line_segs
+                            .iter()
+                            .rev()
+                            .find(|seg| !crate::renderer::typeset::is_synthetic_line_seg(seg))
+                            .map(|seg| seg.vertical_pos)
+                    }),
+                    para,
+                );
                 let same_frame = (saved_origin - page.current_height).abs() <= dpi / 7200.0
                     || (saved_origin - unreserved_origin).abs() <= dpi / 7200.0
                     || source_page_rewind
@@ -1003,6 +1019,7 @@ pub(super) fn prepare(
                     // 전역 텍스트 축이 아직 없더라도 이 독립 영점 인증은 유효하다.
                     // 이미 다른 축이 확립된 경우는 원본 영점으로 덮어쓰지 않는다.
                     || (page.stored_zero_column_origin
+                        && !source_ladder_rewound
                         && page.vpos_page_base.or(page.vpos_lazy_base).is_none_or(|base| base == 0)
                         && para.source_line_seg_vertical_pos.is_none());
                 // 앞 저장 글줄의 후행 간격은 표의 진입 밴드다. 수용 커서가
