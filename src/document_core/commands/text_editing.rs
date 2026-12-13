@@ -1515,6 +1515,35 @@ pub(crate) struct LocalBodyTextEdit {
     pub(crate) affected_page_index: Option<u32>,
 }
 
+/// The old single line and the first following line bound the effect of a
+/// body edit. A changed profile can affect every page, even with equal rows.
+struct BodyEditPage {
+    page: u32,
+    profile: crate::model::provenance::LayoutCompatibilityProfile,
+    row: LineSeg,
+    following: Option<(usize, i32)>,
+}
+
+impl BodyEditPage {
+    fn unchanged_page(
+        self,
+        core: &DocumentCore,
+        section_idx: usize,
+        para_idx: usize,
+    ) -> Option<u32> {
+        let paragraphs = &core.document.sections[section_idx].paragraphs;
+        (self.profile == core.effective_layout_profile()
+            && paragraphs[para_idx].line_segs.as_slice() == std::slice::from_ref(&self.row)
+            && self.following.is_none_or(|(next, y)| {
+                paragraphs[next]
+                    .line_segs
+                    .first()
+                    .is_some_and(|row| row.vertical_pos == y)
+            }))
+        .then_some(self.page)
+    }
+}
+
 impl DocumentCore {
     pub fn replace_body_text_local_native(
         &mut self,
@@ -1564,20 +1593,8 @@ impl DocumentCore {
 
         let para = &section.paragraphs[para_idx];
         let flow_before = body_paragraph_flow_signature(para);
-        let old_profile = self.effective_layout_profile();
-        let next_row = section.paragraphs[para_idx + 1..]
-            .iter()
-            .enumerate()
-            .find_map(|(offset, p)| {
-                p.line_segs
-                    .first()
-                    .map(|row| (para_idx + 1 + offset, row.vertical_pos))
-            });
-        // Exact row equality also checks baseline, horizontal zone and breaks.
-        // If the first following row stays put, vpos repair cannot move the suffix.
-        let local_page = self
-            .page_for_plain_body_edit(section_idx, para_idx, char_offset, delete_count, text)
-            .map(|page| (page, para.line_segs.clone()));
+        let local_page =
+            self.page_for_plain_body_edit(section_idx, para_idx, char_offset, delete_count, text);
         let old_col = self
             .para_column_map
             .get(section_idx)
@@ -1622,15 +1639,8 @@ impl DocumentCore {
             .is_some();
         let flow_changed = flow_before != flow_after || cell_grid_section;
         let affected_page_index = local_page
-            .filter(|(_, old_rows)| {
-                let paragraphs = &self.document.sections[section_idx].paragraphs;
-                !flow_changed
-                    && old_profile == self.effective_layout_profile()
-                    && paragraphs[para_idx].line_segs == *old_rows
-                    && next_row
-                        .is_none_or(|(next, y)| paragraphs[next].line_segs[0].vertical_pos == y)
-            })
-            .map(|(page, _)| page);
+            .filter(|_| !flow_changed)
+            .and_then(|before| before.unchanged_page(self, section_idx, para_idx));
         if let Some(page) = affected_page_index {
             self.recompose_body_paragraph_on_page(section_idx, para_idx, page);
         } else {
@@ -1720,7 +1730,7 @@ impl DocumentCore {
         char_offset: usize,
         delete_count: usize,
         text: &str,
-    ) -> Option<u32> {
+    ) -> Option<BodyEditPage> {
         use crate::model::paragraph::ColumnBreakType;
         use crate::renderer::pagination::PageItem;
 
@@ -1809,7 +1819,20 @@ impl DocumentCore {
         {
             return None;
         }
-        Some(*page)
+        let following = section.paragraphs[para_idx + 1..]
+            .iter()
+            .enumerate()
+            .find_map(|(offset, p)| {
+                p.line_segs
+                    .first()
+                    .map(|row| (para_idx + 1 + offset, row.vertical_pos))
+            });
+        Some(BodyEditPage {
+            page: *page,
+            profile: self.effective_layout_profile(),
+            row: para.line_segs[0].clone(),
+            following,
+        })
     }
 
     /// char index → 캐럿 utf16 위치 (문단 끝 이상이면 끝 위치). 편집 경로 스탬핑과
@@ -1904,6 +1927,44 @@ impl DocumentCore {
         after_inline_control: bool,
         text: &str,
     ) -> Result<String, HwpError> {
+        let (new_offset, _) = self.insert_body_text(
+            section_idx,
+            para_idx,
+            char_offset,
+            after_inline_control,
+            text,
+            false,
+        )?;
+        Ok(super::super::helpers::json_ok_with(&format!(
+            "\"charOffset\":{}",
+            new_offset
+        )))
+    }
+
+    /// Longer, collapsed native insertions still use normal insertion semantics,
+    /// including picture bands and column changes. Only skip the final section
+    /// pass when the same geometry proof as a short edit succeeds.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn insert_text_for_editor(
+        &mut self,
+        section_idx: usize,
+        para_idx: usize,
+        char_offset: usize,
+        text: &str,
+    ) -> Result<Option<u32>, HwpError> {
+        self.insert_body_text(section_idx, para_idx, char_offset, false, text, true)
+            .map(|(_, page)| page)
+    }
+
+    fn insert_body_text(
+        &mut self,
+        section_idx: usize,
+        para_idx: usize,
+        char_offset: usize,
+        after_inline_control: bool,
+        text: &str,
+        allow_local: bool,
+    ) -> Result<(usize, Option<u32>), HwpError> {
         let normalized = normalize_text_newlines(text);
         let text = normalized.as_ref();
         // 인덱스 범위 검증
@@ -1930,7 +1991,18 @@ impl DocumentCore {
             replace_paragraph_text(para, char_offset, 0, text, active, after_inline_control);
         };
         let new_offset = char_offset + new_chars_count;
-        self.apply_body_text_edit(section_idx, para_idx, new_offset, &apply_insert)?;
+        let local_page = if allow_local && self.viewport_layout.is_none() {
+            self.page_for_plain_body_edit(section_idx, para_idx, char_offset, 0, text)
+        } else {
+            None
+        };
+        let page = self.apply_body_text_edit(
+            section_idx,
+            para_idx,
+            new_offset,
+            local_page,
+            &apply_insert,
+        )?;
 
         self.event_log.push(DocumentEvent::TextInserted {
             section: section_idx,
@@ -1938,10 +2010,7 @@ impl DocumentCore {
             offset: char_offset,
             len: new_chars_count,
         });
-        Ok(super::super::helpers::json_ok_with(&format!(
-            "\"charOffset\":{}",
-            new_offset
-        )))
+        Ok((new_offset, page))
     }
 
     /// 텍스트 삭제 (네이티브 에러 타입)
@@ -2005,7 +2074,7 @@ impl DocumentCore {
                 );
             }
         };
-        self.apply_body_text_edit(section_idx, para_idx, char_offset, &apply_delete)?;
+        self.apply_body_text_edit(section_idx, para_idx, char_offset, None, &apply_delete)?;
 
         self.event_log.push(DocumentEvent::TextDeleted {
             section: section_idx,
@@ -2047,6 +2116,7 @@ impl DocumentCore {
             section_idx,
             para_idx,
             char_offset + new_chars_count,
+            None,
             &apply_replace,
         )?;
 
@@ -2138,8 +2208,9 @@ impl DocumentCore {
         section_idx: usize,
         para_idx: usize,
         caret_char_offset: usize,
+        local_page: Option<BodyEditPage>,
         apply: &dyn Fn(&mut Paragraph),
-    ) -> Result<(), HwpError> {
+    ) -> Result<Option<u32>, HwpError> {
         let retained_origin = self.terminal_float_edit_origin(section_idx, para_idx);
         let picture_band_applied =
             self.apply_body_edit_through_picture_band(section_idx, para_idx, apply)?;
@@ -2174,6 +2245,14 @@ impl DocumentCore {
                 stored_end_for_reset,
                 retained_origin,
             );
+            if let Some(page) = local_page
+                .filter(|_| retained_origin.is_none())
+                .and_then(|before| before.unchanged_page(self, section_idx, para_idx))
+            {
+                self.recompose_body_paragraph_on_page(section_idx, para_idx, page);
+                self.set_caret_position_native(section_idx, para_idx, caret_char_offset);
+                return Ok(Some(page));
+            }
             let can_reuse_measurements = checkpoint_profile
                 .is_some_and(|profile| profile == self.effective_layout_profile());
             if let Some(layout) = &mut self.viewport_layout {
@@ -2219,22 +2298,8 @@ impl DocumentCore {
             }
         }
 
-        // 캐럿 위치 갱신 (DocProperties)
-        let para = &self.document.sections[section_idx].paragraphs[para_idx];
-        let caret_utf16_pos = if caret_char_offset < para.char_offsets.len() {
-            para.char_offsets[caret_char_offset]
-        } else if !para.char_offsets.is_empty() {
-            let last = para.char_offsets.len() - 1;
-            let last_char = para.text.chars().nth(last);
-            para.char_offsets[last]
-                + last_char
-                    .map(|c| if (c as u32) > 0xFFFF { 2 } else { 1 })
-                    .unwrap_or(1)
-        } else {
-            (para.controls.len() as u32) * 8
-        };
-        self.stamp_caret(section_idx as u32, para_idx as u32, caret_utf16_pos);
-        Ok(())
+        self.set_caret_position_native(section_idx, para_idx, caret_char_offset);
+        Ok(None)
     }
 
     /// 지정된 문단의 line_segs를 컬럼 너비 기반으로 재계산한다.
@@ -7090,6 +7155,129 @@ impl DocumentCore {
         Ok((start, end.saturating_sub(start), after_control))
     }
 
+    // Only a previously reflowed plain line in a horizontal, unsplit cell can
+    // keep its frame. A following cell paragraph might inherit a new origin.
+    fn plain_cell_line(
+        &self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        path: &[(usize, usize, usize)],
+    ) -> Option<&LineSeg> {
+        let &[(control, cell, 0)] = path else {
+            return None;
+        };
+        let section = self.document.sections.get(section_idx)?;
+        let Control::Table(table) = section
+            .paragraphs
+            .get(parent_para_idx)?
+            .controls
+            .get(control)?
+        else {
+            return None;
+        };
+        let cell = table.cells.get(cell)?;
+        let [para] = cell.paragraphs.as_slice() else {
+            return None;
+        };
+        let [row] = para.line_segs.as_slice() else {
+            return None;
+        };
+        if table.common.treat_as_char
+            || table.common.text_wrap != TextWrap::TopAndBottom
+            || table.caption.is_some()
+            || table.repeat_header
+            || cell.row_span != 1
+            || cell.text_direction != 0
+            || cell.line_wrap != 0
+            || !para.cell_lines_edited
+            || para.text.trim().is_empty()
+            || para.text.chars().any(char::is_control)
+            || !para.controls.is_empty()
+            || !para.field_ranges.is_empty()
+            || !para.orphan_field_ends.is_empty()
+            || !para.title_marks.is_empty()
+            || para.char_shapes.len() > 1
+        {
+            return None;
+        }
+        Some(row)
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    fn page_for_editor_cell(
+        &self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        path: &[(usize, usize, usize)],
+    ) -> Option<(u32, LineSeg)> {
+        let section = self.document.sections.get(section_idx)?;
+        if self.batch_mode
+            || self.viewport_layout.is_some()
+            || self.pending_pagination_job.is_some()
+            || self.deferred_pagination_descriptor.is_some()
+            || self.dirty_sections.iter().any(|&dirty| dirty)
+            || section.raw_stream.is_some()
+            || section.section_def.cell_grid().is_some()
+            || self
+                .effective_layout_profile()
+                .legacy_hwp3_stored_geometry()
+            || self
+                .render_normalization
+                .sections
+                .get(section_idx)
+                .is_some_and(Option::is_some)
+        {
+            return None;
+        }
+        let row = self.plain_cell_line(section_idx, parent_para_idx, path)?;
+        let pages = self
+            .find_pages_for_paragraph(section_idx, parent_para_idx)
+            .ok()?;
+        let [page] = pages.as_slice() else {
+            return None;
+        };
+        let first = self.pagination[..section_idx]
+            .iter()
+            .map(|s| s.pages.len())
+            .sum::<usize>();
+        let content = self.pagination[section_idx]
+            .pages
+            .get((*page as usize).checked_sub(first)?)?;
+        let whole = content.column_contents.iter().any(|column| {
+            !column.endnote_flow
+                && column.items.iter().any(|item| {
+                    matches!(
+                        item, PageItem::Table { para_index, control_index }
+                        if *para_index == parent_para_idx && *control_index == path[0].0
+                    )
+                })
+        });
+        whole.then(|| (*page, row.clone()))
+    }
+
+    /// Native editor ranges are validated scalar offsets, with no inline
+    /// controls or paragraph breaks. Keep the same path reflow as before.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn replace_text_in_editor_cell(
+        &mut self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        path: &[(usize, usize, usize)],
+        offset: usize,
+        count: usize,
+        text: &str,
+    ) -> Result<Option<u32>, HwpError> {
+        let before = self.page_for_editor_cell(section_idx, parent_para_idx, path);
+        self.apply_cell_text_range(
+            section_idx,
+            parent_para_idx,
+            path,
+            (offset, count, false),
+            text,
+            before,
+        )
+    }
+
     pub(crate) fn replace_text_in_cell_by_path(
         &mut self,
         section_idx: usize,
@@ -7102,11 +7290,27 @@ impl DocumentCore {
     ) -> Result<String, HwpError> {
         let normalized = normalize_text_newlines(text);
         let text = normalized.as_ref();
-        let (start, count, after_control) = if at_caret {
+        let range = if at_caret {
             self.cell_caret_text_range(section_idx, parent_para_idx, path, offset, count)?
         } else {
             (offset, count, false)
         };
+        self.apply_cell_text_range(section_idx, parent_para_idx, path, range, text, None)?;
+        Ok(super::super::helpers::json_ok_with(&format!(
+            "\"charOffset\":{}",
+            offset + text.chars().count()
+        )))
+    }
+
+    fn apply_cell_text_range(
+        &mut self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        path: &[(usize, usize, usize)],
+        (start, count, after_control): (usize, usize, bool),
+        text: &str,
+        local_page: Option<(u32, LineSeg)>,
+    ) -> Result<Option<u32>, HwpError> {
         let active = active_field_control(
             self.active_field.as_ref(),
             section_idx,
@@ -7130,10 +7334,20 @@ impl DocumentCore {
         let outer_ctrl = path[0].0;
         self.mark_cell_control_dirty(section_idx, parent_para_idx, outer_ctrl);
 
-        // 최내곽 실제 셀 폭으로 위에서 reflow한 뒤 section pagination을 갱신한다.
         self.document.sections[section_idx].raw_stream = None;
-        self.mark_section_dirty(section_idx);
-        self.paginate_if_needed();
+        let page = local_page.and_then(|(page, old_row)| {
+            (self.plain_cell_line(section_idx, parent_para_idx, path)? == &old_row).then_some(page)
+        });
+        if let Some(page) = page {
+            // Layout caches also hold text-dependent single-line overflow
+            // decisions keyed by paragraph address. The frame alone is reusable.
+            self.layout_engine.clear_layout_caches();
+            self.invalidate_render_normalization_section(section_idx);
+            self.invalidate_page_tree_cache_page(page);
+        } else {
+            self.mark_section_dirty(section_idx);
+            self.paginate_if_needed();
+        }
 
         self.event_log.push(DocumentEvent::CellTextChanged {
             section: section_idx,
@@ -7141,10 +7355,7 @@ impl DocumentCore {
             ctrl: outer_ctrl,
             cell: path[0].1,
         });
-        Ok(super::super::helpers::json_ok_with(&format!(
-            "\"charOffset\":{}",
-            offset + text.chars().count()
-        )))
+        Ok(page)
     }
 
     /// path 기반 셀 내 범위 삭제 (중첩 표 지원). `deleteRangeInCell`(flat)의 cellPath 변형.
