@@ -1272,17 +1272,8 @@ fn prepare_verified_dormant_vertical_shaping_transaction(
                 fallback,
             )
         })?;
-    let source = request
-        .shaping
-        .source
-        .ok_or_else(|| reject(Reject::AppliedPayloadMissing, fallback))?;
-    let mut shaping_face = rustybuzz::Face::from_slice(source.bytes, source.face_index)
-        .ok_or_else(|| {
-            reject(
-                Reject::ShapingRejected(ShapingRejectReason::ShapingUnavailable),
-                fallback,
-            )
-        })?;
+    // 같은 글꼴로 검증을 마쳤다. 기하 계산에 쓰는 원본과 셰이핑 상태는 분리한다.
+    let mut shaping_face = rustybuzz::Face::from_face(face.clone());
     let attempt = terminal_shaping_attempt_from_output(
         request.attempt_id,
         shape_canonical_request_with_face(&request.shaping, identity, &mut shaping_face),
