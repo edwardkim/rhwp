@@ -12782,6 +12782,20 @@ impl LayoutEngine {
                 start_line: 0,
                 ..
             } => Some(para_index),
+            // 글자처럼 취급한 표의 줄을 계산 빈 호스트의 표 아래로 옮긴 원점도
+            // 그 문단의 첫 표 항목이 한 번 소비한다(`resolve_computed_float_table_line`).
+            PageItem::Table {
+                para_index,
+                control_index,
+            } if paragraphs.get(*para_index).is_some_and(|para| {
+                para.controls
+                    .iter()
+                    .position(|control| matches!(control, Control::Table(_)))
+                    == Some(*control_index)
+            }) =>
+            {
+                Some(para_index)
+            }
             _ => None,
         };
         if let Some(origin) = first_line_owner
