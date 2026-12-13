@@ -5,7 +5,7 @@ use serde::Serialize;
 use std::collections::VecDeque;
 
 use super::{NativeDocumentSession, NativeFrame, NativeHostError, MAX_FRAME_PIXELS};
-use crate::renderer::layer_renderer::RasterRenderOptions;
+use crate::renderer::layer_renderer::{LayerRenderResult, RasterRenderOptions};
 use crate::renderer::raster_pixels::{RasterRegion, RasterRegionPixels};
 use crate::renderer::skia::{
     PreparedSkiaPage, PreparedSkiaTile, SkiaPagePicture, SkiaRegionPlan, SkiaTileBounds,
@@ -49,6 +49,9 @@ pub struct NativeRegionCacheStats {
     /// Estimated storage in addition to the retained bitmap bytes.
     pub picture_retained_bytes: usize,
     pub picture_hits: u64,
+    /// Includes speculative work discarded after cancellation. Only tiles
+    /// accepted in request order increment tile_replays and enter the LRU.
+    pub parallel_tile_pairs: u64,
     pub tile_evictions: u64,
     pub tile_bypassed_oversized: u64,
 }
@@ -283,20 +286,59 @@ impl NativeRegionCache {
         stats
     }
 
+    fn tile_index(&self, key: RegionKey, origin: (i32, i32)) -> Option<usize> {
+        self.entries.iter().position(|entry| {
+            entry.key == key && matches!(entry.raster, RegionRaster::Tile { origin: cached, .. } if cached == origin)
+        })
+    }
+
+    fn rasterize_picture(
+        &mut self,
+        key: RegionKey,
+        plan: SkiaTilePlan,
+        picture: &SkiaPagePicture,
+        bounds: SkiaTileBounds,
+        pending: &mut Option<LayerRenderResult<PreparedSkiaTile>>,
+    ) -> LayerRenderResult<PreparedSkiaTile> {
+        if let Some(tile) = pending.take() {
+            return tile;
+        }
+        let Some(next) = plan.following_tile(bounds.origin) else {
+            return picture.rasterize(bounds);
+        };
+        let peak =
+            self.retained_bytes() as u64 + plan.peak_bitmap_bytes() + next.retained_bytes() as u64;
+        if peak > SkiaRegionPlan::MAX_BITMAP_BYTES || self.tile_index(key, next.origin).is_some() {
+            return picture.rasterize(bounds);
+        }
+        // At most one helper. A spawn failure keeps sequential replay usable.
+        // Never move the session, its renderer or the caller's cancellation
+        // callback off the owning thread. Join before advancing the LRU.
+        std::thread::scope(|scope| {
+            let Ok(worker) =
+                std::thread::Builder::new().spawn_scoped(scope, || picture.rasterize(next))
+            else {
+                return picture.rasterize(bounds);
+            };
+            self.stats.parallel_tile_pairs = self.stats.parallel_tile_pairs.saturating_add(1);
+            let current = picture.rasterize(bounds);
+            *pending = Some(worker.join().unwrap_or_else(|_| {
+                Err(crate::HwpError::RenderError(
+                    "Skia tile helper failed".into(),
+                ))
+            }));
+            current
+        })
+    }
+
     fn tile(
         &mut self,
         key: RegionKey,
         bounds: SkiaTileBounds,
         output_bytes: usize,
-        render: impl FnOnce(
-            &mut Self,
-        )
-            -> crate::renderer::layer_renderer::LayerRenderResult<PreparedSkiaTile>,
-    ) -> crate::renderer::layer_renderer::LayerRenderResult<PreparedSkiaTile> {
-        if let Some(index) = self.entries.iter().position(|entry| {
-            entry.key == key
-                && matches!(entry.raster, RegionRaster::Tile { origin, .. } if origin == bounds.origin)
-        }) {
+        render: impl FnOnce(&mut Self) -> LayerRenderResult<PreparedSkiaTile>,
+    ) -> LayerRenderResult<PreparedSkiaTile> {
+        if let Some(index) = self.tile_index(key, bounds.origin) {
             let entry = self.entries.remove(index).expect("matching tile");
             let RegionRaster::Tile { tile, .. } = &entry.raster else {
                 unreachable!("matching tile kind")
@@ -494,6 +536,7 @@ impl NativeDocumentSession {
             None
         };
         let mut first_miss = true;
+        let mut pending = None;
         let output = self
             .renderer()
             .for_shared_page(&tree)
@@ -522,7 +565,7 @@ impl NativeDocumentSession {
                             }
                         }
                         match picture.as_ref() {
-                            Some(p) => p.rasterize(bounds),
+                            Some(p) => cache.rasterize_picture(key, plan, p, bounds, &mut pending),
                             None => {
                                 cache.stats.tile_tree_replays =
                                     cache.stats.tile_tree_replays.saturating_add(1);

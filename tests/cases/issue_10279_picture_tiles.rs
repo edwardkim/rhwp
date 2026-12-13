@@ -76,3 +76,32 @@ fn neighboring_requests_reuse_the_recording_until_clear_or_pressure() {
     assert_eq!((off.retained_bytes, off.picture_retained_bytes), (0, 0));
     assert_eq!(off.tile_tree_replays, limited.tile_tree_replays + 1);
 }
+
+#[test]
+fn speculative_neighbor_is_not_admitted_after_cancel() {
+    let session = sample();
+    let mut polls = 0;
+    let frame = session
+        .render_tiled_region_cancellable(0, window(), 1., || {
+            polls += 1;
+            polls < 3
+        })
+        .unwrap();
+    assert!(frame.is_none());
+    let partial = session.region_cache_stats();
+    assert_eq!(partial.tile_entries, 1);
+    assert_eq!(partial.tile_replays, 1);
+    assert_eq!(partial.tile_tree_replays, 1);
+    let frame = session.render_tiled_region(0, window(), 1.).unwrap();
+    let complete = session.region_cache_stats();
+    assert_eq!(complete.tile_hits, 1);
+    assert_eq!(complete.tile_replays, 4);
+    assert_eq!(complete.tile_tree_replays, 1);
+    assert!(complete.parallel_tile_pairs <= 2);
+    let reference = sample().render_tiled_region(0, window(), 1.).unwrap();
+    assert!(frame.pixels.bytes == reference.pixels.bytes);
+    eprintln!(
+        "speculative tile pairs before and after retry: {} -> {}",
+        partial.parallel_tile_pairs, complete.parallel_tile_pairs
+    );
+}
