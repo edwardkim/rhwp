@@ -648,6 +648,7 @@ pub(crate) fn stored_complete_row_frame_heights(
     let mut constrained_rows = vec![0_i32; row_count];
     let mut declarations_valid = true;
     let mut nonnegative_spacing = true;
+    let mut has_anchored_picture = false;
     let mut columns = vec![0_usize; row_count];
     for cell in &table.cells {
         let row = usize::from(cell.row);
@@ -669,20 +670,19 @@ pub(crate) fn stored_complete_row_frame_heights(
             .then(|| stored_picture_only_cell_height_hu(cell))
             .flatten();
         let mut last_end = None;
-        for para in &cell.paragraphs {
-            let contents_valid = if para.controls.is_empty() {
-                para.column_type == ColumnBreakType::None
-            } else {
-                picture_band.is_some()
-                    || stored_row_picture_frame::controls_preserve_stored_picture_lines(para)
-            };
-            if !contents_valid
-                || para.stored_text_partition_is_dirty()
+        for (index, para) in cell.paragraphs.iter().enumerate() {
+            if para.stored_text_partition_is_dirty()
                 || para.cell_format_vpos_dirty
                 || super::para_has_no_stored_line_segs(para)
             {
                 return None;
             }
+            let line_owns_content = if para.controls.is_empty() {
+                para.column_type == ColumnBreakType::None
+            } else {
+                picture_band.is_some()
+                    || stored_row_picture_frame::controls_preserve_stored_picture_lines(para)
+            };
             for line in &para.line_segs {
                 if line.vertical_pos < 0
                     || line.line_height <= 0
@@ -693,6 +693,16 @@ pub(crate) fn stored_complete_row_frame_heights(
                 }
                 nonnegative_spacing &= line.line_spacing >= 0;
                 last_end = Some(line.vertical_pos.checked_add(line.line_height)?);
+            }
+            // 뒤 저장 줄이 그림 아래에서 시작하면 그 전진에 그림이 이미 들어 있다.
+            // 그림과 겹치거나 되감긴 줄은 다음 반복에서 이 프레임을 무효화한다.
+            if !line_owns_content {
+                if !stored_picture_layout || !table.common.treat_as_char {
+                    return None;
+                }
+                let end = stored_row_picture_frame::stored_anchored_picture_end_hu(cell, index)?;
+                last_end = Some(last_end?.max(end));
+                has_anchored_picture = true;
             }
         }
         // 떠 있는 그림이 폭 없는 호스트 줄을 흡수하면, 그 줄의 크기 대신
@@ -719,7 +729,13 @@ pub(crate) fn stored_complete_row_frame_heights(
     let total = rows.iter().map(|height| i64::from(*height)).sum::<i64>()
         + table.inner_cell_spacing_hu(row_count)
         + i64::from(table.outer_cell_spacing_hu());
-    if nonnegative_spacing && total == i64::from(table.common.height) {
+    if has_anchored_picture {
+        // 그림이 행을 키워도 다른 행의 셀 선언은 최소 높이다. 그 하한까지
+        // 포함한 행 합이 표 전체 높이와 정확히 맞을 때만 비례 축소를 생략한다.
+        if !nonnegative_spacing || !stored_complete_column_frame(table) {
+            return None;
+        }
+    } else if nonnegative_spacing && total == i64::from(table.common.height) {
         return Some(rows);
     }
     // 선언이 내용보다 작은 행은 실제 줄과 안 여백을 담아야 한다. 다른 행의
