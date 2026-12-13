@@ -181,6 +181,7 @@ fn opening_band_carries_source_origin(
         paragraph_y: body.y,
         alignment: Alignment::Left,
         dpi,
+        page_number: 0,
     };
     let epsilon = hwpunit_to_px(1, dpi);
     let mut witnessed_band = false;

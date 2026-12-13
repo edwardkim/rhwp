@@ -168,6 +168,7 @@ fn stored_exclusion_anchor(
             value.alignment
         }),
         dpi,
+        page_number: 0,
     };
     let (width, height) = picture_flow_frame_size_hu(picture);
     let width = hwpunit_to_px(

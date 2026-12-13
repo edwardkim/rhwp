@@ -7605,7 +7605,10 @@ impl LayoutEngine {
         } else if depth == 0 {
             // 표 자체 위치 속성
             let horz_rel_to = table.common.horz_rel_to;
-            let horz_align = table.common.horz_align;
+            let horz_align = table
+                .common
+                .horz_align
+                .on_page(self.current_page_number.get());
             let h_offset = hwpunit_to_px(table.common.horizontal_offset as i32, self.dpi);
             let (ref_x, ref_w) = match horz_rel_to {
                 HorzRelTo::Paper => {
@@ -7733,7 +7736,11 @@ impl LayoutEngine {
             {
                 let offset =
                     hwpunit_to_px(signed_hwpunit(table.common.horizontal_offset), self.dpi);
-                return match table.common.horz_align {
+                return match table
+                    .common
+                    .horz_align
+                    .on_page(self.current_page_number.get())
+                {
                     HorzAlign::Left | HorzAlign::Inside => area_x + offset,
                     HorzAlign::Center => area_x + (area_w - table_width) / 2.0 + offset,
                     HorzAlign::Right | HorzAlign::Outside => area_x + area_w - table_width - offset,
@@ -7761,7 +7768,11 @@ impl LayoutEngine {
                 };
                 let offset =
                     hwpunit_to_px(signed_hwpunit(table.common.horizontal_offset), self.dpi);
-                return match table.common.horz_align {
+                return match table
+                    .common
+                    .horz_align
+                    .on_page(self.current_page_number.get())
+                {
                     HorzAlign::Left | HorzAlign::Inside => area_x + offset,
                     HorzAlign::Center => area_x + (area_w - table_width) / 2.0 + offset,
                     HorzAlign::Right | HorzAlign::Outside => area_x + area_w - table_width - offset,
@@ -7776,7 +7787,13 @@ impl LayoutEngine {
             if !table.common.treat_as_char
                 && matches!(table.common.text_wrap, TextWrap::Square)
                 && h_offset >= 0.0
-                && matches!(table.common.horz_align, HorzAlign::Left | HorzAlign::Inside)
+                && matches!(
+                    table
+                        .common
+                        .horz_align
+                        .on_page(self.current_page_number.get()),
+                    HorzAlign::Left | HorzAlign::Inside
+                )
                 && h_offset + table_width <= area_w + 0.5
             {
                 return area_x + h_offset;
