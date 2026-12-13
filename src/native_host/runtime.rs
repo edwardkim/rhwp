@@ -9,9 +9,9 @@
 //! Limits cover outstanding request count and retained input/output byte buffers,
 //! not the expanded document, editor snapshots, serializer reports or Skia working
 //! memory. Hosts must also bound runtime count and their own received buffers.
-//! Cancellation covers queued commands and executing tiled renders at tile
-//! boundaries. `close`/Drop discard queued work and unread completions without
-//! joining, and stop tiled work at the next boundary. An active synchronous
+//! Cancellation covers queued commands and executing renders between stages
+//! or tiles. `close`/Drop discard queued work and unread completions without
+//! joining, and stop rendering at the next boundary. An active synchronous
 //! parse/serialization/Skia call finishes on its owner thread before its document
 //! and memory are released. No running native call is forcibly interrupted.
 
@@ -1163,7 +1163,6 @@ struct Request {
 }
 struct InFlight {
     render: bool,
-    tiled: bool,
     phase: Arc<AtomicU8>,
     reservation: Arc<ByteReservation>,
 }
@@ -1260,7 +1259,6 @@ impl NativeRuntime {
         };
         let phase = Arc::new(AtomicU8::new(QUEUED));
         let render = command.is_render();
-        let tiled = matches!(command, NativeRuntimeCommand::RenderTiledRegion { .. });
         let request = Request {
             id,
             command,
@@ -1276,7 +1274,6 @@ impl NativeRuntime {
                     id,
                     InFlight {
                         render,
-                        tiled,
                         phase,
                         reservation,
                     },
@@ -1303,6 +1300,9 @@ impl NativeRuntime {
         }
     }
 
+    /// A running render can be cancelled until its completion transition.
+    /// The request and byte reservations remain held until receipt or close.
+    /// Other commands can only be cancelled before the worker claims them.
     pub fn cancel(&self, id: NativeRequestId) -> NativeRuntimeCancelOutcome {
         let Some(request) = self.in_flight.get(&id) else {
             return NativeRuntimeCancelOutcome::Unknown;
@@ -1312,7 +1312,7 @@ impl NativeRuntime {
             .compare_exchange(QUEUED, CANCELLED, Ordering::AcqRel, Ordering::Acquire)
         {
             Ok(_) | Err(CANCELLED) => NativeRuntimeCancelOutcome::Cancelled,
-            Err(CLAIMED) if request.tiled => match request.phase.compare_exchange(
+            Err(CLAIMED) if request.render => match request.phase.compare_exchange(
                 CLAIMED,
                 CANCELLED,
                 Ordering::AcqRel,
@@ -1426,7 +1426,7 @@ impl NativeRuntime {
         }
     }
 
-    /// Cancel queued work, stop tiled work at its next tile boundary and discard
+    /// Cancel queued work, stop rendering at its next boundary and discard
     /// unread outputs. Does not persist edits, acknowledge saves, join, or
     /// interrupt an executing native call.
     pub fn close(&mut self) {

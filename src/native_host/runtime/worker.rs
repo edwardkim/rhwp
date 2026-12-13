@@ -554,23 +554,8 @@ fn execute(
             page,
             region,
             scale,
-        } => {
-            let doc = document(owner)?;
-            doc.check(target)?;
-            if doc.session().font_generation() != font_generation {
-                return Err(invalid("stale font generation"));
-            }
-            let frame = if matches!(command, C::RenderPatch { .. }) {
-                doc.session().render_patch(page, region.into(), scale)?
-            } else {
-                doc.session().render_region(page, region.into(), scale)?
-            };
-            Ok(O::Frame {
-                document_id: doc.id,
-                frame,
-            })
         }
-        C::RenderTiledRegion {
+        | C::RenderTiledRegion {
             target,
             font_generation,
             page,
@@ -579,34 +564,49 @@ fn execute(
         } => {
             let doc = document(owner)?;
             doc.check(target)?;
-            if doc.session().font_generation() != font_generation {
+            let session = doc.session();
+            if session.font_generation() != font_generation {
                 return Err(invalid("stale font generation"));
             }
+            let region = region.into();
             #[cfg(feature = "native-skia")]
-            {
-                let frame = doc.session().render_tiled_region_cancellable(
-                    page,
-                    region.into(),
-                    scale,
-                    || {
-                        phase.load(Ordering::Acquire) != CANCELLED
-                            && shared.lifecycle.load(Ordering::Acquire) == RUNNING
-                            && !shared.superseded(id)
-                    },
-                )?;
-                match frame {
-                    Some(frame) => Ok(O::Frame {
-                        document_id: doc.id,
-                        frame,
-                    }),
-                    None if phase.load(Ordering::Acquire) == CANCELLED => Ok(O::Cancelled),
-                    None => Ok(O::Skipped(NativeRuntimeSkipReason::SupersededRender)),
+            let frame = {
+                let should_continue = || {
+                    phase.load(Ordering::Acquire) != CANCELLED
+                        && shared.lifecycle.load(Ordering::Acquire) == RUNNING
+                        && !shared.superseded(id)
+                };
+                match command {
+                    C::RenderRegion { .. } => {
+                        session.render_region_cancellable(page, region, scale, should_continue)
+                    }
+                    C::RenderPatch { .. } => {
+                        session.render_patch_cancellable(page, region, scale, should_continue)
+                    }
+                    _ => session.render_tiled_region_cancellable(
+                        page,
+                        region,
+                        scale,
+                        should_continue,
+                    ),
                 }
-            }
+            }?;
+            // Preserve the synchronous entry points' validation order when
+            // Skia is unavailable, including the tiled feature-disabled error.
             #[cfg(not(feature = "native-skia"))]
-            {
-                let _ = (region, scale, shared, phase);
-                Err(NativeHostError::FeatureDisabled)
+            let frame = match command {
+                C::RenderRegion { .. } => session.render_region(page, region, scale),
+                C::RenderPatch { .. } => session.render_patch(page, region, scale),
+                _ => Err(NativeHostError::FeatureDisabled),
+            }
+            .map(Some)?;
+            match frame {
+                Some(frame) => Ok(O::Frame {
+                    document_id: doc.id,
+                    frame,
+                }),
+                None if phase.load(Ordering::Acquire) == CANCELLED => Ok(O::Cancelled),
+                None => Ok(O::Skipped(NativeRuntimeSkipReason::SupersededRender)),
             }
         }
         C::ClearCaches { target } => {
@@ -970,7 +970,7 @@ pub(super) fn worker_loop(
                 NativeRuntimeSkipReason::SupersededRender,
             ));
         }
-        // A running tiled cancellation either wins before this transition and
+        // A running render cancellation either wins before this transition and
         // receives Cancelled, or observes COMPLETED and reports TooLate.
         if request.phase.swap(COMPLETED, Ordering::AcqRel) == CANCELLED {
             result = Ok(NativeRuntimeOutput::Cancelled);

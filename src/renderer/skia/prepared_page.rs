@@ -77,6 +77,22 @@ impl SkiaLayerRenderer {
         region: RasterRegion,
         options: RasterRenderOptions,
     ) -> LayerRenderResult<(RasterRegionPixels, Option<PreparedSkiaPage>)> {
+        let (output, prepared) =
+            self.prepare_page_with_optional_readback(tree, region, options, || true)?;
+        let output = output
+            .ok_or_else(|| HwpError::RenderError("uninterrupted region readback stopped".into()))?;
+        Ok((output, prepared))
+    }
+
+    /// After releasing the surface, a host may keep the completed snapshot
+    /// while skipping the RGBA allocation and copy for an obsolete viewport.
+    pub(crate) fn prepare_page_with_optional_readback(
+        &self,
+        tree: &PageLayerTree,
+        region: RasterRegion,
+        options: RasterRenderOptions,
+        should_read: impl FnOnce() -> bool,
+    ) -> LayerRenderResult<(Option<RasterRegionPixels>, Option<PreparedSkiaPage>)> {
         let plan = SkiaRegionPlan::new(tree.page_width, tree.page_height, region, options)?;
         let prepared = if plan.intersection().is_some() {
             let mut surface = surfaces::raster_n32_premul((plan.page_width(), plan.page_height()))
@@ -109,12 +125,15 @@ impl SkiaLayerRenderer {
                 "prepared raster plus region output exceeds bitmap budget".into(),
             ));
         }
+        if !should_read() {
+            return Ok((None, prepared));
+        }
         let output = read_region(
             prepared.as_ref().map(|page| (&page.image, (0, 0))),
             plan,
             options,
         )?;
-        Ok((output, prepared))
+        Ok((Some(output), prepared))
     }
 }
 
