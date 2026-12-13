@@ -134,3 +134,43 @@ fn shared_headers_footers_and_page_numbers_refresh_all_affected_pages() {
     core.clear_render_caches();
     assert_eq!(numbered, page_outputs(&core, RenderProfile::Print));
 }
+
+#[test]
+fn repeat_title_needs_invalidation_even_when_only_one_page_is_cached() {
+    use rhwp::document_core::TableCreationOptions;
+    let mut doc = DocumentCore::new_empty();
+    doc.create_blank_document_native().unwrap();
+    let table: serde_json::Value = serde_json::from_str(
+        &doc.create_table_with_options_native(
+            0,
+            0,
+            0,
+            80,
+            1,
+            &TableCreationOptions {
+                repeat_header: Some(true),
+                ..Default::default()
+            },
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    let para = table["paraIdx"].as_u64().unwrap() as usize;
+    let ctrl = table["controlIdx"].as_u64().unwrap() as usize;
+    doc.insert_text_in_cell_native(0, para, ctrl, 0, 0, 0, "A")
+        .unwrap();
+    assert!(doc.page_count() >= 2);
+    let second = doc.render_page_svg_native(1).unwrap();
+    assert!(second.contains(">A</text>"));
+    // Keep only the first fragment in the tree cache. The second can have an independent tile.
+    doc.clear_render_caches();
+    doc.render_page_svg_native(0).unwrap();
+    let generation = doc.page_generation(1);
+    let edit = doc
+        .insert_text_in_cell_native_deferred_pagination(0, para, ctrl, 0, 0, 1, "V")
+        .unwrap();
+    let result: serde_json::Value = serde_json::from_str(&edit).unwrap();
+    assert_ne!(result["focusedPageTreePatched"], true, "{edit}");
+    assert_ne!(generation, doc.page_generation(1));
+    assert_ne!(second, doc.render_page_svg_native(1).unwrap());
+}

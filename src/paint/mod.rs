@@ -12,6 +12,7 @@ mod bitmap_fill_frame;
 pub mod builder;
 mod cell_clip;
 mod implicit_page_number;
+pub(crate) mod input_cost;
 use crate::renderer::render_tree;
 pub mod color_glyph;
 pub(crate) mod device_clip;

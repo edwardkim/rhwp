@@ -7826,8 +7826,7 @@ mod tests {
     }
 
     /// [#4128] 콜드 셀 캐럿 질의가 page tree 를 최대 2장만 빌드하는지 —
-    /// 이슈의 수용 기준("콜드 호출당 신규 빌드 ≤ 1, 컷 경계 2")을 캐시 슬롯
-    /// 계수로 판정한다.
+    /// 축출된 트리도 셀 수 있도록 보유 슬롯과 호출 스레드의 실제 빌드 수를 함께 검사한다.
     #[test]
     fn issue4128_cold_cell_rect_builds_at_most_two_page_trees() {
         let (core, host_pi, host_ci, cell_idx) = issue4128_fixture();
@@ -7840,13 +7839,8 @@ mod tests {
             };
             t.cells[cell_idx].paragraphs.len()
         };
-        let built = |c: &crate::document_core::DocumentCore| {
-            c.page_tree_cache
-                .borrow()
-                .iter()
-                .filter(|t| t.is_some())
-                .count()
-        };
+        let built =
+            |c: &crate::document_core::DocumentCore| c.page_tree_cache.borrow().iter().count();
         // 표 앞/중간/끝 — 문단 축으로 페이지 전 구간을 대표. 캐럿 rect 는 TextRun
         // 이 필요하므로 각 앵커에서 가장 가까운 텍스트 문단을 고른다 (중첩 표 host
         // 문단의 rect 실패는 legacy 와 동일 — A/C 덤프 diff 가 검증).
@@ -7869,9 +7863,12 @@ mod tests {
                 host_ci, cell_idx, cpi
             );
             core.invalidate_page_tree_cache();
+            let start = crate::diagnostics::perf_counters::thread_page_tree_builds();
             let r = core.get_cursor_rect_by_path_native(0, host_pi, &path, 0);
             assert!(r.is_ok(), "cpi={cpi}: {:?}", r.err());
             let n = built(&core);
+            let builds = crate::diagnostics::perf_counters::thread_page_tree_builds() - start;
+            assert!(builds <= 2, "cpi={cpi}: 콜드 page tree {builds}장 생성");
             assert!(n <= 2, "cpi={cpi}: 콜드 page tree {}장 빌드 (기준 ≤2)", n);
         }
         assert_nested_body_caret_ignores_cached_page_areas();
@@ -7918,7 +7915,8 @@ mod tests {
         // 탐색이 페이지의 바로 아래뿐 아니라 하위 트리도 건너뛰는지 확인한다.
         {
             let mut cache = core.page_tree_cache.borrow_mut();
-            let tree = std::sync::Arc::make_mut(cache[0].as_mut().unwrap());
+            let mut retained = cache.remove(0).unwrap();
+            let tree = std::sync::Arc::make_mut(&mut retained);
             fn move_text(node: &mut RenderNode) {
                 if matches!(node.node_type, RenderNodeType::TextRun(_)) {
                     node.bbox.y += 20.0;
@@ -7940,6 +7938,8 @@ mod tests {
                 column.children.push(area);
             }
             tree.root.children.insert(0, column);
+            let bytes = crate::paint::input_cost::page_bytes(tree);
+            cache.insert(0, retained, bytes);
         }
 
         // 이미 채운 캐시를 읽는 동안에도 좌표를 얻을 수 있어야 한다.
@@ -7947,10 +7947,7 @@ mod tests {
         for (offset, expected) in offsets.into_iter().zip(expected) {
             assert_eq!(caret(offset), expected);
         }
-        assert_eq!(
-            cache[0].as_ref().unwrap().root.children[0].children.len(),
-            3
-        );
+        assert_eq!(cache.get(0).unwrap().root.children[0].children.len(), 3);
     }
 
     /// [#4128 진단] 샘플의 PartialTable 메타데이터 실측 — 컷 모델 확인용. 수동 실행.
