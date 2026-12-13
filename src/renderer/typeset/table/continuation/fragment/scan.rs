@@ -1024,6 +1024,7 @@ impl TypesetEngine {
                     styles,
                 )
             {
+                source_frame_band += height - consumed;
                 consumed = height;
                 end_row_height_override = Some(height);
             }
