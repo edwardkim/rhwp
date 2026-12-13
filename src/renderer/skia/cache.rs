@@ -421,9 +421,6 @@ impl<'a> ReplayCacheContext<'a> {
                 digest,
             ))
         });
-        let pixels = tree.page_width * tree.page_height * f64::from(scale).powi(2);
-        // Include a decoded viewport per SVG resource as well as its source bytes.
-        let svg_estimate = (pixels * 4.0 * tree.resources.svg_count() as f64) as usize;
         Self {
             culling: &preparation.index.culling,
             text_candidates: &preparation.text_candidates,
@@ -433,7 +430,7 @@ impl<'a> ReplayCacheContext<'a> {
             page_extent: (tree.page_width, tree.page_height),
             encoded_resource_cost: resources
                 .map_or(usize::MAX, |(_, bytes)| bytes)
-                .saturating_add(svg_estimate),
+                .saturating_add(svg_resource_cost(tree, scale)),
             policy: ReplayPolicy::new(tree.profile),
             raster_target,
             geometric_text,
@@ -454,14 +451,37 @@ impl<'a> ReplayCacheContext<'a> {
 
     pub fn retained_resource_estimate(&self, resources: &ResourceArena) -> usize {
         // Inspect encoded images once, when a recorded picture can be retained.
-        let decoded_bytes = self.decoded_image_cost.get_or_init(|| {
-            resources
-                .image_resources()
-                .map(|(_, bytes)| decoded_resource_cost(bytes, 0).saturating_sub(bytes.len()))
-                .fold(0, usize::saturating_add)
-        });
+        let decoded_bytes = self
+            .decoded_image_cost
+            .get_or_init(|| decoded_image_bytes(resources));
         self.encoded_resource_cost.saturating_add(*decoded_bytes)
     }
+}
+
+fn decoded_image_bytes(resources: &ResourceArena) -> usize {
+    resources
+        .image_resources()
+        .map(|(_, bytes)| decoded_resource_cost(bytes, 0).saturating_sub(bytes.len()))
+        .fold(0, usize::saturating_add)
+}
+
+fn svg_resource_cost(tree: &PageLayerTree, scale: f32) -> usize {
+    let pixels = tree.page_width * tree.page_height * f64::from(scale).powi(2);
+    // Include a decoded viewport per SVG resource as well as its source bytes.
+    (pixels * 4.0 * tree.resources.svg_count() as f64) as usize
+}
+
+/// Picture::approximate_bytes_used does not charge referenced images.
+pub(super) fn picture_resource_bytes(tree: &PageLayerTree, scale: f32) -> usize {
+    // SVG images rasterize at least at page scale, even when zoomed out.
+    let scale = scale.max(1.0);
+    let Some((_, encoded)) = resource_identity(&tree.resources) else {
+        return usize::MAX;
+    };
+    encoded
+        .saturating_add(svg_resource_cost(tree, scale))
+        .saturating_add(decoded_image_bytes(&tree.resources))
+        .saturating_add(inline_resource_estimate(&tree.root, scale))
 }
 
 fn resource_identity(resources: &ResourceArena) -> Option<(CacheKey, usize)> {
