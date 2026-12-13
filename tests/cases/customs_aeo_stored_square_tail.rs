@@ -1,11 +1,12 @@
 //! 관계형·고정형. 관세청 AEO 7쪽의 어울림 표 괘선과 칸 안의 글줄, 전체 쪽수를 검사한다.
-//! 주석 갱신 2026-12-13 18:36:26 KST (직전 변경 69d6dc999c7 2026-12-13 18:23:25 +0900)
+//! 주석 갱신 2026-12-13 20:50:54 KST (직전 변경 84e578fe7cb 2026-12-13 18:36:42 +0900)
 //! 한컴 2020 독립 Print와 96 DPI로 렌더링한 2px 실루엣 원값을 비교했다.
 //! - 156793437 (한컴 PDF와 같은 쪽 번호)
 //!   2026-12-13 18:23 KST Native Skia 7쪽 99.81%, 전체 9쪽 최저 98.61%.
 //!   `mydocs/pr/assets/customs-aeo-chart-numlit/head/native/437_silhouette.tsv`
 //!   2026-12-13 18:31 KST fresh WASM Canvas2D 7쪽 99.80%, 전체 9쪽 최저 98.55%.
 //!   `mydocs/pr/assets/customs-aeo-chart-numlit/head/wasm/437_silhouette.tsv`
+//!
 //! 2026-12-13 한컴 2020 독립 Print와 PDFium 96dpi 보정 전 실루엣 비교.
 //! 기준 4f21e105a53 Native 7쪽 97.82%, 전체 9쪽 최저 93.64%.
 //! 근거는 mydocs/pr/assets/customs-aeo-chart-numlit/README.md에 있다.
