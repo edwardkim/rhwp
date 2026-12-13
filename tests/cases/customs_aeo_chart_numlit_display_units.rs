@@ -12,6 +12,10 @@
 //! 기준 PDF 에서 왼쪽 차트는 0~30 축에 막대 2.5/9.2/26.2/10.8, 오른쪽 누적 차트는 0~5 축에
 //! 수입 1.5 · 수출 2.2 · 수출입 5.0 이다.
 //!
+//! 오른쪽 차트의 레이블은 점별 `c:dLbl` 이 `numFmt="0.0_);[빨강](0.0)"`·`showSerName=1`·
+//! 구분자 " " 를 지정하므로 한컴은 "수입 1.5" 처럼 계열 이름과 서식 값을 함께 쓴다. 두 차트
+//! 모두 `c:legend` 요소가 없고 기준 PDF 에도 범례가 없다. 주석 갱신: 2026-12-13.
+//!
 //! - `samples/customs-aeo-chart-numlit/156793437-aeo-formatted-numlit-chart.hwpx`
 //!   (SHA-256 `b183614909dc3ea163674955281f2995a3892bf76990644a29404da3a9847b52`) ↔
 //!   `pdf/customs-aeo-chart-numlit/156793437-aeo-formatted-numlit-chart-2022.pdf` (9쪽).
@@ -101,5 +105,20 @@ fn formatted_numlit_values_and_display_units_draw_scaled_bars() {
         .collect();
     let mut sorted = labels.clone();
     sorted.sort();
-    assert_eq!(sorted, ["1.53", "2.24", "5.02"], "누적 레이블: {labels:?}");
+    assert_eq!(
+        sorted,
+        ["수입 1.5", "수출 2.2", "수출입 5.0"],
+        "점별 레이블 서식·계열 이름: {labels:?}"
+    );
+
+    // `c:legend` 가 없는 두 차트는 범례를 그리지 않는다 (기준 PDF 도 범례 없음).
+    for id in &ids {
+        let keys = doc
+            .get_node(*id)
+            .unwrap()
+            .descendants()
+            .filter(|n| n.attribute("class") == Some("hwp-chart-legend-key"))
+            .count();
+        assert_eq!(keys, 0, "c:legend 없는 차트에 범례 키");
+    }
 }

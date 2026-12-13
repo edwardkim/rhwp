@@ -10,8 +10,8 @@
 //! - 파싱 완료 시 시리즈의 axis_ids를 primary/secondary 집합과 비교해 axis_group 지정
 
 use super::{
-    BarGrouping, LegendPos, OfPieInfo, OfPieSplitType, OfPieType, OoxmlChart, OoxmlChartType,
-    OoxmlSeries, ScatterStyle, SeriesMarker, View3D,
+    BarGrouping, DataLabelPoint, LegendPos, OfPieInfo, OfPieSplitType, OfPieType, OoxmlChart,
+    OoxmlChartType, OoxmlSeries, ScatterStyle, SeriesMarker, View3D,
 };
 use quick_xml::events::Event;
 use quick_xml::Reader;
@@ -87,6 +87,11 @@ struct ParseState {
     // 문맥 게이트 (PR #2500 후속)
     in_d_pt: bool,
     in_d_lbls: bool,
+    // 열린 점별 `c:dLbl` — 닫힐 때 계열의 `data_label_points` 로 옮긴다.
+    cur_d_lbl: Option<DataLabelPoint>,
+    in_separator: bool,
+    // `c:legend` 요소를 만났는지 — 없으면 한컴처럼 범례를 그리지 않는다.
+    saw_legend: bool,
     // [#6624] 글꼴 크기·선 굵기 문맥. c:chart 밖의 c:txPr 만 차트 전체 기본 글꼴이고,
     // c:plotArea 안 c:title 은 축 제목, c:marker 안 spPr 은 표식 테두리라 제외한다.
     in_chart_body: bool,
@@ -153,6 +158,7 @@ pub fn parse_chart_xml(xml: &[u8]) -> Option<OoxmlChart> {
     if chart.series.is_empty() && chart.title.is_none() {
         return None;
     }
+    chart.legend_absent = !state.saw_legend;
     crate::drawing_style::resolve(xml, &mut chart);
 
     // 가로/세로 막대 최종 분기 (chart_type이 Column 상태면 barDir로 확정)
@@ -516,10 +522,53 @@ fn handle_start(e: &quick_xml::events::BytesStart, chart: &mut OoxmlChart, st: &
         }
         b"dPt" => st.in_d_pt = true,
         b"dLbls" => st.in_d_lbls = true,
-        b"showVal" if st.in_d_lbls => {
-            if let (Some(ser), Some(val)) = (st.cur_series.as_mut(), attr_val(e, "val")) {
-                ser.show_values = matches!(val.as_str(), "1" | "true");
+        b"dLbl" if st.in_d_lbls => st.cur_d_lbl = Some(DataLabelPoint::default()),
+        b"idx" if st.cur_d_lbl.is_some() => {
+            if let (Some(point), Some(idx)) = (
+                st.cur_d_lbl.as_mut(),
+                attr_val(e, "val").and_then(|v| v.parse::<usize>().ok()),
+            ) {
+                point.index = idx;
             }
+        }
+        b"delete" if st.cur_d_lbl.is_some() => {
+            if let (Some(point), Some(val)) = (st.cur_d_lbl.as_mut(), attr_val(e, "val")) {
+                point.deleted = matches!(val.as_str(), "1" | "true");
+            }
+        }
+        // 점별 `c:dLbl` 의 표시 항목은 그 점에만 적용한다 (계열 전체로 올리지 않는다).
+        b"showVal" | b"showSerName" if st.in_d_lbls => {
+            if let Some(val) = attr_val(e, "val") {
+                let on = matches!(val.as_str(), "1" | "true");
+                let value = name_bytes == b"showVal";
+                if let Some(point) = st.cur_d_lbl.as_mut() {
+                    if value {
+                        point.show_value = Some(on);
+                    } else {
+                        point.show_series_name = Some(on);
+                    }
+                } else if let Some(ser) = st.cur_series.as_mut() {
+                    if value {
+                        ser.show_values = on;
+                    } else {
+                        ser.data_label_show_series_name = on;
+                    }
+                }
+            }
+        }
+        b"numFmt" if st.in_d_lbls => {
+            let linked = matches!(attr_val(e, "sourceLinked").as_deref(), Some("1" | "true"));
+            let code = attr_val(e, "formatCode").filter(|_| !linked);
+            if let Some(point) = st.cur_d_lbl.as_mut() {
+                point.format_code = code;
+            } else if let Some(ser) = st.cur_series.as_mut() {
+                ser.data_label_format_code = code;
+            }
+        }
+        b"separator" if st.in_d_lbls => {
+            st.in_separator = true;
+            st.cur_text_buf.clear();
+            st.in_v = true; // 텍스트 누적 플래그 재활용 (handle_end 에서 분기)
         }
         b"dLblPos" if st.in_d_lbls => {
             if let Some(ser) = st.cur_series.as_mut() {
@@ -553,6 +602,7 @@ fn handle_start(e: &quick_xml::events::BytesStart, chart: &mut OoxmlChart, st: &
                 chart.auto_title_deleted = matches!(val.as_str(), "1" | "true");
             }
         }
+        b"legend" => st.saw_legend = true,
         b"legendPos" => {
             // C1c #1882 갭③: 한컴 코퍼스는 전 샘플 r(우측). legendPos는 c:legend
             // 안에서만 등장하므로 상태 플래그 불요.
@@ -827,6 +877,28 @@ fn handle_end(name: &[u8], chart: &mut OoxmlChart, st: &mut ParseState) {
         b"val" => st.in_val = false,
         b"dPt" => st.in_d_pt = false,
         b"dLbls" => st.in_d_lbls = false,
+        b"dLbl" => {
+            if let (Some(point), Some(ser)) = (st.cur_d_lbl.take(), st.cur_series.as_mut()) {
+                ser.data_label_points.push(point);
+            }
+        }
+        b"separator" if st.in_separator => {
+            st.in_separator = false;
+            st.in_v = false;
+            // 리더가 앞뒤 공백을 지우므로 공백 구분자(`<c:separator> </c:separator>`)는
+            // 빈 문자열로 온다.
+            let text = std::mem::take(&mut st.cur_text_buf);
+            let text = if text.is_empty() {
+                " ".to_string()
+            } else {
+                text
+            };
+            if let Some(point) = st.cur_d_lbl.as_mut() {
+                point.separator = Some(text);
+            } else if let Some(ser) = st.cur_series.as_mut() {
+                ser.data_label_separator = Some(text);
+            }
+        }
         b"chart" => st.in_chart_body = false,
         b"plotArea" => st.in_plot_area = false,
         b"txPr" => st.in_tx_pr = false,
