@@ -30,7 +30,7 @@ rhwp는 이 그림의 **전체 높이**만큼 본문을 밀었고, 한컴은 **�
 
 ## 정답지
 
-`pdf/motie-banner-negative-offset/*.pdf`는 발행처가 보도자료와 함께 배포한 PDF다.
+`pdf/motie-banner-negative-offset/*-publisher.pdf`는 발행처가 보도자료와 함께 배포한 PDF다.
 
 - Creator: `Hwp 2020 11.0.0.8658`
 - Producer: `Hancom PDF 1.3.0.547`

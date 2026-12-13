@@ -1,0 +1,39 @@
+{
+  "cases": [
+    {
+      "input": "samples/motie-banner-negative-offset/156793375-banner-intrudes-anchor.hwpx",
+      "input_sha256": "d06d816f47ff4b604449580ef872921634f081cbdb365f387ea68d54ad069c2c",
+      "pdf": "pdf/motie-banner-negative-offset/156793375-banner-intrudes-anchor-2020.pdf",
+      "pdf_sha256": "0a5b16235951143025b76ac0e1534435390cd026b905d35e1aef9036c3f2b2cd",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "1f0e22bb-518b-4fa7-9e3a-146a3032586a",
+        "print_result": {
+          "job_id": "1f0e22bb-518b-4fa7-9e3a-146a3032586a",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 3,
+          "bytes": 308708
+        },
+        "download_result": {
+          "job_id": "1f0e22bb-518b-4fa7-9e3a-146a3032586a",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 3,
+          "size": 308708,
+          "sha256": "0a5b16235951143025b76ac0e1534435390cd026b905d35e1aef9036c3f2b2cd"
+        },
+        "request_options": {
+          "timeout_seconds": 600
+        }
+      }
+    }
+  ]
+}
