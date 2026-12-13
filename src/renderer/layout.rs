@@ -2250,12 +2250,18 @@ fn native_empty_single_topbottom_table_saved_top(
         .map(|top| col_area.y + top)
 }
 
+#[derive(Clone, Copy)]
+pub(crate) struct NativeRowBreakOpeningFrame {
+    pub(crate) top: f64,
+    pub(crate) declared_height: Option<f64>,
+}
+
 /// native HWP5의 빈-host 1×1 RowBreak 표에서 cell paragraph 경계를 넘는 저장
 /// vpos reset은 첫 fragment의 raw page anchor를 명시한다. cell 전체 실측 높이는
 /// reset 뒤 continuation까지 합산하므로, 일반 y cursor로 그리면 첫 fragment가
 /// 기존 각주 아래로 밀린다. typeset이 이 형상만 fragment scan으로 보낸 뒤, layout도
 /// 같은 anchor에서 첫 조각을 paint해야 페이지네이터/렌더러 좌표가 일치한다.
-pub(crate) fn native_hwp5_internal_reset_rowbreak_first_fragment_saved_top(
+pub(crate) fn native_hwp5_internal_reset_rowbreak_opening_frame(
     native_hwp5_layout: bool,
     para: &Paragraph,
     prev_para: Option<&Paragraph>,
@@ -2264,7 +2270,7 @@ pub(crate) fn native_hwp5_internal_reset_rowbreak_first_fragment_saved_top(
     col_area: &LayoutRect,
     styles: &ResolvedStyleSet,
     dpi: f64,
-) -> Option<f64> {
+) -> Option<NativeRowBreakOpeningFrame> {
     if !native_hwp5_layout
         || para_has_visible_text(para)
         || !is_para_topbottom_float(&table.common)
@@ -2316,6 +2322,34 @@ pub(crate) fn native_hwp5_internal_reset_rowbreak_first_fragment_saved_top(
         return None;
     }
 
+    // 앞 호스트에 저장된 줄 높이는 개체의 실제 흐름 끝보다 짧을 수 있다.
+    // 두 원본 vpos의 차이가 앞 표 전체와 양쪽 여백의 합을 닫는 경우,
+    // 그 차이는 문단 앞 간격이 아니라 앞 표가 이미 점유한 높이다.
+    let follows_closed_table = prev_para.is_some_and(|previous| {
+        let [Control::Table(previous_table)] = previous.controls.as_slice() else {
+            return false;
+        };
+        !para_has_visible_text(previous)
+            && !previous.stored_text_partition_is_dirty()
+            && !previous.cell_format_vpos_dirty
+            && matches!(previous.line_segs.as_slice(), [line]
+                if line.line_height > 0
+                    && line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0)
+            && !previous_table.common.treat_as_char
+            && is_para_topbottom_float(&previous_table.common)
+            && previous_table.common.vertical_offset == 0
+            && previous_table.common.height > 0
+            && previous_table.caption.is_none()
+            && stored_topbottom_flow_advance_hu(previous, Some(para), previous_table).is_some()
+    });
+    let authenticated_first_frame = follows_closed_table
+        && matches!(para.controls.as_slice(), [Control::Table(_)])
+        && !para.stored_text_partition_is_dirty()
+        && !para.cell_format_vpos_dirty
+        && table.common.vertical_offset == 0
+        && table.caption.is_none()
+        && !table.cells[0].dirty_flag;
+
     // [#7203] 앵커의 **저장 줄** vpos 가 아니라 **문단 상자 top** 에 건다.
     //
     // 자리차지 개체의 세로 기준은 문단 상단이고, 문단 간격(`spacing_before`)은 그 개체가
@@ -2327,6 +2361,7 @@ pub(crate) fn native_hwp5_internal_reset_rowbreak_first_fragment_saved_top(
     // `앞 문단 마지막 줄 바닥 + outer_margin_top` 한 값이며 앵커의 `spacing_before` 와
     // 무관하다. 간격이 0 인 문단은 이 보정이 no-op 이므로 종전 좌표가 그대로 유지된다.
     let leading_gap_hu = prev_para
+        .filter(|_| !authenticated_first_frame)
         .and_then(|prev| {
             prev.line_segs
                 .iter()
@@ -2356,9 +2391,13 @@ pub(crate) fn native_hwp5_internal_reset_rowbreak_first_fragment_saved_top(
         })
         .unwrap_or(0);
     let top = col_area.y + hwpunit_to_px(host_seg.vertical_pos - leading_gap_hu, dpi);
-    let bottom = top + hwpunit_to_px(table.common.height as i32, dpi);
+    let declared_height = hwpunit_to_px(i32::try_from(table.common.height).ok()?, dpi);
+    let bottom = top + declared_height;
     (top >= col_area.y + col_area.height * 0.5 && bottom <= col_area.y + col_area.height + 0.5)
-        .then_some(top)
+        .then_some(NativeRowBreakOpeningFrame {
+            top,
+            declared_height: authenticated_first_frame.then_some(declared_height),
+        })
 }
 
 /// HWP5의 본문 포함 TopAndBottom 표 중, 여러 저장 줄보다 **짧은** 양수
@@ -18370,27 +18409,26 @@ impl LayoutEngine {
         let pt_y_start = if let Some(para) = paragraphs.get(para_index) {
             if let Some(Control::Table(t)) = para.controls.get(control_index) {
                 if !is_continuation {
-                    if let Some(stored_top) =
-                        native_hwp5_internal_reset_rowbreak_first_fragment_saved_top(
-                            self.profile.get().hwp5_stored_pagination_layout(),
+                    if let Some(stored_top) = native_hwp5_internal_reset_rowbreak_opening_frame(
+                        self.profile.get().hwp5_stored_pagination_layout(),
+                        para,
+                        para_index.checked_sub(1).and_then(|i| paragraphs.get(i)),
+                        paragraphs.get(para_index + 1),
+                        t,
+                        col_area,
+                        styles,
+                        self.dpi,
+                    )
+                    .map(|frame| frame.top)
+                    .or_else(|| {
+                        self.native_text_frame_first_fragment_saved_top(
                             para,
                             para_index.checked_sub(1).and_then(|i| paragraphs.get(i)),
-                            paragraphs.get(para_index + 1),
                             t,
                             col_area,
                             styles,
-                            self.dpi,
                         )
-                        .or_else(|| {
-                            self.native_text_frame_first_fragment_saved_top(
-                                para,
-                                para_index.checked_sub(1).and_then(|i| paragraphs.get(i)),
-                                t,
-                                col_area,
-                                styles,
-                            )
-                        })
-                    {
+                    }) {
                         stored_top
                     } else if !t.common.treat_as_char
                         && matches!(
