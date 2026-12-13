@@ -1126,9 +1126,11 @@ impl SkiaLayerRenderer {
             )));
         }
         let viewport_culling = self.viewport_culling && !strict_resource_failures;
-        let screen_tile_culling = preparation.is_some()
-            && viewport_culling
-            && tree.profile == crate::paint::RenderProfile::Screen;
+        // A tile can be recorded onto a PictureRecorder before rasterization.
+        // Its canvas has Unknown color type, but it still needs raster policy.
+        let tile_raster = preparation.is_some();
+        let screen_tile_culling =
+            tile_raster && viewport_culling && tree.profile == crate::paint::RenderProfile::Screen;
         let mut next_text_source_id = 0_u32;
         let diagnostics = RefCell::new(ReplayDiagnostics::new(tree));
         let cache_before = self.cache_stats();
@@ -1154,7 +1156,7 @@ impl SkiaLayerRenderer {
             tree,
             fallback_raster_scale,
             strict_resource_failures,
-            canvas.image_info().color_type() != skia_safe::ColorType::Unknown,
+            tile_raster || canvas.image_info().color_type() != skia_safe::ColorType::Unknown,
             &diagnostics,
             preparation,
         );

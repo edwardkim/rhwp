@@ -1,6 +1,6 @@
 //! Opt-in region replay on a fixed page-pixel tile grid.
 
-use skia_safe::{surfaces, Image, ImageInfo};
+use skia_safe::{surfaces, Canvas, Color, Image, ImageInfo, Picture, PictureRecorder, Rect};
 use std::cell::OnceCell;
 
 use super::cache::CheckedReplayPreparation;
@@ -39,6 +39,29 @@ pub(crate) struct SkiaTileBounds {
 }
 
 impl SkiaTileBounds {
+    fn paint(
+        self,
+        clear: Color,
+        draw: impl FnOnce(&Canvas) -> LayerRenderResult<()>,
+    ) -> LayerRenderResult<PreparedSkiaTile> {
+        let bounds = self;
+        let mut surface = surfaces::raster_n32_premul((
+            bounds.right - bounds.left,
+            bounds.bottom - bounds.top,
+        ))
+        .ok_or_else(|| HwpError::RenderError("Skia tile surface allocation failed".into()))?;
+        let canvas = surface.canvas();
+        canvas.clear(clear);
+        canvas.translate((-(bounds.left as f32), -(bounds.top as f32)));
+        draw(canvas)?;
+        let tile = PreparedSkiaTile {
+            image: surface.image_snapshot(),
+            bounds,
+        };
+        debug_assert_eq!(tile.retained_bytes(), bounds.retained_bytes());
+        Ok(tile)
+    }
+
     pub(crate) fn retained_bytes(self) -> usize {
         (self.right - self.left) as usize * (self.bottom - self.top) as usize * 4
     }
@@ -168,24 +191,12 @@ impl SkiaLayerRenderer {
         options: RasterRenderOptions,
         preparation: Option<&OnceCell<CheckedReplayPreparation>>,
     ) -> LayerRenderResult<PreparedSkiaTile> {
-        let mut surface = surfaces::raster_n32_premul((
-            bounds.right - bounds.left,
-            bounds.bottom - bounds.top,
-        ))
-        .ok_or_else(|| HwpError::RenderError("Skia tile surface allocation failed".into()))?;
-        let canvas = surface.canvas();
-        canvas.clear(clear_color(options));
-        canvas.translate((-(bounds.left as f32), -(bounds.top as f32)));
-        if options.scale != 1.0 {
-            canvas.scale((options.scale as f32, options.scale as f32));
-        }
-        self.render_prepared_raster(canvas, tree, options.scale as f32, preparation)?;
-        let tile = PreparedSkiaTile {
-            image: surface.image_snapshot(),
-            bounds,
-        };
-        debug_assert_eq!(tile.retained_bytes(), bounds.retained_bytes());
-        Ok(tile)
+        bounds.paint(clear_color(options), |canvas| {
+            if options.scale != 1.0 {
+                canvas.scale((options.scale as f32, options.scale as f32));
+            }
+            self.render_prepared_raster(canvas, tree, options.scale as f32, preparation)
+        })
     }
 
     /// Poll only between complete native tile operations. Returning false drops
@@ -310,7 +321,46 @@ pub(crate) struct SkiaTileReplay<'a> {
     preparation: OnceCell<CheckedReplayPreparation>,
 }
 
+/// Contains no session, font-provider callbacks or mutable replay state.
+pub(crate) struct SkiaPagePicture {
+    picture: Picture,
+    clear: Color,
+}
+
+impl SkiaPagePicture {
+    pub(crate) fn rasterize(&self, bounds: SkiaTileBounds) -> LayerRenderResult<PreparedSkiaTile> {
+        bounds.paint(self.clear, |canvas| {
+            self.picture.playback(canvas);
+            Ok(())
+        })
+    }
+}
+
 impl SkiaTileReplay<'_> {
+    /// Record in scaled page pixels. Only an integral translation is applied
+    /// at playback. The surface bounds clip each expanded tile independently.
+    pub(crate) fn record(&self, plan: SkiaTilePlan) -> LayerRenderResult<SkiaPagePicture> {
+        let bounds = Rect::from_wh(
+            plan.region.page_width() as f32,
+            plan.region.page_height() as f32,
+        );
+        let mut recorder = PictureRecorder::new();
+        let canvas = recorder.begin_recording(bounds, true);
+        let scale = self.options.scale as f32;
+        if scale != 1.0 {
+            canvas.scale((scale, scale));
+        }
+        self.renderer
+            .render_prepared_raster(canvas, self.tree, scale, Some(&self.preparation))?;
+        let picture = recorder
+            .finish_recording_as_picture(None)
+            .ok_or_else(|| HwpError::RenderError("Skia page picture recording failed".into()))?;
+        Ok(SkiaPagePicture {
+            picture,
+            clear: clear_color(self.options),
+        })
+    }
+
     pub(crate) fn rasterize(&self, bounds: SkiaTileBounds) -> LayerRenderResult<PreparedSkiaTile> {
         self.renderer
             .prepare_tile(self.tree, bounds, self.options, Some(&self.preparation))
