@@ -149,3 +149,72 @@ fn nested_hwpx_cell_composition_matches_full_history() {
         NativeSaveFormat::Hwpx,
     );
 }
+
+fn body_editor(reserve: bool) -> NativeEditor {
+    let mut core = DocumentCore::new_empty();
+    core.create_blank_document_native().unwrap();
+    core.insert_text_native(0, 0, 0, "ABC").unwrap();
+    editor(core, &selection(0, &[]), reserve)
+}
+
+#[test]
+fn body_history_preserves_selection_and_saved_caret_without_document_copies() {
+    let mut live = body_editor(false);
+    let mut full = body_editor(true);
+    for input in ["가", "123", "나"] {
+        let start = WorkCounters::current();
+        let edit = live
+            .replace_selection(live.session().revision(), input)
+            .unwrap();
+        assert_eq!(WorkCounters::current().since(start).document_snapshots, 0);
+        assert_eq!(
+            edit,
+            full.replace_selection(full.session().revision(), input)
+                .unwrap()
+        );
+    }
+    for undo in [true, true, true, false, false, false] {
+        let act = |ed: &mut NativeEditor| {
+            let rev = ed.session().revision();
+            if undo {
+                ed.undo(rev).unwrap()
+            } else {
+                ed.redo(rev).unwrap()
+            }
+        };
+        assert_eq!(act(&mut live), act(&mut full));
+        check_equal_save(&mut live, &mut full, NativeSaveFormat::Hwp);
+    }
+}
+
+#[test]
+fn budget_trims_distant_undo_then_farthest_redo_without_changing_contents() {
+    let mut live = body_editor(false);
+    for text in ["가", "나", "다"] {
+        live.replace_selection(live.session().revision(), text)
+            .unwrap();
+    }
+    let bytes = live.history_payload_bytes();
+    assert!(bytes > 0 && bytes <= live.history_byte_budget());
+    for _ in 0..2 {
+        live.undo(live.session().revision()).unwrap();
+    }
+    assert_eq!(live.history_payload_bytes(), bytes);
+    let rev = live.session().revision();
+    assert!(live.set_history_byte_budget(rev - 1, 0).is_err());
+    live.set_history_byte_budget(rev, bytes - 1).unwrap();
+    assert!(!live.can_undo());
+    assert!(live.can_redo());
+    let remaining = live.history_payload_bytes();
+    assert!(remaining > 0 && remaining < bytes);
+    live.set_history_byte_budget(rev, remaining - 1).unwrap();
+    live.redo(rev).unwrap();
+    let rev = live.session().revision();
+    assert_eq!(live.ime_edit_context(rev).unwrap().context.text, "가나ABC");
+    assert!(!live.can_redo());
+    assert!(live.can_undo());
+    live.set_history_byte_budget(rev, 0).unwrap();
+    live.replace_selection(rev, "라").unwrap();
+    assert!(!live.can_undo() && !live.can_redo());
+    assert_eq!(live.history_payload_bytes(), 0);
+}
