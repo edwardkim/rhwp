@@ -22,7 +22,7 @@ fn selected(node: &LayerNode) -> Option<Value> {
         LayerNodeKind::Leaf { ops } => ops.iter().find_map(|op| {
             if let PaintOp::Equation { equation, .. } = op {
                 if equation.script.starts_with("P=460") {
-                    return Some(serde_json::to_value(&equation.layout_box).unwrap());
+                    return Some(serde_json::to_value(&*equation.layout_box).unwrap());
                 }
             }
             None
@@ -107,7 +107,7 @@ fn equation_for_prefix(node: &LayerNode, prefix: &str) -> Option<Value> {
         LayerNodeKind::Leaf { ops } => ops.iter().find_map(|op| {
             if let PaintOp::Equation { equation, .. } = op {
                 if equation.script.starts_with(prefix) {
-                    return Some(serde_json::to_value(&equation.layout_box).unwrap());
+                    return Some(serde_json::to_value(&*equation.layout_box).unwrap());
                 }
             }
             None
@@ -200,7 +200,7 @@ fn source_record(
             if let PaintOp::Equation { bbox, equation } = op {
                 if equation.script.starts_with(prefix) {
                     return Some((
-                        serde_json::to_value(&equation.layout_box).unwrap(),
+                        serde_json::to_value(&*equation.layout_box).unwrap(),
                         [bbox.x, bbox.y],
                         frames.to_vec(),
                     ));
@@ -370,7 +370,10 @@ fn original_radicals_keep_the_source_operand_advance_separate_from_public_outlin
             LayerNodeKind::Leaf { ops } => {
                 for op in ops {
                     if let PaintOp::Equation { equation, .. } = op {
-                        layout(&serde_json::to_value(&equation.layout_box).unwrap(), values);
+                        layout(
+                            &serde_json::to_value(&*equation.layout_box).unwrap(),
+                            values,
+                        );
                     }
                 }
             }
