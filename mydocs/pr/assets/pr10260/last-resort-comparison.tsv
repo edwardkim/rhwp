@@ -1,0 +1,4 @@
+version	variant	sha256	ft_platform	ft_encoding	ft_format	U+E042	U+E058	U+E059	U+E05A	U+F8FF	passed	failed
+17.000	HE	3a936fe2379e9e164a8f9819095cbf53d9305a2d08532d9be5b496f4be45bcde	3	1	4	0	0	0	0	0	2	5
+18.000	HE	cb7c2262cb86a33e7bdfabd0a51746e738b0dd10924126c4530c414c5fc7e4b6	3	1	4	0	0	0	0	0	2	5
+18.000	Regular	ca7df8948cec84240f19508a17a74de037c98ba3a54e1aaa50ea6edbbdc37f64	3	10	12	2693	2699	2700	2701	2706	7	0

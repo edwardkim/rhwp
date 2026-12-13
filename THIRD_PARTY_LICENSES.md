@@ -412,6 +412,7 @@ USE THE FONT SOFTWARE OR FROM OTHER DEALINGS IN THE FONT SOFTWARE.
 | `tests/fixtures/fonts/source-code-pro/SourceCodePro-Regular.otf` | Adobe Source Code Pro 2.042 원본, SIL OFL 1.1 | [출처·SHA-256](tests/fixtures/fonts/source-code-pro/README.md), [전문](tests/fixtures/fonts/source-code-pro/LICENSE.md) |
 | `tests/fixtures/fonts/source-sans-3/*.otf` (3개) | Adobe Source Sans 3 공식 원본, SIL OFL 1.1 | [출처·SHA-256](tests/fixtures/fonts/source-sans-3/README.md), [3.028R 전문](tests/fixtures/fonts/source-sans-3/LICENSE-3.028.md), [3.052R 전문](tests/fixtures/fonts/source-sans-3/LICENSE-3.052.md) |
 | `tests/fixtures/fonts/last-resort/LastResortHE-Regular.ttf` | Unicode Last Resort 17.000 배포 원본, SIL OFL 1.1 | [출처·SHA-256](tests/fixtures/fonts/last-resort/README.md), [전문](tests/fixtures/fonts/last-resort/OFL.txt) |
+| `tests/fixtures/fonts/last-resort/LastResort-Regular.ttf` | Unicode Last Resort 18.000 일반판 배포 원본, SIL OFL 1.1 | [출처·SHA-256](tests/fixtures/fonts/last-resort/README.md), [전문](tests/fixtures/fonts/last-resort/OFL.txt) |
 | 나머지 `tests/fixtures/fonts/`의 TTF·TTC (7개) | 저장소 생성기의 직접 작성 윤곽선, MIT | 각 `*.LICENSE.md`에 생성기·용도 기록. 외부 폰트 수정본과 구별 |
 
 `assets/fonts/NotoSansMath-Regular.woff2`는 Ubuntu 설치본의 전체 TTF를 WOFF2로 변환한
@@ -446,9 +447,11 @@ GUST Font License를 유지한다. rhwp는 글꼴 파일을 개명·수정하는
 저작권·GUST Font License를 그대로 유지한다. 사설 face에서 소비하는 bbox는
 메트릭이며 사설 윤곽 데이터가 아니다.
 
-`src/renderer/equation/accent_outline.rs`의 화살촉은 같은 공개 원본의 MATH 조립
-부품 `arrowright.rt`, `arrowboth.lft`, `arrowboth.rt`에서 파생했다. 원 저작권과
-GUST Font License를 유지하며 사설 글꼴의 윤곽·바이트는 포함하지 않는다.
+`src/renderer/equation/arrow_head_outline.rs`의 화살촉은 같은 공개 원본의 MATH 조립
+부품 `arrowright.rt`, `arrowboth.lft`, `arrowboth.rt`에서 파생했다. 장식 화살표
+(`accent_outline.rs`)와 원 수식 글꼴이 없을 때의 관계 화살표(`relation_arrow_outline.rs`)가
+이 윤곽을 함께 쓴다. 원 저작권과 GUST Font License를 유지하며 사설 글꼴의 윤곽·바이트는
+포함하지 않는다. 관계 화살표가 소비하는 HYhwpEQ 조각의 bbox는 메트릭이며 사설 윤곽 데이터가 아니다.
 
 `assets/fonts/LatinModernMath-VariableOutline-subset.otf`는 같은 공개 원본의
 정체 A~Z/a~z와 이탤릭 a~z 윤곽을 포함한 13,488 byte 파생 OpenType CFF 글꼴이다. 원본 저작권·

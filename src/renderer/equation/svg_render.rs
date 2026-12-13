@@ -177,9 +177,31 @@ fn render_box(
             outline,
             paint,
         } => {
-            if let Some(commands) = outline {
+            // 원 face에 없는 PUA 한 글자의 대체(의미 문자 또는 관계 화살표 조각의 윤곽).
+            // 원점·크기·가로 배율은 원 글자 그대로다.
+            let fallback = if outline.is_none() {
+                svg.source_covers.and_then(|covers| {
+                    super::hancom_glyphs::font_glyph_source_fallback(
+                        font_family,
+                        text,
+                        fs,
+                        lb.baseline,
+                        covers,
+                    )
+                })
+            } else {
+                None
+            };
+            let fallback_outline = match &fallback {
+                Some(super::hancom_glyphs::FontGlyphFallback::Outline(commands)) => {
+                    Some(commands.as_slice())
+                }
+                _ => None,
+            };
+            if let Some(commands) = outline.as_deref().or(fallback_outline) {
                 let scale_x = paint.map_or(1.0, |p| p.scale_x);
-                let stroke = paint.map_or_else(String::new, |p| format!(
+                // 획 두께가 0인 윤곽은 채우기만 한다. 다른 backend와 같은 결과다.
+                let stroke = paint.filter(|p| p.stroke_width > 0.0).map_or_else(String::new, |p| format!(
                     " stroke=\"{color}\" stroke-width=\"{:.6}\" stroke-linejoin=\"miter\" stroke-miterlimit=\"10\"",
                     p.stroke_width,
                 ));
@@ -189,11 +211,11 @@ fn render_box(
                 ));
                 return;
             }
-            // 원 face에 없는 PUA 한 글자는 글리프 런과 같은 의미 문자로 바꾼다. 원점·크기는 그대로다.
-            let fallback = svg.source_covers.and_then(|covers| {
-                super::hancom_glyphs::font_glyph_source_fallback(font_family, text, covers)
-            });
-            let (face, display) = match fallback {
+            let semantic = match fallback {
+                Some(super::hancom_glyphs::FontGlyphFallback::Semantic(fallback)) => Some(fallback),
+                _ => None,
+            };
+            let (face, display) = match semantic {
                 Some(fallback) => (
                     format!(
                         "{EQ_FONT_FAMILY}{}",

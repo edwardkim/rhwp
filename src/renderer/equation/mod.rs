@@ -9,6 +9,7 @@
 
 mod accent_outline;
 mod advance_contract;
+mod arrow_head_outline;
 pub mod ast;
 mod box_types;
 mod brace_outline;
@@ -47,6 +48,7 @@ pub mod parser;
 pub(crate) mod produced_frame;
 mod radical_line_frame;
 pub(crate) mod radical_outline;
+mod relation_arrow_outline;
 mod relation_outline;
 mod round_stretch;
 mod stored_alignment_metrics;

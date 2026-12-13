@@ -189,7 +189,29 @@ fn render_box(
             outline,
             paint,
         } => {
-            if let Some(commands) = outline {
+            // 원 face에 없는 PUA 한 글자의 대체(의미 문자 또는 관계 화살표 조각의 윤곽).
+            let fallback = if outline.is_none() {
+                ctx.source_covers.and_then(|covers| {
+                    super::hancom_glyphs::font_glyph_source_fallback(
+                        font_family,
+                        text,
+                        fs,
+                        lb.baseline,
+                        covers,
+                    )
+                })
+            } else {
+                None
+            };
+            let fallback_outline = match &fallback {
+                Some(super::hancom_glyphs::FontGlyphFallback::Outline(commands)) => {
+                    // 원 face 요청은 글리프 런과 같이 대체할 때도 남긴다.
+                    ctx.set_font(&format!("{fs:.1}px {font_family}"));
+                    Some(commands.as_slice())
+                }
+                _ => None,
+            };
+            if let Some(commands) = outline.as_deref().or(fallback_outline) {
                 ctx.save();
                 let _ = ctx.translate(x, y);
                 if let Some(p) = paint {
@@ -209,7 +231,8 @@ fn render_box(
                     }
                 }
                 ctx.fill();
-                if let Some(p) = paint {
+                // Canvas는 lineWidth 0을 무시하고 이전 두께로 긋는다. 획이 있는 윤곽만 긋는다.
+                if let Some(p) = paint.filter(|p| p.stroke_width > 0.0) {
                     ctx.set_stroke_style_str(color);
                     ctx.set_line_width(p.stroke_width);
                     ctx.set_line_join("miter");
@@ -222,10 +245,11 @@ fn render_box(
             // 원 face 요청은 글리프 런과 같이 대체할 때도 남긴다.
             ctx.set_font(&format!("{fs:.1}px {font_family}"));
             // 낱 글리프 상자가 원 face의 PUA 한 글자면 글리프 런과 같은 판정으로 의미 문자를 그린다.
-            let fallback = ctx.source_covers.and_then(|covers| {
-                super::hancom_glyphs::font_glyph_source_fallback(font_family, text, covers)
-            });
-            let semantic = fallback.map(|fallback| {
+            let semantic = match fallback {
+                Some(super::hancom_glyphs::FontGlyphFallback::Semantic(fallback)) => Some(fallback),
+                _ => None,
+            };
+            let semantic = semantic.map(|fallback| {
                 ctx.set_font(&format!(
                     "{}{fs:.1}px {EQ_FONT_STACK}",
                     if fallback.intrinsic_italic {
