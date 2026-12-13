@@ -411,6 +411,30 @@ impl NativeDocumentSession {
         region: RasterRegion,
         scale: f64,
     ) -> Result<NativeFrame, NativeHostError> {
+        self.render_region_cancellable(page, region, scale, || true)?
+            .ok_or_else(|| {
+                NativeHostError::Core(crate::HwpError::RenderError(
+                    "uninterrupted region render stopped".into(),
+                ))
+            })
+    }
+
+    /// Exact full-page crop with cooperative cancellation before work, after
+    /// tree preparation, between rasterization and readback, and before return.
+    /// Completed page rasters remain eligible for the bounded cache even when
+    /// the output is discarded. The callback must not reenter this session.
+    pub fn render_region_cancellable(
+        &self,
+        page: u32,
+        region: RasterRegion,
+        scale: f64,
+        mut should_continue: impl FnMut() -> bool,
+    ) -> Result<Option<NativeFrame>, NativeHostError> {
+        self.check_page(page)?;
+        Self::check_scale(scale)?;
+        if !should_continue() {
+            return Ok(None);
+        }
         let options = RasterRenderOptions {
             scale,
             max_pixels: MAX_FRAME_PIXELS,
@@ -420,13 +444,16 @@ impl NativeDocumentSession {
         let key = RegionKey::new(self, page, scale);
         let mut cache = self.region_cache.borrow_mut();
         if let Some(output) = cache.read_page(key, region)? {
-            return Ok(self.region_frame(output));
+            return Ok(should_continue().then(|| self.region_frame(output)));
         }
 
         let tree = self
             .core
             .build_page_layer_tree_shared_with_profile(page, crate::paint::RenderProfile::Screen)?;
         let plan = SkiaRegionPlan::new(tree.page_width, tree.page_height, region, options)?;
+        if !should_continue() {
+            return Ok(None);
+        }
         cache.stats.misses = cache.stats.misses.saturating_add(1);
         if plan.intersection().is_none() {
             cache.evict_for_allocation(plan.output_bytes() as u64);
@@ -436,7 +463,7 @@ impl NativeDocumentSession {
                 .prepare_page_for_region(&tree, region, options)?;
             debug_assert!(prepared.is_none());
             cache.stats.off_page_requests = cache.stats.off_page_requests.saturating_add(1);
-            return Ok(self.region_frame(output));
+            return Ok(should_continue().then(|| self.region_frame(output)));
         }
 
         // Reserve room before creating the new surface. Its immutable snapshot
@@ -450,7 +477,7 @@ impl NativeDocumentSession {
         let (output, prepared) = self
             .renderer()
             .for_shared_page(&tree)
-            .prepare_page_for_region(&tree, region, options)?;
+            .prepare_page_with_optional_readback(&tree, region, options, &mut should_continue)?;
         cache.stats.replays = cache.stats.replays.saturating_add(1);
         if let Some(prepared) = prepared {
             debug_assert_eq!(prepared.retained_bytes() as u64, plan.working_bytes());
@@ -463,7 +490,9 @@ impl NativeDocumentSession {
                 cache.stats.bypassed_oversized = cache.stats.bypassed_oversized.saturating_add(1);
             }
         }
-        Ok(self.region_frame(output))
+        Ok(output
+            .filter(|_| should_continue())
+            .map(|output| self.region_frame(output)))
     }
 
     pub(super) fn render_patch_region(
@@ -472,9 +501,32 @@ impl NativeDocumentSession {
         region: RasterRegion,
         scale: f64,
     ) -> Result<NativeFrame, NativeHostError> {
+        self.render_patch_cancellable(page, region, scale, || true)?
+            .ok_or_else(|| {
+                NativeHostError::Core(crate::HwpError::RenderError(
+                    "uninterrupted patch render stopped".into(),
+                ))
+            })
+    }
+
+    /// Stop before the cache lookup, before a guarded patch replay, or after
+    /// a completed read. The callback must not reenter this session.
+    pub fn render_patch_cancellable(
+        &self,
+        page: u32,
+        region: RasterRegion,
+        scale: f64,
+        mut should_continue: impl FnMut() -> bool,
+    ) -> Result<Option<NativeFrame>, NativeHostError> {
+        self.check_page(page)?;
+        Self::check_scale(scale)?;
+        region.pixel_window(scale, super::MAX_PATCH_DIMENSION, super::MAX_PATCH_PIXELS)?;
+        if !should_continue() {
+            return Ok(None);
+        }
         let key = RegionKey::new(self, page, scale);
         if let Some(output) = self.region_cache.borrow_mut().read_page(key, region)? {
-            return Ok(self.region_frame(output));
+            return Ok(should_continue().then(|| self.region_frame(output)));
         }
         let options = RasterRenderOptions {
             scale,
@@ -486,13 +538,16 @@ impl NativeDocumentSession {
         let tree = self
             .core
             .build_page_layer_tree_shared_with_profile(page, crate::paint::RenderProfile::Screen)?;
+        if !should_continue() {
+            return Ok(None);
+        }
         // Even with two-pixel guards, a bounded patch plus its output is
         // under 9 MiB and coexists with the 64 MiB retained raster cap.
         let output = self
             .renderer()
             .for_shared_page(&tree)
             .render_patch_pixels(&tree, region, options)?;
-        Ok(self.region_frame(output))
+        Ok(should_continue().then(|| self.region_frame(output)))
     }
 
     /// Read the highest cached scale strictly below the requested scale.
