@@ -564,6 +564,7 @@ impl DocumentCore {
             header_footer_preview_tree_cache: RefCell::new(None),
             layer_tree_json_cache: RefCell::new(Vec::new()),
             page_layer_tree_cache: RefCell::new(Vec::new()),
+            image_resource_pool: Default::default(),
             print_alpha_prefix: RefCell::new(Vec::new()),
             print_solid_fill_prefix: Cell::new(PrintSolidFillPrefix::NoFillBefore(0)),
             bin_data_epoch: 0,
