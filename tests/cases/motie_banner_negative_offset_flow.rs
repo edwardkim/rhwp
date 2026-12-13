@@ -1,5 +1,16 @@
 //! 관계형·고정형(쪽수와 저장 LINE_SEG 상대 거리): 음수 세로 오프셋 머리 배너의 흐름 예약.
-//! 주석 갱신: 2026-12-12 (새 파일).
+//! 주석 갱신 2026-12-13 18:36:26 KST (직전 변경 6bf6cb90a72 2026-12-13 15:20:06 +0900)
+//! 한컴 2020 독립 Print와 96 DPI로 렌더링한 2px 실루엣 원값을 비교했다.
+//! - 156793345 (한컴 PDF와 같은 쪽 번호)
+//!   2026-12-13 18:22 KST Native Skia 1쪽 99.98%, 전체 4쪽 최저 99.91%.
+//!   `mydocs/pr/assets/motie-banner-negative-offset/head/native/345_silhouette.tsv`
+//!   2026-12-13 18:29 KST fresh WASM Canvas2D 1쪽 99.97%, 전체 4쪽 최저 99.91%.
+//!   `mydocs/pr/assets/motie-banner-negative-offset/head/wasm/345_silhouette.tsv`
+//! - 156793375 (한컴 PDF와 같은 쪽 번호)
+//!   2026-12-13 18:22 KST Native Skia 1쪽 99.74%, 전체 3쪽 최저 99.74%.
+//!   `mydocs/pr/assets/motie-banner-negative-offset/head/native/375_silhouette.tsv`
+//!   2026-12-13 18:30 KST fresh WASM Canvas2D 1쪽 99.73%, 전체 3쪽 최저 99.73%.
+//!   `mydocs/pr/assets/motie-banner-negative-offset/head/wasm/375_silhouette.tsv`
 //!
 //! 2026-12 산업통상부 보도자료는 첫 문단에 '2027 국민예산' 배너 그림을 둔다. 그림은
 //! 글자처럼 취급하지 않는 문단 기준 자리차지(TopAndBottom) · 위쪽 정렬 · 쪽 영역 안으로
@@ -8,9 +19,8 @@
 //! 수정 전 rhwp 는 띠 아래끝이 문단 위끝보다 아래이기만 하면(156793375) 또는 빈 host 문단이면
 //! 위끝 위에 통째로 있어도(156793345) 그림 **전체 높이**를 흐름에 더해 첫 쪽이 넘쳤다.
 //!
-//! 입력과 기준 PDF 는 korea.kr 보도자료 첨부(2026-12-11 게시)의 원본이다. 기준 PDF 는 배포처가
-//! 함께 올린 한컴 출력(Creator `Hwp 2020 11.0.0.8658`, Producer `Hancom PDF 1.3.0.547`)이며
-//! 이 저장소에서 다시 출력한 독립 Print 가 아니다. 기대값은 저장 LINE_SEG 로 정한다.
+//! 입력은 2026-12-11 정책브리핑 원본이다. 한컴 2020 11.0.0.9172에서
+//! Hancom PDF 1.3.0.550으로 직접 인쇄했다. 기대값은 저장 LINE_SEG로 정한다.
 //!
 //! - `samples/motie-banner-negative-offset/156793375-banner-intrudes-anchor.hwpx`
 //!   (SHA-256 `d06d816f47ff4b604449580ef872921634f081cbdb365f387ea68d54ad069c2c`) ↔

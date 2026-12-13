@@ -72,5 +72,38 @@ PartialParagraph는 없다. 156793345는 4쪽이며 pi=2가 153.6(저장 vpos + 
 
 ## 한계
 
-- 네이티브 Skia/WASM 실루엣 비교는 수행하지 않았다. SVG 경로만 확인했다.
+- 위 117쌍의 비교는 초기 SVG 출력에서 실시했다. 아래 전 쪽 대조는 두 원본에 한정한다.
 - 아래쪽·가운데 정렬 그림과 쪽/단 기준 그림은 이번 변경 범위가 아니다.
+
+## 독립 인쇄본 전 쪽 대조
+
+정책브리핑 원본을 Windows 한컴 2020 11.0.0.9172와 Hancom PDF 1.3.0.550으로 한 면에 한 쪽씩 인쇄했다. 발행처 PDF로 확인한 초기 SVG 결과와 별도로, 이 인쇄본과 Native Skia 및 새 WASM Canvas2D 출력을 96 DPI에서 대조했다. 아래 수치는 색상 경계 보정 전 2px 실루엣 일치율이다.
+
+### 156793345
+
+[HWPX](../../../../samples/motie-banner-negative-offset/156793345-banner-above-empty-host.hwpx) · [한컴 Print PDF](../../../../pdf/motie-banner-negative-offset/156793345-banner-above-empty-host-2020.pdf) · [인쇄 영수증](print-receipts/c703a30e1e09ddce8a9d25819000ce4b0ad509a7708edab44d9049d79ae318c3.json)
+
+| 버전 | 출력 | 쪽수 | 최저 일치율 | 98% 미만 | 전 쪽 측정 |
+| --- | --- | --- | --- | --- | --- |
+| devel | native | 4쪽 | 9.77% (p4) | 1, 2, 3, 4 | [TSV](base/native/345_silhouette.tsv) |
+| devel | wasm | 4쪽 | 9.77% (p4) | 1, 2, 3, 4 | [TSV](base/wasm/345_silhouette.tsv) |
+| 수정 후 | native | 4쪽 | 99.91% (p4) | 없음 | [TSV](head/native/345_silhouette.tsv) |
+| 수정 후 | wasm | 4쪽 | 99.91% (p4) | 없음 | [TSV](head/wasm/345_silhouette.tsv) |
+
+수정 전에는 PDF 4쪽에 대해 rhwp가 5쪽을 출력했다. 기준 TSV는 1~4쪽의 대조 결과다. 다섯 번째 쪽은 대조할 PDF 쪽이 없다.
+
+1쪽 [native review](345-p001-native-review.png) · [native overlay](345-p001-native-overlay.png) · [wasm review](345-p001-wasm-review.png) · [wasm overlay](345-p001-wasm-overlay.png)
+
+
+### 156793375
+
+[HWPX](../../../../samples/motie-banner-negative-offset/156793375-banner-intrudes-anchor.hwpx) · [한컴 Print PDF](../../../../pdf/motie-banner-negative-offset/156793375-banner-intrudes-anchor-2020.pdf) · [인쇄 영수증](print-receipts/cf8678ef4767dbaaa7465da9a03ff5594c084f322a2150f8d1cd6b622967a668.json)
+
+| 버전 | 출력 | 쪽수 | 최저 일치율 | 98% 미만 | 전 쪽 측정 |
+| --- | --- | --- | --- | --- | --- |
+| devel | native | 3쪽 | 26.88% (p2) | 1, 2, 3 | [TSV](base/native/375_silhouette.tsv) |
+| devel | wasm | 3쪽 | 26.90% (p2) | 1, 2, 3 | [TSV](base/wasm/375_silhouette.tsv) |
+| 수정 후 | native | 3쪽 | 99.74% (p1) | 없음 | [TSV](head/native/375_silhouette.tsv) |
+| 수정 후 | wasm | 3쪽 | 99.73% (p1) | 없음 | [TSV](head/wasm/375_silhouette.tsv) |
+
+1쪽 [native review](375-p001-native-review.png) · [native overlay](375-p001-native-overlay.png) · [wasm review](375-p001-wasm-review.png) · [wasm overlay](375-p001-wasm-overlay.png)

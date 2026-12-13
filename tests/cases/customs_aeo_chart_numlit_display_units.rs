@@ -1,5 +1,11 @@
 //! 관계형(막대 길이 비율·레이블 값): 서식 문자열로 저장된 `c:numLit` 값과 값축 표시 단위.
-//! 주석 갱신: 2026-12-12 (새 파일).
+//! 주석 갱신 2026-12-13 18:36:25 KST (직전 변경 533d14af424 2026-12-13 15:50:27 +0900)
+//! 한컴 2020 독립 Print와 96 DPI로 렌더링한 2px 실루엣 원값을 비교했다.
+//! - 156793437 (한컴 PDF와 같은 쪽 번호)
+//!   2026-12-13 18:23 KST Native Skia 2쪽 98.61%, 전체 9쪽 최저 98.61%.
+//!   `mydocs/pr/assets/customs-aeo-chart-numlit/head/native/437_silhouette.tsv`
+//!   2026-12-13 18:31 KST fresh WASM Canvas2D 2쪽 98.55%, 전체 9쪽 최저 98.55%.
+//!   `mydocs/pr/assets/customs-aeo-chart-numlit/head/wasm/437_silhouette.tsv`
 //!
 //! 관세청 보도자료(korea.kr 2026-12-11 게시) 2쪽의 두 OOXML 차트는 값을 `c:numLit` 에
 //! 서식이 입혀진 문자열로 저장한다. 예: `<c:v xml:space="preserve"> 254,267,546</c:v>`.
@@ -13,7 +19,7 @@
 //!
 //! 오른쪽 차트의 레이블은 점별 `c:dLbl` 이 `numFmt="0.0_);[빨강](0.0)"`·`showSerName=1`·
 //! 구분자 " " 를 지정하므로 한컴은 "수입 1.5" 처럼 계열 이름과 서식 값을 함께 쓴다. 두 차트
-//! 모두 `c:legend` 요소가 없고 기준 PDF 에도 범례가 없다. 주석 갱신: 2026-12-13.
+//! 모두 `c:legend` 요소가 없고 기준 PDF 에도 범례가 없다.
 //!
 //! - `samples/customs-aeo-chart-numlit/156793437-aeo-formatted-numlit-chart.hwpx`
 //!   (SHA-256 `b183614909dc3ea163674955281f2995a3892bf76990644a29404da3a9847b52`) ↔
