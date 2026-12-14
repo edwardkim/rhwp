@@ -3783,6 +3783,33 @@ impl HwpDocument {
         DocumentCore::nav_result_to_json(&result)
     }
 
+    /// ←/→ 가 글자처럼 취급한 표를 지나는 자리면 옮겨 갈 캐럿 자리를 돌려준다 (#9748).
+    ///
+    /// `path_json` 이 `"[]"` 이면 본문 문단 `parent_para_idx`, 아니면 그 셀 경로 끝 칸 문단이 지금
+    /// 자리다. `char_offset` 은 논리 자리, `delta` 는 `1`(→) 또는 `-1`(←). 조회만 하며 문서를
+    /// 바꾸지 않는다. 해당 없으면 `{"ok":true,"moved":false}`, 옮기면
+    /// `{"ok":true,"moved":true,"kind":"enter|exit|after","parentParaIndex":N,"cellPath":[…],"charOffset":N}`.
+    #[wasm_bindgen(js_name = getHorizontalTableStep)]
+    pub fn get_horizontal_table_step(
+        &self,
+        section_idx: u32,
+        parent_para_idx: u32,
+        path_json: &str,
+        char_offset: u32,
+        delta: i32,
+    ) -> Result<String, JsValue> {
+        let path = parse_cell_path_arg(path_json)?;
+        self.core
+            .get_horizontal_table_step_native(
+                section_idx as usize,
+                parent_para_idx as usize,
+                &path,
+                char_offset as usize,
+                delta,
+            )
+            .map_err(|e| e.into())
+    }
+
     /// 문단에서 텍스트 부분 문자열을 반환한다 (Undo용 텍스트 보존).
     #[wasm_bindgen(js_name = getTextRange)]
     pub fn get_text_range(
