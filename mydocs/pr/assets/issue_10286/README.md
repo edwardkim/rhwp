@@ -7,7 +7,7 @@
   HWP 5.1.0.1, 한컴오피스 2018 10.0.0.11529 저장, SHA-256 `763d222d…cf0b1042`).
 - 기준 PDF: `pdf/issue10286/civil_petition_standard_table-2020.pdf`(Hwp 2020 11.0.0.9172,
   Hancom PDF 프린터 한 쪽씩, 24쪽, SHA-256 `d9428f71…0f0f5f72`).
-- 코드 커밋 `2606ae470d`(devel `fb0b80dd14` 위). Native 는 `--features native-skia` release-test
+- 코드 커밋 `43f19456ae`(devel `bb7d231c18` 위. 전쪽 측정·게이트는 rebase 전 `2606ae470d` 에서 했고, rebase 뒤 Native 전쪽 TSV 가 바이트 단위로 같다). Native 는 `--features native-skia` release-test
   실행 파일, fresh WASM 은 같은 커밋의 `scripts/wasm-pack-locked.sh --target web` package
   (`rhwp_bg.wasm` SHA-256 `f28b7a59…f488d995`).
 - 글꼴: 검증 호스트(Linux)에는 한컴·MS 글꼴이 없다. `RHWP_FONT_PATH` 없이 저장소 `ttfs/` 공급과
