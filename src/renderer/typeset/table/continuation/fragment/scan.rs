@@ -898,7 +898,7 @@ impl TypesetEngine {
                         row,
                         (row_start, &split_end_cut),
                         available,
-                        carried,
+                        carried.map(|height| (height, input.start.accepted_row_height)),
                         styles,
                     )
                     .or_else(|| {

@@ -435,7 +435,7 @@ impl LayoutEngine {
         row: usize,
         cut: (&[usize], &[usize]),
         available: f64,
-        carried: Option<f64>,
+        carried: Option<(f64, Option<f64>)>,
         styles: &ResolvedStyleSet,
     ) -> Option<f64> {
         let (start, end) = cut;
@@ -460,7 +460,18 @@ impl LayoutEngine {
             if start.len() != cells.len() {
                 return None;
             }
-            carried.filter(|height| height.is_finite() && *height > 0.0)?
+            let (height, accepted) =
+                carried.filter(|(height, _)| height.is_finite() && *height > 0.0)?;
+            // 저장 행을 다시 나눌 때 남은 전체 내용 높이는 이후 조각도 포함한다.
+            // 현재 컷의 빈 띠는 앞 조각들이 실제 사용한 상자를 뺀 선언 잔여만 소유한다.
+            if let Some(before) = accepted.filter(|_| {
+                self.profile.get().hwp5_stored_pagination_layout()
+                    && !self.row_cut_consumes_all_ordinary_units(table, row, end, styles)
+            }) {
+                height.min((declared - before).max(0.0))
+            } else {
+                height
+            }
         };
         let content = self.stored_ordinary_row_cut_height(table, row, start, end, styles)?;
         let profile = self.profile.get();
