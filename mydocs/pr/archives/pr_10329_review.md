@@ -2,7 +2,7 @@
 
 ## 최종 판정
 
-**메인터너 보정 후 수용 가능 — #10298 해결 범위의 로컬 검증 완료.** 캡션·표·그림의 저장 위치를 보존하고, 한컴 인쇄에서 자른 큰 BMP의 출력과 글꼴 공급을 보정했습니다.
+**메인터너 보정 후 승인 — #10298 해결 범위를 통합 PR에 반영.** 캡션·표·그림의 저장 위치를 보존하고, 한컴 인쇄에서 자른 큰 BMP의 출력과 글꼴 공급을 보정했습니다.
 
 [원 PR](https://github.com/edwardkim/rhwp/pull/10329) · [이슈 #10298](https://github.com/edwardkim/rhwp/issues/10298)
 
@@ -69,9 +69,23 @@
 
 ## Merge 후 contributor PR comment 계획
 
-원 PR #10329의 검증한 head를 다시 확인한 뒤 위 결론과 전쪽 수치를 존댓말로 게시합니다. 대표 75쪽의 Native·fresh WASM review 및 overlay는 다음 병합 SHA 고정 주소로 표시합니다. 게시 전 PNG가 병합 커밋과 일치하는지 확인하고, `--body-file`로 게시한 뒤 API로 본문을 재조회합니다.
+저장 조판의 수정 위치와 원 글꼴 예외 구간, 메인터너 인쇄 보정 위치를 기준으로 아래 이미지를 배열합니다.
+원 PR #10329에서 수정 위치로 명시한 36·39~43·56·97~98·110쪽, 글꼴 비교 1·75쪽,
+BMP 인쇄 확인 37쪽을 포함합니다. Native와 fresh WASM의 전쪽 TSV와 같이 확인할 수 있습니다.
+이미지의 raw 주소는 각 파일이 포함된 병합 SHA로 고정합니다.
 
-- `https://raw.githubusercontent.com/edwardkim/rhwp/<merge-commit-sha>/mydocs/pr/assets/integration_10298_10330_duration/nqf/native/review-075.png`
-- `https://raw.githubusercontent.com/edwardkim/rhwp/<merge-commit-sha>/mydocs/pr/assets/integration_10298_10330_duration/nqf/native/overlay-075.png`
-- `https://raw.githubusercontent.com/edwardkim/rhwp/<merge-commit-sha>/mydocs/pr/assets/integration_10298_10330_duration/nqf/wasm/review-075.png`
-- `https://raw.githubusercontent.com/edwardkim/rhwp/<merge-commit-sha>/mydocs/pr/assets/integration_10298_10330_duration/nqf/wasm/overlay-075.png`
+| 쪽 | Native review | Native overlay | fresh WASM review | fresh WASM overlay |
+| ---: | --- | --- | --- | --- |
+| 1 | [review](../assets/integration_10298_10330_duration/nqf/native/review-001.png) | [overlay](../assets/integration_10298_10330_duration/nqf/native/overlay-001.png) | [review](../assets/integration_10298_10330_duration/nqf/wasm/review-001.png) | [overlay](../assets/integration_10298_10330_duration/nqf/wasm/overlay-001.png) |
+| 36 | [review](../assets/integration_10298_10330_duration/nqf/native/review-036.png) | [overlay](../assets/integration_10298_10330_duration/nqf/native/overlay-036.png) | [review](../assets/integration_10298_10330_duration/nqf/wasm/review-036.png) | [overlay](../assets/integration_10298_10330_duration/nqf/wasm/overlay-036.png) |
+| 37 | [review](../assets/integration_10298_10330_duration/nqf/native/review-037.png) | [overlay](../assets/integration_10298_10330_duration/nqf/native/overlay-037.png) | [review](../assets/integration_10298_10330_duration/nqf/wasm/review-037.png) | [overlay](../assets/integration_10298_10330_duration/nqf/wasm/overlay-037.png) |
+| 39 | [review](../assets/integration_10298_10330_duration/nqf/native/review-039.png) | [overlay](../assets/integration_10298_10330_duration/nqf/native/overlay-039.png) | [review](../assets/integration_10298_10330_duration/nqf/wasm/review-039.png) | [overlay](../assets/integration_10298_10330_duration/nqf/wasm/overlay-039.png) |
+| 40 | [review](../assets/integration_10298_10330_duration/nqf/native/review-040.png) | [overlay](../assets/integration_10298_10330_duration/nqf/native/overlay-040.png) | [review](../assets/integration_10298_10330_duration/nqf/wasm/review-040.png) | [overlay](../assets/integration_10298_10330_duration/nqf/wasm/overlay-040.png) |
+| 41 | [review](../assets/integration_10298_10330_duration/nqf/native/review-041.png) | [overlay](../assets/integration_10298_10330_duration/nqf/native/overlay-041.png) | [review](../assets/integration_10298_10330_duration/nqf/wasm/review-041.png) | [overlay](../assets/integration_10298_10330_duration/nqf/wasm/overlay-041.png) |
+| 42 | [review](../assets/integration_10298_10330_duration/nqf/native/review-042.png) | [overlay](../assets/integration_10298_10330_duration/nqf/native/overlay-042.png) | [review](../assets/integration_10298_10330_duration/nqf/wasm/review-042.png) | [overlay](../assets/integration_10298_10330_duration/nqf/wasm/overlay-042.png) |
+| 43 | [review](../assets/integration_10298_10330_duration/nqf/native/review-043.png) | [overlay](../assets/integration_10298_10330_duration/nqf/native/overlay-043.png) | [review](../assets/integration_10298_10330_duration/nqf/wasm/review-043.png) | [overlay](../assets/integration_10298_10330_duration/nqf/wasm/overlay-043.png) |
+| 56 | [review](../assets/integration_10298_10330_duration/nqf/native/review-056.png) | [overlay](../assets/integration_10298_10330_duration/nqf/native/overlay-056.png) | [review](../assets/integration_10298_10330_duration/nqf/wasm/review-056.png) | [overlay](../assets/integration_10298_10330_duration/nqf/wasm/overlay-056.png) |
+| 75 | [review](../assets/integration_10298_10330_duration/nqf/native/review-075.png) | [overlay](../assets/integration_10298_10330_duration/nqf/native/overlay-075.png) | [review](../assets/integration_10298_10330_duration/nqf/wasm/review-075.png) | [overlay](../assets/integration_10298_10330_duration/nqf/wasm/overlay-075.png) |
+| 97 | [review](../assets/integration_10298_10330_duration/nqf/native/review-097.png) | [overlay](../assets/integration_10298_10330_duration/nqf/native/overlay-097.png) | [review](../assets/integration_10298_10330_duration/nqf/wasm/review-097.png) | [overlay](../assets/integration_10298_10330_duration/nqf/wasm/overlay-097.png) |
+| 98 | [review](../assets/integration_10298_10330_duration/nqf/native/review-098.png) | [overlay](../assets/integration_10298_10330_duration/nqf/native/overlay-098.png) | [review](../assets/integration_10298_10330_duration/nqf/wasm/review-098.png) | [overlay](../assets/integration_10298_10330_duration/nqf/wasm/overlay-098.png) |
+| 110 | [review](../assets/integration_10298_10330_duration/nqf/native/review-110.png) | [overlay](../assets/integration_10298_10330_duration/nqf/native/overlay-110.png) | [review](../assets/integration_10298_10330_duration/nqf/wasm/review-110.png) | [overlay](../assets/integration_10298_10330_duration/nqf/wasm/overlay-110.png) |
