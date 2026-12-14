@@ -3193,82 +3193,20 @@ mod tests {
         bytes
     }
 
-    /// 기본 CFB reader가 열기 단계에서 거부하지만 LenientCfbReader는 계속 읽을 수 있는
-    /// FAT 메타데이터 불일치를 만든다. 실제 디렉터리/스트림 chain은 건드리지 않으므로
-    /// 아래 공개 parse 경로가 strict → lenient fallback을 실제로 지난다.
+    /// 합성 CFB의 바이트 순서 표지만 바꿔 공개 parse 경로가 표준 reader에서
+    /// lenient reader로 전환되게 한다. 스트림과 실제 데이터의 인코딩은 유지한다.
     fn force_lenient_cfb_fallback(data: &[u8]) -> Vec<u8> {
-        const CFB_HEADER_BYTES: usize = 512;
+        const BYTE_ORDER_MARK: std::ops::Range<usize> = 28..30;
 
         let mut corrupted = data.to_vec();
-        assert!(
-            corrupted.len() >= CFB_HEADER_BYTES,
-            "CFB fixture must include its header"
-        );
-        let sector_shift =
-            u16::from_le_bytes(corrupted[30..32].try_into().expect("sector shift bytes"));
-        assert!(
-            (9..=12).contains(&sector_shift),
-            "fixture must use a supported CFB sector size"
-        );
-        let sector_size = 1usize << sector_shift;
-        let fat_sectors_count =
-            u32::from_le_bytes(corrupted[44..48].try_into().expect("FAT count bytes")) as usize;
-        assert!(
-            (1..=109).contains(&fat_sectors_count),
-            "fixture must keep its FAT sector ids in the CFB header"
-        );
-        let fat_sector_ids: Vec<u32> = (0..fat_sectors_count)
-            .map(|index| {
-                let offset = 76 + index * 4;
-                u32::from_le_bytes(
-                    corrupted[offset..offset + 4]
-                        .try_into()
-                        .expect("FAT sector id bytes"),
-                )
-            })
-            .collect();
-        let entries_per_fat_sector = sector_size / 4;
-        let physical_sector_count = (corrupted.len() - CFB_HEADER_BYTES) / sector_size;
-        let fat_entry_offset = |sector_id: usize| {
-            let owner_index = sector_id / entries_per_fat_sector;
-            let owner_sector_id = *fat_sector_ids
-                .get(owner_index)
-                .expect("fixture FAT must cover each physical sector")
-                as usize;
-            CFB_HEADER_BYTES
-                + owner_sector_id * sector_size
-                + (sector_id % entries_per_fat_sector) * 4
-        };
-        let target = (0..physical_sector_count)
-            .filter_map(|sector_id| {
-                let offset = fat_entry_offset(sector_id);
-                let value = u32::from_le_bytes(
-                    corrupted[offset..offset + 4]
-                        .try_into()
-                        .expect("FAT entry bytes"),
-                );
-                (value < physical_sector_count as u32).then_some(value)
-            })
-            .next()
-            .expect("fixture must contain a live FAT pointee");
-        let padding_offset = fat_entry_offset(physical_sector_count);
-        assert!(
-            padding_offset + 4 <= corrupted.len(),
-            "fixture FAT padding entry must be in range"
-        );
-        // The padding slot is beyond the file's physical sectors and hence cannot
-        // be reached by the intact document. Reusing a live target makes the
-        // permissive cfb allocator reject duplicate pointees; LenientCfbReader
-        // ignores this unused tail entry and retains the real chains.
-        corrupted[padding_offset..padding_offset + 4].copy_from_slice(&target.to_le_bytes());
-
+        corrupted[BYTE_ORDER_MARK].fill(0);
         assert!(
             cfb_reader::CfbReader::open(&corrupted).is_err(),
-            "mutation must make the standard CFB reader fail"
+            "test header must make the standard CFB reader fail"
         );
         assert!(
             cfb_reader::LenientCfbReader::open(&corrupted).is_ok(),
-            "mutation must retain a usable lenient CFB path"
+            "test header must retain a usable lenient CFB path"
         );
         corrupted
     }

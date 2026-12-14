@@ -112,9 +112,9 @@
   },
   "devDependencies": {
     "@types/chrome": "^0.3.10",
-    "puppeteer-core": "^26.0.0",
+    "puppeteer-core": "^26.1.0",
     "typescript": "^7.0.2",
-    "vite": "^8.4.1",
+    "vite": "^8.4.2",
     "vite-plugin-pwa": "^2.0.0",
     "workbox-window": "^7.4.1",
     "ajv": "file:../vendor/npm/ajv"
@@ -128,8 +128,8 @@
     "brace-expansion": "5.0.12"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "1.17.0",
-    "@noble/hashes": "^2.4.0",
+    "@anthropic-ai/sdk": "1.20.0",
+    "@noble/hashes": "^2.5.0",
     "canvaskit-wasm": "^0.42.0",
     "pixelmatch": "^8.0.0",
     "pngjs": "^7.0.0"
