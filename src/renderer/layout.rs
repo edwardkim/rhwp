@@ -17889,9 +17889,15 @@ impl LayoutEngine {
                             .filter(|c| matches!(c, Control::Table(t) if t.common.treat_as_char))
                             .count()
                             == 1;
-                        if single_tac && std::ptr::eq(seg, &para.line_segs[0]) {
+                        let seg_line =
+                            control_line_seg_index(para, control_index).filter(|&line| {
+                                para.line_segs
+                                    .get(line)
+                                    .is_some_and(|table_line| std::ptr::eq(table_line, seg))
+                            });
+                        if let Some(table_line) = seg_line.filter(|_| single_tac) {
                             if let Some(tail) =
-                                crate::renderer::tac_host_control_only_tail_hu(para, 0)
+                                crate::renderer::tac_host_control_only_tail_hu(para, table_line)
                             {
                                 y_offset += hwpunit_to_px(tail, self.dpi);
                             }
