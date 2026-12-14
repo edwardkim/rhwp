@@ -1,5 +1,6 @@
 //! 관계형 회귀. 같은 쪽의 고정 격자 직접 재생과 세션 타일의 RGBA 바이트를 대조한다.
-//! 주석 갱신 2026-12-13T22:40:01+09:00.
+//! 주석 갱신 2026-12-14T12:37:46+09:00.
+//! 직전 변경 2026-12-14T00:18:40+09:00, de6f9d5a89265adbbe08e998dffc178d25f12bf2.
 //! 빈 문서에 그린 도형과 저장소 합성 글꼴의 타일 재사용 계약을 검사한다.
 //! 실제 문서의 조판 좌표를 고정하지 않으므로 한컴 PDF 대비 raw 측정은 해당하지 않는다.
 //! 근거는 mydocs/tech/native_skia_region.md 및 tests/fixtures/fonts/RHWPHostFixture.LICENSE.md.
@@ -133,13 +134,13 @@ fn shape_tiles_match_direct_replay_across_the_grid_corner_and_zoom_changes() {
     compare_tiles(&session, &direct, view, 1.0, 4, 0);
 }
 
-fn text_session(outline: bool) -> (NativeDocumentSession, SkiaLayerRenderer) {
+fn text_session(format: Option<&str>) -> (NativeDocumentSession, SkiaLayerRenderer) {
     let mut core = DocumentCore::new_empty();
     core.create_blank_document_native().unwrap();
     let text = "A가".repeat(36);
     core.insert_text_native(0, 0, 0, &text).unwrap();
-    if outline {
-        core.apply_char_format_native(0, 0, 0, text.chars().count(), r#"{"outlineType":1}"#)
+    if let Some(format) = format {
+        core.apply_char_format_native(0, 0, 0, text.chars().count(), format)
             .unwrap();
     }
     let substitutions: std::collections::BTreeMap<_, _> = core
@@ -174,7 +175,7 @@ fn text_session(outline: bool) -> (NativeDocumentSession, SkiaLayerRenderer) {
 
 #[test]
 fn growing_text_window_matches_direct_replay_with_one_warm_tile() {
-    let (session, direct) = text_session(false);
+    let (session, direct) = text_session(None);
     let left = RasterRegion {
         x: 0.5,
         y: 0.75,
@@ -192,7 +193,7 @@ fn growing_text_window_matches_direct_replay_with_one_warm_tile() {
 
 #[test]
 fn outlined_text_keeps_the_device_pixel_stroke_floor_across_zoom_changes() {
-    let (session, direct) = text_session(true);
+    let (session, direct) = text_session(Some(r#"{"outlineType":1}"#));
     let region = RasterRegion {
         x: 0.5,
         y: 0.75,
@@ -205,4 +206,26 @@ fn outlined_text_keeps_the_device_pixel_stroke_floor_across_zoom_changes() {
     compare_tiles(&session, &direct, region, 0.75, 0, 1);
     compare_tiles(&session, &direct, region, 2.0, 0, 2);
     compare_tiles(&session, &direct, region, 2.0, 2, 0);
+}
+
+#[test]
+fn synthetic_bold_matches_direct_tiles_at_initial_and_changed_scales() {
+    let region = RasterRegion {
+        x: 0.5,
+        y: 0.75,
+        width: 340.25,
+        height: 245.625,
+    };
+    // The fixture supplies only a regular face. A 1x recording would bake
+    // the one-pixel stroke floor into the very first non-1x request.
+    for scales in [[(0.75, 1), (2.0, 2)], [(2.0, 2), (0.75, 1)]] {
+        let (session, direct) = text_session(Some(r#"{"bold":true}"#));
+        for (scale, tiles) in scales {
+            compare_tiles(&session, &direct, region, scale, 0, tiles);
+            compare_tiles(&session, &direct, region, scale, tiles, 0);
+        }
+        let stats = session.region_cache_stats();
+        assert_eq!(stats.tile_tree_replays, 2);
+        assert_eq!(stats.picture_hits, 0);
+    }
 }
