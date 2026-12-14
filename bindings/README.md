@@ -240,9 +240,15 @@ core/renderer를 스레드 사이로 이동하지 않는다. 요청과 읽지 �
 기존 render를 무효화하지 않고 Rust 호출자에게 command 소유권을 돌려준다.
 
 호스트 JSON 요청은 workerCreate{config}, workerSubmit{worker,command},
-workerOpen{worker,replace,password}, workerPoll{worker}, workerCancel{worker,requestId},
+workerOpen{worker,replace,password,pdfLayout}, workerPoll{worker}, workerCancel{worker,requestId},
 workerClose{worker}, workerStatus{worker}, workerRelease{worker}다. workerOpen만 별도 binary data
 span으로 문서 바이트를 받는다. worker handle은 생성한 OS 스레드의 소유다.
+workerOpen의 `pdfLayout`은 선택 항목이며 capability `pdfImportLayouts`가 나열한
+`"fidelity"`(위치를 지킨 본문 글상자) 또는 `"editable"`(인식한 본문을 문단으로)을 받는다. 생략하면
+이전처럼 형식을 자동 판별한다. 지정하면 입력이 PDF인지 확인하고(`%PDF-` 서명, 아니면
+invalidArgument) `PdfImportOptions.layout`에 넣어 `DocumentCore::from_pdf_bytes`로 연다. 입력
+한도와 replace의 문서 ID·revision 검사는 그대로이며 가져오기에 성공한 뒤에만 현재 문서를 바꾼다.
+PDF import가 빠진 빌드는 `pdfImportLayouts`가 빈 배열이고 요청은 unsupported다.
 command는 `{op:"new",replace:null}`, `{op:"info"}`, target을 받는 renderRegion/pageSize/caretRect/
 hitTest/selectionRects/beginEdit/setSelection/replace/IME/undo/redo/prepareSave와 documentId/token을
 받는 acknowledgeSave/cancelSave다. target은 `{documentId,revision}`으로 재열기의 revision0을

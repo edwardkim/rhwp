@@ -128,6 +128,7 @@ fn idle_layout_publishes_progress_even_with_the_only_completion_credit_in_use() 
             replace: Some(target),
             bytes: sample(),
             password: None,
+            pdf_layout: None,
         })
         .unwrap();
     let synchronous = info(receive(&mut runtime, replacement));

@@ -193,10 +193,15 @@ fn execute(
             replace,
             bytes,
             password,
+            pdf_layout,
         } => {
             replacement(owner, replace)?;
-            let (session, timings) = NativeOpenTimings::capture(|| {
-                NativeDocumentSession::open_bytes(&bytes, password.as_deref())
+            // The current document is replaced only after the import succeeds.
+            let (session, timings) = NativeOpenTimings::capture(|| match pdf_layout {
+                Some(layout) => {
+                    NativeDocumentSession::open_pdf_bytes(&bytes, password.as_deref(), layout)
+                }
+                None => NativeDocumentSession::open_bytes(&bytes, password.as_deref()),
             })?;
             *open_timings = Some(Box::new(timings));
             Ok(publish_open(owner, id, session, phase))
