@@ -41,7 +41,7 @@ fn clipped_bmp_keeps_full_width_and_transmits_two_consecutive_jpeg_bands() {
     let (clip, ops) = find_print_clip(&print.root).expect("75쪽 원본 그림 클립");
     assert_eq!(ops.len(), 2, "독립 Print의 JPEG 두 띠");
 
-    let mut previous_end = None;
+    let mut previous_end: Option<f64> = None;
     for op in ops {
         let PaintOp::Image {
             bbox,
