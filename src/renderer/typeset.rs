@@ -6915,25 +6915,40 @@ impl TypesetEngine {
         // 한/글은 그 줄 상자를 쌓는다. 표 줄 간격과 그 줄들을 여기서 더하고, 마지막 줄
         // 간격은 아래 terminal 복원이 더한다. 표 줄 간격 뒤 그 줄이 쪽에 들어가지 않으면
         // 한/글은 다음 쪽 맨 위에 줄을 놓는다(저장 vpos 재시작) — 그 줄을 다음 쪽 항목으로 낸다.
+        // 표 줄이 첫 줄이 아니어도 같다: 구역·단 정의만 실은 첫 줄 뒤 둘째 줄에 표가 놓인
+        // 경우(실험동물법 재입법예고 1쪽 문단 0 — 표 줄 160+3950+900 = 5010, 제어 줄
+        // 5010+1900+1140 = 8050 = 문단 1 의 저장 vpos).
         let control_only_tail = (is_tac
             && !has_post_text
             && !has_following_tac_table
             && tac_table_count == 1
-            && total_lines == para.line_segs.len()
-            && self.tac_table_line_index(para, table, fmt) == Some(0))
-        .then(|| crate::renderer::tac_host_control_only_tail(para, 0))
-        .flatten();
-        if let Some(tail) = control_only_tail {
-            st.advance_flow_by(hwpunit_to_px(para.line_segs[0].line_spacing, self.dpi));
+            && total_lines == para.line_segs.len())
+        .then(|| self.tac_table_line_index(para, table, fmt))
+        .flatten()
+        .and_then(|table_line| {
+            crate::renderer::tac_host_control_only_tail(para, table_line)
+                .map(|tail| (table_line, tail))
+        });
+        if let Some((table_line, tail)) = control_only_tail {
+            st.advance_flow_by(hwpunit_to_px(
+                para.line_segs[table_line].line_spacing,
+                self.dpi,
+            ));
             let first_tail_height = hwpunit_to_px(tail.lines[0].line_height, self.dpi);
             if st.current_height + first_tail_height > st.available_height() + 0.5
                 && !st.current_items.is_empty()
             {
                 st.advance_column_or_new_page();
-                st.record_host_text_fragment(para_idx, 1..total_lines, para, fmt, self.dpi);
+                st.record_host_text_fragment(
+                    para_idx,
+                    table_line + 1..total_lines,
+                    para,
+                    fmt,
+                    self.dpi,
+                );
                 st.append_item(PageItem::PartialParagraph {
                     para_index: para_idx,
-                    start_line: 1,
+                    start_line: table_line + 1,
                     end_line: total_lines,
                 });
             }
