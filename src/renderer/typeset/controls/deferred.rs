@@ -10,6 +10,8 @@ use crate::renderer::pagination::PageItem;
 #[derive(Debug, Clone)]
 pub(in crate::renderer::typeset) struct DeferredTableControl {
     pub(in crate::renderer::typeset) para_index: usize,
+    /// 원본의 앞 쪽 글줄을 모두 배치하고 부동 표가 새 쪽을 여는 경계.
+    pub(in crate::renderer::typeset) before_break: Option<usize>,
     pub(in crate::renderer::typeset) control_index: usize,
     pub(in crate::renderer::typeset) is_first_placed: bool,
     pub(in crate::renderer::typeset) is_last_placed: bool,
@@ -45,6 +47,10 @@ impl DeferredTableFlushPoint {
         deferred: &DeferredTableControl,
         paragraphs: &[Paragraph],
     ) -> bool {
+        if let Some(boundary) = deferred.before_break {
+            return self.successor_start(paragraphs.len()) < boundary
+                || matches!(self, Self::AfterTableParagraph(_));
+        }
         match self {
             Self::BeforeTableParagraph(idx) => {
                 idx <= deferred.para_index
@@ -203,6 +209,7 @@ impl<'a> CoanchoredTableQuery<'a> {
                     .then(|| {
                         DeferredTableControl {
                             para_index: para_idx,
+                            before_break: None,
                             control_index: next_ctrl_idx,
                             is_first_placed: first_placed_table == Some(next_ctrl_idx),
                             is_last_placed: last_placed_table == Some(next_ctrl_idx),
