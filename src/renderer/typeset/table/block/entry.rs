@@ -1431,48 +1431,15 @@ impl TypesetEngine {
             // #8627: 연속된 자리차지 표에서 뒤의 그림 행은 저장된 첫
             // 프레임과 양쪽 바깥 여백이 모두 들어가야 이 쪽에서 시작한다.
             // 그림 앞의 라벨 줄만 들어가는 것은 이 프레임의 수용 근거가 아니다.
-            let stacked_picture_frame = saved_span.and_then(|(anchor, top, bottom)| {
-                let PageItem::Table {
-                    para_index: previous_index,
-                    control_index,
-                } = st.current_items.last()?
-                else {
-                    return None;
-                };
-                let previous = paragraphs_all.get(*previous_index)?;
-                let Control::Table(prior) = previous.controls.get(*control_index)? else {
-                    return None;
-                };
-                if *previous_index + 1 != para_idx
-                    || para_has_visible_text(previous)
-                    || prior.common.treat_as_char
-                    || !is_para_topbottom_float(&prior.common)
-                    || !prior.common.flow_with_text
-                    || !table.common.flow_with_text
-                    || table.row_count != 1
-                    || has_internal_saved_vpos_reset
-                    || !st.profile.hwp5_stored_pagination_layout()
-                    || (anchor - st.current_height).abs() > ANCHOR_DELAY_FLOAT_EPS_PX
-                    || !table.cells.iter().any(|cell| {
-                        cell.paragraphs.iter().any(|paragraph| {
-                            !para_has_visible_text(paragraph)
-                                && paragraph.controls.iter().any(|control| {
-                                    matches!(control, Control::Picture(pic)
-                                        if !pic.common.treat_as_char
-                                            && is_para_topbottom_float(&pic.common))
-                                })
-                        })
-                    })
-                {
-                    return None;
-                }
-                let margins =
-                    i32::from(table.outer_margin_top) + i32::from(table.outer_margin_bottom);
-                let frame_height =
-                    i32::try_from(table.cells.iter().map(|cell| cell.height).max()?).ok()?;
-                let frame_end = bottom.max(top + hwpunit_to_px(frame_height, self.dpi));
-                Some(frame_end + hwpunit_to_px(margins, self.dpi))
-            });
+            let stacked_picture_frame = ft
+                .host_spacing
+                .stacked_picture_frame
+                .filter(|_| !has_internal_saved_vpos_reset)
+                .zip(saved_span)
+                .filter(|(_, (anchor, _, _))| {
+                    (anchor - st.current_height).abs() <= ANCHOR_DELAY_FLOAT_EPS_PX
+                })
+                .map(|(height, (anchor, _, _))| anchor + height);
             let saved_object_bottom_fits_current =
                 saved_span.is_some_and(|(anchor_px, _top_px, bottom_px)| {
                     let anchor_delay = (st.current_height - anchor_px).max(0.0);
@@ -1826,7 +1793,7 @@ impl TypesetEngine {
                     });
             if !st.current_items.is_empty()
                 && !ft.strict_following_plain_text_fit
-                && declared_overflows_current
+                && (declared_overflows_current || stacked_picture_frame.is_some_and(|end| end > available + ANCHOR_DELAY_FLOAT_EPS_PX))
                 && !first_row_after_displaced_reset
                 && !saved_object_bottom_fits_current
                 && !saved_anchor_splits_here

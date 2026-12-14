@@ -3123,7 +3123,7 @@ impl HeightMeasurer {
             .iter()
             .map(|para| -> Result<_, S::Error> {
                 if let Some(band) =
-                    crate::renderer::float_placement::paragraph_picture_band(para, self.dpi)
+                    crate::renderer::float_placement::cell_picture_band(cell, para, self.dpi)
                 {
                     // 개체의 전체 점유를 측정한다. 호스트 줄과 겹치는 몫의
                     // 분리는 선택된 실제 줄을 아는 CellUnit 소비자가 맡는다.

@@ -369,6 +369,8 @@ crate::storage::clone_fields!(DeferredStoredFrameControl, {target_page, kind, pa
 /// 호스트 문단의 spacing (표 전/후)
 #[derive(Debug, Clone, Copy)]
 struct HostSpacing {
+    /// 앞 표에 이어지는 그림 행의 저장 첫 조각 높이. 위아래 바깥 여백 포함.
+    stacked_picture_frame: Option<f64>,
     /// 표 앞 spacing (spacing_before + outer_margin_top)
     before: f64,
     /// 표 뒤 spacing (spacing_after + outer_margin_bottom + host_line_spacing)

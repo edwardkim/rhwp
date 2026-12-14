@@ -298,7 +298,34 @@ pub(super) fn resolve(
     // 흐름이 놓인 문단 윗변은 앞 상자 아래끝보다 앞 간격만큼 위다. 자리차지 개체의 바깥 상자는
     // 앞 개체 상자와 겹치지 않으므로, 세로 오프셋이 앞 간격보다 작으면 상자는 앞 상자 아래끝까지
     // 밀린다(배치의 `HostPlacementConstraint` 하한과 같은 양). #9673 처럼 오프셋이 앞 간격 이상이면 0 이다.
-    let closed_onto_overlap = if closed_onto_by_previous {
+    // #8627 저장 줄이 앞 표의 바깥 아래끝에 이어지면 그림 행의
+    // 첫 조각을 그 원점에서 잰다. 문단 앞 간격을 다시 예약하지 않는다.
+    let stacked_picture_frame = (closed_onto_by_previous
+        && profile().hwp5_stored_pagination_layout()
+        && table.common.flow_with_text
+        && table.common.vertical_offset == 0
+        && table.row_count == 1
+        && table.layout_page_break() == crate::model::table::TablePageBreak::RowBreak
+        && table.cells.iter().any(|cell| {
+            cell.paragraphs.last().is_some_and(|p| {
+                crate::renderer::float_placement::deferred_picture_band_height(p, dpi).is_some()
+            })
+        }))
+    .then(|| {
+        let height = table
+            .cells
+            .iter()
+            .map(|cell| cell.height)
+            .max()?
+            .max(table.common.height);
+        let margins = i32::from(table.outer_margin_top) + i32::from(table.outer_margin_bottom);
+        Some(hwpunit_to_px(
+            i32::try_from(height).ok()?.checked_add(margins)?,
+            dpi,
+        ))
+    })
+    .flatten();
+    let closed_onto_overlap = if closed_onto_by_previous && stacked_picture_frame.is_none() {
         let spacing_before = styles
             .para_styles
             .get(para.para_shape_id as usize)
@@ -397,6 +424,7 @@ pub(super) fn resolve(
         host_line_spacing
     };
     let host_spacing = HostSpacing {
+        stacked_picture_frame,
         before,
         // 위 세 갈래 모두 단 상단에서는 바깥 위 여백만 남는다.
         column_top_before: outer_top,

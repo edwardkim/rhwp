@@ -16226,6 +16226,36 @@ content_cell_y + pad_top + match cell.vertical_align {
         })
     }
 
+    /// #8627 앵커 줄과 같은 조각에서는 그림이 그 줄과 공간을 공유한다.
+    /// 줄을 앞 조각에 남긴 컷에서는 이어받은 그림이 원래 띠 전체를 점유한다.
+    fn cell_units_for_row_cut(
+        &self,
+        cell: &crate::model::table::Cell,
+        table: &crate::model::table::Table,
+        styles: &ResolvedStyleSet,
+        start: usize,
+    ) -> std::sync::Arc<Vec<CellUnit>> {
+        let mut units = self.cell_units(cell, table, styles);
+        if let Some((prev, unit)) = start
+            .checked_sub(1)
+            .and_then(|i| units.get(i).zip(units.get(start)))
+        {
+            if prev.para_idx == unit.para_idx
+                && prev.vis_start < prev.vis_end
+                && unit.non_inline_control_range.is_some()
+            {
+                if let Some(band) = cell.paragraphs.get(unit.para_idx).and_then(|p| {
+                    crate::renderer::float_placement::cell_picture_band(cell, p, self.dpi)
+                }) {
+                    if !band.host_line_below && unit.height < band.deferred_height {
+                        std::sync::Arc::make_mut(&mut units)[start].height = band.deferred_height;
+                    }
+                }
+            }
+        }
+        units
+    }
+
     /// [Task #1949] `cell_units_uncached` 의 메모이즈 래퍼. 거대 셀이 RowBreak 로
     /// 여러 페이지에 걸칠 때 각 페이지 컷 판정이 같은 셀 units 를 재계산하는 O(pages×cell)
     /// 폭증을 제거한다. 셀 포인터를 키로 표 단위 캐시(문서 재조판 경계에서 clear).
@@ -21080,7 +21110,7 @@ content_cell_y + pad_top + match cell.vertical_align {
             // 그림 띠와 호스트 줄은 같은 원점에서 시작한다. 실제로 생산한
             // 호스트 전진을 한 번 빼고 남는 점유만 별도 flow 유닛에 맡긴다.
             let (para_non_inline_extra_h, para_top_and_bottom_h) = if let Some(band) =
-                crate::renderer::float_placement::paragraph_picture_band(p, self.dpi)
+                crate::renderer::float_placement::cell_picture_band(cell, p, self.dpi)
             {
                 let host_advance: f64 = units[para_unit_start..]
                     .iter()
@@ -26921,7 +26951,12 @@ content_cell_y + pad_top + match cell.vertical_align {
                     .and_then(|deltas| deltas.get(i))
                     .copied()
                     .unwrap_or(0.0);
-            let units = self.cell_units(cell, table, styles);
+            let units = self.cell_units_for_row_cut(
+                cell,
+                table,
+                styles,
+                start_cut.get(i).copied().unwrap_or(0),
+            );
             // 재조판은 옛 좌표계 전체를 없애지 않는다. 그러나 그 좌표의 reset을
             // 현재 물리 컷으로 재사용할 수는 없다. 명시적인 구역·쪽·단 나누기는
             // 원본 속성 계약이므로 기존 컷 권한을 유지한다.
@@ -32120,7 +32155,12 @@ content_cell_y + pad_top + match cell.vertical_align {
         );
         let mut max_h = 0.0f64;
         for (i, cell) in row_cells.iter().enumerate() {
-            let units = self.cell_units(cell, table, styles);
+            let units = self.cell_units_for_row_cut(
+                cell,
+                table,
+                styles,
+                start_cut.get(i).copied().unwrap_or(0),
+            );
             let su = start_cut.get(i).copied().unwrap_or(0).min(units.len());
             let eu = end_cut
                 .get(i)
