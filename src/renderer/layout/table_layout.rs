@@ -27250,7 +27250,32 @@ content_cell_y + pad_top + match cell.vertical_align {
                     // 자리에서 컷이 끊긴다(쪽수 7→8 회귀 실측).
                     && u.page_frame_reset_before
                     && h >= avail_height * 0.7;
+                // #8480 문단 앞 간격을 가진 빈 첫 줄은 새 쪽에서도 vpos가 양수다.
+                // 이웃 칸들이 같은 행에서 함께 되감긴 경우에만 그 줄을 다음 조각에 둔다.
+                let joint_blank_restart = current_frame_cut
+                    && j > start
+                    && u.empty_spacer
+                    && u.page_frame_reset_before
+                    && u.stored_frame_break_before
+                    && u.vis_start == 0
+                    && units[j - 1].para_idx + 1 == u.para_idx
+                    && cell.paragraphs.get(u.para_idx).is_some_and(|para| {
+                        para.line_segs.first().is_some_and(|line| {
+                            line.vertical_pos > 0
+                                && styles
+                                    .para_styles
+                                    .get(para.para_shape_id as usize)
+                                    .is_some_and(|style| {
+                                        crate::renderer::px_to_hwpunit(
+                                            style.spacing_before,
+                                            self.dpi,
+                                        ) == line.vertical_pos
+                                    })
+                        })
+                    })
+                    && self.stored_row_first_restart_is_joint(cell, table, &units[j - 1], u);
                 let strict_saved_frame_break = strict_saved_frame_break
+                    || joint_blank_restart
                     || stored_inline_row_frame_break
                     || hwpx_page_scale_cross_para_reset
                     || hwp5_page_scale_cross_para_reset
@@ -27307,6 +27332,7 @@ content_cell_y + pad_top + match cell.vertical_align {
                     && ((current_frame_cut && u.hard_break_before)
                         || body_frame_reset
                         || hwp5_page_scale_cross_para_reset
+                        || joint_blank_restart
                         || shared_empty_frame)
                     && (strict_saved_frame_break
                         || ((!relaxed_hard_break
