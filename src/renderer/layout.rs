@@ -14729,7 +14729,7 @@ impl LayoutEngine {
                             && is_para_topbottom_float(&t.common)
                             && t.outer_margin_top > 0
                             && fragment_outer_top_px == 0.0
-                            && v_offset_px >= 0.0
+                            && v_offset_px > 0.0
                             // 앵커가 단 윗변이면 위 갈래(단 맨 위) 또는 #6598 저장 앵커 갈래가
                             // 바깥 위 여백을 소비한다(2744465 1쪽).
                             && (para_y_for_table - col_area.y).abs() >= 0.5
@@ -14737,8 +14737,9 @@ impl LayoutEngine {
                             && pushed_anchor_line_table_top_px(para, t, control_index, self.dpi)
                                 .is_none()
                         {
-                            // 쪽 중간의 빈 host 문단 기준 자리차지 표도 세로 오프셋은 바깥 여백
-                            // 상자의 윗변을 가리킨다. 다음 저장 줄은 그 상자 전체를 예약한다
+                            // 쪽 중간의 빈 host에서 양의 세로 오프셋은 바깥 여백 상자의
+                            // 윗변을 가리킨다. 오프셋 0의 저장 앵커는 이미 본체 원점을
+                            // 포함할 수 있으므로 이 보정을 적용하지 않는다.
                             // (한국역량체계 연구 56쪽 pi=212: 테두리 정본 701px = 문단 + 오프셋
                             // 2490 + 위 여백 283HU, 위 여백 없이 그리면 3.77px 위). 흐름은 이미
                             // 상자를 예약하므로 커서가 아니라 paint inset 으로 넣는다.

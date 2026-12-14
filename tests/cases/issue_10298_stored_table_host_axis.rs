@@ -201,6 +201,36 @@ fn mid_page_float_table_keeps_outer_top_margin() {
 }
 
 #[test]
+fn mid_page_float_table_with_zero_offset_keeps_the_stored_anchor() {
+    // 56쪽 표에서 오프셋만 0으로 만든 관계형 대조군이다.
+    // 양의 오프셋을 해석하는 갈래가 오프셋 없는 저장 앵커에 여백을 다시 더하면 실패한다.
+    let mut core = core();
+    let mut document = core.document().clone();
+    let host = &mut document.sections[1].paragraphs[212];
+    let table = host
+        .controls
+        .iter_mut()
+        .find_map(|control| match control {
+            rhwp::model::control::Control::Table(table) => Some(table),
+            _ => None,
+        })
+        .expect("문단 212 표");
+    assert_eq!(table.common.vertical_offset, 2490);
+    table.common.vertical_offset = 0;
+    core.set_document(document);
+
+    let root = core.build_page_render_tree(55).expect("56쪽").root;
+    let line = line_of(&root, 1, 211, 6).expect("문단 211 마지막 줄");
+    let table = table_of(&root, 1, 212);
+    let expected = line.y + (1100.0 + 660.0 + 1700.0 + 850.0) * PX_PER_HU;
+    assert!(
+        (table.y - expected).abs() <= TOLERANCE_PX,
+        "오프셋 없는 표 위끝 {:.2}px, 저장 앵커와 위 캡션을 따른 위끝 {expected:.2}px",
+        table.y
+    );
+}
+
+#[test]
 fn page_top_picture_frame_closes_caption_at_stored_line() {
     // 36쪽 구역 1 문단 109: 쪽 첫 문단(앞 간격 700 = 첫 줄 vpos), 줄 아래 그림(오프셋 2017,
     // 높이 29580). 다음 저장 줄 31597 = 2017 + 29580 → 쪽 원점 0.
