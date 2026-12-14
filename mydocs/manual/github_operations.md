@@ -839,6 +839,33 @@ gh workflow run cache-generation-sweep.yml --repo edwardkim/rhwp \
 
 두 번째 명령은 workflow 실행 mutation이므로 승인 뒤 사용한다.
 
+#### 용량에 따른 별도 정리 (#9911)
+
+`cache-generation-sweep.yml`의 기본 `generations` 실행(UTC 18:23)은 기존 고아 ref 정리와
+그룹별 세대 상한을 적용한다. 별도 `pressure` 실행(UTC 06:23)은 일반 정리를 실행하지 않는다.
+두 모드는 같은 동시 실행 그룹을 쓴다. 수동 실행은 기본적으로 삭제 없이 후보만 계산한다.
+
+| 시작 시점 사용률(100억 바이트 기준) | 용량 정리 기준 |
+|---|---|
+| 80% 미만 | 삭제하지 않음 |
+| 80% 이상 90% 미만 | 최근 24시간 사용한 캐시를 보호하며 80% 미만까지 |
+| 90% 이상 95% 미만 | 사용 시각이 오래된 순으로 80% 미만까지 |
+| 95% 이상 | 사용 시각이 오래된 순으로 75% 이하까지 |
+
+용량 정리는 main·devel의 Fuzz, 일반·프런트엔드 WASM, npm만 대상으로 한다.
+동일 ref·버전·키 그룹에 더 최근에 생성된 0바이트 초과 캐시가 있어야 한다.
+PR과 Native·Lint·Archive Rust 캐시는 용량 정리에서 제외한다. 사용 시각이 없거나
+최신본을 구별할 수 없으면 보존한다. 목표를 채우기 위해 보호 대상을 삭제하지 않는다.
+
+두 모드 모두 삭제 직전에 캐시와 보호 상태를 다시 확인한다. 다른 실행이 진행·대기 중이거나
+목록이 달라지면 중단한다. 조회 실패 시 추가 삭제를 중단하고 오류를 확인한다.
+실행 요약에서 종류별 사용량, 계획, 실제 삭제량과 다시 조회한 총량을 대조한다.
+정리 후 80% 경고와 95% 실패 기준은 유지한다. 용량 모드의 수동 예행연습은 승인 후 다음 명령을 쓴다.
+
+~~~bash
+gh workflow run cache-generation-sweep.yml -R edwardkim/rhwp --ref devel -f mode=pressure -f dry_run=true
+~~~
+
 ### 10.2 artifact와 runner
 
 - artifact에 원본 private corpus, secret, `.env`, 개인 폰트, 라이선스 제한 자산을 넣지 않는다.
