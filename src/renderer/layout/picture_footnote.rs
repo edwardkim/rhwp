@@ -1732,7 +1732,16 @@ impl LayoutEngine {
             area_width - margin_left - right,
             self.dpi,
         );
-        let left = margin_left + indent;
+        // [#8480] 각주 안에서도 표 제어 앞의 공백은 같은 줄의 펜을
+        // 전진시킨다. 본문과 같은 문자 축에서 해당 표 직전까지만 잰다.
+        let leading = para.controls.iter().position(|control| {
+            matches!(control, crate::model::control::Control::Table(t) if std::ptr::eq(t.as_ref(), table))
+        }).map_or(0.0, |index| {
+            let position = crate::renderer::composer::find_render_inline_control_positions(para)
+                .get(index).copied();
+            super::compute_tac_leading_width(composed, index, styles, position, Some(line_index))
+        });
+        let left = margin_left + indent + leading;
         let outer_left = hwpunit_to_px(table.outer_margin_left as i32, self.dpi);
         let outer_right = hwpunit_to_px(table.outer_margin_right as i32, self.dpi);
         let width = self
