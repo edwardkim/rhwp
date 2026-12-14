@@ -308,7 +308,7 @@ pub(crate) fn declared_hft_glyph_advance_em(
                 'W' => 943,
                 _ => return None,
             };
-            return Some(f64::from(width) / 1000.0);
+            Some(f64::from(width) / 1000.0)
         }
         // 농촌진흥청 원본 14쪽과 같은 charPr의 별도 한컴 2020 Print에서
         // 15pt와 30pt의 다음 한글 원점은 점 한 개·여덟 개 모두 각각 0.384em 전진했다.
