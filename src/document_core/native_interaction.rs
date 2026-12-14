@@ -298,8 +298,9 @@ impl DocumentCore {
     }
 
     /// Move one visual line through the existing navigation implementation.
-    /// Nested cells preserve the complete path. Their existing table-boundary
-    /// behavior is retained: navigation can stay at the boundary rather than exit.
+    /// Nested cells preserve the complete path. At a table's first or last line,
+    /// navigation continues in the enclosing cell or table, and leaving the
+    /// outermost table follows the flat (body) navigation.
     pub fn native_move_vertical(
         &self,
         position: &NativeTextPosition,
