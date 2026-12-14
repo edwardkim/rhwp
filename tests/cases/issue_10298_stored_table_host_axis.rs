@@ -1,5 +1,13 @@
-//! 관계형 — [#10298] 넘어간 캡션 표의 이월 판정 축과 캡션 저장 사다리의 앞 간격. 쪽수는 고정형.
-//! __MEASURE__
+//! 관계형 — [#10298] 넘어간 캡션 표 이월·캡션 사다리 앞 간격, 빈 host 표 바깥 위 여백, 줄 아래 그림의 쪽 원점, reset 앞 줄의 쪽 소속. 쪽수는 고정형.
+//! 주석 갱신 2026-12-14 19:10 +0900.
+//! 측정 2026-12-14, `scripts/visual_sweep.py --silhouette-only` raw 실루엣(2px 이웃, 96 DPI),
+//! 한/글 2020 Print 120쪽 대 rhwp 120쪽. 대상 쪽 Native / fresh WASM:
+//! 36쪽 100.00/100.00, 39쪽 99.65/99.68, 40~43쪽 99.97 이상/99.97 이상, 56쪽 99.00/98.99,
+//! 97쪽 100.00/100.00, 98쪽 100.00/100.00, 110쪽 100.00/100.00.
+//! 전쪽 최저 Native 91.79(1쪽)·WASM 92.00(1쪽) — 1·75쪽은 문서 글꼴('태 가는 헤드라인T',
+//! 'HCI Poppy', '한양신명조') 부재로 글자 모양만 다른 글꼴 예외, 나머지 쪽 98 이상.
+//! 증거: `mydocs/pr/assets/issue_10298/{native,wasm}/nqf_framework_study_silhouette.tsv`,
+//! `mydocs/pr/assets/issue_10298/{review,overlay}/`, `font_mismatch_evidence.json`.
 //!
 //! 원본 `samples/issue10298/nqf_framework_study.hwp`(HWP 5.0, 120쪽, 교육부 공개 연구보고서,
 //! 한/글 2010 저장)와 같은 원본의 한/글 2020 Print `pdf/issue10298/nqf_framework_study-hancom2020.pdf`.
