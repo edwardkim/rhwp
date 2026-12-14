@@ -1838,6 +1838,36 @@ pub(crate) fn reflow_picture_host_advance(para: &Paragraph, dpi: f64) -> Option<
     Some(advance)
 }
 
+/// #8627: 저장된 첫 조각이 마지막 그림의 시작과 끝 사이에서 닫히면
+/// 빈 앵커 줄은 앞 조각에 남았던 줄이다. 그림을 포함한 행 전체를
+/// 이월할 때에는 그림 아래에 같은 줄을 다시 쌓지 않는다.
+pub(crate) fn cell_picture_band(
+    cell: &crate::model::table::Cell,
+    para: &Paragraph,
+    dpi: f64,
+) -> Option<picture_box::ParagraphPictureBand> {
+    let mut band = paragraph_picture_band(para, dpi)?;
+    if band.host_line_below
+        && cell
+            .paragraphs
+            .last()
+            .is_some_and(|last| std::ptr::eq(last, para))
+        && picture_host_follows_cell_content(&cell.paragraphs, cell.paragraphs.len() - 1)
+        && !cell.dirty_flag
+    {
+        let line = &para.line_segs[0];
+        let end = hwpunit_to_px(line.vertical_pos, dpi) + band.height;
+        let Ok(height) = i32::try_from(cell.height) else {
+            return Some(band);
+        };
+        let frame = hwpunit_to_px(height, dpi);
+        if line.vertical_pos > 0 && hwpunit_to_px(line.vertical_pos, dpi) < frame && frame < end {
+            band.host_line_below = false;
+        }
+    }
+    Some(band)
+}
+
 /// A saved empty anchor may remain on the preceding page while its indivisible
 /// picture band moves to the next one. That band opens at the new fragment
 /// origin: the old page's paragraph offset is consumed, but object margins and
