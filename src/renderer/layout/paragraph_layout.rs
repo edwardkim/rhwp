@@ -8611,14 +8611,26 @@ impl LayoutEngine {
             }
             // 빈 후속 lane은 같은 물리 행의 배제 영역을 표현할 뿐, 다음 글줄이 아니다.
             // 마지막 가시 segment를 일반 문단 마지막 줄처럼 정렬한다.
+            // [#10325] 표 셀처럼 물리 행 경로가 아니어도 저장 줄과 조판 줄이 일대일이고
+            // 뒤 줄이 모두 같은 vpos 의 빈 조각이면 같은 행이다(마포구 위촉장 서명 줄:
+            // 줄 1 = 셀 안 「인」 상자 오른쪽 빈 조각, 한컴은 줄 0 을 늘리지 않는다).
             let is_last_line_of_para = end == composed.lines.len()
                 && (line_idx == end - 1
-                    || (physical_frame_rows
-                        && para.is_some_and(|p| {
-                            p.line_segs[line_idx + 1..end]
-                                .iter()
-                                .all(|s| s.tag & LineSeg::TAG_EMPTY_SEGMENT != 0)
-                        })));
+                    || para.is_some_and(|p| {
+                        // 저장 줄이 없거나 조판 줄보다 짧은 문단(편집 재조판 등)은 판정하지 않는다.
+                        let (Some(line), Some(lanes)) = (
+                            p.line_segs.get(line_idx),
+                            p.line_segs.get(line_idx + 1..end),
+                        ) else {
+                            return false;
+                        };
+                        lanes
+                            .iter()
+                            .all(|s| s.tag & LineSeg::TAG_EMPTY_SEGMENT != 0)
+                            && (physical_frame_rows
+                                || (p.line_segs.len() == composed.lines.len()
+                                    && lanes.iter().all(|s| s.vertical_pos == line.vertical_pos)))
+                    }));
 
             // 정렬별 간격 분배 계산
             let has_forced_break = comp_line.has_line_break && !note_line.follows_break;
