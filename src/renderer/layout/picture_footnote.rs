@@ -1233,8 +1233,18 @@ impl LayoutEngine {
         for (pi, para) in caption.paragraphs.iter().enumerate() {
             let first_caption_node = parent_node.children.len();
             if stored_ladder && pi > 0 {
-                para_y =
-                    para_y.max(y_start + hwpunit_to_px(para.line_segs[0].vertical_pos, self.dpi));
+                // 저장 vpos 는 문단 앞 간격 뒤의 줄 위끝이다. 아래 문단 배치가 앞 간격을
+                // 다시 더하므로 문단 시작은 그 간격만큼 앞이다(한국역량체계 연구 39쪽 표 위
+                // 캡션: 빈 줄 0+100+80 뒤 제목 줄 vpos 880 = 180 + 앞 간격 700, 한/글 2020
+                // Print 의 제목 글자 위끝 = 캡션 위끝 + 880HU).
+                let spacing_before = styles
+                    .para_styles
+                    .get(para.para_shape_id as usize)
+                    .map_or(0.0, |style| style.spacing_before.max(0.0));
+                para_y = para_y.max(
+                    y_start + hwpunit_to_px(para.line_segs[0].vertical_pos, self.dpi)
+                        - spacing_before,
+                );
             }
             let para_y_before_layout = para_y;
             // 먼저 문단을 조합

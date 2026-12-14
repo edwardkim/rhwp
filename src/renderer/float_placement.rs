@@ -7899,6 +7899,16 @@ pub(crate) fn stored_table_next_page_placement(
         + i64::from(table.outer_margin_bottom);
     let bottom = frame_height_hu as f64 * dpi / 7200.0;
     let host_y = hwpunit_to_px(host.vertical_pos.checked_sub(frame_vpos)?, dpi);
+    // 저장 host 줄 위끝은 문단 앞 간격 뒤의 좌표다. 실제 흐름의 문단 시작에도 같은
+    // 앞 간격을 더해 같은 축에서 비교한다.
+    let host_spacing_before = styles
+        .para_styles
+        .get(para.para_shape_id as usize)?
+        .spacing_before;
+    if !host_spacing_before.is_finite() || host_spacing_before < 0.0 {
+        return None;
+    }
+    let actual_host_line_y = actual_host_flow_y + host_spacing_before;
     let offset = hwpunit_to_px(signed_hwpunit(table.common.vertical_offset), dpi);
     // 묶음의 각 표는 선언 높이로 바깥 상자를 잰다(지금 표는 위에서 측정 높이와 대조했다).
     let member_frame_hu = |member: &Table| {
@@ -7922,7 +7932,7 @@ pub(crate) fn stored_table_next_page_placement(
         || (!group && offset < 0.0)
         || bottom > available_height
         || (group && !tables.iter().all(|member| member_overflows(member)))
-        || (!visible_host && actual_host_flow_y + dpi / 7200.0 < host_y)
+        || (!visible_host && actual_host_line_y + dpi / 7200.0 < host_y)
         || (visible_host && actual_host_flow_y + offset + bottom <= available_height)
         || host_y.max(actual_host_flow_y) + offset + bottom <= available_height
     {
