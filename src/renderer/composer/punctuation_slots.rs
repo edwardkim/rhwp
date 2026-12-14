@@ -82,8 +82,19 @@ fn slot(
     // 한양신명조 원본의 영문 슬롯을 굴림으로 공급한 독립 한컴 2020 Print는
     // 전각 물결표·작은 빈 원·대시에도 같은 굴림을 쓴다. 원본 슬롯 속성이
     // 같은 경우에만 영문 측정과 표시가 해당 기호를 함께 소유한다.
+    // 기호 슬롯에 한컴바탕을 별도로 공급하면 작은 빈 원은 그 슬롯에 남는다.
+    // 용역설계서 10·16~18쪽의 독립 2020 Print가 이 프로그램으로 빈 원을 찍는다.
     let hanyang_metric = Some(crate::renderer::legacy_font_advances::HANYANG_HFT_METRIC_FACE);
+    let symbol_uses_batang = ch == '\u{25E6}'
+        && style.glyph_fallback_advance_explicit_for_lang(5)
+        && style
+            .font_family_for_lang(5)
+            .split(',')
+            .nth(1)
+            .map(str::trim)
+            == Some("Haansoft Batang");
     if matches!(ch, '\u{FF5E}' | '\u{25E6}' | '\u{2013}')
+        && !symbol_uses_batang
         && inherited == 5
         && style.ascii_punct_latin_slot
         && style.font_family_for_lang(1).split(',').next() == Some("Gulim")

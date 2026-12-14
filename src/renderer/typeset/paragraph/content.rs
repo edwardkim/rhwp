@@ -100,7 +100,10 @@ pub(super) fn stored_content_bottom(
     if first.stored_text_partition_is_dirty()
         || first.cell_format_vpos_dirty
         || first_seg.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
-        || (recovered_frame.is_none()
+        // 앞 간격은 문단 첫 줄에만 붙는다. 앞 단에서 이어진 조각의 첫 줄은
+        // 그 간격 없이 저장 원점에 놓이므로 축 인증을 막지 않는다.
+        || (first_line == 0
+            && recovered_frame.is_none()
             && retained_frame.is_none()
             && !page_relative_margin
             && styles

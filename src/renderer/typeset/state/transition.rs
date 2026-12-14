@@ -134,6 +134,7 @@ impl TypesetState {
                 wrap_around_derived_band: false,
                 behind_float_table_para: None,
                 next_para_first_stored_vpos: None,
+                prev_para_stored_end_vpos: None,
                 stored_ladder_keeps_empty_line: false,
                 next_para_lane_probe: None,
                 next_para_is_empty_float_table_anchor: false,
@@ -435,6 +436,7 @@ impl TypesetState {
             paragraph_y: column.y + paragraph_top.unwrap_or(0.0),
             alignment: style.map_or(crate::model::style::Alignment::Left, |s| s.alignment),
             dpi: self.data.layout.dpi,
+            page_number: 0,
         };
         let exclusion = match &para.controls[control_index] {
             Control::Picture(picture) => {
@@ -579,6 +581,7 @@ impl TypesetState {
             paragraph_y: column.y,
             alignment: crate::model::style::Alignment::Left,
             dpi: self.data.layout.dpi,
+            page_number: 0,
         };
         let Some((top, bottom)) = frame.page_anchored_topbottom_band(control) else {
             return;
@@ -617,6 +620,7 @@ impl TypesetState {
             paragraph_y: column.y,
             alignment: crate::model::style::Alignment::Left,
             dpi: self.data.layout.dpi,
+            page_number: 0,
         };
         let (top, bottom) = frame.page_anchored_topbottom_table_band(table)?;
         Some((top - column.y, bottom - column.y))
@@ -663,6 +667,7 @@ impl TypesetState {
             paragraph_y: column.y,
             alignment: crate::model::style::Alignment::Left,
             dpi: self.data.layout.dpi,
+            page_number: 0,
         };
         let current_height = self.data.current_height;
         // 떠나는 쪽 말미에 남긴 개체(#7696 spill)는 이 쪽에 밴드가 없다.
@@ -735,6 +740,7 @@ impl TypesetState {
             paragraph_y: column.y,
             alignment: crate::model::style::Alignment::Left,
             dpi,
+            page_number: 0,
         };
         let mut found = Vec::new();
         let mut prev_vpos = paragraphs[para_index]
@@ -859,6 +865,7 @@ impl TypesetState {
             paragraph_y: column.y,
             alignment: crate::model::style::Alignment::Left,
             dpi: self.data.layout.dpi,
+            page_number: 0,
         };
         frame.page_anchored_square_table_exclusion(table)
     }
@@ -1132,6 +1139,7 @@ impl TypesetState {
                     paragraph_y: column.y,
                     alignment: crate::model::style::Alignment::Left,
                     dpi,
+                    page_number: 0,
                 };
                 let first_line = para
                     .line_segs

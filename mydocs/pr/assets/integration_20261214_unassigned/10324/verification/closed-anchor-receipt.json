@@ -1,0 +1,39 @@
+{
+  "expectedOffsetPx": 90.18666666666667,
+  "tolerancePx": 1.0,
+  "observations": {
+    "before": {
+      "head": "8ba31ba26947eae64b556b3c5126495f344206fd",
+      "positions": {
+        "0": 151.3,
+        "1": 214.5
+      },
+      "offsetPx": 63.19999999999999,
+      "ancestryPass": false,
+      "treeSha256": "968f416cf1fc5e36787e2423265888c7bf538ae5d35f3d6916a37702dd805684"
+    },
+    "after": {
+      "head": "0919eea10a4b8a259889ae7f88af006e17e0ea44",
+      "positions": {
+        "0": 151.3,
+        "1": 241.5
+      },
+      "offsetPx": 90.19999999999999,
+      "ancestryPass": true,
+      "treeSha256": "8e98bb64da0e5a8903056766ad9e336a564afd30ef3e50c056e97f9462aab7a6"
+    }
+  },
+  "print": {
+    "engine": "2020",
+    "hancom_version": "11.0.0.9172",
+    "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+    "pdf_print_method": 0,
+    "logical_page_count": 17,
+    "pdf_page_count": 17
+  },
+  "sha256": {
+    "156488812.hwp": "3d1f7736259e38dec6b4e4065c300513effd6c9be00c8a832da15dd23fbe70ba",
+    "hancom2020-print/156488812-2020.pdf": "a4373de9f5a75824872fe34f5241fd5212518b1160daec92d7dc7fa4cd66d598"
+  },
+  "sourceReference": "https://www.korea.kr/news/pressReleaseView.do?newsId=156488812"
+}

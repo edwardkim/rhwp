@@ -1,0 +1,6 @@
+21e133fdbeb4dcd178e0f4781a3cb44c542e8846 fix: 음수로 저장된 개체 현재 높이(세로 뒤집힘)와 부동 도형 표시 높이 (#10242)
+d3acbfc44ec1c56954c2426f42fd08324e94637f fix: 글상자 현재 높이 조건을 저장 글줄 채움으로, 회전 개체는 외곽 크기로 (#10242)
+e5a638ebe2bf55f66190acbf942a80588508795f test: #10242 회귀 시험 머리 주석에 측정값 기록
+7df2d6e42bba68082f78aba3c4e926de39a7be88 docs: #10242 Native·fresh WASM TSV 와 대표 review·overlay 증적
+404ce9d4288127894956f3fbcd5aab10999b069a test: #10242 머리 주석 측정 head 를 rebase 뒤 값으로 갱신
+1cd27d6202d6573db85dd6a849fb84e4297f9c98 test: #10242 머리 주석 측정 head 를 devel dfeda63443 rebase 뒤 값으로 갱신

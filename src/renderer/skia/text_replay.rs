@@ -592,7 +592,9 @@ impl SkiaTextReplay<'_> {
                                     canvas.draw_path(&outline.detach(), &text_paint);
                                 }
                                 crate::renderer::implicit_symbol::InkShape::Ring { inner }
-                                | crate::renderer::implicit_symbol::InkShape::Frame { inner } => {
+                                | crate::renderer::implicit_symbol::InkShape::Frame {
+                                    inner, ..
+                                } => {
                                     let (irx, iry) = (rx * inner, ry * inner);
                                     let hole = skia_safe::Rect::from_xywh(
                                         (cx - irx) as f32,

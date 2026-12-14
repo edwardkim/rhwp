@@ -1,0 +1,2 @@
+1bdcf6d2f1c8852f639decefc876b71ae4869dd3 fix(layout): 칸 첫 빈 문단의 저장 앞 띠와 쪽을 채운 표 다음 쪽 첫 표의 앞 간격 (#10292)
+effa73adcd48d0813d5780190c4553ec333083cf 검증: #10292 측정 주석과 Native·fresh WASM 전쪽 TSV, 대표 PNG

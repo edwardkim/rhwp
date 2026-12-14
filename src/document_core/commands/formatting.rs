@@ -2617,6 +2617,156 @@ impl DocumentCore {
         Ok("{\"ok\":true}".to_string())
     }
 
+    /// 셀 경로가 가리키는 문단의 스타일을 조회한다 (표 안의 표 칸).
+    ///
+    /// 반환: JSON `{"id":N,"name":"..."}` — 평면 `getCellStyleAt` 과 같은 모양. 한 단계
+    /// 경로(머리말·꼬리말 제외)는 평면과 같은 칸 해석을 쓰고, 없는 문단은 오류로 알린다.
+    pub fn get_cell_style_at_by_path_native(
+        &self,
+        sec_idx: usize,
+        parent_para_idx: usize,
+        path: &[(usize, usize, usize)],
+    ) -> Result<String, HwpError> {
+        let paragraph = match *path {
+            [(control, cell, cell_para)]
+                if !self.is_header_footer_control(sec_idx, parent_para_idx, control) =>
+            {
+                self.get_cell_paragraph_ref(sec_idx, parent_para_idx, control, cell, cell_para)
+                    .ok_or_else(|| HwpError::RenderError("셀 문단을 찾을 수 없음".to_string()))?
+            }
+            _ => self.resolve_paragraph_by_path(sec_idx, parent_para_idx, path)?,
+        };
+        let style_id = paragraph.style_id as usize;
+        let name = self
+            .document
+            .doc_info
+            .styles
+            .get(style_id)
+            .map(|s| s.local_name.as_str())
+            .unwrap_or("");
+        Ok(format!(
+            "{{\"id\":{},\"name\":\"{}\"}}",
+            style_id,
+            crate::document_core::helpers::json_escape(name)
+        ))
+    }
+
+    /// 스타일 적용 (네이티브) — 셀 경로의 문단 (표 안의 표 칸).
+    ///
+    /// 평면 [`Self::apply_cell_style_native`] 와 같은 일을 셀 경로로 한다(직접 서식 보존,
+    /// 셀 첫 문단 앞 간격 원점 보정, 줄 다시 나누기, 셀 서식 세로 위치 갱신). 한 단계
+    /// 경로(머리말·꼬리말 제외)는 평면 호출과 같다. 머리말·꼬리말 문단은 셀 첫 문단의 저장
+    /// 줄 원점을 쓰지 않으므로 그 문단만 다시 짠다(`set_cell_para_shape_id_by_path` 와 같음).
+    pub fn apply_cell_style_by_path_native(
+        &mut self,
+        sec_idx: usize,
+        parent_para_idx: usize,
+        path: &[(usize, usize, usize)],
+        style_id: usize,
+    ) -> Result<String, HwpError> {
+        if let [(control, cell, cell_para)] = *path {
+            if !self.is_header_footer_control(sec_idx, parent_para_idx, control) {
+                return self.apply_cell_style_native(
+                    sec_idx,
+                    parent_para_idx,
+                    control,
+                    cell,
+                    cell_para,
+                    style_id,
+                );
+            }
+        }
+        let (Some(&(outer_control, _, _)), Some(&(_, _, inner_para))) = (path.first(), path.last())
+        else {
+            return Err(HwpError::RenderError("빈 셀 경로".into()));
+        };
+        let style = self
+            .document
+            .doc_info
+            .styles
+            .get(style_id)
+            .cloned()
+            .ok_or_else(|| HwpError::RenderError(format!("스타일 {} 범위 초과", style_id)))?;
+        let new_char_shape_id = style.char_shape_id as u32;
+
+        // 경로 검증을 바꾸기 전에 한다. 잘못된 대상은 문서를 바꾸지 않는다.
+        let (current_style_id, current_psid) = self
+            .resolve_paragraph_by_path(sec_idx, parent_para_idx, path)
+            .map(|p| (p.style_id, p.para_shape_id))?;
+        let old_style = self
+            .document
+            .doc_info
+            .styles
+            .get(current_style_id as usize)
+            .cloned();
+        let header_footer = path.len() == 1;
+
+        if style.style_type == 1 {
+            let text_len = {
+                let cell_para =
+                    self.get_cell_paragraph_mut_by_path(sec_idx, parent_para_idx, path)?;
+                cell_para.apply_char_shape_to_entire_text(new_char_shape_id);
+                cell_para.cell_format_vpos_dirty |= !header_footer;
+                cell_para.text.chars().count()
+            };
+
+            self.reflow_cell_paragraph_by_path(sec_idx, parent_para_idx, path, inner_para);
+            self.pending_cell_format_vpos |= !header_footer;
+            self.mark_cell_control_dirty(sec_idx, parent_para_idx, outer_control);
+            self.document.sections[sec_idx].raw_stream = None;
+            self.rebuild_section_deferred_in_batch(sec_idx);
+            self.event_log.push(DocumentEvent::CharFormatChanged {
+                section: sec_idx,
+                para: parent_para_idx,
+                start: 0,
+                end: text_len,
+            });
+            return Ok("{\"ok\":true}".to_string());
+        }
+
+        let new_para_shape_id = match old_style.as_ref() {
+            Some(old) if current_psid != old.para_shape_id => current_psid,
+            _ => self.resolve_style_para_shape_id(style_id, current_psid),
+        };
+        let (old_indent, new_indent) = self.para_shape_indents(current_psid, new_para_shape_id);
+        if !header_footer {
+            self.restamp_cell_format_origin_by_path(
+                sec_idx,
+                parent_para_idx,
+                path,
+                current_psid,
+                new_para_shape_id,
+            )?;
+        }
+
+        {
+            let cell_para = self.get_cell_paragraph_mut_by_path(sec_idx, parent_para_idx, path)?;
+            cell_para.style_id = style_id as u8;
+            cell_para.para_shape_id = new_para_shape_id;
+            cell_para.cell_format_vpos_dirty |= !header_footer;
+            restamp_indentation(&mut cell_para.line_segs, old_indent, new_indent);
+            if let Some(old) = old_style {
+                cell_para.replace_style_char_shape_preserving_overrides(
+                    old.char_shape_id as u32,
+                    new_char_shape_id,
+                );
+            } else {
+                cell_para.set_single_char_shape(new_char_shape_id);
+            }
+        }
+
+        self.reflow_cell_paragraph_by_path(sec_idx, parent_para_idx, path, inner_para);
+        self.pending_cell_format_vpos |= !header_footer;
+        self.mark_cell_control_dirty(sec_idx, parent_para_idx, outer_control);
+        self.document.sections[sec_idx].raw_stream = None;
+        self.rebuild_section_deferred_in_batch(sec_idx);
+        self.event_log.push(DocumentEvent::ParaFormatChanged {
+            section: sec_idx,
+            para: parent_para_idx,
+        });
+        Ok("{\"ok\":true}".to_string())
+    }
+
     /// 본문 문단에 글자 서식 적용 헬퍼
     pub(crate) fn apply_char_mods_to_paragraph(
         &mut self,

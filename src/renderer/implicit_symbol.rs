@@ -36,6 +36,8 @@ pub(crate) enum InkShape {
     /// 바깥 사각형에서 같은 중심의 안쪽 사각형(반폭 × `inner`)을 뺀 틀.
     Frame {
         inner: f64,
+        /// 굵게 획까지 반영한 윤곽에는 합성 볼드를 다시 덧그리지 않는다.
+        emboldened: bool,
     },
 }
 
@@ -69,10 +71,11 @@ fn has_original_hft_bullet(style: &TextStyle) -> bool {
 
 /// 일대일 표시 투영만 원 주소를 연결한다. 옛한글 확장 등은 추측하지 않는다.
 pub(crate) fn sources(source: &str, display: &str, style: &TextStyle) -> Option<Vec<char>> {
-    if !source
-        .chars()
-        .any(|ch| advance_em(ch).is_some() || (ch == '•' && has_original_hft_bullet(style)))
-        || source.chars().count() != display.chars().count()
+    if !source.chars().any(|ch| {
+        advance_em(ch).is_some()
+            || super::layout::is_ideographic_variation_selector(ch)
+            || (ch == '•' && has_original_hft_bullet(style))
+    }) || source.chars().count() != display.chars().count()
     {
         return None;
     }
@@ -85,8 +88,34 @@ pub(crate) fn ink(
     index: usize,
     style: &TextStyle,
 ) -> Option<(InkShape, f64, f64, f64, f64)> {
-    let source = sources?.get(index).copied()?;
+    let sources = sources?;
+    let source = *sources.get(index)?;
     let ratio = if style.ratio > 0.0 { style.ratio } else { 1.0 };
+    if super::layout::is_orphan_ideographic_variation_selector(sources, index) {
+        // 한컴 2020 Print 156793376 3쪽 F7(Haansoft Batang) glyph 0, UPEM 1024.
+        // 바깥 (154,9)..(870,725), 안쪽 (204,59)..(820,675). U+25A1의 폭과
+        // 잉크를 빌리지 않고 선택자의 원래 위치에서 .notdef 윤곽만 그린다.
+        let size = style.script_font_size(style.effective_font_size());
+        let emboldened = style.bold && style.text_paint.is_none() && style.outline_type == 0;
+        // 2 Tr 2.34 w / 117 Tf. 획은 바깥과 안쪽 양쪽 경계에 반씩 걸친다.
+        let stroke_radius = if emboldened {
+            super::HANCOM_FAUX_BOLD_STROKE_EM / 2.0
+        } else {
+            0.0
+        };
+        let outer = 358.0 / 1024.0 + stroke_radius;
+        let inner = 308.0 / 1024.0 - stroke_radius;
+        return Some((
+            InkShape::Frame {
+                inner: inner / outer,
+                emboldened,
+            },
+            size * ratio * (512.0 / 1024.0),
+            -size * (367.0 / 1024.0),
+            size * ratio * outer,
+            size * outer,
+        ));
+    }
     if source == '•' && has_original_hft_bullet(style) {
         // 한컴 2020 Print의 화학제품 표시 기준 91쪽 Type3 T11/T18은
         // 같은 1em 원형 잉크를 쓰며, 굵게만 0.02em 외곽선을 더한다.
@@ -119,6 +148,7 @@ pub(crate) fn ink(
         '\u{f06f}' => (
             InkShape::Frame {
                 inner: 543.0 / 740.0,
+                emboldened: false,
             },
             913.0,
             740.0,

@@ -1,5 +1,5 @@
 //! 검사 유형: 관계형. 미주 잉크 범위 재생의 이어 하기 판정이 입력 하나만 달라도 거절하는지 검사한다.
-//! 주석 갱신 2026-12-13T19:41:23+09:00. 직전 파일 커밋 없음(새 파일).
+//! 주석 갱신 2026-12-14T12:13:12+09:00. 직전 파일 커밋 2026-12-13T20:03:57+09:00 (bac19fa6bf4f16efed85d259e4623fe7ff45e528).
 //! 검사 입력은 판정에 직접 적어 넣는 재생 입력과 `src/renderer/typeset/notes` 의 소스다.
 //! 이 검사에는 실물 문서 원본과 래스터 측정값이 없다.
 //!
@@ -8,13 +8,15 @@
 //! 없다. 판 번호를 프로세스 전체에서 한 번만 발급하므로 전역 번호가 다르면 판도 다르고, 판이
 //! 바뀌는 문단은 남겨 둔 상태가 읽는 범위 밖에 있다. 그래서 문서로 만든 회귀는 이 비교를
 //! 빼도 통과한다. 여기서는 판정에 입력을 직접 넣어 조건마다 하나만 바꾼 짝을 견준다.
+//! 어울림 기준은 재생마다 모두 비교하므로 글로 옮기지 않고 값으로 견준다. 그 값이 하나라도
+//! 빠지지 않는지도 여기서 본다.
 //!
 //! 시작 높이와 구역은 판정이 아니라 호출자가 적어 넣는 값이고, 보관소를 비우는 것도 호출자의
 //! 일이다. 둘은 소스를 읽어 고정한다.
 #![cfg(not(target_arch = "wasm32"))]
 
 use rhwp::renderer::page_layout::LayoutRect;
-use rhwp::renderer::pagination::{EndnoteParaSource, PageItem};
+use rhwp::renderer::pagination::{EndnoteParaSource, PageItem, WrapAnchorRef};
 use rhwp::renderer::typeset::{extent_replay_verdict, ExtentReplayProbe};
 use std::path::PathBuf;
 
@@ -50,6 +52,17 @@ fn replay() -> ExtentReplayProbe {
             .map(|slot| (slot, 99 + slot, Some(10 + slot as u64)))
             .collect(),
         sources: (0..4).map(source).collect(),
+        wrap_anchors: vec![(2, wrap_anchor(1))],
+    }
+}
+
+/// `anchor_para_index` 문단의 그림 옆으로 흐르는 문단의 어울림 기준.
+fn wrap_anchor(anchor_para_index: usize) -> WrapAnchorRef {
+    WrapAnchorRef {
+        anchor_para_index,
+        anchor_cs: 1200,
+        anchor_sw: 30000,
+        band_y_range: Some((4.0, 60.0)),
     }
 }
 
@@ -127,6 +140,36 @@ fn another_note_owner_in_the_read_range_is_refused() {
     assert_eq!(
         verdict(|next| next.sources[1].tail_leading_consumed_hu = 300),
         Err("미주 소유자가 다르다")
+    );
+}
+
+#[test]
+fn another_wrap_anchor_in_the_read_range_is_refused_by_any_of_its_values() {
+    // 자리 2의 문단이 자리 1의 문단을 기준으로 삼는다. 값은 글로 옮기지 않고 그대로 견준다.
+    let changes: [(&str, fn(&mut WrapAnchorRef)); 5] = [
+        ("기준 문단", |anchor| anchor.anchor_para_index = 3),
+        ("글 시작", |anchor| anchor.anchor_cs += 1),
+        ("글 너비", |anchor| anchor.anchor_sw -= 1),
+        ("줄 밴드의 아래", |anchor| {
+            anchor.band_y_range = Some((4.0, 60.5))
+        }),
+        ("줄 밴드", |anchor| anchor.band_y_range = None),
+    ];
+    for (name, change) in changes {
+        assert_eq!(
+            verdict(|next| change(&mut next.wrap_anchors[0].1)),
+            Err("어울림 기준이 다르다"),
+            "어울림 기준에서 {name} 값이 다르면 이어 가지 않아야 한다"
+        );
+    }
+    assert_eq!(
+        verdict(|next| next.wrap_anchors.clear()),
+        Err("어울림 기준이 다르다")
+    );
+    // 읽는 범위 밖의 문단이 범위 밖의 문단을 기준으로 삼는 것은 판정에 들지 않는다.
+    assert_eq!(
+        verdict(|next| next.wrap_anchors.push((4, wrap_anchor(4)))),
+        Ok(())
     );
 }
 

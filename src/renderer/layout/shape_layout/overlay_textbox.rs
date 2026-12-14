@@ -67,6 +67,67 @@ pub(super) fn saved_line_box_height(shape: &ShapeObject, dpi: f64) -> Option<f64
         .then(|| hwpunit_to_px(current, dpi))
 }
 
+/// 여러 문단 글상자의 저장 글줄 끝과 위·아래 안 여백이 저장된 현재 높이와 같고 그 높이가
+/// 선언 프레임보다 크면, 한/글은 상자를 현재 높이로 그린다. 저장 글줄이 그 높이를
+/// 소유한다는 증언이 있을 때만 쓰며, 글줄이 프레임 안에 들어가면 현재 높이가 더 커도
+/// 프레임을 유지한다(편람 HWPX 8쪽: 프레임 3908HU = 글줄 2208 + 안 여백 1700, 현재 5265HU).
+/// 한 문단 상자는 `saved_line_box_height`(#9415)가 맡는다.
+/// 현재 높이는 `초기 높이 × 세로 배율` 을 정수로 저장한 값이라 1HU 반올림 차이를 허용한다
+/// (울산교육 행정서비스헌장 1쪽: 글줄 끝 63289 + 안 여백 566 = 63855, 현재 63854).
+pub(super) fn saved_paragraphs_box_height(shape: &ShapeObject, dpi: f64) -> Option<f64> {
+    let ShapeObject::Rectangle(rect) = shape else {
+        return None;
+    };
+    let common = shape.common();
+    let text_box = rect.drawing.text_box.as_ref()?;
+    let attr = &rect.drawing.shape_attr;
+    if common.treat_as_char
+        || common.size_protect
+        || common.height_criterion != SizeCriterion::Absolute
+        || common.height == 0
+        || text_box.paragraphs.len() < 2
+        || attr.group_level != 0
+        || attr.rotation_angle != 0
+        || attr.horz_flip
+        || attr.vert_flip
+        || attr.render_b != 0.0
+        || attr.render_c != 0.0
+        || attr.current_height_was_zero
+        || text_box.vertical_align != VerticalAlign::Top
+        || text_box.list_attr & 0x07 != 0
+        || text_box.paint_clip.is_some()
+        || text_box.paragraphs.iter().any(|para| {
+            para.line_segs.is_empty()
+                || para.stored_text_partition_is_dirty()
+                || para.cell_format_vpos_dirty
+        })
+    {
+        return None;
+    }
+    let mut lines = text_box
+        .paragraphs
+        .iter()
+        .flat_map(|para| para.line_segs.iter());
+    let first = lines.next()?;
+    if first.vertical_pos != 0 {
+        return None;
+    }
+    let mut previous = first.vertical_pos;
+    let mut content_end = first.vertical_pos.saturating_add(first.line_height);
+    for line in lines {
+        if line.vertical_pos <= previous {
+            return None;
+        }
+        previous = line.vertical_pos;
+        content_end = content_end.max(line.vertical_pos.saturating_add(line.line_height));
+    }
+    let content = content_end
+        .checked_add(i32::from(text_box.margin_top) + i32::from(text_box.margin_bottom))?;
+    let current = i32::try_from(attr.signed_current_height_hu().unsigned_abs()).ok()?;
+    (current > common.height as i32 && (content - current).abs() <= 1)
+        .then(|| hwpunit_to_px(current, dpi))
+}
+
 fn line_box_content_height_hu(shape: &ShapeObject) -> Option<i32> {
     let ShapeObject::Rectangle(rect) = shape else {
         return None;

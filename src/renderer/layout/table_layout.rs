@@ -7605,7 +7605,10 @@ impl LayoutEngine {
         } else if depth == 0 {
             // 표 자체 위치 속성
             let horz_rel_to = table.common.horz_rel_to;
-            let horz_align = table.common.horz_align;
+            let horz_align = table
+                .common
+                .horz_align
+                .on_page(self.current_page_number.get());
             let h_offset = hwpunit_to_px(table.common.horizontal_offset as i32, self.dpi);
             let (ref_x, ref_w) = match horz_rel_to {
                 HorzRelTo::Paper => {
@@ -7733,7 +7736,11 @@ impl LayoutEngine {
             {
                 let offset =
                     hwpunit_to_px(signed_hwpunit(table.common.horizontal_offset), self.dpi);
-                return match table.common.horz_align {
+                return match table
+                    .common
+                    .horz_align
+                    .on_page(self.current_page_number.get())
+                {
                     HorzAlign::Left | HorzAlign::Inside => area_x + offset,
                     HorzAlign::Center => area_x + (area_w - table_width) / 2.0 + offset,
                     HorzAlign::Right | HorzAlign::Outside => area_x + area_w - table_width - offset,
@@ -7761,7 +7768,11 @@ impl LayoutEngine {
                 };
                 let offset =
                     hwpunit_to_px(signed_hwpunit(table.common.horizontal_offset), self.dpi);
-                return match table.common.horz_align {
+                return match table
+                    .common
+                    .horz_align
+                    .on_page(self.current_page_number.get())
+                {
                     HorzAlign::Left | HorzAlign::Inside => area_x + offset,
                     HorzAlign::Center => area_x + (area_w - table_width) / 2.0 + offset,
                     HorzAlign::Right | HorzAlign::Outside => area_x + area_w - table_width - offset,
@@ -7776,7 +7787,13 @@ impl LayoutEngine {
             if !table.common.treat_as_char
                 && matches!(table.common.text_wrap, TextWrap::Square)
                 && h_offset >= 0.0
-                && matches!(table.common.horz_align, HorzAlign::Left | HorzAlign::Inside)
+                && matches!(
+                    table
+                        .common
+                        .horz_align
+                        .on_page(self.current_page_number.get()),
+                    HorzAlign::Left | HorzAlign::Inside
+                )
                 && h_offset + table_width <= area_w + 0.5
             {
                 return area_x + h_offset;
@@ -9017,7 +9034,11 @@ impl LayoutEngine {
                 })
                 .flatten();
                 if let Some(advance) = stored_empty_advance {
-                    para_y = para_y_before_compose + advance;
+                    // 저장 전진은 현재 줄 위끝부터 잰 값이다. 첫 문단의 저장 앞 띠는 이
+                    // 배치가 줄을 그 띠 아래에 놓으므로(`first_para_lead_px`) 전진의 시작점도
+                    // 같은 줄 위끝이다(용역설계서 1쪽 가운데 칸: 빈 첫 문단 vpos 568 = 앞 간격,
+                    // 다음 문단 4016, 한컴 Print 둘째 문단 이후가 rhwp 보다 568HU 아래).
+                    para_y = para_y_before_compose + first_para_lead_px + advance;
                 } else if self.profile.get().hwp5_stored_pagination_layout()
                     && crate::renderer::cell_uses_overlapping_line_boxes(&cell.paragraphs)
                 {

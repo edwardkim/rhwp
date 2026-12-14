@@ -9,7 +9,7 @@ use super::PaintParts;
 use crate::model::control::Equation;
 use std::cell::RefCell;
 use std::collections::HashMap;
-use std::hash::{Hash, Hasher};
+use std::hash::{BuildHasherDefault, Hash, Hasher};
 
 /// 한 스레드가 보관하는 최대 수식 수. 넘으면 비우고 다시 채운다.
 const FLOW_CAPACITY: usize = 16 * 1024;
@@ -103,26 +103,120 @@ impl StoredKey {
     }
 }
 
+/// 자리를 정하는 해시. 조회마다 수식 키 전체를 읽으므로 한 번에 8바이트씩 섞는다.
+///
+/// [#10177] 미주 단 재생은 같은 수식을 문서당 수십만 번 묻는다. 표준 `DefaultHasher` 로는 그
+/// 해시가 조판 시간의 큰 몫이었다. 같은 자리에 다른 키가 오면 조회가 빗나가고 넣을 때
+/// 덮어쓸 뿐이라([`Cache`]), 해시는 결과가 아니라 적중률에만 든다.
+#[derive(Default)]
+struct SlotHasher(u64);
+
+impl SlotHasher {
+    #[inline]
+    fn mix(&mut self, word: u64) {
+        self.0 = (self.0.rotate_left(5) ^ word).wrapping_mul(0x517c_c1b7_2722_0a95);
+    }
+}
+
+impl Hasher for SlotHasher {
+    #[inline]
+    fn write(&mut self, bytes: &[u8]) {
+        let mut words = bytes.chunks_exact(8);
+        for word in &mut words {
+            self.mix(u64::from_le_bytes([
+                word[0], word[1], word[2], word[3], word[4], word[5], word[6], word[7],
+            ]));
+        }
+        let rest = words.remainder();
+        if !rest.is_empty() {
+            let mut word = [0u8; 8];
+            word[..rest.len()].copy_from_slice(rest);
+            self.mix(u64::from_le_bytes(word));
+        }
+        // 남은 바이트를 0으로 채웠으므로 길이도 섞는다.
+        self.mix(bytes.len() as u64);
+    }
+
+    #[inline]
+    fn write_u8(&mut self, value: u8) {
+        self.mix(u64::from(value));
+    }
+
+    #[inline]
+    fn write_u16(&mut self, value: u16) {
+        self.mix(u64::from(value));
+    }
+
+    #[inline]
+    fn write_u32(&mut self, value: u32) {
+        self.mix(u64::from(value));
+    }
+
+    #[inline]
+    fn write_u64(&mut self, value: u64) {
+        self.mix(value);
+    }
+
+    #[inline]
+    fn write_usize(&mut self, value: usize) {
+        self.mix(value as u64);
+    }
+
+    /// 표는 이 값의 위아래 비트로 자리를 고른다. 마지막에 전체 비트를 한 번 더 섞는다.
+    #[inline]
+    fn finish(&self) -> u64 {
+        let mut hash = self.0;
+        hash ^= hash >> 33;
+        hash = hash.wrapping_mul(0xff51_afd7_ed55_8ccd);
+        hash ^= hash >> 33;
+        hash = hash.wrapping_mul(0xc4ce_b9fe_1a85_ec53);
+        hash ^ (hash >> 33)
+    }
+}
+
+/// 이미 계산한 자리 해시를 그대로 쓰는 표의 해시.
+#[derive(Default)]
+struct SlotIdentity(u64);
+
+impl Hasher for SlotIdentity {
+    fn write(&mut self, bytes: &[u8]) {
+        // 표의 키는 `u64` 뿐이다. 다른 값이 오면 그 바이트를 섞어 쓴다.
+        let mut hasher = SlotHasher(self.0);
+        hasher.write(bytes);
+        self.0 = hasher.finish();
+    }
+
+    #[inline]
+    fn write_u64(&mut self, value: u64) {
+        self.0 = value;
+    }
+
+    #[inline]
+    fn finish(&self) -> u64 {
+        self.0
+    }
+}
+
 /// 수식 키와 덧붙인 판별값(`extra`)별 결과.
 ///
 /// 키와 판별값의 해시로 자리를 찾고, 보관한 키와 값으로 비교한 뒤에만 결과를 돌려준다.
 /// 키는 새 결과를 넣을 때만 복제한다. 해시가 같은 다른 키는 조회에서 빗나가고 넣을 때
 /// 그 자리를 덮어쓴다.
 struct Cache<E, V> {
-    entries: HashMap<u64, (StoredKey, E, V)>,
+    entries: HashMap<u64, (StoredKey, E, V), BuildHasherDefault<SlotIdentity>>,
 }
 
 impl<E, V> Default for Cache<E, V> {
     fn default() -> Self {
         Self {
-            entries: HashMap::new(),
+            entries: HashMap::default(),
         }
     }
 }
 
 impl<E: Copy + Eq + Hash, V> Cache<E, V> {
     fn slot(key: &EquationKey<'_>, extra: E) -> u64 {
-        let mut hasher = std::collections::hash_map::DefaultHasher::new();
+        let mut hasher = SlotHasher::default();
         key.hash(&mut hasher);
         extra.hash(&mut hasher);
         hasher.finish()

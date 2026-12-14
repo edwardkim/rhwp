@@ -195,6 +195,10 @@ fn table_words(table: &MeasuredTable) -> Vec<u64> {
 /// 단 바닥 재생은 자리가 전역 번호와 같고, 잉크 범위 재생은 단 안에서 매긴 번호다.
 pub(super) type Slot = (usize, usize, Option<u64>);
 
+/// 어울림 기준에서 기준 문단을 뺀 값: (글 시작, 글 너비, 줄 밴드의 위아래). 실수는 비트로 든다.
+/// 재생마다 모든 어울림 기준을 비교하므로 글로 옮기지 않는다.
+type WrapAnchorWords = (i32, i32, Option<(u64, u64)>);
+
 /// 키 순으로 늘어놓은 표. 재생마다 새로 만든 `HashMap` 은 내용이 같아도 도는 순서가 다르다.
 fn in_key_order<K: Ord + Copy, V>(map: &HashMap<K, V>) -> Vec<(K, &V)> {
     let mut entries: Vec<(K, &V)> = map.iter().map(|(key, value)| (*key, value)).collect();
@@ -215,8 +219,8 @@ pub(super) struct ReplayInputs {
     slots: Vec<Slot>,
     /// 표 측정. (문단, 측정을 적은 수열) 을 목록 순서대로 든다.
     tables: Vec<(usize, Vec<u64>)>,
-    /// 어울림 기준. (문단, 기준 문단, 표기) 를 문단 순으로 든다.
-    wrap_anchors: Vec<(usize, usize, String)>,
+    /// 어울림 기준. (문단, 기준 문단, 나머지 값) 을 문단 순으로 든다.
+    wrap_anchors: Vec<(usize, usize, WrapAnchorWords)>,
     /// 글자처럼 놓인 개체의 자리. ((문단, 컨트롤), 표기) 를 키 순으로 든다.
     inline_placements: Vec<((usize, usize), String)>,
 }
@@ -345,10 +349,20 @@ impl ReplayInputs {
 
     fn wrap_anchors_in_order(
         wrap_anchors: &HashMap<usize, crate::renderer::pagination::WrapAnchorRef>,
-    ) -> Vec<(usize, usize, String)> {
-        let mut wrap_anchors: Vec<(usize, usize, String)> = wrap_anchors
+    ) -> Vec<(usize, usize, WrapAnchorWords)> {
+        let mut wrap_anchors: Vec<(usize, usize, WrapAnchorWords)> = wrap_anchors
             .iter()
-            .map(|(para, anchor)| (*para, anchor.anchor_para_index, format!("{anchor:?}")))
+            .map(|(para, anchor)| {
+                // 필드를 더하면 여기서 컴파일이 멈춘다.
+                let crate::renderer::pagination::WrapAnchorRef {
+                    anchor_para_index,
+                    anchor_cs,
+                    anchor_sw,
+                    band_y_range,
+                } = anchor;
+                let band = band_y_range.map(|(top, bottom)| (top.to_bits(), bottom.to_bits()));
+                (*para, *anchor_para_index, (*anchor_cs, *anchor_sw, band))
+            })
             .collect();
         wrap_anchors.sort_unstable();
         wrap_anchors
@@ -526,13 +540,19 @@ pub struct ExtentReplayProbe {
     /// (자리, 문단의 전역 번호, 판).
     pub slots: Vec<(usize, usize, Option<u64>)>,
     pub sources: Vec<EndnoteParaSource>,
+    /// (문단, 어울림 기준).
+    pub wrap_anchors: Vec<(usize, crate::renderer::pagination::WrapAnchorRef)>,
 }
 
 impl ExtentReplayProbe {
     fn inputs(&self) -> ReplayInputs {
+        let placements = EndnoteColumnPlacements {
+            wrap_anchors: self.wrap_anchors.iter().cloned().collect(),
+            ..Default::default()
+        };
         ReplayInputs::of_extent(
             &self.items,
-            &EndnoteColumnPlacements::default(),
+            &placements,
             &self.col_area,
             &self.settings,
             self.source_base,

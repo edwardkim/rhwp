@@ -1,0 +1,2 @@
+29d4788a29d339d6f6963a3b54e508d673a9fff6 fix(typeset): 다단 나누기로 쌓인 다단 구역 간격과 이어진 단의 글자처럼 취급 표 위치 (#10288)
+972f44ce940a7b525ecaaa247ccd15f5b52cace7 검증: #10288 측정 주석과 Native·fresh WASM 전쪽 TSV, 대표 PNG

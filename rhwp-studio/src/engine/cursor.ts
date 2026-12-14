@@ -726,6 +726,59 @@ export class CursorState {
     this.updateRect();
   }
 
+  /**
+   * ←/→ 가 글자처럼 취급한 표를 지나는 자리면 한/글처럼 표 안팎으로 옮긴다(#9748).
+   * 옮겼으면 true, 해당 자리가 아니면 false(호출자가 `moveHorizontal`로 기존 이동을 한다).
+   * 본문과 표 칸에서만 묻고, 글상자 안 글은 기존 이동에 맡긴다.
+   */
+  tryHorizontalTableStep(delta: number): boolean {
+    if (this.isInTextBox()) return false;
+    const pos = this.position;
+    let parentPara = pos.paragraphIndex;
+    let cellPath: CellPathEntry[] = [];
+    if (this.isInCell()) {
+      try {
+        cellPath = cellPathForEdit(pos);
+      } catch {
+        return false;
+      }
+      parentPara = pos.parentParaIndex!;
+    }
+    let step;
+    try {
+      step = this.wasm.getHorizontalTableStep(
+        pos.sectionIndex, parentPara, JSON.stringify(cellPath), pos.charOffset, delta,
+      );
+    } catch (e) {
+      console.warn('[CursorState] getHorizontalTableStep 실패:', e);
+      return false;
+    }
+    if (!step.moved || step.parentParaIndex === undefined || !step.cellPath || step.charOffset === undefined) {
+      return false;
+    }
+    this.preferredX = null;
+    this.atLineEnd = false;
+    const path = step.cellPath;
+    if (path.length === 0) {
+      this.position = { sectionIndex: pos.sectionIndex, paragraphIndex: step.parentParaIndex, charOffset: step.charOffset };
+    } else {
+      // hit-test 와 같이 평면 필드는 가장 바깥 단계, paragraphIndex 는 가장 안쪽 칸 문단이다.
+      const outer = path[0];
+      this.position = {
+        sectionIndex: pos.sectionIndex,
+        paragraphIndex: path[path.length - 1].cellParaIndex,
+        charOffset: step.charOffset,
+        parentParaIndex: step.parentParaIndex,
+        controlIndex: outer.controlIndex,
+        cellIndex: outer.cellIndex,
+        cellParaIndex: outer.cellParaIndex,
+        cellPath: path,
+      };
+    }
+    this.updateRect();
+    return true;
+  }
+
   /** 현재 DocumentPosition에서 NavContextEntry[] 구성 */
   private buildNavContext(): NavContextEntry[] {
     const pos = this.position;
@@ -949,11 +1002,7 @@ export class CursorState {
       // End 키 후 Home 키 시 getLineInfo 가 다음 줄로 판정하여 charStart = 현재 위치 → 미이동.
       // atLineEnd 플래그가 설정된 상태에서 현재 위치가 줄 시작과 동일하면 이전 줄로 판정.
       if (this.atLineEnd && pos.charOffset === lineInfo.charStart && pos.charOffset > 0) {
-        const prevLineInfo = this.isInCell()
-          ? this.wasm.getLineInfoInCell(
-              pos.sectionIndex, pos.parentParaIndex!, pos.controlIndex!,
-              pos.cellIndex!, pos.cellParaIndex!, pos.charOffset - 1)
-          : this.wasm.getLineInfo(pos.sectionIndex, pos.paragraphIndex, pos.charOffset - 1);
+        const prevLineInfo = this.getLineInfoForOffset(pos, pos.charOffset - 1);
         if (prevLineInfo.charEnd === pos.charOffset) {
           lineInfo = prevLineInfo;
         }
@@ -998,6 +1047,12 @@ export class CursorState {
   }
 
   private getLineInfoForOffset(pos: DocumentPosition, charOffset: number): LineInfo {
+    // 2단 이상 중첩 셀은 평면 셀 좌표가 바깥 칸 문단을 가리키므로 전체 경로로 묻는다.
+    if ((pos.cellPath?.length ?? 0) > 1 && pos.parentParaIndex !== undefined) {
+      return this.wasm.getLineInfoInCellByPath(
+        pos.sectionIndex, pos.parentParaIndex, JSON.stringify(pos.cellPath), charOffset,
+      );
+    }
     const inCell = (pos.cellPath?.length ?? 0) > 0 || pos.parentParaIndex !== undefined;
     if (inCell) {
       return this.wasm.getLineInfoInCell(
@@ -1012,6 +1067,11 @@ export class CursorState {
   private getCursorRectOnVisualLine(lineIndex: number, atEnd: boolean): CursorRect | null {
     const pos = this.position;
     try {
+      if ((pos.cellPath?.length ?? 0) > 1 && pos.parentParaIndex !== undefined) {
+        return this.wasm.getCursorRectOnLineByPath(
+          pos.sectionIndex, pos.parentParaIndex, JSON.stringify(pos.cellPath), lineIndex, atEnd,
+        );
+      }
       return this.wasm.getCursorRectOnLine(
         pos.sectionIndex,
         pos.paragraphIndex,

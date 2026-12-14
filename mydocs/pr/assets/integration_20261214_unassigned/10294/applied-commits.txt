@@ -1,0 +1,1 @@
+44df47929bf982878d060f7201a5af2e04f96fb9 CI: Archive D·C·E를 빌드 checkout에서 실행하고 통합 건수 검증을 공유 (#9911)

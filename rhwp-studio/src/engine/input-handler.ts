@@ -2844,7 +2844,9 @@ export class InputHandler {
 
       // 스타일 드롭다운 갱신용
       try {
-        const styleInfo = inCell
+        const styleInfo = inCell && (pos.cellPath?.length ?? 0) > 1
+          ? this.wasm.getCellStyleAtByPath(pos.sectionIndex, pos.parentParaIndex!, JSON.stringify(pos.cellPath))
+          : inCell
           ? this.wasm.getCellStyleAt(
               pos.sectionIndex, pos.parentParaIndex!, pos.controlIndex!,
               pos.cellIndex!, pos.cellParaIndex!,
@@ -3958,18 +3960,25 @@ export class InputHandler {
    * [Issue #6553] 조합 중인 글자가 soft-wrap 으로 다음 줄로 넘어가면 `anchor.charOffset` 이
    * 줄 경계 offset 이 되고, 줄 affinity 인자가 없는 exact 조회는 이전 줄 끝을 돌려준다.
    * 오버레이는 글자가 실제로 그려지는 줄에 놓여야 하므로 시각 줄을 명시해 다시 조회한다.
-   * 머리말/꼬리말·각주와 2단 이상 중첩 셀은 `getCursorRectOnLine` 이 대상 문단을 지목할 수
-   * 없어 제외한다(exact 유지).
+   * 머리말/꼬리말·각주는 `getCursorRectOnLine` 이 대상 문단을 지목할 수 없어 제외한다(exact 유지).
+   * 2단 이상 중첩 셀은 전체 셀 경로를 받는 경로판(`…ByPath`)으로 묻는다.
    */
   private compositionOverlayStartRect(anchor: DocumentPosition, exact: CursorRect): CursorRect {
     if (this.cursor.isInHeaderFooter() || this.cursor.isInFootnote()) return exact;
-    if ((anchor.cellPath?.length ?? 0) > 1) return exact;
     const inCell = anchor.parentParaIndex !== undefined;
+    const nestedPath = inCell && (anchor.cellPath?.length ?? 0) > 1
+      ? JSON.stringify(anchor.cellPath)
+      : null;
     // 두 질의 모두 실패를 null 로 알린다 — 여기서 예외가 새면 updateCaret 의 바깥 catch 가
     // 조합 오버레이를 통째로 접어버려, exact 로 물러나는 것보다 나쁜 결과가 된다.
     return resolveGlyphStartRect(anchor.charOffset, exact, {
       lineInfoAt: (charOffset) => {
         try {
+          if (nestedPath !== null) {
+            return this.wasm.getLineInfoInCellByPath(
+              anchor.sectionIndex, anchor.parentParaIndex!, nestedPath, charOffset,
+            );
+          }
           return inCell
             ? this.wasm.getLineInfoInCell(
                 anchor.sectionIndex, anchor.parentParaIndex!, anchor.controlIndex!,
@@ -3982,6 +3991,11 @@ export class InputHandler {
       },
       rectAtLineStart: (lineIndex) => {
         try {
+          if (nestedPath !== null) {
+            return this.wasm.getCursorRectOnLineByPath(
+              anchor.sectionIndex, anchor.parentParaIndex!, nestedPath, lineIndex, false,
+            );
+          }
           return this.wasm.getCursorRectOnLine(
             anchor.sectionIndex, anchor.paragraphIndex, lineIndex, false,
             anchor.parentParaIndex ?? 0xFFFFFFFF, anchor.controlIndex ?? 0xFFFFFFFF,
@@ -6313,8 +6327,8 @@ export class InputHandler {
   applyStyle(styleId: number): void {
     try {
       const targets = this.getParaFormatTargetsAtCursor();
-      // 스타일에는 글자 모양도 포함된다. 중첩 셀 스타일은 별도 경로가 필요하다.
-      if (targets.length === 0 || targets.some(target => target.kind === 'cellPath')) return;
+      // 스타일에는 글자 모양도 포함된다. 중첩 셀 문단은 전체 셀 경로로 적용한다.
+      if (targets.length === 0) return;
       const cursorBefore = this.cursor.getPosition();
       const operation = (wasm: WasmBridge): DocumentPosition => {
         for (const target of targets) {
@@ -6322,7 +6336,10 @@ export class InputHandler {
             wasm.applyStyle(target.sec, target.para, styleId);
             continue;
           }
-          if (target.kind !== 'cell') continue;
+          if (target.kind === 'cellPath') {
+            wasm.applyCellStyleByPath(target.sec, target.parentPara, JSON.stringify(target.path), styleId);
+            continue;
+          }
           wasm.applyCellStyle(
             target.sec,
             target.parentPara,
@@ -6345,7 +6362,9 @@ export class InputHandler {
     const pos = this.cursor.getPosition();
     try {
       const inCell = pos.parentParaIndex !== undefined;
-      const currentStyle = inCell
+      const currentStyle = inCell && (pos.cellPath?.length ?? 0) > 1
+        ? this.wasm.getCellStyleAtByPath(pos.sectionIndex, pos.parentParaIndex!, JSON.stringify(pos.cellPath))
+        : inCell
         ? this.wasm.getCellStyleAt(
             pos.sectionIndex, pos.parentParaIndex!, pos.controlIndex!,
             pos.cellIndex!, pos.cellParaIndex!,
@@ -6488,7 +6507,9 @@ export class InputHandler {
   getCurrentStyleId(): number {
     try {
       const pos = this.cursor.getPosition();
-      const info = pos.parentParaIndex !== undefined
+      const info = pos.parentParaIndex !== undefined && (pos.cellPath?.length ?? 0) > 1
+        ? this.wasm.getCellStyleAtByPath(pos.sectionIndex, pos.parentParaIndex, JSON.stringify(pos.cellPath))
+        : pos.parentParaIndex !== undefined
         ? this.wasm.getCellStyleAt(
             pos.sectionIndex, pos.parentParaIndex, pos.controlIndex!,
             pos.cellIndex!, pos.cellParaIndex!,

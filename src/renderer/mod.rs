@@ -3217,6 +3217,10 @@ pub(crate) fn declared_column_type_at(
 pub(crate) enum InlineHeadingBoundary {
     Heading,
     Notice,
+    /// 일반 다단 구역이 다단 나누기로 다음 일반 다단 구역에 이어진다. 구역 정의의
+    /// 단 사이 간격은 같은 쪽의 서로 다른 다단 사이 간격이므로, 앞 구역 각 단의
+    /// 마지막 저장 줄 끝 중 가장 낮은 곳에서 그 간격만큼 띄운다.
+    StackedColumns,
 }
 
 /// 닫힌 다단 머리표와 단일 단 안내 문단의 경계를 원본 단 정의에서 찾는다.
@@ -3289,8 +3293,60 @@ pub(crate) fn inline_heading_boundary(
         && notice(&paragraphs[previous..next])
     {
         return Some(InlineHeadingBoundary::Notice);
+    } else if next_count > 1
+        && column_count(&paragraphs[previous]).is_some_and(|count| count > 1)
+        && paragraphs[next].column_type == crate::model::paragraph::ColumnBreakType::MultiColumn
+        && paragraphs[previous..next].iter().all(|para| {
+            !para.stored_text_partition_is_dirty()
+                && !para.cell_format_vpos_dirty
+                && !para.line_segs.is_empty()
+                && para.line_segs.iter().all(|line| {
+                    line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+                        && line.vertical_pos >= 0
+                        && line.line_height > 0
+                })
+        })
+    {
+        return Some(InlineHeadingBoundary::StackedColumns);
     }
     None
+}
+
+/// 같은 쪽에 놓인 구역 항목의 저장 줄 끝(vpos + 줄 높이) 중 가장 낮은 값.
+/// 이어진 문단 조각은 이 쪽에 놓인 줄만 본다. 나뉜 표처럼 줄로 범위를
+/// 나타낼 수 없는 항목이 있으면 판단하지 않는다.
+pub(crate) fn stored_zone_line_bottom_hu<'a>(
+    items: impl IntoIterator<Item = &'a pagination::PageItem>,
+    paragraphs: &[crate::model::paragraph::Paragraph],
+) -> Option<i32> {
+    use pagination::PageItem;
+    let mut bottom: Option<i32> = None;
+    for item in items {
+        let (para_index, lines) = match item {
+            PageItem::FullParagraph { para_index } | PageItem::Table { para_index, .. } => {
+                (*para_index, 0..usize::MAX)
+            }
+            PageItem::PartialParagraph {
+                para_index,
+                start_line,
+                end_line,
+                ..
+            } => (*para_index, *start_line..*end_line),
+            PageItem::Shape { .. } => continue,
+            _ => return None,
+        };
+        let para = paragraphs.get(para_index)?;
+        for line in para
+            .line_segs
+            .iter()
+            .skip(lines.start)
+            .take(lines.end.saturating_sub(lines.start))
+        {
+            let end = line.vertical_pos.checked_add(line.line_height)?;
+            bottom = Some(bottom.map_or(end, |value| value.max(end)));
+        }
+    }
+    bottom
 }
 
 /// 개체와 문단 묶음 제약이 없는 일반 단 사이에서만 실제 첫 줄 높이로 수용한다.

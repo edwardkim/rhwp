@@ -237,6 +237,7 @@ impl TypesetEngine {
                     paragraph_y: body.y,
                     alignment: crate::model::style::Alignment::Left,
                     dpi: self.dpi,
+                    page_number: 0,
                 };
                 frame.stored_topbottom_host_line_origin(para)
             })

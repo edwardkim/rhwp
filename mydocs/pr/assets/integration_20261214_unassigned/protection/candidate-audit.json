@@ -1,0 +1,867 @@
+{
+  "candidate": "0919eea10a4b8a259889ae7f88af006e17e0ea44",
+  "devel": "02fc78475915dff28008a1643b1fe40ef146cc94",
+  "datasets": 48,
+  "pages": 5264,
+  "missing": [],
+  "declines": [],
+  "identical_environment_floors": [
+    {
+      "key": "agri-vocational",
+      "document_id": "1ee41a26e439ec23",
+      "backend": "wasm",
+      "page": 211,
+      "official": "99.85",
+      "candidate": "99.84",
+      "devel": "99.84",
+      "rhwp_png_sha256": "68704525aa458c1acc54c414f83f420d499f0de4914c1ff967ab5f5185407f27",
+      "pdf_png_sha256": "7dbf3fc2778b111ea6c92e52cea4358f06ccbd3304b7a276a7cc28ac7a0cfdb0",
+      "base": "02fc78475915dff28008a1643b1fe40ef146cc94",
+      "candidate_head": "0919eea10a4b8a259889ae7f88af006e17e0ea44",
+      "changed_pixels": 0,
+      "applied_floor": "99.84",
+      "input_sha256": "de0e41d50fda20cee6f3b20ab5fd093b4017ea89ed13f68dc3453515599a9887",
+      "print_sha256": "0202c2246246adcbdd54df13e51f5c63476dc610d449dbdbeca61e251ae5ba94",
+      "layout": "2022",
+      "dpi": 96,
+      "radius_px": 2,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "glyph_programs": [
+        {
+          "file": "ARIALN.TTF",
+          "sha256": "cad552553cf2a75afca01955751aaa115e2a64fd6c6eea42e1fbd236630b7e0a"
+        },
+        {
+          "file": "ARIALNB.TTF",
+          "sha256": "6c4a4b643461def5411e0217b74a625dcf2fb681252ef5da1db0af4eae80aa7e"
+        },
+        {
+          "file": "ARIALNBI.TTF",
+          "sha256": "161b859efd20c69ddebb23012a49f4f2030d56a0c1b9bcfd4df753217ce3e358"
+        },
+        {
+          "file": "ARIALNI.TTF",
+          "sha256": "faf73aa7ce40b77ad19c09507a2263fe3f3ce9fa5642e8a1cd54fb3c9f52d599"
+        },
+        {
+          "file": "Gulim.ttf",
+          "sha256": "6ff0f49540efc2a6fd980d95e3d930635635b082dd1c10d31fe81b7971d7fdab"
+        },
+        {
+          "file": "H2GTRE.TTF",
+          "sha256": "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171"
+        },
+        {
+          "file": "H2GTRM.TTF",
+          "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+        },
+        {
+          "file": "H2HDRM-variant-2.TTF",
+          "sha256": "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831"
+        },
+        {
+          "file": "H2MJRE.TTF",
+          "sha256": "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002"
+        },
+        {
+          "file": "H2MJSM.TTF",
+          "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc"
+        },
+        {
+          "file": "HANBatang.ttf",
+          "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+        },
+        {
+          "file": "HANBatangB.ttf",
+          "sha256": "0d355f9766ffd1c7ec7648260611ddea9e12ea3c610423e552d52b921fc0f29f"
+        },
+        {
+          "file": "HANDotum.ttf",
+          "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+        },
+        {
+          "file": "HANDotumB.ttf",
+          "sha256": "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51"
+        },
+        {
+          "file": "HBATANG.TTF",
+          "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+        },
+        {
+          "file": "HDOTUM.TTF",
+          "sha256": "63738010103c4b6b33c3b67ae07668f0ec215948804b5a130354c6076cc8e3d0"
+        },
+        {
+          "file": "batang.TTC",
+          "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+        },
+        {
+          "file": "gulim.ttc",
+          "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+        },
+        {
+          "file": "malgun.ttf",
+          "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+        },
+        {
+          "file": "malgunbd.ttf",
+          "sha256": "a541834fb9cdde9bd6d2c3ff1565cb0bb5ccf7a15e4e9daf2cb58d9b1cf282aa"
+        },
+        {
+          "file": "malgunsl.ttf",
+          "sha256": "a7217a2e590c86141bddadc74a2bcdff2efe210db48469a77a749e0446d91ea9"
+        },
+        {
+          "file": "pala.ttf",
+          "sha256": "e47d594e2e2bc31b28f87b6f66483d32f925843ceb002f919c7a403aca48813d"
+        },
+        {
+          "file": "palab.ttf",
+          "sha256": "8e14668bbae03f78ed668dbe3261218881960dcd9fb80ad6c1d1dfb4226a57c3"
+        },
+        {
+          "file": "palabi.ttf",
+          "sha256": "d0e722b91ffd5391cc2e7d6e976f274d5aee9fe0b8d0fedfffe093763e695cde"
+        },
+        {
+          "file": "palai.ttf",
+          "sha256": "99f0af2d1941707fecda23da38bafbed5144a73a3720d773c05b9d4c445920ed"
+        },
+        {
+          "file": "H2HDRM.TTF",
+          "sha256": "a3f57b4cb4292977479c1511b52997daadaf04c37f180ff05ab152c4d12ccaf5"
+        },
+        {
+          "file": "HMKMG_MAC.TTF",
+          "sha256": "1ad2053ba5c5268420e252f0d9343f155fb3c749c0bbb179ba95dabd35e088f8"
+        },
+        {
+          "file": "HMKMM_MAC.TTF",
+          "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+        },
+        {
+          "file": "HYGPRM_MAC.TTF",
+          "sha256": "29ed78060ed63c47be29862b2fbb86ceb30321aa915d4b446261b4512f0221a4"
+        },
+        {
+          "file": "HYGTRE_MAC.TTF",
+          "sha256": "5277e990b1d956cebe9ab722af163be67e3c1386359de78096800285a308e6f0"
+        },
+        {
+          "file": "HYMJRE_MAC.TTF",
+          "sha256": "c31bfab2e19969cc91a0b6f84e5848d10f1948ee374809049ec0e2a439897042"
+        },
+        {
+          "file": "NanumGothic.ttf",
+          "sha256": "48a28e97b34fc8e5b157657633670cd1b7de126cfc414da65ce9c3d5bc8be733"
+        },
+        {
+          "file": "NanumGothicBold.ttf",
+          "sha256": "454eb3f503f377782a99eb84fc4bb7dde22a0f075d41b47427737f2985053bc9"
+        },
+        {
+          "file": "NanumGothicExtraBold.ttf",
+          "sha256": "e0288775c8f021f327fd77f9eb251eea80e4601bbbb068478c7878caa23e8f92"
+        },
+        {
+          "file": "NanumGothicLight.ttf",
+          "sha256": "da39544c39be58124a4fcb296eafc2bf73530b3dbd1b19aa802c5c3fd227e31c"
+        },
+        {
+          "file": "NotoSansKR-Regular.ttf",
+          "sha256": "af6268b76ab738e0d8a7ffaa149480d949898443dc11560f9262c3d3c1893834"
+        },
+        {
+          "file": "ENJGTI.otf",
+          "sha256": "36188d18bd11b51746401d4f72aad912a97ad11f7ebeed3c7a7e9ff28b8c4899"
+        },
+        {
+          "file": "ENSMJI.otf",
+          "sha256": "229f3fe5a5bac5edaf47960cdb58ad74d2ed6f27da2883e2f333d7eb52206bf5"
+        },
+        {
+          "file": "ENSS.otf",
+          "sha256": "2011bfdfb46fa6e00489b96ff32e6eb4e8ac73208f8ee02607327dfc4fa2bf32"
+        },
+        {
+          "file": "HGJGT.otf",
+          "sha256": "5afa75ee9c67f4d53e8181fa484332aebfc2af0273e1fe1bd4db8dd4dd72327f"
+        },
+        {
+          "file": "HMEHL.otf",
+          "sha256": "934139053f6630c2b71261e3be931a62f188dd440e3988611cf9be3f7a74d8c6"
+        },
+        {
+          "file": "HMEPO.otf",
+          "sha256": "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9"
+        },
+        {
+          "file": "HMETR.otf",
+          "sha256": "2c2e268ca79296dc3545b07ebfc4f084d9fa2e95fefd33ff64317b054895fd54"
+        },
+        {
+          "file": "HMKMG.otf",
+          "sha256": "c6aa2c74e35f13867fc88a35f0812a7972cb2bd90c9bf1d7bdd917a145838455"
+        },
+        {
+          "file": "HMKSM.otf",
+          "sha256": "54bd19dfa7ff3c37d7184394263ab683c32953dd2e24cdc8c2bb0d6c714e9ae3"
+        },
+        {
+          "file": "SPMJ.otf",
+          "sha256": "bb971d01e852991e2971677c54072d34583f5e8025fdfa09bc47d48393aade90"
+        },
+        {
+          "file": "SPSMJ.otf",
+          "sha256": "c41deae5ce6fbfa00dede0973d8536d627b39e03ffbea837512f5d0c7cb85d5a"
+        },
+        {
+          "file": "TEGGTEN.otf",
+          "sha256": "7013e593050609fb9d3b83edb5459a32ca16ea8b476c16b8fe27e0229ab09633"
+        },
+        {
+          "file": "TESEMEN.otf",
+          "sha256": "1dade78c323bae772e415e14ae8b19a6d3b8a669b30915c0e9555c0520309db6"
+        },
+        {
+          "file": "TESMJEN.otf",
+          "sha256": "0898ea00d6302450fb4a729d3d77a9f837260b1fed0ae928d534422d3d233019"
+        },
+        {
+          "file": "TETGTEN.otf",
+          "sha256": "0ab5aa81522ffc98b8fac1b3b25da5cb9bef63877660e3ec463c5e129d723eed"
+        },
+        {
+          "file": "MG.TTF",
+          "sha256": "7a91c5c5bca026d7a8c4889622e9693ab95faa85794875b3b6c9d4d4a8377ffd"
+        },
+        {
+          "file": "HYHWPEQ.TTF",
+          "sha256": "a3a3cd992a89ac38e7707b58143ebdb1da9511d3c462f019cda7f92c30467807"
+        }
+      ],
+      "environment_sha256": "57cbf649519bf842ff0550247c5b13a22cab8ecb9e844464997c9c93cf9593ad",
+      "devel_tsv": "devel.tsv",
+      "candidate_tsv": "candidate.tsv",
+      "overlay": "overlay-211.png",
+      "review": "review-211.png",
+      "evidence": "agri-wasm/p211/fixed-devel-floor.json"
+    }
+  ],
+  "increases": [
+    {
+      "key": "agri-vocational",
+      "document_id": "1ee41a26e439ec23",
+      "backend": "native",
+      "page": 84,
+      "official": "99.82",
+      "candidate": "100.00"
+    },
+    {
+      "key": "agri-vocational",
+      "document_id": "1ee41a26e439ec23",
+      "backend": "native",
+      "page": 312,
+      "official": "99.79",
+      "candidate": "100.00"
+    },
+    {
+      "key": "agri-vocational",
+      "document_id": "1ee41a26e439ec23",
+      "backend": "wasm",
+      "page": 84,
+      "official": "99.82",
+      "candidate": "100.00"
+    },
+    {
+      "key": "agri-vocational",
+      "document_id": "1ee41a26e439ec23",
+      "backend": "wasm",
+      "page": 312,
+      "official": "99.79",
+      "candidate": "100.00"
+    }
+  ],
+  "datasets_detail": [
+    {
+      "key": "yeongwol",
+      "document_id": "0b7e7d0538284271",
+      "backend": "native",
+      "pages": 4,
+      "minimum": "100.00",
+      "below_official": 0,
+      "above_official": 0,
+      "raw_below_90": 0,
+      "tsv": "tables/native/yeongwol.tsv",
+      "tsv_sha256": "4475a64f14dc6abd397b9c38d09fd626931074cd6cd12472af9ac2c101c929a1"
+    },
+    {
+      "key": "yeongwol",
+      "document_id": "0b7e7d0538284271",
+      "backend": "wasm",
+      "pages": 4,
+      "minimum": "100.00",
+      "below_official": 0,
+      "above_official": 0,
+      "raw_below_90": 0,
+      "tsv": "tables/wasm/yeongwol.tsv",
+      "tsv_sha256": "4475a64f14dc6abd397b9c38d09fd626931074cd6cd12472af9ac2c101c929a1"
+    },
+    {
+      "key": "seo-body-list-typed",
+      "document_id": "2b43ec3782a748e1",
+      "backend": "native",
+      "pages": 1,
+      "minimum": "100.00",
+      "below_official": 0,
+      "above_official": 0,
+      "raw_below_90": 0,
+      "tsv": "tables/native/seo-body-list-typed.tsv",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    },
+    {
+      "key": "seo-body-list-typed",
+      "document_id": "2b43ec3782a748e1",
+      "backend": "wasm",
+      "pages": 1,
+      "minimum": "100.00",
+      "below_official": 0,
+      "above_official": 0,
+      "raw_below_90": 0,
+      "tsv": "tables/wasm/seo-body-list-typed.tsv",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    },
+    {
+      "key": "handbook-hwp",
+      "document_id": "2fb2575d58042dcf",
+      "backend": "native",
+      "pages": 383,
+      "minimum": "99.97",
+      "below_official": 0,
+      "above_official": 0,
+      "raw_below_90": 0,
+      "tsv": "tables/native/handbook-hwp.tsv",
+      "tsv_sha256": "261cbaa3c053a992e7058701416c4b38fb504bef61e8df22e44e5c5e7fb9a590"
+    },
+    {
+      "key": "handbook-hwp",
+      "document_id": "2fb2575d58042dcf",
+      "backend": "wasm",
+      "pages": 383,
+      "minimum": "99.96",
+      "below_official": 0,
+      "above_official": 0,
+      "raw_below_90": 0,
+      "tsv": "tables/wasm/handbook-hwp.tsv",
+      "tsv_sha256": "42d98e13b63b2cdaa6b49f2b313e53fd2b281214a5b4b46caeabc92ab186b97a"
+    },
+    {
+      "key": "seo-helvetica-styles",
+      "document_id": "4314830495cfde87",
+      "backend": "native",
+      "pages": 1,
+      "minimum": "100.00",
+      "below_official": 0,
+      "above_official": 0,
+      "raw_below_90": 0,
+      "tsv": "tables/native/seo-helvetica-styles.tsv",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    },
+    {
+      "key": "seo-helvetica-styles",
+      "document_id": "4314830495cfde87",
+      "backend": "wasm",
+      "pages": 1,
+      "minimum": "100.00",
+      "below_official": 0,
+      "above_official": 0,
+      "raw_below_90": 0,
+      "tsv": "tables/wasm/seo-helvetica-styles.tsv",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    },
+    {
+      "key": "sample16-hwpx",
+      "document_id": "43c0a207f6daa0bb",
+      "backend": "native",
+      "pages": 64,
+      "minimum": "99.43",
+      "below_official": 0,
+      "above_official": 0,
+      "raw_below_90": 0,
+      "tsv": "tables/native/sample16-hwpx.tsv",
+      "tsv_sha256": "5a7cd135a78fd4c490a8e225b8d07b56fccad537baf4db9f0f18ecb69751f7d5"
+    },
+    {
+      "key": "sample16-hwpx",
+      "document_id": "43c0a207f6daa0bb",
+      "backend": "wasm",
+      "pages": 64,
+      "minimum": "99.97",
+      "below_official": 0,
+      "above_official": 0,
+      "raw_below_90": 0,
+      "tsv": "tables/wasm/sample16-hwpx.tsv",
+      "tsv_sha256": "355bd7db77b7b2cf65bd32d526a8b8676d41ce63233a127b072ce8c5c06cae39"
+    },
+    {
+      "key": "sample16-hwp2022",
+      "document_id": "4bac5a5d1702df5f",
+      "backend": "native",
+      "pages": 64,
+      "minimum": "99.44",
+      "below_official": 0,
+      "above_official": 0,
+      "raw_below_90": 0,
+      "tsv": "tables/native/sample16-hwp2022.tsv",
+      "tsv_sha256": "48900dbeba3e1970b02b74d28dcc79800337545d588cbafeaaa847a850c854dc"
+    },
+    {
+      "key": "sample16-hwp2022",
+      "document_id": "4bac5a5d1702df5f",
+      "backend": "wasm",
+      "pages": 64,
+      "minimum": "99.97",
+      "below_official": 0,
+      "above_official": 0,
+      "raw_below_90": 0,
+      "tsv": "tables/wasm/sample16-hwp2022.tsv",
+      "tsv_sha256": "2fde839d6e31df3b962909d373a8119dfe06e582f3d5e8f771060a809b653360"
+    },
+    {
+      "key": "seo-re-03-latin",
+      "document_id": "52ee61fe7201e36b",
+      "backend": "native",
+      "pages": 1,
+      "minimum": "100.00",
+      "below_official": 0,
+      "above_official": 0,
+      "raw_below_90": 0,
+      "tsv": "tables/native/seo-re-03-latin.tsv",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    },
+    {
+      "key": "seo-re-03-latin",
+      "document_id": "52ee61fe7201e36b",
+      "backend": "wasm",
+      "pages": 1,
+      "minimum": "100.00",
+      "below_official": 0,
+      "above_official": 0,
+      "raw_below_90": 0,
+      "tsv": "tables/wasm/seo-re-03-latin.tsv",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    },
+    {
+      "key": "angle-narrow",
+      "document_id": "59f6ab1155623bda",
+      "backend": "native",
+      "pages": 1,
+      "minimum": "100.00",
+      "below_official": 0,
+      "above_official": 0,
+      "raw_below_90": 0,
+      "tsv": "tables/native/angle-narrow.tsv",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    },
+    {
+      "key": "angle-narrow",
+      "document_id": "59f6ab1155623bda",
+      "backend": "wasm",
+      "pages": 1,
+      "minimum": "100.00",
+      "below_official": 0,
+      "above_official": 0,
+      "raw_below_90": 0,
+      "tsv": "tables/wasm/angle-narrow.tsv",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    },
+    {
+      "key": "outline",
+      "document_id": "69bcf084e2ae31a5",
+      "backend": "native",
+      "pages": 9,
+      "minimum": "100.00",
+      "below_official": 0,
+      "above_official": 0,
+      "raw_below_90": 0,
+      "tsv": "tables/native/outline.tsv",
+      "tsv_sha256": "46ca210065f8f67bc6a79bfc1aeca1b1d36505f9c8749da7c93ff198a3c40675"
+    },
+    {
+      "key": "outline",
+      "document_id": "69bcf084e2ae31a5",
+      "backend": "wasm",
+      "pages": 9,
+      "minimum": "100.00",
+      "below_official": 0,
+      "above_official": 0,
+      "raw_below_90": 0,
+      "tsv": "tables/wasm/outline.tsv",
+      "tsv_sha256": "46ca210065f8f67bc6a79bfc1aeca1b1d36505f9c8749da7c93ff198a3c40675"
+    },
+    {
+      "key": "issue8040-insert",
+      "document_id": "71f98206e45c354a",
+      "backend": "native",
+      "pages": 4,
+      "minimum": "99.99",
+      "below_official": 0,
+      "above_official": 0,
+      "raw_below_90": 0,
+      "tsv": "tables/native/issue8040-insert.tsv",
+      "tsv_sha256": "f570344a6869ef9e8380bc15e0ea6093f077b913079cf9d5a2d7c610b8fade08"
+    },
+    {
+      "key": "issue8040-insert",
+      "document_id": "71f98206e45c354a",
+      "backend": "wasm",
+      "pages": 4,
+      "minimum": "99.79",
+      "below_official": 0,
+      "above_official": 0,
+      "raw_below_90": 0,
+      "tsv": "tables/wasm/issue8040-insert.tsv",
+      "tsv_sha256": "bea123a423b4e4d3d04fc071cb9c776240ed298ed16033187bd90a9c06a54481"
+    },
+    {
+      "key": "nested",
+      "document_id": "c0f945d2f6e0e778",
+      "backend": "native",
+      "pages": 17,
+      "minimum": "98.27",
+      "below_official": 0,
+      "above_official": 0,
+      "raw_below_90": 0,
+      "tsv": "tables/native/nested.tsv",
+      "tsv_sha256": "0d87f047ad8d039e01802fae3318fa74c45ee488a9d113d8f106d7f1f86f76e7"
+    },
+    {
+      "key": "nested",
+      "document_id": "c0f945d2f6e0e778",
+      "backend": "wasm",
+      "pages": 17,
+      "minimum": "98.27",
+      "below_official": 0,
+      "above_official": 0,
+      "raw_below_90": 0,
+      "tsv": "tables/wasm/nested.tsv",
+      "tsv_sha256": "713bc312351fe75bfffb9f83b3d102bdfb2ce188552984eba0c9c504596946f2"
+    },
+    {
+      "key": "sample16-hwp2024",
+      "document_id": "7df4af8174abd82a",
+      "backend": "native",
+      "pages": 64,
+      "minimum": "99.43",
+      "below_official": 0,
+      "above_official": 0,
+      "raw_below_90": 0,
+      "tsv": "tables/native/sample16-hwp2024.tsv",
+      "tsv_sha256": "5a7cd135a78fd4c490a8e225b8d07b56fccad537baf4db9f0f18ecb69751f7d5"
+    },
+    {
+      "key": "sample16-hwp2024",
+      "document_id": "7df4af8174abd82a",
+      "backend": "wasm",
+      "pages": 64,
+      "minimum": "99.97",
+      "below_official": 0,
+      "above_official": 0,
+      "raw_below_90": 0,
+      "tsv": "tables/wasm/sample16-hwp2024.tsv",
+      "tsv_sha256": "355bd7db77b7b2cf65bd32d526a8b8676d41ce63233a127b072ce8c5c06cae39"
+    },
+    {
+      "key": "handbook-hwpx",
+      "document_id": "941fe0c3549c0017",
+      "backend": "native",
+      "pages": 383,
+      "minimum": "99.97",
+      "below_official": 0,
+      "above_official": 0,
+      "raw_below_90": 0,
+      "tsv": "tables/native/handbook-hwpx.tsv",
+      "tsv_sha256": "261cbaa3c053a992e7058701416c4b38fb504bef61e8df22e44e5c5e7fb9a590"
+    },
+    {
+      "key": "handbook-hwpx",
+      "document_id": "941fe0c3549c0017",
+      "backend": "wasm",
+      "pages": 383,
+      "minimum": "99.96",
+      "below_official": 0,
+      "above_official": 0,
+      "raw_below_90": 0,
+      "tsv": "tables/wasm/handbook-hwpx.tsv",
+      "tsv_sha256": "42d98e13b63b2cdaa6b49f2b313e53fd2b281214a5b4b46caeabc92ab186b97a"
+    },
+    {
+      "key": "issue7905",
+      "document_id": "7b7e89b07699ce2e",
+      "backend": "native",
+      "pages": 6,
+      "minimum": "98.81",
+      "below_official": 0,
+      "above_official": 0,
+      "raw_below_90": 0,
+      "tsv": "tables/native/issue7905.tsv",
+      "tsv_sha256": "32e1e7f605fa477145174cd03d014e4b4d10db65130ef0404f7337a643d8cdd0"
+    },
+    {
+      "key": "issue7905",
+      "document_id": "7b7e89b07699ce2e",
+      "backend": "wasm",
+      "pages": 6,
+      "minimum": "98.82",
+      "below_official": 0,
+      "above_official": 0,
+      "raw_below_90": 0,
+      "tsv": "tables/wasm/issue7905.tsv",
+      "tsv_sha256": "97a0b2dee69a002f9f747d368e3862c2e035ad7da763b85e9d834b41c2bd07e7"
+    },
+    {
+      "key": "sample10",
+      "document_id": "b1a9055c4c7e6f09",
+      "backend": "native",
+      "pages": 763,
+      "minimum": "99.57",
+      "below_official": 0,
+      "above_official": 0,
+      "raw_below_90": 0,
+      "tsv": "tables/native/sample10.tsv",
+      "tsv_sha256": "24a4c3bc3368f412242846a5523b7d733c95be9a9f92bf30643388ac27290e2f"
+    },
+    {
+      "key": "sample10",
+      "document_id": "b1a9055c4c7e6f09",
+      "backend": "wasm",
+      "pages": 763,
+      "minimum": "99.57",
+      "below_official": 0,
+      "above_official": 0,
+      "raw_below_90": 0,
+      "tsv": "tables/wasm/sample10.tsv",
+      "tsv_sha256": "4e519b6639b1e7483ac1682c4be6b44030dbb7896e487eb98a22a55136c9e081"
+    },
+    {
+      "key": "issue8040-insert-delete",
+      "document_id": "ccd0cd0b7e76fe2f",
+      "backend": "native",
+      "pages": 4,
+      "minimum": "99.99",
+      "below_official": 0,
+      "above_official": 0,
+      "raw_below_90": 0,
+      "tsv": "tables/native/issue8040-insert-delete.tsv",
+      "tsv_sha256": "f570344a6869ef9e8380bc15e0ea6093f077b913079cf9d5a2d7c610b8fade08"
+    },
+    {
+      "key": "issue8040-insert-delete",
+      "document_id": "ccd0cd0b7e76fe2f",
+      "backend": "wasm",
+      "pages": 4,
+      "minimum": "99.79",
+      "below_official": 0,
+      "above_official": 0,
+      "raw_below_90": 0,
+      "tsv": "tables/wasm/issue8040-insert-delete.tsv",
+      "tsv_sha256": "bea123a423b4e4d3d04fc071cb9c776240ed298ed16033187bd90a9c06a54481"
+    },
+    {
+      "key": "seo-pic-crop-01",
+      "document_id": "cdacd874b6e6ac66",
+      "backend": "native",
+      "pages": 1,
+      "minimum": "100.00",
+      "below_official": 0,
+      "above_official": 0,
+      "raw_below_90": 0,
+      "tsv": "tables/native/seo-pic-crop-01.tsv",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    },
+    {
+      "key": "seo-pic-crop-01",
+      "document_id": "cdacd874b6e6ac66",
+      "backend": "wasm",
+      "pages": 1,
+      "minimum": "100.00",
+      "below_official": 0,
+      "above_official": 0,
+      "raw_below_90": 0,
+      "tsv": "tables/wasm/seo-pic-crop-01.tsv",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    },
+    {
+      "key": "seo-shape-group-02",
+      "document_id": "d03a9dde3d5dc7ac",
+      "backend": "native",
+      "pages": 1,
+      "minimum": "100.00",
+      "below_official": 0,
+      "above_official": 0,
+      "raw_below_90": 0,
+      "tsv": "tables/native/seo-shape-group-02.tsv",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    },
+    {
+      "key": "seo-shape-group-02",
+      "document_id": "d03a9dde3d5dc7ac",
+      "backend": "wasm",
+      "pages": 1,
+      "minimum": "100.00",
+      "below_official": 0,
+      "above_official": 0,
+      "raw_below_90": 0,
+      "tsv": "tables/wasm/seo-shape-group-02.tsv",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    },
+    {
+      "key": "chemical",
+      "document_id": "b6541b8c57c46090",
+      "backend": "native",
+      "pages": 103,
+      "minimum": "99.65",
+      "below_official": 0,
+      "above_official": 0,
+      "raw_below_90": 0,
+      "tsv": "tables/native/chemical.tsv",
+      "tsv_sha256": "c7bfd6d6633f1fc50c5e2d4b0ceb16437418665bc02ad4efbe6577b3d35c9851"
+    },
+    {
+      "key": "chemical",
+      "document_id": "b6541b8c57c46090",
+      "backend": "wasm",
+      "pages": 103,
+      "minimum": "99.65",
+      "below_official": 0,
+      "above_official": 0,
+      "raw_below_90": 0,
+      "tsv": "tables/wasm/chemical.tsv",
+      "tsv_sha256": "c1216111701f1353d02cfb4cbbca746114c1d1e43d2acee9944b777fb3123d21"
+    },
+    {
+      "key": "spec13",
+      "document_id": "3298ed895b9a645c",
+      "backend": "native",
+      "pages": 71,
+      "minimum": "99.92",
+      "below_official": 0,
+      "above_official": 0,
+      "raw_below_90": 0,
+      "tsv": "tables/native/spec13.tsv",
+      "tsv_sha256": "8872491efcc58b013f7647fcabdf0c9be12fdf14677b74410227ab3c4cdb477e"
+    },
+    {
+      "key": "spec13",
+      "document_id": "3298ed895b9a645c",
+      "backend": "wasm",
+      "pages": 71,
+      "minimum": "99.92",
+      "below_official": 0,
+      "above_official": 0,
+      "raw_below_90": 0,
+      "tsv": "tables/wasm/spec13.tsv",
+      "tsv_sha256": "8872491efcc58b013f7647fcabdf0c9be12fdf14677b74410227ab3c4cdb477e"
+    },
+    {
+      "key": "outline-demo",
+      "document_id": "6456507d769ec90b",
+      "backend": "native",
+      "pages": 3,
+      "minimum": "100.00",
+      "below_official": 0,
+      "above_official": 0,
+      "raw_below_90": 0,
+      "tsv": "tables/native/outline-demo.tsv",
+      "tsv_sha256": "371cf5ea8358d027c470b21e0b8714a382cc0234194d53e1de889f530e9f09af"
+    },
+    {
+      "key": "outline-demo",
+      "document_id": "6456507d769ec90b",
+      "backend": "wasm",
+      "pages": 3,
+      "minimum": "100.00",
+      "below_official": 0,
+      "above_official": 0,
+      "raw_below_90": 0,
+      "tsv": "tables/wasm/outline-demo.tsv",
+      "tsv_sha256": "371cf5ea8358d027c470b21e0b8714a382cc0234194d53e1de889f530e9f09af"
+    },
+    {
+      "key": "decree",
+      "document_id": "61c6ae96913006c5",
+      "backend": "native",
+      "pages": 74,
+      "minimum": "99.98",
+      "below_official": 0,
+      "above_official": 0,
+      "raw_below_90": 0,
+      "tsv": "tables/native/decree.tsv",
+      "tsv_sha256": "71762c0b40f0cb54b8b352b2c6865fbe64bc9c3a3d1f8e469f6e33541bdf2ed5"
+    },
+    {
+      "key": "decree",
+      "document_id": "61c6ae96913006c5",
+      "backend": "wasm",
+      "pages": 74,
+      "minimum": "99.98",
+      "below_official": 0,
+      "above_official": 0,
+      "raw_below_90": 0,
+      "tsv": "tables/wasm/decree.tsv",
+      "tsv_sha256": "71762c0b40f0cb54b8b352b2c6865fbe64bc9c3a3d1f8e469f6e33541bdf2ed5"
+    },
+    {
+      "key": "outline-minimal",
+      "document_id": "12ba0f8dcb5ba0f5",
+      "backend": "native",
+      "pages": 1,
+      "minimum": "100.00",
+      "below_official": 0,
+      "above_official": 0,
+      "raw_below_90": 0,
+      "tsv": "tables/native/outline-minimal.tsv",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    },
+    {
+      "key": "outline-minimal",
+      "document_id": "12ba0f8dcb5ba0f5",
+      "backend": "wasm",
+      "pages": 1,
+      "minimum": "100.00",
+      "below_official": 0,
+      "above_official": 0,
+      "raw_below_90": 0,
+      "tsv": "tables/wasm/outline-minimal.tsv",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    },
+    {
+      "key": "agri-vocational",
+      "document_id": "1ee41a26e439ec23",
+      "backend": "native",
+      "pages": 609,
+      "minimum": "99.28",
+      "below_official": 0,
+      "above_official": 2,
+      "raw_below_90": 0,
+      "tsv": "tables/native/agri-vocational.tsv",
+      "tsv_sha256": "7bea9818e4d8f4cc278a967b49449c63cabd19c2ed7df54d1e7b770bcb53977e"
+    },
+    {
+      "key": "agri-vocational",
+      "document_id": "1ee41a26e439ec23",
+      "backend": "wasm",
+      "pages": 609,
+      "minimum": "99.29",
+      "below_official": 1,
+      "above_official": 2,
+      "raw_below_90": 0,
+      "tsv": "tables/wasm/agri-vocational.tsv",
+      "tsv_sha256": "5c78acbb5f23cb33e063e1e7c7c417c7d1842a99208c7579b63b2f7176ef8b13"
+    }
+  ],
+  "official_baseline": {
+    "path": "mydocs/pr/assets/visual-protected-baseline/final.tsv",
+    "sha256": "e9996c777f1d21726fa80a527968aa73d630ed4dcf877f034e9193463ec1d9e2"
+  }
+}

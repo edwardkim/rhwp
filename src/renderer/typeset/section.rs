@@ -685,6 +685,22 @@ impl TypesetEngine {
                 paragraphs
                     .get(para_idx + 1)
                     .and_then(crate::renderer::float_placement::stored_line_lane_probe),
+                para_idx
+                    .checked_sub(1)
+                    .and_then(|prev| paragraphs.get(prev))
+                    .filter(|prev| {
+                        !prev.stored_text_partition_is_dirty() && !prev.cell_format_vpos_dirty
+                    })
+                    .and_then(|prev| prev.line_segs.last())
+                    .filter(|line| {
+                        line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY
+                            == 0
+                    })
+                    .map(|line| {
+                        line.vertical_pos
+                            .saturating_add(line.line_height)
+                            .saturating_add(line.line_spacing)
+                    }),
             );
             if std::env::var("RHWP_FLOW_DBG").is_ok() {
                 eprintln!(

@@ -813,6 +813,7 @@ impl LayoutEngine {
             paragraph_y: y,
             alignment: style.alignment,
             dpi: self.dpi,
+            page_number: self.current_page_number.get(),
         };
         let mut plan =
             crate::renderer::inline_flow::plan(para, para_index, styles, &measured, &frame, &[])?;
@@ -887,11 +888,17 @@ impl LayoutEngine {
                 let h_offset =
                     hwpunit_to_px(signed_hwpunit(table.common.horizontal_offset), self.dpi);
                 let slack = (frame.width - width).max(0.0);
-                Some(match table.common.horz_align {
-                    HorzAlign::Left | HorzAlign::Inside => frame.x + h_offset,
-                    HorzAlign::Center => frame.x + slack / 2.0 + h_offset,
-                    HorzAlign::Right | HorzAlign::Outside => frame.x + slack - h_offset,
-                })
+                Some(
+                    match table
+                        .common
+                        .horz_align
+                        .on_page(self.current_page_number.get())
+                    {
+                        HorzAlign::Left | HorzAlign::Inside => frame.x + h_offset,
+                        HorzAlign::Center => frame.x + slack / 2.0 + h_offset,
+                        HorzAlign::Right | HorzAlign::Outside => frame.x + slack - h_offset,
+                    },
+                )
             }
             HorzRelTo::Column | HorzRelTo::Para => None,
         };

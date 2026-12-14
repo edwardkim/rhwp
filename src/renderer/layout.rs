@@ -2005,7 +2005,11 @@ fn preceding_topbottom_band_height_px(para: &Paragraph, control_index: usize, dp
 
 /// [#6133] `control_index` 앞에 놓인 비-TAC 자리차지(TopAndBottom, vert=문단) 개체의
 /// 양수 세로 오프셋이 host 글줄 높이 이상인가.
-fn host_line_fits_above_offset_float(para: &Paragraph, control_index: usize, dpi: f64) -> bool {
+pub(super) fn host_line_fits_above_offset_float(
+    para: &Paragraph,
+    control_index: usize,
+    dpi: f64,
+) -> bool {
     let Some(line_height) = para
         .line_segs
         .iter()
@@ -2045,6 +2049,10 @@ fn para_is_empty_topbottom_table_anchor(para: &Paragraph) -> bool {
 /// 수 없어 하위 노드까지 건너뛴다.
 fn painted_flow_text_bottom(node: &RenderNode) -> Option<f64> {
     fn walk(node: &RenderNode, out: &mut f64) {
+        // 빈 줄의 캐럿 상자는 줄간격대로 전진하지만, 표를 피하게 할 잉크는 없다.
+        if node.is_empty_text_carrier() {
+            return;
+        }
         match &node.node_type {
             RenderNodeType::Image(_)
             | RenderNodeType::Rectangle(_)
@@ -3775,6 +3783,7 @@ pub(crate) fn stored_page_square_preserves_source_origin(
         paragraph_y: layout.body_area.y,
         alignment: crate::model::style::Alignment::Left,
         dpi,
+        page_number: 0,
     };
     let body_top = px_to_hwpunit(layout.body_area.y, dpi);
     let mut previous = first_seg.vertical_pos;
@@ -4340,8 +4349,9 @@ pub(crate) use text_measurement::{
     estimate_text_width_exact, estimate_text_width_unrounded,
     estimate_text_width_unrounded_with_storage, extract_tab_leaders_with_extended,
     find_next_tab_stop, hancom_regenerated_space_width, has_hft_bold_tracking, is_cjk_char,
-    is_halfwidth_cjk_quote, kopub_declared_space_em, kopub_space_advance_em, line_break_text_width,
-    resolved_letter_spacing, resolved_to_text_style, split_into_clusters,
+    is_halfwidth_cjk_quote, is_ideographic_variation_pair, is_ideographic_variation_selector,
+    is_orphan_ideographic_variation_selector, kopub_declared_space_em, kopub_space_advance_em,
+    line_break_text_width, resolved_letter_spacing, resolved_to_text_style, split_into_clusters,
     trace_char_width_decisions, try_resolved_to_text_style, verified_source_projection_face,
     verified_source_projection_text, verified_source_projection_text_with_fallback,
     CharWidthDecision,
@@ -8420,6 +8430,7 @@ impl LayoutEngine {
             paragraph_y: col_area.y,
             alignment: crate::model::style::Alignment::Left,
             dpi: self.dpi,
+            page_number: self.current_page_number.get(),
         };
         let (top, _) = frame.page_anchored_topbottom_table_band(table)?;
         let line = control_line_seg_index(para, control_index)
@@ -8818,6 +8829,7 @@ impl LayoutEngine {
                                     paragraph_y: col_area.y,
                                     alignment: crate::model::style::Alignment::Left,
                                     dpi: self.dpi,
+                                    page_number: self.current_page_number.get(),
                                 };
                                 frame
                                     .stored_topbottom_host_line_origin(para)
@@ -14162,7 +14174,7 @@ impl LayoutEngine {
                 let om_l = para_relative_left_aligned_outer_margin_left_hu(t)
                     .map(|hu| hwpunit_to_px(hu, self.dpi))
                     .unwrap_or(0.0);
-                let x = match t.common.horz_align {
+                let x = match t.common.horz_align.on_page(self.current_page_number.get()) {
                     crate::model::shape::HorzAlign::Right
                     | crate::model::shape::HorzAlign::Outside => area_x + (area_w - tbl_w).max(0.0),
                     crate::model::shape::HorzAlign::Center => {
@@ -14552,6 +14564,15 @@ impl LayoutEngine {
                         // outMargin.top 이 빈 host 상단에 안 실린다. 같은
                         // 문서 HWP 는 y 가 3.8px 아래(283HU)다. 모든 T&B
                         // 빈 host 에 더하면 #1133 연속 표 간격이 줄어든다.
+                        if crate::renderer::float_placement::offset_float_before_inline_line_hu(
+                            para,
+                            paragraphs.get(para_index + 1),
+                            self.dpi,
+                        )
+                        .is_some()
+                        {
+                            return hwpunit_to_px(t.outer_margin_top as i32, self.dpi);
+                        }
                         original_hwpx_column_rowbreak_equal_outer_margin_hu(
                             !self.profile.get().hwp5_stored_pagination_layout(),
                             t,
@@ -16354,6 +16375,19 @@ impl LayoutEngine {
                 .saturating_sub(table.outer_margin_top as i32);
             (delta_hu > 0).then(|| hwpunit_to_px(delta_hu as i32, self.dpi))
         });
+        if is_current_tac {
+            if let Some(start) = para_start_y.get(&para_index) {
+                if let Some(distance) = paragraphs.get(para_index).and_then(|para| {
+                    crate::renderer::float_placement::offset_float_before_inline_line_hu(
+                        para,
+                        paragraphs.get(para_index + 1),
+                        self.dpi,
+                    )
+                }) {
+                    y_offset = y_offset.max(start + hwpunit_to_px(distance, self.dpi));
+                }
+            }
+        }
         // 머리 표 아래에 저장된 host 줄의 글자처럼 취급한 표는 조판과 같은 저장 줄 위끝에서 시작한다.
         // 앞 표의 pen 은 표의 바깥 아래 여백을 지나지 않는다.
         if is_current_tac
@@ -17855,9 +17889,15 @@ impl LayoutEngine {
                             .filter(|c| matches!(c, Control::Table(t) if t.common.treat_as_char))
                             .count()
                             == 1;
-                        if single_tac && std::ptr::eq(seg, &para.line_segs[0]) {
+                        let seg_line =
+                            control_line_seg_index(para, control_index).filter(|&line| {
+                                para.line_segs
+                                    .get(line)
+                                    .is_some_and(|table_line| std::ptr::eq(table_line, seg))
+                            });
+                        if let Some(table_line) = seg_line.filter(|_| single_tac) {
                             if let Some(tail) =
-                                crate::renderer::tac_host_control_only_tail_hu(para, 0)
+                                crate::renderer::tac_host_control_only_tail_hu(para, table_line)
                             {
                                 y_offset += hwpunit_to_px(tail, self.dpi);
                             }

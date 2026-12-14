@@ -1004,7 +1004,10 @@ pub(super) fn prepare(
                     // 이미 다른 축이 확립된 경우는 원본 영점으로 덮어쓰지 않는다.
                     || (page.stored_zero_column_origin
                         && page.vpos_page_base.or(page.vpos_lazy_base).is_none_or(|base| base == 0)
-                        && para.source_line_seg_vertical_pos.is_none());
+                        && para.source_line_seg_vertical_pos.is_none()
+                        // 앞 저장 줄보다 위로 되감기면 영점만으로 같은 단임을 입증할 수 없다.
+                        // 일반 TAC 경로에서 문단 위 간격과 쪽 경계(#3837)를 함께 판정한다.
+                        && !crate::renderer::typeset::stored_tac_vpos_rewinds(previous_para, para));
                 // 앞 저장 글줄의 후행 간격은 표의 진입 밴드다. 수용 커서가
                 // 그 글줄의 내용 끝에 있으면 같은 좌표축에서 표 원점까지 연결한다.
                 let inherited_origin = previous_para.and_then(|previous| {

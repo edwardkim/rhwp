@@ -856,10 +856,18 @@ impl TypesetEngine {
                                             + h
                                             + mb
                                     });
+                                // 음수 오프셋으로 문단 위끝 위에 걸친 몫은 흐름을 밀지 않는다
+                                // (빈 host 위에 통째로 올라간 머리 배너는 0 — 다음 문단 저장 vpos 가
+                                // host 줄 바로 뒤다, `topbottom_picture_overhang_above_para_px`).
+                                let overhang =
+                                    crate::renderer::float_placement::topbottom_picture_overhang_above_para_px(
+                                        &pic.common,
+                                        self.dpi,
+                                    );
                                 // 호스트 글줄은 이미 current_height에 들어 있다. 문단
                                 // 앵커에서 계산한 실제 끝까지 남은 띠만 예약한다.
                                 let advance = source_end.or(band_end_above_line).map_or(
-                                    (h + mb - absorbed_host_line).max(0.0) + host_line,
+                                    (h + mb - overhang - absorbed_host_line).max(0.0) + host_line,
                                     |end| (end - st.current_height).max(0.0),
                                 );
                                 Some((h, advance, hl, hr))

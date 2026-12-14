@@ -1,4 +1,35 @@
 // 같은 layout 모듈에서 개체 소유와 최종 표시 원점을 처리한다.
+
+/// 같은 쪽에 그린 첫 저장 줄의 위끝. 문단 원점에는 표를 배치할 때 소비한
+/// 문단 앞 간격(#7203)이 없을 수 있다. 첫 줄을 혼자 차지한 표의 확정 좌표에서
+/// 바깥 위 여백만 되짚어 후속 그림의 저장 줄 차이(#8441)를 적용한다.
+fn placed_first_tac_table_line_y(
+    tree: &PageLayoutContext,
+    para: &Paragraph,
+    section_index: usize,
+    para_index: usize,
+    picture_index: usize,
+    dpi: f64,
+) -> Option<f64> {
+    let (ci, control) = para
+        .controls
+        .iter()
+        .take(picture_index)
+        .enumerate()
+        .find(|(_, control)| control.is_treat_as_char_object())?;
+    let Control::Table(table) = control else {
+        return None;
+    };
+    if table.caption.is_some() {
+        return None;
+    }
+    let (0, _) = crate::renderer::composer::stored_owned_tac_line(para, ci)? else {
+        return None;
+    };
+    let (_, top) = tree.get_inline_shape_position(section_index, para_index, ci, None)?;
+    Some(top - hwpunit_to_px(i32::from(table.outer_margin_top), dpi))
+}
+
 impl LayoutEngine {
     /// Shape PageItem 레이아웃 (layout_column_item에서 분리)
     #[allow(clippy::too_many_arguments)]
@@ -81,9 +112,20 @@ impl LayoutEngine {
                     && matches!(para.controls.get(control_index),
                         Some(Control::Picture(picture)) if picture.common.treat_as_char)
             })
-            .and_then(|para| stored_tac_picture_line_offset_hu(para, control_index))
-            .zip(para_start_y.get(&para_index).copied())
-            .map(|(offset, origin)| origin + hwpunit_to_px(offset, self.dpi));
+            .and_then(|para| {
+                let offset = stored_tac_picture_line_offset_hu(para, control_index)?;
+                let origin = *para_start_y.get(&para_index)?;
+                let first_line_y = placed_first_tac_table_line_y(
+                    tree,
+                    para,
+                    page_content.section_index,
+                    para_index,
+                    control_index,
+                    self.dpi,
+                )
+                .unwrap_or(origin);
+                Some(first_line_y + hwpunit_to_px(offset, self.dpi))
+            });
         if has_prior_non_picture_tac && current_is_tac {
             // 현재 개체와 선행 Table/Shape가 모두 TAC인 경우에만 진행된 흐름을 쓴다.
             // 떠 있는 후속 개체는 이 흐름을 소비하지 않는다. 문단 원점을 뒤 줄 끝으로
@@ -558,7 +600,7 @@ impl LayoutEngine {
                                 let pic_width_px = hwpunit_to_px(pic_width_hu, self.dpi);
                                 let h_offset_px =
                                     hwpunit_to_px(pic.common.horizontal_offset as i32, self.dpi);
-                                let pic_emit_x = match pic.common.horz_align {
+                                let pic_emit_x = match pic.common.horz_align.on_page(self.current_page_number.get()) {
                                     crate::model::shape::HorzAlign::Left
                                     | crate::model::shape::HorzAlign::Inside => {
                                         col_area.x + h_offset_px

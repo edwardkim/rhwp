@@ -5,8 +5,8 @@
 //! - **콤보 차트** (bar + line) 및 **이중 Y축** 지원
 
 use super::{
-    AxisPos, BarGrouping, LegendPos, OfPieInfo, OfPieType, OoxmlAxis, OoxmlChart, OoxmlChartType,
-    OoxmlSeries, SeriesMarker, TickMark, View3D,
+    AxisKind, AxisPos, BarGrouping, LegendPos, OfPieInfo, OfPieType, OoxmlAxis, OoxmlChart,
+    OoxmlChartType, OoxmlSeries, SeriesMarker, TickMark, View3D,
 };
 
 use super::LineSpec;
@@ -302,6 +302,206 @@ fn format_grid_value(v: f64, format_code: Option<&str>, percent: bool, decimal: 
     }
 }
 
+/// 데이터 레이블 `c:numFmt` 의 숫자 서식 — 구역(`양수;음수;0`), 자리표시자 `0 # ?`, 소수점,
+/// 천 단위 쉼표, `%`, 따옴표·`\` 리터럴, 색(`[빨강]`)과 너비 맞춤(`_x`·`*x`)을 다룬다.
+/// 날짜·지수·분수·텍스트 서식과 `General` 은 `None` — 호출자가 종전 표기를 쓴다.
+fn format_number_code(v: f64, code: &str) -> Option<String> {
+    if !v.is_finite() || code.trim().eq_ignore_ascii_case("general") {
+        return None;
+    }
+    let mut sections = Vec::new();
+    let (mut start, mut quoted, mut bracket, mut skip) = (0, false, false, false);
+    for (i, c) in code.char_indices() {
+        if skip {
+            skip = false;
+            continue;
+        }
+        match c {
+            '"' if !bracket => quoted = !quoted,
+            _ if quoted => {}
+            '[' => bracket = true,
+            ']' => bracket = false,
+            _ if bracket => {}
+            '\\' | '_' | '*' => skip = true,
+            ';' => {
+                sections.push(&code[start..i]);
+                start = i + 1;
+            }
+            _ => {}
+        }
+    }
+    sections.push(&code[start..]);
+    let (section, magnitude, sign) = match sections.as_slice() {
+        [_, negative, ..] if v < 0.0 => (*negative, -v, ""),
+        [_, _, zero, ..] if v == 0.0 => (*zero, 0.0, ""),
+        [positive, ..] => (*positive, v.abs(), if v < 0.0 { "-" } else { "" }),
+        [] => return None,
+    };
+
+    let (mut prefix, mut suffix) = (String::new(), String::new());
+    let (mut int_zeros, mut decimals) = (0usize, 0usize);
+    let (mut digits, mut fraction, mut done, mut grouping, mut percent) =
+        (false, false, false, false, false);
+    let mut chars = section.chars().peekable();
+    while let Some(c) = chars.next() {
+        let literal: String = match c {
+            '0' | '#' | '?' if !done => {
+                digits = true;
+                if fraction {
+                    decimals += 1;
+                } else if c == '0' {
+                    int_zeros += 1;
+                }
+                continue;
+            }
+            '.' if !done && !fraction => {
+                fraction = true;
+                continue;
+            }
+            ',' if digits && !fraction && !done => {
+                // 자리표시자 사이 쉼표만 천 단위 묶음이다 (끝 쉼표의 1000 배 축소는 미지원).
+                if !matches!(chars.peek(), Some('0' | '#' | '?')) {
+                    return None;
+                }
+                grouping = true;
+                continue;
+            }
+            '0' | '#' | '?' | '.' | ',' | '/' | '@' => return None,
+            c if c.is_ascii_alphabetic() => return None,
+            '"' => chars.by_ref().take_while(|&c| c != '"').collect(),
+            '\\' => chars.next().map(String::from).unwrap_or_default(),
+            '_' | '*' => {
+                chars.next();
+                continue;
+            }
+            '[' => {
+                let inner: String = chars.by_ref().take_while(|&c| c != ']').collect();
+                // `[$₩-412]` 같은 통화 기호만 글자로 남기고 색·조건은 버린다.
+                match inner.strip_prefix('$') {
+                    Some(currency) => currency.split('-').next().unwrap_or("").to_string(),
+                    None => continue,
+                }
+            }
+            '%' => {
+                percent = true;
+                "%".to_string()
+            }
+            c => c.to_string(),
+        };
+        if digits {
+            done = true;
+            suffix.push_str(&literal);
+        } else {
+            prefix.push_str(&literal);
+        }
+    }
+    if !digits {
+        return None;
+    }
+    let scaled = if percent {
+        magnitude * 100.0
+    } else {
+        magnitude
+    };
+    // 표시 자릿수에서 0 에서 먼 쪽으로 반올림한다 (`format!` 은 이진값 기준이라 3.25 → 3.2).
+    let factor = 10f64.powi(decimals as i32);
+    let text = format!("{:.*}", decimals, (scaled * factor).round() / factor);
+    let (int_part, frac_part) = text.split_once('.').unwrap_or((&text, ""));
+    let int_part = int_part.trim_start_matches('0');
+    let int_part = format!("{:0>width$}", int_part, width = int_zeros);
+    let int_part = if grouping {
+        let len = int_part.len();
+        let mut out = String::with_capacity(len + len / 3);
+        for (i, ch) in int_part.chars().enumerate() {
+            if i > 0 && (len - i).is_multiple_of(3) {
+                out.push(',');
+            }
+            out.push(ch);
+        }
+        out
+    } else {
+        int_part
+    };
+    let fraction_text = if decimals > 0 {
+        format!(".{frac_part}")
+    } else {
+        String::new()
+    };
+    Some(format!("{sign}{prefix}{int_part}{fraction_text}{suffix}"))
+}
+
+/// 데이터 레이블 문자열. 점별 `c:dLbl` 이 계열 `c:dLbls` 의 표시 항목·서식·구분자를 대신한다.
+/// 한컴 실측(관세청 AEO 보도자료 2쪽): `showSerName=1`·`numFmt="0.0_);[빨강](0.0)"`·구분자 " "
+/// 인 점 레이블을 "수입 1.5" 로 그린다. 그릴 것이 없으면 `None`.
+fn data_label_text(ser: &OoxmlSeries, point: usize, value: f64) -> Option<String> {
+    let custom = ser.data_label_points.iter().find(|p| p.index == point);
+    if custom.is_some_and(|p| p.deleted) {
+        return None;
+    }
+    let show_value = custom.and_then(|p| p.show_value).unwrap_or(ser.show_values);
+    let show_name = custom
+        .and_then(|p| p.show_series_name)
+        .unwrap_or(ser.data_label_show_series_name);
+    let mut parts = Vec::new();
+    if show_name && !ser.name.is_empty() {
+        parts.push(ser.name.clone());
+    }
+    if show_value {
+        let code = custom
+            .and_then(|p| p.format_code.as_deref())
+            .or(ser.data_label_format_code.as_deref());
+        parts.push(
+            code.and_then(|code| format_number_code(value, code))
+                .unwrap_or_else(|| format_value_axis_num(value, ser.format_code.as_deref())),
+        );
+    }
+    if parts.is_empty() {
+        return None;
+    }
+    let separator = custom
+        .and_then(|p| p.separator.as_deref())
+        .or(ser.data_label_separator.as_deref())
+        .unwrap_or(" ");
+    Some(parts.join(separator))
+}
+
+/// 값축 표시 단위(`c:dispUnits`)를 계열 값과 축 범위에 미리 적용한 사본.
+///
+/// 한컴은 `hundredMillions` 값축의 막대 값 254,267,546 을 2.5 로, 축 `max=500000000` 을 5 로
+/// 그린다 — 눈금 라벨과 데이터 레이블이 모두 나눈 값이다. 축 하나에 묶인 단일 값축 차트만
+/// 대상으로 한다 (이중 축·분산형은 계열↔축 대응이 둘 이상이라 종전대로 둔다).
+fn chart_in_display_units(chart: &OoxmlChart) -> Option<OoxmlChart> {
+    if chart.has_secondary_axis
+        || matches!(
+            chart.chart_type,
+            OoxmlChartType::Scatter | OoxmlChartType::Pie | OoxmlChartType::Unknown
+        )
+    {
+        return None;
+    }
+    let mut value_axes = chart.axes.iter().filter(|a| a.kind == AxisKind::Value);
+    let axis = value_axes.next()?;
+    if value_axes.next().is_some() {
+        return None;
+    }
+    let unit = axis
+        .display_unit
+        .filter(|u| u.is_finite() && *u > 0.0 && (*u - 1.0).abs() > f64::EPSILON)?;
+    let mut scaled = chart.clone();
+    for ser in &mut scaled.series {
+        for v in &mut ser.values {
+            *v /= unit;
+        }
+    }
+    for ax in scaled.axes.iter_mut().filter(|a| a.kind == AxisKind::Value) {
+        ax.minimum = ax.minimum.map(|v| v / unit);
+        ax.maximum = ax.maximum.map(|v| v / unit);
+        ax.major_unit = ax.major_unit.map(|v| v / unit);
+        ax.display_unit = None;
+    }
+    Some(scaled)
+}
+
 /// 차트 전체를 SVG 조각으로 렌더
 pub fn render_chart_svg(chart: &OoxmlChart, x: f64, y: f64, w: f64, h: f64) -> String {
     render_chart_svg_with_text_measure(chart, x, y, w, h, &|text, font, _| {
@@ -321,6 +521,14 @@ pub fn render_chart_svg_with_text_measure(
     if chart.series.is_empty() || chart.chart_type == OoxmlChartType::Unknown {
         return render_fallback(chart, x, y, w, h);
     }
+    let scaled;
+    let chart = match chart_in_display_units(chart) {
+        Some(c) => {
+            scaled = c;
+            &scaled
+        }
+        None => chart,
+    };
 
     let frame_line = match chart.chart_line {
         LineSpec::Unspecified => hancom_default::FRAME_LINE,
@@ -365,8 +573,10 @@ pub fn render_chart_svg_with_text_measure(
     };
     // 파이는 카테고리 기반 범례라 시리즈 이름과 무관하게 항상 그려진다(파이 분기가
     // render_legend/render_legend_right를 무조건 호출) — 공간 예약도 그에 맞춰야 함.
-    let legend_visible =
-        chart.chart_type == OoxmlChartType::Pie || chart.series.iter().any(|s| !s.name.is_empty());
+    // 파싱한 차트에 `c:legend` 가 없으면 한컴은 범례를 그리지 않는다 (`legend_absent`).
+    let legend_visible = !chart.legend_absent
+        && (chart.chart_type == OoxmlChartType::Pie
+            || chart.series.iter().any(|s| !s.name.is_empty()));
     // C1c #1882 갭③: legendPos=r(한컴 코퍼스 전 샘플)은 우측 세로 스택 — 하단 슬롯
     // 대신 우측 폭(legend_w)을 확보. 그 외 위치는 현행 하단 가로 유지.
     // 범례의 실제 글줄 폭을 먼저 예약하며, 프레임 폭으로 다른 위치를 추측하지 않는다.
@@ -803,20 +1013,27 @@ fn render_bars(
                         "<rect x=\"{:.2}\" y=\"{:.2}\" width=\"{:.2}\" height=\"{:.2}\" fill=\"{}\" {}/>\n",
                         start_x, cell.min(cell + bar_span_total), seg, bar_span_total.abs(), color, line_attr(ser.shape_line, "")
                     ));
-                    if ser.show_values && v > 0.0 {
+                    let label = if v > 0.0 {
+                        data_label_text(ser, ci, signed_value)
+                    } else {
+                        None
+                    };
+                    if let Some(label) = label {
                         let font = data_label_font_px(chart, ser);
-                        let label_x = match ser.data_label_position.as_deref() {
-                            Some("ctr") => base + acc + seg / 2.0,
-                            Some("inEnd") => base + acc + seg - 2.0,
-                            Some("inBase") => base + acc + 2.0,
-                            _ => base + acc + seg + 2.0,
+                        // 가운데(ctr)는 조각 중심에, 안쪽 끝(inEnd)은 끝에 글줄을 맞춘다.
+                        let (label_x, anchor) = match ser.data_label_position.as_deref() {
+                            Some("ctr") => (base + acc + seg / 2.0, "middle"),
+                            Some("inEnd") => (base + acc + seg - 2.0, "end"),
+                            Some("inBase") => (base + acc + 2.0, "start"),
+                            _ => (base + acc + seg + 2.0, "start"),
                         };
                         data_labels.push_str(&format!(
-                            "<text class=\"hwp-chart-data-label\" x=\"{:.2}\" y=\"{:.2}\" font-family=\"inherit\" font-size=\"{:.2}\" fill=\"#000000\" stroke=\"#ffffff\" stroke-width=\"1.5\" paint-order=\"stroke\" text-anchor=\"start\">{}</text>\n",
+                            "<text class=\"hwp-chart-data-label\" x=\"{:.2}\" y=\"{:.2}\" font-family=\"inherit\" font-size=\"{:.2}\" fill=\"#000000\" stroke=\"#ffffff\" stroke-width=\"1.5\" paint-order=\"stroke\" text-anchor=\"{}\">{}</text>\n",
                             label_x,
                             cell + bar_span_total / 2.0 + font * 0.35,
                             font,
-                            xml_escape(&format_value_axis_num(signed_value, ser.format_code.as_deref()))
+                            anchor,
+                            xml_escape(&label)
                         ));
                     }
                     if signed_value < 0.0 {
@@ -835,7 +1052,12 @@ fn render_bars(
                         "<rect x=\"{:.2}\" y=\"{:.2}\" width=\"{:.2}\" height=\"{:.2}\" fill=\"{}\" {}/>\n",
                         cell, by.min(by + seg), bar_span_total, seg.abs(), color, line_attr(ser.shape_line, "")
                     ));
-                    if ser.show_values && v > 0.0 {
+                    let label = if v > 0.0 {
+                        data_label_text(ser, ci, signed_value)
+                    } else {
+                        None
+                    };
+                    if let Some(label) = label {
                         let font = data_label_font_px(chart, ser);
                         let label_y = match ser.data_label_position.as_deref() {
                             Some("ctr") => by + seg / 2.0 + font * 0.35,
@@ -882,7 +1104,7 @@ fn render_bars(
                             label_y,
                             font,
                             label_fill,
-                            xml_escape(&format_value_axis_num(signed_value, ser.format_code.as_deref()))
+                            xml_escape(&label)
                         ));
                     }
                     if signed_value < 0.0 {
@@ -1941,11 +2163,8 @@ fn render_value_grid(
     // step 기반 눈금: v = vmin + step*i (정수 루프 — 부동소수 누적 드리프트 방지)
     let span = (vmax - vmin).max(1e-9);
     let step = if step > 0.0 { step } else { span / 5.0 };
-    let grid_lines = if vmax <= vmin {
-        0
-    } else {
-        (span / step).round().max(1.0) as usize
-    };
+    // 축 범위가 저장된 단위로 나누어떨어지지 않아도 마지막 격자를 축 밖에 놓지 않는다.
+    let grid_lines = cartesian_layout::tick_intervals(vmin, vmax, step);
     // [#6624] 축 선언대로: 격자선은 `c:majorGridlines` 가 있는 축만, 축선은 숨기지 않은 축,
     // 눈금은 `c:majorTickMark` 방향으로 (한/글 실측: 값축 축선 있음, 눈금 out 약 3px,
     // 주식형은 격자 없음). 셋 다 격자선과 같은 선 스타일.
@@ -2177,7 +2396,20 @@ fn render_category_labels_at(
         if horizontal {
             // 가로 막대: 카테고리 아래→위 (한컴 실측 — 막대 배치와 동일 순서)
             let row = cat_count - 1 - ci;
-            let cy = py + cat_span * row as f64 + cat_span / 2.0 + font * 0.35;
+            let center = py + cat_span * (row as f64 + 0.5);
+            let font = layout.label_font;
+            if layout.east_asian_vertical {
+                svg.push_str(&format!(
+                    "<text x=\"{:.2}\" y=\"{:.2}\" font-family=\"inherit\" font-size=\"{:.2}\" fill=\"{}\" writing-mode=\"vertical-rl\" text-anchor=\"middle\">{}</text>\n",
+                    axis_x - left_gap - font / 2.0,
+                    center,
+                    font,
+                    hancom_default::TEXT_COLOR,
+                    xml_escape(cat)
+                ));
+                continue;
+            }
+            let cy = center + font * 0.35;
             svg.push_str(&format!(
                 "<text x=\"{:.2}\" y=\"{:.2}\" font-family=\"inherit\" font-size=\"{:.2}\" fill=\"{}\" text-anchor=\"end\">{}</text>\n",
                 axis_x - left_gap,
