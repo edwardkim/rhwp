@@ -234,3 +234,32 @@ fn block_started_fragment_closes_at_the_page_frame() {
         );
     }
 }
+
+/// 한컴오피스 2018(10.x) 저장본의 기호 슬롯 한양신명조 U+2023 은 한컴 2020 Print 에서
+/// 한컴바탕 프로그램 폭으로 전진한다. 1쪽 첫 글머리표(11pt, 장평 92%)에서 뒤 한글 원점까지
+/// 독립 Print 는 4.68pt(6.24px)다. 수정 전에는 전각 13.49px 였다.
+#[test]
+fn office_2018_triangle_bullet_uses_the_batang_advance() {
+    let core = load();
+    let tree = core.build_page_render_tree(0).unwrap();
+    let runs: Vec<_> = nodes(&tree.root)
+        .into_iter()
+        .filter_map(|node| match &node.node_type {
+            RenderNodeType::TextRun(run) => Some((run.text.as_str(), node.bbox.x, node.bbox.y)),
+            _ => None,
+        })
+        .collect();
+    let advance = runs
+        .windows(2)
+        .find_map(|pair| {
+            let (bullet, x, y) = pair[0];
+            let (following, following_x, following_y) = pair[1];
+            (bullet == "‣" && following.starts_with("제대군인") && (following_y - y).abs() < 0.1)
+                .then_some(following_x - x)
+        })
+        .expect("1쪽 첫 글머리표와 뒤 글자");
+    assert!(
+        (advance - 6.24).abs() <= 0.30,
+        "글머리표 전진={advance:.2}px, 독립 Print=6.24px"
+    );
+}
