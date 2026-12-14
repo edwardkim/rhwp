@@ -122,7 +122,6 @@ impl LayoutEngine {
                             text_end_line,
                             section_index,
                             table_para_index,
-                            None,
                             Some(bin_data_content),
                             None, // 표 호스트 어울림 문단 — 별도 wrap_anchor 메커니즘
                             Some(comp),
@@ -258,7 +257,6 @@ impl LayoutEngine {
                     end_line,
                     section_index,
                     wp.para_index,
-                    None,
                     Some(bin_data_content),
                     None, // 표 호스트 어울림 문단 — 별도 wrap_anchor 메커니즘
                     stored_composition,

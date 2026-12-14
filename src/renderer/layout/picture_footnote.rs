@@ -1290,7 +1290,6 @@ impl LayoutEngine {
                 false,
                 false,
                 0.0,
-                None,
                 Some(para),
                 Some(bin_data_content),
                 None, // 캡션 컨텍스트 — wrap zone 무관
@@ -2439,7 +2438,6 @@ impl LayoutEngine {
                         false,
                         false,
                         0.0,
-                        None,
                         Some(para),
                         Some(bin_data_content),
                         None, // 각주 컨텍스트 — wrap zone 무관
