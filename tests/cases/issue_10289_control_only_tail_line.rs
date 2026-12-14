@@ -8,6 +8,14 @@
 //!   전쪽 최저: Native 98.85%(1쪽), fresh WASM 98.78%(1쪽).
 //!   증거: mydocs/pr/assets/issue_10289/native/animal_silhouette.tsv,
 //!   mydocs/pr/assets/issue_10289/wasm/animal_silhouette.tsv, 대표 PNG 같은 폴더.
+//! 주석 갱신: 2026-12-14 19:28 KST. 추가 공개 원본 `installment-provider-disclosure.hwp`.
+//! 관계형 검사 — 3쪽 연속 표의 원점 간격을 원본 저장값과 대조한다.
+//! 고정형 검사 — 전체 쪽수는 한컴 2020 Print와 같은 17쪽이다.
+//! 측정 코드 `0919eea10a`, 96 DPI, compat 2022. 3쪽 Native 99.69% · fresh WASM 99.68%.
+//! 전쪽 최저 점수는 Native 99.50% · fresh WASM 99.52%.
+//! 기준 `pdf/issue10289/installment-provider-disclosure-2020.pdf`는 Hancom PDF 1.3.0.550 단면 인쇄.
+//! 원본 출처: https://www.korea.kr/news/pressReleaseView.do?newsId=156488812
+
 #![cfg(not(target_arch = "wasm32"))]
 
 use rhwp::document_core::DocumentCore;
@@ -89,5 +97,49 @@ fn control_only_tail_line_occupies_its_box_before_the_next_paragraph() {
     assert!(
         heading < body && body < content,
         "제목 → 추진 배경 → 본문 → 주요 내용 순서"
+    );
+}
+
+/// 관계형. 한컴 2020 Print에 보인 제목 표 두 개의 저장 원점 차이를 보존한다.
+#[test]
+fn control_anchor_and_tail_keep_the_next_table_at_the_stored_origin() {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("samples/issue10289/installment-provider-disclosure.hwp");
+    let bytes = std::fs::read(path).expect("공정거래위원회 공개 원본");
+    let mut core = DocumentCore::from_bytes(&bytes).expect("공개 원본 열기");
+    core.set_hangul2024_compat(false);
+    assert_eq!(core.page_count(), 17, "한컴 2020 Print의 전체 쪽수");
+
+    let section = &core.document().sections[1];
+    let para = &section.paragraphs[0];
+    let [anchor, title, tail] = para.line_segs.as_slice() else {
+        panic!("구역 첫 문단에는 앵커·표·제어 줄이 각각 하나 있다");
+    };
+    let next = &section.paragraphs[1].line_segs[0];
+    assert_eq!(title.vertical_pos, anchor.text_height + anchor.line_spacing);
+    assert_eq!(
+        next.vertical_pos,
+        tail.vertical_pos + tail.line_height + tail.line_spacing
+    );
+
+    let tree = core.build_page_render_tree(2).expect("3쪽 렌더 트리");
+    let mut nodes = Vec::new();
+    walk(&tree.root, &mut nodes);
+    let table_top = |paragraph| {
+        nodes
+            .iter()
+            .find_map(|node| match &node.node_type {
+                RenderNodeType::Table(table) if table.para_index == Some(paragraph) => {
+                    Some(node.bbox.y)
+                }
+                _ => None,
+            })
+            .expect("3쪽의 연속 제목 표")
+    };
+    let observed = table_top(1) - table_top(0);
+    let expected = hu_to_px(next.vertical_pos - title.vertical_pos);
+    assert!(
+        (observed - expected).abs() <= 1.0,
+        "연속 표의 원점 간격 {observed:.2}px, 저장 원점 차이 {expected:.2}px"
     );
 }

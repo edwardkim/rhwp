@@ -6,6 +6,9 @@
 //!   이 환경만 한양신명조 굵은 ASCII 를 TrueType 으로 그림. 엔진 2024 Print 대조 Native 전쪽 최저 99.90),
 //!   2쪽 외 전쪽 최저 Native 98.00 / WASM 98.19. 편람 HWPX 383쪽 gate(Native) 최저 99.97, rc 0.
 //!   증거: `mydocs/pr/assets/issue_10292/{native,wasm}/*_silhouette.tsv` 와 같은 폴더의 review·overlay PNG.
+//! 주석 갱신: 2026-12-14 19:38 KST. 메인터너 보정 `0919eea10a`의 같은 18쪽 Print 전쪽 최저
+//!   Native 99.87% · fresh WASM 99.77%. 10쪽 기호 슬롯의 한컴바탕 공급과 17쪽
+//!   곱셈 기호의 원본 전진을 관계형으로 검사한다.
 //!
 //! 원본 `samples/issue10292/service_design_ukraine.hwp`(HWP 5.0, 18쪽, 공공 용역설계서)와 같은 원본의
 //! 한/글 2020 Print `pdf/issue10292/service_design_ukraine-hancom2020.pdf`.
@@ -125,6 +128,7 @@ fn gulim_paint_keeps_the_source_multiplication_advance() {
         r#"{
             "id":"ukraine-latin-gulim-test",
             "preserveSourceMetrics":true,
+            "substitutions":{},
             "trueTypeFaces":["Gulim"],
             "documentSubstitutions":[{
                 "source":"한양신명조",
