@@ -1,5 +1,13 @@
-//! 관계형. 합성한 본문과 표에서 네이티브 편집을 전체 조판과 대조한다.
-//! 주석 갱신 2026-12-13. 특정 글꼴의 절대 좌표나 시간은 검사하지 않는다.
+//! 관계형. 본문·표 셀 편집과 전체 조판의 쪽 수, 전쪽 SVG, 캐럿과 선택 영역을 대조한다.
+//! 주석 갱신 2026-12-14T14:19:23+09:00.
+//! 직전 파일 변경 2026-12-13T22:30:06+09:00, 51c662633cfa508b0c0309272bbbbee62d1d0f94.
+//! 2026-12-14 측정. 편집 후 HWPX와 한컴 2020 Print PDF를 PDFium 96 DPI로 비교했다.
+//! Visual Sweep 2px raw 실루엣 일치율은 아래 순서대로 Native Skia / fresh WASM Canvas2D다.
+//! body-short.hwpx 전 3쪽 중 편집한 2쪽 100.00% / 100.00%, 전쪽 최저 100.00% / 100.00%.
+//! body-wrap.hwpx 전 3쪽 중 편집한 2쪽 100.00% / 100.00%, 전쪽 최저 100.00% / 100.00%.
+//! cell-short.hwpx 전 1쪽 중 1쪽 100.00% / 100.00%, 전쪽 최저 100.00% / 100.00%.
+//! cell-wrap.hwpx 전 1쪽 중 1쪽 100.00% / 100.00%, 전쪽 최저 100.00% / 100.00%.
+//! 근거는 mydocs/working/task_m100_10272_stage4.md 및 mydocs/report/task_m100_10272/pages.tsv.
 #![cfg(not(target_arch = "wasm32"))]
 
 use rhwp::diagnostics::perf_counters::WorkCounters;
