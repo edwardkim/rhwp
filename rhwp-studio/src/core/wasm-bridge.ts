@@ -1873,6 +1873,17 @@ export class WasmBridge {
     return JSON.parse(this.doc.navigateNextEditable(sec, para, charOffset, delta, contextJson));
   }
 
+  /**
+   * ←/→ 가 글자처럼 취급한 표를 지나는 자리면 옮겨 갈 캐럿 자리 (#9748). 조회만 한다.
+   * `cellPathJson` 이 `"[]"` 이면 본문 문단 `parentPara` 자리. 결과 `cellPath` 가 비면 본문 문단 `parentParaIndex`.
+   */
+  getHorizontalTableStep(
+    sec: number, parentPara: number, cellPathJson: string, charOffset: number, delta: number,
+  ): { moved: boolean; kind?: 'enter' | 'exit' | 'after'; parentParaIndex?: number; cellPath?: CellPathEntry[]; charOffset?: number } {
+    if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
+    return JSON.parse(this.doc.getHorizontalTableStep(sec, parentPara, cellPathJson, charOffset, delta));
+  }
+
   // ─── 셀 편집 API ─────────────────────────────────────────
 
   getCursorRectInCell(sec: number, parentPara: number, controlIdx: number, cellIdx: number, cellParaIdx: number, charOffset: number): CursorRect {
