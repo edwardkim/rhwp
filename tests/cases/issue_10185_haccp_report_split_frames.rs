@@ -1,5 +1,5 @@
 //! 관계형 — 쪽을 넘는 그림 표는 저장된 첫 조각 높이에서 나뉘고 닫는 조각 뒤 문단은 저장 사다리를 따른다. 병합 칸은 줄 경계에서 닫힌다.
-//! 주석 갱신: 2026-12-13 17:34 KST
+//! 주석 갱신: 2026-12-14 09:27 KST(+09:00). 직전 변경: 2026-12-13 17:35 KST, 재작업 커밋(rebase 전 `b8d971e19a`).
 //!
 //! 원본: 공공 연구보고서 「HACCP 시설 컨설팅 사업 결과 보고서」(HWP, 한컴 2018 저장, 72쪽),
 //! `samples/issue10185/haccp_facility_consulting_report.hwp`. 편집·재저장하지 않은 원본이다.
@@ -377,6 +377,65 @@ fn footer_starts_on_the_page_of_the_deferred_table_host_line() {
     let second = page(1);
     assert!(second.table(18).is_some(), "문단 18 표는 2쪽에 있다");
     assert_eq!(footer_images(&second), 1, "2쪽 꼬리말에 로고가 있다");
+}
+
+/// 꼬리말 로고는 문단 기준 자리차지 그림이고 세로 오프셋이 음수(-1146HU)다. 꼬리말 첫 줄의
+/// 저장 vpos(1410)가 그림 높이(1410)와 같으므로 한/글은 그림을 문단 원점에 두고 빈 줄을 그
+/// 아래에 놓았다. 쪽 번호 줄(저장 vpos 2762)은 로고 위끝에서 그만큼 아래에 있다.
+#[test]
+fn footer_logo_sits_at_the_paragraph_origin_above_its_stored_lines() {
+    let footer = core().document().sections[0].paragraphs[18]
+        .controls
+        .iter()
+        .find_map(|control| match control {
+            Control::Footer(footer) => Some(footer),
+            _ => None,
+        })
+        .expect("문단 18 꼬리말");
+    let picture_height = footer.paragraphs[0]
+        .controls
+        .iter()
+        .find_map(|control| match control {
+            Control::Picture(picture) => Some(i64::from(picture.common.height)),
+            _ => None,
+        })
+        .expect("꼬리말 로고");
+    let first_line = i64::from(footer.paragraphs[0].line_segs[0].vertical_pos);
+    let number_line = i64::from(footer.paragraphs[1].line_segs[0].vertical_pos);
+    assert_eq!(
+        first_line, picture_height,
+        "저장 첫 줄은 그림 높이만큼 밀려 있다"
+    );
+
+    for index in [0, 1, 39] {
+        let page = page(index);
+        let mut inside = Vec::new();
+        for node in page
+            .nodes
+            .iter()
+            .filter(|node| matches!(node.node_type, RenderNodeType::Footer))
+        {
+            flatten(node, &mut inside);
+        }
+        let logo_top = inside
+            .iter()
+            .find(|node| matches!(node.node_type, RenderNodeType::Image(_)))
+            .map(|node| node.bbox.y)
+            .unwrap_or_else(|| panic!("{}쪽 꼬리말 로고", index + 1));
+        let number_top = inside
+            .iter()
+            .filter(|node| matches!(node.node_type, RenderNodeType::TextLine(_)))
+            .map(|node| node.bbox.y)
+            .fold(f64::MIN, f64::max);
+        let gap = number_top - logo_top;
+        assert!(
+            (gap - px(number_line)).abs() <= 1.0,
+            "{}쪽: 쪽 번호 줄은 로고 위끝에서 저장 vpos {}HU({:.2}px) 아래다 (실제 {gap:.2}px)",
+            index + 1,
+            number_line,
+            px(number_line),
+        );
+    }
 }
 
 /// 반례: 새마을 ODA 보고서 95~96쪽 문단 939 의 표도 다음 쪽 첫 항목이고 host 저장 줄이 앞

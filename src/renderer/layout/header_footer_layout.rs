@@ -376,7 +376,10 @@ impl LayoutEngine {
                     // 공존할 수 있다. 그림 출력이 해당 줄의 글자 출력을 대신하지 않는다.
                     // 그림의 y 누적은 다음 그림 배치용이므로, 인라인 필드는 원래
                     // 문단 기준선(text_y)에서 따로 레이아웃한다.
-                    let text_y = y_offset;
+                    let mut text_y = y_offset;
+                    // 저장 줄이 그림 띠만큼 밀려 있으면 한/글은 그림을 문단 원점에 두고
+                    // 그 줄을 띠 아래에 놓았다. 음수 세로 오프셋은 원점 위로 올리지 않는다.
+                    let stored_band = stored_picture_band_line(source_paragraphs, i);
                     // 머리말/꼬리말 내 Picture: header/footer area 기준 배치
                     for (ci, ctrl) in para.controls.iter().enumerate() {
                         if let Control::Picture(pic) = ctrl {
@@ -422,12 +425,29 @@ impl LayoutEngine {
                                 } else {
                                     *area
                                 };
+                                let band_picture;
+                                let (pic, picture_y) = match stored_band {
+                                    Some(_) => {
+                                        let mut at_origin = pic.clone();
+                                        at_origin.common.vertical_offset = 0;
+                                        band_picture = at_origin;
+                                        (
+                                            &band_picture,
+                                            y_offset
+                                                + hwpunit_to_px(
+                                                    i32::from(pic.common.margin.top),
+                                                    self.dpi,
+                                                ),
+                                        )
+                                    }
+                                    None => (pic, y_offset),
+                                };
                                 self.layout_header_footer_picture(
                                     tree,
                                     area_node,
                                     pic,
                                     &picture_area,
-                                    y_offset,
+                                    picture_y,
                                     bin_data_content,
                                     outer_section_index,
                                     i,
@@ -439,6 +459,11 @@ impl LayoutEngine {
                             let pic_h = hwpunit_to_px(pic.common.height as i32, self.dpi);
                             y_offset += pic_h;
                         }
+                    }
+                    if let Some((band_hu, line_advance_hu)) = stored_band {
+                        // 줄 상자는 글자가 없어도 띠 아래에서 저장 높이와 줄 간격을 차지한다.
+                        text_y += hwpunit_to_px(band_hu, self.dpi);
+                        y_offset = text_y + hwpunit_to_px(line_advance_hu, self.dpi);
                     }
                     let has_page_auto_number = para.controls.iter().any(|ctrl| {
                         matches!(
@@ -904,6 +929,52 @@ impl LayoutEngine {
         );
         Some((x, top))
     }
+}
+
+/// 문단 기준 자리차지 그림 하나가 저장 줄을 자기 바깥 상자만큼 밀어낸 문단이면
+/// `(띠 높이, 줄 높이 + 줄 간격)`(HU)을 돌려준다.
+///
+/// 머리말·꼬리말의 저장 줄 `vpos` 는 틀 원점부터 누적된다. 앞 문단의 끝 줄이 닫힌
+/// 자리에서 이 문단의 줄이 정확히 그림 바깥 상자 높이만큼 더 내려가 있으면, 한/글은
+/// 그림을 문단 원점에 놓고 줄을 그 아래에 둔 것이다(HACCP 보고서 꼬리말: 그림 1410HU,
+/// 세로 오프셋 -1146HU, 줄 vpos 1410).
+fn stored_picture_band_line(paragraphs: &[Paragraph], index: usize) -> Option<(i32, i32)> {
+    let para = paragraphs.get(index)?;
+    let [line] = para.line_segs.as_slice() else {
+        return None;
+    };
+    let mut pictures = para.controls.iter().filter_map(|control| match control {
+        Control::Picture(picture) => Some(Some(picture)),
+        Control::Table(_) | Control::Shape(_) => Some(None),
+        _ => None,
+    });
+    let picture = pictures.next()??;
+    if pictures.next().is_some() {
+        return None;
+    }
+    let common = &picture.common;
+    if common.treat_as_char
+        || !common.flow_with_text
+        || common.text_wrap != TextWrap::TopAndBottom
+        || common.vert_rel_to != VertRelTo::Para
+        || common.vert_align != VertAlign::Top
+    {
+        return None;
+    }
+    let expected_vpos = match index.checked_sub(1) {
+        Some(previous) => {
+            let last = paragraphs.get(previous)?.line_segs.last()?;
+            last.vertical_pos
+                .checked_add(last.line_height)?
+                .checked_add(last.line_spacing)?
+        }
+        None => 0,
+    };
+    let band = signed_hwpunit(common.height)
+        .checked_add(i32::from(common.margin.top))?
+        .checked_add(i32::from(common.margin.bottom))?;
+    let advance = line.line_height.checked_add(line.line_spacing)?;
+    (band > 0 && line.vertical_pos.checked_sub(expected_vpos)? == band).then_some((band, advance))
 }
 
 /// 저장 줄을 다시 만드는 문단에서 자리차지 사각형의 바깥 상자가 차지하는 띠.
