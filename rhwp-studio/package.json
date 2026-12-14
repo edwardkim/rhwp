@@ -114,7 +114,7 @@
     "@types/chrome": "^0.3.10",
     "puppeteer-core": "^26.0.0",
     "typescript": "^7.0.2",
-    "vite": "^8.4.1",
+    "vite": "^8.4.2",
     "vite-plugin-pwa": "^2.0.0",
     "workbox-window": "^7.4.1",
     "ajv": "file:../vendor/npm/ajv"
