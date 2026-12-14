@@ -1605,6 +1605,11 @@ export function onKeyDown(this: any, e: KeyboardEvent): void {
         this.updateCaret();
         break;
       }
+      // 글자처럼 취급한 표를 지나는 ←/→ 는 한/글처럼 표 안팎으로 드나든다(#9748).
+      if (!e.shiftKey && !vertical && moveH !== null && this.cursor.tryHorizontalTableStep(moveH)) {
+        this.updateCaret();
+        break;
+      }
       if (moveH !== null) this.cursor.moveHorizontal(moveH);
       if (moveV !== null) this.cursor.moveVertical(moveV);
       this.updateCaret();
