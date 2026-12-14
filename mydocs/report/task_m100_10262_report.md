@@ -66,34 +66,67 @@
 Linux x86_64, Rust 1.93.1, Skia 0.158.0, 기본 시스템 글꼴 환경에서
 두 소스의 dev 라이브러리를 사용했다. Cargo 의존성과 컴파일 설정을 맞추고
 직접 rustc로 계측용 rlib만 다시 만들었다. 절대 시간은 회귀 기준에 쓰지 않는다.
-아래의 `probe`는 [이 보고서의 측정 폴더](task_m100_10262/) 절대 경로다.
-임시 작업 트리를 판마다 따로 만들고 각각 다른 `CARGO_TARGET_DIR`을 쓴다.
 
-먼저 선행판에서 화면 트리 복사본에 표와 한 줄 본문 단락 힌트를 넣어 비교한다.
+기본 작업공간 루트에서 아래 Bash 명령을 실행한다. [공용 검토 경로](../manual/pr_review/local_validation.md#고정-review-target과-실행-환경)를
+먼저 고정하고 다른 Cargo 작업이 끝난 뒤 한 임시 작업 트리에서 두 판을 순차 빌드한다.
+빌드 경로를 분리하라는 사용자 지시가 있는 환경은 그 지시를 따른다. 이 보고서의
+기존 측정 환경에서는 서로 다른 소스 트리의 동일 패키지 산출물이 섞이지 않도록
+그 지시에 따라 경로를 분리했다.
+
+```bash
+set -euo pipefail
+root=$(git rev-parse --show-toplevel)
+export CARGO_TARGET_DIR="$root/target/pr-review"
+export CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0
+dir="$CARGO_TARGET_DIR/debug"
+out=$(mktemp -d)
+probe="$out/probe"
+mkdir "$probe"
+for name in replay_probe.rs keys.rs measure_keys.py; do
+  git show "c7664c34f8164a51d919f887c51bd51456a93b6c:mydocs/report/task_m100_10262/$name" >"$probe/$name"
+done
+before=1e600e3fc1dcf2e7f497ca833eefdcdf24b9fd81
+after=77797fd6e29b6e688ccc58f1d89bf5cd56166c93
+inputs=(samples/hwpx/korean-public-institutions/kmcc-meeting-results-2026.hwpx samples/hwp/korean-public-institutions/{nifs-fisheries-climate-2024,seoul-south-program-form-2026,seoul-west-delegation-rules-2023}-script-free.hwp)
+git worktree add --detach "$out/source" "$before"
+cd "$out/source"
+```
+
+선행판의 화면 트리 복사본에 표와 한 줄 본문 단락 힌트를 넣어 비교한다.
 [실험 원본](task_m100_10262/hints.tsv)의 비교용 RGBA는 같은 순서로 그린 별도
 렌더러에서 얻었다. 타이머는 작업량과 다르게 실행 부하에 민감하다.
 
 ```bash
-inputs=(samples/hwpx/korean-public-institutions/kmcc-meeting-results-2026.hwpx samples/hwp/korean-public-institutions/{nifs-fisheries-climate-2024,seoul-south-program-form-2026,seoul-west-delegation-rules-2023}-script-free.hwp)
-export CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0
-dir="$CARGO_TARGET_DIR/debug"
 cargo build -p rhwp --locked --features native-skia --lib
-rustc --edition 2021 -O "$probe/replay_probe.rs" --extern rhwp="$dir/librhwp.rlib" -L "dependency=$dir/deps" -o "$dir/replay-probe"
-"$dir/replay-probe" --hints --rgba "${inputs[@]}" >hints.tsv
+rustc --edition 2021 -O "$probe/replay_probe.rs" --extern rhwp="$dir/librhwp.rlib" -L "dependency=$dir/deps" -o "$out/replay-probe"
+"$out/replay-probe" --hints --rgba "${inputs[@]}" >"$out/hints.tsv"
 ```
 
-키 계산을 재현할 때는 위 두 판에서 준비한 임시 사본의 두 파일만 계측용으로 가린다.
-bwrap으로 바인드한 복사본에서 빌드한다. 각 실행 파일은 문서별로 새 프로세스에서
-실행한다. 순서는 선행·구현, 구현·선행, 선행·구현이다.
+같은 셸에서 각 판의 계측용 소스 두 개만 bwrap으로 덮어 보이게 한다.
+계측 빌드만 판마다 다른 rustc 메타데이터로 구별해 일반 빌드의 결과를 재사용하지 않는다.
+다음 빌드가 라이브러리를 덮어쓰기 전에 실행 파일을 SHA별로 보관한다.
+문서마다 새 프로세스를 실행하며 가운데 회차에서 순서를 바꾼다.
 
 ```bash
-inst=$(mktemp -d)
-python3 "$probe/measure_keys.py" "$inst"
-bwrap --bind / / --ro-bind "$inst/cache.rs" "$PWD/src/renderer/skia/cache.rs" \
-  --ro-bind "$inst/renderer.rs" "$PWD/src/renderer/skia/renderer.rs" \
-  cargo build -p rhwp --locked --features native-skia --lib
-rustc --edition 2021 -O "$probe/keys.rs" --extern rhwp="$dir/librhwp.rlib" -L "dependency=$dir/deps" -o "$dir/keys"
-for f in "${inputs[@]}"; do "$dir/keys" "$f"; done
+for rev in "$before" "$after"; do
+  git switch --detach "$rev"
+  inst="$out/$rev"
+  python3 "$probe/measure_keys.py" "$inst"
+  bwrap --bind / / --ro-bind "$inst/cache.rs" "$PWD/src/renderer/skia/cache.rs" \
+    --ro-bind "$inst/renderer.rs" "$PWD/src/renderer/skia/renderer.rs" \
+    cargo rustc -p rhwp --locked --features native-skia --lib -- -C metadata="probe_$rev"
+  rustc --edition 2021 -O "$probe/keys.rs" --extern rhwp="$dir/librhwp.rlib" -L "dependency=$dir/deps" -o "$inst/keys"
+done
+for round in 1 2 3; do
+  order=("$before" "$after")
+  if [[ $round == 2 ]]; then order=("$after" "$before"); fi
+  for rev in "${order[@]}"; do
+    for f in "${inputs[@]}"; do "$out/$rev/keys" "$f"; done >"$out/$rev/round-$round.tsv"
+  done
+done
+cd "$root"
+git worktree remove "$out/source"
+printf '측정 결과 %s\n' "$out"
 ```
 
 ## 제출 검증
