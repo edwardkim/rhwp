@@ -775,6 +775,22 @@ class CiImpactWorkflowTests(unittest.TestCase):
             lint.count("node scripts/rust-test-suite-manifest.mjs --prepare"),
         )
 
+    def test_native_skia_checkout_excludes_only_pr_asset_pngs(self) -> None:
+        job = self._job("native-skia-tests")
+        self.assertEqual(job.count("uses: actions/checkout@"), 1)
+        checkout = job.split("uses: actions/checkout@", 1)[1].split("\n      - ", 1)[0]
+        options = [
+            line.strip() for line in checkout.splitlines()[1:]
+            if line.strip() and not line.lstrip().startswith("#")
+        ]
+        self.assertEqual(options, [
+            "with:",
+            "sparse-checkout-cone-mode: false",
+            "sparse-checkout: |",
+            "/*",
+            "!/mydocs/pr/assets/**/*.png",
+        ])
+
     def test_native_skia_prepares_derived_test_targets_before_cargo_commands(self) -> None:
         native_skia = self._job("native-skia-tests")
         prepare = self._step("Prepare derived Rust test suites", native_skia)
