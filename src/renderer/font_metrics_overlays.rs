@@ -260,7 +260,7 @@ pub(crate) fn has_declared_original_glyph_metrics(face: &str) -> bool {
     has_original_glyph_metrics(face)
         || matches!(
             face,
-            "한양신명조" | "한양중고딕" | "고딕" | "명조" | "산세리프" | "필기"
+            "한양신명조" | "한양중고딕" | "고딕" | "명조" | "산세리프" | "필기" | "HCI Hollyhock"
         )
 }
 
@@ -272,6 +272,44 @@ pub(crate) fn declared_hft_glyph_advance_em(
     character: char,
 ) -> Option<f64> {
     match (face, bold, italic, character) {
+        // #8480 06978 한컴 Print 145쪽 T18(Type3 508)의 ToUnicode(2298)와
+        // Widths(2297), FontMatrix=.001. 보통체에서 확인한 문자만 사용한다.
+        // 공백은 줄 정렬과 HFT 공백 폭 경로에 맡긴다.
+        ("HCI Hollyhock", false, false, ch) => {
+            let width = match ch {
+                'i' | 'j' | 'l' | '\'' | '‘' | '’' => 220,
+                'f' | 't' | 'I' | ',' | ':' | '.' | ';' | '/' => 277,
+                '(' | ')' | '-' | 'r' | '“' | '”' => 332,
+                '"' => 353,
+                '*' => 388,
+                'c' | 'v' | 's' | 'k' | 'y' | 'z' | 'x' | 'J' => 498,
+                'a'
+                | 'b'
+                | 'd'
+                | 'e'
+                | 'g'
+                | 'h'
+                | 'n'
+                | 'o'
+                | 'p'
+                | 'q'
+                | 'u'
+                | 'L'
+                | '0'..='9'
+                | '?'
+                | '$' => 554,
+                '~' | '<' | '>' | '=' | '+' => 582,
+                'F' | 'T' => 609,
+                'A' | 'P' | 'E' | 'K' | 'S' | 'B' | 'V' | '&' | 'X' => 667,
+                'D' | 'N' | 'w' | 'C' | 'U' | 'R' | 'H' => 722,
+                'O' | 'G' | 'Q' => 777,
+                'M' | 'm' => 832,
+                '%' => 888,
+                'W' => 943,
+                _ => return None,
+            };
+            return Some(f64::from(width) / 1000.0);
+        }
         // 농촌진흥청 원본 14쪽과 같은 charPr의 별도 한컴 2020 Print에서
         // 15pt와 30pt의 다음 한글 원점은 점 한 개·여덟 개 모두 각각 0.384em 전진했다.
         ("한양신명조", false, false, '·') => {
