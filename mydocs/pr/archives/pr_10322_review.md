@@ -1,5 +1,11 @@
 # PR #10322 리뷰 — feat(studio): ←/→ 로 글자처럼 취급한 표 안팎 드나들기 (#9748)
 
+## 최종 판정
+
+**승인 — 원 PR이 주장한 변경의 로컬 검증 완료.**
+
+통합 PR의 정확한 head에 대한 CI 결과와 병합 기록은 후속 기록에 반영합니다. [통합 검토](../assets/integration_20261214_unassigned/README.md)
+
 ## 접수와 적용
 
 - [원 PR](https://github.com/edwardkim/rhwp/pull/10322) · 작성자 `anthem82` · reviewer `jangster77`
@@ -16,6 +22,10 @@
 
 - [실제 브라우저 키 입력·재저장](../assets/integration_20261214_unassigned/10322/verification/final-studio-review.log)
 
-## 검토 상태
+## Merge 후 contributor PR comment 계획
 
-공통 검증과 남은 판정 조건을 기록했습니다. [통합 검토](../assets/integration_20261214_unassigned/README.md)
+실제 Studio 키 입력으로 본문 표 앞뒤와 중첩 표 안팎을 오가는 경로를 확인했습니다.
+
+## 조판 원칙 준수 검토
+
+**비해당.** 이미 조판된 인라인 표의 캐럿 경계를 읽고 키 입력을 전달합니다. 실제 키 입력·저장·재열기를 검증 절에 기록했습니다.

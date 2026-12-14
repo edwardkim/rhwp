@@ -5,9 +5,11 @@
 Native 최저 98.34%, fresh WASM 최저 98.31%입니다.
 최소 글꼴 환경의 전체 회귀는 15,156건 통과, 46건 제외입니다.
 Mac에서는 Docker 없이 저장소 스크립트로 fresh WASM을 빌드했습니다.
-[보호 검증](protection/README.md)에서 두 출력 경로의 5,264쪽과 환경별 확인이 남은 1쪽을 기록했습니다.
+[보호 검증](protection/README.md)에서 두 출력 경로의 5,264쪽과 환경별 하한을 확인한 1쪽을 기록했습니다.
 
-원 PR과 같은 조건의 A/B 및 고정한 devel 대비 비교를 마친 뒤 최종 판정을 기록합니다.
+고정한 devel 대비 검토 문서 420쪽에 하락이 없었습니다. 원 제출 표와 차이가 있던 4개 PR은 원 head·후보를 같은 원본·Print·글꼴 조건으로 재출력하여 페이지별 하락 0쪽을 확인했습니다. [devel 대비 대조](devel-comparison.json) · [원 PR head 재출력 대조](author-paired-audit.json)
+
+Native Skia 라이브러리와 전용 검사 21개 모듈, 신규·변경 표본 보안 검사, Native·WASM·워크스페이스 Clippy, release 빌드·라이브러리·문서 검사, Studio TypeScript·테스트·실제 편집과 재저장 검사를 완료했습니다. [댓글에서 사용할 증적 선정](contributor-comment-plan.json)
 
 | 원 PR | 검토 기록 |
 | --- | --- |

@@ -1,5 +1,11 @@
 # PR #10295 리뷰 — feat(edit): 표 안의 표 칸 줄 정보·줄 캐럿·스타일 경로 API (#9748)
 
+## 최종 판정
+
+**승인 — 원 PR이 주장한 변경의 로컬 검증 완료.**
+
+통합 PR의 정확한 head에 대한 CI 결과와 병합 기록은 후속 기록에 반영합니다. [통합 검토](../assets/integration_20261214_unassigned/README.md)
+
 ## 접수와 적용
 
 - [원 PR](https://github.com/edwardkim/rhwp/pull/10295) · 작성자 `anthem82` · reviewer `jangster77`
@@ -16,6 +22,10 @@
 
 - [실제 브라우저 편집·재저장](../assets/integration_20261214_unassigned/10295/verification/final-studio-review.log)
 
-## 검토 상태
+## Merge 후 contributor PR comment 계획
 
-공통 검증과 남은 판정 조건을 기록했습니다. [통합 검토](../assets/integration_20261214_unassigned/README.md)
+실제 Studio에서 안쪽 셀의 Home/End를 실행하고, 안쪽·바깥쪽 스타일 구분이 HWP·HWPX 재저장 후 유지되는지 확인했습니다.
+
+## 조판 원칙 준수 검토
+
+**비해당.** 중첩 칸 조회·키 이동과 편집 명령의 전달 경로에 적용합니다. 실제 브라우저 입력과 저장·재열기를 검증 절에 기록했습니다.
