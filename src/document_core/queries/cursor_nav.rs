@@ -501,6 +501,17 @@ impl DocumentCore {
         }
 
         // ═══ PHASE 4: 최종 커서 좌표 계산 + 결과 포맷 ═══
+        Ok(self.format_vertical_move(new_pos, rect_override, actual_px))
+    }
+
+    /// 수직 이동 결과(평면 위치)를 `MoveVerticalResult` JSON 으로 만든다.
+    /// 경로 기반 이동이 본문 탈출을 평면 경로에 맡길 때도 같은 형식을 쓴다.
+    pub(crate) fn format_vertical_move(
+        &self,
+        new_pos: (usize, usize, usize, Option<(usize, usize, usize, usize)>),
+        rect_override: Option<(u32, f64, f64, f64)>,
+        actual_px: f64,
+    ) -> String {
         let (rect_valid, page_idx, fx, fy, fh) = if let Some((p, x, y, h)) = rect_override {
             (true, p, x, y, h)
         } else {
@@ -539,10 +550,10 @@ impl DocumentCore {
         } else {
             ",\"rectValid\":false"
         };
-        Ok(format!(
+        format!(
             "{{{},\"pageIndex\":{},\"x\":{:.1},\"y\":{:.1},\"height\":{:.1},\"preferredX\":{:.1}{}}}",
             pos_json, page_idx, fx, fy, fh, actual_px, rect_valid_str
-        ))
+        )
     }
 
     pub(crate) fn get_cursor_rect_on_line_native(
@@ -1556,12 +1567,14 @@ impl DocumentCore {
     pub(crate) fn handle_cell_boundary(
         &self,
         sec: usize,
-        _para: usize,
-        _char_offset: usize,
+        para: usize,
+        char_offset: usize,
         delta: i32,
         preferred_x: f64,
         (ppi, ci, cei, cpi): (usize, usize, usize, usize),
     ) -> Result<(usize, usize, usize, Option<(usize, usize, usize, usize)>), HwpError> {
+        // 표(글상자) 밖으로 갈 줄이 없으면(문서 끝) 제자리
+        let stay = (sec, para, char_offset, Some((ppi, ci, cei, cpi)));
         let table_para = self
             .document
             .sections
@@ -1607,7 +1620,9 @@ impl DocumentCore {
                     return Ok((sec, prev_cpi, offset, cell_ctx));
                 }
                 // 글상자 경계 → 본문 탈출
-                return self.exit_table_vertical(sec, ppi, delta, preferred_x);
+                return Ok(self
+                    .exit_table_vertical(sec, ppi, delta, preferred_x)?
+                    .unwrap_or(stay));
             }
         }
 
@@ -1686,31 +1701,39 @@ impl DocumentCore {
         }
 
         // 3. 표 탈출
-        self.exit_table_vertical(sec, ppi, delta, preferred_x)
+        Ok(self
+            .exit_table_vertical(sec, ppi, delta, preferred_x)?
+            .unwrap_or(stay))
     }
 
     /// 표 밖으로 나가기 (위/아래 방향).
+    ///
+    /// 아래로 나갈 문단이 없으면(문서 끝) `None` — 호출한 쪽이 표 안 제자리에 둔다.
     pub(crate) fn exit_table_vertical(
         &self,
         sec: usize,
         ppi: usize,
         delta: i32,
         preferred_x: f64,
-    ) -> Result<(usize, usize, usize, Option<(usize, usize, usize, usize)>), HwpError> {
+    ) -> Result<Option<(usize, usize, usize, Option<(usize, usize, usize, usize)>)>, HwpError> {
         let section = &self.document.sections[sec];
         if delta > 0 {
             let next = ppi + 1;
             if next < section.paragraphs.len() {
-                return self.enter_paragraph(sec, next, delta, preferred_x);
+                return self
+                    .enter_paragraph(sec, next, delta, preferred_x)
+                    .map(Some);
             }
             // 구역 끝
             if sec + 1 < self.document.sections.len() {
-                return self.enter_paragraph(sec + 1, 0, delta, preferred_x);
+                return self
+                    .enter_paragraph(sec + 1, 0, delta, preferred_x)
+                    .map(Some);
             }
             // 문서 끝 — 표 마지막 위치 유지
-            Ok((sec, 0, 0, None))
+            Ok(None)
         } else {
-            Ok((sec, ppi, 0, None))
+            Ok(Some((sec, ppi, 0, None)))
         }
     }
 
