@@ -6744,7 +6744,19 @@ impl TypesetEngine {
                 // 다음 쪽에 갈 수 있다). 뒤 글줄이 같은 저장 프레임에서 `표 줄 높이 +
                 // 줄간격` 뒤에 이어지면 그 줄간격도 흐름이 지나간다 — 빼면 뒤 문단 조판
                 // 원점이 저장 사다리보다 그만큼 위로 간다(156465345 1쪽 pi=0, 12.8px).
-                let extra = step - table_total_height;
+                // [#8480] step은 표 줄 원점부터 잰 거리다. 단 맨 위의
+                // 저장 첫 줄이 문단 앞 간격 아래에서 시작하면 그 원점까지
+                // 포함해야 뒤 글줄의 수용과 다음 표의 pen이 같은 축에 남는다.
+                let opening = crate::renderer::stored_line_ladder::stored_column_top_spacing(
+                    para,
+                    fmt.spacing_before,
+                    para_start_height == 0.0
+                        && post_table_start == 1
+                        && (st.profile.hwp5_stored_pagination_layout()
+                            || st.profile.hwpx_stored_layout()),
+                    self.dpi,
+                );
+                let extra = opening + step - table_total_height;
                 if extra > 0.5 {
                     st.advance_flow_by(extra);
                 } else if extra < -0.5 {
