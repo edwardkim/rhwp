@@ -489,7 +489,6 @@ impl LayoutEngine {
                             usize::MAX - i,
                             None,
                             None,
-                            None,
                         );
                         y_offset = y_offset.max(text_end);
                     }
@@ -505,7 +504,6 @@ impl LayoutEngine {
                         y_offset,
                         0,
                         usize::MAX - i,
-                        None,
                         Some(bin_data_content),
                         None, // 머리말/꼬리말 컨텍스트 — wrap zone 무관
                     );
@@ -545,7 +543,6 @@ impl LayoutEngine {
                         y_offset,
                         hf_shape_section,
                         i,
-                        None,
                         Some(bin_data_content),
                         None,
                     );
@@ -596,7 +593,6 @@ impl LayoutEngine {
                         0,
                         usize::MAX - i,
                         None,
-                        None,
                         None, // 머리말/꼬리말 컨텍스트 — wrap zone 무관
                     );
                 }
@@ -613,7 +609,6 @@ impl LayoutEngine {
                     y_offset,
                     0,
                     usize::MAX - i,
-                    None,
                     None,
                     None, // 머리말/꼬리말 컨텍스트 — wrap zone 무관
                 );

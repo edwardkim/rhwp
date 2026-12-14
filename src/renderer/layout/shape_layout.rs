@@ -4177,7 +4177,6 @@ impl LayoutEngine {
                         true,
                         is_last_para,
                         0.0,
-                        None,
                         Some(para),
                         None,
                         None, // 도형 컨텍스트 — wrap zone 무관
@@ -4507,7 +4506,6 @@ impl LayoutEngine {
                 true,
                 is_last_para,
                 0.0,
-                None,
                 Some(para),
                 None,
                 None, // 도형 컨텍스트 — wrap zone 무관
