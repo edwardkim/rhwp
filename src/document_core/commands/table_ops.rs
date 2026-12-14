@@ -52,6 +52,24 @@ pub(super) struct CellEdgePlan {
 /// 칸 경계를 옮기지 않았을 때(마지막 열·행, 바닥) 응답.
 pub(super) const EDGE_UNCHANGED: &str = "{\"ok\":true,\"changed\":false}";
 
+/// 셀 크기 같게 맞추기 응답. `cellMap[옛 셀 번호]`는 다시 정렬한 뒤의 셀 번호다.
+fn equalize_answer(changed: bool, row_count: u16, col_count: u16, moved_to: &[usize]) -> String {
+    let moved_to: Vec<String> = moved_to.iter().map(usize::to_string).collect();
+    super::super::helpers::json_ok_with(&format!(
+        "\"changed\":{},\"rowCount\":{},\"colCount\":{},\"cellMap\":[{}]",
+        changed,
+        row_count,
+        col_count,
+        moved_to.join(",")
+    ))
+}
+
+/// 셀 크기 같게 맞추기에서 표를 그대로 둔 응답 — 기존 호출자가 읽는 크기와 제자리 `cellMap`을 함께 준다.
+pub(super) fn equalize_unchanged(table: &crate::model::table::Table) -> String {
+    let same: Vec<usize> = (0..table.cells.len()).collect();
+    equalize_answer(false, table.row_count, table.col_count, &same)
+}
+
 /// 행·열별 독립 셀 경계는 HWP/HWPX 에 편집 의도를 저장할 수 없다.
 const LOCAL_RESIZE_UNSUPPORTED: &str =
     "행\u{b7}열별 독립 셀 경계는 HWP/HWPX에 편집 의도를 저장할 수 없어 지원하지 않습니다";
@@ -3006,8 +3024,12 @@ impl DocumentCore {
     /// 블록은 `(start_row, start_col)`~`(end_row, end_col)` 격자 범위의 직사각형이다.
     /// 너비는 저장한 셀 너비로, 높이는 화면에 그린 행 높이로 블록 길이를 재고 블록의
     /// 셀 수로 나눈다. 블록 밖 셀은 제자리를 지키도록 격자를 다시 나눈다
-    /// (`Table::equalize_cell_block`). 반환: `{"ok":true,"rowCount":..,"colCount":..,"cellMap":[..]}`
-    /// — `cellMap[옛 셀 번호]`는 다시 정렬한 뒤의 셀 번호다.
+    /// (`Table::equalize_cell_block`). 블록의 셀이 이미 거의 같은 크기면(한/글 2022 실측 50HU
+    /// 이내) 문서를 바꾸지 않는다.
+    ///
+    /// 반환: `{"ok":true,"changed":..,"rowCount":..,"colCount":..,"cellMap":[..]}` —
+    /// `cellMap[옛 셀 번호]`는 다시 정렬한 뒤의 셀 번호다. `changed`가 `false`면 표를 그대로
+    /// 두었고 `cellMap`은 제자리 번호다.
     #[allow(clippy::too_many_arguments)]
     pub fn equalize_table_cell_sizes_native(
         &mut self,
@@ -3059,16 +3081,18 @@ impl DocumentCore {
                 bounds
             }
         };
-        let table = self.get_table_mut(section_idx, parent_para_idx, control_idx)?;
-        let (moved_to, widened) = table
-            .equalize_cell_block(axis, block, &bounds)
-            .map_err(HwpError::RenderError)?;
-        let (row_count, col_count) = (table.row_count, table.col_count);
-        let reflow: Vec<(usize, usize)> = widened
-            .into_iter()
-            .map(|i| (i, table.cells[i].paragraphs.len()))
-            .collect();
-        self.reflow_table_cell_paragraphs(section_idx, parent_para_idx, control_idx, &reflow);
+        let Some(answer) = self.equalize_cell_block_edit(
+            section_idx,
+            parent_para_idx,
+            control_idx,
+            block,
+            axis,
+            &bounds,
+        )?
+        else {
+            let table = self.get_table_mut(section_idx, parent_para_idx, control_idx)?;
+            return Ok(equalize_unchanged(table));
+        };
         // 편집 세션의 재측정은 직전 측정의 행 배분을 행별 하한으로 둔다. 맞춘 크기가 새 기준이므로
         // 이 표의 직전 측정을 버린다. 그대로 두면 행 수가 같은 블록에서 줄인 행이 옛 높이로 돌아간다.
         if let Some(measured) = self.measured_sections.get_mut(section_idx) {
@@ -3086,13 +3110,35 @@ impl DocumentCore {
             para: parent_para_idx,
             ctrl: control_idx,
         });
-        let moved_to: Vec<String> = moved_to.iter().map(usize::to_string).collect();
-        Ok(super::super::helpers::json_ok_with(&format!(
-            "\"rowCount\":{},\"colCount\":{},\"cellMap\":[{}]",
-            row_count,
-            col_count,
-            moved_to.join(",")
-        )))
+        Ok(answer)
+    }
+
+    /// 셀 크기 같게 맞추기의 모델 부분 — 평면·경로판이 함께 쓴다. 표를 맞추고 너비가 바뀐 셀의
+    /// 문단을 다시 배치한다. 블록의 셀이 이미 거의 같은 크기면 아무것도 바꾸지 않고 `None`이다.
+    /// 다시 조판하기는 호출자가 맡는다.
+    pub(super) fn equalize_cell_block_edit(
+        &mut self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        control_idx: usize,
+        block: (u16, u16, u16, u16),
+        axis: crate::model::table::CellSizeAxis,
+        bounds: &[i64],
+    ) -> Result<Option<String>, HwpError> {
+        let table = self.get_table_mut(section_idx, parent_para_idx, control_idx)?;
+        let Some((moved_to, widened)) = table
+            .equalize_cell_block(axis, block, bounds)
+            .map_err(HwpError::RenderError)?
+        else {
+            return Ok(None);
+        };
+        let (row_count, col_count) = (table.row_count, table.col_count);
+        let reflow: Vec<(usize, usize)> = widened
+            .into_iter()
+            .map(|i| (i, table.cells[i].paragraphs.len()))
+            .collect();
+        self.reflow_table_cell_paragraphs(section_idx, parent_para_idx, control_idx, &reflow);
+        Ok(Some(equalize_answer(true, row_count, col_count, &moved_to)))
     }
 
     /// 셀 블록의 현재 칸 오른쪽(아래) 경계를 블록이 덮는 행(열)에서만 옮긴다

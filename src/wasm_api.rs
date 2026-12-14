@@ -4686,8 +4686,10 @@ impl HwpDocument {
     /// 셀 블록의 너비 또는 높이를 같게 맞춘다 (한컴 [표 - 셀 너비를 같게 / 셀 높이를 같게]).
     ///
     /// 블록은 격자 행·열 범위(양 끝 포함)의 직사각형이고 `axis`는 `"width"` 또는 `"height"`다.
-    /// 블록 밖 셀이 제자리를 지키도록 표 격자를 다시 나눈다.
-    /// 반환: JSON `{"ok":true,"rowCount":N,"colCount":M,"cellMap":[..]}` — `cellMap[옛 셀 번호]`는 새 셀 번호다.
+    /// 블록 밖 셀이 제자리를 지키도록 표 격자를 다시 나눈다. 블록의 셀이 이미 거의 같은 크기면
+    /// (50HU 이내) 문서를 바꾸지 않는다.
+    /// 반환: JSON `{"ok":true,"changed":B,"rowCount":N,"colCount":M,"cellMap":[..]}` —
+    /// `cellMap[옛 셀 번호]`는 새 셀 번호다. `changed`가 `false`면 표를 그대로 두었다.
     #[wasm_bindgen(js_name = equalizeTableCellSizes)]
     #[allow(clippy::too_many_arguments)]
     pub fn equalize_table_cell_sizes(
