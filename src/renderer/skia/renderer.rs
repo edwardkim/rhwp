@@ -4747,8 +4747,8 @@ mod tests {
         });
         let equation = EquationNode {
             script: String::new(),
-            svg_content: String::new(),
-            layout_box,
+            svg_content: "".into(),
+            layout_box: std::sync::Arc::new(layout_box),
             color_str: "#ff0000".to_string(),
             color: 0x000000ff,
             font_size,
@@ -4795,8 +4795,8 @@ mod tests {
         });
         let equation = EquationNode {
             script: String::new(),
-            svg_content: String::new(),
-            layout_box,
+            svg_content: "".into(),
+            layout_box: std::sync::Arc::new(layout_box),
             color_str: "#00aa00".to_string(),
             color: 0x0000aa00,
             font_size,

@@ -398,7 +398,24 @@ impl Kept {
         next: &ReplayInputs,
         next_sources: &[EndnoteParaSource],
     ) -> Result<(), &'static str> {
-        let (at, kept) = (self.point.item_ordinal, &self.inputs);
+        Self::verdict(
+            self.point.item_ordinal,
+            &self.inputs,
+            &self.sources,
+            next,
+            next_sources,
+        )
+    }
+
+    /// `at` 번째 항목 직전에 남긴 상태(`kept`, `kept_sources`)에서 `next` 가 이어 가도 되는가.
+    /// 남겨 둔 조판 상태는 읽지 않는다. 판정은 두 입력만으로 정한다.
+    fn verdict(
+        at: usize,
+        kept: &ReplayInputs,
+        kept_sources: &[EndnoteParaSource],
+        next: &ReplayInputs,
+        next_sources: &[EndnoteParaSource],
+    ) -> Result<(), &'static str> {
         let window = at + LOOKAHEAD_ITEMS;
         if kept.items.len() < window || next.items.len() < window {
             return Err("항목이 모자란다");
@@ -438,7 +455,7 @@ impl Kept {
         let source_end = (bound + 1).saturating_sub(kept.source_base);
         let same_sources =
             (0..source_end).all(
-                |index| match (self.sources.get(index), next_sources.get(index)) {
+                |index| match (kept_sources.get(index), next_sources.get(index)) {
                     (Some(a), Some(b)) => same_source(a, b),
                     (None, None) => true,
                     _ => false,
@@ -492,6 +509,54 @@ impl Kept {
         }
         Ok(())
     }
+}
+
+/// 잉크 범위 재생 한 번의 입력을 회귀 테스트가 적는 모양. **rhwp 의 API 가 아니다.**
+///
+/// 판정은 조판 중에만 불리고, 문서 입력으로는 조건 하나만 어긋나는 경우를 만들 수 없는 것이
+/// 있다(전역 문단 번호, 판). 그 조건을 따로 고정하려고 `tests/cases` 에 입구를 연다.
+/// 입력은 조판이 쓰는 [`ReplayInputs::of_extent`] 로 만든다.
+#[doc(hidden)]
+pub struct ExtentReplayProbe {
+    pub items: Vec<PageItem>,
+    pub col_area: LayoutRect,
+    /// 호출자가 재생마다 엔진에 주는 나머지 값의 표기.
+    pub settings: String,
+    pub source_base: usize,
+    /// (자리, 문단의 전역 번호, 판).
+    pub slots: Vec<(usize, usize, Option<u64>)>,
+    pub sources: Vec<EndnoteParaSource>,
+}
+
+impl ExtentReplayProbe {
+    fn inputs(&self) -> ReplayInputs {
+        ReplayInputs::of_extent(
+            &self.items,
+            &EndnoteColumnPlacements::default(),
+            &self.col_area,
+            &self.settings,
+            self.source_base,
+            self.slots.len() + 1,
+            self.slots.clone(),
+        )
+    }
+}
+
+/// `at` 번째 항목 직전에 `kept` 로 남긴 상태에서 `next` 가 이어 가도 되는가. 조판이 쓰는 판정을
+/// 그대로 부른다. **rhwp 의 API 가 아니다**([`ExtentReplayProbe`]).
+#[doc(hidden)]
+pub fn extent_replay_verdict(
+    at: usize,
+    kept: &ExtentReplayProbe,
+    next: &ExtentReplayProbe,
+) -> Result<(), &'static str> {
+    Kept::verdict(
+        at,
+        &kept.inputs(),
+        &kept.sources,
+        &next.inputs(),
+        &next.sources,
+    )
 }
 
 /// 앞 재생들이 남긴 상태.

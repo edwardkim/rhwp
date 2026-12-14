@@ -51,7 +51,7 @@ fn equations_only(node: &mut LayerNode, chars: &mut BTreeSet<char>) -> usize {
                 let PaintOp::Equation { equation, .. } = op else {
                     unreachable!()
                 };
-                let layout = serde_json::to_string(&equation.layout_box).unwrap();
+                let layout = serde_json::to_string(&*equation.layout_box).unwrap();
                 chars.extend(
                     layout
                         .chars()
@@ -200,8 +200,8 @@ fn check_positioned_hancom_run(
         kind: LayoutKind::HancomGlyphs(run.clone()),
     };
     let equation = EquationNode {
-        svg_content: String::new(),
-        layout_box: layout,
+        svg_content: "".into(),
+        layout_box: std::sync::Arc::new(layout),
         color_str: "#000000".into(),
         color: 0,
         font_size: 32.0,
@@ -424,8 +424,8 @@ fn positioned_equation_exhausts_split_original_family_before_semantic_fallback()
         }),
     };
     let equation = EquationNode {
-        svg_content: String::new(),
-        layout_box: layout,
+        svg_content: "".into(),
+        layout_box: std::sync::Arc::new(layout),
         color_str: "#000000".into(),
         color: 0,
         font_size: 32.0,

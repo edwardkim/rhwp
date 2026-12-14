@@ -2032,13 +2032,27 @@ pub struct NoteControlRef {
     pub inner_control_index: usize,
 }
 
+/// 나눠 쓰는 값을 든 값 그대로 적는다. 직렬화 결과는 값을 직접 들 때와 같다.
+fn serialize_shared<T: Serialize + ?Sized, S: serde::Serializer>(
+    value: &std::sync::Arc<T>,
+    serializer: S,
+) -> Result<S::Ok, S::Error> {
+    (**value).serialize(serializer)
+}
+
 /// 수식 노드 (SVG 인라인 렌더링)
 #[derive(Debug, Clone, Serialize)]
 pub struct EquationNode {
     /// 수식 SVG 조각 (viewBox 기준 상대 좌표)
-    pub svg_content: String,
+    ///
+    /// [#10177] 이 값과 `layout_box` 는 수식 캐시가 만든 것을 가리킨다. 같은 수식을 놓은
+    /// 노드들이 나눠 쓰므로 노드를 복제해도 복제하지 않는다. 고칠 때는
+    /// `std::sync::Arc::make_mut` 으로 이 노드의 것만 고친다.
+    #[serde(serialize_with = "serialize_shared")]
+    pub svg_content: std::sync::Arc<str>,
     /// 수식 레이아웃 트리 (Canvas 렌더링용)
-    pub layout_box: crate::renderer::equation::layout::LayoutBox,
+    #[serde(serialize_with = "serialize_shared")]
+    pub layout_box: std::sync::Arc<crate::renderer::equation::layout::LayoutBox>,
     /// 수식 색상 문자열 (#rrggbb)
     pub color_str: String,
     /// 수식 글자 색상 (0x00BBGGRR → #RRGGBB)

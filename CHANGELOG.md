@@ -4,6 +4,16 @@
 
 ## [Unreleased]
 
+### Rust API 호환성
+
+- [#10268](https://github.com/edwardkim/rhwp/pull/10268)에서 미주를 다시 조판할 때 수식 데이터를 매번 복제하던 비용을 줄였습니다.
+  `rhwp::renderer::render_tree::EquationNode`의 공개 필드 `svg_content`는 `String`에서 `Arc<str>`로,
+  `layout_box`는 `LayoutBox`에서 `Arc<LayoutBox>`로 변경됩니다. 두 필드의 직렬화 형식은 유지합니다.
+  노드를 직접 생성하는 코드는 기존 값에 `.into()`를 적용하세요. 읽을 때는 `.as_ref()`로 참조를 얻을 수 있습니다.
+  노드 하나의 배치 상자를 수정할 때는 `std::sync::Arc::make_mut(&mut node.layout_box)`를 사용하세요.
+  노드를 소비해 소유 값이 필요한 경우에는 `node.svg_content.to_string()`과
+  `std::sync::Arc::unwrap_or_clone(node.layout_box)`를 사용할 수 있습니다.
+
 ## [0.9.2] — 배포 준비
 
 HWP·HWPX를 편집하고 다시 열 때 표와 글상자의 배치를 보존하는 작업과, PDF 가져오기·내보내기 보정이 중심입니다. 배포 상태는 채널마다 확인할 수 있습니다.
