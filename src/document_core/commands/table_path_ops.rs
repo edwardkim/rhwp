@@ -902,6 +902,66 @@ impl DocumentCore {
         Ok(answer)
     }
 
+    /// 경로가 가리키는 표에서 셀 블록의 너비 또는 높이를 같게 맞춘다
+    /// (`equalize_table_cell_sizes_native`의 경로판).
+    ///
+    /// 높이는 안쪽 표를 지금 조판 정책의 측정기로 재어 그린 행 경계를 얻는다. 블록의 셀이 이미
+    /// 거의 같은 크기면 문서를 바꾸지 않고 평면과 같은 무변화 응답을 돌려준다. 바뀐 표와 그
+    /// 표를 품은 표들의 높이는 다른 구조 편집과 같이 `with_nested_structure`가 맞춘다.
+    pub fn equalize_table_cell_sizes_by_path_native(
+        &mut self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        path: &CellPath,
+        block: (u16, u16, u16, u16),
+        axis: crate::model::table::CellSizeAxis,
+    ) -> Result<String, HwpError> {
+        if let [(control_idx, _, _)] = *path {
+            return self.equalize_table_cell_sizes_native(
+                section_idx,
+                parent_para_idx,
+                control_idx,
+                block,
+                axis,
+            );
+        }
+        let (host, control_idx) = self.nested_table_host(section_idx, parent_para_idx, path)?;
+        if table_has_border_paint(host, control_idx) {
+            return Err(error(DRAWN_BORDERS));
+        }
+        let table = self.nested_table(section_idx, parent_para_idx, path)?;
+        let bounds = match axis {
+            crate::model::table::CellSizeAxis::Width => table
+                .column_bounds()
+                .ok_or_else(|| error("행마다 칸 경계가 달라 셀 너비를 같게 맞출 수 없습니다"))?,
+            crate::model::table::CellSizeAxis::Height => self.drawn_row_bounds(table, None),
+        };
+        // 문서를 건드리기 전에 사본으로 거절·무변화를 가린다.
+        if table
+            .clone()
+            .equalize_cell_block(axis, block, &bounds)
+            .map_err(error)?
+            .is_none()
+        {
+            return Ok(super::table_ops::equalize_unchanged(table));
+        }
+        let answer =
+            self.with_nested_structure(section_idx, parent_para_idx, path, |doc, control_idx| {
+                doc.equalize_cell_block_edit(
+                    section_idx,
+                    parent_para_idx,
+                    control_idx,
+                    block,
+                    axis,
+                    &bounds,
+                )?
+                .ok_or_else(|| error("셀 크기를 같게 맞추지 못했습니다"))
+            })?;
+        self.document.sections[section_idx].raw_stream = None;
+        self.finish_nested_table_edit(section_idx, parent_para_idx, path);
+        Ok(answer)
+    }
+
     /// 경로가 가리키는 표의 셀 속성을 수정한다 (`set_cell_properties_native`의 경로판).
     pub fn set_cell_properties_by_path_native(
         &mut self,

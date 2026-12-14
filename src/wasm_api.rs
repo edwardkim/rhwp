@@ -4855,6 +4855,34 @@ impl HwpDocument {
         .map_err(|e| e.into())
     }
 
+    /// 경로가 가리키는 표에서 셀 블록의 너비 또는 높이를 같게 맞춘다 (`equalizeTableCellSizes`의 경로판).
+    ///
+    /// `cell_path_json` 형식과 중첩 예시는 `getTableDimensionsByPath` 설명을 본다. 응답은 평면과 같다.
+    #[wasm_bindgen(js_name = equalizeTableCellSizesByPath)]
+    #[allow(clippy::too_many_arguments)]
+    pub fn equalize_table_cell_sizes_by_path(
+        &mut self,
+        section_idx: u32,
+        parent_para_idx: u32,
+        cell_path_json: &str,
+        start_row: u16,
+        start_col: u16,
+        end_row: u16,
+        end_col: u16,
+        axis: &str,
+    ) -> Result<String, JsValue> {
+        let axis = cell_edge_axis(axis)?;
+        let path = DocumentCore::parse_table_path(cell_path_json).map_err(JsValue::from)?;
+        self.equalize_table_cell_sizes_by_path_native(
+            section_idx as usize,
+            parent_para_idx as usize,
+            &path,
+            (start_row, start_col, end_row, end_col),
+            axis,
+        )
+        .map_err(|e| e.into())
+    }
+
     /// 경로가 가리키는 표에 행을 삽입한다 (`insertTableRow`의 경로판).
     ///
     /// `cell_path_json` 형식과 중첩 예시는 `getTableDimensionsByPath` 설명을 본다.
