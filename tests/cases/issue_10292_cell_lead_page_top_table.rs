@@ -23,6 +23,7 @@
 #![cfg(not(target_arch = "wasm32"))]
 
 use rhwp::document_core::DocumentCore;
+use rhwp::renderer::font_environment::FontEnvironment;
 use rhwp::renderer::render_tree::{BoundingBox, RenderNode, RenderNodeType};
 
 const SAMPLE: &str = "samples/issue10292/service_design_ukraine.hwp";
@@ -112,5 +113,53 @@ fn table_after_filled_page_keeps_stored_lead() {
         (table.y - expected).abs() <= TOLERANCE_PX,
         "표 위끝 {:.2}px, 본문 위 + 저장 앞 띠 + 바깥 위 여백 {expected:.2}px",
         table.y
+    );
+}
+
+// 원본 17쪽의 한컴 2020 Print에서 장평을 제거하면 ×의 다음 원점까지
+// 약 0.618em이다. 글꼴 선택만 바꾸어 굴림의 0.833em으로 밀리는지 검사한다.
+#[test]
+fn gulim_paint_keeps_the_source_multiplication_advance() {
+    let mut doc = core();
+    let environment = FontEnvironment::from_json(
+        r#"{
+            "id":"ukraine-latin-gulim-test",
+            "preserveSourceMetrics":true,
+            "trueTypeFaces":["Gulim"],
+            "documentSubstitutions":[{
+                "source":"한양신명조",
+                "languageSlot":1,
+                "fontId":1,
+                "target":"Gulim",
+                "query":"Gulim",
+                "programId":"4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+            }]
+        }"#,
+    )
+    .expect("영문 슬롯의 인쇄 글꼴 지정");
+    doc.set_font_environment(Some(environment))
+        .expect("영문 슬롯 환경 적용");
+    let trace: serde_json::Value = serde_json::from_str(
+        &doc.get_font_decision_trace_native(16, r#"{"maxCharacters":2500}"#)
+            .expect("17쪽 글꼴 선택과 전진"),
+    )
+    .expect("글꼴 판정 JSON");
+    let metrics = trace["records"].as_array().expect("글자별 판정");
+    let multiplication = metrics
+        .iter()
+        .find(|record| {
+            record["source"]["paragraphIndex"] == 232 && record["source"]["character"] == "×"
+        })
+        .expect("17쪽 첫 계산식의 곱셈 기호");
+    assert_eq!(multiplication["document"]["languageSlot"], 1);
+    assert_eq!(multiplication["layoutName"]["normalizedFace"], "Gulim");
+    let advance = multiplication["layoutMetric"]["finalAdvanceHwpunit"]
+        .as_f64()
+        .expect("곱셈 기호의 최종 전진");
+    let print_advance_em = (303.515 - 293.122) / (13.0 * 96.0 / 72.0 * 0.97);
+    let advance_em = advance / (1300.0 * 0.97);
+    assert!(
+        (advance_em - print_advance_em).abs() < 0.005,
+        "굴림 공급 전진 {advance_em:.3}em, 독립 Print {print_advance_em:.3}em"
     );
 }

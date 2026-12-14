@@ -3025,7 +3025,7 @@ fn measure_scalar_advance<'a>(
             && character_match == "hit"
             && width_source == "embeddedMetric"
             && metric.is_some_and(|found| {
-                font_metrics_data::is_verified_original_hft_advance(found.metric)
+                font_metrics_data::is_verified_original_hft_advance(found.metric, c)
             }));
     let otf_metrics = latin.map_or(style.native_otf_metrics.as_ref(), |slot| {
         slot.native_otf_metrics.as_ref()

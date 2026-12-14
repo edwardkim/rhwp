@@ -63,12 +63,15 @@ static BULLET_2: [u16; 1] = [1000];
 // CBTA Print47쪽의 굵게는 HCI Poppy CID83의500/1000em을 소비한다.
 // 조회와 glyph-fit은 아래 서식 범위를 함께 확인하며 기존 대체 폭을 보존한다.
 static EN_DASH_2: [u16; 1] = [1000];
-static RANGES_2: [LatinRange; 4] = [
+static RANGES_2: [LatinRange; 5] = [
     LatinRange {
         start: 0x0020,
         end: 0x007e,
         widths: &ASCII_2,
     },
+    // 독립 Print의 원본 83쪽·분할 140쪽 Type3 전진은 616/1000em이다.
+    // 용역설계서의 영문 슬롯을 굴림으로 인쇄해도 17쪽 수식은 이 전진을 유지한다.
+    single(0x00d7, &[616]),
     LatinRange {
         start: 0x2013,
         end: 0x2013,

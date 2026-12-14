@@ -107,10 +107,11 @@ pub(crate) use legacy_faces::{
 
 /// 독립 Print와 원본 HFT에서 확인한 전진 표인지 구분한다.
 /// 표시용 글꼴 프로그램의 hmtx는 이 표의 원본 정밀도를 대신하지 않는다.
-pub(crate) fn is_verified_original_hft_advance(metric: &FontMetric) -> bool {
-    hci_poppy::METRICS
-        .iter()
-        .any(|source| std::ptr::eq(source, metric))
+pub(crate) fn is_verified_original_hft_advance(metric: &FontMetric, character: char) -> bool {
+    (metric.name == super::legacy_font_advances::HANYANG_HFT_METRIC_FACE && character == '×')
+        || hci_poppy::METRICS
+            .iter()
+            .any(|source| std::ptr::eq(source, metric))
 }
 
 #[derive(Debug)]
