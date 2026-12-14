@@ -4690,11 +4690,25 @@ impl LayoutEngine {
         let first_marker = marker_geometry.map_or(0.0, |geometry| geometry.first_line_px);
         let first_line_left = col_area.x + margin_left + first_line_indent + first_marker;
         let first_line_width = available_width - first_line_indent - first_marker;
+        let stored_line_breaks = inline_table_stored_line_breaks(para);
+        // #8480 첫 텍스트 구간 안에서 저장 줄이 나뉘면 표는 다음 줄 소속이다.
+        // 아래 글자 배치가 사용하는 나눔과 전진량으로 첫 줄만 정렬한다.
+        // 줄 끝 여백은 본문처럼 정렬 폭에서 빼고 실제 글자 전진은 유지한다.
+        let first_row_width = match (stored_line_breaks.first(), segments.first()) {
+            (Some(&(end, _)), Some(&(0, segment_end))) if end > 0 && end < segment_end => {
+                let visible_end = text_chars[..end]
+                    .iter()
+                    .rposition(|ch| !matches!(ch, ' ' | '\u{2007}'))
+                    .map_or(0, |index| index + 1);
+                text_metrics.width(0, visible_end)
+            }
+            _ => total_width,
+        };
         let start_x = match alignment {
             Alignment::Center | Alignment::Distribute => {
-                first_line_left + (first_line_width - total_width).max(0.0) / 2.0
+                first_line_left + (first_line_width - first_row_width).max(0.0) / 2.0
             }
-            Alignment::Right => first_line_left + (first_line_width - total_width).max(0.0),
+            Alignment::Right => first_line_left + (first_line_width - first_row_width).max(0.0),
             _ => first_line_left,
         };
 
@@ -4930,7 +4944,6 @@ impl LayoutEngine {
         // 이전: ctrl_gap 을 paragraph 전체 controls 합으로 over-subtract → controls 가 있는
         // paragraph 에서 saturating 0 으로 항상 break 미감지 (#496 케이스).
         // 이전: ls[1] 만 사용. 다중 줄 paragraph 에서 ls[2..] 무시 → dynamic reflow.
-        let stored_line_breaks = inline_table_stored_line_breaks(para);
         let line_break_char_indices: Vec<usize> = stored_line_breaks
             .iter()
             .map(|&(char_idx, _)| char_idx)
