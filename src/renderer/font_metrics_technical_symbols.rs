@@ -239,6 +239,9 @@ pub(crate) fn verified_non_hft_glyph_width(metric: &FontMetric, ch: char) -> Opt
         // Gulim.ttf(6ff0f495)와 gulim.ttc(4b9ac63e 제0 face)의 같은 전진폭.
         // 예산 교육자료 18쪽 한컴 Print도 원부터 다음 공백까지 약 0.38em 전진한다.
         ("Gulim", 1024, false, false, '\u{25E6}') => Some(384),
+        // [#8480] gulim.ttc(05a38ff2) 제3 face DotumChe의 openbullet은 반각이다.
+        // 한컴 Print 107쪽 10pt의 원·공백·첫 한글 원점은 250.6, 257.3, 264.0px(96dpi).
+        ("DotumChe", 1024, false, false, '\u{25E6}') => Some(512),
         _ => None,
     }
 }
