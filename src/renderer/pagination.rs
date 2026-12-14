@@ -1434,6 +1434,47 @@ impl StraddleCellCarry {
     }
 }
 
+/// 앞 조각이 쪽 프레임에 맞춰 줄인 중첩 표 끝 행의 몫.
+///
+/// 한/글은 쪽을 넘는 칸 안의 중첩 표 조각을 `칸 안쪽 아래 − 표 아래 바깥여백 − 100HU` 에서
+/// 닫고, 그 선을 넘는 끝 행의 빈 띠를 버린다. 그 행에서 시작해 다음 조각으로 이어지는
+/// 병합 칸은 선언 높이를 지키므로, 버린 몫은 병합 칸의 마지막 행이 다시 갖는다
+/// (pps_design_eval_guideline_comparison 34·35쪽: 행 5 17005→16719HU, 행 6 25690→25954HU).
+#[derive(Debug, Clone, PartialEq)]
+pub struct NestedRowTrim {
+    /// 바깥 표의 칸 색인.
+    pub cell_index: usize,
+    /// 중첩 표를 가진 칸 문단 색인.
+    pub para_index: usize,
+    /// 앞 조각이 줄인 중첩 표의 끝 행.
+    pub child_row: usize,
+    /// 줄인 높이(px).
+    pub trim: f64,
+}
+crate::storage::clone_fields!(NestedRowTrim, {cell_index, para_index, child_row, trim});
+
+/// 한 조각이 이어받는 [`NestedRowTrim`] 목록. 대부분의 조각에는 없어 `PageItem` 밖에 둔다.
+#[derive(Debug, Clone, PartialEq)]
+pub struct NestedRowTrims {
+    pub trims: Vec<NestedRowTrim>,
+}
+crate::storage::clone_fields!(NestedRowTrims, { trims });
+
+impl NestedRowTrims {
+    /// 줄인 몫이 없으면 할당하지 않는다.
+    pub(crate) fn boxed(trims: &[NestedRowTrim]) -> Option<Box<Self>> {
+        (!trims.is_empty()).then(|| {
+            Box::new(Self {
+                trims: trims.to_vec(),
+            })
+        })
+    }
+
+    pub(crate) fn slice(trims: &Option<Box<Self>>) -> &[NestedRowTrim] {
+        trims.as_deref().map_or(&[], |trims| trims.trims.as_slice())
+    }
+}
+
 /// 페이지에 배치되는 개별 항목
 #[derive(Debug, Clone)]
 pub enum PageItem {
@@ -1520,6 +1561,8 @@ pub enum PageItem {
         fragment_row_heights: Option<Vec<f64>>,
         /// 블록 내용 컷과 독립적으로 수용한 물리 행 상자의 소유 범위.
         fragment_block_frames: Vec<(usize, usize)>,
+        /// 앞 조각이 쪽 프레임에서 줄인 중첩 표 끝 행. 이번 조각의 병합 칸이 이어받는다.
+        nested_row_trims: Option<Box<NestedRowTrims>>,
         /// 예산에서 인증·수용한 종료 행의 저장 물리 프레임 소유. 배치가 다시 추정하지 않는다.
         end_row_owns_stored_frame: bool,
     },
@@ -1590,6 +1633,7 @@ impl crate::storage::CloneWithStorage for PageItem {
                 straddle_page_bands,
                 fragment_row_heights,
                 fragment_block_frames,
+                nested_row_trims,
                 end_row_owns_stored_frame,
             } => Ok(Self::PartialTable {
                 para_index: crate::storage::try_clone(para_index, storage)?,
@@ -1615,6 +1659,7 @@ impl crate::storage::CloneWithStorage for PageItem {
                 straddle_page_bands: crate::storage::try_clone(straddle_page_bands, storage)?,
                 fragment_row_heights: crate::storage::try_clone(fragment_row_heights, storage)?,
                 fragment_block_frames: crate::storage::try_clone(fragment_block_frames, storage)?,
+                nested_row_trims: crate::storage::try_clone(nested_row_trims, storage)?,
                 end_row_owns_stored_frame: crate::storage::try_clone(
                     end_row_owns_stored_frame,
                     storage,
@@ -1863,6 +1908,7 @@ impl PageItem {
                 straddle_page_bands,
                 fragment_row_heights,
                 fragment_block_frames,
+                nested_row_trims,
                 end_row_owns_stored_frame,
             } => PageItem::PartialTable {
                 para_index: adjust(*para_index),
@@ -1882,6 +1928,7 @@ impl PageItem {
                 straddle_page_bands: straddle_page_bands.clone(),
                 fragment_row_heights: fragment_row_heights.clone(),
                 fragment_block_frames: fragment_block_frames.clone(),
+                nested_row_trims: nested_row_trims.clone(),
                 end_row_owns_stored_frame: *end_row_owns_stored_frame,
             },
             PageItem::Shape {

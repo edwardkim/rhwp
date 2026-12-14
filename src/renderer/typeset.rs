@@ -9140,6 +9140,7 @@ mod tests {
                 straddle_page_bands: Vec::new(),
                 fragment_row_heights: None,
                 fragment_block_frames: Vec::new(),
+                nested_row_trims: None,
                 end_row_owns_stored_frame: false,
             }]),
             page_with_items(vec![PageItem::PartialTable {
@@ -9160,6 +9161,7 @@ mod tests {
                 straddle_page_bands: Vec::new(),
                 fragment_row_heights: None,
                 fragment_block_frames: Vec::new(),
+                nested_row_trims: None,
                 end_row_owns_stored_frame: false,
             }]),
         ];

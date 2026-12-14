@@ -34,7 +34,7 @@ impl LayoutEngine {
         NestedHeaderFrame { rows, height }
     }
 
-    fn resolved_nested_header_height(
+    pub(in crate::renderer::layout) fn resolved_nested_header_height(
         &self,
         table: &Table,
         start_row: usize,

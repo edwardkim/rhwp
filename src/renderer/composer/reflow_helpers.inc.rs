@@ -873,6 +873,24 @@ pub(crate) fn stored_rows_are_stale_with_storage<S: crate::storage::Storage>(
         {
             return Ok(false);
         }
+        // 한/글 2024 는 한컴바탕의 낫표·괄호·한점 리더를 함초롬바탕의 전진으로 공급한다
+        // (`hancom2024_resupplies_glyph`). 그 앞 제품이 저장한 줄은 같은 글자를 1em 으로
+        // 나눈 것이라, 한/글 2024 는 그 문단을 새 전진으로 다시 나눈다 — 신구대비표
+        // (한/글 7.5 저장) 1쪽 `제1조(목적) … 「조달사업에 관한 법률 / 시행령」…` 저장 줄을
+        // 한/글 2024 Print 는 `… 법률 / 시행령」제9조의3 …` 대신 글자 단위로 당겨 채운다.
+        // 한 줄 문단은 다시 나눠도 같은 줄이라 대상이 아니다. 굵은 휴먼명조(HFT 선언)도
+        // 저장 당시와 전진이 달라 같은 이유로 다시 나눈다(`stored_rows_hold_retracked_bold`).
+        if styles.stored_rows_before_hancom_2024
+            && composed.lines.len() >= 2
+            && stored_rows_hold_resupplied_glyph(composed, styles, storage)?
+        {
+            return Ok(true);
+        }
+        if composed.lines.len() >= 2
+            && stored_rows_hold_retracked_bold(composed, styles, storage)?
+        {
+            return Ok(true);
+        }
         if !frame.line_wrap_squeeze
             && stored_footnote_row_overflows(composed, para, styles, inner_width_px, frame, storage)?
         {
@@ -944,6 +962,58 @@ pub(crate) fn stored_rows_are_stale_with_storage<S: crate::storage::Storage>(
             .take(composed.lines.len().saturating_sub(1))
             .any(|(line, seg)| non_last_overfull(line, seg))
     })
+}
+
+/// 저장 줄 안에 굵기 전진이 저장 당시 프로그램과 달라진 굵은 한글이 있는가
+/// (`legacy_font_advances::stored_bold_advance_program_changed`).
+fn stored_rows_hold_retracked_bold<S: crate::storage::Storage>(
+    composed: &ComposedParagraph,
+    styles: &ResolvedStyleSet,
+    storage: &S,
+) -> Result<bool, S::Error> {
+    if !styles.hangul2024_layout {
+        return Ok(false);
+    }
+    for run in composed.lines.iter().flat_map(|line| line.runs.iter()) {
+        if !run
+            .text
+            .chars()
+            .any(|c| ('\u{AC00}'..='\u{D7A3}').contains(&c))
+        {
+            continue;
+        }
+        let style = run.try_text_style(styles, storage)?;
+        if crate::renderer::legacy_font_advances::stored_bold_advance_program_changed(&style) {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+/// 저장 줄 안에 한/글 2024 가 다른 프로그램으로 공급하는 글리프가 있는가.
+fn stored_rows_hold_resupplied_glyph<S: crate::storage::Storage>(
+    composed: &ComposedParagraph,
+    styles: &ResolvedStyleSet,
+    storage: &S,
+) -> Result<bool, S::Error> {
+    for run in composed.lines.iter().flat_map(|line| line.runs.iter()) {
+        if !run
+            .text
+            .chars()
+            .any(crate::renderer::layout::is_hancom2024_hcr_supplied_glyph)
+        {
+            continue;
+        }
+        let style = run.try_text_style(styles, storage)?;
+        if run
+            .text
+            .chars()
+            .any(|c| crate::renderer::layout::hancom2024_resupplies_glyph(&style, c))
+        {
+            return Ok(true);
+        }
+    }
+    Ok(false)
 }
 
 /// [#7702] 저장 줄의 마지막 줄이 **한/글이 다시 나눠 앞 줄에 붙일 수 있는** 낱말 꼬리인가.
