@@ -1,0 +1,303 @@
+{
+  "positive_control": {
+    "input": "samples/customs-aeo-chart-numlit/156793437-aeo-formatted-numlit-chart.hwpx",
+    "sha256": "b183614909dc3ea163674955281f2995a3892bf76990644a29404da3a9847b52",
+    "format": "hwpx",
+    "checked_embedded_resources": 7,
+    "ooxml_chart_resources": [
+      "Chart/chart1.xml",
+      "BinData/ole3.ole",
+      "Chart/chart2.xml",
+      "BinData/ole4.ole"
+    ]
+  },
+  "inputs": [
+    {
+      "input": "mydocs/pr/assets/issue_8371/angle-narrow/angle-2400.hwpx",
+      "sha256": "16accd1b849e2c8e90071b0979df8d9bbf7ad0b4d265a3a6ad73c40bd32c5de5",
+      "format": "hwpx",
+      "checked_embedded_resources": 0,
+      "ooxml_chart_resources": []
+    },
+    {
+      "input": "mydocs/pr/assets/legal_hwpx_cellsz_host_line/input/jongbu_law.hwpx",
+      "sha256": "63c5669a5fbf99bed259bb6040b3a1ec17b218e7115b867c32bd545dbb623cc1",
+      "format": "hwpx",
+      "checked_embedded_resources": 4,
+      "ooxml_chart_resources": []
+    },
+    {
+      "input": "samples/2025 행정업무운영 편람(최종).hwp",
+      "sha256": "40d6d05eac4d55bdc4b0c62c42d93af104d5123b447581246f36fd15de7bd46f",
+      "format": "hwp5",
+      "checked_embedded_resources": 435,
+      "ooxml_chart_resources": []
+    },
+    {
+      "input": "samples/2025 행정업무운영 편람(최종).hwpx",
+      "sha256": "c6dd7e847a99f219681afc5a29c80a9665c04df9cda4d820a3350d739664fdf6",
+      "format": "hwpx",
+      "checked_embedded_resources": 435,
+      "ooxml_chart_resources": []
+    },
+    {
+      "input": "samples/basic/issue2007_nested_cell_pagination_42065.hwp",
+      "sha256": "bebd4ce3691246b0fb3ae332e1d40bc51d9035cddb9fc3d378466b6a8a2b5626",
+      "format": "hwp5",
+      "checked_embedded_resources": 0,
+      "ooxml_chart_resources": []
+    },
+    {
+      "input": "samples/hwp3-sample10.hwp",
+      "sha256": "d9ceb35d8abfb73e9afbe349bccb2a986cf552d66ae7f3f34dcfe4d9d385cb48",
+      "format": "hwp3",
+      "checked_embedded_resources": 1,
+      "ooxml_chart_resources": []
+    },
+    {
+      "input": "samples/hwp3-sample16-hwp5-2022.hwp",
+      "sha256": "fec3671c9a83cb8388cbdaab38754cb17a8da54d0314ca7e3f56860e871506fe",
+      "format": "hwp5",
+      "checked_embedded_resources": 7,
+      "ooxml_chart_resources": []
+    },
+    {
+      "input": "samples/hwp3-sample16-hwp5-2024.hwp",
+      "sha256": "f737ee22888b0a11171622b3e1c12d71d0f42cf066f729d3c98dde9ca6cc122d",
+      "format": "hwp5",
+      "checked_embedded_resources": 7,
+      "ooxml_chart_resources": []
+    },
+    {
+      "input": "samples/hwp3-sample16-hwp5.hwpx",
+      "sha256": "49e3e809eb41e22b2c059383db32b0cf038787269b5c523d1ff59d1a52b4340c",
+      "format": "hwpx",
+      "checked_embedded_resources": 7,
+      "ooxml_chart_resources": []
+    },
+    {
+      "input": "samples/issue10170/behind_text_logo_host.hwp",
+      "sha256": "f022dd352e0d7807eb565256a095f40e2d6860454c8706e18a30b30476f45d7c",
+      "format": "hwp5",
+      "checked_embedded_resources": 2,
+      "ooxml_chart_resources": []
+    },
+    {
+      "input": "samples/issue10185/haccp_facility_consulting_report.hwp",
+      "sha256": "15e498926c2ca111b1cd3fed7d10647977b7a4e0b5592f8c22bd923aaed1efb3",
+      "format": "hwp5",
+      "checked_embedded_resources": 71,
+      "ooxml_chart_resources": []
+    },
+    {
+      "input": "samples/issue10185/split_picture_continuation.hwp",
+      "sha256": "457aed6e1be72ceac08f87f8b362bb146a3900d500e2bf7eb0742bff23445e22",
+      "format": "hwp5",
+      "checked_embedded_resources": 3,
+      "ooxml_chart_resources": []
+    },
+    {
+      "input": "samples/issue10266/police_press_square_header_host_line_below.hwp",
+      "sha256": "d762dc79312bad1b7cbb99b6ddcc8098f890601b57cf77d67d0a834ba6ccc3fe",
+      "format": "hwp5",
+      "checked_embedded_resources": 3,
+      "ooxml_chart_resources": []
+    },
+    {
+      "input": "samples/issue10292/service_design_ukraine.hwp",
+      "sha256": "4df6e107f24034f4311aec0d2efbb8dc2fa9d288e2ed41efd7f1ddd518cd6783",
+      "format": "hwp5",
+      "checked_embedded_resources": 0,
+      "ooxml_chart_resources": []
+    },
+    {
+      "input": "samples/issue10298/nqf_framework_study.hwp",
+      "sha256": "12adb0f515822d90fb2cbd7921e0570284c762a16b80a9124408efaa9d6c0b3e",
+      "format": "hwp5",
+      "checked_embedded_resources": 9,
+      "ooxml_chart_resources": []
+    },
+    {
+      "input": "samples/issue10330/policy_research_review_result.hwp",
+      "sha256": "37d5bb4cc1ad0b81bb6d594676ecc40953c0b1d0e0f9c13fcabeaeb091c612f4",
+      "format": "hwp5",
+      "checked_embedded_resources": 4,
+      "ooxml_chart_resources": []
+    },
+    {
+      "input": "samples/issue5699/20099369_yeongwol_forms.hwp",
+      "sha256": "6d723789148699479983fbcb6fa6368a252c1187fe0a7b3c922b583f6727ec09",
+      "format": "hwp3",
+      "checked_embedded_resources": 1,
+      "ooxml_chart_resources": []
+    },
+    {
+      "input": "samples/issue6776/78494-virtual-convergence-industry-decree.hwpx",
+      "sha256": "5090e9d20ce75814febeb4b79e106ea6abfd2546e511f229900d137d42623617",
+      "format": "hwp5",
+      "checked_embedded_resources": 4,
+      "ooxml_chart_resources": []
+    },
+    {
+      "input": "samples/issue6782/1480000-201900042-chemical-labeling-standards.hwp",
+      "sha256": "4382eabadb86cde5730a7e7b972cea1828fea0c1c743a654c2a430cc19ae26c0",
+      "format": "hwp5",
+      "checked_embedded_resources": 204,
+      "ooxml_chart_resources": []
+    },
+    {
+      "input": "samples/issue8685/1311000-201100125_saemaul_oda_pilot_report.hwp",
+      "sha256": "87511e1ee2da992acf2bf409456a6318e5179acdae02f2f8e43f0119e34fcb2f",
+      "format": "hwp5",
+      "checked_embedded_resources": 15,
+      "ooxml_chart_resources": []
+    },
+    {
+      "input": "samples/issue8735/whitespace_host_approval_table.hwpx",
+      "sha256": "58829782ebef6b7fe003db634cff90c3c2de6b2f369597d264965f21568db7a4",
+      "format": "hwpx",
+      "checked_embedded_resources": 0,
+      "ooxml_chart_resources": []
+    },
+    {
+      "input": "samples/issue9833/agri_vocational_education_report.hwp",
+      "sha256": "de0e41d50fda20cee6f3b20ab5fd093b4017ea89ed13f68dc3453515599a9887",
+      "format": "hwp5",
+      "checked_embedded_resources": 54,
+      "ooxml_chart_resources": []
+    },
+    {
+      "input": "samples/motie-banner-negative-offset/156793345-banner-above-empty-host.hwpx",
+      "sha256": "5e98ea9632c55c16e26c38631ee31ca7960b4f6b8670a9526df763cf29063b0e",
+      "format": "hwpx",
+      "checked_embedded_resources": 3,
+      "ooxml_chart_resources": []
+    },
+    {
+      "input": "samples/motie-banner-negative-offset/156793375-banner-intrudes-anchor.hwpx",
+      "sha256": "d06d816f47ff4b604449580ef872921634f081cbdb365f387ea68d54ad069c2c",
+      "format": "hwpx",
+      "checked_embedded_resources": 7,
+      "ooxml_chart_resources": []
+    },
+    {
+      "input": "samples/pic-crop-01.hwp",
+      "sha256": "3b5afbe4cdb18faa49452a9cbed770d5caa27aed2f83b708e9ab8516c65ebf4c",
+      "format": "hwp5",
+      "checked_embedded_resources": 3,
+      "ooxml_chart_resources": []
+    },
+    {
+      "input": "samples/pr4093/outline_navigation_panel_demo.hwpx",
+      "sha256": "90e7442874bee1e5f774287b38323ed556e241539c783e100d0b7b93631aa6b4",
+      "format": "hwpx",
+      "checked_embedded_resources": 0,
+      "ooxml_chart_resources": []
+    },
+    {
+      "input": "samples/pr4093/outline_navigation_table_cell_number.hwpx",
+      "sha256": "a033627d1c48817201bee8edd1b2d71b8c49a407af97346b6f1c7fb912602b1c",
+      "format": "hwpx",
+      "checked_embedded_resources": 0,
+      "ooxml_chart_resources": []
+    },
+    {
+      "input": "samples/pr8040/exam-social-insert-delete.hwp",
+      "sha256": "fe0953499311b5be82c85560a92a35c26ea6be3ee0b9f64460d111b3313dc8ee",
+      "format": "hwp5",
+      "checked_embedded_resources": 8,
+      "ooxml_chart_resources": []
+    },
+    {
+      "input": "samples/pr8040/exam-social-insert.hwp",
+      "sha256": "3c3ff50b430c3129a4ce06575b1a398d01fbd4ec17d9dd895f467a945f656e82",
+      "format": "hwp5",
+      "checked_embedded_resources": 8,
+      "ooxml_chart_resources": []
+    },
+    {
+      "input": "samples/rda-stored-tac-rewind/156793348-attachment-title-rewind.hwpx",
+      "sha256": "9463008c272bef935d1e3cfde60799e4fb32fd4df7ea583319830db013799bfe",
+      "format": "hwpx",
+      "checked_embedded_resources": 7,
+      "ooxml_chart_resources": []
+    },
+    {
+      "input": "samples/re-03-latin-only-hancom.hwp",
+      "sha256": "52b8da3a7cd5625a5e9624aaa532be5faa29d9fc0fc96cc982109729d53cb09f",
+      "format": "hwp5",
+      "checked_embedded_resources": 0,
+      "ooxml_chart_resources": []
+    },
+    {
+      "input": "samples/shape-group-02.hwp",
+      "sha256": "12a4b4962a57b4d292d23a1809255ddb7e8400af4dc7884c5bcb7b4767a6628f",
+      "format": "hwp5",
+      "checked_embedded_resources": 0,
+      "ooxml_chart_resources": []
+    },
+    {
+      "input": "samples/task3307/issue3307_outline_number.hwpx",
+      "sha256": "28a60bd05e152fd5292bdc8b75c6dbd980a04375c0d8890b752e32017fd1731d",
+      "format": "hwpx",
+      "checked_embedded_resources": 0,
+      "ooxml_chart_resources": []
+    },
+    {
+      "input": "samples/복학원서.hwp",
+      "sha256": "da81b4010331bcac290f900c7cf224c97ee8355399614725ce46c197ff1a22a4",
+      "format": "hwp5",
+      "checked_embedded_resources": 2,
+      "ooxml_chart_resources": []
+    },
+    {
+      "input": "samples/한글문서파일형식_5.0_revision1.3.hwp",
+      "sha256": "f21edf2138e134702366f2fb6a2ab082b05c6dcb42216ec4fa2575ed292efd1d",
+      "format": "hwp5",
+      "checked_embedded_resources": 38,
+      "ooxml_chart_resources": []
+    },
+    {
+      "input": "tests/fixtures/institution-rendering/moe-grading-standards-2026.hwpx",
+      "sha256": "b4f933146d15b000f1f0549e0438328f0dfb3bab621271d09d6ee4c114280a7b",
+      "format": "hwpx",
+      "checked_embedded_resources": 6,
+      "ooxml_chart_resources": []
+    },
+    {
+      "input": "tests/fixtures/issue_8109_saved_fonts/body-list-typed-hwp.hwp",
+      "sha256": "ebe04aa214d85ca3f472083ae749f534de446ecf6f58eec532a6c2149839e687",
+      "format": "hwp5",
+      "checked_embedded_resources": 0,
+      "ooxml_chart_resources": []
+    },
+    {
+      "input": "tests/fixtures/issue_8109_saved_fonts/control-styles-hwp.hwp",
+      "sha256": "2095908091871ec5ff78c4bd225779029646258bfd543e4e6afde7f36550f7da",
+      "format": "hwp5",
+      "checked_embedded_resources": 0,
+      "ooxml_chart_resources": []
+    },
+    {
+      "input": "tests/fixtures/issue_9748/down_flow_end.hwpx",
+      "sha256": "d7863ad0ac1a740dd6160125a1e70884e309aff53236435c97c3d09e91e226b3",
+      "format": "hwpx",
+      "checked_embedded_resources": 0,
+      "ooxml_chart_resources": []
+    },
+    {
+      "input": "tests/fixtures/issue_9748/down_flow_text.hwpx",
+      "sha256": "dc8b050a8929464fba52df2e49f6d717bfbb8ca9a7168fde9da329417f0d8bfb",
+      "format": "hwpx",
+      "checked_embedded_resources": 0,
+      "ooxml_chart_resources": []
+    },
+    {
+      "input": "tests/fixtures/issue_9748/down_tac_end.hwpx",
+      "sha256": "f11f11c283e516e5fdec24444dbd50d995d9ef32af73acbf44b778d2cc56a185",
+      "format": "hwpx",
+      "checked_embedded_resources": 0,
+      "ooxml_chart_resources": []
+    }
+  ]
+}

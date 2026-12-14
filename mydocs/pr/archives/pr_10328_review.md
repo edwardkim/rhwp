@@ -9,8 +9,8 @@
 ## 접수와 적용
 
 - 작성자 `anthem82`, 원 head `4827f9f541d9957450b63498dce336f577e953b4`
-- 최신 `devel` `4abdaf32069a96b6942ab1a6d130f99f2935d611` 위의 첫 번째 체리픽 `a5e1f181d525baa9cbc04929d6f4f3e55a62f2f3`
-- 검증 코드 `84d4aecfb1`. 각 브라우저의 패키지 SHA와 실제 HTTP 응답 바이트가 일치하는지 확인한 뒤 문서 초기화 완료를 기다렸습니다.
+- 최신 `devel` `a3a1f0e1527ca49c14a111a7f8e70061f14a9e29` 위의 첫 번째 체리픽 `3a11beabbb564ade64fdd6981bc3799c34af239d`
+- 브라우저 검증 코드 `9e825952a01db7ba7ad6f612488cf313e68009e3`. 각 브라우저의 패키지 SHA와 실제 HTTP 응답 바이트가 일치하는지 확인한 뒤 문서 초기화 완료를 기다렸습니다.
 
 ## 검증
 
@@ -27,3 +27,12 @@
 | 기준 · 마지막 칸에 남은 캐럿 | 후보 · 뒤 본문으로 이동한 캐럿 |
 | --- | --- |
 | ![기준 끝 칸](../assets/integration_10298_10330_duration/10328/base-flow-text-after.png) | ![후보 뒤 본문](../assets/integration_10298_10330_duration/10328/candidate-flow_text-after.png) |
+
+리베이스 후 테스트 head는 `9935f4852205554d26598afbb4aea09adc7e5869`입니다. [증적 재사용 확인](../assets/integration_10298_10330_duration/final-rebase-identity.json)
+
+## Merge 후 contributor PR comment 계획
+
+검토 당시 head를 재조회한 뒤 표 마지막 칸에서 본문 진입과 문서 끝에서의 캐럿 보존을 게시합니다. 실제 Studio 화면 전후 증적과 키 입력 결과를 병합 SHA 고정 URL로 이어서 표시합니다. `--body-file`로 게시한 뒤 API에서 본문을 재확인합니다.
+
+- `https://raw.githubusercontent.com/edwardkim/rhwp/<merge-commit-sha>/mydocs/pr/assets/integration_10298_10330_duration/10328/base-flow-text-after.png`
+- `https://raw.githubusercontent.com/edwardkim/rhwp/<merge-commit-sha>/mydocs/pr/assets/integration_10298_10330_duration/10328/candidate-flow_text-after.png`
