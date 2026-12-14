@@ -1,0 +1,127 @@
+{
+  "source": "9935f4852205554d26598afbb4aea09adc7e5869",
+  "native_sha256": "ba2fa30782f225a8bf8f74532a7c38f310f6b28c2f560612777366b979b4ed63",
+  "wasm_sha256": "ee75419c99bc38d8246c2dfeb0deb51c4d4b08354424de193aa6631408ffa937",
+  "wasm_javascript_sha256": "5f2a7903c43a3ceff7687387b41759ca30af1ffc49e1137fc6773a243eb19ad9",
+  "chart_canary": {
+    "input": "samples/customs-aeo-chart-numlit/156793437-aeo-formatted-numlit-chart.hwpx",
+    "native": "passed",
+    "wasm": "passed"
+  },
+  "claimed_pages": [
+    {
+      "case": "nqf",
+      "backend": "native",
+      "pages": 120,
+      "same_scores": true,
+      "different_png_pages": []
+    },
+    {
+      "case": "policy",
+      "backend": "native",
+      "pages": 5,
+      "same_scores": true,
+      "different_png_pages": []
+    },
+    {
+      "case": "nqf",
+      "backend": "wasm",
+      "pages": 120,
+      "same_scores": true,
+      "different_png_pages": []
+    },
+    {
+      "case": "policy",
+      "backend": "wasm",
+      "pages": 5,
+      "same_scores": true,
+      "different_png_pages": []
+    }
+  ],
+  "protected_sampled_pages": [
+    {
+      "case": "agri-vocational",
+      "backend": "native",
+      "page": 211,
+      "old_value": "99.77",
+      "refreshed_value": "99.77",
+      "old_png_sha256": "8750840afadd5bf6853beeb98d46cdebbdf3657954456258ae691cdb6ac2be43",
+      "refreshed_png_sha256": "8750840afadd5bf6853beeb98d46cdebbdf3657954456258ae691cdb6ac2be43"
+    },
+    {
+      "case": "sample10",
+      "backend": "native",
+      "page": 763,
+      "old_value": "100.00",
+      "refreshed_value": "100.00",
+      "old_png_sha256": "3ba42a66d25d4b44daede70c84fa966e727d6db77acd636c7aa5f31aaed3eb2b",
+      "refreshed_png_sha256": "3ba42a66d25d4b44daede70c84fa966e727d6db77acd636c7aa5f31aaed3eb2b"
+    },
+    {
+      "case": "handbook-hwpx",
+      "backend": "native",
+      "page": 130,
+      "old_value": "99.97",
+      "refreshed_value": "99.97",
+      "old_png_sha256": "5b4b4fc96c408041bda4f81b71afb942d94947dff0a7b203cc3b676f27770b78",
+      "refreshed_png_sha256": "5b4b4fc96c408041bda4f81b71afb942d94947dff0a7b203cc3b676f27770b78"
+    },
+    {
+      "case": "nested",
+      "backend": "native",
+      "page": 8,
+      "old_value": "98.27",
+      "refreshed_value": "98.27",
+      "old_png_sha256": "ece27af5511ed0a8c73f3dbcbb02a4824dccde09e74d6dbe6c9080846dbda759",
+      "refreshed_png_sha256": "ece27af5511ed0a8c73f3dbcbb02a4824dccde09e74d6dbe6c9080846dbda759"
+    },
+    {
+      "case": "agri-vocational",
+      "backend": "wasm",
+      "page": 211,
+      "old_value": "99.84",
+      "refreshed_value": "99.84",
+      "old_png_sha256": "68704525aa458c1acc54c414f83f420d499f0de4914c1ff967ab5f5185407f27",
+      "refreshed_png_sha256": "68704525aa458c1acc54c414f83f420d499f0de4914c1ff967ab5f5185407f27"
+    },
+    {
+      "case": "sample10",
+      "backend": "wasm",
+      "page": 763,
+      "old_value": "100.00",
+      "refreshed_value": "100.00",
+      "old_png_sha256": "0ade837b15086f0cdc50220877cfede284c3293f9f6e993a15decf49edcd76ee",
+      "refreshed_png_sha256": "0ade837b15086f0cdc50220877cfede284c3293f9f6e993a15decf49edcd76ee"
+    },
+    {
+      "case": "handbook-hwpx",
+      "backend": "wasm",
+      "page": 130,
+      "old_value": "99.96",
+      "refreshed_value": "99.96",
+      "old_png_sha256": "bc5862427792e6098c900c24b967b13786680141dac3fc06a2c9d3484722eb95",
+      "refreshed_png_sha256": "bc5862427792e6098c900c24b967b13786680141dac3fc06a2c9d3484722eb95"
+    },
+    {
+      "case": "nested",
+      "backend": "wasm",
+      "page": 8,
+      "old_value": "98.27",
+      "refreshed_value": "98.27",
+      "old_png_sha256": "1874b826f0546fe7c50bfd0b3cf2644668661e4d4ed2bc5d0771d79d30a91e48",
+      "refreshed_png_sha256": "1874b826f0546fe7c50bfd0b3cf2644668661e4d4ed2bc5d0771d79d30a91e48"
+    }
+  ],
+  "nested_wasm_full_run": {
+    "pages": 17,
+    "same_scores": true,
+    "different_png_pages": []
+  },
+  "studio_browser_passed": 3,
+  "protected_reuse": {
+    "source_analysis_documents": 41,
+    "source_analysis_resources": 1348,
+    "affected_documents": 0,
+    "reason": "The mismatched cached dependency implements OOXML charts. Input archives cannot call that implementation."
+  }
+}

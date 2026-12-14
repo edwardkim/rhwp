@@ -4742,58 +4742,32 @@ impl DocumentCore {
                     (path.clone(), char_offset)
                 }
             } else {
-                // CASE D: 중첩 표 경계 탈출 — 부모 셀의 다음/이전 문단으로
-                if path.len() >= 2 {
-                    // 부모 레벨 경로로 올라감
-                    let mut parent_path = path[..path.len() - 1].to_vec();
-                    let parent_last = parent_path.last().unwrap();
-                    let parent_cell =
-                        self.resolve_cell_by_path(section_idx, parent_para_idx, &parent_path)?;
-                    let parent_cpi = parent_last.2;
-
-                    if delta > 0 && parent_cpi + 1 < parent_cell.paragraphs.len() {
-                        // 부모 셀의 다음 문단 첫 줄
-                        let next_cpi = parent_cpi + 1;
-                        let next_para = &parent_cell.paragraphs[next_cpi];
-                        let target_range = Self::get_line_char_range(next_para, 0);
-                        parent_path.last_mut().unwrap().2 = next_cpi;
-                        let best = self.find_best_offset_by_x_in_path(
+                // CASE D: 표의 첫/마지막 줄 — 바깥 칸 기준으로 위/아래 줄을 찾는다
+                match self.vertical_line_in_outer_cell_by_path(
+                    section_idx,
+                    parent_para_idx,
+                    &path,
+                    (&path, char_offset),
+                    delta,
+                    actual_px,
+                )? {
+                    Some(found) => found,
+                    None => {
+                        // 깊이 1 표 경계 — 본문 탈출은 평면 경로(handle_cell_boundary →
+                        // exit_table_vertical)와 같은 길로 간다.
+                        match self.exit_table_vertical(
                             section_idx,
                             parent_para_idx,
-                            &parent_path,
-                            next_cpi,
-                            target_range.0,
-                            target_range.1,
+                            delta,
                             actual_px,
-                        );
-                        (parent_path, best)
-                    } else if delta < 0 && parent_cpi > 0 {
-                        // 부모 셀의 이전 문단 마지막 줄
-                        let prev_cpi = parent_cpi - 1;
-                        let prev_para = &parent_cell.paragraphs[prev_cpi];
-                        let prev_line_count = Self::compute_line_info_struct(prev_para, 0)
-                            .map(|li| li.line_count)
-                            .unwrap_or(1);
-                        let last_line = prev_line_count.saturating_sub(1);
-                        let target_range = Self::get_line_char_range(prev_para, last_line);
-                        parent_path.last_mut().unwrap().2 = prev_cpi;
-                        let best = self.find_best_offset_by_x_in_path(
-                            section_idx,
-                            parent_para_idx,
-                            &parent_path,
-                            prev_cpi,
-                            target_range.0,
-                            target_range.1,
-                            actual_px,
-                        );
-                        (parent_path, best)
-                    } else {
-                        // 부모 셀 경계에서도 더 이상 이동 불가 — 현재 위치 유지
-                        (path.clone(), char_offset)
+                        )? {
+                            Some(flat) => {
+                                return Ok(self.format_vertical_move(flat, None, actual_px));
+                            }
+                            // 문서 끝 — 현재 위치 유지
+                            None => (path.clone(), char_offset),
+                        }
                     }
-                } else {
-                    // depth=1 표 경계 — 현재 위치 유지 (본문 탈출은 flat API에서 처리)
-                    (path.clone(), char_offset)
                 }
             }
         };
@@ -4831,6 +4805,110 @@ impl DocumentCore {
             path_json_out,
             page_idx, fx, fy, fh, actual_px, rect_valid_str
         ))
+    }
+
+    /// 경로 끝 칸(`path`)이 든 표의 첫(`delta < 0`)/마지막(`delta > 0`) 줄에서 위/아래로 갈 줄을
+    /// 한 겹 바깥 칸 기준으로 찾는다: 바깥 칸의 이전/다음 문단 → 바깥 표의 위/아래 칸 → 더 바깥 칸 ….
+    /// 깊이 1 표까지 갈 곳이 없으면 `None`(본문 탈출은 평면 경로 몫). `origin` 은 이동을 시작한
+    /// 자리(경로, 글자 자리)로, 바깥 표의 그 행/열에 칸이 없을 때 그대로 돌려준다(CASE C 와 같음).
+    fn vertical_line_in_outer_cell_by_path(
+        &self,
+        sec: usize,
+        ppi: usize,
+        path: &[(usize, usize, usize)],
+        origin: (&[(usize, usize, usize)], usize),
+        delta: i32,
+        preferred_x: f64,
+    ) -> Result<Option<(Vec<(usize, usize, usize)>, usize)>, HwpError> {
+        if path.len() < 2 {
+            return Ok(None);
+        }
+        let mut parent_path = path[..path.len() - 1].to_vec();
+        let parent_cell = self.resolve_cell_by_path(sec, ppi, &parent_path)?;
+        let parent_cpi = parent_path.last().unwrap().2;
+
+        // 바깥 칸의 이전/다음 문단
+        let sibling = if delta > 0 {
+            Some(parent_cpi + 1).filter(|&cpi| cpi < parent_cell.paragraphs.len())
+        } else {
+            parent_cpi.checked_sub(1)
+        };
+        if let Some(cpi) = sibling {
+            let para = &parent_cell.paragraphs[cpi];
+            let line = if delta > 0 {
+                0
+            } else {
+                Self::compute_line_info_struct(para, 0)
+                    .map(|li| li.line_count)
+                    .unwrap_or(1)
+                    .saturating_sub(1)
+            };
+            let range = Self::get_line_char_range(para, line);
+            parent_path.last_mut().unwrap().2 = cpi;
+            let best = self.find_best_offset_by_x_in_path(
+                sec,
+                ppi,
+                &parent_path,
+                cpi,
+                range.0,
+                range.1,
+                preferred_x,
+            );
+            return Ok(Some((parent_path, best)));
+        }
+
+        // 바깥 표의 위/아래 칸 — CASE C 와 같은 규칙(같은 열의 칸, 아래는 첫 문단 첫 줄,
+        // 위는 마지막 문단 마지막 줄)
+        let table = self.resolve_table_by_path(sec, ppi, &parent_path)?;
+        let (_, cell_idx, _) = *parent_path.last().unwrap();
+        let cell = &table.cells[cell_idx];
+        let target_row = if delta > 0 {
+            (cell.row + cell.row_span) as i32
+        } else {
+            cell.row as i32 - 1
+        };
+        if target_row >= 0 && (target_row as u16) < table.row_count {
+            let Some(target_idx) = table.cell_index_at(target_row as u16, cell.col) else {
+                // 해당 행/열에 칸 없음 — 현재 위치 유지
+                return Ok(Some((origin.0.to_vec(), origin.1)));
+            };
+            let target = &table.cells[target_idx];
+            let (cpi, line) = if delta > 0 {
+                (0, 0)
+            } else {
+                let cpi = target.paragraphs.len().saturating_sub(1);
+                let line = target
+                    .paragraphs
+                    .get(cpi)
+                    .map(|p| p.line_segs.len().saturating_sub(1))
+                    .unwrap_or(0);
+                (cpi, line)
+            };
+            {
+                let last = parent_path.last_mut().unwrap();
+                last.1 = target_idx;
+                last.2 = cpi;
+            }
+            let best = match target.paragraphs.get(cpi) {
+                Some(para) => {
+                    let range = Self::get_line_char_range(para, line);
+                    self.find_best_offset_by_x_in_path(
+                        sec,
+                        ppi,
+                        &parent_path,
+                        cpi,
+                        range.0,
+                        range.1,
+                        preferred_x,
+                    )
+                }
+                None => 0,
+            };
+            return Ok(Some((parent_path, best)));
+        }
+
+        // 바깥 표도 첫/마지막 줄 — 한 겹 더 바깥으로
+        self.vertical_line_in_outer_cell_by_path(sec, ppi, &parent_path, origin, delta, preferred_x)
     }
 
     /// 경로 기반 문단 내 지정 범위에서 preferredX에 가장 가까운 char offset을 찾는다.

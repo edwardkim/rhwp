@@ -1,0 +1,30 @@
+{
+  "science-fr": {
+    "page": 1,
+    "base": {
+      "raw_score": 43.36228,
+      "png_sha256": "562ec87b2992bad95ed4eb68091f579646875d389d3f7813ffb4c9ea187fbb0d"
+    },
+    "candidate": {
+      "raw_score": 43.36228,
+      "png_sha256": "562ec87b2992bad95ed4eb68091f579646875d389d3f7813ffb4c9ea187fbb0d"
+    },
+    "png_identical": true
+  },
+  "ksp": {
+    "page": 8,
+    "base": {
+      "raw_score": 94.25394,
+      "png_sha256": "a5cc5bd34a1bb9b330439a13b4dfa9b39b7aa131c83a274371601e2da8f12747"
+    },
+    "candidate": {
+      "raw_score": 94.25394,
+      "png_sha256": "a5cc5bd34a1bb9b330439a13b4dfa9b39b7aa131c83a274371601e2da8f12747"
+    },
+    "png_identical": true
+  },
+  "source_revisions": {
+    "base": "fe343f1ace828dbf96b79bd77b7d81864f515f65",
+    "candidate": "9e825952a01db7ba7ad6f612488cf313e68009e3"
+  }
+}

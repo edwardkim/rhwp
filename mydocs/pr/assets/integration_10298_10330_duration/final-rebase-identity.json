@@ -1,0 +1,27 @@
+{
+  "base": "a3a1f0e1527ca49c14a111a7f8e70061f14a9e29",
+  "tested_head": "9935f4852205554d26598afbb4aea09adc7e5869",
+  "rendered_head": "9e825952a01db7ba7ad6f612488cf313e68009e3",
+  "changed_paths_since_render": [
+    ".github/workflows/ci.yml",
+    ".github/workflows/release-operations-contracts.yml",
+    "scripts/tests/test_ci_impact_workflow.py",
+    "scripts/tests/test_nextest_archive_workflow.py",
+    "scripts/tests/test_release_operations_promotion.py",
+    "scripts/tests/test_review_only_fast_pass_workflows.py",
+    "scripts/tests/verify-trusted-postmerge-green-merge.test.mjs",
+    "scripts/workflow_promotion_policy.json",
+    "tests/cases/issue_10298_cropped_bmp_print_bands.rs"
+  ],
+  "cherry_picked_heads": {
+    "10328": "3a11beabbb564ade64fdd6981bc3799c34af239d",
+    "10329": "213f38086d7ab596837cebf33c97e4201f3872d4",
+    "10332": "b15cfe51fab0cc3397b986a758e563a1d645911f"
+  },
+  "maintainer_commits": {
+    "bmp_print_bands": "14a0e85ad62896e5d8c2ca88e469ef3f084630e9",
+    "table_inset": "4dd7645078d99ce57fd96f1a974effd810662d63",
+    "bmp_regression_type": "9935f4852205554d26598afbb4aea09adc7e5869",
+    "duration_ref_check": "d4e24beddb71c566e22081fb8427e183b056261a"
+  }
+}

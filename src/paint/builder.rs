@@ -792,6 +792,12 @@ impl LayerBuilder {
                         )
                     }) {
                         image_band_bounds = Some(frame);
+                        if bands
+                            .first()
+                            .is_some_and(|(draw, _)| draw.width > frame.width)
+                        {
+                            image_fill_clip = Some(frame);
+                        }
                         // 띠의 출력 바이트는 원본 BinData와 독립이다.
                         image.data = None;
                         bands

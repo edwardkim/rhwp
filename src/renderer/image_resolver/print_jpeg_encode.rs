@@ -265,19 +265,52 @@ pub(crate) fn print_jpeg_bands(
         transfer,
         source_window,
         ..
-    } = print_jpeg_plan(image, bbox, dpi, print_png_rgb555, false)?;
-    if transfer != PrintJpegTransfer::Direct || source_window.is_some() {
-        return None;
-    }
+    } = print_jpeg_plan(image, bbox, dpi, print_png_rgb555, false).or_else(|| {
+        (format == image::ImageFormat::Bmp)
+            .then(|| print_jpeg_plan(image, bbox, dpi, None, true))
+            .flatten()
+    })?;
+    let (first_source_row, end_source_row, draw, frame) =
+        if let Some([left, _, right, _]) = source_window {
+            if format != image::ImageFormat::Bmp || (left == 0 && right == width) {
+                return None;
+            }
+            let (x, y, crop_width, crop_height) = crate::renderer::svg::compute_image_crop_src(
+                image.crop?,
+                super::image_crop_reference(image),
+                f64::from(width),
+                f64::from(height),
+            );
+            // 한컴은 좌우를 자른 24비트 BMP도 원본 너비로 전송하고 그림 프레임에서 자른다.
+            // #10298 독립 PDF의 두 JPEG 띠는 위아래 경계에 각각 3개 표본을 남긴다.
+            let first = (y.round() as u32).saturating_sub(3);
+            let end = ((y + crop_height).round() as u32)
+                .saturating_add(3)
+                .min(height);
+            let scale_x = bbox.width / crop_width;
+            let scale_y = bbox.height / crop_height;
+            let draw = BoundingBox::new(
+                bbox.x - x * scale_x,
+                bbox.y + (f64::from(first) - y) * scale_y,
+                f64::from(width) * scale_x,
+                f64::from(end.checked_sub(first)?) * scale_y,
+            );
+            (first, end, draw, frame.with_image_draw_rect(bbox, draw)?)
+        } else if transfer == PrintJpegTransfer::Direct {
+            (0, height, bbox, frame)
+        } else {
+            return None;
+        };
     // 독립 AIFT 9·19·25·37·40쪽에서 각각 316·270·493·595·432행씩 전송됐다.
     // 연구용역보고서 118쪽의 1297×922 BMP도 한컴 2020·2024에서 461행 두 띠로 나뉜다.
     // 원본 너비를 유지하고 각 띠가 1 Mi 픽셀 이내가 될 때까지 높이를 반으로 줄인다.
     const MAX_BAND_PIXELS: u64 = 1 << 20;
-    let mut band_rows = height;
+    let transfer_rows = end_source_row.checked_sub(first_source_row)?;
+    let mut band_rows = transfer_rows;
     while u64::from(width) * u64::from(band_rows) > MAX_BAND_PIXELS {
         band_rows = band_rows.div_ceil(2);
     }
-    if band_rows == height {
+    if band_rows == transfer_rows {
         return None;
     }
     let decoded = decode_image_with_format_limited(data, format)?.into_rgba8();
@@ -289,20 +322,31 @@ pub(crate) fn print_jpeg_bands(
     let row_bytes = usize::try_from(width).ok()?.checked_mul(3)?;
     let band_bytes = row_bytes.checked_mul(usize::try_from(band_rows).ok()?)?;
     let mut bands = Vec::new();
-    for (band, pixels) in rgb.as_raw().chunks(band_bytes).enumerate() {
+    let first_byte = usize::try_from(first_source_row)
+        .ok()?
+        .checked_mul(row_bytes)?;
+    let end_byte = usize::try_from(end_source_row)
+        .ok()?
+        .checked_mul(row_bytes)?;
+    for (band, pixels) in rgb
+        .as_raw()
+        .get(first_byte..end_byte)?
+        .chunks(band_bytes)
+        .enumerate()
+    {
         let first_row = u32::try_from(band).ok()?.checked_mul(band_rows)?;
         let rows = u32::try_from(pixels.len() / row_bytes).ok()?;
         let end_row = first_row.checked_add(rows)?;
         let mut data = encode_rgb(pixels, width, rows, quality, false)?;
         frame
-            .vertical_band(first_row, end_row, height)?
+            .vertical_band(first_row, end_row, transfer_rows)?
             .attach(&mut data);
-        let scale = bbox.height / f64::from(height);
+        let scale = draw.height / f64::from(transfer_rows);
         bands.push((
             BoundingBox::new(
-                bbox.x,
-                bbox.y + f64::from(first_row) * scale,
-                bbox.width,
+                draw.x,
+                draw.y + f64::from(first_row) * scale,
+                draw.width,
                 f64::from(rows) * scale,
             ),
             ResolvedImagePayload {

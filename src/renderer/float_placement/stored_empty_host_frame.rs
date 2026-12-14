@@ -30,7 +30,8 @@ fn single_flow_table(para: &Paragraph) -> bool {
         .count()
         == 1
         && para.controls.iter().all(|control| match control {
-            Control::Table(_) => true,
+            // 쪽 감추기는 쪽 장식 표시만 바꾸며 흐름 상자를 만들지 않는다.
+            Control::Table(_) | Control::PageHide(_) => true,
             Control::Shape(shape) => detached_overlay(shape.common()),
             Control::Picture(picture) => detached_overlay(&picture.common),
             _ => false,

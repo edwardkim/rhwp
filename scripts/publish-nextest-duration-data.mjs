@@ -1,11 +1,13 @@
 import { createHash } from 'node:crypto';
+import { setTimeout as delay } from 'node:timers/promises';
 import { parseDurationPolicy } from './select-nextest-archive-targets.mjs';
 
 // 실행 시간 자료만 게시한다. 제품 branch 전환·강제 push·검증 CI 재실행은 하지 않는다.
 const REF = 'heads/ci-metrics/nextest-target-durations';
 const FILE = 'nextest-target-duration-policy.json';
 const SHA = /^[0-9a-f]{40}$/;
-export async function publishNextestDurationData({ github, owner, repo, mergeSha, content }) {
+const REF_CONFIRMATION_DELAYS_MS = [1000, 2000, 4000];
+export async function publishNextestDurationData({ github, owner, repo, mergeSha, content, sleep = delay }) {
   if (!SHA.test(mergeSha) || typeof content !== 'string'
       || Buffer.byteLength(content) > 8 * 1024 * 1024) throw new Error('duration-publish: invalid publication input');
   parseDurationPolicy(JSON.parse(content));
@@ -51,6 +53,17 @@ export async function publishNextestDurationData({ github, owner, repo, mergeSha
       + `previous=${previousSha ?? 'absent'}; candidate=${commit.sha}; `
       + `request=${error.response?.headers?.['x-github-request-id'] ?? 'unknown'})`, { cause: error });
   }
-  if (await ref(REF) !== commit.sha) throw new Error('duration-publish: published ref identity mismatch');
+  // A successful write can be followed by a read of the previous ref value.
+  // Only retry reads of that value. A different writer's SHA is a mismatch.
+  let current = await ref(REF, previousSha === null);
+  for (const delayMs of REF_CONFIRMATION_DELAYS_MS) {
+    if (current !== previousSha) break;
+    await sleep(delayMs);
+    current = await ref(REF, previousSha === null);
+  }
+  if (current !== commit.sha) {
+    throw new Error('duration-publish: published ref identity mismatch '
+      + `(previous=${previousSha ?? 'absent'}; candidate=${commit.sha}; observed=${current ?? 'absent'})`);
+  }
   return { published: true, reason: 'published', previousSha, commitSha: commit.sha, blobSha, sourceMergeSha: mergeSha };
 }
