@@ -3399,7 +3399,7 @@ impl TypesetEngine {
             .filter(|_| nested_opening_extent.is_none() && !layout_engine.stored_heading_before_inline_frame_cut(
                 table, end_row.saturating_sub(1),
                 if end_row - 1 == cursor_row { start_cut } else { &[] }, &next_cut, styles,
-            ) && !closes_original_body_frame && !complete_source_row_frame && !first_fragment_blank_band && !block_cut_owns_source_frame && !source_frame_trailing_trim_applied && stored_row_frame.is_none()
+            ) && !closes_original_body_frame && !complete_source_row_frame && !first_fragment_blank_band && !source_frame_trailing_trim_applied && stored_row_frame.is_none()
                 && layout_engine.reflow_row_physical_minimum(table, end_row.saturating_sub(1), mt.row_heights[end_row.saturating_sub(1)], Some(&next_cut), styles).is_none()
                 && (!layout_engine.row_uses_reflow_physical_frame(table, end_row.saturating_sub(1))
                     || crossing_span_owns_tail))
@@ -3477,7 +3477,13 @@ impl TypesetEngine {
             {
                 return None;
             }
-            let full = carried.or(row_cell_declared).or(resolved).or_else(|| {
+            // 블록 컷의 끝 행에서 끝나는 병합 칸의 선언이 행 선언 합보다 크면 그 남는 몫은
+            // 공통 계획(측정) 행 높이에 실려 있다. 원시 행 선언으로 돌아가면 그 몫을 잃는다
+            // (민원처리기준표 2020 Print 22·23쪽 행 1–2: 병합 칸 55875HU, 행 선언 합 55355HU).
+            let block_span_planned = (split_block_start.is_some() && span_ends_on_row)
+                .then(|| mt.row_heights.get(row).copied())
+                .flatten();
+            let full = carried.or(row_cell_declared).or(resolved).or(block_span_planned).or_else(|| {
                 let declared = *table.get_raw_row_heights().get(row)?;
                 (declared <= i32::MAX as u32)
                     .then(|| hwpunit_to_px(declared as i32, self.dpi))
@@ -3493,6 +3499,21 @@ impl TypesetEngine {
                     if remaining + 0.5 >= tail {
                         return None;
                     }
+                }
+            }
+            // 원본 쪽 프레임을 닫은 블록 컷의 끝 행 잔여도 다음 조각에 남은 그 행의 내용보다 클 때만
+            // 넘긴다. 남은 내용이 잔여 이상이면 상자는 내용이 정하고, 넘긴 잔여는 걸친 칸의 정렬만
+            // 바꾼다(71352 LPG 2024 Print 2·3쪽 행 8–10: 잔여 43.5px, 제목 칸 기준선 8px 이동).
+            // 잔여가 더 크면 그 빈 띠는 끝 행의 물리 공간이다(민원처리기준표 2020 Print 22·23쪽
+            // 행 1–2: 잔여 248.0px, 남은 내용 5줄).
+            if block_cut_owns_source_frame {
+                let first = split_block_start?;
+                let (_, last, _) = mt.row_block_for(first);
+                let remaining = layout_engine.row_block_cut_row_content_height(
+                    table, first, last, row, &next_cut, &[], styles,
+                );
+                if remaining + 0.5 >= tail {
+                    return None;
                 }
             }
             if complete_physical_end_cut
