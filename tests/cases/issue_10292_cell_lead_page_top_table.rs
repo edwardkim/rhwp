@@ -1,5 +1,11 @@
 //! 관계형 — [#10292] 칸 첫 빈 문단의 저장 앞 띠와 쪽을 채운 표 다음 쪽 첫 표의 앞 간격. 쪽수는 고정형.
-//! __MEASURE__
+//! 주석 갱신: 2026-12-14 10:06 KST. 측정: 2026-12-14 08:43 KST, 코드 head 9a271be12e(devel d7767f6940 위, 이 주석 갱신 커밋은 주석·증적만 바뀜), `scripts/visual_sweep.py`
+//! `silhouette_raw_match_percent`(색상 경계 보정 전 2px 내용 실루엣) 96 DPI, Native(release-test·native-skia)와 fresh WASM.
+//!   용역설계서 18쪽(Print 18쪽, 엔진 2020): 1쪽 Native 100.00 / WASM 100.00(수정 전 Native 79.04),
+//!   14쪽 99.16 / 99.25(수정 전 39.10), 전쪽 최저 Native 94.37 / WASM 94.24(2쪽, 기준 환경 글꼴 공급 차이:
+//!   이 환경만 한양신명조 굵은 ASCII 를 TrueType 으로 그림. 엔진 2024 Print 대조 Native 전쪽 최저 99.90),
+//!   2쪽 외 전쪽 최저 Native 98.00 / WASM 98.19. 편람 HWPX 383쪽 gate(Native) 최저 99.97, rc 0.
+//!   증거: `mydocs/pr/assets/issue_10292/{native,wasm}/*_silhouette.tsv` 와 같은 폴더의 review·overlay PNG.
 //!
 //! 원본 `samples/issue10292/service_design_ukraine.hwp`(HWP 5.0, 18쪽, 공공 용역설계서)와 같은 원본의
 //! 한/글 2020 Print `pdf/issue10292/service_design_ukraine-hancom2020.pdf`.
