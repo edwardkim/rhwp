@@ -546,6 +546,34 @@ impl TypesetEngine {
             };
             st.apply_deferred_source_frame_body_page_with_storage(para_idx, storage)?;
             st.consume_pending_table_terminal_gap(para_idx, paragraphs, styles, self.dpi);
+            if st.opens_deferred_table_page(para_idx) {
+                self.flush_deferred_table_controls(
+                    st,
+                    paragraphs,
+                    composed,
+                    styles,
+                    measured_tables,
+                    DeferredTableFlushPoint::BeforeOverflowingParagraph(para_idx),
+                );
+            }
+            if let Some(boundary) = trailing_float_prefix::stored_float_after_inline_tail(
+                st,
+                paragraphs,
+                para_idx,
+                styles,
+                force_break_before,
+                self.dpi,
+            ) {
+                st.enqueue_deferred_table_controls(vec![super::DeferredTableControl {
+                    para_index: para_idx,
+                    control_index: 0,
+                    before_break: Some(boundary),
+                    is_first_placed: true,
+                    is_last_placed: true,
+                    para_start_height: 0.0,
+                }]);
+                continue;
+            }
             if let Some(last) = self.try_place_trailing_float_prefix(
                 st,
                 paragraphs,
