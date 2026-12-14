@@ -14727,6 +14727,7 @@ impl LayoutEngine {
                                 };
                         } else if !is_current_empty_square_sibling_float
                             && is_para_topbottom_float(&t.common)
+                            && !t.common.flow_with_text
                             && t.outer_margin_top > 0
                             && fragment_outer_top_px == 0.0
                             && v_offset_px > 0.0
@@ -14737,9 +14738,9 @@ impl LayoutEngine {
                             && pushed_anchor_line_table_top_px(para, t, control_index, self.dpi)
                                 .is_none()
                         {
-                            // 쪽 중간의 빈 host에서 양의 세로 오프셋은 바깥 여백 상자의
-                            // 윗변을 가리킨다. 오프셋 0의 저장 앵커는 이미 본체 원점을
-                            // 포함할 수 있으므로 이 보정을 적용하지 않는다.
+                            // 쪽 중간의 빈 host에서 흐름과 함께 이동하지 않는 표의 양의
+                            // 세로 오프셋은 바깥 여백 상자 윗변을 가리킨다. 흐름 표와
+                            // 오프셋 0의 저장 앵커는 본체 원점을 이미 포함할 수 있다.
                             // (한국역량체계 연구 56쪽 pi=212: 테두리 정본 701px = 문단 + 오프셋
                             // 2490 + 위 여백 283HU, 위 여백 없이 그리면 3.77px 위). 흐름은 이미
                             // 상자를 예약하므로 커서가 아니라 paint inset 으로 넣는다.
