@@ -1,0 +1,22 @@
+{
+  "source_sha": "7c7c14de4b358e235403639533a6738a8e3f1c4a",
+  "hwp_sha256": "0e9a6ad3f60f2ace3b3f5480c9fe27b902642561e1774f309040fda667627da4",
+  "pdf_sha256": "06bf9e2ac0b08c891fc85b5c6fd01db0a23ff86137d1213793f2c7765d6c250b",
+  "affected_pages": [
+    1
+  ],
+  "pdf_fonts": [
+    "한컴 2024 Print 1쪽의 본문·제목·서명 줄은 문서 글꼴 `신명 태명조`(HFT, isEmbedded=0)를 한컴 자체 프로그램으로 그린 Type3 /T1(보통)·/T3(굵게)이다. 확인: pdffonts 와 pymupdf 내용 스트림(글자마다 Tm). 대괄호만 Batang CID TrueType."
+  ],
+  "rhwp_fonts": [
+    "rhwp 는 레이아웃 이름 규칙 rust-style-resolution.hft 의 style-fallback(신명 태명조 → HY신명조)에 따라 C:\\Windows\\Fonts\\H2MJSM.TTF(HY신명조)로 그린다. 확인: src/renderer/font_rule_projections/layout_name.rs, visual_sweep run_manifest 의 direct-font-programs."
+  ],
+  "font_supply_attempts": [
+    "RHWP_FONT_PATH=C:\\Windows\\Fonts 로 실행(존재 확인). 신명 태명조 TTF/OTF 는 운영체제·저장소 글꼴 공급 매니페스트·지원 웹폰트 어디에도 없다(레지스트리·Fonts 폴더 검색). HFT 는 한컴 전용 형식이라 rhwp 가 프로그램으로 공급받을 수 없다."
+  ],
+  "unresolvable_reason": "한컴 HFT `신명 태명조` 프로그램이 없어 제목·본문 글리프 모양이 다르고, 굵은 서명 줄의 HFT 굵기 전진(한컴 실측 한글 1.054em, 같은 문서 보통 본문 1.000em)을 rhwp 는 실제 공급 프로그램이 확인된 family 일 때만 더하는 계약(text_measurement.rs verified_program 관문)이라 대체 프로그램(HY신명조)에는 더하지 않는다. 그래서 서명 줄 글자 간격이 글자당 약 1px 좁다.",
+  "geometry_review_evidence": "devel 86.16 → 수정 후 Native 92.60 · fresh WASM 92.61. 셀 외곽선(x 116/675)·「인」 상자(x 588)·각 줄의 세로 위치가 PDF 와 같고, 서명 줄 첫 글자 x=194 가 PDF 194 와 같다. 서명 줄은 수정 후 늘어나지 않고 자연 폭으로 「인」 상자 앞(rhwp 마지막 잉크 566, PDF 578)에서 끝난다. 남은 차이는 글리프 모양과 굵기 전진뿐이다. 대표 review·overlay PNG: mydocs/pr/assets/issue_10325/{native,wasm}/.",
+  "font_issue_unresolvable": true,
+  "layout_geometry_matched": true,
+  "page_count_matched": true
+}
