@@ -1,4 +1,4 @@
-//! 확인된 결측 기호는 측정에서 선택한 실제 공급 프로그램으로 그린다.
+//! 결측 기호와 호환 조판이 다른 글꼴로 공급하는 기호는 측정에서 선택한 프로그램으로 그린다.
 use super::TextStyle;
 
 /// 원 글꼴의 hit, 명시적 대체 설정, HFT 전진 계약을 다시 추측하지 않는다.
@@ -6,11 +6,15 @@ use super::TextStyle;
 pub(crate) fn family(style: &TextStyle, text: &str) -> Option<&'static str> {
     let mut chars = text.chars();
     let ch = chars.next()?;
-    if chars.next().is_some()
-        || !matches!(
-            ch,
-            '\u{2022}' | '\u{2024}' | '\u{2027}' | '\u{21B3}' | '\u{257A}' | '\u{2981}'
-        )
+    if chars.next().is_some() {
+        return None;
+    }
+    // 한컴 2024의 낫표·괄호는 원 글꼴에도 글리프가 있지만 전진과 잉크가 다르다.
+    // 최종 측정에서 실제로 공급자를 선택한 경우에만 그리는 글꼴도 바꾼다.
+    if !matches!(
+        ch,
+        '\u{2022}' | '\u{2024}' | '\u{2027}' | '\u{21B3}' | '\u{257A}' | '\u{2981}'
+    ) && !super::layout::hancom2024_resupplies_glyph(style, ch)
     {
         return None;
     }

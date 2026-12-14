@@ -3,7 +3,11 @@
 //! 휴먼명조 한글을 가진 여러 줄 문단)을 저장 줄 대신 다시 나눈다. 다시 나누는 줄은 글자
 //! 겹침 컨트롤 한 칸의 전진도 계상한다.
 //!
-//! 주석 갱신: 2026-12-12 23:55 KST, 새 파일.
+//! 주석 갱신: 2026-12-15 08:18 KST. 직전 변경 2026-12-14 04:50:50 KST,
+//! a3492be98398b798b0c6957a572efef4b96e6d18.
+//! TrueType 명시 조건의 보완 전 측정(2026-12-15, 아래와 같은 96 DPI 전쪽 검사)은
+//! 5쪽 Native 95.73%, WASM 95.71%, 14쪽과 전쪽 최저는 각각 91.90%, 92.03%.
+//! 근거: `mydocs/pr/pr_10197_review.md` 및 `mydocs/pr/assets/pr10197-recheck/`.
 //!
 //! 입력: `samples/issue10187/pps_design_eval_guideline_comparison.hwp` — 공개 문서 「조달청
 //! 건축설계용역 평가지침」 개정 신·구조문 대비표(HWP 5.0.2.5, 한/글 7.5 저장, 원본 그대로).
@@ -175,6 +179,33 @@ fn hancom2024_rewraps_the_bold_heading_paragraph_stored_with_wider_advances() {
         line.text(),
         next.text()
     );
+}
+
+/// 글꼴 프로그램을 설치하지 않아도 TrueType을 명시하는 공급 경로를 재현한다.
+/// 독립 Print에서 제7조는 ‘다음 각 / 호의’, 제17조는 ‘장은 본 / 지침의’로 나뉜다.
+#[test]
+fn explicit_truetype_keeps_the_human_myeongjo_heading_breaks() {
+    for modern in [true, false] {
+        let mut doc = core(modern);
+        let environment = rhwp::renderer::font_environment::FontEnvironment::from_json(
+            r#"{"id":"human-ttf","trueTypeFaces":["휴먼명조"],"substitutions":{},"preserveSourceMetrics":true}"#,
+        )
+        .unwrap();
+        doc.set_font_environment(Some(environment)).unwrap();
+        let (article7, next7) = line_and_next(&doc, 4, "제7조(평가위원");
+        let (article17, next17) = line_and_next(&doc, 13, "제17조(사전고지의");
+        if modern {
+            assert!(article7.text().ends_with("평가위원이다음각"));
+            assert!(next7.text().starts_with("호의어느하나"));
+            assert!(article17.text().ends_with("주관부서의장은본"));
+            assert!(next17.text().starts_with("지침의적용"));
+        } else {
+            assert!(article7.text().ends_with("평가위원이다음"));
+            assert!(next7.text().starts_with("각호의어느하나"));
+            assert!(article17.text().ends_with("주관부서의장은"));
+            assert!(next17.text().starts_with("본지침의적용"));
+        }
+    }
 }
 
 /// 4쪽 반례: 다시 나누는 문단의 글자 겹침 ① 한 칸도 줄 폭에 든다. 그 칸을 빼고 재면

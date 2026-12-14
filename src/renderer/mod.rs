@@ -5344,6 +5344,29 @@ mod tests {
             ..declared
         };
         assert_eq!(measured_glyph_supplier::family(&other, "․"), None);
+
+        let mut hancom = TextStyle {
+            font_family: "한컴바탕,Haansoft Batang".into(),
+            source_font_is_ttf: true,
+            hangul2024_layout: true,
+            ..Default::default()
+        };
+        for bold in [false, true] {
+            hancom.bold = bold;
+            for glyph in ["「", "」", "【", "】", "․"] {
+                assert_eq!(
+                    measured_glyph_supplier::family(&hancom, glyph),
+                    Some("HCR Batang"),
+                    "{glyph} bold={bold}"
+                );
+            }
+        }
+        assert_eq!(measured_glyph_supplier::family(&hancom, "【별"), None);
+        hancom.italic = true;
+        assert_eq!(measured_glyph_supplier::family(&hancom, "【"), None);
+        hancom.italic = false;
+        hancom.hangul2024_layout = false;
+        assert_eq!(measured_glyph_supplier::family(&hancom, "【"), None);
     }
 
     #[test]

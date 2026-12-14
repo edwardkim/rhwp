@@ -110,11 +110,12 @@ pub(crate) fn stored_bold_advance_program_changed(style: &TextStyle) -> bool {
         && !style.italic
         && style.source_font_is_hft
         && style.metric_font_family.as_deref() != Some(HUMAN_HFT_METRIC_FACE)
-        && style
-            .original_glyph_metric_family
-            .as_deref()
-            .map_or(style.font_family.as_str(), String::as_str)
-            == "휴먼명조"
+        // TrueType을 직접 공급하면 원본 메트릭 이름 대신 CSS 글꼴 목록이 남는다.
+        // 뒤에 붙은 대체 글꼴은 저장 당시의 선언이나 전진을 바꾸지 않는다.
+        && style.original_glyph_metric_family.as_deref().map_or_else(
+            || super::style_resolver::primary_font_name(&style.font_family).trim_matches(['\'', '"']),
+            String::as_str,
+        ) == "휴먼명조"
 }
 
 pub(crate) fn measurement_face(declared: &str) -> &str {
