@@ -1216,6 +1216,7 @@ struct TableControlVars {
     y_offset: f64,
     para_y_for_table: f64,
     tac_table_y_before: f64,
+    host_text_precedes: bool,
     is_tac: bool,
     is_current_empty_para_float: bool,
     is_current_empty_square_sibling_float: bool,
@@ -13925,6 +13926,7 @@ impl LayoutEngine {
             mut y_offset,
             para_y_for_table,
             mut tac_table_y_before,
+            host_text_precedes,
             is_tac,
             is_current_empty_para_float,
             is_current_empty_square_sibling_float,
@@ -15074,6 +15076,8 @@ impl LayoutEngine {
                     let table_y_start = if is_tac
                         && inline_pos.is_none()
                         && flow_placement.is_none()
+                        // #8480 같은 문단의 앞 글줄이 단 위쪽 간격을 이미 소비했다.
+                        && !host_text_precedes
                         && (self.profile.get().hwp5_stored_pagination_layout()
                             || self.profile.get().hwpx_stored_layout())
                         && (para_y_for_table - col_area.y).abs() < 1.0
@@ -16691,6 +16695,7 @@ impl LayoutEngine {
                 .get(&(page_content.section_index, para_index))
                 .copied()
                 .unwrap_or_default();
+            let mut host_text_precedes = false;
             // ── 표 위 간격 ──
             {
                 let comp = composed.get(para_index);
@@ -16713,7 +16718,7 @@ impl LayoutEngine {
                         // 첫 글줄 상단 + 25.6 + 바깥 위 여백 3.8 = 29.0px 에 표를 둔다).
                         let host_text_line_count =
                             control_line_seg_index(para, control_index).unwrap_or(0);
-                        let host_text_precedes = host_text_line_count > 0
+                        host_text_precedes = host_text_line_count > 0
                             && page_content.column_contents.iter().any(|cc| {
                                 cc.items.iter().any(|it| {
                                     matches!(it, PageItem::PartialParagraph {
@@ -17062,6 +17067,7 @@ impl LayoutEngine {
                     para_y_for_table,
                     tac_table_y_before,
                     is_tac,
+                    host_text_precedes,
                     is_current_empty_para_float,
                     is_current_empty_square_sibling_float,
                     is_current_visible_para_float,
