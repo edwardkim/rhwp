@@ -37,7 +37,7 @@ for (const [key, value] of Object.entries(fixture.env)) {
   process.env[key] = value;
 }
 
-const context = { repo: { owner: 'edwardkim', repo: 'rhwp' } };
+const context = { runId: 77, repo: { owner: 'edwardkim', repo: 'rhwp' } };
 
 const core = {
   info: (m) => result.info.push(String(m)),
@@ -61,6 +61,13 @@ const github = {
     repos: { listBranches: listBranches, listTags: listTags },
     actions: {
       getActionsCacheList: listCaches,
+      listWorkflowRunsForRepo: async ({ status }) => {
+        if (fixture.runsThrow) throw new Error('runs unavailable');
+        const runs = status === 'in_progress' ? [{ id: context.runId }] : [];
+        if (fixture.busy === status) runs.push({ id: 78 });
+        return { data: { total_count: runs.length + (fixture.incomplete ? 1 : 0),
+                         workflow_runs: runs } };
+      },
       deleteActionsCacheById: async ({ cache_id: id }) => {
         if (fixture.deleteFails && fixture.deleteFails.includes(id)) {
           throw new Error(`stub delete failure ${id}`);
@@ -84,7 +91,11 @@ const github = {
       return fixture.branches;
     }
     if (fn === listTags) { result.calls.push('tags'); return fixture.tags || []; }
-    if (fn === listCaches) { result.calls.push('caches'); return fixture.caches; }
+    if (fn === listCaches) {
+      result.calls.push('caches');
+      const rows = result.calls.length > 1 && fixture.changed ? fixture.changed : fixture.caches;
+      return rows.filter(c => !result.deleted.includes(c.id));
+    }
     throw new Error('unexpected paginate target');
   },
 };
@@ -360,6 +371,93 @@ class CacheSweepWorkflowTests(unittest.TestCase):
         self.assertEqual(out["deleted"], [1])
         self.assertIsNone(out["failed"])
         self.assertEqual([w for w in out["warnings"] if "임계" in w], [])
+
+    def pressure(self, percent, *, recent=False, **fixture):
+        # 100 MiB 한도, 이전 10 MiB + 최신 10 MiB + 보호 대상
+        prefix = "Linux-ubuntu-24.04-frontend-wasm-cargo-"
+        ref = "refs/heads/devel"
+        rows = [
+            cache(1, prefix + "a"*64, ref, "2026-01-01T00:00:00Z", 10),
+            cache(2, prefix + "b"*64, ref, "2026-01-02T00:00:00Z", 10),
+            cache(3, "seed", ref, "2026-01-03T00:00:00Z", percent - 20),
+        ]
+        for row in rows:
+            row.update(version="v1", last_accessed_at=row["created_at"])
+        if recent:
+            rows[0]["last_accessed_at"] = "2099-01-01T00:00:00Z"
+        rows = fixture.pop("modify", lambda x: x)(rows)
+        env = {"MODE": "pressure", "LIMIT_BYTES": str(100 * 1024**2), **fixture.pop("env", {})}
+        return self.run_sweep(caches=rows, env=env, **fixture)
+
+    def test_pressure_is_an_independent_schedule(self):
+        workflow = WORKFLOW_PATH.read_text(encoding="utf-8")
+        self.assertIn('cron: "23 18 * * *"', workflow)
+        self.assertIn('cron: "23 6 * * *"', workflow)
+        self.assertIn("github.event.schedule == '23 6 * * *' && 'pressure' || inputs.mode || 'generations'", workflow)
+
+    def test_pressure_fuzz_groups_and_orphans(self):
+        def fuzz(rows):
+            return [
+                {**rows[0], "key": "v0-rust-fuzz-smoke-shared-ubuntu-24.04-Linux-x64-9711b1a7-8c00e913"},
+                {**rows[1], "key": "v0-rust-fuzz-smoke-shared-ubuntu-24.04-Linux-x64-9ba443d4-8c00e913"},
+                {**rows[2], "ref": "refs/heads/deleted"},
+            ]
+        out = self.pressure(95, modify=fuzz)
+        self.assertEqual(out["deleted"], [1])
+        self.assertNotIn("branches", out["calls"])
+        self.assertIn("85.0%", dict(out["summary"][1:])["한도 대비"])
+
+    def test_pressure_thresholds_and_dry_run(self):
+        self.assertEqual(self.pressure(79)["deleted"], [])
+        self.assertEqual(self.pressure(80)["deleted"], [1])
+        self.assertEqual(self.pressure(89, recent=True)["deleted"], [])
+        self.assertEqual(self.pressure(90, recent=True)["deleted"], [1])
+        self.assertEqual(self.pressure(95, recent=True)["deleted"], [1])
+        out = self.pressure(95, env={"DRY_RUN": "true"})
+        self.assertEqual(out["deleted"], [])
+        self.assertTrue(any("(예정)" in line for line in out["info"]))
+
+    def test_pressure_does_not_cross_version_or_delete_only_copy(self):
+        for change in ({"version": "other"}, {"size_in_bytes": 0}, {"ref": "refs/heads/main"},
+                       {"created_at": "2026-01-01T00:00:00Z"}):
+            rows = lambda x: [x[0], {**x[1], **change}, x[2]]
+            self.assertEqual(self.pressure(96, modify=rows)["deleted"], [])
+        self.assertIsNotNone(self.pressure(110)["failed"])
+
+    def test_pressure_stops_at_target_and_uses_oldest_access(self):
+        def more(rows):
+            return [*rows, {**rows[0], "id": 4, "created_at": "2025-01-01T00:00:00Z",
+                            "last_accessed_at": "2026-01-02T00:00:00Z"}]
+        self.assertEqual(self.pressure(75, modify=more)["deleted"], [1])
+        self.assertEqual(self.pressure(85, modify=more)["deleted"], [1, 4])
+        self.assertEqual(self.pressure(85, modify=more, recent=True)["deleted"], [4, 1])
+
+    def test_pressure_protects_non_target_keys_and_prs(self):
+        for prefix in ("node-cache-Linux-x64-npm-", "Linux-ubuntu-24.04-wasm-",
+                       "v0-rust-ubuntu-24.04-native-skia-", "unrecognized-"):
+            def rename(rows):
+                return [{**c, "key": prefix + c["key"][-64:]} for c in rows]
+            expected = [1] if prefix.startswith(("Linux", "node")) else []
+            self.assertEqual(self.pressure(96, modify=rename)["deleted"], expected)
+        for ref in ("refs/pull/9/merge", "refs/heads/topic", "refs/tags/v1"):
+            self.assertEqual(self.pressure(96, modify=lambda rows: [
+                {**c, "ref": ref} for c in rows
+            ])["deleted"], [])
+
+    def test_protection_query_error_aborts(self):
+        out = self.pressure(98, runsThrow=True)
+        self.assertEqual(out["deleted"], [])
+        self.assertIsNotNone(out["failed"])
+
+
+    def test_recheck_and_runner_protection(self):
+        for status in ("in_progress", "queued", "pending", "waiting", "requested"):
+            self.assertEqual(self.pressure(98, busy=status)["deleted"], [])
+        for options in ({"changed": []}, {"runsThrow": True}, {"incomplete": True}):
+            self.assertEqual(self.pressure(98, **options)["deleted"], [])
+        self.assertEqual(self.run_sweep(busy="queued", caches=[
+            cache(1, "gone", "refs/heads/gone", "2026-01-01T00:00:00Z")
+        ])["deleted"], [])
 
     # --- summary 계약 ---
 
