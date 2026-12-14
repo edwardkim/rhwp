@@ -512,7 +512,17 @@ static HANYANGSINMYEONGJO_FAHRENHEIT: [u16; 1] = [1024];
 // 기호 슬롯만 바꾸면 공급자가 바뀐다(#10151). 이전 값 500/1000em은 공식 2020 profile이
 // 아닌 `Hwp 2020 0.34.0.0` 출력의 Type3 폭이었다.
 static HANYANGSINMYEONGJO_HYPHENATION_POINT: [u16; 1] = [178];
-static HANYANGSINMYEONGJO_LATIN_RANGES: [LatinRange; 16] = [
+// [#10330] HFT 한양신명조 U+22C5도 Windows 한컴 2020(Hwp 11.0.0.9172) Print에서
+// Haansoft Batang CID 글꼴로 출력되고 HBATANG hmtx 1024/1024em만큼 전진한다.
+// 정책연구용역심의 결과 보고 1쪽: `⋅` 원점 339.4px → 다음 한글 원점 354.6px(15.2px = 1em).
+// 빌려 오는 HY신명조 표(`FONT_276_LATIN_3`)의 이 글자는 0(cmap 결측)이라 반각으로 추정됐다.
+static HANYANGSINMYEONGJO_DOT_OPERATOR: [u16; 1] = [1024];
+static HANYANGSINMYEONGJO_LATIN_RANGES: [LatinRange; 17] = [
+    LatinRange {
+        start: 0x22C5,
+        end: 0x22C5,
+        widths: &HANYANGSINMYEONGJO_DOT_OPERATOR,
+    },
     LatinRange {
         start: 0x2027,
         end: 0x2027,
