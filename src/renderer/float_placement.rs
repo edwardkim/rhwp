@@ -6537,8 +6537,12 @@ pub(crate) fn stored_picture_successor_with_following_placement(
     if independent_host_line
         && (!actual_host_flow_y.is_finite()
             || (actual_host_flow_y - anchor_y).abs() > dpi / 7200.0
-            || !actual_host_flow_end
-                .is_some_and(|end| end.is_finite() && end <= top + dpi / 7200.0))
+            // 끝 줄 아래 줄간격은 줄 상자가 아니다. 세로 오프셋 그림은 그 띠에서
+            // 시작할 수 있다(한국역량체계 연구 36쪽 pi=109: 줄 700+1100 ≤ 그림 2017 < +660).
+            || !actual_host_flow_end.is_some_and(|end| {
+                end.is_finite()
+                    && end - hwpunit_to_px(host.line_spacing.max(0), dpi) <= top + dpi / 7200.0
+            }))
     {
         return None;
     }
