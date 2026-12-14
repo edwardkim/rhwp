@@ -1931,10 +1931,17 @@ pub(crate) fn stored_tac_line_successor_advance(
         || line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
         || successor.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
         || line.line_height <= 0
-        || i64::from(line.line_height)
-            != i64::from(table.common.height)
-                + i64::from(table.outer_margin_top)
-                + i64::from(table.outer_margin_bottom)
+    {
+        return None;
+    }
+    // #8480 저장 줄이 위·아래 캡션과 그 간격까지 한 상자로 닫는 경우도
+    // 후속 줄과의 전진 등식으로 검증한다. 캡션은 줄 높이에 다시 더하지 않는다.
+    let outer = i64::from(table.common.height)
+        + i64::from(table.outer_margin_top)
+        + i64::from(table.outer_margin_bottom);
+    let line_height = i64::from(line.line_height);
+    if line_height != outer
+        && line_height != outer + stored_empty_host_frame::stored_vertical_caption_hu(table)?
     {
         return None;
     }
