@@ -18989,7 +18989,13 @@ content_cell_y + pad_top + match cell.vertical_align {
                 // Square·Tight·Through 개체는 호스트 줄 옆에 놓여 같은 세로 띠를 쓴다.
                 // 표 높이 측정(calc_cell_wrap_objects_bottom_height)처럼 줄과 개체 중
                 // 큰 쪽만 점유하고, 줄 아래로 띠를 차지하는 TopAndBottom만 더한다.
-                para_top_and_bottom_h
+                // 글줄 아래에서 시작하는 자리차지 그림은 줄 전진과 같은 문단 원점을 공유한다
+                // (`text_host_topbottom_picture_overlap_px`, 측정의 합산과 같은 규칙).
+                (para_top_and_bottom_h
+                    - crate::renderer::float_placement::text_host_topbottom_picture_overlap_px(
+                        p, self.dpi,
+                    ))
+                .max(0.0)
                     + (para_other_non_inline_h
                         - overlapping_host_height
                         - no_ls_side_object_host_slot_h)
@@ -24015,6 +24021,9 @@ content_cell_y + pad_top + match cell.vertical_align {
         Self::is_non_inline_control_flow_unit(&units[j])
             && next.empty_spacer
             && !next.hard_break_before
+            // 저장 쪽 되감김으로 다음 조각을 여는 빈 줄은 이 개체와 묶이는 뒤 줄이 아니다
+            // (1191000 307쪽: 그림 문단 뒤 빈 문단 vpos 0 이 둘째 조각의 첫 줄).
+            && !next.page_frame_reset_before
             && consumed_height + units[j].height <= avail_height
             && consumed_height + units[j].height + next.height > avail_height
     }
