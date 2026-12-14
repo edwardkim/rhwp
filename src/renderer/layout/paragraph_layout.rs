@@ -8647,25 +8647,24 @@ impl LayoutEngine {
             let has_tabs = comp_line.runs.iter().any(|r| r.text.contains('\t'));
             // [#9756] 이 줄의 탭이 모두 왼쪽 탭인지. 저장 탭 확장 정보가 없으면 기본 탭(왼쪽)이다.
             // 탭 확장 `ext[2]` 의 고바이트가 종류다(`inline_tab_type`).
-            let left_tabs_only = has_tabs && {
-                let start = stored_tab_index_before_line(composed, comp_line);
-                let count = comp_line
-                    .runs
-                    .iter()
-                    .flat_map(|run| run.text.chars())
-                    .filter(|&ch| ch == '\t')
-                    .count();
-                composed.tab_extended.is_empty()
-                    || composed
-                        .tab_extended
-                        .get(start..start + count)
-                        .is_some_and(|tabs| {
-                            // 고바이트는 «탭 종류 + 1»(1 = 왼쪽)이고 0 은 종류 없음(기본 왼쪽 탭)이다.
-                            tabs.iter().all(|ext| {
-                                matches!(super::text_measurement::inline_tab_type(ext), 0 | 1)
-                            })
+            let line_tabs = (has_tabs && !composed.tab_extended.is_empty())
+                .then(|| {
+                    let start = stored_tab_index_before_line(composed, comp_line);
+                    let count = comp_line
+                        .runs
+                        .iter()
+                        .map(|run| run.text.matches('\t').count())
+                        .sum::<usize>();
+                    composed.tab_extended.get(start..start + count)
+                })
+                .flatten();
+            let left_tabs_only = has_tabs
+                && (composed.tab_extended.is_empty()
+                    || line_tabs.is_some_and(|tabs| {
+                        tabs.iter().all(|ext| {
+                            matches!(super::text_measurement::inline_tab_type(ext), 0 | 1)
                         })
-            };
+                    }));
             let renders_synthetic_wrap_trailing_space = !physical_frame_rows
                 && !computed_body_rows
                 && !is_last_line_of_para
@@ -8946,7 +8945,21 @@ impl LayoutEngine {
             };
             // 문단 마지막 줄은 양수 여백을 늘리지 않지만, 음수 여백의
             // 공백 한계·잔여 글자 사이 압축은 같은 Justify 계약을 따른다.
-            let needs_justify_spacing = needs_justify || negative_justified_last_line;
+            // #8480 저장 줄 끝의 오른쪽 탭 뒤 내용이 다음 줄에서 시작하면
+            // 탭의 남은 전진은 정렬 대상이 아니다. 앞 본문의 낱말 간격을 유지한다.
+            // 줄 안에서 대상과 만나는 탭과 왼쪽 탭의 넘침 압축은 그대로 둔다.
+            let ends_at_right_tab = line_tabs
+                .and_then(|tabs| tabs.last())
+                .is_some_and(|ext| super::text_measurement::inline_tab_type(ext) == 2)
+                && comp_line
+                    .runs
+                    .iter()
+                    .rev()
+                    .map(effective_text_for_metrics)
+                    .find(|text| !text.trim_end_matches([' ', '\u{2007}']).is_empty())
+                    .is_some_and(TextRunNode::ends_with_alignment_tab);
+            let needs_justify_spacing =
+                (needs_justify && !ends_at_right_tab) || negative_justified_last_line;
             // 실제 배치할 run 분할이 확정된 뒤 같은 소유 배열을 만든다.
             let saved_left_tabs = (needs_justify
                 && has_tabs
