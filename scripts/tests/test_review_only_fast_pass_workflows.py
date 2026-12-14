@@ -1024,7 +1024,11 @@ class ReviewOnlyFastPassWorkflowTests(unittest.TestCase):
             const outputs = {};
             const listFiles = Symbol('pulls.listFiles');
             const listCommits = Symbol('pulls.listCommits');
-            const listWorkflowRuns = Symbol('actions.listWorkflowRuns');
+            const listWorkflowRuns = async ({ head_sha, page = 1, per_page }) => {
+              const runs = fixture.runs.filter(run => !head_sha || run.head_sha === head_sha);
+              const start = (page - 1) * per_page;
+              return { data: { total_count: runs.length, workflow_runs: runs.slice(start, start + per_page) } };
+            };
             const listJobsForWorkflowRun = Symbol('actions.listJobsForWorkflowRun');
             const listChecksForRef = Symbol('checks.listForRef');
             const listCommitStatusesForRef = Symbol('repos.listCommitStatusesForRef');
