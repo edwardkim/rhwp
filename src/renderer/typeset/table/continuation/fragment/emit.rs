@@ -2089,8 +2089,20 @@ impl TypesetEngine {
         let mut own_row_end_band = false;
         // 선언 최소 공간은 저장 글줄 캐시가 아니다. 현재 내용 컷과 앞에서
         // 실제 수용한 상자를 차감하므로 다른 셀의 줄 변경으로 폐기하지 않는다.
+        // 끝 행에서 닫히는 병합 칸의 줄 경계에서 닫은 상자는 쪽 끝 띠로 다시 늘리지 않는다.
+        let end_box_is_span_line_cut = layout_engine.end_row_box_is_stored_span_line_cut(
+            row_geometry_table,
+            cursor_row,
+            start_cut,
+            start_row_height_override,
+            end_row,
+            end_row_height_override,
+            &mt.row_heights,
+            styles,
+        );
         if (split_end_limit == 0.0 || plain_paragraph_cut || other_content_cut)
             && split_block_start.is_none()
+            && !end_box_is_span_line_cut
             && end_row > cursor_row
             && table_footnotes.is_empty()
             && (!st.profile.session_edited() || budget.stored_partial_frame_height.is_some())
@@ -3499,6 +3511,15 @@ impl TypesetEngine {
             (Some(ordinary), Some(spanning)) => Some(ordinary.max(spanning)),
             (ordinary, spanning) => ordinary.or(spanning),
         };
+        // 줄 경계에서 닫힌 끝 병합 칸은 남은 줄의 상자만 이어받는다.
+        let next_start_row_height_override = layout_engine
+            .stored_ending_span_line_carry(
+                row_geometry_table,
+                end_row,
+                &accepted_straddle_cells,
+                styles,
+            )
+            .or(next_start_row_height_override);
         if defer_terminal_advance && next_start_row_height_override.is_some() {
             st.advance_column_or_new_page();
         }

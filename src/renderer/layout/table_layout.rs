@@ -7987,6 +7987,17 @@ impl LayoutEngine {
                     && matches!(table_text_wrap, TextWrap::TopAndBottom)
                     && depth == 0
                     && self.para_float_host_is_whitespace.get())
+                // [#10170] 글자 없는 빈 host 도 공백 host(#8735)와 같다 — 문단 상단이 바깥
+                // 상자의 원점이고 양수 세로 오프셋은 그 윗변까지다(2744465 1쪽: 한/글 2020
+                // 표 상단 = 흐름 상단 138.4 + vOff 31.41 + om_top 1.88). 글 host 는 표가 민
+                // 글줄 쪽이 기준이라 제외한다(제주 관광교육 계획 29쪽: 종전 위치가 정본).
+                // 단 맨 위 앵커는 paint inset 경로가 맡는다.
+                || (matches!(vert_rel_to, crate::model::shape::VertRelTo::Para)
+                    && matches!(table_text_wrap, TextWrap::TopAndBottom)
+                    && depth == 0
+                    && !para_anchor_is_column_top
+                    && !self.para_float_host_has_text.get()
+                    && signed_hwpunit(table.common.vertical_offset) > 0)
                 || (matches!(vert_rel_to, crate::model::shape::VertRelTo::Para)
                     && matches!(
                         table_text_wrap,
@@ -9911,7 +9922,15 @@ impl LayoutEngine {
                             } else if let Some(band) = reflow_lead.filter(|band| band.control == ctrl_idx) {
                                 band.picture_top(cell_node, section_index, cp_idx, para_y)
                             } else if continued_square_picture == Some(cp_idx) {
-                                content_cell_y + pad_top
+                                // 이어진 조각이 그림 띠보다 크면 남는 높이를 칸 세로 정렬로 나눈다
+// (HACCP 연구보고서 40쪽 pi=633: 조각 162px, 범례 그림 126px, 가운데 정렬 18px).
+{ let slack = (inner_height - pic_h - hwpunit_to_px(i32::from(pic.common.margin.bottom), self.dpi)).max(0.0);
+content_cell_y + pad_top + match cell.vertical_align {
+    crate::model::table::VerticalAlign::Top => 0.0,
+    crate::model::table::VerticalAlign::Center => slack / 2.0,
+    crate::model::table::VerticalAlign::Bottom => slack,
+} }
+
                             } else if fragment_owned_square_flow {
                                 // 현재 조각이 소유한 원점에 측정과 같은 흐름 앞 공간을 더한다.
                                 // 이전 쪽의 음수 offset은 공통 판정이 제거하지만 원본의

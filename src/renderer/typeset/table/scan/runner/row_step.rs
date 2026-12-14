@@ -1329,6 +1329,38 @@ impl TypesetEngine {
                     && complete_cut_band.is_some();
                 if band_cut_ok {
                     end_row = r + 1;
+                    // 이 행에서 닫히는 저장 글줄 병합 칸의 줄이 쪽 끝에 다 들지 않으면
+                    // 상자는 들어간 마지막 줄에서 닫히고 남은 줄이 다음 조각으로 간다.
+                    let ordinary_content = res.consumed_height + padding;
+                    if let Some(band) = row_start_cut
+                        .is_empty()
+                        .then(|| {
+                            layout_engine.stored_ending_span_line_band(
+                                table,
+                                r,
+                                cursor_row,
+                                start_cut,
+                                start_row_height_override,
+                                &mt.row_heights,
+                                avail_for_rows - consumed - cs_before,
+                                styles,
+                            )
+                        })
+                        .flatten()
+                        .filter(|band| *band + 0.1 >= ordinary_content)
+                    {
+                        split_end_cut = res.end_cut.clone();
+                        split_end_limit = band;
+                        end_row_height_override = Some(band);
+                        consumed += cs_before + band;
+                        if std::env::var("RHWP_DIAG_SCAN").is_ok() {
+                            eprintln!(
+                                "DIAG_SCAN SPAN_LINE_CUT r={} band={:.1} content={:.1} row_total={:.1}",
+                                r, band, res.consumed_height, row_total
+                            );
+                        }
+                        return false;
+                    }
                     let physical_band = row_start_cut
                         .is_empty()
                         .then(|| {

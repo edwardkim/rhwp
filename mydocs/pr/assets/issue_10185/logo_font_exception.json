@@ -1,0 +1,23 @@
+{
+  "source_sha": "9d32627ecd50177232886ba5eb082d3a3a118aa9",
+  "hwp_sha256": "f022dd352e0d7807eb565256a095f40e2d6860454c8706e18a30b30476f45d7c",
+  "pdf_sha256": "4c4d7216ae16a86b5fbf443db24b8ea7c90ec513e6f02fc5b196e34636c328a9",
+  "affected_pages": [
+    1
+  ],
+  "pdf_fonts": [
+    "연락처 상자 세 줄의 글머리 '•'(U+2022)는 한양신명조 임베드(비부분집합 CID TrueType) — pdffonts 와 pdftotext -bbox 로 확인, '•입찰참가자격등록' 낱말이 글머리 뒤 공백 없이 반각 폭으로 이어짐"
+  ],
+  "rhwp_fonts": [
+    "선언 face '한양신명조'가 공급되지 않는다. 재작업 검증 호스트(Linux)에는 한컴 글꼴이 없어 저장소 공급 글꼴로 그리며, 글머리 '•' 는 대체 글꼴의 넓은 글리프다 — export-svg text font-family 로 확인"
+  ],
+  "font_supply_attempts": [
+    "첫 제출(다른 호스트): RHWP_FONT_PATH=kopub 글꼴 디렉터리:한컴 TTF 87개 공급에도 '한양신명조' 없음(HY신명조 H2MJSM 에는 U+2022 글리프 없음)",
+    "재작업(2026-12-13, Linux 호스트): fc-list 에 한양신명조·휴먼명조·HY 계열 없음, 저장소 ttfs/ 에도 없음"
+  ],
+  "unresolvable_reason": "한양신명조는 한컴오피스 번들 상용 글꼴로 재배포 권한이 없고 검증 환경에 설치본이 없다. 재작업 전 head 도 같은 호스트에서 같은 값(Native 94.72)이다",
+  "geometry_review_evidence": "1쪽 review·overlay PNG 에서 표 괘선·문단 시작·줄 위치가 PDF 와 일치하고, 차이는 연락처 상자 세 줄의 글머리 폭에서 시작한 가로 밀림과 홈페이지 주소 줄의 글자 폭뿐임을 직접 확인",
+  "font_issue_unresolvable": true,
+  "layout_geometry_matched": true,
+  "page_count_matched": true
+}

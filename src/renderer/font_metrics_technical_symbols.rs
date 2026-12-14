@@ -96,6 +96,13 @@ fn verified_technical_symbol_entry(metric: &FontMetric, ch: char) -> Option<(boo
     {
         return Some((true, 911));
     }
+    // HACCP 시설 컨설팅 보고서 14쪽 독립 한컴 2020 Print 의 Haansoft Batang CID 글꼴은
+    // U+220E 를 1024/1024em 으로 전진한다(11pt 에서 11.03pt).
+    if (metric.name, metric.em_size, metric.bold, metric.italic, ch)
+        == ("Haansoft Batang", 1024, false, false, '\u{220E}')
+    {
+        return Some((true, 1024));
+    }
     // 현재 HBATANG bef63718…의 U+257A는 1024/1024em이다. 독립 화학 원본
     // Print의 Haansoft Batang(xref 28, glyph 6)도 같은 전진·사각 잉크를 쓴다.
     // BatangChe에 없는 표식을 다른 반각 글꼴의 잉크로 그리지 않게 공급을 인증한다.
@@ -223,6 +230,9 @@ pub(crate) fn verified_non_hft_glyph_width(metric: &FontMetric, ch: char) -> Opt
         // GulimChe의 같은 글리프는 반각이다. #9239 한컴 Print에서
         // 네모 뒤 공백의 원점도 한글 전각 전진의 절반만큼 이동한다.
         ("GulimChe", 1024, false, false, '\u{25AA}') => Some(512),
+        // 바탕의 같은 네모 글머리도 384/1024다. HACCP 시설 컨설팅 보고서 13쪽 한컴 2020
+        // Print(Batang 임베드, 11pt): "▪ 영업장" 의 네모 폭 4.14pt(0.376em), 뒤 공백 0.5em.
+        ("Batang", 1024, false, false, '\u{25AA}') => Some(384),
         // 바탕의 흰 원 글머리는 좁은 문자다. 한컴 2020 Print에서 장평 94%·
         // 자간 -7%인 12pt 원과 뒤 음절의 원점 차이가 바탕 원본 전진과 일치한다.
         ("Batang", 1024, false, false, '\u{25E6}') => Some(384),

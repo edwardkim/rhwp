@@ -6676,7 +6676,13 @@ impl DocumentCore {
                 let has_footer = entries.iter().any(|(_, _, is_header, _)| !*is_header);
 
                 let mut active = ActiveHeaderFooter::default();
-                for page in result.pages.iter_mut() {
+                let carried_hosts =
+                    crate::renderer::pagination::header_footer_carried_hosts_with_storage(
+                        &result.pages,
+                        &section.paragraphs,
+                        storage,
+                    )?;
+                for (page_index, page) in result.pages.iter_mut().enumerate() {
                     // 머리말은 정의된 문단이 나온 쪽부터 적용된다.
                     let page_last_para = page
                         .column_contents
@@ -6690,7 +6696,8 @@ impl DocumentCore {
                             PageItem::Shape { para_index, .. } => Some(*para_index),
                             PageItem::EndnoteSeparator { .. } => None,
                         })
-                        .max();
+                        .max()
+                        .max(carried_hosts[page_index]);
                     if let Some(last_pi) = page_last_para {
                         active.accumulate_with_storage(&entries, last_pi, storage)?;
                     }

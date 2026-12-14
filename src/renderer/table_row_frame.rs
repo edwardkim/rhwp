@@ -4,7 +4,7 @@
 use crate::model::{
     control::Control,
     paragraph::{ColumnBreakType, LineSeg, Paragraph},
-    shape::SizeCriterion,
+    shape::{SizeCriterion, TextWrap, VertRelTo},
     table::Table,
 };
 use crate::renderer::float_placement::ParagraphFloatPlacement;
@@ -382,6 +382,72 @@ pub(crate) fn stored_inline_tail_table_fits_line(para: &Paragraph) -> bool {
     width == u64::from(child.common.width)
 }
 
+/// 칸 문단에 앵커된 자리차지(TopAndBottom) 개체의 저장 아래끝(HU) 최댓값.
+///
+/// 글자처럼 취급하지 않는 문단 기준 자리차지 개체는 host 문단의 저장 줄 높이에
+/// 들어 있지 않지만 칸 내용이다. 저장 줄만으로 잰 내용 하한은 이 개체를 빠뜨려
+/// 행을 개체보다 작게 줄인다(HACCP 연구보고서 pi=633 2×1: 범례 칸 선언 17130HU,
+/// 저장 줄 1000HU, 그림 아래끝 234 + 9476HU — 한컴 2020 은 39·40쪽에 66 + 162px 로
+/// 칸 선언 228px 을 그대로 그린다).
+fn paragraph_anchored_block_end_hu(paragraphs: &[Paragraph]) -> i64 {
+    paragraphs
+        .iter()
+        .flat_map(|paragraph| {
+            let origin = paragraph
+                .line_segs
+                .first()
+                .map_or(0, |seg| i64::from(seg.vertical_pos));
+            paragraph.controls.iter().filter_map(move |control| {
+                let common = match control {
+                    Control::Picture(picture) => &picture.common,
+                    Control::Shape(shape) => shape.common(),
+                    _ => return None,
+                };
+                (!common.treat_as_char
+                    && common.text_wrap == TextWrap::TopAndBottom
+                    && common.vert_rel_to == VertRelTo::Para)
+                    .then(|| {
+                        origin + i64::from(common.vertical_offset as i32) + i64::from(common.height)
+                    })
+            })
+        })
+        .max()
+        .unwrap_or(0)
+}
+
+/// 그림·도형만 품은 저장 칸의 내용(글줄 사다리와 문단 기준 자리차지 개체)이 안 여백을
+/// 더해 `frame`(HU) 안에서 끝나는가. 중첩 표·세로 병합·편집된 칸은 판정하지 않는다.
+pub(crate) fn stored_object_cell_closes_within(
+    table: &Table,
+    cell: &crate::model::table::Cell,
+    frame: i64,
+) -> bool {
+    if cell.row_span != 1 || cell.dirty_flag || frame <= 0 {
+        return false;
+    }
+    let mut line_end = 0i64;
+    for paragraph in &cell.paragraphs {
+        if paragraph.stored_text_partition_is_dirty()
+            || paragraph.cell_format_vpos_dirty
+            || paragraph.line_segs.is_empty()
+            || paragraph
+                .controls
+                .iter()
+                .any(|control| !matches!(control, Control::Picture(_) | Control::Shape(_)))
+        {
+            return false;
+        }
+        for seg in &paragraph.line_segs {
+            if seg.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0 || seg.vertical_pos < 0 {
+                return false;
+            }
+            line_end = line_end.max(i64::from(seg.vertical_pos) + i64::from(seg.line_height));
+        }
+    }
+    let content = line_end.max(paragraph_anchored_block_end_hu(&cell.paragraphs));
+    content + i64::from(cell.effective_vertical_padding_hu(&table.padding)) <= frame
+}
+
 /// 원본 저장 줄과 선언 상자로 입증한 마지막 행의 빈 띠만 회수한다.
 /// 측정 유무와 무관하게 같은 행 벡터를 소비하며, 쪽을 가른 행에는 호출하지 않는다.
 pub(crate) fn declared_tail_row_height(
@@ -471,6 +537,7 @@ pub(crate) fn declared_tail_row_height(
                 .map(|seg| i64::from(seg.vertical_pos) + i64::from(seg.line_height))
                 .max()
                 .unwrap_or(0)
+                .max(paragraph_anchored_block_end_hu(&cell.paragraphs))
         };
         let pad = hwpunit_to_px(cell.effective_vertical_padding_hu(&table.padding), dpi);
         let floor = hwpunit_to_px(i32::try_from(content_hu).ok()?, dpi) + pad;

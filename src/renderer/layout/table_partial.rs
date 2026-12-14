@@ -1284,7 +1284,20 @@ impl LayoutEngine {
                 || (cell_row < render_range_end
                     && cell_row + usize::from(cell.row_span) == render_range_end
                     && end_row_height_override.is_some()
-                    && self.cell_uses_plain_reflow_units(cell, table));
+                    && self.cell_uses_plain_reflow_units(cell, table))
+                || self
+                    .stored_ending_span_closes_at_line(
+                        table,
+                        cell,
+                        start_row,
+                        start_cut,
+                        start_row_height_override,
+                        render_range_end,
+                        end_row_height_override,
+                        cell_h,
+                        styles,
+                    )
+                    .is_some();
             // [#6024] block-split 조각이라도 **컷이 비어 있는 쪽 경계**(행 경계
             // 컷)의 straddle rowspan 셀은 split-block 범위(is_in_split_row)에
             // 잡히지 않는다 — 그대로 두면 연속 조각이 병합 셀 내용을 처음부터
@@ -4574,7 +4587,15 @@ impl LayoutEngine {
                                     } else if let Some(band) = reflow_lead.filter(|band| band.control == ctrl_idx) {
                                         band.picture_top(&cell_node, section_index, cp_idx, para_y)
                                     } else if continued_square_picture == Some(cp_idx) {
-                                        cell_y + pad_top
+                                        // 이어진 조각이 그림 띠보다 크면 남는 높이를 칸 세로 정렬로 나눈다
+// (HACCP 연구보고서 40쪽 pi=633: 조각 162px, 범례 그림 126px, 가운데 정렬 18px).
+{ let slack = (inner_height - pic_h - hwpunit_to_px(i32::from(pic.common.margin.bottom), self.dpi)).max(0.0);
+cell_y + pad_top + match cell.vertical_align {
+    crate::model::table::VerticalAlign::Top => 0.0,
+    crate::model::table::VerticalAlign::Center => slack / 2.0,
+    crate::model::table::VerticalAlign::Bottom => slack,
+} }
+
                                     } else if fragment_owned_square_flow {
                                         // 조각의 원점에도 측정이 사용한 양수 흐름 앞 공간을
                                         // 보존한다. 이전 쪽의 음수 offset만 공통 판정으로

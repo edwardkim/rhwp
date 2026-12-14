@@ -609,6 +609,91 @@ pub(crate) fn collect_page_number_pos(
     })
 }
 
+/// 다음 쪽이 떠 있는 표·개체 항목으로 시작하고 그 host 문단의 저장 줄이 이 쪽에 있으면
+/// host 문단 번호를 돌려준다.
+///
+/// 문단 기준 자리차지 개체가 쪽에 들지 않아 다음 쪽으로 넘어가도 앵커 줄은 앞 쪽에 남는다.
+/// 저장 사다리가 그 사실을 적는다 — host 줄은 앞 문단의 마지막 줄을 그대로 잇고, 다음 문단이
+/// host 보다 위로 되감긴다(HACCP 연구보고서 1~2쪽 pi=18: pi=17 저장 63143, host 66343 +
+/// 줄 2000 ≤ 본문, pi=19 저장 4961 = 「목차」 표 4395 + 바깥 여백 566. 꼬리말 컨트롤이 이
+/// 문단에 있고 한/글 2020 Print 는 1쪽부터 꼬리말 로고를 그린다).
+pub(crate) fn stored_host_line_before_deferred_float(
+    page: &PageContent,
+    next_page: &PageContent,
+    paragraphs: &[Paragraph],
+) -> Option<usize> {
+    use crate::model::paragraph::LineSeg;
+    let stored_line = |para: &Paragraph| -> Option<i32> {
+        let [line] = para.line_segs.as_slice() else {
+            return None;
+        };
+        (!para.stored_text_partition_is_dirty()
+            && !para.cell_format_vpos_dirty
+            && line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+            && line.line_height > 0)
+            .then_some(line.vertical_pos)
+    };
+    let host_index = match next_page.column_contents.first()?.items.first()? {
+        PageItem::Table { para_index, .. } | PageItem::Shape { para_index, .. } => *para_index,
+        PageItem::PartialTable {
+            para_index,
+            is_continuation: false,
+            ..
+        } => *para_index,
+        _ => return None,
+    };
+    let last_index = page
+        .column_contents
+        .iter()
+        .flat_map(|column| column.items.iter())
+        .filter_map(|item| match item {
+            PageItem::FullParagraph { para_index }
+            | PageItem::PartialParagraph { para_index, .. }
+            | PageItem::Table { para_index, .. }
+            | PageItem::PartialTable { para_index, .. }
+            | PageItem::Shape { para_index, .. } => Some(*para_index),
+            PageItem::EndnoteSeparator { .. } => None,
+        })
+        .max()?;
+    if host_index != last_index + 1 {
+        return None;
+    }
+    let host = paragraphs.get(host_index)?;
+    if !host.text.trim().is_empty() {
+        return None;
+    }
+    let host_line = stored_line(host)?;
+    let previous = paragraphs.get(last_index)?.line_segs.last()?;
+    let successor_line = stored_line(paragraphs.get(host_index + 1)?)?;
+    // host 줄이 앞 문단의 마지막 줄을 그대로 이어야 한다(앞 줄 위치 + 줄 높이 + 줄 간격).
+    // 다음 쪽에서 표 아래에 놓인 host 줄도 앞 문단보다 큰 저장 위치를 갖지만 사다리를 잇지
+    // 않는다(새마을 ODA 보고서 95~96쪽 pi=939: 앞 줄 24000 + 1100 + 900 ≠ host 62357,
+    // 한/글 2020 Print 의 95쪽 꼬리말은 앞 장 것이다).
+    let ladder_next = previous
+        .vertical_pos
+        .checked_add(previous.line_height)?
+        .checked_add(previous.line_spacing)?;
+    (previous.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+        && host_line == ladder_next
+        && successor_line < host_line)
+        .then_some(host_index)
+}
+
+/// 쪽마다 [`stored_host_line_before_deferred_float`] 가 찾은 host 문단 번호.
+/// 머리말·꼬리말 누적은 쪽의 마지막 문단 번호와 이 값 중 큰 쪽까지 본다.
+pub(crate) fn header_footer_carried_hosts_with_storage<S: crate::storage::Storage>(
+    pages: &[PageContent],
+    paragraphs: &[Paragraph],
+    storage: &S,
+) -> Result<Vec<Option<usize>>, S::Error> {
+    let mut carried = storage.filled(pages.len(), None::<usize>)?;
+    for index in 0..pages.len().saturating_sub(1) {
+        carried[index] =
+            stored_host_line_before_deferred_float(&pages[index], &pages[index + 1], paragraphs);
+    }
+    Ok(carried)
+}
+
 /// 머리말/꼬리말/쪽 번호 위치 컨트롤 수집
 pub(crate) fn collect_header_footer_controls_with_storage<S: crate::storage::Storage>(
     paragraphs: &[Paragraph],

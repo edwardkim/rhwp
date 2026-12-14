@@ -178,6 +178,22 @@ impl LayoutEngine {
                     } else {
                         0.0
                     };
+                    // 앞 조각이 줄 경계에서 닫혔으면 그 줄과 다음 줄 사이 간격은 쪽 경계가
+                    // 소비했다. 남은 줄의 상자만 이어받는다(HACCP 보고서 71쪽 첫 띠 15.3px).
+                    let line_cut = carry.and_then(|carry| carry.next_unit).filter(|unit| {
+                        *unit > 0
+                            && *unit < unit_count
+                            && self.stored_plain_text_span_frame(table, cell)
+                            && (self.cell_cut_visible_height(cell, table, styles, 0, *unit)
+                                - before)
+                                .abs()
+                                <= 0.1
+                    });
+                    if let Some(unit) = line_cut {
+                        return (declared - before).max(
+                            self.cell_cut_visible_height(cell, table, styles, unit, unit_count),
+                        );
+                    }
                     let whole = self.cell_cut_visible_height(cell, table, styles, 0, unit_count);
                     (declared.max(whole) - before).max(0.0)
                 });
