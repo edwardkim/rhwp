@@ -383,7 +383,7 @@ pub(crate) fn caption_height_px_in_context_with_storage<S: crate::storage::Stora
 
     // 여러 문단의 저장 줄이 한 사다리로 닫히면 그 끝이 캡션 높이다. 문단 사이 전진은 앞 문단
     // 마지막 줄의 줄 간격(음수 포함)이고, 줄 높이만 더하면 그 간격을 잃는다.
-    if let Some(extent) = stored_closed_caption_extent_hu(caption) {
+    if let Some(extent) = stored_closed_caption_extent_hu(caption, styles, dpi) {
         return Ok(hwpunit_to_px(extent, dpi));
     }
 
@@ -429,22 +429,46 @@ pub(crate) fn caption_height_px_in_context_with_storage<S: crate::storage::Stora
     Ok(line_seg_height.max(composed_height))
 }
 
-/// 캡션 문단이 둘 이상이고 모든 줄이 원본 저장 줄이며, 각 문단의 첫 줄이 앞 문단 마지막 줄의
-/// `vpos + 줄 높이 + 줄 간격` 에서 정확히 시작하면 마지막 줄 끝(HWPUNIT)을 돌려준다.
-/// 재조판 줄·문단 간격이 낀 사다리·되감긴 사다리는 종전 산식에 남긴다.
-fn stored_closed_caption_extent_hu(caption: &Caption) -> Option<i32> {
+/// [#8480] 앞 문단의 마지막 줄 전진 뒤에 다음 문단의 앞 간격이
+/// 이미 저장된 경우, 문단 배치에 넘길 간격 적용 전의 원점을 반환한다.
+pub(crate) fn stored_caption_paragraph_origin_hu(
+    caption: &Caption,
+    index: usize,
+    styles: &ResolvedStyleSet,
+    dpi: f64,
+) -> Option<i32> {
+    let previous = caption.paragraphs.get(index.checked_sub(1)?)?;
+    let current = caption.paragraphs.get(index)?;
+    let last = previous.line_segs.last()?;
+    let first = current.line_segs.first()?;
+    let before = styles.para_styles.get(current.para_shape_id as usize)?.spacing_before;
+    let origin = last.vertical_pos.checked_add(last.line_height)?.checked_add(last.line_spacing)?;
+    (before > 0.0 && origin.checked_add(crate::renderer::px_to_hwpunit(before, dpi))? == first.vertical_pos)
+        .then_some(origin)
+}
+
+/// 원본 저장 줄의 전진과 확인된 문단 앞 간격이 다음 줄 원점에 정확히 이어져야 한다.
+pub(crate) fn stored_closed_caption_extent_hu(
+    caption: &Caption,
+    styles: Option<&ResolvedStyleSet>,
+    dpi: f64,
+) -> Option<i32> {
     use crate::model::paragraph::LineSeg;
     if caption.paragraphs.len() < 2 {
         return None;
     }
     let mut expected: Option<i32> = None;
     let mut end = 0;
-    for para in &caption.paragraphs {
+    for (index, para) in caption.paragraphs.iter().enumerate() {
         if para.line_segs.is_empty()
             || para.stored_text_partition_is_dirty()
             || para.cell_format_vpos_dirty
         {
             return None;
+        }
+        if expected.is_some_and(|top| top != para.line_segs[0].vertical_pos) {
+            stored_caption_paragraph_origin_hu(caption, index, styles?, dpi)?;
+            expected = Some(para.line_segs[0].vertical_pos);
         }
         for line in &para.line_segs {
             if line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
