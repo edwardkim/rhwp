@@ -133,12 +133,32 @@ fn gulim_paint_keeps_the_source_multiplication_advance() {
                 "target":"Gulim",
                 "query":"Gulim",
                 "programId":"4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+            }],
+            "documentGlyphFallbacks":[{
+                "source":"한양신명조",
+                "languageSlot":5,
+                "fontId":0,
+                "faces":["Haansoft Batang"]
             }]
         }"#,
     )
     .expect("영문 슬롯의 인쇄 글꼴 지정");
     doc.set_font_environment(Some(environment))
         .expect("영문 슬롯 환경 적용");
+    // 10쪽은 같은 영문 글꼴을 써도 일곱 개의 작은 빈 원을 한컴바탕으로 인쇄한다.
+    let tree = doc.build_page_render_tree(9).expect("10쪽 기호 슬롯");
+    let circles: Vec<_> = nodes(&tree.root)
+        .into_iter()
+        .filter_map(|node| match &node.node_type {
+            RenderNodeType::TextRun(run) if run.text.contains('◦') => Some(run),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(circles.len(), 7);
+    assert!(circles.iter().all(|run| {
+        let mut families = run.style.font_family.split(',').map(str::trim);
+        families.next() == Some("한양신명조") && families.any(|face| face == "Haansoft Batang")
+    }));
     let trace: serde_json::Value = serde_json::from_str(
         &doc.get_font_decision_trace_native(16, r#"{"maxCharacters":2500}"#)
             .expect("17쪽 글꼴 선택과 전진"),
