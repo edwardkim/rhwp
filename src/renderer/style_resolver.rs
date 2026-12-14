@@ -691,6 +691,20 @@ pub(crate) fn resolve_styles_with_environment(
                         style.font_families_original_glyph_metric_face[lang] = metric_face;
                     }
                 }
+                // #8480 독립 한컴 2022 Print의 HCI Poppy HFT 기울임은
+                // 정체의 합성 기울임과 달리 기존 기울임 표(FONT_456)를 사용한다.
+                // 같은 입력의 2020 Print(#8382)는 정체 전진을 유지하므로
+                // 인쇄 환경에서 별도 프로그램을 확인한 경우에만 선택한다.
+                if style.italic
+                    && !style.bold
+                    && decision.alt_type == Some(2)
+                    && decision.embedded != Some(true)
+                    && style.font_families_metric_face[lang].as_deref() == Some("HCI Poppy")
+                    && environment.and_then(|env| env.hci_poppy_italic_program)
+                        == Some(super::font_environment::HciPoppyItalicProgram::Hft)
+                {
+                    style.font_families_metric_face[lang] = Some("Palatino Linotype".to_owned());
+                }
             }
             style.font_family = style.font_families[0].clone();
             if latin_program_changed && !kopub_latin_substituted {
