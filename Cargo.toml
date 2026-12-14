@@ -286,7 +286,7 @@ pdf_oxide = { package = "rhwp-pdf-import-backend", path = "vendor/rhwp-pdf-impor
 # Keep the compatibility constraint for library consumers that do not use our lockfile.
 office_oxide = { version = "=0.1.9", default-features = false, optional = true }
 wasm-bindgen = { version = "0.2", optional = true }
-cfb = "0.16"
+cfb = "0.17"
 crc32fast = "1"
 des = "0.9"
 flate2 = "1.0"
