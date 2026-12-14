@@ -1,8 +1,8 @@
 //! 관계형 — [#10335] 저장 쪽 되감김이 있는 1×1 RowBreak 칸은 자리차지 그림을 첫 조각에 두고 되감긴 뒤 내용을 둘째 조각에 그린다.
 //! 주석 갱신 2026-12-15 00:25 +0900.
 //! 측정 2026-12-15, `scripts/visual_sweep.py --silhouette-only` raw 실루엣(2px 이웃, 96 DPI),
-//! 한/글 2020 Print 8쪽 대 rhwp 8쪽. 5쪽(둘째 조각) Native 21.05 → 99.92, fresh WASM 은
-//! PR 본문 TSV 참고. 전쪽 최저 Native 99.88(8쪽).
+//! 한/글 2020 Print 8쪽 대 rhwp 8쪽. 4쪽(첫 조각) Native 99.99·fresh WASM 99.99, 5쪽(둘째 조각)
+//! Native 21.05 → 99.92·fresh WASM 100.00. 전쪽 최저 Native 99.88·fresh WASM 99.96(8쪽).
 //! 증거: `mydocs/pr/assets/issue_10335/{native,wasm}/rowbreak_reset_cell_picture_silhouette.tsv`,
 //! `mydocs/pr/assets/issue_10335/{review,overlay}/`.
 //!
