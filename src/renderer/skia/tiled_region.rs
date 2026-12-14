@@ -404,11 +404,13 @@ fn logical_recording(tree: &PageLayerTree) -> bool {
                             && background.gradient.is_none()
                             && background.border_color.is_none()
                     }
+                    // Font fallback can synthesize bold during replay. Its
+                    // one-device-pixel stroke floor depends on the target scale.
                     PaintOp::TextRun {
                         paint_transform: None,
                         run,
                         ..
-                    } => run.rotation == 0.0 && run.style.outline_type == 0,
+                    } => run.rotation == 0.0 && run.style.outline_type == 0 && !run.style.bold,
                     _ => false,
                 }) =>
             {
