@@ -969,7 +969,7 @@ impl TypesetEngine {
                 && table.common.height <= i32::MAX as u32
                 && !table.common.treat_as_char
                 && crate::renderer::typeset::is_para_topbottom_float(&table.common)
-                && table.common.vertical_offset == 0
+                && (table.common.vertical_offset as i32) >= 0
                 && table.caption.is_none()
                 && !self.render_normalization.table_text_reflowed(table)
                 && (crate::renderer::typeset::rowbreak_table_has_internal_saved_vpos_reset(table)
@@ -980,7 +980,31 @@ impl TypesetEngine {
                     let next = input.source.paragraphs_all.get(para_idx + 1)?;
                     let last = previous.line_segs.last()?;
                     let line = &para.line_segs[0];
-                    if !previous.controls.is_empty()
+                    // [#8480] 연속으로 자리 차지하는 표의 빈 앵커도 문단 뒤 간격까지
+                    // 포함하여 다음 저장 줄을 열 수 있다. 앞 표가 끝나고 내부 칸이
+                    // 다시 시작하는 첫 조각만 이 축에서 쪽 나눔과 배치를 함께 계산한다.
+                    if let [crate::model::control::Control::Table(prev)] = previous.controls.as_slice() {
+                        let after = input.source.styles.para_styles
+                            .get(previous.para_shape_id as usize)?.spacing_after;
+                        let step = i64::from(last.line_height) + i64::from(last.line_spacing)
+                            + ((after + spacing_before) * 7200.0 / self.dpi).round() as i64;
+                        let origin = hwpunit_to_px(
+                            line.vertical_pos.saturating_sub(st.vpos_page_base.unwrap_or(0)), self.dpi,
+                        ) - spacing_before;
+                        return (previous.text.is_empty()
+                            && previous.line_segs.len() == 1
+                            && !previous.stored_text_partition_is_dirty()
+                            && !previous.cell_format_vpos_dirty
+                            && !is_synthetic_line_seg(last)
+                            && crate::renderer::typeset::is_para_topbottom_float(&prev.common)
+                            && i64::from(last.vertical_pos) + step == i64::from(line.vertical_pos)
+                            && origin >= st.current_height
+                            && origin + host_before_overhead + vert_offset_overhead
+                                + hwpunit_to_px(table.common.height as i32, self.dpi)
+                                <= st.available_height())
+                        .then_some(origin);
+                    }
+                    if table.common.vertical_offset != 0 || !previous.controls.is_empty()
                         || !para_has_visible_text(previous)
                         || previous.stored_text_partition_is_dirty()
                         || previous.cell_format_vpos_dirty
@@ -1021,7 +1045,7 @@ impl TypesetEngine {
                 })
                 .flatten();
             if let Some(origin) = source_chain_origin {
-                let top = origin + host_before_overhead;
+                let top = origin + host_before_overhead + vert_offset_overhead;
                 return Some(crate::renderer::float_placement::ParagraphFloatPlacement {
                     flow: crate::renderer::float_placement::ParagraphFloatFlow::NextLine,
                     anchor_y: origin,
