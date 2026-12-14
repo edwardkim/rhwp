@@ -148,6 +148,45 @@ class NextestArchiveWorkflowTests(unittest.TestCase):
                     worker,
                 )
 
+    def test_nextest_reusables_require_real_five_archive_caller_jobs(self):
+        # Stable check names predate the B–E worker/gate swap. Either reusable
+        # must prove both execution and count verification for all five groups.
+        policy = json.loads((REPO_ROOT / "scripts/workflow_promotion_policy.json").read_text())["workflows"]
+        builds = [f"build-test-archive-{a} / Build test archive ({a})" for a in "abcde"]
+        tests = [f"test-archive-{a}-shard-1 / Default-feature tests (Archive {a.upper()})" for a in "abcde"]
+        for workflow in (BUILD_ARCHIVE_WORKFLOW, RUN_ARCHIVE_WORKFLOW):
+            entry = policy[workflow.relative_to(REPO_ROOT).as_posix()]
+            self.assertEqual(entry["evidencePath"], ".github/workflows/ci.yml")
+            self.assertEqual(entry["executionMode"], "direct")
+            self.assertCountEqual(entry["requiredJobs"], ["CI preflight", "Build & Test", *builds, *tests])
+
+        self.assertIn("default: 'Build test archive (a)'", self.builder)
+        self.assertIn("name: ${{ inputs.worker_name }}", self.builder)
+        self.assertIn("name: Build test archive (${{ inputs.archive_label }})", self.runner)
+        for label, build, test in zip("abcde", builds, tests):
+            worker, gate = (build, test) if label == "a" else (test, build)
+            worker_id, worker_name = worker.split(" / ")
+            producer = job_body(self.ci, worker_id)
+            verifier = job_body(self.ci, gate.split(" / ")[0])
+            self.assertIn("uses: ./.github/workflows/build-nextest-archives.yml", producer)
+            self.assertIn(f"archive_label: {label}", producer)
+            self.assertIn(f"needs: [preflight, {worker_id}]", verifier)
+            self.assertIn(f"needs['{worker_id}'].result == 'success'", verifier)
+            if label == "a":
+                self.assertIn("target_group: lib", producer)
+                self.assertNotIn("worker_name:", producer)
+                self.assertIn(f"name: {gate}", verifier)
+                self.assertIn('"$EXPECTED" == "$EXECUTED"', verifier)
+                self.assertIn("name: shard-count-a-1", verifier)
+            else:
+                self.assertIn(f"worker_name: {worker_name}", producer)
+                self.assertIn(f"target_group: integration-{label}", producer)
+                self.assertIn("uses: ./.github/workflows/run-nextest-archives.yml", verifier)
+                self.assertIn(f"archive_label: {label}", verifier)
+            for field in ("expected", "executed"):
+                key, group = (field.upper(), "lib") if label == "a" else (field, "integration")
+                self.assertIn(f"{key}: ${{{{ needs.{worker_id}.outputs.{group}_{field} }}}}", verifier)
+
     def test_all_archives_exclude_only_review_pngs(self):
         library = step_body(self.builder, "Check out test inputs")
         self.assertEqual(self.builder.count("uses: actions/checkout@"), 1)
