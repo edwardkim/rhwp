@@ -67,6 +67,7 @@ fn export_over_32_pages_with_a_separate_tile_completion() {
             replace: None,
             bytes: source.export_hwpx_native().unwrap(),
             password: None,
+            pdf_layout: None,
         })
         .unwrap();
     let Out::Info(info) = next(&mut runtime).result.unwrap() else {
