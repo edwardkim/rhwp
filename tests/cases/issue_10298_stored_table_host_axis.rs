@@ -54,14 +54,23 @@ fn nodes(root: &RenderNode) -> Vec<&RenderNode> {
 
 /// 글자가 있는 본문(구역 1) 줄을 위에서부터.
 fn body_lines(root: &RenderNode) -> Vec<(&TextLineNode, BoundingBox)> {
+    section_lines(root, 1, true)
+}
+
+/// 한 구역의 본문 줄을 위에서부터. `visible` 이면 글자가 있는 줄만.
+fn section_lines(
+    root: &RenderNode,
+    section: usize,
+    visible: bool,
+) -> Vec<(&TextLineNode, BoundingBox)> {
     let mut lines: Vec<(&TextLineNode, BoundingBox)> = nodes(root)
         .into_iter()
         .filter_map(|node| match &node.node_type {
             RenderNodeType::TextLine(line)
-                if line.section_index == Some(1)
-                    && nodes(node).iter().any(|child| {
+                if line.section_index == Some(section)
+                    && (!visible || nodes(node).iter().any(|child| {
                         matches!(&child.node_type, RenderNodeType::TextRun(run) if !run.text.trim().is_empty())
-                    }) =>
+                    })) =>
             {
                 Some((line, node.bbox.clone()))
             }
@@ -126,5 +135,108 @@ fn caption_stored_ladder_keeps_title_at_stored_line_top() {
         (title.y - expected).abs() <= TOLERANCE_PX,
         "캡션 제목 줄 위끝 {:.2}px, 캡션 위끝 + 저장 vpos 880 {expected:.2}px",
         title.y
+    );
+}
+
+fn table_of(root: &RenderNode, section: usize, para: usize) -> BoundingBox {
+    nodes(root)
+        .into_iter()
+        .find(|node| {
+            matches!(&node.node_type, RenderNodeType::Table(table)
+                if table.section_index == Some(section) && table.para_index == Some(para))
+        })
+        .map(|node| node.bbox.clone())
+        .expect("표")
+}
+
+fn line_of(root: &RenderNode, section: usize, para: usize, line: u32) -> Option<BoundingBox> {
+    section_lines(root, section, false)
+        .into_iter()
+        .find(|(node, _)| {
+            node.caption_owner.is_none()
+                && node.para_index == Some(para)
+                && node.line_index == Some(line)
+        })
+        .map(|(_, bbox)| bbox)
+}
+
+#[test]
+fn page_hide_host_table_keeps_outer_top_margin() {
+    // 110쪽 구역 2 문단 161: 쪽 감추기 + 자리차지 표(오프셋 0, 위 여백 283)만 있는 빈 host.
+    // 문단 160 첫 줄 vpos 17196 + lh 1100 + ls 936 = 문단 161 시작 19232,
+    // 다음 문단 162 vpos 40726 = 19232 + 283 + 표 20928 + 283 → 표 위끝 = 문단 시작 + 283.
+    let root = core().build_page_render_tree(109).expect("110쪽").root;
+    let line = line_of(&root, 2, 160, 0).expect("문단 160 첫 줄");
+    let table = table_of(&root, 2, 161);
+    let expected = line.y + (1100.0 + 936.0 + 283.0) * PX_PER_HU;
+    assert!(
+        (table.y - expected).abs() <= TOLERANCE_PX,
+        "문단 161 표 위끝 {:.2}px, 문단 시작 + 바깥 위 여백 {expected:.2}px",
+        table.y
+    );
+}
+
+#[test]
+fn mid_page_float_table_keeps_outer_top_margin() {
+    // 56쪽 구역 1 문단 212: 쪽 중간 빈 host 의 위 캡션 자리차지 표(오프셋 2490, 위 여백 283).
+    // 문단 211 마지막 줄 vpos 26040 + 1100 + 660 = 문단 212 시작 27800(저장 vpos 28500 − 앞 간격 700).
+    // 캡션 저장 줄 vpos 700 + lh 1000 = 캡션 높이 1700, 캡션 간격 850 뒤가 표 본체 위끝.
+    let root = core().build_page_render_tree(55).expect("56쪽").root;
+    let line = line_of(&root, 1, 211, 6).expect("문단 211 마지막 줄");
+    let table = table_of(&root, 1, 212);
+    let expected = line.y + (1100.0 + 660.0 + 2490.0 + 283.0 + 1700.0 + 850.0) * PX_PER_HU;
+    assert!(
+        (table.y - expected).abs() <= TOLERANCE_PX,
+        "문단 212 표 위끝 {:.2}px, 문단 시작 + 오프셋 + 바깥 위 여백 {expected:.2}px",
+        table.y
+    );
+}
+
+#[test]
+fn page_top_picture_frame_closes_caption_at_stored_line() {
+    // 36쪽 구역 1 문단 109: 쪽 첫 문단(앞 간격 700 = 첫 줄 vpos), 줄 아래 그림(오프셋 2017,
+    // 높이 29580). 다음 저장 줄 31597 = 2017 + 29580 → 쪽 원점 0.
+    // 캡션 문단 111 vpos 33097 = 31597 + 문단 110 줄(500 + 300) + 앞 간격 700.
+    let root = core().build_page_render_tree(35).expect("36쪽").root;
+    let picture = nodes(&root)
+        .into_iter()
+        .find(|node| {
+            matches!(&node.node_type, RenderNodeType::Image(image)
+                if image.section_index == Some(1) && image.para_index == Some(109))
+        })
+        .map(|node| node.bbox.clone())
+        .expect("문단 109 그림");
+    let caption = line_of(&root, 1, 111, 0).expect("문단 111 캡션 줄");
+    let expected = picture.y + (29580.0 + 500.0 + 300.0 + 700.0) * PX_PER_HU;
+    assert!(
+        (caption.y - expected).abs() <= TOLERANCE_PX,
+        "문단 111 줄 위끝 {:.2}px, 그림 위끝 + 그림 + 문단 110 + 앞 간격 {expected:.2}px",
+        caption.y
+    );
+}
+
+#[test]
+fn line_before_reset_stays_when_next_line_holds_inline_picture() {
+    // 구역 2 문단 92: 공백 줄 0(vpos 40736, lh 17989, th 800) + reset 줄 1(vpos 0, 글자처럼 그림).
+    // 한/글은 줄 0 을 97쪽 끝에, 그림 줄을 98쪽 첫머리에 둔다.
+    let core = core();
+    let page97 = core.build_page_render_tree(96).expect("97쪽").root;
+    assert!(
+        line_of(&page97, 2, 92, 0).is_some(),
+        "문단 92 줄 0 은 97쪽에 남는다"
+    );
+    let page98 = core.build_page_render_tree(97).expect("98쪽").root;
+    assert!(
+        line_of(&page98, 2, 92, 0).is_none(),
+        "98쪽에는 문단 92 줄 0 이 없다"
+    );
+    let first = section_lines(&page98, 2, false)
+        .into_iter()
+        .next()
+        .map(|(line, _)| (line.para_index, line.line_index));
+    assert_eq!(
+        first,
+        Some((Some(92), Some(1))),
+        "98쪽 첫 줄은 그림 reset 줄"
     );
 }

@@ -14725,6 +14725,25 @@ impl LayoutEngine {
                                 } else {
                                     outer_top_px - v_offset_px.max(0.0)
                                 };
+                        } else if !is_current_empty_square_sibling_float
+                            && is_para_topbottom_float(&t.common)
+                            && t.outer_margin_top > 0
+                            && fragment_outer_top_px == 0.0
+                            && v_offset_px >= 0.0
+                            // 앵커가 단 윗변이면 위 갈래(단 맨 위) 또는 #6598 저장 앵커 갈래가
+                            // 바깥 위 여백을 소비한다(2744465 1쪽).
+                            && (para_y_for_table - col_area.y).abs() >= 0.5
+                            // [#8435] 앞 TAC 줄에 밀린 앵커 줄 원점은 이미 바깥 위 여백을 담았다.
+                            && pushed_anchor_line_table_top_px(para, t, control_index, self.dpi)
+                                .is_none()
+                        {
+                            // 쪽 중간의 빈 host 문단 기준 자리차지 표도 세로 오프셋은 바깥 여백
+                            // 상자의 윗변을 가리킨다. 다음 저장 줄은 그 상자 전체를 예약한다
+                            // (한국역량체계 연구 56쪽 pi=212: 테두리 정본 701px = 문단 + 오프셋
+                            // 2490 + 위 여백 283HU, 위 여백 없이 그리면 3.77px 위). 흐름은 이미
+                            // 상자를 예약하므로 커서가 아니라 paint inset 으로 넣는다.
+                            column_top_outer_box_inset_y =
+                                hwpunit_to_px(t.outer_margin_top as i32, self.dpi);
                         }
                         // 문단 위로 올라가는 음수 세로 오프셋은 문단 윗변에서 멈춘다. 그
                         // 자리는 오프셋 0 과 같은 바깥 여백 상자의 윗변이라 테두리는

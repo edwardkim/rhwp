@@ -368,6 +368,38 @@ pub(crate) fn stored_first_margin_is_page_relative(
             && !next.cell_format_vpos_dirty
             && next.controls.is_empty()
     });
+    // 그림이 host 줄 아래(세로 오프셋 ≥ 줄 끝)에 놓여도 문단 시작(원점 0)에서 잰 바깥 상자가
+    // 다음 저장 줄을 닫으면 같은 증거다. 표의 `float_closes_next` 와 같은 등식이다
+    // (한국역량체계 연구 36쪽 pi=109: 줄 vpos 700 = 앞 간격, 줄 끝 1800 ≤ 오프셋 2017,
+    // 2017 + 그림 29580 = 다음 저장 vpos 31597).
+    let picture_below_line_closes_next = match first.controls.as_slice() {
+        [Control::Picture(picture)] => {
+            let common = &picture.common;
+            let offset = i64::from(crate::renderer::float_placement::signed_hwpunit(
+                common.vertical_offset,
+            ));
+            !common.treat_as_char
+                && common.text_wrap == crate::model::shape::TextWrap::TopAndBottom
+                && common.vert_rel_to == crate::model::shape::VertRelTo::Para
+                && common.vert_align == crate::model::shape::VertAlign::Top
+                && picture.caption.is_none()
+                && offset >= 0
+                && i64::from(last_seg.vertical_pos) + i64::from(last_seg.line_height)
+                    <= offset + i64::from(common.margin.top)
+                && offset
+                    + i64::from(common.margin.top)
+                    + i64::from(common.height)
+                    + i64::from(common.margin.bottom)
+                    == i64::from(next_seg.vertical_pos)
+                && !first.stored_text_partition_is_dirty()
+                && !next.stored_text_partition_is_dirty()
+                && !first.cell_format_vpos_dirty
+                && !next.cell_format_vpos_dirty
+                && next.controls.is_empty()
+        }
+        _ => false,
+    };
+    let picture_closes_next = picture_closes_next || picture_below_line_closes_next;
     // 손상 입력의 저장 줄 값은 i32 뺄셈을 넘칠 수 있어 위 등식처럼 i64 로 잰다.
     let stored_gap_hu = i64::from(next_seg.vertical_pos)
         - i64::from(last_seg.vertical_pos)
