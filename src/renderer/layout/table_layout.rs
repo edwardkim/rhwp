@@ -23020,19 +23020,7 @@ content_cell_y + pad_top + match cell.vertical_align {
         closing: &CellUnit,
         next: &CellUnit,
     ) -> bool {
-        use crate::model::paragraph::LineSeg;
-        let profile = self.profile.get();
-        if !(profile.hwp5_stored_pagination_layout() || profile.hwpx_stored_layout())
-            || profile.session_edited()
-            || table.common.treat_as_char
-            || table.layout_page_break() != TablePageBreak::RowBreak
-            || self
-                .render_normalization
-                .borrow()
-                .cell_frame_reflowed(table, cell)
-            || closing.vis_start >= closing.vis_end
-            || next.vis_start >= next.vis_end
-        {
+        if closing.vis_start >= closing.vis_end || next.vis_start >= next.vis_end {
             return false;
         }
         let continues = (next.para_idx == closing.para_idx && next.vis_start == closing.vis_end)
@@ -23043,6 +23031,29 @@ content_cell_y + pad_top + match cell.vertical_align {
                     .get(closing.para_idx)
                     .is_some_and(|para| closing.vis_end == para.line_segs.len()));
         if !continues {
+            return false;
+        }
+        self.stored_row_first_restart_at(cell, table, next.para_idx, next.vis_start)
+    }
+
+    fn stored_row_first_restart_at(
+        &self,
+        cell: &crate::model::table::Cell,
+        table: &crate::model::table::Table,
+        para_idx: usize,
+        line_idx: usize,
+    ) -> bool {
+        use crate::model::paragraph::LineSeg;
+        let profile = self.profile.get();
+        if !(profile.hwp5_stored_pagination_layout() || profile.hwpx_stored_layout())
+            || profile.session_edited()
+            || table.common.treat_as_char
+            || table.layout_page_break() != TablePageBreak::RowBreak
+            || self
+                .render_normalization
+                .borrow()
+                .cell_frame_reflowed(table, cell)
+        {
             return false;
         }
         // 칸의 첫 되감김 (문단, 줄, 닫는 줄 바닥 HU, 닫는 줄 높이 HU).
@@ -23092,7 +23103,7 @@ content_cell_y + pad_top + match cell.vertical_align {
         let Some(Some((pi, li, bottom, line_height))) = first_restart(cell) else {
             return false;
         };
-        if (pi, li) != (next.para_idx, next.vis_start) {
+        if (pi, li) != (para_idx, line_idx) {
             return false;
         }
         let mut witnesses = 0usize;

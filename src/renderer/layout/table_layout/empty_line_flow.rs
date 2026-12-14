@@ -344,6 +344,17 @@ impl LayoutEngine {
         let authentic = |seg: &crate::model::paragraph::LineSeg| {
             seg.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
         };
+        // #8480 같은 행의 칸들이 함께 되감기고 다음 줄의 원점이 빈 줄 한 칸만큼
+        // 전진했다면, 이전 쪽에 못 들어간 빈 줄이 새 쪽의 첫 슬롯을 소유한다.
+        // 원점 0으로 재개하는 앞 쪽의 빈 꼬리는 계속 건너뛴다.
+        if para.line_segs.len() == 1
+            && next_seg.vertical_pos > 0
+            && next_seg.vertical_pos < seg.vertical_pos
+            && seg.line_height.checked_add(seg.line_spacing) == Some(next_seg.vertical_pos)
+            && self.stored_row_first_restart_at(cell, table, unit.para_idx + 1, 0)
+        {
+            return true;
+        }
         // 저장 줄 상자가 실제 다음 원점까지 전진해야 한다. 저장 높이만 존재하는
         // overlay/종료 spacer를 모두 예약하면 기존 거대 셀의 컷이 바뀐다.
         authentic(seg)
