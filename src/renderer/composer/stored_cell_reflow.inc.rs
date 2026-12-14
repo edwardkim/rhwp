@@ -200,7 +200,10 @@ pub(crate) fn recompose_stored_lines_in_frame_with_known_square_band_with_storag
         // 명시적 물리 경계·외부 어울림·원문 축은 can_rejoin/project 경로에서
         // 보존하며, 저장 세대나 셀의 일반 miss 정책만으로 이 계약을 끄지 않는다.
         let refreshes_marker_metrics =
-            stored_word_tail::projects_current_marker_geometry(para, &paragraph_box, styles);
+            stored_word_tail::projects_current_marker_geometry(para, &paragraph_box, styles)
+                // [#8480] 본문 정규화와 같은 고정 글머리표 칸은 이미 저장 줄이
+                // 소유한다. 마커의 존재만으로 마지막 어절을 앞 줄에 합치지 않는다.
+                && !stored_word_tail::stored_fixed_bullet_keeps_rows(para, &paragraph_box, styles, dpi);
         let rejoinable_word_tail = !stored_geometry_policy.preserve_hwp3_origins
             && (regenerated_spaces_change_metrics || refreshes_marker_metrics)
             && stored_word_tail::can_rejoin_stored_word_tail_with_storage(
@@ -429,6 +432,12 @@ pub(crate) fn fresh_rows_absorb_stored_tail_with_storage<S: crate::storage::Stor
     storage: &S,
 ) -> Result<bool, S::Error> {
     Ok({
+        // 구형 저장본의 어절 흡수 판정도 현재 칸과 같은 고정 글머리표의
+        // 줄 소속을 보존한다. 폭이나 마커 높이가 바뀐 경우에는 다시 측정한다.
+        let box_ = crate::renderer::layout_frame::ParagraphBox::content(frame.horizontal.clone());
+        if stored_word_tail::stored_fixed_bullet_keeps_rows(para, &box_, styles, dpi) {
+            return Ok(false);
+        }
         let mut trial = crate::storage::try_clone(frame, storage)?;
         matches!(
             line_breaking::resolve_stored_line_segs_in_frame_with_storage(
