@@ -30,6 +30,7 @@ jobs:
         run: |
           python3 -m unittest \
             scripts.tests.test_release_operations_promotion \
+            scripts.tests.test_nextest_archive_workflow.NextestArchiveWorkflowTests.test_nextest_reusables_require_real_five_archive_caller_jobs \
             scripts.tests.test_release_090_promotion \
             scripts.tests.test_release_090_preparation \
             scripts.tests.test_release_contributor_audit \

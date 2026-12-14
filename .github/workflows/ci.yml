@@ -355,14 +355,61 @@ jobs:
               return false;
             }
 
-            async function buildResult(candidateSha, pr) {
-              const workflowRuns = await github.paginate(github.rest.actions.listWorkflowRuns, {
-                owner,
-                repo,
-                workflow_id: 'ci.yml',
-                event: 'pull_request',
-                per_page: 100,
+            function validateRuns(runs, expected) {
+              if (!Array.isArray(runs) || runs.length !== expected
+                || new Set(runs.map(run => run.id)).size !== expected
+                || runs.some(run => !Number.isSafeInteger(run.id) || !run.path
+                  || run.event !== 'pull_request' || !/^[0-9a-f]{40}$/.test(run.head_sha)
+                  || !run.head_branch || !run.status || (run.status === 'completed' && !run.conclusion)
+                  || (run.head_repository !== null && !Number.isSafeInteger(run.head_repository?.id))
+                  || !Number.isFinite(Date.parse(run.created_at)))) {
+                throw new Error('incomplete-workflow-runs');
+              }
+            }
+
+            async function candidateRuns(candidateSha) {
+              const common = { owner, repo, workflow_id: 'ci.yml', event: 'pull_request' };
+              const { data } = await github.rest.actions.listWorkflowRuns({
+                ...common, head_sha: candidateSha, per_page: 100,
               });
+              const runs = data.workflow_runs;
+              validateRuns(runs, data.total_count);
+              if (data.incomplete_results || runs.length > 100 || runs.some(run => run.head_sha !== candidateSha)) {
+                throw new Error('incomplete-candidate-runs');
+              }
+              if (!runs.length) return runs;
+
+              // event 필터로 조회하던 최근 1,000건 밖의 성공 기록을 재사용하지 않는다.
+              const limit = 1000;
+              const { data: edge } = await github.rest.actions.listWorkflowRuns({
+                ...common, per_page: 1, page: limit,
+              });
+              if (edge.incomplete_results || !Number.isSafeInteger(edge.total_count)
+                || edge.total_count < runs.length) {
+                throw new Error('incomplete-run-boundary');
+              }
+              validateRuns(edge.workflow_runs, Number(edge.total_count >= limit));
+              const [boundary] = edge.workflow_runs;
+              const times = runs.map(run => Date.parse(run.created_at));
+              const inside = !boundary || times.every(time => time > Date.parse(boundary.created_at));
+              if (inside && new Set(times).size === times.length) return runs;
+
+              // 경계에 걸리거나 후보 생성 시각이 같으면 기존 목록의 포함 여부와 순서를 따른다.
+              const recent = await github.paginate(github.rest.actions.listWorkflowRuns, {
+                ...common, per_page: 100,
+              });
+              validateRuns(recent, Math.min(edge.total_count, limit));
+              if (boundary && recent.at(-1).id !== boundary.id) {
+                throw new Error('inconsistent-run-window');
+              }
+              return recent;
+            }
+
+            async function buildResult(candidateSha, pr) {
+              if (!Number.isSafeInteger(pr.head.repo?.id) || !pr.head.ref) {
+                throw new Error('missing-pr-head-identity');
+              }
+              const workflowRuns = await candidateRuns(candidateSha);
               const workflowRun = latestRun(workflowRuns.filter((run) => (
                 run.path === '.github/workflows/ci.yml'
                 && run.event === 'pull_request'
@@ -1585,6 +1632,11 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/mydocs/pr/assets/**/*.png
 
       # archive builder와 같은 30GB 임계치만 적용한다. 일반 ubuntu-latest의 충분한 여유에서는
       # Android/dotnet 삭제가 약 1분을 쓰므로 건너뛴다.

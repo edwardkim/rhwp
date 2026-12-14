@@ -1,0 +1,24 @@
+{
+ "source_sha": "464641724340e62d427d64081f19a3f6f364d30c",
+ "hwp_sha256": "37d5bb4cc1ad0b81bb6d594676ecc40953c0b1d0e0f9c13fcabeaeb091c612f4",
+ "pdf_sha256": "4c79e0fc91af82d77ded7d42b469537c1598e4df28e720bc4213d7a478ba0a86",
+ "affected_pages": [
+  1
+ ],
+ "pdf_fonts": [
+  "pdffonts 1쪽: 부제 상자 'INPILL+PureunJeonnam'(문서 지정 '푸른전남' 임베딩), 본문 INPILL+휴먼명조·Haansoft Batang·MalgunGothic 등"
+ ],
+ "rhwp_fonts": [
+  "export-svg 1쪽: 부제 41자의 font-family 첫 후보 '한컴바탕'('푸른전남' 부재로 대체)"
+ ],
+ "font_supply_attempts": [
+  "RHWP_FONT_PATH=로컬 kopub 글꼴 폴더:사용자 Library/Fonts(한/글 설치 글꼴 87개), fc-list 에 '푸른전남'·PureunJeonnam 없음",
+  "'푸른전남'은 OFL 무료 글꼴이나 산돌구름 계정·앱 전용 배포라 이 검증 환경에서 파일을 확보할 수 없음",
+  "fresh WASM 도 같은 두 폴더를 --font-path 로 공급, 1쪽 97.64"
+ ],
+ "unresolvable_reason": "문서가 지정한 '푸른전남' 글꼴 파일을 이 검증 환경에서 확보할 수 없어 대체 글꼴로만 그릴 수 있다.",
+ "geometry_review_evidence": "1쪽 review/overlay PNG에서 부제 상자 괘선·줄 위치·본문 줄과 마지막 글머리 줄의 글자 원점이 PDF와 일치하고 차이는 부제 글자 모양(푸른전남 대 한컴바탕)뿐이다. mydocs/pr/assets/issue_10330/review/",
+ "font_issue_unresolvable": true,
+ "layout_geometry_matched": true,
+ "page_count_matched": true
+}

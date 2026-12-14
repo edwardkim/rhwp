@@ -1,0 +1,26 @@
+{
+ "source_sha": "41751d47be8a483398e0c0b346c1321521f6317e",
+ "hwp_sha256": "12adb0f515822d90fb2cbd7921e0570284c762a16b80a9124408efaa9d6c0b3e",
+ "pdf_sha256": "7bc7541b262c3460a58a73c1023a78f8948ae7f7fc254e417ba3eab4e7fbf591",
+ "affected_pages": [
+  1,
+  75
+ ],
+ "pdf_fonts": [
+  "pdffonts 1쪽: 제목이 Type3 T1·T2(문서 지정 '태 가는 헤드라인T' 임베딩), 본문 INPILL+휴먼명조·TimesNewRomanPSMT",
+  "pdffonts 75쪽: 영문·숫자 'HCI Poppy'(CID TrueType 비subset), INPILL+Haansoft Batang, INPILL+휴먼명조, TimesNewRomanPSMT"
+ ],
+ "rhwp_fonts": [
+  "export-svg 1쪽: 제목 font-family 첫 후보 'HY헤드라인M'(문서 지정 '태 가는 헤드라인T' 부재로 대체), 21자",
+  "export-svg 75쪽: 'HCI Poppy' 부재로 영문·숫자 26자가 NotoSerifKR ExtraLight, '한양신명조' ○ 2자가 대체 글꼴"
+ ],
+ "font_supply_attempts": [
+  "RHWP_FONT_PATH=로컬 kopub 글꼴 폴더:사용자 Library/Fonts(한/글 설치 글꼴 87개)로 공급, fc-list 에 '태 가는 헤드라인T'·'HCI Poppy'·'한양신명조' 없음",
+  "fresh WASM 도 같은 두 폴더를 --font-path 로 공급, 1·75쪽 결과 동일(92.00·95.68)"
+ ],
+ "unresolvable_reason": "문서가 지정한 '태 가는 헤드라인T'·'HCI Poppy'·'한양신명조' 글꼴 파일을 확보할 수 없다. 공개 배포본이 없고 시스템·한/글 설치 글꼴에도 없어 대체 글꼴로만 그릴 수 있다.",
+ "geometry_review_evidence": "1·75쪽 review/overlay PNG에서 제목·본문 줄 위끝, 그림·캡션·문단 시작 위치가 PDF와 1px 안에서 일치하고(75쪽 줄 위끝 PDF 615·636·653·735·780·803·827·850·883 대 rhwp 614·636·653·735·779·802·825·849·882) 차이는 글자 모양뿐이다. mydocs/pr/assets/issue_10298/review/",
+ "font_issue_unresolvable": true,
+ "layout_geometry_matched": true,
+ "page_count_matched": true
+}
