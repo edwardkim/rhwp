@@ -5030,7 +5030,28 @@ let body_height=match nested_body_heights
                     {
                         text_height.max(nested_sum + outgrown)
                     } else {
-                        text_height + nested_sum + outgrown
+                        // 합산 경로는 저장 사다리를 증인으로 쓰지 않으므로 줄에 실리지 않는 비인라인
+                        // 개체도 중첩 표가 없는 칸의 합산(아래 `additive`)처럼 더한다 — 1191000 307쪽:
+                        // 되감긴 칸의 첫 조각 자리차지 그림(375px)이 빠져 행이 선언 601.7px 로 눌리고
+                        // 둘째 조각(환산기준표·평가)이 그려지지 않았다.
+                        let non_inline_h = self.measure_non_inline_controls_height_with_storage(
+                            cell,
+                            &table.padding,
+                            storage,
+                        )?;
+                        let shared_host_lines: f64 = cell
+                            .paragraphs
+                            .iter()
+                            .map(|pp| {
+                                crate::renderer::float_placement::text_host_topbottom_picture_overlap_px(
+                                    pp, self.dpi,
+                                )
+                            })
+                            .sum();
+                        text_height
+                            + nested_sum
+                            + outgrown
+                            + (non_inline_h - shared_host_lines).max(0.0)
                     };
                     let overlay_end = self.detached_nested_table_reach_with_storage(
                         cell,
@@ -5295,8 +5316,18 @@ let body_height=match nested_body_heights
                     } else {
                         text_height
                     };
-                    let additive =
-                        (anchor_text_height - empty_para_line_height).max(0.0) + non_inline_h;
+                    // 글줄 아래에서 시작하는 자리차지 그림은 그 줄 전진과 문단 원점을 공유한다.
+                    let shared_host_lines: f64 = cell
+                        .paragraphs
+                        .iter()
+                        .map(|pp| {
+                            crate::renderer::float_placement::text_host_topbottom_picture_overlap_px(
+                                pp, self.dpi,
+                            )
+                        })
+                        .sum();
+                    let additive = (anchor_text_height - empty_para_line_height).max(0.0)
+                        + (non_inline_h - shared_host_lines).max(0.0);
                     // trust 는 "저장 ladder 가 개체 밀림을 이미 반영한" 셀에만 —
                     // 증거: 텍스트-빈 문단의 첫 seg vpos > 0 (줄이 개체 아래로 밀림).
                     // 반례 캘리브: KTX TOC(개체 없음 — additive 가 한컴 쪽),
