@@ -91,3 +91,22 @@ test('portable transaction restores Canvas on success and on exception; nested e
   assert.throws(() => withPortableMetrics(f.doc, () => { throw Error('export failed'); }), /export failed/);
   assert.equal(f.doc.canvasMetricsActive(), true);
 });
+
+test('first empty metric registration does not invalidate portable surfaces, leaving Canvas still does', async () => {
+  const f = fixture();
+  f.doc.collectCanvasMetricRequests = () => JSON.stringify({ revision: 1, requests: [] });
+  f.doc.registerCanvasMetricReplies = (_d, _f, _r, json) => {
+    assert.equal(json, '[]');
+    f.events.push('register');
+    return true;
+  };
+  const prepare = () => f.session.prepare(f.doc, f.generation, 'canvas2d', () => true,
+    async () => {}, () => f.context);
+  assert.equal(await prepare(), false);
+  assert.equal(f.session.prepared, true);
+  assert.deepEqual(f.events, ['register', 'select:false']);
+  f.doc.selectCanvasMetrics(true);
+  f.events.length = 0;
+  assert.equal(await prepare(), true);
+  assert.deepEqual(f.events, ['register', 'select:false']);
+});
