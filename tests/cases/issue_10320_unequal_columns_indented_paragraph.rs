@@ -6,7 +6,7 @@
 //! (Hwp 2024 13.0.0.4225, Hancom PDF 1.3.0.550). 한컴은 네 문단을 모두 인쇄하고 왼쪽 여백 문단의
 //! 줄 원점이 같은 단의 여백 없는 문단보다 30.86px 오른쪽이다.
 //! 측정: scripts/visual_sweep.py --silhouette-only --compat 2024 --dpi 96, 색상 경계 보정 전 2px raw.
-//! Native 1쪽 100.00(수정 전 25.54), fresh WASM 1쪽 @@W@@. 전 1쪽 최저도 같다.
+//! Native 1쪽 100.00(수정 전 25.54), fresh WASM 1쪽 100.00. 두 경로 전 1쪽 최저도 100.00.
 //! 증적: mydocs/pr/assets/issue_10320/.
 #![cfg(not(target_arch = "wasm32"))]
 
