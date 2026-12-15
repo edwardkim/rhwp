@@ -264,6 +264,16 @@ struct PageGenerations {
     changed: HashMap<u32, u64>,
 }
 
+#[cfg(feature = "wasm-api")]
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct ScreenPageChanges {
+    revision: String,
+    page_count: u32,
+    full: bool,
+    pages: Vec<u32>,
+}
+
 impl PageGenerations {
     fn advance(&mut self) -> u64 {
         self.sequence = self
@@ -534,6 +544,30 @@ impl DocumentCore {
             .get(&page)
             .copied()
             .unwrap_or(generations.baseline)
+    }
+
+    /// 같은 문서의 화면 쪽 무효화를 조회한다. 쪽마다 마지막 세대만 필요하므로
+    /// 조회해도 다른 소비자나 이전 토큰의 변경 내역은 소모되지 않는다.
+    #[cfg(feature = "wasm-api")]
+    pub(crate) fn screen_page_changes(&self, since: Option<u64>) -> ScreenPageChanges {
+        let page_count = self.page_count();
+        let generations = self.page_generations.borrow();
+        let since = since.filter(|rev| (generations.baseline..=generations.sequence).contains(rev));
+        let mut pages = Vec::new();
+        if let Some(rev) = since.filter(|&rev| rev < generations.sequence) {
+            for (&page, &generation) in &generations.changed {
+                if generation > rev && page < page_count {
+                    pages.push(page);
+                }
+            }
+            pages.sort_unstable();
+        }
+        ScreenPageChanges {
+            revision: generations.sequence.to_string(),
+            page_count,
+            full: since.is_none(),
+            pages,
+        }
     }
 
     /// 문서 정보를 JSON 문자열로 반환한다.

@@ -119,3 +119,20 @@ impl HwpDocument {
         .map_err(JsValue::from)
     }
 }
+
+#[wasm_bindgen]
+impl HwpDocument {
+    /// 같은 문서의 화면 무효화를 0부터 시작하는 쪽 번호로 반환한다. 첫 조회나
+    /// 변경 이력이 끊긴 경우 full이 참이다. 문서 교체·쪽 수·글꼴은 별도로 확인한다.
+    #[wasm_bindgen(js_name = getScreenPageChanges)]
+    pub fn get_screen_page_changes_js(&self, since: &str) -> String {
+        // JS Number의 정밀도 손실 없이 부호 없는 십진 문자열로만 왕복한다.
+        let since = if since.bytes().all(|b| b.is_ascii_digit()) {
+            since.parse().ok()
+        } else {
+            None
+        };
+        serde_json::to_string(&self.screen_page_changes(since))
+            .expect("screen page changes contain only a decimal string, integers and a boolean")
+    }
+}
