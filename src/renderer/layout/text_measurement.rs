@@ -2535,22 +2535,7 @@ fn measure_scalar_advance<'a>(
         let hancom2024_glyph_supplier = (latin.is_none() && hancom2024_resupplies_glyph(style, c))
             .then(|| font_metrics_data::find_metric_decision("HCR Batang", measured_bold, false))
             .flatten();
-        // H2GTRM.TTF(0b18f81f…96d5)의 U+0060은 cmap과 hmtx에 있지만
-        // 윤곽이 비어 있다. 한컴 2020 Print(73498 7쪽)는 세 곳 모두
-        // 한컴바탕으로 그린다. 12pt·자간 -5%에서 전진은 6.36pt이다.
-        let empty_grave_fallback = (c == '`'
-            && !source_hft
-            && !style.bold
-            && !style.italic
-            && !style.natural_program_metrics
-            && !style.glyph_fallback_advance_explicit
-            && font_metrics_data::find_metric(css_primary_face(measured_family), false, false)
-                .is_some_and(|found| found.metric.name == "HYGothic-Medium"))
-        .then(|| font_metrics_data::find_metric_decision("Haansoft Batang", false, false))
-        .flatten();
-        let glyph_supplier = hft_bullet_fallback
-            .or(hancom2024_glyph_supplier)
-            .or(empty_grave_fallback);
+        let glyph_supplier = hft_bullet_fallback.or(hancom2024_glyph_supplier);
         let original_glyph_em = implicit_symbol_em
             .or(saved_symbol_point_em)
             .or_else(|| {
@@ -2675,11 +2660,24 @@ fn measure_scalar_advance<'a>(
                     slot.native_otf_metrics.as_ref()
                 })
                 .is_some_and(|font| font.primary_has_glyph(c) == Some(true));
+        // H2GTRM.TTF(0b18f81f…96d5)의 U+0060은 cmap과 hmtx에 있지만
+        // 윤곽이 비어 있다. 한컴 2020 Print(73498 7쪽)는 세 곳 모두
+        // 한컴바탕으로 그린다. 12pt·자간 -5%에서 전진은 6.36pt이다.
+        let empty_grave = c == '`'
+            && !source_hft
+            && !style.bold
+            && !style.italic
+            && !style.natural_program_metrics
+            && !style.glyph_fallback_advance_explicit
+            && font_metrics_data::find_metric(css_primary_face(measured_family), false, false)
+                .is_some_and(|found| found.metric.name == "HYGothic-Medium");
         // 표시용 family로 내려가기 전에 원본 결측 기호의 검증된 공급 계약을
         // 해소한다. 표시 치환이 원본의 독립 Print 전진을 전각 추정으로 바꾸지 않는다.
         // HFT 원본은 대체 메트릭이 가리키는 TTF 프로그램을 쓰지 않으므로 그 cmap 결측이
         // 공급 근거가 아니다(#8619: `#세고딕` 기호 슬롯은 독립 Print 가 HFT 전각 점을 그린다).
-        if embedded.width_px.is_none()
+        let fallback_face = if empty_grave {
+            Some("Haansoft Batang")
+        } else if embedded.width_px.is_none()
             && !supplied_primary_hit
             && latin.is_none()
             && !style.hft_hangul_face
@@ -2692,26 +2690,30 @@ fn measure_scalar_advance<'a>(
             let allow_ttf_source_fallback = source_ttf
                 && !style.italic
                 && (explicit_glyph_primary.is_none() || style.metric_font_family.is_some());
-            if let Some(metric) = embedded.metric.and_then(|primary| {
+            embedded.metric.and_then(|primary| {
                 font_metrics_data::verified_missing_glyph_supplier(
                     primary.metric,
                     c,
                     allow_ttf_source_fallback,
                     explicit_glyph_primary,
                 )
-                .and_then(|face| font_metrics_data::find_metric_decision(face, false, false))
-            }) {
-                if let Some(width) = metric.metric.get_width(c) {
-                    embedded = EmbeddedWidthDecision {
-                        width_px: Some(quantize_hwp_px(
-                            font_size * f64::from(width) / f64::from(metric.metric.em_size),
-                        )),
-                        em_fraction: Some(f64::from(width) / f64::from(metric.metric.em_size)),
-                        width_source: "metricGlyphFallback",
-                        metric: Some(metric),
-                        character_match: "hit",
-                    };
-                }
+            })
+        } else {
+            None
+        };
+        if let Some(metric) = fallback_face
+            .and_then(|face| font_metrics_data::find_metric_decision(face, false, false))
+        {
+            if let Some(width) = metric.metric.get_width(c) {
+                embedded = EmbeddedWidthDecision {
+                    width_px: Some(quantize_hwp_px(
+                        font_size * f64::from(width) / f64::from(metric.metric.em_size),
+                    )),
+                    em_fraction: Some(f64::from(width) / f64::from(metric.metric.em_size)),
+                    width_source: "metricGlyphFallback",
+                    metric: Some(metric),
+                    character_match: "hit",
+                };
             }
         }
         // 부분 표의 미수집은 글리프 부재가 아니다. 확인한 원본 폭이 없으면
