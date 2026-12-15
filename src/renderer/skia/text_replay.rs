@@ -404,6 +404,7 @@ impl SkiaTextReplay<'_> {
                     Vec::new()
                 } else {
                     super::text_shaping::prepare_shaped_spans(
+                        text,
                         &clusters,
                         visual_positions.as_ref(),
                         self.text_shaper,
