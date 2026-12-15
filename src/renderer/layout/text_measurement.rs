@@ -2536,8 +2536,23 @@ fn measure_scalar_advance<'a>(
             .then(|| font_metrics_data::find_metric_decision("HCR Batang", measured_bold, false))
             .flatten();
         let glyph_supplier = hft_bullet_fallback.or(hancom2024_glyph_supplier);
+        // 기호 슬롯 한양신명조의 반각 사각형 `￭`(U+FFED): 한컴 2024(와 2022) Print 는
+        // 한양신명조 HFT 프로그램으로 1em 을 그린다(#9217 표본 2024 Print 10·14쪽,
+        // `deferred_takeplace_fill_ahead-2024.pdf` 18쪽 9.47pt @ 9.5pt). 한컴 2020 Print 는
+        // 같은 글자를 Haansoft Batang 대체로 반각에 그린다(같은 두 문서의 엔진 2020
+        // 재출력, 1191000 122쪽). 그래서 2024 조판 세대에서만 원본 칸 1em 을 쓰고 나머지는
+        // 반각 형식 폭을 따른다(#10359).
+        let hangul2024_square_em = (style.hangul2024_layout
+            && source_hft
+            && !style.natural_program_metrics
+            && !style.bold
+            && !style.italic
+            && chars[i] == '\u{FFED}'
+            && original_glyph_face.map(String::as_str) == Some("한양신명조"))
+        .then_some(1.0);
         let original_glyph_em = implicit_symbol_em
             .or(saved_symbol_point_em)
+            .or(hangul2024_square_em)
             .or_else(|| {
                 glyph_supplier.and_then(|supplier| {
                     supplier
