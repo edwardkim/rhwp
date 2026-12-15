@@ -36,6 +36,27 @@ impl OwnedDocument {
             ))
         }
     }
+    // Cross-page geometry, editing and exports require a settled document.
+    // Always validate the target before spending work on the viewer's tail.
+    fn finish_layout(&mut self) {
+        if let DocumentOwner::Viewer(session) = &mut self.owner {
+            session.finish_layout();
+        }
+    }
+    fn layout_progress(&self) -> NativeRuntimeLayoutProgress {
+        let session = self.session();
+        let page_count_complete = !session.layout_pending();
+        let page_count = if page_count_complete {
+            session.document().page_count()
+        } else {
+            session.document().viewport_progress().ready_pages as u32
+        };
+        NativeRuntimeLayoutProgress {
+            page_count,
+            page_count_complete,
+            layout_generation: session.layout_generation(),
+        }
+    }
     fn stamp(&self) -> Stamp {
         Stamp {
             target: NativeRuntimeTarget {
@@ -43,9 +64,11 @@ impl OwnedDocument {
                 revision: self.session().revision(),
             },
             font_generation: self.session().font_generation(),
+            layout: self.layout_progress(),
         }
     }
     fn info(&self) -> NativeRuntimeInfo {
+        let layout = self.layout_progress();
         let editor = match &self.owner {
             DocumentOwner::Editor(editor) => Some(editor.as_ref()),
             _ => None,
@@ -54,7 +77,9 @@ impl OwnedDocument {
             document_id: self.id,
             revision: self.session().revision(),
             font_generation: self.session().font_generation(),
-            page_count: self.session().document().page_count(),
+            page_count: layout.page_count,
+            page_count_complete: layout.page_count_complete,
+            layout_generation: layout.layout_generation,
             dirty: self.session().is_dirty(),
             editing: editor.is_some(),
             selection: editor.map(|e| e.selection().clone()),
@@ -129,6 +154,25 @@ fn execute(
             let (session, timings) = NativeOpenTimings::capture(|| {
                 NativeDocumentSession::open_bytes(&bytes, password.as_deref())
             })?;
+            *open_timings = Some(Box::new(timings));
+            *owner = Some(OwnedDocument {
+                id,
+                owner: DocumentOwner::Viewer(Box::new(session)),
+            });
+            Ok(O::Info(document(owner)?.info()))
+        }
+        C::OpenViewport {
+            replace,
+            bytes,
+            password,
+        } => {
+            replacement(owner, replace)?;
+            let (session, timings) = NativeOpenTimings::capture(|| {
+                NativeDocumentSession::open_viewport_bytes(&bytes, password.as_deref(), || false)
+            })?;
+            let Some(session) = session else {
+                return Ok(O::Cancelled);
+            };
             *open_timings = Some(Box::new(timings));
             *owner = Some(OwnedDocument {
                 id,
@@ -414,6 +458,7 @@ fn execute(
         C::CaretRect { target, position } => {
             let doc = document(owner)?;
             doc.check(target)?;
+            doc.finish_layout();
             Ok(O::CaretRect {
                 target,
                 caret: Some(doc.session().document().native_caret_rect(&position)?),
@@ -430,6 +475,7 @@ fn execute(
         C::SelectionRects { target, selection } => {
             let doc = document(owner)?;
             doc.check(target)?;
+            doc.finish_layout();
             Ok(O::SelectionRects {
                 target,
                 rects: doc
@@ -458,6 +504,7 @@ fn execute(
         C::SearchText { target, request } => {
             let doc = document(owner)?;
             doc.check(target)?;
+            doc.finish_layout();
             if matches!(
                 &doc.owner,
                 DocumentOwner::Editor(editor) if editor.composition_id().is_some()
@@ -474,6 +521,7 @@ fn execute(
         C::Accessibility { target, request } => {
             let doc = document(owner)?;
             doc.check(target)?;
+            doc.finish_layout();
             let selection = match &doc.owner {
                 DocumentOwner::Editor(editor) => Some(editor.selection()),
                 DocumentOwner::Viewer(_) => None,
@@ -495,6 +543,9 @@ fn execute(
             if doc.session().font_generation() != font_generation {
                 return Err(invalid("stale font generation"));
             }
+            // Presentation snapshots can outlive the worker queue. Their
+            // immutable stamp has no provisional layout generation.
+            doc.finish_layout();
             limits.max_payload_bytes = limits.max_payload_bytes.min(shared.budget.max_bytes);
             let snapshot = doc
                 .session()
@@ -518,6 +569,7 @@ fn execute(
             }
             #[cfg(feature = "native-skia")]
             {
+                doc.finish_layout();
                 if matches!(&doc.owner, DocumentOwner::Editor(editor) if editor.composition_id().is_some())
                 {
                     return Err(NativeHostError::Unsupported(
@@ -603,6 +655,7 @@ fn execute(
             match frame {
                 Some(frame) => Ok(O::Frame {
                     document_id: doc.id,
+                    layout_generation: session.layout_generation(),
                     frame,
                 }),
                 None if phase.load(Ordering::Acquire) == CANCELLED => Ok(O::Cancelled),
@@ -645,10 +698,12 @@ fn execute(
             }
         }
         C::BeginEdit { target, selection } => {
-            document(owner)?.check(target)?;
-            if matches!(&document(owner)?.owner, DocumentOwner::Editor(_)) {
+            let doc = document(owner)?;
+            doc.check(target)?;
+            if matches!(&doc.owner, DocumentOwner::Editor(_)) {
                 return Err(invalid("editor already active"));
             }
+            doc.finish_layout();
             let doc = owner.take().expect("validated document");
             let DocumentOwner::Viewer(session) = doc.owner else {
                 unreachable!("validated viewer");
@@ -749,6 +804,7 @@ fn execute(
         C::PrepareSave { target, format } => {
             let doc = document(owner)?;
             doc.check(target)?;
+            doc.finish_layout();
             let prepared = match &mut doc.owner {
                 DocumentOwner::Viewer(session) => session.prepare_save(format),
                 DocumentOwner::Editor(editor) => editor.prepare_save(format),
@@ -853,6 +909,43 @@ fn discard_prepared(
     }
 }
 
+// The owner is also the idle scheduler. Check the FIFO before every batch;
+// never reserve a request or publish a completion for background progress.
+fn next_request(
+    requests: &Receiver<Request>,
+    owner: &mut Option<OwnedDocument>,
+    shared: &Shared,
+    mut yield_to_viewport: bool,
+) -> Option<Request> {
+    while shared.lifecycle.load(Ordering::Acquire) == RUNNING {
+        let Some(doc) = owner.as_mut().filter(|doc| doc.session().layout_pending()) else {
+            return requests.recv().ok();
+        };
+        // Let the host hand off its first visible request after opening or
+        // querying dimensions. This wait ends immediately on input or close.
+        if yield_to_viewport {
+            yield_to_viewport = false;
+            match requests.recv_timeout(Duration::from_millis(2)) {
+                Ok(request) => return Some(request),
+                Err(RecvTimeoutError::Disconnected) => return None,
+                Err(RecvTimeoutError::Timeout) => (),
+            }
+        } else {
+            match requests.try_recv() {
+                Ok(request) => return Some(request),
+                Err(TryRecvError::Disconnected) => return None,
+                Err(TryRecvError::Empty) => (),
+            }
+        }
+        let DocumentOwner::Viewer(session) = &mut doc.owner else {
+            return requests.recv().ok();
+        };
+        session.step_layout();
+        shared.set_current(Some(doc.stamp()));
+    }
+    None
+}
+
 // Return false only for an impossible full completion queue. Disconnect/close
 // is normal; neither path blocks or leaks an undisclosed save checkpoint.
 pub(super) fn worker_loop(
@@ -861,11 +954,18 @@ pub(super) fn worker_loop(
     shared: &Shared,
 ) -> bool {
     let mut owner = None; // All !Send document/renderer state is born here.
-    while let Ok(request) = requests.recv() {
+    let mut yield_to_viewport = false;
+    while let Some(request) = next_request(&requests, &mut owner, shared, yield_to_viewport) {
         if shared.lifecycle.load(Ordering::Acquire) != RUNNING {
             break;
         }
         let render = request.command.is_render();
+        yield_to_viewport = matches!(
+            &request.command,
+            NativeRuntimeCommand::OpenViewport { .. }
+                | NativeRuntimeCommand::PageSize { .. }
+                | NativeRuntimeCommand::PageSizes { .. }
+        );
         let grows_output_reservation = matches!(
             &request.command,
             NativeRuntimeCommand::ExportRenderSnapshot { .. }

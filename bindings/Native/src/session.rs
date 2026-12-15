@@ -869,10 +869,15 @@ fn worker_output(host: &mut Host, worker: u64, output: NativeRuntimeOutput) -> V
                 json!({"ok":true,"kind":"exportedPdf","buffer":buffer,"byteLength":byte_length,
                 "target":target,"fontGeneration":font_generation,"firstPage":first_page,"pageCount":page_count})
             }
-            NativeRuntimeOutput::Frame { document_id, frame } => {
+            NativeRuntimeOutput::Frame {
+                document_id,
+                frame,
+                layout_generation,
+            } => {
                 let mut value = frame_result(host, frame)?;
                 value["kind"] = json!("frame");
                 value["documentId"] = json!(document_id);
+                value["layoutGeneration"] = json!(layout_generation);
                 value
             }
             NativeRuntimeOutput::PreparedSave {
