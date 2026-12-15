@@ -1,4 +1,4 @@
-//! 한컴 Print의 장식 잉크 프레임에 공개 MATH 화살촉을 배치한다.
+//! 수식 윗장식의 채우기 윤곽. 화살표는 한컴 Print의 잉크 프레임에 공개 MATH 화살촉을 배치한다.
 //! 공개 Latin Modern Math 1.959의 arrowright.rt / arrowboth.lft / arrowboth.rt만 사용한다.
 //! Copyright 2012--2014 B. Jackowski, P. Strzelczyk, P. Pianowski.
 //! GUST Font License: assets/fonts/LatinModernMath-GUST-FONT-LICENSE.txt.
@@ -10,6 +10,66 @@ use super::arrow_head_outline::{append_head, BOTH_RIGHT_HEAD, LEFT_HEAD, RIGHT_H
 use super::layout::LayoutBox;
 use super::symbols::DecoKind;
 use super::GlyphOutlineCommand as Command;
+
+/// 윗장식에 이미 예약된 0.25em 안에서 문법의 ˇ, ´, ˋ, ⌢ 모양을 구성한다.
+/// 본체가 길어져도 단일 글자 악센트는 가운데에 두고 호만 본체 폭에 맞춘다.
+pub(super) fn diacritic(kind: DecoKind, body: &LayoutBox, fs: f64) -> Option<Vec<Command>> {
+    if body.width <= 0.0 || fs <= 0.0 {
+        return None;
+    }
+    let middle = body.x + body.width * 0.5;
+    let top = fs * 0.02;
+    let bottom = fs * 0.20;
+    let thickness = fs * 0.04;
+    Some(match kind {
+        DecoKind::Check => {
+            let half = (body.width * 0.4).min(fs * 0.2);
+            vec![
+                Command::Move((middle - half, top)),
+                Command::Line((middle, bottom - thickness)),
+                Command::Line((middle + half, top)),
+                Command::Line((middle + half, top + thickness)),
+                Command::Line((middle, bottom)),
+                Command::Line((middle - half, top + thickness)),
+                Command::Close,
+            ]
+        }
+        DecoKind::Acute | DecoKind::Grave => {
+            let half = (body.width * 0.4).min(fs * 0.11);
+            let dx = if kind == DecoKind::Acute { half } else { -half };
+            vec![
+                Command::Move((middle + dx, top)),
+                Command::Line((middle + dx * 0.4, top)),
+                Command::Line((middle - dx, bottom)),
+                Command::Line((middle - dx * 0.7, bottom)),
+                Command::Close,
+            ]
+        }
+        DecoKind::Arch => {
+            let half = body.width * 0.45;
+            let left = middle - half;
+            let right = middle + half;
+            let left_control = middle - half * 0.5;
+            let right_control = middle + half * 0.5;
+            vec![
+                Command::Move((left, bottom - thickness)),
+                Command::Cubic([
+                    (left_control, top),
+                    (right_control, top),
+                    (right, bottom - thickness),
+                ]),
+                Command::Line((right, bottom)),
+                Command::Cubic([
+                    (right_control, top + thickness),
+                    (left_control, top + thickness),
+                    (left, bottom),
+                ]),
+                Command::Close,
+            ]
+        }
+        _ => return None,
+    })
+}
 
 /// 크기·장평은 배치 단계에서 한 번 발행하며 backend는 이 채우기 윤곽만 소비한다.
 pub(super) fn commands(
