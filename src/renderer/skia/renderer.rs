@@ -2465,12 +2465,25 @@ impl SkiaLayerRenderer {
                             image,
                             resolved,
                         } => {
-                            let fallback = resolved
-                                .is_none()
-                                .then(|| {
-                                    crate::renderer::image_resolver::resolve_image_payload(image)
+                            let pdf_fill = self.pdf_fonts.is_some()
+                                && resolved.is_none()
+                                && super::pdf_image::is_realpic_fill(image);
+                            let fallback = if pdf_fill {
+                                // The SVG fill path uses the same tone and applies opacity once.
+                                let data = image.data.as_deref().and_then(
+                                    crate::renderer::image_resolver::real_picture_watermark_fill_bytes_to_hancom_tone_png_bytes,
+                                ).ok_or_else(|| HwpError::RenderError("Skia PDF watermark conversion failed".into()))?;
+                                Some(crate::paint::ResolvedImagePayload {
+                                    data,
+                                    mime: "image/png",
+                                    kind: crate::paint::ResolvedImageKind::BakedWatermark,
+                                    suppress_effects: true,
                                 })
-                                .flatten();
+                            } else if resolved.is_none() {
+                                crate::renderer::image_resolver::resolve_image_payload(image)
+                            } else {
+                                None
+                            };
                             let resolved = resolved.as_deref().or(fallback.as_ref());
                             let prepared =
                                 crate::renderer::image_resolver::image_for_resolved_window(
@@ -2511,7 +2524,11 @@ impl SkiaLayerRenderer {
                                 } else {
                                     image.effect
                                 };
-                                let opacity = image.opacity.clamp(0.0, 1.0);
+                                let opacity = if pdf_fill {
+                                    crate::renderer::render_tree::REAL_PICTURE_WATERMARK_FILL_OPACITY
+                                } else {
+                                    image.opacity.clamp(0.0, 1.0)
+                                };
                                 if opacity < 1.0 {
                                     let rect = Rect::from_xywh(
                                         effective_bbox.x as f32,

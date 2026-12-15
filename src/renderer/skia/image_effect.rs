@@ -9,6 +9,9 @@ const ORDERED_DITHER_8X8: [u8; 64] = [
     58, 6, 54, 9, 57, 5, 53, 42, 26, 38, 22, 41, 25, 37, 21,
 ];
 
+const MAX_BYTES: u64 = 64 * 1024 * 1024;
+pub(super) const MAX_BINARY_PIXELS: u64 = MAX_BYTES / 4;
+
 pub(super) fn binary_effect_png(bytes: &[u8], effect: ImageEffect) -> Option<Vec<u8>> {
     if !matches!(effect, ImageEffect::BlackWhite | ImageEffect::Pattern8x8) {
         return None;
@@ -18,7 +21,6 @@ pub(super) fn binary_effect_png(bytes: &[u8], effect: ImageEffect) -> Option<Vec
         .ok()?;
     // Restrict the actual RGBA footprint. A wide, short bitmap can be
     // smaller than a square source even if one side exceeds 4,096.
-    const MAX_BYTES: u64 = 64 * 1024 * 1024;
     let mut limits = image::Limits::default();
     limits.max_alloc = Some(MAX_BYTES);
     limits.max_image_width = Some(8192);
@@ -26,7 +28,7 @@ pub(super) fn binary_effect_png(bytes: &[u8], effect: ImageEffect) -> Option<Vec
     reader.limits(limits);
     let decoder = reader.into_decoder().ok()?;
     let (width, height) = image::ImageDecoder::dimensions(&decoder);
-    if u64::from(width) * u64::from(height) > MAX_BYTES / 4 {
+    if u64::from(width) * u64::from(height) > MAX_BINARY_PIXELS {
         return None;
     }
     let mut image = image::DynamicImage::from_decoder(decoder)

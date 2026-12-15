@@ -588,6 +588,13 @@ pub(super) fn draw_image_bytes(
                 sampling,
             );
         }
+        // A failed tone conversion cannot be substituted with a plain
+        // threshold. Direct PDF admits adjusted BlackWhite only when the
+        // original pixels can actually be adjusted.
+        if sampling.strict_resource_failures && effect == ImageEffect::BlackWhite && tone.is_some()
+        {
+            return false;
+        }
         // Binary effects are applied in source pixels before placement/filtering.
         // Embedded SVG is keyed by destination and device scale above, so its
         // raster-specific dither cannot leak to a differently sized placement.
@@ -645,6 +652,12 @@ pub(super) fn draw_image_bytes(
     // Interpolation after source-pixel thresholding would reintroduce gray
     // pixels and shift ordered-dither phase. Failed preprocessing retains the
     // old filter/sampling fallback, including on a decoded-image cache hit.
+    if sampling.strict_resource_failures
+        && effect == ImageEffect::Pattern8x8
+        && !binary_preprocessed
+    {
+        return false;
+    }
     let (filter_effect, sampling) = if binary_preprocessed {
         (ImageEffect::RealPic, ImageSampling::nearest())
     } else {

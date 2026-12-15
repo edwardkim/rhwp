@@ -25,6 +25,7 @@ mod legacy_font_outline;
 mod line_replay;
 mod metafile_print;
 mod pdf_fonts;
+pub(crate) mod pdf_image;
 mod prepared_page;
 mod print_image_sampling;
 mod raster_encode;
