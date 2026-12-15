@@ -351,6 +351,7 @@ mod direct_pdf_validation {
     use crate::model::image::ImageEffect;
     use crate::paint::{LayerNodeKind, PageLayerTree, PaintOp};
     use crate::renderer::render_tree::{BoundingBox, PathNode, ShapeTransform};
+    use crate::renderer::skia::pdf_image::{can_bake_binary, is_realpic_fill};
     use crate::renderer::{
         ArrowStyle, GradientFillInfo, LineRenderType, LineStyle, PathCommand, ShapeStyle,
         StrokeDash,
@@ -1074,8 +1075,15 @@ mod direct_pdf_validation {
                         ImageContext::PageBackground,
                         inspection.first_error,
                     ));
+                    let binary = can_bake_binary(
+                        &image.data,
+                        image.effect,
+                        image.brightness,
+                        image.contrast,
+                    );
                     if image.effect == ImageEffect::BlackWhite
                         && (image.brightness != 0 || image.contrast != 0)
+                        && !binary
                     {
                         inspection.reject(unsupported(
                             page_index,
@@ -1092,7 +1100,7 @@ mod direct_pdf_validation {
                             "unbaked RealPic watermark tone",
                         ));
                     }
-                    if image.effect == ImageEffect::Pattern8x8 {
+                    if image.effect == ImageEffect::Pattern8x8 && !binary {
                         inspection.reject(unsupported(
                             page_index,
                             "page background image",
@@ -1240,11 +1248,11 @@ mod direct_pdf_validation {
                 if inspection.stopped {
                     return;
                 }
-                if let Some(data) = resolved
+                let data = resolved
                     .as_deref()
                     .map(|payload| &payload.data[..])
-                    .or(image.data.as_deref())
-                {
+                    .or(image.data.as_deref());
+                if let Some(data) = data {
                     inspection.check(validate_image_payload(
                         data,
                         page_index,
@@ -1255,7 +1263,11 @@ mod direct_pdf_validation {
                 let baked = resolved
                     .as_deref()
                     .is_some_and(|payload| payload.suppress_effects);
+                let binary = data.is_some_and(|bytes| {
+                    can_bake_binary(bytes, image.effect, image.brightness, image.contrast)
+                });
                 if !baked
+                    && !binary
                     && image.effect == ImageEffect::BlackWhite
                     && (image.brightness != 0 || image.contrast != 0)
                 {
@@ -1266,7 +1278,8 @@ mod direct_pdf_validation {
                         "unbaked BlackWhite brightness or contrast",
                     ));
                 }
-                if !baked && image.is_watermark() {
+                if !baked && image.is_watermark() && (resolved.is_some() || !is_realpic_fill(image))
+                {
                     inspection.reject(unsupported(
                         page_index,
                         "image",
@@ -1274,7 +1287,7 @@ mod direct_pdf_validation {
                         "unbaked image watermark tone or opacity",
                     ));
                 }
-                if !baked && image.effect == ImageEffect::Pattern8x8 {
+                if !baked && !binary && image.effect == ImageEffect::Pattern8x8 {
                     inspection.reject(unsupported(
                         page_index,
                         "image",
