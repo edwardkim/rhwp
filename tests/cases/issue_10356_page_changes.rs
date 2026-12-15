@@ -81,3 +81,45 @@ fn a_local_body_edit_then_repagination_and_replacement_retire_old_tokens() {
     let blank = changes(&doc, &latest, true, &[]);
     assert_eq!(changes(&doc, &blank, false, &[]), blank);
 }
+
+#[test]
+fn parsed_tree_reuse_requires_the_exact_live_keyed_variant() {
+    let mut doc = HwpDocument::from(pages::core(3, "XYZ"));
+    let read = |doc: &HwpDocument, page| {
+        let json = doc
+            .get_canvas_screen_layer_tree_by_key_js(page, true)
+            .unwrap();
+        assert_eq!(
+            serde_json::from_str::<Value>(&json).unwrap()["imageBytes"],
+            "byKey"
+        );
+        doc.get_screen_layer_tree_revision_js(page, true).unwrap()
+    };
+    assert!(doc.get_screen_layer_tree_revision_js(0, true).is_none());
+    let first = read(&doc, 0);
+    assert_eq!(read(&doc, 0), first);
+    assert!(doc.get_screen_layer_tree_revision_js(0, false).is_none());
+    let second = read(&doc, 1);
+    assert_ne!(first, second);
+    doc.replace_body_text_local_native(0, 3, 1, 0, "Z").unwrap();
+    assert_eq!(read(&doc, 0), first);
+    assert_ne!(read(&doc, 1), second);
+    doc.clear_render_caches();
+    assert!(doc.get_screen_layer_tree_revision_js(0, true).is_none());
+    assert_ne!(read(&doc, 0), first);
+}
+
+#[test]
+fn hit_and_control_queries_follow_the_live_page_tree() {
+    let mut doc = HwpDocument::from(pages::core(3, "XYZ"));
+    doc.clear_render_caches();
+    assert_eq!(doc.get_screen_query_revision_js(1), None);
+    doc.get_page_control_layout(1).unwrap();
+    let first = doc.get_screen_query_revision_js(1).unwrap();
+    doc.hit_test(1, 95.0, 100.0).unwrap();
+    assert_eq!(doc.get_screen_query_revision_js(1), Some(first.clone()));
+    doc.replace_body_text_local_native(0, 3, 1, 0, "Z").unwrap();
+    doc.get_page_control_layout(1).unwrap();
+    assert_ne!(doc.get_screen_query_revision_js(1).unwrap(), first);
+    assert_eq!(doc.get_screen_query_revision_js(5), None);
+}

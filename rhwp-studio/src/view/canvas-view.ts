@@ -123,6 +123,12 @@ interface PageSurfaceDescriptor {
   estimatedPixelCount: number;
 }
 
+interface PreparedRevision {
+  selection: RendererSessionSelection;
+  backendChanged: boolean;
+  checkScreen?: boolean;
+}
+
 export class CanvasView {
   private virtualScroll: VirtualScroll;
   private canvasPool: CanvasPool;
@@ -168,6 +174,13 @@ export class CanvasView {
   private pendingRendererFallback: RendererSessionSelection | null = null;
   private canvasMetricRecovery = new CanvasMetricRecovery();
   private activeRendererDecisionKey: string | null = null;
+  // 비동기 작업의 decisionKey는 매 편집마다 바뀐다. 완성한 화면만 코어가
+  // 변경되지 않았음을 확인한 동안 같은 lookupKey로 다시 붙일 수 있다.
+  private screenRevision: {
+    revision: string; surfaceKey: string; document: number; fonts: number;
+    pageKeys: Map<number, string>;
+    viewport: { width: number; height: number }; zoom: number; dpr: number;
+  } | null = null;
   private readonly canvasKitResourcePreparations = new WeakMap<HTMLCanvasElement, {
     decisionKey: string | null; pageIdx: number; completion: Promise<void>;
   }>();
@@ -332,6 +345,7 @@ export class CanvasView {
     // [#6902] 이 대입 직후 스크롤바 출현이 리사이즈를 부른다 — 그 한 번은 앵커를 끈다.
     this.suppressResizeScrollAnchor = true;
     this.lastPageSize = { width: this.pages[0].width, height: this.pages[0].height };
+    this.captureScreenRevision();
     const recoveries: Promise<unknown>[] = [];
     this.initialPaintRecoveries = recoveries;
     try {
@@ -515,20 +529,29 @@ export class CanvasView {
     const full = this.fullMutationRefreshPending;
     this.pendingPageMutationRefreshes = [];
     this.fullMutationRefreshPending = false;
-    if (full || selected.backendChanged) {
-      this.refreshPages();
+    // 이전 선택을 앞지른 편집도 아직 그리지 않은 쪽을 받도록, 마지막 await 이후에만 세대를 넘긴다.
+    const changed = selected.checkScreen && !selected.backendChanged
+      ? this.consumeScreenPageChanges(selected.selection, editedPage) : null;
+    if (selected.backendChanged || full || (selected.checkScreen && changed?.length !== 1)) {
+      if (!changed) {
+        this.refreshPages();
+      } else {
+        for (const page of new Set([...changed, ...this.pendingTextEditRefreshes.keys()])) {
+          this.cancelPendingTextEditRefresh(page);
+          this.cancelTextEditStaticLayerVerification(page);
+          if (this.canvasPool.has(page)) this.discardActivePageSurface(page);
+        }
+        this.updateVisiblePages('mutation');
+      }
       // Caret and selection overlays can now use the recalculated page offsets.
       this.eventBus.emit('document-layout-refreshed', { source: 'mutation' });
       return;
     }
-    for (const payload of pages) this.refreshInvalidatedPage(payload);
+    for (const payload of pages) this.refreshInvalidatedPage(payload, !!changed);
     this.scheduleTextEditRefreshFrame();
   }
 
-  private async selectMutationRevision(editedPage: number | null = null, paragraph?: BodyParagraphAddress): Promise<{
-    selection: RendererSessionSelection;
-    backendChanged: boolean;
-  } | null> {
+  private async selectMutationRevision(editedPage: number | null = null, paragraph?: BodyParagraphAddress): Promise<PreparedRevision | null> {
     if (this.disposed) return null;
     // 이전 편집의 quiet 재선택이 새 mutation의 metrics await를 선점하지 않게 한다.
     this.cancelAutoRendererReselection();
@@ -565,10 +588,7 @@ export class CanvasView {
     this.autoRendererReselectionTimer = null;
   }
 
-  private async selectNextDocumentRevision(resetResources = true, editedPage: number | null = null, paragraph?: BodyParagraphAddress): Promise<{
-    selection: RendererSessionSelection;
-    backendChanged: boolean;
-  } | null> {
+  private async selectNextDocumentRevision(resetResources = true, editedPage: number | null = null, paragraph?: BodyParagraphAddress): Promise<PreparedRevision | null> {
     if (this.disposed) return null;
     this.zoomRefreshRequired = this.viewportManager.cancelPendingZoomRaster() || this.zoomRefreshRequired;
     const epoch = ++this.rendererSelectionEpoch;
@@ -586,7 +606,7 @@ export class CanvasView {
     resolve: () => Promise<RendererSessionSelection | null>,
     editedPage: number | null = null,
     paragraph?: BodyParagraphAddress,
-  ): Promise<{ selection: RendererSessionSelection; backendChanged: boolean } | null> {
+  ): Promise<PreparedRevision | null> {
     this.rendererSelectionPending = true;
     const current = () => !this.disposed && epoch === this.rendererSelectionEpoch;
     let selection: RendererSessionSelection | null;
@@ -608,13 +628,31 @@ export class CanvasView {
       console.warn('[CanvasView] renderer 준비 실패: portable Canvas2D로 복구', error);
       return { selection, backendChanged: true };
     }
-    return { selection, backendChanged: this.applyRendererSelection(selection) || metricsChanged };
+    // 일반 document-changed는 보기 옵션 변경도 포함한다. 입력기가 명시한
+    // 본문 편집 또는 단일 text-edit만 쪽 세대로 좁힌다.
+    const queuedPages = this.pendingPageMutationRefreshes?.length ?? 0;
+    const checkScreen = !!this.screenRevision && (
+      (this.fullMutationRefreshPending && !!paragraph) || queuedPages > 1
+      || (editedPage !== null && queuedPages === 1)
+    );
+    // invalidateDocumentRevision이 이미지 보정 작업을 취소하기 전에 확인한다.
+    const keepScreen = checkScreen && !metricsChanged && queuedPages <= 1
+      && this.canvasPool.activePages.every(page => {
+        const canvas = this.canvasPool.getCanvas(page);
+        return canvas && !this.canvasKitResourcePreparations.has(canvas)
+          && this.pageRenderer.isPageSurfaceComplete(this.scrollContent, page);
+      });
+    const backendChanged = this.applyRendererSelection(selection, keepScreen) || metricsChanged;
+    return { selection, backendChanged, checkScreen };
   }
 
-  private applyRendererSelection(selection: RendererSessionSelection): boolean {
+  private applyRendererSelection(selection: RendererSessionSelection, keepScreen = false): boolean {
     this.zoomRefreshRequired = this.viewportManager.cancelPendingZoomRaster() || this.zoomRefreshRequired;
     const decisionChanged = this.activeRendererDecisionKey !== selection.diagnostics.decisionKey;
-    if (decisionChanged) this.pageSurfaceLru?.clear();
+    if (decisionChanged && !keepScreen) {
+      this.screenRevision = null;
+      this.pageSurfaceLru?.clear();
+    }
     const backendChanged = this.pageRenderer.getBackend() !== selection.backend;
     const changed = this.pageRenderer.configure(
       selection.backend,
@@ -1469,7 +1507,8 @@ export class CanvasView {
     // 생성 뒤에는 실제 Canvas 정수 치수 합으로 즉시 reconcile한다.
     const estimatedWidth = Math.max(1, Math.ceil(page.width * renderScale) + 1);
     const estimatedHeight = Math.max(1, Math.ceil(page.height * renderScale) + 1);
-    const identity = this.activeRendererDecisionKey
+    const identity = this.screenRevision?.pageKeys.get(pageIdx) ?? this.screenRevision?.surfaceKey
+      ?? this.activeRendererDecisionKey
       ?? `${this.wasm.documentDigest ?? 'document:none'}|generation:${this.wasm.documentGeneration}`;
     const lookupKey = [
       identity,
@@ -2138,6 +2177,61 @@ export class CanvasView {
     }
   }
 
+  private captureScreenRevision(): void {
+    this.screenRevision = null;
+    if (!this.activeRendererDecisionKey || !this.wasm.getScreenPageChanges
+      || this.pageRenderer.getBackend() !== 'canvas2d'
+      || this.pageRenderer.getRenderProfile() !== 'screen') return;
+    const initial = this.wasm.getScreenPageChanges('');
+    if (!initial?.full || initial.pageCount !== this.pages.length) return;
+    this.screenRevision = {
+      revision: initial.revision, surfaceKey: this.activeRendererDecisionKey, pageKeys: new Map(),
+      document: this.wasm.documentGeneration, fonts: this.wasm.canvasMetricFontGeneration,
+      viewport: this.layoutViewportSize, zoom: this.viewportManager.getZoom(),
+      dpr: globalThis.devicePixelRatio || 1,
+    };
+  }
+
+  /** 화면 조건과 쪽 기하가 유지된 경우에만 변경 쪽의 새 키와 메타데이터를 반영한다. */
+  private consumeScreenPageChanges(selection: RendererSessionSelection, editedPage: number | null): number[] | null {
+    const previous = this.screenRevision;
+    if (!previous || selection.backend !== 'canvas2d' || selection.diagnostics.renderProfile !== 'screen'
+      || previous.document !== this.wasm.documentGeneration || previous.fonts !== this.wasm.canvasMetricFontGeneration
+      || previous.viewport !== this.layoutViewportSize || previous.zoom !== this.viewportManager.getZoom()
+      || previous.dpr !== (globalThis.devicePixelRatio || 1)
+      || this.zoomRefreshRequired || this.isZoomPreviewActive() || this.rendererRefreshDeferred
+      || this.initialLoad || this.pendingRendererFallback || this.headerFooterEditState) return null;
+    const delta = this.wasm.getScreenPageChanges(previous.revision);
+    if (!delta || delta.full || delta.pageCount !== this.pages.length || !delta.pages.length
+      || (editedPage !== null && !delta.pages.includes(editedPage))) return null;
+    let updated: PageInfo[];
+    try {
+      updated = delta.pages.map(page => this.wasm.getPageInfo(page));
+    } catch {
+      return null;
+    }
+    if (updated.some((info, index) => {
+      const old = this.pages[delta.pages[index]];
+      return info.pageIndex !== delta.pages[index] || old.width !== info.width
+        || old.height !== info.height || old.sectionIndex !== info.sectionIndex;
+    })) return null;
+
+    for (const info of updated) {
+      const page = info.pageIndex;
+      this.pages[page] = info;
+      previous.pageKeys.set(page, selection.diagnostics.decisionKey);
+      this.pageSurfaceLru.deletePage(page);
+      // 국소 입력은 다음 RAF에 그린다. 그 전에 스크롤해도 구 픽셀이 LRU에 들어가지 않게 한다.
+      const canvas = this.canvasPool.getCanvas(page);
+      if (canvas) {
+        delete canvas.dataset.rhwpSurfaceCacheLookupKey;
+        delete canvas.dataset.rhwpSurfaceCacheKey;
+      }
+    }
+    previous.revision = delta.revision;
+    return delta.pages;
+  }
+
   /** 편집 후 보이는 페이지를 재렌더링한다 */
   refreshPages(): void {
     this.pendingPageMutationRefreshes = [];
@@ -2161,18 +2255,18 @@ export class CanvasView {
     this.cancelTextEditStaticLayerVerification();
     this.releaseAllRenderedPages();
     this.pageRenderer.cancelAll();
+    this.captureScreenRevision();
     this.updateVisiblePages('mutation');
   }
 
-  /** 텍스트 입력처럼 좁은 변경은 page info 재수집 없이 해당 페이지 canvas만 다시 그린다. */
-  private refreshInvalidatedPage(payload: unknown): void {
+  /** 텍스트 입력처럼 좁은 변경은 전체 page info 재수집 없이 해당 페이지 canvas만 다시 그린다. */
+  private refreshInvalidatedPage(payload: unknown, checkedScreen = false): void {
     if (this.pages.length === 0) return;
     if (this.viewportManager.isZoomRasterPending()) {
       this.refreshPages();
       return;
     }
-    // 부분 revision 계약이 없으므로 편집/undo/redo는 detached bundle 전체를 무효화한다.
-    this.pageSurfaceLru.clear();
+    if (!checkedScreen) this.pageSurfaceLru.clear();
 
     const pageIndex =
       typeof payload === 'object' && payload !== null && 'pageIndex' in payload
@@ -2367,6 +2461,7 @@ export class CanvasView {
   }
 
   private releaseAllRenderedPages(): void {
+    this.screenRevision = null;
     this.settledZoomViewport = null;
     this.cancelPendingPrefetch();
     this.pageSurfaceLru?.clear();
