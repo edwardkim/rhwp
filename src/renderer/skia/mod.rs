@@ -15,6 +15,7 @@ mod font_lookup;
 mod font_observation;
 mod font_program;
 mod glyph_replay;
+mod hatch_shader;
 mod image_cache;
 mod image_conv;
 mod image_coverage;

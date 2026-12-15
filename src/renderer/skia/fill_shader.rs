@@ -10,6 +10,7 @@ use skia_safe::{paint, surfaces, FilterMode, MipmapMode, Paint, Rect, SamplingOp
 pub(super) struct ShapeFill<'a> {
     pub antialias: bool,
     pub direct_pdf: bool,
+    pub vector_hatches: bool,
     pub diagnostics: &'a RefCell<ReplayDiagnostics>,
 }
 
@@ -34,7 +35,12 @@ impl ShapeFill<'_> {
         }
         let mut paint = Paint::default();
         paint.set_anti_alias(self.antialias);
-        if let Some(shader) = style.pattern.as_ref().and_then(make_pattern_shader) {
+        let hatch_shader = if self.vector_hatches {
+            super::hatch_shader::screen_hatch_shader
+        } else {
+            make_pattern_shader
+        };
+        if let Some(shader) = style.pattern.as_ref().and_then(hatch_shader) {
             paint.set_alpha_f(style.opacity.clamp(0.0, 1.0) as f32);
             paint.set_shader(shader);
         } else {

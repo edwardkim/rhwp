@@ -1986,6 +1986,9 @@ impl SkiaLayerRenderer {
                     let shape_fill = ShapeFill {
                         antialias,
                         direct_pdf: self.pdf_fonts.is_some(),
+                        vector_hatches: cache_context.raster_target
+                            && profile == crate::paint::RenderProfile::Screen
+                            && fallback_raster_scale >= 2.0,
                         diagnostics: cache_context.diagnostics,
                     };
                     match op {
