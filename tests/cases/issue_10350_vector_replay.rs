@@ -1,9 +1,15 @@
 //! 관계형: 정적 SVG 그림과 페이지 조각을 확대해도 칠·클립의 순서와 영역이 일치한다.
-//! 주석 갱신: 2026-12-15T11:53:00+09:00.
+//! 주석 갱신: 2026-12-15T21:06:15+09:00.
+//! 직전 변경: 2026-12-15T20:46:38+09:00, 4a52e805149c7e49890de6f9d359cbcf9a4ee506.
 //! 독립 기준은 samples/issue3460/svg_picture_repro.hwpx와
 //! pdf/issue3460/svg_picture_repro-hwpx-2024.pdf (한컴 2024 Print, 96dpi, 2px).
 //! 기준 devel bb7d231c186의 3쪽 실루엣 최저는 Native 99.98%, fresh WASM 99.98%.
 //! 아래 합성 입력은 화면 배율과 재생 경로의 계약을 추가로 확인한다.
+//! #6469 자르기 비교 기준은 samples/issue6469/wmf_fill_shapes.hwpx와
+//! pdf/issue6469/wmf_fill_shapes-2020.pdf의 1·12쪽이다. 2026-12-15 기준판의
+//! 96dpi raw 실루엣(2px)은 Native 96.35·97.55%, fresh WASM 96.41·97.75%.
+//! 15쪽 최저값은 별개 WMF가 있는 2쪽 87.46·87.12%다. 자르기 회귀는 위 두 쪽의
+//! 입력과 선택 영역의 관계만 검사한다. 근거는 mydocs/working/task_m100_10350_stage3.md.
 #![cfg(not(target_arch = "wasm32"))]
 
 #[cfg(feature = "native-skia")]
@@ -465,6 +471,101 @@ fn encode_padded_rgba_does_not_take_padding_as_pixels() {
     let out = SkiaLayerRenderer::encode_pixels_png(&pixels).unwrap();
     let decoded = image::load_from_memory(&out.bytes).unwrap().to_rgba8();
     assert_eq!(decoded.as_raw(), &[255, 0, 0, 255, 0, 255, 0, 128]);
+}
+
+// #6469의 이미지 교체 후에도 이전 자르기 좌표가 남는다. 한컴 2020 Print에서
+// 일부만 남은 그림은 틀을 채우고, 원본 밖에서 시작하는 그림은 인쇄되지 않는다.
+#[test]
+fn print_intersects_unscaled_bitmap_only_when_both_crop_axes_overflow() {
+    use rhwp::paint::{LayerBuilder, LayerNodeKind};
+    use rhwp::renderer::render_tree::{PageRenderTree, RenderNode, RenderNodeType};
+    use std::io::Read;
+
+    fn painted(image: ImageNode, profile: RenderProfile, latest: bool) -> ImageNode {
+        let mut page = PageRenderTree::new(0, 640., 480.);
+        page.root.children.push(RenderNode::new(
+            1,
+            RenderNodeType::Image(image),
+            BoundingBox::new(100., 100., 140., 50.),
+        ));
+        let layer = LayerBuilder::new(profile)
+            .with_hancom2024_print_bitmap(latest)
+            .build(&page);
+        let LayerNodeKind::Group { children, .. } = layer.root.kind else {
+            panic!("expected a page group");
+        };
+        let LayerNodeKind::Leaf { ops } = &children[0].kind else {
+            panic!("expected a picture");
+        };
+        let [PaintOp::Image { image, .. }] = ops.as_slice() else {
+            panic!("expected a single picture");
+        };
+        image.as_ref().clone()
+    }
+
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("samples/issue6469/wmf_fill_shapes.hwpx");
+    let mut zip = zip::ZipArchive::new(std::fs::File::open(path).unwrap()).unwrap();
+    let mut picture = |name: &str| {
+        let mut bytes = Vec::new();
+        zip.by_name(name).unwrap().read_to_end(&mut bytes).unwrap();
+        ImageNode::new(1, Some(bytes))
+    };
+    let mut logo = picture("BinData/image1.jpg");
+    logo.crop = Some((445, 0, 13405, 2640));
+    let mut rotated = picture("BinData/image12.png");
+    rotated.crop = Some((0, 2722, 8100, 10080));
+    rotated.transform.rotation = 270.;
+    rotated.opacity = 128. / 255.;
+    for input in [&logo, &rotated] {
+        let bitmap = image::load_from_memory(input.data.as_ref().unwrap()).unwrap();
+        let (w, h) = (bitmap.width() * 75, bitmap.height() * 75);
+        let output = painted(input.clone(), RenderProfile::Print, false);
+        assert_eq!(output.original_size_hu, Some((w, h)));
+        let (left, top, right, bottom) = output.crop.unwrap();
+        assert_eq!((right, bottom), (w as i32, h as i32));
+        if input.transform.rotation == 0. {
+            assert_eq!(left, input.crop.unwrap().0);
+            assert!(left < right);
+        } else {
+            assert_eq!(top, bottom);
+        }
+        let screen = painted(input.clone(), RenderProfile::Screen, false);
+        assert_eq!(screen.crop, input.crop);
+        assert_eq!(screen.original_size_hu, None);
+        assert_eq!(
+            painted(input.clone(), RenderProfile::Print, true).crop,
+            input.crop
+        );
+    }
+
+    let unchanged = |image: ImageNode| {
+        let out = painted(image.clone(), RenderProfile::Print, false);
+        assert_eq!(out.crop, image.crop);
+        assert_eq!(out.original_size_hu, image.original_size_hu);
+    };
+    // #7015의 단일 기준 축으로 원본 안에 들어가는 창과 #3239의 스캔 원점을 보존한다.
+    for crop in [(0, 900, 3200, 2400), (0, 0, 3200, 2900), (100, 0, 500, 600)] {
+        let mut control = logo.clone();
+        control.crop = Some(crop);
+        unchanged(control);
+    }
+    let mut explicit = logo.clone();
+    explicit.original_size_hu = Some((16500, 2800));
+    unchanged(explicit);
+    let mut truncated = logo.clone();
+    truncated.data.as_mut().unwrap().truncate(14);
+    unchanged(truncated);
+    // IHDR와 IDAT 사이에 단위가 미터인 물리 해상도를 넣는다.
+    let data = rotated.data.as_mut().unwrap();
+    let mut density = b"pHYs\x00\x00\x0e\xc4\x00\x00\x0e\xc4\x01".to_vec();
+    density.extend(crc32fast::hash(&density).to_be_bytes());
+    data.splice(33..33, 9_u32.to_be_bytes().into_iter().chain(density));
+    unchanged(rotated);
+    let data = logo.data.as_mut().unwrap();
+    assert_eq!(&data[6..11], b"JFIF\0");
+    data[13] = 1; // 단위가 인치인 JFIF
+    unchanged(logo);
 }
 
 // #6469의 WMFC는 같은 패널을 GDI 1비트 DIB와 EMF+ 반투명 사각형으로 담는다.
