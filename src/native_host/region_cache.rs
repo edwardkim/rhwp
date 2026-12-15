@@ -332,6 +332,7 @@ impl NativeDocumentSession {
             cache.evict_for_allocation(plan.output_bytes() as u64);
             let (output, prepared) = self
                 .renderer()
+                .for_shared_page(&tree)
                 .prepare_page_for_region(&tree, region, options)?;
             debug_assert!(prepared.is_none());
             cache.stats.off_page_requests = cache.stats.off_page_requests.saturating_add(1);
@@ -348,6 +349,7 @@ impl NativeDocumentSession {
         );
         let (output, prepared) = self
             .renderer()
+            .for_shared_page(&tree)
             .prepare_page_for_region(&tree, region, options)?;
         cache.stats.replays = cache.stats.replays.saturating_add(1);
         if let Some(prepared) = prepared {
@@ -393,6 +395,7 @@ impl NativeDocumentSession {
         // under 9 MiB and coexists with the 64 MiB retained raster cap.
         let output = self
             .renderer()
+            .for_shared_page(&tree)
             .render_patch_pixels(&tree, region, options)?;
         Ok(self.region_frame(output))
     }
@@ -443,9 +446,9 @@ impl NativeDocumentSession {
             page,
             scale: scale.to_bits(),
         };
-        let renderer = self.renderer();
         let output = self
             .renderer()
+            .for_shared_page(&tree)
             .render_tiled_region_with_provider_cancellable(
                 &tree,
                 region,

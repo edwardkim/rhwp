@@ -386,15 +386,18 @@ impl NativeDocumentSession {
                 page,
                 crate::paint::RenderProfile::Screen,
             )?;
-            let pixels = self.renderer().render_pixels_with_options(
-                &tree,
-                RasterRenderOptions {
-                    scale,
-                    max_pixels: MAX_FRAME_PIXELS,
-                    transparent: false,
-                    ..Default::default()
-                },
-            )?;
+            let pixels = self
+                .renderer()
+                .for_shared_page(&tree)
+                .render_pixels_with_options(
+                    &tree,
+                    RasterRenderOptions {
+                        scale,
+                        max_pixels: MAX_FRAME_PIXELS,
+                        transparent: false,
+                        ..Default::default()
+                    },
+                )?;
             Ok(NativeFrame {
                 pixels,
                 revision: self.revision,

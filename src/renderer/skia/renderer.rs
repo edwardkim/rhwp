@@ -12,7 +12,6 @@ use crate::error::HwpError;
 use crate::model::image::ImageEffect;
 use crate::model::style::UnderlineType;
 use crate::model::ColorRef;
-use crate::paint::replay_order::layer_node_has_replay_plane;
 use crate::paint::{
     paint_op_replay_plane_with_layer, text_visual_replay_role, CacheHint, GlyphRunOrientation,
     GlyphRunReplayEligibility, LayerGlyphRunPaint, LayerNode, LayerNodeKind, LayerOutputOptions,
@@ -33,9 +32,9 @@ use crate::renderer::{
 };
 
 use super::cache::{
-    debug_key, debug_size, inline_resource_estimate, BoundedCache, CheckedReplayPreparation,
-    NativeSkiaCacheStats, ReplayCacheContext, ReplayPreparation, DEFAULT_CACHE_BYTES,
-    DEFAULT_CACHE_ENTRIES,
+    debug_size, inline_resource_estimate, BoundedCache, CheckedReplayPreparation,
+    NativeSkiaCacheStats, ReplayCacheContext, ReplayPreparation, SharedReplayIndex,
+    DEFAULT_CACHE_BYTES, DEFAULT_CACHE_ENTRIES,
 };
 use super::diagnostics::ReplayDiagnostics;
 use super::equation_conv::{render_equation, EquationFonts};
@@ -515,6 +514,7 @@ pub struct SkiaLayerRenderer {
     /// headless macOS 에서 missing family 를 CoreText 에 넘기면 downloadable font
     /// lookup IPC가 영구 대기할 수 있어, match_family_style 호출 전 사전 필터로 사용한다.
     system_families: SystemFontFamilies,
+    shared_index: RefCell<SharedReplayIndex>,
     picture_cache: RefCell<BoundedCache<CachedPicture>>,
     glyph_cache: RefCell<BoundedCache<Rc<PreparedGlyph>>>,
     image_cache: ImageResourceCache,
@@ -526,11 +526,8 @@ impl SkiaLayerRenderer {
     }
 
     pub fn new() -> Self {
-        // [perf] FontMgr::default() + collect_system_families() (시스템 폰트 family 전수
-        // 열거) 는 페이지당 ~8ms 가 드는데, 프로세스(스레드) 내에서 불변이다. 매 렌더마다
-        // 재열거하지 않도록 thread-local 로 1회만 계산하고, 이후 new() 는 캐시를 복제
-        // (FontMgr = refcount bump, families = HashSet clone ~수십 µs) 해 재사용한다.
-        // 폰트 매칭 입력이 동일하므로 렌더 출력은 바이트 단위로 불변이다.
+        // 기본 시스템 family 목록만 프로세스에서 공유한다. Skia 핸들과
+        // PostScript 검색 결과는 기존처럼 스레드마다 초기화한다.
         thread_local! {
             static SKIA_FONT_BASE: (FontMgr, SystemFontFamilies) = {
                 let font_mgr = FontMgr::default();
@@ -547,6 +544,7 @@ impl SkiaLayerRenderer {
             custom_typefaces: TypefaceCatalog::default(),
             bundled_typefaces: TypefaceCatalog::default(),
             system_families: system_families.clone(),
+            shared_index: RefCell::default(),
             picture_cache: RefCell::new(BoundedCache::new(
                 DEFAULT_CACHE_ENTRIES,
                 DEFAULT_CACHE_BYTES,
@@ -568,6 +566,7 @@ impl SkiaLayerRenderer {
     /// Bound each of the picture, glyph and image caches independently. Zero
     /// disables retention; replay and fallback policy remain unchanged.
     pub fn with_cache_limits(mut self, max_entries: usize, max_bytes: usize) -> Self {
+        self.shared_index = RefCell::default();
         self.picture_cache = RefCell::new(BoundedCache::new(max_entries, max_bytes));
         self.glyph_cache = RefCell::new(BoundedCache::new(max_entries, max_bytes));
         self.image_cache = ImageResourceCache::new(max_entries, max_bytes);
@@ -607,9 +606,18 @@ impl SkiaLayerRenderer {
 
     /// Drop all retained native objects and reset cache diagnostics.
     pub fn clear_caches(&self) {
+        self.shared_index.take();
         self.picture_cache.borrow_mut().clear();
         self.glyph_cache.borrow_mut().clear();
         self.image_cache.clear();
+    }
+
+    /// Authorize lazy index reuse for this immutable host page only.
+    pub(crate) fn for_shared_page(&self, page: &std::sync::Arc<PageLayerTree>) -> &Self {
+        if self.picture_cache.borrow().enabled() {
+            self.shared_index.borrow_mut().select(page);
+        }
+        self
     }
 
     pub fn cache_stats(&self) -> NativeSkiaCacheStats {
@@ -1157,7 +1165,14 @@ impl SkiaLayerRenderer {
         let local_preparation = OnceCell::new();
         let preparation = preparation
             .unwrap_or(&local_preparation)
-            .get_or_init(|| ReplayPreparation::new(tree, viewport_culling, screen_tile_culling))
+            .get_or_init(|| {
+                ReplayPreparation::new(
+                    tree,
+                    viewport_culling,
+                    screen_tile_culling,
+                    &self.shared_index,
+                )
+            })
             .as_ref()
             .map_err(|error| {
                 HwpError::RenderError(format!("invalid PageLayerTree text contract: {error}"))
@@ -1197,7 +1212,7 @@ impl SkiaLayerRenderer {
         let setup_time = setup_start.elapsed();
         let replay_start = Instant::now();
         for replay_plane in PaintReplayPlane::ORDERED {
-            if !layer_node_has_replay_plane(&tree.root, replay_plane) {
+            if !preparation.planes().contains(replay_plane) {
                 continue;
             }
             self.render_node(
@@ -1239,7 +1254,9 @@ impl SkiaLayerRenderer {
         scale: f32,
         context: &ReplayCacheContext<'_>,
     ) -> Result<Rc<PreparedGlyph>, NativeGlyphPreparationFailure> {
-        let key = context.seed.and_then(|seed| debug_key(&(seed, op)));
+        let key = context
+            .seed
+            .and_then(|seed| context.replay_keys.glyph(op, seed));
         let cached = key.and_then(|key| self.glyph_cache.borrow_mut().get(key));
         if let Some(prepared) = cached {
             return Ok(prepared);
@@ -1528,7 +1545,7 @@ impl SkiaLayerRenderer {
                 .and_then(|seed| {
                     let current_matrix = canvas.local_to_device_as_3x3();
                     cache_context
-                        .static_subtree_keys
+                        .replay_keys
                         .key(
                             node,
                             &(

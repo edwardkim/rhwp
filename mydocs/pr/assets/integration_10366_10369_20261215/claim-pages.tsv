@@ -1,0 +1,51 @@
+backend	document	page	base	candidate	original_pr	same_png
+native	gne	1	98.04	98.04		True
+native	gne	2	99.78	99.78		True
+native	gne	3	100.00	100.00		True
+native	gne	4	100.00	100.00		True
+native	gne	5	100.00	100.00		True
+native	gne	6	100.00	100.00		True
+native	gne	7	99.97	99.97		True
+native	qr-mixed-2020	1	100.00	100.00		True
+native	qr-static-2020	1	100.00	100.00		True
+native	qr-patterns	1	99.93	99.93		True
+native	kmcc	1	99.99	99.99	99.25	True
+native	kmcc	2	99.96	99.96	99.04	True
+native	nifs	1	99.98	99.98	99.59	True
+native	nifs	2	100.00	100.00	99.90	True
+native	nifs	3	100.00	100.00	99.95	True
+native	nifs	4	99.97	99.97	98.90	True
+native	south	1	100.00	100.00	99.99	True
+native	south	2	100.00	100.00	100.00	True
+native	south	3	99.99	99.99	99.97	True
+native	west	1	100.00	100.00	97.20	True
+native	west	2	99.86	99.86	97.06	True
+native	west	3	100.00	100.00	98.54	True
+native	west	4	100.00	100.00	99.93	True
+native	west	5	100.00	100.00	99.95	True
+native	west	6	100.00	100.00	99.99	True
+wasm	gne	1	98.00	98.00		True
+wasm	gne	2	99.79	99.79		True
+wasm	gne	3	100.00	100.00		True
+wasm	gne	4	100.00	100.00		True
+wasm	gne	5	100.00	100.00		True
+wasm	gne	6	100.00	100.00		True
+wasm	gne	7	100.00	100.00		True
+wasm	qr-mixed-2020	1	100.00	100.00		True
+wasm	qr-static-2020	1	99.99	99.99		True
+wasm	qr-patterns	1	99.93	99.93		True
+wasm	kmcc	1	99.85	99.85	99.59	True
+wasm	kmcc	2	99.96	99.96	99.87	True
+wasm	nifs	1	99.98	99.98	99.93	True
+wasm	nifs	2	100.00	100.00	99.82	True
+wasm	nifs	3	100.00	100.00	99.95	True
+wasm	nifs	4	99.97	99.97	99.97	True
+wasm	south	1	100.00	100.00	99.97	True
+wasm	south	2	100.00	100.00	100.00	True
+wasm	south	3	99.99	99.99	99.94	True
+wasm	west	1	99.88	99.88	97.17	True
+wasm	west	2	99.86	99.86	99.70	True
+wasm	west	3	100.00	100.00	99.83	True
+wasm	west	4	100.00	100.00	99.96	True
+wasm	west	5	100.00	100.00	99.97	True
+wasm	west	6	100.00	100.00	100.00	True

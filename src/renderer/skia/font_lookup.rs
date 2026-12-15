@@ -13,7 +13,7 @@ use crate::renderer::{
 
 #[derive(Clone, Default)]
 pub(super) struct SystemFontFamilies {
-    names: HashSet<String>,
+    names: Arc<HashSet<String>>,
     preferred_truetype: RefCell<HashMap<FontLookupKey, Option<Typeface>>>,
     postscript_faces: Arc<OnceLock<HashMap<String, Typeface>>>,
 }
@@ -868,8 +868,15 @@ fn matching_system_programs(font_mgr: &FontMgr, family: &str, style: FontStyle) 
 }
 
 pub(super) fn collect_system_families(font_mgr: &FontMgr) -> SystemFontFamilies {
+    // Only the default manager calls this function. Share its installed-name
+    // snapshot, keeping host-provided fonts and mutable matches renderer-local.
+    static NAMES: OnceLock<Arc<HashSet<String>>> = OnceLock::new();
+    let names = NAMES.get_or_init(|| {
+        crate::diagnostics::perf_counters::record_skia_family_enumeration();
+        Arc::new(font_mgr.family_names().collect())
+    });
     SystemFontFamilies {
-        names: font_mgr.family_names().collect(),
+        names: Arc::clone(names),
         ..Default::default()
     }
 }
@@ -969,9 +976,7 @@ mod tests {
             FontStyle::normal(),
         )
         .is_none());
-        system_families
-            .names
-            .insert("RHWP membership witness".into());
+        Arc::make_mut(&mut system_families.names).insert("RHWP membership witness".into());
         for name in [
             "없는 가족",
             "Missing Family",
@@ -1036,7 +1041,7 @@ mod tests {
     #[test]
     fn system_family_membership_matches_skia_family_lookup() {
         let mut system_families = SystemFontFamilies::default();
-        system_families.names.insert("AppleGothic".to_string());
+        Arc::make_mut(&mut system_families.names).insert("AppleGothic".to_string());
 
         assert!(has_system_family(&system_families, "AppleGothic"));
         assert!(has_system_family(&system_families, "applegothic"));
@@ -1047,7 +1052,7 @@ mod tests {
             system_families.installed_family_name("APPLEGOTHIC"),
             Some("AppleGothic")
         );
-        system_families.names.insert("Applegothic".into());
+        Arc::make_mut(&mut system_families.names).insert("Applegothic".into());
         assert_eq!(
             system_families.installed_family_name("Applegothic"),
             Some("Applegothic")
@@ -1094,7 +1099,7 @@ mod tests {
         let source = query_database_typeface(&database, &font_mgr, localized, FontStyle::normal())
             .expect("SFNT 자체가 선언한 한국어 family");
         let mut enumerated = SystemFontFamilies::default();
-        enumerated.names.insert(source.family_name());
+        Arc::make_mut(&mut enumerated.names).insert(source.family_name());
         assert!(!has_system_family(&enumerated, localized));
 
         struct RestoreDatabase(Option<usvg::fontdb::Database>);

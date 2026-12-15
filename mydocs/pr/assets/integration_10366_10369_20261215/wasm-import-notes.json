@@ -1,0 +1,95 @@
+{
+  "consumer": "HwpDocument.importParagraphBlock",
+  "mode": "after",
+  "wasmSha256": "193cf65b35822f548553e8979567c16ad8c0858df22adb6c795da63c8a9d4e2e",
+  "cases": [
+    {
+      "input": "Hwp",
+      "savedFormat": "Hwp",
+      "resavedFormat": "Hwp",
+      "footnoteNumbers": [
+        5,
+        6
+      ],
+      "endnoteNumber": 1,
+      "pageCount": 2
+    },
+    {
+      "input": "Hwp",
+      "savedFormat": "Hwp",
+      "resavedFormat": "Hwpx",
+      "footnoteNumbers": [
+        5,
+        6
+      ],
+      "endnoteNumber": 1,
+      "pageCount": 2
+    },
+    {
+      "input": "Hwp",
+      "savedFormat": "Hwpx",
+      "resavedFormat": "Hwp",
+      "footnoteNumbers": [
+        5,
+        6
+      ],
+      "endnoteNumber": 1,
+      "pageCount": 2
+    },
+    {
+      "input": "Hwp",
+      "savedFormat": "Hwpx",
+      "resavedFormat": "Hwpx",
+      "footnoteNumbers": [
+        5,
+        6
+      ],
+      "endnoteNumber": 1,
+      "pageCount": 2
+    },
+    {
+      "input": "Hwpx",
+      "savedFormat": "Hwp",
+      "resavedFormat": "Hwp",
+      "footnoteNumbers": [
+        5,
+        6
+      ],
+      "endnoteNumber": 1,
+      "pageCount": 2
+    },
+    {
+      "input": "Hwpx",
+      "savedFormat": "Hwp",
+      "resavedFormat": "Hwpx",
+      "footnoteNumbers": [
+        5,
+        6
+      ],
+      "endnoteNumber": 1,
+      "pageCount": 2
+    },
+    {
+      "input": "Hwpx",
+      "savedFormat": "Hwpx",
+      "resavedFormat": "Hwp",
+      "footnoteNumbers": [
+        5,
+        6
+      ],
+      "endnoteNumber": 1,
+      "pageCount": 2
+    },
+    {
+      "input": "Hwpx",
+      "savedFormat": "Hwpx",
+      "resavedFormat": "Hwpx",
+      "footnoteNumbers": [
+        5,
+        6
+      ],
+      "endnoteNumber": 1,
+      "pageCount": 2
+    }
+  ]
+}

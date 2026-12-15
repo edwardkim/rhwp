@@ -1,36 +1,31 @@
 //! Renderer-local, bounded replay resources. Keys never outlive this process.
 
+use crate::diagnostics::perf_counters;
 use std::cell::{OnceCell, RefCell};
-use std::collections::{HashMap, VecDeque};
+use std::collections::HashMap;
 use std::fmt::{self, Debug, Write};
+use std::rc::Rc;
+use std::sync::{Arc, Weak};
 
 use super::culling::CullingIndex;
 use super::diagnostics::ReplayDiagnostics;
 use super::font_lookup::TextCandidateCache;
 use super::glyph_replay::gradient_stop_byte_cost;
 use super::replay_policy::ReplayPolicy;
+use crate::paint::replay_order::ReplayPlanes;
 use crate::paint::{
     validate_text_variant_scope, ColorPaintGraphNodeKind, ColorPaintGraphPayload, LayerNode,
     LayerNodeKind, PageLayerTree, PaintOp, ResourceArena, TextVariantScopeError, LAYER_TREE_SCHEMA,
 };
 
-pub(super) type CacheKey = [u8; 32];
+mod bounded;
+pub use bounded::NativeSkiaCacheUsage;
+pub(super) use bounded::{BoundedCache, CacheKey};
+
 const MAX_KEY_BYTES: usize = 8 * 1024 * 1024;
 const MAX_RESOURCE_HASH_BYTES: usize = 256 * 1024 * 1024;
 pub(super) const DEFAULT_CACHE_ENTRIES: usize = 64;
 pub(super) const DEFAULT_CACHE_BYTES: usize = 32 * 1024 * 1024;
-
-/// Cumulative lookups and current retained estimates for one native cache.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct NativeSkiaCacheUsage {
-    pub entries: usize,
-    pub approximate_bytes: usize,
-    pub hits: u64,
-    pub misses: u64,
-    pub evictions: u64,
-    pub skipped_oversized: u64,
-}
 
 /// Native cache diagnostics are observational and do not change replay policy.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize)]
@@ -39,107 +34,6 @@ pub struct NativeSkiaCacheStats {
     pub pictures: NativeSkiaCacheUsage,
     pub glyphs: NativeSkiaCacheUsage,
     pub images: NativeSkiaCacheUsage,
-}
-
-pub(super) struct BoundedCache<V, K = CacheKey> {
-    entries: HashMap<K, (V, usize)>,
-    order: VecDeque<K>,
-    max_entries: usize,
-    max_bytes: usize,
-    usage: NativeSkiaCacheUsage,
-}
-
-impl<V: Clone, K: Copy + Eq + std::hash::Hash> BoundedCache<V, K> {
-    pub fn new(max_entries: usize, max_bytes: usize) -> Self {
-        Self {
-            entries: HashMap::new(),
-            order: VecDeque::new(),
-            max_entries,
-            max_bytes,
-            usage: NativeSkiaCacheUsage::default(),
-        }
-    }
-
-    pub fn get(&mut self, key: K) -> Option<V> {
-        let Some((value, _)) = self.entries.get(&key) else {
-            self.usage.misses = self.usage.misses.saturating_add(1);
-            return None;
-        };
-        let value = value.clone();
-        self.order.retain(|entry| *entry != key);
-        self.order.push_back(key);
-        self.usage.hits = self.usage.hits.saturating_add(1);
-        Some(value)
-    }
-
-    pub fn insert(&mut self, key: K, value: V, bytes: usize) {
-        self.insert_observed(key, value, bytes, |_, _| {});
-    }
-
-    pub fn insert_observed(
-        &mut self,
-        key: K,
-        value: V,
-        bytes: usize,
-        mut on_eviction: impl FnMut(&V, usize),
-    ) -> bool {
-        let Some(bytes) = bytes.checked_add(std::mem::size_of::<(K, V, usize)>()) else {
-            self.usage.skipped_oversized = self.usage.skipped_oversized.saturating_add(1);
-            return false;
-        };
-        if self.max_entries == 0 || bytes > self.max_bytes {
-            self.usage.skipped_oversized = self.usage.skipped_oversized.saturating_add(1);
-            return false;
-        }
-        if let Some((_, old_bytes)) = self.entries.remove(&key) {
-            self.usage.approximate_bytes -= old_bytes;
-            self.order.retain(|entry| *entry != key);
-        }
-        while self.entries.len() >= self.max_entries
-            || self
-                .usage
-                .approximate_bytes
-                .checked_add(bytes)
-                .is_none_or(|total| total > self.max_bytes)
-        {
-            let Some(oldest) = self.order.pop_front() else {
-                break;
-            };
-            if let Some((old_value, old_bytes)) = self.entries.remove(&oldest) {
-                on_eviction(&old_value, old_bytes);
-                self.usage.approximate_bytes -= old_bytes;
-                self.usage.evictions = self.usage.evictions.saturating_add(1);
-            }
-        }
-        self.entries.insert(key, (value, bytes));
-        self.order.push_back(key);
-        self.usage.approximate_bytes += bytes;
-        self.usage.entries = self.entries.len();
-        true
-    }
-
-    pub fn matching_usage(&self, predicate: impl Fn(&V) -> bool) -> (usize, usize) {
-        self.entries
-            .values()
-            .filter(|(value, _)| predicate(value))
-            .fold((0usize, 0usize), |(entries, bytes), (_, cost)| {
-                (entries.saturating_add(1), bytes.saturating_add(*cost))
-            })
-    }
-
-    pub fn usage(&self) -> NativeSkiaCacheUsage {
-        self.usage
-    }
-
-    pub fn enabled(&self) -> bool {
-        self.max_entries != 0 && self.max_bytes != 0
-    }
-
-    pub fn clear(&mut self) {
-        self.entries.clear();
-        self.order.clear();
-        self.usage = NativeSkiaCacheUsage::default();
-    }
 }
 
 /// Formatting is streamed directly into BLAKE3, without materializing a giant
@@ -180,17 +74,24 @@ fn bounded_debug(value: &impl Debug) -> Option<(CacheKey, usize)> {
 }
 
 #[derive(Clone, Copy)]
-struct StaticSubtreeIdentity {
+struct ContentIdentity {
     digest: CacheKey,
     debug_bytes: usize,
 }
 
-impl StaticSubtreeIdentity {
-    fn with_properties(self, properties: &impl Debug) -> Option<CacheKey> {
+impl ContentIdentity {
+    fn new(value: &impl Debug) -> Option<Self> {
+        perf_counters::record_skia_content_digest();
+        bounded_debug(value).map(|(digest, debug_bytes)| Self {
+            digest,
+            debug_bytes,
+        })
+    }
+
+    fn with_properties(self, properties: &impl Debug, punctuation: usize) -> Option<CacheKey> {
         let (properties_digest, properties_bytes) = bounded_debug(properties)?;
-        // The old Debug tuple included the node and one additional separator.
-        // Keep that exact byte limit when combining the two digests.
-        if self.debug_bytes + properties_bytes + ", ".len() > MAX_KEY_BYTES {
+        // Preserve the former Debug tuple's exact admission limit.
+        if self.debug_bytes + properties_bytes + punctuation > MAX_KEY_BYTES {
             return None;
         }
         let mut hasher = blake3::Hasher::new();
@@ -200,22 +101,37 @@ impl StaticSubtreeIdentity {
     }
 }
 
+// These pointers identify nodes *inside* one immutable tree. They are never
+// dereferenced or used as keys for retained pictures or prepared glyphs.
+type Identities<T> = RefCell<HashMap<*const T, Option<ContentIdentity>>>;
+
 #[derive(Default)]
-pub(super) struct StaticSubtreeKeys {
-    // Like CullingIndex, this map exists only while replaying the same immutable tree.
-    // The retained picture cache still uses content, so equivalent trees can share entries.
-    identities: RefCell<HashMap<*const LayerNode, Option<StaticSubtreeIdentity>>>,
+pub(super) struct ReplayKeys {
+    groups: Identities<LayerNode>,
+    glyphs: Identities<PaintOp>,
 }
 
-impl StaticSubtreeKeys {
+impl ReplayKeys {
+    fn identity<T: Debug>(map: &Identities<T>, value: &T) -> Option<ContentIdentity> {
+        const MAX_IDENTITIES: usize = 4096;
+        let mut map = map.borrow_mut();
+        if let Some(identity) = map.get(&(value as *const T)) {
+            return *identity;
+        }
+        let result = ContentIdentity::new(value);
+        if map.len() < MAX_IDENTITIES {
+            map.insert(value, result);
+        }
+        result
+    }
+
     pub(super) fn key(&self, node: &LayerNode, properties: &impl Debug) -> Option<CacheKey> {
-        let identity = *self.identities.borrow_mut().entry(node).or_insert_with(|| {
-            bounded_debug(node).map(|(digest, debug_bytes)| StaticSubtreeIdentity {
-                digest,
-                debug_bytes,
-            })
-        });
-        identity?.with_properties(properties)
+        // The properties tuple already includes both parentheses.
+        Self::identity(&self.groups, node)?.with_properties(properties, ", ".len())
+    }
+
+    pub(super) fn glyph(&self, op: &PaintOp, seed: CacheKey) -> Option<CacheKey> {
+        Self::identity(&self.glyphs, op)?.with_properties(&seed, "(, )".len())
     }
 }
 
@@ -362,27 +278,90 @@ fn decoded_resource_cost(bytes: &[u8], svg_estimate: usize) -> usize {
 
 pub(super) type CheckedReplayPreparation = Result<ReplayPreparation, TextVariantScopeError>;
 
-/// Page-wide data shared by the tile misses of one immutable replay request.
-pub(super) struct ReplayPreparation {
+struct ReplayIndex {
+    planes: ReplayPlanes,
     culling: CullingIndex,
+    replay_keys: ReplayKeys,
+    viewport: bool,
+    screen_tiles: bool,
+}
+
+/// At most the last shared page. A Weak prevents Arc::get_mut and is
+/// disconnected by Arc::make_mut. It keeps neither nodes nor resources alive.
+#[derive(Default)]
+pub(super) struct SharedReplayIndex {
+    owner: Weak<PageLayerTree>,
+    index: Option<Rc<ReplayIndex>>,
+}
+
+impl SharedReplayIndex {
+    pub(super) fn select(&mut self, page: &Arc<PageLayerTree>) {
+        if !std::ptr::eq(self.owner.as_ptr(), Arc::as_ptr(page)) {
+            self.owner = Arc::downgrade(page);
+            self.index = None;
+        }
+    }
+
+    fn prepare(
+        &mut self,
+        tree: &PageLayerTree,
+        viewport: bool,
+        screen_tiles: bool,
+    ) -> Result<Rc<ReplayIndex>, TextVariantScopeError> {
+        // Borrowed callers may supply a mutable tree or a temporary clone.
+        // Require both a live owner and the exact allocation selected above.
+        let shared = self
+            .owner
+            .upgrade()
+            .is_some_and(|p| std::ptr::eq(p.as_ref(), tree));
+        if shared {
+            if let Some(index) = &self.index {
+                if (index.viewport, index.screen_tiles) == (viewport, screen_tiles) {
+                    return Ok(Rc::clone(index));
+                }
+            }
+        }
+        validate_text_variant_scope(tree)?;
+        perf_counters::record_skia_replay_index();
+        let index = Rc::new(ReplayIndex {
+            planes: ReplayPlanes::for_tree(&tree.root),
+            culling: CullingIndex::new(&tree.root, viewport, screen_tiles),
+            replay_keys: ReplayKeys::default(),
+            viewport,
+            screen_tiles,
+        });
+        if shared {
+            self.index = Some(Rc::clone(&index));
+        }
+        Ok(index)
+    }
+}
+
+/// Per-request state shared only by the tile misses of this replay.
+pub(super) struct ReplayPreparation {
+    index: Rc<ReplayIndex>,
     text_candidates: TextCandidateCache,
-    static_subtree_keys: StaticSubtreeKeys,
     resources: Option<(CacheKey, usize)>,
     hft_outlines: super::legacy_font_outline::HftPageOutlines,
     decoded_image_cost: OnceCell<usize>,
 }
 
 impl ReplayPreparation {
+    pub(super) fn planes(&self) -> ReplayPlanes {
+        self.index.planes
+    }
+
     pub(super) fn new(
         tree: &PageLayerTree,
         viewport_culling: bool,
         screen_tile_culling: bool,
+        shared: &RefCell<SharedReplayIndex>,
     ) -> Result<Self, TextVariantScopeError> {
-        validate_text_variant_scope(tree)?;
         Ok(Self {
+            index: shared
+                .borrow_mut()
+                .prepare(tree, viewport_culling, screen_tile_culling)?,
             text_candidates: TextCandidateCache::default(),
-            culling: CullingIndex::new(&tree.root, viewport_culling, screen_tile_culling),
-            static_subtree_keys: StaticSubtreeKeys::default(),
             resources: resource_identity(&tree.resources),
             hft_outlines: Default::default(),
             decoded_image_cost: OnceCell::new(),
@@ -394,7 +373,7 @@ impl ReplayPreparation {
 pub(super) struct ReplayCacheContext<'a> {
     pub culling: &'a CullingIndex,
     pub text_candidates: &'a TextCandidateCache,
-    pub static_subtree_keys: &'a StaticSubtreeKeys,
+    pub replay_keys: &'a ReplayKeys,
     pub seed: Option<CacheKey>,
     pub page_bounds: skia_safe::Rect,
     pub page_extent: (f64, f64),
@@ -446,9 +425,9 @@ impl<'a> ReplayCacheContext<'a> {
         // Include a decoded viewport per SVG resource as well as its source bytes.
         let svg_estimate = (pixels * 4.0 * tree.resources.svg_count() as f64) as usize;
         Self {
-            culling: &preparation.culling,
+            culling: &preparation.index.culling,
             text_candidates: &preparation.text_candidates,
-            static_subtree_keys: &preparation.static_subtree_keys,
+            replay_keys: &preparation.index.replay_keys,
             seed,
             page_bounds: skia_safe::Rect::from_wh(tree.page_width as f32, tree.page_height as f32),
             page_extent: (tree.page_width, tree.page_height),
@@ -486,6 +465,10 @@ impl<'a> ReplayCacheContext<'a> {
 }
 
 fn resource_identity(resources: &ResourceArena) -> Option<(CacheKey, usize)> {
+    resources.native_skia_identity_or_init(compute_resource_identity)
+}
+
+fn compute_resource_identity(resources: &ResourceArena) -> Option<(CacheKey, usize)> {
     let metadata = debug_key(&(resources.source_image_epoch(), resources.font_resources()))?;
     let mut hasher = blake3::Hasher::new();
     hasher.update(&metadata);

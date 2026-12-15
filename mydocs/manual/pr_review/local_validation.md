@@ -864,9 +864,11 @@ env -u RHWP_FONT_PATH cargo nextest run --locked --cargo-profile release-test \
   > output/pr-review/minimal-font/macos-nextest.log 2>&1
 ~~~
 
-Native Skia와 집중 검사도 이 격리 환경에서 같은 target을 순차 재사용한다. 브라우저 검사는
-로컬 글꼴 접근을 거부한 상태에서 기본 동작을 확인하며, 외부 글꼴 공급 기능은 라이선스 확인
-fixture를 명시하는 별도의 검사로 실행한다.
+Native Skia와 집중 검사도 이 격리 환경에서 같은 target을 순차 재사용한다. 최소 글꼴
+브라우저 검사는 로컬 글꼴 접근을 거부한 상태에서 기본 동작과 대체 경로를 확인한다.
+CanvasKit의 로컬 글꼴 소비가 검토 범위에 들면 준비·선택과 실제 화면은
+[CanvasKit 글꼴 준비와 실제 화면 확인](../verification/renderer_backend_verification.md#canvaskit-글꼴-준비와-실제-화면-확인)을
+따라 별도로 검증한다.
 
 현재 계정의 프로세스 파일 sandbox를 격리 환경으로 사용할 때도 같은 검증이 필요하다.
 `~/Library/Fonts`·`/Library/Fonts`와 추가 탐색 경로, 허용 fixture 이외의 `ttfs` 및 이전 글꼴
