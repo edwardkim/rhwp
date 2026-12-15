@@ -3,8 +3,15 @@
 //! 휴먼명조 한글을 가진 여러 줄 문단)을 저장 줄 대신 다시 나눈다. 다시 나누는 줄은 글자
 //! 겹침 컨트롤 한 칸의 전진도 계상한다.
 //!
-//! 주석 갱신: 2026-12-15 08:18 KST. 직전 변경 2026-12-14 04:50:50 KST,
-//! a3492be98398b798b0c6957a572efef4b96e6d18.
+//! 주석 갱신: 2026-12-15 09:23 KST. 직전 변경 2026-12-15 08:19:13 KST,
+//! baacd7e6656282ac71ead7ddf8cdb20440ac28fd.
+//! 한/글 2024 저장본은 해당 전진을 이미 반영하므로 저장 줄의 공백 배치를 보존한다.
+//! 저장 버전 판정 추가 전(2026-12-15, 96 DPI, 2px raw 실루엣, 각 64쪽)의 8쪽/전쪽 최저
+//! sample16-hwpx Native 99.68%/99.68%, WASM 99.68%/99.68%.
+//! sample16-hwp2024 Native 99.68%/99.68%, WASM 99.68%/99.68%.
+//! 독립 기준은 각각 `pdf/hwp3-sample16-hwp5-hwpx-2024.pdf`,
+//! `pdf/hwp3-sample16-hwp5-2024-hwp-2024.pdf`. 보완 전후의 쪽별 수치는
+//! `mydocs/pr/assets/pr10197-recheck/maintainer/`에 기록한다.
 //! TrueType 명시 조건의 보완 전 측정(2026-12-15, 아래와 같은 96 DPI 전쪽 검사)은
 //! 5쪽 Native 95.73%, WASM 95.71%, 14쪽과 전쪽 최저는 각각 91.90%, 92.03%.
 //! 근거: `mydocs/pr/pr_10197_review.md` 및 `mydocs/pr/assets/pr10197-recheck/`.
@@ -219,4 +226,27 @@ fn rewrapped_line_counts_the_char_overlap_cell() {
         line.text(),
         next.text()
     );
+}
+
+/// 2024에서 저장한 줄은 이미 현재 프로그램의 전진을 반영했다.
+/// 두 형식 모두 다섯 공백 중 두 개가 앞줄, 세 개가 ‘포함’ 앞에 남는다.
+#[test]
+fn hancom2024_keeps_its_own_bold_human_myeongjo_line_break() {
+    for name in ["hwp3-sample16-hwp5.hwpx", "hwp3-sample16-hwp5-2024.hwp"] {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("samples")
+            .join(name);
+        let mut doc = DocumentCore::from_bytes(&std::fs::read(path).unwrap()).unwrap();
+        doc.set_hangul2024_compat(true);
+        let environment = rhwp::renderer::font_environment::FontEnvironment::from_json(
+            r#"{"id":"human-ttf","trueTypeFaces":["휴먼명조"],"substitutions":{},"preserveSourceMetrics":true}"#,
+        )
+        .unwrap();
+        doc.set_font_environment(Some(environment)).unwrap();
+        let (line, next) = line_and_next(&doc, 7, "제안서는아래의목차에따라");
+        let text = |line: &Line| line.glyphs.iter().map(|(ch, _)| *ch).collect::<String>();
+        assert_eq!(doc.document().provenance.hancom_save_major, Some(13));
+        assert!(text(&line).ends_with("을  "), "{name}");
+        assert!(text(&next).starts_with("   포함"), "{name}");
+    }
 }

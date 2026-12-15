@@ -878,16 +878,12 @@ pub(crate) fn stored_rows_are_stale_with_storage<S: crate::storage::Storage>(
         // 나눈 것이라, 한/글 2024 는 그 문단을 새 전진으로 다시 나눈다 — 신구대비표
         // (한/글 7.5 저장) 1쪽 `제1조(목적) … 「조달사업에 관한 법률 / 시행령」…` 저장 줄을
         // 한/글 2024 Print 는 `… 법률 / 시행령」제9조의3 …` 대신 글자 단위로 당겨 채운다.
-        // 한 줄 문단은 다시 나눠도 같은 줄이라 대상이 아니다. 굵은 휴먼명조(HFT 선언)도
-        // 저장 당시와 전진이 달라 같은 이유로 다시 나눈다(`stored_rows_hold_retracked_bold`).
+        // 굵은 휴먼명조도 이전 제품에서 저장한 줄만 전진이 달라질 수 있다.
+        // 2024에서 저장한 줄은 새 전진을 이미 반영하므로 줄 경계의 공백을 보존한다.
         if styles.stored_rows_before_hancom_2024
             && composed.lines.len() >= 2
-            && stored_rows_hold_resupplied_glyph(composed, styles, storage)?
-        {
-            return Ok(true);
-        }
-        if composed.lines.len() >= 2
-            && stored_rows_hold_retracked_bold(composed, styles, storage)?
+            && (stored_rows_hold_resupplied_glyph(composed, styles, storage)?
+                || stored_rows_hold_retracked_bold(composed, styles, storage)?)
         {
             return Ok(true);
         }
