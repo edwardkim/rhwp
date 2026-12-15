@@ -1,0 +1,7 @@
+document	renderer	measured_repeat_px	image_sha256
+qr-static-2020	Hancom Print	2.399	54ed4bc34b1b6e01d134eaede51bf016cb930cf46ab01a632b4a7df0c0bde961
+qr-static-2020	native	2.400	1905af3678b6343aa324f3e73e251baddfd59f04a6918d7a2127a245e9b67b7d
+qr-static-2020	wasm	2.400	762c7f90cae8ee9ce28319ebafee400ee447a252e5c147b10150b5a75695ced5
+qr-mixed-2020	Hancom Print	2.399	54ed4bc34b1b6e01d134eaede51bf016cb930cf46ab01a632b4a7df0c0bde961
+qr-mixed-2020	native	2.400	76594914c64a61be0a4de8dd0003c02bcc1b86529d78b0c1aeab1cc4357d4d9f
+qr-mixed-2020	wasm	2.400	316005c7261f1f0262b6512ad6beb8fc102fb04fa0992ec966aeb68be7646c6c
