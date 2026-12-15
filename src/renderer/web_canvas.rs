@@ -3062,12 +3062,12 @@ impl Renderer for WebCanvasRenderer {
                         .source_glyph(cluster_str, style)
                         .map(|ch| ch.to_string());
                     let glyph_text = source_glyph.as_deref().unwrap_or(cluster_str);
+                    let supplied = super::measured_glyph_supplier::canvas_paint(style, glyph_text);
+                    let paint_style = supplied.as_ref().map_or(style, |(paint, _)| paint);
                     if source_glyph.is_none() && super::contains_old_hangul_jamo(glyph_text) {
                         self.ctx.set_font(old_hangul_font);
-                    } else if let Some(descriptor) =
-                        super::measured_glyph_supplier::canvas_descriptor(style, glyph_text)
-                    {
-                        self.ctx.set_font(&descriptor);
+                    } else if let Some((_, descriptor)) = &supplied {
+                        self.ctx.set_font(descriptor);
                     } else {
                         self.ctx.set_font(font);
                     }
@@ -3079,7 +3079,7 @@ impl Renderer for WebCanvasRenderer {
                     // 측정의 source face/전진을 확인한 뒤 glyph의 잉크 합성만 결정한다.
                     let synthetic_italic = !(source_glyph.is_none()
                         && super::contains_old_hangul_jamo(glyph_text))
-                        && self.prepare_italic_font(glyph_text, style, font_size);
+                        && self.prepare_italic_font(glyph_text, paint_style, font_size);
                     // XML/HTML 무효 제어문자 건너뜀 (SVG의 escape_xml과 동일)
                     if cluster_str
                         .starts_with(|c: char| c < '\u{0020}' && !matches!(c, '\t' | '\n' | '\r'))
@@ -3161,7 +3161,7 @@ impl Renderer for WebCanvasRenderer {
                                 cluster_str,
                                 char_x,
                                 y,
-                                style,
+                                paint_style,
                                 font_size,
                                 self.print_stroke_adjustment,
                             );
@@ -3206,7 +3206,7 @@ impl Renderer for WebCanvasRenderer {
                         self.ctx.scale(scale, 1.0).unwrap_or(());
                         self.apply_synthetic_italic(synthetic_italic);
                         let painted = stroke_space.as_ref().is_some_and(|space| {
-                            self.draw_faux_bold_outline(cluster_str, style, font_size, space)
+                            self.draw_faux_bold_outline(cluster_str, paint_style, font_size, space)
                         });
                         if !painted {
                             Self::fill_positioned_text(
@@ -3214,7 +3214,7 @@ impl Renderer for WebCanvasRenderer {
                                 cluster_str,
                                 0.0,
                                 0.0,
-                                style,
+                                paint_style,
                                 font_size,
                                 self.print_stroke_adjustment,
                             );
@@ -3288,9 +3288,14 @@ impl Renderer for WebCanvasRenderer {
                             self.ctx.set_font(descriptor);
                         }
                         let painted = missing_font.is_none()
-                            && (self.draw_hft_outline(glyph_text, style, font_size)
+                            && (self.draw_hft_outline(glyph_text, paint_style, font_size)
                                 || stroke_space.as_ref().is_some_and(|space| {
-                                    self.draw_faux_bold_outline(glyph_text, style, font_size, space)
+                                    self.draw_faux_bold_outline(
+                                        glyph_text,
+                                        paint_style,
+                                        font_size,
+                                        space,
+                                    )
                                 }));
                         if !painted {
                             Self::fill_positioned_text(
@@ -3298,7 +3303,7 @@ impl Renderer for WebCanvasRenderer {
                                 glyph_text,
                                 0.0,
                                 0.0,
-                                style,
+                                paint_style,
                                 font_size,
                                 self.print_stroke_adjustment,
                             );
@@ -4147,12 +4152,12 @@ impl WebCanvasRenderer {
                 }
                 let source_glyph = self.source_glyph(cs, style).map(|ch| ch.to_string());
                 let glyph_text = source_glyph.as_deref().unwrap_or(cs);
+                let supplied = super::measured_glyph_supplier::canvas_paint(style, glyph_text);
+                let paint_style = supplied.as_ref().map_or(style, |(paint, _)| paint);
                 if source_glyph.is_none() && super::contains_old_hangul_jamo(glyph_text) {
                     ctx.set_font(old_hangul_font);
-                } else if let Some(descriptor) =
-                    super::measured_glyph_supplier::canvas_descriptor(style, glyph_text)
-                {
-                    ctx.set_font(&descriptor);
+                } else if let Some((_, descriptor)) = &supplied {
+                    ctx.set_font(descriptor);
                 } else {
                     ctx.set_font(font);
                 }
@@ -4163,7 +4168,7 @@ impl WebCanvasRenderer {
                 }
                 let synthetic_italic = !(source_glyph.is_none()
                     && super::contains_old_hangul_jamo(glyph_text))
-                    && self.prepare_italic_font(glyph_text, style, font_size);
+                    && self.prepare_italic_font(glyph_text, paint_style, font_size);
                 if cs.starts_with(|c: char| c < '\u{0020}' && !matches!(c, '\t' | '\n' | '\r')) {
                     continue;
                 }
@@ -4222,11 +4227,15 @@ impl WebCanvasRenderer {
                     && style.shadow_type == 2
                     && style.continuous_shadow.is_some()
                     && !paint_stroke
-                    && self.draw_hft_outline(glyph_text, style, font_size);
+                    && self.draw_hft_outline(glyph_text, paint_style, font_size);
                 let outlined = continuous_outline
                     || stroke_space.as_ref().is_some_and(|space| {
                         self.draw_faux_bold_outline_with_color(
-                            glyph_text, style, font_size, space, fill_color,
+                            glyph_text,
+                            paint_style,
+                            font_size,
+                            space,
+                            fill_color,
                         )
                     });
                 if !outlined {

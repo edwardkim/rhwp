@@ -5359,6 +5359,12 @@ mod tests {
                     Some("HCR Batang"),
                     "{glyph} bold={bold}"
                 );
+                let (paint, css) = measured_glyph_supplier::canvas_paint(&hancom, glyph).unwrap();
+                assert_eq!(paint.font_family, "HCR Batang");
+                assert!(css.contains("HCR Batang"));
+                assert_eq!(paint.bold, bold);
+                assert_eq!(faux_bold_stroke_width(&paint, 12.0), None);
+                assert_eq!(hancom.font_family, "한컴바탕,Haansoft Batang");
             }
         }
         assert_eq!(measured_glyph_supplier::family(&hancom, "【별"), None);
