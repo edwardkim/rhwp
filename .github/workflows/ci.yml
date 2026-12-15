@@ -2061,12 +2061,13 @@ jobs:
           browser_path=$(npx @puppeteer/browsers install chromium@1660786 --path .cache/puppeteer --format '{{path}}' | tail -n 1)
           echo "path=$(realpath "$browser_path")" >> "$GITHUB_OUTPUT"
 
+      # #9911 Canvas가 필요한 경우에만 같은 Vite에서 실행 취소·반응형 검사도 함께 실행한다.
       - name: Run frontend Canvas gates
         if: ${{ needs.preflight.outputs.frontend_canvas_required == 'true' }}
         env:
-          CHROME_PATH: ${{ steps.frontend-canvas-chromium.outputs.path }}
+          CANVAS_CHROME_PATH: ${{ steps.frontend-canvas-chromium.outputs.path }}
           RHWP_WASM_BUILD_MANIFEST: ${{ github.workspace }}/output/frontend-canvas-build/build.json
-        run: node scripts/frontend-canvas-gates.mjs
+        run: node scripts/frontend-canvas-gates.mjs --with-studio
 
       - name: Upload frontend Canvas evidence
         if: ${{ always() && needs.preflight.outputs.frontend_canvas_required == 'true' }}
@@ -2085,12 +2086,14 @@ jobs:
       # [#5959] 스냅샷 예산 축출 회귀 게이트(#5769) — 실 wasm 과 실 브라우저를
       # 구동해야 하므로 스텁 wasm 을 쓰는 unit 모드가 아닌 package 모드에서만 단다.
       - name: Run undo depth measurement gate (#5769)
+        if: ${{ needs.preflight.outputs.frontend_canvas_required != 'true' }}
         working-directory: rhwp-studio
         env:
           VITE_PORT: '7700'
         run: npm run e2e:undo-depth
 
       - name: Run Studio responsive toolbar gate (#6118, #6138)
+        if: ${{ needs.preflight.outputs.frontend_canvas_required != 'true' }}
         # CI wiring: rhwp-studio/e2e/responsive.test.mjs via npm e2e:responsive.
         working-directory: rhwp-studio
         env:
