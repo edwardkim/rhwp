@@ -27,6 +27,7 @@ mod metafile_print;
 mod pdf_fonts;
 mod prepared_page;
 mod print_image_sampling;
+mod raster_encode;
 mod rectangle_fill;
 mod region_plan;
 mod renderer;

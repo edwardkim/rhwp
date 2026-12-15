@@ -1,7 +1,7 @@
 use super::region_plan::SkiaRegionPlan;
 use skia_safe::{
-    paint, png_encoder, surfaces, Canvas, Color, Font, FontMgr, FontStyle, Matrix, Paint,
-    PathBuilder, PathEffect, Picture, PictureRecorder, RRect, Rect, Shaper, Typeface,
+    paint, surfaces, Canvas, Color, Font, FontMgr, FontStyle, Matrix, Paint, PathBuilder,
+    PathEffect, Picture, PictureRecorder, RRect, Rect, Shaper, Typeface,
 };
 use std::cell::{OnceCell, RefCell};
 use std::collections::{BTreeSet, HashMap, HashSet};
@@ -760,7 +760,7 @@ impl SkiaLayerRenderer {
         let (pixels, mut diagnostics) =
             self.render_pixels_with_target_width(tree, options, None)?;
         let encode_start = Instant::now();
-        let mut output = Self::encode_pixels_png(&pixels)?;
+        let mut output = super::raster_encode::encode(&pixels, options.format)?;
         diagnostics.raster_encode_time_ns = diagnostics
             .raster_encode_time_ns
             .saturating_add(encode_start.elapsed().as_nanos().min(u128::from(u64::MAX)) as u64);
@@ -836,9 +836,12 @@ impl SkiaLayerRenderer {
                 return Err(HwpError::RenderError(format!("invalid raster dpi: {dpi}")));
             }
         }
-        if options.format != RasterOutputFormat::Png {
+        if matches!(
+            options.format,
+            RasterOutputFormat::PngWithCompression { level: 10.. }
+        ) {
             return Err(HwpError::RenderError(
-                "Skia raster renderer currently supports PNG output".to_string(),
+                "PNG compression level must be in 0..=9".to_string(),
             ));
         }
         if !options.scale.is_finite()
@@ -1043,39 +1046,7 @@ impl SkiaLayerRenderer {
 
     /// 공통 픽셀 결과에서 PNG를 인코딩한다. 기존 alpha·배경·압축 정책을 유지한다.
     pub fn encode_pixels_png(pixels: &RasterPixels) -> LayerRenderResult<RasterRenderOutput> {
-        pixels.validate()?;
-        let info = skia_safe::ImageInfo::new(
-            (pixels.width, pixels.height),
-            skia_safe::ColorType::RGBA8888,
-            skia_safe::AlphaType::Premul,
-            None,
-        );
-        let image = skia_safe::images::raster_from_data(
-            &info,
-            skia_safe::Data::new_copy(&pixels.bytes),
-            pixels.stride,
-        )
-        .ok_or_else(|| HwpError::RenderError("Skia RGBA image creation failed".into()))?;
-        let mut png_options = png_encoder::Options::default();
-        // PNG is lossless at every zlib level. Level 1 avoids spending most of
-        // native export time on compression while preserving decoded pixels.
-        png_options.z_lib_level = 1;
-        let data = png_encoder::encode_image(
-            None::<&mut skia_safe::gpu::DirectContext>,
-            &image,
-            &png_options,
-        )
-        .ok_or_else(|| HwpError::RenderError("Skia PNG 인코딩 실패".to_string()))?;
-        let bytes = data.as_bytes().to_vec();
-        Ok(RasterRenderOutput {
-            bytes,
-            format: RasterOutputFormat::Png,
-            width: pixels.width,
-            height: pixels.height,
-            dpi: pixels.dpi,
-            color_space: pixels.color_space,
-            diagnostics: LayerRenderDiagnostics::default(),
-        })
+        super::raster_encode::encode(pixels, RasterOutputFormat::Png)
     }
 
     /// Replay a page into an existing Skia canvas.
