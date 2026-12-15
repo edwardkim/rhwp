@@ -226,14 +226,15 @@ impl DocumentCore {
         section_index: usize,
         insert_before: usize,
         inserted: Range<usize>,
-        staged: Vec<Paragraph>,
+        mut staged: Vec<Paragraph>,
         inherited: Vec<TableTextReflowKey>,
     ) {
-        let mut staged = staged;
-        let mut notes = false;
+        let mut has_footnotes = false;
+        let mut has_endnotes = false;
         let _ = crate::model::identity::walk::walk(&mut staged, |node| {
             if let crate::model::identity::walk::Node::Control(control) = node {
-                notes |= matches!(**control, Control::Footnote(_) | Control::Endnote(_));
+                has_footnotes |= matches!(**control, Control::Footnote(_));
+                has_endnotes |= matches!(**control, Control::Endnote(_));
             }
             Ok(())
         });
@@ -266,13 +267,14 @@ impl DocumentCore {
             self.dpi,
             hwp3_layout,
         );
-        self.recompose_section(section_index);
-        self.paginate_if_needed();
-        // 함께 옮긴 각주·미주는 붙이기처럼 문서 차례로 번호만 다시 매긴다.
-        if notes {
-            self.renumber_footnotes_in_section(section_index);
+        // 대상 문서의 구역별 시작 번호와 이어 세기 규칙을 적용한다.
+        if has_endnotes {
             self.refresh_endnote_numbers(section_index);
-            self.recompose_section(section_index);
+        }
+        self.recompose_section(section_index);
+        if has_footnotes {
+            self.refresh_footnote_numbers(section_index);
+        } else {
             self.paginate_if_needed();
         }
         self.event_log.push(DocumentEvent::ContentPasted {
