@@ -4065,6 +4065,7 @@ impl LayoutEngine {
                             .zip(nested_row_count)
                             .is_some_and(|((_, end), rows)| end < rows);
 
+                    let picture_slots = std::cell::OnceCell::new();
                     for (ctrl_idx, ctrl) in source_controls.iter().enumerate() {
                         match ctrl {
                             Control::Picture(pic) => {
@@ -4205,18 +4206,18 @@ impl LayoutEngine {
                                                 width: clamped_w,
                                                 height: clamped_h,
                                             };
-                                            self.layout_picture(
+                                            self.layout_cell_inline_picture(
                                                 tree,
                                                 &mut cell_node,
                                                 pic,
                                                 &pic_area,
                                                 bin_data_content,
-                                                Alignment::Left,
-                                                Some(section_index),
-                                                Some(cell_context.parent_para_index),
-                                                Some(ctrl_idx),
+                                                section_index,
+                                                ctrl_idx,
                                                 Some(&cell_context),
                                                 styles,
+                                                &cell.paragraphs[cp_idx],
+                                                &picture_slots,
                                             );
                                             if split_cell_tac_flow {
                                                 wrapped_tac_flow_bottom = Some(
@@ -4306,18 +4307,18 @@ impl LayoutEngine {
                                             height: clamped_h,
                                         };
                                         // [Task #1151 v4] 셀 안 inline picture (partial 표 path).
-                                        self.layout_picture(
+                                        self.layout_cell_inline_picture(
                                             tree,
                                             &mut cell_node,
                                             pic,
                                             &pic_area,
                                             bin_data_content,
-                                            Alignment::Left,
-                                            Some(section_index),
-                                            Some(cell_context.parent_para_index),
-                                            Some(ctrl_idx),
+                                            section_index,
+                                            ctrl_idx,
                                             Some(&cell_context),
                                             styles,
+                                            &cell.paragraphs[cp_idx],
+                                            &picture_slots,
                                         );
                                         if split_cell_tac_flow || wrapped_to_next_line {
                                             wrapped_tac_flow_bottom = Some(
