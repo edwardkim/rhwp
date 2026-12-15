@@ -109,6 +109,9 @@ pub struct LayerRenderDiagnostics {
     /// skipped root counts once; descendants are not visited or counted.
     pub layer_nodes_culled: usize,
     pub paint_ops_replayed: usize,
+    /// Requested gradients that could not produce a shader during actual replay.
+    /// Counts the attempt even if the shape has no usable fallback colour.
+    pub gradient_fallbacks: usize,
     pub tile_fallback_cap_hits: usize,
     /// Complete high-zoom SVG pictures drawn during this replay.
     pub svg_vector_replays: usize,
