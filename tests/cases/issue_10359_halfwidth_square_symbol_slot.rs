@@ -1,6 +1,11 @@
 //! 관계형 — [#10359] 반각 사각형 `￭`(U+FFED)는 기호 슬롯 글자이고, 원본 칸 1em 은 2024 조판 세대의 기호 슬롯 한양신명조에서만 쓴다.
-//! 주석 갱신 MEASURE_STAMP.
-//! MEASURE_BODY
+//! 주석 갱신 2026-12-16 04:19 KST(Asia/Seoul).
+//! 측정 2026-12-16, `scripts/visual_sweep.py --silhouette-only` 의 silhouette_raw_match_percent(색상 경계 보정 전 2px
+//! 내용 실루엣), 96dpi. Native 는 release-test `rhwp`, fresh WASM 은 `scripts/wasm-pack-locked.sh` 의 web 패키지
+//! (통합 스택 head `4a2a4d99f5` 소스, 이 시험 파일만 다른 최종 head 와 바이너리 SHA-256 동일).
+//! #9217 표본 10·14쪽: Native 100.00·100.00, fresh WASM 100.00·100.00. 전쪽 14쪽(PDF 14쪽) Native 최저 97.73·WASM 최저 97.86(7쪽, 글꼴 예외).
+//! 1191000 123쪽: Native 100.00, fresh WASM 100.00. 1191000 전쪽 391쪽(PDF 391쪽): Native 최저 96.67(293쪽)·fresh WASM 최저 96.68(293쪽), 98% 미만은 293·344쪽(글꼴 예외).
+//! 증거: `mydocs/pr/assets/issue_10345/`(전쪽 TSV).
 //!
 //! 근거(독립 한컴 Print, 같은 문서를 엔진별로 출력):
 //! - `samples/issue9217/research-task-order-toc-shadow.hwp`(한컴 2010 저장, `￭` 둘레 한글 슬롯
