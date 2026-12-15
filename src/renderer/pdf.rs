@@ -64,6 +64,9 @@ pub struct DirectPdfExportOptions {
     pub font_paths: Vec<std::path::PathBuf>,
     /// Raster resolution for effects that the PDF canvas cannot record as vectors.
     pub raster_dpi: f32,
+    /// Try vector paths for the checked static SVG subset. Other SVGs keep
+    /// the raster_dpi fallback and its strict resource checks.
+    pub vector_svg: bool,
     /// Optional deterministic document metadata. Dates are intentionally omitted.
     pub title: Option<String>,
     pub author: Option<String>,
@@ -77,6 +80,7 @@ impl Default for DirectPdfExportOptions {
         Self {
             font_paths: Vec::new(),
             raster_dpi: 144.0,
+            vector_svg: false,
             title: None,
             author: None,
             subject: None,
@@ -2974,7 +2978,9 @@ pub(crate) fn write_layer_trees_pdf_with_annotations(
     };
     let (page_destinations, destination_names) =
         super::hyperlinks::exported_destinations(destinations, 0..layer_trees.len());
-    let renderer = create_renderer().for_pdf();
+    let renderer = create_renderer()
+        .for_pdf()
+        .with_pdf_vector_svg(options.vector_svg);
     {
         let mut document = skia_safe::pdf::new_document(output, Some(&metadata));
         for (page_index, ((tree, &(width, height)), links)) in layer_trees
