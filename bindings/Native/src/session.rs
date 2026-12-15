@@ -447,6 +447,7 @@ enum HostRequest {
     },
     WorkerPoll {
         worker: u64,
+        progress_request_id: Option<NativeRequestId>,
         wait_ms: Option<u64>,
     },
     WorkerCancel {
@@ -583,12 +584,15 @@ pub unsafe extern "C" fn rhwp_native_host_request(
                     bytes: data.to_vec(),
                 })))
             }),
-            HostRequest::WorkerPoll { worker, wait_ms } => HOST.with(|host| {
+            HostRequest::WorkerPoll { worker, wait_ms, progress_request_id } => HOST.with(|host| {
                 let mut host=host.borrow_mut();
                 let runtime=host.workers.get_mut(&worker).ok_or_else(invalid_handle)?;
+                // Receipt releases the in-flight entry. Hold one observer across the poll.
+                let observer = progress_request_id.and_then(|id| runtime.export_progress(id));
                 let wait = Duration::from_millis(wait_ms.unwrap_or(0).min(MAX_WORKER_POLL_WAIT_MS));
-                match runtime.recv_timeout_with_open_timings(wait) {
-                    Ok(None) => Ok(json!({"ok":true,"completion":null})),
+                let mut failed = false;
+                let completion = match runtime.recv_timeout_with_open_timings(wait) {
+                    Ok(None) => Value::Null,
                     Ok(Some((completion, open_timings))) => {
                         let mut output=match completion.result {
                             Ok(output) => worker_output(&mut host,worker,output),
@@ -605,14 +609,24 @@ pub unsafe extern "C" fn rhwp_native_host_request(
                                 response
                             },
                         };
+                        failed = progress_request_id == Some(completion.request_id)
+                            && !matches!(output.get("kind").and_then(Value::as_str), Some("preparedSave" | "exportedPdf"));
                         output["requestId"]=json!(completion.request_id);
                         if let Some(timings) = open_timings {
                             output["openTimingsUs"] = json!(timings);
                         }
-                        Ok(json!({"ok":true,"completion":output}))
+                        output
                     }
-                    Err(error) => Ok(json!({"ok":false,"code":error.code(),"error":error.to_string()})),
+                    Err(error) => return Ok(json!({"ok":false,"code":error.code(),"error":error.to_string()})),
+                };
+                let mut envelope = json!({"ok":true,"completion":completion});
+                if let Some(id) = progress_request_id {
+                    envelope["progress"] = observer.filter(|_| !failed).and_then(|observer| {
+                        let (completed,total) = observer.units()?;
+                        Some(json!({"requestId":id,"completedSteps":completed,"totalSteps":total}))
+                    }).unwrap_or(Value::Null);
                 }
+                Ok(envelope)
             }),
             HostRequest::WorkerCancel { worker,request_id } => HOST.with(|host| {
                 let host=host.borrow();
@@ -1082,6 +1096,7 @@ pub extern "C" fn rhwp_session_capabilities() -> *mut c_char {
         capabilities["tableObjectProperties"] = true.into();
         capabilities["pageSetup"] = true.into();
         capabilities["workerClearCaches"] = true.into();
+        capabilities["workerBackgroundSave"] = true.into();
         capabilities["workerOpenViewport"] = true.into();
         capabilities["pageSizes"] = true.into();
         capabilities["maxPageSizes"] = rhwp_core::native_host::MAX_PAGE_SIZES.into();

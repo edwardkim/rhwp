@@ -2,6 +2,10 @@
 
 use super::*;
 
+#[path = "background.rs"]
+mod background;
+pub(super) use background::WorkerEvent;
+
 enum DocumentOwner {
     Viewer(Box<NativeDocumentSession>),
     Editor(Box<NativeEditor>),
@@ -809,20 +813,19 @@ fn execute(
             doc.check(target)?;
             doc.editor()?.redo(target.revision).map(O::Edited)
         }
+        C::PrepareSaveBackground { .. } => Err(invalid("missing background export state")),
         C::PrepareSave { target, format } => {
             let doc = document(owner)?;
             doc.check(target)?;
             doc.finish_layout();
             let prepared = match &mut doc.owner {
-                DocumentOwner::Viewer(session) => session.prepare_save(format),
-                DocumentOwner::Editor(editor) => editor.prepare_save(format),
+                DocumentOwner::Viewer(session) => {
+                    session.prepare_save_bounded(format, MAX_DOCUMENT_BYTES)
+                }
+                DocumentOwner::Editor(editor) => {
+                    editor.prepare_save_bounded(format, MAX_DOCUMENT_BYTES)
+                }
             }?;
-            if prepared.bytes().len() > MAX_DOCUMENT_BYTES {
-                let _ = doc.cancel_save(prepared.token());
-                return Err(NativeHostError::LimitExceeded(
-                    "runtime save exceeds its reserved byte limit".into(),
-                ));
-            }
             Ok(O::PreparedSave {
                 document_id: doc.id,
                 prepared: NativeRuntimePreparedSave::from_prepared(prepared),
@@ -920,11 +923,11 @@ fn discard_prepared(
 // The owner is also the idle scheduler. Check the FIFO before every batch;
 // never reserve a request or publish a completion for background progress.
 fn next_request(
-    requests: &Receiver<Request>,
+    requests: &Receiver<WorkerEvent>,
     owner: &mut Option<OwnedDocument>,
     shared: &Shared,
     mut yield_to_viewport: bool,
-) -> Option<Request> {
+) -> Option<WorkerEvent> {
     while shared.lifecycle.load(Ordering::Acquire) == RUNNING {
         let Some(doc) = owner.as_mut().filter(|doc| doc.session().layout_pending()) else {
             return requests.recv().ok();
@@ -956,17 +959,28 @@ fn next_request(
 
 // Return false only for an impossible full completion queue. Disconnect/close
 // is normal; neither path blocks or leaks an undisclosed save checkpoint.
-pub(super) fn worker_loop(
-    requests: Receiver<Request>,
+pub(super) fn worker_loop<'scope, 'env: 'scope>(
+    requests: Receiver<WorkerEvent>,
     results: SyncSender<NativeRuntimeTimedCompletion>,
-    shared: &Shared,
+    shared: &'env Shared,
+    scope: &'scope thread::Scope<'scope, 'env>,
 ) -> bool {
+    let mut pending = None;
     let mut owner = None; // All !Send document/renderer state is born here.
     let mut yield_to_viewport = false;
-    while let Some(request) = next_request(&requests, &mut owner, shared, yield_to_viewport) {
+    while let Some(event) = next_request(&requests, &mut owner, shared, yield_to_viewport) {
         if shared.lifecycle.load(Ordering::Acquire) != RUNNING {
             break;
         }
+        let (request, finished) = match event {
+            WorkerEvent::Command(request) => (request, None),
+            WorkerEvent::Finished(output) => {
+                let Some(request) = pending.take() else {
+                    return false;
+                };
+                (request, Some(output))
+            }
+        };
         let render = request.command.is_render();
         yield_to_viewport = matches!(
             &request.command,
@@ -981,8 +995,19 @@ pub(super) fn worker_loop(
                 | NativeRuntimeCommand::TableCellAppearance { .. }
         );
         let mut open_timings = None;
-        let mut result = if !request.phase.try_claim() {
+        let mut result = if let Some(output) = finished {
+            background::publish(&mut owner, &request, *output).map_err(NativeRuntimeFailure::from)
+        } else if !request.phase.try_claim() {
             Ok(NativeRuntimeOutput::Cancelled)
+        } else if let Some(progress) = &request.progress {
+            let started = background::start(scope, shared, &mut owner, &request, progress.clone());
+            if let Err(error) = started {
+                Err(error.into())
+            } else {
+                shared.set_current(owner.as_ref().map(OwnedDocument::stamp));
+                pending = Some(request);
+                continue;
+            }
         } else if render && shared.superseded(request.id) {
             Ok(NativeRuntimeOutput::Skipped(
                 NativeRuntimeSkipReason::SupersededRender,
