@@ -127,18 +127,12 @@ pub(super) fn gradient_paint(
             shaders::sweep_gradient((cx as f32, cy as f32), (0.0, 360.0), &specification, None)
         }
         (2, _) => {
-            // 원형은 SVG·Canvas와 같은 물리 원을 소비한다. 원뿔/사각의
-            // 기존 원형 근사는 이번에 확인한 원형 계약으로 바꾸지 않는다.
+            // 원형은 SVG·Canvas와 같은 물리 원을 소비한다.
             let (cx, cy, radius) = crate::renderer::gradient_geometry::radial_circle(
                 (bounds.x, bounds.y, bounds.width, bounds.height),
                 gradient.center_x,
                 gradient.center_y,
             )?;
-            let radius = if gradient.gradient_type == 2 {
-                radius
-            } else {
-                bounds.width.max(bounds.height) / 2.0
-            };
             shaders::radial_gradient(
                 ((cx as f32, cy as f32), radius as f32),
                 &specification,

@@ -139,7 +139,7 @@ Native의 `gradient_paint`가 만드는 Skia radial shader를 PDF canvas에 그�
 잘못된 중심은 `InvalidRadialGradientCenter`, 잘못된 원은
 `InvalidRadialGradientCircle`로 보고한다. f32에서 사라지는 색상 구간은
 `InvalidExpandedGradientStops`로 거부한다. 좌표·stop·opacity를 clamp해서 admission을
-통과시키지 않는다. Pattern fill과 shadow도 기존과 같이 거부한다.
+통과시키지 않는다. 그라디언트와 무늬의 혼합 및 그림자는 계속 거부한다. 단독 해치는 별도 조건을 사용한다.
 
 `direct_pdf_radial_gradient_contract`는 PDF의 radial shading·동심 원·이미지 부재,
 중심·가로세로비·hard stop·최대 색상 수·잘못된 입력·clip·opacity를 검사한다.
@@ -150,7 +150,9 @@ clip 밖의 투명도와 clip 안의 alpha로 대조한다. 이 합성 계약을
 ## Type 3 원뿔형 그라디언트
 
 Direct PDF는 [한컴 2020 Print에서 실측한 범위](../../tests/fixtures/gradient/conical-print-measurement.md)의
-`0°`·두 색·`step=50`·`stepCenter=50` 원뿔형 그라디언트를 허용한다.
+`0°` 및 [회전 대조](../../tests/fixtures/gradient/conical-center-angle90-diagnostic.hwpx)의
+`90°` 원뿔형 그라디언트를 허용한다. 두 경우 모두 두 색, `step=50`,
+`stepCenter=50` 계약을 사용한다.
 Native replay와 동일한 `gradient_geometry::conical_center`로 50단계의 색과 stop을
 확인한다. Skia는 같은 방향별 색을 PDF의 함수 기반 셰이딩으로 기록한다.
 Type 4 상수는 소수 네 자리로 기록되므로 각 RGB 채널을 원래 8비트 값에 해당하는

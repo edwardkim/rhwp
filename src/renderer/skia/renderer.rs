@@ -38,7 +38,7 @@ use super::cache::{
 };
 use super::diagnostics::ReplayDiagnostics;
 use super::equation_conv::{render_equation, EquationFonts};
-use super::fill_shader::shape_fill;
+use super::fill_shader::ShapeFill;
 use super::font_catalog::TypefaceCatalog;
 #[path = "declared_font_fallbacks.rs"]
 mod declared_font_fallbacks;
@@ -2010,6 +2010,11 @@ impl SkiaLayerRenderer {
                         ]));
                         guard
                     });
+                    let shape_fill = ShapeFill {
+                        antialias,
+                        direct_pdf: self.pdf_fonts.is_some(),
+                        diagnostics: cache_context.diagnostics,
+                    };
                     match op {
                         PaintOp::PageBackground { bbox, background } => {
                             let rect = Rect::from_xywh(
@@ -2018,15 +2023,13 @@ impl SkiaLayerRenderer {
                                 bbox.width as f32,
                                 bbox.height as f32,
                             );
-                            if let Some(paint) = shape_fill(
+                            if let Some(paint) = shape_fill.paint(
                                 bbox,
                                 &ShapeStyle {
                                     fill_color: background.background_color,
                                     ..Default::default()
                                 },
                                 background.gradient.as_deref(),
-                                antialias,
-                                self.pdf_fonts.is_some(),
                             ) {
                                 canvas.draw_rect(rect, &paint);
                             }
@@ -2313,13 +2316,7 @@ impl SkiaLayerRenderer {
                             let fill = if filled_square {
                                 None
                             } else {
-                                shape_fill(
-                                    bbox,
-                                    &rect.style,
-                                    rect.gradient.as_deref(),
-                                    antialias,
-                                    self.pdf_fonts.is_some(),
-                                )
+                                shape_fill.paint(bbox, &rect.style, rect.gradient.as_deref())
                             };
                             if let Some(mut fill) = fill {
                                 if let Some(fill_rect) = super::rectangle_fill::bounds(
@@ -2404,13 +2401,7 @@ impl SkiaLayerRenderer {
                             let fill = if filled_square {
                                 None
                             } else {
-                                shape_fill(
-                                    bbox,
-                                    &ellipse.style,
-                                    ellipse.gradient.as_deref(),
-                                    antialias,
-                                    self.pdf_fonts.is_some(),
-                                )
+                                shape_fill.paint(bbox, &ellipse.style, ellipse.gradient.as_deref())
                             };
                             if let Some(fill) = fill {
                                 canvas.draw_oval(oval, &fill);
@@ -2482,13 +2473,9 @@ impl SkiaLayerRenderer {
                                 }
                             }
                             let sk_path = builder.detach();
-                            if let Some(fill) = shape_fill(
-                                bbox,
-                                &path.style,
-                                path.gradient.as_deref(),
-                                antialias,
-                                self.pdf_fonts.is_some(),
-                            ) {
+                            if let Some(fill) =
+                                shape_fill.paint(bbox, &path.style, path.gradient.as_deref())
+                            {
                                 canvas.draw_path(&sk_path, &fill);
                             }
                             if let Some(stroke) = make_stroke_paint(&path.style) {
