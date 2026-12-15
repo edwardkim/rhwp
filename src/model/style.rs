@@ -1106,6 +1106,12 @@ impl CharShapeMods {
         }
         if let Some(v) = self.strikethrough {
             cs.strikethrough = v;
+            // 한/글은 취소선 없는 글자 모양의 모양 id 에 선 종류가 아닌 값(15 등)을 둔다.
+            // 그 값을 남기면 저장본을 다시 읽을 때 취소선이 사라진다
+            // (`is_real_strike_shape_id`). 모양 없이 켠 취소선은 실선이다.
+            if v && cs.strike_shape > 12 {
+                cs.strike_shape = 0;
+            }
         }
         if let Some(id) = self.font_id {
             // 모든 언어에 동일한 글꼴 ID 적용
