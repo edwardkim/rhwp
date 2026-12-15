@@ -198,6 +198,11 @@ fn draw_vector_svg(
     {
         return false;
     }
+    // Prepared WMF has its own print frame even when its special replay
+    // cannot represent the current transform. Never reinterpret it as artwork.
+    if !fragment && crate::paint::metafile_print::is_prepared(source) {
+        return false;
+    }
     // RawSvg uses absolute page coordinates (#2292). Complete image resources
     // supply their own viewport, so the destination is not part of their key.
     let window = fragment.then_some((dst.left, dst.top, dst.width(), dst.height()));
@@ -483,7 +488,6 @@ pub(super) fn draw_image_bytes(
             ImageFillMode::FitToSize | ImageFillMode::Total
         )
         && (crop.is_none() || svg_device_window.is_some())
-        && !crate::paint::metafile_print::is_prepared(bytes)
         && draw_vector_svg(
             canvas,
             cache,

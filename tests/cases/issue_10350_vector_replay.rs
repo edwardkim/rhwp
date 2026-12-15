@@ -156,3 +156,26 @@ fn stored_full_source_window_and_a_right_crop_are_distinct() {
         );
     }
 }
+
+#[test]
+fn overlapping_shapes_receive_group_opacity_once() {
+    let renderer = SkiaLayerRenderer::new();
+    let bounds = BoundingBox::new(2., 4., 24., 16.);
+    let op = image_op(
+        bounds,
+        r#"<g opacity="0.5"><rect width="18" height="16" fill="red"/><rect x="6" width="18" height="16" fill="blue"/></g>"#,
+    );
+    let out = draw(&renderer, op, bounds, 4., RenderProfile::Screen);
+    assert_eq!(out.diagnostics.svg_vector_replays, 1);
+    let im = image::load_from_memory(&out.bytes).unwrap().to_rgba8();
+    let center = |x: f64| {
+        im.get_pixel(
+            ((bounds.x + bounds.width * x) * 4.) as u32,
+            ((bounds.y + bounds.height * 0.5) * 4.) as u32,
+        )
+        .0
+    };
+    assert!((127..=128).contains(&center(0.5)[3]));
+    assert_eq!(center(0.5), center(0.875));
+    assert_ne!(center(0.5), center(0.125));
+}

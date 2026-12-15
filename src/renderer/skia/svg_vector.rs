@@ -31,7 +31,7 @@ pub(super) fn record(svg: &str, options: &usvg::Options<'_>) -> Option<(Picture,
         paths: 0,
         labels,
     };
-    work.group(canvas, tree.root(), 0)?;
+    work.group(canvas, tree.root(), 0, false)?;
     // Missing fonts can cause usvg to drop a label before tree traversal.
     if work.paths == 0 || work.labels != 0 {
         return None;
@@ -53,13 +53,18 @@ struct Work {
 }
 
 impl Work {
-    fn group(&mut self, canvas: &Canvas, group: &usvg::Group, depth: usize) -> Option<()> {
+    fn group(
+        &mut self,
+        canvas: &Canvas,
+        group: &usvg::Group,
+        depth: usize,
+        inside_layer: bool,
+    ) -> Option<()> {
         if depth > 64
             || group.mask().is_some()
             || !group.filters().is_empty()
             || group.blend_mode() != usvg::BlendMode::Normal
             || group.isolate()
-            || group.opacity() != usvg::Opacity::ONE
         {
             return None;
         }
@@ -73,9 +78,19 @@ impl Work {
         if let Some(clip) = group.clip_path() {
             self.clip(canvas, clip)?;
         }
+        // Group opacity applies once to the union of children. Limit the
+        // transient surface to one level, including text outline subgroups.
+        let translucent = group.opacity() != usvg::Opacity::ONE;
+        if translucent {
+            if inside_layer {
+                return None;
+            }
+            canvas.save_layer_alpha_f(None, group.opacity().get());
+        }
+        let inside_layer = inside_layer || translucent;
         for child in group.children() {
             match child {
-                usvg::Node::Group(child) => self.group(canvas, child, depth + 1)?,
+                usvg::Node::Group(child) => self.group(canvas, child, depth + 1, inside_layer)?,
                 usvg::Node::Path(path) => {
                     if path.is_visible() {
                         self.draw_path(canvas, path)?;
@@ -84,7 +99,7 @@ impl Work {
                 usvg::Node::Text(text) => {
                     self.labels = self.labels.checked_sub(1)?;
                     let before = self.paths;
-                    self.group(canvas, text.flattened(), depth + 1)?;
+                    self.group(canvas, text.flattened(), depth + 1, inside_layer)?;
                     if self.paths == before {
                         return None;
                     }
