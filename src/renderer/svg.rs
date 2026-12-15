@@ -5443,10 +5443,10 @@ pub(crate) fn svg_font_style_element(css: &str) -> String {
 /// 임베디드 폰트는 서브셋하지 않고 원본 전체를 data-URI 로 임베딩한다.
 fn embedded_font_face_css(
     font_name: &str,
-    embedded_fonts: &std::collections::HashMap<String, Vec<u8>>,
+    embedded_fonts: &std::collections::HashMap<String, impl AsRef<[u8]>>,
     chars: &std::collections::HashSet<char>,
 ) -> Option<String> {
-    let bytes = embedded_fonts.get(font_name)?;
+    let bytes = embedded_fonts.get(font_name)?.as_ref();
     if bytes.is_empty() {
         return None;
     }
@@ -5527,6 +5527,13 @@ pub fn generate_embedded_font_style(
     renderer: &SvgRenderer,
     embedded_fonts: &std::collections::HashMap<String, Vec<u8>>,
 ) -> String {
+    embedded_font_style_from_sources(renderer, embedded_fonts)
+}
+
+pub(crate) fn embedded_font_style_from_sources(
+    renderer: &SvgRenderer,
+    embedded_fonts: &std::collections::HashMap<String, impl AsRef<[u8]>>,
+) -> String {
     let mut css = String::new();
     for (font_name, request) in font_style_requests(renderer) {
         if let Some(line) = embedded_font_face_css(&font_name, embedded_fonts, &request.chars) {
@@ -5582,6 +5589,15 @@ pub fn generate_font_style(
     renderer: &SvgRenderer,
     font_paths: &[std::path::PathBuf],
     embedded_fonts: &std::collections::HashMap<String, Vec<u8>>,
+) -> String {
+    font_style_from_sources(renderer, font_paths, embedded_fonts)
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn font_style_from_sources(
+    renderer: &SvgRenderer,
+    font_paths: &[std::path::PathBuf],
+    embedded_fonts: &std::collections::HashMap<String, impl AsRef<[u8]>>,
 ) -> String {
     let codepoints = font_style_requests(renderer);
     if codepoints.is_empty() {

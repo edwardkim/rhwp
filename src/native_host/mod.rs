@@ -58,6 +58,8 @@ use serde::Serialize;
 use crate::{DocumentCore, HwpError};
 
 pub const MAX_DOCUMENT_BYTES: usize = 128 * 1024 * 1024;
+/// Bound a pageSizes completion to 4 KiB of unscaled screen geometry.
+pub const MAX_PAGE_SIZES: u32 = 256;
 pub const MAX_FRAME_PIXELS: u64 = 16 * 1024 * 1024;
 pub const MAX_PATCH_PIXELS: u64 = 1024 * 1024;
 pub const MAX_PATCH_DIMENSION: i32 = 4096;
@@ -142,6 +144,22 @@ impl NativeHostError {
 pub struct NativePageSize {
     pub width: f64,
     pub height: f64,
+}
+
+impl NativePageSize {
+    fn from_page(page: &crate::renderer::pagination::PageContent) -> Self {
+        Self {
+            width: page.layout.page_width,
+            height: page.layout.page_height,
+        }
+    }
+}
+
+fn page_sizes_end(first_page: u32, page_count: u32) -> Option<u32> {
+    if !(1..=MAX_PAGE_SIZES).contains(&page_count) {
+        return None;
+    }
+    first_page.checked_add(page_count)
 }
 
 /// RGBA8 premultiplied, sRGB, 위에서 아래로 저장한 프레임.
@@ -304,17 +322,49 @@ impl NativeDocumentSession {
         Ok(())
     }
 
-    pub fn page_size(&self, page: u32) -> Result<NativePageSize, NativeHostError> {
+    fn check_page_geometry(&self, page: u32) -> Result<(), NativeHostError> {
         self.check_page(page)?;
         self.core.require_portable_metrics()?;
         if let Some(error) = &self.core.body_page_field_error {
             return Err(crate::HwpError::RenderError(error.clone()).into());
         }
+        Ok(())
+    }
+
+    pub fn page_size(&self, page: u32) -> Result<NativePageSize, NativeHostError> {
+        self.check_page_geometry(page)?;
         let (page, _, _) = self.core.find_page(page)?;
-        Ok(NativePageSize {
-            width: page.layout.page_width,
-            height: page.layout.page_height,
-        })
+        Ok(NativePageSize::from_page(page))
+    }
+
+    /// Read a complete range in physical page order, in the same 96-DPI
+    /// screen coordinates as `page_size`. Skip whole sections before the range.
+    pub fn page_sizes(
+        &self,
+        first_page: u32,
+        page_count: u32,
+    ) -> Result<Box<[NativePageSize]>, NativeHostError> {
+        let end = page_sizes_end(first_page, page_count)
+            .ok_or_else(|| NativeHostError::InvalidArgument("invalid page size range".into()))?;
+        self.check_page_geometry(end - 1)?;
+        let mut skip = first_page as usize;
+        let count = page_count as usize;
+        let mut sizes = Vec::with_capacity(count);
+        for section in &self.core.pagination {
+            if skip >= section.pages.len() {
+                skip -= section.pages.len();
+                continue;
+            }
+            let pages = &section.pages[skip..];
+            let take = pages.len().min(count - sizes.len());
+            sizes.extend(pages[..take].iter().map(NativePageSize::from_page));
+            if sizes.len() == count {
+                return Ok(sizes.into_boxed_slice());
+            }
+            skip = 0;
+        }
+        // An empty core reports at least one logical page before pagination.
+        Err(HwpError::PageOutOfRange(first_page + sizes.len() as u32).into())
     }
 
     fn check_page(&self, page: u32) -> Result<(), NativeHostError> {
@@ -332,9 +382,10 @@ impl NativeDocumentSession {
         #[cfg(feature = "native-skia")]
         {
             use crate::renderer::layer_renderer::RasterRenderOptions;
-            let tree = self
-                .core
-                .build_page_layer_tree_with_profile(page, crate::paint::RenderProfile::Screen)?;
+            let tree = self.core.build_page_layer_tree_shared_with_profile(
+                page,
+                crate::paint::RenderProfile::Screen,
+            )?;
             let pixels = self.renderer().render_pixels_with_options(
                 &tree,
                 RasterRenderOptions {

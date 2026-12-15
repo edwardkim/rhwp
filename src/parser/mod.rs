@@ -39,7 +39,7 @@ mod shadow_margin_scope;
 pub mod tags;
 pub(crate) mod tracked_viewtext;
 
-use crate::model::bin_data::BinDataContent;
+use crate::model::bin_data::{BinDataContent, BinDataReadCache};
 use crate::model::document::{
     Document, FileHeader as ModelFileHeader, HwpVersion as ModelHwpVersion, Preview, PreviewImage,
     PreviewImageFormat,
@@ -1970,6 +1970,7 @@ fn serialized_bin_name<'a>(
 /// 수십 배 메모리를 쓰게 된다. CFB 안의 BinData 스트림은 zlib 압축 상태이므로,
 /// 원본 컨테이너만 들고 있다가 실제로 렌더·직렬화되는 항목만 그때 푼다.
 struct Hwp5BinResolver {
+    cache: BinDataReadCache,
     cfb: std::sync::Mutex<cfb_reader::CfbReader>,
     /// 선두 4-byte size prefix 정규화가 필요한 OLE Storage 스트림명
     ole_streams: std::collections::HashSet<String>,
@@ -2013,6 +2014,37 @@ impl Hwp5BinResolver {
             }
         }
     }
+
+    fn read_limited(&self, key: &str, max_bytes: usize) -> Option<Vec<u8>> {
+        let stream = {
+            let mut cfb = self.cfb.lock().unwrap_or_else(|e| e.into_inner());
+            if self.encrypted {
+                // 암호 문서는 블록 단위 복호화가 전체 스트림을 요구한다.
+                cfb.read_bin_data(key)
+            } else {
+                cfb.read_decoded_bin_data_limited(key, max_bytes)
+            }
+        };
+        let mut bytes = match stream {
+            Ok(data) => data,
+            Err(error) => {
+                eprintln!("경고: BinData '{}' bounded 로드 실패: {}", key, error);
+                return None;
+            }
+        };
+        if self.encrypted {
+            let password = self.password.as_deref().unwrap_or(&[]);
+            let compressed = self.compressed_streams.get(key).copied().unwrap_or(false);
+            bytes = decode_encrypted_stream_limited(&bytes, password, compressed, max_bytes)?;
+        }
+        if self.ole_streams.contains(key) && bytes.len() >= 12 {
+            let cfb_magic = [0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1];
+            if bytes[..8] != cfb_magic && bytes[4..12] == cfb_magic {
+                bytes.drain(..4);
+            }
+        }
+        (bytes.len() <= max_bytes).then_some(bytes)
+    }
 }
 
 impl crate::model::bin_data::BinDataResolver for Hwp5BinResolver {
@@ -2052,39 +2084,18 @@ impl crate::model::bin_data::BinDataResolver for Hwp5BinResolver {
         decompressed
     }
 
+    fn allows_document_cache(&self) -> bool {
+        true
+    }
+
     fn resolve_limited(&self, key: &str, max_bytes: usize) -> Option<Vec<u8>> {
-        let mut cfb = match self.cfb.lock() {
-            Ok(cfb) => cfb,
-            Err(poisoned) => poisoned.into_inner(),
-        };
-        let mut bytes = if self.encrypted {
-            // 암호 문서는 블록 단위 복호화가 전체 스트림을 요구한다.
-            let raw = match cfb.read_bin_data(key) {
-                Ok(data) => data,
-                Err(error) => {
-                    eprintln!("경고: BinData '{}' bounded 로드 실패: {}", key, error);
-                    return None;
-                }
-            };
-            let password = self.password.as_deref().unwrap_or(&[]);
-            let compressed = self.compressed_streams.get(key).copied().unwrap_or(false);
-            decode_encrypted_stream_limited(&raw, password, compressed, max_bytes)?
-        } else {
-            match cfb.read_decoded_bin_data_limited(key, max_bytes) {
-                Ok(data) => data,
-                Err(error) => {
-                    eprintln!("경고: BinData '{}' bounded 로드 실패: {}", key, error);
-                    return None;
-                }
-            }
-        };
-        if self.ole_streams.contains(key) && bytes.len() >= 12 {
-            let cfb_magic = [0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1];
-            if bytes[..8] != cfb_magic && bytes[4..12] == cfb_magic {
-                bytes.drain(..4);
-            }
-        }
-        (bytes.len() <= max_bytes).then_some(bytes)
+        self.cache
+            .load_limited(key, max_bytes, || self.read_limited(key, max_bytes))
+    }
+
+    fn resolve_limited_shared(&self, key: &str, max_bytes: usize) -> Option<std::sync::Arc<[u8]>> {
+        self.cache
+            .load_limited_shared(key, max_bytes, || self.read_limited(key, max_bytes))
     }
 
     /// [#2550] 저장된 형태 그대로의 바이트 — 압축 해제 없이 반환한다.
@@ -2225,6 +2236,7 @@ fn load_bin_data_content(
     let resolver: Option<std::sync::Arc<dyn crate::model::bin_data::BinDataResolver>> =
         match cfb_reader::CfbReader::open(data) {
             Ok(reader) => Some(std::sync::Arc::new(Hwp5BinResolver {
+                cache: BinDataReadCache::default(),
                 cfb: std::sync::Mutex::new(reader),
                 ole_streams,
                 compressed_streams,

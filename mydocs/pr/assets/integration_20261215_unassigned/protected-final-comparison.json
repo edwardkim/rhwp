@@ -1,0 +1,441 @@
+{
+  "datasets": 48,
+  "pages": 5264,
+  "missing": [],
+  "datasets_detail": [
+    {
+      "key": "yeongwol",
+      "backend": "native",
+      "pages": 4,
+      "base_decline": 0,
+      "base_rise": 0,
+      "floor_decline": 0,
+      "floor_rise": 0
+    },
+    {
+      "key": "yeongwol",
+      "backend": "wasm",
+      "pages": 4,
+      "base_decline": 0,
+      "base_rise": 0,
+      "floor_decline": 0,
+      "floor_rise": 0
+    },
+    {
+      "key": "seo-body-list-typed",
+      "backend": "native",
+      "pages": 1,
+      "base_decline": 0,
+      "base_rise": 0,
+      "floor_decline": 0,
+      "floor_rise": 0
+    },
+    {
+      "key": "seo-body-list-typed",
+      "backend": "wasm",
+      "pages": 1,
+      "base_decline": 0,
+      "base_rise": 0,
+      "floor_decline": 0,
+      "floor_rise": 0
+    },
+    {
+      "key": "handbook-hwp",
+      "backend": "native",
+      "pages": 383,
+      "base_decline": 0,
+      "base_rise": 0,
+      "floor_decline": 0,
+      "floor_rise": 0
+    },
+    {
+      "key": "handbook-hwp",
+      "backend": "wasm",
+      "pages": 383,
+      "base_decline": 0,
+      "base_rise": 0,
+      "floor_decline": 0,
+      "floor_rise": 0
+    },
+    {
+      "key": "seo-helvetica-styles",
+      "backend": "native",
+      "pages": 1,
+      "base_decline": 0,
+      "base_rise": 0,
+      "floor_decline": 0,
+      "floor_rise": 0
+    },
+    {
+      "key": "seo-helvetica-styles",
+      "backend": "wasm",
+      "pages": 1,
+      "base_decline": 0,
+      "base_rise": 0,
+      "floor_decline": 0,
+      "floor_rise": 0
+    },
+    {
+      "key": "sample16-hwpx",
+      "backend": "native",
+      "pages": 64,
+      "base_decline": 0,
+      "base_rise": 0,
+      "floor_decline": 0,
+      "floor_rise": 0
+    },
+    {
+      "key": "sample16-hwpx",
+      "backend": "wasm",
+      "pages": 64,
+      "base_decline": 0,
+      "base_rise": 0,
+      "floor_decline": 0,
+      "floor_rise": 0
+    },
+    {
+      "key": "sample16-hwp2022",
+      "backend": "native",
+      "pages": 64,
+      "base_decline": 0,
+      "base_rise": 0,
+      "floor_decline": 0,
+      "floor_rise": 0
+    },
+    {
+      "key": "sample16-hwp2022",
+      "backend": "wasm",
+      "pages": 64,
+      "base_decline": 0,
+      "base_rise": 0,
+      "floor_decline": 0,
+      "floor_rise": 0
+    },
+    {
+      "key": "seo-re-03-latin",
+      "backend": "native",
+      "pages": 1,
+      "base_decline": 0,
+      "base_rise": 0,
+      "floor_decline": 0,
+      "floor_rise": 0
+    },
+    {
+      "key": "seo-re-03-latin",
+      "backend": "wasm",
+      "pages": 1,
+      "base_decline": 0,
+      "base_rise": 0,
+      "floor_decline": 0,
+      "floor_rise": 0
+    },
+    {
+      "key": "angle-narrow",
+      "backend": "native",
+      "pages": 1,
+      "base_decline": 0,
+      "base_rise": 0,
+      "floor_decline": 0,
+      "floor_rise": 0
+    },
+    {
+      "key": "angle-narrow",
+      "backend": "wasm",
+      "pages": 1,
+      "base_decline": 0,
+      "base_rise": 0,
+      "floor_decline": 0,
+      "floor_rise": 0
+    },
+    {
+      "key": "outline",
+      "backend": "native",
+      "pages": 9,
+      "base_decline": 0,
+      "base_rise": 0,
+      "floor_decline": 0,
+      "floor_rise": 0
+    },
+    {
+      "key": "outline",
+      "backend": "wasm",
+      "pages": 9,
+      "base_decline": 0,
+      "base_rise": 0,
+      "floor_decline": 0,
+      "floor_rise": 0
+    },
+    {
+      "key": "issue8040-insert",
+      "backend": "native",
+      "pages": 4,
+      "base_decline": 0,
+      "base_rise": 0,
+      "floor_decline": 0,
+      "floor_rise": 0
+    },
+    {
+      "key": "issue8040-insert",
+      "backend": "wasm",
+      "pages": 4,
+      "base_decline": 0,
+      "base_rise": 0,
+      "floor_decline": 0,
+      "floor_rise": 0
+    },
+    {
+      "key": "nested",
+      "backend": "native",
+      "pages": 17,
+      "base_decline": 0,
+      "base_rise": 0,
+      "floor_decline": 0,
+      "floor_rise": 0
+    },
+    {
+      "key": "nested",
+      "backend": "wasm",
+      "pages": 17,
+      "base_decline": 0,
+      "base_rise": 0,
+      "floor_decline": 0,
+      "floor_rise": 0
+    },
+    {
+      "key": "sample16-hwp2024",
+      "backend": "native",
+      "pages": 64,
+      "base_decline": 0,
+      "base_rise": 0,
+      "floor_decline": 0,
+      "floor_rise": 0
+    },
+    {
+      "key": "sample16-hwp2024",
+      "backend": "wasm",
+      "pages": 64,
+      "base_decline": 0,
+      "base_rise": 0,
+      "floor_decline": 0,
+      "floor_rise": 0
+    },
+    {
+      "key": "handbook-hwpx",
+      "backend": "native",
+      "pages": 383,
+      "base_decline": 0,
+      "base_rise": 0,
+      "floor_decline": 0,
+      "floor_rise": 0
+    },
+    {
+      "key": "handbook-hwpx",
+      "backend": "wasm",
+      "pages": 383,
+      "base_decline": 0,
+      "base_rise": 0,
+      "floor_decline": 0,
+      "floor_rise": 0
+    },
+    {
+      "key": "issue7905",
+      "backend": "native",
+      "pages": 6,
+      "base_decline": 0,
+      "base_rise": 0,
+      "floor_decline": 0,
+      "floor_rise": 0
+    },
+    {
+      "key": "issue7905",
+      "backend": "wasm",
+      "pages": 6,
+      "base_decline": 0,
+      "base_rise": 0,
+      "floor_decline": 0,
+      "floor_rise": 0
+    },
+    {
+      "key": "sample10",
+      "backend": "native",
+      "pages": 763,
+      "base_decline": 0,
+      "base_rise": 0,
+      "floor_decline": 0,
+      "floor_rise": 0
+    },
+    {
+      "key": "sample10",
+      "backend": "wasm",
+      "pages": 763,
+      "base_decline": 0,
+      "base_rise": 0,
+      "floor_decline": 0,
+      "floor_rise": 0
+    },
+    {
+      "key": "issue8040-insert-delete",
+      "backend": "native",
+      "pages": 4,
+      "base_decline": 0,
+      "base_rise": 0,
+      "floor_decline": 0,
+      "floor_rise": 0
+    },
+    {
+      "key": "issue8040-insert-delete",
+      "backend": "wasm",
+      "pages": 4,
+      "base_decline": 0,
+      "base_rise": 0,
+      "floor_decline": 0,
+      "floor_rise": 0
+    },
+    {
+      "key": "seo-pic-crop-01",
+      "backend": "native",
+      "pages": 1,
+      "base_decline": 0,
+      "base_rise": 0,
+      "floor_decline": 0,
+      "floor_rise": 0
+    },
+    {
+      "key": "seo-pic-crop-01",
+      "backend": "wasm",
+      "pages": 1,
+      "base_decline": 0,
+      "base_rise": 0,
+      "floor_decline": 0,
+      "floor_rise": 0
+    },
+    {
+      "key": "seo-shape-group-02",
+      "backend": "native",
+      "pages": 1,
+      "base_decline": 0,
+      "base_rise": 0,
+      "floor_decline": 0,
+      "floor_rise": 0
+    },
+    {
+      "key": "seo-shape-group-02",
+      "backend": "wasm",
+      "pages": 1,
+      "base_decline": 0,
+      "base_rise": 0,
+      "floor_decline": 0,
+      "floor_rise": 0
+    },
+    {
+      "key": "chemical",
+      "backend": "native",
+      "pages": 103,
+      "base_decline": 0,
+      "base_rise": 0,
+      "floor_decline": 0,
+      "floor_rise": 0
+    },
+    {
+      "key": "chemical",
+      "backend": "wasm",
+      "pages": 103,
+      "base_decline": 0,
+      "base_rise": 0,
+      "floor_decline": 0,
+      "floor_rise": 0
+    },
+    {
+      "key": "spec13",
+      "backend": "native",
+      "pages": 71,
+      "base_decline": 0,
+      "base_rise": 0,
+      "floor_decline": 0,
+      "floor_rise": 0
+    },
+    {
+      "key": "spec13",
+      "backend": "wasm",
+      "pages": 71,
+      "base_decline": 0,
+      "base_rise": 0,
+      "floor_decline": 0,
+      "floor_rise": 0
+    },
+    {
+      "key": "outline-demo",
+      "backend": "native",
+      "pages": 3,
+      "base_decline": 0,
+      "base_rise": 0,
+      "floor_decline": 0,
+      "floor_rise": 0
+    },
+    {
+      "key": "outline-demo",
+      "backend": "wasm",
+      "pages": 3,
+      "base_decline": 0,
+      "base_rise": 0,
+      "floor_decline": 0,
+      "floor_rise": 0
+    },
+    {
+      "key": "decree",
+      "backend": "native",
+      "pages": 74,
+      "base_decline": 0,
+      "base_rise": 0,
+      "floor_decline": 0,
+      "floor_rise": 0
+    },
+    {
+      "key": "decree",
+      "backend": "wasm",
+      "pages": 74,
+      "base_decline": 0,
+      "base_rise": 0,
+      "floor_decline": 0,
+      "floor_rise": 0
+    },
+    {
+      "key": "outline-minimal",
+      "backend": "native",
+      "pages": 1,
+      "base_decline": 0,
+      "base_rise": 0,
+      "floor_decline": 0,
+      "floor_rise": 0
+    },
+    {
+      "key": "outline-minimal",
+      "backend": "wasm",
+      "pages": 1,
+      "base_decline": 0,
+      "base_rise": 0,
+      "floor_decline": 0,
+      "floor_rise": 0
+    },
+    {
+      "key": "agri-vocational",
+      "backend": "native",
+      "pages": 609,
+      "base_decline": 0,
+      "base_rise": 0,
+      "floor_decline": 0,
+      "floor_rise": 3
+    },
+    {
+      "key": "agri-vocational",
+      "backend": "wasm",
+      "pages": 609,
+      "base_decline": 0,
+      "base_rise": 0,
+      "floor_decline": 0,
+      "floor_rise": 3
+    }
+  ],
+  "below_official": [],
+  "below_same_environment_base": []
+}

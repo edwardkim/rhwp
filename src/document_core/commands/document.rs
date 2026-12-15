@@ -561,9 +561,12 @@ impl DocumentCore {
             pending_pagination_job: None,
             viewport_layout: None,
             page_tree_cache: RefCell::new(Vec::new()),
+            print_page_tree_cache: RefCell::new(None),
             header_footer_preview_tree_cache: RefCell::new(None),
             layer_tree_json_cache: RefCell::new(Vec::new()),
             page_layer_tree_cache: RefCell::new(Vec::new()),
+            embedded_font_cache: Default::default(),
+            image_resource_pool: Default::default(),
             print_alpha_prefix: RefCell::new(Vec::new()),
             print_solid_fill_prefix: Cell::new(PrintSolidFillPrefix::NoFillBefore(0)),
             bin_data_epoch: 0,
@@ -4296,6 +4299,7 @@ impl DocumentCore {
     /// WASM 영역 영역 외부 image inject 영역 의 영역 영역 영역.
     pub fn document_mut(&mut self) -> &mut Document {
         self.flush_cell_format_vpos();
+        self.embedded_font_cache = Default::default();
         &mut self.document
     }
 
@@ -4608,6 +4612,7 @@ impl DocumentCore {
     /// RawSvg 로 렌더되는 차트의 재렌더 최신화는 이것으로 해결되지 않는다 — 그쪽은
     /// `apply_chart_edits`(object_ops/chart.rs)가 `invalidate_page_tree_cache` 로 닫는다.
     pub(crate) fn bump_bin_data_epoch(&mut self) {
+        self.embedded_font_cache = Default::default();
         self.bin_data_epoch = self.bin_data_epoch.wrapping_add(1);
     }
 

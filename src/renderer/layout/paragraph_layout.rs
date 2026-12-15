@@ -3796,7 +3796,6 @@ impl LayoutEngine {
                 true,
                 false,
                 0.0,
-                None,
                 Some(&projected),
                 Some(bin_data_content),
                 None,
@@ -5607,7 +5606,6 @@ impl LayoutEngine {
         y_start: f64,
         section_index: usize,
         para_index: usize,
-        multi_col_width_hu: Option<i32>,
         bin_data_content: Option<&[BinDataContent]>,
         wrap_anchor: Option<&crate::renderer::pagination::WrapAnchorRef>,
     ) -> f64 {
@@ -5621,7 +5619,6 @@ impl LayoutEngine {
             y_start,
             section_index,
             para_index,
-            multi_col_width_hu,
             bin_data_content,
             wrap_anchor,
             None,
@@ -5639,7 +5636,6 @@ impl LayoutEngine {
         y_start: f64,
         section_index: usize,
         para_index: usize,
-        multi_col_width_hu: Option<i32>,
         bin_data_content: Option<&[BinDataContent]>,
         wrap_anchor: Option<&crate::renderer::pagination::WrapAnchorRef>,
         measured: Option<&ComposedParagraph>,
@@ -5656,7 +5652,6 @@ impl LayoutEngine {
             ParagraphLineRange::Whole,
             section_index,
             para_index,
-            multi_col_width_hu,
             bin_data_content,
             wrap_anchor,
             None,
@@ -5744,7 +5739,6 @@ impl LayoutEngine {
         end_line: usize,
         section_index: usize,
         para_index: usize,
-        multi_col_width_hu: Option<i32>,
         bin_data_content: Option<&[BinDataContent]>,
         wrap_anchor: Option<&crate::renderer::pagination::WrapAnchorRef>,
         measured: Option<&ComposedParagraph>,
@@ -5764,7 +5758,6 @@ impl LayoutEngine {
             },
             section_index,
             para_index,
-            multi_col_width_hu,
             bin_data_content,
             wrap_anchor,
             None,
@@ -5790,7 +5783,6 @@ impl LayoutEngine {
         line_range: ParagraphLineRange,
         section_index: usize,
         para_index: usize,
-        multi_col_width_hu: Option<i32>,
         bin_data_content: Option<&[BinDataContent]>,
         wrap_anchor: Option<&crate::renderer::pagination::WrapAnchorRef>,
         confirmed_spacing_before: Option<f64>,
@@ -5933,7 +5925,6 @@ impl LayoutEngine {
                 accepted_composition || (recomposed.is_some() && !preserve_saved_page_top_spacing),
                 false,
                 0.0,
-                multi_col_width_hu,
                 Some(para),
                 bin_data_content,
                 wrap_anchor,
@@ -5957,7 +5948,6 @@ impl LayoutEngine {
     /// `suppress_column_top_vpos_fallback`: caller가 첫 줄 vpos를 이미 y에 반영한
     /// 경우 true. 글상자 내부 문단처럼 LINE_SEG.vertical_pos 기반으로 선배치한 뒤
     /// 다시 column-top fallback을 적용하면 y가 이중 보정된다.
-    /// `multi_col_width_hu`: 다단 문서에서 현재 단 너비(HWPUNIT). Some이면 segment_width 불일치 줄 건너뜀.
     /// `para`: 원본 문단 (treat_as_char 이미지 인라인 렌더링에 사용)
     /// `bin_data_content`: 이미지 데이터 (treat_as_char 이미지 인라인 렌더링에 사용)
     /// [Task #2067] run 루프 종료 후, run 범위 밖(pos >= run_char_pos)의 미매칭
@@ -6506,7 +6496,6 @@ impl LayoutEngine {
         suppress_column_top_vpos_fallback: bool,
         is_last_cell_para: bool,
         first_line_x_offset: f64,
-        multi_col_width_hu: Option<i32>,
         para: Option<&Paragraph>,
         bin_data_content: Option<&[BinDataContent]>,
         wrap_anchor: Option<&crate::renderer::pagination::WrapAnchorRef>,
@@ -6527,7 +6516,6 @@ impl LayoutEngine {
             suppress_column_top_vpos_fallback,
             is_last_cell_para,
             first_line_x_offset,
-            multi_col_width_hu,
             para,
             bin_data_content,
             wrap_anchor,
@@ -6556,7 +6544,6 @@ impl LayoutEngine {
         suppress_column_top_vpos_fallback: bool,
         is_last_cell_para: bool,
         first_line_x_offset: f64,
-        multi_col_width_hu: Option<i32>,
         para: Option<&Paragraph>,
         bin_data_content: Option<&[BinDataContent]>,
         wrap_anchor: Option<&crate::renderer::pagination::WrapAnchorRef>,
@@ -7312,24 +7299,6 @@ impl LayoutEngine {
                         + hwpunit_to_px(row.vertical_pos, self.dpi);
                 }
             }
-            // 다단 필터링: segment_width가 현재 단 너비와 불일치하면 건너뜀
-            if let Some(col_w) = multi_col_width_hu {
-                if comp_line.segment_width > 0 && (comp_line.segment_width - col_w).abs() > 200 {
-                    // char_offset만 진행하고 렌더링 건너뜀
-                    for run in &comp_line.runs {
-                        char_offset += run.source_scalar_count();
-                    }
-                    if comp_line.has_line_break {
-                        char_offset += 1;
-                    }
-                    let slots =
-                        tac_slots_for_line(line_idx) + note_slots.lines[line_idx].positions.len();
-                    char_offset += slots;
-                    emitted_inline_slots += slots;
-                    continue;
-                }
-            }
-
             // 저장 LINE_SEG 없는 실제 빈 문단은 compose의 400HU 안내 줄이 아니라
             // 원래 글자 모양과 줄간격을 사용한다. HeightMeasurer의 동일 보정과
             // 맞춰 pagination과 render의 y advance가 갈라지지 않게 한다.
@@ -8613,14 +8582,26 @@ impl LayoutEngine {
             }
             // 빈 후속 lane은 같은 물리 행의 배제 영역을 표현할 뿐, 다음 글줄이 아니다.
             // 마지막 가시 segment를 일반 문단 마지막 줄처럼 정렬한다.
+            // [#10325] 표 셀처럼 물리 행 경로가 아니어도 저장 줄과 조판 줄이 일대일이고
+            // 뒤 줄이 모두 같은 vpos 의 빈 조각이면 같은 행이다(마포구 위촉장 서명 줄:
+            // 줄 1 = 셀 안 「인」 상자 오른쪽 빈 조각, 한컴은 줄 0 을 늘리지 않는다).
             let is_last_line_of_para = end == composed.lines.len()
                 && (line_idx == end - 1
-                    || (physical_frame_rows
-                        && para.is_some_and(|p| {
-                            p.line_segs[line_idx + 1..end]
-                                .iter()
-                                .all(|s| s.tag & LineSeg::TAG_EMPTY_SEGMENT != 0)
-                        })));
+                    || para.is_some_and(|p| {
+                        // 저장 줄이 없거나 조판 줄보다 짧은 문단(편집 재조판 등)은 판정하지 않는다.
+                        let (Some(line), Some(lanes)) = (
+                            p.line_segs.get(line_idx),
+                            p.line_segs.get(line_idx + 1..end),
+                        ) else {
+                            return false;
+                        };
+                        lanes
+                            .iter()
+                            .all(|s| s.tag & LineSeg::TAG_EMPTY_SEGMENT != 0)
+                            && (physical_frame_rows
+                                || (p.line_segs.len() == composed.lines.len()
+                                    && lanes.iter().all(|s| s.vertical_pos == line.vertical_pos)))
+                    }));
 
             // 정렬별 간격 분배 계산
             let has_forced_break = comp_line.has_line_break && !note_line.follows_break;

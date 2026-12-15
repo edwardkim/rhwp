@@ -2610,7 +2610,7 @@ mod tests {
         core.insert_text_in_cell_native(0, host_para, control_index, 0, 0, 0, "CLEAR-ME")
             .expect("cell text");
 
-        let before = core.build_page_tree_cached(0).expect("cached page tree");
+        let before = core.shared_page_tree_cached(0).expect("cached page tree");
         assert!(render_tree_contains_text(&before.root, "CLEAR-ME"));
         let (_, lists) = core.collect_fields_and_lists();
         let list_id = lists
@@ -2629,7 +2629,7 @@ mod tests {
             .clear_table_cells_at_cursor(list_id, 0, 0)
             .expect("clear cell contents");
         assert!(result.contains("\"cleared\":true"), "{result}");
-        let after = core.build_page_tree_cached(0).expect("rebuilt page tree");
+        let after = core.shared_page_tree_cached(0).expect("rebuilt page tree");
         assert!(
             !render_tree_contains_text(&after.root, "CLEAR-ME"),
             "the pre-clear cached page must not survive"
@@ -2658,13 +2658,13 @@ mod tests {
             .expect("first cell list")
             .list_id;
 
-        let before = core.build_page_tree_cached(0).expect("cached table tree");
+        let before = core.shared_page_tree_cached(0).expect("cached table tree");
         let before_width = first_table_cell_width(&before.root, 0).expect("first cell bbox");
         let result = core
             .table_edit_at_cursor(list_id, "resizeCellRight")
             .expect("cell boundary resize");
         assert!(result.contains("\"moved\":true"), "{result}");
-        let after = core.build_page_tree_cached(0).expect("rebuilt table tree");
+        let after = core.shared_page_tree_cached(0).expect("rebuilt table tree");
         let after_width = first_table_cell_width(&after.root, 0).expect("first cell bbox");
         assert!(
             (after_width - before_width).abs() > 0.1,

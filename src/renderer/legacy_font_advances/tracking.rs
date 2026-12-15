@@ -6,6 +6,8 @@
 /// 신명 세고딕 11pt 도표 제목도 장평 95%·자간 -5%에서 굵기 전진을 유지한다.
 /// #8481 한컴 2024 Print 347쪽의 태 가는 헤드라인T 굵은 제목은
 /// 14pt·장평 93%에서 인접 한글 53곳의 전진 중앙값이 1.05069em이다.
+/// #10325 한컴 2024 Print 위촉장의 신명 태명조 굵은 제목과 서명은
+/// 각 음절에 약 0.05em의 추가 전진을 사용하고 공백 폭은 유지한다.
 /// HFT 유형이나 CFF 형식만으로 다른 프로그램에 이 계약을 확장하지 않는다.
 pub fn is_verified_family(family: &str) -> bool {
     matches!(
@@ -14,6 +16,8 @@ pub fn is_verified_family(family: &str) -> bool {
             | "Sinmyeong Junggothic"
             | "신명 세고딕"
             | "Sinmyeong Segothic"
+            | "신명 태명조"
+            | "Sinmyeong Taemyeongjo"
             | "#세나루"
             | "세나루"
             | "Senaru"

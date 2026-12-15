@@ -1627,7 +1627,7 @@ impl DocumentCore {
 
         // page_hint부터 뒤쪽 탐색
         // [#4117] hover 경로가 이 질의를 표 진입마다 부르므로, 캐시 히트에서
-        // 트리 전체를 clone 하는 build_page_tree_cached 대신 참조로 읽는다.
+        // with_page_tree_cached로 쪽 트리를 빌려 읽는다.
         let mut found = false;
         for page_num in start..total_pages {
             let found_here = self.with_page_tree_cached(page_num as u32, |tree| {

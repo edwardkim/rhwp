@@ -34,9 +34,29 @@ impl TypesetEngine {
                 input.start.start_cut_is_block, budget.source_frame_bottom,
             );
         }
+        // 앞 조각에서 잘려 넘어온 블록으로 시작한 조각도 다른 블록의 컷으로 끝나면 같은
+        // 종료선에서 닫힌다. 시작 블록의 남은 행은 스캔이 수용한 상자를 그대로 쓴다
+        // (민원처리기준표 2020 Print 19·20쪽 23×5 표: 행 7–8 → 11–12, 11–12 → 16–18).
+        let block_start_prefix = if input.start.start_cut_is_block {
+            let prefix = scan
+                .split_block_start
+                .filter(|&block_start| block_start > input.start.cursor_row)
+                .and_then(|block_start| {
+                    let (start, _, _) = input.source.measured_table.row_block_for(block_start);
+                    let (_, start_block_end, _) = input
+                        .source
+                        .measured_table
+                        .row_block_for(input.start.cursor_row);
+                    let occupied = scan.split_block_physical_height?;
+                    (start == block_start && start_block_end <= block_start)
+                        .then_some((block_start, scan.consumed - occupied))
+                })?;
+            Some(prefix)
+        } else {
+            None
+        };
         if !input.start.is_continuation
             || !has_source_bottom
-            || input.start.start_cut_is_block
             || input.row_cursor_is_nested
             || st.current_height > 0.5
             || st.current_zone_y_offset != 0.0
@@ -107,7 +127,20 @@ impl TypesetEngine {
             return None;
         }
         let measured = input.source.measured_table;
-        let before = if row == first {
+        let before = if let Some((block_start, prefix)) = block_start_prefix {
+            if !(block_start..row)
+                .all(|owner| engine.whole_fragment_row_uses_measured_height(table, owner))
+            {
+                return None;
+            }
+            prefix
+                + measured
+                    .row_heights
+                    .get(block_start..row)?
+                    .iter()
+                    .sum::<f64>()
+                + measured.cell_spacing * (row - block_start) as f64
+        } else if row == first {
             0.0
         } else {
             if !(first + 1..row)

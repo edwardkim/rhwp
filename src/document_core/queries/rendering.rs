@@ -308,38 +308,82 @@ pub(crate) fn paragraph_text_with_equations(para: &Paragraph) -> String {
     output
 }
 
-fn load_bounded_embedded_font_bytes(
-    contents: &[crate::model::bin_data::BinDataContent],
-    font_ids: &[u16],
-    per_font_limit: usize,
-    page_limit: usize,
-) -> std::collections::HashMap<u16, Vec<u8>> {
-    let mut bytes_by_id = std::collections::HashMap::new();
-    let mut attempted_ids = std::collections::HashSet::new();
-    let mut loaded_bytes = 0usize;
+/// 동일 문서의 조판, 레이어, 메타파일과 SVG가 내장 글꼴 원본을 공유한다.
+/// BinData 세대 교체나 공개 IR 가변 접근 때 비운다. 실패는 보관하지 않는다.
+#[derive(Default)]
+pub(crate) struct EmbeddedFontCache {
+    entries: std::cell::RefCell<EmbeddedFontEntries>,
+}
 
-    for &font_id in font_ids {
-        if !attempted_ids.insert(font_id) {
-            continue;
+#[derive(Default)]
+struct EmbeddedFontEntries {
+    bytes: std::collections::HashMap<(u16, usize), Arc<[u8]>>,
+    size: usize,
+}
+
+impl EmbeddedFontCache {
+    fn load_bounded(
+        &self,
+        contents: &[crate::model::bin_data::BinDataContent],
+        font_ids: &[u16],
+        per_font_limit: usize,
+        page_limit: usize,
+    ) -> std::collections::HashMap<u16, Arc<[u8]>> {
+        let mut bytes_by_id = std::collections::HashMap::new();
+        let mut attempted_ids = std::collections::HashSet::new();
+        let mut loaded_bytes = 0usize;
+
+        for &font_id in font_ids {
+            if !attempted_ids.insert(font_id) {
+                continue;
+            }
+            let remaining = page_limit.saturating_sub(loaded_bytes);
+            let load_limit = per_font_limit.min(remaining);
+            if load_limit == 0 {
+                break;
+            }
+            // OLE 정규화 전의 길이 제한도 같을 때만 같은 결과를 쓴다.
+            let key = (font_id, load_limit);
+            let cached = self.entries.borrow().bytes.get(&key).cloned();
+            let bytes = if let Some(bytes) = cached {
+                bytes
+            } else {
+                let Some(content) = contents.iter().find(|content| content.id == font_id) else {
+                    continue;
+                };
+                // 예약·취소 확인이 필요한 컨테이너와 외부 가변 리졸버는 매번 읽는다.
+                let reusable = match &content.data {
+                    crate::model::bin_data::BinDataBytes::Lazy { resolver, .. } => {
+                        resolver.allows_document_cache()
+                    }
+                    crate::model::bin_data::BinDataBytes::Loaded(_) => true,
+                };
+                let Some(bytes) = content
+                    .data
+                    .load_limited_shared(load_limit)
+                    .filter(|bytes| !bytes.is_empty())
+                else {
+                    continue;
+                };
+                let mut cache = self.entries.borrow_mut();
+                if reusable
+                    && cache.bytes.len() < 256
+                    && cache.size + bytes.len() <= MAX_EMBEDDED_FONT_BYTES_PER_PAGE
+                {
+                    if let std::collections::hash_map::Entry::Vacant(entry) = cache.bytes.entry(key)
+                    {
+                        entry.insert(Arc::clone(&bytes));
+                        cache.size += bytes.len();
+                    }
+                }
+                bytes
+            };
+            loaded_bytes = loaded_bytes.saturating_add(bytes.len());
+            bytes_by_id.insert(font_id, bytes);
         }
-        let remaining = page_limit.saturating_sub(loaded_bytes);
-        let load_limit = per_font_limit.min(remaining);
-        if load_limit == 0 {
-            break;
-        }
-        let Some(bytes) = contents
-            .iter()
-            .find(|content| content.id == font_id)
-            .and_then(|content| content.data.load_limited(load_limit))
-            .filter(|bytes| !bytes.is_empty())
-        else {
-            continue;
-        };
-        loaded_bytes = loaded_bytes.saturating_add(bytes.len());
-        bytes_by_id.insert(font_id, bytes);
+
+        bytes_by_id
     }
-
-    bytes_by_id
 }
 
 fn collect_exact_font_slots_from_paragraphs(
@@ -1425,7 +1469,7 @@ impl DocumentCore {
                 embedded_font_ids.push(bin_data_id);
             }
         }
-        let font_bytes_by_id = load_bounded_embedded_font_bytes(
+        let font_bytes_by_id = self.embedded_font_cache.load_bounded(
             &self.document.bin_data_content,
             &embedded_font_ids,
             MAX_EMBEDDED_FONT_BYTES,
@@ -1543,14 +1587,37 @@ impl DocumentCore {
         profile: RenderProfile,
         read: impl FnOnce(&PageRenderTree) -> Result<T, HwpError>,
     ) -> Result<T, HwpError> {
-        if !profile.shows_editor_visuals() && (self.show_control_codes || !self.show_pictures) {
-            // The screen cache can contain placeholders or spacing for editor marks.
-            let tree = self.build_page_tree_with_header_footer_override(page_num, None, false);
-            self.layout_engine
-                .set_show_control_codes(self.show_control_codes);
-            return read(&tree?);
+        let tree = if profile.shows_editor_visuals() {
+            self.shared_page_tree_cached(page_num)?
+        } else {
+            self.shared_print_page_tree(page_num, true)?
+        };
+        read(&tree)
+    }
+
+    /// Print와 HighQuality는 편집 표시를 제외한 같은 트리를 쓴다. 앞쪽의 인쇄
+    /// 순서를 계산할 때도 이 슬롯을 읽되, 글꼴 조회와 레이어 생성 사이에 요청 쪽을 밀어내지 않는다.
+    fn shared_print_page_tree(
+        &self,
+        page_num: u32,
+        remember: bool,
+    ) -> Result<Arc<PageRenderTree>, HwpError> {
+        if !self.show_control_codes && self.show_pictures {
+            return self.shared_page_tree_cached(page_num);
         }
-        self.with_page_tree_cached(page_num, read)
+        if let Some((cached, tree)) = self.print_page_tree_cache.borrow().as_ref() {
+            if *cached == page_num {
+                return Ok(Arc::clone(tree));
+            }
+        }
+        let result = self.build_page_tree_with_header_footer_override(page_num, None, false);
+        self.layout_engine
+            .set_show_control_codes(self.show_control_codes);
+        let tree = Arc::new(result?);
+        if remember {
+            *self.print_page_tree_cache.borrow_mut() = Some((page_num, Arc::clone(&tree)));
+        }
+        Ok(tree)
     }
 
     pub(crate) fn build_canvas_page_layer_tree_shared_with_profile(
@@ -1573,10 +1640,8 @@ impl DocumentCore {
                 }
                 (prefix.len() - 1, prefix.last().copied().unwrap_or(0))
             };
-            let (count, _) =
-                self.with_profile_page_tree(previous as u32, RenderProfile::Print, |tree| {
-                    Ok(LayerBuilder::page_print_alpha_count(tree))
-                })?;
+            let tree = self.shared_print_page_tree(previous as u32, false)?;
+            let (count, _) = LayerBuilder::page_print_alpha_count(&tree);
             self.print_alpha_prefix
                 .borrow_mut()
                 .push(order.wrapping_add(count));
@@ -1589,12 +1654,9 @@ impl DocumentCore {
             PrintSolidFillPrefix::NoFillBefore(next) => next,
         };
         for previous in next..page {
-            let filled = self.with_profile_page_tree(previous, RenderProfile::Print, |tree| {
-                Ok(LayerBuilder::node_has_print_solid_fill(
-                    &tree.root,
-                    self.hangul2024_compat,
-                ))
-            })?;
+            let tree = self.shared_print_page_tree(previous, false)?;
+            let filled =
+                LayerBuilder::node_has_print_solid_fill(&tree.root, self.hangul2024_compat);
             if filled {
                 self.print_solid_fill_prefix
                     .set(PrintSolidFillPrefix::FirstFillOn(previous));
@@ -1666,15 +1728,6 @@ impl DocumentCore {
                 }
             }
         }
-        let prior_print_alpha_order = if profile == RenderProfile::Print
-            && page_num != 0
-            && self.with_profile_page_tree(page_num, profile, |tree| {
-                Ok(LayerBuilder::page_print_alpha_count(tree).1)
-            })? {
-            self.print_alpha_order_before(page_num)?
-        } else {
-            0
-        };
         let show_editor_visuals = profile.shows_editor_visuals();
         let output_options = LayerOutputOptions {
             show_paragraph_marks: show_editor_visuals && self.show_paragraph_marks,
@@ -1684,6 +1737,14 @@ impl DocumentCore {
             debug_overlay: show_editor_visuals && self.debug_overlay,
         };
         let layer_tree = self.with_profile_page_tree(page_num, profile, |tree| {
+            let prior_print_alpha_order = if profile == RenderProfile::Print
+                && page_num != 0
+                && LayerBuilder::page_print_alpha_count(tree).1
+            {
+                self.print_alpha_order_before(page_num)?
+            } else {
+                0
+            };
             let mut used_font_slots = Vec::new();
             let mut nodes = vec![&tree.root];
             while let Some(node) = nodes.pop() {
@@ -1744,7 +1805,7 @@ impl DocumentCore {
                     embedded_font_ids.push(bin_data_id);
                 }
             }
-            let font_bytes_by_id = load_bounded_embedded_font_bytes(
+            let font_bytes_by_id = self.embedded_font_cache.load_bounded(
                 &self.document.bin_data_content,
                 &embedded_font_ids,
                 MAX_EMBEDDED_FONT_BYTES,
@@ -1852,7 +1913,11 @@ impl DocumentCore {
                         || crate::paint::text_shadow::needs_font_metrics(&tree.root)
                         || crate::paint::dot_leader::needs_font_program(&tree.root))
                 {
-                    metafile_fonts::with_document_fonts(paint_fonts, &self.document)
+                    metafile_fonts::with_document_fonts(
+                        paint_fonts,
+                        &self.document,
+                        &self.embedded_font_cache,
+                    )
                 } else {
                     paint_fonts.clone()
                 })
@@ -1876,7 +1941,12 @@ impl DocumentCore {
                 .with_prior_print_alpha_order(prior_print_alpha_order)
                 .with_hangul2024_print(hangul2024_print)
                 .with_print_crop_marks(self.document.print_crop_marks());
-            Ok(builder.build_with_print_footer(tree, &embedded_fonts, print_footer))
+            Ok(builder.build_with_print_footer(
+                tree,
+                &embedded_fonts,
+                print_footer,
+                Some(&self.image_resource_pool),
+            ))
         })?;
         let layer_tree = Arc::new(layer_tree);
         if supplied_fonts.is_none() {
@@ -1948,7 +2018,7 @@ impl DocumentCore {
         page_num: u32,
         profile: RenderProfile,
     ) -> Result<String, HwpError> {
-        let layer_tree = self.build_page_layer_tree_with_profile(page_num, profile)?;
+        let layer_tree = self.build_page_layer_tree_shared_with_profile(page_num, profile)?;
         self.render_layer_tree_svg(&layer_tree)
     }
 
@@ -1962,7 +2032,7 @@ impl DocumentCore {
         maximum: usize,
         reservation: std::sync::Arc<dyn crate::storage::Reservation>,
     ) -> Result<String, HwpError> {
-        let tree = self.build_page_layer_tree_with_profile(page, RenderProfile::Screen)?;
+        let tree = self.build_page_layer_tree_shared_with_profile(page, RenderProfile::Screen)?;
         self.render_layer_tree_svg_with_limit(&tree, Some((maximum, reservation)))
     }
 
@@ -1994,8 +2064,10 @@ impl DocumentCore {
         // [#2524/#3126] print/profile SVG도 브라우저가 문서 내장 폰트를 직접
         // 해석할 수 있게 원본 font bytes를 data URI로 포함한다. Layer SVG가
         // TextRun fallback을 재생하더라도 Blink에서 두부(□)가 되지 않는다.
-        let style_css =
-            crate::renderer::svg::generate_embedded_font_style(renderer.inner(), &embedded_fonts);
+        let style_css = crate::renderer::svg::embedded_font_style_from_sources(
+            renderer.inner(),
+            &embedded_fonts,
+        );
         if !style_css.is_empty() {
             let insert = crate::renderer::svg::svg_font_style_element(&style_css);
             renderer.inner_mut().insert_output_style(&insert);
@@ -2087,7 +2159,7 @@ impl DocumentCore {
         let mut page_links = Vec::with_capacity(page_nums.len());
         let mut destinations = Vec::with_capacity(page_nums.len());
         for &page_num in page_nums {
-            let tree = self.build_page_layer_tree_with_profile(page_num, profile)?;
+            let tree = self.build_page_layer_tree_shared_with_profile(page_num, profile)?;
             svg_pages.push(self.render_layer_tree_svg(&tree)?);
             destinations.push(self.bookmarks_in_layer_tree(&tree)?);
             page_links.push(self.pdf_links_in_layer_tree(&tree)?);
@@ -2289,7 +2361,7 @@ impl DocumentCore {
     /// SVG `@font-face` 직접 임베딩용. 미설치 임베디드 폰트(bitmap 등)가
     /// `local()` 폴백으로 chrome 두부가 되던 문제 해소. 동일 face 명이 여러
     /// 언어 슬롯에 있으면 첫 항목만 담는다.
-    fn collect_embedded_font_bytes_by_name(&self) -> std::collections::HashMap<String, Vec<u8>> {
+    fn collect_embedded_font_bytes_by_name(&self) -> std::collections::HashMap<String, Arc<[u8]>> {
         let mut ids = Vec::new();
         let mut name_id: Vec<(String, u16)> = Vec::new();
         for fonts in &self.document.doc_info.font_faces {
@@ -2305,7 +2377,7 @@ impl DocumentCore {
         if ids.is_empty() {
             return std::collections::HashMap::new();
         }
-        let bytes_by_id = load_bounded_embedded_font_bytes(
+        let bytes_by_id = self.embedded_font_cache.load_bounded(
             &self.document.bin_data_content,
             &ids,
             MAX_EMBEDDED_FONT_BYTES,
@@ -2345,7 +2417,7 @@ impl DocumentCore {
         font_paths: &[std::path::PathBuf],
         profile: RenderProfile,
     ) -> Result<String, HwpError> {
-        let tree = self.build_page_layer_tree_with_profile(page_num, profile)?;
+        let tree = self.build_page_layer_tree_shared_with_profile(page_num, profile)?;
         let mut renderer = SvgLayerRenderer::new();
         renderer.inner_mut().source_font_coverage = self.legacy_font_outlines.pua_coverage.clone();
         let embedded_fonts = self.collect_embedded_font_bytes_by_name();
@@ -2365,7 +2437,7 @@ impl DocumentCore {
         if font_embed_mode != crate::renderer::svg::FontEmbedMode::None {
             // [#2524] 문서 임베디드(BinData) 폰트를 face명 → bytes 로 수집해
             // @font-face 직접 임베딩에 쓴다(미설치 임베디드 폰트 chrome 두부 해소).
-            let style_css = crate::renderer::svg::generate_font_style(
+            let style_css = crate::renderer::svg::font_style_from_sources(
                 renderer.inner(),
                 font_paths,
                 &embedded_fonts,
@@ -2395,7 +2467,8 @@ impl DocumentCore {
 
     /// Canvas 렌더링 (네이티브 에러 타입)
     pub fn render_page_canvas_native(&self, page_num: u32) -> Result<u32, HwpError> {
-        let tree = self.build_page_layer_tree(page_num)?;
+        let tree =
+            self.build_page_layer_tree_shared_with_profile(page_num, RenderProfile::Screen)?;
         let mut renderer = CanvasRenderer::new();
         renderer.render_page(&tree)?;
         Ok(renderer.command_count() as u32)
@@ -2443,7 +2516,7 @@ impl DocumentCore {
                 "지원하지 않는 CanvasKit replay mode입니다: {mode}. allowed modes: default, compat"
             ))
         })?;
-        let tree = self.build_page_layer_tree_with_profile(page_num, profile)?;
+        let tree = self.build_page_layer_tree_shared_with_profile(page_num, profile)?;
         let plan = analyze_canvaskit_replay_plan(&tree, mode);
         serde_json::to_string(&plan).map_err(|error| {
             HwpError::RenderError(format!(
@@ -2458,8 +2531,8 @@ impl DocumentCore {
         profile: RenderProfile,
     ) -> Result<String, HwpError> {
         use crate::renderer::canvaskit_policy::{
-            analyze_canvaskit_document_preflight, estimate_canvaskit_page_lowering_work,
-            CanvasKitBoundedWorkCount, CanvasKitPreflightPageBuild, CanvasKitReplayMode,
+            analyze_canvaskit_document_pages, estimate_canvaskit_page_lowering_work,
+            CanvasKitBoundedWorkCount, CanvasKitDocumentPreflightLimits, CanvasKitReplayMode,
         };
 
         let mode = CanvasKitReplayMode::from_str(mode).ok_or_else(|| {
@@ -2467,11 +2540,12 @@ impl DocumentCore {
                 "지원하지 않는 CanvasKit replay mode입니다: {mode}. allowed modes: default, compat"
             ))
         })?;
-        let preflight = analyze_canvaskit_document_preflight(
+        let preflight = analyze_canvaskit_document_pages(
             self.page_count(),
             mode,
             profile,
-            |page_index, remaining_work_units| -> Result<CanvasKitPreflightPageBuild, HwpError> {
+            CanvasKitDocumentPreflightLimits::FIXED,
+            |page_index, remaining_work_units| -> Result<_, HwpError> {
                 let prelower_work = self.with_page_tree_cached(page_index, |tree| {
                     Ok(estimate_canvaskit_page_lowering_work(
                         tree,
@@ -2479,13 +2553,10 @@ impl DocumentCore {
                     ))
                 })?;
                 let CanvasKitBoundedWorkCount::Complete(prelower_work_units) = prelower_work else {
-                    return Ok(CanvasKitPreflightPageBuild::WorkLimitExceeded);
+                    return Ok(None);
                 };
-                let tree = self.build_page_layer_tree_with_profile(page_index, profile)?;
-                Ok(CanvasKitPreflightPageBuild::Complete {
-                    tree: Box::new(tree),
-                    prelower_work_units,
-                })
+                let tree = self.build_page_layer_tree_shared_with_profile(page_index, profile)?;
+                Ok(Some((tree, prelower_work_units)))
             },
         );
         serde_json::to_string(&preflight).map_err(|error| {
@@ -2500,7 +2571,8 @@ impl DocumentCore {
         use crate::renderer::layer_renderer::LayerRasterRenderer;
         use crate::renderer::skia::SkiaLayerRenderer;
 
-        let layer_tree = self.build_page_layer_tree(page_num)?;
+        let layer_tree =
+            self.build_page_layer_tree_shared_with_profile(page_num, RenderProfile::Screen)?;
         SkiaLayerRenderer::new().render_png(&layer_tree)
     }
 
@@ -2513,7 +2585,7 @@ impl DocumentCore {
         profile: RenderProfile,
         font_paths: &[std::path::PathBuf],
     ) -> Result<crate::renderer::raster_pixels::RasterPixels, HwpError> {
-        let tree = self.build_page_layer_tree_with_profile(page_num, profile)?;
+        let tree = self.build_page_layer_tree_shared_with_profile(page_num, profile)?;
         crate::renderer::skia::SkiaLayerRenderer::new()
             .with_font_paths(font_paths)
             .render_pixels_at_width(&tree, width, Default::default())
@@ -2530,7 +2602,8 @@ impl DocumentCore {
         use crate::renderer::layer_renderer::LayerRasterRenderer;
         use crate::renderer::skia::SkiaLayerRenderer;
 
-        let layer_tree = self.build_page_layer_tree(page_num)?;
+        let layer_tree =
+            self.build_page_layer_tree_shared_with_profile(page_num, RenderProfile::Screen)?;
         SkiaLayerRenderer::new()
             .with_font_paths(font_paths)
             .render_png(&layer_tree)
@@ -2751,7 +2824,7 @@ impl DocumentCore {
             }
         }
         let json = self
-            .build_canvas_page_layer_tree_with_profile(page_num, profile)?
+            .build_canvas_page_layer_tree_shared_with_profile(page_num, profile)?
             .to_json_with_options(options);
         {
             // 토글(투명선/잘림보기 등) 왕복이 매번 미스가 되지 않도록 페이지당
@@ -4406,8 +4479,6 @@ impl DocumentCore {
     pub fn get_page_control_layout_native(&self, page_num: u32) -> Result<String, HwpError> {
         use crate::renderer::render_tree::{RenderNode, RenderNodeType};
 
-        let tree = self.build_page_tree_cached(page_num)?;
-
         // 렌더 트리에서 Table, Image 노드를 재귀적으로 수집
         fn collect_controls(
             node: &RenderNode,
@@ -4958,7 +5029,10 @@ impl DocumentCore {
         }
 
         let mut controls = Vec::new();
-        collect_controls(&tree.root, &mut controls, &self.document);
+        self.with_page_tree_cached(page_num, |tree| {
+            collect_controls(&tree.root, &mut controls, &self.document);
+            Ok(())
+        })?;
 
         Ok(format!("{{\"controls\":[{}]}}", controls.join(",")))
     }
@@ -8621,6 +8695,9 @@ impl DocumentCore {
     }
 
     fn invalidate_layer_trees_from(&self, page: usize) {
+        self.print_page_tree_cache
+            .borrow_mut()
+            .take_if(|(cached, _)| *cached as usize >= page);
         for variants in self
             .layer_tree_json_cache
             .borrow_mut()
@@ -8866,7 +8943,7 @@ impl DocumentCore {
 
         let print_fill_changed = {
             let mut cache = self.page_tree_cache.borrow_mut();
-            let tree = cache.get_mut(template.page_index)?.as_mut()?;
+            let tree = Arc::make_mut(cache.get_mut(template.page_index)?.as_mut()?);
             let mut replacement_nodes = Vec::with_capacity(prepared.len());
             for (run, bbox) in prepared {
                 let node_id = tree.next_id();
@@ -8890,6 +8967,10 @@ impl DocumentCore {
             self.invalidate_print_solid_fill_from(template.page_index as u32);
             self.invalidate_layer_trees_from(template.page_index);
         } else {
+            // 화면 트리에만 직접 반영한 셀 문구를 다음 인쇄 조회에서도 다시 읽는다.
+            self.print_page_tree_cache
+                .borrow_mut()
+                .take_if(|(cached, _)| *cached as usize == template.page_index);
             if let Some(variants) = self
                 .layer_tree_json_cache
                 .borrow_mut()
@@ -8920,6 +9001,7 @@ impl DocumentCore {
     /// 페이지 렌더 트리 캐시 전체 무효화.
     pub(crate) fn invalidate_page_tree_cache(&self) {
         self.page_tree_cache.borrow_mut().clear();
+        self.print_page_tree_cache.borrow_mut().take();
         self.print_alpha_prefix.borrow_mut().clear();
         self.print_solid_fill_prefix
             .set(PrintSolidFillPrefix::NoFillBefore(0));
@@ -8931,66 +9013,33 @@ impl DocumentCore {
         self.layout_engine.clear_layout_caches();
     }
 
-    /// 캐시된 페이지 렌더 트리를 반환한다 (캐시 미스 시 빌드 후 캐시).
-    pub(crate) fn build_page_tree_cached(&self, page_num: u32) -> Result<PageRenderTree, HwpError> {
-        let idx = page_num as usize;
-
-        // 캐시 크기 확보 + 히트 확인
-        {
-            let mut cache = self.page_tree_cache.borrow_mut();
-            if cache.len() <= idx {
-                cache.resize_with(idx + 1, || None);
-            }
-            if let Some(ref tree) = cache[idx] {
-                return Ok(tree.clone());
-            }
+    /// 읽는 쪽이 여러 쪽을 보유하거나 JS를 거쳐 재진입하더라도 캐시 자체를 빌려 두지 않는다.
+    pub(crate) fn shared_page_tree_cached(
+        &self,
+        page_num: u32,
+    ) -> Result<Arc<PageRenderTree>, HwpError> {
+        let index = page_num as usize;
+        if let Some(Some(tree)) = self.page_tree_cache.borrow().get(index) {
+            return Ok(Arc::clone(tree));
         }
 
-        // 캐시 미스 → 빌드
-        let tree = self.build_page_tree(page_num)?;
-        let cloned = tree.clone();
-
-        {
-            let mut cache = self.page_tree_cache.borrow_mut();
-            if cache.len() <= idx {
-                cache.resize_with(idx + 1, || None);
-            }
-            cache[idx] = Some(cloned);
+        // 잘못된 쪽 번호로 캐시를 늘리지 않도록 빌드 성공 뒤에만 슬롯을 만든다.
+        let tree = Arc::new(self.build_page_tree(page_num)?);
+        let mut cache = self.page_tree_cache.borrow_mut();
+        if cache.len() <= index {
+            cache.resize_with(index + 1, || None);
         }
-
+        cache[index] = Some(Arc::clone(&tree));
         Ok(tree)
     }
 
-    /// 캐시된 페이지 렌더 트리를 참조로 사용한다.
-    ///
-    /// 레이어 tree 생성은 페이지 tree를 소유할 필요가 없다. Canvas2D의 layer summary와
-    /// 실제 재생은 같은 페이지를 연속 조회하므로, 캐시 히트마다 큰 tree를 복제하지 않는다.
     pub(crate) fn with_page_tree_cached<T>(
         &self,
         page_num: u32,
-        build: impl FnOnce(&PageRenderTree) -> Result<T, HwpError>,
+        read: impl FnOnce(&PageRenderTree) -> Result<T, HwpError>,
     ) -> Result<T, HwpError> {
-        let idx = page_num as usize;
-        let cached = self
-            .page_tree_cache
-            .borrow()
-            .get(idx)
-            .is_some_and(Option::is_some);
-
-        if !cached {
-            let tree = self.build_page_tree(page_num)?;
-            let mut cache = self.page_tree_cache.borrow_mut();
-            if cache.len() <= idx {
-                cache.resize_with(idx + 1, || None);
-            }
-            cache[idx] = Some(tree);
-        }
-
-        let cache = self.page_tree_cache.borrow();
-        let tree = cache[idx]
-            .as_ref()
-            .expect("페이지 tree cache는 채운 뒤에 참조해야 한다");
-        build(tree)
+        let tree = self.shared_page_tree_cached(page_num)?;
+        read(&tree)
     }
 
     /// 머리말/꼬리말 정의가 속한 구역의 대표 편집 페이지를 반환한다.
@@ -9050,6 +9099,17 @@ impl DocumentCore {
         is_header: bool,
         apply_to: u8,
     ) -> Result<PageRenderTree, HwpError> {
+        self.shared_header_footer_edit_preview_tree(page_num, section_idx, is_header, apply_to)
+            .map(|tree| tree.as_ref().clone())
+    }
+
+    pub(crate) fn shared_header_footer_edit_preview_tree(
+        &self,
+        page_num: u32,
+        section_idx: usize,
+        is_header: bool,
+        apply_to: u8,
+    ) -> Result<Arc<PageRenderTree>, HwpError> {
         // 바탕쪽은 그 바탕쪽을 고치는 쪽 어디에서나 그 쪽 용지로 그린다.
         if crate::document_core::master_page_slot(apply_to).is_none()
             && self.header_footer_preview_page_for_section(section_idx)? != page_num
@@ -9062,16 +9122,16 @@ impl DocumentCore {
         let key = (page_num, section_idx, is_header, apply_to);
         if let Some((cached_key, tree)) = self.header_footer_preview_tree_cache.borrow().as_ref() {
             if *cached_key == key {
-                return Ok(tree.clone());
+                return Ok(Arc::clone(tree));
             }
         }
 
-        let tree = self.build_page_tree_with_header_footer_override(
+        let tree = Arc::new(self.build_page_tree_with_header_footer_override(
             page_num,
             Some((section_idx, is_header, apply_to)),
             true,
-        )?;
-        *self.header_footer_preview_tree_cache.borrow_mut() = Some((key, tree.clone()));
+        )?);
+        *self.header_footer_preview_tree_cache.borrow_mut() = Some((key, Arc::clone(&tree)));
         Ok(tree)
     }
 
@@ -10856,13 +10916,13 @@ mod tests {
             },
         ];
 
-        let loaded = load_bounded_embedded_font_bytes(&contents, &[1, 2, 3, 1], 4, 6);
+        let loaded = EmbeddedFontCache::default().load_bounded(&contents, &[1, 2, 3, 1], 4, 6);
 
         assert_eq!(loaded.len(), 2);
-        assert_eq!(loaded.get(&1).map(Vec::len), Some(4));
+        assert_eq!(loaded.get(&1).map(|data| data.len()), Some(4));
         assert!(!loaded.contains_key(&2));
-        assert_eq!(loaded.get(&3).map(Vec::len), Some(2));
-        assert_eq!(loaded.values().map(Vec::len).sum::<usize>(), 6);
+        assert_eq!(loaded.get(&3).map(|data| data.len()), Some(2));
+        assert_eq!(loaded.values().map(|data| data.len()).sum::<usize>(), 6);
     }
 
     #[test]
@@ -10898,7 +10958,7 @@ mod tests {
             extension: "ttf".to_string(),
         }];
 
-        let loaded = load_bounded_embedded_font_bytes(&contents, &[1, 1], 32, 24);
+        let loaded = EmbeddedFontCache::default().load_bounded(&contents, &[1, 1], 32, 24);
 
         assert!(loaded.is_empty());
         assert_eq!(resolver.bounded_limit.load(Ordering::SeqCst), 24);
@@ -11164,10 +11224,10 @@ mod tests {
                 .iter_mut()
                 .find_map(remove_image_control_index)
         }
-        let mut partial_tree = core.build_page_tree_cached(0).unwrap();
+        let mut partial_tree = core.shared_page_tree_cached(0).unwrap().as_ref().clone();
         let expected_section = remove_image_control_index(&mut partial_tree.root)
             .expect("fixture has an image with source section");
-        core.page_tree_cache.borrow_mut()[0] = Some(partial_tree);
+        core.page_tree_cache.borrow_mut()[0] = Some(Arc::new(partial_tree));
         let partial: serde_json::Value =
             serde_json::from_str(&core.get_page_control_layout_native(0).unwrap()).unwrap();
         assert!(

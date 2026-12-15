@@ -19,9 +19,10 @@ impl DocumentCore {
         x: f64,
         y: f64,
     ) -> Result<String, crate::error::HwpError> {
-        let tree = self.build_page_tree_cached(page_num)?;
-
-        if let Some((form, bbox)) = find_form_node_at(&tree.root, x, y) {
+        self.with_page_tree_cached(page_num, |tree| {
+            let Some((form, bbox)) = find_form_node_at(&tree.root, x, y) else {
+                return Ok(r#"{"found":false}"#.to_string());
+            };
             let form_type_str = form_type_to_str(form.form_type);
             // 셀 내부 위치 정보 직렬화
             let cell_loc_json = if let Some((tpi, tci, ci_idx, cp_idx)) = form.cell_location {
@@ -56,9 +57,7 @@ impl DocumentCore {
                 bbox.3,
                 cell_loc_json,
             ))
-        } else {
-            Ok(r#"{"found":false}"#.to_string())
-        }
+        })
     }
 
     /// 양식 개체 값을 조회한다.

@@ -1460,6 +1460,48 @@ class AdapterTests(unittest.TestCase):
         window.io.shutdown(wait=True)
         window.close()
 
+    def test_page_sizes_are_fetched_in_bounded_chunks_and_published_once(self):
+        worker = IdleWorker()
+        worker.max_page_sizes = 256
+        window = self.idle_window(worker)
+        window.info = {"documentId": 7, "revision": 1, "pageCount": 383}
+        window.loading_pages = True
+        published = []
+        window.rebuild_view = lambda: published.append(list(window.pages))
+        sizes = [{"width": i + 100, "height": 200} for i in range(383)]
+        window.load_page_size(0, len(sizes))
+        for first, count in ((0, 256), (256, 127)):
+            window.pump()
+            self.assertEqual(worker.requests[-1], {"op": "pageSizes", "target": window.target(),
+                                                   "firstPage": first, "pageCount": count})
+            self.assertEqual(window.pages, [])
+            self.assertEqual(published, [])
+            window.pending = None
+            window.step_done({"ok": True, "target": window.target(), "firstPage": first,
+                              "sizes": sizes[first:first + count]})
+        window.pump()
+        self.assertEqual(len(worker.requests), 2)
+        self.assertEqual(published, [sizes])
+        self.assertFalse(window.loading_pages)
+
+    def test_page_sizes_reject_incomplete_or_foreign_responses(self):
+        for change in ({"firstPage": 1}, {"sizes": []}, {"target": {"documentId": 7, "revision": 2}}):
+            with self.subTest(change=change):
+                worker = IdleWorker()
+                worker.max_page_sizes = 256
+                window = self.idle_window(worker)
+                window.info = {"documentId": 7, "revision": 1, "pageCount": 1}
+                window.loading_pages = True
+                window.load_page_size(0, 1)
+                window.pump()
+                window.pending = None
+                window.step_done({"ok": True, "target": window.target(), "firstPage": 0,
+                                  "sizes": [{"width": 100, "height": 200}], **change})
+                window.pump()
+                self.assertFalse(window.loading_pages)
+                self.assertEqual(window.pages, [])
+                self.assertEqual(window.errors, ["incomplete page geometry response"])
+
     def test_page_geometry_is_published_only_after_the_complete_batch(self):
         window = NativeWindow(None, worker=IdleWorker())
         window.timer.stop()

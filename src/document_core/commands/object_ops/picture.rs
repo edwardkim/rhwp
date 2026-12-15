@@ -3166,7 +3166,7 @@ mod issue_1151_v2_tac_toggle_tests {
         core.set_picture_properties_native(0, table_para_idx, pic2_ctrl, r#"{"treatAsChar":true}"#)
             .expect("toggle pic2");
 
-        let tree = core.build_page_tree_cached(0).expect("build");
+        let tree = core.shared_page_tree_cached(0).expect("build");
         let mut images = vec![];
         collect_image_bboxes(&tree.root, &mut images);
         let pic_h_px = pic_h as f64 * 96.0 / 7200.0;
@@ -3263,7 +3263,7 @@ mod issue_1151_v2_tac_toggle_tests {
             .expect("toggle pic2");
 
         // render tree 의 image bbox 검증
-        let tree = core.build_page_tree_cached(0).expect("build page 0");
+        let tree = core.shared_page_tree_cached(0).expect("build page 0");
         let mut images = vec![];
         collect_image_bboxes(&tree.root, &mut images);
         assert_eq!(images.len(), 2, "두 picture 모두 render 되어야 함");
@@ -3452,10 +3452,10 @@ mod issue_1151_v2_tac_toggle_tests {
             .len()
             - 1;
 
-        // toggle 전: build_page_tree_cached 호출 → cache 채움.
+        // toggle 전: shared_page_tree_cached 호출 → cache 채움.
         let tree_before = core
-            .build_page_tree_cached(0)
-            .expect("build_page_tree_cached pre-toggle");
+            .shared_page_tree_cached(0)
+            .expect("shared_page_tree_cached pre-toggle");
         let mut image_before: Vec<(f64, f64, f64, f64)> = vec![];
         collect_image_bboxes(&tree_before.root, &mut image_before);
         assert_eq!(image_before.len(), 1, "toggle 전 ImageNode 1 개 필요");
@@ -3470,11 +3470,11 @@ mod issue_1151_v2_tac_toggle_tests {
         )
         .expect("toggle");
 
-        // toggle 후: build_page_tree_cached 다시 호출. fix 적용 시 invalidate_page_tree_cache
+        // toggle 후: shared_page_tree_cached 다시 호출. fix 적용 시 invalidate_page_tree_cache
         // 가 작동하여 새 tree 반환 (picture 위치 = 표 아래). fix 미적용 시 stale cache 반환.
         let tree_after = core
-            .build_page_tree_cached(0)
-            .expect("build_page_tree_cached post-toggle");
+            .shared_page_tree_cached(0)
+            .expect("shared_page_tree_cached post-toggle");
         let mut image_after: Vec<(f64, f64, f64, f64)> = vec![];
         collect_image_bboxes(&tree_after.root, &mut image_after);
         let mut table_after: Vec<(f64, f64, f64, f64)> = vec![];
@@ -3535,7 +3535,7 @@ mod issue_1151_v2_tac_toggle_tests {
         let doc = crate::parser::parse_hwp(&bytes).expect("parse scenario-a-after.hwp");
         let mut core = DocumentCore::new_empty();
         core.set_document(doc);
-        let tree = core.build_page_tree_cached(0).expect("build page 0");
+        let tree = core.shared_page_tree_cached(0).expect("build page 0");
         let mut images = vec![];
         let mut tables = vec![];
         collect_image(&tree.root, &mut images);
@@ -3645,7 +3645,7 @@ mod issue_1151_v2_tac_toggle_tests {
         .expect("toggle");
 
         // v6 fix 2: render tree 의 picture 가 표 box 아래에 배치되는지 확인.
-        let tree = core.build_page_tree_cached(0).expect("build page 0");
+        let tree = core.shared_page_tree_cached(0).expect("build page 0");
         let mut images = vec![];
         let mut tables = vec![];
         collect_image(&tree.root, &mut images);
