@@ -839,6 +839,11 @@ impl LayerBuilder {
                             .collect()
                     } else {
                         let mut image = image.into_owned();
+                        if print_frame.is_some() && !self.hancom2024_print_bitmap && !pdf_samples {
+                            crate::renderer::image_resolver::intersect_print_bitmap_crop(
+                                &mut image,
+                            );
+                        }
                         crate::renderer::image_resolver::publish_print_jpeg_crop(&mut image);
                         let device_effect = soft_edge_payload.as_ref().is_some_and(|p| {
                             p.kind == crate::paint::ResolvedImageKind::OutputDeviceWindow
