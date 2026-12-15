@@ -518,6 +518,9 @@ if (require.main === module) {
 }
 
 module.exports = {
+  nativeSkiaTests: [...NATIVE_SKIA_RUST_FILES].filter((file) =>
+    /^tests\/(?:cases\/)?\w+\.rs$/.test(file),
+  ),
   CLASSIFIER_VERSION,
   classifyChanges,
   fullResult,
