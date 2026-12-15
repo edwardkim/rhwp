@@ -1,0 +1,55 @@
+# 네이티브 worker의 저장과 PDF
+
+ABI v1의 `capabilities`에서 `workerBackgroundSave`, `workerBackgroundPdf`,
+`workerSearchTextPage`를 각각 검사한다. 필드가 없거나 false이면 해당 동작에는
+기존 명령을 사용한다. Rust에서 `NativeRuntimeCommand`를 완전히 열거하는
+소비자는 새 명령의 분기를 추가해야 한다.
+
+## 요청과 수신
+
+`workerSubmit`에 전달할 command 예시다. 문서 ID, revision, fontGeneration은
+열려 있는 문서에서, PDF의 쪽 수는 확정된 상태에서 얻는다. 첫 쪽 번호는 0이다.
+
+```json
+{"op":"prepareSaveBackground","target":{"documentId":1,"revision":2},"format":"hwp","maxOutputBytes":4194304}
+```
+
+```json
+{"op":"exportPdfBackground","target":{"documentId":1,"revision":2},"fontGeneration":0,"firstPage":0,"pageCount":33,"maxOutputBytes":8388608}
+```
+
+- 요청이 문서 소유 스레드에 도착하면 대상 리비전을 확인하고 필요한 조판을 마친다.
+  저장용 문서 또는 PDF의 지정 쪽과 링크를 준비한 뒤에 보조 스레드가 실행된다.
+  준비 중에는 소유 스레드를 사용한다. 그 뒤에는 입력과 렌더가 먼저 완료될 수 있다.
+  모든 완료 응답을 `requestId`로 구분한다.
+- 수신 전까지 보조 작업은 한 건이다. 추가 보조 작업과 동기 저장 준비는
+  `queueFull`로 거절될 수 있다. 입력도 함께 처리하려면 남는 요청 수와 바이트가
+  필요하다. `maxOutputBytes`는 저장 1바이트에서 128 MiB까지,
+  PDF는 1바이트에서 32 MiB까지 지정한다. PDF 입력 추정량 한도는 128 MiB다.
+  전체 메모리에는 문서, 저장 사본, 직렬화 중간 버퍼, 글꼴, Skia 등의 비용도 든다.
+- `workerPoll`의 `progressRequestId`는 선택 필드다. 지정하면 응답의
+  `progress`는 null 또는 요청 ID와 진행량을 담은 객체다. 저장은 사본 준비 및
+  직렬화의 `completedSteps`와 `totalSteps`를 사용한다. PDF는
+  `completedPages`와 `totalPages`를 사용한다. 마지막 값만 신호로 쓰지 않는다.
+  `completion`이 성공해야 버퍼를 읽고 한 번 해제한다.
+- `workerCancel`은 이미 진행 중인 직렬화 호출을 강제로 중단하지 않는다.
+  취소가 이기면 저장 토큰을 발행하지 않는다. 문서 교체 시 옛 문서의 내보내기
+  응답을 새 문서에 적용하지 않는다. `preparedSave`의 손실 보고서를 확인하고
+  파일을 안전하게 쓴 뒤에만 `acknowledgeSave`를 호출한다. 그사이 추가한 편집은
+  계속 dirty 상태다. 사용자 취소 또는 기록 실패 시 `cancelSave`를 호출한다.
+
+## 검색 결과를 나누어 받기
+
+```json
+{"op":"searchTextPage","target":{"documentId":1,"revision":2},"offset":128,"request":{"query":"가","caseSensitive":true,"maxMatches":128}}
+```
+
+같은 리비전에서 이전 응답의 `matches` 개수만큼 offset을 늘린다. 읽기 전용
+결과도 포함한다. `truncated`가 false이거나 빈 결과를 받으면 멈춘다. 접근성
+조회 범위·텍스트 상한 때문에 빈 결과에서도 truncated가 true일 수 있다.
+문서가 바뀌면 첫 결과부터 다시 조회한다. `replaceAllMatches`는 기존처럼
+불완전한 결과의 전체 치환을 거부한다.
+
+```sh
+python3 -B bindings/Native/tests/native_background_contract.py --library "$so"
+```
