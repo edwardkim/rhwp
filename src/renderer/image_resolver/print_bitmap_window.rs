@@ -74,6 +74,16 @@ pub(crate) fn payload(
     {
         return None;
     }
+    // #8480 32비트 DIB의 색·마스크 전송은 정수 양 끝 사이의 표본을 보존한다.
+    // 부분 창의 길이를 별도로 내림하면 경계 열을 잃고 그림 전체를 다시 축소한다.
+    let dib_bands = print_2024
+        && format == image::ImageFormat::Bmp
+        && super::print_jpeg_encode::is_rgb_bmp(source, 32);
+    let (width, height) = if dib_bands {
+        (bounds[2] - bounds[0], bounds[3] - bounds[1])
+    } else {
+        (width, height)
+    };
     let requested = print_codec::requested_quality(width_points, width);
     let quality = if requested > 70 {
         let (visible, _) = print_tone::decode_transfer_pixels(source, format, Some(bounds))?;
@@ -96,6 +106,11 @@ pub(crate) fn payload(
         source,
         || {
             let rgba = super::decode_image_with_format_limited(source, format)?.to_rgba8();
+            if dib_bands {
+                let window = image::imageops::crop_imm(&rgba, bounds[0], bounds[1], width, height)
+                    .to_image();
+                return encode_dib_bands(window, quality);
+            }
             let mut resized =
                 print_prefilter::resize_opaque_window(&rgba, bounds, (width, height))?;
             if print_2024 {
@@ -123,4 +138,31 @@ pub(crate) fn payload(
         kind: ResolvedImageKind::OutputDeviceWindow,
         suppress_effects: false,
     })
+}
+
+/// 한컴 2024의 불투명 DIB 창도 색과 마스크를 나눠 전송한다. JPEG 블록은 띠마다 다시 시작한다.
+fn encode_dib_bands(mut window: image::RgbaImage, quality: u8) -> Option<Vec<u8>> {
+    let (width, height) = window.dimensions();
+    if window.pixels().any(|p| p[3] != 255) {
+        return None;
+    }
+    let rows = crate::renderer::print_image_sampling::device_band_height(width, height);
+    super::print_rgb555::quantize(window.as_mut(), width, height)?;
+    let rgb = image::DynamicImage::ImageRgba8(window).into_rgb8();
+    let stride = (width as usize).checked_mul(3)?;
+    let mut combined = Vec::new();
+    for band in rgb.as_raw().chunks(stride.checked_mul(rows as usize)?) {
+        let count = u32::try_from(band.len() / stride).ok()?;
+        let jpeg = super::print_jpeg_encode::encode_rgb(band, width, count, quality, false)?;
+        let decoded = print_tone::decode_jpeg_fill_rgb(&jpeg)?;
+        for pixel in decoded.pixels() {
+            combined.extend_from_slice(&[pixel[0], pixel[1], pixel[2], 255]);
+        }
+    }
+    let rgba = image::RgbaImage::from_raw(width, height, combined)?;
+    let mut bytes = std::io::Cursor::new(Vec::new());
+    rgba.write_to(&mut bytes, image::ImageFormat::Png).ok()?;
+    let mut data = bytes.into_inner();
+    super::png_sampling::mark_print_alpha_device_bands(&mut data);
+    Some(data)
 }
