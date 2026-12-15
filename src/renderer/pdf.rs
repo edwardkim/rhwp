@@ -2848,19 +2848,38 @@ pub(crate) fn layer_trees_to_pdf_with_document_navigation(
             crate::renderer::skia::SkiaLayerRenderer::new()
                 .with_font_paths(options.font_paths.as_slice())
         },
-        |_| true,
-    )?
-    .ok_or_else(|| DirectPdfFailure::new(DirectPdfFailureStage::Output, "PDF export cancelled"))?;
+    )?;
     check_complete_pdf(&output)
         .map_err(|error| DirectPdfFailure::new(DirectPdfFailureStage::Output, error))?;
     Ok(output)
+}
+
+#[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+pub(crate) fn write_layer_trees_pdf_with_annotations(
+    layer_trees: &[impl std::borrow::Borrow<crate::paint::PageLayerTree>],
+    links: &[Vec<super::hyperlinks::PdfLink>],
+    navigation: DirectPdfNavigation<'_>,
+    options: &DirectPdfExportOptions,
+    output: &mut impl std::io::Write,
+    create_renderer: impl FnOnce() -> crate::renderer::skia::SkiaLayerRenderer,
+) -> Result<(), DirectPdfFailure> {
+    write_layer_trees_pdf_with_progress(
+        layer_trees,
+        links,
+        navigation,
+        options,
+        output,
+        create_renderer,
+        |_| true,
+    )?
+    .ok_or_else(|| DirectPdfFailure::new(DirectPdfFailureStage::Output, "PDF export cancelled"))
 }
 
 /// Check for cancellation during preflight (zero pages) and after each replay.
 /// A cancelled stream may contain a valid PDF prefix. Only `Some(())` permits
 /// the caller to validate and publish its bytes.
 #[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
-pub(crate) fn write_layer_trees_pdf_with_annotations(
+pub(crate) fn write_layer_trees_pdf_with_progress(
     layer_trees: &[impl std::borrow::Borrow<crate::paint::PageLayerTree>],
     links: &[Vec<super::hyperlinks::PdfLink>],
     navigation: DirectPdfNavigation<'_>,
@@ -2951,10 +2970,10 @@ pub(crate) fn write_layer_trees_pdf_with_annotations(
     let (page_destinations, destination_names) =
         super::hyperlinks::exported_destinations(destinations, 0..layer_trees.len());
     let renderer = create_renderer().for_pdf();
-    if !keep_going(0) {
-        return Ok(None);
-    }
     {
+        if !keep_going(0) {
+            return Ok(None);
+        }
         let mut document = skia_safe::pdf::new_document(output, Some(&metadata));
         for (page_index, ((tree, &(width, height)), links)) in layer_trees
             .iter()
