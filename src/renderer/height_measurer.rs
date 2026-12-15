@@ -3614,13 +3614,40 @@ impl HeightMeasurer {
         depth: usize,
         storage: &S,
     ) -> Result<f64, S::Error> {
+        self.unabsorbed_paragraph_height(p, successor, styles, depth, |_, nested| {
+            self.nested_total_height(nested, styles, depth, storage)
+        })
+    }
+
+    fn nested_total_height<S: crate::storage::Storage>(
+        &self,
+        nested: &Table,
+        styles: &ResolvedStyleSet,
+        depth: usize,
+        storage: &S,
+    ) -> Result<f64, S::Error> {
+        let stretch = self.render_normalization.nested_table_width_scale(nested);
+        Ok(self
+            .measure_table_impl_with_storage(nested, 0, 0, styles, depth + 1, stretch, storage)?
+            .total_height)
+    }
+
+    fn unabsorbed_paragraph_height<E>(
+        &self,
+        p: &Paragraph,
+        successor: Option<&Paragraph>,
+        styles: &ResolvedStyleSet,
+        depth: usize,
+        mut measure: impl FnMut(usize, &Table) -> Result<f64, E>,
+    ) -> Result<f64, E> {
         if depth >= Self::MAX_NESTED_DEPTH {
             return Ok(0.0);
         }
         let para_max_lh = p.line_segs.iter().map(|s| s.line_height).max().unwrap_or(0);
         p.controls
             .iter()
-            .map(|ctrl| -> Result<_, S::Error> {
+            .enumerate()
+            .map(|(index, ctrl)| -> Result<_, E> {
                 let Control::Table(nested) = ctrl else {
                     return Ok(None);
                 };
@@ -3653,29 +3680,11 @@ impl HeightMeasurer {
                     if !crate::renderer::para_has_no_stored_line_segs(p) {
                         return Ok(None);
                     }
-                    let stretch = self.render_normalization.nested_table_width_scale(nested);
-                    let mt = self.measure_table_impl_with_storage(
-                        nested,
-                        0,
-                        0,
-                        styles,
-                        depth + 1,
-                        stretch,
-                        storage,
-                    )?;
-                    let grown = mt.total_height - hwpunit_to_px(para_max_lh, self.dpi);
+                    let total_height = measure(index, nested)?;
+                    let grown = total_height - hwpunit_to_px(para_max_lh, self.dpi);
                     return Ok((grown > 0.5).then_some(grown));
                 }
-                let stretch = self.render_normalization.nested_table_width_scale(nested);
-                let mt = self.measure_table_impl_with_storage(
-                    nested,
-                    0,
-                    0,
-                    styles,
-                    depth + 1,
-                    stretch,
-                    storage,
-                )?;
+                let total_height = measure(index, nested)?;
                 // 후속 원본 줄이 실측 상자를 정확히 닫으면 그 사다리가 이미
                 // 표의 공간을 흡수했다. 짧은 호스트 줄높이로 다시 더하지 않는다.
                 if (self.is_native_hwp5 || self.hwpx_stored_layout)
@@ -3685,7 +3694,7 @@ impl HeightMeasurer {
                             p,
                             next,
                             nested,
-                            mt.total_height,
+                            total_height,
                             styles
                                 .para_styles
                                 .get(p.para_shape_id as usize)
@@ -3704,12 +3713,12 @@ impl HeightMeasurer {
                 Ok(Some(
                     crate::renderer::float_placement::table_body_height_with_declared_floor(
                         nested,
-                        mt.total_height,
+                        total_height,
                         self.dpi,
                     ) + om,
                 ))
             })
-            .try_fold(0.0_f64, |sum, value| -> Result<f64, S::Error> {
+            .try_fold(0.0_f64, |sum, value| -> Result<f64, E> {
                 Ok(sum + value?.unwrap_or(0.0))
             })
     }
@@ -4495,6 +4504,37 @@ let body_height=match nested_body_heights
         // 원본 저장 줄로 하한을 다시 만들면 이미 수용한 새 줄이 축소·클리핑된다.
         let mut current_cell_frames =
             std::collections::HashMap::<usize, crate::model::table::Cell>::new();
+        // 행 높이와 상세 컷 원장은 같은 자식 표를 여러 번 만난다. 이 부모 표의
+        // 측정 중에만 자식 본체 실측값을 공유하고, 글줄 흡수와 후속 문단은 매번 판정한다.
+        let mut nested_heights = std::collections::HashMap::new();
+        let mut unabsorbed_height = |cell: usize, first: usize, paragraphs: &[Paragraph]| {
+            paragraphs
+                .iter()
+                .enumerate()
+                .try_fold(0.0, |sum, (offset, p)| {
+                    let para = first + offset;
+                    // 프레임 사본은 원본 포인터의 폭 투영을 상속하지 않으며
+                    // paragraph_with_frame_geometry가 인라인 표의 선언 높이를 갱신할 수 있다.
+                    let source = std::ptr::eq(p, &table.cells[cell].paragraphs[para]);
+                    let extra = self.unabsorbed_paragraph_height(
+                        p,
+                        paragraphs.get(offset + 1),
+                        styles,
+                        depth,
+                        |control, nested| {
+                            let key = (cell, para, control, source, nested.common.height);
+                            if let Some(&height) = nested_heights.get(&key) {
+                                return Ok::<f64, S::Error>(height);
+                            }
+                            let height =
+                                self.nested_total_height(nested, styles, depth, storage)?;
+                            storage.insert_map(&mut nested_heights, key, height)?;
+                            Ok(height)
+                        },
+                    )?;
+                    Ok::<f64, S::Error>(sum + extra)
+                })
+        };
         // 2단계: 셀 내 실제 컨텐츠 높이 계산 (layout_table과 동일)
         for (cell_index, cell) in table.cells.iter().enumerate() {
             if cell.row_span == 1 && (cell.row as usize) < row_count {
@@ -4596,7 +4636,7 @@ let body_height=match nested_body_heights
                             let reflow_nested_height = if cell.paragraphs.iter().all(
                                 crate::renderer::para_has_no_stored_line_segs,
                             ) && crate::renderer::float_placement::reflow_block_table_host_occupied_height(p, 0.0, 0.0).is_some() {
-                                self.unabsorbed_nested_table_paragraph_height_with_storage(p, None, styles, depth, storage)?
+                                unabsorbed_height(cell_index, pidx, std::slice::from_ref(p))?
                             } else { 0.0 };
                             let para_style = styles.para_styles.get(p.para_shape_id as usize);
                             let is_last_para = pidx + 1 == cell_para_count;
@@ -4940,13 +4980,7 @@ let body_height=match nested_body_heights
                             })
                             .fold(0.0f64, f64::max);
                         last_end_px > 0.0
-                            && text_height
-                                + self.unabsorbed_nested_tables_height_with_storage(
-                                    &cell.paragraphs,
-                                    styles,
-                                    depth,
-                                    storage,
-                                )?
+                            && text_height + unabsorbed_height(cell_index, 0, &cell.paragraphs)?
                                 > last_end_px * 1.15
                     };
                 let stored_picture_flow = (!self.session_edited
@@ -5013,12 +5047,7 @@ let body_height=match nested_body_heights
                     // (80168 pi=271 r6: 텍스트 2줄 + 중첩 99.7 → max 로 99.7 과소,
                     // 한글 160.2 는 합산 흐름). 텍스트 합 + 중첩 표 합(선언 max +
                     // outMargin — 이 additive 경로 한정, 한글 검산 160.1)으로 가산.
-                    let nested_sum = self.unabsorbed_nested_tables_height_with_storage(
-                        &cell.paragraphs,
-                        styles,
-                        depth,
-                        storage,
-                    )?;
+                    let nested_sum = unabsorbed_height(cell_index, 0, &cell.paragraphs)?;
                     // [#7872] 줄이 흡수한 표라도 자란 칸 내용의 초과분은 페인트가 그린다.
                     let outgrown = self.outgrown_absorbed_nested_tables_height_with_storage(
                         &cell.paragraphs,
@@ -5826,7 +5855,7 @@ let body_height=match nested_body_heights
                             let reflow_nested_height = if cell.paragraphs.iter().all(
                                 crate::renderer::para_has_no_stored_line_segs,
                             ) && crate::renderer::float_placement::reflow_block_table_host_occupied_height(p, 0.0, 0.0).is_some() {
-                                self.unabsorbed_nested_table_paragraph_height_with_storage(p, None, styles, depth, storage)?
+                                unabsorbed_height(cell_index, pidx, std::slice::from_ref(p))?
                             } else { 0.0 };
                             let para_style = styles.para_styles.get(p.para_shape_id as usize);
                             let is_last_para = pidx + 1 == cell_para_count;
@@ -6120,13 +6149,7 @@ let body_height=match nested_body_heights
                         crate::renderer::float_placement::reflow_block_table_host_occupied_height(p, 0.0, 0.0).is_some()
                     });
                     let flow_height = if reflow_block_host {
-                        text_height
-                            + self.unabsorbed_nested_tables_height_with_storage(
-                                &cell.paragraphs,
-                                styles,
-                                depth,
-                                storage,
-                            )?
+                        text_height + unabsorbed_height(cell_index, 0, &cell.paragraphs)?
                     } else {
                         text_height.max(nested_bottom)
                     };
@@ -6799,7 +6822,7 @@ let body_height=match nested_body_heights
                         }
                         if reflow_block_hosts {
                             let line_height: f64 = line_heights[line_start..].iter().sum();
-                            let nested_height = self.unabsorbed_nested_table_paragraph_height_with_storage(p, None, styles, depth, storage)?;
+                            let nested_height = unabsorbed_height(cell_index, pi, std::slice::from_ref(p))?;
                             if let Some(occupied) = crate::renderer::float_placement::reflow_block_table_host_occupied_height(
                                 p, line_height - spacing_before - spacing_after, nested_height,
                             ) {
@@ -6901,28 +6924,19 @@ let mut tables=p.controls.iter().filter_map(|c| match c{Control::Table(t)=>Some(
                     // 행 높이와 상세 컷 원장 모두 같은 원점의 합집합을 소비한다.
                     // 실제 저장 줄과 다음 문단을 삭제하거나 선언 높이에 맞춰 자르지 않는다.
                     mc.total_content_height.max(
-                        self.unabsorbed_nested_tables_height_with_storage(
-                            frame_paragraphs,
-                            styles,
-                            depth,
-                            storage,
-                        )? + self.outgrown_absorbed_nested_tables_height_with_storage(
-                            frame_paragraphs,
-                            styles,
-                            depth,
-                            storage,
-                        )?,
+                        unabsorbed_height(cell_index, 0, frame_paragraphs)?
+                            + self.outgrown_absorbed_nested_tables_height_with_storage(
+                                frame_paragraphs,
+                                styles,
+                                depth,
+                                storage,
+                            )?,
                     )
                 } else if reflow_block_hosts {
                     mc.total_content_height
                 } else if ladder_collapsed || all_no_ls {
                     mc.total_content_height
-                        + self.unabsorbed_nested_tables_height_with_storage(
-                            frame_paragraphs,
-                            styles,
-                            depth,
-                            storage,
-                        )?
+                        + unabsorbed_height(cell_index, 0, frame_paragraphs)?
                         + self.outgrown_absorbed_nested_tables_height_with_storage(
                             frame_paragraphs,
                             styles,

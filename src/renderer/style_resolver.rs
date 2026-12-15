@@ -367,9 +367,12 @@ pub(crate) fn resolve_styles_with_environment(
                     // 독립 2020·2024 Print에서 한양신명조의 영문 슬롯을 굴림으로
                     // 공급한 경우 숫자와 ASCII 구두점은 같은 경로로 그린다.
                     // 원본 프로그램으로 인쇄한 sample16의 Type3 숫자와 구분한다.
-                    if lang == 1
-                        && source_metric_face
-                            == super::legacy_font_advances::HANYANG_HFT_METRIC_FACE
+                    let hanyang_metric = super::legacy_font_advances::HANYANG_HFT_METRIC_FACE;
+                    let gulim_with_hanyang_metrics = matches!(lang, 1 | 5)
+                        && decision.requested_face.as_deref() == Some("한양신명조")
+                        && decision.embedded != Some(true)
+                        && (source_metric_face == hanyang_metric
+                            || source_metric_face == "HY신명조")
                         && environment.is_some_and(|env| {
                             let source = "한양신명조";
                             let font_id = shape.font_ids[lang];
@@ -379,9 +382,11 @@ pub(crate) fn resolve_styles_with_environment(
                                 && env
                                     .selected_program_identity_for(source, lang, font_id)
                                     .is_some()
-                        })
-                    {
-                        style.ascii_punct_latin_slot = true;
+                        });
+                    if gulim_with_hanyang_metrics {
+                        // 대체 TTF HY신명조는 한글 슬롯을 소유한다. 영문·기호에
+                        // 별도로 선택한 굴림은 원 한양신명조의 전진을 사용한다.
+                        style.ascii_punct_latin_slot |= lang == 1;
                     }
                     // 한컴 2020 Print는 문체부 돋음체의 한글에 MDotum을,
                     // 괄호·숫자에 한컴바탕을 쓴다. 두 프로그램을 선언한 경우
@@ -430,7 +435,12 @@ pub(crate) fn resolve_styles_with_environment(
                         // family를 먼저 바꾸면 숫자·영문 슬롯까지 대체 face의 반각
                         // 추정으로 떨어지므로, 치환 전 실제 측정 face와 신뢰·프레임을
                         // 함께 보존한다. 명시적으로 선택한 프로그램은 아래에서 처리한다.
-                        style.font_families_metric_face[lang] = Some(source_metric_face);
+                        style.font_families_metric_face[lang] =
+                            Some(if gulim_with_hanyang_metrics {
+                                hanyang_metric.to_owned()
+                            } else {
+                                source_metric_face
+                            });
                         continue;
                     }
                     // 명시적 프로그램 선택과 독립적으로 검증한 글리프 표가 모두 있어야
@@ -569,6 +579,7 @@ pub(crate) fn resolve_styles_with_environment(
                         && preserve_source_metrics
                         && (original.alt_type == Some(2)
                             || style.font_families_source_hft[lang]
+                            || gulim_with_hanyang_metrics
                             || verified_legacy_widths_with_explicit_fallback)
                         && original.embedded != Some(true)
                         && (source_metric_table.is_some()
