@@ -1,0 +1,1498 @@
+{
+  "candidateSha": "2220004e28ccb983ef35d78676e65f5716bb62ae",
+  "baseSha": "39de0c7a465e065ccd130d130c8f7fa106e7e8f0",
+  "rebase": {
+    "supersededPullRequest": 10373,
+    "incomingPullRequest": 10372,
+    "unchangedPatchCount": 12,
+    "laterDocumentationBase": "1d7173d90185ea1fe167a3fc49b245de34cb642f",
+    "verifiedMergeTreeBeforeReviewAssets": "307fdc791fd6d124b4fdeffd4b33e2638260eeef"
+  },
+  "rustGates": [
+    {
+      "gate": "prepare",
+      "exitCode": 0,
+      "finishedAt": "2026-12-16T00:01:04+0900"
+    },
+    {
+      "gate": "rustfmt",
+      "exitCode": 0,
+      "finishedAt": "2026-12-16T00:02:01+0900"
+    },
+    {
+      "gate": "rust-clippy",
+      "exitCode": 0,
+      "finishedAt": "2026-12-16T00:05:57+0900"
+    },
+    {
+      "gate": "wasm-clippy",
+      "exitCode": 0,
+      "finishedAt": "2026-12-16T00:08:10+0900"
+    },
+    {
+      "gate": "workspace",
+      "exitCode": 0,
+      "finishedAt": "2026-12-16T00:10:22+0900"
+    },
+    {
+      "gate": "workspace-clippy",
+      "exitCode": 0,
+      "finishedAt": "2026-12-16T00:12:36+0900"
+    },
+    {
+      "gate": "suite-policy",
+      "exitCode": 0,
+      "finishedAt": "2026-12-16T00:12:40+0900"
+    },
+    {
+      "gate": "unit-tier-policy",
+      "exitCode": 0,
+      "finishedAt": "2026-12-16T00:13:41+0900"
+    },
+    {
+      "gate": "font-isolation",
+      "exitCode": 0,
+      "finishedAt": "2026-12-16T00:22:53+0900"
+    },
+    {
+      "gate": "focused-nextest",
+      "exitCode": 0,
+      "finishedAt": "2026-12-16T00:37:23+0900"
+    },
+    {
+      "gate": "unit-replay-image",
+      "exitCode": 0,
+      "finishedAt": "2026-12-16T00:37:24+0900"
+    },
+    {
+      "gate": "unit-image-handoff",
+      "exitCode": 0,
+      "finishedAt": "2026-12-16T00:37:25+0900"
+    },
+    {
+      "gate": "full-nextest",
+      "exitCode": 0,
+      "finishedAt": "2026-12-16T00:44:48+0900"
+    },
+    {
+      "gate": "skia-lib",
+      "exitCode": 0,
+      "finishedAt": "2026-12-16T00:48:39+0900"
+    },
+    {
+      "gate": "skia-cli_exit_codes_native",
+      "exitCode": 0,
+      "finishedAt": "2026-12-16T00:52:11+0900"
+    },
+    {
+      "gate": "skia-issue_1144_native",
+      "exitCode": 0,
+      "finishedAt": "2026-12-16T00:52:15+0900"
+    },
+    {
+      "gate": "skia-issue_2225_missing_picture_placeholder",
+      "exitCode": 0,
+      "finishedAt": "2026-12-16T00:52:30+0900"
+    },
+    {
+      "gate": "skia-render_p37_direct_pdf_export",
+      "exitCode": 0,
+      "finishedAt": "2026-12-16T00:52:46+0900"
+    },
+    {
+      "gate": "skia-issue_7950_pdf_paint",
+      "exitCode": 0,
+      "finishedAt": "2026-12-16T00:53:02+0900"
+    },
+    {
+      "gate": "skia-issue_2083_hide_fill_page_background",
+      "exitCode": 0,
+      "finishedAt": "2026-12-16T00:53:14+0900"
+    },
+    {
+      "gate": "skia-issue_2292_chart_png_clip",
+      "exitCode": 0,
+      "finishedAt": "2026-12-16T00:53:25+0900"
+    },
+    {
+      "gate": "skia-issue_2293_chart_png_text",
+      "exitCode": 0,
+      "finishedAt": "2026-12-16T00:53:40+0900"
+    },
+    {
+      "gate": "skia-issue_7820_sixel_contract",
+      "exitCode": 0,
+      "finishedAt": "2026-12-16T00:53:55+0900"
+    },
+    {
+      "gate": "skia-issue_8150_kitty_contract",
+      "exitCode": 0,
+      "finishedAt": "2026-12-16T00:54:08+0900"
+    },
+    {
+      "gate": "skia-issue_4961_font_decision_trace",
+      "exitCode": 0,
+      "finishedAt": "2026-12-16T00:54:10+0900"
+    },
+    {
+      "gate": "skia-issue_7902_original_frame_and_content",
+      "exitCode": 0,
+      "finishedAt": "2026-12-16T00:54:29+0900"
+    },
+    {
+      "gate": "skia-issue_8160_hwp2022_paragraph_relations",
+      "exitCode": 0,
+      "finishedAt": "2026-12-16T00:54:41+0900"
+    },
+    {
+      "gate": "skia-native_fractional_glyph_origin",
+      "exitCode": 0,
+      "finishedAt": "2026-12-16T00:54:42+0900"
+    },
+    {
+      "gate": "skia-skia_native_glyph_replay",
+      "exitCode": 0,
+      "finishedAt": "2026-12-16T00:54:44+0900"
+    },
+    {
+      "gate": "skia-issue_8153_opaque_mixed_axis_image_sampling",
+      "exitCode": 0,
+      "finishedAt": "2026-12-16T00:54:47+0900"
+    },
+    {
+      "gate": "skia-issue_8153_print_glyph_geometry",
+      "exitCode": 0,
+      "finishedAt": "2026-12-16T00:54:58+0900"
+    },
+    {
+      "gate": "skia-issue_8153_symbol_fallback",
+      "exitCode": 0,
+      "finishedAt": "2026-12-16T00:54:59+0900"
+    },
+    {
+      "gate": "skia-issue_536_native_region_cache",
+      "exitCode": 0,
+      "finishedAt": "2026-12-16T00:55:12+0900"
+    },
+    {
+      "gate": "skia-skia_region_plan",
+      "exitCode": 0,
+      "finishedAt": "2026-12-16T00:55:13+0900"
+    },
+    {
+      "gate": "skia-skia_host_surface",
+      "exitCode": 0,
+      "finishedAt": "2026-12-16T00:55:26+0900"
+    },
+    {
+      "gate": "skia-issue_10262_bounded_cache",
+      "exitCode": 0,
+      "finishedAt": "2026-12-16T00:55:27+0900"
+    },
+    {
+      "gate": "skia-issue_10262_replay_index",
+      "exitCode": 0,
+      "finishedAt": "2026-12-16T00:55:41+0900"
+    },
+    {
+      "gate": "skia-issue_536_native_fonts",
+      "exitCode": 0,
+      "finishedAt": "2026-12-16T00:55:55+0900"
+    },
+    {
+      "gate": "skia-issue_10202_tac_picture_underline",
+      "exitCode": 0,
+      "finishedAt": "2026-12-16T00:55:56+0900"
+    },
+    {
+      "gate": "skia-issue_10231_work_counters",
+      "exitCode": 0,
+      "finishedAt": "2026-12-16T00:55:58+0900"
+    },
+    {
+      "gate": "focused-notes",
+      "exitCode": 0,
+      "finishedAt": "2026-12-16T00:55:59+0900"
+    },
+    {
+      "gate": "native-ffi",
+      "exitCode": 0,
+      "finishedAt": "2026-12-16T00:58:55+0900"
+    }
+  ],
+  "releaseTest": {
+    "passed": 15238,
+    "failed": 0,
+    "skipped": 46,
+    "seconds": 441.2
+  },
+  "nativeSkiaPasses": 4280,
+  "nativeFfiContracts": [
+    "native-worker",
+    "native-session"
+  ],
+  "freshWasmSha256": {
+    "rebased": "193cf65b35822f548553e8979567c16ad8c0858df22adb6c795da63c8a9d4e2e",
+    "merged-10372": "8bf660875eb0a9b272ff7a6630a8c5a444cc2bcc1669e8a3ebb2ae88e08fbc98"
+  },
+  "visualProvenance": [
+    {
+      "backend": "native",
+      "document": "gne",
+      "phase": "merged-10372",
+      "source": "39de0c7a465e065ccd130d130c8f7fa106e7e8f0",
+      "hwp": {
+        "path": "samples/issue10202/gne_bid_notice_qr_underline.hwp",
+        "sha256": "a6bd76c05f17660be1acb254d818f789b42f57a585b6b76b169c003e3d496b50"
+      },
+      "independentPdf": {
+        "path": "pdf/issue10202/gne_bid_notice_qr_underline-2024.pdf",
+        "sha256": "7f4ab10b762b62eeda2f08e4d652035f0a1ddd5e343dcc82110d74b7d8e91c37"
+      },
+      "fontSha256": [
+        "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226",
+        "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89",
+        "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc",
+        "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171",
+        "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5",
+        "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002",
+        "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104",
+        "d033df71fa41de48905407f7d39aca74ebd9ae87298c5420513acaa187fbefc6",
+        "a3f57b4cb4292977479c1511b52997daadaf04c37f180ff05ab152c4d12ccaf5",
+        "c6aa2c74e35f13867fc88a35f0812a7972cb2bd90c9bf1d7bdd917a145838455",
+        "be52401ea71e34d7c52bffacf25f95e3cc0bfdadc8a2a1f377d458f22484f7b7",
+        "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+        "15c7548e28a7f572397045167197a81d4a31724b4e19761f86683e0d64d717db",
+        "d3ca0cd148c7191669cb599cb4bb5602261810750114d5d1dd7b5a44b2745f2c",
+        "7ddf9d71ea24e29e7f24e6b9dcf232364a527719e85b03038701128170f1a9ac",
+        "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9",
+        "934139053f6630c2b71261e3be931a62f188dd440e3988611cf9be3f7a74d8c6",
+        "5b0ed794395cc3404ddf9b362d9297420df831f70e20dde6db92469cec4ddcdf",
+        "332672e2ce7dcf8bf6d154e6511aef3c529521fddc854b769a4f157054af4416"
+      ],
+      "nativeBinarySha256": "3333d460c84beceed5f4d74aea078de08d46b69c23e1c1970aa2353c9a350b87",
+      "scores": "10372/gne/native/base.tsv"
+    },
+    {
+      "backend": "native",
+      "document": "gne",
+      "phase": "rebased",
+      "source": "2220004e28ccb983ef35d78676e65f5716bb62ae",
+      "hwp": {
+        "path": "samples/issue10202/gne_bid_notice_qr_underline.hwp",
+        "sha256": "a6bd76c05f17660be1acb254d818f789b42f57a585b6b76b169c003e3d496b50"
+      },
+      "independentPdf": {
+        "path": "pdf/issue10202/gne_bid_notice_qr_underline-2024.pdf",
+        "sha256": "7f4ab10b762b62eeda2f08e4d652035f0a1ddd5e343dcc82110d74b7d8e91c37"
+      },
+      "fontSha256": [
+        "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226",
+        "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89",
+        "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc",
+        "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171",
+        "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5",
+        "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002",
+        "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104",
+        "d033df71fa41de48905407f7d39aca74ebd9ae87298c5420513acaa187fbefc6",
+        "a3f57b4cb4292977479c1511b52997daadaf04c37f180ff05ab152c4d12ccaf5",
+        "c6aa2c74e35f13867fc88a35f0812a7972cb2bd90c9bf1d7bdd917a145838455",
+        "be52401ea71e34d7c52bffacf25f95e3cc0bfdadc8a2a1f377d458f22484f7b7",
+        "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+        "15c7548e28a7f572397045167197a81d4a31724b4e19761f86683e0d64d717db",
+        "d3ca0cd148c7191669cb599cb4bb5602261810750114d5d1dd7b5a44b2745f2c",
+        "7ddf9d71ea24e29e7f24e6b9dcf232364a527719e85b03038701128170f1a9ac",
+        "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9",
+        "934139053f6630c2b71261e3be931a62f188dd440e3988611cf9be3f7a74d8c6",
+        "5b0ed794395cc3404ddf9b362d9297420df831f70e20dde6db92469cec4ddcdf",
+        "332672e2ce7dcf8bf6d154e6511aef3c529521fddc854b769a4f157054af4416"
+      ],
+      "nativeBinarySha256": "82174e169b2349c90156a2c1eba3a248d90f0e16a3ae59a3265988d1ad0360eb",
+      "scores": "10372/gne/native/candidate.tsv"
+    },
+    {
+      "backend": "wasm",
+      "document": "gne",
+      "phase": "merged-10372",
+      "source": "39de0c7a465e065ccd130d130c8f7fa106e7e8f0",
+      "hwp": {
+        "path": "samples/issue10202/gne_bid_notice_qr_underline.hwp",
+        "sha256": "a6bd76c05f17660be1acb254d818f789b42f57a585b6b76b169c003e3d496b50"
+      },
+      "independentPdf": {
+        "path": "pdf/issue10202/gne_bid_notice_qr_underline-2024.pdf",
+        "sha256": "7f4ab10b762b62eeda2f08e4d652035f0a1ddd5e343dcc82110d74b7d8e91c37"
+      },
+      "fontSha256": [
+        "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226",
+        "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89",
+        "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc",
+        "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171",
+        "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5",
+        "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002",
+        "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104",
+        "d033df71fa41de48905407f7d39aca74ebd9ae87298c5420513acaa187fbefc6",
+        "a3f57b4cb4292977479c1511b52997daadaf04c37f180ff05ab152c4d12ccaf5",
+        "c6aa2c74e35f13867fc88a35f0812a7972cb2bd90c9bf1d7bdd917a145838455",
+        "be52401ea71e34d7c52bffacf25f95e3cc0bfdadc8a2a1f377d458f22484f7b7",
+        "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+        "15c7548e28a7f572397045167197a81d4a31724b4e19761f86683e0d64d717db",
+        "d3ca0cd148c7191669cb599cb4bb5602261810750114d5d1dd7b5a44b2745f2c",
+        "7ddf9d71ea24e29e7f24e6b9dcf232364a527719e85b03038701128170f1a9ac",
+        "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9",
+        "934139053f6630c2b71261e3be931a62f188dd440e3988611cf9be3f7a74d8c6",
+        "5b0ed794395cc3404ddf9b362d9297420df831f70e20dde6db92469cec4ddcdf",
+        "332672e2ce7dcf8bf6d154e6511aef3c529521fddc854b769a4f157054af4416"
+      ],
+      "nativeBinarySha256": "3333d460c84beceed5f4d74aea078de08d46b69c23e1c1970aa2353c9a350b87",
+      "scores": "10372/gne/wasm/base.tsv"
+    },
+    {
+      "backend": "wasm",
+      "document": "gne",
+      "phase": "rebased",
+      "source": "2220004e28ccb983ef35d78676e65f5716bb62ae",
+      "hwp": {
+        "path": "samples/issue10202/gne_bid_notice_qr_underline.hwp",
+        "sha256": "a6bd76c05f17660be1acb254d818f789b42f57a585b6b76b169c003e3d496b50"
+      },
+      "independentPdf": {
+        "path": "pdf/issue10202/gne_bid_notice_qr_underline-2024.pdf",
+        "sha256": "7f4ab10b762b62eeda2f08e4d652035f0a1ddd5e343dcc82110d74b7d8e91c37"
+      },
+      "fontSha256": [
+        "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226",
+        "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89",
+        "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc",
+        "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171",
+        "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5",
+        "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002",
+        "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104",
+        "d033df71fa41de48905407f7d39aca74ebd9ae87298c5420513acaa187fbefc6",
+        "a3f57b4cb4292977479c1511b52997daadaf04c37f180ff05ab152c4d12ccaf5",
+        "c6aa2c74e35f13867fc88a35f0812a7972cb2bd90c9bf1d7bdd917a145838455",
+        "be52401ea71e34d7c52bffacf25f95e3cc0bfdadc8a2a1f377d458f22484f7b7",
+        "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+        "15c7548e28a7f572397045167197a81d4a31724b4e19761f86683e0d64d717db",
+        "d3ca0cd148c7191669cb599cb4bb5602261810750114d5d1dd7b5a44b2745f2c",
+        "7ddf9d71ea24e29e7f24e6b9dcf232364a527719e85b03038701128170f1a9ac",
+        "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9",
+        "934139053f6630c2b71261e3be931a62f188dd440e3988611cf9be3f7a74d8c6",
+        "5b0ed794395cc3404ddf9b362d9297420df831f70e20dde6db92469cec4ddcdf",
+        "332672e2ce7dcf8bf6d154e6511aef3c529521fddc854b769a4f157054af4416"
+      ],
+      "nativeBinarySha256": "82174e169b2349c90156a2c1eba3a248d90f0e16a3ae59a3265988d1ad0360eb",
+      "scores": "10372/gne/wasm/candidate.tsv"
+    },
+    {
+      "backend": "native",
+      "document": "qr-mixed-2020",
+      "phase": "merged-10372",
+      "source": "39de0c7a465e065ccd130d130c8f7fa106e7e8f0",
+      "hwp": {
+        "path": "samples/issue10202/qr-mixed.hwpx",
+        "sha256": "8d3d1a0edd4837dc4f253fecf9ab97aa3b600e90a8b3b052d6b4e2a5fb60266a"
+      },
+      "independentPdf": {
+        "path": "pdf/issue10202/qr-mixed-2020.pdf",
+        "sha256": "675e332f015015859c687293eab4ad4c57e71065eafc4129e34a894c0f799366"
+      },
+      "fontSha256": [
+        "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226",
+        "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89",
+        "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc",
+        "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171",
+        "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5",
+        "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002",
+        "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104",
+        "d033df71fa41de48905407f7d39aca74ebd9ae87298c5420513acaa187fbefc6",
+        "a3f57b4cb4292977479c1511b52997daadaf04c37f180ff05ab152c4d12ccaf5",
+        "c6aa2c74e35f13867fc88a35f0812a7972cb2bd90c9bf1d7bdd917a145838455",
+        "be52401ea71e34d7c52bffacf25f95e3cc0bfdadc8a2a1f377d458f22484f7b7",
+        "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+        "15c7548e28a7f572397045167197a81d4a31724b4e19761f86683e0d64d717db",
+        "d3ca0cd148c7191669cb599cb4bb5602261810750114d5d1dd7b5a44b2745f2c",
+        "7ddf9d71ea24e29e7f24e6b9dcf232364a527719e85b03038701128170f1a9ac",
+        "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9",
+        "934139053f6630c2b71261e3be931a62f188dd440e3988611cf9be3f7a74d8c6",
+        "5b0ed794395cc3404ddf9b362d9297420df831f70e20dde6db92469cec4ddcdf",
+        "332672e2ce7dcf8bf6d154e6511aef3c529521fddc854b769a4f157054af4416"
+      ],
+      "nativeBinarySha256": "3333d460c84beceed5f4d74aea078de08d46b69c23e1c1970aa2353c9a350b87",
+      "scores": "10372/qr-mixed-2020/native/base.tsv"
+    },
+    {
+      "backend": "native",
+      "document": "qr-mixed-2020",
+      "phase": "rebased",
+      "source": "2220004e28ccb983ef35d78676e65f5716bb62ae",
+      "hwp": {
+        "path": "samples/issue10202/qr-mixed.hwpx",
+        "sha256": "8d3d1a0edd4837dc4f253fecf9ab97aa3b600e90a8b3b052d6b4e2a5fb60266a"
+      },
+      "independentPdf": {
+        "path": "pdf/issue10202/qr-mixed-2020.pdf",
+        "sha256": "675e332f015015859c687293eab4ad4c57e71065eafc4129e34a894c0f799366"
+      },
+      "fontSha256": [
+        "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226",
+        "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89",
+        "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc",
+        "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171",
+        "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5",
+        "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002",
+        "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104",
+        "d033df71fa41de48905407f7d39aca74ebd9ae87298c5420513acaa187fbefc6",
+        "a3f57b4cb4292977479c1511b52997daadaf04c37f180ff05ab152c4d12ccaf5",
+        "c6aa2c74e35f13867fc88a35f0812a7972cb2bd90c9bf1d7bdd917a145838455",
+        "be52401ea71e34d7c52bffacf25f95e3cc0bfdadc8a2a1f377d458f22484f7b7",
+        "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+        "15c7548e28a7f572397045167197a81d4a31724b4e19761f86683e0d64d717db",
+        "d3ca0cd148c7191669cb599cb4bb5602261810750114d5d1dd7b5a44b2745f2c",
+        "7ddf9d71ea24e29e7f24e6b9dcf232364a527719e85b03038701128170f1a9ac",
+        "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9",
+        "934139053f6630c2b71261e3be931a62f188dd440e3988611cf9be3f7a74d8c6",
+        "5b0ed794395cc3404ddf9b362d9297420df831f70e20dde6db92469cec4ddcdf",
+        "332672e2ce7dcf8bf6d154e6511aef3c529521fddc854b769a4f157054af4416"
+      ],
+      "nativeBinarySha256": "82174e169b2349c90156a2c1eba3a248d90f0e16a3ae59a3265988d1ad0360eb",
+      "scores": "10372/qr-mixed-2020/native/candidate.tsv"
+    },
+    {
+      "backend": "wasm",
+      "document": "qr-mixed-2020",
+      "phase": "merged-10372",
+      "source": "39de0c7a465e065ccd130d130c8f7fa106e7e8f0",
+      "hwp": {
+        "path": "samples/issue10202/qr-mixed.hwpx",
+        "sha256": "8d3d1a0edd4837dc4f253fecf9ab97aa3b600e90a8b3b052d6b4e2a5fb60266a"
+      },
+      "independentPdf": {
+        "path": "pdf/issue10202/qr-mixed-2020.pdf",
+        "sha256": "675e332f015015859c687293eab4ad4c57e71065eafc4129e34a894c0f799366"
+      },
+      "fontSha256": [
+        "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226",
+        "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89",
+        "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc",
+        "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171",
+        "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5",
+        "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002",
+        "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104",
+        "d033df71fa41de48905407f7d39aca74ebd9ae87298c5420513acaa187fbefc6",
+        "a3f57b4cb4292977479c1511b52997daadaf04c37f180ff05ab152c4d12ccaf5",
+        "c6aa2c74e35f13867fc88a35f0812a7972cb2bd90c9bf1d7bdd917a145838455",
+        "be52401ea71e34d7c52bffacf25f95e3cc0bfdadc8a2a1f377d458f22484f7b7",
+        "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+        "15c7548e28a7f572397045167197a81d4a31724b4e19761f86683e0d64d717db",
+        "d3ca0cd148c7191669cb599cb4bb5602261810750114d5d1dd7b5a44b2745f2c",
+        "7ddf9d71ea24e29e7f24e6b9dcf232364a527719e85b03038701128170f1a9ac",
+        "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9",
+        "934139053f6630c2b71261e3be931a62f188dd440e3988611cf9be3f7a74d8c6",
+        "5b0ed794395cc3404ddf9b362d9297420df831f70e20dde6db92469cec4ddcdf",
+        "332672e2ce7dcf8bf6d154e6511aef3c529521fddc854b769a4f157054af4416"
+      ],
+      "nativeBinarySha256": "3333d460c84beceed5f4d74aea078de08d46b69c23e1c1970aa2353c9a350b87",
+      "scores": "10372/qr-mixed-2020/wasm/base.tsv"
+    },
+    {
+      "backend": "wasm",
+      "document": "qr-mixed-2020",
+      "phase": "rebased",
+      "source": "2220004e28ccb983ef35d78676e65f5716bb62ae",
+      "hwp": {
+        "path": "samples/issue10202/qr-mixed.hwpx",
+        "sha256": "8d3d1a0edd4837dc4f253fecf9ab97aa3b600e90a8b3b052d6b4e2a5fb60266a"
+      },
+      "independentPdf": {
+        "path": "pdf/issue10202/qr-mixed-2020.pdf",
+        "sha256": "675e332f015015859c687293eab4ad4c57e71065eafc4129e34a894c0f799366"
+      },
+      "fontSha256": [
+        "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226",
+        "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89",
+        "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc",
+        "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171",
+        "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5",
+        "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002",
+        "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104",
+        "d033df71fa41de48905407f7d39aca74ebd9ae87298c5420513acaa187fbefc6",
+        "a3f57b4cb4292977479c1511b52997daadaf04c37f180ff05ab152c4d12ccaf5",
+        "c6aa2c74e35f13867fc88a35f0812a7972cb2bd90c9bf1d7bdd917a145838455",
+        "be52401ea71e34d7c52bffacf25f95e3cc0bfdadc8a2a1f377d458f22484f7b7",
+        "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+        "15c7548e28a7f572397045167197a81d4a31724b4e19761f86683e0d64d717db",
+        "d3ca0cd148c7191669cb599cb4bb5602261810750114d5d1dd7b5a44b2745f2c",
+        "7ddf9d71ea24e29e7f24e6b9dcf232364a527719e85b03038701128170f1a9ac",
+        "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9",
+        "934139053f6630c2b71261e3be931a62f188dd440e3988611cf9be3f7a74d8c6",
+        "5b0ed794395cc3404ddf9b362d9297420df831f70e20dde6db92469cec4ddcdf",
+        "332672e2ce7dcf8bf6d154e6511aef3c529521fddc854b769a4f157054af4416"
+      ],
+      "nativeBinarySha256": "82174e169b2349c90156a2c1eba3a248d90f0e16a3ae59a3265988d1ad0360eb",
+      "scores": "10372/qr-mixed-2020/wasm/candidate.tsv"
+    },
+    {
+      "backend": "native",
+      "document": "qr-static-2020",
+      "phase": "merged-10372",
+      "source": "39de0c7a465e065ccd130d130c8f7fa106e7e8f0",
+      "hwp": {
+        "path": "samples/issue10202/qr-static.hwp",
+        "sha256": "feb17fc4628a3f924b155a219b784ab19a042c48cff2a26251609c5f4c5db3eb"
+      },
+      "independentPdf": {
+        "path": "pdf/issue10202/qr-static-2020.pdf",
+        "sha256": "4455b48de8f5fb52d8bf4eed005156ec64279b8be6ec570761716f85f47c159d"
+      },
+      "fontSha256": [
+        "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226",
+        "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89",
+        "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc",
+        "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171",
+        "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5",
+        "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002",
+        "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104",
+        "d033df71fa41de48905407f7d39aca74ebd9ae87298c5420513acaa187fbefc6",
+        "a3f57b4cb4292977479c1511b52997daadaf04c37f180ff05ab152c4d12ccaf5",
+        "c6aa2c74e35f13867fc88a35f0812a7972cb2bd90c9bf1d7bdd917a145838455",
+        "be52401ea71e34d7c52bffacf25f95e3cc0bfdadc8a2a1f377d458f22484f7b7",
+        "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+        "15c7548e28a7f572397045167197a81d4a31724b4e19761f86683e0d64d717db",
+        "d3ca0cd148c7191669cb599cb4bb5602261810750114d5d1dd7b5a44b2745f2c",
+        "7ddf9d71ea24e29e7f24e6b9dcf232364a527719e85b03038701128170f1a9ac",
+        "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9",
+        "934139053f6630c2b71261e3be931a62f188dd440e3988611cf9be3f7a74d8c6",
+        "5b0ed794395cc3404ddf9b362d9297420df831f70e20dde6db92469cec4ddcdf",
+        "332672e2ce7dcf8bf6d154e6511aef3c529521fddc854b769a4f157054af4416"
+      ],
+      "nativeBinarySha256": "3333d460c84beceed5f4d74aea078de08d46b69c23e1c1970aa2353c9a350b87",
+      "scores": "10372/qr-static-2020/native/base.tsv"
+    },
+    {
+      "backend": "native",
+      "document": "qr-static-2020",
+      "phase": "rebased",
+      "source": "2220004e28ccb983ef35d78676e65f5716bb62ae",
+      "hwp": {
+        "path": "samples/issue10202/qr-static.hwp",
+        "sha256": "feb17fc4628a3f924b155a219b784ab19a042c48cff2a26251609c5f4c5db3eb"
+      },
+      "independentPdf": {
+        "path": "pdf/issue10202/qr-static-2020.pdf",
+        "sha256": "4455b48de8f5fb52d8bf4eed005156ec64279b8be6ec570761716f85f47c159d"
+      },
+      "fontSha256": [
+        "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226",
+        "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89",
+        "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc",
+        "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171",
+        "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5",
+        "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002",
+        "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104",
+        "d033df71fa41de48905407f7d39aca74ebd9ae87298c5420513acaa187fbefc6",
+        "a3f57b4cb4292977479c1511b52997daadaf04c37f180ff05ab152c4d12ccaf5",
+        "c6aa2c74e35f13867fc88a35f0812a7972cb2bd90c9bf1d7bdd917a145838455",
+        "be52401ea71e34d7c52bffacf25f95e3cc0bfdadc8a2a1f377d458f22484f7b7",
+        "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+        "15c7548e28a7f572397045167197a81d4a31724b4e19761f86683e0d64d717db",
+        "d3ca0cd148c7191669cb599cb4bb5602261810750114d5d1dd7b5a44b2745f2c",
+        "7ddf9d71ea24e29e7f24e6b9dcf232364a527719e85b03038701128170f1a9ac",
+        "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9",
+        "934139053f6630c2b71261e3be931a62f188dd440e3988611cf9be3f7a74d8c6",
+        "5b0ed794395cc3404ddf9b362d9297420df831f70e20dde6db92469cec4ddcdf",
+        "332672e2ce7dcf8bf6d154e6511aef3c529521fddc854b769a4f157054af4416"
+      ],
+      "nativeBinarySha256": "82174e169b2349c90156a2c1eba3a248d90f0e16a3ae59a3265988d1ad0360eb",
+      "scores": "10372/qr-static-2020/native/candidate.tsv"
+    },
+    {
+      "backend": "wasm",
+      "document": "qr-static-2020",
+      "phase": "merged-10372",
+      "source": "39de0c7a465e065ccd130d130c8f7fa106e7e8f0",
+      "hwp": {
+        "path": "samples/issue10202/qr-static.hwp",
+        "sha256": "feb17fc4628a3f924b155a219b784ab19a042c48cff2a26251609c5f4c5db3eb"
+      },
+      "independentPdf": {
+        "path": "pdf/issue10202/qr-static-2020.pdf",
+        "sha256": "4455b48de8f5fb52d8bf4eed005156ec64279b8be6ec570761716f85f47c159d"
+      },
+      "fontSha256": [
+        "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226",
+        "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89",
+        "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc",
+        "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171",
+        "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5",
+        "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002",
+        "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104",
+        "d033df71fa41de48905407f7d39aca74ebd9ae87298c5420513acaa187fbefc6",
+        "a3f57b4cb4292977479c1511b52997daadaf04c37f180ff05ab152c4d12ccaf5",
+        "c6aa2c74e35f13867fc88a35f0812a7972cb2bd90c9bf1d7bdd917a145838455",
+        "be52401ea71e34d7c52bffacf25f95e3cc0bfdadc8a2a1f377d458f22484f7b7",
+        "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+        "15c7548e28a7f572397045167197a81d4a31724b4e19761f86683e0d64d717db",
+        "d3ca0cd148c7191669cb599cb4bb5602261810750114d5d1dd7b5a44b2745f2c",
+        "7ddf9d71ea24e29e7f24e6b9dcf232364a527719e85b03038701128170f1a9ac",
+        "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9",
+        "934139053f6630c2b71261e3be931a62f188dd440e3988611cf9be3f7a74d8c6",
+        "5b0ed794395cc3404ddf9b362d9297420df831f70e20dde6db92469cec4ddcdf",
+        "332672e2ce7dcf8bf6d154e6511aef3c529521fddc854b769a4f157054af4416"
+      ],
+      "nativeBinarySha256": "3333d460c84beceed5f4d74aea078de08d46b69c23e1c1970aa2353c9a350b87",
+      "scores": "10372/qr-static-2020/wasm/base.tsv"
+    },
+    {
+      "backend": "wasm",
+      "document": "qr-static-2020",
+      "phase": "rebased",
+      "source": "2220004e28ccb983ef35d78676e65f5716bb62ae",
+      "hwp": {
+        "path": "samples/issue10202/qr-static.hwp",
+        "sha256": "feb17fc4628a3f924b155a219b784ab19a042c48cff2a26251609c5f4c5db3eb"
+      },
+      "independentPdf": {
+        "path": "pdf/issue10202/qr-static-2020.pdf",
+        "sha256": "4455b48de8f5fb52d8bf4eed005156ec64279b8be6ec570761716f85f47c159d"
+      },
+      "fontSha256": [
+        "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226",
+        "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89",
+        "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc",
+        "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171",
+        "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5",
+        "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002",
+        "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104",
+        "d033df71fa41de48905407f7d39aca74ebd9ae87298c5420513acaa187fbefc6",
+        "a3f57b4cb4292977479c1511b52997daadaf04c37f180ff05ab152c4d12ccaf5",
+        "c6aa2c74e35f13867fc88a35f0812a7972cb2bd90c9bf1d7bdd917a145838455",
+        "be52401ea71e34d7c52bffacf25f95e3cc0bfdadc8a2a1f377d458f22484f7b7",
+        "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+        "15c7548e28a7f572397045167197a81d4a31724b4e19761f86683e0d64d717db",
+        "d3ca0cd148c7191669cb599cb4bb5602261810750114d5d1dd7b5a44b2745f2c",
+        "7ddf9d71ea24e29e7f24e6b9dcf232364a527719e85b03038701128170f1a9ac",
+        "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9",
+        "934139053f6630c2b71261e3be931a62f188dd440e3988611cf9be3f7a74d8c6",
+        "5b0ed794395cc3404ddf9b362d9297420df831f70e20dde6db92469cec4ddcdf",
+        "332672e2ce7dcf8bf6d154e6511aef3c529521fddc854b769a4f157054af4416"
+      ],
+      "nativeBinarySha256": "82174e169b2349c90156a2c1eba3a248d90f0e16a3ae59a3265988d1ad0360eb",
+      "scores": "10372/qr-static-2020/wasm/candidate.tsv"
+    },
+    {
+      "backend": "native",
+      "document": "qr-patterns",
+      "phase": "merged-10372",
+      "source": "39de0c7a465e065ccd130d130c8f7fa106e7e8f0",
+      "hwp": {
+        "path": "samples/issue10202/qr-patterns.hwpx",
+        "sha256": "0aede44e4225b79562e949a223b57a2b6dac1b02904380853f9e73ad7fd71e67"
+      },
+      "independentPdf": {
+        "path": "pdf/issue10202/qr-patterns-2020.pdf",
+        "sha256": "531a810bfcc7bc9b48ea2fc31e947eb0723dd520a2b86959242105d9049c7073"
+      },
+      "fontSha256": [
+        "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226",
+        "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89",
+        "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc",
+        "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171",
+        "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5",
+        "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002",
+        "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104",
+        "d033df71fa41de48905407f7d39aca74ebd9ae87298c5420513acaa187fbefc6",
+        "a3f57b4cb4292977479c1511b52997daadaf04c37f180ff05ab152c4d12ccaf5",
+        "c6aa2c74e35f13867fc88a35f0812a7972cb2bd90c9bf1d7bdd917a145838455",
+        "be52401ea71e34d7c52bffacf25f95e3cc0bfdadc8a2a1f377d458f22484f7b7",
+        "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+        "15c7548e28a7f572397045167197a81d4a31724b4e19761f86683e0d64d717db",
+        "d3ca0cd148c7191669cb599cb4bb5602261810750114d5d1dd7b5a44b2745f2c",
+        "7ddf9d71ea24e29e7f24e6b9dcf232364a527719e85b03038701128170f1a9ac",
+        "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9",
+        "934139053f6630c2b71261e3be931a62f188dd440e3988611cf9be3f7a74d8c6",
+        "5b0ed794395cc3404ddf9b362d9297420df831f70e20dde6db92469cec4ddcdf",
+        "332672e2ce7dcf8bf6d154e6511aef3c529521fddc854b769a4f157054af4416"
+      ],
+      "nativeBinarySha256": "3333d460c84beceed5f4d74aea078de08d46b69c23e1c1970aa2353c9a350b87",
+      "scores": "10372/qr-patterns/native/base.tsv"
+    },
+    {
+      "backend": "native",
+      "document": "qr-patterns",
+      "phase": "rebased",
+      "source": "2220004e28ccb983ef35d78676e65f5716bb62ae",
+      "hwp": {
+        "path": "samples/issue10202/qr-patterns.hwpx",
+        "sha256": "0aede44e4225b79562e949a223b57a2b6dac1b02904380853f9e73ad7fd71e67"
+      },
+      "independentPdf": {
+        "path": "pdf/issue10202/qr-patterns-2020.pdf",
+        "sha256": "531a810bfcc7bc9b48ea2fc31e947eb0723dd520a2b86959242105d9049c7073"
+      },
+      "fontSha256": [
+        "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226",
+        "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89",
+        "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc",
+        "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171",
+        "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5",
+        "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002",
+        "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104",
+        "d033df71fa41de48905407f7d39aca74ebd9ae87298c5420513acaa187fbefc6",
+        "a3f57b4cb4292977479c1511b52997daadaf04c37f180ff05ab152c4d12ccaf5",
+        "c6aa2c74e35f13867fc88a35f0812a7972cb2bd90c9bf1d7bdd917a145838455",
+        "be52401ea71e34d7c52bffacf25f95e3cc0bfdadc8a2a1f377d458f22484f7b7",
+        "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+        "15c7548e28a7f572397045167197a81d4a31724b4e19761f86683e0d64d717db",
+        "d3ca0cd148c7191669cb599cb4bb5602261810750114d5d1dd7b5a44b2745f2c",
+        "7ddf9d71ea24e29e7f24e6b9dcf232364a527719e85b03038701128170f1a9ac",
+        "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9",
+        "934139053f6630c2b71261e3be931a62f188dd440e3988611cf9be3f7a74d8c6",
+        "5b0ed794395cc3404ddf9b362d9297420df831f70e20dde6db92469cec4ddcdf",
+        "332672e2ce7dcf8bf6d154e6511aef3c529521fddc854b769a4f157054af4416"
+      ],
+      "nativeBinarySha256": "82174e169b2349c90156a2c1eba3a248d90f0e16a3ae59a3265988d1ad0360eb",
+      "scores": "10372/qr-patterns/native/candidate.tsv"
+    },
+    {
+      "backend": "wasm",
+      "document": "qr-patterns",
+      "phase": "merged-10372",
+      "source": "39de0c7a465e065ccd130d130c8f7fa106e7e8f0",
+      "hwp": {
+        "path": "samples/issue10202/qr-patterns.hwpx",
+        "sha256": "0aede44e4225b79562e949a223b57a2b6dac1b02904380853f9e73ad7fd71e67"
+      },
+      "independentPdf": {
+        "path": "pdf/issue10202/qr-patterns-2020.pdf",
+        "sha256": "531a810bfcc7bc9b48ea2fc31e947eb0723dd520a2b86959242105d9049c7073"
+      },
+      "fontSha256": [
+        "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226",
+        "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89",
+        "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc",
+        "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171",
+        "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5",
+        "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002",
+        "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104",
+        "d033df71fa41de48905407f7d39aca74ebd9ae87298c5420513acaa187fbefc6",
+        "a3f57b4cb4292977479c1511b52997daadaf04c37f180ff05ab152c4d12ccaf5",
+        "c6aa2c74e35f13867fc88a35f0812a7972cb2bd90c9bf1d7bdd917a145838455",
+        "be52401ea71e34d7c52bffacf25f95e3cc0bfdadc8a2a1f377d458f22484f7b7",
+        "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+        "15c7548e28a7f572397045167197a81d4a31724b4e19761f86683e0d64d717db",
+        "d3ca0cd148c7191669cb599cb4bb5602261810750114d5d1dd7b5a44b2745f2c",
+        "7ddf9d71ea24e29e7f24e6b9dcf232364a527719e85b03038701128170f1a9ac",
+        "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9",
+        "934139053f6630c2b71261e3be931a62f188dd440e3988611cf9be3f7a74d8c6",
+        "5b0ed794395cc3404ddf9b362d9297420df831f70e20dde6db92469cec4ddcdf",
+        "332672e2ce7dcf8bf6d154e6511aef3c529521fddc854b769a4f157054af4416"
+      ],
+      "nativeBinarySha256": "3333d460c84beceed5f4d74aea078de08d46b69c23e1c1970aa2353c9a350b87",
+      "scores": "10372/qr-patterns/wasm/base.tsv"
+    },
+    {
+      "backend": "wasm",
+      "document": "qr-patterns",
+      "phase": "rebased",
+      "source": "2220004e28ccb983ef35d78676e65f5716bb62ae",
+      "hwp": {
+        "path": "samples/issue10202/qr-patterns.hwpx",
+        "sha256": "0aede44e4225b79562e949a223b57a2b6dac1b02904380853f9e73ad7fd71e67"
+      },
+      "independentPdf": {
+        "path": "pdf/issue10202/qr-patterns-2020.pdf",
+        "sha256": "531a810bfcc7bc9b48ea2fc31e947eb0723dd520a2b86959242105d9049c7073"
+      },
+      "fontSha256": [
+        "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226",
+        "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89",
+        "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc",
+        "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171",
+        "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5",
+        "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002",
+        "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104",
+        "d033df71fa41de48905407f7d39aca74ebd9ae87298c5420513acaa187fbefc6",
+        "a3f57b4cb4292977479c1511b52997daadaf04c37f180ff05ab152c4d12ccaf5",
+        "c6aa2c74e35f13867fc88a35f0812a7972cb2bd90c9bf1d7bdd917a145838455",
+        "be52401ea71e34d7c52bffacf25f95e3cc0bfdadc8a2a1f377d458f22484f7b7",
+        "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+        "15c7548e28a7f572397045167197a81d4a31724b4e19761f86683e0d64d717db",
+        "d3ca0cd148c7191669cb599cb4bb5602261810750114d5d1dd7b5a44b2745f2c",
+        "7ddf9d71ea24e29e7f24e6b9dcf232364a527719e85b03038701128170f1a9ac",
+        "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9",
+        "934139053f6630c2b71261e3be931a62f188dd440e3988611cf9be3f7a74d8c6",
+        "5b0ed794395cc3404ddf9b362d9297420df831f70e20dde6db92469cec4ddcdf",
+        "332672e2ce7dcf8bf6d154e6511aef3c529521fddc854b769a4f157054af4416"
+      ],
+      "nativeBinarySha256": "82174e169b2349c90156a2c1eba3a248d90f0e16a3ae59a3265988d1ad0360eb",
+      "scores": "10372/qr-patterns/wasm/candidate.tsv"
+    },
+    {
+      "backend": "native",
+      "document": "kmcc",
+      "phase": "merged-10372",
+      "source": "39de0c7a465e065ccd130d130c8f7fa106e7e8f0",
+      "hwp": {
+        "path": "samples/hwpx/korean-public-institutions/kmcc-meeting-results-2026.hwpx",
+        "sha256": "6f135b68115cbfcafde850a7e1f5c7ddf5fa0ba2cc192b0d233c9fa1755a623f"
+      },
+      "independentPdf": {
+        "path": "pdf/hwpx/korean-public-institutions/kmcc-meeting-results-2026-hwpx-2020.pdf",
+        "sha256": "279f409767d8ac562aaa20818364501d46e67b18eeec97194c6214bdad07b25d"
+      },
+      "fontSha256": [
+        "c6aa2c74e35f13867fc88a35f0812a7972cb2bd90c9bf1d7bdd917a145838455",
+        "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9",
+        "25dc3c5c9fd7e414ba9791a578845315916e13bf8e09ccf76e0101c6bab04659",
+        "ec4de33ea3ed69abb15ff19a27371e852f7829aa7b4265af90696b7eb0ddd65f",
+        "f09e4fd50d3027bccfce855c7ac279757402077d56ae0ef574e12d64e7d8aa2d",
+        "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5",
+        "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831",
+        "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002",
+        "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+        "63738010103c4b6b33c3b67ae07668f0ec215948804b5a130354c6076cc8e3d0",
+        "934139053f6630c2b71261e3be931a62f188dd440e3988611cf9be3f7a74d8c6",
+        "29ed78060ed63c47be29862b2fbb86ceb30321aa915d4b446261b4512f0221a4",
+        "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c",
+        "16dbe01c8c2f4c171c9f4bb9ebf3cef16f0a96a634774d44832ad47a05fcc834",
+        "a637fd85a142991eb28c173af224bc49a4522b0a61cece72d6236c3fb57da497",
+        "a14db9e4419ff604dd48deed0a72414834424e71523f9f144071d2864903846c",
+        "0ab5aa81522ffc98b8fac1b3b25da5cb9bef63877660e3ec463c5e129d723eed",
+        "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89",
+        "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226",
+        "e47d594e2e2bc31b28f87b6f66483d32f925843ceb002f919c7a403aca48813d",
+        "6ff0f49540efc2a6fd980d95e3d930635635b082dd1c10d31fe81b7971d7fdab",
+        "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+      ],
+      "nativeBinarySha256": "3333d460c84beceed5f4d74aea078de08d46b69c23e1c1970aa2353c9a350b87",
+      "scores": "10366/kmcc/native/base.tsv"
+    },
+    {
+      "backend": "native",
+      "document": "kmcc",
+      "phase": "rebased",
+      "source": "2220004e28ccb983ef35d78676e65f5716bb62ae",
+      "hwp": {
+        "path": "samples/hwpx/korean-public-institutions/kmcc-meeting-results-2026.hwpx",
+        "sha256": "6f135b68115cbfcafde850a7e1f5c7ddf5fa0ba2cc192b0d233c9fa1755a623f"
+      },
+      "independentPdf": {
+        "path": "pdf/hwpx/korean-public-institutions/kmcc-meeting-results-2026-hwpx-2020.pdf",
+        "sha256": "279f409767d8ac562aaa20818364501d46e67b18eeec97194c6214bdad07b25d"
+      },
+      "fontSha256": [
+        "c6aa2c74e35f13867fc88a35f0812a7972cb2bd90c9bf1d7bdd917a145838455",
+        "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9",
+        "25dc3c5c9fd7e414ba9791a578845315916e13bf8e09ccf76e0101c6bab04659",
+        "ec4de33ea3ed69abb15ff19a27371e852f7829aa7b4265af90696b7eb0ddd65f",
+        "f09e4fd50d3027bccfce855c7ac279757402077d56ae0ef574e12d64e7d8aa2d",
+        "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5",
+        "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831",
+        "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002",
+        "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+        "63738010103c4b6b33c3b67ae07668f0ec215948804b5a130354c6076cc8e3d0",
+        "934139053f6630c2b71261e3be931a62f188dd440e3988611cf9be3f7a74d8c6",
+        "29ed78060ed63c47be29862b2fbb86ceb30321aa915d4b446261b4512f0221a4",
+        "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c",
+        "16dbe01c8c2f4c171c9f4bb9ebf3cef16f0a96a634774d44832ad47a05fcc834",
+        "a637fd85a142991eb28c173af224bc49a4522b0a61cece72d6236c3fb57da497",
+        "a14db9e4419ff604dd48deed0a72414834424e71523f9f144071d2864903846c",
+        "0ab5aa81522ffc98b8fac1b3b25da5cb9bef63877660e3ec463c5e129d723eed",
+        "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89",
+        "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226",
+        "e47d594e2e2bc31b28f87b6f66483d32f925843ceb002f919c7a403aca48813d",
+        "6ff0f49540efc2a6fd980d95e3d930635635b082dd1c10d31fe81b7971d7fdab",
+        "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+      ],
+      "nativeBinarySha256": "82174e169b2349c90156a2c1eba3a248d90f0e16a3ae59a3265988d1ad0360eb",
+      "scores": "10366/kmcc/native/candidate.tsv"
+    },
+    {
+      "backend": "wasm",
+      "document": "kmcc",
+      "phase": "merged-10372",
+      "source": "39de0c7a465e065ccd130d130c8f7fa106e7e8f0",
+      "hwp": {
+        "path": "samples/hwpx/korean-public-institutions/kmcc-meeting-results-2026.hwpx",
+        "sha256": "6f135b68115cbfcafde850a7e1f5c7ddf5fa0ba2cc192b0d233c9fa1755a623f"
+      },
+      "independentPdf": {
+        "path": "pdf/hwpx/korean-public-institutions/kmcc-meeting-results-2026-hwpx-2020.pdf",
+        "sha256": "279f409767d8ac562aaa20818364501d46e67b18eeec97194c6214bdad07b25d"
+      },
+      "fontSha256": [
+        "c6aa2c74e35f13867fc88a35f0812a7972cb2bd90c9bf1d7bdd917a145838455",
+        "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9",
+        "25dc3c5c9fd7e414ba9791a578845315916e13bf8e09ccf76e0101c6bab04659",
+        "ec4de33ea3ed69abb15ff19a27371e852f7829aa7b4265af90696b7eb0ddd65f",
+        "f09e4fd50d3027bccfce855c7ac279757402077d56ae0ef574e12d64e7d8aa2d",
+        "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5",
+        "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831",
+        "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002",
+        "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+        "63738010103c4b6b33c3b67ae07668f0ec215948804b5a130354c6076cc8e3d0",
+        "934139053f6630c2b71261e3be931a62f188dd440e3988611cf9be3f7a74d8c6",
+        "29ed78060ed63c47be29862b2fbb86ceb30321aa915d4b446261b4512f0221a4",
+        "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c",
+        "16dbe01c8c2f4c171c9f4bb9ebf3cef16f0a96a634774d44832ad47a05fcc834",
+        "a637fd85a142991eb28c173af224bc49a4522b0a61cece72d6236c3fb57da497",
+        "a14db9e4419ff604dd48deed0a72414834424e71523f9f144071d2864903846c",
+        "0ab5aa81522ffc98b8fac1b3b25da5cb9bef63877660e3ec463c5e129d723eed",
+        "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89",
+        "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226",
+        "e47d594e2e2bc31b28f87b6f66483d32f925843ceb002f919c7a403aca48813d",
+        "6ff0f49540efc2a6fd980d95e3d930635635b082dd1c10d31fe81b7971d7fdab",
+        "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+      ],
+      "nativeBinarySha256": "3333d460c84beceed5f4d74aea078de08d46b69c23e1c1970aa2353c9a350b87",
+      "scores": "10366/kmcc/wasm/base.tsv"
+    },
+    {
+      "backend": "wasm",
+      "document": "kmcc",
+      "phase": "rebased",
+      "source": "2220004e28ccb983ef35d78676e65f5716bb62ae",
+      "hwp": {
+        "path": "samples/hwpx/korean-public-institutions/kmcc-meeting-results-2026.hwpx",
+        "sha256": "6f135b68115cbfcafde850a7e1f5c7ddf5fa0ba2cc192b0d233c9fa1755a623f"
+      },
+      "independentPdf": {
+        "path": "pdf/hwpx/korean-public-institutions/kmcc-meeting-results-2026-hwpx-2020.pdf",
+        "sha256": "279f409767d8ac562aaa20818364501d46e67b18eeec97194c6214bdad07b25d"
+      },
+      "fontSha256": [
+        "c6aa2c74e35f13867fc88a35f0812a7972cb2bd90c9bf1d7bdd917a145838455",
+        "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9",
+        "25dc3c5c9fd7e414ba9791a578845315916e13bf8e09ccf76e0101c6bab04659",
+        "ec4de33ea3ed69abb15ff19a27371e852f7829aa7b4265af90696b7eb0ddd65f",
+        "f09e4fd50d3027bccfce855c7ac279757402077d56ae0ef574e12d64e7d8aa2d",
+        "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5",
+        "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831",
+        "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002",
+        "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+        "63738010103c4b6b33c3b67ae07668f0ec215948804b5a130354c6076cc8e3d0",
+        "934139053f6630c2b71261e3be931a62f188dd440e3988611cf9be3f7a74d8c6",
+        "29ed78060ed63c47be29862b2fbb86ceb30321aa915d4b446261b4512f0221a4",
+        "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c",
+        "16dbe01c8c2f4c171c9f4bb9ebf3cef16f0a96a634774d44832ad47a05fcc834",
+        "a637fd85a142991eb28c173af224bc49a4522b0a61cece72d6236c3fb57da497",
+        "a14db9e4419ff604dd48deed0a72414834424e71523f9f144071d2864903846c",
+        "0ab5aa81522ffc98b8fac1b3b25da5cb9bef63877660e3ec463c5e129d723eed",
+        "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89",
+        "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226",
+        "e47d594e2e2bc31b28f87b6f66483d32f925843ceb002f919c7a403aca48813d",
+        "6ff0f49540efc2a6fd980d95e3d930635635b082dd1c10d31fe81b7971d7fdab",
+        "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+      ],
+      "nativeBinarySha256": "82174e169b2349c90156a2c1eba3a248d90f0e16a3ae59a3265988d1ad0360eb",
+      "scores": "10366/kmcc/wasm/candidate.tsv"
+    },
+    {
+      "backend": "native",
+      "document": "nifs",
+      "phase": "merged-10372",
+      "source": "39de0c7a465e065ccd130d130c8f7fa106e7e8f0",
+      "hwp": {
+        "path": "samples/hwp/korean-public-institutions/nifs-fisheries-climate-2024-script-free.hwp",
+        "sha256": "5bbe230d94cff1d076e6e2126aa42b6e4ff60fc0691ce69e5233bee07c955428"
+      },
+      "independentPdf": {
+        "path": "pdf/hwp/korean-public-institutions/nifs-fisheries-climate-2024-script-free-hwp-2020.pdf",
+        "sha256": "c4417d9eea9674bafdf379e6ecb1341e475b8999f89bd43a3ab9b87ec194c4d5"
+      },
+      "fontSha256": [
+        "c6aa2c74e35f13867fc88a35f0812a7972cb2bd90c9bf1d7bdd917a145838455",
+        "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9",
+        "25dc3c5c9fd7e414ba9791a578845315916e13bf8e09ccf76e0101c6bab04659",
+        "ec4de33ea3ed69abb15ff19a27371e852f7829aa7b4265af90696b7eb0ddd65f",
+        "f09e4fd50d3027bccfce855c7ac279757402077d56ae0ef574e12d64e7d8aa2d",
+        "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5",
+        "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831",
+        "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002",
+        "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+        "63738010103c4b6b33c3b67ae07668f0ec215948804b5a130354c6076cc8e3d0",
+        "934139053f6630c2b71261e3be931a62f188dd440e3988611cf9be3f7a74d8c6",
+        "29ed78060ed63c47be29862b2fbb86ceb30321aa915d4b446261b4512f0221a4",
+        "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c",
+        "16dbe01c8c2f4c171c9f4bb9ebf3cef16f0a96a634774d44832ad47a05fcc834",
+        "a637fd85a142991eb28c173af224bc49a4522b0a61cece72d6236c3fb57da497",
+        "a14db9e4419ff604dd48deed0a72414834424e71523f9f144071d2864903846c",
+        "0ab5aa81522ffc98b8fac1b3b25da5cb9bef63877660e3ec463c5e129d723eed",
+        "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89",
+        "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226",
+        "e47d594e2e2bc31b28f87b6f66483d32f925843ceb002f919c7a403aca48813d",
+        "6ff0f49540efc2a6fd980d95e3d930635635b082dd1c10d31fe81b7971d7fdab",
+        "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f",
+        "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898",
+        "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51",
+        "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104",
+        "0d355f9766ffd1c7ec7648260611ddea9e12ea3c610423e552d52b921fc0f29f",
+        "af6268b76ab738e0d8a7ffaa149480d949898443dc11560f9262c3d3c1893834",
+        "d1bf8649914a4fe9477a8735bf056383e44e466141fb3d61897252e06d900c1a"
+      ],
+      "nativeBinarySha256": "3333d460c84beceed5f4d74aea078de08d46b69c23e1c1970aa2353c9a350b87",
+      "scores": "10366/nifs/native/base.tsv"
+    },
+    {
+      "backend": "native",
+      "document": "nifs",
+      "phase": "rebased",
+      "source": "2220004e28ccb983ef35d78676e65f5716bb62ae",
+      "hwp": {
+        "path": "samples/hwp/korean-public-institutions/nifs-fisheries-climate-2024-script-free.hwp",
+        "sha256": "5bbe230d94cff1d076e6e2126aa42b6e4ff60fc0691ce69e5233bee07c955428"
+      },
+      "independentPdf": {
+        "path": "pdf/hwp/korean-public-institutions/nifs-fisheries-climate-2024-script-free-hwp-2020.pdf",
+        "sha256": "c4417d9eea9674bafdf379e6ecb1341e475b8999f89bd43a3ab9b87ec194c4d5"
+      },
+      "fontSha256": [
+        "c6aa2c74e35f13867fc88a35f0812a7972cb2bd90c9bf1d7bdd917a145838455",
+        "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9",
+        "25dc3c5c9fd7e414ba9791a578845315916e13bf8e09ccf76e0101c6bab04659",
+        "ec4de33ea3ed69abb15ff19a27371e852f7829aa7b4265af90696b7eb0ddd65f",
+        "f09e4fd50d3027bccfce855c7ac279757402077d56ae0ef574e12d64e7d8aa2d",
+        "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5",
+        "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831",
+        "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002",
+        "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+        "63738010103c4b6b33c3b67ae07668f0ec215948804b5a130354c6076cc8e3d0",
+        "934139053f6630c2b71261e3be931a62f188dd440e3988611cf9be3f7a74d8c6",
+        "29ed78060ed63c47be29862b2fbb86ceb30321aa915d4b446261b4512f0221a4",
+        "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c",
+        "16dbe01c8c2f4c171c9f4bb9ebf3cef16f0a96a634774d44832ad47a05fcc834",
+        "a637fd85a142991eb28c173af224bc49a4522b0a61cece72d6236c3fb57da497",
+        "a14db9e4419ff604dd48deed0a72414834424e71523f9f144071d2864903846c",
+        "0ab5aa81522ffc98b8fac1b3b25da5cb9bef63877660e3ec463c5e129d723eed",
+        "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89",
+        "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226",
+        "e47d594e2e2bc31b28f87b6f66483d32f925843ceb002f919c7a403aca48813d",
+        "6ff0f49540efc2a6fd980d95e3d930635635b082dd1c10d31fe81b7971d7fdab",
+        "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f",
+        "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898",
+        "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51",
+        "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104",
+        "0d355f9766ffd1c7ec7648260611ddea9e12ea3c610423e552d52b921fc0f29f",
+        "af6268b76ab738e0d8a7ffaa149480d949898443dc11560f9262c3d3c1893834",
+        "d1bf8649914a4fe9477a8735bf056383e44e466141fb3d61897252e06d900c1a"
+      ],
+      "nativeBinarySha256": "82174e169b2349c90156a2c1eba3a248d90f0e16a3ae59a3265988d1ad0360eb",
+      "scores": "10366/nifs/native/candidate.tsv"
+    },
+    {
+      "backend": "wasm",
+      "document": "nifs",
+      "phase": "merged-10372",
+      "source": "39de0c7a465e065ccd130d130c8f7fa106e7e8f0",
+      "hwp": {
+        "path": "samples/hwp/korean-public-institutions/nifs-fisheries-climate-2024-script-free.hwp",
+        "sha256": "5bbe230d94cff1d076e6e2126aa42b6e4ff60fc0691ce69e5233bee07c955428"
+      },
+      "independentPdf": {
+        "path": "pdf/hwp/korean-public-institutions/nifs-fisheries-climate-2024-script-free-hwp-2020.pdf",
+        "sha256": "c4417d9eea9674bafdf379e6ecb1341e475b8999f89bd43a3ab9b87ec194c4d5"
+      },
+      "fontSha256": [
+        "c6aa2c74e35f13867fc88a35f0812a7972cb2bd90c9bf1d7bdd917a145838455",
+        "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9",
+        "25dc3c5c9fd7e414ba9791a578845315916e13bf8e09ccf76e0101c6bab04659",
+        "ec4de33ea3ed69abb15ff19a27371e852f7829aa7b4265af90696b7eb0ddd65f",
+        "f09e4fd50d3027bccfce855c7ac279757402077d56ae0ef574e12d64e7d8aa2d",
+        "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5",
+        "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831",
+        "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002",
+        "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+        "63738010103c4b6b33c3b67ae07668f0ec215948804b5a130354c6076cc8e3d0",
+        "934139053f6630c2b71261e3be931a62f188dd440e3988611cf9be3f7a74d8c6",
+        "29ed78060ed63c47be29862b2fbb86ceb30321aa915d4b446261b4512f0221a4",
+        "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c",
+        "16dbe01c8c2f4c171c9f4bb9ebf3cef16f0a96a634774d44832ad47a05fcc834",
+        "a637fd85a142991eb28c173af224bc49a4522b0a61cece72d6236c3fb57da497",
+        "a14db9e4419ff604dd48deed0a72414834424e71523f9f144071d2864903846c",
+        "0ab5aa81522ffc98b8fac1b3b25da5cb9bef63877660e3ec463c5e129d723eed",
+        "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89",
+        "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226",
+        "e47d594e2e2bc31b28f87b6f66483d32f925843ceb002f919c7a403aca48813d",
+        "6ff0f49540efc2a6fd980d95e3d930635635b082dd1c10d31fe81b7971d7fdab",
+        "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f",
+        "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898",
+        "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51",
+        "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104",
+        "0d355f9766ffd1c7ec7648260611ddea9e12ea3c610423e552d52b921fc0f29f"
+      ],
+      "nativeBinarySha256": "3333d460c84beceed5f4d74aea078de08d46b69c23e1c1970aa2353c9a350b87",
+      "scores": "10366/nifs/wasm/base.tsv"
+    },
+    {
+      "backend": "wasm",
+      "document": "nifs",
+      "phase": "rebased",
+      "source": "2220004e28ccb983ef35d78676e65f5716bb62ae",
+      "hwp": {
+        "path": "samples/hwp/korean-public-institutions/nifs-fisheries-climate-2024-script-free.hwp",
+        "sha256": "5bbe230d94cff1d076e6e2126aa42b6e4ff60fc0691ce69e5233bee07c955428"
+      },
+      "independentPdf": {
+        "path": "pdf/hwp/korean-public-institutions/nifs-fisheries-climate-2024-script-free-hwp-2020.pdf",
+        "sha256": "c4417d9eea9674bafdf379e6ecb1341e475b8999f89bd43a3ab9b87ec194c4d5"
+      },
+      "fontSha256": [
+        "c6aa2c74e35f13867fc88a35f0812a7972cb2bd90c9bf1d7bdd917a145838455",
+        "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9",
+        "25dc3c5c9fd7e414ba9791a578845315916e13bf8e09ccf76e0101c6bab04659",
+        "ec4de33ea3ed69abb15ff19a27371e852f7829aa7b4265af90696b7eb0ddd65f",
+        "f09e4fd50d3027bccfce855c7ac279757402077d56ae0ef574e12d64e7d8aa2d",
+        "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5",
+        "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831",
+        "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002",
+        "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+        "63738010103c4b6b33c3b67ae07668f0ec215948804b5a130354c6076cc8e3d0",
+        "934139053f6630c2b71261e3be931a62f188dd440e3988611cf9be3f7a74d8c6",
+        "29ed78060ed63c47be29862b2fbb86ceb30321aa915d4b446261b4512f0221a4",
+        "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c",
+        "16dbe01c8c2f4c171c9f4bb9ebf3cef16f0a96a634774d44832ad47a05fcc834",
+        "a637fd85a142991eb28c173af224bc49a4522b0a61cece72d6236c3fb57da497",
+        "a14db9e4419ff604dd48deed0a72414834424e71523f9f144071d2864903846c",
+        "0ab5aa81522ffc98b8fac1b3b25da5cb9bef63877660e3ec463c5e129d723eed",
+        "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89",
+        "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226",
+        "e47d594e2e2bc31b28f87b6f66483d32f925843ceb002f919c7a403aca48813d",
+        "6ff0f49540efc2a6fd980d95e3d930635635b082dd1c10d31fe81b7971d7fdab",
+        "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f",
+        "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898",
+        "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51",
+        "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104",
+        "0d355f9766ffd1c7ec7648260611ddea9e12ea3c610423e552d52b921fc0f29f"
+      ],
+      "nativeBinarySha256": "82174e169b2349c90156a2c1eba3a248d90f0e16a3ae59a3265988d1ad0360eb",
+      "scores": "10366/nifs/wasm/candidate.tsv"
+    },
+    {
+      "backend": "native",
+      "document": "south",
+      "phase": "merged-10372",
+      "source": "39de0c7a465e065ccd130d130c8f7fa106e7e8f0",
+      "hwp": {
+        "path": "samples/hwp/korean-public-institutions/seoul-south-program-form-2026-script-free.hwp",
+        "sha256": "fe17fd32070ef14695a126f7dcc1db24239b400d985befcc1485e49bd29d3619"
+      },
+      "independentPdf": {
+        "path": "pdf/hwp/korean-public-institutions/seoul-south-program-form-2026-script-free-hwp-2020.pdf",
+        "sha256": "bd881e18f5b158759413eb93af91463499355c6c1bffb57b1b3809a1e36cdbea"
+      },
+      "fontSha256": [
+        "c6aa2c74e35f13867fc88a35f0812a7972cb2bd90c9bf1d7bdd917a145838455",
+        "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9",
+        "25dc3c5c9fd7e414ba9791a578845315916e13bf8e09ccf76e0101c6bab04659",
+        "ec4de33ea3ed69abb15ff19a27371e852f7829aa7b4265af90696b7eb0ddd65f",
+        "f09e4fd50d3027bccfce855c7ac279757402077d56ae0ef574e12d64e7d8aa2d",
+        "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5",
+        "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831",
+        "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002",
+        "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+        "63738010103c4b6b33c3b67ae07668f0ec215948804b5a130354c6076cc8e3d0",
+        "934139053f6630c2b71261e3be931a62f188dd440e3988611cf9be3f7a74d8c6",
+        "29ed78060ed63c47be29862b2fbb86ceb30321aa915d4b446261b4512f0221a4",
+        "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c",
+        "16dbe01c8c2f4c171c9f4bb9ebf3cef16f0a96a634774d44832ad47a05fcc834",
+        "a637fd85a142991eb28c173af224bc49a4522b0a61cece72d6236c3fb57da497",
+        "a14db9e4419ff604dd48deed0a72414834424e71523f9f144071d2864903846c",
+        "0ab5aa81522ffc98b8fac1b3b25da5cb9bef63877660e3ec463c5e129d723eed",
+        "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89",
+        "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226",
+        "e47d594e2e2bc31b28f87b6f66483d32f925843ceb002f919c7a403aca48813d",
+        "6ff0f49540efc2a6fd980d95e3d930635635b082dd1c10d31fe81b7971d7fdab",
+        "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+      ],
+      "nativeBinarySha256": "3333d460c84beceed5f4d74aea078de08d46b69c23e1c1970aa2353c9a350b87",
+      "scores": "10366/south/native/base.tsv"
+    },
+    {
+      "backend": "native",
+      "document": "south",
+      "phase": "rebased",
+      "source": "2220004e28ccb983ef35d78676e65f5716bb62ae",
+      "hwp": {
+        "path": "samples/hwp/korean-public-institutions/seoul-south-program-form-2026-script-free.hwp",
+        "sha256": "fe17fd32070ef14695a126f7dcc1db24239b400d985befcc1485e49bd29d3619"
+      },
+      "independentPdf": {
+        "path": "pdf/hwp/korean-public-institutions/seoul-south-program-form-2026-script-free-hwp-2020.pdf",
+        "sha256": "bd881e18f5b158759413eb93af91463499355c6c1bffb57b1b3809a1e36cdbea"
+      },
+      "fontSha256": [
+        "c6aa2c74e35f13867fc88a35f0812a7972cb2bd90c9bf1d7bdd917a145838455",
+        "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9",
+        "25dc3c5c9fd7e414ba9791a578845315916e13bf8e09ccf76e0101c6bab04659",
+        "ec4de33ea3ed69abb15ff19a27371e852f7829aa7b4265af90696b7eb0ddd65f",
+        "f09e4fd50d3027bccfce855c7ac279757402077d56ae0ef574e12d64e7d8aa2d",
+        "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5",
+        "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831",
+        "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002",
+        "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+        "63738010103c4b6b33c3b67ae07668f0ec215948804b5a130354c6076cc8e3d0",
+        "934139053f6630c2b71261e3be931a62f188dd440e3988611cf9be3f7a74d8c6",
+        "29ed78060ed63c47be29862b2fbb86ceb30321aa915d4b446261b4512f0221a4",
+        "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c",
+        "16dbe01c8c2f4c171c9f4bb9ebf3cef16f0a96a634774d44832ad47a05fcc834",
+        "a637fd85a142991eb28c173af224bc49a4522b0a61cece72d6236c3fb57da497",
+        "a14db9e4419ff604dd48deed0a72414834424e71523f9f144071d2864903846c",
+        "0ab5aa81522ffc98b8fac1b3b25da5cb9bef63877660e3ec463c5e129d723eed",
+        "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89",
+        "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226",
+        "e47d594e2e2bc31b28f87b6f66483d32f925843ceb002f919c7a403aca48813d",
+        "6ff0f49540efc2a6fd980d95e3d930635635b082dd1c10d31fe81b7971d7fdab",
+        "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+      ],
+      "nativeBinarySha256": "82174e169b2349c90156a2c1eba3a248d90f0e16a3ae59a3265988d1ad0360eb",
+      "scores": "10366/south/native/candidate.tsv"
+    },
+    {
+      "backend": "wasm",
+      "document": "south",
+      "phase": "merged-10372",
+      "source": "39de0c7a465e065ccd130d130c8f7fa106e7e8f0",
+      "hwp": {
+        "path": "samples/hwp/korean-public-institutions/seoul-south-program-form-2026-script-free.hwp",
+        "sha256": "fe17fd32070ef14695a126f7dcc1db24239b400d985befcc1485e49bd29d3619"
+      },
+      "independentPdf": {
+        "path": "pdf/hwp/korean-public-institutions/seoul-south-program-form-2026-script-free-hwp-2020.pdf",
+        "sha256": "bd881e18f5b158759413eb93af91463499355c6c1bffb57b1b3809a1e36cdbea"
+      },
+      "fontSha256": [
+        "c6aa2c74e35f13867fc88a35f0812a7972cb2bd90c9bf1d7bdd917a145838455",
+        "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9",
+        "25dc3c5c9fd7e414ba9791a578845315916e13bf8e09ccf76e0101c6bab04659",
+        "ec4de33ea3ed69abb15ff19a27371e852f7829aa7b4265af90696b7eb0ddd65f",
+        "f09e4fd50d3027bccfce855c7ac279757402077d56ae0ef574e12d64e7d8aa2d",
+        "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5",
+        "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831",
+        "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002",
+        "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+        "63738010103c4b6b33c3b67ae07668f0ec215948804b5a130354c6076cc8e3d0",
+        "934139053f6630c2b71261e3be931a62f188dd440e3988611cf9be3f7a74d8c6",
+        "29ed78060ed63c47be29862b2fbb86ceb30321aa915d4b446261b4512f0221a4",
+        "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c",
+        "16dbe01c8c2f4c171c9f4bb9ebf3cef16f0a96a634774d44832ad47a05fcc834",
+        "a637fd85a142991eb28c173af224bc49a4522b0a61cece72d6236c3fb57da497",
+        "a14db9e4419ff604dd48deed0a72414834424e71523f9f144071d2864903846c",
+        "0ab5aa81522ffc98b8fac1b3b25da5cb9bef63877660e3ec463c5e129d723eed",
+        "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89",
+        "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226",
+        "e47d594e2e2bc31b28f87b6f66483d32f925843ceb002f919c7a403aca48813d",
+        "6ff0f49540efc2a6fd980d95e3d930635635b082dd1c10d31fe81b7971d7fdab",
+        "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+      ],
+      "nativeBinarySha256": "3333d460c84beceed5f4d74aea078de08d46b69c23e1c1970aa2353c9a350b87",
+      "scores": "10366/south/wasm/base.tsv"
+    },
+    {
+      "backend": "wasm",
+      "document": "south",
+      "phase": "rebased",
+      "source": "2220004e28ccb983ef35d78676e65f5716bb62ae",
+      "hwp": {
+        "path": "samples/hwp/korean-public-institutions/seoul-south-program-form-2026-script-free.hwp",
+        "sha256": "fe17fd32070ef14695a126f7dcc1db24239b400d985befcc1485e49bd29d3619"
+      },
+      "independentPdf": {
+        "path": "pdf/hwp/korean-public-institutions/seoul-south-program-form-2026-script-free-hwp-2020.pdf",
+        "sha256": "bd881e18f5b158759413eb93af91463499355c6c1bffb57b1b3809a1e36cdbea"
+      },
+      "fontSha256": [
+        "c6aa2c74e35f13867fc88a35f0812a7972cb2bd90c9bf1d7bdd917a145838455",
+        "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9",
+        "25dc3c5c9fd7e414ba9791a578845315916e13bf8e09ccf76e0101c6bab04659",
+        "ec4de33ea3ed69abb15ff19a27371e852f7829aa7b4265af90696b7eb0ddd65f",
+        "f09e4fd50d3027bccfce855c7ac279757402077d56ae0ef574e12d64e7d8aa2d",
+        "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5",
+        "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831",
+        "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002",
+        "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+        "63738010103c4b6b33c3b67ae07668f0ec215948804b5a130354c6076cc8e3d0",
+        "934139053f6630c2b71261e3be931a62f188dd440e3988611cf9be3f7a74d8c6",
+        "29ed78060ed63c47be29862b2fbb86ceb30321aa915d4b446261b4512f0221a4",
+        "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c",
+        "16dbe01c8c2f4c171c9f4bb9ebf3cef16f0a96a634774d44832ad47a05fcc834",
+        "a637fd85a142991eb28c173af224bc49a4522b0a61cece72d6236c3fb57da497",
+        "a14db9e4419ff604dd48deed0a72414834424e71523f9f144071d2864903846c",
+        "0ab5aa81522ffc98b8fac1b3b25da5cb9bef63877660e3ec463c5e129d723eed",
+        "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89",
+        "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226",
+        "e47d594e2e2bc31b28f87b6f66483d32f925843ceb002f919c7a403aca48813d",
+        "6ff0f49540efc2a6fd980d95e3d930635635b082dd1c10d31fe81b7971d7fdab",
+        "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+      ],
+      "nativeBinarySha256": "82174e169b2349c90156a2c1eba3a248d90f0e16a3ae59a3265988d1ad0360eb",
+      "scores": "10366/south/wasm/candidate.tsv"
+    },
+    {
+      "backend": "native",
+      "document": "west",
+      "phase": "merged-10372",
+      "source": "39de0c7a465e065ccd130d130c8f7fa106e7e8f0",
+      "hwp": {
+        "path": "samples/hwp/korean-public-institutions/seoul-west-delegation-rules-2023-script-free.hwp",
+        "sha256": "e859afffa7e40162d044563c325ab198da364c7e2ae8ff42f72bb4b627305910"
+      },
+      "independentPdf": {
+        "path": "pdf/hwp/korean-public-institutions/seoul-west-delegation-rules-2023-script-free-hwp-2020.pdf",
+        "sha256": "2309d7eb854a5e4451d4065771ad88f32aeb50cf64a929e7c5acbb07315f5b7e"
+      },
+      "fontSha256": [
+        "c6aa2c74e35f13867fc88a35f0812a7972cb2bd90c9bf1d7bdd917a145838455",
+        "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9",
+        "25dc3c5c9fd7e414ba9791a578845315916e13bf8e09ccf76e0101c6bab04659",
+        "ec4de33ea3ed69abb15ff19a27371e852f7829aa7b4265af90696b7eb0ddd65f",
+        "f09e4fd50d3027bccfce855c7ac279757402077d56ae0ef574e12d64e7d8aa2d",
+        "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5",
+        "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831",
+        "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002",
+        "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+        "63738010103c4b6b33c3b67ae07668f0ec215948804b5a130354c6076cc8e3d0",
+        "934139053f6630c2b71261e3be931a62f188dd440e3988611cf9be3f7a74d8c6",
+        "29ed78060ed63c47be29862b2fbb86ceb30321aa915d4b446261b4512f0221a4",
+        "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c",
+        "16dbe01c8c2f4c171c9f4bb9ebf3cef16f0a96a634774d44832ad47a05fcc834",
+        "a637fd85a142991eb28c173af224bc49a4522b0a61cece72d6236c3fb57da497",
+        "a14db9e4419ff604dd48deed0a72414834424e71523f9f144071d2864903846c",
+        "0ab5aa81522ffc98b8fac1b3b25da5cb9bef63877660e3ec463c5e129d723eed",
+        "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89",
+        "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226",
+        "e47d594e2e2bc31b28f87b6f66483d32f925843ceb002f919c7a403aca48813d",
+        "6ff0f49540efc2a6fd980d95e3d930635635b082dd1c10d31fe81b7971d7fdab",
+        "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+      ],
+      "nativeBinarySha256": "3333d460c84beceed5f4d74aea078de08d46b69c23e1c1970aa2353c9a350b87",
+      "scores": "10366/west/native/base.tsv"
+    },
+    {
+      "backend": "native",
+      "document": "west",
+      "phase": "rebased",
+      "source": "2220004e28ccb983ef35d78676e65f5716bb62ae",
+      "hwp": {
+        "path": "samples/hwp/korean-public-institutions/seoul-west-delegation-rules-2023-script-free.hwp",
+        "sha256": "e859afffa7e40162d044563c325ab198da364c7e2ae8ff42f72bb4b627305910"
+      },
+      "independentPdf": {
+        "path": "pdf/hwp/korean-public-institutions/seoul-west-delegation-rules-2023-script-free-hwp-2020.pdf",
+        "sha256": "2309d7eb854a5e4451d4065771ad88f32aeb50cf64a929e7c5acbb07315f5b7e"
+      },
+      "fontSha256": [
+        "c6aa2c74e35f13867fc88a35f0812a7972cb2bd90c9bf1d7bdd917a145838455",
+        "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9",
+        "25dc3c5c9fd7e414ba9791a578845315916e13bf8e09ccf76e0101c6bab04659",
+        "ec4de33ea3ed69abb15ff19a27371e852f7829aa7b4265af90696b7eb0ddd65f",
+        "f09e4fd50d3027bccfce855c7ac279757402077d56ae0ef574e12d64e7d8aa2d",
+        "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5",
+        "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831",
+        "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002",
+        "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+        "63738010103c4b6b33c3b67ae07668f0ec215948804b5a130354c6076cc8e3d0",
+        "934139053f6630c2b71261e3be931a62f188dd440e3988611cf9be3f7a74d8c6",
+        "29ed78060ed63c47be29862b2fbb86ceb30321aa915d4b446261b4512f0221a4",
+        "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c",
+        "16dbe01c8c2f4c171c9f4bb9ebf3cef16f0a96a634774d44832ad47a05fcc834",
+        "a637fd85a142991eb28c173af224bc49a4522b0a61cece72d6236c3fb57da497",
+        "a14db9e4419ff604dd48deed0a72414834424e71523f9f144071d2864903846c",
+        "0ab5aa81522ffc98b8fac1b3b25da5cb9bef63877660e3ec463c5e129d723eed",
+        "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89",
+        "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226",
+        "e47d594e2e2bc31b28f87b6f66483d32f925843ceb002f919c7a403aca48813d",
+        "6ff0f49540efc2a6fd980d95e3d930635635b082dd1c10d31fe81b7971d7fdab",
+        "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+      ],
+      "nativeBinarySha256": "82174e169b2349c90156a2c1eba3a248d90f0e16a3ae59a3265988d1ad0360eb",
+      "scores": "10366/west/native/candidate.tsv"
+    },
+    {
+      "backend": "wasm",
+      "document": "west",
+      "phase": "merged-10372",
+      "source": "39de0c7a465e065ccd130d130c8f7fa106e7e8f0",
+      "hwp": {
+        "path": "samples/hwp/korean-public-institutions/seoul-west-delegation-rules-2023-script-free.hwp",
+        "sha256": "e859afffa7e40162d044563c325ab198da364c7e2ae8ff42f72bb4b627305910"
+      },
+      "independentPdf": {
+        "path": "pdf/hwp/korean-public-institutions/seoul-west-delegation-rules-2023-script-free-hwp-2020.pdf",
+        "sha256": "2309d7eb854a5e4451d4065771ad88f32aeb50cf64a929e7c5acbb07315f5b7e"
+      },
+      "fontSha256": [
+        "c6aa2c74e35f13867fc88a35f0812a7972cb2bd90c9bf1d7bdd917a145838455",
+        "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9",
+        "25dc3c5c9fd7e414ba9791a578845315916e13bf8e09ccf76e0101c6bab04659",
+        "ec4de33ea3ed69abb15ff19a27371e852f7829aa7b4265af90696b7eb0ddd65f",
+        "f09e4fd50d3027bccfce855c7ac279757402077d56ae0ef574e12d64e7d8aa2d",
+        "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5",
+        "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831",
+        "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002",
+        "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+        "63738010103c4b6b33c3b67ae07668f0ec215948804b5a130354c6076cc8e3d0",
+        "934139053f6630c2b71261e3be931a62f188dd440e3988611cf9be3f7a74d8c6",
+        "29ed78060ed63c47be29862b2fbb86ceb30321aa915d4b446261b4512f0221a4",
+        "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c",
+        "16dbe01c8c2f4c171c9f4bb9ebf3cef16f0a96a634774d44832ad47a05fcc834",
+        "a637fd85a142991eb28c173af224bc49a4522b0a61cece72d6236c3fb57da497",
+        "a14db9e4419ff604dd48deed0a72414834424e71523f9f144071d2864903846c",
+        "0ab5aa81522ffc98b8fac1b3b25da5cb9bef63877660e3ec463c5e129d723eed",
+        "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89",
+        "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226",
+        "e47d594e2e2bc31b28f87b6f66483d32f925843ceb002f919c7a403aca48813d",
+        "6ff0f49540efc2a6fd980d95e3d930635635b082dd1c10d31fe81b7971d7fdab",
+        "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+      ],
+      "nativeBinarySha256": "3333d460c84beceed5f4d74aea078de08d46b69c23e1c1970aa2353c9a350b87",
+      "scores": "10366/west/wasm/base.tsv"
+    },
+    {
+      "backend": "wasm",
+      "document": "west",
+      "phase": "rebased",
+      "source": "2220004e28ccb983ef35d78676e65f5716bb62ae",
+      "hwp": {
+        "path": "samples/hwp/korean-public-institutions/seoul-west-delegation-rules-2023-script-free.hwp",
+        "sha256": "e859afffa7e40162d044563c325ab198da364c7e2ae8ff42f72bb4b627305910"
+      },
+      "independentPdf": {
+        "path": "pdf/hwp/korean-public-institutions/seoul-west-delegation-rules-2023-script-free-hwp-2020.pdf",
+        "sha256": "2309d7eb854a5e4451d4065771ad88f32aeb50cf64a929e7c5acbb07315f5b7e"
+      },
+      "fontSha256": [
+        "c6aa2c74e35f13867fc88a35f0812a7972cb2bd90c9bf1d7bdd917a145838455",
+        "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9",
+        "25dc3c5c9fd7e414ba9791a578845315916e13bf8e09ccf76e0101c6bab04659",
+        "ec4de33ea3ed69abb15ff19a27371e852f7829aa7b4265af90696b7eb0ddd65f",
+        "f09e4fd50d3027bccfce855c7ac279757402077d56ae0ef574e12d64e7d8aa2d",
+        "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5",
+        "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831",
+        "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002",
+        "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+        "63738010103c4b6b33c3b67ae07668f0ec215948804b5a130354c6076cc8e3d0",
+        "934139053f6630c2b71261e3be931a62f188dd440e3988611cf9be3f7a74d8c6",
+        "29ed78060ed63c47be29862b2fbb86ceb30321aa915d4b446261b4512f0221a4",
+        "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c",
+        "16dbe01c8c2f4c171c9f4bb9ebf3cef16f0a96a634774d44832ad47a05fcc834",
+        "a637fd85a142991eb28c173af224bc49a4522b0a61cece72d6236c3fb57da497",
+        "a14db9e4419ff604dd48deed0a72414834424e71523f9f144071d2864903846c",
+        "0ab5aa81522ffc98b8fac1b3b25da5cb9bef63877660e3ec463c5e129d723eed",
+        "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89",
+        "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226",
+        "e47d594e2e2bc31b28f87b6f66483d32f925843ceb002f919c7a403aca48813d",
+        "6ff0f49540efc2a6fd980d95e3d930635635b082dd1c10d31fe81b7971d7fdab",
+        "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+      ],
+      "nativeBinarySha256": "82174e169b2349c90156a2c1eba3a248d90f0e16a3ae59a3265988d1ad0360eb",
+      "scores": "10366/west/wasm/candidate.tsv"
+    }
+  ],
+  "canvaskit": {
+    "page": 1,
+    "effectiveBackend": "canvaskit",
+    "wasmSha256": "193cf65b35822f548553e8979567c16ad8c0858df22adb6c795da63c8a9d4e2e",
+    "pngSha256": "1beae512c04583a42e23b0093fcba4772d0c8a0a2bcdd7ee48fe071b97cf4753"
+  }
+}

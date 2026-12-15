@@ -1,0 +1,135 @@
+{
+  "baseSha": "39de0c7a465e065ccd130d130c8f7fa106e7e8f0",
+  "candidateSha": "2220004e28ccb983ef35d78676e65f5716bb62ae",
+  "datasets": [
+    {
+      "backend": "native",
+      "document": "gne",
+      "pages": 7,
+      "baseMinimum": "98.04",
+      "candidateMinimum": "98.04",
+      "changedPng": 0
+    },
+    {
+      "backend": "native",
+      "document": "qr-mixed-2020",
+      "pages": 1,
+      "baseMinimum": "100.00",
+      "candidateMinimum": "100.00",
+      "changedPng": 0
+    },
+    {
+      "backend": "native",
+      "document": "qr-static-2020",
+      "pages": 1,
+      "baseMinimum": "100.00",
+      "candidateMinimum": "100.00",
+      "changedPng": 0
+    },
+    {
+      "backend": "native",
+      "document": "qr-patterns",
+      "pages": 1,
+      "baseMinimum": "99.93",
+      "candidateMinimum": "99.93",
+      "changedPng": 0
+    },
+    {
+      "backend": "native",
+      "document": "kmcc",
+      "pages": 2,
+      "baseMinimum": "99.96",
+      "candidateMinimum": "99.96",
+      "changedPng": 0
+    },
+    {
+      "backend": "native",
+      "document": "nifs",
+      "pages": 4,
+      "baseMinimum": "99.97",
+      "candidateMinimum": "99.97",
+      "changedPng": 0
+    },
+    {
+      "backend": "native",
+      "document": "south",
+      "pages": 3,
+      "baseMinimum": "99.99",
+      "candidateMinimum": "99.99",
+      "changedPng": 0
+    },
+    {
+      "backend": "native",
+      "document": "west",
+      "pages": 6,
+      "baseMinimum": "99.86",
+      "candidateMinimum": "99.86",
+      "changedPng": 0
+    },
+    {
+      "backend": "wasm",
+      "document": "gne",
+      "pages": 7,
+      "baseMinimum": "98.00",
+      "candidateMinimum": "98.00",
+      "changedPng": 0
+    },
+    {
+      "backend": "wasm",
+      "document": "qr-mixed-2020",
+      "pages": 1,
+      "baseMinimum": "100.00",
+      "candidateMinimum": "100.00",
+      "changedPng": 0
+    },
+    {
+      "backend": "wasm",
+      "document": "qr-static-2020",
+      "pages": 1,
+      "baseMinimum": "99.99",
+      "candidateMinimum": "99.99",
+      "changedPng": 0
+    },
+    {
+      "backend": "wasm",
+      "document": "qr-patterns",
+      "pages": 1,
+      "baseMinimum": "99.93",
+      "candidateMinimum": "99.93",
+      "changedPng": 0
+    },
+    {
+      "backend": "wasm",
+      "document": "kmcc",
+      "pages": 2,
+      "baseMinimum": "99.85",
+      "candidateMinimum": "99.85",
+      "changedPng": 0
+    },
+    {
+      "backend": "wasm",
+      "document": "nifs",
+      "pages": 4,
+      "baseMinimum": "99.97",
+      "candidateMinimum": "99.97",
+      "changedPng": 0
+    },
+    {
+      "backend": "wasm",
+      "document": "south",
+      "pages": 3,
+      "baseMinimum": "99.99",
+      "candidateMinimum": "99.99",
+      "changedPng": 0
+    },
+    {
+      "backend": "wasm",
+      "document": "west",
+      "pages": 6,
+      "baseMinimum": "99.86",
+      "candidateMinimum": "99.86",
+      "changedPng": 0
+    }
+  ],
+  "exceptions": []
+}
