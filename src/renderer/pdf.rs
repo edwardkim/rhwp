@@ -68,6 +68,10 @@ pub struct DirectPdfExportOptions {
     /// strict resource checks and use raster_dpi for fragments or the
     /// canvas transform and existing image sampling limits for placed SVGs.
     pub vector_svg: bool,
+    /// Include supported body paragraphs, rectangular tables and described
+    /// pictures for documents without a heading outline. This is partial
+    /// semantic tagging, not a claim of PDF/UA conformance.
+    pub tagged_content: bool,
     /// Optional deterministic document metadata. Dates are intentionally omitted.
     pub title: Option<String>,
     pub author: Option<String>,
@@ -82,6 +86,7 @@ impl Default for DirectPdfExportOptions {
             font_paths: Vec::new(),
             raster_dpi: 144.0,
             vector_svg: false,
+            tagged_content: false,
             title: None,
             author: None,
             subject: None,
@@ -2853,13 +2858,19 @@ pub fn layer_trees_to_pdf_with_source_pages(
             destinations,
             outline: &[],
             source_pages,
+            figure_alt: None,
         },
         options,
     )
 }
 
 #[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+pub(crate) type DirectPdfFigureAlt<'a> =
+    dyn Fn(&super::render_tree::ImageNode) -> Option<String> + 'a;
+
+#[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
 pub(crate) struct DirectPdfNavigation<'a> {
+    pub(crate) figure_alt: Option<&'a DirectPdfFigureAlt<'a>>,
     pub(crate) destinations: &'a [Vec<super::hyperlinks::PdfNamedDestination>],
     pub(crate) outline: &'a [PdfOutlineEntry],
     pub(crate) source_pages: &'a [u32],
@@ -2927,6 +2938,7 @@ pub(crate) fn write_layer_trees_pdf_with_progress(
         destinations,
         outline,
         source_pages,
+        figure_alt,
     } = navigation;
     if links.len() != layer_trees.len() {
         return Err(DirectPdfFailure::new(
@@ -2984,8 +2996,9 @@ pub(crate) fn write_layer_trees_pdf_with_progress(
         ));
     }
 
-    let (outline_root, outline_tags) = super::pdf_outline::skia_outline(outline, layer_trees);
-    let outline_mode = if outline_root.is_some() {
+    let (outline_root, outline_tags) =
+        super::pdf_outline::skia_outline(outline, layer_trees, options.tagged_content, figure_alt);
+    let outline_mode = if outline_root.is_some() && !outline.is_empty() {
         skia_safe::pdf::Outline::StructureElementHeaders
     } else {
         skia_safe::pdf::Outline::None
