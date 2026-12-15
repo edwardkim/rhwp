@@ -14,6 +14,7 @@ use crate::document_core::native_interaction::{legacy_cell_path, NativeTextSelec
 use crate::model::control::Control;
 use crate::DocumentCore;
 
+use super::save::{NativeSaveFormat, PreparedSave, SaveSnapshot, SerializedSave};
 use super::{NativeDocumentSession, NativeHostError};
 
 #[path = "ime_edit.rs"]
@@ -177,15 +178,42 @@ impl NativeEditor {
     /// settings or the serializer default.
     pub fn prepare_save(
         &mut self,
-        format: super::save::NativeSaveFormat,
-    ) -> Result<super::save::PreparedSave, NativeHostError> {
+        format: NativeSaveFormat,
+    ) -> Result<PreparedSave, NativeHostError> {
+        self.prepare_save_bounded(format, usize::MAX)
+    }
+
+    pub(in crate::native_host) fn prepare_save_bounded(
+        &mut self,
+        format: NativeSaveFormat,
+        max_bytes: usize,
+    ) -> Result<PreparedSave, NativeHostError> {
+        if format == NativeSaveFormat::Hwpx {
+            self.require_no_composition()?;
+            return self.session.prepare_save_bounded(format, max_bytes);
+        }
+        let save = self.save_snapshot(format)?.serialize(max_bytes)?;
+        self.accept_save(save)
+    }
+
+    pub(in crate::native_host) fn save_snapshot(
+        &self,
+        format: NativeSaveFormat,
+    ) -> Result<SaveSnapshot, NativeHostError> {
         self.require_no_composition()?;
         match format {
-            super::save::NativeSaveFormat::Hwp if self.selection.focus.cell_path.is_empty() => self
+            NativeSaveFormat::Hwp if self.selection.focus.cell_path.is_empty() => self
                 .session
-                .prepare_save_with_caret(format, &self.selection.focus),
-            _ => self.session.prepare_save(format),
+                .save_snapshot_with_caret(format, &self.selection.focus),
+            _ => self.session.save_snapshot(format),
         }
+    }
+
+    pub(in crate::native_host) fn accept_save(
+        &mut self,
+        save: SerializedSave,
+    ) -> Result<PreparedSave, NativeHostError> {
+        self.session.accept_save(save)
     }
 
     pub fn acknowledge_save(

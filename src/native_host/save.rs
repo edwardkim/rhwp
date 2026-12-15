@@ -14,6 +14,7 @@ use serde::{Deserialize, Serialize};
 
 use super::{NativeDocumentSession, NativeHostError};
 use crate::document_core::native_interaction::NativeTextPosition;
+use crate::model::document::Document;
 use crate::serializer::{ContentLossReport, SerializedDocument};
 use crate::DocumentCore;
 
@@ -115,29 +116,121 @@ pub(super) struct PendingSaveCheckpoint {
     revision: u64,
 }
 
+struct SaveMetadata {
+    revision: u64,
+    caret_policy: NativeSaveCaretPolicy,
+    caret_preserved_from_source: bool,
+}
+
+/// The export projection owns its bytes and caret. Neither the live core nor a
+/// pending checkpoint moves to the serializer thread.
+pub(in crate::native_host) struct SaveSnapshot {
+    document: Document,
+    metadata: SaveMetadata,
+}
+
+/// Dropping an unaccepted result (including on cancellation) has no side effects.
+pub(in crate::native_host) struct SerializedSave {
+    serialized: SerializedDocument,
+    metadata: SaveMetadata,
+}
+
+impl SaveSnapshot {
+    pub(in crate::native_host) fn serialize(
+        self,
+        max_bytes: usize,
+    ) -> Result<SerializedSave, NativeHostError> {
+        let serialized = match self.metadata.caret_policy {
+            NativeSaveCaretPolicy::StoredCore | NativeSaveCaretPolicy::CurrentFocus => {
+                crate::serializer::serialize_document_with_report(&self.document)
+            }
+            NativeSaveCaretPolicy::HwpxSourceSettings => {
+                crate::serializer::serialize_hwpx_with_report(&self.document)
+            }
+        }
+        .map_err(|error| crate::HwpError::RenderError(error.to_string()))?;
+        SerializedSave::checked(self.metadata, serialized, max_bytes)
+    }
+}
+
+impl SerializedSave {
+    /// Check the completed payload before replacing a pending checkpoint.
+    fn checked(
+        metadata: SaveMetadata,
+        serialized: SerializedDocument,
+        max_bytes: usize,
+    ) -> Result<Self, NativeHostError> {
+        if serialized.bytes().len() > max_bytes {
+            return Err(NativeHostError::LimitExceeded(
+                "runtime save exceeds its reserved byte limit".into(),
+            ));
+        }
+        Ok(Self {
+            serialized,
+            metadata,
+        })
+    }
+}
+
 impl NativeDocumentSession {
     /// New/from_core sessions are unsaved. open_bytes starts at a saved revision.
     pub fn is_dirty(&self) -> bool {
         self.saved_revision != Some(self.revision())
     }
 
-    /// Preserve the core's current stored caret. NativeEditor supplies its view
-    /// selection through prepare_save_with_caret instead.
+    /// Preserve the core's current stored caret. NativeEditor stamps the view
+    /// selection on the HWP snapshot when its focus is in body text.
     pub fn prepare_save(
         &mut self,
         format: NativeSaveFormat,
     ) -> Result<PreparedSave, NativeHostError> {
-        let serialized = match format {
-            NativeSaveFormat::Hwp => self.core.export_hwp_with_adapter_snapshot_with_report()?,
-            NativeSaveFormat::Hwpx => self.core.export_hwpx_native_with_report()?,
+        self.prepare_save_bounded(format, usize::MAX)
+    }
+
+    pub(in crate::native_host) fn prepare_save_bounded(
+        &mut self,
+        format: NativeSaveFormat,
+        max_bytes: usize,
+    ) -> Result<PreparedSave, NativeHostError> {
+        let save = match format {
+            NativeSaveFormat::Hwp => self.save_snapshot(format)?.serialize(max_bytes)?,
+            // A synchronous HWPX export can borrow an unchanged source document.
+            NativeSaveFormat::Hwpx => SerializedSave::checked(
+                self.save_metadata(format),
+                self.core.export_hwpx_native_with_report()?,
+                max_bytes,
+            )?,
         };
-        self.retain_prepared_save(
-            serialized,
-            match format {
+        self.accept_save(save)
+    }
+
+    fn save_metadata(&self, format: NativeSaveFormat) -> SaveMetadata {
+        SaveMetadata {
+            revision: self.revision(),
+            caret_policy: match format {
                 NativeSaveFormat::Hwp => NativeSaveCaretPolicy::StoredCore,
                 NativeSaveFormat::Hwpx => NativeSaveCaretPolicy::HwpxSourceSettings,
             },
-        )
+            caret_preserved_from_source: format == NativeSaveFormat::Hwpx
+                && self
+                    .core
+                    .document()
+                    .hwpx_aux_entry("settings.xml")
+                    .is_some(),
+        }
+    }
+
+    pub(in crate::native_host) fn save_snapshot(
+        &self,
+        format: NativeSaveFormat,
+    ) -> Result<SaveSnapshot, NativeHostError> {
+        Ok(SaveSnapshot {
+            metadata: self.save_metadata(format),
+            document: match format {
+                NativeSaveFormat::Hwp => self.core.prepare_hwp_export_snapshot().into_document(),
+                NativeSaveFormat::Hwpx => self.core.hwpx_export_document().into_owned(),
+            },
+        })
     }
 
     /// Stamp a validated body focus only in the final export snapshot. The live
@@ -151,6 +244,17 @@ impl NativeDocumentSession {
         format: NativeSaveFormat,
         focus: &NativeTextPosition,
     ) -> Result<PreparedSave, NativeHostError> {
+        let save = self
+            .save_snapshot_with_caret(format, focus)?
+            .serialize(usize::MAX)?;
+        self.accept_save(save)
+    }
+
+    pub(in crate::native_host) fn save_snapshot_with_caret(
+        &self,
+        format: NativeSaveFormat,
+        focus: &NativeTextPosition,
+    ) -> Result<SaveSnapshot, NativeHostError> {
         if format != NativeSaveFormat::Hwp {
             return Err(NativeHostError::Unsupported(
                 "current-focus persistence is supported only for HWP; use prepare_save for HWPX"
@@ -168,19 +272,15 @@ impl NativeDocumentSession {
         self.core
             .check_native_interaction_support(focus)
             .map_err(|error| NativeHostError::Unsupported(error.to_string()))?;
-        let lowered = self.core.prepare_hwp_export_snapshot();
-        let mut snapshot = lowered.document().clone();
+        let mut snapshot = self.save_snapshot(format)?;
         DocumentCore::set_document_caret_position(
-            &mut snapshot,
+            &mut snapshot.document,
             focus.section as usize,
             focus.paragraph as usize,
             focus.scalar_offset as usize,
         );
-        let serialized =
-            crate::serializer::serialize_document_with_report(&snapshot).map_err(|error| {
-                NativeHostError::Core(crate::HwpError::RenderError(error.to_string()))
-            })?;
-        self.retain_prepared_save(serialized, NativeSaveCaretPolicy::CurrentFocus)
+        snapshot.metadata.caret_policy = NativeSaveCaretPolicy::CurrentFocus;
+        Ok(snapshot)
     }
 
     /// Confirm host persistence of the latest prepared bytes. A delayed success
@@ -205,17 +305,12 @@ impl NativeDocumentSession {
         Ok(self.native_save_status())
     }
 
-    fn retain_prepared_save(
+    /// The caller has checked document identity and cancellation. Later edits do
+    /// not invalidate these bytes and must stay dirty after acknowledgement.
+    pub(in crate::native_host) fn accept_save(
         &mut self,
-        serialized: SerializedDocument,
-        caret_policy: NativeSaveCaretPolicy,
+        save: SerializedSave,
     ) -> Result<PreparedSave, NativeHostError> {
-        let caret_preserved_from_source = caret_policy == NativeSaveCaretPolicy::HwpxSourceSettings
-            && self
-                .core
-                .document()
-                .hwpx_aux_entry("settings.xml")
-                .is_some();
         let token = rhwp_codec_resource::atomic::try_update_u64(
             &NEXT_SAVE_TOKEN,
             Ordering::Relaxed,
@@ -224,14 +319,14 @@ impl NativeDocumentSession {
         )
         .map(NativeSaveToken)
         .map_err(|_| NativeHostError::LimitExceeded("save token space exhausted".into()))?;
-        let revision = self.revision();
+        let revision = save.metadata.revision;
         self.pending_save = Some(PendingSaveCheckpoint { token, revision });
         Ok(PreparedSave {
-            serialized,
+            serialized: save.serialized,
             revision,
             token,
-            caret_policy,
-            caret_preserved_from_source,
+            caret_policy: save.metadata.caret_policy,
+            caret_preserved_from_source: save.metadata.caret_preserved_from_source,
         })
     }
 
