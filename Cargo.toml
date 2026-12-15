@@ -375,7 +375,7 @@ pdf-jpeg2000 = ["pdf-import", "pdf_oxide/jpeg2000"]
 # 기본값을 끈 Rust 소비자가 `wasm_api`를 쓰려면 `wasm-api`를 명시적으로 켠다.
 # Cargo feature는 합쳐지므로 다른 의존성이 이 feature를 켜면 다시 포함된다.
 wasm-api = ["dep:wasm-bindgen"]
-native-skia = ["dep:skia-safe", "dep:icy_sixel"]
+native-skia = ["dep:skia-safe", "dep:icy_sixel", "image/webp"]
 # Host-owned Linux GL / Android GLES context/FBO adapter. CPU defaults stay unchanged.
 native-skia-gl = ["native-skia", "skia-safe/gl"]
 # Host-owned Metal device/queue/texture adapter for macOS and iOS.

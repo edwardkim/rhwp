@@ -251,3 +251,76 @@ fn quarter_turn_preserves_the_magnified_stripe_axis() {
         "{centers:?}"
     );
 }
+
+#[test]
+fn lossless_webp_is_drawn_instead_of_a_missing_picture() {
+    let encoded=b"RIFF\x1c\0\0\0WEBPVP8L\x0f\0\0\0\x2f\x01\x40\0\0\x07\x10\xfd\x8f\xfe\x07\x22\xa2\xff\x01\0";
+    let bounds = BoundingBox::new(0., 0., 16., 16.);
+    let renderer = SkiaLayerRenderer::new().with_cache_limits(4, 1024 * 1024);
+    for _ in 0..2 {
+        let op = PaintOp::image(bounds, ImageNode::new(1, Some(encoded.to_vec())), None);
+        let out = draw(&renderer, op, bounds, 1., RenderProfile::Screen);
+        let im = image::load_from_memory(&out.bytes).unwrap().to_rgba8();
+        assert_eq!(
+            im.get_pixel((bounds.width / 2.) as u32, (bounds.height / 2.) as u32)
+                .0,
+            [255, 0, 0, 255]
+        );
+    }
+}
+
+#[test]
+fn wide_ordered_dithering_respects_the_pixel_budget() {
+    use rhwp::model::image::ImageEffect;
+    let source = image::RgbaImage::from_pixel(4097, 8, image::Rgba([100, 100, 100, 255]));
+    let mut data = std::io::Cursor::new(Vec::new());
+    source.write_to(&mut data, image::ImageFormat::Png).unwrap();
+    let mut node = ImageNode::new(1, Some(data.into_inner()));
+    node.effect = ImageEffect::Pattern8x8;
+    let bounds = BoundingBox::new(0., 0., source.width() as f64, source.height() as f64);
+    let tree = PageLayerTree::new(
+        bounds.width,
+        bounds.height,
+        LayerNode::leaf(bounds, None, vec![PaintOp::image(bounds, node, None)]),
+    );
+    let out = SkiaLayerRenderer::new()
+        .render_raster(&tree, Default::default())
+        .unwrap();
+    assert_eq!(out.diagnostics.image_effect_fallback_to_filter, 0);
+    let rgba = image::load_from_memory(&out.bytes).unwrap().to_rgba8();
+    assert!(rgba
+        .pixels()
+        .all(|p| p[3] == 255 && matches!(p[0], 0 | 255)));
+    assert!(rgba.pixels().any(|p| p[0] == 255) && rgba.pixels().any(|p| p[0] == 0));
+}
+
+#[test]
+fn embedded_rgb_profile_is_applied_before_drawing() {
+    use image::{codecs::png::PngEncoder, ExtendedColorType, ImageEncoder};
+    let profile = include_bytes!("../../vendor/rhwp-hayro-jpeg2000/assets/ProPhoto-v2-micro.icc");
+    let mut bytes = Vec::new();
+    let mut enc = PngEncoder::new(&mut bytes);
+    enc.set_icc_profile(profile.to_vec()).unwrap();
+    enc.write_image(&[180, 90, 130].repeat(64), 8, 8, ExtendedColorType::Rgb8)
+        .unwrap();
+    let bounds = BoundingBox::new(0., 0., 8., 8.);
+    let op = PaintOp::image(bounds, ImageNode::new(1, Some(bytes)), None);
+    let out = draw(
+        &SkiaLayerRenderer::new(),
+        op,
+        bounds,
+        1.,
+        RenderProfile::Screen,
+    );
+    let pixels = image::load_from_memory(&out.bytes).unwrap().to_rgba8();
+    let actual = pixels.get_pixel(4, 4).0;
+    // LittleCMS transform from the bundled RGB profile to sRGB, relative
+    // colorimetric intent. Allow rounding between 8-bit color pipelines.
+    assert!(
+        actual
+            .into_iter()
+            .zip([242, 73, 153, 255])
+            .all(|(a, b)| a.abs_diff(b) <= 2),
+        "{actual:?}"
+    );
+}

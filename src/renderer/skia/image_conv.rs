@@ -559,7 +559,8 @@ pub(super) fn draw_image_bytes(
             grayscale_jpeg_bytes_to_png_bytes(bytes)
         } else {
             None
-        };
+        }
+        .or_else(|| super::image_normalize::normalize(bytes));
         let encoded_bytes = normalized_bytes.as_deref().unwrap_or(bytes);
         // 한컴 색조를 원본 픽셀에 먼저 확정하고 동일 캐시·배치 경로로 재생한다.
         // 재귀 입력은 보정 PNG와 중립 효과이므로 색조를 두 번 적용하지 않는다.
