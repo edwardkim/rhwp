@@ -156,6 +156,8 @@ impl LayoutEngine {
             horizontal_shaping_instance_requests: _,
             // `clear_layout_caches` 가 언제든 비울 수 있는 캐시. 옮기지 않아도 결과가 같고,
             // 옮기면 다른 재생의 주소를 키로 가진 항목이 따라온다.
+            // 셀의 문맥 변경 여부도 캐시 소유 엔진에 남겨 둔다.
+            cell_context_changed: _,
             cell_units_cache: _,
             nested_table_ptrs: _,
             stored_frame_row_plans: _,
