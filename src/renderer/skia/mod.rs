@@ -19,6 +19,7 @@ mod image_cache;
 mod image_conv;
 mod image_coverage;
 mod image_effect;
+mod image_normalize;
 mod jpeg_preview;
 mod legacy_font_outline;
 mod line_replay;
