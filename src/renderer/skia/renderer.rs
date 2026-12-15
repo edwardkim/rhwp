@@ -496,6 +496,12 @@ struct PageReplayOutput {
     replay_time: Duration,
 }
 
+enum ReplayMode {
+    Raster,
+    Strict,
+    StrictTiles,
+}
+
 pub struct SkiaLayerRenderer {
     viewport_culling: bool,
     font_fallback_observer: Option<super::font_observation::FontFallbackObserver>,
@@ -1005,7 +1011,7 @@ impl SkiaLayerRenderer {
                 || canvas,
                 tree,
                 options.scale as f32,
-                false,
+                ReplayMode::Raster,
                 None,
                 None,
             )?;
@@ -1075,17 +1081,23 @@ impl SkiaLayerRenderer {
         &self,
         tree: &PageLayerTree,
         fallback_raster_scale: f32,
+        cache_page_root: bool,
         prepare_canvas: impl FnOnce() -> &'a Canvas,
-    ) -> LayerRenderResult<()> {
+    ) -> LayerRenderResult<usize> {
+        let mode = if cache_page_root {
+            ReplayMode::StrictTiles
+        } else {
+            ReplayMode::Strict
+        };
         self.render_page_to_canvas_with_options(
             prepare_canvas,
             tree,
             fallback_raster_scale,
-            true,
+            mode,
             None,
             None,
         )
-        .map(|_| ())
+        .map(|replay| replay.diagnostics.layer_nodes_replayed)
     }
 
     pub(crate) fn render_pdf_page_to_canvas(
@@ -1099,7 +1111,7 @@ impl SkiaLayerRenderer {
             || canvas,
             tree,
             fallback_raster_scale,
-            true,
+            ReplayMode::Strict,
             None,
             pdf_headings,
         )
@@ -1114,8 +1126,15 @@ impl SkiaLayerRenderer {
         scale: f32,
         preparation: Option<&OnceCell<CheckedReplayPreparation>>,
     ) -> LayerRenderResult<()> {
-        self.render_page_to_canvas_with_options(|| canvas, tree, scale, false, preparation, None)
-            .map(|_| ())
+        self.render_page_to_canvas_with_options(
+            || canvas,
+            tree,
+            scale,
+            ReplayMode::Raster,
+            preparation,
+            None,
+        )
+        .map(|_| ())
     }
 
     fn render_page_to_canvas_with_options<'a>(
@@ -1123,7 +1142,7 @@ impl SkiaLayerRenderer {
         prepare_canvas: impl FnOnce() -> &'a Canvas,
         tree: &PageLayerTree,
         fallback_raster_scale: f32,
-        strict_resource_failures: bool,
+        mode: ReplayMode,
         preparation: Option<&OnceCell<CheckedReplayPreparation>>,
         pdf_headings: Option<&crate::renderer::pdf::PdfHeadingTags>,
     ) -> LayerRenderResult<PageReplayOutput> {
@@ -1133,6 +1152,7 @@ impl SkiaLayerRenderer {
                 "invalid Skia fallback raster scale: {fallback_raster_scale}"
             )));
         }
+        let strict_resource_failures = !matches!(mode, ReplayMode::Raster);
         let viewport_culling = self.viewport_culling && !strict_resource_failures;
         // A tile can be recorded onto a PictureRecorder before rasterization.
         // Its canvas has Unknown color type, but it still needs raster policy.
@@ -1208,6 +1228,7 @@ impl SkiaLayerRenderer {
                 fallback_raster_scale,
                 strict_resource_failures,
                 &cache_context,
+                matches!(mode, ReplayMode::StrictTiles),
             )?;
         }
         if pdf_headings.is_some() {
@@ -1279,6 +1300,7 @@ impl SkiaLayerRenderer {
         fallback_raster_scale: f32,
         strict_resource_failures: bool,
         cache_context: &ReplayCacheContext<'_>,
+        cache_page_root: bool,
     ) -> LayerRenderResult<()> {
         // Skia has already applied the active clips and device transform.
         // Keep reusable picture recording and its diagnostics independent of
@@ -1518,16 +1540,25 @@ impl SkiaLayerRenderer {
                                 fallback_raster_scale,
                                 strict_resource_failures,
                                 context,
+                                false,
                             )?;
                         }
                         Ok::<(), HwpError>(())
                     };
-                let cache_entry = (*cache_hint == CacheHint::StaticSubtree
+                // GL records the root in canonical device coordinates. The
+                // replay key includes the complete tree, resource digest,
+                // output policy, plane and matrix, independently of tile clip.
+                let cache_entry = ((cache_page_root || *cache_hint == CacheHint::StaticSubtree)
                     && cache_context.pdf_headings.is_none()
                     && self.picture_cache.borrow().enabled())
                 .then_some(cache_context.seed)
                 .flatten()
                 .and_then(|seed| {
+                    let seed = if cache_page_root {
+                        super::cache::debug_key(&("gl-canonical-root", seed))?
+                    } else {
+                        seed
+                    };
                     let current_matrix = canvas.local_to_device_as_3x3();
                     cache_context
                         .replay_keys
@@ -1546,6 +1577,17 @@ impl SkiaLayerRenderer {
                 });
                 let cached =
                     cache_entry.and_then(|(key, _)| self.picture_cache.borrow_mut().get(key));
+                let draw_picture = |picture: &Picture, inverse: &Matrix| {
+                    if cache_page_root {
+                        // Keep the device clip and avoid round-off from a
+                        // matrix/inverse product at fractional scale or origin.
+                        let _restore = skia_safe::AutoCanvasRestore::guard(canvas, true);
+                        canvas.reset_matrix();
+                        picture.playback(canvas);
+                    } else {
+                        canvas.draw_picture(picture, Some(inverse), None);
+                    }
+                };
                 if let Some(cached) = cached {
                     for report in cached.selection_updates {
                         cache_context
@@ -1563,7 +1605,7 @@ impl SkiaLayerRenderer {
                             .native_glyph_rejections_dropped
                             .saturating_add(cached.native_glyph_rejections_dropped);
                     }
-                    canvas.draw_picture(&cached.picture, Some(&cached.inverse_matrix), None);
+                    draw_picture(&cached.picture, &cached.inverse_matrix);
                     *next_text_source_id = cached.next_text_source_id;
                     return Ok(());
                 }
@@ -1616,7 +1658,7 @@ impl SkiaLayerRenderer {
                                 .saturating_sub(dropped_start),
                         )
                     };
-                    canvas.draw_picture(&picture, Some(&inverse_matrix), None);
+                    draw_picture(&picture, &inverse_matrix);
                     // A saturated page-level report can hide this subtree's
                     // first rejections if an earlier sibling already used some
                     // of the allowance. Such a snapshot depends on the preceding
@@ -1692,6 +1734,7 @@ impl SkiaLayerRenderer {
                     fallback_raster_scale,
                     strict_resource_failures,
                     cache_context,
+                    false,
                 );
                 canvas.restore();
                 result?;
@@ -1710,6 +1753,7 @@ impl SkiaLayerRenderer {
                         fallback_raster_scale,
                         strict_resource_failures,
                         cache_context,
+                        false,
                     );
                 }
                 canvas.save();
@@ -1757,6 +1801,7 @@ impl SkiaLayerRenderer {
                     fallback_raster_scale,
                     strict_resource_failures,
                     cache_context,
+                    false,
                 );
                 canvas.restore();
                 result?;
