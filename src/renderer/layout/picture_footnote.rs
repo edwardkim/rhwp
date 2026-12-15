@@ -199,10 +199,14 @@ fn compose_footnote_paragraph(
             return crate::renderer::composer::compose_paragraph_in_context(&owned, styles);
         }
     }
-    if let Some(projected) = project_numbered_note(para, content_width_px, styles, dpi) {
-        return crate::renderer::composer::compose_paragraph_in_context(&projected, styles);
-    }
     let mut composed = crate::renderer::composer::compose_paragraph_in_context(para, styles);
+    // 번호가 있다는 사실만으로 저장 줄을 무효화하지 않는다. 본문과 같은
+    // 글꼴 교체 근거가 있을 때에만 실제 번호 폭을 포함해 줄 소속을 갱신한다.
+    if crate::renderer::composer::has_scoped_natural_runs(&composed, styles) {
+        if let Some(projected) = project_numbered_note(para, content_width_px, styles, dpi) {
+            return crate::renderer::composer::compose_paragraph_in_context(&projected, styles);
+        }
+    }
     // 각주 영역에 실제 등록된 원본 빈 줄도 저장 높이로 측정한다.
     if composed.lines.is_empty()
         && para.text.is_empty()
