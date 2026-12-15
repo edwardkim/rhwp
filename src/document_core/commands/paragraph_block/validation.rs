@@ -29,6 +29,8 @@ pub enum ParagraphBlockPathStep {
     TextBox,
     Caption,
     GroupChild(usize),
+    /// 각주·미주의 문단 목록
+    Note,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
