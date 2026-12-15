@@ -1,6 +1,11 @@
 //! 관계형·고정형 — [#10389] 쪽 나누기 앞 빈 문단의 저장 줄이 새 쪽으로 되감겨 있으면 흡수하지 않는다.
-//! 주석 갱신 MEASURE_STAMP.
-//! MEASURE_BODY
+//! 주석 갱신 2026-12-16 06:45 KST(새 파일). 측정 2026-12-16, source c1a9213c11.
+//! 측정: `scripts/visual_sweep.py --silhouette-only` 96 DPI, `silhouette_raw_match_percent`,
+//! 기준 `pdf/issue10389/suseong-handbook-p1-6-hancom2020.pdf`(한컴 2020 Print, 7쪽).
+//! 발췌본 7쪽 — Native: 1 100.00 · 2 99.76 · 3 97.26 · 4 100.00 · 5 100.00 · 6 100.00 · 7 99.94
+//! (최저 97.26, 3쪽 쪽번호 하이픈만 Haansoft Batang 대체 글꼴 차이, 글꼴 예외 증거 제출).
+//! fresh WASM: 1 100.00 · 2 99.64 · 3~7 100.00 (최저 99.64). 수정 전은 6쪽으로 쪽수 불일치.
+//! 증거: `mydocs/pr/assets/issue_10389/{native,wasm}/suseong-handbook-p1-6_silhouette.tsv`.
 //!
 //! 근거: 수성문화재단 경영평가 편람(HWP 5.0.5.0) 2쪽 목차 끝의 빈 문단 `pi=40` 은 저장 첫 줄
 //! vpos 가 300 으로 앞 문단 저장 끝(64572)보다 앞이다 — 저장본이 이 줄을 새 쪽 머리에 두었다.
