@@ -36,10 +36,11 @@ fn shaping_profile(text: &str) -> (bool, bool) {
                 | 0x200C..=0x200D | 0x20D0..=0x20FF | 0xFE00..=0xFE0F
                 | 0xFE20..=0xFE2F | 0x1F1E6..=0x1FAFF | 0xE0100..=0xE01EF
         );
-        // Tibetan subjoined letters and Myanmar vowel, medial and stacking signs
-        // need the preceding base. An unmarked letter keeps its layout advance.
-        if matches!(codepoint, 0x0F00..=0x109F) {
-            needs_shaping |= character.general_category_group() == GeneralCategoryGroup::Mark;
+        // Combining marks outside the generic blocks (for example Cyrillic
+        // psili pneumata or a Tibetan subjoined letter) need their base for GPOS.
+        // A standalone base keeps its layout advance.
+        if !needs_shaping && codepoint >= 0x0300 && !matches!(codepoint, 0xAC00..=0xD7A3) {
+            needs_shaping = character.general_category_group() == GeneralCategoryGroup::Mark;
         }
     }
     (needs_shaping, rtl)
