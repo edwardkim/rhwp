@@ -83,7 +83,7 @@ Metal/Windows backends, device loss, or an application's frame presentation.
 [`tools/skia-surface-probe`](../../tools/skia-surface-probe) is a standalone opt-in
 Cargo workspace. It depends on the repository's exact `skia-safe` lock version
 with `ganesh,vulkan` enabled, loads Vulkan using `ash`, and creates a small
-offscreen Skia Vulkan render target. Its `rhwp` dependency enables `native-skia`
+offscreen Skia Vulkan render target. Its `rhwp` dependency enables `native-skia-vulkan`
 without default features, so the host does not require the browser ABI or PDF
 import feature. It calls the public borrowed-surface API,
 checks known interior colors and compositor state, and verifies that invalid
@@ -91,17 +91,17 @@ arguments leave the GPU target unchanged. Only the probe host flushes and reads
 pixels back for verification. Missing Vulkan 1.1 support/context creation is an
 error, not a passing skip.
 
-The probe pins `skia-safe` to `0.156.0`, matching the root lock file. Its
+The probe pins `skia-safe` to `0.158.0`, matching the root lock file. Its
 standalone lock file must be updated together with this pin when the root Skia
 dependency changes: enabling GPU features on a different Skia package does not
 enable them on the renderer's package, and borrowed `Surface` types from two
 versions cannot be passed between them. Flush/submit errors are propagated
 before pixel verification, including errors from the preservation check.
 
-The locked bindgen parser and formatter must also agree: bindgen `0.73.2`
-uses Syn `3`, so its `prettyplease` formatter is locked to `0.3.0`, as in the
-root workspace. Retaining `prettyplease 0.2` would introduce Syn `2` at that
-boundary and fail compilation before the GPU probe can run.
+Keep the parser and formatter in the standalone lockfile aligned. Both
+`bindgen 0.73.2` and `prettyplease 0.3.0` resolve to Syn 3 here and in the
+root workspace. Resolving Syn 2 for bindgen and Syn 3 for the formatter
+breaks the parser type contract. Run the probe with its checked-in lockfile.
 
 On success it emits a single JSON object with `schemaVersion: 1`. In addition
 to the device name and `softwareDevice`, the report records the packed Vulkan
@@ -130,10 +130,17 @@ rebuild dependencies; inspect disk space before running it. Generating its lock
 file and building it are independent of the root workspace's default builds.
 
 ```sh
-cargo generate-lockfile --manifest-path tools/skia-surface-probe/Cargo.toml
 CARGO_TARGET_DIR="${rhwp_gpu_probe_target_dir:?select a local GPU probe target first}" \
-  cargo run --locked --manifest-path tools/skia-surface-probe/Cargo.toml
+  cargo run --locked --manifest-path tools/skia-surface-probe/Cargo.toml -- --samples 4
 ```
+
+Omit `--samples` for a single sample. The probe accepts 1, 2, 4 or 8 and
+rejects requests above the device's RGBA8888 limit. Ganesh may round a request
+to a supported value. The JSON object `measurements.surface` distinguishes
+`requestedSamples` from `maxSamples` and `backendTargetSamples`. The last
+field describes the exported target, or is null if no handle is available.
+A resolve image can be single-sampled even when the request is higher.
+The probe does not measure the internal attachment's sample count.
 
 To exercise Mesa lavapipe explicitly on a host that installs it, set
 `VK_ICD_FILENAMES` to that host's `lvp_icd.*.json` path before the command. The probe
@@ -143,8 +150,8 @@ establish hardware acceleration. Hardware/Metal/Windows validation remains a
 separate host/platform task.
 
 The host setup follows the upstream
-[`graphite_offscreen_vulkan` example](https://github.com/rust-skia/rust-skia/blob/0.156.0/skia-safe/examples/graphite_offscreen_vulkan.rs)
+[`graphite_offscreen_vulkan` example](https://github.com/rust-skia/rust-skia/blob/0.158.0/skia-safe/examples/graphite_offscreen_vulkan.rs)
 for instance/device/queue/resolver lifetime, and uses Ganesh
-[`make_vulkan`](https://github.com/rust-skia/rust-skia/blob/0.156.0/skia-safe/src/gpu/ganesh/vk/vk_direct_context.rs)
-and [`render_target`](https://github.com/rust-skia/rust-skia/blob/0.156.0/skia-safe/src/gpu/ganesh/surface_ganesh.rs)
+[`make_vulkan`](https://github.com/rust-skia/rust-skia/blob/0.158.0/skia-safe/src/gpu/ganesh/vk/vk_direct_context.rs)
+and [`render_target`](https://github.com/rust-skia/rust-skia/blob/0.158.0/skia-safe/src/gpu/ganesh/surface_ganesh.rs)
 for the actual borrowed GPU surface.

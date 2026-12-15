@@ -226,7 +226,7 @@ impl NativeMetalPresenter {
         if device.is_null() || queue.is_null() || generation == 0 {
             return Err(invalid("Metal device/queue/generation must be nonzero"));
         }
-        // skia-safe 0.156 BackendContext::new and make_metal each retain their
+        // skia-safe BackendContext::new and make_metal each retain their
         // own references. No borrowed Objective-C pointer is stored in JSON.
         let backend = unsafe { gpu::mtl::BackendContext::new(device, queue) };
         let mut context = gpu::direct_contexts::make_metal(&backend, None)
