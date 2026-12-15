@@ -35,3 +35,5 @@
 새 devel의 그림 밑줄 재현본 4종 10쪽과 #10366의 공개 문서 4종 15쪽을 두 백엔드로 각각 출력했다. 기준판과 후보의 PNG 및 점수가 총 50개 쪽·출력 경로에서 같았다. Studio가 최종 WASM을 로드하고 CanvasKit으로 공고문 1쪽을 그린 것도 확인했다. [리베이스 후 쪽별 대조](../assets/integration_10366_10369_20261215/claim-pages.tsv) · [CanvasKit 입찰 공고문 1쪽](../assets/integration_10366_10369_20261215/10372/gne/studio-canvaskit-page-001.png)
 
 최소 글꼴 환경의 전체 회귀 15,238건과 Native Skia 4,280건이 통과했다. 보호문서 24종의 5,264개 쪽·출력 경로 조합에서 공식 하한 미달, 기준판 대비 하락 및 누락은 모두 없었다. [검증과 출처](../assets/integration_10366_10369_20261215/validation.json) · [보호문서 판정](../assets/integration_10366_10369_20261215/protected-verdict.json)
+
+[통합 PR #10376](https://github.com/edwardkim/rhwp/pull/10376)의 [검토 기록](pr_10376_review.md)에서 정확한 코드 후보의 CI와 후속 범위를 확인할 수 있다.
