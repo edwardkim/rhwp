@@ -1,0 +1,158 @@
+//! 관계형: 정적 SVG 그림과 페이지 조각을 확대해도 칠·클립의 순서와 영역이 일치한다.
+//! 주석 갱신: 2026-12-15T11:53:00+09:00.
+//! 독립 기준은 samples/issue3460/svg_picture_repro.hwpx와
+//! pdf/issue3460/svg_picture_repro-hwpx-2024.pdf (한컴 2024 Print, 96dpi, 2px).
+//! 기준 devel bb7d231c186의 3쪽 실루엣 최저는 Native 99.98%, fresh WASM 99.98%.
+//! 아래 합성 입력은 화면 배율과 재생 경로의 계약을 추가로 확인한다.
+#![cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+
+use rhwp::paint::{LayerNode, PageLayerTree, PaintOp, RenderProfile};
+use rhwp::renderer::layer_renderer::{
+    LayerRasterRenderer, RasterRenderOptions, RasterRenderOutput,
+};
+use rhwp::renderer::render_tree::{BoundingBox, ImageNode, RawSvgNode};
+use rhwp::renderer::skia::SkiaLayerRenderer;
+
+fn draw(
+    renderer: &SkiaLayerRenderer,
+    op: PaintOp,
+    bounds: BoundingBox,
+    zoom: f64,
+    profile: RenderProfile,
+) -> RasterRenderOutput {
+    let mut tree = PageLayerTree::new(64., 48., LayerNode::leaf(bounds, None, vec![op]));
+    tree.profile = profile;
+    renderer
+        .render_raster(
+            &tree,
+            RasterRenderOptions {
+                scale: zoom,
+                ..Default::default()
+            },
+        )
+        .unwrap()
+}
+
+fn image_op(bounds: BoundingBox, content: &str) -> PaintOp {
+    let data = format!(
+        r#"<svg xmlns="http://www.w3.org/2000/svg" width="24" height="16" viewBox="0 0 24 16">{content}</svg>"#
+    );
+    PaintOp::image(bounds, ImageNode::new(1, Some(data.into_bytes())), None)
+}
+
+#[test]
+fn magnified_svg_and_page_fragment_place_the_same_clipped_artwork() {
+    let bounds = BoundingBox::new(19., 12., 24., 16.);
+    let renderer = SkiaLayerRenderer::new().with_cache_limits(8, 1024 * 1024);
+    let path = r##"<path fill="#ff0000" d="M-4 0H28V16H-4Z"/><path fill="#0000ff" fill-rule="evenodd" d="M0 0H24V16H0Z M6 4H18V12H6Z"/>"##;
+    let fragment = format!(
+        r#"<g transform="translate({} {})">{path}</g>"#,
+        bounds.x, bounds.y
+    );
+    let mut saved = None;
+    for zoom in [4., 8.] {
+        for op in [
+            image_op(bounds, path),
+            PaintOp::raw_svg(bounds, RawSvgNode::new(fragment.clone())),
+        ] {
+            let out = draw(&renderer, op, bounds, zoom, RenderProfile::Screen);
+            assert_eq!(out.diagnostics.svg_vector_replays, 1);
+            assert_eq!(out.diagnostics.svg_raster_fallbacks, 0);
+            let image = image::load_from_memory(&out.bytes).unwrap().to_rgba8();
+            let at = |fx: f64, fy: f64| {
+                image
+                    .get_pixel(
+                        ((bounds.x + fx * bounds.width) * zoom) as u32,
+                        ((bounds.y + fy * bounds.height) * zoom) as u32,
+                    )
+                    .0
+            };
+            assert_eq!(at(0.5, 0.5), [255, 0, 0, 255]);
+            assert_eq!(at(0.125, 0.5), [0, 0, 255, 255]);
+            assert_eq!(at(-0.1, 0.5)[3], 0);
+            assert_eq!(at(1.1, 0.5)[3], 0);
+            if let Some(previous) = saved.take() {
+                assert_eq!(image, previous);
+            } else {
+                saved = Some(image);
+            }
+        }
+    }
+    assert!(renderer.cache_stats().images.hits >= 2);
+}
+
+#[test]
+fn unsupported_content_falls_back_once_without_painting_earlier_siblings_twice() {
+    let renderer = SkiaLayerRenderer::new().with_cache_limits(8, 1024 * 1024);
+    let bounds = BoundingBox::new(2., 4., 24., 16.);
+    let content = r##"<rect width="24" height="16" fill="red" fill-opacity=".5"/><defs><mask id="m"><rect width="24" height="16" fill="white"/></mask></defs><rect x="12" width="12" height="16" fill="blue" mask="url(#m)"/>"##;
+    for _ in 0..2 {
+        let out = draw(
+            &renderer,
+            image_op(bounds, content),
+            bounds,
+            4.,
+            RenderProfile::Screen,
+        );
+        assert_eq!(out.diagnostics.svg_vector_replays, 0);
+        assert_eq!(out.diagnostics.svg_raster_fallbacks, 1);
+        let im = image::load_from_memory(&out.bytes).unwrap().to_rgba8();
+        let center = |x: f64| {
+            im.get_pixel(
+                ((bounds.x + bounds.width * x) * 4.) as u32,
+                ((bounds.y + bounds.height * 0.5) * 4.) as u32,
+            )
+            .0
+        };
+        assert!((127..=128).contains(&center(0.25)[3]));
+        assert_eq!(center(0.75), [0, 0, 255, 255]);
+    }
+}
+
+#[test]
+fn device_grid_preview_and_print_do_not_use_the_screen_picture() {
+    let renderer = SkiaLayerRenderer::new();
+    let bounds = BoundingBox::new(2., 4., 24., 16.);
+    for (profile, scale) in [
+        (RenderProfile::Screen, 1.),
+        (RenderProfile::Print, 4.),
+        (RenderProfile::FastPreview, 4.),
+    ] {
+        let op = image_op(bounds, r#"<rect width="24" height="16"/>"#);
+        let out = draw(&renderer, op, bounds, scale, profile);
+        assert_eq!(out.diagnostics.svg_vector_replays, 0);
+        assert_eq!(out.diagnostics.svg_raster_fallbacks, 0);
+    }
+}
+
+#[test]
+fn stored_full_source_window_and_a_right_crop_are_distinct() {
+    let renderer = SkiaLayerRenderer::new();
+    let bounds = BoundingBox::new(2., 4., 24., 16.);
+    for full in [true, false] {
+        let mut op = image_op(
+            bounds,
+            r#"<rect width="24" height="16" fill="red"/><rect x="12" width="12" height="16" fill="blue"/>"#,
+        );
+        let PaintOp::Image { image, .. } = &mut op else {
+            unreachable!()
+        };
+        image.original_size_hu = Some((2400, 1600));
+        image.crop = Some((0, 0, if full { 2400 } else { 1200 }, 1600));
+        let out = draw(&renderer, op, bounds, 4., RenderProfile::Screen);
+        assert_eq!(out.diagnostics.svg_vector_replays, usize::from(full));
+        let im = image::load_from_memory(&out.bytes).unwrap().to_rgba8();
+        let pixel = im.get_pixel(
+            ((bounds.x + 0.75 * bounds.width) * 4.) as u32,
+            ((bounds.y + 0.5 * bounds.height) * 4.) as u32,
+        );
+        assert_eq!(
+            pixel.0,
+            if full {
+                [0, 0, 255, 255]
+            } else {
+                [255, 0, 0, 255]
+            }
+        );
+    }
+}

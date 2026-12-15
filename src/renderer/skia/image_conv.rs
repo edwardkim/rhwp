@@ -156,6 +156,99 @@ fn full_image_decode_succeeds(encoded: &Data) -> bool {
         == codec::Result::Success
 }
 
+/// Keep the existing 1× device-grid raster, print and strict resource contracts.
+/// The picture is local to its own viewBox. Reuse across placements never
+/// changes the phase of a raster image because raster descendants are rejected.
+fn draw_vector_svg(
+    canvas: &skia_safe::Canvas,
+    cache: &ImageResourceCache,
+    source: &[u8],
+    dst: Rect,
+    fragment: bool,
+    sampling: ImageSampling,
+) -> bool {
+    if sampling.profile != crate::paint::RenderProfile::Screen
+        || sampling.strict_resource_failures
+        || sampling.filter_mode == FilterMode::Nearest
+        || !dst.is_finite()
+        || dst.is_empty()
+        || source.is_empty()
+        || source.len()
+            > if fragment {
+                MAX_SVG_FRAGMENT_BYTES
+            } else {
+                MAX_SVG_DOCUMENT_BYTES
+            }
+    {
+        return false;
+    }
+    let matrix = canvas.local_to_device_as_3x3();
+    if !matrix.is_finite()
+        || matrix.has_perspective()
+        || matrix.max_scale() < 4.0
+        || matrix.invert().is_none()
+    {
+        return false;
+    }
+    let (device, _) = matrix.map_rect(dst);
+    if !device.is_finite()
+        || device.is_empty()
+        || f64::from(device.width().ceil()) * f64::from(device.height().ceil())
+            > MAX_SVG_RASTER_PIXELS as f64
+    {
+        return false;
+    }
+    // RawSvg uses absolute page coordinates (#2292). Complete image resources
+    // supply their own viewport, so the destination is not part of their key.
+    let window = fragment.then_some((dst.left, dst.top, dst.width(), dst.height()));
+    let key = byte_key(b"svg-vector-v1", source, &window);
+    let picture = match cache.get(key, false) {
+        Some(CachedImageResource::VectorSvg(picture)) => picture,
+        _ => {
+            let picture = std::str::from_utf8(source).ok().and_then(|text| {
+                let wrapped;
+                let document = if let Some((x,y,w,h)) = window {
+                    wrapped = format!(
+                        r#"<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="{w}" height="{h}" viewBox="{x} {y} {w} {h}">{text}</svg>"#
+                    );
+                    wrapped.as_str()
+                } else {
+                    text
+                };
+                super::svg_vector::record(document, &svg_parse_options())
+            });
+            if let Some(key) = key {
+                let cost = picture.as_ref().map_or(0, |(p, _, _)| {
+                    p.approximate_bytes_used().saturating_add(source.len())
+                });
+                cache.insert(
+                    key,
+                    CachedImageResource::VectorSvg(picture.clone()),
+                    cost.saturating_add(std::mem::size_of_val(&picture)),
+                );
+            }
+            picture
+        }
+    };
+    let Some((picture, w, h)) = picture else {
+        cache.record_vector_svg(false);
+        return false;
+    };
+    let factors = (dst.width() / w, dst.height() / h);
+    if !factors.0.is_finite() || !factors.1.is_finite() || factors.0 <= 0.0 || factors.1 <= 0.0 {
+        cache.record_vector_svg(false);
+        return false;
+    }
+    canvas.save();
+    canvas.clip_rect(dst, None, true);
+    canvas.translate((dst.left, dst.top));
+    canvas.scale(factors);
+    canvas.draw_picture(&picture, None, None);
+    canvas.restore();
+    cache.record_vector_svg(true);
+    true
+}
+
 pub(super) fn draw_svg_fragment(
     canvas: &skia_safe::Canvas,
     cache: &ImageResourceCache,
@@ -167,6 +260,19 @@ pub(super) fn draw_svg_fragment(
     sampling: ImageSampling,
     raster_scale: f32,
 ) -> bool {
+    if raster_scale.is_finite()
+        && raster_scale > 0.
+        && draw_vector_svg(
+            canvas,
+            cache,
+            svg_fragment.as_bytes(),
+            Rect::from_xywh(x, y, width, height),
+            true,
+            sampling,
+        )
+    {
+        return true;
+    }
     // [Issue #2292] RawSvg 조각은 페이지 절대 좌표로 방출된다(SVG 백엔드
     // 직접 삽입·web_canvas 와 동일 계약). viewBox 원점에 조각의 페이지
     // 위치(x, y)를 넘겨 bbox 창만 래스터한다 — (0,0) 가정 시 창 밖 콘텐츠
@@ -367,6 +473,28 @@ pub(super) fn draw_image_bytes(
                 )
             })
         });
+    // A full source rectangle is also an uncropped drawing (#3460).
+    if svg_size.is_some()
+        && effect == ImageEffect::RealPic
+        && brightness == 0
+        && contrast == 0
+        && matches!(
+            fill_mode.unwrap_or(ImageFillMode::FitToSize),
+            ImageFillMode::FitToSize | ImageFillMode::Total
+        )
+        && (crop.is_none() || svg_device_window.is_some())
+        && !crate::paint::metafile_print::is_prepared(bytes)
+        && draw_vector_svg(
+            canvas,
+            cache,
+            bytes,
+            Rect::from_xywh(x, y, width, height),
+            false,
+            sampling,
+        )
+    {
+        return true;
+    }
     // The classification and raster share one content digest. The integer
     // origin belongs to the draw; only the fractional phase affects pixels.
     let svg_identity = svg_size.and_then(|_| byte_key(b"svg-source", bytes, &()));
