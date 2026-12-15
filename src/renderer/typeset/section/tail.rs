@@ -470,7 +470,38 @@ impl TypesetEngine {
             // 결론을 내려 닿지 못했다.
             let empty_tail_placement_is_stored =
                 para.line_segs.iter().any(|seg| !is_synthetic_line_seg(seg));
-            if next_force_break && is_curr_empty && empty_tail_placement_is_stored {
+            // [#10389] 흡수는 저장본이 빈 문단을 **앞 쪽에** 적어 둔 경우의 일이다. 빈 문단의
+            // 저장 줄 자체가 쪽 머리로 되감겨 있으면(앞 문단 저장 끝보다 작은 vpos) 한/글은
+            // 그 줄을 새 쪽에 두었고, 뒤 쪽 나누기로 쪽번호만 남은 빈 쪽이 생긴다(수성문화재단
+            // 경영평가 편람 pi=40, vpos 300 → 한컴 2020·2024 Print 모두 빈 3쪽). 현재 흐름이
+            // 그 저장 경계와 어긋났으면 기록을 근거로 삼지 않고 종전 흡수를 따른다.
+            // 되감긴 첫 줄 vpos 는 쪽 머리의 문단 앞 간격만큼 0 보다 클 수 있어(이 문서 300)
+            // 단일 단 `nv == 0` 규칙(#418, 나뉜 표 뒤 문단용)을 쓰지 않고 저장 줄 순서를 본다.
+            let empty_first_vpos = para
+                .line_segs
+                .iter()
+                .find(|seg| !is_synthetic_line_seg(seg))
+                .map(|seg| seg.vertical_pos);
+            let prev_last_vpos = para_idx
+                .checked_sub(1)
+                .and_then(|prev| {
+                    paragraphs[prev]
+                        .line_segs
+                        .iter()
+                        .rev()
+                        .find(|seg| !is_synthetic_line_seg(seg))
+                })
+                .map(|seg| seg.vertical_pos);
+            let empty_tail_stored_on_next_page = st.col_count == 1
+                && matches!((empty_first_vpos, prev_last_vpos), (Some(nv), Some(cl)) if nv < cl && cl > 5000)
+                && !stored_tail_boundary_invalidated_at_current_flow(
+                    st, paragraphs, para_idx, styles,
+                );
+            if next_force_break
+                && is_curr_empty
+                && empty_tail_placement_is_stored
+                && !empty_tail_stored_on_next_page
+            {
                 // empty paragraph 의 예상 height = first line_seg 의 lh + ls
                 let empty_h_px = para
                     .line_segs
