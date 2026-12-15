@@ -9,8 +9,9 @@
 //! Limits cover outstanding request count and retained input/output byte buffers,
 //! not the expanded document, editor snapshots, serializer reports or Skia working
 //! memory. Hosts must also bound runtime count and their own received buffers.
-//! Cancellation covers queued commands and executing renders between stages
-//! or tiles. `close`/Drop discard queued work and unread completions without
+//! Cancellation covers queued commands, executing renders between stages or
+//! tiles, and opens until document replacement. A viewport open also checks
+//! cancellation between layout batches. `close`/Drop discard queued work and unread completions without
 //! joining, and stop rendering at the next boundary. An active synchronous
 //! parse/serialization/Skia call finishes on its owner thread before its document
 //! and memory are released. No running native call is forcibly interrupted.
@@ -58,7 +59,10 @@ use crate::document_core::native_interaction::{
 use crate::renderer::raster_pixels::RasterRegion;
 use crate::serializer::ContentLossReport;
 
+mod request_phase;
 mod worker;
+
+use request_phase::RequestPhase;
 use worker::worker_loop;
 
 const MAX_OUTSTANDING: usize = 16;
@@ -71,10 +75,6 @@ const RUNNING: u8 = 0;
 const CLOSING: u8 = 1;
 const CLOSED: u8 = 2;
 const FAILED: u8 = 3;
-const QUEUED: u8 = 0;
-const CLAIMED: u8 = 1;
-const CANCELLED: u8 = 2;
-const COMPLETED: u8 = 3;
 static NEXT_REQUEST_ID: AtomicU64 = AtomicU64::new(1);
 
 /// Process-unique, never reused. A reconstructed ID grants no authority unless
@@ -1197,12 +1197,13 @@ impl Shared {
 struct Request {
     id: NativeRequestId,
     command: NativeRuntimeCommand,
-    phase: Arc<AtomicU8>,
+    phase: Arc<RequestPhase>,
     reservation: Arc<ByteReservation>,
 }
 struct InFlight {
     render: bool,
-    phase: Arc<AtomicU8>,
+    opening: bool,
+    phase: Arc<RequestPhase>,
     reservation: Arc<ByteReservation>,
 }
 
@@ -1296,7 +1297,13 @@ impl NativeRuntime {
         .map(NativeRequestId) else {
             return Err(reject(NativeRuntimeError::RequestIdExhausted, command));
         };
-        let phase = Arc::new(AtomicU8::new(QUEUED));
+        let phase = Arc::new(RequestPhase::default());
+        let opening = matches!(
+            &command,
+            NativeRuntimeCommand::Open { .. }
+                | NativeRuntimeCommand::OpenViewport { .. }
+                | NativeRuntimeCommand::OpenRecovery { .. }
+        );
         let render = command.is_render();
         let request = Request {
             id,
@@ -1313,6 +1320,7 @@ impl NativeRuntime {
                     id,
                     InFlight {
                         render,
+                        opening,
                         phase,
                         reservation,
                     },
@@ -1340,27 +1348,17 @@ impl NativeRuntime {
     }
 
     /// A running render can be cancelled until its completion transition.
+    /// An open accepts cancellation until it commits to replacing the owner.
     /// The request and byte reservations remain held until receipt or close.
     /// Other commands can only be cancelled before the worker claims them.
     pub fn cancel(&self, id: NativeRequestId) -> NativeRuntimeCancelOutcome {
         let Some(request) = self.in_flight.get(&id) else {
             return NativeRuntimeCancelOutcome::Unknown;
         };
-        match request
-            .phase
-            .compare_exchange(QUEUED, CANCELLED, Ordering::AcqRel, Ordering::Acquire)
-        {
-            Ok(_) | Err(CANCELLED) => NativeRuntimeCancelOutcome::Cancelled,
-            Err(CLAIMED) if request.render => match request.phase.compare_exchange(
-                CLAIMED,
-                CANCELLED,
-                Ordering::AcqRel,
-                Ordering::Acquire,
-            ) {
-                Ok(_) | Err(CANCELLED) => NativeRuntimeCancelOutcome::Cancelled,
-                Err(_) => NativeRuntimeCancelOutcome::TooLate,
-            },
-            Err(_) => NativeRuntimeCancelOutcome::TooLate,
+        if request.phase.cancel(request.render || request.opening) {
+            NativeRuntimeCancelOutcome::Cancelled
+        } else {
+            NativeRuntimeCancelOutcome::TooLate
         }
     }
 

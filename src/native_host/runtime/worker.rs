@@ -115,6 +115,24 @@ fn replacement(
     }
 }
 
+fn publish_open(
+    owner: &mut Option<OwnedDocument>,
+    id: NativeRequestId,
+    session: NativeDocumentSession,
+    phase: &RequestPhase,
+) -> NativeRuntimeOutput {
+    // Once the replacement wins, cancellation must report TooLate so the host
+    // can still receive and adopt the newly published document.
+    if !phase.try_publish() {
+        return NativeRuntimeOutput::Cancelled;
+    }
+    let document = owner.insert(OwnedDocument {
+        id,
+        owner: DocumentOwner::Viewer(Box::new(session)),
+    });
+    NativeRuntimeOutput::Info(document.info())
+}
+
 fn compact_clipboard_payload(payload: NativeClipboardPayload) -> NativeClipboardPayload {
     // NativeEditor checks the combined UTF-8 length before cut mutates the
     // document. Remove allocator slack so the unread output fits its reservation.
@@ -129,7 +147,7 @@ fn execute(
     id: NativeRequestId,
     command: NativeRuntimeCommand,
     shared: &Shared,
-    phase: &AtomicU8,
+    phase: &RequestPhase,
     reservation: &ByteReservation,
     open_timings: &mut Option<Box<NativeOpenTimings>>,
 ) -> Result<NativeRuntimeOutput, NativeHostError> {
@@ -155,11 +173,7 @@ fn execute(
                 NativeDocumentSession::open_bytes(&bytes, password.as_deref())
             })?;
             *open_timings = Some(Box::new(timings));
-            *owner = Some(OwnedDocument {
-                id,
-                owner: DocumentOwner::Viewer(Box::new(session)),
-            });
-            Ok(O::Info(document(owner)?.info()))
+            Ok(publish_open(owner, id, session, phase))
         }
         C::OpenViewport {
             replace,
@@ -168,26 +182,20 @@ fn execute(
         } => {
             replacement(owner, replace)?;
             let (session, timings) = NativeOpenTimings::capture(|| {
-                NativeDocumentSession::open_viewport_bytes(&bytes, password.as_deref(), || false)
+                NativeDocumentSession::open_viewport_bytes(&bytes, password.as_deref(), || {
+                    phase.is_cancelled() || shared.lifecycle.load(Ordering::Acquire) != RUNNING
+                })
             })?;
             let Some(session) = session else {
                 return Ok(O::Cancelled);
             };
             *open_timings = Some(Box::new(timings));
-            *owner = Some(OwnedDocument {
-                id,
-                owner: DocumentOwner::Viewer(Box::new(session)),
-            });
-            Ok(O::Info(document(owner)?.info()))
+            Ok(publish_open(owner, id, session, phase))
         }
         C::OpenRecovery { replace, bytes } => {
             replacement(owner, replace)?;
             let session = NativeDocumentSession::open_recovery_bytes(&bytes)?;
-            *owner = Some(OwnedDocument {
-                id,
-                owner: DocumentOwner::Viewer(Box::new(session)),
-            });
-            Ok(O::Info(document(owner)?.info()))
+            Ok(publish_open(owner, id, session, phase))
         }
         C::Info {} => Ok(O::Info(document(owner)?.info())),
         C::ExecuteCommand { target, command } => {
@@ -624,7 +632,7 @@ fn execute(
             #[cfg(feature = "native-skia")]
             let frame = {
                 let should_continue = || {
-                    phase.load(Ordering::Acquire) != CANCELLED
+                    !phase.is_cancelled()
                         && shared.lifecycle.load(Ordering::Acquire) == RUNNING
                         && !shared.superseded(id)
                 };
@@ -658,7 +666,7 @@ fn execute(
                     layout_generation: session.layout_generation(),
                     frame,
                 }),
-                None if phase.load(Ordering::Acquire) == CANCELLED => Ok(O::Cancelled),
+                None if phase.is_cancelled() => Ok(O::Cancelled),
                 None => Ok(O::Skipped(NativeRuntimeSkipReason::SupersededRender)),
             }
         }
@@ -973,11 +981,7 @@ pub(super) fn worker_loop(
                 | NativeRuntimeCommand::TableCellAppearance { .. }
         );
         let mut open_timings = None;
-        let mut result = if request
-            .phase
-            .compare_exchange(QUEUED, CLAIMED, Ordering::AcqRel, Ordering::Acquire)
-            .is_err()
-        {
+        let mut result = if !request.phase.try_claim() {
             Ok(NativeRuntimeOutput::Cancelled)
         } else if render && shared.superseded(request.id) {
             Ok(NativeRuntimeOutput::Skipped(
@@ -1070,9 +1074,9 @@ pub(super) fn worker_loop(
                 NativeRuntimeSkipReason::SupersededRender,
             ));
         }
-        // A running render cancellation either wins before this transition and
-        // receives Cancelled, or observes COMPLETED and reports TooLate.
-        if request.phase.swap(COMPLETED, Ordering::AcqRel) == CANCELLED {
+        // Opens exclude cancellation at publication. A render stays cancellable
+        // up to this final transition, even if it has produced a frame.
+        if request.phase.complete() {
             result = Ok(NativeRuntimeOutput::Cancelled);
         }
         if shared.lifecycle.load(Ordering::Acquire) != RUNNING {

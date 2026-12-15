@@ -19,7 +19,12 @@ use rhwp::native_host::runtime::{
     NativeRuntimeTarget,
 };
 use rhwp::native_host::save::NativeSaveFormat;
+use rhwp::native_host::NativeDocumentSession;
 use rhwp::DocumentCore;
+
+mod request_phase {
+    include!("../../src/native_host/runtime/request_phase.rs");
+}
 
 fn runtime() -> NativeRuntime {
     NativeRuntime::spawn(NativeRuntimeConfig::default()).unwrap()
@@ -483,6 +488,112 @@ fn cancellation_is_a_claim_race_not_a_promise_to_interrupt_native_calls() {
         runtime.cancel(NativeRequestId::from_raw(0)),
         NativeRuntimeCancelOutcome::Unknown
     );
+}
+
+#[test]
+fn request_phase_orders_claimed_cancellation_against_publication() {
+    use request_phase::RequestPhase;
+
+    let queued = RequestPhase::default();
+    assert!(queued.cancel(false));
+    assert!(!queued.try_claim());
+    assert!(queued.complete());
+
+    let cancelled = RequestPhase::default();
+    assert!(cancelled.try_claim());
+    assert!(cancelled.cancel(true));
+    assert!(cancelled.is_cancelled());
+    assert!(!cancelled.try_publish());
+    assert!(cancelled.complete());
+    assert!(!cancelled.cancel(true));
+
+    let published = RequestPhase::default();
+    assert!(published.try_claim());
+    assert!(published.try_publish());
+    assert!(!published.cancel(true));
+    assert!(!published.complete());
+    assert!(!published.cancel(true));
+
+    let ordinary = RequestPhase::default();
+    assert!(ordinary.try_claim());
+    assert!(!ordinary.cancel(false));
+    assert!(!ordinary.complete());
+}
+
+#[test]
+fn open_cancellation_reports_the_outcome_of_document_replacement() {
+    let bytes = NativeDocumentSession::new_blank()
+        .unwrap()
+        .prepare_save(NativeSaveFormat::Hwpx)
+        .unwrap()
+        .bytes()
+        .to_vec();
+
+    for (recovery, viewport) in [(false, false), (true, false), (false, true)] {
+        let mut runtime = runtime();
+        let before = new(&mut runtime);
+        let open = |target| {
+            if recovery {
+                Command::OpenRecovery {
+                    replace: Some(target),
+                    bytes: bytes.clone(),
+                }
+            } else if viewport {
+                Command::OpenViewport {
+                    replace: Some(target),
+                    bytes: bytes.clone(),
+                    password: None,
+                }
+            } else {
+                Command::Open {
+                    replace: Some(target),
+                    bytes: bytes.clone(),
+                    password: None,
+                }
+            }
+        };
+
+        let id = runtime.try_submit(open(before.target())).unwrap();
+        let cancellation = runtime.cancel(id);
+        let completion = next(&mut runtime);
+        assert_eq!(completion.request_id, id);
+        let after = info(run(&mut runtime, Command::Info {}));
+        match cancellation {
+            NativeRuntimeCancelOutcome::Cancelled => {
+                assert!(matches!(completion.result.unwrap(), Output::Cancelled));
+                assert_eq!(after, before);
+            }
+            NativeRuntimeCancelOutcome::TooLate => {
+                assert_eq!(info(completion.result.unwrap()), after);
+                assert_eq!(after.document_id, id);
+                assert_eq!(after.dirty, recovery);
+            }
+            NativeRuntimeCancelOutcome::Unknown => panic!("open disappeared before receipt"),
+        }
+
+        // Observe publication before consuming the completion. Cancellation
+        // must leave that completion available for the host to adopt.
+        let observer = runtime.observer();
+        let published = runtime.try_submit(open(after.target())).unwrap();
+        let target = NativeRuntimeTarget {
+            document_id: published,
+            revision: 0,
+        };
+        let deadline = Instant::now() + Duration::from_secs(30);
+        while !observer.is_current(target, 0) {
+            assert!(Instant::now() < deadline, "document publication deadline");
+            thread::sleep(Duration::from_millis(2));
+        }
+        assert_eq!(
+            runtime.cancel(published),
+            NativeRuntimeCancelOutcome::TooLate
+        );
+        let completion = next(&mut runtime);
+        assert_eq!(completion.request_id, published);
+        let opened = info(completion.result.unwrap());
+        assert_eq!(opened.target(), target);
+        assert_eq!(opened.dirty, recovery);
+    }
 }
 
 #[test]
