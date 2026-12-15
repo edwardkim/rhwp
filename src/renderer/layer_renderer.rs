@@ -62,7 +62,14 @@ pub enum RasterColorSpace {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RasterOutputFormat {
+    /// Lossless RGBA with the default compression level (1).
     Png,
+    /// Same pixels as PNG. The zlib compression level must be in 0..=9.
+    PngWithCompression { level: u8 },
+    /// Quality 90, 4:4:4. Transparent pixels are composited over white.
+    Jpeg,
+    /// Lossless straight-alpha RGBA.
+    WebP,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -147,7 +154,12 @@ pub trait LayerRasterRenderer {
         options: RasterRenderOptions,
     ) -> LayerRenderResult<Vec<u8>> {
         let mut png_options = options;
-        png_options.format = RasterOutputFormat::Png;
+        if !matches!(
+            options.format,
+            RasterOutputFormat::PngWithCompression { .. }
+        ) {
+            png_options.format = RasterOutputFormat::Png;
+        }
         self.render_raster(tree, png_options)
             .map(|output| output.bytes)
     }

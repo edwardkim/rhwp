@@ -324,3 +324,123 @@ fn embedded_rgb_profile_is_applied_before_drawing() {
         "{actual:?}"
     );
 }
+
+fn alpha_tree() -> PageLayerTree {
+    let bounds = BoundingBox::new(0., 0., 32., 32.);
+    let op = image_op(
+        bounds,
+        r##"<rect width="24" height="16" fill="#ff0000" fill-opacity=".5"/>"##,
+    );
+    PageLayerTree::new(64., 32., LayerNode::leaf(bounds, None, vec![op]))
+}
+
+#[test]
+fn jpeg_flattens_and_webp_retains_transparency() {
+    use rhwp::renderer::layer_renderer::RasterOutputFormat;
+    let tree = alpha_tree();
+    let renderer = SkiaLayerRenderer::new();
+    for format in [RasterOutputFormat::Jpeg, RasterOutputFormat::WebP] {
+        let out = renderer
+            .render_raster(
+                &tree,
+                RasterRenderOptions {
+                    format,
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+        assert_eq!(out.format, format);
+        let pixels = image::load_from_memory(&out.bytes).unwrap().to_rgba8();
+        assert_eq!(pixels.dimensions(), (64, 32));
+        let red = pixels.get_pixel(16, 16).0;
+        let empty = pixels.get_pixel(48, 16).0;
+        if format == RasterOutputFormat::WebP {
+            assert_eq!(
+                image::guess_format(&out.bytes).unwrap(),
+                image::ImageFormat::WebP
+            );
+            assert_eq!(red, [255, 0, 0, 128]);
+            assert_eq!(empty, [0; 4]);
+        } else {
+            assert_eq!(
+                image::guess_format(&out.bytes).unwrap(),
+                image::ImageFormat::Jpeg
+            );
+            assert!(red
+                .into_iter()
+                .zip([255, 127, 127, 255])
+                .all(|(a, b)| a.abs_diff(b) <= 2));
+            assert_eq!(empty, [255; 4]);
+        }
+    }
+}
+
+#[test]
+fn png_compression_levels_preserve_pixels_and_one_resolution_chunk() {
+    use rhwp::renderer::layer_renderer::RasterOutputFormat::{Jpeg, PngWithCompression};
+    let renderer = SkiaLayerRenderer::new();
+    let tree = alpha_tree();
+    let original = renderer.render_png(&tree).unwrap();
+    let decoded = image::load_from_memory(&original).unwrap().to_rgba8();
+    let mut lengths = Vec::new();
+    for format in [
+        PngWithCompression { level: 0 },
+        PngWithCompression { level: 9 },
+        Jpeg,
+    ] {
+        let png = renderer
+            .render_png_with_options(
+                &tree,
+                RasterRenderOptions {
+                    format,
+                    dpi: Some(300.),
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+        assert_eq!(image::load_from_memory(&png).unwrap().to_rgba8(), decoded);
+        let mut chunks = &png[8..];
+        let mut count = 0;
+        while !chunks.is_empty() {
+            let n = u32::from_be_bytes(chunks[..4].try_into().unwrap()) as usize;
+            if &chunks[4..8] == b"pHYs" {
+                count += 1;
+                assert_eq!(&chunks[8..8 + n], &[0, 0, 46, 35, 0, 0, 46, 35, 1]);
+            }
+            chunks = &chunks[12 + n..];
+        }
+        assert_eq!(count, 1);
+        lengths.push(png.len());
+    }
+    assert!(lengths[0] > lengths[1]);
+    for opt in [
+        RasterRenderOptions {
+            format: PngWithCompression { level: 10 },
+            ..Default::default()
+        },
+        RasterRenderOptions {
+            dpi: Some(1e12),
+            ..Default::default()
+        },
+    ] {
+        assert!(renderer.render_png_with_options(&tree, opt).is_err());
+    }
+}
+
+#[test]
+fn encode_padded_rgba_does_not_take_padding_as_pixels() {
+    use rhwp::renderer::layer_renderer::RasterColorSpace;
+    use rhwp::renderer::raster_pixels::{RasterPixelFormat, RasterPixels};
+    let pixels = RasterPixels {
+        width: 1,
+        height: 2,
+        stride: 8,
+        format: RasterPixelFormat::Rgba8Premultiplied,
+        bytes: vec![255, 0, 0, 255, 1, 2, 3, 4, 0, 128, 0, 128, 5, 6, 7, 8],
+        color_space: RasterColorSpace::Srgb,
+        dpi: None,
+    };
+    let out = SkiaLayerRenderer::encode_pixels_png(&pixels).unwrap();
+    let decoded = image::load_from_memory(&out.bytes).unwrap().to_rgba8();
+    assert_eq!(decoded.as_raw(), &[255, 0, 0, 255, 0, 255, 0, 128]);
+}
