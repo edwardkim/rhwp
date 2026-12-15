@@ -229,6 +229,14 @@ impl DocumentCore {
         staged: Vec<Paragraph>,
         inherited: Vec<TableTextReflowKey>,
     ) {
+        let mut staged = staged;
+        let mut notes = false;
+        let _ = crate::model::identity::walk::walk(&mut staged, |node| {
+            if let crate::model::identity::walk::Node::Control(control) = node {
+                notes |= matches!(**control, Control::Footnote(_) | Control::Endnote(_));
+            }
+            Ok(())
+        });
         let section = &mut self.document.sections[section_index];
         let displaced = insert_before + staged.len();
         section
@@ -260,6 +268,13 @@ impl DocumentCore {
         );
         self.recompose_section(section_index);
         self.paginate_if_needed();
+        // 함께 옮긴 각주·미주는 붙이기처럼 문서 차례로 번호만 다시 매긴다.
+        if notes {
+            self.renumber_footnotes_in_section(section_index);
+            self.refresh_endnote_numbers(section_index);
+            self.recompose_section(section_index);
+            self.paginate_if_needed();
+        }
         self.event_log.push(DocumentEvent::ContentPasted {
             section: section_index,
             para: insert_before,
