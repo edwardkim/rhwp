@@ -7,7 +7,7 @@ use NativeRuntimeOutput as O;
 
 pub(in crate::native_host::runtime) enum WorkerEvent {
     Command(Request),
-    Finished(Box<Result<Product, NativeHostError>>),
+    Finished(Result<Product, NativeHostError>),
 }
 
 pub(in crate::native_host::runtime) enum Product {
@@ -106,7 +106,7 @@ fn launch<'scope, 'env: 'scope>(
                 .unwrap_or_else(|_| Err(invalid("background export failed")));
             // The original request still owns a queue credit. Completion wakes
             // an idle owner without a timeout. A closed owner needs no reply.
-            let _ = mailbox.send(WorkerEvent::Finished(Box::new(result)));
+            let _ = mailbox.send(WorkerEvent::Finished(result));
         })
         .map(|_| ())
         .map_err(|err| NativeHostError::LimitExceeded(format!("export thread unavailable: {err}")))
