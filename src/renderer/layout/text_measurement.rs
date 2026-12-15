@@ -2549,6 +2549,9 @@ fn measure_scalar_advance<'a>(
         // Batang 으로 그리고 그 반각 전진을 쓴다(1191000 143쪽 `∙` 9pt 4.56pt, 로드맵 연구
         // 44쪽 `∘` 재출력)(#10371).
         // 2020 세대의 굵은 원형 기호는 독립 Print 근거가 없어 원본 칸을 유지한다.
+        // HWP3 원본(과 그 변환본)의 HFT 슬롯은 한컴 2020 도 원본 프로그램으로 1em 을
+        // 전진한다(SO-SUEOP 엔진 2020 재출력 26·31쪽 `∙` 7.92pt @ 7.92pt, 이름 없는 Type3).
+        // `•` 대체 판정과 같은 `source_hwp3_hft_bold` 원본 계약으로 구분한다.
         let sinmyeongjo_symbol = source_hft
             && !style.natural_program_metrics
             && !style.italic
@@ -2558,7 +2561,7 @@ fn measure_scalar_advance<'a>(
             (sinmyeongjo_symbol && (chars[i] == '\u{FFED}' && !style.bold || round_marker))
                 .then_some(1.0)
         } else {
-            (sinmyeongjo_symbol && round_marker && !style.bold)
+            (sinmyeongjo_symbol && round_marker && !style.bold && !style.source_hwp3_hft_bold)
                 .then(|| font_metrics_data::find_metric_decision("Haansoft Batang", false, false))
                 .flatten()
                 .and_then(|supplier| {
