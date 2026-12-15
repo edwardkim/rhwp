@@ -3821,6 +3821,7 @@ impl LayoutEngine {
         // Physical rows and per-character positions are the measurement
         // result. Preserve them in the render tree and coalesce compatible
         // adjacent characters without measuring their advances again.
+        let picture_slots = std::cell::OnceCell::new();
         for (line_index, row) in plan.rows.iter().enumerate() {
             let mut line = RenderNode::new(
                 tree.next_id(),
@@ -3972,6 +3973,18 @@ impl LayoutEngine {
                     }),
                     BoundingBox::new(x, col_area.y + row.y, 0.0, row.height),
                 ));
+            }
+            // 저장 줄이 없는 HWPX는 이 경로에서 줄을 완성한다. 그림과 앞뒤 글자의
+            // 장식은 재조판으로 정한 기준선·상자를 사용하고 줄 점유량은 그대로 둔다.
+            if !para.controls.is_empty() {
+                self.apply_line_object_underlines(
+                    tree,
+                    &mut line,
+                    col_area.y + row.y + row.baseline,
+                    para,
+                    styles,
+                    &picture_slots,
+                );
             }
             let anchor = (!line.children.is_empty()).then_some((line.id, line.bbox.y));
             let top = col_area.y + row.y;
