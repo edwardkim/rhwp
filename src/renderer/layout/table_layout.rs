@@ -9068,11 +9068,9 @@ impl LayoutEngine {
                 })
                 .flatten();
                 if let Some(advance) = stored_empty_advance {
-                    // 저장 전진은 현재 줄 위끝부터 잰 값이다. 첫 문단의 저장 앞 띠는 이
-                    // 배치가 줄을 그 띠 아래에 놓으므로(`first_para_lead_px`) 전진의 시작점도
-                    // 같은 줄 위끝이다(용역설계서 1쪽 가운데 칸: 빈 첫 문단 vpos 568 = 앞 간격,
-                    // 다음 문단 4016, 한컴 Print 둘째 문단 이후가 rhwp 보다 568HU 아래).
-                    para_y = para_y_before_compose + first_para_lead_px + advance;
+                    // #8480·#10292 공통 전진은 첫 빈 문단의 저장 앞 간격까지 포함한다.
+                    // 측정과 같은 문단 시작점에서 한 번만 적용한다.
+                    para_y = para_y_before_compose + advance;
                 } else if self.profile.get().hwp5_stored_pagination_layout()
                     && crate::renderer::cell_uses_overlapping_line_boxes(&cell.paragraphs)
                 {
