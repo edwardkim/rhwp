@@ -2,16 +2,18 @@
 
 ## 최종 판정
 
-**메인터너 보정 후 수용 가능**. 기여자의 원본에는 충돌과 표시 결함이 남는다. 보정본의 기존 차이와 글꼴 공급 조건에 대한 수용 결정 및 원격 처리 승인까지 병합을 보류한다.
+**메인테이너 보완 후 병합 완료.** planet6897 님의 [원 PR #10197](https://github.com/edwardkim/rhwp/pull/10197)과 보완을 담은 [수용 PR #10352](https://github.com/edwardkim/rhwp/pull/10352)가 모두 병합됐다. 2026-12-15 13시 36분 KST에 `devel`에 반영한 커밋은 [4f68f1cc8d5d9cd2daad69520623e3b793751025](https://github.com/edwardkim/rhwp/commit/4f68f1cc8d5d9cd2daad69520623e3b793751025)이다.
 
-[최종 검증과 확대 그림](assets/pr10197-recheck/maintainer/README.md) · [검사별 결과](assets/pr10197-recheck/maintainer/checks.tsv) · [보완 계획](pr_10197_review_impl.md)
+[최종 검증과 확대 그림](../assets/pr10197-recheck/maintainer/README.md) · [검사별 결과](../assets/pr10197-recheck/maintainer/checks.tsv) · [보완 계획](pr_10197_review_impl.md)
 
-- 원 기여 `1a824f28f039595d6b6c4d0e713d397164c706b4`와 기준 `bb7d231c186acba178ac3467ab24dc684861ddb8`을 모두 포함한다. 최종 제품 소스 `eb91a4367b1f131f585110ae9b259472dd8ddfed`의 병합 시뮬레이션은 충돌이 없었다. 2026-12-15 KST에 재조회한 원 PR은 `edwardkim`에게 리뷰가 요청된 상태이고 원격 충돌은 그대로다. #10187과 #10189는 열려 있다.
-- 기여자가 고친 병합 칸 안의 중첩 표 이월을 유지했다. 첫 글꼴 식별은 `baacd7e665`, 한컴 2024 저장 줄의 공백 보존은 `cdae05532b`, Canvas의 글꼴 설정과 실제 윤곽 일치는 `eb91a4367b`에서 보완했다. 기준 빌드에서 41쪽이던 문서가 기여본과 보완본에서 모두 독립 인쇄와 같은 39쪽이 됐다. 5·14쪽의 제목 줄 경계, 7쪽에 걸친 [여는 괄호 12곳](assets/pr10197-recheck/maintainer/brackets.png), [15~27쪽의 양 열](assets/pr10197-recheck/maintainer/continuation.tsv)을 확인했다. 휴먼명조 TTF 명시 시 최저는 Native 98.21%, 최적화 WASM 98.23%다.
-- [공급별 234행](assets/pr10197-recheck/maintainer/target.tsv)에서 같은 조건의 보완 전과 비교해 하락이 없다. 제출자의 TSV와는 별도로 비교했다. 기존 조판 원칙 표에서 지적한 구현 일반성·줄 소속·측정과 출력의 불일치는 해당 반례와 정상 대조군에서 해소됐다. 기존 이체자 선택자와 후속 표의 좌표·소속을 포함해 관련 네 문서 202쪽씩을 대조했다. 전체 회귀 15,215건과 Native Skia 278건, 필수 빌드와 lint를 통과했다.
-- [보호 문서 5,264행](assets/pr10197-recheck/maintainer/protected-summary.tsv)은 같은 환경의 기준과 전부 같은 점수다. 하한 미달 640행 중 639행은 PNG도 동일하다. 농업직업교육 보고서 WASM 247쪽은 양쪽 99.95%로 하한 100.00%에 못 미치며 점 기호 두 곳에서 11픽셀이 다르다. 전체 보호 문서에서 [달라진 WASM 14쪽](assets/pr10197-recheck/maintainer/wasm-changed.tsv)은 기호 윤곽이 달라졌다. 렌더 트리와 실루엣 점수는 유지됐다.
-- 농업직업교육 보고서는 지정된 `MG.TTF`를 구하지 못해 Native와 브라우저에 서로 다른 로컬 파일을 사용했다. 다른 Native 11종은 실제 글꼴 환경과 정본의 조건에 차이가 있다. 추가 대조군 #10330·#10298의 1쪽은 같은 환경의 기준과 PNG가 같지만 98% 미만이다. 정본 갱신과 수용 예외는 적용하지 않았다.
-- 승인 시 원 기여를 보존한 별도 수용 PR의 최신 기준·제출 커밋에 대한 검증과 필수 CI를 확인한다. 보완본의 CI는 원 PR의 과거 결과와 별도로 확인한다. 원격 게시, 승인 리뷰, 이슈 종료와 브랜치 정리는 수행하지 않았다.
+- 원 기여 `1a824f28f039595d6b6c4d0e713d397164c706b4`와 기준 `bb7d231c186acba178ac3467ab24dc684861ddb8`을 모두 포함한다. 최종 제품 소스 `eb91a4367b1f131f585110ae9b259472dd8ddfed`의 병합 시뮬레이션은 충돌이 없었다. 제출 커밋 `8d085cf9de825a677b1c94fe24ae815d1600f03a`의 트리와 실제 병합 트리는 `4dc0e5975643e79d2bc2a6b86969697d8eda7b63`으로 일치했다.
+- 기여자가 고친 병합 칸 안의 중첩 표 이월을 유지했다. 첫 글꼴 식별은 `baacd7e665`, 한컴 2024 저장 줄의 공백 보존은 `cdae05532b`, Canvas의 글꼴 설정과 실제 윤곽 일치는 `eb91a4367b`에서 보완했다. 기준 빌드에서 41쪽이던 문서가 기여본과 보완본에서 모두 독립 인쇄와 같은 39쪽이 됐다. 5·14쪽의 제목 줄 경계, 7쪽에 걸친 [여는 괄호 12곳](../assets/pr10197-recheck/maintainer/brackets.png), [15~27쪽의 양 열](../assets/pr10197-recheck/maintainer/continuation.tsv)을 확인했다. 휴먼명조 TTF 명시 시 최저는 Native 98.21%, 최적화 WASM 98.23%다.
+- [공급별 234행](../assets/pr10197-recheck/maintainer/target.tsv)에서 같은 조건의 보완 전과 비교해 하락이 없다. 제출자의 TSV와는 별도로 비교했다. 기존 조판 원칙 표에서 지적한 구현 일반성·줄 소속·측정과 출력의 불일치는 해당 반례와 정상 대조군에서 해소됐다. 기존 이체자 선택자와 후속 표의 좌표·소속을 포함해 관련 네 문서 202쪽씩을 대조했다. 전체 회귀 15,215건과 Native Skia 278건, 필수 빌드와 lint를 통과했다.
+- [보호 문서 5,264행](../assets/pr10197-recheck/maintainer/protected-summary.tsv)은 같은 환경의 기준과 전부 같은 점수다. 하한 미달 640행 중 639행은 PNG도 동일하다. 농업직업교육 보고서 WASM 247쪽은 양쪽 99.95%로 하한 100.00%에 못 미치며 점 기호 두 곳에서 11픽셀이 다르다. 전체 보호 문서에서 [달라진 WASM 14쪽](../assets/pr10197-recheck/maintainer/wasm-changed.tsv)은 기호 윤곽이 달라졌다. 렌더 트리와 실루엣 점수는 유지됐다.
+- 농업직업교육 보고서는 지정된 `MG.TTF`를 구하지 못해 Native와 브라우저에 서로 다른 로컬 파일을 사용했다. 다른 Native 11종은 실제 글꼴 환경과 정본의 조건에 차이가 있다. 추가 대조군 #10330·#10298의 1쪽은 같은 환경의 기준과 PNG가 같지만 98% 미만이다. 이 기존 차이와 글꼴 공급 조건은 이번 수용 PR에 한정해 승인받았다. 정본·허용치는 그대로 유지했다.
+- [빌드와 테스트](https://github.com/edwardkim/rhwp/actions/runs/49460548195), [Render Diff](https://github.com/edwardkim/rhwp/actions/runs/49460547989), [CodeQL](https://github.com/edwardkim/rhwp/actions/runs/49460548167), [Adapter](https://github.com/edwardkim/rhwp/actions/runs/49460547851), [Proptest](https://github.com/edwardkim/rhwp/actions/runs/49460547847)가 성공했다. [최초 정책 실행](https://github.com/edwardkim/rhwp/actions/runs/49460547123)은 작업 생성 전에 종료됐고, 제출 커밋과 기준 커밋이 같은 [최종 감사](https://github.com/edwardkim/rhwp/actions/runs/49464145663)가 성공했다. 수용 PR 본문에 셀프 리뷰를 기록하고 원 기여를 보존하는 일반 병합을 했다.
+- [실행 시간 자료 게시](https://github.com/edwardkim/rhwp/actions/runs/49464440944)에서 `published=true`와 병합 SHA가 일치하는 `sourceMergeSha`를 확인했다. [게시 커밋](https://github.com/edwardkim/rhwp/commit/fb4a7339288aba78bb9cf358ea98b2b646d132e5)은 `fb4a7339288aba78bb9cf358ea98b2b646d132e5`이다.
+- [자동 종료 작업](https://github.com/edwardkim/rhwp/actions/runs/49464440863)에서 종료 참조를 찾지 못했다. 수용 PR의 `Refs`로 연결된 [#10187](https://github.com/edwardkim/rhwp/issues/10187)과 [#10189](https://github.com/edwardkim/rhwp/issues/10189)는 병합 직후 열려 있어 증적 반영 후 직접 종료 대상으로 확인했다.
 
 ## 기여자 제출본의 보완 전 판정
 
@@ -57,7 +59,7 @@
 
 기존 devel도 두 문단에서 같은 줄바꿈을 보인다. 원 PR의 수정 범위 안에 남은 미해결 사례로 분류했다. 실제 휴먼명조 TTF를 단독으로 공급해도 재현했다. Native의 명시적 파일 13개에서 `HMKMM.TTF`만 제외하면 5쪽 99.66%, 14쪽 99.53%이고 같은 위치에 `HMKMM.otf`를 넣으면 99.98%, 99.85%다. 두 대조 실험은 원인을 한정하는 용도다.
 
-[Native의 한컴·TTF·OTF 비교 그림](assets/pr10197-recheck/typefaces.png)에서 위는 5쪽, 아래는 14쪽이다. [글꼴 SHA-256](assets/pr10197-recheck/fonts.sha256)의 앞 13개가 명시 공급 순서이고 마지막 파일은 교체 대조용이다. 글꼴 파일은 포함하지 않았다.
+[Native의 한컴·TTF·OTF 비교 그림](../assets/pr10197-recheck/typefaces.png)에서 위는 5쪽, 아래는 14쪽이다. [글꼴 SHA-256](../assets/pr10197-recheck/fonts.sha256)의 앞 13개가 명시 공급 순서이고 마지막 파일은 교체 대조용이다. 글꼴 파일은 포함하지 않았다.
 
 ### 재현과 코드 경로
 
@@ -70,7 +72,7 @@ let env = rhwp::renderer::font_environment::FontEnvironment::from_json(
 core.set_font_environment(Some(env)).unwrap();
 ```
 
-같은 Native 라이브러리에 연결한 진단용 검사 사본은 기본 4건 모두 통과했고 선택 시 3건 통과, 1건 실패였다. 실패한 검사는 `hancom2024_rewraps_the_bold_heading_paragraph_stored_with_wider_advances`다. [조건별 실측](assets/pr10197-recheck/selection.tsv)에 실제 렌더 트리의 스타일과 제목 폭을 기록했다.
+같은 Native 라이브러리에 연결한 진단용 검사 사본은 기본 4건 모두 통과했고 선택 시 3건 통과, 1건 실패였다. 실패한 검사는 `hancom2024_rewraps_the_bold_heading_paragraph_stored_with_wider_advances`다. [조건별 실측](../assets/pr10197-recheck/selection.tsv)에 실제 렌더 트리의 스타일과 제목 폭을 기록했다.
 
 1. `src/renderer/style_resolver.rs`의 글꼴 결정은 여러 후보 이름을 쉼표로 이어 붙인다. 명시 TrueType을 선택하면 `font_families_original_glyph_metric_face`가 비워진다. 원본의 HFT 선언은 그대로다.
 2. `src/renderer/layout/text_measurement.rs`에서 이 선택이 `TextStyle`로 전달된다. `legacy_font_advances.rs`의 `stored_bold_advance_program_changed`는 원본 메트릭 이름이 없으면 `font_family` 전체를 단일 이름과 비교한다. `휴먼명조,Haansoft Batang`은 이 비교를 통과하지 않는다. 굵은 13pt 제목의 실제 폭은 제7조에서 139.7→150.2px, 제17조에서 130.3→136.9px로 달라졌다.
@@ -80,19 +82,19 @@ core.set_font_environment(Some(env)).unwrap();
 
 ### 새 회귀 — 별표 제목의 여는 괄호
 
-한컴 인쇄와 같은 쪽을 놓고 보니 15·22·28·33·37·38·39쪽의 총 12개 제목에서 여는 괄호 `【`와 다음 글자 `별`이 분리되어 보이지 않는다. 닫는 괄호는 보인다. 두 렌더러의 트리에는 여는 괄호가 있다. [인쇄본·Native·WASM 순서의 12개 확대 비교](assets/pr10197-recheck/brackets.png)와 [장소별 좌표](assets/pr10197-recheck/brackets.tsv)를 확인했다.
+한컴 인쇄와 같은 쪽을 놓고 보니 15·22·28·33·37·38·39쪽의 총 12개 제목에서 여는 괄호 `【`와 다음 글자 `별`이 분리되어 보이지 않는다. 닫는 괄호는 보인다. 두 렌더러의 트리에는 여는 괄호가 있다. [인쇄본·Native·WASM 순서의 12개 확대 비교](../assets/pr10197-recheck/brackets.png)와 [장소별 좌표](../assets/pr10197-recheck/brackets.tsv)를 확인했다.
 
-- [devel과 후보의 대응 제목](assets/pr10197-recheck/bracket-controls.tsv)은 17→15, 24→22, 30→28, 35→33, 39→37, 40→38, 41→39쪽이다. [같은 제목의 전후 그림](assets/pr10197-recheck/bracket-controls.png)은 첫 6행 Native, 다음 6행 WASM이며 각 행에서 devel과 후보를 두 쌍씩 나란히 놓았다. 기존 devel에서는 여는 괄호가 구분된다.
-- [기여자가 제출한 15쪽의 첫 열](assets/pr10197-recheck/submitted-bracket.png)도 왼쪽 Native와 오른쪽 WASM이 다르다. 제출된 브라우저 그림에서 같은 겹침을 볼 수 있어 로컬 충돌 해소만으로 생긴 차이로 볼 수 없다.
+- [devel과 후보의 대응 제목](../assets/pr10197-recheck/bracket-controls.tsv)은 17→15, 24→22, 30→28, 35→33, 39→37, 40→38, 41→39쪽이다. [같은 제목의 전후 그림](../assets/pr10197-recheck/bracket-controls.png)은 첫 6행 Native, 다음 6행 WASM이며 각 행에서 devel과 후보를 두 쌍씩 나란히 놓았다. 기존 devel에서는 여는 괄호가 구분된다.
+- [기여자가 제출한 15쪽의 첫 열](../assets/pr10197-recheck/submitted-bracket.png)도 왼쪽 Native와 오른쪽 WASM이 다르다. 제출된 브라우저 그림에서 같은 겹침을 볼 수 있어 로컬 충돌 해소만으로 생긴 차이로 볼 수 없다.
 - 한컴 2024 PDF 15쪽의 왼쪽 제목은 `【`가 HCRBatang-Bold x=90.5, `별`이 휴먼명조 x=95.9px다. 검토본의 두 원점은 90.6, 96.1px다. 그런데 y=682~696px의 x=91~95px 구간에 회색조 값이 232 미만인 픽셀 수는 PDF 42개, Native·WASM 각 0개였다. 렌더 트리의 원점만으로는 이 결함을 검출할 수 없다.
 - 출력에 쓴 `HANBatangB.ttf`(함초롬바탕 굵게)는 U+3010의 전진이 500/1000em이며 윤곽은 x=88~412다. `HBATANG.TTF`(한컴바탕)는 1024/1024em, x=736~1021이다. 공급 목록에 두 파일이 모두 있다. `layout/text_measurement.rs`의 `hancom2024_resupplies_glyph`는 함초롬바탕의 전진을 선택한다. 이 함수의 직접 소비는 폭 측정과 저장 줄 판정에서 확인됐다. 페인트가 같은 프로그램의 윤곽을 선택하는지는 추가로 확인해야 한다.
 - 수정할 때 2024에서 확인된 0.5em 전진과 같은 글꼴의 실제 윤곽을 함께 사용한다. 2020에서 유지해야 할 전각 동작과 동일 문단의 다른 글꼴은 대조군으로 둔다. 괄호를 임의로 밀거나 원래의 전각 전진으로 일괄 환원하면 한컴의 줄 구성을 잃을 수 있다.
 
 ## 보완 전 검증 입력과 결과
 
-- 검토본의 `samples/issue10187/pps_design_eval_guideline_comparison.hwp`와 `pdf/issue10187/pps_design_eval_guideline_comparison-2024.pdf`를 사용했다. 기여자가 제출한 한컴 2024 13.0.0.564, Hancom PDF 1.3.0.404의 인쇄본이다. 원 PR이 포함한 두 파일과 실행 사본을 바이트 단위로 대조했다. [대조군 포함 파일 목록과 SHA-256](assets/pr10197-recheck/inputs.sha256)에 있는 6개 모두 검토 커밋의 Git blob과 일치한다.
-- 두 소스 각각에서 `scripts/review_base_tools.py`로 Native Skia `release-test`와 최적화 표준 web WASM을 만들었다. [빌드 해시](assets/pr10197-recheck/builds.tsv)를 확인했다. 호스트 Chrome의 Canvas2D로 쪽마다 새 캔버스에서 인쇄 프로필을 측정했다. 빌드 도중 종료된 실행의 WASM은 사용하지 않았다.
-- `scripts/visual_sweep.py --silhouette-only --compat 2024 --dpi 96`으로 산출한 2px 실루엣 원값이다. [제출본과 공급 조건별 전쪽 비교](assets/pr10197-recheck/page-comparisons.tsv) · [Native 원본](assets/pr10197-recheck/native/ttf.tsv) · [브라우저 원본](assets/pr10197-recheck/wasm/ttf.tsv). devel은 양쪽 모두 41쪽으로 인쇄본 39쪽과 불일치한다. 넘친 두 쪽을 제외해 점수를 산출하지 않았다.
+- 검토본의 `samples/issue10187/pps_design_eval_guideline_comparison.hwp`와 `pdf/issue10187/pps_design_eval_guideline_comparison-2024.pdf`를 사용했다. 기여자가 제출한 한컴 2024 13.0.0.564, Hancom PDF 1.3.0.404의 인쇄본이다. 원 PR이 포함한 두 파일과 실행 사본을 바이트 단위로 대조했다. [대조군 포함 파일 목록과 SHA-256](../assets/pr10197-recheck/inputs.sha256)에 있는 6개 모두 검토 커밋의 Git blob과 일치한다.
+- 두 소스 각각에서 `scripts/review_base_tools.py`로 Native Skia `release-test`와 최적화 표준 web WASM을 만들었다. [빌드 해시](../assets/pr10197-recheck/builds.tsv)를 확인했다. 호스트 Chrome의 Canvas2D로 쪽마다 새 캔버스에서 인쇄 프로필을 측정했다. 빌드 도중 종료된 실행의 WASM은 사용하지 않았다.
+- `scripts/visual_sweep.py --silhouette-only --compat 2024 --dpi 96`으로 산출한 2px 실루엣 원값이다. [제출본과 공급 조건별 전쪽 비교](../assets/pr10197-recheck/page-comparisons.tsv) · [Native 원본](../assets/pr10197-recheck/native/ttf.tsv) · [브라우저 원본](../assets/pr10197-recheck/wasm/ttf.tsv). devel은 양쪽 모두 41쪽으로 인쇄본 39쪽과 불일치한다. 넘친 두 쪽을 제외해 점수를 산출하지 않았다.
 
 | 조건 | 쪽수 | Native 최저 | WASM 최저 | 98% 미만 | 90% 미만·누락 |
 | --- | ---: | ---: | ---: | --- | --- |
@@ -110,11 +112,11 @@ core.set_font_environment(Some(env)).unwrap();
 | 27쪽 마지막 조각 | 99.99% | 99.99% | ‘5. 성과품의 완성도’로 시작하고 마지막 본문이 들어온다. |
 | 39쪽 종료 | 98.15% | 98.17% | 오른쪽 검토서 서명란이 남고 추가 쪽이 없다. |
 
-[한컴·Native·WASM 순서의 경계 그림](assets/pr10197-recheck/continuation.png)은 23쪽 위, 27쪽 위·아래다. [같은 순서의 직접 판독](assets/pr10197-recheck/print-native-wasm.png)은 5·14·15·29·35·39쪽과 18쪽 산식이다. [양 열의 시작과 아래쪽 경계](assets/pr10197-recheck/boundary.tsv)에서 15~27쪽 각 열의 첫 일곱 한글·영숫자를 PDF와 대조했다. 두 출력의 52행이 모두 일치했다. 이 비교는 전체 텍스트의 동일성을 주장하지 않는다. 27쪽 두 열의 마지막 글자 상자 하단은 702.4px와 689.7px이고 본문 하단은 718.1px다. 기존 devel 23쪽 왼쪽 열은 ‘5. 지침준수’부터 시작했다.
+[한컴·Native·WASM 순서의 경계 그림](../assets/pr10197-recheck/continuation.png)은 23쪽 위, 27쪽 위·아래다. [같은 순서의 직접 판독](../assets/pr10197-recheck/print-native-wasm.png)은 5·14·15·29·35·39쪽과 18쪽 산식이다. [양 열의 시작과 아래쪽 경계](../assets/pr10197-recheck/boundary.tsv)에서 15~27쪽 각 열의 첫 일곱 한글·영숫자를 PDF와 대조했다. 두 출력의 52행이 모두 일치했다. 이 비교는 전체 텍스트의 동일성을 주장하지 않는다. 27쪽 두 열의 마지막 글자 상자 하단은 702.4px와 689.7px이고 본문 하단은 718.1px다. 기존 devel 23쪽 왼쪽 열은 ‘5. 지침준수’부터 시작했다.
 
-[대조군 전쪽 기록](assets/pr10197-recheck/controls.tsv)은 한컴 2020 인쇄본에 해당하는 `--compat 2022`로 측정했다. #10331의 이체자 선택자 문서 5쪽은 Native 최저 99.37%, WASM 99.38%다. #10200의 HACCP 문서 72쪽은 각각 98.44%, 98.19%다. 두 문서의 총 154개 대조 쌍에서 devel과 검토본의 PNG 해시 및 쪽별 점수가 모두 일치했다.
+[대조군 전쪽 기록](../assets/pr10197-recheck/controls.tsv)은 한컴 2020 인쇄본에 해당하는 `--compat 2022`로 측정했다. #10331의 이체자 선택자 문서 5쪽은 Native 최저 99.37%, WASM 99.38%다. #10200의 HACCP 문서 72쪽은 각각 98.44%, 98.19%다. 두 문서의 총 154개 대조 쌍에서 devel과 검토본의 PNG 해시 및 쪽별 점수가 모두 일치했다.
 
-`scripts/rust-test-suite-manifest.mjs --prepare`와 `--check --base-ref fe343f1ace828dbf96b79bd77b7d81864f515f65` 및 Node의 manifest 검사 24건을 통과했다. 격리 환경에서 `fc-list`가 노출한 글꼴은 `ttfs/opensource`의 5개뿐이다. `scripts/review_nextest.py`로 `--locked --cargo-profile release-test`를 지정한 [집중 회귀 94건](assets/pr10197-recheck/focused.tsv)이 12개 실행 파일에서 모두 통과했다. 이 중 새 검사 13건은 #10187 한 건과 #10189 열두 건이다. 추가로 #10297의 미주 관련 검사, #7445의 원본 프로그램 소유 검사 등을 포함했다. 필터 밖 4,688건은 통과 건수에서 제외했다. 위 94건과 별도로 수행한 명시적 TrueType 진단에서 제17조 검사가 실패했다.
+`scripts/rust-test-suite-manifest.mjs --prepare`와 `--check --base-ref fe343f1ace828dbf96b79bd77b7d81864f515f65` 및 Node의 manifest 검사 24건을 통과했다. 격리 환경에서 `fc-list`가 노출한 글꼴은 `ttfs/opensource`의 5개뿐이다. `scripts/review_nextest.py`로 `--locked --cargo-profile release-test`를 지정한 [집중 회귀 94건](../assets/pr10197-recheck/focused.tsv)이 12개 실행 파일에서 모두 통과했다. 이 중 새 검사 13건은 #10187 한 건과 #10189 열두 건이다. 추가로 #10297의 미주 관련 검사, #7445의 원본 프로그램 소유 검사 등을 포함했다. 필터 밖 4,688건은 통과 건수에서 제외했다. 위 94건과 별도로 수행한 명시적 TrueType 진단에서 제17조 검사가 실패했다.
 
 ## 조판 원칙 준수 검토 당시의 기록
 
@@ -138,4 +140,6 @@ core.set_font_environment(Some(env)).unwrap();
 
 ## Merge 후 contributor PR comment 계획
 
-병합 시에는 [Visual Sweep 절차](https://github.com/edwardkim/rhwp/blob/devel/mydocs/manual/verification/visual_sweep_guide.md#github-merge-comment)에 따라 확정 커밋에서 다시 검증하고 실제 기준 PDF, 39쪽의 두 출력별 TSV·최저값, 5·14·15·23·27·39쪽의 육안 판독 결과를 연결한다. 보완을 마친 그림의 경로는 `mydocs/pr/assets/pr10197-recheck/maintainer/{native,wasm}/{review,overlay}_NNN.png`다. 병합 결과에는 해당 커밋에서 확인한 그림만 사용한다. 보완 전 그림에는 해당 상태를 명시한다. 첫 공개 검토 댓글과 병합 후 댓글은 각각 증적 커밋 및 병합 커밋의 `https://raw.githubusercontent.com/edwardkim/rhwp/<commit-sha>/mydocs/pr/assets/...` 형식으로 이미지를 삽입하고 응답·해시를 확인한다. 승인된 게시 단계에서는 UTF-8 파일과 `--body-file`을 사용하고 게시 뒤 API로 본문과 이미지 표시를 확인한다.
+[원 PR](https://github.com/edwardkim/rhwp/pull/10197)에 기여자의 저장 줄 경계와 병합 칸 보완 결과를 먼저 알린다. 충돌 해소 이후 휴먼명조를 명시했을 때의 5·14쪽 줄바꿈과 12개 여는 괄호에 대한 수정 이유를 구분한다. [한컴 2024 인쇄본](https://github.com/edwardkim/rhwp/blob/4f68f1cc8d5d9cd2daad69520623e3b793751025/pdf/issue10187/pps_design_eval_guideline_comparison-2024.pdf)과 [두 출력의 39쪽 측정표](../assets/pr10197-recheck/maintainer/README.md), 병합 커밋 및 CI 결과를 연결한다.
+
+[Visual Sweep 절차](https://github.com/edwardkim/rhwp/blob/devel/mydocs/manual/verification/visual_sweep_guide.md#github-merge-comment)에 따라 원 PR의 대표 1·14·23·35·39쪽과 보완 경계 5·15·27쪽의 Native·WASM 비교 그림 및 겹침 그림을 포함한다. 이 8쪽에서 자동 검토 후보는 각 0쪽이다. 2·3쪽은 글자 겹침 이슈의 비교 근거로 추가한다. [쪽별 픽셀 일치율·내용 픽셀 중심 보조값과 해시](../assets/pr10197-recheck/maintainer/review-pages.tsv)를 함께 제공한다. 1·2·3·35쪽의 그림은 이 후속 기록 커밋에 고정하고, 이미 병합된 그림은 코드 병합 커밋에 고정한다.

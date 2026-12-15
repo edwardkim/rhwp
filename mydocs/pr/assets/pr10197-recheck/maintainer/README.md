@@ -1,6 +1,6 @@
 # #10197 메인테이너 보완 검증
 
-2026-12-15 KST. [재검토](../../../pr_10197_review.md) · [보완 계획과 추가로 발견한 두 경계](../../../pr_10197_review_impl.md)
+2026-12-15 KST. [재검토](../../../archives/pr_10197_review.md) · [보완 계획과 추가로 발견한 두 경계](../../../archives/pr_10197_review_impl.md)
 
 ## 검증할 소스
 
@@ -62,3 +62,22 @@
 - 원본 `samples/issue10187/pps_design_eval_guideline_comparison.hwp` 한 건을 `RHWP_SECURITY_SWEEP_SAMPLES_JSON`에 지정해 `security_corpus_regression`을 추가로 실행해 6건이 통과했다. 기존 다섯 전수 검사와 쪽수 원장은 전체 회귀에서 확인했다. `tools/oracle_page_count/regenerate.py`의 원본 선택 함수는 이 HWP의 저장 제품을 확인하지 못해 기본 2020년으로 처리하며, 새 2024 PDF를 선택하지 않는다. 자동 쪽수 원장의 판정 범위에 이 문서를 포함하지 않았다. #10187 전용 회귀와 2024 인쇄본 39쪽 대조로 직접 확인했다.
 - 잘림은 `tools/detect_table_clipping.py`의 `check_file`로 이 원본의 SVG 전쪽을 확인했다. 1px 허용 조건에서 기준 41쪽, 후보 39쪽 모두 본문 하단 초과가 없었다. 별도의 `render_page_controlset.tsv`는 이 원본을 포함하지 않는다. 저장소 밖의 92개 문서가 없어 두 소스 모두 측정 0건, 누락 92건으로 끝났으며 통과로 집계하지 않았다.
 - 동일 소스에서 `cargo fmt --all -- --check`, 루트와 WASM32 라이브러리 Clippy, `cargo build --locked --workspace`, workspace 전체 대상 Clippy를 확인했다. Clippy는 경고를 오류로 처리했다. 원격 CI와 구분한다.
+
+## 병합 후 대표 쪽 대조
+
+[수용 PR #10352](https://github.com/edwardkim/rhwp/pull/10352)의 병합 커밋은 [4f68f1cc8d5d9cd2daad69520623e3b793751025](https://github.com/edwardkim/rhwp/commit/4f68f1cc8d5d9cd2daad69520623e3b793751025)이다. 최종 제품 소스의 휴먼명조 TTF 출력과 기준 PDF를 다시 대조했다. 원 PR에 실린 1·14·23·35·39쪽, 쪽 이월의 기준이 되는 2·3쪽, 보완한 5·15·27쪽을 확인했다.
+
+| 쪽 | 확인한 부분 | Native | WASM |
+| ---: | --- | --- | --- |
+| 1 | 현행·개정안·사유의 시작 | [99.97%](native/review_001.png) · [겹침](native/overlay_001.png) | [99.92%](wasm/review_001.png) · [겹침](wasm/overlay_001.png) |
+| 2 | 일반 문단의 마지막 줄 | [99.99%](native/review_002.png) · [겹침](native/overlay_002.png) | [99.91%](wasm/review_002.png) · [겹침](wasm/overlay_002.png) |
+| 3 | 글자 겹침이 있는 문단의 마지막 줄 | [99.99%](native/review_003.png) · [겹침](native/overlay_003.png) | [99.96%](wasm/review_003.png) · [겹침](wasm/overlay_003.png) |
+| 5 | 제7조 제목과 본문 | [99.99%](native/review_005.png) · [겹침](native/overlay_005.png) | [99.90%](wasm/review_005.png) · [겹침](wasm/overlay_005.png) |
+| 14 | 제17조 제목과 본문 | [99.99%](native/review_014.png) · [겹침](native/overlay_014.png) | [99.94%](wasm/review_014.png) · [겹침](wasm/overlay_014.png) |
+| 15 | 부칙과 별표 사이의 경계 | [99.99%](native/review_015.png) · [겹침](native/overlay_015.png) | [99.82%](wasm/review_015.png) · [겹침](wasm/overlay_015.png) |
+| 23 | 두 열의 붙임 시작 | [99.99%](native/review_023.png) · [겹침](native/overlay_023.png) | [99.96%](wasm/review_023.png) · [겹침](wasm/overlay_023.png) |
+| 27 | 마지막 조각과 본문 하단 | [99.99%](native/review_027.png) · [겹침](native/overlay_027.png) | [99.99%](wasm/review_027.png) · [겹침](wasm/overlay_027.png) |
+| 35 | 양쪽 서식과 강조 영역 | [99.96%](native/review_035.png) · [겹침](native/overlay_035.png) | [99.98%](wasm/review_035.png) · [겹침](wasm/overlay_035.png) |
+| 39 | 검토서 서명란과 표 종료 | [98.21%](native/review_039.png) · [겹침](native/overlay_039.png) | [98.23%](wasm/review_039.png) · [겹침](wasm/overlay_039.png) |
+
+표의 값은 96dpi에서 색상 경계를 보정하기 전 2px 실루엣 일치율이다. [대표 쪽의 측정값과 이미지 해시](review-pages.tsv)에 전체 픽셀 일치율과 내용 픽셀 중심 보조값도 기록했다. 같은 렌더 트리와 그림에 Visual Sweep의 쪽별 분석을 적용했을 때 자동 검토 후보는 Native 0/10쪽, WASM 0/10쪽이었다. 이 후보 수는 대표 10쪽에만 해당한다. 글자 윤곽과 색 차이가 남아 있으므로 픽셀 일치율을 쪽 배치 판정과 구분했다.
