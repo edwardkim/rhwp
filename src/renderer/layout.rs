@@ -6630,7 +6630,6 @@ impl LayoutEngine {
                             0,
                             usize::MAX - pi,
                             None,
-                            None,
                             None, // 바탕쪽 컨텍스트 — wrap zone 무관
                         );
                     }
@@ -12762,7 +12761,6 @@ impl LayoutEngine {
                                 y_offset,
                                 page_content.section_index,
                                 *para_index,
-                                multi_col_width,
                                 Some(bin_data_content),
                                 ctx.wrap_anchors.get(para_index),
                             );
@@ -13028,7 +13026,6 @@ impl LayoutEngine {
                                         comp.lines.len(),
                                         page_content.section_index,
                                         *para_index,
-                                        multi_col_width,
                                         Some(bin_data_content),
                                         ctx.wrap_anchors.get(para_index),
                                         None,
@@ -13194,7 +13191,6 @@ impl LayoutEngine {
                             paragraph_layout::ParagraphLineRange::Whole,
                             page_content.section_index,
                             *para_index,
-                            multi_col_width,
                             Some(bin_data_content),
                             ctx.wrap_anchors.get(para_index),
                             // 분할 자리차지 표 조각 뒤 문단은 typeset 이 확정한 앞 간격을 쓴다.
@@ -13671,7 +13667,6 @@ impl LayoutEngine {
                         },
                         page_content.section_index,
                         *para_index,
-                        None,
                         Some(bin_data_content),
                         ctx.wrap_anchors.get(para_index),
                         float_pushed_spacing_before,
@@ -17042,7 +17037,6 @@ impl LayoutEngine {
                                     text_end_line,
                                     page_content.section_index,
                                     para_index,
-                                    *multi_col_width,
                                     Some(bin_data_content),
                                     wrap_anchors.get(&para_index),
                                     None,
@@ -18379,7 +18373,6 @@ impl LayoutEngine {
                                     text_end_line,
                                     page_content.section_index,
                                     para_index,
-                                    *multi_col_width,
                                     Some(bin_data_content),
                                     wrap_anchors.get(&para_index),
                                     None,
@@ -18605,7 +18598,6 @@ impl LayoutEngine {
                                 text_end_line,
                                 page_content.section_index,
                                 para_index,
-                                *multi_col_width,
                                 Some(bin_data_content),
                                 wrap_anchors.get(&para_index),
                                 None,

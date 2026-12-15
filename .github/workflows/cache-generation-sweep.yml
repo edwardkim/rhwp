@@ -20,7 +20,7 @@ name: Cache Generation Sweep
 # 또한 브랜치가 삭제되거나 PR 이 닫혀도 그 ref 의 캐시 최신 N개는 영구히 정리
 # 대상이 아니었다. GitHub 의 7일 미사용 만료까지 자리를 차지한다.
 #
-# 이 워크플로는 이제 두 가지를 한다.
+# 기본 정리와 별도로 용량 정리(pressure)를 실행한다.
 # 1. **고아 ref 정리** — 실재하지 않는 branch/tag, 열려 있지 않은 PR 의 캐시는
 #    세대와 무관하게 전량 삭제한다.
 # 2. **세대 상한** — 살아 있는 ref 의 (ref, 그룹) 쌍마다 최신 N세대만 남긴다.
@@ -29,29 +29,35 @@ name: Cache Generation Sweep
 # - checkout 하지 않고 PR 코드를 실행하지 않는다.
 # - 권한은 `actions: write` 와 ref 목록 조회용 `contents: read` 뿐이다.
 # - 열린 PR 의 ref 캐시는 건드리지 않는다(머지 전 재사용 대상).
-# - 그룹별로 최신 KEEP_GENERATIONS 개를 남긴다 — 진행 중 job 이 방금 만든 캐시를
-#   지우지 않기 위한 여유다.
+# - 기본 정리는 그룹별 최신 KEEP_GENERATIONS개, 용량 정리는 최소 최신 유효본을 보호한다.
 # - 살아 있는 ref 목록 수집이 비거나 실패하면 고아 정리를 통째로 건너뛴다. 목록을
 #   못 믿는 상태에서 삭제하면 전량 삭제가 되기 때문이다(fail-closed).
 
 on:
   schedule:
-    # 매일 1회. devel push 마다 돌 필요가 없다 — 세대는 Cargo.lock 변경 시에만 는다.
+    # 기존 정리와 용량 정리는 같은 동시 실행 그룹에서 별도 실행한다.
     - cron: "23 18 * * *"
+    - cron: "23 6 * * *"
   workflow_dispatch:
     inputs:
+      mode:
+        description: 일반 정리 또는 용량 정리
+        required: false
+        type: choice
+        options: [generations, pressure]
+        default: generations
       dry_run:
         description: 삭제하지 않고 대상만 로그로 남긴다
         required: false
         default: true
         type: boolean
       keep_generations:
-        description: 그룹별로 남길 최신 세대 수
+        description: 일반 정리에서 남길 최신 세대 수
         required: false
         default: "2"
         type: string
       sweep_orphan_refs:
-        description: 실재하지 않는 ref 의 캐시를 세대와 무관하게 삭제한다
+        description: 일반 정리에서 실재하지 않는 ref 의 캐시를 세대와 무관하게 삭제한다
         required: false
         default: true
         type: boolean
@@ -81,6 +87,7 @@ jobs:
           #   cron 기본 false → `event == 'workflow_dispatch' && inputs.x`
           #   cron 기본 true  → `event != 'workflow_dispatch' || inputs.x`
           # 후자의 선례는 npm-publish.yml 의 `publish_extensions` 다.
+          MODE: ${{ github.event.schedule == '23 6 * * *' && 'pressure' || inputs.mode || 'generations' }}
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
           SWEEP_ORPHAN_REFS: ${{ github.event_name != 'workflow_dispatch' || inputs.sweep_orphan_refs }}
           # string 입력은 빈 값이 falsy 라 fallback 관용구가 유효하다.
@@ -98,9 +105,10 @@ jobs:
           FAIL_PERCENT: "95"
         with:
           script: |
+            const pressure = process.env.MODE === 'pressure';
             const dryRun = process.env.DRY_RUN === 'true';
             const keep = Math.max(1, Number(process.env.KEEP_GENERATIONS) || 2);
-            const sweepOrphans = process.env.SWEEP_ORPHAN_REFS !== 'false';
+            const sweepOrphans = !pressure && process.env.SWEEP_ORPHAN_REFS !== 'false';
             const limitBytes = Number(process.env.LIMIT_BYTES) || 10_000_000_000;
             const warnPercent = Number(process.env.WARN_PERCENT) || 80;
             const failPercent = Number(process.env.FAIL_PERCENT) || 95;
@@ -114,57 +122,63 @@ jobs:
             //
             // paginate 는 이 엔드포인트의 `actions_caches` 를 평탄화해 배열로 준다
             // (`res.data.actions_caches` 로 접근하면 undefined — 2026-08-02 실측).
-            const caches = await github.paginate(
+            const listCaches = () => github.paginate(
               github.rest.actions.getActionsCacheList, { ...context.repo, per_page: 100 },
             );
+            async function snapshot() {
+              const caches = await listCaches();
 
-            // 열린 PR 의 ref 는 보호한다 — 머지 전에 재사용된다.
-            //
-            // 판정 기준은 **지금 열려 있는가**이지 merge 되었는가가 아니다. merge 된 PR,
-            // 그냥 닫은 PR, 체리픽·통합 PR 로 내용만 반영하고 닫은 PR 은 전부 같다 —
-            // `refs/pull/<n>/merge` 로는 더 이상 CI 가 돌지 않고, 그 캐시는 다른 ref 가
-            // 읽지도 못한다(캐시 scope 는 생성 ref 와 base 로 제한된다). 전부 고아다.
-            // 닫힌 PR 이 다시 열리면 캐시는 cold 로 시작한다 — 받아들이는 비용이다.
-            const openPrs = await github.paginate(
-              github.rest.pulls.list, { ...context.repo, state: 'open', per_page: 100 },
-            );
-            // `/merge` 와 `/head` 를 함께 보호한다. 2026-08-06 실측 스냅샷의 캐시 ref 는
-            // `refs/heads/*` 34건과 `refs/pull/<n>/merge` 19건뿐이라 `/head` 는 지금
-            // 존재하지 않지만, 세대 상한만 받던 이전과 달리 이제는 열린 PR 것이어도
-            // 고아로 전량 삭제되므로 가정을 코드로 고정한다.
-            const openPrRefs = new Set(openPrs.flatMap((pr) => [
-              `refs/pull/${pr.number}/merge`,
-              `refs/pull/${pr.number}/head`,
-            ]));
+              // 열린 PR 의 ref 는 보호한다 — 머지 전에 재사용된다.
+              //
+              // 판정 기준은 **지금 열려 있는가**이지 merge 되었는가가 아니다. merge 된 PR,
+              // 그냥 닫은 PR, 체리픽·통합 PR 로 내용만 반영하고 닫은 PR 은 전부 같다 —
+              // `refs/pull/<n>/merge` 로는 더 이상 CI 가 돌지 않고, 그 캐시는 다른 ref 가
+              // 읽지도 못한다(캐시 scope 는 생성 ref 와 base 로 제한된다). 전부 고아다.
+              // 닫힌 PR 이 다시 열리면 캐시는 cold 로 시작한다 — 받아들이는 비용이다.
+              const openPrs = await github.paginate(
+                github.rest.pulls.list, { ...context.repo, state: 'open', per_page: 100 },
+              );
+              // `/merge` 와 `/head` 를 함께 보호한다. 2026-08-06 실측 스냅샷의 캐시 ref 는
+              // `refs/heads/*` 34건과 `refs/pull/<n>/merge` 19건뿐이라 `/head` 는 지금
+              // 존재하지 않지만, 세대 상한만 받던 이전과 달리 이제는 열린 PR 것이어도
+              // 고아로 전량 삭제되므로 가정을 코드로 고정한다.
+              const openPrRefs = new Set(openPrs.flatMap((pr) => [
+                `refs/pull/${pr.number}/merge`,
+                `refs/pull/${pr.number}/head`,
+              ]));
 
-            // 실재하는 branch·tag 를 모아 살아 있는 ref 집합을 만든다. 여기 없는 ref 의
-            // 캐시는 브랜치 삭제·PR close 로 남은 고아다.
-            // 수집이 실패하거나 branch 가 0건이면 고아 정리를 건너뛴다 — 목록을 못 믿는
-            // 상태에서 삭제하면 전량 삭제가 된다.
-            const liveRefs = new Set(openPrRefs);
-            let liveRefsUsable = sweepOrphans;
-            if (sweepOrphans) {
-              try {
-                const branches = await github.paginate(
-                  github.rest.repos.listBranches, { ...context.repo, per_page: 100 },
-                );
-                const tags = await github.paginate(
-                  github.rest.repos.listTags, { ...context.repo, per_page: 100 },
-                );
-                if (branches.length === 0) {
+              // 실재하는 branch·tag 를 모아 살아 있는 ref 집합을 만든다. 여기 없는 ref 의
+              // 캐시는 브랜치 삭제·PR close 로 남은 고아다.
+              // 수집이 실패하거나 branch 가 0건이면 고아 정리를 건너뛴다 — 목록을 못 믿는
+              // 상태에서 삭제하면 전량 삭제가 된다.
+              const liveRefs = new Set(openPrRefs);
+              let liveRefsUsable = sweepOrphans;
+              if (sweepOrphans) {
+                try {
+                  const branches = await github.paginate(
+                    github.rest.repos.listBranches, { ...context.repo, per_page: 100 },
+                  );
+                  const tags = await github.paginate(
+                    github.rest.repos.listTags, { ...context.repo, per_page: 100 },
+                  );
+                  if (branches.length === 0) {
+                    liveRefsUsable = false;
+                    core.warning('branch 목록이 비어 고아 ref 정리를 건너뛴다');
+                  } else {
+                    for (const b of branches) liveRefs.add(`refs/heads/${b.name}`);
+                    for (const t of tags) liveRefs.add(`refs/tags/${t.name}`);
+                    core.info(`살아 있는 ref ${liveRefs.size}건 (branch ${branches.length}, tag ${tags.length}, 열린 PR ${openPrs.length})`);
+                  }
+                } catch (error) {
                   liveRefsUsable = false;
-                  core.warning('branch 목록이 비어 고아 ref 정리를 건너뛴다');
-                } else {
-                  for (const b of branches) liveRefs.add(`refs/heads/${b.name}`);
-                  for (const t of tags) liveRefs.add(`refs/tags/${t.name}`);
-                  core.info(`살아 있는 ref ${liveRefs.size}건 (branch ${branches.length}, tag ${tags.length}, 열린 PR ${openPrs.length})`);
+                  core.warning(`ref 목록 조회 실패로 고아 정리를 건너뛴다: ${error.message}`);
                 }
-              } catch (error) {
-                liveRefsUsable = false;
-                core.warning(`ref 목록 조회 실패로 고아 정리를 건너뛴다: ${error.message}`);
               }
+              return { caches, openPrs, openPrRefs, liveRefs, liveRefsUsable };
             }
-
+            const initial = await snapshot();
+            const { caches, openPrs, liveRefsUsable } = initial;
+            const bytes = rows => rows.reduce((n, c) => n + c.size_in_bytes, 0);
             const before = caches.reduce((n, c) => n + c.size_in_bytes, 0);
             core.info(`현재 캐시 ${caches.length}개 / ${gb(before)}GiB (열린 PR ${openPrs.length}건 보호)`);
 
@@ -177,25 +191,72 @@ jobs:
               return key.replace(/[-_][0-9a-f]{8,}$/, '');
             };
 
-            const orphans = [];
-            const groups = new Map();
-            for (const c of caches) {
-              if (openPrRefs.has(c.ref)) continue;
-              if (liveRefsUsable && !liveRefs.has(c.ref)) {
-                orphans.push(c);
-                continue;
+            // 용량 정리는 확인한 키만 다룬다. 저장 옵션이 다른 캐시는 대체본이 아니다.
+            const eligible = /^(?:Linux-ubuntu-[0-9]+\.[0-9]+-(?:frontend-wasm-cargo|wasm)-[a-f0-9]{64}|node-cache-[\w-]+-npm-[a-f0-9]{64}|v0-rust-fuzz-smoke-.+-[a-f0-9]{8}-[a-f0-9]{8})$/;
+            const now = Date.now();
+            function plan({ caches: rows, openPrRefs, liveRefs, liveRefsUsable }) {
+              const orphans = [];
+              const groups = new Map();
+              for (const c of rows) {
+                if (openPrRefs.has(c.ref)) continue;
+                if (liveRefsUsable && !liveRefs.has(c.ref)) {
+                  orphans.push(c);
+                  continue;
+                }
+                if (pressure && (!c.version || !eligible.test(c.key) ||
+                    !['refs/heads/main', 'refs/heads/devel'].includes(c.ref))) continue;
+                const group = JSON.stringify([c.ref, c.version, groupOf(c.key)]);
+                if (!groups.has(group)) groups.set(group, []);
+                groups.get(group).push(c);
               }
-              const g = `${c.ref}::${groupOf(c.key)}`;
-              if (!groups.has(g)) groups.set(g, []);
-              groups.get(g).push(c);
+
+              const stale = [];
+              const total = bytes(rows);
+              // 같은 실행에서는 최초 사용률로 결정한 목표와 최근 사용 보호 기간을 유지한다.
+              const pct = 100 * before / limitBytes;
+              const candidates = [];
+              for (const items of groups.values()) {
+                if (items.some(c => !Number.isFinite(Date.parse(c.created_at)))) continue;
+                items.sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+                const latest = items[0];
+                if (!(latest.size_in_bytes > 0)) continue;
+                if (!pressure) {
+                  stale.push(...items.slice(keep));
+                  continue;
+                }
+                if (pct < warnPercent) continue;
+                for (const c of items.slice(1)) {
+                  const access = Date.parse(c.last_accessed_at);
+                  if (!(Date.parse(c.created_at) < Date.parse(latest.created_at)) ||
+                      !Number.isFinite(access) || !(c.size_in_bytes > 0)) continue;
+                  if (pct < 90 && now - access < 86400000) continue;
+                  candidates.push(c);
+                }
+              }
+              candidates.sort((a, b) => Date.parse(a.last_accessed_at) - Date.parse(b.last_accessed_at));
+              let remaining = total;
+              for (const c of candidates) {
+                if (pct >= failPercent ? remaining <= limitBytes * 0.75 :
+                    remaining < limitBytes * warnPercent / 100) break;
+                stale.push(c);
+                remaining -= c.size_in_bytes;
+              }
+              return { orphans, stale };
             }
 
-            const stale = [];
-            for (const [, items] of groups) {
-              items.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
-              stale.push(...items.slice(keep));
+            // 진행 중인 다른 실행이 어느 ref의 캐시를 복원할지 추정하지 않는다.
+            async function idle() {
+              for (const status of ['queued', 'waiting', 'pending', 'requested', 'in_progress']) {
+                const { data } = await github.rest.actions.listWorkflowRunsForRepo({
+                  ...context.repo, status, per_page: 100,
+                });
+                if (data.total_count !== data.workflow_runs.length ||
+                    data.workflow_runs.some(run => run.id !== context.runId)) return false;
+              }
+              return true;
             }
-
+            const { orphans, stale } = plan(initial);
+            if (dryRun && !(await idle())) core.warning('실행 중이거나 대기 중인 작업이 있어 실제 삭제는 보류된다');
             const orphanBytes = orphans.reduce((n, c) => n + c.size_in_bytes, 0);
             const staleBytes = stale.reduce((n, c) => n + c.size_in_bytes, 0);
             if (orphans.length > 0) {
@@ -206,33 +267,68 @@ jobs:
             }
 
             const targets = [...orphans, ...stale];
+            const expected = new Map(caches.map(c => [c.id, c]));
             const orphanIds = new Set(orphans.map((c) => c.id));
             let deleted = 0;
             let deletedBytes = 0;
             for (const c of targets) {
+              if (dryRun) {
+                core.info(`  (예정) ${c.key} (${c.ref})`);
+                continue;
+              }
+              try {
+                const fresh = await snapshot();
+                const current = plan(fresh);
+                const candidates = orphanIds.has(c.id) ? current.orphans : current.stale;
+                const unchanged = fresh.caches.length === expected.size && fresh.caches.every(row => {
+                  const old = expected.get(row.id);
+                  return old && old.last_accessed_at === row.last_accessed_at;
+                });
+                if (!unchanged || !candidates.some(row => row.id === c.id) || !(await idle())) {
+                  core.warning('실행 또는 캐시 보호 조건이 바뀌어 삭제를 보류한다');
+                  break;
+                }
+              } catch (error) {
+                core.setFailed(`보호 조건을 확인하지 못해 삭제를 중단한다: ${error.message}`);
+                break;
+              }
               const kind = orphanIds.has(c.id) ? '고아' : '구세대';
-              core.info(`  ${dryRun ? '(예정)' : '삭제'} [${kind}] ${c.key} (${(c.size_in_bytes / 1024 ** 2).toFixed(0)}MB, ${c.created_at.slice(0, 10)}, ${c.ref})`);
-              if (dryRun) continue;
+              core.info(`  삭제 [${kind}] ${c.key} (${(c.size_in_bytes / 1024 ** 2).toFixed(0)}MB, ${c.created_at.slice(0, 10)}, ${c.ref})`);
               try {
                 await github.rest.actions.deleteActionsCacheById({ ...context.repo, cache_id: c.id });
+                expected.delete(c.id);
                 deleted += 1;
                 deletedBytes += c.size_in_bytes;
               } catch (error) {
                 // 다른 run 이 이미 지웠거나 만료됐을 수 있다 — 치명적이지 않다.
                 core.warning(`삭제 실패 ${c.key}: ${error.message}`);
+                break;
               }
             }
 
             if (targets.length === 0) {
-              core.info(`정리 대상 없음 (그룹별 최신 ${keep}세대 유지, 고아 ref 없음)`);
+              core.info(`정리 대상 없음 (보호 조건 적용)`);
             }
 
             // dry-run 은 삭제하지 않으므로 대상 전량이 지워졌을 때를 예상치로 쓴다.
             const removedBytes = dryRun ? orphanBytes + staleBytes : deletedBytes;
             const removedCount = dryRun ? targets.length : deleted;
-            const after = before - removedBytes;
+            const finalRows = dryRun ? [] : await listCaches();
+            const after = dryRun ? before - removedBytes : bytes(finalRows);
+            const count = dryRun ? caches.length - removedCount : finalRows.length;
+            if (!dryRun && (finalRows.length !== expected.size || finalRows.some(c => !expected.has(c.id)))) {
+              core.warning('정리 후 캐시 목록이 예상과 다르다. 실제 목록 기준으로 집계한다');
+            }
             const afterPercent = (after / limitBytes) * 100;
 
+            const categories = new Map();
+            for (const c of caches) {
+              const family = c.key.startsWith('v0-rust-fuzz-smoke-') ? 'Fuzz' :
+                c.key.startsWith('v0-rust-') ? 'Rust' :
+                c.key.startsWith('node-cache-') ? 'Node' :
+                c.key.includes('-wasm-') ? 'WASM' : '기타';
+              categories.set(family, (categories.get(family) || 0) + c.size_in_bytes);
+            }
             core.summary
               .addHeading('Cache generation sweep', 3)
               .addTable([
@@ -241,9 +337,12 @@ jobs:
                 ['고아 ref', `${orphans.length}개 / ${gb(orphanBytes)}GiB`],
                 ['구 세대', `${stale.length}개 / ${gb(staleBytes)}GiB`],
                 [dryRun ? '정리 예정' : '정리함', `${removedCount}개 / ${gb(removedBytes)}GiB`],
-                [dryRun ? '정리 후(추정)' : '정리 후', `${caches.length - removedCount}개 / ${gb(after)}GiB`],
+                [dryRun ? '정리 후(추정)' : '정리 후', `${count}개 / ${gb(after)}GiB`],
                 ['한도 대비', `${afterPercent.toFixed(1)}% (한도 ${gb(limitBytes)}GiB = ${limitBytes} B)`],
-                ['그룹별 유지 세대', String(keep)],
+                ...Array.from(categories, ([family, size]) => [`정리 전 ${family}`, `${gb(size)}GiB`]),
+                ['정리 모드', pressure ? '용량' : '일반'],
+                ['계획', `${targets.length}개 / ${gb(bytes(targets))}GiB`],
+                ['그룹별 유지 세대', pressure ? '최소 1' : String(keep)],
                 ['보호한 열린 PR', String(openPrs.length)],
                 ['고아 ref 정리', liveRefsUsable ? '적용' : '건너뜀'],
               ])

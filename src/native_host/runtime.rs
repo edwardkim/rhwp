@@ -106,9 +106,9 @@ pub struct NativeRuntimeConfig {
     pub max_outstanding: usize,
     /// Aggregate buffer reservations (1..=128 MiB). Renders reserve their exact
     /// enclosing RGBA output size; a save reserves 128 MiB, copy/cut 1 MiB,
-    /// and accessibility 8 MiB before acceptance. ExportPdf reserves the
-    /// caller's capped output budget. Render snapshot input estimates
-    /// are charged after the bounded query, with its ceiling clamped to this
+    /// accessibility 8 MiB and PageSizes 16 bytes per page before acceptance.
+    /// ExportPdf reserves the caller's capped output budget. Render snapshot
+    /// input estimates are charged after the bounded query, with its ceiling clamped to this
     /// quota. These estimates exclude transient layout/native memory and RSS.
     pub max_pending_bytes: usize,
 }
@@ -301,6 +301,11 @@ pub enum NativeRuntimeCommand {
     PageSize {
         target: NativeRuntimeTarget,
         page: u32,
+    },
+    PageSizes {
+        target: NativeRuntimeTarget,
+        first_page: u32,
+        page_count: u32,
     },
     CaretRect {
         target: NativeRuntimeTarget,
@@ -629,6 +634,15 @@ impl NativeRuntimeCommand {
                     .and_then(|bytes| bytes.checked_add(replacement_bytes?))
             }
             Self::Accessibility { .. } => Some(ACCESSIBILITY_RESERVATION_BYTES),
+            Self::PageSizes {
+                first_page,
+                page_count,
+                ..
+            } => {
+                super::page_sizes_end(*first_page, *page_count)
+                    .ok_or(NativeRuntimeError::InvalidArgument)?;
+                (*page_count as usize).checked_mul(std::mem::size_of::<NativePageSize>())
+            }
             Self::SearchText { request, .. } => {
                 request
                     .validate()
@@ -818,6 +832,11 @@ pub enum NativeRuntimeOutput {
         page: u32,
         size: NativePageSize,
     },
+    PageSizes {
+        target: NativeRuntimeTarget,
+        first_page: u32,
+        sizes: Box<[NativePageSize]>,
+    },
     CaretRect {
         target: NativeRuntimeTarget,
         caret: Option<NativeCaretRect>,
@@ -884,6 +903,7 @@ impl fmt::Debug for NativeRuntimeOutput {
             #[cfg(feature = "native-skia")]
             Self::RasterCacheStats { .. } => "RasterCacheStats",
             Self::PageSize { .. } => "PageSize",
+            Self::PageSizes { .. } => "PageSizes",
             Self::CaretRect { .. } => "CaretRect",
             Self::HitTest { .. } => "HitTest",
             Self::SelectionRects { .. } => "SelectionRects",

@@ -1767,6 +1767,55 @@ fn topbottom_picture_band_height(picture: &Picture, dpi: f64) -> Option<f64> {
     )
 }
 
+/// 글줄 하나뿐인 글 문단에서 문단 기준 자리차지 그림이 그 줄 글자 상자 아래에서 시작하면
+/// 줄과 그림은 각자 문단 위를 원점으로 자리를 잡는다. 문단 점유는 `max(줄 전진, 오프셋 + 그림 띠)`
+/// 이므로 둘을 더한 합산이 두 번 센 몫(px)을 돌려준다. 그림이 줄 상자와 겹치면 줄이 그림 띠
+/// 아래로 밀리므로 합산이 맞고 0 이다.
+///
+/// 1191000 307쪽 1×1 칸 p5: 줄 vpos 14960·lh 1100·ls 1100, 그림 오프셋 1752·높이 28132 →
+/// 한/글 저장 조각 끝 14960 + 1752 + 28132 = 44844(+ 안 여백 282 = 표 선언 45126). 합산은
+/// 줄 전진 2200 을 더 세어 첫 조각이 쪽 예산을 넘었다.
+pub(crate) fn text_host_topbottom_picture_overlap_px(para: &Paragraph, dpi: f64) -> f64 {
+    use crate::model::paragraph::LineSeg;
+    let [line] = para.line_segs.as_slice() else {
+        return 0.0;
+    };
+    if para.text.trim().is_empty()
+        || para.controls.is_empty()
+        || line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+        || line.line_height <= 0
+    {
+        return 0.0;
+    }
+    let mut band_bottom = 0_i64;
+    for control in &para.controls {
+        let Control::Picture(picture) = control else {
+            return 0.0;
+        };
+        let common = &picture.common;
+        if common.treat_as_char
+            || common.text_wrap != TextWrap::TopAndBottom
+            || common.vert_rel_to != VertRelTo::Para
+            || !common.flow_with_text
+            || picture.caption.is_some()
+        {
+            return 0.0;
+        }
+        let offset = topbottom_flow_vertical_offset_hu(common);
+        if offset < line.line_height {
+            return 0.0;
+        }
+        band_bottom = band_bottom.max(
+            i64::from(offset)
+                + i64::from(signed_hwpunit(common.height))
+                + i64::from(common.margin.top)
+                + i64::from(common.margin.bottom),
+        );
+    }
+    let advance = i64::from(line.line_height) + i64::from(line.line_spacing.max(0));
+    hwpunit_to_px(advance.min(band_bottom).max(0) as i32, dpi)
+}
+
 /// An empty reflowed anchor keeps the complete block's physical advance even
 /// though its text line is short. Parallel pictures share a band, not a sum.
 /// Absolute/upward anchors and visible host text retain their separate paths.

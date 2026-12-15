@@ -627,6 +627,21 @@ def run(library):
         assert not stale["ok"] and stale["code"] == "staleRevision"
         size = accepted(worker, {"op": "pageSize", "target": target, "page": 0})
         assert size["size"]["width"] > 0
+        assert worker.max_page_sizes == 256
+        query = {"op": "pageSizes", "target": target, "firstPage": 0, "pageCount": 1}
+        sizes = accepted(worker, query)
+        assert sizes["kind"] == "pageSizes" and sizes["target"] == target, sizes
+        assert sizes["firstPage"] == 0 and sizes["sizes"] == [size["size"]], sizes
+        stale = worker.wait(worker.submit(dict(query, target=original)))
+        assert not stale["ok"] and stale["code"] == "staleRevision", stale
+        for invalid in (dict(query, pageCount=0), dict(query, pageCount=worker.max_page_sizes + 1),
+                        dict(query, firstPage=2**32 - 1), dict(query, extra=True)):
+            try:
+                worker.submit(invalid)
+            except NativeCallError as error:
+                assert error.code == "invalidArgument", error.response
+            else:
+                raise AssertionError("invalid page range admitted")
         caret = accepted(worker, {"op": "caretRect", "target": target, "position": position(1)})
         assert caret["caret"]["height"] > 0
 

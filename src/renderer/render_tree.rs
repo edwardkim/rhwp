@@ -261,6 +261,24 @@ pub enum ControlCode {
 }
 
 impl RenderNode {
+    /// 기하·그림자 처리용 한 노드만 만든다. 자식 순서, 원본 그림과
+    /// 바깥 clip은 builder가 원래 노드에서 직접 읽는다.
+    pub(crate) fn paint_header(&self) -> Self {
+        Self {
+            children: Vec::new(),
+            paint_clip: None,
+            print_bbox: None,
+            node_type: match &self.node_type {
+                RenderNodeType::Image(image) => RenderNodeType::Image(image.with_data(None)),
+                kind => kind.clone(),
+            },
+            header_footer_source: self.header_footer_source.clone(),
+            textbox_source: self.textbox_source.clone(),
+            cell_shape_edit_source: self.cell_shape_edit_source.clone(),
+            ..*self
+        }
+    }
+
     /// An empty paragraph may reserve a line for layout and the caret with no paint.
     /// Preserve whitespace, display substitutions, and runs with their own decorations.
     pub(crate) fn is_empty_text_carrier(&self) -> bool {
@@ -1877,6 +1895,17 @@ pub enum HeaderFooterKind {
 }
 
 impl ImageNode {
+    /// 출력용 바이트를 교체할 때 버릴 원본까지 복제하지 않는다.
+    pub(crate) fn with_data(&self, data: Option<Vec<u8>>) -> Self {
+        Self {
+            data,
+            external_path: self.external_path.clone(),
+            header_footer_ref: self.header_footer_ref.clone(),
+            cell_context: self.cell_context.clone(),
+            ..*self
+        }
+    }
+
     /// 인쇄할 원본이 없는 그림의 편집용 대체 표시다.
     /// #8957의 한컴 2024 Print는 정상 그림과 같은 페이지의 미해결 연결 그림만 비운다.
     /// 경로·배치 공간은 보존하고, 실제 바이트가 공급되면 연결 그림도 정상 인쇄한다.

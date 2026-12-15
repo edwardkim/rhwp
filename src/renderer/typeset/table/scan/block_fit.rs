@@ -169,8 +169,12 @@ impl BlockCutQuery<'_> {
         } = *self;
         let mt = rows.mt;
         let rowbreak_use_row_offsets = block.rowbreak_use_row_offsets;
-        let painted_cut_exceeds_budget = !res.hit_hard_break
-            && rows.fragment_height(block, block.b_end, blk_start_cut, &res.end_cut) > budget + 0.5;
+        // 저장 되감김(hard break)에서 끝난 컷도 그린 조각이 예산을 넘으면 행 오프셋 컷을 다시
+        // 시도한다. 일반 컷 워크는 칸마다 블록 위에서부터 예산을 세므로, 되감김이 한 칸에만 있으면
+        // 같은 행의 다른 칸은 행 시작 y 만큼 더 실린다(민원처리기준표 2020 Print 8쪽 행 14–16:
+        // 예산 520.4px, 행 16 시작 247.3px — 되감김 없는 「변경」 칸이 20줄을 받아 199.6px 넘침).
+        let painted_cut_exceeds_budget =
+            rows.fragment_height(block, block.b_end, blk_start_cut, &res.end_cut) > budget + 0.5;
         (res.fully_consumed || !allow_block_split || painted_cut_exceeds_budget)
             && mt.allows_row_break_split()
             && can_intra_split

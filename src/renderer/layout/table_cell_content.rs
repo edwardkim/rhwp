@@ -1341,7 +1341,6 @@ impl LayoutEngine {
                         && !(pidx == 0 && first_para_lead > 0.0),
                     pidx + 1 == para_count,
                     0.0,
-                    None,
                     Some(para),
                     Some(bin_data_content),
                     None, // 셀 컨텍스트 — wrap zone 무관

@@ -360,6 +360,30 @@ where
     F: FnMut(u32, u32) -> Result<CanvasKitPreflightPageBuild, E>,
     E: fmt::Display,
 {
+    analyze_canvaskit_document_pages(page_count, mode, profile, limits, |page, remaining| {
+        build_page(page, remaining).map(|result| match result {
+            CanvasKitPreflightPageBuild::Complete {
+                tree,
+                prelower_work_units,
+            } => Some((tree, prelower_work_units)),
+            CanvasKitPreflightPageBuild::WorkLimitExceeded => None,
+        })
+    })
+}
+
+// 외부 Box 콜백과 문서 캐시의 Arc가 작업 상한과 중단 사유를 공유한다.
+pub(crate) fn analyze_canvaskit_document_pages<F, E, T>(
+    page_count: u32,
+    mode: CanvasKitReplayMode,
+    profile: RenderProfile,
+    limits: CanvasKitDocumentPreflightLimits,
+    mut build_page: F,
+) -> CanvasKitDocumentPreflight
+where
+    T: std::ops::Deref<Target = PageLayerTree>,
+    F: FnMut(u32, u32) -> Result<Option<(T, u32)>, E>,
+    E: fmt::Display,
+{
     let mut preflight = CanvasKitDocumentPreflightAccumulator::new(
         page_count,
         mode,
@@ -393,11 +417,8 @@ where
         }
 
         let (tree, prelower_work_units) = match build_page(page_index, remaining_work_units) {
-            Ok(CanvasKitPreflightPageBuild::Complete {
-                tree,
-                prelower_work_units,
-            }) => (tree, prelower_work_units),
-            Ok(CanvasKitPreflightPageBuild::WorkLimitExceeded) => {
+            Ok(Some(page)) => page,
+            Ok(None) => {
                 preflight.scanned_work_units = limits.max_work_units;
                 preflight.mark_incomplete(
                     page_index,
