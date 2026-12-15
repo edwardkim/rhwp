@@ -2,8 +2,8 @@
 //!
 //! Successful submissions are FIFO, including edits and save acknowledgements.
 //! Only renders are coalesced: a newer accepted render supersedes older renders,
-//! and receipt suppresses frames from a document/revision/font generation that
-//! has since changed. Every accepted request retains one completion credit until
+//! and receipt suppresses frames from a document, revision, font or layout
+//! generation that has since changed. Every accepted request retains one completion credit until
 //! receipt, so an unread completion cannot make the worker block or lose edits.
 //!
 //! Limits cover outstanding request count and retained input/output byte buffers,
@@ -143,7 +143,7 @@ impl From<NativeRuntimeRegion> for RasterRegion {
 }
 
 /// Typed transport commands; no engine or renderer crosses the thread boundary.
-/// New/Open replace an existing document only when `replace` names its exact
+/// New and all open commands replace a document only when `replace` names its exact
 /// current revision. Passing that target explicitly discards its unsaved state.
 #[derive(Serialize, Deserialize)]
 #[serde(
@@ -157,6 +157,15 @@ pub enum NativeRuntimeCommand {
         replace: Option<NativeRuntimeTarget>,
     },
     Open {
+        replace: Option<NativeRuntimeTarget>,
+        bytes: Vec<u8>,
+        password: Option<Vec<u8>>,
+    },
+    /// Publish the first ready pages, then continue layout on the idle owner
+    /// thread. Query Info or the observer for progress. The FFI takes binary
+    /// input through its dedicated open operation.
+    #[serde(skip)]
+    OpenViewport {
         replace: Option<NativeRuntimeTarget>,
         bytes: Vec<u8>,
         password: Option<Vec<u8>>,
@@ -556,6 +565,9 @@ impl NativeRuntimeCommand {
             }
             Self::Open {
                 bytes, password, ..
+            }
+            | Self::OpenViewport {
+                bytes, password, ..
             } => bytes
                 .capacity()
                 .checked_add(password.as_ref().map_or(0, Vec::capacity)),
@@ -687,13 +699,27 @@ mod snapshot_profile {
     }
 }
 
+/// Published page range of a single live revision. A larger range alone
+/// does not invalidate a previously rendered page.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NativeRuntimeLayoutProgress {
+    pub page_count: u32,
+    pub page_count_complete: bool,
+    pub layout_generation: u64,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct NativeRuntimeInfo {
     pub document_id: NativeRequestId,
     pub revision: u64,
     pub font_generation: u64,
+    /// Ready pages only until `page_count_complete` becomes true.
     pub page_count: u32,
+    pub page_count_complete: bool,
+    /// A change invalidates provisional frames even at the same revision.
+    pub layout_generation: u64,
     pub dirty: bool,
     pub editing: bool,
     pub selection: Option<NativeTextSelection>,
@@ -870,6 +896,7 @@ pub enum NativeRuntimeOutput {
     },
     Frame {
         document_id: NativeRequestId,
+        layout_generation: u64,
         frame: NativeFrame,
     },
     PreparedSave {
@@ -1030,6 +1057,7 @@ pub enum NativeRuntimeCancelOutcome {
 struct Stamp {
     target: NativeRuntimeTarget,
     font_generation: u64,
+    layout: NativeRuntimeLayoutProgress,
 }
 struct Shared {
     lifecycle: AtomicU8,
@@ -1124,23 +1152,34 @@ pub struct NativeRuntimeObserver {
 }
 
 impl NativeRuntimeObserver {
+    fn current(&self, target: NativeRuntimeTarget) -> Option<Stamp> {
+        let shared = self.shared.upgrade()?;
+        if shared.lifecycle.load(Ordering::Acquire) != RUNNING {
+            return None;
+        }
+        shared.current(target)
+    }
+
     pub fn is_current(&self, target: NativeRuntimeTarget, font_generation: u64) -> bool {
-        self.shared.upgrade().is_some_and(|shared| {
-            shared.lifecycle.load(Ordering::Acquire) == RUNNING
-                && shared.current()
-                    == Some(Stamp {
-                        target,
-                        font_generation,
-                    })
-        })
+        self.current(target)
+            .is_some_and(|stamp| stamp.font_generation == font_generation)
+    }
+
+    /// Read progress without enqueueing work or consuming a completion slot.
+    /// Returns None for a replaced, edited or closed document.
+    pub fn layout_progress(
+        &self,
+        target: NativeRuntimeTarget,
+    ) -> Option<NativeRuntimeLayoutProgress> {
+        self.current(target).map(|stamp| stamp.layout)
     }
 }
 impl Shared {
-    fn current(&self) -> Option<Stamp> {
-        *self
-            .current
+    fn current(&self, target: NativeRuntimeTarget) -> Option<Stamp> {
+        self.current
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .filter(|stamp| stamp.target == target)
     }
     fn set_current(&self, stamp: Option<Stamp>) {
         *self
@@ -1339,7 +1378,8 @@ impl NativeRuntime {
             .map(|receipt| receipt.map(|(completion, _)| completion))
     }
 
-    /// Like [`Self::recv_timeout`], including phase durations only for a successful Open.
+    /// Like [`Self::recv_timeout`], including phase durations for a successful
+    /// Open or OpenViewport. Idle layout after publication is not timed here.
     pub fn recv_timeout_with_open_timings(
         &mut self,
         timeout: Duration,
@@ -1368,16 +1408,23 @@ impl NativeRuntime {
                         ));
                     }
                 }
-                if let Ok(NativeRuntimeOutput::Frame { document_id, frame }) = &completion.result {
+                if let Ok(NativeRuntimeOutput::Frame {
+                    document_id,
+                    layout_generation,
+                    frame,
+                }) = &completion.result
+                {
                     let reason = if self.shared.superseded(completion.request_id) {
                         Some(NativeRuntimeSkipReason::SupersededRender)
-                    } else if self.shared.current()
-                        != Some(Stamp {
-                            target: NativeRuntimeTarget {
-                                document_id: *document_id,
-                                revision: frame.revision,
-                            },
-                            font_generation: frame.font_generation,
+                    } else if self
+                        .shared
+                        .current(NativeRuntimeTarget {
+                            document_id: *document_id,
+                            revision: frame.revision,
+                        })
+                        .is_none_or(|stamp| {
+                            stamp.font_generation != frame.font_generation
+                                || stamp.layout.layout_generation != *layout_generation
                         })
                     {
                         Some(NativeRuntimeSkipReason::StaleFrame)
@@ -1393,14 +1440,13 @@ impl NativeRuntime {
                     snapshot,
                 }) = &completion.result
                 {
-                    if self.shared.current()
-                        != Some(Stamp {
-                            target: NativeRuntimeTarget {
-                                document_id: *document_id,
-                                revision: snapshot.revision(),
-                            },
-                            font_generation: snapshot.font_generation(),
+                    if self
+                        .shared
+                        .current(NativeRuntimeTarget {
+                            document_id: *document_id,
+                            revision: snapshot.revision(),
                         })
+                        .is_none_or(|stamp| stamp.font_generation != snapshot.font_generation())
                     {
                         completion.result = Ok(NativeRuntimeOutput::Skipped(
                             NativeRuntimeSkipReason::StaleFrame,
