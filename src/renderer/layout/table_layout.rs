@@ -2699,22 +2699,34 @@ fn stored_plain_text_cell_has_frame_reset(
         .windows(2)
         .any(|pair| stored_plain_text_paragraph_frame_reset(&pair[0], &pair[1], styles, dpi))
         || cell.paragraphs.iter().any(|para| {
-            para.controls.is_empty()
-                && !para.stored_text_partition_is_dirty()
-                && !para.cell_format_vpos_dirty
-                && para.line_segs.windows(2).any(|pair| {
-                    let stored = |line: &crate::model::paragraph::LineSeg| {
-                        line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY
-                            == 0
-                            && line.line_height > 0
-                    };
-                    stored(&pair[0])
-                        && stored(&pair[1])
-                        && pair[1].text_start > pair[0].text_start
-                        && pair[0].vertical_pos > 0
-                        && pair[1].vertical_pos == 0
-                })
+            (1..para.line_segs.len()).any(|li| stored_plain_text_line_frame_reset(para, li))
         })
+}
+
+/// 바뀌지 않은 글 문단 안에서 `li` 번째 저장 줄이 원점 0으로 되감긴다.
+fn stored_plain_text_line_frame_reset(
+    para: &crate::model::paragraph::Paragraph,
+    li: usize,
+) -> bool {
+    let stored = |line: &crate::model::paragraph::LineSeg| {
+        line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+            && line.line_height > 0
+    };
+    para.controls.is_empty()
+        && !para.stored_text_partition_is_dirty()
+        && !para.cell_format_vpos_dirty
+        && li > 0
+        && para
+            .line_segs
+            .get(li - 1)
+            .zip(para.line_segs.get(li))
+            .is_some_and(|(before, after)| {
+                stored(before)
+                    && stored(after)
+                    && after.text_start > before.text_start
+                    && before.vertical_pos > 0
+                    && after.vertical_pos == 0
+            })
 }
 
 impl LayoutEngine {
@@ -24276,6 +24288,53 @@ content_cell_y + pad_top + match cell.vertical_align {
         true
     }
 
+    /// 병합 칸 묶음 컷에서 문단 안 저장 되감김이 행의 원본 조각 경계인지 판정한다.
+    /// 묶음 컷은 저장 조각 경계(`stored_frame_break_before`)에서 칸을 멈추고, 그렇지
+    /// 않은 되감김은 쪽 절반 이상 남으면 지역 재시작으로 흡수한다. 같은 행 이웃 칸의
+    /// **같은 순번** 되감김이 문단 경계에서 저장 조각으로 인증됐다면, 같은 자리에서
+    /// 한 문단 안에 되감긴 칸도 같은 원본 조각을 닫는다 — 그 칸만 흡수하면 혼자 남은
+    /// 줄을 다 담아 행이 본문 아래로 넘친다(1191000 255쪽 〈표 7-2〉「교육개요」).
+    /// 조각 프레임 플래그 자체는 바꾸지 않는다. 중첩 행 높이·배치와 일반 행 컷까지
+    /// 소비하는 그 플래그를 넓히면 거대 칸 중첩 표 배치(table_giant_cell_overfill 44쪽)와
+    /// 재시작을 무시하는 행(#8539 nhis 16행)이 바뀐다.
+    fn row_certified_inline_text_reset(
+        &self,
+        table: &crate::model::table::Table,
+        cell: &crate::model::table::Cell,
+        units: &[CellUnit],
+        index: usize,
+        styles: &ResolvedStyleSet,
+    ) -> bool {
+        let Some(unit) = units.get(index) else {
+            return false;
+        };
+        // 행이 나뉘는 k번째 원본 쪽 경계 — 칸마다 같은 순번의 되감김끼리 대조한다.
+        let ordinal = units[..index]
+            .iter()
+            .filter(|unit| unit.hard_break_before)
+            .count();
+        unit.hard_break_before
+            && !unit.stored_frame_break_before
+            && unit.nested_row.is_none()
+            && unit.vis_start > 0
+            && cell.row_span == 1
+            && cell
+                .paragraphs
+                .get(unit.para_idx)
+                .is_some_and(|para| stored_plain_text_line_frame_reset(para, unit.vis_start))
+            && table.cells.iter().any(|peer| {
+                peer.row == cell.row
+                    && peer.col != cell.col
+                    && peer.row_span == 1
+                    && self
+                        .cell_units(peer, table, styles)
+                        .iter()
+                        .filter(|peer_unit| peer_unit.hard_break_before)
+                        .nth(ordinal)
+                        .is_some_and(|peer_unit| peer_unit.stored_frame_break_before)
+            })
+    }
+
     fn should_absorb_midpage_saved_vpos_reset(
         &self,
         table: &crate::model::table::Table,
@@ -27649,7 +27708,9 @@ content_cell_y + pad_top + match cell.vertical_align {
                         height <= cell_avail + ROW_CUT_CAPACITY_FP_EPSILON_PX
                             && h + height > cell_avail + ROW_CUT_CAPACITY_FP_EPSILON_PX
                     });
-                let strict_saved_frame_break = u.stored_frame_break_before || inline_owner_break;
+                let strict_saved_frame_break = u.stored_frame_break_before
+                    || inline_owner_break
+                    || self.row_certified_inline_text_reset(table, cell, &units, j, styles);
                 if j > start
                     && u.hard_break_before
                     && (strict_saved_frame_break
