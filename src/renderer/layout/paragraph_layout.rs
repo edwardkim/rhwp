@@ -12120,10 +12120,6 @@ impl LayoutEngine {
         styles: &ResolvedStyleSet,
         picture_slots: &std::cell::OnceCell<Vec<u32>>,
     ) {
-        use crate::renderer::text_decoration::{
-            bottom_underline_offset, bottom_underline_shift, underline_geometry,
-            underline_multi_lines,
-        };
         // 글자 사이·줄 끝·그림 전용 줄 모두 배치를 마친 같은 줄의 그림을 사용한다.
         // 저장 LineSeg가 없는 재조판에서도 실제 그림 끝이 줄 아래 공간을 결정한다.
         let pictures: Vec<_> = line_node
@@ -12156,64 +12152,149 @@ impl LayoutEngine {
             }
         }
         for (ci, bbox) in pictures {
-            let (left, width) = (bbox.x, bbox.width);
             let Some(&raw) = slots.get(ci) else { continue };
             let id = crate::renderer::composer::find_active_char_shape(&para.char_shapes, raw);
-            let mut style = resolved_to_text_style(styles, id, 0);
-            let size = style.font_size;
-            if style.underline != UnderlineType::Bottom
-                || !size.is_finite()
-                || size <= 0.0
-                || !width.is_finite()
-                || width <= 0.0
-            {
-                continue;
-            }
-            style.underline_line_descent = Some(descent);
-            let mut stroke = |offset: f64, thickness: f64, dash, dash_pattern| {
-                let y = baseline_y + offset;
-                let line_style = LineStyle {
-                    color: style.underline_color,
-                    width: thickness,
-                    dash,
-                    dash_pattern,
-                    preserve_fractional_position: true,
-                    ..Default::default()
-                };
-                line_node.children.push(RenderNode::new(
-                    tree.next_id(),
-                    RenderNodeType::Line(LineNode::new(left, y, left + width, y, line_style)),
-                    BoundingBox::new(left, y - thickness / 2.0, width, thickness),
-                ));
+            Self::emit_picture_underline(
+                tree,
+                line_node,
+                bbox,
+                baseline_y,
+                descent,
+                resolved_to_text_style(styles, id, 0),
+            );
+        }
+    }
+
+    /// 표의 전부·일부 출력에서 셀이 나중에 그리는 인라인 그림도 최종 잉크 영역을 쓴다.
+    /// 글줄에서 이미 그린 그림은 호출자가 배치 기록으로 제외한다.
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn layout_cell_inline_picture(
+        &self,
+        tree: &mut PageLayoutContext,
+        cell_node: &mut RenderNode,
+        pic: &crate::model::image::Picture,
+        area: &LayoutRect,
+        bin_data_content: &[BinDataContent],
+        section_index: usize,
+        ctrl_idx: usize,
+        cell_ctx: Option<&CellContext>,
+        styles: &ResolvedStyleSet,
+        para: &Paragraph,
+        picture_slots: &std::cell::OnceCell<Vec<u32>>,
+    ) {
+        let start = cell_node.children.len();
+        self.layout_picture(
+            tree,
+            cell_node,
+            pic,
+            area,
+            bin_data_content,
+            Alignment::Left,
+            Some(section_index),
+            cell_ctx.map(|c| c.parent_para_index),
+            Some(ctrl_idx),
+            cell_ctx,
+            styles,
+        );
+        let Some(bbox) =
+            cell_node.children[start..]
+                .iter()
+                .find_map(|node| match &node.node_type {
+                    RenderNodeType::Image(img) if img.control_index == Some(ctrl_idx) => {
+                        Some(node.bbox)
+                    }
+                    _ => None,
+                })
+        else {
+            return;
+        };
+        let slots = picture_slots.get_or_init(|| para.control_utf16_positions());
+        let Some(&raw) = slots.get(ctrl_idx) else {
+            return;
+        };
+        let id = crate::renderer::composer::find_active_char_shape(&para.char_shapes, raw);
+        let alignment = styles
+            .para_styles
+            .get(para.para_shape_id as usize)
+            .map_or(0, |s| s.vertical_alignment);
+        let ascent =
+            bbox.height * crate::renderer::composer::inline_picture_ascent_ratio(alignment);
+        Self::emit_picture_underline(
+            tree,
+            cell_node,
+            bbox,
+            bbox.y + ascent,
+            bbox.height - ascent,
+            resolved_to_text_style(styles, id, 0),
+        );
+    }
+
+    fn emit_picture_underline(
+        tree: &mut PageLayoutContext,
+        parent: &mut RenderNode,
+        bbox: BoundingBox,
+        baseline_y: f64,
+        descent: f64,
+        mut style: TextStyle,
+    ) {
+        use crate::renderer::text_decoration::{
+            bottom_underline_offset, bottom_underline_shift, underline_geometry,
+            underline_multi_lines,
+        };
+        let (left, width) = (bbox.x, bbox.width);
+        let size = style.font_size;
+        if style.underline != UnderlineType::Bottom
+            || !size.is_finite()
+            || size <= 0.0
+            || !width.is_finite()
+            || width <= 0.0
+        {
+            return;
+        }
+        style.underline_line_descent = Some(descent);
+        let mut stroke = |offset: f64, thickness: f64, dash, dash_pattern| {
+            let y = baseline_y + offset;
+            let line_style = LineStyle {
+                color: style.underline_color,
+                width: thickness,
+                dash,
+                dash_pattern,
+                preserve_fractional_position: true,
+                ..Default::default()
             };
-            if let Some(multi) = underline_multi_lines(style.underline_shape) {
-                let shift = bottom_underline_shift(&style, size);
-                for &(offset, thickness) in multi {
-                    stroke(
-                        size * offset + shift,
-                        size * thickness,
-                        StrokeDash::Solid,
-                        None,
-                    );
-                }
-            } else if let Some(geometry) = underline_geometry(&style, size) {
-                for band in geometry.strokes {
-                    stroke(band.offset, band.width, StrokeDash::Solid, Some(band.dash));
-                }
-            } else {
-                let dash = match style.underline_shape {
-                    1 | 5 => StrokeDash::Dash,
-                    2 | 6 => StrokeDash::Dot,
-                    4 => StrokeDash::DashDotDot,
-                    _ => StrokeDash::Solid,
-                };
+            parent.children.push(RenderNode::new(
+                tree.next_id(),
+                RenderNodeType::Line(LineNode::new(left, y, left + width, y, line_style)),
+                BoundingBox::new(left, y - thickness / 2.0, width, thickness),
+            ));
+        };
+        if let Some(multi) = underline_multi_lines(style.underline_shape) {
+            let shift = bottom_underline_shift(&style, size);
+            for &(offset, thickness) in multi {
                 stroke(
-                    bottom_underline_offset(&style, size),
-                    size * 0.04,
-                    dash,
+                    size * offset + shift,
+                    size * thickness,
+                    StrokeDash::Solid,
                     None,
                 );
             }
+        } else if let Some(geometry) = underline_geometry(&style, size) {
+            for band in geometry.strokes {
+                stroke(band.offset, band.width, StrokeDash::Solid, Some(band.dash));
+            }
+        } else {
+            let dash = match style.underline_shape {
+                1 | 5 => StrokeDash::Dash,
+                2 | 6 => StrokeDash::Dot,
+                4 => StrokeDash::DashDotDot,
+                _ => StrokeDash::Solid,
+            };
+            stroke(
+                bottom_underline_offset(&style, size),
+                size * 0.04,
+                dash,
+                None,
+            );
         }
     }
 

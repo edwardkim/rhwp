@@ -9281,6 +9281,7 @@ impl LayoutEngine {
             let mut no_overlap_topbottom_placer =
                 crate::renderer::float_placement::NoOverlapSquarePlacer::default();
 
+            let picture_slots = std::cell::OnceCell::new();
             for (ctrl_idx, ctrl) in source_controls.iter().enumerate() {
                 match ctrl {
                     Control::Picture(pic) => {
@@ -9631,18 +9632,18 @@ impl LayoutEngine {
                                 // outer paragraph idx + inner picture ctrl idx +
                                 // cell_ctx 전달 → ImageNode cell_index + cursor_rect
                                 // hit-test 정합.
-                                self.layout_picture(
+                                self.layout_cell_inline_picture(
                                     tree,
                                     cell_node,
                                     pic,
                                     &pic_area,
                                     bin_data_content,
-                                    Alignment::Left,
-                                    Some(section_index),
-                                    cell_context.as_ref().map(|c| c.parent_para_index),
-                                    Some(ctrl_idx),
+                                    section_index,
+                                    ctrl_idx,
                                     cell_context.as_ref(),
                                     styles,
+                                    &cell.paragraphs[cp_idx],
+                                    &picture_slots,
                                 );
                                 if split_cell_tac_flow {
                                     tac_flow_bottom = Some(
