@@ -1,4 +1,4 @@
-//! Native worker의 Open 요청에만 적용하는 단계별 측정.
+//! Native worker의 Open·OpenViewport 요청에만 적용하는 단계별 측정.
 
 /// Timings in microseconds. Unmeasured phases are omitted on the wire.
 #[derive(Debug, Default, serde::Serialize)]
@@ -42,7 +42,11 @@ impl NativeOpenTimings {
             // Keep nested work (e.g. reflow during font preparation) in its enclosing phase.
             let started = std::time::Instant::now();
             let value = work();
-            *field(&mut timings) = u64::try_from(started.elapsed().as_micros()).ok();
+            // A viewport open can compose and paginate several batches before
+            // publishing the first page. Record only work done during capture.
+            let total = field(&mut timings);
+            let micros = u64::try_from(started.elapsed().as_micros()).unwrap_or(u64::MAX);
+            *total = Some(total.unwrap_or_default().saturating_add(micros));
             ACTIVE.set(Some(timings));
             return value;
         }

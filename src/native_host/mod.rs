@@ -49,6 +49,7 @@ pub mod search;
 pub mod table_cell_selection;
 pub mod table_object;
 pub mod view;
+mod viewport;
 
 use std::marker::PhantomData;
 use std::rc::Rc;
@@ -177,6 +178,7 @@ pub struct NativeDocumentSession {
     pub(super) core: DocumentCore,
     revision: u64,
     font_generation: u64,
+    layout_generation: u64,
     fonts: fonts::NativeFontState,
     // Explicit immutable inputs, independent of the renderer's native copies.
     // Snapshots share these bytes without reopening the caller's font paths.
@@ -210,6 +212,7 @@ impl NativeDocumentSession {
             core,
             revision: 0,
             font_generation: 0,
+            layout_generation: 0,
             fonts,
             font_data: std::sync::Arc::from(Vec::<Vec<u8>>::new()),
             saved_revision: None,
@@ -228,7 +231,7 @@ impl NativeDocumentSession {
         Ok(Self::from_core(core))
     }
 
-    pub fn open_bytes(bytes: &[u8], password: Option<&[u8]>) -> Result<Self, NativeHostError> {
+    fn validate_open_input(bytes: &[u8], password: Option<&[u8]>) -> Result<(), NativeHostError> {
         if bytes.is_empty() {
             return Err(NativeHostError::InvalidArgument("empty document".into()));
         }
@@ -237,6 +240,11 @@ impl NativeDocumentSession {
                 "document or password exceeds limit".into(),
             ));
         }
+        Ok(())
+    }
+
+    pub fn open_bytes(bytes: &[u8], password: Option<&[u8]>) -> Result<Self, NativeHostError> {
+        Self::validate_open_input(bytes, password)?;
         let mut core = DocumentCore::new_empty();
         core.load_bytes(bytes, password)?;
         let mut session = Self::from_core(core);

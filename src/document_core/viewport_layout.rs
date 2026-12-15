@@ -2,6 +2,8 @@
 
 use std::num::NonZeroUsize;
 
+use crate::diagnostics::open_timings::NativeOpenTimings;
+use crate::renderer::composer::compose_paragraph_with_horizontal_shaping;
 use crate::renderer::pagination::PageContent;
 use crate::renderer::typeset::{SectionLayoutCheckpoint, SectionLayoutCursor, TypesetEngine};
 
@@ -93,29 +95,39 @@ impl DocumentCore {
                         budget,
                         &section.paragraphs,
                     );
-                    let _tabs = self
-                        .styles
-                        .section_tab_scope(section.section_def.default_tab_spacing, self.dpi);
-                    let composed = &mut self.composed[layout.section];
-                    for paragraph in &section.paragraphs[composed.len().min(through)..through] {
-                        composed.push(
-                            crate::renderer::composer::compose_paragraph_with_horizontal_shaping(
-                                paragraph,
-                                &self.styles,
-                            ),
-                        );
-                    }
-                    drop(_tabs);
-                    let Ok(()) = self.paginate_viewport_pass_with_storage(
-                        &empty_breaks,
-                        Some((&mut layout, budget)),
-                        0,
-                        &crate::storage::Unbounded,
+                    NativeOpenTimings::measure(
+                        |t| &mut t.recompose,
+                        || {
+                            let _tabs = self.styles.section_tab_scope(
+                                section.section_def.default_tab_spacing,
+                                self.dpi,
+                            );
+                            let composed = &mut self.composed[layout.section];
+                            for paragraph in
+                                &section.paragraphs[composed.len().min(through)..through]
+                            {
+                                composed.push(compose_paragraph_with_horizontal_shaping(
+                                    paragraph,
+                                    &self.styles,
+                                ));
+                            }
+                        },
                     );
-                    if layout.section == sec_count {
-                        layout.complete = true;
-                        self.settle_viewport_fields(&empty_breaks);
-                    }
+                    NativeOpenTimings::measure(
+                        |t| &mut t.pagination,
+                        || {
+                            let Ok(()) = self.paginate_viewport_pass_with_storage(
+                                &empty_breaks,
+                                Some((&mut layout, budget)),
+                                0,
+                                &crate::storage::Unbounded,
+                            );
+                            if layout.section == sec_count {
+                                layout.complete = true;
+                                self.settle_viewport_fields(&empty_breaks);
+                            }
+                        },
+                    );
                 }
             }
             self.viewport_layout = Some(layout);
