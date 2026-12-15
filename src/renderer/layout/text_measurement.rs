@@ -2542,14 +2542,32 @@ fn measure_scalar_advance<'a>(
         // 같은 글자를 Haansoft Batang 대체로 반각에 그린다(같은 두 문서의 엔진 2020
         // 재출력, 1191000 122쪽). 그래서 2024 조판 세대에서만 원본 칸 1em 을 쓰고 나머지는
         // 반각 형식 폭을 따른다(#10359).
-        let hangul2024_square_em = (style.hangul2024_layout
-            && source_hft
+        //
+        // 원형 기호 `∘`(U+2218)·`∙`(U+2219)도 같은 세대 규칙이다. 한컴 2022·2024 Print 는
+        // 원본 HFT 프로그램으로 1em 을 전진한다(평가결과서 2022 Print, mode4 최종보고서
+        // 2024 Print 319쪽의 굵은 `∙` 포함). 공식 한컴 2020 Print(11.0.0.9172)는 Haansoft
+        // Batang 으로 그리고 그 반각 전진을 쓴다(1191000 143쪽 `∙` 9pt 4.56pt, 로드맵 연구
+        // 44쪽 `∘` 재출력)(#10371).
+        // 2020 세대의 굵은 원형 기호는 독립 Print 근거가 없어 원본 칸을 유지한다.
+        let sinmyeongjo_symbol = source_hft
             && !style.natural_program_metrics
-            && !style.bold
             && !style.italic
-            && chars[i] == '\u{FFED}'
-            && original_glyph_face.map(String::as_str) == Some("한양신명조"))
-        .then_some(1.0);
+            && original_glyph_face.map(String::as_str) == Some("한양신명조");
+        let round_marker = matches!(chars[i], '\u{2218}' | '\u{2219}');
+        let hangul2024_square_em = if style.hangul2024_layout {
+            (sinmyeongjo_symbol && (chars[i] == '\u{FFED}' && !style.bold || round_marker))
+                .then_some(1.0)
+        } else {
+            (sinmyeongjo_symbol && round_marker && !style.bold)
+                .then(|| font_metrics_data::find_metric_decision("Haansoft Batang", false, false))
+                .flatten()
+                .and_then(|supplier| {
+                    supplier
+                        .metric
+                        .get_width(chars[i])
+                        .map(|width| f64::from(width) / f64::from(supplier.metric.em_size))
+                })
+        };
         let original_glyph_em = implicit_symbol_em
             .or(saved_symbol_point_em)
             .or(hangul2024_square_em)
