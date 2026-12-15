@@ -827,6 +827,39 @@ fn execute(
         C::ExportPdfBackground { .. } | C::PrepareSaveBackground { .. } => {
             Err(invalid("missing background export state"))
         }
+        C::ExportRecoverySnapshot { target, format } => {
+            let doc = document(owner)?;
+            doc.check(target)?;
+            if matches!(&doc.owner, DocumentOwner::Editor(editor) if editor.composition_id().is_some())
+            {
+                return Err(invalid(
+                    "finish composition before creating a recovery snapshot",
+                ));
+            }
+            doc.finish_layout();
+            if phase.is_cancelled() || shared.lifecycle.load(Ordering::Acquire) != RUNNING {
+                return Ok(O::Cancelled);
+            }
+            // Use the stored document state. Even a prepare followed by cancel
+            // would replace a pending user-save checkpoint.
+            let core = doc.session().document();
+            let serialized = match format {
+                NativeSaveFormat::Hwp => core.export_hwp_with_adapter_snapshot_with_report(),
+                NativeSaveFormat::Hwpx => core.export_hwpx_native_with_report(),
+            }?;
+            if serialized.bytes().len() > MAX_DOCUMENT_BYTES {
+                return Err(NativeHostError::LimitExceeded(
+                    "runtime recovery snapshot exceeds its reserved byte limit".into(),
+                ));
+            }
+            let (bytes, content_loss) = serialized.into_parts();
+            Ok(O::RecoverySnapshot {
+                target,
+                format,
+                bytes: bytes.into_boxed_slice(),
+                content_loss,
+            })
+        }
         C::PrepareSave { target, format } => {
             let doc = document(owner)?;
             doc.check(target)?;
@@ -1049,7 +1082,10 @@ pub(super) fn worker_loop<'scope, 'env: 'scope>(
                 std::mem::size_of_val(sizes.as_ref())
             }
             Ok(NativeRuntimeOutput::PictureOriginal { original, .. }) => original.bytes.len(),
-            Ok(NativeRuntimeOutput::ExportedPdf { bytes, .. }) => bytes.len(),
+            Ok(
+                NativeRuntimeOutput::ExportedPdf { bytes, .. }
+                | NativeRuntimeOutput::RecoverySnapshot { bytes, .. },
+            ) => bytes.len(),
             Ok(NativeRuntimeOutput::EditableObject { object, .. }) => {
                 object.as_ref().map_or(0, |o| o.retained_bytes())
             }
@@ -1112,8 +1148,8 @@ pub(super) fn worker_loop<'scope, 'env: 'scope>(
                 NativeRuntimeSkipReason::SupersededRender,
             ));
         }
-        // Opens exclude cancellation at publication. A render stays cancellable
-        // up to this final transition, even if it has produced a frame.
+        // Opens exclude cancellation at publication. Renders and recovery
+        // exports can still discard their output at this final transition.
         if request.phase.complete() {
             result = Ok(NativeRuntimeOutput::Cancelled);
         }

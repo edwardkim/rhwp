@@ -199,3 +199,117 @@ fn failed_save_keeps_the_previous_checkpoint_and_returns_the_credit() {
         Out::ImeEditContext(_)
     ));
 }
+
+#[test]
+fn recovery_export_preserves_edit_history_and_the_pending_user_save() {
+    for format in [NativeSaveFormat::Hwp, NativeSaveFormat::Hwpx] {
+        let (mut runtime, target) = editor();
+        let Out::PreparedSave { prepared, .. } =
+            run(&mut runtime, prepare(target, format, 4 << 20))
+        else {
+            panic!()
+        };
+        run(
+            &mut runtime,
+            Cmd::Replace {
+                target,
+                text: "추가".into(),
+            },
+        );
+        let Out::Info(before) = run(&mut runtime, Cmd::Info {}) else {
+            panic!()
+        };
+        let stale = runtime
+            .try_submit(Cmd::ExportRecoverySnapshot { target, format })
+            .unwrap();
+        let rejected = receive(&mut runtime);
+        assert_eq!(rejected.request_id, stale);
+        assert_eq!(rejected.result.unwrap_err().code, "staleRevision");
+
+        let Out::RecoverySnapshot {
+            target: captured,
+            format: actual,
+            bytes,
+            content_loss,
+        } = run(
+            &mut runtime,
+            Cmd::ExportRecoverySnapshot {
+                target: before.target(),
+                format,
+            },
+        )
+        else {
+            panic!()
+        };
+        assert_eq!(captured, before.target());
+        assert_eq!(actual, format);
+        assert!(content_loss.is_empty());
+        let recovered = NativeDocumentSession::open_recovery_bytes(&bytes).unwrap();
+        assert!(recovered.is_dirty());
+        assert_eq!(
+            recovered.document().document().sections[0].paragraphs[0].text,
+            "기준😀추가"
+        );
+        let Out::Info(after) = run(&mut runtime, Cmd::Info {}) else {
+            panic!()
+        };
+        assert_eq!(before, after);
+        let Out::SaveStatus { status, .. } = run(
+            &mut runtime,
+            Cmd::AcknowledgeSave {
+                document_id: target.document_id,
+                token: prepared.token,
+            },
+        ) else {
+            panic!()
+        };
+        assert_eq!(status.saved_revision, Some(target.revision));
+        assert!(status.dirty);
+        assert!(matches!(
+            run(&mut runtime, Cmd::Undo { target: captured }),
+            Out::Edited(_)
+        ));
+    }
+}
+
+#[test]
+fn recovery_export_releases_its_reservation_and_rejects_ime_preview() {
+    let (mut runtime, target) = editor();
+    let export = |target| Cmd::ExportRecoverySnapshot {
+        target,
+        format: NativeSaveFormat::Hwpx,
+    };
+    let id = runtime.try_submit(export(target)).unwrap();
+    assert!(matches!(
+        runtime
+            .try_submit(Cmd::ImeEditContext { target })
+            .unwrap_err()
+            .error,
+        NativeRuntimeError::ByteCapacity
+    ));
+    let outcome = runtime.cancel(id);
+    let receipt = receive(&mut runtime);
+    assert_eq!(receipt.request_id, id);
+    assert!(matches!(
+        (outcome, receipt.result.unwrap()),
+        (NativeRuntimeCancelOutcome::Cancelled, Out::Cancelled)
+            | (
+                NativeRuntimeCancelOutcome::TooLate,
+                Out::RecoverySnapshot { .. }
+            )
+    ));
+
+    run(&mut runtime, Cmd::BeginComposition { target });
+    let Out::Info(preview) = run(&mut runtime, Cmd::Info {}) else {
+        panic!()
+    };
+    let id = runtime.try_submit(export(preview.target())).unwrap();
+    let rejected = receive(&mut runtime);
+    assert_eq!(rejected.request_id, id);
+    assert_eq!(rejected.result.unwrap_err().code, "invalidArgument");
+    let Out::Info(after) = run(&mut runtime, Cmd::Info {}) else {
+        panic!()
+    };
+    assert!(preview.composition_id.is_some());
+    assert_eq!(preview, after);
+}

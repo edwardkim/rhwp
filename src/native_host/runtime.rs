@@ -12,7 +12,8 @@
 //! not the expanded document, editor snapshots, serializer reports or Skia working
 //! memory. Hosts must also bound runtime count and their own received buffers.
 //! Cancellation covers queued commands, executing renders between stages or
-//! tiles, background exports until publication, and opens until document replacement. A viewport open also checks
+//! tiles, read-only recovery exports until completion, background exports until
+//! publication, and opens until document replacement. A viewport open also checks
 //! cancellation between layout batches. `close`/Drop discard queued work and unread completions without
 //! joining, and stop rendering at the next boundary. An active synchronous
 //! parse/serialization/Skia call finishes on its owner thread before its document
@@ -107,8 +108,9 @@ pub struct NativeRuntimeConfig {
     /// Includes queued, executing and completed-but-unread requests (1..=16).
     pub max_outstanding: usize,
     /// Aggregate buffer reservations (1..=128 MiB). Renders reserve their exact
-    /// enclosing RGBA output size; a synchronous save reserves 128 MiB, copy/cut 1 MiB,
-    /// accessibility 8 MiB and PageSizes 16 bytes per page before acceptance.
+    /// enclosing RGBA output size. Synchronous saves and recovery exports each
+    /// reserve 128 MiB, copy/cut 1 MiB, accessibility 8 MiB and PageSizes 16 bytes
+    /// per page before acceptance.
     /// PDF and background saves reserve the caller's capped output budget. Render snapshot
     /// input estimates are charged after the bounded query, with its ceiling clamped to this
     /// quota. These estimates exclude transient layout/native memory and RSS.
@@ -432,6 +434,12 @@ pub enum NativeRuntimeCommand {
     Redo {
         target: NativeRuntimeTarget,
     },
+    /// Serialize the current document without creating or replacing a save token.
+    /// This uses the stored caret and requires a committed (non-IME) state.
+    ExportRecoverySnapshot {
+        target: NativeRuntimeTarget,
+        format: NativeSaveFormat,
+    },
     PrepareSave {
         target: NativeRuntimeTarget,
         format: NativeSaveFormat,
@@ -644,7 +652,9 @@ impl NativeRuntimeCommand {
                 selection_bytes(selection).map(|input| input.max(1024 * 1024))
             }
             Self::EditableObjectAt { .. } => Some(MAX_EQUATION_SCRIPT_BYTES),
-            Self::PrepareSave { .. } => Some(MAX_DOCUMENT_BYTES),
+            Self::PrepareSave { .. } | Self::ExportRecoverySnapshot { .. } => {
+                Some(MAX_DOCUMENT_BYTES)
+            }
             Self::PrepareSaveBackground {
                 max_output_bytes, ..
             } => {
@@ -944,6 +954,13 @@ pub enum NativeRuntimeOutput {
         layout_generation: u64,
         frame: NativeFrame,
     },
+    /// Bytes and loss report from a single read-only export. There is no token to settle.
+    RecoverySnapshot {
+        target: NativeRuntimeTarget,
+        format: NativeSaveFormat,
+        bytes: Box<[u8]>,
+        content_loss: ContentLossReport,
+    },
     PreparedSave {
         document_id: NativeRequestId,
         prepared: NativeRuntimePreparedSave,
@@ -991,6 +1008,7 @@ impl fmt::Debug for NativeRuntimeOutput {
             Self::PictureOriginal { .. } => "PictureOriginal",
             Self::ExportedPdf { .. } => "ExportedPdf",
             Self::Frame { .. } => "Frame",
+            Self::RecoverySnapshot { .. } => "RecoverySnapshot",
             Self::PreparedSave { .. } => "PreparedSave",
             Self::SaveStatus { .. } => "SaveStatus",
             Self::Cancelled => "Cancelled",
@@ -1281,7 +1299,7 @@ struct Request {
 struct InFlight {
     progress: Option<NativeExportProgress>,
     render: bool,
-    opening: bool,
+    cancel_after_claim: bool,
     phase: Arc<RequestPhase>,
     reservation: Arc<ByteReservation>,
 }
@@ -1390,13 +1408,16 @@ impl NativeRuntime {
             return Err(reject(NativeRuntimeError::RequestIdExhausted, command));
         };
         let phase = Arc::new(RequestPhase::default());
-        let opening = matches!(
-            &command,
-            NativeRuntimeCommand::Open { .. }
-                | NativeRuntimeCommand::OpenViewport { .. }
-                | NativeRuntimeCommand::OpenRecovery { .. }
-        );
         let render = command.is_render();
+        let cancel_after_claim = render
+            || background
+            || matches!(
+                &command,
+                NativeRuntimeCommand::Open { .. }
+                    | NativeRuntimeCommand::OpenViewport { .. }
+                    | NativeRuntimeCommand::OpenRecovery { .. }
+                    | NativeRuntimeCommand::ExportRecoverySnapshot { .. }
+            );
         let progress = background.then(|| NativeExportProgress {
             value: Arc::default(),
             pdf: matches!(&command, NativeRuntimeCommand::ExportPdfBackground { .. }),
@@ -1418,7 +1439,7 @@ impl NativeRuntime {
                     InFlight {
                         progress,
                         render,
-                        opening,
+                        cancel_after_claim,
                         phase,
                         reservation,
                     },
@@ -1451,7 +1472,7 @@ impl NativeRuntime {
         self.in_flight.get(&id)?.progress.clone()
     }
 
-    /// A running render can be cancelled until its completion transition.
+    /// Renders and read-only recovery exports can be cancelled until completion.
     /// Background work accepts cancellation until the owner publishes its result.
     /// An open accepts cancellation until it commits to replacing the owner.
     /// The request and byte reservations remain held until receipt or close.
@@ -1460,10 +1481,7 @@ impl NativeRuntime {
         let Some(request) = self.in_flight.get(&id) else {
             return NativeRuntimeCancelOutcome::Unknown;
         };
-        if request
-            .phase
-            .cancel(request.render || request.opening || request.progress.is_some())
-        {
+        if request.phase.cancel(request.cancel_after_claim) {
             NativeRuntimeCancelOutcome::Cancelled
         } else {
             NativeRuntimeCancelOutcome::TooLate

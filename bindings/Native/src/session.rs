@@ -914,6 +914,19 @@ fn worker_output(host: &mut Host, worker: u64, output: NativeRuntimeOutput) -> V
                 value["layoutGeneration"] = json!(layout_generation);
                 value
             }
+            NativeRuntimeOutput::RecoverySnapshot {
+                target,
+                format,
+                bytes,
+                content_loss,
+            } => {
+                let byte_length = bytes.len();
+                let report: Value =
+                    serde_json::from_str(&content_loss.to_json()).expect("valid content-loss JSON");
+                let buffer = retain_buffer(host, bytes.into_vec())?;
+                json!({"ok":true,"kind":"recoverySnapshot","target":target,"format":format,
+                    "buffer":buffer,"byteLength":byte_length,"report":report})
+            }
             NativeRuntimeOutput::PreparedSave {
                 document_id,
                 prepared,
@@ -1103,6 +1116,7 @@ pub extern "C" fn rhwp_session_capabilities() -> *mut c_char {
         capabilities["workerBackgroundPdf"] = cfg!(feature = "native-skia").into();
         capabilities["workerSearchTextPage"] = true.into();
         capabilities["workerBackgroundSave"] = true.into();
+        capabilities["exportRecoverySnapshot"] = true.into();
         capabilities["workerOpenViewport"] = true.into();
         capabilities["pageSizes"] = true.into();
         capabilities["maxPageSizes"] = rhwp_core::native_host::MAX_PAGE_SIZES.into();
