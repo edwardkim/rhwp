@@ -501,6 +501,7 @@ pub struct SkiaLayerRenderer {
     font_fallback_observer: Option<super::font_observation::FontFallbackObserver>,
     font_mgr: FontMgr,
     pdf_fonts: Option<super::pdf_fonts::PdfFontCache>,
+    pdf_vector_svg: bool,
     text_shaper: OnceCell<Option<Shaper>>,
     /// 사용자 지정 경로의 family별 TTC face·스타일 catalog.
     /// SVG 의 `--font-path` 와 같은 패턴으로 ttfs 디렉토리의 한컴 전용 폰트 (HY견명조 등) 도 사용 가능.
@@ -540,6 +541,7 @@ impl SkiaLayerRenderer {
             font_fallback_observer: None,
             font_mgr: font_mgr.clone(),
             pdf_fonts: None,
+            pdf_vector_svg: false,
             text_shaper: OnceCell::new(),
             custom_typefaces: TypefaceCatalog::default(),
             bundled_typefaces: TypefaceCatalog::default(),
@@ -560,6 +562,12 @@ impl SkiaLayerRenderer {
     /// Use PDF-specific font programs only while recording a direct PDF.
     pub(crate) fn for_pdf(mut self) -> Self {
         self.pdf_fonts = Some(super::pdf_fonts::PdfFontCache::new());
+        self
+    }
+
+    /// Enable static SVG picture recording for this direct PDF export only.
+    pub(crate) fn with_pdf_vector_svg(mut self, enabled: bool) -> Self {
+        self.pdf_vector_svg = enabled && self.pdf_fonts.is_some();
         self
     }
 
@@ -1393,6 +1401,12 @@ impl SkiaLayerRenderer {
                 &text,
             );
         };
+        let image_sampling = || {
+            cache_context
+                .policy
+                .image_sampling()
+                .with_resource_policy(strict_resource_failures, self.pdf_vector_svg)
+        };
         let draw_image = |data: &[u8],
                           bbox: crate::renderer::render_tree::BoundingBox,
                           fill_mode,
@@ -1418,10 +1432,7 @@ impl SkiaLayerRenderer {
                 effect,
                 brightness,
                 contrast,
-                cache_context
-                    .policy
-                    .image_sampling()
-                    .with_strict_resources(strict_resource_failures)
+                image_sampling()
                     .with_paper_grid(cache_context.bitmap_paper_grid)
                     .with_print_page((print_area && cache_context.raster_target).then_some((
                         cache_context.page_extent.0,
@@ -2659,10 +2670,7 @@ impl SkiaLayerRenderer {
                                 bbox.y as f32,
                                 bbox.width as f32,
                                 bbox.height as f32,
-                                cache_context
-                                    .policy
-                                    .image_sampling()
-                                    .with_strict_resources(strict_resource_failures),
+                                image_sampling(),
                                 fallback_raster_scale,
                             ) {
                                 if strict_resource_failures {

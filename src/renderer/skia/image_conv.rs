@@ -29,6 +29,7 @@ pub struct ImageSampling {
     paper_grid: Option<crate::renderer::bitmap_raster::PrintPaperGrid>,
     print_page: Option<[u64; 3]>,
     strict_resource_failures: bool,
+    pdf_vector_svg: bool,
     rasterized_svg: bool,
 }
 
@@ -41,6 +42,7 @@ impl ImageSampling {
             paper_grid: None,
             print_page: None,
             strict_resource_failures: false,
+            pdf_vector_svg: false,
             rasterized_svg: false,
         }
     }
@@ -53,6 +55,7 @@ impl ImageSampling {
             paper_grid: None,
             print_page: None,
             strict_resource_failures: false,
+            pdf_vector_svg: false,
             rasterized_svg: false,
         }
     }
@@ -65,6 +68,7 @@ impl ImageSampling {
             paper_grid: None,
             print_page: None,
             strict_resource_failures: false,
+            pdf_vector_svg: false,
             rasterized_svg: false,
         }
     }
@@ -81,8 +85,9 @@ impl ImageSampling {
         self
     }
 
-    pub(super) fn with_strict_resources(mut self, strict: bool) -> Self {
+    pub(super) fn with_resource_policy(mut self, strict: bool, pdf_vector_svg: bool) -> Self {
         self.strict_resource_failures = strict;
+        self.pdf_vector_svg = strict && pdf_vector_svg;
         self
     }
 
@@ -160,7 +165,8 @@ fn full_image_decode_succeeds(encoded: &Data) -> bool {
         == codec::Result::Success
 }
 
-/// Keep the existing 1× device-grid raster, print and strict resource contracts.
+/// Reuse the same checked picture at high screen zoom and in opt-in direct PDFs.
+/// A failed recording always leaves the original raster and decode policy intact.
 /// The picture is local to its own viewBox. Reuse across placements never
 /// changes the phase of a raster image because raster descendants are rejected.
 fn draw_vector_svg(
@@ -171,8 +177,9 @@ fn draw_vector_svg(
     fragment: bool,
     sampling: ImageSampling,
 ) -> bool {
-    if sampling.profile != crate::paint::RenderProfile::Screen
-        || sampling.strict_resource_failures
+    let screen = sampling.profile == crate::paint::RenderProfile::Screen
+        && !sampling.strict_resource_failures;
+    if !(screen || sampling.pdf_vector_svg)
         || sampling.filter_mode == FilterMode::Nearest
         || !dst.is_finite()
         || dst.is_empty()
@@ -189,7 +196,7 @@ fn draw_vector_svg(
     let matrix = canvas.local_to_device_as_3x3();
     if !matrix.is_finite()
         || matrix.has_perspective()
-        || matrix.max_scale() < 4.0
+        || (screen && matrix.max_scale() < 4.0)
         || matrix.invert().is_none()
     {
         return false;
