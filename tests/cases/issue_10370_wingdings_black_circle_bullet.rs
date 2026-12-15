@@ -1,6 +1,11 @@
 //! 관계형 — [#10370] Wingdings 글머리표 U+F06C 는 원 프로그램 윤곽의 꽉 찬 원으로 그리고 본문 앞에서 끝난다.
-//! 주석 갱신 MEASURE_STAMP.
-//! MEASURE_BODY
+//! 주석 갱신 2026-12-16 04:19 KST(Asia/Seoul).
+//! 측정 2026-12-16, `scripts/visual_sweep.py --silhouette-only` 의 silhouette_raw_match_percent(색상 경계 보정 전 2px
+//! 내용 실루엣), 96dpi. Native 는 release-test `rhwp`, fresh WASM 은 `scripts/wasm-pack-locked.sh` 의 web 패키지
+//! (통합 스택 head `4a2a4d99f5` 소스, 이 시험 파일만 다른 최종 head 와 바이너리 SHA-256 동일).
+//! 대상 340쪽: Native 100.00, fresh WASM 100.00.
+//! 1191000 전쪽 391쪽(PDF 391쪽): Native 최저 96.67(293쪽)·fresh WASM 최저 96.68(293쪽), 98% 미만은 293·344쪽(글꼴 예외).
+//! 증거: `mydocs/pr/assets/issue_10345/`(전쪽 TSV).
 //!
 //! 근거: 1191000 「과학기술정책 역량 강화방안」 엔진 2020 Print(Hwp 11.0.0.9172) 340쪽의 글머리표
 //! 17개는 `INPILL+Wingdings-Regular` glyph 3 이고 잉크 상자가 6.4×6.5pt(11pt)다. 내장 프로그램:

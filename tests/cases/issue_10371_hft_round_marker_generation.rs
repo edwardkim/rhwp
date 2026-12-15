@@ -1,6 +1,12 @@
 //! 관계형 — [#10371] 기호 슬롯 한양신명조(HFT) `∘`·`∙` 전진은 조판 세대를 따른다.
-//! 주석 갱신 MEASURE_STAMP.
-//! MEASURE_BODY
+//! 주석 갱신 2026-12-16 04:19 KST(Asia/Seoul).
+//! 측정 2026-12-16, `scripts/visual_sweep.py --silhouette-only` 의 silhouette_raw_match_percent(색상 경계 보정 전 2px
+//! 내용 실루엣), 96dpi. Native 는 release-test `rhwp`, fresh WASM 은 `scripts/wasm-pack-locked.sh` 의 web 패키지
+//! (통합 스택 head `4a2a4d99f5` 소스, 이 시험 파일만 다른 최종 head 와 바이너리 SHA-256 동일).
+//! 1191000 143쪽: Native 99.91, fresh WASM 99.92. 1191000 전쪽 391쪽(PDF 391쪽): Native 최저 96.67(293쪽)·fresh WASM 최저 96.68(293쪽), 98% 미만은 293·344쪽(글꼴 예외).
+//! SO-SUEOP.hwp 26쪽: Native 98.61, fresh WASM 97.95. 전쪽 46쪽(PDF 46쪽) Native 최저 94.89·WASM 최저 94.97(45쪽),
+//! 98% 미만 17·23·26·27·43~46쪽은 HWP3 HFT 글꼴 모양·굵기 차이(글꼴 예외, 배치 일치).
+//! 증거: `mydocs/pr/assets/issue_10345/`(전쪽 TSV).
 //!
 //! 근거: 공식 한컴 2020 Print(Hwp 11.0.0.9172)는 두 글자를 Haansoft Batang 으로 그리고 그
 //! hmtx 512/1024 만큼 전진한다. 1191000 143쪽 `∙`(9pt) 원점에서 다음 글자 원점까지 4.56pt,

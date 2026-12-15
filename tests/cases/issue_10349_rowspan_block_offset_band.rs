@@ -1,6 +1,11 @@
 //! 관계형 — [#10349] 병합 칸 묶음의 아래 행 칸은 묶음 안 그 행 위치부터 쌓이므로, 내용이 쪽 띠에서 끝나는지도 그 위치를 더해 잰다.
-//! 주석 갱신 MEASURE_STAMP.
-//! MEASURE_BODY
+//! 주석 갱신 2026-12-16 04:19 KST(Asia/Seoul).
+//! 측정 2026-12-16, `scripts/visual_sweep.py --silhouette-only` 의 silhouette_raw_match_percent(색상 경계 보정 전 2px
+//! 내용 실루엣), 96dpi. Native 는 release-test `rhwp`, fresh WASM 은 `scripts/wasm-pack-locked.sh` 의 web 패키지
+//! (통합 스택 head `4a2a4d99f5` 소스, 이 시험 파일만 다른 최종 head 와 바이너리 SHA-256 동일).
+//! 대상 121·122쪽: Native 100.00·100.00, fresh WASM 100.00·100.00.
+//! 1191000 전쪽 391쪽(PDF 391쪽): Native 최저 96.67(293쪽)·fresh WASM 최저 96.68(293쪽), 98% 미만은 293·344쪽(글꼴 예외).
+//! 증거: `mydocs/pr/assets/issue_10345/`(전쪽 TSV).
 //!
 //! 원본은 #10345 와 같은 `samples/issue10345/1191000_science_policy_capacity.hwp`(391쪽, 한/글
 //! 2010 저장)와 기준 PDF `pdf/issue10345/1191000_science_policy_capacity-hancom2020.pdf`
