@@ -17,6 +17,12 @@
 //! 굵은 네모 틀로 싣는다: advance 1825, 바깥 (173,0)..(1653,1480), 안쪽
 //! (370,197)..(1456,1283). 표시용 U+25A1(□)의 가는 틀로 바꾸지 않는다.
 //!
+//! U+F06C(Wingdings 0x6C)는 꽉 찬 원이다. 1191000 「과학기술정책 역량 강화방안」 한컴 2020
+//! Print 340쪽의 `INPILL+Wingdings-Regular` glyph 3: UPEM 2048, advance 1529, 윤곽
+//! (173,148)..(1358,1332). 같은 PDF의 glyph 4(U+F09F)가 위의 937 / (173,444)..(765,1036)과
+//! 같아 같은 프로그램이다. 표시용 U+25CF(●)를 문단 글꼴의 대체 글리프로 그리면 지름이 더
+//! 크다(#10370).
+//!
 //! U+F077은 `mydocs/pr/assets/pr8319_evidence_alignment_20261027/official-pdf/hancom-print/ssec2609-2020.pdf`
 //! 10·26쪽의 Wingdings-Regular CID 4와 통계청 2024년 주요업무 추진계획 한컴 2022 Print
 //! 8쪽의 CID 3에서 같은 마름모다. 두 프로그램 모두 UPEM 2048, advance 1183,
@@ -56,6 +62,7 @@ pub(crate) fn advance_em(source: char) -> Option<f64> {
         '\u{f077}' => Some(1183.0 / 2048.0),
         '\u{f09f}' | '\u{f0a7}' => Some(937.0 / 2048.0),
         '\u{f0a1}' | '\u{f06f}' => Some(1825.0 / 2048.0),
+        '\u{f06c}' => Some(1529.0 / 2048.0),
         _ => None,
     }
 }
@@ -134,6 +141,8 @@ pub(crate) fn ink(
     let (shape, center_x, center_y, radius) = match source {
         '\u{f077}' => (InkShape::Diamond, 592.0, 740.0, 419.0),
         '\u{f09f}' => (InkShape::Ellipse, 469.0, 740.0, 296.0),
+        // 윤곽 (173,148)..(1358,1332): 가로 반지름 592.5, 세로 592.
+        '\u{f06c}' => (InkShape::Ellipse, 765.5, 740.0, 592.5),
         '\u{f0a7}' => (InkShape::Rectangle, 469.0, 740.0, 296.0),
         // 안쪽 반지름 592 / 바깥 740.
         '\u{f0a1}' => (
