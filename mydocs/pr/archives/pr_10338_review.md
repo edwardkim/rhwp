@@ -25,3 +25,8 @@
 ## Merge 후 contributor PR comment 계획
 
 원 PR의 최종 리뷰에 통합 PR과 병합 SHA 및 CI 링크를 적고, 캐시 세대 보호와 계약 검사 결과를 안내한다. #9911은 참조로 연결한다.
+
+## 통합 병합과 CI
+
+[통합 PR #10364](https://github.com/edwardkim/rhwp/pull/10364)의 최종 head `ac1d493eb94e41a93eb54ae49fe3eb9b9e15b008`에서 [Full CI](https://github.com/edwardkim/rhwp/actions/runs/49519745869)를 확인했다.
+병합 커밋은 [`39e7ec4f1ec7d7fc591b7f1cd3bc10ffb152b0db`](https://github.com/edwardkim/rhwp/commit/39e7ec4f1ec7d7fc591b7f1cd3bc10ffb152b0db)다. 캐시 CI 변경이 포함되어 병합 후 기록은 옵션 2로 반영한다.
