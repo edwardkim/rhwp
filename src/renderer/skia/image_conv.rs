@@ -29,6 +29,7 @@ pub struct ImageSampling {
     paper_grid: Option<crate::renderer::bitmap_raster::PrintPaperGrid>,
     print_page: Option<[u64; 3]>,
     strict_resource_failures: bool,
+    rasterized_svg: bool,
 }
 
 impl ImageSampling {
@@ -40,6 +41,7 @@ impl ImageSampling {
             paper_grid: None,
             print_page: None,
             strict_resource_failures: false,
+            rasterized_svg: false,
         }
     }
 
@@ -51,6 +53,7 @@ impl ImageSampling {
             paper_grid: None,
             print_page: None,
             strict_resource_failures: false,
+            rasterized_svg: false,
         }
     }
 
@@ -62,6 +65,7 @@ impl ImageSampling {
             paper_grid: None,
             print_page: None,
             strict_resource_failures: false,
+            rasterized_svg: false,
         }
     }
 
@@ -321,7 +325,10 @@ pub(super) fn draw_svg_fragment(
         ImageEffect::RealPic,
         0,
         0,
-        sampling,
+        ImageSampling {
+            rasterized_svg: true,
+            ..sampling
+        },
     )
 }
 
@@ -504,7 +511,24 @@ pub(super) fn draw_image_bytes(
     let svg_identity = svg_size.and_then(|_| byte_key(b"svg-source", bytes, &()));
     let svg_device_window = svg_device_window
         .filter(|_| !cache.raster_only_svg(svg_identity, || is_raster_only_svg(bytes)));
+    let preview = if sampling.profile == crate::paint::RenderProfile::Screen
+        && !sampling.strict_resource_failures
+        && sampling.filter_mode == FilterMode::Linear
+        && crop.is_none()
+        && effect == ImageEffect::RealPic
+        && tone.is_none()
+        && matches!(
+            fill_mode,
+            None | Some(ImageFillMode::FitToSize | ImageFillMode::Total)
+        )
+        && bytes.starts_with(&[0xff, 0xd8])
+    {
+        super::jpeg_preview::reduction(canvas, bytes, width, height)
+    } else {
+        None
+    };
     let parameters = (
+        preview,
         svg_size,
         svg_device_window.map(|window| window.raster),
         binary_effect,
@@ -581,7 +605,10 @@ pub(super) fn draw_image_bytes(
         if sampling.strict_resource_failures && !full_image_decode_succeeds(&encoded) {
             return false;
         }
-        let Some(image) = Image::from_encoded(encoded.clone()) else {
+        let reduced = preview
+            .filter(|_| normalized_bytes.is_none())
+            .and_then(|d| super::jpeg_preview::decode(&encoded, d));
+        let Some(image) = reduced.or_else(|| Image::from_encoded(encoded.clone())) else {
             if binary_effect.is_some() {
                 cache.record_preprocessing(None);
             }
@@ -814,6 +841,52 @@ pub(super) fn draw_image_bytes(
         };
         // 전체 원본의 축소에는 가는 선을 보존하는 저역 통과를 적용한다.
         // crop의 strict 경계와 binary·빠른 미리보기의 명시적 nearest를 유지한다.
+        let high_quality = sampling.profile == crate::paint::RenderProfile::HighQuality
+            && sampling.mipmap_mode == MipmapMode::Linear
+            && !sampling.rasterized_svg
+            && svg_size.is_none()
+            && !binary_preprocessed
+            && filtered.is_none()
+            && src.is_none()
+            && !matrix.has_perspective()
+            && super::super::image_resolver::png_sampling::declaration(bytes).is_none();
+        if high_quality {
+            let mut source_to_device = matrix;
+            source_to_device.pre_scale(
+                (
+                    dst.width() / image.width() as f32,
+                    dst.height() / image.height() as f32,
+                ),
+                None,
+            );
+            let (min, max) = source_to_device.min_max_scales();
+            if min.is_finite() && max.is_finite() && min > 0. && max > 1. {
+                let prefiltered = (min < 1.)
+                    .then(|| {
+                        super::anisotropic_image::prefilter(
+                            image,
+                            dst.width() * scale_x,
+                            dst.height() * scale_y,
+                        )
+                    })
+                    .flatten();
+                let options = if min >= 1. || prefiltered.is_some() {
+                    SamplingOptions::from(CubicResampler::catmull_rom())
+                } else {
+                    // With shear the minor singular value can be less than
+                    // one even when both transformed axes are magnified.
+                    SamplingOptions::from_aniso(8)
+                };
+                canvas.draw_image_rect_with_sampling_options(
+                    prefiltered.as_ref().unwrap_or(image),
+                    None,
+                    dst,
+                    options,
+                    &paint,
+                );
+                return;
+            }
+        }
         let cubic = filtered.is_none()
             && sampling.mipmap_mode == MipmapMode::Linear
             && src.is_none()

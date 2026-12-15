@@ -179,3 +179,75 @@ fn overlapping_shapes_receive_group_opacity_once() {
     assert_eq!(center(0.5), center(0.875));
     assert_ne!(center(0.5), center(0.125));
 }
+
+#[test]
+fn color_jpeg_preview_keeps_an_independent_size_bucket() {
+    use image::ImageEncoder;
+    let source = image::RgbImage::from_pixel(2048, 2048, image::Rgb([180, 90, 130]));
+    let mut data = Vec::new();
+    image::codecs::jpeg::JpegEncoder::new(&mut data)
+        .write_image(
+            &source,
+            source.width(),
+            source.height(),
+            image::ExtendedColorType::Rgb8,
+        )
+        .unwrap();
+    let renderer = SkiaLayerRenderer::new().with_cache_limits(8, 64 * 1024 * 1024);
+    let render = |renderer: &SkiaLayerRenderer, size: f64| {
+        let bounds = BoundingBox::new(0., 0., size, size);
+        let op = PaintOp::image(bounds, ImageNode::new(1, Some(data.clone())), None);
+        let tree = PageLayerTree::new(size, size, LayerNode::leaf(bounds, None, vec![op]));
+        renderer
+            .render_pixels_with_options(&tree, Default::default())
+            .unwrap()
+    };
+    let initial = render(&renderer, 64.);
+    let small = renderer.cache_stats().images;
+    assert!(small.approximate_bytes < data.len() + source.len() / 2);
+    render(&renderer, 96.);
+    assert!(renderer.cache_stats().images.hits > small.hits);
+    let large = render(&renderer, 1024.);
+    assert!(renderer.cache_stats().images.approximate_bytes > source.len());
+    assert_eq!(large.bytes, render(&SkiaLayerRenderer::new(), 1024.).bytes);
+    assert_eq!(initial.bytes, render(&renderer, 64.).bytes);
+}
+
+#[test]
+fn quarter_turn_preserves_the_magnified_stripe_axis() {
+    // One axis shrinks fourfold and the other grows eightfold. Isotropic
+    // mipmaps average the entire stripe pattern away.
+    let pixels = image::RgbaImage::from_fn(256, 8, |_, row| {
+        let v = if row % 2 == 0 { 255 } else { 0 };
+        image::Rgba([v, v, v, 255])
+    });
+    let mut buffer = std::io::Cursor::new(Vec::new());
+    pixels
+        .write_to(&mut buffer, image::ImageFormat::Png)
+        .unwrap();
+    let mut node = ImageNode::new(1, Some(buffer.into_inner()));
+    node.transform.rotation = 90.;
+    let bounds = BoundingBox::new(0., 0., 64., 64.);
+    let tree = PageLayerTree::new(
+        64.,
+        64.,
+        LayerNode::leaf(bounds, None, vec![PaintOp::image(bounds, node, None)]),
+    );
+    let mut hq = tree;
+    hq.profile = RenderProfile::HighQuality;
+    let output = SkiaLayerRenderer::new()
+        .render_pixels_with_options(&hq, Default::default())
+        .unwrap();
+    let centers: Vec<_> = (0..pixels.height())
+        .map(|row| {
+            let x = (2 * row + 1) * output.width as u32 / (2 * pixels.height());
+            output.bytes[output.stride * (output.height / 2) as usize + x as usize * 4]
+        })
+        .collect();
+    assert!(
+        centers
+            .windows(2)
+            .all(|pair| pair[0].abs_diff(pair[1]) > 200),
+        "{centers:?}"
+    );
+}
