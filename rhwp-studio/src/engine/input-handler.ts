@@ -1514,7 +1514,12 @@ export class InputHandler {
         lineFlipY,
         ...(isTextbox ? { treatAsChar: false, textWrap: 'InFrontOfText' } : {}),
       });
-      if (result.ok) {
+      if (result.ok && isTextbox) {
+        this.eventBus.emit('document-changed');
+        // 한컴 동작: 그린 글상자는 바로 그 안에 글을 쓰는 상태로 들어간다.
+        //   개체 선택 상태로 두면 이어 친 글자가 글상자에 들어가지 않는다.
+        this.enterTextboxEditing(sec, result.paraIdx, result.controlIdx);
+      } else if (result.ok) {
         this.eventBus.emit('document-changed');
         // 생성된 도형을 선택 상태로 진입
         const selType = (this.shapePlacementType === 'line' || this.shapePlacementType.startsWith('connector-')) ? 'line' : 'shape';
