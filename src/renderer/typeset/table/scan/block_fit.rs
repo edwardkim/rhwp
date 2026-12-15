@@ -114,8 +114,11 @@ impl BlockCutQuery<'_> {
 
         if source_complete_rowspan_block {
             let remaining_band = budget;
-            let source_content_height =
-                layout_engine.row_block_content_height(table, b_start, b_end, &[], &[], styles);
+            // 아래 행 칸은 그 행 위치부터 쌓이므로 묶음 안 위치를 더한 바닥으로 잰다.
+            // 칸별 내용 최댓값만 보면 잘릴 마지막 행의 줄까지 "띠 안에서 완결"로
+            // 오판해 그 줄을 줄인 띠 밖 본문 아래에 그린다(1191000 122쪽, #10349).
+            let source_content_height = layout_engine
+                .row_block_offset_content_bottom(table, b_start, b_end, cut_row_h, cs, styles);
             let before_last_row = (b_start..b_end.saturating_sub(1))
                 .map(|row| cut_row_h[row])
                 .sum::<f64>()
