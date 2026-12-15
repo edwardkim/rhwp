@@ -160,13 +160,16 @@ pub(crate) fn top_underline_geometry(
     })
 }
 
-/// 아래 일점쇄선도 같은 출력 기하를 소비한다. 위 밑줄의 기존 계약은 그대로 유지한다.
+/// 그림이 있는 줄에서는 글자와 그림에 같은 펜을 쓴다. 그 밖의 줄은 기존
+/// 아래 일점쇄선과 위 밑줄 계약을 유지한다.
 pub(crate) fn underline_geometry(
     style: &super::TextStyle,
     font_size: f64,
 ) -> Option<TopUnderlineGeometry> {
     use crate::model::style::UnderlineType;
-    if style.underline != UnderlineType::Bottom || style.underline_shape != 3 {
+    let shape = style.underline_shape;
+    let picture_pattern = style.underline_line_descent.is_some() && matches!(shape, 1..=5);
+    if style.underline != UnderlineType::Bottom || !(shape == 3 || picture_pattern) {
         return top_underline_geometry(style, font_size);
     }
     if !(font_size * 2.0).is_finite() || font_size <= 0.0 {
@@ -176,6 +179,16 @@ pub(crate) fn underline_geometry(
     let scale = font_size / 35.0;
     let dot = (scale * 2.0 / 0.16).round().max(1.0) * 0.16;
     let gap = (scale * 6.0 / 0.32).round().max(1.0) * 0.32;
+    // 한컴 Print 12/24pt에서 DASH의 선·공백은 각각 0.72·1.08pt,
+    // 1.32·2.04pt이다. 짧은 선의 공백도 600dpi 한 칸 단위로 맞춘다.
+    let dash = match shape {
+        1 => vec![dot, (scale * 3.0 / 0.16).round().max(1.0) * 0.16],
+        2 => vec![scale * 10.0, gap],
+        3 => vec![scale * 20.0, gap, dot, gap],
+        4 => vec![scale * 20.0, gap, dot, gap, dot, gap],
+        5 => vec![scale * 20.0, gap],
+        _ => return None,
+    };
     Some(TopUnderlineGeometry {
         phase: style
             .top_underline_phase
@@ -184,7 +197,7 @@ pub(crate) fn underline_geometry(
         strokes: vec![DecorationStroke {
             offset: bottom_underline_offset(style, font_size),
             width: font_size * 0.04,
-            dash: vec![scale * 20.0, gap, dot, gap],
+            dash,
         }],
         dots: None,
     })

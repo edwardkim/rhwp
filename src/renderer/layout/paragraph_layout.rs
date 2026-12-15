@@ -12141,14 +12141,14 @@ impl LayoutEngine {
         for child in &mut line_node.children {
             if let RenderNodeType::TextRun(run) = &mut child.node_type {
                 if run.style.underline == UnderlineType::Bottom {
-                    run.style.underline_line_descent = Some(descent);
+                    self.bind_picture_underline(&mut run.style, descent);
                 }
             }
         }
         for (ci, bbox) in pictures {
             let Some(&raw) = slots.get(ci) else { continue };
             let id = crate::renderer::composer::find_active_char_shape(&para.char_shapes, raw);
-            Self::emit_picture_underline(
+            self.emit_picture_underline(
                 tree,
                 line_node,
                 bbox,
@@ -12213,7 +12213,7 @@ impl LayoutEngine {
             .map_or(0, |s| s.vertical_alignment);
         let ascent =
             bbox.height * crate::renderer::composer::inline_picture_ascent_ratio(alignment);
-        Self::emit_picture_underline(
+        self.emit_picture_underline(
             tree,
             cell_node,
             bbox,
@@ -12223,7 +12223,22 @@ impl LayoutEngine {
         );
     }
 
+    /// 한컴 2020의 HWPX DASH·DOT는 HWP 저장 시 차례로 2·1이다.
+    /// 그림이 놓인 줄의 출력 스타일만 공통 펜 순서(짧은 선·긴 선)로 맞춘다.
+    /// 저장용 글자 모양과 위 밑줄은 변경하지 않는다.
+    fn bind_picture_underline(&self, style: &mut TextStyle, descent: f64) {
+        style.underline_line_descent = Some(descent);
+        if !self.profile.get().hwpx_container() {
+            style.underline_shape = match style.underline_shape {
+                1 => 2,
+                2 => 1,
+                other => other,
+            };
+        }
+    }
+
     fn emit_picture_underline(
+        &self,
         tree: &mut PageLayoutContext,
         parent: &mut RenderNode,
         bbox: BoundingBox,
@@ -12245,7 +12260,7 @@ impl LayoutEngine {
         {
             return;
         }
-        style.underline_line_descent = Some(descent);
+        self.bind_picture_underline(&mut style, descent);
         let mut stroke = |offset: f64, thickness: f64, dash, dash_pattern| {
             let y = baseline_y + offset;
             let line_style = LineStyle {
@@ -12278,9 +12293,7 @@ impl LayoutEngine {
             }
         } else {
             let dash = match style.underline_shape {
-                1 | 5 => StrokeDash::Dash,
-                2 | 6 => StrokeDash::Dot,
-                4 => StrokeDash::DashDotDot,
+                6 => StrokeDash::Dot,
                 _ => StrokeDash::Solid,
             };
             stroke(
