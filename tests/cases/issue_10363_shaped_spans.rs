@@ -2,6 +2,8 @@
 //! Native RGBA를 대조한다. 독립 한컴 문서나 Print PDF의 일치율은 측정하지 않는다.
 //! U+0410 + U+0486은 이 글꼴의 cyrl GPOS에서 기본 전진 뒤 x −212, y +373
 //! (2048 units/em)만큼 결합 부호가 이동한다. 비교 기준은 두 글자를 함께 넘긴 SkShaper다.
+//! #10363 수정 전 112×112 대조에서 라오어 세 입력은 각각 1,356픽셀, 키릴 입력은
+//! 981픽셀이 달랐다. 수정 후 네 입력 모두 차이가 0픽셀이다.
 #![cfg(all(feature = "native-skia", not(target_arch = "wasm32")))]
 
 use rhwp::paint::{LayerNode, PageLayerTree, PaintOp};
