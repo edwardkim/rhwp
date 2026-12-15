@@ -28,7 +28,7 @@ import { bytesToHex } from '@noble/hashes/utils.js';
 import type { DocumentInfo, PageInfo, PageDef, SectionDef, PageBorderFillSettings, EndnoteShapeSettings, NoteEditInfo, CursorRect, HitTestResult, BodyFootnoteMarkerHit, FootnoteAtCursorResult, DeleteFootnoteResult, LineInfo, TableDimensions, CellInfo, CellBbox, CellProperties, TableProperties, DocumentPosition, MoveVerticalResult, SelectionRect, CharProperties, ParaProperties, CellPathEntry, CellPathLike, NavContextEntry, FieldInfoResult, BookmarkInfo, ControlPlace, NearestControl, LayerRenderProfile, PageLayerTree, CanvasKitDocumentPreflight } from './types';
 import { parseCanvasKitDocumentPreflight } from './canvaskit-document-preflight';
 import { LayerResourceStore } from './layer-resource-store';
-import { readLayerTreeTransport, type LayerTreeExportOptions } from './layer-tree-transport';
+import { readCanvasLayerTree, readLayerTreeTransport, type LayerTreeExportOptions } from './layer-tree-transport';
 import {
   normalizeHmlSaveState,
   parseHmlSaveState,
@@ -404,7 +404,7 @@ export class WasmBridge {
       const canvasMetrics = this.canvasMetricDocument()?.canvasMetricsActive() ?? false;
       const count = this.pageCount;
       const cached = this.pageHostFontRequests;
-      const collect = (index: number) => collectHostFontRequests(this.getPageLayerTreeObject(index));
+      const collect = (index: number) => collectHostFontRequests(this.getPageLayerTreeObject(index, 'screen', { forScreenReplay: true }));
       let pages: LocalFontRecord[][];
       if (editedPage !== null && Number.isInteger(editedPage) && editedPage >= 0 && editedPage < count
         && cached?.document === this._documentGeneration && cached.provider === provider
@@ -1229,7 +1229,7 @@ export class WasmBridge {
     const paint = () => withCanvasFontResolution(this.hostCanvasFonts, operation);
     if (!this.doc || !hostFontLayoutEnabled() || !getHostFontState().count) return paint();
     return this.hostCanvasFonts.withPageOutlines(
-      collectHostFontRequests(previewTree ?? this.getPageLayerTreeObject(pageNum)), this.doc, paint);
+      collectHostFontRequests(previewTree ?? this.getPageLayerTreeObject(pageNum, 'screen', { forScreenReplay: true })), this.doc, paint);
   }
 
   renderPageToCanvas(pageNum: number, canvas: HTMLCanvasElement, scale = 1.0): void {
@@ -1416,10 +1416,7 @@ export class WasmBridge {
     let parsed: unknown;
     if ((options.transport ?? 'json') === 'json' && (options.textProfile ?? 'v1Compat') === 'v1Compat'
       && metrics?.canvasMetricsActive()) {
-      const source = this.doc as unknown as { getSourceFontBytes?: (key: string) => Uint8Array };
-      const json = metrics.getCanvasPageLayerTree(pageNum, profile, typeof source.getSourceFontBytes === 'function');
-      try { parsed = JSON.parse(json); }
-      catch (error) { throw new Error(`[WasmBridge] PageLayerTree JSON parse 실패 (page=${pageNum}): ${error}`); }
+      parsed = readCanvasLayerTree(metrics, pageNum, profile, options);
     } else {
       // Typed/strict exports keep the Rust portable-metrics guard; never switch layout authority silently.
       parsed = readLayerTreeTransport(this.doc, pageNum, profile, options, this.layerResourceStore);

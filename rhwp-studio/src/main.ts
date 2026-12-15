@@ -643,7 +643,7 @@ async function initialize(): Promise<void> {
         if (!wasm.getDocumentInfo().fontSubstitutions?.length) return required;
         function* pageTrees() {
           for (let page = 0; page < wasm.pageCount; page++) {
-            yield wasm.getPageLayerTreeObject(page, renderProfile);
+            yield wasm.getPageLayerTreeObject(page, renderProfile, { forScreenReplay: true });
           }
         }
         usage = collectDocumentCanvasKitFontUsage(pageTrees());
@@ -705,7 +705,7 @@ async function initialize(): Promise<void> {
             if (generation !== getHostFontState().generation || documentGeneration !== wasm.documentGeneration) return;
             const records = new Map<string, LocalFontRecord>();
             for (let page = 0; page < wasm.pageCount; page++) {
-              for (const record of collectHostFontRequests(wasm.getPageLayerTreeObject(page, renderProfile))) {
+              for (const record of collectHostFontRequests(wasm.getPageLayerTreeObject(page, renderProfile, { forScreenReplay: true }))) {
                 records.set(localFontFaceKey(record), record);
               }
             }

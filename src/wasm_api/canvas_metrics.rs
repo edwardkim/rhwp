@@ -80,6 +80,25 @@ impl HwpDocument {
         self.canvas_metrics_active()
     }
 
+    /// Screen replay can recover exact source bytes by key. Other profiles
+    /// and the existing getCanvasPageLayerTree keep the inline contract.
+    #[wasm_bindgen(js_name = getCanvasScreenLayerTreeByKey)]
+    pub fn get_canvas_screen_layer_tree_by_key_js(
+        &self,
+        page: u32,
+        omit_font_bytes: bool,
+    ) -> Result<String, JsValue> {
+        self.get_canvas_page_layer_tree_with_options_native(
+            page,
+            crate::paint::RenderProfile::Screen,
+            crate::paint::LayerJsonOptions {
+                omit_image_bytes: true,
+                omit_font_bytes,
+            },
+        )
+        .map_err(JsValue::from)
+    }
+
     #[wasm_bindgen(js_name = getCanvasPageLayerTree)]
     pub fn get_canvas_page_layer_tree_js(
         &self,
