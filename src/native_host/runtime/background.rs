@@ -13,6 +13,8 @@ pub(in crate::native_host::runtime) enum WorkerEvent {
 pub(in crate::native_host::runtime) enum Product {
     Cancelled,
     Save(SerializedSave),
+    #[cfg(feature = "native-skia")]
+    Pdf(Box<[u8]>),
 }
 
 pub(super) fn start<'scope, 'env: 'scope>(
@@ -51,6 +53,42 @@ pub(super) fn start<'scope, 'env: 'scope>(
                 progress.report(2, 2);
                 Ok(Product::Save(save))
             })
+        }
+        C::ExportPdfBackground {
+            target,
+            font_generation,
+            first_page,
+            page_count,
+            max_output_bytes,
+        } => {
+            doc.check(target)?;
+            if doc.session().font_generation() != font_generation {
+                return Err(invalid("stale font generation"));
+            }
+            #[cfg(feature = "native-skia")]
+            {
+                doc.finish_layout();
+                if matches!(&doc.owner, DocumentOwner::Editor(editor) if editor.composition_id().is_some())
+                {
+                    return Err(NativeHostError::Unsupported(
+                        "complete the active composition before exporting PDF".into(),
+                    ));
+                }
+                let snapshot = doc
+                    .session()
+                    .pdf_snapshot(first_page, page_count, &active)?;
+                launch(scope, mailbox, move || {
+                    let output = snapshot.export(max_output_bytes, active, |done, total| {
+                        progress.report(done, total)
+                    })?;
+                    Ok(output.map_or(Product::Cancelled, Product::Pdf))
+                })
+            }
+            #[cfg(not(feature = "native-skia"))]
+            {
+                let _ = (first_page, page_count, max_output_bytes);
+                Err(NativeHostError::FeatureDisabled)
+            }
         }
         _ => Err(invalid("unexpected background command")),
     }
@@ -95,6 +133,26 @@ pub(super) fn publish(
             Ok(O::PreparedSave {
                 document_id: doc.id,
                 prepared: NativeRuntimePreparedSave::from_prepared(prepared),
+            })
+        }
+        #[cfg(feature = "native-skia")]
+        (
+            C::ExportPdfBackground {
+                target,
+                font_generation,
+                first_page,
+                page_count,
+                ..
+            },
+            Product::Pdf(bytes),
+        ) => {
+            doc.check_id(target.document_id)?;
+            Ok(O::ExportedPdf {
+                target: *target,
+                font_generation: *font_generation,
+                first_page: *first_page,
+                page_count: *page_count,
+                bytes,
             })
         }
         _ => Err(invalid("unexpected export completion")),

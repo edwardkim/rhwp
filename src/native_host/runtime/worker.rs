@@ -813,7 +813,9 @@ fn execute(
             doc.check(target)?;
             doc.editor()?.redo(target.revision).map(O::Edited)
         }
-        C::PrepareSaveBackground { .. } => Err(invalid("missing background export state")),
+        C::ExportPdfBackground { .. } | C::PrepareSaveBackground { .. } => {
+            Err(invalid("missing background export state"))
+        }
         C::PrepareSave { target, format } => {
             let doc = document(owner)?;
             doc.check(target)?;
