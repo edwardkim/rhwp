@@ -7247,6 +7247,8 @@ impl LayoutEngine {
             .unwrap_or_default();
         let source_emphasis_graphemes =
             std::cell::OnceCell::<crate::renderer::emphasis::SourceGraphemes>::new();
+        // 그림 제어의 원본 위치는 같은 문단의 모든 줄이 공유한다.
+        let picture_slots = std::cell::OnceCell::new();
         for line_idx in start_line..end {
             if let Some(band) = reflow_picture_lead.filter(|band| band.line == line_idx) {
                 y += band.height;
@@ -9646,6 +9648,23 @@ impl LayoutEngine {
                 emitted_inline_slots += empty_line_slots;
             }
 
+            if let Some(p) = para.filter(|_| !tac_offsets_px.is_empty()) {
+                // 그림만 있는 줄은 글자 기준선이 0이 될 수 있으므로 배치에 쓴 개체 기준선을 쓴다.
+                let baseline_y = if comp_line.runs.is_empty() {
+                    y + object_baseline
+                } else {
+                    text_y + baseline
+                };
+                self.apply_line_object_underlines(
+                    tree,
+                    &mut line_node,
+                    baseline_y,
+                    p,
+                    styles,
+                    &picture_slots,
+                );
+            }
+
             // [Task #287] 빈 runs 줄의 TAC 수식 인라인 처리 — #2067 추출
             self.place_empty_line_inline_equations(
                 tree,
@@ -10329,10 +10348,6 @@ impl LayoutEngine {
             )
         });
         let is_last_run_of_line = |idx: usize| idx == comp_line.runs.len() - 1;
-        // [#10202] 이 줄에 놓인 글자처럼 취급 그림과, 그 그림을 소유한 글자 모양의
-        // 아래 밑줄 구간. 줄을 닫을 때 소비한다.
-        let mut line_has_picture = false;
-        let mut object_underlines: Vec<(f64, f64, TextStyle)> = Vec::new();
         // [#5679] 줄-말미 공백에 배정된 배분 여분(extra_word_sp) 회수분.
         // 배분 몫은 **내부 공백 수**로 나눈다(위 needs_justify 분기의
         // rendered_space_slots) — 줄-말미 공백은 est 의 effective_used 에서도
@@ -11561,16 +11576,6 @@ impl LayoutEngine {
                                     BoundingBox::new(x + margin_left, img_y, pic_w, pic_h),
                                 );
                                 self.append_picture_image_node(tree, line_node, pic, img_node);
-                                line_has_picture = true;
-                                if text_style.underline
-                                    == crate::model::style::UnderlineType::Bottom
-                                {
-                                    object_underlines.push((
-                                        x + margin_left,
-                                        x + margin_left + pic_w,
-                                        text_style.clone(),
-                                    ));
-                                }
                                 // [Task #864 Stage G] inline TAC picture 의 위치 등록.
                                 // layout.rs 의 TAC inline branch (line ~2906) 가
                                 // already_registered 체크로 중복 emit 방지하나, 기존
@@ -12091,15 +12096,6 @@ impl LayoutEngine {
         if let Some(borders) = borders {
             borders.finish(tree, line_node);
         }
-        if line_has_picture {
-            self.apply_line_object_underlines(
-                tree,
-                line_node,
-                comp_line,
-                text_y + baseline,
-                object_underlines,
-            );
-        }
         RunEmitState {
             x,
             y,
@@ -12113,64 +12109,111 @@ impl LayoutEngine {
         }
     }
 
-    /// [#10202] 글자처럼 취급 그림이 놓인 줄의 아래 밑줄.
-    ///
-    /// 한컴 2024 Print는 그림과 같은 줄의 아래 밑줄을 글자 기준선 아래 0.17em이 아니라
-    /// 그림 아래 끝(줄의 하강 끝)에 긋고, 그림을 소유한 글자 모양에 밑줄이 있으면 그림
-    /// 폭에도 긋는다. 글자 run 경로와 그림만 있는 빈 run 줄 경로가 이 helper를 함께 쓰며,
-    /// 글자와 그림 밑줄은 하나의 공통 위치(`bottom_underline_offset`)를 소비한다.
+    /// [#10202] 그림이 놓인 줄의 하강은 공유하지만, 밑줄 모양은 그림 제어가 소유한다.
+    /// 앞뒤 글자와 서식이 다를 수 있으므로 가시 글자 위치로 서식을 조회하지 않는다.
     fn apply_line_object_underlines(
         &self,
         tree: &mut PageLayoutContext,
         line_node: &mut RenderNode,
-        comp_line: &crate::renderer::composer::ComposedLine,
         baseline_y: f64,
-        object_underlines: Vec<(f64, f64, TextStyle)>,
+        para: &Paragraph,
+        styles: &ResolvedStyleSet,
+        picture_slots: &std::cell::OnceCell<Vec<u32>>,
     ) {
-        // 줄의 하강 높이는 저장 줄 높이와 기준선 거리의 차이다. 한컴은 그림이 놓인 줄의
-        // 이 값을 그림 아래 끝까지로 계산한다(원본 LINE_SEG lh=5669, bl=4819).
-        let descent = hwpunit_to_px(
-            comp_line.line_height - comp_line.baseline_distance,
-            self.dpi,
-        );
-        if !descent.is_finite() || descent <= 0.0 {
+        use crate::renderer::text_decoration::{
+            bottom_underline_offset, bottom_underline_shift, underline_geometry,
+            underline_multi_lines,
+        };
+        // 글자 사이·줄 끝·그림 전용 줄 모두 배치를 마친 같은 줄의 그림을 사용한다.
+        // 저장 LineSeg가 없는 재조판에서도 실제 그림 끝이 줄 아래 공간을 결정한다.
+        let pictures: Vec<_> = line_node
+            .children
+            .iter()
+            .filter_map(|child| {
+                let RenderNodeType::Image(image) = &child.node_type else {
+                    return None;
+                };
+                let ci = image.control_index?;
+                match para.controls.get(ci)? {
+                    Control::Picture(pic) if pic.common.treat_as_char => Some((ci, child.bbox)),
+                    _ => None,
+                }
+            })
+            .collect();
+        if pictures.is_empty() {
             return;
         }
+        let descent = pictures
+            .iter()
+            .map(|(_, bbox)| bbox.y + bbox.height - baseline_y)
+            .fold(0.0, f64::max);
+        let slots = picture_slots.get_or_init(|| para.control_utf16_positions());
         for child in &mut line_node.children {
             if let RenderNodeType::TextRun(run) = &mut child.node_type {
-                run.style.underline_line_descent = Some(descent);
+                if run.style.underline == UnderlineType::Bottom {
+                    run.style.underline_line_descent = Some(descent);
+                }
             }
         }
-        for (x1, x2, mut style) in object_underlines {
-            style.underline_line_descent = Some(descent);
-            let font_size = style.font_size;
-            // NaN 폭·크기도 건너뛴다(비교가 모두 false).
-            let drawable = x2 > x1 && font_size > 0.0;
-            if !drawable {
+        for (ci, bbox) in pictures {
+            let (left, width) = (bbox.x, bbox.width);
+            let Some(&raw) = slots.get(ci) else { continue };
+            let id = crate::renderer::composer::find_active_char_shape(&para.char_shapes, raw);
+            let mut style = resolved_to_text_style(styles, id, 0);
+            let size = style.font_size;
+            if style.underline != UnderlineType::Bottom
+                || !size.is_finite()
+                || size <= 0.0
+                || !width.is_finite()
+                || width <= 0.0
+            {
                 continue;
             }
-            let y = baseline_y
-                + crate::renderer::text_decoration::bottom_underline_offset(&style, font_size);
-            let dash = match style.underline_shape {
-                1 | 5 => StrokeDash::Dash,
-                2 | 6 => StrokeDash::Dot,
-                3 => StrokeDash::DashDot,
-                4 => StrokeDash::DashDotDot,
-                _ => StrokeDash::Solid,
+            style.underline_line_descent = Some(descent);
+            let mut stroke = |offset: f64, thickness: f64, dash, dash_pattern| {
+                let y = baseline_y + offset;
+                let line_style = LineStyle {
+                    color: style.underline_color,
+                    width: thickness,
+                    dash,
+                    dash_pattern,
+                    preserve_fractional_position: true,
+                    ..Default::default()
+                };
+                line_node.children.push(RenderNode::new(
+                    tree.next_id(),
+                    RenderNodeType::Line(LineNode::new(left, y, left + width, y, line_style)),
+                    BoundingBox::new(left, y - thickness / 2.0, width, thickness),
+                ));
             };
-            let line_style = LineStyle {
-                color: style.underline_color,
-                width: font_size * 0.04,
-                dash,
-                preserve_fractional_position: true,
-                ..Default::default()
-            };
-            let id = tree.next_id();
-            line_node.children.push(RenderNode::new(
-                id,
-                RenderNodeType::Line(LineNode::new(x1, y, x2, y, line_style)),
-                BoundingBox::new(x1, y - font_size * 0.02, x2 - x1, font_size * 0.04),
-            ));
+            if let Some(multi) = underline_multi_lines(style.underline_shape) {
+                let shift = bottom_underline_shift(&style, size);
+                for &(offset, thickness) in multi {
+                    stroke(
+                        size * offset + shift,
+                        size * thickness,
+                        StrokeDash::Solid,
+                        None,
+                    );
+                }
+            } else if let Some(geometry) = underline_geometry(&style, size) {
+                for band in geometry.strokes {
+                    stroke(band.offset, band.width, StrokeDash::Solid, Some(band.dash));
+                }
+            } else {
+                let dash = match style.underline_shape {
+                    1 | 5 => StrokeDash::Dash,
+                    2 | 6 => StrokeDash::Dot,
+                    4 => StrokeDash::DashDotDot,
+                    _ => StrokeDash::Solid,
+                };
+                stroke(
+                    bottom_underline_offset(&style, size),
+                    size * 0.04,
+                    dash,
+                    None,
+                );
+            }
         }
     }
 
@@ -13024,9 +13067,6 @@ impl LayoutEngine {
             || is_caption_cell_context(cell_ctx.as_ref())
             || (owns_boundary_tac && !cell_owns_stored_table)
             || generated_picture_row;
-        // [#10202] 그림만 있는 줄의 그림 밑줄 구간.
-        let mut line_has_picture = false;
-        let mut object_underlines: Vec<(f64, f64, TextStyle)> = Vec::new();
         if !line_tac_offsets.is_empty() {
             if let (Some(p), Some(bdc)) = (para, bin_data_content) {
                 // TAC 이미지 전체 폭 계산 후 문단 정렬 적용
@@ -13039,32 +13079,7 @@ impl LayoutEngine {
                     _ => 0.0, // Left, Justify
                 };
                 let mut img_x = vars.content_start_x + align_offset;
-                for &(tac_pos, tac_w, tac_ci) in line_tac_offsets {
-                    if let Some(Control::Picture(picture)) = p.controls.get(tac_ci) {
-                        if picture.common.treat_as_char {
-                            line_has_picture = true;
-                            let (style, _) = paragraph_active_text_style(styles, para, tac_pos);
-                            if style.underline == UnderlineType::Bottom {
-                                let (left, _, _, _) =
-                                    tac_picture_outer_margins_px(picture, self.dpi);
-                                let (pic_w, _) =
-                                    self.resolve_inline_picture_size(picture, col_area);
-                                // 그림 출력과 같은 가로 원점(바깥 여백 + 문단 기준 가로 오프셋).
-                                let ink_left = img_x
-                                    + left
-                                    + super::table_partial::inline_para_horizontal_offset_px(
-                                        &picture.common,
-                                        p.line_segs.get(vars.line_idx).is_some_and(|segment| {
-                                            segment.tag
-                                                & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY
-                                                != 0
-                                        }),
-                                        self.dpi,
-                                    );
-                                object_underlines.push((ink_left, ink_left + pic_w, style));
-                            }
-                        }
-                    }
+                for &(_, tac_w, tac_ci) in line_tac_offsets {
                     if let Some(ctrl) = p.controls.get(tac_ci) {
                         // [Issue #476] 빈 문단 + 인라인 Shape: inline_pos 등록 후 shape_layout 이 그리도록 위임.
                         // 등록하지 않으면 layout_shape 가 inline_pos=None 으로 받아 fallback 위치에 그리거나,
@@ -13350,21 +13365,6 @@ impl LayoutEngine {
             ),
         );
         line_node.children.push(run_node);
-        if line_has_picture {
-            // [#5789] 빈 run 줄의 vars.baseline 은 0 으로 접힐 수 있다 — 저장 기준선 거리로 폴백한다.
-            let baseline = if vars.object_baseline > 0.01 {
-                vars.object_baseline
-            } else {
-                hwpunit_to_px(comp_line.baseline_distance, self.dpi)
-            };
-            self.apply_line_object_underlines(
-                tree,
-                line_node,
-                comp_line,
-                vars.y + baseline,
-                object_underlines,
-            );
-        }
         empty_line_logical_end - vars.line_char_end
     }
 
