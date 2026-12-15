@@ -1,0 +1,113 @@
+{
+  "protectedVisualMeasurementSha": "32569df86cacdf063d87f96ec8128188109b907c",
+  "finalTestedSha": "b74f97bcbb43ffd2effc203aa1aa0fb465187114",
+  "diffPaths": [
+    "mydocs/manual/pr_review/local_validation.md",
+    "mydocs/manual/verification/renderer_backend_verification.md",
+    "src/document_core/commands/paragraph_block/repeat.rs",
+    "src/document_core/commands/paragraph_block/validation.rs",
+    "src/document_core/commands/paragraph_block/validation/support.rs",
+    "tests/cases/paragraph_block_import_notes.rs"
+  ],
+  "reasonForReuse": "The source delta changes paragraph-block editing and note numbering after insertion. It does not execute when opening and rendering the original, unedited protected fixtures.",
+  "verifiedUneditedClaims": [
+    {
+      "backend": "native",
+      "document": "gne",
+      "pages": 7,
+      "different_png_pages": 0,
+      "different_scores": 0
+    },
+    {
+      "backend": "native",
+      "document": "kmcc",
+      "pages": 2,
+      "different_png_pages": 0,
+      "different_scores": 0
+    },
+    {
+      "backend": "native",
+      "document": "nifs",
+      "pages": 4,
+      "different_png_pages": 0,
+      "different_scores": 0
+    },
+    {
+      "backend": "native",
+      "document": "south",
+      "pages": 3,
+      "different_png_pages": 0,
+      "different_scores": 0
+    },
+    {
+      "backend": "native",
+      "document": "west",
+      "pages": 6,
+      "different_png_pages": 0,
+      "different_scores": 0
+    },
+    {
+      "backend": "native",
+      "document": "split",
+      "pages": 2,
+      "different_png_pages": 0,
+      "different_scores": 0
+    },
+    {
+      "backend": "native",
+      "document": "logo",
+      "pages": 1,
+      "different_png_pages": 0,
+      "different_scores": 0
+    },
+    {
+      "backend": "wasm",
+      "document": "gne",
+      "pages": 7,
+      "different_png_pages": 0,
+      "different_scores": 0
+    },
+    {
+      "backend": "wasm",
+      "document": "kmcc",
+      "pages": 2,
+      "different_png_pages": 0,
+      "different_scores": 0
+    },
+    {
+      "backend": "wasm",
+      "document": "nifs",
+      "pages": 4,
+      "different_png_pages": 0,
+      "different_scores": 0
+    },
+    {
+      "backend": "wasm",
+      "document": "south",
+      "pages": 3,
+      "different_png_pages": 0,
+      "different_scores": 0
+    },
+    {
+      "backend": "wasm",
+      "document": "west",
+      "pages": 6,
+      "different_png_pages": 0,
+      "different_scores": 0
+    },
+    {
+      "backend": "wasm",
+      "document": "split",
+      "pages": 2,
+      "different_png_pages": 0,
+      "different_scores": 0
+    },
+    {
+      "backend": "wasm",
+      "document": "logo",
+      "pages": 1,
+      "different_png_pages": 0,
+      "different_scores": 0
+    }
+  ]
+}

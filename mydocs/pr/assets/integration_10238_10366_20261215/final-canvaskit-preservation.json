@@ -1,0 +1,32 @@
+{
+  "base": {
+    "page": 1,
+    "pages": 7,
+    "backend": "canvaskit",
+    "wasm": "038b8c641ae1339d1a98352f844529353122cd685fe1fd00d96356fbaf22b605",
+    "png": "8d616ce7a6fbcf2f2b90216e5d38379dda6d44e9336591335cb2298309cbbd96"
+  },
+  "candidate": {
+    "page": 1,
+    "pages": 7,
+    "backend": "canvaskit",
+    "wasm": "73766e7a1f952a5c16a1559b7bb97543284a87246a232731608ad9aeda9b9b55",
+    "png": "ad7b5853038da2d0cb545fb477f1cdb0e5a6118d3b61abd3e83b22a1e95a0518"
+  },
+  "final": {
+    "page": 1,
+    "pages": 7,
+    "backend": "canvaskit",
+    "wasm": "fae2c83bf777e67aa1eccfdbe90416334f239eae6c09d1e6de9d8bd286cf9a10",
+    "png": "ad7b5853038da2d0cb545fb477f1cdb0e5a6118d3b61abd3e83b22a1e95a0518"
+  },
+  "finalVsBase": {
+    "differentBoundsPx": [
+      168,
+      826,
+      622,
+      828
+    ],
+    "differentPixels": 456
+  }
+}

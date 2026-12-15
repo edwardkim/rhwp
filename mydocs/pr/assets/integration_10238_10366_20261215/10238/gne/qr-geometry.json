@@ -1,0 +1,46 @@
+{
+  "window": [
+    160,
+    817,
+    640,
+    836
+  ],
+  "views": {
+    "native": {
+      "base": null,
+      "pdf": {
+        "y": 826,
+        "first_x": 168,
+        "last_x": 621,
+        "blue_pixels": 454,
+        "longest_run": 454
+      },
+      "candidate": {
+        "y": 827,
+        "first_x": 168,
+        "last_x": 621,
+        "blue_pixels": 454,
+        "longest_run": 454
+      },
+      "matches_print": true
+    },
+    "wasm": {
+      "base": null,
+      "pdf": {
+        "y": 826,
+        "first_x": 168,
+        "last_x": 621,
+        "blue_pixels": 454,
+        "longest_run": 454
+      },
+      "candidate": {
+        "y": 827,
+        "first_x": 168,
+        "last_x": 621,
+        "blue_pixels": 454,
+        "longest_run": 454
+      },
+      "matches_print": true
+    }
+  }
+}

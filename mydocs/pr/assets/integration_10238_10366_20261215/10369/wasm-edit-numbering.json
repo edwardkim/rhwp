@@ -1,0 +1,114 @@
+{
+  "priorTo10369": {
+    "consumer": "HwpDocument.importParagraphBlock",
+    "mode": "before",
+    "wasmSha256": "73766e7a1f952a5c16a1559b7bb97543284a87246a232731608ad9aeda9b9b55",
+    "cases": [
+      {
+        "input": "Hwp",
+        "result": "original implementation rejects endnote"
+      },
+      {
+        "input": "Hwpx",
+        "result": "original implementation rejects endnote"
+      }
+    ],
+    "source": "32569df86cacdf063d87f96ec8128188109b907c"
+  },
+  "maintainerCandidate": {
+    "consumer": "HwpDocument.importParagraphBlock",
+    "mode": "after",
+    "wasmSha256": "fae2c83bf777e67aa1eccfdbe90416334f239eae6c09d1e6de9d8bd286cf9a10",
+    "cases": [
+      {
+        "input": "Hwp",
+        "savedFormat": "Hwp",
+        "resavedFormat": "Hwp",
+        "footnoteNumbers": [
+          5,
+          6
+        ],
+        "endnoteNumber": 1,
+        "pageCount": 2
+      },
+      {
+        "input": "Hwp",
+        "savedFormat": "Hwp",
+        "resavedFormat": "Hwpx",
+        "footnoteNumbers": [
+          5,
+          6
+        ],
+        "endnoteNumber": 1,
+        "pageCount": 2
+      },
+      {
+        "input": "Hwp",
+        "savedFormat": "Hwpx",
+        "resavedFormat": "Hwp",
+        "footnoteNumbers": [
+          5,
+          6
+        ],
+        "endnoteNumber": 1,
+        "pageCount": 2
+      },
+      {
+        "input": "Hwp",
+        "savedFormat": "Hwpx",
+        "resavedFormat": "Hwpx",
+        "footnoteNumbers": [
+          5,
+          6
+        ],
+        "endnoteNumber": 1,
+        "pageCount": 2
+      },
+      {
+        "input": "Hwpx",
+        "savedFormat": "Hwp",
+        "resavedFormat": "Hwp",
+        "footnoteNumbers": [
+          5,
+          6
+        ],
+        "endnoteNumber": 1,
+        "pageCount": 2
+      },
+      {
+        "input": "Hwpx",
+        "savedFormat": "Hwp",
+        "resavedFormat": "Hwpx",
+        "footnoteNumbers": [
+          5,
+          6
+        ],
+        "endnoteNumber": 1,
+        "pageCount": 2
+      },
+      {
+        "input": "Hwpx",
+        "savedFormat": "Hwpx",
+        "resavedFormat": "Hwp",
+        "footnoteNumbers": [
+          5,
+          6
+        ],
+        "endnoteNumber": 1,
+        "pageCount": 2
+      },
+      {
+        "input": "Hwpx",
+        "savedFormat": "Hwpx",
+        "resavedFormat": "Hwpx",
+        "footnoteNumbers": [
+          5,
+          6
+        ],
+        "endnoteNumber": 1,
+        "pageCount": 2
+      }
+    ],
+    "source": "b74f97bcbb43ffd2effc203aa1aa0fb465187114"
+  }
+}

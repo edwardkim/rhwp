@@ -1,0 +1,2943 @@
+{
+  "sources": {
+    "base": "781ba14247e8e0a54d9961d6d716b13ff412e651",
+    "candidate": "32569df86cacdf063d87f96ec8128188109b907c",
+    "original-10238": "48bc2514a0489f2d8b2b465715cbbbe857b82387"
+  },
+  "measurements": [
+    {
+      "case": "gne",
+      "backend": "native",
+      "side": "base",
+      "pages": 7,
+      "source": "781ba14247e8e0a54d9961d6d716b13ff412e651",
+      "input_sha256": "a6bd76c05f17660be1acb254d818f789b42f57a585b6b76b169c003e3d496b50",
+      "reference_pdf_sha256": "7f4ab10b762b62eeda2f08e4d652035f0a1ddd5e343dcc82110d74b7d8e91c37",
+      "dpi": 96,
+      "compat": "2024",
+      "binary": "40e5752a73f97c49becf286357f9dc95cf92924dd2bb20ab711f2195b04d0916",
+      "font_environment": null,
+      "fonts": [
+        {
+          "name": "gulim.ttc",
+          "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+        },
+        {
+          "name": "batang.TTC",
+          "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+        },
+        {
+          "name": "H2MJSM.TTF",
+          "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc"
+        },
+        {
+          "name": "H2GTRE.TTF",
+          "sha256": "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171"
+        },
+        {
+          "name": "H2GTRM.TTF",
+          "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+        },
+        {
+          "name": "H2MJRE.TTF",
+          "sha256": "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002"
+        },
+        {
+          "name": "HANBatang.ttf",
+          "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+        },
+        {
+          "name": "H2HDRM.TTF",
+          "sha256": "a3f57b4cb4292977479c1511b52997daadaf04c37f180ff05ab152c4d12ccaf5"
+        },
+        {
+          "name": "HMKMG.otf",
+          "sha256": "c6aa2c74e35f13867fc88a35f0812a7972cb2bd90c9bf1d7bdd917a145838455"
+        },
+        {
+          "name": "HMFMMUEX.TTC",
+          "sha256": "be52401ea71e34d7c52bffacf25f95e3cc0bfdadc8a2a1f377d458f22484f7b7"
+        },
+        {
+          "name": "HBATANG.TTF",
+          "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+        },
+        {
+          "name": "HGSMJ.otf",
+          "sha256": "15c7548e28a7f572397045167197a81d4a31724b4e19761f86683e0d64d717db"
+        },
+        {
+          "name": "SPJGT.otf",
+          "sha256": "d3ca0cd148c7191669cb599cb4bb5602261810750114d5d1dd7b5a44b2745f2c"
+        },
+        {
+          "name": "HGGGT.otf",
+          "sha256": "7ddf9d71ea24e29e7f24e6b9dcf232364a527719e85b03038701128170f1a9ac"
+        },
+        {
+          "name": "HMEPO.otf",
+          "sha256": "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9"
+        },
+        {
+          "name": "HMEHL.otf",
+          "sha256": "934139053f6630c2b71261e3be931a62f188dd440e3988611cf9be3f7a74d8c6"
+        },
+        {
+          "name": "TESMJHG.otf",
+          "sha256": "5b0ed794395cc3404ddf9b362d9297420df831f70e20dde6db92469cec4ddcdf"
+        },
+        {
+          "name": "TESEMHG.otf",
+          "sha256": "332672e2ce7dcf8bf6d154e6511aef3c529521fddc854b769a4f157054af4416"
+        }
+      ],
+      "tsv": "10238/gne/native/base.tsv",
+      "tsv_sha256": "2d03e336e1cf7432a7410471bdd4d6b091749d00f31bc701687a51eca9fe48e1"
+    },
+    {
+      "case": "gne",
+      "backend": "native",
+      "side": "candidate",
+      "pages": 7,
+      "source": "32569df86cacdf063d87f96ec8128188109b907c",
+      "input_sha256": "a6bd76c05f17660be1acb254d818f789b42f57a585b6b76b169c003e3d496b50",
+      "reference_pdf_sha256": "7f4ab10b762b62eeda2f08e4d652035f0a1ddd5e343dcc82110d74b7d8e91c37",
+      "dpi": 96,
+      "compat": "2024",
+      "binary": "2c93b7212fcdd1090334826062ed61fc520f102e83e9addaa2f212da63e12fae",
+      "font_environment": null,
+      "fonts": [
+        {
+          "name": "gulim.ttc",
+          "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+        },
+        {
+          "name": "batang.TTC",
+          "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+        },
+        {
+          "name": "H2MJSM.TTF",
+          "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc"
+        },
+        {
+          "name": "H2GTRE.TTF",
+          "sha256": "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171"
+        },
+        {
+          "name": "H2GTRM.TTF",
+          "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+        },
+        {
+          "name": "H2MJRE.TTF",
+          "sha256": "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002"
+        },
+        {
+          "name": "HANBatang.ttf",
+          "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+        },
+        {
+          "name": "H2HDRM.TTF",
+          "sha256": "a3f57b4cb4292977479c1511b52997daadaf04c37f180ff05ab152c4d12ccaf5"
+        },
+        {
+          "name": "HMKMG.otf",
+          "sha256": "c6aa2c74e35f13867fc88a35f0812a7972cb2bd90c9bf1d7bdd917a145838455"
+        },
+        {
+          "name": "HMFMMUEX.TTC",
+          "sha256": "be52401ea71e34d7c52bffacf25f95e3cc0bfdadc8a2a1f377d458f22484f7b7"
+        },
+        {
+          "name": "HBATANG.TTF",
+          "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+        },
+        {
+          "name": "HGSMJ.otf",
+          "sha256": "15c7548e28a7f572397045167197a81d4a31724b4e19761f86683e0d64d717db"
+        },
+        {
+          "name": "SPJGT.otf",
+          "sha256": "d3ca0cd148c7191669cb599cb4bb5602261810750114d5d1dd7b5a44b2745f2c"
+        },
+        {
+          "name": "HGGGT.otf",
+          "sha256": "7ddf9d71ea24e29e7f24e6b9dcf232364a527719e85b03038701128170f1a9ac"
+        },
+        {
+          "name": "HMEPO.otf",
+          "sha256": "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9"
+        },
+        {
+          "name": "HMEHL.otf",
+          "sha256": "934139053f6630c2b71261e3be931a62f188dd440e3988611cf9be3f7a74d8c6"
+        },
+        {
+          "name": "TESMJHG.otf",
+          "sha256": "5b0ed794395cc3404ddf9b362d9297420df831f70e20dde6db92469cec4ddcdf"
+        },
+        {
+          "name": "TESEMHG.otf",
+          "sha256": "332672e2ce7dcf8bf6d154e6511aef3c529521fddc854b769a4f157054af4416"
+        }
+      ],
+      "tsv": "10238/gne/native/candidate.tsv",
+      "tsv_sha256": "43a020136cfc678c608d19f06967fd3a92458dfe445e389fdff186b5b12666b7"
+    },
+    {
+      "case": "kmcc",
+      "backend": "native",
+      "side": "base",
+      "pages": 2,
+      "source": "781ba14247e8e0a54d9961d6d716b13ff412e651",
+      "input_sha256": "6f135b68115cbfcafde850a7e1f5c7ddf5fa0ba2cc192b0d233c9fa1755a623f",
+      "reference_pdf_sha256": "279f409767d8ac562aaa20818364501d46e67b18eeec97194c6214bdad07b25d",
+      "dpi": 96,
+      "compat": "2022",
+      "binary": "40e5752a73f97c49becf286357f9dc95cf92924dd2bb20ab711f2195b04d0916",
+      "font_environment": null,
+      "fonts": [
+        {
+          "name": "HMKMG.otf",
+          "sha256": "c6aa2c74e35f13867fc88a35f0812a7972cb2bd90c9bf1d7bdd917a145838455"
+        },
+        {
+          "name": "HMEPO.otf",
+          "sha256": "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9"
+        },
+        {
+          "name": "ENJGT-small.otf",
+          "sha256": "25dc3c5c9fd7e414ba9791a578845315916e13bf8e09ccf76e0101c6bab04659"
+        },
+        {
+          "name": "ENMJ-small.otf",
+          "sha256": "ec4de33ea3ed69abb15ff19a27371e852f7829aa7b4265af90696b7eb0ddd65f"
+        },
+        {
+          "name": "ENSMJ-small.otf",
+          "sha256": "f09e4fd50d3027bccfce855c7ac279757402077d56ae0ef574e12d64e7d8aa2d"
+        },
+        {
+          "name": "H2GTRM.TTF",
+          "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+        },
+        {
+          "name": "H2HDRM-variant-2.TTF",
+          "sha256": "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831"
+        },
+        {
+          "name": "H2MJRE.TTF",
+          "sha256": "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002"
+        },
+        {
+          "name": "HBATANG.TTF",
+          "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+        },
+        {
+          "name": "HDOTUM.TTF",
+          "sha256": "63738010103c4b6b33c3b67ae07668f0ec215948804b5a130354c6076cc8e3d0"
+        },
+        {
+          "name": "HMEHL.otf",
+          "sha256": "934139053f6630c2b71261e3be931a62f188dd440e3988611cf9be3f7a74d8c6"
+        },
+        {
+          "name": "HYGPRM_MAC.TTF",
+          "sha256": "29ed78060ed63c47be29862b2fbb86ceb30321aa915d4b446261b4512f0221a4"
+        },
+        {
+          "name": "malgun.ttf",
+          "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+        },
+        {
+          "name": "SPMJ-small.otf",
+          "sha256": "16dbe01c8c2f4c171c9f4bb9ebf3cef16f0a96a634774d44832ad47a05fcc834"
+        },
+        {
+          "name": "SPSMJ-small.otf",
+          "sha256": "a637fd85a142991eb28c173af224bc49a4522b0a61cece72d6236c3fb57da497"
+        },
+        {
+          "name": "TETGREN.otf",
+          "sha256": "a14db9e4419ff604dd48deed0a72414834424e71523f9f144071d2864903846c"
+        },
+        {
+          "name": "TETGTEN.otf",
+          "sha256": "0ab5aa81522ffc98b8fac1b3b25da5cb9bef63877660e3ec463c5e129d723eed"
+        },
+        {
+          "name": "batang.TTC",
+          "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+        },
+        {
+          "name": "gulim.ttc",
+          "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+        },
+        {
+          "name": "pala.ttf",
+          "sha256": "e47d594e2e2bc31b28f87b6f66483d32f925843ceb002f919c7a403aca48813d"
+        },
+        {
+          "name": "Gulim.ttf",
+          "sha256": "6ff0f49540efc2a6fd980d95e3d930635635b082dd1c10d31fe81b7971d7fdab"
+        },
+        {
+          "name": "HMKMM_MAC.TTF",
+          "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+        }
+      ],
+      "tsv": "10366/kmcc/native/base.tsv",
+      "tsv_sha256": "0ceb3cad6dd63fbf4eaf28266087d64c3ccfeaa6ea5a1117af5bcb6100a8eadc"
+    },
+    {
+      "case": "kmcc",
+      "backend": "native",
+      "side": "candidate",
+      "pages": 2,
+      "source": "32569df86cacdf063d87f96ec8128188109b907c",
+      "input_sha256": "6f135b68115cbfcafde850a7e1f5c7ddf5fa0ba2cc192b0d233c9fa1755a623f",
+      "reference_pdf_sha256": "279f409767d8ac562aaa20818364501d46e67b18eeec97194c6214bdad07b25d",
+      "dpi": 96,
+      "compat": "2022",
+      "binary": "2c93b7212fcdd1090334826062ed61fc520f102e83e9addaa2f212da63e12fae",
+      "font_environment": null,
+      "fonts": [
+        {
+          "name": "HMKMG.otf",
+          "sha256": "c6aa2c74e35f13867fc88a35f0812a7972cb2bd90c9bf1d7bdd917a145838455"
+        },
+        {
+          "name": "HMEPO.otf",
+          "sha256": "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9"
+        },
+        {
+          "name": "ENJGT-small.otf",
+          "sha256": "25dc3c5c9fd7e414ba9791a578845315916e13bf8e09ccf76e0101c6bab04659"
+        },
+        {
+          "name": "ENMJ-small.otf",
+          "sha256": "ec4de33ea3ed69abb15ff19a27371e852f7829aa7b4265af90696b7eb0ddd65f"
+        },
+        {
+          "name": "ENSMJ-small.otf",
+          "sha256": "f09e4fd50d3027bccfce855c7ac279757402077d56ae0ef574e12d64e7d8aa2d"
+        },
+        {
+          "name": "H2GTRM.TTF",
+          "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+        },
+        {
+          "name": "H2HDRM-variant-2.TTF",
+          "sha256": "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831"
+        },
+        {
+          "name": "H2MJRE.TTF",
+          "sha256": "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002"
+        },
+        {
+          "name": "HBATANG.TTF",
+          "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+        },
+        {
+          "name": "HDOTUM.TTF",
+          "sha256": "63738010103c4b6b33c3b67ae07668f0ec215948804b5a130354c6076cc8e3d0"
+        },
+        {
+          "name": "HMEHL.otf",
+          "sha256": "934139053f6630c2b71261e3be931a62f188dd440e3988611cf9be3f7a74d8c6"
+        },
+        {
+          "name": "HYGPRM_MAC.TTF",
+          "sha256": "29ed78060ed63c47be29862b2fbb86ceb30321aa915d4b446261b4512f0221a4"
+        },
+        {
+          "name": "malgun.ttf",
+          "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+        },
+        {
+          "name": "SPMJ-small.otf",
+          "sha256": "16dbe01c8c2f4c171c9f4bb9ebf3cef16f0a96a634774d44832ad47a05fcc834"
+        },
+        {
+          "name": "SPSMJ-small.otf",
+          "sha256": "a637fd85a142991eb28c173af224bc49a4522b0a61cece72d6236c3fb57da497"
+        },
+        {
+          "name": "TETGREN.otf",
+          "sha256": "a14db9e4419ff604dd48deed0a72414834424e71523f9f144071d2864903846c"
+        },
+        {
+          "name": "TETGTEN.otf",
+          "sha256": "0ab5aa81522ffc98b8fac1b3b25da5cb9bef63877660e3ec463c5e129d723eed"
+        },
+        {
+          "name": "batang.TTC",
+          "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+        },
+        {
+          "name": "gulim.ttc",
+          "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+        },
+        {
+          "name": "pala.ttf",
+          "sha256": "e47d594e2e2bc31b28f87b6f66483d32f925843ceb002f919c7a403aca48813d"
+        },
+        {
+          "name": "Gulim.ttf",
+          "sha256": "6ff0f49540efc2a6fd980d95e3d930635635b082dd1c10d31fe81b7971d7fdab"
+        },
+        {
+          "name": "HMKMM_MAC.TTF",
+          "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+        }
+      ],
+      "tsv": "10366/kmcc/native/candidate.tsv",
+      "tsv_sha256": "0ceb3cad6dd63fbf4eaf28266087d64c3ccfeaa6ea5a1117af5bcb6100a8eadc"
+    },
+    {
+      "case": "nifs",
+      "backend": "native",
+      "side": "base",
+      "pages": 4,
+      "source": "781ba14247e8e0a54d9961d6d716b13ff412e651",
+      "input_sha256": "5bbe230d94cff1d076e6e2126aa42b6e4ff60fc0691ce69e5233bee07c955428",
+      "reference_pdf_sha256": "c4417d9eea9674bafdf379e6ecb1341e475b8999f89bd43a3ab9b87ec194c4d5",
+      "dpi": 96,
+      "compat": "2022",
+      "binary": "40e5752a73f97c49becf286357f9dc95cf92924dd2bb20ab711f2195b04d0916",
+      "font_environment": "22749e0f618cc9333d9f4cc4d46e3d4957a6b22d7b637a4a8f664ce3d4e260f0",
+      "fonts": [
+        {
+          "name": "HMKMG.otf",
+          "sha256": "c6aa2c74e35f13867fc88a35f0812a7972cb2bd90c9bf1d7bdd917a145838455"
+        },
+        {
+          "name": "HMEPO.otf",
+          "sha256": "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9"
+        },
+        {
+          "name": "ENJGT-small.otf",
+          "sha256": "25dc3c5c9fd7e414ba9791a578845315916e13bf8e09ccf76e0101c6bab04659"
+        },
+        {
+          "name": "ENMJ-small.otf",
+          "sha256": "ec4de33ea3ed69abb15ff19a27371e852f7829aa7b4265af90696b7eb0ddd65f"
+        },
+        {
+          "name": "ENSMJ-small.otf",
+          "sha256": "f09e4fd50d3027bccfce855c7ac279757402077d56ae0ef574e12d64e7d8aa2d"
+        },
+        {
+          "name": "H2GTRM.TTF",
+          "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+        },
+        {
+          "name": "H2HDRM-variant-2.TTF",
+          "sha256": "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831"
+        },
+        {
+          "name": "H2MJRE.TTF",
+          "sha256": "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002"
+        },
+        {
+          "name": "HBATANG.TTF",
+          "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+        },
+        {
+          "name": "HDOTUM.TTF",
+          "sha256": "63738010103c4b6b33c3b67ae07668f0ec215948804b5a130354c6076cc8e3d0"
+        },
+        {
+          "name": "HMEHL.otf",
+          "sha256": "934139053f6630c2b71261e3be931a62f188dd440e3988611cf9be3f7a74d8c6"
+        },
+        {
+          "name": "HYGPRM_MAC.TTF",
+          "sha256": "29ed78060ed63c47be29862b2fbb86ceb30321aa915d4b446261b4512f0221a4"
+        },
+        {
+          "name": "malgun.ttf",
+          "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+        },
+        {
+          "name": "SPMJ-small.otf",
+          "sha256": "16dbe01c8c2f4c171c9f4bb9ebf3cef16f0a96a634774d44832ad47a05fcc834"
+        },
+        {
+          "name": "SPSMJ-small.otf",
+          "sha256": "a637fd85a142991eb28c173af224bc49a4522b0a61cece72d6236c3fb57da497"
+        },
+        {
+          "name": "TETGREN.otf",
+          "sha256": "a14db9e4419ff604dd48deed0a72414834424e71523f9f144071d2864903846c"
+        },
+        {
+          "name": "TETGTEN.otf",
+          "sha256": "0ab5aa81522ffc98b8fac1b3b25da5cb9bef63877660e3ec463c5e129d723eed"
+        },
+        {
+          "name": "batang.TTC",
+          "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+        },
+        {
+          "name": "gulim.ttc",
+          "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+        },
+        {
+          "name": "pala.ttf",
+          "sha256": "e47d594e2e2bc31b28f87b6f66483d32f925843ceb002f919c7a403aca48813d"
+        },
+        {
+          "name": "Gulim.ttf",
+          "sha256": "6ff0f49540efc2a6fd980d95e3d930635635b082dd1c10d31fe81b7971d7fdab"
+        },
+        {
+          "name": "HMKMM_MAC.TTF",
+          "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+        },
+        {
+          "name": "HANDotum.ttf",
+          "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+        },
+        {
+          "name": "HANDotumB.ttf",
+          "sha256": "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51"
+        },
+        {
+          "name": "HANBatang.ttf",
+          "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+        },
+        {
+          "name": "HANBatangB.ttf",
+          "sha256": "0d355f9766ffd1c7ec7648260611ddea9e12ea3c610423e552d52b921fc0f29f"
+        },
+        {
+          "name": "native.ttf",
+          "sha256": "af6268b76ab738e0d8a7ffaa149480d949898443dc11560f9262c3d3c1893834"
+        },
+        {
+          "name": "source.woff2",
+          "sha256": "d1bf8649914a4fe9477a8735bf056383e44e466141fb3d61897252e06d900c1a"
+        }
+      ],
+      "tsv": "10366/nifs/native/base.tsv",
+      "tsv_sha256": "d9ebf2239349307619ba22d5884a30a8521d44feb160ba905953a8a6b966528c"
+    },
+    {
+      "case": "nifs",
+      "backend": "native",
+      "side": "candidate",
+      "pages": 4,
+      "source": "32569df86cacdf063d87f96ec8128188109b907c",
+      "input_sha256": "5bbe230d94cff1d076e6e2126aa42b6e4ff60fc0691ce69e5233bee07c955428",
+      "reference_pdf_sha256": "c4417d9eea9674bafdf379e6ecb1341e475b8999f89bd43a3ab9b87ec194c4d5",
+      "dpi": 96,
+      "compat": "2022",
+      "binary": "2c93b7212fcdd1090334826062ed61fc520f102e83e9addaa2f212da63e12fae",
+      "font_environment": "22749e0f618cc9333d9f4cc4d46e3d4957a6b22d7b637a4a8f664ce3d4e260f0",
+      "fonts": [
+        {
+          "name": "HMKMG.otf",
+          "sha256": "c6aa2c74e35f13867fc88a35f0812a7972cb2bd90c9bf1d7bdd917a145838455"
+        },
+        {
+          "name": "HMEPO.otf",
+          "sha256": "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9"
+        },
+        {
+          "name": "ENJGT-small.otf",
+          "sha256": "25dc3c5c9fd7e414ba9791a578845315916e13bf8e09ccf76e0101c6bab04659"
+        },
+        {
+          "name": "ENMJ-small.otf",
+          "sha256": "ec4de33ea3ed69abb15ff19a27371e852f7829aa7b4265af90696b7eb0ddd65f"
+        },
+        {
+          "name": "ENSMJ-small.otf",
+          "sha256": "f09e4fd50d3027bccfce855c7ac279757402077d56ae0ef574e12d64e7d8aa2d"
+        },
+        {
+          "name": "H2GTRM.TTF",
+          "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+        },
+        {
+          "name": "H2HDRM-variant-2.TTF",
+          "sha256": "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831"
+        },
+        {
+          "name": "H2MJRE.TTF",
+          "sha256": "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002"
+        },
+        {
+          "name": "HBATANG.TTF",
+          "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+        },
+        {
+          "name": "HDOTUM.TTF",
+          "sha256": "63738010103c4b6b33c3b67ae07668f0ec215948804b5a130354c6076cc8e3d0"
+        },
+        {
+          "name": "HMEHL.otf",
+          "sha256": "934139053f6630c2b71261e3be931a62f188dd440e3988611cf9be3f7a74d8c6"
+        },
+        {
+          "name": "HYGPRM_MAC.TTF",
+          "sha256": "29ed78060ed63c47be29862b2fbb86ceb30321aa915d4b446261b4512f0221a4"
+        },
+        {
+          "name": "malgun.ttf",
+          "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+        },
+        {
+          "name": "SPMJ-small.otf",
+          "sha256": "16dbe01c8c2f4c171c9f4bb9ebf3cef16f0a96a634774d44832ad47a05fcc834"
+        },
+        {
+          "name": "SPSMJ-small.otf",
+          "sha256": "a637fd85a142991eb28c173af224bc49a4522b0a61cece72d6236c3fb57da497"
+        },
+        {
+          "name": "TETGREN.otf",
+          "sha256": "a14db9e4419ff604dd48deed0a72414834424e71523f9f144071d2864903846c"
+        },
+        {
+          "name": "TETGTEN.otf",
+          "sha256": "0ab5aa81522ffc98b8fac1b3b25da5cb9bef63877660e3ec463c5e129d723eed"
+        },
+        {
+          "name": "batang.TTC",
+          "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+        },
+        {
+          "name": "gulim.ttc",
+          "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+        },
+        {
+          "name": "pala.ttf",
+          "sha256": "e47d594e2e2bc31b28f87b6f66483d32f925843ceb002f919c7a403aca48813d"
+        },
+        {
+          "name": "Gulim.ttf",
+          "sha256": "6ff0f49540efc2a6fd980d95e3d930635635b082dd1c10d31fe81b7971d7fdab"
+        },
+        {
+          "name": "HMKMM_MAC.TTF",
+          "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+        },
+        {
+          "name": "HANDotum.ttf",
+          "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+        },
+        {
+          "name": "HANDotumB.ttf",
+          "sha256": "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51"
+        },
+        {
+          "name": "HANBatang.ttf",
+          "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+        },
+        {
+          "name": "HANBatangB.ttf",
+          "sha256": "0d355f9766ffd1c7ec7648260611ddea9e12ea3c610423e552d52b921fc0f29f"
+        },
+        {
+          "name": "native.ttf",
+          "sha256": "af6268b76ab738e0d8a7ffaa149480d949898443dc11560f9262c3d3c1893834"
+        },
+        {
+          "name": "source.woff2",
+          "sha256": "d1bf8649914a4fe9477a8735bf056383e44e466141fb3d61897252e06d900c1a"
+        }
+      ],
+      "tsv": "10366/nifs/native/candidate.tsv",
+      "tsv_sha256": "d9ebf2239349307619ba22d5884a30a8521d44feb160ba905953a8a6b966528c"
+    },
+    {
+      "case": "south",
+      "backend": "native",
+      "side": "base",
+      "pages": 3,
+      "source": "781ba14247e8e0a54d9961d6d716b13ff412e651",
+      "input_sha256": "fe17fd32070ef14695a126f7dcc1db24239b400d985befcc1485e49bd29d3619",
+      "reference_pdf_sha256": "bd881e18f5b158759413eb93af91463499355c6c1bffb57b1b3809a1e36cdbea",
+      "dpi": 96,
+      "compat": "2022",
+      "binary": "40e5752a73f97c49becf286357f9dc95cf92924dd2bb20ab711f2195b04d0916",
+      "font_environment": null,
+      "fonts": [
+        {
+          "name": "HMKMG.otf",
+          "sha256": "c6aa2c74e35f13867fc88a35f0812a7972cb2bd90c9bf1d7bdd917a145838455"
+        },
+        {
+          "name": "HMEPO.otf",
+          "sha256": "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9"
+        },
+        {
+          "name": "ENJGT-small.otf",
+          "sha256": "25dc3c5c9fd7e414ba9791a578845315916e13bf8e09ccf76e0101c6bab04659"
+        },
+        {
+          "name": "ENMJ-small.otf",
+          "sha256": "ec4de33ea3ed69abb15ff19a27371e852f7829aa7b4265af90696b7eb0ddd65f"
+        },
+        {
+          "name": "ENSMJ-small.otf",
+          "sha256": "f09e4fd50d3027bccfce855c7ac279757402077d56ae0ef574e12d64e7d8aa2d"
+        },
+        {
+          "name": "H2GTRM.TTF",
+          "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+        },
+        {
+          "name": "H2HDRM-variant-2.TTF",
+          "sha256": "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831"
+        },
+        {
+          "name": "H2MJRE.TTF",
+          "sha256": "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002"
+        },
+        {
+          "name": "HBATANG.TTF",
+          "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+        },
+        {
+          "name": "HDOTUM.TTF",
+          "sha256": "63738010103c4b6b33c3b67ae07668f0ec215948804b5a130354c6076cc8e3d0"
+        },
+        {
+          "name": "HMEHL.otf",
+          "sha256": "934139053f6630c2b71261e3be931a62f188dd440e3988611cf9be3f7a74d8c6"
+        },
+        {
+          "name": "HYGPRM_MAC.TTF",
+          "sha256": "29ed78060ed63c47be29862b2fbb86ceb30321aa915d4b446261b4512f0221a4"
+        },
+        {
+          "name": "malgun.ttf",
+          "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+        },
+        {
+          "name": "SPMJ-small.otf",
+          "sha256": "16dbe01c8c2f4c171c9f4bb9ebf3cef16f0a96a634774d44832ad47a05fcc834"
+        },
+        {
+          "name": "SPSMJ-small.otf",
+          "sha256": "a637fd85a142991eb28c173af224bc49a4522b0a61cece72d6236c3fb57da497"
+        },
+        {
+          "name": "TETGREN.otf",
+          "sha256": "a14db9e4419ff604dd48deed0a72414834424e71523f9f144071d2864903846c"
+        },
+        {
+          "name": "TETGTEN.otf",
+          "sha256": "0ab5aa81522ffc98b8fac1b3b25da5cb9bef63877660e3ec463c5e129d723eed"
+        },
+        {
+          "name": "batang.TTC",
+          "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+        },
+        {
+          "name": "gulim.ttc",
+          "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+        },
+        {
+          "name": "pala.ttf",
+          "sha256": "e47d594e2e2bc31b28f87b6f66483d32f925843ceb002f919c7a403aca48813d"
+        },
+        {
+          "name": "Gulim.ttf",
+          "sha256": "6ff0f49540efc2a6fd980d95e3d930635635b082dd1c10d31fe81b7971d7fdab"
+        },
+        {
+          "name": "HMKMM_MAC.TTF",
+          "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+        }
+      ],
+      "tsv": "10366/south/native/base.tsv",
+      "tsv_sha256": "623ebe76d4ae0eb60763e3dad604efca9a9d24b1c81fef52dd9b5c701b8aa17a"
+    },
+    {
+      "case": "south",
+      "backend": "native",
+      "side": "candidate",
+      "pages": 3,
+      "source": "32569df86cacdf063d87f96ec8128188109b907c",
+      "input_sha256": "fe17fd32070ef14695a126f7dcc1db24239b400d985befcc1485e49bd29d3619",
+      "reference_pdf_sha256": "bd881e18f5b158759413eb93af91463499355c6c1bffb57b1b3809a1e36cdbea",
+      "dpi": 96,
+      "compat": "2022",
+      "binary": "2c93b7212fcdd1090334826062ed61fc520f102e83e9addaa2f212da63e12fae",
+      "font_environment": null,
+      "fonts": [
+        {
+          "name": "HMKMG.otf",
+          "sha256": "c6aa2c74e35f13867fc88a35f0812a7972cb2bd90c9bf1d7bdd917a145838455"
+        },
+        {
+          "name": "HMEPO.otf",
+          "sha256": "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9"
+        },
+        {
+          "name": "ENJGT-small.otf",
+          "sha256": "25dc3c5c9fd7e414ba9791a578845315916e13bf8e09ccf76e0101c6bab04659"
+        },
+        {
+          "name": "ENMJ-small.otf",
+          "sha256": "ec4de33ea3ed69abb15ff19a27371e852f7829aa7b4265af90696b7eb0ddd65f"
+        },
+        {
+          "name": "ENSMJ-small.otf",
+          "sha256": "f09e4fd50d3027bccfce855c7ac279757402077d56ae0ef574e12d64e7d8aa2d"
+        },
+        {
+          "name": "H2GTRM.TTF",
+          "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+        },
+        {
+          "name": "H2HDRM-variant-2.TTF",
+          "sha256": "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831"
+        },
+        {
+          "name": "H2MJRE.TTF",
+          "sha256": "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002"
+        },
+        {
+          "name": "HBATANG.TTF",
+          "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+        },
+        {
+          "name": "HDOTUM.TTF",
+          "sha256": "63738010103c4b6b33c3b67ae07668f0ec215948804b5a130354c6076cc8e3d0"
+        },
+        {
+          "name": "HMEHL.otf",
+          "sha256": "934139053f6630c2b71261e3be931a62f188dd440e3988611cf9be3f7a74d8c6"
+        },
+        {
+          "name": "HYGPRM_MAC.TTF",
+          "sha256": "29ed78060ed63c47be29862b2fbb86ceb30321aa915d4b446261b4512f0221a4"
+        },
+        {
+          "name": "malgun.ttf",
+          "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+        },
+        {
+          "name": "SPMJ-small.otf",
+          "sha256": "16dbe01c8c2f4c171c9f4bb9ebf3cef16f0a96a634774d44832ad47a05fcc834"
+        },
+        {
+          "name": "SPSMJ-small.otf",
+          "sha256": "a637fd85a142991eb28c173af224bc49a4522b0a61cece72d6236c3fb57da497"
+        },
+        {
+          "name": "TETGREN.otf",
+          "sha256": "a14db9e4419ff604dd48deed0a72414834424e71523f9f144071d2864903846c"
+        },
+        {
+          "name": "TETGTEN.otf",
+          "sha256": "0ab5aa81522ffc98b8fac1b3b25da5cb9bef63877660e3ec463c5e129d723eed"
+        },
+        {
+          "name": "batang.TTC",
+          "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+        },
+        {
+          "name": "gulim.ttc",
+          "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+        },
+        {
+          "name": "pala.ttf",
+          "sha256": "e47d594e2e2bc31b28f87b6f66483d32f925843ceb002f919c7a403aca48813d"
+        },
+        {
+          "name": "Gulim.ttf",
+          "sha256": "6ff0f49540efc2a6fd980d95e3d930635635b082dd1c10d31fe81b7971d7fdab"
+        },
+        {
+          "name": "HMKMM_MAC.TTF",
+          "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+        }
+      ],
+      "tsv": "10366/south/native/candidate.tsv",
+      "tsv_sha256": "623ebe76d4ae0eb60763e3dad604efca9a9d24b1c81fef52dd9b5c701b8aa17a"
+    },
+    {
+      "case": "west",
+      "backend": "native",
+      "side": "base",
+      "pages": 6,
+      "source": "781ba14247e8e0a54d9961d6d716b13ff412e651",
+      "input_sha256": "e859afffa7e40162d044563c325ab198da364c7e2ae8ff42f72bb4b627305910",
+      "reference_pdf_sha256": "2309d7eb854a5e4451d4065771ad88f32aeb50cf64a929e7c5acbb07315f5b7e",
+      "dpi": 96,
+      "compat": "2022",
+      "binary": "40e5752a73f97c49becf286357f9dc95cf92924dd2bb20ab711f2195b04d0916",
+      "font_environment": null,
+      "fonts": [
+        {
+          "name": "HMKMG.otf",
+          "sha256": "c6aa2c74e35f13867fc88a35f0812a7972cb2bd90c9bf1d7bdd917a145838455"
+        },
+        {
+          "name": "HMEPO.otf",
+          "sha256": "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9"
+        },
+        {
+          "name": "ENJGT-small.otf",
+          "sha256": "25dc3c5c9fd7e414ba9791a578845315916e13bf8e09ccf76e0101c6bab04659"
+        },
+        {
+          "name": "ENMJ-small.otf",
+          "sha256": "ec4de33ea3ed69abb15ff19a27371e852f7829aa7b4265af90696b7eb0ddd65f"
+        },
+        {
+          "name": "ENSMJ-small.otf",
+          "sha256": "f09e4fd50d3027bccfce855c7ac279757402077d56ae0ef574e12d64e7d8aa2d"
+        },
+        {
+          "name": "H2GTRM.TTF",
+          "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+        },
+        {
+          "name": "H2HDRM-variant-2.TTF",
+          "sha256": "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831"
+        },
+        {
+          "name": "H2MJRE.TTF",
+          "sha256": "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002"
+        },
+        {
+          "name": "HBATANG.TTF",
+          "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+        },
+        {
+          "name": "HDOTUM.TTF",
+          "sha256": "63738010103c4b6b33c3b67ae07668f0ec215948804b5a130354c6076cc8e3d0"
+        },
+        {
+          "name": "HMEHL.otf",
+          "sha256": "934139053f6630c2b71261e3be931a62f188dd440e3988611cf9be3f7a74d8c6"
+        },
+        {
+          "name": "HYGPRM_MAC.TTF",
+          "sha256": "29ed78060ed63c47be29862b2fbb86ceb30321aa915d4b446261b4512f0221a4"
+        },
+        {
+          "name": "malgun.ttf",
+          "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+        },
+        {
+          "name": "SPMJ-small.otf",
+          "sha256": "16dbe01c8c2f4c171c9f4bb9ebf3cef16f0a96a634774d44832ad47a05fcc834"
+        },
+        {
+          "name": "SPSMJ-small.otf",
+          "sha256": "a637fd85a142991eb28c173af224bc49a4522b0a61cece72d6236c3fb57da497"
+        },
+        {
+          "name": "TETGREN.otf",
+          "sha256": "a14db9e4419ff604dd48deed0a72414834424e71523f9f144071d2864903846c"
+        },
+        {
+          "name": "TETGTEN.otf",
+          "sha256": "0ab5aa81522ffc98b8fac1b3b25da5cb9bef63877660e3ec463c5e129d723eed"
+        },
+        {
+          "name": "batang.TTC",
+          "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+        },
+        {
+          "name": "gulim.ttc",
+          "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+        },
+        {
+          "name": "pala.ttf",
+          "sha256": "e47d594e2e2bc31b28f87b6f66483d32f925843ceb002f919c7a403aca48813d"
+        },
+        {
+          "name": "Gulim.ttf",
+          "sha256": "6ff0f49540efc2a6fd980d95e3d930635635b082dd1c10d31fe81b7971d7fdab"
+        },
+        {
+          "name": "HMKMM_MAC.TTF",
+          "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+        }
+      ],
+      "tsv": "10366/west/native/base.tsv",
+      "tsv_sha256": "ca2d68f42b0601a74c17c822befa339914e1c7c1fba15ed8aa6e372666dfe427"
+    },
+    {
+      "case": "west",
+      "backend": "native",
+      "side": "candidate",
+      "pages": 6,
+      "source": "32569df86cacdf063d87f96ec8128188109b907c",
+      "input_sha256": "e859afffa7e40162d044563c325ab198da364c7e2ae8ff42f72bb4b627305910",
+      "reference_pdf_sha256": "2309d7eb854a5e4451d4065771ad88f32aeb50cf64a929e7c5acbb07315f5b7e",
+      "dpi": 96,
+      "compat": "2022",
+      "binary": "2c93b7212fcdd1090334826062ed61fc520f102e83e9addaa2f212da63e12fae",
+      "font_environment": null,
+      "fonts": [
+        {
+          "name": "HMKMG.otf",
+          "sha256": "c6aa2c74e35f13867fc88a35f0812a7972cb2bd90c9bf1d7bdd917a145838455"
+        },
+        {
+          "name": "HMEPO.otf",
+          "sha256": "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9"
+        },
+        {
+          "name": "ENJGT-small.otf",
+          "sha256": "25dc3c5c9fd7e414ba9791a578845315916e13bf8e09ccf76e0101c6bab04659"
+        },
+        {
+          "name": "ENMJ-small.otf",
+          "sha256": "ec4de33ea3ed69abb15ff19a27371e852f7829aa7b4265af90696b7eb0ddd65f"
+        },
+        {
+          "name": "ENSMJ-small.otf",
+          "sha256": "f09e4fd50d3027bccfce855c7ac279757402077d56ae0ef574e12d64e7d8aa2d"
+        },
+        {
+          "name": "H2GTRM.TTF",
+          "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+        },
+        {
+          "name": "H2HDRM-variant-2.TTF",
+          "sha256": "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831"
+        },
+        {
+          "name": "H2MJRE.TTF",
+          "sha256": "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002"
+        },
+        {
+          "name": "HBATANG.TTF",
+          "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+        },
+        {
+          "name": "HDOTUM.TTF",
+          "sha256": "63738010103c4b6b33c3b67ae07668f0ec215948804b5a130354c6076cc8e3d0"
+        },
+        {
+          "name": "HMEHL.otf",
+          "sha256": "934139053f6630c2b71261e3be931a62f188dd440e3988611cf9be3f7a74d8c6"
+        },
+        {
+          "name": "HYGPRM_MAC.TTF",
+          "sha256": "29ed78060ed63c47be29862b2fbb86ceb30321aa915d4b446261b4512f0221a4"
+        },
+        {
+          "name": "malgun.ttf",
+          "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+        },
+        {
+          "name": "SPMJ-small.otf",
+          "sha256": "16dbe01c8c2f4c171c9f4bb9ebf3cef16f0a96a634774d44832ad47a05fcc834"
+        },
+        {
+          "name": "SPSMJ-small.otf",
+          "sha256": "a637fd85a142991eb28c173af224bc49a4522b0a61cece72d6236c3fb57da497"
+        },
+        {
+          "name": "TETGREN.otf",
+          "sha256": "a14db9e4419ff604dd48deed0a72414834424e71523f9f144071d2864903846c"
+        },
+        {
+          "name": "TETGTEN.otf",
+          "sha256": "0ab5aa81522ffc98b8fac1b3b25da5cb9bef63877660e3ec463c5e129d723eed"
+        },
+        {
+          "name": "batang.TTC",
+          "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+        },
+        {
+          "name": "gulim.ttc",
+          "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+        },
+        {
+          "name": "pala.ttf",
+          "sha256": "e47d594e2e2bc31b28f87b6f66483d32f925843ceb002f919c7a403aca48813d"
+        },
+        {
+          "name": "Gulim.ttf",
+          "sha256": "6ff0f49540efc2a6fd980d95e3d930635635b082dd1c10d31fe81b7971d7fdab"
+        },
+        {
+          "name": "HMKMM_MAC.TTF",
+          "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+        }
+      ],
+      "tsv": "10366/west/native/candidate.tsv",
+      "tsv_sha256": "ca2d68f42b0601a74c17c822befa339914e1c7c1fba15ed8aa6e372666dfe427"
+    },
+    {
+      "case": "split",
+      "backend": "native",
+      "side": "base",
+      "pages": 2,
+      "source": "781ba14247e8e0a54d9961d6d716b13ff412e651",
+      "input_sha256": "457aed6e1be72ceac08f87f8b362bb146a3900d500e2bf7eb0742bff23445e22",
+      "reference_pdf_sha256": "94341a3cc6f7632a23a9f858182bfe5f820018d7b8f40c7474dc48f0e45d150b",
+      "dpi": 96,
+      "compat": "2022",
+      "binary": "40e5752a73f97c49becf286357f9dc95cf92924dd2bb20ab711f2195b04d0916",
+      "font_environment": null,
+      "fonts": [
+        {
+          "name": "gulim.ttc",
+          "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+        },
+        {
+          "name": "batang.TTC",
+          "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+        },
+        {
+          "name": "H2MJSM.TTF",
+          "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc"
+        },
+        {
+          "name": "H2GTRE.TTF",
+          "sha256": "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171"
+        },
+        {
+          "name": "H2GTRM.TTF",
+          "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+        },
+        {
+          "name": "H2MJRE.TTF",
+          "sha256": "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002"
+        },
+        {
+          "name": "HANBatang.ttf",
+          "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+        },
+        {
+          "name": "H2HDRM.TTF",
+          "sha256": "a3f57b4cb4292977479c1511b52997daadaf04c37f180ff05ab152c4d12ccaf5"
+        },
+        {
+          "name": "HMKMG.otf",
+          "sha256": "c6aa2c74e35f13867fc88a35f0812a7972cb2bd90c9bf1d7bdd917a145838455"
+        },
+        {
+          "name": "HMFMMUEX.TTC",
+          "sha256": "be52401ea71e34d7c52bffacf25f95e3cc0bfdadc8a2a1f377d458f22484f7b7"
+        },
+        {
+          "name": "HBATANG.TTF",
+          "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+        },
+        {
+          "name": "HGSMJ.otf",
+          "sha256": "15c7548e28a7f572397045167197a81d4a31724b4e19761f86683e0d64d717db"
+        },
+        {
+          "name": "SPJGT.otf",
+          "sha256": "d3ca0cd148c7191669cb599cb4bb5602261810750114d5d1dd7b5a44b2745f2c"
+        },
+        {
+          "name": "HGGGT.otf",
+          "sha256": "7ddf9d71ea24e29e7f24e6b9dcf232364a527719e85b03038701128170f1a9ac"
+        },
+        {
+          "name": "HMEPO.otf",
+          "sha256": "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9"
+        },
+        {
+          "name": "HMEHL.otf",
+          "sha256": "934139053f6630c2b71261e3be931a62f188dd440e3988611cf9be3f7a74d8c6"
+        },
+        {
+          "name": "TESMJHG.otf",
+          "sha256": "5b0ed794395cc3404ddf9b362d9297420df831f70e20dde6db92469cec4ddcdf"
+        },
+        {
+          "name": "TESEMHG.otf",
+          "sha256": "332672e2ce7dcf8bf6d154e6511aef3c529521fddc854b769a4f157054af4416"
+        }
+      ],
+      "tsv": "10238/split/native/base.tsv",
+      "tsv_sha256": "7f9f39399e8a4e512858253b2da799f8232509c96fe1b213994877715c4a89e7"
+    },
+    {
+      "case": "split",
+      "backend": "native",
+      "side": "candidate",
+      "pages": 2,
+      "source": "32569df86cacdf063d87f96ec8128188109b907c",
+      "input_sha256": "457aed6e1be72ceac08f87f8b362bb146a3900d500e2bf7eb0742bff23445e22",
+      "reference_pdf_sha256": "94341a3cc6f7632a23a9f858182bfe5f820018d7b8f40c7474dc48f0e45d150b",
+      "dpi": 96,
+      "compat": "2022",
+      "binary": "2c93b7212fcdd1090334826062ed61fc520f102e83e9addaa2f212da63e12fae",
+      "font_environment": null,
+      "fonts": [
+        {
+          "name": "gulim.ttc",
+          "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+        },
+        {
+          "name": "batang.TTC",
+          "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+        },
+        {
+          "name": "H2MJSM.TTF",
+          "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc"
+        },
+        {
+          "name": "H2GTRE.TTF",
+          "sha256": "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171"
+        },
+        {
+          "name": "H2GTRM.TTF",
+          "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+        },
+        {
+          "name": "H2MJRE.TTF",
+          "sha256": "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002"
+        },
+        {
+          "name": "HANBatang.ttf",
+          "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+        },
+        {
+          "name": "H2HDRM.TTF",
+          "sha256": "a3f57b4cb4292977479c1511b52997daadaf04c37f180ff05ab152c4d12ccaf5"
+        },
+        {
+          "name": "HMKMG.otf",
+          "sha256": "c6aa2c74e35f13867fc88a35f0812a7972cb2bd90c9bf1d7bdd917a145838455"
+        },
+        {
+          "name": "HMFMMUEX.TTC",
+          "sha256": "be52401ea71e34d7c52bffacf25f95e3cc0bfdadc8a2a1f377d458f22484f7b7"
+        },
+        {
+          "name": "HBATANG.TTF",
+          "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+        },
+        {
+          "name": "HGSMJ.otf",
+          "sha256": "15c7548e28a7f572397045167197a81d4a31724b4e19761f86683e0d64d717db"
+        },
+        {
+          "name": "SPJGT.otf",
+          "sha256": "d3ca0cd148c7191669cb599cb4bb5602261810750114d5d1dd7b5a44b2745f2c"
+        },
+        {
+          "name": "HGGGT.otf",
+          "sha256": "7ddf9d71ea24e29e7f24e6b9dcf232364a527719e85b03038701128170f1a9ac"
+        },
+        {
+          "name": "HMEPO.otf",
+          "sha256": "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9"
+        },
+        {
+          "name": "HMEHL.otf",
+          "sha256": "934139053f6630c2b71261e3be931a62f188dd440e3988611cf9be3f7a74d8c6"
+        },
+        {
+          "name": "TESMJHG.otf",
+          "sha256": "5b0ed794395cc3404ddf9b362d9297420df831f70e20dde6db92469cec4ddcdf"
+        },
+        {
+          "name": "TESEMHG.otf",
+          "sha256": "332672e2ce7dcf8bf6d154e6511aef3c529521fddc854b769a4f157054af4416"
+        }
+      ],
+      "tsv": "10238/split/native/candidate.tsv",
+      "tsv_sha256": "7f9f39399e8a4e512858253b2da799f8232509c96fe1b213994877715c4a89e7"
+    },
+    {
+      "case": "logo",
+      "backend": "native",
+      "side": "base",
+      "pages": 1,
+      "source": "781ba14247e8e0a54d9961d6d716b13ff412e651",
+      "input_sha256": "f022dd352e0d7807eb565256a095f40e2d6860454c8706e18a30b30476f45d7c",
+      "reference_pdf_sha256": "4c4d7216ae16a86b5fbf443db24b8ea7c90ec513e6f02fc5b196e34636c328a9",
+      "dpi": 96,
+      "compat": "2022",
+      "binary": "40e5752a73f97c49becf286357f9dc95cf92924dd2bb20ab711f2195b04d0916",
+      "font_environment": null,
+      "fonts": [
+        {
+          "name": "gulim.ttc",
+          "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+        },
+        {
+          "name": "batang.TTC",
+          "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+        },
+        {
+          "name": "H2MJSM.TTF",
+          "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc"
+        },
+        {
+          "name": "H2GTRE.TTF",
+          "sha256": "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171"
+        },
+        {
+          "name": "H2GTRM.TTF",
+          "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+        },
+        {
+          "name": "H2MJRE.TTF",
+          "sha256": "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002"
+        },
+        {
+          "name": "HANBatang.ttf",
+          "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+        },
+        {
+          "name": "H2HDRM.TTF",
+          "sha256": "a3f57b4cb4292977479c1511b52997daadaf04c37f180ff05ab152c4d12ccaf5"
+        },
+        {
+          "name": "HMKMG.otf",
+          "sha256": "c6aa2c74e35f13867fc88a35f0812a7972cb2bd90c9bf1d7bdd917a145838455"
+        },
+        {
+          "name": "HMFMMUEX.TTC",
+          "sha256": "be52401ea71e34d7c52bffacf25f95e3cc0bfdadc8a2a1f377d458f22484f7b7"
+        },
+        {
+          "name": "HBATANG.TTF",
+          "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+        },
+        {
+          "name": "HGSMJ.otf",
+          "sha256": "15c7548e28a7f572397045167197a81d4a31724b4e19761f86683e0d64d717db"
+        },
+        {
+          "name": "SPJGT.otf",
+          "sha256": "d3ca0cd148c7191669cb599cb4bb5602261810750114d5d1dd7b5a44b2745f2c"
+        },
+        {
+          "name": "HGGGT.otf",
+          "sha256": "7ddf9d71ea24e29e7f24e6b9dcf232364a527719e85b03038701128170f1a9ac"
+        },
+        {
+          "name": "HMEPO.otf",
+          "sha256": "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9"
+        },
+        {
+          "name": "HMEHL.otf",
+          "sha256": "934139053f6630c2b71261e3be931a62f188dd440e3988611cf9be3f7a74d8c6"
+        },
+        {
+          "name": "TESMJHG.otf",
+          "sha256": "5b0ed794395cc3404ddf9b362d9297420df831f70e20dde6db92469cec4ddcdf"
+        },
+        {
+          "name": "TESEMHG.otf",
+          "sha256": "332672e2ce7dcf8bf6d154e6511aef3c529521fddc854b769a4f157054af4416"
+        }
+      ],
+      "tsv": "10238/logo/native/base.tsv",
+      "tsv_sha256": "a47a401f25fa1480146942e385ea722fc879c694120c8c96f7bfc9fdb7a87ddb"
+    },
+    {
+      "case": "logo",
+      "backend": "native",
+      "side": "candidate",
+      "pages": 1,
+      "source": "32569df86cacdf063d87f96ec8128188109b907c",
+      "input_sha256": "f022dd352e0d7807eb565256a095f40e2d6860454c8706e18a30b30476f45d7c",
+      "reference_pdf_sha256": "4c4d7216ae16a86b5fbf443db24b8ea7c90ec513e6f02fc5b196e34636c328a9",
+      "dpi": 96,
+      "compat": "2022",
+      "binary": "2c93b7212fcdd1090334826062ed61fc520f102e83e9addaa2f212da63e12fae",
+      "font_environment": null,
+      "fonts": [
+        {
+          "name": "gulim.ttc",
+          "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+        },
+        {
+          "name": "batang.TTC",
+          "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+        },
+        {
+          "name": "H2MJSM.TTF",
+          "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc"
+        },
+        {
+          "name": "H2GTRE.TTF",
+          "sha256": "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171"
+        },
+        {
+          "name": "H2GTRM.TTF",
+          "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+        },
+        {
+          "name": "H2MJRE.TTF",
+          "sha256": "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002"
+        },
+        {
+          "name": "HANBatang.ttf",
+          "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+        },
+        {
+          "name": "H2HDRM.TTF",
+          "sha256": "a3f57b4cb4292977479c1511b52997daadaf04c37f180ff05ab152c4d12ccaf5"
+        },
+        {
+          "name": "HMKMG.otf",
+          "sha256": "c6aa2c74e35f13867fc88a35f0812a7972cb2bd90c9bf1d7bdd917a145838455"
+        },
+        {
+          "name": "HMFMMUEX.TTC",
+          "sha256": "be52401ea71e34d7c52bffacf25f95e3cc0bfdadc8a2a1f377d458f22484f7b7"
+        },
+        {
+          "name": "HBATANG.TTF",
+          "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+        },
+        {
+          "name": "HGSMJ.otf",
+          "sha256": "15c7548e28a7f572397045167197a81d4a31724b4e19761f86683e0d64d717db"
+        },
+        {
+          "name": "SPJGT.otf",
+          "sha256": "d3ca0cd148c7191669cb599cb4bb5602261810750114d5d1dd7b5a44b2745f2c"
+        },
+        {
+          "name": "HGGGT.otf",
+          "sha256": "7ddf9d71ea24e29e7f24e6b9dcf232364a527719e85b03038701128170f1a9ac"
+        },
+        {
+          "name": "HMEPO.otf",
+          "sha256": "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9"
+        },
+        {
+          "name": "HMEHL.otf",
+          "sha256": "934139053f6630c2b71261e3be931a62f188dd440e3988611cf9be3f7a74d8c6"
+        },
+        {
+          "name": "TESMJHG.otf",
+          "sha256": "5b0ed794395cc3404ddf9b362d9297420df831f70e20dde6db92469cec4ddcdf"
+        },
+        {
+          "name": "TESEMHG.otf",
+          "sha256": "332672e2ce7dcf8bf6d154e6511aef3c529521fddc854b769a4f157054af4416"
+        }
+      ],
+      "tsv": "10238/logo/native/candidate.tsv",
+      "tsv_sha256": "a47a401f25fa1480146942e385ea722fc879c694120c8c96f7bfc9fdb7a87ddb"
+    },
+    {
+      "case": "gne",
+      "backend": "wasm",
+      "side": "base",
+      "pages": 7,
+      "source": "781ba14247e8e0a54d9961d6d716b13ff412e651",
+      "input_sha256": "a6bd76c05f17660be1acb254d818f789b42f57a585b6b76b169c003e3d496b50",
+      "reference_pdf_sha256": "7f4ab10b762b62eeda2f08e4d652035f0a1ddd5e343dcc82110d74b7d8e91c37",
+      "dpi": 96,
+      "compat": "2024",
+      "binary": "40e5752a73f97c49becf286357f9dc95cf92924dd2bb20ab711f2195b04d0916",
+      "font_environment": null,
+      "fonts": [
+        {
+          "name": "gulim.ttc",
+          "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+        },
+        {
+          "name": "batang.TTC",
+          "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+        },
+        {
+          "name": "H2MJSM.TTF",
+          "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc"
+        },
+        {
+          "name": "H2GTRE.TTF",
+          "sha256": "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171"
+        },
+        {
+          "name": "H2GTRM.TTF",
+          "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+        },
+        {
+          "name": "H2MJRE.TTF",
+          "sha256": "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002"
+        },
+        {
+          "name": "HANBatang.ttf",
+          "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+        },
+        {
+          "name": "H2HDRM.TTF",
+          "sha256": "a3f57b4cb4292977479c1511b52997daadaf04c37f180ff05ab152c4d12ccaf5"
+        },
+        {
+          "name": "HMKMG.otf",
+          "sha256": "c6aa2c74e35f13867fc88a35f0812a7972cb2bd90c9bf1d7bdd917a145838455"
+        },
+        {
+          "name": "HMFMMUEX.TTC",
+          "sha256": "be52401ea71e34d7c52bffacf25f95e3cc0bfdadc8a2a1f377d458f22484f7b7"
+        },
+        {
+          "name": "HBATANG.TTF",
+          "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+        },
+        {
+          "name": "HGSMJ.otf",
+          "sha256": "15c7548e28a7f572397045167197a81d4a31724b4e19761f86683e0d64d717db"
+        },
+        {
+          "name": "SPJGT.otf",
+          "sha256": "d3ca0cd148c7191669cb599cb4bb5602261810750114d5d1dd7b5a44b2745f2c"
+        },
+        {
+          "name": "HGGGT.otf",
+          "sha256": "7ddf9d71ea24e29e7f24e6b9dcf232364a527719e85b03038701128170f1a9ac"
+        },
+        {
+          "name": "HMEPO.otf",
+          "sha256": "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9"
+        },
+        {
+          "name": "HMEHL.otf",
+          "sha256": "934139053f6630c2b71261e3be931a62f188dd440e3988611cf9be3f7a74d8c6"
+        },
+        {
+          "name": "TESMJHG.otf",
+          "sha256": "5b0ed794395cc3404ddf9b362d9297420df831f70e20dde6db92469cec4ddcdf"
+        },
+        {
+          "name": "TESEMHG.otf",
+          "sha256": "332672e2ce7dcf8bf6d154e6511aef3c529521fddc854b769a4f157054af4416"
+        }
+      ],
+      "tsv": "10238/gne/wasm/base.tsv",
+      "tsv_sha256": "8cd9017e4c2439065838d6b5ae3ac69caf0a697331245b8a701a359d1acd2c0a",
+      "wasm": {
+        "rhwp.js": "5f2a7903c43a3ceff7687387b41759ca30af1ffc49e1137fc6773a243eb19ad9",
+        "rhwp_bg.wasm": "038b8c641ae1339d1a98352f844529353122cd685fe1fd00d96356fbaf22b605"
+      }
+    },
+    {
+      "case": "gne",
+      "backend": "wasm",
+      "side": "candidate",
+      "pages": 7,
+      "source": "32569df86cacdf063d87f96ec8128188109b907c",
+      "input_sha256": "a6bd76c05f17660be1acb254d818f789b42f57a585b6b76b169c003e3d496b50",
+      "reference_pdf_sha256": "7f4ab10b762b62eeda2f08e4d652035f0a1ddd5e343dcc82110d74b7d8e91c37",
+      "dpi": 96,
+      "compat": "2024",
+      "binary": "2c93b7212fcdd1090334826062ed61fc520f102e83e9addaa2f212da63e12fae",
+      "font_environment": null,
+      "fonts": [
+        {
+          "name": "gulim.ttc",
+          "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+        },
+        {
+          "name": "batang.TTC",
+          "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+        },
+        {
+          "name": "H2MJSM.TTF",
+          "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc"
+        },
+        {
+          "name": "H2GTRE.TTF",
+          "sha256": "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171"
+        },
+        {
+          "name": "H2GTRM.TTF",
+          "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+        },
+        {
+          "name": "H2MJRE.TTF",
+          "sha256": "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002"
+        },
+        {
+          "name": "HANBatang.ttf",
+          "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+        },
+        {
+          "name": "H2HDRM.TTF",
+          "sha256": "a3f57b4cb4292977479c1511b52997daadaf04c37f180ff05ab152c4d12ccaf5"
+        },
+        {
+          "name": "HMKMG.otf",
+          "sha256": "c6aa2c74e35f13867fc88a35f0812a7972cb2bd90c9bf1d7bdd917a145838455"
+        },
+        {
+          "name": "HMFMMUEX.TTC",
+          "sha256": "be52401ea71e34d7c52bffacf25f95e3cc0bfdadc8a2a1f377d458f22484f7b7"
+        },
+        {
+          "name": "HBATANG.TTF",
+          "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+        },
+        {
+          "name": "HGSMJ.otf",
+          "sha256": "15c7548e28a7f572397045167197a81d4a31724b4e19761f86683e0d64d717db"
+        },
+        {
+          "name": "SPJGT.otf",
+          "sha256": "d3ca0cd148c7191669cb599cb4bb5602261810750114d5d1dd7b5a44b2745f2c"
+        },
+        {
+          "name": "HGGGT.otf",
+          "sha256": "7ddf9d71ea24e29e7f24e6b9dcf232364a527719e85b03038701128170f1a9ac"
+        },
+        {
+          "name": "HMEPO.otf",
+          "sha256": "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9"
+        },
+        {
+          "name": "HMEHL.otf",
+          "sha256": "934139053f6630c2b71261e3be931a62f188dd440e3988611cf9be3f7a74d8c6"
+        },
+        {
+          "name": "TESMJHG.otf",
+          "sha256": "5b0ed794395cc3404ddf9b362d9297420df831f70e20dde6db92469cec4ddcdf"
+        },
+        {
+          "name": "TESEMHG.otf",
+          "sha256": "332672e2ce7dcf8bf6d154e6511aef3c529521fddc854b769a4f157054af4416"
+        }
+      ],
+      "tsv": "10238/gne/wasm/candidate.tsv",
+      "tsv_sha256": "65561e535c7f29bbc1e03d9dda00592be821733f6f21f76d6f9cd7908fdc8e12",
+      "wasm": {
+        "rhwp.js": "5f2a7903c43a3ceff7687387b41759ca30af1ffc49e1137fc6773a243eb19ad9",
+        "rhwp_bg.wasm": "73766e7a1f952a5c16a1559b7bb97543284a87246a232731608ad9aeda9b9b55"
+      }
+    },
+    {
+      "case": "kmcc",
+      "backend": "wasm",
+      "side": "base",
+      "pages": 2,
+      "source": "781ba14247e8e0a54d9961d6d716b13ff412e651",
+      "input_sha256": "6f135b68115cbfcafde850a7e1f5c7ddf5fa0ba2cc192b0d233c9fa1755a623f",
+      "reference_pdf_sha256": "279f409767d8ac562aaa20818364501d46e67b18eeec97194c6214bdad07b25d",
+      "dpi": 96,
+      "compat": "2022",
+      "binary": "40e5752a73f97c49becf286357f9dc95cf92924dd2bb20ab711f2195b04d0916",
+      "font_environment": null,
+      "fonts": [
+        {
+          "name": "HMKMG.otf",
+          "sha256": "c6aa2c74e35f13867fc88a35f0812a7972cb2bd90c9bf1d7bdd917a145838455"
+        },
+        {
+          "name": "HMEPO.otf",
+          "sha256": "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9"
+        },
+        {
+          "name": "ENJGT-small.otf",
+          "sha256": "25dc3c5c9fd7e414ba9791a578845315916e13bf8e09ccf76e0101c6bab04659"
+        },
+        {
+          "name": "ENMJ-small.otf",
+          "sha256": "ec4de33ea3ed69abb15ff19a27371e852f7829aa7b4265af90696b7eb0ddd65f"
+        },
+        {
+          "name": "ENSMJ-small.otf",
+          "sha256": "f09e4fd50d3027bccfce855c7ac279757402077d56ae0ef574e12d64e7d8aa2d"
+        },
+        {
+          "name": "H2GTRM.TTF",
+          "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+        },
+        {
+          "name": "H2HDRM-variant-2.TTF",
+          "sha256": "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831"
+        },
+        {
+          "name": "H2MJRE.TTF",
+          "sha256": "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002"
+        },
+        {
+          "name": "HBATANG.TTF",
+          "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+        },
+        {
+          "name": "HDOTUM.TTF",
+          "sha256": "63738010103c4b6b33c3b67ae07668f0ec215948804b5a130354c6076cc8e3d0"
+        },
+        {
+          "name": "HMEHL.otf",
+          "sha256": "934139053f6630c2b71261e3be931a62f188dd440e3988611cf9be3f7a74d8c6"
+        },
+        {
+          "name": "HYGPRM_MAC.TTF",
+          "sha256": "29ed78060ed63c47be29862b2fbb86ceb30321aa915d4b446261b4512f0221a4"
+        },
+        {
+          "name": "malgun.ttf",
+          "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+        },
+        {
+          "name": "SPMJ-small.otf",
+          "sha256": "16dbe01c8c2f4c171c9f4bb9ebf3cef16f0a96a634774d44832ad47a05fcc834"
+        },
+        {
+          "name": "SPSMJ-small.otf",
+          "sha256": "a637fd85a142991eb28c173af224bc49a4522b0a61cece72d6236c3fb57da497"
+        },
+        {
+          "name": "TETGREN.otf",
+          "sha256": "a14db9e4419ff604dd48deed0a72414834424e71523f9f144071d2864903846c"
+        },
+        {
+          "name": "TETGTEN.otf",
+          "sha256": "0ab5aa81522ffc98b8fac1b3b25da5cb9bef63877660e3ec463c5e129d723eed"
+        },
+        {
+          "name": "batang.TTC",
+          "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+        },
+        {
+          "name": "gulim.ttc",
+          "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+        },
+        {
+          "name": "pala.ttf",
+          "sha256": "e47d594e2e2bc31b28f87b6f66483d32f925843ceb002f919c7a403aca48813d"
+        },
+        {
+          "name": "Gulim.ttf",
+          "sha256": "6ff0f49540efc2a6fd980d95e3d930635635b082dd1c10d31fe81b7971d7fdab"
+        },
+        {
+          "name": "HMKMM_MAC.TTF",
+          "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+        }
+      ],
+      "tsv": "10366/kmcc/wasm/base.tsv",
+      "tsv_sha256": "583cb479468f17d159c8db9c581c9626cb6e51589d3242d7f24db8eaaf6edc4c",
+      "wasm": {
+        "rhwp.js": "5f2a7903c43a3ceff7687387b41759ca30af1ffc49e1137fc6773a243eb19ad9",
+        "rhwp_bg.wasm": "038b8c641ae1339d1a98352f844529353122cd685fe1fd00d96356fbaf22b605"
+      }
+    },
+    {
+      "case": "kmcc",
+      "backend": "wasm",
+      "side": "candidate",
+      "pages": 2,
+      "source": "32569df86cacdf063d87f96ec8128188109b907c",
+      "input_sha256": "6f135b68115cbfcafde850a7e1f5c7ddf5fa0ba2cc192b0d233c9fa1755a623f",
+      "reference_pdf_sha256": "279f409767d8ac562aaa20818364501d46e67b18eeec97194c6214bdad07b25d",
+      "dpi": 96,
+      "compat": "2022",
+      "binary": "2c93b7212fcdd1090334826062ed61fc520f102e83e9addaa2f212da63e12fae",
+      "font_environment": null,
+      "fonts": [
+        {
+          "name": "HMKMG.otf",
+          "sha256": "c6aa2c74e35f13867fc88a35f0812a7972cb2bd90c9bf1d7bdd917a145838455"
+        },
+        {
+          "name": "HMEPO.otf",
+          "sha256": "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9"
+        },
+        {
+          "name": "ENJGT-small.otf",
+          "sha256": "25dc3c5c9fd7e414ba9791a578845315916e13bf8e09ccf76e0101c6bab04659"
+        },
+        {
+          "name": "ENMJ-small.otf",
+          "sha256": "ec4de33ea3ed69abb15ff19a27371e852f7829aa7b4265af90696b7eb0ddd65f"
+        },
+        {
+          "name": "ENSMJ-small.otf",
+          "sha256": "f09e4fd50d3027bccfce855c7ac279757402077d56ae0ef574e12d64e7d8aa2d"
+        },
+        {
+          "name": "H2GTRM.TTF",
+          "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+        },
+        {
+          "name": "H2HDRM-variant-2.TTF",
+          "sha256": "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831"
+        },
+        {
+          "name": "H2MJRE.TTF",
+          "sha256": "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002"
+        },
+        {
+          "name": "HBATANG.TTF",
+          "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+        },
+        {
+          "name": "HDOTUM.TTF",
+          "sha256": "63738010103c4b6b33c3b67ae07668f0ec215948804b5a130354c6076cc8e3d0"
+        },
+        {
+          "name": "HMEHL.otf",
+          "sha256": "934139053f6630c2b71261e3be931a62f188dd440e3988611cf9be3f7a74d8c6"
+        },
+        {
+          "name": "HYGPRM_MAC.TTF",
+          "sha256": "29ed78060ed63c47be29862b2fbb86ceb30321aa915d4b446261b4512f0221a4"
+        },
+        {
+          "name": "malgun.ttf",
+          "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+        },
+        {
+          "name": "SPMJ-small.otf",
+          "sha256": "16dbe01c8c2f4c171c9f4bb9ebf3cef16f0a96a634774d44832ad47a05fcc834"
+        },
+        {
+          "name": "SPSMJ-small.otf",
+          "sha256": "a637fd85a142991eb28c173af224bc49a4522b0a61cece72d6236c3fb57da497"
+        },
+        {
+          "name": "TETGREN.otf",
+          "sha256": "a14db9e4419ff604dd48deed0a72414834424e71523f9f144071d2864903846c"
+        },
+        {
+          "name": "TETGTEN.otf",
+          "sha256": "0ab5aa81522ffc98b8fac1b3b25da5cb9bef63877660e3ec463c5e129d723eed"
+        },
+        {
+          "name": "batang.TTC",
+          "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+        },
+        {
+          "name": "gulim.ttc",
+          "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+        },
+        {
+          "name": "pala.ttf",
+          "sha256": "e47d594e2e2bc31b28f87b6f66483d32f925843ceb002f919c7a403aca48813d"
+        },
+        {
+          "name": "Gulim.ttf",
+          "sha256": "6ff0f49540efc2a6fd980d95e3d930635635b082dd1c10d31fe81b7971d7fdab"
+        },
+        {
+          "name": "HMKMM_MAC.TTF",
+          "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+        }
+      ],
+      "tsv": "10366/kmcc/wasm/candidate.tsv",
+      "tsv_sha256": "583cb479468f17d159c8db9c581c9626cb6e51589d3242d7f24db8eaaf6edc4c",
+      "wasm": {
+        "rhwp.js": "5f2a7903c43a3ceff7687387b41759ca30af1ffc49e1137fc6773a243eb19ad9",
+        "rhwp_bg.wasm": "73766e7a1f952a5c16a1559b7bb97543284a87246a232731608ad9aeda9b9b55"
+      }
+    },
+    {
+      "case": "nifs",
+      "backend": "wasm",
+      "side": "base",
+      "pages": 4,
+      "source": "781ba14247e8e0a54d9961d6d716b13ff412e651",
+      "input_sha256": "5bbe230d94cff1d076e6e2126aa42b6e4ff60fc0691ce69e5233bee07c955428",
+      "reference_pdf_sha256": "c4417d9eea9674bafdf379e6ecb1341e475b8999f89bd43a3ab9b87ec194c4d5",
+      "dpi": 96,
+      "compat": "2022",
+      "binary": "40e5752a73f97c49becf286357f9dc95cf92924dd2bb20ab711f2195b04d0916",
+      "font_environment": null,
+      "fonts": [
+        {
+          "name": "HMKMG.otf",
+          "sha256": "c6aa2c74e35f13867fc88a35f0812a7972cb2bd90c9bf1d7bdd917a145838455"
+        },
+        {
+          "name": "HMEPO.otf",
+          "sha256": "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9"
+        },
+        {
+          "name": "ENJGT-small.otf",
+          "sha256": "25dc3c5c9fd7e414ba9791a578845315916e13bf8e09ccf76e0101c6bab04659"
+        },
+        {
+          "name": "ENMJ-small.otf",
+          "sha256": "ec4de33ea3ed69abb15ff19a27371e852f7829aa7b4265af90696b7eb0ddd65f"
+        },
+        {
+          "name": "ENSMJ-small.otf",
+          "sha256": "f09e4fd50d3027bccfce855c7ac279757402077d56ae0ef574e12d64e7d8aa2d"
+        },
+        {
+          "name": "H2GTRM.TTF",
+          "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+        },
+        {
+          "name": "H2HDRM-variant-2.TTF",
+          "sha256": "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831"
+        },
+        {
+          "name": "H2MJRE.TTF",
+          "sha256": "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002"
+        },
+        {
+          "name": "HBATANG.TTF",
+          "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+        },
+        {
+          "name": "HDOTUM.TTF",
+          "sha256": "63738010103c4b6b33c3b67ae07668f0ec215948804b5a130354c6076cc8e3d0"
+        },
+        {
+          "name": "HMEHL.otf",
+          "sha256": "934139053f6630c2b71261e3be931a62f188dd440e3988611cf9be3f7a74d8c6"
+        },
+        {
+          "name": "HYGPRM_MAC.TTF",
+          "sha256": "29ed78060ed63c47be29862b2fbb86ceb30321aa915d4b446261b4512f0221a4"
+        },
+        {
+          "name": "malgun.ttf",
+          "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+        },
+        {
+          "name": "SPMJ-small.otf",
+          "sha256": "16dbe01c8c2f4c171c9f4bb9ebf3cef16f0a96a634774d44832ad47a05fcc834"
+        },
+        {
+          "name": "SPSMJ-small.otf",
+          "sha256": "a637fd85a142991eb28c173af224bc49a4522b0a61cece72d6236c3fb57da497"
+        },
+        {
+          "name": "TETGREN.otf",
+          "sha256": "a14db9e4419ff604dd48deed0a72414834424e71523f9f144071d2864903846c"
+        },
+        {
+          "name": "TETGTEN.otf",
+          "sha256": "0ab5aa81522ffc98b8fac1b3b25da5cb9bef63877660e3ec463c5e129d723eed"
+        },
+        {
+          "name": "batang.TTC",
+          "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+        },
+        {
+          "name": "gulim.ttc",
+          "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+        },
+        {
+          "name": "pala.ttf",
+          "sha256": "e47d594e2e2bc31b28f87b6f66483d32f925843ceb002f919c7a403aca48813d"
+        },
+        {
+          "name": "Gulim.ttf",
+          "sha256": "6ff0f49540efc2a6fd980d95e3d930635635b082dd1c10d31fe81b7971d7fdab"
+        },
+        {
+          "name": "HMKMM_MAC.TTF",
+          "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+        },
+        {
+          "name": "HANDotum.ttf",
+          "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+        },
+        {
+          "name": "HANDotumB.ttf",
+          "sha256": "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51"
+        },
+        {
+          "name": "HANBatang.ttf",
+          "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+        },
+        {
+          "name": "HANBatangB.ttf",
+          "sha256": "0d355f9766ffd1c7ec7648260611ddea9e12ea3c610423e552d52b921fc0f29f"
+        }
+      ],
+      "tsv": "10366/nifs/wasm/base.tsv",
+      "tsv_sha256": "d9ebf2239349307619ba22d5884a30a8521d44feb160ba905953a8a6b966528c",
+      "wasm": {
+        "rhwp.js": "5f2a7903c43a3ceff7687387b41759ca30af1ffc49e1137fc6773a243eb19ad9",
+        "rhwp_bg.wasm": "038b8c641ae1339d1a98352f844529353122cd685fe1fd00d96356fbaf22b605"
+      }
+    },
+    {
+      "case": "nifs",
+      "backend": "wasm",
+      "side": "candidate",
+      "pages": 4,
+      "source": "32569df86cacdf063d87f96ec8128188109b907c",
+      "input_sha256": "5bbe230d94cff1d076e6e2126aa42b6e4ff60fc0691ce69e5233bee07c955428",
+      "reference_pdf_sha256": "c4417d9eea9674bafdf379e6ecb1341e475b8999f89bd43a3ab9b87ec194c4d5",
+      "dpi": 96,
+      "compat": "2022",
+      "binary": "2c93b7212fcdd1090334826062ed61fc520f102e83e9addaa2f212da63e12fae",
+      "font_environment": null,
+      "fonts": [
+        {
+          "name": "HMKMG.otf",
+          "sha256": "c6aa2c74e35f13867fc88a35f0812a7972cb2bd90c9bf1d7bdd917a145838455"
+        },
+        {
+          "name": "HMEPO.otf",
+          "sha256": "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9"
+        },
+        {
+          "name": "ENJGT-small.otf",
+          "sha256": "25dc3c5c9fd7e414ba9791a578845315916e13bf8e09ccf76e0101c6bab04659"
+        },
+        {
+          "name": "ENMJ-small.otf",
+          "sha256": "ec4de33ea3ed69abb15ff19a27371e852f7829aa7b4265af90696b7eb0ddd65f"
+        },
+        {
+          "name": "ENSMJ-small.otf",
+          "sha256": "f09e4fd50d3027bccfce855c7ac279757402077d56ae0ef574e12d64e7d8aa2d"
+        },
+        {
+          "name": "H2GTRM.TTF",
+          "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+        },
+        {
+          "name": "H2HDRM-variant-2.TTF",
+          "sha256": "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831"
+        },
+        {
+          "name": "H2MJRE.TTF",
+          "sha256": "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002"
+        },
+        {
+          "name": "HBATANG.TTF",
+          "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+        },
+        {
+          "name": "HDOTUM.TTF",
+          "sha256": "63738010103c4b6b33c3b67ae07668f0ec215948804b5a130354c6076cc8e3d0"
+        },
+        {
+          "name": "HMEHL.otf",
+          "sha256": "934139053f6630c2b71261e3be931a62f188dd440e3988611cf9be3f7a74d8c6"
+        },
+        {
+          "name": "HYGPRM_MAC.TTF",
+          "sha256": "29ed78060ed63c47be29862b2fbb86ceb30321aa915d4b446261b4512f0221a4"
+        },
+        {
+          "name": "malgun.ttf",
+          "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+        },
+        {
+          "name": "SPMJ-small.otf",
+          "sha256": "16dbe01c8c2f4c171c9f4bb9ebf3cef16f0a96a634774d44832ad47a05fcc834"
+        },
+        {
+          "name": "SPSMJ-small.otf",
+          "sha256": "a637fd85a142991eb28c173af224bc49a4522b0a61cece72d6236c3fb57da497"
+        },
+        {
+          "name": "TETGREN.otf",
+          "sha256": "a14db9e4419ff604dd48deed0a72414834424e71523f9f144071d2864903846c"
+        },
+        {
+          "name": "TETGTEN.otf",
+          "sha256": "0ab5aa81522ffc98b8fac1b3b25da5cb9bef63877660e3ec463c5e129d723eed"
+        },
+        {
+          "name": "batang.TTC",
+          "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+        },
+        {
+          "name": "gulim.ttc",
+          "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+        },
+        {
+          "name": "pala.ttf",
+          "sha256": "e47d594e2e2bc31b28f87b6f66483d32f925843ceb002f919c7a403aca48813d"
+        },
+        {
+          "name": "Gulim.ttf",
+          "sha256": "6ff0f49540efc2a6fd980d95e3d930635635b082dd1c10d31fe81b7971d7fdab"
+        },
+        {
+          "name": "HMKMM_MAC.TTF",
+          "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+        },
+        {
+          "name": "HANDotum.ttf",
+          "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+        },
+        {
+          "name": "HANDotumB.ttf",
+          "sha256": "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51"
+        },
+        {
+          "name": "HANBatang.ttf",
+          "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+        },
+        {
+          "name": "HANBatangB.ttf",
+          "sha256": "0d355f9766ffd1c7ec7648260611ddea9e12ea3c610423e552d52b921fc0f29f"
+        }
+      ],
+      "tsv": "10366/nifs/wasm/candidate.tsv",
+      "tsv_sha256": "d9ebf2239349307619ba22d5884a30a8521d44feb160ba905953a8a6b966528c",
+      "wasm": {
+        "rhwp.js": "5f2a7903c43a3ceff7687387b41759ca30af1ffc49e1137fc6773a243eb19ad9",
+        "rhwp_bg.wasm": "73766e7a1f952a5c16a1559b7bb97543284a87246a232731608ad9aeda9b9b55"
+      }
+    },
+    {
+      "case": "south",
+      "backend": "wasm",
+      "side": "base",
+      "pages": 3,
+      "source": "781ba14247e8e0a54d9961d6d716b13ff412e651",
+      "input_sha256": "fe17fd32070ef14695a126f7dcc1db24239b400d985befcc1485e49bd29d3619",
+      "reference_pdf_sha256": "bd881e18f5b158759413eb93af91463499355c6c1bffb57b1b3809a1e36cdbea",
+      "dpi": 96,
+      "compat": "2022",
+      "binary": "40e5752a73f97c49becf286357f9dc95cf92924dd2bb20ab711f2195b04d0916",
+      "font_environment": null,
+      "fonts": [
+        {
+          "name": "HMKMG.otf",
+          "sha256": "c6aa2c74e35f13867fc88a35f0812a7972cb2bd90c9bf1d7bdd917a145838455"
+        },
+        {
+          "name": "HMEPO.otf",
+          "sha256": "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9"
+        },
+        {
+          "name": "ENJGT-small.otf",
+          "sha256": "25dc3c5c9fd7e414ba9791a578845315916e13bf8e09ccf76e0101c6bab04659"
+        },
+        {
+          "name": "ENMJ-small.otf",
+          "sha256": "ec4de33ea3ed69abb15ff19a27371e852f7829aa7b4265af90696b7eb0ddd65f"
+        },
+        {
+          "name": "ENSMJ-small.otf",
+          "sha256": "f09e4fd50d3027bccfce855c7ac279757402077d56ae0ef574e12d64e7d8aa2d"
+        },
+        {
+          "name": "H2GTRM.TTF",
+          "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+        },
+        {
+          "name": "H2HDRM-variant-2.TTF",
+          "sha256": "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831"
+        },
+        {
+          "name": "H2MJRE.TTF",
+          "sha256": "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002"
+        },
+        {
+          "name": "HBATANG.TTF",
+          "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+        },
+        {
+          "name": "HDOTUM.TTF",
+          "sha256": "63738010103c4b6b33c3b67ae07668f0ec215948804b5a130354c6076cc8e3d0"
+        },
+        {
+          "name": "HMEHL.otf",
+          "sha256": "934139053f6630c2b71261e3be931a62f188dd440e3988611cf9be3f7a74d8c6"
+        },
+        {
+          "name": "HYGPRM_MAC.TTF",
+          "sha256": "29ed78060ed63c47be29862b2fbb86ceb30321aa915d4b446261b4512f0221a4"
+        },
+        {
+          "name": "malgun.ttf",
+          "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+        },
+        {
+          "name": "SPMJ-small.otf",
+          "sha256": "16dbe01c8c2f4c171c9f4bb9ebf3cef16f0a96a634774d44832ad47a05fcc834"
+        },
+        {
+          "name": "SPSMJ-small.otf",
+          "sha256": "a637fd85a142991eb28c173af224bc49a4522b0a61cece72d6236c3fb57da497"
+        },
+        {
+          "name": "TETGREN.otf",
+          "sha256": "a14db9e4419ff604dd48deed0a72414834424e71523f9f144071d2864903846c"
+        },
+        {
+          "name": "TETGTEN.otf",
+          "sha256": "0ab5aa81522ffc98b8fac1b3b25da5cb9bef63877660e3ec463c5e129d723eed"
+        },
+        {
+          "name": "batang.TTC",
+          "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+        },
+        {
+          "name": "gulim.ttc",
+          "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+        },
+        {
+          "name": "pala.ttf",
+          "sha256": "e47d594e2e2bc31b28f87b6f66483d32f925843ceb002f919c7a403aca48813d"
+        },
+        {
+          "name": "Gulim.ttf",
+          "sha256": "6ff0f49540efc2a6fd980d95e3d930635635b082dd1c10d31fe81b7971d7fdab"
+        },
+        {
+          "name": "HMKMM_MAC.TTF",
+          "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+        }
+      ],
+      "tsv": "10366/south/wasm/base.tsv",
+      "tsv_sha256": "623ebe76d4ae0eb60763e3dad604efca9a9d24b1c81fef52dd9b5c701b8aa17a",
+      "wasm": {
+        "rhwp.js": "5f2a7903c43a3ceff7687387b41759ca30af1ffc49e1137fc6773a243eb19ad9",
+        "rhwp_bg.wasm": "038b8c641ae1339d1a98352f844529353122cd685fe1fd00d96356fbaf22b605"
+      }
+    },
+    {
+      "case": "south",
+      "backend": "wasm",
+      "side": "candidate",
+      "pages": 3,
+      "source": "32569df86cacdf063d87f96ec8128188109b907c",
+      "input_sha256": "fe17fd32070ef14695a126f7dcc1db24239b400d985befcc1485e49bd29d3619",
+      "reference_pdf_sha256": "bd881e18f5b158759413eb93af91463499355c6c1bffb57b1b3809a1e36cdbea",
+      "dpi": 96,
+      "compat": "2022",
+      "binary": "2c93b7212fcdd1090334826062ed61fc520f102e83e9addaa2f212da63e12fae",
+      "font_environment": null,
+      "fonts": [
+        {
+          "name": "HMKMG.otf",
+          "sha256": "c6aa2c74e35f13867fc88a35f0812a7972cb2bd90c9bf1d7bdd917a145838455"
+        },
+        {
+          "name": "HMEPO.otf",
+          "sha256": "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9"
+        },
+        {
+          "name": "ENJGT-small.otf",
+          "sha256": "25dc3c5c9fd7e414ba9791a578845315916e13bf8e09ccf76e0101c6bab04659"
+        },
+        {
+          "name": "ENMJ-small.otf",
+          "sha256": "ec4de33ea3ed69abb15ff19a27371e852f7829aa7b4265af90696b7eb0ddd65f"
+        },
+        {
+          "name": "ENSMJ-small.otf",
+          "sha256": "f09e4fd50d3027bccfce855c7ac279757402077d56ae0ef574e12d64e7d8aa2d"
+        },
+        {
+          "name": "H2GTRM.TTF",
+          "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+        },
+        {
+          "name": "H2HDRM-variant-2.TTF",
+          "sha256": "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831"
+        },
+        {
+          "name": "H2MJRE.TTF",
+          "sha256": "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002"
+        },
+        {
+          "name": "HBATANG.TTF",
+          "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+        },
+        {
+          "name": "HDOTUM.TTF",
+          "sha256": "63738010103c4b6b33c3b67ae07668f0ec215948804b5a130354c6076cc8e3d0"
+        },
+        {
+          "name": "HMEHL.otf",
+          "sha256": "934139053f6630c2b71261e3be931a62f188dd440e3988611cf9be3f7a74d8c6"
+        },
+        {
+          "name": "HYGPRM_MAC.TTF",
+          "sha256": "29ed78060ed63c47be29862b2fbb86ceb30321aa915d4b446261b4512f0221a4"
+        },
+        {
+          "name": "malgun.ttf",
+          "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+        },
+        {
+          "name": "SPMJ-small.otf",
+          "sha256": "16dbe01c8c2f4c171c9f4bb9ebf3cef16f0a96a634774d44832ad47a05fcc834"
+        },
+        {
+          "name": "SPSMJ-small.otf",
+          "sha256": "a637fd85a142991eb28c173af224bc49a4522b0a61cece72d6236c3fb57da497"
+        },
+        {
+          "name": "TETGREN.otf",
+          "sha256": "a14db9e4419ff604dd48deed0a72414834424e71523f9f144071d2864903846c"
+        },
+        {
+          "name": "TETGTEN.otf",
+          "sha256": "0ab5aa81522ffc98b8fac1b3b25da5cb9bef63877660e3ec463c5e129d723eed"
+        },
+        {
+          "name": "batang.TTC",
+          "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+        },
+        {
+          "name": "gulim.ttc",
+          "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+        },
+        {
+          "name": "pala.ttf",
+          "sha256": "e47d594e2e2bc31b28f87b6f66483d32f925843ceb002f919c7a403aca48813d"
+        },
+        {
+          "name": "Gulim.ttf",
+          "sha256": "6ff0f49540efc2a6fd980d95e3d930635635b082dd1c10d31fe81b7971d7fdab"
+        },
+        {
+          "name": "HMKMM_MAC.TTF",
+          "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+        }
+      ],
+      "tsv": "10366/south/wasm/candidate.tsv",
+      "tsv_sha256": "623ebe76d4ae0eb60763e3dad604efca9a9d24b1c81fef52dd9b5c701b8aa17a",
+      "wasm": {
+        "rhwp.js": "5f2a7903c43a3ceff7687387b41759ca30af1ffc49e1137fc6773a243eb19ad9",
+        "rhwp_bg.wasm": "73766e7a1f952a5c16a1559b7bb97543284a87246a232731608ad9aeda9b9b55"
+      }
+    },
+    {
+      "case": "west",
+      "backend": "wasm",
+      "side": "base",
+      "pages": 6,
+      "source": "781ba14247e8e0a54d9961d6d716b13ff412e651",
+      "input_sha256": "e859afffa7e40162d044563c325ab198da364c7e2ae8ff42f72bb4b627305910",
+      "reference_pdf_sha256": "2309d7eb854a5e4451d4065771ad88f32aeb50cf64a929e7c5acbb07315f5b7e",
+      "dpi": 96,
+      "compat": "2022",
+      "binary": "40e5752a73f97c49becf286357f9dc95cf92924dd2bb20ab711f2195b04d0916",
+      "font_environment": null,
+      "fonts": [
+        {
+          "name": "HMKMG.otf",
+          "sha256": "c6aa2c74e35f13867fc88a35f0812a7972cb2bd90c9bf1d7bdd917a145838455"
+        },
+        {
+          "name": "HMEPO.otf",
+          "sha256": "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9"
+        },
+        {
+          "name": "ENJGT-small.otf",
+          "sha256": "25dc3c5c9fd7e414ba9791a578845315916e13bf8e09ccf76e0101c6bab04659"
+        },
+        {
+          "name": "ENMJ-small.otf",
+          "sha256": "ec4de33ea3ed69abb15ff19a27371e852f7829aa7b4265af90696b7eb0ddd65f"
+        },
+        {
+          "name": "ENSMJ-small.otf",
+          "sha256": "f09e4fd50d3027bccfce855c7ac279757402077d56ae0ef574e12d64e7d8aa2d"
+        },
+        {
+          "name": "H2GTRM.TTF",
+          "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+        },
+        {
+          "name": "H2HDRM-variant-2.TTF",
+          "sha256": "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831"
+        },
+        {
+          "name": "H2MJRE.TTF",
+          "sha256": "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002"
+        },
+        {
+          "name": "HBATANG.TTF",
+          "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+        },
+        {
+          "name": "HDOTUM.TTF",
+          "sha256": "63738010103c4b6b33c3b67ae07668f0ec215948804b5a130354c6076cc8e3d0"
+        },
+        {
+          "name": "HMEHL.otf",
+          "sha256": "934139053f6630c2b71261e3be931a62f188dd440e3988611cf9be3f7a74d8c6"
+        },
+        {
+          "name": "HYGPRM_MAC.TTF",
+          "sha256": "29ed78060ed63c47be29862b2fbb86ceb30321aa915d4b446261b4512f0221a4"
+        },
+        {
+          "name": "malgun.ttf",
+          "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+        },
+        {
+          "name": "SPMJ-small.otf",
+          "sha256": "16dbe01c8c2f4c171c9f4bb9ebf3cef16f0a96a634774d44832ad47a05fcc834"
+        },
+        {
+          "name": "SPSMJ-small.otf",
+          "sha256": "a637fd85a142991eb28c173af224bc49a4522b0a61cece72d6236c3fb57da497"
+        },
+        {
+          "name": "TETGREN.otf",
+          "sha256": "a14db9e4419ff604dd48deed0a72414834424e71523f9f144071d2864903846c"
+        },
+        {
+          "name": "TETGTEN.otf",
+          "sha256": "0ab5aa81522ffc98b8fac1b3b25da5cb9bef63877660e3ec463c5e129d723eed"
+        },
+        {
+          "name": "batang.TTC",
+          "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+        },
+        {
+          "name": "gulim.ttc",
+          "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+        },
+        {
+          "name": "pala.ttf",
+          "sha256": "e47d594e2e2bc31b28f87b6f66483d32f925843ceb002f919c7a403aca48813d"
+        },
+        {
+          "name": "Gulim.ttf",
+          "sha256": "6ff0f49540efc2a6fd980d95e3d930635635b082dd1c10d31fe81b7971d7fdab"
+        },
+        {
+          "name": "HMKMM_MAC.TTF",
+          "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+        }
+      ],
+      "tsv": "10366/west/wasm/base.tsv",
+      "tsv_sha256": "63ed4de9ef117dc966e13df849f66e50054cde953ec3e8feb58dff3c26b7fc1d",
+      "wasm": {
+        "rhwp.js": "5f2a7903c43a3ceff7687387b41759ca30af1ffc49e1137fc6773a243eb19ad9",
+        "rhwp_bg.wasm": "038b8c641ae1339d1a98352f844529353122cd685fe1fd00d96356fbaf22b605"
+      }
+    },
+    {
+      "case": "west",
+      "backend": "wasm",
+      "side": "candidate",
+      "pages": 6,
+      "source": "32569df86cacdf063d87f96ec8128188109b907c",
+      "input_sha256": "e859afffa7e40162d044563c325ab198da364c7e2ae8ff42f72bb4b627305910",
+      "reference_pdf_sha256": "2309d7eb854a5e4451d4065771ad88f32aeb50cf64a929e7c5acbb07315f5b7e",
+      "dpi": 96,
+      "compat": "2022",
+      "binary": "2c93b7212fcdd1090334826062ed61fc520f102e83e9addaa2f212da63e12fae",
+      "font_environment": null,
+      "fonts": [
+        {
+          "name": "HMKMG.otf",
+          "sha256": "c6aa2c74e35f13867fc88a35f0812a7972cb2bd90c9bf1d7bdd917a145838455"
+        },
+        {
+          "name": "HMEPO.otf",
+          "sha256": "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9"
+        },
+        {
+          "name": "ENJGT-small.otf",
+          "sha256": "25dc3c5c9fd7e414ba9791a578845315916e13bf8e09ccf76e0101c6bab04659"
+        },
+        {
+          "name": "ENMJ-small.otf",
+          "sha256": "ec4de33ea3ed69abb15ff19a27371e852f7829aa7b4265af90696b7eb0ddd65f"
+        },
+        {
+          "name": "ENSMJ-small.otf",
+          "sha256": "f09e4fd50d3027bccfce855c7ac279757402077d56ae0ef574e12d64e7d8aa2d"
+        },
+        {
+          "name": "H2GTRM.TTF",
+          "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+        },
+        {
+          "name": "H2HDRM-variant-2.TTF",
+          "sha256": "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831"
+        },
+        {
+          "name": "H2MJRE.TTF",
+          "sha256": "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002"
+        },
+        {
+          "name": "HBATANG.TTF",
+          "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+        },
+        {
+          "name": "HDOTUM.TTF",
+          "sha256": "63738010103c4b6b33c3b67ae07668f0ec215948804b5a130354c6076cc8e3d0"
+        },
+        {
+          "name": "HMEHL.otf",
+          "sha256": "934139053f6630c2b71261e3be931a62f188dd440e3988611cf9be3f7a74d8c6"
+        },
+        {
+          "name": "HYGPRM_MAC.TTF",
+          "sha256": "29ed78060ed63c47be29862b2fbb86ceb30321aa915d4b446261b4512f0221a4"
+        },
+        {
+          "name": "malgun.ttf",
+          "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+        },
+        {
+          "name": "SPMJ-small.otf",
+          "sha256": "16dbe01c8c2f4c171c9f4bb9ebf3cef16f0a96a634774d44832ad47a05fcc834"
+        },
+        {
+          "name": "SPSMJ-small.otf",
+          "sha256": "a637fd85a142991eb28c173af224bc49a4522b0a61cece72d6236c3fb57da497"
+        },
+        {
+          "name": "TETGREN.otf",
+          "sha256": "a14db9e4419ff604dd48deed0a72414834424e71523f9f144071d2864903846c"
+        },
+        {
+          "name": "TETGTEN.otf",
+          "sha256": "0ab5aa81522ffc98b8fac1b3b25da5cb9bef63877660e3ec463c5e129d723eed"
+        },
+        {
+          "name": "batang.TTC",
+          "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+        },
+        {
+          "name": "gulim.ttc",
+          "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+        },
+        {
+          "name": "pala.ttf",
+          "sha256": "e47d594e2e2bc31b28f87b6f66483d32f925843ceb002f919c7a403aca48813d"
+        },
+        {
+          "name": "Gulim.ttf",
+          "sha256": "6ff0f49540efc2a6fd980d95e3d930635635b082dd1c10d31fe81b7971d7fdab"
+        },
+        {
+          "name": "HMKMM_MAC.TTF",
+          "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+        }
+      ],
+      "tsv": "10366/west/wasm/candidate.tsv",
+      "tsv_sha256": "63ed4de9ef117dc966e13df849f66e50054cde953ec3e8feb58dff3c26b7fc1d",
+      "wasm": {
+        "rhwp.js": "5f2a7903c43a3ceff7687387b41759ca30af1ffc49e1137fc6773a243eb19ad9",
+        "rhwp_bg.wasm": "73766e7a1f952a5c16a1559b7bb97543284a87246a232731608ad9aeda9b9b55"
+      }
+    },
+    {
+      "case": "split",
+      "backend": "wasm",
+      "side": "base",
+      "pages": 2,
+      "source": "781ba14247e8e0a54d9961d6d716b13ff412e651",
+      "input_sha256": "457aed6e1be72ceac08f87f8b362bb146a3900d500e2bf7eb0742bff23445e22",
+      "reference_pdf_sha256": "94341a3cc6f7632a23a9f858182bfe5f820018d7b8f40c7474dc48f0e45d150b",
+      "dpi": 96,
+      "compat": "2022",
+      "binary": "40e5752a73f97c49becf286357f9dc95cf92924dd2bb20ab711f2195b04d0916",
+      "font_environment": null,
+      "fonts": [
+        {
+          "name": "gulim.ttc",
+          "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+        },
+        {
+          "name": "batang.TTC",
+          "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+        },
+        {
+          "name": "H2MJSM.TTF",
+          "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc"
+        },
+        {
+          "name": "H2GTRE.TTF",
+          "sha256": "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171"
+        },
+        {
+          "name": "H2GTRM.TTF",
+          "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+        },
+        {
+          "name": "H2MJRE.TTF",
+          "sha256": "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002"
+        },
+        {
+          "name": "HANBatang.ttf",
+          "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+        },
+        {
+          "name": "H2HDRM.TTF",
+          "sha256": "a3f57b4cb4292977479c1511b52997daadaf04c37f180ff05ab152c4d12ccaf5"
+        },
+        {
+          "name": "HMKMG.otf",
+          "sha256": "c6aa2c74e35f13867fc88a35f0812a7972cb2bd90c9bf1d7bdd917a145838455"
+        },
+        {
+          "name": "HMFMMUEX.TTC",
+          "sha256": "be52401ea71e34d7c52bffacf25f95e3cc0bfdadc8a2a1f377d458f22484f7b7"
+        },
+        {
+          "name": "HBATANG.TTF",
+          "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+        },
+        {
+          "name": "HGSMJ.otf",
+          "sha256": "15c7548e28a7f572397045167197a81d4a31724b4e19761f86683e0d64d717db"
+        },
+        {
+          "name": "SPJGT.otf",
+          "sha256": "d3ca0cd148c7191669cb599cb4bb5602261810750114d5d1dd7b5a44b2745f2c"
+        },
+        {
+          "name": "HGGGT.otf",
+          "sha256": "7ddf9d71ea24e29e7f24e6b9dcf232364a527719e85b03038701128170f1a9ac"
+        },
+        {
+          "name": "HMEPO.otf",
+          "sha256": "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9"
+        },
+        {
+          "name": "HMEHL.otf",
+          "sha256": "934139053f6630c2b71261e3be931a62f188dd440e3988611cf9be3f7a74d8c6"
+        },
+        {
+          "name": "TESMJHG.otf",
+          "sha256": "5b0ed794395cc3404ddf9b362d9297420df831f70e20dde6db92469cec4ddcdf"
+        },
+        {
+          "name": "TESEMHG.otf",
+          "sha256": "332672e2ce7dcf8bf6d154e6511aef3c529521fddc854b769a4f157054af4416"
+        }
+      ],
+      "tsv": "10238/split/wasm/base.tsv",
+      "tsv_sha256": "7f9f39399e8a4e512858253b2da799f8232509c96fe1b213994877715c4a89e7",
+      "wasm": {
+        "rhwp.js": "5f2a7903c43a3ceff7687387b41759ca30af1ffc49e1137fc6773a243eb19ad9",
+        "rhwp_bg.wasm": "038b8c641ae1339d1a98352f844529353122cd685fe1fd00d96356fbaf22b605"
+      }
+    },
+    {
+      "case": "split",
+      "backend": "wasm",
+      "side": "candidate",
+      "pages": 2,
+      "source": "32569df86cacdf063d87f96ec8128188109b907c",
+      "input_sha256": "457aed6e1be72ceac08f87f8b362bb146a3900d500e2bf7eb0742bff23445e22",
+      "reference_pdf_sha256": "94341a3cc6f7632a23a9f858182bfe5f820018d7b8f40c7474dc48f0e45d150b",
+      "dpi": 96,
+      "compat": "2022",
+      "binary": "2c93b7212fcdd1090334826062ed61fc520f102e83e9addaa2f212da63e12fae",
+      "font_environment": null,
+      "fonts": [
+        {
+          "name": "gulim.ttc",
+          "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+        },
+        {
+          "name": "batang.TTC",
+          "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+        },
+        {
+          "name": "H2MJSM.TTF",
+          "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc"
+        },
+        {
+          "name": "H2GTRE.TTF",
+          "sha256": "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171"
+        },
+        {
+          "name": "H2GTRM.TTF",
+          "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+        },
+        {
+          "name": "H2MJRE.TTF",
+          "sha256": "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002"
+        },
+        {
+          "name": "HANBatang.ttf",
+          "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+        },
+        {
+          "name": "H2HDRM.TTF",
+          "sha256": "a3f57b4cb4292977479c1511b52997daadaf04c37f180ff05ab152c4d12ccaf5"
+        },
+        {
+          "name": "HMKMG.otf",
+          "sha256": "c6aa2c74e35f13867fc88a35f0812a7972cb2bd90c9bf1d7bdd917a145838455"
+        },
+        {
+          "name": "HMFMMUEX.TTC",
+          "sha256": "be52401ea71e34d7c52bffacf25f95e3cc0bfdadc8a2a1f377d458f22484f7b7"
+        },
+        {
+          "name": "HBATANG.TTF",
+          "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+        },
+        {
+          "name": "HGSMJ.otf",
+          "sha256": "15c7548e28a7f572397045167197a81d4a31724b4e19761f86683e0d64d717db"
+        },
+        {
+          "name": "SPJGT.otf",
+          "sha256": "d3ca0cd148c7191669cb599cb4bb5602261810750114d5d1dd7b5a44b2745f2c"
+        },
+        {
+          "name": "HGGGT.otf",
+          "sha256": "7ddf9d71ea24e29e7f24e6b9dcf232364a527719e85b03038701128170f1a9ac"
+        },
+        {
+          "name": "HMEPO.otf",
+          "sha256": "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9"
+        },
+        {
+          "name": "HMEHL.otf",
+          "sha256": "934139053f6630c2b71261e3be931a62f188dd440e3988611cf9be3f7a74d8c6"
+        },
+        {
+          "name": "TESMJHG.otf",
+          "sha256": "5b0ed794395cc3404ddf9b362d9297420df831f70e20dde6db92469cec4ddcdf"
+        },
+        {
+          "name": "TESEMHG.otf",
+          "sha256": "332672e2ce7dcf8bf6d154e6511aef3c529521fddc854b769a4f157054af4416"
+        }
+      ],
+      "tsv": "10238/split/wasm/candidate.tsv",
+      "tsv_sha256": "7f9f39399e8a4e512858253b2da799f8232509c96fe1b213994877715c4a89e7",
+      "wasm": {
+        "rhwp.js": "5f2a7903c43a3ceff7687387b41759ca30af1ffc49e1137fc6773a243eb19ad9",
+        "rhwp_bg.wasm": "73766e7a1f952a5c16a1559b7bb97543284a87246a232731608ad9aeda9b9b55"
+      }
+    },
+    {
+      "case": "logo",
+      "backend": "wasm",
+      "side": "base",
+      "pages": 1,
+      "source": "781ba14247e8e0a54d9961d6d716b13ff412e651",
+      "input_sha256": "f022dd352e0d7807eb565256a095f40e2d6860454c8706e18a30b30476f45d7c",
+      "reference_pdf_sha256": "4c4d7216ae16a86b5fbf443db24b8ea7c90ec513e6f02fc5b196e34636c328a9",
+      "dpi": 96,
+      "compat": "2022",
+      "binary": "40e5752a73f97c49becf286357f9dc95cf92924dd2bb20ab711f2195b04d0916",
+      "font_environment": null,
+      "fonts": [
+        {
+          "name": "gulim.ttc",
+          "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+        },
+        {
+          "name": "batang.TTC",
+          "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+        },
+        {
+          "name": "H2MJSM.TTF",
+          "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc"
+        },
+        {
+          "name": "H2GTRE.TTF",
+          "sha256": "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171"
+        },
+        {
+          "name": "H2GTRM.TTF",
+          "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+        },
+        {
+          "name": "H2MJRE.TTF",
+          "sha256": "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002"
+        },
+        {
+          "name": "HANBatang.ttf",
+          "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+        },
+        {
+          "name": "H2HDRM.TTF",
+          "sha256": "a3f57b4cb4292977479c1511b52997daadaf04c37f180ff05ab152c4d12ccaf5"
+        },
+        {
+          "name": "HMKMG.otf",
+          "sha256": "c6aa2c74e35f13867fc88a35f0812a7972cb2bd90c9bf1d7bdd917a145838455"
+        },
+        {
+          "name": "HMFMMUEX.TTC",
+          "sha256": "be52401ea71e34d7c52bffacf25f95e3cc0bfdadc8a2a1f377d458f22484f7b7"
+        },
+        {
+          "name": "HBATANG.TTF",
+          "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+        },
+        {
+          "name": "HGSMJ.otf",
+          "sha256": "15c7548e28a7f572397045167197a81d4a31724b4e19761f86683e0d64d717db"
+        },
+        {
+          "name": "SPJGT.otf",
+          "sha256": "d3ca0cd148c7191669cb599cb4bb5602261810750114d5d1dd7b5a44b2745f2c"
+        },
+        {
+          "name": "HGGGT.otf",
+          "sha256": "7ddf9d71ea24e29e7f24e6b9dcf232364a527719e85b03038701128170f1a9ac"
+        },
+        {
+          "name": "HMEPO.otf",
+          "sha256": "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9"
+        },
+        {
+          "name": "HMEHL.otf",
+          "sha256": "934139053f6630c2b71261e3be931a62f188dd440e3988611cf9be3f7a74d8c6"
+        },
+        {
+          "name": "TESMJHG.otf",
+          "sha256": "5b0ed794395cc3404ddf9b362d9297420df831f70e20dde6db92469cec4ddcdf"
+        },
+        {
+          "name": "TESEMHG.otf",
+          "sha256": "332672e2ce7dcf8bf6d154e6511aef3c529521fddc854b769a4f157054af4416"
+        }
+      ],
+      "tsv": "10238/logo/wasm/base.tsv",
+      "tsv_sha256": "2d48297a42b36fed0ba4b383489fc651cef6670590f3d8650c114599d6021d71",
+      "wasm": {
+        "rhwp.js": "5f2a7903c43a3ceff7687387b41759ca30af1ffc49e1137fc6773a243eb19ad9",
+        "rhwp_bg.wasm": "038b8c641ae1339d1a98352f844529353122cd685fe1fd00d96356fbaf22b605"
+      }
+    },
+    {
+      "case": "logo",
+      "backend": "wasm",
+      "side": "candidate",
+      "pages": 1,
+      "source": "32569df86cacdf063d87f96ec8128188109b907c",
+      "input_sha256": "f022dd352e0d7807eb565256a095f40e2d6860454c8706e18a30b30476f45d7c",
+      "reference_pdf_sha256": "4c4d7216ae16a86b5fbf443db24b8ea7c90ec513e6f02fc5b196e34636c328a9",
+      "dpi": 96,
+      "compat": "2022",
+      "binary": "2c93b7212fcdd1090334826062ed61fc520f102e83e9addaa2f212da63e12fae",
+      "font_environment": null,
+      "fonts": [
+        {
+          "name": "gulim.ttc",
+          "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+        },
+        {
+          "name": "batang.TTC",
+          "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+        },
+        {
+          "name": "H2MJSM.TTF",
+          "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc"
+        },
+        {
+          "name": "H2GTRE.TTF",
+          "sha256": "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171"
+        },
+        {
+          "name": "H2GTRM.TTF",
+          "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+        },
+        {
+          "name": "H2MJRE.TTF",
+          "sha256": "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002"
+        },
+        {
+          "name": "HANBatang.ttf",
+          "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+        },
+        {
+          "name": "H2HDRM.TTF",
+          "sha256": "a3f57b4cb4292977479c1511b52997daadaf04c37f180ff05ab152c4d12ccaf5"
+        },
+        {
+          "name": "HMKMG.otf",
+          "sha256": "c6aa2c74e35f13867fc88a35f0812a7972cb2bd90c9bf1d7bdd917a145838455"
+        },
+        {
+          "name": "HMFMMUEX.TTC",
+          "sha256": "be52401ea71e34d7c52bffacf25f95e3cc0bfdadc8a2a1f377d458f22484f7b7"
+        },
+        {
+          "name": "HBATANG.TTF",
+          "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+        },
+        {
+          "name": "HGSMJ.otf",
+          "sha256": "15c7548e28a7f572397045167197a81d4a31724b4e19761f86683e0d64d717db"
+        },
+        {
+          "name": "SPJGT.otf",
+          "sha256": "d3ca0cd148c7191669cb599cb4bb5602261810750114d5d1dd7b5a44b2745f2c"
+        },
+        {
+          "name": "HGGGT.otf",
+          "sha256": "7ddf9d71ea24e29e7f24e6b9dcf232364a527719e85b03038701128170f1a9ac"
+        },
+        {
+          "name": "HMEPO.otf",
+          "sha256": "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9"
+        },
+        {
+          "name": "HMEHL.otf",
+          "sha256": "934139053f6630c2b71261e3be931a62f188dd440e3988611cf9be3f7a74d8c6"
+        },
+        {
+          "name": "TESMJHG.otf",
+          "sha256": "5b0ed794395cc3404ddf9b362d9297420df831f70e20dde6db92469cec4ddcdf"
+        },
+        {
+          "name": "TESEMHG.otf",
+          "sha256": "332672e2ce7dcf8bf6d154e6511aef3c529521fddc854b769a4f157054af4416"
+        }
+      ],
+      "tsv": "10238/logo/wasm/candidate.tsv",
+      "tsv_sha256": "2d48297a42b36fed0ba4b383489fc651cef6670590f3d8650c114599d6021d71",
+      "wasm": {
+        "rhwp.js": "5f2a7903c43a3ceff7687387b41759ca30af1ffc49e1137fc6773a243eb19ad9",
+        "rhwp_bg.wasm": "73766e7a1f952a5c16a1559b7bb97543284a87246a232731608ad9aeda9b9b55"
+      }
+    }
+  ],
+  "image_sha256": {
+    "10238/gne/native/raw-001.png": "4ffe5a0ead242f9a8bb3a8d09372e8094a735bf8c8a63617a3e9268e4e8ed2f2",
+    "10238/gne/native/print-001.png": "77dfd802d57baf76872b62b9408ec44d02b9f83884b4efd4c7a79595d68c7407",
+    "10238/gne/native/review-001.png": "45eceec8937d68a8d53cdb3df6617a7ec1c4c7df8b688ced9fa308d549609519",
+    "10238/gne/native/overlay-001.png": "e2f8d0c0e72b428818728e8e553e383b0e36281dd4ed908b3ca95f43169765e6",
+    "10366/kmcc/native/raw-001.png": "2d1aa5b4893a7a85e706d1c3817cd6e0dccdc110ebdcd943a171e7d935284e95",
+    "10366/kmcc/native/print-001.png": "6962645c7d9253989d1ed6c4e4d599a51fce3dbf358a0e976bf85d8a2c878db4",
+    "10366/kmcc/native/review-001.png": "bb30032688a6d88d0862d4fa8f0d7bc1a596858a3ef877f1ff16d831c4db8f67",
+    "10366/kmcc/native/overlay-001.png": "e7142d58e47e1c1d00816be4e9bf38245ba4b48fc1785cb934bfef46cd9f9a6f",
+    "10366/nifs/native/raw-001.png": "6ea9457dcc3bd581c09d6f5364b2ff41dc20cb6ff04001f8c41f36702ed5ec5a",
+    "10366/nifs/native/print-001.png": "960ae8b8524c6dd6fe3bef8742a792c0b14445b33975e440645b2e1208fe560f",
+    "10366/nifs/native/review-001.png": "772baf38b9229716fea0e5059ba592823b5d512846d51cdcc628565e6c7f4724",
+    "10366/nifs/native/overlay-001.png": "5fc383d41718045a522c3fa17a8b81fbaa01e368bdf7ae96091835ebdccf4780",
+    "10366/south/native/raw-001.png": "46309db46877a63d7205d109283045ed37d943d6b3e14d2b0436187d2f646b55",
+    "10366/south/native/print-001.png": "7098f88bdde51286b4553d304740337064cebe9bcd72ea669114f37860f478ff",
+    "10366/south/native/review-001.png": "aa40661054260d931e3dac9fa0d976234c6e5b9b3d5b2271ec81c7fb8000c7ce",
+    "10366/south/native/overlay-001.png": "6b83e0511672efad4999edb5a47eb56ec219b7104ec651b23f2a7090bd1ef4de",
+    "10366/west/native/raw-001.png": "548427bfef2d2e1f666cd7d85a414ab60aedfb4f49328d0bb6102fd59462593f",
+    "10366/west/native/print-001.png": "7abaeaedb30771c79a0b012c7fdb756696b07efdbfae67d24add5e34117b7c5e",
+    "10366/west/native/review-001.png": "bf3b874e96ffafa76567e52357213687937cb399a9c23e183bfc37769c39a2a6",
+    "10366/west/native/overlay-001.png": "f1683c4046968ff02b40cac9e5ca26d0f43e9de41c52e6b23a8eb96982d34067",
+    "10366/west/native/raw-002.png": "4772de33395e261b409350a61899752ecaafc842e82225e21aa7804d4f44816a",
+    "10366/west/native/print-002.png": "8cbe7da56b575106eebb81072e797a879339d1eb05b58b4458e3729b0d4d91af",
+    "10366/west/native/review-002.png": "1d9504dba9799fe4dd54c0398c892c06523ff6ae02ce5716177749e78428e380",
+    "10366/west/native/overlay-002.png": "4193629e5cc6eb75eeb569557ffa5d24f46f8b7f9250e4e4f263c7a1f6683b8b",
+    "10238/gne/wasm/raw-001.png": "27d485cfc004b6af20da84245c77e32e0a0a9a825b7c6041a12a45e7387138e5",
+    "10238/gne/wasm/print-001.png": "77dfd802d57baf76872b62b9408ec44d02b9f83884b4efd4c7a79595d68c7407",
+    "10238/gne/wasm/review-001.png": "774387171c6a8cf1eafaa48468cd237a82a204531fe766ee2dd3938dfa8a28d2",
+    "10238/gne/wasm/overlay-001.png": "8e37b2378c57f6ba7c4baba2dfa70c6dce212c124962d1c530ecad5e434df002",
+    "10366/kmcc/wasm/raw-001.png": "2db0e8e9f5a0d49f8463cde951a457e84abf12fd35cb9a72865fc4b7109eb263",
+    "10366/kmcc/wasm/print-001.png": "6962645c7d9253989d1ed6c4e4d599a51fce3dbf358a0e976bf85d8a2c878db4",
+    "10366/kmcc/wasm/review-001.png": "0440eb89ca74e4a2f91c26bef8f0fcd85ae92456cd355a917426c5e57f93f7a1",
+    "10366/kmcc/wasm/overlay-001.png": "d4246d53df255734b646dd7ccd6cca3ad933e89f2e8eb04466612c466242bd18",
+    "10366/nifs/wasm/raw-001.png": "fc8b44440f23344a323be4a11e1378d0999b2198ae8e87f2edcd4ece23f085ed",
+    "10366/nifs/wasm/print-001.png": "960ae8b8524c6dd6fe3bef8742a792c0b14445b33975e440645b2e1208fe560f",
+    "10366/nifs/wasm/review-001.png": "0d6126ac72ed63ed03d13ecd1408a09172b5c8cf8ce82f4b49ed9b388a14bda9",
+    "10366/nifs/wasm/overlay-001.png": "a53bddf862730a280dc2c4f91e071036f3721a5dec542a4f08a811e533e7d458",
+    "10366/south/wasm/raw-001.png": "8a604915d2d93bfce3494057a6491dcb3e992dd79898ee0d62660dd9f6d0c4e7",
+    "10366/south/wasm/print-001.png": "7098f88bdde51286b4553d304740337064cebe9bcd72ea669114f37860f478ff",
+    "10366/south/wasm/review-001.png": "c5dcbab0e332c62f91d6f0be06eeef9042705ee3e0889fc09179245c93ca261d",
+    "10366/south/wasm/overlay-001.png": "cb042e05889475781fd3056ddd6156b93a5d2ab7bb702bd9638256c3bb0dae01",
+    "10366/west/wasm/raw-001.png": "2c7ad5f3918f312604e8166a3c09191b3af8310aa572dd674e6ef2a00192779c",
+    "10366/west/wasm/print-001.png": "7abaeaedb30771c79a0b012c7fdb756696b07efdbfae67d24add5e34117b7c5e",
+    "10366/west/wasm/review-001.png": "6765075f5d8b736151a26f4632047b57cefb909dd8341134b7c9620f6ae16916",
+    "10366/west/wasm/overlay-001.png": "9fc210f9d9a82ec99a9d1d8ec73577532f2fdfe4b4bb92c31ea78dcae38676fd",
+    "10366/west/wasm/raw-002.png": "e512cc558d6bdab8ff41855f8c4066cbe3481be690d1587a8ac73310cb317c27",
+    "10366/west/wasm/print-002.png": "8cbe7da56b575106eebb81072e797a879339d1eb05b58b4458e3729b0d4d91af",
+    "10366/west/wasm/review-002.png": "15f7e1fa2d819c126a1b63bb5489853481d7b24079cd2b4f2dc7c666ac1f5f3a",
+    "10366/west/wasm/overlay-002.png": "52c99285b203c0f8bf1b782a52e386652f9af3c640b5476318ce916243994ee3"
+  }
+}

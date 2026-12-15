@@ -1,0 +1,50 @@
+{
+  "sessions": {
+    "base-denied": {
+      "documentPages": 7,
+      "wasmSha256": "038b8c641ae1339d1a98352f844529353122cd685fe1fd00d96356fbaf22b605",
+      "requestedBackend": "canvaskit",
+      "effectiveBackend": "canvas2d",
+      "fallbackReason": "canvaskitResourcePreparationFailed",
+      "selectionError": "CanvasKit font family가 준비되지 않았습니다: 한양견고딕, 한양신명조, 휴먼고딕, 휴먼모음T"
+    },
+    "base-granted": {
+      "documentPages": 7,
+      "wasmSha256": "038b8c641ae1339d1a98352f844529353122cd685fe1fd00d96356fbaf22b605",
+      "requestedBackend": "canvaskit",
+      "effectiveBackend": "canvaskit",
+      "fallbackReason": null,
+      "selectionError": null,
+      "page": 1,
+      "canvasPngSha256": "8d616ce7a6fbcf2f2b90216e5d38379dda6d44e9336591335cb2298309cbbd96"
+    },
+    "candidate-denied": {
+      "documentPages": 7,
+      "wasmSha256": "73766e7a1f952a5c16a1559b7bb97543284a87246a232731608ad9aeda9b9b55",
+      "requestedBackend": "canvaskit",
+      "effectiveBackend": "canvas2d",
+      "fallbackReason": "canvaskitResourcePreparationFailed",
+      "selectionError": "CanvasKit font family가 준비되지 않았습니다: 한양견고딕, 한양신명조, 휴먼고딕, 휴먼모음T"
+    },
+    "candidate-granted": {
+      "documentPages": 7,
+      "wasmSha256": "73766e7a1f952a5c16a1559b7bb97543284a87246a232731608ad9aeda9b9b55",
+      "requestedBackend": "canvaskit",
+      "effectiveBackend": "canvaskit",
+      "fallbackReason": null,
+      "selectionError": null,
+      "page": 1,
+      "canvasPngSha256": "ad7b5853038da2d0cb545fb477f1cdb0e5a6118d3b61abd3e83b22a1e95a0518"
+    }
+  },
+  "matchedPage": {
+    "page": 1,
+    "boundsPx": [
+      168,
+      826,
+      622,
+      828
+    ],
+    "changedPixels": 456
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "before": {
+    "source": "33d578c7e1c32877fc860d8bdda5ca597cd6c7f1",
+    "targetFootnoteStart": 5,
+    "actualFootnoteNumbers": [
+      1,
+      2
+    ],
+    "expectedFootnoteNumbers": [
+      5,
+      6
+    ],
+    "passed": 1,
+    "failed": 1
+  },
+  "after": {
+    "source": "b74f97bcbb43ffd2effc203aa1aa0fb465187114",
+    "passed": 2,
+    "failed": 0,
+    "targetFootnoteStarts": [
+      1,
+      5
+    ],
+    "inputFormats": [
+      "HWP",
+      "HWPX"
+    ],
+    "savedFormats": [
+      "HWP",
+      "HWPX"
+    ],
+    "resavedFormats": [
+      "HWP",
+      "HWPX"
+    ],
+    "assertions": [
+      "footnote numbers",
+      "footnote text",
+      "endnote number"
+    ]
+  },
+  "command": "node scripts/run-rust-test.mjs --cargo-test paragraph_block_import_notes -- --profile release-test",
+  "fontCondition": "macOS minimal installed fonts"
+}

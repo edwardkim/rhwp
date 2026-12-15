@@ -1,0 +1,513 @@
+{
+  "candidateSha": "b74f97bcbb43ffd2effc203aa1aa0fb465187114",
+  "rustGates": [
+    {
+      "gate": "prepare",
+      "exitCode": 0,
+      "completedAt": "2026-12-15T22:08:25+0900"
+    },
+    {
+      "gate": "rustfmt",
+      "exitCode": 0,
+      "completedAt": "2026-12-15T22:09:00+0900"
+    },
+    {
+      "gate": "rust-clippy",
+      "exitCode": 0,
+      "completedAt": "2026-12-15T22:10:08+0900"
+    },
+    {
+      "gate": "wasm-clippy",
+      "exitCode": 0,
+      "completedAt": "2026-12-15T22:10:49+0900"
+    },
+    {
+      "gate": "workspace",
+      "exitCode": 0,
+      "completedAt": "2026-12-15T22:11:43+0900"
+    },
+    {
+      "gate": "workspace-clippy",
+      "exitCode": 0,
+      "completedAt": "2026-12-15T22:13:02+0900"
+    },
+    {
+      "gate": "suite-policy",
+      "exitCode": 0,
+      "completedAt": "2026-12-15T22:13:04+0900"
+    },
+    {
+      "gate": "unit-tier-policy",
+      "exitCode": 0,
+      "completedAt": "2026-12-15T22:13:27+0900"
+    },
+    {
+      "gate": "font-isolation",
+      "exitCode": 0,
+      "completedAt": "2026-12-15T22:17:23+0900"
+    },
+    {
+      "gate": "focused-nextest",
+      "exitCode": 0,
+      "completedAt": "2026-12-15T22:25:26+0900"
+    },
+    {
+      "gate": "new-sample-security",
+      "exitCode": 0,
+      "completedAt": "2026-12-15T22:25:30+0900"
+    },
+    {
+      "gate": "unit-replay-image",
+      "exitCode": 0,
+      "completedAt": "2026-12-15T22:25:31+0900"
+    },
+    {
+      "gate": "unit-image-handoff",
+      "exitCode": 0,
+      "completedAt": "2026-12-15T22:25:31+0900"
+    },
+    {
+      "gate": "full-nextest",
+      "exitCode": 0,
+      "completedAt": "2026-12-15T22:32:57+0900"
+    },
+    {
+      "gate": "skia-lib",
+      "exitCode": 0,
+      "completedAt": "2026-12-15T22:38:13+0900"
+    },
+    {
+      "gate": "skia-cli_exit_codes_native",
+      "exitCode": 0,
+      "completedAt": "2026-12-15T22:41:49+0900"
+    },
+    {
+      "gate": "skia-issue_1144_native",
+      "exitCode": 0,
+      "completedAt": "2026-12-15T22:41:53+0900"
+    },
+    {
+      "gate": "skia-issue_2225_missing_picture_placeholder",
+      "exitCode": 0,
+      "completedAt": "2026-12-15T22:42:06+0900"
+    },
+    {
+      "gate": "skia-render_p37_direct_pdf_export",
+      "exitCode": 0,
+      "completedAt": "2026-12-15T22:42:19+0900"
+    },
+    {
+      "gate": "skia-issue_7950_pdf_paint",
+      "exitCode": 0,
+      "completedAt": "2026-12-15T22:42:36+0900"
+    },
+    {
+      "gate": "skia-issue_2083_hide_fill_page_background",
+      "exitCode": 0,
+      "completedAt": "2026-12-15T22:42:48+0900"
+    },
+    {
+      "gate": "skia-issue_2292_chart_png_clip",
+      "exitCode": 0,
+      "completedAt": "2026-12-15T22:43:01+0900"
+    },
+    {
+      "gate": "skia-issue_2293_chart_png_text",
+      "exitCode": 0,
+      "completedAt": "2026-12-15T22:43:14+0900"
+    },
+    {
+      "gate": "skia-issue_7820_sixel_contract",
+      "exitCode": 0,
+      "completedAt": "2026-12-15T22:43:26+0900"
+    },
+    {
+      "gate": "skia-issue_8150_kitty_contract",
+      "exitCode": 0,
+      "completedAt": "2026-12-15T22:43:40+0900"
+    },
+    {
+      "gate": "skia-issue_4961_font_decision_trace",
+      "exitCode": 0,
+      "completedAt": "2026-12-15T22:43:42+0900"
+    },
+    {
+      "gate": "skia-issue_7902_original_frame_and_content",
+      "exitCode": 0,
+      "completedAt": "2026-12-15T22:44:01+0900"
+    },
+    {
+      "gate": "skia-issue_8160_hwp2022_paragraph_relations",
+      "exitCode": 0,
+      "completedAt": "2026-12-15T22:44:03+0900"
+    },
+    {
+      "gate": "skia-native_fractional_glyph_origin",
+      "exitCode": 0,
+      "completedAt": "2026-12-15T22:44:15+0900"
+    },
+    {
+      "gate": "skia-skia_native_glyph_replay",
+      "exitCode": 0,
+      "completedAt": "2026-12-15T22:44:28+0900"
+    },
+    {
+      "gate": "skia-issue_8153_opaque_mixed_axis_image_sampling",
+      "exitCode": 0,
+      "completedAt": "2026-12-15T22:44:41+0900"
+    },
+    {
+      "gate": "skia-issue_8153_print_glyph_geometry",
+      "exitCode": 0,
+      "completedAt": "2026-12-15T22:44:43+0900"
+    },
+    {
+      "gate": "skia-issue_8153_symbol_fallback",
+      "exitCode": 0,
+      "completedAt": "2026-12-15T22:44:44+0900"
+    },
+    {
+      "gate": "skia-issue_536_native_region_cache",
+      "exitCode": 0,
+      "completedAt": "2026-12-15T22:44:46+0900"
+    },
+    {
+      "gate": "skia-skia_region_plan",
+      "exitCode": 0,
+      "completedAt": "2026-12-15T22:45:01+0900"
+    },
+    {
+      "gate": "skia-skia_host_surface",
+      "exitCode": 0,
+      "completedAt": "2026-12-15T22:45:14+0900"
+    },
+    {
+      "gate": "skia-issue_10262_bounded_cache",
+      "exitCode": 0,
+      "completedAt": "2026-12-15T22:45:16+0900"
+    },
+    {
+      "gate": "skia-issue_10262_replay_index",
+      "exitCode": 0,
+      "completedAt": "2026-12-15T22:45:17+0900"
+    },
+    {
+      "gate": "skia-issue_536_native_fonts",
+      "exitCode": 0,
+      "completedAt": "2026-12-15T22:45:32+0900"
+    },
+    {
+      "gate": "skia-issue_10202_tac_picture_underline",
+      "exitCode": 0,
+      "completedAt": "2026-12-15T22:45:46+0900"
+    },
+    {
+      "gate": "skia-issue_10231_work_counters",
+      "exitCode": 0,
+      "completedAt": "2026-12-15T22:45:48+0900"
+    },
+    {
+      "gate": "focused-notes",
+      "exitCode": 0,
+      "completedAt": "2026-12-15T22:45:49+0900"
+    },
+    {
+      "gate": "native-ffi",
+      "exitCode": 0,
+      "completedAt": "2026-12-15T22:48:48+0900"
+    }
+  ],
+  "releaseTest": {
+    "elapsedSeconds": 444.326,
+    "passed": 15236,
+    "failed": 0,
+    "skipped": 46
+  },
+  "nativeSkia": {
+    "targets": [
+      {
+        "target": "lib",
+        "passed": 4036
+      },
+      {
+        "target": "cli_exit_codes_native",
+        "passed": 3
+      },
+      {
+        "target": "issue_1144_native",
+        "passed": 1
+      },
+      {
+        "target": "issue_2225_missing_picture_placeholder",
+        "passed": 2
+      },
+      {
+        "target": "render_p37_direct_pdf_export",
+        "passed": 51
+      },
+      {
+        "target": "issue_7950_pdf_paint",
+        "passed": 4
+      },
+      {
+        "target": "issue_2083_hide_fill_page_background",
+        "passed": 1
+      },
+      {
+        "target": "issue_2292_chart_png_clip",
+        "passed": 1
+      },
+      {
+        "target": "issue_2293_chart_png_text",
+        "passed": 2
+      },
+      {
+        "target": "issue_7820_sixel_contract",
+        "passed": 7
+      },
+      {
+        "target": "issue_8150_kitty_contract",
+        "passed": 8
+      },
+      {
+        "target": "issue_4961_font_decision_trace",
+        "passed": 12
+      },
+      {
+        "target": "issue_7902_original_frame_and_content",
+        "passed": 7
+      },
+      {
+        "target": "issue_8160_hwp2022_paragraph_relations",
+        "passed": 4
+      },
+      {
+        "target": "native_fractional_glyph_origin",
+        "passed": 7
+      },
+      {
+        "target": "skia_native_glyph_replay",
+        "passed": 26
+      },
+      {
+        "target": "issue_8153_opaque_mixed_axis_image_sampling",
+        "passed": 2
+      },
+      {
+        "target": "issue_8153_print_glyph_geometry",
+        "passed": 9
+      },
+      {
+        "target": "issue_8153_symbol_fallback",
+        "passed": 2
+      },
+      {
+        "target": "issue_536_native_region_cache",
+        "passed": 47
+      },
+      {
+        "target": "skia_region_plan",
+        "passed": 10
+      },
+      {
+        "target": "skia_host_surface",
+        "passed": 13
+      },
+      {
+        "target": "issue_10262_bounded_cache",
+        "passed": 3
+      },
+      {
+        "target": "issue_10262_replay_index",
+        "passed": 3
+      },
+      {
+        "target": "issue_536_native_fonts",
+        "passed": 9
+      },
+      {
+        "target": "issue_10202_tac_picture_underline",
+        "passed": 2
+      },
+      {
+        "target": "issue_10231_work_counters",
+        "passed": 4
+      },
+      {
+        "target": "focused-notes",
+        "passed": 2
+      }
+    ],
+    "passed": 4278,
+    "failed": 0
+  },
+  "nativeFfi": [
+    "native_worker_contract.py",
+    "session_contract.py --native-skia enabled"
+  ],
+  "studioTests": {
+    "passed": 2934,
+    "failed": 0,
+    "skipped": 2
+  },
+  "protectedEarlierComparison": {
+    "status": "numeric_checks_passed",
+    "devel_sha": "781ba14247e8e0a54d9961d6d716b13ff412e651",
+    "candidate_sha": "32569df86cacdf063d87f96ec8128188109b907c",
+    "datasets": 48,
+    "pages": 5264,
+    "completed_pages": 0,
+    "approved_font_floors": 0,
+    "failures": []
+  },
+  "finalClaimComparison": {
+    "protectedVisualMeasurementSha": "32569df86cacdf063d87f96ec8128188109b907c",
+    "finalTestedSha": "b74f97bcbb43ffd2effc203aa1aa0fb465187114",
+    "diffPaths": [
+      "mydocs/manual/pr_review/local_validation.md",
+      "mydocs/manual/verification/renderer_backend_verification.md",
+      "src/document_core/commands/paragraph_block/repeat.rs",
+      "src/document_core/commands/paragraph_block/validation.rs",
+      "src/document_core/commands/paragraph_block/validation/support.rs",
+      "tests/cases/paragraph_block_import_notes.rs"
+    ],
+    "reasonForReuse": "The source delta changes paragraph-block editing and note numbering after insertion. It does not execute when opening and rendering the original, unedited protected fixtures.",
+    "verifiedUneditedClaims": [
+      {
+        "backend": "native",
+        "document": "gne",
+        "pages": 7,
+        "different_png_pages": 0,
+        "different_scores": 0
+      },
+      {
+        "backend": "native",
+        "document": "kmcc",
+        "pages": 2,
+        "different_png_pages": 0,
+        "different_scores": 0
+      },
+      {
+        "backend": "native",
+        "document": "nifs",
+        "pages": 4,
+        "different_png_pages": 0,
+        "different_scores": 0
+      },
+      {
+        "backend": "native",
+        "document": "south",
+        "pages": 3,
+        "different_png_pages": 0,
+        "different_scores": 0
+      },
+      {
+        "backend": "native",
+        "document": "west",
+        "pages": 6,
+        "different_png_pages": 0,
+        "different_scores": 0
+      },
+      {
+        "backend": "native",
+        "document": "split",
+        "pages": 2,
+        "different_png_pages": 0,
+        "different_scores": 0
+      },
+      {
+        "backend": "native",
+        "document": "logo",
+        "pages": 1,
+        "different_png_pages": 0,
+        "different_scores": 0
+      },
+      {
+        "backend": "wasm",
+        "document": "gne",
+        "pages": 7,
+        "different_png_pages": 0,
+        "different_scores": 0
+      },
+      {
+        "backend": "wasm",
+        "document": "kmcc",
+        "pages": 2,
+        "different_png_pages": 0,
+        "different_scores": 0
+      },
+      {
+        "backend": "wasm",
+        "document": "nifs",
+        "pages": 4,
+        "different_png_pages": 0,
+        "different_scores": 0
+      },
+      {
+        "backend": "wasm",
+        "document": "south",
+        "pages": 3,
+        "different_png_pages": 0,
+        "different_scores": 0
+      },
+      {
+        "backend": "wasm",
+        "document": "west",
+        "pages": 6,
+        "different_png_pages": 0,
+        "different_scores": 0
+      },
+      {
+        "backend": "wasm",
+        "document": "split",
+        "pages": 2,
+        "different_png_pages": 0,
+        "different_scores": 0
+      },
+      {
+        "backend": "wasm",
+        "document": "logo",
+        "pages": 1,
+        "different_png_pages": 0,
+        "different_scores": 0
+      }
+    ]
+  },
+  "finalCanvasKit": {
+    "base": {
+      "page": 1,
+      "pages": 7,
+      "backend": "canvaskit",
+      "wasm": "038b8c641ae1339d1a98352f844529353122cd685fe1fd00d96356fbaf22b605",
+      "png": "8d616ce7a6fbcf2f2b90216e5d38379dda6d44e9336591335cb2298309cbbd96"
+    },
+    "candidate": {
+      "page": 1,
+      "pages": 7,
+      "backend": "canvaskit",
+      "wasm": "73766e7a1f952a5c16a1559b7bb97543284a87246a232731608ad9aeda9b9b55",
+      "png": "ad7b5853038da2d0cb545fb477f1cdb0e5a6118d3b61abd3e83b22a1e95a0518"
+    },
+    "final": {
+      "page": 1,
+      "pages": 7,
+      "backend": "canvaskit",
+      "wasm": "fae2c83bf777e67aa1eccfdbe90416334f239eae6c09d1e6de9d8bd286cf9a10",
+      "png": "ad7b5853038da2d0cb545fb477f1cdb0e5a6118d3b61abd3e83b22a1e95a0518"
+    },
+    "finalVsBase": {
+      "differentBoundsPx": [
+        168,
+        826,
+        622,
+        828
+      ],
+      "differentPixels": 456
+    }
+  },
+  "wasmPackage": {
+    "sha256": "fae2c83bf777e67aa1eccfdbe90416334f239eae6c09d1e6de9d8bd286cf9a10",
+    "build": "standard",
+    "localFramework": "macOS"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "gne": {
+    "size": [
+      794,
+      1123
+    ],
+    "changed_pixels": 456,
+    "bounds": [
+      168,
+      826,
+      622,
+      828
+    ]
+  },
+  "west": {
+    "size": [
+      794,
+      1123
+    ],
+    "changed_pixels": 0,
+    "bounds": null
+  }
+}
