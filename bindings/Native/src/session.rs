@@ -432,6 +432,11 @@ enum HostRequest {
         replace: Option<NativeRuntimeTarget>,
         password: Option<Vec<u8>>,
     },
+    WorkerOpenViewport {
+        worker: u64,
+        replace: Option<NativeRuntimeTarget>,
+        password: Option<Vec<u8>>,
+    },
     WorkerOpenRecovery {
         worker: u64,
         replace: Option<NativeRuntimeTarget>,
@@ -509,6 +514,8 @@ enum ViewCommand {
 }
 
 /// Platform-neutral host operations. Worker open and picture insertion consume binary bytes.
+/// With `workerOpenViewport`, the first Info can describe a page prefix. Query
+/// `info` on the same worker until `pageCountComplete` before using the total.
 /// # Safety
 /// Each nonempty span must be readable for its declared length during the call.
 #[no_mangle]
@@ -523,9 +530,9 @@ pub unsafe extern "C" fn rhwp_native_host_request(
         let request: HostRequest = serde_json::from_slice(request)
             .map_err(|_| NativeHostError::InvalidArgument("invalid host request JSON".into()))?;
         let byte_limit = match &request {
-            HostRequest::WorkerOpen { .. } | HostRequest::WorkerOpenRecovery { .. } => {
-                MAX_DOCUMENT_BYTES
-            }
+            HostRequest::WorkerOpen { .. }
+            | HostRequest::WorkerOpenViewport { .. }
+            | HostRequest::WorkerOpenRecovery { .. } => MAX_DOCUMENT_BYTES,
             HostRequest::WorkerInsertPicture { .. } => MAX_PICTURE_BYTES,
             _ if data_len != 0 => {
                 return Err(NativeHostError::InvalidArgument(
@@ -553,6 +560,15 @@ pub unsafe extern "C" fn rhwp_native_host_request(
                 let mut host=host.borrow_mut();
                 let runtime=host.workers.get_mut(&worker).ok_or_else(invalid_handle)?;
                 Ok(worker_submit_result(runtime.try_submit(NativeRuntimeCommand::Open {replace,bytes:data.to_vec(),password})))
+            }),
+            HostRequest::WorkerOpenViewport { worker, replace, password } => HOST.with(|host| {
+                let mut host = host.borrow_mut();
+                let runtime = host.workers.get_mut(&worker).ok_or_else(invalid_handle)?;
+                Ok(worker_submit_result(runtime.try_submit(NativeRuntimeCommand::OpenViewport {
+                    replace,
+                    bytes: data.to_vec(),
+                    password,
+                })))
             }),
             HostRequest::WorkerOpenRecovery { worker,replace } => HOST.with(|host| {
                 let mut host=host.borrow_mut();
@@ -1069,6 +1085,7 @@ pub extern "C" fn rhwp_session_capabilities() -> *mut c_char {
         capabilities["tableObjectProperties"] = true.into();
         capabilities["pageSetup"] = true.into();
         capabilities["workerClearCaches"] = true.into();
+        capabilities["workerOpenViewport"] = true.into();
         capabilities["pageSizes"] = true.into();
         capabilities["maxPageSizes"] = rhwp_core::native_host::MAX_PAGE_SIZES.into();
         capabilities["insertEquation"] = true.into();

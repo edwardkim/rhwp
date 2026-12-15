@@ -15,9 +15,9 @@ from native_host import NativeCallError
 from native_worker import NativeWorker
 
 
-BASIC_TABLE = Path(__file__).resolve().parents[3] / "samples/hwpx/basic-table-01.hwpx"
-APPLICATION_FORM = (Path(__file__).resolve().parents[3]
-                    / "samples/issue5599_oracle/3191107_leave_request_form.hwpx")
+SAMPLES = Path(__file__).resolve().parents[3] / "samples"
+BASIC_TABLE = SAMPLES / "hwpx/basic-table-01.hwpx"
+APPLICATION_FORM = SAMPLES / "issue5599_oracle/3191107_leave_request_form.hwpx"
 
 
 def accepted(worker, command):
@@ -524,6 +524,105 @@ def worker_open_timings_contract(library):
         assert recovered["ok"] and "openTimingsUs" not in recovered
 
 
+def worker_viewport_open_contract(library):
+    data = (SAMPLES / "hwp3-sample14-hwp5.hwpx").read_bytes()
+    with NativeWorker(library) as worker:
+        capabilities = worker.host.call("capabilities")
+        assert capabilities["abiVersion"] == 1 and capabilities["workerOpenViewport"] is True
+        sync = worker.wait(worker.open_bytes(data))
+        assert sync["ok"] and sync["info"]["pageCountComplete"] is True, sync
+        total = sync["info"]["pageCount"]
+        previous = {key: sync["info"][key] for key in ("documentId", "revision")}
+        request = worker.open_viewport_bytes(data, replace=previous)
+        opened = worker.wait(request)
+        assert opened["ok"] and opened["kind"] == "info", opened
+        assert set(opened["openTimingsUs"]) == set(sync["openTimingsUs"])
+        first = opened["info"]
+        assert first["documentId"] != previous["documentId"]
+        assert first["pageCountComplete"] is False and 0 < first["pageCount"] < total, first
+        assert type(first["layoutGeneration"]) is int and first["layoutGeneration"] >= 0
+        target = {key: first[key] for key in previous}
+
+        # Leave the queue idle between progress queries. The deadline only guards a stuck worker.
+        deadline = time.monotonic() + 30
+        info = first
+        while not info["pageCountComplete"]:
+            if time.monotonic() >= deadline:
+                raise TimeoutError(f"no final page count for {info}")
+            time.sleep(0.05)
+            status = accepted(worker, {"op": "info"})
+            assert "openTimingsUs" not in status
+            progress = status["info"]
+            assert {key: progress[key] for key in target} == target
+            assert type(progress["pageCountComplete"]) is bool
+            assert 0 < progress["pageCount"] <= total, progress
+            assert progress["layoutGeneration"] >= info["layoutGeneration"]
+            info = progress
+        assert info["pageCount"] == total and info["layoutGeneration"] > first["layoutGeneration"]
+        assert accepted(worker, {"op": "info"})["info"] == info
+        frame = accepted(worker, {"op": "renderRegion", "target": target, "page": total - 1,
+                                  "fontGeneration": info["fontGeneration"], "scale": 1,
+                                  "region": {"x": 0, "y": 0, "width": 8, "height": 8}})
+        assert frame["layoutGeneration"] == info["layoutGeneration"]
+        assert len(worker.copy_buffer(frame)) == 8 * 8 * 4
+
+        stale = worker.wait(worker.open_viewport_bytes(data, replace=previous))
+        assert not stale["ok"] and stale["code"] == "invalidArgument", stale
+        assert accepted(worker, {"op": "info"})["info"] == info
+        request = worker.open_viewport_bytes(data, replace=target)
+        outcome = worker.cancel(request)
+        result = worker.wait(request)
+        assert result["ok"] and outcome in ("cancelled", "tooLate"), result
+        if outcome == "cancelled":
+            assert result["kind"] == "cancelled" and "openTimingsUs" not in result
+            assert accepted(worker, {"op": "info"})["info"] == info
+        else:
+            assert result["kind"] == "info" and result["info"]["documentId"] != info["documentId"]
+
+
+def worker_viewport_input_contract(library):
+    data = BASIC_TABLE.read_bytes()
+    with NativeWorker(library, {"maxPendingBytes": len(data)}) as worker:
+        try:
+            worker.submit({"op": "openViewport", "bytes": list(b"inline")})
+        except NativeCallError as error:
+            assert error.code == "invalidArgument", error.response
+        else:
+            raise AssertionError("inline JSON viewport bytes admitted")
+        try:
+            worker.host.host_request(op="workerOpenViewport", worker=worker.worker,
+                                     data=data, password=[65])
+        except NativeCallError as error:
+            assert error.code == "byteCapacity", error.response
+        else:
+            raise AssertionError("viewport password exceeded the input byte budget")
+        opened = worker.wait(worker.open_viewport_bytes(data))
+        assert opened["ok"] and opened["info"]["pageCountComplete"] is True, opened
+
+    encrypted = (SAMPLES / "HWP5-password-123456.hwpx").read_bytes()
+    with NativeWorker(library) as worker:
+        original = accepted(worker, {"op": "new"})["info"]
+        target = {key: original[key] for key in ("documentId", "revision")}
+
+        def replace(payload, password=None):
+            request = worker.host.host_request(op="workerOpenViewport", worker=worker.worker,
+                                               replace=target, data=payload, password=password)
+            return worker.wait(request["requestId"])
+
+        for payload, password, code in (
+            (b"not-a-document", None, "documentError"),
+            (encrypted, list(b"wrong"), "documentError"),
+            (encrypted, [65] * 4097, "limitExceeded"),
+        ):
+            failed = replace(payload, password)
+            assert not failed["ok"] and failed["code"] == code and "openTimingsUs" not in failed
+            assert accepted(worker, {"op": "info"})["info"] == original
+        opened = replace(encrypted, list(b"123456"))
+        assert opened["ok"] and opened["info"]["documentId"] != target["documentId"], opened
+        assert opened["info"]["pageCountComplete"] is True
+        assert not opened["info"]["isDirty"] and opened["info"]["pageCount"] > 0
+
+
 def worker_probe_contract(library):
     fixture = APPLICATION_FORM.relative_to(benchmark_cell_typing.SAMPLES).as_posix()
     timings = benchmark_cell_typing.measure_worker_operations(
@@ -711,6 +810,8 @@ def run(library):
     viewport_budget_contract(library)
     worker_wait_contract(library)
     worker_open_timings_contract(library)
+    worker_viewport_open_contract(library)
+    worker_viewport_input_contract(library)
     worker_probe_contract(library)
     tiled_cancellation_contract(library)
     cell_edit_contract(library)
