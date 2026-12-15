@@ -412,10 +412,7 @@ fn logical_recording(tree: &PageLayerTree) -> bool {
                         ..
                     } => run.rotation == 0.0 && run.style.outline_type == 0 && !run.style.bold,
                     _ => false,
-                }) =>
-            {
-                ()
-            }
+                }) => {}
             _ => return false,
         }
     }
