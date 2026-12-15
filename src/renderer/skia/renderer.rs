@@ -1383,10 +1383,11 @@ impl SkiaLayerRenderer {
             );
         };
         let image_sampling = || {
-            cache_context
-                .policy
-                .image_sampling()
-                .with_resource_policy(strict_resource_failures, self.pdf_vector_svg)
+            cache_context.policy.image_sampling().with_resource_policy(
+                strict_resource_failures,
+                self.pdf_fonts.is_some(),
+                self.pdf_vector_svg,
+            )
         };
         let draw_image = |data: &[u8],
                           bbox: crate::renderer::render_tree::BoundingBox,

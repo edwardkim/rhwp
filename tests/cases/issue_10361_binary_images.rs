@@ -159,6 +159,32 @@ fn unsupported_tones_and_oversized_dithering_still_fail_closed() {
 }
 
 #[test]
+fn strict_host_surface_keeps_effect_fallback_and_rejects_decode_failures() {
+    let renderer = rhwp::renderer::skia::SkiaLayerRenderer::new();
+    let mut surface = skia_safe::surfaces::raster_n32_premul((80, 80)).unwrap();
+    for background in [false, true] {
+        // The host can apply the existing filter fallback to a valid bitmap.
+        // Direct PDF cannot represent this combination of adjustments.
+        let page = tree(png(8, 120), ImageEffect::BlackWhite, 20, 20, background);
+        renderer
+            .render_to_surface_strict(&mut surface, &page, Default::default())
+            .unwrap();
+        assert!(layer_trees_to_pdf(&[page]).is_err());
+
+        let broken = tree(
+            png(8, 120)[..33].to_vec(),
+            ImageEffect::BlackWhite,
+            20,
+            20,
+            background,
+        );
+        assert!(renderer
+            .render_to_surface_strict(&mut surface, &broken, Default::default())
+            .is_err());
+    }
+}
+
+#[test]
 fn realpic_fill_preset_keeps_its_colors_and_opacity() {
     let doc = rhwp::DocumentCore::from_bytes(include_bytes!(
         "../../samples/253E164F57A1BC6934-empty.hwp"

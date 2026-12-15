@@ -29,6 +29,7 @@ pub struct ImageSampling {
     paper_grid: Option<crate::renderer::bitmap_raster::PrintPaperGrid>,
     print_page: Option<[u64; 3]>,
     strict_resource_failures: bool,
+    direct_pdf: bool,
     pdf_vector_svg: bool,
     rasterized_svg: bool,
 }
@@ -42,6 +43,7 @@ impl ImageSampling {
             paper_grid: None,
             print_page: None,
             strict_resource_failures: false,
+            direct_pdf: false,
             pdf_vector_svg: false,
             rasterized_svg: false,
         }
@@ -55,6 +57,7 @@ impl ImageSampling {
             paper_grid: None,
             print_page: None,
             strict_resource_failures: false,
+            direct_pdf: false,
             pdf_vector_svg: false,
             rasterized_svg: false,
         }
@@ -68,6 +71,7 @@ impl ImageSampling {
             paper_grid: None,
             print_page: None,
             strict_resource_failures: false,
+            direct_pdf: false,
             pdf_vector_svg: false,
             rasterized_svg: false,
         }
@@ -85,9 +89,17 @@ impl ImageSampling {
         self
     }
 
-    pub(super) fn with_resource_policy(mut self, strict: bool, pdf_vector_svg: bool) -> Self {
+    pub(super) fn with_resource_policy(
+        mut self,
+        strict: bool,
+        direct_pdf: bool,
+        pdf_vector_svg: bool,
+    ) -> Self {
+        // Host surfaces also require a full decode, but can fall back to
+        // filters for effects that must be baked before PDF recording.
         self.strict_resource_failures = strict;
-        self.pdf_vector_svg = strict && pdf_vector_svg;
+        self.direct_pdf = strict && direct_pdf;
+        self.pdf_vector_svg = self.direct_pdf && pdf_vector_svg;
         self
     }
 
@@ -598,8 +610,7 @@ pub(super) fn draw_image_bytes(
         // A failed tone conversion cannot be substituted with a plain
         // threshold. Direct PDF admits adjusted BlackWhite only when the
         // original pixels can actually be adjusted.
-        if sampling.strict_resource_failures && effect == ImageEffect::BlackWhite && tone.is_some()
-        {
+        if sampling.direct_pdf && effect == ImageEffect::BlackWhite && tone.is_some() {
             return false;
         }
         // Binary effects are applied in source pixels before placement/filtering.
@@ -659,10 +670,7 @@ pub(super) fn draw_image_bytes(
     // Interpolation after source-pixel thresholding would reintroduce gray
     // pixels and shift ordered-dither phase. Failed preprocessing retains the
     // old filter/sampling fallback, including on a decoded-image cache hit.
-    if sampling.strict_resource_failures
-        && effect == ImageEffect::Pattern8x8
-        && !binary_preprocessed
-    {
+    if sampling.direct_pdf && effect == ImageEffect::Pattern8x8 && !binary_preprocessed {
         return false;
     }
     let (filter_effect, sampling) = if binary_preprocessed {
