@@ -1837,6 +1837,16 @@ fn stored_anchor_starts_column(paragraphs: &[Paragraph], para_index: usize) -> b
     let Some(prev_index) = para_index.checked_sub(1) else {
         return true;
     };
+    // 문단 머리의 쪽·단·구역 나누기는 이 문단이 새 단을 연다는 저장 속성이다. 앞 문단이
+    // 쪽 머리의 글자처럼 취급한 표 한 줄뿐이면 두 저장 첫 줄 vpos 가 모두 0 이라 되감김으로
+    // 읽히지 않는다(수성문화재단 편람 30쪽 `pi=236`: vOff 502HU, 한/글 2020 Print 는 오프셋을
+    // 적용해 테두리를 6.7px 아래에 둔다).
+    if paragraphs
+        .get(para_index)
+        .is_some_and(|p| p.column_type != crate::model::paragraph::ColumnBreakType::None)
+    {
+        return true;
+    }
     let (Some(host_vpos), Some(prev_vpos)) = (
         paragraphs
             .get(para_index)
