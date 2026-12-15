@@ -73,12 +73,14 @@ static ORIGINAL_GLYPH_METRICS: &[OriginalGlyphMetric] = &[
         advance_units: 1000,
         em_units: 1000,
     },
-    // #9217 한컴 2024 Print 10·14쪽의 휴먼명조 HFT U+FFED.
+    // #9217 한컴 2020·2024 Print 10·14쪽의 기호 슬롯 한양신명조 HFT U+FFED.
     // 사각형 원점 705에서 공백 없이 뒤따르는 한글 원점 822까지 117 장치
-    // 단위(1em)다. 표시용 한컴바탕의 반각 hmtx는 뒤 글자 원점을 결정하지
-    // 않는다. 같은 Print 대조군의 반각 화살표·원은 기존 반각을 유지한다.
+    // 단위(1em)다. U+FFED 는 기호 슬롯 글자라(#10359) 이 표본의 기호 슬롯
+    // face 인 한양신명조가 소유한다 — 한글 슬롯 휴먼명조가 아니다. 표시용
+    // 한컴바탕의 반각 hmtx는 뒤 글자 원점을 결정하지 않는다. 같은 Print
+    // 대조군의 반각 화살표·원은 기존 반각을 유지한다.
     OriginalGlyphMetric {
-        face: "휴먼명조",
+        face: "한양신명조",
         bold: false,
         italic: false,
         character: '\u{FFED}',
