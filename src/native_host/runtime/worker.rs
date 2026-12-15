@@ -1009,7 +1009,7 @@ pub(super) fn worker_loop<'scope, 'env: 'scope>(
         );
         let mut open_timings = None;
         let mut result = if let Some(output) = finished {
-            background::publish(&mut owner, &request, *output).map_err(NativeRuntimeFailure::from)
+            background::publish(&mut owner, &request, output).map_err(NativeRuntimeFailure::from)
         } else if !request.phase.try_claim() {
             Ok(NativeRuntimeOutput::Cancelled)
         } else if let Some(progress) = &request.progress {
