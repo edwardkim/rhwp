@@ -33,6 +33,15 @@ fn notes(core: &DocumentCore) -> (Vec<(u16, String)>, Vec<u16>) {
 
 #[test]
 fn imported_notes_join_the_document_numbering() {
+    check_imported_notes_numbering(1);
+}
+
+#[test]
+fn imported_notes_follow_the_target_section_start_number() {
+    check_imported_notes_numbering(5);
+}
+
+fn check_imported_notes_numbering(start_number: u16) {
     // 원본: 첫 문단(구역 정의) 뒤 둘째 문단에 각주와 미주
     let mut source = blank("머리");
     source.split_paragraph_native(0, 0, 2, None).unwrap();
@@ -47,8 +56,14 @@ fn imported_notes_join_the_document_numbering() {
         source.export_hwpx_native().unwrap(),
     ] {
         let source = DocumentCore::from_bytes(&origin).unwrap();
-        // 대상: 둘째 문단에 이미 각주 1
+        // 대상: 둘째 문단에 이 구역의 시작 번호를 쓰는 각주가 있다.
         let mut target = blank("앞");
+        target
+            .apply_footnote_shape_native(
+                0,
+                &format!(r#"{{"numbering":"restartSection","startNumber":{start_number}}}"#),
+            )
+            .unwrap();
         target.split_paragraph_native(0, 0, 1, None).unwrap();
         target.insert_text_native(0, 1, 0, "뒤").unwrap();
         target.insert_footnote_native(0, 1, 1).unwrap();
@@ -70,7 +85,10 @@ fn imported_notes_join_the_document_numbering() {
             )
             .unwrap();
         let expected = (
-            vec![(1, "옮긴 각주".to_string()), (2, "원래 각주".to_string())],
+            vec![
+                (start_number, "옮긴 각주".to_string()),
+                (start_number + 1, "원래 각주".to_string()),
+            ],
             vec![1],
         );
         assert_eq!(notes(&target), expected);
@@ -78,7 +96,17 @@ fn imported_notes_join_the_document_numbering() {
             target.export_hwp_native().unwrap(),
             target.export_hwpx_native().unwrap(),
         ] {
-            assert_eq!(notes(&DocumentCore::from_bytes(&saved).unwrap()), expected);
+            let reopened = DocumentCore::from_bytes(&saved).unwrap();
+            assert_eq!(notes(&reopened), expected);
+            for resaved in [
+                reopened.export_hwp_native().unwrap(),
+                reopened.export_hwpx_native().unwrap(),
+            ] {
+                assert_eq!(
+                    notes(&DocumentCore::from_bytes(&resaved).unwrap()),
+                    expected
+                );
+            }
         }
     }
 }
