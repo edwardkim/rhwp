@@ -4,15 +4,22 @@
 //! pdf/issue3460/svg_picture_repro-hwpx-2024.pdf (한컴 2024 Print, 96dpi, 2px).
 //! 기준 devel bb7d231c186의 3쪽 실루엣 최저는 Native 99.98%, fresh WASM 99.98%.
 //! 아래 합성 입력은 화면 배율과 재생 경로의 계약을 추가로 확인한다.
-#![cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+#![cfg(not(target_arch = "wasm32"))]
 
-use rhwp::paint::{LayerNode, PageLayerTree, PaintOp, RenderProfile};
+#[cfg(feature = "native-skia")]
+use rhwp::paint::{LayerNode, PageLayerTree};
+use rhwp::paint::{PaintOp, RenderProfile};
+#[cfg(feature = "native-skia")]
 use rhwp::renderer::layer_renderer::{
     LayerRasterRenderer, RasterRenderOptions, RasterRenderOutput,
 };
-use rhwp::renderer::render_tree::{BoundingBox, ImageNode, RawSvgNode};
+#[cfg(feature = "native-skia")]
+use rhwp::renderer::render_tree::RawSvgNode;
+use rhwp::renderer::render_tree::{BoundingBox, ImageNode};
+#[cfg(feature = "native-skia")]
 use rhwp::renderer::skia::SkiaLayerRenderer;
 
+#[cfg(feature = "native-skia")]
 fn draw(
     renderer: &SkiaLayerRenderer,
     op: PaintOp,
@@ -33,6 +40,7 @@ fn draw(
         .unwrap()
 }
 
+#[cfg(feature = "native-skia")]
 fn image_op(bounds: BoundingBox, content: &str) -> PaintOp {
     let data = format!(
         r#"<svg xmlns="http://www.w3.org/2000/svg" width="24" height="16" viewBox="0 0 24 16">{content}</svg>"#
@@ -40,6 +48,7 @@ fn image_op(bounds: BoundingBox, content: &str) -> PaintOp {
     PaintOp::image(bounds, ImageNode::new(1, Some(data.into_bytes())), None)
 }
 
+#[cfg(feature = "native-skia")]
 #[test]
 fn magnified_svg_and_page_fragment_place_the_same_clipped_artwork() {
     let bounds = BoundingBox::new(19., 12., 24., 16.);
@@ -81,6 +90,7 @@ fn magnified_svg_and_page_fragment_place_the_same_clipped_artwork() {
     assert!(renderer.cache_stats().images.hits >= 2);
 }
 
+#[cfg(feature = "native-skia")]
 #[test]
 fn unsupported_content_falls_back_once_without_painting_earlier_siblings_twice() {
     let renderer = SkiaLayerRenderer::new().with_cache_limits(8, 1024 * 1024);
@@ -109,6 +119,7 @@ fn unsupported_content_falls_back_once_without_painting_earlier_siblings_twice()
     }
 }
 
+#[cfg(feature = "native-skia")]
 #[test]
 fn device_grid_preview_and_print_do_not_use_the_screen_picture() {
     let renderer = SkiaLayerRenderer::new();
@@ -125,6 +136,7 @@ fn device_grid_preview_and_print_do_not_use_the_screen_picture() {
     }
 }
 
+#[cfg(feature = "native-skia")]
 #[test]
 fn stored_full_source_window_and_a_right_crop_are_distinct() {
     let renderer = SkiaLayerRenderer::new();
@@ -157,6 +169,7 @@ fn stored_full_source_window_and_a_right_crop_are_distinct() {
     }
 }
 
+#[cfg(feature = "native-skia")]
 #[test]
 fn overlapping_shapes_receive_group_opacity_once() {
     let renderer = SkiaLayerRenderer::new();
@@ -180,6 +193,7 @@ fn overlapping_shapes_receive_group_opacity_once() {
     assert_ne!(center(0.5), center(0.125));
 }
 
+#[cfg(feature = "native-skia")]
 #[test]
 fn color_jpeg_preview_keeps_an_independent_size_bucket() {
     use image::ImageEncoder;
@@ -213,6 +227,7 @@ fn color_jpeg_preview_keeps_an_independent_size_bucket() {
     assert_eq!(initial.bytes, render(&renderer, 64.).bytes);
 }
 
+#[cfg(feature = "native-skia")]
 #[test]
 fn quarter_turn_preserves_the_magnified_stripe_axis() {
     // One axis shrinks fourfold and the other grows eightfold. Isotropic
@@ -252,6 +267,7 @@ fn quarter_turn_preserves_the_magnified_stripe_axis() {
     );
 }
 
+#[cfg(feature = "native-skia")]
 #[test]
 fn lossless_webp_is_drawn_instead_of_a_missing_picture() {
     let encoded=b"RIFF\x1c\0\0\0WEBPVP8L\x0f\0\0\0\x2f\x01\x40\0\0\x07\x10\xfd\x8f\xfe\x07\x22\xa2\xff\x01\0";
@@ -269,6 +285,7 @@ fn lossless_webp_is_drawn_instead_of_a_missing_picture() {
     }
 }
 
+#[cfg(feature = "native-skia")]
 #[test]
 fn wide_ordered_dithering_respects_the_pixel_budget() {
     use rhwp::model::image::ImageEffect;
@@ -294,6 +311,7 @@ fn wide_ordered_dithering_respects_the_pixel_budget() {
     assert!(rgba.pixels().any(|p| p[0] == 255) && rgba.pixels().any(|p| p[0] == 0));
 }
 
+#[cfg(feature = "native-skia")]
 #[test]
 fn embedded_rgb_profile_is_applied_before_drawing() {
     use image::{codecs::png::PngEncoder, ExtendedColorType, ImageEncoder};
@@ -325,6 +343,7 @@ fn embedded_rgb_profile_is_applied_before_drawing() {
     );
 }
 
+#[cfg(feature = "native-skia")]
 fn alpha_tree() -> PageLayerTree {
     let bounds = BoundingBox::new(0., 0., 32., 32.);
     let op = image_op(
@@ -334,6 +353,7 @@ fn alpha_tree() -> PageLayerTree {
     PageLayerTree::new(64., 32., LayerNode::leaf(bounds, None, vec![op]))
 }
 
+#[cfg(feature = "native-skia")]
 #[test]
 fn jpeg_flattens_and_webp_retains_transparency() {
     use rhwp::renderer::layer_renderer::RasterOutputFormat;
@@ -375,6 +395,7 @@ fn jpeg_flattens_and_webp_retains_transparency() {
     }
 }
 
+#[cfg(feature = "native-skia")]
 #[test]
 fn png_compression_levels_preserve_pixels_and_one_resolution_chunk() {
     use rhwp::renderer::layer_renderer::RasterOutputFormat::{Jpeg, PngWithCompression};
@@ -427,6 +448,7 @@ fn png_compression_levels_preserve_pixels_and_one_resolution_chunk() {
     }
 }
 
+#[cfg(feature = "native-skia")]
 #[test]
 fn encode_padded_rgba_does_not_take_padding_as_pixels() {
     use rhwp::renderer::layer_renderer::RasterColorSpace;
@@ -443,4 +465,116 @@ fn encode_padded_rgba_does_not_take_padding_as_pixels() {
     let out = SkiaLayerRenderer::encode_pixels_png(&pixels).unwrap();
     let decoded = image::load_from_memory(&out.bytes).unwrap().to_rgba8();
     assert_eq!(decoded.as_raw(), &[255, 0, 0, 255, 0, 255, 0, 128]);
+}
+
+// #6469의 WMFC는 같은 패널을 GDI 1비트 DIB와 EMF+ 반투명 사각형으로 담는다.
+// 변형은 메모리의 GDI 레코드에만 가한다. 대응이 깨져도 SVG 채움은 남아야 한다.
+#[test]
+fn brush_is_bottom_up_and_rejects_different_patterns() {
+    use rhwp::paint::{LayerBuilder, LayerNodeKind, ResolvedImageKind};
+    use rhwp::renderer::render_tree::{PageRenderTree, RenderNode, RenderNodeType};
+    use std::io::Read;
+
+    fn first_row(bytes: Vec<u8>) -> Option<u8> {
+        let mut page = PageRenderTree::new(0, 595.28 / 0.75, 841.89 / 0.75);
+        page.root.children.push(RenderNode::new(
+            1,
+            RenderNodeType::Image(ImageNode::new(1, Some(bytes))),
+            BoundingBox::new(0., 0., 594., 281.),
+        ));
+        let layer = LayerBuilder::new(RenderProfile::Print).build(&page);
+        let LayerNodeKind::Group { children, .. } = &layer.root.kind else {
+            panic!("expected a page group");
+        };
+        let LayerNodeKind::Leaf { ops } = &children[0].kind else {
+            panic!("expected an image leaf");
+        };
+        let [PaintOp::Image {
+            resolved: Some(payload),
+            ..
+        }] = ops.as_slice()
+        else {
+            panic!("expected one converted WMF");
+        };
+        let svg = roxmltree::Document::parse(std::str::from_utf8(&payload.data).unwrap()).unwrap();
+        let mut fills = svg
+            .descendants()
+            .filter(|n| n.attribute("fill") == Some("#d9d9d9"));
+        let fill = fills
+            .next()
+            .expect("the original gray panel is still present");
+        assert!(fills.next().is_none());
+        let marker = fill
+            .parent_element()
+            .unwrap()
+            .attribute("data-rhwp-wmf-gray-mask");
+        assert_eq!(
+            payload.kind == ResolvedImageKind::OutputDeviceWindow,
+            marker.is_some()
+        );
+        marker.map(|value| {
+            value
+                .split_ascii_whitespace()
+                .nth(5)
+                .unwrap()
+                .parse()
+                .unwrap()
+        })
+    }
+
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("samples/issue6469/wmf_fill_shapes.hwpx");
+    let mut zip = zip::ZipArchive::new(std::fs::File::open(path).unwrap()).unwrap();
+    let mut wmf = Vec::new();
+    zip.by_name("BinData/image3.wmf")
+        .unwrap()
+        .read_to_end(&mut wmf)
+        .unwrap();
+    // EMR_CREATEDIBPATTERNBRUSHPT, 8×8 1bpp. 원본 첫 저장 행은 아래쪽이다.
+    let header = [94, 116, 2, 0, 36, 48, 84, 32, 0, 40, 8, 8, 0x10001].map(u32::to_le_bytes);
+    let header = header.as_flattened();
+    let at = wmf
+        .windows(header.len())
+        .position(|data| data == header)
+        .unwrap();
+    assert_eq!(wmf[at + 84], 0xaa);
+    assert_eq!(wmf[at + 112], 0x55);
+    assert_eq!(first_row(wmf.clone()), Some(0x55));
+    let mut corrupt = wmf.clone();
+    corrupt[at + 84] ^= 1;
+    assert_eq!(first_row(corrupt), None);
+    // 짧은 DIB 뒤에 빈 EMR_GDICOMMENT를 넣어 후속 EMF+의 위치와 정렬은 유지한다.
+    wmf[at + 4..at + 8].copy_from_slice(&104u32.to_le_bytes());
+    wmf[at + 104..at + 116].copy_from_slice([70, 12, 0].map(u32::to_le_bytes).as_flattened());
+    assert_eq!(first_row(wmf), None);
+}
+
+#[cfg(feature = "native-skia")]
+#[test]
+fn independent_stencils_overlap_only_on_their_shared_device_edge() {
+    let bounds = BoundingBox::new(0., 0., 66., 34.);
+    // A4 인쇄의 600 dpi 프레임에서 오른쪽으로 이어지는 16×16 마스크 두 장.
+    let svg = br#"<svg xmlns="http://www.w3.org/2000/svg" width="66" height="34"
+        data-rhwp-print-wmf-frame="1 59528 84189 0 0 413 213 413 213 0 0 66 34 96">
+        <g data-rhwp-wmf-gray-mask="0 0 2 1 200 85"/></svg>"#;
+    let op = PaintOp::image(bounds, ImageNode::new(1, Some(svg.to_vec())), None);
+    let output = draw(
+        &SkiaLayerRenderer::new(),
+        op,
+        bounds,
+        1.,
+        RenderProfile::Print,
+    );
+    let rgba = image::load_from_memory(&output.bytes).unwrap().to_rgba8();
+    // 32 * 96 / 600 = 5.12. 첫 11×6픽셀에만 잉크가 있고 두 타일이 겹치는 열은 5다.
+    for (x, y, pixel) in rgba.enumerate_pixels() {
+        let alpha = pixel[3];
+        assert_eq!(alpha > 0, x < 11 && y < 6, "({x}, {y})");
+        assert_eq!(alpha > 160, x == 5 && y < 6, "({x}, {y})");
+        // Native 출력은 premultiplied 8비트를 거치므로 같은 표현에서 비교한다.
+        let premul = |c: u8| (u16::from(c) * u16::from(alpha) + 127) / 255;
+        for &channel in &pixel.0[..3] {
+            assert_eq!(premul(channel), premul(200), "({x}, {y})");
+        }
+    }
 }
