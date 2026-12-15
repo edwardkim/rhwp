@@ -466,6 +466,8 @@ export class CanvasKitLayerRenderer {
   private nextTypefaceId = 1;
   private readonly fallbackFamilyCache = new Map<string, CanvasKitLocalTypeface | null>();
   private readonly treeFingerprints = new WeakMap<PageLayerTree, Set<string>>();
+  private pictureSlots: WeakMap<LayerNode, number> | null = null;
+  private pictureCount = 0;
   private currentTreeFingerprint: string | null = null;
   private currentPictureContext: string | null = null;
   private currentPageExtent: LayerBounds | null = null;
@@ -1093,7 +1095,8 @@ export class CanvasKitLayerRenderer {
       );
       this.selectedTextVariantOps = new WeakSet<LayerPaintOp>();
       const hasPageBackground = this.selectTextVariants(tree.root, canvas);
-      this.currentTreeFingerprint = replayFingerprint(tree);
+      // The only consumer of the page fingerprint is the picture cache.
+      this.currentTreeFingerprint = this.pictureSlots ? replayFingerprint(tree) : null;
       this.currentDeviceStrokeFloor = Number.isFinite(scale) && scale > 0 ? 1 / scale : 0;
       // The stroke floor follows the scale, so static pictures are recorded per scale.
       this.currentPictureContext = this.currentTreeFingerprint
@@ -1145,6 +1148,8 @@ export class CanvasKitLayerRenderer {
       throw error;
     } finally {
       this.replayingPreparedPage = false;
+      this.pictureSlots = null;
+      this.pictureCount = 0;
       this.currentTreeFingerprint = null;
       this.currentPictureContext = null;
       this.currentDeviceStrokeFloor = 0;
@@ -1630,6 +1635,11 @@ export class CanvasKitLayerRenderer {
   /** Select replay variants in every leaf and report whether the page supplies its own clear color. */
   private selectTextVariants(node: LayerNode, canvas: SkCanvas): boolean {
     if (node.kind === 'group') {
+      if (node.cacheHint === 'staticSubtree' || node.cacheHint === 'preferVectorRecording') {
+        // Use the existing ordered walk. A slot means the same group only
+        // within the same full page fingerprint, including all resources.
+        (this.pictureSlots ??= new WeakMap()).set(node, this.pictureCount++);
+      }
       let hasPageBackground = false;
       for (const child of node.children) {
         if (this.selectTextVariants(child, canvas)) hasPageBackground = true;
@@ -1877,14 +1887,16 @@ export class CanvasKitLayerRenderer {
   }
 
   private renderNodeContents(canvas: SkCanvas, node: LayerNode, profile: LayerRenderProfile,
-    replayPlane: CanvasKitReplayPlane, inheritedLayer: LayerInfo | null): void {
+    replayPlane: CanvasKitReplayPlane, inheritedLayer: LayerInfo | null,
+    pictureSlot?: number): void {
     const activeLayer = node.layer ?? inheritedLayer;
     if (node.kind === 'group' && Array.isArray(node.groupKind?.paintTransform)) {
       const [a,b,c,d,e,f] = node.groupKind.paintTransform as number[];
       canvas.save();
       try {
         canvas.concat([a,c,e,b,d,f,0,0,1]);
-        this.renderNodeContents(canvas, { ...node, groupKind: { ...node.groupKind, paintTransform: undefined } }, profile, replayPlane, inheritedLayer);
+        this.renderNodeContents(canvas, { ...node, groupKind: { ...node.groupKind, paintTransform: undefined } },
+          profile, replayPlane, inheritedLayer, this.pictureSlots?.get(node));
       } finally { canvas.restore(); }
       return;
     }
@@ -1898,7 +1910,13 @@ export class CanvasKitLayerRenderer {
       const deviceMatrix = profile === 'print' ? strokeDeviceMatrix : null;
       const inverseMatrix = deviceMatrix ? this.canvasKit.Matrix?.invert(deviceMatrix) : null;
       if (recordingBounds && (profile !== 'print' || inverseMatrix)) {
-        const nodeKey = replayFingerprint([node, activeLayer, strokeDeviceMatrix]);
+        // A group can be shared by two parents with different inherited layers.
+        // The external device matrix can also vary independently of the page.
+        pictureSlot ??= this.pictureSlots?.get(node);
+        const nodeKey = pictureSlot === undefined || (strokeDeviceMatrix && !strokeDeviceMatrix.every(Number.isFinite))
+          ? replayFingerprint([node, activeLayer, strokeDeviceMatrix])
+          : JSON.stringify([pictureSlot, activeLayer && [activeLayer.textWrap, activeLayer.zOrder,
+            activeLayer.stableIndex, activeLayer.masterPage], strokeDeviceMatrix && Array.from(strokeDeviceMatrix)]);
         if (nodeKey) {
           const key = `${this.currentPictureContext}:${profile}:${replayPlane}:${nodeKey}`;
           const cached = this.staticPictures.get(key);
