@@ -277,19 +277,20 @@ impl DocumentCore {
         ) {
             return Err(HwpError::InvalidFile(format!("{STANDARD}format")));
         }
-        let parsed =
-            crate::parser::parse_document_for_core(data, password, false).map_err(|error| {
-                match error {
-                    ParseError::EncryptedDocument | ParseError::CryptoError(_) => {
-                        HwpError::InvalidFile(format!("{STANDARD}password"))
-                    }
-                    ParseError::UnsupportedFormat {
-                        code: crate::parser::HWPX_DISTRIBUTION_CODE,
-                        ..
-                    } => HwpError::InvalidFile(format!("{STANDARD}distribution")),
-                    other => HwpError::InvalidFile(other.to_string()),
-                }
-            })?;
+        let parsed = NativeOpenTimings::measure(
+            |t| &mut t.parse,
+            || crate::parser::parse_document_for_core(data, password, false),
+        )
+        .map_err(|error| match error {
+            ParseError::EncryptedDocument | ParseError::CryptoError(_) => {
+                HwpError::InvalidFile(format!("{STANDARD}password"))
+            }
+            ParseError::UnsupportedFormat {
+                code: crate::parser::HWPX_DISTRIBUTION_CODE,
+                ..
+            } => HwpError::InvalidFile(format!("{STANDARD}distribution")),
+            other => HwpError::InvalidFile(other.to_string()),
+        })?;
         if parsed.document.header.distribution {
             return Err(HwpError::InvalidFile(format!("{STANDARD}distribution")));
         }
