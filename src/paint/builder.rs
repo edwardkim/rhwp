@@ -968,6 +968,14 @@ impl LayerBuilder {
                                     self.layout_dpi,
                                     payload,
                                 );
+                                super::metafile_print::gray_mask::prepare(
+                                    &image,
+                                    node.bbox,
+                                    self.image_page_size,
+                                    self.image_reference_origin,
+                                    self.layout_dpi,
+                                    payload,
+                                );
                             }
                         }
                         if let Some(window) =
