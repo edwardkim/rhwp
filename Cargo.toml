@@ -407,7 +407,7 @@ wuff = "0.2.9"
 
 [target.'cfg(target_os = "windows")'.dependencies]
 # Same COM types/version as the pinned skia-safe D3D backend.
-windows = { version = "=0.62.2", optional = true, default-features = false, features = ["Win32_Foundation", "Win32_Graphics_Direct3D", "Win32_Graphics_Direct3D12", "Win32_Graphics_Dxgi", "Win32_Graphics_Dxgi_Common"] }
+windows = { version = "=0.62.2", optional = true, default-features = false, features = ["Win32_Foundation", "Win32_Graphics_Direct3D", "Win32_Graphics_Direct3D12", "Win32_Graphics_Dxgi", "Win32_Graphics_Dxgi_Common", "Win32_Security", "Win32_System_Threading"] }
 
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]

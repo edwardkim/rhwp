@@ -10,16 +10,21 @@ use std::marker::PhantomData;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::thread::{self, ThreadId};
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
-use windows::core::{IUnknown, Interface};
+use windows::core::{IUnknown, Interface, Owned};
+use windows::Win32::Foundation::{HANDLE, WAIT_FAILED, WAIT_OBJECT_0, WAIT_TIMEOUT};
 use windows::Win32::Graphics::{Direct3D12::*, Dxgi::Common::DXGI_FORMAT_B8G8R8A8_UNORM};
+use windows::Win32::System::Threading::{CreateEventW, WaitForSingleObject};
 
 use serde::{Deserialize, Serialize};
 use skia_safe::{
     gpu, AlphaType, BlendMode, Color, ColorSpace, ColorType, ImageInfo, Paint, Surface,
 };
 
+mod fence_wait;
+
+use self::fence_wait::{await_fence_completion, WaitOutcome};
 use super::gpu_tiles::frame_resources::FrameResources;
 use super::gpu_tiles::{
     CachedTile, ManagedTarget, TargetAllocation, TargetBudget, TileCache, TileConfig,
@@ -272,6 +277,7 @@ pub struct NativeD3dPresenter {
     generation: u64,
     backend: gpu::d3d::BackendContext,
     fence: ID3D12Fence,
+    fence_event: Option<Owned<HANDLE>>,
     fence_value: u64,
     credit: ContextCredit,
     pending_gpu: bool,
@@ -332,6 +338,12 @@ impl NativeD3dPresenter {
         let credit = ContextCredit::reserve()?;
         let fence: ID3D12Fence = unsafe { device.CreateFence(0, D3D12_FENCE_FLAG_NONE) }
             .map_err(|_| unsupported("D3D producer fence allocation failed"))?;
+        // One private auto-reset event, one owner thread and at most one
+        // outstanding registration. No other waiter can consume the signal.
+        let event = unsafe { CreateEventW(None, false, false, None) }
+            .map_err(|_| unsupported("D3D producer fence event allocation failed"))?;
+        // SAFETY: CreateEventW gave us sole ownership of the unnamed event.
+        let fence_event = unsafe { Owned::new(event) };
         let backend = gpu::d3d::BackendContext {
             adapter,
             device,
@@ -347,6 +359,7 @@ impl NativeD3dPresenter {
             generation,
             backend,
             fence,
+            fence_event: Some(fence_event),
             fence_value: 0,
             credit,
             pending_gpu: false,
@@ -572,24 +585,32 @@ impl NativeD3dPresenter {
             self.suspend();
             return Err(unsupported("D3D producer queue fence signal failed"));
         }
-        let deadline = Instant::now() + Duration::from_secs(5);
-        loop {
-            let completed = unsafe { self.fence.GetCompletedValue() };
-            if completed == u64::MAX
-                || unsafe { self.backend.device.GetDeviceRemovedReason() }.is_err()
-                || Instant::now() >= deadline
-            {
-                self.suspend();
-                return Err(unsupported(
-                    "D3D producer completion unknown; target must be quarantined",
-                ));
-            }
-            if completed >= value {
-                self.pending_gpu = false;
-                return Ok(());
-            }
-            thread::sleep(Duration::from_millis(1));
+        let event = *self.fence_event.as_deref().expect("checked live");
+        let start = Instant::now();
+        let completion = await_fence_completion(
+            value,
+            || start.elapsed(),
+            || unsafe {
+                (
+                    self.fence.GetCompletedValue(),
+                    self.backend.device.GetDeviceRemovedReason().is_ok(),
+                )
+            },
+            || unsafe { self.fence.SetEventOnCompletion(value, event).is_ok() },
+            |timeout_ms| match unsafe { WaitForSingleObject(event, timeout_ms) } {
+                WAIT_OBJECT_0 => WaitOutcome::Signaled,
+                WAIT_TIMEOUT => WaitOutcome::Timeout,
+                WAIT_FAILED => WaitOutcome::Failed,
+                _ => WaitOutcome::Unexpected,
+            },
+        )
+        .map_err(unsupported);
+        if completion.is_err() {
+            self.suspend();
+        } else {
+            self.pending_gpu = false;
         }
+        completion
     }
 
     /// # Safety
@@ -635,7 +656,8 @@ impl NativeD3dPresenter {
         {
             return Err(invalid("all D3d pages must share one presentation source"));
         }
-        if self.submissions == u64::MAX || self.fence_value == u64::MAX {
+        // Reserve UINT64_MAX for D3D12's device-removal sentinel.
+        if self.submissions == u64::MAX || self.fence_value >= u64::MAX - 1 {
             return Err(limit("D3d submission sequence exhausted"));
         }
         // Keep immutable input and every GPU surface in the owner before any
@@ -1041,6 +1063,9 @@ impl NativeD3dPresenter {
             std::mem::forget(self.frame_inputs.take());
             std::mem::forget(self.context.take());
             std::mem::forget(self.backend.clone());
+            // A timeout or failed wait does not cancel SetEventOnCompletion.
+            // Keep the handle valid alongside its fence (one per context).
+            std::mem::forget(self.fence_event.take());
             std::mem::forget(self.fence.clone());
             return;
         }
