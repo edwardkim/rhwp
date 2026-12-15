@@ -13,7 +13,7 @@ use std::time::Instant;
 
 use serde::{Deserialize, Serialize};
 use skia_safe::{
-    gpu, AlphaType, BlendMode, Color, ColorSpace, ColorType, ImageInfo, Paint, Surface,
+    gpu, AlphaType, BlendMode, Color, ColorSpace, ColorType, ImageInfo, Paint, Rect, Surface,
 };
 
 use super::presentation::{
@@ -225,6 +225,8 @@ pub struct NativeGlPresenterInfo {
     pub whole_frame_readbacks: u64,
     pub external_texture_export: bool,
     pub tile_cache: NativeGlTileStats,
+    /// Layer visits across successful strict canonical replays, including each plane's root.
+    pub canonical_layer_nodes_replayed: u64,
     pub managed_targets: NativeGlTargetStats,
     pub renderer_cache_estimated_bytes: usize,
     pub context_credits: NativeGlContextCredits,
@@ -252,6 +254,7 @@ pub struct NativeGlPresenter {
     scratch: Vec<Scratch>,
     renderers: Vec<CachedRenderer>,
     tiles: TileCache,
+    canonical_layer_nodes_replayed: u64,
     target_budget: TargetBudget,
     submissions: u64,
     context: Option<gpu::DirectContext>,
@@ -321,6 +324,7 @@ impl NativeGlPresenter {
             scratch: Vec::new(),
             renderers: Vec::new(),
             tiles: TileCache::default(),
+            canonical_layer_nodes_replayed: 0,
             target_budget: TargetBudget::new(
                 config.max_managed_targets,
                 config.max_managed_target_bytes,
@@ -391,6 +395,7 @@ impl NativeGlPresenter {
             whole_frame_readbacks: 0,
             external_texture_export: false,
             tile_cache: self.tiles.stats(),
+            canonical_layer_nodes_replayed: self.canonical_layer_nodes_replayed,
             managed_targets: self.target_budget.stats(),
             renderer_cache_estimated_bytes: self
                 .renderers
@@ -826,13 +831,20 @@ impl NativeGlPresenter {
         let mut found: Vec<_> = plan.keys.iter().map(|key| self.tiles.get(key)).collect();
         let missing_count = found.iter().filter(|tile| tile.is_none()).count();
         if missing_count != 0 {
-            let missing_bytes: usize = plan
-                .keys
-                .iter()
-                .zip(&found)
-                .filter(|(_, tile)| tile.is_none())
-                .map(|(key, _)| key.region.bytes())
-                .sum();
+            let mut missing_bytes = 0;
+            let mut missing_bounds = Rect::new_empty();
+            for (key, tile) in plan.keys.iter().zip(&found) {
+                if tile.is_none() {
+                    let region = key.region;
+                    missing_bytes += region.bytes();
+                    missing_bounds.join(Rect::from_xywh(
+                        region.x as f32,
+                        region.y as f32,
+                        region.width as f32,
+                        region.height as f32,
+                    ));
+                }
+            }
             while !self.tiles.has_room(
                 self.config.max_cached_tiles,
                 self.config.max_tile_bytes,
@@ -873,40 +885,58 @@ impl NativeGlPresenter {
             canonical.surface.canvas().clear(Color::TRANSPARENT);
             self.tiles.observations.canonical_replays =
                 self.tiles.observations.canonical_replays.saturating_add(1);
-            let replay = self.renderer(input.snapshot()).and_then(|renderer| {
+            // Keep the full target and fractional phase. The two-pixel guard
+            // expands only the destination clip, never the picture or its key.
+            missing_bounds.outset((2.0, 2.0));
+            let picture_budget = self.config.renderer_cache_bytes / 3;
+            let snapshot = input.snapshot();
+            let tile_clip = (snapshot.profile() == crate::paint::RenderProfile::Screen
+                && picture_budget != 0
+                && snapshot.usage().resource_payload_bytes <= picture_budget)
+                .then_some(missing_bounds);
+            let replay = self.renderer(snapshot).and_then(|renderer| {
                 renderer
-                    .render_to_surface_strict(
-                        &mut canonical.surface,
-                        input.snapshot().tree(),
+                    .for_shared_page(snapshot.tree())
+                    .render_to_canvas_strict_counted(
+                        canonical.surface.canvas(),
+                        snapshot.tree(),
                         SkiaSurfaceRenderOptions {
                             scale: placement.scale,
                             origin_x: plan.phase_x,
                             origin_y: plan.phase_y,
                             background_color: placement.background_color,
                         },
+                        tile_clip,
                     )
                     .map_err(NativeHostError::from)
             });
-            if let Err(error) = replay {
-                // Keep its reservation until every partial canonical task has
-                // left Skia's unsubmitted graph, even for non-fallback errors.
-                self.submit_surface(
-                    &mut canonical.surface,
-                    "GL failed-canonical cleanup submit failed; presenter abandoned",
-                )?;
-                if matches!(
-                    error,
-                    NativeHostError::Core(_)
-                        | NativeHostError::InvalidArgument(_)
-                        | NativeHostError::LimitExceeded(_)
-                ) {
-                    // Full-page staging must not turn an offscreen resource
-                    // problem into a failure of the prior visible replay path.
-                    self.tiles.observations.canonical_failures =
-                        self.tiles.observations.canonical_failures.saturating_add(1);
-                    return Ok(false);
+            match replay {
+                Ok(nodes) => {
+                    self.canonical_layer_nodes_replayed = self
+                        .canonical_layer_nodes_replayed
+                        .saturating_add(nodes as u64);
                 }
-                return Err(error.into());
+                Err(error) => {
+                    // Keep its reservation until every partial canonical task has
+                    // left Skia's unsubmitted graph, even for non-fallback errors.
+                    self.submit_surface(
+                        &mut canonical.surface,
+                        "GL failed-canonical cleanup submit failed; presenter abandoned",
+                    )?;
+                    if matches!(
+                        error,
+                        NativeHostError::Core(_)
+                            | NativeHostError::InvalidArgument(_)
+                            | NativeHostError::LimitExceeded(_)
+                    ) {
+                        // Full-page staging must not turn an offscreen resource
+                        // problem into a failure of the prior visible replay path.
+                        self.tiles.observations.canonical_failures =
+                            self.tiles.observations.canonical_failures.saturating_add(1);
+                        return Ok(false);
+                    }
+                    return Err(error.into());
+                }
             }
             self.submit_surface(
                 &mut canonical.surface,
