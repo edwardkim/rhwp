@@ -5,9 +5,30 @@ import { normalizeTextV2Tree } from './text-v2-normalizer.ts';
 export interface LayerTreeExportOptions {
   /** JSON remains the default; the object adapter is opt-in until measured with the same corpus. */
   transport?: 'json' | 'value';
+  /** Only internal screen consumers with a source resolver can omit original image payloads. */
+  forScreenReplay?: boolean;
   textProfile?: 'v1Compat' | 'v2Compat' | 'strictGlyphOutline' | 'strictGlyphRun';
 }
 type ExportMethod = (this: unknown, ...args: any[]) => unknown;
+
+/** Active Canvas metrics must never fall through to the portable geometry query. */
+export function readCanvasLayerTree(
+  doc: { getCanvasPageLayerTree(page: number, profile: string, omitFontBytes: boolean): string },
+  page: number, profile: LayerRenderProfile, options: LayerTreeExportOptions,
+): unknown {
+  const source = doc as typeof doc & {
+    getSourceFontBytes?: ExportMethod;
+    getSourceImageBytes?: ExportMethod;
+    getCanvasScreenLayerTreeByKey?: (page: number, omitFontBytes: boolean) => string;
+  };
+  const omitFonts = typeof source.getSourceFontBytes === 'function';
+  const json = options.forScreenReplay && profile === 'screen'
+    && typeof source.getSourceImageBytes === 'function' && typeof source.getCanvasScreenLayerTreeByKey === 'function'
+    ? source.getCanvasScreenLayerTreeByKey(page, omitFonts)
+    : source.getCanvasPageLayerTree(page, profile, omitFonts);
+  try { return JSON.parse(json); }
+  catch (error) { throw new Error(`[WasmBridge] PageLayerTree JSON parse 실패 (page=${page}): ${error}`); }
+}
 
 /** Keep optional binding detection and resource-hint lifetime independently testable from document UI. */
 export function readLayerTreeTransport(
@@ -37,7 +58,11 @@ export function readLayerTreeTransport(
     let json: unknown;
     if (typeof method === 'function') {
       const args: unknown[] = [page, profile];
-      if (suffix === '') args.push(false, typeof methods.getSourceFontBytes === 'function');
+      if (suffix === '') {
+        const omitImages = options.forScreenReplay === true && profile === 'screen'
+          && typeof methods.getSourceImageBytes === 'function';
+        args.push(omitImages, typeof methods.getSourceFontBytes === 'function');
+      }
       json = method.call(document, ...args);
     } else if (suffix === '' && profile === 'screen' && typeof methods.getPageLayerTree === 'function') {
       json = methods.getPageLayerTree.call(document, page);

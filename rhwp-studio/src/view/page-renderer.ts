@@ -421,7 +421,7 @@ export class PageRenderer {
 
   prepareCanvasKitPageResources(pageIdx: number): { tree: PageLayerTree; pending: Promise<void> | null } {
     if (!this.canvaskitRenderer) throw new Error('CanvasKit renderer가 초기화되지 않았습니다');
-    const tree = this.wasm.getPageLayerTreeObject(pageIdx, this.renderProfile);
+    const tree = this.wasm.getPageLayerTreeObject(pageIdx, this.renderProfile, { forScreenReplay: true });
     const pending = this.canvaskitRenderer.preparePageResources(
       tree, key => this.wasm.getSourceImageBytes(key), this.wasm.documentGeneration,
     );
@@ -451,7 +451,7 @@ export class PageRenderer {
     let renderStarted = false;
     try {
       const pageInfo = this.wasm.getPageInfo(pageIdx);
-      const tree = preparedTree ?? this.wasm.getPageLayerTreeObject(pageIdx, this.renderProfile);
+      const tree = preparedTree ?? this.wasm.getPageLayerTreeObject(pageIdx, this.renderProfile, { forScreenReplay: true });
       // 인쇄 종이는 원본 조판 상자와 다를 수 있다. Canvas2D와 같은 공통
       // paint 결과의 크기를 소비하고, 편집·여백 정보는 원본 pageInfo로 유지한다.
       const width = Math.max(1, Math.ceil(tree.pageWidth * renderScale));

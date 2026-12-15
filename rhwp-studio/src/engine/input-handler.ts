@@ -4144,7 +4144,7 @@ export class InputHandler {
   ): { x: number; y: number; width: number; height: number } | null {
     let best: { x: number; y: number; width: number; height: number; score: number } | null = null;
     try {
-      const tree = this.wasm.getPageLayerTreeObject(caretRect.pageIndex);
+      const tree = this.wasm.getPageLayerTreeObject(caretRect.pageIndex, 'screen', { forScreenReplay: true });
       const visit = (node: LayerNode | undefined): void => {
         if (!node) return;
         if (node.kind === 'group') {
