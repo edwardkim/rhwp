@@ -10,12 +10,15 @@ export function normalizeFontAlias(value: unknown): string {
     .toLocaleLowerCase('en-US');
 }
 
-export function normalizeFontNames(values: readonly unknown[]): string[] {
+export function normalizeFontNames(
+  values: readonly unknown[],
+  aliasFor: (name: string) => string = normalizeFontAlias,
+): string[] {
   const byAlias = new Map<string, string>();
   for (const value of values) {
     if (typeof value !== 'string') continue;
     const name = value.replace(/\u0000/g, '').normalize('NFC').replace(/\s+/g, ' ').trim();
-    const alias = normalizeFontAlias(name);
+    const alias = aliasFor(name);
     if (alias && !byAlias.has(alias)) byAlias.set(alias, name);
   }
   return Array.from(byAlias.values()).sort((a, b) => a.localeCompare(b, 'ko'));

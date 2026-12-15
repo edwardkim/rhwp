@@ -377,6 +377,43 @@ test('같은 family의 여러 face 수는 감지 직후와 저장본 재로드�
   }
 });
 
+test('감지와 저장본 로드 때 한 family의 face 수만큼 같은 별칭을 다시 계산하지 않는다', async () => {
+  const g = globalThis as TestGlobals;
+  const originals = { browser: g.browser, chrome: g.chrome, document: g.document,
+    localStorage: g.localStorage, queryLocalFonts: g.queryLocalFonts };
+  const family = '테스트 Family';
+  const faces = Array.from({ length: 32 }, (_, i) => ({
+    family, fullName: family + ' Style ' + i, postscriptName: 'Test-' + i, style: 'Style ' + i,
+  }));
+  const lower = String.prototype.toLocaleLowerCase;
+  let calls = 0;
+  resetLocalFontsForTests();
+  g.browser = undefined; g.chrome = undefined; g.localStorage = createStorage();
+  g.queryLocalFonts = async () => faces;
+  try {
+    String.prototype.toLocaleLowerCase = function(this: string, locales?: string | string[]) {
+      if (this === family) calls++;
+      return lower.call(this, locales);
+    };
+    await detectLocalFonts({ force: true });
+    // 열거·스냅샷·메모리 복원·조회 색인에서 한 번씩이면 충분하다.
+    assert.ok(calls <= 4, `감지 시 같은 family를 ${calls}회 변환`);
+    const detected = getLocalFontRecords({ includeRegistered: true });
+    assert.equal(detected.length, faces.length);
+    calls = 0;
+    resetLocalFontsForTests();
+    const snapshot = await loadStoredLocalFonts();
+    assert.ok(calls <= 4, `저장본 로드 시 같은 family를 ${calls}회 변환`);
+    assert.deepEqual(snapshot?.fontRecords, detected);
+    assert.deepEqual(getLocalFontRecords({ includeRegistered: true }), detected);
+    assert.equal(resolveLocalFont('test-31')?.fullName, faces[31].fullName);
+    assert.equal(resolveLocalFont(family), null, '여러 face에 대응하는 family를 하나로 합치지 않는다');
+  } finally {
+    String.prototype.toLocaleLowerCase = lower;
+    await clearStoredLocalFonts(); resetLocalFontsForTests(); restoreGlobals(originals);
+  }
+});
+
 test('저장된 localStorage snapshot 로드는 queryLocalFonts를 호출하지 않는다', async () => {
   const g = globalThis as TestGlobals;
   const originals = {
