@@ -5,6 +5,7 @@ mod device_brush;
 mod device_coverage;
 mod device_stroke;
 mod frame;
+pub(super) mod gray_mask;
 mod images;
 mod masks;
 mod metrics;
