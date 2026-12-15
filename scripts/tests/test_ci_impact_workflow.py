@@ -709,7 +709,16 @@ class CiImpactWorkflowTests(unittest.TestCase):
         self.assertIn("frontend_canvas_required != 'true'", development)
         self.assertIn("--profile release --build-mode standard", optimized)
         self.assertIn("frontend_canvas_required == 'true'", browser)
-        self.assertIn("node scripts/frontend-canvas-gates.mjs", browser)
+        self.assertIn("node scripts/frontend-canvas-gates.mjs --with-studio", browser)
+        self.assertIn("CANVAS_CHROME_PATH: ${{ steps.frontend-canvas-chromium.outputs.path }}", browser)
+        for name, script in (
+            ("Run undo depth measurement gate (#5769)", "e2e:undo-depth"),
+            ("Run Studio responsive toolbar gate (#6118, #6138)", "e2e:responsive"),
+        ):
+            standalone = self._step(name, package)
+            self.assertIn("frontend_canvas_required != 'true'", standalone)
+            self.assertIn(f"npm run {script}", standalone)
+            self.assertNotIn("continue-on-error", standalone)
         self.assertIn("/output/frontend-canvas-build/build.json", browser)
         self.assertNotIn("continue-on-error", browser)
         for command in ("cargo build", "export-pdf", "RHWP_RENDER_DIFF_PDF"):
