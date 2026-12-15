@@ -29,17 +29,26 @@ export function buildArguments(profile, plan) {
 
 export function verifyResults(log, plan) {
   const pending = new Map(plan);
-  let current = 'lib';
+  // --lib applies the skia filter to each workspace crate, including crates with no matches.
+  let libraryPassed = false;
+  let inLibrary = true;
+  let current = null;
   for (const line of log.split(/\r?\n/)) {
     const start = /^\[RustTestSuite\] (\w+) -> (\w+)/.exec(line);
     if (start) {
       const [, name, target] = start;
-      if (current || pending.get(name) !== target) throw new Error(`Unexpected Native Skia module: ${line}`);
+      inLibrary = false;
+      if (!libraryPassed || current || pending.get(name) !== target) throw new Error(`Unexpected Native Skia module: ${line}`);
       pending.delete(name);
       current = name;
     }
     if (line.startsWith('test result:')) {
-      if (!current || !/^test result: ok\. [1-9]\d* passed; 0 failed;/.test(line)) {
+      const result = /^test result: ok\. (\d+) passed; 0 failed;/.exec(line);
+      if (inLibrary && result) {
+        libraryPassed ||= Number(result[1]) > 0;
+        continue;
+      }
+      if (!current || !result || Number(result[1]) === 0) {
         throw new Error(`Invalid Native Skia result for ${current}: ${line}`);
       }
       current = null;

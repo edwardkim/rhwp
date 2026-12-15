@@ -36,6 +36,9 @@ test('new modules in an existing harness are counted independently', () => {
   const first = pass + '[RustTestSuite] existing -> suite::existing\n' + pass;
   const last = '[RustTestSuite] added -> suite::added\n' + pass;
   verifyResults(first + last, plan);
+  const filtered = pass.replace('1 passed', '0 passed');
+  verifyResults(filtered + pass + filtered + first.slice(pass.length) + last, plan);
+  assert.throws(() => verifyResults(filtered + first.slice(pass.length) + last, plan));
   for (const bad of [first, first + last + last, first + last.replace('1 passed', '0 passed'),
     first + last.replace('ok.', 'FAILED.'), first + last.replace('suite', 'wrong'),
     first + last.replace(pass, ''), first.replace(pass, '') + last]) {
