@@ -1,6 +1,6 @@
 # #10238 그림을 소유한 글자 모양과 아래 밑줄
 
-2026-12-15 KST에 같은 Linux 호스트에서 측정했다. [검토 기록](../../pr_10238_review.md)과 [입력·인쇄본의 SHA-256](inputs.tsv), [두 빌드의 SHA-256](builds.tsv)을 함께 확인한다.
+2026-12-15 KST에 같은 Linux 호스트에서 측정했다. [검토 기록](../../archives/pr_10238_review.md)과 [입력·인쇄본의 SHA-256](inputs.tsv), [두 빌드의 SHA-256](builds.tsv)을 함께 확인한다.
 
 - 기준은 `781ba14247e8e0a54d9961d6d716b13ff412e651`, 보완 소스는 `4fe3629eead3b789c8b9263185f4f55dc870f76e`다. 빌드마다 Native 실행 파일과 새로 최적화한 WASM 및 로더를 따로 고정했다.
 - `scripts/visual_sweep.py --silhouette-only`로 한컴 인쇄와 Native Skia 및 Chrome Canvas 2D 출력을 비교했다. 96 DPI에서 색상 경계 보정 전 2px 실루엣 `silhouette_raw_match_percent`를 쪽별로 읽었다. [공급한 글꼴 19개](target-fonts.tsv)의 순서는 두 빌드에서 같다. [Native 쪽별 대조](supply-native.tsv)와 [WASM 쪽별 대조](supply-wasm.tsv)에 출력과 기준 인쇄 이미지 해시도 남겼다.
