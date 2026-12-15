@@ -29094,6 +29094,38 @@ content_cell_y + pad_top + match cell.vertical_align {
         max_h
     }
 
+    /// 행블록 `[b_start, b_end)` 의 칸마다 묶음 안 시작 위치(앞 행 높이와 행 간격)에
+    /// 자기 내용과 패딩을 더한 바닥 중 가장 아래 값. 아래 행에서 시작하는 칸은 묶음
+    /// 맨 위가 아니라 그 행 위치부터 내용을 쌓으므로, 칸별 최댓값만으로는 묶음 내용이
+    /// 띠 안에서 끝나는지 판정할 수 없다(1191000 122쪽 표 행 4, #10349).
+    pub(crate) fn row_block_offset_content_bottom(
+        &self,
+        table: &crate::model::table::Table,
+        b_start: usize,
+        b_end: usize,
+        row_heights: &[f64],
+        cell_spacing: f64,
+        styles: &ResolvedStyleSet,
+    ) -> f64 {
+        Self::row_block_cells(table, b_start, b_end)
+            .into_iter()
+            .map(|cell| {
+                let first = (cell.row as usize).max(b_start);
+                let offset = (b_start..first)
+                    .map(|row| row_heights.get(row).copied().unwrap_or(0.0) + cell_spacing)
+                    .sum::<f64>();
+                let content: f64 = self
+                    .cell_units(cell, table, styles)
+                    .iter()
+                    .map(|u| u.height)
+                    .sum();
+                let (_, _, pad_top, pad_bottom) =
+                    self.resolve_stored_nested_cell_padding(cell, table, styles);
+                offset + content + pad_top + pad_bottom
+            })
+            .fold(0.0, f64::max)
+    }
+
     /// 저장 첫 조각 상자 안에 블록 컷의 가시 내용이 들어가는지 확인한다.
     /// 저장 물리 상자를 닫는 마지막 줄 뒤 간격은 다음 물리 쪽의 공간이다.
     pub(crate) fn saved_first_frame_block_cut_fits(
