@@ -289,6 +289,12 @@ pub enum NativeRuntimeCommand {
         target: NativeRuntimeTarget,
         request: NativeAccessibilityRequest,
     },
+    /// Skip this many selectable matches at one unchanged revision.
+    SearchTextPage {
+        target: NativeRuntimeTarget,
+        request: NativeSearchRequest,
+        offset: usize,
+    },
     SearchText {
         target: NativeRuntimeTarget,
         request: NativeSearchRequest,
@@ -698,7 +704,7 @@ impl NativeRuntimeCommand {
                     .ok_or(NativeRuntimeError::InvalidArgument)?;
                 (*page_count as usize).checked_mul(std::mem::size_of::<NativePageSize>())
             }
-            Self::SearchText { request, .. } => {
+            Self::SearchText { request, .. } | Self::SearchTextPage { request, .. } => {
                 request
                     .validate()
                     .map_err(|_| NativeRuntimeError::InvalidArgument)?;

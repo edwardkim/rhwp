@@ -146,6 +146,28 @@ fn compact_clipboard_payload(payload: NativeClipboardPayload) -> NativeClipboard
     }
 }
 
+fn search(
+    owner: &mut Option<OwnedDocument>,
+    target: NativeRuntimeTarget,
+    request: NativeSearchRequest,
+    offset: usize,
+) -> Result<NativeRuntimeOutput, NativeHostError> {
+    let doc = document(owner)?;
+    doc.check(target)?;
+    doc.finish_layout();
+    if matches!(
+        &doc.owner,
+        DocumentOwner::Editor(editor) if editor.composition_id().is_some()
+    ) {
+        return Err(NativeHostError::Unsupported(
+            "finish or cancel composition before searching".into(),
+        ));
+    }
+    Ok(NativeRuntimeOutput::SearchText {
+        target,
+        result: doc.session().search_text_page(&request, offset)?,
+    })
+}
 fn execute(
     owner: &mut Option<OwnedDocument>,
     id: NativeRequestId,
@@ -513,23 +535,12 @@ fn execute(
                 .replace_all_matches(target.revision, &request, &text)?;
             Ok(O::ReplaceAllMatches { target, result })
         }
-        C::SearchText { target, request } => {
-            let doc = document(owner)?;
-            doc.check(target)?;
-            doc.finish_layout();
-            if matches!(
-                &doc.owner,
-                DocumentOwner::Editor(editor) if editor.composition_id().is_some()
-            ) {
-                return Err(NativeHostError::Unsupported(
-                    "finish or cancel composition before searching".into(),
-                ));
-            }
-            Ok(O::SearchText {
-                target,
-                result: doc.session().search_text(&request)?,
-            })
-        }
+        C::SearchText { target, request } => search(owner, target, request, 0),
+        C::SearchTextPage {
+            target,
+            request,
+            offset,
+        } => search(owner, target, request, offset),
         C::Accessibility { target, request } => {
             let doc = document(owner)?;
             doc.check(target)?;

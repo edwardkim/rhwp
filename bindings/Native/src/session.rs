@@ -1101,6 +1101,7 @@ pub extern "C" fn rhwp_session_capabilities() -> *mut c_char {
         capabilities["pageSetup"] = true.into();
         capabilities["workerClearCaches"] = true.into();
         capabilities["workerBackgroundPdf"] = cfg!(feature = "native-skia").into();
+        capabilities["workerSearchTextPage"] = true.into();
         capabilities["workerBackgroundSave"] = true.into();
         capabilities["workerOpenViewport"] = true.into();
         capabilities["pageSizes"] = true.into();
