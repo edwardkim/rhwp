@@ -10,7 +10,7 @@ use super::{NativeDocumentSession, NativeHostError};
 use crate::paint::{PageLayerTree, RenderProfile};
 use crate::renderer::hyperlinks::{PdfLink, PdfNamedDestination};
 use crate::renderer::pdf::{
-    check_complete_pdf, write_layer_trees_pdf_with_annotations, DirectPdfExportOptions,
+    check_complete_pdf, write_layer_trees_pdf_with_progress, DirectPdfExportOptions,
     DirectPdfFailure, DirectPdfFailureStage, DirectPdfNavigation, PdfOutlineEntry,
 };
 
@@ -163,7 +163,15 @@ impl PdfSnapshot {
         if !is_active() {
             return Ok(None);
         }
-        let total = self.source_pages.len() as u32;
+        let Self {
+            trees,
+            links,
+            destinations,
+            source_pages,
+            outline,
+            font_data,
+        } = self;
+        let total = source_pages.len() as u32;
         progress(0, total);
         if !is_active() {
             return Ok(None);
@@ -173,20 +181,20 @@ impl PdfSnapshot {
                 super::MAX_RENDER_CACHE_ENTRIES,
                 super::MAX_RENDER_CACHE_BYTES,
             )
-            .try_with_font_data(&self.font_data)?;
+            .try_with_font_data(&font_data)?;
         let failed = Cell::new(false);
         let mut output = PdfOutput {
             max_bytes: max_output_bytes,
             bytes: Vec::new(),
             failed: &failed,
         };
-        let result = write_layer_trees_pdf_with_annotations(
-            &self.trees,
-            &self.links,
+        let result = write_layer_trees_pdf_with_progress(
+            &trees,
+            &links,
             DirectPdfNavigation {
-                destinations: &self.destinations,
-                outline: &self.outline,
-                source_pages: &self.source_pages,
+                destinations: &destinations,
+                outline: &outline,
+                source_pages: &source_pages,
             },
             &DirectPdfExportOptions::default(),
             &mut output,
@@ -197,7 +205,7 @@ impl PdfSnapshot {
                 }
                 // Preflight reports zero repeatedly. Reserve the last step
                 // for a closed, validated stream within the output budget.
-                if completed > 0 && completed < self.source_pages.len() {
+                if completed > 0 && completed < source_pages.len() {
                     progress(completed as u32, total);
                     return is_active();
                 }
