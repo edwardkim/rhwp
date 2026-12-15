@@ -2661,7 +2661,10 @@ impl SkiaLayerRenderer {
                                 bbox.y as f32,
                                 bbox.width as f32,
                                 bbox.height as f32,
-                                cache_context.policy.image_sampling(),
+                                cache_context
+                                    .policy
+                                    .image_sampling()
+                                    .with_strict_resources(strict_resource_failures),
                                 fallback_raster_scale,
                             ) {
                                 if strict_resource_failures {

@@ -245,6 +245,12 @@ impl ReplayDiagnostics {
         output.image_effect_fallback_to_filter = image_after
             .fallback_to_filter
             .saturating_sub(image_before.fallback_to_filter);
+        output.svg_vector_replays = image_after
+            .svg_vector_replays
+            .saturating_sub(image_before.svg_vector_replays);
+        output.svg_raster_fallbacks = image_after
+            .svg_raster_fallbacks
+            .saturating_sub(image_before.svg_raster_fallbacks);
         output.tile_fallback_cap_hits = image_after
             .tile_cap_hits
             .saturating_sub(image_before.tile_cap_hits);

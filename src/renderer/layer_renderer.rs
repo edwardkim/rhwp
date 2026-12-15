@@ -103,6 +103,10 @@ pub struct LayerRenderDiagnostics {
     pub layer_nodes_culled: usize,
     pub paint_ops_replayed: usize,
     pub tile_fallback_cap_hits: usize,
+    /// Complete high-zoom SVG pictures drawn during this replay.
+    pub svg_vector_replays: usize,
+    /// Attempted vector drawings redirected in full to the regular SVG path.
+    pub svg_raster_fallbacks: usize,
     pub image_effect_preprocess_failures: usize,
     pub image_effect_fallback_to_filter: usize,
     pub image_effect_cache_hits: usize,

@@ -31,6 +31,7 @@ mod renderer;
 mod replay_policy;
 mod surface;
 mod svg_bitmap_mask;
+mod svg_vector;
 mod synthetic_typeface;
 mod text_replay;
 mod text_shaping;
