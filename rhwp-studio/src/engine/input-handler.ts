@@ -1518,6 +1518,13 @@ export class InputHandler {
         this.eventBus.emit('document-changed');
         // 한컴 동작: 그린 글상자는 바로 그 안에 글을 쓰는 상태로 들어간다.
         //   개체 선택 상태로 두면 이어 친 글자가 글상자에 들어가지 않는다.
+        // 그리기 전에 선택돼 있던 개체·표는 먼저 해제한다(조절점·선택 알림 포함). 남겨 두면 편집
+        //   커서는 새 글상자에 있어도 Backspace·Delete가 이전 개체 삭제로 간다.
+        this.exitPictureObjectSelectionIfNeeded();
+        if (this.cursor.isInTableObjectSelection()) {
+          this.cursor.exitTableObjectSelection();
+          this.eventBus.emit('table-object-selection-changed', false);
+        }
         this.enterTextboxEditing(sec, result.paraIdx, result.controlIdx);
       } else if (result.ok) {
         this.eventBus.emit('document-changed');

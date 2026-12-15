@@ -22,5 +22,8 @@ test('[#10353] 그린 글상자는 곧바로 글상자 편집으로 들어간다
   const editing = body.indexOf('this.enterTextboxEditing(sec, result.paraIdx, result.controlIdx)', textbox);
   const others = body.indexOf('} else if (result.ok)', textbox);
   assert.ok(editing > textbox && editing < others, '글상자 갈래는 글상자 편집으로 들어간다');
+  const branch = body.slice(textbox, editing);
+  assert.match(branch, /this\.exitPictureObjectSelectionIfNeeded\(\)/, '이전 개체 선택을 먼저 해제한다');
+  assert.match(branch, /exitTableObjectSelection\(\)/, '이전 표 선택을 먼저 해제한다');
   assert.ok(body.indexOf('enterPictureObjectSelectionDirect', others) > others, '다른 도형은 개체 선택 그대로');
 });
