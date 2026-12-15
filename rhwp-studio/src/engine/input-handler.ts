@@ -583,7 +583,7 @@ export class InputHandler {
   private onIMEWindowBlurBound: () => void;
   private onInputBound: (e?: Event) => void;
   private onCompositionStartBound: () => void;
-  private onCompositionEndBound: () => void;
+  private onCompositionEndBound: (event: CompositionEvent) => void;
   private onInputBlurBound: () => void;
   private onCopyBound: (e: ClipboardEvent) => void;
   private onCutBound: (e: ClipboardEvent) => void;
@@ -3625,8 +3625,8 @@ export class InputHandler {
   }
 
   /** IME 조합 완료 — 조합 텍스트를 Command로 기록 */
-  private onCompositionEnd(): void {
-    _text.onCompositionEnd.call(this);
+  private onCompositionEnd(event: CompositionEvent): void {
+    _text.onCompositionEnd.call(this, event);
   }
 
   /** 위치에서 텍스트를 읽는다 (본문/셀 자동 분기) */
@@ -4075,7 +4075,7 @@ export class InputHandler {
             this.caret.update(rect, zoom);
           } else {
             const charWidth = rect.x - startRect.x;
-            const text = this.textarea.value || '';
+            const text = _text.hangulCompositionText(this.textarea.value || '', this._lastCompositionText);
             // 현재 커서 위치의 글꼴 정보
             let fontFamily = 'sans-serif';
             try {
