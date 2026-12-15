@@ -555,7 +555,8 @@ pub(crate) fn resolve_styles_with_environment(
                                 && has_own_metric_table(&face, style.bold, style.italic)
                                 && original.normalized_face.as_deref() != Some(target)
                                 && environment.is_some_and(|env| {
-                                    env.replacement(face) == Some(target)
+                                    env.replacement_for(face, lang, shape.font_ids[lang])
+                                        == Some(target)
                                         && env
                                             .canonical_selection_rule_for(
                                                 face,
