@@ -33,6 +33,7 @@ use crate::renderer::page_layout::PageLayoutInfo;
 use crate::renderer::style_resolver::{resolve_styles_for_document, ResolvedStyleSet};
 use crate::renderer::{px_to_hwpunit, DEFAULT_DPI};
 use serde::Deserialize;
+use std::borrow::Cow;
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 
@@ -73,6 +74,12 @@ pub struct HwpExportSnapshot {
 impl HwpExportSnapshot {
     pub fn document(&self) -> &Document {
         &self.document
+    }
+
+    /// Native saves may stamp the current caret on this disposable projection.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn into_document(self) -> Document {
+        self.document
     }
 
     fn serialize_with<T>(
@@ -3900,14 +3907,13 @@ impl DocumentCore {
         &self,
         serialize: impl FnOnce(&Document) -> Result<T, crate::serializer::SerializeError>,
     ) -> Result<T, HwpError> {
-        self.with_hwpx_export_document(serialize)
-            .map_err(|e| HwpError::RenderError(e.to_string()))
+        serialize(&self.hwpx_export_document()).map_err(|e| HwpError::RenderError(e.to_string()))
     }
 
     /// 저장 검증은 live IR이 아니라 실제 저장기가 소비한 같은 투영을 비교한다.
     /// 캐시 차이를 일괄 무시하지 않으며 내용·속성·줄의 나머지 엄격 비교는 유지한다.
     pub fn hwpx_export_expected_document(&self) -> Document {
-        self.with_hwpx_export_document(Clone::clone)
+        self.hwpx_export_document().into_owned()
     }
 
     /// [#8941][#9878] 편집으로 참조가 끊긴 `BinData` 를 저장 사본에서 뺀다.
@@ -3920,6 +3926,12 @@ impl DocumentCore {
         );
     }
 
+    fn needs_bin_data_pruning(&self, document: &Document) -> bool {
+        let keep = &self.loaded_unreferenced_bin_data;
+        (0..document.bin_data_content.len())
+            .any(|index| !keep.contains(&super::bin_data_prune::retention_key(document, index)))
+    }
+
     /// 처음부터 보존하기로 한 자원만 있으면 복제 없이 문서를 그대로 넘긴다.
     fn with_edit_orphaned_bin_data_pruned<T>(
         &self,
@@ -3927,10 +3939,7 @@ impl DocumentCore {
         preserve_hwp_raw: bool,
         consume: impl FnOnce(&Document) -> T,
     ) -> T {
-        let keep = &self.loaded_unreferenced_bin_data;
-        if (0..document.bin_data_content.len())
-            .all(|index| keep.contains(&super::bin_data_prune::retention_key(document, index)))
-        {
+        if !self.needs_bin_data_pruning(document) {
             return consume(document);
         }
         let mut pruned = document.clone();
@@ -3938,11 +3947,8 @@ impl DocumentCore {
         consume(&pruned)
     }
 
-    fn with_hwpx_export_document<T>(&self, consume: impl FnOnce(&Document) -> T) -> T {
-        // [#8941] 실제 저장과 검증 기대값이 같은 사본에서 삭제된 그림만 제거한다.
-        let consume =
-            |document: &Document| self.with_edit_orphaned_bin_data_pruned(document, false, consume);
-
+    /// 동기 저장은 원본을 빌릴 수 있고, 별도 스레드의 저장은 투영 사본을 그대로 옮긴다.
+    pub(crate) fn hwpx_export_document(&self) -> Cow<'_, Document> {
         let hwp3_origin = matches!(self.source_format, crate::parser::FileFormat::Hwp3)
             || self.document.provenance.hwp3_lineage;
         let lower_markers = |doc: &mut Document| {
@@ -3957,7 +3963,7 @@ impl DocumentCore {
         // 아니다. 그 IR 은 HWPX 저장 계약(줄 축·저장 줄 유무)을 그대로 지니므로 HWP5-origin
         // 마커를 붙이지 않고 HWPX 출처와 같은 경로로 내보낸다. 마커를 붙이면 다시 연 HWPX 가
         // HWP5-origin 호환 계약으로 조판돼 원본 HWPX 와 쪽수가 갈린다(36376848: 1쪽 → 2쪽).
-        if matches!(self.source_format, crate::parser::FileFormat::Hwp)
+        let mut projected = if matches!(self.source_format, crate::parser::FileFormat::Hwp)
             && !self.document.provenance.hwpx_lineage
         {
             let mut doc = self.document.clone();
@@ -3989,7 +3995,7 @@ impl DocumentCore {
             self.write_word_compatibility_rows(&mut doc);
             Self::materialize_hwp5_missing_linesegs_for_hwpx_export(&mut doc);
             lower_markers(&mut doc);
-            consume(&doc)
+            Cow::Owned(doc)
         } else if hwp3_origin
             || self
                 .document
@@ -4018,7 +4024,7 @@ impl DocumentCore {
                 Self::push_hwp3_origin_marker(&mut doc);
             }
             lower_markers(&mut doc);
-            consume(&doc)
+            Cow::Owned(doc)
         } else if grows_tables
             || !page_starts.is_empty()
             || !nested_starts.is_empty()
@@ -4035,10 +4041,15 @@ impl DocumentCore {
                 false,
                 &crate::storage::Unbounded,
             );
-            consume(&doc)
+            Cow::Owned(doc)
         } else {
-            consume(&self.document)
+            Cow::Borrowed(&self.document)
+        };
+        // [#8941] 실제 저장과 검증 기대값이 같은 사본에서 삭제된 그림만 제거한다.
+        if self.needs_bin_data_pruning(&projected) {
+            self.prune_edit_orphaned_bin_data(projected.to_mut(), false);
         }
+        projected
     }
 
     /// HWP3 계보 마커를 export 사본에 심는다(중복 방지).
