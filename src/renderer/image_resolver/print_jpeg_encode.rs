@@ -31,7 +31,7 @@ struct PrintJpegPlan<'a> {
     source_window: Option<[u32; 4]>,
 }
 
-fn is_rgb_bmp(data: &[u8], bits_per_pixel: u16) -> bool {
+pub(super) fn is_rgb_bmp(data: &[u8], bits_per_pixel: u16) -> bool {
     data.get(14..18) == Some(&40_u32.to_le_bytes())
         && data.get(28..30) == Some(&bits_per_pixel.to_le_bytes())
         && data.get(30..34) == Some(&0_u32.to_le_bytes())
@@ -479,7 +479,7 @@ fn opaque_palette(decoded: &image::RgbaImage) -> Option<HashSet<[u8; 3]>> {
     Some(colors)
 }
 
-fn encode_rgb(
+pub(super) fn encode_rgb(
     bytes: &[u8],
     width: u32,
     height: u32,
