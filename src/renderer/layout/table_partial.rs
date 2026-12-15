@@ -3867,8 +3867,11 @@ impl LayoutEngine {
                         wrap_anchor.as_ref(),
                         false,
                         false,
-                        picture_closing_line
-                            .map(|_| super::ParagraphVerticalSpacing {
+                        (picture_closing_line.is_some()
+                            || crate::renderer::cell_paragraph_spacing::nested_closing_line_fills_frame(
+                                table, cell, cp_idx, styles, self.dpi,
+                            ))
+                        .then_some(super::ParagraphVerticalSpacing {
                                 before: 0.0,
                                 after: 0.0,
                             })
