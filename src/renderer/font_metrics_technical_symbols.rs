@@ -114,6 +114,18 @@ fn verified_technical_symbol_entry(metric: &FontMetric, ch: char) -> Option<(boo
     if !(0x2300..=0x23FF).contains(&(ch as u32)) {
         return None;
     }
+    // HANBatang.ttf / HCR Batang (SHA-256 0dbeb7b129fcec63f8d6b7f1d3b5bb991c1d599e725286518ccc598de643f014).
+    // extract_verified_symbol_metrics.py로 대조한 cmap에서 U+2300..U+23E7은
+    // hmtx 전진이 모두 970/1000 em이고 U+23E8..U+23FF는 없다.
+    if (metric.name, metric.em_size, metric.bold, metric.italic)
+        == ("HCR Batang", 1000, false, false)
+    {
+        return Some(if ch <= '\u{23E7}' {
+            (true, 970)
+        } else {
+            (false, 0)
+        });
+    }
     let (present, widths) = match (metric.name, metric.em_size, metric.bold, metric.italic) {
         ("Haansoft Batang", 1024, false, false) => {
             (&VERIFIED_TECHNICAL_0_PRESENT, &VERIFIED_TECHNICAL_0_WIDTHS)

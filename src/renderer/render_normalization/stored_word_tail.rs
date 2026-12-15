@@ -15,6 +15,81 @@ use crate::renderer::{
     style_resolver::ResolvedStyleSet,
 };
 
+// #8480 한글 2024 인쇄에서는 오른쪽 탭과 그 정렬 대상이 한 줄에 들어가면
+// 이전에 저장한 탭 전진을 적용하기 전에 현재 TabDef로 줄 소속을 확정한다.
+// 원본 줄과 탭 확장 정보는 보존하고, 편집과 같은 줄 구성 결과를 측정·배치에 넘긴다.
+fn try_rejoin_right_tab_field<S: crate::storage::Storage>(
+    para: &Paragraph,
+    box_: &ParagraphBox,
+    styles: &ResolvedStyleSet,
+    dpi: f64,
+    storage: &S,
+) -> Result<Option<Paragraph>, S::Error> {
+    if !styles.hangul2024_layout
+        || styles.word_compat_target
+        || para.tab_extended.is_empty()
+        || para.stored_text_partition_is_dirty()
+        || !para.controls.is_empty()
+    {
+        return Ok(None);
+    }
+    // 한 줄 상자에 담을 수 있는 본문과 정렬 대상만 다룬다. 다음 줄의 폭이나
+    // 원점이 다르면 다른 단 또는 개체 회피 영역일 수 있으므로 합치지 않는다.
+    let [first, tail] = para.line_segs.as_slice() else {
+        return Ok(None);
+    };
+    if first.text_start != 0
+        || first.segment_width <= 0
+        || first.segment_width != tail.segment_width
+        || first.column_start != tail.column_start
+        || para.text.contains(['\n', '\r'])
+    {
+        return Ok(None);
+    }
+    let Some((prefix, field)) = para.text.rsplit_once('\t') else {
+        return Ok(None);
+    };
+    let tab = prefix.chars().filter(|&c| c == '\t').count();
+    if field.trim().is_empty()
+        || prefix.trim().is_empty()
+        || para
+            .tab_extended
+            .get(tab)
+            .is_none_or(|ext| ext[2] >> 8 != 2)
+        || para.char_offsets.get(prefix.chars().count() + 1) != Some(&tail.text_start)
+    {
+        return Ok(None);
+    }
+    let extent = box_.effective();
+    if first.column_start != extent.start
+        || first.segment_width != box_.width_hwp()
+        || !first.is_first_segment()
+        || !first.is_last_segment()
+        || !tail.is_first_segment()
+        || !tail.is_last_segment()
+        || tail.line_height > first.line_height
+        || crate::renderer::composer::stored_rows_cross_physical_frame(para)
+    {
+        return Ok(None);
+    }
+    let mut projected = storage.clone_paragraph(para)?;
+    projected.invalidate_layout_inputs();
+    crate::renderer::composer::try_reflow_line_segs(
+        &mut projected,
+        box_.clone(),
+        styles,
+        dpi,
+        storage,
+    )?;
+    if projected.line_segs.len() != 1 {
+        return Ok(None);
+    }
+    // 확정한 소속만 가져오고 저장된 첫 줄의 원점과 수직 메트릭을 지킨다.
+    projected.line_segs[0] = first.clone();
+    projected.source_line_seg_vertical_pos = None;
+    Ok(Some(projected))
+}
+
 fn uniform_column_width(page: &PageDef, columns: &ColumnDef, dpi: f64) -> Option<f64> {
     let layout = PageLayoutInfo::from_page_def(page, columns, dpi);
     let width = layout.column_areas.first()?.width;
@@ -453,6 +528,18 @@ fn normalize_flow_with_storage<S: crate::storage::Storage>(
                 } else {
                     ParagraphBox::content_for_style(width, style, dpi)
                 };
+                if body_page.is_some() {
+                    if let Some(rejoined) = crate::storage::optional(
+                        try_rejoin_right_tab_field(&paragraph, &box_, styles, dpi, storage),
+                        failure,
+                    )? {
+                        let old = frame_advance(&paragraph.line_segs)?;
+                        let new = frame_advance(&rejoined.line_segs)?;
+                        shift = shift.checked_add(new.checked_sub(old)?)?;
+                        paragraph = rejoined;
+                        changed = true;
+                    }
+                }
                 if body_page.is_some()
                     && crate::storage::optional(
                         crate::renderer::composer::hidden_field_guide_fits_one_row(
@@ -485,9 +572,20 @@ fn normalize_flow_with_storage<S: crate::storage::Storage>(
                     None
                 };
                 if current_rows.is_none() {
+                    // 목록의 편집 프레임은 원점을 발행하지 않는다. 실제 저장 줄의
+                    // 원점이 문단 여백과 같으면 본문 조판과 같은 물리 상자를 사용한다.
+                    let program_box = if body_page.is_some() {
+                        box_.clone().for_stored_body_rows(&paragraph)
+                    } else {
+                        box_.clone()
+                    };
                     current_rows = crate::storage::optional(
                         crate::renderer::composer::project_current_source_program_rows_with_storage(
-                            &paragraph, &box_, styles, dpi, storage,
+                            &paragraph,
+                            &program_box,
+                            styles,
+                            dpi,
+                            storage,
                         ),
                         failure,
                     )?;

@@ -32,48 +32,36 @@ pub(crate) fn payload(
         return None;
     }
     let print_2024 = image.hancom2024_print_bitmap;
-    let rgb555 = print_2024 || print_png_rgb555.unwrap_or(true);
+    // #8480 2024 조판에서도 불투명 PNG를 원래 RGB로 인쇄할 수 있다.
+    // 창을 자르는 단계에서 명시한 색상 정책을 조판 세대로 덮어쓰지 않는다.
     let format = match detect_image_mime_type(source) {
         "image/bmp" if print_2024 => image::ImageFormat::Bmp,
         "image/png" => image::ImageFormat::Png,
         _ => return None,
     };
+    let rgb555 = format != image::ImageFormat::Png || print_png_rgb555.unwrap_or(true);
     let header = super::canvaskit_encoded_image_header(source)?;
     if !header.is_within_decode_limits() {
         return None;
     }
-    let (left, top, right, bottom) = image.crop?;
-    let (ref_width, ref_height) = super::image_crop_reference(image)?;
-    if ref_width == 0
-        || ref_height == 0
-        || left < 0
-        || top < 0
-        || right <= left
-        || bottom <= top
-        || i64::from(right) > i64::from(ref_width)
-        || i64::from(bottom) > i64::from(ref_height)
+    let (bounds, width, height, resample) = if let Some((bounds, width, height)) =
+        resampled_window(image, header.width, header.height)
     {
-        return None;
-    }
-    let edge = |value: i32, pixels: u32, reference: u32| {
-        (i64::from(value) * i64::from(pixels) / i64::from(reference)) as u32
+        (bounds, width, height, true)
+    } else {
+        // 원색 PNG의 장치 창도 공통 crop 경계를 쓴다. 기준 크기가 없는
+        // HWP는 SourceWindow가 원본 화소 크기에서 경계를 복원한다.
+        if !print_2024 || rgb555 || image.crop.is_none() {
+            return None;
+        }
+        let window =
+            super::print_window::SourceWindow::for_image(image, header.width, header.height)?;
+        if !window.contained || !window.is_partial() {
+            return None;
+        }
+        let [x, y, r, b] = window.bounds;
+        (window.bounds, r - x, b - y, false)
     };
-    let bounds = [
-        edge(left, header.width, ref_width),
-        edge(top, header.height, ref_height),
-        edge(right, header.width, ref_width),
-        edge(bottom, header.height, ref_height),
-    ];
-    let width = edge(right - left, header.width, ref_width);
-    let height = edge(bottom - top, header.height, ref_height);
-    if width == 0
-        || height == 0
-        || bounds[0] >= bounds[2]
-        || bounds[1] >= bounds[3]
-        || (bounds[2] - bounds[0] == width && bounds[3] - bounds[1] == height)
-    {
-        return None;
-    }
     // #8480 32비트 DIB의 색·마스크 전송은 정수 양 끝 사이의 표본을 보존한다.
     // 부분 창의 길이를 별도로 내림하면 경계 열을 잃고 그림 전체를 다시 축소한다.
     let dib_bands = print_2024
@@ -111,12 +99,20 @@ pub(crate) fn payload(
                     .to_image();
                 return encode_dib_bands(window, quality);
             }
-            let mut resized =
-                print_prefilter::resize_opaque_window(&rgba, bounds, (width, height))?;
-            if print_2024 {
+            let mut resized = if resample {
+                print_prefilter::resize_opaque_window(&rgba, bounds, (width, height))?
+            } else {
+                let visible = image::imageops::crop_imm(&rgba, bounds[0], bounds[1], width, height)
+                    .to_image();
+                if visible.pixels().any(|pixel| pixel[3] != 255) {
+                    return None;
+                }
+                visible
+            };
+            if print_2024 && rgb555 {
                 return print_alpha::encode_planes(resized, quality, |channel, _| channel);
             }
-            // 한컴 2020의 잘린 불투명 PNG는 재표본화한 장치 창을 JPEG로 보낸다.
+            // 불투명 PNG는 선택한 색상 정책을 적용한 장치 창을 JPEG로 보낸다.
             if rgb555 {
                 super::print_rgb555::quantize(resized.as_mut(), width, height)?;
             }
@@ -129,15 +125,49 @@ pub(crate) fn payload(
         },
     )?;
     Some(ResolvedImagePayload {
+        mime: detect_image_mime_type(&data),
         data,
-        mime: if print_2024 {
-            "image/png"
-        } else {
-            "image/jpeg"
-        },
         kind: ResolvedImageKind::OutputDeviceWindow,
         suppress_effects: false,
     })
+}
+
+/// 원본 양 끝의 정수 차이와 장치 창 길이가 다를 때만 재표본화한다.
+fn resampled_window(
+    image: &ImageNode,
+    source_width: u32,
+    source_height: u32,
+) -> Option<([u32; 4], u32, u32)> {
+    let (left, top, right, bottom) = image.crop?;
+    let (ref_width, ref_height) = super::image_crop_reference(image)?;
+    if ref_width == 0
+        || ref_height == 0
+        || left < 0
+        || top < 0
+        || right <= left
+        || bottom <= top
+        || i64::from(right) > i64::from(ref_width)
+        || i64::from(bottom) > i64::from(ref_height)
+    {
+        return None;
+    }
+    let edge = |value: i32, pixels: u32, reference: u32| {
+        (i64::from(value) * i64::from(pixels) / i64::from(reference)) as u32
+    };
+    let bounds = [
+        edge(left, source_width, ref_width),
+        edge(top, source_height, ref_height),
+        edge(right, source_width, ref_width),
+        edge(bottom, source_height, ref_height),
+    ];
+    let width = edge(right - left, source_width, ref_width);
+    let height = edge(bottom - top, source_height, ref_height);
+    let resample = bounds[2].saturating_sub(bounds[0]) != width
+        || bounds[3].saturating_sub(bounds[1]) != height;
+    if width == 0 || height == 0 || bounds[0] >= bounds[2] || bounds[1] >= bounds[3] || !resample {
+        return None;
+    }
+    Some((bounds, width, height))
 }
 
 /// 한컴 2024의 불투명 DIB 창도 색과 마스크를 나눠 전송한다. JPEG 블록은 띠마다 다시 시작한다.
