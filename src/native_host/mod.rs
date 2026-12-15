@@ -185,6 +185,8 @@ pub struct NativeDocumentSession {
     font_data: std::sync::Arc<[Vec<u8>]>,
     saved_revision: Option<u64>,
     pending_save: Option<save::PendingSaveCheckpoint>,
+    search_index: std::cell::RefCell<Option<search::SearchIndex>>,
+    search_index_builds: std::cell::Cell<u64>,
     #[cfg(feature = "native-skia")]
     renderer: std::cell::OnceCell<crate::renderer::skia::SkiaLayerRenderer>,
     #[cfg(feature = "native-skia")]
@@ -217,6 +219,8 @@ impl NativeDocumentSession {
             font_data: std::sync::Arc::from(Vec::<Vec<u8>>::new()),
             saved_revision: None,
             pending_save: None,
+            search_index: std::cell::RefCell::new(None),
+            search_index_builds: std::cell::Cell::new(0),
             #[cfg(feature = "native-skia")]
             renderer,
             #[cfg(feature = "native-skia")]
@@ -279,6 +283,7 @@ impl NativeDocumentSession {
     /// Relieve memory pressure without changing the document, its revision
     /// or frame validity. Live snapshots keep their own references.
     pub fn clear_caches(&self) {
+        *self.search_index.borrow_mut() = None;
         self.core.clear_render_caches();
         #[cfg(feature = "native-skia")]
         self.region_cache.borrow_mut().invalidate();
@@ -308,6 +313,7 @@ impl NativeDocumentSession {
             .revision
             .checked_add(1)
             .ok_or_else(|| NativeHostError::LimitExceeded("document revision exhausted".into()))?;
+        *self.search_index.get_mut() = None;
         #[cfg(feature = "native-skia")]
         {
             // Page generations cover both local edits and broader layout changes.

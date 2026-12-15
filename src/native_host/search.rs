@@ -10,9 +10,10 @@ use super::accessibility::{
 use super::editor::{NativeEditOutcome, NativeEditor};
 use super::{NativeDocumentSession, NativeHostError};
 use crate::document_core::native_interaction::{
-    NativeCellPathEntry, NativeTextSelection, NATIVE_CELL_PATH_MAX_DEPTH,
+    NativeCellPathEntry, NativeTextPosition, NativeTextSelection, NATIVE_CELL_PATH_MAX_DEPTH,
 };
 use crate::document_core::queries::search_query::find_matches_limited;
+use crate::DocumentCore;
 
 pub const MAX_SEARCH_QUERY_BYTES: usize = 256;
 pub const MAX_SEARCH_MATCHES: usize = 128;
@@ -89,24 +90,39 @@ impl NativeSearchResult {
     }
 }
 
-impl NativeDocumentSession {
-    /// Query committed text with the same structural scope and traversal limits
-    /// as accessibility. The worker checks the document identity and revision.
-    pub fn search_text(
-        &self,
-        request: &NativeSearchRequest,
-    ) -> Result<NativeSearchResult, NativeHostError> {
-        request.validate()?;
-        let snapshot = self.accessibility_snapshot(
+/// One structural range per session, bounded by the accessibility node/depth
+/// limits and MAX_SEARCH_TEXT_BYTES. Never retain geometry, keys or match lists.
+pub(super) struct SearchIndex {
+    revision: u64,
+    range: Option<NativeAccessibilityRange>,
+    paragraphs: Box<[(NativeTextPosition, String)]>,
+    truncated: bool,
+    omitted_content: bool,
+}
+
+impl SearchIndex {
+    fn build(
+        session: &NativeDocumentSession,
+        range: Option<NativeAccessibilityRange>,
+    ) -> Result<Self, NativeHostError> {
+        let snapshot = session.accessibility_snapshot(
             &NativeAccessibilityRequest {
-                range: request.range,
+                range,
                 max_text_bytes: MAX_SEARCH_TEXT_BYTES,
                 ..Default::default()
             },
             None,
         )?;
-        let mut result = NativeSearchResult {
-            matches: Vec::with_capacity(request.max_matches),
+        Ok(Self {
+            revision: snapshot.revision,
+            range,
+            // A byte-limited prefix cannot establish matches for a paragraph.
+            paragraphs: snapshot
+                .nodes
+                .into_iter()
+                .filter(|node| node.text_complete && !node.text.is_empty())
+                .map(|node| (node.start, node.text))
+                .collect(),
             truncated: snapshot.truncated,
             omitted_content: snapshot.limitations.iter().any(|limit| {
                 use NativeAccessibilityLimitation::*;
@@ -115,32 +131,75 @@ impl NativeDocumentSession {
                     NodeLimit | TextLimit | DepthLimit | TraversalLimit | GeometryLimit
                 )
             }),
+        })
+    }
+}
+
+impl NativeDocumentSession {
+    /// Successful structural search walks since this session was opened.
+    pub fn search_index_builds(&self) -> u64 {
+        self.search_index_builds.get()
+    }
+
+    /// Query committed text with the same structural scope and traversal limits
+    /// as accessibility. The worker checks the document identity and revision.
+    pub fn search_text(
+        &self,
+        request: &NativeSearchRequest,
+    ) -> Result<NativeSearchResult, NativeHostError> {
+        self.search_text_page(request, 0)
+    }
+
+    /// Skip `offset` selectable matches (including read-only matches) in the
+    /// current revision. Stop on an empty page even if traversal was truncated.
+    pub fn search_text_page(
+        &self,
+        request: &NativeSearchRequest,
+        offset: usize,
+    ) -> Result<NativeSearchResult, NativeHostError> {
+        request.validate()?;
+        let mut cache = self.search_index.borrow_mut();
+        if cache
+            .as_ref()
+            .is_none_or(|index| index.revision != self.revision() || index.range != request.range)
+        {
+            *cache = Some(SearchIndex::build(self, request.range)?);
+            self.search_index_builds
+                .set(self.search_index_builds().saturating_add(1));
+        }
+        let index = cache.as_ref().expect("search index prepared");
+        let mut result = NativeSearchResult {
+            matches: Vec::with_capacity(request.max_matches),
+            truncated: index.truncated,
+            omitted_content: index.omitted_content,
         };
+        let mut skip = offset;
         let core = self.document();
-        for node in snapshot.nodes {
-            // A byte-limited prefix is incomplete. Matches are only offered in
-            // paragraphs whose whole text was available to the matcher.
-            if !node.text_complete {
-                continue;
-            }
+        for (position, text) in &index.paragraphs {
             let remaining = request.max_matches - result.matches.len();
             let spans = find_matches_limited(
-                &node.text,
+                text,
                 &request.query,
                 request.case_sensitive,
-                remaining + 1,
+                skip.saturating_add(remaining + 1).min(text.len()),
             );
             if spans.is_empty() {
                 continue;
             }
             let start = NativeTextSelection {
-                anchor: node.start.clone(),
-                focus: node.start,
+                anchor: position.clone(),
+                focus: position.clone(),
             };
             if NativeEditor::validate_selection(core, &start).is_err() {
                 result.omitted_content = true;
                 continue;
             }
+            if skip >= spans.len() {
+                skip -= spans.len();
+                continue;
+            }
+            let spans = &spans[skip..];
+            skip = 0;
             let editable = NativeEditor::check_editable_text_span(core, &start).is_ok();
             for &(offset, length) in spans.iter().take(remaining) {
                 let mut selection = start.clone();
@@ -171,6 +230,39 @@ pub struct NativeReplaceAllResult {
     pub skipped_read_only: usize,
     /// Content outside the Native search scope could not be checked.
     pub omitted_content: bool,
+}
+
+// Cell replacements reflow their own leaf and mark the containing section
+// dirty. Local body replacements may need a second reflow when the column
+// changes. Defer pagination only within one single-column body paragraph,
+// or for cell-only runs. Longer body edits use the delete/insert path.
+fn can_batch_replacements(
+    core: &DocumentCore,
+    selections: &[NativeTextSelection],
+    text: &str,
+) -> bool {
+    if selections.len() < 2 {
+        return false;
+    }
+    let first = &selections[0].anchor;
+    if !first.cell_path.is_empty() {
+        return selections.iter().all(|s| !s.anchor.cell_path.is_empty());
+    }
+    let section = &core.document().sections[first.section as usize];
+    text.chars().count() <= 8
+        && selections.iter().all(|s| {
+            s.anchor.cell_path.is_empty()
+                && s.anchor.section == first.section
+                && s.anchor.paragraph == first.paragraph
+                && s.focus.scalar_offset - s.anchor.scalar_offset <= 8
+        })
+        && section.section_def.cell_grid().is_none()
+        && DocumentCore::find_column_def_for_paragraph(
+            &section.paragraphs,
+            first.paragraph as usize,
+        )
+        .column_count
+            <= 1
 }
 
 impl NativeEditor {
@@ -217,11 +309,20 @@ impl NativeEditor {
 
         let outcome = if let Some(first) = replacements.first() {
             let caret = Self::replacement_end(first, text)?;
+            let batch = can_batch_replacements(core, &replacements, text);
             self.edit_explicit_ranges_transaction(revision, move |core| {
                 // The matcher provides nonoverlapping scalar spans in document
                 // order. Later replacements cannot shift any earlier span.
-                for selection in replacements.iter().rev() {
-                    Self::apply_replacement(core, selection, text)?;
+                let replace = |core: &mut DocumentCore| {
+                    for selection in replacements.iter().rev() {
+                        Self::apply_replacement(core, selection, text)?;
+                    }
+                    Ok(())
+                };
+                if batch {
+                    super::commands::with_batch(core, replace)?;
+                } else {
+                    replace(core)?;
                 }
                 Ok(caret)
             })?
