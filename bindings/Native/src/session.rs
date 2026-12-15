@@ -1048,6 +1048,9 @@ pub extern "C" fn rhwp_session_capabilities() -> *mut c_char {
         "maxLivePdfPages":rhwp_core::native_host::runtime::MAX_LIVE_PDF_PAGES,
         "maxLivePdfBytes":rhwp_core::native_host::runtime::MAX_LIVE_PDF_BYTES,
         "pixelFormat":"rgba8Premultiplied","colorSpace":"srgb"});
+        // Query the linked core. Cargo can unify features with another
+        // workspace member even when the FFI defaults were disabled.
+        capabilities["pdfImportSupport"] = json!(rhwp_core::pdf_support::pdf_import_support());
         capabilities["gpuMetal"] = json!({
             "available": cfg!(all(feature = "native-skia-metal", any(target_os = "macos", target_os = "ios")))
         });
