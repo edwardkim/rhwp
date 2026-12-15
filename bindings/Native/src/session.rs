@@ -623,7 +623,11 @@ pub unsafe extern "C" fn rhwp_native_host_request(
                 if let Some(id) = progress_request_id {
                     envelope["progress"] = observer.filter(|_| !failed).and_then(|observer| {
                         let (completed,total) = observer.units()?;
-                        Some(json!({"requestId":id,"completedSteps":completed,"totalSteps":total}))
+                        Some(if observer.is_pdf() {
+                            json!({"requestId":id,"completedPages":completed,"totalPages":total})
+                        } else {
+                            json!({"requestId":id,"completedSteps":completed,"totalSteps":total})
+                        })
                     }).unwrap_or(Value::Null);
                 }
                 Ok(envelope)
@@ -1099,6 +1103,7 @@ pub extern "C" fn rhwp_session_capabilities() -> *mut c_char {
         capabilities["tableObjectProperties"] = true.into();
         capabilities["pageSetup"] = true.into();
         capabilities["workerClearCaches"] = true.into();
+        capabilities["workerBackgroundPdf"] = cfg!(feature = "native-skia").into();
         capabilities["workerBackgroundSave"] = true.into();
         capabilities["workerOpenViewport"] = true.into();
         capabilities["pageSizes"] = true.into();

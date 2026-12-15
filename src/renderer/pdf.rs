@@ -2848,12 +2848,17 @@ pub(crate) fn layer_trees_to_pdf_with_document_navigation(
             crate::renderer::skia::SkiaLayerRenderer::new()
                 .with_font_paths(options.font_paths.as_slice())
         },
-    )?;
+        |_| true,
+    )?
+    .ok_or_else(|| DirectPdfFailure::new(DirectPdfFailureStage::Output, "PDF export cancelled"))?;
     check_complete_pdf(&output)
         .map_err(|error| DirectPdfFailure::new(DirectPdfFailureStage::Output, error))?;
     Ok(output)
 }
 
+/// Check for cancellation during preflight (zero pages) and after each replay.
+/// A cancelled stream may contain a valid PDF prefix. Only `Some(())` permits
+/// the caller to validate and publish its bytes.
 #[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
 pub(crate) fn write_layer_trees_pdf_with_annotations(
     layer_trees: &[impl std::borrow::Borrow<crate::paint::PageLayerTree>],
@@ -2862,7 +2867,8 @@ pub(crate) fn write_layer_trees_pdf_with_annotations(
     options: &DirectPdfExportOptions,
     output: &mut impl std::io::Write,
     create_renderer: impl FnOnce() -> crate::renderer::skia::SkiaLayerRenderer,
-) -> Result<(), DirectPdfFailure> {
+    mut keep_going: impl FnMut(usize) -> bool,
+) -> Result<Option<()>, DirectPdfFailure> {
     let DirectPdfNavigation {
         destinations,
         outline,
@@ -2898,31 +2904,31 @@ pub(crate) fn write_layer_trees_pdf_with_annotations(
         error.with_page(page_index, source_pages.get(page_index).copied())
     };
 
-    let page_sizes = layer_trees
-        .iter()
-        .enumerate()
-        .map(|(page_index, tree)| {
-            let tree = tree.borrow();
-            validate_direct_pdf_tree(tree, page_index).map_err(|issue| {
+    let mut page_sizes = Vec::with_capacity(layer_trees.len());
+    for (page_index, tree) in layer_trees.iter().enumerate() {
+        if !keep_going(0) {
+            return Ok(None);
+        }
+        let tree = tree.borrow();
+        validate_direct_pdf_tree(tree, page_index).map_err(|issue| {
+            with_page(
+                DirectPdfFailure::rejected(issue.reason, issue.message),
+                page_index,
+            )
+        })?;
+        let dimensions = |value, width| {
+            direct_pdf_validation::page_dimension(value, width).map_err(|issue| {
                 with_page(
                     DirectPdfFailure::rejected(issue.reason, issue.message),
                     page_index,
                 )
-            })?;
-            let dimensions = |value, width| {
-                direct_pdf_validation::page_dimension(value, width).map_err(|issue| {
-                    with_page(
-                        DirectPdfFailure::rejected(issue.reason, issue.message),
-                        page_index,
-                    )
-                })
-            };
-            Ok((
-                dimensions(tree.page_width, true)?,
-                dimensions(tree.page_height, false)?,
-            ))
-        })
-        .collect::<Result<Vec<_>, DirectPdfFailure>>()?;
+            })
+        };
+        page_sizes.push((
+            dimensions(tree.page_width, true)?,
+            dimensions(tree.page_height, false)?,
+        ));
+    }
 
     let (outline_root, outline_tags) = super::pdf_outline::skia_outline(outline, layer_trees);
     let outline_mode = if outline_root.is_some() {
@@ -2945,6 +2951,9 @@ pub(crate) fn write_layer_trees_pdf_with_annotations(
     let (page_destinations, destination_names) =
         super::hyperlinks::exported_destinations(destinations, 0..layer_trees.len());
     let renderer = create_renderer().for_pdf();
+    if !keep_going(0) {
+        return Ok(None);
+    }
     {
         let mut document = skia_safe::pdf::new_document(output, Some(&metadata));
         for (page_index, ((tree, &(width, height)), links)) in layer_trees
@@ -3018,10 +3027,13 @@ pub(crate) fn write_layer_trees_pdf_with_annotations(
                 }
             }
             document = page.end_page();
+            if !keep_going(page_index + 1) {
+                return Ok(None);
+            }
         }
         document.close();
     }
-    Ok(())
+    Ok(Some(()))
 }
 
 #[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]

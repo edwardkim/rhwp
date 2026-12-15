@@ -107,9 +107,9 @@ pub struct NativeRuntimeConfig {
     /// Includes queued, executing and completed-but-unread requests (1..=16).
     pub max_outstanding: usize,
     /// Aggregate buffer reservations (1..=128 MiB). Renders reserve their exact
-    /// enclosing RGBA output size; a save reserves 128 MiB, copy/cut 1 MiB,
+    /// enclosing RGBA output size; a synchronous save reserves 128 MiB, copy/cut 1 MiB,
     /// accessibility 8 MiB and PageSizes 16 bytes per page before acceptance.
-    /// ExportPdf reserves the caller's capped output budget. Render snapshot
+    /// PDF and background saves reserve the caller's capped output budget. Render snapshot
     /// input estimates are charged after the bounded query, with its ceiling clamped to this
     /// quota. These estimates exclude transient layout/native memory and RSS.
     pub max_pending_bytes: usize,
@@ -336,6 +336,14 @@ pub enum NativeRuntimeCommand {
         target: NativeRuntimeTarget,
     },
     /// Print the designated live revision. The caller publishes the owned PDF.
+    ExportPdfBackground {
+        target: NativeRuntimeTarget,
+        font_generation: u64,
+        first_page: u32,
+        page_count: u32,
+        max_output_bytes: usize,
+    },
+    /// Synchronous compatibility export. Limited to MAX_LIVE_PDF_PAGES.
     ExportPdf {
         target: NativeRuntimeTarget,
         font_generation: u64,
@@ -448,7 +456,10 @@ impl fmt::Debug for NativeRuntimeCommand {
 
 impl NativeRuntimeCommand {
     fn is_background(&self) -> bool {
-        matches!(self, Self::PrepareSaveBackground { .. })
+        matches!(
+            self,
+            Self::PrepareSaveBackground { .. } | Self::ExportPdfBackground { .. }
+        )
     }
 
     fn is_render(&self) -> bool {
@@ -475,14 +486,21 @@ impl NativeRuntimeCommand {
             // The worker reserves the embedded resource's byte bound before loading it.
             return Ok(0);
         }
-        if let Self::ExportPdf {
+        if let Self::ExportPdfBackground {
+            first_page,
+            page_count,
+            max_output_bytes,
+            ..
+        }
+        | Self::ExportPdf {
             first_page,
             page_count,
             max_output_bytes,
             ..
         } = self
         {
-            if !(1..=MAX_LIVE_PDF_PAGES).contains(page_count)
+            if *page_count == 0
+                || (!self.is_background() && *page_count > MAX_LIVE_PDF_PAGES)
                 || first_page.checked_add(*page_count).is_none()
                 || !(1..=MAX_LIVE_PDF_BYTES).contains(max_output_bytes)
             {
@@ -1218,19 +1236,27 @@ impl Shared {
     }
 }
 /// A progress sample is advisory. Only a successful completion publishes bytes.
-#[derive(Clone, Default)]
-pub struct NativeExportProgress(Arc<AtomicU64>);
+#[derive(Clone)]
+pub struct NativeExportProgress {
+    value: Arc<AtomicU64>,
+    pdf: bool,
+}
 
 impl NativeExportProgress {
     /// Completed and total units. A save reports snapshot and serialization.
     pub fn units(&self) -> Option<(u32, u32)> {
-        let value = self.0.load(Ordering::Relaxed);
+        let value = self.value.load(Ordering::Relaxed);
         let total = (value >> 32) as u32;
         (total != 0).then_some((value as u32, total))
     }
 
+    /// A PDF reports completed pages. Saves use steps instead.
+    pub fn is_pdf(&self) -> bool {
+        self.pdf
+    }
+
     fn report(&self, completed: u32, total: u32) {
-        self.0.store(
+        self.value.store(
             (u64::from(total) << 32) | u64::from(completed),
             Ordering::Relaxed,
         );
@@ -1365,7 +1391,10 @@ impl NativeRuntime {
                 | NativeRuntimeCommand::OpenRecovery { .. }
         );
         let render = command.is_render();
-        let progress = background.then(NativeExportProgress::default);
+        let progress = background.then(|| NativeExportProgress {
+            value: Arc::default(),
+            pdf: matches!(&command, NativeRuntimeCommand::ExportPdfBackground { .. }),
+        });
         let request = Request {
             progress: progress.clone(),
             id,
