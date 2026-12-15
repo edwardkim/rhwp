@@ -1,6 +1,8 @@
 //! One native document owner on a dedicated worker thread.
 //!
-//! Successful submissions are FIFO, including edits and save acknowledgements.
+//! The owner dequeues commands in FIFO order. A background export takes its
+//! snapshot at that point and completes independently. Other commands, including
+//! edits and save acknowledgements, still complete in FIFO order.
 //! Only renders are coalesced: a newer accepted render supersedes older renders,
 //! and receipt suppresses frames from a document, revision, font or layout
 //! generation that has since changed. Every accepted request retains one completion credit until
@@ -10,7 +12,7 @@
 //! not the expanded document, editor snapshots, serializer reports or Skia working
 //! memory. Hosts must also bound runtime count and their own received buffers.
 //! Cancellation covers queued commands, executing renders between stages or
-//! tiles, and opens until document replacement. A viewport open also checks
+//! tiles, background exports until publication, and opens until document replacement. A viewport open also checks
 //! cancellation between layout batches. `close`/Drop discard queued work and unread completions without
 //! joining, and stop rendering at the next boundary. An active synchronous
 //! parse/serialization/Skia call finishes on its owner thread before its document
@@ -420,6 +422,13 @@ pub enum NativeRuntimeCommand {
         target: NativeRuntimeTarget,
         format: NativeSaveFormat,
     },
+    /// Serialize a frozen revision off the owner thread. Leave room in
+    /// max_pending_bytes for input and frame completions while exporting.
+    PrepareSaveBackground {
+        target: NativeRuntimeTarget,
+        format: NativeSaveFormat,
+        max_output_bytes: usize,
+    },
     AcknowledgeSave {
         document_id: NativeRequestId,
         token: NativeSaveToken,
@@ -438,6 +447,10 @@ impl fmt::Debug for NativeRuntimeCommand {
 }
 
 impl NativeRuntimeCommand {
+    fn is_background(&self) -> bool {
+        matches!(self, Self::PrepareSaveBackground { .. })
+    }
+
     fn is_render(&self) -> bool {
         matches!(
             self,
@@ -608,6 +621,14 @@ impl NativeRuntimeCommand {
             }
             Self::EditableObjectAt { .. } => Some(MAX_EQUATION_SCRIPT_BYTES),
             Self::PrepareSave { .. } => Some(MAX_DOCUMENT_BYTES),
+            Self::PrepareSaveBackground {
+                max_output_bytes, ..
+            } => {
+                if !(1..=MAX_DOCUMENT_BYTES).contains(max_output_bytes) {
+                    return Err(NativeRuntimeError::InvalidArgument);
+                }
+                Some(*max_output_bytes)
+            }
             Self::ImeContext { .. } | Self::ImeEditContext { .. } => Some(64 * 1024),
             Self::ApplyImeEdit { expected, edit, .. } => {
                 let replacement_bytes = match edit {
@@ -1060,6 +1081,8 @@ struct Stamp {
     layout: NativeRuntimeLayoutProgress,
 }
 struct Shared {
+    // An idle owner must still wake on host disconnect.
+    mailbox: Weak<SyncSender<WorkerEvent>>,
     lifecycle: AtomicU8,
     latest_render: AtomicU64,
     current: Mutex<Option<Stamp>>,
@@ -1194,13 +1217,37 @@ impl Shared {
         self.latest_render.load(Ordering::Acquire) > id.0
     }
 }
+/// A progress sample is advisory. Only a successful completion publishes bytes.
+#[derive(Clone, Default)]
+pub struct NativeExportProgress(Arc<AtomicU64>);
+
+impl NativeExportProgress {
+    /// Completed and total units. A save reports snapshot and serialization.
+    pub fn units(&self) -> Option<(u32, u32)> {
+        let value = self.0.load(Ordering::Relaxed);
+        let total = (value >> 32) as u32;
+        (total != 0).then_some((value as u32, total))
+    }
+
+    fn report(&self, completed: u32, total: u32) {
+        self.0.store(
+            (u64::from(total) << 32) | u64::from(completed),
+            Ordering::Relaxed,
+        );
+    }
+}
+
+use worker::WorkerEvent;
+
 struct Request {
+    progress: Option<NativeExportProgress>,
     id: NativeRequestId,
     command: NativeRuntimeCommand,
     phase: Arc<RequestPhase>,
     reservation: Arc<ByteReservation>,
 }
 struct InFlight {
+    progress: Option<NativeExportProgress>,
     render: bool,
     opening: bool,
     phase: Arc<RequestPhase>,
@@ -1211,7 +1258,7 @@ struct InFlight {
 /// Nonblocking polling and submission never wait for queue capacity.
 pub struct NativeRuntime {
     config: NativeRuntimeConfig,
-    sender: Option<SyncSender<Request>>,
+    sender: Option<Arc<SyncSender<WorkerEvent>>>,
     completions: Option<Receiver<NativeRuntimeTimedCompletion>>,
     in_flight: HashMap<NativeRequestId, InFlight>,
     shared: Arc<Shared>,
@@ -1227,8 +1274,10 @@ impl NativeRuntime {
             return Err(NativeRuntimeError::InvalidConfig);
         }
         let (sender, requests) = mpsc::sync_channel(config.max_outstanding);
+        let sender = Arc::new(sender);
         let (results, completions) = mpsc::sync_channel(config.max_outstanding);
         let shared = Arc::new(Shared {
+            mailbox: Arc::downgrade(&sender),
             lifecycle: AtomicU8::new(RUNNING),
             latest_render: AtomicU64::new(0),
             current: Mutex::new(None),
@@ -1242,7 +1291,7 @@ impl NativeRuntime {
             .name("rhwp-native-runtime".into())
             .spawn(move || {
                 let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                    worker_loop(requests, results, &worker_shared)
+                    thread::scope(|scope| worker_loop(requests, results, &worker_shared, scope))
                 }));
                 worker_shared.set_current(None);
                 worker_shared.lifecycle.store(
@@ -1281,6 +1330,17 @@ impl NativeRuntime {
         if self.in_flight.len() >= self.config.max_outstanding {
             return Err(reject(NativeRuntimeError::QueueFull, command));
         }
+        // One immutable export input per owner. Do not let a second prepare
+        // publish a newer save token ahead of the pending background save.
+        let background = command.is_background();
+        if (background || matches!(&command, NativeRuntimeCommand::PrepareSave { .. }))
+            && self
+                .in_flight
+                .values()
+                .any(|entry| entry.progress.is_some())
+        {
+            return Err(reject(NativeRuntimeError::QueueFull, command));
+        }
         let reservation = match command.byte_reservation() {
             Ok(reservation) => reservation,
             Err(error) => return Err(reject(error, command)),
@@ -1305,7 +1365,9 @@ impl NativeRuntime {
                 | NativeRuntimeCommand::OpenRecovery { .. }
         );
         let render = command.is_render();
+        let progress = background.then(NativeExportProgress::default);
         let request = Request {
+            progress: progress.clone(),
             id,
             command,
             phase: Arc::clone(&phase),
@@ -1314,11 +1376,12 @@ impl NativeRuntime {
         let Some(sender) = &self.sender else {
             return Err(reject(NativeRuntimeError::Closed, request.command));
         };
-        match sender.try_send(request) {
+        match sender.try_send(WorkerEvent::Command(request)) {
             Ok(()) => {
                 self.in_flight.insert(
                     id,
                     InFlight {
+                        progress,
                         render,
                         opening,
                         phase,
@@ -1330,10 +1393,10 @@ impl NativeRuntime {
                 }
                 Ok(id)
             }
-            Err(TrySendError::Full(request)) => {
+            Err(TrySendError::Full(WorkerEvent::Command(request))) => {
                 Err(reject(NativeRuntimeError::QueueFull, request.command))
             }
-            Err(TrySendError::Disconnected(request)) => Err(reject(
+            Err(TrySendError::Disconnected(WorkerEvent::Command(request))) => Err(reject(
                 if matches!(
                     self.shared.lifecycle.load(Ordering::Acquire),
                     RUNNING | FAILED
@@ -1344,10 +1407,17 @@ impl NativeRuntime {
                 },
                 request.command,
             )),
+            Err(_) => unreachable!("try_send returns the submitted command"),
         }
     }
 
+    /// Observe a particular background job without consuming its completion.
+    pub fn export_progress(&self, id: NativeRequestId) -> Option<NativeExportProgress> {
+        self.in_flight.get(&id)?.progress.clone()
+    }
+
     /// A running render can be cancelled until its completion transition.
+    /// Background work accepts cancellation until the owner publishes its result.
     /// An open accepts cancellation until it commits to replacing the owner.
     /// The request and byte reservations remain held until receipt or close.
     /// Other commands can only be cancelled before the worker claims them.
@@ -1355,7 +1425,10 @@ impl NativeRuntime {
         let Some(request) = self.in_flight.get(&id) else {
             return NativeRuntimeCancelOutcome::Unknown;
         };
-        if request.phase.cancel(request.render || request.opening) {
+        if request
+            .phase
+            .cancel(request.render || request.opening || request.progress.is_some())
+        {
             NativeRuntimeCancelOutcome::Cancelled
         } else {
             NativeRuntimeCancelOutcome::TooLate
