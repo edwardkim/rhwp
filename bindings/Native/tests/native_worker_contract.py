@@ -419,6 +419,8 @@ def buffer_quota_contract(library):
             outcome = accepted(worker, {"op": "replace", "target": target,
                                         "text": "버퍼 한도"})["outcome"]
             target["revision"] = outcome["revision"]
+            pending = accepted(worker, {"op": "prepareSave", "target": target, "format": "hwpx"})
+            worker.copy_buffer(pending)
             retained = set()
             for _ in range(64):
                 frame = accepted(worker, {
@@ -431,6 +433,17 @@ def buffer_quota_contract(library):
                 assert (frame["width"], frame["height"], frame["byteLength"]) == (1, 1, 4), frame
                 assert frame["buffer"] not in retained, "retained buffer handles were reused"
                 retained.add(frame["buffer"])
+
+            # A recovery export cannot displace the user's token, even when
+            # the ABI cannot retain its result for the host.
+            recovery_id = worker.submit({"op": "exportRecoverySnapshot", "target": target, "format": "hwpx"})
+            recovery = worker.wait(recovery_id)
+            if "buffer" in recovery:
+                buffers.callback(worker.host.call, "buffer_release", recovery["buffer"])
+            assert recovery["requestId"] == recovery_id and not recovery["ok"], recovery
+            assert recovery["code"] == "limitExceeded", recovery
+            assert not {"token", "buffer", "saveCleanup"}.intersection(recovery), recovery
+            accepted(worker, {"op": "cancelSave", "documentId": target["documentId"], "token": pending["token"]})
 
             request = worker.submit({"op": "prepareSave", "target": target, "format": "hwpx"})
             failed = worker.wait(request)

@@ -41,6 +41,7 @@ def run(library):
     with NativeWorker(library) as worker:
         capabilities = worker.host.call("capabilities")
         assert capabilities["workerBackgroundSave"]
+        assert capabilities["exportRecoverySnapshot"]
         assert capabilities["workerSearchTextPage"]
         assert capabilities["workerBackgroundPdf"] == capabilities["nativeSkia"]
         blank = accepted(worker, "new")["info"]
@@ -66,6 +67,21 @@ def run(library):
             result, data = receive_export(worker, job)
             assert result["kind"] == "preparedSave" and result["report"] == saved["report"]
             assert data == reference, fmt
+
+            copy = accepted(worker, "exportRecoverySnapshot", target=target, format=fmt)
+            recovery = worker.copy_buffer(copy)
+            assert copy["kind"] == "recoverySnapshot" and copy["target"] == target
+            assert copy["format"] == fmt and copy["report"] == result["report"]
+            assert "token" not in copy and "saveCleanup" not in copy
+            with NativeWorker(library) as restored:
+                opened = restored.wait(restored.open_recovery_bytes(recovery))
+                assert opened["ok"] and opened["info"]["isDirty"], opened
+                current = {key: opened["info"][key] for key in ("documentId", "revision")}
+                accepted(restored, "beginEdit", target=current,
+                         selection={"anchor": position, "focus": position})
+                context = accepted(restored, "imeEditContext", target=current)["context"]
+                assert context["context"]["text"] == "한글 한글"
+            assert accepted(worker, "info")["info"] == info
             accepted(worker, "cancelSave", documentId=target["documentId"],
                      token=result["token"])
         if capabilities["workerBackgroundPdf"]:

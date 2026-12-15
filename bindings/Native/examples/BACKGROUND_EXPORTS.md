@@ -2,8 +2,9 @@
 
 ABI v1의 `capabilities`에서 `workerBackgroundSave`, `workerBackgroundPdf`,
 `workerSearchTextPage`를 각각 검사한다. 필드가 없거나 false이면 해당 동작에는
-기존 명령을 사용한다. Rust에서 `NativeRuntimeCommand`를 완전히 열거하는
-소비자는 새 명령의 분기를 추가해야 한다.
+기존 명령을 사용한다. 복구 사본은 별도 `exportRecoverySnapshot` 지원 여부를
+확인한다. Rust에서 `NativeRuntimeCommand`나 `NativeRuntimeOutput`을 완전히
+열거하는 소비자는 새 명령과 응답의 분기를 추가해야 한다.
 
 ## 요청과 수신
 
@@ -37,6 +38,27 @@ ABI v1의 `capabilities`에서 `workerBackgroundSave`, `workerBackgroundPdf`,
   응답을 새 문서에 적용하지 않는다. `preparedSave`의 손실 보고서를 확인하고
   파일을 안전하게 쓴 뒤에만 `acknowledgeSave`를 호출한다. 그사이 추가한 편집은
   계속 dirty 상태다. 사용자 취소 또는 기록 실패 시 `cancelSave`를 호출한다.
+
+## 저장 이력을 유지하는 복구 사본
+
+`exportRecoverySnapshot`이 참일 때만 다음 명령을 보낸다.
+
+```json
+{"op":"exportRecoverySnapshot","target":{"documentId":1,"revision":2},"format":"hwpx"}
+```
+
+- `format`은 `hwp` 또는 `hwpx`다. 저장된 캐럿 정보를 사용한다.
+  진행 중인 IME 조합은 먼저 확정하거나 취소한다. 요청한 리비전과 현재
+  리비전이 다르면 다시 입력 상태를 확인한다.
+- 소유 스레드에서 직렬화하며 응답을 받을 때까지 128 MiB를 예약한다.
+  보조 저장 등 다른 요청이 바이트 예산을 점유하고 있으면 해당 응답을
+  받은 뒤에 요청한다. 취소가 완료보다 빠르면 결과를 폐기한다.
+- 성공한 `recoverySnapshot`에서 `target`, `format`, `byteLength`와
+  `report`를 확인한다. 복구가 필요한 내용에 손실이 있으면 이전 복구본을
+  유지한다. `buffer`는 요청을 보낸 스레드에서 한 번 해제한다.
+- 이 명령은 사용자 저장 토큰을 발행하거나 교체하지 않는다. 기존 토큰은
+  원래 저장 요청에서 승인하거나 취소한다. 복구할 때 `workerOpenRecovery`로
+  바이트를 열면 미저장 문서가 된다.
 
 ## 검색 결과를 나누어 받기
 
