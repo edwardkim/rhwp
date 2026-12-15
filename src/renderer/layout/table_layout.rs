@@ -16975,10 +16975,15 @@ content_cell_y + pad_top + match cell.vertical_align {
             && cell.col == 0
             && cell.row_span == 1
             && cell.col_span == 1
-            && self
-                .render_normalization
-                .borrow()
-                .table_text_reflowed(child)
+            // 원본 HWP5에 저장 줄이 전혀 없는 셀도 현재 조판한 유닛만
+            // 소유한다. 부모가 픽셀 높이로 다시 나누면 자식의 줄 서수와
+            // 달라져 이어지는 조각에서 같은 내용이 다시 그려진다.
+            && (self.render_normalization.borrow().table_text_reflowed(child)
+                || (self.profile.get().native_hwp5_layout()
+                    && cell
+                        .paragraphs
+                        .iter()
+                        .all(crate::renderer::para_has_no_stored_line_segs)))
             && self
                 .cell_units(cell, child, styles)
                 .iter()
@@ -23549,11 +23554,15 @@ content_cell_y + pad_top + match cell.vertical_align {
         };
         // 원본 NO_LS와 정규화한 synthetic 줄은 같은 재조판 컷이다.
         // 저장 줄이 없는 입력만 예약에서 뒤 간격을 남기면 paint와 높이가 달라진다.
-        // 병렬 셀의 중첩 표는 자기 전진을 소유한다. 그 표가 있다는 이유로
-        // 현재 일반 텍스트 셀의 종료 간격까지 중첩 유닛으로 취급하지 않는다.
+        // 같은 텍스트 문단의 다음 줄로 이어지는 간격은 다른 문단의 중첩 표가
+        // 소유하지 않는다. 문단 경계를 넘는 컷은 셀 전체의 흐름을 확인한다.
+        let next = &units[end_cut];
+        let continues_paragraph = next.para_idx == closing.para_idx
+            && next.vis_start == closing.vis_end
+            && next.vis_start < next.vis_end;
         if !plain_cell_flow::paragraph_has_plain_flow(para)
             || !crate::renderer::para_has_no_stored_line_segs(para)
-            || !self.cell_has_plain_line_units(cell, table, styles)
+            || (!continues_paragraph && !self.cell_has_plain_line_units(cell, table, styles))
         {
             return 0.0;
         }
@@ -30940,21 +30949,25 @@ content_cell_y + pad_top + match cell.vertical_align {
                 return height;
             }
         }
-        let mut physical = if cut.start_row > 0 && child.repeat_header {
-            let rows = self.resolve_row_heights(
+        // 반복 머리행과 완전한 행은 같은 자식 표의 전체 행 높이를 참조한다.
+        // 부분 컷만 있는 조각에서는 필요할 때까지 측정을 미룬다.
+        let resolved_rows = std::cell::LazyCell::new(|| {
+            self.resolve_row_heights(
                 child,
                 usize::from(child.col_count),
                 usize::from(child.row_count),
                 None,
                 styles,
                 true,
-            );
+            )
+        });
+        let mut physical = if cut.start_row > 0 && child.repeat_header {
             let spacing = hwpunit_to_px(child.cell_spacing as i32, self.dpi);
             child
                 .leading_header_rows()
                 .into_iter()
                 .filter(|&row| row < cut.start_row)
-                .map(|row| rows[row] + spacing)
+                .map(|row| resolved_rows[row] + spacing)
                 .sum()
         } else {
             0.0
@@ -30989,15 +31002,7 @@ content_cell_y + pad_top + match cell.vertical_align {
                         }))) {
                 // A complete child row paints the same resolved frame as an
                 // ordinary table. Its source units alone omit physical space.
-                let rows = self.resolve_row_heights(
-                    child,
-                    usize::from(child.col_count),
-                    usize::from(child.row_count),
-                    None,
-                    styles,
-                    true,
-                );
-                content.max(rows[row])
+                content.max(resolved_rows[row])
             } else {
                 content
             };
