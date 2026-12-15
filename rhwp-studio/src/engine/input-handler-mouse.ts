@@ -1,7 +1,7 @@
 /** input-handler mouse methods — extracted from InputHandler class */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import { hyperlinkAtPointer, hoverHyperlink, rememberHyperlinkClick, followHyperlinkClick } from './input-handler-hyperlink';
+import { clearHyperlinkHover, hyperlinkAtPointer, hoverHyperlink, rememberHyperlinkClick, followHyperlinkClick } from './input-handler-hyperlink';
 import { hyperlinkTarget } from '@/core/hyperlink';
 import type { CellPathLike, DocumentPosition, HitTestResult } from '@/core/types';
 import type { MemoInfo } from '@/core/memo-editor';
@@ -58,7 +58,7 @@ function isProtectedCellHit(self: any, hit: any): boolean {
   return protectedCell;
 }
 
-function showProtectedCellHover(self: any, e: MouseEvent): void {
+function showProtectedCellHover(self: any, e: Pick<MouseEvent, 'clientX' | 'clientY'>): void {
   if (!self.protectedCellHoverEl) {
     const el = document.createElement('div');
     el.className = 'protected-cell-hover-guard';
@@ -343,6 +343,8 @@ function promoteCellSelectionDragCandidate(this: any, e: MouseEvent): boolean {
 }
 
 export function onClick(this: any, e: MouseEvent): void {
+  // 경계를 누르면 현재 표식과 커서를 그대로 크기 조절 드래그에 넘긴다.
+  this.pointerHover?.cancelPending();
   rememberHyperlinkClick(this, e);
   if ((this.wasm?.pageCount ?? 0) <= 0) {
     return;
@@ -1685,6 +1687,65 @@ function updateConnectorMidpointDrag(this: any, event: MouseEvent): void {
   this.renderPictureObjectSelection();
 }
 
+// DOM 이벤트나 hit 결과는 보관하지 않는다. 프레임 실행 시 마지막 좌표를
+// 현재 쪽 배치에 투영해 링크, 표 경계, 그림 순서로 검사한다.
+export function watchPointerHover(self: any) {
+  let pending: { clientX: number; clientY: number; generation: number; frame: number } | null = null;
+  let resizeCursor = '';
+  function cancelPending(): void {
+    if (pending) cancelAnimationFrame(pending.frame);
+    pending = null;
+    clearHyperlinkHover(self);
+    if (self.protectedCellHoverEl?.style.display === 'flex') hideProtectedCellHover(self);
+  }
+
+  function reset(): void {
+    cancelPending();
+    if (resizeCursor && !self.isResizeDragging) {
+      self.tableResizeRenderer?.clear();
+      if (self.container.style.cursor === resizeCursor) self.container.style.cursor = '';
+    }
+    resizeCursor = '';
+  }
+
+  function schedule({ clientX, clientY }: MouseEvent): void {
+    const generation = self.wasm?.documentGeneration;
+    if (pending) {
+      pending.clientX = clientX;
+      pending.clientY = clientY;
+      pending.generation = generation;
+      return;
+    }
+    const point = { clientX, clientY, generation, frame: 0 };
+    pending = point;
+    point.frame = requestAnimationFrame(() => {
+      if (pending !== point) return;
+      pending = null;
+      if (point.generation !== self.wasm?.documentGeneration || self.isDragging || self.isResizeDragging
+          || self.cursor.isInPictureObjectSelection() || self.cursor.isInTableObjectSelection()) {
+        reset();
+        return;
+      }
+      handleResizeHover.call(self, point);
+      const cursor = self.container.style.cursor;
+      resizeCursor = cursor === 'row-resize' || cursor === 'col-resize' ? cursor : '';
+    });
+  }
+
+  const stop = [
+    'document-mutated', 'document-changed', 'document-swapped', 'create-new-document',
+    'document-layout-refreshed', 'document-view-changed', 'zoom-changed', 'viewport-resize', 'viewport-scroll',
+    'picture-object-selection-changed', 'table-object-selection-changed',
+  ].map(event => self.eventBus.on(event, reset));
+  self.container.addEventListener('mouseleave', reset);
+  function dispose(): void {
+    self.container.removeEventListener('mouseleave', reset);
+    for (const unsubscribe of stop) unsubscribe();
+    reset();
+  }
+  return { schedule, cancelPending, reset, dispose };
+}
+
 export function onMouseMove(this: any, e: MouseEvent): void {
   if (this.connectorMidpointDrag) {
     if (!this.dragRafId) {
@@ -2013,56 +2074,31 @@ export function onMouseMove(this: any, e: MouseEvent): void {
     return;
   }
 
-  if (hoverHyperlink(this, e)) return;
-
-  // 표 경계선 hover 감지 (RAF throttle)
-  if (this.tableResizeRenderer) {
-    if (this.resizeHoverRafId) return;
-    this.resizeHoverRafId = requestAnimationFrame(() => {
-      this.resizeHoverRafId = 0;
-      this.handleResizeHover(e);
-    });
-  } else {
-    if (this.container.style.cursor) {
-      this.container.style.cursor = '';
-    }
-  }
+  this.pointerHover.schedule(e);
 }
 
-export function handleResizeHover(this: any, e: MouseEvent): void {
-  if (!this.tableResizeRenderer) return;
+export function handleResizeHover(this: any, e: Pick<MouseEvent, 'clientX' | 'clientY'>): void {
   hideProtectedCellHover(this);
-
-  const zoom = this.viewportManager.getZoom();
-  const scrollContent = this.container.querySelector('#scroll-content');
-  if (!scrollContent) return;
-  const contentRect = scrollContent.getBoundingClientRect();
-  const contentX = e.clientX - contentRect.left;
-  const contentY = e.clientY - contentRect.top;
-  const pageIdx = this.virtualScroll.getPageAtPoint(contentX, contentY);
-  const pageOffset = this.virtualScroll.getPageOffset(pageIdx);
-  const pageDisplayWidth = this.virtualScroll.getPageWidth(pageIdx);
-  const pageLeft = this.virtualScroll.getPageLeftResolved(pageIdx, scrollContent.clientWidth);
-  const pageX = (contentX - pageLeft) / zoom;
-  const pageY = (contentY - pageOffset) / zoom;
+  const point = hoverHyperlink(this, e);
+  if (!point || !this.tableResizeRenderer) {
+    this.tableResizeRenderer?.clear();
+    if (!this.hyperlinkHover) this.container.style.cursor = '';
+    return;
+  }
+  const { page: pageIdx, px: pageX, py: pageY, hit, zoom } = point;
 
   // hitTest로 표 셀 위인지 확인
   let tableRef: { sec: number; ppi: number; ci: number; path?: any[] } | null = null;
-  let tableHit: any = null;
-  try {
-    const hit = this.wasm.hitTest(pageIdx, pageX, pageY);
-    if (hit.parentParaIndex !== undefined && hit.controlIndex !== undefined && !hit.isTextBox) {
-      tableHit = hit;
-      // [#7189] 셀 경로를 함께 싣는다. `sec/ppi/ci` 는 경로의 첫 마디(= 최외곽 표)라,
-      // 중첩 표 위에서도 바깥 표만 가리켜 안쪽 괘선이 캐시에 아예 들어오지 않았다.
-      tableRef = {
-        sec: hit.sectionIndex,
-        ppi: hit.parentParaIndex,
-        ci: hit.controlIndex,
-        path: Array.isArray(hit.cellPath) ? hit.cellPath : undefined,
-      };
-    }
-  } catch { /* hitTest 실패 시 표 밖 */ }
+  if (hit && hit.parentParaIndex !== undefined && hit.controlIndex !== undefined && !hit.isTextBox) {
+    // [#7189] 셀 경로를 함께 싣는다. `sec/ppi/ci` 는 경로의 첫 마디(= 최외곽 표)라,
+    // 중첩 표 위에서도 바깥 표만 가리켜 안쪽 괘선이 캐시에 아예 들어오지 않았다.
+    tableRef = {
+      sec: hit.sectionIndex,
+      ppi: hit.parentParaIndex,
+      ci: hit.controlIndex,
+      path: Array.isArray(hit.cellPath) ? hit.cellPath : undefined,
+    };
+  }
 
   if (!tableRef) {
     // 경계선 바로 위에서는 hitTest가 셀 내부를 못 잡을 수 있다.
@@ -2119,7 +2155,7 @@ export function handleResizeHover(this: any, e: MouseEvent): void {
     hideProtectedCellHover(this);
     this.container.style.cursor = edge.type === 'row' ? 'row-resize' : 'col-resize';
     this.tableResizeRenderer.showMarker(edge, pageBboxes, zoom);
-  } else if (tableHit && isProtectedCellHit(this, tableHit)) {
+  } else if (hit && isProtectedCellHit(this, hit)) {
     this.tableResizeRenderer.clear();
     showProtectedCellHover(this, e);
   } else {

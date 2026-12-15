@@ -382,7 +382,7 @@ export class InputHandler {
   } | null = null;
 
   // 표 경계선 hover 상태
-  private resizeHoverRafId = 0;
+  private readonly pointerHover: ReturnType<typeof _mouse.watchPointerHover>;
   private cachedTableRef: {
     sec: number;
     ppi: number;
@@ -688,6 +688,7 @@ export class InputHandler {
     container.addEventListener('dblclick', this.onDblClickBound);
     container.addEventListener('contextmenu', this.onContextMenuBound);
     container.addEventListener('mousemove', this.onMouseMoveBound);
+    this.pointerHover = _mouse.watchPointerHover(this);
     this.textarea.addEventListener('keydown', this.onKeyDownBound);
     // Capture keyup even when a replayed Tab/Escape moves focus away from the textarea.
     document.addEventListener('keyup', this.onKeyUpBound, true);
@@ -904,11 +905,6 @@ export class InputHandler {
   /** 마우스 이동: 드래그 선택 또는 표 객체 선택 중 핸들 위 커서 변경 */
   private onMouseMove(e: MouseEvent): void {
     _mouse.onMouseMove.call(this, e);
-  }
-
-  /** 표 경계선 hover 감지 처리 */
-  private handleResizeHover(e: MouseEvent): void {
-    _mouse.handleResizeHover.call(this, e);
   }
 
   /** 리사이즈 드래그를 시작한다 */
@@ -4764,6 +4760,7 @@ export class InputHandler {
   }
 
   deactivate(): void {
+    this.pointerHover?.reset();
     this.cancelPendingObjectCut?.();
     this.cancelPendingObjectCut = null;
     this.flushDeferredPaginationIfNeeded('before-deactivate', false);
@@ -4827,10 +4824,7 @@ export class InputHandler {
     this.cellSelectionDragState = null;
     this.cellSelectionDragCandidate = null;
     this.stopTextSelectionDragAutoScroll();
-    if (this.resizeHoverRafId) {
-      cancelAnimationFrame(this.resizeHoverRafId);
-      this.resizeHoverRafId = 0;
-    }
+    this.pointerHover?.dispose();
     this.cancelDeferredPaginationFlush();
     this.deferredPaginationRunner.cancel();
     this.deferredPaginationPending = false;
