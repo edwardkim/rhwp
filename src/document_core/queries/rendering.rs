@@ -2840,6 +2840,19 @@ impl DocumentCore {
         Ok(json)
     }
 
+    /// Only small, keyed Screen JSON entries participate in the Studio object cache.
+    #[cfg(feature = "wasm-api")]
+    pub(crate) fn screen_layer_tree_serial(&self, page: u32, omit_font_bytes: bool) -> Option<u64> {
+        let options = crate::paint::LayerJsonOptions {
+            omit_image_bytes: true,
+            omit_font_bytes,
+        };
+        let fp = self.layer_output_options_fingerprint(RenderProfile::Screen, options);
+        self.layer_tree_json_cache
+            .borrow()
+            .variant_serial(page as usize, fp, 2 * 1024 * 1024)
+    }
+
     /// [Task #2222] 레이어 출력옵션 5종과 profile의 비트 지문 — JSON 캐시 키.
     /// [Task #3315/#4969] 그림·font 바이트 생략 여부를 서로 다른 비트에 함께 접는다.
     fn layer_output_options_fingerprint(

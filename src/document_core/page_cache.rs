@@ -141,6 +141,8 @@ impl<T> PageCache<T> {
 }
 
 pub(crate) struct Variant<T> {
+    #[cfg(feature = "wasm-api")]
+    serial: u64,
     key: u16,
     value: T,
     bytes: usize,
@@ -157,6 +159,19 @@ impl<T: Clone> OutputCache<T> {
         let found = slot.value.iter().find(|v| v.key == key)?;
         self.touch(page, slot);
         Some(found.value.clone())
+    }
+
+    // Only certify a parsed JS object while the exact JSON is still present.
+    // Options, re-insertion, font changes and eviction must all retire a match.
+    #[cfg(feature = "wasm-api")]
+    pub(crate) fn variant_serial(&self, page: usize, key: u16, max_bytes: usize) -> Option<u64> {
+        let slot = self.slots.get(&page)?;
+        let found = slot
+            .value
+            .iter()
+            .find(|v| v.key == key && v.bytes <= max_bytes)?;
+        self.touch(page, slot);
+        Some(found.serial)
     }
 
     // 변형은 기존과 같이 쪽당 최근 4개까지, 전체 축출 단위는 한 쪽이다.
@@ -178,6 +193,12 @@ impl<T: Clone> OutputCache<T> {
             retained -= variants.remove(0).bytes;
         }
         variants.push(Variant {
+            #[cfg(feature = "wasm-api")]
+            serial: {
+                use std::sync::atomic::{AtomicU64, Ordering};
+                static NEXT: AtomicU64 = AtomicU64::new(1);
+                NEXT.fetch_add(1, Ordering::Relaxed)
+            },
             key,
             value: value.clone(),
             bytes,

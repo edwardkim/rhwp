@@ -80,6 +80,32 @@ impl HwpDocument {
         self.canvas_metrics_active()
     }
 
+    /// A hit or control query depends on a complete layout and the current document.
+    /// Never reuse its result across edits in a batch or partial pagination.
+    #[wasm_bindgen(js_name = getScreenQueryRevision)]
+    pub fn get_screen_query_revision_js(&self, page: u32) -> Option<String> {
+        if self.batch_mode
+            || self.viewport_layout.is_some()
+            || self.deferred_pagination_descriptor.is_some()
+            || self.page_tree_cache.borrow().get(page as usize).is_none()
+        {
+            return None;
+        }
+        Some(self.page_generation(page).to_string())
+    }
+
+    /// Opaque identity of the currently cached source-keyed Screen JSON, if any.
+    /// A missing identity always requires a fresh read.
+    #[wasm_bindgen(js_name = getScreenLayerTreeRevision)]
+    pub fn get_screen_layer_tree_revision_js(
+        &self,
+        page: u32,
+        omit_font_bytes: bool,
+    ) -> Option<String> {
+        self.screen_layer_tree_serial(page, omit_font_bytes)
+            .map(|value| value.to_string())
+    }
+
     /// Screen replay can recover exact source bytes by key. Other profiles
     /// and the existing getCanvasPageLayerTree keep the inline contract.
     #[wasm_bindgen(js_name = getCanvasScreenLayerTreeByKey)]

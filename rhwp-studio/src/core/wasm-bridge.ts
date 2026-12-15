@@ -29,6 +29,8 @@ import type { DocumentInfo, PageInfo, PageDef, SectionDef, PageBorderFillSetting
 import { parseCanvasKitDocumentPreflight } from './canvaskit-document-preflight';
 import { LayerResourceStore } from './layer-resource-store';
 import { readScreenPageChanges, type ScreenPageChanges } from './screen-page-changes';
+import { ScreenQueryCache } from './screen-query-cache';
+import { ScreenLayerCache } from './screen-layer-cache';
 import { readCanvasLayerTree, readLayerTreeTransport, type LayerTreeExportOptions } from './layer-tree-transport';
 import {
   normalizeHmlSaveState,
@@ -471,6 +473,8 @@ export class WasmBridge {
   get hasHostFontLayoutEnvironment(): boolean {
     return this.hostLayoutDocumentGeneration === this._documentGeneration;
   }
+  private readonly screenQueryCache = new ScreenQueryCache();
+  private readonly screenLayerCache = new ScreenLayerCache();
   private readonly layerResourceStore = new LayerResourceStore();
   /** 개발 진단에서만 읽는 wasm 선형 메모리. 일반 wasm-glue에는 없을 수 있다. */
   private wasmLinearMemory: WebAssembly.Memory | null = null;
@@ -1417,15 +1421,25 @@ export class WasmBridge {
     options: LayerTreeExportOptions = {},
   ): PageLayerTree {
     if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
-    const metrics = this.canvasMetricDocument();
-    let parsed: unknown;
-    if ((options.transport ?? 'json') === 'json' && (options.textProfile ?? 'v1Compat') === 'v1Compat'
-      && metrics?.canvasMetricsActive()) {
-      parsed = readCanvasLayerTree(metrics, pageNum, profile, options);
-    } else {
-      // Typed/strict exports keep the Rust portable-metrics guard; never switch layout authority silently.
-      parsed = readLayerTreeTransport(this.doc, pageNum, profile, options, this.layerResourceStore);
+    const document = this.doc;
+    const compatJson = (options.transport ?? 'json') === 'json'
+      && (options.textProfile ?? 'v1Compat') === 'v1Compat';
+    const metrics = compatJson ? this.canvasMetricDocument() : null;
+    const canvas = metrics?.canvasMetricsActive() ?? false;
+    const load = () => {
+      // Typed/strict exports retain the portable-metrics guard.
+      const parsed = canvas && metrics
+        ? readCanvasLayerTree(metrics, pageNum, profile, options)
+        : readLayerTreeTransport(document, pageNum, profile, options, this.layerResourceStore);
+      return this.validateLayerTree(parsed, pageNum, profile);
+    };
+    if (options.forScreenReplay === true && profile === 'screen' && compatJson) {
+      return this.screenLayerCache.read(document, pageNum, canvas, load);
     }
+    return load();
+  }
+
+  private validateLayerTree(parsed: unknown, pageNum: number, profile: LayerRenderProfile): PageLayerTree {
     if (!parsed || typeof parsed !== 'object') {
       throw new Error(`[WasmBridge] PageLayerTree JSON shape 오류 (page=${pageNum}): object가 아닙니다`);
     }
@@ -1487,6 +1501,8 @@ export class WasmBridge {
   }
 
   clearLayerResourceCache(): void {
+    this.screenLayerCache.clear();
+    this.screenQueryCache.clear();
     this.layerResourceStore.clear();
   }
 
@@ -1644,7 +1660,7 @@ export class WasmBridge {
 
   hitTest(pageNum: number, x: number, y: number): HitTestResult {
     if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
-    return JSON.parse(this.doc.hitTest(pageNum, x, y));
+    return this.screenQueryCache.hitTest(this.doc, pageNum, x, y);
   }
 
   hitTestBodyFootnoteMarker(pageNum: number, x: number, y: number): BodyFootnoteMarkerHit {
@@ -2954,7 +2970,7 @@ export class WasmBridge {
   // ── 그림 속성 API ─────────────────────────────────────
   getPageControlLayout(pageNum: number): { controls: import('./types').ControlLayoutItem[] } {
     if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
-    return JSON.parse(this.doc.getPageControlLayout(pageNum));
+    return this.screenQueryCache.controls(this.doc, pageNum);
   }
 
   getPictureProperties(sec: number, para: number, ci: number): import('./types').PictureProperties {
