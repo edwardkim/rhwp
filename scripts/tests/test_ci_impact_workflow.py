@@ -775,6 +775,28 @@ class CiImpactWorkflowTests(unittest.TestCase):
             lint.count("node scripts/rust-test-suite-manifest.mjs --prepare"),
         )
 
+    def test_manual_and_tag_wasm_build_preserves_release_package(self) -> None:
+        job = self._job("wasm-build")
+        self.assertIn("    tags: ['v*']", self.workflow)
+        self.assertIn("if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')", job)
+        self.assertIn("timeout-minutes: 35", job)
+        self.assertEqual(job.count("uses: actions/checkout@"), 1)
+        checkout = job.split("uses: actions/checkout@", 1)[1].split("\n      - ", 1)[0]
+        self.assertEqual(checkout.splitlines()[1:], [
+            "        with:",
+            "          sparse-checkout-cone-mode: false",
+            "          sparse-checkout: |",
+            "            /*",
+            "            !/mydocs/pr/assets/",
+        ])
+        self.assertNotIn("sudo rm -rf", job)
+        self.assertIn("run: wasm-pack build --target web --release", job)
+        upload = self._step("Upload WASM artifacts", job)
+        self.assertIn("uses: actions/upload-artifact@", upload)
+        self.assertIn("name: rhwp-wasm-pkg", upload)
+        self.assertIn("path: pkg/", upload)
+        self.assertIn("retention-days: 30", upload)
+
     def test_native_skia_checkout_excludes_only_pr_asset_pngs(self) -> None:
         job = self._job("native-skia-tests")
         self.assertEqual(job.count("uses: actions/checkout@"), 1)
