@@ -1,0 +1,119 @@
+//! 관계형 — [#10371] 기호 슬롯 한양신명조(HFT) `∘`·`∙` 전진은 조판 세대를 따른다.
+//! 주석 갱신 MEASURE_STAMP.
+//! MEASURE_BODY
+//!
+//! 근거: 공식 한컴 2020 Print(Hwp 11.0.0.9172)는 두 글자를 Haansoft Batang 으로 그리고 그
+//! hmtx 512/1024 만큼 전진한다. 1191000 143쪽 `∙`(9pt) 원점에서 다음 글자 원점까지 4.56pt,
+//! 로드맵 연구 44쪽 `∘` 의 엔진 2020 재출력도 Haansoft Batang 반각이다(전쪽 최저 80.87% 라 시험 원본으로
+//! 쓰지 않음, 같은 판정 경로).
+//! 한컴 2022·2024 Print 는 원본 HFT 프로그램으로 1em 을 전진한다(평가결과서 2022, mode4 2024).
+//! 반례: HWP3 원본(SO-SUEOP)의 HFT 슬롯은 한컴 2020 Print 도 1em 이다.
+
+use rhwp::document_core::DocumentCore;
+
+fn attr(tag: &str, name: &str) -> Option<f64> {
+    let tag = format!(" {tag}");
+    let key = format!(" {name}=\"");
+    let start = tag.find(&key)? + key.len();
+    let end = tag[start..].find('"')? + start;
+    tag[start..end].parse().ok()
+}
+
+/// 쪽의 첫 `marker` 원점에서 같은 줄 다음 글자 원점까지(px, 다음 글자 크기 px).
+fn marker_to_next(core: &DocumentCore, page: u32, marker: char) -> (f64, f64) {
+    let svg = core.render_page_svg_native(page).expect("SVG");
+    let texts: Vec<(f64, f64, Option<f64>, String)> = svg
+        .split("<text ")
+        .skip(1)
+        .filter_map(|tag| {
+            let head = &tag[..tag.find('>')?];
+            let body = tag[tag.find('>')? + 1..tag.find("</text>")?].to_string();
+            let size = attr(head, "font-size");
+            let (x, y) = match (attr(head, "x"), attr(head, "y")) {
+                (Some(x), Some(y)) => (x, y),
+                // 장평이 있는 글자는 `transform="translate(x,y) scale(..)"` 로 놓인다.
+                _ => {
+                    let start = head.find("translate(")? + "translate(".len();
+                    let end = head[start..].find(')')? + start;
+                    let (x, y) = head[start..end].split_once(',')?;
+                    (x.trim().parse().ok()?, y.trim().parse().ok()?)
+                }
+            };
+            Some((x, y, size, body))
+        })
+        .collect();
+    let index = texts
+        .iter()
+        .position(|(_, _, _, body)| body.starts_with(marker))
+        .unwrap_or_else(|| panic!("{marker} 가 쪽에 있어야 함"));
+    let (x, y, _, _) = &texts[index];
+    let (next_x, _, size, _) = texts[index + 1..]
+        .iter()
+        .find(|(nx, ny, _, _)| (ny - y).abs() < 0.5 && nx > x)
+        .expect("같은 줄 다음 글자");
+    (next_x - x, size.expect("다음 글자 크기"))
+}
+
+#[test]
+fn round_markers_use_half_width_in_2020_generation_and_full_cell_in_2024() {
+    let bytes = include_bytes!("../../samples/issue10345/1191000_science_policy_capacity.hwp");
+    let mut core = DocumentCore::from_bytes(bytes).unwrap();
+    // 1191000 143쪽 `∙` 원점→다음 글자 원점: 한컴 2020 Print 4.56pt(뒤 공백 없음).
+    let (legacy, size) = marker_to_next(&core, 142, '\u{2219}');
+    let print_px = 4.56 * 96.0 / 72.0;
+    assert!(
+        (legacy - print_px).abs() < 0.3,
+        "2020 세대 ∙→다음 글자 {legacy:.2}px ≠ 한컴 2020 Print {print_px:.2}px"
+    );
+    core.set_hangul2024_compat(true);
+    let (modern, _) = marker_to_next(&core, 142, '\u{2219}');
+    assert!(
+        (modern - legacy) / size > 0.4,
+        "2024 세대는 원본 칸 1em 이라 반 em 가까이 넓어야 함({legacy:.2}→{modern:.2}px)"
+    );
+}
+
+#[test]
+fn hwp3_source_round_marker_keeps_full_cell_in_2020_generation() {
+    // 반례: HWP3 원본의 HFT 슬롯은 한컴 2020 도 원본 프로그램(이름 없는 Type3)으로 그린다.
+    // `pdf/issue10371/SO-SUEOP-hwp3-hancom2020.pdf` 26쪽 `적∙심` 원점 226.08·234.00·241.92pt:
+    // `∙` 전진이 앞 한글과 같은 칸이다.
+    let bytes = include_bytes!("../../samples/SO-SUEOP.hwp");
+    let core = DocumentCore::from_bytes(bytes).unwrap();
+    let svg = core.render_page_svg_native(25).expect("26쪽 SVG");
+    let origins: Vec<(f64, f64, String)> = svg
+        .split("<text ")
+        .skip(1)
+        .filter_map(|tag| {
+            let head = &tag[..tag.find('>')?];
+            let body = tag[tag.find('>')? + 1..tag.find("</text>")?].to_string();
+            let start = head.find("translate(").map(|i| i + "translate(".len());
+            let (x, y) = match start {
+                Some(start) => {
+                    let end = head[start..].find(')')? + start;
+                    let (x, y) = head[start..end].split_once(',')?;
+                    (x.trim().parse().ok()?, y.trim().parse().ok()?)
+                }
+                None => (attr(head, "x")?, attr(head, "y")?),
+            };
+            Some((x, y, body))
+        })
+        .collect();
+    let i = origins
+        .iter()
+        .position(|(_, _, body)| body == "∙")
+        .expect("26쪽 ∙");
+    let (prev, mark, next) = (&origins[i - 1], &origins[i], &origins[i + 1]);
+    assert_eq!(
+        (prev.2.as_str(), next.2.as_str()),
+        ("적", "심"),
+        "Print 와 같은 글자 이웃"
+    );
+    let before = mark.0 - prev.0;
+    let after = next.0 - mark.0;
+    // 장평 90%·자간이 있어도 앞 한글 전진과 같은 칸이다(Print 7.92pt = 7.92pt).
+    assert!(
+        (after - before).abs() < 0.3,
+        "HWP3 원본 ∙ 전진 {after:.2}px ≠ 앞 한글 전진 {before:.2}px"
+    );
+}
