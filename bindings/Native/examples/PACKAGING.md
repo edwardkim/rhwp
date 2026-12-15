@@ -27,6 +27,32 @@ python3 scripts/package-native-host.py \
   --source-revision "$(git rev-parse HEAD)"
 ```
 
+### PDF 가져오기를 제외한 빌드
+
+위 명령은 기존처럼 PDF를 열 수 있다. PDF를 열 필요가 없는 HWP·HWPX
+호스트는 아래 명령으로 바인딩만 따로 빌드한다. 예제는 Linux용이다.
+
+```sh
+cargo build --locked --release -p rhwp-native-ffi --lib --no-default-features --features native-skia
+python3 -B bindings/Native/tests/native_pdf_import_contract.py \
+  --library "$CARGO_TARGET_DIR/release/librhwp_native_ffi.so" --pdf-import disabled
+```
+
+- 가져오기를 복원하려면 `--no-default-features`를 빼거나
+  `--features native-skia,pdf-import`로 바꾼다. 같은 검사에
+  `--pdf-import enabled`를 지정한다. 빌드 사이에 라이브러리 파일명이 같으므로
+  검사와 패키징을 한 구성씩 마친다.
+- 같은 Cargo 빌드에서 다른 패키지가 코어의 PDF 기능을 켜면 그 기능들이
+  합쳐질 수 있다. 배포할 파일의 `rhwp_session_capabilities` 응답에서
+  `pdfImportSupport.enabled`를 확인한다. `jbig2`, `jpeg2000`, `icc`,
+  `boundedXrefRecovery`는 코어에서 사용할 수 있는 세부 기능이다.
+  구버전의 응답에서 `pdfImportSupport`가 없으면 지원 여부가 미확인이다.
+- PDF 가져오기가 꺼진 라이브러리에서 PDF를 열면 세션을 만들지 않고
+  `PDF_IMPORT_DISABLED`를 반환한다. Native Skia로 연 문서를 PDF로
+  출력하는 기능은 별도로 `livePdfExport`에서 확인한다.
+
+### 패키징 환경
+
 macOS의 라이브러리 이름은 `librhwp_native_ffi.dylib`, Windows는
 `rhwp_native_ffi.dll`이다. `--target`으로 빌드했다면 Cargo target triple 하위 경로를
 명시한다. **패키징은 라이브러리가 실행되는 동일 OS·아키텍처에서 수행한다.**
