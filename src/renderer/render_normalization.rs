@@ -107,6 +107,8 @@ pub struct RenderNormalizationOverlay {
     rebased_table_frames_by_pointer: HashSet<usize>,
     expanded_inline_host_tables_by_pointer: HashSet<usize>,
     nested_tables_with_reflowed_hosts: HashSet<usize>,
+    /// 칸 안에 놓인 표. 호스트 칸의 저장 프레임 안에서 개체 상자가 첫 조각을 증언한다.
+    cell_hosted_tables_by_pointer: HashSet<usize>,
     stored_nested_text_frames_by_pointer: HashMap<usize, Arc<StoredNestedTextFrames>>,
 }
 
@@ -296,6 +298,9 @@ impl RenderNormalizationOverlay {
                     let Control::Table(nested) = control else {
                         continue;
                     };
+                    storage.reserve_set(&mut self.cell_hosted_tables_by_pointer, 1)?;
+                    self.cell_hosted_tables_by_pointer
+                        .insert(nested.as_ref() as *const Table as usize);
                     if host_reflowed {
                         storage.reserve_set(&mut self.nested_tables_with_reflowed_hosts, 1)?;
                         self.nested_tables_with_reflowed_hosts
@@ -825,7 +830,11 @@ impl RenderNormalizationOverlay {
         if self.table_text_reflowed(table) || self.nested_table_has_reflowed_host(table) {
             return None;
         }
-        super::float_placement::stored_plain_opening_row_frame(table)
+        super::float_placement::stored_plain_opening_row_frame(
+            table,
+            self.cell_hosted_tables_by_pointer
+                .contains(&(table as *const Table as usize)),
+        )
     }
 }
 

@@ -7,6 +7,7 @@ mod deferred_flow_units;
 mod empty_line_flow;
 mod nested_empty_line_flow;
 mod nested_header_frame;
+mod nested_row_page_band;
 mod plain_cell_flow;
 mod reflow_block_frames;
 mod reflow_external_cut;
@@ -1953,7 +1954,7 @@ pub(super) struct CellUnit {
     vis_end: usize,
     /// [Task #1073] 이 유닛이 중첩 표의 한 행을 표현하면 그 행 인덱스. 텍스트/일반 유닛은 None.
     /// 분할 행에서 컷 → `NestedTableSplit`(중첩행 범위) 매핑에 사용.
-    nested_row: Option<usize>,
+    pub(super) nested_row: Option<usize>,
     /// 같은 행 생산자가 계상한 호스트 공간. 자식 내용 컷의 물리 높이와 분리한다.
     nested_row_flow_edges: Option<reflowed_nested_row::NestedRowFlowEdges>,
     /// 이 유닛에서 실제로 잘릴 때만 다시 닫히는 자식 표의 아래 바깥여백.
@@ -2278,6 +2279,8 @@ pub(crate) struct NestedTableCut {
 pub(crate) struct NestedTableSplit {
     pub start_row: usize,
     pub end_row: usize,
+    /// 앞 조각이 쪽 프레임에서 줄인 몫을 이어받는 병합 칸의 마지막 행 `(행, 더할 높이)`.
+    pub row_growth: Vec<(usize, f64)>,
     /// 실제 표시할 높이 (마지막 행이 부분적으로 보일 때 전체 행 높이 대신 사용)
     pub visible_height: f64,
     /// 다음 셀 내용의 흐름 위치를 전진시킬 높이. 일반 split 에서는 visible_height 와 같고,
@@ -2373,6 +2376,7 @@ pub(crate) fn calc_nested_split_rows(
             force_source_start_cut: false,
             preserve_source_cut_origin: false,
             terminal: false,
+            row_growth: Vec::new(),
             recursive_cut: None,
         };
     }
@@ -2444,6 +2448,7 @@ pub(crate) fn calc_nested_split_rows(
         force_source_start_cut: false,
         preserve_source_cut_origin: false,
         terminal: false,
+        row_growth: Vec::new(),
         recursive_cut: None,
     }
 }
@@ -4689,6 +4694,13 @@ impl LayoutEngine {
             .flatten()
         {
             row_heights[..2].copy_from_slice(&prefix);
+        }
+        if let Some(split) = nested_split {
+            for (row, height) in &split.row_growth {
+                if let Some(slot) = row_heights.get_mut(*row) {
+                    *slot += *height;
+                }
+            }
         }
         if std::env::var("RHWP_DIAG_TAC").is_ok() {
             let decl: Vec<f64> = table
@@ -22768,9 +22780,20 @@ content_cell_y + pad_top + match cell.vertical_align {
                     && self.direct_hwpx_cell_has_declared_stored_frame(cell, table)
                     && self.direct_hwpx_cell_has_progressing_source_frames(cell)
                     && stored_text_paragraphs_share_vpos_frame(cell, styles, self.dpi)));
+        // 글자 겹침처럼 줄 상자 안의 한 글자 칸만 차지하는 컨트롤은 저장 줄 상자를 바꾸지 않는다.
+        // 글자처럼 취급하는 개체의 줄도 저장 줄 상자가 개체 높이를 품지만, 그 줄 뒤 간격은 소비처에
+        // 따라 다르게 증언된다. 위쪽 정렬 칸에서는 간격이 조각의 수용 여부만 정하고 다음 프레임
+        // 앞으로 넘어간다(조달청 설계 평가지침 대비표 22~27쪽: 표 한 줄 문단 뒤 1172HU 를 싣으면
+        // 조각이 쪽 프레임을 넘는다). 가운데·아래 정렬 칸은 같은 간격까지 조각 내용 높이로 세어
+        // 정렬한다(`samples/issue7062/tac_object_host_line_height.hwp` 7쪽 첫 줄 기준선 74.80px,
+        // 한/글 2020 Print). 그래서 개체 줄의 회수는 위쪽 정렬 칸에만 쓴다.
+        let closing_keeps_line_frame =
+            crate::renderer::cell_paragraph_keeps_stored_line_frame(closing_para)
+                || (cell.vertical_align == crate::model::table::VerticalAlign::Top
+                    && crate::renderer::cell_paragraph_is_line_box_owned(closing_para));
         if !stored(last)
             || !stored(first)
-            || !closing_para.controls.is_empty()
+            || !closing_keeps_line_frame
             || last.vertical_pos < 0
             || (!progressing_source_boundary
                 && first.vertical_pos != 0
@@ -30456,6 +30479,7 @@ content_cell_y + pad_top + match cell.vertical_align {
                             force_source_start_cut: false,
                             preserve_source_cut_origin: false,
                             terminal: true,
+                            row_growth: Vec::new(),
                             recursive_cut: Some(NestedTableCut {
                                 start_row: rows.start_row,
                                 end_row: rows.end_row,
@@ -30542,6 +30566,7 @@ content_cell_y + pad_top + match cell.vertical_align {
             force_source_start_cut,
             preserve_source_cut_origin: native_short_terminal_child,
             terminal,
+            row_growth: Vec::new(),
             recursive_cut,
         })
     }
@@ -30729,6 +30754,7 @@ content_cell_y + pad_top + match cell.vertical_align {
             force_source_start_cut: false,
             preserve_source_cut_origin: false,
             terminal,
+            row_growth: Vec::new(),
             recursive_cut: Some(cut),
         })
     }

@@ -127,6 +127,7 @@ fn table_words(table: &MeasuredTable) -> Vec<u64> {
         baseline_row_heights,
         baseline_declared_row_heights,
         fragment_block_frames,
+        nested_row_trims,
         caption_height,
         cell_spacing,
         cumulative_heights,
@@ -150,6 +151,19 @@ fn table_words(table: &MeasuredTable) -> Vec<u64> {
     for (start, end) in fragment_block_frames {
         words.count(*start);
         words.count(*end);
+    }
+    words.count(nested_row_trims.len());
+    for trim in nested_row_trims {
+        let crate::renderer::pagination::NestedRowTrim {
+            cell_index,
+            para_index,
+            child_row,
+            trim,
+        } = trim;
+        words.count(*cell_index);
+        words.count(*para_index);
+        words.count(*child_row);
+        words.real(*trim);
     }
     words.real(*caption_height);
     words.real(*cell_spacing);

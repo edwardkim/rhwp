@@ -4347,8 +4347,9 @@ pub(crate) use text_measurement::{
     char_width_decision, compute_char_positions, compute_glyph_fit_positions, estimate_text_width,
     estimate_text_width_exact, estimate_text_width_unrounded,
     estimate_text_width_unrounded_with_storage, extract_tab_leaders_with_extended,
-    find_next_tab_stop, hancom_regenerated_space_width, has_hft_bold_tracking, is_cjk_char,
-    is_halfwidth_cjk_quote, is_ideographic_variation_pair, is_ideographic_variation_selector,
+    find_next_tab_stop, hancom2024_resupplies_glyph, hancom_regenerated_space_width,
+    has_hft_bold_tracking, is_cjk_char, is_halfwidth_cjk_quote, is_hancom2024_hcr_supplied_glyph,
+    is_ideographic_variation_pair, is_ideographic_variation_selector,
     is_orphan_ideographic_variation_selector, kopub_declared_space_em, kopub_space_advance_em,
     line_break_text_width, resolved_letter_spacing, resolved_to_text_style, split_into_clusters,
     trace_char_width_decisions, try_resolved_to_text_style, verified_source_projection_face,
@@ -12294,6 +12295,7 @@ impl LayoutEngine {
                     &[],
                     None,
                     &[],
+                    &[],
                     false,
                     &overlay_ctx,
                     col_area.y,
@@ -13762,6 +13764,7 @@ impl LayoutEngine {
                 straddle_page_bands,
                 fragment_row_heights,
                 fragment_block_frames,
+                nested_row_trims,
                 end_row_owns_stored_frame,
             } => {
                 y_offset = self.layout_partial_table_item(
@@ -13785,6 +13788,7 @@ impl LayoutEngine {
                     straddle_page_bands,
                     fragment_row_heights.as_deref(),
                     fragment_block_frames,
+                    crate::renderer::pagination::NestedRowTrims::slice(nested_row_trims),
                     *end_row_owns_stored_frame,
                     &ctx,
                     y_offset,
@@ -18233,6 +18237,7 @@ impl LayoutEngine {
         straddle_page_bands: &[crate::renderer::pagination::StraddleCellCarry],
         fragment_row_heights: Option<&[f64]>,
         fragment_block_frames: &[(usize, usize)],
+        nested_row_trims: &[crate::renderer::pagination::NestedRowTrim],
         end_row_owns_stored_frame: bool,
         ctx: &ColumnItemCtx,
         mut y_offset: f64,
@@ -18411,12 +18416,17 @@ impl LayoutEngine {
         let pt_mt = measured_tables
             .iter()
             .find(|mt| mt.para_index == para_index && mt.control_index == control_index);
-        let fragment_measurement = pt_mt.zip(fragment_row_heights).map(|(measured, rows)| {
-            let mut measured = measured.clone();
-            measured.row_heights = rows.to_vec();
-            measured.fragment_block_frames = fragment_block_frames.to_vec();
-            measured
-        });
+        let fragment_measurement = pt_mt
+            .filter(|_| fragment_row_heights.is_some() || !nested_row_trims.is_empty())
+            .map(|measured| {
+                let mut measured = measured.clone();
+                if let Some(rows) = fragment_row_heights {
+                    measured.row_heights = rows.to_vec();
+                    measured.fragment_block_frames = fragment_block_frames.to_vec();
+                }
+                measured.nested_row_trims = nested_row_trims.to_vec();
+                measured
+            });
         let pt_mt = fragment_measurement.as_ref().or(pt_mt);
         let repeat_fragment_outer_margin = computed_fragment_frame || paragraphs
             .get(para_index)
@@ -19389,6 +19399,7 @@ impl LayoutEngine {
                                 force_source_start_cut: false,
                                 preserve_source_cut_origin: false,
                                 terminal: false,
+                                row_growth: Vec::new(),
                                 recursive_cut: None,
                             });
                         self.layout_table(

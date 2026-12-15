@@ -1,0 +1,13 @@
+settings	heading	start_x	width_px	family	metric_family	original_glyph_metric_family	source_hft	source_ttf	bold	italic	compat2024	natural
+default	평가위원 제척 등	139.7	139.7	휴먼명조	None	"Some(""휴먼명조"")"	true	false	true	false	true	false
+default	사전고지의 의무	148.4	130.3	휴먼명조	None	"Some(""휴먼명조"")"	true	false	true	false	true	false
+no selection	평가위원 제척 등	139.7	139.7	휴먼명조	None	"Some(""휴먼명조"")"	true	false	true	false	true	false
+no selection	사전고지의 의무	148.4	130.3	휴먼명조	None	"Some(""휴먼명조"")"	true	false	true	false	true	false
+trueTypeFaces	평가위원 제척 등	139.7	150.2	휴먼명조,Haansoft Batang	None	None	true	false	true	false	true	false
+trueTypeFaces	사전고지의 의무	148.4	136.9	휴먼명조,Haansoft Batang	None	None	true	false	true	false	true	false
+identity substitution	평가위원 제척 등	139.7	139.7	휴먼명조,Haansoft Batang	None	"Some(""휴먼명조"")"	true	false	true	false	true	false
+identity substitution	사전고지의 의무	148.4	130.3	휴먼명조,Haansoft Batang	None	"Some(""휴먼명조"")"	true	false	true	false	true	false
+identity substitution and trueTypeFaces	평가위원 제척 등	139.7	150.2	휴먼명조,Haansoft Batang	None	None	true	false	true	false	true	false
+identity substitution and trueTypeFaces	사전고지의 의무	148.4	136.9	휴먼명조,Haansoft Batang	None	None	true	false	true	false	true	false
+full font environment	평가위원 제척 등	139.7	150.2	휴먼명조,Haansoft Batang	None	None	true	false	true	false	true	false
+full font environment	사전고지의 의무	148.4	136.9	휴먼명조,Haansoft Batang	None	None	true	false	true	false	true	false
