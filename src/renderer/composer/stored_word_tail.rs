@@ -304,25 +304,43 @@ pub(crate) fn project_current_source_program_rows(
     }
 }
 
-fn has_scoped_natural_runs(composed: &super::ComposedParagraph, styles: &ResolvedStyleSet) -> bool {
+/// 대체 프로그램을 명시했고 원래 프로그램의 cmap 결측이 확인된 글자만
+/// 저장 줄을 다시 나눌 근거로 쓴다. 표시용 폴백은 줄을 무효화하지 않는다.
+pub(crate) fn has_scoped_natural_runs(
+    composed: &super::ComposedParagraph,
+    styles: &ResolvedStyleSet,
+) -> bool {
     use crate::renderer::style_resolver::SourceProgramRowOwner;
     composed
         .lines
         .iter()
         .flat_map(|line| &line.runs)
         .any(|run| {
-            let fallback = styles.hangul2024_layout && styles.char_styles.get(run.char_style_id as usize).is_some_and(|cs| {
-                cs.glyph_fallback_advance_explicit_for_lang(run.lang_index) && run.text.chars().any(|c|
-                    crate::renderer::font_metrics_data::verified_named_program_has_glyph(
-                        cs.font_family_for_lang(run.lang_index), cs.bold, cs.italic, c) == Some(false))
-            });
-            fallback || !run.text.trim().is_empty()
-                && matches!(
-                    styles
-                        .source_program_projection_slots
-                        .get(&(run.char_style_id, run.lang_index)),
-                    Some(SourceProgramRowOwner::ScopedNaturalReplacement)
-                )
+            if run.text.trim().is_empty() {
+                return false;
+            }
+            if matches!(
+                styles
+                    .source_program_projection_slots
+                    .get(&(run.char_style_id, run.lang_index)),
+                Some(SourceProgramRowOwner::ScopedNaturalReplacement)
+            ) {
+                return true;
+            }
+            let Some(cs) = styles.char_styles.get(run.char_style_id as usize) else {
+                return false;
+            };
+            if !styles.hangul2024_layout
+                || !cs.glyph_fallback_advance_explicit_for_lang(run.lang_index)
+            {
+                return false;
+            }
+            let family = cs.font_family_for_lang(run.lang_index);
+            run.text.chars().any(|ch| {
+                crate::renderer::font_metrics_data::verified_named_program_has_glyph(
+                    family, cs.bold, cs.italic, ch,
+                ) == Some(false)
+            })
         })
 }
 
