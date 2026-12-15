@@ -1457,7 +1457,7 @@ jobs:
           if [[ -n "$policy_base_ref" ]]; then
             base_args=(--base-ref "$policy_base_ref")
           fi
-          node --test scripts/tests/rust-test-suite-manifest.test.mjs
+          node --test scripts/tests/rust-test-suite-manifest.test.mjs scripts/tests/native-skia-ci.test.mjs
           node scripts/rust-test-suite-manifest.mjs --check "${base_args[@]}"
           node --test scripts/tests/rust-unit-test-tiers.test.mjs
           node scripts/rust-unit-test-tiers.mjs --check "${base_args[@]}"
@@ -1753,6 +1753,8 @@ jobs:
           TEST_PROFILE: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && 'release-test' || needs.preflight.outputs.test_profile || 'release' }}
         run: |
           set -euo pipefail
+          # Build the original harnesses together, then keep each module's filter and exit status.
+          node scripts/native-skia-ci.mjs build "$TEST_PROFILE"
           case "${TEST_PROFILE}" in
             release-test)
               echo "profile=release-test event=${GITHUB_EVENT_NAME} ref=${GITHUB_REF}"
@@ -1808,7 +1810,8 @@ jobs:
               echo "::error::Unknown test profile: ${TEST_PROFILE}"
               exit 1
               ;;
-          esac
+          esac | tee "$RUNNER_TEMP/native-skia-results.log"
+          node scripts/native-skia-ci.mjs verify "$RUNNER_TEMP/native-skia-results.log"
 
       - name: Record Native Skia promotion evidence
         id: native-skia-promotion-evidence
