@@ -1069,12 +1069,29 @@ mod direct_pdf_validation {
                     return;
                 }
                 if let Some(image) = &background.image {
-                    inspection.check(validate_image_payload(
-                        &image.data,
-                        page_index,
-                        ImageContext::PageBackground,
-                        inspection.first_error,
-                    ));
+                    if crate::renderer::skia::pdf_image::is_pcx_background(image) {
+                        // Inspection is static. Perform the bounded PCX conversion only
+                        // for export, before opening the PDF stream.
+                        if inspection.first_error
+                            && crate::renderer::image_resolver::pcx_bytes_to_png_bytes(&image.data)
+                                .is_none()
+                        {
+                            inspection.reject(failure(
+                                Reason::InvalidImagePayload,
+                                format!(
+                                    "direct PDF page {} cannot decode page background PCX",
+                                    page_index + 1
+                                ),
+                            ));
+                        }
+                    } else {
+                        inspection.check(validate_image_payload(
+                            &image.data,
+                            page_index,
+                            ImageContext::PageBackground,
+                            inspection.first_error,
+                        ));
+                    }
                     let binary = can_bake_binary(
                         &image.data,
                         image.effect,

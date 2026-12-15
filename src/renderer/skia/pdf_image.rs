@@ -29,3 +29,11 @@ pub(crate) fn is_realpic_fill(image: &ImageNode) -> bool {
                 && image_resolver::detect_image_mime_type(bytes) == "image/jpeg"
         })
 }
+
+pub(crate) fn is_pcx_background(image: &crate::renderer::render_tree::PageBackgroundImage) -> bool {
+    image.effect == ImageEffect::RealPic
+        && image.brightness == 0
+        && image.contrast == 0
+        && image.data.len() <= MAX_BIN_DATA_BYTES
+        && image_resolver::detect_image_mime_type(&image.data) == "image/x-pcx"
+}

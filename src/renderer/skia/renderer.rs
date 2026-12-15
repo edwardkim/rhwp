@@ -2034,8 +2034,26 @@ impl SkiaLayerRenderer {
                                     let alpha = (255.0 * wm_opacity).round() as u32;
                                     canvas.save_layer_alpha(Some(rect), alpha);
                                 }
+                                let pcx = if self.pdf_fonts.is_some()
+                                    && super::pdf_image::is_pcx_background(image)
+                                {
+                                    Some(
+                                        crate::renderer::image_resolver::pcx_bytes_to_png_bytes(
+                                            &image.data,
+                                        )
+                                        .ok_or_else(
+                                            || {
+                                                HwpError::RenderError(
+                                                    "Skia PDF PCX conversion failed".into(),
+                                                )
+                                            },
+                                        )?,
+                                    )
+                                } else {
+                                    None
+                                };
                                 let rendered = draw_image(
-                                    &image.data,
+                                    pcx.as_deref().unwrap_or(&image.data),
                                     *bbox,
                                     Some(
                                         if image.fill_mode
