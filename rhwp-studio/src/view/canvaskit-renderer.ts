@@ -26,6 +26,7 @@ import { drawPrintAreaImage } from './canvaskit/print-image-sampling.ts';
 import { printRectangleClip, printRectangleFill, printBitmapImage, printPicturePenWidth } from './canvaskit/print-device-rectangle.ts';
 import CanvasKitInit from 'canvaskit-wasm';
 import { blake3 } from '@noble/hashes/blake3.js';
+import { bytesToHex } from '@noble/hashes/utils.js';
 import type {
   Canvas,
   CanvasKit,
@@ -439,6 +440,11 @@ export class CanvasKitLayerRenderer {
   private static readonly MAX_BUNDLED_FONT_BYTES = 32 * 1024 * 1024;
 
   private readonly imageCache = new Map<string, { image: SkImage; pixels: number }>();
+  // Keyed by the immutable encoding itself. Charge two bytes per code unit
+  // and keep no decoded buffers or native image references in this index.
+  private readonly encodedImageKeys = new BoundedNativeCache<string>(
+    CanvasKitLayerRenderer.MAX_IMAGE_CACHE_ENTRIES, 24 * 1024 * 1024, () => {},
+  );
   private readonly mipmapImages = new BoundedNativeCache<SkImage>(32, 64 * 1024 * 1024, image => image.delete());
   private readonly preparedBitmapImages = new BoundedNativeCache<{ image: SkImage; bbox: Float64Array }>(
     32, 32 * 1024 * 1024, entry => entry.image.delete(),
@@ -1188,6 +1194,7 @@ export class CanvasKitLayerRenderer {
     this.cancelDocumentPreparation();
     for (const entry of this.imageCache.values()) entry.image?.delete?.();
     this.imageCache.clear();
+    this.encodedImageKeys.clear(true);
     this.imageRecoveryByKey.clear();
     this.resetImageEffectDiagnostics(); this.resetImageDiagnostics(); this.resetTextReplayDiagnostics(); this.resetEquationReplayDiagnostics(); this.resetPatternDiagnostics();
     this.textVariantReports.clear(); this.textVariantReportParts = 0; this.textV2ValidationIssues = []; this.imageRecoveries.clear();
@@ -6161,23 +6168,40 @@ export class CanvasKitLayerRenderer {
     const resourceIndex = this.layerResourceIndex(op.imageRef, this.currentResources?.imageKeys,
       this.currentResources?.images?.length ?? 0);
     const resourceKey = resourceIndex === null ? undefined : this.currentResources?.imageKeys?.[resourceIndex];
-    let sourceKey = canvasKitImageCacheKey(resourceKey ? { sourceImageKey: resourceKey } : op, this.documentGeneration);
+    // The payload digest below already identifies the encoded image. Avoid
+    // independently hashing its base64 spelling in canvasKitImageCacheKey.
+    const sourceKey = canvasKitImageCacheKey({
+      sourceImageKey: resourceKey ?? op.sourceImageKey, imageRef: op.imageRef,
+    }, this.documentGeneration);
     const resource = resourceIndex === null ? undefined : this.currentResources?.images?.[resourceIndex];
+    const supplied = resource ?? base64;
     let providedBytes: Uint8Array | null = null;
-    // Object transport owns copies, but callers can still mutate their replay input.
-    // Validate supplied bytes before a native cache hit; source keys alone are not proof.
+    let contentKey: string | undefined;
     if (resource !== undefined || base64) {
-      try { providedBytes = this.imageResourceBytes(resource ?? base64); }
-      catch { this.recordImageFailure(op, 'base64DecodeFailed', null); return null; }
-      if (!providedBytes || (resourceKey && !layerResourceKeyMatches('img', resourceKey, providedBytes))) {
+      if (typeof supplied === 'string') {
+        if (supplied.length > CANVASKIT_MAX_ENCODED_IMAGE_BASE64_LENGTH) {
+          this.recordImageFailure(op, 'encodedImageRejected', null); return null;
+        }
+        contentKey = this.encodedImageKeys.get(supplied);
+      }
+      // Caller-owned arrays can change even on the same op and resource
+      // index. One hash both checks the producer key and identifies the bytes.
+      if (!contentKey) {
+        try { providedBytes = this.imageResourceBytes(supplied); }
+        catch { this.recordImageFailure(op, 'base64DecodeFailed', null); return null; }
+        if (!providedBytes) { this.recordImageFailure(op, 'encodedImageRejected', null); return null; }
+        try { contentKey = `img:blake3:${providedBytes.byteLength}:${bytesToHex(blake3(providedBytes))}`; }
+        catch { this.recordImageFailure(op, 'encodedImageRejected', null); return null; }
+        if (typeof supplied === 'string') {
+          this.encodedImageKeys.set(supplied, contentKey, 2 * (supplied.length + contentKey.length));
+        }
+      }
+      if (resourceKey !== undefined && resourceKey !== contentKey) {
         this.recordImageFailure(op, 'encodedImageRejected', null); return null;
       }
-      const contentKey = replayFingerprint(providedBytes);
-      if (!contentKey) { this.recordImageFailure(op, 'encodedImageRejected', null); return null; }
-      sourceKey = `${sourceKey ?? 'provided'}:bytes:${contentKey}`;
     }
     const effectKey = canvasKitImageEffectKey(op);
-    if (!sourceKey) {
+    if (!sourceKey && !contentKey) {
       this.recordImageFailure(op, 'cacheKeyMissing', null);
       return null;
     }
@@ -6186,7 +6210,7 @@ export class CanvasKitLayerRenderer {
       return null;
     }
     const effectSourceKey = effectKey ? JSON.stringify([op.crop, op.originalSizeHu, op.fillMode]) : '';
-    const key = `${sourceKey}:effect:${effectKey}:crop:${effectSourceKey}`;
+    const key = JSON.stringify([this.documentGeneration, sourceKey, contentKey, effectKey, effectSourceKey]);
     const cached = this.imageCache.get(key);
     if (cached) {
       this.imageCache.delete(key);
@@ -6216,15 +6240,16 @@ export class CanvasKitLayerRenderer {
     if (effectKey) this.imageEffectDiagnostics.cacheMisses++;
     let bytes: Uint8Array;
     try {
-      const sourceBytes = resource === undefined && !base64 && op.sourceImageKey
-        ? this.currentImageBytesResolver?.(op.sourceImageKey) : undefined;
-      const resolved = providedBytes ?? this.imageResourceBytes(sourceBytes ?? undefined);
+      // An evicted image or a new effect can still have a known content key.
+      // Decode that string again only if a fresh native image is needed.
+      const source = supplied || (op.sourceImageKey ? this.currentImageBytesResolver?.(op.sourceImageKey) : undefined);
+      const resolved = providedBytes ?? this.imageResourceBytes(source ?? undefined);
       if (!resolved) {
         this.recordImageFailure(op, 'dataMissing', key);
         return null;
       }
       bytes = resolved;
-      if (resourceKey && !layerResourceKeyMatches('img', resourceKey, bytes)) {
+      if (!contentKey && resourceKey && !layerResourceKeyMatches('img', resourceKey, bytes)) {
         this.recordImageFailure(op, 'encodedImageRejected', key);
         return null;
       }
@@ -6344,7 +6369,10 @@ export class CanvasKitLayerRenderer {
       return base64ToBytes(value);
     }
     if (!value || value.length > CANVASKIT_MAX_ENCODED_IMAGE_BASE64_LENGTH * 3 / 4) return null;
-    if (value instanceof Uint8Array) return value;
+    if (value instanceof Uint8Array) {
+      // Another agent could change shared memory between validation and decode.
+      return value.buffer instanceof ArrayBuffer ? value : new Uint8Array(value);
+    }
     if (!value.every(byte => Number.isInteger(byte) && byte >= 0 && byte <= 255)) return null;
     return new Uint8Array(value);
   }
