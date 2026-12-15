@@ -58,9 +58,18 @@ cargo clippy --locked --lib -p rhwp --features native-skia -- -D warnings
 cargo test --locked --lib -p rhwp --features native-skia -- gray_mask::tests
 ```
 
-Rust 1.93.1 Linux x86_64에서 위 명령에 `--offline`을 사용했다. 마스크 단위 검사
-2건과 같은 라이브러리에 연결한 5개 모듈의 34건을 통과했다. 원본과 프레임 해시는
-CPU Skia 결과이며 실기기·물리 GPU 지연은 미측정이다. 타일 반복 한도에 의한
+Rust 1.93.1 Linux x86_64에서 위 명령에 `--offline`을 사용했다. 개발 중 마스크
+단위 검사 2건과 같은 라이브러리에 연결한 5개 모듈의 34건을 통과했다.
+제출본에서는 새 단위 검사 2건을 공개 API로 실행하는 통합 회귀로 옮겼다.
+기본 빌드는 #6469의 실제 WMF와 손상·단축 입력을 레이어 빌더에 전달한다.
+Native Skia 빌드는 두 타일의 접합부와 회색값을 RGBA로 대조한다.
+
+```sh
+node scripts/run-rust-test.mjs issue_10350_vector_replay -- --cargo-profile release-test
+node scripts/run-rust-test.mjs --cargo-test issue_10350_vector_replay -- --profile release-test --features native-skia
+```
+
+원본과 프레임 해시는 CPU Skia 결과이며 실기기·물리 GPU 지연은 미측정이다. 타일 반복 한도에 의한
 누락은 재현되지 않았고 64MiB를 넘는 이진 효과에는 기존 대체 경로가 남아 있다.
 
 [기록](../working/task_m100_10350_stage1.md) · [확대](../working/task_m100_10350_stage2.md) ·
