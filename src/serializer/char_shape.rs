@@ -4,7 +4,8 @@
 //! HWPX/IR 유래 `CharShape`를 HWP5 bit field로만 재인코딩한다.
 
 use super::byte_writer::ByteWriter;
-use crate::model::style::{CharShape, UnderlineType};
+use super::hwpx::char_shape_tables::underline_type_to_bits;
+use crate::model::style::CharShape;
 
 pub fn serialize_char_shape(cs: &CharShape) -> Vec<u8> {
     let mut w = ByteWriter::new();
@@ -37,16 +38,7 @@ pub(crate) fn write_char_shape<W: std::io::Write>(
     set_flag(&mut attr, 0, cs.italic);
     set_flag(&mut attr, 1, cs.bold);
 
-    write_field(
-        &mut attr,
-        2,
-        2,
-        match cs.underline_type {
-            UnderlineType::Bottom => 1,
-            UnderlineType::Top => 3,
-            UnderlineType::None => 0,
-        },
-    );
+    write_field(&mut attr, 2, 2, underline_type_to_bits(cs.underline_type));
     write_field(&mut attr, 4, 4, cs.underline_shape as u32);
     write_field(&mut attr, 8, 3, cs.outline_type as u32);
     write_field(&mut attr, 11, 2, cs.shadow_type as u32);

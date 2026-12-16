@@ -633,15 +633,6 @@ fn parse_char_shape(data: &[u8]) -> Result<CharShape, DocInfoError> {
     let italic = (attr & 0x01) != 0;
     let bold = (attr & 0x02) != 0;
 
-    // 밑줄 종류 (bit 2-3)
-    // HWP 스펙: 0=없음, 1=글자 아래, 3=글자 위
-    // 값 2는 스펙에 정의되지 않음 (상위 버전 HWP에서 기본값으로 사용되는 경우 있음)
-    let underline_type = match (attr >> 2) & 0x03 {
-        1 => UnderlineType::Bottom,
-        3 => UnderlineType::Top,
-        _ => UnderlineType::None, // 0 및 정의되지 않은 값 2는 없음으로 처리
-    };
-
     // hwplib 기준 비트 위치: 8-10=outline, 11-12=shadow, 13=emboss, 14=engrave
     let outline_type = ((attr >> 8) & 0x07) as u8;
     let shadow_type = ((attr >> 11) & 0x03) as u8;
@@ -659,8 +650,24 @@ fn parse_char_shape(data: &[u8]) -> Result<CharShape, DocInfoError> {
     let strike_shape = ((attr >> 26) & 0x0F) as u8;
     // 취소선 여부 (bit 18-20). 비트만으로는 판정할 수 없어 모양 id를 함께 본다.
     let strikethrough =
-        (attr >> 18) & 0x07 != 0 && CharShape::is_real_strike_shape_id(strike_shape);
+        (attr >> 18) & 0x07 != 0 && CharShape::is_character_line_shape_id(strike_shape);
     let strike_color = stored_strike_color.unwrap_or(if strikethrough { text_color } else { 0 });
+    // #10416 한/글 2024는 CENTER를 위치 2에 기록한다. 같은 위치에 일반 취소선을
+    // 복제하기도 하고 선이 없으면 모양 15를 쓴다. 복제본을 별도 밑줄로 노출하면
+    // 취소선을 꺼도 선이 남는다. 모양과 색이 독립적인 경우에만 두 속성을 보존한다.
+    let position = (attr >> 2) & 3;
+    let mirrored_strike = strikethrough
+        && (attr >> 18) & 0x07 == 1
+        && strike_shape == underline_shape
+        && stored_strike_color.is_none_or(|color| color == underline_color);
+    let underline_type = if position == 2
+        && CharShape::is_character_line_shape_id(underline_shape)
+        && !mirrored_strike
+    {
+        UnderlineType::Center
+    } else {
+        crate::serializer::hwpx::char_shape_tables::underline_type_from_bits(position)
+    };
     // 커닝 여부 (bit 30)
     let kerning = (attr & (1 << 30)) != 0;
     // 글꼴에 어울리는 빈칸 사용 여부 (bit 25)

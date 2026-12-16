@@ -376,6 +376,7 @@ pub(crate) fn parse_char_shape_mods(json: &str) -> crate::model::style::CharShap
         mods.underline_type = Some(match v.as_str() {
             "Bottom" => UnderlineType::Bottom,
             "Top" => UnderlineType::Top,
+            "Center" => UnderlineType::Center,
             _ => UnderlineType::None,
         });
     }

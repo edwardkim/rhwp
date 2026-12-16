@@ -497,6 +497,7 @@ const catalog = {
   "dialog.charShape.buildBorderPanel.label.xcff873": "Dash-dot",
   "dialog.charShape.buildExtendedPanel.label": "None",
   "dialog.charShape.buildExtendedPanel.label.x2b8c48": "● Solid circle",
+  "dialog.charShape.underline.center": "Center",
   "dialog.charShape.buildExtendedPanel.label.x2c954b": "Above",
   "dialog.charShape.buildExtendedPanel.label.x30f323": "●●●● Circle dots",
   "dialog.charShape.buildExtendedPanel.label.x313c9d": "Below",
