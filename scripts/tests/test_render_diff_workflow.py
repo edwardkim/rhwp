@@ -101,6 +101,19 @@ class RenderDiffTriggerPolicyTests(unittest.TestCase):
         self.assertIn("'fail-closed:impact-unavailable'", self.workflow)
         self.assertIn("forceFullReason: 'collection-error'", self.workflow)
 
+    def test_canvas_checkout_excludes_only_review_pngs(self) -> None:
+        canvas = self.workflow.split("  canvas-visual-diff:\n", maxsplit=1)[1]
+        checkout = canvas.split("      - uses: actions/checkout@", maxsplit=1)[1].split(
+            "      - name:", maxsplit=1
+        )[0]
+        self.assertIn("sparse-checkout-cone-mode: false", checkout)
+        patterns = checkout.split("sparse-checkout: |\n", maxsplit=1)[1]
+        self.assertEqual(
+            [line.strip() for line in patterns.splitlines()
+             if line.strip() and not line.lstrip().startswith("#")],
+            ["/*", "!/mydocs/pr/assets/**/*.png"],
+        )
+
     def test_pdf_raster_timeout_skips_only_the_unavailable_runtime_lane(self) -> None:
         canvas_job = self.workflow.split("  canvas-visual-diff:\n", maxsplit=1)[1]
         install = canvas_job.split("      - name: Install PDF raster tools\n", maxsplit=1)[1].split(
