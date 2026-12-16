@@ -724,9 +724,10 @@ impl DocumentCore {
             if equation_frames_changed || previous_script_metrics != self.styles.script_metrics {
                 self.recompose_all_with_horizontal_shaping();
             }
-            for d in self.dirty_sections.iter_mut() {
-                *d = true;
-            }
+            // 조판 세대가 바뀌면 저장 줄의 재사용 여부도 달라진다. 구역만
+            // 갱신하면 선택 측정이 이전 세대의 문단과 표 높이를 다시 쓴다.
+            self.mark_all_sections_dirty();
+            self.dirty_paragraphs.fill(None);
             self.invalidate_page_tree_cache();
             self.paginate();
         }
