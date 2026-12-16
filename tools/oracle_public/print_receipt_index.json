@@ -145,6 +145,11 @@
       "path": "mydocs/report/assets/issue10416/print-receipts.json",
       "sha256": "49db2c36be6706dfc4fe6be385cf8116e5bae5b486d9d356396f1de5b4bac072",
       "format": "cases-v1"
+    },
+    {
+      "path": "mydocs/report/assets/issue10416/control-print-receipts.json",
+      "sha256": "9d78e5fe9281189f9903a81b44e9186ee1f1c25af9e20c55a9a11b9cd4542daf",
+      "format": "cases-v1"
     }
   ]
 }

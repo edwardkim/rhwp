@@ -108,7 +108,16 @@ Rust 1.93.1에서 빌드했다. 검증한 Native Skia 실행 파일 SHA-256은 `
   nextest 0.9.137은 권장 버전 0.9.140보다 낮고 CI 시간 관측 프로필의 `report-skipped` 설정을 읽지 못한다. 이번 실행에는 기본 프로필을 사용했다.
 - `cargo fmt --all -- --check`, 호스트의 `cargo clippy --locked --all-targets -- -D warnings`와
   `cargo clippy --locked -p rhwp --lib --target wasm32-unknown-unknown -- -D warnings`가 통과했다.
+- `cargo clippy --locked -- -D warnings`, `cargo build --locked --workspace`, `cargo clippy --locked --workspace --all-targets -- -D warnings` 및 최종 테스트 배정표 검사도 통과했다.
+- [한컴 독립 인쇄 기록](assets/issue10416/control-print-receipts.json) 4건을 추가로 확인하고 영수증 색인·등록·검증 검사 20건을 통과했다.
 
-## 남은 범위
+## 2026-12-17 제출 전 검증
 
-로컬 구현과 대상 검증 결과다. 전체 정본 보호 문서 대조, 원격 PR과 CI, 병합 및 이슈 종료는 진행하지 않았다.
+[기여자에게 별도 이슈를 안내](https://github.com/edwardkim/rhwp/pull/10390#issuecomment-7767942234)하고 #10390의 병합 상태를 유지했다.
+[후보 검증 기록](../pr/assets/issue_10416_character_lines/README.md)에 실행 파일과 실제 저장본, 대조 자료 및 정본 판정을 기록했다.
+원본 HWPX의 가운데 선 2개와 이중 물결선 4개는 Native와 브라우저에서 모두 보존됐다.
+
+보호 문서 24종의 Native와 브라우저 각 2,632쪽은 `devel`과 후보의 점수와 PNG가 모두 같다.
+정본 대비 기존 미달은 Native 430쪽과 브라우저 210쪽이다. 농업직업교육 보고서에는 두 빌드 모두 같은 대체 글꼴을 썼다.
+[하한 조정 없는 판정](../pr/assets/issue_10416_character_lines/numeric-review.json)은 `re_review_required`다.
+정본과 허용 목록을 변경하지 않았다.
