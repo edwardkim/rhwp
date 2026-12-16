@@ -4495,6 +4495,8 @@ let body_height=match nested_body_heights
         // 원본 저장 줄로 하한을 다시 만들면 이미 수용한 새 줄이 축소·클리핑된다.
         let mut current_cell_frames =
             std::collections::HashMap::<usize, crate::model::table::Cell>::new();
+        // 저장 줄 수가 달라진 행은 원본 표의 높이 합이 맞아도 저장 행 상자를 재사용할 수 없다.
+        let mut recomposed_rows = storage.filled(row_count, false)?;
         // 2단계: 셀 내 실제 컨텐츠 높이 계산 (layout_table과 동일)
         for (cell_index, cell) in table.cells.iter().enumerate() {
             if cell.row_span == 1 && (cell.row as usize) < row_count {
@@ -4581,6 +4583,12 @@ let body_height=match nested_body_heights
 }, storage)?;
                             if square_floor_cell {
                                 square_floor_comps.push(comp.clone());
+                            }
+                            // 새 프레임으로 바꾸기 전에 원본과 비교한다.
+                            if p.line_segs.len() != comp.lines.len()
+                                && !crate::renderer::para_has_no_stored_line_segs(p)
+                            {
+                                recomposed_rows[r] = true;
                             }
                             let frame_paragraph = comp.paragraph_with_frame_geometry_with_storage(p, storage)?;
                             if let std::borrow::Cow::Owned(ref paragraph) = frame_paragraph {
@@ -6230,8 +6238,13 @@ let body_height=match nested_body_heights
         })
         .flatten();
         if let Some(rows) = &stored_rows {
-            row_heights =
-                storage.collect(rows.iter().map(|height| hwpunit_to_px(*height, self.dpi)))?;
+            // 재조판한 행은 셀 선언과 현재 내용·여백으로 계산한 높이를 유지한다.
+            // 다른 행의 원본 경계에 그 차이를 재분배하지 않는다.
+            for (row, &height) in rows.iter().enumerate() {
+                if !recomposed_rows[row] {
+                    row_heights[row] = hwpunit_to_px(height, self.dpi);
+                }
+            }
         } else if stored {
             if let Some(frame) = self.render_normalization.stored_opening_row_frame(table) {
                 frame.apply_to(&mut row_heights, self.dpi);

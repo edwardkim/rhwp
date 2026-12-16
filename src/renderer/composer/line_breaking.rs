@@ -4866,10 +4866,14 @@ fn apply_reflowed_equation_row_metrics(
 
 pub(super) fn apply_inline_control_line_height(seg: &mut LineSeg, height_hwp: i32) {
     if height_hwp > seg.line_height {
-        seg.line_height = height_hwp;
-        seg.text_height = height_hwp;
-        seg.baseline_distance = baseline_distance_hwp(height_hwp);
+        set_inline_control_line_height(seg, height_hwp);
     }
+}
+
+pub(super) fn set_inline_control_line_height(seg: &mut LineSeg, height_hwp: i32) {
+    seg.line_height = height_hwp;
+    seg.text_height = height_hwp;
+    seg.baseline_distance = baseline_distance_hwp(height_hwp);
 }
 
 fn apply_inline_control_frame_height(metrics: &mut FrameRowMetrics, height_hwp: i32) {
