@@ -17074,7 +17074,7 @@ content_cell_y + pad_top + match cell.vertical_align {
             // 소유한다. 부모가 픽셀 높이로 다시 나누면 자식의 줄 서수와
             // 달라져 이어지는 조각에서 같은 내용이 다시 그려진다.
             && (self.render_normalization.borrow().table_text_reflowed(child)
-                || (self.profile.get().native_hwp5_layout()
+                || (self.profile.get().hwp5_stored_pagination_layout()
                     && cell
                         .paragraphs
                         .iter()
@@ -19316,7 +19316,7 @@ content_cell_y + pad_top + match cell.vertical_align {
                     let reflow_child_frames = !nt.common.treat_as_char
                         && (reflow_start.is_some_and(|start| {
                             pi >= start && Self::edited_host_orders_nested_lines(cell, start)
-                        }) || (self.profile.get().native_hwp5_layout()
+                        }) || (self.profile.get().hwp5_stored_pagination_layout()
                             && crate::renderer::para_has_no_stored_line_segs(p)
                             && nt.cells.iter().all(|c| {
                                 c.paragraphs
@@ -31570,7 +31570,7 @@ content_cell_y + pad_top + match cell.vertical_align {
             && selected.last()?.mixed_nested_recursive
             && matches!(purpose, row_physical_band::CutHeight::Capacity)
             && crate::renderer::float_placement::native_single_cell_rowbreak_page_fragment(
-                self.profile.get().native_hwp5_layout(),
+                self.profile.get().hwp5_stored_pagination_layout(),
                 child,
             )
             && self.reflowed_single_cell_child_is_fragmentable(child, styles)
