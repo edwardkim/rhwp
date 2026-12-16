@@ -20,3 +20,5 @@ CI의 Native Skia 검사 277건과 그림·수식·Direct PDF의 집중 검사�
 [저장·PDF의 Linux 동시 처리 검사](native-background-ffi.json)와
 [PDF 가져오기 기능 선택 검사](native-pdf-import.json)를 확인했습니다.
 [원 PR head와 전체 판정](source-heads.json)에서 후보에 반영된 범위를 확인할 수 있습니다.
+
+[통합 PR #10440](https://github.com/edwardkim/rhwp/pull/10440)의 제출 head는 `6fa8f6c0de0af8fa6f90edb2de99de99254e5f98`입니다. [Build & Test](https://github.com/edwardkim/rhwp/actions/runs/49896522631)와 [Render Diff](https://github.com/edwardkim/rhwp/actions/runs/49896521995)에서 이 head를 확인합니다.

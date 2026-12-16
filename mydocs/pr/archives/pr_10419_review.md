@@ -30,3 +30,9 @@
 - `tests/cases/note_header_search.rs`의 5건이 통과했다.
 
 [공통 검증 기록](../assets/integration_20261217_unassigned/README.md)
+
+## Merge 후 contributor PR comment 계획
+
+- 원 head `3ab441856056207c46486b1a51a6762b8e542213`의 판정과 실제 확인 범위를 남깁니다.
+- 병합한 [통합 PR #10440](https://github.com/edwardkim/rhwp/pull/10440)와 [제출 head CI](https://github.com/edwardkim/rhwp/actions/runs/49896522631)를 연결합니다.
+- 지정 리뷰어의 Comment 리뷰가 남고 리뷰 요청이 해소됐는지 확인한 뒤 원 PR을 종료합니다.

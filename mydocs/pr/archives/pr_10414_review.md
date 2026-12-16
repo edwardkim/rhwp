@@ -59,3 +59,10 @@
 - `picture-control8472` fresh WASM [통합판 전쪽 TSV](../assets/integration_20261217_unassigned/10414/wasm/picture-control8472/silhouette.tsv) · [제출 TSV](../assets/integration_20261217_unassigned/10414/wasm/picture-control8472/original.tsv) · 1쪽 [raw PNG](../assets/integration_20261217_unassigned/10414/wasm/picture-control8472/rhwp_001.png) · [리뷰](../assets/integration_20261217_unassigned/10414/wasm/picture-control8472/review_001.png) · [오버레이](../assets/integration_20261217_unassigned/10414/wasm/picture-control8472/overlay_001.png) · 2쪽 [raw PNG](../assets/integration_20261217_unassigned/10414/wasm/picture-control8472/rhwp_002.png) · [리뷰](../assets/integration_20261217_unassigned/10414/wasm/picture-control8472/review_002.png) · [오버레이](../assets/integration_20261217_unassigned/10414/wasm/picture-control8472/overlay_002.png)
 
 [공통 검증 기록](../assets/integration_20261217_unassigned/README.md)
+
+## Merge 후 contributor PR comment 계획
+
+- 원 head `063414a77be94e0d975c2e0f9ec707c2170458fa`의 판정과 실제 확인 범위를 남깁니다.
+- 병합한 [통합 PR #10440](https://github.com/edwardkim/rhwp/pull/10440)와 [제출 head CI](https://github.com/edwardkim/rhwp/actions/runs/49896522631)를 연결합니다.
+- 위 대조에 사용한 같은 입력·쪽·출력의 비교와 오버레이를 병합 커밋의 고정 URL로 표시합니다.
+- 지정 리뷰어의 Comment 리뷰가 남고 리뷰 요청이 해소됐는지 확인한 뒤 원 PR을 종료합니다.

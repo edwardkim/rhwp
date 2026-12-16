@@ -30,7 +30,7 @@
 
 - `frontend-canvas` 통과
 - `replay-issue10360.test.mjs` 통과
-- `issue-2214-page-local-repaint.test.mjs` 실패 확인, 기존 devel A/B와 대조 중
+- `issue-2214-page-local-repaint.test.mjs` 고정 devel과 후보 모두 938.2px로 실패했습니다. 두 실행의 기대값은 945.9px ±0.2였습니다.
 
 ## 판정
 
@@ -48,3 +48,10 @@
 [공개 공통 인쇄 대조군의 제출 TSV 대조](../assets/integration_20261217_unassigned/shared-original-tsv-identity.json) · [4종 15쪽 통합판 증적](pr_10375_review.md#페이지별-증적)
 
 [공통 검증 기록](../assets/integration_20261217_unassigned/README.md)
+
+## Merge 후 contributor PR comment 계획
+
+- 원 head `e7e7e16ab6527939199fc48841086819b00ffab6`의 판정과 실제 확인 범위를 남깁니다.
+- 병합한 [통합 PR #10440](https://github.com/edwardkim/rhwp/pull/10440)와 [제출 head CI](https://github.com/edwardkim/rhwp/actions/runs/49896522631)를 연결합니다.
+- 위 대조에 사용한 같은 입력·쪽·출력의 비교와 오버레이를 병합 커밋의 고정 URL로 표시합니다.
+- 지정 리뷰어의 Comment 리뷰가 남고 리뷰 요청이 해소됐는지 확인한 뒤 원 PR을 종료합니다.

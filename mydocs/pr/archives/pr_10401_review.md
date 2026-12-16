@@ -52,3 +52,10 @@
 [동일 조건의 원 PR·후보 Native 대조](../assets/integration_20261217_unassigned/10401/same-environment-native.json) · [fresh WASM 대조](../assets/integration_20261217_unassigned/10401/same-environment-wasm.json)
 
 [공통 검증 기록](../assets/integration_20261217_unassigned/README.md)
+
+## Merge 후 contributor PR comment 계획
+
+- 원 head `f032edc6f5fae46cd3747cbbd40e5a2781c852fe`의 판정과 실제 확인 범위를 남깁니다.
+- 병합한 [통합 PR #10440](https://github.com/edwardkim/rhwp/pull/10440)와 [제출 head CI](https://github.com/edwardkim/rhwp/actions/runs/49896522631)를 연결합니다.
+- 위 대조에 사용한 같은 입력·쪽·출력의 비교와 오버레이를 병합 커밋의 고정 URL로 표시합니다.
+- 지정 리뷰어의 Comment 리뷰가 남고 리뷰 요청이 해소됐는지 확인한 뒤 원 PR을 종료합니다.

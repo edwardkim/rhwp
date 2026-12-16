@@ -1,0 +1,287 @@
+{
+  "verifiedSourceHead": "6fa8f6c0de0af8fa6f90edb2de99de99254e5f98",
+  "workflows": [
+    {
+      "workflow": "Render Diff",
+      "url": "https://github.com/edwardkim/rhwp/actions/runs/49896521995",
+      "headSha": "6fa8f6c0de0af8fa6f90edb2de99de99254e5f98",
+      "status": "completed",
+      "conclusion": "success",
+      "jobs": [
+        {
+          "name": "Render Diff preflight",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49896521995/job/153771241956"
+        },
+        {
+          "name": "Canvas visual diff",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49896521995/job/153771686822"
+        }
+      ]
+    },
+    {
+      "workflow": "CodeQL",
+      "url": "https://github.com/edwardkim/rhwp/actions/runs/49896522325",
+      "headSha": "6fa8f6c0de0af8fa6f90edb2de99de99254e5f98",
+      "status": "completed",
+      "conclusion": "success",
+      "jobs": [
+        {
+          "name": "trusted_postmerge_reuse / Verify trusted post-merge reuse",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49896522325/job/153771243549"
+        },
+        {
+          "name": "CodeQL preflight",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49896522325/job/153771360607"
+        },
+        {
+          "name": "Analyze (rust)",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49896522325/job/153772576951"
+        },
+        {
+          "name": "Analyze (python)",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49896522325/job/153772577050"
+        },
+        {
+          "name": "Analyze (javascript-typescript)",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49896522325/job/153772577090"
+        },
+        {
+          "name": "Analyze (actions)",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49896522325/job/153772577436"
+        }
+      ]
+    },
+    {
+      "workflow": "Adapter inter-diff",
+      "url": "https://github.com/edwardkim/rhwp/actions/runs/49896522328",
+      "headSha": "6fa8f6c0de0af8fa6f90edb2de99de99254e5f98",
+      "status": "completed",
+      "conclusion": "success",
+      "jobs": [
+        {
+          "name": "trusted_postmerge_reuse / Verify trusted post-merge reuse",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49896522328/job/153771242751"
+        },
+        {
+          "name": "adapter inter-diff preflight",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49896522328/job/153771370453"
+        },
+        {
+          "name": "adapter inter-diff",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49896522328/job/153771796406"
+        }
+      ]
+    },
+    {
+      "workflow": "Print receipt index",
+      "url": "https://github.com/edwardkim/rhwp/actions/runs/49896522373",
+      "headSha": "6fa8f6c0de0af8fa6f90edb2de99de99254e5f98",
+      "status": "completed",
+      "conclusion": "success",
+      "jobs": [
+        {
+          "name": "Check registered Print receipts",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49896522373/job/153771242314"
+        }
+      ]
+    },
+    {
+      "workflow": "Proptest roundtrip",
+      "url": "https://github.com/edwardkim/rhwp/actions/runs/49896522384",
+      "headSha": "6fa8f6c0de0af8fa6f90edb2de99de99254e5f98",
+      "status": "completed",
+      "conclusion": "success",
+      "jobs": [
+        {
+          "name": "trusted_postmerge_reuse / Verify trusted post-merge reuse",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49896522384/job/153771244266"
+        },
+        {
+          "name": "Proptest preflight",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49896522384/job/153771357276"
+        },
+        {
+          "name": "prop roundtrip",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49896522384/job/153771792862"
+        }
+      ]
+    },
+    {
+      "workflow": "CI",
+      "url": "https://github.com/edwardkim/rhwp/actions/runs/49896522631",
+      "headSha": "6fa8f6c0de0af8fa6f90edb2de99de99254e5f98",
+      "status": "completed",
+      "conclusion": "success",
+      "jobs": [
+        {
+          "name": "trusted_postmerge_reuse / Verify trusted post-merge reuse",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49896522631/job/153771245965"
+        },
+        {
+          "name": "WASM Build",
+          "status": "completed",
+          "conclusion": "skipped",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49896522631/job/153771249589"
+        },
+        {
+          "name": "CI preflight",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49896522631/job/153771412132"
+        },
+        {
+          "name": "Lint (fmt, clippy, WASM check)",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49896522631/job/153771748147"
+        },
+        {
+          "name": "Resolve nextest target duration policy",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49896522631/job/153771748348"
+        },
+        {
+          "name": "Native Skia tests",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49896522631/job/153771748385"
+        },
+        {
+          "name": "Frontend package gates",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49896522631/job/153771748402"
+        },
+        {
+          "name": "build-test-archive-a / Build test archive (a)",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49896522631/job/153771748594"
+        },
+        {
+          "name": "Workflow promotion preflight",
+          "status": "completed",
+          "conclusion": "skipped",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49896522631/job/153771751451"
+        },
+        {
+          "name": "print-receipt-index",
+          "status": "completed",
+          "conclusion": "skipped",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49896522631/job/153771751734"
+        },
+        {
+          "name": "release-operations-contracts",
+          "status": "completed",
+          "conclusion": "skipped",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49896522631/job/153771751768"
+        },
+        {
+          "name": "native-host-package",
+          "status": "completed",
+          "conclusion": "skipped",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49896522631/job/153771752335"
+        },
+        {
+          "name": "Frontend unit gates",
+          "status": "completed",
+          "conclusion": "skipped",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49896522631/job/153771753363"
+        },
+        {
+          "name": "test-archive-b-shard-1 / Default-feature tests (Archive B)",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49896522631/job/153771843384"
+        },
+        {
+          "name": "test-archive-d-shard-1 / Default-feature tests (Archive D)",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49896522631/job/153771843605"
+        },
+        {
+          "name": "test-archive-c-shard-1 / Default-feature tests (Archive C)",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49896522631/job/153771843622"
+        },
+        {
+          "name": "test-archive-e-shard-1 / Default-feature tests (Archive E)",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49896522631/job/153771843651"
+        },
+        {
+          "name": "test-archive-a-shard-1 / Default-feature tests (Archive A)",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49896522631/job/153782321978"
+        },
+        {
+          "name": "build-test-archive-c / Build test archive (c)",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49896522631/job/153783524444"
+        },
+        {
+          "name": "build-test-archive-e / Build test archive (e)",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49896522631/job/153785932809"
+        },
+        {
+          "name": "build-test-archive-b / Build test archive (b)",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49896522631/job/153787560323"
+        },
+        {
+          "name": "build-test-archive-d / Build test archive (d)",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49896522631/job/153789675372"
+        },
+        {
+          "name": "Build & Test",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49896522631/job/153792508134"
+        }
+      ]
+    }
+  ]
+}
