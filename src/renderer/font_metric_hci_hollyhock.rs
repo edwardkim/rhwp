@@ -17,7 +17,7 @@ static ASCII: [u16; 95] = [
 // 영문 슬롯이 요청한 곱셈·나눗셈 기호는 별도 Type3 프로그램에 있다.
 // 한컴 2024 독립 표본 A×A A÷A A× 1 A÷ 6의 T2와 2022 보고서 83쪽 T10이 일치한다.
 // PDF SHA-256 cb3a184c3d314ccd372645ed7cf4f4a50ba5be3f577c5aef7b08dd78b301615e.
-static RANGES: [LatinRange; 3] = [
+static RANGES: [LatinRange; 5] = [
     LatinRange {
         start: 0x20,
         end: 0x7e,
@@ -32,6 +32,18 @@ static RANGES: [LatinRange; 3] = [
         start: 0x00f7,
         end: 0x00f7,
         widths: &[621],
+    },
+    // 2024 독립 표본의 T1. 2022 보고서 43쪽 T2의 작은따옴표와 일치한다.
+    // PDF SHA-256 1d18cbd8ea5abcaecbac4f4f694073adbfa45a30f0a74e00a51b711918e26490.
+    LatinRange {
+        start: 0x2018,
+        end: 0x2019,
+        widths: &[220, 220],
+    },
+    LatinRange {
+        start: 0x201c,
+        end: 0x201d,
+        widths: &[332, 332],
     },
 ];
 
