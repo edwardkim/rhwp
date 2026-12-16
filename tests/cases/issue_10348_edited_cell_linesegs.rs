@@ -1,6 +1,7 @@
 //! #10348: 편집으로 채운 칸의 줄 정보가 HWPX 저장 후에도 남아야 한다.
 use rhwp::model::control::Control;
 use rhwp::model::paragraph::LineSeg;
+use rhwp::serializer::hwpx::roundtrip::diff_exported_hwpx_documents;
 use rhwp::wasm_api::HwpDocument;
 
 fn first_table(doc: &HwpDocument) -> (u32, u32, &rhwp::model::table::Table) {
@@ -43,6 +44,58 @@ fn a_numbered_cell_does_not_suppress_its_plain_neighbour() {
     assert!(cells[0].paragraphs[0].line_segs.is_empty());
     assert_eq!(cells[1].paragraphs[0].line_segs.len(), 1);
     assert!(cells.iter().all(|cell| cell.paragraphs[0].text == "내용"));
+}
+
+#[test]
+fn edit_verification_distinguishes_published_lines_from_loss() {
+    let mut doc = HwpDocument::create_empty();
+    doc.create_blank_document().unwrap();
+    doc.create_table(0, 0, 0, 1, 1).unwrap();
+    let (p, c, _) = first_table(&doc);
+    doc.insert_text_in_cell(0, p, c, 0, 0, 0, "내용").unwrap();
+    let reopened = HwpDocument::new(&doc.export_hwpx().unwrap()).unwrap();
+    let expected = doc.hwpx_export_expected_document();
+    let mut actual = reopened.document().clone();
+    let diff = diff_exported_hwpx_documents(&expected, &actual);
+    assert!(diff.is_empty(), "{diff:?}");
+    let Control::Table(table) = &mut actual.sections[0].paragraphs[p as usize].controls[c as usize]
+    else {
+        panic!("표가 없음");
+    };
+    table.cells[0].paragraphs[0].line_segs.clear();
+    assert!(!diff_exported_hwpx_documents(&expected, &actual).is_empty());
+}
+
+#[test]
+fn edited_cells_from_insert_and_split_keep_lines() {
+    for operation in ["row", "column", "split"] {
+        let mut doc = HwpDocument::create_empty();
+        doc.create_blank_document().unwrap();
+        doc.create_table(0, 0, 0, 1, 1).unwrap();
+        let (p, c, _) = first_table(&doc);
+        match operation {
+            "row" => doc.insert_table_row(0, p, c, 0, true),
+            "column" => doc.insert_table_column(0, p, c, 0, true),
+            _ => doc.split_table_cell_into(0, p, c, 0, 0, 1, 2, false, false),
+        }
+        .unwrap();
+        for i in 0..2 {
+            doc.insert_text_in_cell(0, p, c, i, 0, 0, &format!("칸 {i}"))
+                .unwrap();
+        }
+        let reopened = HwpDocument::new(&doc.export_hwpx().unwrap()).unwrap();
+        let cells = &first_table(&reopened).2.cells;
+        assert_eq!(cells.len(), 2);
+        for (i, cell) in cells.iter().enumerate() {
+            let para = &cell.paragraphs[0];
+            assert_eq!(para.text, format!("칸 {i}"));
+            assert_eq!(para.line_segs.len(), 1, "{operation}: {i}");
+            assert_eq!(
+                para.line_segs[0].tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY,
+                0
+            );
+        }
+    }
 }
 
 fn check_cells(inline: bool) {

@@ -552,6 +552,7 @@ impl Cell {
                     .collect(),
                 para_shape_id: tpl_para.para_shape_id,
                 style_id: tpl_para.style_id,
+                created_table_cell: tpl_para.created_table_cell,
                 raw_header_extra,
                 has_para_text: false, // 빈 셀은 PARA_TEXT 불필요
                 ..Default::default()
