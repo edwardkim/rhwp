@@ -855,9 +855,9 @@ impl DocumentCore {
         let dir_keys = ["borderLeft", "borderRight", "borderTop", "borderBottom"];
         for (i, key) in dir_keys.iter().enumerate() {
             if let Some(obj_str) = json_object(json, key) {
-                let type_val = json_i32(&obj_str, "type").unwrap_or(0);
-                bf.borders[i].line_type = u8_to_border_line_type(type_val as u8);
-                bf.borders[i].width = json_i32(&obj_str, "width").unwrap_or(0) as u8;
+                let type_val = json_u8(&obj_str, "type").unwrap_or(0);
+                bf.borders[i].line_type = u8_to_border_line_type(type_val);
+                bf.borders[i].width = json_u8(&obj_str, "width").unwrap_or(0);
                 bf.borders[i].color = json_color(&obj_str, "color").unwrap_or(0);
             }
         }
@@ -909,9 +909,8 @@ impl DocumentCore {
                 bf.center_line = center_line;
             }
             bf.diagonal.diagonal_type =
-                json_i32(json, "diagonalLine").unwrap_or(bf.diagonal.diagonal_type as i32) as u8;
-            bf.diagonal.width =
-                json_i32(json, "diagonalWidth").unwrap_or(bf.diagonal.width as i32) as u8;
+                json_u8(json, "diagonalLine").unwrap_or(bf.diagonal.diagonal_type);
+            bf.diagonal.width = json_u8(json, "diagonalWidth").unwrap_or(bf.diagonal.width);
             bf.diagonal.color = json_color(json, "diagonalColor").unwrap_or(bf.diagonal.color);
 
             if bf.center_line != CenterLine::None

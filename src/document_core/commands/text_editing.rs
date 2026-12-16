@@ -5291,6 +5291,15 @@ impl DocumentCore {
             )));
         }
 
+        // HWP 단 정의는 단 수를 8비트로 저장한다. 더 큰 값은 저장할 때 잘려 다른 단 수가 된다.
+        if column_count > u16::from(u8::MAX) {
+            return Err(HwpError::RenderError(format!(
+                "단 수 {} 범위 초과 (최대 {})",
+                column_count,
+                u8::MAX
+            )));
+        }
+
         let col_type = match column_type {
             1 => ColumnType::Distribute,
             2 => ColumnType::Parallel,

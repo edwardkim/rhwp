@@ -3735,7 +3735,7 @@ impl DocumentCore {
 
     /// 단일 구역의 SectionDef 필드를 JSON에서 업데이트 (재조판 없이)
     fn apply_section_def_json(&mut self, section_idx: usize, json: &str) -> Result<(), HwpError> {
-        use super::super::helpers::{json_bool, json_u16, json_u32};
+        use super::super::helpers::{json_bool, json_i16, json_u16, json_u32, json_u8};
 
         // 개요 번호 모양은 문서의 번호 정의(1부터)를 가리킨다. 0은 정의 없이 개요 수준만 쓴다.
         #[derive(serde::Deserialize)]
@@ -3764,8 +3764,8 @@ impl DocumentCore {
         if let Some(v) = json_u16(json, "pageNum") {
             sd.page_num = v;
         }
-        if let Some(v) = json_u16(json, "pageNumType") {
-            sd.page_num_type = v as u8;
+        if let Some(v) = json_u8(json, "pageNumType") {
+            sd.page_num_type = v;
         }
         if let Some(v) = json_u16(json, "pictureNum") {
             sd.picture_num = v;
@@ -3776,8 +3776,8 @@ impl DocumentCore {
         if let Some(v) = json_u16(json, "equationNum") {
             sd.equation_num = v;
         }
-        if let Some(v) = json_u16(json, "columnSpacing") {
-            sd.column_spacing = v as i16;
+        if let Some(v) = json_i16(json, "columnSpacing") {
+            sd.column_spacing = v;
         }
         if let Some(v) = json_u32(json, "defaultTabSpacing") {
             sd.default_tab_spacing = v;
@@ -3801,11 +3801,11 @@ impl DocumentCore {
             sd.hide_empty_line = v;
         }
         // 원고지: 줄 격자·글자 격자(HWPUNIT, 0은 끔)와 원고지 정서법(flags bit 22).
-        if let Some(v) = json_u16(json, "lineGrid") {
-            sd.line_grid = v as i16;
+        if let Some(v) = json_i16(json, "lineGrid") {
+            sd.line_grid = v;
         }
-        if let Some(v) = json_u16(json, "charGrid") {
-            sd.char_grid = v as i16;
+        if let Some(v) = json_i16(json, "charGrid") {
+            sd.char_grid = v;
         }
         if let Some(v) = json_bool(json, "wonggojiFormat") {
             sd.set_wonggoji_format(v);
