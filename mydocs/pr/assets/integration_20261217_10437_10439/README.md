@@ -8,3 +8,5 @@
 - Native·fresh WASM의 보호 문서 [5,264개 쪽·출력 조합](protected-validation.json)은 공식값·고정 devel 대비 하락과 누락이 모두 0건입니다.
 - 최종 fresh WASM의 JS와 WASM 파일이 앞선 검토의 파일과 바이트 단위로 같아 동일한 환경의 전쪽 보호 결과를 함께 사용했습니다.
 - #10438의 충돌 해소와 재정렬은 [행 높이 충돌 기록](10438-conflict.md)과 [리베이스 적용 내역](rebase-range-diff.txt)에서 확인할 수 있습니다.
+
+[통합 PR #10441](https://github.com/edwardkim/rhwp/pull/10441)의 [코드 head CI](https://github.com/edwardkim/rhwp/actions/runs/49912007225)와 [검사 결과](code-ci.json)를 확인했습니다.
