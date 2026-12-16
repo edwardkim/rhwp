@@ -109,6 +109,7 @@ impl super::LayoutEngine {
         &self,
         table: &crate::model::table::Table,
         row: usize,
+        row_heights: &[f64],
         styles: &crate::renderer::style_resolver::ResolvedStyleSet,
     ) -> bool {
         table.cells.iter().any(|cell| {
@@ -119,9 +120,17 @@ impl super::LayoutEngine {
             {
                 return false;
             }
+            // 앞 행과 행 사이 간격이 이미 채운 병합 셀의 선언 높이는
+            // 현재 행의 빈 띠를 추가로 예약하지 않는다.
+            let first = usize::from(cell.row);
+            let occupied = row_heights[first..row].iter().sum::<f64>()
+                + super::hwpunit_to_px(
+                    table.inner_cell_spacing_hu(row - first + 1) as i32,
+                    self.dpi,
+                );
             let end = self.cell_units(cell, table, styles).len();
             super::hwpunit_to_px(cell.height as i32, self.dpi)
-                > self.cell_cut_visible_height(cell, table, styles, 0, end) + 0.5
+                > occupied.max(self.cell_cut_visible_height(cell, table, styles, 0, end)) + 0.5
         })
     }
 
