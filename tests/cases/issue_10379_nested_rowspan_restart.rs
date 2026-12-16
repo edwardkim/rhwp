@@ -26,17 +26,80 @@ fn first_table(node: &RenderNode) -> Option<&RenderNode> {
     node.children.iter().find_map(first_table)
 }
 
-#[test]
-fn opening_fragment_uses_the_parent_band_for_both_cells() {
-    let doc = HwpDocument::new(INPUT).unwrap();
-    let tree = doc.build_page_render_tree(0).unwrap();
-    let parent = first_table(&tree.root).unwrap();
+fn nested_fragment(root: &RenderNode) -> (&RenderNode, &RenderNode) {
+    let parent = first_table(root).unwrap();
     let host = parent
         .children
         .iter()
         .find(|n| matches!(n.node_type, RenderNodeType::TableCell(_)))
         .unwrap();
-    let child = first_table(host).unwrap();
+    (host, first_table(host).unwrap())
+}
+
+#[test]
+fn continuation_spans_the_three_right_cells_without_overlap() {
+    // 칸과 글줄의 끝점을 각각 더할 때 생기는 부동소수점 오차만 허용한다.
+    const EPS: f64 = 1e-6;
+    let doc = HwpDocument::new(INPUT).unwrap();
+    let tree = doc.build_page_render_tree(1).unwrap();
+    let (host, child) = nested_fragment(&tree.root);
+    let cell = |row, col| {
+        child.children.iter().find(|n| {
+            matches!(&n.node_type, RenderNodeType::TableCell(c) if (c.row, c.col) == (row, col))
+        }).unwrap()
+    };
+    // 한글 2024 인쇄본 2쪽: 왼쪽 병합 칸은 Grey부터 End Z까지 이어진다.
+    let merged = &cell(3, 0).bbox;
+    assert!(host.bbox.contains(merged));
+    let mut edge = merged.y;
+    for (row, expected) in [(3, "Grey Gold Silver Orange"), (4, "End Y"), (5, "End Z")] {
+        let right = cell(row, 1);
+        let bounds = &right.bbox;
+        assert!(host.bbox.contains(bounds));
+        assert!((bounds.x - (merged.x + merged.width)).abs() < EPS);
+        assert!(
+            (bounds.y - edge).abs() < EPS,
+            "row={row}, top={}, edge={edge}",
+            bounds.y
+        );
+        let mut text = Vec::new();
+        let mut bottom = bounds.y;
+        for line in &right.children {
+            if !matches!(line.node_type, RenderNodeType::TextLine(_)) {
+                continue;
+            }
+            assert!(line.bbox.y >= bottom - EPS, "row={row}, overlap");
+            bottom = line.bbox.y + line.bbox.height;
+            for run in &line.children {
+                if let RenderNodeType::TextRun(t) = &run.node_type {
+                    let b = &run.bbox;
+                    assert!(
+                        b.y >= line.bbox.y - EPS
+                            && b.y + b.height <= bottom + EPS
+                            && b.x >= bounds.x - EPS
+                            && b.x + b.width <= bounds.x + bounds.width + EPS,
+                        "row={row}, text={}, run={b:?}",
+                        t.text
+                    );
+                    text.push(t.text.as_str());
+                }
+            }
+        }
+        assert_eq!(text.join(" "), expected);
+        edge = bounds.y + bounds.height;
+        assert!(
+            bottom <= edge + EPS,
+            "row={row}, bottom={bottom}, edge={edge}"
+        );
+    }
+    assert!((merged.y + merged.height - edge).abs() < EPS);
+}
+
+#[test]
+fn opening_fragment_uses_the_parent_band_for_both_cells() {
+    let doc = HwpDocument::new(INPUT).unwrap();
+    let tree = doc.build_page_render_tree(0).unwrap();
+    let (host, child) = nested_fragment(&tree.root);
     // 한글 2024 인쇄본: 첫 조각의 안쪽 표는 바깥 칸 하단의 한쪽 여백에서 닫힌다.
     // 이 예제는 아래 안여백과 바깥여백이 모두 0이며 쪽 조각 inset은 100 HWPUNIT이다.
     let end = host.bbox.y + host.bbox.height - 100.0 * 96.0 / 7200.0;
