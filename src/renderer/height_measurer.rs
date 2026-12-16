@@ -4491,13 +4491,13 @@ let body_height=match nested_body_heights
                     )? <= declared + 0.5)
             }))?;
 
+        // 저장 줄 수가 달라진 행은 원본 표의 높이 합이 맞아도 저장 행 상자를 재사용할 수 없다.
+        let independent_rows = super::composer::uses_independent_inline_rows(table, styles);
+        let mut recomposed_rows = Vec::new();
         // 재구성한 줄은 뒤의 선언 높이 조정·상세 컷 원장도 같은 셀에서 소비한다.
         // 원본 저장 줄로 하한을 다시 만들면 이미 수용한 새 줄이 축소·클리핑된다.
         let mut current_cell_frames =
             std::collections::HashMap::<usize, crate::model::table::Cell>::new();
-        // 저장 줄 수가 달라진 행은 원본 표의 높이 합이 맞아도 저장 행 상자를 재사용할 수 없다.
-        let independent_rows = super::composer::uses_independent_inline_rows(table, styles);
-        let mut recomposed_rows = Vec::new();
         // 2단계: 셀 내 실제 컨텐츠 높이 계산 (layout_table과 동일)
         for (cell_index, cell) in table.cells.iter().enumerate() {
             if cell.row_span == 1 && (cell.row as usize) < row_count {
