@@ -1208,7 +1208,7 @@ impl TypesetState {
                 para,
                 next,
                 common,
-                i64::from(common.margin.top) + i64::from(common.margin.bottom),
+                dpi,
                 ctrl_idx,
             )
             .is_some()
