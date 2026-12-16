@@ -1,4 +1,4 @@
-//! 실제 인라인 상자를 담지 못하는 단일 저장 줄의 공통 프레임 투영.
+//! 실제 인라인 상자의 점유 높이가 달라진 단일 저장 줄의 공통 프레임 투영.
 use crate::model::{
     control::Control, paragraph::Paragraph, provenance::LayoutCompatibilityProfile, table::Table,
 };
@@ -75,13 +75,13 @@ pub(crate) fn normalized_host_with_table_height_with_storage<S: crate::storage::
         }
         let (index, control) = owner?;
         let mut table_height = None;
+        let mut shrunk_to_table = false;
         let height = match control {
             Control::Table(table) if table.common.treat_as_char && table.caption.is_none() => {
                 let margins = i32::from(table.outer_margin_top)
                     .checked_add(i32::from(table.outer_margin_bottom))?;
                 let declared = i32::try_from(table.common.height).ok()?;
-                // 측정 전체를 항상 반복하지 않는다. 활성 서식보다 작은 빈 em 캐시가
-                // 있거나, 선언한 상자 자체도 못 담는 줄에서만 같은 표 측정기를 쓴다.
+                // 활성 서식보다 작은 빈 em 캐시도 표를 다시 측정해야 한다.
                 let stale_empty = !table.common.size_protect
                     && table.cells.iter().any(|cell| {
                         cell.paragraphs.iter().any(|paragraph| {
@@ -97,18 +97,32 @@ pub(crate) fn normalized_host_with_table_height_with_storage<S: crate::storage::
                         })
                     });
                 let outside_row = declared.checked_add(margins)? > stored.line_height;
-                let height = if !table.common.size_protect && (stale_empty || outside_row) {
-                    // 줄은 실제로 그리는 표를 담는다. 행 합이 선언보다 작으면 한/글은 행
-                    // 높이로 그리고 줄도 그만큼만 차지한다(`inline_control_occupied_size_hwp`
-                    // 와 같은 규칙). 선언은 내용이 넘칠 때만 행에 밀려 커진다.
-                    let height = crate::storage::optional(measure(table, index), failure)??;
-                    if height > declared {
-                        table_height = Some(u32::try_from(height).ok()?);
-                    }
-                    height
-                } else {
-                    declared
-                };
+                // 표와 바깥 여백만으로 닫힌 줄은 표가 재조판으로 작아질 때도
+                // 새 행 합을 따른다. 별도 글자나 줄 자체의 추가 공간은 줄이지 않는다.
+                let owns_row = source.text.is_empty()
+                    && declared.checked_add(margins)? == stored.line_height
+                    && crate::storage::optional(
+                        super::inline_table_advances_changed(table, styles, storage),
+                        failure,
+                    )?
+                    && crate::renderer::float_placement::stored_complete_row_frame_heights(
+                        table, styles, false, false,
+                    )
+                    .is_some();
+                let height =
+                    if !table.common.size_protect && (stale_empty || outside_row || owns_row) {
+                        // 줄은 실제로 그리는 표를 담는다. 행 합이 선언보다 작으면 한/글은 행
+                        // 높이로 그리고 줄도 그만큼만 차지한다(`inline_control_occupied_size_hwp`
+                        // 와 같은 규칙). 선언은 내용이 넘칠 때만 행에 밀려 커진다.
+                        let height = crate::storage::optional(measure(table, index), failure)??;
+                        shrunk_to_table = owns_row && height < declared;
+                        if height > declared || shrunk_to_table {
+                            table_height = Some(u32::try_from(height).ok()?);
+                        }
+                        height
+                    } else {
+                        declared
+                    };
                 height.checked_add(margins)?
             }
             Control::Shape(shape) if shape.common().treat_as_char => {
@@ -138,13 +152,13 @@ pub(crate) fn normalized_host_with_table_height_with_storage<S: crate::storage::
                 .checked_add(i32::from(form.common.margin.bottom))?,
             _ => return None,
         };
-        if height <= stored.line_height {
+        if height <= stored.line_height && !shrunk_to_table {
             return None;
         }
         let mut projected = crate::storage::optional(storage.clone_paragraph(source), failure)?;
         // 일반 재조판도 사용하는 같은 줄 상자 생산자다. paint 전용 좌표 보정이나
         // clamp로 개체만 옮기지 않고 후속 문단도 이 프레임의 점유를 소비한다.
-        super::line_breaking::apply_inline_control_line_height(&mut projected.line_segs[0], height);
+        super::line_breaking::set_inline_control_line_height(&mut projected.line_segs[0], height);
         if let (Some(height), Control::Table(table)) =
             (table_height, &mut projected.controls[index])
         {

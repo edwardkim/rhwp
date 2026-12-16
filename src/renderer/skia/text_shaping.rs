@@ -36,16 +36,20 @@ fn shaping_profile(text: &str) -> (bool, bool) {
                 | 0x200C..=0x200D | 0x20D0..=0x20FF | 0xFE00..=0xFE0F
                 | 0xFE20..=0xFE2F | 0x1F1E6..=0x1FAFF | 0xE0100..=0xE01EF
         );
-        // Tibetan subjoined letters and Myanmar vowel, medial and stacking signs
-        // need the preceding base. An unmarked letter keeps its layout advance.
-        if matches!(codepoint, 0x0F00..=0x109F) {
-            needs_shaping |= character.general_category_group() == GeneralCategoryGroup::Mark;
+        // Combining marks outside the generic blocks (for example Cyrillic
+        // psili pneumata or a Tibetan subjoined letter) need their base for GPOS.
+        // A standalone base keeps its layout advance.
+        if !needs_shaping && codepoint >= 0x0300 && !matches!(codepoint, 0xAC00..=0xD7A3) {
+            needs_shaping = character.general_category_group() == GeneralCategoryGroup::Mark;
         }
     }
     (needs_shaping, rtl)
 }
 
+const MAX_CHARS: usize = crate::paint::MAX_PORTABLE_GLYPHS_PER_RUN;
+
 pub(super) fn prepare_shaped_spans(
+    text: &str,
     clusters: &[(usize, &str)],
     visual: Option<&crate::renderer::text_direction::VisualTextPositions<'_>>,
     shaper: &OnceCell<Option<Shaper>>,
@@ -53,16 +57,74 @@ pub(super) fn prepare_shaped_spans(
     observe_font_selections: bool,
     make_font: impl Fn(&str) -> Option<Font>,
 ) -> Vec<ShapedSpan> {
-    const MAX_CHARS: usize = crate::paint::MAX_PORTABLE_GLYPHS_PER_RUN;
-    if clusters.len() > MAX_CHARS
-        || clusters
-            .iter()
-            .map(|(_, text)| text.chars().count())
-            .sum::<usize>()
-            > MAX_CHARS
-    {
+    use unicode_segmentation::UnicodeSegmentation;
+
+    // The caller passes borrowed_clusters(text), with absolute scalar positions.
+    // Keep the common case on the original path without a grapheme scan.
+    let shape = |window: &[(usize, &str)]| {
+        shape_window(
+            window,
+            visual,
+            shaper,
+            font_mgr,
+            observe_font_selections,
+            &make_font,
+        )
+    };
+    let Some(&(last, part)) = clusters.last() else {
         return Vec::new();
+    };
+    if last + part.chars().count() <= MAX_CHARS {
+        return shape(clusters);
     }
+
+    let mut spans = Vec::new();
+    let mut first = 0;
+    let mut flush = |end: usize, skip: usize| {
+        let stop = clusters.partition_point(|(start, _)| *start < end);
+        if first < stop {
+            for mut span in shape(&clusters[first..stop]) {
+                span.start += first;
+                span.end += first;
+                spans.push(span);
+            }
+        }
+        first = if skip == 0 {
+            stop
+        } else {
+            clusters.partition_point(|(start, _)| *start < end + skip)
+        };
+    };
+    // Never separate a mark from its base just to fill a window. An entire
+    // oversized grapheme keeps nominal replay, not its neighbors.
+    let mut used = 0;
+    let mut offset = 0;
+    for grapheme in text.graphemes(true) {
+        let len = grapheme.chars().count();
+        if len > MAX_CHARS {
+            flush(offset, len);
+            used = 0;
+        } else {
+            if used + len > MAX_CHARS {
+                flush(offset, 0);
+                used = 0;
+            }
+            used += len;
+        }
+        offset += len;
+    }
+    flush(offset, 0);
+    spans
+}
+
+fn shape_window(
+    clusters: &[(usize, &str)],
+    visual: Option<&crate::renderer::text_direction::VisualTextPositions<'_>>,
+    shaper: &OnceCell<Option<Shaper>>,
+    font_mgr: &FontMgr,
+    observe_font_selections: bool,
+    make_font: impl Fn(&str) -> Option<Font>,
+) -> Vec<ShapedSpan> {
     // Nominal Hangul syllables and Latin clusters cannot start a shaped span.
     // Keep probing every cluster when the caller requests font diagnostics.
     if !observe_font_selections && !clusters.iter().any(|(_, text)| shaping_profile(text).0) {

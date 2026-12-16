@@ -714,18 +714,50 @@ impl DocumentCore {
         equation_frames_changed
     }
 
+    /// 호환 전환 양방향 모두 2024 쪽의 글꼴 선택으로 저장 줄 변경 대상을 찾는다.
+    /// 다른 구역의 저장 문단 위치와 편집용 정규화 이력은 보존한다.
+    fn invalidate_inline_table_advances(&mut self) {
+        if !self.styles.stored_rows_before_hancom_2024 {
+            return;
+        }
+        for index in 0..self.document.sections.len() {
+            let affected = self.document.sections[index]
+                .paragraphs
+                .iter()
+                .flat_map(|para| &para.controls)
+                .any(|control| {
+                    matches!(control, Control::Table(table) if
+                        crate::renderer::composer::inline_table_advances_changed(
+                            table, &self.styles, &crate::storage::Unbounded,
+                        ).unwrap())
+                });
+            if affected {
+                self.invalidate_render_normalization_section(index);
+                if let Some(bits) = self.dirty_paragraphs.get_mut(index) {
+                    *bits = None;
+                }
+            }
+        }
+    }
+
     /// 한글 2024 계열 조판 에뮬레이션을 켜거나 끈다.
     /// 변경 시 페이지네이션 결과가 달라지므로 모든 섹션을 재페이지네이션한다.
     pub fn set_hangul2024_compat(&mut self, enabled: bool) {
         if self.hangul2024_compat != enabled {
             let previous_script_metrics = self.styles.script_metrics;
+            if !enabled {
+                self.invalidate_inline_table_advances();
+            }
             self.hangul2024_compat = enabled;
             let equation_frames_changed = self.rebuild_resolved_styles();
             if equation_frames_changed || previous_script_metrics != self.styles.script_metrics {
                 self.recompose_all_with_horizontal_shaping();
             }
-            for d in self.dirty_sections.iter_mut() {
-                *d = true;
+            // 조판 세대가 바뀌면 저장 줄의 재사용 여부도 달라진다. 구역만
+            // 갱신하면 선택 측정이 이전 세대의 문단과 표 높이를 다시 쓴다.
+            self.dirty_sections.fill(true);
+            if enabled {
+                self.invalidate_inline_table_advances();
             }
             self.invalidate_page_tree_cache();
             self.paginate();

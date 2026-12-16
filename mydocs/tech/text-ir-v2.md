@@ -22,9 +22,11 @@ P12 adds the first guarded `GlyphRun` variant contract. Glyph ids are still not
 canonical by default: `TextRun` remains the fallback replay path, and a
 `GlyphRun` may only be selected when the variant is complete, the diagnostics
 are exact or position-adjusted, the font resource is self-contained, and the
-paint style is fill-only. Native Skia deliberately keeps using the `TextRun`
-fallback in P12 because exact blob-backed typeface construction is not wired
-yet.
+paint style is fill-only. In P12, native Skia still used the `TextRun` fallback. The
+[current native proof](native_glyph_followups.md) constructs the exact face
+from validated resources before replay. The public
+`TypefaceConstructionNotImplemented` reason remains for compatibility with
+earlier diagnostics.
 
 P13 closes the first diagnostics layer for this contract. The export is still
 schema v1 and still keeps `TextRun` fallback as the replay baseline, but it now
@@ -246,10 +248,10 @@ resource identity and native font-construction blockers explicit.
 - Bitmap and SVG glyph payload fixtures are treated as resource identity proofs,
   not replay enablement. They can satisfy their strict payload contract while
   still requiring backend gates before direct replay.
-- Native Skia now has a glyph-run replay proof matrix that separates portable
-  variant contract checks from exact typeface construction. Missing font blob
-  bytes, non-zero TTC/OTC face index, variation axes, and the intentionally
-  unimplemented exact typeface constructor are reported distinctly.
+- The first native proof matrix separated portable variant contract checks
+  from exact typeface construction. It distinguished missing font bytes,
+  collection face index and variation axis failures. P78 documents the
+  subsequent resource and face preparation checks.
 - The public compatibility path is unchanged: unsupported or unconstructed
   glyph variants continue to use the `TextRun` fallback.
 
@@ -293,10 +295,8 @@ fallback behavior conservative.
   `dataRef` mismatch, and digest mismatch between the interned bytes and the
   font metadata. Metadata mismatch is treated as a failed portable contract,
   not as a best-effort construction case.
-- Native Skia still reports variation axes, non-zero collection face indexes,
-  and the intentionally unimplemented exact typeface constructor as separate
-  proof reasons. This keeps later exact-construction work from silently changing
-  fallback policy.
+- Native Skia distinguishes failed face preparation from a portable contract
+  rejection. The compatibility path keeps the original text on either failure.
 - The glyph id field remains `u32` in Text IR, but backend selection/proof keeps
   the current range guard before direct glyph replay.
 
@@ -416,8 +416,8 @@ resources, digest mismatch, and face construction failure before `drawGlyphs`
 runs. Document reset and renderer disposal release every cached native object.
 
 This phase does not make glyph ids the general text authority. Complex shaping,
-vertical and mixed orientation, glyph transforms, variable instances, and
-native Skia exact typeface construction remain guarded follow-ups. Canvas2D and
+vertical and mixed orientation, glyph transforms and variable instances
+remain subject to the relevant backend proofs. Canvas2D and
 layered SVG continue to use `TextRun`, and the browser default does not change.
 
 ## CanvasKit Parity Plan Link

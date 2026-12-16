@@ -1971,17 +1971,7 @@ impl SkiaLayerRenderer {
                             diagnostics.output.paint_ops_replayed.saturating_add(1);
                     }
                     if let Some(tags) = cache_context.pdf_headings {
-                        let source = match op {
-                            PaintOp::TextRun { source, .. } => source.as_ref(),
-                            PaintOp::GlyphRun { run, .. } => Some(&run.source),
-                            PaintOp::GlyphOutline { outline, .. } => Some(&outline.source),
-                            _ => None,
-                        };
-                        let node_id = source
-                            .and_then(|source| tags.get(&source.id.0))
-                            .copied()
-                            .unwrap_or(0);
-                        skia_safe::pdf::set_node_id(canvas, node_id);
+                        skia_safe::pdf::set_node_id(canvas, tags.node_id(node, op));
                     }
                     if !op.glyph_paint_transform_is_valid() {
                         return Err(crate::error::HwpError::RenderError(

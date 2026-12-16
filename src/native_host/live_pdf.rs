@@ -195,6 +195,7 @@ impl PdfSnapshot {
                 destinations: &destinations,
                 outline: &outline,
                 source_pages: &source_pages,
+                figure_alt: None,
             },
             &DirectPdfExportOptions::default(),
             &mut output,
