@@ -754,6 +754,12 @@ jobs:
         run: printf '%s\n' 'Render Diff identity recorded'
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Keep manual samples and non-PNG review fixtures available.
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/mydocs/pr/assets/**/*.png
 
       # WASM과 Native 보고서 빌드가 같은 러너를 쓰므로 먼저 미사용 도구 공간을 확보한다.
       - name: Free disk space (remove unused pre-installed toolchains)
