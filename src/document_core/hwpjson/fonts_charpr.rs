@@ -12,6 +12,7 @@
 //!   * 색은 32비트 COLORREF `0x00BBGGRR`. `0xFFFFFFFF` 는 '없음' 센티널(`none`).
 //!   * 굵게/기울임/양각/음각/위첨자/아래첨자는 자식 요소의 '유무'로 표현한다.
 
+use crate::serializer::hwpx::char_shape_tables::{LINE_SHAPE_HWPX, UNDERLINE_TYPE_HWPX};
 use serde_json::Value;
 
 use super::ctx::{
@@ -39,31 +40,17 @@ const SYM_MARK: [&str; 17] = [
     "BREVE",
 ];
 
-/// `hh:underline/@type` — 밑줄 위치
-const UNDERLINE_TYPE: [&str; 4] = ["NONE", "BOTTOM", "CENTER", "TOP"];
-
-/// `hh:underline/@shape` · `hh:strikeout/@shape` — 선 모양(LineType).
-/// 실측 확정은 1↔SOLID, 16↔3D 두 점. 사이 값은 OWPML LineType 순서 추정(사양서 medium).
-const LINE_SHAPE: [&str; 18] = [
-    "NONE",
-    "SOLID",
-    "DASH",
-    "DOT",
-    "DASH_DOT",
-    "DASH_DOT_DOT",
-    "LONG_DASH",
-    "CIRCLE",
-    "DOUBLE_SLIM",
-    "SLIM_THICK",
-    "THICK_SLIM",
-    "SLIM_THICK_SLIM",
-    "WAVE",
-    "DOUBLE_WAVE",
-    "THICK_3D",
-    "THICK_3D_REVERSE",
-    "3D",
-    "3D_REVERSE",
-];
+/// HWPJSON은 0이 NONE이고 1부터 글자 선 13종이다. 입체선은 기존 표기를 유지한다.
+fn line_shape(code: i64) -> &'static str {
+    match code {
+        1..=13 => LINE_SHAPE_HWPX[code as usize - 1],
+        14 => "THICK_3D",
+        15 => "THICK_3D_REVERSE",
+        16 => "3D",
+        17 => "3D_REVERSE",
+        _ => "NONE",
+    }
+}
 
 /// `hh:outline/@type`
 const OUTLINE_TYPE: [&str; 8] = [
@@ -244,15 +231,15 @@ fn charpr_xml(m: &Model, ids: &Ids, cid: i64, c: &Value) -> String {
     p.push_str(&format!(
         "<hh:underline{}/>",
         attrs(&[
-            ("type", av(enum0(&UNDERLINE_TYPE, geti(c, "ut", 0)))),
-            ("shape", av(enum0(&LINE_SHAPE, geti(c, "us", 1)))),
+            ("type", av(enum0(&UNDERLINE_TYPE_HWPX, geti(c, "ut", 0)))),
+            ("shape", av(line_shape(geti(c, "us", 1)))),
             ("color", av(color(geti(c, "uc", 0)))),
         ])
     ));
 
     // 취소선: st 는 on/off 게이트. 꺼짐이면 HWPX 에 별도 속성이 없어 shape="NONE".
     let ss = if getb(c, "st") {
-        enum0(&LINE_SHAPE, geti(c, "ss", 1))
+        line_shape(geti(c, "ss", 1))
     } else {
         "NONE"
     };

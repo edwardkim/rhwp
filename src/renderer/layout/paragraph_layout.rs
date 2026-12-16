@@ -12141,7 +12141,7 @@ impl LayoutEngine {
         for child in &mut line_node.children {
             if let RenderNodeType::TextRun(run) = &mut child.node_type {
                 if run.style.underline == UnderlineType::Bottom {
-                    self.bind_picture_underline(&mut run.style, descent);
+                    run.style.underline_line_descent = Some(descent);
                 }
             }
         }
@@ -12223,20 +12223,6 @@ impl LayoutEngine {
         );
     }
 
-    /// 한컴 2020의 HWPX DASH·DOT는 HWP 저장 시 차례로 2·1이다.
-    /// 그림이 놓인 줄의 출력 스타일만 공통 펜 순서(짧은 선·긴 선)로 맞춘다.
-    /// 저장용 글자 모양과 위 밑줄은 변경하지 않는다.
-    fn bind_picture_underline(&self, style: &mut TextStyle, descent: f64) {
-        style.underline_line_descent = Some(descent);
-        if !self.profile.get().hwpx_container() {
-            style.underline_shape = match style.underline_shape {
-                1 => 2,
-                2 => 1,
-                other => other,
-            };
-        }
-    }
-
     fn emit_picture_underline(
         &self,
         tree: &mut PageLayoutContext,
@@ -12260,7 +12246,7 @@ impl LayoutEngine {
         {
             return;
         }
-        self.bind_picture_underline(&mut style, descent);
+        style.underline_line_descent = Some(descent);
         let mut stroke = |offset: f64, thickness: f64, dash, dash_pattern| {
             let y = baseline_y + offset;
             let line_style = LineStyle {

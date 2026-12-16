@@ -312,9 +312,9 @@ impl PartialEq for CharShape {
 impl Eq for CharShape {}
 
 impl CharShape {
-    /// HWP 5 표 27의 선 종류만 취소선 모양으로 인정한다.
+    /// HWP 5 표 27의 선 종류만 글자 선 모양으로 인정한다.
     /// 한/글은 취소선이 없을 때도 사용 비트에 1, 모양에 15 등을 넣는다.
-    pub(crate) fn is_real_strike_shape_id(shape: u8) -> bool {
+    pub(crate) fn is_character_line_shape_id(shape: u8) -> bool {
         shape <= 12
     }
 
@@ -346,6 +346,8 @@ pub enum UnderlineType {
     None,
     Bottom,
     Top,
+    /// HWPX hh:underline의 가운데 선. 독립 취소선과 따로 편집·저장한다.
+    Center,
 }
 
 /// 문단 머리 모양 종류 (attr1 bit 23~24)
@@ -1206,7 +1208,7 @@ impl CharShapeMods {
         if let Some(enabled) = self.strikethrough {
             cs.strikethrough = enabled;
             // 명시한 모양까지 적용한 뒤, 켠 취소선에 유효한 선이 없을 때만 실선으로 저장한다.
-            if enabled && !CharShape::is_real_strike_shape_id(cs.strike_shape) {
+            if enabled && !CharShape::is_character_line_shape_id(cs.strike_shape) {
                 cs.strike_shape = 0;
             }
         }
