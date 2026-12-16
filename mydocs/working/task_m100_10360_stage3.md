@@ -53,3 +53,13 @@ TypeScript 검사와 관련 단위 128건, 두 입력의 Chromium 재생을 다�
 각 소스를 검사 모듈 안에서 직접 포함한다. Canvas2D 7건과 SVG 3건의 본문,
 판정 조건 및 저장소의 대상 한도는 유지했다. 배정과 실행 결과는 새 커밋의
 검증 기록에 남긴다.
+
+## 동기 디코드 계약
+
+전체 회귀에서 `render_p22_web_canvas_contract`가 비트맵 디코더의
+기존 바이트 전용 인자 형식을 요구했다. 인쇄 JPEG를 선택하는 분기를
+캐시 조회 직후로 옮겨 해당 경로에서만 키를 넘긴다. 일반 비트맵과
+worker는 이전 동기 디코더를 쓴다. 인쇄 JPEG의 재시도 여부는 한 번 판정한다.
+
+`rustc --edition 2021 --test tests/render_p22_web_canvas_contract.rs -o "$q/check"`로
+기존 계약을 빌드해 4건을 통과했다. 최종 SHA의 전체 검증에도 포함한다.

@@ -186,11 +186,7 @@ fn drawing_context(canvas: &HtmlCanvasElement) -> Result<CanvasRenderingContext2
 }
 
 #[cfg(target_arch = "wasm32")]
-fn decode_image_to_canvas(data: &[u8], key: image_cache::Key) -> Option<HtmlCanvasElement> {
-    if super::image_resolver::png_sampling::print_jpeg_transfer(data) && web_sys::window().is_some()
-    {
-        return print_jpeg::decode(data, key);
-    }
+fn decode_image_to_canvas(data: &[u8]) -> Option<HtmlCanvasElement> {
     // 레이어 트리의 회색 JPEG 판정이 같은 바이트를 막 디코드했으면 그 픽셀을 쓴다.
     let rgba = match super::image_resolver::take_decoded(data) {
         Some(rgba) => rgba,
@@ -281,12 +277,17 @@ fn cached_decoded_image_canvas(data: &[u8], key: image_cache::Key) -> Option<Htm
     if let Some(slot) = DECODED_CANVAS_CACHE.with(|cache| cache.borrow_mut().get(key)) {
         return slot;
     }
-    let canvas = decode_image_to_canvas(data, key);
+    let print_transfer = super::image_resolver::png_sampling::print_jpeg_transfer(data);
+    let canvas = if print_transfer && web_sys::window().is_some() {
+        print_jpeg::decode(data, key)
+    } else {
+        decode_image_to_canvas(data)
+    };
     // Failed synchronous decode still allows the browser fallback. A print
     // JPEG may only be waiting for HTML decode and must be retried instead.
     let bytes = match &canvas {
         Some(canvas) => image_cache::rgba_bytes(canvas.width(), canvas.height()),
-        None if super::image_resolver::png_sampling::print_jpeg_transfer(data) => None,
+        None if print_transfer => None,
         None => Some(0),
     };
     if let Some(bytes) = bytes {
