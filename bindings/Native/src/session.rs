@@ -29,7 +29,7 @@ use rhwp_core::native_host::runtime::{
 use rhwp_core::native_host::save::{
     NativeSaveFormat, NativeSaveStatus, NativeSaveToken, PreparedSave,
 };
-use rhwp_core::native_host::search::NativeSearchRequest;
+use rhwp_core::native_host::search::{NativeSearchRequest, MAX_REPLACE_ALL_MATCHES};
 use rhwp_core::native_host::table_cell_selection::{
     NativeCellGridRange, NativeTableCellMove, NativeTableCellPoint, NativeTableCellQuery,
 };
@@ -1115,6 +1115,7 @@ pub extern "C" fn rhwp_session_capabilities() -> *mut c_char {
         capabilities["workerClearCaches"] = true.into();
         capabilities["workerBackgroundPdf"] = cfg!(feature = "native-skia").into();
         capabilities["workerSearchTextPage"] = true.into();
+        capabilities["maxReplaceAllMatches"] = MAX_REPLACE_ALL_MATCHES.into();
         capabilities["workerBackgroundSave"] = true.into();
         capabilities["exportRecoverySnapshot"] = true.into();
         capabilities["workerOpenViewport"] = true.into();
