@@ -1,10 +1,16 @@
 //! 관계형. DOM 없이 Canvas2D의 그림 키, 용량 계산, LRU와 대기 수명을 검증한다.
 //! 시각 측정 비해당. 실제 픽셀과 비동기 로딩은 별도 브라우저 검사 대상이다.
+//! 근거 mydocs/working/task_m100_10360_stage3.md. 주석 갱신 2026-12-16T19:07:33+09:00.
+//! 직전 파일 커밋 2026-12-16T11:01:40+09:00 (`bff0c5e2481`).
 
 use std::rc::Rc;
 
-#[path = "../../src/renderer/web_canvas/image_cache.rs"]
-mod image_cache;
+mod image_cache {
+    include!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/src/renderer/web_canvas/image_cache.rs"
+    ));
+}
 
 use image_cache::{browser_bytes, rgba_bytes, ImageCache, Source};
 
