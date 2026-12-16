@@ -46,7 +46,12 @@ fn check_cells(inline: bool) {
     if inline {
         doc.reflow_linesegs();
     }
+    // 화면과 HWP가 쓰는 줄은 HWPX의 저장 사본과 독립적이다.
+    let before = first_table(&doc).2.cells[0].paragraphs[0].line_segs.clone();
+    assert!(!before.is_empty());
+    assert_ne!(before[0].tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY, 0);
     let bytes = doc.export_hwpx().unwrap();
+    assert_eq!(first_table(&doc).2.cells[0].paragraphs[0].line_segs, before);
     let reopened = HwpDocument::new(&bytes).unwrap();
     check_saved_table(&reopened, doc.page_count());
 

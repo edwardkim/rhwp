@@ -3,14 +3,13 @@ use crate::document_core::DocumentCore;
 use crate::model::paragraph::{CharShapeRef, LineSeg, Paragraph};
 use crate::renderer::composer::{reflow_line_segs, ParagraphBox};
 
-/// 새 칸의 첫 줄은 원본에서 누락된 줄을 표시용으로 복원한 것이 아니다.
-/// 임시 줄 표식을 물려주면 편집 후에도 HWPX 저장기가 칸의 줄 전체를 생략한다.
-pub(super) fn for_cell(inherited: &LineSeg, width: i32) -> LineSeg {
-    LineSeg {
+/// 빈 칸의 첫 줄은 편집용 견본이다. 저장된 줄로 바꾸면 표 높이 계산도 달라진다.
+pub(super) fn initialize_cell(para: &mut Paragraph, inherited: &LineSeg, width: i32) {
+    para.created_table_cell = true;
+    para.line_segs = vec![LineSeg {
         segment_width: width,
-        tag: inherited.tag & !LineSeg::TAG_IMPLEMENTATION_PROPERTY,
         ..inherited.clone()
-    }
+    }];
 }
 
 pub(super) fn for_cursor(
