@@ -42,6 +42,8 @@ pub mod hidden_text;
 pub mod injection_scan;
 /// 개요 번호 전용 탐색 메타데이터. 문단 모양의 Outline만 대상으로 한다.
 pub mod navigation;
+/// 각주·미주·머리말·꼬리말 글의 찾기와 모두 바꾸기.
+mod note_search;
 /// [#3719 §6-11] 공개 전 개인정보 탐지 — 읽기 전용 판정(마스킹은 CLI 의 치환 경로).
 pub mod pii_scan;
 pub(crate) mod search_query;

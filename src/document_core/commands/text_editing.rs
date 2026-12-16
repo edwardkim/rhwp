@@ -3917,6 +3917,8 @@ impl DocumentCore {
                 Control::Header(_) | Control::Footer(_) if cell_idx == 0 => {
                     control.header_footer_paragraphs()?.get(cell_para_idx)?
                 }
+                Control::Footnote(note) if cell_idx == 0 => note.paragraphs.get(cell_para_idx)?,
+                Control::Endnote(note) if cell_idx == 0 => note.paragraphs.get(cell_para_idx)?,
                 _ => return None,
             };
         }

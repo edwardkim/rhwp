@@ -7779,6 +7779,32 @@ impl HwpDocument {
             .map_err(|e| e.into())
     }
 
+    /// 각주·미주·머리말·꼬리말에서 글을 모두 찾는다. 본문은 `searchAllText` 가 찾는다.
+    ///
+    /// 반환: `[{"area":"footnote"|"endnote"|"header"|"footer","applyTo"?,"sec","para",
+    /// "cellPath":[{"controlIndex","cellIndex","cellParaIndex"}],"charOffset","length"}]`
+    /// `applyTo` 는 머리말·꼬리말에만 있다.
+    #[wasm_bindgen(js_name = searchNoteHeaderText)]
+    pub fn search_note_header_text(&self, query: &str, case_sensitive: bool) -> String {
+        self.core
+            .search_note_header_text_native(query, case_sensitive)
+    }
+
+    /// 각주·미주·머리말·꼬리말의 글을 모두 바꾼다. 본문은 `replaceAll` 이 바꾼다.
+    ///
+    /// 반환: `{"ok":true,"count":N}`
+    #[wasm_bindgen(js_name = replaceAllInNotesHeaders)]
+    pub fn replace_all_in_notes_headers(
+        &mut self,
+        query: &str,
+        new_text: &str,
+        case_sensitive: bool,
+    ) -> Result<String, JsValue> {
+        self.core
+            .replace_all_in_notes_headers_native(query, new_text, case_sensitive)
+            .map_err(|e| e.into())
+    }
+
     /// 글로벌 쪽 번호에 해당하는 첫 문단 위치 반환
     #[wasm_bindgen(js_name = getPositionOfPage)]
     pub fn get_position_of_page(&self, global_page: u32) -> Result<String, JsValue> {
