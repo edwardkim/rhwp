@@ -5383,6 +5383,13 @@ cell_y + pad_top + match cell.vertical_align {
                                                 )
                                                 .unwrap_or(0.0),
                                         )
+                                    } else if owns_paragraph_entry
+                                        && super::table_layout::visible_host_table_lead(
+                                            para, self.dpi,
+                                        )
+                                        .is_some()
+                                    {
+                                        NestedTableOrigin::Paragraph(para_y_before_lines)
                                     } else if has_preceding_text {
                                         NestedTableOrigin::Paragraph(
                                             // 글줄과 같은 조각에 있어도, 표를 품은 저장 줄이
@@ -6038,6 +6045,18 @@ cell_y + pad_top + match cell.vertical_align {
                                                         && !recursive_cut.start_cut_is_block
                                                 })
                                                 .map(|(_, height)| height)
+                                                .or_else(|| {
+                                                    super::table_layout::visible_host_table_lead(
+                                                        para, self.dpi,
+                                                    )
+                                                    .and_then(|_| {
+                                                        self.projected_row_tail(
+                                                            nested_table,
+                                                            recursive_cut,
+                                                            styles,
+                                                        )
+                                                    })
+                                                })
                                                 .or(source_frame_height.filter(|_| {
                                                     !recursive_cut.start_cut.is_empty()
                                                 })),
@@ -6309,6 +6328,14 @@ cell_y + pad_top + match cell.vertical_align {
                                                 )
                                                 ..flow_end,
                                         );
+                                    } else if let Some(offset) =
+                                        super::table_layout::visible_host_table_lead(para, self.dpi)
+                                            .filter(|_| owns_paragraph_entry)
+                                    {
+                                        // 표 위에 수용된 문단은 호스트 줄 뒤에서 전진한다.
+                                        // 표를 이어받는 조각은 호스트 앞 공간을 다시 열지 않는다.
+                                        cell_float_bands
+                                            .push(para_y_before_lines + offset..flow_end);
                                     } else if stored_before_visible_host.is_none()
                                         && !self.nested_table_takes_no_flow(
                                             cell,
