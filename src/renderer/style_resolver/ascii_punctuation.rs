@@ -35,10 +35,12 @@ pub(super) fn uses_latin_slot(
     // 영문을 치환하지 않았고 등록된 ASCII 폭 표가 있을 때만 그 슬롯을 쓴다.
     // 메트릭 이름의 기존 별칭도 해소한다. 한양신명조의 실측 ASCII 표는
     // 영문 이름 HanyangSinMyeongJo에 등록돼 있어 별칭 자체를 거부하면 놓친다.
-    // HCI Hollyhock 같은 영문 치환이나 미확인 폭은 이 경로로 수용하지 않는다.
+    // 표시 글꼴이 한글이어도 독립 Print에서 확인한 원본 HFT의 ASCII
+    // 전진폭은 영문 슬롯이 소유한다. 미확인 서식은 승격하지 않는다.
+    let source_ascii = latin_metric_face == Some("HCI Hollyhock (HFT)") && !bold && !italic;
     let declared_hft_program = hangul_hft
         && declared_latin_hft
         && crate::renderer::font_metrics_data::find_metric(latin, bold, italic)
             .is_some_and(|found| (' '..='~').all(|ch| found.metric.get_width(ch).is_some()));
-    latin_only_substitute || declared_hft_program
+    latin_only_substitute || declared_hft_program || source_ascii
 }
