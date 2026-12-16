@@ -1057,6 +1057,9 @@ impl DocumentCore {
             let new_chars = clip_text.chars().count();
 
             // 텍스트 삽입
+            let target = &self.document.sections[section_idx].paragraphs[para_idx];
+            let caret_base = super::text_editing::insertion_caret_base(target, char_offset);
+            let inserted_at = char_offset.min(target.text.chars().count());
             super::text_editing::insert_body_text_with_field_affinity(
                 &mut self.document.sections[section_idx].paragraphs[para_idx],
                 self.active_field.as_ref(),
@@ -1071,7 +1074,7 @@ impl DocumentCore {
             self.apply_clipboard_char_shapes(
                 section_idx,
                 para_idx,
-                char_offset,
+                inserted_at,
                 &clip_char_shapes,
                 &clip_char_offsets,
                 new_chars,
@@ -1098,7 +1101,7 @@ impl DocumentCore {
             self.recompose_paragraph(section_idx, para_idx);
             self.paginate_if_needed();
 
-            let new_offset = char_offset + new_chars;
+            let new_offset = caret_base + new_chars;
             self.event_log.push(DocumentEvent::ContentPasted {
                 section: section_idx,
                 para: para_idx,
@@ -1184,6 +1187,8 @@ impl DocumentCore {
         if clip_count == 1 && clip_paras[0].controls.is_empty() {
             let clip_text = clip_paras[0].text.clone();
             let new_chars = clip_text.chars().count();
+            let old_len = cell_paras[cell_para_idx].text.chars().count();
+            let end = super::super::helpers::navigable_text_len(&cell_paras[cell_para_idx]);
             let char_offset = match caret {
                 CellCaret::Text(offset) => {
                     cell_paras[cell_para_idx].insert_text_from_paragraph(offset, &clip_paras[0]);
@@ -1209,13 +1214,13 @@ impl DocumentCore {
             let clip_char_offsets = clip_paras[0].char_offsets.clone();
             Self::apply_clipboard_char_shapes_to_para(
                 &mut cell_paras[cell_para_idx],
-                char_offset,
+                char_offset.min(old_len),
                 &clip_char_shapes,
                 &clip_char_offsets,
                 new_chars,
             );
 
-            return Ok((cell_para_idx, char_offset + new_chars));
+            return Ok((cell_para_idx, char_offset.min(end) + new_chars));
         }
 
         let split_offset = caret.split_offset(&cell_paras[cell_para_idx])?;

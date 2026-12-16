@@ -170,12 +170,13 @@ impl crate::document_core::DocumentCore {
             let char_offsets = foreign_paras[0].char_offsets.clone();
             let new_chars = text.chars().count();
 
-            self.document.sections[section_idx].paragraphs[para_idx]
-                .insert_text_from_paragraph(char_offset, &foreign_paras[0]);
+            let target = &mut self.document.sections[section_idx].paragraphs[para_idx];
+            let caret_base = super::text_editing::insertion_caret_base(target, char_offset);
+            let inserted_at = target.insert_text_from_paragraph(char_offset, &foreign_paras[0]);
             self.apply_clipboard_char_shapes(
                 section_idx,
                 para_idx,
-                char_offset,
+                inserted_at,
                 &char_shapes,
                 &char_offsets,
                 new_chars,
@@ -199,7 +200,7 @@ impl crate::document_core::DocumentCore {
             self.recompose_paragraph(section_idx, para_idx);
             self.paginate_if_needed();
 
-            let new_offset = char_offset + new_chars;
+            let new_offset = caret_base + new_chars;
             self.event_log.push(DocumentEvent::ContentPasted {
                 section: section_idx,
                 para: para_idx,
