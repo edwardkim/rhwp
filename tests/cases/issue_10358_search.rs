@@ -1,7 +1,8 @@
 //! 관계형. 합성 본문과 보호된 표 셀의 검색 범위, 리비전, 치환 작업량을 검사한다.
 //! 저장·재열기와 순차 치환의 SVG를 대조하며 실물 쪽 좌표 고정값을 사용하지 않는다.
-//! 갱신 2026-12-16T11:17:34+09:00. 직전 c10dc7b95f75 (2026-12-16T04:43:48+09:00).
+//! 갱신 2026-12-16T11:42:49+09:00. 직전 7c2e9f319a37 (2026-12-16T11:42:28+09:00).
 //! 129건 치환은 요청 상한과 접근성 순회 한도를 분리하고 저장·이력을 대조한다.
+//! 본문·셀의 부분 갱신 결과를 같은 문서의 접근성 순회를 다시 한 결과와 대조한다.
 #![cfg(not(target_arch = "wasm32"))]
 
 use rhwp::diagnostics::perf_counters::WorkCounters;
@@ -297,4 +298,76 @@ fn cell_pages_count_read_only_matches_and_batch_skips_protected_content() {
     }
     assert_eq!(session.search_index_builds(), 1);
     check_batch(cells, "hit", 3, 1);
+}
+
+fn check_local_refresh(session: NativeDocumentSession) {
+    let query = request("hit");
+    let found = session.search_text(&query).unwrap();
+    assert!(!found.truncated);
+    let selected = found.matches[1].selection.clone();
+    let mut editor = NativeEditor::new(session, selected).unwrap();
+    let edit = editor.replace_selection(0, "한글😀").unwrap();
+    let session = editor.session();
+    let updated = session.search_text(&query).unwrap();
+    let inserted = session.search_text(&request("한글😀")).unwrap();
+    assert_eq!(updated.matches.len() + 1, found.matches.len());
+    assert_eq!(inserted.matches.len(), 1);
+    assert_eq!(session.search_index_builds(), 1);
+    session.clear_caches();
+    let rebuilt = session.search_text(&query).unwrap();
+    assert_eq!(rebuilt.matches, updated.matches);
+    assert_eq!(rebuilt.truncated, updated.truncated);
+    assert_eq!(rebuilt.omitted_content, updated.omitted_content);
+    assert_eq!(
+        session.search_text(&request("한글😀")).unwrap().matches,
+        inserted.matches
+    );
+    assert_eq!(session.search_index_builds(), 2);
+    editor.undo(edit.revision).unwrap();
+    assert_eq!(
+        editor.session().search_text(&query).unwrap().matches,
+        found.matches
+    );
+    assert_eq!(editor.session().search_index_builds(), 3);
+}
+
+#[test]
+fn multi_paragraph_search_refreshes_only_the_edited_leaf() {
+    let mut core = DocumentCore::new_empty();
+    core.create_blank_document_native().unwrap();
+    core.insert_text_native(0, 0, 0, "hithit hit").unwrap();
+    core.split_paragraph_native(0, 0, 3, None).unwrap();
+    check_local_refresh(NativeDocumentSession::from_core(core));
+    check_local_refresh(cells());
+}
+
+#[test]
+fn inserting_in_an_unindexed_empty_paragraph_and_joining_rebuilds_the_index() {
+    let mut core = DocumentCore::new_empty();
+    core.create_blank_document_native().unwrap();
+    core.insert_text_native(0, 0, 0, "hithit").unwrap();
+    core.split_paragraph_native(0, 0, 3, None).unwrap();
+    core.split_paragraph_native(0, 1, 0, None).unwrap();
+    let session = NativeDocumentSession::from_core(core);
+    let query = request("hit");
+    let found = session.search_text(&query).unwrap();
+    assert_eq!(found.matches.len(), 2);
+    let mut blank = found.matches[1].selection.clone();
+    blank.anchor.paragraph = 1;
+    blank.focus = blank.anchor.clone();
+    let mut editor = NativeEditor::new(session, blank).unwrap();
+    let inserted = editor.replace_selection(0, "hit").unwrap();
+    let updated = editor.session().search_text(&query).unwrap();
+    assert_eq!(updated.matches.len(), 3);
+    assert_eq!(editor.session().search_index_builds(), 2);
+    let mut join = updated.matches[1].selection.clone();
+    join.anchor = join.focus.clone();
+    join.focus = updated.matches[2].selection.anchor.clone();
+    editor.set_selection(inserted.revision, join).unwrap();
+    editor.replace_selection(inserted.revision, " ").unwrap();
+    let merged = editor.session().search_text(&query).unwrap();
+    assert_eq!(merged.matches.len(), 3);
+    assert_eq!(merged.matches[2].selection.anchor.paragraph, 1);
+    assert_eq!(merged.matches[2].selection.anchor.scalar_offset, 4);
+    assert_eq!(editor.session().search_index_builds(), 3);
 }
