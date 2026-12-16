@@ -1218,6 +1218,12 @@ pub(super) fn active_field_control(
         .map(|af| af.control_idx)
 }
 
+/// 삽입 뒤 캐럿을 셀 때 쓰는 시작 자리. 문단 끝을 넘는 위치를 받으면 글은 문단 끝에 들어가므로
+/// 캐럿도 거기서 센다. 끝에 붙은 개체 뒤는 글자 수보다 크지만 올바른 자리라 그대로 둔다.
+pub(super) fn insertion_caret_base(para: &Paragraph, char_offset: usize) -> usize {
+    char_offset.min(super::super::helpers::navigable_text_len(para))
+}
+
 /// 글자를 지우고 넣는다. 누름틀 문단은 누름틀 경계와 다른 컨트롤의 원시 슬롯을 지킨다.
 /// `after_inline_control` 이면 `char_offset` 자리 개체 뒤에 넣는다 (#7444).
 /// 실제로 지운 글자 수를 돌려준다.
@@ -1479,6 +1485,7 @@ pub(super) fn insert_body_text_with_field_affinity(
     source: &Paragraph,
 ) {
     let active = active_field_control(active_field, section_idx, para_idx, None);
+    let inserted_at = char_offset.min(para.text.chars().count());
     let after =
         logical.is_some_and(|offset| super::super::helpers::logical_to_text_offset(para, offset).1);
     // A text offset and a before/after flag cannot address the gap between two objects.
@@ -1501,7 +1508,7 @@ pub(super) fn insert_body_text_with_field_affinity(
     } else {
         replace_paragraph_text(para, char_offset, 0, &source.text, active, after);
     }
-    para.inherit_inserted_text_controls(source, char_offset);
+    para.inherit_inserted_text_controls(source, inserted_at);
 }
 
 #[derive(serde::Serialize)]
@@ -1563,6 +1570,7 @@ impl DocumentCore {
         }
 
         let para = &section.paragraphs[para_idx];
+        let inserted_at = insertion_caret_base(para, char_offset);
         let flow_before = body_paragraph_flow_signature(para);
         let old_profile = self.effective_layout_profile();
         let next_row = section.paragraphs[para_idx + 1..]
@@ -1670,7 +1678,7 @@ impl DocumentCore {
             }
         }
 
-        let new_offset = char_offset + new_chars_count;
+        let new_offset = inserted_at + new_chars_count;
         let para = &self.document.sections[section_idx].paragraphs[para_idx];
         let caret_utf16_pos = if new_offset < para.char_offsets.len() {
             para.char_offsets[new_offset]
@@ -1698,7 +1706,7 @@ impl DocumentCore {
             self.event_log.push(DocumentEvent::TextInserted {
                 section: section_idx,
                 para: para_idx,
-                offset: char_offset,
+                offset: inserted_at,
                 len: new_chars_count,
             });
         }
@@ -1929,13 +1937,17 @@ impl DocumentCore {
         let apply_insert = |para: &mut Paragraph| {
             replace_paragraph_text(para, char_offset, 0, text, active, after_inline_control);
         };
-        let new_offset = char_offset + new_chars_count;
+        let inserted_at = insertion_caret_base(
+            &self.document.sections[section_idx].paragraphs[para_idx],
+            char_offset,
+        );
+        let new_offset = inserted_at + new_chars_count;
         self.apply_body_text_edit(section_idx, para_idx, new_offset, &apply_insert)?;
 
         self.event_log.push(DocumentEvent::TextInserted {
             section: section_idx,
             para: para_idx,
-            offset: char_offset,
+            offset: inserted_at,
             len: new_chars_count,
         });
         Ok(super::super::helpers::json_ok_with(&format!(
@@ -2043,12 +2055,12 @@ impl DocumentCore {
         let apply_replace = |para: &mut Paragraph| {
             para.replace_text_inheriting_char_shapes(char_offset, length, text);
         };
-        self.apply_body_text_edit(
-            section_idx,
-            para_idx,
-            char_offset + new_chars_count,
-            &apply_replace,
-        )?;
+        let inserted_at = insertion_caret_base(
+            &self.document.sections[section_idx].paragraphs[para_idx],
+            char_offset,
+        );
+        let new_offset = inserted_at + new_chars_count;
+        self.apply_body_text_edit(section_idx, para_idx, new_offset, &apply_replace)?;
 
         self.event_log.push(DocumentEvent::TextDeleted {
             section: section_idx,
@@ -2059,12 +2071,12 @@ impl DocumentCore {
         self.event_log.push(DocumentEvent::TextInserted {
             section: section_idx,
             para: para_idx,
-            offset: char_offset,
+            offset: inserted_at,
             len: new_chars_count,
         });
         Ok(super::super::helpers::json_ok_with(&format!(
             "\"charOffset\":{}",
-            char_offset + new_chars_count
+            new_offset
         )))
     }
 
@@ -2492,6 +2504,7 @@ impl DocumentCore {
             cell_para_idx,
         )?;
         let old_text_len = cell_para.text.chars().count();
+        let inserted_at = insertion_caret_base(cell_para, char_offset);
         let source_text_before =
             crate::model::raw_provenance::bytes_digest(cell_para.text.as_bytes());
         let stored_frame_before = StoredVerticalFrame::capture(cell_para);
@@ -2601,7 +2614,7 @@ impl DocumentCore {
                         == units_fp_before
                 });
         let cell_flow_changed = loaded_frame_restored || flow_advance_before != flow_advance_after;
-        let new_offset = char_offset + new_chars_count;
+        let new_offset = inserted_at + new_chars_count;
         let focused_after = if focused_target_is_table_cell {
             self.get_cell_paragraph_ref(
                 section_idx,

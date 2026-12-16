@@ -236,6 +236,7 @@ impl DocumentCore {
             let para = &mut self.document.sections[section_idx].paragraphs[para_idx];
             let (text_offset, after_control) = logical_to_text_offset(para, char_offset);
             let text_offset = if text_only {
+                let inserted_at = text_offset.min(para.text.chars().count());
                 super::text_editing::insert_body_text_with_field_affinity(
                     para,
                     self.active_field.as_ref(),
@@ -245,7 +246,7 @@ impl DocumentCore {
                     Some(char_offset),
                     &parsed_paras[0],
                 );
-                text_offset
+                inserted_at
             } else {
                 para.insert_text_at_caret(text_offset, &clip_text, after_control)
             };
