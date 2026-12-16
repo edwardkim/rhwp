@@ -74,7 +74,7 @@ impl LayoutEngine {
         from_budget: bool,
         styles: &ResolvedStyleSet,
     ) -> Vec<ProjectedRowBand> {
-        if start.is_empty() || end.is_empty() || !self.row_uses_outer_fragment_frame(table, row) {
+        if end.is_empty() || !self.row_uses_outer_fragment_frame(table, row) {
             return Vec::new();
         }
         self.indexed_row_cut_cell_order(table, row)
@@ -83,7 +83,7 @@ impl LayoutEngine {
             .filter_map(|(slot, index)| {
                 let cell = &table.cells[index];
                 let units = self.cell_units(cell, table, styles);
-                let selected = units.get(*start.get(slot)?..*end.get(slot)?)?;
+                let selected = units.get(start.get(slot).copied().unwrap_or(0)..*end.get(slot)?)?;
                 let para_idx = selected.last()?.para_idx;
                 let para = cell.paragraphs.get(para_idx)?;
                 let visible = super::visible_host_table_lead(para, self.dpi).is_some();
@@ -121,7 +121,31 @@ impl LayoutEngine {
                 }
                 let bottom = hwpunit_to_px(i32::from(child.outer_margin_bottom), self.dpi);
                 let (_, _, pt, pb) = self.resolve_cell_padding(cell, table);
-                let parent = if from_budget {
+                // 원본 단일 칸의 첫 조각이 여러 행을 가진 자식 표 안에서 닫히면,
+                // 부모에 실제로 들어가는 자식의 개체 높이를 보존한다.
+                let opening = start.is_empty();
+                if opening
+                    && (table.cells.len() != 1
+                        || cell.paragraphs.len() != 1
+                        || first != 0
+                        || cut.start_row != 0
+                        || !cut.start_cut.is_empty()
+                        || !self.profile.get().hwp5_stored_pagination_layout()
+                        || self.profile.get().session_edited()
+                        || child.caption.is_some()
+                        || cell.dirty_flag
+                        || !self.row_uses_reflow_physical_frame(child, cut.end_row - 1))
+                {
+                    return None;
+                }
+                let parent = if opening {
+                    let declared =
+                        hwpunit_to_px(i32::try_from(table.common.height).ok()?, self.dpi);
+                    if declared > available + super::ROW_CUT_CAPACITY_FP_EPSILON_PX {
+                        return None;
+                    }
+                    declared
+                } else if from_budget {
                     available - pb
                 } else {
                     available
@@ -145,7 +169,7 @@ impl LayoutEngine {
                 }
                 // 앞 문단 다음에 시작한 자식 표의 첫 조각은 원본 개체 높이,
                 // 이어받은 조각은 이번 쪽의 내부 상자에서 앞 행을 뺀 값이다.
-                let band = if cut.start_row == 0 && first > 0 {
+                let band = if cut.start_row == 0 && (first > 0 || opening) {
                     hwpunit_to_px(child.common.height as i32, self.dpi) - used
                 } else {
                     parent
