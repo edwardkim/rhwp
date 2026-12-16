@@ -424,6 +424,7 @@ export class PageRenderer {
     const tree = this.wasm.getPageLayerTreeObject(pageIdx, this.renderProfile, { forScreenReplay: true });
     const pending = this.canvaskitRenderer.preparePageResources(
       tree, key => this.wasm.getSourceImageBytes(key), this.wasm.documentGeneration,
+      true, // wasm-bindgen transfers a new Uint8Array, exclusively owned by this replay.
     );
     return { tree, pending };
   }

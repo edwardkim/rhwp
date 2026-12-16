@@ -1,3 +1,6 @@
+// 관계형. 원본 버퍼의 소유권과 문서 세대 경계를 확인한다.
+// 근거 mydocs/working/task_m100_10360_stage1.md. 주석 갱신 2026-12-16T13:24:30+09:00.
+// 직전 파일 커밋 2026-12-16T11:01:39+09:00 (`6774193b719`).
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
@@ -66,6 +69,40 @@ test('CanvasKit preparation and replay share the immutable encoding and its dige
   assert.equal(view.preparePageResources(tree, undefined, 11), null);
   assert.ok(first.isDeleted());
   assert.equal(atob.mock.callCount(), 3, 'a new document must prepare the encoding again');
+});
+
+test('source buffers live only until the prepared page is released or superseded', t => {
+  const view = renderer();
+  t.after(() => view.dispose());
+  const bytes = new Uint8Array(Buffer.from(a, 'base64'));
+  const sourceImageKey = 'bin:0:1:src';
+  const op = { type: 'image', sourceImageKey, mime: 'image/png' };
+  const tree = { root: { kind: 'leaf', ops: [op] } };
+  let generation = 0;
+  const prepare = () => {
+    assert.equal(view.preparePageResources(tree, () => bytes, ++generation, true), null);
+    assert.equal(view.encodings.get(sourceImageKey), bytes);
+    assert.equal(view.encodings.bytes, bytes.length + sourceImageKey.length * 2);
+  };
+
+  assert.equal(view.preparePageResources(tree, () => bytes, ++generation), null);
+  assert.equal(view.encodings.bytes, 0, 'caller retains ownership by default');
+  const backing = new Uint8Array(bytes.length + 1);
+  backing.set(bytes);
+  assert.equal(view.preparePageResources(tree, () => backing.subarray(0, -1), ++generation, true), null);
+  assert.equal(view.encodings.bytes, 0, 'a subarray would pin an unrelated backing store');
+  prepare();
+  view.cancelDocumentPreparation();
+  assert.equal(view.encodings.bytes, 0);
+  prepare();
+  view.releaseLayerTree(tree);
+  assert.equal(view.encodings.bytes, 0);
+  prepare();
+  view.syncDocumentGeneration(++generation);
+  assert.equal(view.encodings.bytes, 0);
+  prepare();
+  view.resetDocumentResources();
+  assert.equal(view.encodings.bytes, 0);
 });
 
 test('resource keys are checked on string hits and on every mutable buffer lookup', t => {

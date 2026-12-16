@@ -440,11 +440,12 @@ export class CanvasKitLayerRenderer {
   private static readonly MAX_BUNDLED_FONT_BYTES = 32 * 1024 * 1024;
 
   private readonly imageCache = new Map<string, { image: SkImage; pixels: number }>();
-  // Keyed by the immutable encoding itself. Charge two bytes per code unit
-  // and keep no decoded buffers or native image references in this index.
-  private readonly encodedImageKeys = new BoundedNativeCache<string>(
+  // Immutable base64 digests and the immediately prepared page's owned
+  // encoded bytes share a single budget. Neither retains native images.
+  private readonly encodings = new BoundedNativeCache<string | Uint8Array>(
     CanvasKitLayerRenderer.MAX_IMAGE_CACHE_ENTRIES, 24 * 1024 * 1024, () => {},
   );
+  private preparedImageTree?: WeakRef<PageLayerTree | PageLayerTreeV2>;
   private readonly mipmapImages = new BoundedNativeCache<SkImage>(32, 64 * 1024 * 1024, image => image.delete());
   private readonly preparedBitmapImages = new BoundedNativeCache<{ image: SkImage; bbox: Float64Array }>(
     32, 32 * 1024 * 1024, entry => entry.image.delete(),
@@ -993,13 +994,24 @@ export class CanvasKitLayerRenderer {
     return registered;
   }
 
-  /** 브라우저 image decode가 필요한 자원은 첫 surface replay 전에 준비한다. */
+  private releasePreparedImageBytes(): void {
+    if (!this.preparedImageTree) return;
+    this.preparedImageTree = undefined;
+    this.encodings.deleteWhere((_key, value) => typeof value !== 'string');
+  }
+
+  /** Set ownsSourceBytes only for the bridge's private, freshly copied WASM buffers. */
   preparePageResources(
     tree: PageLayerTree | PageLayerTreeV2,
     resolveImageBytes?: (key: string) => Uint8Array | null,
     documentGeneration?: number,
+    ownsSourceBytes = false,
   ): Promise<void> | null {
     if (documentGeneration !== undefined) this.syncDocumentGeneration(documentGeneration);
+    this.releasePreparedImageBytes();
+    if (ownsSourceBytes && documentGeneration !== undefined && resolveImageBytes) {
+      this.preparedImageTree = new WeakRef(tree);
+    }
     tree = normalizeTextV2Tree(tree);
     const previousResources = this.currentResources;
     const previousResolver = this.currentImageBytesResolver;
@@ -1020,10 +1032,15 @@ export class CanvasKitLayerRenderer {
           }
         }
       }
+    } catch (error) {
+      this.releasePreparedImageBytes();
+      throw error;
     } finally {
       this.currentResources = previousResources;
       this.currentImageBytesResolver = previousResolver;
     }
+    // Asynchronous preparations can be superseded or cancelled before replay.
+    if (pending.size) this.releasePreparedImageBytes();
     return pending.size === 0 ? null : Promise.all(pending).then(() => {});
   }
 
@@ -1079,7 +1096,11 @@ export class CanvasKitLayerRenderer {
       this.currentProfile = tree.profile ?? 'screen';
       this.currentRasterClipCoverage = tree.rasterClipCoverage ?? (this.currentProfile === 'print');
       this.currentRasterScale = scale;
-      this.currentImageBytesResolver = resolveImageBytes;
+      this.currentImageBytesResolver = resourcesPrepared && this.preparedImageTree?.deref() === inputTree
+        && resolveImageBytes ? key => {
+          const bytes = this.encodings.get(key);
+          return bytes instanceof Uint8Array ? bytes : resolveImageBytes(key);
+        } : resolveImageBytes;
       this.currentFontResources = tree.fontResources;
       this.glyphRunFonts.registerResources(
         tree.fontResources,
@@ -1162,6 +1183,7 @@ export class CanvasKitLayerRenderer {
       this.preferRasterDepth = 0;
       this.currentResources = undefined;
       this.currentImageBytesResolver = undefined;
+      this.releasePreparedImageBytes();
       this.currentFontResources = undefined;
       this.currentShowParagraphMarks = false;
       this.currentShowControlCodes = false;
@@ -1173,6 +1195,7 @@ export class CanvasKitLayerRenderer {
   }
 
   releaseLayerTree(tree: PageLayerTree | PageLayerTreeV2): void {
+    if (this.preparedImageTree?.deref() === tree) this.releasePreparedImageBytes();
     const fingerprints = this.treeFingerprints.get(tree as PageLayerTree);
     if (fingerprints) this.staticPictures.deleteWhere((_key, entry) => fingerprints.has(entry.treeFingerprint));
     this.treeFingerprints.delete(tree as PageLayerTree);
@@ -1199,7 +1222,7 @@ export class CanvasKitLayerRenderer {
     this.cancelDocumentPreparation();
     for (const entry of this.imageCache.values()) entry.image?.delete?.();
     this.imageCache.clear();
-    this.encodedImageKeys.clear(true);
+    this.encodings.clear(true);
     this.imageRecoveryByKey.clear();
     this.resetImageEffectDiagnostics(); this.resetImageDiagnostics(); this.resetTextReplayDiagnostics(); this.resetEquationReplayDiagnostics(); this.resetPatternDiagnostics();
     this.textVariantReports.clear(); this.textVariantReportParts = 0; this.textV2ValidationIssues = []; this.imageRecoveries.clear();
@@ -1243,6 +1266,7 @@ export class CanvasKitLayerRenderer {
   }
 
   cancelDocumentPreparation(): void {
+    this.releasePreparedImageBytes();
     for (const load of this.pendingImageLoads.values()) load.cancel();
     this.pendingImageLoads.clear();
     for (const request of this.bundledFontRequests) {
@@ -6200,7 +6224,8 @@ export class CanvasKitLayerRenderer {
         if (supplied.length > CANVASKIT_MAX_ENCODED_IMAGE_BASE64_LENGTH) {
           this.recordImageFailure(op, 'encodedImageRejected', null); return null;
         }
-        contentKey = this.encodedImageKeys.get(supplied);
+        const digest = this.encodings.get(supplied);
+        if (typeof digest === 'string') contentKey = digest;
       }
       // Caller-owned arrays can change even on the same op and resource
       // index. One hash both checks the producer key and identifies the bytes.
@@ -6211,7 +6236,7 @@ export class CanvasKitLayerRenderer {
         try { contentKey = `img:blake3:${providedBytes.byteLength}:${bytesToHex(blake3(providedBytes))}`; }
         catch { this.recordImageFailure(op, 'encodedImageRejected', null); return null; }
         if (typeof supplied === 'string') {
-          this.encodedImageKeys.set(supplied, contentKey, 2 * (supplied.length + contentKey.length));
+          this.encodings.set(supplied, contentKey, 2 * (supplied.length + contentKey.length));
         }
       }
       if (resourceKey !== undefined && resourceKey !== contentKey) {
@@ -6358,6 +6383,14 @@ export class CanvasKitLayerRenderer {
       }
     }
     this.imagesDecoded++;
+    // Only a verified, successful source decode can be reused after pixel-cache
+    // eviction. A full bin key includes the epoch and variant. Its ':' cannot
+    // occur in a base64 cache key. Never retain a subarray of a larger buffer.
+    const source = op.sourceImageKey;
+    if (waiting && this.preparedImageTree && !supplied && source?.startsWith('bin:')
+      && bytes.buffer instanceof ArrayBuffer && bytes.buffer.byteLength === bytes.byteLength) {
+      this.encodings.set(source, bytes, bytes.byteLength + source.length * 2);
+    }
     return this.retainImage(key, image, effectKey ? image.width() * image.height() : decodedPixels);
   }
 
