@@ -206,6 +206,23 @@ pub(super) fn commands(
     baseline: f64,
     italic: bool,
 ) -> Option<Vec<Command>> {
+    let roman_rise = if italic {
+        0.0
+    } else {
+        // 정체 ASCII 프로그램의 기준선 차이. em 단위와 같은 Print 격자를 사용한다.
+        (fs * 600.0 / dpi * 70.0 / 1024.0).floor() * dpi / 600.0
+    };
+    let origin = baseline - super::negation_geometry::math_origin_shift(fs, dpi) - roman_rise;
+    commands_at_origin(ch, fs, origin, italic)
+}
+
+/// 글리프 런은 이미 수학 기준선 이동을 적용했으므로 실제 원점을 그대로 받는다.
+pub(super) fn commands_at_origin(
+    ch: char,
+    fs: f64,
+    origin: f64,
+    italic: bool,
+) -> Option<Vec<Command>> {
     if !ch.is_ascii_alphabetic() {
         return None;
     }
@@ -231,19 +248,13 @@ pub(super) fn commands(
         (false, true) => ROMAN[index],
         (false, false) => ROMAN[26 + index],
     };
-    let roman_rise = if italic {
-        0.0
-    } else {
-        // 정체 ASCII 프로그램의 기준선 차이. em 단위와 같은 Print 격자를 사용한다.
-        (fs * 600.0 / dpi * 70.0 / 1024.0).floor() * dpi / 600.0
-    };
     let mut builder = Builder {
         commands: Vec::new(),
         source,
         target,
         scale: fs / 1024.0,
         shear: if italic && upper { 0.333 } else { 0.0 },
-        origin: baseline - super::negation_geometry::math_origin_shift(fs, dpi) - roman_rise,
+        origin,
         current: (0.0, 0.0),
         contour_start: (0.0, 0.0),
     };

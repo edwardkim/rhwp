@@ -11,23 +11,34 @@ use super::layout::LayoutBox;
 use super::symbols::DecoKind;
 use super::GlyphOutlineCommand as Command;
 
-/// 윗장식에 이미 예약된 0.25em 안에서 문법의 ˇ, ´, ˋ, ⌢ 모양을 구성한다.
-/// 본체가 길어져도 단일 글자 악센트는 가운데에 두고 호만 본체 폭에 맞춘다.
+/// 윗장식의 예약 높이와 본체 위치는 그대로 두고 잉크만 구성한다.
+/// #10357의 96pt Print에서 소문자 이탤릭의 강세는 본체 중앙보다 오른쪽에
+/// 있고, 반달표는 두 글자 전진폭보다 좁다. 좌표는 em과 실제 전진폭의 비율이다.
 pub(super) fn diacritic(kind: DecoKind, body: &LayoutBox, fs: f64) -> Option<Vec<Command>> {
     if body.width <= 0.0 || fs <= 0.0 {
         return None;
     }
     let middle = body.x + body.width * 0.5;
-    let top = fs * 0.02;
-    let bottom = fs * 0.20;
-    let thickness = fs * 0.04;
+    let lower_italic = super::hancom_glyphs::intrinsic_variable(body).is_some();
+    // 가는 변수의 오른쪽 전진 경계를 넘지 않게 한다.
+    let center = |offset: f64, half: f64| {
+        if lower_italic {
+            middle + (fs * offset).min(body.width * 0.5 - half)
+        } else {
+            middle
+        }
+    };
+    let bottom = fs * if lower_italic { 0.28 } else { 0.22 };
     Some(match kind {
         DecoKind::Check => {
-            let half = (body.width * 0.4).min(fs * 0.2);
+            let half = (body.width * 0.4).min(fs * 0.15625);
+            let middle = center(1.0 / 16.0, half);
+            let top = bottom - fs * 0.125;
+            let thickness = fs * 0.025;
             vec![
-                Command::Move((middle - half, top)),
-                Command::Line((middle, bottom - thickness)),
-                Command::Line((middle + half, top)),
+                Command::Move((middle - half + thickness, top)),
+                Command::Line((middle, bottom - 2.0 * thickness)),
+                Command::Line((middle + half - thickness, top)),
                 Command::Line((middle + half, top + thickness)),
                 Command::Line((middle, bottom)),
                 Command::Line((middle - half, top + thickness)),
@@ -35,18 +46,27 @@ pub(super) fn diacritic(kind: DecoKind, body: &LayoutBox, fs: f64) -> Option<Vec
             ]
         }
         DecoKind::Acute | DecoKind::Grave => {
-            let half = (body.width * 0.4).min(fs * 0.11);
+            let half = (body.width * 0.35).min(fs * 0.09375);
+            let middle = center(0.09, half);
             let dx = if kind == DecoKind::Acute { half } else { -half };
+            let top = bottom - fs * 0.1875;
             vec![
-                Command::Move((middle + dx, top)),
-                Command::Line((middle + dx * 0.4, top)),
-                Command::Line((middle - dx, bottom)),
-                Command::Line((middle - dx * 0.7, bottom)),
+                Command::Move((middle - dx, bottom - fs * 0.016)),
+                Command::Line((middle + dx * 0.30, top + fs * 0.016)),
+                Command::Cubic([
+                    (middle + dx * 0.65, top - fs * 0.035),
+                    (middle + dx * 1.35, top + fs * 0.035),
+                    (middle + dx * 0.83, top + fs * 0.063),
+                ]),
+                Command::Line((middle - dx * 0.82, bottom)),
                 Command::Close,
             ]
         }
         DecoKind::Arch => {
-            let half = body.width * 0.45;
+            let half = body.width * 0.345;
+            let bottom = fs * 0.16;
+            let top = -fs * 0.015;
+            let thickness = fs * 0.03125;
             let left = middle - half;
             let right = middle + half;
             let left_control = middle - half * 0.5;

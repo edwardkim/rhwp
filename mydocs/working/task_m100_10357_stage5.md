@@ -30,5 +30,24 @@ VISUAL_SWEEP_CHROME="$chromium" node scripts/check-canvas-accents.mjs pkg output
 ```
 
 Studio의 잠금 파일에 맞춘 puppeteer-core가 필요하다. 각 입력의 PNG를
-기록한다. 이 검사는 모양의 방향을 판정한다. 한컴 출력과의 픽셀 일치나
-실제 서체를 판정할 때는 별도의 인쇄 기준이 필요하다.
+기록한다. 이 검사는 모양의 방향을 판정한다.
+
+## 한컴 Print 비교
+
+같은 HWPX를 한컴 2020(11.0.0.9172)의 인쇄 기능으로 출력했다.
+한컴 PDF 드라이버 1.3.0.550을 사용했다. 입력 옆에 `*-hwpx-2020.pdf`를,
+[`receipts`](../report/task_m100_10357/receipts/)에 원본과 출력의 해시를 두었다.
+한컴 수식 글꼴을 설치하지 않은 Linux에서 96dpi, 2px 내용 실루엣의
+색상 경계 보정 전 값을 읽었다. 각 파일은 1쪽이다.
+
+| 명령 | 기준판 6562ddba4ab7 Native | 기준판 fresh WASM |
+| --- | ---: | ---: |
+| check x | 49.76% | 51.34% |
+| acute x | 53.55% | 54.56% |
+| grave x | 55.13% | 56.16% |
+| arch {AB} | 82.71% | 82.74% |
+
+보정한 Native 개발 빌드의 앞 세 입력은 100.00%, 마지막 입력은 99.98%였다.
+호의 끝이 인쇄본보다 각지고 본체의 세부 획이 조금 다르다. Direct PDF의
+`pdftotext` 결과는 기준판과 같았다. 제출 SHA의 양쪽 전쪽 결과와 PNG는
+PR에 따로 기록한다.

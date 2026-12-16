@@ -522,7 +522,19 @@ fn render_box(
             negation,
             outline,
         } => {
-            render_box(ctx, body, x, y, color, fs, italic, bold);
+            if let Some(commands) = ctx.source_covers.and_then(|covers| {
+                super::hancom_glyphs::accented_variable_outline(*kind, body, bold, covers)
+            }) {
+                // 호스트의 원 face 등록 요청은 기존 글리프 런과 같이 남긴다.
+                ctx.set_font(&format!(
+                    "{:.2}px {}",
+                    body.font_size,
+                    super::hancom_glyphs::FONT_FAMILY
+                ));
+                draw_delimiter_outline(ctx, &commands, x + body.x, y + body.y, color);
+            } else {
+                render_box(ctx, body, x, y, color, fs, italic, bold);
+            }
             if let Some(commands) = outline {
                 draw_delimiter_outline(ctx, commands, x, y, color);
             } else if *kind == DecoKind::StrikeThrough {

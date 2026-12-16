@@ -1,0 +1,39 @@
+{
+  "cases": [
+    {
+      "input": "tests/fixtures/issue10357/arch.hwpx",
+      "input_sha256": "442eadbe0d3bf38ac6dc7666c7c28aaa186a8b29296314961c0b7bc0280c0d1a",
+      "pdf": "tests/fixtures/issue10357/arch-hwpx-2020.pdf",
+      "pdf_sha256": "1dcbfc787c02569f0983ca1e6e978afd93fb3f09aa8b02f886ee5c256c22dfb9",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "aa75113e-0883-4ac8-b202-d2fc2f26ae54",
+        "print_result": {
+          "job_id": "aa75113e-0883-4ac8-b202-d2fc2f26ae54",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 1,
+          "bytes": 9250
+        },
+        "download_result": {
+          "job_id": "aa75113e-0883-4ac8-b202-d2fc2f26ae54",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 1,
+          "size": 9250,
+          "sha256": "1dcbfc787c02569f0983ca1e6e978afd93fb3f09aa8b02f886ee5c256c22dfb9"
+        },
+        "request_options": {
+          "timeout_seconds": 1800
+        }
+      }
+    }
+  ]
+}
