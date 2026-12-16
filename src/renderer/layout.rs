@@ -3243,11 +3243,12 @@ impl NumberingState {
             self.current.starts[level] = start.max(1);
             self.current.counters[level] = 0;
         }
-        // 하위 항목은 각 상위 수준의 첫 항목에 속한다. 건너뛴 수준도
-        // 형식 확장에서 쓰는 시작 순번을 보존해야 그 수준으로 돌아올 때
-        // 다음 번호가 이어진다 (#8483). 명시적 시작값은 따로 적용한다.
-        for parent in &mut self.current.counters[..level] {
-            *parent = (*parent).max(1);
+        // 실제 상위 항목에서 더 깊은 수준으로 내려갈 때만 그 사이의
+        // 생략된 수준을 첫 항목으로 센다 (#8483). 목록이 하위 수준부터
+        // 시작했다면 나중에 처음 등장하는 상위 항목은 여전히 첫 번호다.
+        let parents = &mut self.current.counters[..level];
+        if let Some(parent) = parents.iter().rposition(|&count| count != 0) {
+            parents[parent + 1..].fill(1);
         }
         self.current.counters[level] += 1;
         self.current.counters[level + 1..].fill(0);

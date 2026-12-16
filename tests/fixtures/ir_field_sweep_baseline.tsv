@@ -266,6 +266,11 @@ hwp5rb	issue6924/148751598-briefing.hwp	sections[].paragraphs[].controls[].cells
 hwp5rb	issue6924/148751598-briefing.hwp	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[].raw_picture_extra.len	1
 hwp5rb	issue7840/1150200_youth_vision2030_application.hwp	sections[].paragraphs[].controls[].section_def.raw_ctrl_extra.len	1
 hwp5rb	issue7840/1150200_youth_vision2030_application.hwp	sections[].section_def.raw_ctrl_extra.len	1
+hwp5rb	issue8483/report.hwp	sections[].paragraphs[].controls[].img_dim[]	70
+hwp5rb	issue8483/report.hwp	sections[].paragraphs[].controls[].raw_picture_extra.len	35
+hwp5rb	issue8483/report.hwp	sections[].paragraphs[].controls[].section_def.raw_ctrl_extra.len	5
+hwp5rb	issue8483/report.hwp	sections[].paragraphs[].controls[][].drawing.text_box.raw_list_header_extra.len	10
+hwp5rb	issue8483/report.hwp	sections[].section_def.raw_ctrl_extra.len	5
 hwp5rb	issue8495/council-badge-para-float-sibling-origin.hwp	sections[].paragraphs[].controls[].img_dim[]	4
 hwp5rb	issue8495/council-badge-para-float-sibling-origin.hwp	sections[].paragraphs[].controls[].raw_picture_extra.len	2
 hwp5rb	issue8495/council-badge-para-float-sibling-origin.hwp	sections[].paragraphs[].controls[].section_def.raw_ctrl_extra.len	1
