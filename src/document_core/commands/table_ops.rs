@@ -1506,13 +1506,14 @@ impl DocumentCore {
         let top_u32 = |key: &str| -> Option<u32> {
             obj.and_then(|m| m.get(key))
                 .and_then(|v| v.as_u64())
-                .map(|v| v as u32)
+                .and_then(|v| u32::try_from(v).ok())
         };
-        let top_u8 = |key: &str| -> Option<u8> { top_u32(key).map(|v| v as u8) };
+        // 담지 못하는 값은 잘라 담지 않고 원래 값을 지킨다(`helpers::json_i16` 등과 같다).
+        let top_u8 = |key: &str| -> Option<u8> { top_u32(key).and_then(|v| u8::try_from(v).ok()) };
         let top_i16 = |key: &str| -> Option<i16> {
             obj.and_then(|m| m.get(key))
                 .and_then(|v| v.as_i64())
-                .map(|v| v as i16)
+                .and_then(|v| i16::try_from(v).ok())
         };
         let top_bool =
             |key: &str| -> Option<bool> { obj.and_then(|m| m.get(key)).and_then(|v| v.as_bool()) };
@@ -1675,15 +1676,17 @@ impl DocumentCore {
             let direct_border_fill_id = if has_border_fill_change {
                 None
             } else {
-                top_u32("borderFillId").map(|v| v as u16).and_then(|bf_id| {
-                    table.cells.get(cell_idx).and_then(|cell| {
-                        if Self::cell_is_covered_by_zone_border_fill(table, cell, bf_id) {
-                            None
-                        } else {
-                            Some(bf_id)
-                        }
+                top_u32("borderFillId")
+                    .and_then(|v| u16::try_from(v).ok())
+                    .and_then(|bf_id| {
+                        table.cells.get(cell_idx).and_then(|cell| {
+                            if Self::cell_is_covered_by_zone_border_fill(table, cell, bf_id) {
+                                None
+                            } else {
+                                Some(bf_id)
+                            }
+                        })
                     })
-                })
             };
             let cell = table.cells.get_mut(cell_idx).ok_or_else(|| {
                 HwpError::RenderError(format!("셀 인덱스 {} 범위 초과", cell_idx))
@@ -2040,7 +2043,7 @@ impl DocumentCore {
         let incoming_bf_id = obj
             .get("borderFillId")
             .and_then(|v| v.as_u64())
-            .map(|v| v as u16)
+            .and_then(|v| u16::try_from(v).ok())
             .unwrap_or(0);
         if incoming_bf_id == 0 {
             return json.to_string();
@@ -3469,16 +3472,7 @@ impl DocumentCore {
 
     /// JSON 객체 내 정수 키 값을 파싱하는 헬퍼.
     pub(crate) fn parse_json_i32(json: &str, key: &str) -> Option<i32> {
-        let pattern = format!("\"{}\":", key);
-        let start = json.find(&pattern)? + pattern.len();
-        let rest = json[start..].trim_start();
-        let end = rest
-            .find(|c: char| !c.is_ascii_digit() && c != '-')
-            .unwrap_or(rest.len());
-        if end == 0 {
-            return None;
-        }
-        rest[..end].parse().ok()
+        super::super::helpers::json_i32(json, key)
     }
 
     /// 표 위치 오프셋을 이동한다 (네이티브).
