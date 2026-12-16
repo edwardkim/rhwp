@@ -147,6 +147,58 @@ impl SearchIndex {
 }
 
 impl NativeDocumentSession {
+    /// Carry a complete index across a plain, non-structural replacement.
+    /// There is nothing else to reuse for a single indexed paragraph.
+    pub(super) fn take_search_for_replacement(
+        &mut self,
+        start: &NativeTextPosition,
+        end: &NativeTextPosition,
+    ) -> Option<SearchIndex> {
+        let index = self.search_index.get_mut().as_ref()?;
+        if index.truncated
+            || index.paragraphs.len() < 2
+            || start.section != end.section
+            || start.paragraph != end.paragraph
+            || start.cell_path != end.cell_path
+        {
+            return None;
+        }
+        let paragraph = self.core.native_editable_text_paragraph(start).ok()?;
+        if !paragraph.controls.is_empty() {
+            return None;
+        }
+        self.search_index.get_mut().take()
+    }
+
+    pub(super) fn refresh_search_paragraph(
+        &mut self,
+        mut index: SearchIndex,
+        start: &NativeTextPosition,
+    ) {
+        if index.revision.checked_add(1) != Some(self.revision()) {
+            return;
+        }
+        let Ok(paragraph) = self.core.native_editable_text_paragraph(start) else {
+            return;
+        };
+        if !paragraph.controls.is_empty() {
+            return;
+        }
+        let mut key = start.clone();
+        key.scalar_offset = 0;
+        let bytes: usize = index.paragraphs.iter().map(|(_, text)| text.len()).sum();
+        let Some((_, cached)) = index.paragraphs.iter_mut().find(|(pos, _)| *pos == key) else {
+            // The range may exclude this leaf or it may have been empty.
+            return;
+        };
+        if paragraph.text.len() > MAX_SEARCH_TEXT_BYTES - (bytes - cached.len()) {
+            return;
+        }
+        *cached = paragraph.text.clone();
+        index.revision = self.revision();
+        *self.search_index.get_mut() = Some(index);
+    }
+
     /// Successful structural search walks since this session was opened.
     pub fn search_index_builds(&self) -> u64 {
         self.search_index_builds.get()

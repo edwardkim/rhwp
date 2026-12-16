@@ -299,7 +299,10 @@ impl NativeEditor {
             self.selection = selection_after;
             return Ok(self.outcome(false, false));
         }
-        if joins_cell_paragraphs {
+        // A committed mutation clears all search data. Only the single-leaf
+        // text operation can prove that other structural addresses survived.
+        let cached = self.session.take_search_for_replacement(start, end);
+        let outcome = if joins_cell_paragraphs {
             self.edit_explicit_ranges_transaction(expected_revision, |core| {
                 Self::apply_replacement(core, selection, text)?;
                 Ok(selection_after)
@@ -310,7 +313,11 @@ impl NativeEditor {
                 let page = Self::apply_replacement(core, selection, text)?;
                 Ok((selection_after, page))
             })
+        }?;
+        if let Some(index) = cached {
+            self.session.refresh_search_paragraph(index, start);
         }
+        Ok(outcome)
     }
 
     pub(super) fn check_edit_ready(&self, expected_revision: u64) -> Result<(), NativeHostError> {
