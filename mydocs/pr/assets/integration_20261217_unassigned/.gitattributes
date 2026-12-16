@@ -1,0 +1,2 @@
+# Preserve the submitted TSV bytes and whether the producer used CRLF.
+**/original.tsv -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
