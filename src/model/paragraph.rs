@@ -221,6 +221,9 @@ pub struct Paragraph {
     /// 행의 저장 프레임일 수 있지만, 편집이 지은 줄은 그런 프레임이 아니다. 직렬화하지 않는다.
     #[serde(skip_serializing)]
     pub cell_lines_edited: bool,
+    /// 새 표의 칸에서 시작한 문단. 원본에 줄 정보가 없던 문단과 구별한다.
+    #[serde(skip_serializing)]
+    pub created_table_cell: bool,
     /// [#7436] 번호·개요·글머리표 문단의 해소된 머리 문자열과 속성.
     ///
     /// 쪽 나누기 전에 문서 순서로 계산한다
@@ -3040,6 +3043,7 @@ impl Paragraph {
             // 갈라진 문단은 앞 문단의 새 저장 줄에 이어 계산된다.
             stored_flow_shifted: false,
             cell_lines_edited: false,
+            created_table_cell: self.created_table_cell,
             layout_cell_grid: None,
             // 새로 계산된 줄은 `char_offsets` 와 같은 HWP5 축에서 나오므로 보정이 없다 (#5961).
             hwpx_axis_shift: 0,
