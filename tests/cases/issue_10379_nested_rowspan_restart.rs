@@ -2,6 +2,7 @@
 use rhwp::model::control::Control;
 use rhwp::model::paragraph::Paragraph;
 use rhwp::model::table::Table;
+use rhwp::renderer::render_tree::{RenderNode, RenderNodeType};
 use rhwp::wasm_api::HwpDocument;
 
 const INPUT: &[u8] = include_bytes!("../../samples/issue-10379/nested-rowspan-restart.hwp");
@@ -16,6 +17,51 @@ fn nested_rowspan_preserves_sibling_paragraph_restart() {
             "Grey Gold Silver Orange End Y End Z"
         ]
     );
+}
+
+fn first_table(node: &RenderNode) -> Option<&RenderNode> {
+    if matches!(node.node_type, RenderNodeType::Table(_)) {
+        return Some(node);
+    }
+    node.children.iter().find_map(first_table)
+}
+
+#[test]
+fn opening_fragment_uses_the_parent_band_for_both_cells() {
+    let doc = HwpDocument::new(INPUT).unwrap();
+    let tree = doc.build_page_render_tree(0).unwrap();
+    let parent = first_table(&tree.root).unwrap();
+    let host = parent
+        .children
+        .iter()
+        .find(|n| matches!(n.node_type, RenderNodeType::TableCell(_)))
+        .unwrap();
+    let child = first_table(host).unwrap();
+    // 한글 2024 인쇄본: 첫 조각의 안쪽 표는 바깥 칸 하단의 한쪽 여백에서 닫힌다.
+    // 이 예제는 아래 안여백과 바깥여백이 모두 0이며 쪽 조각 inset은 100 HWPUNIT이다.
+    let end = host.bbox.y + host.bbox.height - 100.0 * 96.0 / 7200.0;
+    let cells: Vec<_> = child
+        .children
+        .iter()
+        .filter(|n| matches!(&n.node_type, RenderNodeType::TableCell(c) if c.row == 3))
+        .collect();
+    assert_eq!(cells.len(), 2);
+    for cell in cells {
+        let bottom = cell.bbox.y + cell.bbox.height;
+        assert!((bottom - end).abs() < 0.5, "cell={bottom}, frame={end}");
+        let lines: Vec<_> = cell
+            .children
+            .iter()
+            .filter(|n| matches!(n.node_type, RenderNodeType::TextLine(_)))
+            .collect();
+        let top_space = lines.first().unwrap().bbox.y - cell.bbox.y;
+        let last = &lines.last().unwrap().bbox;
+        let bottom_space = bottom - last.y - last.height;
+        assert!(
+            (top_space - bottom_space).abs() < 0.5,
+            "top={top_space}, bottom={bottom_space}"
+        );
+    }
 }
 
 fn table_in(paragraphs: &mut [Paragraph]) -> &mut Table {
@@ -62,6 +108,31 @@ fn declared_frame_ends_before_span_start() {
     let pages = page_text(&bytes);
     assert_eq!(pages[0], "A1 Slot 1 A2 Slot 2 A3 Slot 3");
     assert!(pages[1].starts_with("Group Red"), "{pages:?}");
+}
+
+#[test]
+fn later_paragraph_restart_does_not_authorize_an_earlier_line_cut() {
+    let mut doc = rhwp::parser::parse_document(INPUT).unwrap();
+    let section = &mut doc.sections[0];
+    section.raw_stream = None;
+    let outer = table_in(&mut section.paragraphs);
+    let inner = table_in(&mut outer.cells[0].paragraphs);
+    // 뒤쪽 Grey 문단의 재시작은 그대로 두고 Blue 문단 중간에도 재시작을 넣는다.
+    let para = &mut inner.cell_at_mut(3, 1).unwrap().paragraphs[1];
+    let mut second = para.line_segs[0].clone();
+    second.text_start = 2;
+    second.vertical_pos = 0;
+    para.line_segs.push(second);
+    let bytes = rhwp::serializer::serialize_document(&doc).unwrap();
+    let mut stored = rhwp::parser::parse_document(&bytes).unwrap();
+    let outer = table_in(&mut stored.sections[0].paragraphs);
+    let inner = table_in(&mut outer.cells[0].paragraphs);
+    assert_eq!(
+        inner.cell_at(3, 1).unwrap().paragraphs[1].line_segs.len(),
+        2
+    );
+    let pages = page_text(&bytes);
+    assert_eq!(pages[0], "A1 Slot 1 A2 Slot 2 A3 Slot 3");
 }
 
 fn page_text(bytes: &[u8]) -> Vec<String> {

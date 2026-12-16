@@ -19291,16 +19291,15 @@ content_cell_y + pad_top + match cell.vertical_align {
                                 self.stored_joint_zero_origin_boundary(cell, nt).is_some()
                             });
                             // 재시작 컷 후보와 원본의 물리 쪽 프레임 인증을 구분한다.
-                            let row_has_plain_restart_cut = self
-                                .stored_plain_restart_cut(
-                                    nt,
-                                    ri,
-                                    &[],
-                                    styles,
-                                    StoredPlainRestartCut::ContentFit,
-                                    None,
-                                )
-                                .is_some();
+                            let plain_restart_cut = self.stored_plain_restart_cut(
+                                nt,
+                                ri,
+                                &[],
+                                styles,
+                                StoredPlainRestartCut::ContentFit,
+                                None,
+                            );
+                            let row_has_plain_restart_cut = plain_restart_cut.is_some();
                             let parent_keeps_child_source_frame =
                                 !reflow_child_frames
                                     && !crate::renderer::typeset::is_reparsed_single_column_cell_split_row(
@@ -19335,14 +19334,17 @@ content_cell_y + pad_top + match cell.vertical_align {
                                     && stored_object_frame_row != Some(ri)
                                     && row_has_plain_source_boundary
                                     && !self.profile.get().session_edited()
-                                    && driver.is_some_and(|index| {
-                                        let cell = row_cells[index];
-                                        cell.paragraphs.windows(2).any(|pair| {
-                                            self.stored_plain_paragraph_restart(
-                                                cell, nt, &pair[0], &pair[1],
-                                            )
-                                        })
-                                    })
+                                    // 뒤 문단의 재시작으로 앞 문단 내부의 컷을 열지 않는다.
+                                    && driver.zip(plain_restart_cut.as_ref()).is_some_and(
+                                        |(index, cut)| {
+                                            let units = &row_units[index];
+                                            let end = cut[index];
+                                            end > 0 && units.get(end).is_some_and(|next| {
+                                                next.vis_start == 0
+                                                    && next.para_idx > units[end - 1].para_idx
+                                            })
+                                        },
+                                    )
                             } else {
                                 !prior_span || row_has_stored_in_paragraph_cut
                             };
