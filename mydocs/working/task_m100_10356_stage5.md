@@ -35,3 +35,17 @@ portable 출력으로 전환할 때는 글꼴 폭과 줄 위치가 다를 수 �
 #7473에서 제공하는 cdylib 전용 빌드는 선택 사항이다. 이번 측정은 기본 빌드에서
 전송량과 화면을 비교했다. 새 SIMD·최적화 수준·LTO 조합의 효과는 미측정이며
 배포 설정과 워크플로는 변경하지 않았다.
+
+## 큰 그림이 있는 공개 문서
+
+기준판 `6562ddba4ab7`의 새 WASM에서 공개 HWPX 5개의 모든 쪽에 대해
+원본 그림 포함·생략 JSON의 길이를 비교했다. `samples/issue9279/forest-press-release-tac-table-shape-tail.hwpx`
+3쪽은 24,685,007자와 69,223자였다. 이 문서를 가공하지 않고 같은 화면 대조에
+추가했다. 같은 쪽을 두 번 요청해도 한 번만 전송되는지, 이미지 키로 원본을
+조회한 새 렌더러에서 인라인 경로와 같은 RGBA를 얻는지 검사한다. 좌표 조회는
+두 번씩 호출하고 실제 WASM 호출 횟수를 센다. 제출 커밋의 수치는 PR에 기록한다.
+
+```sh
+cd rhwp-studio
+RHWP_DISABLE_EXTERNAL_WEBFONTS=1 node e2e/run-with-vite.mjs -- node e2e/screen-tree-issue10356.test.mjs --mode=headless --large-image
+```

@@ -1,4 +1,8 @@
 // Run with node e2e/run-with-vite.mjs -- node e2e/screen-tree-issue10356.test.mjs --mode=headless
+// --large-image also exercises a page whose inline JSON exceeds the screen cache budget.
+// 관계형. 전송 횟수와 두 경로의 RGBA를 비교한다. 인쇄 일치율은 이 검사의 대상이 아니다.
+// 근거 mydocs/working/task_m100_10356_stage5.md. 주석 갱신 2026-12-16T10:51:00+09:00.
+// 직전 파일 커밋 2026-12-16T04:43:40+09:00 (`7bfd7048ec9`).
 import assert from 'node:assert/strict';
 import { closeBrowser, createPage, launchBrowser } from './helpers.mjs';
 import { observeWasmArtifact } from './wasm-artifact-check.mjs';
@@ -8,14 +12,17 @@ try {
   const page = await createPage(browser);
   await page.goto(new URL('/favicon.ico', process.env.VITE_URL).href);
   const observer = await observeWasmArtifact(page);
-  const result = await page.evaluate(async () => {
+  const sample = process.argv.includes('--large-image')
+    ? { path: 'issue9279/forest-press-release-tac-table-shape-tail.hwpx', index: 2 }
+    : { path: 'tac-img-02.hwpx', index: 0 };
+  const result = await page.evaluate(async ({ path, index }) => {
     const { WasmBridge } = await import('/src/core/wasm-bridge.ts');
     const { CanvasKitLayerRenderer } = await import('/src/view/canvaskit-renderer.ts');
     const bridge = new WasmBridge();
     await bridge.initialize();
-    const response = await fetch('/samples/tac-img-02.hwpx');
-    if (!response.ok) throw new Error('tac-img-02.hwpx unavailable');
-    bridge.loadDocument(new Uint8Array(await response.arrayBuffer()), 'tac-img-02.hwpx');
+    const response = await fetch('/samples/' + path);
+    if (!response.ok) throw new Error(path + ' unavailable');
+    bridge.loadDocument(new Uint8Array(await response.arrayBuffer()), path.split('/').pop());
     const doc = bridge.doc;
     const lengths = [];
     const exportPage = doc.getPageLayerTreeWithProfile.bind(doc);
@@ -24,8 +31,8 @@ try {
       lengths.push(json.length);
       return json;
     };
-    const inline = bridge.getPageLayerTreeObject(0);
-    const read = () => bridge.getPageLayerTreeObject(0, 'screen', { forScreenReplay: true });
+    const inline = bridge.getPageLayerTreeObject(index);
+    const read = () => bridge.getPageLayerTreeObject(index, 'screen', { forScreenReplay: true });
     const keyed = read();
     const reused = keyed === read();
     const queries = { hitTest: 0, getPageControlLayout: 0 };
@@ -37,8 +44,8 @@ try {
       };
     }
     for (let i = 0; i < 2; i++) {
-      bridge.hitTest(0, 300, 950);
-      bridge.getPageControlLayout(0);
+      bridge.hitTest(index, 300, 950);
+      bridge.getPageControlLayout(index);
     }
     const captures = [];
     for (const tree of [inline, keyed]) {
@@ -54,7 +61,7 @@ try {
         dest.width = Math.ceil(tree.pageWidth);
         dest.height = Math.ceil(tree.pageHeight);
         await renderer.preparePageResources(tree, resolve, bridge.documentGeneration);
-        const output = renderer.renderPage(tree, dest, 1, bridge.getPageInfo(0),
+        const output = renderer.renderPage(tree, dest, 1, bridge.getPageInfo(index),
           key => bridge.getSourceFontBytes(key), bridge.documentGeneration, resolve, undefined, true);
         const diag = renderer.diagnostics();
         if (!diag.lastRenderCompleted || diag.lastUnexpectedUnsupportedOps.length) {
@@ -71,9 +78,9 @@ try {
       } finally { renderer.dispose(); }
     }
     return { lengths, reused, queries, captures, modes: [inline.imageBytes, keyed.imageBytes] };
-  });
+  }, sample);
   await observer.finish();
-  console.log(JSON.stringify(result));
+  console.log(JSON.stringify({ sample, ...result }));
   assert.deepEqual(result.modes, ['inline', 'byKey']);
   assert.deepEqual(result.queries, { hitTest: 1, getPageControlLayout: 1 });
   assert.equal(result.lengths.length, 2);
