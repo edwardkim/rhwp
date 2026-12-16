@@ -1675,6 +1675,24 @@ pub(crate) fn stored_pushed_anchor_line_offset_hu(
     i32::try_from(previous_end - i64::from(para.line_segs[0].vertical_pos)).ok()
 }
 
+/// 그림 위·아래 캡션은 그림과 함께 세로 공간을 차지한다. 좌우 캡션은 제외한다.
+fn picture_vertical_caption_hu(picture: &crate::model::image::Picture, dpi: f64) -> i64 {
+    use crate::model::shape::CaptionDirection;
+    let Some(caption) = picture.caption.as_ref() else {
+        return 0;
+    };
+    if caption.spacing < 0
+        || !matches!(
+            caption.direction,
+            CaptionDirection::Top | CaptionDirection::Bottom
+        )
+    {
+        return 0;
+    }
+    let height = crate::renderer::composer::caption_height_px(&picture.caption, dpi);
+    (height * 7200.0 / dpi).round() as i64 + i64::from(caption.spacing)
+}
+
 /// [#9396] 문단 마지막 줄에 앵커된 자리차지 개체가 **다음 문단**을 자기 아래로 민 저장
 /// 사다리의 개체 원점(문단 첫 줄 기준 HWPUNIT).
 ///
@@ -1684,14 +1702,14 @@ pub(crate) fn stored_pushed_anchor_line_offset_hu(
 /// (vpos 18000)의 유일한 글자다. 다음 문단 vpos 30061 = 18000 + 오프셋 2161 + 그림 9900.
 /// 한/글 2020 Print 는 그림을 이 문단 글 뒤, 다음 문단 위에 그린다.
 ///
-/// 저장 간격이 개체 상자(오프셋 + 바깥 여백 + 높이)와 **정확히** 같을 때만 받아들인다.
+/// 저장 간격이 개체 상자(오프셋 + 바깥 여백 + 높이 + 위아래 캡션)와 **정확히** 같을 때만 받아들인다.
 /// 다음 문단이 사다리를 되감거나(쪽 리셋) 저장 줄이 아니면 증거가 없어 `None` 이다.
 /// #6146 156583583 문단 24(줄 끝 = 다음 문단 3236, 로고 3736)는 이 형상이 아니다.
 pub(crate) fn stored_band_after_last_anchor_line_offset_hu(
     para: &Paragraph,
     next: Option<&Paragraph>,
     common: &crate::model::shape::CommonObjAttr,
-    outer_margin_hu: i64,
+    dpi: f64,
     control_index: usize,
 ) -> Option<i32> {
     use crate::model::paragraph::LineSeg;
@@ -1721,7 +1739,13 @@ pub(crate) fn stored_band_after_last_anchor_line_offset_hu(
         return None;
     }
     let anchor = para.line_segs.get(line)?;
-    let frame = v_off + outer_margin_hu + i64::from(common.height);
+    // #8483: 마지막 줄에서 다음 문단까지의 저장 간격에는 캡션과 그림 사이 간격도 들어간다.
+    let caption_hu = match para.controls.get(control_index)? {
+        Control::Picture(picture) => picture_vertical_caption_hu(picture, dpi),
+        _ => 0,
+    };
+    let outer_margin_hu = i64::from(common.margin.top) + i64::from(common.margin.bottom);
+    let frame = v_off + outer_margin_hu + i64::from(common.height) + caption_hu;
     if frame <= 0 || i64::from(next_first.vertical_pos) - i64::from(anchor.vertical_pos) != frame {
         return None;
     }

@@ -303,8 +303,7 @@ impl LayoutEngine {
                                         para,
                                         paragraphs.get(para_index + 1),
                                         &pic.common,
-                                        i64::from(pic.common.margin.top)
-                                            + i64::from(pic.common.margin.bottom),
+                                        self.dpi,
                                         control_index,
                                     )
                                     .map(|hu| hwpunit_to_px(hu, self.dpi))
@@ -314,24 +313,9 @@ impl LayoutEngine {
                                     // 오프셋을 잰다. 그림 상자는 위·아래 캡션까지 포함한다
                                     // (07612 52쪽 문단 242: 줄2 끝 31853 + 1200 + 960 = 34013,
                                     // 줄3 vpos 56334, 차이 22321 = 그림 18919 + 캡션 3402).
-                                    let caption_hu = pic
-                                        .caption
-                                        .as_ref()
-                                        .filter(|caption| {
-                                            matches!(
-                                                caption.direction,
-                                                crate::model::shape::CaptionDirection::Top
-                                                    | crate::model::shape::CaptionDirection::Bottom
-                                            ) && caption.spacing >= 0
-                                        })
-                                        .map_or(0, |caption| {
-                                            let height = crate::renderer::composer::caption_height_px(
-                                                &pic.caption,
-                                                self.dpi,
-                                            );
-                                            (height * 7200.0 / self.dpi).round() as i64
-                                                + i64::from(caption.spacing)
-                                        });
+                                    let caption_hu = crate::renderer::layout::picture_vertical_caption_hu(
+                                        pic, self.dpi,
+                                    );
                                     crate::renderer::layout::stored_pushed_anchor_line_offset_hu(
                                         para,
                                         &pic.common,
