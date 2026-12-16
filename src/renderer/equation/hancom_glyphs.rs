@@ -256,6 +256,32 @@ pub(crate) fn accented_variable_outline(
     )
 }
 
+// 관계형. 합성 글리프 공급 여부, 굵기와 장식 종류에 따른 윤곽 선택을 검사한다.
+// 2026-12-16T11:21:13+09:00. 직전 e4980b42eef3 (2026-12-16T11:13:46+09:00).
+#[cfg(all(test, feature = "native-skia"))]
+#[test]
+fn accented_outline_requires_missing_intrinsic_glyph() {
+    use super::layout::{EqLayout, LayoutKind};
+    use super::symbols::DecoKind;
+    let equation = crate::model::control::Equation {
+        font_size: 9600,
+        font_name: FONT_FAMILY.into(),
+        version_info: "Equation Version 60".into(),
+        ..Default::default()
+    };
+    let layout = EqLayout::for_equation(&equation, 96.0);
+    let marked = layout.layout(&super::parser::parse("check x"));
+    let LayoutKind::Decoration { kind, body, .. } = &marked.kind else {
+        panic!("expected check decoration")
+    };
+    let missing = |_: &str, _: char| false;
+    let present = |family: &str, ch: char| family == FONT_FAMILY && ch == '\u{e0fc}';
+    assert!(accented_variable_outline(*kind, body, false, &missing).is_some());
+    assert!(accented_variable_outline(*kind, body, false, &present).is_none());
+    assert!(accented_variable_outline(*kind, body, true, &missing).is_none());
+    assert!(accented_variable_outline(DecoKind::Bar, body, false, &missing).is_none());
+}
+
 /// 낱 글리프 상자(`LayoutKind::FontGlyph`)의 원 face 글자를 대신 그릴 문자.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct SourceGlyphFallback {
