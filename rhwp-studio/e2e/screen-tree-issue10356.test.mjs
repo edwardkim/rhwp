@@ -1,8 +1,8 @@
 // Run with node e2e/run-with-vite.mjs -- node e2e/screen-tree-issue10356.test.mjs --mode=headless
 // --large-image also exercises a page whose inline JSON exceeds the screen cache budget.
 // 관계형. 전송 횟수와 두 경로의 RGBA를 비교한다. 인쇄 일치율은 이 검사의 대상이 아니다.
-// 근거 mydocs/working/task_m100_10356_stage5.md. 주석 갱신 2026-12-16T10:51:00+09:00.
-// 직전 파일 커밋 2026-12-16T04:43:40+09:00 (`7bfd7048ec9`).
+// 근거 mydocs/working/task_m100_10356_stage5.md. 주석 갱신 2026-12-16T11:01:14+09:00.
+// 직전 파일 커밋 2026-12-16T10:51:45+09:00 (`6e50eee8eaa`).
 import assert from 'node:assert/strict';
 import { closeBrowser, createPage, launchBrowser } from './helpers.mjs';
 import { observeWasmArtifact } from './wasm-artifact-check.mjs';
@@ -53,9 +53,13 @@ try {
       const renderer = await CanvasKitLayerRenderer.create('default', 'software');
       try {
         const keys = new Set();
+        let reads = 0, imageBytes = 0;
         const resolve = key => {
           keys.add(key);
-          return bridge.getSourceImageBytes(key);
+          reads++;
+          const data = bridge.getSourceImageBytes(key);
+          imageBytes += data?.byteLength ?? 0;
+          return data;
         };
         const dest = document.createElement('canvas');
         dest.width = Math.ceil(tree.pageWidth);
@@ -74,7 +78,11 @@ try {
         ctx.drawImage(output, 0, 0);
         const rgba = ctx.getImageData(0, 0, copy.width, copy.height).data;
         const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', rgba));
-        captures.push({ keys: keys.size, hash: Array.from(digest, b => b.toString(16).padStart(2, '0')).join('') });
+        captures.push({
+          keys: keys.size, reads, imageBytes, evictions: diag.imageCacheEvictions,
+          failures: diag.imageFailures.length,
+          hash: Array.from(digest, b => b.toString(16).padStart(2, '0')).join(''),
+        });
       } finally { renderer.dispose(); }
     }
     return { lengths, reused, queries, captures, modes: [inline.imageBytes, keyed.imageBytes] };
@@ -87,5 +95,7 @@ try {
   assert.ok(result.lengths[1] < result.lengths[0]);
   assert.ok(result.reused);
   assert.ok(result.captures[1].keys > 0);
+  assert.ok(result.captures[1].imageBytes > 0);
+  for (const capture of result.captures) assert.equal(capture.failures, 0);
   assert.equal(result.captures[1].hash, result.captures[0].hash);
 } finally { await closeBrowser(browser); }
