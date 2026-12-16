@@ -23703,7 +23703,13 @@ content_cell_y + pad_top + match cell.vertical_align {
                     && crate::renderer::para_has_no_stored_line_segs(p)
             });
         // 일반 자식 줄의 전진은 부모가 선택한 컷에 이미 포함되어 있다.
-        if nested && !closes_before_blank {
+        if nested
+            && !closes_before_blank
+            && !(table.row_count > 1
+                && next.para_idx == closing.para_idx
+                && next.vis_start == closing.vis_end
+                && next.vis_start < next.vis_end)
+        {
             return 0.0;
         }
         if closing.empty_spacer {

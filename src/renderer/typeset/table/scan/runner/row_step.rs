@@ -131,8 +131,16 @@ impl TypesetEngine {
             crate::model::shape::TextWrap::TopAndBottom
         ) && (layout_engine.row_has_plain_line_units(table, r, styles)
             || crate::renderer::typeset::is_reparsed_single_column_cell_split_row(table, r));
+        // 재조판한 단일 칸에서 자식 행을 나누면 외부 표가 여는
+        // 비끝 조각의 하단 안에서 자식의 마지막 글줄까지 수용해야 한다.
+        let nested_frame = crate::renderer::float_placement::native_single_cell_rowbreak_page_fragment(
+                self.profile.get().hwp5_stored_pagination_layout(), table)
+            && layout_engine.row_uses_reflow_physical_frame(table, r)
+            && table.cells.iter().any(|cell| cell.paragraphs.iter().any(|p|
+                p.controls.iter().any(|c| matches!(c, Control::Table(child) if !child.common.treat_as_char && child.row_count > 1 && child.layout_page_break() == crate::model::table::TablePageBreak::RowBreak))));
         let avail_for_rows = v.plain_row_available_height(
-            owns_plain_row_frame || (ordinary_row_can_split && continued_text_band),
+            owns_plain_row_frame
+                || (ordinary_row_can_split && (continued_text_band || nested_frame)),
             plain_body_band,
         );
         if avail_for_rows < v.avail_for_rows && std::env::var("RHWP_DIAG_SCAN").is_ok() {

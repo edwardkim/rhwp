@@ -33,7 +33,16 @@ impl LayoutEngine {
                 crate::model::shape::TextWrap::TopAndBottom
             )
             || Self::stored_empty_restart_owns_advance(cell, unit)
-            || !self.row_has_plain_reflow_line_units(table, usize::from(cell.row), styles)
+            || !(self.row_has_plain_reflow_line_units(table, usize::from(cell.row), styles)
+                || (unit.para_idx > 0
+                    && cell.paragraphs.get(unit.para_idx - 1).is_some_and(|p| {
+                        p.text.is_empty()
+                            && p.controls.is_empty()
+                            && crate::renderer::para_has_no_stored_line_segs(p)
+                    })
+                    && crate::renderer::para_has_no_stored_line_segs(
+                        &cell.paragraphs[unit.para_idx],
+                    )))
         {
             return 0.0;
         }
