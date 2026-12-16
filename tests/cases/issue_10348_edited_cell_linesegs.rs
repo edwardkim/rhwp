@@ -48,10 +48,18 @@ fn check_cells(inline: bool) {
     }
     let bytes = doc.export_hwpx().unwrap();
     let reopened = HwpDocument::new(&bytes).unwrap();
-    let report: serde_json::Value =
-        serde_json::from_str(&reopened.get_validation_warnings()).unwrap();
+    check_saved_table(&reopened, doc.page_count());
+
+    let saved_again = reopened.export_hwpx().unwrap();
+    let twice = HwpDocument::new(&saved_again).unwrap();
+    check_saved_table(&twice, doc.page_count());
+}
+
+fn check_saved_table(doc: &HwpDocument, page_count: u32) {
+    let report: serde_json::Value = serde_json::from_str(&doc.get_validation_warnings()).unwrap();
     assert_eq!(report["count"], 0, "{report}");
-    let (_, _, table) = first_table(&reopened);
+    assert_eq!(doc.document().sections[0].paragraphs[0].text, "본문 문단");
+    let (_, _, table) = first_table(doc);
     assert_eq!(table.cells.len(), 4);
     for (i, cell) in table.cells.iter().enumerate() {
         let p = &cell.paragraphs[0];
@@ -61,5 +69,5 @@ fn check_cells(inline: bool) {
         assert!(line.line_height > 0 && line.segment_width > 0);
         assert_eq!(line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY, 0);
     }
-    assert_eq!(reopened.page_count(), doc.page_count());
+    assert_eq!(doc.page_count(), page_count);
 }
