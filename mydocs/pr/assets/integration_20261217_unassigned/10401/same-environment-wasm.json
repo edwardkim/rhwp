@@ -1,0 +1,43 @@
+{
+  "originalSource": "f032edc6f5fae46cd3747cbbd40e5a2781c852fe",
+  "candidateSource": "a7c5e280b5ee2b39eddd06d05e5f277b3446a270",
+  "auxiliaryCliSource": "a7c5e280b5ee2b39eddd06d05e5f277b3446a270",
+  "items": [
+    {
+      "key": "road-46551",
+      "status": 0,
+      "pages": 30,
+      "candidatePages": 30,
+      "pagesBelowMatchedSource": [],
+      "pagesMissing": [],
+      "pagesMissingFromSource": [],
+      "pagesOfEqualPng": 28,
+      "originalMinimum": "99.79",
+      "candidateMinimum": "99.82"
+    },
+    {
+      "key": "suseong-full",
+      "status": 1,
+      "pages": 78,
+      "candidatePages": 78,
+      "pagesBelowMatchedSource": [],
+      "pagesMissing": [],
+      "pagesMissingFromSource": [],
+      "pagesOfEqualPng": 78,
+      "originalMinimum": "45.79",
+      "candidateMinimum": "45.79"
+    },
+    {
+      "key": "covid19-0307",
+      "status": 0,
+      "pages": 25,
+      "candidatePages": 25,
+      "pagesBelowMatchedSource": [],
+      "pagesMissing": [],
+      "pagesMissingFromSource": [],
+      "pagesOfEqualPng": 25,
+      "originalMinimum": "92.59",
+      "candidateMinimum": "92.59"
+    }
+  ]
+}
