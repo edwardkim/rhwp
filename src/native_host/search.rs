@@ -17,6 +17,9 @@ use crate::DocumentCore;
 
 pub const MAX_SEARCH_QUERY_BYTES: usize = 256;
 pub const MAX_SEARCH_MATCHES: usize = 128;
+/// Replace-all returns a count, not the matching ranges. Larger requests
+/// still reserve both endpoints and must fit a single batched edit.
+pub const MAX_REPLACE_ALL_MATCHES: usize = 1024;
 pub const MAX_SEARCH_TEXT_BYTES: usize = 256 * 1024;
 pub const MAX_REPLACE_ALL_INSERTED_BYTES: usize = 256 * 1024;
 
@@ -32,15 +35,23 @@ pub struct NativeSearchRequest {
 
 impl NativeSearchRequest {
     pub(super) fn validate(&self) -> Result<(), NativeHostError> {
+        self.validate_limit(MAX_SEARCH_MATCHES)
+    }
+
+    pub(super) fn validate_for_replace(&self) -> Result<(), NativeHostError> {
+        self.validate_limit(MAX_REPLACE_ALL_MATCHES)
+    }
+
+    fn validate_limit(&self, limit: usize) -> Result<(), NativeHostError> {
         if self.query.is_empty() || self.query.len() > MAX_SEARCH_QUERY_BYTES {
             return Err(NativeHostError::InvalidArgument(
                 "search query must contain 1..=256 UTF-8 bytes".into(),
             ));
         }
-        if !(1..=MAX_SEARCH_MATCHES).contains(&self.max_matches) {
-            return Err(NativeHostError::InvalidArgument(
-                "search match limit must be in 1..=128".into(),
-            ));
+        if !(1..=limit).contains(&self.max_matches) {
+            return Err(NativeHostError::InvalidArgument(format!(
+                "search match limit must be in 1..={limit}"
+            )));
         }
         Ok(())
     }
@@ -158,6 +169,16 @@ impl NativeDocumentSession {
         offset: usize,
     ) -> Result<NativeSearchResult, NativeHostError> {
         request.validate()?;
+        self.collect_matches(request, offset)
+    }
+
+    // Validate the operation-specific bound before reserving ranges. Replace
+    // all collects once, so matches never span different revisions.
+    fn collect_matches(
+        &self,
+        request: &NativeSearchRequest,
+        offset: usize,
+    ) -> Result<NativeSearchResult, NativeHostError> {
         let mut cache = self.search_index.borrow_mut();
         if cache
             .as_ref()
@@ -277,7 +298,8 @@ impl NativeEditor {
     ) -> Result<NativeReplaceAllResult, NativeHostError> {
         self.check_edit_ready(revision)?;
         Self::validate_text(text)?;
-        let found = self.session().search_text(request)?;
+        request.validate_for_replace()?;
+        let found = self.session().collect_matches(request, 0)?;
         if found.truncated {
             return Err(NativeHostError::LimitExceeded(
                 "replace all requires complete search results".into(),
@@ -310,6 +332,11 @@ impl NativeEditor {
         let outcome = if let Some(first) = replacements.first() {
             let caret = Self::replacement_end(first, text)?;
             let batch = can_batch_replacements(core, &replacements, text);
+            if replaced_count > MAX_SEARCH_MATCHES && !batch {
+                return Err(NativeHostError::LimitExceeded(
+                    "more than 128 replacements require a batchable edit".into(),
+                ));
+            }
             self.edit_explicit_ranges_transaction(revision, move |core| {
                 // The matcher provides nonoverlapping scalar spans in document
                 // order. Later replacements cannot shift any earlier span.

@@ -1,12 +1,16 @@
 //! 관계형. 합성 본문과 보호된 표 셀의 검색 범위, 리비전, 치환 작업량을 검사한다.
 //! 저장·재열기와 순차 치환의 SVG를 대조하며 실물 쪽 좌표 고정값을 사용하지 않는다.
+//! 갱신 2026-12-16T11:17:34+09:00. 직전 c10dc7b95f75 (2026-12-16T04:43:48+09:00).
+//! 129건 치환은 요청 상한과 접근성 순회 한도를 분리하고 저장·이력을 대조한다.
 #![cfg(not(target_arch = "wasm32"))]
 
 use rhwp::diagnostics::perf_counters::WorkCounters;
 use rhwp::model::control::Control;
 use rhwp::native_host::accessibility::NativeAccessibilityRange;
 use rhwp::native_host::editor::NativeEditor;
-use rhwp::native_host::search::{NativeSearchRequest, MAX_SEARCH_MATCHES};
+use rhwp::native_host::search::{
+    NativeSearchRequest, MAX_REPLACE_ALL_MATCHES, MAX_SEARCH_MATCHES, MAX_SEARCH_TEXT_BYTES,
+};
 use rhwp::native_host::{NativeDocumentSession, NativeHostError};
 use rhwp::DocumentCore;
 
@@ -56,6 +60,83 @@ fn paged_matches_keep_source_offsets_and_the_complete_replace_limit() {
     ));
     assert_eq!(editor.session().revision(), 0);
     assert_eq!(editor.session().search_index_builds(), 1);
+}
+
+#[test]
+fn extended_replace_all_is_explicit_atomic_and_roundtrips() {
+    let before = "İx".repeat(129);
+    let session = body(&before);
+    let mut query = request("i");
+    let start = session.search_text(&query).unwrap().matches[0]
+        .selection
+        .clone();
+    let mut editor = NativeEditor::new(session, start).unwrap();
+    query.max_matches = MAX_REPLACE_ALL_MATCHES + 1;
+    assert!(matches!(
+        editor.replace_all_matches(0, &query, "한"),
+        Err(NativeHostError::InvalidArgument(_))
+    ));
+    query.max_matches = 129;
+    assert!(editor.session().search_text(&query).is_err());
+    // A long body replacement needs the sequential path. Reject before editing.
+    assert!(matches!(
+        editor.replace_all_matches(0, &query, "123456789"),
+        Err(NativeHostError::LimitExceeded(_))
+    ));
+    let check = |session: &NativeDocumentSession, expected: &str| {
+        assert_eq!(
+            session.document().document().sections[0].paragraphs[0].text,
+            expected
+        );
+    };
+    check(editor.session(), &before);
+    assert_eq!(editor.session().revision(), 0);
+    let result = editor.replace_all_matches(0, &query, "한").unwrap();
+    assert_eq!((result.replaced_count, result.outcome.revision), (129, 1));
+    let after = "한x".repeat(129);
+    check(editor.session(), &after);
+    let reopen = |session: &NativeDocumentSession| {
+        NativeDocumentSession::open_bytes(&session.document().export_hwp_native().unwrap(), None)
+            .unwrap()
+    };
+    let saved = reopen(editor.session());
+    check(&saved, &after);
+    check(&reopen(&saved), &after);
+    let undone = editor.undo(1).unwrap();
+    check(editor.session(), &before);
+    editor.redo(undone.revision).unwrap();
+    check(editor.session(), &after);
+}
+
+#[test]
+fn extended_replace_all_rejects_incomplete_traversal_before_the_first_mutation() {
+    let mut core = DocumentCore::new_empty();
+    core.create_blank_document_native().unwrap();
+    core.insert_text_native(0, 0, 0, "hit").unwrap();
+    let paragraphs = &mut core.document_mut().sections[0].paragraphs;
+    let mut tail = paragraphs[0].clone();
+    tail.text = "x".repeat(MAX_SEARCH_TEXT_BYTES + 1);
+    paragraphs.push(tail);
+    let session = NativeDocumentSession::from_core(core);
+    let mut query = request("hit");
+    let found = session.search_text(&query).unwrap();
+    assert!(found.truncated);
+    assert_eq!(found.matches.len(), 1);
+    let mut editor = NativeEditor::new(session, found.matches[0].selection.clone()).unwrap();
+    query.max_matches = MAX_REPLACE_ALL_MATCHES;
+    assert!(matches!(
+        editor.replace_all_matches(0, &query, "한"),
+        Err(NativeHostError::LimitExceeded(_))
+    ));
+    assert_eq!(editor.session().revision(), 0);
+    assert_eq!(
+        editor
+            .session()
+            .search_text(&request("hit"))
+            .unwrap()
+            .matches,
+        found.matches
+    );
 }
 
 #[test]

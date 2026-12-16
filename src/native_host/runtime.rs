@@ -722,7 +722,7 @@ impl NativeRuntimeCommand {
             }
             Self::ReplaceAllMatches { request, text, .. } => {
                 request
-                    .validate()
+                    .validate_for_replace()
                     .map_err(|_| NativeRuntimeError::InvalidArgument)?;
                 request
                     .reservation_bytes()

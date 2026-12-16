@@ -72,6 +72,20 @@ ABI v1의 `capabilities`에서 `workerBackgroundSave`, `workerBackgroundPdf`,
 문서가 바뀌면 첫 결과부터 다시 조회한다. `replaceAllMatches`는 기존처럼
 불완전한 결과의 전체 치환을 거부한다.
 
+`capabilities.maxReplaceAllMatches`가 있으면 `replaceAllMatches`에만 그 값
+(현재 1,024)까지 `request.maxMatches`를 지정할 수 있다. 필드가 없는 라이브러리와
+일반 검색 및 쪽별 조회는 128이 상한이다. 호출자가 정한 전체 매치 수에는
+읽기 전용 결과도 포함된다. 작업 도중 일부 결과만 치환하지 않는다.
+
+실제로 바뀌는 범위가 128건을 넘으면 한 단으로 된 본문 한 문단의 짧은 치환이나
+셀 안에서만 이루어지는 치환이어야 한다. 묶어 처리할 수 없거나 삽입 합계가
+256KiB를 넘으면 `limitExceeded`를 반환한다. 같은 요청을 여러 쪽으로 나누어
+다시 실행하면 주소와 리비전이 달라질 수 있다.
+
+```json
+{"op":"replaceAllMatches","target":{"documentId":1,"revision":2},"request":{"query":"가","caseSensitive":true,"maxMatches":1024},"text":"나"}
+```
+
 ```sh
 python3 -B bindings/Native/tests/native_background_contract.py --library "$so"
 ```
