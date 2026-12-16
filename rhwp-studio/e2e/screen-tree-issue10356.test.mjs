@@ -1,8 +1,8 @@
 // Run with node e2e/run-with-vite.mjs -- node e2e/screen-tree-issue10356.test.mjs --mode=headless
 // --large-image also exercises a page whose inline JSON exceeds the screen cache budget.
 // 관계형. 전송 횟수와 두 경로의 RGBA를 비교한다. 인쇄 일치율은 이 검사의 대상이 아니다.
-// 근거 mydocs/working/task_m100_10356_stage5.md. 주석 갱신 2026-12-16T11:01:14+09:00.
-// 직전 파일 커밋 2026-12-16T10:51:45+09:00 (`6e50eee8eaa`).
+// 근거 mydocs/working/task_m100_10360_stage1.md. 주석 갱신 2026-12-16T13:16:53+09:00.
+// 직전 파일 커밋 2026-12-16T11:01:35+09:00 (`420bf8c5fe6`).
 import assert from 'node:assert/strict';
 import { closeBrowser, createPage, launchBrowser } from './helpers.mjs';
 import { observeWasmArtifact } from './wasm-artifact-check.mjs';
@@ -64,7 +64,7 @@ try {
         const dest = document.createElement('canvas');
         dest.width = Math.ceil(tree.pageWidth);
         dest.height = Math.ceil(tree.pageHeight);
-        await renderer.preparePageResources(tree, resolve, bridge.documentGeneration);
+        await renderer.preparePageResources(tree, resolve, bridge.documentGeneration, true);
         const output = renderer.renderPage(tree, dest, 1, bridge.getPageInfo(index),
           key => bridge.getSourceFontBytes(key), bridge.documentGeneration, resolve, undefined, true);
         const diag = renderer.diagnostics();
@@ -96,6 +96,7 @@ try {
   assert.ok(result.reused);
   assert.ok(result.captures[1].keys > 0);
   assert.ok(result.captures[1].imageBytes > 0);
+  assert.equal(result.captures[1].reads, result.captures[1].keys);
   for (const capture of result.captures) assert.equal(capture.failures, 0);
   assert.equal(result.captures[1].hash, result.captures[0].hash);
 } finally { await closeBrowser(browser); }
