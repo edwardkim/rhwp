@@ -360,6 +360,26 @@ fn escape_outside_cp949(text: &str) -> String {
     out
 }
 
+/// 문단 번호·글머리표 조각의 종류 번호. 한글은 이것을 `GetTextFile` 의 글에만 싣고 훑기
+/// (`GetText`)에는 내지 않으므로 훑기 목록에서는 거른다.
+const SCAN_KIND_PARA_HEAD: u8 = 3;
+
+/// 글에 싣는 문단 번호·글머리표. 한글은 빈 번호에도 본문과의 빈칸을 남기고, Wingdings 코드로
+/// 저장된 글머리표는 같은 모양의 보통 글자로 바꿔 낸다(웹한글 10.80 실측).
+fn para_head_text(marker: &str) -> String {
+    let mut text: String = marker
+        .chars()
+        .map(|ch| match ch {
+            '\u{f09f}' => '●',
+            '\u{f0a1}' => '○',
+            '\u{f0a7}' => '■',
+            other => other,
+        })
+        .collect();
+    text.push(' ');
+    text
+}
+
 /// 스캔 항목 하나를 담는다. 상태는 **앞 항목과의 관계**라 넣는 자리에서 정한다.
 ///
 /// - 문단이 바뀌면 3, 같은 문단 안에서 이어지면 2.
@@ -393,6 +413,10 @@ fn scan_paragraph(
             items.push((state, String::new(), 1));
             state = 2;
         }
+    }
+
+    if let crate::model::paragraph::NumberingMarker::Text(marker, _) = &para.numbering_marker {
+        items.push((state, para_head_text(marker), SCAN_KIND_PARA_HEAD));
     }
 
     let control_positions = para.control_text_positions();
@@ -510,7 +534,8 @@ fn scan_paragraph(
                 // 진입 상태는 **어디서 들어가느냐**로 갈린다: 본문에서면 4, 이미 리스트 안이면
                 // 5 다(실측: 같은 표라도 본문에 있으면 4, 글상자 안에 있으면 5).
                 if !entered {
-                    if let Some(first) = items.get_mut(before) {
+                    let mut entered_items = items[before..].iter_mut();
+                    if let Some(first) = entered_items.find(|i| i.2 != SCAN_KIND_PARA_HEAD) {
                         first.0 = if list_id == ROOT_LIST_ID { 4 } else { 5 };
                     }
                     entered = true;
@@ -806,6 +831,7 @@ impl DocumentCore {
         }
         let body: Vec<String> = items
             .iter()
+            .filter(|(_, _, kind)| *kind != SCAN_KIND_PARA_HEAD)
             .map(|(state, text, kind)| {
                 format!(
                     "{{\"state\":{},\"kind\":{},\"text\":{}}}",
@@ -849,7 +875,7 @@ impl DocumentCore {
             out.push_str(text);
             // 인라인 개체(수식 따위) 앞 조각은 **줄을 만들지 않는다** — 그 개체는 줄 안에 있다.
             // 표·글상자처럼 리스트를 여는 개체 앞 조각만 줄이 된다.
-            if *kind != 2 && !text.ends_with("\r\n") {
+            if !matches!(*kind, 2 | SCAN_KIND_PARA_HEAD) && !text.ends_with("\r\n") {
                 out.push_str("\r\n");
             }
         }
