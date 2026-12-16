@@ -1,0 +1,65 @@
+//! #10348: 편집으로 채운 칸의 줄 정보가 HWPX 저장 후에도 남아야 한다.
+use rhwp::model::control::Control;
+use rhwp::model::paragraph::LineSeg;
+use rhwp::wasm_api::HwpDocument;
+
+fn first_table(doc: &HwpDocument) -> (u32, u32, &rhwp::model::table::Table) {
+    for (p, para) in doc.document().sections[0].paragraphs.iter().enumerate() {
+        for (c, ctrl) in para.controls.iter().enumerate() {
+            if let Control::Table(table) = ctrl {
+                return (p as u32, c as u32, table);
+            }
+        }
+    }
+    panic!("표가 없음");
+}
+
+#[test]
+fn inline_table_cells_keep_lines_after_explicit_reflow_and_hwpx_reload() {
+    check_cells(true);
+}
+
+#[test]
+fn floating_table_cells_keep_lines_after_hwpx_reload_without_explicit_reflow() {
+    check_cells(false);
+}
+
+fn check_cells(inline: bool) {
+    let mut doc = HwpDocument::create_empty();
+    doc.create_blank_document().unwrap();
+    doc.insert_text(0, 0, 0, "본문 문단").unwrap();
+    doc.insert_paragraph(0, 1).unwrap();
+    doc.insert_paragraph(0, 2).unwrap();
+    if inline {
+        doc.create_table_ex(
+            r#"{"sectionIdx":0,"paraIdx":2,"charOffset":0,"rowCount":2,"colCount":2,"treatAsChar":true}"#,
+        )
+        .unwrap();
+    } else {
+        doc.create_table(0, 2, 0, 2, 2).unwrap();
+    }
+    let (para, ctrl, _) = first_table(&doc);
+    for i in 0..4 {
+        doc.insert_text_in_cell(0, para, ctrl, i, 0, 0, &format!("칸 {i}"))
+            .unwrap();
+    }
+    if inline {
+        doc.reflow_linesegs();
+    }
+    let bytes = doc.export_hwpx().unwrap();
+    let reopened = HwpDocument::new(&bytes).unwrap();
+    let report: serde_json::Value =
+        serde_json::from_str(&reopened.get_validation_warnings()).unwrap();
+    assert_eq!(report["count"], 0, "{report}");
+    let (_, _, table) = first_table(&reopened);
+    assert_eq!(table.cells.len(), 4);
+    for (i, cell) in table.cells.iter().enumerate() {
+        let p = &cell.paragraphs[0];
+        assert_eq!(p.text, format!("칸 {i}"));
+        assert_eq!(p.line_segs.len(), 1);
+        let line = &p.line_segs[0];
+        assert!(line.line_height > 0 && line.segment_width > 0);
+        assert_eq!(line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY, 0);
+    }
+    assert_eq!(reopened.page_count(), doc.page_count());
+}
