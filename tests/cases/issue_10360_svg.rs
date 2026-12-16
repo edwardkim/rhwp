@@ -1,4 +1,6 @@
 //! 관계형. SVG 그림의 실제 data URI와 연속 재생 시 인코딩 결과의 공유를 검사한다.
+//! 근거 mydocs/working/task_m100_10360_stage3.md. 주석 갱신 2026-12-16T19:07:33+09:00.
+//! 직전 파일 커밋 2026-12-16T11:01:40+09:00 (`bff0c5e2481`).
 
 use base64::engine::general_purpose::STANDARD;
 use base64::Engine;
@@ -6,8 +8,12 @@ use rhwp::renderer::{svg::SvgRenderer, Renderer};
 use std::fmt::Write as _;
 use std::sync::Arc;
 
-#[path = "../../src/renderer/svg/image_uri.rs"]
-mod image_uri;
+mod image_uri {
+    include!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/src/renderer/svg/image_uri.rs"
+    ));
+}
 
 #[test]
 fn repeated_images_share_one_encoding_until_the_final_bytes_or_mime_change() {

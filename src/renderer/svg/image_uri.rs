@@ -1,4 +1,4 @@
-//! 같은 그림이 연달아 나올 때만 직전 data URI를 재사용한다.
+// 같은 그림이 연달아 나올 때만 직전 data URI를 재사용한다.
 
 use base64::Engine;
 use std::sync::Arc;

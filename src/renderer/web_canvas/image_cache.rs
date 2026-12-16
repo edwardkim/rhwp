@@ -1,5 +1,5 @@
-//! Canvas2D source identity and bounded retention. The browser owns the
-//! underlying storage. Pixel charges estimate one RGBA8 surface.
+// Canvas2D source identity and bounded retention. The browser owns the
+// underlying storage. Pixel charges estimate one RGBA8 surface.
 
 use std::cell::OnceCell;
 use std::collections::HashMap;
