@@ -2129,13 +2129,7 @@ impl DocumentCore {
             char_offset,
         );
         let new_offset = inserted_at + new_chars_count;
-        self.apply_body_text_edit(
-            section_idx,
-            para_idx,
-            new_offset,
-            None,
-            &apply_replace,
-        )?;
+        self.apply_body_text_edit(section_idx, para_idx, new_offset, None, &apply_replace)?;
 
         self.event_log.push(DocumentEvent::TextDeleted {
             section: section_idx,
