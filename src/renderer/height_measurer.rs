@@ -4505,7 +4505,8 @@ let body_height=match nested_body_heights
         let mut current_cell_frames =
             std::collections::HashMap::<usize, crate::model::table::Cell>::new();
         // 저장 줄 수가 달라진 행은 원본 표의 높이 합이 맞아도 저장 행 상자를 재사용할 수 없다.
-        let mut recomposed_rows = storage.filled(row_count, false)?;
+        let independent_rows = super::composer::uses_independent_inline_rows(table, styles);
+        let mut recomposed_rows = Vec::new();
         // 행 높이와 상세 컷 원장은 같은 자식 표를 여러 번 만난다. 이 부모 표의
         // 측정 중에만 자식 본체 실측값을 공유하고, 글줄 흡수와 후속 문단은 매번 판정한다.
         let mut nested_heights = std::collections::HashMap::new();
@@ -4602,6 +4603,10 @@ let body_height=match nested_body_heights
                         .map(|(pidx, p)| -> Result<_,S::Error> {
 
                             let mut comp = crate::renderer::composer::compose_paragraph_in_context_with_storage(p, styles, storage)?;
+                            let changed_advances = independent_rows
+                                && p.line_segs.len() > 1
+                                && !crate::renderer::para_has_no_stored_line_segs(p)
+                                && super::composer::stored_advances_changed(&comp, styles, storage)?;
                             // [Task #671] line_segs 비어 있는 셀 paragraph 의 단일 ComposedLine
                             // 압축 결과를 셀 가용 너비에 맞춰 다중 ComposedLine 으로 재분할.
                             // 측정/렌더링 일관성 (layout 의 같은 프레임 호출과 동일).
@@ -4625,9 +4630,10 @@ let body_height=match nested_body_heights
                                 square_floor_comps.push(comp.clone());
                             }
                             // 새 프레임으로 바꾸기 전에 원본과 비교한다.
-                            if p.line_segs.len() != comp.lines.len()
-                                && !crate::renderer::para_has_no_stored_line_segs(p)
-                            {
+                            if changed_advances && p.line_segs.len() != comp.lines.len() {
+                                if recomposed_rows.is_empty() {
+                                    recomposed_rows = storage.filled(row_count, false)?;
+                                }
                                 recomposed_rows[r] = true;
                             }
                             let frame_paragraph = comp.paragraph_with_frame_geometry_with_storage(p, storage)?;
@@ -6261,12 +6267,16 @@ let body_height=match nested_body_heights
         })
         .flatten();
         if let Some(rows) = &stored_rows {
-            // 재조판한 행은 셀 선언과 현재 내용·여백으로 계산한 높이를 유지한다.
-            // 다른 행의 원본 경계에 그 차이를 재분배하지 않는다.
-            for (row, &height) in rows.iter().enumerate() {
-                if !recomposed_rows[row] {
-                    row_heights[row] = hwpunit_to_px(height, self.dpi);
+            if !recomposed_rows.is_empty() {
+                // 줄이 바뀐 행만 내용과 여백으로 계산한 높이를 유지한다.
+                for (row, &height) in rows.iter().enumerate() {
+                    if !recomposed_rows[row] {
+                        row_heights[row] = hwpunit_to_px(height, self.dpi);
+                    }
                 }
+            } else {
+                row_heights =
+                    storage.collect(rows.iter().map(|height| hwpunit_to_px(*height, self.dpi)))?;
             }
         } else if stored {
             if let Some(frame) = self.render_normalization.stored_opening_row_frame(table) {

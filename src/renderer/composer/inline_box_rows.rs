@@ -101,10 +101,10 @@ pub(crate) fn normalized_host_with_table_height_with_storage<S: crate::storage::
                 // 새 행 합을 따른다. 별도 글자나 줄 자체의 추가 공간은 줄이지 않는다.
                 let owns_row = source.text.is_empty()
                     && declared.checked_add(margins)? == stored.line_height
-                    && table
-                        .cells
-                        .iter()
-                        .any(|cell| cell.paragraphs.iter().any(|p| p.line_segs.len() > 1))
+                    && crate::storage::optional(
+                        super::inline_table_advances_changed(table, styles, storage),
+                        failure,
+                    )?
                     && crate::renderer::float_placement::stored_complete_row_frame_heights(
                         table, styles, false, false,
                     )

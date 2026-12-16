@@ -6221,7 +6221,7 @@ impl LayoutEngine {
                 .borrow()
                 .table_text_reflowed(table)
         {
-            if crate::renderer::float_placement::stored_complete_row_frame_heights(
+            if let Some(rows) = crate::renderer::float_placement::stored_complete_row_frame_heights(
                 table,
                 styles,
                 true,
@@ -6229,9 +6229,19 @@ impl LayoutEngine {
             )
             .or_else(|| {
                 crate::renderer::float_placement::stored_plain_object_row_frame_heights(table)
-            })
-            .is_some()
-            {
+            }) {
+                let changed = crate::renderer::composer::inline_table_advances_changed(
+                    table,
+                    styles,
+                    &crate::storage::Unbounded,
+                )
+                .unwrap();
+                if !changed {
+                    return rows
+                        .iter()
+                        .map(|&height| hwpunit_to_px(height, self.dpi))
+                        .collect();
+                }
                 // 원본의 닫힌 행 합은 재조판한 줄을 반영하지 않는다. 측정기가 결정한
                 // 행을 그대로 사용하고, 독립적인 중첩 높이 조회도 같은 측정기로 보낸다.
                 return measured_table.map_or_else(

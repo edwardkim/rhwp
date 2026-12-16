@@ -844,6 +844,51 @@ fn stored_footnote_row_overflows<S: crate::storage::Storage>(
     Ok(false)
 }
 
+/// 저장 뒤 글꼴 프로그램이 바뀌어 여러 줄의 경계를 재검토해야 하는 경우.
+pub(crate) fn stored_advances_changed<S: crate::storage::Storage>(
+    composed: &ComposedParagraph,
+    styles: &ResolvedStyleSet,
+    storage: &S,
+) -> Result<bool, S::Error> {
+    Ok(styles.hangul2024_layout
+        && styles.stored_rows_before_hancom_2024
+        && composed.lines.len() >= 2
+        && (stored_rows_hold_resupplied_glyph(composed, styles, storage)?
+            || stored_rows_hold_retracked_bold(composed, styles, storage)?))
+}
+
+/// 단일 행 셀로 닫힌 인라인 표에 한해, 저장 줄을 만든 전진과 현재 전진이
+/// 다르면 행 높이도 재측정한다. 병합 셀의 다중 행 제약과 분할 조각의
+/// 예약 높이는 한 행의 줄 수만으로 대체할 수 없다.
+pub(crate) fn uses_independent_inline_rows(
+    table: &crate::model::table::Table,
+    styles: &ResolvedStyleSet,
+) -> bool {
+    styles.hangul2024_layout
+        && styles.stored_rows_before_hancom_2024
+        && table.common.treat_as_char
+        && table.cells.iter().all(|cell| cell.row_span == 1)
+}
+
+pub(crate) fn inline_table_advances_changed<S: crate::storage::Storage>(
+    table: &crate::model::table::Table,
+    styles: &ResolvedStyleSet,
+    storage: &S,
+) -> Result<bool, S::Error> {
+    if !uses_independent_inline_rows(table, styles) {
+        return Ok(false);
+    }
+    for para in table.cells.iter().flat_map(|cell| &cell.paragraphs) {
+        if para.line_segs.len() > 1 && !super::para_has_no_stored_line_segs(para) {
+            let composed = compose_paragraph_in_context_with_storage(para, styles, storage)?;
+            if stored_advances_changed(&composed, styles, storage)? {
+                return Ok(true);
+            }
+        }
+    }
+    Ok(false)
+}
+
 pub(crate) fn stored_rows_are_stale_with_storage<S: crate::storage::Storage>(
     composed: &ComposedParagraph,
     para: &Paragraph,
@@ -880,11 +925,7 @@ pub(crate) fn stored_rows_are_stale_with_storage<S: crate::storage::Storage>(
         // 한/글 2024 Print 는 `… 법률 / 시행령」제9조의3 …` 대신 글자 단위로 당겨 채운다.
         // 굵은 휴먼명조도 이전 제품에서 저장한 줄만 전진이 달라질 수 있다.
         // 2024에서 저장한 줄은 새 전진을 이미 반영하므로 줄 경계의 공백을 보존한다.
-        if styles.stored_rows_before_hancom_2024
-            && composed.lines.len() >= 2
-            && (stored_rows_hold_resupplied_glyph(composed, styles, storage)?
-                || stored_rows_hold_retracked_bold(composed, styles, storage)?)
-        {
+        if stored_advances_changed(composed, styles, storage)? {
             return Ok(true);
         }
         if !frame.line_wrap_squeeze
