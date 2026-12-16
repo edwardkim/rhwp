@@ -2699,7 +2699,23 @@ impl TypesetEngine {
                     styles,
                 )
             })
-            .map(|band| band.remaining_child_row);
+            .map(|band| band.remaining_child_row)
+            .or_else(|| {
+                let height = end_row_height_override?;
+                let rows = layout_engine.continued_float_rows(
+                    row_geometry_table,
+                    cursor_row,
+                    start_cut,
+                    &split_end_cut,
+                    height - ledger_end_row_trim,
+                    false,
+                    styles,
+                );
+                match rows.as_slice() {
+                    [row] => row.remaining,
+                    _ => None,
+                }
+            });
         // 이번 조각이 쪽 프레임에서 줄인 중첩 표 끝 행은 다음 조각의 병합 칸이 이어받는다.
         let next_nested_row_trims = {
             let drawn_end_row = end_row_height_override.map(|height| height - ledger_end_row_trim);

@@ -285,7 +285,15 @@ fn stored_frame_prefix(
                             .line_segs
                             .iter()
                             .all(|line| !super::is_synthetic_line_seg(line))
-                }) && crate::renderer::height_cursor::paragraph_origin_rewinds(before, after)
+                }) && (crate::renderer::height_cursor::paragraph_origin_rewinds(before, after)
+                    // #8480 완전히 수용한 본문 안에서도 첫 줄의 이전 저장 축이 끝난다.
+                    // 다음 문단이 마지막 줄의 전진을 이어받아야 새 축을 확정한다.
+                    || (before.controls.is_empty()
+                        && crate::renderer::height_cursor::last_stored_restart(before).is_some()
+                        && before.line_segs.last().zip(after.line_segs.first()).is_some_and(|(last, next)| {
+                            last.vertical_pos.checked_add(last.line_height)
+                                .and_then(|end| end.checked_add(last.line_spacing)) == Some(next.vertical_pos)
+                        })))
             })
     });
     if accepted_source_restart {

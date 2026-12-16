@@ -536,7 +536,9 @@ fn declared_legacy_substitute_keeps_its_own_punctuation_contract() {
 
 #[test]
 fn verified_legacy_round_markers_keep_source_advance_after_display_program_supply() {
-    // 기존 독립 Print: 평가결과서 U+2219와 로드맵 44쪽 U+2218은 1em.
+    // 기존 독립 Print: 평가결과서(한컴 2022) U+2219와 로드맵 44쪽 U+2218은 원본 칸 1em.
+    // 공식 한컴 2020 Print 는 같은 글자를 Haansoft Batang 반각으로 전진한다(#10371).
+    // 어느 세대든 표시 프로그램의 hmtx 가 원본 전진을 덮어쓰지 않는지를 본다.
     // 공개 Noto Sans Symbols 2의 실제 hmtx는 각각 0.270/0.276em이다.
     // 설치 글꼴 없이 표시 프로그램을 직접 공급해 후단 덮어쓰기를 재현한다.
     let bytes = include_bytes!("../../ttfs/opensource/NotoSansSymbols2-Regular.ttf");

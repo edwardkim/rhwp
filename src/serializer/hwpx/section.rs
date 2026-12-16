@@ -1178,7 +1178,9 @@ where
         hwp5_only_slot_positions.dedup();
         let hwp5_only_units = 8 * hwp5_only_slot_positions.len() as u32;
         let serializable_line_segs = para.serializable_line_segs();
-        let rebased_line_segs: Option<Vec<LineSeg>> = if (!hwp5_only_slot_positions.is_empty()
+        let publish_cell_lines = publish_edited_cell_lines(para);
+        let rebased_line_segs: Option<Vec<LineSeg>> = if (publish_cell_lines
+            || !hwp5_only_slot_positions.is_empty()
             || ctx.line_segs_on_paragraph_axis
             || !symbols.is_empty())
             && !serializable_line_segs.is_empty()
@@ -1200,6 +1202,11 @@ where
                         let paragraph_pos = para.line_seg_text_start_of(seg.text_start);
                         let symbol_units = symbols.project(paragraph_pos) - paragraph_pos;
                         LineSeg {
+                            tag: if publish_cell_lines {
+                                seg.tag & !LineSeg::TAG_IMPLEMENTATION_PROPERTY
+                            } else {
+                                seg.tag
+                            },
                             text_start: text_start
                                 .saturating_add(symbol_units)
                                 .saturating_sub(shift)
@@ -1276,6 +1283,25 @@ where
         )
     })()
     .map_err(|error| SerializeError::XmlError(format!("HWPX lineseg: {error}")))
+}
+
+/// #10348: 새 칸의 첫 줄에서 물려받은 임시 표식은 실제 편집으로 만든 줄에만
+/// 한해 HWPX 출력 사본에서 걷는다. 원본 누락 줄과 빈 칸의 견본은 그대로 둔다.
+pub(super) fn publish_edited_cell_lines(para: &Paragraph) -> bool {
+    para.created_table_cell
+        && para.cell_lines_edited
+        && !para.text.is_empty()
+        && para.controls.is_empty()
+        && !para.stored_text_partition_is_dirty()
+        && para.layout_only_fill_lines == 0
+        && para.source_terminal_inline_shape_line.is_none()
+        && line_segs_are_all_synthetic(&para.line_segs)
+        // 글머리표와 번호가 차지하는 폭은 한글에서 다시 계산한다(#5847).
+        && !para.line_segs.iter().any(LineSeg::has_paragraph_head)
+        && para
+            .line_segs
+            .iter()
+            .all(|line| line.line_height > 0 && line.segment_width > 0)
 }
 
 /// [#5847] 문단의 저장 줄이 **모두** reflow 합성(bit 31)인가 — HWPX 저장은 이런 문단의

@@ -783,13 +783,30 @@ impl LayerBuilder {
                         )
                     })
                     .flatten();
+                    // #8480 2020·2022 한컴 PDF의 기본 매체는 작은 문서에서도 A4다.
+                    // 메타파일의 a4_pen_frame과 같이 장치 표본의 축만 매체에서 구한다.
+                    // 논리 페이지·그림의 위치와 클립, 2024 사용자 용지는 보존한다.
+                    use crate::renderer::print_raster::PrintRasterFrame;
+                    let bitmap_sheet = if !self.hancom2024_print_bitmap
+                        && self.image_page_size.0
+                            <= crate::renderer::hwpunit_to_px(59_528, self.layout_dpi)
+                        && self.image_page_size.1
+                            <= crate::renderer::hwpunit_to_px(84_189, self.layout_dpi)
+                    {
+                        (
+                            crate::renderer::hwpunit_to_px(59_528, self.layout_dpi),
+                            crate::renderer::hwpunit_to_px(84_189, self.layout_dpi),
+                        )
+                    } else {
+                        self.image_page_size
+                    };
                     let print_frame = (self.profile == RenderProfile::Print
                         && self.shape_group_depth == 0
                         && !soft_edge_prepared
                         && image_fill_clip.is_none())
                     .then(|| {
-                        crate::renderer::print_raster::PrintRasterFrame::new(
-                            self.image_page_size,
+                        PrintRasterFrame::new(
+                            bitmap_sheet,
                             self.image_reference_origin,
                             node.bbox,
                             self.layout_dpi,
@@ -839,6 +856,11 @@ impl LayerBuilder {
                             .collect()
                     } else {
                         let mut image = image.into_owned();
+                        if print_frame.is_some() && !self.hancom2024_print_bitmap && !pdf_samples {
+                            crate::renderer::image_resolver::intersect_print_bitmap_crop(
+                                &mut image,
+                            );
+                        }
                         crate::renderer::image_resolver::publish_print_jpeg_crop(&mut image);
                         let device_effect = soft_edge_payload.as_ref().is_some_and(|p| {
                             p.kind == crate::paint::ResolvedImageKind::OutputDeviceWindow
@@ -931,6 +953,7 @@ impl LayerBuilder {
                                                 node.bbox.height * 72.0 / self.layout_dpi,
                                             ),
                                             self.shape_group_depth > 0,
+                                            self.print_png_rgb555,
                                         )
                                     })
                             })
@@ -968,6 +991,14 @@ impl LayerBuilder {
                                     self.layout_dpi,
                                     payload,
                                 );
+                                super::metafile_print::gray_mask::prepare(
+                                    &image,
+                                    node.bbox,
+                                    self.image_page_size,
+                                    self.image_reference_origin,
+                                    self.layout_dpi,
+                                    payload,
+                                );
                             }
                         }
                         if let Some(window) =
@@ -983,20 +1014,18 @@ impl LayerBuilder {
                                 &p.data,
                             ) && !image.transform.has_transform()
                         }) {
-                            if let Some(frame) =
-                                crate::renderer::print_raster::PrintRasterFrame::new(
-                                    self.image_page_size,
-                                    self.image_reference_origin,
-                                    // 원본 꼭짓점이 정한 내부 그림 창에 맞춘 장치 표본이다.
-                                    // 개체의 흐름 프레임을 쓰면 작은 그림의 가운데 내용이 clip 밖으로 밀린다.
-                                    if image.source_rect.is_some() {
-                                        image.transformed_paint_bbox(&frame)
-                                    } else {
-                                        node.bbox
-                                    },
-                                    self.layout_dpi,
-                                )
-                            {
+                            if let Some(frame) = PrintRasterFrame::new(
+                                bitmap_sheet,
+                                self.image_reference_origin,
+                                // 원본 꼭짓점이 정한 내부 그림 창에 맞춘 장치 표본이다.
+                                // 개체의 흐름 프레임을 쓰면 작은 그림의 가운데 내용이 clip 밖으로 밀린다.
+                                if image.source_rect.is_some() {
+                                    image.transformed_paint_bbox(&frame)
+                                } else {
+                                    node.bbox
+                                },
+                                self.layout_dpi,
+                            ) {
                                 frame.attach(&mut payload.data);
                             }
                         }

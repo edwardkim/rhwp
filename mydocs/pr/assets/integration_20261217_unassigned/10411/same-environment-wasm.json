@@ -1,0 +1,19 @@
+{
+  "originalSource": "70448b3204df4a81154a4148799c620500008672",
+  "candidateSource": "a7c5e280b5ee2b39eddd06d05e5f277b3446a270",
+  "auxiliaryCliSource": "a7c5e280b5ee2b39eddd06d05e5f277b3446a270",
+  "items": [
+    {
+      "key": "dyad",
+      "status": 0,
+      "pages": 1,
+      "candidatePages": 1,
+      "pagesBelowMatchedSource": [],
+      "pagesMissing": [],
+      "pagesMissingFromSource": [],
+      "pagesOfEqualPng": 1,
+      "originalMinimum": "99.18",
+      "candidateMinimum": "99.18"
+    }
+  ]
+}

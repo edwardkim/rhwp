@@ -1000,7 +1000,9 @@ impl DocumentCore {
         pic: &mut crate::model::image::Picture,
         props_json: &str,
     ) -> bool {
-        use crate::document_core::helpers::{json_bool, json_i16, json_i32, json_str, json_u32};
+        use crate::document_core::helpers::{
+            json_bool, json_i16, json_i32, json_i8, json_str, json_u32,
+        };
 
         let transform_before = Self::picture_transform_fingerprint(pic);
         let mut rotation_changed = false;
@@ -1118,11 +1120,11 @@ impl DocumentCore {
         Self::sync_common_obj_attr_known_bits(&mut pic.common);
 
         // 이미지 속성
-        if let Some(v) = json_i32(props_json, "brightness") {
-            pic.image_attr.brightness = v as i8;
+        if let Some(v) = json_i8(props_json, "brightness") {
+            pic.image_attr.brightness = v;
         }
-        if let Some(v) = json_i32(props_json, "contrast") {
-            pic.image_attr.contrast = v as i8;
+        if let Some(v) = json_i8(props_json, "contrast") {
+            pic.image_attr.contrast = v;
         }
         if let Some(v) = json_i32(props_json, "transparency") {
             pic.image_attr.transparency = v.clamp(0, 100) as u8;

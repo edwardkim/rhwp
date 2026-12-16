@@ -26,6 +26,10 @@ use rhwp::renderer::skia::{SkiaLayerRenderer, SkiaRegionPlan, SkiaTilePlan};
 use rhwp::renderer::{GradientFillInfo, ShapeStyle};
 use rhwp::{DocumentCore, HwpError};
 
+mod raster_pages {
+    include!("../support/native_raster_pages.rs");
+}
+
 fn request() -> RasterRegion {
     RasterRegion {
         x: 1.3,
@@ -1114,35 +1118,6 @@ fn session_with_pages(pages: usize) -> NativeDocumentSession {
     NativeDocumentSession::from_core(core)
 }
 
-fn raster_body_point(page: u32) -> NativeTextSelection {
-    let point = NativeTextPosition {
-        section: 0,
-        paragraph: page * 2 + 1,
-        scalar_offset: 1,
-        cell_path: Vec::new(),
-    };
-    NativeTextSelection {
-        anchor: point.clone(),
-        focus: point,
-    }
-}
-
-fn raster_body_editor(body: &str) -> NativeEditor {
-    let mut core = DocumentCore::new_empty();
-    core.create_blank_document_native().unwrap();
-    for page in 0..3 {
-        let heading = page * 2;
-        if page > 0 {
-            core.insert_page_break_native(0, heading - 1, 3).unwrap();
-        }
-        core.insert_text_native(0, heading, 0, "Title").unwrap();
-        core.split_paragraph_native(0, heading, 5, None).unwrap();
-        core.insert_text_native(0, heading + 1, 0, body).unwrap();
-    }
-    assert_eq!(core.page_count(), 3);
-    NativeEditor::new(NativeDocumentSession::from_core(core), raster_body_point(1)).unwrap()
-}
-
 fn page_bytes(session: &NativeDocumentSession, page: u32, scale: f64) -> usize {
     let size = session.page_size(page).unwrap();
     (size.width * scale).ceil() as usize * (size.height * scale).ceil() as usize * 4
@@ -1584,7 +1559,7 @@ fn edits_undo_and_redo_invalidate_region_snapshots_and_stamp_new_revision() {
 #[test]
 fn middle_body_insert_replays_only_the_edited_page_and_tiles() {
     // Exercise the raster change with glyphs covered by the Native CI font.
-    let mut editor = raster_body_editor("ABC");
+    let mut editor = raster_pages::editor(3, "ABC");
     let session = editor.session();
     let caret: serde_json::Value =
         serde_json::from_str(&session.document().get_cursor_rect_native(0, 3, 0).unwrap()).unwrap();
@@ -1633,14 +1608,87 @@ fn middle_body_insert_replays_only_the_edited_page_and_tiles() {
 }
 
 #[test]
+fn ime_commit_batch_replays_only_the_edited_page_of_seventeen() {
+    use rhwp::native_host::editor::ime_edit::{
+        NativeImeEdit, NativeImeReplacement, NativeImeUtf16Range,
+    };
+
+    const PAGES: u32 = 17;
+    let mut editor = raster_pages::editor(PAGES, "ABC");
+    let context = editor.ime_edit_context(0).unwrap();
+    assert_eq!(context.context.text, "ABC");
+    let size = editor.session().page_size(0).unwrap();
+    let region = RasterRegion {
+        x: 0.0,
+        y: 0.0,
+        width: size.width,
+        height: size.height,
+    };
+    let scale = 0.25;
+    for page in 0..PAGES {
+        editor
+            .session()
+            .render_tiled_region(page, region, scale)
+            .unwrap();
+    }
+    let warm = editor.session().region_cache_stats();
+    assert_eq!(warm.tile_entries, PAGES as usize);
+
+    // One localized replacement through the batch transaction, which
+    // publishes a document revision without forwarding an affected-page hint.
+    let edit = editor
+        .apply_ime_edit(
+            0,
+            &context,
+            NativeImeEdit::CommitBatch {
+                replacements: vec![NativeImeReplacement {
+                    range: NativeImeUtf16Range { start: 1, end: 1 },
+                    text: "Z".into(),
+                }],
+                selection: None,
+            },
+        )
+        .unwrap();
+    assert_eq!(
+        editor.ime_edit_context(edit.revision).unwrap().context.text,
+        "AZBC"
+    );
+    let session = editor.session();
+    let mut tiles = Vec::new();
+    let mut replayed = Vec::new();
+    for page in 0..PAGES {
+        let before = session.region_cache_stats().tile_replays;
+        let tile = session.render_tiled_region(page, region, scale).unwrap();
+        if session.region_cache_stats().tile_replays != before {
+            replayed.push(page);
+        }
+        assert_eq!(tile.revision, edit.revision);
+        tiles.push(tile.pixels);
+    }
+    let after = session.region_cache_stats();
+    let replays = after.tile_replays - warm.tile_replays;
+    let hits = after.tile_hits - warm.tile_hits;
+    eprintln!("IME CommitBatch tile replays {replays}, hits {hits}, replayed pages {replayed:?}");
+    assert_eq!((replays, hits), (1, u64::from(PAGES - 1)));
+    assert_eq!(replayed, [PAGES / 2]);
+    // Rebuild every tree and raster from the edited document.
+    session.clear_caches();
+    assert_eq!(session.region_cache_stats().retained_bytes, 0);
+    for (page, tile) in tiles.iter().enumerate() {
+        let full = session.render_page(page as u32, scale).unwrap();
+        assert!(full.pixels == *tile, "stale tile on page {page}");
+    }
+}
+
+#[test]
 fn region_snapshots_at_multiple_scales_survive_edits_on_other_pages() {
-    let mut editor = raster_body_editor("가나다");
+    let mut editor = raster_pages::editor(3, "가나다");
     let scales = [0.5, 0.625];
     let warm = scales.map(|scale| editor.session().render_region(0, request(), scale).unwrap());
     let first = editor.replace_selection(0, "한").unwrap();
     let edited_page = editor.session().render_region(1, request(), 0.5).unwrap();
     editor
-        .set_selection(first.revision, raster_body_point(2))
+        .set_selection(first.revision, raster_pages::body_point(2))
         .unwrap();
     let second = editor.replace_selection(first.revision, "글").unwrap();
     let session = editor.session();

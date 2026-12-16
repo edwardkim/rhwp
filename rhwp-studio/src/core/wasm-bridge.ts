@@ -28,7 +28,10 @@ import { bytesToHex } from '@noble/hashes/utils.js';
 import type { DocumentInfo, PageInfo, PageDef, SectionDef, PageBorderFillSettings, EndnoteShapeSettings, NoteEditInfo, CursorRect, HitTestResult, BodyFootnoteMarkerHit, FootnoteAtCursorResult, DeleteFootnoteResult, LineInfo, TableDimensions, CellInfo, CellBbox, CellProperties, TableProperties, DocumentPosition, MoveVerticalResult, SelectionRect, CharProperties, ParaProperties, CellPathEntry, CellPathLike, NavContextEntry, FieldInfoResult, BookmarkInfo, ControlPlace, NearestControl, LayerRenderProfile, PageLayerTree, CanvasKitDocumentPreflight } from './types';
 import { parseCanvasKitDocumentPreflight } from './canvaskit-document-preflight';
 import { LayerResourceStore } from './layer-resource-store';
-import { readLayerTreeTransport, type LayerTreeExportOptions } from './layer-tree-transport';
+import { readScreenPageChanges, type ScreenPageChanges } from './screen-page-changes';
+import { ScreenQueryCache } from './screen-query-cache';
+import { ScreenLayerCache } from './screen-layer-cache';
+import { readCanvasLayerTree, readLayerTreeTransport, type LayerTreeExportOptions } from './layer-tree-transport';
 import {
   normalizeHmlSaveState,
   parseHmlSaveState,
@@ -404,7 +407,7 @@ export class WasmBridge {
       const canvasMetrics = this.canvasMetricDocument()?.canvasMetricsActive() ?? false;
       const count = this.pageCount;
       const cached = this.pageHostFontRequests;
-      const collect = (index: number) => collectHostFontRequests(this.getPageLayerTreeObject(index));
+      const collect = (index: number) => collectHostFontRequests(this.getPageLayerTreeObject(index, 'screen', { forScreenReplay: true }));
       let pages: LocalFontRecord[][];
       if (editedPage !== null && Number.isInteger(editedPage) && editedPage >= 0 && editedPage < count
         && cached?.document === this._documentGeneration && cached.provider === provider
@@ -470,6 +473,8 @@ export class WasmBridge {
   get hasHostFontLayoutEnvironment(): boolean {
     return this.hostLayoutDocumentGeneration === this._documentGeneration;
   }
+  private readonly screenQueryCache = new ScreenQueryCache();
+  private readonly screenLayerCache = new ScreenLayerCache();
   private readonly layerResourceStore = new LayerResourceStore();
   /** 개발 진단에서만 읽는 wasm 선형 메모리. 일반 wasm-glue에는 없을 수 있다. */
   private wasmLinearMemory: WebAssembly.Memory | null = null;
@@ -1229,7 +1234,7 @@ export class WasmBridge {
     const paint = () => withCanvasFontResolution(this.hostCanvasFonts, operation);
     if (!this.doc || !hostFontLayoutEnabled() || !getHostFontState().count) return paint();
     return this.hostCanvasFonts.withPageOutlines(
-      collectHostFontRequests(previewTree ?? this.getPageLayerTreeObject(pageNum)), this.doc, paint);
+      collectHostFontRequests(previewTree ?? this.getPageLayerTreeObject(pageNum, 'screen', { forScreenReplay: true })), this.doc, paint);
   }
 
   renderPageToCanvas(pageNum: number, canvas: HTMLCanvasElement, scale = 1.0): void {
@@ -1338,6 +1343,10 @@ export class WasmBridge {
     return '{"pageWidth":0,"pageHeight":0,"profile":"screen","buildOptions":{"showTransparentBorders":false,"clipEnabled":true},"debugOptions":{"debugOverlay":false},"outputOptions":{"showParagraphMarks":false,"showControlCodes":false,"showTransparentBorders":false,"clipEnabled":true,"debugOverlay":false},"root":{"kind":"leaf","bounds":{"x":0,"y":0,"width":0,"height":0},"ops":[]}}';
   }
 
+  getScreenPageChanges(since: string): ScreenPageChanges | null {
+    return readScreenPageChanges(this.doc, since);
+  }
+
   /**
    * 페이지가 그리는 그림들의 신원 키만 받는다 (Task #3315).
    *
@@ -1412,18 +1421,25 @@ export class WasmBridge {
     options: LayerTreeExportOptions = {},
   ): PageLayerTree {
     if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
-    const metrics = this.canvasMetricDocument();
-    let parsed: unknown;
-    if ((options.transport ?? 'json') === 'json' && (options.textProfile ?? 'v1Compat') === 'v1Compat'
-      && metrics?.canvasMetricsActive()) {
-      const source = this.doc as unknown as { getSourceFontBytes?: (key: string) => Uint8Array };
-      const json = metrics.getCanvasPageLayerTree(pageNum, profile, typeof source.getSourceFontBytes === 'function');
-      try { parsed = JSON.parse(json); }
-      catch (error) { throw new Error(`[WasmBridge] PageLayerTree JSON parse 실패 (page=${pageNum}): ${error}`); }
-    } else {
-      // Typed/strict exports keep the Rust portable-metrics guard; never switch layout authority silently.
-      parsed = readLayerTreeTransport(this.doc, pageNum, profile, options, this.layerResourceStore);
+    const document = this.doc;
+    const compatJson = (options.transport ?? 'json') === 'json'
+      && (options.textProfile ?? 'v1Compat') === 'v1Compat';
+    const metrics = compatJson ? this.canvasMetricDocument() : null;
+    const canvas = metrics?.canvasMetricsActive() ?? false;
+    const load = () => {
+      // Typed/strict exports retain the portable-metrics guard.
+      const parsed = canvas && metrics
+        ? readCanvasLayerTree(metrics, pageNum, profile, options)
+        : readLayerTreeTransport(document, pageNum, profile, options, this.layerResourceStore);
+      return this.validateLayerTree(parsed, pageNum, profile);
+    };
+    if (options.forScreenReplay === true && profile === 'screen' && compatJson) {
+      return this.screenLayerCache.read(document, pageNum, canvas, load);
     }
+    return load();
+  }
+
+  private validateLayerTree(parsed: unknown, pageNum: number, profile: LayerRenderProfile): PageLayerTree {
     if (!parsed || typeof parsed !== 'object') {
       throw new Error(`[WasmBridge] PageLayerTree JSON shape 오류 (page=${pageNum}): object가 아닙니다`);
     }
@@ -1485,6 +1501,8 @@ export class WasmBridge {
   }
 
   clearLayerResourceCache(): void {
+    this.screenLayerCache.clear();
+    this.screenQueryCache.clear();
     this.layerResourceStore.clear();
   }
 
@@ -1642,7 +1660,7 @@ export class WasmBridge {
 
   hitTest(pageNum: number, x: number, y: number): HitTestResult {
     if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
-    return JSON.parse(this.doc.hitTest(pageNum, x, y));
+    return this.screenQueryCache.hitTest(this.doc, pageNum, x, y);
   }
 
   hitTestBodyFootnoteMarker(pageNum: number, x: number, y: number): BodyFootnoteMarkerHit {
@@ -2952,7 +2970,7 @@ export class WasmBridge {
   // ── 그림 속성 API ─────────────────────────────────────
   getPageControlLayout(pageNum: number): { controls: import('./types').ControlLayoutItem[] } {
     if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
-    return JSON.parse(this.doc.getPageControlLayout(pageNum));
+    return this.screenQueryCache.controls(this.doc, pageNum);
   }
 
   getPictureProperties(sec: number, para: number, ci: number): import('./types').PictureProperties {

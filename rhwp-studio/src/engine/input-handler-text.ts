@@ -18,6 +18,8 @@ import {
   insertTextWithMutationEffects,
   deleteTextWithMutationEffects,
   replaceTextWithMutationEffects,
+  canUseLocalBodyTextReplace,
+  canUseDeferredCellTextReplace,
   captureTextFragment,
   cellParaIndexOf,
   IMMEDIATE_TEXT_MUTATION_EFFECTS,
@@ -441,13 +443,43 @@ export function onCompositionStart(this: any): void {
   this.compositionLength = 0;
 }
 
-export function onCompositionEnd(this: any): void {
+// #10395: 입력창에 중성만 남은 경우에도 같은 조합의 이벤트에는 완성 음절이
+// 들어올 수 있다. 이전 키로 초성을 추측하거나 다른 모음을 덮어쓰지 않는다.
+export function hangulCompositionText(value: string, data?: string | null): string {
+  if (value.length !== 1 || data?.length !== 1 || value === data) return value;
+  const syllable = data.charCodeAt(0) - 0xac00;
+  if (syllable < 0 || syllable >= 19 * 21 * 28) return value;
+  // 호환 자모 ㅏ(U+314F)부터 ㅣ까지의 순서는 완성형의 중성 순서와 같다.
+  return value.charCodeAt(0) === 0x314f + Math.floor(syllable / 28) % 21 ? data : value;
+}
+
+function stillAtComposition(ih: any, anchor: DocumentPosition, length: number, text: string): boolean {
+  const pos = ih.cursor.getPosition();
+  // 셀 간 comparePositions는 구역 안에서의 경로를 비교한다.
+  return pos.sectionIndex === anchor.sectionIndex
+    && CursorState.comparePositions(pos, { ...anchor, charOffset: anchor.charOffset + length }) === 0
+    && ih.getTextAt(anchor, length) === text;
+}
+
+export function onCompositionEnd(this: any, event?: CompositionEvent): void {
   if (this._cellBlockLetterImeGuard?.consume('compositionend', this.textarea.value)) {
     clearCellBlockLetterImeFollowup.call(this);
     return;
   }
 
   const anchor = this.compositionAnchor;
+  // 확정 이벤트에만 음절이 있으면 이력 기록 전에 기존 조합 범위를 한 번 교체한다.
+  if (anchor && this.active && this.isComposing && !this._isIOS && this.compositionLength === 1 && event?.data) {
+    const last = this._lastCompositionText;
+    const committed = hangulCompositionText(last, event.data);
+    if (committed !== last && !anchor.isTextBox && !this.compositionBodyLogical && !this.cursor.hasSelection()
+      && !this.cursor.isInHeaderFooter() && !this.cursor.isInFootnote()
+      && (canUseLocalBodyTextReplace(anchor, 1, committed) || canUseDeferredCellTextReplace(anchor, 1, committed))
+      && this.canDeleteTextInFormMode?.(anchor, 1)
+      && stillAtComposition(this, anchor, 1, last)) {
+      onInput.call(this, undefined, committed);
+    }
+  }
   const areaStart = this.compositionAreaTextStart ?? anchor?.charOffset;
   this.compositionAreaTextStart = null;
   const finalLength = this.compositionLength;
@@ -568,7 +600,7 @@ export function getTextAt(this: any, pos: DocumentPosition, count: number): stri
   }
 }
 
-export function onInput(this: any, e?: InputEvent): void {
+export function onInput(this: any, e?: InputEvent, committed?: string): void {
   if (!this.active) return;
 
   if (this._cellBlockLetterImeGuard?.consume('input', this.textarea.value)) {
@@ -577,10 +609,9 @@ export function onInput(this: any, e?: InputEvent): void {
     return;
   }
 
-  const text = normalizeTextNewlines(this.textarea.value);
-  // const inputType = e?.inputType ?? 'unknown';
-  // const inputData = e?.data ?? '';
-  // const isComp = e?.isComposing ?? false;
+  const value = normalizeTextNewlines(this.textarea.value);
+  const text = committed ?? (this.isComposing && this.compositionAnchor && !this._isIOS
+    && e?.inputType === 'insertCompositionText' ? hangulCompositionText(value, e.data) : value);
 
   // IME 조합 중: 이전 조합 텍스트 삭제 → 현재 조합 텍스트 삽입 (실시간 렌더링)
   // Undo 스택에는 기록하지 않음 (compositionend에서 한 번에 기록)
@@ -596,11 +627,10 @@ export function onInput(this: any, e?: InputEvent): void {
     const length = this.compositionLength;
     if (length > 0 && text && text === this._lastCompositionText
       && !this.compositionBodyLogical && !anchor.isTextBox
-      && anchor.parentParaIndex === undefined
+      && (anchor.parentParaIndex === undefined || (this.insertMode && !this.pendingCharShape && !this._isIOS))
       && !this.cursor.isInHeaderFooter() && !this.cursor.isInFootnote()
       && !this.getPendingCharShape?.() && !this.cursor.hasSelection()
-      && CursorState.comparePositions(this.cursor.getPosition(), { ...anchor, charOffset: anchor.charOffset + length }) === 0
-      && this.getTextAt(anchor, length) === text) {
+      && stillAtComposition(this, anchor, length, text)) {
       return;
     }
     this.resetRawTextMutationEffects();
@@ -625,6 +655,8 @@ export function onInput(this: any, e?: InputEvent): void {
     try {
       this.replaceTextAtRaw(anchor, this.compositionLength, text);
     } catch (err) {
+      // 이미 입력한 모음의 확정 보정만 실패했다. 현재 캐럿에 다시 넣으면 두 글자가 된다.
+      if (committed !== undefined) return;
       if (this.compositionBodyLogical) {
         // 이 경로는 조각을 복구했으므로 같은 앵커에서 다음 조합 갱신을 받는다.
         console.warn('[InputHandler] 개체 뒤 조합 갱신 실패 — 이전 입력 유지:', err);

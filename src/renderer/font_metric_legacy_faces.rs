@@ -228,7 +228,7 @@ const fn single(code: u32, widths: &'static [u16]) -> LatinRange {
     }
 }
 
-pub(super) static METRICS: [FontMetric; 9] = [
+pub(super) static METRICS: [FontMetric; 10] = [
     FontMetric {
         name: "신명 디나루 (HFT)",
         bold: false,
@@ -291,6 +291,17 @@ pub(super) static METRICS: [FontMetric; 9] = [
         latin_ranges: &super::SINMYEONG_JUNGMYEONGJO_LATIN_RANGES,
         hangul: None,
     },
+    // [#8480] 한컴 Print의 한양견고딕 굵은 제목(17pt, 장평 90%)에서
+    // 한글 원점 간격은 21.36px, 공백은 10.2px다. 원래 폭은 유지하고
+    // 다른 HFT와 같이 공백을 제외한 전진에만 굵기 간격을 적용한다.
+    FontMetric {
+        name: "한양견고딕 (HFT)",
+        bold: false,
+        italic: false,
+        em_size: 1024,
+        latin_ranges: &super::HANYANGKYUNGOTHIC_LATIN_RANGES,
+        hangul: Some(&super::FONT_266_HANGUL),
+    },
     konghan::METRIC,
     system::METRIC,
 ];
@@ -299,6 +310,7 @@ pub(super) static METRICS: [FontMetric; 9] = [
 pub(crate) fn metric_face_name(requested: &str) -> Option<&'static str> {
     match requested {
         "한양신명조" | "HanyangSinMyeongJo" => Some("한양신명조 (HFT)"),
+        "한양견고딕" | "HanyangKyunGothic" => Some("한양견고딕 (HFT)"),
         "한양중고딕" | "HanyangJungGothic" => Some("한양중고딕 (HFT)"),
         "신명 디나루" => Some("신명 디나루 (HFT)"),
         "신명 신그래픽" => Some("신명 신그래픽 (HFT)"),

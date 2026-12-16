@@ -26,6 +26,7 @@ import { drawPrintAreaImage } from './canvaskit/print-image-sampling.ts';
 import { printRectangleClip, printRectangleFill, printBitmapImage, printPicturePenWidth } from './canvaskit/print-device-rectangle.ts';
 import CanvasKitInit from 'canvaskit-wasm';
 import { blake3 } from '@noble/hashes/blake3.js';
+import { bytesToHex } from '@noble/hashes/utils.js';
 import type {
   Canvas,
   CanvasKit,
@@ -439,6 +440,12 @@ export class CanvasKitLayerRenderer {
   private static readonly MAX_BUNDLED_FONT_BYTES = 32 * 1024 * 1024;
 
   private readonly imageCache = new Map<string, { image: SkImage; pixels: number }>();
+  // Immutable base64 digests and the immediately prepared page's owned
+  // encoded bytes share a single budget. Neither retains native images.
+  private readonly encodings = new BoundedNativeCache<string | Uint8Array>(
+    CanvasKitLayerRenderer.MAX_IMAGE_CACHE_ENTRIES, 24 * 1024 * 1024, () => {},
+  );
+  private preparedImageTree?: WeakRef<PageLayerTree | PageLayerTreeV2>;
   private readonly mipmapImages = new BoundedNativeCache<SkImage>(32, 64 * 1024 * 1024, image => image.delete());
   private readonly preparedBitmapImages = new BoundedNativeCache<{ image: SkImage; bbox: Float64Array }>(
     32, 32 * 1024 * 1024, entry => entry.image.delete(),
@@ -460,6 +467,8 @@ export class CanvasKitLayerRenderer {
   private nextTypefaceId = 1;
   private readonly fallbackFamilyCache = new Map<string, CanvasKitLocalTypeface | null>();
   private readonly treeFingerprints = new WeakMap<PageLayerTree, Set<string>>();
+  private pictureSlots: WeakMap<LayerNode, number> | null = null;
+  private pictureCount = 0;
   private currentTreeFingerprint: string | null = null;
   private currentPictureContext: string | null = null;
   private currentPageExtent: LayerBounds | null = null;
@@ -985,13 +994,24 @@ export class CanvasKitLayerRenderer {
     return registered;
   }
 
-  /** 브라우저 image decode가 필요한 자원은 첫 surface replay 전에 준비한다. */
+  private releasePreparedImageBytes(): void {
+    if (!this.preparedImageTree) return;
+    this.preparedImageTree = undefined;
+    this.encodings.deleteWhere((_key, value) => typeof value !== 'string');
+  }
+
+  /** Set ownsSourceBytes only for the bridge's private, freshly copied WASM buffers. */
   preparePageResources(
     tree: PageLayerTree | PageLayerTreeV2,
     resolveImageBytes?: (key: string) => Uint8Array | null,
     documentGeneration?: number,
+    ownsSourceBytes = false,
   ): Promise<void> | null {
     if (documentGeneration !== undefined) this.syncDocumentGeneration(documentGeneration);
+    this.releasePreparedImageBytes();
+    if (ownsSourceBytes && documentGeneration !== undefined && resolveImageBytes) {
+      this.preparedImageTree = new WeakRef(tree);
+    }
     tree = normalizeTextV2Tree(tree);
     const previousResources = this.currentResources;
     const previousResolver = this.currentImageBytesResolver;
@@ -1012,10 +1032,15 @@ export class CanvasKitLayerRenderer {
           }
         }
       }
+    } catch (error) {
+      this.releasePreparedImageBytes();
+      throw error;
     } finally {
       this.currentResources = previousResources;
       this.currentImageBytesResolver = previousResolver;
     }
+    // Asynchronous preparations can be superseded or cancelled before replay.
+    if (pending.size) this.releasePreparedImageBytes();
     return pending.size === 0 ? null : Promise.all(pending).then(() => {});
   }
 
@@ -1071,7 +1096,11 @@ export class CanvasKitLayerRenderer {
       this.currentProfile = tree.profile ?? 'screen';
       this.currentRasterClipCoverage = tree.rasterClipCoverage ?? (this.currentProfile === 'print');
       this.currentRasterScale = scale;
-      this.currentImageBytesResolver = resolveImageBytes;
+      this.currentImageBytesResolver = resourcesPrepared && this.preparedImageTree?.deref() === inputTree
+        && resolveImageBytes ? key => {
+          const bytes = this.encodings.get(key);
+          return bytes instanceof Uint8Array ? bytes : resolveImageBytes(key);
+        } : resolveImageBytes;
       this.currentFontResources = tree.fontResources;
       this.glyphRunFonts.registerResources(
         tree.fontResources,
@@ -1087,7 +1116,8 @@ export class CanvasKitLayerRenderer {
       );
       this.selectedTextVariantOps = new WeakSet<LayerPaintOp>();
       const hasPageBackground = this.selectTextVariants(tree.root, canvas);
-      this.currentTreeFingerprint = replayFingerprint(tree);
+      // The only consumer of the page fingerprint is the picture cache.
+      this.currentTreeFingerprint = this.pictureSlots ? replayFingerprint(tree) : null;
       this.currentDeviceStrokeFloor = Number.isFinite(scale) && scale > 0 ? 1 / scale : 0;
       // The stroke floor follows the scale, so static pictures are recorded per scale.
       this.currentPictureContext = this.currentTreeFingerprint
@@ -1139,6 +1169,8 @@ export class CanvasKitLayerRenderer {
       throw error;
     } finally {
       this.replayingPreparedPage = false;
+      this.pictureSlots = null;
+      this.pictureCount = 0;
       this.currentTreeFingerprint = null;
       this.currentPictureContext = null;
       this.currentDeviceStrokeFloor = 0;
@@ -1151,6 +1183,7 @@ export class CanvasKitLayerRenderer {
       this.preferRasterDepth = 0;
       this.currentResources = undefined;
       this.currentImageBytesResolver = undefined;
+      this.releasePreparedImageBytes();
       this.currentFontResources = undefined;
       this.currentShowParagraphMarks = false;
       this.currentShowControlCodes = false;
@@ -1162,6 +1195,7 @@ export class CanvasKitLayerRenderer {
   }
 
   releaseLayerTree(tree: PageLayerTree | PageLayerTreeV2): void {
+    if (this.preparedImageTree?.deref() === tree) this.releasePreparedImageBytes();
     const fingerprints = this.treeFingerprints.get(tree as PageLayerTree);
     if (fingerprints) this.staticPictures.deleteWhere((_key, entry) => fingerprints.has(entry.treeFingerprint));
     this.treeFingerprints.delete(tree as PageLayerTree);
@@ -1188,6 +1222,7 @@ export class CanvasKitLayerRenderer {
     this.cancelDocumentPreparation();
     for (const entry of this.imageCache.values()) entry.image?.delete?.();
     this.imageCache.clear();
+    this.encodings.clear(true);
     this.imageRecoveryByKey.clear();
     this.resetImageEffectDiagnostics(); this.resetImageDiagnostics(); this.resetTextReplayDiagnostics(); this.resetEquationReplayDiagnostics(); this.resetPatternDiagnostics();
     this.textVariantReports.clear(); this.textVariantReportParts = 0; this.textV2ValidationIssues = []; this.imageRecoveries.clear();
@@ -1231,6 +1266,7 @@ export class CanvasKitLayerRenderer {
   }
 
   cancelDocumentPreparation(): void {
+    this.releasePreparedImageBytes();
     for (const load of this.pendingImageLoads.values()) load.cancel();
     this.pendingImageLoads.clear();
     for (const request of this.bundledFontRequests) {
@@ -1623,6 +1659,11 @@ export class CanvasKitLayerRenderer {
   /** Select replay variants in every leaf and report whether the page supplies its own clear color. */
   private selectTextVariants(node: LayerNode, canvas: SkCanvas): boolean {
     if (node.kind === 'group') {
+      if (node.cacheHint === 'staticSubtree' || node.cacheHint === 'preferVectorRecording') {
+        // Use the existing ordered walk. A slot means the same group only
+        // within the same full page fingerprint, including all resources.
+        (this.pictureSlots ??= new WeakMap()).set(node, this.pictureCount++);
+      }
       let hasPageBackground = false;
       for (const child of node.children) {
         if (this.selectTextVariants(child, canvas)) hasPageBackground = true;
@@ -1870,14 +1911,16 @@ export class CanvasKitLayerRenderer {
   }
 
   private renderNodeContents(canvas: SkCanvas, node: LayerNode, profile: LayerRenderProfile,
-    replayPlane: CanvasKitReplayPlane, inheritedLayer: LayerInfo | null): void {
+    replayPlane: CanvasKitReplayPlane, inheritedLayer: LayerInfo | null,
+    pictureSlot?: number): void {
     const activeLayer = node.layer ?? inheritedLayer;
     if (node.kind === 'group' && Array.isArray(node.groupKind?.paintTransform)) {
       const [a,b,c,d,e,f] = node.groupKind.paintTransform as number[];
       canvas.save();
       try {
         canvas.concat([a,c,e,b,d,f,0,0,1]);
-        this.renderNodeContents(canvas, { ...node, groupKind: { ...node.groupKind, paintTransform: undefined } }, profile, replayPlane, inheritedLayer);
+        this.renderNodeContents(canvas, { ...node, groupKind: { ...node.groupKind, paintTransform: undefined } },
+          profile, replayPlane, inheritedLayer, this.pictureSlots?.get(node));
       } finally { canvas.restore(); }
       return;
     }
@@ -1891,7 +1934,13 @@ export class CanvasKitLayerRenderer {
       const deviceMatrix = profile === 'print' ? strokeDeviceMatrix : null;
       const inverseMatrix = deviceMatrix ? this.canvasKit.Matrix?.invert(deviceMatrix) : null;
       if (recordingBounds && (profile !== 'print' || inverseMatrix)) {
-        const nodeKey = replayFingerprint([node, activeLayer, strokeDeviceMatrix]);
+        // A group can be shared by two parents with different inherited layers.
+        // The external device matrix can also vary independently of the page.
+        pictureSlot ??= this.pictureSlots?.get(node);
+        const nodeKey = pictureSlot === undefined || (strokeDeviceMatrix && !strokeDeviceMatrix.every(Number.isFinite))
+          ? replayFingerprint([node, activeLayer, strokeDeviceMatrix])
+          : JSON.stringify([pictureSlot, activeLayer && [activeLayer.textWrap, activeLayer.zOrder,
+            activeLayer.stableIndex, activeLayer.masterPage], strokeDeviceMatrix && Array.from(strokeDeviceMatrix)]);
         if (nodeKey) {
           const key = `${this.currentPictureContext}:${profile}:${replayPlane}:${nodeKey}`;
           const cached = this.staticPictures.get(key);
@@ -6161,23 +6210,41 @@ export class CanvasKitLayerRenderer {
     const resourceIndex = this.layerResourceIndex(op.imageRef, this.currentResources?.imageKeys,
       this.currentResources?.images?.length ?? 0);
     const resourceKey = resourceIndex === null ? undefined : this.currentResources?.imageKeys?.[resourceIndex];
-    let sourceKey = canvasKitImageCacheKey(resourceKey ? { sourceImageKey: resourceKey } : op, this.documentGeneration);
+    // The payload digest below already identifies the encoded image. Avoid
+    // independently hashing its base64 spelling in canvasKitImageCacheKey.
+    const sourceKey = canvasKitImageCacheKey({
+      sourceImageKey: resourceKey ?? op.sourceImageKey, imageRef: op.imageRef,
+    }, this.documentGeneration);
     const resource = resourceIndex === null ? undefined : this.currentResources?.images?.[resourceIndex];
+    const supplied = resource ?? base64;
     let providedBytes: Uint8Array | null = null;
-    // Object transport owns copies, but callers can still mutate their replay input.
-    // Validate supplied bytes before a native cache hit; source keys alone are not proof.
+    let contentKey: string | undefined;
     if (resource !== undefined || base64) {
-      try { providedBytes = this.imageResourceBytes(resource ?? base64); }
-      catch { this.recordImageFailure(op, 'base64DecodeFailed', null); return null; }
-      if (!providedBytes || (resourceKey && !layerResourceKeyMatches('img', resourceKey, providedBytes))) {
+      if (typeof supplied === 'string') {
+        if (supplied.length > CANVASKIT_MAX_ENCODED_IMAGE_BASE64_LENGTH) {
+          this.recordImageFailure(op, 'encodedImageRejected', null); return null;
+        }
+        const digest = this.encodings.get(supplied);
+        if (typeof digest === 'string') contentKey = digest;
+      }
+      // Caller-owned arrays can change even on the same op and resource
+      // index. One hash both checks the producer key and identifies the bytes.
+      if (!contentKey) {
+        try { providedBytes = this.imageResourceBytes(supplied); }
+        catch { this.recordImageFailure(op, 'base64DecodeFailed', null); return null; }
+        if (!providedBytes) { this.recordImageFailure(op, 'encodedImageRejected', null); return null; }
+        try { contentKey = `img:blake3:${providedBytes.byteLength}:${bytesToHex(blake3(providedBytes))}`; }
+        catch { this.recordImageFailure(op, 'encodedImageRejected', null); return null; }
+        if (typeof supplied === 'string') {
+          this.encodings.set(supplied, contentKey, 2 * (supplied.length + contentKey.length));
+        }
+      }
+      if (resourceKey !== undefined && resourceKey !== contentKey) {
         this.recordImageFailure(op, 'encodedImageRejected', null); return null;
       }
-      const contentKey = replayFingerprint(providedBytes);
-      if (!contentKey) { this.recordImageFailure(op, 'encodedImageRejected', null); return null; }
-      sourceKey = `${sourceKey ?? 'provided'}:bytes:${contentKey}`;
     }
     const effectKey = canvasKitImageEffectKey(op);
-    if (!sourceKey) {
+    if (!sourceKey && !contentKey) {
       this.recordImageFailure(op, 'cacheKeyMissing', null);
       return null;
     }
@@ -6186,7 +6253,7 @@ export class CanvasKitLayerRenderer {
       return null;
     }
     const effectSourceKey = effectKey ? JSON.stringify([op.crop, op.originalSizeHu, op.fillMode]) : '';
-    const key = `${sourceKey}:effect:${effectKey}:crop:${effectSourceKey}`;
+    const key = JSON.stringify([this.documentGeneration, sourceKey, contentKey, effectKey, effectSourceKey]);
     const cached = this.imageCache.get(key);
     if (cached) {
       this.imageCache.delete(key);
@@ -6216,15 +6283,16 @@ export class CanvasKitLayerRenderer {
     if (effectKey) this.imageEffectDiagnostics.cacheMisses++;
     let bytes: Uint8Array;
     try {
-      const sourceBytes = resource === undefined && !base64 && op.sourceImageKey
-        ? this.currentImageBytesResolver?.(op.sourceImageKey) : undefined;
-      const resolved = providedBytes ?? this.imageResourceBytes(sourceBytes ?? undefined);
+      // An evicted image or a new effect can still have a known content key.
+      // Decode that string again only if a fresh native image is needed.
+      const source = supplied || (op.sourceImageKey ? this.currentImageBytesResolver?.(op.sourceImageKey) : undefined);
+      const resolved = providedBytes ?? this.imageResourceBytes(source ?? undefined);
       if (!resolved) {
         this.recordImageFailure(op, 'dataMissing', key);
         return null;
       }
       bytes = resolved;
-      if (resourceKey && !layerResourceKeyMatches('img', resourceKey, bytes)) {
+      if (!contentKey && resourceKey && !layerResourceKeyMatches('img', resourceKey, bytes)) {
         this.recordImageFailure(op, 'encodedImageRejected', key);
         return null;
       }
@@ -6315,6 +6383,14 @@ export class CanvasKitLayerRenderer {
       }
     }
     this.imagesDecoded++;
+    // Only a verified, successful source decode can be reused after pixel-cache
+    // eviction. A full bin key includes the epoch and variant. Its ':' cannot
+    // occur in a base64 cache key. Never retain a subarray of a larger buffer.
+    const source = op.sourceImageKey;
+    if (waiting && this.preparedImageTree && !supplied && source?.startsWith('bin:')
+      && bytes.buffer instanceof ArrayBuffer && bytes.buffer.byteLength === bytes.byteLength) {
+      this.encodings.set(source, bytes, bytes.byteLength + source.length * 2);
+    }
     return this.retainImage(key, image, effectKey ? image.width() * image.height() : decodedPixels);
   }
 
@@ -6344,7 +6420,10 @@ export class CanvasKitLayerRenderer {
       return base64ToBytes(value);
     }
     if (!value || value.length > CANVASKIT_MAX_ENCODED_IMAGE_BASE64_LENGTH * 3 / 4) return null;
-    if (value instanceof Uint8Array) return value;
+    if (value instanceof Uint8Array) {
+      // Another agent could change shared memory between validation and decode.
+      return value.buffer instanceof ArrayBuffer ? value : new Uint8Array(value);
+    }
     if (!value.every(byte => Number.isInteger(byte) && byte >= 0 && byte <= 255)) return null;
     return new Uint8Array(value);
   }

@@ -120,14 +120,7 @@ impl NativePngExporter {
             raster_options.max_pixels = max_pixels;
         }
 
-        let png_bytes = self
-            .renderer
-            .render_png_with_options(&layer_tree, raster_options)?;
-
-        if let Some(dpi) = options.dpi {
-            Ok(super::rendering::inject_png_phys(png_bytes, dpi))
-        } else {
-            Ok(png_bytes)
-        }
+        self.renderer
+            .render_png_with_options(&layer_tree, raster_options)
     }
 }

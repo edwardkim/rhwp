@@ -102,13 +102,76 @@ pub(super) fn emitted_text_line_top(
     })
 }
 
+/// #8480 각주 자동 번호 슬롯의 공백 한 칸으로는 실제 번호·장식의 폭을 잴 수 없다.
+/// 첫 제어의 원문 구간 안에서만 표시 문자열을 펼쳐 재조판하고, 동일한 물리 줄의
+/// 문자 경계만 가져온다. 원본 자동 번호와 세로 메트릭은 조합·출력에 그대로 넘긴다.
+fn project_numbered_note(
+    para: &Paragraph,
+    content_width_px: f64,
+    styles: &ResolvedStyleSet,
+    dpi: f64,
+) -> Option<Paragraph> {
+    let [Control::AutoNumber(auto)] = para.controls.as_slice() else {
+        return None;
+    };
+    if !styles.hangul2024_layout
+        || styles.word_compat_target
+        || para.line_segs.len() < 2
+        || auto.assigned_number == 0
+        || para.text.contains(['\n', '\r', '\t'])
+        || crate::renderer::composer::stored_rows_cross_physical_frame(para)
+    {
+        return None;
+    }
+    let (number, _) = stored_footnote_number_prefix(para, auto.assigned_number)?;
+    let end = *para.char_offsets.get(1)?;
+    if number.is_empty() || number.encode_utf16().count() > end as usize {
+        return None;
+    }
+    let style = styles.para_styles.get(para.para_shape_id as usize)?;
+    let width = content_width_px - style.margin_left - style.margin_right;
+    if !width.is_finite() || width <= 0.0 {
+        return None;
+    }
+    let mut shadow = para.clone();
+    shadow.text.replace_range(..1, &number);
+    let offsets = number.chars().scan(0u32, |pos, ch| {
+        let start = *pos;
+        *pos += ch.len_utf16() as u32;
+        Some(start)
+    });
+    shadow.char_offsets.splice(..1, offsets);
+    shadow.controls.clear();
+    crate::renderer::composer::reflow_line_segs(
+        &mut shadow,
+        crate::renderer::composer::ParagraphBox::content_width_px(width, dpi),
+        styles,
+        dpi,
+    );
+    if shadow.line_segs.len() != para.line_segs.len()
+        || shadow.line_segs[1].text_start < end
+        || shadow
+            .line_segs
+            .iter()
+            .zip(&para.line_segs)
+            .all(|(fresh, stored)| fresh.text_start == stored.text_start)
+    {
+        return None;
+    }
+    let mut projected = para.clone();
+    for (line, fresh) in projected.line_segs.iter_mut().zip(shadow.line_segs) {
+        line.text_start = fresh.text_start;
+    }
+    Some(projected)
+}
+
 /// [#6034] 저장 LINE_SEG 가 없는 각주 문단은 45자 고정 휴리스틱(compose_lines
 /// 폴백) 대신 **각주 영역 폭**으로 재조판해 compose 한다. 한글 6.x 대 저장본은
 /// 각주 문단에 LINE_SEG 를 저장하지 않는데, 폴백 폭과 실제 영역 폭의 차가 각주
 /// 블록을 부풀려(2912735: rhwp 15줄 vs 한글 9줄) bottom-anchor 인 영역 상단이
 /// 본문 마지막 줄 위로 올라가 구분선이 글줄을 관통했다. 편집 경로
-/// (footnote_ops)의 reflow 계약과 같은 상자를 쓴다. LINE_SEG 가 있으면 종전
-/// 그대로 통과한다.
+/// (footnote_ops)의 reflow 계약과 같은 상자를 쓴다. 저장 줄은 자동 번호의 실제 전진을
+/// 확인한 경우에만 문자 경계를 갱신한다.
 fn compose_footnote_paragraph(
     para: &Paragraph,
     content_width_px: f64,
@@ -137,6 +200,13 @@ fn compose_footnote_paragraph(
         }
     }
     let mut composed = crate::renderer::composer::compose_paragraph_in_context(para, styles);
+    // 번호가 있다는 사실만으로 저장 줄을 무효화하지 않는다. 본문과 같은
+    // 글꼴 교체 근거가 있을 때에만 실제 번호 폭을 포함해 줄 소속을 갱신한다.
+    if crate::renderer::composer::has_scoped_natural_runs(&composed, styles) {
+        if let Some(projected) = project_numbered_note(para, content_width_px, styles, dpi) {
+            return crate::renderer::composer::compose_paragraph_in_context(&projected, styles);
+        }
+    }
     // 각주 영역에 실제 등록된 원본 빈 줄도 저장 높이로 측정한다.
     if composed.lines.is_empty()
         && para.text.is_empty()
@@ -1732,7 +1802,16 @@ impl LayoutEngine {
             area_width - margin_left - right,
             self.dpi,
         );
-        let left = margin_left + indent;
+        // [#8480] 각주 안에서도 표 제어 앞의 공백은 같은 줄의 펜을
+        // 전진시킨다. 본문과 같은 문자 축에서 해당 표 직전까지만 잰다.
+        let leading = para.controls.iter().position(|control| {
+            matches!(control, crate::model::control::Control::Table(t) if std::ptr::eq(t.as_ref(), table))
+        }).map_or(0.0, |index| {
+            let position = crate::renderer::composer::find_render_inline_control_positions(para)
+                .get(index).copied();
+            super::compute_tac_leading_width(composed, index, styles, position, Some(line_index))
+        });
+        let left = margin_left + indent + leading;
         let outer_left = hwpunit_to_px(table.outer_margin_left as i32, self.dpi);
         let outer_right = hwpunit_to_px(table.outer_margin_right as i32, self.dpi);
         let width = self

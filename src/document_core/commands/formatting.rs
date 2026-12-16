@@ -1391,6 +1391,18 @@ impl DocumentCore {
         }
     }
 
+    /// 줄 높이·문단 간격까지 바꾸는 본문 서식의 꼬리 — `rebuild_paragraph_deferred_in_batch` 와
+    /// 같되, 뒤 문단의 저장 세로 위치도 옮겨지므로 배치를 끝낼 때 구역의 기존 측정값을
+    /// 재사용하지 않게 한다.
+    fn rebuild_paragraph_flow_deferred_in_batch(&mut self, sec_idx: usize, para_idx: usize) {
+        self.rebuild_paragraph_deferred_in_batch(sec_idx, para_idx);
+        if self.batch_mode {
+            if let Some(dirty) = self.dirty_paragraphs.get_mut(sec_idx) {
+                *dirty = None;
+            }
+        }
+    }
+
     /// 글자 서식 적용 (네이티브) — 셀 내 문단
     pub fn apply_char_format_in_cell_native(
         &mut self,
@@ -1846,7 +1858,7 @@ impl DocumentCore {
         }
 
         self.document.sections[sec_idx].raw_stream = None;
-        self.rebuild_section(sec_idx);
+        self.rebuild_paragraph_flow_deferred_in_batch(sec_idx, para_idx);
         self.event_log.push(DocumentEvent::ParaFormatChanged {
             section: sec_idx,
             para: para_idx,
@@ -1930,7 +1942,7 @@ impl DocumentCore {
         );
 
         self.document.sections[sec_idx].raw_stream = None;
-        self.rebuild_section(sec_idx);
+        self.rebuild_paragraph_flow_deferred_in_batch(sec_idx, para_idx);
         self.event_log.push(DocumentEvent::ParaFormatChanged {
             section: sec_idx,
             para: para_idx,
@@ -2446,7 +2458,7 @@ impl DocumentCore {
 
             self.reflow_body_paragraph(sec_idx, para_idx);
             self.document.sections[sec_idx].raw_stream = None;
-            self.rebuild_section(sec_idx);
+            self.rebuild_paragraph_flow_deferred_in_batch(sec_idx, para_idx);
             self.event_log.push(DocumentEvent::CharFormatChanged {
                 section: sec_idx,
                 para: para_idx,
@@ -2483,7 +2495,7 @@ impl DocumentCore {
 
         self.reflow_body_paragraph(sec_idx, para_idx);
         self.document.sections[sec_idx].raw_stream = None;
-        self.rebuild_section(sec_idx);
+        self.rebuild_paragraph_flow_deferred_in_batch(sec_idx, para_idx);
         self.event_log.push(DocumentEvent::ParaFormatChanged {
             section: sec_idx,
             para: para_idx,

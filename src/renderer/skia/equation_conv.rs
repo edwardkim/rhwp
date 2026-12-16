@@ -594,7 +594,31 @@ fn render_box(
             negation,
             outline,
         } => {
-            render_box(canvas, fonts, body, x, y, color, fs, italic, bold);
+            // PDF에서는 본체가 추출 가능한 문자로 남아야 한다.
+            let variable = fonts
+                .pdf_fonts
+                .is_none()
+                .then(|| {
+                    crate::renderer::equation::hancom_glyphs::accented_variable_outline(
+                        *kind,
+                        body,
+                        bold,
+                        &|family, glyph| source_face_covers(fonts, family, glyph),
+                    )
+                })
+                .flatten();
+            if let Some(commands) = variable {
+                super::equation_glyph::draw_outline(
+                    canvas,
+                    &commands,
+                    x + body.x,
+                    y + body.y,
+                    color,
+                    None,
+                );
+            } else {
+                render_box(canvas, fonts, body, x, y, color, fs, italic, bold);
+            }
             if let Some(commands) = outline {
                 super::equation_glyph::draw_outline(canvas, commands, x, y, color, None);
             } else if *kind == DecoKind::StrikeThrough {

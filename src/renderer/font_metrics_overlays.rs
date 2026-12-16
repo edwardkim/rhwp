@@ -73,18 +73,6 @@ static ORIGINAL_GLYPH_METRICS: &[OriginalGlyphMetric] = &[
         advance_units: 1000,
         em_units: 1000,
     },
-    // #9217 한컴 2024 Print 10·14쪽의 휴먼명조 HFT U+FFED.
-    // 사각형 원점 705에서 공백 없이 뒤따르는 한글 원점 822까지 117 장치
-    // 단위(1em)다. 표시용 한컴바탕의 반각 hmtx는 뒤 글자 원점을 결정하지
-    // 않는다. 같은 Print 대조군의 반각 화살표·원은 기존 반각을 유지한다.
-    OriginalGlyphMetric {
-        face: "휴먼명조",
-        bold: false,
-        italic: false,
-        character: '\u{FFED}',
-        advance_units: 1,
-        em_units: 1,
-    },
     // 80168 구판 HWPX의 한컴2020 Print 30쪽 T10(Type3, xref348):
     // ToUnicode1630의 code79→00B7, Widths1629=384, FontMatrix.001.
     // 대체 TTF가 실제 선택되지 않은 type1도 이 원본 기호 폭을 유지한다.
@@ -260,7 +248,7 @@ pub(crate) fn has_declared_original_glyph_metrics(face: &str) -> bool {
     has_original_glyph_metrics(face)
         || matches!(
             face,
-            "한양신명조" | "한양중고딕" | "고딕" | "명조" | "산세리프" | "필기"
+            "한양신명조" | "한양중고딕" | "고딕" | "명조" | "산세리프" | "필기" | "HCI Hollyhock"
         )
 }
 
@@ -272,6 +260,44 @@ pub(crate) fn declared_hft_glyph_advance_em(
     character: char,
 ) -> Option<f64> {
     match (face, bold, italic, character) {
+        // #8480 06978 한컴 Print 145쪽 T18(Type3 508)의 ToUnicode(2298)와
+        // Widths(2297), FontMatrix=.001. 보통체에서 확인한 문자만 사용한다.
+        // 공백은 줄 정렬과 HFT 공백 폭 경로에 맡긴다.
+        ("HCI Hollyhock", false, false, ch) => {
+            let width = match ch {
+                'i' | 'j' | 'l' | '\'' | '‘' | '’' => 220,
+                'f' | 't' | 'I' | ',' | ':' | '.' | ';' | '/' => 277,
+                '(' | ')' | '-' | 'r' | '“' | '”' => 332,
+                '"' => 353,
+                '*' => 388,
+                'c' | 'v' | 's' | 'k' | 'y' | 'z' | 'x' | 'J' => 498,
+                'a'
+                | 'b'
+                | 'd'
+                | 'e'
+                | 'g'
+                | 'h'
+                | 'n'
+                | 'o'
+                | 'p'
+                | 'q'
+                | 'u'
+                | 'L'
+                | '0'..='9'
+                | '?'
+                | '$' => 554,
+                '~' | '<' | '>' | '=' | '+' => 582,
+                'F' | 'T' => 609,
+                'A' | 'P' | 'E' | 'K' | 'S' | 'B' | 'V' | '&' | 'X' => 667,
+                'D' | 'N' | 'w' | 'C' | 'U' | 'R' | 'H' => 722,
+                'O' | 'G' | 'Q' => 777,
+                'M' | 'm' => 832,
+                '%' => 888,
+                'W' => 943,
+                _ => return None,
+            };
+            Some(f64::from(width) / 1000.0)
+        }
         // 농촌진흥청 원본 14쪽과 같은 charPr의 별도 한컴 2020 Print에서
         // 15pt와 30pt의 다음 한글 원점은 점 한 개·여덟 개 모두 각각 0.384em 전진했다.
         ("한양신명조", false, false, '·') => {
@@ -281,6 +307,9 @@ pub(crate) fn declared_hft_glyph_advance_em(
         // HFT821의 /Widths와 CharProc 전진은 1000/1000em이며 다음 쉼표도
         // 그 전진을 따른다. 표시용 글꼴을 공급해도 원본 HFT 슬롯이 폭을 소유한다.
         ("한양신명조", false, false, '…') => Some(1.0),
+        // #8480 한컴 2022 Print 87~88쪽 T11의 ToUnicode 3C·3D·3E·E9·EA는
+        // 모두 Widths 1000, FontMatrix .001이다. HNC 반각 괘선과 구분한다.
+        ("한양신명조", false, false, '┏' | '├' | '┗' | '┬' | '┕') => Some(1.0),
         _ => None,
     }
 }
@@ -335,18 +364,22 @@ pub(crate) fn declared_original_glyph_advance_em(
     if face == "한양신명조" && !italic && character == '\u{2027}' {
         return Some(f64::from(HANYANGSINMYEONGJO_HYPHENATION_POINT[0]) / 1024.0);
     }
+    // [#10365] 기호 슬롯 한양신명조 HFT의 수정자 글자(U+02B0–02FF). 한컴 2020(Hwp 11.0.0.9172)·
+    // 2024 Print 는 이 글자들을 Haansoft Batang/굴림 CID 글꼴로 그리지만 다음 글자 원점은
+    // 그 hmtx·/W 가 아니라 원본 HFT 전진만큼 간다(`ʼ`: hmtx 183/1024, /W 178, 실제 0.160em).
+    // 같은 글자를 20개 이어 쓴 합성 입력(기호 슬롯만 한양신명조)의 첫·끝 원점 차를 20으로
+    // 나눈 값이며, 10·11·14pt 에서 ±0.0015em 안으로 같다. 두 엔진의 값도 같다.
+    if face == "한양신명조" && !bold && !italic {
+        if let Some(&(_, width)) = HANYANGSINMYEONGJO_SPACING_MODIFIERS
+            .iter()
+            .find(|(ch, _)| *ch == character)
+        {
+            return Some(f64::from(width) / 1000.0);
+        }
+    }
     // 농업직업교육 보고서 274쪽의 기호 슬롯 U+2023은 한컴바탕으로 그린다.
     // 원본에 공백이 없고 Print의 첫 한글 원점까지는 기호 자간을 적용한 1em이다.
     if face == "한양신명조" && !bold && !italic && character == '\u{2023}' {
-        return Some(1.0);
-    }
-    // 독립 Type3로 확인한 원본 HFT 한양신명조의 두 원형 기호는 1em이다.
-    // 표시용 HY Sinmyeongjo OTF의 반각 hmtx와 원본 전진을 구분한다.
-    // 평가결과서 Print도 U+2219 뒤 한글 원점까지 1em이며 원문에 공백은 없다.
-    // 굵은 글자도 같은 슬롯이다: mode4 최종보고서 한컴 2024 Print 319쪽의 굵은
-    // U+2219(자간 -2%) 원점에서 뒤 공백·한글 원점까지가 1em 전진과 일치한다.
-    if face == "한양신명조" && !italic && matches!(character, '\u{2218}' | '\u{2219}')
-    {
         return Some(1.0);
     }
     // SQL 변환본의 한컴 2024 Print는 명조 굵은 기울임 대괄호를 0.5em으로
@@ -512,6 +545,29 @@ static HANYANGSINMYEONGJO_FAHRENHEIT: [u16; 1] = [1024];
 // 기호 슬롯만 바꾸면 공급자가 바뀐다(#10151). 이전 값 500/1000em은 공식 2020 profile이
 // 아닌 `Hwp 2020 0.34.0.0` 출력의 Type3 폭이었다.
 static HANYANGSINMYEONGJO_HYPHENATION_POINT: [u16; 1] = [178];
+// [#10365] HFT 한양신명조 수정자 글자의 원본 전진(1/1000em). 측정 방법은
+// `declared_original_glyph_advance_em` 의 해당 분기를 본다. 측정하지 않은 글자는 넣지 않는다.
+static HANYANGSINMYEONGJO_SPACING_MODIFIERS: [(char, u16); 19] = [
+    ('\u{02B0}', 315),
+    ('\u{02B9}', 148),
+    ('\u{02BA}', 316),
+    ('\u{02BB}', 168),
+    ('\u{02BC}', 160),
+    ('\u{02BD}', 164),
+    ('\u{02C6}', 411),
+    ('\u{02C7}', 400),
+    ('\u{02C8}', 149),
+    ('\u{02C9}', 304),
+    ('\u{02CA}', 255),
+    ('\u{02CB}', 255),
+    ('\u{02D0}', 203),
+    ('\u{02D8}', 316),
+    ('\u{02D9}', 200),
+    ('\u{02DA}', 272),
+    ('\u{02DB}', 240),
+    ('\u{02DC}', 384),
+    ('\u{02DD}', 324),
+];
 // [#10330] HFT 한양신명조 U+22C5도 Windows 한컴 2020(Hwp 11.0.0.9172) Print에서
 // Haansoft Batang CID 글꼴로 출력되고 HBATANG hmtx 1024/1024em만큼 전진한다.
 // 정책연구용역심의 결과 보고 1쪽: `⋅` 원점 339.4px → 다음 한글 원점 354.6px(15.2px = 1em).

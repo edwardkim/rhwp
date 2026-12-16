@@ -1216,6 +1216,7 @@ struct TableControlVars {
     y_offset: f64,
     para_y_for_table: f64,
     tac_table_y_before: f64,
+    host_text_precedes: bool,
     is_tac: bool,
     is_current_empty_para_float: bool,
     is_current_empty_square_sibling_float: bool,
@@ -1837,6 +1838,16 @@ fn stored_anchor_starts_column(paragraphs: &[Paragraph], para_index: usize) -> b
     let Some(prev_index) = para_index.checked_sub(1) else {
         return true;
     };
+    // 문단 머리의 쪽·단·구역 나누기는 이 문단이 새 단을 연다는 저장 속성이다. 앞 문단이
+    // 쪽 머리의 글자처럼 취급한 표 한 줄뿐이면 두 저장 첫 줄 vpos 가 모두 0 이라 되감김으로
+    // 읽히지 않는다(수성문화재단 편람 30쪽 `pi=236`: vOff 502HU, 한/글 2020 Print 는 오프셋을
+    // 적용해 테두리를 6.7px 아래에 둔다).
+    if paragraphs
+        .get(para_index)
+        .is_some_and(|p| p.column_type != crate::model::paragraph::ColumnBreakType::None)
+    {
+        return true;
+    }
     let (Some(host_vpos), Some(prev_vpos)) = (
         paragraphs
             .get(para_index)
@@ -4249,6 +4260,9 @@ pub struct LayoutEngine {
     /// `DocumentCore` 는 `Send` 여야 한다(native 소비자가 스레드 경계 너머로 소유).
     /// [#3386] 선언 행높이 신뢰를 켤지. 조각 렌더 경로에서만 잠시 끈다.
     declared_trust_allowed: std::cell::Cell<bool>,
+    /// A cursor probe may fill units before a page has set up its layout.
+    /// Never carry mixed page or compatibility contexts across a pagination.
+    cell_context_changed: std::cell::Cell<bool>,
     cell_units_cache: std::cell::RefCell<
         std::collections::HashMap<usize, std::sync::Arc<Vec<table_layout::CellUnit>>>,
     >,
@@ -4461,6 +4475,7 @@ impl LayoutEngine {
             item_flow_snap_context: std::cell::Cell::new(None),
             hwpx_page_preview: std::cell::RefCell::new(None),
             declared_trust_allowed: std::cell::Cell::new(true),
+            cell_context_changed: std::cell::Cell::new(false),
             cell_units_cache: std::cell::RefCell::new(std::collections::HashMap::new()),
             nested_table_ptrs: std::cell::RefCell::new(std::collections::HashSet::new()),
             stored_frame_row_plans: std::cell::RefCell::new(std::collections::HashMap::new()),
@@ -4480,6 +4495,7 @@ impl LayoutEngine {
     /// [Task #1949] 셀 단위 레이아웃 캐시를 비운다. 문서 재조판 등 IR 이 바뀌는
     /// 경계에서 호출해 포인터 키 재사용으로 인한 오재사용을 방지한다.
     pub fn clear_layout_caches(&self) {
+        self.cell_context_changed.set(false);
         self.cell_units_cache.borrow_mut().clear();
         self.nested_table_ptrs.borrow_mut().clear();
         self.stored_frame_row_plans.borrow_mut().clear();
@@ -4488,6 +4504,62 @@ impl LayoutEngine {
         self.table_row_index_cache.clear();
         self.cursor_probe_block_cache.borrow_mut().clear();
         self.single_line_overflow_cache.clear();
+    }
+
+    pub(crate) fn can_retain_cell_units(
+        &self,
+        profile: crate::model::provenance::LayoutCompatibilityProfile,
+        mut body_heights: impl Iterator<Item = f64>,
+    ) -> bool {
+        let height = self.current_body_area.get().3;
+        !self.cell_context_changed.get()
+            && !self.cell_units_cache.borrow().is_empty()
+            && self.profile.get() == profile
+            && height > 0.0
+            && body_heights.all(|h| h == height)
+    }
+
+    /// Reuse only the units of live, top-level body cells. The owner predicate
+    /// and direct nested-table marks are filled alongside the units on a miss.
+    /// Row plans, temporary pointers and all other layout state are discarded.
+    pub(crate) fn retain_stable_cell_units<'a>(
+        &self,
+        tables: impl Iterator<Item = &'a crate::model::table::Table>,
+    ) {
+        let mut prior = self.cell_units_cache.take();
+        let flags = self.table_nested_text_flag_cache.take();
+        let nested = self.nested_table_ptrs.take();
+        self.clear_layout_caches();
+        let mut units = self.cell_units_cache.borrow_mut();
+        let mut stable_flags = self.table_nested_text_flag_cache.borrow_mut();
+        let mut stable_nested = self.nested_table_ptrs.borrow_mut();
+        for table in tables {
+            if prior.is_empty() {
+                break;
+            }
+            let owner = std::ptr::from_ref(table) as usize;
+            let Some(&flag) = flags.get(&owner) else {
+                continue;
+            };
+            for cell in &table.cells {
+                let key = std::ptr::from_ref(cell) as usize;
+                let Some(cached) = prior.remove(&key) else {
+                    continue;
+                };
+                units.insert(key, cached);
+                stable_flags.insert(owner, flag);
+                if !nested.is_empty() {
+                    for control in cell.paragraphs.iter().flat_map(|p| &p.controls) {
+                        if let Control::Table(inner) = control {
+                            let key = std::ptr::from_ref(inner.as_ref()) as usize;
+                            if nested.contains(&key) {
+                                stable_nested.insert(key);
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 
     /// 반환한 guard가 표 borrow와 행 색인을 함께 소유한다.
@@ -5145,6 +5217,9 @@ impl LayoutEngine {
         &self,
         profile: crate::model::provenance::LayoutCompatibilityProfile,
     ) {
+        if self.profile.get() != profile && !self.cell_units_cache.borrow().is_empty() {
+            self.cell_context_changed.set(true);
+        }
         self.profile.set(profile);
         self.use_hwp3_origin_flow_spacing_before
             .set(profile.hwp3_layout());
@@ -8447,6 +8522,10 @@ impl LayoutEngine {
         self.current_paper_origin_x.set(0.0);
         self.current_page_height.set(layout.page_height);
         let ba = &layout.body_area;
+        if self.current_body_area.get().3 != ba.height && !self.cell_units_cache.borrow().is_empty()
+        {
+            self.cell_context_changed.set(true);
+        }
         self.current_body_area
             .set((ba.x, ba.y, ba.width, ba.height));
     }
@@ -13925,6 +14004,7 @@ impl LayoutEngine {
             mut y_offset,
             para_y_for_table,
             mut tac_table_y_before,
+            host_text_precedes,
             is_tac,
             is_current_empty_para_float,
             is_current_empty_square_sibling_float,
@@ -15074,6 +15154,8 @@ impl LayoutEngine {
                     let table_y_start = if is_tac
                         && inline_pos.is_none()
                         && flow_placement.is_none()
+                        // #8480 같은 문단의 앞 글줄이 단 위쪽 간격을 이미 소비했다.
+                        && !host_text_precedes
                         && (self.profile.get().hwp5_stored_pagination_layout()
                             || self.profile.get().hwpx_stored_layout())
                         && (para_y_for_table - col_area.y).abs() < 1.0
@@ -16691,6 +16773,7 @@ impl LayoutEngine {
                 .get(&(page_content.section_index, para_index))
                 .copied()
                 .unwrap_or_default();
+            let mut host_text_precedes = false;
             // ── 표 위 간격 ──
             {
                 let comp = composed.get(para_index);
@@ -16713,7 +16796,7 @@ impl LayoutEngine {
                         // 첫 글줄 상단 + 25.6 + 바깥 위 여백 3.8 = 29.0px 에 표를 둔다).
                         let host_text_line_count =
                             control_line_seg_index(para, control_index).unwrap_or(0);
-                        let host_text_precedes = host_text_line_count > 0
+                        host_text_precedes = host_text_line_count > 0
                             && page_content.column_contents.iter().any(|cc| {
                                 cc.items.iter().any(|it| {
                                     matches!(it, PageItem::PartialParagraph {
@@ -17062,6 +17145,7 @@ impl LayoutEngine {
                     para_y_for_table,
                     tac_table_y_before,
                     is_tac,
+                    host_text_precedes,
                     is_current_empty_para_float,
                     is_current_empty_square_sibling_float,
                     is_current_visible_para_float,

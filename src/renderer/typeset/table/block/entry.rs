@@ -1428,12 +1428,26 @@ impl TypesetEngine {
                         hwpunit_to_px(bottom_hu, self.dpi),
                     )
                 });
+            // #8627: 연속된 자리차지 표에서 뒤의 그림 행은 저장된 첫
+            // 프레임과 양쪽 바깥 여백이 모두 들어가야 이 쪽에서 시작한다.
+            // 그림 앞의 라벨 줄만 들어가는 것은 이 프레임의 수용 근거가 아니다.
+            let stacked_picture_frame = ft
+                .host_spacing
+                .stacked_picture_frame
+                .filter(|_| !has_internal_saved_vpos_reset)
+                .zip(saved_span)
+                .filter(|(_, (anchor, _, _))| {
+                    (anchor - st.current_height).abs() <= ANCHOR_DELAY_FLOAT_EPS_PX
+                })
+                .map(|(height, (anchor, _, _))| anchor + height);
             let saved_object_bottom_fits_current =
                 saved_span.is_some_and(|(anchor_px, _top_px, bottom_px)| {
                     let anchor_delay = (st.current_height - anchor_px).max(0.0);
                     anchor_px <= st.current_height
                         && anchor_delay <= measured_declared_excess + ANCHOR_DELAY_FLOAT_EPS_PX
-                        && bottom_px <= available
+                        && stacked_picture_frame.map_or(bottom_px <= available, |end| {
+                            end <= available + ANCHOR_DELAY_FLOAT_EPS_PX
+                        })
                 });
             // Native HWP5 can carry a complete multi-row RowBreak object frame
             // at the end of a stored page even when sequential host-spacing
@@ -1491,7 +1505,8 @@ impl TypesetEngine {
                                 st.current_height + fmt.spacing_before,
                             ))
                 });
-            let saved_anchor_splits_here = st.has_stored_line_segs
+            let saved_anchor_splits_here = stacked_picture_frame.is_none()
+                && st.has_stored_line_segs
                 // HWPX stores the source anchor as the physical fragment
                 // owner. Native HWP needs the visible-bounds check because a
                 // positive paint inset can put its object below that anchor.
@@ -1778,7 +1793,7 @@ impl TypesetEngine {
                     });
             if !st.current_items.is_empty()
                 && !ft.strict_following_plain_text_fit
-                && declared_overflows_current
+                && (declared_overflows_current || stacked_picture_frame.is_some_and(|end| end > available + ANCHOR_DELAY_FLOAT_EPS_PX))
                 && !first_row_after_displaced_reset
                 && !saved_object_bottom_fits_current
                 && !saved_anchor_splits_here

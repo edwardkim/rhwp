@@ -173,17 +173,78 @@ fn control_identity(ctrl: &Control) -> (&'static str, u32, &'static str) {
     }
 }
 
+/// 문단 하나의 주소. 같은 본문 문단을 가리키는 번호가 둘이라 함께 나른다.
+///
+/// 커서 좌표의 본문 문단 번호는 구역을 가로질러 이어지고(`para_in_list`), 리스트 표의
+/// 호스트 문단은 구역 안 번호다(`host_para_index`, [`ListEntry::host_para_index`]). 중첩
+/// 리스트 안에서는 둘이 같다.
+#[derive(Clone, Copy)]
+struct ParaAddress {
+    list_id: u32,
+    para_in_list: usize,
+    section_index: usize,
+    host_para_index: usize,
+}
+
+impl ParaAddress {
+    fn nested(self, list_id: u32, para_index: usize) -> Self {
+        Self {
+            list_id,
+            para_in_list: para_index,
+            section_index: self.section_index,
+            host_para_index: para_index,
+        }
+    }
+}
+
+/// 개체가 여는 리스트를 그 개체의 자리로 찾는 표.
+struct ChildLists(std::collections::HashMap<(usize, u32, usize, usize, usize), u32>);
+
+impl ChildLists {
+    fn new(lists: &[ListEntry]) -> Self {
+        let mut by_host = std::collections::HashMap::with_capacity(lists.len());
+        for l in lists {
+            by_host
+                .entry((
+                    l.section_index,
+                    l.host_list_id,
+                    l.host_para_index,
+                    l.control_index,
+                    l.cell_index,
+                ))
+                .or_insert(l.list_id);
+        }
+        Self(by_host)
+    }
+
+    fn find(&self, at: ParaAddress, control_index: usize, cell_index: usize) -> Option<u32> {
+        self.0
+            .get(&(
+                at.section_index,
+                at.list_id,
+                at.host_para_index,
+                control_index,
+                cell_index,
+            ))
+            .copied()
+    }
+}
+
 /// 문단 하나가 담은 컨트롤을 사슬에 넣는다 — **자기 다음에 자기 속을** 넣는 깊이 우선이다.
 ///
 /// 셀 안의 표도 사슬에 든다(한글 실측: 중첩 표가 있는 문서에서 `tbl` 이 하나 더 나온다).
 /// 리스트 번호를 매기는 규칙(§4.9)과 같은 걸음이라 둘이 어긋나지 않는다.
 fn collect_controls(
     para: &Paragraph,
-    at: (u32, usize),
-    lists: &[ListEntry],
+    at: ParaAddress,
+    lists: &ChildLists,
     items: &mut Vec<String>,
 ) {
-    let (list_id, para_in_list) = at;
+    let ParaAddress {
+        list_id,
+        para_in_list,
+        ..
+    } = at;
     let control_positions = para.control_text_positions();
     // 자리표 글자가 **없는** 문단은 아래 식이 안 맞는다. 컨트롤 여럿이 같은 글자 번호를
     // 가리키면(0·0·0 …) 그것이 그 신호다 — 자리표가 있으면 번호가 서로 다르다.
@@ -252,17 +313,7 @@ fn collect_controls(
         ));
 
         // 자기 다음에 자기 속으로 — 리스트 번호를 매기는 걸음(§4.9)과 같은 순서다.
-        let child_of = |cell_index: usize| {
-            lists
-                .iter()
-                .find(|l| {
-                    l.host_list_id == list_id
-                        && l.host_para_index == para_in_list
-                        && l.control_index == ci
-                        && l.cell_index == cell_index
-                })
-                .map(|l| l.list_id)
-        };
+        let child_of = |cell_index: usize| lists.find(at, ci, cell_index);
         match ctrl {
             Control::Table(table) => {
                 for (cell_index, cell) in table.cells.iter().enumerate() {
@@ -270,7 +321,7 @@ fn collect_controls(
                         continue;
                     };
                     for (pi, cell_para) in cell.paragraphs.iter().enumerate() {
-                        collect_controls(cell_para, (child, pi), lists, items);
+                        collect_controls(cell_para, at.nested(child, pi), lists, items);
                     }
                 }
             }
@@ -281,7 +332,7 @@ fn collect_controls(
                         continue;
                     };
                     for (pi, box_para) in paragraphs.iter().enumerate() {
-                        collect_controls(box_para, (child, pi), lists, items);
+                        collect_controls(box_para, at.nested(child, pi), lists, items);
                     }
                 }
             }
@@ -309,6 +360,26 @@ fn escape_outside_cp949(text: &str) -> String {
     out
 }
 
+/// 문단 번호·글머리표 조각의 종류 번호. 한글은 이것을 `GetTextFile` 의 글에만 싣고 훑기
+/// (`GetText`)에는 내지 않으므로 훑기 목록에서는 거른다.
+const SCAN_KIND_PARA_HEAD: u8 = 3;
+
+/// 글에 싣는 문단 번호·글머리표. 한글은 빈 번호에도 본문과의 빈칸을 남기고, Wingdings 코드로
+/// 저장된 글머리표는 같은 모양의 보통 글자로 바꿔 낸다(웹한글 10.80 실측).
+fn para_head_text(marker: &str) -> String {
+    let mut text: String = marker
+        .chars()
+        .map(|ch| match ch {
+            '\u{f09f}' => '●',
+            '\u{f0a1}' => '○',
+            '\u{f0a7}' => '■',
+            other => other,
+        })
+        .collect();
+    text.push(' ');
+    text
+}
+
 /// 스캔 항목 하나를 담는다. 상태는 **앞 항목과의 관계**라 넣는 자리에서 정한다.
 ///
 /// - 문단이 바뀌면 3, 같은 문단 안에서 이어지면 2.
@@ -320,11 +391,15 @@ fn scan_push(items: &mut Vec<(u8, String, u8)>, state: u8, text: String) {
 /// 문단 하나를 스캔 차례로 푼다 — 글은 개체에서 끊기고, 개체 속을 돈 뒤 이어진다.
 fn scan_paragraph(
     para: &Paragraph,
-    at: (u32, usize),
-    lists: &[ListEntry],
+    at: ParaAddress,
+    lists: &ChildLists,
     items: &mut Vec<(u8, String, u8)>,
 ) {
-    let (list_id, para_in_list) = at;
+    let ParaAddress {
+        list_id,
+        para_in_list,
+        ..
+    } = at;
     // 그 리스트의 **첫 문단**이면 2, 아니면 3(같은 리스트의 다음 문단)이다. 셀은 저마다 다른
     // 리스트라 첫 문단뿐이어서 2 로 나온다 — 실측과 맞는다.
     let mut state: u8 = if para_in_list == 0 { 2 } else { 3 };
@@ -338,6 +413,10 @@ fn scan_paragraph(
             items.push((state, String::new(), 1));
             state = 2;
         }
+    }
+
+    if let crate::model::paragraph::NumberingMarker::Text(marker, _) = &para.numbering_marker {
+        items.push((state, para_head_text(marker), SCAN_KIND_PARA_HEAD));
     }
 
     let control_positions = para.control_text_positions();
@@ -442,19 +521,12 @@ fn scan_paragraph(
         }
         let mut entered = false;
         for (node, paragraphs) in nested {
-            let child = lists
-                .iter()
-                .find(|l| {
-                    l.host_list_id == list_id
-                        && l.host_para_index == para_in_list
-                        && l.control_index == ci
-                        && l.cell_index == node
-                })
-                .map(|l| l.list_id);
-            let Some(child_list) = child else { continue };
+            let Some(child_list) = lists.find(at, ci, node) else {
+                continue;
+            };
             for (pi, child_para) in paragraphs.iter().enumerate() {
                 let before = items.len();
-                scan_paragraph(child_para, (child_list, pi), lists, items);
+                scan_paragraph(child_para, at.nested(child_list, pi), lists, items);
                 // **개체의 맨 첫 항목만** 진입 상태로 바꾼다. 그 뒤 문단들은 자기 자리대로
                 // (같은 리스트의 다음 문단이면 3) 두어야 한다 — 여기서 전부 2 로 덮었다가
                 // 글상자 안 문단들이 어긋났다.
@@ -462,7 +534,8 @@ fn scan_paragraph(
                 // 진입 상태는 **어디서 들어가느냐**로 갈린다: 본문에서면 4, 이미 리스트 안이면
                 // 5 다(실측: 같은 표라도 본문에 있으면 4, 글상자 안에 있으면 5).
                 if !entered {
-                    if let Some(first) = items.get_mut(before) {
+                    let mut entered_items = items[before..].iter_mut();
+                    if let Some(first) = entered_items.find(|i| i.2 != SCAN_KIND_PARA_HEAD) {
                         first.0 = if list_id == ROOT_LIST_ID { 4 } else { 5 };
                     }
                     entered = true;
@@ -710,11 +783,18 @@ impl DocumentCore {
     /// 한글의 사슬이 그렇다.
     pub fn controls_json(&self) -> String {
         let (_, lists) = self.collect_fields_and_lists();
+        let lists = ChildLists::new(&lists);
         let mut items: Vec<String> = Vec::new();
         let mut para_in_body = 0usize;
-        for section in self.document.sections.iter() {
-            for para in section.paragraphs.iter() {
-                collect_controls(para, (ROOT_LIST_ID, para_in_body), &lists, &mut items);
+        for (section_index, section) in self.document.sections.iter().enumerate() {
+            for (host_para_index, para) in section.paragraphs.iter().enumerate() {
+                let at = ParaAddress {
+                    list_id: ROOT_LIST_ID,
+                    para_in_list: para_in_body,
+                    section_index,
+                    host_para_index,
+                };
+                collect_controls(para, at, &lists, &mut items);
                 para_in_body += 1;
             }
         }
@@ -737,16 +817,24 @@ impl DocumentCore {
     /// **거기서 끊기고**, 개체를 다 돈 뒤 남은 글과 줄 끝이 이어진다.
     pub fn scan_items_json(&self) -> String {
         let (_, lists) = self.collect_fields_and_lists();
+        let lists = ChildLists::new(&lists);
         let mut items: Vec<(u8, String, u8)> = Vec::new();
         let mut para_in_body = 0usize;
-        for section in self.document.sections.iter() {
-            for para in section.paragraphs.iter() {
-                scan_paragraph(para, (ROOT_LIST_ID, para_in_body), &lists, &mut items);
+        for (section_index, section) in self.document.sections.iter().enumerate() {
+            for (host_para_index, para) in section.paragraphs.iter().enumerate() {
+                let at = ParaAddress {
+                    list_id: ROOT_LIST_ID,
+                    para_in_list: para_in_body,
+                    section_index,
+                    host_para_index,
+                };
+                scan_paragraph(para, at, &lists, &mut items);
                 para_in_body += 1;
             }
         }
         let body: Vec<String> = items
             .iter()
+            .filter(|(_, _, kind)| *kind != SCAN_KIND_PARA_HEAD)
             .map(|(state, text, kind)| {
                 format!(
                     "{{\"state\":{},\"kind\":{},\"text\":{}}}",
@@ -767,11 +855,18 @@ impl DocumentCore {
     ///
     fn text_file_content(&self) -> String {
         let (_, lists) = self.collect_fields_and_lists();
+        let lists = ChildLists::new(&lists);
         let mut items: Vec<(u8, String, u8)> = Vec::new();
         let mut para_in_body = 0usize;
-        for section in self.document.sections.iter() {
-            for para in section.paragraphs.iter() {
-                scan_paragraph(para, (ROOT_LIST_ID, para_in_body), &lists, &mut items);
+        for (section_index, section) in self.document.sections.iter().enumerate() {
+            for (host_para_index, para) in section.paragraphs.iter().enumerate() {
+                let at = ParaAddress {
+                    list_id: ROOT_LIST_ID,
+                    para_in_list: para_in_body,
+                    section_index,
+                    host_para_index,
+                };
+                scan_paragraph(para, at, &lists, &mut items);
                 para_in_body += 1;
             }
         }
@@ -783,7 +878,7 @@ impl DocumentCore {
             out.push_str(text);
             // 인라인 개체(수식 따위) 앞 조각은 **줄을 만들지 않는다** — 그 개체는 줄 안에 있다.
             // 표·글상자처럼 리스트를 여는 개체 앞 조각만 줄이 된다.
-            if *kind != 2 && !text.ends_with("\r\n") {
+            if !matches!(*kind, 2 | SCAN_KIND_PARA_HEAD) && !text.ends_with("\r\n") {
                 out.push_str("\r\n");
             }
         }

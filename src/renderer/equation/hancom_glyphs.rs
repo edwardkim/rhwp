@@ -210,6 +210,78 @@ pub(crate) fn source_fallback_glyph(
 
 const HANCOM_EQN_FAMILY: &str = "HancomEQN";
 
+/// 기울임이 윤곽 자체에 있는 단일 변수의 런과 원 코드, 공개 문자.
+pub(super) fn intrinsic_variable(
+    body: &super::layout::LayoutBox,
+) -> Option<(&GlyphRun, char, char)> {
+    let super::layout::LayoutKind::HancomGlyphs(run) = &body.kind else {
+        return None;
+    };
+    if run.font_family != FONT_FAMILY
+        || run.positions.as_slice() != [0.0]
+        || run.shears.as_slice() != [0.0]
+    {
+        return None;
+    }
+    let mut codes = run.glyphs.chars();
+    let code = codes.next()?;
+    let (ch, true) = semantic_fallback_glyph(run.font_family, code)? else {
+        return None;
+    };
+    codes.next().is_none().then_some((run, code, ch))
+}
+
+/// 윗장식 밑의 단일 이탤릭 변수는 일반 글꼴의 기울임체와 잉크 모양이 다르다.
+/// 원 face가 없을 때만 공개 수학 윤곽을 쓰고, 런의 원점과 전진은 그대로 둔다.
+#[cfg(any(feature = "native-skia", target_arch = "wasm32"))]
+pub(crate) fn accented_variable_outline(
+    kind: super::symbols::DecoKind,
+    body: &super::layout::LayoutBox,
+    bold: bool,
+    source_covers: &dyn Fn(&str, char) -> bool,
+) -> Option<Vec<super::GlyphOutlineCommand>> {
+    use super::symbols::DecoKind::{Acute, Arch, Check, Grave};
+    if bold || !matches!(kind, Acute | Arch | Check | Grave) {
+        return None;
+    }
+    let (run, code, ch) = intrinsic_variable(body)?;
+    if source_covers(run.font_family, code) {
+        return None;
+    }
+    super::variable_outline::commands_at_origin(
+        ch,
+        body.font_size,
+        body.baseline + run.baseline_shift,
+        true,
+    )
+}
+
+// 관계형. 합성 글리프 공급 여부, 굵기와 장식 종류에 따른 윤곽 선택을 검사한다.
+// 2026-12-16T11:21:13+09:00. 직전 e4980b42eef3 (2026-12-16T11:13:46+09:00).
+#[cfg(all(test, feature = "native-skia"))]
+#[test]
+fn accented_outline_requires_missing_intrinsic_glyph() {
+    use super::layout::{EqLayout, LayoutKind};
+    use super::symbols::DecoKind;
+    let equation = crate::model::control::Equation {
+        font_size: 9600,
+        font_name: FONT_FAMILY.into(),
+        version_info: "Equation Version 60".into(),
+        ..Default::default()
+    };
+    let layout = EqLayout::for_equation(&equation, 96.0);
+    let marked = layout.layout(&super::parser::parse("check x"));
+    let LayoutKind::Decoration { kind, body, .. } = &marked.kind else {
+        panic!("expected check decoration")
+    };
+    let missing = |_: &str, _: char| false;
+    let present = |family: &str, ch: char| family == FONT_FAMILY && ch == '\u{e0fc}';
+    assert!(accented_variable_outline(*kind, body, false, &missing).is_some());
+    assert!(accented_variable_outline(*kind, body, false, &present).is_none());
+    assert!(accented_variable_outline(*kind, body, true, &missing).is_none());
+    assert!(accented_variable_outline(DecoKind::Bar, body, false, &missing).is_none());
+}
+
 /// 낱 글리프 상자(`LayoutKind::FontGlyph`)의 원 face 글자를 대신 그릴 문자.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct SourceGlyphFallback {

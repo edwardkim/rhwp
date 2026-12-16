@@ -92,6 +92,7 @@ mod tests {
             hangul2024_layout: false,
             modern_hft_triangle_advance: false,
             legacy_hft_symbol_point: false,
+            preserve_hwp2007_hft_round_marker: false,
             stored_rows_before_hancom_2024: false,
             native_pua_fonts: Default::default(),
             display_only_otf_slots: Default::default(),

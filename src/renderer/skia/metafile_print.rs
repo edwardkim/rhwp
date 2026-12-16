@@ -7,11 +7,13 @@ pub(super) fn draw(canvas: &Canvas, bytes: &[u8]) -> bool {
         return false;
     }
     let matrix = canvas.local_to_device_as_3x3();
-    if matrix.has_perspective()
-        || matrix.skew_x() != 0.0
-        || matrix.skew_y() != 0.0
-        || matrix.translate_x().fract() != 0.0
-        || matrix.translate_y().fract() != 0.0
+    // The common frame projects the ink into floor/ceil device bounds and
+    // applies the remaining subpixel translation while rasterizing. Skew and
+    // rotation cannot be represented by the four parameters of that frame.
+    if !matrix.is_finite()
+        || !matrix.is_scale_translate()
+        || matrix.scale_x() <= 0.0
+        || matrix.scale_y() <= 0.0
     {
         return false;
     }

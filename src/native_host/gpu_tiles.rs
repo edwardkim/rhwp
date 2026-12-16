@@ -160,6 +160,12 @@ impl TileRegion {
     }
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum TileContent {
+    PageGeneration(u64),
+    Revisions { snapshot: u64, stamp: u64 },
+}
+
 #[derive(Clone, PartialEq, Eq)]
 pub(crate) struct TileKey {
     pub region: TileRegion,
@@ -167,7 +173,7 @@ pub(crate) struct TileKey {
     device_generation: u64,
     device_scale_bits: u64,
     document_id: u64,
-    revision: u64,
+    content: TileContent,
     font_generation: u64,
     font_fingerprint: String,
     page: u32,
@@ -276,6 +282,19 @@ impl TilePlan {
         if left >= right || top >= bottom {
             return None;
         }
+        // Print incorporates the ordering of fills on earlier pages. Only
+        // reuse a screen tile across edits for an already validated snapshot.
+        // A mismatched stamp must never alias a current page in this planner.
+        let content = if snapshot.profile() == RenderProfile::Print
+            || stamp.revision != snapshot.revision()
+        {
+            TileContent::Revisions {
+                snapshot: snapshot.revision(),
+                stamp: stamp.revision,
+            }
+        } else {
+            TileContent::PageGeneration(snapshot.page_generation())
+        };
         let side = config.tile_size as i32;
         let mut keys = Vec::new();
         let mut tile_bytes = 0usize;
@@ -297,7 +316,7 @@ impl TilePlan {
                     device_generation: stamp.device_generation,
                     device_scale_bits: stamp.device_scale.to_bits(),
                     document_id: stamp.document_id,
-                    revision: stamp.revision,
+                    content,
                     font_generation: stamp.font_generation,
                     font_fingerprint: snapshot.font_state().fingerprint.clone(),
                     page: snapshot.page(),

@@ -383,7 +383,7 @@ pub(crate) fn caption_height_px_in_context_with_storage<S: crate::storage::Stora
 
     // 여러 문단의 저장 줄이 한 사다리로 닫히면 그 끝이 캡션 높이다. 문단 사이 전진은 앞 문단
     // 마지막 줄의 줄 간격(음수 포함)이고, 줄 높이만 더하면 그 간격을 잃는다.
-    if let Some(extent) = stored_closed_caption_extent_hu(caption) {
+    if let Some(extent) = stored_closed_caption_extent_hu(caption, styles, dpi) {
         return Ok(hwpunit_to_px(extent, dpi));
     }
 
@@ -429,10 +429,12 @@ pub(crate) fn caption_height_px_in_context_with_storage<S: crate::storage::Stora
     Ok(line_seg_height.max(composed_height))
 }
 
-/// 캡션 문단이 둘 이상이고 모든 줄이 원본 저장 줄이며, 각 문단의 첫 줄이 앞 문단 마지막 줄의
-/// `vpos + 줄 높이 + 줄 간격` 에서 정확히 시작하면 마지막 줄 끝(HWPUNIT)을 돌려준다.
-/// 재조판 줄·문단 간격이 낀 사다리·되감긴 사다리는 종전 산식에 남긴다.
-fn stored_closed_caption_extent_hu(caption: &Caption) -> Option<i32> {
+/// 원본 저장 줄의 전진과 확인된 문단 앞 간격이 다음 줄 원점에 정확히 이어져야 한다.
+fn stored_closed_caption_extent_hu(
+    caption: &Caption,
+    styles: Option<&ResolvedStyleSet>,
+    dpi: f64,
+) -> Option<i32> {
     use crate::model::paragraph::LineSeg;
     if caption.paragraphs.len() < 2 {
         return None;
@@ -445,6 +447,12 @@ fn stored_closed_caption_extent_hu(caption: &Caption) -> Option<i32> {
             || para.cell_format_vpos_dirty
         {
             return None;
+        }
+        if expected.is_some_and(|top| top != para.line_segs[0].vertical_pos) {
+            // [#8480, #10298] 저장 vpos는 문단 앞 간격을 포함한 줄 원점이다.
+            // 배치와 같은 문단 모양의 앞 간격으로만 줄 사이의 차이를 설명한다.
+            let before = styles?.para_styles.get(para.para_shape_id as usize)?.spacing_before;
+            expected = Some(expected?.checked_add(crate::renderer::px_to_hwpunit(before.max(0.0), dpi))?);
         }
         for line in &para.line_segs {
             if line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0

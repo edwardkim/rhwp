@@ -1,5 +1,5 @@
 //! 관계형·고정형. 쪽 트리 복사, 레이어 재사용, 문단 재조판과 편집 스냅샷의 작업량을 검사한다.
-//! 주석 갱신 2026-12-12T13:40:23+09:00.
+//! 주석 갱신 2026-12-14T03:23:34+09:00.
 //! 합성 트리와 새 빈 문서에서 호출 횟수와 편집 내용을 검증한다. 실물 페이지의 좌표나 픽셀을
 //! 판정하지 않으므로 독립 인쇄본 대비 Native·fresh WASM raw 측정은 비해당이다.
 #![cfg(not(target_arch = "wasm32"))]
@@ -77,6 +77,25 @@ fn body_edit_typesets_the_section_once_and_clean_queries_do_no_work() {
 
 #[test]
 fn consecutive_edits_reuse_the_baseline_and_stale_edits_save_nothing() {
+    // A snapshot owned by the caller requires full-document history.
+    // Count only editor operations, not the caller's initial snapshot.
+    let mut core = blank();
+    core.save_snapshot_native();
+    let [before, after_first, after_second] =
+        consecutive_edits(NativeDocumentSession::from_core(core));
+    assert_eq!(after_first.since(before).document_snapshots, 2);
+    assert_eq!(after_second.since(after_first).document_snapshots, 1);
+}
+
+#[test]
+fn consecutive_paragraph_edits_need_no_document_snapshots() {
+    let [before, after_first, after_second] =
+        consecutive_edits(NativeDocumentSession::new_blank().unwrap());
+    assert_eq!(after_first.since(before).document_snapshots, 0);
+    assert_eq!(after_second.since(after_first).document_snapshots, 0);
+}
+
+fn consecutive_edits(session: NativeDocumentSession) -> [WorkCounters; 3] {
     let point = NativeTextPosition {
         section: 0,
         paragraph: 0,
@@ -87,12 +106,10 @@ fn consecutive_edits_reuse_the_baseline_and_stale_edits_save_nothing() {
         anchor: point.clone(),
         focus: point,
     };
-    let mut editor =
-        NativeEditor::new(NativeDocumentSession::new_blank().unwrap(), selection).unwrap();
+    let mut editor = NativeEditor::new(session, selection).unwrap();
     let before = WorkCounters::current();
     let first = editor.replace_selection(0, "가").unwrap();
     let after_first = WorkCounters::current();
-    assert_eq!(after_first.since(before).document_snapshots, 2);
 
     assert!(matches!(
         editor.replace_selection(0, "다"),
@@ -106,7 +123,6 @@ fn consecutive_edits_reuse_the_baseline_and_stale_edits_save_nothing() {
     );
     let second = editor.replace_selection(first.revision, "나").unwrap();
     let after_second = WorkCounters::current();
-    assert_eq!(after_second.since(after_first).document_snapshots, 1);
 
     let undo = editor.undo(second.revision).unwrap();
     assert_eq!(
@@ -124,4 +140,5 @@ fn consecutive_edits_reuse_the_baseline_and_stale_edits_save_nothing() {
             .document_snapshots,
         0
     );
+    [before, after_first, after_second]
 }

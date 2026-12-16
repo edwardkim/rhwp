@@ -31,7 +31,7 @@ struct PrintJpegPlan<'a> {
     source_window: Option<[u32; 4]>,
 }
 
-fn is_rgb_bmp(data: &[u8], bits_per_pixel: u16) -> bool {
+pub(super) fn is_rgb_bmp(data: &[u8], bits_per_pixel: u16) -> bool {
     data.get(14..18) == Some(&40_u32.to_le_bytes())
         && data.get(28..30) == Some(&bits_per_pixel.to_le_bytes())
         && data.get(30..34) == Some(&0_u32.to_le_bytes())
@@ -69,7 +69,10 @@ fn print_jpeg_plan<'a>(
         // 축 정렬 JPEG로 다시 압축하면 회전한 장치 표면에 손실이 중복된다.
         "image/jpeg"
             if !image.hancom2024_print_bitmap
-                && image.fill_mode.is_none()
+                // #8480 전체 영역 맞춤 JPEG 채움도 원본 RGB를 인쇄 폭에 맞춰
+                // 재압축한다. 잘린 창과 반복 채움은 이 계약에 포함하지 않는다.
+                && (image.fill_mode.is_none()
+                    || (image.crop.is_none() && image.source_rect.is_none()))
                 && !image.transform.has_transform() => {}
         _ => return None,
     }
@@ -246,6 +249,7 @@ pub(crate) fn print_jpeg_bands(
 ) -> Option<Vec<(BoundingBox, ResolvedImagePayload)>> {
     let source = image.data.as_deref()?;
     let format = match detect_image_mime_type(source) {
+        "image/jpeg" => image::ImageFormat::Jpeg,
         "image/png" => image::ImageFormat::Png,
         "image/bmp" if is_rgb_bmp(source, 24) => image::ImageFormat::Bmp,
         _ => return None,
@@ -306,19 +310,36 @@ pub(crate) fn print_jpeg_bands(
     // 원본 너비를 유지하고 각 띠가 1 Mi 픽셀 이내가 될 때까지 높이를 반으로 줄인다.
     const MAX_BAND_PIXELS: u64 = 1 << 20;
     let transfer_rows = end_source_row.checked_sub(first_source_row)?;
-    let mut band_rows = transfer_rows;
-    while u64::from(width) * u64::from(band_rows) > MAX_BAND_PIXELS {
-        band_rows = band_rows.div_ceil(2);
-    }
+    let jpeg = format == image::ImageFormat::Jpeg;
+    let band_rows = if jpeg {
+        // #8480 원본 JPEG는 전체 픽셀로 띠 수를 먼저 구해 행을 균등 분할한다.
+        // 한컴 Print 1766×1293 → 431×3행, 1290×876 → 438×2행,
+        // 1890×2775 → 463×5행과 마지막 460행. DIB의 이등분과 구분한다.
+        let count = (u64::from(width) * u64::from(transfer_rows)).div_ceil(MAX_BAND_PIXELS);
+        transfer_rows.div_ceil(u32::try_from(count).ok()?.max(1))
+    } else {
+        let mut rows = transfer_rows;
+        while u64::from(width) * u64::from(rows) > MAX_BAND_PIXELS {
+            rows = rows.div_ceil(2);
+        }
+        rows
+    };
     if band_rows == transfer_rows {
         return None;
     }
-    let decoded = decode_image_with_format_limited(data, format)?.into_rgba8();
-    let palette = opaque_palette(&decoded)?;
-    if palette.len() < 32 {
-        return None;
-    }
-    let rgb = image::DynamicImage::ImageRgba8(decoded).into_rgb8();
+    let rgb = if jpeg {
+        let rgb = super::print_tone::decode_jpeg_fill_rgb(data)?;
+        if super::print_codec::palette_len(&rgb) < 32 {
+            return None;
+        }
+        rgb
+    } else {
+        let decoded = decode_image_with_format_limited(data, format)?.into_rgba8();
+        if opaque_palette(&decoded)?.len() < 32 {
+            return None;
+        }
+        image::DynamicImage::ImageRgba8(decoded).into_rgb8()
+    };
     let row_bytes = usize::try_from(width).ok()?.checked_mul(3)?;
     let band_bytes = row_bytes.checked_mul(usize::try_from(band_rows).ok()?)?;
     let mut bands = Vec::new();
@@ -458,7 +479,7 @@ fn opaque_palette(decoded: &image::RgbaImage) -> Option<HashSet<[u8; 3]>> {
     Some(colors)
 }
 
-fn encode_rgb(
+pub(super) fn encode_rgb(
     bytes: &[u8],
     width: u32,
     height: u32,

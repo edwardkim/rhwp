@@ -17,6 +17,7 @@ use crate::model::header_footer::HeaderFooterApply;
 use crate::model::page::{ColumnDef, PageAreas};
 use crate::model::paragraph::{ColumnBreakType, Paragraph};
 use crate::model::style::Alignment;
+use crate::paint::input_cost::{descendants_bytes, layer_bytes, page_bytes};
 use crate::paint::{
     resolve_embedded_font_face_index, EmbeddedFontFace, LayerBuilder, LayerOutputOptions,
     PageLayerTree, RenderProfile,
@@ -50,6 +51,17 @@ use std::sync::Arc;
 const MAX_EMBEDDED_FONT_BYTES: usize = 32 * 1024 * 1024;
 const MAX_EMBEDDED_FONT_BYTES_PER_PAGE: usize = 64 * 1024 * 1024;
 const FOCUSED_PAGE_REPAINT_PAD: f64 = 3.0;
+const LAYER_PROFILE_MASK: u16 = 0b11 << 5;
+
+fn layer_profile_bits(profile: RenderProfile) -> u16 {
+    let bits = match profile {
+        RenderProfile::FastPreview => 0,
+        RenderProfile::Screen => 1,
+        RenderProfile::Print => 2,
+        RenderProfile::HighQuality => 3,
+    };
+    bits << 5
+}
 
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct FocusedPageTreePatch {
@@ -1722,10 +1734,12 @@ impl DocumentCore {
             .layer_output_options_fingerprint(profile, crate::paint::LayerJsonOptions::default());
         // Native가 빌린 쪽별 공급은 문서에 등록한 글꼴 세대와 다르다.
         if supplied_fonts.is_none() {
-            if let Some(variants) = self.page_layer_tree_cache.borrow().get(idx) {
-                if let Some((_, tree)) = variants.iter().find(|(value, _)| *value == fingerprint) {
-                    return Ok(Arc::clone(tree));
-                }
+            if let Some(tree) = self
+                .page_layer_tree_cache
+                .borrow()
+                .get_variant(idx, fingerprint)
+            {
+                return Ok(tree);
             }
         }
         let show_editor_visuals = profile.shows_editor_visuals();
@@ -1950,16 +1964,12 @@ impl DocumentCore {
         })?;
         let layer_tree = Arc::new(layer_tree);
         if supplied_fonts.is_none() {
-            let mut cache = self.page_layer_tree_cache.borrow_mut();
-            if cache.len() <= idx {
-                cache.resize_with(idx + 1, Vec::new);
-            }
-            let variants = &mut cache[idx];
-            variants.retain(|(value, _)| *value != fingerprint);
-            if variants.len() >= 4 {
-                variants.remove(0);
-            }
-            variants.push((fingerprint, Arc::clone(&layer_tree)));
+            self.page_layer_tree_cache.borrow_mut().insert_variant(
+                idx,
+                fingerprint,
+                &layer_tree,
+                layer_bytes(&layer_tree),
+            );
         }
         Ok(layer_tree)
     }
@@ -2639,7 +2649,7 @@ impl DocumentCore {
 /// PNG 바이트에 pHYs chunk 를 삽입한다 (IHDR 직후, 첫 IDAT 직전).
 /// pHYs chunk: 4-byte X ppm + 4-byte Y ppm + 1-byte unit(1=meter).
 #[cfg(not(target_arch = "wasm32"))]
-pub(super) fn inject_png_phys(png: Vec<u8>, dpi: f64) -> Vec<u8> {
+pub(crate) fn inject_png_phys(png: Vec<u8>, dpi: f64) -> Vec<u8> {
     const PNG_SIGNATURE: [u8; 8] = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
     const IHDR_DATA_LEN: usize = 13;
 
@@ -2818,29 +2828,29 @@ impl DocumentCore {
         // (주보 p2 실측: 15.2ms/회, JSON 1.05MB). 출력옵션 지문이 다르면 미스.
         let idx = page_num as usize;
         let fp = self.layer_output_options_fingerprint(profile, options);
-        if let Some(variants) = self.layer_tree_json_cache.borrow().get(idx) {
-            if let Some((_, json)) = variants.iter().find(|(f, _)| *f == fp) {
-                return Ok(json.clone());
-            }
+        if let Some(json) = self.layer_tree_json_cache.borrow().get_variant(idx, fp) {
+            return Ok(json);
         }
         let json = self
             .build_canvas_page_layer_tree_shared_with_profile(page_num, profile)?
             .to_json_with_options(options);
-        {
-            // 토글(투명선/잘림보기 등) 왕복이 매번 미스가 되지 않도록 페이지당
-            // 옵션 변형 4개까지 보관 (초과 시 가장 오래된 변형 제거).
-            let mut cache = self.layer_tree_json_cache.borrow_mut();
-            if cache.len() <= idx {
-                cache.resize_with(idx + 1, Vec::new);
-            }
-            let variants = &mut cache[idx];
-            variants.retain(|(f, _)| *f != fp);
-            if variants.len() >= 4 {
-                variants.remove(0);
-            }
-            variants.push((fp, json.clone()));
-        }
+        self.layer_tree_json_cache
+            .borrow_mut()
+            .insert_variant(idx, fp, &json, json.len());
         Ok(json)
+    }
+
+    /// Only small, keyed Screen JSON entries participate in the Studio object cache.
+    #[cfg(feature = "wasm-api")]
+    pub(crate) fn screen_layer_tree_serial(&self, page: u32, omit_font_bytes: bool) -> Option<u64> {
+        let options = crate::paint::LayerJsonOptions {
+            omit_image_bytes: true,
+            omit_font_bytes,
+        };
+        let fp = self.layer_output_options_fingerprint(RenderProfile::Screen, options);
+        self.layer_tree_json_cache
+            .borrow()
+            .variant_serial(page as usize, fp, 2 * 1024 * 1024)
     }
 
     /// [Task #2222] 레이어 출력옵션 5종과 profile의 비트 지문 — JSON 캐시 키.
@@ -2850,18 +2860,12 @@ impl DocumentCore {
         profile: RenderProfile,
         options: crate::paint::LayerJsonOptions,
     ) -> u16 {
-        let profile_bits: u16 = match profile {
-            RenderProfile::FastPreview => 0,
-            RenderProfile::Screen => 1,
-            RenderProfile::Print => 2,
-            RenderProfile::HighQuality => 3,
-        };
         u16::from(self.show_paragraph_marks)
             | (u16::from(self.show_control_codes) << 1)
             | (u16::from(self.show_transparent_borders) << 2)
             | (u16::from(self.clip_enabled) << 3)
             | (u16::from(self.debug_overlay) << 4)
-            | (profile_bits << 5)
+            | layer_profile_bits(profile)
             | (u16::from(options.omit_image_bytes) << 7)
             | (u16::from(options.omit_font_bytes) << 8)
     }
@@ -3731,7 +3735,7 @@ impl DocumentCore {
 
     /// 단일 구역의 SectionDef 필드를 JSON에서 업데이트 (재조판 없이)
     fn apply_section_def_json(&mut self, section_idx: usize, json: &str) -> Result<(), HwpError> {
-        use super::super::helpers::{json_bool, json_u16, json_u32};
+        use super::super::helpers::{json_bool, json_i16, json_u16, json_u32, json_u8};
 
         // 개요 번호 모양은 문서의 번호 정의(1부터)를 가리킨다. 0은 정의 없이 개요 수준만 쓴다.
         #[derive(serde::Deserialize)]
@@ -3760,8 +3764,8 @@ impl DocumentCore {
         if let Some(v) = json_u16(json, "pageNum") {
             sd.page_num = v;
         }
-        if let Some(v) = json_u16(json, "pageNumType") {
-            sd.page_num_type = v as u8;
+        if let Some(v) = json_u8(json, "pageNumType") {
+            sd.page_num_type = v;
         }
         if let Some(v) = json_u16(json, "pictureNum") {
             sd.picture_num = v;
@@ -3772,8 +3776,8 @@ impl DocumentCore {
         if let Some(v) = json_u16(json, "equationNum") {
             sd.equation_num = v;
         }
-        if let Some(v) = json_u16(json, "columnSpacing") {
-            sd.column_spacing = v as i16;
+        if let Some(v) = json_i16(json, "columnSpacing") {
+            sd.column_spacing = v;
         }
         if let Some(v) = json_u32(json, "defaultTabSpacing") {
             sd.default_tab_spacing = v;
@@ -3797,11 +3801,11 @@ impl DocumentCore {
             sd.hide_empty_line = v;
         }
         // 원고지: 줄 격자·글자 격자(HWPUNIT, 0은 끔)와 원고지 정서법(flags bit 22).
-        if let Some(v) = json_u16(json, "lineGrid") {
-            sd.line_grid = v as i16;
+        if let Some(v) = json_i16(json, "lineGrid") {
+            sd.line_grid = v;
         }
-        if let Some(v) = json_u16(json, "charGrid") {
-            sd.char_grid = v as i16;
+        if let Some(v) = json_i16(json, "charGrid") {
+            sd.char_grid = v;
         }
         if let Some(v) = json_bool(json, "wonggojiFormat") {
             sd.set_wonggoji_format(v);
@@ -5856,6 +5860,35 @@ impl DocumentCore {
         &mut self,
         storage: &S,
     ) -> Result<(), S::Error> {
+        self.paginate_with_clean_prefix(storage, 0)
+    }
+
+    /// A synchronous edit changes the cells of one section. Earlier body tables
+    /// retain their owners. Deferred, batched or partial jobs have no such proof.
+    pub(crate) fn paginate_after_cell_text_edit(&mut self, section: usize) {
+        if section == 0
+            || self.batch_mode
+            || self.viewport_layout.is_some()
+            || self.pending_pagination_job.is_some()
+            || self.deferred_pagination_descriptor.is_some()
+            || self.dirty_sections.len() != self.document.sections.len()
+            || self
+                .dirty_sections
+                .iter()
+                .enumerate()
+                .any(|(i, &dirty)| dirty && i != section)
+        {
+            self.paginate_if_needed();
+            return;
+        }
+        let Ok(()) = self.paginate_with_clean_prefix(&crate::storage::Unbounded, section);
+    }
+
+    fn paginate_with_clean_prefix<S: crate::storage::Storage>(
+        &mut self,
+        storage: &S,
+        clean_prefix: usize,
+    ) -> Result<(), S::Error> {
         self.pending_pagination_job = None;
         let sec_count = self.document.sections.len().max(1);
         let empty_breaks: Vec<std::collections::HashSet<usize>> = {
@@ -5864,7 +5897,7 @@ impl DocumentCore {
             out
         };
         self.body_page_field_error = None;
-        self.paginate_pass_with_storage(&empty_breaks, storage)?;
+        self.paginate_viewport_pass_with_storage(&empty_breaks, None, clean_prefix, storage)?;
         self.settle_body_page_fields(&empty_breaks);
         // [#2424] full path가 최신 dirty state를 반영했으므로 deferred target을 소비한다.
         // 이후 resumable job도 shadow result commit 성공 시 같은 수명 규칙을 적용한다.
@@ -5885,7 +5918,7 @@ impl DocumentCore {
         force_breaks: &[std::collections::HashSet<usize>],
         storage: &S,
     ) -> Result<(), S::Error> {
-        self.paginate_viewport_pass_with_storage(force_breaks, None, storage)
+        self.paginate_viewport_pass_with_storage(force_breaks, None, 0, storage)
     }
 
     pub(crate) fn settle_viewport_fields(
@@ -5903,6 +5936,7 @@ impl DocumentCore {
             &mut crate::document_core::ViewportLayout,
             std::num::NonZeroUsize,
         )>,
+        clean_prefix: usize,
         storage: &S,
     ) -> Result<(), S::Error> {
         // [#4968 R4C-3] 이번 pass의 모든 fresh-layout 경로가 동일한 exact-source
@@ -5938,7 +5972,43 @@ impl DocumentCore {
             .count();
         let issue2424_invalidate_started = issue2424_profile_enabled.then(std::time::Instant::now);
         if viewport.is_none() {
-            self.invalidate_page_tree_cache();
+            if clean_prefix == 0
+                || !self.layout_engine.can_retain_cell_units(
+                    self.effective_layout_profile(),
+                    self.pagination
+                        .iter()
+                        .flat_map(|s| s.pages.iter().map(|p| p.layout.body_area.height)),
+                )
+            {
+                self.invalidate_page_tree_cache();
+            } else {
+                // Only retain cells owned by the source IR. A projected copy,
+                // temporary endnote, inherited header or unwrapped table can be
+                // rebuilt independently, even if the host section is clean.
+                let tables = self
+                    .measured_tables
+                    .iter()
+                    .take(clean_prefix)
+                    .enumerate()
+                    .flat_map(|(idx, measured)| {
+                        let paragraphs = &self.document.sections[idx].paragraphs;
+                        measured.iter().filter_map(move |m| {
+                            let control = paragraphs
+                                .get(m.para_index)?
+                                .controls
+                                .get(m.control_index)?;
+                            match control {
+                                Control::Table(table) if m.unwrapped_table_depth == 0 => {
+                                    Some(table.as_ref())
+                                }
+                                _ => None,
+                            }
+                        })
+                    });
+                self.page_generations.borrow_mut().invalidate_all();
+                self.clear_page_tree_storage();
+                self.layout_engine.retain_stable_cell_units(tables);
+            }
         }
         let issue2424_invalidate_elapsed = issue2424_invalidate_started
             .map(|started| started.elapsed())
@@ -8661,15 +8731,22 @@ impl DocumentCore {
 
     /// 페이지 렌더 트리 캐시 무효화 (from_page 이상 페이지만 무효화).
     pub(crate) fn invalidate_page_tree_cache_from(&self, from_page: u32) {
+        if from_page == 0 {
+            self.page_generations.borrow_mut().invalidate_all();
+        } else {
+            let mut generations = self.page_generations.borrow_mut();
+            let generation = generations.advance();
+            generations
+                .changed
+                .extend((from_page..self.page_count()).map(|page| (page, generation)));
+        }
         let mut cache = self.page_tree_cache.borrow_mut();
         let from = from_page as usize;
         self.print_alpha_prefix
             .borrow_mut()
             .truncate(from.saturating_add(1));
         self.invalidate_print_solid_fill_from(from_page);
-        for i in from..cache.len() {
-            cache[i] = None;
-        }
+        cache.remove_from(from);
         // 대표 HF tree는 일반 pagination tree와 다른 active target을 담는다. 부분
         // 무효화의 원인이 HF 자체가 아니더라도 body/쪽번호/페이지 기하가 바뀔 수 있어
         // 단일 entry를 보수적으로 비운다 (#6452).
@@ -8679,41 +8756,61 @@ impl DocumentCore {
 
     /// 한 페이지의 렌더 트리와 그 파생 표현을 함께 무효화한다.
     pub(crate) fn invalidate_page_tree_cache_page(&self, page_num: u32) {
+        self.page_generations.borrow_mut().invalidate_page(page_num);
         let idx = page_num as usize;
+        // 앞쪽에 이미 채움이 있었거나 뒤쪽에서 이 쪽까지의 이력을 읽지 않았다면
+        // 뒤쪽 Print 변형을 찾을 필요도 없다. 투명 PNG의 순번은 별도로 이어진다.
+        let affects_print_suffix = match self.print_solid_fill_prefix.get() {
+            PrintSolidFillPrefix::FirstFillOn(first) => first >= page_num,
+            PrintSolidFillPrefix::NoFillBefore(next) => next > page_num,
+        } || self.print_alpha_prefix.borrow().len()
+            > idx.saturating_add(1);
         self.print_alpha_prefix
             .borrow_mut()
             .truncate(idx.saturating_add(1));
         self.invalidate_print_solid_fill_from(page_num);
-        if let Some(slot) = self.page_tree_cache.borrow_mut().get_mut(idx) {
-            *slot = None;
-        }
+        self.page_tree_cache.borrow_mut().remove(idx);
         // 대표 HF tree도 페이지 숨김 상태를 포함하므로 함께 무효화한다 (#6452).
         self.header_footer_preview_tree_cache.borrow_mut().take();
-        // 한 쪽의 source fill 변경은 뒤쪽 Print 좌표에도 영향을 줄 수 있다.
-        // semantic layout은 해당 쪽만 비우고 파생 output cache는 뒤쪽도 비운다.
-        self.invalidate_layer_trees_from(idx);
+        self.invalidate_layer_trees_page(idx, affects_print_suffix);
+    }
+
+    fn invalidate_layer_trees_page(&self, page: usize, affects_print_suffix: bool) {
+        fn invalidate<T: Clone>(
+            cache: &mut crate::document_core::OutputCache<T>,
+            page: usize,
+            affects_print_suffix: bool,
+        ) {
+            cache.remove(page);
+            // 앞쪽 인쇄 순서를 사용하는 Print만 뒤쪽의 좌표나 투명도에 영향을 받는다.
+            if affects_print_suffix {
+                cache.retain_from(page.saturating_add(1), |key| {
+                    key & LAYER_PROFILE_MASK != layer_profile_bits(RenderProfile::Print)
+                });
+            }
+        }
+
+        self.print_page_tree_cache
+            .borrow_mut()
+            .take_if(|(cached, _)| *cached as usize == page);
+        invalidate(
+            &mut self.layer_tree_json_cache.borrow_mut(),
+            page,
+            affects_print_suffix,
+        );
+        invalidate(
+            &mut self.page_layer_tree_cache.borrow_mut(),
+            page,
+            affects_print_suffix,
+        );
     }
 
     fn invalidate_layer_trees_from(&self, page: usize) {
         self.print_page_tree_cache
             .borrow_mut()
             .take_if(|(cached, _)| *cached as usize >= page);
-        for variants in self
-            .layer_tree_json_cache
-            .borrow_mut()
-            .iter_mut()
-            .skip(page)
-        {
-            variants.clear();
-        }
-        for variants in self
-            .page_layer_tree_cache
-            .borrow_mut()
-            .iter_mut()
-            .skip(page)
-        {
-            variants.clear();
-        }
+        self.layer_tree_json_cache.borrow_mut().remove_from(page);
+        self.page_layer_tree_cache.borrow_mut().remove_from(page);
     }
 
     /// [#3137 Stage 4] same-line인 셀 문단 꼬리 편집을 캐시된 TextLine에 반영한다.
@@ -8748,7 +8845,13 @@ impl DocumentCore {
             .and_then(|paragraph| paragraph.controls.get(control_idx))
             .and_then(|control| match control {
                 Control::Table(table) if cell_idx != super::super::TABLE_CAPTION_CELL_SENTINEL => {
-                    table.cells.get(cell_idx)
+                    // An evicted sibling may still have a live layer or raster. One
+                    // cached line is not proof that a repeated header occurs once.
+                    table.cells.get(cell_idx).filter(|cell| {
+                        !table.repeat_header
+                            || table.row_count <= 1
+                            || cell.row as usize >= table.leading_header_rows().len()
+                    })
                 }
                 _ => None,
             })
@@ -8812,10 +8915,7 @@ impl DocumentCore {
         let mut candidates = Vec::new();
         {
             let cache = self.page_tree_cache.borrow();
-            for (page_index, tree) in cache.iter().enumerate() {
-                let Some(tree) = tree else {
-                    continue;
-                };
+            for (page_index, tree) in cache.iter() {
                 collect_cached_focused_tail_lines(
                     &tree.root,
                     page_index,
@@ -8941,51 +9041,44 @@ impl DocumentCore {
             return None;
         }
 
-        let print_fill_changed = {
-            let mut cache = self.page_tree_cache.borrow_mut();
-            let tree = Arc::make_mut(cache.get_mut(template.page_index)?.as_mut()?);
-            let mut replacement_nodes = Vec::with_capacity(prepared.len());
-            for (run, bbox) in prepared {
-                let node_id = tree.next_id();
-                replacement_nodes.push(RenderNode::new(
-                    node_id,
-                    RenderNodeType::TextRun(run),
-                    bbox,
-                ));
-            }
-            let line_node = find_render_node_mut(&mut tree.root, template.line_node_id)?;
-            if !matches!(line_node.node_type, RenderNodeType::TextLine(_)) {
-                return None;
-            }
-            let had_fill =
-                LayerBuilder::node_has_print_solid_fill(line_node, self.hangul2024_compat);
-            line_node.children = replacement_nodes;
-            had_fill != LayerBuilder::node_has_print_solid_fill(line_node, self.hangul2024_compat)
-        };
+        let print_fill_changed =
+            self.page_tree_cache
+                .borrow_mut()
+                .edit(template.page_index, |tree| {
+                    let tree = Arc::make_mut(tree);
+                    let mut replacement_nodes = Vec::with_capacity(prepared.len());
+                    for (run, bbox) in prepared {
+                        let node_id = tree.next_id();
+                        replacement_nodes.push(RenderNode::new(
+                            node_id,
+                            RenderNodeType::TextRun(run),
+                            bbox,
+                        ));
+                    }
+                    let line_node = find_render_node_mut(&mut tree.root, template.line_node_id)?;
+                    if !matches!(line_node.node_type, RenderNodeType::TextLine(_)) {
+                        return None;
+                    }
+                    let had_fill =
+                        LayerBuilder::node_has_print_solid_fill(line_node, self.hangul2024_compat);
+                    let before = descendants_bytes(line_node);
+                    line_node.children = replacement_nodes;
+                    let after = descendants_bytes(line_node);
+                    let changed = had_fill
+                        != LayerBuilder::node_has_print_solid_fill(
+                            line_node,
+                            self.hangul2024_compat,
+                        );
+                    Some((changed, before, after))
+                })?;
 
+        self.page_generations
+            .borrow_mut()
+            .invalidate_page(template.page_index as u32);
         if print_fill_changed {
             self.invalidate_print_solid_fill_from(template.page_index as u32);
-            self.invalidate_layer_trees_from(template.page_index);
-        } else {
-            // 화면 트리에만 직접 반영한 셀 문구를 다음 인쇄 조회에서도 다시 읽는다.
-            self.print_page_tree_cache
-                .borrow_mut()
-                .take_if(|(cached, _)| *cached as usize == template.page_index);
-            if let Some(variants) = self
-                .layer_tree_json_cache
-                .borrow_mut()
-                .get_mut(template.page_index)
-            {
-                variants.clear();
-            }
-            if let Some(variants) = self
-                .page_layer_tree_cache
-                .borrow_mut()
-                .get_mut(template.page_index)
-            {
-                variants.clear();
-            }
         }
+        self.invalidate_layer_trees_page(template.page_index, print_fill_changed);
         self.header_footer_preview_tree_cache.borrow_mut().take();
         Some(FocusedPageTreePatch {
             page_index: template.page_index as u32,
@@ -9000,6 +9093,19 @@ impl DocumentCore {
 
     /// 페이지 렌더 트리 캐시 전체 무효화.
     pub(crate) fn invalidate_page_tree_cache(&self) {
+        self.page_generations.borrow_mut().invalidate_all();
+        self.clear_page_tree_storage();
+        self.layout_engine.clear_layout_caches();
+    }
+
+    /// 문서 내용과 화면 쪽 세대를 그대로 두고 렌더 트리와 셀 조판 캐시를 비운다.
+    pub fn clear_render_caches(&self) {
+        self.embedded_font_cache.entries.take();
+        self.clear_page_tree_storage();
+        self.layout_engine.clear_layout_caches();
+    }
+
+    fn clear_page_tree_storage(&self) {
         self.page_tree_cache.borrow_mut().clear();
         self.print_page_tree_cache.borrow_mut().take();
         self.print_alpha_prefix.borrow_mut().clear();
@@ -9008,9 +9114,6 @@ impl DocumentCore {
         self.header_footer_preview_tree_cache.borrow_mut().take();
         self.layer_tree_json_cache.borrow_mut().clear();
         self.page_layer_tree_cache.borrow_mut().clear();
-        // [Task #1949] IR 이 바뀌는 재조판 경계에서 셀 단위 레이아웃 캐시(포인터 키)도
-        // 함께 비워 다른 IR 의 셀 포인터 재사용으로 인한 오재사용을 방지한다.
-        self.layout_engine.clear_layout_caches();
     }
 
     /// 읽는 쪽이 여러 쪽을 보유하거나 JS를 거쳐 재진입하더라도 캐시 자체를 빌려 두지 않는다.
@@ -9019,17 +9122,15 @@ impl DocumentCore {
         page_num: u32,
     ) -> Result<Arc<PageRenderTree>, HwpError> {
         let index = page_num as usize;
-        if let Some(Some(tree)) = self.page_tree_cache.borrow().get(index) {
+        if let Some(tree) = self.page_tree_cache.borrow().get(index) {
             return Ok(Arc::clone(tree));
         }
 
         // 잘못된 쪽 번호로 캐시를 늘리지 않도록 빌드 성공 뒤에만 슬롯을 만든다.
         let tree = Arc::new(self.build_page_tree(page_num)?);
-        let mut cache = self.page_tree_cache.borrow_mut();
-        if cache.len() <= index {
-            cache.resize_with(index + 1, || None);
-        }
-        cache[index] = Some(Arc::clone(&tree));
+        self.page_tree_cache
+            .borrow_mut()
+            .insert(index, Arc::clone(&tree), page_bytes(&tree));
         Ok(tree)
     }
 
@@ -11227,7 +11328,10 @@ mod tests {
         let mut partial_tree = core.shared_page_tree_cached(0).unwrap().as_ref().clone();
         let expected_section = remove_image_control_index(&mut partial_tree.root)
             .expect("fixture has an image with source section");
-        core.page_tree_cache.borrow_mut()[0] = Some(Arc::new(partial_tree));
+        let bytes = crate::paint::input_cost::page_bytes(&partial_tree);
+        core.page_tree_cache
+            .borrow_mut()
+            .insert(0, Arc::new(partial_tree), bytes);
         let partial: serde_json::Value =
             serde_json::from_str(&core.get_page_control_layout_native(0).unwrap()).unwrap();
         assert!(

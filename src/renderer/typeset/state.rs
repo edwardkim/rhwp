@@ -918,6 +918,13 @@ impl TypesetState {
         self.data.current_height = self.data.current_height.max(lanes.max_bottom());
     }
 
+    pub(super) fn opens_deferred_table_page(&self, index: usize) -> bool {
+        self.data
+            .deferred_table_controls
+            .first()
+            .is_some_and(|item| item.before_break == Some(index))
+    }
+
     pub(super) fn has_deferred_table_controls(&self) -> bool {
         !self.data.deferred_table_controls.is_empty()
     }

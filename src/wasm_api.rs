@@ -5432,8 +5432,10 @@ impl HwpDocument {
         let section_idx = json_u32(options_json, "sectionIdx").unwrap_or(0) as usize;
         let para_idx = json_u32(options_json, "paraIdx").unwrap_or(0) as usize;
         let char_offset = json_u32(options_json, "charOffset").unwrap_or(0) as usize;
-        let row_count = json_u32(options_json, "rowCount").unwrap_or(2) as u16;
-        let col_count = json_u32(options_json, "colCount").unwrap_or(2) as u16;
+        // 16비트를 넘는 행·열 수는 잘라 만들지 않고 0 으로 넘겨 범위 오류로 거부하게 한다.
+        let table_size = |key| u16::try_from(json_u32(options_json, key).unwrap_or(2)).unwrap_or(0);
+        let row_count = table_size("rowCount");
+        let col_count = table_size("colCount");
         let treat_as_char = json_bool(options_json, "treatAsChar").unwrap_or(false);
         fn parse_u32_array(json: &str, key: &str) -> Option<Vec<u32>> {
             if let Some(start) = json.find(&format!("\"{}\"", key)) {
@@ -7779,6 +7781,32 @@ impl HwpDocument {
             .map_err(|e| e.into())
     }
 
+    /// 각주·미주·머리말·꼬리말에서 글을 모두 찾는다. 본문은 `searchAllText` 가 찾는다.
+    ///
+    /// 반환: `[{"area":"footnote"|"endnote"|"header"|"footer","applyTo"?,"sec","para",
+    /// "cellPath":[{"controlIndex","cellIndex","cellParaIndex"}],"charOffset","length"}]`
+    /// `applyTo` 는 머리말·꼬리말에만 있다.
+    #[wasm_bindgen(js_name = searchNoteHeaderText)]
+    pub fn search_note_header_text(&self, query: &str, case_sensitive: bool) -> String {
+        self.core
+            .search_note_header_text_native(query, case_sensitive)
+    }
+
+    /// 각주·미주·머리말·꼬리말의 글을 모두 바꾼다. 본문은 `replaceAll` 이 바꾼다.
+    ///
+    /// 반환: `{"ok":true,"count":N}`
+    #[wasm_bindgen(js_name = replaceAllInNotesHeaders)]
+    pub fn replace_all_in_notes_headers(
+        &mut self,
+        query: &str,
+        new_text: &str,
+        case_sensitive: bool,
+    ) -> Result<String, JsValue> {
+        self.core
+            .replace_all_in_notes_headers_native(query, new_text, case_sensitive)
+            .map_err(|e| e.into())
+    }
+
     /// 글로벌 쪽 번호에 해당하는 첫 문단 위치 반환
     #[wasm_bindgen(js_name = getPositionOfPage)]
     pub fn get_position_of_page(&self, global_page: u32) -> Result<String, JsValue> {
@@ -9708,8 +9736,8 @@ impl HwpDocument {
         if let Some(en) = crate::document_core::helpers::json_str(json, "englishName") {
             style.english_name = en;
         }
-        if let Some(v) = json_i32(json, "nextStyleId") {
-            style.next_style_id = v as u8;
+        if let Some(v) = crate::document_core::helpers::json_u8(json, "nextStyleId") {
+            style.next_style_id = v;
         }
         // raw_data 무효화 (수정됨)
         style.raw_data = None;
@@ -9908,7 +9936,7 @@ impl HwpDocument {
     /// 저장하므로 256개를 채운 목록 가운데에 끼우면 -1이다.
     #[wasm_bindgen(js_name = createStyle)]
     pub fn create_style(&mut self, json: &str) -> i32 {
-        use crate::document_core::helpers::{json_i32, json_str};
+        use crate::document_core::helpers::{json_i32, json_str, json_u16, json_u8};
         use crate::model::style::Style;
 
         let count = self.core.document.doc_info.styles.len();
@@ -9926,8 +9954,8 @@ impl HwpDocument {
         }
         let name = json_str(json, "name").unwrap_or_default();
         let english_name = json_str(json, "englishName").unwrap_or_default();
-        let style_type = json_i32(json, "type").unwrap_or(0) as u8;
-        let next_style_id = json_i32(json, "nextStyleId").unwrap_or(0) as u8;
+        let style_type = json_u8(json, "type").unwrap_or(0);
+        let next_style_id = json_u8(json, "nextStyleId").unwrap_or(0);
 
         // 한컴 스타일 추가 흐름은 현재 문단의 모양을 기본값으로 삼는다.
         // 호출자가 base ID를 넘기지 않으면 기존 호환성을 위해 바탕글을 사용한다.
@@ -9936,14 +9964,10 @@ impl HwpDocument {
             Some(s) => (s.char_shape_id, s.para_shape_id),
             None => (0, 0),
         };
-        let char_shape_id = json_i32(json, "baseCharShapeId")
-            .filter(|id| *id >= 0)
-            .map(|id| id as u16)
+        let char_shape_id = json_u16(json, "baseCharShapeId")
             .filter(|id| (*id as usize) < self.core.document.doc_info.char_shapes.len())
             .unwrap_or(fallback_char_shape_id);
-        let para_shape_id = json_i32(json, "baseParaShapeId")
-            .filter(|id| *id >= 0)
-            .map(|id| id as u16)
+        let para_shape_id = json_u16(json, "baseParaShapeId")
             .filter(|id| (*id as usize) < self.core.document.doc_info.para_shapes.len())
             .unwrap_or(fallback_para_shape_id);
 
@@ -10196,7 +10220,7 @@ impl HwpDocument {
     /// 반환값: Numbering ID (1-based)
     #[wasm_bindgen(js_name = createNumbering)]
     pub fn create_numbering(&mut self, json: &str) -> u16 {
-        use crate::document_core::helpers::json_i32;
+        use crate::document_core::helpers::json_u16;
         use crate::model::style::{Numbering, NumberingHead};
 
         let mut n = Numbering::default();
@@ -10246,7 +10270,7 @@ impl HwpDocument {
             }
         }
 
-        n.start_number = json_i32(json, "startNumber").unwrap_or(1) as u16;
+        n.start_number = json_u16(json, "startNumber").unwrap_or(1);
         n.level_start_numbers = [n.start_number as u32; crate::model::style::NUMBERING_LEVELS];
         for head in &mut n.heads {
             head.char_shape_id = u32::MAX;

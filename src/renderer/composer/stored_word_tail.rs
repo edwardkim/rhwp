@@ -303,6 +303,47 @@ pub(crate) fn project_current_source_program_rows(
         Err(never) => match never {},
     }
 }
+
+/// 대체 프로그램을 명시했고 원래 프로그램의 cmap 결측이 확인된 글자만
+/// 저장 줄을 다시 나눌 근거로 쓴다. 표시용 폴백은 줄을 무효화하지 않는다.
+pub(crate) fn has_scoped_natural_runs(
+    composed: &super::ComposedParagraph,
+    styles: &ResolvedStyleSet,
+) -> bool {
+    use crate::renderer::style_resolver::SourceProgramRowOwner;
+    composed
+        .lines
+        .iter()
+        .flat_map(|line| &line.runs)
+        .any(|run| {
+            if run.text.trim().is_empty() {
+                return false;
+            }
+            if matches!(
+                styles
+                    .source_program_projection_slots
+                    .get(&(run.char_style_id, run.lang_index)),
+                Some(SourceProgramRowOwner::ScopedNaturalReplacement)
+            ) {
+                return true;
+            }
+            let Some(cs) = styles.char_styles.get(run.char_style_id as usize) else {
+                return false;
+            };
+            if !styles.hangul2024_layout
+                || !cs.glyph_fallback_advance_explicit_for_lang(run.lang_index)
+            {
+                return false;
+            }
+            let family = cs.font_family_for_lang(run.lang_index);
+            run.text.chars().any(|ch| {
+                crate::renderer::font_metrics_data::verified_named_program_has_glyph(
+                    family, cs.bold, cs.italic, ch,
+                ) == Some(false)
+            })
+        })
+}
+
 pub(crate) fn project_current_source_program_rows_with_storage<S: crate::storage::Storage>(
     para: &Paragraph,
     box_: &ParagraphBox,
@@ -317,14 +358,28 @@ pub(crate) fn project_current_source_program_rows_with_storage<S: crate::storage
                     .split(',')
                     .any(|value| value.parse().ok() == Some(para.para_shape_id))
         });
-        if styles.source_program_projection_slots.is_empty() {
+        if styles.source_program_projection_slots.is_empty()
+            && !(styles.hangul2024_layout
+                && para.char_shapes.iter().any(|shape| {
+                    styles
+                        .char_styles
+                        .get(shape.char_shape_id as usize)
+                        .is_some_and(|cs| {
+                            cs.font_families_glyph_fallback_advance_explicit
+                                .contains(&true)
+                        })
+                }))
+        {
             if trace {
                 eprintln!("SOURCE_ROWS shape={} no_slots", para.para_shape_id);
             }
             return None;
         }
+        // 각주 참조는 본문 폭을 사용하지만 각주 내용은 별도 프레임이 소유한다.
+        // 명시적으로 교체한 프로그램과 동일한 물리 줄 수가 확인될 때만 갱신한다.
+        let footnote_host = line_breaking::is_footnote_text_host(para);
         if !stored_rows_match_paragraph_box(para, box_)
-            || !crate::renderer::cell_paragraph_has_only_text_metadata(para)
+            || !(crate::renderer::cell_paragraph_has_only_text_metadata(para) || footnote_host)
             || para.text.chars().any(char::is_control)
         {
             if trace {
@@ -343,20 +398,7 @@ pub(crate) fn project_current_source_program_rows_with_storage<S: crate::storage
             failure,
         )?;
         use crate::renderer::style_resolver::SourceProgramRowOwner;
-        if composed
-            .lines
-            .iter()
-            .flat_map(|line| &line.runs)
-            .any(|run| {
-                !run.text.trim().is_empty()
-                    && matches!(
-                        styles
-                            .source_program_projection_slots
-                            .get(&(run.char_style_id, run.lang_index)),
-                        Some(SourceProgramRowOwner::ScopedNaturalReplacement)
-                    )
-            })
-        {
+        if has_scoped_natural_runs(&composed, styles) {
             // 선택한 프로그램의 전진으로 같은 물리 줄 안에서 문자 경계만 갱신한다.
             // 명시적 줄·쪽·단과 저장 줄의 높이·기준선은 원래 소유자에 남긴다.
             if para.line_segs.len() < 2 || super::stored_row_fragments::crosses_physical_frame(para)
@@ -377,6 +419,9 @@ pub(crate) fn project_current_source_program_rows_with_storage<S: crate::storage
                 fresh.text_start = text_start;
             }
             return Some((rows, spaces));
+        }
+        if footnote_host || styles.source_program_projection_slots.is_empty() {
+            return None;
         }
         let mut fallbacks = crate::storage::optional(storage.vec(0), failure)?;
         let mut saw_declared_program = false;
@@ -791,7 +836,8 @@ fn project_stored_rows_with_storage<S: crate::storage::Storage>(
             || (!para.controls.is_empty()
                 && !supported_inline_picture
                 && !(refresh_physical_cache
-                    && crate::renderer::cell_paragraph_has_only_text_metadata(para)))
+                    && (crate::renderer::cell_paragraph_has_only_text_metadata(para)
+                        || line_breaking::is_footnote_text_host(para))))
             || para.text.contains('\n')
             || para.stored_text_partition_is_dirty()
             || (!refresh_physical_cache
@@ -869,6 +915,11 @@ fn project_stored_rows_with_storage<S: crate::storage::Storage>(
             // 앞줄에 들어가는지 확인한다. 후행 공백만 이동한 차이는 근거가 아니다.
             // 문자 줄을 다시 발행하면 캐시의 쪽/단 플래그도 다시 사용하지 않는다.
             // 명시적 본문 개행은 이 경로에 들어오기 전에 보존한다.
+            // #8480 명시한 대체 글꼴이 더 넓으면 앞줄 마지막 글자가 다음 줄로
+            // 밀리기도 한다. 같은 물리 줄 수에서 공백이 아닌 글자의 소속을 양방향으로
+            // 확인한다. 일반 저장 캐시의 앞줄 회수 규칙은 그대로 둔다.
+            let scoped =
+                rows.len() == para.line_segs.len() && has_scoped_natural_runs(&cached, styles);
             let cached_content_boundary_moves = (1..para.line_segs.len()).any(|index| {
                 let start = source_index(para.line_seg_text_start(index));
                 let next_ink = chars
@@ -877,10 +928,15 @@ fn project_stored_rows_with_storage<S: crate::storage::Storage>(
                     .skip(start)
                     .find(|(_, ch)| !ch.is_whitespace())
                     .map(|(index, _)| index);
+                let pulled = next_ink.is_some_and(|next| {
+                    fresh_starts.partition_point(|&fresh| fresh <= next) < index + 1
+                });
+                let pushed = scoped
+                    && chars
+                        .get(fresh_starts[index]..start)
+                        .is_some_and(|moved| moved.iter().any(|ch| !ch.is_whitespace()));
                 start > 0
-                    && next_ink.is_some_and(|next| {
-                        fresh_starts.partition_point(|&fresh| fresh <= next) < index + 1
-                    })
+                    && (pulled || pushed)
                     && !cached
                         .lines
                         .get(index - 1)

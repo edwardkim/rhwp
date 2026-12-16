@@ -1,0 +1,44 @@
+{
+  "source": "a7c5e280b5ee2b39eddd06d05e5f277b3446a270",
+  "backend": "wasm-canvas2d",
+  "inputSha256": "de63250a41aebc8aee34ccc47a3099cf2a2fce0cd67853cb87d075c223d239cf",
+  "pdfSha256": "91a016223e0cef87238dc70f779942226b8957a88cff98ed7b4a070bc13df1ca",
+  "silhouetteTsvSha256": "93d55c96a11e0e6ce238314886a27a212a2587365b6ab19768278ff93edf2b6a",
+  "pages": {
+    "4": {
+      "renderSha256": "4870ca5c1ef55b3fc514403dd733fe27570d457d4a392a7b6a268815ad2dcd28",
+      "referenceSha256": "95050e01d41c332557282a17ea821dc12615606c0b59b15718b3f729749a22d2",
+      "rawMatchPercent": "98.83"
+    },
+    "5": {
+      "renderSha256": "7b0673956fccab1899d741274d364d88b06a72405a6bf3252d314a321fc27eb6",
+      "referenceSha256": "1be728aacf5846b2e9d33752ec61b4515299f76622750f195d5d5a5733bf47db",
+      "rawMatchPercent": "100.00"
+    },
+    "8": {
+      "renderSha256": "1c06f30c49adfcafaa2747e7eff0422988ad660c7532c8570f85c1925ba5cbca",
+      "referenceSha256": "905f3bb0231089d63ec019a0de67ac23d3317b6f3337ddf19d186b58b7db5850",
+      "rawMatchPercent": "100.00"
+    },
+    "9": {
+      "renderSha256": "54938ae87360ec1857f7e68ccb962f242bbd517f0c87418d5dbc7c8851a2eb2a",
+      "referenceSha256": "e2923b66bf5131cead73351294ecb9c9cf8ebbf031c4a220fdd24e7b892657d9",
+      "rawMatchPercent": "99.23"
+    },
+    "10": {
+      "renderSha256": "c121f7afb3c44bc35c1db5540407c2ca8d5e0faa6be2d5607dd69368c888432d",
+      "referenceSha256": "35fc0d5d9ad8997ea9016dde4a79a10911340e029d32b2451a0325fd50d8c490",
+      "rawMatchPercent": "99.85"
+    },
+    "11": {
+      "renderSha256": "a831dcdf417a1335390d1c54be80db7f6000360918899f797f94b2ae289a0e09",
+      "referenceSha256": "3b5c98105d0738ffc0623b39bf0db836b4c06855bd91ac947bf122f0c4f440e1",
+      "rawMatchPercent": "99.93"
+    },
+    "13": {
+      "renderSha256": "ff42c7dc5658e230b49b73dbb39333354348791c1878359920ec52533d9d42d2",
+      "referenceSha256": "6f365beb08e53082f4c5b217977dc851c50f885190e7f3568b625b8db50549f7",
+      "rawMatchPercent": "99.94"
+    }
+  }
+}

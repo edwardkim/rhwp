@@ -1,7 +1,7 @@
 use super::region_plan::SkiaRegionPlan;
 use skia_safe::{
-    paint, png_encoder, surfaces, Canvas, Color, Font, FontMgr, FontStyle, Matrix, Paint,
-    PathBuilder, PathEffect, Picture, PictureRecorder, RRect, Rect, Shaper, Typeface,
+    paint, surfaces, Canvas, Color, Font, FontMgr, FontStyle, Matrix, Paint, PathBuilder,
+    PathEffect, Picture, PictureRecorder, RRect, Rect, Shaper, Typeface,
 };
 use std::cell::{OnceCell, RefCell};
 use std::collections::{BTreeSet, HashMap, HashSet};
@@ -38,7 +38,7 @@ use super::cache::{
 };
 use super::diagnostics::ReplayDiagnostics;
 use super::equation_conv::{render_equation, EquationFonts};
-use super::fill_shader::shape_fill;
+use super::fill_shader::ShapeFill;
 use super::font_catalog::TypefaceCatalog;
 #[path = "declared_font_fallbacks.rs"]
 mod declared_font_fallbacks;
@@ -501,6 +501,7 @@ pub struct SkiaLayerRenderer {
     font_fallback_observer: Option<super::font_observation::FontFallbackObserver>,
     font_mgr: FontMgr,
     pdf_fonts: Option<super::pdf_fonts::PdfFontCache>,
+    pdf_vector_svg: bool,
     text_shaper: OnceCell<Option<Shaper>>,
     /// 사용자 지정 경로의 family별 TTC face·스타일 catalog.
     /// SVG 의 `--font-path` 와 같은 패턴으로 ttfs 디렉토리의 한컴 전용 폰트 (HY견명조 등) 도 사용 가능.
@@ -540,6 +541,7 @@ impl SkiaLayerRenderer {
             font_fallback_observer: None,
             font_mgr: font_mgr.clone(),
             pdf_fonts: None,
+            pdf_vector_svg: false,
             text_shaper: OnceCell::new(),
             custom_typefaces: TypefaceCatalog::default(),
             bundled_typefaces: TypefaceCatalog::default(),
@@ -560,6 +562,12 @@ impl SkiaLayerRenderer {
     /// Use PDF-specific font programs only while recording a direct PDF.
     pub(crate) fn for_pdf(mut self) -> Self {
         self.pdf_fonts = Some(super::pdf_fonts::PdfFontCache::new());
+        self
+    }
+
+    /// Enable static SVG picture recording for this direct PDF export only.
+    pub(crate) fn with_pdf_vector_svg(mut self, enabled: bool) -> Self {
+        self.pdf_vector_svg = enabled && self.pdf_fonts.is_some();
         self
     }
 
@@ -768,7 +776,7 @@ impl SkiaLayerRenderer {
         let (pixels, mut diagnostics) =
             self.render_pixels_with_target_width(tree, options, None)?;
         let encode_start = Instant::now();
-        let mut output = Self::encode_pixels_png(&pixels)?;
+        let mut output = super::raster_encode::encode(&pixels, options.format)?;
         diagnostics.raster_encode_time_ns = diagnostics
             .raster_encode_time_ns
             .saturating_add(encode_start.elapsed().as_nanos().min(u128::from(u64::MAX)) as u64);
@@ -844,9 +852,12 @@ impl SkiaLayerRenderer {
                 return Err(HwpError::RenderError(format!("invalid raster dpi: {dpi}")));
             }
         }
-        if options.format != RasterOutputFormat::Png {
+        if matches!(
+            options.format,
+            RasterOutputFormat::PngWithCompression { level: 10.. }
+        ) {
             return Err(HwpError::RenderError(
-                "Skia raster renderer currently supports PNG output".to_string(),
+                "PNG compression level must be in 0..=9".to_string(),
             ));
         }
         if !options.scale.is_finite()
@@ -1051,39 +1062,7 @@ impl SkiaLayerRenderer {
 
     /// 공통 픽셀 결과에서 PNG를 인코딩한다. 기존 alpha·배경·압축 정책을 유지한다.
     pub fn encode_pixels_png(pixels: &RasterPixels) -> LayerRenderResult<RasterRenderOutput> {
-        pixels.validate()?;
-        let info = skia_safe::ImageInfo::new(
-            (pixels.width, pixels.height),
-            skia_safe::ColorType::RGBA8888,
-            skia_safe::AlphaType::Premul,
-            None,
-        );
-        let image = skia_safe::images::raster_from_data(
-            &info,
-            skia_safe::Data::new_copy(&pixels.bytes),
-            pixels.stride,
-        )
-        .ok_or_else(|| HwpError::RenderError("Skia RGBA image creation failed".into()))?;
-        let mut png_options = png_encoder::Options::default();
-        // PNG is lossless at every zlib level. Level 1 avoids spending most of
-        // native export time on compression while preserving decoded pixels.
-        png_options.z_lib_level = 1;
-        let data = png_encoder::encode_image(
-            None::<&mut skia_safe::gpu::DirectContext>,
-            &image,
-            &png_options,
-        )
-        .ok_or_else(|| HwpError::RenderError("Skia PNG 인코딩 실패".to_string()))?;
-        let bytes = data.as_bytes().to_vec();
-        Ok(RasterRenderOutput {
-            bytes,
-            format: RasterOutputFormat::Png,
-            width: pixels.width,
-            height: pixels.height,
-            dpi: pixels.dpi,
-            color_space: pixels.color_space,
-            diagnostics: LayerRenderDiagnostics::default(),
-        })
+        super::raster_encode::encode(pixels, RasterOutputFormat::Png)
     }
 
     /// Replay a page into an existing Skia canvas.
@@ -1155,9 +1134,11 @@ impl SkiaLayerRenderer {
             )));
         }
         let viewport_culling = self.viewport_culling && !strict_resource_failures;
-        let screen_tile_culling = preparation.is_some()
-            && viewport_culling
-            && tree.profile == crate::paint::RenderProfile::Screen;
+        // A tile can be recorded onto a PictureRecorder before rasterization.
+        // Its canvas has Unknown color type, but it still needs raster policy.
+        let tile_raster = preparation.is_some();
+        let screen_tile_culling =
+            tile_raster && viewport_culling && tree.profile == crate::paint::RenderProfile::Screen;
         let mut next_text_source_id = 0_u32;
         let diagnostics = RefCell::new(ReplayDiagnostics::new(tree));
         let cache_before = self.cache_stats();
@@ -1183,7 +1164,7 @@ impl SkiaLayerRenderer {
             tree,
             fallback_raster_scale,
             strict_resource_failures,
-            canvas.image_info().color_type() != skia_safe::ColorType::Unknown,
+            tile_raster || canvas.image_info().color_type() != skia_safe::ColorType::Unknown,
             &diagnostics,
             preparation,
         );
@@ -1420,6 +1401,13 @@ impl SkiaLayerRenderer {
                 &text,
             );
         };
+        let image_sampling = || {
+            cache_context.policy.image_sampling().with_resource_policy(
+                strict_resource_failures,
+                self.pdf_fonts.is_some(),
+                self.pdf_vector_svg,
+            )
+        };
         let draw_image = |data: &[u8],
                           bbox: crate::renderer::render_tree::BoundingBox,
                           fill_mode,
@@ -1445,10 +1433,7 @@ impl SkiaLayerRenderer {
                 effect,
                 brightness,
                 contrast,
-                cache_context
-                    .policy
-                    .image_sampling()
-                    .with_strict_resources(strict_resource_failures)
+                image_sampling()
                     .with_paper_grid(cache_context.bitmap_paper_grid)
                     .with_print_page((print_area && cache_context.raster_target).then_some((
                         cache_context.page_extent.0,
@@ -2010,6 +1995,14 @@ impl SkiaLayerRenderer {
                         ]));
                         guard
                     });
+                    let shape_fill = ShapeFill {
+                        antialias,
+                        direct_pdf: self.pdf_fonts.is_some(),
+                        vector_hatches: cache_context.raster_target
+                            && profile == crate::paint::RenderProfile::Screen
+                            && fallback_raster_scale >= 2.0,
+                        diagnostics: cache_context.diagnostics,
+                    };
                     match op {
                         PaintOp::PageBackground { bbox, background } => {
                             let rect = Rect::from_xywh(
@@ -2018,15 +2011,13 @@ impl SkiaLayerRenderer {
                                 bbox.width as f32,
                                 bbox.height as f32,
                             );
-                            if let Some(paint) = shape_fill(
+                            if let Some(paint) = shape_fill.paint(
                                 bbox,
                                 &ShapeStyle {
                                     fill_color: background.background_color,
                                     ..Default::default()
                                 },
                                 background.gradient.as_deref(),
-                                antialias,
-                                self.pdf_fonts.is_some(),
                             ) {
                                 canvas.draw_rect(rect, &paint);
                             }
@@ -2055,8 +2046,26 @@ impl SkiaLayerRenderer {
                                     let alpha = (255.0 * wm_opacity).round() as u32;
                                     canvas.save_layer_alpha(Some(rect), alpha);
                                 }
+                                let pcx = if self.pdf_fonts.is_some()
+                                    && super::pdf_image::is_pcx_background(image)
+                                {
+                                    Some(
+                                        crate::renderer::image_resolver::pcx_bytes_to_png_bytes(
+                                            &image.data,
+                                        )
+                                        .ok_or_else(
+                                            || {
+                                                HwpError::RenderError(
+                                                    "Skia PDF PCX conversion failed".into(),
+                                                )
+                                            },
+                                        )?,
+                                    )
+                                } else {
+                                    None
+                                };
                                 let rendered = draw_image(
-                                    &image.data,
+                                    pcx.as_deref().unwrap_or(&image.data),
                                     *bbox,
                                     Some(
                                         if image.fill_mode
@@ -2313,13 +2322,7 @@ impl SkiaLayerRenderer {
                             let fill = if filled_square {
                                 None
                             } else {
-                                shape_fill(
-                                    bbox,
-                                    &rect.style,
-                                    rect.gradient.as_deref(),
-                                    antialias,
-                                    self.pdf_fonts.is_some(),
-                                )
+                                shape_fill.paint(bbox, &rect.style, rect.gradient.as_deref())
                             };
                             if let Some(mut fill) = fill {
                                 if let Some(fill_rect) = super::rectangle_fill::bounds(
@@ -2404,13 +2407,7 @@ impl SkiaLayerRenderer {
                             let fill = if filled_square {
                                 None
                             } else {
-                                shape_fill(
-                                    bbox,
-                                    &ellipse.style,
-                                    ellipse.gradient.as_deref(),
-                                    antialias,
-                                    self.pdf_fonts.is_some(),
-                                )
+                                shape_fill.paint(bbox, &ellipse.style, ellipse.gradient.as_deref())
                             };
                             if let Some(fill) = fill {
                                 canvas.draw_oval(oval, &fill);
@@ -2482,13 +2479,9 @@ impl SkiaLayerRenderer {
                                 }
                             }
                             let sk_path = builder.detach();
-                            if let Some(fill) = shape_fill(
-                                bbox,
-                                &path.style,
-                                path.gradient.as_deref(),
-                                antialias,
-                                self.pdf_fonts.is_some(),
-                            ) {
+                            if let Some(fill) =
+                                shape_fill.paint(bbox, &path.style, path.gradient.as_deref())
+                            {
                                 canvas.draw_path(&sk_path, &fill);
                             }
                             if let Some(stroke) = make_stroke_paint(&path.style) {
@@ -2511,12 +2504,25 @@ impl SkiaLayerRenderer {
                             image,
                             resolved,
                         } => {
-                            let fallback = resolved
-                                .is_none()
-                                .then(|| {
-                                    crate::renderer::image_resolver::resolve_image_payload(image)
+                            let pdf_fill = self.pdf_fonts.is_some()
+                                && resolved.is_none()
+                                && super::pdf_image::is_realpic_fill(image);
+                            let fallback = if pdf_fill {
+                                // The SVG fill path uses the same tone and applies opacity once.
+                                let data = image.data.as_deref().and_then(
+                                    crate::renderer::image_resolver::real_picture_watermark_fill_bytes_to_hancom_tone_png_bytes,
+                                ).ok_or_else(|| HwpError::RenderError("Skia PDF watermark conversion failed".into()))?;
+                                Some(crate::paint::ResolvedImagePayload {
+                                    data,
+                                    mime: "image/png",
+                                    kind: crate::paint::ResolvedImageKind::BakedWatermark,
+                                    suppress_effects: true,
                                 })
-                                .flatten();
+                            } else if resolved.is_none() {
+                                crate::renderer::image_resolver::resolve_image_payload(image)
+                            } else {
+                                None
+                            };
                             let resolved = resolved.as_deref().or(fallback.as_ref());
                             let prepared =
                                 crate::renderer::image_resolver::image_for_resolved_window(
@@ -2557,7 +2563,11 @@ impl SkiaLayerRenderer {
                                 } else {
                                     image.effect
                                 };
-                                let opacity = image.opacity.clamp(0.0, 1.0);
+                                let opacity = if pdf_fill {
+                                    crate::renderer::render_tree::REAL_PICTURE_WATERMARK_FILL_OPACITY
+                                } else {
+                                    image.opacity.clamp(0.0, 1.0)
+                                };
                                 if opacity < 1.0 {
                                     let rect = Rect::from_xywh(
                                         effective_bbox.x as f32,
@@ -2661,7 +2671,7 @@ impl SkiaLayerRenderer {
                                 bbox.y as f32,
                                 bbox.width as f32,
                                 bbox.height as f32,
-                                cache_context.policy.image_sampling(),
+                                image_sampling(),
                                 fallback_raster_scale,
                             ) {
                                 if strict_resource_failures {

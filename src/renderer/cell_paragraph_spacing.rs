@@ -87,3 +87,72 @@ pub(crate) fn plain_text_before(
         && super::para_has_no_stored_line_segs(para))
     .then(|| paragraph_before(para, para_index, spacing_before, dpi))
 }
+
+/// 저장 줄 없는 단일 셀 안에서 자리 차지 표와 마지막 빈 줄이 개체 높이를
+/// 정확히 채우면 두 상자 사이에는 별도 문단 앞 간격이 없다. 분할된
+/// 첫 조각의 선언에는 자식과 여백만 있고 빈 줄은 마지막 조각이 소유한다.
+/// 자식 높이는 재조판 결과를 쓰고 원본 높이는 간격의 소유 판정에만 사용한다.
+pub(crate) fn nested_closing_line_fills_frame(
+    table: &crate::model::table::Table,
+    cell: &crate::model::table::Cell,
+    index: usize,
+    styles: &super::style_resolver::ResolvedStyleSet,
+    dpi: f64,
+) -> bool {
+    use crate::model::control::Control;
+    if index != 1 || table.row_count != 1 || table.col_count != 1 {
+        return false;
+    }
+    let [host, closing] = cell.paragraphs.as_slice() else {
+        return false;
+    };
+    if !closing.text.is_empty()
+        || !closing.controls.is_empty()
+        || !super::para_has_no_stored_line_segs(closing)
+        || closing.cell_format_vpos_dirty
+        || closing.stored_text_partition_is_dirty()
+        || super::float_placement::reflow_block_table_host_occupied_height(host, 0.0, 0.0).is_none()
+    {
+        return false;
+    }
+    let mut children = host.controls.iter().filter_map(|control| match control {
+        Control::Table(child) => Some(child),
+        _ => None,
+    });
+    let Some(child) = children.next() else {
+        return false;
+    };
+    if children.next().is_some() || child.common.height == 0 {
+        return false;
+    }
+    let Some(line) = super::float_placement::reflow_host_line_height(closing, styles, dpi, true)
+    else {
+        return false;
+    };
+    let occupied = i64::from(child.common.height)
+        + i64::from(child.outer_margin_top)
+        + i64::from(child.outer_margin_bottom)
+        + i64::from(cell.effective_vertical_padding_hu(&table.padding));
+    let remaining = i64::from(table.common.height) - occupied;
+    remaining == i64::from(super::px_to_hwpunit(line, dpi))
+        || (remaining == 0
+            && child.layout_page_break() == crate::model::table::TablePageBreak::RowBreak)
+}
+
+pub(crate) fn occupied_cell_before(
+    table: &crate::model::table::Table,
+    cell: &crate::model::table::Cell,
+    para: &Paragraph,
+    index: usize,
+    styles: &super::style_resolver::ResolvedStyleSet,
+    dpi: f64,
+) -> f64 {
+    let before = styles
+        .para_styles
+        .get(para.para_shape_id as usize)
+        .map_or(0.0, |style| style.spacing_before);
+    if before > 0.0 && nested_closing_line_fills_frame(table, cell, index, styles, dpi) {
+        return 0.0;
+    }
+    paragraph_before(para, index, before, dpi).occupied_before()
+}

@@ -45,6 +45,14 @@ class NativeWorker:
         return self.host.host_request(op="workerOpen", worker=self.worker,
                                       replace=replace, data=data)["requestId"]
 
+    def open_viewport_bytes(self, data, replace=None):
+        """Open the first available page. Query info until pageCountComplete."""
+        self._check_open()
+        if not self.host.call("capabilities").get("workerOpenViewport"):
+            raise RuntimeError("workerOpenViewport is not supported by this library")
+        return self.host.host_request(op="workerOpenViewport", worker=self.worker,
+                                      replace=replace, data=data)["requestId"]
+
     def open_recovery_bytes(self, data, replace=None):
         """Open explicit recovery bytes with no adopted user-save checkpoint."""
         self._check_open()

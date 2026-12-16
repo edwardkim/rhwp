@@ -93,6 +93,31 @@ RawSvg 준비와 PDF recording은 기존의 strict export 경로에서 별도로
 절대 조판 좌표나 한컴 시각 일치율을 주장하지 않는다. 최종 한컴 자료 대조, 전체 corpus,
 실제 OS·GPU의 검증은 별도 후속 작업으로 남는다.
 
+## 그림 효과와 벡터 선택 (#10361)
+
+정적 검사는 디코더 호출 전에 허용할 입력을 좁힌다. 이미 효과 처리된
+대체 데이터에는 같은 효과를 두 번 적용하지 않는다.
+
+| 입력 | 추가로 허용하는 범위 | 실제 출력 |
+| --- | --- | --- |
+| 흑백 PNG | 밝기·대비 중 한쪽만 0이 아닌 경우 | 회색조와 색조를 처리한 뒤 원본 픽셀에서 임계값을 적용한다. |
+| Pattern8x8 PNG | 무조정 | 크기를 바꾸기 전에 원본 격자에서 이진화한다. |
+| RealPic JPEG | 자르지 않은 FitToSize 채움, 밝기 70과 대비 -50, 별도 투명도 없음 | SVG와 같은 색조로 변환하고 채움 불투명도 0.15를 한 번 적용한다. |
+| PCX | 무조정 RealPic 쪽 배경 | 공통 PCX 변환을 사용한다. 손상되거나 한도를 넘는 입력은 디코드 시 실패한다. |
+
+이진 처리의 상한은 한 변 8,192 픽셀 및 RGBA 64 MiB다. Direct PDF에서는
+승인한 보정·격자 처리가 실패하면 내보내기를 중단한다. 화면용 호스트
+surface는 엄격한 디코드와 별도로 기존 효과 폴백을 유지한다.
+
+`DirectPdfExportOptions.vector_svg`의 기본값은 `false`다. `true`이면
+정적 SVG 그림과 RawSvg 조각을 #10350의 벡터 기록기로 먼저 처리한다.
+지원 범위 밖의 노드가 있으면 SVG 전체를 래스터로 처리한다.
+RawSvg 조각은 `raster_dpi / 96`을 사용한다. 배치 그림은 PDF 캔버스의
+변환을 반영한다. 장치 격자에 맞출 수 있으면 그 픽셀 창을 쓰고, 그 밖의
+경우에는 최대 확대율을 1~4배로 제한해 목적지 크기에 적용한다.
+두 방식이 모두 실패하면 내보내기 오류를 반환한다. 이 옵션은 사전 검사
+한도나 쪽 크기, 글꼴 선택을 바꾸지 않는다.
+
 ## Type 4 사각형 그라디언트
 
 Direct PDF는 불투명한 사각형과 타원의 사각형 그라디언트 중 2~100개의
@@ -139,7 +164,7 @@ Native의 `gradient_paint`가 만드는 Skia radial shader를 PDF canvas에 그�
 잘못된 중심은 `InvalidRadialGradientCenter`, 잘못된 원은
 `InvalidRadialGradientCircle`로 보고한다. f32에서 사라지는 색상 구간은
 `InvalidExpandedGradientStops`로 거부한다. 좌표·stop·opacity를 clamp해서 admission을
-통과시키지 않는다. Pattern fill과 shadow도 기존과 같이 거부한다.
+통과시키지 않는다. 그라디언트와 무늬의 혼합 및 그림자는 계속 거부한다. 단독 해치는 별도 조건을 사용한다.
 
 `direct_pdf_radial_gradient_contract`는 PDF의 radial shading·동심 원·이미지 부재,
 중심·가로세로비·hard stop·최대 색상 수·잘못된 입력·clip·opacity를 검사한다.
@@ -150,7 +175,9 @@ clip 밖의 투명도와 clip 안의 alpha로 대조한다. 이 합성 계약을
 ## Type 3 원뿔형 그라디언트
 
 Direct PDF는 [한컴 2020 Print에서 실측한 범위](../../tests/fixtures/gradient/conical-print-measurement.md)의
-`0°`·두 색·`step=50`·`stepCenter=50` 원뿔형 그라디언트를 허용한다.
+`0°` 및 [회전 대조](../../tests/fixtures/gradient/conical-center-angle90-diagnostic.hwpx)의
+`90°` 원뿔형 그라디언트를 허용한다. 두 경우 모두 두 색, `step=50`,
+`stepCenter=50` 계약을 사용한다.
 Native replay와 동일한 `gradient_geometry::conical_center`로 50단계의 색과 stop을
 확인한다. Skia는 같은 방향별 색을 PDF의 함수 기반 셰이딩으로 기록한다.
 Type 4 상수는 소수 네 자리로 기록되므로 각 RGB 채널을 원래 8비트 값에 해당하는

@@ -64,6 +64,10 @@ pub struct DirectPdfExportOptions {
     pub font_paths: Vec<std::path::PathBuf>,
     /// Raster resolution for effects that the PDF canvas cannot record as vectors.
     pub raster_dpi: f32,
+    /// Try vector paths for the checked static SVG subset. Fallbacks retain
+    /// strict resource checks and use raster_dpi for fragments or the
+    /// canvas transform and existing image sampling limits for placed SVGs.
+    pub vector_svg: bool,
     /// Optional deterministic document metadata. Dates are intentionally omitted.
     pub title: Option<String>,
     pub author: Option<String>,
@@ -77,6 +81,7 @@ impl Default for DirectPdfExportOptions {
         Self {
             font_paths: Vec::new(),
             raster_dpi: 144.0,
+            vector_svg: false,
             title: None,
             author: None,
             subject: None,
@@ -351,6 +356,7 @@ mod direct_pdf_validation {
     use crate::model::image::ImageEffect;
     use crate::paint::{LayerNodeKind, PageLayerTree, PaintOp};
     use crate::renderer::render_tree::{BoundingBox, PathNode, ShapeTransform};
+    use crate::renderer::skia::pdf_image::{can_bake_binary, is_realpic_fill};
     use crate::renderer::{
         ArrowStyle, GradientFillInfo, LineRenderType, LineStyle, PathCommand, ShapeStyle,
         StrokeDash,
@@ -1068,14 +1074,38 @@ mod direct_pdf_validation {
                     return;
                 }
                 if let Some(image) = &background.image {
-                    inspection.check(validate_image_payload(
+                    if crate::renderer::skia::pdf_image::is_pcx_background(image) {
+                        // Inspection is static. Perform the bounded PCX conversion only
+                        // for export, before opening the PDF stream.
+                        if inspection.first_error
+                            && crate::renderer::image_resolver::pcx_bytes_to_png_bytes(&image.data)
+                                .is_none()
+                        {
+                            inspection.reject(failure(
+                                Reason::InvalidImagePayload,
+                                format!(
+                                    "direct PDF page {} cannot decode page background PCX",
+                                    page_index + 1
+                                ),
+                            ));
+                        }
+                    } else {
+                        inspection.check(validate_image_payload(
+                            &image.data,
+                            page_index,
+                            ImageContext::PageBackground,
+                            inspection.first_error,
+                        ));
+                    }
+                    let binary = can_bake_binary(
                         &image.data,
-                        page_index,
-                        ImageContext::PageBackground,
-                        inspection.first_error,
-                    ));
+                        image.effect,
+                        image.brightness,
+                        image.contrast,
+                    );
                     if image.effect == ImageEffect::BlackWhite
                         && (image.brightness != 0 || image.contrast != 0)
+                        && !binary
                     {
                         inspection.reject(unsupported(
                             page_index,
@@ -1092,7 +1122,7 @@ mod direct_pdf_validation {
                             "unbaked RealPic watermark tone",
                         ));
                     }
-                    if image.effect == ImageEffect::Pattern8x8 {
+                    if image.effect == ImageEffect::Pattern8x8 && !binary {
                         inspection.reject(unsupported(
                             page_index,
                             "page background image",
@@ -1240,11 +1270,11 @@ mod direct_pdf_validation {
                 if inspection.stopped {
                     return;
                 }
-                if let Some(data) = resolved
+                let data = resolved
                     .as_deref()
                     .map(|payload| &payload.data[..])
-                    .or(image.data.as_deref())
-                {
+                    .or(image.data.as_deref());
+                if let Some(data) = data {
                     inspection.check(validate_image_payload(
                         data,
                         page_index,
@@ -1255,7 +1285,11 @@ mod direct_pdf_validation {
                 let baked = resolved
                     .as_deref()
                     .is_some_and(|payload| payload.suppress_effects);
+                let binary = data.is_some_and(|bytes| {
+                    can_bake_binary(bytes, image.effect, image.brightness, image.contrast)
+                });
                 if !baked
+                    && !binary
                     && image.effect == ImageEffect::BlackWhite
                     && (image.brightness != 0 || image.contrast != 0)
                 {
@@ -1266,7 +1300,8 @@ mod direct_pdf_validation {
                         "unbaked BlackWhite brightness or contrast",
                     ));
                 }
-                if !baked && image.is_watermark() {
+                if !baked && image.is_watermark() && (resolved.is_some() || !is_realpic_fill(image))
+                {
                     inspection.reject(unsupported(
                         page_index,
                         "image",
@@ -1274,7 +1309,7 @@ mod direct_pdf_validation {
                         "unbaked image watermark tone or opacity",
                     ));
                 }
-                if !baked && image.effect == ImageEffect::Pattern8x8 {
+                if !baked && !binary && image.effect == ImageEffect::Pattern8x8 {
                     inspection.reject(unsupported(
                         page_index,
                         "image",
@@ -2863,6 +2898,31 @@ pub(crate) fn write_layer_trees_pdf_with_annotations(
     output: &mut impl std::io::Write,
     create_renderer: impl FnOnce() -> crate::renderer::skia::SkiaLayerRenderer,
 ) -> Result<(), DirectPdfFailure> {
+    write_layer_trees_pdf_with_progress(
+        layer_trees,
+        links,
+        navigation,
+        options,
+        output,
+        create_renderer,
+        |_| true,
+    )?
+    .ok_or_else(|| DirectPdfFailure::new(DirectPdfFailureStage::Output, "PDF export cancelled"))
+}
+
+/// Check for cancellation during preflight (zero pages) and after each replay.
+/// A cancelled stream may contain a valid PDF prefix. Only `Some(())` permits
+/// the caller to validate and publish its bytes.
+#[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+pub(crate) fn write_layer_trees_pdf_with_progress(
+    layer_trees: &[impl std::borrow::Borrow<crate::paint::PageLayerTree>],
+    links: &[Vec<super::hyperlinks::PdfLink>],
+    navigation: DirectPdfNavigation<'_>,
+    options: &DirectPdfExportOptions,
+    output: &mut impl std::io::Write,
+    create_renderer: impl FnOnce() -> crate::renderer::skia::SkiaLayerRenderer,
+    mut keep_going: impl FnMut(usize) -> bool,
+) -> Result<Option<()>, DirectPdfFailure> {
     let DirectPdfNavigation {
         destinations,
         outline,
@@ -2898,31 +2958,31 @@ pub(crate) fn write_layer_trees_pdf_with_annotations(
         error.with_page(page_index, source_pages.get(page_index).copied())
     };
 
-    let page_sizes = layer_trees
-        .iter()
-        .enumerate()
-        .map(|(page_index, tree)| {
-            let tree = tree.borrow();
-            validate_direct_pdf_tree(tree, page_index).map_err(|issue| {
+    let mut page_sizes = Vec::with_capacity(layer_trees.len());
+    for (page_index, tree) in layer_trees.iter().enumerate() {
+        if !keep_going(0) {
+            return Ok(None);
+        }
+        let tree = tree.borrow();
+        validate_direct_pdf_tree(tree, page_index).map_err(|issue| {
+            with_page(
+                DirectPdfFailure::rejected(issue.reason, issue.message),
+                page_index,
+            )
+        })?;
+        let dimensions = |value, width| {
+            direct_pdf_validation::page_dimension(value, width).map_err(|issue| {
                 with_page(
                     DirectPdfFailure::rejected(issue.reason, issue.message),
                     page_index,
                 )
-            })?;
-            let dimensions = |value, width| {
-                direct_pdf_validation::page_dimension(value, width).map_err(|issue| {
-                    with_page(
-                        DirectPdfFailure::rejected(issue.reason, issue.message),
-                        page_index,
-                    )
-                })
-            };
-            Ok((
-                dimensions(tree.page_width, true)?,
-                dimensions(tree.page_height, false)?,
-            ))
-        })
-        .collect::<Result<Vec<_>, DirectPdfFailure>>()?;
+            })
+        };
+        page_sizes.push((
+            dimensions(tree.page_width, true)?,
+            dimensions(tree.page_height, false)?,
+        ));
+    }
 
     let (outline_root, outline_tags) = super::pdf_outline::skia_outline(outline, layer_trees);
     let outline_mode = if outline_root.is_some() {
@@ -2944,8 +3004,13 @@ pub(crate) fn write_layer_trees_pdf_with_annotations(
     };
     let (page_destinations, destination_names) =
         super::hyperlinks::exported_destinations(destinations, 0..layer_trees.len());
-    let renderer = create_renderer().for_pdf();
+    let renderer = create_renderer()
+        .for_pdf()
+        .with_pdf_vector_svg(options.vector_svg);
     {
+        if !keep_going(0) {
+            return Ok(None);
+        }
         let mut document = skia_safe::pdf::new_document(output, Some(&metadata));
         for (page_index, ((tree, &(width, height)), links)) in layer_trees
             .iter()
@@ -3018,10 +3083,13 @@ pub(crate) fn write_layer_trees_pdf_with_annotations(
                 }
             }
             document = page.end_page();
+            if !keep_going(page_index + 1) {
+                return Ok(None);
+            }
         }
         document.close();
     }
-    Ok(())
+    Ok(Some(()))
 }
 
 #[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]

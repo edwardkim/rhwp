@@ -4690,11 +4690,25 @@ impl LayoutEngine {
         let first_marker = marker_geometry.map_or(0.0, |geometry| geometry.first_line_px);
         let first_line_left = col_area.x + margin_left + first_line_indent + first_marker;
         let first_line_width = available_width - first_line_indent - first_marker;
+        let stored_line_breaks = inline_table_stored_line_breaks(para);
+        // #8480 첫 텍스트 구간 안에서 저장 줄이 나뉘면 표는 다음 줄 소속이다.
+        // 아래 글자 배치가 사용하는 나눔과 전진량으로 첫 줄만 정렬한다.
+        // 줄 끝 여백은 본문처럼 정렬 폭에서 빼고 실제 글자 전진은 유지한다.
+        let first_row_width = match (stored_line_breaks.first(), segments.first()) {
+            (Some(&(end, _)), Some(&(0, segment_end))) if end > 0 && end < segment_end => {
+                let visible_end = text_chars[..end]
+                    .iter()
+                    .rposition(|ch| !matches!(ch, ' ' | '\u{2007}'))
+                    .map_or(0, |index| index + 1);
+                text_metrics.width(0, visible_end)
+            }
+            _ => total_width,
+        };
         let start_x = match alignment {
             Alignment::Center | Alignment::Distribute => {
-                first_line_left + (first_line_width - total_width).max(0.0) / 2.0
+                first_line_left + (first_line_width - first_row_width).max(0.0) / 2.0
             }
-            Alignment::Right => first_line_left + (first_line_width - total_width).max(0.0),
+            Alignment::Right => first_line_left + (first_line_width - first_row_width).max(0.0),
             _ => first_line_left,
         };
 
@@ -4930,7 +4944,6 @@ impl LayoutEngine {
         // 이전: ctrl_gap 을 paragraph 전체 controls 합으로 over-subtract → controls 가 있는
         // paragraph 에서 saturating 0 으로 항상 break 미감지 (#496 케이스).
         // 이전: ls[1] 만 사용. 다중 줄 paragraph 에서 ls[2..] 무시 → dynamic reflow.
-        let stored_line_breaks = inline_table_stored_line_breaks(para);
         let line_break_char_indices: Vec<usize> = stored_line_breaks
             .iter()
             .map(|&(char_idx, _)| char_idx)
@@ -7586,6 +7599,9 @@ impl LayoutEngine {
                 // (exam_kor 5쪽 셀: 글자+글상자 줄 lh 26.5 → 18.4, 뒤 그림 줄 8.1px 위).
                 // 행 높이 측정은 저장 lh 를 믿으므로 배치도 같은 값을 써야 맞는다.
                 && cell_ctx.is_none()
+                // 머리말·꼬리말도 본문의 문단 높이 보정 단계를 거치지 않는다.
+                // 도형만 있는 줄의 저장 높이를 다음 문단과 세로 정렬에 반영한다.
+                && !matches!(col_node.node_type, RenderNodeType::Header | RenderNodeType::Footer)
                 // [#8167] 글자가 있는 줄은 접지 않는다. 한/글은 글자처럼 취급한 도형이 줄을
                 // 도형 높이만큼 키우고 글자를 그 줄의 기준선(도형 아래 변 높이)에 놓는다 —
                 // 그림 줄과 같다(한/글 2024 Print, 글상자·사각형·그림 세 경우 같은 위치).
@@ -8647,25 +8663,24 @@ impl LayoutEngine {
             let has_tabs = comp_line.runs.iter().any(|r| r.text.contains('\t'));
             // [#9756] 이 줄의 탭이 모두 왼쪽 탭인지. 저장 탭 확장 정보가 없으면 기본 탭(왼쪽)이다.
             // 탭 확장 `ext[2]` 의 고바이트가 종류다(`inline_tab_type`).
-            let left_tabs_only = has_tabs && {
-                let start = stored_tab_index_before_line(composed, comp_line);
-                let count = comp_line
-                    .runs
-                    .iter()
-                    .flat_map(|run| run.text.chars())
-                    .filter(|&ch| ch == '\t')
-                    .count();
-                composed.tab_extended.is_empty()
-                    || composed
-                        .tab_extended
-                        .get(start..start + count)
-                        .is_some_and(|tabs| {
-                            // 고바이트는 «탭 종류 + 1»(1 = 왼쪽)이고 0 은 종류 없음(기본 왼쪽 탭)이다.
-                            tabs.iter().all(|ext| {
-                                matches!(super::text_measurement::inline_tab_type(ext), 0 | 1)
-                            })
+            let line_tabs = (has_tabs && !composed.tab_extended.is_empty())
+                .then(|| {
+                    let start = stored_tab_index_before_line(composed, comp_line);
+                    let count = comp_line
+                        .runs
+                        .iter()
+                        .map(|run| run.text.matches('\t').count())
+                        .sum::<usize>();
+                    composed.tab_extended.get(start..start + count)
+                })
+                .flatten();
+            let left_tabs_only = has_tabs
+                && (composed.tab_extended.is_empty()
+                    || line_tabs.is_some_and(|tabs| {
+                        tabs.iter().all(|ext| {
+                            matches!(super::text_measurement::inline_tab_type(ext), 0 | 1)
                         })
-            };
+                    }));
             let renders_synthetic_wrap_trailing_space = !physical_frame_rows
                 && !computed_body_rows
                 && !is_last_line_of_para
@@ -8946,7 +8961,21 @@ impl LayoutEngine {
             };
             // 문단 마지막 줄은 양수 여백을 늘리지 않지만, 음수 여백의
             // 공백 한계·잔여 글자 사이 압축은 같은 Justify 계약을 따른다.
-            let needs_justify_spacing = needs_justify || negative_justified_last_line;
+            // #8480 저장 줄 끝의 오른쪽 탭 뒤 내용이 다음 줄에서 시작하면
+            // 탭의 남은 전진은 정렬 대상이 아니다. 앞 본문의 낱말 간격을 유지한다.
+            // 줄 안에서 대상과 만나는 탭과 왼쪽 탭의 넘침 압축은 그대로 둔다.
+            let ends_at_right_tab = line_tabs
+                .and_then(|tabs| tabs.last())
+                .is_some_and(|ext| super::text_measurement::inline_tab_type(ext) == 2)
+                && comp_line
+                    .runs
+                    .iter()
+                    .rev()
+                    .map(effective_text_for_metrics)
+                    .find(|text| !text.trim_end_matches([' ', '\u{2007}']).is_empty())
+                    .is_some_and(TextRunNode::ends_with_alignment_tab);
+            let needs_justify_spacing =
+                (needs_justify && !ends_at_right_tab) || negative_justified_last_line;
             // 실제 배치할 run 분할이 확정된 뒤 같은 소유 배열을 만든다.
             let saved_left_tabs = (needs_justify
                 && has_tabs

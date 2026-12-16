@@ -117,7 +117,24 @@ worker가 `tileReplays`를 제공할 때만 재생 수를 기록한다.
 Linux와 macOS에서는 Python 프로세스 전체의 최대 RSS를 바이트로 기록한다. 다른 플랫폼에서는 이 값이 `null`이다.
 타일의 반복 일치와 한컴 기준 전쪽 시각 대조는 별도로 판정한다.
 
-`openTimingsUs`는 worker의 성공한 `Open` 완료 응답에서 읽은 단계별 시간이다.
+`--viewport`를 지정하면 `workerOpenViewport` 기능을 확인한 뒤 첫 쪽부터 열고
+`readyPagesAtOpen`, `completeAtOpen`, `firstTile`을 추가로 기록한다.
+`observedCompleteMs`는 첫 타일을 받은 뒤 `info` 조회에서 전체 조판 완료를 관찰한 시점이다.
+먼저 받은 타일은 전체 쪽 수 필드가 확정되면 달라질 수 있어 완료 후 재방문 검사에서 분리한다.
+아래 명령은 같은 라이브러리에서 두 경로의 확정 쪽 수와 전쪽 RGBA 해시를 비교한다.
+`--all-pages`는 탐색 지표를 기록한 뒤 캐시를 비우고 96 DPI로 각 쪽 전체를 그린다.
+
+```sh
+probe=bindings/Native/examples/native_long_document_probe.py
+lib=/path/to/librhwp_native_ffi.so
+doc='samples/2025 행정업무운영 편람(최종).hwp'
+mkdir -p output
+python3 "$probe" --library "$lib" --all-pages "$doc" >output/sync.json
+python3 "$probe" --library "$lib" --viewport --all-pages "$doc" >output/viewport.json
+jq -se 'length == 2 and (.[0].pageCount == .[1].pageCount) and (.[0].finalPages == .[1].finalPages)' output/sync.json output/viewport.json
+```
+
+`openTimingsUs`는 worker의 성공한 `Open` 또는 `OpenViewport` 완료 응답에서 읽은 단계별 시간이다.
 각 값은 정수 마이크로초이며 파싱(`parse`), 스타일 해석(`styles`), 문단 재구성(`recompose`),
 페이지네이션(`pagination`), Native Skia 글꼴 준비(`fontPreparation`)를 구분한다.
 글꼴 준비 중 다시 조판한 시간은 글꼴 준비에만 포함한다. 측정하지 않은 단계는 생략한다.

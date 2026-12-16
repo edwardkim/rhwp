@@ -51,8 +51,7 @@ import * as _table from './input-handler-table';
 import * as _keyboard from './input-handler-keyboard';
 import * as _text from './input-handler-text';
 import * as _picture from './input-handler-picture';
-import { computeHangingIndentPx } from './hanging-indent';
-import { paragraphLengthFromPx } from '@/core/paragraph-spacing';
+import { computeHangingIndentFormat } from './hanging-indent';
 import { isPageLocalTextEditCommand, type PageLocalTextEditOptions } from './input-edit-invalidation';
 import type { NavigationKeyInput } from './navigation-keymap';
 import { isPointNearBoxBorder } from './table-border-hit';
@@ -382,7 +381,7 @@ export class InputHandler {
   } | null = null;
 
   // 표 경계선 hover 상태
-  private resizeHoverRafId = 0;
+  private readonly pointerHover: ReturnType<typeof _mouse.watchPointerHover>;
   private cachedTableRef: {
     sec: number;
     ppi: number;
@@ -583,7 +582,7 @@ export class InputHandler {
   private onIMEWindowBlurBound: () => void;
   private onInputBound: (e?: Event) => void;
   private onCompositionStartBound: () => void;
-  private onCompositionEndBound: () => void;
+  private onCompositionEndBound: (event: CompositionEvent) => void;
   private onInputBlurBound: () => void;
   private onCopyBound: (e: ClipboardEvent) => void;
   private onCutBound: (e: ClipboardEvent) => void;
@@ -688,6 +687,7 @@ export class InputHandler {
     container.addEventListener('dblclick', this.onDblClickBound);
     container.addEventListener('contextmenu', this.onContextMenuBound);
     container.addEventListener('mousemove', this.onMouseMoveBound);
+    this.pointerHover = _mouse.watchPointerHover(this);
     this.textarea.addEventListener('keydown', this.onKeyDownBound);
     // Capture keyup even when a replayed Tab/Escape moves focus away from the textarea.
     document.addEventListener('keyup', this.onKeyUpBound, true);
@@ -904,11 +904,6 @@ export class InputHandler {
   /** 마우스 이동: 드래그 선택 또는 표 객체 선택 중 핸들 위 커서 변경 */
   private onMouseMove(e: MouseEvent): void {
     _mouse.onMouseMove.call(this, e);
-  }
-
-  /** 표 경계선 hover 감지 처리 */
-  private handleResizeHover(e: MouseEvent): void {
-    _mouse.handleResizeHover.call(this, e);
   }
 
   /** 리사이즈 드래그를 시작한다 */
@@ -2799,18 +2794,28 @@ export class InputHandler {
           );
         }
 
-        const hangingPx = computeHangingIndentPx(cursorRect.x, firstLineStartRect.x);
-        this.executeParaFormatCommand(
-          [{
-            kind: 'cell',
-            sec: pos.sectionIndex,
-            parentPara: pos.parentParaIndex,
-            controlIdx: controlIndex,
-            cellIdx: cellIndex,
-            cellParaIdx: cellParaIndex,
-          }],
-          { indent: -paragraphLengthFromPx(hangingPx) },
+        const format = computeHangingIndentFormat(
+          cursorRect.x,
+          firstLineStartRect.x,
+          pos.cellPath?.length === 1
+            ? this.wasm.getCellParaPropertiesAtByPath(
+              pos.sectionIndex, pos.parentParaIndex, JSON.stringify(pos.cellPath), 'spacing')
+            : this.wasm.getCellParaPropertiesAt(
+              pos.sectionIndex, pos.parentParaIndex, controlIndex, cellIndex, cellParaIndex, 'spacing'),
         );
+        if (format) {
+          this.executeParaFormatCommand(
+            [{
+              kind: 'cell',
+              sec: pos.sectionIndex,
+              parentPara: pos.parentParaIndex,
+              controlIdx: controlIndex,
+              cellIdx: cellIndex,
+              cellParaIdx: cellParaIndex,
+            }],
+            { ...format },
+          );
+        }
         return true;
       }
 
@@ -2822,11 +2827,17 @@ export class InputHandler {
       );
       cursorRect ??= this.wasm.getCursorRect(pos.sectionIndex, pos.paragraphIndex, pos.charOffset);
 
-      const hangingPx = computeHangingIndentPx(cursorRect.x, firstLineStartRect.x);
-      this.executeParaFormatCommand(
-        [{ kind: 'body', sec: pos.sectionIndex, para: pos.paragraphIndex }],
-        { indent: -paragraphLengthFromPx(hangingPx) },
+      const format = computeHangingIndentFormat(
+        cursorRect.x,
+        firstLineStartRect.x,
+        this.wasm.getParaPropertiesAt(pos.sectionIndex, pos.paragraphIndex, 'spacing'),
       );
+      if (format) {
+        this.executeParaFormatCommand(
+          [{ kind: 'body', sec: pos.sectionIndex, para: pos.paragraphIndex }],
+          { ...format },
+        );
+      }
       return true;
     } catch (err) {
       console.warn('[InputHandler] Shift+Tab hanging indent 실패:', err);
@@ -3625,8 +3636,8 @@ export class InputHandler {
   }
 
   /** IME 조합 완료 — 조합 텍스트를 Command로 기록 */
-  private onCompositionEnd(): void {
-    _text.onCompositionEnd.call(this);
+  private onCompositionEnd(event: CompositionEvent): void {
+    _text.onCompositionEnd.call(this, event);
   }
 
   /** 위치에서 텍스트를 읽는다 (본문/셀 자동 분기) */
@@ -4075,7 +4086,7 @@ export class InputHandler {
             this.caret.update(rect, zoom);
           } else {
             const charWidth = rect.x - startRect.x;
-            const text = this.textarea.value || '';
+            const text = _text.hangulCompositionText(this.textarea.value || '', this._lastCompositionText);
             // 현재 커서 위치의 글꼴 정보
             let fontFamily = 'sans-serif';
             try {
@@ -4144,7 +4155,7 @@ export class InputHandler {
   ): { x: number; y: number; width: number; height: number } | null {
     let best: { x: number; y: number; width: number; height: number; score: number } | null = null;
     try {
-      const tree = this.wasm.getPageLayerTreeObject(caretRect.pageIndex);
+      const tree = this.wasm.getPageLayerTreeObject(caretRect.pageIndex, 'screen', { forScreenReplay: true });
       const visit = (node: LayerNode | undefined): void => {
         if (!node) return;
         if (node.kind === 'group') {
@@ -4764,6 +4775,7 @@ export class InputHandler {
   }
 
   deactivate(): void {
+    this.pointerHover?.reset();
     this.cancelPendingObjectCut?.();
     this.cancelPendingObjectCut = null;
     this.flushDeferredPaginationIfNeeded('before-deactivate', false);
@@ -4827,10 +4839,7 @@ export class InputHandler {
     this.cellSelectionDragState = null;
     this.cellSelectionDragCandidate = null;
     this.stopTextSelectionDragAutoScroll();
-    if (this.resizeHoverRafId) {
-      cancelAnimationFrame(this.resizeHoverRafId);
-      this.resizeHoverRafId = 0;
-    }
+    this.pointerHover?.dispose();
     this.cancelDeferredPaginationFlush();
     this.deferredPaginationRunner.cancel();
     this.deferredPaginationPending = false;

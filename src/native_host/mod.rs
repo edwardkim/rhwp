@@ -49,6 +49,7 @@ pub mod search;
 pub mod table_cell_selection;
 pub mod table_object;
 pub mod view;
+mod viewport;
 
 use std::marker::PhantomData;
 use std::rc::Rc;
@@ -177,12 +178,15 @@ pub struct NativeDocumentSession {
     pub(super) core: DocumentCore,
     revision: u64,
     font_generation: u64,
+    layout_generation: u64,
     fonts: fonts::NativeFontState,
     // Explicit immutable inputs, independent of the renderer's native copies.
     // Snapshots share these bytes without reopening the caller's font paths.
     font_data: std::sync::Arc<[Vec<u8>]>,
     saved_revision: Option<u64>,
     pending_save: Option<save::PendingSaveCheckpoint>,
+    search_index: std::cell::RefCell<Option<search::SearchIndex>>,
+    search_index_builds: std::cell::Cell<u64>,
     #[cfg(feature = "native-skia")]
     renderer: std::cell::OnceCell<crate::renderer::skia::SkiaLayerRenderer>,
     #[cfg(feature = "native-skia")]
@@ -210,10 +214,13 @@ impl NativeDocumentSession {
             core,
             revision: 0,
             font_generation: 0,
+            layout_generation: 0,
             fonts,
             font_data: std::sync::Arc::from(Vec::<Vec<u8>>::new()),
             saved_revision: None,
             pending_save: None,
+            search_index: std::cell::RefCell::new(None),
+            search_index_builds: std::cell::Cell::new(0),
             #[cfg(feature = "native-skia")]
             renderer,
             #[cfg(feature = "native-skia")]
@@ -228,7 +235,7 @@ impl NativeDocumentSession {
         Ok(Self::from_core(core))
     }
 
-    pub fn open_bytes(bytes: &[u8], password: Option<&[u8]>) -> Result<Self, NativeHostError> {
+    fn validate_open_input(bytes: &[u8], password: Option<&[u8]>) -> Result<(), NativeHostError> {
         if bytes.is_empty() {
             return Err(NativeHostError::InvalidArgument("empty document".into()));
         }
@@ -237,6 +244,11 @@ impl NativeDocumentSession {
                 "document or password exceeds limit".into(),
             ));
         }
+        Ok(())
+    }
+
+    pub fn open_bytes(bytes: &[u8], password: Option<&[u8]>) -> Result<Self, NativeHostError> {
+        Self::validate_open_input(bytes, password)?;
         let mut core = DocumentCore::new_empty();
         core.load_bytes(bytes, password)?;
         let mut session = Self::from_core(core);
@@ -268,7 +280,11 @@ impl NativeDocumentSession {
         self.revision == revision && self.font_generation == font_generation
     }
 
+    /// Relieve memory pressure without changing the document, its revision
+    /// or frame validity. Live snapshots keep their own references.
     pub fn clear_caches(&self) {
+        *self.search_index.borrow_mut() = None;
+        self.core.clear_render_caches();
         #[cfg(feature = "native-skia")]
         self.region_cache.borrow_mut().invalidate();
         #[cfg(feature = "native-skia")]
@@ -293,22 +309,26 @@ impl NativeDocumentSession {
         &mut self,
         affected_page: Option<u32>,
     ) -> Result<u64, NativeHostError> {
-        let previous_revision = self.revision;
-        self.revision = previous_revision
+        self.revision = self
+            .revision
             .checked_add(1)
             .ok_or_else(|| NativeHostError::LimitExceeded("document revision exhausted".into()))?;
-        if let Some(page) = affected_page {
-            #[cfg(feature = "native-skia")]
-            self.region_cache.borrow_mut().advance_past_page_edit(
-                previous_revision,
-                self.revision,
-                page,
-            );
-            #[cfg(not(feature = "native-skia"))]
-            let _ = page;
-        } else {
-            self.clear_caches();
+        *self.search_index.get_mut() = None;
+        #[cfg(feature = "native-skia")]
+        {
+            // Page generations cover both local edits and broader layout changes.
+            // Frame publication still checks the document revision.
+            self.region_cache
+                .get_mut()
+                .discard_changed_pages(&self.core);
+            if affected_page.is_none() {
+                if let Some(renderer) = self.renderer.get() {
+                    renderer.clear_caches();
+                }
+            }
         }
+        #[cfg(not(feature = "native-skia"))]
+        let _ = affected_page;
         Ok(self.revision)
     }
 

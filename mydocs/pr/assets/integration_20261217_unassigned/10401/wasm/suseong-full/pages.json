@@ -1,0 +1,54 @@
+{
+  "source": "a7c5e280b5ee2b39eddd06d05e5f277b3446a270",
+  "backend": "wasm-canvas2d",
+  "inputSha256": "e60120c5ed75b2de385952ad6689f3c81da1571903d9f0eafecca3d39692db53",
+  "pdfSha256": "7a031da6e8c57741691c1a4a67869c230defed847794e883927ef855fcf02af1",
+  "silhouetteTsvSha256": "8c8b9ce771c9899f339d69b4d00cdd4a9e2e667e5cb68f0470eb41f91a71c176",
+  "pages": {
+    "2": {
+      "renderSha256": "36b56d64d9a3157150a2e034edfce031baf0ce2e38e428749bd3083eb5eecce5",
+      "referenceSha256": "c20d442093e7e0aa0de80e1ad3b28e7dfd15a7a48f9d2259a7e0529cae78c0d2",
+      "rawMatchPercent": "99.64"
+    },
+    "3": {
+      "renderSha256": "62314537d43aaec76a7eb8629301268702d5bc408ce374c5546315d09154b114",
+      "referenceSha256": "d45884021e21a9024c20d16180694be77b1aa83909f362375642175ee79fb2b1",
+      "rawMatchPercent": "100.00"
+    },
+    "4": {
+      "renderSha256": "09f4c3b57077ffcbd6c356978a4ea06007fd9db36988c56682b02208d0ffcbaa",
+      "referenceSha256": "b404f741d193397df274b03603ffc684315615c5229f8030539b667f0d3a5a7a",
+      "rawMatchPercent": "100.00"
+    },
+    "29": {
+      "renderSha256": "cd8a413848887a0461b3e04761ef2063b621dc0d62d0fd4819fae33251ab36e2",
+      "referenceSha256": "c6e2facc7150fb2f4975a32ab2f983a6180c798ba06ceadafe480d29de300bb7",
+      "rawMatchPercent": "100.00"
+    },
+    "30": {
+      "renderSha256": "0c71b471c7d77d9dff16ca7dad1268576f3365c45b9e6e41fc6470ee550674e8",
+      "referenceSha256": "6ccc7b55d382e602089a74095ff89f7deba1921a33af72c8637be69cf774950f",
+      "rawMatchPercent": "100.00"
+    },
+    "31": {
+      "renderSha256": "410cc92728e4a180ab38671b0a48bb4ffae6c4f8c7f71c746fe54ba29f18558c",
+      "referenceSha256": "34b07ee6cfd4c1029db759bef3f98f72d4f1933dac4526d9f6014ddd68ba9aa8",
+      "rawMatchPercent": "100.00"
+    },
+    "42": {
+      "renderSha256": "49213f4cb18f4daea7ef3d5c6cf822031ed732e89908d9f8375d2469ce0dc63d",
+      "referenceSha256": "589ba5f45659bc6cda8066d3989ed0b946f33035ed38737f8f962c4e942ad007",
+      "rawMatchPercent": "93.72"
+    },
+    "52": {
+      "renderSha256": "3a8018597a31652553bc84a32fd04b233cb225ca7af58e1e9bb39ed08c441b75",
+      "referenceSha256": "075a0ca2c758d330997cd0fc79332633470979f1537b860128935fd490fdb8e8",
+      "rawMatchPercent": "45.79"
+    },
+    "78": {
+      "renderSha256": "7a19e7ce3b80fc377133304e4c8faef0eba2be50dc69b73159e9d17c87c11f7c",
+      "referenceSha256": "fd1a2fe5de8edc7105bdec1f9a46437cec7c036cfb4796cda5024655bfaf3e23",
+      "rawMatchPercent": "67.77"
+    }
+  }
+}

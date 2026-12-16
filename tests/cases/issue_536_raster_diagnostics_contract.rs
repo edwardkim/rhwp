@@ -1,7 +1,9 @@
 //! 관계형·고정형: 검사 대상 — 합성 래스터 진단의 기본값과 결과 전달 계약.
-//! 주석 갱신: 2026-11-01T06:03:27+09:00; 직전 파일 커밋: 2026-09-05T20:37:51+09:00 (`0dcad27b691d19a46d82f348cb8d8612238aa8e1`).
+//! 주석 갱신: 2026-12-15T12:11:00+09:00. 직전 파일 커밋: 2026-11-19T03:00:33+09:00 (`dc5f347ae87`).
 //! 입력·기준: 파일 내부 합성 `PageLayerTree`와 테스트용 래스터 구현.
 //! API·데이터 계약을 검사하며 화면 시각 일치율은 측정하지 않는다.
+//! #10357 주석 갱신 2026-12-16T10:47:35+09:00. 직전 파일 커밋 2026-11-19T03:00:33+09:00 (`dc5f347ae87`).
+//! 그라데이션 대체 횟수의 초기값은 mydocs/working/task_m100_10357_stage1.md를 따른다.
 use rhwp::paint::{LayerNode, PageLayerTree};
 use rhwp::render_backend::{RenderBackend, SkiaBackend};
 use rhwp::renderer::layer_renderer::{
@@ -31,7 +33,10 @@ fn raster_diagnostics_default_is_an_unmeasured_empty_snapshot() {
             layer_nodes_replayed: 0,
             layer_nodes_culled: 0,
             paint_ops_replayed: 0,
+            gradient_fallbacks: 0,
             tile_fallback_cap_hits: 0,
+            svg_vector_replays: 0,
+            svg_raster_fallbacks: 0,
             image_effect_preprocess_failures: 0,
             image_effect_fallback_to_filter: 0,
             image_effect_cache_hits: 0,
