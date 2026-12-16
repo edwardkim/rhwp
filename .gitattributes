@@ -170,3 +170,5 @@ vendor/rhwp-qcms/src/c_bindings.rs -whitespace
 mydocs/pr/assets/issue_10183/*/*_silhouette.tsv -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
 # #8480 Windows 측정 TSV의 원래 CRLF를 보존한다.
 mydocs/pr/assets/issue_8480/*/*.tsv -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+# #8627 Windows 측정 TSV의 원래 CRLF를 보존한다.
+mydocs/pr/assets/issue_8627/*/*.tsv -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
