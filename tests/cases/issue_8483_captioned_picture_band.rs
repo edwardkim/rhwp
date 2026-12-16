@@ -1,10 +1,11 @@
 //! 관계형·고정형(그림과 뒤 문단의 소속 및 순서, 그림 윗변 ±2px).
-//! 주석 갱신 2026-12-16 21:40:06 KST (Asia/Seoul).
-//! 2026-12-16, 1487d08b69, 한컴 2022 Print, visual_sweep.py --silhouette-only
-//! --compat 2022 --dpi 96, 보정 전 2px 실루엣 일치율(Native Skia / fresh WASM).
-//! 081226 최종보고서 116쪽, 전쪽 최저 95.50/95.53%, 66쪽 99.25/99.24%, 67쪽 99.59/99.59%.
+//! 주석 갱신 2026-12-17 05:06:37 KST (Asia/Seoul). 직전 변경 a1bae235e9, 2026-12-16 21:43:09 KST.
+//! 2026-12-16, 57b1596b02, 한컴 2022 Print, visual_sweep.py --silhouette-only
+//! --compat 2022 --dpi 96 --print-bmp-full-color, 보정 전 2px 실루엣 일치율(Native Skia / fresh WASM).
+//! 081226 최종보고서 116쪽, 전쪽 최저 98.73/98.75%, 66쪽 100.00/100.00%,
+//! 67쪽 99.45/99.46%, 68쪽 99.98/99.98%. 한컴 2022·2024 Print의 67·68쪽 제목 번호는 ②·③.
 //! 기준 pdf/issue8483/report-2022.pdf, mydocs/pr/assets/issue_8483/{native,wasm}/silhouette.tsv
-//! 및 같은 폴더의 rhwp_066.png, rhwp_067.png. PDF의 96 DPI 그림 윗변은 556.7, 487.6px.
+//! 및 같은 폴더의 rhwp_066.png, rhwp_067.png, rhwp_068.png. PDF의 96 DPI 그림 윗변은 556.7, 487.6px.
 //! 기준 11684e841d에서는 66쪽 뒤 문단이 20px 밀리고 67쪽 그림이 앞 줄을 가렸다.
 #![cfg(not(target_arch = "wasm32"))]
 
@@ -83,4 +84,32 @@ fn first_line_picture_does_not_repeat_successor_spacing() {
 #[test]
 fn last_line_picture_clears_text_and_preserves_caption() {
     check(67, 894, 487.6);
+}
+
+#[test]
+fn skipped_outline_level_keeps_numbering_across_pages() {
+    fn heading(node: &RenderNode, owner: usize, text: &mut String) {
+        if let RenderNodeType::TextRun(run) = &node.node_type {
+            if run.para_index == Some(owner) {
+                text.push_str(&run.text);
+            }
+        }
+        for child in &node.children {
+            heading(child, owner, text);
+        }
+    }
+
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("samples/issue8483/report.hwp");
+    let core = DocumentCore::from_bytes(&std::fs::read(path).unwrap()).unwrap();
+    // (3) 시스템 유지보수 다음의 본문은 개요 수준 2에서 4로 내려간다.
+    // 그 뒤 실제로 등장하는 수준 3의 첫 제목은 두 번째 항목이다.
+    for (page, owner, expected) in [
+        (67, 895, "②시스템 이력 관리"),
+        (68, 899, "③시스템 변경 관리"),
+    ] {
+        let tree = core.build_page_render_tree(page - 1).unwrap();
+        let mut text = String::new();
+        heading(&tree.root, owner, &mut text);
+        assert_eq!(text, expected, "{page}쪽 개요 번호와 제목");
+    }
 }
