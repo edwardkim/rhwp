@@ -1205,11 +1205,7 @@ impl TypesetState {
             // [#9396] 마지막 줄 앵커 개체가 다음 문단을 밀어낸 띠는 새 쪽의 저장 사다리
             // 안에 있다. 한/글은 개체를 host 의 줄과 함께 새 쪽에 그린다.
             if crate::renderer::layout::stored_band_after_last_anchor_line_offset_hu(
-                para,
-                next,
-                common,
-                dpi,
-                ctrl_idx,
+                para, next, common, dpi, ctrl_idx,
             )
             .is_some()
             {
