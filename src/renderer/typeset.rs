@@ -6557,7 +6557,7 @@ impl TypesetEngine {
                     crate::renderer::float_placement::ParagraphFloatPlacement {
                         flow: crate::renderer::float_placement::ParagraphFloatFlow::StoredBelowSquare { line_advance },
                         anchor_y: para_top,
-                        stored_host_origin: None,
+                        stored_host_origin: Some(host_line_top),
                         stored_successor_line_origin: None,
                         table_left: None,
                         table_top,

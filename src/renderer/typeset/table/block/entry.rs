@@ -2998,21 +2998,32 @@ impl TypesetEngine {
             && para_idx > 0)
             .then(|| paragraphs_all.get(para_idx - 1))
             .flatten()
-            .filter(|previous| {
+            .and_then(|previous| {
                 let previous_spacing_before = styles
                     .para_styles
                     .get(previous.para_shape_id as usize)
                     .map_or(0, |style| {
                         i64::from(crate::renderer::px_to_hwpunit(style.spacing_before, self.dpi))
                     });
-                previous.controls.iter().any(|control| {
+                previous.controls.iter().position(|control| {
                     matches!(control, Control::Table(previous_table)
                         if crate::renderer::stored_float_anchor::stored_empty_anchor_stack_closes_at_outer_box(
                             previous, para, previous_table, previous_spacing_before,
                         ))
                 })
             })
-            .map(|_| st.current_height + fmt.spacing_before);
+            .map(|control| {
+                // 앞 표가 같은 단에서 후속 저장 줄까지 예약했다면 그 바깥 상자 끝이
+                // 이미 줄 원점이다. 현재 커서에 앞 간격을 다시 더하지 않는다.
+                st.paragraph_float_placements
+                    .get(&(para_idx - 1, control))
+                    .filter(|frame| frame.stored_successor_line_origin.is_some())
+                    .filter(|_| st.current_items.iter().any(|item| {
+                        matches!(item, PageItem::Table { para_index, control_index }
+                            if *para_index == para_idx - 1 && *control_index == control)
+                    }))
+                    .map_or(st.current_height + fmt.spacing_before, |frame| frame.occupied_bottom)
+            });
         let constrain_host_placement = HostPlacementConstraint {
             table,
             has_preceding_coanchored_float,
