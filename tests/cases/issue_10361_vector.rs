@@ -1,4 +1,6 @@
 //! 관계형. 같은 합성 그림과 절대 좌표 SVG 조각의 PDF 명령, 래스터 해상도와 실패 동작을 검사한다.
+//! 근거 mydocs/working/task_m100_10361_stage5.md. 주석 갱신 2026-12-16T13:26:41+09:00.
+//! 직전 파일 커밋 2026-12-15T21:31:27+09:00 (`e59c3e38297`).
 #![cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
 
 use flate2::read::ZlibDecoder;
@@ -110,6 +112,16 @@ fn direct_pdf_keeps_the_requested_raster_dpi_for_unsupported_svg() {
     let dicts = String::from_utf8_lossy(&pdf);
     assert!(dicts.contains("/Subtype /Image"));
     assert!(dicts.contains("/Width 64") && dicts.contains("/Height 32"));
+
+    // Check the placed image separately so the fragment cannot satisfy both checks.
+    let svg = format!(
+        r#"<svg xmlns="http://www.w3.org/2000/svg" width="32" height="16" viewBox="40 48 32 16">{masked}</svg>"#
+    );
+    let placed_pdf =
+        layer_trees_to_pdf_with_options(&[page(vec![placed(&svg)])], &options).unwrap();
+    let images = String::from_utf8_lossy(&placed_pdf);
+    assert!(images.contains("/Subtype /Image"));
+    assert!(images.contains("/Width 64") && images.contains("/Height 32"));
 }
 
 #[test]
