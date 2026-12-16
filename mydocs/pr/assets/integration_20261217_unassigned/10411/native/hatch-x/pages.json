@@ -1,0 +1,14 @@
+{
+  "source": "a7c5e280b5ee2b39eddd06d05e5f277b3446a270",
+  "backend": "native-skia",
+  "inputSha256": "4733e537608f22f6c9b6a144f97830baae998705bd610d0338807cf668075429",
+  "pdfSha256": "c559cee88d443d8b90307652a10206a8238bce99c55768e8abbf0ea309bbe18c",
+  "silhouetteTsvSha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+  "pages": {
+    "1": {
+      "renderSha256": "cedfe3dacbdbf253554ab8d0cf8426b11e4b2ac4f0d03518654d7614e809ec48",
+      "referenceSha256": "5298f99b5f3b390564ff9dbcae1eabaefea7055f4ab70b94bacc578557d63f9f",
+      "rawMatchPercent": "100.00"
+    }
+  }
+}

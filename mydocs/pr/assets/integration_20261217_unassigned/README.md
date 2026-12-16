@@ -15,3 +15,8 @@
   이 확인에는 동일한 기대값과 실행 경로를 적용했습니다.
 - 조판 증적에는 원 PR이 공개한 TSV, 통합 후보의 전쪽 TSV와 대표 쪽 review·overlay를 함께 두었습니다.
   독립 한컴 Print, 96 DPI, raw 실루엣의 소수 둘째 자리 표시값을 사용했습니다.
+
+CI의 Native Skia 검사 277건과 그림·수식·Direct PDF의 집중 검사도 통과했습니다.
+[저장·PDF의 Linux 동시 처리 검사](native-background-ffi.json)와
+[PDF 가져오기 기능 선택 검사](native-pdf-import.json)를 확인했습니다.
+[원 PR head와 전체 판정](source-heads.json)에서 후보에 반영된 범위를 확인할 수 있습니다.
