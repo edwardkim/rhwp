@@ -1,5 +1,6 @@
-//! 관계형 검사. 문서 이슈 #1094 중첩 표의 셀 안에서 쪽을 넘기는 문구의 순서와 소속.
-//! 주석 갱신 2026-12-16 15:59 KST.
+//! 관계형·고정형 검사. 문서 이슈 #1094 중첩 표의 셀 안에서 쪽을 넘기는 문구의 순서와 소속.
+//! 주석 갱신 2026-12-16 19:23 KST.
+//! 직전 변경 18396cfe24c1a8f66bc218de75ac6632dd85beab (2026-12-16 16:31:48 KST).
 //! 2026-12-16 측정. 한컴 2020 Print PDF와 96 DPI, 경계 보정 전 2px 실루엣 일치율.
 //! Native / fresh WASM 순서. 출처와 전쪽 TSV는 pdf/docs1094/README.md 참조.
 //! 73498.hwp 전체 56쪽 최저 99.12 / 99.15%. 32·37·38쪽 각 100.00 / 100.00%,
@@ -14,13 +15,16 @@ use rhwp::renderer::{
 };
 use std::{fs, path::Path};
 
-fn open(file: &str) -> DocumentCore {
+fn open(file: &str, pages: u32) -> DocumentCore {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("samples/docs1094");
     let mut doc = DocumentCore::from_bytes(&fs::read(path.join(file)).unwrap()).unwrap();
+    // 별도 프로그램을 선택하지 않은 최초 조판에서도 표 머리글만 남은 쪽이 없어야 한다.
+    assert_eq!(doc.page_count(), pages, "{file} 기본 조판");
     let (id, _) = file.split_once('.').unwrap();
     let profile = fs::read_to_string(path.join(format!("{id}-poppy.json"))).unwrap();
     doc.set_font_environment(Some(FontEnvironment::from_json(&profile).unwrap()))
         .unwrap();
+    assert_eq!(doc.page_count(), pages, "{file} 인쇄 글꼴 설정");
     doc
 }
 
@@ -98,7 +102,7 @@ fn check_cut(doc: &DocumentCore, page: u32, col: u16, end: &str, start: &str, co
 
 #[test]
 fn gas_rules_finish_the_last_line_before_the_next_fragment() {
-    let doc = open("73498.hwp");
+    let doc = open("73498.hwp", 56);
     check_cut(
         &doc,
         32,
@@ -112,7 +116,7 @@ fn gas_rules_finish_the_last_line_before_the_next_fragment() {
 
 #[test]
 fn forest_rules_continue_in_each_owning_cell() {
-    let doc = open("82846.hwpx");
+    let doc = open("82846.hwpx", 20);
     check_cut(&doc, 4, 2, "산림공학교육과정을이", "수한사람", 1);
     check_cut(&doc, 8, 0, "1개월이내에", "해당인력을충원해야한다.", 2);
     check_cut(
