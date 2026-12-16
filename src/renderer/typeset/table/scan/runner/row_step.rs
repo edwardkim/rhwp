@@ -140,7 +140,10 @@ impl TypesetEngine {
                 p.controls.iter().any(|c| matches!(c, Control::Table(child) if !child.common.treat_as_char && child.row_count > 1 && child.layout_page_break() == crate::model::table::TablePageBreak::RowBreak))));
         let avail_for_rows = v.plain_row_available_height(
             owns_plain_row_frame
-                || (ordinary_row_can_split && (continued_text_band || nested_frame)),
+                || (ordinary_row_can_split
+                    && (continued_text_band
+                        || nested_frame
+                        || layout_engine.continues_nested_row_frame(table, r, row_start, styles))),
             plain_body_band,
         );
         if avail_for_rows < v.avail_for_rows && std::env::var("RHWP_DIAG_SCAN").is_ok() {
@@ -2297,6 +2300,27 @@ impl TypesetEngine {
             }
             false
         })();
+        if !keep_scanning
+            && split_end_limit > 0.0
+            && end_row == scan_start_row + 1
+            && split_block_start.is_none()
+            && end_row_height_override.is_none()
+        {
+            let available = v.blank_row_available_height() - consumed_before_row - cs_before;
+            if let Some(height) = layout_engine.continued_float_row_height(
+                table,
+                scan_start_row,
+                row_start,
+                &split_end_cut,
+                available,
+                styles,
+            ) {
+                if height >= consumed - consumed_before_row - cs_before {
+                    end_row_height_override = Some(height);
+                    consumed = consumed_before_row + cs_before + height;
+                }
+            }
+        }
         if start_row_height_override.is_some()
             && split_end_limit > 0.0
             && end_row == cursor_row + 1

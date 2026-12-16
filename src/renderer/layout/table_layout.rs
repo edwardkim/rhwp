@@ -19399,8 +19399,9 @@ content_cell_y + pad_top + match cell.vertical_align {
                             // 앞 행에서 시작한 걸침 칸은 현재 행의 RowCut 슬롯을
                             // 차지하지 않는다. 단일 행 칸에 원본 재시작이 있으면
                             // 그 컷을 전달하고 걸침 칸은 기존 부분 표 배치가 소유한다.
-                            let earlier_spans_cross_stored_cut = row_has_crossing_span
-                                && row_has_stored_in_paragraph_cut
+                            let earlier_spans_cross_cut = row_has_crossing_span
+                                && (row_has_stored_in_paragraph_cut
+                                    || (reflow_child_frames && row_has_plain_line_cuts))
                                 && !nt
                                     .cells
                                     .iter()
@@ -19413,7 +19414,7 @@ content_cell_y + pad_top + match cell.vertical_align {
                                     || row_has_joint_source_boundary
                                     || row_has_plain_restart_cut
                                     || row_has_stored_in_paragraph_cut)
-                                    && (!row_has_crossing_span || earlier_spans_cross_stored_cut)
+                                    && (!row_has_crossing_span || earlier_spans_cross_cut)
                                     && row_units[*driver_index].len() > 1
                             }) {
                                 let driver_units = &row_units[driver_index];
@@ -19569,7 +19570,7 @@ content_cell_y + pad_top + match cell.vertical_align {
                                         flow_edges.before = om_top
                                             + spacing_before
                                             + nt_cap_top
-                                            + if host_is_cell_last_para
+                                            + if (host_is_cell_last_para || reflow_child_frames)
                                                 && crate::renderer::para_has_no_stored_line_segs(p)
                                             {
                                                 para_relative_float_table_lead(nt, self.dpi)
@@ -19782,7 +19783,11 @@ content_cell_y + pad_top + match cell.vertical_align {
                             let leading = om_top
                                 + spacing_before
                                 + nt_cap_top
-                                + if host_is_cell_last_para && stored_frame.is_none() {
+                                + if (host_is_cell_last_para
+                                    || (reflow_child_frames
+                                        && crate::renderer::para_has_no_stored_line_segs(p)))
+                                    && stored_frame.is_none()
+                                {
                                     para_relative_float_table_lead(nt, self.dpi)
                                 } else {
                                     0.0
@@ -31451,8 +31456,21 @@ content_cell_y + pad_top + match cell.vertical_align {
                         }
                     });
             }
-            if repeats_outer_frame && end < run_end {
+            // 저장 줄 없이 새로 나눈 어울림 표도 각 조각의 아래 여백을
+            // 예약한다. 수용할 때는 비끝 조각의 종료선도 함께 적용한다.
+            let split_square = child.common.text_wrap == TextWrap::Square
+                && !child.common.treat_as_char
+                && child.layout_page_break() == crate::model::table::TablePageBreak::RowBreak
+                && crate::renderer::para_has_no_stored_line_segs(para)
+                && self.row_uses_reflow_physical_frame(child, cut.end_row - 1);
+            if (repeats_outer_frame || split_square) && end < run_end {
                 physical += hwpunit_to_px(child.outer_margin_bottom as i32, self.dpi);
+                if split_square && matches!(purpose, row_physical_band::CutHeight::Capacity) {
+                    physical += hwpunit_to_px(
+                        crate::renderer::float_placement::rowbreak_fragment_bottom_inset_hu(child),
+                        self.dpi,
+                    );
+                }
             }
             // 반복 머리행은 상위 컷과 viewport가 이미 한 번 더한다.
             physical -= self.nested_continuation_header_height(cell, units, start, styles);
@@ -32222,7 +32240,7 @@ content_cell_y + pad_top + match cell.vertical_align {
     }
 
     /// 셀의 원본 유닛 분류는 그 셀이 소유한 내용만으로 판정한다.
-    fn cell_has_plain_line_units(
+    pub(super) fn cell_has_plain_line_units(
         &self,
         cell: &crate::model::table::Cell,
         table: &crate::model::table::Table,
