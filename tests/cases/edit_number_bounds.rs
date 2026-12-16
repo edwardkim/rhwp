@@ -1,5 +1,5 @@
 //! 검사 유형: 관계형. 편집 API에 준 숫자가 다른 숫자로 바뀌어 저장되지 않는지 본다.
-//! 주석 갱신 2026-12-16T15:30:00+09:00. 새 파일이라 직전 커밋은 없다.
+//! 주석 갱신 2026-12-17T00:20:00+09:00. 직전 커밋 79c2e49df19b6aa97150f6fc165b8a1e91026f0d.
 //! 입력은 테스트가 만드는 합성 문서다. 화면 좌표와 글자 모양은 검사하지 않는다.
 //!
 //! 담을 수 없는 값은 하위 비트만 남기지 않고 읽지 못한 값으로 다뤄 원래 값을 지킨다.
@@ -162,4 +162,54 @@ fn column_count_over_the_stored_width_is_rejected() {
         "실패는 문서를 바꾸지 않는다"
     );
     core.set_column_def_native(0, 255, 0, true, 0).unwrap();
+}
+
+#[test]
+fn kept_and_exponent_values_survive_saving_twice() {
+    let (mut core, host, control) = with_table();
+    core.insert_text_in_cell_native(0, host, control, 0, 0, 0, "칸 글")
+        .unwrap();
+    core.insert_text_native(0, 0, 0, "가나다").unwrap();
+    core.apply_char_format_native(0, 0, 0, 3, r#"{"fontSize":1.5e3}"#)
+        .unwrap();
+    for value in [700, 70_000] {
+        core.set_cell_properties_native(
+            0,
+            host,
+            control,
+            0,
+            &format!(r#"{{"paddingLeft":{value}}}"#),
+        )
+        .unwrap();
+    }
+    let state = |core: &DocumentCore| {
+        let cell = parse(
+            &core
+                .get_cell_properties_by_cell_path_native(0, host, &[(control, 0, 0)], 0)
+                .unwrap(),
+        );
+        let text = parse(&core.get_char_properties_at_native(0, 0, 0).unwrap());
+        (
+            cell["paddingLeft"].clone(),
+            text["fontSize"].clone(),
+            core.get_text_in_cell_native(0, host, control, 0, 0, 0, 3)
+                .unwrap(),
+            core.page_count(),
+        )
+    };
+    let edited = state(&core);
+    assert_eq!(
+        (&edited.0, &edited.1),
+        (&Value::from(700), &Value::from(1500))
+    );
+    // 저장 → 다시 열기 → 재저장 → 다시 열기.
+    for save in [
+        DocumentCore::export_hwp_with_adapter_snapshot,
+        DocumentCore::export_hwpx_native,
+    ] {
+        let first = DocumentCore::from_bytes(&save(&core).unwrap()).unwrap();
+        let second = DocumentCore::from_bytes(&save(&first).unwrap()).unwrap();
+        assert_eq!(state(&first), edited);
+        assert_eq!(state(&second), edited);
+    }
 }
