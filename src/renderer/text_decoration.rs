@@ -137,10 +137,11 @@ pub(crate) fn top_underline_geometry(
         10 => &[(1.035, 0.030), (0.950, 0.080), (0.865, 0.030)],
         _ => &[(0.870, 0.040)],
     };
-    // 짧은 선·긴 선과 간격의 공통 비율. Print 장치의 600dpi 반올림은 넣지 않는다.
+    // #10416 두 형식 모두 HWP 글자 모양 번호를 쓴다. 한/글 2024에서
+    // HWPX DOT(1)는 긴 획, DASH(2)는 짧은 획이다. 위·아래 밑줄에 같은 번호를 쓴다.
     let pattern: &[f64] = match shape {
-        1 => &[2.0, 3.0],
-        2 => &[10.0, 6.0],
+        1 => &[10.0, 6.0],
+        2 => &[2.0, 3.0],
         3 => &[20.0, 6.0, 2.0, 6.0],
         4 => &[20.0, 6.0, 2.0, 6.0, 2.0, 6.0],
         5 => &[20.0, 6.0],
@@ -182,8 +183,8 @@ pub(crate) fn underline_geometry(
     // 한컴 Print 12/24pt에서 DASH의 선·공백은 각각 0.72·1.08pt,
     // 1.32·2.04pt이다. 짧은 선의 공백도 600dpi 한 칸 단위로 맞춘다.
     let dash = match shape {
-        1 => vec![dot, (scale * 3.0 / 0.16).round().max(1.0) * 0.16],
-        2 => vec![scale * 10.0, gap],
+        1 => vec![scale * 10.0, gap],
+        2 => vec![dot, (scale * 3.0 / 0.16).round().max(1.0) * 0.16],
         3 => vec![scale * 20.0, gap, dot, gap],
         4 => vec![scale * 20.0, gap, dot, gap, dot, gap],
         5 => vec![scale * 20.0, gap],
