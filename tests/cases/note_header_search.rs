@@ -1,6 +1,6 @@
 //! 검사 유형: 관계형. 각주·미주·머리말·꼬리말 찾기와 모두 바꾸기를 같은 문서의 한 자리씩
 //! 고치는 편집 API와 견준다.
-//! 주석 갱신 2026-12-16T16:30:00+09:00. 새 파일이라 직전 커밋은 없다.
+//! 주석 갱신 2026-12-17T00:20:00+09:00. 직전 커밋 7bd04dfaff7b68b070902f3b048262a6c5ae3139.
 //! 입력은 테스트가 만드는 합성 문서다. 한컴 화면과의 좌표 비교는 하지 않는다.
 
 use rhwp::document_core::DocumentCore;
@@ -200,14 +200,23 @@ fn replaced_text_survives_both_formats() {
     let mut core = document();
     core.replace_all_in_notes_headers_native(OLD, NEW, true)
         .unwrap();
-    for bytes in [
-        core.export_hwp_with_adapter_snapshot().unwrap(),
-        core.export_hwpx_native().unwrap(),
+    let body = |core: &DocumentCore| {
+        let found = parse(&core.search_all_text_native(OLD, true, true).unwrap());
+        found.as_array().unwrap().len()
+    };
+    // 저장 → 다시 열기 → 재저장 → 다시 열기. 바꾼 글과 바꾸지 않은 본문·표를 함께 본다.
+    for save in [
+        DocumentCore::export_hwp_with_adapter_snapshot,
+        DocumentCore::export_hwpx_native,
     ] {
-        let reopened = DocumentCore::from_bytes(&bytes).unwrap();
-        assert!(areas(&reopened, OLD).is_empty());
-        assert_eq!(areas(&reopened, NEW), areas(&core, NEW));
-        assert_eq!(reopened.page_count(), core.page_count());
+        let first = DocumentCore::from_bytes(&save(&core).unwrap()).unwrap();
+        let second = DocumentCore::from_bytes(&save(&first).unwrap()).unwrap();
+        for reopened in [&first, &second] {
+            assert!(areas(reopened, OLD).is_empty());
+            assert_eq!(areas(reopened, NEW), areas(&core, NEW));
+            assert_eq!(body(reopened), body(&core));
+            assert_eq!(reopened.page_count(), core.page_count());
+        }
     }
 }
 
