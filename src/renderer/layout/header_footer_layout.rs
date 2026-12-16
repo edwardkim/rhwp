@@ -533,7 +533,9 @@ impl LayoutEngine {
                 let hf_shape_section = usize::MAX;
                 if has_tac_shape {
                     let comp = self.compose_header_footer_paragraph(para, page_number, styles);
-                    self.layout_paragraph(
+                    // 인라인 도형이 든 줄도 다음 문단의 시작 위치를 결정한다.
+                    // 같은 문단의 부동 도형은 아래에서 원래 문단 시작점에 배치한다.
+                    y_offset = self.layout_paragraph(
                         tree,
                         area_node,
                         para,
@@ -569,7 +571,7 @@ impl LayoutEngine {
                                 area,
                                 &frame,
                                 &frame,
-                                y_offset,
+                                paragraph_origin_y,
                                 Alignment::Left,
                                 bin_data_content,
                                 &std::collections::HashMap::new(),
