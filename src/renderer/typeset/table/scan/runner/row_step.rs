@@ -90,7 +90,7 @@ impl TypesetEngine {
         let reflow_minimum =
             layout_engine.reflow_row_physical_minimum(table, r, mt.row_heights[r], None, styles);
         let continuing_reflow_minimum =
-            layout_engine.row_has_continuing_reflow_minimum(table, r, styles);
+            layout_engine.row_has_continuing_reflow_minimum(table, r, &mt.row_heights, styles);
         let row_start = if r == cursor_row { start_cut } else { &[] };
         // 미래 문단의 자식 표가 현재 글줄 컷의 물리 최소 소유를 지우지 않는다.
         // 같은 물리 예산으로 실제 선택한 유닛만 분류하며 개체 viewport는 제외한다.
@@ -109,6 +109,18 @@ impl TypesetEngine {
         let row_units_splittable = mt.is_row_splittable(r) || physical_minimum_splittable;
         let ordinary_row_can_split = !rowspan_touched[r]
             || (mt.allows_row_break_split() && can_intra_split && row_units_splittable);
+        // 개체가 남은 행에서도 이번 물리 조각이 일반 글줄만 이어받으면
+        // 개체 viewport를 열지 않는다. 해당 컷의 종료선을 글줄 선택 전에 정한다.
+        let continued_text_band = is_continuation
+            && row_start.iter().any(|&cut| cut > 0)
+            && !layout_engine.row_has_plain_line_units(table, r, styles)
+            && layout_engine.row_cut_has_plain_reflow_units(
+                table,
+                r,
+                row_start,
+                (v.blank_row_available_height() - consumed - cs_before).max(0.0),
+                styles,
+            );
         let owns_plain_row_frame = ordinary_row_can_split
             && (reflow_minimum.is_some() || continuing_reflow_minimum)
             && plain_reflow_line_units;
@@ -119,7 +131,10 @@ impl TypesetEngine {
             crate::model::shape::TextWrap::TopAndBottom
         ) && (layout_engine.row_has_plain_line_units(table, r, styles)
             || crate::renderer::typeset::is_reparsed_single_column_cell_split_row(table, r));
-        let avail_for_rows = v.plain_row_available_height(owns_plain_row_frame, plain_body_band);
+        let avail_for_rows = v.plain_row_available_height(
+            owns_plain_row_frame || (ordinary_row_can_split && continued_text_band),
+            plain_body_band,
+        );
         if avail_for_rows < v.avail_for_rows && std::env::var("RHWP_DIAG_SCAN").is_ok() {
             eprintln!(
                 "DIAG_SCAN PLAIN_BODY_BUDGET r={} splittable={} legacy={:.6} physical={:.6}",

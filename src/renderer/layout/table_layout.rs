@@ -23248,7 +23248,8 @@ content_cell_y + pad_top + match cell.vertical_align {
         if nested_bottom > 0.0 {
             return nested_bottom;
         }
-        let reflow_trim = self.reflow_cut_trailing_spacing(cell, table, units, end_cut, styles);
+        let reflow_trim =
+            self.reflow_cut_trailing_spacing(cell, table, units, start_cut, end_cut, styles);
         if reflow_trim > 0.0 {
             return reflow_trim;
         }
@@ -23599,6 +23600,7 @@ content_cell_y + pad_top + match cell.vertical_align {
         cell: &crate::model::table::Cell,
         table: &crate::model::table::Table,
         units: &[CellUnit],
+        start_cut: usize,
         end_cut: usize,
         styles: &ResolvedStyleSet,
     ) -> f64 {
@@ -23652,10 +23654,31 @@ content_cell_y + pad_top + match cell.vertical_align {
         let continues_paragraph = next.para_idx == closing.para_idx
             && next.vis_start == closing.vis_end
             && next.vis_start < next.vis_end;
+        // 혼합 셀의 첫 조각은 개체 프레임을 함께 연다. 이어받은 조각은
+        // 이미 소비한 유닛을 제외하고 이번에 수용한 일반 줄 사이의 간격만
+        // 소유한다. 다음 유닛이 중첩 표나 빈 밴드이면 그 경계를 유지한다.
+        let plain_continuation = start_cut > 0
+            && start_cut < end_cut
+            && next.para_idx == closing.para_idx + 1
+            && next.vis_start == 0
+            && next.vis_end > 0
+            && !next.empty_spacer
+            && units[start_cut..=end_cut].iter().all(|unit| {
+                unit.nested_row.is_none()
+                    && unit.nested_table_fragment.is_none()
+                    && !unit.mixed_nested_fragment
+                    && !unit.top_and_bottom_flow
+                    && unit.non_inline_control_range.is_none()
+                    && cell.paragraphs.get(unit.para_idx).is_some_and(|p| {
+                        plain_cell_flow::paragraph_has_plain_flow(p)
+                            && crate::renderer::para_has_no_stored_line_segs(p)
+                    })
+            });
         if !plain_cell_flow::paragraph_has_plain_flow(para)
             || !crate::renderer::para_has_no_stored_line_segs(para)
             || (!continues_paragraph
                 && !closes_before_blank
+                && !plain_continuation
                 && !self.cell_has_plain_line_units(cell, table, styles))
         {
             return 0.0;
