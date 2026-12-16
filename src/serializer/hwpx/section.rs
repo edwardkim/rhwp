@@ -1296,6 +1296,8 @@ pub(super) fn publish_edited_cell_lines(para: &Paragraph) -> bool {
         && para.layout_only_fill_lines == 0
         && para.source_terminal_inline_shape_line.is_none()
         && line_segs_are_all_synthetic(&para.line_segs)
+        // 글머리표와 번호가 차지하는 폭은 한글에서 다시 계산한다(#5847).
+        && !para.line_segs.iter().any(LineSeg::has_paragraph_head)
         && para
             .line_segs
             .iter()
