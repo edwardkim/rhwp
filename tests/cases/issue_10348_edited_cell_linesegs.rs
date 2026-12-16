@@ -24,6 +24,27 @@ fn floating_table_cells_keep_lines_after_hwpx_reload_without_explicit_reflow() {
     check_cells(false);
 }
 
+#[test]
+fn a_numbered_cell_does_not_suppress_its_plain_neighbour() {
+    let mut doc = HwpDocument::create_empty();
+    doc.create_blank_document().unwrap();
+    let number = doc.ensure_default_numbering();
+    doc.create_table(0, 0, 0, 1, 2).unwrap();
+    let (p, c, _) = first_table(&doc);
+    for i in 0..2 {
+        doc.insert_text_in_cell(0, p, c, i, 0, 0, "내용").unwrap();
+    }
+    let style = format!(r#"{{"headType":"Number","paraLevel":0,"numberingId":{number}}}"#);
+    doc.apply_para_format_in_cell_native(0, p as usize, c as usize, 0, 0, &style)
+        .unwrap();
+    assert!(first_table(&doc).2.cells[0].paragraphs[0].line_segs[0].has_paragraph_head());
+    let reopened = HwpDocument::new(&doc.export_hwpx().unwrap()).unwrap();
+    let cells = &first_table(&reopened).2.cells;
+    assert!(cells[0].paragraphs[0].line_segs.is_empty());
+    assert_eq!(cells[1].paragraphs[0].line_segs.len(), 1);
+    assert!(cells.iter().all(|cell| cell.paragraphs[0].text == "내용"));
+}
+
 fn check_cells(inline: bool) {
     let mut doc = HwpDocument::create_empty();
     doc.create_blank_document().unwrap();
