@@ -1,7 +1,7 @@
 //! 관계형: 합성 무늬의 선 중심에서 잉크와 배경을 구분하고 교차점의 불투명도를 검사한다.
-//! 주석 갱신: 2026-12-15T16:05:00+09:00.
+//! 주석 갱신 2026-12-16T10:47:35+09:00. 직전 파일 커밋 2026-12-16T02:13:40+09:00 (`9d539572eb2`).
 //! 무늬 번호·방향의 근거는 tests/cases/issue_8978_fill_pattern_index.rs와
-//! pdf/issue8978/fill-patterns-0-6-2024.pdf다. 합성 레이어의 표본화 계약을 검사하므로
+//! pdf/issue8978/hancom-print/fill-patterns-0-6-2024.pdf다. 합성 레이어의 표본화 계약을 검사하므로
 //! 실문서의 전쪽 Native·WASM raw 일치율은 이 검사의 측정값에 해당하지 않는다.
 #![cfg(all(feature = "native-skia", not(target_arch = "wasm32")))]
 

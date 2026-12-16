@@ -1,4 +1,7 @@
 //! 관계형. 명시한 대시 간격이 이중선·삼중선의 모든 구성 획에 남는지 검사한다.
+//! 주석 갱신 2026-12-16T10:47:35+09:00. 직전 파일 커밋 2026-12-16T02:13:40+09:00 (`60c8bed93ae`).
+//! 근거는 mydocs/working/task_m100_10357_stage3.md다. 합성 직선 획 사이의
+//! 상대적인 간격을 검사하므로 인쇄 문서의 전쪽 실루엣 수치는 해당하지 않는다.
 #![cfg(all(feature = "native-skia", not(target_arch = "wasm32")))]
 use rhwp::paint::{LayerNode, PageLayerTree, PaintOp};
 use rhwp::renderer::{

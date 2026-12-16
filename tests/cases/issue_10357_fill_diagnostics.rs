@@ -1,5 +1,8 @@
 //! 관계형. 유효하지 않은 그라데이션이 기존 단색으로 그려지는지와
 //! 실제로 그리기를 시도한 횟수를 같은 합성 사각형에서 대조한다.
+//! 주석 갱신 2026-12-16T10:47:35+09:00. 직전 파일 커밋 2026-12-16T02:13:39+09:00 (`c2ca36e73ab`).
+//! 근거는 mydocs/working/task_m100_10357_stage1.md다. 합성 셰이더 실패 횟수를
+//! 검사하므로 인쇄 문서의 전쪽 실루엣 수치는 해당하지 않는다.
 #![cfg(all(feature = "native-skia", not(target_arch = "wasm32")))]
 
 use rhwp::paint::{LayerNode, PageLayerTree, PaintOp};
