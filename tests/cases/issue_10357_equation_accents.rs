@@ -1,10 +1,35 @@
 //! 관계형. 공개 수식 명령의 장식 방향과 예약 영역을 합성 입력으로 검사한다.
 //! 한컴 인쇄본의 픽셀이나 글꼴 윤곽을 기대값으로 사용하지 않는다.
+//! 2026-12-16T11:21:13+09:00. 직전 ee7365a3806 (2026-12-16T02:13:41+09:00).
+//! tests/fixtures/issue10357의 HWPX와 독립 Print PDF는 task_m100_10357_stage5.md에 연결했다.
+//! e4980b42eef3에서 네 입력의 전쪽 96dpi 2px 실루엣 raw 최저는 Native와 fresh WASM
+//! 모두 arch 1쪽 99.98%였다. 아래 검사는 글꼴 공급에 따른 문자 보존 관계를 대조한다.
 #![cfg(not(target_arch = "wasm32"))]
 
 use resvg::{tiny_skia, usvg};
 use rhwp::renderer::equation::layout::{EqLayout, LayoutBox, LayoutKind};
 use rhwp::renderer::equation::{parser, svg_render};
+
+#[test]
+fn print_svg_keeps_selectable_variable_text_with_and_without_the_source_face() {
+    use rhwp::paint::RenderProfile;
+    use rhwp::DocumentCore;
+    let mut core =
+        DocumentCore::from_bytes(include_bytes!("../fixtures/issue10357/check.hwpx")).unwrap();
+    let render = |core: &DocumentCore| {
+        core.render_page_svg_layer_with_profile_native(0, RenderProfile::Print)
+            .unwrap()
+    };
+    let missing = render(&core);
+    let font = include_bytes!("../fixtures/fonts/last-resort/LastResort-Regular.ttf");
+    assert!(core
+        .register_text_font_glyph_coverage_native("HYhwpEQ", font, 0)
+        .unwrap());
+    let supplied = render(&core);
+    assert!(missing.contains(">x</text>"));
+    assert!(!missing.contains('\u{e0fc}'));
+    assert!(supplied.contains(">\u{e0fc}</text>"));
+}
 
 #[test]
 fn accents_keep_the_body_origin_and_the_reserved_quarter_em() {

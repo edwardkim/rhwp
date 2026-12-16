@@ -1,6 +1,10 @@
 // Node 24, rhwp-studio's locked dependencies, fresh web package in pkg/.
+// 2026-12-16T11:19:43+09:00. 직전 c678d2e614f (2026-12-16T02:13:42+09:00).
+// 합성 입력의 잉크 방향을 검사한다. 한컴 Print 대조는 task_m100_10357_stage5.md 참조.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import { once } from 'node:events';
+import { createServer } from 'node:http';
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
@@ -17,8 +21,7 @@ const routes = new Map([
   ['/rhwp_bg.wasm', ['application/wasm', wasm]],
 ]);
 
-// All fixtures use 96 pt, i.e. 128 CSS px. The accent is contained in the
-// first quarter em and its ink spans at most 0.18 em. Exclude body glyphs.
+// At 96 pt, inspect the first 24 ink rows (0.1875 em) above the body.
 function capture(bytes) {
   const doc = new window.Doc(Uint8Array.from(bytes));
   const canvas = document.createElement('canvas');
@@ -53,15 +56,18 @@ function capture(bytes) {
 const browser = await require('puppeteer-core').launch({
   executablePath: process.env.VISUAL_SWEEP_CHROME, headless: true,
 });
+// Send the binary over HTTP instead of base64 through DevTools. A debug
+// package can exceed the protocol's message size after encoding.
+const server = createServer((req, res) => {
+  const route = routes.get(req.url);
+  if (!route || req.method !== 'GET') return res.writeHead(404).end();
+  res.writeHead(200, { 'Content-Type': route[0] }).end(route[1]);
+});
 try {
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
   const page = await browser.newPage();
-  await page.setRequestInterception(true);
-  page.on('request', request => {
-    const route = routes.get(new URL(request.url()).pathname);
-    if (!route) return request.abort();
-    return request.respond({ status: 200, contentType: route[0], body: route[1] });
-  });
-  await page.goto('http://127.0.0.1/');
+  await page.goto(`http://127.0.0.1:${server.address().port}/`);
   await page.evaluate(async () => {
     const module = await import('/rhwp.js');
     await module.default();
@@ -83,4 +89,7 @@ try {
     };
     assert.ok(expected[name], name + ' accent direction');
   }
-} finally { await browser.close(); }
+} finally {
+  server.close();
+  await browser.close();
+}
