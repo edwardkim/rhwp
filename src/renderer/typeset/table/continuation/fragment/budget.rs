@@ -16,12 +16,12 @@ use crate::renderer::float_placement::{
     signed_hwpunit, ParagraphFloatFlow, ParagraphFloatPlacement,
 };
 
-/// 이어지는 표 조각 끝에 한/글이 남기는 고정 여유(#2063).
+/// 표 조각 끝에 한/글이 남기는 고정 여유(#2063, #10413).
 ///
 /// rhwp 기하로 잰 실측 한계 (99, 102] HU 안의 값이다. 합성 표 578개를 한/글 2020 으로
 /// 인쇄해 대조했을 때 남은 높이가 99 HU 이하면 한/글이 그 행을 다음 쪽으로 넘겼고,
-/// 102 HU 이상이면 받았다.
-const CONTINUATION_FRAGMENT_BOTTOM_RESERVE_HU: i32 = 100;
+/// 102 HU 이상이면 받았다. 첫 조각도 같은 한계다(남은 높이 93 HU 넘김, 103 HU 받음).
+const CELLBREAK_FRAGMENT_BOTTOM_RESERVE_HU: i32 = 100;
 
 impl TypesetEngine {
     pub(super) fn prepare_table_fragment_budget(
@@ -413,11 +413,13 @@ impl TypesetEngine {
         // 보였지만 편람 159쪽 40×2 표(셀 간격 198 HU)는 남은 높이가 8 HU 여도 한/글이
         // 행을 받는다 — 행 높이는 한/글과 0.25% 안에서 같아 기하 차이가 아니고, 무엇이
         // 다른지 아직 가리지 못했다. 그래서 셀 간격이 있는 표에는 넣지 않는다(넣으면 383→384쪽).
-        let continuation_fragment_bottom_reserve = if is_continuation
-            && table.layout_page_break() == crate::model::table::TablePageBreak::CellBreak
+        // [#10413] 첫 조각도 같다. 한/글 2020 은 첫 쪽에서 행을 받은 뒤 남는 높이가 93 HU 면
+        // 그 행을 넘기고 103 HU 면 받는다(`samples/issue10413/firstfrag_reserve_boundary.hwpx`).
+        let cellbreak_fragment_bottom_reserve = if table.layout_page_break()
+            == crate::model::table::TablePageBreak::CellBreak
             && table.cell_spacing == 0
         {
-            hwpunit_to_px(CONTINUATION_FRAGMENT_BOTTOM_RESERVE_HU, self.dpi)
+            hwpunit_to_px(CELLBREAK_FRAGMENT_BOTTOM_RESERVE_HU, self.dpi)
         } else {
             0.0
         };
@@ -601,7 +603,7 @@ impl TypesetEngine {
                 - st.layout.pagination_tolerance_px
                 - host_before_overhead
                 - fragment_outer_bottom_overhead
-                - continuation_fragment_bottom_reserve
+                - cellbreak_fragment_bottom_reserve
         } else if let Some(footnote_boundary) = first_fragment_actual_footnote_boundary {
             // 일반 RowBreak 표의 safety budget은 첫 fragment에서 보수적으로
             // 40px를 남긴다. 사전에 확인한 저장 표의 전체 수용 또는 빈 첫 물리
@@ -1307,7 +1309,7 @@ impl TypesetEngine {
                 } else {
                     0.0
                 }
-                - continuation_fragment_bottom_reserve)
+                - cellbreak_fragment_bottom_reserve)
                 .max(0.0)
         });
 
