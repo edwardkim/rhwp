@@ -1,6 +1,10 @@
 //! 관계형·고정형 — [#10394] 쪽 나누기 문단의 쪽 머리 자리차지 표는 세로 오프셋을 적용한다.
-//! 주석 갱신 MEASURE_STAMP.
-//! MEASURE_BODY
+//! 주석 갱신 2026-12-16 10:00 KST(새 파일). 측정 2026-12-16, source 726e0b6036.
+//! 측정: `scripts/visual_sweep.py --silhouette-only` 96 DPI, `silhouette_raw_match_percent`,
+//! 기준 `pdf/issue10394/suseong-handbook-p29-31-hancom2020.pdf`(한컴 2020 Print, 4쪽).
+//! 발췌본 4쪽 — Native: 1 100.00 · 2 100.00 · 3 100.00 · 4 99.87(최저 99.87),
+//! fresh WASM: 1~4 100.00(최저 100.00). 수정 전 Native 2쪽 59.08.
+//! 증거: `mydocs/pr/assets/issue_10394/{native,wasm}/suseong-handbook-p29-31_silhouette.tsv`.
 //!
 //! 근거: 수성문화재단 경영평가 편람(HWP 5.0.5.0) 29~31쪽 발췌본(rhwp `extract-pages`, 저장 줄
 //! 보존). 2쪽 첫 문단(원본 `pi=236`)은 쪽 나누기 문단이고 그 자리차지 표(문단 기준, 위아래)의
