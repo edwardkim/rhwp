@@ -43,6 +43,13 @@ function buildFontList(): string[] {
   return fonts;
 }
 
+/** 원본 선 모양이 목록에 없으면 선택값이 비므로 사용자가 새 모양을 고를 때까지 보존한다. */
+function changedLineShape(select: HTMLSelectElement, original = 0): number | undefined {
+  if (select.value === '') return undefined;
+  const shape = Number(select.value);
+  return Number.isInteger(shape) && shape !== original ? shape : undefined;
+}
+
 /** 속성 아이콘 정의: HWP 원본의 가 문자 변형 */
 const ATTR_ICONS: { id: string; title: string }[] = [
   { id: 'bold',          title: i18nText('dialog.charShape.buildFontList.tooltip') },
@@ -994,16 +1001,16 @@ export class CharShapeDialog {
     if (this.ulColorInput.value !== (p.underlineColor || '#000000')) mods.underlineColor = this.ulColorInput.value;
 
     // 확장 탭 — 밑줄 모양
-    const ulShape = parseInt(this.ulShapeSelect.value);
-    if (ulShape !== (p.underlineShape ?? 0)) mods.underlineShape = ulShape;
+    const ulShape = changedLineShape(this.ulShapeSelect, p.underlineShape);
+    if (ulShape !== undefined) mods.underlineShape = ulShape;
     // 밑줄 위치/모양/색이 변경되면 underline 자동 활성화
     if ((mods.underlineType !== undefined || mods.underlineShape !== undefined || mods.underlineColor !== undefined) && !p.underline) {
       mods.underline = true;
     }
 
     // 확장 탭 — 취소선
-    const strikeShape = parseInt(this.strikeShapeSelect.value);
-    if (strikeShape !== (p.strikeShape ?? 0)) mods.strikeShape = strikeShape;
+    const strikeShape = changedLineShape(this.strikeShapeSelect, p.strikeShape);
+    if (strikeShape !== undefined) mods.strikeShape = strikeShape;
     if (this.strikeColorInput.value !== (p.strikeColor || '#000000')) mods.strikeColor = this.strikeColorInput.value;
     // 취소선 모양/색이 변경되면 strikethrough 자동 활성화
     if ((mods.strikeShape !== undefined || mods.strikeColor !== undefined) && !p.strikethrough) {
