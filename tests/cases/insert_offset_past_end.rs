@@ -1,5 +1,5 @@
 //! 검사 유형: 관계형. 문단 끝을 넘는 위치에 넣은 결과가 문단 끝에 넣은 결과와 같은지 본다.
-//! 주석 갱신 2026-12-16T21:00:00+09:00. 새 파일이라 직전 커밋은 없다.
+//! 주석 갱신 2026-12-17T00:20:00+09:00. 직전 커밋 88d0b55998e77a7e5d3846390b465c7e46ae29f1.
 //! 입력은 테스트가 만드는 합성 문서다. 화면 좌표와 글자 모양의 그림은 검사하지 않는다.
 //!
 //! 글은 원래도 문단 끝에 들어갔지만 돌려준 `charOffset` 은 넘겨받은 위치에서 세어 문단 밖을
@@ -141,5 +141,74 @@ fn pasting_in_a_cell_past_the_end_returns_the_end() {
         )
         .expect("JSON");
         assert_eq!(pasted["charOffset"], 2, "위치 {at}: {pasted}");
+    }
+}
+
+#[test]
+fn text_and_format_pasted_past_the_end_survive_saving_twice() {
+    // 각주와 표가 함께 있는 문서에서 본문에 붙여넣고 칸에 글을 넣는다.
+    let edit = |past: bool| {
+        let (mut core, para, control) = with_table();
+        core.insert_footnote_native(0, 0, 1).expect("각주");
+        core.apply_char_format_native(0, 0, 0, 1, r#"{"bold":true}"#)
+            .expect("굵게");
+        core.copy_selection_native(0, 0, 0, 0, 1).expect("복사");
+        let end = core.get_paragraph_length_native(0, 0).expect("문단 길이");
+        let at = if past { PAST_END } else { end };
+        core.paste_internal_native(0, 0, at).expect("붙여넣기");
+        let at = if past { PAST_END } else { 0 };
+        core.insert_text_in_cell_native(0, para, control, 0, 0, at, "칸")
+            .expect("칸 글");
+        (core, para, control)
+    };
+    let state = |core: &DocumentCore, para: usize, control: usize| {
+        let host = &core.document().sections[0].paragraphs[0];
+        let notes = host
+            .controls
+            .iter()
+            .filter(|c| matches!(c, rhwp::model::control::Control::Footnote(_)))
+            .count();
+        let cell = core
+            .get_text_in_cell_native(0, para, control, 0, 0, 0, 1)
+            .expect("칸 글");
+        let last = host.text.chars().count() - 1;
+        let bold: Value = serde_json::from_str(
+            &core
+                .get_char_properties_at_native(0, 0, last)
+                .expect("모양"),
+        )
+        .expect("JSON");
+        (host.text.clone(), notes, cell, bold["bold"].clone())
+    };
+    let (past, para, control) = edit(true);
+    let (at_end, ..) = edit(false);
+    let edited = state(&past, para, control);
+    assert_eq!(edited, state(&at_end, para, control));
+    assert_eq!((edited.0.as_str(), edited.1), ("본문본", 1));
+    assert_eq!(edited.3, true);
+    // 저장 → 다시 열기 → 재저장 → 다시 열기.
+    for save in [
+        DocumentCore::export_hwp_with_adapter_snapshot,
+        DocumentCore::export_hwpx_native,
+    ] {
+        let first = DocumentCore::from_bytes(&save(&past).expect("저장")).expect("열기");
+        let second = DocumentCore::from_bytes(&save(&first).expect("재저장")).expect("열기");
+        assert_eq!(state(&first, para, control), edited);
+        assert_eq!(state(&second, para, control), edited);
+    }
+}
+
+#[test]
+fn inserting_past_the_end_leaves_no_empty_slots() {
+    let offsets = |at: usize| {
+        let mut core = blank("가나다");
+        core.insert_footnote_native(0, 0, 1).expect("각주");
+        core.insert_text_native(0, 0, at, "라").expect("넣기");
+        core.document().sections[0].paragraphs[0]
+            .char_offsets
+            .clone()
+    };
+    for at in [4, PAST_END] {
+        assert_eq!(offsets(at), offsets(3), "위치 {at}");
     }
 }

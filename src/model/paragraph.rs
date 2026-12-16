@@ -1930,8 +1930,14 @@ impl Paragraph {
         let utf16_insert_pos: u32 = if char_offset > text_len && !self.char_offsets.is_empty() {
             // 텍스트 끝 이후 (인라인 컨트롤 뒤): 마지막 문자의 UTF-16 위치 + 폭 + 후행 갭
             let last_char_end = char_end(self.char_offsets.len() - 1);
-            // 후행 컨트롤 수 = char_offset - text_len
-            let trailing_ctrl_count = (char_offset - text_len) as u32;
+            // 건너뛸 슬롯은 문단 끝에 실제로 붙은 컨트롤까지다. 넘친 만큼 건너뛰면
+            // 컨트롤 없는 빈 슬롯이 글 앞에 남는다.
+            let trailing_ctrl_count = control_positions
+                .iter()
+                .enumerate()
+                .filter(|&(ci, &pos)| pos >= text_len && Some(ci) != trailing_number)
+                .count()
+                .min(char_offset - text_len) as u32;
             last_char_end + trailing_ctrl_count * 8
         } else if let Some((controls_before_object, object_index)) = before_object {
             let gap_start = if effective_char_offset == 0 || self.char_offsets.is_empty() {
