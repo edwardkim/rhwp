@@ -7049,7 +7049,7 @@ fn stored_parallel_picture_row(para: &Paragraph, dpi: f64) -> Option<(f64, Vec<i
 }
 
 /// 그림과 아래 캡션의 실측 끝이 뒤 저장 줄을 닫으면 그 줄의 앞 간격은
-/// 이미 개체 프레임에 포함된다. 빈 호스트의 실제 원점도 같아야 한다.
+/// 이미 개체 프레임에 포함된다. 빈 호스트는 흐름 원점도 일치해야 한다.
 #[allow(clippy::too_many_arguments)]
 fn stored_captioned_picture_successor_placement(
     para: &Paragraph,
@@ -7067,12 +7067,16 @@ fn stored_captioned_picture_successor_placement(
         return None;
     };
     // 같은 저장 시각 줄의 좌우 조각도 하나의 그림 호스트 원점을 공유한다.
-    let host = super::layout::stored_single_visual_line(para)?;
+    let has_text = para_has_non_whitespace_text(para);
+    let host = if has_text {
+        para.line_segs.first()?
+    } else {
+        super::layout::stored_single_visual_line(para)?
+    };
     let next = successor.line_segs.first()?;
     let caption = picture.caption.as_ref()?;
     let common = &picture.common;
-    if para_has_non_whitespace_text(para)
-        || para.stored_text_partition_is_dirty()
+    if para.stored_text_partition_is_dirty()
         || successor.stored_text_partition_is_dirty()
         || !successor.controls.is_empty()
         || successor.column_type != ColumnBreakType::None
@@ -7090,7 +7094,7 @@ fn stored_captioned_picture_successor_placement(
         || common.text_wrap != TextWrap::TopAndBottom
         || common.vert_rel_to != VertRelTo::Para
         || common.vert_align != VertAlign::Top
-        || common.margin.top != 0
+        || (!has_text && common.margin.top != 0)
         || !matches!(
             caption.direction,
             CaptionDirection::Top | CaptionDirection::Bottom
@@ -7124,24 +7128,53 @@ fn stored_captioned_picture_successor_placement(
         return None;
     }
     let host_y = hwpunit_to_px(host.vertical_pos.checked_sub(frame_vpos)?, dpi);
-    let anchor_y = host_y - spacing_before;
+    let origin = host_y - spacing_before;
+    // #8483: 글이 있으면 그림은 제어 문자를 소유한 줄에서 시작한다.
+    // 마지막 줄을 밀어낸 그림과 쪽을 넘는 저장 줄은 이 프레임에 속하지 않는다.
+    let anchor_y = if has_text {
+        let owner = super::layout::control_line_seg_index(para, 0)?;
+        let line = para.line_segs.get(owner)?;
+        if para.line_segs.windows(2).any(|pair| {
+            pair[1].vertical_pos < pair[0].vertical_pos || pair[1].text_start < pair[0].text_start
+        }) {
+            return None;
+        }
+        let end = para.line_segs.last()?;
+        let anchor = line.vertical_pos.checked_sub(host.vertical_pos)?;
+        if line
+            .vertical_pos
+            .checked_add(signed_hwpunit(common.vertical_offset))?
+            < end.vertical_pos.checked_add(end.line_height)?
+        {
+            return None;
+        }
+        origin + hwpunit_to_px(anchor, dpi)
+    } else {
+        origin
+    };
     let top = anchor_y + hwpunit_to_px(signed_hwpunit(common.vertical_offset), dpi);
     let (_, height) = picture_flow_frame_size_hu(picture);
     let caption_height = super::composer::caption_height_px(&picture.caption, dpi);
     let bottom = top
         + hwpunit_to_px(height, dpi)
         + hwpunit_to_px(
-            i32::from(common.margin.bottom) + i32::from(caption.spacing),
+            i32::from(common.margin.top)
+                + i32::from(common.margin.bottom)
+                + i32::from(caption.spacing),
             dpi,
         )
         + caption_height;
     let next_y = hwpunit_to_px(next.vertical_pos.checked_sub(frame_vpos)?, dpi);
     let unit = dpi / 7200.0;
-    if anchor_y < 0.0
+    // 글이 있는 호스트는 저장 줄과 그림 끝이 다음 줄까지의 공간을 증명한다.
+    // 앞 흐름이 그 원점을 지나면 저장 좌표로 돌아가 앞 본문을 덮을 수 없다.
+    // 빈 호스트의 첫 줄은 그림 아래로 밀린 위치일 수 있어 원점 일치도 필요하다.
+    if origin < 0.0
         || height <= 0
         || caption_height <= 0.0
         || !caption_height.is_finite()
-        || (actual_host_flow_y - anchor_y).abs() > unit
+        || actual_host_flow_y > origin + unit
+        || (!has_text && (actual_host_flow_y - origin).abs() > unit)
         || (bottom - next_y).abs() > unit
     {
         return None;
