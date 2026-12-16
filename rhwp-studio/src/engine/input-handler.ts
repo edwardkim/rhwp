@@ -51,8 +51,7 @@ import * as _table from './input-handler-table';
 import * as _keyboard from './input-handler-keyboard';
 import * as _text from './input-handler-text';
 import * as _picture from './input-handler-picture';
-import { computeHangingIndentPx } from './hanging-indent';
-import { paragraphLengthFromPx } from '@/core/paragraph-spacing';
+import { computeHangingIndentFormat } from './hanging-indent';
 import { isPageLocalTextEditCommand, type PageLocalTextEditOptions } from './input-edit-invalidation';
 import type { NavigationKeyInput } from './navigation-keymap';
 import { isPointNearBoxBorder } from './table-border-hit';
@@ -2799,18 +2798,28 @@ export class InputHandler {
           );
         }
 
-        const hangingPx = computeHangingIndentPx(cursorRect.x, firstLineStartRect.x);
-        this.executeParaFormatCommand(
-          [{
-            kind: 'cell',
-            sec: pos.sectionIndex,
-            parentPara: pos.parentParaIndex,
-            controlIdx: controlIndex,
-            cellIdx: cellIndex,
-            cellParaIdx: cellParaIndex,
-          }],
-          { indent: -paragraphLengthFromPx(hangingPx) },
+        const format = computeHangingIndentFormat(
+          cursorRect.x,
+          firstLineStartRect.x,
+          pos.cellPath?.length === 1
+            ? this.wasm.getCellParaPropertiesAtByPath(
+              pos.sectionIndex, pos.parentParaIndex, JSON.stringify(pos.cellPath), 'spacing')
+            : this.wasm.getCellParaPropertiesAt(
+              pos.sectionIndex, pos.parentParaIndex, controlIndex, cellIndex, cellParaIndex, 'spacing'),
         );
+        if (format) {
+          this.executeParaFormatCommand(
+            [{
+              kind: 'cell',
+              sec: pos.sectionIndex,
+              parentPara: pos.parentParaIndex,
+              controlIdx: controlIndex,
+              cellIdx: cellIndex,
+              cellParaIdx: cellParaIndex,
+            }],
+            { ...format },
+          );
+        }
         return true;
       }
 
@@ -2822,11 +2831,17 @@ export class InputHandler {
       );
       cursorRect ??= this.wasm.getCursorRect(pos.sectionIndex, pos.paragraphIndex, pos.charOffset);
 
-      const hangingPx = computeHangingIndentPx(cursorRect.x, firstLineStartRect.x);
-      this.executeParaFormatCommand(
-        [{ kind: 'body', sec: pos.sectionIndex, para: pos.paragraphIndex }],
-        { indent: -paragraphLengthFromPx(hangingPx) },
+      const format = computeHangingIndentFormat(
+        cursorRect.x,
+        firstLineStartRect.x,
+        this.wasm.getParaPropertiesAt(pos.sectionIndex, pos.paragraphIndex, 'spacing'),
       );
+      if (format) {
+        this.executeParaFormatCommand(
+          [{ kind: 'body', sec: pos.sectionIndex, para: pos.paragraphIndex }],
+          { ...format },
+        );
+      }
       return true;
     } catch (err) {
       console.warn('[InputHandler] Shift+Tab hanging indent 실패:', err);
