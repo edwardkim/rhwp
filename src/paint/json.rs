@@ -3724,6 +3724,7 @@ fn underline_type_str(value: UnderlineType) -> &'static str {
         UnderlineType::None => "none",
         UnderlineType::Bottom => "bottom",
         UnderlineType::Top => "top",
+        UnderlineType::Center => "center",
     }
 }
 

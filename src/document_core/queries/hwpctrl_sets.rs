@@ -123,7 +123,7 @@ fn heading_code(kind: HeadType) -> u8 {
 /// 한글 `UnderlineType` 코드 — 0 없음 · 1 아래 · 2 위.
 fn underline_code(kind: UnderlineType) -> u8 {
     match kind {
-        UnderlineType::None => 0,
+        UnderlineType::None | UnderlineType::Center => 0,
         UnderlineType::Bottom => 1,
         UnderlineType::Top => 2,
     }
@@ -634,7 +634,10 @@ impl DocumentCore {
         items.push(format!("\"ShadowType\":{}", raw.shadow_type));
         items.push(format!("\"ShadowOffsetX\":{}", raw.shadow_offset_x));
         items.push(format!("\"ShadowOffsetY\":{}", raw.shadow_offset_y));
-        items.push(format!("\"StrikeOutType\":{}", bit(raw.strikethrough)));
+        items.push(format!(
+            "\"StrikeOutType\":{}",
+            bit(raw.strikethrough || raw.underline_type == UnderlineType::Center)
+        ));
         items.push(format!("\"DiacSymMark\":{}", raw.emphasis_dot));
         items.push(format!("\"UseFontSpace\":{}", bit(raw.use_font_space)));
         items.push(format!("\"UseKerning\":{}", bit(raw.kerning)));

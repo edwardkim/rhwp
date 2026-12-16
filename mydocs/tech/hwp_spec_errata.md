@@ -803,10 +803,10 @@ HWPX에서는 같은 값이 `<hh:paraPr>` 아래 `<hh:border>`의 `connect="1|0"
 - 취소선 없음: 모양에 표 25 의 **3D 계열 placeholder** (실측 15 = "3D 단선",
   13 = "두꺼운 3D" 등)가 들어온다.
 - 실제 취소선: 모양이 **선 종류 0~12** (실선~물결 2중선 13종 — HWPX
-  `SOLID`~`DOUBLE_WAVE` 와 1:1).
+  `SOLID`~`DOUBLEWAVE`에 대응).
 
 HWPX 는 같은 현상을 `strikeout shape="3D"` placeholder 로 드러내며, PR #154
-에서 이름 화이트리스트(`is_real_strike_shape`)로 해소된 것과 동일 구조다.
+에서 실제 선 이름만 허용해 해소한 것과 같은 구조다.
 
 ### 기준 샘플
 
@@ -829,6 +829,25 @@ HWPX 는 같은 현상을 `strikeout shape="3D"` placeholder 로 드러내며, P
 - `cargo test --profile release-test --test hwp5_strikeout_shape_parity`
   (HWP5↔HWPX 자기정합, 수정 전 실패)
 - `parse_char_shape` 유닛: bits 0/1/3 × 모양 0/1/12/13/15 경계 전수
+
+<a id="character-lines"></a>
+### 가운데 선 호환 필드와 중복 취소선 (#10416)
+
+표 33의 밑줄 위치 비트 2~3에서 정의하지 않은 값 2도 한/글 2024의 HWP 저장본에 나타난다.
+[시험 문서](../../samples/issue10416/character-lines.hwpx)를
+한/글 2024에서 HWP로 변환했다. [글자 모양 원시 레코드 10개](../../tests/fixtures/char_shapes/issue_10416_hancom_records.bin)에서 다음 값을 확인했다.
+
+| 문단 | HWPX 입력 | HWP attr | 인쇄 |
+| --- | --- | --- | --- |
+| 2 | 파란 가운데 실선 | `0x00000008` | 파란 가운데 실선 |
+| 3 | 파란 가운데 실선과 빨간 점선 취소선 | `0x08040008` | 파란 가운데 실선 |
+| 4 | 빨간 실선 취소선 | `0x00040008` | 빨간 취소선 한 줄 |
+| 10 | 비활성 취소선 `3D` | `0x3c0400f8` | 선 없음 |
+
+위치 2만 보고 선을 활성화하면 10번 문단에 가짜 선이 생긴다. 모양 비트 4~7도 실제 선인지 확인한다.
+4번 문단처럼 한/글의 취소선 값 1에 같은 모양과 색이 복제된 경우에는 취소선을 껐을 때 선이 남지 않도록
+한 번만 읽는다. 3번 문단은 두 속성이 다르므로 각각 유지한다. 이 결과는 확인한 프로그램의 호환 동작이다.
+[한컴 모델과 보존 스키마의 차이](owpml_conformance_observations.md)도 함께 참조한다.
 
 ---
 

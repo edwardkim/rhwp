@@ -10,6 +10,7 @@ use crate::model::document::{DocInfo, DocProperties, RawRecord};
 use crate::model::document_compatibility::CompatibilityTarget;
 use crate::model::style::*;
 use crate::parser::tags;
+use crate::serializer::hwpx::char_shape_tables::{line_shape_id, underline_type_from_hwpx};
 
 use super::utils::{
     attr_str, local_name, parse_bool, parse_color, parse_fill_alpha_byte, parse_gradient_type,
@@ -39,50 +40,6 @@ fn set_indexed<T: Default>(values: &mut Vec<T>, index: usize, value: T) -> bool 
     }
     values[index] = value;
     true
-}
-
-/// `<hh:strikeout shape="..."/>` 의 shape 값이 실제 렌더링되는 취소선인지
-/// 판정한다 (화이트리스트).
-///
-/// ## 배경
-///
-/// 한컴오피스 HWPX 익스포터는 본문 charPr 정의에 `<hh:strikeout shape="3D"/>`
-/// 를 placeholder 기본값으로 넣어두는 경우가 많다. "3D"는 OWPML 스펙상
-/// 유효한 취소선 모양이 아니며, 한컴 뷰어에서도 취소선으로 그리지 않는다.
-/// 따라서 이를 진짜 strikethrough로 해석하면 정상 본문 전체가 취소선으로
-/// 렌더링되는 버그가 생긴다.
-///
-/// 또한 한컴이 향후 다른 placeholder 값("Ghost", "4D" 등)을 추가할 가능성이
-/// 있으므로, 블랙리스트(\"NONE\" | \"3D\" 제외)보다는 화이트리스트가 더
-/// 안전하다. 알 수 없는 값은 fail-closed로 no-strike 처리한다.
-///
-/// ## 허용 값
-///
-/// 본 함수가 `true`를 반환하는 값은 OWPML `LineSym2` 열거(표 27 선 종류)와
-/// shape.rs 의 `strike_shape` 매핑 표에서 모두 실제 선으로 인정되는 13종:
-///
-/// `SOLID`, `DASH`, `DOT`, `DASH_DOT`, `DASH_DOT_DOT`, `LONG_DASH`,
-/// `CIRCLE`, `DOUBLE_SLIM`, `SLIM_THICK`, `THICK_SLIM`, `SLIM_THICK_SLIM`,
-/// `WAVE`, `DOUBLE_WAVE`.
-///
-/// `NONE`, `3D`, 기타 모든 값은 `false` (취소선 없음).
-pub(crate) fn is_real_strike_shape(shape: &str) -> bool {
-    matches!(
-        shape,
-        "SOLID"
-            | "DASH"
-            | "DOT"
-            | "DASH_DOT"
-            | "DASH_DOT_DOT"
-            | "LONG_DASH"
-            | "CIRCLE"
-            | "DOUBLE_SLIM"
-            | "SLIM_THICK"
-            | "THICK_SLIM"
-            | "SLIM_THICK_SLIM"
-            | "WAVE"
-            | "DOUBLE_WAVE"
-    )
 }
 
 /// header.xml의 `<hh:head version="X.Y">` 속성에서 hwpml 스키마 버전을 추출한다.
@@ -781,72 +738,35 @@ fn parse_char_shape(
                         b"bold" => cs.bold = true,
                         b"italic" => cs.italic = true,
                         b"underline" => {
+                            let mut shape = Some(0);
                             for attr in ce.attributes().flatten() {
                                 match attr.key.as_ref().as_bytes() {
                                     b"type" => {
-                                        cs.underline_type = match attr_str(&attr).as_str() {
-                                            "BOTTOM" => UnderlineType::Bottom,
-                                            "TOP" => UnderlineType::Top,
-                                            _ => UnderlineType::None,
-                                        };
+                                        cs.underline_type =
+                                            underline_type_from_hwpx(&attr_str(&attr))
                                     }
-                                    b"color" => {
-                                        cs.underline_color = parse_color(&attr);
-                                    }
-                                    b"shape" => {
-                                        // 밑줄 모양 13종 (표 27 선 종류 + 물결선)
-                                        cs.underline_shape = match attr_str(&attr).as_str() {
-                                            "SOLID" => 0,
-                                            "DASH" => 1,
-                                            "DOT" => 2,
-                                            "DASH_DOT" => 3,
-                                            "DASH_DOT_DOT" => 4,
-                                            "LONG_DASH" => 5,
-                                            "CIRCLE" => 6,
-                                            "DOUBLE_SLIM" => 7,
-                                            "SLIM_THICK" => 8,
-                                            "THICK_SLIM" => 9,
-                                            "SLIM_THICK_SLIM" => 10,
-                                            "WAVE" => 11,
-                                            "DOUBLE_WAVE" => 12,
-                                            _ => 0,
-                                        };
-                                    }
+                                    b"color" => cs.underline_color = parse_color(&attr),
+                                    b"shape" => shape = line_shape_id(&attr_str(&attr)),
                                     _ => {}
                                 }
+                            }
+                            // NONE·3D는 CENTER와 함께 저장해도 가시 선이 아니다.
+                            if let Some(id) = shape {
+                                cs.underline_shape = id;
+                            } else {
+                                cs.underline_type = UnderlineType::None;
                             }
                         }
                         b"strikeout" => {
                             for attr in ce.attributes().flatten() {
                                 match attr.key.as_ref().as_bytes() {
                                     b"shape" => {
-                                        let val = attr_str(&attr);
-                                        // 화이트리스트 방식: 한컴이 실제 렌더링하는
-                                        // OWPML LineSym2 값만 취소선으로 인정한다.
-                                        // "NONE", "3D" 같은 placeholder 및 알 수 없는
-                                        // 값은 fail-closed로 no-strike 처리.
-                                        // is_real_strike_shape() 독스트링 참고.
-                                        cs.strikethrough = is_real_strike_shape(&val);
-                                        cs.strike_shape = match val.as_str() {
-                                            "SOLID" => 0,
-                                            "DASH" => 1,
-                                            "DOT" => 2,
-                                            "DASH_DOT" => 3,
-                                            "DASH_DOT_DOT" => 4,
-                                            "LONG_DASH" => 5,
-                                            "CIRCLE" => 6,
-                                            "DOUBLE_SLIM" => 7,
-                                            "SLIM_THICK" => 8,
-                                            "THICK_SLIM" => 9,
-                                            "SLIM_THICK_SLIM" => 10,
-                                            "WAVE" => 11,
-                                            "DOUBLE_WAVE" => 12,
-                                            _ => 0,
-                                        };
+                                        // 한/글은 비활성 취소선에 3D도 쓴다. 실제 선 13종만 켠다.
+                                        let shape = line_shape_id(&attr_str(&attr));
+                                        cs.strikethrough = shape.is_some();
+                                        cs.strike_shape = shape.unwrap_or(0);
                                     }
-                                    b"color" => {
-                                        cs.strike_color = parse_color(&attr);
-                                    }
+                                    b"color" => cs.strike_color = parse_color(&attr),
                                     _ => {}
                                 }
                             }
@@ -3677,10 +3597,11 @@ mod tests {
             "THICK_SLIM",
             "SLIM_THICK_SLIM",
             "WAVE",
+            "DOUBLEWAVE",
             "DOUBLE_WAVE",
         ] {
             assert!(
-                is_real_strike_shape(shape),
+                line_shape_id(shape).is_some(),
                 "{} should be a real strike shape",
                 shape
             );
@@ -3689,23 +3610,23 @@ mod tests {
 
     #[test]
     fn test_is_real_strike_shape_placeholder_none() {
-        assert!(!is_real_strike_shape("NONE"));
+        assert!(line_shape_id("NONE").is_none());
     }
 
     #[test]
     fn test_is_real_strike_shape_placeholder_3d() {
         // 한컴 익스포터의 대표 placeholder — 본문 전체가 취소선으로 찍히던 버그
-        assert!(!is_real_strike_shape("3D"));
+        assert!(line_shape_id("3D").is_none());
     }
 
     #[test]
     fn test_is_real_strike_shape_unknown_fail_closed() {
         // 미래에 한컴이 추가할 수 있는 placeholder. 블랙리스트였다면 true로
         // 오인식되어 본문에 취소선이 그려질 것이다. 화이트리스트는 false.
-        assert!(!is_real_strike_shape("4D"));
-        assert!(!is_real_strike_shape("Ghost"));
-        assert!(!is_real_strike_shape(""));
-        assert!(!is_real_strike_shape("solid")); // 대소문자 구분
+        assert!(line_shape_id("4D").is_none());
+        assert!(line_shape_id("Ghost").is_none());
+        assert!(line_shape_id("").is_none());
+        assert!(line_shape_id("solid").is_none()); // 대소문자 구분
     }
 
     /// `slash`/`backSlash` 의 type 속성으로 [`parse_slash_shape_code`] 를 호출한다.

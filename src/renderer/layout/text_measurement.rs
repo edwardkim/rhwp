@@ -988,6 +988,25 @@ fn try_char_style_to_text_style<S: crate::renderer::style_resolver::storage::Sto
     storage: &S,
 ) -> Result<TextStyle, S::Error> {
     if let Some(cs) = char_style {
+        // 한/글은 가운데 선과 취소선이 겹치면 가운데 선 한 줄만 그린다.
+        // #10416 원본과 편집 속성은 그대로 두고 공통 표시 단계에서만 투영한다.
+        use crate::model::style::UnderlineType;
+        let (underline, strikethrough, strike_shape, strike_color) =
+            if cs.underline == UnderlineType::Center {
+                (
+                    UnderlineType::None,
+                    true,
+                    cs.underline_shape,
+                    cs.underline_color,
+                )
+            } else {
+                (
+                    cs.underline,
+                    cs.strikethrough,
+                    cs.strike_shape,
+                    cs.strike_color,
+                )
+            };
         Ok(TextStyle {
             print_ink_font_size: None,
             script_metrics: styles.script_metrics,
@@ -1139,8 +1158,8 @@ fn try_char_style_to_text_style<S: crate::renderer::style_resolver::storage::Sto
             color: cs.text_color,
             bold: cs.bold,
             italic: cs.italic,
-            underline: cs.underline,
-            strikethrough: cs.strikethrough,
+            underline,
+            strikethrough,
             kerning: cs.kerning,
             // 단일 출처: 줄 나눔 고속 경로(resolved_letter_spacing)도 같은 글자 모양의
             // `letter_spacing_for_lang` 을 읽는다. 두 경로 동등성 시험(구
@@ -1176,9 +1195,9 @@ fn try_char_style_to_text_style<S: crate::renderer::style_resolver::storage::Sto
             subscript: cs.subscript,
             emphasis_dot: cs.emphasis_dot,
             underline_shape: cs.underline_shape,
-            strike_shape: cs.strike_shape,
+            strike_shape,
             underline_color: cs.underline_color,
-            strike_color: cs.strike_color,
+            strike_color,
             shade_color: cs.shade_color,
             // [#7418] 한글 등 영문 외 슬롯 run 에서 ASCII 구두점은 영문 슬롯 메트릭으로 잰다.
             ascii_punct_latin: (lang_index != 1 && cs.ascii_punct_latin_slot)

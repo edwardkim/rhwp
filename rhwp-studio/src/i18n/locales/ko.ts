@@ -497,6 +497,7 @@ const catalog = {
   "dialog.charShape.buildBorderPanel.label.xcff873": "일점쇄선",
   "dialog.charShape.buildExtendedPanel.label": "없음",
   "dialog.charShape.buildExtendedPanel.label.x2b8c48": "● 검정 동그라미",
+  "dialog.charShape.underline.center": "가운데",
   "dialog.charShape.buildExtendedPanel.label.x2c954b": "위",
   "dialog.charShape.buildExtendedPanel.label.x30f323": "●●●● 원형점",
   "dialog.charShape.buildExtendedPanel.label.x313c9d": "아래",

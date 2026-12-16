@@ -1,5 +1,6 @@
 // 관계형 검사 — 설정창에서 바꾸지 않은 채우기와 선 속성은 변경 요청에 포함하지 않는다.
-// 주석 갱신 2026-12-16 17:18:10 KST. 직전 변경 d3a32639f74ffb7a33d03487b61d4b1f04ce8c78 (2026-11-27 15:21:30 KST).
+// 주석 갱신 2026-12-16 20:13:26 KST. 직전 변경 7626b0dbda2712b5c7cfa8e561d6154d95c8876c (2026-12-16 17:58:27 KST).
+// #10416은 가운데 선과 취소선이 함께 있는 경우의 선택 변경과 빈 선택을 확인한다.
 // #10390은 samples/task1749/saved_bounds_cumulative_vpos.hwp 첫 문단의 선 모양 15를 재현한다.
 // 설정창이 생성한 변경 속성을 확인하므로 문서 인쇄와 실루엣 측정은 해당하지 않는다.
 import test from 'node:test';
@@ -156,4 +157,30 @@ test('CharShapeDialog: 모양을 직접 선택하면 선택한 선만 켠다', (
     underline.C.prototype.handleOk.call(underline.instance);
     assert.deepEqual(underline.calls, [{ underlineShape: shape, underline: true }]);
   }
+});
+
+test('CharShapeDialog: 가운데 선이 목록에 없을 때 다른 속성을 바꿔도 위치를 지우지 않는다', () => {
+  const { instance, C, calls } = lineDialog(12);
+  instance.ulPosSelect = new Select(['None', 'Bottom', 'Top']);
+  Object.assign(instance.props, { underline: true, underlineType: 'Center' });
+  instance.initialProps = structuredClone(instance.props);
+  C.prototype.populateFromProps.call(instance);
+  instance.attrBtns.underline = { classList: { contains: () => true } };
+  instance.attrBtns.bold = { classList: { contains: () => true } };
+  C.prototype.handleOk.call(instance);
+  assert.deepEqual(calls, [{ bold: true }]);
+});
+
+test('CharShapeDialog: 가운데 이중 물결선을 선택해도 독립 취소선은 변경하지 않는다', () => {
+  const { instance, C, calls } = lineDialog(0);
+  instance.ulPosSelect = new Select(['None', 'Bottom', 'Center', 'Top']);
+  instance.ulShapeSelect = new Select(['0', '11', '12']);
+  Object.assign(instance.props, { strikethrough: true, strikeColor: '#ff0000' });
+  instance.initialProps = structuredClone(instance.props);
+  C.prototype.populateFromProps.call(instance);
+  instance.attrBtns.strikethrough = { classList: { contains: () => true } };
+  instance.ulPosSelect.value = 'Center';
+  instance.ulShapeSelect.value = '12';
+  C.prototype.handleOk.call(instance);
+  assert.deepEqual(calls, [{ underline: true, underlineType: 'Center', underlineShape: 12 }]);
 });

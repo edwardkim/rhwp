@@ -418,6 +418,7 @@ impl DocumentCore {
                     UnderlineType::None => "None",
                     UnderlineType::Bottom => "Bottom",
                     UnderlineType::Top => "Top",
+                    UnderlineType::Center => "Center",
                 };
 
                 // raw CharShape에서 추가 속성 읽기
@@ -602,6 +603,7 @@ impl DocumentCore {
                     UnderlineType::None => "None",
                     UnderlineType::Bottom => "Bottom",
                     UnderlineType::Top => "Top",
+                    UnderlineType::Center => "Center",
                 };
                 let raw_cs = self
                     .document

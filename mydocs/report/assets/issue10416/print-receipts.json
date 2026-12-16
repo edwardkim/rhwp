@@ -1,0 +1,39 @@
+{
+  "cases": [
+    {
+      "input": "samples/issue10416/character-lines.hwpx",
+      "input_sha256": "9558c490f7b67003b230ef7a20a69d3554b4e3eae7a5395e10c6ceb52cdc8b01",
+      "pdf": "pdf/issue10416/character-lines-2024.pdf",
+      "pdf_sha256": "fd07fa56163fd2bdf9c485fc67ca78629ebf1184f4ced27158811114db841c76",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2024",
+        "job_id": "d193b947-9a6d-4c6d-869c-e8bce76eb832",
+        "print_result": {
+          "job_id": "d193b947-9a6d-4c6d-869c-e8bce76eb832",
+          "engine": "2024",
+          "hancom_version": "13.0.0.4225",
+          "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 1,
+          "bytes": 21854
+        },
+        "download_result": {
+          "job_id": "d193b947-9a6d-4c6d-869c-e8bce76eb832",
+          "engine": "2024",
+          "hancom_version": "13.0.0.4225",
+          "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 1,
+          "size": 21854,
+          "sha256": "fd07fa56163fd2bdf9c485fc67ca78629ebf1184f4ced27158811114db841c76"
+        },
+        "request_options": {
+          "timeout_seconds": 1800
+        }
+      }
+    }
+  ]
+}
