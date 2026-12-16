@@ -172,3 +172,6 @@ mydocs/pr/assets/issue_8480/*/*.tsv -text whitespace=blank-at-eol,blank-at-eof,s
 mydocs/pr/assets/issue_8627/*/*.tsv -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
 # #10183 Windows 측정 TSV도 CRLF를 포함한 원래 바이트를 보존한다.
 mydocs/pr/assets/issue_10183/*/*_silhouette.tsv -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+
+# 노원구 가입신청서의 Windows 측정 TSV 원본 바이트를 보존한다.
+mydocs/pr/assets/nowon-cell-reflow/*.tsv -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
