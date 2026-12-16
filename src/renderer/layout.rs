@@ -14864,6 +14864,15 @@ impl LayoutEngine {
             // 전진량이 흐름의 끝이다(조판과 같은 판정). host 의 같은 줄 조각들을 줄마다 다시
             // 더하지 않는다.
             let flanking_host_advance_hu = flanking_successor_host_advance_hu(para, next_lane, t);
+            let below_square = ctx
+                .paragraph_float_placements
+                .get(&(para_index, control_index))
+                .and_then(|placement| match placement.flow {
+                    super::float_placement::ParagraphFloatFlow::StoredBelowSquare {
+                        line_advance,
+                    } => Some((col_area.y + placement.occupied_bottom, line_advance)),
+                    _ => None,
+                });
             if renders_outside_body {
                 let tmp_id = tree.next_id();
                 let mut tmp_node = RenderNode::new(
@@ -15514,7 +15523,9 @@ impl LayoutEngine {
                         table_y_before,
                     )
                 };
-                y_offset = if let Some(line_advance) = page_band_below_host {
+                y_offset = if let Some((host_top, line_advance)) = below_square {
+                    host_top + line_advance
+                } else if let Some(line_advance) = page_band_below_host {
                     // 이연된 host 줄(#2813)은 표 뒤 자기 항목으로 흐름을 전진한다.
                     let host_line_item_follows = page_content.column_contents.iter().any(|cc| {
                         cc.items
@@ -16216,7 +16227,7 @@ impl LayoutEngine {
                     page_content.section_index,
                     para_index,
                     wrap_around_paras,
-                    table_y_before,
+                    below_square.map_or(table_y_before, |(top, _)| top),
                     // 표 옆 차선의 흐름 커서는 표 위끝에 머문다. 옆 문단 범위는 표 아래끝이다.
                     if successor_starts_beside_table {
                         y_offset.max(table_y_end)
@@ -16234,7 +16245,9 @@ impl LayoutEngine {
                     bin_data_content,
                     tbl_x_right,
                 );
-                if let Some(end) = host_flow_end.filter(|_| flanking_host_advance_hu.is_none()) {
+                if let Some(end) = host_flow_end
+                    .filter(|_| flanking_host_advance_hu.is_none() && below_square.is_none())
+                {
                     // 점유 하단과 다음 흐름 끝은 다르다. 실제 글줄이 소비한
                     // 마지막 줄간격·문단 뒤 간격을 재계산하거나 다시 더하지 않는다.
                     y_offset = y_offset.max(end);
@@ -16248,6 +16261,7 @@ impl LayoutEngine {
                         && host_plan.is_none()
                         && !split_host_text_owned_by_fragments
                         && flanking_host_advance_hu.is_none()
+                        && below_square.is_none()
                 }) {
                     let mut text_h = 0.0;
                     let mut last_ls = 0.0;
@@ -16263,7 +16277,7 @@ impl LayoutEngine {
                         y_offset = host_text_bottom;
                     }
                 }
-                if flanking_host_advance_hu.is_some() {
+                if flanking_host_advance_hu.is_some() || below_square.is_some() {
                     // host 줄의 저장 전진량은 줄간격까지 지난 다음 흐름 원점이다. 표 뒤 간격
                     // 경로가 host 의 끝 줄간격·문단 뒤 간격을 다시 더하지 않는다.
                     let mut consumed = self.paragraph_spacing_consumed.borrow_mut();

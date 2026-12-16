@@ -5679,6 +5679,11 @@ pub enum ParagraphFloatFlow {
     /// The host advances independently; leaving the strip closes the accepted
     /// outer box. An exclusion without that strip retains its prior flow owner.
     StoredSquareWrap,
+    /// 저장된 호스트 줄이 어울림 표의 바깥 상자 아래에서 시작한다.
+    /// occupied_bottom은 글줄의 시작이고 줄간격을 포함한 전진은 한 번만 소비한다.
+    StoredBelowSquare {
+        line_advance: f64,
+    },
     /// A control-only anchor consumes the formatted object box, including its
     /// after-space. It has no separate host text line to emit on a budget miss.
     EmptyHost,
@@ -8504,6 +8509,9 @@ impl ParagraphFloatPlacement {
     pub fn paragraph_end(self, text_flow_end: f64, spacing_after: f64) -> f64 {
         match self.flow {
             ParagraphFloatFlow::Exclusion | ParagraphFloatFlow::StoredSquareWrap => text_flow_end,
+            ParagraphFloatFlow::StoredBelowSquare { line_advance } => {
+                self.occupied_bottom + line_advance
+            }
             ParagraphFloatFlow::EmptyHost => self.occupied_bottom,
             ParagraphFloatFlow::ComputedEmptyHost { line_advance, .. } => {
                 self.anchor_y + line_advance
