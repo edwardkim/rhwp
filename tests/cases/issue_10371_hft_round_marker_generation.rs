@@ -1,5 +1,7 @@
 //! 관계형 — [#10371] 기호 슬롯 한양신명조(HFT) `∘`·`∙` 전진은 조판 세대를 따른다.
-//! 주석 갱신 2026-12-16 04:19 KST(Asia/Seoul).
+//! 주석 갱신 2026-12-17 03:16 KST(Asia/Seoul).
+//! 한/글 2007 HWP5 반례는 농업직업교육 보고서의 Native 및 fresh WASM Print에서 검증한다.
+//! 농업직업교육 보고서 476쪽의 기호와 다음 글자 원점 간격은 9.5pt × 장평 96% × 자간 93%다.
 //! 측정 2026-12-16, `scripts/visual_sweep.py --silhouette-only` 의 silhouette_raw_match_percent(색상 경계 보정 전 2px
 //! 내용 실루엣), 96dpi. Native 는 release-test `rhwp`, fresh WASM 은 `scripts/wasm-pack-locked.sh` 의 web 패키지
 //! (통합 스택 head `4a2a4d99f5` 소스, 이 시험 파일만 다른 최종 head 와 바이너리 SHA-256 동일).
@@ -121,5 +123,19 @@ fn hwp3_source_round_marker_keeps_full_cell_in_2020_generation() {
     assert!(
         (after - before).abs() < 0.3,
         "HWP3 원본 ∙ 전진 {after:.2}px ≠ 앞 한글 전진 {before:.2}px"
+    );
+}
+
+#[test]
+fn hwp2007_symbol_slot_round_marker_retains_its_full_cell_with_tracking() {
+    let input = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("samples/issue9833/agri_vocational_education_report.hwp");
+    let bytes = std::fs::read(input).expect("농업직업교육 보고서");
+    let core = DocumentCore::from_bytes(&bytes).expect("HWP5");
+    let (advance, _) = marker_to_next(&core, 475, '\u{2219}');
+    let full_cell = 9.5 * 96.0 / 72.0 * 0.96 * 0.93;
+    assert!(
+        (advance - full_cell).abs() < 0.35,
+        "한/글 2007 기호에서 뒤 글자까지 {advance:.2}px, 원본 한 칸 {full_cell:.2}px"
     );
 }

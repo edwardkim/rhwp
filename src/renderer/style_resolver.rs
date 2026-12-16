@@ -67,6 +67,9 @@ pub(crate) fn try_resolve_styles_for_document<S: storage::Storage>(
     styles.legacy_hft_symbol_point = document.provenance.format
         == crate::model::provenance::SourceFormat::Hwp5
         && matches!(document.provenance.hancom_save_major, Some(7 | 8));
+    styles.preserve_hwp2007_hft_round_marker = document.provenance.format
+        == crate::model::provenance::SourceFormat::Hwp5
+        && document.provenance.hancom_save_major == Some(7);
     // 한컴오피스 2018(10.x) 저장본도 한컴 2020 Print 에서 기호 슬롯 한양신명조의 U+2023 을
     // 한컴바탕 프로그램 폭으로 전진시킨다(#10286 민원처리기준표 1~3쪽: 11pt·장평 92% 에서
     // 기호 원점부터 뒤 한글 원점까지 4.68~5.16pt, 전각이면 10.12pt).
@@ -886,6 +889,7 @@ fn try_resolve_styles_with_variant<S: storage::Storage>(
         hangul2024_layout: false,
         modern_hft_triangle_advance: false,
         legacy_hft_symbol_point: false,
+        preserve_hwp2007_hft_round_marker: false,
         stored_rows_before_hancom_2024: false,
         native_pua_fonts: Default::default(),
         display_only_otf_slots: Default::default(),

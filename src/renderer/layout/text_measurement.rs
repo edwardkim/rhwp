@@ -1062,6 +1062,8 @@ fn try_char_style_to_text_style<S: crate::renderer::style_resolver::storage::Sto
                 && cs.source_hft_for_lang(lang_index),
             hangul2024_layout: styles.hangul2024_layout,
             legacy_hft_symbol_point: styles.legacy_hft_symbol_point && lang_index == 5,
+            preserve_hwp2007_hft_round_marker: styles.preserve_hwp2007_hft_round_marker
+                && lang_index == 5,
             modern_hft_triangle_advance: styles.modern_hft_triangle_advance
                 && !styles.has_exact_font_source(char_style_id, lang_index),
             hft_print_frame: cs.hft_print_frame_for_lang(lang_index),
@@ -2576,6 +2578,13 @@ fn measure_scalar_advance<'a>(
             && !style.italic
             && original_glyph_face.map(String::as_str) == Some("한양신명조");
         let round_marker = matches!(chars[i], '\u{2218}' | '\u{2219}');
+        // 한/글 2007 HWP5의 음수 자간 원형 기호는 한컴 2020 Print에서도
+        // 원본 칸으로 전진한다(농업직업교육 보고서 198·476·485쪽).
+        let saved_round_marker_em = (sinmyeongjo_symbol
+            && round_marker
+            && style.preserve_hwp2007_hft_round_marker
+            && style.letter_spacing < 0.0)
+            .then_some(1.0);
         let hangul2024_square_em = if style.hangul2024_layout {
             (sinmyeongjo_symbol && (chars[i] == '\u{FFED}' && !style.bold || round_marker))
                 .then_some(1.0)
@@ -2592,6 +2601,7 @@ fn measure_scalar_advance<'a>(
         };
         let original_glyph_em = implicit_symbol_em
             .or(saved_symbol_point_em)
+            .or(saved_round_marker_em)
             .or(hangul2024_square_em)
             .or_else(|| {
                 glyph_supplier.and_then(|supplier| {
