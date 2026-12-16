@@ -868,12 +868,17 @@ fn normalize_paragraph_like_hwpx_export(
     for index in collapsed.into_iter().rev() {
         para.remove_control_slot_like_hwpx_export(index);
     }
+    normalize_cell_line_tags(para);
+    if super::section::line_segs_are_all_synthetic(&para.line_segs) {
+        para.line_segs.clear();
+    }
+}
+
+fn normalize_cell_line_tags(para: &mut crate::model::paragraph::Paragraph) {
     if super::section::publish_edited_cell_lines(para) {
         for line in &mut para.line_segs {
             line.tag &= !crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY;
         }
-    } else if super::section::line_segs_are_all_synthetic(&para.line_segs) {
-        para.line_segs.clear();
     }
 }
 
