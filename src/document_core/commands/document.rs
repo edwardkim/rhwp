@@ -409,6 +409,7 @@ impl DocumentCore {
                 crate::renderer::style_resolver::try_resolve_styles_for_document(
                     &document,
                     DEFAULT_DPI,
+                    None,
                     storage,
                 )
             },
@@ -5230,7 +5231,7 @@ mod validate_linesegs_tests {
     fn eager_reflow_uses_table_frame_owner_width_and_padding() {
         let mut document = short_table_frame_document();
         let owner_width = short_table_frame_target_width(&document);
-        let styles = resolve_styles_for_document(&document, DEFAULT_DPI);
+        let styles = resolve_styles_for_document(&document, DEFAULT_DPI, None);
 
         DocumentCore::reflow_zero_height_paragraphs(
             &mut document,

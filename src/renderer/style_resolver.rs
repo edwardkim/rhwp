@@ -41,8 +41,12 @@ pub fn resolve_styles(doc_info: &DocInfo, dpi: f64) -> ResolvedStyleSet {
 /// Resolve styles with the document's format-specific style normalization.
 /// Layout provenance itself remains owned by `LayoutCompatibilityProfile` and
 /// is passed separately to consumers that need it.
-pub(crate) fn resolve_styles_for_document(document: &Document, dpi: f64) -> ResolvedStyleSet {
-    match try_resolve_styles_for_document(document, dpi, &storage::Unbounded) {
+pub(crate) fn resolve_styles_for_document(
+    document: &Document,
+    dpi: f64,
+    environment: Option<&super::font_environment::FontEnvironment>,
+) -> ResolvedStyleSet {
+    match try_resolve_styles_for_document(document, dpi, environment, &storage::Unbounded) {
         Ok(styles) => styles,
         Err(never) => match never {},
     }
@@ -51,6 +55,7 @@ pub(crate) fn resolve_styles_for_document(document: &Document, dpi: f64) -> Reso
 pub(crate) fn try_resolve_styles_for_document<S: storage::Storage>(
     document: &Document,
     dpi: f64,
+    environment: Option<&super::font_environment::FontEnvironment>,
     storage: &S,
 ) -> Result<ResolvedStyleSet, S::Error> {
     let profile = document.layout_profile();
@@ -90,6 +95,40 @@ pub(crate) fn try_resolve_styles_for_document<S: storage::Storage>(
         for style in &mut styles.char_styles {
             style.font_families_source_ttf.fill(false);
             style.font_families_print_text_device_frame.fill(false);
+        }
+    }
+    // HWP5에서 내보낸 HWPX도 같은 줄을 다시 구성할 때 원본 폭이 필요하다.
+    if profile.hwp5_stored_pagination_layout() {
+        for (shape, style) in lookup.char_shapes.iter().zip(&mut styles.char_styles) {
+            // #7092의 한글용 HY신명조 대체 폭은 영문 프로그램을 확정하지 않는다.
+            // 82846 한컴 2020 Print 9쪽의 한글은 H2mjsM, 숫자·괄호는
+            // 굴림으로 표시한 한양신명조 원본 전진이다. 76076처럼 실제로
+            // HY신명조를 선택한 경우에는 그 프로그램의 폭과 구두점 소속을 둔다.
+            let latin_id = shape.font_ids[1];
+            let Some(font) = lookup
+                .font_faces
+                .get(1)
+                .and_then(|fonts| fonts.get(latin_id as usize))
+            else {
+                continue;
+            };
+            if font.name == "한양신명조"
+                && !font.is_embedded
+                && font.native_program.is_none()
+                && verified_ttf_substitute(font) == Some("HY신명조")
+                // 원본 폭을 보존하는 표시용 웹폰트는 프로그램 선택이 아니다.
+                && !environment.is_some_and(|env| {
+                    env.replacement_for(&font.name, 1, latin_id).is_some_and(|target| {
+                        !env.preserves_source_metrics_for(&font.name)
+                            || env.selects_true_type(target)
+                            || env.selected_program_identity_for(&font.name, 1, latin_id).is_some()
+                    })
+                })
+            {
+                style.font_families_metric_face[1] =
+                    Some(storage.string(super::legacy_font_advances::HANYANG_HFT_METRIC_FACE)?);
+                style.ascii_punct_latin_slot = true;
+            }
         }
     }
     // [#8582] 호환 대상이 MS 워드이고 워드 줄 높이를 쓰는 문서면 글꼴별 줄 높이 배율을 둔다
@@ -197,7 +236,7 @@ pub(crate) fn resolve_styles_with_environment(
     environment: Option<&super::font_environment::FontEnvironment>,
     profile: crate::model::provenance::LayoutCompatibilityProfile,
 ) -> ResolvedStyleSet {
-    let mut styles = resolve_styles_for_document(document, dpi);
+    let mut styles = resolve_styles_for_document(document, dpi, environment);
     styles.hangul2024_layout = profile.hangul2024_layout();
     styles.inferred_ttf_requires_selection =
         environment.is_some_and(|env| env.explicitly_replaces_source_metrics());
