@@ -2443,6 +2443,34 @@ impl LayoutEngine {
                     && units.get(end - 1).is_some_and(|unit| unit.para_idx < reset))
                 .then(|| hwpunit_to_px(content_hu, self.dpi))
             });
+            // 부모가 비끝 자식 행에 수용한 물리 띠에서 실제 선택한 글줄만
+            // 세로 정렬한다. 이어받은 첫 행은 별도의 시작 컷을 유지한다.
+            let slack_opening_content = slack_opening_content.or_else(|| {
+                let (start, end) = cut_units?;
+                if enclosing_cell_ctx.is_none()
+                    || end_row_height_override.is_none()
+                    || start != 0
+                    || end == 0
+                    || cell.row_span != 1
+                    || cell_row + 1 != end_row
+                    || is_block_split
+                    || table.common.treat_as_char
+                    || !matches!(
+                        table.common.text_wrap,
+                        crate::model::shape::TextWrap::TopAndBottom
+                            | crate::model::shape::TextWrap::Square
+                    )
+                    || !self.row_uses_reflow_physical_frame(table, cell_row)
+                    || !self.cell_has_plain_line_units(cell, table, styles)
+                {
+                    return None;
+                }
+                Some(
+                    self.cell_cut_visible_height(cell, table, styles, start, end)
+                        - pad_top
+                        - pad_bottom,
+                )
+            });
             let effective_align = if slack_opening_content.is_some() {
                 cell.vertical_align
             } else if descendant_owns_closing_band && stored_nested_block_frame.is_none() {
@@ -5700,7 +5728,26 @@ cell_y + pad_top + match cell.vertical_align {
                                     } else {
                                         None
                                     };
-                                    let split_info = split_info.map(|split| {
+                                    let split_info = split_info.map(|mut split| {
+                                        if let (Some((row, height)), Some(cut)) =
+                                            (remaining_child_row, split.recursive_cut.as_ref())
+                                        {
+                                            if row == cut.start_row
+                                                && super::table_layout::visible_host_table_lead(
+                                                    para, self.dpi,
+                                                )
+                                                .is_some()
+                                            {
+                                                if let Some(estimated) = self.projected_row_tail(
+                                                    nested_table,
+                                                    cut,
+                                                    styles,
+                                                ) {
+                                                    split.flow_height += height - estimated;
+                                                    split.visible_height += height - estimated;
+                                                }
+                                            }
+                                        }
                                         self.with_nested_header_reservation(
                                             nested_table,
                                             split,
@@ -5945,6 +5992,24 @@ cell_y + pad_top + match cell.vertical_align {
                                                 .max(0.0);
                                                 Some(content + extra.min(spare))
                                             });
+                                        let float_closing =
+                                            end_row_height_override.and_then(|_| {
+                                                self.continued_float_rows(
+                                                    table,
+                                                    usize::from(cell.row),
+                                                    start_cut,
+                                                    end_cut,
+                                                    cell_h,
+                                                    false,
+                                                    styles,
+                                                )
+                                                .into_iter()
+                                                .find(|band| {
+                                                    band.cell_index == cell_idx
+                                                        && band.para_index == cp_idx
+                                                })
+                                                .map(|band| band.last_row_height)
+                                            });
                                         let reflow_closing_band = (!is_block_split
                                             && !start_cut_is_block)
                                             .then(|| {
@@ -6029,6 +6094,7 @@ cell_y + pad_top + match cell.vertical_align {
                                             false,
                                             stored_page_band
                                                 .map(|band| band.last_row_height)
+                                                .or(float_closing)
                                                 .or(source_frame_height
                                                     .filter(|_| !recursive_cut.end_cut.is_empty()))
                                                 .or(joint_opening_height)
@@ -8957,6 +9023,7 @@ cell_y + pad_top + match cell.vertical_align {
                 || page_cap_fold > 0.5)
                 && enclosing_cell_ctx.is_none()
                 && !align_saved_opening_frame
+                && !(end_row_height_override.is_some() && self.continued_float_row_height(table,fold_row,start_cut,end_cut,row_heights[fold_row],styles).is_some())
                 && !end_row_owns_stored_frame
                 && !(computed_fragment_frame && end_row_height_override.is_some())
                 && !(end_row_height_override.is_some()
