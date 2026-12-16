@@ -32,6 +32,16 @@ impl LayoutEngine {
         {
             return None;
         }
+        let measured = self.measure_table_for_row_frames(table, styles);
+        measured.row_frame_heights.as_ref()?;
+        Some(measured)
+    }
+
+    pub(in crate::renderer::layout) fn measure_table_for_row_frames(
+        &self,
+        table: &Table,
+        styles: &ResolvedStyleSet,
+    ) -> crate::renderer::height_measurer::MeasuredTable {
         let profile = self.profile.get();
         let measurer = crate::renderer::height_measurer::HeightMeasurer::new(self.dpi)
             .with_stored_geometry_policy(profile.stored_geometry_policy())
@@ -42,9 +52,7 @@ impl LayoutEngine {
         if let Some(spacing) = self.section_column_spacing_hu.get() {
             measurer.set_section_column_spacing_hu(spacing);
         }
-        let measured = measurer.measure_table(table, 0, 0, styles);
-        measured.row_frame_heights.as_ref()?;
-        Some(measured)
+        measurer.measure_table(table, 0, 0, styles)
     }
 
     /// 셀 단위 나눔의 페이지 초과 여부는 호스트 밴드와 부동 자식 프레임을 구분한다.
