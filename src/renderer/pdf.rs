@@ -64,8 +64,9 @@ pub struct DirectPdfExportOptions {
     pub font_paths: Vec<std::path::PathBuf>,
     /// Raster resolution for effects that the PDF canvas cannot record as vectors.
     pub raster_dpi: f32,
-    /// Try vector paths for the checked static SVG subset. Other SVGs keep
-    /// the raster_dpi fallback and its strict resource checks.
+    /// Try vector paths for the checked static SVG subset. Fallbacks retain
+    /// strict resource checks and use raster_dpi for fragments or the
+    /// canvas transform and existing image sampling limits for placed SVGs.
     pub vector_svg: bool,
     /// Optional deterministic document metadata. Dates are intentionally omitted.
     pub title: Option<String>,
