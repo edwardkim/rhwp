@@ -19260,9 +19260,18 @@ content_cell_y + pad_top + match cell.vertical_align {
                     // 쪽에서 갈린 원본 중첩 표는 개체 높이로 첫 조각만 저장한다. 그 높이가
                     // 닫는 행 경계는 한/글이 실제로 쪽을 넘긴 자리이므로 셀 내부 쪽 나눔과
                     // 같이 보존한다. 첫 조각 뒤의 행만 이 경계를 연다.
-                    let reflow_child_frames = reflow_start.is_some_and(|start| {
-                        pi >= start && Self::edited_host_orders_nested_lines(cell, start)
-                    }) && !nt.common.treat_as_char;
+                    // 저장 줄이 없는 호스트에서 모든 자식 줄을 새로 조판하면
+                    // 원래 개체 높이가 닫았던 행과 실제 쪽 경계가 다를 수 있다.
+                    let reflow_child_frames = !nt.common.treat_as_char
+                        && (reflow_start.is_some_and(|start| {
+                            pi >= start && Self::edited_host_orders_nested_lines(cell, start)
+                        }) || (self.profile.get().native_hwp5_layout()
+                            && crate::renderer::para_has_no_stored_line_segs(p)
+                            && nt.cells.iter().all(|c| {
+                                c.paragraphs
+                                    .iter()
+                                    .all(crate::renderer::para_has_no_stored_line_segs)
+                            })));
                     let stored_object_frame_row = (!reflow_child_frames)
                         .then(|| self.stored_object_frame_row_count(nt))
                         .flatten();
@@ -23602,12 +23611,6 @@ content_cell_y + pad_top + match cell.vertical_align {
         styles: &ResolvedStyleSet,
     ) -> f64 {
         if table.common.treat_as_char
-            // 중첩 표 컷은 부모의 child-unit/viewport ledger가 전진량을 소유한다.
-            // 이 줄의 끝 간격을 빼서 자식 유닛 하나를 다른 쪽으로 재배정하지 않는다.
-            || self
-                .nested_table_ptrs
-                .borrow()
-                .contains(&(table as *const crate::model::table::Table as usize))
             || !matches!(
                 table.layout_page_break(),
                 crate::model::table::TablePageBreak::RowBreak
@@ -23618,6 +23621,26 @@ content_cell_y + pad_top + match cell.vertical_align {
             return 0.0;
         }
         let closing = &units[end_cut - 1];
+        let next = &units[end_cut];
+        let nested = self
+            .nested_table_ptrs
+            .borrow()
+            .contains(&(table as *const crate::model::table::Table as usize));
+        // 재귀 투영에서 빈 문단은 별도 유닛으로 다음 조각에 남는다.
+        // 그 빈 줄까지의 간격은 지금 닫는 글줄의 상자가 소유하지 않는다.
+        let closes_before_blank = nested
+            && next.empty_spacer
+            && next.para_idx == closing.para_idx + 1
+            && self.reflowed_single_cell_child_is_fragmentable(table, styles)
+            && cell.paragraphs.get(next.para_idx).is_some_and(|p| {
+                p.text.is_empty()
+                    && p.controls.is_empty()
+                    && crate::renderer::para_has_no_stored_line_segs(p)
+            });
+        // 일반 자식 줄의 전진은 부모가 선택한 컷에 이미 포함되어 있다.
+        if nested && !closes_before_blank {
+            return 0.0;
+        }
         if closing.empty_spacer {
             return self.plain_reflow_empty_line_cut_spacing(table, cell, closing, styles);
         }
@@ -23634,13 +23657,14 @@ content_cell_y + pad_top + match cell.vertical_align {
         // 저장 줄이 없는 입력만 예약에서 뒤 간격을 남기면 paint와 높이가 달라진다.
         // 같은 텍스트 문단의 다음 줄로 이어지는 간격은 다른 문단의 중첩 표가
         // 소유하지 않는다. 문단 경계를 넘는 컷은 셀 전체의 흐름을 확인한다.
-        let next = &units[end_cut];
         let continues_paragraph = next.para_idx == closing.para_idx
             && next.vis_start == closing.vis_end
             && next.vis_start < next.vis_end;
         if !plain_cell_flow::paragraph_has_plain_flow(para)
             || !crate::renderer::para_has_no_stored_line_segs(para)
-            || (!continues_paragraph && !self.cell_has_plain_line_units(cell, table, styles))
+            || (!continues_paragraph
+                && !closes_before_blank
+                && !self.cell_has_plain_line_units(cell, table, styles))
         {
             return 0.0;
         }
@@ -31328,6 +31352,24 @@ content_cell_y + pad_top + match cell.vertical_align {
             return None;
         };
         let mut physical = self.nested_cut_height(child, &cut, styles, purpose);
+        // 첫 조각은 호스트가 여는 프레임을 사용한다. 셀 안의 자식 줄을
+        // 이어받아 같은 셀 안에서 다시 자르면 새로 연 단일 셀 쪽 조각의
+        // 하단을 수용 기준으로 쓴다. 실제 상자 높이와 마지막 조각은 유지한다.
+        if start > run_start
+            && end < run_end
+            && selected.last()?.mixed_nested_recursive
+            && matches!(purpose, row_physical_band::CutHeight::Capacity)
+            && crate::renderer::float_placement::native_single_cell_rowbreak_page_fragment(
+                self.profile.get().native_hwp5_layout(),
+                child,
+            )
+            && self.reflowed_single_cell_child_is_fragmentable(child, styles)
+        {
+            physical += hwpunit_to_px(
+                crate::renderer::float_placement::rowbreak_fragment_bottom_inset_hu(child),
+                self.dpi,
+            );
+        }
         let repeats_outer_frame = reflow_nested_table_has_outer_frame(para, child)
             && Self::reflow_units_open_outer_frame(selected, Some(&cut));
         if selected

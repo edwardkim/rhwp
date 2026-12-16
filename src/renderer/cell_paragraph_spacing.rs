@@ -89,8 +89,9 @@ pub(crate) fn plain_text_before(
 }
 
 /// 저장 줄 없는 단일 셀 안에서 자리 차지 표와 마지막 빈 줄이 개체 높이를
-/// 정확히 채우면 두 상자 사이에는 별도 문단 앞 간격이 없다. 실제 자식
-/// 높이는 재조판 결과를 쓰고 원본 높이는 간격의 소유 판정에만 사용한다.
+/// 정확히 채우면 두 상자 사이에는 별도 문단 앞 간격이 없다. 분할된
+/// 첫 조각의 선언에는 자식과 여백만 있고 빈 줄은 마지막 조각이 소유한다.
+/// 자식 높이는 재조판 결과를 쓰고 원본 높이는 간격의 소유 판정에만 사용한다.
 pub(crate) fn nested_closing_line_fills_frame(
     table: &crate::model::table::Table,
     cell: &crate::model::table::Cell,
@@ -131,9 +132,11 @@ pub(crate) fn nested_closing_line_fills_frame(
     let occupied = i64::from(child.common.height)
         + i64::from(child.outer_margin_top)
         + i64::from(child.outer_margin_bottom)
-        + i64::from(cell.effective_vertical_padding_hu(&table.padding))
-        + i64::from(super::px_to_hwpunit(line, dpi));
-    i64::from(table.common.height) == occupied
+        + i64::from(cell.effective_vertical_padding_hu(&table.padding));
+    let remaining = i64::from(table.common.height) - occupied;
+    remaining == i64::from(super::px_to_hwpunit(line, dpi))
+        || (remaining == 0
+            && child.layout_page_break() == crate::model::table::TablePageBreak::RowBreak)
 }
 
 pub(crate) fn occupied_cell_before(
