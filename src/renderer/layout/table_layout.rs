@@ -19225,11 +19225,11 @@ content_cell_y + pad_top + match cell.vertical_align {
                                 .filter(|cell| cell.row as usize == ri && cell.row_span == 1)
                                 .collect();
                             row_cells.sort_by_key(|cell| cell.col);
-                            let row_has_crossing_span = nt.cells.iter().any(|cell| {
-                                let start = cell.row as usize;
-                                let end = start + (cell.row_span as usize).max(1);
-                                cell.row_span > 1 && start <= ri && ri < end
-                            });
+                            let prior_span = Self::row_has_prior_rowspan_cover(nt, ri);
+                            let starts_span = nt
+                                .cells
+                                .iter()
+                                .any(|cell| usize::from(cell.row) == ri && cell.row_span > 1);
                             let row_units: Vec<std::sync::Arc<Vec<CellUnit>>> = row_cells
                                 .iter()
                                 .map(|cell| self.cell_units(cell, nt, styles))
@@ -19327,12 +19327,25 @@ content_cell_y + pad_top + match cell.vertical_align {
                             // 앞 행에서 시작한 걸침 칸은 현재 행의 RowCut 슬롯을
                             // 차지하지 않는다. 단일 행 칸에 원본 재시작이 있으면
                             // 그 컷을 전달하고 걸침 칸은 기존 부분 표 배치가 소유한다.
-                            let earlier_spans_cross_stored_cut = row_has_crossing_span
-                                && row_has_stored_in_paragraph_cut
-                                && !nt
-                                    .cells
-                                    .iter()
-                                    .any(|cell| usize::from(cell.row) == ri && cell.row_span > 1);
+                            // #10379: 이 행에서 시작한 병합도 옆 일반 칸의 문단 간
+                            // 저장 경계를 지우지 않는다. 이전 병합과 겹치면 분할하지 않는다.
+                            let span_allows_cut = if starts_span {
+                                !prior_span
+                                    // 개체의 첫 조각이 직전 행에서 닫히면 행 전체를 이월한다.
+                                    && stored_object_frame_row != Some(ri)
+                                    && row_has_plain_source_boundary
+                                    && !self.profile.get().session_edited()
+                                    && driver.is_some_and(|index| {
+                                        let cell = row_cells[index];
+                                        cell.paragraphs.windows(2).any(|pair| {
+                                            self.stored_plain_paragraph_restart(
+                                                cell, nt, &pair[0], &pair[1],
+                                            )
+                                        })
+                                    })
+                            } else {
+                                !prior_span || row_has_stored_in_paragraph_cut
+                            };
                             if let Some(driver_index) = driver.filter(|driver_index| {
                                 (row_is_auto_height
                                     || row_has_plain_line_cuts
@@ -19341,7 +19354,7 @@ content_cell_y + pad_top + match cell.vertical_align {
                                     || row_has_joint_source_boundary
                                     || row_has_plain_restart_cut
                                     || row_has_stored_in_paragraph_cut)
-                                    && (!row_has_crossing_span || earlier_spans_cross_stored_cut)
+                                    && span_allows_cut
                                     && row_units[*driver_index].len() > 1
                             }) {
                                 let driver_units = &row_units[driver_index];
