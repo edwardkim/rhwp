@@ -1,3 +1,9 @@
+//! 관계형 검사 — 취소선 편집 후 저장·재열기에서 선택 범위와 나머지 서식을 보존한다.
+//! 주석 갱신 2026-12-16 17:16:20 KST. 직전 변경 afab6dfa88649542d319ce717bfea417be69dc56 (2026-12-16 02:11:52 KST).
+//! 공개 표본 samples/task1749/saved_bounds_cumulative_vpos.hwp 첫 문단의 모양 15를
+//! 빈 문서에 재현한다. 근거는 mydocs/pr/archives/pr_2258_review.md와 HWP 5 표 27이다.
+//! 합성 문서의 편집 API·직렬화 계약을 검사하므로 인쇄 좌표와 실루엣은 측정하지 않는다.
+//!
 //! 취소선이 없는 글자 모양에 취소선을 켜면 저장본을 다시 열어도 취소선이 남는다.
 //!
 //! 한/글은 취소선이 없는 글자 모양에도 취소선 비트(bit 18-20)에 1을 넣고, 모양 id
@@ -38,10 +44,7 @@ fn other_fields(shape: &CharShape) -> String {
     format!("{rest:?}")
 }
 
-/// 빈 문서에 글자를 넣고, 글자 모양을 한/글 저장본처럼 모양 id 15로 둔 뒤
-/// `applyCharFormat` 과 같은 경로로 앞 세 글자에만 취소선을 켠다.
-/// 편집 전 글자 모양도 함께 돌려준다.
-fn struck_core() -> (DocumentCore, CharShape) {
+fn placeholder_core() -> (DocumentCore, CharShape) {
     let mut core = DocumentCore::new_empty();
     core.create_blank_document_native().expect("빈 문서");
     core.insert_text_native(0, 0, 0, TEXT).expect("글자 넣기");
@@ -53,6 +56,11 @@ fn struck_core() -> (DocumentCore, CharShape) {
     shape.strikethrough = false;
     shape.strike_shape = 15;
     let before = shape.clone();
+    (core, before)
+}
+
+fn struck_core() -> (DocumentCore, CharShape) {
+    let (mut core, before) = placeholder_core();
     core.apply_char_format_native(0, 0, 0, STRUCK_END, r#"{"strikethrough":true}"#)
         .expect("취소선 켜기");
     (core, before)
@@ -116,4 +124,45 @@ fn strikethrough_put_on_a_placeholder_shape_survives_hwpx_save() {
     let second = reopened.export_hwpx_native().expect("HWPX 재저장");
     let reopened_again = DocumentCore::from_bytes(&second).expect("HWPX 재저장본 다시 열기");
     assert_saved_state(&reopened_again, &before, "HWPX 저장 2회");
+}
+
+#[test]
+fn explicit_strike_shape_is_resolved_before_saving_hwp() {
+    for (requested, expected) in [
+        (0, 0),
+        (7, 7),
+        (11, 11),
+        (12, 12),
+        (13, 0),
+        (14, 0),
+        (15, 0),
+    ] {
+        let (mut core, _) = placeholder_core();
+        let props = format!(r#"{{"strikethrough":true,"strikeShape":{requested}}}"#);
+        core.apply_char_format_native(0, 0, 0, STRUCK_END, &props)
+            .unwrap();
+        assert_eq!(strike_at(&core, 0), (true, expected));
+        let saved = DocumentCore::from_bytes(&core.export_hwp_native().unwrap()).unwrap();
+        assert_eq!(strike_at(&saved, 0), (true, expected));
+        assert!(!strike_at(&saved, STRUCK_END).0);
+    }
+}
+
+#[test]
+fn unrelated_changes_and_disabling_strike_preserve_the_line_shape() {
+    let (mut core, _) = placeholder_core();
+    for props in [r#"{"bold":true}"#, r#"{"strikethrough":false}"#] {
+        core.apply_char_format_native(0, 0, 0, STRUCK_END, props)
+            .unwrap();
+        assert_eq!(strike_at(&core, 0), (false, 15));
+    }
+    for (props, enabled) in [
+        (r#"{"strikethrough":true,"strikeShape":7}"#, true),
+        (r#"{"strikethrough":false}"#, false),
+        (r#"{"strikethrough":true}"#, true),
+    ] {
+        core.apply_char_format_native(0, 0, 0, STRUCK_END, props)
+            .unwrap();
+        assert_eq!(strike_at(&core, 0), (enabled, 7));
+    }
 }

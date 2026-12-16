@@ -312,6 +312,12 @@ impl PartialEq for CharShape {
 impl Eq for CharShape {}
 
 impl CharShape {
+    /// HWP 5 표 27의 선 종류만 취소선 모양으로 인정한다.
+    /// 한/글은 취소선이 없을 때도 사용 비트에 1, 모양에 15 등을 넣는다.
+    pub(crate) fn is_real_strike_shape_id(shape: u8) -> bool {
+        shape <= 12
+    }
+
     /// 기준 크기 스펙 상한(4096pt, HWPUNIT).
     pub const MAX_BASE_SIZE: i32 = 409_600;
 
@@ -1104,15 +1110,6 @@ impl CharShapeMods {
                 UnderlineType::None
             };
         }
-        if let Some(v) = self.strikethrough {
-            cs.strikethrough = v;
-            // 한/글은 취소선 없는 글자 모양의 모양 id 에 선 종류가 아닌 값(15 등)을 둔다.
-            // 그 값을 남기면 저장본을 다시 읽을 때 취소선이 사라진다
-            // (`is_real_strike_shape_id`). 모양 없이 켠 취소선은 실선이다.
-            if v && cs.strike_shape > 12 {
-                cs.strike_shape = 0;
-            }
-        }
         if let Some(id) = self.font_id {
             // 모든 언어에 동일한 글꼴 ID 적용
             for fid in &mut cs.font_ids {
@@ -1205,6 +1202,13 @@ impl CharShapeMods {
         }
         if let Some(v) = self.strike_shape {
             cs.strike_shape = v;
+        }
+        if let Some(enabled) = self.strikethrough {
+            cs.strikethrough = enabled;
+            // 명시한 모양까지 적용한 뒤, 켠 취소선에 유효한 선이 없을 때만 실선으로 저장한다.
+            if enabled && !CharShape::is_real_strike_shape_id(cs.strike_shape) {
+                cs.strike_shape = 0;
+            }
         }
         if let Some(v) = self.kerning {
             cs.kerning = v;

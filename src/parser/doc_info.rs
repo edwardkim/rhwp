@@ -542,16 +542,6 @@ pub(crate) fn parse_fill(r: &mut ByteReader) -> Fill {
     fill
 }
 
-/// 취소선 모양 id(bit 26-29)가 표 27 선 종류 13종에 해당하는지 판정한다.
-///
-/// 한컴은 취소선이 없는 문자에도 취소선 비트(bit 18-20)에 1을 넣으므로 비트만으로는
-/// 판정할 수 없고, 취소선이 없으면 모양 id에 선 종류가 아닌 placeholder(15 등)가
-/// 들어온다. HWPX의 `shape="3D"`와 같은 역할이다 (`hwpx::header::is_real_strike_shape`).
-/// 알 수 없는 값은 fail-closed로 no-strike 처리한다.
-fn is_real_strike_shape_id(shape: u8) -> bool {
-    shape <= 12
-}
-
 /// [#8423] 파일 버전 5.0.2.4의 글자 모양 취소선 비트 값 1은 취소선이 아니다.
 ///
 /// 같은 70바이트 레코드·같은 `attr`(bit 18-20 = 1, bit 26-29 = 0)를 한/글 2020
@@ -667,9 +657,9 @@ fn parse_char_shape(data: &[u8]) -> Result<CharShape, DocInfoError> {
     let emphasis_dot = ((attr >> 21) & 0x0F) as u8;
     // 취소선 모양 (bit 26-29, 표 27 선 종류)
     let strike_shape = ((attr >> 26) & 0x0F) as u8;
-    // 취소선 여부 (bit 18-20). 비트만으로는 판정할 수 없어 모양 id를 함께 본다
-    // (is_real_strike_shape_id 참고).
-    let strikethrough = (attr >> 18) & 0x07 != 0 && is_real_strike_shape_id(strike_shape);
+    // 취소선 여부 (bit 18-20). 비트만으로는 판정할 수 없어 모양 id를 함께 본다.
+    let strikethrough =
+        (attr >> 18) & 0x07 != 0 && CharShape::is_real_strike_shape_id(strike_shape);
     let strike_color = stored_strike_color.unwrap_or(if strikethrough { text_color } else { 0 });
     // 커닝 여부 (bit 30)
     let kerning = (attr & (1 << 30)) != 0;
