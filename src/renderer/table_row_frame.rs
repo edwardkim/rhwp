@@ -251,7 +251,6 @@ pub(crate) fn normalized_empty_control_frame(
         0.0,
         source_origin,
         dpi,
-        hwpx_object_frame,
     )?;
     let change = body - declared;
     frame.anchor_y += flow_origin;

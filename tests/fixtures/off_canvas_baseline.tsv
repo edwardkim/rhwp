@@ -113,3 +113,6 @@ issue10019_franchise_survey.hwp	1
 # 오프셋 37575HU 로 용지 오른쪽 밖(377.8px)에 놓인다. 수정 전(devel 46e99245f7)과 수정 후의 값이 같다 — 이 PR 은 머리 표 아래 제목 표의 세로 원점만 바꾼다.
 issue10263/press_release_square_header_title_table.hwp	1
 docs1095/10607.hwp	1
+# #9817 신규 공개 샘플(운문산 5장 원본, 한컴 2020 Print 21쪽): 12쪽 글줄 2개의 줄 상자 너비가 용지 오른쪽을 4.5px 넘는다. 보이는 글자의
+# 오른쪽 끝은 한컴·Native 모두 779px(용지 816px)이고 raw 99.92% 다. 수정 전(devel 24b460ac68)과 같은 2건.
+issue9817/unmunsan_ch5.hwp	2

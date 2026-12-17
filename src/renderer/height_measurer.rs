@@ -3701,7 +3701,6 @@ impl HeightMeasurer {
                                 .map_or(0.0, |style| style.spacing_before),
                             0,
                             self.dpi,
-                            self.hwpx_stored_layout,
                         )
                         .is_some()
                     })
@@ -4116,7 +4115,6 @@ let body_height=match nested_body_heights
                                         .map_or(0.0, |style| style.spacing_before),
                                     0,
                                     self.dpi,
-                                    self.hwpx_stored_layout,
                                 )
                             });
                         }

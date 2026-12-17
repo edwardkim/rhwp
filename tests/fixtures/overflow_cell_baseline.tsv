@@ -27,3 +27,5 @@ issue8462/156633674-offpage-logo.hwpx	1
 issue9239/senior-employment-policy-caption-float-table.hwp	142
 # #10287 신규 공개 샘플(운문산 5장 17쪽 발췌, 한컴 2020 Print 3쪽): 2쪽은 가로 구역이라 용지 높이가 816px 인데 세로 용지 기준의 바탕쪽 쪽 번호 칸이 y=1073px 에 있다. 한컴 Print 2쪽에도 쪽 번호가 없고(1쪽 188, 3쪽 190) 그 쪽은 Native·fresh WASM 모두 100.00% 다. 수정 전 빌드도 같은 한 줄이다.
 issue10287/unmunsan-ch5-p17.hwp	1
+# #9817 신규 공개 샘플(운문산 5장 원본, 한컴 2020 Print 21쪽): 10·11쪽은 가로 구역이라 용지 높이가 816px 인데 세로 용지 기준의 바탕쪽 쪽 번호 칸이 y=1073px 에 있다. 한컴 Print 10·11쪽에도 쪽 번호가 없다(issue10287 발췌본과 같은 형상). 수정 전(devel 24b460ac68) 빌드도 같은 두 줄이다.
+issue9817/unmunsan_ch5.hwp	2
