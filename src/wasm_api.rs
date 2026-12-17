@@ -5425,7 +5425,10 @@ impl HwpDocument {
     /// 커서 위치에 표를 삽입한다 (확장, JSON 옵션).
     ///
     /// options JSON: { sectionIdx, paraIdx, charOffset, rowCount, colCount,
-    ///                 treatAsChar?: bool, colWidths?: [u32, ...] }
+    ///                 treatAsChar?: bool, colWidths?: [u32, ...], rowHeights?: [u32, ...] }
+    ///
+    /// `colWidths`·`rowHeights` 는 HWPUNIT 이고 `treatAsChar` 와 상관없이 적용한다. 개수가
+    /// 열·행 수와 다르면 무시하고 기본 크기로 만든다.
     #[wasm_bindgen(js_name = createTableEx)]
     pub fn create_table_ex(&mut self, options_json: &str) -> Result<String, JsValue> {
         use crate::document_core::helpers::{json_bool, json_u32};
