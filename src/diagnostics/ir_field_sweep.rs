@@ -647,6 +647,9 @@ fn sweep_paragraph(base: &str, a: &Paragraph, b: &Paragraph, out: &mut Divergenc
         text,
         char_offsets,
         literal_figure_spaces,
+        // HWPX 는 짝 없는 서로게이트를 담지 못해 `□` 로 적는다. 두 형식에서 출처가
+        // 정당하게 다르므로 비교하지 않는다. 글자 자체는 text 가 비교한다.
+        unpaired_surrogates: _,
         nb_space_control_indices,
         char_shapes,
         line_segs,

@@ -93,6 +93,7 @@ fn split_composed_line_by_width(
                         space_metric: t.space_metric,
                         regenerated_font_metrics: t.regenerated_font_metrics,
                         literal_figure_space: t.literal_figure_space,
+                        unpaired_low_surrogate: t.unpaired_low_surrogate,
                         literal_soft_hyphen: t.literal_soft_hyphen,
                     });
                 } else {
