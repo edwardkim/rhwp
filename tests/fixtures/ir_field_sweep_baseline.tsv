@@ -39,6 +39,8 @@ hwp5rb	biz_plan.hwp	sections[].paragraphs[].controls[].cells[].list_header_width
 hwp5rb	byeolpyo1.hwp	sections[].paragraphs[].controls[].cells[].list_header_width_ref	25
 hwp5rb	byeolpyo4.hwp	sections[].paragraphs[].controls[].cells[].list_header_width_ref	142
 hwp5rb	calc-cell.hwp	sections[].paragraphs[].controls[].cells[].list_header_width_ref	11
+hwp5rb	docs1199/venue-register.hwp	sections[].paragraphs[].controls[].section_def.raw_ctrl_extra.len	1
+hwp5rb	docs1199/venue-register.hwp	sections[].section_def.raw_ctrl_extra.len	1
 hwp5rb	endnote-01.hwp	sections[].paragraphs[].controls[].cells[].list_header_width_ref	2
 hwp5rb	float-stack-defer.hwp	sections[].paragraphs[].controls[].cells[].list_header_width_ref	48
 hwp5rb	footnote-01.hwp	sections[].paragraphs[].controls[].cells[].list_header_width_ref	2
