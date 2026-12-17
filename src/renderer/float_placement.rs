@@ -4658,7 +4658,6 @@ pub(crate) fn stored_empty_control_table_frame(
     host_spacing_before: f64,
     frame_vpos: i32,
     dpi: f64,
-    hwpx_object_frame: bool,
 ) -> Option<ParagraphFloatPlacement> {
     use crate::model::paragraph::{ColumnBreakType, LineSeg};
     let [anchor] = host.line_segs.as_slice() else {
@@ -4778,6 +4777,7 @@ pub(crate) fn stored_empty_control_table_frame(
                 table,
                 anchor_vpos,
                 next_vpos,
+                0,
             )
         {
             return None;
@@ -4826,7 +4826,7 @@ pub(crate) fn stored_empty_control_table_frame(
             host,
             Some(successor),
             table,
-            hwpx_object_frame,
+            leading_band,
         )
         .0
     } else {

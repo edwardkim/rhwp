@@ -168,7 +168,6 @@ impl TypesetEngine {
                 0.0,
                 frame_vpos,
                 self.dpi,
-                false,
             )
         };
         let first = frame(first_index, first, second, first_table, 0)?;

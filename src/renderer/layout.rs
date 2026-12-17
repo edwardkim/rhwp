@@ -2326,6 +2326,7 @@ fn native_empty_single_topbottom_table_saved_top(
     next_para: Option<&Paragraph>,
     table: &crate::model::table::Table,
     effective_height: Option<f64>,
+    spacing_before: f64,
     col_area: &LayoutRect,
     dpi: f64,
 ) -> Option<f64> {
@@ -2350,8 +2351,15 @@ fn native_empty_single_topbottom_table_saved_top(
     // [#7203] 원점·수용 조건은 `stored_float_anchor` 한 곳이 정한다. 종전에는 여기와
     // typeset 이 각자 판정해, 같은 표를 두고 렌더는 저장 앵커를 쓰고 조판은 안 쓰는
     // 구간이 생겼다.
-    stored_single_topbottom_top_px(para, next_para, table, col_area.height, dpi, false)
-        .map(|top| col_area.y + top)
+    stored_single_topbottom_top_px(
+        para,
+        next_para,
+        table,
+        col_area.height,
+        dpi,
+        i64::from(crate::renderer::px_to_hwpunit(spacing_before, dpi)),
+    )
+    .map(|top| col_area.y + top)
 }
 
 #[derive(Clone, Copy)]
@@ -4326,6 +4334,9 @@ pub struct LayoutEngine {
     /// [#8735] 지금 배치하는 문단 기준 자리차지 표의 host 가 공백 글자만 가진 문단이다.
     /// 이 표의 바깥 상자 원점은 문단 상단이고, 보이는 표 위끝은 그 아래 바깥 위 여백이다.
     para_float_host_is_whitespace: std::cell::Cell<bool>,
+    /// 지금 배치하는 표의 host 문단 앞 간격(HWPUNIT). 저장 첫 줄은 문단 윗변에서 이만큼 아래라,
+    /// 저장 줄로 문단 윗변을 다시 잡을 때 뺀다.
+    para_float_host_spacing_before_hu: std::cell::Cell<i32>,
     /// [#8735] 공백 host 표 뒤에 이어지는 그 host 의 밀린 줄. 저장 사다리는 이 줄을
     /// 「표 아래끝 + 바깥 아래 여백」에 두므로 문단 앞 간격을 다시 더하지 않는다.
     whitespace_float_host_line_owner: std::cell::Cell<Option<usize>>,
@@ -4561,6 +4572,7 @@ impl LayoutEngine {
             confirmed_paragraph_spacing: std::cell::Cell::new(None),
             para_float_host_has_text: std::cell::Cell::new(false),
             para_float_host_is_whitespace: std::cell::Cell::new(false),
+            para_float_host_spacing_before_hu: std::cell::Cell::new(0),
             whitespace_float_host_line_owner: std::cell::Cell::new(None),
             whitespace_host_frames: std::cell::RefCell::new(Vec::new()),
             whitespace_host_pending_frame: std::cell::Cell::new(None),
@@ -13921,6 +13933,7 @@ impl LayoutEngine {
                 );
                 self.table_push_floor.set(None);
                 self.para_float_host_is_whitespace.set(false);
+                self.para_float_host_spacing_before_hu.set(0);
                 // 뒤 저장 줄의 그림·도형은 자기 줄만 전진한다. 표 줄에서 뺀 문단 뒤
                 // 간격은 문단의 마지막 항목 뒤에 한 번 더한다.
                 if let Some(spacing) =
@@ -14805,6 +14818,10 @@ impl LayoutEngine {
                                     paragraphs.get(para_index + 1),
                                     t,
                                     mt.map(|measured| measured.total_height),
+                                    styles
+                                        .para_styles
+                                        .get(para.para_shape_id as usize)
+                                        .map_or(0.0, |style| style.spacing_before),
                                     col_area,
                                     self.dpi,
                                 )
@@ -14827,7 +14844,9 @@ impl LayoutEngine {
                             .map_or(0.0, |style| style.spacing_before);
                         crate::renderer::float_placement::ParagraphFloatPlacement::from_empty_stored_ladder_host(
                             para, paragraphs.get(para_index + 1)?, t,
-                            para_y_for_table - col_area.y - spacing_before,
+                            // 단 맨 위 문단의 y 는 앞 간격을 더하기 전 문단 윗변이다. 간격을
+                            // 빼면 원점이 단 밖으로 나간다.
+                            (para_y_for_table - col_area.y - spacing_before).max(0.0),
                             spacing_before,
                             mt.map_or(declared_height, |measured| measured.total_height),
                             // 조판이 정한 배치가 없을 때의 출력 폴백이다. 앞 간격 흡수 판정(#8149)은
@@ -16749,6 +16768,14 @@ impl LayoutEngine {
                 .unwrap_or(false);
             self.para_float_host_has_text
                 .set(is_current_visible_para_float);
+            self.para_float_host_spacing_before_hu.set(
+                styles
+                    .para_styles
+                    .get(para.para_shape_id as usize)
+                    .map_or(0, |style| {
+                        super::px_to_hwpunit(style.spacing_before.max(0.0), self.dpi)
+                    }),
+            );
             // [#8735] 공백만 있는 host 의 문단 기준 자리차지 표. 빈 host(글자 없음)도 글 host
             // (공백 아닌 글자)도 아니어서 아래 「표 위 간격」의 마지막 갈래가 문단 앞 간격을
             // 흐름에 더했고, 그 흐름이 표의 push-down 바닥(`y_start`)이 되어 표가 앞 간격만큼
@@ -17106,7 +17133,30 @@ impl LayoutEngine {
                         // 3.8px 위로 앉아 직전 표 괘선과 4.2px 겹친다 (156505870
                         // 연달은 자리차지 표 4개 중 2~4번째, 한글 이중 괘선 간격
                         // 0.4px vs rhwp 4.3px).
+                        // 글줄이 뒤따르는 여러 줄 문단은 표 컨트롤이 속한 첫 저장 줄로 같은
+                        // 밴드를 확인한다(04347 신청서 문단 3: 6439 = 283 + 5873 + 283).
+                        let owns_first_line_band = control_line_seg_index(para, control_index)
+                            == Some(0)
+                            && self
+                                .inline_table_stored_owned_top(
+                                    para,
+                                    t,
+                                    control_index,
+                                    measured_tables
+                                        .iter()
+                                        .find(|m| {
+                                            m.para_index == para_index
+                                                && m.control_index == control_index
+                                        })
+                                        .map_or_else(
+                                            || hwpunit_to_px(t.common.height as i32, self.dpi),
+                                            |m| m.total_height,
+                                        ),
+                                    (y_offset, y_offset),
+                                )
+                                .is_some();
                         if Self::tac_stored_band_is_captioned_outer_box(para, t)
+                            || owns_first_line_band
                             || crate::renderer::para_has_no_stored_line_segs(para)
                         {
                             y_offset += hwpunit_to_px(t.outer_margin_top as i32, self.dpi);
@@ -18436,7 +18486,25 @@ impl LayoutEngine {
             .and_then(|placement| placement.stored_successor_line_origin)
             .filter(|_| !host_text_drawn_after)
         {
-            y_offset = col_area.y + origin;
+            // 뒤 문단이 문단 기준 표의 host 이면 흐름은 그 줄이 아니라 문단 윗변을 가리킨다
+            // (조판 `prepare_block_table_entry` 와 같은 값).
+            let successor_lift = (!self.profile.get().session_edited())
+                .then(|| {
+                    let host = paragraphs.get(para_index)?;
+                    let Control::Table(table) = host.controls.get(control_index)? else {
+                        return None;
+                    };
+                    crate::renderer::stored_float_anchor::closed_stack_successor_lift_px(
+                        host,
+                        paragraphs.get(para_index + 1)?,
+                        table,
+                        styles,
+                        self.dpi,
+                    )
+                })
+                .flatten()
+                .unwrap_or(0.0);
+            y_offset = col_area.y + origin - successor_lift;
         }
         (y_offset, false)
     }

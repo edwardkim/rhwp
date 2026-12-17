@@ -336,3 +336,6 @@ issue8481/1051000-201000050_mode4_final_report.hwp	1
 # devel f585f7f4fa와 7a9063c020의 layout-anomaly 결과는 같다. 한컴 2024 Print와 Native·fresh WASM에서
 # 아래 괘선은 모두 y=1010~1012px이고 쪽 번호와 겹치지 않는다. 양쪽 raw 99.98% (mydocs/pr/assets/issue_8483/remaining/536).
 issue8483/research-536.hwp	1
+# #9817 신규 공개 샘플(운문산 5장 원본, 한컴 2020 Print 21쪽): 18·19쪽 표가 본문 바닥(1050.7px) 아래로 20.7·35.8px 이어진다.
+# 96dpi 아래 괘선은 한컴 1071·1086px, Native 1070·1086px 로 같고 raw 는 99.80·99.08% 다. 수정 전(devel 24b460ac68)과 같은 2건.
+issue9817/unmunsan_ch5.hwp	2

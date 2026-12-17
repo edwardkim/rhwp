@@ -3673,7 +3673,7 @@ impl LayoutEngine {
     /// 인라인 표 발행기는 자기 컨트롤의 줄 원점까지 알고 있다. 다중 줄에서
     /// 문단 첫머리를 줄 원점으로 재사용하지 않고 검증된 저장 전진을 더한다.
     /// 다른 호출자의 한 줄 계약은 위 공통 판정에 그대로 남긴다.
-    fn inline_table_stored_owned_top(
+    pub(crate) fn inline_table_stored_owned_top(
         &self,
         para: &Paragraph,
         table: &Table,
