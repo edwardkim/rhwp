@@ -4006,11 +4006,17 @@ export class WasmBridge {
   capturePictureTransform(target: Record<string, unknown>): number {
     const doc = this.doc as any;
     if (!doc || typeof doc.capturePictureTransform !== 'function'
+      || typeof doc.sealPictureTransform !== 'function'
       || typeof doc.swapPictureTransform !== 'function'
       || typeof doc.discardPictureTransform !== 'function') {
       throw new Error('그림 리사이즈 Undo를 지원하는 WASM 빌드가 필요합니다');
     }
     return doc.capturePictureTransform(JSON.stringify(target));
+  }
+
+  sealPictureTransform(id: number): void {
+    if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
+    (this.doc as any).sealPictureTransform(id);
   }
 
   swapPictureTransform(id: number): void {

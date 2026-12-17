@@ -650,7 +650,13 @@ const EXEMPT: &[(&str, &str, Exempt, &str)] = &[
         "commands/picture_transform_journal.rs",
         "capture_picture_transform_native",
         Exempt::SessionState,
-        "[#6806] 그림 common/shape 변환 상태를 복제해 Undo 저널과 ID만 갱신. 원본 문서 IR·구역 raw는 읽기만 한다.",
+        "[#6806] 그림 변환과 필요한 본문 줄 상태를 복제해 Undo 저널과 ID만 갱신. 원본 문서 IR·구역 raw는 읽기만 한다.",
+    ),
+    (
+        "commands/picture_transform_journal.rs",
+        "seal_picture_transform_native",
+        Exempt::SessionState,
+        "[#6806] 본문 줄을 변경하지 않고 그림 변환 저널의 저장 범위만 축소한다.",
     ),
     (
         "commands/picture_transform_journal.rs",

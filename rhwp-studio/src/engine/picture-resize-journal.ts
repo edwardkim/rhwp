@@ -9,15 +9,26 @@ class PictureTransformResizeCommand extends ResizeObjectCommand {
 
   private apply(wasm: WasmBridge, redo: boolean) {
     const swapped: number[] = [];
+    let otherApplied = false;
     try {
+      // 일반 개체의 기하 변경도 본문 띠를 다시 그릴 수 있다. 구역의 마지막
+      // 그림 교환이 명령 전체에 속하는 저장 줄을 복원하도록 순서를 맞춘다.
+      if (redo) super.execute(wasm);
+      else super.undo(wasm);
+      otherApplied = true;
       for (const id of this.ids) {
         wasm.swapPictureTransform(id);
         swapped.push(id);
       }
-      if (redo) super.execute(wasm);
-      else super.undo(wasm);
     } catch (error) {
-      for (const id of swapped.reverse()) wasm.swapPictureTransform(id);
+      try {
+        if (otherApplied) {
+          if (redo) super.undo(wasm);
+          else super.execute(wasm);
+        }
+      } finally {
+        for (const id of swapped.reverse()) wasm.swapPictureTransform(id);
+      }
       throw error;
     }
     const first = this.allTargets[0];
@@ -38,8 +49,13 @@ export class PictureResizeJournal {
   static capture(wasm: WasmBridge, refs: { type: string; [key: string]: unknown }[]): PictureResizeJournal {
     const ids: number[] = [];
     try {
-      for (const ref of refs) {
-        if (ref.type === 'image') ids.push(wasm.capturePictureTransform(ref));
+      const images = refs.filter(ref => ref.type === 'image');
+      const bodySections = new Set(images.filter(ref => !ref.headerFooter
+        && (!Array.isArray(ref.cellPath) || ref.cellPath.length === 0)).map(ref => ref.sec));
+      const lastImageInSection = new Map(images.map((ref, index) => [ref.sec, index]));
+      for (const [index, ref] of images.entries()) {
+        const preserveBodyRows = bodySections.has(ref.sec) && lastImageInSection.get(ref.sec) === index;
+        ids.push(wasm.capturePictureTransform({ ...ref, preserveBodyRows }));
       }
       return new PictureResizeJournal(ids);
     } catch (error) {
@@ -48,7 +64,8 @@ export class PictureResizeJournal {
     }
   }
 
-  command(targets: ObjectResizeTarget[]): ResizeObjectCommand {
+  command(wasm: WasmBridge, targets: ObjectResizeTarget[]): ResizeObjectCommand {
+    for (const id of this.ids) wasm.sealPictureTransform(id);
     return this.ids.length === 0
       ? new ResizeObjectCommand(targets)
       : new PictureTransformResizeCommand(targets, this.ids);
