@@ -1275,6 +1275,8 @@ impl LayoutEngine {
                 width: inner_width,
                 height: inner_height,
             };
+            // [#10460] 이 칸 안 개체의 상대 크기는 칸을 종이로, 칸 안쪽을 쪽으로 잰다.
+            let _cell_object_size_frame = self.enter_cell_object_size_frame(cell, table);
 
             let mut para_y = text_y_start;
             let para_count = composed_paras.len();

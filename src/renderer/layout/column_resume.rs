@@ -197,6 +197,7 @@ impl LayoutEngine {
             current_paper_width,
             current_paper_origin_x,
             current_body_area,
+            cell_object_size_frame,
             reflow_block_host_anchor,
             current_page_height,
             overflow_cell_lines,
@@ -238,7 +239,7 @@ impl LayoutEngine {
             // 테스트 빌드에만 있는 계수기(`table_nested_text_flag_scan_count`) 몫이다.
             ..
         } = from;
-        copy_cells!(self; section_column_spacing_hu, show_transparent_borders, clip_enabled, cell_has_square_float, total_pages, current_page_number, current_page_is_section_first, page_border_fill_first_page_only, collect_cell_para_borders, border_box_override, last_item_content_bottom, last_item_flow_line_bottom, last_item_endnote_equation_tail_line_box, host_text_content_bottom, stored_textless_host_end, table_push_floor, uniform_filler_ladder, endnote_between_notes_hu, column_is_endnote_flow, endnote_separator_above_hu, endnote_separator_below_hu, show_control_codes, current_paper_width, current_paper_origin_x, current_body_area, reflow_block_host_anchor, current_page_height, overflow_cell_lines, profile, use_hwp3_origin_flow_spacing_before, keep_continuation_column_top_spacing_before, reapply_snap_anchored_spacing_before, page_top_float_caption_spacing_para, page_top_axis_restart_spacing, confirmed_paragraph_spacing, para_float_host_has_text, para_float_host_is_whitespace, whitespace_float_host_line_owner, whitespace_host_pending_frame, item_flow_snap_context, declared_trust_allowed, section_tab_key);
+        copy_cells!(self; section_column_spacing_hu, show_transparent_borders, clip_enabled, cell_has_square_float, total_pages, current_page_number, current_page_is_section_first, page_border_fill_first_page_only, collect_cell_para_borders, border_box_override, last_item_content_bottom, last_item_flow_line_bottom, last_item_endnote_equation_tail_line_box, host_text_content_bottom, stored_textless_host_end, table_push_floor, uniform_filler_ladder, endnote_between_notes_hu, column_is_endnote_flow, endnote_separator_above_hu, endnote_separator_below_hu, show_control_codes, current_paper_width, current_paper_origin_x, current_body_area, cell_object_size_frame, reflow_block_host_anchor, current_page_height, overflow_cell_lines, profile, use_hwp3_origin_flow_spacing_before, keep_continuation_column_top_spacing_before, reapply_snap_anchored_spacing_before, page_top_float_caption_spacing_para, page_top_axis_restart_spacing, confirmed_paragraph_spacing, para_float_host_has_text, para_float_host_is_whitespace, whitespace_float_host_line_owner, whitespace_host_pending_frame, item_flow_snap_context, declared_trust_allowed, section_tab_key);
         clone_ref_cells!(self; auto_counter, numbering_state, hidden_header_footer, body_float_carve_evidence, file_name, para_border_ranges, paragraph_spacing_consumed, layout_overflows, layout_table_overlaps, hidden_empty_paras, pre_emitted_host_paras, pre_emitted_host_heights, pre_emitted_host_content_heights, active_field, current_footnote_area_tops, render_normalization, page_spanning_float_frames, whitespace_host_frames, hwpx_page_preview);
     }
 }

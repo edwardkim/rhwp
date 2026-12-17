@@ -4119,6 +4119,32 @@ pub(crate) struct ParagraphVerticalSpacing {
 
 pub(crate) use column_resume::{ColumnRestore, ColumnResume, ColumnResumePoint};
 
+/// [#10460] 표 칸 안 개체의 상대 크기 기준(px).
+///
+/// 한/글은 표 칸 안 개체의 `종이` 기준을 칸의 선언 크기로, `쪽` 기준을 칸 안 여백을 뺀 크기로
+/// 잰다. 한컴 2020 Print 에서 칸(44501×60832 HU, 안 여백 510·510·141·141) 안 글자처럼 취급
+/// 그림의 크기를 바꿔 확인했다: 종이 76.85% → 34199 HU, 종이 50% → 296.5px, 종이 높이 20% →
+/// 162.1px, 쪽 50% → 289.8px. 저장된 현재 크기(curSz)를 다르게 적어도 같은 크기로 그린다.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct CellObjectSizeFrame {
+    pub paper_width: f64,
+    pub paper_height: f64,
+    pub page_width: f64,
+    pub page_height: f64,
+}
+
+/// [#10460] 칸 하나를 배치하는 동안만 `cell_object_size_frame` 을 세우고 끝나면 바깥 값을 되돌린다.
+pub(crate) struct CellObjectSizeFrameGuard<'a> {
+    slot: &'a std::cell::Cell<Option<CellObjectSizeFrame>>,
+    previous: Option<CellObjectSizeFrame>,
+}
+
+impl Drop for CellObjectSizeFrameGuard<'_> {
+    fn drop(&mut self) {
+        self.slot.set(self.previous);
+    }
+}
+
 pub struct LayoutEngine {
     section_column_spacing_hu: std::cell::Cell<Option<i32>>,
     /// DPI
@@ -4188,6 +4214,8 @@ pub struct LayoutEngine {
         std::cell::RefCell<std::collections::HashMap<(usize, usize), (bool, bool, bool)>>,
     /// 셀 문단 큐가 본문/부모 셀과 분리된 범위 안인지 여부.
     collect_cell_para_borders: std::cell::Cell<bool>,
+    /// [#10460] 지금 배치하는 표 칸의 상대 크기 기준. 칸 밖(본문·글상자)에서는 `None`.
+    cell_object_size_frame: std::cell::Cell<Option<CellObjectSizeFrame>>,
     /// 문단 외곽선 box geometry override (Task #463): wrap=Square 호스트 문단의
     /// 텍스트는 좁은 wrap_area 에서 layout 되지만, 외곽선은 원래 col_area 의
     /// 전체 너비로 그려야 PDF 와 일치한다 (인라인 floating 표를 박스가 둘러쌈).
@@ -4492,6 +4520,27 @@ include!("layout/shape_item.inc.rs");
 include!("layout/tac_picture_item.inc.rs");
 
 impl LayoutEngine {
+    /// [#10460] 표 칸의 선언 크기와 실제 안 여백으로 칸 안 개체의 상대 크기 기준을 세운다.
+    pub(crate) fn enter_cell_object_size_frame(
+        &self,
+        cell: &crate::model::table::Cell,
+        table: &crate::model::table::Table,
+    ) -> CellObjectSizeFrameGuard<'_> {
+        let (pad_left, pad_right, pad_top, pad_bottom) = self.resolve_cell_padding(cell, table);
+        let paper_width = hwpunit_to_px(cell.width as i32, self.dpi);
+        let paper_height = hwpunit_to_px(cell.height as i32, self.dpi);
+        let frame = CellObjectSizeFrame {
+            paper_width,
+            paper_height,
+            page_width: (paper_width - pad_left - pad_right).max(0.0),
+            page_height: (paper_height - pad_top - pad_bottom).max(0.0),
+        };
+        CellObjectSizeFrameGuard {
+            slot: &self.cell_object_size_frame,
+            previous: self.cell_object_size_frame.replace(Some(frame)),
+        }
+    }
+
     pub fn new(dpi: f64) -> Self {
         Self {
             dpi,
@@ -4515,6 +4564,7 @@ impl LayoutEngine {
             para_border_ranges: std::cell::RefCell::new(Vec::new()),
             paragraph_spacing_consumed: std::cell::RefCell::new(std::collections::HashMap::new()),
             collect_cell_para_borders: std::cell::Cell::new(false),
+            cell_object_size_frame: std::cell::Cell::new(None),
             border_box_override: std::cell::Cell::new(None),
             layout_overflows: std::cell::RefCell::new(Vec::new()),
             layout_table_overlaps: std::cell::RefCell::new(Vec::new()),
