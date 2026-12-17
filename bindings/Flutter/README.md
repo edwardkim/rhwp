@@ -1,5 +1,9 @@
 # Flutter Native 참조 호스트
 
+**처음 사용한다면 [Flutter 바인딩으로 첫 표 만들기](GETTING_STARTED.md)부터 시작하세요.**
+창을 띄우지 않고 2×2 표의 대각선 두 셀을 칠한 뒤 HWP·HWPX로 저장하고 다시 열어 봅니다.
+완성한 파일은 같은 바인딩을 사용하는 데스크톱 편집기에서 확인할 수 있습니다.
+
 Flutter UI에서 기존 rhwp Native worker C ABI를 호출하는 범위가 제한된 참조 편집기다.
 HWP/HWPX 열기·편집·저장, IME·선택·caret·undo/redo, 다중 페이지 탐색과 CPU 표시를 연결한다.
 Android 터치 뷰는 사용 가능한 Skia GPU 렌더러를 자동 선택하고, 네이티브 Bitmap·이미지 출력으로 대체할 수 있다. 데스크톱은 선택적으로 Native GPU viewport를 사용한다. 브라우저·WASM·platform channel의 대형 픽셀 JSON을
@@ -57,7 +61,8 @@ Visual Studio 개발 셸에서 실행한다. 실제 검증한 OS·SDK와 source 
 기본 CPU 경로와 선택적 GPU 경로의 실행·fallback 절차는 [실행 번들 가이드](RUNTIME_BUNDLE.md)를 따른다.
 페이지 metadata는 최대 256개, 한 번에 보이는 영역은 최대 4쪽이며 큰 요청은 명시적으로 거절한다.
 서식 도구 등 제품용 전체 데스크톱 UI는 별도 범위다.
-표준 Flutter desktop runner가 없는 checkout에서는 example에 필요한 runner를 먼저 생성한다.
+아래 명령은 개발용 runner를 직접 만들어 디버깅하는 경우에만 별도 작업 사본에서 사용한다.
+기본 실행 경로인 [참조 앱 빌드](RUNTIME_BUNDLE.md#기존-참조앱-빌드와-실행)는 원본 디렉터리에 runner를 생성하지 않는다.
 
 ```bash
 cd example

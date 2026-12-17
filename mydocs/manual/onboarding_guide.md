@@ -20,6 +20,7 @@ rhwp는 Rust로 HWP/HWPX/HWP3 문서를 공통 IR로 변환하고 네이티브�
 주요 진입점:
 
 - 개발 환경과 빌드: [개발 환경 가이드](dev_environment_guide.md)
+- [Flutter 바인딩으로 첫 표 만들기](../../bindings/Flutter/GETTING_STARTED.md) · Native 연결부터 HWP·HWPX 저장과 참조 편집기 실행까지
 - CLI: [CLI 명령어 매뉴얼](cli_commands.md)
 - PR 준비와 검토: [PR 리뷰·통합 워크플로우](pr_review_workflow.md)
 - 시각 검증: [시각 검증 문서 지도](verification/README.md)
