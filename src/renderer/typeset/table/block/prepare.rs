@@ -1861,7 +1861,7 @@ impl TypesetEngine {
                             + 0.5
                 })
         });
-        if row_count > 1 && preceded_by_same_para_float {
+        if row_count > 1 && is_para_topbottom_float(&table.common) && preceded_by_same_para_float {
             // 선언 상자가 앞 형제와 겹쳐 그 아래로 밀린 표는 세로 오프셋을 밀림에 이미 썼고,
             // 빈 host 줄은 스택 전체 뒤에 온다 — 이 표만의 바닥 예약을 따로 두지 않는다
             // (성북구 자원순환집행계획 pi261: 1×1 표 아래 5×2 표, 한/글 2020 Print 22쪽에

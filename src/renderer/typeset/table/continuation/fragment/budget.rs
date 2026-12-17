@@ -573,10 +573,13 @@ impl TypesetEngine {
             && !table.common.treat_as_char
             && vert_offset_overhead > 0.0
             && !para_has_non_whitespace_text(para);
+        let is_stored_coanchored_square = !is_continuation
+            && crate::renderer::float_placement::stored_coanchored_square_suffix(para, table);
+        let uses_para_anchor = is_empty_host_column_float || is_stored_coanchored_square;
         // A preceding inline control advances flow but does not change the
         // paragraph-relative float anchor. Both capacity boundaries below must
         // consume this same origin, as partial paint's paragraph anchor does.
-        let fragment_flow_origin = if is_empty_host_column_float {
+        let fragment_flow_origin = if uses_para_anchor {
             super::super::super::first_fragment_flow_origin(
                 para,
                 table,
@@ -609,13 +612,18 @@ impl TypesetEngine {
             // 40px를 남긴다. 사전에 확인한 저장 표의 전체 수용 또는 빈 첫 물리
             // 조각만 기존 각주 직전까지의 실제 경계를 사용한다. 뒤 조각의
             // 그림·캡션과 각주 유닛은 이 예산에서 미리 소비하지 않는다.
+            let origin = if is_stored_coanchored_square {
+                fragment_flow_origin
+            } else {
+                st.current_height
+            };
             footnote_boundary
-                - st.current_height
+                - origin
                 - caption_extra
                 - host_before_overhead
                 - vert_offset_overhead
                 - fragment_outer_bottom_overhead
-        } else if is_empty_host_column_float {
+        } else if uses_para_anchor {
             // out-of-flow float 은 para_start + v_off 에 배치된다(#986/#1088/#157).
             // 같은 문단의 선행 in-flow inline(예: tac 캡션 표)이 current_height 를
             // para_start 위로 밀어도, float 은 para_start+v_off 부터 시작해 그 아래를
