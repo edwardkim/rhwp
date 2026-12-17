@@ -1,0 +1,591 @@
+{
+  "base": "f06c703b0a8085b3ed5cd7ebf84b884f74160a7f",
+  "source": "7e4e5514cfa2d55f781b5d593f5096e9b5ceb552",
+  "status": "passed",
+  "test_environment": {
+    "platform": "macOS arm64",
+    "minimal_font_preflight": {
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    "normal_coretext_count": 910,
+    "isolated_coretext_count": 175,
+    "isolated_font_queries": [
+      {
+        "family": "Helvetica",
+        "hangulGlyph": 0,
+        "hasHangul": false,
+        "postscript": "Helvetica",
+        "query": "Haansoft Batang"
+      },
+      {
+        "family": "Helvetica",
+        "hangulGlyph": 0,
+        "hasHangul": false,
+        "postscript": "Helvetica",
+        "query": "HY Sinmyeongjo"
+      },
+      {
+        "family": "Apple SD Gothic Neo",
+        "hangulGlyph": 3296,
+        "hasHangul": true,
+        "postscript": "AppleSDGothicNeo-Regular",
+        "query": "Apple SD Gothic Neo"
+      },
+      {
+        "family": "Arial Black",
+        "hangulGlyph": 0,
+        "hasHangul": false,
+        "postscript": "Arial-Black",
+        "query": "Arial Black"
+      }
+    ]
+  },
+  "nextest": {
+    "passed": 15444,
+    "failed": 0,
+    "skipped": 46,
+    "summary": "     Summary [ 566.197s] 15444 tests run: 15444 passed (2 slow), 46 skipped"
+  },
+  "native_skia_lib": {
+    "passed": 4037,
+    "failed": 0,
+    "ignored": 12
+  },
+  "native_skia_modules": {
+    "cli_exit_codes_native": {
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    "issue_1144_native": {
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    "issue_2083_hide_fill_page_background": {
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    "issue_2225_missing_picture_placeholder": {
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    "issue_2292_chart_png_clip": {
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    "issue_2293_chart_png_text": {
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    "issue_4961_font_decision_trace": {
+      "passed": 12,
+      "failed": 0,
+      "ignored": 0
+    },
+    "issue_536_native_region_cache": {
+      "passed": 48,
+      "failed": 0,
+      "ignored": 0
+    },
+    "issue_7820_sixel_contract": {
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0
+    },
+    "issue_7902_original_frame_and_content": {
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0
+    },
+    "issue_7950_pdf_paint": {
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    "issue_8150_kitty_contract": {
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0
+    },
+    "issue_8153_opaque_mixed_axis_image_sampling": {
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    "issue_8153_print_glyph_geometry": {
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0
+    },
+    "issue_8153_symbol_fallback": {
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    "issue_8160_hwp2022_paragraph_relations": {
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    "native_fractional_glyph_origin": {
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0
+    },
+    "render_p37_direct_pdf_export": {
+      "passed": 51,
+      "failed": 0,
+      "ignored": 0
+    },
+    "skia_host_surface": {
+      "passed": 13,
+      "failed": 0,
+      "ignored": 0
+    },
+    "skia_native_glyph_replay": {
+      "passed": 26,
+      "failed": 0,
+      "ignored": 0
+    },
+    "skia_region_plan": {
+      "passed": 10,
+      "failed": 0,
+      "ignored": 0
+    }
+  },
+  "fmt": "passed",
+  "suite_check": "[RustTestSuite] 확인 완료: 2875 sources / 11788 static test attrs / 28 suites + 20 exceptions = 48/48 integration targets / nextest 최소 6288 cases / weight 2524562..2529099",
+  "unit_tier_check": "[RustUnitTier] 확인 완료: 4092 tests / 295 modules / ready 0 / support 85 / white-box 4003 / cfg support items 28",
+  "lint_build": {
+    "clippy-native": "    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1m 38s",
+    "clippy-wasm": "    Finished `dev` profile [unoptimized + debuginfo] target(s) in 41.12s",
+    "workspace-build": "    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1m 50s",
+    "clippy-workspace": "    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1m 24s"
+  },
+  "direct_claims": [
+    {
+      "pr": 10470,
+      "key": "service-badge",
+      "backend": "native",
+      "pages": 1,
+      "minimum": 99.98,
+      "declines": [],
+      "below_submitted": [],
+      "changed_pages": [
+        1
+      ]
+    },
+    {
+      "pr": 10470,
+      "key": "unmunsan",
+      "backend": "native",
+      "pages": 3,
+      "minimum": 99.85,
+      "declines": [],
+      "below_submitted": [],
+      "changed_pages": [
+        3
+      ]
+    },
+    {
+      "pr": 10470,
+      "key": "service-badge",
+      "backend": "wasm",
+      "pages": 1,
+      "minimum": 99.98,
+      "declines": [],
+      "below_submitted": [],
+      "changed_pages": [
+        1
+      ]
+    },
+    {
+      "pr": 10470,
+      "key": "unmunsan",
+      "backend": "wasm",
+      "pages": 3,
+      "minimum": 99.83,
+      "declines": [],
+      "below_submitted": [],
+      "changed_pages": [
+        3
+      ]
+    },
+    {
+      "pr": 10472,
+      "key": "acrc-2020",
+      "backend": "native",
+      "pages": 40,
+      "minimum": 98.28,
+      "declines": [],
+      "below_submitted": [
+        {
+          "page": 2,
+          "base": "99.95",
+          "candidate": "99.95",
+          "submitted": "99.96",
+          "same_pixels_as_base": true
+        },
+        {
+          "page": 3,
+          "base": "99.95",
+          "candidate": "99.95",
+          "submitted": "99.98",
+          "same_pixels_as_base": true
+        },
+        {
+          "page": 4,
+          "base": "99.99",
+          "candidate": "99.99",
+          "submitted": "100.00",
+          "same_pixels_as_base": true
+        },
+        {
+          "page": 7,
+          "base": "99.58",
+          "candidate": "99.58",
+          "submitted": "100.00",
+          "same_pixels_as_base": true
+        },
+        {
+          "page": 8,
+          "base": "99.07",
+          "candidate": "99.07",
+          "submitted": "100.00",
+          "same_pixels_as_base": true
+        },
+        {
+          "page": 9,
+          "base": "99.96",
+          "candidate": "99.96",
+          "submitted": "99.99",
+          "same_pixels_as_base": true
+        },
+        {
+          "page": 11,
+          "base": "99.88",
+          "candidate": "99.88",
+          "submitted": "99.94",
+          "same_pixels_as_base": true
+        },
+        {
+          "page": 12,
+          "base": "98.70",
+          "candidate": "98.70",
+          "submitted": "98.71",
+          "same_pixels_as_base": true
+        },
+        {
+          "page": 14,
+          "base": "99.88",
+          "candidate": "99.88",
+          "submitted": "99.96",
+          "same_pixels_as_base": true
+        },
+        {
+          "page": 15,
+          "base": "99.03",
+          "candidate": "99.03",
+          "submitted": "99.97",
+          "same_pixels_as_base": true
+        },
+        {
+          "page": 16,
+          "base": "99.94",
+          "candidate": "99.94",
+          "submitted": "99.96",
+          "same_pixels_as_base": true
+        },
+        {
+          "page": 18,
+          "base": "98.28",
+          "candidate": "98.28",
+          "submitted": "99.94",
+          "same_pixels_as_base": true
+        },
+        {
+          "page": 19,
+          "base": "99.81",
+          "candidate": "99.81",
+          "submitted": "99.86",
+          "same_pixels_as_base": true
+        },
+        {
+          "page": 21,
+          "base": "99.89",
+          "candidate": "99.89",
+          "submitted": "99.96",
+          "same_pixels_as_base": true
+        },
+        {
+          "page": 22,
+          "base": "99.93",
+          "candidate": "99.93",
+          "submitted": "99.96",
+          "same_pixels_as_base": true
+        },
+        {
+          "page": 23,
+          "base": "99.98",
+          "candidate": "99.98",
+          "submitted": "99.99",
+          "same_pixels_as_base": true
+        },
+        {
+          "page": 24,
+          "base": "99.70",
+          "candidate": "99.70",
+          "submitted": "99.79",
+          "same_pixels_as_base": true
+        },
+        {
+          "page": 25,
+          "base": "98.52",
+          "candidate": "98.52",
+          "submitted": "99.99",
+          "same_pixels_as_base": true
+        },
+        {
+          "page": 26,
+          "base": "99.97",
+          "candidate": "99.97",
+          "submitted": "100.00",
+          "same_pixels_as_base": true
+        },
+        {
+          "page": 30,
+          "base": "99.96",
+          "candidate": "99.96",
+          "submitted": "99.97",
+          "same_pixels_as_base": true
+        },
+        {
+          "page": 32,
+          "base": "99.66",
+          "candidate": "99.66",
+          "submitted": "99.70",
+          "same_pixels_as_base": true
+        },
+        {
+          "page": 37,
+          "base": "99.84",
+          "candidate": "99.84",
+          "submitted": "99.85",
+          "same_pixels_as_base": true
+        }
+      ],
+      "changed_pages": []
+    },
+    {
+      "pr": 10472,
+      "key": "acrc-2024",
+      "backend": "native",
+      "pages": 40,
+      "minimum": 98.03,
+      "declines": [],
+      "below_submitted": [
+        {
+          "page": 6,
+          "base": "91.66",
+          "candidate": "99.98",
+          "submitted": "99.99",
+          "same_pixels_as_base": false
+        },
+        {
+          "page": 7,
+          "base": "99.55",
+          "candidate": "99.55",
+          "submitted": "99.96",
+          "same_pixels_as_base": true
+        },
+        {
+          "page": 8,
+          "base": "99.06",
+          "candidate": "99.06",
+          "submitted": "99.99",
+          "same_pixels_as_base": true
+        },
+        {
+          "page": 15,
+          "base": "99.05",
+          "candidate": "99.05",
+          "submitted": "100.00",
+          "same_pixels_as_base": true
+        },
+        {
+          "page": 18,
+          "base": "98.03",
+          "candidate": "98.03",
+          "submitted": "99.63",
+          "same_pixels_as_base": true
+        },
+        {
+          "page": 19,
+          "base": "99.77",
+          "candidate": "99.77",
+          "submitted": "99.80",
+          "same_pixels_as_base": true
+        },
+        {
+          "page": 20,
+          "base": "99.58",
+          "candidate": "99.58",
+          "submitted": "99.62",
+          "same_pixels_as_base": true
+        },
+        {
+          "page": 21,
+          "base": "99.74",
+          "candidate": "99.74",
+          "submitted": "99.76",
+          "same_pixels_as_base": true
+        },
+        {
+          "page": 25,
+          "base": "98.28",
+          "candidate": "98.28",
+          "submitted": "100.00",
+          "same_pixels_as_base": true
+        },
+        {
+          "page": 26,
+          "base": "99.82",
+          "candidate": "99.82",
+          "submitted": "99.84",
+          "same_pixels_as_base": true
+        },
+        {
+          "page": 30,
+          "base": "99.98",
+          "candidate": "99.98",
+          "submitted": "99.99",
+          "same_pixels_as_base": true
+        },
+        {
+          "page": 37,
+          "base": "99.97",
+          "candidate": "99.97",
+          "submitted": "99.98",
+          "same_pixels_as_base": true
+        },
+        {
+          "page": 38,
+          "base": "99.97",
+          "candidate": "99.97",
+          "submitted": "99.98",
+          "same_pixels_as_base": true
+        },
+        {
+          "page": 40,
+          "base": "99.84",
+          "candidate": "99.84",
+          "submitted": "99.89",
+          "same_pixels_as_base": true
+        }
+      ],
+      "changed_pages": [
+        6,
+        33
+      ]
+    },
+    {
+      "pr": 10472,
+      "key": "acrc-2020",
+      "backend": "wasm",
+      "pages": 40,
+      "minimum": 98.36,
+      "declines": [],
+      "below_submitted": [
+        {
+          "page": 2,
+          "base": "99.92",
+          "candidate": "99.92",
+          "submitted": "99.96",
+          "same_pixels_as_base": true
+        },
+        {
+          "page": 17,
+          "base": "99.99",
+          "candidate": "99.99",
+          "submitted": "100.00",
+          "same_pixels_as_base": true
+        },
+        {
+          "page": 25,
+          "base": "98.36",
+          "candidate": "98.36",
+          "submitted": "98.38",
+          "same_pixels_as_base": true
+        }
+      ],
+      "changed_pages": []
+    },
+    {
+      "pr": 10472,
+      "key": "acrc-2024",
+      "backend": "wasm",
+      "pages": 40,
+      "minimum": 98.25,
+      "declines": [],
+      "below_submitted": [
+        {
+          "page": 12,
+          "base": "98.94",
+          "candidate": "98.94",
+          "submitted": "98.95",
+          "same_pixels_as_base": true
+        },
+        {
+          "page": 25,
+          "base": "98.25",
+          "candidate": "98.25",
+          "submitted": "98.27",
+          "same_pixels_as_base": true
+        },
+        {
+          "page": 32,
+          "base": "99.08",
+          "candidate": "99.08",
+          "submitted": "99.09",
+          "same_pixels_as_base": true
+        }
+      ],
+      "changed_pages": [
+        6,
+        33
+      ]
+    }
+  ],
+  "source_identity": {
+    "native": {
+      "pages": 80,
+      "different_pixels": 0,
+      "declines": 0
+    },
+    "wasm": {
+      "pages": 80,
+      "different_pixels": 0,
+      "declines": 0
+    }
+  },
+  "protected": {
+    "complete": true,
+    "datasets": 48,
+    "pages": 5264,
+    "declines": 0,
+    "below_official": 0,
+    "raises": 0
+  },
+  "contributor_gate": {
+    "status": "passed",
+    "runs": 8,
+    "official_minimum": "100.00"
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "pr": 10470,
+  "key": "service-badge",
+  "base": "f06c703b0a8085b3ed5cd7ebf84b884f74160a7f",
+  "candidate": "7e4e5514cfa2d55f781b5d593f5096e9b5ceb552",
+  "backend": "wasm",
+  "input": {
+    "path": "samples/issue10287/service-badge-2959703.hwpx",
+    "sha256": "3917315a6b835fbbdce3434866453ce7c8c0a4ace8e58d0ed7be725c48c7d2fa"
+  },
+  "pdf": {
+    "path": "pdf/issue10287/service-badge-2959703-2020.pdf",
+    "sha256": "a2b5cfeef362d1c03767a83bd0633a4ad5d3159737c3b0bfc3664886727e2eb3"
+  },
+  "compat": "2022",
+  "dpi": 96,
+  "font_programs": [
+    {
+      "filename": "gulim.ttc",
+      "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+    },
+    {
+      "filename": "batang.TTC",
+      "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+    },
+    {
+      "filename": "HMKMG.TTF",
+      "sha256": "9e43aaf13552cd66b6f73e5811be3c7858bdb03d8d35dc7662c89bf2ea54b280"
+    },
+    {
+      "filename": "HMKMM.TTF",
+      "sha256": "d033df71fa41de48905407f7d39aca74ebd9ae87298c5420513acaa187fbefc6"
+    },
+    {
+      "filename": "H2GTRM.TTF",
+      "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+    },
+    {
+      "filename": "H2HDRM.TTF",
+      "sha256": "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831"
+    },
+    {
+      "filename": "HBATANG.TTF",
+      "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+    },
+    {
+      "filename": "Arial Black.ttf",
+      "sha256": "7d7db3ad96a31373c1437c6ab14266f6605495544c8e663558b047521174c42e"
+    },
+    {
+      "filename": "malgun.ttf",
+      "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+    }
+  ],
+  "pages": 1,
+  "minimum": 99.98,
+  "declines": [],
+  "below_submitted": [],
+  "changed_pages": [
+    1
+  ],
+  "rows": [
+    {
+      "page": 1,
+      "base": "92.65",
+      "candidate": "99.98",
+      "submitted": "99.98",
+      "same_pixels_as_base": false
+    }
+  ]
+}
