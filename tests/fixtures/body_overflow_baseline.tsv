@@ -331,3 +331,7 @@ issue9909_serious_accident_cases_2026_06.hwp	0
 # 본문(876.9px)보다 길다. 한/글 2024 Print 정본 pdf/issue8481/1051000-201000050_mode4_final_report-2024.pdf 148쪽도
 # 표 괘선을 134.0~1029.0px 로 본문 바닥(1009.1px) 아래까지 그린다. rhwp 134.1~1030.1px, 쪽 raw 99.62%.
 issue8481/1051000-201000050_mode4_final_report.hwp	1
+# #8483 research-536.hwp 36쪽 문단 164의 52행 표는 본문 끝 1009.12px보다 4.01px 아래까지 이어진다.
+# devel f585f7f4fa와 7a9063c020의 layout-anomaly 결과는 같다. 한컴 2024 Print와 Native·fresh WASM에서
+# 아래 괘선은 모두 y=1010~1012px이고 쪽 번호와 겹치지 않는다. 양쪽 raw 99.98% (mydocs/pr/assets/issue_8483/remaining/536).
+issue8483/research-536.hwp	1
