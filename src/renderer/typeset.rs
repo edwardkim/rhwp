@@ -4753,11 +4753,13 @@ impl TypesetEngine {
         if let Some(prefix) = marker_prefix {
             st.advance_flow_by(prefix.advance);
         }
-        // HWPX에 보존된 본문이나 공백 줄은 표의 합성 앵커와 다르다. 같은 저장
-        // 사다리에서 앞 줄과 표 줄의 점유가 정확히 이어지면 2024 인쇄에서도
-        // 앞 줄을 소비해야 한다 (tac-img-02.hwpx 45·53쪽).
+        // 저장 사다리에서 앞 줄과 표 줄의 점유가 정확히 이어지면 2024 인쇄에서도
+        // 앞 줄을 소비한다(tac-img-02.hwpx 45·53쪽). HWP5의 공백 줄도 배치가 별도
+        // 문단 조각으로 내보내는 줄이면 그 높이를 쪽 끝 여유로 다시 쓸 수 없다(#8483).
         let preserves_stored_prefix = st.profile.hangul2024_layout()
-            && st.profile.hwpx_stored_layout()
+            && (st.profile.hwpx_stored_layout()
+                || (st.profile.hwp5_stored_pagination_layout()
+                    && crate::renderer::composer::ordinary_tac_prefix_rows(para, tac_seg_idx)))
             && !st.profile.session_edited()
             && !para.text.is_empty()
             && !para.stored_text_partition_is_dirty()
