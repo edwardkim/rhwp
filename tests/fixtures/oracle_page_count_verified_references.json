@@ -1130,6 +1130,15 @@
       "pages": 2,
       "provenance": "desktop_hancom_print",
       "evidence": "mydocs/pr/assets/issue_9702/integration/hwpx-native-silhouette.tsv"
+    },
+    {
+      "sample": "samples/issue6805/repro_floating_pic.hwpx",
+      "source_sha256": "1bcddc21514a1236d5f64994549d278cafd97d21954485a415e2c12b9d638d6a",
+      "pdf": "pdf/issue6805/repro_floating_pic-2020.pdf",
+      "pdf_sha256": "3d32b6b55ee7ca348989e6d4e3a818e3690bfa8bd8afe04e435fddee4c603a9f",
+      "pages": 6,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/issue6805/README.md"
     }
   ]
 }
