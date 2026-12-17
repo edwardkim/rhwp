@@ -114,6 +114,7 @@ jobs:
       classifier_version: ${{ steps.impact.outputs.classifier_version || 'unavailable' }}
       impact_reason: ${{ steps.impact.outputs.reason || 'fail-closed:impact-unavailable' }}
       impact_authority: ${{ steps.collect-impact.outputs.authority || 'unavailable' }}
+      appkit_required: ${{ github.event_name == 'pull_request' && github.base_ref == 'devel' && github.event.pull_request.draft != true && steps.finalize.outputs.fast_pass != 'true' && steps.collect-impact.outputs.appkit_required != 'false' }}
       security_sweep_samples_json: ${{ steps.collect-impact.outputs.security_sweep_samples_json || '[]' }}
       # [#4029] CI test profile과 archive timeout은 한 step에서 함께 결정한다. output 부재는
       # 검증 강도를 낮추지 않도록 release/60으로 닫는다.
@@ -788,8 +789,21 @@ jobs:
                 .sort();
             }
 
+            function affectsAppKit(files) {
+              return files.some(({ filename, previous_filename }) =>
+                [filename, previous_filename].some((path) => path && (
+                  path.startsWith('apps/AppKit/')
+                  || path === 'apps/Shared/insert-palette.json'
+                  || path.startsWith('bindings/swift/')
+                  || path.startsWith('bindings/Native/src/')
+                  || path === 'bindings/Native/Cargo.toml'
+                )));
+            }
+
             function writeInput(input) {
               fs.writeFileSync(inputPath, `${JSON.stringify(input)}\n`, 'utf8');
+              // If the inventory is incomplete, retain the full PR checks.
+              core.setOutput('appkit_required', input.forceFullReason === 'collection-error' || affectsAppKit(input.files));
               const samplePaths = securitySweepSamples(input.files || []);
               core.setOutput('security_sweep_samples_json', JSON.stringify(samplePaths));
               core.info(`CI impact input: event=${input.eventName} files=${input.files.length}`);
@@ -1871,6 +1885,33 @@ jobs:
           retention-days: 7
           if-no-files-found: error
 
+  # Developer example only. No signing credentials, upload, release or tag build.
+  appkit-reference:
+    name: AppKit reference editor
+    needs: [preflight]
+    if: needs.preflight.outputs.appkit_required == 'true'
+    runs-on: macos-15
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/mydocs/pr/assets/
+      - uses: dtolnay/rust-toolchain@4cda84d5c5c54efe2404f9d843567869ab1699d4 # stable
+        with:
+          toolchain: 1.93.1
+      - name: Test Swift bindings and local AppKit bundles
+        env:
+          CARGO_TARGET_DIR: ${{ runner.temp }}/appkit-target
+        run: |
+          cargo build --locked --profile release-test -p rhwp-native-ffi --features native-skia-metal
+          apps/AppKit/check.sh "$CARGO_TARGET_DIR/release-test"
+
   frontend-unit-gates:
     name: Frontend unit gates
     runs-on: ubuntu-24.04
@@ -2408,6 +2449,7 @@ jobs:
       - test-archive-e-shard-1
       - lint
       - native-skia-tests
+      - appkit-reference
       - frontend-unit-gates
       - frontend-package-gates
       - workflow-promotion-preflight
@@ -2577,6 +2619,8 @@ jobs:
           TEST_ARCHIVE_E_1_RESULT: ${{ needs['test-archive-e-shard-1'].result }}
           LINT_RESULT: ${{ needs.lint.result }}
           NATIVE_SKIA_RESULT: ${{ needs['native-skia-tests'].result }}
+          APPKIT_REQUIRED: ${{ needs.preflight.outputs.appkit_required }}
+          APPKIT_RESULT: ${{ needs['appkit-reference'].result }}
           FRONTEND_UNIT_RESULT: ${{ needs['frontend-unit-gates'].result }}
           FRONTEND_PACKAGE_RESULT: ${{ needs['frontend-package-gates'].result }}
           PROMOTION_RESULT: ${{ needs['workflow-promotion-preflight'].result }}
@@ -2596,6 +2640,10 @@ jobs:
           esac
           if [[ "${PREFLIGHT_RESULT}" != "success" ]]; then
             echo "::error::CI preflight did not succeed: ${PREFLIGHT_RESULT}"
+            exit 1
+          fi
+          if [[ "${APPKIT_REQUIRED}" == "true" && "${APPKIT_RESULT}" != "success" ]]; then
+            echo "::error::AppKit reference checks did not succeed: ${APPKIT_RESULT}"
             exit 1
           fi
           rust_results="${LINT_RESULT}/${BUILD_ARCHIVE_A_RESULT}/${BUILD_ARCHIVE_B_RESULT}/${BUILD_ARCHIVE_C_RESULT}/${BUILD_ARCHIVE_D_RESULT}/${BUILD_ARCHIVE_E_RESULT}/${TEST_ARCHIVE_A_1_RESULT}/${TEST_ARCHIVE_B_1_RESULT}/${TEST_ARCHIVE_C_1_RESULT}/${TEST_ARCHIVE_D_1_RESULT}/${TEST_ARCHIVE_E_1_RESULT}"

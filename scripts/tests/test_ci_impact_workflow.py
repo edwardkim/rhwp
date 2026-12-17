@@ -525,6 +525,8 @@ class CiImpactWorkflowTests(unittest.TestCase):
             "TEST_ARCHIVE_E_1_RESULT": "skipped",
             "LINT_RESULT": "skipped",
             "NATIVE_SKIA_RESULT": "skipped",
+            "APPKIT_REQUIRED": "false",
+            "APPKIT_RESULT": "skipped",
             "FRONTEND_UNIT_RESULT": "success",
             "FRONTEND_PACKAGE_RESULT": "skipped",
             "PROMOTION_RESULT": "skipped",
@@ -557,6 +559,50 @@ class CiImpactWorkflowTests(unittest.TestCase):
             with self.subTest(output=output):
                 self.assertIn(f"      {output}:", self.preflight)
                 self.assertIn(default, self.preflight)
+
+    def test_appkit_reference_paths_and_renames(self) -> None:
+        step = self._step("Collect CI impact input", self.preflight)
+        classifier = step[step.index("function affectsAppKit("):step.index("function writeInput(")]
+        cases = [
+            [{"filename": "apps/AppKit/Package.swift"}],
+            [{"filename": "apps/Shared/insert-palette.json"}],
+            [{"filename": "bindings/swift/Sources/Rhwp/Rhwp.swift", "status": "removed"}],
+            [{"filename": "bindings/Native/Cargo.toml"}],
+            [{"filename": "bindings/Native/src/session.rs"}],
+            [{"filename": "other.swift", "previous_filename": "apps/AppKit/main.swift"}],
+            [{"filename": "apps/Gtk/main.rs"}, {"filename": "bindings/Native/tests/test.py"}],
+            [{"filename": "apps/AppKitOther/main.swift"}, {"filename": "src/lib.rs"}],
+            [],
+        ]
+        result = subprocess.check_output(
+            ["node", "-e", classifier + "console.log(JSON.stringify(" +
+             json.dumps(cases) + ".map(affectsAppKit)))"], text=True,
+        )
+        self.assertEqual(json.loads(result), [True] * 6 + [False] * 3)
+        self.assertIn("input.forceFullReason === 'collection-error' || affectsAppKit(input.files)", step)
+
+    def test_appkit_runs_only_for_ready_devel_pr_and_cannot_publish(self) -> None:
+        output = next(line for line in self.preflight.splitlines() if "appkit_required:" in line)
+        for condition in ("github.event_name == 'pull_request'", "github.base_ref == 'devel'",
+                          "github.event.pull_request.draft != true", "steps.finalize.outputs.fast_pass != 'true'",
+                          "steps.collect-impact.outputs.appkit_required != 'false'"):
+            self.assertIn(condition, output)
+        job = self._job("appkit-reference")
+        for setting in ("if: needs.preflight.outputs.appkit_required == 'true'",
+                        "runs-on: macos-15", "contents: read", "persist-credentials: false",
+                        "--features native-skia-metal", "apps/AppKit/check.sh"):
+            self.assertIn(setting, job)
+        for forbidden in ("secrets.", "upload-artifact", "contents: write", "id-token: write"):
+            self.assertNotIn(forbidden, job)
+
+    def test_required_appkit_build_must_succeed(self) -> None:
+        aggregate = self._job("build-and-test")
+        self.assertIn("      - appkit-reference", aggregate)
+        self.assertIn("needs['appkit-reference'].result", aggregate)
+        for state in ("failure", "cancelled", "skipped", "success"):
+            with self.subTest(state=state):
+                result = self._run_aggregate(APPKIT_REQUIRED="true", APPKIT_RESULT=state)
+                self.assertEqual(result.returncode == 0, state == "success", result.stdout + result.stderr)
 
     def test_preflight_collects_only_new_sample_docs_for_security_sweep(self) -> None:
         collect = self._step("Collect CI impact input", self.preflight)
