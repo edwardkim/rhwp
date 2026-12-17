@@ -8507,7 +8507,13 @@ impl LayoutEngine {
                 .and_then(|top| {
                     paragraph_border::standalone_tac_outline_end(para, ps, styles, top, self.dpi)
                 })
-                .map_or(bottom, |outline_end| bottom.max(outline_end));
+                .map_or(bottom, |outline_end| {
+                    if ps.border_ignore_margin {
+                        outline_end
+                    } else {
+                        bottom.max(outline_end)
+                    }
+                });
             let line_index = composed
                 .and_then(|cp| {
                     crate::renderer::composer::composed_tac_line_assignment(para, cp)

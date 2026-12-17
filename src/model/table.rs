@@ -728,9 +728,14 @@ impl Table {
             Some(total)
         };
         let raw = self.cells.iter().map(|cell| cell.width).collect::<Vec<_>>();
-        if (0..rows).all(|row| {
-            row_total(row, &raw).is_some_and(|total| total.abs_diff(target) <= tolerance)
-        }) {
+        // 이미 닫힌 행은 저장 셀 폭이 전체 폭을 입증한다. 좁은 빈 칸의 글줄이
+        // 칸보다 넓어도 그 행과 거기에 걸친 셀의 폭을 다시 키우지 않는다.
+        let closed = (0..rows)
+            .map(|row| {
+                row_total(row, &raw).is_some_and(|total| total.abs_diff(target) <= tolerance)
+            })
+            .collect::<Vec<_>>();
+        if closed.iter().all(|&valid| valid) {
             return;
         }
 
@@ -738,7 +743,11 @@ impl Table {
             .cells
             .iter()
             .map(|cell| {
-                if cell.dirty_flag || cell.text_direction != 0 {
+                let start = usize::from(cell.row);
+                if cell.dirty_flag
+                    || cell.text_direction != 0
+                    || closed[start..start + usize::from(cell.row_span)].contains(&true)
+                {
                     return cell.width;
                 }
                 let padding = cell.paragraph_frame_padding(&self.padding);

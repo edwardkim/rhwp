@@ -126,11 +126,12 @@ fn verified_technical_symbol_entry(metric: &FontMetric, ch: char) -> Option<(boo
     {
         return Some((true, 1024));
     }
-    // 현재 HBATANG bef63718…의 U+257A는 1024/1024em이다. 독립 화학 원본
-    // Print의 Haansoft Batang(xref 28, glyph 6)도 같은 전진·사각 잉크를 쓴다.
-    // BatangChe에 없는 표식을 다른 반각 글꼴의 잉크로 그리지 않게 공급을 인증한다.
-    if (metric.name, metric.em_size, metric.bold, metric.italic, ch)
-        == ("Haansoft Batang", 1024, false, false, '\u{257A}')
+    // 위 HBATANG.TTF 1.21의 cmap과 hmtx에서 U+2500..U+257F 128자 모두 1024/1024em.
+    // 한컴 Print의 U+2502도 9pt에서 9pt 전진한다. HNC 반각 괘선은 이 범위 밖이다.
+    // 기존 U+257A는 화학 원본 Print의 Haansoft Batang(xref 28, glyph 6)으로도 확인했다.
+    if (metric.name, metric.em_size, metric.bold, metric.italic)
+        == ("Haansoft Batang", 1024, false, false)
+        && ('\u{2500}'..='\u{257F}').contains(&ch)
     {
         return Some((true, 1024));
     }
