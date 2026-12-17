@@ -1,0 +1,264 @@
+{
+  "documentSubstitutions": [
+    {
+      "fontId": 11,
+      "languageSlot": 0,
+      "programId": "e1da3e97207d8092ba4e16df14aff3e35438aaf35d337afc09a6ec83742520b7",
+      "query": "휴먼명조",
+      "source": "#태신명조",
+      "target": "휴먼명조"
+    },
+    {
+      "fontId": 12,
+      "languageSlot": 1,
+      "programId": "83c8411c3dd147014bfd26b678e269112925e60828eb1610bf3549e86b30107e",
+      "query": "한양신명조",
+      "source": "#태신명조",
+      "target": "HY Sinmyeongjo"
+    },
+    {
+      "fontId": 10,
+      "languageSlot": 5,
+      "programId": "83c8411c3dd147014bfd26b678e269112925e60828eb1610bf3549e86b30107e",
+      "query": "한양신명조",
+      "source": "#태신명조",
+      "target": "HY Sinmyeongjo"
+    },
+    {
+      "fontId": 8,
+      "languageSlot": 0,
+      "programId": "83c8411c3dd147014bfd26b678e269112925e60828eb1610bf3549e86b30107e",
+      "source": "한양신명조",
+      "target": "HY Sinmyeongjo",
+      "query": "한양신명조"
+    },
+    {
+      "fontId": 7,
+      "languageSlot": 1,
+      "programId": "83c8411c3dd147014bfd26b678e269112925e60828eb1610bf3549e86b30107e",
+      "source": "한양신명조",
+      "target": "HY Sinmyeongjo",
+      "query": "한양신명조"
+    },
+    {
+      "fontId": 6,
+      "languageSlot": 2,
+      "programId": "83c8411c3dd147014bfd26b678e269112925e60828eb1610bf3549e86b30107e",
+      "source": "한양신명조",
+      "target": "HY Sinmyeongjo",
+      "query": "한양신명조"
+    },
+    {
+      "fontId": 6,
+      "languageSlot": 3,
+      "programId": "83c8411c3dd147014bfd26b678e269112925e60828eb1610bf3549e86b30107e",
+      "source": "한양신명조",
+      "target": "HY Sinmyeongjo",
+      "query": "한양신명조"
+    },
+    {
+      "fontId": 6,
+      "languageSlot": 4,
+      "programId": "83c8411c3dd147014bfd26b678e269112925e60828eb1610bf3549e86b30107e",
+      "source": "한양신명조",
+      "target": "HY Sinmyeongjo",
+      "query": "한양신명조"
+    },
+    {
+      "fontId": 7,
+      "languageSlot": 5,
+      "programId": "7a66f0cb22d74010a873389a37c39238b4dfe0ce7cc50fef7c19c6e358008148",
+      "source": "한양신명조",
+      "target": "Myeongjo",
+      "query": "명조"
+    }
+  ],
+  "id": "symbol-myeongjo",
+  "preserveSourceMetrics": true,
+  "selectedPrograms": {
+    "#태고딕": {
+      "family": "Taegothic",
+      "openTypeCff": true,
+      "programId": "233a6b2d05bc9e7eea196f10f4c15e6b1e2455494e1c66c8dbf345092d25fdad",
+      "query": "태고딕",
+      "trueType": false
+    },
+    "#태명조": {
+      "family": "HY Sinmyeongjo",
+      "openTypeCff": true,
+      "programId": "83c8411c3dd147014bfd26b678e269112925e60828eb1610bf3549e86b30107e",
+      "query": "한양신명조",
+      "trueType": false
+    },
+    "-윤고딕120": {
+      "family": "Haansoft Batang",
+      "openTypeCff": false,
+      "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+      "query": "한컴바탕",
+      "trueType": true
+    },
+    "-윤고딕130": {
+      "family": "Haansoft Batang",
+      "openTypeCff": false,
+      "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+      "query": "한컴바탕",
+      "trueType": true
+    },
+    "-윤명조120": {
+      "family": "Haansoft Batang",
+      "openTypeCff": false,
+      "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+      "query": "한컴바탕",
+      "trueType": true
+    },
+    "HY견고딕": {
+      "family": "HYGothic-Extra",
+      "openTypeCff": false,
+      "programId": "e3dd2d7bb4c42b4106db5106cc8a567c679f2382114e3209293645cae02e36f0",
+      "query": "HY견고딕",
+      "trueType": true
+    },
+    "HY견명조": {
+      "family": "HYMyeongJo-Extra",
+      "openTypeCff": false,
+      "programId": "00cd3af61aabb6117a59ed2cb2b1d5533fc18f9ec541e6c800aa6323298376d3",
+      "query": "HY견명조",
+      "trueType": true
+    },
+    "굴림": {
+      "family": "Gulim",
+      "openTypeCff": false,
+      "programId": "5156b4eb79fe5ffb616278674a649d749d25968903844089b39d181398cdb0c8",
+      "query": "굴림",
+      "trueType": true
+    },
+    "돋움": {
+      "collectionFace": true,
+      "family": "Dotum",
+      "openTypeCff": false,
+      "programId": "8b227d162052d30a43bfb3fe8f9f2dd63b7b99c9f0a0a043e95dd5000bcf589f",
+      "query": "돋움",
+      "trueType": true
+    },
+    "명조": {
+      "family": "Myeongjo",
+      "openTypeCff": true,
+      "programId": "7a66f0cb22d74010a873389a37c39238b4dfe0ce7cc50fef7c19c6e358008148",
+      "query": "명조",
+      "trueType": false
+    },
+    "바탕": {
+      "collectionFace": true,
+      "family": "Batang",
+      "openTypeCff": false,
+      "programId": "f82b01308c1572f9520c51b0560c03894ca4ad3683250de9486bdab11c18111a",
+      "query": "바탕",
+      "trueType": true
+    },
+    "바탕체": {
+      "collectionFace": true,
+      "family": "BatangChe",
+      "openTypeCff": false,
+      "programId": "5cb40fa8aa937ecac3954a43397ee2eb8215eb0d264284869cb1d8c609587b36",
+      "query": "바탕체",
+      "trueType": true
+    },
+    "시스템": {
+      "family": "System",
+      "openTypeCff": true,
+      "programId": "298552543b367e2ca6eae2f7fe6750daed576b38f23861b1a20d0b87ce085abd",
+      "query": "시스템",
+      "trueType": false
+    },
+    "신명 견명조": {
+      "family": "Sinmyeong Gyeonmyeongjo",
+      "openTypeCff": true,
+      "programId": "d0c610fbc1d6ca3c9c69d5677da5a1bfbf77917f08bbcaae194c2ce432de1235",
+      "query": "신명 견명조",
+      "trueType": false
+    },
+    "신명 신명조": {
+      "family": "Sinmyeong Sinmyeongjo",
+      "openTypeCff": true,
+      "programId": "fb8f671af03d22ad61f6095f569e0bbeee2d1d0d53d26a4fa307f6f41b00f481",
+      "query": "신명 신명조",
+      "trueType": false
+    },
+    "신명 중명조": {
+      "family": "Sinmyeong Jungmyeongjo",
+      "openTypeCff": true,
+      "programId": "5930234d425dcacdb4862d2cb12174b83fdc1f56bb7ff7263347c4a5710b8f63",
+      "query": "신명 중명조",
+      "trueType": false
+    },
+    "신명 태고딕": {
+      "family": "Sinmyeong Taegothic",
+      "openTypeCff": true,
+      "programId": "9b0b3b8a36e10e8f7a768a9c224304c4249203e498f9f744ddee0e2e912a346c",
+      "query": "신명 태고딕",
+      "trueType": false
+    },
+    "신명 태명조": {
+      "family": "Sinmyeong Taemyeongjo",
+      "openTypeCff": true,
+      "programId": "c68c002a11ed8eab78956f58eb855e70a109166853f6c7db75b5fa6d048341be",
+      "query": "신명 태명조",
+      "trueType": false
+    },
+    "한양궁서": {
+      "family": "HY Gungseo",
+      "openTypeCff": true,
+      "programId": "35bba589dc378eaa83da26366e4d06ff8f84cb5d1c2a0073fecf786cc73707af",
+      "query": "한양궁서",
+      "trueType": false
+    },
+    "한컴바탕": {
+      "family": "Haansoft Batang",
+      "openTypeCff": false,
+      "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+      "query": "한컴바탕",
+      "trueType": true
+    },
+    "휴먼옛체": {
+      "family": "휴먼옛체",
+      "openTypeCff": false,
+      "programId": "591e7d68c94733d793c2d5ff352b27288ab3836ed45ecefcd19485b0e1dac8ed",
+      "query": "휴먼옛체",
+      "trueType": true
+    }
+  },
+  "substitutions": {
+    "#태고딕": "Taegothic",
+    "#태명조": "HY Sinmyeongjo",
+    "-윤고딕120": "Haansoft Batang",
+    "-윤고딕130": "Haansoft Batang",
+    "-윤명조120": "Haansoft Batang",
+    "HY견고딕": "HYGothic-Extra",
+    "HY견명조": "HYMyeongJo-Extra",
+    "굴림": "Gulim",
+    "돋움": "Dotum",
+    "명조": "Myeongjo",
+    "바탕": "Batang",
+    "바탕체": "BatangChe",
+    "시스템": "System",
+    "신명 견명조": "Sinmyeong Gyeonmyeongjo",
+    "신명 신명조": "Sinmyeong Sinmyeongjo",
+    "신명 중명조": "Sinmyeong Jungmyeongjo",
+    "신명 태고딕": "Sinmyeong Taegothic",
+    "신명 태명조": "Sinmyeong Taemyeongjo",
+    "한양궁서": "HY Gungseo",
+    "한컴바탕": "Haansoft Batang",
+    "휴먼옛체": "휴먼옛체"
+  },
+  "trueTypeFaces": [
+    "Batang",
+    "BatangChe",
+    "Dotum",
+    "Gulim",
+    "HYGothic-Extra",
+    "HYMyeongJo-Extra",
+    "Haansoft Batang",
+    "휴먼명조",
+    "휴먼옛체"
+  ]
+}

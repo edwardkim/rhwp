@@ -1,0 +1,179 @@
+[
+  {
+    "backend": "Vulkan",
+    "borrowedGpuSurface": true,
+    "checks": [
+      "known interior colors",
+      "host state restoration",
+      "invalid arguments preserve pixels"
+    ],
+    "device": "llvmpipe (LLVM 21.1.8, 128 bits)",
+    "deviceApiVersion": 4211023,
+    "deviceId": 0,
+    "deviceInitializationMicros": 981515,
+    "driverVersion": 109051912,
+    "hardwareAccelerationVerified": false,
+    "measurements": {
+      "hostTransfers": {
+        "readbackBytes": 24576,
+        "readbackCount": 2,
+        "scope": "explicit verification read_pixels calls only"
+      },
+      "skiaResourceCache": {
+        "limitBytes": 268435456,
+        "resourceBytes": 88064,
+        "resourceCount": 5,
+        "scope": "Skia cache accounting, not total VRAM or process memory"
+      },
+      "surface": {
+        "alpha": "premultiplied",
+        "backendTargetSamples": 1,
+        "height": 48,
+        "maxSamples": 8,
+        "origin": "topLeft",
+        "pixelFormat": "rgba8888",
+        "requestedSamples": 1,
+        "rowBytes": 256,
+        "width": 64
+      },
+      "timingsMicros": {
+        "clock": "host monotonic wall time, not GPU timestamps",
+        "contextInitialization": 2229,
+        "flushSubmitAndWait": 189246,
+        "invalidArgumentRejection": 17,
+        "preservationFlushSubmitAndWait": 154,
+        "preservationReadback": 131,
+        "replayRecording": 1035,
+        "surfaceAllocation": 88,
+        "verificationReadback": 587,
+        "verificationTotal": 2092926
+      }
+    },
+    "presentationVerified": false,
+    "readback": "verification host only",
+    "sampleFrames": 1,
+    "scale": 1.25,
+    "schemaVersion": 1,
+    "softwareDevice": true,
+    "status": "passed",
+    "vendorId": 65541
+  },
+  {
+    "backend": "Vulkan",
+    "borrowedGpuSurface": true,
+    "checks": [
+      "known interior colors",
+      "host state restoration",
+      "invalid arguments preserve pixels"
+    ],
+    "device": "llvmpipe (LLVM 21.1.8, 128 bits)",
+    "deviceApiVersion": 4211023,
+    "deviceId": 0,
+    "deviceInitializationMicros": 69033,
+    "driverVersion": 109051912,
+    "hardwareAccelerationVerified": false,
+    "measurements": {
+      "hostTransfers": {
+        "readbackBytes": 24576,
+        "readbackCount": 2,
+        "scope": "explicit verification read_pixels calls only"
+      },
+      "skiaResourceCache": {
+        "limitBytes": 268435456,
+        "resourceBytes": 155648,
+        "resourceCount": 6,
+        "scope": "Skia cache accounting, not total VRAM or process memory"
+      },
+      "surface": {
+        "alpha": "premultiplied",
+        "backendTargetSamples": 1,
+        "height": 48,
+        "maxSamples": 8,
+        "origin": "topLeft",
+        "pixelFormat": "rgba8888",
+        "requestedSamples": 2,
+        "rowBytes": 256,
+        "width": 64
+      },
+      "timingsMicros": {
+        "clock": "host monotonic wall time, not GPU timestamps",
+        "contextInitialization": 2474,
+        "flushSubmitAndWait": 96666,
+        "invalidArgumentRejection": 17,
+        "preservationFlushSubmitAndWait": 88,
+        "preservationReadback": 93,
+        "replayRecording": 756,
+        "surfaceAllocation": 111,
+        "verificationReadback": 196,
+        "verificationTotal": 235942
+      }
+    },
+    "presentationVerified": false,
+    "readback": "verification host only",
+    "sampleFrames": 1,
+    "scale": 1.25,
+    "schemaVersion": 1,
+    "softwareDevice": true,
+    "status": "passed",
+    "vendorId": 65541
+  },
+  {
+    "backend": "Vulkan",
+    "borrowedGpuSurface": true,
+    "checks": [
+      "known interior colors",
+      "host state restoration",
+      "invalid arguments preserve pixels"
+    ],
+    "device": "llvmpipe (LLVM 21.1.8, 128 bits)",
+    "deviceApiVersion": 4211023,
+    "deviceId": 0,
+    "deviceInitializationMicros": 76446,
+    "driverVersion": 109051912,
+    "hardwareAccelerationVerified": false,
+    "measurements": {
+      "hostTransfers": {
+        "readbackBytes": 24576,
+        "readbackCount": 2,
+        "scope": "explicit verification read_pixels calls only"
+      },
+      "skiaResourceCache": {
+        "limitBytes": 268435456,
+        "resourceBytes": 155648,
+        "resourceCount": 6,
+        "scope": "Skia cache accounting, not total VRAM or process memory"
+      },
+      "surface": {
+        "alpha": "premultiplied",
+        "backendTargetSamples": 1,
+        "height": 48,
+        "maxSamples": 8,
+        "origin": "topLeft",
+        "pixelFormat": "rgba8888",
+        "requestedSamples": 4,
+        "rowBytes": 256,
+        "width": 64
+      },
+      "timingsMicros": {
+        "clock": "host monotonic wall time, not GPU timestamps",
+        "contextInitialization": 3009,
+        "flushSubmitAndWait": 14984,
+        "invalidArgumentRejection": 14,
+        "preservationFlushSubmitAndWait": 70,
+        "preservationReadback": 83,
+        "replayRecording": 728,
+        "surfaceAllocation": 165,
+        "verificationReadback": 162,
+        "verificationTotal": 128768
+      }
+    },
+    "presentationVerified": false,
+    "readback": "verification host only",
+    "sampleFrames": 1,
+    "scale": 1.25,
+    "schemaVersion": 1,
+    "softwareDevice": true,
+    "status": "passed",
+    "vendorId": 65541
+  }
+]
