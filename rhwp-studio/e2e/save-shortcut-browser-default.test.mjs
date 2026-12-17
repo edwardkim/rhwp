@@ -1,0 +1,86 @@
+/**
+ * E2E (관계형): Ctrl+S 는 한글 IME 상태·포커스 위치와 무관하게 문서 저장으로 간다.
+ *
+ * 앱이 이 키를 놓치면 브라우저의 "페이지 저장" 이 열려 파일 형식이 HTML 로 뜬다. 실제 키 입력을
+ * CDP 로 보내고, 저장 picker 호출 횟수와 기본 동작 차단 여부를 함께 본다.
+ */
+import { runTest, setTestCase, createNewDocument, clickEditArea, assert } from './helpers.mjs';
+
+const settle = () => new Promise((resolve) => setTimeout(resolve, 400));
+
+await runTest('Ctrl+S 는 브라우저 페이지 저장으로 넘어가지 않는다', async ({ page }) => {
+  await createNewDocument(page);
+  await clickEditArea(page);
+  await page.evaluate(() => {
+    window.__saves = [];
+    window.__leaked = 0;
+    window.showSaveFilePicker = async (options) => {
+      window.__saves.push(options.types.flatMap((t) => Object.values(t.accept).flat()));
+      throw new DOMException('cancel', 'AbortError');
+    };
+    window.addEventListener('keydown', (e) => {
+      if (e.ctrlKey && e.code === 'KeyS') {
+        if (!e.defaultPrevented) window.__leaked += 1;
+        e.preventDefault();
+      }
+    });
+  });
+  const cdp = await page.createCDPSession();
+  const ctrlS = async (key, keyCode = 83) => {
+    const event = { modifiers: 2, key, code: 'KeyS', windowsVirtualKeyCode: keyCode };
+    await cdp.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', ...event });
+    await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', ...event });
+    await settle();
+    return page.evaluate(() => {
+      const result = { saves: window.__saves, leaked: window.__leaked };
+      window.__saves = [];
+      window.__leaked = 0;
+      return result;
+    });
+  };
+  const check = (name, result) => assert(
+    result.leaked === 0 && result.saves.length === 1 && result.saves[0].every((ext) => /^\.hwpx?$/.test(ext)),
+    `${name}: 한글 문서 형식으로 한 번만 저장 (${JSON.stringify(result)})`,
+  );
+
+  setTestCase('편집기 포커스');
+  await page.evaluate(() => window.__inputHandler.focus());
+  check('영문 입력', await ctrlS('s'));
+  check('한글 입력', await ctrlS('ㄴ'));
+  check('한글 조합 중', await ctrlS('Process', 229));
+
+  setTestCase('편집기 밖 포커스');
+  await page.evaluate(() => { document.activeElement?.blur(); });
+  check('포커스 없음', await ctrlS('s'));
+  await page.evaluate(() => { document.querySelector('#font-size').focus(); });
+  check('글자 크기 입력란', await ctrlS('s'));
+
+  // 줄 간격 직접 입력처럼 blur 때 값을 확정하는 입력란: 저장 파일에 입력값이 들어가야 한다.
+  setTestCase('blur 확정 입력란');
+  await page.evaluate(() => {
+    window.__inputHandler.focus();
+    window.showSaveFilePicker = async () => ({
+      name: 'saved.hwp',
+      createWritable: async () => ({
+        write: async (blob) => { window.__savedBytes = new Uint8Array(await blob.arrayBuffer()); },
+        close: async () => {},
+      }),
+    });
+  });
+  await page.evaluate(() => document.querySelector('#linespacing-select').dispatchEvent(new MouseEvent('dblclick', { bubbles: true })));
+  await page.waitForSelector('input.sb-ls-select');
+  await page.keyboard.type('237');
+  await ctrlS('s');
+  await settle();
+  const saved = await page.evaluate(() => {
+    const current = window.__wasm.exportHwp();
+    const bytes = window.__savedBytes;
+    return {
+      lineSpacing: document.querySelector('#linespacing-select').value,
+      inputOpen: !!document.querySelector('input.sb-ls-select'),
+      savedSameAsDocument: !!bytes && bytes.length === current.length && bytes.every((b, i) => b === current[i]),
+    };
+  });
+  assert(saved.lineSpacing === '237' && !saved.inputOpen, `줄 간격 입력값이 문서에 확정됨 (${JSON.stringify(saved)})`);
+  assert(saved.savedSameAsDocument, `저장 파일이 입력값을 반영한 문서와 같음 (${JSON.stringify(saved)})`);
+});
