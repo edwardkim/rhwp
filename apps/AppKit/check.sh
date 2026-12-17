@@ -11,7 +11,14 @@ root=$(cd -- "$(dirname -- "$0")/../.." && pwd -P)
 cd "$root"
 case $(uname -s) in
     Darwin) library="$lib_dir/librhwp_native_ffi.dylib" ;;
-    Linux)  library="$lib_dir/librhwp_native_ffi.so" ;;
+    Linux)
+        library="$lib_dir/librhwp_native_ffi.so"
+        if [[ ! -r ttfs/opensource/NotoSansKR-Regular.ttf ]]; then
+            echo 'Missing test font: ttfs/opensource/NotoSansKR-Regular.ttf' >&2
+            exit 2
+        fi
+        export FONTCONFIG_FILE="$root/apps/AppKit/Tests/fonts.conf"
+        ;;
     *) echo "Run the AppKit checks on macOS or Linux." >&2; exit 2 ;;
 esac
 if [[ ! -f $library ]]; then
@@ -22,8 +29,13 @@ fi
 export RHWP_QUICKLOOK_HWP="$root/samples/nested_tac_table_wrap.hwp"
 export RHWP_QUICKLOOK_HWPX="$root/samples/issue5599_oracle/3191107_leave_request_form.hwpx"
 link=(-Xlinker -L -Xlinker "$lib_dir" -Xlinker -rpath -Xlinker "$lib_dir")
-swift test --package-path bindings/swift "${link[@]}"
-swift test --package-path apps/AppKit "${link[@]}"
+(
+    if [[ $(uname -s) == Darwin ]]; then
+        export DYLD_LIBRARY_PATH="$lib_dir${DYLD_LIBRARY_PATH:+:$DYLD_LIBRARY_PATH}"
+    fi
+    swift test --package-path bindings/swift "${link[@]}"
+    swift test --package-path apps/AppKit "${link[@]}"
+)
 
 if [[ $(uname -s) == Darwin ]]; then
     mkdir -p output

@@ -161,7 +161,9 @@ PDF 생성·첫 쪽 래스터·입력 파일 보존을 검사할 수 있습니�
 apps/AppKit/check.sh "$lib_dir"
 ```
 
-Linux에서는 Swift가 설치된 환경에서 아래 명령으로 창 없이 같은 문서 처리 경로를 확인합니다.
+Linux에서는 Swift와 Fontconfig가 설치된 환경에서 창 없이 문서 처리 경로를 확인합니다.
+검사 스크립트는 [저장소의 공개 글꼴](../../ttfs/opensource/README.md)을 검사 프로세스에만
+공급합니다. 시스템에 한글 글꼴을 따로 설치할 필요가 없습니다.
 
 ```sh
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$PWD/target/pr-review}"
