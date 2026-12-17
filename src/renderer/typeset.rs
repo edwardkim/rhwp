@@ -5640,6 +5640,11 @@ impl TypesetEngine {
             prefix
         } else if !is_visible_para_float
             && signed_vertical_offset > 0
+            // [#10465] 저장 줄이 있는 문단의 글자처럼 취급 표는 세로 오프셋으로 자리를
+            // 옮기지 않는다(한/글은 오프셋 0 과 같은 자리). 아래 TAC 갈래가 표 줄 앞의
+            // 글만 내보낸다. 이 갈래를 타면 표 줄까지 표 앞 글로 내보내 표가 한 줄 아래로 간다.
+            && !(table.common.treat_as_char
+                && !crate::renderer::para_has_no_stored_line_segs(para))
             && !para.text.is_empty()
             && !whitespace_host_line_covers_table
             // 앞·뒤 저장 줄로 확정한 표 뒤 호스트는 pre-text가 아니다.
