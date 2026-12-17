@@ -1380,6 +1380,62 @@ impl DocumentCore {
         Ok(r#"{"ok":true}"#.to_string())
     }
 
+    /// 중첩 표까지 cellPath 로 가리킨 문단의 커서 위치에서 필드를 제거한다.
+    ///
+    /// 삽입 짝 `insert_click_here_field_at_by_path` 와 같은 주소를 받는다. 문단이나 필드를 찾지
+    /// 못하면 문서를 바꾸지 않고 에러를 반환한다.
+    pub fn remove_field_at_by_path(
+        &mut self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        path: &[(usize, usize, usize)],
+        char_offset: usize,
+    ) -> Result<String, HwpError> {
+        let (&(outer_ctrl, outer_cell, _), &(_, _, inner_para)) = path
+            .first()
+            .zip(path.last())
+            .ok_or_else(|| HwpError::InvalidField("cellPath가 비어 있음".into()))?;
+        let target = self.resolve_paragraph_by_path(section_idx, parent_para_idx, path)?;
+        find_field_ctrl_idx_in_para(target, char_offset)
+            .ok_or_else(|| HwpError::InvalidField("커서 위치에 누름틀 필드 없음".into()))?;
+
+        let para = self.get_cell_paragraph_mut_by_path(section_idx, parent_para_idx, path)?;
+        let removed = remove_field_in_para(para, char_offset)?;
+        Self::remap_active_field_control(
+            &mut self.active_field,
+            section_idx,
+            parent_para_idx,
+            path,
+            |index| match index.cmp(&removed) {
+                std::cmp::Ordering::Less => Some(index),
+                std::cmp::Ordering::Equal => None,
+                std::cmp::Ordering::Greater => Some(index - 1),
+            },
+        );
+        self.reflow_cell_paragraph_by_path(section_idx, parent_para_idx, path, inner_para);
+        self.recalculate_cell_paragraph_vpos_by_path(
+            section_idx,
+            parent_para_idx,
+            path,
+            inner_para,
+            None,
+        );
+        self.mark_cell_control_dirty(section_idx, parent_para_idx, outer_ctrl);
+        if let Some(section) = self.document.sections.get_mut(section_idx) {
+            section.raw_stream = None;
+        }
+        self.mark_section_dirty(section_idx);
+        self.paginate_if_needed();
+        self.invalidate_page_tree_cache();
+        self.event_log.push(DocumentEvent::CellTextChanged {
+            section: section_idx,
+            para: parent_para_idx,
+            ctrl: outer_ctrl,
+            cell: outer_cell,
+        });
+        Ok(r#"{"ok":true}"#.to_string())
+    }
+
     /// 커서가 진입한 활성 필드를 설정한다 (안내문 렌더링 스킵용).
     ///
     /// 본문 문단: `set_active_field(sec, para, char_offset)`
@@ -2222,6 +2278,64 @@ fn code_unit_pos(para: &Paragraph, char_idx: usize, control_idx: usize) -> usize
         .last()
         .map(|last| *last as usize + 1)
         .unwrap_or_else(|| (para.char_count as usize).saturating_sub(1))
+}
+
+/// 문단과 그 안의 표 칸·글상자에서 번호가 `field_id` 인 누름틀을 깊이에 상관없이 찾는다.
+pub(crate) fn find_click_here(para: &Paragraph, field_id: u32) -> Option<&Field> {
+    let own = para.controls.iter().find_map(|ctrl| match ctrl {
+        Control::Field(field) if is_click_here(field, field_id) => Some(field),
+        _ => None,
+    });
+    own.or_else(|| {
+        para.controls.iter().find_map(|ctrl| match ctrl {
+            Control::Table(table) => table
+                .cells
+                .iter()
+                .flat_map(|cell| &cell.paragraphs)
+                .find_map(|inner| find_click_here(inner, field_id)),
+            Control::Shape(shape) => shape
+                .drawing()?
+                .text_box
+                .as_ref()?
+                .paragraphs
+                .iter()
+                .find_map(|inner| find_click_here(inner, field_id)),
+            _ => None,
+        })
+    })
+}
+
+/// [`find_click_here`] 와 같은 순서로 찾아 누름틀을 가진 문단과 컨트롤 번호를 돌려준다.
+pub(crate) fn find_click_here_mut(
+    para: &mut Paragraph,
+    field_id: u32,
+) -> Option<(&mut Paragraph, usize)> {
+    let own = para
+        .controls
+        .iter()
+        .position(|ctrl| matches!(ctrl, Control::Field(field) if is_click_here(field, field_id)));
+    if let Some(control_idx) = own {
+        return Some((para, control_idx));
+    }
+    para.controls.iter_mut().find_map(|ctrl| match ctrl {
+        Control::Table(table) => table
+            .cells
+            .iter_mut()
+            .flat_map(|cell| &mut cell.paragraphs)
+            .find_map(|inner| find_click_here_mut(inner, field_id)),
+        Control::Shape(shape) => shape
+            .drawing_mut()?
+            .text_box
+            .as_mut()?
+            .paragraphs
+            .iter_mut()
+            .find_map(|inner| find_click_here_mut(inner, field_id)),
+        _ => None,
+    })
+}
+
+fn is_click_here(field: &Field, field_id: u32) -> bool {
+    field.field_id == field_id && field.field_type == FieldType::ClickHere
 }
 
 /// 문단 CTRL_DATA 레코드의 필드 이름 부분을 새 이름으로 다시 쓴다.

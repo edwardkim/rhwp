@@ -7967,6 +7967,34 @@ impl HwpDocument {
         }
     }
 
+    /// 커서 위치의 누름틀 필드를 제거한다 (중첩 표까지 cellPath 로 가리킨 문단).
+    ///
+    /// `pathJson` 은 `insertClickHereFieldByPath` 와 같다.
+    #[wasm_bindgen(js_name = removeFieldAtByPath)]
+    pub fn remove_field_at_by_path_api(
+        &mut self,
+        section_idx: u32,
+        parent_para_idx: u32,
+        path_json: &str,
+        char_offset: u32,
+    ) -> String {
+        let result = DocumentCore::parse_cell_path(path_json).and_then(|path| {
+            self.remove_field_at_by_path(
+                section_idx as usize,
+                parent_para_idx as usize,
+                &path,
+                char_offset as usize,
+            )
+        });
+        match result {
+            Ok(s) => s,
+            Err(e) => {
+                let escaped = e.to_string().replace('\\', "\\\\").replace('"', "\\\"");
+                format!("{{\"ok\":false,\"error\":\"{}\"}}", escaped)
+            }
+        }
+    }
+
     /// 활성 필드를 설정한다 (본문 문단 — 안내문 숨김용).
     #[wasm_bindgen(js_name = setActiveField)]
     pub fn set_active_field_api(
@@ -8083,41 +8111,16 @@ impl HwpDocument {
     /// 반환: JSON `{"ok":true,"guide":"안내문","memo":"메모","name":"이름","editable":true}`
     #[wasm_bindgen(js_name = getClickHereProps)]
     pub fn get_click_here_props(&self, field_id: u32) -> String {
-        use crate::model::control::{Control, FieldType};
-        // 문서 전체에서 fieldId로 필드 찾기
-        for sec in &self.document.sections {
-            for para in &sec.paragraphs {
-                for ctrl in &para.controls {
-                    if let Control::Field(f) = ctrl {
-                        if f.field_id == field_id && f.field_type == FieldType::ClickHere {
-                            return self.format_click_here_props(f);
-                        }
-                    }
-                }
-                // 표/글상자 내부도 탐색
-                for ctrl in &para.controls {
-                    let paras: Vec<&crate::model::paragraph::Paragraph> = match ctrl {
-                        Control::Table(t) => t.cells.iter().flat_map(|c| &c.paragraphs).collect(),
-                        Control::Shape(s) => s
-                            .drawing()
-                            .and_then(|d| d.text_box.as_ref())
-                            .map(|tb| tb.paragraphs.iter().collect())
-                            .unwrap_or_default(),
-                        _ => Vec::new(),
-                    };
-                    for p in paras {
-                        for c in &p.controls {
-                            if let Control::Field(f) = c {
-                                if f.field_id == field_id && f.field_type == FieldType::ClickHere {
-                                    return self.format_click_here_props(f);
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        r#"{"ok":false}"#.to_string()
+        use crate::document_core::queries::field_query::find_click_here;
+        self.document
+            .sections
+            .iter()
+            .flat_map(|section| &section.paragraphs)
+            .find_map(|para| find_click_here(para, field_id))
+            .map_or_else(
+                || r#"{"ok":false}"#.to_string(),
+                |field| self.format_click_here_props(field),
+            )
     }
 
     /// ClickHere 필드 속성을 JSON으로 포맷한다.
@@ -8153,92 +8156,34 @@ impl HwpDocument {
         name: &str,
         editable: bool,
     ) -> String {
-        use crate::model::control::{Control, Field, FieldType};
+        use crate::document_core::queries::field_query::{
+            find_click_here_mut, write_ctrl_data_name,
+        };
+        use crate::model::control::{Control, Field};
 
-        let new_props_bit = if editable { 1u32 } else { 0u32 };
-
-        // 필드를 찾아 수정하고, ctrl_data_records 바이너리도 갱신
-        fn update_field_in_para(
-            para: &mut crate::model::paragraph::Paragraph,
-            field_id: u32,
-            guide: &str,
-            memo: &str,
-            new_props_bit: u32,
-            new_name: &str,
-        ) -> bool {
-            for (ci, ctrl) in para.controls.iter_mut().enumerate() {
-                if let Control::Field(f) = ctrl {
-                    if f.field_id == field_id && f.field_type == FieldType::ClickHere {
-                        // guide/memo가 원본과 동일하면 command 문자열을 보존한다.
-                        // 원본 command에는 trailing space 등이 포함될 수 있으므로
-                        // 불필요한 재구축을 피해야 한컴 호환성이 유지된다.
-                        let orig_guide = f.guide_text().unwrap_or("").to_string();
-                        let orig_memo = f.memo_text().unwrap_or("").to_string();
-                        if guide != orig_guide || memo != orig_memo {
-                            // guide 또는 memo가 변경되었으므로 command 재구축
-                            let new_command = Field::build_clickhere_command(guide, memo);
-                            f.command = new_command;
-                        }
-                        // command가 변경되지 않았으면 원본 보존
-
-                        f.properties = (f.properties & !1) | new_props_bit;
-                        f.ctrl_data_name = if new_name.is_empty() {
-                            None
-                        } else {
-                            Some(new_name.to_string())
-                        };
-                        // ctrl_data_records 바이너리 갱신
-                        crate::document_core::queries::field_query::write_ctrl_data_name(
-                            &mut para.ctrl_data_records,
-                            ci,
-                            new_name,
-                        );
-                        return true;
-                    }
+        for section in &mut self.document.sections {
+            let Some((para, control_idx)) = section
+                .paragraphs
+                .iter_mut()
+                .find_map(|para| find_click_here_mut(para, field_id))
+            else {
+                continue;
+            };
+            if let Some(Control::Field(field)) = para.controls.get_mut(control_idx) {
+                // guide/memo가 원본과 같으면 command 문자열을 보존한다. 원본 command에는
+                // trailing space 등이 있을 수 있어 다시 만들지 않아야 한컴 호환성이 유지된다.
+                if guide != field.guide_text().unwrap_or("")
+                    || memo != field.memo_text().unwrap_or("")
+                {
+                    field.command = Field::build_clickhere_command(guide, memo);
                 }
+                field.properties = (field.properties & !1) | u32::from(editable);
+                field.ctrl_data_name = (!name.is_empty()).then(|| name.to_string());
             }
-            false
-        }
-
-        for sec in &mut self.document.sections {
-            sec.raw_stream = None;
-            for para in &mut sec.paragraphs {
-                if update_field_in_para(para, field_id, guide, memo, new_props_bit, name) {
-                    self.invalidate_page_tree_cache();
-                    return r#"{"ok":true}"#.to_string();
-                }
-                // 표/글상자 내부
-                for ctrl in &mut para.controls {
-                    let found = match ctrl {
-                        Control::Table(t) => t.cells.iter_mut().any(|c| {
-                            c.paragraphs.iter_mut().any(|p| {
-                                update_field_in_para(p, field_id, guide, memo, new_props_bit, name)
-                            })
-                        }),
-                        Control::Shape(s) => {
-                            if let Some(tb) = s.drawing_mut().and_then(|d| d.text_box.as_mut()) {
-                                tb.paragraphs.iter_mut().any(|p| {
-                                    update_field_in_para(
-                                        p,
-                                        field_id,
-                                        guide,
-                                        memo,
-                                        new_props_bit,
-                                        name,
-                                    )
-                                })
-                            } else {
-                                false
-                            }
-                        }
-                        _ => false,
-                    };
-                    if found {
-                        self.invalidate_page_tree_cache();
-                        return r#"{"ok":true}"#.to_string();
-                    }
-                }
-            }
+            write_ctrl_data_name(&mut para.ctrl_data_records, control_idx, name);
+            section.raw_stream = None;
+            self.invalidate_page_tree_cache();
+            return r#"{"ok":true}"#.to_string();
         }
         r#"{"ok":false}"#.to_string()
     }
