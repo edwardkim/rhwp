@@ -410,6 +410,12 @@ fn normalize_flow_with_storage<S: crate::storage::Storage>(
                 )? {
                     row_frames = closed;
                 }
+                if styles.hangul2024_layout && styles.stored_rows_before_hancom_2024 {
+                    changed |= crate::storage::optional(
+                        crate::renderer::float_placement::mark_stored_row_owners(table, storage),
+                        failure,
+                    )?;
+                }
                 for cell in &mut table.cells {
                     if cell.text_direction != 0 || cell.line_wrap != 0 {
                         continue;

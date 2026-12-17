@@ -18,6 +18,7 @@ mod stored_nested_host;
 mod stored_opening_row_frame;
 mod stored_row_grid;
 mod stored_rowspan_frame;
+pub(crate) use stored_rowspan_frame::mark_stored_row_owners;
 mod stored_table_source;
 pub(crate) use column_ole::column_ole_placement;
 pub(crate) use stored_float_rows::{owns_embedded_float_bands, stored_float_row_span_hu};
