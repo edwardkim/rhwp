@@ -2309,8 +2309,10 @@ fn try_resolve_single_border_style<S: storage::Storage>(
     dpi: f64,
     storage: &S,
 ) -> Result<ResolvedBorderStyle, S::Error> {
+    // HWP 5 표 28의 단색(0x01)과 그림(0x02)은 독립 비트다. 둘 다 있으면
+    // 그림 아래에 칠할 색 또는 무늬가 solid에 남아 있다.
     let fill_color = match bf.fill.fill_type {
-        FillType::Solid => bf.fill.solid.as_ref().and_then(|s| {
+        FillType::Solid | FillType::Image => bf.fill.solid.as_ref().and_then(|s| {
             // 무늬(0~5)가 있으면 패턴 채우기 → 단색 fill 아님 (background_color는 패턴 배경)
             // ColorRef 상위 바이트가 0이 아니면 "채우기 없음" (투명)
             // 0xFFFFFFFF = CLR_INVALID/CLR_DEFAULT (Windows COLORREF)
@@ -2324,7 +2326,7 @@ fn try_resolve_single_border_style<S: storage::Storage>(
     };
 
     let pattern = match bf.fill.fill_type {
-        FillType::Solid => bf.fill.solid.as_ref().and_then(|s| {
+        FillType::Solid | FillType::Image => bf.fill.solid.as_ref().and_then(|s| {
             s.hatch().map(|hatch| PatternFillInfo {
                 pattern_type: hatch.pattern_type(),
                 tile_size: hwpunit_to_px(576, dpi),
