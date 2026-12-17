@@ -39,6 +39,8 @@ use crate::model::paragraph::{
 struct ParaTextParts {
     text: String,
     literal_figure_spaces: Vec<usize>,
+    /// 짝 없는 서로게이트의 문자 인덱스와 원래 코드 단위(#10343).
+    unpaired_surrogates: Vec<(usize, u16)>,
     char_offsets: Vec<u32>,
     field_ranges: Vec<FieldRange>,
     tab_extended: Vec<[u16; 7]>,
@@ -469,6 +471,7 @@ pub fn parse_paragraph(records: &[Record]) -> Result<Paragraph, BodyTextError> {
                 let parts = parse_para_text(&record.data);
                 para.text = parts.text;
                 para.literal_figure_spaces = parts.literal_figure_spaces;
+                para.unpaired_surrogates = parts.unpaired_surrogates;
                 if para.text.chars().filter(|&ch| ch == '\u{2007}').count()
                     > para.literal_figure_spaces.len()
                 {
@@ -660,6 +663,7 @@ fn parse_para_text(data: &[u8]) -> ParaTextParts {
     let n_units = data.len() / 2;
     let mut text = String::with_capacity(data.len());
     let mut literal_figure_spaces = Vec::new();
+    let mut unpaired_surrogates = Vec::new();
     let mut char_offsets: Vec<u32> = Vec::with_capacity(n_units);
     let mut field_ranges: Vec<FieldRange> = Vec::new();
     let mut tab_extended: Vec<[u16; 7]> = Vec::new();
@@ -897,12 +901,17 @@ fn parse_para_text(data: &[u8]) -> ParaTextParts {
             //
             // 상위/하위 어느 쪽이 남았는지는 구분하지 않는다 — 정본이 둘을 같은 글자로
             // 적는다.
-            let scalar = char::from_u32(ch as u32).or(Some(UNPAIRED_SURROGATE_CHAR));
-            if let Some(c) = scalar {
-                char_offsets.push(code_unit_pos);
-                text.push(c);
-                char_count += 1;
-            }
+            //
+            // 글자는 같아도 전진은 다르다. 한/글 2020·2024 Print 는 하위 반쪽을 `□` 로
+            // 그리고 전진하지 않으며, 상위 반쪽은 전각만큼 전진한다(#10343). 원래 코드
+            // 단위를 글자 위치와 함께 남긴다.
+            let scalar = char::from_u32(ch as u32).unwrap_or_else(|| {
+                unpaired_surrogates.push((char_count, ch));
+                UNPAIRED_SURROGATE_CHAR
+            });
+            char_offsets.push(code_unit_pos);
+            text.push(scalar);
+            char_count += 1;
             pos += 2;
         }
     }
@@ -910,6 +919,7 @@ fn parse_para_text(data: &[u8]) -> ParaTextParts {
     ParaTextParts {
         text,
         literal_figure_spaces,
+        unpaired_surrogates,
         char_offsets,
         field_ranges,
         tab_extended,

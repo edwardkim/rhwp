@@ -228,3 +228,4 @@ issue10204/special_education_statistics_guide_2026.hwpx	15
 # #10235 새 표본(30쪽, 한/글 2024 Print 기준): 28쪽 첫 표 칸 줄 사이 14.93px 가 글자 상자 높이 21.33px 보다 좁아 생긴 6.4px 겹침 5건.
 # base affde1d04f(그때 29쪽)와 후보의 경로·건수가 같고 28쪽 raw Native 99.94·fresh WASM 99.94 로 한컴 Print 와 일치한다.
 issue10235/lips_small_business_loan_notice.hwp	5
+docs1095/10607.hwp	3

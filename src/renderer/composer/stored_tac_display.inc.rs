@@ -714,6 +714,7 @@ fn inject_footnote_markers(lines: &mut [ComposedLine], positions: &[(usize, u16)
                     space_metric: crate::renderer::composer::SpaceMetric::Stored,
                     regenerated_font_metrics: line.runs[ri].regenerated_font_metrics,
                     literal_figure_space: line.runs[ri].literal_figure_space,
+                    unpaired_low_surrogate: line.runs[ri].unpaired_low_surrogate,
                     literal_soft_hyphen: line.runs[ri].literal_soft_hyphen,
                 };
 
@@ -735,6 +736,7 @@ fn inject_footnote_markers(lines: &mut [ComposedLine], positions: &[(usize, u16)
                                 space_metric: run.space_metric,
                                 regenerated_font_metrics: run.regenerated_font_metrics,
                                 literal_figure_space: run.literal_figure_space,
+                                unpaired_low_surrogate: run.unpaired_low_surrogate,
                                 literal_soft_hyphen: run.literal_soft_hyphen,
                             });
                         }
@@ -753,6 +755,7 @@ fn inject_footnote_markers(lines: &mut [ComposedLine], positions: &[(usize, u16)
                                 space_metric: run.space_metric,
                                 regenerated_font_metrics: run.regenerated_font_metrics,
                                 literal_figure_space: run.literal_figure_space,
+                                unpaired_low_surrogate: run.unpaired_low_surrogate,
                                 literal_soft_hyphen: run.literal_soft_hyphen,
                             });
                         }

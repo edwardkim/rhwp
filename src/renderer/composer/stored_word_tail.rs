@@ -65,7 +65,6 @@ pub(crate) fn project_current_marker_geometry_rows_with_storage<S: crate::storag
             || !crate::renderer::cell_paragraph_has_only_text_metadata(para)
             || para.text.chars().any(char::is_control)
             || para.stored_text_partition_is_dirty()
-            || super::stored_row_fragments::crosses_physical_frame(para)
             || para
                 .line_segs
                 .iter()
@@ -77,6 +76,14 @@ pub(crate) fn project_current_marker_geometry_rows_with_storage<S: crate::storag
         let minimum_height = (marker.line_font_size_px * 7200.0 / dpi).round() as i32;
         let first = para.line_segs.first()?;
         let marker_changes_height = first.line_height < minimum_height;
+        // 이전 인쇄 세대에서 글머리 기호의 전진이 바뀌면 내어쓰기 영역도 바뀐다.
+        // 첫 줄 경계가 같아도 뒤 줄은 다시 채운다. 쪽·단을 건널 때에는 같은 수와
+        // 높이의 저장 줄에 새 문자 경계만 옮겨 원래 프레임을 보존한다.
+        let changed_advance = styles.stored_rows_before_hancom_2024 && marker.advance_changed;
+        let spans_frames = super::stored_row_fragments::crosses_physical_frame(para);
+        if spans_frames && (marker_changes_height || !changed_advance) {
+            return None;
+        }
         // 문서가 글머리표 칸을 지정했고 그 높이도 이미 포함했다면
         // 원래 가로 상자에서 저장한 줄 경계를 같은 칸으로 다시 계산할 이유가 없다.
         if !marker_changes_height && (marker.uses_fixed_bullet_cell || para.line_segs.len() < 2) {
@@ -105,7 +112,8 @@ pub(crate) fn project_current_marker_geometry_rows_with_storage<S: crate::storag
             .is_some_and(|(fresh, stored)| fresh.text_start == stored.text_start);
         if !marker_changes_height {
             if !changed_partition
-                || marker_row_reproduced
+                || (marker_row_reproduced && !changed_advance)
+                || (spans_frames && !same_line_count)
                 || rows.iter().zip(&para.line_segs).any(|(fresh, stored)| {
                     fresh.line_height != stored.line_height
                         || fresh.line_spacing != stored.line_spacing

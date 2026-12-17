@@ -6551,12 +6551,13 @@ impl TypesetEngine {
                         self.dpi,
                     );
                 let host_line_top = para_top + hwpunit_to_px(host_line_top_hu, self.dpi);
+                let line_advance = hwpunit_to_px(host_advance_hu, self.dpi);
                 st.record_paragraph_float_placement(
                     (para_idx, ctrl_idx),
                     crate::renderer::float_placement::ParagraphFloatPlacement {
-                        flow: crate::renderer::float_placement::ParagraphFloatFlow::Exclusion,
+                        flow: crate::renderer::float_placement::ParagraphFloatFlow::StoredBelowSquare { line_advance },
                         anchor_y: para_top,
-                        stored_host_origin: None,
+                        stored_host_origin: Some(host_line_top),
                         stored_successor_line_origin: None,
                         table_left: None,
                         table_top,
@@ -6564,7 +6565,7 @@ impl TypesetEngine {
                     },
                 );
                 st.align_flow_to(host_line_top);
-                st.advance_flow_by(hwpunit_to_px(host_advance_hu, self.dpi));
+                st.advance_flow_by(line_advance);
             } else if hangul_flowed_beside_table {
                 let band_top = st.current_height + pre_height;
                 st.align_flow_to(band_top + stored_host_line_px.unwrap_or(0.0));

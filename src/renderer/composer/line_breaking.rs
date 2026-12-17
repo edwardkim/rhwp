@@ -4,7 +4,7 @@
 //! 한글 어절/글자, 영어 단어/하이픈, CJK 개별 분할을 지원한다.
 
 use super::picture_anchor_projection::{self, FramePurpose};
-use super::supplemental_clusters::ParagraphMetricScope;
+use super::supplemental_clusters::{ParagraphMetricScope, SourceScalars};
 use super::{char_lang_slot, find_active_char_shape, is_lang_neutral, ComposedParagraph};
 use crate::model::control::{Control, CTRL_CHAR_CODE_UNITS};
 use crate::model::paragraph::{CharShapeRef, ColumnBreakType, LineSeg, Paragraph, SpaceMetric};
@@ -455,7 +455,7 @@ pub(crate) fn tokenize_paragraph(
         SpaceMetric::Stored,
         &[],
         false,
-        &[],
+        SourceScalars::default(),
     )
 }
 
@@ -545,7 +545,7 @@ pub(crate) fn text_word_ranges_with_storage<S: crate::storage::Storage>(
             SpaceMetric::Stored,
             &[],
             para.control_mask & (1 << 0x18) != 0,
-            &para.literal_figure_spaces,
+            SourceScalars::of(para),
             storage,
         )?
         .into_iter()
@@ -568,7 +568,7 @@ fn tokenize_paragraph_with_regenerated_space_metric(
     space_metric: SpaceMetric,
     inline_controls: &[FlowInlineControl],
     soft_hyphen_control: bool,
-    literal_figure_spaces: &[usize],
+    source_scalars: SourceScalars<'_>,
 ) -> Vec<BreakToken> {
     match try_tokenize_paragraph_with_regenerated_space_metric(
         text_chars,
@@ -580,7 +580,7 @@ fn tokenize_paragraph_with_regenerated_space_metric(
         space_metric,
         inline_controls,
         soft_hyphen_control,
-        literal_figure_spaces,
+        source_scalars,
         &crate::renderer::style_resolver::storage::Unbounded,
     ) {
         Ok(tokens) => tokens,
@@ -600,7 +600,7 @@ fn try_tokenize_paragraph_with_regenerated_space_metric<
     space_metric: SpaceMetric,
     inline_controls: &[FlowInlineControl],
     soft_hyphen_control: bool,
-    literal_figure_spaces: &[usize],
+    source_scalars: SourceScalars<'_>,
     storage: &S,
 ) -> Result<Vec<BreakToken>, S::Error> {
     let text_len = text_chars.len();
@@ -612,7 +612,7 @@ fn try_tokenize_paragraph_with_regenerated_space_metric<
     let mut i = 0;
     let metric_scope = ParagraphMetricScope::try_new(text_chars, styles, storage)?
         .with_space_metric(space_metric)
-        .with_literal_figure_spaces(literal_figure_spaces);
+        .with_source_scalars(source_scalars);
     let mut current_lang: usize = 0;
     // 같은 숫자열의 끝은 한 번만 찾는다. 긴 숫자열을 글자마다 재탐색하지 않는다.
     let mut numeric_closer_end = 0;
@@ -1282,7 +1282,7 @@ fn prepare_paragraph_projection(
     let mut base_positions = Vec::with_capacity(text_chars.len().saturating_add(1));
     let metric_scope = ParagraphMetricScope::new(text_chars, styles)
         .with_space_metric(space_metric)
-        .with_literal_figure_spaces(&para.literal_figure_spaces);
+        .with_source_scalars(SourceScalars::of(para));
     let mut kerning_scalar_styles = Vec::with_capacity(text_chars.len());
     let mut shaping_scalar_styles = Vec::with_capacity(text_chars.len());
     let mut hard_boundaries = vec![false; text_chars.len().saturating_add(1)];
@@ -1847,7 +1847,7 @@ fn resolved_letter_spacing_px(
     shapes: &[CharShapeRef],
     styles: &ResolvedStyleSet,
     space: SpaceMetric,
-    literal_figure_spaces: &[usize],
+    source_scalars: SourceScalars<'_>,
 ) -> Vec<f64> {
     match try_resolved_letter_spacing_px(
         chars,
@@ -1855,7 +1855,7 @@ fn resolved_letter_spacing_px(
         shapes,
         styles,
         space,
-        literal_figure_spaces,
+        source_scalars,
         &Unbounded,
     ) {
         Ok(values) => values,
@@ -1869,13 +1869,13 @@ fn try_resolved_letter_spacing_px<S: Storage>(
     char_shapes: &[CharShapeRef],
     styles: &ResolvedStyleSet,
     space_metric: SpaceMetric,
-    literal_figure_spaces: &[usize],
+    source_scalars: SourceScalars<'_>,
     storage: &S,
 ) -> Result<Vec<f64>, S::Error> {
     let mut lang = 0usize;
     let metric_scope = ParagraphMetricScope::try_new(text_chars, styles, storage)?
         .with_space_metric(space_metric)
-        .with_literal_figure_spaces(literal_figure_spaces);
+        .with_source_scalars(source_scalars);
     let mut values = storage.vec(text_chars.len())?;
     for (idx, ch) in text_chars.iter().enumerate() {
         let utf16_pos = char_offsets.get(idx).copied().unwrap_or(idx as u32);
@@ -1922,7 +1922,7 @@ fn try_resolved_paragraph_letter_spacing<S: Storage>(
         &para.char_shapes,
         styles,
         space_metric,
-        &para.literal_figure_spaces,
+        SourceScalars::of(para),
         storage,
     )?;
     for (position, value) in &para.layout_field_values {
@@ -4630,7 +4630,7 @@ fn inline_control_requires_own_line(
     };
     let scope = ParagraphMetricScope::new(text_chars, styles)
         .with_space_metric(space_metric)
-        .with_literal_figure_spaces(&para.literal_figure_spaces);
+        .with_source_scalars(SourceScalars::of(para));
     let width_of = |range: Range<usize>| {
         let text: String = text_chars[range.clone()].iter().collect();
         to_hwp(measure_token_width(
@@ -5484,7 +5484,7 @@ fn try_layout_paragraph_in_frame_impl<S: Storage>(
         space_metric,
         &inline_controls,
         para.control_mask & (1 << 0x18) != 0,
-        &para.literal_figure_spaces,
+        SourceScalars::of(para),
         storage,
     )?;
     apply_resolved_field_tokens_with_storage(para, styles, &inline_controls, &mut tokens, storage)?;
@@ -5530,7 +5530,7 @@ fn try_layout_paragraph_in_frame_impl<S: Storage>(
             SpaceMetric::Stored,
             &inline_controls,
             para.control_mask & (1 << 0x18) != 0,
-            &para.literal_figure_spaces,
+            SourceScalars::of(para),
             storage,
         )?;
         apply_resolved_field_tokens_with_storage(
@@ -7490,7 +7490,7 @@ fn try_reflow_line_segs_impl<S: Storage>(
         reflow_space_metric,
         &inline_controls,
         para.control_mask & (1 << 0x18) != 0,
-        &para.literal_figure_spaces,
+        SourceScalars::of(para),
         storage,
     )?;
     apply_resolved_field_tokens_with_storage(para, styles, &inline_controls, &mut tokens, storage)?;
@@ -8683,7 +8683,7 @@ mod frame_reflow_tests {
             SpaceMetric::Stored,
             &[],
             para.control_mask & (1 << 0x18) != 0,
-            &para.literal_figure_spaces,
+            SourceScalars::of(para),
         );
         let line_breaks = fill_lines_before_cursor(
             &tokens,

@@ -5679,6 +5679,11 @@ pub enum ParagraphFloatFlow {
     /// The host advances independently; leaving the strip closes the accepted
     /// outer box. An exclusion without that strip retains its prior flow owner.
     StoredSquareWrap,
+    /// 저장된 호스트 줄이 어울림 표의 바깥 상자 아래에서 시작한다.
+    /// occupied_bottom은 글줄의 시작이고 줄간격을 포함한 전진은 한 번만 소비한다.
+    StoredBelowSquare {
+        line_advance: f64,
+    },
     /// A control-only anchor consumes the formatted object box, including its
     /// after-space. It has no separate host text line to emit on a budget miss.
     EmptyHost,
@@ -7049,7 +7054,7 @@ fn stored_parallel_picture_row(para: &Paragraph, dpi: f64) -> Option<(f64, Vec<i
 }
 
 /// 그림과 아래 캡션의 실측 끝이 뒤 저장 줄을 닫으면 그 줄의 앞 간격은
-/// 이미 개체 프레임에 포함된다. 빈 호스트의 실제 원점도 같아야 한다.
+/// 이미 개체 프레임에 포함된다. 빈 호스트는 흐름 원점도 일치해야 한다.
 #[allow(clippy::too_many_arguments)]
 fn stored_captioned_picture_successor_placement(
     para: &Paragraph,
@@ -7067,12 +7072,16 @@ fn stored_captioned_picture_successor_placement(
         return None;
     };
     // 같은 저장 시각 줄의 좌우 조각도 하나의 그림 호스트 원점을 공유한다.
-    let host = super::layout::stored_single_visual_line(para)?;
+    let has_text = para_has_non_whitespace_text(para);
+    let host = if has_text {
+        para.line_segs.first()?
+    } else {
+        super::layout::stored_single_visual_line(para)?
+    };
     let next = successor.line_segs.first()?;
     let caption = picture.caption.as_ref()?;
     let common = &picture.common;
-    if para_has_non_whitespace_text(para)
-        || para.stored_text_partition_is_dirty()
+    if para.stored_text_partition_is_dirty()
         || successor.stored_text_partition_is_dirty()
         || !successor.controls.is_empty()
         || successor.column_type != ColumnBreakType::None
@@ -7090,7 +7099,7 @@ fn stored_captioned_picture_successor_placement(
         || common.text_wrap != TextWrap::TopAndBottom
         || common.vert_rel_to != VertRelTo::Para
         || common.vert_align != VertAlign::Top
-        || common.margin.top != 0
+        || (!has_text && common.margin.top != 0)
         || !matches!(
             caption.direction,
             CaptionDirection::Top | CaptionDirection::Bottom
@@ -7124,24 +7133,53 @@ fn stored_captioned_picture_successor_placement(
         return None;
     }
     let host_y = hwpunit_to_px(host.vertical_pos.checked_sub(frame_vpos)?, dpi);
-    let anchor_y = host_y - spacing_before;
+    let origin = host_y - spacing_before;
+    // #8483: 글이 있으면 그림은 제어 문자를 소유한 줄에서 시작한다.
+    // 마지막 줄을 밀어낸 그림과 쪽을 넘는 저장 줄은 이 프레임에 속하지 않는다.
+    let anchor_y = if has_text {
+        let owner = super::layout::control_line_seg_index(para, 0)?;
+        let line = para.line_segs.get(owner)?;
+        if para.line_segs.windows(2).any(|pair| {
+            pair[1].vertical_pos < pair[0].vertical_pos || pair[1].text_start < pair[0].text_start
+        }) {
+            return None;
+        }
+        let end = para.line_segs.last()?;
+        let anchor = line.vertical_pos.checked_sub(host.vertical_pos)?;
+        if line
+            .vertical_pos
+            .checked_add(signed_hwpunit(common.vertical_offset))?
+            < end.vertical_pos.checked_add(end.line_height)?
+        {
+            return None;
+        }
+        origin + hwpunit_to_px(anchor, dpi)
+    } else {
+        origin
+    };
     let top = anchor_y + hwpunit_to_px(signed_hwpunit(common.vertical_offset), dpi);
     let (_, height) = picture_flow_frame_size_hu(picture);
     let caption_height = super::composer::caption_height_px(&picture.caption, dpi);
     let bottom = top
         + hwpunit_to_px(height, dpi)
         + hwpunit_to_px(
-            i32::from(common.margin.bottom) + i32::from(caption.spacing),
+            i32::from(common.margin.top)
+                + i32::from(common.margin.bottom)
+                + i32::from(caption.spacing),
             dpi,
         )
         + caption_height;
     let next_y = hwpunit_to_px(next.vertical_pos.checked_sub(frame_vpos)?, dpi);
     let unit = dpi / 7200.0;
-    if anchor_y < 0.0
+    // 글이 있는 호스트는 저장 줄과 그림 끝이 다음 줄까지의 공간을 증명한다.
+    // 앞 흐름이 그 원점을 지나면 저장 좌표로 돌아가 앞 본문을 덮을 수 없다.
+    // 빈 호스트의 첫 줄은 그림 아래로 밀린 위치일 수 있어 원점 일치도 필요하다.
+    if origin < 0.0
         || height <= 0
         || caption_height <= 0.0
         || !caption_height.is_finite()
-        || (actual_host_flow_y - anchor_y).abs() > unit
+        || actual_host_flow_y > origin + unit
+        || (!has_text && (actual_host_flow_y - origin).abs() > unit)
         || (bottom - next_y).abs() > unit
     {
         return None;
@@ -8504,6 +8542,9 @@ impl ParagraphFloatPlacement {
     pub fn paragraph_end(self, text_flow_end: f64, spacing_after: f64) -> f64 {
         match self.flow {
             ParagraphFloatFlow::Exclusion | ParagraphFloatFlow::StoredSquareWrap => text_flow_end,
+            ParagraphFloatFlow::StoredBelowSquare { line_advance } => {
+                self.occupied_bottom + line_advance
+            }
             ParagraphFloatFlow::EmptyHost => self.occupied_bottom,
             ParagraphFloatFlow::ComputedEmptyHost { line_advance, .. } => {
                 self.anchor_y + line_advance
@@ -11767,6 +11808,44 @@ pub(crate) fn page_band_pushed_empty_host_line(
     (hwpunit_to_px(seg.vertical_pos, dpi) <= band_bottom + 0.5
         && (successor.vertical_pos - expected).abs() <= 2)
         .then_some((band_bottom, advance))
+}
+
+/// 쪽·용지 기준 자리차지(비-TAC) 표의 빈 host 줄이 띠 **위**에 남았는가 — 저장 줄 상자가 띠
+/// 위끝 앞에서 끝나고 다음 문단의 저장 첫 줄이 띠 아래끝에 있다. 표가 밀어낸 줄이 아니므로
+/// 띠 아래에서 그 줄을 다시 세지 않는다([`page_band_pushed_empty_host_line`] 의 반대 경우).
+///
+/// 36321423(#10247)을 한/글 2020 으로 다시 저장한 파일: host 줄 21318 + 1200 = 22518 < 띠 위끝 22837,
+/// 다음 문단 33546 = 22837 + 140 + 9717 + 852. Print 도 다음 글을 띠 아래끝에 그린다.
+pub(crate) fn page_band_leaves_empty_host_line_above(
+    para: &Paragraph,
+    next: Option<&Paragraph>,
+    table: &Table,
+    body_y: f64,
+    body_height: f64,
+    page_height: f64,
+    dpi: f64,
+) -> bool {
+    let stored = |seg: &&crate::model::paragraph::LineSeg| {
+        seg.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+    };
+    let [seg] = para.line_segs.as_slice() else {
+        return false;
+    };
+    let (Some(seg), Some(successor), Some(band_bottom)) = (
+        Some(seg).filter(stored),
+        next.and_then(|next| next.line_segs.first()).filter(stored),
+        absolute_topbottom_table_band_bottom_px(table, body_y, body_height, page_height, dpi),
+    ) else {
+        return false;
+    };
+    let band_bottom = crate::renderer::px_to_hwpunit(band_bottom - body_y, dpi);
+    let band_top = band_bottom
+        - table.common.height.min(i32::MAX as u32) as i32
+        - i32::from(table.outer_margin_top)
+        - i32::from(table.outer_margin_bottom);
+    !para_has_non_whitespace_text(para)
+        && seg.vertical_pos.saturating_add(seg.line_height.max(0)) <= band_top
+        && (successor.vertical_pos - band_bottom).abs() <= 2
 }
 
 /// [#8859] 뒤 문단의 저장 첫 줄이 빈 host 의 저장 줄 끝(`vpos + 줄 높이 + 줄간격`)에서

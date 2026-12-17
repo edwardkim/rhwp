@@ -4542,6 +4542,12 @@ export class WasmBridge {
   /** 커서 위치의 누름틀 필드와 내용을 제거한다. */
   removeFieldAt(pos: DocumentPosition): { ok: boolean } {
     if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
+    // 중첩 표 (depth > 1): path 기반 API 사용
+    if ((pos.cellPath?.length ?? 0) > 1 && pos.parentParaIndex !== undefined) {
+      return JSON.parse((this.doc as any).removeFieldAtByPath(
+        pos.sectionIndex, pos.parentParaIndex, JSON.stringify(pos.cellPath), pos.charOffset,
+      ));
+    }
     if (pos.parentParaIndex !== undefined && pos.controlIndex !== undefined) {
       return JSON.parse((this.doc as any).removeFieldAtInCell(
         pos.sectionIndex, pos.parentParaIndex, pos.controlIndex,

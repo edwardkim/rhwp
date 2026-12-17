@@ -1675,6 +1675,81 @@ pub(crate) fn stored_pushed_anchor_line_offset_hu(
     i32::try_from(previous_end - i64::from(para.line_segs[0].vertical_pos)).ok()
 }
 
+/// 그림 위·아래 캡션은 그림과 함께 세로 공간을 차지한다. 좌우 캡션은 제외한다.
+fn picture_vertical_caption_hu(picture: &crate::model::image::Picture, dpi: f64) -> i64 {
+    use crate::model::shape::CaptionDirection;
+    let Some(caption) = picture.caption.as_ref() else {
+        return 0;
+    };
+    if caption.spacing < 0
+        || !matches!(
+            caption.direction,
+            CaptionDirection::Top | CaptionDirection::Bottom
+        )
+    {
+        return 0;
+    }
+    let height = crate::renderer::composer::caption_height_px(&picture.caption, dpi);
+    (height * 7200.0 / dpi).round() as i64 + i64::from(caption.spacing)
+}
+
+/// [#10447] 문단 **첫 줄**에 앵커된 자리차지 개체가 그 첫 줄을 자기 아래로 민 저장
+/// 사다리에서 문단 원점(쪽 좌표 HWPUNIT, 첫 줄 vpos 와 같은 축).
+///
+/// #8435 와 같은 한/글 규칙을 첫 줄에 적용한다 — 문단 기준 세로 오프셋은 문단 원점에서
+/// 재고, 앵커 줄은 개체 상자(오프셋 + 바깥 여백 + 높이) 아래로 간다. 그래서 첫 줄 vpos 는
+/// `원점 + 상자` 다. 2006 동해명칭 보고서 문단 561: 첫 줄 22110 = 원점 0 + 오프셋 4 +
+/// 그림 22106(새 쪽 맨 위), 문단 474: 65896 = 원점 33097(앞 문단 끝) + 603 + 32196.
+///
+/// 같은 줄에 앵커된 자리차지 개체가 여럿이면 가장 큰 상자가 줄을 민다. 원점이 저장
+/// 사다리 위에서 실재하는지(음수가 아님)는 호출부가 쪽·앞 문단과 대조한다. 캡션이 있는
+/// 개체, 편집·재조판한 줄, 위로 당긴 개체는 증거로 쓰지 않는다.
+pub(crate) fn stored_own_band_first_line_origin_hu(para: &Paragraph) -> Option<i32> {
+    use crate::model::paragraph::LineSeg;
+    use crate::model::shape::{TextWrap, VertAlign, VertRelTo};
+    let first = para.line_segs.first()?;
+    if para.stored_text_partition_is_dirty()
+        || para.cell_format_vpos_dirty
+        || para
+            .line_segs
+            .iter()
+            .any(|ls| ls.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0)
+    {
+        return None;
+    }
+    let mut band: Option<i64> = None;
+    for (index, control) in para.controls.iter().enumerate() {
+        let common = match control {
+            Control::Picture(picture) if picture.caption.is_none() => &picture.common,
+            Control::Shape(shape)
+                if crate::renderer::composer::shape_caption_for_layout(shape).is_none() =>
+            {
+                shape.common()
+            }
+            _ => continue,
+        };
+        if common.treat_as_char
+            || common.text_wrap != TextWrap::TopAndBottom
+            || common.vert_rel_to != VertRelTo::Para
+            || common.vert_align != VertAlign::Top
+            || control_line_seg_index(para, index) != Some(0)
+        {
+            continue;
+        }
+        let v_off = i64::from(signed_hwpunit(common.vertical_offset));
+        if v_off < 0 {
+            return None;
+        }
+        let frame = v_off
+            + i64::from(common.margin.top)
+            + i64::from(common.margin.bottom)
+            + i64::from(common.height);
+        band = Some(band.map_or(frame, |b| b.max(frame)));
+    }
+    let origin = i64::from(first.vertical_pos) - band.filter(|b| *b > 0)?;
+    (origin >= 0).then(|| i32::try_from(origin).ok()).flatten()
+}
+
 /// [#9396] 문단 마지막 줄에 앵커된 자리차지 개체가 **다음 문단**을 자기 아래로 민 저장
 /// 사다리의 개체 원점(문단 첫 줄 기준 HWPUNIT).
 ///
@@ -1684,14 +1759,14 @@ pub(crate) fn stored_pushed_anchor_line_offset_hu(
 /// (vpos 18000)의 유일한 글자다. 다음 문단 vpos 30061 = 18000 + 오프셋 2161 + 그림 9900.
 /// 한/글 2020 Print 는 그림을 이 문단 글 뒤, 다음 문단 위에 그린다.
 ///
-/// 저장 간격이 개체 상자(오프셋 + 바깥 여백 + 높이)와 **정확히** 같을 때만 받아들인다.
+/// 저장 간격이 개체 상자(오프셋 + 바깥 여백 + 높이 + 위아래 캡션)와 **정확히** 같을 때만 받아들인다.
 /// 다음 문단이 사다리를 되감거나(쪽 리셋) 저장 줄이 아니면 증거가 없어 `None` 이다.
 /// #6146 156583583 문단 24(줄 끝 = 다음 문단 3236, 로고 3736)는 이 형상이 아니다.
 pub(crate) fn stored_band_after_last_anchor_line_offset_hu(
     para: &Paragraph,
     next: Option<&Paragraph>,
     common: &crate::model::shape::CommonObjAttr,
-    outer_margin_hu: i64,
+    dpi: f64,
     control_index: usize,
 ) -> Option<i32> {
     use crate::model::paragraph::LineSeg;
@@ -1721,7 +1796,13 @@ pub(crate) fn stored_band_after_last_anchor_line_offset_hu(
         return None;
     }
     let anchor = para.line_segs.get(line)?;
-    let frame = v_off + outer_margin_hu + i64::from(common.height);
+    // #8483: 마지막 줄에서 다음 문단까지의 저장 간격에는 캡션과 그림 사이 간격도 들어간다.
+    let caption_hu = match para.controls.get(control_index)? {
+        Control::Picture(picture) => picture_vertical_caption_hu(picture, dpi),
+        _ => 0,
+    };
+    let outer_margin_hu = i64::from(common.margin.top) + i64::from(common.margin.bottom);
+    let frame = v_off + outer_margin_hu + i64::from(common.height) + caption_hu;
     if frame <= 0 || i64::from(next_first.vertical_pos) - i64::from(anchor.vertical_pos) != frame {
         return None;
     }
@@ -3218,6 +3299,13 @@ impl NumberingState {
             // 시작값을 순번에 더하면 형식 확장 때 정의의 시작값까지 중복 적용된다.
             self.current.starts[level] = start.max(1);
             self.current.counters[level] = 0;
+        }
+        // 실제 상위 항목에서 더 깊은 수준으로 내려갈 때만 그 사이의
+        // 생략된 수준을 첫 항목으로 센다 (#8483). 목록이 하위 수준부터
+        // 시작했다면 나중에 처음 등장하는 상위 항목은 여전히 첫 번호다.
+        let parents = &mut self.current.counters[..level];
+        if let Some(parent) = parents.iter().rposition(|&count| count != 0) {
+            parents[parent + 1..].fill(1);
         }
         self.current.counters[level] += 1;
         self.current.counters[level + 1..].fill(0);
@@ -12694,6 +12782,20 @@ impl LayoutEngine {
                 start_line: 0,
                 ..
             } => Some(para_index),
+            // 글자처럼 취급한 표의 줄을 계산 빈 호스트의 표 아래로 옮긴 원점도
+            // 그 문단의 첫 표 항목이 한 번 소비한다(`resolve_computed_float_table_line`).
+            PageItem::Table {
+                para_index,
+                control_index,
+            } if paragraphs.get(*para_index).is_some_and(|para| {
+                para.controls
+                    .iter()
+                    .position(|control| matches!(control, Control::Table(_)))
+                    == Some(*control_index)
+            }) =>
+            {
+                Some(para_index)
+            }
             _ => None,
         };
         if let Some(origin) = first_line_owner
@@ -14864,6 +14966,15 @@ impl LayoutEngine {
             // 전진량이 흐름의 끝이다(조판과 같은 판정). host 의 같은 줄 조각들을 줄마다 다시
             // 더하지 않는다.
             let flanking_host_advance_hu = flanking_successor_host_advance_hu(para, next_lane, t);
+            let below_square = ctx
+                .paragraph_float_placements
+                .get(&(para_index, control_index))
+                .and_then(|placement| match placement.flow {
+                    super::float_placement::ParagraphFloatFlow::StoredBelowSquare {
+                        line_advance,
+                    } => Some((col_area.y + placement.occupied_bottom, line_advance)),
+                    _ => None,
+                });
             if renders_outside_body {
                 let tmp_id = tree.next_id();
                 let mut tmp_node = RenderNode::new(
@@ -15514,7 +15625,9 @@ impl LayoutEngine {
                         table_y_before,
                     )
                 };
-                y_offset = if let Some(line_advance) = page_band_below_host {
+                y_offset = if let Some((host_top, line_advance)) = below_square {
+                    host_top + line_advance
+                } else if let Some(line_advance) = page_band_below_host {
                     // 이연된 host 줄(#2813)은 표 뒤 자기 항목으로 흐름을 전진한다.
                     let host_line_item_follows = page_content.column_contents.iter().any(|cc| {
                         cc.items
@@ -16216,7 +16329,7 @@ impl LayoutEngine {
                     page_content.section_index,
                     para_index,
                     wrap_around_paras,
-                    table_y_before,
+                    below_square.map_or(table_y_before, |(top, _)| top),
                     // 표 옆 차선의 흐름 커서는 표 위끝에 머문다. 옆 문단 범위는 표 아래끝이다.
                     if successor_starts_beside_table {
                         y_offset.max(table_y_end)
@@ -16234,7 +16347,9 @@ impl LayoutEngine {
                     bin_data_content,
                     tbl_x_right,
                 );
-                if let Some(end) = host_flow_end.filter(|_| flanking_host_advance_hu.is_none()) {
+                if let Some(end) = host_flow_end
+                    .filter(|_| flanking_host_advance_hu.is_none() && below_square.is_none())
+                {
                     // 점유 하단과 다음 흐름 끝은 다르다. 실제 글줄이 소비한
                     // 마지막 줄간격·문단 뒤 간격을 재계산하거나 다시 더하지 않는다.
                     y_offset = y_offset.max(end);
@@ -16248,6 +16363,7 @@ impl LayoutEngine {
                         && host_plan.is_none()
                         && !split_host_text_owned_by_fragments
                         && flanking_host_advance_hu.is_none()
+                        && below_square.is_none()
                 }) {
                     let mut text_h = 0.0;
                     let mut last_ls = 0.0;
@@ -16263,7 +16379,7 @@ impl LayoutEngine {
                         y_offset = host_text_bottom;
                     }
                 }
-                if flanking_host_advance_hu.is_some() {
+                if flanking_host_advance_hu.is_some() || below_square.is_some() {
                     // host 줄의 저장 전진량은 줄간격까지 지난 다음 흐름 원점이다. 표 뒤 간격
                     // 경로가 host 의 끝 줄간격·문단 뒤 간격을 다시 더하지 않는다.
                     let mut consumed = self.paragraph_spacing_consumed.borrow_mut();
@@ -17449,7 +17565,23 @@ impl LayoutEngine {
                             }
                             _ => false,
                         };
-                    let gap = if stack_closes_at_outer_box {
+                    // 띠에 걸리지 않고 표 위에 남은 host 줄은 표 아래 흐름을 차지하지 않는다.
+                    let host_line_above_absolute_band = !is_tac
+                        && !self.profile.get().session_edited()
+                        && matches!(
+                            para.controls.get(control_index),
+                            Some(Control::Table(table))
+                                if crate::renderer::float_placement::page_band_leaves_empty_host_line_above(
+                                    para,
+                                    paragraphs.get(para_index + 1),
+                                    table,
+                                    layout.body_area.y,
+                                    layout.body_area.height,
+                                    self.current_page_height.get(),
+                                    self.dpi,
+                                )
+                        );
+                    let gap = if stack_closes_at_outer_box || host_line_above_absolute_band {
                         0
                     } else if square_reserved_above {
                         // [#4533 ⑥] 위-예약 Square: 앵커·후속 문단 vpos 가 동일

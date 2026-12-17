@@ -1150,6 +1150,7 @@ fn try_char_style_to_text_style<S: crate::renderer::style_resolver::storage::Sto
             literal_figure_space: false,
             literal_soft_hyphen: false,
             literal_figure_space_em: None,
+            unpaired_low_surrogate: false,
             hft_hangul_face: styles.hft_ascii_halfwidth && cs.hft_hangul_face_for_lang(lang_index),
             hft_font_face: cs.hft_hangul_face_for_lang(lang_index),
             hft_fullwidth_dot: cs.hft_fullwidth_dot_for_lang(lang_index),
@@ -2246,6 +2247,9 @@ fn measure_scalar_advance<'a>(
         (_, '\u{20DD}') => Some("combiningEnclosingCircle"),
         // 한컴 2020 인쇄에서 줄 머리의 단독 결합 네모 뒤 공백도 같은 원점에서 시작한다.
         (_, '\u{20DE}') => Some("combiningEnclosingMark"),
+        // 한컴 2020·2024 인쇄는 혼자 남은 하위 서로게이트를 `□` 로 그리고 전진하지 않는다.
+        // 상위 반쪽은 전각으로 전진하므로 출처를 확인한 run 만 해당한다.
+        (_, '\u{25A1}') if style.unpaired_low_surrogate => Some("unpairedLowSurrogate"),
         _ => None,
     };
     if let Some(width_source) = zero_width_source {
@@ -2511,20 +2515,30 @@ fn measure_scalar_advance<'a>(
         // 글리프로 공급한다. 현대 저장본은 해당 프로그램 폭을 사용한다. 기존 보호
         // 보고서는 구형의 저장 조판을 유지한다. 표시용 대체를 등록한 Native와 WASM의
         // 삼각 기호에는 같은 저장 전진 계약을 적용한다.
+        // 081226 최종보고서 100·105쪽의 한컴 2024 Print에서 한양신명조의
+        // ∙(U+2219)는 Haansoft Batang CID 28, /W 500이다. 같은 글꼴 슬롯도
+        // 인쇄 환경에 따라 원본 칸을 유지하므로 확인한 대체 프로그램만 따른다.
+        let supplied_batang = style.glyph_fallback_advance_explicit
+            && style
+                .font_family
+                .split_once(',')
+                .is_some_and(|(_, chain)| css_primary_face(chain) == "Haansoft Batang");
         let use_hft_bullet_fallback = match chars[i] {
-            '\u{2022}' => {
+            '\u{2022}' | '\u{2219}' => {
                 style.hangul2024_layout
                     && !style.source_hwp3_hft_bold
                     && !style.latin_slot_gulim_supply
-                    && !style.glyph_fallback_advance_explicit
+                    && (supplied_batang
+                        || (chars[i] == '\u{2022}' && !style.glyph_fallback_advance_explicit))
             }
             '\u{2023}' => style.modern_hft_triangle_advance,
             _ => false,
         };
+        // 굵은 개요의 •도 같은 CID와 전진을 쓴다(한컴 2024 Print 95쪽).
         let hft_bullet_fallback = (use_hft_bullet_fallback
             && source_hft
             && !style.natural_program_metrics
-            && !style.bold
+            && (!style.bold || chars[i] == '\u{2022}')
             && !style.italic
             && latin.is_none()
             && original_glyph_face.map(String::as_str) == Some("한양신명조"))
@@ -2586,8 +2600,11 @@ fn measure_scalar_advance<'a>(
             && style.letter_spacing < 0.0)
             .then_some(1.0);
         let hangul2024_square_em = if style.hangul2024_layout {
-            (sinmyeongjo_symbol && (chars[i] == '\u{FFED}' && !style.bold || round_marker))
-                .then_some(1.0)
+            // 지정된 공급자가 실제로 선택된 원형 기호만 그 프로그램의 폭을 쓴다.
+            (sinmyeongjo_symbol
+                && (chars[i] == '\u{FFED}' && !style.bold
+                    || (round_marker && glyph_supplier.is_none())))
+            .then_some(1.0)
         } else {
             (sinmyeongjo_symbol && round_marker && !style.bold && !style.source_hwp3_hft_bold)
                 .then(|| font_metrics_data::find_metric_decision("Haansoft Batang", false, false))

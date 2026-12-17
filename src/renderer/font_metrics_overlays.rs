@@ -377,6 +377,12 @@ pub(crate) fn declared_original_glyph_advance_em(
             return Some(f64::from(width) / 1000.0);
         }
     }
+    // [#10343] 상주시 사업계획서 1쪽의 한컴 2024 Print 는 한양신명조 HFT `ø`(U+00F8)를
+    // Type3 로 그리고 /Widths 519/1000em 만큼 전진한다. 폭 표에 없는 글자를 표시용
+    // 대체 프로그램의 전각으로 재지 않는다.
+    if face == "한양신명조" && !bold && !italic && character == '\u{00F8}' {
+        return Some(0.519);
+    }
     // 농업직업교육 보고서 274쪽의 기호 슬롯 U+2023은 한컴바탕으로 그린다.
     // 원본에 공백이 없고 Print의 첫 한글 원점까지는 기호 자간을 적용한 1em이다.
     if face == "한양신명조" && !bold && !italic && character == '\u{2023}' {

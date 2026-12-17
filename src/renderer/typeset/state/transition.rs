@@ -236,11 +236,21 @@ impl TypesetState {
             .iter()
             .find(|line| !crate::renderer::typeset::is_synthetic_line_seg(line));
         if let (true, Some(seg)) = (stored_layout, stored_line) {
-            let stored_y = crate::renderer::hwpunit_to_px(
-                seg.vertical_pos
-                    .saturating_sub(self.data.vpos_page_base.unwrap_or(0)),
-                dpi,
-            );
+            // 저장 원점(`vpos_page_base`)은 단의 흐름 기준점(`vpos_col_anchor`)에 놓인다. 쪽
+            // 첫머리를 앞 쪽에서 이월한 개체가 차지하면 그 기준점은 0 이 아니다(2006 동해명칭
+            // 보고서 22쪽: 이월 그림 793.2px 아래 첫 문단 vpos 59491 이 원점, 다음 그림의 기준
+            // 문단 pi=266 vpos 64491 은 66.7px 이 아니라 859.9px).
+            let column_anchor = if self.data.vpos_page_base.is_some() {
+                self.data.vpos_col_anchor
+            } else {
+                0.0
+            };
+            let stored_y = column_anchor
+                + crate::renderer::hwpunit_to_px(
+                    seg.vertical_pos
+                        .saturating_sub(self.data.vpos_page_base.unwrap_or(0)),
+                    dpi,
+                );
             return (stored_y.is_finite() && stored_y >= 0.0).then(|| flow_y.min(stored_y));
         }
         if stored_line.is_some() {
@@ -1192,14 +1202,18 @@ impl TypesetState {
             {
                 continue;
             }
+            // [#10447] 첫 줄에 앵커돼 그 첫 줄을 자기 아래로 민 개체도 같다. 첫 줄 vpos 가
+            // `문단 원점 + 개체 상자` 인 사다리에서 띠는 리셋된 첫 줄 위, 새 쪽에 있다
+            // (2006 동해명칭 보고서 문단 561·722, 한/글 2020 Print 는 그림을 다음 쪽 맨 위에 그린다).
+            if crate::renderer::layout::control_line_seg_index(para, ctrl_idx) == Some(0)
+                && crate::renderer::layout::stored_own_band_first_line_origin_hu(para).is_some()
+            {
+                continue;
+            }
             // [#9396] 마지막 줄 앵커 개체가 다음 문단을 밀어낸 띠는 새 쪽의 저장 사다리
             // 안에 있다. 한/글은 개체를 host 의 줄과 함께 새 쪽에 그린다.
             if crate::renderer::layout::stored_band_after_last_anchor_line_offset_hu(
-                para,
-                next,
-                common,
-                i64::from(common.margin.top) + i64::from(common.margin.bottom),
-                ctrl_idx,
+                para, next, common, dpi, ctrl_idx,
             )
             .is_some()
             {

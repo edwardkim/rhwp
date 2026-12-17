@@ -1,0 +1,848 @@
+{
+  "datasets": [
+    {
+      "pr": "10443",
+      "key": "10607",
+      "backend": "native",
+      "pages": 40,
+      "base_min": 75.81,
+      "candidate_min": 98.28,
+      "original_min": 98.74,
+      "below_98": [],
+      "base_declines": [],
+      "original_declines": [
+        [
+          2,
+          99.96,
+          99.95
+        ],
+        [
+          3,
+          99.98,
+          99.95
+        ],
+        [
+          4,
+          100.0,
+          99.99
+        ],
+        [
+          7,
+          100.0,
+          99.58
+        ],
+        [
+          8,
+          100.0,
+          99.07
+        ],
+        [
+          9,
+          99.99,
+          99.96
+        ],
+        [
+          11,
+          99.94,
+          99.88
+        ],
+        [
+          12,
+          98.74,
+          98.7
+        ],
+        [
+          14,
+          99.96,
+          99.88
+        ],
+        [
+          15,
+          99.98,
+          99.03
+        ],
+        [
+          16,
+          99.97,
+          99.94
+        ],
+        [
+          18,
+          99.97,
+          98.28
+        ],
+        [
+          19,
+          99.9,
+          99.81
+        ],
+        [
+          21,
+          99.96,
+          99.89
+        ],
+        [
+          22,
+          99.97,
+          99.93
+        ],
+        [
+          24,
+          99.8,
+          99.7
+        ],
+        [
+          25,
+          99.99,
+          98.52
+        ],
+        [
+          26,
+          100.0,
+          99.97
+        ],
+        [
+          30,
+          99.97,
+          99.96
+        ],
+        [
+          32,
+          99.7,
+          99.66
+        ],
+        [
+          37,
+          99.85,
+          99.84
+        ]
+      ],
+      "original_sha256": "129abe981d5c916b28fbaa31398315d129964a17788be8192522636b622b21ac",
+      "candidate_sha256": "817f6fd2ae8bf3a242cf69a89b96319e97d2fd5372c093447531325435152f33",
+      "base_sha256": "e9b075626bcf32b589799756a44de08de89ef7bbf28b78ae655d760c4071262a",
+      "selected": [
+        18,
+        32,
+        37
+      ]
+    },
+    {
+      "pr": "10446",
+      "key": "donghae-excerpt",
+      "backend": "native",
+      "pages": 7,
+      "base_min": 1.46,
+      "candidate_min": 99.29,
+      "original_min": 99.3,
+      "below_98": [],
+      "base_declines": [],
+      "original_declines": [
+        [
+          1,
+          99.99,
+          99.9
+        ],
+        [
+          2,
+          99.99,
+          99.93
+        ],
+        [
+          5,
+          99.3,
+          99.29
+        ]
+      ],
+      "original_sha256": "33e32866c52851a1c86508857714c70fe215e7998172c9c7ad65e67ae35a27df",
+      "candidate_sha256": "c2c5fbc0e101f3a5cf05d1671110c6c2d87d77750dce47860d572093b39e85df",
+      "base_sha256": "8297338386e2738aaf57537a9d9c8a8273fc43a6e9811035c24314ee0fd08df3",
+      "selected": [
+        5,
+        6,
+        7
+      ]
+    },
+    {
+      "pr": "10448",
+      "key": "small-text-table",
+      "backend": "native",
+      "pages": 2,
+      "base_min": 100.0,
+      "candidate_min": 100.0,
+      "original_min": 100.0,
+      "below_98": [],
+      "base_declines": [],
+      "original_declines": [],
+      "original_sha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690",
+      "candidate_sha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690",
+      "base_sha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690",
+      "selected": [
+        1,
+        2
+      ]
+    },
+    {
+      "pr": "10451",
+      "key": "report",
+      "backend": "native",
+      "pages": 116,
+      "base_min": 73.62,
+      "candidate_min": 98.15,
+      "original_min": 98.18,
+      "below_98": [],
+      "base_declines": [],
+      "original_declines": [
+        [
+          4,
+          99.92,
+          99.89
+        ],
+        [
+          5,
+          99.94,
+          99.9
+        ],
+        [
+          11,
+          99.81,
+          99.8
+        ],
+        [
+          13,
+          99.59,
+          99.55
+        ],
+        [
+          14,
+          99.04,
+          98.96
+        ],
+        [
+          20,
+          99.67,
+          99.65
+        ],
+        [
+          21,
+          99.86,
+          99.85
+        ],
+        [
+          25,
+          99.98,
+          99.97
+        ],
+        [
+          26,
+          99.92,
+          99.91
+        ],
+        [
+          31,
+          99.8,
+          99.79
+        ],
+        [
+          32,
+          99.7,
+          99.66
+        ],
+        [
+          34,
+          98.18,
+          98.15
+        ],
+        [
+          35,
+          99.92,
+          99.91
+        ],
+        [
+          38,
+          98.86,
+          98.7
+        ],
+        [
+          39,
+          99.76,
+          99.75
+        ],
+        [
+          41,
+          99.32,
+          99.27
+        ],
+        [
+          42,
+          99.85,
+          99.84
+        ],
+        [
+          43,
+          99.44,
+          99.4
+        ],
+        [
+          46,
+          98.98,
+          98.93
+        ],
+        [
+          47,
+          98.83,
+          98.77
+        ],
+        [
+          48,
+          99.3,
+          99.27
+        ],
+        [
+          49,
+          98.93,
+          98.87
+        ],
+        [
+          50,
+          99.17,
+          99.12
+        ],
+        [
+          51,
+          99.6,
+          99.55
+        ],
+        [
+          52,
+          99.82,
+          99.81
+        ],
+        [
+          59,
+          99.81,
+          99.8
+        ],
+        [
+          60,
+          99.88,
+          99.87
+        ],
+        [
+          62,
+          99.83,
+          99.82
+        ],
+        [
+          63,
+          99.82,
+          99.81
+        ],
+        [
+          64,
+          99.82,
+          99.81
+        ],
+        [
+          65,
+          99.87,
+          99.86
+        ],
+        [
+          67,
+          99.9,
+          99.89
+        ],
+        [
+          68,
+          99.4,
+          99.37
+        ],
+        [
+          71,
+          98.85,
+          98.83
+        ],
+        [
+          73,
+          99.65,
+          99.63
+        ],
+        [
+          75,
+          99.72,
+          99.7
+        ],
+        [
+          76,
+          99.64,
+          99.6
+        ],
+        [
+          77,
+          99.56,
+          99.5
+        ],
+        [
+          79,
+          99.86,
+          99.84
+        ],
+        [
+          80,
+          99.47,
+          99.4
+        ],
+        [
+          81,
+          99.95,
+          99.94
+        ],
+        [
+          82,
+          99.64,
+          99.63
+        ],
+        [
+          83,
+          99.74,
+          99.73
+        ],
+        [
+          84,
+          99.86,
+          99.84
+        ],
+        [
+          85,
+          99.76,
+          99.74
+        ],
+        [
+          86,
+          99.68,
+          99.65
+        ],
+        [
+          87,
+          99.55,
+          99.5
+        ],
+        [
+          91,
+          99.73,
+          99.69
+        ],
+        [
+          92,
+          99.76,
+          99.74
+        ],
+        [
+          93,
+          99.72,
+          99.7
+        ],
+        [
+          95,
+          99.57,
+          99.53
+        ],
+        [
+          100,
+          99.63,
+          99.61
+        ],
+        [
+          105,
+          99.63,
+          99.61
+        ],
+        [
+          106,
+          99.95,
+          99.94
+        ],
+        [
+          107,
+          99.88,
+          99.87
+        ],
+        [
+          109,
+          99.66,
+          99.59
+        ],
+        [
+          111,
+          99.96,
+          99.95
+        ],
+        [
+          114,
+          99.99,
+          99.98
+        ],
+        [
+          116,
+          99.75,
+          99.74
+        ]
+      ],
+      "original_sha256": "b275afc04a7b253d35033951776c4389375c597427517b7ff0c32827919f3276",
+      "candidate_sha256": "8bbdc3f4271d79927a319d26c1d1079e89d7919d6ed3e817a0417a57e0889918",
+      "base_sha256": "85ac4827563ddbb48c0b5ce3efbe492a2c95daa80db276d3a1880b3f6dfcd41b",
+      "selected": [
+        19,
+        34,
+        66,
+        67,
+        68,
+        92,
+        93,
+        95,
+        100,
+        105
+      ],
+      "original_copy_sha256": "3b28d607fe1b65d989b6fce4f1688ca41bcd101a0b10ecdc86c409556d943490",
+      "original_copy_normalization": "CRLF → LF only; TSV field values preserved"
+    },
+    {
+      "pr": "10444",
+      "key": "kmcc",
+      "backend": "native",
+      "pages": 2,
+      "base_min": 99.96,
+      "candidate_min": 99.96,
+      "original_min": 99.04,
+      "below_98": [],
+      "base_declines": [],
+      "original_declines": [],
+      "original_sha256": "266ca2c9c6d71996c468545071f656a1521f478cbcd47d24f42e824e512362a1",
+      "candidate_sha256": "0ceb3cad6dd63fbf4eaf28266087d64c3ccfeaa6ea5a1117af5bcb6100a8eadc",
+      "base_sha256": "0ceb3cad6dd63fbf4eaf28266087d64c3ccfeaa6ea5a1117af5bcb6100a8eadc",
+      "selected": [
+        1,
+        2
+      ]
+    },
+    {
+      "pr": "10444",
+      "key": "nifs",
+      "backend": "native",
+      "pages": 4,
+      "base_min": 99.97,
+      "candidate_min": 99.97,
+      "original_min": 98.9,
+      "below_98": [],
+      "base_declines": [],
+      "original_declines": [],
+      "original_sha256": "a1dd6c817a0dd2db4012dd1a9c40feb7938ef2aa6e71b559c008a163eadfd66a",
+      "candidate_sha256": "d9ebf2239349307619ba22d5884a30a8521d44feb160ba905953a8a6b966528c",
+      "base_sha256": "d9ebf2239349307619ba22d5884a30a8521d44feb160ba905953a8a6b966528c",
+      "selected": [
+        2,
+        4
+      ]
+    },
+    {
+      "pr": "10444",
+      "key": "south",
+      "backend": "native",
+      "pages": 3,
+      "base_min": 99.99,
+      "candidate_min": 99.99,
+      "original_min": 99.97,
+      "below_98": [],
+      "base_declines": [],
+      "original_declines": [],
+      "original_sha256": "25f4b3e21f63ca6237b35c64801b72373531862c658cc72fd7e1a5e02ffad82e",
+      "candidate_sha256": "623ebe76d4ae0eb60763e3dad604efca9a9d24b1c81fef52dd9b5c701b8aa17a",
+      "base_sha256": "623ebe76d4ae0eb60763e3dad604efca9a9d24b1c81fef52dd9b5c701b8aa17a",
+      "selected": [
+        2,
+        3
+      ]
+    },
+    {
+      "pr": "10444",
+      "key": "west",
+      "backend": "native",
+      "pages": 6,
+      "base_min": 99.86,
+      "candidate_min": 99.86,
+      "original_min": 97.06,
+      "below_98": [],
+      "base_declines": [],
+      "original_declines": [],
+      "original_sha256": "52e983f676dd83f403f388a2627394f6ccf9eb0217517036e333ce7e4c88c69b",
+      "candidate_sha256": "ca2d68f42b0601a74c17c822befa339914e1c7c1fba15ed8aa6e372666dfe427",
+      "base_sha256": "ca2d68f42b0601a74c17c822befa339914e1c7c1fba15ed8aa6e372666dfe427",
+      "selected": [
+        1,
+        2
+      ]
+    }
+  ],
+  "images": [
+    {
+      "pr": "10443",
+      "key": "10607",
+      "page": 18,
+      "raw": "730e62aa8021928e2d6943681f16f5cff1ab50506d2a34d8873e9d236fef7ee6",
+      "pdf": "bf6d1a070c9323255324c5844ed43c3964cf06654f2a0511f88fc3ca5decae81",
+      "overlay": "d4f0cfc72d3fe6feb8f43b08256648f8ffc383426e064f8582a8cefbcdc6a0c3",
+      "review": "235535f3d91f992dce817933acc6821c10b85b938c52797024adfe123f97dc84",
+      "raw_score": 98.28
+    },
+    {
+      "pr": "10443",
+      "key": "10607",
+      "page": 32,
+      "raw": "84c8316fcccfaf1ff618222e2bc6789b34f5c9645b4409d01a7ba7b034857466",
+      "pdf": "28e7463c91f8b3507f8d1e9fc5cfc778d77faba7e70beb4c45d2c38da9517c50",
+      "overlay": "333942050cfd3d83a1faece6a4db29e07583038aca3d0c36deb2dced41d10d69",
+      "review": "7ea75540b9052aea39622386f2c4a56d8e715252e30ce5a7bb4b860a5097a4f6",
+      "raw_score": 99.66
+    },
+    {
+      "pr": "10443",
+      "key": "10607",
+      "page": 37,
+      "raw": "78c44bf1bfe3ceef5f833f695ade5bda88d5c7dd436f47cb3e4cd626a5a3cfc1",
+      "pdf": "134fd0004c17b5ffb7bda77a1ecde8e9f5d140920ad2850367b4ff271cdabd13",
+      "overlay": "b84334272f7cb03b62ef03461a9681d3bbdfacfe3f42c237283a4aaa9b49eed0",
+      "review": "6df432db02fedfad4c451a26c5151f8a89a06fe9fc6bb3cbae9e445b2631cfc0",
+      "raw_score": 99.84
+    },
+    {
+      "pr": "10446",
+      "key": "donghae-excerpt",
+      "page": 5,
+      "raw": "5685e2e902dcdbc9fda857dc6e6859ea9691650f5ab3cf891294a95bcfc6f902",
+      "pdf": "7168501e2124ffb56c7f0c2d10216be146a774d658ace8837e81d6e122843767",
+      "overlay": "266e7ab461f0b28ac0c15629d50d0d88351089e6b39098f9428730b88ce2ad0e",
+      "review": "a72fc0f67ef131a6ca845777190abeda11836ca81c48907bac4a128943f6512b",
+      "raw_score": 99.29
+    },
+    {
+      "pr": "10446",
+      "key": "donghae-excerpt",
+      "page": 6,
+      "raw": "bbe25b4b0c80f3a5cee428d8b121b1fa48c193af40689d2698e868f5a17f0c1d",
+      "pdf": "f8cb74f492ff59e5f128bcada9fb80f6af9da0b418eccc4c15ec001ae2784616",
+      "overlay": "36a1c7ecfa8122bfab9906f26a25751111a193f2306fcaf49caee8b5aa93acac",
+      "review": "ce510cf6930445a5612f8f8f4717a0fdc0fcb737b95a999762b3800d58d6f44c",
+      "raw_score": 100.0
+    },
+    {
+      "pr": "10446",
+      "key": "donghae-excerpt",
+      "page": 7,
+      "raw": "3c2b82cd3e7db7319174d66ad6d13bc8a03c9422213ebf88dcb16609a882845a",
+      "pdf": "90b808380de45b86832494a0155160b7116bd96a14d777a00fc5558ff3307e41",
+      "overlay": "4593dc4bf82bd22af94cff3a1d81e9b9bd1bf3ebf4d557565011c8cd62ef84f4",
+      "review": "8a472d78f1cb802af74c4956cb086bd4888b50b1e1de3e8fc7a7f36e3519ae10",
+      "raw_score": 100.0
+    },
+    {
+      "pr": "10448",
+      "key": "small-text-table",
+      "page": 1,
+      "raw": "8619a0d77d605f23565565c80bfd15a69e3126343fb911ac9e1a23827827c44a",
+      "pdf": "4fc205f128215ae18b8e455c6668076fb490a2235fb7f7932a5978d9809a0b24",
+      "overlay": "60d3a834545ef4e59968436a6c54f858f4ec1f08730524048ad7d3e677976306",
+      "review": "bdbe0d2c4b394153ca672b03f18a0652298fd56737e4b1dcf0e97eb0f52af76c",
+      "raw_score": 100.0
+    },
+    {
+      "pr": "10448",
+      "key": "small-text-table",
+      "page": 2,
+      "raw": "84180f08a23425ef805f8419113302c2f0e1682c3396ac74ec8f4b4a74928bdc",
+      "pdf": "43f2ea9e07928d81188091b062c651d7b3e690955d400c145eb926b3ba8a0489",
+      "overlay": "5a7aa2460c822f76a80c436776849e1a21b7eb6a0a400153ecb2a73ab60e7ba8",
+      "review": "7cb062dd81e3b290ab8f30ea534e3350baf9a24faa9e9596d968019243aa555b",
+      "raw_score": 100.0
+    },
+    {
+      "pr": "10451",
+      "key": "report",
+      "page": 19,
+      "raw": "5b88ee4cd97576f098fe5b32ea5a7ed5d84ed6bc284777369ffb8eaac19f0d17",
+      "pdf": "010f5f8d99aac8bcff969c49829b08958e7e0567807529d48b04456c0b1ffdd9",
+      "overlay": "7ef4fd3059ddcb44f863c74669ccb84902eef4bb44395f834a5b135cdb544b05",
+      "review": "f3527c816f7308dfa6312623e9e96ae2ac2ce822cae8b61cea802d1a45dc04bd",
+      "raw_score": 99.9
+    },
+    {
+      "pr": "10451",
+      "key": "report",
+      "page": 34,
+      "raw": "4e07a0c06d5ef4fd5fc7abf284158bf41998908deba37b3093390b4add6ce776",
+      "pdf": "088c51c1d2dedce1cfdd659cfa17ec618c55e3d29ada3e9c3413b898d0c91dea",
+      "overlay": "abc349f782baf65460c43082cad9f6715985d1f564d446727128f7d8885cd9c0",
+      "review": "8bad1cb46d13626337899fccec92f5ab23d96ce460193ec7cbebd5861d3f1fe2",
+      "raw_score": 98.15
+    },
+    {
+      "pr": "10451",
+      "key": "report",
+      "page": 66,
+      "raw": "077d5cf0a0f4771d78ec21ba7e85a425e0b85624788e7f60bb15ec37bec9ef88",
+      "pdf": "db0b3bc6c9ff4059a04d3cbd2dc5c54a5dc6e78b32aa25ba0e218e7d919c1370",
+      "overlay": "01e5c29f83fb68ddcd7d9c2326e1381df5da94a9941c5e03d39d20aaf4fd7187",
+      "review": "90faedec12b728c217a1b212c7e0c3add8488ce322dbe46ea188ca8f7eec4359",
+      "raw_score": 99.9
+    },
+    {
+      "pr": "10451",
+      "key": "report",
+      "page": 67,
+      "raw": "29abcaf6e57a72d36780fb77bea527be5588bfce46878d7858c5e32250975365",
+      "pdf": "c0877356679ed8e61ef676a433a3e1519026dc9e669ddc03e34d2dad10263c00",
+      "overlay": "cd35c5e8d519afa3c1b124878c1c14713de1f4c8d1a2f0a0d339a9affbda9144",
+      "review": "186abc9d2b25806b2d0b2ecb61a0bc94612ca0690a7889d466781f41fbda7e8c",
+      "raw_score": 99.89
+    },
+    {
+      "pr": "10451",
+      "key": "report",
+      "page": 68,
+      "raw": "10d67c3cb4d96b557381d5a4439e34174bfba90e137adb814bd4c8895f34daa6",
+      "pdf": "07ff39f75379f26f0e40b67c41f652426a0a2af5d65fbe6c0a03dbf88f94f45d",
+      "overlay": "3b807edc3358065abd3e939d3384254093f73e9209b2eeb4e29a446cee6c0b28",
+      "review": "9cb81ad20907db2d7d66c8709922319b17611eab3dab164f9b97a4b201ea3535",
+      "raw_score": 99.37
+    },
+    {
+      "pr": "10451",
+      "key": "report",
+      "page": 92,
+      "raw": "7b228b26942492ed429af873b39cd582b7159570301c22e2b3838fc605efd1ee",
+      "pdf": "527abd69ce5803a19074bd22a67aee580db66d9cfa09cc4d238e4925e39f5be3",
+      "overlay": "12f43e1b4c44dac2abf5f7207dd3f6aa19a67b407c5a0ebac3a3f9cfb736e91a",
+      "review": "d49bd0f641ad1ea1650d7b39bab60c56c7fe0ed886e7ea275daebfb2aece9601",
+      "raw_score": 99.74
+    },
+    {
+      "pr": "10451",
+      "key": "report",
+      "page": 93,
+      "raw": "a2f1bad5fb3eae86812001b82520b32100a270caa3cc5e5efbbdccf5be0d6e61",
+      "pdf": "66350ea99b2d3aa5c8f12a75f7f3ec841457d12b577cc7d15f5b2abb979ce883",
+      "overlay": "7c16331cb19556f65e1369459d138d184b362dee953f4786792073cbbac44447",
+      "review": "6fda3b59a2212b612496ce2385d8740e7370926ed18b24380cab4a7d5c7a0d3d",
+      "raw_score": 99.7
+    },
+    {
+      "pr": "10451",
+      "key": "report",
+      "page": 95,
+      "raw": "44186356d8ef09c52e3ff8158f753d9c8aa6c7ffc999c6e10c5de9b86cc33572",
+      "pdf": "b91cfa6529d881cddd88953ed6e3022832e6400fa432392d04c8febf19bacac5",
+      "overlay": "a89bd30e58b4a7f5f2575596c7624ac9817d1c01080e963303559c19b06fc325",
+      "review": "c5dc4d0d8c3200d00729f55cdbab9d6bbafada82b82fb89115a1ba2ff80ff49f",
+      "raw_score": 99.53
+    },
+    {
+      "pr": "10451",
+      "key": "report",
+      "page": 100,
+      "raw": "4a657591375212c7e6704b55919e7dcb8d8c20e17a4812feaa8d45f3f9019b24",
+      "pdf": "d98dfa155dd3e25ce59bf6db75bc3ae6da86cf49025608b2630ac6972ba82c89",
+      "overlay": "cb6d3d3ad638127e230404e209340ce6b757f5dbf1ce8c03e76ca27ad7da727e",
+      "review": "b01e4fcb6fc0493e703519016af13a42beb04fe1daa90dfc23791a1b3f049380",
+      "raw_score": 99.61
+    },
+    {
+      "pr": "10451",
+      "key": "report",
+      "page": 105,
+      "raw": "a84f6977991eedf85bae61d8c3db67afc47499bf5935549d8d562c9af13179d0",
+      "pdf": "5b022237e4127b422a57bd56760e8ab9f298f28e4c2df6e89f371c013e5ab5bf",
+      "overlay": "f776510f9dd78d1bb1d1472b6bfb118f8e694f769b78fe816977f3a53fb912e5",
+      "review": "d39c0e38a18e87b303211688d4a7cd2d41d99f5936e9d0ff709be54a21fb061a",
+      "raw_score": 99.61
+    },
+    {
+      "pr": "10444",
+      "key": "kmcc",
+      "page": 1,
+      "raw": "2d1aa5b4893a7a85e706d1c3817cd6e0dccdc110ebdcd943a171e7d935284e95",
+      "pdf": "6962645c7d9253989d1ed6c4e4d599a51fce3dbf358a0e976bf85d8a2c878db4",
+      "overlay": "152697fd2e46b2ad9a7a21c1bf9db664fabd417f060ae6654c4c105ab8c5e715",
+      "review": "39753338c6134d210d699bf3a05ea80b5cae223f8ed805e539a97843b5ae6b9d",
+      "raw_score": 99.99
+    },
+    {
+      "pr": "10444",
+      "key": "kmcc",
+      "page": 2,
+      "raw": "2cc4902d1f9076ba90fc1a5e7535c5734267433af3de78c2b34fbb0cc1c47637",
+      "pdf": "d42d081fd97bfa28bad02742420fe85871c281fd48a3f4136bbbb0c005a226a7",
+      "overlay": "0f4d42262c6fafcb0069469404f1f2d83c5c8900563dcdfdb1c2a3b80c39a712",
+      "review": "16de958a2194a275cbf2d0fa4e24e56d269034aa38d2e814938aa95ebd49de76",
+      "raw_score": 99.96
+    },
+    {
+      "pr": "10444",
+      "key": "nifs",
+      "page": 2,
+      "raw": "28b23c836b0a70e2a7269c5272be0efb59d7b52828ea42af724672dd8193a05f",
+      "pdf": "c6f4b38d90e17e39aea9d08ac8d239e8a088723260d65b3bed6d05e0d264ff47",
+      "overlay": "dadc861018da66f02c88135558763a4138643556b286fb4b0be33a6ba82ba6e4",
+      "review": "36373fa342db4ff7b7766b5b8bc06640546d41a2c98aaaa0046f96e6208a80ce",
+      "raw_score": 100.0
+    },
+    {
+      "pr": "10444",
+      "key": "nifs",
+      "page": 4,
+      "raw": "9559d7b2dd0fe6c092a0a7a49a7c0a1bec1512a2b2047f410bfd1bbd21399efc",
+      "pdf": "8c5e55e23661276235a7df338d10c222ec71b7e7fb6aa2ea5910108cbd0f2186",
+      "overlay": "1a39adaf8a62aeceba91a02013ad77558d4ce09185cc28e5908fa446a8cff910",
+      "review": "7e72387fbe0b4ec7d635828fe7a74abccc56b008749be69fde791b5a324ffdb2",
+      "raw_score": 99.97
+    },
+    {
+      "pr": "10444",
+      "key": "south",
+      "page": 2,
+      "raw": "efad7d2e6f59516268e280e47eb55f7c9668d02aafc3fe18de17ba2964949b60",
+      "pdf": "e42f8ca4ef8daa3faecaca0cd63eafe60b8a77b25e2b5d9bc7f7c91c9627f7e3",
+      "overlay": "adc1989dc3396bd8ab1d874e6d8e2518cb7b3846e51addc0321b7eccea268d19",
+      "review": "3076133ae93c4d783c0d106f1ebc0120b7375f92337357f930f12feea7e73090",
+      "raw_score": 100.0
+    },
+    {
+      "pr": "10444",
+      "key": "south",
+      "page": 3,
+      "raw": "40538d9cc5d91097d8ff09c1e147689d7c08ccf7439e9a2627f33de93e6a853e",
+      "pdf": "2bedf2a3a59387d90a28c949b3b80e6083e3b644c33939277597a182eab77b15",
+      "overlay": "a397db6e56bfd92c847d211b584dfa557c5fa7dd70923dc142fe15f526ddec95",
+      "review": "cc81c5b2ff921d0977e4f5b1484fe8db700f49121f3c576454239efae44d331b",
+      "raw_score": 99.99
+    },
+    {
+      "pr": "10444",
+      "key": "west",
+      "page": 1,
+      "raw": "548427bfef2d2e1f666cd7d85a414ab60aedfb4f49328d0bb6102fd59462593f",
+      "pdf": "7abaeaedb30771c79a0b012c7fdb756696b07efdbfae67d24add5e34117b7c5e",
+      "overlay": "1b49b64709562b20834af0c22b9ca9900abd41bf0696dcf5375514c8dc166e68",
+      "review": "82c3ad015e41cc4352340ca42454966387a0335973607bfa3cd5806b6cb0628f",
+      "raw_score": 100.0
+    },
+    {
+      "pr": "10444",
+      "key": "west",
+      "page": 2,
+      "raw": "4772de33395e261b409350a61899752ecaafc842e82225e21aa7804d4f44816a",
+      "pdf": "8cbe7da56b575106eebb81072e797a879339d1eb05b58b4458e3729b0d4d91af",
+      "overlay": "781788875699a4e4e43e90b33d1118af0577bf4266d4f6ffcfc0c2d4f36c9b24",
+      "review": "4273aa17bfeb58df7b52ed932d6d8acde25911878eb93f39d96a6924cd281300",
+      "raw_score": 99.86
+    }
+  ]
+}

@@ -561,6 +561,7 @@ fn try_convert_pua_enclosed_numbers<S: crate::storage::Storage>(
                                 space_metric: run.space_metric,
                                 regenerated_font_metrics: run.regenerated_font_metrics,
                                 literal_figure_space: run.literal_figure_space,
+                                unpaired_low_surrogate: run.unpaired_low_surrogate,
                                 literal_soft_hyphen: run.literal_soft_hyphen,
                             },
                         )?;
@@ -587,6 +588,7 @@ fn try_convert_pua_enclosed_numbers<S: crate::storage::Storage>(
                             space_metric: run.space_metric,
                             regenerated_font_metrics: run.regenerated_font_metrics,
                             literal_figure_space: run.literal_figure_space,
+                            unpaired_low_surrogate: run.unpaired_low_surrogate,
                             literal_soft_hyphen: run.literal_soft_hyphen,
                         },
                     )?;
@@ -612,6 +614,7 @@ fn try_convert_pua_enclosed_numbers<S: crate::storage::Storage>(
                         space_metric: run.space_metric,
                         regenerated_font_metrics: run.regenerated_font_metrics,
                         literal_figure_space: run.literal_figure_space,
+                        unpaired_low_surrogate: run.unpaired_low_surrogate,
                         literal_soft_hyphen: run.literal_soft_hyphen,
                     },
                 )?;

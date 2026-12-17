@@ -62,6 +62,10 @@ pub struct Paragraph {
     /// 파일 표기 출처이며 원문 문자·UTF-16 축은 바꾸지 않는다.
     #[serde(skip_serializing)]
     pub literal_figure_spaces: Vec<usize>,
+    /// 짝을 잃은 UTF-16 서로게이트에서 온 `□`(U+25A1)의 문자 인덱스와 원래 코드 단위.
+    /// 한/글은 하위 반쪽만 전진 없이 그리므로 실제 U+25A1 과 구분한다.
+    #[serde(skip_serializing)]
+    pub unpaired_surrogates: Vec<(usize, u16)>,
     /// 원본에서 묶음 빈칸 제어로 저장된 문자의 스칼라 위치. `Some`은 리터럴과
     /// 제어 표기를 각각 확인한 결과이며, `None`은 개별 출처를 알 수 없는 기존 입력이다.
     #[serde(skip_serializing)]
@@ -2174,6 +2178,11 @@ impl Paragraph {
                 .filter_map(|(i, ch)| (*ch == '\u{2007}').then_some(char_offset + i)),
         );
         self.literal_figure_spaces.sort_unstable();
+        for (position, _) in &mut self.unpaired_surrogates {
+            if *position >= char_offset {
+                *position += new_chars.len();
+            }
+        }
         let mut nb_spaces = self.materialized_nb_space_controls();
         for index in &mut nb_spaces {
             if *index >= char_offset {
@@ -2404,6 +2413,13 @@ impl Paragraph {
         self.literal_figure_spaces
             .retain(|&position| position < char_offset || position >= del_end);
         for position in &mut self.literal_figure_spaces {
+            if *position >= del_end {
+                *position -= del_end - char_offset;
+            }
+        }
+        self.unpaired_surrogates
+            .retain(|&(position, _)| position < char_offset || position >= del_end);
+        for (position, _) in &mut self.unpaired_surrogates {
             if *position >= del_end {
                 *position -= del_end - char_offset;
             }
@@ -2713,6 +2729,14 @@ impl Paragraph {
             .collect();
         self.literal_figure_spaces
             .retain(|&position| position < split_pos);
+        let new_unpaired_surrogates = self
+            .unpaired_surrogates
+            .iter()
+            .filter(|&&(position, _)| position >= split_pos)
+            .map(|&(position, unit)| (position - split_pos, unit))
+            .collect();
+        self.unpaired_surrogates
+            .retain(|&(position, _)| position < split_pos);
 
         // 2. char_offsets 분할
         let new_char_offsets: Vec<u32> = self.char_offsets[split_pos..]
@@ -3029,6 +3053,7 @@ impl Paragraph {
             text: new_text,
             char_offsets: new_char_offsets,
             literal_figure_spaces: new_literal_figure_spaces,
+            unpaired_surrogates: new_unpaired_surrogates,
             nb_space_control_indices: Some(new_nb_spaces),
             char_shapes: new_char_shapes,
             line_segs: new_line_segs,
@@ -3190,6 +3215,13 @@ impl Paragraph {
                 .literal_figure_spaces
                 .iter()
                 .map(|&position| position + self_text_len),
+        )?;
+        storage.extend(
+            &mut self.unpaired_surrogates,
+            other
+                .unpaired_surrogates
+                .iter()
+                .map(|&(position, unit)| (position + self_text_len, unit)),
         )?;
 
         // 2. char_offsets 결합 (other의 오프셋에 utf16_end 추가)

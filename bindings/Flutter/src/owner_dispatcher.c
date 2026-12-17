@@ -151,6 +151,7 @@ struct RhwpFlutterOwner {
   int cleanup_error;
   uint64_t workers[MAX_WORKERS];
   size_t worker_count;
+  int worker_wait;
   uint64_t buffers[MAX_BUFFERS];
   size_t buffer_count;
 };
@@ -289,7 +290,19 @@ static int copy_raster(void* context, uint8_t* bytes, size_t length) {
 #endif
 static char* worker_call(RhwpFlutterOwner* owner, const char* op, uint64_t worker) {
   char json[128];
-  int length = snprintf(json, sizeof(json), "{\"op\":\"%s\",\"worker\":%llu}", op, (unsigned long long)worker);
+  const char* wait = "";
+  if (owner->worker_wait && strcmp(op, "workerPoll") == 0 &&
+      owner->worker_count == 1 && owner->workers[0] == worker) {
+    /* Outstanding includes the poll itself, reservations and unread replies.
+     * Never hold the admission lock across Native. A later cancel/close can
+     * encounter at most one wait, bounded by Dart's regular retry interval. */
+    mutex_lock(&owner->mutex);
+    if (owner->wake && !owner->closing && owner->outstanding == 1)
+      wait = ",\"waitMs\":4";
+    mutex_unlock(&owner->mutex);
+  }
+  int length = snprintf(json, sizeof(json), "{\"op\":\"%s\",\"worker\":%llu%s}",
+                        op, (unsigned long long)worker, wait);
   return owner->api.host((const uint8_t*)json, (size_t)length, NULL, 0);
 }
 static void queue_reply(RhwpFlutterOwner* owner, RhwpFlutterReply* reply) {
@@ -443,6 +456,7 @@ static THREAD_RESULT owner_main(void* argument) {
   if (startup) {
     if (loaded) startup->json = copy_json(owner, startup, owner->api.capabilities());
     else startup->error = -5;
+    owner->worker_wait = native_true(startup->json, "workerWait");
     queue_reply(owner, startup);
   }
   if (loaded && startup) {

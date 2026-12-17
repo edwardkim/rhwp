@@ -421,6 +421,7 @@ impl Meter {
         p: &crate::model::paragraph::Paragraph,
     ) -> Result<(), BudgetError> {
         self.add(std::mem::size_of_val(p.literal_figure_spaces.as_slice()))?;
+        self.add(std::mem::size_of_val(p.unpaired_surrogates.as_slice()))?;
         if let Some(offsets) = &p.nb_space_control_indices {
             self.add(std::mem::size_of_val(offsets.as_slice()))?;
         }

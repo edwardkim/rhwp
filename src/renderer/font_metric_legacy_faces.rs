@@ -13,6 +13,9 @@ mod konghan;
 #[path = "font_metric_legacy_system.rs"]
 mod system;
 
+#[path = "font_metric_hci_hollyhock.rs"]
+mod hollyhock;
+
 static ASCII_0: [u16; 95] = [
     400, 500, 400, 660, 660, 1000, 1000, 400, 500, 500, 500, 1000, 400, 500, 400, 500, 660, 660,
     660, 660, 660, 660, 660, 660, 660, 660, 500, 500, 500, 1000, 500, 660, 1000, 782, 713, 764,
@@ -228,7 +231,7 @@ const fn single(code: u32, widths: &'static [u16]) -> LatinRange {
     }
 }
 
-pub(super) static METRICS: [FontMetric; 10] = [
+pub(super) static METRICS: [FontMetric; 11] = [
     FontMetric {
         name: "신명 디나루 (HFT)",
         bold: false,
@@ -304,6 +307,7 @@ pub(super) static METRICS: [FontMetric; 10] = [
     },
     konghan::METRIC,
     system::METRIC,
+    hollyhock::METRIC,
 ];
 
 /// HFT로 해소한 선언 face에만 원본 프로그램의 메트릭 이름을 공급한다.
@@ -319,6 +323,7 @@ pub(crate) fn metric_face_name(requested: &str) -> Option<&'static str> {
         "신명 중명조" => Some("신명 중명조 (HFT)"),
         "중간공한" | "Konghan Normal" => Some("중간공한 (HFT)"),
         "시스템" => Some("시스템 (HFT)"),
+        "HCI Hollyhock" => Some("HCI Hollyhock (HFT)"),
         _ => None,
     }
 }

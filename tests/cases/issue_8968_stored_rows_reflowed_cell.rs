@@ -1,7 +1,8 @@
 //! [#8968] 관계형·고정형 회귀 — 칸 하나가 저장 줄 없이 재조판돼도 측정 행이 칸 선언과 같으면
 //! 표를 개체 크기(`hp:sz`)로 늘리지 않는다.
 //!
-//! 주석 갱신: 2026-11-12 09:40 KST(+09:00), 새 파일.
+//! 주석 갱신: 2026-12-17 14:41 KST(+09:00) — #10247 로 원본 개체 높이를 파서에서 읽는다.
+//! 직전 파일 변경 커밋 01fe3f76fa 2026-11-13 01:30:42 +0900.
 //!
 //! - 입력: `samples/issue8968/stored_rows_reflowed_cell.hwpx` — 서울특별시 영등포소방서 공개 결재문서
 //!   「신길 구급차(영등포 6-7호) 동태변경 승인요청」(한컴오피스 2020 저장, 1쪽). 문단 4 의
@@ -31,10 +32,26 @@ const SAMPLE: &str = "samples/issue8968/stored_rows_reflowed_cell.hwpx";
 /// 표를 품은 「끝.」 문단.
 const HOST: usize = 4;
 
-fn load() -> DocumentCore {
+fn bytes() -> Vec<u8> {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(SAMPLE);
-    let bytes = std::fs::read(&path).unwrap_or_else(|e| panic!("read {}: {e}", path.display()));
-    DocumentCore::from_bytes(&bytes).unwrap_or_else(|e| panic!("parse: {e:?}"))
+    std::fs::read(&path).unwrap_or_else(|e| panic!("read {}: {e}", path.display()))
+}
+
+fn load() -> DocumentCore {
+    DocumentCore::from_bytes(&bytes()).unwrap_or_else(|e| panic!("parse: {e:?}"))
+}
+
+/// 파일에 적힌 개체 높이(HU). 문서를 열면 낡은 높이를 고치므로 원본 계약은 파서에서 읽는다.
+fn stored_object_height() -> u32 {
+    let document = rhwp::parser::parse_document(&bytes()).expect("parse");
+    document.sections[0].paragraphs[HOST]
+        .controls
+        .iter()
+        .find_map(|control| match control {
+            Control::Table(table) => Some(table.common.height),
+            _ => None,
+        })
+        .expect("문단 4 의 표")
 }
 
 fn hu_to_px(hu: i32) -> f64 {
@@ -92,12 +109,13 @@ fn measured_rows_matching_declared_cells_keep_table_out_of_object_cache() {
         *row = cell.height;
     }
     let declared_sum: u32 = declared_rows.iter().sum();
+    let stored = stored_object_height();
     assert!(
-        table.common.height > declared_sum,
-        "개체 높이 {} > 칸 선언 행 합 {}",
-        table.common.height,
-        declared_sum
+        stored > declared_sum,
+        "개체 높이 {stored} > 칸 선언 행 합 {declared_sum}"
     );
+    // [#10247] 한/글 2020 이 같은 파일을 다시 저장한 `sz` 도 행 합(6444HU)이다.
+    assert!(table.common.height.abs_diff(declared_sum) <= 1);
     // 원본 계약: 저장 줄 없이 rhwp 가 줄을 계산한 칸이 있다.
     assert!(
         table
@@ -137,7 +155,7 @@ fn measured_rows_matching_declared_cells_keep_table_out_of_object_cache() {
         "표 상자 높이 {:.1} = 칸 선언 행 합 {:.1}(개체 {:.1} 아님)",
         node.bbox.height,
         rows_px,
-        hu_to_px(table.common.height as i32)
+        hu_to_px(stored as i32)
     );
 
     // 「끝.」 줄은 표 아래끝 뒤 한 줄 안에서 시작한다.

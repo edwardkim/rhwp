@@ -364,6 +364,20 @@ impl TypesetEngine {
                         para,
                         crate::renderer::px_to_hwpunit(st.layout.body_area.height, self.dpi),
                     );
+                // [#10447] 첫 줄이 자기 자리차지 개체 아래로 밀린 문단은 첫 줄 vpos 가
+                // `문단 원점 + 개체 상자` 다. 그 원점이 0 이면 vpos 0 인 첫 줄과 같은 저장
+                // 쪽 되감김이다(2006 동해명칭 보고서 문단 561: 22110 = 0 + 4 + 22106,
+                // 한/글 2020 Print 는 그림과 캡션 줄을 다음 쪽 맨 위에 둔다).
+                let own_band_page_restart = st.col_count == 1
+                    && !profile.session_edited()
+                    && (profile.hwp5_stored_pagination_layout() || profile.hwpx_stored_layout())
+                    && cv > 0
+                    && cv < pv
+                    && pv > 5000
+                    && para.column_type == ColumnBreakType::None
+                    && !para_hosts_page_anchored_block(para)
+                    && crate::renderer::layout::stored_own_band_first_line_origin_hu(para)
+                        == Some(0);
                 // 직전 저장 리셋 뒤의 사다리가 그 구간 내용의 높이를 담지 못했으면 그 끝의
                 // vpos 0 은 이 쪽 기하의 쪽 경계가 아니다(한/글은 다시 흘린다). 증거는 두
                 // 가지다: 저장 줄 없는 보이는 문단에 자리를 남기지 않은 사다리, 저장 줄을
@@ -414,6 +428,7 @@ impl TypesetEngine {
                         || inline_frame_page_restart
                         || stored_picture_group_reset
                         || coanchored_host_reset
+                        || own_band_page_restart
                         || self.stored_leading_float_frame(st, paragraphs, para_idx, measured_tables, styles)
                             .is_some_and(|frame| frame.restart)
                         || reconstructed_source_vpos.is_some()

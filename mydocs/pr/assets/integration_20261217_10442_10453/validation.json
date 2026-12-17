@@ -1,0 +1,90 @@
+{
+  "source_sha": "04c9a39052cf34864d211d4e3edb5f68f77b7e71",
+  "base_sha": "f585f7f4fae0d212b25858671fc8475d0bb698b9",
+  "scope": [
+    10442,
+    10443,
+    10444,
+    10446,
+    10448,
+    10449,
+    10450,
+    10451,
+    10452,
+    10453
+  ],
+  "full_nextest": {
+    "passed": 15437,
+    "failed": 0,
+    "skipped": 46,
+    "duration_seconds": 391.176,
+    "environment": "macOS sandbox-exec; minimum font preflight passed; RHWP_FONT_PATH unset"
+  },
+  "native_skia": {
+    "commands": 22,
+    "passed": 4257,
+    "failed": 0,
+    "ignored": 12,
+    "record": "native-skia-results.json"
+  },
+  "build_lint": {
+    "fmt": "PASS",
+    "derived_suite_manifest": "PASS",
+    "unit_tier_manifest": "PASS",
+    "native_clippy": "PASS",
+    "wasm_clippy": "PASS",
+    "workspace_build": "PASS",
+    "workspace_all_targets_clippy": "PASS",
+    "fresh_wasm_artifact": "final-tools-receipt.json"
+  },
+  "studio": {
+    "tests": 2982,
+    "passed": 2980,
+    "failed": 0,
+    "skipped": 2,
+    "tested_source": "170ac274ebc2dfd6d766e3e059e35603eb7ac6b2",
+    "final_studio_source_unchanged": true,
+    "final_tsc": "PASS",
+    "actual_browser_final": "actual-wasm-final.json"
+  },
+  "native_host": {
+    "code_with_vulkan_lock_repair": "638fc91e8345dad84e685511d6ff7f914f209d3f",
+    "linux_flutter_owner": {
+      "passed": 32
+    },
+    "linux_texture_state": {
+      "cases": 23,
+      "assertions": 419
+    },
+    "linux_gl": "10444/gl-contracts.json",
+    "linux_vulkan": "10444/vulkan-probe.json",
+    "windows_d3d12": "cargo check passed; fence contract 3 passed",
+    "hardware_performance_verified": false,
+    "direct_pdf": "direct-public-final.json"
+  },
+  "snapshot": "svg_snapshot passes in full nextest",
+  "logs_sha256": {
+    "full-nextest.log": "6657bf161e0a6c8f288829d477169b886b704c12d1afd988548d919fa7423a66",
+    "fmt.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "font-preflight.log": "eee115bb210382f6557b4c7832959748bf390d75947134adc6c86fef83972d54",
+    "clippy-workspace.log": "ba438537d4aaff5aa6e8d418d53f9cd2a97ae0b931cc662222e6be344548534e",
+    "studio-tsc-final.log": "19eaf43821a7660ec323a87c8457bf74823beb296c39f5e01aa8a683aa50f061",
+    "actual-wasm.log": "24eb661e5ce6187cc2183f7bfe06e987faa49643c849c39f8ad9d1d29dde1c75",
+    "clippy-wasm.log": "f1947340dd1a8a216bdb98373fb3f9955000495ced33ebbcebec35e8a0d2ea31",
+    "unit-tier-check.log": "dee262356bb2ad3d464c331a7888262da2eb25f6799e90c8cc53dcdcdecce9fe",
+    "workspace-build.log": "0012c99567bb2803dd8437021ce1bb9b0538f4788d2d2f93febd5eb02e31d4e0",
+    "clippy-native.log": "a94d52c4136dcf05006d7936569449007d9f75432087faf8cdb6f4bd89a877ed",
+    "direct-public-final.log": "0302178b4ffc16e5385db4ac86de29e11d74ec1841c7761fad9df7cc8c6f21d9",
+    "suite-check.log": "68426be42f57a8e7b8f0046ffbb863eeb5d7e15c924f7229ed046bed3c27707d"
+  },
+  "protected_hash_sync": {
+    "ci_failed_head": "baf226aef3e4873bce93ef4d33c8b828791217ed",
+    "ci_job": "https://github.com/edwardkim/rhwp/actions/runs/50013335377/job/154168519959",
+    "cause": "old baseline SHA in two comparison gate references",
+    "python_tests_passed": 288,
+    "python_tests_failed": 0,
+    "duration_seconds": 15.021,
+    "test_log_sha256": "a865802955dab3772f3826c7510702ee79dbebe4d60beebd2eb2fd9a16c14221",
+    "evidence": "protected-hash-sync.md"
+  }
+}

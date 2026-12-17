@@ -346,10 +346,37 @@ RasterRegistry::~RasterRegistry() {
   while (!slots_.empty()) retire(slots_.size() - 1, true);
 }
 
-void RasterRegistry::drain_retired(const std::shared_ptr<Shared>& sampled) {
+void RasterRegistry::check_owner() const {
   if (owner_ != std::this_thread::get_id()) {
     throw Failure("wrongThread", "raster registry cannot move between OS threads");
   }
+}
+
+Target RasterRegistry::reusable_front(const std::shared_ptr<Shared>& state, const Context& context) const {
+  check_owner();
+  for (const auto& slot : slots_) {
+    if (slot->state != state) continue;
+    if (!slot->presenter || !slot->front.texture || !slot->context->same_context(context) ||
+        !slot->context->same_current()) return {};
+
+    // Only this raster thread can retire the slot. Check submit, close and
+    // trim together under their metadata lock, without consuming any request.
+    // A miss must re-read the state after constructing the GL guard.
+    std::lock_guard<std::mutex> lock(state->mutex_);
+    const auto& status = state->status_;
+    const auto& frame = state->latest_;
+    if (!status.closing && status.raster_owner && status.code.empty() && frame &&
+        slot->generation == status.device && frame->description.stamp.device == status.device &&
+        frame->serial == status.rendered && !state->cache_trim.queued()) {
+      return slot->front;
+    }
+    break;
+  }
+  return {};
+}
+
+void RasterRegistry::drain_retired(const std::shared_ptr<Shared>& sampled) {
+  check_owner();
   for (size_t index = slots_.size(); index-- > 0;) {
     // Only its own populate guarantees Flutter has invalidated this texture's
     // cached image. Another texture's callback is not a release/fence signal.

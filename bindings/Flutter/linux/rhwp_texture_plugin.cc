@@ -493,8 +493,7 @@ static gboolean populate(FlTextureGL* texture, uint32_t* target, uint32_t* name,
     // module/callback/context state even if plugin disposal stops populate calls.
     static thread_local RasterRegistry registry;
     auto context = std::make_shared<LinuxContext>();
-    GlStateGuard restore;
-    const auto frame = registry.populate(state, std::move(context));
+    const auto frame = registry.populate_guarded<GlStateGuard>(state, std::move(context));
     *target = GL_TEXTURE_2D; *name = frame.texture; *width = frame.width; *height = frame.height;
     const auto status = state->status();
     auto notice = *self->notice;

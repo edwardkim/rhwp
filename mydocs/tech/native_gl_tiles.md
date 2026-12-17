@@ -30,6 +30,13 @@ Surface를 만든다. tile은 이 full-page texture의 단순 subset view가 아
 실제 RGBA payload가 별도 target reservation을 가진다. canonical 작업 target은 복사·
 submit이 끝나면 해제되며 tile 뒤에 숨은 full-page backing으로 보유하지 않는다.
 
+화면용 타일을 그릴 때 입력 자원 크기가 렌더러의 그림 예산 이내라면 평면마다
+쪽 루트부터 엄격하게 기록한다. 재사용할 수 있는 그림은 기존 LRU가 보관한다.
+누락된 타일들을 둘러싼 장치 사각형을 2픽셀 넓혀 재생 범위를 제한한다.
+그림에는 쪽 전체를 기록하므로 다른 영역이 필요할 때도 같은 소수 원점과
+배율을 사용할 수 있다. 화면이 아닌 프로필, 그림 예산이 없는 경우와 예산을
+초과하는 입력은 기존 방식으로 처리한다. 작업 표면 크기와 예약량은 유지한다.
+
 origin은 기존 Skia replay에 전달되는 실제 f32 값에서 `floor(origin)` 정수 이동과
 `origin - floor(origin)` phase로 나눈다. canonical replay는 그 phase에서 실행하고,
 각 tile은 정수 이동+region origin으로 viewport에 복사한다. 음수 origin도 floor 규칙을
@@ -95,6 +102,10 @@ renderer의 명시적 per-face font-copy 추정 합계는 계속 64 MiB, rendere
 - idle 제거의 `evictions/evictedBytes`
 - `canonicalReplays/canonicalFailures`
 - `viewportFallbacks`, `pinnedAdmissionFallbacks`, `targetAdmissionFallbacks`
+
+`info.canonicalLayerNodesReplayed`는 성공한 쪽 작업 표면 재생에서 방문한
+레이어 노드 수의 누계다. 그림을 재사용할 때도 평면의 루트는 센다.
+이 값에 Skia 내부 그리기 명령과 뷰포트 대체 재생은 포함되지 않는다.
 
 `info.managedTargets`는 현재 reservation의 `targets/estimatedBytes`, owner 수명 동안
 최대로 admission한 `peakTargets/peakEstimatedBytes`, 실제 reservation 거절 수를 보고한다.

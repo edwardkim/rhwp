@@ -378,6 +378,8 @@ wasm-api = ["dep:wasm-bindgen"]
 native-skia = ["dep:skia-safe", "dep:icy_sixel", "image/webp"]
 # Host-owned Linux GL / Android GLES context/FBO adapter. CPU defaults stay unchanged.
 native-skia-gl = ["native-skia", "skia-safe/gl"]
+# Host-owned Ganesh Vulkan context and surface. The host submits and presents.
+native-skia-vulkan = ["native-skia", "skia-safe/ganesh", "skia-safe/vulkan"]
 # Host-owned Metal device/queue/texture adapter for macOS and iOS.
 native-skia-metal = ["native-skia", "skia-safe/ganesh", "skia-safe/metal"]
 # Explicit Windows D3D12/Ganesh producer; CPU/default builds do not enable it.
@@ -404,8 +406,8 @@ ureq = "3.3.0"
 wuff = "0.2.9"
 
 [target.'cfg(target_os = "windows")'.dependencies]
-# Same COM types/version as skia-safe 0.156's D3D backend.
-windows = { version = "=0.62.2", optional = true, default-features = false, features = ["Win32_Foundation", "Win32_Graphics_Direct3D", "Win32_Graphics_Direct3D12", "Win32_Graphics_Dxgi", "Win32_Graphics_Dxgi_Common"] }
+# Same COM types/version as the pinned skia-safe D3D backend.
+windows = { version = "=0.62.2", optional = true, default-features = false, features = ["Win32_Foundation", "Win32_Graphics_Direct3D", "Win32_Graphics_Direct3D12", "Win32_Graphics_Dxgi", "Win32_Graphics_Dxgi_Common", "Win32_Security", "Win32_System_Threading"] }
 
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]

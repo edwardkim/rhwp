@@ -39,6 +39,10 @@ class OwnerContracts(unittest.TestCase):
             function.argtypes, function.restype = arguments, returns
         cls.api.rhwp_flutter_reply_free.argtypes = [ctypes.c_void_p, ctypes.POINTER(Reply)]
         cls.api.rhwp_flutter_reply_free.restype = None
+        cls.mock.mock_wait_capability.argtypes = [ctypes.c_int]
+        cls.mock.mock_wait_capability.restype = None
+        cls.mock.mock_ready_ms.argtypes = [ctypes.c_int]
+        cls.mock.mock_ready_ms.restype = None
         cls.mock.mock_allow_finish.argtypes = [ctypes.c_int]
         cls.mock.mock_snapshot_poll.argtypes = [ctypes.c_int]
         cls.api.rhwp_flutter_reply_claim_snapshot.argtypes = [ctypes.c_void_p, ctypes.POINTER(Reply)]
@@ -48,6 +52,11 @@ class OwnerContracts(unittest.TestCase):
         cls.mock.rhwp_string_free.argtypes = [ctypes.c_void_p]
 
     def setUp(self):
+        self.mock.mock_ready_ms(-1)
+        self.start_owner()
+
+    def start_owner(self, worker_wait=True):
+        self.mock.mock_wait_capability(worker_wait)
         if ARGS.linked:
             self.owner = self.api.rhwp_flutter_owner_create_linked()
         else:
@@ -62,6 +71,9 @@ class OwnerContracts(unittest.TestCase):
 
     def tearDown(self):
         self.mock.mock_allow_finish(1)
+        self.close_owner()
+
+    def close_owner(self):
         if self.owner:
             self.api.rhwp_flutter_owner_close(self.owner)
             deadline = time.monotonic() + 5
@@ -147,9 +159,12 @@ class OwnerContracts(unittest.TestCase):
                 return
             self.read(pointer)
 
-    def create_frame(self):
+    def create_worker(self, expected=11):
         self.assertEqual(self.submit(2, {'op': 'workerCreate', 'config': {}}), 0)
-        self.assertEqual(self.take()['json']['worker'], 11)
+        self.assertEqual(self.take()['json']['worker'], expected)
+
+    def create_frame(self):
+        self.create_worker()
         self.assertEqual(self.submit(3, handle=11), 0)
         return self.take()['json']['completion']
 
@@ -206,15 +221,78 @@ class OwnerContracts(unittest.TestCase):
             self.take()
         self.assertEqual(self.api.rhwp_flutter_owner_retained_bytes(self.owner), 0)
 
-    def test_reply_and_finished_state_notify_the_listener(self):
-        wake = threading.Event()
+    def register_wake(self, callback):
         callback_type = ctypes.CFUNCTYPE(None)
         # Keep the callback alive through teardown, including failure paths.
-        self.wake_callback = callback_type(wake.set)
+        self.wake_callback = callback_type(callback)
         register = self.api.rhwp_flutter_owner_set_wake
         register.argtypes = [ctypes.c_void_p, callback_type]
         register.restype = None
         register(self.owner, self.wake_callback)
+
+    def test_sole_worker_waits_once_and_timeout_does_not_spin(self):
+        self.create_worker()
+        self.mock.mock_ready_ms(3)
+        self.assertEqual(self.submit(3, handle=11), 0)
+        self.assertIsNone(self.take()['json']['completion'])  # No wake listener.
+        self.assertEqual(self.mock.mock_last_wait_ms(), 0)
+        self.register_wake(lambda: None)
+        for ready, completed in ((3, True), (5, False)):
+            self.mock.mock_ready_ms(ready)
+            self.assertEqual(self.submit(3, handle=11), 0)
+            self.assertEqual(self.take()['json']['completion'] is not None, completed)
+            self.assertEqual(self.mock.mock_last_wait_ms(), 4)
+            self.assertEqual(self.mock.mock_poll_count(), 1)
+
+    def test_multiple_workers_and_legacy_native_skip_wait(self):
+        self.create_worker()
+        self.create_worker(expected=12)
+        self.register_wake(lambda: None)
+        self.assert_nonblocking_poll()
+        self.close_owner()
+        self.start_owner(worker_wait=False)
+        self.create_worker()
+        self.register_wake(lambda: None)
+        self.assert_nonblocking_poll()
+
+    def assert_nonblocking_poll(self):
+        self.mock.mock_ready_ms(1)
+        self.assertEqual(self.submit(3, handle=11), 0)
+        self.assertIsNone(self.take()['json']['completion'])
+        self.assertEqual(self.mock.mock_last_wait_ms(), 0)
+        self.assertEqual(self.mock.mock_poll_count(), 1)
+
+    def queue_poll_before(self, closing):
+        # Hold only this test listener after worker creation, so the queue is
+        # populated deterministically before the owner can dequeue the poll.
+        resume = threading.Event()
+        self.register_wake(lambda: resume.wait(timeout=5))
+        try:
+            self.create_worker()
+            self.mock.mock_ready_ms(1)
+            self.assertEqual(self.submit(3, handle=11), 0)
+            if closing:
+                self.api.rhwp_flutter_owner_close(self.owner)
+            else:
+                self.assertEqual(self.submit(1, {'op': 'workerCancel', 'worker': 11, 'requestId': 1}), 0)
+                self.assertEqual(self.submit(1, {'op': 'workerSubmit', 'worker': 11}), 0)
+        finally:
+            resume.set()
+        self.assertIsNone(self.take()['json']['completion'])
+        self.assertEqual(self.mock.mock_last_wait_ms(), 0)
+        self.assertEqual(self.mock.mock_poll_count(), 1)
+
+    def test_queued_cancel_and_submit_skip_wait_and_keep_fifo(self):
+        self.queue_poll_before(closing=False)
+        self.assertEqual(self.take()['id'], self.serial - 1)
+        self.assertEqual(self.take()['id'], self.serial)
+
+    def test_closing_owner_skips_wait(self):
+        self.queue_poll_before(closing=True)
+
+    def test_reply_and_finished_state_notify_the_listener(self):
+        wake = threading.Event()
+        self.register_wake(wake.set)
         self.assertEqual(self.submit(1, {'op': 'workerStatus', 'worker': 11}), 0)
         self.assertTrue(wake.wait(timeout=5))
         pointer = self.api.rhwp_flutter_owner_poll(self.owner)
