@@ -8,6 +8,8 @@ use crate::model::event::DocumentEvent;
 use crate::model::image::Picture;
 use crate::model::paragraph::{LineSeg, Paragraph, SpaceMetric};
 use crate::model::shape::{CommonObjAttr, ShapeComponentAttr, ShapeObject};
+use std::collections::hash_map::DefaultHasher;
+use std::hash::{Hash, Hasher};
 
 #[derive(Clone, Debug, serde::Deserialize)]
 struct CellStep {
@@ -102,12 +104,33 @@ struct ChangedPictureBodyRow {
     after: PictureBodyRow,
 }
 
+/// 줄이 참조하는 원문과 서식의 소유권. 편집 이후의 본문에 과거 줄을 덮지 않는다.
+fn body_row_owner(para: &Paragraph) -> u64 {
+    let mut hasher = DefaultHasher::new();
+    para.text.hash(&mut hasher);
+    para.char_offsets.hash(&mut hasher);
+    para.char_count.hash(&mut hasher);
+    para.para_shape_id.hash(&mut hasher);
+    para.style_id.hash(&mut hasher);
+    para.raw_break_type.hash(&mut hasher);
+    para.control_mask.hash(&mut hasher);
+    para.controls.len().hash(&mut hasher);
+    for shape in &para.char_shapes {
+        shape.start_pos.hash(&mut hasher);
+        shape.char_shape_id.hash(&mut hasher);
+    }
+    hasher.finish()
+}
+
 #[derive(Clone, Debug)]
 enum PictureBodyRows {
     /// 리사이즈 중에는 비교할 원래 줄을 유지한다. 명령 확정 때 바뀐 줄만 남긴다.
-    Pending(Vec<PictureBodyRow>),
+    Pending {
+        owners: Vec<u64>,
+        before: Vec<PictureBodyRow>,
+    },
     Ready {
-        paragraph_count: usize,
+        owners: Vec<u64>,
         changed: Vec<ChangedPictureBodyRow>,
         restore_before: bool,
     },
@@ -115,12 +138,10 @@ enum PictureBodyRows {
 
 impl PictureBodyRows {
     fn seal(&mut self, paragraphs: &[Paragraph]) -> Result<(), HwpError> {
-        let Self::Pending(before) = self else {
+        self.validate(paragraphs)?;
+        let Self::Pending { owners, before } = self else {
             return Ok(());
         };
-        if before.len() != paragraphs.len() {
-            return Err(error("그림 변환 동안 본문 문단 수가 바뀌었습니다"));
-        }
         let changed = before
             .iter()
             .zip(paragraphs)
@@ -135,7 +156,7 @@ impl PictureBodyRows {
             })
             .collect();
         *self = Self::Ready {
-            paragraph_count: paragraphs.len(),
+            owners: std::mem::take(owners),
             changed,
             restore_before: true,
         };
@@ -143,14 +164,18 @@ impl PictureBodyRows {
     }
 
     fn validate(&self, paragraphs: &[Paragraph]) -> Result<(), HwpError> {
-        let count = match self {
-            Self::Pending(rows) => rows.len(),
-            Self::Ready {
-                paragraph_count, ..
-            } => *paragraph_count,
+        let owners = match self {
+            Self::Pending { owners, .. } | Self::Ready { owners, .. } => owners,
         };
-        if count != paragraphs.len() {
+        if owners.len() != paragraphs.len() {
             return Err(error("그림 변환 복원 본문 문단 수가 바뀌었습니다"));
+        }
+        if owners
+            .iter()
+            .zip(paragraphs)
+            .any(|(owner, para)| *owner != body_row_owner(para))
+        {
+            return Err(error("그림 변환 이후 본문 글자 또는 서식이 바뀌었습니다"));
         }
         Ok(())
     }
@@ -263,9 +288,10 @@ impl DocumentCore {
             capture.target.header_footer.is_none() && capture.target.cell_path.is_empty();
         if capture.target.preserve_body_rows.unwrap_or(body_target) {
             let paragraphs = &self.document.sections[capture.target.sec].paragraphs;
-            capture.rows = Some(PictureBodyRows::Pending(
-                paragraphs.iter().map(PictureBodyRow::capture).collect(),
-            ));
+            capture.rows = Some(PictureBodyRows::Pending {
+                owners: paragraphs.iter().map(body_row_owner).collect(),
+                before: paragraphs.iter().map(PictureBodyRow::capture).collect(),
+            });
         }
         let id = self.next_picture_transform_id;
         self.next_picture_transform_id = next;
@@ -302,14 +328,6 @@ impl DocumentCore {
         // 직접 capture/swap을 호출하는 기존 사용자는 첫 교환에서 확정한다.
         self.seal_picture_transform_native(id)?;
         let mut capture = self.picture_transform_store[index].1.clone();
-        if let Some(rows) = capture.rows.as_ref() {
-            let section = self
-                .document
-                .sections
-                .get(capture.target.sec)
-                .ok_or_else(|| error("그림 변환 구역이 없습니다"))?;
-            rows.validate(&section.paragraphs)?;
-        }
         let picture = self.picture_transform_target(&capture.target)?;
         if identity(picture) != capture.identity {
             return Err(error("그림 변환 복원 대상이 바뀌었습니다"));
