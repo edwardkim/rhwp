@@ -2511,12 +2511,20 @@ fn measure_scalar_advance<'a>(
         // 글리프로 공급한다. 현대 저장본은 해당 프로그램 폭을 사용한다. 기존 보호
         // 보고서는 구형의 저장 조판을 유지한다. 표시용 대체를 등록한 Native와 WASM의
         // 삼각 기호에는 같은 저장 전진 계약을 적용한다.
+        // 081226 최종보고서 100·105쪽의 한컴 2024 Print에서 한양신명조의
+        // ∙(U+2219)는 Haansoft Batang CID 28, /W 500이다. 같은 글꼴 슬롯도
+        // 인쇄 환경에 따라 원본 칸을 유지하므로 확인한 대체 프로그램만 따른다.
+        let supplied_batang = style.glyph_fallback_advance_explicit
+            && style.font_family.split_once(',').is_some_and(|(_, chain)| {
+                css_primary_face(chain) == "Haansoft Batang"
+            });
         let use_hft_bullet_fallback = match chars[i] {
-            '\u{2022}' => {
+            '\u{2022}' | '\u{2219}' => {
                 style.hangul2024_layout
                     && !style.source_hwp3_hft_bold
                     && !style.latin_slot_gulim_supply
-                    && !style.glyph_fallback_advance_explicit
+                    && (supplied_batang
+                        || (chars[i] == '\u{2022}' && !style.glyph_fallback_advance_explicit))
             }
             '\u{2023}' => style.modern_hft_triangle_advance,
             _ => false,
@@ -2524,7 +2532,7 @@ fn measure_scalar_advance<'a>(
         let hft_bullet_fallback = (use_hft_bullet_fallback
             && source_hft
             && !style.natural_program_metrics
-            && !style.bold
+            && (!style.bold || chars[i] == '\u{2022}')
             && !style.italic
             && latin.is_none()
             && original_glyph_face.map(String::as_str) == Some("한양신명조"))
