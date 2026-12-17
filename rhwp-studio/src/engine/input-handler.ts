@@ -570,6 +570,8 @@ export class InputHandler {
   private _iosBeforePageIndex: number | undefined = undefined;
   private _iosLength = 0;
   private _iosPrevText = '';
+  private _iosCommittedText = '';
+  private _iosRequestedOffset: number | undefined;
   private _iosInputTimer: any = null;
   private _iosRequiresFullRefresh = false;
   private _isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
@@ -659,6 +661,7 @@ export class InputHandler {
     this.onCompositionStartBound = this.onCompositionStart.bind(this);
     this.onCompositionEndBound = this.onCompositionEnd.bind(this);
     this.onInputBlurBound = () => {
+      this.finishIOSInput();
       this._imeNavigationGuard.reset();
       this.flushDeferredPaginationIfNeeded('input-blur', false);
     };
@@ -672,6 +675,7 @@ export class InputHandler {
     // F11 브라우저 fullscreen 방지 (capture 단계에서 차단) + 컨트롤 선택 실행
     this.onF11InterceptBound = (e: KeyboardEvent) => {
       if (e.key === 'F11') {
+        this.finishIOSInput();
         e.preventDefault();
         e.stopPropagation();
         if (e.shiftKey) {
@@ -888,16 +892,19 @@ export class InputHandler {
 
   /** 클릭 이벤트 처리 — hitTest로 커서 배치 */
   private onClick(e: MouseEvent): void {
+    this.finishIOSInput();
     _mouse.onClick.call(this, e);
   }
 
   /** 우클릭 컨텍스트 메뉴 처리 */
   private onContextMenu(e: MouseEvent): void {
+    this.finishIOSInput();
     _mouse.onContextMenu.call(this, e);
   }
 
   /** 더블클릭: 글상자 객체 선택 → 텍스트 편집 진입 */
   private onDblClick(e: MouseEvent): void {
+    this.finishIOSInput();
     _mouse.onDblClick.call(this, e);
   }
 
@@ -2143,11 +2150,13 @@ export class InputHandler {
 
   /** 잘라내기 이벤트 처리 */
   private onCut(e: ClipboardEvent): void {
+    this.finishIOSInput();
     _keyboard.onCut.call(this, e);
   }
 
   /** 붙여넣기 이벤트 처리 */
   private onPaste(e: ClipboardEvent): void {
+    this.finishIOSInput();
     _keyboard.onPaste.call(this, e);
   }
 
@@ -3098,6 +3107,7 @@ export class InputHandler {
 
   /** Undo 처리 */
   private handleUndo(): void {
+    this.finishIOSInput();
     this.withCommandErrorBoundary('undo', () => {
       this.flushDeferredPaginationIfNeeded('before-undo', false);
       let newPos: DocumentPosition | null;
@@ -3120,6 +3130,7 @@ export class InputHandler {
 
   /** Redo 처리 */
   private handleRedo(): void {
+    this.finishIOSInput();
     this.withCommandErrorBoundary('redo', () => {
       this.flushDeferredPaginationIfNeeded('before-redo', false);
       let newPos: DocumentPosition | null;
@@ -3446,6 +3457,7 @@ export class InputHandler {
   }
 
   executeOperation(desc: OperationDescriptor): void {
+    if (desc.kind !== 'record') this.finishIOSInput();
     this.withCommandErrorBoundary(desc.kind === 'snapshot' ? desc.operationType : desc.command.type, () => {
       if (!this.isOperationAllowedInEditMode(desc)) {
         if (!this.commandErrors) return;
@@ -3630,8 +3642,14 @@ export class InputHandler {
     _text.handleDelete.call(this, pos, inCell);
   }
 
+  /** iOS 폴백 조합 확정 */
+  finishIOSInput(): void {
+    _text.finishIOSInput.call(this);
+  }
+
   /** IME 조합 시작 */
   private onCompositionStart(): void {
+    _text.finishIOSInput.call(this);
     _text.onCompositionStart.call(this);
   }
 
@@ -4815,6 +4833,8 @@ export class InputHandler {
     this._iosComposing = false;
     this._iosLength = 0;
     this._iosPrevText = '';
+    this._iosCommittedText = '';
+    this._iosRequestedOffset = undefined;
     this._iosRequiresFullRefresh = false;
     this.textarea.value = '';
     this.caret.hide();
@@ -4871,6 +4891,8 @@ export class InputHandler {
     this._iosComposing = false;
     this._iosLength = 0;
     this._iosPrevText = '';
+    this._iosCommittedText = '';
+    this._iosRequestedOffset = undefined;
     this._iosRequiresFullRefresh = false;
     document.removeEventListener('keydown', this.onF11InterceptBound, true);
     this.container.removeEventListener('mousedown', this.onClickBound);
@@ -5874,10 +5896,10 @@ export class InputHandler {
   }
 
   /** Undo 가능한가? */
-  canUndo(): boolean { return this.history.canUndo(); }
+  canUndo(): boolean { return this._iosLength > 0 || this.history.canUndo(); }
 
   /** Redo 가능한가? */
-  canRedo(): boolean { return this.history.canRedo(); }
+  canRedo(): boolean { return this._iosLength === 0 && this.history.canRedo(); }
 
   /** Undo 실행 (커맨드 시스템용) */
   performUndo(): void { this.handleUndo(); }

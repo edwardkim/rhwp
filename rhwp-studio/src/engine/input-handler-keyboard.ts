@@ -764,6 +764,16 @@ function hitTestAfterPageScroll(
  */
 export function onKeyDown(this: any, e: KeyboardEvent): void {
   if (!this.active) return;
+  if (this._iosAnchor) {
+    const modified = e.ctrlKey || e.metaKey || e.altKey;
+    // iOS의 한글 Backspace는 마지막 음절을 분해하는 입력 쌍을 보낸다.
+    // 폴백 조합이 남아 있으면 키보드에 맡기고, 확정 문자를 지우는 경우에만 본문 삭제로 전환한다.
+    if (e.key === 'Backspace' && !modified && this._iosLength > 0) return;
+    if (modified || ['Backspace', 'Delete', 'Enter', 'Tab', 'Escape', 'ArrowLeft', 'ArrowRight',
+      'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown'].includes(e.key)) {
+      this.finishIOSInput();
+    }
+  }
   if (['Delete', 'Backspace', 'Enter', 'Tab'].includes(e.key)
     && !(e.key === 'Tab' && this.isFormMode?.())
     && this.cursor.hasSelection()

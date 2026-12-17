@@ -1,0 +1,619 @@
+{
+  "base": "24b460ac686e2a589c2578eca3c636b857eeba3b",
+  "runtime": "iOS 26.4.1 Safari (Xcode 27.3 Simulator, actual Korean keyboard via XCTest)",
+  "input_keys": [
+    "ㅎ",
+    "ㅏ",
+    "ㄴ",
+    "ㄱ",
+    "ㅡ",
+    "ㄹ"
+  ],
+  "candidate_actual": "PASS all four modes",
+  "base_actual": "body, footer, footnote reproduced; header first run did not receive input, independently reproduced in Chromium replay",
+  "cases": {
+    "body": {
+      "actual_iOS_candidate": [
+        {
+          "event": "initial",
+          "mode": "body",
+          "text": "앞뒤",
+          "offset": 1,
+          "prefix": "앞",
+          "canUndo": false,
+          "canRedo": false,
+          "isIOS": true
+        },
+        {
+          "event": "focus",
+          "mode": "body",
+          "text": "앞뒤",
+          "offset": 1,
+          "prefix": "앞",
+          "canUndo": false,
+          "canRedo": false,
+          "isIOS": true
+        },
+        {
+          "event": "check",
+          "mode": "body",
+          "text": "앞한글뒤",
+          "offset": 3,
+          "prefix": "앞",
+          "canUndo": true,
+          "canRedo": false,
+          "isIOS": true
+        },
+        {
+          "event": "undo",
+          "mode": "body",
+          "text": "앞한뒤",
+          "offset": 2,
+          "prefix": "앞",
+          "canUndo": true,
+          "canRedo": true,
+          "isIOS": true
+        },
+        {
+          "event": "undo",
+          "mode": "body",
+          "text": "앞뒤",
+          "offset": 1,
+          "prefix": "앞",
+          "canUndo": false,
+          "canRedo": true,
+          "isIOS": true
+        },
+        {
+          "event": "redo",
+          "mode": "body",
+          "text": "앞한뒤",
+          "offset": 2,
+          "prefix": "앞",
+          "canUndo": true,
+          "canRedo": true,
+          "isIOS": true
+        },
+        {
+          "event": "redo",
+          "mode": "body",
+          "text": "앞한글뒤",
+          "offset": 3,
+          "prefix": "앞",
+          "canUndo": true,
+          "canRedo": false,
+          "isIOS": true
+        }
+      ],
+      "actual_iOS_base": [
+        {
+          "event": "initial",
+          "mode": "body",
+          "text": "앞뒤",
+          "offset": 1,
+          "prefix": "앞",
+          "canUndo": false,
+          "canRedo": false,
+          "isIOS": true
+        },
+        {
+          "event": "focus",
+          "mode": "body",
+          "text": "앞뒤",
+          "offset": 1,
+          "prefix": "앞",
+          "canUndo": false,
+          "canRedo": false,
+          "isIOS": true
+        },
+        {
+          "event": "check",
+          "mode": "body",
+          "text": "앞한글뒤",
+          "offset": 3,
+          "prefix": "앞",
+          "canUndo": false,
+          "canRedo": false,
+          "isIOS": true
+        },
+        {
+          "event": "undo",
+          "mode": "body",
+          "text": "앞한글뒤",
+          "offset": 3,
+          "prefix": "앞",
+          "canUndo": false,
+          "canRedo": false,
+          "isIOS": true
+        },
+        {
+          "event": "undo",
+          "mode": "body",
+          "text": "앞한글뒤",
+          "offset": 3,
+          "prefix": "앞",
+          "canUndo": false,
+          "canRedo": false,
+          "isIOS": true
+        },
+        {
+          "event": "redo",
+          "mode": "body",
+          "text": "앞한글뒤",
+          "offset": 3,
+          "prefix": "앞",
+          "canUndo": false,
+          "canRedo": false,
+          "isIOS": true
+        },
+        {
+          "event": "redo",
+          "mode": "body",
+          "text": "앞한글뒤",
+          "offset": 3,
+          "prefix": "앞",
+          "canUndo": false,
+          "canRedo": false,
+          "isIOS": true
+        }
+      ],
+      "base_chromium_replay": "PASS (typed text remains unchanged through undo/redo)"
+    },
+    "header": {
+      "actual_iOS_candidate": [
+        {
+          "event": "initial",
+          "mode": "header",
+          "text": "앞뒤",
+          "offset": 1,
+          "prefix": "앞",
+          "canUndo": false,
+          "canRedo": false,
+          "isIOS": true
+        },
+        {
+          "event": "focus",
+          "mode": "header",
+          "text": "앞뒤",
+          "offset": 1,
+          "prefix": "앞",
+          "canUndo": false,
+          "canRedo": false,
+          "isIOS": true
+        },
+        {
+          "event": "check",
+          "mode": "header",
+          "text": "앞한글뒤",
+          "offset": 3,
+          "prefix": "앞",
+          "canUndo": true,
+          "canRedo": false,
+          "isIOS": true
+        },
+        {
+          "event": "undo",
+          "mode": "header",
+          "text": "앞한뒤",
+          "offset": 2,
+          "prefix": "앞",
+          "canUndo": true,
+          "canRedo": true,
+          "isIOS": true
+        },
+        {
+          "event": "undo",
+          "mode": "header",
+          "text": "앞뒤",
+          "offset": 1,
+          "prefix": "앞",
+          "canUndo": false,
+          "canRedo": true,
+          "isIOS": true
+        },
+        {
+          "event": "redo",
+          "mode": "header",
+          "text": "앞한뒤",
+          "offset": 2,
+          "prefix": "앞",
+          "canUndo": true,
+          "canRedo": true,
+          "isIOS": true
+        },
+        {
+          "event": "redo",
+          "mode": "header",
+          "text": "앞한글뒤",
+          "offset": 3,
+          "prefix": "앞",
+          "canUndo": true,
+          "canRedo": false,
+          "isIOS": true
+        }
+      ],
+      "actual_iOS_base": [
+        {
+          "event": "initial",
+          "mode": "header",
+          "text": "앞뒤",
+          "offset": 1,
+          "prefix": "앞",
+          "canUndo": false,
+          "canRedo": false,
+          "isIOS": true
+        },
+        {
+          "event": "focus",
+          "mode": "header",
+          "text": "앞뒤",
+          "offset": 1,
+          "prefix": "앞",
+          "canUndo": false,
+          "canRedo": false,
+          "isIOS": true
+        },
+        {
+          "event": "check",
+          "mode": "header",
+          "text": "앞뒤",
+          "offset": 1,
+          "prefix": "앞",
+          "canUndo": false,
+          "canRedo": false,
+          "isIOS": true
+        },
+        {
+          "event": "undo",
+          "mode": "header",
+          "text": "앞뒤",
+          "offset": 1,
+          "prefix": "앞",
+          "canUndo": false,
+          "canRedo": false,
+          "isIOS": true
+        },
+        {
+          "event": "undo",
+          "mode": "header",
+          "text": "앞뒤",
+          "offset": 1,
+          "prefix": "앞",
+          "canUndo": false,
+          "canRedo": false,
+          "isIOS": true
+        },
+        {
+          "event": "redo",
+          "mode": "header",
+          "text": "앞뒤",
+          "offset": 1,
+          "prefix": "앞",
+          "canUndo": false,
+          "canRedo": false,
+          "isIOS": true
+        },
+        {
+          "event": "redo",
+          "mode": "header",
+          "text": "앞뒤",
+          "offset": 1,
+          "prefix": "앞",
+          "canUndo": false,
+          "canRedo": false,
+          "isIOS": true
+        }
+      ],
+      "base_chromium_replay": "PASS (typed text remains unchanged through undo/redo)"
+    },
+    "footer": {
+      "actual_iOS_candidate": [
+        {
+          "event": "initial",
+          "mode": "footer",
+          "text": "앞뒤",
+          "offset": 1,
+          "prefix": "앞",
+          "canUndo": false,
+          "canRedo": false,
+          "isIOS": true
+        },
+        {
+          "event": "focus",
+          "mode": "footer",
+          "text": "앞뒤",
+          "offset": 1,
+          "prefix": "앞",
+          "canUndo": false,
+          "canRedo": false,
+          "isIOS": true
+        },
+        {
+          "event": "check",
+          "mode": "footer",
+          "text": "앞한글뒤",
+          "offset": 3,
+          "prefix": "앞",
+          "canUndo": true,
+          "canRedo": false,
+          "isIOS": true
+        },
+        {
+          "event": "undo",
+          "mode": "footer",
+          "text": "앞한뒤",
+          "offset": 2,
+          "prefix": "앞",
+          "canUndo": true,
+          "canRedo": true,
+          "isIOS": true
+        },
+        {
+          "event": "undo",
+          "mode": "footer",
+          "text": "앞뒤",
+          "offset": 1,
+          "prefix": "앞",
+          "canUndo": false,
+          "canRedo": true,
+          "isIOS": true
+        },
+        {
+          "event": "redo",
+          "mode": "footer",
+          "text": "앞한뒤",
+          "offset": 2,
+          "prefix": "앞",
+          "canUndo": true,
+          "canRedo": true,
+          "isIOS": true
+        },
+        {
+          "event": "redo",
+          "mode": "footer",
+          "text": "앞한글뒤",
+          "offset": 3,
+          "prefix": "앞",
+          "canUndo": true,
+          "canRedo": false,
+          "isIOS": true
+        }
+      ],
+      "actual_iOS_base": [
+        {
+          "event": "initial",
+          "mode": "footer",
+          "text": "앞뒤",
+          "offset": 1,
+          "prefix": "앞",
+          "canUndo": false,
+          "canRedo": false,
+          "isIOS": true
+        },
+        {
+          "event": "focus",
+          "mode": "footer",
+          "text": "앞뒤",
+          "offset": 1,
+          "prefix": "앞",
+          "canUndo": false,
+          "canRedo": false,
+          "isIOS": true
+        },
+        {
+          "event": "check",
+          "mode": "footer",
+          "text": "앞한글뒤",
+          "offset": 3,
+          "prefix": "앞",
+          "canUndo": false,
+          "canRedo": false,
+          "isIOS": true
+        },
+        {
+          "event": "undo",
+          "mode": "footer",
+          "text": "앞한글뒤",
+          "offset": 3,
+          "prefix": "앞",
+          "canUndo": false,
+          "canRedo": false,
+          "isIOS": true
+        },
+        {
+          "event": "undo",
+          "mode": "footer",
+          "text": "앞한글뒤",
+          "offset": 3,
+          "prefix": "앞",
+          "canUndo": false,
+          "canRedo": false,
+          "isIOS": true
+        },
+        {
+          "event": "redo",
+          "mode": "footer",
+          "text": "앞한글뒤",
+          "offset": 3,
+          "prefix": "앞",
+          "canUndo": false,
+          "canRedo": false,
+          "isIOS": true
+        },
+        {
+          "event": "redo",
+          "mode": "footer",
+          "text": "앞한글뒤",
+          "offset": 3,
+          "prefix": "앞",
+          "canUndo": false,
+          "canRedo": false,
+          "isIOS": true
+        }
+      ],
+      "base_chromium_replay": "PASS (typed text remains unchanged through undo/redo)"
+    },
+    "footnote": {
+      "actual_iOS_candidate": [
+        {
+          "event": "initial",
+          "mode": "footnote",
+          "text": "  앞뒤",
+          "offset": 3,
+          "prefix": "  앞",
+          "canUndo": false,
+          "canRedo": false,
+          "isIOS": true
+        },
+        {
+          "event": "focus",
+          "mode": "footnote",
+          "text": "  앞뒤",
+          "offset": 3,
+          "prefix": "  앞",
+          "canUndo": false,
+          "canRedo": false,
+          "isIOS": true
+        },
+        {
+          "event": "check",
+          "mode": "footnote",
+          "text": "  앞한글뒤",
+          "offset": 5,
+          "prefix": "  앞",
+          "canUndo": true,
+          "canRedo": false,
+          "isIOS": true
+        },
+        {
+          "event": "undo",
+          "mode": "footnote",
+          "text": "  앞한뒤",
+          "offset": 4,
+          "prefix": "  앞",
+          "canUndo": true,
+          "canRedo": true,
+          "isIOS": true
+        },
+        {
+          "event": "undo",
+          "mode": "footnote",
+          "text": "  앞뒤",
+          "offset": 3,
+          "prefix": "  앞",
+          "canUndo": false,
+          "canRedo": true,
+          "isIOS": true
+        },
+        {
+          "event": "redo",
+          "mode": "footnote",
+          "text": "  앞한뒤",
+          "offset": 4,
+          "prefix": "  앞",
+          "canUndo": true,
+          "canRedo": true,
+          "isIOS": true
+        },
+        {
+          "event": "redo",
+          "mode": "footnote",
+          "text": "  앞한글뒤",
+          "offset": 5,
+          "prefix": "  앞",
+          "canUndo": true,
+          "canRedo": false,
+          "isIOS": true
+        }
+      ],
+      "actual_iOS_base": [
+        {
+          "event": "initial",
+          "mode": "footnote",
+          "text": "  앞뒤",
+          "offset": 3,
+          "prefix": "  앞",
+          "canUndo": false,
+          "canRedo": false,
+          "isIOS": true
+        },
+        {
+          "event": "focus",
+          "mode": "footnote",
+          "text": "  앞뒤",
+          "offset": 3,
+          "prefix": "  앞",
+          "canUndo": false,
+          "canRedo": false,
+          "isIOS": true
+        },
+        {
+          "event": "check",
+          "mode": "footnote",
+          "text": "  앞한글뒤",
+          "offset": 5,
+          "prefix": "  앞",
+          "canUndo": false,
+          "canRedo": false,
+          "isIOS": true
+        },
+        {
+          "event": "undo",
+          "mode": "footnote",
+          "text": "  앞한글뒤",
+          "offset": 5,
+          "prefix": "  앞",
+          "canUndo": false,
+          "canRedo": false,
+          "isIOS": true
+        },
+        {
+          "event": "undo",
+          "mode": "footnote",
+          "text": "  앞한글뒤",
+          "offset": 5,
+          "prefix": "  앞",
+          "canUndo": false,
+          "canRedo": false,
+          "isIOS": true
+        },
+        {
+          "event": "redo",
+          "mode": "footnote",
+          "text": "  앞한글뒤",
+          "offset": 5,
+          "prefix": "  앞",
+          "canUndo": false,
+          "canRedo": false,
+          "isIOS": true
+        },
+        {
+          "event": "redo",
+          "mode": "footnote",
+          "text": "  앞한글뒤",
+          "offset": 5,
+          "prefix": "  앞",
+          "canUndo": false,
+          "canRedo": false,
+          "isIOS": true
+        }
+      ],
+      "base_chromium_replay": "PASS (typed text remains unchanged through undo/redo)"
+    }
+  },
+  "chromium_replay": {
+    "baseline_pass_assertions": 44,
+    "candidate_pass_assertions": 72,
+    "candidate_roundtrip": "HWP and HWPX twice per four contexts",
+    "trailing_inline_table": "header and footer pass",
+    "prefix_correction": "body/header/footer/footnote PASS"
+  },
+  "studio_npm": {
+    "pass": 2982,
+    "fail": 0,
+    "skipped": 2
+  },
+  "typescript": "PASS",
+  "wasm": "fresh local no-opt build",
+  "studio_build": "PASS"
+}
