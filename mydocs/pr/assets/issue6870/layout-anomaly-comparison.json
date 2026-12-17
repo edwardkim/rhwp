@@ -1,0 +1,293 @@
+{
+  "base": {
+    "emptyPageCount": 0,
+    "hasSignal": true,
+    "mode": "single",
+    "offCanvasCount": 0,
+    "overflowCount": 1,
+    "overflowTolerancePx": 1.0,
+    "overlapCount": 4,
+    "overlapTolerancePx": 2.0,
+    "pageCount": 4,
+    "pageFilter": null,
+    "pages": [
+      {
+        "emptyPage": false,
+        "offCanvas": [],
+        "overflow": [
+          {
+            "bbox": {
+              "h": 49.333333333333336,
+              "w": 646.6933333333334,
+              "x": 75.21333333333334,
+              "y": 203.48000000000002
+            },
+            "boundary": {
+              "h": 876.8800000000001,
+              "w": 644.7866666666667,
+              "x": 73.33333333333334,
+              "y": 132.26666666666668
+            },
+            "maxOver": 3.7866666666666333,
+            "nodeType": "Table",
+            "overBottom": 0.0,
+            "overLeft": 0.0,
+            "overRight": 3.7866666666666333,
+            "overTop": 0.0,
+            "path": "Page/Body/Column0/Table8"
+          }
+        ],
+        "overlap": [
+          {
+            "bboxA": {
+              "h": 13.333333333333334,
+              "w": 644.4712121212118,
+              "x": 73.33333333333334,
+              "y": 207.26666666666668
+            },
+            "bboxB": {
+              "h": 49.333333333333336,
+              "w": 646.6933333333334,
+              "x": 75.21333333333334,
+              "y": 203.48000000000002
+            },
+            "overlapArea": 8567.88282828283,
+            "overlapH": 13.333333333333343,
+            "overlapW": 642.5912121212118,
+            "pathA": "Page/Body/Column0/TextLine6",
+            "pathB": "Page/Body/Column0/Table8",
+            "typeA": "TextLine",
+            "typeB": "Table"
+          },
+          {
+            "bboxA": {
+              "h": 13.333333333333334,
+              "w": 579.9999999999999,
+              "x": 73.33333333333334,
+              "y": 231.6266666666667
+            },
+            "bboxB": {
+              "h": 49.333333333333336,
+              "w": 646.6933333333334,
+              "x": 75.21333333333334,
+              "y": 203.48000000000002
+            },
+            "overlapArea": 7708.266666666671,
+            "overlapH": 13.333333333333343,
+            "overlapW": 578.1199999999999,
+            "pathA": "Page/Body/Column0/TextLine7",
+            "pathB": "Page/Body/Column0/Table8",
+            "typeA": "TextLine",
+            "typeB": "Table"
+          }
+        ],
+        "page": 0,
+        "storedLineEscape": [],
+        "textOverlap": [
+          {
+            "bboxA": {
+              "h": 13.333333333333343,
+              "w": 644.4712121212118,
+              "x": 73.33333333333334,
+              "y": 207.26666666666668
+            },
+            "bboxB": {
+              "h": 14.666666666666657,
+              "w": 106.8678095238095,
+              "x": 82.01333333333334,
+              "y": 208.48000000000002
+            },
+            "overlapArea": 1295.2378514285715,
+            "overlapH": 12.120000000000005,
+            "overlapW": 106.8678095238095,
+            "pathA": "Page/Body/Column0/TextLine6/TextRun1",
+            "pathB": "Page/Body/Column0/Table8/Cell0/TextLine1/TextRun1",
+            "typeA": "TextRun",
+            "typeB": "TextRun"
+          },
+          {
+            "bboxA": {
+              "h": 13.333333333333343,
+              "w": 579.9999999999999,
+              "x": 73.33333333333334,
+              "y": 231.6266666666667
+            },
+            "bboxB": {
+              "h": 14.666666666666657,
+              "w": 106.8678095238095,
+              "x": 82.01333333333334,
+              "y": 233.14666666666668
+            },
+            "overlapArea": 1262.4650565079392,
+            "overlapH": 11.813333333333361,
+            "overlapW": 106.8678095238095,
+            "pathA": "Page/Body/Column0/TextLine7/TextRun1",
+            "pathB": "Page/Body/Column0/Table8/Cell2/TextLine1/TextRun1",
+            "typeA": "TextRun",
+            "typeB": "TextRun"
+          }
+        ]
+      },
+      {
+        "emptyPage": false,
+        "offCanvas": [],
+        "overflow": [],
+        "overlap": [
+          {
+            "bboxA": {
+              "h": 13.333333333333334,
+              "w": 644.4712121212118,
+              "x": 73.33333333333334,
+              "y": 137.93333333333334
+            },
+            "bboxB": {
+              "h": 857.4133333333335,
+              "w": 643.5200000000001,
+              "x": 74.62666666666668,
+              "y": 132.26666666666668
+            },
+            "overlapArea": 8575.705050505054,
+            "overlapH": 13.333333333333343,
+            "overlapW": 643.1778787878785,
+            "pathA": "Page/Body/Column0/TextLine2",
+            "pathB": "Page/Body/Column0/Table4",
+            "typeA": "TextLine",
+            "typeB": "Table"
+          },
+          {
+            "bboxA": {
+              "h": 13.333333333333334,
+              "w": 579.9999999999999,
+              "x": 73.33333333333334,
+              "y": 162.29333333333335
+            },
+            "bboxB": {
+              "h": 857.4133333333335,
+              "w": 643.5200000000001,
+              "x": 74.62666666666668,
+              "y": 132.26666666666668
+            },
+            "overlapArea": 7716.088888888893,
+            "overlapH": 13.333333333333343,
+            "overlapW": 578.7066666666666,
+            "pathA": "Page/Body/Column0/TextLine3",
+            "pathB": "Page/Body/Column0/Table4",
+            "typeA": "TextLine",
+            "typeB": "Table"
+          }
+        ],
+        "page": 1,
+        "storedLineEscape": [],
+        "textOverlap": [
+          {
+            "bboxA": {
+              "h": 13.333333333333343,
+              "w": 644.4712121212118,
+              "x": 73.33333333333334,
+              "y": 137.93333333333334
+            },
+            "bboxB": {
+              "h": 14.666666666666657,
+              "w": 278.55999999999995,
+              "x": 257.1066666666668,
+              "y": 139.19333333333336
+            },
+            "overlapArea": 3363.14773333333,
+            "overlapH": 12.073333333333323,
+            "overlapW": 278.55999999999995,
+            "pathA": "Page/Body/Column0/TextLine2/TextRun1",
+            "pathB": "Page/Body/Column0/Table4/Cell0/TextLine0/TextRun1",
+            "typeA": "TextRun",
+            "typeB": "TextRun"
+          },
+          {
+            "bboxA": {
+              "h": 13.333333333333343,
+              "w": 579.9999999999999,
+              "x": 73.33333333333334,
+              "y": 162.29333333333335
+            },
+            "bboxB": {
+              "h": 13.333333333333343,
+              "w": 473.3333333333331,
+              "x": 81.42666666666668,
+              "y": 172.15333333333336
+            },
+            "overlapArea": 1644.0444444444415,
+            "overlapH": 3.473333333333329,
+            "overlapW": 473.3333333333331,
+            "pathA": "Page/Body/Column0/TextLine3/TextRun1",
+            "pathB": "Page/Body/Column0/Table4/Cell1/TextLine0/TextRun1",
+            "typeA": "TextRun",
+            "typeB": "TextRun"
+          }
+        ]
+      }
+    ],
+    "schemaVersion": "1.0",
+    "source": "samples/issue6870/repro_floating_table.hwpx",
+    "storedLineEscapeCount": 0,
+    "storedLineTolerancePx": 0.5,
+    "strict": false,
+    "textOverlapCount": 4,
+    "types": null,
+    "untrustedContent": false,
+    "untrustedFields": []
+  },
+  "candidate": {
+    "emptyPageCount": 0,
+    "hasSignal": true,
+    "mode": "single",
+    "offCanvasCount": 0,
+    "overflowCount": 1,
+    "overflowTolerancePx": 1.0,
+    "overlapCount": 0,
+    "overlapTolerancePx": 2.0,
+    "pageCount": 3,
+    "pageFilter": null,
+    "pages": [
+      {
+        "emptyPage": false,
+        "offCanvas": [],
+        "overflow": [
+          {
+            "bbox": {
+              "h": 49.333333333333336,
+              "w": 646.6933333333334,
+              "x": 75.21333333333334,
+              "y": 203.48000000000002
+            },
+            "boundary": {
+              "h": 876.8800000000001,
+              "w": 644.7866666666667,
+              "x": 73.33333333333334,
+              "y": 132.26666666666668
+            },
+            "maxOver": 3.7866666666666333,
+            "nodeType": "Table",
+            "overBottom": 0.0,
+            "overLeft": 0.0,
+            "overRight": 3.7866666666666333,
+            "overTop": 0.0,
+            "path": "Page/Body/Column0/Table4"
+          }
+        ],
+        "overlap": [],
+        "page": 0,
+        "storedLineEscape": [],
+        "textOverlap": []
+      }
+    ],
+    "schemaVersion": "1.0",
+    "source": "samples/issue6870/repro_floating_table.hwpx",
+    "storedLineEscapeCount": 0,
+    "storedLineTolerancePx": 0.5,
+    "strict": false,
+    "textOverlapCount": 0,
+    "types": null,
+    "untrustedContent": false,
+    "untrustedFields": []
+  },
+  "unchanged_overflow_reason": "원본 작은 표의 폭과 바깥 여백에 의한 오른쪽 3.7867px. 기준과 후보 같은 좌표, 독립 Print p1 raw 100%.",
+  "new_signals": 0
+}
