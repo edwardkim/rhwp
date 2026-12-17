@@ -17463,7 +17463,23 @@ impl LayoutEngine {
                             }
                             _ => false,
                         };
-                    let gap = if stack_closes_at_outer_box {
+                    // 띠에 걸리지 않고 표 위에 남은 host 줄은 표 아래 흐름을 차지하지 않는다.
+                    let host_line_above_absolute_band = !is_tac
+                        && !self.profile.get().session_edited()
+                        && matches!(
+                            para.controls.get(control_index),
+                            Some(Control::Table(table))
+                                if crate::renderer::float_placement::page_band_leaves_empty_host_line_above(
+                                    para,
+                                    paragraphs.get(para_index + 1),
+                                    table,
+                                    layout.body_area.y,
+                                    layout.body_area.height,
+                                    self.current_page_height.get(),
+                                    self.dpi,
+                                )
+                        );
+                    let gap = if stack_closes_at_outer_box || host_line_above_absolute_band {
                         0
                     } else if square_reserved_above {
                         // [#4533 ⑥] 위-예약 Square: 앵커·후속 문단 vpos 가 동일
