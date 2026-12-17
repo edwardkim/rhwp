@@ -7705,7 +7705,7 @@ impl LayoutEngine {
         bin_data_content: &[BinDataContent],
     ) {
         cell_node.children.extend(
-            Self::border_fill_background_nodes(
+            self.border_fill_background_nodes(
                 tree,
                 border_style,
                 BoundingBox::new(cell_x, cell_y, cell_w, cell_h),

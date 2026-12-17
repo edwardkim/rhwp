@@ -11032,7 +11032,7 @@ impl LayoutEngine {
                 if let Some(bf_idx) = run_border_fill_id.checked_sub(1) {
                     line_node
                         .children
-                        .extend(Self::border_fill_background_nodes(
+                        .extend(self.border_fill_background_nodes(
                             tree,
                             styles.border_styles.get(usize::from(bf_idx)),
                             BoundingBox::new(x, text_y, full_width, line_height),
