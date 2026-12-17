@@ -11810,6 +11810,44 @@ pub(crate) fn page_band_pushed_empty_host_line(
         .then_some((band_bottom, advance))
 }
 
+/// 쪽·용지 기준 자리차지(비-TAC) 표의 빈 host 줄이 띠 **위**에 남았는가 — 저장 줄 상자가 띠
+/// 위끝 앞에서 끝나고 다음 문단의 저장 첫 줄이 띠 아래끝에 있다. 표가 밀어낸 줄이 아니므로
+/// 띠 아래에서 그 줄을 다시 세지 않는다([`page_band_pushed_empty_host_line`] 의 반대 경우).
+///
+/// 36321423(#10247)을 한/글 2020 으로 다시 저장한 파일: host 줄 21318 + 1200 = 22518 < 띠 위끝 22837,
+/// 다음 문단 33546 = 22837 + 140 + 9717 + 852. Print 도 다음 글을 띠 아래끝에 그린다.
+pub(crate) fn page_band_leaves_empty_host_line_above(
+    para: &Paragraph,
+    next: Option<&Paragraph>,
+    table: &Table,
+    body_y: f64,
+    body_height: f64,
+    page_height: f64,
+    dpi: f64,
+) -> bool {
+    let stored = |seg: &&crate::model::paragraph::LineSeg| {
+        seg.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+    };
+    let [seg] = para.line_segs.as_slice() else {
+        return false;
+    };
+    let (Some(seg), Some(successor), Some(band_bottom)) = (
+        Some(seg).filter(stored),
+        next.and_then(|next| next.line_segs.first()).filter(stored),
+        absolute_topbottom_table_band_bottom_px(table, body_y, body_height, page_height, dpi),
+    ) else {
+        return false;
+    };
+    let band_bottom = crate::renderer::px_to_hwpunit(band_bottom - body_y, dpi);
+    let band_top = band_bottom
+        - table.common.height.min(i32::MAX as u32) as i32
+        - i32::from(table.outer_margin_top)
+        - i32::from(table.outer_margin_bottom);
+    !para_has_non_whitespace_text(para)
+        && seg.vertical_pos.saturating_add(seg.line_height.max(0)) <= band_top
+        && (successor.vertical_pos - band_bottom).abs() <= 2
+}
+
 /// [#8859] 뒤 문단의 저장 첫 줄이 빈 host 의 저장 줄 끝(`vpos + 줄 높이 + 줄간격`)에서
 /// 바로 시작하는가. 저장 사다리가 뒤 글을 host 줄 바로 아래 — 양수 오프셋 표 위 틈 — 에
 /// 두었다는 증거다.
