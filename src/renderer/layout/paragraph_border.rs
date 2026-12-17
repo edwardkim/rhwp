@@ -43,8 +43,15 @@ pub(super) fn standalone_tac_outline_end(
         || !table.common.treat_as_char
         || table.caption.is_some()
         || line.line_height <= 0
-        || line.line_spacing <= 0
-        || style.border_ignore_margin
+    {
+        return None;
+    }
+    // 여백 무시는 일반 문단의 paragraph_border_box와 같이 실제 줄 상자만
+    // 감싼다. 후행 줄간격과 문단 뒤 간격은 다음 줄의 흐름에만 남긴다.
+    if style.border_ignore_margin {
+        return Some(line_top + crate::renderer::hwpunit_to_px(line.line_height, dpi));
+    }
+    if line.line_spacing <= 0
         || !crate::renderer::paragraph_outline_reserves_line_spacing(style.border_fill_id, styles)
     {
         return None;
