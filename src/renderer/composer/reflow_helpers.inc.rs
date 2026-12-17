@@ -854,7 +854,7 @@ pub(crate) fn stored_advances_changed<S: crate::storage::Storage>(
         && styles.stored_rows_before_hancom_2024
         && composed.lines.len() >= 2
         && (stored_rows_hold_resupplied_glyph(composed, styles, storage)?
-            || stored_rows_hold_retracked_bold(composed, styles, storage)?))
+            || stored_rows_hold_replaced_human_myeongjo(composed, styles, storage)?))
 }
 
 /// 단일 행 셀로 닫힌 인라인 표에 한해, 저장 줄을 만든 전진과 현재 전진이
@@ -923,7 +923,7 @@ pub(crate) fn stored_rows_are_stale_with_storage<S: crate::storage::Storage>(
         // 나눈 것이라, 한/글 2024 는 그 문단을 새 전진으로 다시 나눈다 — 신구대비표
         // (한/글 7.5 저장) 1쪽 `제1조(목적) … 「조달사업에 관한 법률 / 시행령」…` 저장 줄을
         // 한/글 2024 Print 는 `… 법률 / 시행령」제9조의3 …` 대신 글자 단위로 당겨 채운다.
-        // 굵은 휴먼명조도 이전 제품에서 저장한 줄만 전진이 달라질 수 있다.
+        // 휴먼명조 HFT를 TrueType으로 바꿔 재는 경우도 이전 제품의 저장 줄을 다시 나눈다.
         // 2024에서 저장한 줄은 새 전진을 이미 반영하므로 줄 경계의 공백을 보존한다.
         if stored_advances_changed(composed, styles, storage)? {
             return Ok(true);
@@ -1001,9 +1001,9 @@ pub(crate) fn stored_rows_are_stale_with_storage<S: crate::storage::Storage>(
     })
 }
 
-/// 저장 줄 안에 굵기 전진이 저장 당시 프로그램과 달라진 굵은 한글이 있는가
-/// (`legacy_font_advances::stored_bold_advance_program_changed`).
-fn stored_rows_hold_retracked_bold<S: crate::storage::Storage>(
+/// 저장 줄의 휴먼명조 한글을 원본과 다른 글꼴 프로그램으로 재는가
+/// (`legacy_font_advances::uses_human_myeongjo_replacement_metrics`).
+fn stored_rows_hold_replaced_human_myeongjo<S: crate::storage::Storage>(
     composed: &ComposedParagraph,
     styles: &ResolvedStyleSet,
     storage: &S,
@@ -1011,16 +1011,30 @@ fn stored_rows_hold_retracked_bold<S: crate::storage::Storage>(
     if !styles.hangul2024_layout {
         return Ok(false);
     }
-    for run in composed.lines.iter().flat_map(|line| line.runs.iter()) {
-        if !run
-            .text
-            .chars()
-            .any(|c| ('\u{AC00}'..='\u{D7A3}').contains(&c))
-        {
+    // 보통 굵기의 한글은 HFT와 대체 프로그램의 전진이 모두 전각이다.
+    // 같은 휴먼명조라도 한글 HFT와 다른 영문 프로그램을 함께 쓴 문단은
+    // 2024에서 한 프로그램으로 합쳐질 때 공백·구두점과 줄 경계가 바뀐다.
+    // HCI Poppy 등 별도 영문 글꼴은 이 전환에 참여하지 않는다.
+    let mut hangul_hft = false;
+    let mut latin_replacement = false;
+    for run in composed.lines.iter().flat_map(|line| &line.runs) {
+        let hangul = run.text.chars().any(|c| ('가'..='힣').contains(&c));
+        let latin = run.lang_index == 1 && run.text.bytes().any(|b| b.is_ascii_graphic());
+        if !hangul && !latin {
             continue;
         }
         let style = run.try_text_style(styles, storage)?;
-        if crate::renderer::legacy_font_advances::stored_bold_advance_program_changed(&style) {
+        if !crate::renderer::legacy_font_advances::uses_human_myeongjo_replacement_metrics(&style) {
+            continue;
+        }
+        if hangul && style.source_font_is_hft {
+            if style.bold {
+                return Ok(true);
+            }
+            hangul_hft = true;
+        }
+        latin_replacement |= latin && !style.source_font_is_hft;
+        if hangul_hft && latin_replacement {
             return Ok(true);
         }
     }

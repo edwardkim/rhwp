@@ -3767,9 +3767,12 @@ pub(crate) fn hancom2024_resupplies_glyph(style: &TextStyle, c: char) -> bool {
         .metric_font_family
         .as_deref()
         .unwrap_or(&style.font_family);
-    css_primary_face(crate::renderer::legacy_font_advances::measurement_face(
+    let face = css_primary_face(crate::renderer::legacy_font_advances::measurement_face(
         metric_family,
-    )) == "한컴바탕"
+    ));
+    // 굴림체의 cmap에는 한점 리더가 없다. 한글 2024는 이 글자만
+    // 함초롬바탕으로 공급한다. 괄호·낫표의 고정폭 동작은 보존한다.
+    face == "한컴바탕" || (c == '\u{2024}' && matches!(face, "굴림체" | "GulimChe"))
 }
 
 pub(crate) fn is_halfwidth_cjk_quote(c: char) -> bool {
