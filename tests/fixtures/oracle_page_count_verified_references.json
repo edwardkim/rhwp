@@ -1139,6 +1139,15 @@
       "pages": 6,
       "provenance": "desktop_hancom_print",
       "evidence": "mydocs/pr/assets/issue6805/README.md"
+    },
+    {
+      "sample": "samples/issue6565/four-inline-tables.hwpx",
+      "source_sha256": "863c81c21ffb322ed7bb2ee02785c23fea5c5b8d08d08046d1c463d3d767421e",
+      "pdf": "pdf/issue6565/four-inline-tables-2020.pdf",
+      "pdf_sha256": "995d706376b036bf852c25ea90747e91616080b704ad56ba1f1446eddf7a3d98",
+      "pages": 1,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/issue6565/native/silhouette.tsv"
     }
   ]
 }

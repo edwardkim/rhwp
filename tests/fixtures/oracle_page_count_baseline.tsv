@@ -989,3 +989,6 @@ samples/hwpx/korean-public-institutions/nas-agricultural-environment-2025.hwpx	4
 
 # #6805: 검증한 독립 Hancom 2020 Print, 원본/PDF SHA 및 전쪽 증적 등록.
 samples/issue6805/repro_floating_pic.hwpx	6	6
+
+# #6565: 독립 한컴 2020 Print 1쪽과 일치한 명시 원본.
+samples/issue6565/four-inline-tables.hwpx	1	1
