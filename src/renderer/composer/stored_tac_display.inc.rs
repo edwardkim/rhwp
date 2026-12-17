@@ -1,4 +1,4 @@
-/// 저장된 서로 다른 물리 줄을 소유한 빈/공백 캐리어 TAC 표의 흐름.
+/// 저장 물리 줄을 소유한 빈/공백 캐리어 TAC 표의 흐름.
 /// top/end는 첫 저장 줄 원점 기준 HU이며, 테두리가 아닌 바깥여백 포함 pen이다.
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct StoredTacLine {
@@ -255,7 +255,7 @@ pub(crate) fn stored_tac_lines(para: &Paragraph) -> Option<Vec<StoredTacLine>> {
             + caption_extent;
         // 여기서 높이가 같다는 것은 baseline 정렬된 객체의 전체 점유 줄을 뜻한다.
         // 텍스트와 같은 줄, 더 큰 이웃 객체, 쪽 리셋은 기존 분할/재조판이 처리한다.
-        if previous_owner.is_some_and(|previous| previous >= owner)
+        if previous_owner.is_some_and(|previous| previous > owner)
             || i64::from(seg.line_height) != outer_height
             || seg.vertical_pos < origin
         {
@@ -297,7 +297,9 @@ pub(crate) fn stored_tac_lines(para: &Paragraph) -> Option<Vec<StoredTacLine>> {
         let top = seg.vertical_pos.checked_sub(origin)?;
         if lines
             .last()
-            .is_some_and(|line: &StoredTacLine| line.top >= top)
+            .is_some_and(|line: &StoredTacLine| {
+                line.top > top || (line.top == top && previous_owner != Some(owner))
+            })
         {
             return None;
         }
@@ -319,15 +321,50 @@ pub(crate) fn stored_tac_lines(para: &Paragraph) -> Option<Vec<StoredTacLine>> {
     if lines.len() < 2 && !whitespace_carrier && !single_prefix_carrier {
         return None;
     }
-    // 글자가 있는 일반 문단이나 같은 줄의 여러 개체는 재조판 경로가 처리한다.
+    // 글자가 있는 일반 문단은 재조판 경로가 처리한다.
     // 공백 캐리어의 단축은 앞 공백 줄과 마지막 표 줄이 분리된 단일 표만 수용한다.
     if whitespace_carrier && (lines.len() != 1 || previous_owner != Some(para.line_segs.len() - 1))
     {
         return None;
     }
-    // 다음 표의 실제 소유 줄로 이동한다. 중간의 header/footer용 LineSeg는 표 줄이 아니다.
-    for i in 0..lines.len() - 1 {
-        lines[i].end = lines[i + 1].top;
+    // 같은 저장 줄의 여러 TAC 표는 한 줄의 점유를 함께 소유한다. 각 표의
+    // 외곽 높이가 저장 줄과 같은 것만 위에서 수용했으며, 그 줄의 물리 폭도 확인한다.
+    for group in lines.chunk_by(|left, right| left.top == right.top) {
+        if group.len() == 1 {
+            continue;
+        }
+        if whitespace_carrier || !para.text.is_empty() {
+            return None;
+        }
+        let owner = control_line_seg_index(para, group[0].control)?;
+        let seg = para.line_segs.get(owner)?;
+        let mut row_width = 0i64;
+        for line in group {
+            let Control::Table(table) = para.controls.get(line.control)? else {
+                return None;
+            };
+            if table.caption.is_some() || control_line_seg_index(para, line.control) != Some(owner) {
+                return None;
+            }
+            let outer_width = i64::from(table.common.width)
+                + i64::from(table.outer_margin_left)
+                + i64::from(table.outer_margin_right);
+            if outer_width <= 0 || table.common.width > i32::MAX as u32 {
+                return None;
+            }
+            row_width += outer_width;
+        }
+        if row_width <= 0 || row_width > i64::from(seg.segment_width) {
+            return None;
+        }
+    }
+    // 다음 소유 줄로 이동한다. 같은 줄의 앞 개체도 그 줄의 전진 끝을 공유한다.
+    for i in (0..lines.len() - 1).rev() {
+        lines[i].end = if lines[i].top == lines[i + 1].top {
+            lines[i + 1].end
+        } else {
+            lines[i + 1].top
+        };
     }
     Some(lines)
 }
