@@ -201,7 +201,9 @@ pub(crate) fn stored_cell_flow_picture_frame(
     Some(StoredCellFlowPictureFrame {
         top_hu,
         bottom_hu,
-        closed_by_next_line,
+        // [#10466] 첫 빈 호스트의 그림 띠도 다음 본문이 닫는다. 음수 오프셋은 0 으로 본
+        // 바닥에서 다음 저장 줄이 시작하므로, 띠만 정렬하면 뒤 글줄 높이의 절반만큼 내려간다.
+        closed_by_next_line: closed_by_next_line || first_closed_frame,
         leading_top_caption: false,
     })
 }
