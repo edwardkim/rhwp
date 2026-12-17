@@ -27,3 +27,7 @@
 | TSV | [기준](base-native/silhouette.tsv) | [후보](native/silhouette.tsv) | [기준](base-wasm/silhouette.tsv) | [후보](wasm/silhouette.tsv) |
 
 기준 devel `b92932c176d99ec3f2d7e8f441d19b2c7fca0354`에 충돌 없이 리베이스했다. 리베이스 전후 제품 및 fixture 트리는 동일하며 원본/PDF와 채점기는 동일하다. 실제 사용한 코드 커밋은 `24dbe0e0b7`, 리베이스된 제품 커밋은 `f67a4761c4`이다.
+
+## 보호·공통 회귀
+
+[Native/fresh WASM 보호문서 5,264쪽](protected/comparison.json) 모두 정본과 동일하다. 공식 TSV와 후보 TSV의 SHA-256도 일치하므로 정본 갱신은 필요하지 않다. [공개 웹폰트 기여자 공통 8/8 결과](contributor-gate/comparison.json). 최소 글꼴 전체 15,449 PASS/0 FAIL, Native Skia 4,257 PASS/0 FAIL. [최종 검증 기록](validation.json).
