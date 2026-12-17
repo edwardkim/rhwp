@@ -32,7 +32,7 @@ class _InputTransport extends FakeTransport {
 }
 
 class _SelectionTransport extends FakeTransport {
-  int offset = 0;
+  int? offset = 0;
   int? compositionId;
 
   @override
@@ -46,7 +46,7 @@ class _SelectionTransport extends FakeTransport {
     return {
       ...super.info,
       'editing': true,
-      'selection': {'anchor': position, 'focus': position},
+      if (offset != null) 'selection': {'anchor': position, 'focus': position},
       'compositionId': compositionId,
     };
   }
@@ -102,26 +102,63 @@ void main() {
   );
 
   test(
-    'selection-bound commands reject changed carets and active composition',
+    'selection-bound commands reject an invalid captured selection',
+    () async {
+      const command = {'command': 'insertEquation', 'script': 'x'};
+      final staleSelection = isA<NativeCallException>().having(
+        (error) => error.code,
+        'code',
+        'staleSelection',
+      );
+      for (final composing in [false, true]) {
+        final transport = _SelectionTransport()
+          ..offset = composing ? 0 : null
+          ..compositionId = composing ? 1 : null;
+        final document = await NativeDocument.connect(transport);
+        addTearDown(document.dispose);
+        final captured = await document.newDocument();
+        if (composing) {
+          expect(captured.selection, isNotNull);
+          expect(captured.compositionId, 1);
+          transport.compositionId = null;
+          final settled = await document.refreshInfo();
+          expect(settled.compositionId, isNull);
+          expect(settled.selection, captured.selection);
+          expect(settled.revision, captured.revision);
+        } else {
+          expect(captured.selection, isNull);
+        }
+
+        expect(
+          () => document.executeCommandAtSelection(command, captured),
+          throwsA(staleSelection),
+        );
+        expect(transport.commands, isNot(contains('executeCommand')));
+      }
+    },
+  );
+
+  test(
+    'queued selection-bound commands check the current caret and composition',
     () async {
       const command = {'command': 'insertEquation', 'script': 'x'};
       for (final change in ['selection', 'composition', 'unchanged']) {
         final transport = _SelectionTransport();
         final document = await NativeDocument.connect(transport);
         addTearDown(document.dispose);
-        final original = await document.newDocument();
+        final captured = await document.newDocument();
 
         transport.autoComplete = false;
         final refresh = document.refreshInfo();
         await waitFor(() => transport.commands.contains('info'));
-        final edit = document.executeCommandAtSelection(command, original);
+        final edit = document.executeCommandAtSelection(command, captured);
         final rejected = change == 'unchanged'
             ? null
             : expectLater(
                 edit,
                 throwsA(
                   isA<NativeCallException>().having(
-                    (e) => e.code,
+                    (error) => error.code,
                     'code',
                     'staleSelection',
                   ),
@@ -136,7 +173,7 @@ void main() {
           'kind': 'info',
           'info': transport.info,
         });
-        expect((await refresh).revision, original.revision);
+        expect((await refresh).revision, captured.revision);
 
         if (rejected != null) {
           await rejected;
@@ -144,7 +181,7 @@ void main() {
         } else {
           await edit;
           expect(transport.commands, contains('executeCommand'));
-          expect(document.info!.revision, original.revision + 1);
+          expect(document.info!.revision, captured.revision + 1);
         }
       }
     },
