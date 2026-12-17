@@ -1019,7 +1019,14 @@ fn para_has_treat_as_char_picture_or_shape(para: &Paragraph) -> bool {
     })
 }
 
-/// 저장 HWP5 표 앞줄이 빈 앵커가 아니라 TAC 그림·도형이 소유한 줄인지 확인한다.
+/// 표 앞에 실제로 배치할 저장 줄은 쪽 나눔에서도 높이를 소비한다.
+/// 공백이나 필드 표식만 있는 줄도 포함하되 합성 앵커는 제외한다.
+fn has_owned_tac_prefix(para: &Paragraph, ctrl_idx: usize, line: usize) -> bool {
+    para.char_offsets.len() == para.text.chars().count()
+        && crate::renderer::composer::owned_tac_prefix_rows(para, line)
+        && crate::renderer::layout::control_line_seg_index(para, ctrl_idx) == Some(line)
+}
+
 /// 표 줄 앞 저장 줄들의 문자 범위에 보이는 글자가 있는가. 문자 위치를 줄 시작과
 /// 대조할 수 없으면 판단하지 않는다(false).
 fn stored_prefix_lines_have_visible_text(para: &Paragraph, table_line: usize) -> bool {
@@ -1036,6 +1043,7 @@ fn stored_prefix_lines_have_visible_text(para: &Paragraph, table_line: usize) ->
             })
 }
 
+/// 저장 HWP5 표 앞줄이 빈 앵커가 아니라 TAC 그림·도형이 소유한 줄인지 확인한다.
 fn hwp5_tac_prefix_has_owned_object_line(para: &Paragraph, table_line: usize) -> bool {
     para.controls.iter().enumerate().any(|(index, control)| {
         let is_tac_object = match control {
@@ -4898,6 +4906,8 @@ impl TypesetEngine {
             // 개체 줄은 저장 재저장본의 앞 앵커 줄 회수 대상이 아니다.
             && !crate::renderer::para_has_composed_object_rows(para)
             && !preserves_stored_prefix
+            // 표 배치가 소비하는 앞줄을 회수하면 다음 쪽 첫 문단까지 끌어온다.
+            && !has_owned_tac_prefix(para, ctrl_idx, tac_seg_idx)
             // [#8543] 앞 저장 줄이 TAC 도형·그림의 실제 줄이면 빈 앵커로 회수할 수 없다.
             // 한컴 2024 Print도 이 줄을 남긴다. #5524의 빈 앵커 회수는 유지한다.
             && !(st.profile.hwp5_stored_pagination_layout()
@@ -5629,11 +5639,8 @@ impl TypesetEngine {
         // PUA carriers retain their specialized filler placement owner.
         let tac_table_line_idx = self.tac_table_line_index(para, table, fmt);
         // [#8782] 글자 없는 host 의 저장 필드 시작 줄도 표 앞 줄이다.
-        let has_owned_tac_prefix = para.char_offsets.len() == para.text.chars().count()
-            && tac_table_line_idx.is_some_and(|line| {
-                crate::renderer::composer::owned_tac_prefix_rows(para, line)
-                    && crate::renderer::layout::control_line_seg_index(para, ctrl_idx) == Some(line)
-            });
+        let has_owned_tac_prefix =
+            tac_table_line_idx.is_some_and(|line| has_owned_tac_prefix(para, ctrl_idx, line));
         let split_host_prefix = st
             .paragraph_float_placements
             .get(&(para_idx, ctrl_idx))

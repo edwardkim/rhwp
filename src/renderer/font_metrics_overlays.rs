@@ -248,7 +248,14 @@ pub(crate) fn has_declared_original_glyph_metrics(face: &str) -> bool {
     has_original_glyph_metrics(face)
         || matches!(
             face,
-            "한양신명조" | "한양중고딕" | "고딕" | "명조" | "산세리프" | "필기" | "HCI Hollyhock"
+            "한양신명조"
+                | "한양중고딕"
+                | "고딕"
+                | "명조"
+                | "산세리프"
+                | "필기"
+                | "HCI Hollyhock"
+                | "양재 튼튼B"
         )
 }
 
@@ -260,6 +267,20 @@ pub(crate) fn declared_hft_glyph_advance_em(
     character: char,
 ) -> Option<f64> {
     match (face, bold, italic, character) {
+        // #8481 재해병사 보고서 한컴 2024 Print 2쪽 T3(19 0 R).
+        // ToUnicode와 Widths, 각 CharProc의 d1 및 FontMatrix 0.001이
+        // 일치하는 보통체 글자만 사용한다. 공백은 문서의 공백 설정을 따른다.
+        ("양재 튼튼B", false, false, ch) => {
+            let width = match ch {
+                '0' | '1' | '2' | '7' => 597,
+                '“' | '”' => 461,
+                '(' | ')' => 346,
+                ':' => 330,
+                '.' => 307,
+                _ => return None,
+            };
+            Some(f64::from(width) / 1000.0)
+        }
         // #8480 06978 한컴 Print 145쪽 T18(Type3 508)의 ToUnicode(2298)와
         // Widths(2297), FontMatrix=.001. 보통체에서 확인한 문자만 사용한다.
         // 공백은 줄 정렬과 HFT 공백 폭 경로에 맡긴다.
