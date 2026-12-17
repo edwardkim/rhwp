@@ -55,6 +55,31 @@ await runTest('Ctrl+S 는 브라우저 페이지 저장으로 넘어가지 않�
   await page.evaluate(() => { document.querySelector('#font-size').focus(); });
   check('글자 크기 입력란', await ctrlS('s'));
 
+  setTestCase('모달 내부 입력란');
+  await page.evaluate(() => window.__inputHandler.dispatcher.dispatch('file:page-setup'));
+  await page.waitForSelector('.modal-overlay input');
+  await page.evaluate(() => {
+    document.querySelector('.modal-overlay input').focus();
+    window.addEventListener('keydown', e => { window.__modalSaveEvent = e; }, { capture: true, once: true });
+  });
+  const modalSave = await ctrlS('s');
+  const modalBlocked = await page.evaluate(() => window.__modalSaveEvent.defaultPrevented);
+  assert(modalBlocked && modalSave.saves.length === 0, '모달 Ctrl+S는 기본 저장과 문서 저장을 차단');
+  const compositionBlocked = await page.evaluate(() => {
+    const input = document.querySelector('.modal-overlay input');
+    return [
+      { metaKey: true, key: 'ㄴ', code: 'KeyS' },
+      { ctrlKey: true, key: 'Process', code: 'KeyS', isComposing: true },
+    ].every(data => {
+      const event = new KeyboardEvent('keydown', { ...data, bubbles: true, cancelable: true });
+      input.dispatchEvent(event);
+      return event.defaultPrevented;
+    });
+  });
+  assert(compositionBlocked, '모달 Meta+S와 IME 조합 중 Ctrl+S의 기본 동작도 차단');
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !document.querySelector('.modal-overlay'));
+
   // 줄 간격 직접 입력처럼 blur 때 값을 확정하는 입력란: 저장 파일에 입력값이 들어가야 한다.
   setTestCase('blur 확정 입력란');
   await page.evaluate(() => {
