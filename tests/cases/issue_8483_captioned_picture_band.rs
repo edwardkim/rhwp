@@ -1,11 +1,12 @@
-//! 관계형·고정형(그림과 뒤 문단의 소속 및 순서, 그림 윗변 ±2px).
-//! 주석 갱신 2026-12-17 05:06:37 KST (Asia/Seoul). 직전 변경 a1bae235e9, 2026-12-16 21:43:09 KST.
-//! 2026-12-16, 57b1596b02, 한컴 2022 Print, visual_sweep.py --silhouette-only
-//! --compat 2022 --dpi 96 --print-bmp-full-color, 보정 전 2px 실루엣 일치율(Native Skia / fresh WASM).
-//! 081226 최종보고서 116쪽, 전쪽 최저 98.73/98.75%, 66쪽 100.00/100.00%,
-//! 67쪽 99.45/99.46%, 68쪽 99.98/99.98%. 한컴 2022·2024 Print의 67·68쪽 제목 번호는 ②·③.
-//! 기준 pdf/issue8483/report-2022.pdf, mydocs/pr/assets/issue_8483/{native,wasm}/silhouette.tsv
-//! 및 같은 폴더의 rhwp_066.png, rhwp_067.png, rhwp_068.png. PDF의 96 DPI 그림 윗변은 556.7, 487.6px.
+//! 관계형·고정형(그림·캡션·본문 순서와 소속, 개요의 쪽 경계, 그림 윗변과 기호 뒤 본문 원점 ±2px).
+//! 주석 갱신 2026-12-17 12:24:48 KST (Asia/Seoul). 직전 변경 067bbe568c, 2026-12-17 10:17:48 KST.
+//! 2026-12-17, 1b42e81d17, 한컴 2024 Print, visual_sweep.py --silhouette-only
+//! --compat 2024 --dpi 96 --print-bmp-full-color, 보정 전 2px 실루엣 일치율(Native Skia / fresh WASM).
+//! 081226 최종보고서 116쪽, 전쪽 최저 34쪽 98.18/98.18%, 66·67쪽 각 99.90/99.90%, 68쪽 99.40/99.41%.
+//! 92쪽 99.76/99.76%, 93쪽 99.72/99.73%, 95쪽 99.57/99.57%, 100·105쪽 각 99.63/99.45%.
+//! 기준 pdf/issue8483/report-2024.pdf, mydocs/pr/assets/issue_8483/{native,wasm}/silhouette.tsv
+//! 및 같은 폴더의 rhwp_NNN.png, report-2024-fonts.json. PDF의 96 DPI 그림 윗변은 556.7, 487.6px.
+//! 67·68쪽 제목 번호는 ②·③. 95쪽과 100·105쪽의 본문 원점은 PDF Tm의 929와 822에 0.16을 곱한다.
 //! 기준 11684e841d에서는 66쪽 뒤 문단이 20px 밀리고 67쪽 그림이 앞 줄을 가렸다.
 #![cfg(not(target_arch = "wasm32"))]
 
@@ -111,5 +112,70 @@ fn skipped_outline_level_keeps_numbering_across_pages() {
         let mut text = String::new();
         heading(&tree.root, owner, &mut text);
         assert_eq!(text, expected, "{page}쪽 개요 번호와 제목");
+    }
+}
+
+fn report_2024() -> DocumentCore {
+    use rhwp::renderer::font_environment::FontEnvironment;
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let mut core = DocumentCore::from_bytes(
+        &std::fs::read(root.join("samples/issue8483/report.hwp")).unwrap(),
+    )
+    .unwrap();
+    core.set_hangul2024_compat(true);
+    let supply =
+        std::fs::read_to_string(root.join("mydocs/pr/assets/issue_8483/report-2024-fonts.json"))
+            .unwrap();
+    core.set_font_environment(Some(FontEnvironment::from_json(&supply).unwrap()))
+        .unwrap();
+    core
+}
+
+fn owner_runs(node: &RenderNode, owner: usize, out: &mut Vec<(String, BoundingBox)>) {
+    if let RenderNodeType::TextRun(run) = &node.node_type {
+        if run.para_index == Some(owner) {
+            out.push((run.text.clone(), node.bbox));
+        }
+    }
+    for child in &node.children {
+        owner_runs(child, owner, out);
+    }
+}
+
+#[test]
+fn resupplied_outline_preserves_text_across_printed_pages() {
+    let core = report_2024();
+    let mut parts = Vec::new();
+    for page in [92, 93] {
+        let tree = core.build_page_render_tree(page - 1).unwrap();
+        let mut runs = Vec::new();
+        owner_runs(&tree.root, 1179, &mut runs);
+        parts.push(runs.into_iter().map(|(text, _)| text).collect::<String>());
+    }
+    assert!(parts[0].ends_with("행정정보화의 관"));
+    assert!(parts[1].starts_with("점 및 연계효과"));
+    let original = &core.document().sections[2].paragraphs[1179].text;
+    assert_eq!(parts.concat(), format!("•{original}"));
+}
+
+#[test]
+fn print_symbol_supplier_positions_outline_and_literal_dots() {
+    let core = report_2024();
+    for (page, owner, marker, body, x) in [
+        (95, 1213, "•", "체계적 과학적인", 148.64),
+        (100, 53, "∙", "면적", 131.52),
+        (105, 133, "∙", "면적", 131.52),
+    ] {
+        let tree = core.build_page_render_tree(page - 1).unwrap();
+        let mut runs = Vec::new();
+        owner_runs(&tree.root, owner, &mut runs);
+        assert_eq!(runs[0].0.trim(), marker);
+        assert!(runs[1].0.starts_with(body));
+        assert!(runs[0].1.x + runs[0].1.width <= runs[1].1.x + 0.01);
+        assert!(
+            (runs[1].1.x - x).abs() <= 2.0,
+            "{page}쪽 본문 원점 {}",
+            runs[1].1.x
+        );
     }
 }
