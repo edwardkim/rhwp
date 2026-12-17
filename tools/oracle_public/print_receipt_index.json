@@ -150,6 +150,11 @@
       "path": "mydocs/report/assets/issue10416/control-print-receipts.json",
       "sha256": "9d78e5fe9281189f9903a81b44e9186ee1f1c25af9e20c55a9a11b9cd4542daf",
       "format": "cases-v1"
+    },
+    {
+      "path": "mydocs/pr/assets/issue6805/print-receipt.json",
+      "sha256": "0089181b0bc9d4f1c0d4e2263e8d35aa63aada5a3dfc3f0f99469a8f1e0dd501",
+      "format": "cases-v1"
     }
   ]
 }
