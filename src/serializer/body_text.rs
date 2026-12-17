@@ -1412,12 +1412,7 @@ fn try_serialize_para_text_with_slots<S: crate::storage::Storage>(
             }
             // [#10343] 짝 없는 서로게이트는 원래 코드 단위로 되돌린다. `□` 로 저장하면
             // 다시 열 때 전진 0 계약을 잃는다.
-            '\u{25A1}'
-                if para
-                    .unpaired_surrogates
-                    .iter()
-                    .any(|&(position, _)| position == i) =>
-            {
+            '\u{25A1}' => {
                 let unit = para
                     .unpaired_surrogates
                     .iter()
