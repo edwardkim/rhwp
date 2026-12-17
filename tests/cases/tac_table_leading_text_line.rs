@@ -11,6 +11,8 @@
 //! 한글 2024(13.0.0.4225) 인쇄 대조: 입력 samples/tac-table-leading-text/tac-table-leading-text.hwpx,
 //! 인쇄본 pdf/tac-table-leading-text/tac-table-leading-text-2024.pdf. 인쇄본의 글 위치(pt)를 첫 문단
 //! 기준 간격으로 바꿔 비교하며, Native·WASM 모두 1px 안이다.
+//! 실루엣 일치율은 수정 전 Native 52.75·WASM 53.21, 수정 뒤 둘 다 100.00 이다
+//! (mydocs/pr/assets/tac_table_leading_text/).
 
 use rhwp::wasm_api::HwpDocument;
 
