@@ -1,9 +1,10 @@
 //! 관계형·고정형 — [#10447] 그림이 자기 첫 줄을 민 저장 사다리의 문단 원점.
-//! 주석 갱신 2026-12-17 13:40 KST(새 파일). 측정 2026-12-17, source WMEASURE.
+//! 주석 갱신 2026-12-17 13:40 KST(새 파일). 측정 2026-12-17, source 52e9e136d7(#10404 head f8abb69172 위).
 //! 측정: `scripts/visual_sweep.py --silhouette-only` 96 DPI, `silhouette_raw_match_percent`,
 //! 기준 `pdf/issue10447/donghae-2006-report-hancom2020.pdf`(한컴 2020 Print 11.0.0.9172, 131쪽).
-//! 대상 쪽 — Native: NATIVE_PAGES, fresh WASM: WASM_PAGES.
-//! 전쪽 최저 — Native NATIVE_MIN, fresh WASM WASM_MIN(남은 98% 미만 쪽은 글꼴 차이).
+//! 대상 쪽 — Native 47쪽 99.73 · 48쪽 99.93 · 56쪽 100.00 · 57쪽 100.00 · 73쪽 99.97 · 74쪽 99.99,
+//! fresh WASM 47쪽 99.72 · 48쪽 99.93 · 56쪽 100.00 · 57쪽 100.00 · 73쪽 99.97 · 74쪽 99.99. 전체 131쪽(한컴과 같음).
+//! 전쪽 최저 — Native 93.75(100쪽), fresh WASM 96.38(6쪽). 남은 98% 미만 쪽은 글꼴 차이.
 //! 수정 전(#10404 head) Native 48쪽 45.82 · 56쪽 77.06 · 57쪽 35.13 · 73쪽 85.38 · 74쪽 0.08.
 //! 증거: `mydocs/pr/assets/issue_10447/{native,wasm}/donghae-2006-report_silhouette.tsv`.
 //!

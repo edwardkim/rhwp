@@ -109,6 +109,10 @@ hwp5rb	issue10217/moneylending_ad_guide_2007.hwp	sections[].section_def.raw_ctrl
 hwp5rb	issue10242/ulsan_edu_service_charter.hwp	sections[].paragraphs[].controls[].text_box.paragraphs[].controls[].cells[].paragraphs[].char_count	1
 hwp5rb	issue10242/ulsan_edu_service_charter.hwp	sections[].paragraphs[].controls[].text_box.paragraphs[].controls[].cells[].paragraphs[].control_mask	1
 hwp5rb	issue10242/ulsan_edu_service_charter.hwp	sections[].paragraphs[].controls[].text_box.paragraphs[].controls[].cells[].paragraphs[].orphan_field_ends.len	1
+hwp5rb	issue10447/donghae-2006-report.hwp	sections[].paragraphs[].controls[].img_dim[]	82
+hwp5rb	issue10447/donghae-2006-report.hwp	sections[].paragraphs[].controls[].raw_picture_extra.len	41
+hwp5rb	issue10447/donghae-2006-report.hwp	sections[].paragraphs[].controls[].section_def.raw_ctrl_extra.len	1
+hwp5rb	issue10447/donghae-2006-report.hwp	sections[].section_def.raw_ctrl_extra.len	1
 hwp5rb	issue1510_coanchored_float_tables.hwp	sections[].paragraphs[].controls[].cells[].list_header_width_ref	9
 hwp5rb	issue1510_coanchored_float_tables.hwp	sections[].paragraphs[].controls[].cells[].paragraphs[].raw_header_extra.len	9
 hwp5rb	issue1510_coanchored_float_tables.hwp	sections[].paragraphs[].controls[].cells[].raw_list_extra.len	9
