@@ -9015,7 +9015,7 @@ impl LayoutEngine {
                         if bottom <= top {
                             continue;
                         }
-                        let mut band_nodes = Self::border_fill_background_nodes(
+                        let mut band_nodes = self.border_fill_background_nodes(
                             tree,
                             style,
                             BoundingBox::new(range.1, top, range.3, bottom - top),
