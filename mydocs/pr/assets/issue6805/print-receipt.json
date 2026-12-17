@@ -51,7 +51,8 @@
           "comment": "한컴 PDF 출력의 글꼴 이름 공백 문법 오류를 보정했습니다. PDF 구조 및 전체 쪽 검사를 통과했습니다.",
           "size": 25222,
           "sha256": "3d32b6b55ee7ca348989e6d4e3a818e3690bfa8bd8afe04e435fddee4c603a9f"
-        }
+        },
+        "request_options": {}
       }
     }
   ]
