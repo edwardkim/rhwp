@@ -232,13 +232,13 @@ impl RowMetrics {
 
 /// 현재 연결된 계약은 본문의 텍스트 / TAC 표 / 그림 / 구조 marker다.
 /// 다른 소유자의 수식·각주·필드를 누락시키지 않고 연결 전까지 기존 경로로 반환한다.
-pub(crate) fn supports(para: &Paragraph, width_hu: i32) -> bool {
+pub(crate) fn supports(para: &Paragraph, width_hu: i32, styles: &ResolvedStyleSet) -> bool {
     if supports_picture_rows(para) {
         return true;
     }
     para.controls.iter().any(|c| {
         matches!(c, Control::Table(t)
-        if super::height_measurer::is_tac_table_inline_in_para(t, width_hu, para))
+        if super::height_measurer::is_tac_table_inline_in_styled_para(t, width_hu, para, Some(styles)))
     }) && para.controls.iter().all(|c| match c {
         Control::Table(t) => t.common.treat_as_char,
         Control::Picture(p) => !p.common.treat_as_char,

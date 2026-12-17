@@ -13122,9 +13122,9 @@ impl LayoutEngine {
                     );
                     let has_block_table = para.controls.iter()
                         .any(|c| matches!(c, Control::Table(t) if (!t.common.treat_as_char
-                                && !crate::renderer::height_measurer::decoration_table_beside_inline_row(t, seg_width, para))
+                                && !crate::renderer::height_measurer::decoration_table_beside_inline_row(t, seg_width, para, styles))
                             || (t.common.treat_as_char
-                                && !crate::renderer::height_measurer::is_tac_table_inline_in_para(t, seg_width, para))));
+                                && !crate::renderer::height_measurer::is_tac_table_inline_in_styled_para(t, seg_width, para, Some(styles)))));
                     let has_block_table = has_block_table
                         && !square_band_host_text_in_paragraph_items(
                             paragraphs,
@@ -13219,7 +13219,7 @@ impl LayoutEngine {
 
                     let has_inline_tables = para.controls.iter()
                         .any(|c| matches!(c, Control::Table(t) if t.common.treat_as_char
-                            && crate::renderer::height_measurer::is_tac_table_inline_in_para(t, seg_width, para)));
+                            && crate::renderer::height_measurer::is_tac_table_inline_in_styled_para(t, seg_width, para, Some(styles))));
 
                     // [Task #565] 인라인 표 + 다른 인라인 컨트롤(수식/treat_as_char Picture/Shape)
                     // 이 같이 있는 문단은 layout_inline_table_paragraph 가 인라인 수식 등을
@@ -13614,8 +13614,8 @@ impl LayoutEngine {
                         );
                         let is_tac_block = |c: &Control| {
                             matches!(c, Control::Table(t) if t.common.treat_as_char
-                                && !crate::renderer::height_measurer::is_tac_table_inline_in_para(
-                                    t, seg_width, para))
+                                && !crate::renderer::height_measurer::is_tac_table_inline_in_styled_para(
+                                    t, seg_width, para, Some(styles)))
                         };
                         let has_tac_block = para.controls.iter().any(is_tac_block);
                         // [#9517] 이 조각의 줄이 모두 이 문단의 첫 블록 표 줄보다 앞이면 표 앞
@@ -18329,8 +18329,11 @@ impl LayoutEngine {
                     }
                     if let Control::Table(inline_t) = ctrl {
                         if inline_t.common.treat_as_char
-                            && crate::renderer::height_measurer::is_tac_table_inline_in_para(
-                                inline_t, seg_width, para,
+                            && crate::renderer::height_measurer::is_tac_table_inline_in_styled_para(
+                                inline_t,
+                                seg_width,
+                                para,
+                                Some(styles),
                             )
                         {
                             let mt = measured_tables
