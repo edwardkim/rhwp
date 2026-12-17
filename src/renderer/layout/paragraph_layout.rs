@@ -5987,6 +5987,24 @@ impl LayoutEngine {
         picture: &crate::model::image::Picture,
         col_area: &LayoutRect,
     ) -> (f64, f64) {
+        // [#10460] 표 칸 안에서 한/글은 `종이` 기준을 칸의 선언 크기로, `쪽` 기준을 칸 안 여백을
+        // 뺀 크기로 잰다(한컴 2020 Print 변형 실측, `cell_object_size_frame`). 본문에서는
+        // 종이와 쪽 본문 영역이다.
+        if let Some(frame) = self.cell_object_size_frame.get() {
+            let paper_area = LayoutRect {
+                x: 0.0,
+                y: 0.0,
+                width: frame.paper_width,
+                height: frame.paper_height,
+            };
+            let body_area = LayoutRect {
+                x: 0.0,
+                y: 0.0,
+                width: frame.page_width,
+                height: frame.page_height,
+            };
+            return self.resolve_object_size(&picture.common, col_area, &body_area, &paper_area);
+        }
         let (body_x, body_y, body_w, body_h) = self.current_body_area.get();
         let body_area = if body_w > 0.0 && body_h > 0.0 {
             LayoutRect {
