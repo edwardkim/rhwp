@@ -7159,6 +7159,7 @@ fn parse_equation(
         raw_ctrl_seal: None,
         unpositioned_host_frame_seal: None,
         legacy_source_frame_seal: None,
+        implicit_source_frame: None,
     };
     equation.retain_legacy_source_frame();
     Ok(Control::Equation(Box::new(equation)))
