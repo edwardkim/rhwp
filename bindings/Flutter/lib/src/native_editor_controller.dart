@@ -250,7 +250,9 @@ class NativeEditorController extends ChangeNotifier {
     _imeSource = source;
     _semanticSource = source;
     _semanticText = NativeSemanticText.fromIme(snapshot);
-    if (_pending <= 1 && _optimisticBatches == 0) value = snapshot.value;
+    // Only queued IME edits own a newer optimistic value. A pointer release
+    // at the same position can finish without another context read.
+    if (_optimisticBatches == 0) value = snapshot.value;
   }
 
   Future<void> _synchronize({
