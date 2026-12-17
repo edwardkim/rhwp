@@ -1,0 +1,76 @@
+{
+  "source": "aaa3f4f6d1b3b6f1563c03389b9625e87b7548e1",
+  "review_head": "6fc5c95e43901f1af69c17a981e7aaf6d30c4f90",
+  "final_head": "a6dd19aed87c4322ce67fe5c2d5e850e107abde5",
+  "input": {
+    "path": "samples/pic-crop-01.hwp",
+    "sha256": "3b5afbe4cdb18faa49452a9cbed770d5caa27aed2f83b708e9ab8516c65ebf4c",
+    "bytes": 131072
+  },
+  "pdf": {
+    "path": "pdf/pic-crop-01-2022.pdf",
+    "sha256": "4ae5f6f8bc308bedf16fbca139de448c42d29b42bbba22221f4a1acc9694c4d3",
+    "bytes": 19211
+  },
+  "backend": "native",
+  "profile": "print",
+  "compat": "2022",
+  "dpi": 96,
+  "font_environment": null,
+  "font_programs": [
+    {
+      "filename": "HBATANG.TTF",
+      "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+    }
+  ],
+  "rasterizer": {
+    "program": "pypdfium2",
+    "backend": "pdfium",
+    "policy": "pdfium_smooth_rgb_exact_dpi_v2",
+    "antialias": {
+      "text": true,
+      "image": true,
+      "path": true
+    },
+    "coordinate_transform": {
+      "scale": "dpi/72 on both axes",
+      "buffer_extent": "ceil(page_points*dpi/72)",
+      "annotations": true
+    },
+    "script_sha256": "07c52ba9c3bf83d0d8554ea73e22ee441dc79b4009fcd1a130bad00d25f56030",
+    "available": true,
+    "executable": "python3.12",
+    "executable_sha256": "dcebc9a450a63fcc1801995f64c59705dd5eaddb26bcd817b7bfcee5d9b7300e",
+    "library": "libpdfium.dylib",
+    "library_sha256": "33c98063af28c0b7cbf8227f4422bf5c15942df2455cf7f0a5dce3dc601d52b0",
+    "version": "153.0.7999.0",
+    "wrapper_version": "5.13.0",
+    "version_exit_code": 0
+  },
+  "sweep_script": {
+    "path": "scripts/visual_sweep.py",
+    "sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb"
+  },
+  "image_decoding": {
+    "alpha_background": "#ffffff",
+    "script_sha256": "319623fb7f2f32c82a006c2170ba580d02f1a93c1d0b910a48d5fa3a0b2ecfa6",
+    "pillow_version": "12.3.0",
+    "pillow_core_sha256": "ee754300d3bda6413b80ddabe3a7ed7b419e1b0468bf2830e2b19fe68f14be42",
+    "zlib_version": "1.3.1.zlib-ng"
+  },
+  "native_binary_sha256": "53b7cd58485021cadb2ebf29fa148e4d74ba2bd0654818753efdb692aeabd502",
+  "results": {
+    "key": "seo-pic-crop-01",
+    "backend": "native",
+    "exit": 0,
+    "seconds": 1.97,
+    "source": "aaa3f4f6d1b3b6f1563c03389b9625e87b7548e1",
+    "review_head": "6fc5c95e43901f1af69c17a981e7aaf6d30c4f90",
+    "declines_from_previous": [],
+    "below_official": [],
+    "raises": [],
+    "pages": 1,
+    "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "minimum": "100.00"
+  }
+}
