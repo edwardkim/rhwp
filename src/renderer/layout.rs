@@ -1675,6 +1675,63 @@ pub(crate) fn stored_pushed_anchor_line_offset_hu(
     i32::try_from(previous_end - i64::from(para.line_segs[0].vertical_pos)).ok()
 }
 
+/// [#10447] 문단 **첫 줄**에 앵커된 자리차지 개체가 그 첫 줄을 자기 아래로 민 저장
+/// 사다리에서 문단 원점(쪽 좌표 HWPUNIT, 첫 줄 vpos 와 같은 축).
+///
+/// #8435 와 같은 한/글 규칙을 첫 줄에 적용한다 — 문단 기준 세로 오프셋은 문단 원점에서
+/// 재고, 앵커 줄은 개체 상자(오프셋 + 바깥 여백 + 높이) 아래로 간다. 그래서 첫 줄 vpos 는
+/// `원점 + 상자` 다. 2006 동해명칭 보고서 문단 561: 첫 줄 22110 = 원점 0 + 오프셋 4 +
+/// 그림 22106(새 쪽 맨 위), 문단 474: 65896 = 원점 33097(앞 문단 끝) + 603 + 32196.
+///
+/// 같은 줄에 앵커된 자리차지 개체가 여럿이면 가장 큰 상자가 줄을 민다. 원점이 저장
+/// 사다리 위에서 실재하는지(음수가 아님)는 호출부가 쪽·앞 문단과 대조한다. 캡션이 있는
+/// 개체, 편집·재조판한 줄, 위로 당긴 개체는 증거로 쓰지 않는다.
+pub(crate) fn stored_own_band_first_line_origin_hu(para: &Paragraph) -> Option<i32> {
+    use crate::model::paragraph::LineSeg;
+    use crate::model::shape::{TextWrap, VertAlign, VertRelTo};
+    let first = para.line_segs.first()?;
+    if para.stored_text_partition_is_dirty()
+        || para.cell_format_vpos_dirty
+        || para
+            .line_segs
+            .iter()
+            .any(|ls| ls.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0)
+    {
+        return None;
+    }
+    let mut band: Option<i64> = None;
+    for (index, control) in para.controls.iter().enumerate() {
+        let common = match control {
+            Control::Picture(picture) if picture.caption.is_none() => &picture.common,
+            Control::Shape(shape)
+                if crate::renderer::composer::shape_caption_for_layout(shape).is_none() =>
+            {
+                shape.common()
+            }
+            _ => continue,
+        };
+        if common.treat_as_char
+            || common.text_wrap != TextWrap::TopAndBottom
+            || common.vert_rel_to != VertRelTo::Para
+            || common.vert_align != VertAlign::Top
+            || control_line_seg_index(para, index) != Some(0)
+        {
+            continue;
+        }
+        let v_off = i64::from(signed_hwpunit(common.vertical_offset));
+        if v_off < 0 {
+            return None;
+        }
+        let frame = v_off
+            + i64::from(common.margin.top)
+            + i64::from(common.margin.bottom)
+            + i64::from(common.height);
+        band = Some(band.map_or(frame, |b| b.max(frame)));
+    }
+    let origin = i64::from(first.vertical_pos) - band.filter(|b| *b > 0)?;
+    (origin >= 0).then(|| i32::try_from(origin).ok()).flatten()
+}
+
 /// [#9396] 문단 마지막 줄에 앵커된 자리차지 개체가 **다음 문단**을 자기 아래로 민 저장
 /// 사다리의 개체 원점(문단 첫 줄 기준 HWPUNIT).
 ///
