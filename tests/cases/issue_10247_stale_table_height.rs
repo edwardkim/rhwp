@@ -1,16 +1,15 @@
 //! 관계형 — [#10247] 저장 줄이 있는 칸과 없는 칸이 섞인 표는 높이를 행에서 다시 구한다.
-//! 주석 갱신 2026-12-17 13:20 KST(새 파일).
+//! 주석 갱신 2026-12-17 15:00 KST(새 파일).
 //!
 //! 측정: 2026-12-17, `scripts/visual_sweep.py --silhouette-only` 96 DPI 전쪽,
-//! `silhouette_raw_match_percent`(색상 경계 보정 전 2px 실루엣). 공개 웹폰트와 그 환경을
-//! Native·fresh WASM, 수정 전·후에 똑같이 공급했다.
+//! `silhouette_raw_match_percent`(색상 경계 보정 전 2px 실루엣). 인쇄본이 쓴 한컴·Windows
+//! 글꼴(굴림 등)을 Native·fresh WASM, 수정 전·후에 똑같이 공급했다.
 //! 기준은 한컴 2024 Print(`pdf/issue10247/*-hancom2024.pdf`), 쪽수는 모두 한컴과 같다.
-//! - 36443652(1쪽): Native 99.81, fresh WASM 99.81. 수정 전 64.63 / 64.62.
-//! - 36411048(2쪽): 전쪽 최저 Native 99.75, fresh WASM 99.75. 수정 전 65.66 / 65.66.
-//! - 36321423(1쪽): Native 97.69, fresh WASM 97.74. 수정 전 78.44 / 78.33. 남은 차이는 인쇄본이
-//!   쓴 굴림·굴림체의 `*` 높이와 제목 획 굵기뿐이다(글꼴 예외 증거 제출).
+//! - 36443652(1쪽): Native 100.00, fresh WASM 100.00. 수정 전 Native 64.23.
+//! - 36411048(2쪽): 전쪽 최저 Native 100.00, fresh WASM 100.00. 수정 전 Native 65.35.
+//! - 36321423(1쪽): Native 100.00, fresh WASM 100.00. 수정 전 Native 80.99.
 //!
-//! 증거: `mydocs/pr/assets/issue_10247/{native,wasm,base-native,base-wasm}/`.
+//! 증거: `mydocs/pr/assets/issue_10247/{native,wasm,base-native}/`.
 //!
 //! 근거: 서울시 공개 결재문서는 저장 뒤 일부 칸의 글과 줄만 지워, 표 높이(`hp:sz`)와 뒤 문단
 //! 좌표가 예전 값이다. 같은 파일을 한/글 2020 으로 다시 저장하면 `sz` 가 행 합으로 바뀌고

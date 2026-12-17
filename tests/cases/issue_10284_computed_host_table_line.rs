@@ -1,12 +1,12 @@
 //! 관계형 — [#10284] 저장 줄이 없는 문단의 글자처럼 표는 앞 자리차지 표의 띠 아래에서 시작한다.
-//! 주석 갱신 2026-12-17 13:20 KST(새 파일).
+//! 주석 갱신 2026-12-17 15:00 KST(새 파일).
 //!
 //! 측정: 2026-12-17, `scripts/visual_sweep.py --silhouette-only` 96 DPI 전쪽,
-//! `silhouette_raw_match_percent`(색상 경계 보정 전 2px 실루엣). 공개 웹폰트와 그 환경을
-//! Native·fresh WASM, 수정 전·후에 똑같이 공급했다.
+//! `silhouette_raw_match_percent`(색상 경계 보정 전 2px 실루엣). 인쇄본이 쓴 한컴·Windows
+//! 글꼴(굴림 등)을 Native·fresh WASM, 수정 전·후에 똑같이 공급했다.
 //! 기준 `pdf/issue10284/87062-regulatory-analysis-p15-16-2020.pdf`(한컴 2020 Print, 2쪽).
-//! 전체 2쪽 = 한컴 2쪽 — 전쪽 최저 Native 98.48, fresh WASM 98.40. 수정 전 2쪽 62.52 / 62.50.
-//! 증거: `mydocs/pr/assets/issue_10284/{native,wasm,base-native,base-wasm}/`.
+//! 전체 2쪽 = 한컴 2쪽 — 전쪽 최저 Native 99.66, fresh WASM 99.68. 수정 전 2쪽 Native 62.16.
+//! 증거: `mydocs/pr/assets/issue_10284/{native,wasm,base-native}/`.
 //!
 //! 입력: 모자보건법 시행규칙 규제영향분석서(17쪽)의 15~16쪽을 `rhwp extract-pages` 로 남긴
 //! HWP. 2쪽의 문단 22 는 자리차지 표(높이 6612HU, 바깥여백 141HU), 문단 23 은 그 바로 뒤의
