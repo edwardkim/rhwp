@@ -55,7 +55,8 @@ runTest('#3415 iOS 폴백 입력 이력과 원문 복원', async ({ page }) => {
       handler.performUndo(); states.push(read());
       handler.performRedo(); states.push(read());
       handler.performRedo(); states.push(read());
-      // 입력 버퍼 앞부분이 바뀌어도 확정 이력과 원문은 역연산 가능해야 한다.
+      // 이전 입력 그룹과 별개인 다음 입력에서 브라우저의 앞부분 교정을 확인한다.
+      await new Promise(resolve => setTimeout(resolve, 350));
       handler.textarea.value = '😀가';
       handler.onInput(new InputEvent('input', { inputType: 'insertText' }));
       await new Promise(resolve => setTimeout(resolve, 350));

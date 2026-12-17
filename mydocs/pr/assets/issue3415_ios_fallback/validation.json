@@ -603,9 +603,10 @@
   },
   "chromium_replay": {
     "baseline_pass_assertions": 44,
-    "candidate_pass_assertions": 56,
+    "candidate_pass_assertions": 72,
     "candidate_roundtrip": "HWP and HWPX twice per four contexts",
-    "trailing_inline_table": "header and footer pass"
+    "trailing_inline_table": "header and footer pass",
+    "prefix_correction": "body/header/footer/footnote PASS"
   },
   "studio_npm": {
     "pass": 2982,
@@ -613,5 +614,6 @@
     "skipped": 2
   },
   "typescript": "PASS",
-  "wasm": "fresh local no-opt build"
+  "wasm": "fresh local no-opt build",
+  "studio_build": "PASS"
 }
