@@ -29,3 +29,6 @@
 - [직접 브라우저 픽셀 비교](direct-undo-pixels.json) · [실제 Studio Undo/Redo와 반복 재저장 해시](studio-results.json) · [7개 Studio 대조 픽셀 비교](studio-pixel-comparison.json) · [본문 그림 다섯 개 동시 변경](multi-picture-undo.json).
 
 실제 Studio 7개 대조 모두 픽셀 차이가 0이다. HWP 및 HWPX 저장 파일은 빈 봉지 대조군과 Undo 이후 SHA-256까지 동일하며 HWPX 본문 문단 488개의 저장 줄 XML도 동일하다. 다중 그림 변경도 두 형식의 undo/redo 양방향 파일 해시가 동일하다. 신규 Native 관계형 회귀는 저장 줄과 원본 출처의 동일성을 검사한다.
+
+추가로 다른 본문 편집이 남은 저널의 확정·교환을 검증했다. 기존 후보는 212자 문단에 이전 저장 줄 하나를 덮어썼다. 최종 보정(`62a38d36e4`)은 이를 교환 전 명시적 오류로 종료하며 HWPX 출력과 그림 속성은 그대로 유지된다. 뒤 문자 편집을 먼저 취소하면 정상적인 그림 Undo가 가능하고 저장 파일의 SHA-256도 대조 상태와 일치한다. [최신 WASM 본문 소유 반례](stale-owner-validation.json) · [최신 다중 그림 검증](multi-picture-undo-final.json) · [최신 Studio 실제 조작](studio-final-results.json) · [픽셀 비교](studio-final-pixels.json). 정상적인 Studio 조작의 기존 증적과 최신 검증의 모든 SVG, render tree 및 PNG 해시가 동일함을 확인했다.
+최종 `62a38d36e4`의 Native Skia와 fresh WASM으로 원본 및 Undo HWP/HWPX의 공식 Print 비교까지 재실행했다. 앞서 보존한 6개의 raw PNG와 해시가 모두 동일하다. [최종 검증 기록](validation.json).

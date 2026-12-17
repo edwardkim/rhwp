@@ -1,0 +1,17 @@
+[
+  {
+    "sealBeforeEdit": false,
+    "error": "렌더링 오류: 그림 변환 이후 본문 글자 또는 서식이 바뀌었습니다",
+    "before": "21f2900a0993d47ce48c6fb67361400acfbf2278e75fce2b48449a97b4db9f6f",
+    "after": "21f2900a0993d47ce48c6fb67361400acfbf2278e75fce2b48449a97b4db9f6f",
+    "unchanged": true
+  },
+  {
+    "sealBeforeEdit": true,
+    "error": "렌더링 오류: 그림 변환 이후 본문 글자 또는 서식이 바뀌었습니다",
+    "before": "21f2900a0993d47ce48c6fb67361400acfbf2278e75fce2b48449a97b4db9f6f",
+    "after": "21f2900a0993d47ce48c6fb67361400acfbf2278e75fce2b48449a97b4db9f6f",
+    "unchanged": true,
+    "restored": true
+  }
+]

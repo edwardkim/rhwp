@@ -244,5 +244,69 @@
     "hwp-controlSaved-hwp-undoSavedAgain": 0,
     "hwpx-controlSaved-hwpx-undoSaved": 0,
     "hwpx-controlSaved-hwpx-undoSavedAgain": 0
+  },
+  "owner_guard_validation": {
+    "product_source": "62a38d36e4",
+    "test_head": "32557c5b0b98ee59282feb566f3195155228df7c",
+    "wasm_sha256": "4cd60523425ef34910933d81134620c417fdf9f9a4eb938b50fabd64ddf7b0a2",
+    "normal_studio_hashes_equal": true,
+    "stale_owner": "stale-owner-validation.json",
+    "normal_studio_pixels": "studio-final-pixels.json",
+    "multi_picture_undo": "multi-picture-undo-final.json",
+    "native_focused_pass": 2,
+    "fresh_wasm_print_2024": [
+      {
+        "input": "original",
+        "raw": "99.48",
+        "raw_unrounded": 99.47955,
+        "png_sha256": "3ed586238f1d42fb7450d73dc8b511e63b166d9492d0c8cf24f40fc63595c245",
+        "prior_png_equal": true
+      },
+      {
+        "input": "undo-hwp",
+        "raw": "99.48",
+        "raw_unrounded": 99.47955,
+        "png_sha256": "3ed586238f1d42fb7450d73dc8b511e63b166d9492d0c8cf24f40fc63595c245",
+        "prior_png_equal": true
+      },
+      {
+        "input": "undo-hwpx",
+        "raw": "99.48",
+        "raw_unrounded": 99.4756,
+        "png_sha256": "f131663ba3787125d048c4bc15f708e160276cdfa7424f8a6a1bd8800e125d01",
+        "prior_png_equal": true
+      }
+    ],
+    "saved_formats_all_same_as_prior": true,
+    "studio_unit": {
+      "passed": 2984,
+      "failed": 0,
+      "skipped": 2
+    },
+    "zero_shape_e2e": "passed",
+    "native_print_2024": [
+      {
+        "input": "original",
+        "raw": "99.47",
+        "raw_unrounded": 99.47062,
+        "png_sha256": "e066ab85d823599490440e787dfb62c4cb25ef41e2133cbdfb15a248a61643c5",
+        "prior_png_equal": true
+      },
+      {
+        "input": "undo-hwp",
+        "raw": "99.47",
+        "raw_unrounded": 99.47062,
+        "png_sha256": "e066ab85d823599490440e787dfb62c4cb25ef41e2133cbdfb15a248a61643c5",
+        "prior_png_equal": true
+      },
+      {
+        "input": "undo-hwpx",
+        "raw": "99.47",
+        "raw_unrounded": 99.46664,
+        "png_sha256": "abc7c398005f6e97c83d4baf3cb01f850b864d1d750907a581a2215f93d04894",
+        "prior_png_equal": true
+      }
+    ],
+    "native_sha256": "2145368d994d0647ab1dba98cf948b638ce11350b3f56f35f7ed47d36af1c943"
   }
 }

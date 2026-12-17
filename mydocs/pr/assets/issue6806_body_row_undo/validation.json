@@ -1,0 +1,251 @@
+{
+  "candidate_source": "32557c5b0b98ee59282feb566f3195155228df7c",
+  "base": "dfeeabd7293d58cc6b7c875d07f491460cd6b177",
+  "product_source": "62a38d36e4",
+  "full_nextest": {
+    "summary": "Summary [ 353.379s] 15448 tests run: 15448 passed (2 slow), 46 skipped",
+    "pass": 15448,
+    "fail": 0,
+    "skip": 46,
+    "macos_minimal_fonts": "same confirmed profile as #10481, blocks added user/shared fonts and font service lookup; OS defaults retained",
+    "security_samples": [
+      "samples/3-09월_교육_통합_2023.hwp"
+    ],
+    "security_status": "passed"
+  },
+  "skia_and_rust_gates": [
+    {
+      "name": "prepare-skia",
+      "exit": 0,
+      "seconds": 4.96
+    },
+    {
+      "name": "native-skia-lib",
+      "exit": 0,
+      "seconds": 210.64,
+      "passed": 4037,
+      "failed": 0,
+      "ignored": 12
+    },
+    {
+      "name": "skia-cli_exit_codes_native",
+      "exit": 0,
+      "seconds": 193.79,
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_1144_native",
+      "exit": 0,
+      "seconds": 3.94,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_2225_missing_picture_placeholder",
+      "exit": 0,
+      "seconds": 14.79,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-render_p37_direct_pdf_export",
+      "exit": 0,
+      "seconds": 14.23,
+      "passed": 51,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_7950_pdf_paint",
+      "exit": 0,
+      "seconds": 16.59,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_2083_hide_fill_page_background",
+      "exit": 0,
+      "seconds": 11.65,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_2292_chart_png_clip",
+      "exit": 0,
+      "seconds": 11.1,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_2293_chart_png_text",
+      "exit": 0,
+      "seconds": 13.7,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_7820_sixel_contract",
+      "exit": 0,
+      "seconds": 13.07,
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_8150_kitty_contract",
+      "exit": 0,
+      "seconds": 12.55,
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_4961_font_decision_trace",
+      "exit": 0,
+      "seconds": 15.48,
+      "passed": 12,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_7902_original_frame_and_content",
+      "exit": 0,
+      "seconds": 19.15,
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_8160_hwp2022_paragraph_relations",
+      "exit": 0,
+      "seconds": 1.81,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-native_fractional_glyph_origin",
+      "exit": 0,
+      "seconds": 11.63,
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-skia_native_glyph_replay",
+      "exit": 0,
+      "seconds": 14.21,
+      "passed": 26,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_8153_opaque_mixed_axis_image_sampling",
+      "exit": 0,
+      "seconds": 2.62,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_8153_print_glyph_geometry",
+      "exit": 0,
+      "seconds": 1.47,
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_8153_symbol_fallback",
+      "exit": 0,
+      "seconds": 1.37,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_536_native_region_cache",
+      "exit": 0,
+      "seconds": 2.29,
+      "passed": 48,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-skia_region_plan",
+      "exit": 0,
+      "seconds": 0.88,
+      "passed": 10,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-skia_host_surface",
+      "exit": 0,
+      "seconds": 0.93,
+      "passed": 13,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "fmt",
+      "exit": 0,
+      "seconds": 15.47
+    },
+    {
+      "name": "root-clippy",
+      "exit": 0,
+      "seconds": 37.33
+    },
+    {
+      "name": "wasm-clippy",
+      "exit": 0,
+      "seconds": 33.94
+    },
+    {
+      "name": "workspace-build",
+      "exit": 0,
+      "seconds": 43.92
+    },
+    {
+      "name": "workspace-clippy",
+      "exit": 0,
+      "seconds": 50.38
+    },
+    {
+      "name": "suite-manifest",
+      "exit": 0,
+      "seconds": 1.37
+    },
+    {
+      "name": "diff-check",
+      "exit": 0,
+      "seconds": 0.07
+    }
+  ],
+  "skia_totals": {
+    "passed": 4257,
+    "failed": 0,
+    "ignored": 12
+  },
+  "studio": {
+    "unit_pass": 2984,
+    "fail": 0,
+    "skip": 2,
+    "zero_shape_e2e": "passed",
+    "pixel_comparisons": "studio-final-pixels.json",
+    "stale_owner": "stale-owner-validation.json"
+  },
+  "wasm_sha256": "4cd60523425ef34910933d81134620c417fdf9f9a4eb938b50fabd64ddf7b0a2",
+  "native_sha256": "2145368d994d0647ab1dba98cf948b638ce11350b3f56f35f7ed47d36af1c943",
+  "print": "measurements.json",
+  "protected_scope": "Resize journal and Studio operation entry points only. No renderer, parser, serializer or crates changes; original page PNGs verified identical both Native and WASM. Previous #10481 protection 5264 pages identical. Specific edited document checked with actual save/reload and stale-state guard."
+}
