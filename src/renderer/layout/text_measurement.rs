@@ -2515,9 +2515,10 @@ fn measure_scalar_advance<'a>(
         // ∙(U+2219)는 Haansoft Batang CID 28, /W 500이다. 같은 글꼴 슬롯도
         // 인쇄 환경에 따라 원본 칸을 유지하므로 확인한 대체 프로그램만 따른다.
         let supplied_batang = style.glyph_fallback_advance_explicit
-            && style.font_family.split_once(',').is_some_and(|(_, chain)| {
-                css_primary_face(chain) == "Haansoft Batang"
-            });
+            && style
+                .font_family
+                .split_once(',')
+                .is_some_and(|(_, chain)| css_primary_face(chain) == "Haansoft Batang");
         let use_hft_bullet_fallback = match chars[i] {
             '\u{2022}' | '\u{2219}' => {
                 style.hangul2024_layout
@@ -2529,6 +2530,7 @@ fn measure_scalar_advance<'a>(
             '\u{2023}' => style.modern_hft_triangle_advance,
             _ => false,
         };
+        // 굵은 개요의 •도 같은 CID와 전진을 쓴다(한컴 2024 Print 95쪽).
         let hft_bullet_fallback = (use_hft_bullet_fallback
             && source_hft
             && !style.natural_program_metrics
@@ -2594,8 +2596,11 @@ fn measure_scalar_advance<'a>(
             && style.letter_spacing < 0.0)
             .then_some(1.0);
         let hangul2024_square_em = if style.hangul2024_layout {
-            (sinmyeongjo_symbol && (chars[i] == '\u{FFED}' && !style.bold || round_marker))
-                .then_some(1.0)
+            // 지정된 공급자가 실제로 선택된 원형 기호만 그 프로그램의 폭을 쓴다.
+            (sinmyeongjo_symbol
+                && (chars[i] == '\u{FFED}' && !style.bold
+                    || (round_marker && glyph_supplier.is_none())))
+            .then_some(1.0)
         } else {
             (sinmyeongjo_symbol && round_marker && !style.bold && !style.source_hwp3_hft_bold)
                 .then(|| font_metrics_data::find_metric_decision("Haansoft Batang", false, false))

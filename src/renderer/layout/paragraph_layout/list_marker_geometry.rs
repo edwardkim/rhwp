@@ -19,6 +19,7 @@ pub(crate) struct ListMarkerGeometry {
     pub marker_visible: bool,
     /// 글리프 실측 폭 대신 문서가 정한 글머리표 칸을 예약한다.
     pub uses_fixed_bullet_cell: bool,
+    /// 이전 조판 세대와 비교해 이 마커의 실제 전진이 달라졌다.
     pub advance_changed: bool,
 }
 

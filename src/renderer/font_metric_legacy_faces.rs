@@ -231,7 +231,7 @@ const fn single(code: u32, widths: &'static [u16]) -> LatinRange {
     }
 }
 
-pub(super) static METRICS: [FontMetric; 10] = [
+pub(super) static METRICS: [FontMetric; 11] = [
     FontMetric {
         name: "신명 디나루 (HFT)",
         bold: false,
