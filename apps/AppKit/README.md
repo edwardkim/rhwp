@@ -1,7 +1,48 @@
-# RHWP macOS 문서 편집기
+# AppKit으로 첫 HWP 문서 열기
 
-Swift 바인딩과 Native Skia를 macOS 창에서 사용하는 방법을 보여 주는 참조 앱입니다.
-macOS 전용 앱의 패키징과 사용자 지원은 프로젝트의 [다운스트림 범위](../../ROADMAP.md#다운스트림에서-발전시키는-범위)를 따릅니다.
+이 예제는 [Swift 바인딩](../../bindings/swift/README.md#appkit-문서-창)에서 Native Skia를 호출해
+macOS 창에 문서를 표시하고 편집하는 방법을 보여 줍니다. 소스와 개발용 빌드 절차를 제공합니다.
+[로드맵](../../ROADMAP.md#네이티브-앱-개발자를-위한-참조-구현)에 따라 공식 릴리스에는 앱을 포함하지
+않습니다. 배포용 서명·공증, 설치 프로그램, 업데이트와 사용자 지원은 앱을 만드는 프로젝트가 맡습니다.
+
+## Mac에서 시작하기
+
+macOS 12 이상, Swift 5.9 이상을 지원하는 Xcode와 macOS SDK, 저장소의 Rust 도구 체인이 필요합니다.
+저장소 루트에서 다음 명령을 실행하세요. Native 라이브러리와 Swift 앱은 같은 소스와 같은 Mac 아키텍처로 빌드합니다.
+
+```sh
+export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$PWD/target/pr-review}"
+cargo build --locked --profile release-test -p rhwp-native-ffi --features native-skia-metal
+lib_dir="$CARGO_TARGET_DIR/release-test"
+mkdir -p output
+demo=$(mktemp -d "$PWD/output/appkit.XXXXXXXX")
+apps/AppKit/build-app.sh "$lib_dir/librhwp_native_ffi.dylib" "$demo/RhwpAppKit.app"
+cp samples/issue5599_oracle/3191107_leave_request_form.hwpx "$demo/example.hwpx"
+open -a "$demo/RhwpAppKit.app" "$demo/example.hwpx"
+```
+
+신청서 첫 쪽이 보이면 다음 순서로 확인합니다.
+
+1. **성명** 옆 칸을 클릭하고 한글을 입력합니다. ⌘Z와 ⇧⌘Z로 실행 취소와 다시 실행을 확인합니다.
+2. ⇧⌘S로 다른 이름의 HWP에 저장한 뒤 ⌘O로 열어 같은 칸에 글자가 남아 있는지 확인합니다.
+3. [여러 쪽짜리 HWP](../../samples/nested_tac_table_wrap.hwp)를 열고 확대하거나 스크롤합니다.
+   쪽 번호와 화면의 문서 내용이 함께 바뀌는지 확인합니다.
+
+빌드 스크립트는 개발용 애드혹 서명을 적용합니다. 배포 인증서는 필요하지 않습니다. 기존 번들은
+덮어쓰지 않으므로 다시 빌드할 때 새 출력 경로를 사용하세요. 예제 문서의 복사본과 앱은
+`$demo`에 있습니다. 보관할 편집본은 임시 작업 폴더인 `output/` 밖에 저장하세요.
+
+## 코드 따라가기
+
+| 단계 | 읽을 코드 | 확인할 동작 |
+| --- | --- | --- |
+| 창과 문서 열기 | [main.swift](Sources/RhwpAppKit/main.swift) → [ViewerWindow.swift](Sources/RhwpAppKit/ViewerWindow.swift) | 앱 시작과 파일 열기 이벤트를 처리합니다. |
+| 문서와 작업 스레드 | [NativeViewer.swift](Sources/RhwpAppKit/NativeViewer.swift) | `ViewerThread`에서 같은 OS 스레드로 요청을 보내고 문서와 워커를 닫습니다. |
+| 쪽 표시 | [DocumentPageStrip.swift](Sources/RhwpAppKit/DocumentPageStrip.swift) · [DocumentMetalRenderer.swift](Sources/RhwpAppKit/DocumentMetalRenderer.swift) | 화면에 보이는 영역을 타일로 나누고 Metal 또는 CPU로 그립니다. |
+| 한글 입력과 저장 | [NativeEditor.swift](Sources/RhwpAppKit/NativeEditor.swift) · [DocumentFile.swift](Sources/RhwpAppKit/DocumentFile.swift) | 조합·선택 범위를 전달하고 파일 교체 후 저장 결과를 엔진에 알립니다. |
+| 창 없이 검증 | [EditorSmoke.swift](Sources/RhwpAppKit/EditorSmoke.swift) | 공개 신청서의 본문·중첩 셀 입력과 두 형식의 저장·재열기를 확인합니다. |
+
+## 편집기 사용법
 
 macOS에서 HWP/HWPX 파일을 열고 쪽을 이동하거나 50~400%로 확대할 수 있습니다.
 **파일 → 열기…** 또는 ⌘O를 사용합니다. Finder의 연결 프로그램에서 RHWP를 선택해도 같은 창에서
@@ -73,18 +114,7 @@ macOS에서 HWP/HWPX 파일을 열고 쪽을 이동하거나 50~400%로 확대�
 같은 메뉴의 **그림 삭제** 또는 본문 표 셀에서 **편집 → 표 및 개체 → 표 삭제**를 선택하면
 현재 위치에서 개체를 삭제합니다. 편집을 시작할 위치가 없는 구역에서도 그림 속성 확인과 원본 저장을 사용할 수 있습니다. 삭제는 실행 취소로 되돌릴 수 있습니다. 이 메뉴에는 해당 명령을 제공하는 Native 라이브러리가 필요합니다.
 
-## 빌드
-
-앱은 macOS 12 이상에서 실행됩니다. 빌드에는 Swift 5.9 이상을 제공하는 Apple 개발 도구가
-필요합니다. 저장소 최상위에서 현재 Mac과 같은 아키텍처로 만든 Native Skia 라이브러리를
-전달합니다.
-
-```sh
-cargo build --locked --release -p rhwp-native-ffi --features native-skia-metal
-mkdir -p output
-apps/AppKit/build-app.sh /path/to/release/librhwp_native_ffi.dylib output/RHWP.app
-open output/RHWP.app
-```
+## 화면 표시 경로
 
 기본 문서 창은 Metal 기기와 위 빌드의 Metal/Ganesh presenter를 사용할 수 있을 때
 문서 스냅샷을 GPU에서 타일로 그립니다. Native가 제출 완료와 문서 버전을 확인하면
@@ -93,15 +123,17 @@ IOSurface 기반 출력 버퍼를 Core Animation에 전달합니다. Native CPU 
 해상도의 CPU 타일을 사용합니다. 쪽 표시 위에 포인터를 두면 마지막으로 표시된 타일의
 기기·제출 번호 또는 CPU 전환 사유를 확인할 수 있습니다.
 
-개발용 .app은 Native 라이브러리와 공식 RHWP 아이콘을 넣어 ad-hoc 서명합니다.
-Dock과 Finder에서 RHWP 아이콘으로 표시되며, **RHWP → RHWP 정보**에서 앱 버전과 빌드
-번호, 라이선스를 확인할 수 있습니다. 테스트할 두 형식의 파일을
-직접 지정하려면 `open -a "$PWD/output/RHWP.app" /path/to/sample.hwpx`를 실행합니다.
+## Finder 미리보기와 썸네일을 추가로 확인하기
 
-## Finder 미리보기와 썸네일
+기본 번들은 Finder 확장을 넣지 않습니다. 위에서 만든 라이브러리로 미리보기와 썸네일 확장까지
+검증하려면 별도 번들을 만드세요.
 
-`build-app.sh`는 앱 안에 **RHWP Preview**와 **RHWP Thumbnail** 확장을 함께 넣습니다.
-설치한 앱을 한 번 연 뒤 Finder에서 HWP·HWPX 파일을 선택하고 Space를 누르면 PDF
+```sh
+apps/AppKit/build-app.sh --with-quicklook "$lib_dir/librhwp_native_ffi.dylib" "$demo/FinderExample.app"
+open "$demo/FinderExample.app"
+```
+
+확장을 포함한 앱을 한 번 연 뒤 Finder에서 HWP·HWPX 파일을 선택하고 Space를 누르면 PDF
 미리보기를 표시합니다. 아이콘 보기와 갤러리에서는 실제 문서의 첫 쪽을 썸네일로 표시합니다.
 macOS가 확장 사용 승인을 요청하면 시스템 설정의 확장 관리에서 두 RHWP 확장을 켭니다.
 
@@ -111,38 +143,35 @@ macOS가 확장 사용 승인을 요청하면 시스템 설정의 확장 관리�
 같은 프로세스의 새 요청을 받지 않습니다. 원본 문서는 읽기 전용으로 열고 최근 문서나
 편집·복구 데이터를 기록하지 않습니다.
 
-기본 빌드는 개발용 ad-hoc 서명을 사용합니다. 배포용 Developer ID가 준비된 환경에서는
-`RHWP_CODESIGN_IDENTITY`에 해당 서명 이름을 지정해 앱·라이브러리·두 확장에 같은 서명을
-적용할 수 있습니다. 배포용 공증과 실제 Finder의 확장 승인은 Mac에서 확인합니다.
-
 ```sh
-qlmanage -p /path/to/sample.hwp /path/to/sample.hwpx
-qlmanage -t -s 512 -o /tmp /path/to/sample.hwp /path/to/sample.hwpx
+qlmanage -p "$demo/example.hwpx"
+qlmanage -t -s 512 -o "$demo" "$demo/example.hwpx"
 ```
 
 확장 탐색과 실행 검증에는 macOS와 Apple SDK가 필요합니다. Linux에서 같은 Native 엔진으로
 PDF 생성·첫 쪽 래스터·입력 파일 보존을 검사할 수 있습니다.
 
+## 연동 검사
+
+같은 터미널에서 다음 명령을 실행하면 Swift 바인딩과 AppKit 테스트, 공개 HWP·HWPX의
+첫 쪽·부분 확대 렌더링 및 편집 후 저장·재열기를 검사합니다. Mac에서는 기본 번들과 Finder 확장을
+포함한 번들을 각각 임시로 빌드하고, 기본 번들에서 명령줄 검사를 실행합니다.
+
 ```sh
-RHWP_QUICKLOOK_HWP=/path/to/sample.hwp \
-RHWP_QUICKLOOK_HWPX=/path/to/sample.hwpx \
-LD_LIBRARY_PATH=/path/to/native-library-dir \
-  swift test --package-path apps/AppKit -Xlinker -L -Xlinker /path/to/native-library-dir
+apps/AppKit/check.sh "$lib_dir"
 ```
 
-확장은 Apple의 [데이터 기반 Quick Look 미리보기](https://developer.apple.com/documentation/quicklookui/qlpreviewprovider)와
-[썸네일 제공 API](https://developer.apple.com/documentation/quicklookthumbnailing/providing-thumbnails-of-your-custom-file-types)를 사용합니다.
+Linux에서는 Swift가 설치된 환경에서 아래 명령으로 창 없이 같은 문서 처리 경로를 확인합니다.
 
-## 확인
+```sh
+export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$PWD/target/pr-review}"
+cargo build --locked --profile release-test -p rhwp-native-ffi --features native-skia
+apps/AppKit/check.sh "$CARGO_TARGET_DIR/release-test"
+```
 
-Metal을 사용할 수 있는 Mac에서 아래 명령은 앱의 renderer로 HWPX를 GPU에서 그리고,
-테스트에서만 출력 버퍼를 읽어 CPU 기준 글자의 위치와 비교합니다. 이 검사에서
-CPU 전환은 실패로 기록됩니다.
-
-    RHWP_QUICKLOOK_HWPX="$PWD/samples/issue5599_oracle/3191107_leave_request_form.hwpx" \
-    RHWP_REQUIRE_APPKIT_METAL=1 DYLD_LIBRARY_PATH=/path/to/metal-library-dir \
-      swift test --package-path apps/AppKit --filter DocumentMetalTests \
-        -Xlinker -L -Xlinker /path/to/metal-library-dir
+Metal 기기에서 CPU 대체 경로로 전환되는 경우까지 실패로 처리하려면 Mac에서
+`RHWP_REQUIRE_APPKIT_METAL=1 apps/AppKit/check.sh "$lib_dir"`를 실행합니다.
+자동 검사와 별도로 아래 창 동작은 실제 Mac에서 확인합니다.
 
 공개 HWP와 HWPX를 열어 첫 쪽을 확인하고, 두 번째 쪽이 있는 문서에서 쪽을 이동합니다.
 ⌘=, ⌘-, ⌘0으로 배율을 바꾼 뒤 스크롤하여 Retina 배율과 쪽 방향을 확인합니다.
@@ -158,30 +187,3 @@ CPU 전환은 실패로 기록됩니다.
 확인합니다. 한글 조합과 후보창을 Retina 화면에서 확인한 뒤 Esc 취소, 확정, 실행 취소와
 다시 실행을 재현합니다. 편집한 문서를 HWP와 HWPX로 각각 저장해 다시 열고 성명 칸과 이웃
 칸을 확인합니다. 원본을 외부에서 수정한 뒤에는 저장이 거절되고 편집 중인 내용이 남아야 합니다.
-
-앱을 실행할 수 있는 환경에서 아래 명령으로 Swift worker가 실제 Native 라이브러리를 호출하는
-스모크를 실행할 수 있습니다.
-
-```sh
-output/RHWP.app/Contents/MacOS/RhwpAppKit --smoke sample.hwp sample.hwpx
-output/RHWP.app/Contents/MacOS/RhwpAppKit --editor-smoke samples/issue5599_oracle/3191107_leave_request_form.hwpx
-```
-
-Linux에서는 Swift와 Skia 빌드를 사용해 같은 worker 경로를 검사합니다.
-
-```sh
-LD_LIBRARY_PATH=/path/to/native-library-dir \
-  swift run --package-path apps/AppKit -Xlinker -L -Xlinker /path/to/native-library-dir \
-  RhwpAppKit --smoke sample.hwp sample.hwpx
-
-LD_LIBRARY_PATH=/path/to/native-library-dir \
-  swift run --package-path apps/AppKit -Xlinker -L -Xlinker /path/to/native-library-dir \
-  RhwpAppKit --editor-smoke samples/issue5599_oracle/3191107_leave_request_form.hwpx
-```
-
-Linux에서 Swift와 Skia로 HWP·HWPX를 열고 렌더링하는 스모크를 통과했습니다. 편집 스모크는
-본문·중첩 표 셀 입력, 한글 조합에 해당하는 편집 명령, 실행 취소·다시 실행, HWP·HWPX 저장 후
-재열기, 검색·서식, PDF, 복구 및 현재 쪽의 접근성 데이터를 확인했습니다. 표·그림·수식 삽입
-검사는 해당 명령을 제공하는 Native 라이브러리를 로드할 때 실행됩니다. 개발용 `.app` 빌드와
-Finder 파일 열기, 실제 한국어 입력기, Retina 화면, VoiceOver, 인쇄 대화 상자의 검증은 Apple
-SDK가 있는 Mac에서 진행합니다.
