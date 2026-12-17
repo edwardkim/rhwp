@@ -1,0 +1,14 @@
+{
+  "id": "hancom-2024-report-symbol-supply",
+  "substitutions": {},
+  "documentGlyphFallbacks": [
+    {
+      "languageSlot": 5,
+      "fontId": 9,
+      "source": "한양신명조",
+      "faces": [
+        "Haansoft Batang"
+      ]
+    }
+  ]
+}
