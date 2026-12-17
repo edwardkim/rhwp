@@ -4,6 +4,10 @@
 //!
 //! 표 높이(`hp:sz`)는 표를 만들 때의 글자 크기로 어림한 값이었다. 글자를 줄인 뒤에도 그대로
 //! 저장돼, 다시 열면 남는 높이를 행에 나눠 주면서 첫 쪽의 글이 용지 밖으로 나갔다.
+//!
+//! 한글 2024(13.0.0.4225) 인쇄 대조: 어림 높이 102560과 행 합 86559로 저장한 두 파일의 인쇄본은
+//! 2쪽 모두 픽셀이 같고 첫 쪽에 58행이 놓인다. 입력은 samples/issue-10348/small-text-table.hwpx,
+//! 인쇄본은 pdf/issue10348/small-text-table-2024.pdf다.
 
 use rhwp::model::control::Control;
 use rhwp::model::table::Table;
