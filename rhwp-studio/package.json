@@ -31,6 +31,7 @@
     "e2e:bridge": "node e2e/bridge-lifecycle.test.mjs --mode=headless",
     "e2e:field-events": "node e2e/embed-field-events.test.mjs --mode=headless",
     "e2e:save-shortcut": "node e2e/run-with-vite.mjs -- node e2e/save-shortcut-browser-default.test.mjs --mode=headless",
+    "e2e:table-delete-selection": "node e2e/run-with-vite.mjs -- node e2e/table-delete-row-selection.test.mjs --mode=headless",
     "e2e:cell-block-delete-keys": "node e2e/run-with-vite.mjs -- node e2e/cell-block-delete-keys.test.mjs --mode=headless",
     "e2e:bridge-perf": "node e2e/bridge-perf.test.mjs --mode=headless",
     "gate:bridge:quick": "node ../scripts/gate_bridge.mjs --no-e2e --no-hwpctrl-gate",
