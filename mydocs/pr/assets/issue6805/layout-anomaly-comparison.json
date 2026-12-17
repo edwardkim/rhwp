@@ -1,0 +1,136 @@
+{
+  "input": "samples/issue6805/repro_floating_pic.hwpx",
+  "input_sha256": "1bcddc21514a1236d5f64994549d278cafd97d21954485a415e2c12b9d638d6a",
+  "reference": "pdf/issue6805/repro_floating_pic-2020.pdf",
+  "reference_sha256": "3d32b6b55ee7ca348989e6d4e3a818e3690bfa8bd8afe04e435fddee4c603a9f",
+  "base_source": "d8c0d4b56acca2ca310b363d75f668a700c60f41",
+  "candidate_source": "002e33e0510cb32438fb6e745720abb7bc540f3d",
+  "base": {
+    "pageCount": 6,
+    "overflowCount": 1,
+    "offCanvasCount": 1,
+    "textOverlapCount": 0,
+    "pages": [
+      {
+        "emptyPage": false,
+        "offCanvas": [
+          {
+            "bbox": {
+              "h": 238.0533333333334,
+              "w": 520.36,
+              "x": 159.96,
+              "y": 889.6
+            },
+            "boundary": {
+              "h": 1122.48,
+              "w": 793.7066666666667,
+              "x": 0.0,
+              "y": 0.0
+            },
+            "maxOver": 5.173333333333403,
+            "nodeType": "TextLine",
+            "overBottom": 5.173333333333403,
+            "overLeft": 0.0,
+            "overRight": 0.0,
+            "overTop": 0.0,
+            "path": "Page/Body/Column0/TextLine26"
+          }
+        ],
+        "overflow": [
+          {
+            "bbox": {
+              "h": 238.05333333333334,
+              "w": 520.36,
+              "x": 159.96,
+              "y": 889.6
+            },
+            "boundary": {
+              "h": 876.8266666666667,
+              "w": 566.9333333333334,
+              "x": 113.38666666666667,
+              "y": 132.26666666666668
+            },
+            "maxOver": 118.56000000000006,
+            "nodeType": "TextLine",
+            "overBottom": 118.56000000000006,
+            "overLeft": 0.0,
+            "overRight": 0.0,
+            "overTop": 0.0,
+            "path": "Page/Body/Column0/TextLine26"
+          }
+        ],
+        "overlap": [],
+        "page": 3,
+        "storedLineEscape": [],
+        "textOverlap": []
+      }
+    ]
+  },
+  "candidate": {
+    "pageCount": 6,
+    "overflowCount": 1,
+    "offCanvasCount": 1,
+    "textOverlapCount": 0,
+    "pages": [
+      {
+        "emptyPage": false,
+        "offCanvas": [
+          {
+            "bbox": {
+              "h": 238.0533333333334,
+              "w": 520.36,
+              "x": 159.96,
+              "y": 889.6
+            },
+            "boundary": {
+              "h": 1122.48,
+              "w": 793.7066666666667,
+              "x": 0.0,
+              "y": 0.0
+            },
+            "maxOver": 5.173333333333403,
+            "nodeType": "TextLine",
+            "overBottom": 5.173333333333403,
+            "overLeft": 0.0,
+            "overRight": 0.0,
+            "overTop": 0.0,
+            "path": "Page/Body/Column0/TextLine26"
+          }
+        ],
+        "overflow": [
+          {
+            "bbox": {
+              "h": 238.05333333333334,
+              "w": 520.36,
+              "x": 159.96,
+              "y": 889.6
+            },
+            "boundary": {
+              "h": 876.8266666666667,
+              "w": 566.9333333333334,
+              "x": 113.38666666666667,
+              "y": 132.26666666666668
+            },
+            "maxOver": 118.56000000000006,
+            "nodeType": "TextLine",
+            "overBottom": 118.56000000000006,
+            "overLeft": 0.0,
+            "overRight": 0.0,
+            "overTop": 0.0,
+            "path": "Page/Body/Column0/TextLine26"
+          }
+        ],
+        "overlap": [],
+        "page": 3,
+        "storedLineEscape": [],
+        "textOverlap": []
+      }
+    ]
+  },
+  "pdf_page_4_visible_text_y_px": [
+    888.55,
+    911.34
+  ],
+  "native_raw_percent": 99.96,
+  "wasm_raw_percent": 99.96
+}

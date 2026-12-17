@@ -986,3 +986,6 @@ samples/hwp/korean-public-institutions/seoul-west-delegation-rules-2023-script-f
 samples/hwpx/korean-public-institutions/kmcc-meeting-results-2026.hwpx	2	2
 samples/hwpx/korean-public-institutions/mogef-family-announcement-2026.hwpx	4	4
 samples/hwpx/korean-public-institutions/nas-agricultural-environment-2025.hwpx	4	4
+
+# #6805: 검증한 독립 Hancom 2020 Print, 원본/PDF SHA 및 전쪽 증적 등록.
+samples/issue6805/repro_floating_pic.hwpx	6	6

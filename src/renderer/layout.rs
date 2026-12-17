@@ -1736,7 +1736,11 @@ pub(crate) fn stored_own_band_first_line_origin_hu(para: &Paragraph) -> Option<i
         {
             continue;
         }
-        let v_off = i64::from(signed_hwpunit(common.vertical_offset));
+        // 쪽 영역 안으로 제한한 개체는 저장 오프셋이 음수여도 실제 원점보다
+        // 위로 그리지 않는다. paint와 동일한 유효 오프셋으로 자체 띠를 복원한다.
+        let v_off = i64::from(
+            crate::renderer::float_placement::body_para_topbottom_vertical_offset_hu(common),
+        );
         if v_off < 0 {
             return None;
         }
