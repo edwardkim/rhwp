@@ -1,5 +1,5 @@
 //! 관계형 — [#10343] 짝 없는 하위 서로게이트의 `□` 는 그려지되 전진하지 않는다.
-//! 주석 갱신 2026-12-17 15:00 KST(새 파일).
+//! 주석 갱신 2026-12-17 14:41 KST(새 파일).
 //!
 //! 측정: 2026-12-17, `scripts/visual_sweep.py --silhouette-only` 96 DPI 전쪽,
 //! `silhouette_raw_match_percent`(색상 경계 보정 전 2px 실루엣). 인쇄본이 쓴 한컴·Windows
