@@ -158,6 +158,7 @@ fn try_inject_char_overlap_text<S: crate::storage::Storage>(
                         space_metric: crate::renderer::composer::SpaceMetric::Stored,
                         regenerated_font_metrics: text_metric_origin::regenerated_row(para, 0),
                         literal_figure_space: false,
+                        unpaired_low_surrogate: false,
                         literal_soft_hyphen: false,
                     },
                 ),
@@ -221,6 +222,7 @@ fn try_inject_char_overlap_text<S: crate::storage::Storage>(
                     space_metric: crate::renderer::composer::SpaceMetric::Stored,
                     regenerated_font_metrics: text_metric_origin::regenerated_row(para, 0),
                     literal_figure_space: false,
+                    unpaired_low_surrogate: false,
                     literal_soft_hyphen: false,
                 },
             ),
@@ -345,6 +347,7 @@ fn try_insert_control_text_run<S: crate::storage::Storage>(
                         space_metric: line.runs[run_idx].space_metric,
                         regenerated_font_metrics: line.runs[run_idx].regenerated_font_metrics,
                         literal_figure_space: line.runs[run_idx].literal_figure_space,
+                        unpaired_low_surrogate: line.runs[run_idx].unpaired_low_surrogate,
                         literal_soft_hyphen: line.runs[run_idx].literal_soft_hyphen,
                     };
 

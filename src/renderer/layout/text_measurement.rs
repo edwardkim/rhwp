@@ -1150,6 +1150,7 @@ fn try_char_style_to_text_style<S: crate::renderer::style_resolver::storage::Sto
             literal_figure_space: false,
             literal_soft_hyphen: false,
             literal_figure_space_em: None,
+            unpaired_low_surrogate: false,
             hft_hangul_face: styles.hft_ascii_halfwidth && cs.hft_hangul_face_for_lang(lang_index),
             hft_font_face: cs.hft_hangul_face_for_lang(lang_index),
             hft_fullwidth_dot: cs.hft_fullwidth_dot_for_lang(lang_index),
@@ -2246,6 +2247,9 @@ fn measure_scalar_advance<'a>(
         (_, '\u{20DD}') => Some("combiningEnclosingCircle"),
         // 한컴 2020 인쇄에서 줄 머리의 단독 결합 네모 뒤 공백도 같은 원점에서 시작한다.
         (_, '\u{20DE}') => Some("combiningEnclosingMark"),
+        // 한컴 2020·2024 인쇄는 혼자 남은 하위 서로게이트를 `□` 로 그리고 전진하지 않는다.
+        // 상위 반쪽은 전각으로 전진하므로 출처를 확인한 run 만 해당한다.
+        (_, '\u{25A1}') if style.unpaired_low_surrogate => Some("unpairedLowSurrogate"),
         _ => None,
     };
     if let Some(width_source) = zero_width_source {
