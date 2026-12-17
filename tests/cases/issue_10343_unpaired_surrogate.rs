@@ -1,13 +1,13 @@
 //! 관계형 — [#10343] 짝 없는 하위 서로게이트의 `□` 는 그려지되 전진하지 않는다.
-//! 주석 갱신 2026-12-17 13:20 KST(새 파일).
+//! 주석 갱신 2026-12-17 15:00 KST(새 파일).
 //!
 //! 측정: 2026-12-17, `scripts/visual_sweep.py --silhouette-only` 96 DPI 전쪽,
-//! `silhouette_raw_match_percent`(색상 경계 보정 전 2px 실루엣). 공개 웹폰트와 그 환경을
-//! Native·fresh WASM, 수정 전·후에 똑같이 공급했다.
+//! `silhouette_raw_match_percent`(색상 경계 보정 전 2px 실루엣). 인쇄본이 쓴 한컴·Windows
+//! 글꼴(굴림 등)을 Native·fresh WASM, 수정 전·후에 똑같이 공급했다.
 //! 기준 `pdf/issue10343/sangju-form2-20155677-hancom2024.pdf`(한컴 2024 Print, 1쪽).
-//! 전체 1쪽 = 한컴 1쪽 — 수정 후 Native 98.01, fresh WASM 98.00(전쪽 최저값도 같음).
-//! 수정 전 Native 87.39, WASM 87.33.
-//! 증거: `mydocs/pr/assets/issue_10343/{native,wasm,base-native,base-wasm}/`.
+//! 전체 1쪽 = 한컴 1쪽 — 수정 후 Native 99.16, fresh WASM 99.11(전쪽 최저값도 같음).
+//! 수정 전 Native 87.46.
+//! 증거: `mydocs/pr/assets/issue_10343/{native,wasm,base-native}/`.
 //!
 //! 근거: 상주시 별지 제2호서식(HWP 5.0)의 `PARA_TEXT` 에는 짝 없는 코드 단위 `DFDA` 가 네 번
 //! 나온다. 한컴 2020·2024 Print 는 그 자리에 `□` 를 그리고 다음 공백을 같은 x 에서 시작한다.
