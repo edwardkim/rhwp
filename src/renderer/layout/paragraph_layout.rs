@@ -7484,7 +7484,11 @@ impl LayoutEngine {
                         && raw_lh < max_fs
                         && !self.profile.get().session_edited()
                         && para.is_some_and(|p| {
-                            crate::renderer::stored_line_advance_attested(p, line_idx)
+                            crate::renderer::stored_line_advance_attested(
+                                p,
+                                line_idx,
+                                comp_line.line_height,
+                            )
                         })
                     {
                         return (raw_lh, hwpunit_to_px(comp_line.line_spacing, self.dpi));
@@ -11779,8 +11783,8 @@ impl LayoutEngine {
                                 px_to_hwpunit(col_area.width, self.dpi)
                             };
                             let should_render_inline = cell_ctx.is_some()
-                                || crate::renderer::height_measurer::is_tac_table_inline_in_para(
-                                    t, seg_width, p,
+                                || crate::renderer::height_measurer::is_tac_table_inline_in_styled_para(
+                                    t, seg_width, p, Some(styles),
                                 );
                             let already_rendered = tree
                                 .get_inline_shape_position(

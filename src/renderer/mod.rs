@@ -2015,9 +2015,14 @@ pub(crate) use stored_line_ladder::stored_line_ladder_is_uniform_filler;
 /// 다시 뽑는다. 그러나 한/글이 저장한 줄이고 다음 줄이 정확히 `vpos + lh + ls` 에
 /// 놓였다면 그 줄 상자는 한/글 자신의 배치 기록이다(issue-docs #243 pi=250: 첫 줄
 /// lh 780·ls 548, 다음 줄 vpos 차 1328 — 한컴 2024 Print 의 줄 간격도 같다).
+///
+/// `composed_line_height` 는 지금 재는 조합 줄의 높이(HU)다. 저장 줄이 입증하는 것은 그 줄 상자뿐이므로
+/// 조합이 높이를 바꾼 줄에는 쓰지 않는다. 전폭 표가 혼자 차지한 줄에서 내려온 글줄은 높이를 다시 뽑으라는
+/// 자리표시(400HU)를 갖는데, 이것을 입증된 줄로 읽으면 다음 줄이 글자 높이보다 좁게 붙는다.
 pub(crate) fn stored_line_advance_attested(
     para: &crate::model::paragraph::Paragraph,
     line_idx: usize,
+    composed_line_height: i32,
 ) -> bool {
     use crate::model::paragraph::LineSeg;
     if para.stored_text_partition_is_dirty() || para.cell_format_vpos_dirty {
@@ -2032,6 +2037,7 @@ pub(crate) fn stored_line_advance_attested(
     let stored = |seg: &LineSeg| seg.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0;
     stored(line)
         && stored(next)
+        && line.line_height == composed_line_height
         && line.line_height > 0
         && line.line_spacing >= 0
         && next.text_start > line.text_start

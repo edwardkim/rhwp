@@ -355,8 +355,8 @@ fn try_compose_paragraph_with_owners<S: crate::storage::Storage>(
                     if t.common.treat_as_char
                         && (table_owner == caption_paragraph::BlockTableOwner::Paragraph
                             || frame_tables.iter().any(|&(owner, _)| owner == i)
-                            || super::height_measurer::is_tac_table_inline_in_para(
-                                t, seg_width, para,
+                            || super::height_measurer::is_tac_table_inline_in_styled_para(
+                                t, seg_width, para, metric_styles,
                             )) =>
                 {
                     // [#5785 후속] 선언 폭 우선.
@@ -403,7 +403,7 @@ fn try_compose_paragraph_with_owners<S: crate::storage::Storage>(
             Control::Table(t)
                 if t.common.treat_as_char
                     && !tac_controls.iter().any(|(_, _, ci)| *ci == i)
-                    && !super::height_measurer::is_tac_table_inline_in_para(t, seg_width, para) =>
+                    && !super::height_measurer::is_tac_table_inline_in_styled_para(t, seg_width, para, metric_styles) =>
             {
                 tac_positions.get(i).copied()
             }
