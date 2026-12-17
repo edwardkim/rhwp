@@ -638,6 +638,7 @@ fn sweep_paragraph(base: &str, a: &Paragraph, b: &Paragraph, out: &mut Divergenc
         rebuilt_source_line_frame: _,
         // 렌더 흐름 투영 전의 원점은 원본 IR 속성이 아니다.
         layout_stored_first_origin: _,
+        layout_owns_row_height: _,
         // 로드 후 재구성된 본문 축의 조판 전용 출처는 원본 IR 비교 대상이 아니다.
         layout_rebased_body_axis: _,
         // [#5961] 저장 lineseg 의 축 보정폭 — 출처 컨테이너가 결정하는 IR 전용 부수

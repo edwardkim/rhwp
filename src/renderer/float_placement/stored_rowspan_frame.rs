@@ -6,7 +6,23 @@ use crate::model::style::{BorderLineType, CenterLine, HeadType};
 use crate::model::table::{Cell, Table};
 use crate::renderer::style_resolver::{ResolvedBorderStyle, ResolvedStyleSet};
 
-use super::{complete_declared_column_grid, stored_plain_cell_ink_height};
+use super::complete_declared_column_grid;
+
+// 텍스트만 있는 칸의 높이는 글꼴 교체로 달라질 수 있다. 마지막 줄의
+// 그림이 행의 아래끝을 확정할 때만 그 그림까지의 저장 줄을 보존한다.
+fn ends_in_inline_picture(cell: &Cell) -> bool {
+    let Some(last) = cell.paragraphs.last() else {
+        return false;
+    };
+    last.controls
+        .iter()
+        .any(|control| matches!(control, Control::Picture(_)))
+        && super::stored_control_line_indices(last).is_some_and(|owners| {
+            last.controls.iter().zip(owners).any(|(control, line)| {
+                matches!(control, Control::Picture(_)) && line + 1 == last.line_segs.len()
+            })
+        })
+}
 
 fn saved_cell_floor(table: &Table, cell: &Cell) -> Option<i32> {
     let declared = i32::try_from(cell.height).ok()?;
@@ -14,11 +30,59 @@ fn saved_cell_floor(table: &Table, cell: &Cell) -> Option<i32> {
     if padding.top < 0 || padding.bottom < 0 {
         return None;
     }
-    let ink_end = stored_plain_cell_ink_height(cell)?;
+    let picture_end = ends_in_inline_picture(cell);
+    // 글자처럼 놓인 그림의 점유 높이가 소속 줄과 같으면 줄 끝에 이미 포함돼 있다.
+    // 떠 있는 그림이나 크기가 달라진 그림은 이 행의 높이를 증명하지 못한다.
+    let ink_end = super::stored_cell_ink_height(cell, 0, false, |para| {
+        (para.controls.is_empty()
+            || (picture_end
+                && super::stored_row_picture_frame::controls_preserve_stored_picture_lines(para)))
+        .then_some(0)
+    })?;
     let content = ink_end
         .checked_add(i32::from(padding.top))?
         .checked_add(i32::from(padding.bottom))?;
     Some(declared.max(content))
+}
+
+/// #8481 병합 셀이 걸친 표에서는 단일 행의 줄 수만 바꿔 높이를 다시 정할 수 없다.
+/// 저장 줄 끝과 여백이 선언보다 큰 행 높이를 결정하고 표 전체 높이까지
+/// 일치할 때만 그 줄 구성을 렌더 사본에 표시한다. 독립 행의 재조판은 유지한다.
+pub(crate) fn mark_stored_row_owners<S: crate::storage::Storage>(
+    table: &mut Table,
+    storage: &S,
+) -> Result<bool, S::Error> {
+    if !table.common.treat_as_char
+        || !table.cells.iter().any(|cell| cell.row_span > 1)
+        || !table.cells.iter().any(ends_in_inline_picture)
+    {
+        return Ok(false);
+    }
+    storage.bytes(usize::from(table.row_count) * std::mem::size_of::<i32>())?;
+    let Some(rows) = closed_row_heights(table) else {
+        return Ok(false);
+    };
+    let mut changed = false;
+    for index in 0..table.cells.len() {
+        let cell = &table.cells[index];
+        if cell.row_span != 1 || cell.line_wrap != 0 || !ends_in_inline_picture(cell) {
+            continue;
+        }
+        // closed_row_heights가 단일 행 셀의 행 번호와 높이를 검증했다.
+        let height = rows[usize::from(cell.row)];
+        if i64::from(height) <= i64::from(cell.height)
+            || saved_cell_floor(table, cell) != Some(height)
+        {
+            continue;
+        }
+        for paragraph in &mut table.cells[index].paragraphs {
+            if paragraph.line_segs.len() > 1 {
+                paragraph.layout_owns_row_height = true;
+                changed = true;
+            }
+        }
+    }
+    Ok(changed)
 }
 
 /// 단일 행 셀의 높이 하한 합이 저장 개체를 정확히 닫고,
