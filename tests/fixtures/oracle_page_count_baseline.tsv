@@ -992,3 +992,6 @@ samples/issue6805/repro_floating_pic.hwpx	6	6
 
 # #6565: 독립 한컴 2020 Print 1쪽과 일치한 명시 원본.
 samples/issue6565/four-inline-tables.hwpx	1	1
+
+# #6870: 한컴 2020 Hancom PDF Print 실제 3쪽.
+samples/issue6870/repro_floating_table.hwpx	3	3
