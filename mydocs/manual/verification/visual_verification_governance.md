@@ -195,6 +195,10 @@ Native·fresh WASM TSV 원본, 비교 명령·전쪽 수·최대 하락폭 및 �
    중간 진단·일부 페이지 출력이나 서로 다른 실행의 페이지별 최댓값으로 갱신하지 않는다.
    TSV·manifest·갱신 영수증과 요약을 함께 갱신·커밋하고, 이전/새 TSV 해시·출처 및 생산 SHA·
    상승한 문서/backend/페이지별 이전값·새 값과 상승 행 수를 남긴다. 이후 검증은 상향된 하한을 따른다.
+   `final.tsv`의 SHA-256을 변경하면 `manifest.json`의 `table_sha256`,
+   `scripts/visual_sweep_handbook.py`의 `BASELINE_SHA`,
+   `scripts/data/contributor_visual_gate.json`의 `baseline_sha256`을 같은 값으로 갱신한다.
+   제출 전 Visual Sweep Python 검사 전체를 실행해 편람·공통 검사·정본 보호 검사에서 새 SHA가 일치하는지 확인한다.
 
 정본의 중복 제거·갱신은 [자산 설명](../../pr/assets/visual-protected-baseline/README.md)을 따른다.
 같은 입력 SHA·PDF SHA·측정 조건·backend의 중복은 최신 수용된 최종 전쪽 검증본 하나로

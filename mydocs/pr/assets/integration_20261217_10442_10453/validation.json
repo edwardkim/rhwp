@@ -76,5 +76,15 @@
     "clippy-native.log": "a94d52c4136dcf05006d7936569449007d9f75432087faf8cdb6f4bd89a877ed",
     "direct-public-final.log": "0302178b4ffc16e5385db4ac86de29e11d74ec1841c7761fad9df7cc8c6f21d9",
     "suite-check.log": "68426be42f57a8e7b8f0046ffbb863eeb5d7e15c924f7229ed046bed3c27707d"
+  },
+  "protected_hash_sync": {
+    "ci_failed_head": "baf226aef3e4873bce93ef4d33c8b828791217ed",
+    "ci_job": "https://github.com/edwardkim/rhwp/actions/runs/50013335377/job/154168519959",
+    "cause": "old baseline SHA in two comparison gate references",
+    "python_tests_passed": 288,
+    "python_tests_failed": 0,
+    "duration_seconds": 15.021,
+    "test_log_sha256": "a865802955dab3772f3826c7510702ee79dbebe4d60beebd2eb2fd9a16c14221",
+    "evidence": "protected-hash-sync.md"
   }
 }
