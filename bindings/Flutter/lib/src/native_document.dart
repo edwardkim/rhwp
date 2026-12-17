@@ -121,6 +121,22 @@ typedef NativeOriginalPicture = ({
   String mimeType,
 });
 
+enum NativeMarkupFormat {
+  html('html'),
+  wordHtml('doc'),
+  docx('docx');
+
+  const NativeMarkupFormat(this.extension);
+  final String extension;
+
+  bool isSupported(Map<String, Object?> capabilities) {
+    final limit = capabilities['maxDocumentMarkupBytes'];
+    return limit is int &&
+        limit > 0 &&
+        (this != docx || capabilities['documentDocxExport'] == true);
+  }
+}
+
 class _Operation {
   _Operation(
     this.build, {
@@ -137,6 +153,7 @@ class _Operation {
     this.releaseSnapshot,
     this.pdf,
     this.originalPicture,
+    this.documentMarkup,
   });
   final Map<String, Object?>? Function() build;
   final Uint8List? data;
@@ -153,6 +170,7 @@ class _Operation {
   final Future<void> Function(int)? releaseSnapshot;
   final (NativeDocumentInfo, int, int, int)? pdf;
   final NativeDocumentInfo? originalPicture;
+  final (NativeDocumentInfo, NativeMarkupFormat, int)? documentMarkup;
   Map<String, Object?>? presentationStamp;
   bool refreshing = false;
   Map<String, Object?>? result;
@@ -641,6 +659,7 @@ class NativeDocument {
       'selectionFormatting',
       'paragraphStyles',
       'pageSetup',
+      'headerFooter',
       'systemFontFamilies',
       'tableObject',
       'tableCellSelection',
@@ -648,6 +667,7 @@ class NativeDocument {
       'pictureObject',
       'pictureObjectAt',
       'editableObjectAt',
+      'shapeObject',
     };
     const mutations = {
       'beginEdit',
@@ -702,15 +722,18 @@ class NativeDocument {
               'setParagraphAlignment',
               'applyParagraphStyle',
               'setPageSetup',
+              'setHeaderFooterText',
               'createTable',
               'insertEquation',
               'insertShape',
               'setTableObjectProperties',
               'formatTableCells',
               'resizePictureObject',
+              'updatePictureObject',
               'deletePictureObject',
               'deleteTableObject',
               'updateShapeObject',
+              'editShapeText',
               'updateEquationObject',
               'resizeTableObject',
             }.contains(
@@ -816,6 +839,34 @@ class NativeDocument {
           'maxOutputBytes': limit,
         };
       }, pdf: (snapshot, firstPage, pageCount, limit)),
+    ).then((value) => value! as Uint8List);
+  }
+
+  /// Exports an independent file from the specified live revision.
+  Future<Uint8List> exportMarkup(
+    NativeMarkupFormat format, {
+    NativeDocumentInfo? expected,
+  }) {
+    final caps = transport.capabilities;
+    if (!format.isSupported(caps)) {
+      throw const NativeCallException('unsupported', '지원하지 않는 문서 내보내기 형식입니다.');
+    }
+    final source = expected ?? _requireInfo();
+    final limit = math.min(
+      caps['maxDocumentMarkupBytes'] as int,
+      maxReferenceBytes,
+    );
+    _checkReplacement(source);
+    return _enqueue(
+      _Operation(() {
+        _checkReplacement(source);
+        return {
+          'op': 'exportDocumentMarkup',
+          'target': source.target,
+          'format': format.name,
+          'maxOutputBytes': limit,
+        };
+      }, documentMarkup: (source, format, limit)),
     ).then((value) => value! as Uint8List);
   }
 
@@ -1257,6 +1308,46 @@ class NativeDocument {
         ));
       } catch (error, stack) {
         if (!copying && buffer is int) await transport.releaseBuffer(buffer);
+        _finish(operation, null, error, stack);
+      }
+      return;
+    }
+    final markup = operation.documentMarkup;
+    if (markup != null) {
+      final (source, format, limit) = markup;
+      final target = result['target'];
+      final length = result['byteLength'];
+      var copying = false;
+      try {
+        if (result['kind'] != 'documentMarkup' ||
+            target is! Map ||
+            target['documentId'] != source.documentId ||
+            target['revision'] != source.revision ||
+            result['format'] != format.name ||
+            buffer is! int ||
+            buffer < 1 ||
+            length is! int ||
+            length < 1 ||
+            length > limit) {
+          throw const FormatException('내보내기 응답의 문서 또는 형식이 다릅니다.');
+        }
+        copying = true;
+        final bytes = await transport.copyAndReleaseBuffer(buffer, length);
+        if (_disposed) throw const NativeDisposedException();
+        if (bytes.length != length ||
+            format == NativeMarkupFormat.docx &&
+                (length < 4 ||
+                    bytes[0] != 0x50 ||
+                    bytes[1] != 0x4b ||
+                    bytes[2] != 3 ||
+                    bytes[3] != 4)) {
+          throw const FormatException('내보낸 문서를 완전히 읽을 수 없습니다.');
+        }
+        _finish(operation, bytes.asUnmodifiableView());
+      } catch (error, stack) {
+        if (!copying && buffer is int && buffer > 0) {
+          await transport.releaseBuffer(buffer);
+        }
         _finish(operation, null, error, stack);
       }
       return;

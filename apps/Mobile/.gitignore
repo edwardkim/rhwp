@@ -1,0 +1,5 @@
+/.dart_tool/
+/.flutter-plugins-dependencies
+/assets/smoke/
+/build/
+/local.properties
