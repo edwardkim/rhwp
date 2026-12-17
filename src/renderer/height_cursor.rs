@@ -1224,16 +1224,34 @@ impl HeightCursor {
             // 한 줄의 실제 소비 범위가 같은 프레임을 확인하면 그 줄의
             // 후행 간격을 다음 원본 글줄에서 복원할 수 있다.
             let follows_stored_zero_origin = (|| {
+                let current = paragraphs.get(item_para)?;
+                // [#10447] 첫 줄이 자기 개체 아래로 밀린 문단의 원점.
+                let own_band_origin =
+                    crate::renderer::layout::stored_own_band_first_line_origin_hu(current);
+                // 아직 원점을 세우지 않은 단에서는 vpos 0 인 앞 줄이 단 위끝에서 시작해
+                // 지금 흐름이 그 줄 끝에 있다는 것이 원점 0 의 증거다. 아래 등식
+                // (`y_offset` = 단 위끝 + 앞 줄 끝)이 그것을 확인한다.
                 let (base, anchor) = self
                     .vpos_page_base
                     .map(|base| (base, self.col_anchor_y))
-                    .or_else(|| self.vpos_lazy_base.map(|base| (base, self.col_area_y)))?;
-                let current = paragraphs.get(item_para)?;
+                    .or_else(|| self.vpos_lazy_base.map(|base| (base, self.col_area_y)))
+                    .or_else(|| own_band_origin.map(|_| (0, self.col_area_y)))?;
                 let first = current.line_segs.first()?;
                 let previous_style = styles.para_styles.get(prev_para.para_shape_id as usize)?;
                 let current_style = styles.para_styles.get(current.para_shape_id as usize)?;
                 let ink_end = anchor + hwpunit_to_px(seg.line_height, self.dpi);
-                let stored_next = anchor + hwpunit_to_px(first.vertical_pos, self.dpi);
+                // [#10447] 첫 줄이 자기 자리차지 개체 아래로 밀린 문단은 그 개체 상자를 뺀
+                // 원점이 앞 줄의 끝과 맞닿는다(2006 동해명칭 보고서 문단 474: 65896 =
+                // 앞 TAC 그림 줄 끝 33097 + 603 + 32196).
+                let current_origin = own_band_origin.unwrap_or(first.vertical_pos);
+                let stored_next = anchor + hwpunit_to_px(current_origin, self.dpi);
+                // 글자처럼 취급한 개체만 가진 앞 줄은 그 개체를 줄 높이에 담는다.
+                let previous_line_owns_controls =
+                    prev_para.controls.iter().all(|control| match control {
+                        Control::Picture(picture) => picture.common.treat_as_char,
+                        Control::Shape(shape) => shape.common().treat_as_char,
+                        _ => false,
+                    });
                 let previous_end =
                     hwpunit_to_px(seg.line_height.saturating_add(seg.line_spacing), self.dpi)
                         + previous_style.spacing_after
@@ -1243,8 +1261,9 @@ impl HeightCursor {
                         && !self.session_edited
                         && !synthetic_prev_seg
                         && prev_para.line_segs.len() == 1
-                        && prev_para.controls.is_empty()
-                        && current.controls.is_empty()
+                        && (prev_para.controls.is_empty()
+                            || (own_band_origin.is_some() && previous_line_owns_controls))
+                        && (current.controls.is_empty() || own_band_origin.is_some())
                         && current.column_type == crate::model::paragraph::ColumnBreakType::None
                         && first.tag
                             & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY
@@ -1253,7 +1272,8 @@ impl HeightCursor {
                         && previous_style.spacing_before.abs() < 0.1
                         && first.vertical_pos > 0
                         && (stored_next - anchor - previous_end).abs() < 0.1
-                        && stored_next <= self.col_area_y + self.col_area_height
+                        && anchor + hwpunit_to_px(first.vertical_pos, self.dpi)
+                            <= self.col_area_y + self.col_area_height
                         && y_offset + 0.1 >= ink_end
                         && y_offset <= stored_next - current_style.spacing_before + 0.1,
                 )
