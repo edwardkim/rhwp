@@ -244,7 +244,10 @@ pub(super) fn first_fragment_flow_origin(
         && matches!(table.common.vert_rel_to, VertRelTo::Para)
         && (table.common.vertical_offset as i32) > 0
         && !para_has_non_whitespace_text(para);
-    if empty_host_para_offset_float && anchor_items_on_frame {
+    if (empty_host_para_offset_float
+        || crate::renderer::float_placement::stored_coanchored_square_suffix(para, table))
+        && anchor_items_on_frame
+    {
         para_start_height.min(current_height)
     } else {
         current_height

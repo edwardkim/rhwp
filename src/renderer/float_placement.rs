@@ -2775,6 +2775,57 @@ pub(crate) fn unrestricted_cell_float(common: &CommonObjAttr) -> bool {
         && common.vert_rel_to == VertRelTo::Para
 }
 
+/// 앞 자리차지 표와 같은 문단 원점에 놓인 전폭 어울림 표의 뒤 글줄.
+/// 제어 두 개가 가시 본문보다 먼저 저장되고 첫 표의 외곽을 지난 오프셋에서
+/// 뒤 표가 시작한다. 원본 한컴 인쇄에서는 두 표를 먼저 배치한 뒤 마지막
+/// 조각 아래에 호스트 글줄을 한 번 내보낸다.
+pub(crate) fn stored_coanchored_square_suffix(para: &Paragraph, table: &Table) -> bool {
+    let [Control::Table(first), Control::Table(last)] = para.controls.as_slice() else {
+        return false;
+    };
+    if !std::ptr::eq(last.as_ref(), table)
+        || !is_para_topbottom_float(&first.common)
+        || !first.common.flow_with_text
+        || first.common.vert_rel_to != VertRelTo::Para
+        || signed_hwpunit(first.common.vertical_offset) != 0
+        || table.common.treat_as_char
+        || table.common.text_wrap != TextWrap::Square
+        || !table.common.flow_with_text
+        || !table.common.allow_overlap
+        || table.common.vert_rel_to != VertRelTo::Para
+        || table.common.vert_align != VertAlign::Top
+        || table.common.horz_rel_to != HorzRelTo::Page
+        || table.common.horz_align != HorzAlign::Left
+        || table.layout_page_break() != TablePageBreak::RowBreak
+        || table.caption.is_some()
+        || para.stored_text_partition_is_dirty()
+        || para.cell_format_vpos_dirty
+        || !para_has_non_whitespace_text(para)
+        || para.line_segs.is_empty()
+        || para.line_segs.iter().any(|line| {
+            line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+                || line.segment_width <= 0
+        })
+    {
+        return false;
+    }
+    let Some(&first_text) = para.char_offsets.first() else {
+        return false;
+    };
+    let positions = para.control_utf16_positions();
+    let width = i64::from(para.line_segs[0].segment_width);
+    let first_outer_height = i64::from(first.common.height)
+        + i64::from(first.outer_margin_top)
+        + i64::from(first.outer_margin_bottom);
+    // 확장 제어 둘은 모두 첫 가시 문자보다 앞선 원본 UTF-16 슬롯을 소유한다.
+    matches!(positions.as_slice(), [a, b] if a < b && b.checked_add(8).is_some_and(|end| end <= first_text))
+        && i64::from(first.common.width) >= width
+        && i64::from(table.common.width)
+            + i64::from(signed_hwpunit(table.common.horizontal_offset).max(0))
+            >= width
+        && i64::from(signed_hwpunit(table.common.vertical_offset)) >= first_outer_height
+}
+
 /// The renderer defers visible TopAndBottom host text unless the saved lines
 /// independently place that text above the object. A Square host remains an
 /// opening text fragment. Reuse this ownership when converting a line origin
@@ -2784,11 +2835,12 @@ pub(crate) fn partial_table_defers_visible_host(
     table: &Table,
     control_index: usize,
 ) -> bool {
-    !table.common.treat_as_char
-        && is_para_topbottom_float(&table.common)
-        && table.layout_page_break() == TablePageBreak::RowBreak
-        && para_has_non_whitespace_text(para)
-        && !super::layout::stored_host_lines_precede_float(para, table, control_index)
+    stored_coanchored_square_suffix(para, table)
+        || (!table.common.treat_as_char
+            && is_para_topbottom_float(&table.common)
+            && table.layout_page_break() == TablePageBreak::RowBreak
+            && para_has_non_whitespace_text(para)
+            && !super::layout::stored_host_lines_precede_float(para, table, control_index))
 }
 
 pub(crate) fn partial_table_opening_host_owns_lead(

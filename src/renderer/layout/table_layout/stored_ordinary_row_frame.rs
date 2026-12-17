@@ -427,6 +427,49 @@ impl LayoutEngine {
         Some(hwpunit_to_px(table.common.height as i32, self.dpi))
     }
 
+    /// 인라인 양식이 실제 줄 폭에 따라 다음 물리 쪽까지 이어질 때는
+    /// 글줄 컷과 행 상자의 바닥이 별도다. 전체 폭 칸의 같은 문단 안에서
+    /// 저장 또는 재조판된 다음 유닛을 확인한 경우만 물리 여백을 예약한다.
+    pub(crate) fn form_row_cut_owns_page_end(
+        &self,
+        table: &Table,
+        row: usize,
+        end: &[usize],
+        styles: &ResolvedStyleSet,
+    ) -> bool {
+        let mut cells = table.cells.iter().filter(|cell| {
+            usize::from(cell.row) <= row && row < usize::from(cell.row) + usize::from(cell.row_span)
+        });
+        let (Some(cell), [cut]) = (cells.next(), end) else {
+            return false;
+        };
+        if cells.next().is_some()
+            || usize::from(cell.row) != row
+            || cell.row_span != 1
+            || cell.col != 0
+            || cell.col_span != table.col_count
+            || cell.vertical_align != crate::model::table::VerticalAlign::Top
+        {
+            return false;
+        }
+        let units = self.cell_units(cell, table, styles);
+        let Some((previous, next)) = cut
+            .checked_sub(1)
+            .and_then(|before| units.get(before).zip(units.get(*cut)))
+        else {
+            return false;
+        };
+        previous.para_idx == next.para_idx
+            && previous.vis_end == next.vis_start
+            && (next.page_frame_reset_before || next.reflowed_line_slot)
+            && cell.paragraphs.get(next.para_idx).is_some_and(|paragraph| {
+                paragraph.controls.len() > 1
+                    && paragraph.controls.iter().all(|control| {
+                        matches!(control, crate::model::control::Control::Form(form) if form.common.treat_as_char)
+                    })
+            })
+    }
+
     /// 저장 컷과 같은 물리 상자를 첫 조각·이어받기에서 예약한다.
     /// 이어받은 상자는 앞 조각을 차감한 동일 행의 잔여만 사용한다.
     pub(crate) fn stored_ordinary_row_end_frame(

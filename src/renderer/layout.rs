@@ -13592,9 +13592,13 @@ impl LayoutEngine {
                             para,
                             px_to_hwpunit(col_area.width, self.dpi),
                         );
+                    let host_text_follows_coanchored_square = para.controls.last().is_some_and(|control| {
+                        matches!(control, Control::Table(table) if crate::renderer::float_placement::stored_coanchored_square_suffix(para, table))
+                    });
                     if is_wrap_host
                         && !explicit_stored_fragment
                         && !host_text_follows_table
+                        && !host_text_follows_coanchored_square
                         && !square_band_host_text_in_paragraph_items(
                             paragraphs,
                             *para_index,
@@ -17186,7 +17190,14 @@ impl LayoutEngine {
             // 재배정되면 이 쪽 items 에는 없다 — 저장-형상용 fallback 이 그걸 "미배치"로
             // 오인해 이 쪽에 한 번 더 그리면 문구·로고가 두 쪽에 중복된다(셀 끝
             // Enter 재현). 편집 세션은 PP 아이템 배정이 진실이므로 끈다.
-            if !is_tac && !host_text_has_own_item && !self.profile.get().session_edited() {
+            let host_text_follows_coanchored_square = para.controls.last().is_some_and(|control| {
+                matches!(control, Control::Table(table) if crate::renderer::float_placement::stored_coanchored_square_suffix(para, table))
+            });
+            if !is_tac
+                && !host_text_has_own_item
+                && !host_text_follows_coanchored_square
+                && !self.profile.get().session_edited()
+            {
                 let host_is_not_square =
                     if let Some(Control::Table(ht)) = para.controls.get(control_index) {
                         !matches!(ht.common.text_wrap, crate::model::shape::TextWrap::Square)
@@ -18703,13 +18714,15 @@ impl LayoutEngine {
                         )
                     }) {
                         stored_top
-                    } else if !t.common.treat_as_char
+                    } else if crate::renderer::float_placement::stored_coanchored_square_suffix(
+                        para, t,
+                    ) || (!t.common.treat_as_char
                         && matches!(
                             t.common.text_wrap,
                             crate::model::shape::TextWrap::TopAndBottom
                         )
                         && matches!(t.common.vert_rel_to, crate::model::shape::VertRelTo::Para)
-                        && (t.common.vertical_offset as i32) > 0
+                        && (t.common.vertical_offset as i32) > 0)
                     {
                         para_start_y.get(&para_index).copied().unwrap_or(y_offset)
                     } else {

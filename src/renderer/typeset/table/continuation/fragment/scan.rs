@@ -888,7 +888,22 @@ impl TypesetEngine {
                 })
                 .flatten()
                 .filter(|height| *height >= selected);
-            if let Some(height) = source_opening.or(inline_frame).or_else(|| {
+            let form_page_end = (is_continuation
+                && row_start.is_empty()
+                && input.prepared.table_footnotes.is_empty()
+                && crate::renderer::float_placement::stored_coanchored_square_suffix(
+                    input.source.paragraph,
+                    table,
+                )
+                && layout_engine.form_row_cut_owns_page_end(
+                    row_geometry_table,
+                    row,
+                    &split_end_cut,
+                    styles,
+                )
+                && available >= selected)
+                .then_some(available);
+            if let Some(height) = source_opening.or(inline_frame).or(form_page_end).or_else(|| {
                 let carried = (row == cursor_row && !input.start.start_cut_is_block)
                     .then_some(start_row_height_override)
                     .flatten();
@@ -933,7 +948,7 @@ impl TypesetEngine {
                         .then_some(available)
                     })
             }) {
-                if inline_frame.is_some() {
+                if inline_frame.is_some() || form_page_end.is_some() {
                     source_frame_band += height - selected;
                 }
                 consumed += height - selected;
