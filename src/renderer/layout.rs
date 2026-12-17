@@ -18135,8 +18135,10 @@ impl LayoutEngine {
                         // 자기 앞 간격과 같으면(쪽 원점 0 + 앞 간격) 표는 그 앞 간격 아래에 놓였다 —
                         // 조판 상한(`tac_reconcile`)과 같은 증거로 그 몫을 원점에 넣는다.
                         // [#9479] 02634 첫 문단 4×5 표: vpos 500 = 앞 간격, lh 16866 ls −1300.
-                        let stored_column_top_spacing_before = if stored_lh_covers_om
-                            && (para_y_for_table - col_area.y).abs() < 1.0
+                        // [#8483] 바깥 여백은 부호가 있는 값이다. 합이 양수가 아니어도
+                        // 측정과 같은 저장 줄·캡션·후속 문단의 전진 등식이 성립하면
+                        // 표가 그 줄을 소유하며 앞 간격도 줄 위끝에 포함된다.
+                        let stored_column_top_spacing_before = if (para_y_for_table - col_area.y).abs() < 1.0
                             && (self.profile.get().hwpx_stored_layout()
                                 || self.profile.get().hwp5_stored_pagination_layout())
                             && !self.profile.get().session_edited()
@@ -18146,6 +18148,12 @@ impl LayoutEngine {
                                 styles,
                                 self.dpi,
                             ) {
+                            stored_lh_covers_om |= paragraphs.get(para_index + 1).is_some_and(|next| {
+                                crate::renderer::float_placement::stored_tac_line_successor_advance(
+                                    para, control_index, next, styles, self.dpi,
+                                )
+                                .is_some()
+                            });
                             styles
                                 .para_styles
                                 .get(para.para_shape_id as usize)

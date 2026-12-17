@@ -5,7 +5,7 @@ FROM rust:latest
 # .github/actions/install-wasm-pack/action.yml 을 함께 갱신한다.
 RUN rustup target add wasm32-unknown-unknown \
     && rustup component add clippy \
-    && cargo install wasm-pack@0.15.0
+    && cargo install wasm-pack@0.15.2
 
 # 호스트 사용자 UID/GID로 실행 (빌드 산출물 소유권 문제 방지)
 ARG UID=1000

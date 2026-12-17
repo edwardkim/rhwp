@@ -1,0 +1,46 @@
+{
+  "source_pr": "bd1b4d7391f6568ff9454d01f2a7d3a34f92fb71",
+  "review_head": "a6dd19aed8",
+  "wasm_build": {
+    "sha": "6fc5c95e43901f1af69c17a981e7aaf6d30c4f90",
+    "version": "wasm-pack 0.15.2",
+    "sha256": "99f15b185f4aa33b75b24ece95647d257378c733a17bc8d31fb2155da22b853b"
+  },
+  "browser_checks": [
+    "[wasm-artifact] matched 99f15b185f4aa33b75b24ece95647d257378c733a17bc8d31fb2155da22b853b",
+    "PASS: 영문 입력: 한글 문서 형식으로 한 번만 저장 ({\"saves\":[[\".hwp\"]],\"leaked\":0})",
+    "PASS: 한글 입력: 한글 문서 형식으로 한 번만 저장 ({\"saves\":[[\".hwp\"]],\"leaked\":0})",
+    "PASS: 한글 조합 중: 한글 문서 형식으로 한 번만 저장 ({\"saves\":[[\".hwp\"]],\"leaked\":0})",
+    "PASS: 포커스 없음: 한글 문서 형식으로 한 번만 저장 ({\"saves\":[[\".hwp\"]],\"leaked\":0})",
+    "PASS: 글자 크기 입력란: 한글 문서 형식으로 한 번만 저장 ({\"saves\":[[\".hwp\"]],\"leaked\":0})",
+    "PASS: 모달 Ctrl+S는 기본 저장과 문서 저장을 차단",
+    "PASS: 모달 Meta+S와 IME 조합 중 Ctrl+S의 기본 동작도 차단",
+    "PASS: 줄 간격 입력값이 문서에 확정됨 ({\"lineSpacing\":\"237\",\"inputOpen\":false,\"savedSameAsDocument\":true})",
+    "PASS: 저장 파일이 입력값을 반영한 문서와 같음 ({\"lineSpacing\":\"237\",\"inputOpen\":false,\"savedSameAsDocument\":true})",
+    "[wasm-artifact] matched 99f15b185f4aa33b75b24ece95647d257378c733a17bc8d31fb2155da22b853b",
+    "PASS: 줄 지우기: 드래그로 한 줄(세 칸) 선택 ({\"rows\":3,\"cols\":3,\"highlights\":3,\"selecting\":true})",
+    "PASS: 줄 지우기: 실제로 지워짐 ({\"rows\":2,\"cols\":3,\"highlights\":0,\"selecting\":false})",
+    "PASS: 줄 지우기: 선택 표시가 남지 않음 ({\"rows\":2,\"cols\":3,\"highlights\":0,\"selecting\":false})",
+    "PASS: 칸 지우기: 드래그로 한 줄(세 칸) 선택 ({\"rows\":3,\"cols\":3,\"highlights\":3,\"selecting\":true})",
+    "PASS: 칸 지우기: 실제로 지워짐 ({\"rows\":3,\"cols\":2,\"highlights\":0,\"selecting\":false})",
+    "PASS: 칸 지우기: 선택 표시가 남지 않음 ({\"rows\":3,\"cols\":2,\"highlights\":0,\"selecting\":false})",
+    "PASS: 표 지우기: 드래그로 한 줄(세 칸) 선택 ({\"rows\":3,\"cols\":3,\"highlights\":3,\"selecting\":true})",
+    "PASS: 표 지우기: 실제로 지워짐 ({\"rows\":0,\"cols\":0,\"highlights\":0,\"selecting\":false})",
+    "PASS: 표 지우기: 선택 표시가 남지 않음 ({\"rows\":0,\"cols\":0,\"highlights\":0,\"selecting\":false})"
+  ],
+  "e2e_exits": [
+    "save-shortcut-browser-default exit 0",
+    "table-delete-row-selection exit 0"
+  ],
+  "modal_counterexample": [
+    "modal-save [{\"key\":\"s\",\"prevented\":false},{\"key\":\"ㄴ\",\"prevented\":false},{\"key\":\"Process\",\"prevented\":false}]",
+    "FAIL: Ctrl/Meta+S가 모달에서 HTML 저장으로 전달되지 않음"
+  ],
+  "studio_tests": {
+    "pass": 2981,
+    "fail": 0,
+    "skipped": 2
+  },
+  "typescript": "pass",
+  "notes": "Actual headless Chrome executed current Studio and verified optimized WASM artifact. Rust sources unchanged between WASM build and Studio-only maintainer repair."
+}

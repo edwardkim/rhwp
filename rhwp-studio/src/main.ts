@@ -1032,7 +1032,27 @@ const GLOBAL_VIEW_SHORTCUTS = new Set([
  * 예: 문서 미로드 상태에서도 Alt+N(새 문서), Ctrl+O(열기) 등.
  */
 function setupGlobalShortcuts(): void {
+  // Dialog은 capture에서 전파를 끊고 입력란의 기본 키 동작은 허용한다.
+  // 모달이 열린 경우 저장은 실행하지 않으며 브라우저의 페이지 저장도 차단한다.
   document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && document.querySelector('.modal-overlay')
+      && matchShortcut(e, defaultShortcuts) === 'file:save') {
+      e.preventDefault();
+    }
+  }, true);
+  document.addEventListener('keydown', (e) => {
+    // Ctrl+S를 놓치면 브라우저의 페이지 저장(HTML)이 열린다. 편집기 textarea가 이미 처리한 키를
+    // 빼고, 툴바 입력란을 포함해 포커스가 어디에 있든 문서 저장으로 보낸다.
+    if ((e.ctrlKey || e.metaKey) && !e.defaultPrevented
+      && matchShortcut(e, defaultShortcuts) === 'file:save') {
+      e.preventDefault();
+      if (e.repeat || document.querySelector('.modal-overlay')) return;
+      // 줄 간격 직접 입력·양식 칸처럼 blur 때 값을 확정하는 입력란이 있으므로, 메뉴로 저장할 때
+      // 클릭이 포커스를 가져가는 것과 같이 먼저 포커스를 빼서 값을 문서에 반영한 뒤 저장한다.
+      (document.activeElement as HTMLElement | null)?.blur?.();
+      dispatcher.dispatch('file:save');
+      return;
+    }
     // 네이티브 입력 및 contentEditable 내부의 키는 해당 요소가 소유한다.
     if (isTextEditingTarget(e.target)) return;
 
