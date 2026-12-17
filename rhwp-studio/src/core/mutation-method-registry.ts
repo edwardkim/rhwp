@@ -120,12 +120,12 @@ export const EXCLUDED_NON_DOCUMENT: readonly string[] = [
   // 근거로 인용한다). save·discard 는 저장소 적재·해제라 IR 비변경이고,
   // restoreSnapshot 은 CommandHistory.undo 단일 경로로 고정돼 같은 취급이다.
   'saveSnapshot', 'restoreSnapshot', 'discardSnapshot',
-  // [#7002] 그림 변환 저널 API — capture·discard 는 IR 비변경.
+  // [#7002] 그림 변환 저널 API — capture·seal·discard 는 IR 비변경.
   // swapPictureTransform 은 IR 을 바꾸지만 두 경로 다 히스토리 항목을 만들지 않는다:
   // PictureTransformResizeCommand.execute/undo(Command 안) 와
   // PictureResizeJournal.cancel(드래그 취소·실패의 원상 복귀 — 되돌릴 편집이 없다).
   // 위 두 저널과 달리 '단일 경로 고정' 이 아니므로 근거를 따로 적는다.
-  'capturePictureTransform', 'swapPictureTransform', 'discardPictureTransform',
+  'capturePictureTransform', 'sealPictureTransform', 'swapPictureTransform', 'discardPictureTransform',
   // [#7002] 지연 쪽나눔 진행 API — 조판은 파생 상태다. 문서 IR 을 바꾸지 않는다.
   'beginDeferredPagination', 'stepDeferredPagination',
   'flushDeferredPagination', 'cancelDeferredPagination',

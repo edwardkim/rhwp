@@ -638,7 +638,7 @@ export function resizeSelectedPicture(this: any, key: ArrowKey): void {
       }
       this.executeOperation({
         kind: 'record',
-        command: journal.command(pending.map(p => p.target)),
+        command: journal.command(this.wasm, pending.map(p => p.target)),
       });
     } catch (error) {
       journal.cancel(this.wasm);
@@ -951,7 +951,7 @@ export function finishPictureResizeDrag(this: any, e: MouseEvent): void {
         historyTargets.push({ sec: r.sec, ppi: r.ppi, ci: r.ci, type: r.type, cellPath: r.cellPath, before, after: updated });
       }
       if (historyTargets.length > 0) {
-        this.executeOperation({ kind: 'record', command: state.resizeTransformJournal.command(historyTargets) });
+        this.executeOperation({ kind: 'record', command: state.resizeTransformJournal.command(this.wasm, historyTargets) });
         state.resizeTransformJournal = null;
       }
       this.eventBus.emit('document-changed');
@@ -1006,7 +1006,7 @@ export function finishPictureResizeDrag(this: any, e: MouseEvent): void {
       setObjectProperties.call(this, state.ref, updated);
       this.executeOperation({
         kind: 'record',
-        command: state.resizeTransformJournal.command([{ sec: state.ref.sec, ppi: state.ref.ppi, ci: state.ref.ci, type: state.ref.type, cellPath: state.ref.cellPath, before, after: updated }]),
+        command: state.resizeTransformJournal.command(this.wasm, [{ sec: state.ref.sec, ppi: state.ref.ppi, ci: state.ref.ci, type: state.ref.type, cellPath: state.ref.cellPath, before, after: updated }]),
       });
       state.resizeTransformJournal = null;
       this.eventBus.emit('document-changed');

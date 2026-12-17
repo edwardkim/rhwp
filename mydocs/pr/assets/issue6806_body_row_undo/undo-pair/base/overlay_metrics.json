@@ -1,0 +1,61 @@
+{
+  "summary": {
+    "compared_pages": 1,
+    "average_silhouette_raw_match_percent": 99.83718,
+    "worst_silhouette_raw_match_percent": 99.83718,
+    "pixel_diff_threshold": 32,
+    "average_pixel_match_percent": 99.98845,
+    "worst_pixel_match_percent": 99.98845,
+    "average_ink_match_percent": 99.84755,
+    "worst_ink_match_percent": 99.84755,
+    "average_visual_accuracy_proxy_percent": 99.84755,
+    "worst_visual_accuracy_proxy_percent": 99.84755,
+    "average_tolerant_content_match_percent": 99.83718,
+    "worst_tolerant_content_match_percent": 99.83718,
+    "worst_pages": [
+      4
+    ]
+  },
+  "pages": [
+    {
+      "page": 4,
+      "rhwp_png": "/Users/tsjang/rhwp/mydocs/pr/assets/issue6806_body_row_undo/undo-pair/base/undo-004.png",
+      "pdf_png": "/Users/tsjang/rhwp/mydocs/pr/assets/issue6806_body_row_undo/undo-pair/base/control-004.png",
+      "overlay_png": "/Users/tsjang/rhwp/mydocs/pr/assets/issue6806_body_row_undo/undo-pair/base/overlay_004.png",
+      "width": 794,
+      "height": 1123,
+      "pixel_diff_threshold": 32,
+      "overlay_color_legend": {
+        "rhwp_only": "blue",
+        "pdf_only": "red",
+        "both_different": "orange",
+        "matching": "gray"
+      },
+      "total_pixels": 891662,
+      "diff_pixels": 103,
+      "diff_ratio": 0.00011551,
+      "pixel_match_percent": 99.98845,
+      "ink_union_pixels": 67561,
+      "ink_diff_pixels": 103,
+      "ink_diff_ratio": 0.00152455,
+      "ink_match_percent": 99.84755,
+      "visual_accuracy_proxy_percent": 99.84755,
+      "tolerant_content_match_radius_px": 2,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.83718,
+      "silhouette_raw_unmatched_pixels": 110,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 67561,
+      "tolerant_content_match_percent": 99.83718,
+      "mean_abs_channel_delta": 0.015,
+      "max_channel_delta": 255,
+      "diff_bbox": [
+        34,
+        381,
+        57,
+        391
+      ]
+    }
+  ]
+}

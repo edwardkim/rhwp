@@ -9482,11 +9482,17 @@ impl HwpDocument {
             .map_err(|e| e.into())
     }
 
-    /// 그림 리사이즈 전에 원본 변환만 보관한다.
+    /// 그림 리사이즈 전에 원본 변환과 필요한 본문 줄 상태를 보관한다.
     #[wasm_bindgen(js_name = capturePictureTransform)]
     pub fn capture_picture_transform(&mut self, target_json: &str) -> Result<u32, JsValue> {
         self.capture_picture_transform_native(target_json)
             .map_err(|e| e.into())
+    }
+
+    /// 리사이즈가 발행한 줄의 차이만 저널에 남긴다.
+    #[wasm_bindgen(js_name = sealPictureTransform)]
+    pub fn seal_picture_transform(&mut self, id: u32) -> Result<(), JsValue> {
+        self.seal_picture_transform_native(id).map_err(|e| e.into())
     }
 
     /// 저장 상태와 현재 상태를 교환한다. 같은 ID로 Undo/Redo를 수행한다.
