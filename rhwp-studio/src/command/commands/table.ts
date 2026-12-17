@@ -299,7 +299,7 @@ function applyTableDeleteRowColumn(
   if (!ctx) return;
   const { ih, pos, cellInfo } = ctx;
   const nested = isNestedPath(pos.cellPath);
-  safeTableOp(() => ih.executeOperation({
+  const deleted = safeTableOp(() => ih.executeOperation({
     kind: 'snapshot',
     operationType: mode === 'row' ? 'deleteTableRow' : 'deleteTableColumn',
     operation: (wasm) => {
@@ -326,6 +326,8 @@ function applyTableDeleteRowColumn(
       return { ...pos, charOffset: 0, ...corrected };
     },
   }), '줄/칸 지우기');
+  // 셀 선택 표시는 DOM 오버레이라 구조가 바뀌어도 스스로 사라지지 않는다.
+  if (deleted) ih.exitCellSelectionMode();
   restoreEditorFocus(ih);
 }
 
@@ -971,7 +973,7 @@ export const tableCommands: CommandDef[] = [
       }
       if (pos.parentParaIndex === undefined || pos.controlIndex === undefined) return;
       const nested = isNestedPath(pos.cellPath);
-      safeTableOp(() => ih.executeOperation({
+      const deleted = safeTableOp(() => ih.executeOperation({
         kind: 'snapshot',
         operationType: 'deleteTable',
         operation: (wasm) => {
@@ -984,6 +986,7 @@ export const tableCommands: CommandDef[] = [
           return { sectionIndex: pos.sectionIndex, paragraphIndex: pos.parentParaIndex!, charOffset: 0 };
         },
       }), '표 지우기');
+      if (deleted) ih.exitCellSelectionMode();
     },
   },
   {
