@@ -26,7 +26,7 @@ import {
   NO_TEXT_MUTATION_EFFECTS,
   TextMutationEffectAccumulator,
 } from './command';
-import type { TextMutationEffects } from './command';
+import type { EditCommand, TextMutationEffects } from './command';
 import type { DocumentPosition } from '@/core/types';
 import { showConfirm } from '@/ui/confirm-dialog';
 import { tryConfirmDeleteHyperlink } from './input-handler-hyperlink-delete';
@@ -600,6 +600,74 @@ export function getTextAt(this: any, pos: DocumentPosition, count: number): stri
   }
 }
 
+/** iOS WebKit은 조합 이벤트 대신 마지막 문자소를 지우고 다시 넣는다. */
+function iosInsertCommand(this: any, anchor: DocumentPosition, text: string, requestedOffset = anchor.charOffset): EditCommand {
+  if (this.cursor.isInHeaderFooter()) {
+    const target = {
+      sectionIdx: this.cursor.hfSectionIdx, isHeader: this.cursor.headerFooterMode === 'header',
+      applyTo: this.cursor.hfApplyTo, previewPage: this.cursor.hfPreviewPage,
+    };
+    return new InsertTextInHeaderFooterCommand(target, this.cursor.hfParaIdx, requestedOffset, text, anchor.charOffset);
+  }
+  if (this.cursor.isInFootnote()) {
+    const target = {
+      sectionIdx: this.cursor.fnSectionIdx, paraIdx: this.cursor.fnParaIdx, controlIdx: this.cursor.fnControlIdx,
+      footnoteIndex: this.cursor.fnFootnoteIndex, pageNum: this.cursor.fnPageNum,
+    };
+    return new InsertTextInFootnoteCommand(target, this.cursor.fnInnerParaIdx, requestedOffset, text, anchor.charOffset);
+  }
+  return new InsertTextCommand(anchor, text);
+}
+
+/** 마지막 조합을 기록하고 WebKit 입력 버퍼를 새 편집 위치와 분리한다. */
+export function finishIOSInput(this: any): void {
+  const anchor = this._iosAnchor;
+  if (!anchor) return;
+  const text = this._iosPrevText;
+  const requestedOffset = this._iosRequestedOffset;
+  this._iosAnchor = null;
+  this._iosRequestedOffset = undefined;
+  this._iosLength = 0;
+  this._iosPrevText = '';
+  this._iosCommittedText = '';
+  this._iosBeforePageIndex = undefined;
+  this._iosRequiresFullRefresh = false;
+  this.textarea.value = '';
+  if (text) this.executeOperation({ kind: 'record', command: iosInsertCommand.call(this, anchor, text, requestedOffset) });
+}
+
+/** 브라우저가 이미 확정한 앞 문자열까지 바꾼 경우에는 새 편집으로 기록한다. */
+function applyIOSBufferCorrection(this: any, value: string): void {
+  const before = [...(this._iosCommittedText + this._iosPrevText)];
+  const after = [...value];
+  let common = 0;
+  while (common < before.length && common < after.length && before[common] === after[common]) common++;
+  const anchor = {
+    ...this._iosAnchor,
+    charOffset: this._iosAnchor.charOffset - charCount(this._iosCommittedText) + common,
+  };
+  const removed = before.slice(common).join('');
+  const inserted = after.slice(common).join('');
+  const context = iosInsertCommand.call(this, { ...anchor, charOffset: anchor.charOffset + charCount(removed) }, '').editContext?.();
+  finishIOSInput.call(this);
+  if (!this.canInsertTextInFormMode?.(anchor)
+    || (removed && !this.canDeleteTextInFormMode?.(anchor, charCount(removed)))) return;
+  if (!context) {
+    const command = new InsertTextCommand(anchor, inserted, undefined, undefined, removed);
+    this.executeOperation({ kind: 'command', command });
+    return;
+  }
+  const newOffset = anchor.charOffset + charCount(inserted);
+  this.executeOperation({
+    kind: 'snapshot', operationType: 'iosTextCorrection', editContext: context,
+    editContextAfter: { ...context, charOffset: newOffset },
+    operation: () => {
+      this.replaceTextAtRaw(anchor, charCount(removed), inserted);
+      return this.cursor.getPosition();
+    },
+  });
+}
+
 export function onInput(this: any, e?: InputEvent, committed?: string): void {
   if (!this.active) return;
 
@@ -724,18 +792,14 @@ export function onInput(this: any, e?: InputEvent, committed?: string): void {
     return;
   }
 
-  // iOS 폴백: composition 이벤트 없이 input만으로 한글 조합 처리
-  // iOS contentEditable에서는 compositionStart/End가 발생하지 않는다.
-  // div의 textContent를 건드리지 않고, 이전 상태와 비교하여 변경분만 처리.
-  // iOS 폴백: iOS Safari/Chrome은 한글 조합을 compositionStart/End 없이
-  // deleteContentBackward + insertText 쌍으로 처리한다.
-  // div의 textContent(value)가 iOS에 의해 완벽하게 관리되므로,
-  // 매 input마다 문서의 이전 삽입을 삭제하고 현재 value 전체로 교체한다.
-  // 주의: afterEdit() 호출 시 document-changed 이벤트가 Canvas를 재렌더링하면서
-  // div의 focus/textContent를 교란하므로, 렌더링은 디바운스하여 마지막에 한 번만 수행.
+  // iOS 폴백: Safari의 한국어 키보드는 조합 이벤트 없이 deleteContentBackward와
+  // insertText를 연속 발생시킨다. 실제 입력에서 받침 이동은 마지막 문자소를
+  // 두 문자소로 바꾼다. 확정 앞부분과 마지막 조합만 분리해 역연산으로 기록한다.
   if (this._isIOS && !this.isComposing) {
-    // 앵커 설정 (첫 입력 시)
+    // contentEditable의 줄 끝 공백은 다음 입력까지 NBSP로 표현된다.
+    const value = normalizeTextNewlines(this.textarea.value).replace(/\u00a0/g, ' ');
     if (!this._iosAnchor) {
+      if (!value) return;
       this._iosRequiresFullRefresh = false;
       this._iosBeforePageIndex = this.cursor.getRect()?.pageIndex;
       if (this.cursor.isInHeaderFooter()) {
@@ -745,32 +809,54 @@ export function onInput(this: any, e?: InputEvent, committed?: string): void {
       } else {
         this._iosAnchor = this.prepareClickHereInputPosition?.() ?? this.cursor.getPosition();
       }
+      this._iosRequestedOffset = this._iosAnchor.charOffset;
       this._iosLength = 0;
+      this._iosCommittedText = '';
     }
-    if (!this.canInsertTextInFormMode?.(this._iosAnchor)) {
-      this.textarea.value = '';
+    if (!value.startsWith(this._iosCommittedText)) {
+      applyIOSBufferCorrection.call(this, value);
       return;
     }
+    const text = value.slice(this._iosCommittedText.length);
+    if (!this.canInsertTextInFormMode?.(this._iosAnchor)
+      || (this._iosLength > 0 && !this.canDeleteTextInFormMode?.(this._iosAnchor, this._iosLength))) {
+      finishIOSInput.call(this);
+      return;
+    }
+    if (text === this._iosPrevText) return;
     this.resetRawTextMutationEffects();
 
     this.replaceTextAtRaw(this._iosAnchor, this._iosLength, text);
     this._iosLength = charCount(text);
+    this._iosPrevText = text;
 
     const boundaryHandled = this.consumeRawTextMutationBeforeCursor();
     this._iosRequiresFullRefresh = this._iosRequiresFullRefresh || boundaryHandled;
 
-    // 커서 이동 (렌더링 없이 문서만 갱신)
-    const newOffset = this._iosAnchor.charOffset + (text?.length || 0);
+    const iosAnchor = this._iosAnchor;
+    const newOffset = iosAnchor.charOffset + this._iosLength;
     if (this.cursor.isInHeaderFooter()) {
       this.cursor.setHfCursorPosition(this.cursor.hfParaIdx, newOffset);
     } else if (this.cursor.isInFootnote()) {
       this.cursor.setFnCursorPosition(this.cursor.fnInnerParaIdx, newOffset);
     } else {
-      this.cursor.moveTo({ ...this._iosAnchor, charOffset: newOffset });
+      this.cursor.moveTo({ ...iosAnchor, charOffset: newOffset });
     }
 
-    clearTimeout(this._iosInputTimer);
-    const iosAnchor = this._iosAnchor;
+    // 한 키 입력이 새 음절을 시작하면 앞 문자소는 확정된다. 중간 삭제 이벤트가
+    // 빈 suffix를 내보낼 때에는 기록하지 않고 뒤따르는 삽입을 기다린다.
+    const units = graphemes(text);
+    if (units.length > 1) {
+      const stable = units.slice(0, -1).join('');
+      this._iosCommittedText += stable;
+      this._iosAnchor = { ...iosAnchor, charOffset: iosAnchor.charOffset + charCount(stable) };
+      this._iosPrevText = units[units.length - 1];
+      this._iosLength = charCount(this._iosPrevText);
+      const requestedOffset = this._iosRequestedOffset;
+      this._iosRequestedOffset = undefined;
+      this.executeOperation({ kind: 'record', command: iosInsertCommand.call(this, iosAnchor, stable, requestedOffset) });
+    }
+
     const iosAfterPos = this.cursor.getPosition();
     const beforePageIndex = this._iosBeforePageIndex;
     const afterPageIndex = this.cursor.getRect()?.pageIndex;
@@ -887,6 +973,9 @@ export function insertTextAtRaw(this: any, pos: DocumentPosition, text: string):
       this.cursor.hfParaIdx, pos.charOffset, text,
     ));
     if (this.isComposing) this.compositionAreaTextStart = result.charOffset - charCount(text);
+    else if (this._iosAnchor) {
+      this._iosAnchor = { ...pos, charOffset: result.charOffset - charCount(text) };
+    }
     return IMMEDIATE_TEXT_MUTATION_EFFECTS;
   }
   // 각주 편집 모드
@@ -896,6 +985,9 @@ export function insertTextAtRaw(this: any, pos: DocumentPosition, text: string):
       this.cursor.fnInnerParaIdx, pos.charOffset, text,
     );
     if (this.isComposing) this.compositionAreaTextStart = result.charOffset - charCount(text);
+    else if (this._iosAnchor) {
+      this._iosAnchor = { ...pos, charOffset: result.charOffset - charCount(text) };
+    }
     return IMMEDIATE_TEXT_MUTATION_EFFECTS;
   }
   return insertTextWithMutationEffects(this.wasm, pos, text);
