@@ -159,7 +159,7 @@ fn empty_paragraph_fallback_line_metrics(
             para.char_count,
         );
     }
-    if !para.text.trim().is_empty()
+    if !crate::renderer::is_single_blank_line_text(&para.text)
         || !(para.controls.is_empty() || controls_flow_neutral)
         || !para.line_segs.is_empty()
         || (para.char_count == 0 && para.controls.is_empty())
