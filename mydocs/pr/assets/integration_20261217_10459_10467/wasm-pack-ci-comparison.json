@@ -1,0 +1,115 @@
+{
+  "old": {
+    "pr": 10464,
+    "run": 50014776472,
+    "job": 154173361093,
+    "source_sha": "70d4b3a7654bdee1712963b0ebe2bc9c5f0392d8",
+    "wasm_pack": "wasm-pack 0.15.0",
+    "wall_seconds": 1173.829,
+    "phase_seconds_approx": {
+      "preparation": 1.629,
+      "cargo": 757.96,
+      "bindgen_setup_and_run": 8.71,
+      "wasm_opt_and_finalize": 405.525,
+      "after_package": 0.005
+    },
+    "cargo_cache_hit": "false",
+    "cargo_cache_matched_key": "Linux-ubuntu-24.04-render-diff-cargo-v2-release-rlib-cdylib-lto-manifest-c3b3989e3990170234a5eb7722c7c29d54a69152c46b67cf7b609e411c25bde5",
+    "tools": {
+      "wasm-bindgen": {
+        "version": "wasm-bindgen 0.2.127",
+        "sha256": "f36dbe1938e78a79ce34d0ab3700907555161e293954f6f35bf6785a2f0cf916"
+      },
+      "wasm-opt": {
+        "version": "wasm-opt version 117 (version_117)",
+        "sha256": "621b5a984f16d0323ea7aa8b389ac9ccda0950ddee5de0e99292970129f571ed"
+      }
+    },
+    "runner": {
+      "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.39",
+      "logical_cpus": 4,
+      "image": "ubuntu24",
+      "image_version": "20261129.29.1",
+      "cpu_model": "Intel(R) Xeon(R) 6973P-C"
+    },
+    "success": true,
+    "artifacts": {
+      "rhwp.js": {
+        "sha256": "b1aa02b39f769410ba5d22e8ca8043dcac0d5c2ae99511bab98acb7d5d64086c",
+        "bytes": 680442
+      },
+      "rhwp_bg.wasm": {
+        "sha256": "cb66d5a968915a47b573406d9b475f600b0c920b524cafab3b6a557b9414be56",
+        "bytes": 30091124
+      }
+    }
+  },
+  "new": {
+    "pr": 10468,
+    "run": 50037133216,
+    "job": 154250040592,
+    "verified_merge_parents": [
+      "33a27b227f7ef09c0f1fc8d4f860d5320bef4718",
+      "e7897a4bc6f6ca78eea7759451cfe1846ad2a2ef"
+    ],
+    "source_sha": "875aa4db3778c1403ff9e99de1b45e5fe497a0c5",
+    "wasm_pack": "wasm-pack 0.15.2",
+    "wall_seconds": 704.263,
+    "phase_seconds_approx": {
+      "preparation": 1.156,
+      "cargo": 630.474,
+      "bindgen_setup_and_run": 7.048,
+      "wasm_opt_and_finalize": 65.576,
+      "after_package": 0.009
+    },
+    "cargo_cache_hit": "false",
+    "cargo_cache_matched_key": "Linux-ubuntu-24.04-render-diff-cargo-v2-release-rlib-cdylib-lto-manifest-c3b3989e3990170234a5eb7722c7c29d54a69152c46b67cf7b609e411c25bde5",
+    "tools": {
+      "wasm-bindgen": {
+        "version": "wasm-bindgen 0.2.127",
+        "sha256": "f36dbe1938e78a79ce34d0ab3700907555161e293954f6f35bf6785a2f0cf916"
+      },
+      "wasm-opt": {
+        "version": "wasm-opt version 130 (version_130)",
+        "sha256": "052fe3ae03ba9c566f9d0273cc94d943258bc20a92a0d25f148b55c1caf43558"
+      }
+    },
+    "runner": {
+      "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.39",
+      "logical_cpus": 4,
+      "image": "ubuntu24",
+      "image_version": "20261129.29.1",
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor"
+    },
+    "success": true,
+    "artifacts": {
+      "rhwp.js": {
+        "sha256": "b1aa02b39f769410ba5d22e8ca8043dcac0d5c2ae99511bab98acb7d5d64086c",
+        "bytes": 680442
+      },
+      "rhwp_bg.wasm": {
+        "sha256": "08a20113da9326aac209d1914566d333571408c98ffdda8be34fc1ce389a3e90",
+        "bytes": 29997689
+      }
+    }
+  },
+  "delta": {
+    "wall_seconds": -469.566,
+    "wall_percent": -40.0,
+    "phases_seconds": {
+      "preparation": -0.473,
+      "cargo": -127.486,
+      "bindgen_setup_and_run": -1.662,
+      "wasm_opt_and_finalize": -339.949,
+      "after_package": 0.004
+    }
+  },
+  "rustup": {
+    "configured_action_input_default": "stable",
+    "repository_pin": "1.93.1",
+    "auto_install_seconds": 9.9,
+    "log_step": "Build WASM package",
+    "explanation": "The setup installs stable; rust-toolchain.toml subsequently selects 1.93.1. The actual build uses the pinned toolchain."
+  },
+  "interpretation": "Same cargo fallback cache key, same runner image and CPU count, different source SHA and CPU model. The observed wasm-opt version was updated from 117 to 130. Speedup is observational, not an isolated controlled benchmark."
+}

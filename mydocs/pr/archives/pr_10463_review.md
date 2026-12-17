@@ -25,3 +25,25 @@
 - 273쪽 [review](../assets/integration_20261217_10459_10467/10463/direct/review_273.png) · [overlay](../assets/integration_20261217_10459_10467/10463/direct/overlay_273.png).
 
 원 PR이 진단으로 확인한 작은 용지 123쪽의 남은 차이는 같은 별도 범위로 추적합니다. 제품 조판 변경은 #10467의 별도 통합 검증에 포함됩니다. [공통 결과](../assets/integration_20261217_10459_10467/README.md).
+
+## Merge 후 contributor PR comment 계획
+
+검토 및 통합 병합을 완료했습니다. 감사합니다.
+
+**승인**입니다. 원 head `bd73ba396e1e93ec7abbcabfc5f238f3de69f72f`에서 입력·독립 Print PDF 해시를 기준으로 호환 세대를 결정하는 진단을 확인했습니다. 24쌍의 조건을 확인하고 Mac에서 편람 383쪽을 compat 2024로 출력한 결과 기준판과 통합 후보의 전체 PNG·PDF·텍스트·TSV가 동일했습니다. Direct PDF 228쪽의 최저값 97.11%는 별도 진단값이며 보호 Native/WASM 판정과 구분됩니다. 작은 용지 123쪽의 미해결 차이는 #536 등 별도 범위에 남습니다. #10461의 편람 세대 혼용 원인 확인을 완료했습니다.
+
+최종 통합 head의 Build & Test, CodeQL, Render Diff 등 필수 CI 통과 및 병합을 확인했습니다. 최소 글꼴 전체 회귀 15,440건, 보호 5,264행에서 하락·누락 0건입니다.
+
+[개별 검토 문서](https://github.com/edwardkim/rhwp/blob/ed4073b2cd188abaa9ef87edeceb61fdfe2e246d/mydocs/pr/archives/pr_10463_review.md) · [공통 검증](https://github.com/edwardkim/rhwp/blob/ed4073b2cd188abaa9ef87edeceb61fdfe2e246d/mydocs/pr/assets/integration_20261217_10459_10467/README.md) · [통합 PR #10468](https://github.com/edwardkim/rhwp/pull/10468) · [전쪽 대조](https://github.com/edwardkim/rhwp/blob/ed4073b2cd188abaa9ef87edeceb61fdfe2e246d/mydocs/pr/assets/integration_20261217_10459_10467/10463/direct/base-candidate.json) · [TSV](https://github.com/edwardkim/rhwp/blob/ed4073b2cd188abaa9ef87edeceb61fdfe2e246d/mydocs/pr/assets/integration_20261217_10459_10467/10463/direct/silhouette.tsv) · [Visual Sweep 가이드](https://github.com/edwardkim/rhwp/blob/devel/mydocs/manual/verification/visual_sweep_guide.md#github-merge-comment)
+
+대조 자료는 데스크톱 한컴 2024 Hancom PDF Print입니다.
+
+### 편람 144쪽 Direct PDF
+
+![144쪽 review](https://raw.githubusercontent.com/edwardkim/rhwp/ed4073b2cd188abaa9ef87edeceb61fdfe2e246d/mydocs/pr/assets/integration_20261217_10459_10467/10463/direct/review_144.png)
+![144쪽 overlay](https://raw.githubusercontent.com/edwardkim/rhwp/ed4073b2cd188abaa9ef87edeceb61fdfe2e246d/mydocs/pr/assets/integration_20261217_10459_10467/10463/direct/overlay_144.png)
+
+### 편람 273쪽 Direct PDF
+
+![273쪽 review](https://raw.githubusercontent.com/edwardkim/rhwp/ed4073b2cd188abaa9ef87edeceb61fdfe2e246d/mydocs/pr/assets/integration_20261217_10459_10467/10463/direct/review_273.png)
+![273쪽 overlay](https://raw.githubusercontent.com/edwardkim/rhwp/ed4073b2cd188abaa9ef87edeceb61fdfe2e246d/mydocs/pr/assets/integration_20261217_10459_10467/10463/direct/overlay_273.png)
