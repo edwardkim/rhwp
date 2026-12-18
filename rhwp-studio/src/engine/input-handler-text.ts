@@ -354,7 +354,7 @@ export function handleDelete(this: any, pos: DocumentPosition, inCell: boolean):
   } else {
     const { sectionIndex: sec, paragraphIndex: para } = pos;
     if (tryDeleteBodyFootnoteAtCursor.call(this, pos, 'forward')) return;
-    const paraLen = this.wasm.getParagraphLength(sec, para);
+    const paraLen = this.wasm.getParagraphLength(sec, para, true);
     if (charOffset < paraLen) {
       this.executeOperation({ kind: 'command', command: new DeleteTextCommand(pos, 1, 'forward') });
     } else {

@@ -1783,8 +1783,9 @@ export class WasmBridge {
     return this.doc.getTextRange(sec, para, charOffset, count);
   }
 
-  getParagraphLength(sec: number, para: number): number {
+  getParagraphLength(sec: number, para: number, atCaret = false): number {
     if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
+    if (atCaret && typeof this.doc.getLogicalLength === 'function') return this.doc.getLogicalLength(sec, para);
     return this.doc.getParagraphLength(sec, para);
   }
 
