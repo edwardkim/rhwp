@@ -1032,12 +1032,17 @@ const GLOBAL_VIEW_SHORTCUTS = new Set([
  * 예: 문서 미로드 상태에서도 Alt+N(새 문서), Ctrl+O(열기) 등.
  */
 function setupGlobalShortcuts(): void {
-  // Dialog은 capture에서 전파를 끊고 입력란의 기본 키 동작은 허용한다.
-  // 모달이 열린 경우 저장은 실행하지 않으며 브라우저의 페이지 저장도 차단한다.
+  // Dialog·커맨드 팔레트·찾기 창(포커스가 안에 있을 때)은 전파를 끊고 입력란의 기본 키 동작은
+  // 허용하므로, 아래 bubble 단계의 저장 처리에 닿지 않는다. 화면을 덮는 Dialog·커맨드 팔레트는
+  // 저장을 실행하지 않고 브라우저의 페이지 저장만 차단한다. 찾기 창은 편집과 함께 쓰는 비모달
+  // 창이므로 여기서 문서 저장을 실행한다.
   document.addEventListener('keydown', (e) => {
-    if ((e.ctrlKey || e.metaKey) && document.querySelector('.modal-overlay')
-      && matchShortcut(e, defaultShortcuts) === 'file:save') {
+    if (!(e.ctrlKey || e.metaKey) || matchShortcut(e, defaultShortcuts) !== 'file:save') return;
+    if (document.querySelector('.modal-overlay, .cp-overlay')) {
       e.preventDefault();
+    } else if (e.target instanceof Element && e.target.closest('.find-dialog')) {
+      e.preventDefault();
+      if (!e.repeat) dispatcher.dispatch('file:save');
     }
   }, true);
   document.addEventListener('keydown', (e) => {

@@ -80,6 +80,33 @@ await runTest('Ctrl+S 는 브라우저 페이지 저장으로 넘어가지 않�
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => !document.querySelector('.modal-overlay'));
 
+  // 찾기 창·커맨드 팔레트도 capture에서 전파를 끊는다. .modal-overlay 가 아니어도 기본 저장을 막는다.
+  // 화면을 덮는 커맨드 팔레트는 모달처럼 저장하지 않고, 비모달인 찾기 창은 문서를 저장한다.
+  setTestCase('찾기 창·커맨드 팔레트 입력란');
+  const swallowedInputs = [
+    ['찾기 창', '.find-dialog input', '.find-dialog', 1, () => page.evaluate(() => window.__inputHandler.dispatcher.dispatch('edit:find'))],
+    ['커맨드 팔레트', '.cp-overlay input', '.cp-overlay', 0, async () => {
+      await page.evaluate(() => window.__inputHandler.focus());
+      await page.keyboard.down('Control'); await page.keyboard.press('/'); await page.keyboard.up('Control');
+    }],
+  ];
+  for (const [name, inputSelector, rootSelector, saves, open] of swallowedInputs) {
+    await open();
+    await page.waitForSelector(inputSelector, { visible: true });
+    await page.evaluate((selector) => {
+      document.querySelector(selector).focus();
+      window.addEventListener('keydown', e => { window.__swallowedSaveEvent = e; }, { capture: true, once: true });
+    }, inputSelector);
+    const result = await ctrlS('s');
+    const blocked = await page.evaluate(() => window.__swallowedSaveEvent.defaultPrevented);
+    assert(
+      blocked && result.saves.length === saves && result.saves.every((exts) => exts.every((ext) => /^\.hwpx?$/.test(ext))),
+      `${name} Ctrl+S는 기본 저장을 차단하고 문서 저장 ${saves}회 (prevented ${blocked}, ${JSON.stringify(result.saves)})`,
+    );
+    await page.keyboard.press('Escape');
+    await page.waitForFunction((selector) => !document.querySelector(selector)?.offsetParent, {}, rootSelector);
+  }
+
   // 줄 간격 직접 입력처럼 blur 때 값을 확정하는 입력란: 저장 파일에 입력값이 들어가야 한다.
   setTestCase('blur 확정 입력란');
   await page.evaluate(() => {
