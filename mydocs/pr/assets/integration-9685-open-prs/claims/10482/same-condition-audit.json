@@ -1,0 +1,88 @@
+{
+  "original_head": "f65764ce993f0de493158d689defbb8d639de798",
+  "candidate_render_head": "a0f4d057589ef417c1a04108672a6f0d4440414c",
+  "wasm_build_host": "ubuntu-ted3",
+  "render_host": "macOS",
+  "cases": [
+    {
+      "case": "10482-156488864_bar_exam",
+      "backend": "native",
+      "pages": 2,
+      "identical_png_pages": 2,
+      "source_tsv_sha256": "f5b036bb59fb475d4e6d8f7482dfd55150d6e9a8479dcc87886ac5a40a874ca4",
+      "candidate_tsv_sha256": "f5b036bb59fb475d4e6d8f7482dfd55150d6e9a8479dcc87886ac5a40a874ca4"
+    },
+    {
+      "case": "10482-18287769_food_truck_form",
+      "backend": "native",
+      "pages": 2,
+      "identical_png_pages": 2,
+      "source_tsv_sha256": "a385851e0ef368e2de3ec533f7b33e7de558c1e50534858c0bf507932e9597fd",
+      "candidate_tsv_sha256": "a385851e0ef368e2de3ec533f7b33e7de558c1e50534858c0bf507932e9597fd"
+    },
+    {
+      "case": "10482-79536_reason",
+      "backend": "native",
+      "pages": 2,
+      "identical_png_pages": 2,
+      "source_tsv_sha256": "55b97e5185a4ff9d9e3656ed839fd991b5b605bf2dd7f34e5fa4037622023b4d",
+      "candidate_tsv_sha256": "55b97e5185a4ff9d9e3656ed839fd991b5b605bf2dd7f34e5fa4037622023b4d"
+    },
+    {
+      "case": "10482-81734_reason",
+      "backend": "native",
+      "pages": 5,
+      "identical_png_pages": 5,
+      "source_tsv_sha256": "6f888b92b4b3bf66d4eb91ee79eba49f79db083c160c9ce1bbe4d3251e1534e8",
+      "candidate_tsv_sha256": "6f888b92b4b3bf66d4eb91ee79eba49f79db083c160c9ce1bbe4d3251e1534e8"
+    },
+    {
+      "case": "10482-unmunsan_ch5",
+      "backend": "native",
+      "pages": 21,
+      "identical_png_pages": 21,
+      "source_tsv_sha256": "a4e272a94c135a7a2b9d98f47b33d366eb2d0db53c7d0b1987e03c3c0bf0463e",
+      "candidate_tsv_sha256": "a4e272a94c135a7a2b9d98f47b33d366eb2d0db53c7d0b1987e03c3c0bf0463e"
+    },
+    {
+      "case": "10482-156488864_bar_exam",
+      "backend": "wasm",
+      "pages": 2,
+      "identical_png_pages": 2,
+      "source_tsv_sha256": "fe6bffedc7e4ee2c4e5642b9516cd0d634563e734f1f04e93ce047af91ffa18f",
+      "candidate_tsv_sha256": "fe6bffedc7e4ee2c4e5642b9516cd0d634563e734f1f04e93ce047af91ffa18f"
+    },
+    {
+      "case": "10482-18287769_food_truck_form",
+      "backend": "wasm",
+      "pages": 2,
+      "identical_png_pages": 2,
+      "source_tsv_sha256": "2f790d92e8e0c251caf057e932aa4e874b6c3683786cf33b742d76b244c891b2",
+      "candidate_tsv_sha256": "2f790d92e8e0c251caf057e932aa4e874b6c3683786cf33b742d76b244c891b2"
+    },
+    {
+      "case": "10482-79536_reason",
+      "backend": "wasm",
+      "pages": 2,
+      "identical_png_pages": 2,
+      "source_tsv_sha256": "55b97e5185a4ff9d9e3656ed839fd991b5b605bf2dd7f34e5fa4037622023b4d",
+      "candidate_tsv_sha256": "55b97e5185a4ff9d9e3656ed839fd991b5b605bf2dd7f34e5fa4037622023b4d"
+    },
+    {
+      "case": "10482-81734_reason",
+      "backend": "wasm",
+      "pages": 5,
+      "identical_png_pages": 5,
+      "source_tsv_sha256": "6f888b92b4b3bf66d4eb91ee79eba49f79db083c160c9ce1bbe4d3251e1534e8",
+      "candidate_tsv_sha256": "6f888b92b4b3bf66d4eb91ee79eba49f79db083c160c9ce1bbe4d3251e1534e8"
+    },
+    {
+      "case": "10482-unmunsan_ch5",
+      "backend": "wasm",
+      "pages": 21,
+      "identical_png_pages": 21,
+      "source_tsv_sha256": "047503679ae017b4bcc554c77aa552acefd3a5c9b6f8b913c4546fd7cc881d97",
+      "candidate_tsv_sha256": "047503679ae017b4bcc554c77aa552acefd3a5c9b6f8b913c4546fd7cc881d97"
+    }
+  ]
+}
