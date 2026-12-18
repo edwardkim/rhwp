@@ -16,3 +16,5 @@
 최소 글꼴 집중 회귀 12/12 PASS, 이 중 #7444 6건, #7483 1건, 패스스루 무효화 위임 가드 5건. 이전 전체 검사에서 새 공통 셀 삭제 함수로 위임하는 공개 API 2개가 미분류로 검출됐고, 실제 구역 원본 스트림 무효화 위치를 확인한 뒤 `DelegatesTo` 항목을 등록했다. 최신 집중 검사에서는 가드 전체가 통과했다.
 
 최신 fresh WASM으로 Studio 전체 테스트 2,985 PASS / 0 FAIL / 2 skip, TypeScript 통과. 실제 Chrome headless에서 원 제보와 SHA가 같은 본문·셀 fixture를 파일 열기로 읽은 뒤 키 입력·선택 개체 Delete·Ctrl+Z를 실행했다. 본문 표 뒤 입력 `앞글X뒤글`/Undo 복원, 표 선택 Delete로 논리 길이 5→4 및 Undo 5 복원, 셀 그림 뒤 입력 `3X0`/Undo 복원, 그림만 선택 Delete로 논리 길이 3→2 및 Undo 3 복원을 확인했다. [본문 실제 선택 화면](browser-body-selection.png)과 [셀 실제 선택 화면](browser-cell-selection.png)이 실제 Chrome 화면이다. 첫 Vite cold start에서 앱 초기화 60초 대기가 끝났으나 콘솔 기록을 활성화한 독립 재실행은 모든 동작이 통과했다.
+
+최종 최소 글꼴 전체 integration nextest는 15,460 PASS, 0 FAIL, 46 skip이며 종료 코드 0이다. 385.876초 실행한 실제 전체 결과를 기준으로 한다.
