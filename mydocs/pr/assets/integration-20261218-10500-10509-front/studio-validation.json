@@ -1,0 +1,179 @@
+{
+  "source": "67291610e14caf882f8f91838783ec068212fcff",
+  "base": "72546043517bcde8b80e1b3bbbd528a56bd8243a",
+  "wasm_build_source": "72546043517bcde8b80e1b3bbbd528a56bd8243a",
+  "wasm_build_command": "CARGO_TARGET_DIR=target/pr-review scripts/wasm-pack-locked.sh --target web --out-dir pkg --no-opt",
+  "wasm_hashes": {
+    "rhwp": "9e0d70a086b3c5bcc49588f505bc5365d8342472e50b6d1bb2513f1a8a54f9fc",
+    "pkg/rhwp.js": "ac1d85a0471c20b3929d06c49e199b40c0819c4ffaf389a08b1fd73b31b9abee",
+    "pkg/rhwp_bg.wasm": "d72256469f9872cb2823678a775e0a78f7ce89ef8a4c7238115eb0984bf0ca17"
+  },
+  "product_diff": [
+    "rhwp-studio/e2e/MANIFEST.md",
+    "rhwp-studio/e2e/header-footer-tab-key.test.mjs",
+    "rhwp-studio/e2e/save-shortcut-browser-default.test.mjs",
+    "rhwp-studio/package.json",
+    "rhwp-studio/src/engine/input-handler-keyboard.ts",
+    "rhwp-studio/src/main.ts",
+    "rhwp-studio/tests/header-footer-tab-insert.test.ts",
+    "rhwp-studio/tests/mutation-routing-guard.test.ts",
+    "rhwp-studio/tests/support/composition-pending-navigation.runner.mjs",
+    "rhwp-studio/tests/support/header-footer-tab-insert.runner.mjs"
+  ],
+  "rust_and_layout_source_changed": false,
+  "steps": [
+    {
+      "name": "studio-test",
+      "exit": 0,
+      "seconds": 22.25,
+      "passing_assertions": 0,
+      "failure_assertions": 0,
+      "tests": 2988,
+      "passed": 2986,
+      "failed": 0,
+      "skipped": 2
+    },
+    {
+      "name": "studio-typecheck",
+      "exit": 0,
+      "seconds": 0.45,
+      "passing_assertions": 0,
+      "failure_assertions": 0
+    },
+    {
+      "name": "studio-build",
+      "exit": 0,
+      "seconds": 5.25,
+      "passing_assertions": 0,
+      "failure_assertions": 0
+    },
+    {
+      "name": "save-shortcut",
+      "exit": 0,
+      "seconds": 7.9,
+      "passing_assertions": 11,
+      "failure_assertions": 0,
+      "assertions": [
+        "PASS: 영문 입력: 한글 문서 형식으로 한 번만 저장 ({\"saves\":[[\".hwp\"]],\"leaked\":0})",
+        "PASS: 한글 입력: 한글 문서 형식으로 한 번만 저장 ({\"saves\":[[\".hwp\"]],\"leaked\":0})",
+        "PASS: 한글 조합 중: 한글 문서 형식으로 한 번만 저장 ({\"saves\":[[\".hwp\"]],\"leaked\":0})",
+        "PASS: 포커스 없음: 한글 문서 형식으로 한 번만 저장 ({\"saves\":[[\".hwp\"]],\"leaked\":0})",
+        "PASS: 글자 크기 입력란: 한글 문서 형식으로 한 번만 저장 ({\"saves\":[[\".hwp\"]],\"leaked\":0})",
+        "PASS: 모달 Ctrl+S는 기본 저장과 문서 저장을 차단",
+        "PASS: 모달 Meta+S와 IME 조합 중 Ctrl+S의 기본 동작도 차단",
+        "PASS: 찾기 창 Ctrl+S는 기본 저장을 차단하고 문서 저장 1회 (prevented true, [[\".hwp\"]])",
+        "PASS: 커맨드 팔레트 Ctrl+S는 기본 저장을 차단하고 문서 저장 0회 (prevented true, [])",
+        "PASS: 줄 간격 입력값이 문서에 확정됨 ({\"lineSpacing\":\"237\",\"inputOpen\":false,\"savedSameAsDocument\":true})",
+        "PASS: 저장 파일이 입력값을 반영한 문서와 같음 ({\"lineSpacing\":\"237\",\"inputOpen\":false,\"savedSameAsDocument\":true})"
+      ]
+    },
+    {
+      "name": "header-footer-tab",
+      "exit": 0,
+      "seconds": 12.3,
+      "passing_assertions": 32,
+      "failure_assertions": 0,
+      "assertions": [
+        "PASS: 머리말: 편집 모드 진입 ({\"inHeaderFooter\":true,\"text\":\"\",\"offset\":0,\"editorFocused\":true})",
+        "PASS: 머리말 TC1: Tab 뒤에도 포커스가 편집 영역에 남는다",
+        "PASS: 머리말 TC1: Tab 뒤에도 편집 문맥 유지",
+        "PASS: 머리말 TC1: 커서 자리에 탭 문자 삽입 ({\"inHeaderFooter\":true,\"text\":\"AB\\t\",\"offset\":3,\"editorFocused\":true})",
+        "PASS: 머리말 TC1: Tab 뒤 입력이 같은 문단에 이어진다 ({\"inHeaderFooter\":true,\"text\":\"AB\\tC\",\"offset\":4,\"editorFocused\":true})",
+        "PASS: 머리말 TC2: Shift+Tab 뒤에도 포커스·문맥 유지",
+        "PASS: 머리말 TC2: Shift+Tab 은 글자를 넣지 않는다 ({\"inHeaderFooter\":true,\"text\":\"AB\\tC\",\"offset\":4,\"editorFocused\":true})",
+        "PASS: 머리말 TC3: 실행 취소 1 — 'C' 제거 ({\"inHeaderFooter\":true,\"text\":\"AB\\t\",\"offset\":3,\"editorFocused\":true})",
+        "PASS: 머리말 TC3: 실행 취소 2 — 탭 한 글자 제거 ({\"inHeaderFooter\":true,\"text\":\"AB\",\"offset\":2,\"editorFocused\":true})",
+        "PASS: 머리말 TC3: 다시 실행 — 탭 복원 ({\"inHeaderFooter\":true,\"text\":\"AB\\t\",\"offset\":3,\"editorFocused\":true})",
+        "PASS: 머리말 TC3: 다시 실행 — 'C' 복원 ({\"inHeaderFooter\":true,\"text\":\"AB\\tC\",\"offset\":4,\"editorFocused\":true})",
+        "PASS: 머리말 TC4: 선택한 'C' 를 탭으로 치환 ({\"inHeaderFooter\":true,\"text\":\"AB\\t\\t\",\"offset\":4,\"editorFocused\":true})",
+        "PASS: 머리말 TC5: hwp 다시 열기 뒤에도 탭 유지 (\"AB\\t\\t\")",
+        "PASS: 머리말 TC5: hwp 재저장 후 다시 열기 뒤에도 탭 유지 (\"AB\\t\\t\")",
+        "PASS: 머리말 TC5: hwpx 다시 열기 뒤에도 탭 유지 (\"AB\\t\\t\")",
+        "PASS: 머리말 TC5: hwpx 재저장 후 다시 열기 뒤에도 탭 유지 (\"AB\\t\\t\")",
+        "PASS: 꼬리말: 편집 모드 진입 ({\"inHeaderFooter\":true,\"text\":\"\",\"offset\":0,\"editorFocused\":true})",
+        "PASS: 꼬리말 TC1: Tab 뒤에도 포커스가 편집 영역에 남는다",
+        "PASS: 꼬리말 TC1: Tab 뒤에도 편집 문맥 유지",
+        "PASS: 꼬리말 TC1: 커서 자리에 탭 문자 삽입 ({\"inHeaderFooter\":true,\"text\":\"AB\\t\",\"offset\":3,\"editorFocused\":true})",
+        "PASS: 꼬리말 TC1: Tab 뒤 입력이 같은 문단에 이어진다 ({\"inHeaderFooter\":true,\"text\":\"AB\\tC\",\"offset\":4,\"editorFocused\":true})",
+        "PASS: 꼬리말 TC2: Shift+Tab 뒤에도 포커스·문맥 유지",
+        "PASS: 꼬리말 TC2: Shift+Tab 은 글자를 넣지 않는다 ({\"inHeaderFooter\":true,\"text\":\"AB\\tC\",\"offset\":4,\"editorFocused\":true})",
+        "PASS: 꼬리말 TC3: 실행 취소 1 — 'C' 제거 ({\"inHeaderFooter\":true,\"text\":\"AB\\t\",\"offset\":3,\"editorFocused\":true})",
+        "PASS: 꼬리말 TC3: 실행 취소 2 — 탭 한 글자 제거 ({\"inHeaderFooter\":true,\"text\":\"AB\",\"offset\":2,\"editorFocused\":true})",
+        "PASS: 꼬리말 TC3: 다시 실행 — 탭 복원 ({\"inHeaderFooter\":true,\"text\":\"AB\\t\",\"offset\":3,\"editorFocused\":true})",
+        "PASS: 꼬리말 TC3: 다시 실행 — 'C' 복원 ({\"inHeaderFooter\":true,\"text\":\"AB\\tC\",\"offset\":4,\"editorFocused\":true})",
+        "PASS: 꼬리말 TC4: 선택한 'C' 를 탭으로 치환 ({\"inHeaderFooter\":true,\"text\":\"AB\\t\\t\",\"offset\":4,\"editorFocused\":true})",
+        "PASS: 꼬리말 TC5: hwp 다시 열기 뒤에도 탭 유지 (\"AB\\t\\t\")",
+        "PASS: 꼬리말 TC5: hwp 재저장 후 다시 열기 뒤에도 탭 유지 (\"AB\\t\\t\")",
+        "PASS: 꼬리말 TC5: hwpx 다시 열기 뒤에도 탭 유지 (\"AB\\t\\t\")",
+        "PASS: 꼬리말 TC5: hwpx 재저장 후 다시 열기 뒤에도 탭 유지 (\"AB\\t\\t\")"
+      ]
+    },
+    {
+      "name": "command-palette",
+      "exit": 0,
+      "seconds": 8.16,
+      "passing_assertions": 10,
+      "failure_assertions": 0
+    },
+    {
+      "name": "find-first-click-ime",
+      "exit": 0,
+      "seconds": 10.79,
+      "passing_assertions": 1,
+      "failure_assertions": 0
+    },
+    {
+      "name": "find-count-edit-refresh",
+      "exit": 0,
+      "seconds": 3.31,
+      "passing_assertions": 0,
+      "failure_assertions": 0
+    },
+    {
+      "name": "home-end-key",
+      "exit": 0,
+      "seconds": 12.81,
+      "passing_assertions": 23,
+      "failure_assertions": 0
+    },
+    {
+      "name": "issue-4121",
+      "exit": 0,
+      "seconds": 22.26,
+      "passing_assertions": 56,
+      "failure_assertions": 0
+    },
+    {
+      "name": "ime-navigation",
+      "exit": 0,
+      "seconds": 11.58,
+      "passing_assertions": 1,
+      "failure_assertions": 0
+    }
+  ],
+  "extension_smoke_exit": 0,
+  "extension_save_shortcut_exit": 0,
+  "packaged_extension_save_shortcut": [
+    {
+      "name": "find",
+      "prevented": true,
+      "saves": [
+        [
+          ".hwp"
+        ]
+      ],
+      "focused": true
+    },
+    {
+      "name": "palette",
+      "prevented": true,
+      "saves": [],
+      "focused": true
+    }
+  ],
+  "e2e_manifest": {
+    "new_case_registered": "header-footer-tab-key.test.mjs",
+    "preexisting_omission": "ios-fallback-history-issue3415.test.mjs",
+    "base_has_same_omission": true
+  }
+}
