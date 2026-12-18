@@ -1,0 +1,36 @@
+{
+  "source_sha": "807fc4d1e0e4d488ae4ac7648fada9c72a5c254f",
+  "backend": "native",
+  "pr_review_gate": {
+    "status": "font_mismatch_exception",
+    "metric": "silhouette_raw_match_percent",
+    "minimum_silhouette_raw_match_percent": 90.0,
+    "below_threshold_pages": [
+      {
+        "page": 329,
+        "silhouette_raw_match_percent": 88.59042
+      }
+    ],
+    "unavailable_metric_pages": [],
+    "font_mismatch_evidence": {
+      "path": "font-mismatch-evidence.json",
+      "sha256": "31ca676aab3002dd14f64489130e9f9d424c31e3a4b27a55f393a2de883073ec",
+      "font_issue_unresolvable": true,
+      "layout_geometry_matched": true,
+      "page_count_matched": true,
+      "affected_pages": [
+        329
+      ]
+    },
+    "document_page_counts": {
+      "rhwp": 431,
+      "pdf": 431
+    },
+    "page_count_mismatch": false
+  },
+  "document_page_counts": {
+    "rhwp": 431,
+    "pdf": 431
+  },
+  "path_note": "검증 PC의 로컬 경로를 제출 디렉터리 기준 상대 경로로 변경했다."
+}

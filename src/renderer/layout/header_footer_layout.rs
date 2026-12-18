@@ -622,12 +622,51 @@ impl LayoutEngine {
                     area_node.children.append(shapes);
                     continue;
                 }
-                for (ci, control) in para.controls.iter().enumerate() {
-                    if matches!(control, Control::Shape(shape) if !shape.common().treat_as_char) {
+                // 종이 기준 개체와 같은 칠 순서(배치 평면, z-order, 문서 순서)로 그린다.
+                // 청주시 택시총량제 보고서 머리말: 장 번호 글상자(z 232)가 `chapter`
+                // 글상자(z 231) 위에 칠해진다.
+                let mut shape_indices: Vec<usize> = para
+                    .controls
+                    .iter()
+                    .enumerate()
+                    .filter_map(|(ci, control)| match control {
+                        Control::Shape(shape) if !shape.common().treat_as_char => Some(ci),
+                        _ => None,
+                    })
+                    .collect();
+                shape_indices.sort_by_key(|&ci| match &para.controls[ci] {
+                    Control::Shape(shape) => (
+                        Self::render_layer_plane(Some(shape.common().text_wrap)),
+                        shape.common().z_order,
+                    ),
+                    _ => (0, 0),
+                });
+                for ci in shape_indices {
+                    if let Control::Shape(shape) = &para.controls[ci] {
+                        // 문단 기준 세로 오프셋은 앵커 줄이 놓인 자리에서 잰다(#8435·#9396).
+                        // 자리차지 표가 그 줄을 밀었으면 그 거리를 오프셋에 접어 문단 원점에서
+                        // 잰다. '쪽 영역 안으로 제한'인 개체의 음수 클램프는 접은 값에 걸려
+                        // 문단 위끝 아래에 머문다(exam_science 짝수 머리말 −3685 + 줄 3685 = 0).
+                        let common = shape.common();
+                        // 쪽·종이 기준과 아래 정렬은 별도 기준 원점 및 오프셋 부호를 쓴다.
+                        let folded = (common.vert_rel_to == VertRelTo::Para
+                            && matches!(common.vert_align, VertAlign::Top | VertAlign::Inside))
+                        .then(|| header_footer_anchor_line_offset_hu(para, ci))
+                        .flatten()
+                        .filter(|hu| *hu != 0)
+                        .and_then(|hu| signed_hwpunit(common.vertical_offset).checked_add(hu))
+                        .map(|offset| {
+                            let mut paragraphs = hf_paragraphs.to_vec();
+                            if let Some(Control::Shape(shape)) = paragraphs[i].controls.get_mut(ci)
+                            {
+                                shape.common_mut().vertical_offset = offset as u32;
+                            }
+                            paragraphs
+                        });
                         self.layout_shape(
                             tree,
                             area_node,
-                            hf_paragraphs,
+                            folded.as_deref().unwrap_or(hf_paragraphs),
                             i,
                             ci,
                             0,
@@ -639,7 +678,8 @@ impl LayoutEngine {
                             Alignment::Left,
                             bin_data_content,
                             &std::collections::HashMap::new(),
-                            is_header,
+                            // '쪽 영역 안으로 제한'이 꺼진 개체는 음수 오프셋대로 올라간다.
+                            is_header && shape.common().flow_with_text,
                             None,
                         );
                     }
@@ -887,12 +927,16 @@ impl LayoutEngine {
             && table.common.vert_rel_to == VertRelTo::Para
             && table.common.vert_align == VertAlign::Top
             && table.common.text_wrap == TextWrap::TopAndBottom
-            && table.common.flow_with_text
         {
             // 본문 수용 계획이 없는 머리말·꼬리말도 문단 원점에서 바깥 상자를 연다.
             // 가로 여백은 compute_table_x_position이 소비하므로 다시 더하지 않는다.
-            let lead =
-                crate::renderer::float_placement::topbottom_flow_vertical_offset_hu(&table.common);
+            // '쪽 영역 안으로 제한'이 꺼진 표는 음수 오프셋도 그대로 쓴다 — 머리말 틀
+            // 위로 올라간다(청주시 택시총량제 보고서 머리말 표 −1002 HU).
+            let lead = if table.common.flow_with_text {
+                crate::renderer::float_placement::topbottom_flow_vertical_offset_hu(&table.common)
+            } else {
+                signed_hwpunit(table.common.vertical_offset)
+            };
             return Some((
                 None,
                 paragraph_y + hwpunit_to_px(lead + i32::from(table.outer_margin_top), self.dpi),
@@ -996,4 +1040,79 @@ fn header_footer_topbottom_band(control: &Control) -> bool {
             .drawing()
             .is_some_and(|drawing| drawing.text_box.is_none())
         && crate::renderer::composer::shape_caption_for_layout(shape).is_none()
+}
+
+/// 머리말·꼬리말 문단 안 앵커 줄의 위끝(문단 원점 기준 HWPUNIT). 첫 줄에 앵커된 문단 기준
+/// 위쪽 정렬 자리차지 표·그림·도형이 첫 줄을 자기 띠 아래로 민 저장 사다리에서, 문단 원점은
+/// `첫 줄 vpos − 띠` 이고 앵커 줄은 그 아래에 있다. 청주시 택시총량제 보고서 머리말:
+/// 표 오프셋 −1736 + 바깥 위 141 + 높이 3788 + 바깥 아래 141 = 첫 줄 vpos 2334.
+/// 같은 줄의 글 앞 글상자(오프셋 −3248)는 한/글 2020 Print 에서 원점 + 2334 − 3248 에 놓인다.
+/// 저장 줄이 없거나 띠가 저장 사다리와 맞지 않거나, 개체 자신이 띠를 이루면 `None` 이다
+/// (문단 원점을 쓴다. #7910 꼬리말 자리차지 사각형).
+fn header_footer_anchor_line_offset_hu(para: &Paragraph, control_index: usize) -> Option<i32> {
+    use crate::model::paragraph::LineSeg;
+    let first = para.line_segs.first()?;
+    if para.stored_text_partition_is_dirty()
+        || para.cell_format_vpos_dirty
+        || para
+            .line_segs
+            .iter()
+            .any(|ls| ls.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0)
+    {
+        return None;
+    }
+    let mut band: Option<i64> = None;
+    for (index, control) in para.controls.iter().enumerate() {
+        let (common, top, bottom) = match control {
+            Control::Table(table) => (
+                &table.common,
+                i64::from(table.outer_margin_top),
+                i64::from(table.outer_margin_bottom),
+            ),
+            Control::Picture(picture) if picture.caption.is_none() => (
+                &picture.common,
+                i64::from(picture.common.margin.top),
+                i64::from(picture.common.margin.bottom),
+            ),
+            Control::Shape(shape)
+                if crate::renderer::composer::shape_caption_for_layout(shape).is_none() =>
+            {
+                let common = shape.common();
+                (
+                    common,
+                    i64::from(common.margin.top),
+                    i64::from(common.margin.bottom),
+                )
+            }
+            _ => continue,
+        };
+        if common.treat_as_char
+            || common.text_wrap != TextWrap::TopAndBottom
+            || common.vert_rel_to != VertRelTo::Para
+            || common.vert_align != VertAlign::Top
+            || crate::renderer::layout::control_line_seg_index(para, index) != Some(0)
+        {
+            continue;
+        }
+        let offset = if common.flow_with_text {
+            crate::renderer::float_placement::topbottom_flow_vertical_offset_hu(common)
+        } else {
+            signed_hwpunit(common.vertical_offset)
+        };
+        if index == control_index {
+            // 띠를 이루는 개체 자신은 문단 원점에서 잰다 — 앵커 줄은 그 띠가 민 결과다.
+            return None;
+        }
+        let frame = i64::from(offset) + top + bottom + i64::from(common.height);
+        band = Some(band.map_or(frame, |b| b.max(frame)));
+    }
+    let band = band.filter(|b| *b > 0)?;
+    let origin = i64::from(first.vertical_pos) - band;
+    if origin < 0 {
+        return None;
+    }
+    let line = crate::renderer::layout::control_line_seg_index(para, control_index)
+        .and_then(|index| para.line_segs.get(index))
+        .unwrap_or(first);
+    i32::try_from(i64::from(line.vertical_pos) - origin).ok()
 }

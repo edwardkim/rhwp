@@ -163,6 +163,7 @@ impl LayoutEngine {
             stored_frame_row_plans: _,
             table_nested_text_flag_cache: _,
             nested_table_body_height_cache: _,
+            table_row_heights: _,
             table_row_index_cache: _,
             cursor_probe_block_cache: _,
             single_line_overflow_cache: _,

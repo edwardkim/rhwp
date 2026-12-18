@@ -4279,6 +4279,7 @@ impl LayoutEngine {
         host_char_border_fill_id: TableCharBorder,
     ) -> f64 {
         let _rows = self.table_rows_scope(table);
+        let _row_heights = self.table_row_heights_scope(table, styles);
         let _host = self.reflow_block_host_scope(
             depth == 0 && enclosing_cell_ctx.is_none(),
             col_area.x + host_margin_left,
@@ -5745,7 +5746,26 @@ impl LayoutEngine {
         styles: &ResolvedStyleSet,
         relaxed_pad: bool,
     ) -> Vec<f64> {
-        self.resolve_row_heights_trusting_declared(
+        // 측정 원장이 없는 질의는 표·스타일과 조판 문맥으로 정해진다. 분할 스캔과 조각
+        // 배치는 컷 후보마다 같은 중첩 표를 다시 묻으므로, 표를 빌린 범위 안에서는
+        // 한 번 푼 행 높이를 돌려준다.
+        let context = (measured_table.is_none()
+            && col_count == usize::from(table.col_count)
+            && row_count == usize::from(table.row_count))
+        .then(|| super::table_row_heights::RowHeightContext {
+            relaxed_pad,
+            profile: self.profile.get(),
+            body_height: self.current_body_area.get().3.to_bits(),
+            object_frame: self.cell_object_size_frame.get(),
+        });
+        let solved = context.and_then(|context| self.table_row_heights.get(table, styles, context));
+        if let Some(rows) = solved {
+            // 직접 계산과 같은 순서로 선언 신뢰와 저장 행 원점을 남긴다.
+            self.declared_trust_allowed.set(true);
+            self.seed_stored_frame_rows(table, &rows);
+            return rows.to_vec();
+        }
+        let rows = self.resolve_row_heights_trusting_declared(
             table,
             col_count,
             row_count,
@@ -5753,7 +5773,12 @@ impl LayoutEngine {
             styles,
             relaxed_pad,
             true,
-        )
+        );
+        if let Some(context) = context {
+            crate::diagnostics::perf_counters::record_table_row_height_solve();
+            self.table_row_heights.put(table, styles, context, &rows);
+        }
+        rows
     }
 
     /// [#3386] `allow_declared_trust=false` 면 선언 높이 신뢰(합 가드 완화)를 끈다.

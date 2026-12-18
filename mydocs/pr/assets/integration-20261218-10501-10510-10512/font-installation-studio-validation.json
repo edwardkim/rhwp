@@ -1,0 +1,98 @@
+{
+  "font": "가는각진제목체.ttf",
+  "sha256": "8a0aec9cc294505ac38cde9b22d2573d974a3ebbad17b148d77d3fcc98be3522",
+  "source": "https://blog.naver.com/kiki9814/221160698787",
+  "registered_hosts": 7,
+  "same_program_hash_all_hosts": true,
+  "windows_gdi_verified": true,
+  "protected_document_requests": 0,
+  "wasm_runtime_hash_probes": {
+    "final": {
+      "expected_sha256": "e415e340e05b6a463505f72f6005215791025240976da514923991e255bc9070",
+      "actual_runtime_sha256": "e415e340e05b6a463505f72f6005215791025240976da514923991e255bc9070",
+      "capture_scope": "independent runtime hash probe with identical Vite package alias"
+    },
+    "original": {
+      "expected_sha256": "330e27fb66aa7584cc9ba386b4f20e2a0e3b548221d48c0d816a86f640f82606",
+      "actual_runtime_sha256": "330e27fb66aa7584cc9ba386b4f20e2a0e3b548221d48c0d816a86f640f82606",
+      "capture_scope": "independent runtime hash probe with identical Vite package alias"
+    },
+    "pre": {
+      "expected_sha256": "94e2cae21701cab3b917d8e38b29ee0683c3175908431f57267eab7c3117ec47",
+      "actual_runtime_sha256": "94e2cae21701cab3b917d8e38b29ee0683c3175908431f57267eab7c3117ec47",
+      "capture_scope": "independent runtime hash probe with identical Vite package alias"
+    }
+  },
+  "results": [
+    {
+      "key": "teacher-toc",
+      "page": 1,
+      "effective_backend": "canvaskit",
+      "fallback_reason": null,
+      "last_render_completed": true,
+      "hidden_canvas2d_overlay": false,
+      "runtime_readiness": true,
+      "unexpected_unsupported_ops": [],
+      "same_warnings_original_and_pre": true,
+      "same_png_original": true,
+      "original_capture_sha256": "0f84dca96b45a976cf5d5695de49fd4ef3b05fcb7506180932951044790932f3",
+      "pre_capture_sha256": "fbe6f8c63e68c9ac761721ba5a3feaadfb914ab89db4ddef89916f11077eae08",
+      "capture": "mydocs/pr/assets/integration-20261218-10501-10510-10512/actual-studio/teacher-toc-canvaskit-1.png",
+      "capture_sha256": "0f84dca96b45a976cf5d5695de49fd4ef3b05fcb7506180932951044790932f3"
+    },
+    {
+      "key": "teacher-toc",
+      "page": 2,
+      "effective_backend": "canvaskit",
+      "fallback_reason": null,
+      "last_render_completed": true,
+      "hidden_canvas2d_overlay": false,
+      "runtime_readiness": false,
+      "unexpected_unsupported_ops": [
+        "textRun:glyphMapping"
+      ],
+      "same_warnings_original_and_pre": true,
+      "same_png_original": true,
+      "original_capture_sha256": "befb085fe59d09e8112016f0c20e82f187176aeb5cc5d52f7c34ab346e6d3a01",
+      "pre_capture_sha256": "54aaad37c7ca7d31892b45a90256a599f605ec5a72fd138e5290569da1b89395",
+      "capture": "mydocs/pr/assets/integration-20261218-10501-10510-10512/actual-studio/teacher-toc-canvaskit-2.png",
+      "capture_sha256": "befb085fe59d09e8112016f0c20e82f187176aeb5cc5d52f7c34ab346e6d3a01"
+    },
+    {
+      "key": "teacher-picture",
+      "page": 1,
+      "effective_backend": "canvaskit",
+      "fallback_reason": null,
+      "last_render_completed": true,
+      "hidden_canvas2d_overlay": false,
+      "runtime_readiness": false,
+      "unexpected_unsupported_ops": [
+        "image:decodeFailed"
+      ],
+      "same_warnings_original_and_pre": true,
+      "same_png_original": true,
+      "original_capture_sha256": "f538c570c0adb239db57614ef68aa04e0674238c2d81b7d6c9df15dac3ccdc81",
+      "pre_capture_sha256": "f1438b87a48b135d3cba15ced2d12ef10a8fdbee25058a22832267fed5da6905",
+      "capture": "mydocs/pr/assets/integration-20261218-10501-10510-10512/actual-studio/teacher-picture-canvaskit-1.png",
+      "capture_sha256": "f538c570c0adb239db57614ef68aa04e0674238c2d81b7d6c9df15dac3ccdc81"
+    },
+    {
+      "key": "teacher-picture",
+      "page": 2,
+      "effective_backend": "canvaskit",
+      "fallback_reason": null,
+      "last_render_completed": true,
+      "hidden_canvas2d_overlay": false,
+      "runtime_readiness": false,
+      "unexpected_unsupported_ops": [
+        "image:decodeFailed"
+      ],
+      "same_warnings_original_and_pre": true,
+      "same_png_original": true,
+      "original_capture_sha256": "b53a9bd7372f464b6286d9e51623a7a4a44ca9c49c5a90b24393903238126769",
+      "pre_capture_sha256": "4fdf3159e0bbf45cbe7b3ea4906a8c3f2c63efc66ea0be703a71567e052991f0",
+      "capture": "mydocs/pr/assets/integration-20261218-10501-10510-10512/actual-studio/teacher-picture-canvaskit-2.png",
+      "capture_sha256": "b53a9bd7372f464b6286d9e51623a7a4a44ca9c49c5a90b24393903238126769"
+    }
+  ]
+}

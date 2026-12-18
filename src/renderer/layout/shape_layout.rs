@@ -3527,7 +3527,7 @@ impl LayoutEngine {
                             &ole_container_path,
                         );
                     }
-                } else if ole.raw_tag_data.len() == 26
+                } else if ole.raw_tag_data.len() >= 26
                     && ole.drawing.border_line.attr & 0x3F != 0
                     && parent
                         .children

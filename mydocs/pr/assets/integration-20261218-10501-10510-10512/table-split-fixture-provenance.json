@@ -1,0 +1,53 @@
+{
+  "issue": 10462,
+  "attachment_url": "https://github.com/user-attachments/files/36487446/cellsplit_repro.zip",
+  "archive_sha256": "c9749b6bb31ef9240af98586ebf61fda194dbaf460074027af07c949781a7c04",
+  "values_sha256": "35b8ab7d18ca4c37d8d5a27cda1dc8f420be16f1845873fc9887c55c39b95f92",
+  "files": [
+    {
+      "fixture": "tests/fixtures/issue_10462/approval_form.hwpx",
+      "attachment_entry": "fake0.hwpx",
+      "sha256": "351d4a3104c9baab17db9664117f984cd04e7e9b16b27d44a5729450997ef622"
+    },
+    {
+      "fixture": "tests/fixtures/issue_10462/grid_3x3.hwpx",
+      "attachment_entry": "s32in/g.hwpx",
+      "sha256": "ef2099da71e9ff77eb6f713c25f3ddd6cb1eaa2570f73f64a5242ea9560af01d"
+    },
+    {
+      "fixture": "tests/fixtures/issue_10462/merged_2x3.hwpx",
+      "attachment_entry": "s32in/n.hwpx",
+      "sha256": "26681f753b70e816c6fb0c60d91fd632bd9e8932ea564a2a4f54becc62098919"
+    },
+    {
+      "fixture": "tests/fixtures/issue_10462/nested_merged_2x3.hwpx",
+      "attachment_entry": "s32in/m.hwpx",
+      "sha256": "ca7d0f021b2c558027bc6a9f3585d422b071ab83ee60b5a7c95d4c049022540c"
+    },
+    {
+      "fixture": "tests/fixtures/issue_10462/offset_0.hwpx",
+      "attachment_entry": "s32in/d0.hwpx",
+      "sha256": "afffc30358e406d760d6aa570e325d1cb521799bde3281701236b182edd2a26f"
+    },
+    {
+      "fixture": "tests/fixtures/issue_10462/offset_1.hwpx",
+      "attachment_entry": "s32in/d1.hwpx",
+      "sha256": "392676def7ca078be25c796a038b527adca9898b85461b717505752ec39f8d65"
+    },
+    {
+      "fixture": "tests/fixtures/issue_10462/offset_2.hwpx",
+      "attachment_entry": "s32in/d2.hwpx",
+      "sha256": "1495f8ca80d111b30e385e31cd4c67f934add613c95ff4a6a8352de2930c3f94"
+    },
+    {
+      "fixture": "tests/fixtures/issue_10462/offset_3.hwpx",
+      "attachment_entry": "s32in/d3.hwpx",
+      "sha256": "dc3c0d4c8c6747eb4c61feae18d47c733842f934d507027cd5c787f035cc83be"
+    },
+    {
+      "fixture": "tests/fixtures/issue_10462/offset_5.hwpx",
+      "attachment_entry": "s32in/d5.hwpx",
+      "sha256": "d0dad1747d0c1a3a79cb4b9048d39cf11771076bb0e40954919036582bf31cd2"
+    }
+  ]
+}

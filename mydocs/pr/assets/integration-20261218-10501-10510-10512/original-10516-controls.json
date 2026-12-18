@@ -1,0 +1,910 @@
+[
+  {
+    "key": "teacher-eval-survey-p12-13",
+    "backend": "native",
+    "source_head": "8968947c8109a1d3096c2fb9f965a1ca926421c4",
+    "candidate_source": "d9eef0ba22be804f66ee91a46a2bd2f99faa906c",
+    "source_binary_sha256": "cf6d24ffb647198e48d7e3f21ae7c75be94a77a5412427122127a572001c1685",
+    "candidate_binary_sha256": "ae4db00961699de64485b2e9759f8d42d3d2e2bea99cf7f737153307329be4b7",
+    "pdf_sha256": "9a2b58f7c78ecda309e80605b99c81051d32315686f3571830f890fdbe2f17f3",
+    "input_sha256": "383ffefd9e3dcead24f16225552852af06e5ce81b37201f01e6b63d353d16d91",
+    "dpi": 96,
+    "source_tsv_sha256": "7f348f48ab87bd4961f97d5a29e161ef29bff4defc1cc9d6d01de81084900179",
+    "candidate_tsv_sha256": "7f348f48ab87bd4961f97d5a29e161ef29bff4defc1cc9d6d01de81084900179",
+    "page_count": 4,
+    "min_original": 98.57,
+    "min_candidate": 98.57,
+    "png_equal": 4,
+    "page_declines": [],
+    "pages": [
+      {
+        "page": 1,
+        "original": "98.72",
+        "candidate": "98.72",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 2,
+        "original": "100.00",
+        "candidate": "100.00",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 3,
+        "original": "98.82",
+        "candidate": "98.82",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 4,
+        "original": "98.57",
+        "candidate": "98.57",
+        "difference": 0.0,
+        "png_equal": true
+      }
+    ],
+    "original_tsv": "mydocs/pr/assets/integration-20261218-10501-10510-10512/original-head-controls/10516/native/teacher-eval-survey-p12-13.tsv",
+    "candidate_tsv": "mydocs/pr/assets/integration-20261218-10501-10510-10512/claims/teacher-eval-survey-p12-13/native/silhouette.tsv"
+  },
+  {
+    "key": "teacher-eval-survey-table-p19",
+    "backend": "native",
+    "source_head": "8968947c8109a1d3096c2fb9f965a1ca926421c4",
+    "candidate_source": "d9eef0ba22be804f66ee91a46a2bd2f99faa906c",
+    "source_binary_sha256": "cf6d24ffb647198e48d7e3f21ae7c75be94a77a5412427122127a572001c1685",
+    "candidate_binary_sha256": "ae4db00961699de64485b2e9759f8d42d3d2e2bea99cf7f737153307329be4b7",
+    "pdf_sha256": "d902f5da104d93ece1c12b547065a33a47a0e35cb8d4b3638a6c1041b09537cf",
+    "input_sha256": "da89968c87e0841e14fa87f23e2691d0da53384244f3e35f1d1fd065dffb150d",
+    "dpi": 96,
+    "source_tsv_sha256": "b43797af30aff43dd5d42de51f6cab7f713c0b8c8222353b5a356ceff14ec84d",
+    "candidate_tsv_sha256": "b43797af30aff43dd5d42de51f6cab7f713c0b8c8222353b5a356ceff14ec84d",
+    "page_count": 3,
+    "min_original": 98.57,
+    "min_candidate": 98.57,
+    "png_equal": 3,
+    "page_declines": [],
+    "pages": [
+      {
+        "page": 1,
+        "original": "99.95",
+        "candidate": "99.95",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 2,
+        "original": "98.83",
+        "candidate": "98.83",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 3,
+        "original": "98.57",
+        "candidate": "98.57",
+        "difference": 0.0,
+        "png_equal": true
+      }
+    ],
+    "original_tsv": "mydocs/pr/assets/integration-20261218-10501-10510-10512/original-head-controls/10516/native/teacher-eval-survey-table-p19.tsv",
+    "candidate_tsv": "mydocs/pr/assets/integration-20261218-10501-10510-10512/claims/teacher-eval-survey-table-p19/native/silhouette.tsv"
+  },
+  {
+    "key": "teacher-eval-survey-toc-p2",
+    "backend": "native",
+    "source_head": "8968947c8109a1d3096c2fb9f965a1ca926421c4",
+    "candidate_source": "d9eef0ba22be804f66ee91a46a2bd2f99faa906c",
+    "source_binary_sha256": "cf6d24ffb647198e48d7e3f21ae7c75be94a77a5412427122127a572001c1685",
+    "candidate_binary_sha256": "ae4db00961699de64485b2e9759f8d42d3d2e2bea99cf7f737153307329be4b7",
+    "pdf_sha256": "488bc60a804235ccfe6ca07f115af60196eaaf445d4fab1dc2dc7a42dfe36fd5",
+    "input_sha256": "3933f082e6bd2f29e9532d09dc153401e02f14b62f3ca221ab77e91fefb3e0ca",
+    "dpi": 96,
+    "source_tsv_sha256": "9cdce2745b4c38ab8b60a14f5a3289151235380eb755054ae87756cd6e6a8c13",
+    "candidate_tsv_sha256": "9cdce2745b4c38ab8b60a14f5a3289151235380eb755054ae87756cd6e6a8c13",
+    "page_count": 3,
+    "min_original": 93.68,
+    "min_candidate": 93.68,
+    "png_equal": 3,
+    "page_declines": [],
+    "pages": [
+      {
+        "page": 1,
+        "original": "93.68",
+        "candidate": "93.68",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 2,
+        "original": "98.88",
+        "candidate": "98.88",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 3,
+        "original": "98.64",
+        "candidate": "98.64",
+        "difference": 0.0,
+        "png_equal": true
+      }
+    ],
+    "original_tsv": "mydocs/pr/assets/integration-20261218-10501-10510-10512/original-head-controls/10516/native/teacher-eval-survey-toc-p2.tsv",
+    "candidate_tsv": "mydocs/pr/assets/integration-20261218-10501-10510-10512/claims/teacher-eval-survey-toc-p2/native/silhouette.tsv"
+  },
+  {
+    "key": "teacher-eval-survey-full40",
+    "backend": "native",
+    "source_head": "8968947c8109a1d3096c2fb9f965a1ca926421c4",
+    "candidate_source": "c5747177cc4cead3b305d25d86a717aa27966d77",
+    "source_binary_sha256": "cf6d24ffb647198e48d7e3f21ae7c75be94a77a5412427122127a572001c1685",
+    "candidate_binary_sha256": "b657262a20b0d9d3be23051a5793e3172fa4e4e193f3b4d35064528c917fcb27",
+    "pdf_sha256": "9ce9460ac84912a7067da33bd8c50ce57dadfd2c96ce4b51a9f027f445ac5009",
+    "input_sha256": "c88b64c4f8966c0aab4e6fa5993d1cc75e6edb418603dba60a5921a24ab85573",
+    "dpi": 96,
+    "source_tsv_sha256": "6bf3244a71fda3a2f186ff9e11b8150ae8e2261e8f8cd522b8829a8348b0c298",
+    "candidate_tsv_sha256": "6bf3244a71fda3a2f186ff9e11b8150ae8e2261e8f8cd522b8829a8348b0c298",
+    "page_count": 40,
+    "min_original": 93.7,
+    "min_candidate": 93.7,
+    "png_equal": 40,
+    "page_declines": [],
+    "pages": [
+      {
+        "page": 1,
+        "original": "100.00",
+        "candidate": "100.00",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 2,
+        "original": "93.70",
+        "candidate": "93.70",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 3,
+        "original": "100.00",
+        "candidate": "100.00",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 4,
+        "original": "100.00",
+        "candidate": "100.00",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 5,
+        "original": "100.00",
+        "candidate": "100.00",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 6,
+        "original": "100.00",
+        "candidate": "100.00",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 7,
+        "original": "100.00",
+        "candidate": "100.00",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 8,
+        "original": "100.00",
+        "candidate": "100.00",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 9,
+        "original": "100.00",
+        "candidate": "100.00",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 10,
+        "original": "99.01",
+        "candidate": "99.01",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 11,
+        "original": "98.87",
+        "candidate": "98.87",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 12,
+        "original": "98.80",
+        "candidate": "98.80",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 13,
+        "original": "100.00",
+        "candidate": "100.00",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 14,
+        "original": "98.88",
+        "candidate": "98.88",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 15,
+        "original": "100.00",
+        "candidate": "100.00",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 16,
+        "original": "100.00",
+        "candidate": "100.00",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 17,
+        "original": "99.98",
+        "candidate": "99.98",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 18,
+        "original": "100.00",
+        "candidate": "100.00",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 19,
+        "original": "99.97",
+        "candidate": "99.97",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 20,
+        "original": "99.95",
+        "candidate": "99.95",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 21,
+        "original": "99.94",
+        "candidate": "99.94",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 22,
+        "original": "99.94",
+        "candidate": "99.94",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 23,
+        "original": "99.94",
+        "candidate": "99.94",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 24,
+        "original": "99.96",
+        "candidate": "99.96",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 25,
+        "original": "99.96",
+        "candidate": "99.96",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 26,
+        "original": "99.93",
+        "candidate": "99.93",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 27,
+        "original": "100.00",
+        "candidate": "100.00",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 28,
+        "original": "100.00",
+        "candidate": "100.00",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 29,
+        "original": "99.95",
+        "candidate": "99.95",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 30,
+        "original": "99.93",
+        "candidate": "99.93",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 31,
+        "original": "99.91",
+        "candidate": "99.91",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 32,
+        "original": "99.92",
+        "candidate": "99.92",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 33,
+        "original": "99.89",
+        "candidate": "99.89",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 34,
+        "original": "99.90",
+        "candidate": "99.90",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 35,
+        "original": "99.89",
+        "candidate": "99.89",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 36,
+        "original": "100.00",
+        "candidate": "100.00",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 37,
+        "original": "98.98",
+        "candidate": "98.98",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 38,
+        "original": "96.59",
+        "candidate": "96.59",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 39,
+        "original": "98.77",
+        "candidate": "98.77",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 40,
+        "original": "100.00",
+        "candidate": "100.00",
+        "difference": 0.0,
+        "png_equal": true
+      }
+    ],
+    "original_tsv": "mydocs/pr/assets/integration-20261218-10501-10510-10512/original-head-controls/10516/native/teacher-eval-survey-full40.tsv",
+    "candidate_tsv": "mydocs/pr/assets/integration-20261218-10501-10510-10512/claims/teacher-eval-survey-full40/native/silhouette.tsv"
+  },
+  {
+    "key": "teacher-eval-survey-p12-13",
+    "backend": "wasm",
+    "source_head": "8968947c8109a1d3096c2fb9f965a1ca926421c4",
+    "candidate_source": "d9eef0ba22be804f66ee91a46a2bd2f99faa906c",
+    "source_binary_sha256": "cf6d24ffb647198e48d7e3f21ae7c75be94a77a5412427122127a572001c1685",
+    "candidate_binary_sha256": "ae4db00961699de64485b2e9759f8d42d3d2e2bea99cf7f737153307329be4b7",
+    "pdf_sha256": "9a2b58f7c78ecda309e80605b99c81051d32315686f3571830f890fdbe2f17f3",
+    "input_sha256": "383ffefd9e3dcead24f16225552852af06e5ce81b37201f01e6b63d353d16d91",
+    "dpi": 96,
+    "source_tsv_sha256": "7c16c4400c40860dc2562a8a25bd79877cf65174f8601bdc9ca7376061768d6c",
+    "candidate_tsv_sha256": "7c16c4400c40860dc2562a8a25bd79877cf65174f8601bdc9ca7376061768d6c",
+    "page_count": 4,
+    "min_original": 98.56,
+    "min_candidate": 98.56,
+    "png_equal": 4,
+    "page_declines": [],
+    "pages": [
+      {
+        "page": 1,
+        "original": "98.71",
+        "candidate": "98.71",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 2,
+        "original": "99.99",
+        "candidate": "99.99",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 3,
+        "original": "98.81",
+        "candidate": "98.81",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 4,
+        "original": "98.56",
+        "candidate": "98.56",
+        "difference": 0.0,
+        "png_equal": true
+      }
+    ],
+    "source_wasm_files": {
+      "rhwp.js": "ac1d85a0471c20b3929d06c49e199b40c0819c4ffaf389a08b1fd73b31b9abee",
+      "rhwp_bg.wasm": "330e27fb66aa7584cc9ba386b4f20e2a0e3b548221d48c0d816a86f640f82606"
+    },
+    "candidate_wasm_files": {
+      "rhwp.js": "ac1d85a0471c20b3929d06c49e199b40c0819c4ffaf389a08b1fd73b31b9abee",
+      "rhwp_bg.wasm": "b9713739a04f992c4c4639e9199f7fdee588b1c47deac47980fcb1ccf3fb086a"
+    },
+    "original_tsv": "mydocs/pr/assets/integration-20261218-10501-10510-10512/original-head-controls/10516/wasm/teacher-eval-survey-p12-13.tsv",
+    "candidate_tsv": "mydocs/pr/assets/integration-20261218-10501-10510-10512/claims/teacher-eval-survey-p12-13/wasm/silhouette.tsv"
+  },
+  {
+    "key": "teacher-eval-survey-table-p19",
+    "backend": "wasm",
+    "source_head": "8968947c8109a1d3096c2fb9f965a1ca926421c4",
+    "candidate_source": "d9eef0ba22be804f66ee91a46a2bd2f99faa906c",
+    "source_binary_sha256": "cf6d24ffb647198e48d7e3f21ae7c75be94a77a5412427122127a572001c1685",
+    "candidate_binary_sha256": "ae4db00961699de64485b2e9759f8d42d3d2e2bea99cf7f737153307329be4b7",
+    "pdf_sha256": "d902f5da104d93ece1c12b547065a33a47a0e35cb8d4b3638a6c1041b09537cf",
+    "input_sha256": "da89968c87e0841e14fa87f23e2691d0da53384244f3e35f1d1fd065dffb150d",
+    "dpi": 96,
+    "source_tsv_sha256": "6b6c986c99f0b5163e21cf4988202ce1e72bdbf999a3478abe4867b54486aa92",
+    "candidate_tsv_sha256": "6b6c986c99f0b5163e21cf4988202ce1e72bdbf999a3478abe4867b54486aa92",
+    "page_count": 3,
+    "min_original": 98.58,
+    "min_candidate": 98.58,
+    "png_equal": 3,
+    "page_declines": [],
+    "pages": [
+      {
+        "page": 1,
+        "original": "98.60",
+        "candidate": "98.60",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 2,
+        "original": "98.83",
+        "candidate": "98.83",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 3,
+        "original": "98.58",
+        "candidate": "98.58",
+        "difference": 0.0,
+        "png_equal": true
+      }
+    ],
+    "source_wasm_files": {
+      "rhwp.js": "ac1d85a0471c20b3929d06c49e199b40c0819c4ffaf389a08b1fd73b31b9abee",
+      "rhwp_bg.wasm": "330e27fb66aa7584cc9ba386b4f20e2a0e3b548221d48c0d816a86f640f82606"
+    },
+    "candidate_wasm_files": {
+      "rhwp.js": "ac1d85a0471c20b3929d06c49e199b40c0819c4ffaf389a08b1fd73b31b9abee",
+      "rhwp_bg.wasm": "b9713739a04f992c4c4639e9199f7fdee588b1c47deac47980fcb1ccf3fb086a"
+    },
+    "original_tsv": "mydocs/pr/assets/integration-20261218-10501-10510-10512/original-head-controls/10516/wasm/teacher-eval-survey-table-p19.tsv",
+    "candidate_tsv": "mydocs/pr/assets/integration-20261218-10501-10510-10512/claims/teacher-eval-survey-table-p19/wasm/silhouette.tsv"
+  },
+  {
+    "key": "teacher-eval-survey-toc-p2",
+    "backend": "wasm",
+    "source_head": "8968947c8109a1d3096c2fb9f965a1ca926421c4",
+    "candidate_source": "d9eef0ba22be804f66ee91a46a2bd2f99faa906c",
+    "source_binary_sha256": "cf6d24ffb647198e48d7e3f21ae7c75be94a77a5412427122127a572001c1685",
+    "candidate_binary_sha256": "ae4db00961699de64485b2e9759f8d42d3d2e2bea99cf7f737153307329be4b7",
+    "pdf_sha256": "488bc60a804235ccfe6ca07f115af60196eaaf445d4fab1dc2dc7a42dfe36fd5",
+    "input_sha256": "3933f082e6bd2f29e9532d09dc153401e02f14b62f3ca221ab77e91fefb3e0ca",
+    "dpi": 96,
+    "source_tsv_sha256": "975fdeccbeb333d7985f6fcf208064674723182e3ae11bd0ea255419899b1bde",
+    "candidate_tsv_sha256": "975fdeccbeb333d7985f6fcf208064674723182e3ae11bd0ea255419899b1bde",
+    "page_count": 3,
+    "min_original": 93.68,
+    "min_candidate": 93.68,
+    "png_equal": 3,
+    "page_declines": [],
+    "pages": [
+      {
+        "page": 1,
+        "original": "93.68",
+        "candidate": "93.68",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 2,
+        "original": "98.89",
+        "candidate": "98.89",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 3,
+        "original": "98.65",
+        "candidate": "98.65",
+        "difference": 0.0,
+        "png_equal": true
+      }
+    ],
+    "source_wasm_files": {
+      "rhwp.js": "ac1d85a0471c20b3929d06c49e199b40c0819c4ffaf389a08b1fd73b31b9abee",
+      "rhwp_bg.wasm": "330e27fb66aa7584cc9ba386b4f20e2a0e3b548221d48c0d816a86f640f82606"
+    },
+    "candidate_wasm_files": {
+      "rhwp.js": "ac1d85a0471c20b3929d06c49e199b40c0819c4ffaf389a08b1fd73b31b9abee",
+      "rhwp_bg.wasm": "b9713739a04f992c4c4639e9199f7fdee588b1c47deac47980fcb1ccf3fb086a"
+    },
+    "original_tsv": "mydocs/pr/assets/integration-20261218-10501-10510-10512/original-head-controls/10516/wasm/teacher-eval-survey-toc-p2.tsv",
+    "candidate_tsv": "mydocs/pr/assets/integration-20261218-10501-10510-10512/claims/teacher-eval-survey-toc-p2/wasm/silhouette.tsv"
+  },
+  {
+    "key": "teacher-eval-survey-full40",
+    "backend": "wasm",
+    "source_head": "8968947c8109a1d3096c2fb9f965a1ca926421c4",
+    "candidate_source": "c5747177cc4cead3b305d25d86a717aa27966d77",
+    "source_binary_sha256": "cf6d24ffb647198e48d7e3f21ae7c75be94a77a5412427122127a572001c1685",
+    "candidate_binary_sha256": "b657262a20b0d9d3be23051a5793e3172fa4e4e193f3b4d35064528c917fcb27",
+    "pdf_sha256": "9ce9460ac84912a7067da33bd8c50ce57dadfd2c96ce4b51a9f027f445ac5009",
+    "input_sha256": "c88b64c4f8966c0aab4e6fa5993d1cc75e6edb418603dba60a5921a24ab85573",
+    "dpi": 96,
+    "source_tsv_sha256": "4e1fe2d39d5d32c4e90c371bd0600ea528b6ebda1a0dfde8b5204b2ad770f5bb",
+    "candidate_tsv_sha256": "4e1fe2d39d5d32c4e90c371bd0600ea528b6ebda1a0dfde8b5204b2ad770f5bb",
+    "page_count": 40,
+    "min_original": 93.72,
+    "min_candidate": 93.72,
+    "png_equal": 40,
+    "page_declines": [],
+    "pages": [
+      {
+        "page": 1,
+        "original": "99.75",
+        "candidate": "99.75",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 2,
+        "original": "93.72",
+        "candidate": "93.72",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 3,
+        "original": "100.00",
+        "candidate": "100.00",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 4,
+        "original": "100.00",
+        "candidate": "100.00",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 5,
+        "original": "100.00",
+        "candidate": "100.00",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 6,
+        "original": "100.00",
+        "candidate": "100.00",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 7,
+        "original": "100.00",
+        "candidate": "100.00",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 8,
+        "original": "100.00",
+        "candidate": "100.00",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 9,
+        "original": "100.00",
+        "candidate": "100.00",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 10,
+        "original": "99.02",
+        "candidate": "99.02",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 11,
+        "original": "98.88",
+        "candidate": "98.88",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 12,
+        "original": "98.83",
+        "candidate": "98.83",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 13,
+        "original": "100.00",
+        "candidate": "100.00",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 14,
+        "original": "98.90",
+        "candidate": "98.90",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 15,
+        "original": "100.00",
+        "candidate": "100.00",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 16,
+        "original": "100.00",
+        "candidate": "100.00",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 17,
+        "original": "99.72",
+        "candidate": "99.72",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 18,
+        "original": "100.00",
+        "candidate": "100.00",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 19,
+        "original": "99.11",
+        "candidate": "99.11",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 20,
+        "original": "98.84",
+        "candidate": "98.84",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 21,
+        "original": "98.80",
+        "candidate": "98.80",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 22,
+        "original": "98.82",
+        "candidate": "98.82",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 23,
+        "original": "98.95",
+        "candidate": "98.95",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 24,
+        "original": "98.87",
+        "candidate": "98.87",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 25,
+        "original": "98.99",
+        "candidate": "98.99",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 26,
+        "original": "99.13",
+        "candidate": "99.13",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 27,
+        "original": "99.72",
+        "candidate": "99.72",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 28,
+        "original": "100.00",
+        "candidate": "100.00",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 29,
+        "original": "99.13",
+        "candidate": "99.13",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 30,
+        "original": "98.83",
+        "candidate": "98.83",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 31,
+        "original": "98.81",
+        "candidate": "98.81",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 32,
+        "original": "98.83",
+        "candidate": "98.83",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 33,
+        "original": "98.92",
+        "candidate": "98.92",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 34,
+        "original": "98.78",
+        "candidate": "98.78",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 35,
+        "original": "98.87",
+        "candidate": "98.87",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 36,
+        "original": "100.00",
+        "candidate": "100.00",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 37,
+        "original": "98.99",
+        "candidate": "98.99",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 38,
+        "original": "96.59",
+        "candidate": "96.59",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 39,
+        "original": "98.78",
+        "candidate": "98.78",
+        "difference": 0.0,
+        "png_equal": true
+      },
+      {
+        "page": 40,
+        "original": "100.00",
+        "candidate": "100.00",
+        "difference": 0.0,
+        "png_equal": true
+      }
+    ],
+    "source_wasm_files": {
+      "rhwp.js": "ac1d85a0471c20b3929d06c49e199b40c0819c4ffaf389a08b1fd73b31b9abee",
+      "rhwp_bg.wasm": "330e27fb66aa7584cc9ba386b4f20e2a0e3b548221d48c0d816a86f640f82606"
+    },
+    "candidate_wasm_files": {
+      "rhwp.js": "ac1d85a0471c20b3929d06c49e199b40c0819c4ffaf389a08b1fd73b31b9abee",
+      "rhwp_bg.wasm": "e415e340e05b6a463505f72f6005215791025240976da514923991e255bc9070"
+    },
+    "original_tsv": "mydocs/pr/assets/integration-20261218-10501-10510-10512/original-head-controls/10516/wasm/teacher-eval-survey-full40.tsv",
+    "candidate_tsv": "mydocs/pr/assets/integration-20261218-10501-10510-10512/claims/teacher-eval-survey-full40/wasm/silhouette.tsv"
+  }
+]

@@ -1,0 +1,383 @@
+{
+  "font": "가는각진제목체.ttf",
+  "font_sha256": "8a0aec9cc294505ac38cde9b22d2573d974a3ebbad17b148d77d3fcc98be3522",
+  "engine": "2020",
+  "creator": "Hwp 2020 11.0.0.9172",
+  "producer": "Hancom PDF 1.3.0.550",
+  "dpi": 96,
+  "cases": [
+    {
+      "key": "taxi",
+      "pages": 3,
+      "old_pdf_sha256": "82aee835cc8b04a51d1587e8d8a54f69f88a64ff207565f476628439f1429d52",
+      "new_pdf_sha256": "3e275a2ed137ba05f10f232e1157afeaaea5b8f9f2663249a91c4d653d360971",
+      "changed_pdf_pages": [
+        2,
+        3
+      ],
+      "sheadg_in_new": true,
+      "sheadg_in_old": false,
+      "backends": [
+        {
+          "backend": "native",
+          "min": 100.0,
+          "exact100": 3,
+          "below98": [],
+          "source_sha": "d9eef0ba22be804f66ee91a46a2bd2f99faa906c",
+          "tsv_sha256": "371cf5ea8358d027c470b21e0b8714a382cc0234194d53e1de889f530e9f09af"
+        },
+        {
+          "backend": "wasm",
+          "min": 100.0,
+          "exact100": 3,
+          "below98": [],
+          "source_sha": "d9eef0ba22be804f66ee91a46a2bd2f99faa906c",
+          "tsv_sha256": "371cf5ea8358d027c470b21e0b8714a382cc0234194d53e1de889f530e9f09af"
+        }
+      ],
+      "official_pdf": "pdf/issue10486/cheongju-taxi-p29-30-hancom2020.pdf",
+      "official_pdf_sha256": "3e275a2ed137ba05f10f232e1157afeaaea5b8f9f2663249a91c4d653d360971",
+      "decision": "newly embedded original SHeadG"
+    },
+    {
+      "key": "taxi-full",
+      "pages": 173,
+      "old_pdf_sha256": "3be884174024a71abd31f1a346142ed0ff0dcd2d2af247bb00c3f9978942b771",
+      "new_pdf_sha256": "ba8b22876eebc11b3f0c1b6462de007f64f5efb94c6096931546b8a54224dc87",
+      "changed_pdf_pages": [
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58,
+        59,
+        60,
+        75,
+        83,
+        88,
+        89,
+        90,
+        91,
+        97,
+        98,
+        99,
+        101,
+        102,
+        103,
+        104,
+        105,
+        106,
+        110,
+        111,
+        113,
+        115,
+        119,
+        126,
+        129,
+        132,
+        134,
+        135,
+        140,
+        144,
+        147,
+        148,
+        167,
+        168,
+        171,
+        172
+      ],
+      "sheadg_in_new": true,
+      "sheadg_in_old": false,
+      "backends": [
+        {
+          "backend": "native",
+          "exit": 0,
+          "min": 90.96,
+          "exact100": 147,
+          "below98": [
+            [
+              73,
+              "90.96"
+            ],
+            [
+              74,
+              "92.02"
+            ]
+          ],
+          "scope": "font isolation of one competing ENGMJI.otf, reference ENGMJ.otf and synthetic slant as documented",
+          "source_sha": "c5747177cc4cead3b305d25d86a717aa27966d77",
+          "tsv_sha256": "693ed75fbea987ff3b4e987630c9844aceecee5b9323a79518f9a92d0d7ac76d"
+        },
+        {
+          "backend": "wasm",
+          "exit": 0,
+          "min": 91.15,
+          "exact100": 147,
+          "below98": [
+            [
+              73,
+              "91.15"
+            ],
+            [
+              74,
+              "92.06"
+            ]
+          ],
+          "source_sha": "c5747177cc4cead3b305d25d86a717aa27966d77",
+          "tsv_sha256": "23a8ce0b0bf0a3044cd5d22199f34a7069242db81d09523445aacff8dc63320c"
+        }
+      ],
+      "native_exploratory_with_competing_italic": {
+        "backend": "native",
+        "exit": 1,
+        "min": 47.96,
+        "exact100": 141,
+        "below98": [
+          [
+            3,
+            47.96
+          ],
+          [
+            10,
+            65.31
+          ],
+          [
+            27,
+            52.25
+          ],
+          [
+            62,
+            63.47
+          ],
+          [
+            73,
+            90.96
+          ],
+          [
+            74,
+            92.02
+          ],
+          [
+            93,
+            63.13
+          ],
+          [
+            108,
+            65.28
+          ]
+        ]
+      },
+      "native_source_sha": "c5747177cc4cead3b305d25d86a717aa27966d77",
+      "official_pdf": "pdf/issue10486/cheongju-taxi-report-173p-2020.pdf",
+      "official_pdf_sha256": "ba8b22876eebc11b3f0c1b6462de007f64f5efb94c6096931546b8a54224dc87",
+      "decision": "newly embedded original SHeadG"
+    },
+    {
+      "key": "teacher-eval-survey-toc-p2",
+      "pages": 3,
+      "old_pdf_sha256": "9d0b7ee797de0626fbcaf76c574c4390f2f87ea1b0649c20801c730f83ba07b1",
+      "new_pdf_sha256": "488bc60a804235ccfe6ca07f115af60196eaaf445d4fab1dc2dc7a42dfe36fd5",
+      "changed_pdf_pages": [],
+      "sheadg_in_new": false,
+      "sheadg_in_old": false,
+      "backends": [
+        {
+          "backend": "native",
+          "exit": 0,
+          "min": 93.68,
+          "exact100": 0,
+          "below98": [
+            [
+              1,
+              "93.68"
+            ]
+          ],
+          "source_sha": "d9eef0ba22be804f66ee91a46a2bd2f99faa906c",
+          "tsv_sha256": "9cdce2745b4c38ab8b60a14f5a3289151235380eb755054ae87756cd6e6a8c13"
+        },
+        {
+          "backend": "wasm",
+          "exit": 0,
+          "min": 93.68,
+          "exact100": 0,
+          "below98": [
+            [
+              1,
+              "93.68"
+            ]
+          ],
+          "source_sha": "d9eef0ba22be804f66ee91a46a2bd2f99faa906c",
+          "tsv_sha256": "975fdeccbeb333d7985f6fcf208064674723182e3ae11bd0ea255419899b1bde"
+        }
+      ],
+      "official_pdf": "pdf/issue10506/teacher-eval-survey-toc-p2-hancom2020.pdf",
+      "official_pdf_sha256": "9d0b7ee797de0626fbcaf76c574c4390f2f87ea1b0649c20801c730f83ba07b1",
+      "decision": "identical rendered reference retained"
+    },
+    {
+      "key": "teacher-eval-survey-full40",
+      "pages": 40,
+      "old_pdf_sha256": "cc70879b1c385726c63a47d98b884ca280f5aa1da25362d12be4306176d2e7cd",
+      "new_pdf_sha256": "9ce9460ac84912a7067da33bd8c50ce57dadfd2c96ce4b51a9f027f445ac5009",
+      "changed_pdf_pages": [
+        4,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        18,
+        27,
+        28
+      ],
+      "sheadg_in_new": true,
+      "sheadg_in_old": false,
+      "backends": [
+        {
+          "backend": "native",
+          "exit": 0,
+          "min": 93.7,
+          "exact100": 16,
+          "below98": [
+            [
+              2,
+              "93.70"
+            ],
+            [
+              38,
+              "96.59"
+            ]
+          ],
+          "source_sha": "c5747177cc4cead3b305d25d86a717aa27966d77",
+          "tsv_sha256": "6bf3244a71fda3a2f186ff9e11b8150ae8e2261e8f8cd522b8829a8348b0c298"
+        },
+        {
+          "backend": "wasm",
+          "exit": 0,
+          "min": 93.72,
+          "exact100": 14,
+          "below98": [
+            [
+              2,
+              "93.72"
+            ],
+            [
+              38,
+              "96.59"
+            ]
+          ],
+          "source_sha": "c5747177cc4cead3b305d25d86a717aa27966d77",
+          "tsv_sha256": "4e1fe2d39d5d32c4e90c371bd0600ea528b6ebda1a0dfde8b5204b2ad770f5bb"
+        }
+      ],
+      "official_pdf": "pdf/issue10506/teacher-eval-survey-full40-hancom2020.pdf",
+      "official_pdf_sha256": "9ce9460ac84912a7067da33bd8c50ce57dadfd2c96ce4b51a9f027f445ac5009",
+      "decision": "newly embedded original SHeadG"
+    },
+    {
+      "key": "teacher-eval-survey-p12-13",
+      "pages": 4,
+      "old_pdf_sha256": "8897f1d451c051f9869de040043b4f6aba6ff92c63be30d5cfc4b6c0f4488d45",
+      "new_pdf_sha256": "9a2b58f7c78ecda309e80605b99c81051d32315686f3571830f890fdbe2f17f3",
+      "changed_pdf_pages": [
+        1,
+        2
+      ],
+      "sheadg_in_new": true,
+      "sheadg_in_old": false,
+      "backends": [
+        {
+          "backend": "native",
+          "exit": 0,
+          "min": 98.57,
+          "exact100": 1,
+          "below98": [],
+          "source_sha": "d9eef0ba22be804f66ee91a46a2bd2f99faa906c",
+          "tsv_sha256": "7f348f48ab87bd4961f97d5a29e161ef29bff4defc1cc9d6d01de81084900179"
+        },
+        {
+          "backend": "wasm",
+          "exit": 0,
+          "min": 98.56,
+          "exact100": 0,
+          "below98": [],
+          "source_sha": "d9eef0ba22be804f66ee91a46a2bd2f99faa906c",
+          "tsv_sha256": "7c16c4400c40860dc2562a8a25bd79877cf65174f8601bdc9ca7376061768d6c"
+        }
+      ],
+      "official_pdf": "pdf/issue10506/teacher-eval-survey-p12-13-hancom2020.pdf",
+      "official_pdf_sha256": "9a2b58f7c78ecda309e80605b99c81051d32315686f3571830f890fdbe2f17f3",
+      "decision": "newly embedded original SHeadG"
+    },
+    {
+      "key": "teacher-eval-survey-table-p19",
+      "pages": 3,
+      "old_pdf_sha256": "b1c99f300bc4ba1e5776d655e2bbb0b224a03dba1a1d480f1310ce4c4d3bb1e1",
+      "new_pdf_sha256": "d902f5da104d93ece1c12b547065a33a47a0e35cb8d4b3638a6c1041b09537cf",
+      "changed_pdf_pages": [],
+      "sheadg_in_new": false,
+      "sheadg_in_old": false,
+      "backends": [
+        {
+          "backend": "native",
+          "exit": 0,
+          "min": 98.57,
+          "exact100": 0,
+          "below98": [],
+          "source_sha": "d9eef0ba22be804f66ee91a46a2bd2f99faa906c",
+          "tsv_sha256": "b43797af30aff43dd5d42de51f6cab7f713c0b8c8222353b5a356ceff14ec84d"
+        },
+        {
+          "backend": "wasm",
+          "exit": 0,
+          "min": 98.58,
+          "exact100": 0,
+          "below98": [],
+          "source_sha": "d9eef0ba22be804f66ee91a46a2bd2f99faa906c",
+          "tsv_sha256": "6b6c986c99f0b5163e21cf4988202ce1e72bdbf999a3478abe4867b54486aa92"
+        }
+      ],
+      "official_pdf": "pdf/issue10506/teacher-eval-survey-table-p19-hancom2020.pdf",
+      "official_pdf_sha256": "b1c99f300bc4ba1e5776d655e2bbb0b224a03dba1a1d480f1310ce4c4d3bb1e1",
+      "decision": "identical rendered reference retained"
+    }
+  ]
+}

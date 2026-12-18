@@ -1,0 +1,2325 @@
+[
+  {
+    "case": "taxi",
+    "backend": "native",
+    "pages": 3,
+    "base_min": "84.66",
+    "source_pr_min": "99.03",
+    "candidate_min": "100.00",
+    "declines_vs_base": 0,
+    "declines_vs_original": [],
+    "rows": [
+      {
+        "page": 1,
+        "base": "100.00",
+        "source_pr": "100.00",
+        "candidate": "100.00"
+      },
+      {
+        "page": 2,
+        "base": "100.00",
+        "source_pr": "100.00",
+        "candidate": "100.00"
+      },
+      {
+        "page": 3,
+        "base": "84.66",
+        "source_pr": "99.03",
+        "candidate": "100.00"
+      }
+    ]
+  },
+  {
+    "case": "taxi",
+    "backend": "wasm",
+    "pages": 3,
+    "base_min": "84.67",
+    "source_pr_min": "99.02",
+    "candidate_min": "100.00",
+    "declines_vs_base": 0,
+    "declines_vs_original": [],
+    "rows": [
+      {
+        "page": 1,
+        "base": "100.00",
+        "source_pr": "100.00",
+        "candidate": "100.00"
+      },
+      {
+        "page": 2,
+        "base": "100.00",
+        "source_pr": "100.00",
+        "candidate": "100.00"
+      },
+      {
+        "page": 3,
+        "base": "84.67",
+        "source_pr": "99.02",
+        "candidate": "100.00"
+      }
+    ]
+  },
+  {
+    "case": "exam-science",
+    "backend": "native",
+    "pages": 4,
+    "base_min": "99.40",
+    "source_pr_min": "98.89",
+    "candidate_min": "99.40",
+    "declines_vs_base": 0,
+    "declines_vs_original": [],
+    "rows": [
+      {
+        "page": 1,
+        "base": "99.97",
+        "source_pr": "98.89",
+        "candidate": "99.97"
+      },
+      {
+        "page": 2,
+        "base": "99.59",
+        "source_pr": "99.38",
+        "candidate": "99.59"
+      },
+      {
+        "page": 3,
+        "base": "99.93",
+        "source_pr": "99.70",
+        "candidate": "99.93"
+      },
+      {
+        "page": 4,
+        "base": "99.40",
+        "source_pr": "99.17",
+        "candidate": "99.40"
+      }
+    ]
+  },
+  {
+    "case": "exam-science",
+    "backend": "wasm",
+    "pages": 4,
+    "base_min": "99.40",
+    "source_pr_min": "98.95",
+    "candidate_min": "99.40",
+    "declines_vs_base": 0,
+    "declines_vs_original": [],
+    "rows": [
+      {
+        "page": 1,
+        "base": "99.97",
+        "source_pr": "98.95",
+        "candidate": "99.97"
+      },
+      {
+        "page": 2,
+        "base": "99.57",
+        "source_pr": "99.37",
+        "candidate": "99.57"
+      },
+      {
+        "page": 3,
+        "base": "99.93",
+        "source_pr": "99.70",
+        "candidate": "99.93"
+      },
+      {
+        "page": 4,
+        "base": "99.40",
+        "source_pr": "99.17",
+        "candidate": "99.40"
+      }
+    ]
+  },
+  {
+    "case": "taxi-full",
+    "backend": "native",
+    "pages": 173,
+    "base_min": "37.00",
+    "source_pr_min": "68.59",
+    "candidate_min": "90.96",
+    "declines_vs_base": 0,
+    "declines_vs_original": [],
+    "rows": [
+      {
+        "page": 1,
+        "base": "100.00",
+        "source_pr": "100.00",
+        "candidate": "100.00"
+      },
+      {
+        "page": 2,
+        "base": "100.00",
+        "source_pr": "100.00",
+        "candidate": "100.00"
+      },
+      {
+        "page": 3,
+        "base": "100.00",
+        "source_pr": "68.89",
+        "candidate": "100.00"
+      },
+      {
+        "page": 4,
+        "base": "100.00",
+        "source_pr": "100.00",
+        "candidate": "100.00"
+      },
+      {
+        "page": 5,
+        "base": "89.98",
+        "source_pr": "99.47",
+        "candidate": "100.00"
+      },
+      {
+        "page": 6,
+        "base": "82.94",
+        "source_pr": "99.00",
+        "candidate": "100.00"
+      },
+      {
+        "page": 7,
+        "base": "57.13",
+        "source_pr": "97.20",
+        "candidate": "100.00"
+      },
+      {
+        "page": 8,
+        "base": "95.61",
+        "source_pr": "99.65",
+        "candidate": "99.89"
+      },
+      {
+        "page": 9,
+        "base": "100.00",
+        "source_pr": "100.00",
+        "candidate": "100.00"
+      },
+      {
+        "page": 10,
+        "base": "100.00",
+        "source_pr": "75.20",
+        "candidate": "100.00"
+      },
+      {
+        "page": 11,
+        "base": "100.00",
+        "source_pr": "100.00",
+        "candidate": "100.00"
+      },
+      {
+        "page": 12,
+        "base": "84.20",
+        "source_pr": "99.08",
+        "candidate": "100.00"
+      },
+      {
+        "page": 13,
+        "base": "76.50",
+        "source_pr": "97.83",
+        "candidate": "100.00"
+      },
+      {
+        "page": 14,
+        "base": "91.52",
+        "source_pr": "99.52",
+        "candidate": "100.00"
+      },
+      {
+        "page": 15,
+        "base": "94.56",
+        "source_pr": "99.55",
+        "candidate": "100.00"
+      },
+      {
+        "page": 16,
+        "base": "88.60",
+        "source_pr": "99.35",
+        "candidate": "100.00"
+      },
+      {
+        "page": 17,
+        "base": "90.16",
+        "source_pr": "99.17",
+        "candidate": "100.00"
+      },
+      {
+        "page": 18,
+        "base": "87.16",
+        "source_pr": "99.28",
+        "candidate": "100.00"
+      },
+      {
+        "page": 19,
+        "base": "87.36",
+        "source_pr": "98.91",
+        "candidate": "100.00"
+      },
+      {
+        "page": 20,
+        "base": "85.16",
+        "source_pr": "99.17",
+        "candidate": "100.00"
+      },
+      {
+        "page": 21,
+        "base": "85.99",
+        "source_pr": "98.78",
+        "candidate": "100.00"
+      },
+      {
+        "page": 22,
+        "base": "87.44",
+        "source_pr": "99.30",
+        "candidate": "100.00"
+      },
+      {
+        "page": 23,
+        "base": "89.45",
+        "source_pr": "99.10",
+        "candidate": "100.00"
+      },
+      {
+        "page": 24,
+        "base": "72.83",
+        "source_pr": "98.35",
+        "candidate": "100.00"
+      },
+      {
+        "page": 25,
+        "base": "89.38",
+        "source_pr": "99.09",
+        "candidate": "100.00"
+      },
+      {
+        "page": 26,
+        "base": "100.00",
+        "source_pr": "100.00",
+        "candidate": "100.00"
+      },
+      {
+        "page": 27,
+        "base": "100.00",
+        "source_pr": "72.52",
+        "candidate": "100.00"
+      },
+      {
+        "page": 28,
+        "base": "100.00",
+        "source_pr": "100.00",
+        "candidate": "100.00"
+      },
+      {
+        "page": 29,
+        "base": "83.37",
+        "source_pr": "98.93",
+        "candidate": "100.00"
+      },
+      {
+        "page": 30,
+        "base": "82.84",
+        "source_pr": "99.02",
+        "candidate": "100.00"
+      },
+      {
+        "page": 31,
+        "base": "86.31",
+        "source_pr": "99.13",
+        "candidate": "100.00"
+      },
+      {
+        "page": 32,
+        "base": "90.93",
+        "source_pr": "99.50",
+        "candidate": "100.00"
+      },
+      {
+        "page": 33,
+        "base": "90.75",
+        "source_pr": "99.43",
+        "candidate": "100.00"
+      },
+      {
+        "page": 34,
+        "base": "89.65",
+        "source_pr": "99.43",
+        "candidate": "100.00"
+      },
+      {
+        "page": 35,
+        "base": "89.55",
+        "source_pr": "99.35",
+        "candidate": "100.00"
+      },
+      {
+        "page": 36,
+        "base": "87.58",
+        "source_pr": "99.31",
+        "candidate": "100.00"
+      },
+      {
+        "page": 37,
+        "base": "91.09",
+        "source_pr": "99.45",
+        "candidate": "100.00"
+      },
+      {
+        "page": 38,
+        "base": "81.67",
+        "source_pr": "98.94",
+        "candidate": "100.00"
+      },
+      {
+        "page": 39,
+        "base": "92.10",
+        "source_pr": "99.52",
+        "candidate": "100.00"
+      },
+      {
+        "page": 40,
+        "base": "91.86",
+        "source_pr": "99.56",
+        "candidate": "100.00"
+      },
+      {
+        "page": 41,
+        "base": "92.21",
+        "source_pr": "99.52",
+        "candidate": "100.00"
+      },
+      {
+        "page": 42,
+        "base": "91.90",
+        "source_pr": "99.56",
+        "candidate": "100.00"
+      },
+      {
+        "page": 43,
+        "base": "86.36",
+        "source_pr": "99.13",
+        "candidate": "100.00"
+      },
+      {
+        "page": 44,
+        "base": "76.21",
+        "source_pr": "97.32",
+        "candidate": "98.63"
+      },
+      {
+        "page": 45,
+        "base": "82.59",
+        "source_pr": "98.84",
+        "candidate": "99.97"
+      },
+      {
+        "page": 46,
+        "base": "90.40",
+        "source_pr": "99.47",
+        "candidate": "100.00"
+      },
+      {
+        "page": 47,
+        "base": "90.07",
+        "source_pr": "99.39",
+        "candidate": "100.00"
+      },
+      {
+        "page": 48,
+        "base": "88.94",
+        "source_pr": "99.39",
+        "candidate": "100.00"
+      },
+      {
+        "page": 49,
+        "base": "88.78",
+        "source_pr": "99.30",
+        "candidate": "100.00"
+      },
+      {
+        "page": 50,
+        "base": "86.88",
+        "source_pr": "99.27",
+        "candidate": "100.00"
+      },
+      {
+        "page": 51,
+        "base": "90.50",
+        "source_pr": "99.41",
+        "candidate": "100.00"
+      },
+      {
+        "page": 52,
+        "base": "80.82",
+        "source_pr": "98.89",
+        "candidate": "100.00"
+      },
+      {
+        "page": 53,
+        "base": "91.58",
+        "source_pr": "99.48",
+        "candidate": "100.00"
+      },
+      {
+        "page": 54,
+        "base": "91.30",
+        "source_pr": "99.53",
+        "candidate": "100.00"
+      },
+      {
+        "page": 55,
+        "base": "91.69",
+        "source_pr": "99.49",
+        "candidate": "100.00"
+      },
+      {
+        "page": 56,
+        "base": "91.36",
+        "source_pr": "99.53",
+        "candidate": "100.00"
+      },
+      {
+        "page": 57,
+        "base": "85.66",
+        "source_pr": "99.08",
+        "candidate": "100.00"
+      },
+      {
+        "page": 58,
+        "base": "86.86",
+        "source_pr": "99.26",
+        "candidate": "100.00"
+      },
+      {
+        "page": 59,
+        "base": "86.62",
+        "source_pr": "99.15",
+        "candidate": "100.00"
+      },
+      {
+        "page": 60,
+        "base": "86.78",
+        "source_pr": "99.26",
+        "candidate": "100.00"
+      },
+      {
+        "page": 61,
+        "base": "100.00",
+        "source_pr": "100.00",
+        "candidate": "100.00"
+      },
+      {
+        "page": 62,
+        "base": "100.00",
+        "source_pr": "70.22",
+        "candidate": "100.00"
+      },
+      {
+        "page": 63,
+        "base": "100.00",
+        "source_pr": "100.00",
+        "candidate": "100.00"
+      },
+      {
+        "page": 64,
+        "base": "85.74",
+        "source_pr": "99.20",
+        "candidate": "100.00"
+      },
+      {
+        "page": 65,
+        "base": "55.78",
+        "source_pr": "95.76",
+        "candidate": "99.96"
+      },
+      {
+        "page": 66,
+        "base": "85.81",
+        "source_pr": "99.19",
+        "candidate": "99.99"
+      },
+      {
+        "page": 67,
+        "base": "90.00",
+        "source_pr": "99.25",
+        "candidate": "99.99"
+      },
+      {
+        "page": 68,
+        "base": "88.78",
+        "source_pr": "99.38",
+        "candidate": "99.91"
+      },
+      {
+        "page": 69,
+        "base": "91.65",
+        "source_pr": "99.39",
+        "candidate": "100.00"
+      },
+      {
+        "page": 70,
+        "base": "85.34",
+        "source_pr": "99.15",
+        "candidate": "99.93"
+      },
+      {
+        "page": 71,
+        "base": "86.86",
+        "source_pr": "99.01",
+        "candidate": "100.00"
+      },
+      {
+        "page": 72,
+        "base": "83.57",
+        "source_pr": "99.04",
+        "candidate": "99.98"
+      },
+      {
+        "page": 73,
+        "base": "72.19",
+        "source_pr": "89.52",
+        "candidate": "90.96"
+      },
+      {
+        "page": 74,
+        "base": "76.19",
+        "source_pr": "91.17",
+        "candidate": "92.02"
+      },
+      {
+        "page": 75,
+        "base": "87.76",
+        "source_pr": "99.08",
+        "candidate": "100.00"
+      },
+      {
+        "page": 76,
+        "base": "68.68",
+        "source_pr": "96.25",
+        "candidate": "98.03"
+      },
+      {
+        "page": 77,
+        "base": "87.21",
+        "source_pr": "99.04",
+        "candidate": "100.00"
+      },
+      {
+        "page": 78,
+        "base": "86.05",
+        "source_pr": "99.22",
+        "candidate": "100.00"
+      },
+      {
+        "page": 79,
+        "base": "67.97",
+        "source_pr": "97.24",
+        "candidate": "100.00"
+      },
+      {
+        "page": 80,
+        "base": "83.24",
+        "source_pr": "99.04",
+        "candidate": "100.00"
+      },
+      {
+        "page": 81,
+        "base": "84.90",
+        "source_pr": "98.85",
+        "candidate": "100.00"
+      },
+      {
+        "page": 82,
+        "base": "81.98",
+        "source_pr": "97.36",
+        "candidate": "98.28"
+      },
+      {
+        "page": 83,
+        "base": "88.71",
+        "source_pr": "99.16",
+        "candidate": "100.00"
+      },
+      {
+        "page": 84,
+        "base": "84.73",
+        "source_pr": "98.33",
+        "candidate": "99.13"
+      },
+      {
+        "page": 85,
+        "base": "87.22",
+        "source_pr": "99.04",
+        "candidate": "100.00"
+      },
+      {
+        "page": 86,
+        "base": "84.77",
+        "source_pr": "99.14",
+        "candidate": "100.00"
+      },
+      {
+        "page": 87,
+        "base": "54.85",
+        "source_pr": "95.66",
+        "candidate": "100.00"
+      },
+      {
+        "page": 88,
+        "base": "83.25",
+        "source_pr": "99.04",
+        "candidate": "100.00"
+      },
+      {
+        "page": 89,
+        "base": "85.86",
+        "source_pr": "98.92",
+        "candidate": "100.00"
+      },
+      {
+        "page": 90,
+        "base": "79.79",
+        "source_pr": "98.82",
+        "candidate": "100.00"
+      },
+      {
+        "page": 91,
+        "base": "84.15",
+        "source_pr": "98.78",
+        "candidate": "100.00"
+      },
+      {
+        "page": 92,
+        "base": "100.00",
+        "source_pr": "100.00",
+        "candidate": "100.00"
+      },
+      {
+        "page": 93,
+        "base": "100.00",
+        "source_pr": "68.59",
+        "candidate": "100.00"
+      },
+      {
+        "page": 94,
+        "base": "100.00",
+        "source_pr": "100.00",
+        "candidate": "100.00"
+      },
+      {
+        "page": 95,
+        "base": "87.87",
+        "source_pr": "98.21",
+        "candidate": "100.00"
+      },
+      {
+        "page": 96,
+        "base": "37.00",
+        "source_pr": "95.12",
+        "candidate": "100.00"
+      },
+      {
+        "page": 97,
+        "base": "91.38",
+        "source_pr": "98.76",
+        "candidate": "100.00"
+      },
+      {
+        "page": 98,
+        "base": "89.36",
+        "source_pr": "99.41",
+        "candidate": "100.00"
+      },
+      {
+        "page": 99,
+        "base": "91.81",
+        "source_pr": "98.81",
+        "candidate": "100.00"
+      },
+      {
+        "page": 100,
+        "base": "78.02",
+        "source_pr": "98.71",
+        "candidate": "100.00"
+      },
+      {
+        "page": 101,
+        "base": "91.69",
+        "source_pr": "98.79",
+        "candidate": "100.00"
+      },
+      {
+        "page": 102,
+        "base": "89.51",
+        "source_pr": "99.42",
+        "candidate": "100.00"
+      },
+      {
+        "page": 103,
+        "base": "91.26",
+        "source_pr": "98.74",
+        "candidate": "100.00"
+      },
+      {
+        "page": 104,
+        "base": "82.87",
+        "source_pr": "99.02",
+        "candidate": "100.00"
+      },
+      {
+        "page": 105,
+        "base": "92.39",
+        "source_pr": "98.90",
+        "candidate": "99.99"
+      },
+      {
+        "page": 106,
+        "base": "89.47",
+        "source_pr": "99.42",
+        "candidate": "100.00"
+      },
+      {
+        "page": 107,
+        "base": "100.00",
+        "source_pr": "100.00",
+        "candidate": "100.00"
+      },
+      {
+        "page": 108,
+        "base": "100.00",
+        "source_pr": "72.46",
+        "candidate": "100.00"
+      },
+      {
+        "page": 109,
+        "base": "100.00",
+        "source_pr": "100.00",
+        "candidate": "100.00"
+      },
+      {
+        "page": 110,
+        "base": "86.18",
+        "source_pr": "99.22",
+        "candidate": "100.00"
+      },
+      {
+        "page": 111,
+        "base": "66.58",
+        "source_pr": "96.91",
+        "candidate": "100.00"
+      },
+      {
+        "page": 112,
+        "base": "87.29",
+        "source_pr": "99.29",
+        "candidate": "100.00"
+      },
+      {
+        "page": 113,
+        "base": "85.01",
+        "source_pr": "98.76",
+        "candidate": "100.00"
+      },
+      {
+        "page": 114,
+        "base": "74.74",
+        "source_pr": "98.48",
+        "candidate": "100.00"
+      },
+      {
+        "page": 115,
+        "base": "84.26",
+        "source_pr": "98.69",
+        "candidate": "100.00"
+      },
+      {
+        "page": 116,
+        "base": "85.99",
+        "source_pr": "99.21",
+        "candidate": "100.00"
+      },
+      {
+        "page": 117,
+        "base": "82.21",
+        "source_pr": "98.50",
+        "candidate": "100.00"
+      },
+      {
+        "page": 118,
+        "base": "74.04",
+        "source_pr": "98.44",
+        "candidate": "100.00"
+      },
+      {
+        "page": 119,
+        "base": "94.50",
+        "source_pr": "99.56",
+        "candidate": "99.99"
+      },
+      {
+        "page": 120,
+        "base": "86.37",
+        "source_pr": "99.24",
+        "candidate": "100.00"
+      },
+      {
+        "page": 121,
+        "base": "85.76",
+        "source_pr": "98.82",
+        "candidate": "100.00"
+      },
+      {
+        "page": 122,
+        "base": "87.86",
+        "source_pr": "99.33",
+        "candidate": "100.00"
+      },
+      {
+        "page": 123,
+        "base": "79.86",
+        "source_pr": "98.28",
+        "candidate": "100.00"
+      },
+      {
+        "page": 124,
+        "base": "88.33",
+        "source_pr": "99.35",
+        "candidate": "100.00"
+      },
+      {
+        "page": 125,
+        "base": "62.60",
+        "source_pr": "96.46",
+        "candidate": "100.00"
+      },
+      {
+        "page": 126,
+        "base": "89.37",
+        "source_pr": "99.41",
+        "candidate": "100.00"
+      },
+      {
+        "page": 127,
+        "base": "85.64",
+        "source_pr": "98.81",
+        "candidate": "100.00"
+      },
+      {
+        "page": 128,
+        "base": "62.38",
+        "source_pr": "97.56",
+        "candidate": "100.00"
+      },
+      {
+        "page": 129,
+        "base": "84.34",
+        "source_pr": "98.69",
+        "candidate": "100.00"
+      },
+      {
+        "page": 130,
+        "base": "58.96",
+        "source_pr": "97.28",
+        "candidate": "100.00"
+      },
+      {
+        "page": 131,
+        "base": "81.21",
+        "source_pr": "98.40",
+        "candidate": "100.00"
+      },
+      {
+        "page": 132,
+        "base": "95.34",
+        "source_pr": "99.75",
+        "candidate": "100.00"
+      },
+      {
+        "page": 133,
+        "base": "56.79",
+        "source_pr": "95.74",
+        "candidate": "100.00"
+      },
+      {
+        "page": 134,
+        "base": "80.66",
+        "source_pr": "98.88",
+        "candidate": "100.00"
+      },
+      {
+        "page": 135,
+        "base": "83.99",
+        "source_pr": "98.66",
+        "candidate": "100.00"
+      },
+      {
+        "page": 136,
+        "base": "80.67",
+        "source_pr": "98.88",
+        "candidate": "100.00"
+      },
+      {
+        "page": 137,
+        "base": "81.16",
+        "source_pr": "98.40",
+        "candidate": "100.00"
+      },
+      {
+        "page": 138,
+        "base": "69.41",
+        "source_pr": "98.10",
+        "candidate": "100.00"
+      },
+      {
+        "page": 139,
+        "base": "79.03",
+        "source_pr": "98.20",
+        "candidate": "100.00"
+      },
+      {
+        "page": 140,
+        "base": "88.45",
+        "source_pr": "99.36",
+        "candidate": "100.00"
+      },
+      {
+        "page": 141,
+        "base": "70.42",
+        "source_pr": "97.33",
+        "candidate": "100.00"
+      },
+      {
+        "page": 142,
+        "base": "80.97",
+        "source_pr": "98.90",
+        "candidate": "100.00"
+      },
+      {
+        "page": 143,
+        "base": "87.79",
+        "source_pr": "98.81",
+        "candidate": "99.78"
+      },
+      {
+        "page": 144,
+        "base": "94.56",
+        "source_pr": "99.67",
+        "candidate": "99.96"
+      },
+      {
+        "page": 145,
+        "base": "81.01",
+        "source_pr": "98.38",
+        "candidate": "100.00"
+      },
+      {
+        "page": 146,
+        "base": "91.76",
+        "source_pr": "99.55",
+        "candidate": "100.00"
+      },
+      {
+        "page": 147,
+        "base": "86.92",
+        "source_pr": "98.92",
+        "candidate": "100.00"
+      },
+      {
+        "page": 148,
+        "base": "87.76",
+        "source_pr": "99.32",
+        "candidate": "100.00"
+      },
+      {
+        "page": 149,
+        "base": "80.66",
+        "source_pr": "98.36",
+        "candidate": "100.00"
+      },
+      {
+        "page": 150,
+        "base": "84.82",
+        "source_pr": "99.14",
+        "candidate": "100.00"
+      },
+      {
+        "page": 151,
+        "base": "100.00",
+        "source_pr": "69.31",
+        "candidate": "100.00"
+      },
+      {
+        "page": 152,
+        "base": "100.00",
+        "source_pr": "100.00",
+        "candidate": "100.00"
+      },
+      {
+        "page": 153,
+        "base": "90.84",
+        "source_pr": "99.82",
+        "candidate": "99.91"
+      },
+      {
+        "page": 154,
+        "base": "66.48",
+        "source_pr": "97.80",
+        "candidate": "99.91"
+      },
+      {
+        "page": 155,
+        "base": "88.60",
+        "source_pr": "97.95",
+        "candidate": "98.05"
+      },
+      {
+        "page": 156,
+        "base": "97.99",
+        "source_pr": "99.89",
+        "candidate": "100.00"
+      },
+      {
+        "page": 157,
+        "base": "98.08",
+        "source_pr": "99.98",
+        "candidate": "100.00"
+      },
+      {
+        "page": 158,
+        "base": "96.90",
+        "source_pr": "99.84",
+        "candidate": "100.00"
+      },
+      {
+        "page": 159,
+        "base": "98.27",
+        "source_pr": "99.98",
+        "candidate": "100.00"
+      },
+      {
+        "page": 160,
+        "base": "98.20",
+        "source_pr": "99.91",
+        "candidate": "100.00"
+      },
+      {
+        "page": 161,
+        "base": "97.26",
+        "source_pr": "99.97",
+        "candidate": "100.00"
+      },
+      {
+        "page": 162,
+        "base": "89.77",
+        "source_pr": "99.39",
+        "candidate": "99.95"
+      },
+      {
+        "page": 163,
+        "base": "74.59",
+        "source_pr": "99.62",
+        "candidate": "99.91"
+      },
+      {
+        "page": 164,
+        "base": "93.91",
+        "source_pr": "99.67",
+        "candidate": "100.00"
+      },
+      {
+        "page": 165,
+        "base": "94.19",
+        "source_pr": "99.94",
+        "candidate": "100.00"
+      },
+      {
+        "page": 166,
+        "base": "91.95",
+        "source_pr": "99.56",
+        "candidate": "100.00"
+      },
+      {
+        "page": 167,
+        "base": "86.48",
+        "source_pr": "99.86",
+        "candidate": "100.00"
+      },
+      {
+        "page": 168,
+        "base": "85.84",
+        "source_pr": "99.20",
+        "candidate": "100.00"
+      },
+      {
+        "page": 169,
+        "base": "84.41",
+        "source_pr": "99.83",
+        "candidate": "100.00"
+      },
+      {
+        "page": 170,
+        "base": "62.96",
+        "source_pr": "97.61",
+        "candidate": "100.00"
+      },
+      {
+        "page": 171,
+        "base": "91.07",
+        "source_pr": "99.91",
+        "candidate": "100.00"
+      },
+      {
+        "page": 172,
+        "base": "90.90",
+        "source_pr": "99.50",
+        "candidate": "100.00"
+      },
+      {
+        "page": 173,
+        "base": "66.78",
+        "source_pr": "99.60",
+        "candidate": "100.00"
+      }
+    ]
+  },
+  {
+    "case": "taxi-full",
+    "backend": "wasm",
+    "pages": 173,
+    "base_min": "36.82",
+    "source_pr_min": "69.57",
+    "candidate_min": "91.15",
+    "declines_vs_base": 0,
+    "declines_vs_original": [],
+    "rows": [
+      {
+        "page": 1,
+        "base": "100.00",
+        "source_pr": "100.00",
+        "candidate": "100.00"
+      },
+      {
+        "page": 2,
+        "base": "100.00",
+        "source_pr": "100.00",
+        "candidate": "100.00"
+      },
+      {
+        "page": 3,
+        "base": "100.00",
+        "source_pr": "77.34",
+        "candidate": "100.00"
+      },
+      {
+        "page": 4,
+        "base": "100.00",
+        "source_pr": "100.00",
+        "candidate": "100.00"
+      },
+      {
+        "page": 5,
+        "base": "89.99",
+        "source_pr": "99.48",
+        "candidate": "100.00"
+      },
+      {
+        "page": 6,
+        "base": "82.97",
+        "source_pr": "98.98",
+        "candidate": "100.00"
+      },
+      {
+        "page": 7,
+        "base": "56.86",
+        "source_pr": "97.22",
+        "candidate": "100.00"
+      },
+      {
+        "page": 8,
+        "base": "95.61",
+        "source_pr": "99.64",
+        "candidate": "99.88"
+      },
+      {
+        "page": 9,
+        "base": "100.00",
+        "source_pr": "100.00",
+        "candidate": "100.00"
+      },
+      {
+        "page": 10,
+        "base": "100.00",
+        "source_pr": "80.06",
+        "candidate": "100.00"
+      },
+      {
+        "page": 11,
+        "base": "100.00",
+        "source_pr": "100.00",
+        "candidate": "100.00"
+      },
+      {
+        "page": 12,
+        "base": "84.23",
+        "source_pr": "99.07",
+        "candidate": "100.00"
+      },
+      {
+        "page": 13,
+        "base": "76.90",
+        "source_pr": "97.96",
+        "candidate": "100.00"
+      },
+      {
+        "page": 14,
+        "base": "91.55",
+        "source_pr": "99.52",
+        "candidate": "100.00"
+      },
+      {
+        "page": 15,
+        "base": "94.55",
+        "source_pr": "99.57",
+        "candidate": "100.00"
+      },
+      {
+        "page": 16,
+        "base": "88.69",
+        "source_pr": "99.35",
+        "candidate": "100.00"
+      },
+      {
+        "page": 17,
+        "base": "90.13",
+        "source_pr": "99.20",
+        "candidate": "100.00"
+      },
+      {
+        "page": 18,
+        "base": "87.16",
+        "source_pr": "99.28",
+        "candidate": "100.00"
+      },
+      {
+        "page": 19,
+        "base": "87.33",
+        "source_pr": "98.95",
+        "candidate": "100.00"
+      },
+      {
+        "page": 20,
+        "base": "85.19",
+        "source_pr": "99.16",
+        "candidate": "100.00"
+      },
+      {
+        "page": 21,
+        "base": "85.97",
+        "source_pr": "98.83",
+        "candidate": "100.00"
+      },
+      {
+        "page": 22,
+        "base": "87.45",
+        "source_pr": "99.29",
+        "candidate": "100.00"
+      },
+      {
+        "page": 23,
+        "base": "89.41",
+        "source_pr": "99.14",
+        "candidate": "100.00"
+      },
+      {
+        "page": 24,
+        "base": "72.83",
+        "source_pr": "98.34",
+        "candidate": "100.00"
+      },
+      {
+        "page": 25,
+        "base": "89.37",
+        "source_pr": "99.13",
+        "candidate": "100.00"
+      },
+      {
+        "page": 26,
+        "base": "100.00",
+        "source_pr": "100.00",
+        "candidate": "100.00"
+      },
+      {
+        "page": 27,
+        "base": "100.00",
+        "source_pr": "80.46",
+        "candidate": "100.00"
+      },
+      {
+        "page": 28,
+        "base": "100.00",
+        "source_pr": "100.00",
+        "candidate": "100.00"
+      },
+      {
+        "page": 29,
+        "base": "83.37",
+        "source_pr": "98.92",
+        "candidate": "100.00"
+      },
+      {
+        "page": 30,
+        "base": "82.87",
+        "source_pr": "99.01",
+        "candidate": "100.00"
+      },
+      {
+        "page": 31,
+        "base": "86.41",
+        "source_pr": "99.13",
+        "candidate": "100.00"
+      },
+      {
+        "page": 32,
+        "base": "90.95",
+        "source_pr": "99.50",
+        "candidate": "100.00"
+      },
+      {
+        "page": 33,
+        "base": "90.75",
+        "source_pr": "99.42",
+        "candidate": "100.00"
+      },
+      {
+        "page": 34,
+        "base": "89.67",
+        "source_pr": "99.43",
+        "candidate": "100.00"
+      },
+      {
+        "page": 35,
+        "base": "89.54",
+        "source_pr": "99.34",
+        "candidate": "100.00"
+      },
+      {
+        "page": 36,
+        "base": "87.59",
+        "source_pr": "99.30",
+        "candidate": "100.00"
+      },
+      {
+        "page": 37,
+        "base": "91.09",
+        "source_pr": "99.45",
+        "candidate": "100.00"
+      },
+      {
+        "page": 38,
+        "base": "81.71",
+        "source_pr": "98.94",
+        "candidate": "100.00"
+      },
+      {
+        "page": 39,
+        "base": "92.09",
+        "source_pr": "99.51",
+        "candidate": "100.00"
+      },
+      {
+        "page": 40,
+        "base": "91.88",
+        "source_pr": "99.55",
+        "candidate": "100.00"
+      },
+      {
+        "page": 41,
+        "base": "92.21",
+        "source_pr": "99.52",
+        "candidate": "100.00"
+      },
+      {
+        "page": 42,
+        "base": "91.92",
+        "source_pr": "99.56",
+        "candidate": "100.00"
+      },
+      {
+        "page": 43,
+        "base": "86.34",
+        "source_pr": "99.12",
+        "candidate": "100.00"
+      },
+      {
+        "page": 44,
+        "base": "76.22",
+        "source_pr": "97.33",
+        "candidate": "98.65"
+      },
+      {
+        "page": 45,
+        "base": "82.56",
+        "source_pr": "98.82",
+        "candidate": "99.96"
+      },
+      {
+        "page": 46,
+        "base": "90.40",
+        "source_pr": "99.47",
+        "candidate": "100.00"
+      },
+      {
+        "page": 47,
+        "base": "90.06",
+        "source_pr": "99.38",
+        "candidate": "100.00"
+      },
+      {
+        "page": 48,
+        "base": "88.95",
+        "source_pr": "99.38",
+        "candidate": "100.00"
+      },
+      {
+        "page": 49,
+        "base": "88.75",
+        "source_pr": "99.29",
+        "candidate": "100.00"
+      },
+      {
+        "page": 50,
+        "base": "86.88",
+        "source_pr": "99.26",
+        "candidate": "100.00"
+      },
+      {
+        "page": 51,
+        "base": "90.49",
+        "source_pr": "99.41",
+        "candidate": "100.00"
+      },
+      {
+        "page": 52,
+        "base": "80.83",
+        "source_pr": "98.88",
+        "candidate": "100.00"
+      },
+      {
+        "page": 53,
+        "base": "91.56",
+        "source_pr": "99.48",
+        "candidate": "100.00"
+      },
+      {
+        "page": 54,
+        "base": "91.32",
+        "source_pr": "99.52",
+        "candidate": "100.00"
+      },
+      {
+        "page": 55,
+        "base": "91.68",
+        "source_pr": "99.48",
+        "candidate": "100.00"
+      },
+      {
+        "page": 56,
+        "base": "91.37",
+        "source_pr": "99.53",
+        "candidate": "100.00"
+      },
+      {
+        "page": 57,
+        "base": "85.64",
+        "source_pr": "99.07",
+        "candidate": "100.00"
+      },
+      {
+        "page": 58,
+        "base": "86.88",
+        "source_pr": "99.26",
+        "candidate": "100.00"
+      },
+      {
+        "page": 59,
+        "base": "86.57",
+        "source_pr": "99.14",
+        "candidate": "100.00"
+      },
+      {
+        "page": 60,
+        "base": "86.77",
+        "source_pr": "99.25",
+        "candidate": "100.00"
+      },
+      {
+        "page": 61,
+        "base": "100.00",
+        "source_pr": "100.00",
+        "candidate": "100.00"
+      },
+      {
+        "page": 62,
+        "base": "100.00",
+        "source_pr": "75.76",
+        "candidate": "100.00"
+      },
+      {
+        "page": 63,
+        "base": "100.00",
+        "source_pr": "100.00",
+        "candidate": "100.00"
+      },
+      {
+        "page": 64,
+        "base": "85.72",
+        "source_pr": "99.19",
+        "candidate": "100.00"
+      },
+      {
+        "page": 65,
+        "base": "55.75",
+        "source_pr": "95.81",
+        "candidate": "99.97"
+      },
+      {
+        "page": 66,
+        "base": "85.86",
+        "source_pr": "99.19",
+        "candidate": "99.99"
+      },
+      {
+        "page": 67,
+        "base": "90.03",
+        "source_pr": "99.26",
+        "candidate": "100.00"
+      },
+      {
+        "page": 68,
+        "base": "88.77",
+        "source_pr": "99.38",
+        "candidate": "99.92"
+      },
+      {
+        "page": 69,
+        "base": "91.60",
+        "source_pr": "99.39",
+        "candidate": "100.00"
+      },
+      {
+        "page": 70,
+        "base": "85.58",
+        "source_pr": "99.17",
+        "candidate": "99.94"
+      },
+      {
+        "page": 71,
+        "base": "86.82",
+        "source_pr": "99.01",
+        "candidate": "100.00"
+      },
+      {
+        "page": 72,
+        "base": "83.69",
+        "source_pr": "99.04",
+        "candidate": "99.98"
+      },
+      {
+        "page": 73,
+        "base": "72.30",
+        "source_pr": "89.71",
+        "candidate": "91.15"
+      },
+      {
+        "page": 74,
+        "base": "76.19",
+        "source_pr": "91.21",
+        "candidate": "92.06"
+      },
+      {
+        "page": 75,
+        "base": "87.79",
+        "source_pr": "99.09",
+        "candidate": "100.00"
+      },
+      {
+        "page": 76,
+        "base": "68.57",
+        "source_pr": "96.31",
+        "candidate": "98.12"
+      },
+      {
+        "page": 77,
+        "base": "87.06",
+        "source_pr": "99.03",
+        "candidate": "100.00"
+      },
+      {
+        "page": 78,
+        "base": "85.91",
+        "source_pr": "99.20",
+        "candidate": "100.00"
+      },
+      {
+        "page": 79,
+        "base": "67.78",
+        "source_pr": "97.24",
+        "candidate": "100.00"
+      },
+      {
+        "page": 80,
+        "base": "83.25",
+        "source_pr": "99.04",
+        "candidate": "100.00"
+      },
+      {
+        "page": 81,
+        "base": "84.88",
+        "source_pr": "98.86",
+        "candidate": "100.00"
+      },
+      {
+        "page": 82,
+        "base": "81.95",
+        "source_pr": "97.35",
+        "candidate": "98.28"
+      },
+      {
+        "page": 83,
+        "base": "88.74",
+        "source_pr": "99.17",
+        "candidate": "100.00"
+      },
+      {
+        "page": 84,
+        "base": "84.80",
+        "source_pr": "98.34",
+        "candidate": "99.15"
+      },
+      {
+        "page": 85,
+        "base": "87.06",
+        "source_pr": "99.04",
+        "candidate": "100.00"
+      },
+      {
+        "page": 86,
+        "base": "84.64",
+        "source_pr": "99.12",
+        "candidate": "100.00"
+      },
+      {
+        "page": 87,
+        "base": "54.77",
+        "source_pr": "95.69",
+        "candidate": "100.00"
+      },
+      {
+        "page": 88,
+        "base": "83.23",
+        "source_pr": "99.03",
+        "candidate": "100.00"
+      },
+      {
+        "page": 89,
+        "base": "85.79",
+        "source_pr": "98.93",
+        "candidate": "100.00"
+      },
+      {
+        "page": 90,
+        "base": "79.80",
+        "source_pr": "98.81",
+        "candidate": "100.00"
+      },
+      {
+        "page": 91,
+        "base": "83.98",
+        "source_pr": "98.77",
+        "candidate": "100.00"
+      },
+      {
+        "page": 92,
+        "base": "100.00",
+        "source_pr": "100.00",
+        "candidate": "100.00"
+      },
+      {
+        "page": 93,
+        "base": "100.00",
+        "source_pr": "73.75",
+        "candidate": "100.00"
+      },
+      {
+        "page": 94,
+        "base": "100.00",
+        "source_pr": "100.00",
+        "candidate": "100.00"
+      },
+      {
+        "page": 95,
+        "base": "87.91",
+        "source_pr": "98.22",
+        "candidate": "100.00"
+      },
+      {
+        "page": 96,
+        "base": "36.82",
+        "source_pr": "95.09",
+        "candidate": "100.00"
+      },
+      {
+        "page": 97,
+        "base": "91.45",
+        "source_pr": "98.77",
+        "candidate": "100.00"
+      },
+      {
+        "page": 98,
+        "base": "89.38",
+        "source_pr": "99.41",
+        "candidate": "100.00"
+      },
+      {
+        "page": 99,
+        "base": "91.75",
+        "source_pr": "98.81",
+        "candidate": "100.00"
+      },
+      {
+        "page": 100,
+        "base": "77.80",
+        "source_pr": "98.68",
+        "candidate": "100.00"
+      },
+      {
+        "page": 101,
+        "base": "91.68",
+        "source_pr": "98.80",
+        "candidate": "100.00"
+      },
+      {
+        "page": 102,
+        "base": "89.63",
+        "source_pr": "99.42",
+        "candidate": "100.00"
+      },
+      {
+        "page": 103,
+        "base": "91.39",
+        "source_pr": "98.76",
+        "candidate": "100.00"
+      },
+      {
+        "page": 104,
+        "base": "83.18",
+        "source_pr": "99.03",
+        "candidate": "100.00"
+      },
+      {
+        "page": 105,
+        "base": "92.37",
+        "source_pr": "98.90",
+        "candidate": "99.99"
+      },
+      {
+        "page": 106,
+        "base": "89.48",
+        "source_pr": "99.41",
+        "candidate": "100.00"
+      },
+      {
+        "page": 107,
+        "base": "100.00",
+        "source_pr": "100.00",
+        "candidate": "100.00"
+      },
+      {
+        "page": 108,
+        "base": "99.99",
+        "source_pr": "78.06",
+        "candidate": "99.99"
+      },
+      {
+        "page": 109,
+        "base": "100.00",
+        "source_pr": "100.00",
+        "candidate": "100.00"
+      },
+      {
+        "page": 110,
+        "base": "86.16",
+        "source_pr": "99.22",
+        "candidate": "100.00"
+      },
+      {
+        "page": 111,
+        "base": "66.52",
+        "source_pr": "96.98",
+        "candidate": "100.00"
+      },
+      {
+        "page": 112,
+        "base": "87.30",
+        "source_pr": "99.29",
+        "candidate": "100.00"
+      },
+      {
+        "page": 113,
+        "base": "84.90",
+        "source_pr": "98.78",
+        "candidate": "100.00"
+      },
+      {
+        "page": 114,
+        "base": "74.75",
+        "source_pr": "98.47",
+        "candidate": "100.00"
+      },
+      {
+        "page": 115,
+        "base": "84.21",
+        "source_pr": "98.71",
+        "candidate": "100.00"
+      },
+      {
+        "page": 116,
+        "base": "86.01",
+        "source_pr": "99.21",
+        "candidate": "100.00"
+      },
+      {
+        "page": 117,
+        "base": "82.08",
+        "source_pr": "98.53",
+        "candidate": "100.00"
+      },
+      {
+        "page": 118,
+        "base": "73.74",
+        "source_pr": "98.40",
+        "candidate": "100.00"
+      },
+      {
+        "page": 119,
+        "base": "94.48",
+        "source_pr": "99.57",
+        "candidate": "99.99"
+      },
+      {
+        "page": 120,
+        "base": "86.44",
+        "source_pr": "99.23",
+        "candidate": "100.00"
+      },
+      {
+        "page": 121,
+        "base": "85.72",
+        "source_pr": "98.85",
+        "candidate": "100.00"
+      },
+      {
+        "page": 122,
+        "base": "87.86",
+        "source_pr": "99.33",
+        "candidate": "100.00"
+      },
+      {
+        "page": 123,
+        "base": "79.88",
+        "source_pr": "98.33",
+        "candidate": "100.00"
+      },
+      {
+        "page": 124,
+        "base": "88.34",
+        "source_pr": "99.35",
+        "candidate": "100.00"
+      },
+      {
+        "page": 125,
+        "base": "62.36",
+        "source_pr": "96.52",
+        "candidate": "100.00"
+      },
+      {
+        "page": 126,
+        "base": "89.41",
+        "source_pr": "99.41",
+        "candidate": "100.00"
+      },
+      {
+        "page": 127,
+        "base": "85.65",
+        "source_pr": "98.84",
+        "candidate": "100.00"
+      },
+      {
+        "page": 128,
+        "base": "62.16",
+        "source_pr": "97.53",
+        "candidate": "100.00"
+      },
+      {
+        "page": 129,
+        "base": "84.38",
+        "source_pr": "98.73",
+        "candidate": "100.00"
+      },
+      {
+        "page": 130,
+        "base": "58.74",
+        "source_pr": "97.25",
+        "candidate": "100.00"
+      },
+      {
+        "page": 131,
+        "base": "81.05",
+        "source_pr": "98.43",
+        "candidate": "100.00"
+      },
+      {
+        "page": 132,
+        "base": "95.33",
+        "source_pr": "99.75",
+        "candidate": "100.00"
+      },
+      {
+        "page": 133,
+        "base": "56.77",
+        "source_pr": "95.84",
+        "candidate": "100.00"
+      },
+      {
+        "page": 134,
+        "base": "80.54",
+        "source_pr": "98.86",
+        "candidate": "100.00"
+      },
+      {
+        "page": 135,
+        "base": "83.91",
+        "source_pr": "98.69",
+        "candidate": "100.00"
+      },
+      {
+        "page": 136,
+        "base": "80.38",
+        "source_pr": "98.85",
+        "candidate": "100.00"
+      },
+      {
+        "page": 137,
+        "base": "81.11",
+        "source_pr": "98.43",
+        "candidate": "100.00"
+      },
+      {
+        "page": 138,
+        "base": "69.47",
+        "source_pr": "98.10",
+        "candidate": "100.00"
+      },
+      {
+        "page": 139,
+        "base": "79.00",
+        "source_pr": "98.24",
+        "candidate": "100.00"
+      },
+      {
+        "page": 140,
+        "base": "88.51",
+        "source_pr": "99.36",
+        "candidate": "100.00"
+      },
+      {
+        "page": 141,
+        "base": "70.18",
+        "source_pr": "97.37",
+        "candidate": "100.00"
+      },
+      {
+        "page": 142,
+        "base": "80.96",
+        "source_pr": "98.89",
+        "candidate": "100.00"
+      },
+      {
+        "page": 143,
+        "base": "87.76",
+        "source_pr": "98.84",
+        "candidate": "99.79"
+      },
+      {
+        "page": 144,
+        "base": "94.56",
+        "source_pr": "99.67",
+        "candidate": "99.96"
+      },
+      {
+        "page": 145,
+        "base": "80.73",
+        "source_pr": "98.40",
+        "candidate": "100.00"
+      },
+      {
+        "page": 146,
+        "base": "91.75",
+        "source_pr": "99.55",
+        "candidate": "100.00"
+      },
+      {
+        "page": 147,
+        "base": "86.92",
+        "source_pr": "98.95",
+        "candidate": "100.00"
+      },
+      {
+        "page": 148,
+        "base": "87.81",
+        "source_pr": "99.32",
+        "candidate": "100.00"
+      },
+      {
+        "page": 149,
+        "base": "80.60",
+        "source_pr": "98.40",
+        "candidate": "100.00"
+      },
+      {
+        "page": 150,
+        "base": "84.73",
+        "source_pr": "99.13",
+        "candidate": "100.00"
+      },
+      {
+        "page": 151,
+        "base": "100.00",
+        "source_pr": "69.57",
+        "candidate": "100.00"
+      },
+      {
+        "page": 152,
+        "base": "100.00",
+        "source_pr": "100.00",
+        "candidate": "100.00"
+      },
+      {
+        "page": 153,
+        "base": "90.82",
+        "source_pr": "99.81",
+        "candidate": "99.91"
+      },
+      {
+        "page": 154,
+        "base": "66.44",
+        "source_pr": "97.79",
+        "candidate": "99.91"
+      },
+      {
+        "page": 155,
+        "base": "88.60",
+        "source_pr": "97.95",
+        "candidate": "98.05"
+      },
+      {
+        "page": 156,
+        "base": "97.99",
+        "source_pr": "99.89",
+        "candidate": "100.00"
+      },
+      {
+        "page": 157,
+        "base": "98.08",
+        "source_pr": "99.98",
+        "candidate": "100.00"
+      },
+      {
+        "page": 158,
+        "base": "96.90",
+        "source_pr": "99.83",
+        "candidate": "100.00"
+      },
+      {
+        "page": 159,
+        "base": "98.27",
+        "source_pr": "99.98",
+        "candidate": "100.00"
+      },
+      {
+        "page": 160,
+        "base": "98.20",
+        "source_pr": "99.90",
+        "candidate": "100.00"
+      },
+      {
+        "page": 161,
+        "base": "97.26",
+        "source_pr": "99.97",
+        "candidate": "100.00"
+      },
+      {
+        "page": 162,
+        "base": "89.76",
+        "source_pr": "99.39",
+        "candidate": "99.95"
+      },
+      {
+        "page": 163,
+        "base": "74.59",
+        "source_pr": "99.61",
+        "candidate": "99.91"
+      },
+      {
+        "page": 164,
+        "base": "93.93",
+        "source_pr": "99.67",
+        "candidate": "100.00"
+      },
+      {
+        "page": 165,
+        "base": "94.20",
+        "source_pr": "99.94",
+        "candidate": "100.00"
+      },
+      {
+        "page": 166,
+        "base": "91.98",
+        "source_pr": "99.56",
+        "candidate": "100.00"
+      },
+      {
+        "page": 167,
+        "base": "86.49",
+        "source_pr": "99.85",
+        "candidate": "100.00"
+      },
+      {
+        "page": 168,
+        "base": "85.89",
+        "source_pr": "99.21",
+        "candidate": "100.00"
+      },
+      {
+        "page": 169,
+        "base": "84.45",
+        "source_pr": "99.83",
+        "candidate": "100.00"
+      },
+      {
+        "page": 170,
+        "base": "62.83",
+        "source_pr": "97.58",
+        "candidate": "100.00"
+      },
+      {
+        "page": 171,
+        "base": "91.07",
+        "source_pr": "99.90",
+        "candidate": "100.00"
+      },
+      {
+        "page": 172,
+        "base": "90.90",
+        "source_pr": "99.50",
+        "candidate": "100.00"
+      },
+      {
+        "page": 173,
+        "base": "66.42",
+        "source_pr": "99.59",
+        "candidate": "100.00"
+      }
+    ]
+  },
+  {
+    "case": "spectrum",
+    "backend": "native",
+    "pages": 5,
+    "base_min": "56.47",
+    "source_pr_min": "99.82",
+    "candidate_min": "99.82",
+    "declines_vs_base": 0,
+    "declines_vs_original": [
+      {
+        "page": 2,
+        "base": "97.70",
+        "source_pr": "99.84",
+        "candidate": "99.82"
+      }
+    ],
+    "rows": [
+      {
+        "page": 1,
+        "base": "56.47",
+        "source_pr": "99.88",
+        "candidate": "99.93"
+      },
+      {
+        "page": 2,
+        "base": "97.70",
+        "source_pr": "99.84",
+        "candidate": "99.82"
+      },
+      {
+        "page": 3,
+        "base": "99.90",
+        "source_pr": "99.86",
+        "candidate": "99.90"
+      },
+      {
+        "page": 4,
+        "base": "99.86",
+        "source_pr": "99.82",
+        "candidate": "99.86"
+      },
+      {
+        "page": 5,
+        "base": "99.92",
+        "source_pr": "99.92",
+        "candidate": "99.92"
+      }
+    ]
+  },
+  {
+    "case": "spectrum",
+    "backend": "wasm",
+    "pages": 5,
+    "base_min": "56.63",
+    "source_pr_min": "99.66",
+    "candidate_min": "99.82",
+    "declines_vs_base": 0,
+    "declines_vs_original": [],
+    "rows": [
+      {
+        "page": 1,
+        "base": "56.63",
+        "source_pr": "99.85",
+        "candidate": "99.94"
+      },
+      {
+        "page": 2,
+        "base": "97.71",
+        "source_pr": "99.79",
+        "candidate": "99.82"
+      },
+      {
+        "page": 3,
+        "base": "99.85",
+        "source_pr": "99.66",
+        "candidate": "99.85"
+      },
+      {
+        "page": 4,
+        "base": "99.86",
+        "source_pr": "99.76",
+        "candidate": "99.86"
+      },
+      {
+        "page": 5,
+        "base": "99.92",
+        "source_pr": "99.91",
+        "candidate": "99.92"
+      }
+    ]
+  }
+]

@@ -1,0 +1,100 @@
+[
+  {
+    "key": "spectrum",
+    "input": "samples/docs1169/spectrum.hwp",
+    "pdf": "pdf/docs1169/spectrum-2024.pdf",
+    "pages": 5,
+    "creator": "Hwp 2024 13.0.0.564",
+    "producer": "Hancom PDF 1.3.0.404",
+    "printMethodImpliesNup": false,
+    "minima": {
+      "native": 99.82,
+      "wasm": 99.82
+    },
+    "eligible": true
+  },
+  {
+    "key": "taxi",
+    "input": "samples/issue10486/cheongju-taxi-p29-30.hwp",
+    "pdf": "pdf/issue10486/cheongju-taxi-p29-30-hancom2020.pdf",
+    "pages": 3,
+    "creator": "Hwp 2020 11.0.0.9172",
+    "producer": "Hancom PDF 1.3.0.550",
+    "printMethodImpliesNup": false,
+    "minima": {
+      "native": 100.0,
+      "wasm": 100.0
+    },
+    "eligible": true
+  },
+  {
+    "key": "taxi-full",
+    "input": "samples/issue10486/cheongju-taxi-report-173p.hwp",
+    "pdf": "pdf/issue10486/cheongju-taxi-report-173p-2020.pdf",
+    "pages": 173,
+    "creator": "Hwp 2020 11.0.0.9172",
+    "producer": "Hancom PDF 1.3.0.550",
+    "printMethodImpliesNup": false,
+    "minima": {
+      "native": 90.96,
+      "wasm": 91.15
+    },
+    "eligible": true
+  },
+  {
+    "key": "teacher-eval-survey-full40",
+    "input": "samples/issue10506/teacher-eval-survey-full40.hwp",
+    "pdf": "pdf/issue10506/teacher-eval-survey-full40-hancom2020.pdf",
+    "pages": 40,
+    "creator": "Hwp 2020 11.0.0.9172",
+    "producer": "Hancom PDF 1.3.0.550",
+    "printMethodImpliesNup": true,
+    "minima": {
+      "native": 93.7,
+      "wasm": 93.72
+    },
+    "eligible": false
+  },
+  {
+    "key": "teacher-eval-survey-p12-13",
+    "input": "samples/issue10506/teacher-eval-survey-p12-13.hwp",
+    "pdf": "pdf/issue10506/teacher-eval-survey-p12-13-hancom2020.pdf",
+    "pages": 4,
+    "creator": "Hwp 2020 11.0.0.9172",
+    "producer": "Hancom PDF 1.3.0.550",
+    "printMethodImpliesNup": true,
+    "minima": {
+      "native": 98.57,
+      "wasm": 98.56
+    },
+    "eligible": true
+  },
+  {
+    "key": "teacher-eval-survey-table-p19",
+    "input": "samples/issue10506/teacher-eval-survey-table-p19.hwp",
+    "pdf": "pdf/issue10506/teacher-eval-survey-table-p19-hancom2020.pdf",
+    "pages": 3,
+    "creator": "Hwp 2020 11.0.0.9172",
+    "producer": "Hancom PDF 1.3.0.550",
+    "printMethodImpliesNup": true,
+    "minima": {
+      "native": 98.57,
+      "wasm": 98.58
+    },
+    "eligible": true
+  },
+  {
+    "key": "teacher-eval-survey-toc-p2",
+    "input": "samples/issue10506/teacher-eval-survey-toc-p2.hwp",
+    "pdf": "pdf/issue10506/teacher-eval-survey-toc-p2-hancom2020.pdf",
+    "pages": 3,
+    "creator": "Hwp 2020 11.0.0.9172",
+    "producer": "Hancom PDF 1.3.0.550",
+    "printMethodImpliesNup": true,
+    "minima": {
+      "native": 93.68,
+      "wasm": 93.68
+    },
+    "eligible": false
+  }
+]
