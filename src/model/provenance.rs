@@ -26,6 +26,11 @@ pub enum SourceFormat {
 
 /// Decode a paragraph-text unit using the source document's symbol encoding.
 /// The extra body codes are attested in Hancom's 5.0.1.5/5.0.1.6 save pairs.
+/// [#10524] A812·A814·A815·A816·A818·A819·A81B (the rest of the A811~A81B line
+/// set) are attested by Hancom 2020 SaveAs HWPX of the 5.0.0.4 body in
+/// `samples/issue10506/teacher-eval-survey-table-p19.hwp` (every unit became
+/// U+F08xx with the same count) and by its Print, whose Haansoft Batang glyphs
+/// are HBATANG `uF0812`~`uF081B`.
 /// ComposeText has a separate lookup. Other BMP characters remain Unicode.
 pub(crate) fn body_symbol(c: char, legacy: bool) -> char {
     if !legacy || !('\u{a000}'..='\u{afff}').contains(&c) {
@@ -41,8 +46,15 @@ pub(crate) fn body_symbol(c: char, legacy: bool) -> char {
                 | 0xA809
                 | 0xA80C
                 | 0xA811
+                | 0xA812
                 | 0xA813
+                | 0xA814
+                | 0xA815
+                | 0xA816
                 | 0xA817
+                | 0xA818
+                | 0xA819
+                | 0xA81B
                 | 0xA81C
                 | 0xA827
                 | 0xA847

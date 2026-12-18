@@ -34,7 +34,8 @@ pub(crate) fn implicit_symbol_advance_em(character: char) -> Option<f64> {
         // 원본 선 glyph의 전진은 0.5em 이다. 2009 교원능력평가 여론조사 응답자 특성표(굴림체 7.2pt,
         // 원본 A811·A81A 등)는 한컴 2020·2024 Print 모두 61자 윗줄이 x 255–547px(4.8px = 0.5em)다.
         // 표시용 ─ 의 GulimChe 전각 메트릭으로 원본 반각 전진을 덮어쓰지 않는다.
-        '\u{F080F}' | '\u{F0811}' | '\u{F0817}' | '\u{F081A}' => Some(0.5),
+        // [#10524] F0811~F081B 묶음 전체가 HBATANG hmtx 512/1024 다.
+        '\u{F080F}' | '\u{F0811}'..='\u{F081B}' => Some(0.5),
         // 편람의 한컴 2020·2024 Print는 원 PUA 삼각 기호를
         // Haansoft Batang CID13, /W500으로 출력한다. 실제 원 프로그램을
         // 준비한 경우의 전진은 앞선 native_pua_metrics가 소유하고,
