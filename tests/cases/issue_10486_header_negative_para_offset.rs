@@ -144,7 +144,9 @@ fn page_and_paper_anchored_shapes_keep_the_header_frame_origin() {
     .unwrap();
 
     // 같은 실물의 IR에서 글상자 기준만 바꾸어 문단의 자리차지 띠가 독립 기준에
-    // 전파되지 않는 모델 관계를 확인한다. 가공 문서의 절대 PDF 좌표 고정 검사가 아니다.
+    // 전파되지 않는 모델 관계를 확인한다. 렌더된 Header bbox는 자식의 외곽으로
+    // 확장되므로 저장한 구역 위 여백(5668HU)에서 기준 원점을 구한다.
+    let frame_origin = px(5668);
     for reference in [VertRelTo::Page, VertRelTo::Paper] {
         let mut core = DocumentCore::from_bytes(&bytes).unwrap();
         let mut document = core.document().clone();
@@ -163,22 +165,16 @@ fn page_and_paper_anchored_shapes_keep_the_header_frame_origin() {
                         {
                             continue;
                         }
-                        let chapter = paragraph
-                            .controls
-                            .iter_mut()
-                            .filter_map(|control| match control {
-                                Control::Shape(shape) if !shape.common().treat_as_char => {
-                                    Some(shape)
+                        for control in &mut paragraph.controls {
+                            if let Control::Shape(shape) = control {
+                                let common = shape.common_mut();
+                                if !common.treat_as_char {
+                                    common.vert_rel_to = reference;
+                                    common.vert_align = VertAlign::Top;
+                                    common.vertical_offset = 0;
+                                    changed += 1;
                                 }
-                                _ => None,
-                            })
-                            .min_by_key(|shape| shape.common().height);
-                        if let Some(chapter) = chapter {
-                            let common = chapter.common_mut();
-                            common.vert_rel_to = reference;
-                            common.vert_align = VertAlign::Top;
-                            common.vertical_offset = 0;
-                            changed += 1;
+                            }
                         }
                     }
                 }
@@ -187,15 +183,19 @@ fn page_and_paper_anchored_shapes_keep_the_header_frame_origin() {
         assert!(changed > 0, "대상 머리말 글상자");
         core.set_document(document);
         let header = header(&core, 2);
-        let chapter = header
+        let boxes: Vec<_> = header
             .children
             .iter()
-            .filter(|node| !matches!(node.node_type, RenderNodeType::Table(_)))
-            .min_by(|a, b| a.bbox.height.total_cmp(&b.bbox.height))
-            .expect("머리말 글상자");
-        assert!(
-            (chapter.bbox.y - header.bbox.y).abs() <= 0.5,
-            "{reference:?} 기준 글상자는 이동한 문단 줄과 독립적으로 머리말 틀에서 시작한다"
-        );
+            .filter(|node| matches!(node.node_type, RenderNodeType::Rectangle(_)))
+            .collect();
+        assert_eq!(boxes.len(), 2, "머리말 글상자 둘");
+        for node in boxes {
+            assert!(
+                (node.bbox.y - frame_origin).abs() <= 0.5,
+                "{reference:?} 기준 글상자는 이동한 문단 줄과 독립적으로 머리말 틀에서 시작한다: {:.2} != {:.2}",
+                node.bbox.y,
+                frame_origin
+            );
+        }
     }
 }
