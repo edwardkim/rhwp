@@ -1,15 +1,15 @@
 """기호 슬롯 글자(#8136 `is_symbol_slot_char`) 중 폭 DB 가 수집하지 않은 글자의 cmap·hmtx 를 추출한다.
 
-글꼴 바이트·윤곽은 복사하지 않는다. 한/글 2024 Print 는 기호 슬롯 글꼴로 그리는 이 글자들을
-그 글꼴의 hmtx 그대로(장치 격자 배율만 곱해) 전진시킨다(#8315 — TrueType 9종, 글자 301~344자,
-벗어난 글자 0~1). 기존 DB 범위(`latin_ranges`)는 덮어쓰지 않는다.
+글꼴 바이트·윤곽은 복사하지 않는다. 한컴 2020·2024 Print 는 기호 슬롯 글꼴로 그리는 이 글자들을
+그 글꼴의 hmtx 그대로(장치 격자 배율만 곱해) 전진시킨다(#8315). 전진폭 0 은 글리프가 없다는 뜻이다. 기존 DB 범위(`latin_ranges`)는 덮어쓰지 않는다.
 
   python scripts/extract_verified_symbol_slot_metrics.py \\
     --font C:/Windows/Fonts/batang.ttc#2 --metric-name Gungsuh --metric-em 1024 \\
     ... \\
     --rust-output src/renderer/font_metric_symbol_slot_chars.rs --evidence-output <json>
 
-`#N` 은 TTC 안의 face 번호다.
+`#N` 은 TTC 안의 face 번호다. `--metric-name` 은 폭 DB 의 이름이고, SFNT family 와 다르면
+`이름=family` 로 적는다(예: `HumanMyeongJo=휴먼명조`).
 """
 
 import argparse
@@ -19,18 +19,22 @@ from pathlib import Path
 
 from fontTools.ttLib import TTCollection, TTFont
 
-# `style_resolver::is_symbol_slot_char` 의 범위 중 DB 공통 범위(0x2000–0x206F 등) 밖의 글자.
+# `style_resolver::is_symbol_slot_char` 중 한컴 2020·2024 Print 가 같은 글꼴·전진으로 그린 글자.
+# 삼각 글머리표(U+2023)는 저장 세대에 따른 기존 계약이 소유해 넣지 않는다.
+# 글리프가 있어도 다른 글꼴이 그리는 글자의 공급 규칙은 `renderer/symbol_slot_supply.rs` 가 소유한다.
 RANGES = [
-    (0x0391, 0x03A1), (0x03A3, 0x03A9), (0x03B1, 0x03C9), (0x0401, 0x0401), (0x0410, 0x044F), (0x0451, 0x0451),
-    (0x2074, 0x2074), (0x207F, 0x207F), (0x2081, 0x2084), (0x2090, 0x2094),
-    (0x20A3, 0x20A4), (0x20A7, 0x20A7), (0x20A9, 0x20A9), (0x20AC, 0x20AC),
-    (0x2103, 0x2103), (0x2105, 0x2105), (0x2109, 0x2109), (0x2113, 0x2113), (0x2116, 0x2116),
-    (0x2121, 0x2122), (0x2126, 0x2126), (0x212B, 0x212B), (0x212E, 0x212E), (0x213B, 0x214E),
-    (0x2153, 0x2154), (0x215B, 0x215E),
-    (0x3200, 0x321C), (0x3260, 0x327B), (0x327F, 0x327F), (0x3380, 0x3384), (0x3388, 0x33CA),
-    (0x33CF, 0x33D0), (0x33D3, 0x33D3), (0x33D6, 0x33D6), (0x33D8, 0x33D8), (0x33DB, 0x33DD),
+    (0x0374, 0x0375), (0x037A, 0x037E), (0x0384, 0x038A), (0x038C, 0x038C), (0x038E, 0x03A1), (0x03A3, 0x03CE),
+    (0x03D0, 0x0482), (0x048A, 0x04FF), (0x2010, 0x2014), (0x2016, 0x2017), (0x2020, 0x2021), (0x2030, 0x203A),
+    (0x203C, 0x205E), (0x2070, 0x2071), (0x2074, 0x208E), (0x2090, 0x2094), (0x20A0, 0x20B5), (0x2100, 0x214E),
+    (0x2153, 0x215F), (0x3200, 0x321E), (0x3220, 0x3230), (0x3233, 0x3238), (0x323A, 0x3243), (0x3251, 0x32A3),
+    (0x32A9, 0x32CF), (0x3380, 0x33CC), (0x33CE, 0x33FF), (0xFE30, 0xFE4F), (0xFF61, 0xFF9F),
 ]
 CODES = [c for a, b in RANGES for c in range(a, b + 1)]
+
+# 수집한 SFNT 의 cmap 에는 없지만 한컴 2020·2024 Print 가 같은 이름의 프로그램으로 1em 을 찍는 글자.
+# 인쇄 환경의 글꼴 판이 달라 결측으로 단정할 수 없으므로 수집하지 않은 글자(65535)로 남긴다.
+UNSETTLED = {'HYHeadLine-Medium': (0x2013, 0x2014, 0x203E, 0x20A9, 0x20AC)}
+UNSETTLED_WIDTH = 65535
 
 
 def open_font(spec):
@@ -44,7 +48,8 @@ def open_font(spec):
 def read_font(spec, metric_name, metric_em):
     path, index, font = open_font(spec)
     families = sorted({r.toUnicode() for r in font['name'].names if r.nameID in (1, 16)})
-    if metric_name not in families:
+    metric_name, _, family = metric_name.partition('=')
+    if (family or metric_name) not in families:
         raise ValueError(f'{metric_name}: 메트릭 이름과 실제 SFNT family가 일치하지 않습니다 {families}')
     if font['head'].macStyle & 3:
         raise ValueError(f'{metric_name}: 정체 프로그램만 사용합니다')
@@ -55,8 +60,14 @@ def read_font(spec, metric_name, metric_em):
         (2 * font['hmtx'][cmap[code]][0] * metric_em + em) // (2 * em) if found else 0
         for code, found in zip(CODES, present)
     ]
-    if any(not 0 <= w <= 65535 for w in widths):
+    if any(not 0 <= w < UNSETTLED_WIDTH for w in widths):
         raise ValueError('정규화 전진폭이 u16 범위를 벗어납니다')
+    for code in UNSETTLED.get(metric_name, ()):
+        if present[CODES.index(code)]:
+            raise ValueError(f'{metric_name}: U+{code:04X} 는 cmap 에 있어 미확정 글자가 아닙니다')
+        widths[CODES.index(code)] = UNSETTLED_WIDTH
+    if any(found and width == 0 for found, width in zip(present, widths)):
+        raise ValueError('전진폭 0 글리프는 결측과 구분할 수 없습니다')
     return {
         'font_path': str(path), 'face_index': index,
         'font_sha256': hashlib.sha256(path.read_bytes()).hexdigest(),
@@ -85,28 +96,30 @@ def main():
     out = [
         '//! 확인한 SFNT 의 기호 슬롯 글자(#8136 `is_symbol_slot_char`) 중 폭 DB 밖 글자의 cmap·hmtx.',
         '//! 기존 범위의 메트릭은 덮어쓰지 않는다. scripts/extract_verified_symbol_slot_metrics.py 로 생성한다.',
-        '//! 한/글 2024 Print 는 이 글자들을 기호 슬롯 글꼴의 hmtx 그대로 전진시킨다(#8315). HY 글꼴은 cmap 에',
-        '//! 그리스·키릴이 있어도 한/글이 쓰지 않아(대체 글꼴로 그림) 넣지 않았다.',
+        '//! 한컴 2020·2024 Print 는 이 글자들을 기호 슬롯 글꼴의 hmtx 그대로 전진시킨다(#8315).',
+        '//! 전진폭 0 은 그 프로그램에 글리프가 없다는 뜻이다.',
+        '//! 전진폭 65535 는 cmap 에 없지만 Print 가 같은 이름의 프로그램으로 그려 결측으로 단정하지 않은 글자다.',
         'use super::FontMetric;',
         '',
     ]
-    out += rust_array('CODES', 'u16', [f'0x{c:04X}' for c in CODES], 10)
+    out += rust_array('CODES', 'u16', [f'0x{c:04X}' for c in CODES], 12)
     for i, f in enumerate(fonts):
         out.append('')
         out.append(f"// {', '.join(f['families'])}; SHA-256 {f['font_sha256']}; face {f['face_index']}; "
                    f"원 프로그램 em {f['em']}; DB em {f['metric_em']}")
-        out += rust_array(f'PRESENT_{i}', 'bool', ['true' if p else 'false' for p in f['present']], 15)
-        out += rust_array(f'WIDTHS_{i}', 'u16', [str(w) for w in f['metric_widths']], 16)
-    out += ['', 'pub(super) fn entry(metric: &FontMetric, ch: char) -> Option<(bool, u16)> {',
+        out += rust_array(f'WIDTHS_{i}', 'u16', [str(w) for w in f['metric_widths']], 18)
+    out += ['', 'pub(super) fn contains(ch: char) -> bool {',
+            '    u16::try_from(ch as u32).is_ok_and(|code| CODES.binary_search(&code).is_ok())', '}', '',
+            'pub(super) fn entry(metric: &FontMetric, ch: char) -> Option<(bool, u16)> {',
             '    let code = u16::try_from(ch as u32).ok()?;',
             '    let index = CODES.binary_search(&code).ok()?;',
-            '    let (present, widths) = match (metric.name, metric.em_size, metric.bold, metric.italic) {']
+            '    let widths = match (metric.name, metric.em_size, metric.bold, metric.italic) {']
     for i, f in enumerate(fonts):
-        out.append(f"        (\"{f['metric_name']}\", {f['metric_em']}, false, false) => (&PRESENT_{i}, &WIDTHS_{i}),")
-    out += ['        _ => return None,', '    };', '    Some((present[index], widths[index]))', '}', '',
+        out.append(f"        (\"{f['metric_name']}\", {f['metric_em']}, false, false) => &WIDTHS_{i},")
+    out += ['        _ => return None,', '    };', '    let width = widths[index];',
+            '    (width != u16::MAX).then_some((width > 0, width))', '}', '',
             'pub(super) fn width(metric: &FontMetric, ch: char) -> Option<u16> {',
-            '    let (present, width) = entry(metric, ch)?;',
-            '    (present && width > 0).then_some(width)', '}', '']
+            '    entry(metric, ch).and_then(|(present, width)| present.then_some(width))', '}', '']
     Path(a.rust_output).write_text('\n'.join(out), encoding='utf-8', newline='\n')
     Path(a.evidence_output).write_text(json.dumps(
         [{k: v for k, v in f.items() if k not in ('present', 'metric_widths')} | {
