@@ -5554,6 +5554,13 @@ fn try_layout_paragraph_in_frame_impl<S: Storage>(
     // 글자 토큰은 크기 0 을 대체 크기(12px)로 세므로, 모든 글자가 크기 0 인 문단은
     // 줄의 글자 높이를 0 으로 되돌린다(한컴: 이 문단은 줄간격 설정만 남는다).
     let zero_size_paragraph = explicit_zero_size_paragraph(para, styles);
+    // A floating object's anchor character owns its font height even when
+    // an exclusion frame composes the row instead of scalar reflow.
+    let floating_anchors = if frame.models_exclusions() {
+        floating_anchor_char_font_sizes_with_storage(para, styles, storage)?
+    } else {
+        Vec::new()
+    };
     let header_footer_anchors = header_footer_anchor_font_sizes(para, styles, storage)?;
     let fallback_font_size = if para.text.is_empty() {
         let size = para
@@ -5826,6 +5833,12 @@ fn try_layout_paragraph_in_frame_impl<S: Storage>(
                             maximum_font_size = maximum_font_size.max(size);
                         }
                     }
+                    maximum_font_size = maximum_font_size.max(floating_anchor_font_size_px(
+                        &floating_anchors,
+                        line.start_idx..line.end_idx,
+                        filled.termination == FillTermination::ParagraphEnd,
+                        text_chars.len(),
+                    ));
                     maximum_font_size = maximum_font_size.max(floating_anchor_font_size_px(
                         &header_footer_anchors,
                         line.start_idx..line.end_idx,

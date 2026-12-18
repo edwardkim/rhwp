@@ -13706,7 +13706,7 @@ mod tests {
     }
 
     #[test]
-    fn picture_exclusion_maps_only_recovered_side_wrap_flows() {
+    fn picture_exclusion_maps_all_four_side_wrap_flows() {
         let both_sides = resolve_picture_exclusion(
             &supported_picture(TextFlow::BothSides),
             0..1_000,
@@ -13727,22 +13727,26 @@ mod tests {
         .expect("LargestOnly has a recovered frame policy");
         assert_eq!(largest_only.policy, FrameExclusionPolicy::LargestSide);
 
-        assert!(resolve_picture_exclusion(
+        // #7484 independently printed LeftOnly/RightOnly picture rows.
+        // Preserve their physical lane ownership after ordinary and local edits.
+        let left_only = resolve_picture_exclusion(
             &supported_picture(TextFlow::LeftOnly),
             0..1_000,
             0..1_000,
             50,
             PaperOrigin::default(),
         )
-        .is_none());
-        assert!(resolve_picture_exclusion(
+        .expect("LeftOnly has a physical left-side lane");
+        assert_eq!(left_only.policy, FrameExclusionPolicy::LeftSide);
+        let right_only = resolve_picture_exclusion(
             &supported_picture(TextFlow::RightOnly),
             0..1_000,
             0..1_000,
             50,
             PaperOrigin::default(),
         )
-        .is_none());
+        .expect("RightOnly has a physical right-side lane");
+        assert_eq!(right_only.policy, FrameExclusionPolicy::RightSide);
     }
 
     #[test]
