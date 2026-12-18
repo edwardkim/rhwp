@@ -157,7 +157,9 @@ const text = doc.getTextInCellByPath(0, 3, JSON.stringify([
 예를 들어 칸에 `3[그림]0`이 있으면 문자 수는 2이고 논리 길이는 3이다.
 같은 문단의 범위 1..2는 그림만, 2..3은 마지막 글자만 선택한다.
 `copySelectionInCellByPathLogical`과 같은 논리 축으로 범위를 주고,
-직접 호출에서 개체 삭제를 되돌려야 할 경우 호출 전 문서 snapshot을 보존한다.
+복사 성공 후 `getClipboardText`와 `getClipboardHtml`로 같은 선택 조각의
+일반 텍스트와 HTML을 읽는다. 직접 호출에서 개체 삭제를 되돌려야 할 경우
+호출 전 문서 snapshot을 보존한다.
 기존 문자 입력 및 조회 호출자의 동작은 그대로 유지된다.
 
 ## 3. 래퍼(Builder) 패턴 권장

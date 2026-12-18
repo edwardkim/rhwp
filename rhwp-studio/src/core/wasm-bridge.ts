@@ -1949,6 +1949,23 @@ export class WasmBridge {
       && [startPara, endPara].some(para => this.doc!.getLogicalLength(sec, para) !== this.doc!.getParagraphLength(sec, para));
   }
 
+  hasBodyInlineCaretSlots(sec: number, para: number): boolean {
+    return this.bodyRangeHasInlineCaretSlots(sec, para, para);
+  }
+
+  /** Convert editor selection boundaries before reading or changing scalar character styles. */
+  textOffsetAtCaret(sec: number, para: number, offset: number, cellPath?: string): number {
+    if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
+    if (cellPath !== undefined) {
+      if (!this.cellHasInlineCaretSlots(sec, para, cellPath)) return offset;
+      if (offset < 0 || offset > this.doc.getCellLogicalLengthByPath(sec, para, cellPath)) throw new Error('셀 캐럿 범위 초과');
+      return [...this.doc.getTextAtCellCaretByPath(sec, para, cellPath, 0, offset)].length;
+    }
+    if (!this.hasBodyInlineCaretSlots(sec, para)) return offset;
+    if (offset < 0 || offset > this.doc.getLogicalLength(sec, para)) throw new Error('본문 캐럿 범위 초과');
+    return this.doc.logicalToTextOffset(sec, para, offset);
+  }
+
   insertTextInCell(sec: number, parentPara: number, controlIdx: number, cellIdx: number, cellParaIdx: number, charOffset: number, text: string, atCaret = false): string {
     if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
     const path = this.cellCaretPathIfInline(sec, parentPara, controlIdx, cellIdx, cellParaIdx, atCaret);
@@ -3563,9 +3580,18 @@ export class WasmBridge {
 
   // ─── 클립보드 API ──────────────────────────────────────
 
+  private markLogicalCopy(result: string): string {
+    return JSON.stringify({ ...JSON.parse(result), logicalSelection: true });
+  }
+
+  getClipboardHtml(): string {
+    if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
+    return this.doc.getClipboardHtml();
+  }
+
   copySelection(sec: number, startPara: number, startOffset: number, endPara: number, endOffset: number, atCaret = false): string {
     if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
-    if (atCaret && this.bodyRangeHasInlineCaretSlots(sec, startPara, endPara)) return this.doc.copySelectionLogical(sec, startPara, startOffset, endPara, endOffset);
+    if (atCaret && this.bodyRangeHasInlineCaretSlots(sec, startPara, endPara)) return this.markLogicalCopy(this.doc.copySelectionLogical(sec, startPara, startOffset, endPara, endOffset));
     return this.doc.copySelection(sec, startPara, startOffset, endPara, endOffset);
   }
 
@@ -3573,14 +3599,14 @@ export class WasmBridge {
     if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
     const path = JSON.stringify([{ controlIndex: controlIdx, cellIndex: cellIdx, cellParaIndex: startCellPara }]);
     if (atCaret && this.cellRangeHasInlineCaretSlots(sec, parentPara, path, startCellPara, endCellPara)) {
-      return this.doc.copySelectionInCellByPathLogical(sec, parentPara, path, startCellPara, startOffset, endCellPara, endOffset);
+      return this.markLogicalCopy(this.doc.copySelectionInCellByPathLogical(sec, parentPara, path, startCellPara, startOffset, endCellPara, endOffset));
     }
     return this.doc.copySelectionInCell(sec, parentPara, controlIdx, cellIdx, startCellPara, startOffset, endCellPara, endOffset);
   }
 
   copySelectionInCellByPath(sec: number, parentPara: number, pathJson: string, startCellPara: number, startOffset: number, endCellPara: number, endOffset: number, atCaret = false): string {
     if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
-    if (atCaret && this.cellRangeHasInlineCaretSlots(sec, parentPara, pathJson, startCellPara, endCellPara)) return this.doc.copySelectionInCellByPathLogical(sec, parentPara, pathJson, startCellPara, startOffset, endCellPara, endOffset);
+    if (atCaret && this.cellRangeHasInlineCaretSlots(sec, parentPara, pathJson, startCellPara, endCellPara)) return this.markLogicalCopy(this.doc.copySelectionInCellByPathLogical(sec, parentPara, pathJson, startCellPara, startOffset, endCellPara, endOffset));
     return (this.doc as any).copySelectionInCellByPath(sec, parentPara, pathJson, startCellPara, startOffset, endCellPara, endOffset);
   }
 

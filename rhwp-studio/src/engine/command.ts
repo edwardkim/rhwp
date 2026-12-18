@@ -680,7 +680,10 @@ export function applyCharShapeModsToRange(
   if (to <= from) return;
   const propsJson = JSON.stringify(props);
   if (isCell(pos)) {
-    wasm.applyCharFormatInCellByPath(pos.sectionIndex, pos.parentParaIndex!, cellPathJson(pos), from, to, propsJson);
+    const path = cellPathJson(pos);
+    const textFrom = wasm.textOffsetAtCaret?.(pos.sectionIndex, pos.parentParaIndex!, from, path) ?? from;
+    const textTo = wasm.textOffsetAtCaret?.(pos.sectionIndex, pos.parentParaIndex!, to, path) ?? to;
+    if (textTo > textFrom) wasm.applyCharFormatInCellByPath(pos.sectionIndex, pos.parentParaIndex!, path, textFrom, textTo, propsJson);
   } else {
     wasm.applyCharFormat(pos.sectionIndex, pos.paragraphIndex, from, to, propsJson);
   }
@@ -723,6 +726,10 @@ export class InsertTextCommand implements EditCommand {
 
   execute(wasm: WasmBridge): DocumentPosition {
     this.lastMutationEffects = NO_TEXT_MUTATION_EFFECTS;
+    if (!this.replacedText && !isCell(this.position)
+      && wasm.hasBodyInlineCaretSlots?.(this.position.sectionIndex, this.position.paragraphIndex)) {
+      this.bodyLogical = true;
+    }
     if (this.replacedText) {
       const fragmentId = captureTextFragment(wasm, this.position);
       if (fragmentId !== null) this.fragmentIds = [fragmentId];
@@ -795,7 +802,9 @@ export class InsertTextCommand implements EditCommand {
     // 문단 끝의 개체 뒤 입력은 텍스트 끝에 들어가므로 실제 삽입 시작에서 지운다.
     const position = isCell(this.position) ? this.position : {
       ...this.position,
-      charOffset: Math.min(
+      charOffset: this.bodyLogical
+        ? wasm.logicalToTextOffset(this.position.sectionIndex, this.position.paragraphIndex, this.position.charOffset)
+        : Math.min(
         this.position.charOffset,
         wasm.getParagraphLength(this.position.sectionIndex, this.position.paragraphIndex) - charCount(this.text),
       ),
@@ -855,7 +864,7 @@ export class DeleteTextCommand implements EditCommand {
   /** undo용 삭제된 텍스트 (execute 시 보존) */
   private deletedText: string;
   private fragmentId: number | null = null;
-  private cellObjectDelete: SnapshotCommand | null = null;
+  private inlineDelete: SnapshotCommand | null = null;
   private lastMutationEffects: TextMutationEffects = NO_TEXT_MUTATION_EFFECTS;
 
   constructor(
@@ -872,27 +881,34 @@ export class DeleteTextCommand implements EditCommand {
   execute(wasm: WasmBridge): DocumentPosition {
     this.lastMutationEffects = NO_TEXT_MUTATION_EFFECTS;
     // 삭제 전 텍스트 보존
-    if (this.cellObjectDelete) {
-      const result = this.cellObjectDelete.execute(wasm);
+    if (this.inlineDelete) {
+      const result = this.inlineDelete.execute(wasm);
       this.lastMutationEffects = IMMEDIATE_TEXT_MUTATION_EFFECTS;
       return result;
     }
-    if (!this.deletedText) {
+    const cell = isCell(this.position);
+    const bodyInline = !cell && wasm.hasBodyInlineCaretSlots?.(this.position.sectionIndex, this.position.paragraphIndex);
+    if (!bodyInline && !this.deletedText) {
       this.deletedText = doGetTextRange(wasm, this.position, this.count);
     }
-    if (isCell(this.position) && this.count > charCount(this.deletedText)) {
+    if (bodyInline || (cell && this.count > charCount(this.deletedText))) {
       // 캐럿 슬롯에 그림이나 다른 인라인 개체가 있다. 텍스트 재삽입만으로
       // Undo를 수행할 수 없으므로 선택 삭제와 동일한 snapshot 계약을 쓴다.
       const start = { ...this.position };
       const endOffset = start.charOffset + this.count;
       const before = this.direction === 'backward' ? { ...start, charOffset: endOffset } : start;
-      this.cellObjectDelete = new SnapshotCommand('deleteCellInline', before, start, (bridge) => {
-        const para = cellParaIndexOf(start);
-        bridge.deleteRangeInCellByPath(start.sectionIndex, start.parentParaIndex!, cellPathJson(start),
-          para, start.charOffset, para, endOffset, true);
+      this.inlineDelete = new SnapshotCommand('deleteInline', before, start, (bridge) => {
+        if (cell) {
+          const para = cellParaIndexOf(start);
+          bridge.deleteRangeInCellByPath(start.sectionIndex, start.parentParaIndex!, cellPathJson(start),
+            para, start.charOffset, para, endOffset, true);
+        } else {
+          bridge.deleteRange(start.sectionIndex, start.paragraphIndex, start.charOffset,
+            start.paragraphIndex, endOffset, true);
+        }
         return { ...start };
       });
-      const result = this.cellObjectDelete.execute(wasm);
+      const result = this.inlineDelete.execute(wasm);
       this.lastMutationEffects = IMMEDIATE_TEXT_MUTATION_EFFECTS;
       return result;
     }
@@ -933,7 +949,7 @@ export class DeleteTextCommand implements EditCommand {
 
   undo(wasm: WasmBridge): DocumentPosition {
     this.lastMutationEffects = NO_TEXT_MUTATION_EFFECTS;
-    if (this.cellObjectDelete) return this.cellObjectDelete.undo(wasm);
+    if (this.inlineDelete) return this.inlineDelete.undo(wasm);
     if (this.fragmentId !== null) {
       wasm.restoreDeleteFragment(this.fragmentId);
       this.fragmentId = null;
@@ -945,11 +961,15 @@ export class DeleteTextCommand implements EditCommand {
   }
 
   failureRecovery(): RollbackOutcome {
-    return this.cellObjectDelete?.failureRecovery() ?? 'unknown';
+    return this.inlineDelete?.failureRecovery() ?? 'unknown';
+  }
+
+  snapshotResourceCount(): number {
+    return this.inlineDelete?.snapshotResourceCount() ?? 0;
   }
 
   discard(wasm: WasmBridge): void {
-    this.cellObjectDelete?.discard(wasm);
+    this.inlineDelete?.discard(wasm);
     if (this.fragmentId !== null) {
       wasm.discardDeleteFragment(this.fragmentId);
       this.fragmentId = null;
@@ -959,7 +979,7 @@ export class DeleteTextCommand implements EditCommand {
   mergeWith(other: EditCommand): EditCommand | null {
     if (!(other instanceof DeleteTextCommand)) return null;
     // 각 조각은 삭제 직전 문단 전체를 복원한다. 서로 다른 시점과 합치지 않는다.
-    if (this.cellObjectDelete || other.cellObjectDelete || this.fragmentId !== null || other.fragmentId !== null) return null;
+    if (this.inlineDelete || other.inlineDelete || this.fragmentId !== null || other.fragmentId !== null) return null;
     if (other.direction !== this.direction) return null;
     if (other.timestamp - this.timestamp > 300) return null;
     // 같은 문단/셀 확인
@@ -1358,13 +1378,14 @@ export class ApplyCharFormatCommand implements EditCommand {
     this.entries = [];
     for (let p = first; p <= last; p++) {
       const cellPathJson = cell ? cellPathJsonForPara(start, p) : undefined;
-      const from = p === first ? start.charOffset : 0;
-      let to = end.charOffset;
-      if (p !== last) {
-        to = cellPathJson !== undefined
-          ? wasm.getCellParagraphLengthByPath(start.sectionIndex, start.parentParaIndex!, cellPathJson)
+      const caretFrom = p === first ? start.charOffset : 0;
+      const textPara = cellPathJson !== undefined ? start.parentParaIndex! : p;
+      const from = wasm.textOffsetAtCaret?.(start.sectionIndex, textPara, caretFrom, cellPathJson) ?? caretFrom;
+      const to = p === last
+        ? (wasm.textOffsetAtCaret?.(start.sectionIndex, textPara, end.charOffset, cellPathJson) ?? end.charOffset)
+        : cellPathJson !== undefined
+          ? wasm.getCellParagraphLengthByPath(start.sectionIndex, textPara, cellPathJson)
           : wasm.getParagraphLength(start.sectionIndex, p);
-      }
       if (to <= from) continue;
       this.entries.push({
         paraIndex: p, cellPathJson, startOffset: from, endOffset: to,

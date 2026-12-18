@@ -1976,7 +1976,8 @@ export function onCopy(this: any, e: ClipboardEvent): boolean {
         end.paragraphIndex, end.charOffset, true,
       );
     }
-    if (JSON.parse(result).ok !== true) return false;
+    const copied = JSON.parse(result);
+    if (copied.ok !== true) return false;
 
     // 시스템 클립보드에 플레인 텍스트 + HTML 설정
     const text = this.wasm.getClipboardText();
@@ -1985,7 +1986,9 @@ export function onCopy(this: any, e: ClipboardEvent): boolean {
       // HTML 내보내기 (표/서식 보존)
       let html = '';
       try {
-        if (isNestedCellPosition(start)) {
+        if (copied.logicalSelection === true) {
+          html = this.wasm.getClipboardHtml();
+        } else if (isNestedCellPosition(start)) {
           html = this.wasm.exportSelectionInCellHtmlByPath(
             start.sectionIndex, start.parentParaIndex!, JSON.stringify(start.cellPath),
             cellParaIndexOf(start), start.charOffset,

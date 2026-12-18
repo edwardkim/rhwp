@@ -1,9 +1,21 @@
 // 검사 유형: 관계형 소스 가드의 위임 분류. PDF 일치율·실물 px 기대값은 비해당이다.
-// 주석 갱신: 2026-12-10 21:27 KST. 직전 변경 cc76150bea (2026-12-08 19:57:54 KST).
+// 주석 갱신: 2026-12-18 10:03 KST.
 /// 무효화하지 않는 `pub fn (&mut self)` 전수 목록 — (파일, 함수, 분류, 근거).
 ///
 /// 파일 경로는 [`SCAN_ROOT`] 기준 상대 경로다. 병합 `devel` 기준 46건(2026-08-30 동결).
 const EXEMPT: &[(&str, &str, Exempt, &str)] = &[
+    (
+        "commands/text_editing.rs",
+        "delete_range_in_cell_by_path",
+        Exempt::DelegatesTo("delete_cell_range_by_path"),
+        "글자 축 셀 삭제 공통 함수가 개체 변경·구역 원본 스트림 무효화를 함께 수행한다.",
+    ),
+    (
+        "commands/text_editing.rs",
+        "delete_range_in_cell_by_path_logical_native",
+        Exempt::DelegatesTo("delete_cell_range_by_path"),
+        "논리 캐럿 축 셀 삭제 공통 함수가 개체 변경·구역 원본 스트림 무효화를 함께 수행한다.",
+    ),
     (
         "commands/object_ops/shape.rs",
         "apply_shape_z_order_pairs_native",

@@ -20,7 +20,7 @@ registerHooks({ resolve(specifier, context, next) {
 const { initSync, HwpDocument } = await import(pathToFileURL(join(repo, 'pkg/rhwp.js')));
 initSync({ module: readFileSync(join(repo, 'pkg/rhwp_bg.wasm')) });
 const { WasmBridge } = await import(pathToFileURL(join(src, 'core/wasm-bridge.ts')));
-const { DeleteTextCommand, DeleteSelectionCommand, InsertTextCommand } = await import(pathToFileURL(join(src, 'engine/command.ts')));
+const { DeleteTextCommand, DeleteSelectionCommand, InsertTextCommand, ApplyCharFormatCommand } = await import(pathToFileURL(join(src, 'engine/command.ts')));
 const { CommandHistory } = await import(pathToFileURL(join(src, 'engine/history.ts')));
 const { CursorState } = await import(pathToFileURL(join(src, 'engine/cursor.ts')));
 
@@ -47,6 +47,23 @@ for (const usePath of [true, false]) {
     } finally { reopened.free(); }
   };
   check('30', 3);
+  const pictureRects = wasm.getSelectionRectsInCellByPath(0, 1, path, 0, 1, 0, 2);
+  assert.equal(pictureRects.length, 1);
+  assert.ok(pictureRects[0].width > 10 && pictureRects[0].height > 5);
+  const copiedPicture = JSON.parse(wasm.copySelectionInCellByPath(0, 1, path, 0, 1, 0, 2, true));
+  assert.equal(copiedPicture.logicalSelection, true);
+  assert.match(wasm.getClipboardHtml(), /<img/);
+  const originalRuns = wasm.getCharShapeRunsInCellByPath(0, 1, path, 0, 2);
+  history.execute(new ApplyCharFormatCommand(pos(2), pos(3), { bold: true }), wasm);
+  const formattedRuns = wasm.getCharShapeRunsInCellByPath(0, 1, path, 0, 2);
+  assert.equal(formattedRuns[0].endOffset, 1);
+  assert.equal(formattedRuns[0].charShapeId, originalRuns[0].charShapeId);
+  assert.equal(wasm.getCellCharPropertiesAtByPath(0, 1, path, 1).bold, true);
+  history.undo(wasm);
+  assert.deepEqual(wasm.getCharShapeRunsInCellByPath(0, 1, path, 0, 2), originalRuns);
+  history.redo(wasm);
+  assert.deepEqual(wasm.getCharShapeRunsInCellByPath(0, 1, path, 0, 2), formattedRuns);
+  history.undo(wasm);
   const cursor = new CursorState(wasm);
   cursor.updateRect = () => {};
   cursor.moveTo(pos(0));
@@ -94,3 +111,60 @@ for (const usePath of [true, false]) {
   wasm.doc.free();
 }
 console.log('CELL_CARET_WASM_OK');
+
+// 제보 본문 fixture도 저장소의 기존 fixture와 byte 동일하다.
+const body = new WasmBridge();
+body.doc = new HwpDocument(readFileSync(join(repo, 'tests/fixtures/issue_9146/edge_tac.hwpx')));
+body.doc.insertTextLogical(0, 1, 0, '앞글');
+body.doc.insertTextLogical(0, 1, 3, '뒤글');
+const bodyPos = charOffset => ({ sectionIndex: 0, paragraphIndex: 1, charOffset });
+const bodyHistory = new CommandHistory();
+const checkBody = (text, length) => {
+  assert.equal(body.getParagraphLength(0, 1), [...text].length);
+  assert.equal(body.getTextRange(0, 1, 0, [...text].length), text);
+  assert.equal(body.getLogicalLength(0, 1), length);
+};
+checkBody('앞글뒤글', 5);
+bodyHistory.execute(new InsertTextCommand(bodyPos(3), 'X'), body);
+checkBody('앞글X뒤글', 6);
+bodyHistory.undo(body);
+checkBody('앞글뒤글', 5);
+bodyHistory.redo(body);
+checkBody('앞글X뒤글', 6);
+bodyHistory.undo(body);
+body.copySelection(0, 1, 3, 1, 5, true);
+assert.equal(body.getClipboardText(), '뒤글');
+assert.match(body.getClipboardHtml(), /뒤글/);
+assert.doesNotMatch(body.getClipboardHtml(), /앞글|<table/);
+const tableRects = body.getSelectionRects(0, 1, 2, 1, 3);
+const trailingRects = body.getSelectionRects(0, 1, 3, 1, 5);
+assert.equal(tableRects.length, 1);
+assert.equal(trailingRects.length, 1);
+assert.ok(tableRects[0].height > 30);
+assert.ok(trailingRects[0].y >= tableRects[0].y + tableRects[0].height);
+const beforeRuns = body.getCharShapeRuns(0, 1, 0, 4);
+bodyHistory.execute(new ApplyCharFormatCommand(bodyPos(3), bodyPos(5), { bold: true }), body);
+const afterRuns = body.getCharShapeRuns(0, 1, 0, 4);
+assert.equal(afterRuns[0].endOffset, 2);
+assert.equal(afterRuns[0].charShapeId, beforeRuns[0].charShapeId);
+assert.equal(body.getCharPropertiesAt(0, 1, 2).bold, true);
+assert.equal(body.getCharPropertiesAt(0, 1, 3).bold, true);
+bodyHistory.undo(body);
+assert.deepEqual(body.getCharShapeRuns(0, 1, 0, 4), beforeRuns);
+bodyHistory.redo(body);
+assert.deepEqual(body.getCharShapeRuns(0, 1, 0, 4), afterRuns);
+bodyHistory.undo(body);
+bodyHistory.execute(new DeleteSelectionCommand(bodyPos(3), bodyPos(5)), body);
+checkBody('앞글', 3);
+bodyHistory.undo(body);
+checkBody('앞글뒤글', 5);
+bodyHistory.execute(new DeleteTextCommand(bodyPos(2), 1, 'forward'), body);
+checkBody('앞글뒤글', 4);
+bodyHistory.undo(body);
+checkBody('앞글뒤글', 5);
+bodyHistory.execute(new DeleteSelectionCommand(bodyPos(0), bodyPos(5)), body);
+checkBody('', 0);
+bodyHistory.undo(body);
+checkBody('앞글뒤글', 5);
+body.doc.free();
+console.log('BODY_CARET_WASM_OK');

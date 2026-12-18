@@ -11146,6 +11146,12 @@ impl HwpDocument {
         self.get_clipboard_text_native()
     }
 
+    /// Export HTML from the same selection fragment as getClipboardText.
+    #[wasm_bindgen(js_name = getClipboardHtml)]
+    pub fn get_clipboard_html(&self) -> String {
+        self.get_clipboard_html_native()
+    }
+
     /// 내부 클립보드를 초기화한다.
     #[wasm_bindgen(js_name = clearClipboard)]
     pub fn clear_clipboard(&mut self) {

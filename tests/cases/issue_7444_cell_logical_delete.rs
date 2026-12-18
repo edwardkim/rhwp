@@ -127,3 +127,82 @@ fn scalar_only_cells_keep_the_existing_floating_picture_boundary_contract() {
         .unwrap();
     assert_cell(&doc, "", None);
 }
+
+fn rect_for_node<'a>(
+    node: &'a serde_json::Value,
+    kind: &str,
+    text: Option<&str>,
+) -> Option<&'a serde_json::Value> {
+    if node["type"] == kind && text.is_none_or(|text| node["text"] == text) {
+        return Some(&node["bbox"]);
+    }
+    node["children"]
+        .as_array()?
+        .iter()
+        .find_map(|child| rect_for_node(child, kind, text))
+}
+
+fn assert_rect_matches(rect: &serde_json::Value, bbox: &serde_json::Value) {
+    for (rect_key, bbox_key) in [("x", "x"), ("y", "y"), ("width", "w"), ("height", "h")] {
+        let actual = rect[rect_key].as_f64().unwrap();
+        let expected = bbox[bbox_key].as_f64().unwrap();
+        assert!(
+            (actual - expected).abs() <= 0.2,
+            "{rect_key}: {actual} vs {expected}"
+        );
+    }
+}
+
+#[test]
+fn body_inline_table_selection_owns_its_box_and_following_text() {
+    let mut doc =
+        HwpDocument::from_bytes(include_bytes!("../fixtures/issue_9146/edge_tac.hwpx")).unwrap();
+    doc.insert_text_logical(0, 1, 0, "앞글").unwrap();
+    doc.insert_text_logical(0, 1, 3, "뒤글").unwrap();
+    let tree: serde_json::Value =
+        serde_json::from_str(&doc.get_page_render_tree(0).unwrap()).unwrap();
+    let table = rect_for_node(&tree, "Table", None).unwrap();
+    let text = rect_for_node(&tree, "TextRun", Some("뒤글")).unwrap();
+    for (from, to, bbox) in [(2, 3, table), (3, 5, text)] {
+        let rects: serde_json::Value =
+            serde_json::from_str(&doc.get_selection_rects(0, 1, from, 1, to).unwrap()).unwrap();
+        let rects = rects.as_array().unwrap();
+        assert_eq!(rects.len(), 1, "{rects:?}");
+        assert_rect_matches(&rects[0], bbox);
+    }
+    let rects: serde_json::Value =
+        serde_json::from_str(&doc.get_selection_rects(0, 1, 0, 1, 5).unwrap()).unwrap();
+    assert!(rects
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|r| r["y"] == table["y"] && r["height"] == table["h"]));
+    doc.copy_selection_logical(0, 1, 3, 1, 5).unwrap();
+    let html = doc.get_clipboard_html();
+    assert!(html.contains("뒤글") && !html.contains("앞글") && !html.contains("<table"));
+    doc.copy_selection_logical(0, 1, 2, 1, 3).unwrap();
+    assert!(doc.get_clipboard_html().contains("<table"));
+}
+
+#[test]
+fn cell_inline_picture_selection_owns_picture_box_and_clipboard() {
+    let mut doc = document();
+    let tree: serde_json::Value =
+        serde_json::from_str(&doc.get_page_render_tree(0).unwrap()).unwrap();
+    let bbox = rect_for_node(&tree, "Image", None).unwrap();
+    let rects: serde_json::Value = serde_json::from_str(
+        &doc.get_selection_rects_in_cell_by_path(0, 1, PATH, 0, 1, 0, 2)
+            .unwrap(),
+    )
+    .unwrap();
+    let rects = rects.as_array().unwrap();
+    assert_eq!(rects.len(), 1, "{rects:?}");
+    assert_rect_matches(&rects[0], bbox);
+    doc.copy_selection_in_cell_by_path_logical(0, 1, PATH, 0, 2, 0, 3)
+        .unwrap();
+    let html = doc.get_clipboard_html();
+    assert!(html.contains(">0</span>") && !html.contains("<img"));
+    doc.copy_selection_in_cell_by_path_logical(0, 1, PATH, 0, 1, 0, 2)
+        .unwrap();
+    assert!(doc.get_clipboard_html().contains("<img"));
+}

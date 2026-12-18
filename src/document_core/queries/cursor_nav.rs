@@ -2775,6 +2775,46 @@ impl DocumentCore {
                 }
             }
 
+            // 글자처럼 취급하는 표와 그림은 글줄 사이의 독립 논리 칸을 소유한다.
+            // 양끝 캐럿 하나씩을 연결하면 개체 행과 뒤 글줄이 섞인다.
+            if para.controls.iter().any(|control| {
+                matches!(control, Control::Table(_) | Control::Picture(_))
+                    && control.is_treat_as_char_object()
+            }) && sel_start < sel_end
+            {
+                if used_hints {
+                    return self.get_selection_rects_for_target_native(
+                        section_idx,
+                        start_para_idx,
+                        start_char_offset,
+                        end_para_idx,
+                        end_char_offset,
+                        cell_target,
+                        None,
+                    );
+                }
+                let selection = InlineObjectSelection {
+                    section: section_idx,
+                    para: para_idx,
+                    target: cell_target,
+                    source: para,
+                    control_positions: find_logical_control_positions(para),
+                    range: sel_start..sel_end,
+                };
+                let first = rects.len();
+                for (page, tree) in &tree_cache {
+                    selection.collect(&tree.root, *page, &mut rects);
+                }
+                if rects.len() > first {
+                    if paragraph_mark_selected {
+                        if let Some(last) = rects.last_mut() {
+                            last.bounds.width += PARAGRAPH_MARK_SELECTION_WIDTH;
+                        }
+                    }
+                    continue;
+                }
+            }
+
             // 편집한 HWPX는 저장 줄을 생략할 수 있다. 캐럿과 같은 렌더 트리의
             // 실제 TextLine 소유·글자 경계만 사용하며 좌표로 줄을 추정하지 않는다.
             let mut rendered_starts = Vec::new();
@@ -2967,6 +3007,130 @@ impl DocumentCore {
 /// 지정할 수 없다 — `path.len() == 1` 가드 없이 `path[0]` 만 비교하면, 중첩
 /// 표 내부(depth>=2) run 이 그 중첩 표를 품은 바깥 셀과 동일한 `path[0]` 을
 /// 가져 잘못 매칭된다(같은 클래스의 이미 고친 `cursor_rect.rs` 버그와 동형).
+/// Project a logical selection over the actual text runs and inline object owners.
+struct InlineObjectSelection<'a> {
+    section: usize,
+    para: usize,
+    target: Option<SelectionCellTarget<'a>>,
+    source: &'a Paragraph,
+    control_positions: Vec<usize>,
+    range: std::ops::Range<usize>,
+}
+
+impl InlineObjectSelection<'_> {
+    fn owns(
+        &self,
+        section: Option<usize>,
+        para: Option<usize>,
+        context: Option<&crate::renderer::layout::CellContext>,
+    ) -> bool {
+        section == Some(self.section)
+            && match self.target {
+                None => context.is_none() && para == Some(self.para),
+                Some(SelectionCellTarget::Flat {
+                    parent_para_idx,
+                    control_idx,
+                    cell_idx,
+                }) => context.is_some_and(|ctx| {
+                    flat_cell_ctx_matches(ctx, parent_para_idx, control_idx, cell_idx, self.para)
+                }),
+                Some(SelectionCellTarget::Path {
+                    parent_para_idx,
+                    path,
+                }) => context.is_some_and(|ctx| {
+                    path_cell_ctx_matches(ctx, parent_para_idx, path, self.para)
+                }),
+            }
+    }
+
+    fn collect(
+        &self,
+        node: &crate::renderer::render_tree::RenderNode,
+        page: u32,
+        rects: &mut Vec<NativeSelectionRect>,
+    ) {
+        use crate::renderer::render_tree::RenderNodeType;
+        if node.node_type.is_page_area() || matches!(node.node_type, RenderNodeType::FootnoteArea) {
+            return;
+        }
+        let object = match &node.node_type {
+            RenderNodeType::Table(table)
+                if self.owns(
+                    table.section_index,
+                    table.para_index,
+                    table.cell_context.as_ref(),
+                ) =>
+            {
+                table.control_index
+            }
+            RenderNodeType::Image(image)
+                if self.owns(
+                    image.section_index,
+                    image.para_index,
+                    image.cell_context.as_ref(),
+                ) =>
+            {
+                image.control_index
+            }
+            _ => None,
+        };
+        if let Some(index) = object.filter(|index| {
+            self.source
+                .controls
+                .get(*index)
+                .is_some_and(Control::is_treat_as_char_object)
+        }) {
+            if self
+                .control_positions
+                .get(index)
+                .is_some_and(|pos| self.range.contains(pos))
+            {
+                rects.push(NativeSelectionRect {
+                    page,
+                    bounds: NativeInteractionBounds {
+                        x: node.bbox.x,
+                        y: node.bbox.y,
+                        width: node.bbox.width,
+                        height: node.bbox.height,
+                    },
+                });
+            }
+            return;
+        }
+        if let RenderNodeType::TextRun(run) = &node.node_type {
+            if self.owns(run.section_index, run.para_index, run.cell_context.as_ref()) {
+                if let Some(start) = run.char_start {
+                    let count = run.logical_char_count();
+                    let from = self.range.start.max(start);
+                    let to = self.range.end.min(start + count);
+                    if from < to {
+                        let positions = cursor_positions_for_render_run(run, node.bbox.width);
+                        if let (Some(left), Some(right)) =
+                            (positions.get(from - start), positions.get(to - start))
+                        {
+                            let width = (right - left).abs();
+                            if width > 0.01 {
+                                rects.push(NativeSelectionRect {
+                                    page,
+                                    bounds: NativeInteractionBounds {
+                                        x: node.bbox.x + left.min(*right),
+                                        y: node.bbox.y,
+                                        width,
+                                        height: node.bbox.height,
+                                    },
+                                });
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        for child in &node.children {
+            self.collect(child, page, rects);
+        }
+    }
+}
+
 fn flat_cell_ctx_matches(
     ctx: &crate::renderer::layout::CellContext,
     ppi: usize,
