@@ -1,0 +1,232 @@
+{
+  "pr": 10484,
+  "original_head": "265fb3ba3c24dcdb93e56c1831673ede84e7dc51",
+  "candidate_render_head": "a0f4d057589ef417c1a04108672a6f0d4440414c",
+  "base_head": "86920b7ac43a241b458f7e28ed1918a5f7d51b8d",
+  "source_input": "samples/issue10455/cheonan-waste-plan-p1-22.hwp",
+  "source_input_sha256": "d861d4d36dcbe47c205c5bbec9963c31dcebe42eb15920be444f441f1ac0a4ec",
+  "reference_pdf": "pdf/issue10455/cheonan-waste-plan-p1-22-hancom2020.pdf",
+  "reference_pdf_sha256": "9569d22ffc62dba660e47dde39138032a77e5c2684d79ebb5f5d81a260c15beb",
+  "compat": 2022,
+  "dpi": 96,
+  "font_programs": [
+    {
+      "filename": "HBATANG.TTF",
+      "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+    },
+    {
+      "filename": "H2GTRM.TTF",
+      "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+    },
+    {
+      "filename": "H2GTRE.TTF",
+      "sha256": "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171"
+    },
+    {
+      "filename": "H2HDRM-variant-2.TTF",
+      "sha256": "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831"
+    },
+    {
+      "filename": "HMKMM_MAC.TTF",
+      "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+    },
+    {
+      "filename": "ARIALN.TTF",
+      "sha256": "cad552553cf2a75afca01955751aaa115e2a64fd6c6eea42e1fbd236630b7e0a"
+    },
+    {
+      "filename": "ARIALNB.TTF",
+      "sha256": "6c4a4b643461def5411e0217b74a625dcf2fb681252ef5da1db0af4eae80aa7e"
+    },
+    {
+      "filename": "ARIALNBI.TTF",
+      "sha256": "161b859efd20c69ddebb23012a49f4f2030d56a0c1b9bcfd4df753217ce3e358"
+    },
+    {
+      "filename": "ARIALNI.TTF",
+      "sha256": "faf73aa7ce40b77ad19c09507a2263fe3f3ce9fa5642e8a1cd54fb3c9f52d599"
+    },
+    {
+      "filename": "Gulim.ttf",
+      "sha256": "6ff0f49540efc2a6fd980d95e3d930635635b082dd1c10d31fe81b7971d7fdab"
+    },
+    {
+      "filename": "malgun.ttf",
+      "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+    },
+    {
+      "filename": "malgunbd.ttf",
+      "sha256": "a541834fb9cdde9bd6d2c3ff1565cb0bb5ccf7a15e4e9daf2cb58d9b1cf282aa"
+    },
+    {
+      "filename": "malgunsl.ttf",
+      "sha256": "a7217a2e590c86141bddadc74a2bcdff2efe210db48469a77a749e0446d91ea9"
+    },
+    {
+      "filename": "Arial Bold Italic.ttf",
+      "sha256": "374b0190a9844343110d8f8ed1818117a4591803d022bbb2bd189d63a681e731"
+    },
+    {
+      "filename": "Arial Bold.ttf",
+      "sha256": "d72db21f9242aedd6b917d8549ad5921766b24d5f8d0becfda2ff4c620b3c2e0"
+    },
+    {
+      "filename": "Arial Italic.ttf",
+      "sha256": "ce1d2f1ab89db45f9796100eee960f5702a40e84c225c2b48c3ec3e81d153f98"
+    },
+    {
+      "filename": "Arial.ttf",
+      "sha256": "525979822591a3447cfc49d943d6f7683508e25543407871c0ed8fed05fd2bd9"
+    },
+    {
+      "filename": "HANSomaM.ttf",
+      "sha256": "2649474ff0014b8192bfc195b11a25319ca431716bbc2a67e2fb76acd138942b"
+    },
+    {
+      "filename": "HYWULM.TTF",
+      "sha256": "b6e5c595d3b8986aa31830c228cdf30abefcb182bcfe1c016f464fd8395679b0"
+    },
+    {
+      "filename": "gulim.ttc",
+      "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+    },
+    {
+      "filename": "batang.TTC",
+      "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+    },
+    {
+      "filename": "HGSMJ.otf",
+      "sha256": "15c7548e28a7f572397045167197a81d4a31724b4e19761f86683e0d64d717db"
+    },
+    {
+      "filename": "SPJGT.otf",
+      "sha256": "d3ca0cd148c7191669cb599cb4bb5602261810750114d5d1dd7b5a44b2745f2c"
+    },
+    {
+      "filename": "SPMJ.otf",
+      "sha256": "bb971d01e852991e2971677c54072d34583f5e8025fdfa09bc47d48393aade90"
+    },
+    {
+      "filename": "ENGMJ.otf",
+      "sha256": "a23a10548ce14c85025111c4038d3efeaf787db2d10eb02581ff5ff87d13b68e"
+    },
+    {
+      "filename": "HCENJGT.otf",
+      "sha256": "2e86bb8be36c0d4dce6fad6eda82085d0896d5d80060daf5dccb49d821ed074a"
+    },
+    {
+      "filename": "HCENSGRP.otf",
+      "sha256": "b6203682787bba5aa192e8575e7891aa2c840a9af7f1d3d4c6dcb4f9d06b5cb1"
+    },
+    {
+      "filename": "HMEPO.otf",
+      "sha256": "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9"
+    },
+    {
+      "filename": "HMETR.otf",
+      "sha256": "2c2e268ca79296dc3545b07ebfc4f084d9fa2e95fefd33ff64317b054895fd54"
+    },
+    {
+      "filename": "TEGNSEN.otf",
+      "sha256": "f54f76dd7674161940421ca553e61b23301543c98485fdf99c2e71aa3be96bc9"
+    },
+    {
+      "filename": "TEJGTEN.otf",
+      "sha256": "e13bbdbfb29d59743e46279d032a75445d318db99244ec117e3e20786e06b02b"
+    },
+    {
+      "filename": "TESMJEN.otf",
+      "sha256": "0898ea00d6302450fb4a729d3d77a9f837260b1fed0ae928d534422d3d233019"
+    },
+    {
+      "filename": "TETMJEN.otf",
+      "sha256": "8cdb391cd9d0d60b89ed3f95aa57a74b06f206d92ca1ab2930e7dbd97f7e52bd"
+    }
+  ],
+  "results": {
+    "native": {
+      "pages": 24,
+      "minimum": 94.28,
+      "tsv_sha256": "fc62b523f7cc1f81c40c4e58053a72ecf2649388dd91719398883fdf72051fd4",
+      "representative_pages": [
+        {
+          "page": 1,
+          "raw_sha256": "3f9f6995799356a53fdfa434061c1f0eccf5719f2c4e6ac90a75dec936f13a12",
+          "pdf_png_sha256": "5c24035659fef24119b821900ddb95bc9d9956d51ed36877b062ffdc31e5c608",
+          "overlay_sha256": "046004910d2a4b9f5fee3c9e03f9911de7c3b8ec8cfea8e4debab8e9331dd402",
+          "review_sha256": "21ace21462db036e4a2f78bf4668d0db5810fe2199c7934a8cd8b394cdd2ed6f"
+        },
+        {
+          "page": 3,
+          "raw_sha256": "5a81f775243a892bf903f2d26552f822843964b38c00ee0f84efb89b2f523d81",
+          "pdf_png_sha256": "8ed390bcb3840777b0c704e29b96380df4abb67f9e0cd356f8cfcbe8d5e2f0c0",
+          "overlay_sha256": "d9f88ab0fb8202ada1cd12963e30b671a38a7c98bbbe9f80c509d30791dea8ee",
+          "review_sha256": "e376391c21a2bf9790695a764cf59833cd35368a73935d3224bfd60947a35fb7"
+        },
+        {
+          "page": 9,
+          "raw_sha256": "3bb7b6c72fa1722a8c2f103ee6edf91e94f4a53f789f8ff82f9bb4cd76edcabb",
+          "pdf_png_sha256": "54a697a9a610f842980ffa84acb24e7c802fc21aef04bbbeaeb054367413ceb3",
+          "overlay_sha256": "cf6d4ce41b173cf210f8f45c13dec6a1c174d7a054873ac267a8af2f1e4eaa14",
+          "review_sha256": "738b90b1379f350d3231cda55da8a7af8029b82e2704968054668d791d882c3d"
+        },
+        {
+          "page": 17,
+          "raw_sha256": "c9431692e5a54f4ae59ee56bf7e5d642e95f7b8f3bfbf95999677f16486ed5c7",
+          "pdf_png_sha256": "60a9c39f943bbf0746b69a54f995457abf293e7272115d877987a732c5b19cfe",
+          "overlay_sha256": "7030360a36893c687cc961bae8103d4244790979f181e6b9e8e2bc2435c877d8",
+          "review_sha256": "80af95612f6faa556c7db67d33e1c26ebbde7ccf0db9ac9352e2a03ed501983f"
+        },
+        {
+          "page": 24,
+          "raw_sha256": "a25715086f3c5f4ddca4c393ec864558194ee8d0078bcaac59812a753a279f79",
+          "pdf_png_sha256": "ec60cb476012de3cbb2fa472f93a7b7e8e767d1ff880328b256f08d2e16e9647",
+          "overlay_sha256": "2594a44fff352e340312b1ba753d23c723f0bfc8dc140c2734f311a811872cc0",
+          "review_sha256": "f2331bf9eee737c4a70a8c66f697d3658b9f4e93c2ece6ad88eed6791ffd272a"
+        }
+      ]
+    },
+    "wasm": {
+      "pages": 24,
+      "minimum": 94.2,
+      "tsv_sha256": "d3ca5cfd3eed890cadfd33a3641947449d41ae7d373e906aed01c2ba7862eb73",
+      "representative_pages": [
+        {
+          "page": 1,
+          "raw_sha256": "ef4368d21097e7bf40565865536cf1a250d39f4cf261f64044bf2ca6de4c84b7",
+          "pdf_png_sha256": "5c24035659fef24119b821900ddb95bc9d9956d51ed36877b062ffdc31e5c608",
+          "overlay_sha256": "020e00ed71c86b80e8ddb49a7249d3dda4cc8d288fabc5ba5dc7a51e065fd1c1",
+          "review_sha256": "0d7497b467b99dbf6f85a6cb2ca4b42b47ab81eaf5b12b666e7592b0a8d746a2"
+        },
+        {
+          "page": 3,
+          "raw_sha256": "fc837425086da48552d2e47ceded50edf9cdf03bcd734c80c7f5b51252b906b0",
+          "pdf_png_sha256": "8ed390bcb3840777b0c704e29b96380df4abb67f9e0cd356f8cfcbe8d5e2f0c0",
+          "overlay_sha256": "e8fd0aea6b5f16f5636dde446c1245396ace1b7638f3c15c993fa2bce7c71bc6",
+          "review_sha256": "c41e3a6439fd59e1ea0c3efe46a13eff5dcc60539e63f98a85e915b1b7486dec"
+        },
+        {
+          "page": 9,
+          "raw_sha256": "b24e97ff1842d894c483cb3a1592a270c337f511e03ce1465ce835c058f59b7e",
+          "pdf_png_sha256": "54a697a9a610f842980ffa84acb24e7c802fc21aef04bbbeaeb054367413ceb3",
+          "overlay_sha256": "8794826de56bd844154638458a1f1bb2c716a210c5a3e60ab33b2321068b8ee2",
+          "review_sha256": "bf4e187741f480a1712e721dd8bd0525f6bb924c9ae15ab5a905df8167b568d3"
+        },
+        {
+          "page": 17,
+          "raw_sha256": "c53b7d8830b329440c3b0a34451342a050b6dafdba712db31d930d31f0e42942",
+          "pdf_png_sha256": "60a9c39f943bbf0746b69a54f995457abf293e7272115d877987a732c5b19cfe",
+          "overlay_sha256": "10da550aae2be9cbcc3acc4eea2e061d59ad35debb7c6cada3480be228bf278e",
+          "review_sha256": "9216433a51f994514aff06357453e520b8feb8b93a804d2c5af02c802de48cce"
+        },
+        {
+          "page": 24,
+          "raw_sha256": "803228cb7432a6063df3063533d5c2a6fb05f5a88fd63734ff7fa63c6bda3578",
+          "pdf_png_sha256": "ec60cb476012de3cbb2fa472f93a7b7e8e767d1ff880328b256f08d2e16e9647",
+          "overlay_sha256": "d0dcc0393890ed522e162cc4611b6e4de1cd4abf8710b02a7b00d1a9bda99f3f",
+          "review_sha256": "0f2280e56433788c90ccb7ba99d00bb3445323ead120eab80a2f326b24d5b557"
+        }
+      ]
+    }
+  }
+}

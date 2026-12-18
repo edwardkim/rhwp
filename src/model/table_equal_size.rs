@@ -12,6 +12,12 @@ pub enum CellSizeAxis {
     Height,
 }
 
+/// 셀 크기와 나눌 크기의 차이가 이 값(HWPUNIT) 이하면 그 셀은 이미 같은 크기로 본다.
+///
+/// 한/글 2022 실측: 가장 크게 차이 나는 셀이 45·50HU인 블록은 아무것도 바꾸지 않고, 54·56·59HU인
+/// 블록은 나눈다. 높이는 화면에 그린 행 높이, 너비는 칸 경계로 잰 크기와 비교한다.
+const UNCHANGED_HU: i64 = 50;
+
 /// 여러 줄에 걸친 병합 셀이 줄마다 다른 자리를 받으면 맞추지 않는다.
 const CROSSING_LINES: &str =
     "여러 줄에 걸친 병합 셀의 경계가 줄마다 달라 크기를 같게 맞출 수 없습니다";
@@ -158,13 +164,28 @@ impl Table {
     /// 함께 민다. 블록 밖 셀의
     /// 높이 선언은 그대로 두고, 너비는 새 경계 사이 거리로 맞춘다.
     ///
+    /// 블록의 모든 셀이 지금 크기와 나눌 크기의 차이가 `UNCHANGED_HU` 이하면 표를 바꾸지 않는다.
+    ///
     /// 반환: (옛 셀 번호마다 정렬한 뒤의 새 번호, 너비가 바뀐 셀의 새 번호).
+    /// 이미 같은 크기이면 항등 셀 번호와 빈 너비 변경 목록을 반환한다.
     pub fn equalize_cell_block(
+        &mut self,
+        axis: CellSizeAxis,
+        block: (u16, u16, u16, u16),
+        bounds: &[i64],
+    ) -> Result<(Vec<usize>, Vec<usize>), String> {
+        Ok(self
+            .equalize_cell_block_with_change(axis, block, bounds)?
+            .unwrap_or_else(|| ((0..self.cells.len()).collect(), Vec::new())))
+    }
+
+    /// 편집 경로에서 무변경 여부를 구분해 재조판과 변경 이벤트를 생략할 수 있게 한다.
+    pub(crate) fn equalize_cell_block_with_change(
         &mut self,
         axis: CellSizeAxis,
         (start_row, start_col, end_row, end_col): (u16, u16, u16, u16),
         bounds: &[i64],
-    ) -> Result<(Vec<usize>, Vec<usize>), String> {
+    ) -> Result<Option<(Vec<usize>, Vec<usize>)>, String> {
         let height = axis == CellSizeAxis::Height;
         let along = |c: &super::Cell| {
             let (s, n) = if height {
@@ -287,6 +308,21 @@ impl Table {
                 return Err("표 격자가 올바르지 않습니다".to_string());
             }
         }
+        // 블록의 셀이 모두 이미 거의 같은 크기면 한/글처럼 아무것도 바꾸지 않는다.
+        let unchanged = self
+            .cells
+            .iter()
+            .zip(&block_edges)
+            .all(|(cell, edge)| match edge {
+                None => true,
+                Some((s, e)) => {
+                    let (cs, ce) = along(cell);
+                    ((e - s) - (bounds[ce] - bounds[cs])).abs() <= UNCHANGED_HU
+                }
+            });
+        if unchanged {
+            return Ok(None);
+        }
         let moved = |at: usize| bounds[at] + if at >= a1 { shift } else { 0 };
         let edges: Vec<(i64, i64)> = self
             .cells
@@ -373,6 +409,6 @@ impl Table {
                 widened.push(new);
             }
         }
-        Ok((moved_to, widened))
+        Ok(Some((moved_to, widened)))
     }
 }

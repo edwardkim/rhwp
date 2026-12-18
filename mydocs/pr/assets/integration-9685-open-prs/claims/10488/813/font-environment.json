@@ -1,0 +1,34 @@
+{
+ "id": "mode4-hwp2024-print-latin-gulim",
+ "preserveSourceMetrics": true,
+ "substitutions": {
+  "굴림": "Gulim",
+  "-윤고딕120": "Haansoft Batang",
+  "-윤고딕130": "Haansoft Batang",
+  "-윤고딕140": "Haansoft Batang",
+  "맑은 고딕": "NotoSansKR-Regular",
+  "휴먼명조": "NotoSerifKRExtraLight-Regular"
+ },
+ "trueTypeFaces": [
+  "Gulim",
+  "Haansoft Batang"
+ ],
+ "documentSubstitutions": [
+  {
+   "languageSlot": 1,
+   "fontId": 13,
+   "source": "한양신명조",
+   "target": "Gulim",
+   "query": "Gulim",
+   "programId": "pdf-embedded-hci-poppy-gulim"
+  },
+  {
+   "languageSlot": 1,
+   "fontId": 18,
+   "source": "HCI Poppy",
+   "target": "Gulim",
+   "query": "Gulim",
+   "programId": "pdf-embedded-hci-poppy-gulim"
+  }
+ ]
+}

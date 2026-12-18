@@ -591,7 +591,7 @@ impl TypesetEngine {
             // 이전 문단의 후행 표를 먼저 완료한다. 새 문단의 명시적 쪽/단 나눔과
             // 저장 vpos를 적용하기 전이어야 이전 표가 새 문단 뒤로 밀리지 않는다.
             // 제목/본문이 사이에 있는 float 흐름은 기존 후행 flush 계약을 유지한다.
-            if st.has_deferred_table_controls() && self.paragraph_has_table(para) {
+            if st.has_deferred_table_controls() && self.paragraph_has_table(para, styles) {
                 self.flush_deferred_table_controls(
                     st,
                     paragraphs,
@@ -739,7 +739,7 @@ impl TypesetEngine {
                 );
             }
             // 표 컨트롤 감지
-            let has_table = self.paragraph_has_table(para);
+            let has_table = self.paragraph_has_table(para, styles);
             if std::env::var("RHWP_DIAG_FLOW").is_ok() {
                 eprintln!("DIAG_ROUTE pi={} has_table={}", para_idx, has_table);
             }

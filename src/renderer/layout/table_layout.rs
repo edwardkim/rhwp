@@ -7950,7 +7950,11 @@ impl LayoutEngine {
                     && para_anchor_is_column_top
                     && flow_advanced_past_column_top
                 {
+                    // 저장 첫 줄은 문단 윗변에 앞 간격을 더한 값이다. 앞 간격만 가진 단 첫 문단은
+                    // 윗변이 단 상단 그대로다(보도자료 `issue10239` 4쪽: 줄 200 = 앞 간격 200,
+                    // 한/글 2024 Print 위 괘선 96px = 본문 94.5 + 141HU).
                     stored_anchor_vpos_hu
+                        .map(|hu| hu - self.para_float_host_spacing_before_hu.get())
                         .filter(|hu| *hu > 0)
                         .map(|hu| col_area.y + hwpunit_to_px(hu, self.dpi))
                         .filter(|y| *y > para_anchor_y + 0.5)
@@ -8304,6 +8308,8 @@ impl LayoutEngine {
     ) {
         // 문단 테두리는 현재 셀 안에서만 연결한다. 중첩 셀도 별도 큐를 사용해
         // 부모 셀/본문 문단의 외곽선 병합에 섞이지 않는다.
+        // [#10460] 이 칸 안 개체의 상대 크기는 칸을 종이로, 칸 안쪽을 쪽으로 잰다.
+        let _cell_object_size_frame = self.enter_cell_object_size_frame(cell, table);
         let paragraph_background_index = cell_node.children.len();
         let parent_border_ranges = std::mem::take(&mut *self.para_border_ranges.borrow_mut());
         let parent_border_scope = self.collect_cell_para_borders.replace(true);
@@ -16660,10 +16666,24 @@ content_cell_y + pad_top + match cell.vertical_align {
                 && self.row_cut_content_height(table, 0, &[], &[end], styles) <= opening_height
                 && self.row_cut_content_height(table, 0, &[end], &[], styles) <= closing_height
         })?;
+        // 저장 줄은 문단 윗변에서 앞 간격만큼 아래다. 자리차지 표는 문단 윗변에서 재므로
+        // `native_text_frame_first_fragment_saved_top` 과 같은 원점을 쓴다(06713 67쪽 문단 692:
+        // 줄 42837 − 앞 간격 300 + 위 여백 283, 한/글 2020 Print 위 괘선 703px).
+        let spacing_before_hu = styles
+            .para_styles
+            .get(host.para_shape_id as usize)
+            .map_or(0, |style| {
+                crate::renderer::px_to_hwpunit(style.spacing_before.max(0.0), self.dpi)
+            });
+        let paragraph_top_hu = anchor
+            .vertical_pos
+            .checked_sub(spacing_before_hu)
+            .filter(|top| *top >= 0)
+            .unwrap_or(anchor.vertical_pos);
         Some(crate::renderer::float_placement::StoredRowFrames {
-            opening_anchor_hu: anchor.vertical_pos,
+            opening_anchor_hu: paragraph_top_hu,
             opening_table_top_hu: i32::try_from(
-                i64::from(anchor.vertical_pos)
+                i64::from(paragraph_top_hu)
                     + i64::from(table.common.vertical_offset as i32)
                     + i64::from(table.outer_margin_top),
             )

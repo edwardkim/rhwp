@@ -148,6 +148,9 @@ pub struct Paragraph {
     /// 저장 reset의 원본 프레임 인증에만 사용하며 파일·IR에 직렬화하지 않는다.
     #[serde(skip_serializing)]
     pub layout_stored_first_origin: Option<i32>,
+    /// 병합 표의 물리 행 높이를 확정한 저장 줄이다. 렌더용 사본에만 부여한다.
+    #[serde(skip)]
+    pub layout_owns_row_height: bool,
     /// 단 정의 부재로 본문 세로 축을 재구성했는지 나타내는 조판 전용 출처다.
     /// 문자 분할의 유효성과 별개이며 원본 파일이나 IR로 직렬화하지 않는다.
     #[serde(skip_serializing)]
@@ -1038,6 +1041,7 @@ impl Paragraph {
     pub fn invalidate_layout_inputs(&mut self) {
         self.stored_text_partition_dirty = true;
         self.layout_stored_first_origin = None;
+        self.layout_owns_row_height = false;
         self.hwp3_saved_space_corrections.clear();
         self.layout_object_projection = false;
         self.source_terminal_inline_shape_line = None;
@@ -1087,6 +1091,7 @@ impl Paragraph {
         self.layout_only_fill_lines = 0;
         self.rebuilt_source_line_frame |= self.source_line_seg_vertical_pos.take().is_some();
         self.layout_stored_first_origin = None;
+        self.layout_owns_row_height = false;
         self.layout_rebased_body_axis = false;
         // [#5961] 새로 계산한 줄은 `char_offsets` 와 같은 HWP5 축에서 나온다. 파일에서
         // 읽은 줄에만 붙던 보정폭을 그대로 두면 다음 투영에서 이중으로 더해진다.
@@ -3069,6 +3074,7 @@ impl Paragraph {
             source_line_seg_vertical_pos: None,
             rebuilt_source_line_frame: false,
             layout_stored_first_origin: None,
+            layout_owns_row_height: false,
             // 새 줄은 본문 축을 이어 붙인 저장 줄이 아니다.
             layout_rebased_body_axis: false,
             // 갈라진 문단은 앞 문단의 새 저장 줄에 이어 계산된다.

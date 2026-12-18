@@ -1,0 +1,102 @@
+{
+  "pr": 10482,
+  "original_head": "f65764ce993f0de493158d689defbb8d639de798",
+  "candidate_render_head": "a0f4d057589ef417c1a04108672a6f0d4440414c",
+  "base_head": "86920b7ac43a241b458f7e28ed1918a5f7d51b8d",
+  "source_input": "samples/issue9817/18287769_food_truck_form.hwp",
+  "source_input_sha256": "842f60f2eb1a1710507e2fcaf4b4b9d8dea7a91e7f66935502beef5a470bb472",
+  "reference_pdf": "pdf/issue9817/18287769_food_truck_form-2020.pdf",
+  "reference_pdf_sha256": "998339f6a3c56608d16ef72c67a9db0ffadb93cea01868cb15a69fd6a48fddc3",
+  "compat": 2022,
+  "dpi": 96,
+  "font_programs": [
+    {
+      "filename": "HBATANG.TTF",
+      "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+    },
+    {
+      "filename": "HANBatang.ttf",
+      "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+    },
+    {
+      "filename": "HANBatangB.ttf",
+      "sha256": "0d355f9766ffd1c7ec7648260611ddea9e12ea3c610423e552d52b921fc0f29f"
+    },
+    {
+      "filename": "dotumche.ttf",
+      "sha256": "097a83c15227aa0b01bba1c446d2cf67ac04694052e60d41fef557ed5a0a8a62"
+    },
+    {
+      "filename": "wingding.ttf",
+      "sha256": "9bcd6064e3b52fa30a347edd6e82506e2ec8b1602930b423c629a82c10468a5b"
+    },
+    {
+      "filename": "gulim.ttc",
+      "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+    },
+    {
+      "filename": "batang.TTC",
+      "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+    },
+    {
+      "filename": "HGSMJ.otf",
+      "sha256": "15c7548e28a7f572397045167197a81d4a31724b4e19761f86683e0d64d717db"
+    },
+    {
+      "filename": "SPJGT.otf",
+      "sha256": "d3ca0cd148c7191669cb599cb4bb5602261810750114d5d1dd7b5a44b2745f2c"
+    },
+    {
+      "filename": "SPMJ.otf",
+      "sha256": "bb971d01e852991e2971677c54072d34583f5e8025fdfa09bc47d48393aade90"
+    },
+    {
+      "filename": "ENGGT.otf",
+      "sha256": "c099ad117b17b45a368c9ba6410e96c37db224f3933e0a16e420e9c589824dbc"
+    }
+  ],
+  "results": {
+    "native": {
+      "pages": 2,
+      "minimum": 98.86,
+      "tsv_sha256": "a385851e0ef368e2de3ec533f7b33e7de558c1e50534858c0bf507932e9597fd",
+      "representative_pages": [
+        {
+          "page": 1,
+          "raw_sha256": "7470464f91746e0819d3999d64e08b48d1abacb3cf70fe8a93b6324f0465e382",
+          "pdf_png_sha256": "6476bbe3e32e26b14037725f908ed4ce039995053ac72fdb7f24fc3c75c69c98",
+          "overlay_sha256": "043cf4ae99e9101a2e282b3aae049927cac7ef07d636c58d6df83b53185526bc",
+          "review_sha256": "0f40177c1d94827d539805574103c55e8d8ced062755da4220c9fb4a4ee2256f"
+        },
+        {
+          "page": 2,
+          "raw_sha256": "67ab5c0824a7e8bd4ccbf7b21b17a220ca4c37e51f6a3f3f30106b36ecb05536",
+          "pdf_png_sha256": "bf64bee00c95533e04201eb485d2ebb51e9974579af89edba2022105a2da1e89",
+          "overlay_sha256": "66f487f2225fa8457c3876179a5e61795d269b5ed547295d5271b00e780d356a",
+          "review_sha256": "f0daddc8129d7e754edf429bd6d00f0de10b979e6e1245e034ef7ecfc55fe841"
+        }
+      ]
+    },
+    "wasm": {
+      "pages": 2,
+      "minimum": 98.85,
+      "tsv_sha256": "2f790d92e8e0c251caf057e932aa4e874b6c3683786cf33b742d76b244c891b2",
+      "representative_pages": [
+        {
+          "page": 1,
+          "raw_sha256": "26d7f92ecb67b31dc3adee4cb08398142449d9c39b3527de103a6facad5dfa58",
+          "pdf_png_sha256": "6476bbe3e32e26b14037725f908ed4ce039995053ac72fdb7f24fc3c75c69c98",
+          "overlay_sha256": "58375a7b49166cfad2d6ce898e7d14aa9436ef5fb1edc46c9dd26fc7cb85e3b4",
+          "review_sha256": "f9c11a88f8132661e8347cf852548d29b4f2b143eb6c184790c9cd85160eb723"
+        },
+        {
+          "page": 2,
+          "raw_sha256": "85c244794f10a95e280a854c6354d12f32354a2441d82da0b22b540460bb1d0f",
+          "pdf_png_sha256": "bf64bee00c95533e04201eb485d2ebb51e9974579af89edba2022105a2da1e89",
+          "overlay_sha256": "67a770aabded77bc7eef5364f15b2d4eb2c94e7c7210e5cf06c417a0256a43e3",
+          "review_sha256": "31e85f9afdc30238128056904a786a00471bc0f05bc0b8b5ba442fb7589a29a0"
+        }
+      ]
+    }
+  }
+}

@@ -32,6 +32,7 @@ struct EquationFields {
     treat_as_char: bool,
     width_criterion: std::mem::Discriminant<crate::model::shape::SizeCriterion>,
     host_frame_seal: Option<([u8; 32], bool)>,
+    implicit_source_frame: Option<([u8; 32], bool)>,
     legacy_source_frame_seal: Option<[u8; 32]>,
 }
 
@@ -65,6 +66,10 @@ impl<'a> EquationKey<'a> {
                 size_protect: equation.common.size_protect,
                 treat_as_char: equation.common.treat_as_char,
                 width_criterion: std::mem::discriminant(&equation.common.width_criterion),
+                implicit_source_frame: equation
+                    .implicit_source_frame
+                    .as_ref()
+                    .map(|seal| (seal.signature, seal.legacy_layout)),
                 host_frame_seal: equation
                     .unpositioned_host_frame_seal
                     .as_ref()
