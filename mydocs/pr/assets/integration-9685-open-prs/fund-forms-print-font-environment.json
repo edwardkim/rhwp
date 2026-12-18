@@ -1,0 +1,13 @@
+{
+  "id": "fund-forms-hancom2024-print-declared-fallback",
+  "substitutions": {
+    "경기천년바탕 Regular": "Haansoft Batang"
+  },
+  "trueTypeFaces": [
+    "Haansoft Batang"
+  ],
+  "preserveSourceMetrics": true,
+  "replaceSourceMetricsFor": [
+    "경기천년바탕 Regular"
+  ]
+}
