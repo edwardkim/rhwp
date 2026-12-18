@@ -26,3 +26,7 @@
 [정본 보호 24종, Native/fresh WASM 5,264쪽](assets/issue7288-oversized-cell/protected/comparison.json)은 공식 두 자리 값 하락·상승·누락 0건이며 후보 TSV의 SHA-256이 공식 TSV와 동일하다. [기여자 공통 보호 검사](assets/issue7288-oversized-cell/contributor-gate/comparison.json) 8/8 통과. macOS 로컬 fresh WASM은 저장소 지침에 따른 `--no-opt` 패키지로 측정했다.
 
 CI에서 지정한 Native Skia 라이브러리·회귀 모듈 4,257 PASS, 0 FAIL, 11 ignored. Rust/wasm Clippy, workspace build/Clippy, fmt, suite manifest, unit tiers를 포함한 순차 게이트 30/30 통과. [최종 로컬 검증 기록](assets/issue7288-oversized-cell/validation.json).
+
+## 최신 devel 보존
+
+#10495 코드 head `b46bbb8909`의 기능은 이미 이전 후보의 부모에 포함됐다. 병합 `ab3961c060`으로 8개 커밋을 무충돌 리베이스했고 range-diff 8/8 동일. 리베이스 전후 완성 트리 차이는 오늘할일과 #10495 검토 문서의 archive 이동뿐이다. 소스·회귀·입력 PDF·글꼴 환경·검사 도구의 입력 동일성을 확인하여 앞선 실행 증거를 재사용한다. [리베이스 및 SHA 기록](assets/issue7288-oversized-cell/validation.json).

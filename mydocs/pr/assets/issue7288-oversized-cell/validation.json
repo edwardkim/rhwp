@@ -309,5 +309,27 @@
     "path": "contributor-gate/comparison.json",
     "pass": 8,
     "fail": 0
+  },
+  "rebase": {
+    "old_base": "b46bbb8909223d24d33e661686ef66b25819441f",
+    "new_base": "ab3961c060fa2022e3dc55beffde76f8b4688fd0",
+    "old_candidate": "6670d5a55470249e1622c90eeb631a981aba6580",
+    "new_candidate": "12987d1e014245659760ecb97ecf8fee69a1d0d7",
+    "conflicts": 0,
+    "range_diff": [
+      "1:  93cb4fc635 = 1:  8496dea402 분석: #7288 과대 셀 행의 독립 인쇄와 현재 분할 경계",
+      "2:  1e6f46e2fc = 2:  8921d94850 수정: 셀 단위 분할에서 과대 첫 행의 새 쪽 소속 보존",
+      "3:  d8b38ef8f1 = 3:  ebda57b0ea 검증: #7288 과대 셀 분할 6종 Native 전쪽 일치",
+      "4:  9cb854a9b8 = 4:  c404f14a14 검증: #7288 fresh WASM 전쪽 100%와 독립 행 원점 기록",
+      "5:  e227304dee = 5:  069e8d7de9 검증: 과대 원자 행의 실제 인쇄 잘림과 이상 진단 구분",
+      "6:  ffc977a741 = 6:  e5dc98bd7e 검사: 100% 검증된 과대 CellBreak의 행 소유와 고정 원점",
+      "7:  e733aafeb9 = 7:  4c058c2f6f 검증: #7288 정본 보호 5,264쪽과 기여자 공통 검사 보존",
+      "8:  6670d5a554 = 8:  12987d1e01 검토: #7288 과대 원자 셀의 검증 및 보호 결과"
+    ],
+    "changed_paths": [
+      "M\tmydocs/orders/20261218.md",
+      "R077\tmydocs/pr/issues_7195_7173_7480_7481_review.md\tmydocs/pr/archives/pr_10495_review.md"
+    ],
+    "validation_reuse": "Incoming #10495 already present in old parent at its code head. Only orders and archive move differ; product source, regression source, protected inputs and font-supply configuration are identical."
   }
 }
