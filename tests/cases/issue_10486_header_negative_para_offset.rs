@@ -130,3 +130,72 @@ fn restricted_shape_under_pushed_anchor_line_stays_at_paragraph_top() {
         table.bbox.y
     );
 }
+
+#[test]
+fn page_and_paper_anchored_shapes_keep_the_header_frame_origin() {
+    use rhwp::model::{
+        control::Control,
+        shape::{VertAlign, VertRelTo},
+    };
+
+    let bytes = std::fs::read(
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("samples/issue10486/cheongju-taxi-p29-30.hwp"),
+    )
+    .unwrap();
+
+    // 같은 실물의 IR에서 글상자 기준만 바꾸어 문단의 자리차지 띠가 독립 기준에
+    // 전파되지 않는 모델 관계를 확인한다. 가공 문서의 절대 PDF 좌표 고정 검사가 아니다.
+    for reference in [VertRelTo::Page, VertRelTo::Paper] {
+        let mut core = DocumentCore::from_bytes(&bytes).unwrap();
+        let mut document = core.document().clone();
+        let mut changed = 0;
+        for section in &mut document.sections {
+            for paragraph in &mut section.paragraphs {
+                for control in &mut paragraph.controls {
+                    let Control::Header(header) = control else {
+                        continue;
+                    };
+                    for paragraph in &mut header.paragraphs {
+                        if !paragraph
+                            .controls
+                            .iter()
+                            .any(|control| matches!(control, Control::Table(_)))
+                        {
+                            continue;
+                        }
+                        let chapter = paragraph
+                            .controls
+                            .iter_mut()
+                            .filter_map(|control| match control {
+                                Control::Shape(shape) if !shape.common().treat_as_char => {
+                                    Some(shape)
+                                }
+                                _ => None,
+                            })
+                            .min_by_key(|shape| shape.common().height);
+                        if let Some(chapter) = chapter {
+                            let common = chapter.common_mut();
+                            common.vert_rel_to = reference;
+                            common.vert_align = VertAlign::Top;
+                            common.vertical_offset = 0;
+                            changed += 1;
+                        }
+                    }
+                }
+            }
+        }
+        assert!(changed > 0, "대상 머리말 글상자");
+        core.set_document(document);
+        let header = header(&core, 2);
+        let chapter = header
+            .children
+            .iter()
+            .filter(|node| !matches!(node.node_type, RenderNodeType::Table(_)))
+            .min_by(|a, b| a.bbox.height.total_cmp(&b.bbox.height))
+            .expect("머리말 글상자");
+        assert!(
+            (chapter.bbox.y - header.bbox.y).abs() <= 0.5,
+            "{reference:?} 기준 글상자는 이동한 문단 줄과 독립적으로 머리말 틀에서 시작한다"
+        );
+    }
+}

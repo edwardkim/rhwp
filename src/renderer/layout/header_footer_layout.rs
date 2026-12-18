@@ -647,19 +647,22 @@ impl LayoutEngine {
                         // 자리차지 표가 그 줄을 밀었으면 그 거리를 오프셋에 접어 문단 원점에서
                         // 잰다. '쪽 영역 안으로 제한'인 개체의 음수 클램프는 접은 값에 걸려
                         // 문단 위끝 아래에 머문다(exam_science 짝수 머리말 −3685 + 줄 3685 = 0).
-                        let folded = header_footer_anchor_line_offset_hu(para, ci)
-                            .filter(|hu| *hu != 0)
-                            .map(|hu| {
-                                let mut paragraphs = hf_paragraphs.to_vec();
-                                if let Some(Control::Shape(shape)) =
-                                    paragraphs[i].controls.get_mut(ci)
-                                {
-                                    let common = shape.common_mut();
-                                    common.vertical_offset =
-                                        (signed_hwpunit(common.vertical_offset) + hu) as u32;
-                                }
-                                paragraphs
-                            });
+                        let common = shape.common();
+                        // 쪽·종이 기준과 아래 정렬은 별도 기준 원점 및 오프셋 부호를 쓴다.
+                        let folded = (common.vert_rel_to == VertRelTo::Para
+                            && matches!(common.vert_align, VertAlign::Top | VertAlign::Inside))
+                        .then(|| header_footer_anchor_line_offset_hu(para, ci))
+                        .flatten()
+                        .filter(|hu| *hu != 0)
+                        .and_then(|hu| signed_hwpunit(common.vertical_offset).checked_add(hu))
+                        .map(|offset| {
+                            let mut paragraphs = hf_paragraphs.to_vec();
+                            if let Some(Control::Shape(shape)) = paragraphs[i].controls.get_mut(ci)
+                            {
+                                shape.common_mut().vertical_offset = offset as u32;
+                            }
+                            paragraphs
+                        });
                         self.layout_shape(
                             tree,
                             area_node,
