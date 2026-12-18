@@ -120,6 +120,7 @@ hwp5rb	issue10506/teacher-eval-survey-full40.hwp	sections[].paragraphs[].control
 hwp5rb	issue10506/teacher-eval-survey-full40.hwp	sections[].paragraphs[].controls[].section_def.raw_ctrl_extra.len	3
 hwp5rb	issue10506/teacher-eval-survey-full40.hwp	sections[].paragraphs[].controls[][].drawing.text_box.raw_list_header_extra.len	6
 hwp5rb	issue10506/teacher-eval-survey-full40.hwp	sections[].section_def.raw_ctrl_extra.len	3
+hwp5rb	issue10520/1312000-201400067_restriction_overseas_study.hwp	sections[].paragraphs[].controls[][].drawing.fill.solid	1
 hwp5rb	issue1510_coanchored_float_tables.hwp	sections[].paragraphs[].controls[].cells[].list_header_width_ref	9
 hwp5rb	issue1510_coanchored_float_tables.hwp	sections[].paragraphs[].controls[].cells[].paragraphs[].raw_header_extra.len	9
 hwp5rb	issue1510_coanchored_float_tables.hwp	sections[].paragraphs[].controls[].cells[].raw_list_extra.len	9
