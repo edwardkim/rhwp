@@ -64,9 +64,10 @@ pub(crate) fn try_resolve_styles_for_document<S: storage::Storage>(
     styles.source_hwp3_native = profile.hwp3_native_layout();
     styles.hangul2024_layout = profile.hangul2024_layout();
     styles.legacy_body_symbols = document.uses_legacy_body_symbols();
+    // 한컴 2014 계열(9.x) HWP5도 한양신명조 기호 슬롯의 U+2027을 반각으로 전진한다.
     styles.legacy_hft_symbol_point = document.provenance.format
         == crate::model::provenance::SourceFormat::Hwp5
-        && matches!(document.provenance.hancom_save_major, Some(7 | 8));
+        && matches!(document.provenance.hancom_save_major, Some(7..=9));
     styles.preserve_hwp2007_hft_round_marker = document.provenance.format
         == crate::model::provenance::SourceFormat::Hwp5
         && document.provenance.hancom_save_major == Some(7);
