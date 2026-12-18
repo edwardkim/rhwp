@@ -20,3 +20,5 @@
 - [Native 전쪽 판정](native-validation.json) · [WASM 전쪽 판정](wasm-validation.json). 대표 물리 2쪽 [Native review](native/oversize-mode1/review-002.png) · [overlay](native/oversize-mode1/overlay-002.png) · [WASM review](wasm/oversize-mode1/review-002.png) · [overlay](wasm/oversize-mode1/overlay-002.png).
 
 진단 Print는 Hwp 2020 11.0.0.9172, Hancom PDF 1.3.0.550을 실제 사용했다. 영수증 전처리 표식이 있어 정본 보호 기준을 바꾸지 않았다.
+
+과대 CellBreak 첫 행의 실제 원본 영역은 용지보다 높으므로, 제품 진단은 해당 절단 의도를 포함해 overflow 1, offCanvas 1을 보고한다. 실제 인쇄의 물리 2쪽도 용지 끝에서 잘리며 그 다음 쪽에는 둘째 빈 행만 그려진다. 겹침, 글줄 이탈, 텍스트 겹침은 각각 0건이다. 기존 문서의 진단 기준을 변경하지 않았으며 저장된 60줄은 모두 유지하는 회귀를 추가했다.
