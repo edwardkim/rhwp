@@ -23,3 +23,5 @@
 최신 제품의 일반 Native/최소 글꼴 Native render tree를 물리 81·82쪽에서 직접 조회했다. 양쪽 모두 81쪽 마지막 문제 줄은 `사고`로 끝나고 82쪽 첫 줄은 `를 예방함으로써 산업재해 감소`로 시작한다. 실제 독립 한컴 2024 Print에서도 동일한 줄 소유를 확인했다. 82쪽의 `를 `, `예방함으로써 산업재해`, ` 감소`는 세 TextRun으로 나뉘어 있었다. 구 ignored assertion의 `contains_text`는 한 run 안에 전체 문자열이 있어야만 통과하기 때문에 실제 글줄 계약을 오판했다. 기존 `line_contains_text`를 사용하고 81쪽에 `사고를`이 없는 것도 검사한다. 실제 제품의 조판을 변경하지 않는다.
 
 같은 독립 PDF의 전쪽이 개선됐다는 판정은 하지 않는다. 직접 재측정 Native 81/82쪽 98.94/92.57%, WASM 98.95/92.83%. 82쪽에서 남은 차이는 본문 첫 줄이 아닌 하단 주석이다. 정본은 첫 주석 줄 `근로시간 손` 뒤 다음 줄 `실, 기계파손`이며 RHWP는 `손실,`까지 첫 줄에 놓는다. 그 결과 이후 주석 줄도 다르다. 이전 #9448 기록은 82쪽 양쪽 100.00%였으므로 별도 개선 대상이다. 기존 #7195 메인테이너 결정의 추가 조판 작업 분리 범위를 유지한다.
+
+현재 최소 글꼴 집중 검사: #552 1/1, Task77 1/1, #3798 2/2, #2308 모듈 6/6 PASS, 실패/ignored 0. #2279 기존 active 검사는 #10493 최종 전체 nextest에서 실제 PASS. [#2308 Native 81쪽](regulatory/native/review-081.png) · [overlay](regulatory/native/overlay-081.png) · [82쪽](regulatory/native/review-082.png) · [overlay](regulatory/native/overlay-082.png) · [WASM TSV](regulatory/wasm/silhouette.tsv).
