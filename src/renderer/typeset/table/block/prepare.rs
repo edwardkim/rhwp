@@ -134,6 +134,7 @@ impl TypesetEngine {
             .set_render_normalization_overlay(std::sync::Arc::clone(&self.render_normalization));
         let _geometry_rows = layout_engine.table_rows_scope(row_geometry_table);
         let _host_rows = layout_engine.table_rows_scope(table);
+        let _row_heights = layout_engine.table_row_heights_scope(table, styles);
         layout_engine.remember_stored_frame_rows(row_geometry_table, &mt.row_heights);
         // [Task #993] rowspan(row_span>1) 셀이 걸친 행 — 컷 모델(advance_row_cut)은
         // row_span==1 셀만 다루므로 rowspan 셀 높이를 측정하지 못한다. 구현계획서

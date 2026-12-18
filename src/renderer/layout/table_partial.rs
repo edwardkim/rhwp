@@ -7247,6 +7247,7 @@ cell_y + pad_top + match cell.vertical_align {
             outer_table
         };
         let _rows = self.table_rows_scope(table);
+        let _row_heights = self.table_row_heights_scope(outer_table, styles);
 
         let external_frame = (!row_cursor_is_nested && !is_block_split && !start_cut_is_block)
             .then(|| self.reflow_unrestricted_fragment_frame(table, start_cut, end_cut, styles))

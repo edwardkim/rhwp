@@ -4409,6 +4409,9 @@ pub struct LayoutEngine {
     /// 비우고, 셀 편집 무효화 때는 통째로 비운다.
     nested_table_body_height_cache:
         std::cell::RefCell<std::collections::HashMap<(usize, usize), f64>>,
+    /// 표를 빌린 범위에서 측정 원장 없이 푼 행 높이. 분할 컷 후보마다 같은 중첩
+    /// 표를 다시 풀지 않는다. `cell_units_cache` 와 같은 경계에서 범위를 잊는다.
+    table_row_heights: table_row_heights::TableRowHeightScopes,
     table_row_index_cache: table_rows::TableRowIndexCache,
     /// 셀 안에 든 표(중첩 표)의 포인터. 저장 쪽 되감김 줄간격 트림은 쪽 프레임을 소유하는
     /// 바깥 표에만 쓴다. `cell_units_cache` 와 동일 조판 경계에서 clear 한다.
@@ -4465,6 +4468,7 @@ mod paragraph_frame_widths;
 mod square_host_flow;
 mod table_break_border;
 mod table_partial;
+mod table_row_heights;
 mod table_rows;
 mod terminal_tracking;
 mod text_measurement;
@@ -4637,6 +4641,7 @@ impl LayoutEngine {
             nested_table_body_height_cache: std::cell::RefCell::new(
                 std::collections::HashMap::new(),
             ),
+            table_row_heights: Default::default(),
             table_row_index_cache: Default::default(),
             cursor_probe_block_cache: std::cell::RefCell::new(std::collections::HashMap::new()),
             single_line_overflow_cache: Default::default(),
@@ -4655,6 +4660,7 @@ impl LayoutEngine {
         self.stored_frame_row_plans.borrow_mut().clear();
         self.table_nested_text_flag_cache.borrow_mut().clear();
         self.nested_table_body_height_cache.borrow_mut().clear();
+        self.table_row_heights.clear();
         self.table_row_index_cache.clear();
         self.cursor_probe_block_cache.borrow_mut().clear();
         self.single_line_overflow_cache.clear();
@@ -4714,6 +4720,16 @@ impl LayoutEngine {
                 }
             }
         }
+    }
+
+    /// 반환한 guard가 표·스타일 borrow와 행 높이 원장을 함께 소유한다. 이 표와 그 셀
+    /// 안의 표에 대한 측정 원장 없는 행 높이 질의는 guard가 사는 동안 한 번만 푼다.
+    pub(crate) fn table_row_heights_scope<'a>(
+        &self,
+        table: &'a crate::model::table::Table,
+        styles: &'a ResolvedStyleSet,
+    ) -> table_row_heights::TableRowHeights<'a> {
+        self.table_row_heights.scope(table, styles)
     }
 
     /// 반환한 guard가 표 borrow와 행 색인을 함께 소유한다.
@@ -4969,6 +4985,8 @@ impl LayoutEngine {
         overlay: std::sync::Arc<crate::renderer::render_normalization::RenderNormalizationOverlay>,
     ) {
         *self.render_normalization.borrow_mut() = overlay;
+        // 재조판 표의 출처가 바뀌면 열려 있던 범위의 행 높이도 다시 푼다.
+        self.table_row_heights.clear();
     }
 
     pub(crate) fn set_section_tab_key(&self, key: u64) {
