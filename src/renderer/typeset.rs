@@ -5019,7 +5019,7 @@ impl TypesetEngine {
                     st.hangul2024_reclaimed
                 );
             }
-            remaining_table_height(false)
+            remaining_table_height(reclaimed_anchor_row)
         } else if fmt.total_height > 0.0 {
             // 단일 TAC: 호스트 문단의 height_for_fit 사용
             fmt.height_for_fit
@@ -5192,13 +5192,14 @@ impl TypesetEngine {
             hwpunit_to_px(frame.object_advance_hu, self.dpi)
         });
         // 앞선 TAC 소유 줄은 이미 각자의 표 경로에서 소비됐다.
-        let before_text: f64 = if owned_row.is_some() || numbered_stack.is_some() {
-            0.0
-        } else {
-            (0..tac_table_line_idx.unwrap_or(0))
-                .map(|line| fmt.line_advance(line))
-                .sum()
-        };
+        let before_text: f64 =
+            if reclaimed_anchor_row || owned_row.is_some() || numbered_stack.is_some() {
+                0.0
+            } else {
+                (0..tac_table_line_idx.unwrap_or(0))
+                    .map(|line| fmt.line_advance(line))
+                    .sum()
+            };
         let advance = hwpunit_to_px(
             (table.common.width as i32)
                 .saturating_add(i32::from(table.outer_margin_left))
