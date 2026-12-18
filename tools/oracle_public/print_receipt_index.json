@@ -175,6 +175,11 @@
       "path": "mydocs/pr/assets/issues-oldest-batch03-20261219/issue7499/print-receipts/C1a.json",
       "sha256": "d14b148aa138aec7233a4a16e7c537141684728c22b851595f3f2833d68a6e5a",
       "format": "cases-v1"
+    },
+    {
+      "path": "mydocs/pr/assets/issues-oldest-batch03-20261219/issue7499/print-receipts/C1b.json",
+      "sha256": "0e0b69f14fdc21324c4699df3ee5e9dd116001fb6e68aed863d4d632e20de4e6",
+      "format": "cases-v1"
     }
   ]
 }
