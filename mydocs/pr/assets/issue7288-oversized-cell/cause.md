@@ -9,3 +9,14 @@
 ## 후속 수정 경계 (2026-12-18 11:19 KST)
 
 현재 `prepare.rs` 1157행의 새 쪽 초과 셀 예외는 1×1 표 전체에만 적용된다. 2행1열 반례의 첫 행 이월은 기존 준비 단계에서 같은 원자 초과 단위로 처리할 수 있지만 `can_intra_split`을 전체 표에서 끄면 이후 정상 행의 저장 컷·독립 child 예외까지 바뀔 수 있다. `scan/runner/row_step.rs`의 `RowEntryQuery::split_gate`가 실제 행의 `intra_row_cut_here`를 소비하는 지점에서 저장 cut 또는 독립 child flow 여부와 물리 fresh-page 단위의 초과를 분리하여 검사한다. 1×1 예외의 기존 분기와 2×1 oversized row0를 동일한 원자 행 조건으로 연결하는 방법을 우선 검증한다. `None`과 `RowBreak` 모드, 20줄이 통째로 들어가는 경우, 저장 split, 후속 행 소유가 대조군이다. 현재는 다른 회귀 검증 실행 중이라 제품 소스를 변경하지 않았다.
+
+## 보정 결과
+
+첫 행의 실제 fresh-page 예산보다 큰 단일 셀 원자 단위만 이월하고, 후속 행이 각각 새 쪽에 들어가는 단순 1열 셀 구조로 기존 1×1 예외를 확장했다. 기존 저장 내부 분할, 독립 child flow 및 병합 셀 조건은 보존했다. 60줄 CellBreak는 한컴 2020의 물리 1쪽 빈 쪽, 2쪽 첫 행, 3쪽 둘째 행과 일치했다. 20줄 3모드, 60줄 다른 두 모드를 같은 원본·PDF로 대조했다.
+
+- 수정 전 CellBreak 60줄 Native 0.00/82.04/16.07%, fresh WASM 0.00/82.06/16.08%.
+- 보정 후 Native/fresh WASM 각각 6종 전14쪽 모두 100.00%.
+- 실제 원점은 PDF x117.217, y136.011px에 대응하는 RHWP x117.2, y136.0px이며 둘째 행 하단 PDF 160.944px, RHWP 161.0px이다. 첫 과대 행의 용지 밖 잘림은 독립 Print와 같은 동작으로 저장 내용과 구분한다.
+- [Native 전쪽 판정](native-validation.json) · [WASM 전쪽 판정](wasm-validation.json). 대표 물리 2쪽 [Native review](native/oversize-mode1/review-002.png) · [overlay](native/oversize-mode1/overlay-002.png) · [WASM review](wasm/oversize-mode1/review-002.png) · [overlay](wasm/oversize-mode1/overlay-002.png).
+
+진단 Print는 Hwp 2020 11.0.0.9172, Hancom PDF 1.3.0.550을 실제 사용했다. 영수증 전처리 표식이 있어 정본 보호 기준을 바꾸지 않았다.
