@@ -1,0 +1,30 @@
+[
+  {
+    "source": "samples/hwpx/[2027] 온새미로 1 본교재.hwpx",
+    "source_sha256": "3d973ca03799d4ee48840b3a6f670aeb6d5b544212424be60c9fcd2d22ca8e5d",
+    "pdf_sha256": "0be7c5c94b25390be63def5ea907287cf6b55a3e578387dcce89f4fd3bf55f88",
+    "job_id": "7d68d784-1d2d-4cb0-b470-183c4e83f684",
+    "engine": "2024",
+    "hancom_version": "13.0.0.4225",
+    "pages": 46,
+    "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+    "input_preprocess": "scripts_disabled",
+    "download_hash_verified": true,
+    "official_print_reference": false,
+    "reason": "scripts_disabled preprocessing; diagnostic only"
+  },
+  {
+    "source": "samples/hwpx/hancom-hwp/[2027] 온새미로 1 본교재.hwp",
+    "source_sha256": "c9ef761953944665e7f9886f5414955c9d52291f1b2e2fd12f62277aafdafa3e",
+    "pdf_sha256": "9c156e8945b26856cd8b10dd16c54aa62aa5f508d8dae4ddfbc2aeb85da58485",
+    "job_id": "13936452-35a8-4d41-b55b-29e15c800b56",
+    "engine": "2024",
+    "hancom_version": "13.0.0.4225",
+    "pages": 46,
+    "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+    "input_preprocess": "scripts_disabled",
+    "download_hash_verified": true,
+    "official_print_reference": false,
+    "reason": "scripts_disabled preprocessing; diagnostic only"
+  }
+]
