@@ -6711,6 +6711,13 @@ fn layout_picture_band_impl(
             .map(|row| row.vertical_pos)?;
         let exclusion = match control {
             Control::Picture(picture) => {
+                // Empty block anchors are owned by the existing picture-flow
+                // path. The exclusion band owns rows only when text wraps.
+                if host.text.trim().is_empty()
+                    && crate::renderer::float_placement::is_para_topbottom_float(&picture.common)
+                {
+                    return None;
+                }
                 crate::renderer::float_placement::resolve_picture_exclusion(
                     picture,
                     column_horizontal.clone(),
@@ -8167,7 +8174,23 @@ pub(crate) fn recalculate_section_vpos_with_start(
                 }
                 _ => 0,
             };
-            next_vpos.saturating_add(gap).saturating_add(occupied) - current_start
+            // A newly projected block-picture band starts at its own local
+            // origin. Its first row already includes the reserved lead.
+            let band_lead = if pi == start_para
+                && is_ignored(pi)
+                && prev_idx.is_some()
+                && paragraphs[pi].layout_float_band
+                && hosts_para_topbottom_object(&paragraphs[pi])
+            {
+                current_start.max(0)
+            } else {
+                0
+            };
+            next_vpos
+                .saturating_add(gap)
+                .saturating_add(occupied)
+                .saturating_add(band_lead)
+                - current_start
         } else {
             // 미변조 연속 경계 — 직전 delta 캐리로 기존 간격을 정확히 보존.
             prev_delta

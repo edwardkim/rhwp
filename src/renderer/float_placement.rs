@@ -11048,6 +11048,26 @@ pub(crate) fn resolve_picture_exclusion(
     paragraph_top: i32,
     paper: PaperOrigin,
 ) -> Option<FrameExclusion> {
+    // A paragraph-relative, top-aligned block picture reserves the whole
+    // column. Its outer margins belong to the reserved height, not to text.
+    let common = &picture.common;
+    if is_para_topbottom_float(common)
+        && common.flow_with_text
+        && common.vert_align == VertAlign::Top
+        && picture.caption.is_none()
+    {
+        let (_, height) = picture_flow_frame_size_hu(picture);
+        let top = paragraph_top.saturating_add(topbottom_flow_vertical_offset_hu(common));
+        let bottom = top
+            .saturating_add(height)
+            .saturating_add(i32::from(common.margin.top))
+            .saturating_add(i32::from(common.margin.bottom));
+        return (top < bottom && !column_horizontal.is_empty()).then_some(FrameExclusion {
+            horizontal: column_horizontal,
+            vertical: top..bottom,
+            policy: FrameExclusionPolicy::BothSides,
+        });
+    }
     resolve_float_exclusion(
         &picture.common,
         picture_flow_frame_size_hu(picture),
@@ -11126,11 +11146,7 @@ fn resolve_float_exclusion(
     {
         return None;
     }
-    let policy = match common.text_flow {
-        TextFlow::BothSides => FrameExclusionPolicy::BothSides,
-        TextFlow::LargestOnly => FrameExclusionPolicy::LargestSide,
-        TextFlow::LeftOnly | TextFlow::RightOnly => return None,
-    };
+    let policy = frame_exclusion_policy(common.text_flow);
 
     if column_horizontal.is_empty() || paragraph_horizontal.is_empty() || width <= 0 || height <= 0
     {
