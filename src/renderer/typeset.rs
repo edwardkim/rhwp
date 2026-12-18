@@ -4798,6 +4798,22 @@ impl TypesetEngine {
                         == i64::from(after.vertical_pos)
             });
         // 다중 TAC 표: LINE_SEG 기반 개별 높이 계산
+        // 새 쪽으로 넘어가거나 2024 호환에서 앞 앵커 줄을 회수해도 마지막 표 줄의
+        // 간격은 place_table_with_text가 복원한다. 음수 간격도 한 번만 소비한다.
+        let session_edited = st.profile.session_edited();
+        let remaining_table_height = |split_float_reset: bool| {
+            let rows = tac_seg_idx..fmt.line_count();
+            let owns_last_stored_line = !session_edited
+                && fmt.line_heights.len() == para.line_segs.len()
+                && crate::renderer::composer::stored_owned_tac_line(para, ctrl_idx).is_some_and(
+                    |(owner, _)| owner == tac_seg_idx && owner + 1 == para.line_segs.len(),
+                );
+            if split_float_reset || owns_last_stored_line {
+                fmt.line_content_height(rows, 0.0)
+            } else {
+                fmt.line_advances_sum(rows)
+            }
+        };
         let table_height = if tac_count > 1 {
             // [#2322] 마지막 TAC 판정은 개수 기반(prior_tac) — tac_seg_idx 는
             // 선행 텍스트 줄 오프셋을 포함하므로 count 비교에 쓰지 않는다.
@@ -4881,23 +4897,12 @@ impl TypesetEngine {
             // 줄(매핑 lineseg)부터만 계상한다. 문단 전체 height_for_fit 을
             // 쓰면 이전 쪽에 남은 선행 줄(전면 tac 그림 등)의 높이가 새 쪽에
             // 유령 계상되어 후속 문단을 한 쪽 더 밀어낸다 (156744475 4쪽→3쪽).
-            let rows = tac_seg_idx..fmt.line_count();
             // 표가 마지막 저장 줄을 혼자 소유하면 뒤 본문 줄이 없으므로 그 줄의 끝 간격은
             // 아래 TAC 끝 간격 복원이 한 번 더한다. 여기서도 세면 뒤 문단이 줄간격 하나만큼
             // 내려간다(07066 49쪽 위 캡션 표: 표 줄 lh 21834 + ls 1100, 다음 문단 22934).
-            let owns_last_stored_line = !st.profile.session_edited()
-                && fmt.line_heights.len() == para.line_segs.len()
-                && crate::renderer::composer::stored_owned_tac_line(para, ctrl_idx).is_some_and(
-                    |(owner, _)| owner == tac_seg_idx && owner + 1 == para.line_segs.len(),
-                );
-            if crate::renderer::composer::stored_split_float_before_tac_reset(para)
-                || owns_last_stored_line
-            {
-                // 이 저장 줄의 끝 간격은 표 배치가 후행 간격으로 한 번 소비한다.
-                fmt.line_content_height(rows, 0.0)
-            } else {
-                fmt.line_advances_sum(rows)
-            }
+            remaining_table_height(
+                crate::renderer::composer::stored_split_float_before_tac_reset(para),
+            )
         } else if st.profile.hangul2024_layout()
             && tac_seg_idx > 0
             && tac_seg_idx < fmt.line_heights.len()
@@ -4931,9 +4936,7 @@ impl TypesetEngine {
                     st.hangul2024_reclaimed
                 );
             }
-            (tac_seg_idx..fmt.line_heights.len())
-                .map(|li| fmt.line_advance(li))
-                .sum::<f64>()
+            remaining_table_height(false)
         } else if fmt.total_height > 0.0 {
             // 단일 TAC: 호스트 문단의 height_for_fit 사용
             fmt.height_for_fit
