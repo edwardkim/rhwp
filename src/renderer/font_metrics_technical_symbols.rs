@@ -147,6 +147,17 @@ fn mbatang_print_missing_glyph(ch: char) -> bool {
 }
 
 pub(crate) fn verified_program_has_glyph(metric: &FontMetric, ch: char) -> Option<bool> {
+    // 독립 한컴 Print의 Arial 한글 대체는 원문이 선언한 함초롬돋움이다.
+    // Arial 네 가지 TTF face에는 현대 한글 음절이 없고 HANDotum.ttf와
+    // HANDotumB.ttf는 U+AC00..U+D7A3 모두를 970/1000em으로 직접 공급한다.
+    // 실제 프로그램에서 확인한 범위만 선언 체인의 glyph별 공급 판단에 쓴다.
+    if ('가'..='힣').contains(&ch) {
+        match (metric.name, metric.em_size, metric.italic) {
+            ("Arial", 2048, _) => return Some(false),
+            ("HCR Dotum", 1000, false) => return Some(true),
+            _ => {}
+        }
+    }
     // gulim.ttc 4b9ac63e…226 제2 face의 cmap에 quotesinglbase가 있다.
     if (metric.name, metric.em_size, metric.bold, metric.italic, ch)
         == ("Dotum", 1024, false, false, '\u{201A}')
