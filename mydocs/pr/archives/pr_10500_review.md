@@ -24,4 +24,16 @@
 
 [실제 검증 기록](../assets/integration-20261218-10500-10509-front/studio-validation.json).
 
-이 변경의 조판 원칙·전쪽 시각 검증은 비해당이다. Rust 조판 및 저장 바이트 형식은 변경하지 않으며, 실제 HWP 저장 바이트가 입력값을 확정한 문서와 같은지 기존 E2E에서 직접 확인했다. 메인터너의 코드 보정은 필요하지 않았다. 통합 GitHub CI 및 병합 결과는 별도로 갱신한다.
+이 변경의 조판 원칙·전쪽 시각 검증은 비해당이다. Rust 조판 및 저장 바이트 형식은 변경하지 않으며, 실제 HWP 저장 바이트가 입력값을 확정한 문서와 같은지 기존 E2E에서 직접 확인했다. 메인터너의 코드 보정은 필요하지 않았다. 통합 코드 head의 GitHub 검사에 모두 통과했다.
+
+## GitHub 코드 검증
+
+통합 [PR #10511](https://github.com/edwardkim/rhwp/pull/10511)의 코드 head `b3dee32abe62e2a835a4a0bddbb2ba22c5aa9a88`에서 성공 20, 정책상 생략 19, CodeQL 요약 neutral 1개를 확인했다. 필수 Build & Test, 최종 CI Impact Policy 성공. [CI](https://github.com/edwardkim/rhwp/actions/runs/50287122387) · [Render Diff](https://github.com/edwardkim/rhwp/actions/runs/50287122184) · [CodeQL](https://github.com/edwardkim/rhwp/actions/runs/50287122342) · [Adapter](https://github.com/edwardkim/rhwp/actions/runs/50287122442) · [Proptest](https://github.com/edwardkim/rhwp/actions/runs/50287122146) · [Print](https://github.com/edwardkim/rhwp/actions/runs/50287122279) · [최종 CI Impact Policy](https://github.com/edwardkim/rhwp/actions/runs/50291214712).
+
+## Merge 후 contributor PR comment 계획
+
+기존 저장 단축키 보완에 이어 찾기 창과 커맨드 팔레트까지 개선해 주셔서 감사합니다. 원 head `3ffc483888363bb5d1fb14477070ed7d837d9e11`을 [통합 PR #10511](https://github.com/edwardkim/rhwp/pull/10511)에 반영했습니다.
+
+**승인**입니다. Studio의 실제 저장 단축키 E2E 11개 및 패키징한 Chrome 확장 검사를 모두 통과했습니다. 찾기 창은 Ctrl+S로 `.hwp` 저장 picker가 1회 호출되고 입력 포커스가 유지되며, 커맨드 팔레트는 기본 저장만 차단하고 picker 호출이 0회였습니다. 관련 커맨드 팔레트·찾기·IME 검사, Studio 2,986건, TypeScript 및 빌드도 통과했습니다. 메인터너 코드 보정 없이 원 변경을 수용했습니다.
+
+통합 코드 head의 CI, Render Diff, CodeQL, Adapter 및 Proptest 성공을 확인했습니다. 병합 후 실제 merge SHA로 고정한 [개별 검토 문서](https://github.com/edwardkim/rhwp/blob/b3dee32abe62e2a835a4a0bddbb2ba22c5aa9a88/mydocs/pr/archives/pr_10500_review.md) 및 [검증 자료](https://github.com/edwardkim/rhwp/blob/b3dee32abe62e2a835a4a0bddbb2ba22c5aa9a88/mydocs/pr/assets/integration-20261218-10500-10509-front/studio-validation.json)를 전달합니다.

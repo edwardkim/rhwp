@@ -24,6 +24,18 @@
 
 [실제 검증 기록](../assets/integration-20261218-10500-10509-front/studio-validation.json).
 
-이번 수정은 Studio의 키 입력 라우팅 변경이므로 독립 Print PDF 조판 대조는 비해당이다. 실제 문서 편집·저장 반복에 대한 검증은 위에 포함됐다. 메인터너 코드 보정은 필요하지 않았다. 첫 기여에 감사드리며 통합 CI와 병합을 확인한 뒤 검토 결과를 원 PR에 안내한다.
+이번 수정은 Studio의 키 입력 라우팅 변경이므로 독립 Print PDF 조판 대조는 비해당이다. 실제 문서 편집·저장 반복에 대한 검증은 위에 포함됐다. 메인터너 코드 보정은 필요하지 않았다. 첫 기여에 감사드리며 통합 CI 결과도 확인했다.
 
 E2E manifest 검사에서 `ios-fallback-history-issue3415.test.mjs` 1건 미등재가 기존 devel에서도 같은 조건으로 확인됐다. 이번 PR의 `header-footer-tab-key.test.mjs`는 manifest에 등록됐다. 기존 미등재 오류의 원인 파일은 변경 범위에 없다.
+
+## GitHub 코드 검증
+
+통합 [PR #10511](https://github.com/edwardkim/rhwp/pull/10511)의 코드 head `b3dee32abe62e2a835a4a0bddbb2ba22c5aa9a88`에서 성공 20, 정책상 생략 19, CodeQL 요약 neutral 1개를 확인했다. 필수 Build & Test, 최종 CI Impact Policy 성공. [CI](https://github.com/edwardkim/rhwp/actions/runs/50287122387) · [Render Diff](https://github.com/edwardkim/rhwp/actions/runs/50287122184) · [CodeQL](https://github.com/edwardkim/rhwp/actions/runs/50287122342) · [Adapter](https://github.com/edwardkim/rhwp/actions/runs/50287122442) · [Proptest](https://github.com/edwardkim/rhwp/actions/runs/50287122146) · [Print](https://github.com/edwardkim/rhwp/actions/runs/50287122279) · [최종 CI Impact Policy](https://github.com/edwardkim/rhwp/actions/runs/50291214712).
+
+## Merge 후 contributor PR comment 계획
+
+첫 기여에 감사드립니다. 머리말·꼬리말의 Tab 문자 입력과 편집 포커스 문제를 해결해 주셔서 감사합니다. 원 head `1ecf0c3c98bfdd7344a06e2da37f5dcde99839a4`을 [통합 PR #10511](https://github.com/edwardkim/rhwp/pull/10511)에 반영했습니다.
+
+**승인**입니다. 실제 Chrome에서 신규 E2E 32개를 통과했으며 Tab·Shift+Tab, 선택 치환, Undo/Redo, 캐럿 및 포커스의 보존을 확인했습니다. HWP와 HWPX 모두 저장·재열기·재저장·재열기 이후 머리말과 꼬리말의 탭 문자가 유지됐습니다. Home/End 23개, 머리말·꼬리말 선택 편집 56개 및 IME E2E와 Studio 2,986건도 통과했습니다. 메인터너 코드 보정 없이 원 변경을 수용했습니다.
+
+통합 코드 head의 CI, Render Diff, CodeQL, Adapter 및 Proptest 성공을 확인했습니다. 병합 후 실제 merge SHA로 고정한 [개별 검토 문서](https://github.com/edwardkim/rhwp/blob/b3dee32abe62e2a835a4a0bddbb2ba22c5aa9a88/mydocs/pr/archives/pr_10509_review.md) 및 [검증 자료](https://github.com/edwardkim/rhwp/blob/b3dee32abe62e2a835a4a0bddbb2ba22c5aa9a88/mydocs/pr/assets/integration-20261218-10500-10509-front/studio-validation.json)를 전달합니다.
