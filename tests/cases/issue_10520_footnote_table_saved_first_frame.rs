@@ -1,6 +1,6 @@
 //! 검사 유형: 관계형·고정형(쪽 소속·행 범위·후속 문단은 고정형, 상자 높이=저장 개체 높이는 관계형).
 //! 주석 작성: 2026-12-19 02:40 KST.
-//! 측정: 2026-12-19, source 1f6203ae11(base devel 0aff207883), scripts/visual_sweep.py --silhouette-only
+//! 측정: 2026-12-19, source d9c11f1032(base devel 11078aa600), scripts/visual_sweep.py --silhouette-only
 //! --dpi 96, silhouette_raw_match_percent(4열), 기준 한/글 2020 Print PDF, 글꼴 KoPub·사용자 글꼴 폴더 공급.
 //! - 1312000-201400067 원본(227쪽, pdf/issue10520/1312000-201400067_restriction_overseas_study-2020.pdf):
 //!   119쪽 Native 99.90% / fresh WASM 99.91%, 120쪽 99.98% / 100.00%, 121쪽 99.97% / 100.00%,
