@@ -1,4 +1,4 @@
-//! 관계형. TAC 글상자 줄·그림 줄·뒤 문단의 위아래 순서, 글상자와 host 줄의 포함, 머리말 괘선 `═` 전진을 원본 글자모양에서 계산한 값과 대조한다.
+//! 관계형. TAC 글상자 줄·그림 줄·뒤 문단의 위아래 순서, 글상자와 host 줄의 포함, 머리말 괘선 `═`·한컴 선문자 글 표의 전진을 원본 글자모양에서 계산한 값과 대조한다.
 //! 주석 갱신: 2026-12-18 19:00 KST(Asia/Seoul). 측정: 2026-12-18, `scripts/visual_sweep.py --silhouette-only --dpi 96`
 //! 의 `silhouette_raw_match_percent`, 기준은 한컴 2020 Print PDF(11.0.0.9172), 글꼴은 KoPub·한/글 글꼴 공급.
 //! - `samples/issue10506/teacher-eval-survey-p12-13.hwp`(2009 교원능력평가 여론조사 12~13쪽 발췌, 4쪽,
@@ -8,6 +8,9 @@
 //!   `pdf/issue10506/teacher-eval-survey-toc-p2-hancom2020.pdf`, 시험은 2쪽 머리말 ═): Native 2쪽 99.23,
 //!   전쪽 최저 Native 95.68(1쪽 목차 숫자의 한양신명조 TrueType 동반 글꼴 미공급)·WASM WASM_FX2_MIN.
 //!   수정 전 Native 2쪽 98.25.
+//! - `samples/issue10506/teacher-eval-survey-table-p19.hwp`(같은 원본 19쪽 응답자 특성표 발췌, 3쪽, 기준
+//!   `pdf/issue10506/teacher-eval-survey-table-p19-hancom2020.pdf`, 시험은 1쪽 선문자 글 표): Native 1쪽 99.95,
+//!   전쪽 최저 Native 99.10·WASM WASM_FX3_MIN. #10502 반영 devel(eb28dfb61f) Native 1쪽 87.99.
 //! - 원본 40쪽: 전쪽 최저 Native 95.69·WASM WASM_FULL_MIN, 수정 전 Native 최저 65.93. 98% 미만인 2쪽은 한양신명조
 //!   TrueType 동반 글꼴(숫자·채움 점) 미공급, 38쪽은 별건 `/` 간격·원 99 기호(수정 전 95.29).
 //!
@@ -161,4 +164,61 @@ fn hanyang_header_box_drawing_advances_one_em() {
         (advance - expected).abs() <= 0.2,
         "═ 평균 전진 {advance:.3}px 는 1em × 장평 + 자간 = {expected:.3}px 이다(수정 전 반각·굵기 전진)"
     );
+}
+
+#[test]
+fn hancom_pua_line_characters_keep_half_em_advance() {
+    // 응답자 특성표는 굴림체 7.2pt(720HU)·장평 100% 의 한컴 선문자(U+A811~A81B)로 그린 글 표다.
+    // 그릴 때만 box drawing 으로 바꾸며, 원본 선 glyph의 전진은 0.5em 이다. 한컴 2020·2024
+    // Print 모두 61자 윗줄이 x 255–547px(4.8px)다. 표시용 GulimChe ─ 전각(1em)으로 재면 표가 두 배로 넓어진다.
+    let core = load("teacher-eval-survey-table-p19.hwp");
+    // 한컴 2020 Print 와 같은 3쪽.
+    assert_eq!(core.page_count(), 3);
+    let svg = core.render_page_svg_native(0).expect("1쪽 SVG");
+
+    // 그린 글리프의 (y, x, 선 글리프 여부)를 모은다. 선 글리프 사이에 다른 글리프가 있으면 이웃이 아니다.
+    let mut glyphs: Vec<(f64, f64, bool)> = Vec::new();
+    for chunk in svg.split("<text ").skip(1) {
+        let Some(close) = chunk.find('>') else {
+            continue;
+        };
+        let head = &chunk[..close];
+        let body = &chunk[close + 1..chunk.find("</text").unwrap_or(chunk.len())];
+        let mut chars = body.chars();
+        let (Some(ch), None) = (chars.next(), chars.next()) else {
+            continue;
+        };
+        let is_line = ('\u{2500}'..='\u{257F}').contains(&ch);
+        let origin = if let Some(at) = head.find("translate(") {
+            let rest = &head[at + "translate(".len()..];
+            let end = rest.find(')').unwrap_or(rest.len());
+            let mut parts = rest[..end].split(',').map(|v| v.trim().parse::<f64>().ok());
+            parts.next().flatten().zip(parts.next().flatten())
+        } else {
+            let value = |key: &str| {
+                let at = head.find(key)? + key.len();
+                head[at..].split('"').next()?.parse::<f64>().ok()
+            };
+            value(" x=\"").or_else(|| value("x=\"")).zip(value(" y=\""))
+        };
+        if let Some((x, y)) = origin {
+            glyphs.push((y, x, is_line));
+        }
+    }
+    glyphs.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.total_cmp(&b.1)));
+    let half_em = 720.0 * 96.0 / 7200.0 / 2.0;
+    let mut checked = 0;
+    for pair in glyphs.windows(2) {
+        let ((y0, x0, line0), (y1, x1, line1)) = (pair[0], pair[1]);
+        // 같은 줄에서 바로 이웃한 두 선 글리프의 원점 간격.
+        if line0 && line1 && (y0 - y1).abs() < 0.01 && x1 - x0 < half_em * 2.5 {
+            assert!(
+                (x1 - x0 - half_em).abs() <= 0.05,
+                "y {y0:.2} 의 선 글리프 간격 {:.3}px 는 굴림체 7.2pt 의 0.5em {half_em:.3}px 다",
+                x1 - x0
+            );
+            checked += 1;
+        }
+    }
+    assert!(checked >= 100, "이웃한 선 글리프 간격 {checked}개");
 }
