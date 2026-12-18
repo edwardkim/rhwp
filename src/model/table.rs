@@ -2862,7 +2862,16 @@ impl Table {
         if let Some(plan) = &col_plan {
             // [#10462] 표 폭 = 격자 오른쪽 끝(나누기 전과 같다). `update_ctrl_dimensions` 의 열 합은
             // span 1 칸이 없는 열을 기본 폭으로 세어 줄마다 경계가 다른 표에서 틀린다.
-            self.sync_ctrl_width(plan.width);
+            self.sync_ctrl_dimensions(plan.width, self.common.height);
+            // 기존 셀 영역의 물리적 경계도 같은 새 격자로 옮겨 서식을 보존한다.
+            for zone in &mut self.zones {
+                let start = usize::from(zone.start_col);
+                let end = usize::from(zone.end_col) + 1;
+                if start < end && end < plan.map.len() {
+                    zone.start_col = plan.map[start];
+                    zone.end_col = plan.map[end] - 1;
+                }
+            }
         }
         self.rebuild_grid();
 
@@ -2881,7 +2890,23 @@ impl Table {
         col_span: u16,
         sub_widths: &[HwpUnit],
     ) -> Option<ColumnSplitPlan> {
+        // 셀 간격을 포함한 격자 위치와 손상된 셀은 기존 분할 경로로 처리한다.
+        // column_bounds는 실제 행 범위 밖의 셀을 순회하지 않으므로 모형의 모든
+        // 셀을 먼저 검사해야 이후 map 인덱싱이 안전하다.
+        if self.cell_spacing != 0
+            || self.cells.iter().any(|cell| {
+                cell.col_span == 0
+                    || cell.row_span == 0
+                    || u32::from(cell.col) + u32::from(cell.col_span) > u32::from(self.col_count)
+                    || u32::from(cell.row) + u32::from(cell.row_span) > u32::from(self.row_count)
+            })
+        {
+            return None;
+        }
         let xs = self.column_bounds()?;
+        if xs.windows(2).any(|pair| pair[0] >= pair[1]) {
+            return None;
+        }
         let start = usize::from(col);
         let end = start + usize::from(col_span.max(1));
         if end >= xs.len() || sub_widths.len() < 2 {
@@ -2932,13 +2957,6 @@ impl Table {
             col_count,
             width,
         })
-    }
-
-    fn sync_ctrl_width(&mut self, width: HwpUnit) {
-        self.common.width = width;
-        if self.raw_ctrl_data.len() >= common_obj_offsets::WIDTH.end {
-            self.raw_ctrl_data[common_obj_offsets::WIDTH].copy_from_slice(&width.to_le_bytes());
-        }
     }
 
     /// 범위 내 셀들을 각각 N줄 × M칸으로 분할한다.

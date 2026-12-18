@@ -20,7 +20,7 @@
 
 use rhwp::document_core::DocumentCore;
 use rhwp::model::control::Control;
-use rhwp::model::table::Table;
+use rhwp::model::table::{Table, TableZone};
 
 /// (줄, 칸, 줄 합침, 칸 합침, 너비 HWPUNIT)
 type CellRow = (u16, u16, u16, u16, u32);
@@ -97,12 +97,13 @@ fn shape(table: &Table) -> (u16, u16, Vec<CellRow>) {
 fn survives_save(core: &DocumentCore, nested: bool, case: &str) {
     let pick = |c: &DocumentCore| {
         let (para, ctrl) = first_table(c);
-        if nested {
+        let table = if nested {
             let path = nested_path(c, para, ctrl);
-            shape(inner_table(c, para, &path))
+            inner_table(c, para, &path)
         } else {
-            shape(table_at(c, para, ctrl))
-        }
+            table_at(c, para, ctrl)
+        };
+        (shape(table), table.common.width)
     };
     let want = pick(core);
     let hwp = core.export_hwp_native().expect("hwp 저장");
@@ -472,4 +473,50 @@ fn nested_table_splits_like_hancom_2022() {
         "안쪽 표 칸"
     );
     survives_save(&core, true, "안쪽 표");
+}
+
+
+#[test]
+fn position_split_keeps_zone_on_original_columns() {
+    let core = open("grid_3x3.hwpx");
+    let (para, ctrl) = first_table(&core);
+    let mut table = table_at(&core, para, ctrl).clone();
+    table.zones = vec![
+        TableZone {
+            start_col: 1,
+            end_col: 1,
+            start_row: 0,
+            end_row: 2,
+            border_fill_id: 2,
+        },
+        TableZone {
+            start_col: 2,
+            end_col: 2,
+            start_row: 0,
+            end_row: 2,
+            border_fill_id: 3,
+        },
+    ];
+    let old_width = table.common.width;
+    table.split_cells_in_range(1, 1, 1, 1, 1, 3, false).unwrap();
+    assert_eq!(table.col_count, 5);
+    assert_eq!(table.common.width, old_width);
+    assert_eq!((table.zones[0].start_col, table.zones[0].end_col), (1, 3));
+    assert_eq!((table.zones[1].start_col, table.zones[1].end_col), (4, 4));
+    assert_eq!(table.zones[0].border_fill_id, 2);
+    assert_eq!(table.zones[1].border_fill_id, 3);
+}
+
+#[test]
+fn position_split_rejects_unreachable_overflowing_cell_before_mutation() {
+    let core = open("grid_3x3.hwpx");
+    let (para, ctrl) = first_table(&core);
+    let mut table = table_at(&core, para, ctrl).clone();
+    let mut malformed = table.cells[0].clone();
+    malformed.row = table.row_count;
+    malformed.col = u16::MAX;
+    table.cells.push(malformed);
+    let before = shape(&table);
+    assert!(table.split_cell_into(1, 1, 1, 3, false, false).is_err());
+    assert_eq!(shape(&table), before);
 }
