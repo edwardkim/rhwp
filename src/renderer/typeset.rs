@@ -4932,9 +4932,14 @@ impl TypesetEngine {
                     st.hangul2024_reclaimed
                 );
             }
-            (tac_seg_idx..fmt.line_heights.len())
-                .map(|li| fmt.line_advance(li))
-                .sum::<f64>()
+            let rows = tac_seg_idx..fmt.line_heights.len();
+            if reclaimed_anchor_row {
+                // 독립 표 줄의 뒤 간격은 배치가 줄 끝에 복원한다.
+                // 여기서도 계상하면 확정된 원점과 다음 문단 사이에 두 번 들어간다.
+                fmt.line_content_height(rows, 0.0)
+            } else {
+                fmt.line_advances_sum(rows)
+            }
         } else if fmt.total_height > 0.0 {
             // 단일 TAC: 호스트 문단의 height_for_fit 사용
             fmt.height_for_fit
@@ -5107,13 +5112,14 @@ impl TypesetEngine {
             hwpunit_to_px(frame.object_advance_hu, self.dpi)
         });
         // 앞선 TAC 소유 줄은 이미 각자의 표 경로에서 소비됐다.
-        let before_text: f64 = if owned_row.is_some() || numbered_stack.is_some() {
-            0.0
-        } else {
-            (0..tac_table_line_idx.unwrap_or(0))
-                .map(|line| fmt.line_advance(line))
-                .sum()
-        };
+        let before_text: f64 =
+            if reclaimed_anchor_row || owned_row.is_some() || numbered_stack.is_some() {
+                0.0
+            } else {
+                (0..tac_table_line_idx.unwrap_or(0))
+                    .map(|line| fmt.line_advance(line))
+                    .sum()
+            };
         let advance = hwpunit_to_px(
             (table.common.width as i32)
                 .saturating_add(i32::from(table.outer_margin_left))
