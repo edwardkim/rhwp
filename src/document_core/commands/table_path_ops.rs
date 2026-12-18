@@ -1019,6 +1019,13 @@ impl DocumentCore {
         let table = self
             .path_table(section_idx, parent_para_idx, path, depth)
             .ok_or_else(|| error("경로가 가리키는 표가 없습니다"))?;
+        // 보호는 바깥 표가 아닌 실제 조절 대상에서 확인한다. 그대로인 축을 다시
+        // 계산하면 내용에 밀린 행의 초과 높이가 칸의 선언 높이에 더해질 수 있다.
+        let new_width = new_width.filter(|&w| w != table.common.width);
+        let new_height = new_height.filter(|&h| h != table.common.height);
+        if table.common.size_protect || (new_width.is_none() && new_height.is_none()) {
+            return Ok(UNCHANGED.to_string());
+        }
         let measurer = self.table_content_measurer();
         // 끌기 전 그려진 줄 높이(내용에 밀려 선언보다 긴 줄 포함). 측정기는 줄을 표 높이까지 늘려 재므로
         // 표 높이를 0 으로 둔 사본을 잰다(`path_table_content` 와 같은 방식).

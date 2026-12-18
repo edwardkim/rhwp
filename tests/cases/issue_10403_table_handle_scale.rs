@@ -1,8 +1,10 @@
 //! 고정형·관계형: 표 개체 손잡이(e·s·se) 끌기 엔진 연산(`scale_table_by_path_native`)이 한/글 2022 처럼 표의 열 너비·
 //! 줄 높이를 비례로 바꾸는지(고정형, 허용 3 HWPUNIT), 표 안의 표에서 바깥 칸 크기는 그대로 두고 바깥 표 높이만
 //! 따라가는지, 저장 → 다시 열기 뒤에도 같은지(관계형) 검사한다.
-//! 주석 갱신: 2026-12-18 20:40 KST (+09:00). 새 파일이다.
-//! 시각 측정: 비해당. 표 모델의 칸 크기·표 크기 선언만 검사하며 화면 좌표는 고정하지 않는다.
+//! 주석 갱신 2026-12-19 08:47 KST. 직전 변경 2026-12-18 21:31:21 +0900, fbb25bffb75839e6bbf6b1e305fcb1c642908317.
+//! 2026-12-19 한컴 2020 Print, Visual Sweep 96dpi 2px 색상 경계 보정 전 실루엣 일치율.
+//! A·A2·B·C·D·M·Z 각 1쪽과 보호 대조 및 저장본 8개 각 1쪽 모두 Native/fresh WASM 100.00% (최저 동일).
+//! 근거: mydocs/pr/assets/pr10518/pages.tsv, mydocs/pr/pr_10518_review.md. 화면 좌표를 고정하지 않는다.
 //!
 //! 입력: `tests/fixtures/issue_10403/table_handle_*.hwpx` — 한/글 2022 로 만든 가짜 표(「가11」 같은 칸 이름과
 //! 「앞글/뒤글 가짜 견본」뿐)를 끌기 **전** 상태로 rhwp 가 다시 저장한 것(작성자 rhwp). A·A2·Z 는 3×3(A2 는 한 칸만 두 문단,
@@ -526,4 +528,94 @@ fn unchanged_targets_report_no_change() {
         .scale_table_by_path_native(0, pi, &path, None, None)
         .unwrap();
     assert!(r.contains("\"changed\":false"), "{r}");
+}
+
+#[test]
+fn protected_table_handle_keeps_cells_and_ancestor_heights_after_reopen() {
+    for (name, depth) in [("A", 0), ("B", 0), ("C", 1)] {
+        let suffix = if depth == 0 {
+            "protected"
+        } else {
+            "protected-inner"
+        };
+        let file = format!(
+            "{}/tests/fixtures/issue_10403/review/table_handle_{name}-{suffix}.hwpx",
+            env!("CARGO_MANIFEST_DIR")
+        );
+        let input = std::fs::read(file).unwrap();
+        let snapshot = |doc: &DocumentCore| {
+            let (pi, path) = table_path(doc, depth);
+            (1..=path.len())
+                .map(|n| {
+                    let t = table_at(doc, pi, &path[..n]);
+                    (
+                        t.common.width,
+                        t.common.height,
+                        t.common.size_protect,
+                        cells(t),
+                    )
+                })
+                .collect::<Vec<_>>()
+        };
+        for hwpx in [false, true] {
+            let mut core = DocumentCore::from_bytes(&input).unwrap();
+            let before = snapshot(&core);
+            assert!(before[depth].2);
+            if depth > 0 {
+                assert!(!before[0].2);
+            }
+            for _ in 0..2 {
+                let (pi, path) = table_path(&core, depth);
+                let result = core
+                    .scale_table_by_path_native(0, pi, &path, Some(36000), Some(13800))
+                    .unwrap();
+                assert!(result.contains("\"changed\":false"), "{name}: {result}");
+                assert_eq!(snapshot(&core), before);
+                let props = core
+                    .get_table_properties_by_path_native(0, pi, &path)
+                    .unwrap();
+                assert!(props.contains("\"sizeProtect\":true"), "{name}: {props}");
+                let bytes = if hwpx {
+                    core.export_hwpx_native()
+                } else {
+                    core.export_hwp_native()
+                }
+                .unwrap();
+                core = DocumentCore::from_bytes(&bytes).unwrap();
+                assert_eq!(snapshot(&core), before);
+            }
+        }
+    }
+}
+
+#[test]
+fn returning_handle_to_start_preserves_declared_heights_of_merged_cells() {
+    let mut core = load("M");
+    let (pi, path) = table_path(&core, 0);
+    let table = table_at(&core, pi, &path);
+    let (w, h) = (table.common.width, table.common.height);
+    let before = cells(table);
+    for width in [None, Some(w)] {
+        let result = core
+            .scale_table_by_path_native(0, pi, &path, width, Some(h))
+            .unwrap();
+        assert!(result.contains("\"changed\":false"), "{result}");
+        assert_eq!(cells(table_at(&core, pi, &path)), before);
+    }
+}
+
+#[test]
+fn horizontal_corner_drag_matches_right_handle_on_merged_table() {
+    let mut right = load("M");
+    let mut corner = load("M");
+    let (pi, path) = table_path(&right, 0);
+    let table = table_at(&right, pi, &path);
+    let (w, h) = (table.common.width, table.common.height);
+    let before = cells(table);
+    scale(&mut right, pi, &path, Some(w + 4500), None);
+    scale(&mut corner, pi, &path, Some(w + 4500), Some(h));
+    let after = cells(table_at(&corner, pi, &path));
+    assert_ne!(after, before);
+    assert_eq!(after, cells(table_at(&right, pi, &path)));
+    assert!(before.iter().zip(&after).all(|(a, b)| a.3 == b.3));
 }
