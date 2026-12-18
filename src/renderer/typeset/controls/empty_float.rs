@@ -234,6 +234,9 @@ pub(super) fn prepare(
     // [#7203] 판정과 원점은 `stored_float_anchor` 가 정본이다. 종전에는 이 자리가
     // `need = 높이 + 위여백 + 아래여백`, 윗변 = raw `vpos` 였고 렌더는 각각
     // `높이 + 아래여백 − 위여백`, `vpos − 위여백` 이라 같은 표에서 두 경로가 갈렸다.
+    let spacing_before_hu = para_style.map_or(0, |style| {
+        i64::from(crate::renderer::px_to_hwpunit(style.spacing_before, dpi))
+    });
     let legacy_stored_top =
         (is_topbottom_para_float && topbottom_float_count == 1 && is_stored_anchor_table)
             .then(|| {
@@ -243,7 +246,7 @@ pub(super) fn prepare(
                     table,
                     available,
                     dpi,
-                    page.profile.hwpx_stored_layout(),
+                    spacing_before_hu,
                 )
             })
             .flatten()
@@ -271,7 +274,7 @@ pub(super) fn prepare(
             para,
             next_para,
             table,
-            page.profile.hwpx_stored_layout(),
+            spacing_before_hu,
         );
         let flow_top = para_start_height + hwpunit_to_px(top_offset as i32, dpi);
         // 전체 상자 뒤의 저장 줄이 높이를 증명해도 현재 커서는 앞 float의
@@ -285,7 +288,7 @@ pub(super) fn prepare(
                     table,
                     available,
                     dpi,
-                    page.profile.hwpx_stored_layout(),
+                    spacing_before_hu,
                 )
             })
             .flatten();
@@ -394,7 +397,6 @@ pub(super) fn prepare(
                 para_style.map_or(0.0, |style| style.spacing_before),
                 frame_vpos,
                 dpi,
-                page.profile.hwpx_stored_layout(),
             )?;
             if uses_host_flow_origin {
                 let host_origin = rewound_host_origin.unwrap_or(para_start_height);
@@ -602,7 +604,7 @@ pub(super) fn prepare(
                     para,
                     next_para,
                     table,
-                    page.profile.hwpx_stored_layout(),
+                    spacing_before_hu,
                 );
             let anchor_y = lane_top - hwpunit_to_px(top_offset as i32, dpi);
             crate::renderer::float_placement::ParagraphFloatPlacement {

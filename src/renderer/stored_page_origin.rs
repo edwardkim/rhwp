@@ -357,6 +357,27 @@ pub(crate) fn stored_first_margin_is_page_relative(
         && !first.cell_format_vpos_dirty
         && !next.cell_format_vpos_dirty
         && next.controls.is_empty();
+    // 빈 host 의 저장 줄이 앞 간격 뒤에 있고 표 바깥 상자가 문단 윗변(원점 0)에서 다음 저장 줄을
+    // 닫아도 같은 증거다. 앵커 줄은 표에 흡수돼 표보다 위에 있을 필요가 없다(03791 3쪽 pi=24:
+    // 줄 vpos 500 = 앞 간격, 566 + 12294 + 566 = 다음 저장 vpos 13426, 한/글 2020 Print 위 괘선
+    // 116.0px = 본문 위끝 + 566HU).
+    let first_before_hu = i64::from(crate::renderer::px_to_hwpunit(first_before, dpi));
+    let anchor_box_closes_next = first.text.is_empty()
+        && next.controls.is_empty()
+        && !first.stored_text_partition_is_dirty()
+        && !next.stored_text_partition_is_dirty()
+        && !first.cell_format_vpos_dirty
+        && !next.cell_format_vpos_dirty
+        && matches!(first.controls.as_slice(), [Control::Table(table)]
+        if crate::renderer::stored_float_anchor::stored_box_below_paragraph_top_hu(
+            first, Some(next), table, first_before_hu,
+        )
+        .is_some()
+            && super::float_placement::is_para_topbottom_float(&table.common)
+            || super::float_placement::stored_empty_host_frame::stored_outer_box_owns_negative_offset(
+                first, next, table, first_seg.vertical_pos, next_seg.vertical_pos,
+                first_before_hu,
+            ));
     // [#8997] 빈 host 줄을 흡수한 문단 기준 그림의 바깥 상자도 다음 저장 줄을 닫으면 같은
     // 증거다. 첫 줄 vpos 는 앞 간격(쪽 원점 0 + 앞 간격)이고, 상자는 문단 시작(원점 0)에서
     // 오프셋·위 여백 뒤에 놓인다(1543000-202100035 s2 pi952: 줄 vpos 500 = 앞 간격, 다음
@@ -481,6 +502,7 @@ pub(crate) fn stored_first_margin_is_page_relative(
         && first_before > 0.5
         && first_margin_matches
         && (float_closes_next
+            || anchor_box_closes_next
             || picture_closes_next
             || complete_margin_step
             || next_margin_step

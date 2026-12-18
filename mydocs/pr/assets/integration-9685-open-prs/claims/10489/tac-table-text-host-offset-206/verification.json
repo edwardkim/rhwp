@@ -1,0 +1,64 @@
+{
+  "pr": 10489,
+  "original_head": "596b5cb5fcee25c6d7bfa9ee79290a492250c7d1",
+  "candidate_render_head": "a0f4d057589ef417c1a04108672a6f0d4440414c",
+  "base_head": "86920b7ac43a241b458f7e28ed1918a5f7d51b8d",
+  "source_input": "samples/issue10465/tac-table-text-host-offset-206.hwpx",
+  "source_input_sha256": "39b5646ec2ea6c8ed88a637c269d5091eb167ed8d67e5acf90fa22e4a9cf3f3d",
+  "reference_pdf": "pdf/issue10465/tac-table-text-host-offset-206-2024.pdf",
+  "reference_pdf_sha256": "b722d5d94d40ade558e0177976a0d4016bd53ec74d20ee26773991e124903348",
+  "compat": 2024,
+  "dpi": 96,
+  "font_programs": [
+    {
+      "filename": "HANBatang.ttf",
+      "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+    },
+    {
+      "filename": "HANBatangB.ttf",
+      "sha256": "0d355f9766ffd1c7ec7648260611ddea9e12ea3c610423e552d52b921fc0f29f"
+    },
+    {
+      "filename": "HANDotum.ttf",
+      "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+    },
+    {
+      "filename": "HANDotumB.ttf",
+      "sha256": "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51"
+    }
+  ],
+  "results": {
+    "native": {
+      "pages": 1,
+      "minimum": 100.0,
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "representative_pages": [
+        {
+          "page": 1,
+          "raw_sha256": "713ecd6dbea95a7cc7d3d81727ebec9a5c45866ec81ede490df868f91e219170",
+          "pdf_png_sha256": "537c3e1512922f18543a2d80751b2e2f398103e8d7f5dd430f4495f615da62b8",
+          "overlay_sha256": "63f0d46f3ad3be2898d25371120ad731ebe6a48cca1c5c3126f0cbc40d9c3597",
+          "review_sha256": "2c3d1126ea2a592ef485f6c0f71f437082818b2bf6ccedbf634aecb7e3c88663"
+        }
+      ]
+    },
+    "wasm": {
+      "pages": 1,
+      "minimum": 100.0,
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "representative_pages": [
+        {
+          "page": 1,
+          "raw_sha256": "931598e02d24d18fd4c2628c66636bd33edd0fb37b0f0c3b0b07912529403691",
+          "pdf_png_sha256": "537c3e1512922f18543a2d80751b2e2f398103e8d7f5dd430f4495f615da62b8",
+          "overlay_sha256": "af0e9494fd714f50c823e0cc7bef82696dc43aa42f17e6d9e9e9d95f3f686801",
+          "review_sha256": "1efdd270b233c116f4fd6c49789feeac28a148c9426687d33bffaaaf3c571797"
+        }
+      ]
+    }
+  },
+  "replacement_reference": {
+    "original": "pdf/issue10465/tac-table-text-host-offset-206-2022.pdf",
+    "candidate_pdf_sha256": "b722d5d94d40ade558e0177976a0d4016bd53ec74d20ee26773991e124903348"
+  }
+}

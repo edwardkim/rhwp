@@ -1,0 +1,23 @@
+{
+  "id": "report628-document-symbol-fallback",
+  "substitutions": {
+    "굴림체": "GulimChe"
+  },
+  "trueTypeFaces": [
+    "GulimChe"
+  ],
+  "preserveSourceMetrics": true,
+  "replaceSourceMetricsFor": [
+    "굴림체"
+  ],
+  "documentGlyphFallbacks": [
+    {
+      "languageSlot": 5,
+      "fontId": 10,
+      "source": "한양신명조",
+      "faces": [
+        "Haansoft Batang"
+      ]
+    }
+  ]
+}

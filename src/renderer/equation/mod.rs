@@ -157,9 +157,38 @@ pub(crate) fn flow_metrics_hwp(equation: &crate::model::control::Equation) -> (u
     cache::flow_metrics(equation, compute_flow_metrics_hwp)
 }
 
+// 한글 2024는 선택 문자열이 생략된 여러 줄 수식의 저장 상자를 글줄에 배치한다.
+// 2020·2022의 자연 폭으로 다시 나누면 앞 공백만 별도 줄에 남아 셀 높이까지 바뀐다.
+fn retains_implicit_multiline_frame(
+    equation: &crate::model::control::Equation,
+    node: &ast::EqNode,
+) -> bool {
+    equation
+        .implicit_source_frame
+        .as_ref()
+        .is_some_and(|source| {
+            !source.legacy_layout
+                && source.signature == equation.declared_frame_signature()
+                && matches!(node.ungrouped(), ast::EqNode::Row(items)
+                if items.iter().any(|item| matches!(item, ast::EqNode::Newline)))
+                && layout::supports_implicit_legacy(node)
+        })
+}
+
+fn declared_flow_metrics(equation: &crate::model::control::Equation) -> (u32, u32, i32) {
+    (
+        equation.common.width,
+        equation.common.height,
+        (equation.common.height as i32).saturating_mul(i32::from(equation.baseline)) / 100,
+    )
+}
+
 fn compute_flow_metrics_hwp(equation: &crate::model::control::Equation) -> (u32, u32, i32) {
     if !equation.common.size_protect && equation.uses_implicit_legacy_font() {
         let ast = document_script::parse(equation);
+        if retains_implicit_multiline_frame(equation, &ast) {
+            return declared_flow_metrics(equation);
+        }
         if layout::supports_implicit_legacy(&ast) {
             let frame = layout::EqLayout::for_equation(equation, super::DEFAULT_DPI).layout(&ast);
             return (
@@ -172,11 +201,7 @@ fn compute_flow_metrics_hwp(equation: &crate::model::control::Equation) -> (u32,
     if declared_frame::retains_unpositioned_host_frame(equation)
         || equation.retains_legacy_source_frame()
     {
-        return (
-            equation.common.width,
-            equation.common.height,
-            (equation.common.height as i32).saturating_mul(i32::from(equation.baseline)) / 100,
-        );
+        return declared_flow_metrics(equation);
     }
     if let Some(intrinsic) = layout::EqLayout::legacy_flow_layout(equation, super::DEFAULT_DPI) {
         return (
@@ -529,6 +554,13 @@ pub(crate) fn layout_for_paint(
     dpi: f64,
 ) -> layout::LayoutBox {
     let mut result = layout::EqLayout::for_equation(equation, dpi).layout(ast);
+    if retains_implicit_multiline_frame(equation, ast) {
+        legacy_coordinate_plane::project_implicit_rows(
+            &mut result,
+            super::hwpunit_to_px(equation.common.width as i32, dpi),
+        );
+        return result;
+    }
     if declared_frame::retains_unpositioned_host_frame(equation) {
         // 호스트의 기준선은 선언 상자를 배치한다. 상자 안의 자연 표시 원점을
         // 같은 기준선에 다시 맞추면 예약 높이가 큰 수식의 글리프가 내려간다.

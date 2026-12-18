@@ -151,6 +151,43 @@ impl TypesetEngine {
                 input.budget_para_start_height -= lift;
             }
         }
+        // 앞 빈 앵커 표의 확정 상자가 이 문단의 줄에서 닫혔으면 흐름은 문단 윗변보다 앞 간격만큼
+        // 아래에 있다. 확정 상자가 없을 때의 `HostSpacing::after` 와 같은 원점으로 맞춘다.
+        if !st.profile.session_edited() && input.ft.host_spacing.stacked_picture_frame.is_none() {
+            let lift = input.para_idx.checked_sub(1).and_then(|owner| {
+                let previous = input.paragraphs_all.get(owner)?;
+                let Some(PageItem::Table {
+                    para_index,
+                    control_index,
+                }) = st.current_items.last()
+                else {
+                    return None;
+                };
+                let Some(Control::Table(table)) = previous.controls.get(*control_index) else {
+                    return None;
+                };
+                let line = st
+                    .paragraph_float_placements
+                    .get(&(owner, *control_index))?
+                    .stored_successor_line_origin?;
+                (*para_index == owner && (line - st.current_height).abs() <= self.dpi / 7200.0)
+                    .then(|| {
+                        crate::renderer::stored_float_anchor::closed_stack_successor_lift_px(
+                            previous,
+                            input.para,
+                            table,
+                            input.styles,
+                            self.dpi,
+                        )
+                    })
+                    .flatten()
+            });
+            if let Some(lift) = lift {
+                st.align_flow_to(st.current_height - lift);
+                input.para_start_height -= lift;
+                input.budget_para_start_height -= lift;
+            }
+        }
         // A saved opening fragment can establish its column frame through
         // the independently known body boundary. The object-only anchor,
         // saved object height and closing outside margin must close that

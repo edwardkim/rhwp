@@ -2326,6 +2326,7 @@ fn native_empty_single_topbottom_table_saved_top(
     next_para: Option<&Paragraph>,
     table: &crate::model::table::Table,
     effective_height: Option<f64>,
+    spacing_before: f64,
     col_area: &LayoutRect,
     dpi: f64,
 ) -> Option<f64> {
@@ -2350,8 +2351,15 @@ fn native_empty_single_topbottom_table_saved_top(
     // [#7203] 원점·수용 조건은 `stored_float_anchor` 한 곳이 정한다. 종전에는 여기와
     // typeset 이 각자 판정해, 같은 표를 두고 렌더는 저장 앵커를 쓰고 조판은 안 쓰는
     // 구간이 생겼다.
-    stored_single_topbottom_top_px(para, next_para, table, col_area.height, dpi, false)
-        .map(|top| col_area.y + top)
+    stored_single_topbottom_top_px(
+        para,
+        next_para,
+        table,
+        col_area.height,
+        dpi,
+        i64::from(crate::renderer::px_to_hwpunit(spacing_before, dpi)),
+    )
+    .map(|top| col_area.y + top)
 }
 
 #[derive(Clone, Copy)]
@@ -4119,6 +4127,32 @@ pub(crate) struct ParagraphVerticalSpacing {
 
 pub(crate) use column_resume::{ColumnRestore, ColumnResume, ColumnResumePoint};
 
+/// [#10460] 표 칸 안 개체의 상대 크기 기준(px).
+///
+/// 한/글은 표 칸 안 개체의 `종이` 기준을 칸의 선언 크기로, `쪽` 기준을 칸 안 여백을 뺀 크기로
+/// 잰다. 한컴 2020 Print 에서 칸(44501×60832 HU, 안 여백 510·510·141·141) 안 글자처럼 취급
+/// 그림의 크기를 바꿔 확인했다: 종이 76.85% → 34199 HU, 종이 50% → 296.5px, 종이 높이 20% →
+/// 162.1px, 쪽 50% → 289.8px. 저장된 현재 크기(curSz)를 다르게 적어도 같은 크기로 그린다.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct CellObjectSizeFrame {
+    pub paper_width: f64,
+    pub paper_height: f64,
+    pub page_width: f64,
+    pub page_height: f64,
+}
+
+/// [#10460] 칸 하나를 배치하는 동안만 `cell_object_size_frame` 을 세우고 끝나면 바깥 값을 되돌린다.
+pub(crate) struct CellObjectSizeFrameGuard<'a> {
+    slot: &'a std::cell::Cell<Option<CellObjectSizeFrame>>,
+    previous: Option<CellObjectSizeFrame>,
+}
+
+impl Drop for CellObjectSizeFrameGuard<'_> {
+    fn drop(&mut self) {
+        self.slot.set(self.previous);
+    }
+}
+
 pub struct LayoutEngine {
     section_column_spacing_hu: std::cell::Cell<Option<i32>>,
     /// DPI
@@ -4188,6 +4222,8 @@ pub struct LayoutEngine {
         std::cell::RefCell<std::collections::HashMap<(usize, usize), (bool, bool, bool)>>,
     /// 셀 문단 큐가 본문/부모 셀과 분리된 범위 안인지 여부.
     collect_cell_para_borders: std::cell::Cell<bool>,
+    /// [#10460] 지금 배치하는 표 칸의 상대 크기 기준. 칸 밖(본문·글상자)에서는 `None`.
+    cell_object_size_frame: std::cell::Cell<Option<CellObjectSizeFrame>>,
     /// 문단 외곽선 box geometry override (Task #463): wrap=Square 호스트 문단의
     /// 텍스트는 좁은 wrap_area 에서 layout 되지만, 외곽선은 원래 col_area 의
     /// 전체 너비로 그려야 PDF 와 일치한다 (인라인 floating 표를 박스가 둘러쌈).
@@ -4326,6 +4362,9 @@ pub struct LayoutEngine {
     /// [#8735] 지금 배치하는 문단 기준 자리차지 표의 host 가 공백 글자만 가진 문단이다.
     /// 이 표의 바깥 상자 원점은 문단 상단이고, 보이는 표 위끝은 그 아래 바깥 위 여백이다.
     para_float_host_is_whitespace: std::cell::Cell<bool>,
+    /// 지금 배치하는 표의 host 문단 앞 간격(HWPUNIT). 저장 첫 줄은 문단 윗변에서 이만큼 아래라,
+    /// 저장 줄로 문단 윗변을 다시 잡을 때 뺀다.
+    para_float_host_spacing_before_hu: std::cell::Cell<i32>,
     /// [#8735] 공백 host 표 뒤에 이어지는 그 host 의 밀린 줄. 저장 사다리는 이 줄을
     /// 「표 아래끝 + 바깥 아래 여백」에 두므로 문단 앞 간격을 다시 더하지 않는다.
     whitespace_float_host_line_owner: std::cell::Cell<Option<usize>>,
@@ -4492,6 +4531,27 @@ include!("layout/shape_item.inc.rs");
 include!("layout/tac_picture_item.inc.rs");
 
 impl LayoutEngine {
+    /// [#10460] 표 칸의 선언 크기와 실제 안 여백으로 칸 안 개체의 상대 크기 기준을 세운다.
+    pub(crate) fn enter_cell_object_size_frame(
+        &self,
+        cell: &crate::model::table::Cell,
+        table: &crate::model::table::Table,
+    ) -> CellObjectSizeFrameGuard<'_> {
+        let (pad_left, pad_right, pad_top, pad_bottom) = self.resolve_cell_padding(cell, table);
+        let paper_width = hwpunit_to_px(cell.width as i32, self.dpi);
+        let paper_height = hwpunit_to_px(cell.height as i32, self.dpi);
+        let frame = CellObjectSizeFrame {
+            paper_width,
+            paper_height,
+            page_width: (paper_width - pad_left - pad_right).max(0.0),
+            page_height: (paper_height - pad_top - pad_bottom).max(0.0),
+        };
+        CellObjectSizeFrameGuard {
+            slot: &self.cell_object_size_frame,
+            previous: self.cell_object_size_frame.replace(Some(frame)),
+        }
+    }
+
     pub fn new(dpi: f64) -> Self {
         Self {
             dpi,
@@ -4515,6 +4575,7 @@ impl LayoutEngine {
             para_border_ranges: std::cell::RefCell::new(Vec::new()),
             paragraph_spacing_consumed: std::cell::RefCell::new(std::collections::HashMap::new()),
             collect_cell_para_borders: std::cell::Cell::new(false),
+            cell_object_size_frame: std::cell::Cell::new(None),
             border_box_override: std::cell::Cell::new(None),
             layout_overflows: std::cell::RefCell::new(Vec::new()),
             layout_table_overlaps: std::cell::RefCell::new(Vec::new()),
@@ -4561,6 +4622,7 @@ impl LayoutEngine {
             confirmed_paragraph_spacing: std::cell::Cell::new(None),
             para_float_host_has_text: std::cell::Cell::new(false),
             para_float_host_is_whitespace: std::cell::Cell::new(false),
+            para_float_host_spacing_before_hu: std::cell::Cell::new(0),
             whitespace_float_host_line_owner: std::cell::Cell::new(None),
             whitespace_host_frames: std::cell::RefCell::new(Vec::new()),
             whitespace_host_pending_frame: std::cell::Cell::new(None),
@@ -13126,9 +13188,9 @@ impl LayoutEngine {
                     );
                     let has_block_table = para.controls.iter()
                         .any(|c| matches!(c, Control::Table(t) if (!t.common.treat_as_char
-                                && !crate::renderer::height_measurer::decoration_table_beside_inline_row(t, seg_width, para))
+                                && !crate::renderer::height_measurer::decoration_table_beside_inline_row(t, seg_width, para, styles))
                             || (t.common.treat_as_char
-                                && !crate::renderer::height_measurer::is_tac_table_inline_in_para(t, seg_width, para))));
+                                && !crate::renderer::height_measurer::is_tac_table_inline_in_styled_para(t, seg_width, para, Some(styles)))));
                     let has_block_table = has_block_table
                         && !square_band_host_text_in_paragraph_items(
                             paragraphs,
@@ -13223,7 +13285,7 @@ impl LayoutEngine {
 
                     let has_inline_tables = para.controls.iter()
                         .any(|c| matches!(c, Control::Table(t) if t.common.treat_as_char
-                            && crate::renderer::height_measurer::is_tac_table_inline_in_para(t, seg_width, para)));
+                            && crate::renderer::height_measurer::is_tac_table_inline_in_styled_para(t, seg_width, para, Some(styles))));
 
                     // [Task #565] 인라인 표 + 다른 인라인 컨트롤(수식/treat_as_char Picture/Shape)
                     // 이 같이 있는 문단은 layout_inline_table_paragraph 가 인라인 수식 등을
@@ -13622,8 +13684,8 @@ impl LayoutEngine {
                         );
                         let is_tac_block = |c: &Control| {
                             matches!(c, Control::Table(t) if t.common.treat_as_char
-                                && !crate::renderer::height_measurer::is_tac_table_inline_in_para(
-                                    t, seg_width, para))
+                                && !crate::renderer::height_measurer::is_tac_table_inline_in_styled_para(
+                                    t, seg_width, para, Some(styles)))
                         };
                         let has_tac_block = para.controls.iter().any(is_tac_block);
                         // [#9517] 이 조각의 줄이 모두 이 문단의 첫 블록 표 줄보다 앞이면 표 앞
@@ -13921,6 +13983,7 @@ impl LayoutEngine {
                 );
                 self.table_push_floor.set(None);
                 self.para_float_host_is_whitespace.set(false);
+                self.para_float_host_spacing_before_hu.set(0);
                 // 뒤 저장 줄의 그림·도형은 자기 줄만 전진한다. 표 줄에서 뺀 문단 뒤
                 // 간격은 문단의 마지막 항목 뒤에 한 번 더한다.
                 if let Some(spacing) =
@@ -14805,6 +14868,10 @@ impl LayoutEngine {
                                     paragraphs.get(para_index + 1),
                                     t,
                                     mt.map(|measured| measured.total_height),
+                                    styles
+                                        .para_styles
+                                        .get(para.para_shape_id as usize)
+                                        .map_or(0.0, |style| style.spacing_before),
                                     col_area,
                                     self.dpi,
                                 )
@@ -14827,7 +14894,9 @@ impl LayoutEngine {
                             .map_or(0.0, |style| style.spacing_before);
                         crate::renderer::float_placement::ParagraphFloatPlacement::from_empty_stored_ladder_host(
                             para, paragraphs.get(para_index + 1)?, t,
-                            para_y_for_table - col_area.y - spacing_before,
+                            // 단 맨 위 문단의 y 는 앞 간격을 더하기 전 문단 윗변이다. 간격을
+                            // 빼면 원점이 단 밖으로 나간다.
+                            (para_y_for_table - col_area.y - spacing_before).max(0.0),
                             spacing_before,
                             mt.map_or(declared_height, |measured| measured.total_height),
                             // 조판이 정한 배치가 없을 때의 출력 폴백이다. 앞 간격 흡수 판정(#8149)은
@@ -16749,6 +16818,14 @@ impl LayoutEngine {
                 .unwrap_or(false);
             self.para_float_host_has_text
                 .set(is_current_visible_para_float);
+            self.para_float_host_spacing_before_hu.set(
+                styles
+                    .para_styles
+                    .get(para.para_shape_id as usize)
+                    .map_or(0, |style| {
+                        super::px_to_hwpunit(style.spacing_before.max(0.0), self.dpi)
+                    }),
+            );
             // [#8735] 공백만 있는 host 의 문단 기준 자리차지 표. 빈 host(글자 없음)도 글 host
             // (공백 아닌 글자)도 아니어서 아래 「표 위 간격」의 마지막 갈래가 문단 앞 간격을
             // 흐름에 더했고, 그 흐름이 표의 push-down 바닥(`y_start`)이 되어 표가 앞 간격만큼
@@ -17106,7 +17183,30 @@ impl LayoutEngine {
                         // 3.8px 위로 앉아 직전 표 괘선과 4.2px 겹친다 (156505870
                         // 연달은 자리차지 표 4개 중 2~4번째, 한글 이중 괘선 간격
                         // 0.4px vs rhwp 4.3px).
+                        // 글줄이 뒤따르는 여러 줄 문단은 표 컨트롤이 속한 첫 저장 줄로 같은
+                        // 밴드를 확인한다(04347 신청서 문단 3: 6439 = 283 + 5873 + 283).
+                        let owns_first_line_band = control_line_seg_index(para, control_index)
+                            == Some(0)
+                            && self
+                                .inline_table_stored_owned_top(
+                                    para,
+                                    t,
+                                    control_index,
+                                    measured_tables
+                                        .iter()
+                                        .find(|m| {
+                                            m.para_index == para_index
+                                                && m.control_index == control_index
+                                        })
+                                        .map_or_else(
+                                            || hwpunit_to_px(t.common.height as i32, self.dpi),
+                                            |m| m.total_height,
+                                        ),
+                                    (y_offset, y_offset),
+                                )
+                                .is_some();
                         if Self::tac_stored_band_is_captioned_outer_box(para, t)
+                            || owns_first_line_band
                             || crate::renderer::para_has_no_stored_line_segs(para)
                         {
                             y_offset += hwpunit_to_px(t.outer_margin_top as i32, self.dpi);
@@ -18344,8 +18444,11 @@ impl LayoutEngine {
                     }
                     if let Control::Table(inline_t) = ctrl {
                         if inline_t.common.treat_as_char
-                            && crate::renderer::height_measurer::is_tac_table_inline_in_para(
-                                inline_t, seg_width, para,
+                            && crate::renderer::height_measurer::is_tac_table_inline_in_styled_para(
+                                inline_t,
+                                seg_width,
+                                para,
+                                Some(styles),
                             )
                         {
                             let mt = measured_tables
@@ -18433,7 +18536,25 @@ impl LayoutEngine {
             .and_then(|placement| placement.stored_successor_line_origin)
             .filter(|_| !host_text_drawn_after)
         {
-            y_offset = col_area.y + origin;
+            // 뒤 문단이 문단 기준 표의 host 이면 흐름은 그 줄이 아니라 문단 윗변을 가리킨다
+            // (조판 `prepare_block_table_entry` 와 같은 값).
+            let successor_lift = (!self.profile.get().session_edited())
+                .then(|| {
+                    let host = paragraphs.get(para_index)?;
+                    let Control::Table(table) = host.controls.get(control_index)? else {
+                        return None;
+                    };
+                    crate::renderer::stored_float_anchor::closed_stack_successor_lift_px(
+                        host,
+                        paragraphs.get(para_index + 1)?,
+                        table,
+                        styles,
+                        self.dpi,
+                    )
+                })
+                .flatten()
+                .unwrap_or(0.0);
+            y_offset = col_area.y + origin - successor_lift;
         }
         (y_offset, false)
     }

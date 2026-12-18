@@ -165,6 +165,25 @@ impl TypesetEngine {
                         + f64::from(table.outer_margin_left);
                     (left * self.dpi / 7200.0, hwpunit_to_px(top, self.dpi))
                 });
+        // 공백 host 의 줄이 마지막 조각 뒤로 되감겨 저장됐으면 앞 간격은 그 줄의 몫이고, 첫
+        // 조각은 문단 윗변 + 바깥 위 여백에서 시작한다. 그리기와 같은 원점으로 예산을 잰다
+        // (03791 1쪽 pi=12: 흐름 731.05 + 7.55 + 첫 조각 상자 158.08 + 7.55 ≤ 본문 905.6).
+        let host_spacing_before = if !is_continuation
+            && prepared.host_placement.is_none()
+            && super::emit::stored_blank_host_successor_origin(
+                input.source.paragraphs_all,
+                para_idx,
+                table,
+                (st.profile.hwp5_stored_pagination_layout() || st.profile.hwpx_stored_layout())
+                    && !st.profile.session_edited(),
+                self.dpi,
+            )
+            .is_some()
+        {
+            host_spacing_before.min(hwpunit_to_px(i32::from(table.outer_margin_top), self.dpi))
+        } else {
+            host_spacing_before
+        };
         let (host_before_overhead, fragment_outer_bottom_overhead) =
             partial_rowbreak_fragment_spacing_px(
                 table,

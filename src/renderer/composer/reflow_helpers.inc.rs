@@ -925,7 +925,15 @@ pub(crate) fn stored_rows_are_stale_with_storage<S: crate::storage::Storage>(
         // 한/글 2024 Print 는 `… 법률 / 시행령」제9조의3 …` 대신 글자 단위로 당겨 채운다.
         // 휴먼명조 HFT를 TrueType으로 바꿔 재는 경우도 이전 제품의 저장 줄을 다시 나눈다.
         // 2024에서 저장한 줄은 새 전진을 이미 반영하므로 줄 경계의 공백을 보존한다.
-        if stored_advances_changed(composed, styles, storage)? {
+        // 저장 행을 확정한 줄은 같은 가로 상자에서 글꼴 교체만으로 무효화하지 않는다.
+        // 편집, 폭 변경, 실제 넘침 등 독립적인 재조판 조건은 그대로 검사한다.
+        let owns_row = para.layout_owns_row_height
+            && !para.cell_format_vpos_dirty
+            && stored_word_tail::stored_rows_match_paragraph_box(
+                para,
+                &ParagraphBox::content(frame.horizontal.clone()),
+            );
+        if !owns_row && stored_advances_changed(composed, styles, storage)? {
             return Ok(true);
         }
         if !frame.line_wrap_squeeze

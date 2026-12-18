@@ -18,6 +18,7 @@ mod stored_nested_host;
 mod stored_opening_row_frame;
 mod stored_row_grid;
 mod stored_rowspan_frame;
+pub(crate) use stored_rowspan_frame::mark_stored_row_owners;
 mod stored_table_source;
 pub(crate) use column_ole::column_ole_placement;
 pub(crate) use stored_float_rows::{owns_embedded_float_bands, stored_float_row_span_hu};
@@ -1818,7 +1819,9 @@ pub(crate) fn text_host_topbottom_picture_overlap_px(para: &Paragraph, dpi: f64)
 
 /// An empty reflowed anchor keeps the complete block's physical advance even
 /// though its text line is short. Parallel pictures share a band, not a sum.
-/// Absolute/upward anchors and visible host text retain their separate paths.
+/// An upward offset of a picture kept inside the page area (`flowWithText`)
+/// counts as zero, like a body paragraph's band (#8852, #10466). Absolute
+/// anchors and visible host text retain their separate paths.
 pub(crate) fn reflow_picture_host_advance(para: &Paragraph, dpi: f64) -> Option<f64> {
     if !para.text.trim().is_empty() || para.line_segs.len() != 1 || para.controls.is_empty() {
         return None;
@@ -1828,10 +1831,9 @@ pub(crate) fn reflow_picture_host_advance(para: &Paragraph, dpi: f64) -> Option<
         let Control::Picture(picture) = control else {
             return None;
         };
-        let offset = signed_hwpunit(picture.common.vertical_offset);
-        if offset < 0 {
-            return None;
-        }
+        // `topbottom_picture_band_height` below admits only paragraph-relative,
+        // top-aligned `flowWithText` pictures, whose upward offset is clamped.
+        let offset = topbottom_flow_vertical_offset_hu(&picture.common);
         advance =
             advance.max(hwpunit_to_px(offset, dpi) + topbottom_picture_band_height(picture, dpi)?);
     }
@@ -4658,7 +4660,6 @@ pub(crate) fn stored_empty_control_table_frame(
     host_spacing_before: f64,
     frame_vpos: i32,
     dpi: f64,
-    hwpx_object_frame: bool,
 ) -> Option<ParagraphFloatPlacement> {
     use crate::model::paragraph::{ColumnBreakType, LineSeg};
     let [anchor] = host.line_segs.as_slice() else {
@@ -4778,6 +4779,7 @@ pub(crate) fn stored_empty_control_table_frame(
                 table,
                 anchor_vpos,
                 next_vpos,
+                0,
             )
         {
             return None;
@@ -4826,7 +4828,7 @@ pub(crate) fn stored_empty_control_table_frame(
             host,
             Some(successor),
             table,
-            hwpx_object_frame,
+            leading_band,
         )
         .0
     } else {

@@ -1,0 +1,35 @@
+{
+  "pdf_font_xref": 131,
+  "pdf_name": "한양신명조",
+  "pdf_font_units": 1024,
+  "installed_font": "/Users/tsjang/Library/Fonts/hancom-windows-font/HBATANG.TTF",
+  "installed_font_sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+  "glyphs": [
+    {
+      "codepoint": "U+3000",
+      "pdf_gid": 28,
+      "pdf_advance_lsb": [
+        512,
+        0
+      ],
+      "installed_advance_lsb": [
+        512,
+        0
+      ],
+      "outline_identical": true
+    },
+    {
+      "codepoint": "U+2219",
+      "pdf_gid": 29,
+      "pdf_advance_lsb": [
+        512,
+        130
+      ],
+      "installed_advance_lsb": [
+        512,
+        130
+      ],
+      "outline_identical": true
+    }
+  ]
+}

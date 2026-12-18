@@ -1,0 +1,34 @@
+[
+  {
+    "input": "BIN0006.bmp",
+    "input_format": "BMP",
+    "input_sha256": "3a610bedb9caa4eea6ae26af03bd676e6d08befac71d6080761c6b71d894a8cd",
+    "pdf_xref": 211,
+    "pdf_format": "jpeg",
+    "pdf_sha256": "adbc91b60cb5a2f298cda7e674f76d6a3c36f7019ebcae43a37cf0f57627b4f5",
+    "dimensions": [
+      898,
+      267
+    ],
+    "dimensions_match": true,
+    "mean_absolute_rgb_delta": 4.2723,
+    "different_pixel_count": 95468,
+    "pixels": 239766
+  },
+  {
+    "input": "BIN0007.bmp",
+    "input_format": "BMP",
+    "input_sha256": "750cd82bd25021a93047aacf9e21e063d5bfb0fbe3dce195278c5a15a9bf6195",
+    "pdf_xref": 212,
+    "pdf_format": "jpeg",
+    "pdf_sha256": "57d702780cbe581b97ce3ef853266c2783412133edcc3edb8494744452664e96",
+    "dimensions": [
+      755,
+      644
+    ],
+    "dimensions_match": true,
+    "mean_absolute_rgb_delta": 2.8596,
+    "different_pixel_count": 119768,
+    "pixels": 486220
+  }
+]
