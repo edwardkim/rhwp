@@ -861,9 +861,9 @@ export class CursorState {
       if (useCellPath) {
         const path = cellPath!;
         const p = path.map((e, i) => i < path.length - 1 ? e : { ...e, cellParaIndex: paraIdx });
-        return this.wasm.getCellParagraphLengthByPath(sec, ppi!, JSON.stringify(p));
+        return this.wasm.getCellParagraphLengthByPath(sec, ppi!, JSON.stringify(p), true);
       }
-      return this.wasm.getCellParagraphLength(sec, ppi!, ci!, cei!, paraIdx);
+      return this.wasm.getCellParagraphLength(sec, ppi!, ci!, cei!, paraIdx, true);
     };
     const getParaCount = (): number => {
       if (useCellPath) {
@@ -1407,7 +1407,7 @@ export class CursorState {
         const paraCount = this.wasm.getCellParagraphCountByPath(sec, ppi, JSON.stringify(basePath));
         const lastCpi = paraCount > 0 ? paraCount - 1 : 0;
         const lastPath = cellPath.map((e, i) => i < cellPath.length - 1 ? e : { ...e, cellIndex: targetCellIdx, cellParaIndex: lastCpi });
-        const lastParaLen = this.wasm.getCellParagraphLengthByPath(sec, ppi, JSON.stringify(lastPath));
+        const lastParaLen = this.wasm.getCellParagraphLengthByPath(sec, ppi, JSON.stringify(lastPath), true);
         this.position = {
           sectionIndex: sec, paragraphIndex: lastCpi, charOffset: lastParaLen,
           parentParaIndex: ppi, controlIndex: cellPath[0].controlIndex,
@@ -1424,7 +1424,7 @@ export class CursorState {
       if (where === 'end') {
         const paraCount = this.wasm.getCellParagraphCount(sec, ppi, ci!, targetCellIdx);
         const lastCpi = paraCount > 0 ? paraCount - 1 : 0;
-        const lastParaLen = this.wasm.getCellParagraphLength(sec, ppi, ci!, targetCellIdx, lastCpi);
+        const lastParaLen = this.wasm.getCellParagraphLength(sec, ppi, ci!, targetCellIdx, lastCpi, true);
         this.position = {
           sectionIndex: sec, paragraphIndex: lastCpi, charOffset: lastParaLen,
           parentParaIndex: ppi, controlIndex: ci, cellIndex: targetCellIdx, cellParaIndex: lastCpi,
@@ -1463,8 +1463,8 @@ export class CursorState {
         cellPath.map((e, i) => i < cellPath.length - 1 ? e : { ...e, cellParaIndex: cpi });
       const lastPath = pathAtCpi(lastCpi);
       const lastLen = lastPath && useCellPath
-        ? this.wasm.getCellParagraphLengthByPath(sec, ppi, JSON.stringify(lastPath))
-        : this.wasm.getCellParagraphLength(sec, ppi, outer.controlIndex, outer.cellIndex, lastCpi);
+        ? this.wasm.getCellParagraphLengthByPath(sec, ppi, JSON.stringify(lastPath), true)
+        : this.wasm.getCellParagraphLength(sec, ppi, outer.controlIndex, outer.cellIndex, lastCpi, true);
       const atCpi = (cpi: number, charOffset: number): DocumentPosition => ({
         ...pos,
         paragraphIndex: cpi,

@@ -1,0 +1,351 @@
+[
+  {
+    "sec": 2,
+    "para": 457,
+    "path": [
+      {
+        "controlIndex": 0,
+        "cellIndex": 4,
+        "cellParaIndex": 3
+      }
+    ],
+    "len": 37,
+    "y": [
+      229,
+      251
+    ],
+    "info": {
+      "lineIndex": 0,
+      "lineCount": 2,
+      "charStart": 0,
+      "charEnd": 20
+    },
+    "rect": [
+      {
+        "pageIndex": 67,
+        "x": 174.7,
+        "y": 229.2,
+        "width": 70.9,
+        "height": 14.7
+      },
+      {
+        "pageIndex": 67,
+        "x": 245.7,
+        "y": 251.2,
+        "width": 160.2,
+        "height": 14.7
+      }
+    ],
+    "text": "붙임∨∨1.∨○○○계획서1부.2.∨○○○서류1부.∨∨끝."
+  },
+  {
+    "sec": 2,
+    "para": 459,
+    "path": [
+      {
+        "controlIndex": 0,
+        "cellIndex": 4,
+        "cellParaIndex": 0
+      }
+    ],
+    "len": 81,
+    "y": [
+      350,
+      368
+    ],
+    "info": {
+      "lineIndex": 0,
+      "lineCount": 2,
+      "charStart": 0,
+      "charEnd": 40
+    },
+    "rect": [
+      {
+        "pageIndex": 67,
+        "x": 161.3,
+        "y": 349.7,
+        "width": 12.7,
+        "height": 13.3
+      },
+      {
+        "pageIndex": 67,
+        "x": 174.1,
+        "y": 368.4,
+        "width": 335.9,
+        "height": 13.3
+      }
+    ],
+    "text": "󰋼 붙임은 본문 다음에 바로 붙여 쓰거나, 한 줄 띄어 써도 무방하다. (본문과 붙임 사이에 ‘Enter’키를 쳐도 되고, 치지 않아도 된다.)"
+  },
+  {
+    "sec": 2,
+    "para": 462,
+    "path": [
+      {
+        "controlIndex": 0,
+        "cellIndex": 4,
+        "cellParaIndex": 0
+      }
+    ],
+    "len": 80,
+    "y": [
+      483,
+      505
+    ],
+    "info": {
+      "lineIndex": 0,
+      "lineCount": 2,
+      "charStart": 0,
+      "charEnd": 52
+    },
+    "rect": [
+      {
+        "pageIndex": 67,
+        "x": 128.1,
+        "y": 483.2,
+        "width": 500.6,
+        "height": 13.3
+      },
+      {
+        "pageIndex": 67,
+        "x": 144.4,
+        "y": 504.5,
+        "width": 277.5,
+        "height": 13.3
+      }
+    ],
+    "text": "○ 모든 기록물은 전자적 관리를 원칙으로 하며, 전자적 형태로 생산되지 아니한 기록물도 전자적으로 관리되도록 노력하여야 함(공공기록물법 제6조)"
+  },
+  {
+    "sec": 2,
+    "para": 462,
+    "path": [
+      {
+        "controlIndex": 0,
+        "cellIndex": 4,
+        "cellParaIndex": 1
+      }
+    ],
+    "len": 105,
+    "y": [
+      533,
+      554,
+      575
+    ],
+    "info": {
+      "lineIndex": 0,
+      "lineCount": 3,
+      "charStart": 0,
+      "charEnd": 53
+    },
+    "rect": [
+      {
+        "pageIndex": 67,
+        "x": 128.1,
+        "y": 532.5,
+        "width": 500.6,
+        "height": 13.3
+      },
+      {
+        "pageIndex": 67,
+        "x": 144.7,
+        "y": 553.9,
+        "width": 484.2,
+        "height": 13.3
+      },
+      {
+        "pageIndex": 67,
+        "x": 144.7,
+        "y": 575.2,
+        "width": 22.1,
+        "height": 13.3
+      }
+    ],
+    "text": "○ (첨부문서 분리 등록 방법) 기록물의 본문과 첨부물의 규격의 차이가 심하거나 서로 다른 기록매체로 구성된 기록물은 전자기록생산시스템의‘분리등록’기능을 이용하여 첨부물(붙임물) 등록·관리"
+  },
+  {
+    "sec": 2,
+    "para": 462,
+    "path": [
+      {
+        "controlIndex": 0,
+        "cellIndex": 4,
+        "cellParaIndex": 2
+      }
+    ],
+    "len": 142,
+    "y": [
+      597,
+      618,
+      639
+    ],
+    "info": {
+      "lineIndex": 0,
+      "lineCount": 3,
+      "charStart": 0,
+      "charEnd": 54
+    },
+    "rect": [
+      {
+        "pageIndex": 67,
+        "x": 128.1,
+        "y": 596.5,
+        "width": 500.5,
+        "height": 13.3
+      },
+      {
+        "pageIndex": 67,
+        "x": 157.4,
+        "y": 617.9,
+        "width": 477.5,
+        "height": 13.3
+      },
+      {
+        "pageIndex": 67,
+        "x": 157.4,
+        "y": 639.2,
+        "width": 325.3,
+        "height": 13.3
+      }
+    ],
+    "text": "※ 분리등록한 첨부물의 경우 「공공기록물법 시행규칙」[별표 1]의 서식에 따라 등록번호를 표기하고, ‘등록번호’에는 본문의 생산(접수)등록번호에 ‘-분리연번’을 추가하여 기재(‘분리연번’은 문서등록대장 해당 기록물 건의 ‘분리등록현황’에서 확인 가능)"
+  },
+  {
+    "sec": 2,
+    "para": 462,
+    "path": [
+      {
+        "controlIndex": 0,
+        "cellIndex": 4,
+        "cellParaIndex": 3
+      },
+      {
+        "controlIndex": 0,
+        "cellIndex": 0,
+        "cellParaIndex": 0
+      }
+    ],
+    "len": 60,
+    "y": [
+      677,
+      696
+    ],
+    "info": {
+      "lineIndex": 0,
+      "lineCount": 2,
+      "charStart": 0,
+      "charEnd": 31
+    },
+    "rect": [
+      {
+        "pageIndex": 67,
+        "x": 153.9,
+        "y": 677,
+        "width": 38.2,
+        "height": 12
+      },
+      {
+        "pageIndex": 67,
+        "x": 192.1,
+        "y": 696.2,
+        "width": 242.7,
+        "height": 12
+      }
+    ],
+    "text": "<예시>해당 기록물 건의 등록번호: 행정지원과-925분리등록첨부물의등록번호:행정지원과-925-1"
+  },
+  {
+    "sec": 2,
+    "para": 462,
+    "path": [
+      {
+        "controlIndex": 0,
+        "cellIndex": 4,
+        "cellParaIndex": 4
+      }
+    ],
+    "len": 110,
+    "y": [
+      734,
+      757
+    ],
+    "info": {
+      "lineIndex": 0,
+      "lineCount": 2,
+      "charStart": 0,
+      "charEnd": 59
+    },
+    "rect": [
+      {
+        "pageIndex": 67,
+        "x": 128.1,
+        "y": 734,
+        "width": 507.1,
+        "height": 13.3
+      },
+      {
+        "pageIndex": 67,
+        "x": 145,
+        "y": 756.7,
+        "width": 445.3,
+        "height": 13.3
+      }
+    ],
+    "text": "○ (붙임 파일의 압축 조건부 허용) 윈도우에 내장된 공개 압축 SW 이용 가능(반디집 7-zip 등), 단 특정 압축 포맷(.egg, .alz)은 타기관에서 열람시 제약이 발생할 수 있어 사용금지"
+  },
+  {
+    "sec": 2,
+    "para": 462,
+    "path": [
+      {
+        "controlIndex": 0,
+        "cellIndex": 4,
+        "cellParaIndex": 5
+      }
+    ],
+    "len": 192,
+    "y": [
+      786,
+      807,
+      829,
+      850
+    ],
+    "info": {
+      "lineIndex": 0,
+      "lineCount": 4,
+      "charStart": 0,
+      "charEnd": 54
+    },
+    "rect": [
+      {
+        "pageIndex": 67,
+        "x": 128.1,
+        "y": 786,
+        "width": 506.8,
+        "height": 13.3
+      },
+      {
+        "pageIndex": 67,
+        "x": 144.4,
+        "y": 807.4,
+        "width": 485.4,
+        "height": 13.3
+      },
+      {
+        "pageIndex": 67,
+        "x": 144.4,
+        "y": 828.7,
+        "width": 491.4,
+        "height": 13.3
+      },
+      {
+        "pageIndex": 67,
+        "x": 144.4,
+        "y": 850,
+        "width": 411.4,
+        "height": 13.3
+      }
+    ],
+    "text": "○ (비전자기록물 관리) 전자문서에 분리등록한 비전자 첨부물(붙임물)이 있는 경우 「공공기록물법시행규칙」 [별표 1]의 서식에 따라 등록번호를 표기하고, 관련 문서의 문서관리카드 문서정보 또는 문서를 출력(업무관리시스템), 기록물등록대장의 해당 문서(전자문서시스템)를 출력하여 분리등록한첨부물과함께보관 [출력한문서는원본대조필을날인]"
+  }
+]

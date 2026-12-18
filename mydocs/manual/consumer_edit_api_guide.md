@@ -146,6 +146,20 @@ const text = doc.getTextInCellByPath(0, 3, JSON.stringify([
 ]), 0, 100);
 ```
 
+### 칸의 글자 범위와 논리 캐럿 범위 (#7444)
+
+기존 `getCellParagraphLengthByPath`, `getTextInCellByPath`, `deleteRangeInCellByPath`는
+글자 축을 사용한다. 화면의 캐럿 위치는 글자처럼 취급하는 그림 등 인라인 개체도 한 칸씩 센다.
+캐럿 축의 길이는 `getCellLogicalLengthByPath`로 조회한다. 선택 삭제에는
+`deleteRangeInCellByPathLogical`을 사용하며, 시작·끝 문단 인덱스 및 오프셋은
+최내곽 셀의 논리 범위를 나타낸다.
+
+예를 들어 칸에 `3[그림]0`이 있으면 문자 수는 2이고 논리 길이는 3이다.
+같은 문단의 범위 1..2는 그림만, 2..3은 마지막 글자만 선택한다.
+`copySelectionInCellByPathLogical`과 같은 논리 축으로 범위를 주고,
+직접 호출에서 개체 삭제를 되돌려야 할 경우 호출 전 문서 snapshot을 보존한다.
+기존 문자 입력 및 조회 호출자의 동작은 그대로 유지된다.
+
 ## 3. 래퍼(Builder) 패턴 권장
 
 앱에서 직접 좌표 인자를 다루기보다, 자주 쓰는 동작을 감싸는 얇은 래퍼를 두면 유지보수가

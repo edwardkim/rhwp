@@ -280,6 +280,119 @@ fn delete_cell_range(
     Ok(true)
 }
 
+/// 논리 캐럿 범위에는 실제로 선택된 인라인 개체만 포함한다.
+/// 글자 축 API와 달리 개체 직전·직후가 서로 다른 경계다.
+fn logical_cell_boundary(
+    paragraph: &Paragraph,
+    from: usize,
+    to: usize,
+) -> Result<(usize, usize, Vec<usize>), HwpError> {
+    let logical_length = logical_paragraph_length(paragraph);
+    if from > to || to > logical_length {
+        return Err(HwpError::RenderError("셀 캐럿 범위 초과".into()));
+    }
+    let (start, after_start) = logical_to_text_offset(paragraph, from);
+    let (end, after_end) = logical_to_text_offset(paragraph, to);
+    let positions = paragraph.logical_control_positions();
+    let text_positions = paragraph.control_text_positions();
+    let controls: Vec<_> = paragraph
+        .controls
+        .iter()
+        .enumerate()
+        .filter_map(|(index, control)| {
+            if control.is_logical_inline() {
+                return (from..to).contains(&positions[index]).then_some(index);
+            }
+            // 떠 있는 표·그림은 캐럿 칸 없이 글자 위치에 연결된다.
+            // 글자 구간을 선택할 때 기존 셀 범위 소속을 보존한다.
+            let at = text_positions[index];
+            (start < end
+                && matches!(control, Control::Table(_) | Control::Picture(_))
+                && (at > start || (at == start && !after_start))
+                && (at < end || (at == end && (after_end || to == logical_length))))
+                .then_some(index)
+        })
+        .collect();
+    // 개체를 포함하는 필드·범위 표지는 기존 셀 삭제 계약처럼 변경 전에 거절한다.
+    if !controls.is_empty()
+        && (!paragraph.range_tags.is_empty()
+            || !paragraph.markpen_marks.is_empty()
+            || !paragraph.field_ranges.is_empty()
+            || !paragraph.orphan_field_ends.is_empty()
+            || paragraph
+                .controls
+                .iter()
+                .any(|control| matches!(control, Control::Field(_))))
+    {
+        return Err(HwpError::RenderError(
+            "필드 또는 범위 표지가 있는 셀의 개체 경계 삭제는 아직 지원하지 않습니다".into(),
+        ));
+    }
+    Ok((start, end, controls))
+}
+
+fn delete_logical_cell_boundary(
+    paragraph: &mut Paragraph,
+    (start, end, controls): (usize, usize, Vec<usize>),
+) {
+    for index in controls.into_iter().rev() {
+        paragraph.remove_control(index);
+    }
+    crate::document_core::queries::memo_query::delete_text_at_keeping_memos(
+        paragraph,
+        start,
+        end - start,
+    );
+}
+
+fn delete_cell_range_logical(
+    paragraphs: &mut Vec<Paragraph>,
+    start_para: usize,
+    start_offset: usize,
+    end_para: usize,
+    end_offset: usize,
+) -> Result<bool, HwpError> {
+    if start_para > end_para || (start_para == end_para && start_offset > end_offset) {
+        return Err(HwpError::RenderError(
+            "시작 위치가 끝 위치보다 뒤에 있습니다".into(),
+        ));
+    }
+    let first = paragraphs
+        .get(start_para)
+        .ok_or_else(|| HwpError::RenderError("시작 셀 문단 범위 초과".into()))?;
+    let last = paragraphs
+        .get(end_para)
+        .ok_or_else(|| HwpError::RenderError("끝 셀 문단 범위 초과".into()))?;
+    if [first, last].iter().all(|p| {
+        p.controls
+            .iter()
+            .all(|control| !control.is_logical_inline())
+    }) {
+        return delete_cell_range(paragraphs, start_para, start_offset, end_para, end_offset);
+    }
+    let first_end = if start_para == end_para {
+        end_offset
+    } else {
+        logical_paragraph_length(first)
+    };
+    let first_boundary = logical_cell_boundary(first, start_offset, first_end)?;
+    if start_para == end_para {
+        if start_offset == end_offset {
+            return Ok(false);
+        }
+        delete_logical_cell_boundary(&mut paragraphs[start_para], first_boundary);
+    } else {
+        // 양쪽 경계가 유효한지 모두 확인한 뒤 변경한다.
+        let last_boundary = logical_cell_boundary(last, 0, end_offset)?;
+        delete_logical_cell_boundary(&mut paragraphs[end_para], last_boundary);
+        paragraphs.drain(start_para + 1..end_para);
+        delete_logical_cell_boundary(&mut paragraphs[start_para], first_boundary);
+        let next = paragraphs.remove(start_para + 1);
+        paragraphs[start_para].merge_from(&next);
+    }
+    Ok(true)
+}
+
 pub(super) fn cell_vpos_resets(previous: &Paragraph, current: &Paragraph) -> bool {
     if let Some(reset) = current.cell_vpos_reset {
         return reset;
@@ -7397,9 +7510,62 @@ impl DocumentCore {
         end_para: usize,
         end_offset: usize,
     ) -> Result<String, HwpError> {
+        self.delete_cell_range_by_path(
+            section_idx,
+            parent_para_idx,
+            path,
+            start_para,
+            start_offset,
+            end_para,
+            end_offset,
+            false,
+        )
+    }
+
+    /// 셀 선택의 논리 캐럿 범위를 지운다. 기존 글자 축 API와 함께 유지한다.
+    #[allow(clippy::too_many_arguments)]
+    pub fn delete_range_in_cell_by_path_logical_native(
+        &mut self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        path: &[(usize, usize, usize)],
+        start_para: usize,
+        start_offset: usize,
+        end_para: usize,
+        end_offset: usize,
+    ) -> Result<String, HwpError> {
+        self.delete_cell_range_by_path(
+            section_idx,
+            parent_para_idx,
+            path,
+            start_para,
+            start_offset,
+            end_para,
+            end_offset,
+            true,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn delete_cell_range_by_path(
+        &mut self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        path: &[(usize, usize, usize)],
+        start_para: usize,
+        start_offset: usize,
+        end_para: usize,
+        end_offset: usize,
+        logical: bool,
+    ) -> Result<String, HwpError> {
         let paragraphs =
             self.get_cell_paragraphs_mut_by_path(section_idx, parent_para_idx, path)?;
-        if !delete_cell_range(paragraphs, start_para, start_offset, end_para, end_offset)? {
+        let changed = if logical {
+            delete_cell_range_logical(paragraphs, start_para, start_offset, end_para, end_offset)?
+        } else {
+            delete_cell_range(paragraphs, start_para, start_offset, end_para, end_offset)?
+        };
+        if !changed {
             return Ok(super::super::helpers::json_ok_with(&format!(
                 "\"paraIdx\":{},\"charOffset\":{}",
                 start_para, start_offset

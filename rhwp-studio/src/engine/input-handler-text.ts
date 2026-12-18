@@ -338,8 +338,8 @@ export function handleDelete(this: any, pos: DocumentPosition, inCell: boolean):
     const cpi = useCellPath ? pos.cellPath![pos.cellPath!.length - 1].cellParaIndex : pos.cellParaIndex!;
     const pathJson = useCellPath ? JSON.stringify(pos.cellPath) : '';
     const paraLen = useCellPath
-      ? this.wasm.getCellParagraphLengthByPath(sec, ppi, pathJson)
-      : this.wasm.getCellParagraphLength(sec, ppi, ci, cei, cpi);
+      ? this.wasm.getCellParagraphLengthByPath(sec, ppi, pathJson, true)
+      : this.wasm.getCellParagraphLength(sec, ppi, ci, cei, cpi, true);
     if (charOffset < paraLen) {
       this.executeOperation({ kind: 'command', command: new DeleteTextCommand(pos, 1, 'forward') });
     } else {
