@@ -3083,6 +3083,11 @@ fn measure_scalar_advance<'a>(
             // 에서 원점 간격 16.47px = 17.33 × 0.95, 14pt에서 17.75px = 18.67 × 0.95).
             // 한컴바탕이 없던 인쇄 기기의 PDF도 굴림 glyph 0을 같은 전진으로 찍었다.
             || (style.source_font_is_hft && c == '\u{2981}')
+            // 한양신명조 이름의 괘선 기호는 같은 이름의 CID TrueType 동반 글꼴이 1em(/W 1000)으로
+            // 찍는다. 근거와 굵기 전진 제외는 `is_hanyang_companion_box_drawing`에 둔다.
+            || crate::renderer::legacy_font_advances::is_hanyang_companion_box_drawing(
+                style, latin, c,
+            )
             || (latin.is_none() && embedded.metric.is_some() && c == '\u{2024}')
         {
             (
@@ -3262,6 +3267,9 @@ fn measure_scalar_advance<'a>(
         && !hanyang_gulim_ascii_ink
         && !browser_hanyang_cff_ascii_ink
         && !crate::renderer::legacy_font_advances::uses_hanyang_bracket_ink_without_tracking(
+            style, latin, c,
+        )
+        && !crate::renderer::legacy_font_advances::is_hanyang_companion_box_drawing(
             style, latin, c,
         );
     // 원본 HFT의 굵기는 intrinsic 글리프 폭을 바꾸지 않고 약0.05em의
