@@ -475,7 +475,6 @@ fn nested_table_splits_like_hancom_2022() {
     survives_save(&core, true, "안쪽 표");
 }
 
-
 #[test]
 fn position_split_keeps_zone_on_original_columns() {
     let core = open("grid_3x3.hwpx");
