@@ -1,5 +1,18 @@
 //! 고정형. 5.0.1.6 미만 HWP 본문의 한컴 BMP 선문자(U+A811~A81B)가 그린 괘선 글자 수를 한컴 2020 저장본의 평면 15 글자 수와, 현대 버전 반례의 원문 보존을 대조한다.
-//! 주석 갱신: 측정 후 기록.
+//! 주석 작성: 2026-12-19 07:30 KST.
+//! 측정: 2026-12-19, source 1f3318fde9(base devel 11078aa600), `scripts/visual_sweep.py --silhouette-only --dpi 96`
+//! 의 `silhouette_raw_match_percent`(4열), 기준 한/글 2020(11.0.0.9172) Print PDF, 글꼴 KoPub·사용자 글꼴 폴더 공급.
+//! - `samples/issue10506/teacher-eval-survey-table-p19.hwp`(5.0.0.4, 3쪽, 기준
+//!   `pdf/issue10506/teacher-eval-survey-table-p19-hancom2020.pdf`, 시험은 1쪽 선문자 1,310자): 1쪽 Native 100.00% /
+//!   fresh WASM 100.00%(수정 전 Native 99.95%), 전쪽 최저 Native 99.10% / WASM 99.10%.
+//! - 원본 40쪽 `teacher-eval-survey-full40.hwp`: 선문자가 있는 19~26·29~35쪽 Native 99.98~100.00% / WASM 100.00%
+//!   (수정 전 Native 99.88~99.97%). 98% 미만 2·38쪽(Native 95.69·96.55)과 WASM 11·12쪽은 수정 전과 같은 값이며
+//!   #10506 의 글꼴 공급·#10507·#10515 범위다.
+//! - 반례 `samples/issue5140-version-boundary/legacy-symbols-v5.0.1.{5,6}.hwp`: Native 100.00% / 99.70%,
+//!   WASM 100.00% / 99.67%.
+//!
+//! 기대 개수는 구현이 아니라 한컴 2020 SaveAs HWPX 본문의 `U+F08xx` 개수다. 수정 전 실패 근거와 TSV·PNG 는
+//! `mydocs/pr/assets/issue_10524/`.
 
 use rhwp::DocumentCore;
 
@@ -47,7 +60,12 @@ fn legacy_hancom_line_set_paints_box_drawing_not_syloti_nagri() {
     let core = load(TABLE_P19);
     let version = &core.document().header.version;
     assert!(
-        (version.major, version.minor, version.build, version.revision) < (5, 0, 1, 6),
+        (
+            version.major,
+            version.minor,
+            version.build,
+            version.revision
+        ) < (5, 0, 1, 6),
         "5.0.1.6 미만 저장본이어야 한다: {version:?}"
     );
     let svg = core.render_page_svg_native(0).expect("1쪽 SVG");
@@ -87,7 +105,12 @@ fn legacy_hancom_line_set_is_saved_as_plane15_pua() {
         let reopened = DocumentCore::from_bytes(&bytes).expect("다시 열기");
         let counts = svg_glyph_counts(&reopened.render_page_svg_native(0).expect("1쪽 SVG"));
         for (raw, _, rule, expected) in HANCOM_LINE_SET {
-            assert_eq!(counts.get(&raw).copied().unwrap_or(0), 0, "U+{:04X}", raw as u32);
+            assert_eq!(
+                counts.get(&raw).copied().unwrap_or(0),
+                0,
+                "U+{:04X}",
+                raw as u32
+            );
             assert_eq!(counts.get(&rule).copied().unwrap_or(0), expected, "{rule}");
         }
     }
