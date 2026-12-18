@@ -1,0 +1,22 @@
+{
+  "measurement_base": "d425b567b0326003fe6d78a168202b15476b395a",
+  "input": "samples/76076_regulatory_analysis.hwp",
+  "input_sha256": "3308ba8505391bae2d0d62963e9399f4e48cdae574304cc0f89a311c6efbb6b5",
+  "pdf": "pdf/issue1891/76076-original-hwp-exact-2024-20261005.pdf",
+  "pdf_sha256": "515133a656a78a9e77db3429f324b0a1f84b658b7a07bc846aa360533cf74072",
+  "layout_generation": "2024",
+  "comparison_profile": "print",
+  "document_page_counts": {
+    "rhwp": 82,
+    "pdf": 82
+  },
+  "requested_pages": [
+    81
+  ],
+  "renderer_sha256": "3ddecba9216789f8491f2c6990194d787004f8e0ce4ce46a2355b3bd00a16836",
+  "font_supply_mode": "direct-font-programs",
+  "font_supply_source": "explicit",
+  "supplied_program_count": 1058,
+  "supplied_catalog_sha256": "1d4f5f94bfda7baeb85cbf6a05dca4eed38ee4f6253dc5b2ef511ee82176186d",
+  "font_note": "기존 시스템 발견 후보 전체를 동일한 목록으로 공급해 비교했다. 개별 face 사용 기록과 구별되는 공급 목록 해시다."
+}
