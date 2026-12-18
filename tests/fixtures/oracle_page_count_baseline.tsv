@@ -126,6 +126,8 @@ samples/chart/원형/쪼개진원형.hwp	1	1
 samples/chart/원형/쪼개진원형.hwpx	1	1
 samples/chart/특이케이스/가로막대형_하나만있을떄_단일시리즈제목.hwp	1	1
 samples/chart/특이케이스/가로막대형_하나만있을떄_단일시리즈제목.hwpx	1	1
+# 검증한 과거 경로: pdf/docs1169/spectrum-2024.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/docs1169/spectrum.hwp	5	5
 samples/draw-group.hwp	1	1
 samples/endnote-01.hwp	5	5
 samples/eq-01.hwp	1	1
@@ -256,6 +258,14 @@ samples/hwpx_sample2.hwpx	29	29
 samples/img-start-001.hwp	3	3
 samples/inner-table-01.hwp	2	2
 samples/issue-505-equations.hwp	4	4
+# 검증한 과거 경로: pdf/issue10486/cheongju-taxi-p29-30-hancom2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue10486/cheongju-taxi-p29-30.hwp	3	3
+# 검증한 과거 경로: pdf/issue10486/cheongju-taxi-report-173p-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue10486/cheongju-taxi-report-173p.hwp	173	173
+# 검증한 과거 경로: pdf/issue10506/teacher-eval-survey-p12-13-hancom2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue10506/teacher-eval-survey-p12-13.hwp	4	4
+# 검증한 과거 경로: pdf/issue10506/teacher-eval-survey-table-p19-hancom2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue10506/teacher-eval-survey-table-p19.hwp	3	3
 samples/issue1510_coanchored_float_tables.hwp	1	1
 samples/issue1510_coanchored_float_tables.hwpx	2	2
 samples/issue1663_coanchored_float_orphan.hwpx	2	2
