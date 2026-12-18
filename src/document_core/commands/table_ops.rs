@@ -3145,7 +3145,7 @@ impl DocumentCore {
     ) -> Result<Option<String>, HwpError> {
         let table = self.get_table_mut(section_idx, parent_para_idx, control_idx)?;
         let Some((moved_to, widened)) = table
-            .equalize_cell_block(axis, block, bounds)
+            .equalize_cell_block_with_change(axis, block, bounds)
             .map_err(HwpError::RenderError)?
         else {
             return Ok(None);

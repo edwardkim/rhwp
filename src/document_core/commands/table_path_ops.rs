@@ -939,7 +939,7 @@ impl DocumentCore {
         // 문서를 건드리기 전에 사본으로 거절·무변화를 가린다.
         if table
             .clone()
-            .equalize_cell_block(axis, block, &bounds)
+            .equalize_cell_block_with_change(axis, block, &bounds)
             .map_err(error)?
             .is_none()
         {

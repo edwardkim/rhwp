@@ -166,9 +166,21 @@ impl Table {
     ///
     /// 블록의 모든 셀이 지금 크기와 나눌 크기의 차이가 `UNCHANGED_HU` 이하면 표를 바꾸지 않는다.
     ///
-    /// 반환: 바꾸지 않았으면 `None`, 바꿨으면 (옛 셀 번호마다 정렬한 뒤의 새 번호, 너비가 바뀐
-    /// 셀의 새 번호).
+    /// 반환: (옛 셀 번호마다 정렬한 뒤의 새 번호, 너비가 바뀐 셀의 새 번호).
+    /// 이미 같은 크기이면 항등 셀 번호와 빈 너비 변경 목록을 반환한다.
     pub fn equalize_cell_block(
+        &mut self,
+        axis: CellSizeAxis,
+        block: (u16, u16, u16, u16),
+        bounds: &[i64],
+    ) -> Result<(Vec<usize>, Vec<usize>), String> {
+        Ok(self
+            .equalize_cell_block_with_change(axis, block, bounds)?
+            .unwrap_or_else(|| ((0..self.cells.len()).collect(), Vec::new())))
+    }
+
+    /// 편집 경로에서 무변경 여부를 구분해 재조판과 변경 이벤트를 생략할 수 있게 한다.
+    pub(crate) fn equalize_cell_block_with_change(
         &mut self,
         axis: CellSizeAxis,
         (start_row, start_col, end_row, end_col): (u16, u16, u16, u16),

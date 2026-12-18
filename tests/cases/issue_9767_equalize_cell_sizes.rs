@@ -2,7 +2,7 @@
 //! 표 격자·칸 크기를 만들고, 블록의 칸이 이미 거의 같은 크기면(50HU 이내) 문서를 그대로 두는지,
 //! 경로판이 평면 호출과 같고 표 안의 표에서도 동작하는지, 거절·되돌리기(스냅숏)·반복 저장(HWP·HWPX)
 //! 뒤에도 결과를 보존하는지 검사한다.
-//! 주석 갱신: 2026-12-14 20:12 KST (+09:00). 새 파일이다.
+//! 주석 갱신: 2026-12-18 15:59 KST (+09:00). 공개 Rust 반환형과 표 전체 너비 보존 검사 보완.
 //! 시각 측정: 비해당. 렌더러·조판 코드를 바꾸지 않고 칸 크기 선언과 표 격자만 검사하며, 화면 좌표는
 //! 고정하지 않는다.
 //!
@@ -111,11 +111,12 @@ fn summary(t: &Table) -> String {
     )
 }
 
-/// 표 높이(sz)를 뺀 요약: 줄·칸 수와 칸 격자·크기.
+/// 표 전체 높이만 뺀 요약: 줄·칸 수, 표 전체 너비와 칸 격자·크기.
 fn without_table_height(summary: &str) -> String {
     let (head, cells) = summary.split_once(" | ").expect("summary");
-    let counts = head.split(' ').next().expect("counts");
-    format!("{counts} | {cells}")
+    let (counts, size) = head.split_once(' ').expect("counts and size");
+    let (width, _) = size.split_once('x').expect("width and height");
+    format!("{counts} {width} | {cells}")
 }
 
 /// 한/글 2022 의 결과.
@@ -239,6 +240,22 @@ fn near_equal_blocks_leave_the_document_alone() {
 }
 
 #[test]
+fn public_equalize_cell_block_keeps_tuple_return_type() {
+    // 외부 Rust 호출자와 같은 공개 API를 사용한다. 무변경이면 기존 반환형으로
+    // 항등 셀 번호와 너비 변경 없음이 전달되어야 한다.
+    let doc = sample("s15_1");
+    let mut table = body_table(&doc).2.clone();
+    let before = summary(&table);
+    let bounds = table.column_bounds().expect("칸 경계");
+    let (cell_map, widened): (Vec<usize>, Vec<usize>) = table
+        .equalize_cell_block(W, (0, 0, 0, 1), &bounds)
+        .expect("공개 셀 크기 맞춤 API");
+    assert_eq!(cell_map, (0..table.cells.len()).collect::<Vec<_>>());
+    assert!(widened.is_empty());
+    assert_eq!(summary(&table), before);
+}
+
+#[test]
 fn a_one_step_path_is_the_flat_call() {
     for c in CASES {
         let mut by_path = sample(c.sample);
@@ -296,9 +313,10 @@ fn nested_table_width_is_equalized_by_path() {
     let bounds = before.column_bounds().expect("one column grid");
     // 같은 계산을 표 사본에 바로 적용한 결과가 기대값이다.
     let mut want = before.clone();
-    want.equalize_cell_block(W, (0, 0, 2, 1), &bounds)
-        .expect("model")
-        .expect("changed");
+    let (_, widened) = want
+        .equalize_cell_block(W, (0, 0, 2, 1), &bounds)
+        .expect("model");
+    assert!(!widened.is_empty(), "changed");
     let r = json(
         &doc.equalize_table_cell_sizes_by_path_native(0, para, &path, (0, 0, 2, 1), W)
             .expect("equalize by path"),
