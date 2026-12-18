@@ -1276,6 +1276,13 @@ impl DocumentCore {
 
         // ctrl_id 결정
         let is_connector = shape_type.starts_with("connector-");
+        // 한컴은 원본·현재·공통 크기의 0축을 가진 선을 인쇄에서 누락할 수 있다.
+        // 선 끝점은 요청된 0축 그대로 유지하고 저장 프레임만 최소 1HU로 둔다.
+        let (stored_width, stored_height) = if shape_type == "line" || is_connector {
+            (width.max(1), height.max(1))
+        } else {
+            (width, height)
+        };
         let ctrl_id: u32 = match shape_type {
             "line"
             | "connector-straight"
@@ -1316,8 +1323,8 @@ impl DocumentCore {
             attr,
             vertical_offset: vert_offset,
             horizontal_offset: horz_offset,
-            width,
-            height,
+            width: stored_width,
+            height: stored_height,
             z_order: new_z_order,
             instance_id,
             margin: if shape_type == "textbox" {
@@ -1372,10 +1379,10 @@ impl DocumentCore {
             shape_attr: ShapeComponentAttr {
                 ctrl_id,
                 is_two_ctrl_id: true,
-                original_width: width,
-                original_height: height,
-                current_width: width,
-                current_height: height,
+                original_width: stored_width,
+                original_height: stored_height,
+                current_width: stored_width,
+                current_height: stored_height,
                 local_file_version: 1,
                 flip: 0x00080000, // 한컴 기본값
                 rotation_center: crate::model::Point {

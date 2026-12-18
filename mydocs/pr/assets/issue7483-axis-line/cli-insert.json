@@ -1,0 +1,23 @@
+{
+  "changedPages": [
+    0
+  ],
+  "dryRun": false,
+  "height": 2000,
+  "offset": 0,
+  "output": "candidate-axis-line.hwp",
+  "outputFormat": "hwp5",
+  "paragraph": 1,
+  "schemaVersion": "1.0",
+  "section": 0,
+  "source": "without-line.hwp",
+  "untrustedContent": false,
+  "untrustedFields": [],
+  "verify": {
+    "diffCount": 0,
+    "identical": true
+  },
+  "width": 0,
+  "x": 14790,
+  "y": 11850
+}
