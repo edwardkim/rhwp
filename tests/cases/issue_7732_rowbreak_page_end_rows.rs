@@ -12,7 +12,7 @@
 //! mydocs/working/assets/review_integration_20261026/validation/post-rebase-8328/original-floatfix-wasm-comparison.json.
 //! 2쪽 이어지는 표 경계의 독립 Print 좌표: mydocs/working/assets/review_integration_20261026/validation/post-rebase-8328/trim-continuation-pdf-boundaries.json.
 //! 실물 32·33쪽 표 경계: mydocs/working/assets/review_integration_20261026/validation/post-rebase-8328/issue1937-table-pdf-coordinates.json.
-//! 2026-12-19 #10520 재측정 raw(96dpi, silhouette, source 1f6203ae11 + 이 검사 변경): issue1937 32쪽 Native 100.00% /
+//! 2026-12-19 #10520 재측정 raw(96dpi, silhouette, source d9c11f1032(base devel 11078aa600) + 이 검사 변경): issue1937 32쪽 Native 100.00% /
 //! fresh WASM 99.97%; 33쪽 99.98% / 99.99%; 전50쪽 최저 99.19% / 99.39%.
 //! 32쪽 표 아래 괘선 956.39px 는 같은 PDF 의 pdfium 벡터 경로 좌표다. 근거: mydocs/pr/assets/issue_10520/.
 //!
