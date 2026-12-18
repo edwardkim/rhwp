@@ -56,3 +56,12 @@
 KGS 첫 문단 Page/Page 전폭 어울림 표는 높이 28824 HU, 세로 위치 273 HU이다. 저장된 첫 본문 줄은 정확히 29097 HU로 시작하지만 이후 왼쪽 단의 값이 90029 HU까지 증가해 본문 높이 59897 HU를 넘어선다. 현재 유형의 쪽/단 소유를 무조건 오래된 저장 경계대로 유지할 수 없음을 확인했다. 한컴 2020 MCP의 진단용 독립 PDF는 3쪽, `scripts_disabled` 전처리 상태이며 Native 전쪽 raw 61.25/62.11/54.96%다. 모든 저장 줄을 제거한 진단 사본에서도 별도 일반 재조판 겹침이 발생했다. 이 문제를 #7206/#7484 개선과 함께 해결했다고 판정하지 않으며, 저장 경계·일반 단 배치의 후속 재현 범위를 계속 추적한다.
 
 KGS의 열기 이벤트 없는 스크립트 저장소만 제거한 복제본에서 나머지 8개 스트림을 바이트 단위로 확인했다. 한컴 2020 Print에서 전처리 없이 재생성하고, 원본과 복제본의 Native raw 3쪽 및 두 한컴 PDF의 raster 3쪽 모두 바이트 일치를 확인했다. 따라서 실제 배치 결함 재현은 유지되며 독립 기준을 확보한 상태로 후속 저장 경계 분석에 연결한다.
+
+## 최종 검증
+
+- macOS 최소 글꼴 격리에서 전체 release-test nextest **15,527 PASS / 0 FAIL / 43 skip**, 집중 5/5 통과.
+- Native Skia 라이브러리 합계 4,037 PASS, CI 통합 모듈 21종 220 PASS. 생성 suite 배정이 오래되어 0건을 수집했던 #2083 모듈은 source inventory 2,889개 동일성을 확인한 뒤 현행 `--prepare`로 다시 배정하고 실제 1건 통과를 확인했다.
+- Native·WASM32 Clippy, workspace build·all-targets Clippy, fmt·diff check 및 suite manifest 검증 통과. 현재 제품의 로컬 fresh WASM은 `scripts/wasm-pack-locked.sh --target web --out-dir pkg --no-opt`으로 생성했다.
+- 정본 보호 Native·WASM 48조건 5,264쪽 전쪽 값 동일, 하락 0쪽·상승 0쪽, 누락·실행 오류 0건. [보호 TSV 및 검증 기록](protected/validation.json).
+- 공개 글꼴 공통 문서 4종 × 2 backend 모두 통과. [공개 공통 검사](protected/contributor-gate/contributor-gate.json).
+- [최종 빌드 및 회귀 합계](validation.json). 원본·PDF·renderer 소스가 같은 범위의 증적을 실제 PNG SHA-256 일치로 확인하고 재사용했다.
