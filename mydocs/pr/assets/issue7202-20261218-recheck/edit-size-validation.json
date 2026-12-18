@@ -1,0 +1,37 @@
+{
+  "devel": "d425b567b0326003fe6d78a168202b15476b395a",
+  "section": 0,
+  "parent_para": 831,
+  "cell_path": [
+    [
+      0,
+      13,
+      0
+    ],
+    [
+      1,
+      0,
+      6
+    ]
+  ],
+  "results": [
+    {
+      "size": null,
+      "pageCount": 82,
+      "containsOpinion": true,
+      "textPreserved": true
+    },
+    {
+      "size": 1300,
+      "pageCount": 82,
+      "containsOpinion": true,
+      "textPreserved": true
+    },
+    {
+      "size": 1400,
+      "pageCount": 82,
+      "containsOpinion": true,
+      "textPreserved": true
+    }
+  ]
+}
