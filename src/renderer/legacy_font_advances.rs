@@ -156,6 +156,25 @@ pub(crate) fn uses_hanyang_bracket_ink_without_tracking(
         }) == Some(HANYANG_HFT_METRIC_FACE)
 }
 
+/// 한양신명조 이름의 괘선 기호(U+2500–257F)는 HFT Type3 프로그램이 아니라 같은 이름의
+/// CID TrueType 동반 글꼴이 그린다. 2009 교원능력평가 여론조사 머리말의 굵은 ═×44
+/// (10pt·장평 101%·자간 −3%)를 한컴 2020 Print는 그 동반 글꼴(ToUnicode: 숫자·구두점·
+/// ※·○·═)의 /W 1000 으로 찍고, 원점 간격은 13.01px 로 HFT 굵기 0.05em 전진이 없다.
+/// 폭 표가 없을 때의 전각 폭과 굵기 전진 제외가 이 판정을 함께 소비한다. 다른 글꼴의
+/// 괘선(같은 문서 응답자 특성표의 글자 괘선)은 기존 폭 경로를 유지한다. #8480 한컴 2022
+/// Print에서 HFT Type3(T11)이 직접 그린 ┏├┗┬┕는 HFT 프로그램의 글자라 제외한다.
+pub(crate) fn is_hanyang_companion_box_drawing(
+    style: &TextStyle,
+    latin: Option<&LatinSlotMetrics>,
+    ch: char,
+) -> bool {
+    ('\u{2500}'..='\u{257F}').contains(&ch)
+        && !matches!(ch, '┏' | '├' | '┗' | '┬' | '┕')
+        && latin.map_or(style.metric_font_family.as_deref(), |slot| {
+            slot.metric_font_family.as_deref()
+        }) == Some(HANYANG_HFT_METRIC_FACE)
+}
+
 fn fixed_ascii_face(face: Option<&str>) -> bool {
     matches!(face, Some("고딕" | "명조" | "산세리프"))
 }
