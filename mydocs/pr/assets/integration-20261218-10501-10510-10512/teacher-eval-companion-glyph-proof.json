@@ -1,0 +1,2030 @@
+{
+  "pdf_sha256": "cc70879b1c385726c63a47d98b884ca280f5aa1da25362d12be4306176d2e7cd",
+  "font_xref": 42,
+  "pdf_font_name": "한양신명조",
+  "embedded_font_sha256": "26caacfadf50155833e6dd4fd4db8b73913eeb63e465f1eab8bf6049dfa44608",
+  "subset_units_per_em": 1024,
+  "results": [
+    {
+      "filename": "Gulim.ttf",
+      "sha256": "6ff0f49540efc2a6fd980d95e3d930635635b082dd1c10d31fe81b7971d7fdab",
+      "face_index": 0,
+      "units_per_em": 1024,
+      "outline_matches": 35,
+      "metric_matches": 35,
+      "compared": 35,
+      "glyphs": [
+        {
+          "codepoint": "U+0032",
+          "glyph_id": 4,
+          "same_outline": true,
+          "subset_advance": 588,
+          "font_advance": 588,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+002E",
+          "glyph_id": 5,
+          "same_outline": true,
+          "subset_advance": 342,
+          "font_advance": 342,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+00B7",
+          "glyph_id": 6,
+          "same_outline": true,
+          "subset_advance": 384,
+          "font_advance": 384,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+0033",
+          "glyph_id": 7,
+          "same_outline": true,
+          "subset_advance": 588,
+          "font_advance": 588,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+0036",
+          "glyph_id": 8,
+          "same_outline": true,
+          "subset_advance": 588,
+          "font_advance": 588,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+0030",
+          "glyph_id": 9,
+          "same_outline": true,
+          "subset_advance": 588,
+          "font_advance": 588,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+0031",
+          "glyph_id": 10,
+          "same_outline": true,
+          "subset_advance": 588,
+          "font_advance": 588,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+0034",
+          "glyph_id": 11,
+          "same_outline": true,
+          "subset_advance": 588,
+          "font_advance": 588,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+2550",
+          "glyph_id": 12,
+          "same_outline": true,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+203B",
+          "glyph_id": 13,
+          "same_outline": true,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+0035",
+          "glyph_id": 14,
+          "same_outline": true,
+          "subset_advance": 588,
+          "font_advance": 588,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+002C",
+          "glyph_id": 15,
+          "same_outline": true,
+          "subset_advance": 342,
+          "font_advance": 342,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+003F",
+          "glyph_id": 16,
+          "same_outline": true,
+          "subset_advance": 555,
+          "font_advance": 555,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+2460",
+          "glyph_id": 17,
+          "same_outline": true,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+2461",
+          "glyph_id": 18,
+          "same_outline": true,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+2462",
+          "glyph_id": 19,
+          "same_outline": true,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+2463",
+          "glyph_id": 20,
+          "same_outline": true,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+2464",
+          "glyph_id": 21,
+          "same_outline": true,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+261E",
+          "glyph_id": 22,
+          "same_outline": true,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+0029",
+          "glyph_id": 23,
+          "same_outline": true,
+          "subset_advance": 384,
+          "font_advance": 384,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+0028",
+          "glyph_id": 24,
+          "same_outline": true,
+          "subset_advance": 384,
+          "font_advance": 384,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+0037",
+          "glyph_id": 25,
+          "same_outline": true,
+          "subset_advance": 588,
+          "font_advance": 588,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+002F",
+          "glyph_id": 26,
+          "same_outline": true,
+          "subset_advance": 427,
+          "font_advance": 427,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+0044",
+          "glyph_id": 27,
+          "same_outline": true,
+          "subset_advance": 739,
+          "font_advance": 739,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+0051",
+          "glyph_id": 28,
+          "same_outline": true,
+          "subset_advance": 792,
+          "font_advance": 792,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+25CB",
+          "glyph_id": 29,
+          "same_outline": true,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+0039",
+          "glyph_id": 30,
+          "same_outline": true,
+          "subset_advance": 588,
+          "font_advance": 588,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+2465",
+          "glyph_id": 31,
+          "same_outline": true,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+2466",
+          "glyph_id": 32,
+          "same_outline": true,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+2467",
+          "glyph_id": 33,
+          "same_outline": true,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+2468",
+          "glyph_id": 34,
+          "same_outline": true,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+2469",
+          "glyph_id": 35,
+          "same_outline": true,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+246A",
+          "glyph_id": 36,
+          "same_outline": true,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+0021",
+          "glyph_id": 37,
+          "same_outline": true,
+          "subset_advance": 341,
+          "font_advance": 341,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+007E",
+          "glyph_id": 38,
+          "same_outline": true,
+          "subset_advance": 811,
+          "font_advance": 811,
+          "same_hmtx": true
+        }
+      ]
+    },
+    {
+      "filename": "gulim.ttc",
+      "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226",
+      "face_index": 0,
+      "units_per_em": 1024,
+      "outline_matches": 35,
+      "metric_matches": 28,
+      "compared": 35,
+      "glyphs": [
+        {
+          "codepoint": "U+0032",
+          "glyph_id": 4,
+          "same_outline": true,
+          "subset_advance": 588,
+          "font_advance": 588,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+002E",
+          "glyph_id": 5,
+          "same_outline": true,
+          "subset_advance": 342,
+          "font_advance": 342,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+00B7",
+          "glyph_id": 6,
+          "same_outline": true,
+          "subset_advance": 384,
+          "font_advance": 384,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+0033",
+          "glyph_id": 7,
+          "same_outline": true,
+          "subset_advance": 588,
+          "font_advance": 588,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+0036",
+          "glyph_id": 8,
+          "same_outline": true,
+          "subset_advance": 588,
+          "font_advance": 588,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+0030",
+          "glyph_id": 9,
+          "same_outline": true,
+          "subset_advance": 588,
+          "font_advance": 588,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+0031",
+          "glyph_id": 10,
+          "same_outline": true,
+          "subset_advance": 588,
+          "font_advance": 588,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+0034",
+          "glyph_id": 11,
+          "same_outline": true,
+          "subset_advance": 588,
+          "font_advance": 588,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+2550",
+          "glyph_id": 12,
+          "same_outline": true,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+203B",
+          "glyph_id": 13,
+          "same_outline": true,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+0035",
+          "glyph_id": 14,
+          "same_outline": true,
+          "subset_advance": 588,
+          "font_advance": 588,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+002C",
+          "glyph_id": 15,
+          "same_outline": true,
+          "subset_advance": 342,
+          "font_advance": 342,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+003F",
+          "glyph_id": 16,
+          "same_outline": true,
+          "subset_advance": 555,
+          "font_advance": 555,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+2460",
+          "glyph_id": 17,
+          "same_outline": true,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+2461",
+          "glyph_id": 18,
+          "same_outline": true,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+2462",
+          "glyph_id": 19,
+          "same_outline": true,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+2463",
+          "glyph_id": 20,
+          "same_outline": true,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+2464",
+          "glyph_id": 21,
+          "same_outline": true,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+261E",
+          "glyph_id": 22,
+          "same_outline": true,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+0029",
+          "glyph_id": 23,
+          "same_outline": true,
+          "subset_advance": 384,
+          "font_advance": 384,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+0028",
+          "glyph_id": 24,
+          "same_outline": true,
+          "subset_advance": 384,
+          "font_advance": 384,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+0037",
+          "glyph_id": 25,
+          "same_outline": true,
+          "subset_advance": 588,
+          "font_advance": 588,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+002F",
+          "glyph_id": 26,
+          "same_outline": true,
+          "subset_advance": 427,
+          "font_advance": 427,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+0044",
+          "glyph_id": 27,
+          "same_outline": true,
+          "subset_advance": 739,
+          "font_advance": 739,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+0051",
+          "glyph_id": 28,
+          "same_outline": true,
+          "subset_advance": 792,
+          "font_advance": 792,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+25CB",
+          "glyph_id": 29,
+          "same_outline": true,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+0039",
+          "glyph_id": 30,
+          "same_outline": true,
+          "subset_advance": 588,
+          "font_advance": 588,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+2465",
+          "glyph_id": 31,
+          "same_outline": true,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+2466",
+          "glyph_id": 32,
+          "same_outline": true,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+2467",
+          "glyph_id": 33,
+          "same_outline": true,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+2468",
+          "glyph_id": 34,
+          "same_outline": true,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+2469",
+          "glyph_id": 35,
+          "same_outline": true,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+246A",
+          "glyph_id": 36,
+          "same_outline": true,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+0021",
+          "glyph_id": 37,
+          "same_outline": true,
+          "subset_advance": 341,
+          "font_advance": 341,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+007E",
+          "glyph_id": 38,
+          "same_outline": true,
+          "subset_advance": 811,
+          "font_advance": 811,
+          "same_hmtx": false
+        }
+      ]
+    },
+    {
+      "filename": "gulim.ttc",
+      "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226",
+      "face_index": 1,
+      "units_per_em": 1024,
+      "outline_matches": 13,
+      "metric_matches": 14,
+      "compared": 35,
+      "glyphs": [
+        {
+          "codepoint": "U+0032",
+          "glyph_id": 4,
+          "same_outline": false,
+          "subset_advance": 588,
+          "font_advance": 512,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+002E",
+          "glyph_id": 5,
+          "same_outline": false,
+          "subset_advance": 342,
+          "font_advance": 512,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+00B7",
+          "glyph_id": 6,
+          "same_outline": false,
+          "subset_advance": 384,
+          "font_advance": 1024,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+0033",
+          "glyph_id": 7,
+          "same_outline": false,
+          "subset_advance": 588,
+          "font_advance": 512,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+0036",
+          "glyph_id": 8,
+          "same_outline": false,
+          "subset_advance": 588,
+          "font_advance": 512,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+0030",
+          "glyph_id": 9,
+          "same_outline": false,
+          "subset_advance": 588,
+          "font_advance": 512,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+0031",
+          "glyph_id": 10,
+          "same_outline": false,
+          "subset_advance": 588,
+          "font_advance": 512,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+0034",
+          "glyph_id": 11,
+          "same_outline": false,
+          "subset_advance": 588,
+          "font_advance": 512,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+2550",
+          "glyph_id": 12,
+          "same_outline": false,
+          "subset_advance": 1024,
+          "font_advance": 512,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+203B",
+          "glyph_id": 13,
+          "same_outline": true,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+0035",
+          "glyph_id": 14,
+          "same_outline": false,
+          "subset_advance": 588,
+          "font_advance": 512,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+002C",
+          "glyph_id": 15,
+          "same_outline": false,
+          "subset_advance": 342,
+          "font_advance": 512,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+003F",
+          "glyph_id": 16,
+          "same_outline": false,
+          "subset_advance": 555,
+          "font_advance": 512,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+2460",
+          "glyph_id": 17,
+          "same_outline": true,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+2461",
+          "glyph_id": 18,
+          "same_outline": true,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+2462",
+          "glyph_id": 19,
+          "same_outline": true,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+2463",
+          "glyph_id": 20,
+          "same_outline": true,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+2464",
+          "glyph_id": 21,
+          "same_outline": true,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+261E",
+          "glyph_id": 22,
+          "same_outline": true,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+0029",
+          "glyph_id": 23,
+          "same_outline": false,
+          "subset_advance": 384,
+          "font_advance": 512,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+0028",
+          "glyph_id": 24,
+          "same_outline": false,
+          "subset_advance": 384,
+          "font_advance": 512,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+0037",
+          "glyph_id": 25,
+          "same_outline": false,
+          "subset_advance": 588,
+          "font_advance": 512,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+002F",
+          "glyph_id": 26,
+          "same_outline": false,
+          "subset_advance": 427,
+          "font_advance": 512,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+0044",
+          "glyph_id": 27,
+          "same_outline": false,
+          "subset_advance": 739,
+          "font_advance": 512,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+0051",
+          "glyph_id": 28,
+          "same_outline": false,
+          "subset_advance": 792,
+          "font_advance": 512,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+25CB",
+          "glyph_id": 29,
+          "same_outline": false,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+0039",
+          "glyph_id": 30,
+          "same_outline": false,
+          "subset_advance": 588,
+          "font_advance": 512,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+2465",
+          "glyph_id": 31,
+          "same_outline": true,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+2466",
+          "glyph_id": 32,
+          "same_outline": true,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+2467",
+          "glyph_id": 33,
+          "same_outline": true,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+2468",
+          "glyph_id": 34,
+          "same_outline": true,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+2469",
+          "glyph_id": 35,
+          "same_outline": true,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+246A",
+          "glyph_id": 36,
+          "same_outline": true,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+0021",
+          "glyph_id": 37,
+          "same_outline": false,
+          "subset_advance": 341,
+          "font_advance": 512,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+007E",
+          "glyph_id": 38,
+          "same_outline": false,
+          "subset_advance": 811,
+          "font_advance": 512,
+          "same_hmtx": false
+        }
+      ]
+    },
+    {
+      "filename": "gulim.ttc",
+      "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226",
+      "face_index": 2,
+      "units_per_em": 1024,
+      "outline_matches": 2,
+      "metric_matches": 4,
+      "compared": 35,
+      "glyphs": [
+        {
+          "codepoint": "U+0032",
+          "glyph_id": 4,
+          "same_outline": false,
+          "subset_advance": 588,
+          "font_advance": 597,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+002E",
+          "glyph_id": 5,
+          "same_outline": false,
+          "subset_advance": 342,
+          "font_advance": 384,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+00B7",
+          "glyph_id": 6,
+          "same_outline": false,
+          "subset_advance": 384,
+          "font_advance": 340,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+0033",
+          "glyph_id": 7,
+          "same_outline": false,
+          "subset_advance": 588,
+          "font_advance": 597,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+0036",
+          "glyph_id": 8,
+          "same_outline": false,
+          "subset_advance": 588,
+          "font_advance": 597,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+0030",
+          "glyph_id": 9,
+          "same_outline": false,
+          "subset_advance": 588,
+          "font_advance": 597,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+0031",
+          "glyph_id": 10,
+          "same_outline": false,
+          "subset_advance": 588,
+          "font_advance": 597,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+0034",
+          "glyph_id": 11,
+          "same_outline": false,
+          "subset_advance": 588,
+          "font_advance": 597,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+2550",
+          "glyph_id": 12,
+          "same_outline": true,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+203B",
+          "glyph_id": 13,
+          "same_outline": false,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+0035",
+          "glyph_id": 14,
+          "same_outline": false,
+          "subset_advance": 588,
+          "font_advance": 597,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+002C",
+          "glyph_id": 15,
+          "same_outline": false,
+          "subset_advance": 342,
+          "font_advance": 384,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+003F",
+          "glyph_id": 16,
+          "same_outline": false,
+          "subset_advance": 555,
+          "font_advance": 597,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+2460",
+          "glyph_id": 17,
+          "same_outline": false,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+2461",
+          "glyph_id": 18,
+          "same_outline": false,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+2462",
+          "glyph_id": 19,
+          "same_outline": false,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+2463",
+          "glyph_id": 20,
+          "same_outline": false,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+2464",
+          "glyph_id": 21,
+          "same_outline": false,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+261E",
+          "glyph_id": 22,
+          "same_outline": false,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+0029",
+          "glyph_id": 23,
+          "same_outline": false,
+          "subset_advance": 384,
+          "font_advance": 384,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+0028",
+          "glyph_id": 24,
+          "same_outline": false,
+          "subset_advance": 384,
+          "font_advance": 384,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+0037",
+          "glyph_id": 25,
+          "same_outline": false,
+          "subset_advance": 588,
+          "font_advance": 597,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+002F",
+          "glyph_id": 26,
+          "same_outline": false,
+          "subset_advance": 427,
+          "font_advance": 427,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+0044",
+          "glyph_id": 27,
+          "same_outline": false,
+          "subset_advance": 739,
+          "font_advance": 742,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+0051",
+          "glyph_id": 28,
+          "same_outline": false,
+          "subset_advance": 792,
+          "font_advance": 768,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+25CB",
+          "glyph_id": 29,
+          "same_outline": true,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+0039",
+          "glyph_id": 30,
+          "same_outline": false,
+          "subset_advance": 588,
+          "font_advance": 597,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+2465",
+          "glyph_id": 31,
+          "same_outline": false,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+2466",
+          "glyph_id": 32,
+          "same_outline": false,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+2467",
+          "glyph_id": 33,
+          "same_outline": false,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+2468",
+          "glyph_id": 34,
+          "same_outline": false,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+2469",
+          "glyph_id": 35,
+          "same_outline": false,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+246A",
+          "glyph_id": 36,
+          "same_outline": false,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+0021",
+          "glyph_id": 37,
+          "same_outline": false,
+          "subset_advance": 341,
+          "font_advance": 342,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+007E",
+          "glyph_id": 38,
+          "same_outline": false,
+          "subset_advance": 811,
+          "font_advance": 810,
+          "same_hmtx": false
+        }
+      ]
+    },
+    {
+      "filename": "gulim.ttc",
+      "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226",
+      "face_index": 3,
+      "units_per_em": 1024,
+      "outline_matches": 0,
+      "metric_matches": 1,
+      "compared": 35,
+      "glyphs": [
+        {
+          "codepoint": "U+0032",
+          "glyph_id": 4,
+          "same_outline": false,
+          "subset_advance": 588,
+          "font_advance": 512,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+002E",
+          "glyph_id": 5,
+          "same_outline": false,
+          "subset_advance": 342,
+          "font_advance": 512,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+00B7",
+          "glyph_id": 6,
+          "same_outline": false,
+          "subset_advance": 384,
+          "font_advance": 1024,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+0033",
+          "glyph_id": 7,
+          "same_outline": false,
+          "subset_advance": 588,
+          "font_advance": 512,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+0036",
+          "glyph_id": 8,
+          "same_outline": false,
+          "subset_advance": 588,
+          "font_advance": 512,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+0030",
+          "glyph_id": 9,
+          "same_outline": false,
+          "subset_advance": 588,
+          "font_advance": 512,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+0031",
+          "glyph_id": 10,
+          "same_outline": false,
+          "subset_advance": 588,
+          "font_advance": 512,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+0034",
+          "glyph_id": 11,
+          "same_outline": false,
+          "subset_advance": 588,
+          "font_advance": 512,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+2550",
+          "glyph_id": 12,
+          "same_outline": false,
+          "subset_advance": 1024,
+          "font_advance": 512,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+203B",
+          "glyph_id": 13,
+          "same_outline": false,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+0035",
+          "glyph_id": 14,
+          "same_outline": false,
+          "subset_advance": 588,
+          "font_advance": 512,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+002C",
+          "glyph_id": 15,
+          "same_outline": false,
+          "subset_advance": 342,
+          "font_advance": 512,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+003F",
+          "glyph_id": 16,
+          "same_outline": false,
+          "subset_advance": 555,
+          "font_advance": 512,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+2460",
+          "glyph_id": 17,
+          "same_outline": false,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+2461",
+          "glyph_id": 18,
+          "same_outline": false,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+2462",
+          "glyph_id": 19,
+          "same_outline": false,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+2463",
+          "glyph_id": 20,
+          "same_outline": false,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+2464",
+          "glyph_id": 21,
+          "same_outline": false,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+261E",
+          "glyph_id": 22,
+          "same_outline": false,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+0029",
+          "glyph_id": 23,
+          "same_outline": false,
+          "subset_advance": 384,
+          "font_advance": 512,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+0028",
+          "glyph_id": 24,
+          "same_outline": false,
+          "subset_advance": 384,
+          "font_advance": 512,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+0037",
+          "glyph_id": 25,
+          "same_outline": false,
+          "subset_advance": 588,
+          "font_advance": 512,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+002F",
+          "glyph_id": 26,
+          "same_outline": false,
+          "subset_advance": 427,
+          "font_advance": 512,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+0044",
+          "glyph_id": 27,
+          "same_outline": false,
+          "subset_advance": 739,
+          "font_advance": 512,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+0051",
+          "glyph_id": 28,
+          "same_outline": false,
+          "subset_advance": 792,
+          "font_advance": 512,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+25CB",
+          "glyph_id": 29,
+          "same_outline": false,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+0039",
+          "glyph_id": 30,
+          "same_outline": false,
+          "subset_advance": 588,
+          "font_advance": 512,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+2465",
+          "glyph_id": 31,
+          "same_outline": false,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+2466",
+          "glyph_id": 32,
+          "same_outline": false,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+2467",
+          "glyph_id": 33,
+          "same_outline": false,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+2468",
+          "glyph_id": 34,
+          "same_outline": false,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+2469",
+          "glyph_id": 35,
+          "same_outline": false,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+246A",
+          "glyph_id": 36,
+          "same_outline": false,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+0021",
+          "glyph_id": 37,
+          "same_outline": false,
+          "subset_advance": 341,
+          "font_advance": 512,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+007E",
+          "glyph_id": 38,
+          "same_outline": false,
+          "subset_advance": 811,
+          "font_advance": 512,
+          "same_hmtx": false
+        }
+      ]
+    },
+    {
+      "filename": "H2MJSM.TTF",
+      "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc",
+      "face_index": 0,
+      "units_per_em": 1024,
+      "outline_matches": 0,
+      "metric_matches": 1,
+      "compared": 34,
+      "glyphs": [
+        {
+          "codepoint": "U+0032",
+          "glyph_id": 4,
+          "same_outline": false,
+          "subset_advance": 588,
+          "font_advance": 640,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+002E",
+          "glyph_id": 5,
+          "same_outline": false,
+          "subset_advance": 342,
+          "font_advance": 298,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+00B7",
+          "glyph_id": 6,
+          "same_outline": false,
+          "subset_advance": 384,
+          "font_advance": 1024,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+0033",
+          "glyph_id": 7,
+          "same_outline": false,
+          "subset_advance": 588,
+          "font_advance": 640,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+0036",
+          "glyph_id": 8,
+          "same_outline": false,
+          "subset_advance": 588,
+          "font_advance": 640,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+0030",
+          "glyph_id": 9,
+          "same_outline": false,
+          "subset_advance": 588,
+          "font_advance": 640,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+0031",
+          "glyph_id": 10,
+          "same_outline": false,
+          "subset_advance": 588,
+          "font_advance": 640,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+0034",
+          "glyph_id": 11,
+          "same_outline": false,
+          "subset_advance": 588,
+          "font_advance": 640,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+203B",
+          "glyph_id": 13,
+          "same_outline": false,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+0035",
+          "glyph_id": 14,
+          "same_outline": false,
+          "subset_advance": 588,
+          "font_advance": 640,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+002C",
+          "glyph_id": 15,
+          "same_outline": false,
+          "subset_advance": 342,
+          "font_advance": 298,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+003F",
+          "glyph_id": 16,
+          "same_outline": false,
+          "subset_advance": 555,
+          "font_advance": 512,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+2460",
+          "glyph_id": 17,
+          "same_outline": false,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+2461",
+          "glyph_id": 18,
+          "same_outline": false,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+2462",
+          "glyph_id": 19,
+          "same_outline": false,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+2463",
+          "glyph_id": 20,
+          "same_outline": false,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+2464",
+          "glyph_id": 21,
+          "same_outline": false,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+261E",
+          "glyph_id": 22,
+          "same_outline": false,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+0029",
+          "glyph_id": 23,
+          "same_outline": false,
+          "subset_advance": 384,
+          "font_advance": 512,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+0028",
+          "glyph_id": 24,
+          "same_outline": false,
+          "subset_advance": 384,
+          "font_advance": 512,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+0037",
+          "glyph_id": 25,
+          "same_outline": false,
+          "subset_advance": 588,
+          "font_advance": 640,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+002F",
+          "glyph_id": 26,
+          "same_outline": false,
+          "subset_advance": 427,
+          "font_advance": 384,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+0044",
+          "glyph_id": 27,
+          "same_outline": false,
+          "subset_advance": 739,
+          "font_advance": 768,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+0051",
+          "glyph_id": 28,
+          "same_outline": false,
+          "subset_advance": 792,
+          "font_advance": 768,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+25CB",
+          "glyph_id": 29,
+          "same_outline": false,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+0039",
+          "glyph_id": 30,
+          "same_outline": false,
+          "subset_advance": 588,
+          "font_advance": 640,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+2465",
+          "glyph_id": 31,
+          "same_outline": false,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+2466",
+          "glyph_id": 32,
+          "same_outline": false,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+2467",
+          "glyph_id": 33,
+          "same_outline": false,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+2468",
+          "glyph_id": 34,
+          "same_outline": false,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+2469",
+          "glyph_id": 35,
+          "same_outline": false,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+246A",
+          "glyph_id": 36,
+          "same_outline": false,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+0021",
+          "glyph_id": 37,
+          "same_outline": false,
+          "subset_advance": 341,
+          "font_advance": 426,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+007E",
+          "glyph_id": 38,
+          "same_outline": false,
+          "subset_advance": 811,
+          "font_advance": 768,
+          "same_hmtx": false
+        }
+      ]
+    },
+    {
+      "filename": "H2MJRE.TTF",
+      "sha256": "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002",
+      "face_index": 0,
+      "units_per_em": 1024,
+      "outline_matches": 0,
+      "metric_matches": 1,
+      "compared": 34,
+      "glyphs": [
+        {
+          "codepoint": "U+0032",
+          "glyph_id": 4,
+          "same_outline": false,
+          "subset_advance": 588,
+          "font_advance": 682,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+002E",
+          "glyph_id": 5,
+          "same_outline": false,
+          "subset_advance": 342,
+          "font_advance": 384,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+00B7",
+          "glyph_id": 6,
+          "same_outline": false,
+          "subset_advance": 384,
+          "font_advance": 1024,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+0033",
+          "glyph_id": 7,
+          "same_outline": false,
+          "subset_advance": 588,
+          "font_advance": 682,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+0036",
+          "glyph_id": 8,
+          "same_outline": false,
+          "subset_advance": 588,
+          "font_advance": 682,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+0030",
+          "glyph_id": 9,
+          "same_outline": false,
+          "subset_advance": 588,
+          "font_advance": 682,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+0031",
+          "glyph_id": 10,
+          "same_outline": false,
+          "subset_advance": 588,
+          "font_advance": 682,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+0034",
+          "glyph_id": 11,
+          "same_outline": false,
+          "subset_advance": 588,
+          "font_advance": 682,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+203B",
+          "glyph_id": 13,
+          "same_outline": false,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+0035",
+          "glyph_id": 14,
+          "same_outline": false,
+          "subset_advance": 588,
+          "font_advance": 682,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+002C",
+          "glyph_id": 15,
+          "same_outline": false,
+          "subset_advance": 342,
+          "font_advance": 384,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+003F",
+          "glyph_id": 16,
+          "same_outline": false,
+          "subset_advance": 555,
+          "font_advance": 682,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+2460",
+          "glyph_id": 17,
+          "same_outline": false,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+2461",
+          "glyph_id": 18,
+          "same_outline": false,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+2462",
+          "glyph_id": 19,
+          "same_outline": false,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+2463",
+          "glyph_id": 20,
+          "same_outline": false,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+2464",
+          "glyph_id": 21,
+          "same_outline": false,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+261E",
+          "glyph_id": 22,
+          "same_outline": false,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": true
+        },
+        {
+          "codepoint": "U+0029",
+          "glyph_id": 23,
+          "same_outline": false,
+          "subset_advance": 384,
+          "font_advance": 469,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+0028",
+          "glyph_id": 24,
+          "same_outline": false,
+          "subset_advance": 384,
+          "font_advance": 469,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+0037",
+          "glyph_id": 25,
+          "same_outline": false,
+          "subset_advance": 588,
+          "font_advance": 682,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+002F",
+          "glyph_id": 26,
+          "same_outline": false,
+          "subset_advance": 427,
+          "font_advance": 512,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+0044",
+          "glyph_id": 27,
+          "same_outline": false,
+          "subset_advance": 739,
+          "font_advance": 853,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+0051",
+          "glyph_id": 28,
+          "same_outline": false,
+          "subset_advance": 792,
+          "font_advance": 896,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+25CB",
+          "glyph_id": 29,
+          "same_outline": false,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+0039",
+          "glyph_id": 30,
+          "same_outline": false,
+          "subset_advance": 588,
+          "font_advance": 682,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+2465",
+          "glyph_id": 31,
+          "same_outline": false,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+2466",
+          "glyph_id": 32,
+          "same_outline": false,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+2467",
+          "glyph_id": 33,
+          "same_outline": false,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+2468",
+          "glyph_id": 34,
+          "same_outline": false,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+2469",
+          "glyph_id": 35,
+          "same_outline": false,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+246A",
+          "glyph_id": 36,
+          "same_outline": false,
+          "subset_advance": 1024,
+          "font_advance": 1024,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+0021",
+          "glyph_id": 37,
+          "same_outline": false,
+          "subset_advance": 341,
+          "font_advance": 682,
+          "same_hmtx": false
+        },
+        {
+          "codepoint": "U+007E",
+          "glyph_id": 38,
+          "same_outline": false,
+          "subset_advance": 811,
+          "font_advance": 768,
+          "same_hmtx": false
+        }
+      ]
+    }
+  ]
+}

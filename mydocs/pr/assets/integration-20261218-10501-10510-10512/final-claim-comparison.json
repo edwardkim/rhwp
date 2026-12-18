@@ -1,0 +1,751 @@
+[
+  {
+    "key": "taxi",
+    "backend": "native",
+    "pages": 3,
+    "minimum": "100.00",
+    "exact100": 3,
+    "below98": [],
+    "source_sha": "d9eef0ba22be804f66ee91a46a2bd2f99faa906c",
+    "tsv_sha256": "371cf5ea8358d027c470b21e0b8714a382cc0234194d53e1de889f530e9f09af",
+    "prior_same_mac_pages": 3,
+    "prior_same_mac_png_equal": 3,
+    "below_prior_same_mac": [],
+    "below_submitted_10516": [],
+    "representative": [
+      {
+        "page": 3,
+        "score": "100.00",
+        "raw_sha256": "a7195b2074cb11309238dd16797c6364be185eb720b0debfa9fe06468bb295d8",
+        "pdf_sha256": "47f9be3ba2523b6bd3e539f005d3a671884680d141196ff589f1b4cff22540a1"
+      }
+    ]
+  },
+  {
+    "key": "taxi-full",
+    "backend": "native",
+    "pages": 173,
+    "minimum": "90.96",
+    "exact100": 150,
+    "below98": [
+      [
+        73,
+        "90.96"
+      ],
+      [
+        74,
+        "92.02"
+      ]
+    ],
+    "source_sha": "d9eef0ba22be804f66ee91a46a2bd2f99faa906c",
+    "tsv_sha256": "0b2ae1c813ae3cd51a136bf8244de51006416ff9a927ffaecc3e1aa37b98e9da",
+    "prior_same_mac_pages": 173,
+    "prior_same_mac_png_equal": 173,
+    "below_prior_same_mac": [],
+    "below_submitted_10516": [],
+    "representative": [
+      {
+        "page": 3,
+        "score": "100.00",
+        "raw_sha256": "cbc46855d435feff0e93a9031f432e8fccf1e94a41bac6649cc5922d7e0e5d17",
+        "pdf_sha256": "add59f5173c73d4132fb7690b83b5b521ccd4d3a619cf90d085128c6c3ac0d53"
+      },
+      {
+        "page": 10,
+        "score": "100.00",
+        "raw_sha256": "07703045ee9e57e5261adc4b53d14ca026825d118e2fc20c9dfad63294905e57",
+        "pdf_sha256": "efede719863a8d9bfa7d12c896775e061e7f0d0bd4547aa9423391232a769581"
+      },
+      {
+        "page": 27,
+        "score": "100.00",
+        "raw_sha256": "90c757b25b68d9beb9a9f71b8a38878357bd4adaa195b862101c287ccd12f415",
+        "pdf_sha256": "47a97969856ffa6759e9a7d31628d225caa4c9d1b96de89f415189ef17f7c77e"
+      },
+      {
+        "page": 62,
+        "score": "100.00",
+        "raw_sha256": "92c793ade832f76dda829ca26e687907b62374ba575c8ef1688fe1ac8b62bb09",
+        "pdf_sha256": "5d25928e8dee333edfa3dfc4448081025d43f1d9a14f8a0e5f913449cbbefccb"
+      },
+      {
+        "page": 73,
+        "score": "90.96",
+        "raw_sha256": "ce0ac512926f13d025b207b3cc81c50ec6a4800d2fda57abc5b505ba50d7d906",
+        "pdf_sha256": "5c6f8321ac7ec3691e9ec8b6f16a79e72131e9ba64c0a6e2ddb6c45c688f5ef8"
+      },
+      {
+        "page": 74,
+        "score": "92.02",
+        "raw_sha256": "acc8246041ba7fa599dd3762990d8c0528da3e8fb01e9f1ad4e96f78f1919dd0",
+        "pdf_sha256": "b18dd114ab107e503b1bc2d29baf13118d82b18bd0275167ecc2d231324e6f86"
+      },
+      {
+        "page": 93,
+        "score": "100.00",
+        "raw_sha256": "22902b275d097ed1f494bc5c33cd8c251e75aed2c214582a5782a74854672f33",
+        "pdf_sha256": "3742e4ee8a3bc1574d09567c115b640b4be132736f1d73c26abba63e0e1bcdf5"
+      },
+      {
+        "page": 108,
+        "score": "100.00",
+        "raw_sha256": "7f26effc6381fe6f2356d736a79bc6ba31f6a69591cfc4feb08b3a0d8900153d",
+        "pdf_sha256": "30d3c7b89c65ab20f06955838d34086b35efef362c6dbc12b46f3bfccd14a25f"
+      },
+      {
+        "page": 133,
+        "score": "100.00",
+        "raw_sha256": "e04a00b997678d88e90566216210904202a729237d78318b8c372d306514ad5b",
+        "pdf_sha256": "93de17faf3f13f20af8c80940a649cfd804323cf2af30803cec03e6fa922b86f"
+      }
+    ]
+  },
+  {
+    "key": "exam-science",
+    "backend": "native",
+    "pages": 4,
+    "minimum": "99.40",
+    "exact100": 0,
+    "below98": [],
+    "source_sha": "d9eef0ba22be804f66ee91a46a2bd2f99faa906c",
+    "tsv_sha256": "2f3595273ac2a73c8c13a8fc089e51da60ec9d019e6e08e0e4b53d2b6388ca03",
+    "prior_same_mac_pages": 4,
+    "prior_same_mac_png_equal": 4,
+    "below_prior_same_mac": [],
+    "below_submitted_10516": [],
+    "representative": [
+      {
+        "page": 2,
+        "score": "99.59",
+        "raw_sha256": "c5464ba152050c4b76b2c31cb6de35430ce68ba8b7e03c8ff88e1c2815a9921b",
+        "pdf_sha256": "1edd042a10bc6e5bc7a71ce2431f8d72a1d7fb18d877ff3dd1d164ebb54b7524"
+      }
+    ]
+  },
+  {
+    "key": "spectrum",
+    "backend": "native",
+    "pages": 5,
+    "minimum": "99.82",
+    "exact100": 0,
+    "below98": [],
+    "source_sha": "d9eef0ba22be804f66ee91a46a2bd2f99faa906c",
+    "tsv_sha256": "0068ad7b7c1ed91e8f1c8f31f0885182fb1ef353be4d506b8ada516f4d0466b9",
+    "prior_same_mac_pages": 5,
+    "prior_same_mac_png_equal": 5,
+    "below_prior_same_mac": [],
+    "below_submitted_10516": [],
+    "representative": [
+      {
+        "page": 1,
+        "score": "99.93",
+        "raw_sha256": "5e34355e6b20927bdcd498160bd010522af901c00905596d34ce7d2cccf364a3",
+        "pdf_sha256": "117e411b2ee29272cca33a5a4d2b7f5144398451d04dcc50aed49cdfb62ec4bc"
+      },
+      {
+        "page": 2,
+        "score": "99.82",
+        "raw_sha256": "2bf4fcc9ca607a7218c1f6e5c42dc992688c209bcca6690ba8b2ff4f2127fabd",
+        "pdf_sha256": "94adeaa3a931aa15e2af4575736f4ad0d08f187b85865ddd98f4e0e129be085f"
+      }
+    ]
+  },
+  {
+    "key": "73498",
+    "backend": "native",
+    "pages": 56,
+    "minimum": "99.13",
+    "exact100": 19,
+    "below98": [],
+    "source_sha": "d9eef0ba22be804f66ee91a46a2bd2f99faa906c",
+    "tsv_sha256": "29acc0041fe40bce283c1d547555afd257f5d407c8426786a8976a83935a6150",
+    "prior_same_mac_pages": 56,
+    "prior_same_mac_png_equal": 56,
+    "below_prior_same_mac": [],
+    "below_submitted_10516": [],
+    "representative": [
+      {
+        "page": 32,
+        "score": "99.99",
+        "raw_sha256": "3e4a65e0a179af14b5c1366337b571124e8b8b7e883a78f4bd25ea7af6939f4f",
+        "pdf_sha256": "f35af34807be9a6fdf178342f58d23c289a6daefed6463e42d40c9fdd0cdd26c"
+      },
+      {
+        "page": 33,
+        "score": "99.90",
+        "raw_sha256": "0b6e4f5b95e29dd994948649afb6dc11df1944c8c7f9862b1f44769bb1a53978",
+        "pdf_sha256": "156de6c2821936c66de01fd4c1c2e8f5a83657571b5fae11d7341d67c791d8ba"
+      },
+      {
+        "page": 37,
+        "score": "100.00",
+        "raw_sha256": "070fa2627dacd1faf5a16a452be4368a6e997a1cafaa94b7799529cf166c6753",
+        "pdf_sha256": "f6250bb11f6091e840f8b3e93fda500c5c8727021975b223e08e61cd3cb9e1dc"
+      },
+      {
+        "page": 38,
+        "score": "100.00",
+        "raw_sha256": "a1dc7f7262c740a92958bacfa7f01897be1125480626381cebb3f1381cc3b3c5",
+        "pdf_sha256": "40727a130bf7751692d6305fc9d1c53d8f2d801dd49d073e6a1c8d66e9ebce89"
+      }
+    ]
+  },
+  {
+    "key": "82846",
+    "backend": "native",
+    "pages": 20,
+    "minimum": "98.79",
+    "exact100": 10,
+    "below98": [],
+    "source_sha": "d9eef0ba22be804f66ee91a46a2bd2f99faa906c",
+    "tsv_sha256": "6d77dacdcb9d792a0d421100807460110098af71af40069880347a9831edfc9e",
+    "prior_same_mac_pages": 20,
+    "prior_same_mac_png_equal": 20,
+    "below_prior_same_mac": [],
+    "below_submitted_10516": [],
+    "representative": [
+      {
+        "page": 4,
+        "score": "98.79",
+        "raw_sha256": "f5fea37fb9af503de97bf33bf8fe2d4b4ff48740f0dedfe1f6f3877aaa75d24e",
+        "pdf_sha256": "95050e01d41c332557282a17ea821dc12615606c0b59b15718b3f729749a22d2"
+      },
+      {
+        "page": 7,
+        "score": "100.00",
+        "raw_sha256": "d29c423518cabce6390475038fb76273a8b9b399680a85aa04819224088a5944",
+        "pdf_sha256": "8483dae9a4474061d003dd60542a9eed1149726010de473ef801ffb6436ba77f"
+      },
+      {
+        "page": 8,
+        "score": "100.00",
+        "raw_sha256": "e42372abe09997e5e361bb02531fb99f8ad5444774ed2236836f9fe49b59725b",
+        "pdf_sha256": "905f3bb0231089d63ec019a0de67ac23d3317b6f3337ddf19d186b58b7db5850"
+      },
+      {
+        "page": 10,
+        "score": "99.84",
+        "raw_sha256": "2ef61d22a15c7bdf42655199c988b6ed6c5d51cf4e6922c5c2c17297c2ef486f",
+        "pdf_sha256": "35fc0d5d9ad8997ea9016dde4a79a10911340e029d32b2451a0325fd50d8c490"
+      },
+      {
+        "page": 11,
+        "score": "99.94",
+        "raw_sha256": "448b11551bc83013e0664bab9cb0d88416655ab96ef25cb0274a4e20e01880c0",
+        "pdf_sha256": "3b5c98105d0738ffc0623b39bf0db836b4c06855bd91ac947bf122f0c4f440e1"
+      }
+    ]
+  },
+  {
+    "key": "ole",
+    "backend": "native",
+    "pages": 1,
+    "minimum": "100.00",
+    "exact100": 1,
+    "below98": [],
+    "source_sha": "d9eef0ba22be804f66ee91a46a2bd2f99faa906c",
+    "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "prior_same_mac_pages": 1,
+    "prior_same_mac_png_equal": 1,
+    "below_prior_same_mac": [],
+    "below_submitted_10516": [],
+    "representative": [
+      {
+        "page": 1,
+        "score": "100.00",
+        "raw_sha256": "31ca82f1e25034d15f82d942cbd77e4b02be55c5b13c71e01eb73a67007edd4f",
+        "pdf_sha256": "169556592afa02a1b72d0f405031c94491d05635f2db13402772751dc2ca1c47"
+      }
+    ]
+  },
+  {
+    "key": "teacher-eval-survey-p12-13",
+    "backend": "native",
+    "pages": 4,
+    "minimum": "98.23",
+    "exact100": 0,
+    "below98": [],
+    "source_sha": "d9eef0ba22be804f66ee91a46a2bd2f99faa906c",
+    "tsv_sha256": "50f5ebf7fd575ad009dfcc818483cf65164aa6555d2516a1d9a5e8fae7bdbb11",
+    "prior_same_mac_pages": 0,
+    "prior_same_mac_png_equal": 0,
+    "below_prior_same_mac": [],
+    "below_submitted_10516": [
+      [
+        3,
+        "99.22",
+        "98.82"
+      ],
+      [
+        4,
+        "99.10",
+        "98.57"
+      ]
+    ],
+    "representative": [
+      {
+        "page": 1,
+        "score": "98.23",
+        "raw_sha256": "eb327ff4d352c7bfd312ffce3c7d61eb1ef7dc62d84df2394568fb86ac298530",
+        "pdf_sha256": "ef9dc33ca427d1e400725b931752ec0c5acd83efdd2418037801cd03b254eee1"
+      },
+      {
+        "page": 2,
+        "score": "99.78",
+        "raw_sha256": "bb994f21c7987e1bf8e9a0d3e35c58bf3eb7f9588148e422960c0d5f9f685639",
+        "pdf_sha256": "a8f304fbaeaa9875a24ad255826957dfc7a3a9e573b9f70fc261672773ca1a1b"
+      },
+      {
+        "page": 3,
+        "score": "98.82",
+        "raw_sha256": "e600ce80f74e5191ea2037ed6d2758c7e86bc28a739866958a80114b2521cd27",
+        "pdf_sha256": "8454a0bd9c0d13733bb246d461b787af1b233bbdf97e569ea252ca06cc0a01f8"
+      },
+      {
+        "page": 4,
+        "score": "98.57",
+        "raw_sha256": "95d2d1fb69810802fe8ae424143b184e153e43b2d30d8c3463a52f20005a539a",
+        "pdf_sha256": "efe56840ccb1034f4683619fea995588148e22d4b2c4a18d77f0feb4d6cc3699"
+      }
+    ]
+  },
+  {
+    "key": "teacher-eval-survey-p12-13",
+    "backend": "wasm",
+    "pages": 4,
+    "minimum": "98.23",
+    "exact100": 0,
+    "below98": [],
+    "source_sha": "d9eef0ba22be804f66ee91a46a2bd2f99faa906c",
+    "tsv_sha256": "9148217b31537734ce6bd1e0d02e278bdab8087c487118f10f9356435f2d45c3",
+    "prior_same_mac_pages": 0,
+    "prior_same_mac_png_equal": 0,
+    "below_prior_same_mac": [],
+    "below_submitted_10516": [
+      [
+        1,
+        "98.26",
+        "98.23"
+      ],
+      [
+        2,
+        "99.79",
+        "99.78"
+      ],
+      [
+        3,
+        "99.23",
+        "98.81"
+      ],
+      [
+        4,
+        "99.10",
+        "98.56"
+      ]
+    ],
+    "representative": [
+      {
+        "page": 1,
+        "score": "98.23",
+        "raw_sha256": "24c2f2f24c16463818cda7a44de2a33298f42f00327849fa02dfa23bc53f78ab",
+        "pdf_sha256": "ef9dc33ca427d1e400725b931752ec0c5acd83efdd2418037801cd03b254eee1"
+      },
+      {
+        "page": 2,
+        "score": "99.78",
+        "raw_sha256": "92061c679b6af192c59d3be9216ff9f269abf68e20e8721fa22118cef165b331",
+        "pdf_sha256": "a8f304fbaeaa9875a24ad255826957dfc7a3a9e573b9f70fc261672773ca1a1b"
+      },
+      {
+        "page": 3,
+        "score": "98.81",
+        "raw_sha256": "695462adfa052220b2d8783cb1a7285acc26701b4edbfb582fe831cc46152213",
+        "pdf_sha256": "8454a0bd9c0d13733bb246d461b787af1b233bbdf97e569ea252ca06cc0a01f8"
+      },
+      {
+        "page": 4,
+        "score": "98.56",
+        "raw_sha256": "f709be39e58cc271507bd78d1a24f9ffe55a672d2e5861524f8373a7c267750e",
+        "pdf_sha256": "efe56840ccb1034f4683619fea995588148e22d4b2c4a18d77f0feb4d6cc3699"
+      }
+    ]
+  },
+  {
+    "key": "teacher-eval-survey-table-p19",
+    "backend": "native",
+    "pages": 3,
+    "minimum": "98.57",
+    "exact100": 0,
+    "below98": [],
+    "source_sha": "d9eef0ba22be804f66ee91a46a2bd2f99faa906c",
+    "tsv_sha256": "b43797af30aff43dd5d42de51f6cab7f713c0b8c8222353b5a356ceff14ec84d",
+    "prior_same_mac_pages": 0,
+    "prior_same_mac_png_equal": 0,
+    "below_prior_same_mac": [],
+    "below_submitted_10516": [
+      [
+        2,
+        "99.19",
+        "98.83"
+      ],
+      [
+        3,
+        "99.10",
+        "98.57"
+      ]
+    ],
+    "representative": [
+      {
+        "page": 1,
+        "score": "99.95",
+        "raw_sha256": "906fc5ba7a6a833976afdb517d2b6b4b1b09178e91b64bebcd73f9fbd6db208d",
+        "pdf_sha256": "a632f26b1d0fab8cf6e16ae667b6d091ca247f1a0b9b8b89011f11978e517b3b"
+      },
+      {
+        "page": 2,
+        "score": "98.83",
+        "raw_sha256": "e600ce80f74e5191ea2037ed6d2758c7e86bc28a739866958a80114b2521cd27",
+        "pdf_sha256": "013c8f7c2dd4b99f455a48c5c9014a5cb1ec01246e9d03f9a579b446a8133859"
+      },
+      {
+        "page": 3,
+        "score": "98.57",
+        "raw_sha256": "95d2d1fb69810802fe8ae424143b184e153e43b2d30d8c3463a52f20005a539a",
+        "pdf_sha256": "666f2d4f6c904daa60cd03475d9c58a1002b4b0fdf9fcb64820ad75f4004f6eb"
+      }
+    ]
+  },
+  {
+    "key": "teacher-eval-survey-table-p19",
+    "backend": "wasm",
+    "pages": 3,
+    "minimum": "98.58",
+    "exact100": 0,
+    "below98": [],
+    "source_sha": "d9eef0ba22be804f66ee91a46a2bd2f99faa906c",
+    "tsv_sha256": "6b6c986c99f0b5163e21cf4988202ce1e72bdbf999a3478abe4867b54486aa92",
+    "prior_same_mac_pages": 0,
+    "prior_same_mac_png_equal": 0,
+    "below_prior_same_mac": [],
+    "below_submitted_10516": [
+      [
+        2,
+        "99.21",
+        "98.83"
+      ],
+      [
+        3,
+        "99.10",
+        "98.58"
+      ]
+    ],
+    "representative": [
+      {
+        "page": 1,
+        "score": "98.60",
+        "raw_sha256": "eafee403efd8630f63ffe9ecfbad11e46a98254e92cc3241f3e8c44e90307343",
+        "pdf_sha256": "a632f26b1d0fab8cf6e16ae667b6d091ca247f1a0b9b8b89011f11978e517b3b"
+      },
+      {
+        "page": 2,
+        "score": "98.83",
+        "raw_sha256": "695462adfa052220b2d8783cb1a7285acc26701b4edbfb582fe831cc46152213",
+        "pdf_sha256": "013c8f7c2dd4b99f455a48c5c9014a5cb1ec01246e9d03f9a579b446a8133859"
+      },
+      {
+        "page": 3,
+        "score": "98.58",
+        "raw_sha256": "f709be39e58cc271507bd78d1a24f9ffe55a672d2e5861524f8373a7c267750e",
+        "pdf_sha256": "666f2d4f6c904daa60cd03475d9c58a1002b4b0fdf9fcb64820ad75f4004f6eb"
+      }
+    ]
+  },
+  {
+    "key": "teacher-eval-survey-toc-p2",
+    "backend": "native",
+    "pages": 3,
+    "minimum": "93.68",
+    "exact100": 0,
+    "below98": [
+      [
+        1,
+        "93.68"
+      ]
+    ],
+    "source_sha": "d9eef0ba22be804f66ee91a46a2bd2f99faa906c",
+    "tsv_sha256": "9cdce2745b4c38ab8b60a14f5a3289151235380eb755054ae87756cd6e6a8c13",
+    "prior_same_mac_pages": 0,
+    "prior_same_mac_png_equal": 0,
+    "below_prior_same_mac": [],
+    "below_submitted_10516": [
+      [
+        1,
+        "95.68",
+        "93.68"
+      ],
+      [
+        2,
+        "99.23",
+        "98.88"
+      ],
+      [
+        3,
+        "99.15",
+        "98.64"
+      ]
+    ],
+    "representative": [
+      {
+        "page": 1,
+        "score": "93.68",
+        "raw_sha256": "766577af6508dc3b5e44e3c928aa96bd5fb91bd6ade59b4aef01f9d9dd17e84c",
+        "pdf_sha256": "cd1328ee5794155f6c487211b6befbdb2a87644ae68126786be97ee7ec53dd24"
+      },
+      {
+        "page": 2,
+        "score": "98.88",
+        "raw_sha256": "cec6552afc4d324f518422a8a7ee9ecc7ee7e1c2240e8ded4c04fdb3e4e94183",
+        "pdf_sha256": "bf988d0190673ef3b9675a5b58cf507caecbbbc67d882169d7ab2ca5ffbf5ca5"
+      },
+      {
+        "page": 3,
+        "score": "98.64",
+        "raw_sha256": "030c97b3383ada07dc1e834233e68ea7274537c25c5f9a819dc29c8c840dec95",
+        "pdf_sha256": "abe792d7248135351036b2fa63c03885231c220f955aa013e1ef60f9955d8f06"
+      }
+    ]
+  },
+  {
+    "key": "teacher-eval-survey-toc-p2",
+    "backend": "wasm",
+    "pages": 3,
+    "minimum": "93.68",
+    "exact100": 0,
+    "below98": [
+      [
+        1,
+        "93.68"
+      ]
+    ],
+    "source_sha": "d9eef0ba22be804f66ee91a46a2bd2f99faa906c",
+    "tsv_sha256": "975fdeccbeb333d7985f6fcf208064674723182e3ae11bd0ea255419899b1bde",
+    "prior_same_mac_pages": 0,
+    "prior_same_mac_png_equal": 0,
+    "below_prior_same_mac": [],
+    "below_submitted_10516": [
+      [
+        1,
+        "95.71",
+        "93.68"
+      ],
+      [
+        2,
+        "99.25",
+        "98.89"
+      ],
+      [
+        3,
+        "99.15",
+        "98.65"
+      ]
+    ],
+    "representative": [
+      {
+        "page": 1,
+        "score": "93.68",
+        "raw_sha256": "6659d9962e30d52929c836a6b9878d17a3b8bb9e250ebd0f5314c7c5cab15c60",
+        "pdf_sha256": "cd1328ee5794155f6c487211b6befbdb2a87644ae68126786be97ee7ec53dd24"
+      },
+      {
+        "page": 2,
+        "score": "98.89",
+        "raw_sha256": "b774d9435a1c36e2c660c2d2749ae7a77a970a2809ee86b4812a473fd0a6b6a8",
+        "pdf_sha256": "bf988d0190673ef3b9675a5b58cf507caecbbbc67d882169d7ab2ca5ffbf5ca5"
+      },
+      {
+        "page": 3,
+        "score": "98.65",
+        "raw_sha256": "d5e1eb6efc7052f4566165ea3f3e793f6cde5c338400e995dc6f8fca2c3a4574",
+        "pdf_sha256": "abe792d7248135351036b2fa63c03885231c220f955aa013e1ef60f9955d8f06"
+      }
+    ]
+  },
+  {
+    "key": "teacher-eval-survey-full40",
+    "backend": "native",
+    "pages": 40,
+    "minimum": "93.70",
+    "exact100": 14,
+    "below98": [
+      [
+        2,
+        "93.70"
+      ],
+      [
+        38,
+        "96.59"
+      ]
+    ],
+    "source_sha": "d9eef0ba22be804f66ee91a46a2bd2f99faa906c",
+    "tsv_sha256": "b4d343c69e2fc1d2b57ae491add4a4a54cb2d94d8e621ad3c57bc503b2e1f4a1",
+    "prior_same_mac_pages": 0,
+    "prior_same_mac_png_equal": 0,
+    "below_prior_same_mac": [],
+    "below_submitted_10516": [
+      [
+        2,
+        "95.69",
+        "93.70"
+      ],
+      [
+        37,
+        "99.51",
+        "98.98"
+      ],
+      [
+        39,
+        "99.41",
+        "98.77"
+      ]
+    ],
+    "representative": [
+      {
+        "page": 2,
+        "score": "93.70",
+        "raw_sha256": "00b696e3dd31c296116c709e59e1b7012ccb308dc3bc6aec462c123f09dcbef8",
+        "pdf_sha256": "38fbbc664dadd4aaa01125c30bd50c81c959b9d64f399d10d7edad583d00889b"
+      },
+      {
+        "page": 11,
+        "score": "98.43",
+        "raw_sha256": "060d2b6010104561157163fa49c7d7bfaf7b7c0f2d05af669df0b0565c2547bd",
+        "pdf_sha256": "8afb6c0932c79375ee617154c8f746b506f0a7e57862f10fa4aec3c4c7500296"
+      },
+      {
+        "page": 12,
+        "score": "98.34",
+        "raw_sha256": "315fa07d4b17b4ed4f80bceb0c454fc3462b08b5dda532b7464650af5348245e",
+        "pdf_sha256": "d7e397b17d7919b9253200b9ebde4441ba0c98af3b5ecbfc4d9307ec9ac3ae42"
+      },
+      {
+        "page": 19,
+        "score": "99.97",
+        "raw_sha256": "9e5423f2e48fab3beadc3a5438539681f525843e6fe64af86833d144c5552d9e",
+        "pdf_sha256": "71eb48e2cef77d7c64bde6a96fd5682dd662b70b577ce79c5afadf402cd2b201"
+      },
+      {
+        "page": 37,
+        "score": "98.98",
+        "raw_sha256": "1d179fabe5350d7f52d78a2a720b403f19dc11f691c26c8a746cf9db52952669",
+        "pdf_sha256": "1a89bf53485cf92ae1aca565095d9185fd4d55155e62a987604fbf8197561ff1"
+      },
+      {
+        "page": 38,
+        "score": "96.59",
+        "raw_sha256": "6856a880daafa901558711f38d52b5b56c68b5b431a680fcd3f62d8396be625e",
+        "pdf_sha256": "bcd99f918a80202a73e480b585fb06848719cfdf140eeff200bc9c0552fe0103"
+      },
+      {
+        "page": 39,
+        "score": "98.77",
+        "raw_sha256": "fd3e5d33e0a940739ec6d7693771cfe674730ec07c31a14b6dcf501fdf7c5855",
+        "pdf_sha256": "629cab156d8c23f2b758da9007da5eca0533d98f5c936bd5200929b2d9d4dbc3"
+      },
+      {
+        "page": 40,
+        "score": "100.00",
+        "raw_sha256": "4f48407452105abf2618dbe8df1697248241d59c7a26835e77520159418d3af5",
+        "pdf_sha256": "0cd1954eb4538e393c88d091195515a295850ced8d411610f62607d1439bded9"
+      }
+    ]
+  },
+  {
+    "key": "teacher-eval-survey-full40",
+    "backend": "wasm",
+    "pages": 40,
+    "minimum": "93.72",
+    "exact100": 12,
+    "below98": [
+      [
+        2,
+        "93.72"
+      ],
+      [
+        38,
+        "96.59"
+      ]
+    ],
+    "source_sha": "d9eef0ba22be804f66ee91a46a2bd2f99faa906c",
+    "tsv_sha256": "020ae98809865d08c0d9bd28b0aa5e1958a983d51f3262304066aa0354ff05c9",
+    "prior_same_mac_pages": 0,
+    "prior_same_mac_png_equal": 0,
+    "below_prior_same_mac": [],
+    "below_submitted_10516": [
+      [
+        2,
+        "95.72",
+        "93.72"
+      ],
+      [
+        37,
+        "99.52",
+        "98.99"
+      ],
+      [
+        39,
+        "99.41",
+        "98.78"
+      ]
+    ],
+    "representative": [
+      {
+        "page": 2,
+        "score": "93.72",
+        "raw_sha256": "fe9f3a4b518441c6c62e75567472837dd3665d6d4331b38ecd80c373f98c71d0",
+        "pdf_sha256": "38fbbc664dadd4aaa01125c30bd50c81c959b9d64f399d10d7edad583d00889b"
+      },
+      {
+        "page": 11,
+        "score": "98.42",
+        "raw_sha256": "10d44ed7074a94fa86eeacdf954e0bef3a1007c04f161f26899beb3d18e0c4b2",
+        "pdf_sha256": "8afb6c0932c79375ee617154c8f746b506f0a7e57862f10fa4aec3c4c7500296"
+      },
+      {
+        "page": 12,
+        "score": "98.36",
+        "raw_sha256": "759295dbda9e6d3c2c3169ff1c631e287b8573aef2532c9bffc4ef75e0a33a69",
+        "pdf_sha256": "d7e397b17d7919b9253200b9ebde4441ba0c98af3b5ecbfc4d9307ec9ac3ae42"
+      },
+      {
+        "page": 19,
+        "score": "99.11",
+        "raw_sha256": "112d1267965936df98a8b98a5bef50c6578c5659001611d4e8bb9176cdb18686",
+        "pdf_sha256": "71eb48e2cef77d7c64bde6a96fd5682dd662b70b577ce79c5afadf402cd2b201"
+      },
+      {
+        "page": 37,
+        "score": "98.99",
+        "raw_sha256": "ef5f5004d858e85bd3a16f951035692ac8cc441ef2effc6922b8c32d0a0bc4dc",
+        "pdf_sha256": "1a89bf53485cf92ae1aca565095d9185fd4d55155e62a987604fbf8197561ff1"
+      },
+      {
+        "page": 38,
+        "score": "96.59",
+        "raw_sha256": "d4b7da2c7fee9a4882cc7a530055b479ff91335b0b7a9d482caf6c48bbd3786e",
+        "pdf_sha256": "bcd99f918a80202a73e480b585fb06848719cfdf140eeff200bc9c0552fe0103"
+      },
+      {
+        "page": 39,
+        "score": "98.78",
+        "raw_sha256": "fffa25df0cb37a01cada8100206214b43c83cdfa2ff50fe321cc083df55792ae",
+        "pdf_sha256": "629cab156d8c23f2b758da9007da5eca0533d98f5c936bd5200929b2d9d4dbc3"
+      },
+      {
+        "page": 40,
+        "score": "100.00",
+        "raw_sha256": "0fdba050cae61fe511dd1926a1ce467d33ec402942e71289e1327b96949b4482",
+        "pdf_sha256": "0cd1954eb4538e393c88d091195515a295850ced8d411610f62607d1439bded9"
+      }
+    ]
+  }
+]
