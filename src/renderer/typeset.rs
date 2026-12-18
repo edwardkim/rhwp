@@ -4790,6 +4790,7 @@ impl TypesetEngine {
                         == i64::from(after.vertical_pos)
             });
         // 다중 TAC 표: LINE_SEG 기반 개별 높이 계산
+        let mut reclaimed_anchor_row = false;
         let table_height = if tac_count > 1 {
             // [#2322] 마지막 TAC 판정은 개수 기반(prior_tac) — tac_seg_idx 는
             // 선행 텍스트 줄 오프셋을 포함하므로 count 비교에 쓰지 않는다.
@@ -4914,6 +4915,16 @@ impl TypesetEngine {
             // 저장 vpos 되감김 경계의 재적합 자격으로 적립한다.
             let reclaimed = (0..tac_seg_idx).map(|li| fmt.line_advance(li)).sum::<f64>();
             st.record_reclaimed_host_spacing(reclaimed);
+            // 단 첫 원본 줄에서 빈 앵커를 회수하면 독립 표 줄의 원점은
+            // 저장 vpos가 아니라 단 시작점이다. 앞 개체가 소유한 줄이나
+            // 중간 문단의 제어 줄에는 이 단 원점을 적용하지 않는다.
+            reclaimed_anchor_row = st.current_items.is_empty()
+                && st.current_height == 0.0
+                && para.text.is_empty()
+                && para.line_segs.first().is_some_and(|line| line.vertical_pos == 0)
+                && crate::renderer::composer::stored_tac_lines(para).is_some_and(|lines| {
+                    matches!(lines.as_slice(), [line] if line.control == ctrl_idx && line.top > 0)
+                });
             if std::env::var("RHWP_DIAG_COMPAT24").is_ok() {
                 eprintln!(
                     "DIAG_COMPAT24 pi={para_idx} ci={ctrl_idx} anchor_reclaim={reclaimed:.1} \
@@ -5347,6 +5358,8 @@ impl TypesetEngine {
         } else {
             fmt.spacing_before
         };
+        let owns_flow_origin =
+            reclaimed_anchor_row || marker_prefix.is_some_and(|prefix| prefix.numbering_line);
         if let Some(mut placement) = side_wrap_placement {
             st.advance_flow_by(placement.clearance);
             let placement_column = st.inline_flow_column();
@@ -5395,7 +5408,7 @@ impl TypesetEngine {
             let owns_vertical_frame = st.profile.session_edited()
                 || stored_vertical_pen.is_some()
                 || owns_numbered_row
-                || marker_prefix.is_some_and(|prefix| prefix.numbering_line);
+                || owns_flow_origin;
             st.record_inline_placement(
                 (para_idx, ctrl_idx),
                 super::float_placement::InlineBoxPlacement {
@@ -5409,12 +5422,8 @@ impl TypesetEngine {
                 },
             );
         }
-        if side_wrap_placement.is_none()
-            && owned_row.is_none()
-            && marker_prefix.is_some_and(|prefix| prefix.numbering_line)
-        {
-            // 첫 표의 가로 pen을 저장 줄이 소유하지 않아도, 번호 줄 뒤의
-            // 세로 pen과 점유 끝은 같은 배치 결과를 소비한다.
+        if side_wrap_placement.is_none() && owned_row.is_none() && owns_flow_origin {
+            // 가로 pen이 없어도 흐름이 확정한 세로 원점과 점유 끝을 전달한다.
             st.record_inline_placement(
                 (para_idx, ctrl_idx),
                 super::float_placement::InlineBoxPlacement {
