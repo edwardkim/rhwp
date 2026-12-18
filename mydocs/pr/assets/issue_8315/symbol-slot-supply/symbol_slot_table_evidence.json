@@ -1,0 +1,261 @@
+[
+ {
+  "font_path": "batang.ttc",
+  "face_index": 2,
+  "font_sha256": "51d9a8d4205239c865e24b6eb7e6e6dbacfd59c3e2c46f623db0af45e169c9d8",
+  "families": [
+   "Gungsuh",
+   "궁서"
+  ],
+  "em": 1024,
+  "metric_name": "Gungsuh",
+  "metric_em": 1024,
+  "present_count": 345
+ },
+ {
+  "font_path": "batang.ttc",
+  "face_index": 0,
+  "font_sha256": "51d9a8d4205239c865e24b6eb7e6e6dbacfd59c3e2c46f623db0af45e169c9d8",
+  "families": [
+   "Batang",
+   "바탕"
+  ],
+  "em": 1024,
+  "metric_name": "Batang",
+  "metric_em": 1024,
+  "present_count": 345
+ },
+ {
+  "font_path": "gulim.ttc",
+  "face_index": 2,
+  "font_sha256": "05a38ff214ee932c6147a4e697b494040fd68ce654795f10f723c01d7bb8ee12",
+  "families": [
+   "Dotum",
+   "돋움"
+  ],
+  "em": 1024,
+  "metric_name": "Dotum",
+  "metric_em": 1024,
+  "present_count": 345
+ },
+ {
+  "font_path": "gulim.ttc",
+  "face_index": 0,
+  "font_sha256": "05a38ff214ee932c6147a4e697b494040fd68ce654795f10f723c01d7bb8ee12",
+  "families": [
+   "Gulim",
+   "굴림"
+  ],
+  "em": 1024,
+  "metric_name": "Gulim",
+  "metric_em": 1024,
+  "present_count": 345
+ },
+ {
+  "font_path": "gulim.ttc",
+  "face_index": 1,
+  "font_sha256": "05a38ff214ee932c6147a4e697b494040fd68ce654795f10f723c01d7bb8ee12",
+  "families": [
+   "GulimChe",
+   "굴림체"
+  ],
+  "em": 1024,
+  "metric_name": "GulimChe",
+  "metric_em": 1024,
+  "present_count": 345
+ },
+ {
+  "font_path": "malgun.ttf",
+  "face_index": 0,
+  "font_sha256": "7a183cf1c6c56b9609fcc16eda8b5229fbc11758a21e669ec00343239b02192f",
+  "families": [
+   "Malgun Gothic",
+   "맑은 고딕"
+  ],
+  "em": 2048,
+  "metric_name": "Malgun Gothic",
+  "metric_em": 2048,
+  "present_count": 327
+ },
+ {
+  "font_path": "HANBatang.ttf",
+  "face_index": 0,
+  "font_sha256": "0dbeb7b129fcec63f8d6b7f1d3b5bb991c1d599e725286518ccc598de643f014",
+  "families": [
+   "HCR Batang",
+   "함초롬바탕"
+  ],
+  "em": 1000,
+  "metric_name": "HCR Batang",
+  "metric_em": 1000,
+  "present_count": 987
+ },
+ {
+  "font_path": "HANDotum.ttf",
+  "face_index": 0,
+  "font_sha256": "38126c8212411cfc4616d2d9463da75e46ae483f1d7d7f5bb2cd681de665c9ea",
+  "families": [
+   "HCR Dotum",
+   "함초롬돋움"
+  ],
+  "em": 1000,
+  "metric_name": "HCR Dotum",
+  "metric_em": 1000,
+  "present_count": 987
+ },
+ {
+  "font_path": "HBATANG.TTF",
+  "face_index": 0,
+  "font_sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+  "families": [
+   "Haansoft Batang",
+   "한컴바탕"
+  ],
+  "em": 1024,
+  "metric_name": "Haansoft Batang",
+  "metric_em": 1024,
+  "present_count": 987
+ },
+ {
+  "font_path": "HDOTUM.TTF",
+  "face_index": 0,
+  "font_sha256": "63738010103c4b6b33c3b67ae07668f0ec215948804b5a130354c6076cc8e3d0",
+  "families": [
+   "Haansoft Dotum",
+   "한컴돋움"
+  ],
+  "em": 1024,
+  "metric_name": "Haansoft Dotum",
+  "metric_em": 1024,
+  "present_count": 987
+ },
+ {
+  "font_path": "H2MJRE.TTF",
+  "face_index": 0,
+  "font_sha256": "2fda1cc69297fe605ee8804984d26666c2543b0ec22b8f50031123a18d81924e",
+  "families": [
+   "HYMyeongJo-Extra",
+   "HY견명조"
+  ],
+  "em": 1024,
+  "metric_name": "HYMyeongJo-Extra",
+  "metric_em": 1024,
+  "present_count": 277
+ },
+ {
+  "font_path": "H2GTRM.TTF",
+  "face_index": 0,
+  "font_sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5",
+  "families": [
+   "HYGothic-Medium",
+   "HY중고딕"
+  ],
+  "em": 1024,
+  "metric_name": "HYGothic-Medium",
+  "metric_em": 1024,
+  "present_count": 277
+ },
+ {
+  "font_path": "H2MJSM.TTF",
+  "face_index": 0,
+  "font_sha256": "f78f538885b29f956cf84286e430898462d11430604625857ad587c0ea73925b",
+  "families": [
+   "HYSinMyeongJo-Medium",
+   "HY신명조"
+  ],
+  "em": 1024,
+  "metric_name": "HYSinMyeongJo-Medium",
+  "metric_em": 1024,
+  "present_count": 277
+ },
+ {
+  "font_path": "HMKMM.TTF",
+  "face_index": 0,
+  "font_sha256": "d033df71fa41de48905407f7d39aca74ebd9ae87298c5420513acaa187fbefc6",
+  "families": [
+   "휴먼명조"
+  ],
+  "em": 512,
+  "metric_name": "HumanMyeongJo",
+  "metric_em": 1024,
+  "present_count": 278
+ },
+ {
+  "font_path": "H2GTRE.TTF",
+  "face_index": 0,
+  "font_sha256": "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171",
+  "families": [
+   "HYGothic-Extra",
+   "HY견고딕"
+  ],
+  "em": 1024,
+  "metric_name": "HYGothic-Extra",
+  "metric_em": 1024,
+  "present_count": 277
+ },
+ {
+  "font_path": "H2HDRM.TTF",
+  "face_index": 0,
+  "font_sha256": "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831",
+  "families": [
+   "HYHeadLine-Medium",
+   "HY헤드라인M"
+  ],
+  "em": 1024,
+  "metric_name": "HYHeadLine-Medium",
+  "metric_em": 1024,
+  "present_count": 277
+ },
+ {
+  "font_path": "H2GSRB.TTF",
+  "face_index": 0,
+  "font_sha256": "b5679c0b4eee4f53ddc591defc5f3d657bcf052c7afff27ac41d07be67480163",
+  "families": [
+   "HYGungSo-Bold",
+   "HY궁서B"
+  ],
+  "em": 1024,
+  "metric_name": "HYGungSo-Bold",
+  "metric_em": 1024,
+  "present_count": 277
+ },
+ {
+  "font_path": "batang.ttc",
+  "face_index": 1,
+  "font_sha256": "51d9a8d4205239c865e24b6eb7e6e6dbacfd59c3e2c46f623db0af45e169c9d8",
+  "families": [
+   "BatangChe",
+   "바탕체"
+  ],
+  "em": 1024,
+  "metric_name": "BatangChe",
+  "metric_em": 1024,
+  "present_count": 345
+ },
+ {
+  "font_path": "gulim.ttc",
+  "face_index": 3,
+  "font_sha256": "05a38ff214ee932c6147a4e697b494040fd68ce654795f10f723c01d7bb8ee12",
+  "families": [
+   "DotumChe",
+   "돋움체"
+  ],
+  "em": 1024,
+  "metric_name": "DotumChe",
+  "metric_em": 1024,
+  "present_count": 345
+ },
+ {
+  "font_path": "NGULIM.TTF",
+  "face_index": 0,
+  "font_sha256": "871b6190046c01ccabf52c80e393af623176c1a30a86a8a297f6f1acfbdd9b43",
+  "families": [
+   "New Gulim",
+   "새굴림"
+  ],
+  "em": 1024,
+  "metric_name": "New Gulim",
+  "metric_em": 1024,
+  "present_count": 345
+ }
+]
