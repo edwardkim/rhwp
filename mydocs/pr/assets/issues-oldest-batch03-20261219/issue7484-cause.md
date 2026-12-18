@@ -25,3 +25,5 @@ HWPX를 열 때 기존 합성 LineSeg 분할이 같으면 밴드 출처만 표�
 최초 전체 nextest에서 `floating_anchor_char_line_height::reflowed_first_line_keeps_larger_floating_anchor_char_height`가 실패했다. 실제 `samples/task1725/text_footnote_tail_overpagination.hwp`의 구역 0 문단 4701의 자리차지 그림은 원본 개체 기준 문자 12pt(1200 HU), 본문 10pt(1000 HU)다. 별도 scalar reflow에서 유지되던 개체 기준 문자 높이가 배제 프레임을 통한 새 조판에서 1000 HU로 줄었다. 기존 독립 저장 높이 기대값은 유지한다. 배제 프레임도 기존 공통 기준 문자 크기 조회를 사용하여 해당 물리 줄의 최대 글자 크기에 반영한다.
 
 `picture_exclusion_maps_only_recovered_side_wrap_flows` 단위 테스트는 종전 LeftOnly·RightOnly 미지원 정책을 검사했다. 한컴 독립 Print의 두 흐름 및 실제 편집 100.00%와 일치하게 각각 LeftSide·RightSide를 정확히 요구하도록 기존 테스트를 보완한다. 나머지 정상 흐름 및 지원하지 않는 개체 검사는 유지한다.
+
+실제 Native CLI로 원본 문단 4701 끝에 한 글자를 삽입하고 HWP를 저장한 뒤 다시 열었다. [첫 줄 기록](issue7484/anchor-height-verification.json)에서 초기 후보의 `lh=1000, th=1000, ls=600`이 보정판의 `lh=1200, th=1200, ls=720`으로 원본 저장 크기와 정확히 일치했다.

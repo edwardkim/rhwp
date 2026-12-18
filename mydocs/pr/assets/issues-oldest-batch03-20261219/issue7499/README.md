@@ -16,3 +16,5 @@
 - C1b [raw](tracked-text/raw-001.png) · [PDF](tracked-text/pdf-001.png) · [review](tracked-text/review-001.png) · [overlay](tracked-text/overlay-001.png).
 
 C1은 제공된 합성 원본의 default Print에 한정한 판정이며 변경추적 편집 기능 전체를 검증한 것으로 표현하지 않는다.
+
+최종 제품의 fresh WASM C1a/C1b 실제 Canvas Print도 각각 100.00%다. [C1a TSV](wasm/tracked-picture/silhouette.tsv) · [raw](wasm/tracked-picture/raw-001.png) · [review](wasm/tracked-picture/review-001.png) · [overlay](wasm/tracked-picture/overlay-001.png). [C1b TSV](wasm/tracked-text/silhouette.tsv) · [raw](wasm/tracked-text/raw-001.png) · [review](wasm/tracked-text/review-001.png) · [overlay](wasm/tracked-text/overlay-001.png).
