@@ -2616,6 +2616,20 @@ export class WasmBridge {
     );
   }
 
+  /**
+   * [#10403] 표 개체 손잡이(e·s·se) 끌기 — 표 전체를 새 표 크기(HWPUNIT, 선언 크기)로 비례 조절한다.
+   * 0 이하인 방향은 그대로. 열 최소·줄 최소·표 안의 표 규칙은 엔진(한/글 2022 실측).
+   * `pathJson` 은 `resizeTableCellsByPath` 와 같다(깊이 1 이면 본문 표).
+   */
+  scaleTableByPath(
+    sec: number, parentPara: number, pathJson: string, newWidth: number, newHeight: number,
+  ): { ok: boolean; changed?: boolean } {
+    if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
+    return JSON.parse(
+      this.doc.scaleTableByPath(sec, parentPara, pathJson, Math.round(newWidth), Math.round(newHeight)),
+    );
+  }
+
   moveTableOffset(sec: number, parentPara: number, controlIdx: number, deltaH: number, deltaV: number): { ok: boolean; ppi: number; ci: number } {
     if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
     return JSON.parse(this.doc.moveTableOffset(sec, parentPara, controlIdx, deltaH, deltaV));
