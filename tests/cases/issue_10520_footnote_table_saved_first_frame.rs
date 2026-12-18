@@ -1,5 +1,19 @@
-//! 관계형·고정형 회귀. 칸 안 각주가 있는 RowBreak 자리차지 표의 저장 첫 조각 상자 (#10520).
-//! 측정 근거는 아래 MEASUREMENT 절에 기록한다.
+//! 검사 유형: 관계형·고정형(쪽 소속·행 범위·후속 문단은 고정형, 상자 높이=저장 개체 높이는 관계형).
+//! 주석 작성: 2026-12-19 02:40 KST.
+//! 측정: 2026-12-19, source 1f6203ae11(base devel 0aff207883), scripts/visual_sweep.py --silhouette-only
+//! --dpi 96, silhouette_raw_match_percent(4열), 기준 한/글 2020 Print PDF, 글꼴 KoPub·사용자 글꼴 폴더 공급.
+//! - 1312000-201400067 원본(227쪽, pdf/issue10520/1312000-201400067_restriction_overseas_study-2020.pdf):
+//!   119쪽 Native 99.90% / fresh WASM 99.91%, 120쪽 99.98% / 100.00%, 121쪽 99.97% / 100.00%,
+//!   122쪽 99.97% / 100.00%, 55쪽 99.94% / 99.99%(수정 전 Native 119쪽 85.78%, 121쪽 35.40%).
+//!   전227쪽 최저 Native 51.05% / fresh WASM 51.74%(207쪽 차트, 수정 전과 같은 값; 98% 미만 19쪽은
+//!   모두 수정 전과 같다).
+//! - 1480000-201900510 원본(241쪽, pdf/issue8891/1480000-201900510_facility_pollution_study-2020.pdf):
+//!   57쪽 Native 99.52% / fresh WASM 99.52%, 58쪽 99.98% / 99.98%(수정 전 Native 93.72%, 60.36%).
+//!   전241쪽 최저 Native 54.32% / fresh WASM 54.41%(80쪽, 수정 전과 같은 값).
+//!
+//! 근거: mydocs/pr/assets/issue_10520/{native,wasm}/*_silhouette.tsv, mydocs/pr/assets/issue_10520/*.png.
+//!
+//! 칸 안 각주가 있는 RowBreak 자리차지 표의 저장 첫 조각 상자 (#10520).
 //!
 //! 한/글은 각주 영역을 예약한 본문에서 표를 나눈 뒤 첫 조각 높이를 표 개체 높이
 //! (`common.height`)로 저장한다. 칸 안 각주는 이 저장 상자를 무효로 만들지 않는다.
@@ -146,7 +160,10 @@ fn footnote_table_keeps_stored_first_fragment_and_ends_without_blank_fragment() 
     assert_eq!((frags[0].0, frags[1].0), (118, 119), "{frags:?}");
     let rows = table(&core, 1218).row_count as u64;
     assert_eq!(frags[1].2, rows, "둘째 조각이 마지막 행까지: {frags:?}");
-    assert!(frags[1].3.is_empty(), "둘째 조각이 표를 마친다(끝 컷 없음): {frags:?}");
+    assert!(
+        frags[1].3.is_empty(),
+        "둘째 조각이 표를 마친다(끝 컷 없음): {frags:?}"
+    );
     assert_eq!(
         first_item_para(&core, 120),
         ("fullParagraph".to_string(), 1219),
