@@ -167,12 +167,16 @@ impl TypesetState {
                 };
                 paragraphs.get(*para_index).is_some_and(|first| {
                     first.source_line_seg_vertical_pos.is_none()
-                        && first.line_segs.first().is_some_and(|line| {
-                            line.vertical_pos == 0
-                                && line.tag
-                                    & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY
-                                    == 0
-                        })
+                        // 빈 앵커를 회수하면 첫 줄과 표의 실제 소유 줄이 다르다.
+                        // 표의 저장 원점도 단 위에 있어야 뒤 표가 같은 축을 쓸 수 있다.
+                        && crate::renderer::layout::control_line_seg_index(first, *control_index)
+                            .and_then(|owner| first.line_segs.get(owner))
+                            .is_some_and(|line| {
+                                line.vertical_pos == 0
+                                    && line.tag
+                                        & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY
+                                        == 0
+                            })
                         && self
                             .data
                             .inline_placements
