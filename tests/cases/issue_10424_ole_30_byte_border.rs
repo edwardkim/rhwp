@@ -156,3 +156,34 @@ fn hwp_resave_keeps_the_record() {
         (before.color, before.width, before.attr)
     );
 }
+
+// 한컴 2020 Print (ole_border-2020.pdf)에는 노란색 OLE 내용과 별도의 빨간 외곽선이 있다.
+// 파싱한 30바이트 레코드의 선 속성이 기존 26바이트 미리보기와 같은 그리기 경로에 도달한다.
+#[test]
+fn thirty_byte_record_paints_its_outer_border() {
+    use rhwp::renderer::render_tree::{RenderNode, RenderNodeType};
+
+    fn has_preview_and_border(node: &RenderNode) -> bool {
+        node.children.windows(2).any(|pair| {
+            let [preview, border] = pair else {
+                return false;
+            };
+            matches!(preview.node_type, RenderNodeType::RawSvg(_))
+                && matches!(&border.node_type, RenderNodeType::Rectangle(rect)
+                    if rect.style.stroke_color == Some(0x0000_00ff)
+                        && rect.style.stroke_width > 0.0
+                        && rect.style.fill_color.is_none())
+                && preview.bbox.x == border.bbox.x
+                && preview.bbox.y == border.bbox.y
+                && preview.bbox.width == border.bbox.width
+                && preview.bbox.height == border.bbox.height
+        }) || node.children.iter().any(has_preview_and_border)
+    }
+
+    let core = open_fixture();
+    let tree = core.build_page_render_tree(0).expect("OLE 1쪽 렌더 트리");
+    assert!(
+        has_preview_and_border(&tree.root),
+        "미리보기와 같은 외곽의 빨간 테두리"
+    );
+}
