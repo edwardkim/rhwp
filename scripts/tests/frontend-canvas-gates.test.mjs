@@ -61,7 +61,7 @@ test('rejects an absent artifact digest', () => {
 
 const browsers = { CHROME_PATH: 'stable', CANVAS_CHROME_PATH: 'pinned', RHWP_WASM_BUILD_MANIFEST: 'build.json' };
 const canvas = ['canvas-font-alias-issue9077.test.mjs', 'canvas-render-diff.test.mjs', 'renderer-baseline.mjs'];
-const studio = ['undo-depth-issue5769.test.mjs', 'responsive.test.mjs'];
+const studio = ['undo-depth-issue5769.test.mjs', 'responsive.test.mjs', 'save-shortcut-browser-default.test.mjs'];
 
 test('parallel mode shares Vite and WASM but keeps browser selection and Canvas order', async () => {
   const started = [];
