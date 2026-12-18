@@ -497,7 +497,7 @@ export function insertTextWithMutationEffects(
     wasm.insertTextInCellByPath(pos.sectionIndex, pos.parentParaIndex!, cellPathJson(pos), pos.charOffset, text, true);
   } else if (isCell(pos)) {
     if (canUseDeferredCellTextInsert(pos, text)) {
-      const result = wasm.insertTextInCellDeferredPagination(pos.sectionIndex, pos.parentParaIndex!, pos.controlIndex!, pos.cellIndex!, pos.cellParaIndex!, pos.charOffset, text);
+      const result = wasm.insertTextInCellDeferredPagination(pos.sectionIndex, pos.parentParaIndex!, pos.controlIndex!, pos.cellIndex!, pos.cellParaIndex!, pos.charOffset, text, true);
       const focusedCursorGeometry = focusedCellCursorGeometryFromResult(pos, result);
       const focusedPagePatch = focusedPagePatchFromResult(result);
       return {
@@ -508,7 +508,7 @@ export function insertTextWithMutationEffects(
         ...(focusedPagePatch ? { focusedPagePatch } : {}),
       };
     } else {
-      wasm.insertTextInCell(pos.sectionIndex, pos.parentParaIndex!, pos.controlIndex!, pos.cellIndex!, pos.cellParaIndex!, pos.charOffset, text);
+      wasm.insertTextInCell(pos.sectionIndex, pos.parentParaIndex!, pos.controlIndex!, pos.cellIndex!, pos.cellParaIndex!, pos.charOffset, text, true);
     }
   } else if (canUseLocalBodyTextReplace(pos, 0, text)) {
     return replaceBodyTextWithMutationEffects(wasm, pos, 0, text);
@@ -558,6 +558,7 @@ export function replaceCellTextWithMutationEffects(
     pos.charOffset,
     deleteCount,
     text,
+    true,
   );
   const focusedCursorGeometry = focusedCellCursorGeometryFromResult(pos, result);
   const focusedPagePatch = focusedPagePatchFromResult(result);
@@ -608,7 +609,7 @@ function doInsertTextImmediate(wasm: WasmBridge, pos: DocumentPosition, text: st
   if (isNestedCell(pos)) {
     wasm.insertTextInCellByPath(pos.sectionIndex, pos.parentParaIndex!, cellPathJson(pos), pos.charOffset, text, true);
   } else if (isCell(pos)) {
-    wasm.insertTextInCell(pos.sectionIndex, pos.parentParaIndex!, pos.controlIndex!, pos.cellIndex!, pos.cellParaIndex!, pos.charOffset, text);
+    wasm.insertTextInCell(pos.sectionIndex, pos.parentParaIndex!, pos.controlIndex!, pos.cellIndex!, pos.cellParaIndex!, pos.charOffset, text, true);
   } else {
     wasm.insertText(pos.sectionIndex, pos.paragraphIndex, pos.charOffset, text);
   }
@@ -623,7 +624,7 @@ export function deleteTextWithMutationEffects(
     wasm.deleteTextInCellByPath(pos.sectionIndex, pos.parentParaIndex!, cellPathJson(pos), pos.charOffset, count, true);
   } else if (isCell(pos)) {
     if (canUseDeferredCellTextDelete(pos, count)) {
-      const result = wasm.deleteTextInCellDeferredPagination(pos.sectionIndex, pos.parentParaIndex!, pos.controlIndex!, pos.cellIndex!, pos.cellParaIndex!, pos.charOffset, count);
+      const result = wasm.deleteTextInCellDeferredPagination(pos.sectionIndex, pos.parentParaIndex!, pos.controlIndex!, pos.cellIndex!, pos.cellParaIndex!, pos.charOffset, count, true);
       const focusedCursorGeometry = focusedCellCursorGeometryFromResult(pos, result);
       const focusedPagePatch = focusedPagePatchFromResult(result);
       return {
@@ -634,7 +635,7 @@ export function deleteTextWithMutationEffects(
         ...(focusedPagePatch ? { focusedPagePatch } : {}),
       };
     }
-    wasm.deleteTextInCell(pos.sectionIndex, pos.parentParaIndex!, pos.controlIndex!, pos.cellIndex!, pos.cellParaIndex!, pos.charOffset, count);
+    wasm.deleteTextInCell(pos.sectionIndex, pos.parentParaIndex!, pos.controlIndex!, pos.cellIndex!, pos.cellParaIndex!, pos.charOffset, count, true);
   } else if (canUseLocalBodyTextReplace(pos, count, '')) {
     return replaceBodyTextWithMutationEffects(wasm, pos, count, '');
   } else {
@@ -647,7 +648,7 @@ function doDeleteTextImmediate(wasm: WasmBridge, pos: DocumentPosition, count: n
   if (isNestedCell(pos)) {
     wasm.deleteTextInCellByPath(pos.sectionIndex, pos.parentParaIndex!, cellPathJson(pos), pos.charOffset, count, true);
   } else if (isCell(pos)) {
-    wasm.deleteTextInCell(pos.sectionIndex, pos.parentParaIndex!, pos.controlIndex!, pos.cellIndex!, pos.cellParaIndex!, pos.charOffset, count);
+    wasm.deleteTextInCell(pos.sectionIndex, pos.parentParaIndex!, pos.controlIndex!, pos.cellIndex!, pos.cellParaIndex!, pos.charOffset, count, true);
   } else {
     wasm.deleteText(pos.sectionIndex, pos.paragraphIndex, pos.charOffset, count);
   }
@@ -657,7 +658,7 @@ function doGetTextRange(wasm: WasmBridge, pos: DocumentPosition, count: number):
   if (isNestedCell(pos)) {
     return wasm.getTextInCellByPath(pos.sectionIndex, pos.parentParaIndex!, cellPathJson(pos), pos.charOffset, count, true);
   } else if (isCell(pos)) {
-    return wasm.getTextInCell(pos.sectionIndex, pos.parentParaIndex!, pos.controlIndex!, pos.cellIndex!, pos.cellParaIndex!, pos.charOffset, count);
+    return wasm.getTextInCell(pos.sectionIndex, pos.parentParaIndex!, pos.controlIndex!, pos.cellIndex!, pos.cellParaIndex!, pos.charOffset, count, true);
   } else {
     return wasm.getTextRange(pos.sectionIndex, pos.paragraphIndex, pos.charOffset, count);
   }
@@ -679,7 +680,10 @@ export function applyCharShapeModsToRange(
   if (to <= from) return;
   const propsJson = JSON.stringify(props);
   if (isCell(pos)) {
-    wasm.applyCharFormatInCellByPath(pos.sectionIndex, pos.parentParaIndex!, cellPathJson(pos), from, to, propsJson);
+    const path = cellPathJson(pos);
+    const textFrom = wasm.textOffsetAtCaret?.(pos.sectionIndex, pos.parentParaIndex!, from, path) ?? from;
+    const textTo = wasm.textOffsetAtCaret?.(pos.sectionIndex, pos.parentParaIndex!, to, path) ?? to;
+    if (textTo > textFrom) wasm.applyCharFormatInCellByPath(pos.sectionIndex, pos.parentParaIndex!, path, textFrom, textTo, propsJson);
   } else {
     wasm.applyCharFormat(pos.sectionIndex, pos.paragraphIndex, from, to, propsJson);
   }
@@ -722,6 +726,10 @@ export class InsertTextCommand implements EditCommand {
 
   execute(wasm: WasmBridge): DocumentPosition {
     this.lastMutationEffects = NO_TEXT_MUTATION_EFFECTS;
+    if (!this.replacedText && !isCell(this.position)
+      && wasm.hasBodyInlineCaretSlots?.(this.position.sectionIndex, this.position.paragraphIndex)) {
+      this.bodyLogical = true;
+    }
     if (this.replacedText) {
       const fragmentId = captureTextFragment(wasm, this.position);
       if (fragmentId !== null) this.fragmentIds = [fragmentId];
@@ -794,7 +802,9 @@ export class InsertTextCommand implements EditCommand {
     // 문단 끝의 개체 뒤 입력은 텍스트 끝에 들어가므로 실제 삽입 시작에서 지운다.
     const position = isCell(this.position) ? this.position : {
       ...this.position,
-      charOffset: Math.min(
+      charOffset: this.bodyLogical
+        ? wasm.logicalToTextOffset(this.position.sectionIndex, this.position.paragraphIndex, this.position.charOffset)
+        : Math.min(
         this.position.charOffset,
         wasm.getParagraphLength(this.position.sectionIndex, this.position.paragraphIndex) - charCount(this.text),
       ),
@@ -854,6 +864,7 @@ export class DeleteTextCommand implements EditCommand {
   /** undo용 삭제된 텍스트 (execute 시 보존) */
   private deletedText: string;
   private fragmentId: number | null = null;
+  private inlineDelete: SnapshotCommand | null = null;
   private lastMutationEffects: TextMutationEffects = NO_TEXT_MUTATION_EFFECTS;
 
   constructor(
@@ -870,8 +881,36 @@ export class DeleteTextCommand implements EditCommand {
   execute(wasm: WasmBridge): DocumentPosition {
     this.lastMutationEffects = NO_TEXT_MUTATION_EFFECTS;
     // 삭제 전 텍스트 보존
-    if (!this.deletedText) {
+    if (this.inlineDelete) {
+      const result = this.inlineDelete.execute(wasm);
+      this.lastMutationEffects = IMMEDIATE_TEXT_MUTATION_EFFECTS;
+      return result;
+    }
+    const cell = isCell(this.position);
+    const bodyInline = !cell && wasm.hasBodyInlineCaretSlots?.(this.position.sectionIndex, this.position.paragraphIndex);
+    if (!bodyInline && !this.deletedText) {
       this.deletedText = doGetTextRange(wasm, this.position, this.count);
+    }
+    if (bodyInline || (cell && this.count > charCount(this.deletedText))) {
+      // 캐럿 슬롯에 그림이나 다른 인라인 개체가 있다. 텍스트 재삽입만으로
+      // Undo를 수행할 수 없으므로 선택 삭제와 동일한 snapshot 계약을 쓴다.
+      const start = { ...this.position };
+      const endOffset = start.charOffset + this.count;
+      const before = this.direction === 'backward' ? { ...start, charOffset: endOffset } : start;
+      this.inlineDelete = new SnapshotCommand('deleteInline', before, start, (bridge) => {
+        if (cell) {
+          const para = cellParaIndexOf(start);
+          bridge.deleteRangeInCellByPath(start.sectionIndex, start.parentParaIndex!, cellPathJson(start),
+            para, start.charOffset, para, endOffset, true);
+        } else {
+          bridge.deleteRange(start.sectionIndex, start.paragraphIndex, start.charOffset,
+            start.paragraphIndex, endOffset, true);
+        }
+        return { ...start };
+      });
+      const result = this.inlineDelete.execute(wasm);
+      this.lastMutationEffects = IMMEDIATE_TEXT_MUTATION_EFFECTS;
+      return result;
     }
     // 링크 글자 삭제는 범위·서식 경계를 잃으므로 일반 재삽입으로 반전할 수 없다.
     // 메모 기준 범위에 닿는 삭제도 같다. 코어가 메모를 지우거나 재삽입한 글자가 범위에 붙는다.
@@ -910,6 +949,7 @@ export class DeleteTextCommand implements EditCommand {
 
   undo(wasm: WasmBridge): DocumentPosition {
     this.lastMutationEffects = NO_TEXT_MUTATION_EFFECTS;
+    if (this.inlineDelete) return this.inlineDelete.undo(wasm);
     if (this.fragmentId !== null) {
       wasm.restoreDeleteFragment(this.fragmentId);
       this.fragmentId = null;
@@ -920,7 +960,16 @@ export class DeleteTextCommand implements EditCommand {
     return { ...this.position, charOffset: this.position.charOffset + restoredLen };
   }
 
+  failureRecovery(): RollbackOutcome {
+    return this.inlineDelete?.failureRecovery() ?? 'unknown';
+  }
+
+  snapshotResourceCount(): number {
+    return this.inlineDelete?.snapshotResourceCount() ?? 0;
+  }
+
   discard(wasm: WasmBridge): void {
+    this.inlineDelete?.discard(wasm);
     if (this.fragmentId !== null) {
       wasm.discardDeleteFragment(this.fragmentId);
       this.fragmentId = null;
@@ -930,7 +979,7 @@ export class DeleteTextCommand implements EditCommand {
   mergeWith(other: EditCommand): EditCommand | null {
     if (!(other instanceof DeleteTextCommand)) return null;
     // 각 조각은 삭제 직전 문단 전체를 복원한다. 서로 다른 시점과 합치지 않는다.
-    if (this.fragmentId !== null || other.fragmentId !== null) return null;
+    if (this.inlineDelete || other.inlineDelete || this.fragmentId !== null || other.fragmentId !== null) return null;
     if (other.direction !== this.direction) return null;
     if (other.timestamp - this.timestamp > 300) return null;
     // 같은 문단/셀 확인
@@ -1197,8 +1246,8 @@ export class DeleteSelectionCommand implements EditCommand {
       // redo는 삭제 후 문단 수로 검사하지 않고 기존 스냅샷을 복원한다.
       this.validateTarget = (wasm) => {
         const count = wasm.getCellParagraphCountByPath(start.sectionIndex, start.parentParaIndex!, cellPathJson(start));
-        const startLength = wasm.getCellParagraphLengthByPath(start.sectionIndex, start.parentParaIndex!, cellPathJson(start));
-        const endLength = wasm.getCellParagraphLengthByPath(end.sectionIndex, end.parentParaIndex!, cellPathJson(end));
+        const startLength = wasm.getCellParagraphLengthByPath(start.sectionIndex, start.parentParaIndex!, cellPathJson(start), true);
+        const endLength = wasm.getCellParagraphLengthByPath(end.sectionIndex, end.parentParaIndex!, cellPathJson(end), true);
         if (!Number.isSafeInteger(count) || count < 1 || sp >= count || ep >= count
           || start.charOffset > startLength || end.charOffset > endLength) {
           throw new Error('셀 선택 범위가 문서 내용을 벗어났습니다.');
@@ -1213,7 +1262,7 @@ export class DeleteSelectionCommand implements EditCommand {
       this.snapshot = new SnapshotCommand('deleteSelection', end, start, (wasm) => {
         wasm.deleteRangeInCellByPath(
           start.sectionIndex, start.parentParaIndex!, cellPathJson(start),
-          cellParaIndexOf(start), start.charOffset, cellParaIndexOf(end), end.charOffset,
+          cellParaIndexOf(start), start.charOffset, cellParaIndexOf(end), end.charOffset, true,
         );
         return { ...start };
       });
@@ -1230,7 +1279,7 @@ export class DeleteSelectionCommand implements EditCommand {
         (wasm) => {
           wasm.deleteRange(
             start.sectionIndex, start.paragraphIndex, start.charOffset,
-            end.paragraphIndex, end.charOffset,
+            end.paragraphIndex, end.charOffset, true,
           );
           return { ...start };
         },
@@ -1329,13 +1378,14 @@ export class ApplyCharFormatCommand implements EditCommand {
     this.entries = [];
     for (let p = first; p <= last; p++) {
       const cellPathJson = cell ? cellPathJsonForPara(start, p) : undefined;
-      const from = p === first ? start.charOffset : 0;
-      let to = end.charOffset;
-      if (p !== last) {
-        to = cellPathJson !== undefined
-          ? wasm.getCellParagraphLengthByPath(start.sectionIndex, start.parentParaIndex!, cellPathJson)
+      const caretFrom = p === first ? start.charOffset : 0;
+      const textPara = cellPathJson !== undefined ? start.parentParaIndex! : p;
+      const from = wasm.textOffsetAtCaret?.(start.sectionIndex, textPara, caretFrom, cellPathJson) ?? caretFrom;
+      const to = p === last
+        ? (wasm.textOffsetAtCaret?.(start.sectionIndex, textPara, end.charOffset, cellPathJson) ?? end.charOffset)
+        : cellPathJson !== undefined
+          ? wasm.getCellParagraphLengthByPath(start.sectionIndex, textPara, cellPathJson)
           : wasm.getParagraphLength(start.sectionIndex, p);
-      }
       if (to <= from) continue;
       this.entries.push({
         paraIndex: p, cellPathJson, startOffset: from, endOffset: to,

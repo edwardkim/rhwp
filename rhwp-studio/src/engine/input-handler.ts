@@ -856,11 +856,13 @@ export class InputHandler {
     let checked = 0;
     for (let p = first; p <= last; p++) {
       const pathJson = cell ? cellPathJsonForPara(start, p) : undefined;
-      const from = p === first ? start.charOffset : 0;
+      const caretFrom = p === first ? start.charOffset : 0;
+      const textPara = pathJson !== undefined ? start.parentParaIndex! : p;
+      const from = this.wasm.textOffsetAtCaret(start.sectionIndex, textPara, caretFrom, pathJson);
       const to = p === last
-        ? end.charOffset
+        ? this.wasm.textOffsetAtCaret(start.sectionIndex, textPara, end.charOffset, pathJson)
         : (pathJson !== undefined
-          ? this.wasm.getCellParagraphLengthByPath(start.sectionIndex, start.parentParaIndex!, pathJson)
+          ? this.wasm.getCellParagraphLengthByPath(start.sectionIndex, textPara, pathJson)
           : this.wasm.getParagraphLength(start.sectionIndex, p));
       if (to <= from) continue;
       const runs = pathJson !== undefined

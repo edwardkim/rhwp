@@ -1,0 +1,19 @@
+{
+  "changedPages": [
+    0
+  ],
+  "ctrl": 0,
+  "dryRun": false,
+  "output": "candidate-axis-arrow.hwp",
+  "outputFormat": "hwp5",
+  "paragraph": 1,
+  "schemaVersion": "1.0",
+  "section": 0,
+  "source": "candidate-axis-line.hwp",
+  "untrustedContent": false,
+  "untrustedFields": [],
+  "verify": {
+    "diffCount": 0,
+    "identical": true
+  }
+}

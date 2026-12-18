@@ -426,6 +426,30 @@ impl DocumentCore {
             .unwrap_or_default()
     }
 
+    /// Export the exact fragment copied by the caret-aware selection API.
+    pub fn get_clipboard_html_native(&self) -> String {
+        let mut html = String::from("<html><body>\n<!--StartFragment-->\n");
+        if let Some(clipboard) = &self.clipboard {
+            for para in &clipboard.paragraphs {
+                let length = para.text.chars().count();
+                let mut start = 0;
+                for (control, offset) in para.controls.iter().zip(para.control_text_positions()) {
+                    let end = offset.min(length);
+                    if start < end {
+                        html.push_str(&self.paragraph_to_html(para, Some(start), Some(end)));
+                    }
+                    html.push_str(&self.control_to_html(control, 0));
+                    start = end;
+                }
+                if start < length || para.controls.is_empty() {
+                    html.push_str(&self.paragraph_to_html(para, Some(start), Some(length)));
+                }
+            }
+        }
+        html.push_str("<!--EndFragment-->\n</body></html>");
+        html
+    }
+
     /// 내부 클립보드를 초기화한다.
     pub fn clear_clipboard_native(&mut self) {
         self.clipboard = None;
