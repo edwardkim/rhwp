@@ -19,3 +19,9 @@
 ## 최종 Native 집중 검증
 
 HWPX를 열 때 기존 합성 LineSeg 분할이 같으면 밴드 출처만 표시하는 경로에서 첫 줄의 세로 점유가 누락됐다. 원본 저장 줄이 없는 자리차지 그림의 밴드는 계산된 줄을 직접 발행하도록 보정했다. 문단 앞의 11905HU 점유를 유지하며, 일반 빠른 본문 수정이 가능한 페이지는 밴드 탐색을 생략한다. 독립 편집본 1쪽과 실제 CLI 저장·재열기 1쪽 모두 45.46927→100.00%, 최종 미편집 9쪽·편집 9쪽 전체 100.00%. 최소 글꼴 회귀는 일반 삽입과 local 교체의 원문·저장 줄 비교, 두 차례 HWPX 저장·재열기 및 관계 검사를 통과했다. 처음 회귀에서 TextRun에 포함된 말미 공백까지 그림 회피 폭으로 간주하여 3px 겹침으로 보고했으나, 동일 쪽 raw 100%와 실제 TextLine 경계를 대조한 뒤 검사의 관측 대상을 물리 줄 프레임으로 바로잡았다. 글꼴이나 판정의 허용값은 수정하지 않았다.
+
+## 전체 회귀에서 발견한 개체 기준 문자 높이 보존
+
+최초 전체 nextest에서 `floating_anchor_char_line_height::reflowed_first_line_keeps_larger_floating_anchor_char_height`가 실패했다. 실제 `samples/task1725/text_footnote_tail_overpagination.hwp`의 구역 0 문단 4701의 자리차지 그림은 원본 개체 기준 문자 12pt(1200 HU), 본문 10pt(1000 HU)다. 별도 scalar reflow에서 유지되던 개체 기준 문자 높이가 배제 프레임을 통한 새 조판에서 1000 HU로 줄었다. 기존 독립 저장 높이 기대값은 유지한다. 배제 프레임도 기존 공통 기준 문자 크기 조회를 사용하여 해당 물리 줄의 최대 글자 크기에 반영한다.
+
+`picture_exclusion_maps_only_recovered_side_wrap_flows` 단위 테스트는 종전 LeftOnly·RightOnly 미지원 정책을 검사했다. 한컴 독립 Print의 두 흐름 및 실제 편집 100.00%와 일치하게 각각 LeftSide·RightSide를 정확히 요구하도록 기존 테스트를 보완한다. 나머지 정상 흐름 및 지원하지 않는 개체 검사는 유지한다.
