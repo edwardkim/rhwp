@@ -180,6 +180,11 @@
       "path": "mydocs/pr/assets/issues-oldest-batch03-20261219/issue7499/print-receipts/C1b.json",
       "sha256": "0e0b69f14fdc21324c4699df3ee5e9dd116001fb6e68aed863d4d632e20de4e6",
       "format": "cases-v1"
+    },
+    {
+      "path": "mydocs/pr/assets/issues-oldest-batch03-20261219/issue7484/print-receipts/original.json",
+      "sha256": "1275577ceb72efaa76e9926e8326f03bced992fce42d81cec04f6024d65e8848",
+      "format": "cases-v1"
     }
   ]
 }
