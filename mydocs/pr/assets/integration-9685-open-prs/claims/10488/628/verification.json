@@ -135,6 +135,13 @@
           "review_sha256": "72fd14d12456b4001f34e24c8e6cbe0770d388faf7d430292fe16775d4012535"
         },
         {
+          "page": 86,
+          "raw_sha256": "2d0ecda6125086d3784502712831914f40e39e4a507295e1489fa862dcc07434",
+          "pdf_png_sha256": "41c0d4417b3e5ab28bbc87cd9364b60b2c4ecc68c14467fa1140b662907093a7",
+          "overlay_sha256": "0a61695cd3998663a340d759ab8be8625afbc64e14fa77bf9521af7f1f57c05f",
+          "review_sha256": "b4422aae72cefd2d91650c043f316b064d42cd6327b35b1fa8e2244514c1a173"
+        },
+        {
           "page": 122,
           "raw_sha256": "a0fee18e2ebf8d27fa76dfbc79ab3ecb6d4a80837be005402b3973363a19b7b9",
           "pdf_png_sha256": "e7118d4114a6e00f7afaec7f55f4fdf483b2117a8716bb8712b33035a45d76a0",
@@ -175,6 +182,13 @@
           "pdf_png_sha256": "d797a98b07d48a627ad9ea83b83103012e4e4112532c116ec7ae11616b1562f0",
           "overlay_sha256": "5403bd94731d0acb5b35e6fb6ef379c293843245e168ae993dab389afe77289a",
           "review_sha256": "460adb759db902f3624bb557ad5d658665d259f3bd456eea5ae4f08b6be35a1e"
+        },
+        {
+          "page": 86,
+          "raw_sha256": "3dc5ab1b4e7915b5f8e3c009568c9060ff85095d99142d26ec478d07ed7d74ba",
+          "pdf_png_sha256": "41c0d4417b3e5ab28bbc87cd9364b60b2c4ecc68c14467fa1140b662907093a7",
+          "overlay_sha256": "4cf4e3483e81b700a86647589595eb192b2c546494c3811baa61c3362ee916ff",
+          "review_sha256": "41b60847a975d0e304ad50c791efab7151e24b61dcdd79fd7d3fb3f09da22035"
         },
         {
           "page": 122,
