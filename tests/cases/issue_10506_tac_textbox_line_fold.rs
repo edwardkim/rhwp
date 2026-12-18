@@ -3,16 +3,18 @@
 //! 의 `silhouette_raw_match_percent`, 기준은 한컴 2020 Print PDF(11.0.0.9172), 글꼴은 KoPub·한/글 글꼴 공급.
 //! - `samples/issue10506/teacher-eval-survey-p12-13.hwp`(2009 교원능력평가 여론조사 12~13쪽 발췌, 4쪽,
 //!   기준 `pdf/issue10506/teacher-eval-survey-p12-13-hancom2020.pdf`, 시험은 1·2쪽):
-//!   Native 1쪽 98.23·2쪽 99.78, 전쪽 최저 Native 98.23·WASM WASM_FX_MIN. 수정 전 Native 1쪽 64.92·2쪽 72.91.
+//!   Native 1쪽 98.23·2쪽 99.78, 전쪽 최저 Native 98.23·WASM 98.26. 수정 전 Native 1쪽 64.92·2쪽 72.91.
 //! - `samples/issue10506/teacher-eval-survey-toc-p2.hwp`(같은 원본 2쪽 발췌, 3쪽, 기준
 //!   `pdf/issue10506/teacher-eval-survey-toc-p2-hancom2020.pdf`, 시험은 2쪽 머리말 ═): Native 2쪽 99.23,
-//!   전쪽 최저 Native 95.68(1쪽 목차 숫자의 한양신명조 TrueType 동반 글꼴 미공급)·WASM WASM_FX2_MIN.
+//!   전쪽 최저 Native 95.68(1쪽 목차 숫자의 한양신명조 TrueType 동반 글꼴 미공급)·WASM 95.71.
 //!   수정 전 Native 2쪽 98.25.
 //! - `samples/issue10506/teacher-eval-survey-table-p19.hwp`(같은 원본 19쪽 응답자 특성표 발췌, 3쪽, 기준
 //!   `pdf/issue10506/teacher-eval-survey-table-p19-hancom2020.pdf`, 시험은 1쪽 선문자 글 표): Native 1쪽 99.95,
-//!   전쪽 최저 Native 99.10·WASM WASM_FX3_MIN. #10502 반영 devel(eb28dfb61f) Native 1쪽 87.99.
-//! - 원본 40쪽: 전쪽 최저 Native 95.69·WASM WASM_FULL_MIN, 수정 전 Native 최저 65.93. 98% 미만인 2쪽은 한양신명조
-//!   TrueType 동반 글꼴(숫자·채움 점) 미공급, 38쪽은 별건 `/` 간격·원 99 기호(수정 전 95.29).
+//!   전쪽 최저 Native 99.10·WASM 98.60. #10502 반영 devel(eb28dfb61f) Native 1쪽 87.99.
+//! - 원본 40쪽: 전쪽 최저 Native 95.69·WASM 95.72, 수정 전 Native 최저 65.93. 98% 미만인 2쪽은 한양신명조
+//!   TrueType 동반 글꼴(숫자·채움 점) 미공급, 38쪽은 별건 `/` 간격·원 99 기호(#10507, 수정 전 95.29),
+//!   WASM 11·12쪽(97.74·97.73, Native 98.42·98.33)은 WMF 차트 글자 굵기·기울임과 화살표 머리(#10515,
+//!   수정 전 WASM 97.02·65.29).
 //!
 //! 증거: `mydocs/pr/assets/issue_10506/`(native·wasm `*_silhouette.tsv`, 대표 PNG).
 
