@@ -1149,19 +1149,26 @@ impl TypesetEngine {
             self.stored_truncated_head_row_px(st, table)
                 .unwrap_or(first_row)
         };
-        // CellBreak keeps a single cell's measured contents together even when
-        // they exceed a fresh page. The ordinary first-row deferral moves that
-        // unit once and the scanner then emits the whole row; paint owns the
-        // paper boundary. A recorded internal split still owns its source cuts.
+        // CellBreak keeps the opening single-cell row together even when it
+        // exceeds a fresh page. Subsequent ordinary rows may be carried at row
+        // boundaries if they fit a fresh page. A recorded internal split still
+        // owns its source cuts, and paint owns clipping at the paper boundary.
         let fresh_row_budget = (base_available - first_frag_overhead).max(0.0);
         let keep_oversized_cell = atomic_rule_applies
             && cell_unit_row_is_atomic_here(table)
-            && row_count == 1
             && table.col_count == 1
-            && table.cells.len() == 1
+            && table.cells.len() == row_count
+            && table
+                .cells
+                .iter()
+                .all(|cell| cell.row_span == 1 && cell.col_span == 1)
             && cut_row_h
                 .first()
-                .is_some_and(|&height| height > fresh_row_budget);
+                .is_some_and(|&height| height > fresh_row_budget)
+            && cut_row_h
+                .iter()
+                .skip(1)
+                .all(|&height| height <= fresh_row_budget);
         let can_intra_split = can_intra_split && !keep_oversized_cell;
         // [#8081] 이월 판정에서 표 자신의 각주 예약을 되돌릴지. 한/글은 각주를 앵커 줄과
         // 함께 옮긴다 — 첫 단위(위 `split_unit_h`) 안에 각주 앵커가 하나도 없으면 그 각주는
