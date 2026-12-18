@@ -1,0 +1,64 @@
+{
+  "pr": 10490,
+  "original_head": "1caf1ac32a2fae206b4085ae376935b9e23f6580",
+  "candidate_render_head": "a0f4d057589ef417c1a04108672a6f0d4440414c",
+  "base_head": "86920b7ac43a241b458f7e28ed1918a5f7d51b8d",
+  "source_input": "samples/issue10466/cell-picture-negative-offset-one-page-table.hwpx",
+  "source_input_sha256": "1db23720828940520600e4ba8e7c2cf43f9ced98e5c632304e017f950695e70e",
+  "reference_pdf": "pdf/issue10466/cell-picture-negative-offset-one-page-table-2024.pdf",
+  "reference_pdf_sha256": "c2d58206a7920a4e4581ba62fc06c584d2de5d8fd37610450b6dc873140ec919",
+  "compat": 2024,
+  "dpi": 96,
+  "font_programs": [
+    {
+      "filename": "HANBatang.ttf",
+      "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+    },
+    {
+      "filename": "HANBatangB.ttf",
+      "sha256": "0d355f9766ffd1c7ec7648260611ddea9e12ea3c610423e552d52b921fc0f29f"
+    },
+    {
+      "filename": "HANDotum.ttf",
+      "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+    },
+    {
+      "filename": "HANDotumB.ttf",
+      "sha256": "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51"
+    }
+  ],
+  "results": {
+    "native": {
+      "pages": 1,
+      "minimum": 100.0,
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "representative_pages": [
+        {
+          "page": 1,
+          "raw_sha256": "7bb96ee3d3241df0f8951c1334964f7a0d6313ad1a3511ee91df4414fb7726ce",
+          "pdf_png_sha256": "934d0ab926b346ef8cbfe06635fa2ba26be0c33694b1fc56144b6718d212d681",
+          "overlay_sha256": "a9705627e8d298d93f79647f43b479d5d16873612e0b6e69b59225beca79588c",
+          "review_sha256": "9f050d7d8f5410cd4d72d61fa3f947e2cd1132c27164f306e7687ba5f8b375db"
+        }
+      ]
+    },
+    "wasm": {
+      "pages": 1,
+      "minimum": 100.0,
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "representative_pages": [
+        {
+          "page": 1,
+          "raw_sha256": "cd2baa07ec5415ffc3267ddce36fd6bdf2937c35751c3488da3fad3f9f25439a",
+          "pdf_png_sha256": "934d0ab926b346ef8cbfe06635fa2ba26be0c33694b1fc56144b6718d212d681",
+          "overlay_sha256": "45fa77bf52031635b8239d3f843edaed29afaf7e6249d526d040d05682732895",
+          "review_sha256": "398205219539a669fd7a5b25664f6b3c2b6c81a941ac420030ac343fb216d644"
+        }
+      ]
+    }
+  },
+  "replacement_reference": {
+    "original": "pdf/issue10466/cell-picture-negative-offset-one-page-table-2022.pdf",
+    "candidate_pdf_sha256": "c2d58206a7920a4e4581ba62fc06c584d2de5d8fd37610450b6dc873140ec919"
+  }
+}

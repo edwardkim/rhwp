@@ -1,0 +1,60 @@
+{
+  "pr": 10475,
+  "original_head": "509b27b526d6c9fae0bdcda5971906d5197a7dc5",
+  "candidate_render_head": "a0f4d057589ef417c1a04108672a6f0d4440414c",
+  "base_head": "86920b7ac43a241b458f7e28ed1918a5f7d51b8d",
+  "source_input": "samples/tac-table-leading-text/tac-table-leading-text.hwpx",
+  "source_input_sha256": "517a72f57516ab245b47dcf65613f158823d137a16beef6246eb10a8dfc6733b",
+  "reference_pdf": "pdf/tac-table-leading-text/tac-table-leading-text-2024.pdf",
+  "reference_pdf_sha256": "30bbf7e0412709a3555fb5b950052186b59c1807df662cd03dbfd45cb59e195c",
+  "compat": 2024,
+  "dpi": 96,
+  "font_programs": [
+    {
+      "filename": "HANBatang.ttf",
+      "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+    },
+    {
+      "filename": "HANBatangB.ttf",
+      "sha256": "0d355f9766ffd1c7ec7648260611ddea9e12ea3c610423e552d52b921fc0f29f"
+    },
+    {
+      "filename": "HANDotum.ttf",
+      "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+    },
+    {
+      "filename": "HANDotumB.ttf",
+      "sha256": "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51"
+    }
+  ],
+  "results": {
+    "native": {
+      "pages": 1,
+      "minimum": 100.0,
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "representative_pages": [
+        {
+          "page": 1,
+          "raw_sha256": "d381771393d3ffb8e80bdf86a1fd6a0786cd56cb38587ed3d9ee0ea6c6f7260c",
+          "pdf_png_sha256": "a4f73069cd0118bb83088ed43d4f88747c5e43f283015ed3ee6f566e9d719806",
+          "overlay_sha256": "493c2e9eabce8e7ba4850305032f55e62e1490f185f6fb3aab07644603d6fde5",
+          "review_sha256": "aed2d875184fd4db1670f7d4deab26823158a033227bfcebf988ea0fbbe5a6d5"
+        }
+      ]
+    },
+    "wasm": {
+      "pages": 1,
+      "minimum": 100.0,
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "representative_pages": [
+        {
+          "page": 1,
+          "raw_sha256": "5337b2f9a98d6086fd1a6413120dcce0e2a999108652bb40144feb6b74300ce9",
+          "pdf_png_sha256": "a4f73069cd0118bb83088ed43d4f88747c5e43f283015ed3ee6f566e9d719806",
+          "overlay_sha256": "fa6f624d9137af38256f332dbfb22252ae95afe7233080cfa6e20163974c7ba2",
+          "review_sha256": "cc87b460d81e92f8d41da37c162cc1028c6962d816224e4c35dcc168b2c8b80e"
+        }
+      ]
+    }
+  }
+}
