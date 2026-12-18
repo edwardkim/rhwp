@@ -995,3 +995,7 @@ samples/issue6565/four-inline-tables.hwpx	1	1
 
 # #6870: 한컴 2020 Hancom PDF Print 실제 3쪽.
 samples/issue6870/repro_floating_table.hwpx	3	3
+
+# #6907: 한컴 2024 Hancom PDF Print 실제 2쪽씩.
+samples/issue6907/grouped-later-master.hwpx	2	2
+samples/issue6907/grouped-without-refs.hwpx	2	2

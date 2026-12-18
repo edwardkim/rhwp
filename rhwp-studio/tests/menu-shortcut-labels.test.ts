@@ -245,6 +245,6 @@ test('표 줄/칸 메뉴는 macOS에서 Option 기호로 표시한다', () => {
     );
 
     assert.equal(insertItem.shortcut?.textContent, '⌥Enter');
-    assert.equal(deleteItem.shortcut?.textContent, '⌥Delete');
+    assert.equal(deleteItem.shortcut?.textContent, '⌥+fn+Delete');
   });
 });

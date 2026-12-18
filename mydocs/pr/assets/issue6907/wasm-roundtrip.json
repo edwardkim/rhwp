@@ -1,0 +1,56 @@
+[
+  {
+    "name": "grouped-later-master",
+    "cycle": 0,
+    "hasMaster": [
+      false,
+      true
+    ],
+    "pageCount": 2
+  },
+  {
+    "name": "grouped-later-master",
+    "cycle": 1,
+    "hasMaster": [
+      false,
+      true
+    ],
+    "pageCount": 2
+  },
+  {
+    "name": "grouped-later-master",
+    "cycle": 2,
+    "hasMaster": [
+      false,
+      true
+    ],
+    "pageCount": 2
+  },
+  {
+    "name": "grouped-without-refs",
+    "cycle": 0,
+    "hasMaster": [
+      false,
+      false
+    ],
+    "pageCount": 2
+  },
+  {
+    "name": "grouped-without-refs",
+    "cycle": 1,
+    "hasMaster": [
+      false,
+      false
+    ],
+    "pageCount": 2
+  },
+  {
+    "name": "grouped-without-refs",
+    "cycle": 2,
+    "hasMaster": [
+      false,
+      false
+    ],
+    "pageCount": 2
+  }
+]

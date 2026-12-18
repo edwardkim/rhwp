@@ -129,6 +129,8 @@ export function formatShortcutLabel(
   platform: PlatformKind = detectPlatformKind(),
 ): string {
   if (platform !== 'mac') return label;
+  // #7281: Mac의 Delete 키는 Backspace이고 fn+Delete가 forward Delete다.
+  if (label === 'Alt+Delete') return '⌥+fn+Delete';
   return label
     .replace(/\bCtrl\+/g, '⌘')
     .replace(/\bAlt\+/g, '⌥')

@@ -1,0 +1,27 @@
+{
+  "source": "7f3e46a7a559e8cb905b667dbcd7a397cfc713a7",
+  "input": "samples/issue6803/1376496-neighborhood-facility-land-table.hwp",
+  "input_sha256": "2482b695bc92c0cafe661af63c54acea834b6927bf9c666bdf47299910e3801d",
+  "pdf": "pdf/1376496-neighborhood-facility-land-table-2020.pdf",
+  "pdf_sha256": "ef7ac0c12d37f8b96f1af5e2d67e812151d9b9862c4f42824fee8bc04a5dda12",
+  "anomaly": {
+    "pageCount": 5,
+    "overflowCount": 0,
+    "offCanvasCount": 0,
+    "overlapCount": 0,
+    "textOverlapCount": 0,
+    "overflowTolerancePx": 2.0
+  },
+  "results": [
+    {
+      "backend": "native",
+      "pages": 5,
+      "min": 99.55338
+    },
+    {
+      "backend": "wasm",
+      "pages": 5,
+      "min": 99.54113
+    }
+  ]
+}

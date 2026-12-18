@@ -1157,6 +1157,24 @@
       "pages": 3,
       "provenance": "desktop_hancom_print",
       "evidence": "mydocs/pr/assets/issue6870/native/silhouette.tsv"
+    },
+    {
+      "sample": "samples/issue6907/grouped-later-master.hwpx",
+      "source_sha256": "7ea4cfe209b152bd054936ee581d6916fc78ad14d92eac10693a01c7b2a484a1",
+      "pdf": "pdf/issue6907/grouped-later-master-2024.pdf",
+      "pdf_sha256": "87bf27f5e4b00cf9d8b4e6fbfb0ce9c9b84637d1a3fe452f79b15f9540fdf2c1",
+      "pages": 2,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/issue6907/candidate/native/grouped-later-master/silhouette.tsv"
+    },
+    {
+      "sample": "samples/issue6907/grouped-without-refs.hwpx",
+      "source_sha256": "d118faa9a1512e268d5346f7ba77e0712031e92146493bea426294ab3ed010d2",
+      "pdf": "pdf/issue6907/grouped-without-refs-2024.pdf",
+      "pdf_sha256": "d30e9b81852bca58fdbadc7c153dccbd19bc03525b1b119b4e9834535d56b32a",
+      "pages": 2,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/issue6907/candidate/native/grouped-without-refs/silhouette.tsv"
     }
   ]
 }

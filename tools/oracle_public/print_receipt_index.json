@@ -165,6 +165,11 @@
       "path": "mydocs/pr/assets/issue6870/print-receipt.json",
       "sha256": "5abc8e5661368b5d9eb504dbb211ed051d311bf4bf04f3bc0ae1da7ecd6fd112",
       "format": "cases-v1"
+    },
+    {
+      "path": "mydocs/pr/assets/issue6907/print-receipt.json",
+      "sha256": "b4a45d9ae0d6dd74422c03257eea856b2e0d14c95bc13ac579e37e6ffd69551c",
+      "format": "cases-v1"
     }
   ]
 }
