@@ -1,6 +1,9 @@
 //! 관계형: #2308 · #7784의 저장 중첩 표 폭과 33·34쪽 이어받기 소속을 검사한다.
-//! 주석 갱신: 2026-11-27 17:57:02 KST.
-//! 직전 파일 변경: 2026-10-11T22:38:27+09:00 376e044028796a1c65d8f2b8923576b58bd7df60.
+//! 주석 갱신: 2026-12-18T10:57:11+09:00.
+//! 직전 파일 변경: 2026-11-27T18:42:53+09:00 3e97980785dcee996646ed399f46e65fbaaee261.
+//! #7195 재검증: 81·82쪽 실제 글줄 소유 복원 확인. 82쪽은 여러 TextRun이므로
+//! 같은 TextLine에서 기존 기대 문자열을 검사한다. 82쪽 별도 하단 주석의 줄바꿈
+//! 차이는 아래 조판 계약의 기대값을 변경하지 않는다.
 //! 측정: 2026-11-27, 한컴 2024 Print PDFium 96 DPI, 색상 경계 보정 전 2px raw.
 //! 7784-76076-hwp 전 82쪽 최저는 Native 98.91%, fresh WASM 98.94%였다.
 //! 33쪽은 Native 99.99%, fresh WASM 99.99%였다.
@@ -379,6 +382,8 @@ fn short_rowbreak_child_core() -> DocumentCore {
 }
 
 /// The part `453e426cd` repaired, and it runs.
+/// The former `를` residual recorded above is historical: the current physical
+/// p81 line ends at `사고`, and p82 begins with `를 ` in a separate TextRun.
 ///
 /// p81 holds the owner content box's first line through `사고`, and p82 does not
 /// re-paint a split `사고`. Both are PDF contracts the frame satisfies; only the
@@ -398,23 +403,27 @@ fn issue_2308_short_rowbreak_child_uses_owner_content_box_only() {
 
     let p82 = core.build_page_render_tree(81).expect("render HWP PDF p82");
     assert!(
-        !contains_text(&p82.root, "고를 예방함으로써 산업재해 감소"),
+        !line_contains_text(&p82.root, "고를 예방함으로써 산업재해 감소"),
         "p82 must not split the PDF-owned word `사고` across pages"
     );
 }
 
-/// The one assertion the frame does not satisfy — the 0.55% width residual
-/// documented above. Ignored on its own so it cannot take the repaired p81
-/// contract down with it.
-#[ignore = "#5193: 프레임 이관 후 이 wrap 핀만 실패. 핀은 한컴 PDF 가 판정하므로 \
-            옮기지 않는다 — 프레임이 `를`를 210 HWPUNIT(상자의 0.55%) 여유로 p81 에 \
-            싣는 폭 추정 잔차. 위 주석에 판정 피연산자 기록."]
+/// 관계형 — #7195에서 재검증한 물리 81·82쪽의 실제 글줄 소유.
+/// 주석 갱신: 2026-12-18T10:57:11+09:00.
+/// 현재 독립 한컴 2024 Print와 같은 줄바꿈을 확인했다. 82쪽의 `를 `,
+/// `예방함으로써 산업재해`, ` 감소`는 서로 다른 TextRun이다. 기존 ignored
+/// 검사가 한 TextRun에 모두 있을 것을 요구해 실패했으므로 같은 TextLine을 검사한다.
 #[test]
 fn issue_2308_short_rowbreak_child_wraps_where_the_authority_pdf_wraps() {
     let core = short_rowbreak_child_core();
+    let p81 = core.build_page_render_tree(80).expect("render HWP PDF p81");
+    assert!(
+        !line_contains_text(&p81.root, "근로자와 부딪히는 등의 사고를"),
+        "p81 must end this line before `를`"
+    );
     let p82 = core.build_page_render_tree(81).expect("render HWP PDF p82");
     assert!(
-        contains_text(&p82.root, "를 예방함으로써 산업재해 감소"),
+        line_contains_text(&p82.root, "를 예방함으로써 산업재해 감소"),
         "p82 must begin the continuation after the p81-owned `사고`"
     );
 }

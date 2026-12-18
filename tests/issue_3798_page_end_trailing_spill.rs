@@ -1,4 +1,8 @@
-//! Issue #3798: 쪽 끝 문단이 말미 줄간격만큼 쪽을 넘겨 얹힌다.
+//! 관계형 — #3798 쪽 끝 문단의 실제 글줄 소유와 말미 간격의 구분.
+//! 주석 갱신: 2026-12-18T10:51:04+09:00.
+//! 독립 한컴 2020 Print `pdf/issue3798/page_end_trailing_spill-hwpx-2020.pdf`에서
+//! 1쪽에 앞채움28과 경계문단, 2쪽에는 다음쪽본문01이 인쇄된다. Native/fresh WASM
+//! 두 쪽 모두 raw 100.00%로 확인했다. 아래는 초기 가설과 반증의 역사다.
 //!
 //! ## 근인
 //!
@@ -71,35 +75,17 @@ fn page_contains(doc: &rhwp::wasm_api::HwpDocument, page: u32, needle: &str) -> 
     page_text(doc, page).contains(needle)
 }
 
-/// 말미 줄간격이 한도보다 크면 그 문단은 다음 쪽에서 시작한다.
-///
-/// 이 결함은 **글자가 종이 밖으로 나가지 않는다** — 넘치는 것은 글리프가 없는 말미
-/// 간격이라 쪽 밖 글자 판별로는 침묵한다. 드러나는 곳은 배치뿐이고, 그래서 한글
-/// 오라클에서도 쪽수는 맞는데 문단만 어긋나는(PI_MISMATCH) 모양으로 나타난다.
-/// **미해결 — 수정을 제출하지 않았다.** 상수 한도 형태는 안전한 창(12~16px) 안에서
-/// 순이득이 음수였다(문단 배치 +2 · 쪽수 −1). 측정과 반증은
-/// `mydocs/report/task3798/README.md` 에 있고, 실험 패치는 같은 자리의
-/// `trimcap_experiment.patch` 다. 이 계약은 다음에 이 축을 여는 사람이 표본을 다시
-/// 만들지 않도록 남긴다.
-#[ignore = "#3798 미해결 — 한도 형태는 순이득 음수로 접었다 (mydocs/report/task3798/)"]
+/// 독립 한컴 2020 Print에서 앞 채움과 경계 문단의 글자는 1쪽에 남고,
+/// 글자가 없는 말미 간격 때문에 문단 전체를 2쪽으로 옮기지 않는다.
 #[test]
-fn a_paragraph_whose_trailing_spacing_exceeds_the_spill_limit_moves_to_the_next_page() {
+fn trailing_spacing_does_not_move_a_visible_line_that_fits_the_page() {
     let bytes = std::fs::read(sample_path()).expect("표본 읽기");
     let doc = rhwp::wasm_api::HwpDocument::from_bytes(&bytes).expect("파싱");
-    assert!(doc.page_count() >= 2, "쪽이 {}개다", doc.page_count());
-
-    assert!(
-        page_contains(&doc, 0, "앞채움28"),
-        "앞 채움 28번째 줄이 1쪽에 없다 — 표본이 쪽을 계획대로 채우지 못했다. \n         이 문단까지가 1쪽 몫이다(누적 896.0px, 본문 933.6px)."
-    );
-    assert!(
-        !page_contains(&doc, 0, BOUNDARY),
-        "경계 문단이 1쪽에 얹혔다. 트림 후 높이 16.0 으로 재면 \n         896.0 + 16.0 = 912.0 <= 933.6 이라 들어가지만, 실제 소비는 \n         896.0 + 56.0 = 952.0 으로 본문을 18.4px 넘긴다. \n         말미 줄간격 트림에 한도가 없어서 생긴다."
-    );
-    assert!(
-        page_contains(&doc, 1, BOUNDARY),
-        "경계 문단이 2쪽에도 없다 — 표본이나 계약이 어긋났다"
-    );
+    assert_eq!(doc.page_count(), 2, "독립 한컴 인쇄 쪽 수");
+    assert!(page_contains(&doc, 0, "앞채움28"));
+    assert!(page_contains(&doc, 0, BOUNDARY));
+    assert!(!page_contains(&doc, 1, BOUNDARY), "경계 글줄 중복 배치");
+    assert!(page_contains(&doc, 1, "다음쪽본문01"));
 }
 
 /// 표본이 계약을 시험하는 형태인지 못박는다 — 말미 줄간격이 한도보다 커야 한다.
