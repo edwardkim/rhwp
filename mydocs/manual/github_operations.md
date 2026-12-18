@@ -479,6 +479,18 @@ review-only 재사용에서는 검증한 code candidate와 실행 신원을 확�
 처음 정책을 바꾸는 PR은 trusted base의 기존 분류에 따라 Full CI가 실행될 수 있다.
 그 실행 시간을 frontend-only 선택 실행의 개선 실측으로 보고하지 않는다.
 
+#### 7.4.2 프런트엔드 단독 변경의 roundtrip·adapter 검사 (#10503)
+
+저장 단축키 E2E(`rhwp-studio/e2e/save-shortcut-browser-default.test.mjs`)는 Studio 화면 소스처럼
+frontend Canvas 축으로 분류한다. Frontend package gates의 기존 최적화 WASM·Vite·실제 브라우저를
+공유해 저장 단축키 검사까지 실행한다. 이 경로는 전체 Native PDF Render Diff를 추가하지 않는다.
+
+Proptest와 Adapter preflight는 완전한 PR 변경 파일 목록을 신뢰된 devel base SHA의 분류기에 전달한다.
+확인된 프런트엔드 단독 변경에서는 각 Rust worker만 생략하고 기존 check 이름과 preflight를 유지한다.
+Rust, WASM API, 렌더링·글꼴·테스트 입력, runner/harness, suite manifest 변경과 알 수 없는 경로,
+분류기·파일 목록 확보 실패, 수동 전체 실행은 기존 검사를 유지한다. 변경 파일 수 제한이나 이름 변경도
+기존 실패 폐쇄 규칙을 유지하며, PR head의 분류기 코드를 생략 판정에 사용하지 않는다.
+
 #### Render Diff와 Visual Sweep 결과 찾기
 
 Actions 실행의 해당 시도에서 `Canvas visual diff` 작업 요약을 열면 비교 종류, 기존 판정 또는 참고 결과,

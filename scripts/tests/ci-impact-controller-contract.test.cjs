@@ -75,6 +75,7 @@ async function executeWorkerTail(config, change = () => {}) {
   let failure;
   try {
     await vm.runInNewContext('(async () => {\n' + script.join('\n') + '\n})()', {
+      process: { env: { TRUSTED_CLASSIFIER_CHECKOUT: 'failure' } },
       context: { eventName: 'pull_request', repo: { owner: 'edwardkim', repo: 'rhwp' },
         payload: { pull_request: pr } },
       core: { setOutput: (key, value) => { outputs[key] = String(value); },
