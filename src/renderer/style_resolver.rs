@@ -1115,6 +1115,7 @@ pub(crate) fn try_resolve_single_char_style<A: storage::Storage>(
     let mut font_families_glyph_fallback_advance_explicit = storage.vec(LANG_COUNT)?;
     let mut font_families_hft_hangul = storage.vec(LANG_COUNT)?;
     let mut font_families_source_hft = storage.vec(LANG_COUNT)?;
+    let mut font_families_hft_symbol_program = storage.vec(LANG_COUNT)?;
     let mut font_families_source_hft_substitute = storage.vec(LANG_COUNT)?;
     let mut font_families_source_ttf = storage.vec(LANG_COUNT)?;
     let mut font_families_verified_hft_bold_tracking = storage.vec(LANG_COUNT)?;
@@ -1137,6 +1138,13 @@ pub(crate) fn try_resolve_single_char_style<A: storage::Storage>(
             .get(lang)
             .and_then(|faces| faces.get(font_id as usize));
         font_families_source_hft.push(source_font.is_some_and(|face| face.alt_type == 2));
+        font_families_hft_symbol_program.push(
+            source_font
+                .filter(|face| face.alt_type == 2 && !face.is_embedded)
+                .map_or_else(Default::default, |face| {
+                    super::symbol_slot_supply::HftSymbolProgram::for_face(face.name.trim())
+                }),
+        );
         font_families_source_hft_substitute.push(
             source_font
                 .and_then(|face| face.subst_font.as_ref())
@@ -1334,6 +1342,7 @@ pub(crate) fn try_resolve_single_char_style<A: storage::Storage>(
         font_families_glyph_fallback_advance_explicit,
         font_families_hft_hangul,
         font_families_source_hft,
+        font_families_hft_symbol_program,
         font_families_source_hft_substitute,
         font_families_source_ttf,
         font_families_primary_program: vec![None; LANG_COUNT],
@@ -1433,30 +1442,34 @@ pub(crate) fn is_latin_slot_symbol(ch: char) -> bool {
 /// [#8136] 한/글이 앞 글자 언어와 무관하게 **기호 슬롯** 글꼴로 재고 그리는 글자 중, 블록 단위
 /// 분류(`detect_lang_category` 의 기호 범위) 밖에 있는 것.
 ///
-/// 합성 입력(`samples/lang_slot/gen_lang_slot_probe.py`, 한/글 2024 Print)에서 기호 슬롯에만 둔
-/// 궁서로 그려지거나, 기호 슬롯만 함초롬바탕으로 바꾸면 따라 바뀐 글자다. 어느 슬롯 글꼴에도
-/// 글리프가 없어 한/글이 시스템 대체 글꼴로 그린 글자(‐ ‖ ⁰ ₀ 등)는 슬롯을 가를 수 없어 넣지 않았다.
+/// 일곱 슬롯을 궁서로 두고 한 슬롯만 함초롬돋움으로 바꾼 합성 입력
+/// (`samples/lang_slot/gen_lang_slot_probe.py`)을 한컴 2020·2024 Print 로 출력하면, 기호 슬롯을
+/// 바꾼 입력에서만 글꼴이 따라 바뀐다. 어느 슬롯에도 글리프가 없을 때 쓰이는 시스템 대체
+/// 글꼴(한컴바탕·함초롬바탕)이 아닌 글꼴로 갈라, 종전에 판정하지 못한 ‐ ‖ ⁰ ₀ ｢ ｣ ･ 등도 포함한다.
+/// 그리스·키릴 확장과 ㈝ ㈞ ㉐ ㉼–㉾ ㋌–㋏, 반각 한글 자모는 2020 에서 기호 슬롯이고, 2024 는 슬롯 글꼴과
+/// 무관하게 함초롬바탕으로 그려 다른 슬롯이라는 근거가 없다.
 fn is_symbol_slot_char(cp: u32) -> bool {
     matches!(
         cp,
         // 그리스·키릴
-        0x0391..=0x03A1 | 0x03A3..=0x03A9 | 0x03B1..=0x03C9 | 0x0401 | 0x0410..=0x044F | 0x0451 |
-        // General Punctuation: – — ‗ † ‡ • ‣ ‥ … ‰ ′ ″ ‹ › ※ ‼ ‽ ‾ ⁄ ⁇ ⁎ ⁏ ⁓–⁞
-        // U+2023의 기호 슬롯은 한글·영문 사이에 둔 별도 한컴 2020 Print로 확인했다.
-        0x2013..=0x2014 | 0x2017 | 0x2020..=0x2023 | 0x2025..=0x2026 | 0x2030 | 0x2032..=0x2033 |
-        0x2039..=0x203C | 0x203E | 0x2044 | 0x2047 | 0x204E..=0x204F | 0x2053..=0x205E |
-        // 위·아래 첨자 ⁴ ⁿ ₁–₄ ₐ–ₔ
-        0x2074 | 0x207F | 0x2081..=0x2084 | 0x2090..=0x2094 |
-        // 통화 ₣ ₤ ₧ ₩ €
-        0x20A3..=0x20A4 | 0x20A7 | 0x20A9 | 0x20AC |
-        // Letterlike ℃ ℅ ℉ ℓ № ℡ ™ Ω Å ℮ ℻–ⅎ
-        0x2103 | 0x2105 | 0x2109 | 0x2113 | 0x2116 | 0x2121..=0x2122 | 0x2126 | 0x212B | 0x212E |
-        0x213B..=0x214E |
-        // Number Forms ⅓ ⅔ ⅛–⅞
-        0x2153..=0x2154 | 0x215B..=0x215E |
-        // 괄호·원 한글 ㈀–㈜ ㉠–㉻ ㉿, 단위 ㎀–㎄ ㎈–㏊ ㏏ ㏐ ㏓ ㏖ ㏘ ㏛–㏝
-        0x3200..=0x321C | 0x3260..=0x327B | 0x327F | 0x3380..=0x3384 | 0x3388..=0x33CA |
-        0x33CF..=0x33D0 | 0x33D3 | 0x33D6 | 0x33D8 | 0x33DB..=0x33DD
+        0x0374..=0x0375 | 0x037A..=0x037E | 0x0384..=0x038A | 0x038C | 0x038E..=0x03A1 |
+        0x03A3..=0x03CE | 0x03D0..=0x0482 | 0x048A..=0x04FF |
+        // General Punctuation: ‐ ‑ ‒ – — ‖ ‗ † ‡ • ‣ ‥ … ‰ ‱ ′–‾ ‿–⁞
+        0x2010..=0x2014 | 0x2016..=0x2017 | 0x2020..=0x2023 | 0x2025..=0x2026 | 0x2030..=0x205E |
+        // 위·아래 첨자 ⁰ ⁱ ⁴–ⁿ ₀–₎ ₐ–ₔ
+        0x2070..=0x2071 | 0x2074..=0x208E | 0x2090..=0x2094 |
+        // 통화
+        0x20A0..=0x20B5 |
+        // Letterlike, Number Forms
+        0x2100..=0x214E | 0x2153..=0x215F |
+        // 괄호·원 문자 ㈀–㈞ ㈠–㉃ ㉐–㊣ ㊩–㋏. ㈱ ㈲ ㈹ ㊤–㊨ 은 일본어 슬롯이다.
+        0x3200..=0x321E | 0x3220..=0x3230 | 0x3233..=0x3238 | 0x323A..=0x3243 |
+        0x3250..=0x32A3 | 0x32A9..=0x32CF |
+        // 단위 ㎀–㏿. ㏍ 은 일본어 슬롯이다.
+        0x3380..=0x33CC | 0x33CE..=0x33FF |
+        // 태국 문자, 세로쓰기 괄호, 반각 ｡ ｢ ｣ ､ ･ 와 반각 가타카나·한글 자모
+        0x0E01..=0x0E3A | 0x0E3F..=0x0E5B | 0xFE30..=0xFE4F | 0xFF61..=0xFF9F |
+        0xFFA1..=0xFFBE | 0xFFC2..=0xFFC7 | 0xFFCA..=0xFFCF | 0xFFD2..=0xFFD7 | 0xFFDA..=0xFFDC
     )
 }
 
@@ -1538,6 +1551,8 @@ pub fn detect_lang_category(ch: char) -> usize {
         // CJK Unified Extension B (서로게이트 쌍이 아닌 범위)
         0x20000..=0x2A6DF => 2,
 
+        // [#8136] ㈱ ㈲ ㈹ ㊤–㊨ ㋐–㋾ ㌀–㍿ ㏍ 은 한컴 2020·2024 Print 모두 일본어 슬롯 글꼴을 쓴다.
+        0x3231..=0x3232 | 0x3239 | 0x32A4..=0x32A8 | 0x32D0..=0x32FE | 0x3300..=0x337F | 0x33CD |
         // 일본어: Hiragana, Katakana
         0x3040..=0x309F | 0x30A0..=0x30FF |
         // Katakana Phonetic Extensions

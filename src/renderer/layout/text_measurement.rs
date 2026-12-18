@@ -3,6 +3,7 @@
 use super::super::font_metrics_data;
 use super::super::kerning::{ExactFontSourceHandle, KerningRunMeasurement, KerningSourceSession};
 use super::super::style_resolver::{ResolvedCharStyle, ResolvedStyleSet};
+use super::super::symbol_slot_supply;
 use super::super::{TabLeaderInfo, TabStop, TextStyle};
 
 mod inline_right_tab;
@@ -1038,6 +1039,11 @@ fn try_char_style_to_text_style<S: crate::renderer::style_resolver::storage::Sto
             underline_line_descent: None,
             fixed_glyph_advances: false,
             source_font_is_hft: cs.source_hft_for_lang(lang_index),
+            hft_symbol_program: cs
+                .font_families_hft_symbol_program
+                .get(lang_index)
+                .copied()
+                .unwrap_or_default(),
             source_font_is_ttf: cs.source_ttf_for_lang(lang_index),
             // 원본 굵기 전진의 확인에는 공급 프로그램의 신원만 필요하다.
             // 표시용 치환에 자연 폭을 허용하지 않은 슬롯도 전진 확인은 같은 프로그램을 쓴다.
@@ -2717,13 +2723,29 @@ fn measure_scalar_advance<'a>(
                             )
                         })
                 })
+            });
+        // 기호 슬롯의 HFT 는 표시용 TTF 가 아니라 원 프로그램의 기호 묶음이 전진을 정한다.
+        let hft_symbol_advance = (original_glyph_em.is_none()
+            && source_hft
+            && latin.is_none()
+            && !style.natural_program_metrics)
+            .then(|| {
+                style
+                    .hft_symbol_program
+                    .advance(chars[i], style.hangul2024_layout)
             })
+            .flatten();
+        let original_glyph_em = original_glyph_em
+            .or(hft_symbol_advance.map(|advance| advance.em))
             .or(verified_non_hft_em);
         let mut embedded = if let Some(em) = original_glyph_em {
             EmbeddedWidthDecision {
                 width_px: Some(quantize_hwp_px(font_size * em)),
                 em_fraction: Some(em),
-                width_source: if implicit_symbol_em.is_some() {
+                // 다른 프로그램이 그린 기호는 HFT 본문의 굵기 전진을 빌리지 않는다.
+                width_source: if implicit_symbol_em.is_some()
+                    || hft_symbol_advance.is_some_and(|advance| !advance.own_bold_tracking)
+                {
                     "implicitSymbolProgram"
                 } else if glyph_supplier.is_some() {
                     "metricGlyphFallback"
@@ -2814,6 +2836,15 @@ fn measure_scalar_advance<'a>(
                     allow_ttf_source_fallback,
                     explicit_glyph_primary,
                 )
+                .or_else(|| {
+                    explicit_glyph_primary.is_none().then(|| {
+                        symbol_slot_supply::missing_supplier(
+                            primary.metric,
+                            c,
+                            style.hangul2024_layout,
+                        )
+                    })?
+                })
             })
         } else {
             None

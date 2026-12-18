@@ -201,6 +201,7 @@ clone_copy!(
 );
 
 clone_copy!(
+    crate::renderer::symbol_slot_supply::HftSymbolProgram,
     crate::model::style::ImageFillMode,
     crate::model::image::ImageEffect
 );
