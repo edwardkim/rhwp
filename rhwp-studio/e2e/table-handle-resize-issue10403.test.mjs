@@ -1,32 +1,37 @@
 // 관계형: 표 개체 손잡이를 실제 포인터로 끈 뒤 표·칸 크기의 늘고 줄어듦과 Undo 복원만 검사한다.
-// 주석 갱신: 2026-12-18T21:02:16+09:00 (새 파일).
-// 시각 측정 없음: 화면 좌표·px 영역을 고정하지 않는다. 엔진 크기 값은 tests/cases/issue_10403_table_handle_scale.rs 가 한/글 2022 실측으로 검사한다.
+// 주석 갱신 2026-12-19 08:48 KST. 직전 변경 2026-12-18 21:31:21 +0900, fbb25bffb75839e6bbf6b1e305fcb1c642908317.
+// 2026-12-19 한컴 2020 Print, 96dpi 2px 색상 경계 보정 전 실루엣, A·M과 보호 A·B 각 1쪽.
+// Native/fresh WASM 전쪽 최저 모두 100.00%. 근거는 mydocs/pr/assets/pr10518/pages.tsv에 있다.
 /** #10403: 표 개체 선택 → 오른쪽 아래 손잡이 끌기 → scaleTableByPath → Undo, Esc 취소. */
-import { runTest, screenshot } from './helpers.mjs';
+import { loadApp, runTest, screenshot } from './helpers.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const fixture = path.join(root, 'tests/fixtures/issue_10403/table_handle_A.hwpx');
+const fixtures = path.join(root, 'tests/fixtures/issue_10403');
 const settle = page => page.evaluate(() => new Promise(resolve =>
   requestAnimationFrame(() => requestAnimationFrame(resolve))));
 
 runTest('#10403 표 손잡이 끌기 크기 조절', async ({ page }) => {
-  const bytes = Array.from(readFileSync(fixture));
-  const ppi = await page.evaluate(async bytes => {
-    window.__wasm.loadDocument(new Uint8Array(bytes), 'table_handle_A.hwpx');
-    await window.__canvasView.loadDocument();
-    for (let p = 0; p < 10; p++) {
-      try {
-        if (window.__wasm.getTableCellBboxes(0, p, 0, 0).length > 0) return p;
-      } catch { /* 표가 없는 문단 */ }
-    }
-    return -1;
-  }, bytes);
-  assert.ok(ppi >= 0, '견본의 표 문단');
-  await settle(page);
+  const loadTable = async name => {
+    const bytes = Array.from(readFileSync(path.join(fixtures, name)));
+    const ppi = await page.evaluate(async ({ bytes, name }) => {
+      window.__wasm.loadDocument(new Uint8Array(bytes), name);
+      await window.__canvasView.loadDocument();
+      for (let p = 0; p < 10; p++) {
+        try {
+          if (window.__wasm.getTableCellBboxes(0, p, 0, 0).length > 0) return p;
+        } catch { /* 표가 없는 문단 */ }
+      }
+      return -1;
+    }, { bytes, name });
+    assert.ok(ppi >= 0, '견본의 표 문단');
+    await settle(page);
+    return ppi;
+  };
+  let ppi = await loadTable('table_handle_A.hwpx');
 
   const snapshot = () => page.evaluate(ppi => {
     const props = window.__wasm.getTableProperties(0, ppi, 0);
@@ -107,4 +112,40 @@ runTest('#10403 표 손잡이 끌기 크기 조절', async ({ page }) => {
   await page.mouse.up();
   await settle(page);
   assert.deepEqual(await snapshot(), before, 'Esc 취소 뒤 크기 그대로');
+
+  // 실행 취소 기록은 문서별로 독립시킨다. 이동 후 제자리 복귀도 단순 클릭과 구별한다.
+  for (const [name, protectedSize] of [
+    ['table_handle_M.hwpx', false],
+    ['review/table_handle_A-protected.hwpx', true],
+    ['review/table_handle_B-protected.hwpx', true],
+  ]) {
+    await page.goto('about:blank');
+    await loadApp(page);
+    ppi = await loadTable(name);
+    const original = await snapshot();
+    await selectTable();
+    const canUndo = () => page.evaluate(() => window.__inputHandler.canUndo());
+    assert.equal(await canUndo(), false);
+    const controls = await page.evaluate(() => {
+      const renderer = window.__inputHandler.tableObjectRenderer;
+      const target = renderer.handles.find(handle => handle.dir === 'se').el.getBoundingClientRect();
+      return { count: document.querySelectorAll('.table-size-handle').length,
+        x: target.left + target.width / 2, y: target.top + target.height / 2 };
+    });
+    assert.equal(controls.count, protectedSize ? 0 : 3, name);
+    await page.mouse.move(controls.x, controls.y);
+    if (protectedSize) {
+      assert.equal(await page.evaluate(() => window.__inputHandler.container.style.cursor), 'not-allowed');
+    }
+    await page.mouse.down();
+    await page.mouse.move(controls.x + 40, controls.y + 20, { steps: 6 });
+    await settle(page);
+    assert.equal(await page.evaluate(() => !!document.querySelector('.table-size-guide-h')), !protectedSize);
+    if (!protectedSize) await page.mouse.move(controls.x, controls.y, { steps: 6 });
+    await page.mouse.up();
+    await settle(page);
+    assert.equal(await canUndo(), false, name);
+    assert.deepEqual(await snapshot(), original, name);
+    assert.equal(await page.evaluate(() => !!document.querySelector('.table-size-guide-h')), false);
+  }
 });

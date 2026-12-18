@@ -30,7 +30,8 @@ export function isTableLockedHandle(dir: HandleDirection | null | undefined): bo
 }
 
 /** 손잡이 위 마우스 커서 — 크기 손잡이는 크기 커서, 금지 손잡이는 옮기기 커서(한/글처럼). */
-export function tableHandleCursor(dir: HandleDirection): string {
+export function tableHandleCursor(dir: HandleDirection, sizeProtected = false): string {
+  if (sizeProtected && isTableSizeHandle(dir)) return 'not-allowed';
   if (dir === 'e') return 'ew-resize';
   if (dir === 's') return 'ns-resize';
   if (dir === 'se') return 'nwse-resize';
@@ -64,7 +65,10 @@ export function tableHandleTargetSize(
   const g = tableHandleGuides(handle);
   const width = g.vertical ? Math.max(1, Math.round(startWidth + (dxClient / z) * HU_PER_PX)) : 0;
   const height = g.horizontal ? Math.max(1, Math.round(startHeight + (dyClient / z) * HU_PER_PX)) : 0;
-  return { width, height };
+  return {
+    width: width === startWidth ? 0 : width,
+    height: height === startHeight ? 0 : height,
+  };
 }
 
 /** 놓은 자리가 편집 화면(스크롤 영역) 밖이면 취소한다. */

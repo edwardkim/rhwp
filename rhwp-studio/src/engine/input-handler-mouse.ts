@@ -124,6 +124,11 @@ function startTableHandlePress(this: any, e: MouseEvent, handle: TableSizeHandle
     const tp: any = nested
       ? this.wasm.getTablePropertiesByPath(ref.sec, ref.ppi, ref.cellPath)
       : this.wasm.getTableProperties(ref.sec, ref.ppi, ref.ci);
+    if (tp.sizeProtect) {
+      // 크기 손잡이에서 시작한 입력이 표 옮기기로 넘어가지 않도록 여기서 소비한다.
+      e.preventDefault();
+      return true;
+    }
     const startWidth = Number(tp.tableWidth) || 0;
     const startHeight = Number(tp.tableHeight) || 0;
     if (startWidth <= 0 || startHeight <= 0) return false;
@@ -192,6 +197,7 @@ function finishTableHandleDrag(this: any, e: MouseEvent): void {
     e.clientX - st.startClientX, e.clientY - st.startClientY,
     this.viewportManager.getZoom(),
   );
+  if (!width && !height) return;
   try {
     this.executeOperation({
       kind: 'snapshot',
@@ -2161,7 +2167,7 @@ export function onMouseMove(this: any, e: MouseEvent): void {
     const dir = this.tableObjectRenderer.getHandleAtPoint(x, y);
     if (dir) {
       // [#10403] 한/글 2022: e·s·se 만 크기 조절, 나머지 다섯은 이동(금지 표시)
-      this.container.style.cursor = tableHandleCursor(dir);
+      this.container.style.cursor = tableHandleCursor(dir, this.tableObjectRenderer.tableSizeProtected);
     } else {
       // 핸들 밖이면 표 내부인지 확인 → move 커서
       const ref = this.cursor.getSelectedTableRef();

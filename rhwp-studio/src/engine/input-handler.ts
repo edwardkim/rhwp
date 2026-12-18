@@ -4599,8 +4599,12 @@ export class InputHandler {
         }
         pageBboxes.push({ pageIndex, x: minX, y: minY, width: maxX - minX, height: maxY - minY });
       }
-      // [#10403] 표 손잡이는 한/글처럼 e·s·se 만 크기 손잡이, 나머지는 금지 표시.
-      this.tableObjectRenderer.renderMultiPage(pageBboxes, zoom, false, true);
+      // [#10403] 안쪽 표의 크기 보호는 해당 표의 경로로 조회한다.
+      const props = ref.cellPath && ref.cellPath.length > 1
+        ? this.wasm.getTablePropertiesByPath(ref.sec, ref.ppi, ref.cellPath)
+        : this.wasm.getTableProperties(ref.sec, ref.ppi, ref.ci);
+      const sizeProtected = !!props.sizeProtect;
+      this.tableObjectRenderer.renderMultiPage(pageBboxes, zoom, sizeProtected, true);
       const selectedPage = pageHint !== undefined && byPage.has(pageHint)
         ? pageHint
         : pageBboxes[0].pageIndex;

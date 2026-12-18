@@ -1,3 +1,6 @@
+// 관계형 검사. 주석 갱신 2026-12-19 08:48 KST. 직전 변경 2026-12-18 21:31:21 +0900, fbb25bffb75839e6bbf6b1e305fcb1c642908317.
+// 2026-12-19 한컴 2020 Print, 96dpi 2px 색상 경계 보정 전 실루엣, A·M 각 1쪽.
+// Native/fresh WASM 전쪽 최저 모두 100.00%. 근거는 mydocs/pr/assets/pr10518/pages.tsv에 있다.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -75,6 +78,16 @@ test('놓을 때 새 크기: 화면 px ÷ 확대 × 75 HU, 바꾸지 않는 방�
   assert.deepEqual(tableHandleTargetSize('se', 1000, 1000, -5000, -5000, 1), { width: 1, height: 1 });
 });
 
+test('시작점으로 돌아오거나 한 축만 움직이면 그 축의 크기를 보내지 않는다', () => {
+  for (const handle of ['e', 's', 'se'] as const) {
+    assert.deepEqual(tableHandleTargetSize(handle, 31406, 11383, 0, 0, 1), { width: 0, height: 0 });
+    assert.equal(tableHandleCursor(handle, true), 'not-allowed');
+  }
+  assert.equal(tableHandleCursor('w', true), 'move');
+  assert.deepEqual(tableHandleTargetSize('se', 31406, 11383, 60, 0, 1), { width: 35906, height: 0 });
+  assert.deepEqual(tableHandleTargetSize('se', 31406, 11383, 0, 20, 1), { width: 0, height: 12883 });
+});
+
 test('편집 화면 밖에서 놓으면 취소', () => {
   const view = { left: 10, top: 20, right: 810, bottom: 620 };
   assert.equal(isDropInsideView(400, 300, view), true);
@@ -114,7 +127,7 @@ test('Esc 는 끌기를 취소(표 크기 그대로)', () => {
 });
 
 test('표 개체 선택은 표 손잡이 모양(e·s·se 살아 있음, 나머지 금지)으로 그린다', () => {
-  assert.match(source('src/engine/input-handler.ts'), /renderMultiPage\(pageBboxes, zoom, false, true\)/);
+  assert.match(source('src/engine/input-handler.ts'), /renderMultiPage\(pageBboxes, zoom, sizeProtected, true\)/);
   const renderer = source('src/engine/table-object-renderer.ts');
   assert.match(renderer, /createTableHandle\(/);
   assert.match(renderer, /renderSizeGuides\(/);

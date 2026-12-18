@@ -94,6 +94,11 @@ export class TableObjectRenderer {
   private layer: HTMLDivElement;
   private borders: HTMLDivElement[] = [];
   private handles: HandleInfo[] = [];
+  private tableLocked = false;
+
+  get tableSizeProtected(): boolean {
+    return this.tableLocked;
+  }
   private extraEls: HTMLElement[] = [];  // 회전 연결선 등 부가 요소
   private previewEl: HTMLDivElement | null = null;
   private static readonly HANDLE_SIZE = 8; // px (화면 고정)
@@ -224,6 +229,7 @@ export class TableObjectRenderer {
   ): void {
     this.clear();
     this.ensureAttached();
+    this.tableLocked = tableHandles && locked;
     if (bboxes.length === 0) return;
 
     const scrollContent = this.container.querySelector('#scroll-content');
@@ -287,7 +293,7 @@ export class TableObjectRenderer {
       ];
 
       for (const pos of positions) {
-        const el = tableHandles
+        const el = tableHandles && !locked
           ? createTableHandle(pos.dir, pos.cx, pos.cy, hs)
           : createObjectHandle(pos.cx, pos.cy, hs, locked);
         this.layer.appendChild(el);
