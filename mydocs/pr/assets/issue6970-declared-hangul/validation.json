@@ -309,5 +309,25 @@
     "path": "contributor-gate/comparison.json",
     "pass": 8,
     "fail": 0
+  },
+  "rebase": {
+    "old_base": "fd22752d2e77ca99d06eea3b0f1ba3230a615d82",
+    "new_base": "e6a677951b4bc4eda044fbd47e1d4dc4a6c1c680",
+    "old_candidate": "4999973a60a5d29372f34153f257deef939a59c0",
+    "new_candidate": "23aa989f561ce911afc08bcba1b0e663aa068748",
+    "conflicts": 0,
+    "range_diff": [
+      "1:  e3b795aea0 = 1:  d291485ec8 분석: #6970 선언한 함초롬돋움 대체 전진과 원본 Arial cmap",
+      "2:  04d0b947e6 = 2:  3577ef3a9b 수정: Arial 결측 현대 한글의 선언 대체 글꼴 전진 사용",
+      "3:  47301da415 = 3:  d4328ac431 검사: #6970 독립 Print의 제목 위치와 대체 한글 전진 복원",
+      "4:  dfabb7daa3 = 4:  01e57e1af6 검증: #6970 원본 전쪽 Native와 fresh WASM 100% 증적",
+      "5:  65ab95d7fe = 5:  8d179cfdfe 검증: #6970 정본 보호 5,264쪽과 기여자 공통 검사 보존",
+      "6:  4999973a60 = 6:  23aa989f56 검토: #6970 최종 독립 인쇄·회귀 및 보호검증"
+    ],
+    "changed_paths": [
+      "M\tmydocs/orders/20261218.md",
+      "R063\tmydocs/pr/issue_7288_review.md\tmydocs/pr/archives/pr_10496_review.md"
+    ],
+    "validation_reuse": "Incoming #10496 already present in old parent at its code head. Only today-work and review archive move differ; product source, test source and protection inputs are identical."
   }
 }

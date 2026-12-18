@@ -28,3 +28,7 @@
 - Native Skia 라이브러리 및 CI 지정 회귀 모듈 4,257 PASS, 0 FAIL, 11 ignored. 전체 Rust 사전 게이트 30/30 통과.
 - [정본 보호 24종 Native/fresh WASM 5,264쪽](assets/issue6970-declared-hangul/protected/comparison.json)의 두 자리 공식 표시값 전부 동일. [기여자 공통 보호 검사](assets/issue6970-declared-hangul/contributor-gate/comparison.json) 8/8 통과. 편람 HWPX Native 383쪽도 같은 보호 실행에서 확인했다.
 - [최종 시험 기록](assets/issue6970-declared-hangul/validation.json). macOS 로컬 fresh WASM은 `--no-opt` 빌드이며 Docker 최적화 빌드는 CI에서 확인한다.
+
+## 최신 devel 보존
+
+#10496 코드 head `fd22752d2e`가 이전 후보의 부모에 이미 포함돼 있다. 병합 `e6a677951b4` 위로 6개 커밋을 무충돌 리베이스했고 range-diff 6/6 동일. 최종 트리 차이는 오늘할일과 #10496 검토 문서 archive 이동뿐이므로 source·test·입력과 모든 보호 조건이 동일하다. 앞 실행 결과를 재사용한다. [SHA 및 리베이스 기록](assets/issue6970-declared-hangul/validation.json).
