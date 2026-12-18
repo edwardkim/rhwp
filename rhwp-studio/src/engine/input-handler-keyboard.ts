@@ -1068,6 +1068,31 @@ export function onKeyDown(this: any, e: KeyboardEvent): void {
       return;
     }
 
+    // Tab → 머리말/꼬리말 내 탭 문자 삽입. 여기서 받지 않으면 브라우저 기본 동작으로
+    // 포커스가 편집 영역 밖(상태 표시줄)으로 빠진다. Shift+Tab은 포커스만 지킨다.
+    if (e.key === 'Tab' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      e.preventDefault();
+      if (e.shiftKey) return;
+      if (this.getNonEmptyHeaderFooterSelection()) {
+        this.replaceHeaderFooterSelection('\t', { operationType: 'replaceSelectionInHeaderFooter' });
+        return;
+      }
+      const isHeader = this.cursor.headerFooterMode === 'header';
+      try {
+        const target = {
+          sectionIdx: this.cursor.hfSectionIdx, isHeader, applyTo: this.cursor.hfApplyTo,
+          previewPage: this.cursor.hfPreviewPage,
+        };
+        const paraIdx = this.cursor.hfParaIdx;
+        const charOffset = this.cursor.hfCharOffset;
+        const { charOffset: end } = JSON.parse(this.wasm.insertTextInHeaderFooter(target.sectionIdx, isHeader, target.applyTo, paraIdx, charOffset, '\t'));
+        this.executeOperation({ kind: 'record', command: new InsertTextInHeaderFooterCommand(target, paraIdx, charOffset, '\t', end - 1) });
+        this.cursor.setHfCursorPosition(paraIdx, end);
+        this.afterEdit();
+      } catch { /* ignore */ }
+      return;
+    }
+
     // Backspace / Delete는 handleBackspace/handleDelete에서 처리
     if (e.key === 'Backspace' || e.key === 'Delete') {
       e.preventDefault();
