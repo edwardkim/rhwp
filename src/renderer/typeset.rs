@@ -5019,12 +5019,19 @@ impl TypesetEngine {
                     st.hangul2024_reclaimed
                 );
             }
-            remaining_table_height(reclaimed_anchor_row)
+            remaining_table_height(false)
         } else if fmt.total_height > 0.0 {
             // 단일 TAC: 호스트 문단의 height_for_fit 사용
             fmt.height_for_fit
         } else {
             ft.total_height
+        };
+        // 단 첫 독립 표의 배치에는 줄 끝에서 복원할 간격을 제외한
+        // 내용 높이를 전달한다. 앵커 회수량과 줄 뒤 간격을 섞지 않는다.
+        let table_height = if reclaimed_anchor_row {
+            fmt.line_content_height(tac_seg_idx..fmt.line_heights.len(), 0.0)
+        } else {
+            table_height
         };
         // [#2319] 저장 lineseg 없는(기계생성) 문단은 fresh 컴포즈가 tac 표 높이를
         // 줄에 반영하지 못해, 위 fmt 기반 분기가 텍스트 줄높이(예: 17.3px)를
