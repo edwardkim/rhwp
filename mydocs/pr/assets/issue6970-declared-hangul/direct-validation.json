@@ -1,0 +1,174 @@
+{
+  "native": {
+    "base": [
+      {
+        "page": 1,
+        "raw": 100.0,
+        "tolerant": 100.0,
+        "boundary_reconciled_pixels": 0
+      },
+      {
+        "page": 2,
+        "raw": 100.0,
+        "tolerant": 100.0,
+        "boundary_reconciled_pixels": 0
+      },
+      {
+        "page": 3,
+        "raw": 100.0,
+        "tolerant": 100.0,
+        "boundary_reconciled_pixels": 0
+      }
+    ],
+    "candidate": [
+      {
+        "page": 1,
+        "raw": 100.0,
+        "tolerant": 100.0,
+        "boundary_reconciled_pixels": 0
+      },
+      {
+        "page": 2,
+        "raw": 100.0,
+        "tolerant": 100.0,
+        "boundary_reconciled_pixels": 0
+      },
+      {
+        "page": 3,
+        "raw": 100.0,
+        "tolerant": 100.0,
+        "boundary_reconciled_pixels": 0
+      }
+    ],
+    "input_sha256": "31a5b76148718d92e3fd150f4d68b84b5005b02d16863c4735a6178eb02f2799",
+    "reference_pdf_sha256": "41156c2d3294d49bdb7091ea4f27d0e2b1e6ff40e04e64da3ff3209876d68110",
+    "font_programs": [
+      {
+        "filename": "Arial.ttf",
+        "sha256": "525979822591a3447cfc49d943d6f7683508e25543407871c0ed8fed05fd2bd9"
+      },
+      {
+        "filename": "Arial Bold.ttf",
+        "sha256": "d72db21f9242aedd6b917d8549ad5921766b24d5f8d0becfda2ff4c620b3c2e0"
+      },
+      {
+        "filename": "malgun.ttf",
+        "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+      },
+      {
+        "filename": "malgunbd.ttf",
+        "sha256": "a541834fb9cdde9bd6d2c3ff1565cb0bb5ccf7a15e4e9daf2cb58d9b1cf282aa"
+      },
+      {
+        "filename": "HANDotum.ttf",
+        "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+      },
+      {
+        "filename": "HANDotumB.ttf",
+        "sha256": "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51"
+      },
+      {
+        "filename": "HANBatang.ttf",
+        "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+      },
+      {
+        "filename": "HANBatangB.ttf",
+        "sha256": "0d355f9766ffd1c7ec7648260611ddea9e12ea3c610423e552d52b921fc0f29f"
+      },
+      {
+        "filename": "HBATANG.TTF",
+        "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+      }
+    ]
+  },
+  "wasm": {
+    "base": [
+      {
+        "page": 1,
+        "raw": 100.0,
+        "tolerant": 100.0,
+        "boundary_reconciled_pixels": 0
+      },
+      {
+        "page": 2,
+        "raw": 94.8812,
+        "tolerant": 94.8812,
+        "boundary_reconciled_pixels": 0
+      },
+      {
+        "page": 3,
+        "raw": 91.26857,
+        "tolerant": 91.26857,
+        "boundary_reconciled_pixels": 0
+      }
+    ],
+    "candidate": [
+      {
+        "page": 1,
+        "raw": 100.0,
+        "tolerant": 100.0,
+        "boundary_reconciled_pixels": 0
+      },
+      {
+        "page": 2,
+        "raw": 100.0,
+        "tolerant": 100.0,
+        "boundary_reconciled_pixels": 0
+      },
+      {
+        "page": 3,
+        "raw": 100.0,
+        "tolerant": 100.0,
+        "boundary_reconciled_pixels": 0
+      }
+    ],
+    "input_sha256": "31a5b76148718d92e3fd150f4d68b84b5005b02d16863c4735a6178eb02f2799",
+    "reference_pdf_sha256": "41156c2d3294d49bdb7091ea4f27d0e2b1e6ff40e04e64da3ff3209876d68110",
+    "font_programs": [
+      {
+        "filename": "Arial.ttf",
+        "sha256": "525979822591a3447cfc49d943d6f7683508e25543407871c0ed8fed05fd2bd9"
+      },
+      {
+        "filename": "Arial Bold.ttf",
+        "sha256": "d72db21f9242aedd6b917d8549ad5921766b24d5f8d0becfda2ff4c620b3c2e0"
+      },
+      {
+        "filename": "malgun.ttf",
+        "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+      },
+      {
+        "filename": "malgunbd.ttf",
+        "sha256": "a541834fb9cdde9bd6d2c3ff1565cb0bb5ccf7a15e4e9daf2cb58d9b1cf282aa"
+      },
+      {
+        "filename": "HANDotum.ttf",
+        "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+      },
+      {
+        "filename": "HANDotumB.ttf",
+        "sha256": "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51"
+      },
+      {
+        "filename": "HANBatang.ttf",
+        "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+      },
+      {
+        "filename": "HANBatangB.ttf",
+        "sha256": "0d355f9766ffd1c7ec7648260611ddea9e12ea3c610423e552d52b921fc0f29f"
+      },
+      {
+        "filename": "HBATANG.TTF",
+        "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+      }
+    ]
+  },
+  "product_head": "04d0b947e6",
+  "native_sha256": "274031bf65d8c256250e8b4da7dc53c6a68ff016088dd9b9ddba9d9d38775855",
+  "wasm_sha256": "5dae7d5bb8f15d904347f5d3ca10bc52ad4c602ec4a794abe74995e83ac3618f",
+  "pdf_info": {
+    "creator": "Hancom PDF 1.3.0.550",
+    "producer": "Hancom PDF 1.3.0.550",
+    "engine": "2020 (existing repository reference)"
+  }
+}

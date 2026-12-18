@@ -1,0 +1,17 @@
+# #6970 잔여 Native/WASM 글자 전진 비교
+
+Native 전체 100.00%, fresh WASM 100.00/94.88/91.28%. 2쪽 86개 TextRun 중 49개, 3쪽 85개 중 57개가 전진 폭·뒤따르는 x 위치가 다르고 첫 쪽 73개는 완전 동일하다. 달라진 글자 위치의 실제 HWP 문자 모양은 `ARIAL`/`Arial`이다. 예로 p2 pi81 가짜 한글 `쵩췲칻`(1200HU, bold, 장평100%) Native 폭46.6px, WASM48.0px. p2 pi82 10pt 한국어 run Native117.0px/WASM120.0px. 원 한컴 PDF의 동일 글자는 각각 HCRDotum-Bold, HCRDotum이다. p3 pi119/120/121/125의 해당 글자도 PDF HCRDotum. 실제 Windows 함초롬돋움 TTF regular/bold는 `쵩췲칻켄쾍퀖` 각각 0.970em을 갖고 맑은 고딕·한컴바탕은 1.000em이다. 이는 저장된 글자폭/장평의 차이가 아닌 Arial에 없는 한글의 대체 글리프 advance 선택 차이임을 보여준다.
+
+실제 원 문서가 선언한 한글 슬롯 Arial 대체 후보는 함초롬돋움이고 서양 문자 후보가 같은 family여도 해당 글자는 그대로 Arial에서 처리한다. Native와 WASM 검증에 같은 원본 글꼴 regular/bold를 공급했다. 진단 환경 `arial-hcr-glyph-diagnosis.json`에 `ARIAL`/`Arial`의 glyphFallbacks만 정확한 HCR Dotum으로 지정한 fresh WASM도 100.00/94.88/91.28%로 전진이 복원되지 않았다. 실제 `getNativeOtfFontRequests()`는 후보 Nanum Gothic의 두 요청만 보내며, Arial 누락 한글의 측정 요청은 없었다. 공통 글꼴 측정/대체 프로그램 advance 계약의 추적이 필요하며 이 문서만 한정해 임의 장평을 설정하지 않는다. PNG 증적은 `qualified-wasm/square-wrap/{review,overlay}` 및 `arial-hcr-wasm/square-wrap/{review,overlay}`.
+
+2026-12-18 11:21 KST: 실제 선택된 Mac Arial regular/bold/italic/bold-italic 각 cmap의 현대 한글 완성형 11,172자 커버리지는 0개이며, 설치된 HANDotum.ttf/HANDotumB.ttf는 각 11,172자 전부를 1000 UPEM 기준 970 단위로 공급한다. 실제 해시 및 프로그램 관측은 `arial-and-hcr-cmap-coverage.json`. 현 코드의 `native_otf_font_requests`는 static Arial 메트릭 이름 존재로 원본 TTF 프로그램을 별도 측정 요청하지 않는다. `verified_metric_has_glyph`는 기술 기호·부분 Unicode 블록의 확인값만 사용하므로 현재 완성형 한글에 대한 Arial 결측과 HCR Dotum 실제 공급 여부를 공용 static DB 경로에서 확정하지 못할 가능성이 있다. DB 미수집 범위를 일반 결측으로 간주하면 안 된다. 실제 공급 선택과 cmap 소유를 확인한 뒤 기존 fallback advance 경로에서 양 backend의 970/1000을 적용하는 것이 다음 검증 대상이다.
+
+11:53 KST 실제 새 WASM의 getFontDecisionTrace 조회 결과: p2 pi81 첫 글자 쵩, charShape9, lang0, source altType1 ARIAL, substFont 함초롬돋움. layoutMetric.metricEntry=18 (Arial Bold), characterMatch=miss, widthSource=heuristicFullwidth, finalAdvanceHwpunit=1200. 기존 HCR Dotum의 정적 HANGUL 폭 배열은 970 단위를 이미 보유한다. 현재 실제 Print/Native의 0.97em과 차이는 폭 데이터 자체보다 결측/공급 확인 경계에서 발생한다. 따라서 DB의 전체 미수집 영역을 결측으로 추정하지 않고 실제 확인한 현대 한글 범위의 Arial 4face 결측 및 HCR Dotum 두 face 공급을 기록하는 좁은 보정 후보를 output에 작성했다. 실제 적용과 보호검증은 #7288의 현재 검증과 분리한다.
+
+12:16 KST 코드 확인: `layout/text_measurement.rs`의 `verified_primary_missing`은 `metric_family == display_family` 문자열 일치를 요구하지만 paint 체인은 복수 face를 포함할 수 있다. `css_primary_face`가 이미 실제 메트릭 조회의 원 face를 결정한다. 초기 cmap probe를 실제 trace로 검증하고 전진이 유지되면 primary face 일치와 공급 프로그램 hit 우선 조건을 별도로 검토한다. 선언된 체인이 다르다는 이유만으로 대체 프로그램 임의 선택이나 원본 응용을 하지 않는다.
+
+## 보정 및 실제 결과 (2026-12-18 12:53 KST)
+
+확인된 Arial 4 face는 현대 한글 완성형 cmap이 비어 있고, 함초롬돋움 regular/bold는 전 범위 970/1000em을 공급한다. 기존 공용 `verified_program_has_glyph`에 이 범위만 등록하니 원문이 선언한 CSS 체인의 기존 대체 전진 선택이 실제로 활성화되었다. `metric_family`와 `display_family` 비교 등의 공용 분기 변경은 필요하지 않았다. 원래 명시된 Unicode와 글꼴 소속 및 Latin digit 556HU는 유지된다.
+
+같은 9개 글꼴 공급과 독립 한컴2020 Print의 3쪽 모두 Native 100.00%, fresh WASM 100.00/94.88/91.27 →100.00/100.00/100.00%. 새 Native는 기존 Native와 동일한 실루엣 수치 및 픽셀 차이 통계를 보인다. 실제 제목 세 곳의 PDF 폭 62.08/31.04/46.56px은 양 backend의 62.1/31.0/46.6px과 일치한다. 기존 테스트의 1em 기대값을 독립 Print의 ±1px 원점·폭으로 수정하고, 원문 Arial/대체 함초롬돋움 소유와 한글 전진1164HU·영문556HU를 검사한다. [전쪽 TSV·해시](direct-validation.json), [Native](native/silhouette.tsv), [WASM](wasm/silhouette.tsv). 대표 2쪽 [Native review](native/review-002.png) · [overlay](native/overlay-002.png), [WASM review](wasm/review-002.png) · [overlay](wasm/overlay-002.png).
