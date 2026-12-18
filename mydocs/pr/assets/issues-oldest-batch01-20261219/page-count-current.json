@@ -1,0 +1,44 @@
+[
+  {
+    "sample": "samples/hwpx/[2027] 온새미로 1 본교재.hwpx",
+    "oracle": "47",
+    "old_baseline": "46",
+    "current": 46,
+    "match": false
+  },
+  {
+    "sample": "samples/hwpx/hancom-hwp/[2027] 온새미로 1 본교재.hwp",
+    "oracle": "47",
+    "old_baseline": "48",
+    "current": 46,
+    "match": false
+  },
+  {
+    "sample": "samples/issue2063_huge_cellbreak_table.hwp",
+    "oracle": "162",
+    "old_baseline": "161",
+    "current": 162,
+    "match": true
+  },
+  {
+    "sample": "samples/issue2470/36341511_masked.hwpx",
+    "oracle": "8",
+    "old_baseline": "9",
+    "current": 8,
+    "match": true
+  },
+  {
+    "sample": "samples/issue6929/148776468_search_ad_terms_press_release.hwp",
+    "oracle": "17",
+    "old_baseline": "18",
+    "current": 17,
+    "match": true
+  },
+  {
+    "sample": "samples/task1718/table_giant_cell_overfill.hwp",
+    "oracle": "48",
+    "old_baseline": "47",
+    "current": 48,
+    "match": true
+  }
+]
