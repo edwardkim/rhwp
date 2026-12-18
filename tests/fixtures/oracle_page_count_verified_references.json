@@ -53,7 +53,7 @@
       "sample": "samples/issue10486/cheongju-taxi-p29-30.hwp",
       "source_sha256": "befcafdd76f3fd3760718ad7e9083821cdd4bc21befd8c1578f40ad07a332d8d",
       "pdf": "pdf/issue10486/cheongju-taxi-p29-30-hancom2020.pdf",
-      "pdf_sha256": "82aee835cc8b04a51d1587e8d8a54f69f88a64ff207565f476628439f1429d52",
+      "pdf_sha256": "3e275a2ed137ba05f10f232e1157afeaaea5b8f9f2663249a91c4d653d360971",
       "pages": 3,
       "provenance": "desktop_hancom_print",
       "evidence": "mydocs/pr/assets/integration-20261218-10501-10510-10512/claims/taxi/native/silhouette.tsv"
@@ -62,7 +62,7 @@
       "sample": "samples/issue10486/cheongju-taxi-report-173p.hwp",
       "source_sha256": "6d049fbb7e55f418174dbbea28097c801048b66882f5bd4479acb033297e2f2c",
       "pdf": "pdf/issue10486/cheongju-taxi-report-173p-2020.pdf",
-      "pdf_sha256": "3be884174024a71abd31f1a346142ed0ff0dcd2d2af247bb00c3f9978942b771",
+      "pdf_sha256": "ba8b22876eebc11b3f0c1b6462de007f64f5efb94c6096931546b8a54224dc87",
       "pages": 173,
       "provenance": "desktop_hancom_print",
       "evidence": "mydocs/pr/assets/integration-20261218-10501-10510-10512/claims/taxi-full/native/silhouette.tsv"
@@ -71,18 +71,18 @@
       "sample": "samples/issue10506/teacher-eval-survey-p12-13.hwp",
       "source_sha256": "383ffefd9e3dcead24f16225552852af06e5ce81b37201f01e6b63d353d16d91",
       "pdf": "pdf/issue10506/teacher-eval-survey-p12-13-hancom2020.pdf",
-      "pdf_sha256": "8897f1d451c051f9869de040043b4f6aba6ff92c63be30d5cfc4b6c0f4488d45",
+      "pdf_sha256": "9a2b58f7c78ecda309e80605b99c81051d32315686f3571830f890fdbe2f17f3",
       "pages": 4,
       "provenance": "desktop_hancom_print",
       "evidence": "mydocs/pr/assets/integration-20261218-10501-10510-10512/claims/teacher-eval-survey-p12-13/native/silhouette.tsv",
       "logical_page_comparison": {
         "native": {
           "tsv": "mydocs/pr/assets/integration-20261218-10501-10510-10512/claims/teacher-eval-survey-p12-13/native/silhouette.tsv",
-          "sha256": "50f5ebf7fd575ad009dfcc818483cf65164aa6555d2516a1d9a5e8fae7bdbb11"
+          "sha256": "7f348f48ab87bd4961f97d5a29e161ef29bff4defc1cc9d6d01de81084900179"
         },
         "wasm": {
           "tsv": "mydocs/pr/assets/integration-20261218-10501-10510-10512/claims/teacher-eval-survey-p12-13/wasm/silhouette.tsv",
-          "sha256": "9148217b31537734ce6bd1e0d02e278bdab8087c487118f10f9356435f2d45c3"
+          "sha256": "7c16c4400c40860dc2562a8a25bd79877cf65174f8601bdc9ca7376061768d6c"
         }
       }
     },

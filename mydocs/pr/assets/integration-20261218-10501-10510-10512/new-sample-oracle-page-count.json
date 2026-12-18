@@ -64,8 +64,8 @@
     "producer": "Hancom PDF 1.3.0.550",
     "printMethodImpliesNup": true,
     "minima": {
-      "native": 98.23,
-      "wasm": 98.23
+      "native": 98.57,
+      "wasm": 98.56
     },
     "eligible": true
   },
