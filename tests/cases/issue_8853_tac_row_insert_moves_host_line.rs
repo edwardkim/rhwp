@@ -109,6 +109,7 @@ fn inserted_row_moves_host_line_and_following_paragraphs() {
     );
 
     let edited_pages = doc.page_count();
+    assert_eq!(edited_pages, 2, "행을 넣으면 편집 즉시 두 쪽이 된다");
     let verify = doc.serialize_hwp_with_verify().unwrap();
     assert_eq!(
         (verify.page_count_before, verify.page_count_after),
