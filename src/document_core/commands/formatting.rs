@@ -1174,7 +1174,7 @@ impl DocumentCore {
         };
         if mods.font_id.is_some() || mods.font_ids.is_some() || mods.font_slot_ids.is_some() {
             return Err(HwpError::RenderError(
-                "fontName 은 fontId·fontIds 와 함께 쓸 수 없음".to_string(),
+                "fontName 은 fontId·fontIds·fontSlotIds 와 함께 쓸 수 없음".to_string(),
             ));
         }
         let before: Vec<usize> = self

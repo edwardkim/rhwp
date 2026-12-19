@@ -418,6 +418,7 @@ fn collect_exact_font_slots_from_paragraphs(
 pub(crate) enum ExactFontSlotSelection<'a> {
     All,
     NativePua(&'a crate::renderer::style_resolver::ResolvedStyleSet),
+    MissingAlphabeticMetric(&'a crate::renderer::style_resolver::ResolvedStyleSet),
     LiteralFigureSpace,
     Tab(&'a crate::model::document::DocInfo),
     Shadow(
@@ -426,6 +427,11 @@ pub(crate) enum ExactFontSlotSelection<'a> {
             std::collections::HashMap<ExactFontSlot, std::collections::BTreeSet<char>>,
         >,
     ),
+}
+
+fn is_extended_alphabetic_metric_candidate(ch: char) -> bool {
+    matches!(ch, '\u{0100}'..='\u{024F}' | '\u{0370}'..='\u{052F}' | '\u{1E00}'..='\u{1FFF}')
+        && ch.is_alphabetic()
 }
 
 pub(crate) fn collect_exact_font_slots_from_paragraphs_selected(
@@ -448,6 +454,10 @@ pub(crate) fn collect_exact_font_slots_from_paragraphs_selected(
         }
         *remaining_work_units -= 1;
         let has_selected_runs = match selection {
+            ExactFontSlotSelection::MissingAlphabeticMetric(_) => paragraph
+                .text
+                .chars()
+                .any(is_extended_alphabetic_metric_candidate),
             ExactFontSlotSelection::Tab(info) => {
                 paragraph.text.contains('\t')
                     && (paragraph
@@ -487,6 +497,31 @@ pub(crate) fn collect_exact_font_slots_from_paragraphs_selected(
                         ExactFontSlotSelection::NativePua(_) => run.text.chars().any(|ch| {
                             crate::renderer::native_pua_fonts::SUPPORTED_SYMBOLS.contains(&ch)
                         }),
+                        ExactFontSlotSelection::MissingAlphabeticMetric(styles) => styles
+                            .char_styles
+                            .get(run.char_style_id as usize)
+                            .is_some_and(|style| {
+                                if !style.source_ttf_for_lang(run.lang_index) {
+                                    return false;
+                                }
+                                let family = style
+                                    .metric_face_for_lang(run.lang_index)
+                                    .unwrap_or_else(|| style.font_family_for_lang(run.lang_index));
+                                let primary = family.split(',').next().unwrap_or(family).trim();
+                                let metric = crate::renderer::font_metrics_data::find_metric(
+                                    primary,
+                                    style.bold,
+                                    style.italic,
+                                );
+                                run.text.chars().any(|ch| {
+                                    // The legacy metric tables omit extended Latin, Greek and Cyrillic.
+                                    // Ask for the original program only when the actual run needs an omitted letter.
+                                    is_extended_alphabetic_metric_candidate(ch)
+                                        && metric.as_ref().is_none_or(|found| {
+                                            found.metric.get_width(ch).is_none()
+                                        })
+                                })
+                            }),
                         ExactFontSlotSelection::LiteralFigureSpace => run.literal_figure_space,
                         ExactFontSlotSelection::Tab(_) => run.text.contains('\t'),
                         ExactFontSlotSelection::Shadow(info, _) => info
