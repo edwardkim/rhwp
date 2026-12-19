@@ -85,7 +85,9 @@ pub(crate) use stored_header_frame::{
     stored_rowbreak_outer_frame_host, stored_whole_header_next_page_placement,
 };
 mod stored_span_opening;
-pub(crate) use stored_span_opening::{stored_span_opening_frame, StoredSpanOpeningFrame};
+pub(crate) use stored_span_opening::{
+    stored_span_opening_frame, stored_span_opening_rows, StoredSpanOpeningFrame,
+};
 mod stored_span_content_frame;
 pub(crate) use stored_span_content_frame::stored_continuous_span_prefixes_hu;
 mod picture_anchor;

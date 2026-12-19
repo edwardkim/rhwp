@@ -845,11 +845,16 @@ impl RenderNormalizationOverlay {
         &self,
         table: &Table,
     ) -> Option<super::float_placement::StoredOpeningRowFrame> {
+        let hosted = self.stored_opening_row_host(table)?;
+        super::float_placement::stored_plain_opening_row_frame(table, hosted)
+    }
+
+    /// Keep provenance checks outside the immutable table index.
+    pub(crate) fn stored_opening_row_host(&self, table: &Table) -> Option<bool> {
         if self.table_text_reflowed(table) || self.nested_table_has_reflowed_host(table) {
             return None;
         }
-        super::float_placement::stored_plain_opening_row_frame(
-            table,
+        Some(
             self.cell_hosted_tables_by_pointer
                 .contains(&(table as *const Table as usize)),
         )

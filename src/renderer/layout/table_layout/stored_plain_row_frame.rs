@@ -277,8 +277,8 @@ impl LayoutEngine {
         }
         // Rows without a single-row declaration contribute a zero lower bound.
         // A merged-only row cannot erase the independently declared other rows.
-        let lower_bound: i64 = table
-            .get_raw_row_heights()
+        let lower_bound: i64 = self
+            .indexed_raw_row_heights(table)
             .iter()
             .filter(|&&height| height < 0x8000_0000)
             .map(|&height| i64::from(height))

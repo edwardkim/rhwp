@@ -5855,7 +5855,10 @@ let body_height=match nested_body_heights
 
         // Shared source-frame content occupies its opening row, before the
         // declared span remainder can be assigned to later rows.
-        for (row, height) in row_heights.iter_mut().enumerate() {
+        for row in crate::renderer::float_placement::stored_span_opening_rows(table) {
+            let Some(height) = row_heights.get_mut(row) else {
+                continue;
+            };
             if let Some(frame) = crate::renderer::float_placement::stored_span_opening_frame(
                 table,
                 row,

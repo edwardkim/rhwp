@@ -2766,19 +2766,13 @@ impl LayoutEngine {
         table: &crate::model::table::Table,
     ) -> Option<(usize, usize)> {
         use crate::model::paragraph::LineSeg;
-        if table.common.treat_as_char
-            || table.layout_page_break() != TablePageBreak::RowBreak
-            || self
-                .render_normalization
-                .borrow()
-                .row_frame_reflowed(table, usize::from(cell.row))
-        {
+        if table.common.treat_as_char || table.layout_page_break() != TablePageBreak::RowBreak {
             return None;
         }
         let mut target = None;
         let mut in_paragraph_restart = false;
         let mut columns = 0usize;
-        for peer in table.cells.iter().filter(|peer| peer.row == cell.row) {
+        for peer in self.cells_starting_on_row(table, usize::from(cell.row)) {
             if peer.row_span != 1 || peer.paragraphs.is_empty() {
                 return None;
             }
@@ -2834,6 +2828,12 @@ impl LayoutEngine {
         (in_paragraph_restart && columns == usize::from(table.col_count))
             .then_some(target)
             .flatten()
+            .filter(|_| {
+                !self
+                    .render_normalization
+                    .borrow()
+                    .row_frame_reflowed(table, usize::from(cell.row))
+            })
             .filter(|_| self.indexed_stored_row_boxes_exceed_object_frame(table))
     }
 
@@ -5976,10 +5976,9 @@ impl LayoutEngine {
         let mut prefix = 0i64;
         for row in 0..cell.row {
             let mut row_height = None;
-            for prior in table
-                .cells
-                .iter()
-                .filter(|c| c.row == row && c.row_span == 1)
+            for prior in self
+                .cells_starting_on_row(table, usize::from(row))
+                .filter(|c| c.row_span == 1)
             {
                 if !Self::cell_has_stored_line_segs(prior)
                     || prior.paragraphs.iter().any(|p| !p.controls.is_empty())
@@ -6614,7 +6613,10 @@ impl LayoutEngine {
         }
 
         // The fallback consumes the same source opening frame as measurement.
-        for (row, height) in row_heights.iter_mut().enumerate() {
+        for row in crate::renderer::float_placement::stored_span_opening_rows(table) {
+            let Some(height) = row_heights.get_mut(row) else {
+                continue;
+            };
             if let Some(frame) = self.stored_span_opening_frame(table, row) {
                 let minimum = hwpunit_to_px(frame.height_hu, self.dpi);
                 *height = height.max(minimum);
@@ -32868,10 +32870,16 @@ content_cell_y + pad_top + match cell.vertical_align {
                 .indexed_stored_plain_object_row_frame_heights(table)
                 .and_then(|rows| rows.get(row).copied())
                 .or_else(|| {
-                    self.render_normalization
-                        .borrow()
-                        .stored_opening_row_frame(table)
-                        .and_then(|frame| frame.row_heights.get(row).copied())
+                    let overlay = self.render_normalization.borrow();
+                    if let Some(rows) = self.table_row_index_cache.lookup(table) {
+                        rows.opening_height(overlay.stored_opening_row_host(table)?, row)
+                    } else {
+                        overlay
+                            .stored_opening_row_frame(table)?
+                            .row_heights
+                            .get(row)
+                            .copied()
+                    }
                 })
             {
                 return hwpunit_to_px(height, self.dpi);
