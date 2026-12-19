@@ -1,5 +1,10 @@
 //! 관계형: RowBreak 표에서 쪽 끝 행으로 끝나는 병합 칸의 저장 글줄이 칸 안에서 쪽 프레임을 다시 시작하면, 되감김 앞 줄은 앞 쪽 표 안에 두고 되감긴 줄은 다음 쪽 첫머리 이어진 조각에 두는지를 칸 내용의 쪽 소속·순서·보존과 표 상자 안 포함으로 검사한다.
-//! 주석 갱신: 측정 완료 뒤 채운다(작성 중).
+//! 주석 갱신: 2026-12-19 14:54 KST. 새 파일이며 직전 파일 커밋은 없다.
+//! 실제 측정: 2026-12-19, `scripts/visual_sweep.py --silhouette-only --dpi 96` silhouette_raw_match_percent(색상 경계 보정 전 2px 내용 실루엣), Native(release-test, native-skia)·fresh WASM 각 전쪽. 수정 전 = devel `11078aa600`(src 는 `b4dd686a08` 과 같다), 수정 후 = `276bfc4025`. 글꼴: KoPub·사용자 글꼴 폴더 공급.
+//! 원본 `samples/issue10528/self_employed_ecosystem_report.hwp`, 전체 130쪽 = 한/글 2020 Print 130쪽. 113쪽: Native 99.99 / fresh WASM 99.99(수정 전 Native 99.90). 114쪽: Native 99.96 / fresh WASM 99.96(수정 전 Native 58.02). 전쪽 최저: Native 97.99 / fresh WASM 97.66 — 둘 다 69쪽이며 수정 전과 같은 값이다. 69쪽은 배치가 같고 `U+30FB`(・)가 맑은 고딕에 없어 한/글은 함초롬돋움으로, rhwp 는 다른 대체 글꼴로 그리는 글꼴 차이다. 113·114쪽 밖 쪽 점수 변화 없음.
+//! 정식 TSV·review·overlay·확대: `mydocs/pr/assets/issue_10528/{native,wasm,base-native}/*_silhouette.tsv`, `*_p113_*.png`·`*_p114_*.png`.
+//! 확대 판독: 113쪽 바닥 병합 칸 「지원 대상: / 소상공인, / 자영업자」가 표 아래 테두리 안에 있고, 114쪽 첫 행이 「명시」만 담은 행 85 이어진 조각이며 그 아래 「국토부 | 친환경물류지원 | 20.3억원 | 인프라」가 PDF 와 겹친다.
+//! 두 검사 모두 수정 전 FAIL(113쪽 병합 칸에 「명시」까지 들어감 / 114쪽에 행 84 병합 칸 없음) / 수정 후 PASS.
 //! 독립 기대값: 한/글 2020(11.0.0.9172) Print `pdf/issue10528/self_employed_ecosystem_report-2020.pdf`(130쪽) — 113쪽 부록 1 표 맨 아래 병합 칸(행 84~85, 열 5)은 「지원 대상: / 소상공인, / 자영업자」 세 줄을 표 아래 테두리 안에 두고, 114쪽 맨 위 행 85 이어진 조각에 「명시」 한 줄을 둔 뒤 행 86 「국토부」로 잇는다.
 //! 저장 근거: `samples/issue10528/self_employed_ecosystem_report.hwp`(HWP 5.0.3.4) 구역 1 문단 1321 114×6 표(쪽나눔 RowBreak), 셀 329(r=84, c=5, rs=2, 선언 2354HU) 문단의 `ls[3]` 이 vpos 2344 → 0 으로 되감긴다. 표의 유일한 되감김이다.
 //! 독립 절대 px 좌표 대신 칸 내용의 쪽 소속·순서·보존과 표 상자 안 포함을 검사한다. 설치 글꼴을 가정하지 않는다.
