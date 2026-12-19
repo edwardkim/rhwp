@@ -1,0 +1,49 @@
+key	backend	build	page	preflight	same_png_pdf	observed	selections	records_sha256	registrations	registrations_sha256
+agri-vocational	native	base	1	Missing approved program for MG.TTF	1	0	0	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	0	-
+agri-vocational	native	fix	1	Missing approved program for MG.TTF	1	0	0	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	0	-
+agri-vocational	wasm	base	1	Missing approved program for MG.TTF	1	1	1	119e31369658ce188aaa02857f72dc212c84329fddbde4ed14f4398f47a6ab07	31	4e36cddae02a728ecb54134bcdaf4377f63e11f095c7e8d2b0532c2c6d0fec9f
+agri-vocational	wasm	fix	1	Missing approved program for MG.TTF	1	1	1	119e31369658ce188aaa02857f72dc212c84329fddbde4ed14f4398f47a6ab07	31	4e36cddae02a728ecb54134bcdaf4377f63e11f095c7e8d2b0532c2c6d0fec9f
+chemical	native	base	1	No complete Native fallback observation for the selected page	1	0	0	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	0	-
+chemical	native	fix	1	No complete Native fallback observation for the selected page	1	0	0	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	0	-
+chemical	wasm	base	1	registered	1	1	1	2e4e76f215669ea36b5cdd88cb07b591abc11e3005044ac6b74e79b897eb6c01	19	859bd59454ac2b5cf04dbbec101fb3f90a952006531e8f43d1ca04a29f096a31
+chemical	wasm	fix	1	registered	1	1	1	2e4e76f215669ea36b5cdd88cb07b591abc11e3005044ac6b74e79b897eb6c01	19	859bd59454ac2b5cf04dbbec101fb3f90a952006531e8f43d1ca04a29f096a31
+decree	native	base	1	Declared font environment differs from the official condition	1	0	0	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	0	-
+decree	native	fix	1	Declared font environment differs from the official condition	1	0	0	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	0	-
+decree	wasm	base	1	registered	1	1	1	d286ab546a08178876225b8fd13e39859bf8a0f7230bc00c33b50c1e39ebc7d6	9	412fe37f160cf7398c21bbf1673509b287347ce5c146a5d1cde9bda36afd9d10
+decree	wasm	fix	1	registered	1	1	1	d286ab546a08178876225b8fd13e39859bf8a0f7230bc00c33b50c1e39ebc7d6	9	412fe37f160cf7398c21bbf1673509b287347ce5c146a5d1cde9bda36afd9d10
+issue7905	native	base	1	registered	1	1	1	ed5cd1327fd7fac899bc88a0e20771532c73b3d9a29bd766c0d5a7902e06dbfb	0	-
+issue7905	native	fix	1	registered	1	1	1	ed5cd1327fd7fac899bc88a0e20771532c73b3d9a29bd766c0d5a7902e06dbfb	0	-
+issue7905	wasm	base	1	The selected glyph had no observable Canvas text face on the requested page	1	0	0	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	11	95c76f95e0cd662348e4e4deb7a1c86c30355a2da7f04b357f77b759d86f1804
+issue7905	wasm	fix	1	The selected glyph had no observable Canvas text face on the requested page	1	0	0	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	11	95c76f95e0cd662348e4e4deb7a1c86c30355a2da7f04b357f77b759d86f1804
+nested	native	base	1	No complete Native fallback observation for the selected page	1	0	0	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	0	-
+nested	native	fix	1	No complete Native fallback observation for the selected page	1	0	0	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	0	-
+nested	wasm	base	1	The selected glyph had no observable Canvas text face on the requested page	1	0	0	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	19	1ac2274bc54f85a04aab4c5dfecfc3ea3e8adc8322c2c8f5b1f0807f4e465d2f
+nested	wasm	fix	1	The selected glyph had no observable Canvas text face on the requested page	1	0	0	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	19	1ac2274bc54f85a04aab4c5dfecfc3ea3e8adc8322c2c8f5b1f0807f4e465d2f
+outline	native	base	1	registered	1	1	2	f5c9da642c208bd94130d0bca3721cf2bb79c0d86e78520dddcb9541958a2fa0	0	-
+outline	native	fix	1	registered	1	1	2	f5c9da642c208bd94130d0bca3721cf2bb79c0d86e78520dddcb9541958a2fa0	0	-
+outline	wasm	base	1	The selected glyph had no observable Canvas text face on the requested page	1	0	0	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	10	b940c855ab651f385acee2f5407a123b91b4906ff2006afc7b6a6f8652b6d202
+outline	wasm	fix	1	The selected glyph had no observable Canvas text face on the requested page	1	0	0	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	10	b940c855ab651f385acee2f5407a123b91b4906ff2006afc7b6a6f8652b6d202
+sample10	native	base	1	No complete Native fallback observation for the selected page	1	0	0	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	0	-
+sample10	native	fix	1	No complete Native fallback observation for the selected page	1	0	0	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	0	-
+sample10	wasm	base	1	The selected glyph had no observable Canvas text face on the requested page	1	0	0	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	6	cbd0b2c5c6ac88894f3575afda565b76a5a54e7f5bde5b4d4b974199b70bf924
+sample10	wasm	fix	1	The selected glyph had no observable Canvas text face on the requested page	1	0	0	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	6	cbd0b2c5c6ac88894f3575afda565b76a5a54e7f5bde5b4d4b974199b70bf924
+sample16-hwp2022	native	base	1	registered	1	1	1	54d92bae76423d974fcb0d91616ee9b94d2cf81beeaedd7fbad449329ffaef54	0	-
+sample16-hwp2022	native	fix	1	registered	1	1	1	54d92bae76423d974fcb0d91616ee9b94d2cf81beeaedd7fbad449329ffaef54	0	-
+sample16-hwp2022	wasm	base	1	The selected glyph had no observable Canvas text face on the requested page	1	0	0	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	25	39df70c06d1eb1d39ce4f491053775be5378be173bb72a05ccdecfb6dc7972c5
+sample16-hwp2022	wasm	fix	1	The selected glyph had no observable Canvas text face on the requested page	1	0	0	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	25	39df70c06d1eb1d39ce4f491053775be5378be173bb72a05ccdecfb6dc7972c5
+sample16-hwp2024	native	base	1	registered	1	1	1	54d92bae76423d974fcb0d91616ee9b94d2cf81beeaedd7fbad449329ffaef54	0	-
+sample16-hwp2024	native	fix	1	registered	1	1	1	54d92bae76423d974fcb0d91616ee9b94d2cf81beeaedd7fbad449329ffaef54	0	-
+sample16-hwp2024	wasm	base	1	The selected glyph had no observable Canvas text face on the requested page	1	0	0	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	26	724c3eecbb9e5df9315f20404f00ea857f3bfc12591a2bec2e12adf722e0ef93
+sample16-hwp2024	wasm	fix	1	The selected glyph had no observable Canvas text face on the requested page	1	0	0	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	26	724c3eecbb9e5df9315f20404f00ea857f3bfc12591a2bec2e12adf722e0ef93
+sample16-hwpx	native	base	1	registered	1	1	1	54d92bae76423d974fcb0d91616ee9b94d2cf81beeaedd7fbad449329ffaef54	0	-
+sample16-hwpx	native	fix	1	registered	1	1	1	54d92bae76423d974fcb0d91616ee9b94d2cf81beeaedd7fbad449329ffaef54	0	-
+sample16-hwpx	wasm	base	1	The selected glyph had no observable Canvas text face on the requested page	1	0	0	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	26	724c3eecbb9e5df9315f20404f00ea857f3bfc12591a2bec2e12adf722e0ef93
+sample16-hwpx	wasm	fix	1	The selected glyph had no observable Canvas text face on the requested page	1	0	0	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	26	724c3eecbb9e5df9315f20404f00ea857f3bfc12591a2bec2e12adf722e0ef93
+spec13	native	base	1	Declared font environment differs from the official condition	1	0	0	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	0	-
+spec13	native	fix	1	Declared font environment differs from the official condition	1	0	0	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945	0	-
+spec13	wasm	base	1	registered	1	1	1	30d6c50a078c44a4ac1cdc49362eeff0503fd4515a18b2365f02b7c0b0f010cf	13	fa0f4a9df3a9b181001984543673dc56fd40fa1e4f5ca1bbd729f1c77ddf2402
+spec13	wasm	fix	1	registered	1	1	1	30d6c50a078c44a4ac1cdc49362eeff0503fd4515a18b2365f02b7c0b0f010cf	13	fa0f4a9df3a9b181001984543673dc56fd40fa1e4f5ca1bbd729f1c77ddf2402
+yeongwol	native	base	1	Declared font environment differs from the official condition	1	1	2	f6b8eaa62154e55afc6fbf5b8425c9c8b9966ef4fb062301a7cf8604d5568e32	0	-
+yeongwol	native	fix	1	Declared font environment differs from the official condition	1	1	2	f6b8eaa62154e55afc6fbf5b8425c9c8b9966ef4fb062301a7cf8604d5568e32	0	-
+yeongwol	wasm	base	1	registered	1	1	3	682853eb06fc64db0f1c17285007529f99c3995eda909372ba4f198e3e39221c	8	92869106b938209adf68f169cb9f9a14f69b9dedfb67564beec5dac9f9bb03b4
+yeongwol	wasm	fix	1	registered	1	1	3	682853eb06fc64db0f1c17285007529f99c3995eda909372ba4f198e3e39221c	8	92869106b938209adf68f169cb9f9a14f69b9dedfb67564beec5dac9f9bb03b4
