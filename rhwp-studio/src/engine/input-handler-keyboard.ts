@@ -788,6 +788,13 @@ export function onKeyDown(this: any, e: KeyboardEvent): void {
     return;
   }
 
+  // 그림 이동 예비선만 움직인 상태는 문서 수정 없이 취소한다.
+  if (this.isPictureMoveDragging && e.key === 'Escape') {
+    e.preventDefault();
+    this.cancelPictureMoveDrag();
+    return;
+  }
+
   // [#10403] 표 손잡이 크기 끌기 중 Esc → 끌기 취소(표 크기 그대로)
   if (this.tableHandleDragState && e.key === 'Escape') {
     e.preventDefault();
