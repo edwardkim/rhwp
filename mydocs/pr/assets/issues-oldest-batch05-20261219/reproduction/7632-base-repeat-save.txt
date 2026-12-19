@@ -1,0 +1,5 @@
+{"phase":"edit","expected":48000,"width":48000}
+{"method":"exportHwp","round":1,"width":48000,"rows":3}
+{"method":"exportHwp","round":2,"width":48000,"rows":3}
+{"method":"exportHwpx","round":1,"width":48000,"rows":3}
+{"method":"exportHwpx","round":2,"width":48000,"rows":3}

@@ -1,0 +1,22 @@
+use rhwp::model::{control::Control, image::Picture, paragraph::{Paragraph, CharShapeRef}, shape::CommonObjAttr};
+fn make_picture_control() -> Control {
+    Control::Picture(Box::new(Picture { common: CommonObjAttr { treat_as_char: true, width: 5000, height: 5000, ..Default::default() }, ..Default::default() }))
+}
+fn main() {
+    let mut head = Paragraph {
+        text: String::new(), char_count: 25,
+        controls: (0..3).map(|_|make_picture_control()).collect(),
+        ctrl_data_records: vec![None,None,None],
+        char_shapes: vec![CharShapeRef {start_pos:0,char_shape_id:11},CharShapeRef{start_pos:24,char_shape_id:49}],
+        has_para_text: true, ..Default::default()
+    };
+    let cover = Paragraph {
+        text:String::new(),char_count:17,
+        controls:(0..2).map(|_|make_picture_control()).collect(),ctrl_data_records:vec![None,None],
+        char_shapes:vec![CharShapeRef{start_pos:0,char_shape_id:22}],has_para_text:true,..Default::default()
+    };
+    head.merge_from(&cover);
+    let actual:Vec<_>=head.char_shapes.iter().map(|s|(s.start_pos,s.char_shape_id)).collect();
+    println!("{actual:?}");
+    assert_eq!(actual,vec![(0,11),(24,22)]);
+}

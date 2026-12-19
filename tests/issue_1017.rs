@@ -114,7 +114,10 @@ fn collect_ops_in_tree_order<'a>(node: &'a Value, path: String, out: &mut Vec<Or
                 collect_ops_in_tree_order(child, format!("{path}/g{idx}"), out);
             }
         }
-        Some("clipRect") => {
+        // The page-level clip can also be represented by a path when a
+        // body-anchored object keeps its original clip after reordering.
+        // Both clip node kinds preserve the order of their child operations.
+        Some("clipRect" | "clipPath") => {
             collect_ops_in_tree_order(&node["child"], format!("{path}/clip"), out);
         }
         Some("leaf") => {

@@ -5212,6 +5212,44 @@ impl DocumentCore {
         para.raw_break_type |= 0x04;
         para.page_break_synthesized = false;
 
+        self.reflow_after_paragraph_break_change(section_idx, para_idx);
+        Ok(true)
+    }
+
+    /// 문단 머리의 명시적 쪽 나눔 속성만 해제한다.
+    /// 다른 break 비트와 자연 쪽 경계에서 승격된 소유권은 보존한다.
+    pub fn clear_page_break_at_paragraph_start_native(
+        &mut self,
+        section_idx: usize,
+        para_idx: usize,
+    ) -> Result<bool, HwpError> {
+        use crate::model::paragraph::ColumnBreakType;
+
+        let section = self.document.sections.get(section_idx).ok_or_else(|| {
+            HwpError::RenderError(format!("구역 인덱스 {} 범위 초과", section_idx))
+        })?;
+        let para = section
+            .paragraphs
+            .get(para_idx)
+            .ok_or_else(|| HwpError::RenderError(format!("문단 인덱스 {} 범위 초과", para_idx)))?;
+        let has_explicit_page = para.raw_break_type & 0x04 != 0
+            || (para.column_type == ColumnBreakType::Page && !para.page_break_synthesized);
+        if !has_explicit_page {
+            return Ok(false);
+        }
+
+        self.document.sections[section_idx].raw_stream = None;
+        let para = &mut self.document.sections[section_idx].paragraphs[para_idx];
+        para.raw_break_type &= !0x04;
+        if !para.page_break_synthesized {
+            para.column_type = ColumnBreakType::from_raw_break_type(para.raw_break_type);
+        }
+
+        self.reflow_after_paragraph_break_change(section_idx, para_idx);
+        Ok(true)
+    }
+
+    fn reflow_after_paragraph_break_change(&mut self, section_idx: usize, para_idx: usize) {
         // [Task #2299] 리셋 판별용 — reflow 이전 저장 흐름 end 캡처.
         let stored_end_for_reset = crate::renderer::composer::paragraph_flow_end(
             &self.document.sections[section_idx].paragraphs[para_idx],
@@ -5233,12 +5271,10 @@ impl DocumentCore {
         self.paginate_if_needed();
         self.invalidate_page_tree_cache();
 
-        // 구조 분할이 아니라 문단 자신의 속성 변경이다.
         self.event_log.push(DocumentEvent::ParaFormatChanged {
             section: section_idx,
             para: para_idx,
         });
-        Ok(true)
     }
 
     /// CLI/MCP의 문단 앞 단 나눔 속성 설정. 사용자 분할 명령과 구분한다.
@@ -5273,25 +5309,7 @@ impl DocumentCore {
             } else {
                 ColumnBreakType::Column
             };
-        let stored_end_for_reset = crate::renderer::composer::paragraph_flow_end(para);
-        self.reflow_paragraph(section_idx, para_idx);
-        let doc_hwp3_layout = self.document.layout_profile().hwp3_layout();
-        crate::renderer::composer::recalculate_section_vpos(
-            &mut self.document.sections[section_idx].paragraphs,
-            para_idx,
-            Some(para_idx..para_idx + 1),
-            stored_end_for_reset,
-            &self.styles,
-            self.dpi,
-            doc_hwp3_layout,
-        );
-        self.recompose_section(section_idx);
-        self.paginate_if_needed();
-        self.invalidate_page_tree_cache();
-        self.event_log.push(DocumentEvent::ParaFormatChanged {
-            section: section_idx,
-            para: para_idx,
-        });
+        self.reflow_after_paragraph_break_change(section_idx, para_idx);
         Ok(true)
     }
 

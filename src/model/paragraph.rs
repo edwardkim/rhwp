@@ -377,6 +377,23 @@ pub enum ColumnBreakType {
     Column,
 }
 
+impl ColumnBreakType {
+    /// Effective layout type for the orthogonal HWP/HWPX paragraph break bits.
+    pub(crate) fn from_raw_break_type(raw: u8) -> Self {
+        if raw & 0x04 != 0 {
+            Self::Page
+        } else if raw & 0x08 != 0 {
+            Self::Column
+        } else if raw & 0x01 != 0 {
+            Self::Section
+        } else if raw & 0x02 != 0 {
+            Self::MultiColumn
+        } else {
+            Self::None
+        }
+    }
+}
+
 /// 글자 모양 참조 (문단 내 위치별 글자 모양)
 #[derive(Debug, Clone, Default, serde::Serialize)]
 pub struct CharShapeRef {
@@ -3254,17 +3271,20 @@ impl Paragraph {
             )?;
         }
 
-        // 3. char_shapes 결합 (other의 start_pos에 utf16_end 추가)
-        for cs in &other.char_shapes {
-            let new_pos = cs.start_pos + utf16_end;
-            // 중복 위치에 같은 스타일이면 스킵
-            if self
-                .char_shapes
-                .last()
-                .map(|last| last.start_pos == new_pos && last.char_shape_id == cs.char_shape_id)
-                .unwrap_or(false)
-            {
-                continue;
+        // 3. char_shapes 결합. 앞 문단 끝부터는 붙이는 문단의 글자 모양이
+        // 소유한다. 지운 글자에서 남은 끝 위치의 ref가 이 구간을 가리지 않게 한다.
+        // 붙이는 문단에 글자 모양 정보가 없으면 기존 상속 상태를 유지한다.
+        if !other.char_shapes.is_empty() {
+            self.char_shapes.retain(|cs| cs.start_pos < utf16_end);
+        }
+        for (index, cs) in other.char_shapes.iter().enumerate() {
+            // 첫 ref는 시작 위치 앞에서도 유효하다(char_shape_id_at의 상속 규칙).
+            let new_pos = utf16_end + if index == 0 { 0 } else { cs.start_pos };
+            if let Some(last) = self.char_shapes.last_mut() {
+                if last.start_pos == new_pos {
+                    last.char_shape_id = cs.char_shape_id;
+                    continue;
+                }
             }
             storage.push(
                 &mut self.char_shapes,

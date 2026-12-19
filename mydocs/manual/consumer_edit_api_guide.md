@@ -74,6 +74,19 @@ const doc3 = HwpDocument.openWithPassword(
 정확한 시그니처·반환은 패키지의 `rhwp.d.ts`(타입 정의)를 본다. IDE 자동완성으로 인자
 이름과 타입이 표시된다.
 
+### 문단 앞 쪽 나눔 해제 (#7636)
+
+`clearPageBreakAtParagraphStart(section, para)`는 지정한 본문 문단의 명시적 쪽 나눔
+속성을 해제하고 문서를 다시 조판한다. 구역과 문단 인덱스는 0부터 시작한다.
+
+```ts
+const changed = doc.clearPageBreakAtParagraphStart(0, 3);
+```
+
+명시적 쪽 나눔을 해제했으면 `true`, 이미 해제되어 있으면 `false`를 반환한다.
+단·구역·다단 나눔 속성과 문단의 텍스트·서식은 유지한다. 잘못된 주소에는 JavaScript 예외가 발생한다.
+자연스럽게 다음 쪽으로 넘어간 문단에는 해제할 명시적 속성이 없으므로 `false`를 반환한다.
+
 ### 웹 하이퍼링크 (#6963)
 
 새 문서의 저장 왕복은 Studio와 같은 `createBlankDocument()` 템플릿 경로를 사용한다.
