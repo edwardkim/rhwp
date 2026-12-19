@@ -1,0 +1,192 @@
+{
+  "base": "354bd4eb889f46c78d574b4e5dd66f397b1c3a03",
+  "source_code_commit": "3b6ef36416f2d6fff1be64142f7699a82a2e1e27",
+  "pre_record_head": "228cc5717647dad4427cfb7a944ab917069749fb",
+  "host": {
+    "os": "Darwin",
+    "architecture": "arm64",
+    "build_jobs": 8,
+    "target": "target/pr-review",
+    "minimal_fonts": "macOS sandbox denies /Library/Fonts, ~/Library/Fonts, font collections, local font services and local webfont cache"
+  },
+  "full_nextest": {
+    "passed": 15605,
+    "failed": 0,
+    "skipped": 43,
+    "seconds": 542.071
+  },
+  "native_skia": {
+    "passed": 4257,
+    "failed": 0,
+    "module_counts": {
+      "issue_2083_hide_fill_page_background": 1,
+      "issue_7902_original_frame_and_content": 7,
+      "issue_4961_font_decision_trace": 12,
+      "issue_8153_opaque_mixed_axis_image_sampling": 2,
+      "skia_host_surface": 13,
+      "issue_8153_print_glyph_geometry": 9,
+      "issue_536_native_region_cache": 48,
+      "lib": 4037,
+      "issue_8150_kitty_contract": 8,
+      "native_fractional_glyph_origin": 7,
+      "issue_8160_hwp2022_paragraph_relations": 4,
+      "issue_2225_missing_picture_placeholder": 2,
+      "issue_8153_symbol_fallback": 2,
+      "skia_native_glyph_replay": 26,
+      "issue_2292_chart_png_clip": 1,
+      "issue_7820_sixel_contract": 7,
+      "cli_exit_codes_native": 3,
+      "skia_region_plan": 10,
+      "issue_2293_chart_png_text": 2,
+      "issue_1144_native": 1,
+      "issue_7950_pdf_paint": 4,
+      "render_p37_direct_pdf_export": 51
+    }
+  },
+  "new_sample_corpus": {
+    "passed": 91,
+    "failed": 0,
+    "selected_new_samples": [
+      {
+        "path": "samples/issue7282/kgs-paper-template-dummy.hwp",
+        "sha256": "3bb01a7bc886a22e0c1a59930f87e8d10dcc2633be934a3541cf9dfa68f0289c"
+      },
+      {
+        "path": "samples/issue7282/kgs-paper-template-dummy_no_scripts.hwp",
+        "sha256": "15177325df31d27bba3ab07ff7ab5b85eebfe38f94402b9e41c34033259e2a79"
+      },
+      {
+        "path": "samples/issue7535/7535-edited.hwpx",
+        "sha256": "e9c72ef60231d74978a05dc2167f89b4b57a3d6a46776c921a777e3f7089e957"
+      },
+      {
+        "path": "samples/issue7535/g3_05.hwpx",
+        "sha256": "334993532a8122943ad4f3cfdef35157917d5a5cee5b3bd6172d3d340c719752"
+      },
+      {
+        "path": "samples/issue7535/g3_0927.hwpx",
+        "sha256": "e1b3ab54a44165084999fc94ba22367a554582427137621a61fce9731949f63e"
+      },
+      {
+        "path": "samples/issue7536/7536-edited.hwpx",
+        "sha256": "4a3cb9f9cb2051469791a59d7b4c0a7bcf74aab6a14e5ca13d7be63feca96331"
+      },
+      {
+        "path": "samples/issue7536/g3.hwpx",
+        "sha256": "1705e92f50dcd544fa4c6172b6a09ed9f27fac1459e460be052349e03098eb10"
+      },
+      {
+        "path": "samples/issue7537/ent_out.hwpx",
+        "sha256": "122b0404c986afe66df4dcf1e53e5eaea64a3129674d5ccb131b6a28a1d78a11"
+      },
+      {
+        "path": "samples/issue7793/7793-body.hwpx",
+        "sha256": "e42967753fdcc3d799334d9f2f02e24d0a945568a8214a7c352e4dcc6243a18a"
+      },
+      {
+        "path": "samples/issue7793/7793-cell.hwpx",
+        "sha256": "426a276710356680e3bed484a0ad56c1e7a9dca46c4b8aaac654d0f763959321"
+      },
+      {
+        "path": "samples/issue7793/7793-center.hwpx",
+        "sha256": "09ccdd9549bb9af6b480eea6b95bf1cb3a367084934e9bd200641a56093fefda"
+      },
+      {
+        "path": "samples/issue7826/개원중(2023-1-2-F-1) - B(42.7) - 상(16명).hwpx",
+        "sha256": "a04002efb53ddb23e95b6f45b75deccfc8d810d32033f3d107241d17919366b8"
+      },
+      {
+        "path": "samples/issue8084/8084-r2-edited.hwp",
+        "sha256": "f375a2b22e56b0aa74cd6cda33ed4b227304dbfa9fab73053ab954cf3fd6cd12"
+      },
+      {
+        "path": "samples/payment-notice/notice.hwp",
+        "sha256": "4d124d82456fc50c532067a992d10f7ac8d1939074906053038021ee746235c5"
+      },
+      {
+        "path": "samples/register-paper-table/register.hwp",
+        "sha256": "505ec2e5623184ff8f446c6e32b8a787b8613379988d52214890342c0fc7feff"
+      }
+    ],
+    "oracle_registered": 15,
+    "oracle_matched": 15
+  },
+  "studio": {
+    "typecheck": "passed",
+    "node_tests": {
+      "passed": 3000,
+      "failed": 0,
+      "skipped": 2
+    },
+    "actual_browser_7989_7990": "passed",
+    "actual_browser_7793": "passed",
+    "served_wasm_sha256": "78ebff1084201fcdd784e78f004102faa88fafec0293d6ed14c35b2cf4466a3e"
+  },
+  "native_binary_sha256": "e640a4b326c2bc4b6dca122adf61d6d333ed5f3c69b91c2b4fda5a0e4ddc6ebd",
+  "fresh_wasm": {
+    "command": "CARGO_TARGET_DIR=target/pr-review scripts/wasm-pack-locked.sh --target web --out-dir pkg --no-opt",
+    "local_build": "passed",
+    "wasm_sha256": "78ebff1084201fcdd784e78f004102faa88fafec0293d6ed14c35b2cf4466a3e",
+    "js_sha256": "5a54217ca7b5625dd644b3cd5368d13854be9c2c17baf62234af04fbf13b8e4b"
+  },
+  "visual_claims": {
+    "native": {
+      "pages": 65,
+      "minimum": "98.16",
+      "below_98": 0
+    },
+    "wasm": {
+      "pages": 65,
+      "minimum": "98.18",
+      "below_98": 0
+    }
+  },
+  "protected": {
+    "datasets": 48,
+    "rows": 5264,
+    "declines": 0,
+    "raises": 0,
+    "evidence": "protected-validation.json"
+  },
+  "contributor_gate": {
+    "conditions": 8,
+    "status": "passed"
+  },
+  "local_gates": {
+    "full-nextest": "passed",
+    "fresh-wasm": "passed",
+    "fmt": "passed",
+    "root-clippy": "passed",
+    "wasm-clippy": "passed",
+    "workspace-build": "passed",
+    "workspace-clippy": "passed",
+    "suite-manifest": "passed",
+    "unit-tiers": "passed",
+    "diff-check": "passed",
+    "corpus-nextest": "passed",
+    "studio-typecheck": "passed",
+    "studio-tests": "passed",
+    "studio-7989-7990": "passed",
+    "studio-7793": "passed",
+    "public": "passed"
+  },
+  "pre_pr_original_heads": [
+    {
+      "number": 10542,
+      "headRefOid": "3f77b5237d6e99bb32d368650f482c25d27eec1f",
+      "mergeable": "MERGEABLE"
+    },
+    {
+      "number": 10541,
+      "headRefOid": "ae3a6cbb5cf42309b291b0313d091407708f295b",
+      "mergeable": "MERGEABLE"
+    },
+    {
+      "number": 10540,
+      "headRefOid": "7ef69e521fc793666c4fcfe1f7868bb3c9247b76",
+      "mergeable": "MERGEABLE"
+    }
+  ],
+  "baseline_source": "latest devel unchanged at 354bd4eb889f46c78d574b4e5dd66f397b1c3a03",
+  "note": "Source after the R12 build only changed docs, committed fixtures, and validated oracle registration; full source regressions and final corpus recheck were recorded separately. Original #10541 TSV row endings normalized without changing values."
+}

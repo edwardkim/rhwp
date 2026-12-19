@@ -35,3 +35,5 @@
 - [독립 편집 인쇄 영수증](edited-claim-print-receipts.json), [원 PR 인쇄 영수증](pr-print-receipts.json).
 
 [분석과 전체 회귀 기록](analysis.md). 이미 해결된 이슈의 별도 종료와 의견 충돌로 제외한 이슈는 해당 분석 기록을 참조한다.
+
+[최종 로컬 검증](local-validation.json) · [공식 보호문서 전쪽 5,264쪽](protected-validation.json). 최소 글꼴 전체 회귀 15,605건, Native Skia 4,257건, 신규 샘플 코퍼스 집중 91건, Studio 3,000건이 통과했으며 보호값 하락·상승은 각각 0쪽이다.
