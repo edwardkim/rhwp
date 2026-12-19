@@ -532,7 +532,7 @@ impl Cell {
     /// 기존 셀을 템플릿으로 사용하여 빈 셀을 생성한다.
     ///
     /// raw_list_extra, padding, vertical_align 등 메타데이터를 복사하고,
-    /// 첫 문단의 raw_header_extra, char_shapes, line_segs 구조를 복사한다.
+    /// 첫 문단의 raw_header_extra와 char_shapes, 개체 없는 줄의 메트릭을 복사한다.
     pub fn new_from_template(
         col: u16,
         row: u16,
@@ -554,14 +554,20 @@ impl Cell {
                 char_count_msb: true, // 셀 문단은 항상 MSB 설정
                 text: String::new(),
                 char_shapes: tpl_para.char_shapes.iter().take(1).cloned().collect(),
-                // A new source paragraph may inherit source metrics, never a
-                // renderer-only fill line whose suffix ownership would be lost.
-                line_segs: tpl_para
-                    .serializable_line_segs()
-                    .iter()
-                    .take(1)
-                    .cloned()
-                    .collect(),
+                // An object can own the stored line's height, baseline and
+                // advance. The new empty paragraph owns none of that object,
+                // so let the ordinary empty-line composer resolve its style.
+                // Renderer-only fill lines must not be inherited either.
+                line_segs: if tpl_para.controls.is_empty() {
+                    tpl_para
+                        .serializable_line_segs()
+                        .iter()
+                        .take(1)
+                        .cloned()
+                        .collect()
+                } else {
+                    Vec::new()
+                },
                 para_shape_id: tpl_para.para_shape_id,
                 style_id: tpl_para.style_id,
                 created_table_cell: tpl_para.created_table_cell,
