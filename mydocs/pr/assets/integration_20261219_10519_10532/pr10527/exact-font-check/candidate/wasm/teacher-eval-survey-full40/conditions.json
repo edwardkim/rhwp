@@ -1,0 +1,306 @@
+{
+  "input": {
+    "path": "samples/issue10506/teacher-eval-survey-full40.hwp",
+    "sha256": "c88b64c4f8966c0aab4e6fa5993d1cc75e6edb418603dba60a5921a24ab85573"
+  },
+  "pdf": {
+    "path": "pdf/issue10506/teacher-eval-survey-full40-hancom2020.pdf",
+    "sha256": "9ce9460ac84912a7067da33bd8c50ce57dadfd2c96ce4b51a9f027f445ac5009"
+  },
+  "source": "cc88a738bdfa5b3a2773aabf60e4076c664ab7f6",
+  "font_supply": {
+    "mode": "direct-font-programs",
+    "source": "explicit",
+    "files": [
+      {
+        "path": "/System/Library/Fonts/Supplemental/Arial.ttf",
+        "sha256": "525979822591a3447cfc49d943d6f7683508e25543407871c0ed8fed05fd2bd9"
+      },
+      {
+        "path": "~/Library/Fonts/hancom-windows-font/malgun.ttf",
+        "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+      },
+      {
+        "path": "~/Library/Fonts/hancom-windows-font/batang.TTC",
+        "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+      },
+      {
+        "path": "~/Library/Fonts/hancom-windows-font/gulim.ttc",
+        "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+      },
+      {
+        "path": "~/Library/Fonts/hancom-windows-font/HBATANG.TTF",
+        "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+      },
+      {
+        "path": "~/Library/Fonts/hancom-windows-font/HDOTUM.TTF",
+        "sha256": "63738010103c4b6b33c3b67ae07668f0ec215948804b5a130354c6076cc8e3d0"
+      },
+      {
+        "path": "~/Library/Fonts/hancom-windows-font/HANBatang.ttf",
+        "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+      },
+      {
+        "path": "~/Library/Fonts/hancom-windows-font/HANDotum.ttf",
+        "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+      },
+      {
+        "path": "output/pr-review/integration-20261219-10519-10532/claim-fonts/seguisym.ttf",
+        "sha256": "d2f8326a354456d93e78b0537c58793e7072c3617af7d9ee187f10d6d595f510"
+      },
+      {
+        "path": "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
+        "sha256": "d72db21f9242aedd6b917d8549ad5921766b24d5f8d0becfda2ff4c620b3c2e0"
+      },
+      {
+        "path": "/System/Library/Fonts/Supplemental/Arial Bold Italic.ttf",
+        "sha256": "374b0190a9844343110d8f8ed1818117a4591803d022bbb2bd189d63a681e731"
+      },
+      {
+        "path": "/System/Library/Fonts/Supplemental/Arial Italic.ttf",
+        "sha256": "ce1d2f1ab89db45f9796100eee960f5702a40e84c225c2b48c3ec3e81d153f98"
+      },
+      {
+        "path": "/System/Library/Fonts/Supplemental/Times New Roman.ttf",
+        "sha256": "f3b4ffff71c2a0c7227d37497683b2498fb2d0a4e8beae26f022e3ccfcaabfa3"
+      },
+      {
+        "path": "/System/Library/Fonts/Supplemental/Times New Roman Bold.ttf",
+        "sha256": "50f5b1f27b7d34621090e437e8b1dd4510a22d2823fc876b3286bed327b64bbb"
+      },
+      {
+        "path": "/System/Library/Fonts/Supplemental/Times New Roman Italic.ttf",
+        "sha256": "7bb99c3a67697fbce15ab66d806d9a2151432ce1dab2eaba4156e1251da486c0"
+      },
+      {
+        "path": "/System/Library/Fonts/Supplemental/Times New Roman Bold Italic.ttf",
+        "sha256": "906157e8294fdf168d83002eaabde01c2d30fc3f44977be89e33fa22f262002a"
+      },
+      {
+        "path": "~/Library/Fonts/hancom-windows-font/HANBatangB.ttf",
+        "sha256": "0d355f9766ffd1c7ec7648260611ddea9e12ea3c610423e552d52b921fc0f29f"
+      },
+      {
+        "path": "~/Library/Fonts/hancom-windows-font/HANDotumB.ttf",
+        "sha256": "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51"
+      },
+      {
+        "path": "~/Library/Fonts/hancom-windows-font/malgunbd.ttf",
+        "sha256": "a541834fb9cdde9bd6d2c3ff1565cb0bb5ccf7a15e4e9daf2cb58d9b1cf282aa"
+      },
+      {
+        "path": "~/Library/Fonts/hancom-windows-font/H2MJSM.TTF",
+        "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc"
+      },
+      {
+        "path": "~/Library/Fonts/hancom-windows-font/H2MJRE.TTF",
+        "sha256": "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002"
+      },
+      {
+        "path": "~/Library/Fonts/hancom-windows-font/H2GTRM.TTF",
+        "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+      },
+      {
+        "path": "~/Library/Fonts/hancom-windows-font/H2GTRE.TTF",
+        "sha256": "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171"
+      },
+      {
+        "path": "~/Library/Fonts/office2024-ttf-v5.2/H2HDRM.TTF",
+        "sha256": "a3f57b4cb4292977479c1511b52997daadaf04c37f180ff05ab152c4d12ccaf5"
+      },
+      {
+        "path": "~/Library/Fonts/office2024-ttf-v5.2/HMKMM_MAC.TTF",
+        "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+      },
+      {
+        "path": "~/Library/Fonts/office2024-ttf-v5.2/HMKMG_MAC.TTF",
+        "sha256": "1ad2053ba5c5268420e252f0d9343f155fb3c749c0bbb179ba95dabd35e088f8"
+      },
+      {
+        "path": "~/Library/Fonts/office2024-ttf-v5.2/HMKMOLD_MAC.TTF",
+        "sha256": "43fcb2a88b484f396329a907fa43bad1c164abf10c5b230b0f69c2140edc0119"
+      },
+      {
+        "path": "~/Library/Fonts/hancom-windows-font/HYHWPEQ.TTF",
+        "sha256": "a3a3cd992a89ac38e7707b58143ebdb1da9511d3c462f019cda7f92c30467807"
+      },
+      {
+        "path": "~/Library/Fonts/hancom-windows-font/wingding.ttf",
+        "sha256": "9bcd6064e3b52fa30a347edd6e82506e2ec8b1602930b423c629a82c10468a5b"
+      },
+      {
+        "path": "~/Library/Fonts/rhwp-hft-v4/SPJGT.otf",
+        "sha256": "d3ca0cd148c7191669cb599cb4bb5602261810750114d5d1dd7b5a44b2745f2c"
+      },
+      {
+        "path": "~/Library/Fonts/rhwp-hft-v4/HGSMJ-small.otf",
+        "sha256": "ce22772ec45d28db48094d8097e7fcfed53f3f29b5dda936b623ee37accd8bc0"
+      },
+      {
+        "path": "~/Library/Fonts/rhwp-hft-v4/HMEPO.otf",
+        "sha256": "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9"
+      },
+      {
+        "path": "~/Library/Fonts/rhwp-hft-v4/HMEPOB.otf",
+        "sha256": "1fbe58016299c2b44b3a297dc45d759c02f892e07ed41e493db882e8f1e83bf6"
+      },
+      {
+        "path": "~/Library/Fonts/rhwp-hft-v4/HMEPOI.otf",
+        "sha256": "a0706e9eddd7b0b5950b734bcdc999cae82d68fb0b0bc0c41df34f92b25d4739"
+      },
+      {
+        "path": "~/Library/Fonts/rhwp-hft-v4/HMEPOBI.otf",
+        "sha256": "fb55c8090400e3a44c3917b80a0dc5e5c52ea3ee93ccfaab2dd357fb6f710470"
+      },
+      {
+        "path": "/System/Library/Fonts/Supplemental/Trebuchet MS.ttf",
+        "sha256": "ff1d49fde63aabd7f4fc7cd0a80ac7cdb1b9540058988fcbb64d7c23639a7386"
+      },
+      {
+        "path": "/System/Library/Fonts/Supplemental/Trebuchet MS Bold.ttf",
+        "sha256": "c7df0daa11665420461614fc22682c687852b2e1cf5c6ff9188096f5d2a8d0b2"
+      },
+      {
+        "path": "/System/Library/Fonts/Supplemental/Trebuchet MS Bold Italic.ttf",
+        "sha256": "7ea9e6c68ffd1ac74639277fece1b4258a2e51aa8d54d1cae4688b6f39953385"
+      },
+      {
+        "path": "/System/Library/Fonts/Supplemental/Arial Black.ttf",
+        "sha256": "7d7db3ad96a31373c1437c6ab14266f6605495544c8e663558b047521174c42e"
+      },
+      {
+        "path": "~/Library/Fonts/hancom-windows-font/Gulim.ttf",
+        "sha256": "6ff0f49540efc2a6fd980d95e3d930635635b082dd1c10d31fe81b7971d7fdab"
+      },
+      {
+        "path": "~/Library/Fonts/rhwp-common/KoPubWorld Dotum_Pro Bold.otf",
+        "sha256": "e946ae231fb85eec0c0d21095851ec28fde35ceec86b429a0017f2a748fb3309"
+      },
+      {
+        "path": "~/Library/Fonts/rhwp-common/KoPubWorld Batang_Pro Bold.otf",
+        "sha256": "e7b2e5ab08d0d39b5a09417a1970fd8e0d7fd5464821339accd40aa61583b4dd"
+      },
+      {
+        "path": "~/Library/Fonts/rhwp-common/KoPubWorld Dotum Bold.ttf",
+        "sha256": "c9dc58e806cf639ad33d7c59b06848d2f4c3cf3b367ce52cd456f79a68407635"
+      },
+      {
+        "path": "~/Library/Fonts/rhwp-common/KoPub Batang_Pro Medium.otf",
+        "sha256": "32ae579064528dcc9d982bc2286defdd292ffe4c3a6e510ac691b326c3262e5b"
+      },
+      {
+        "path": "~/Library/Fonts/rhwp-common/KoPub Dotum_Pro Bold.otf",
+        "sha256": "bf7451696b5e657a609c6f284c3052cd97c0b2ede6632bd8831e0f29b33157bd"
+      },
+      {
+        "path": "~/Library/Fonts/rhwp-common/KoPubWorld Dotum_Pro Medium.otf",
+        "sha256": "073a3426827351e393ba290a59a072aecd830a5daf2e9692828ca20f3d5ff4a0"
+      },
+      {
+        "path": "~/Library/Fonts/rhwp-common/KoPub Batang Bold.ttf",
+        "sha256": "94de26a11aa25619526ac8183fde4f46e74e22c527acb42aea2e93f5313bbc5b"
+      },
+      {
+        "path": "~/Library/Fonts/rhwp-common/KoPub Dotum Bold.ttf",
+        "sha256": "967efe18063dd971c63dde3e8fcb247e0fcf16486a24ba2e284a716e44b90275"
+      },
+      {
+        "path": "~/Library/Fonts/rhwp-common/KoPubWorld Dotum_Pro Light.otf",
+        "sha256": "529b2f02b96276d9209124a72181fcd7bfc656a567718670d0c3934f6c11adea"
+      },
+      {
+        "path": "~/Library/Fonts/rhwp-common/KoPubWorld Dotum Medium.ttf",
+        "sha256": "6269624bd0c5ae8746a8e731b8087f056088af930a7bbc0efb76902bf732a293"
+      },
+      {
+        "path": "~/Library/Fonts/rhwp-common/KoPub Dotum Light.ttf",
+        "sha256": "018a0f18613a98d446696ea3d36194e288d5d8004aa58327789c830f6179e23d"
+      },
+      {
+        "path": "~/Library/Fonts/rhwp-common/KoPub Batang Light.ttf",
+        "sha256": "b7438d61595fe9584706ab2cb3c9aa2acdc486d61c8299374a30b3e77bc2045f"
+      },
+      {
+        "path": "~/Library/Fonts/rhwp-common/KoPubWorld Batang_Pro Medium.otf",
+        "sha256": "2d385ffbb351f41cbe82d981a0bc10315e01f4e113424a0ed1b7291a801479bb"
+      },
+      {
+        "path": "~/Library/Fonts/rhwp-common/KoPubWorld Batang_Pro Light.otf",
+        "sha256": "895fdc6de0ff0fe24b1a63ae16601c174c810b24daa23ade78115b7e134c4c0a"
+      },
+      {
+        "path": "~/Library/Fonts/rhwp-common/KoPub Batang_Pro Bold.otf",
+        "sha256": "4702b19eb654543dc9eae8ffc0e7b08bf64af1950c77bdef8c737b10e9abb9f4"
+      },
+      {
+        "path": "~/Library/Fonts/rhwp-common/KoPub Batang Medium.ttf",
+        "sha256": "7a798592beb0d35bb557b010c2794cbcc988e89fcbcee0eb5edbb35161141ab4"
+      },
+      {
+        "path": "~/Library/Fonts/rhwp-common/KoPub Dotum Medium.ttf",
+        "sha256": "d0adfdcb40b7e73389128cc0222b53a91e5aa0e653f89967485a1f8b46124eb7"
+      },
+      {
+        "path": "~/Library/Fonts/rhwp-common/KoPubWorld Batang Light.ttf",
+        "sha256": "e3ee21a86b6a6728c567a95aaebd8883480f27ce4f230207b0d7266b5cb3fb18"
+      },
+      {
+        "path": "~/Library/Fonts/rhwp-common/KoPubWorld Batang Medium.ttf",
+        "sha256": "f2c31ffd195ea0fe74c9e720592930ed528c52ee7876baffaeff24d42c133d6d"
+      },
+      {
+        "path": "~/Library/Fonts/rhwp-common/KoPubWorld Batang Bold.ttf",
+        "sha256": "72122f815cad001c97269bb99337647336b5597d2c3f749a49fb879c9e6ae9ff"
+      },
+      {
+        "path": "~/Library/Fonts/rhwp-common/KoPub Dotum_Pro Medium.otf",
+        "sha256": "6d328d57747365966f07e30e93bb6f9ab6e87fef377ac3420ca118b22b2c0d62"
+      },
+      {
+        "path": "~/Library/Fonts/rhwp-common/KoPub Batang_Pro Light.otf",
+        "sha256": "dfe6c1e7d1d8ddb88d92508316ebd7c70173014fc9637bf46e2e88fdeab65493"
+      },
+      {
+        "path": "~/Library/Fonts/rhwp-common/KoPub Dotum_Pro Light.otf",
+        "sha256": "ce18a841b49a1e01e17e94fa1947f5ce4b72ebc4bc56beb12c13218e9a1a2c28"
+      },
+      {
+        "path": "~/Library/Fonts/rhwp-common/KoPubWorld Dotum Light.ttf",
+        "sha256": "069494cce21a4222c88e537f256b6f46fee209375aba769f82431b2d382bc84f"
+      },
+      {
+        "path": "~/Library/Fonts/가는각진제목체.ttf",
+        "sha256": "8a0aec9cc294505ac38cde9b22d2573d974a3ebbad17b148d77d3fcc98be3522"
+      },
+      {
+        "path": "~/Library/Fonts/rhwp-hft-v4/ENGGT.otf",
+        "sha256": "c099ad117b17b45a368c9ba6410e96c37db224f3933e0a16e420e9c589824dbc"
+      }
+    ]
+  },
+  "layout_generation": "2022",
+  "backend": "wasm-canvas2d",
+  "binary": {
+    "configured": "output/pr-review/integration-20261219-10519-10532/after-tracking/teacher-font-confirmation/candidate/rhwp",
+    "path": "output/pr-review/integration-20261219-10519-10532/after-tracking/candidate/rhwp",
+    "sha256": "e1bcb0353570722c3a20cb851b365e5dc3fcb38b871f9f9566201931e29782ae"
+  },
+  "wasm": {
+    "files": [
+      {
+        "path": "output/pr-review/integration-20261219-10519-10532/after-tracking/candidate/wasm-pkg/rhwp.js",
+        "sha256": "e9690f3bb17d20b923c80fddf9857871e3583240f3855eda96e73a3e6aa7f4c7"
+      },
+      {
+        "path": "output/pr-review/integration-20261219-10519-10532/after-tracking/candidate/wasm-pkg/rhwp_bg.wasm",
+        "sha256": "eccfbaab2c89033c5212efc9ffbccd8e7f7ed1c636b3c3f70ebfe5d386973baa"
+      }
+    ],
+    "exporter_sha256": "ebcdb7963e53661795e0678181131c936021ab7ef6cbed5f09abac0d41ddaa6f",
+    "font_registration_sha256": "1e1ea69321114bd6d8878e583932972655ae95687fb25b93edd651809f5bcc27",
+    "comparison_profile": "print",
+    "font_policy": "document embedded glyph resources; requested Canvas families supplied once per worker",
+    "render_tree": "WASM getPageRenderTree"
+  },
+  "tsv_sha256": "b8d3a8ee20451f8c5082f8550f4c6474cba12629c9abd948e96ad5b72b896f9f"
+}

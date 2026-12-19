@@ -1084,9 +1084,11 @@ impl LayoutEngine {
             .cells
             .iter()
             .any(|c| paras_block(&c.paragraphs, styles));
-        self.cursor_probe_block_cache
-            .borrow_mut()
-            .insert(key, blocked);
+        if self.render_normalization.borrow().owns_source(table) {
+            self.cursor_probe_block_cache
+                .borrow_mut()
+                .insert(key, blocked);
+        }
         blocked
     }
 

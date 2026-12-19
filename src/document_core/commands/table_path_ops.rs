@@ -36,6 +36,19 @@ fn error(message: impl Into<String>) -> HwpError {
 }
 
 /// 안쪽 표가 든 문단까지의 경로와 대상 표의 컨트롤 번호.
+/// 문단 `para` 의 `control_idx` 표가 놓인 저장 줄에 다른 글자처럼 취급 개체(수식·각주 등)도 있는가.
+fn shares_stored_line(para: &Paragraph, control_idx: usize) -> bool {
+    use crate::renderer::layout::control_line_seg_index;
+    let Some(row) = control_line_seg_index(para, control_idx) else {
+        return false;
+    };
+    para.controls.iter().enumerate().any(|(index, control)| {
+        index != control_idx
+            && control.is_logical_inline()
+            && control_line_seg_index(para, index) == Some(row)
+    })
+}
+
 fn split_path(path: &CellPath) -> Result<(&CellPath, usize), HwpError> {
     let (&(control_idx, _, _), steps) = path
         .split_last()
@@ -292,8 +305,9 @@ impl DocumentCore {
     /// `edit` 전후에 `path`의 각 단계가 가리키는 표(글상자 단계는 건너뜀)의 행 내용 높이를
     /// 재고, 그 차이만큼 안쪽에서 바깥쪽으로 표 높이와 저장 줄·뒤 문단 vpos를 옮긴다
     /// (`with_nested_structure` 설명). 표 나누기·붙이기 경로판은 대상 표가 놓인 칸까지의
-    /// 경로로 불러 그 칸을 품은 표들을 맞춘다.
-    fn with_path_heights<R>(
+    /// 경로로 불러 그 칸을 품은 표들을 맞춘다. 본문 표의 줄 넣기·지우기(평면 호출)는 길이 1 경로로
+    /// 불러 같은 규칙으로 표 높이를 적는다(#9803).
+    pub(super) fn with_path_heights<R>(
         &mut self,
         section_idx: usize,
         parent_para_idx: usize,
@@ -456,7 +470,14 @@ impl DocumentCore {
             Some(Control::Table(table)) if tac_height(table).is_some()
         );
         if treat_as_char && height != declared {
-            move_host_row(paragraphs, host_idx, control_idx, declared, height);
+            // 수식·양식 등 다른 글자처럼 취급 개체와 함께 쓰는 저장 줄은 표 높이만으로 갱신할 수
+            // 없다(`delete_table_row_native` 의 소유 줄 조건과 같은 규칙). 표 높이만 적는다.
+            let shares_line = paragraphs
+                .get(host_idx)
+                .is_some_and(|para| shares_stored_line(para, control_idx));
+            if !shares_line {
+                move_host_row(paragraphs, host_idx, control_idx, declared, height);
+            }
         } else if height != declared {
             move_block_below(paragraphs, host_idx, control_idx, declared, height);
         }

@@ -2292,6 +2292,7 @@ impl HeightMeasurer {
         mut self,
         overlay: std::sync::Arc<crate::renderer::render_normalization::RenderNormalizationOverlay>,
     ) -> Self {
+        self.single_line_overflow_cache.use_source(&overlay);
         self.render_normalization = overlay;
         self
     }

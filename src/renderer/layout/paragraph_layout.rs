@@ -14696,8 +14696,20 @@ pub fn map_pua_bullet_char(ch: char) -> char {
             // 한컴은 U+F0811/F0817/F081A를 자체 글리프로 이어진 선처럼 렌더한다.
             // 공개 폰트 경로에서는 .notdef 두부가 나오므로 대응 가능한 box drawing으로 낮춘다.
             0xF0811 => '\u{250C}', // ┌ BOX DRAWINGS LIGHT DOWN AND RIGHT
+            // [#10524] 같은 F0811~F081B 묶음의 나머지 선문자. 한컴 2020 Print
+            // (`pdf/issue10506/teacher-eval-survey-table-p19-hancom2020.pdf`)가 그린
+            // Haansoft Batang 글리프 윤곽은 HBATANG `uF0812`~`uF081B` 와 같고, 원본
+            // 글자 자리의 모양이 아래 box drawing 과 맞는다.
+            0xF0812 => '\u{252C}', // ┬ BOX DRAWINGS LIGHT DOWN AND HORIZONTAL
+            0xF0813 => '\u{2510}', // ┐ BOX DRAWINGS LIGHT DOWN AND LEFT
+            0xF0814 => '\u{251C}', // ├ BOX DRAWINGS LIGHT VERTICAL AND RIGHT
+            0xF0815 => '\u{253C}', // ┼ BOX DRAWINGS LIGHT VERTICAL AND HORIZONTAL
+            0xF0816 => '\u{2524}', // ┤ BOX DRAWINGS LIGHT VERTICAL AND LEFT
             0xF0817 => '\u{2514}', // └ BOX DRAWINGS LIGHT UP AND RIGHT
+            0xF0818 => '\u{2534}', // ┴ BOX DRAWINGS LIGHT UP AND HORIZONTAL
+            0xF0819 => '\u{2518}', // ┘ BOX DRAWINGS LIGHT UP AND LEFT
             0xF081A => '\u{2500}', // ─ BOX DRAWINGS LIGHT HORIZONTAL
+            0xF081B => '\u{2502}', // │ BOX DRAWINGS LIGHT VERTICAL
             // [#5793] 시각 판정 완료 — 한글 2022 는 이중 가로선(제목 밑 이중 밑줄,
             // 반각 6.66px/자)으로 그린다. ■(전각)로 두면 띠가 2배 길어져 제목을
             // 겹친다(1776332, layout-anomaly text-overlap w=213 1위). 이웃

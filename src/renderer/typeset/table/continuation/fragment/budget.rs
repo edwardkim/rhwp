@@ -1428,7 +1428,10 @@ impl TypesetEngine {
                             para, next, table,
                         )
                     }))
-            && table_footnotes.is_empty()
+            // 칸 안 각주는 이 저장 첫 조각 상자를 무효로 만들지 않는다. 한/글은 각주 영역을
+            // 예약한 본문에서 표를 나눈 뒤 그 조각 높이를 저장하므로, 각주가 있어도 저장 상자가
+            // 첫 조각의 물리 경계다(한/글 2020 Print 1312000-201400067 119쪽: 저장 13066HU 상자가
+            // 7행 병합 칸의 7줄까지 담고, 각주 169번은 같은 쪽 각주 영역에 놓인다).
             && table.common.height > 0
             && table.common.height <= i32::MAX as u32
             && std::ptr::eq(row_geometry_table, table)

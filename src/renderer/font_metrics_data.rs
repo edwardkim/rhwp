@@ -199,7 +199,10 @@ impl FontMetric {
             .or_else(|| math_symbol_blocks::width(self, ch))
             .or_else(|| supplementary_pictographs::width(self, ch))
             .or_else(|| contextual_scripts::width(self, ch))
-            .or_else(|| symbol_slot_chars::width(self, ch))
+            .or_else(|| {
+                symbol_slot_chars::width(self, ch)
+                    .filter(|_| !super::symbol_slot_supply::glyph_not_used(self.name, ch))
+            })
     }
 }
 
@@ -232,7 +235,7 @@ pub(crate) fn verified_metric_has_glyph(metric: &FontMetric, ch: char) -> Option
         .or_else(|| math_symbol_blocks::entry(metric, ch).map(|(present, _)| present))
         .or_else(|| supplementary_pictographs::entry(metric, ch).map(|(present, _)| present))
         .or_else(|| contextual_scripts::entry(metric, ch).map(|(present, _)| present))
-        .or_else(|| symbol_slot_chars::entry(metric, ch).map(|(present, _)| present))
+        .or_else(|| verified_symbol_slot_glyph(metric, ch))
 }
 
 /// DB 항목이 없어도 확인한 원 face의 cmap은 독립적으로 조회한다.
@@ -268,6 +271,23 @@ pub(crate) fn verified_program_glyph_fallback_families(face: &str) -> &'static [
         Some("Gulim" | "Dotum") => &["Haansoft Dotum"],
         _ => &[],
     }
+}
+
+/// 수집한 프로그램의 cmap 에 기호 슬롯 글자가 있는지. 수집하지 않은 글꼴·글자는 `None` 이다.
+pub(crate) fn symbol_slot_table_glyph(metric: &FontMetric, ch: char) -> Option<bool> {
+    symbol_slot_chars::entry(metric, ch).map(|(present, _)| present)
+}
+
+/// 확인한 프로그램에 기호 슬롯 글자의 글리프가 있는지. 글리프가 있어도 한컴 Print 가 다른
+/// 프로그램으로 그리는 글자는 공급 근거로 쓰지 않도록 `None` 이다.
+pub(crate) fn verified_symbol_slot_glyph(metric: &FontMetric, ch: char) -> Option<bool> {
+    let present = symbol_slot_table_glyph(metric, ch)?;
+    (!present || !super::symbol_slot_supply::glyph_not_used(metric.name, ch)).then_some(present)
+}
+
+/// 한컴 2020·2024 Print 로 전진을 잰 기호 슬롯 글자인지.
+pub(crate) fn is_measured_symbol_slot_char(ch: char) -> bool {
+    symbol_slot_chars::contains(ch)
 }
 
 /// 원 프로그램의 결측과 독립 Print의 공급 face를 함께 확인한 기호만 해소한다.

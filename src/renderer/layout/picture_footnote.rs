@@ -347,6 +347,7 @@ fn footnote_composed_with_number(
             number.text = " ".to_string();
             number.display_text = Some(number_text.trim_end().to_string());
             number.footnote_marker = number_marker;
+            crate::renderer::composer::keep_label_out_of_symbol_slot(&mut number);
             pieces.push(number);
             if local + 1 < chars.len() {
                 let mut after = run;
@@ -367,6 +368,7 @@ fn footnote_composed_with_number(
             number.footnote_marker = number_marker;
             number.char_overlap = None;
             number.inserted_control_text = true;
+            crate::renderer::composer::keep_label_out_of_symbol_slot(&mut number);
             line.runs.insert(0, number);
         }
     }

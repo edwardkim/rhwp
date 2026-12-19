@@ -1,0 +1,7 @@
+{"name":"original","originalPages":1,"rounds":[{"method":"exportHwp","afterFirst":1,"afterSecond":1},{"method":"exportHwpx","afterFirst":1,"afterSecond":1}]}
+{"name":"insert-above","originalPages":1,"rounds":[{"method":"exportHwp","afterFirst":1,"afterSecond":1},{"method":"exportHwpx","afterFirst":1,"afterSecond":1}]}
+{"name":"insert-below","originalPages":1,"rounds":[{"method":"exportHwp","afterFirst":1,"afterSecond":1},{"method":"exportHwpx","afterFirst":1,"afterSecond":1}]}
+{"name":"insert-twice","originalPages":1,"rounds":[{"method":"exportHwp","afterFirst":1,"afterSecond":1},{"method":"exportHwpx","afterFirst":1,"afterSecond":1}]}
+{"name":"delete","originalPages":1,"rounds":[{"method":"exportHwp","afterFirst":1,"afterSecond":1},{"method":"exportHwpx","afterFirst":1,"afterSecond":1}]}
+{"name":"tac-row","before":1,"edited":1,"verify":{"bytesLen":13824,"pageCountBefore":1,"pageCountAfter":2,"recovered":false}}
+{"name":"tac-row","originalPages":1,"rounds":[{"method":"exportHwp","afterFirst":2,"afterSecond":2},{"method":"exportHwpx","afterFirst":2,"afterSecond":2}]}

@@ -4666,6 +4666,51 @@ impl LayoutEngine {
         self.single_line_overflow_cache.clear();
     }
 
+    /// 주소 키 메모와 상태가 쥔 키 가운데 현재 출처가 소유하지 않은 주소의 수.
+    ///
+    /// 복제한 칸·문단·표는 쓰고 나면 해제되어 같은 주소를 다른 복제본이 받는다.
+    /// 그런 주소가 키로 남으면 다른 개체의 값이 읽히므로 이 수는 늘 0이어야 한다.
+    pub fn memo_keys_outside_source(&self) -> usize {
+        let source = self.render_normalization.borrow();
+        let outside = |address: &usize| !source.owns_source_address(*address);
+        self.cell_units_cache
+            .borrow()
+            .keys()
+            .filter(|key| outside(key))
+            .count()
+            + self
+                .table_nested_text_flag_cache
+                .borrow()
+                .keys()
+                .filter(|key| outside(key))
+                .count()
+            + self
+                .nested_table_body_height_cache
+                .borrow()
+                .keys()
+                .filter(|key| outside(&key.0))
+                .count()
+            + self
+                .cursor_probe_block_cache
+                .borrow()
+                .keys()
+                .filter(|key| outside(key))
+                .count()
+            + self
+                .nested_table_ptrs
+                .borrow()
+                .iter()
+                .filter(|key| outside(key))
+                .count()
+            + self
+                .stored_frame_row_plans
+                .borrow()
+                .keys()
+                .filter(|key| outside(key))
+                .count()
+            + self.single_line_overflow_cache.keys_outside_source()
+    }
+
     pub(crate) fn can_retain_cell_units(
         &self,
         profile: crate::model::provenance::LayoutCompatibilityProfile,
@@ -4984,6 +5029,27 @@ impl LayoutEngine {
         &self,
         overlay: std::sync::Arc<crate::renderer::render_normalization::RenderNormalizationOverlay>,
     ) {
+        self.single_line_overflow_cache.use_source(&overlay);
+        if !std::sync::Arc::ptr_eq(&self.render_normalization.borrow(), &overlay) {
+            // 앞선 출처의 정규화 사본은 해제될 수 있다. 새 출처가 소유한 주소만 남긴다.
+            let owned = |address: &usize| overlay.owns_source_address(*address);
+            self.cell_units_cache
+                .borrow_mut()
+                .retain(|key, _| owned(key));
+            self.table_nested_text_flag_cache
+                .borrow_mut()
+                .retain(|key, _| owned(key));
+            self.nested_table_body_height_cache
+                .borrow_mut()
+                .retain(|key, _| owned(&key.0));
+            self.cursor_probe_block_cache
+                .borrow_mut()
+                .retain(|key, _| owned(key));
+            self.nested_table_ptrs.borrow_mut().retain(owned);
+            self.stored_frame_row_plans
+                .borrow_mut()
+                .retain(|key, _| owned(key));
+        }
         *self.render_normalization.borrow_mut() = overlay;
         // 재조판 표의 출처가 바뀌면 열려 있던 범위의 행 높이도 다시 푼다.
         self.table_row_heights.clear();

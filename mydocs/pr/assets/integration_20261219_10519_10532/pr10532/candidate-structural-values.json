@@ -1,0 +1,242 @@
+[
+  {
+    "file": "delete-first.hwpx",
+    "row_col_height_next_vpos": [
+      1,
+      2,
+      1282,
+      3448
+    ],
+    "expected": [
+      1,
+      2,
+      1282,
+      3448
+    ],
+    "pass": true
+  },
+  {
+    "file": "delete-hwp-reopen.hwpx",
+    "row_col_height_next_vpos": [
+      1,
+      2,
+      1282,
+      3448
+    ],
+    "expected": [
+      1,
+      2,
+      1282,
+      3448
+    ],
+    "pass": true
+  },
+  {
+    "file": "delete-second.hwpx",
+    "row_col_height_next_vpos": [
+      1,
+      2,
+      1282,
+      3448
+    ],
+    "expected": [
+      1,
+      2,
+      1282,
+      3448
+    ],
+    "pass": true
+  },
+  {
+    "file": "insert-above-first.hwpx",
+    "row_col_height_next_vpos": [
+      3,
+      2,
+      10458,
+      12624
+    ],
+    "expected": [
+      3,
+      2,
+      10458,
+      12624
+    ],
+    "pass": true
+  },
+  {
+    "file": "insert-above-hwp-reopen.hwpx",
+    "row_col_height_next_vpos": [
+      3,
+      2,
+      10458,
+      12624
+    ],
+    "expected": [
+      3,
+      2,
+      10458,
+      12624
+    ],
+    "pass": true
+  },
+  {
+    "file": "insert-above-second.hwpx",
+    "row_col_height_next_vpos": [
+      3,
+      2,
+      10458,
+      12624
+    ],
+    "expected": [
+      3,
+      2,
+      10458,
+      12624
+    ],
+    "pass": true
+  },
+  {
+    "file": "insert-below-first.hwpx",
+    "row_col_height_next_vpos": [
+      3,
+      2,
+      10458,
+      12624
+    ],
+    "expected": [
+      3,
+      2,
+      10458,
+      12624
+    ],
+    "pass": true
+  },
+  {
+    "file": "insert-below-hwp-reopen.hwpx",
+    "row_col_height_next_vpos": [
+      3,
+      2,
+      10458,
+      12624
+    ],
+    "expected": [
+      3,
+      2,
+      10458,
+      12624
+    ],
+    "pass": true
+  },
+  {
+    "file": "insert-below-second.hwpx",
+    "row_col_height_next_vpos": [
+      3,
+      2,
+      10458,
+      12624
+    ],
+    "expected": [
+      3,
+      2,
+      10458,
+      12624
+    ],
+    "pass": true
+  },
+  {
+    "file": "insert-twice-first.hwpx",
+    "row_col_height_next_vpos": [
+      4,
+      2,
+      11740,
+      13906
+    ],
+    "expected": [
+      4,
+      2,
+      11740,
+      13906
+    ],
+    "pass": true
+  },
+  {
+    "file": "insert-twice-hwp-reopen.hwpx",
+    "row_col_height_next_vpos": [
+      4,
+      2,
+      11740,
+      13906
+    ],
+    "expected": [
+      4,
+      2,
+      11740,
+      13906
+    ],
+    "pass": true
+  },
+  {
+    "file": "insert-twice-second.hwpx",
+    "row_col_height_next_vpos": [
+      4,
+      2,
+      11740,
+      13906
+    ],
+    "expected": [
+      4,
+      2,
+      11740,
+      13906
+    ],
+    "pass": true
+  },
+  {
+    "file": "original-first.hwpx",
+    "row_col_height_next_vpos": [
+      2,
+      2,
+      9176,
+      11342
+    ],
+    "expected": [
+      2,
+      2,
+      9176,
+      11342
+    ],
+    "pass": true
+  },
+  {
+    "file": "original-hwp-reopen.hwpx",
+    "row_col_height_next_vpos": [
+      2,
+      2,
+      9176,
+      11342
+    ],
+    "expected": [
+      2,
+      2,
+      9176,
+      11342
+    ],
+    "pass": true
+  },
+  {
+    "file": "original-second.hwpx",
+    "row_col_height_next_vpos": [
+      2,
+      2,
+      9176,
+      11342
+    ],
+    "expected": [
+      2,
+      2,
+      9176,
+      11342
+    ],
+    "pass": true
+  }
+]
