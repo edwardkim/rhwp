@@ -1,0 +1,105 @@
+{
+  "base": "b30feff5b3c7ffaef22ae8ac99fffd17171d5a76",
+  "candidate": "ff7a47d8a89465fc355621176c6f275500a75962",
+  "reopen_control_removed_and_full": [
+    {
+      "stage": "base",
+      "omit": true,
+      "result": "{\"ok\":true,\"paraIdx\":74,\"charOffset\":0}",
+      "before": 6,
+      "rows": [
+        {
+          "fmt": "Hwp",
+          "pages": [
+            6,
+            6,
+            6
+          ]
+        },
+        {
+          "fmt": "Hwpx",
+          "pages": [
+            4,
+            4,
+            4
+          ]
+        }
+      ]
+    },
+    {
+      "stage": "final",
+      "omit": true,
+      "result": "{\"ok\":true,\"paraIdx\":74,\"charOffset\":0}",
+      "before": 6,
+      "rows": [
+        {
+          "fmt": "Hwp",
+          "pages": [
+            6,
+            6,
+            6
+          ]
+        },
+        {
+          "fmt": "Hwpx",
+          "pages": [
+            4,
+            4,
+            4
+          ]
+        }
+      ]
+    },
+    {
+      "stage": "final",
+      "omit": false,
+      "result": "{\"ok\":true,\"paraIdx\":74,\"charOffset\":0}",
+      "before": 6,
+      "rows": [
+        {
+          "fmt": "Hwp",
+          "pages": [
+            6,
+            6,
+            6
+          ]
+        },
+        {
+          "fmt": "Hwpx",
+          "pages": [
+            4,
+            4,
+            4
+          ]
+        }
+      ]
+    }
+  ],
+  "native_same_saved_hwpx_png": [
+    {
+      "page": 1,
+      "base_sha256": "507415a6b9b1716982e552a21150647409ce8491ab53befc4e248d36a635a17a",
+      "candidate_sha256": "507415a6b9b1716982e552a21150647409ce8491ab53befc4e248d36a635a17a"
+    },
+    {
+      "page": 2,
+      "base_sha256": "4d03ae8f931507da5f3a006a7a846e848bf9de6c894b19178034554376e792ab",
+      "candidate_sha256": "4d03ae8f931507da5f3a006a7a846e848bf9de6c894b19178034554376e792ab"
+    },
+    {
+      "page": 3,
+      "base_sha256": "1d05180e8b16eaf7a0f2eccac119b4fc578889c3a6b2b2b3e0a313a21b9c3172",
+      "candidate_sha256": "1d05180e8b16eaf7a0f2eccac119b4fc578889c3a6b2b2b3e0a313a21b9c3172"
+    },
+    {
+      "page": 4,
+      "base_sha256": "e9f9f33a7115731b83d8332d1bff54c62b78a9a39ee8170e91e97f06e98d414d",
+      "candidate_sha256": "e9f9f33a7115731b83d8332d1bff54c62b78a9a39ee8170e91e97f06e98d414d"
+    }
+  ],
+  "native_minimum_both": 88.47939,
+  "mcp_hwp_rejection_base_and_candidate": [
+    "Hancom automation rejected the document.",
+    "Hancom automation rejected the document."
+  ]
+}

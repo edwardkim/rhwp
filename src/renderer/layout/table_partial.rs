@@ -1653,21 +1653,50 @@ impl LayoutEngine {
                             })));
             // 유효한 저장 앞 프레임과 이어받기 프레임은 원본 정렬을 소유한다.
             // 줄 구성 창과 최종 배치 원점에서 같은 소유 결과를 사용한다.
-            let ordinary_source_frame_owns_alignment = cell.row_span == 1
-                && !is_block_split
-                && !start_cut_is_block
-                && (original_restart_alignment_rows.contains(&Some(cell_row))
-                    || (end_row_height_override.is_some()
-                        && cell_row + 1 == end_row
-                        && self.stored_ordinary_row_frame_owns_alignment(
-                            table, cell_row, end_cut, styles,
-                        ))
-                    || (is_continuation
-                        && start_row_height_override.is_some()
-                        && cell_row == start_row
-                        && self.stored_ordinary_row_frame_owns_alignment(
-                            table, cell_row, start_cut, styles,
-                        )));
+            // 이어받은 병합 행 블록의 아래 일반 칸도 원본 쪽 재시작에서
+            // 남은 줄을 모두 소비하면 현재 물리 상자의 원본 정렬을 보존한다.
+            let block_suffix_content_height = (is_continuation
+                && start_cut_is_block
+                && cell_row > start_row
+                && cell.row_span == 1
+                && cell_end_row <= render_range_end
+                && cell.text_direction == 0)
+                .then(|| {
+                    let (start, end) = cut_units?;
+                    let units = self.cell_units(cell, table, styles);
+                    if start == 0
+                        || start >= units.len()
+                        || end < units.len()
+                        || !self.cell_unit_opens_stored_page_frame(cell, table, styles, start)
+                    {
+                        return None;
+                    }
+                    self.stored_ordinary_cell_cut_content_height(
+                        table,
+                        cell,
+                        start,
+                        units.len(),
+                        styles,
+                    )
+                    .filter(|height| *height + pad_top + pad_bottom <= cell_h)
+                })
+                .flatten();
+            let ordinary_source_frame_owns_alignment = block_suffix_content_height.is_some()
+                || cell.row_span == 1
+                    && !is_block_split
+                    && !start_cut_is_block
+                    && (original_restart_alignment_rows.contains(&Some(cell_row))
+                        || (end_row_height_override.is_some()
+                            && cell_row + 1 == end_row
+                            && self.stored_ordinary_row_frame_owns_alignment(
+                                table, cell_row, end_cut, styles,
+                            ))
+                        || (is_continuation
+                            && start_row_height_override.is_some()
+                            && cell_row == start_row
+                            && self.stored_ordinary_row_frame_owns_alignment(
+                                table, cell_row, start_cut, styles,
+                            )));
             let heading_frame_owns_alignment = end_row_height_override.is_some()
                 && cell_row + 1 == end_row
                 && self.stored_heading_before_inline_frame_cut(
@@ -2594,8 +2623,9 @@ impl LayoutEngine {
                     .then_some(content)
                 })
                 .flatten();
-            let centered_content_height = if let Some(height) =
-                slack_opening_content.or(displaced_cut_content)
+            let centered_content_height = if let Some(height) = block_suffix_content_height
+                .or(slack_opening_content)
+                .or(displaced_cut_content)
             {
                 height
             } else if let Some(height) =

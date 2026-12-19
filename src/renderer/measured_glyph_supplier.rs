@@ -24,6 +24,7 @@ fn family_for_char(style: &TextStyle, ch: char) -> Option<&'static str> {
             | '\u{257A}'
             | '\u{26AA}'
             | '\u{2981}'
+            | '\u{30FB}'
     ) && !super::layout::hancom2024_resupplies_glyph(style, ch)
     {
         return None;

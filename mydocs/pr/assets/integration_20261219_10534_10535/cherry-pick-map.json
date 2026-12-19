@@ -1,0 +1,70 @@
+{
+  "base_sha": "b30feff5b3c7ffaef22ae8ac99fffd17171d5a76",
+  "source_sha": "c2ccaba9383eda4ac4a0f1abd296133cbe84fa92",
+  "source_prs": [
+    {
+      "number": 10534,
+      "head": "fb7b21fd7eab4988515d77e5ead9864fa54304f3",
+      "cherry_pick": [
+        "5f51ad2f3fd473dc903576ef4e26620c9b0f1074"
+      ]
+    },
+    {
+      "number": 10535,
+      "head": "1eb48b1e931aeab1dfaffa46f886083da0c3b414",
+      "cherry_pick": [
+        "99a0f1628e432a1c413b9886840b7729bf81350d",
+        "574f39ecebd585c8b4d1cad9b4976610fa43d892",
+        "452addd4ba53b4c43a5b89f2db285f9ba210fda6"
+      ]
+    }
+  ],
+  "excluded": {
+    "number": 10518,
+    "reason": "#10538에 반영되어 작업지시자 요청으로 제외"
+  },
+  "maintainer_commits": [
+    "31f0a13718515fcccc13addaf28a4b28f3253a31",
+    "fc3ca0730e533f8416de23f95eb9ba0e69ec99f3",
+    "8818bbad03e99ad052733111cfd1674921ad4213"
+  ],
+  "candidate": {
+    "rhwp": "652611f16691aaeff8a32012727545aee82004773483ed2a40f9e17008593659",
+    "rhwp.js": "e9690f3bb17d20b923c80fddf9857871e3583240f3855eda96e73a3e6aa7f4c7",
+    "rhwp_bg.wasm": "dcf48ab0b60737f7e7b7d4058254ac90e141c106ea965c516a6b2c10cc2aa991"
+  },
+  "original10535_source": {
+    "source": "1eb48b1e931aeab1dfaffa46f886083da0c3b414",
+    "tree": "142dd937cdba3a38e0109de6d83d291f259624aa",
+    "archive_tracked_files_verified": 7408,
+    "mismatches": [],
+    "archive_kind": "git archive source and required build inputs inside output, no working tree",
+    "build_target": "target/pr-review",
+    "build_jobs": 8
+  },
+  "original10535": {
+    "rhwp": "6264fb2033a02e623fbc8adb260b08070c2af0452c50d796572ff266608bcf20",
+    "rhwp.js": "e9690f3bb17d20b923c80fddf9857871e3583240f3855eda96e73a3e6aa7f4c7",
+    "rhwp_bg.wasm": "b824afc6ae78c078e0ddb65fd32d2497ed341b4dee771014ae9187d8df638928"
+  },
+  "source_sha_before_evidence_commit": "c2ccaba9383eda4ac4a0f1abd296133cbe84fa92",
+  "notes": "실제 검증 대상 제품 코드와 현재 브랜치의 차이는 검증 자료 외에는 없음. 원 PR은 git archive로 별도 소스 트리의 각 blob을 확인하고 빌드.",
+  "rebase_after_10538": {
+    "new_base": "11a7422a49fb81b328bb68c41501e167b6873a07",
+    "rebased_head": "07b2e1b105f40be7ace170b588029db1a7dc8596",
+    "commit_map": {
+      "5f51ad2f3fd473dc903576ef4e26620c9b0f1074": "8430169bbf155279bbfc58e3c17e4590e517e785",
+      "99a0f1628e432a1c413b9886840b7729bf81350d": "0b306af7533a2c7a077500900ef3eccc7d5585d8",
+      "574f39ecebd585c8b4d1cad9b4976610fa43d892": "dd426c665f07956e3d3e6b3d85a417615845c813",
+      "452addd4ba53b4c43a5b89f2db285f9ba210fda6": "ebe9ae8295b47ebbb5731e28e0ff32faf322e7fc",
+      "31f0a13718515fcccc13addaf28a4b28f3253a31": "1fe961030f508b5e247fb2e85cd3c6cb639b0c40",
+      "fc3ca0730e533f8416de23f95eb9ba0e69ec99f3": "d743026024672437d4d2f4474f4b5f69fcb3f00f",
+      "8818bbad03e99ad052733111cfd1674921ad4213": "1a77f8fe776cb47c636b6207f3cda64dec662e82",
+      "44bad86ca58223bd30f9a76a28f69092b26dc719": "800f19db5072de9632a4b16a04a3405c3810c15c",
+      "c2ccaba9383eda4ac4a0f1abd296133cbe84fa92": "34fdf80b507f17606b2b0c84d219832300665430",
+      "790af69dcdf2497908f5d4f1aba9ff227c8fac2f": "507556dfd85a4524830000f5338c8faf930b6156",
+      "d76d3e32127b85a8f561595f34b45cd59f2b3544": "f3090c8e808ee15570f224b4eedce361760605bb",
+      "ca398757afe3b3838141c7dc4f06c513a96bda6d": "07b2e1b105f40be7ace170b588029db1a7dc8596"
+    }
+  }
+}

@@ -335,7 +335,25 @@ impl TypesetEngine {
                     // 다음 쪽으로 넘긴다.
                     // 저장 근거가 이 행의 컷을 증언하면 추정 문턱(`MIN_TOP_KEEP_PX`) 대신 그 컷을
                     // 따른다: 내용은 다 들고, 남은 빈 띠는 다음 조각이 잇는다.
-                    let source_certified_band = v.source_carried_band_row == Some(r)
+                    // [#10528] 이 행에서 **끝나는** 걸침 칸의 저장 글줄이 칸 안에서 쪽 프레임을
+                    // 다시 시작했다면(vpos 되감김) 저장본은 그 칸의 꼬리를 다음 쪽으로 넘겼다.
+                    // 이 행을 여기서 닫으면 꼬리를 이을 조각이 없어 표 밖으로 넘쳐 그려진다.
+                    // 행의 일반 칸 내용은 이 쪽에 다 들고, 남은 띠는 다음 조각이 같은 행에서
+                    // 잇는다(한/글 2020: 자영업 생태계 보고서 부록 1 표 행 84~85 걸침 칸 4줄 중
+                    // 3줄은 113쪽, `ls[3]` 되감김 뒤 「명시」는 114쪽 행 85 이어진 조각).
+                    let span_tail_records_page_reset = table
+                        .cells
+                        .iter()
+                        .filter(|cell| {
+                            cell.row_span > 1
+                                && (cell.row as usize) < r
+                                && cell.row as usize + cell.row_span as usize - 1 == r
+                        })
+                        .any(|cell| {
+                            layout_engine.cell_records_internal_page_reset(cell, table, styles)
+                        });
+                    let source_certified_band = (v.source_carried_band_row == Some(r)
+                        || span_tail_records_page_reset)
                         && probe.fully_consumed
                         && visible_height <= rest + 0.5;
                     // 걸침 칸 안의 행은 선언 높이가 넘쳐도 내용이 비끝 조각 상자 아래(본문 아래 −

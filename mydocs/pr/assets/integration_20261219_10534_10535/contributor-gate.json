@@ -1,0 +1,463 @@
+{
+  "status": "passed",
+  "baseline": "mydocs/pr/assets/visual-protected-baseline/final.tsv",
+  "baseline_sha256": "10130670f3ef2b4624d0bf7c8aa5418eac949a90f52f554fa71f14b1e2da36eb",
+  "results": [
+    {
+      "document_id": "52ee61fe7201e36b",
+      "input": "samples/re-03-latin-only-hancom.hwp",
+      "backend": "native",
+      "status": "passed",
+      "log": "output/pr-review/integration-20261219-10518-10535/contributor-gate-final/52ee61fe7201e36b/native.log",
+      "command": [
+        "venv/bin/python",
+        "scripts/visual_sweep.py",
+        "--silhouette-only",
+        "--resume",
+        "--hwp",
+        "samples/re-03-latin-only-hancom.hwp",
+        "--pdf",
+        "pdf/re-03-latin-only-hancom-hwp-2020.pdf",
+        "--key",
+        "document",
+        "--rhwp-bin",
+        "output/pr-review/integration-20261219-10518-10535/final-tools/rhwp",
+        "--compat",
+        "2022",
+        "--dpi",
+        "96",
+        "--page-workers",
+        "4",
+        "--out",
+        "output/pr-review/integration-20261219-10518-10535/contributor-gate-final/52ee61fe7201e36b/native"
+      ],
+      "exit_code": 0,
+      "minimum": "100.0",
+      "regressions": [],
+      "manifest": "output/pr-review/integration-20261219-10518-10535/contributor-gate-final/52ee61fe7201e36b/native/document/silhouette_manifest.json",
+      "tsv": "output/pr-review/integration-20261219-10518-10535/contributor-gate-final/52ee61fe7201e36b/native/document/silhouette.tsv",
+      "images": {
+        "page": 1,
+        "review": "output/pr-review/integration-20261219-10518-10535/contributor-gate-final/52ee61fe7201e36b/native/review/review_001.png",
+        "overlay": "output/pr-review/integration-20261219-10518-10535/contributor-gate-final/52ee61fe7201e36b/native/overlay/overlay_001.png"
+      },
+      "committed_evidence": {
+        "tsv": {
+          "path": "mydocs/pr/assets/integration_20261219_10534_10535/contributor-gate/52ee61fe7201e36b/native/silhouette.tsv",
+          "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+        },
+        "review": {
+          "path": "mydocs/pr/assets/integration_20261219_10534_10535/contributor-gate/52ee61fe7201e36b/native/review_001.png",
+          "sha256": "49935d41c419bd1cc88f5a8d0190b16e9563e008afff1014a387b534b5f63dd1"
+        },
+        "overlay": {
+          "path": "mydocs/pr/assets/integration_20261219_10534_10535/contributor-gate/52ee61fe7201e36b/native/overlay_001.png",
+          "sha256": "0e56e339a6adfce4dc553e8f6b450b3ca6e4cba79719eb281b486bf4830cfdda"
+        }
+      }
+    },
+    {
+      "document_id": "52ee61fe7201e36b",
+      "input": "samples/re-03-latin-only-hancom.hwp",
+      "backend": "wasm",
+      "status": "passed",
+      "log": "output/pr-review/integration-20261219-10518-10535/contributor-gate-final/52ee61fe7201e36b/wasm.log",
+      "command": [
+        "venv/bin/python",
+        "scripts/visual_sweep.py",
+        "--silhouette-only",
+        "--resume",
+        "--hwp",
+        "samples/re-03-latin-only-hancom.hwp",
+        "--pdf",
+        "pdf/re-03-latin-only-hancom-hwp-2020.pdf",
+        "--key",
+        "document",
+        "--rhwp-bin",
+        "output/pr-review/integration-20261219-10518-10535/final-tools/rhwp",
+        "--compat",
+        "2022",
+        "--dpi",
+        "96",
+        "--page-workers",
+        "4",
+        "--out",
+        "output/pr-review/integration-20261219-10518-10535/contributor-gate-final/52ee61fe7201e36b/wasm",
+        "--wasm-pkg",
+        "output/pr-review/integration-20261219-10518-10535/final-tools/pkg"
+      ],
+      "exit_code": 0,
+      "minimum": "100.0",
+      "regressions": [],
+      "manifest": "output/pr-review/integration-20261219-10518-10535/contributor-gate-final/52ee61fe7201e36b/wasm/document/silhouette_manifest.json",
+      "tsv": "output/pr-review/integration-20261219-10518-10535/contributor-gate-final/52ee61fe7201e36b/wasm/document/silhouette.tsv",
+      "images": {
+        "page": 1,
+        "review": "output/pr-review/integration-20261219-10518-10535/contributor-gate-final/52ee61fe7201e36b/wasm/review/review_001.png",
+        "overlay": "output/pr-review/integration-20261219-10518-10535/contributor-gate-final/52ee61fe7201e36b/wasm/overlay/overlay_001.png"
+      },
+      "committed_evidence": {
+        "tsv": {
+          "path": "mydocs/pr/assets/integration_20261219_10534_10535/contributor-gate/52ee61fe7201e36b/wasm/silhouette.tsv",
+          "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+        },
+        "review": {
+          "path": "mydocs/pr/assets/integration_20261219_10534_10535/contributor-gate/52ee61fe7201e36b/wasm/review_001.png",
+          "sha256": "25224b8741c849565dd5caf7fc7f24142d419b38dcdd83b20a6097b7ec8cdc48"
+        },
+        "overlay": {
+          "path": "mydocs/pr/assets/integration_20261219_10534_10535/contributor-gate/52ee61fe7201e36b/wasm/overlay_001.png",
+          "sha256": "006388167529e41fc485d153c25a3126b68de94c64e93c71d5658a8a9a193181"
+        }
+      }
+    },
+    {
+      "document_id": "59f6ab1155623bda",
+      "input": "mydocs/pr/assets/issue_8371/angle-narrow/angle-2400.hwpx",
+      "backend": "native",
+      "status": "passed",
+      "log": "output/pr-review/integration-20261219-10518-10535/contributor-gate-final/59f6ab1155623bda/native.log",
+      "command": [
+        "venv/bin/python",
+        "scripts/visual_sweep.py",
+        "--silhouette-only",
+        "--resume",
+        "--hwp",
+        "mydocs/pr/assets/issue_8371/angle-narrow/angle-2400.hwpx",
+        "--pdf",
+        "mydocs/pr/assets/issue_8371/angle-narrow/angle-2400-2020.pdf",
+        "--key",
+        "document",
+        "--rhwp-bin",
+        "output/pr-review/integration-20261219-10518-10535/final-tools/rhwp",
+        "--compat",
+        "2022",
+        "--dpi",
+        "96",
+        "--page-workers",
+        "4",
+        "--out",
+        "output/pr-review/integration-20261219-10518-10535/contributor-gate-final/59f6ab1155623bda/native"
+      ],
+      "exit_code": 0,
+      "minimum": "100.0",
+      "regressions": [],
+      "manifest": "output/pr-review/integration-20261219-10518-10535/contributor-gate-final/59f6ab1155623bda/native/document/silhouette_manifest.json",
+      "tsv": "output/pr-review/integration-20261219-10518-10535/contributor-gate-final/59f6ab1155623bda/native/document/silhouette.tsv",
+      "images": {
+        "page": 1,
+        "review": "output/pr-review/integration-20261219-10518-10535/contributor-gate-final/59f6ab1155623bda/native/review/review_001.png",
+        "overlay": "output/pr-review/integration-20261219-10518-10535/contributor-gate-final/59f6ab1155623bda/native/overlay/overlay_001.png"
+      },
+      "committed_evidence": {
+        "tsv": {
+          "path": "mydocs/pr/assets/integration_20261219_10534_10535/contributor-gate/59f6ab1155623bda/native/silhouette.tsv",
+          "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+        },
+        "review": {
+          "path": "mydocs/pr/assets/integration_20261219_10534_10535/contributor-gate/59f6ab1155623bda/native/review_001.png",
+          "sha256": "818c70b1fc5bc73707814542690aaf48eef03b678c01689f134a30b22a6ccf49"
+        },
+        "overlay": {
+          "path": "mydocs/pr/assets/integration_20261219_10534_10535/contributor-gate/59f6ab1155623bda/native/overlay_001.png",
+          "sha256": "808acb57ff94ed420a517fb3ad7948da5eb38311ca148b5b1630498ae634805f"
+        }
+      }
+    },
+    {
+      "document_id": "59f6ab1155623bda",
+      "input": "mydocs/pr/assets/issue_8371/angle-narrow/angle-2400.hwpx",
+      "backend": "wasm",
+      "status": "passed",
+      "log": "output/pr-review/integration-20261219-10518-10535/contributor-gate-final/59f6ab1155623bda/wasm.log",
+      "command": [
+        "venv/bin/python",
+        "scripts/visual_sweep.py",
+        "--silhouette-only",
+        "--resume",
+        "--hwp",
+        "mydocs/pr/assets/issue_8371/angle-narrow/angle-2400.hwpx",
+        "--pdf",
+        "mydocs/pr/assets/issue_8371/angle-narrow/angle-2400-2020.pdf",
+        "--key",
+        "document",
+        "--rhwp-bin",
+        "output/pr-review/integration-20261219-10518-10535/final-tools/rhwp",
+        "--compat",
+        "2022",
+        "--dpi",
+        "96",
+        "--page-workers",
+        "4",
+        "--out",
+        "output/pr-review/integration-20261219-10518-10535/contributor-gate-final/59f6ab1155623bda/wasm",
+        "--wasm-pkg",
+        "output/pr-review/integration-20261219-10518-10535/final-tools/pkg"
+      ],
+      "exit_code": 0,
+      "minimum": "100.0",
+      "regressions": [],
+      "manifest": "output/pr-review/integration-20261219-10518-10535/contributor-gate-final/59f6ab1155623bda/wasm/document/silhouette_manifest.json",
+      "tsv": "output/pr-review/integration-20261219-10518-10535/contributor-gate-final/59f6ab1155623bda/wasm/document/silhouette.tsv",
+      "images": {
+        "page": 1,
+        "review": "output/pr-review/integration-20261219-10518-10535/contributor-gate-final/59f6ab1155623bda/wasm/review/review_001.png",
+        "overlay": "output/pr-review/integration-20261219-10518-10535/contributor-gate-final/59f6ab1155623bda/wasm/overlay/overlay_001.png"
+      },
+      "committed_evidence": {
+        "tsv": {
+          "path": "mydocs/pr/assets/integration_20261219_10534_10535/contributor-gate/59f6ab1155623bda/wasm/silhouette.tsv",
+          "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+        },
+        "review": {
+          "path": "mydocs/pr/assets/integration_20261219_10534_10535/contributor-gate/59f6ab1155623bda/wasm/review_001.png",
+          "sha256": "f3b4c82f3cbca12bb9432c0d0434f8975e991dc8b7489fe0d17c61e4a1198958"
+        },
+        "overlay": {
+          "path": "mydocs/pr/assets/integration_20261219_10534_10535/contributor-gate/59f6ab1155623bda/wasm/overlay_001.png",
+          "sha256": "d0fefc1b033697de789fc359f70c4aee197d2dcc3bb054f0ed0b72ff1da497e4"
+        }
+      }
+    },
+    {
+      "document_id": "cdacd874b6e6ac66",
+      "input": "samples/pic-crop-01.hwp",
+      "backend": "native",
+      "status": "passed",
+      "log": "output/pr-review/integration-20261219-10518-10535/contributor-gate-final/cdacd874b6e6ac66/native.log",
+      "command": [
+        "venv/bin/python",
+        "scripts/visual_sweep.py",
+        "--silhouette-only",
+        "--resume",
+        "--hwp",
+        "samples/pic-crop-01.hwp",
+        "--pdf",
+        "pdf/pic-crop-01-2022.pdf",
+        "--key",
+        "document",
+        "--rhwp-bin",
+        "output/pr-review/integration-20261219-10518-10535/final-tools/rhwp",
+        "--compat",
+        "2022",
+        "--dpi",
+        "96",
+        "--page-workers",
+        "4",
+        "--out",
+        "output/pr-review/integration-20261219-10518-10535/contributor-gate-final/cdacd874b6e6ac66/native"
+      ],
+      "exit_code": 0,
+      "minimum": "99.99756",
+      "regressions": [],
+      "manifest": "output/pr-review/integration-20261219-10518-10535/contributor-gate-final/cdacd874b6e6ac66/native/document/silhouette_manifest.json",
+      "tsv": "output/pr-review/integration-20261219-10518-10535/contributor-gate-final/cdacd874b6e6ac66/native/document/silhouette.tsv",
+      "images": {
+        "page": 1,
+        "review": "output/pr-review/integration-20261219-10518-10535/contributor-gate-final/cdacd874b6e6ac66/native/review/review_001.png",
+        "overlay": "output/pr-review/integration-20261219-10518-10535/contributor-gate-final/cdacd874b6e6ac66/native/overlay/overlay_001.png"
+      },
+      "committed_evidence": {
+        "tsv": {
+          "path": "mydocs/pr/assets/integration_20261219_10534_10535/contributor-gate/cdacd874b6e6ac66/native/silhouette.tsv",
+          "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+        },
+        "review": {
+          "path": "mydocs/pr/assets/integration_20261219_10534_10535/contributor-gate/cdacd874b6e6ac66/native/review_001.png",
+          "sha256": "3378bb8d13e33ad5b489cdbaa984a858e5fa3daca065daf31bb4e78a34ac24f4"
+        },
+        "overlay": {
+          "path": "mydocs/pr/assets/integration_20261219_10534_10535/contributor-gate/cdacd874b6e6ac66/native/overlay_001.png",
+          "sha256": "314766c826e572c83a7d5fe77114b705a4a23d74e340bc82bcc63dc31084d264"
+        }
+      }
+    },
+    {
+      "document_id": "cdacd874b6e6ac66",
+      "input": "samples/pic-crop-01.hwp",
+      "backend": "wasm",
+      "status": "passed",
+      "log": "output/pr-review/integration-20261219-10518-10535/contributor-gate-final/cdacd874b6e6ac66/wasm.log",
+      "command": [
+        "venv/bin/python",
+        "scripts/visual_sweep.py",
+        "--silhouette-only",
+        "--resume",
+        "--hwp",
+        "samples/pic-crop-01.hwp",
+        "--pdf",
+        "pdf/pic-crop-01-2022.pdf",
+        "--key",
+        "document",
+        "--rhwp-bin",
+        "output/pr-review/integration-20261219-10518-10535/final-tools/rhwp",
+        "--compat",
+        "2022",
+        "--dpi",
+        "96",
+        "--page-workers",
+        "4",
+        "--out",
+        "output/pr-review/integration-20261219-10518-10535/contributor-gate-final/cdacd874b6e6ac66/wasm",
+        "--wasm-pkg",
+        "output/pr-review/integration-20261219-10518-10535/final-tools/pkg"
+      ],
+      "exit_code": 0,
+      "minimum": "99.99756",
+      "regressions": [],
+      "manifest": "output/pr-review/integration-20261219-10518-10535/contributor-gate-final/cdacd874b6e6ac66/wasm/document/silhouette_manifest.json",
+      "tsv": "output/pr-review/integration-20261219-10518-10535/contributor-gate-final/cdacd874b6e6ac66/wasm/document/silhouette.tsv",
+      "images": {
+        "page": 1,
+        "review": "output/pr-review/integration-20261219-10518-10535/contributor-gate-final/cdacd874b6e6ac66/wasm/review/review_001.png",
+        "overlay": "output/pr-review/integration-20261219-10518-10535/contributor-gate-final/cdacd874b6e6ac66/wasm/overlay/overlay_001.png"
+      },
+      "committed_evidence": {
+        "tsv": {
+          "path": "mydocs/pr/assets/integration_20261219_10534_10535/contributor-gate/cdacd874b6e6ac66/wasm/silhouette.tsv",
+          "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+        },
+        "review": {
+          "path": "mydocs/pr/assets/integration_20261219_10534_10535/contributor-gate/cdacd874b6e6ac66/wasm/review_001.png",
+          "sha256": "df382d91c9cb2c639c8c8827a0d055df958bb1371588b4ed8d020e4ac610e219"
+        },
+        "overlay": {
+          "path": "mydocs/pr/assets/integration_20261219_10534_10535/contributor-gate/cdacd874b6e6ac66/wasm/overlay_001.png",
+          "sha256": "a21a9570edb3b0066068ab8b50bc70dc6ed279653062185de3bb9c3a98d7f154"
+        }
+      }
+    },
+    {
+      "document_id": "d03a9dde3d5dc7ac",
+      "input": "samples/shape-group-02.hwp",
+      "backend": "native",
+      "status": "passed",
+      "log": "output/pr-review/integration-20261219-10518-10535/contributor-gate-final/d03a9dde3d5dc7ac/native.log",
+      "command": [
+        "venv/bin/python",
+        "scripts/visual_sweep.py",
+        "--silhouette-only",
+        "--resume",
+        "--hwp",
+        "samples/shape-group-02.hwp",
+        "--pdf",
+        "pdf/shape-group-02-hwp-2020.pdf",
+        "--key",
+        "document",
+        "--rhwp-bin",
+        "output/pr-review/integration-20261219-10518-10535/final-tools/rhwp",
+        "--compat",
+        "2022",
+        "--dpi",
+        "96",
+        "--page-workers",
+        "4",
+        "--out",
+        "output/pr-review/integration-20261219-10518-10535/contributor-gate-final/d03a9dde3d5dc7ac/native"
+      ],
+      "exit_code": 0,
+      "minimum": "100.0",
+      "regressions": [],
+      "manifest": "output/pr-review/integration-20261219-10518-10535/contributor-gate-final/d03a9dde3d5dc7ac/native/document/silhouette_manifest.json",
+      "tsv": "output/pr-review/integration-20261219-10518-10535/contributor-gate-final/d03a9dde3d5dc7ac/native/document/silhouette.tsv",
+      "images": {
+        "page": 1,
+        "review": "output/pr-review/integration-20261219-10518-10535/contributor-gate-final/d03a9dde3d5dc7ac/native/review/review_001.png",
+        "overlay": "output/pr-review/integration-20261219-10518-10535/contributor-gate-final/d03a9dde3d5dc7ac/native/overlay/overlay_001.png"
+      },
+      "committed_evidence": {
+        "tsv": {
+          "path": "mydocs/pr/assets/integration_20261219_10534_10535/contributor-gate/d03a9dde3d5dc7ac/native/silhouette.tsv",
+          "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+        },
+        "review": {
+          "path": "mydocs/pr/assets/integration_20261219_10534_10535/contributor-gate/d03a9dde3d5dc7ac/native/review_001.png",
+          "sha256": "bcb32370b753938d7548a917756d37f347b70f4405a3a216438e8f3ee99a96a6"
+        },
+        "overlay": {
+          "path": "mydocs/pr/assets/integration_20261219_10534_10535/contributor-gate/d03a9dde3d5dc7ac/native/overlay_001.png",
+          "sha256": "e797119b77a3299abf1fda162fc409effd936fe94bed1f79915db9cbb1485c36"
+        }
+      }
+    },
+    {
+      "document_id": "d03a9dde3d5dc7ac",
+      "input": "samples/shape-group-02.hwp",
+      "backend": "wasm",
+      "status": "passed",
+      "log": "output/pr-review/integration-20261219-10518-10535/contributor-gate-final/d03a9dde3d5dc7ac/wasm.log",
+      "command": [
+        "venv/bin/python",
+        "scripts/visual_sweep.py",
+        "--silhouette-only",
+        "--resume",
+        "--hwp",
+        "samples/shape-group-02.hwp",
+        "--pdf",
+        "pdf/shape-group-02-hwp-2020.pdf",
+        "--key",
+        "document",
+        "--rhwp-bin",
+        "output/pr-review/integration-20261219-10518-10535/final-tools/rhwp",
+        "--compat",
+        "2022",
+        "--dpi",
+        "96",
+        "--page-workers",
+        "4",
+        "--out",
+        "output/pr-review/integration-20261219-10518-10535/contributor-gate-final/d03a9dde3d5dc7ac/wasm",
+        "--wasm-pkg",
+        "output/pr-review/integration-20261219-10518-10535/final-tools/pkg"
+      ],
+      "exit_code": 0,
+      "minimum": "100.0",
+      "regressions": [],
+      "manifest": "output/pr-review/integration-20261219-10518-10535/contributor-gate-final/d03a9dde3d5dc7ac/wasm/document/silhouette_manifest.json",
+      "tsv": "output/pr-review/integration-20261219-10518-10535/contributor-gate-final/d03a9dde3d5dc7ac/wasm/document/silhouette.tsv",
+      "images": {
+        "page": 1,
+        "review": "output/pr-review/integration-20261219-10518-10535/contributor-gate-final/d03a9dde3d5dc7ac/wasm/review/review_001.png",
+        "overlay": "output/pr-review/integration-20261219-10518-10535/contributor-gate-final/d03a9dde3d5dc7ac/wasm/overlay/overlay_001.png"
+      },
+      "committed_evidence": {
+        "tsv": {
+          "path": "mydocs/pr/assets/integration_20261219_10534_10535/contributor-gate/d03a9dde3d5dc7ac/wasm/silhouette.tsv",
+          "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+        },
+        "review": {
+          "path": "mydocs/pr/assets/integration_20261219_10534_10535/contributor-gate/d03a9dde3d5dc7ac/wasm/review_001.png",
+          "sha256": "b475d3c10ac63d70e535ab4b24140ab499f5e02487090942d9ed2a9094843e62"
+        },
+        "overlay": {
+          "path": "mydocs/pr/assets/integration_20261219_10534_10535/contributor-gate/d03a9dde3d5dc7ac/wasm/overlay_001.png",
+          "sha256": "e0f09bf3c445b59b977215787777a664fb56d49bba045e5cee860c22c2376d56"
+        }
+      }
+    }
+  ],
+  "catalog_sha256": "7cf49accd1af6f576dcc3221eb3050f176a357f71814a41f65b9a9182e618ed1",
+  "script_sha256": "fcf442459840bbe50c3be809d4f31f71678c36829981335371846ba85a8dc7b5",
+  "binary": {
+    "configured": "output/pr-review/integration-20261219-10518-10535/final-tools/rhwp",
+    "path": "output/pr-review/integration-20261219-10518-10535/final-tools/rhwp",
+    "sha256": "652611f16691aaeff8a32012727545aee82004773483ed2a40f9e17008593659"
+  },
+  "wasm": {
+    "files": [
+      {
+        "path": "output/pr-review/integration-20261219-10518-10535/final-tools/pkg/rhwp.js",
+        "sha256": "e9690f3bb17d20b923c80fddf9857871e3583240f3855eda96e73a3e6aa7f4c7"
+      },
+      {
+        "path": "output/pr-review/integration-20261219-10518-10535/final-tools/pkg/rhwp_bg.wasm",
+        "sha256": "dcf48ab0b60737f7e7b7d4058254ac90e141c106ea965c516a6b2c10cc2aa991"
+      }
+    ],
+    "exporter_sha256": "18ab17f86e05a63b1264f4e0b85314c74e63d836d02f0b4ba53cafeb24af971b",
+    "font_registration_sha256": null,
+    "comparison_profile": "print",
+    "font_policy": "same-input native export-svg --font-style --profile print; font-face CSS only",
+    "render_tree": "WASM getPageRenderTree"
+  }
+}

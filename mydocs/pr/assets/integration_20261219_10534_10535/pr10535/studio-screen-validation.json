@@ -1,0 +1,273 @@
+{
+  "canvas2d": {
+    "backend": "canvas2d",
+    "fallbackReason": null,
+    "dots": [
+      {
+        "text": "・",
+        "source": "맑은 고딕",
+        "supplier": [
+          [
+            0,
+            "함초롬돋움"
+          ]
+        ]
+      },
+      {
+        "text": "・",
+        "source": "맑은 고딕",
+        "supplier": [
+          [
+            0,
+            "함초롬돋움"
+          ]
+        ]
+      },
+      {
+        "text": "・",
+        "source": "맑은 고딕",
+        "supplier": [
+          [
+            0,
+            "함초롬돋움"
+          ]
+        ]
+      },
+      {
+        "text": "・",
+        "source": "맑은 고딕",
+        "supplier": [
+          [
+            0,
+            "함초롬돋움"
+          ]
+        ]
+      },
+      {
+        "text": "・",
+        "source": "맑은 고딕",
+        "supplier": [
+          [
+            0,
+            "함초롬돋움"
+          ]
+        ]
+      },
+      {
+        "text": "・",
+        "source": "맑은 고딕",
+        "supplier": [
+          [
+            0,
+            "함초롬돋움"
+          ]
+        ]
+      },
+      {
+        "text": "・",
+        "source": "맑은 고딕",
+        "supplier": [
+          [
+            0,
+            "함초롬돋움"
+          ]
+        ]
+      },
+      {
+        "text": "・",
+        "source": "맑은 고딕",
+        "supplier": [
+          [
+            0,
+            "함초롬돋움"
+          ]
+        ]
+      },
+      {
+        "text": "・",
+        "source": "맑은 고딕",
+        "supplier": [
+          [
+            0,
+            "함초롬돋움"
+          ]
+        ]
+      },
+      {
+        "text": "・",
+        "source": "맑은 고딕",
+        "supplier": [
+          [
+            0,
+            "함초롬돋움"
+          ]
+        ]
+      },
+      {
+        "text": "・",
+        "source": "맑은 고딕",
+        "supplier": [
+          [
+            0,
+            "함초롬돋움"
+          ]
+        ]
+      },
+      {
+        "text": "・",
+        "source": "맑은 고딕",
+        "supplier": [
+          [
+            0,
+            "함초롬돋움"
+          ]
+        ]
+      },
+      {
+        "text": "・",
+        "source": "맑은 고딕",
+        "supplier": [
+          [
+            0,
+            "함초롬돋움"
+          ]
+        ]
+      },
+      {
+        "text": "・",
+        "source": "맑은 고딕",
+        "supplier": [
+          [
+            0,
+            "함초롬돋움"
+          ]
+        ]
+      },
+      {
+        "text": "・",
+        "source": "맑은 고딕",
+        "supplier": [
+          [
+            0,
+            "함초롬돋움"
+          ]
+        ]
+      }
+    ],
+    "diagnostics": null,
+    "pages": 130
+  },
+  "canvaskit_document_preflight": {
+    "base": {
+      "schemaVersion": 1,
+      "mode": "default",
+      "profile": "screen",
+      "status": "incomplete",
+      "eligible": false,
+      "complete": false,
+      "pageCount": 130,
+      "scannedPages": 111,
+      "scannedWorkUnits": 200000,
+      "limits": {
+        "maxPages": 1000,
+        "maxWorkUnits": 200000,
+        "maxBlockers": 32,
+        "maxRequiredFontFamilies": 256
+      },
+      "summary": {
+        "totalItems": 22697,
+        "directItems": 22697,
+        "directRequiredItems": 0,
+        "compatOverlayItems": 0,
+        "textFallbackItems": 0,
+        "unsupportedItems": 0,
+        "hiddenOverlayViolations": 0
+      },
+      "blockers": [
+        {
+          "pageIndex": 111,
+          "code": "workLimitExceeded",
+          "detail": "stage=preLowering;maxWorkUnits=200000;remainingWorkUnits=12"
+        }
+      ],
+      "requiredFontFamilies": [
+        "HY견고딕",
+        "HY견명조",
+        "HY헤드라인M",
+        "HaansoftBatang",
+        "HyhwpEQ",
+        "KoPub돋움체 Bold",
+        "Palatino Linotype",
+        "Times New Roman",
+        "YDIYMjO120",
+        "돋움",
+        "맑은 고딕",
+        "문체부 돋음체",
+        "한양신명조",
+        "한컴바탕확장",
+        "함초롬돋움",
+        "함초롬바탕",
+        "휴먼명조"
+      ],
+      "capabilityDigest": "blake3:3586ac8345e1b15b8661e944647b340815a2833668e9da572608203d197291f1"
+    },
+    "final": {
+      "schemaVersion": 1,
+      "mode": "default",
+      "profile": "screen",
+      "status": "incomplete",
+      "eligible": false,
+      "complete": false,
+      "pageCount": 130,
+      "scannedPages": 111,
+      "scannedWorkUnits": 200000,
+      "limits": {
+        "maxPages": 1000,
+        "maxWorkUnits": 200000,
+        "maxBlockers": 32,
+        "maxRequiredFontFamilies": 256
+      },
+      "summary": {
+        "totalItems": 22697,
+        "directItems": 22697,
+        "directRequiredItems": 0,
+        "compatOverlayItems": 0,
+        "textFallbackItems": 0,
+        "unsupportedItems": 0,
+        "hiddenOverlayViolations": 0
+      },
+      "blockers": [
+        {
+          "pageIndex": 111,
+          "code": "workLimitExceeded",
+          "detail": "stage=preLowering;maxWorkUnits=200000;remainingWorkUnits=12"
+        }
+      ],
+      "requiredFontFamilies": [
+        "HY견고딕",
+        "HY견명조",
+        "HY헤드라인M",
+        "HaansoftBatang",
+        "HyhwpEQ",
+        "KoPub돋움체 Bold",
+        "Palatino Linotype",
+        "Times New Roman",
+        "YDIYMjO120",
+        "돋움",
+        "맑은 고딕",
+        "문체부 돋음체",
+        "한양신명조",
+        "한컴바탕확장",
+        "함초롬돋움",
+        "함초롬바탕",
+        "휴먼명조"
+      ],
+      "capabilityDigest": "blake3:3586ac8345e1b15b8661e944647b340815a2833668e9da572608203d197291f1"
+    }
+  },
+  "canvaskit_screen": {
+    "status": "미검증",
+    "reason": "기준판과 후보 모두 200000 작업 한도에 도달하여 화면이 Canvas2D로 전환",
+    "candidate_selection_error": "CanvasKit 문서 글꼴 요구 목록이 완전하지 않습니다"
+  }
+}

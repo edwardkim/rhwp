@@ -73,6 +73,13 @@ static VERIFIED_TECHNICAL_1_PRESENT: [bool; 256] = [
 ];
 
 fn verified_technical_symbol_entry(metric: &FontMetric, ch: char) -> Option<(bool, u16)> {
+    // 자영업 생태계 보고서 69쪽의 한컴 2020 Print는 맑은 고딕의
+    // 결측 U+30FB를 함초롬돋움(970/1000em)으로 공급한다.
+    match (metric.name, metric.em_size, metric.bold, metric.italic, ch) {
+        ("Malgun Gothic", 2048, false, false, '\u{30FB}') => return Some((false, 0)),
+        ("HCR Dotum", 1000, false, false, '\u{30FB}') => return Some((true, 970)),
+        _ => {}
+    }
     // gulim.ttc(05a38ff2…)의 GulimChe cmap/hmtx. 한글 2024 Print에서도
     // 10pt의 ┌─┬ 원점 간격은 약 10pt다. 이중선은 같은 글꼴에서 반각이며
     // cmap에 없는 나머지 선 문자는 기존 대체 글꼴 판정을 유지한다.

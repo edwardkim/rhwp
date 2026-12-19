@@ -1240,6 +1240,25 @@
       "pages": 2,
       "provenance": "desktop_hancom_print",
       "evidence": "mydocs/pr/assets/issue6907/candidate/native/grouped-without-refs/silhouette.tsv"
+    },
+    {
+      "sample": "samples/issue10528/self_employed_ecosystem_report.hwp",
+      "source_sha256": "4d10599fbf30b8cd65fc37e5f1efe34f5de1c62d1a28ca70664f9a72827105ce",
+      "pdf": "pdf/issue10528/self_employed_ecosystem_report-2020.pdf",
+      "pdf_sha256": "0889bf5b01688ebfb42e56c3dde64ba40aff4f1432ce3b2bb4b6c3e245e55396",
+      "pages": 130,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/integration_20261219_10534_10535/pr10535/self-employed/native/silhouette.tsv",
+      "logical_page_comparison": {
+        "native": {
+          "tsv": "mydocs/pr/assets/integration_20261219_10534_10535/pr10535/self-employed/native/silhouette.tsv",
+          "sha256": "f63d4e41c3f0d8c545c9103fd3e194f6fd512813756b2451067bfe7ed6b9b2f6"
+        },
+        "wasm": {
+          "tsv": "mydocs/pr/assets/integration_20261219_10534_10535/pr10535/self-employed/wasm/silhouette.tsv",
+          "sha256": "49ab75e23a37aa4386779647bce98e5244519f35d8a7924e24805139a6e9a7f6"
+        }
+      }
     }
   ]
 }
