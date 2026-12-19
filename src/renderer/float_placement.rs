@@ -11822,6 +11822,54 @@ pub(crate) fn absolute_topbottom_table_band_bottom_px(
     Some(absolute_table_vertical_geometry(table, ref_y, ref_h, height, dpi).1)
 }
 
+/// 이미 위에서 배제·배치한 쪽 기준 자리차지 표의 빈 앵커 줄은 원래
+/// 저장 사다리의 독립 줄이다. 셀 높이 또는 표 높이로 진행량을 대체하지 않는다.
+pub(crate) fn stored_absolute_table_host_after_band(
+    para: &Paragraph,
+    next: Option<&Paragraph>,
+    table: &Table,
+    col_top: f64,
+    host_top: f64,
+    band_bottom: f64,
+    dpi: f64,
+) -> bool {
+    if table.common.treat_as_char
+        || table.common.text_wrap != TextWrap::TopAndBottom
+        || !matches!(table.common.vert_rel_to, VertRelTo::Page | VertRelTo::Paper)
+        || !para.text.is_empty()
+        || para.controls.len() != 1
+        || para.stored_text_partition_is_dirty()
+        || host_top + 0.5 < band_bottom
+    {
+        return false;
+    }
+    let Some(line) = stored_empty_flow_line(para) else {
+        return false;
+    };
+    let Some(next) = next.filter(|next| {
+        !next.text.trim().is_empty()
+            && next.controls.is_empty()
+            && next.column_type == crate::model::paragraph::ColumnBreakType::None
+            && !next.stored_text_partition_is_dirty()
+    }) else {
+        return false;
+    };
+    let Some(successor) = next.line_segs.first().filter(|line| {
+        line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+    }) else {
+        return false;
+    };
+    let source_top = col_top + hwpunit_to_px(line.vertical_pos, dpi);
+    let end =
+        i64::from(line.vertical_pos) + i64::from(line.line_height) + i64::from(line.line_spacing);
+    line.segment_width > 0
+        && line.line_height > 0
+        && line.line_height + line.line_spacing > 0
+        && source_top > band_bottom + 0.5
+        && (source_top - host_top).abs() <= 0.5
+        && end == i64::from(successor.vertical_pos)
+}
+
 /// 쪽·용지 기준 자리차지(비-TAC) 표의 띠에 저장 줄이 걸렸거나 띠 아래끝에 놓인 빈 host —
 /// 다음 문단의 저장 첫 줄이 「띠 아래끝 + host 줄 전진」에 있으면 한/글은 host 줄을 띠 아래의
 /// 독립 줄로 뒀다([#8554] 배치 규칙). 조판이 같은 줄을 흐름에 싣도록 띠 아래끝(본문 위끝

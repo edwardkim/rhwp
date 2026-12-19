@@ -79,3 +79,38 @@ fn blank_after_bottom_square_table_owns_the_next_page_prefix() {
     // Hancom Print: body top 93.3 px plus one saved 1476 HU line = 113 px.
     assert!((first_text["y"].as_f64().unwrap() - 113.0).abs() <= 1.0);
 }
+
+#[test]
+fn paper_table_above_its_host_preserves_the_saved_host_line_advance() {
+    let source = include_bytes!("../../samples/issue7282/wide_paper_table_two_columns.hwp");
+    let doc = HwpDocument::new(source).unwrap();
+    assert_eq!(doc.page_count(), 2);
+    let page: Value = serde_json::from_str(&doc.get_page_text_layout(0).unwrap()).unwrap();
+    let runs = page["runs"].as_array().unwrap();
+    let last_before = runs
+        .iter()
+        .find(|run| {
+            run["paraIdx"] == 12
+                && run["text"]
+                    .as_str()
+                    .is_some_and(|text| text.contains("voluptate id."))
+        })
+        .expect("last text before the table's empty host");
+    let first_after = runs
+        .iter()
+        .find(|run| {
+            run["paraIdx"] == 14
+                && run["text"]
+                    .as_str()
+                    .is_some_and(|text| text.contains("Officia"))
+        })
+        .expect("first text after the table's empty host");
+    // The original host occupies one complete 1600 HU row between these lines.
+    // Hancom Print: last text y 779px, following text y 821.7px at 96dpi.
+    let pitch = 1600.0 * 96.0 / 7200.0;
+    let delta = first_after["y"].as_f64().unwrap() - last_before["y"].as_f64().unwrap();
+    assert!(
+        (delta - 2.0 * pitch).abs() <= 1.0,
+        "saved two-line advance: {delta}"
+    );
+}

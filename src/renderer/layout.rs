@@ -12460,27 +12460,38 @@ impl LayoutEngine {
                 item,
                 PageItem::Table { .. } | PageItem::PartialTable { .. } | PageItem::Shape { .. }
             );
-            let is_para_float_table = if let PageItem::Table {
-                para_index,
-                control_index,
-            } = item
-            {
-                paragraphs
+            let is_para_float_table =
+                if let PageItem::Table {
+                    para_index,
+                    control_index,
+                } = item
+                {
+                    paragraphs
                     .get(*para_index)
                     .and_then(|p| p.controls.get(*control_index))
                     .map(|c| {
-                        matches!(
-                            c,
-                            Control::Table(t)
-                            if !t.common.treat_as_char
-                                && matches!(t.common.text_wrap, crate::model::shape::TextWrap::TopAndBottom)
-                                && matches!(t.common.vert_rel_to, VertRelTo::Para)
-                        )
+                        let Control::Table(table) = c else { return false; };
+                        if !table.common.treat_as_char
+                            && table.common.text_wrap == crate::model::shape::TextWrap::TopAndBottom
+                            && table.common.vert_rel_to == VertRelTo::Para
+                        {
+                            return true;
+                        }
+                        crate::renderer::float_placement::absolute_topbottom_table_band_bottom_px(
+                            table, layout.body_area.y, layout.body_area.height,
+                            self.current_page_height.get(), self.dpi,
+                        ).is_some_and(|band_bottom| {
+                            crate::renderer::float_placement::stored_absolute_table_host_after_band(
+                                &paragraphs[*para_index],
+                                paragraphs.get(*para_index + 1),
+                                table, col_area.y, item_start_y_for_band, band_bottom, self.dpi,
+                            )
+                        })
                     })
                     .unwrap_or(false)
-            } else {
-                false
-            };
+                } else {
+                    false
+                };
             // 예외 2 (#1898): 실제 텍스트 줄에 통합된 글자처럼(tac) 인라인 개체의
             // Shape 항목은 흐름에 독립 높이를 만들지 않는다(호스트 LINE_SEG 는 텍스트
             // 줄 높이, 본 항목 dy=0). 기준점을 초기화하면 다음 문단 vpos_adjust 가
@@ -18052,7 +18063,16 @@ impl LayoutEngine {
                                     // 흐름이 이미 띠 아래끝을 지나 host 줄높이를 전진했으면(표지 host,
                                     // 1790387 1쪽) 남은 것은 줄간격뿐이라 흐름이 아직 띠 아래끝에
                                     // 있을 때만 적용한다.
-                                    (stored_top + 0.5 < band_bottom
+                                    crate::renderer::float_placement::stored_absolute_table_host_after_band(
+                                        para,
+                                        paragraphs.get(para_index + 1),
+                                        table,
+                                        col_area.y,
+                                        tac_table_y_before,
+                                        band_bottom,
+                                        self.dpi,
+                                    ) && (y_offset - tac_table_y_before).abs() <= 0.5
+                                    || ((stored_top + 0.5 < band_bottom
                                         || ((y_offset - band_bottom).abs() <= 0.5
                                             && crate::renderer::float_placement::page_band_pushed_empty_host_line(
                                                 para,
@@ -18064,7 +18084,7 @@ impl LayoutEngine {
                                                 self.dpi,
                                             )
                                             .is_some()))
-                                        && tac_table_y_before + 0.5 >= band_bottom
+                                        && tac_table_y_before + 0.5 >= band_bottom)
                                 })
                             }
                             _ => false,
