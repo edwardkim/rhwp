@@ -1,0 +1,50 @@
+[
+  {
+    "mode": "native",
+    "key": "7623",
+    "exit": 0,
+    "pages": 1,
+    "identical": true,
+    "hashes": {
+      "rhwp_001.png": "f7247329d717c849ada88a852bc3e7aaf682f6f9b4997817bf0f83643aca2c9b"
+    }
+  },
+  {
+    "mode": "native",
+    "key": "7587",
+    "exit": 1,
+    "pages": 5,
+    "identical": true,
+    "hashes": {
+      "rhwp_001.png": "7377012218e2e6d5d10ad63632e97f0721d4bb97cb12bdeaf8801914d8ef9d0b",
+      "rhwp_002.png": "b0e152794b097b46e03a2db76356bb9c14ac2e3fe864380d480ff0cfa743a0b1",
+      "rhwp_003.png": "5e0f9c6859d70cce06761293f9ba309181d6099ee3544cdcf2aefad0fd9dc35d",
+      "rhwp_004.png": "7110ea41a47992af71756cd260a6b05719c4dd0fcbe7990e2e054a9ca5603577",
+      "rhwp_005.png": "727ce49b97bec108fe5069e6cd2420d65099cc865a6340a4d57b7d391e8d3d08"
+    }
+  },
+  {
+    "mode": "wasm",
+    "key": "7623",
+    "exit": 0,
+    "pages": 1,
+    "identical": true,
+    "hashes": {
+      "rhwp_001.png": "06ffa85777e0f4006af797b3c9f4a9ddb8af1b3164c2faa2fc9fd5320948d428"
+    }
+  },
+  {
+    "mode": "wasm",
+    "key": "7587",
+    "exit": 1,
+    "pages": 5,
+    "identical": true,
+    "hashes": {
+      "rhwp_001.png": "ceaa8d8d5b8c2801b41466e240e3e0268fb7fa18417eab043c8b8b9dabf05e53",
+      "rhwp_002.png": "6fb2edcbc902de425f2df69d5b3f88bb5a0c58b8428abbca2caabc57521c8302",
+      "rhwp_003.png": "a1a6232a57666928cb0f30b733557d8ead96583ac4424202b0d889fcb4a99ec4",
+      "rhwp_004.png": "769bb016815c5eaa6b51a2519964c3f60c02555778d0f9006d3636106ab5f572",
+      "rhwp_005.png": "939f7a87aa7578223daa2678a63da1709407dc02125f73e5357671b99af70d4f"
+    }
+  }
+]

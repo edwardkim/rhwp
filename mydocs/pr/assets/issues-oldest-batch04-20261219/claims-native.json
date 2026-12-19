@@ -1,0 +1,128 @@
+[
+  {
+    "issue": "issue7587",
+    "key": "issue7587-track_change_deleted_sections_no_scripts",
+    "pages": 2,
+    "minimum": 99.84,
+    "tsv": "mydocs/pr/assets/issues-oldest-batch04-20261219/issue7587/track_change_deleted_sections_no_scripts/native/silhouette.tsv",
+    "tsv_sha256": "096bd7c69485ccf4497da315fa07b5d7e7d8775c5d8f21dd8dbcd14f48cf68e4",
+    "manifest": "mydocs/pr/assets/issues-oldest-batch04-20261219/issue7587/track_change_deleted_sections_no_scripts/native/run_manifest.json",
+    "worst_page": 1,
+    "raw_scores": [
+      99.83783,
+      99.94316
+    ],
+    "pixel_match": [
+      97.91249,
+      98.07177
+    ],
+    "visual_accuracy_proxy": [
+      18.48784,
+      30.25295
+    ],
+    "gate": {
+      "status": "not_evaluated",
+      "metric": "silhouette_raw_match_percent",
+      "minimum_silhouette_raw_match_percent": 90.0,
+      "below_threshold_pages": [],
+      "unavailable_metric_pages": [],
+      "font_mismatch_evidence": null,
+      "document_page_counts": null,
+      "page_count_mismatch": false,
+      "reason": "실루엣 보조값만 산출; 직접 시각·각주·본문 소유 검토 필요"
+    }
+  },
+  {
+    "issue": "issue7623",
+    "key": "issue7623-issue7623_no_scripts",
+    "pages": 1,
+    "minimum": 100.0,
+    "tsv": "mydocs/pr/assets/issues-oldest-batch04-20261219/issue7623/issue7623_no_scripts/native/silhouette.tsv",
+    "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "manifest": "mydocs/pr/assets/issues-oldest-batch04-20261219/issue7623/issue7623_no_scripts/native/run_manifest.json",
+    "worst_page": 1,
+    "raw_scores": [
+      100.0
+    ],
+    "pixel_match": [
+      98.48429
+    ],
+    "visual_accuracy_proxy": [
+      64.17067
+    ],
+    "gate": {
+      "status": "not_evaluated",
+      "metric": "silhouette_raw_match_percent",
+      "minimum_silhouette_raw_match_percent": 90.0,
+      "below_threshold_pages": [],
+      "unavailable_metric_pages": [],
+      "font_mismatch_evidence": null,
+      "document_page_counts": null,
+      "page_count_mismatch": false,
+      "reason": "실루엣 보조값만 산출; 직접 시각·각주·본문 소유 검토 필요"
+    }
+  },
+  {
+    "issue": "issue7500",
+    "key": "issue7500-tac_table_host_spaces",
+    "pages": 1,
+    "minimum": 100.0,
+    "tsv": "mydocs/pr/assets/issues-oldest-batch04-20261219/issue7500/tac_table_host_spaces/native/silhouette.tsv",
+    "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "manifest": "mydocs/pr/assets/issues-oldest-batch04-20261219/issue7500/tac_table_host_spaces/native/run_manifest.json",
+    "worst_page": 1,
+    "raw_scores": [
+      100.0
+    ],
+    "pixel_match": [
+      91.53634
+    ],
+    "visual_accuracy_proxy": [
+      73.35774
+    ],
+    "gate": {
+      "status": "not_evaluated",
+      "metric": "silhouette_raw_match_percent",
+      "minimum_silhouette_raw_match_percent": 90.0,
+      "below_threshold_pages": [],
+      "unavailable_metric_pages": [],
+      "font_mismatch_evidence": null,
+      "document_page_counts": null,
+      "page_count_mismatch": false,
+      "reason": "실루엣 보조값만 산출; 직접 시각·각주·본문 소유 검토 필요"
+    }
+  },
+  {
+    "issue": "issue7500",
+    "key": "issue7500-picture_band_cell_spaces",
+    "pages": 2,
+    "minimum": 100.0,
+    "tsv": "mydocs/pr/assets/issues-oldest-batch04-20261219/issue7500/picture_band_cell_spaces/native/silhouette.tsv",
+    "tsv_sha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690",
+    "manifest": "mydocs/pr/assets/issues-oldest-batch04-20261219/issue7500/picture_band_cell_spaces/native/run_manifest.json",
+    "worst_page": 1,
+    "raw_scores": [
+      100.0,
+      100.0
+    ],
+    "pixel_match": [
+      94.17972,
+      97.13414
+    ],
+    "visual_accuracy_proxy": [
+      81.41674,
+      73.73084
+    ],
+    "gate": {
+      "status": "not_evaluated",
+      "metric": "silhouette_raw_match_percent",
+      "minimum_silhouette_raw_match_percent": 90.0,
+      "below_threshold_pages": [],
+      "unavailable_metric_pages": [],
+      "font_mismatch_evidence": null,
+      "document_page_counts": null,
+      "page_count_mismatch": false,
+      "reason": "실루엣 보조값만 산출; 직접 시각·각주·본문 소유 검토 필요"
+    }
+  }
+]
