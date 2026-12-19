@@ -240,6 +240,11 @@
       "path": "mydocs/pr/assets/institution-080/print-receipts.json",
       "sha256": "01665d23bf55ceca541fa865f5070dc19d7fa1bb44db52a77784e2cb433d784b",
       "format": "cases-v1"
+    },
+    {
+      "path": "mydocs/pr/assets/institution-083/print-receipts.json",
+      "sha256": "5e169a75ec64749f3ccf90c2dfd187855b578246a70e1eb338a5f84fb0b8e6e7",
+      "format": "cases-v1"
     }
   ]
 }
