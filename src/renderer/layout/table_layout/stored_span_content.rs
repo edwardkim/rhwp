@@ -91,8 +91,20 @@ impl LayoutEngine {
         {
             return None;
         }
+        let units = self.cell_units(cell, table, styles);
         (1..count).rev().find(|end| {
             self.cell_cut_visible_height(cell, table, styles, 0, *end) <= cell_box + 0.1
+                || self
+                    .stored_reset_span_cut_ink_height(
+                        table,
+                        cell,
+                        &units,
+                        0,
+                        *end,
+                        units[..*end].iter().map(|unit| unit.height).sum(),
+                        styles,
+                    )
+                    .is_some_and(|height| height <= cell_box + 0.1)
         })
     }
 
@@ -456,7 +468,20 @@ impl LayoutEngine {
                     let mut advance = 0.0;
                     while fit < units.len() {
                         let next = advance + units[fit].height;
-                        if frame.fitting_height(fit + 1, next) > accepted_height + 0.1 {
+                        let fits_before_reset = self
+                            .stored_reset_span_cut_ink_height(
+                                table,
+                                cell,
+                                &units,
+                                su,
+                                fit + 1,
+                                next,
+                                styles,
+                            )
+                            .is_some_and(|height| height <= accepted_height + 0.1);
+                        if frame.fitting_height(fit + 1, next) > accepted_height + 0.1
+                            && !fits_before_reset
+                        {
                             break;
                         }
                         advance = next;
@@ -675,6 +700,34 @@ impl LayoutEngine {
         } else {
             self.stored_span_line_tail_spacing(unit)
         }
+    }
+
+    /// [#10528] 저장 쪽 되감김 바로 앞에서 끝나는 병합 칸 컷의 물리 상자(내용 + 안 여백).
+    ///
+    /// 되감김(`page_frame_reset_before`)은 원본이 그 자리에서 쪽 프레임을 닫았다는 기록이다.
+    /// 그 앞 줄들은 앞 프레임에 놓였으므로 마지막 줄 뒤 간격(다음 줄로 가는 전진)은 쪽
+    /// 경계로 넘어가고, 상자에는 보이는 줄 상자와 안 여백만 들면 된다. 한/글 2020: 자영업
+    /// 생태계 보고서 부록 1 표 행 84~85 걸침 칸(선언 2354HU)은 되감김 앞 3줄
+    /// (2×1172 + 900HU)과 안 여백 282HU 를 113쪽 상자 3562HU 에 담는다 — 마지막 줄 슬롯까지
+    /// 세면 3798HU 라 들지 않는다. 컷 선택(`rowbreak_straddle_cut_units`)과 다음 조각이 이어받는
+    /// 줄 수(`stored_ending_span_fitting_lines`)가 이 값을 함께 쓴다. 수용 예약의 마지막 슬롯
+    /// 소유(`stored_reset_span_owns_closing_slot`)는 바꾸지 않는다.
+    pub(super) fn stored_reset_span_cut_ink_height(
+        &self,
+        table: &Table,
+        cell: &Cell,
+        units: &[CellUnit],
+        start: usize,
+        end: usize,
+        content_advance: f64,
+        styles: &ResolvedStyleSet,
+    ) -> Option<f64> {
+        let last = end.checked_sub(1).and_then(|index| units.get(index))?;
+        if end <= start || !units.get(end)?.page_frame_reset_before {
+            return None;
+        }
+        let (_, _, top, bottom) = self.resolve_stored_nested_cell_padding(cell, table, styles);
+        Some(content_advance - self.stored_span_line_tail_spacing(last) + top + bottom)
     }
 
     pub(super) fn stored_span_line_tail_spacing(&self, unit: &CellUnit) -> f64 {
