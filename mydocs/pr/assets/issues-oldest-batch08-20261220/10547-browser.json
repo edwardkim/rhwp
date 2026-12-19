@@ -1,0 +1,120 @@
+{
+  "initial": {
+    "pages": 1,
+    "profiles": {
+      "screen": {
+        "lines": {
+          "#000000": 20,
+          "#113388": 13
+        },
+        "text": "CellbordersInheritedInnerZeroInnerExplicitInnerBorderlessInnerRightonlyInner"
+      },
+      "print": {
+        "lines": {
+          "#000000": 20,
+          "#113388": 13
+        },
+        "text": "CellbordersInheritedInnerZeroInnerExplicitInnerBorderlessInnerRightonlyInner"
+      }
+    }
+  },
+  "edited": {
+    "pages": 1,
+    "profiles": {
+      "screen": {
+        "lines": {
+          "#000000": 20,
+          "#113388": 13
+        },
+        "text": "CellbordersInheritedInnerXZeroInnerExplicitInnerBorderlessInnerRightonlyInner"
+      },
+      "print": {
+        "lines": {
+          "#000000": 20,
+          "#113388": 13
+        },
+        "text": "CellbordersInheritedInnerXZeroInnerExplicitInnerBorderlessInnerRightonlyInner"
+      }
+    }
+  },
+  "Hwp": [
+    {
+      "pages": 1,
+      "profiles": {
+        "screen": {
+          "lines": {
+            "#000000": 20,
+            "#113388": 13
+          },
+          "text": "CellbordersInheritedInnerXZeroInnerExplicitInnerBorderlessInnerRightonlyInner"
+        },
+        "print": {
+          "lines": {
+            "#000000": 20,
+            "#113388": 13
+          },
+          "text": "CellbordersInheritedInnerXZeroInnerExplicitInnerBorderlessInnerRightonlyInner"
+        }
+      }
+    },
+    {
+      "pages": 1,
+      "profiles": {
+        "screen": {
+          "lines": {
+            "#000000": 20,
+            "#113388": 13
+          },
+          "text": "CellbordersInheritedInnerXZeroInnerExplicitInnerBorderlessInnerRightonlyInner"
+        },
+        "print": {
+          "lines": {
+            "#000000": 20,
+            "#113388": 13
+          },
+          "text": "CellbordersInheritedInnerXZeroInnerExplicitInnerBorderlessInnerRightonlyInner"
+        }
+      }
+    }
+  ],
+  "Hwpx": [
+    {
+      "pages": 1,
+      "profiles": {
+        "screen": {
+          "lines": {
+            "#000000": 20,
+            "#113388": 13
+          },
+          "text": "CellbordersInheritedInnerXZeroInnerExplicitInnerBorderlessInnerRightonlyInner"
+        },
+        "print": {
+          "lines": {
+            "#000000": 20,
+            "#113388": 13
+          },
+          "text": "CellbordersInheritedInnerXZeroInnerExplicitInnerBorderlessInnerRightonlyInner"
+        }
+      }
+    },
+    {
+      "pages": 1,
+      "profiles": {
+        "screen": {
+          "lines": {
+            "#000000": 20,
+            "#113388": 13
+          },
+          "text": "CellbordersInheritedInnerXZeroInnerExplicitInnerBorderlessInnerRightonlyInner"
+        },
+        "print": {
+          "lines": {
+            "#000000": 20,
+            "#113388": 13
+          },
+          "text": "CellbordersInheritedInnerXZeroInnerExplicitInnerBorderlessInnerRightonlyInner"
+        }
+      }
+    }
+  ]
+}

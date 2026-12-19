@@ -1,0 +1,61 @@
+{
+  "summary": {
+    "compared_pages": 1,
+    "average_silhouette_raw_match_percent": 100.0,
+    "worst_silhouette_raw_match_percent": 100.0,
+    "pixel_diff_threshold": 32,
+    "average_pixel_match_percent": 98.7217,
+    "worst_pixel_match_percent": 98.7217,
+    "average_ink_match_percent": 15.95572,
+    "worst_ink_match_percent": 15.95572,
+    "average_visual_accuracy_proxy_percent": 15.95572,
+    "worst_visual_accuracy_proxy_percent": 15.95572,
+    "average_tolerant_content_match_percent": 100.0,
+    "worst_tolerant_content_match_percent": 100.0,
+    "worst_pages": [
+      1
+    ]
+  },
+  "pages": [
+    {
+      "page": 1,
+      "rhwp_png": "output/pr-review/issues-oldest-batch08-20261220/final-claims/native/8407/left3000/rhwp_png/rhwp_001.png",
+      "pdf_png": "output/pr-review/issues-oldest-batch08-20261220/final-claims/native/8407/left3000/pdf_png/pdf-001.png",
+      "overlay_png": "mydocs/pr/assets/issues-oldest-batch08-20261220/final-claims/8407/native/left3000/overlay/overlay_001.png",
+      "width": 794,
+      "height": 1122,
+      "pixel_diff_threshold": 32,
+      "overlay_color_legend": {
+        "rhwp_only": "blue",
+        "pdf_only": "red",
+        "both_different": "orange",
+        "matching": "gray"
+      },
+      "total_pixels": 890868,
+      "diff_pixels": 11388,
+      "diff_ratio": 0.01278304,
+      "pixel_match_percent": 98.7217,
+      "ink_union_pixels": 13550,
+      "ink_diff_pixels": 11388,
+      "ink_diff_ratio": 0.8404428,
+      "ink_match_percent": 15.95572,
+      "visual_accuracy_proxy_percent": 15.95572,
+      "tolerant_content_match_radius_px": 2,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 13550,
+      "tolerant_content_match_percent": 100.0,
+      "mean_abs_channel_delta": 1.095,
+      "max_channel_delta": 216,
+      "diff_bbox": [
+        75,
+        76,
+        750,
+        258
+      ]
+    }
+  ]
+}
