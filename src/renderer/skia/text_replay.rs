@@ -591,6 +591,20 @@ impl SkiaTextReplay<'_> {
                                 crate::renderer::implicit_symbol::InkShape::Rectangle => {
                                     canvas.draw_rect(bounds, &text_paint);
                                 }
+                                crate::renderer::implicit_symbol::InkShape::CircledRightArrow => {
+                                    let (angle, points) =
+                                        crate::renderer::implicit_symbol::circled_right_arrow(
+                                            cx, cy, rx, ry,
+                                        );
+                                    let degrees = angle.to_degrees() as f32;
+                                    let mut outline = skia_safe::PathBuilder::new();
+                                    outline.arc_to(bounds, -degrees, 2.0 * degrees, true);
+                                    for (x, y) in points {
+                                        outline.line_to((x as f32, y as f32));
+                                    }
+                                    outline.close();
+                                    canvas.draw_path(&outline.detach(), &text_paint);
+                                }
                                 crate::renderer::implicit_symbol::InkShape::Diamond => {
                                     let points =
                                         crate::renderer::implicit_symbol::diamond_vertices(

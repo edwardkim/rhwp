@@ -3305,6 +3305,22 @@ export class CanvasKitLayerRenderer {
     const builder = new this.canvasKit.PathBuilder();
     try {
       switch (shape) {
+        case 'circledRightArrow': {
+          // implicit_symbol.rs와 같이 원호와 화살촉을 한 윤곽으로 그려 내부를 비운다.
+          const left = cx - Math.sqrt(8) * rx / 3;
+          const neck = cx + 4 * rx / 15;
+          const half = ry / 3;
+          builder.moveTo(left, cy - half);
+          // CanvasKit의 두 플래그는 useSmallArc와 isCCW다.
+          builder.arcToRotated(rx, ry, 0, false, false, left, cy + half);
+          builder.lineTo(neck, cy + half);
+          builder.lineTo(neck, cy + 2 * half);
+          builder.lineTo(cx + 14 * rx / 15, cy);
+          builder.lineTo(neck, cy - 2 * half);
+          builder.lineTo(neck, cy - half);
+          builder.close();
+          break;
+        }
         case 'diamond':
           builder.moveTo(cx - rx, cy);
           builder.lineTo(cx, cy - ry);

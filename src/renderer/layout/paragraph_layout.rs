@@ -15961,6 +15961,8 @@ pub fn map_pua_bullet_char(ch: char) -> char {
         0xFC => '\u{2714}', // ✔ Heavy check mark
         0xFD => '\u{2612}', // ☒ Ballot box with X (근사값)
         0xFE => '\u{2611}', // ☑ Ballot box with check (근사값)
+        // Wingdings circleright의 표시 문자. 전진과 윤곽은 원 주소에서 결정한다.
+        0xDC => '\u{2B8A}', // ⮊ Rightwards black circled white arrow
         // 독립 한컴 2020 Print의 Wingdings barb4left 대응 문자다.
         0xE7 => '\u{1F878}', // 굵고 넓은 촉의 왼쪽 화살표
         // 화살표 (0xEF~0xF8)

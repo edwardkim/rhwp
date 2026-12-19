@@ -34,6 +34,16 @@ pub(super) fn paint(
             rect(rx, ry);
             CanvasWindingRule::Nonzero
         }
+        InkShape::CircledRightArrow => {
+            let (angle, points) =
+                crate::renderer::implicit_symbol::circled_right_arrow(cx, cy, rx, ry);
+            let _ = ctx.ellipse(cx, cy, rx, ry, 0.0, -angle, angle);
+            for (x, y) in points {
+                ctx.line_to(x, y);
+            }
+            ctx.close_path();
+            CanvasWindingRule::Nonzero
+        }
         InkShape::Diamond => {
             let [left, top, right, bottom] =
                 crate::renderer::implicit_symbol::diamond_vertices(cx, cy, rx, ry);

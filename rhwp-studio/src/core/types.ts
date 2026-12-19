@@ -1324,6 +1324,7 @@ export interface LayerTextRunOp {
   type: 'textRun';
   bbox: LayerBounds;
   text: string;
+  source?: LayerTextSourceSpan;
   displayText?: string;
   /** 주소·전진은 원 표시 자소 기준이다. 실제 face에 가시 glyph가 있을 때만 선택한다. */
   puaGlyphCandidates?: Array<{start: number; end: number; glyph: string; fallbackGlyph?: string}>;
@@ -1331,7 +1332,7 @@ export interface LayerTextRunOp {
   /** Scalar index in the visible run and its shared measurement-selected paint family. */
   glyphPaintFamilies?: Array<[number, string]>;
   /** 표시 문자열의 유니코드 스칼라 인덱스와 기준선 상대 좌표. 마지막 값은 안쪽 비율 또는 마름모 오른쪽 반폭. */
-  symbolInk?: Array<[index: number, shape: 'ellipse' | 'rectangle' | 'diamond' | 'ring' | 'frame' | 'shadowedFrame',
+  symbolInk?: Array<[index: number, shape: 'ellipse' | 'rectangle' | 'diamond' | 'circledRightArrow' | 'ring' | 'frame' | 'shadowedFrame',
     cx: number, cy: number, rx: number, ry: number, detail: number]>;
   /** Run-local baseline offset from bbox.y when placement is absent. */
   baseline?: number;

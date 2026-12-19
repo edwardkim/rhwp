@@ -48,6 +48,20 @@ fn implicit_symbol_svg(
         super::implicit_symbol::InkShape::Ellipse => format!(
             "<ellipse cx=\"{cx:.4}\" cy=\"{cy:.4}\" rx=\"{rx:.4}\" ry=\"{ry:.4}\" {attrs}/>\n"
         ),
+        super::implicit_symbol::InkShape::CircledRightArrow => {
+            let (angle, points) = super::implicit_symbol::circled_right_arrow(cx, cy, rx, ry);
+            let left = cx + rx * angle.cos();
+            let dy = ry * angle.sin();
+            let mut path = format!(
+                "M{left:.4} {:.4} A{rx:.4} {ry:.4} 0 1 1 {left:.4} {:.4}",
+                cy - dy,
+                cy + dy,
+            );
+            for (x, y) in points {
+                path.push_str(&format!(" L{x:.4} {y:.4}"));
+            }
+            format!("<path d=\"{path}Z\" {attrs}/>\n")
+        }
         super::implicit_symbol::InkShape::Diamond => {
             let [(lx, ly), (tx, ty), (rx, ry), (bx, by)] =
                 super::implicit_symbol::diamond_vertices(cx, cy, rx, ry);
