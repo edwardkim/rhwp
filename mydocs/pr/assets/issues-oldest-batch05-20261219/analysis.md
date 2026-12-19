@@ -30,3 +30,9 @@
 | #7684 | 네 비공개 문서의 실제 입력과 출력 증거가 확보되지 않았다. |
 | #7688 | 여러 backend의 추적 항목과 진행 중인 관련 이슈를 포함한다. 단일 확정 결함의 해결 범위를 특정할 수 없다. |
 
+
+## #7636 실제 한컴 재저장·Print 검증
+
+기존 #7218 합성 marked fixture에는 앞 세 문단의 저장 vertpos가 모두 0인 캐시와 뒤 두 문단의 편집 생성 위치가 섞여 있었다. pageBreak만 직접 0으로 바꾼 devel 진단본은 81.18%였으며, 후보의 같은 입력에서 API 호출·저장 후 출력과 RGB 픽셀 차이는 0이었다. 새 독립 Print에서도 같은 81.18%였으므로 API가 새 시각 하락을 만든 것은 아니다. 이 기존 저장 줄 상태는 [devel 진단](issue7636/diagnosis/base-bit-only-review-001.png)과 [overlay](issue7636/diagnosis/base-bit-only-overlay-001.png), [후보 review](issue7636/diagnosis/candidate-review-001.png)와 [overlay](issue7636/diagnosis/candidate-overlay-001.png)에 보존했다.
+
+같은 marked HWPX를 실제 한컴 2020으로 HWP 저장한 [원본](issue7636/inputs/marked-hancom-2020.hwp)의 [저장 영수증](issue7636/hancom-save-receipt.json)을 확보했다. fresh WASM API로 쪽 나눔을 해제해 2쪽→1쪽, 반복 호출 false를 확인했다. HWP·HWPX 각각 두 차례 저장·재열기를 실행했다. [HWP 저장본](issue7636/inputs/cleared-2.hwp)과 [HWPX 저장본](issue7636/inputs/cleared-2.hwpx)을 같은 한컴 2020 Hancom PDF Print로 인쇄했다. 실제 Native·fresh WASM 모두 각 저장본의 전쪽 100.00%였다. 기존 합성 자료에서 진단한 저장 줄 문제와 실제 정상 한컴 저장본의 API 동작을 함께 명시한다.
