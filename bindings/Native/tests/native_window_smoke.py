@@ -952,8 +952,13 @@ class AdapterTests(unittest.TestCase):
                 window = self.idle_window(worker)
                 window.info = {"documentId": 7, "revision": 1}
                 if contents == "cleared":
+                    clipboard.setText("지우기 전")
+                    self.assertTrue(clipboard.mimeData().hasText())
                     clipboard.clear()
-                    self.assertIsNone(clipboard.mimeData())
+                    # Qt offscreen returns None. XCB retains a MIME object with no formats.
+                    cleared = clipboard.mimeData()
+                    if cleared is not None:
+                        self.assertEqual(cleared.formats(), [])
                 else:
                     mime = QMimeData()
                     if contents == "unsupported":
