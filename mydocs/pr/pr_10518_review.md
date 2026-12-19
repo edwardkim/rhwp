@@ -5,7 +5,7 @@
 **메인테이너 보완 완료, 병합 보류.** 원 커밋 `fbb25bffb7`의 두 결함은 엔진 `fd630cf5c0`과 Studio `40500ff670`에서 수정했다. 브라우저 검사와 추가 대조본은 `5775d9adb7`에 보존했다. 원 기여 이력을 유지하고 #10526까지 반영한 로컬 보완본 `898d083dd3`으로 검증했다.
 
 - 크기 보호를 켠 본문·떠 있는 표는 크기와 실행 취소 이력을 그대로 유지했다. 가로 병합 셀을 가로로만 늘리거나 손잡이를 원위치에 놓아도 첫 행 높이가 바뀌지 않았다. [실제 조작 결과](assets/pr10518/corrected/drag.tsv)와 [인쇄 비교 그림](assets/pr10518/corrected/compare-crops.png)에서 확인했다.
-- [보완 후 검증](assets/pr10518/corrected/README.md)에서 목표 33개 문서 35쪽은 Native·브라우저 WASM 각각 한컴 인쇄 대비 전쪽 100.00%였다. Rust 15,549개, Native Skia 4,259개, Studio 2,999개가 통과했다.
+- [보완 후 검증](assets/pr10518/corrected/README.md)에서 기본 33건 35쪽과 [한컴 저장본 추가 11건 11쪽](assets/pr10518/corrected/hancom/pages.tsv)은 Native·브라우저 WASM 각각 한컴 인쇄 대비 전쪽 실루엣 일치율이 100.00%였다. Rust 15,549개, Native Skia 4,259개, Studio 2,999개가 통과했다.
 - [쪽별 비교](assets/pr10518/corrected/all-pages.tsv)는 기준 `9f0fec1e15`와 보완본에 한정한다. 보호 5,264쪽은 모두 두 소스의 점수와 PNG가 같았다. [공식 하한 검사](assets/pr10518/corrected/protected-review.json)에서 두 소스에 공통으로 남은 미달 640쪽(Native 430쪽, WASM 210쪽)과 농업직업교육 보고서 대체 글꼴의 예외는 적용하지 않았다. 검증 중 #10529와 #10531이 추가됐다. 최신 소스와 통합한 후보에서 두 변경의 기능 보존과 전체 사전 검증을 마친 뒤 제출 여부를 판단한다.
 
 ## 원 기여 검토 당시 판정
