@@ -1671,7 +1671,19 @@ impl HeightCursor {
                             base, plain_line_consumed,
                         );
                     }
-                    if plain_line_consumed {
+                    // A complete inline table can clear the active lazy/page
+                    // base even though its physical end still agrees with the
+                    // previously accepted column axis. In that case its
+                    // trailing spacing is already included in the cursor.
+                    let whole_table_consumed = !self.prev_item_was_partial_table
+                        && prev_para.line_segs.len() == 1
+                        && matches!(prev_para.controls.as_slice(), [Control::Table(table)]
+                            if table.common.treat_as_char && table.caption.is_none())
+                        && self.stored_column_origin.is_some_and(|(origin, anchor)| {
+                            let expected = anchor + hwpunit_to_px(prev_vpos_end - origin, self.dpi);
+                            (y_offset - expected).abs() < 0.1
+                        });
+                    if plain_line_consumed || whole_table_consumed {
                         Some(prev_vpos_end - y_delta_hu)
                     } else {
                         ((y_offset - self.col_area_y - hwpunit_to_px(curr_source, self.dpi)).abs()
