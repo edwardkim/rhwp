@@ -1,5 +1,5 @@
-// 관계형: 표 개체 손잡이를 실제 포인터로 끈 뒤 표·칸 크기의 늘고 줄어듦과 Undo 복원만 검사한다.
-// 주석 갱신 2026-12-19 08:48 KST. 직전 변경 2026-12-18 21:31:21 +0900, fbb25bffb75839e6bbf6b1e305fcb1c642908317.
+// 관계형: 표 개체 손잡이를 실제 포인터로 끈 뒤 표·칸 크기 변화와 Undo 복원, 크기 보호 및 원점 복귀 시 크기와 실행 기록 보존을 검사한다.
+// 주석 갱신 2026-12-19 09:22 KST. 직전 변경 2026-12-19 08:48:38 +0900, 40500ff67086885f5f3cdebcf8c6e695a9c77c13.
 // 2026-12-19 한컴 2020 Print, 96dpi 2px 색상 경계 보정 전 실루엣, A·M과 보호 A·B 각 1쪽.
 // Native/fresh WASM 전쪽 최저 모두 100.00%. 근거는 mydocs/pr/assets/pr10518/pages.tsv에 있다.
 /** #10403: 표 개체 선택 → 오른쪽 아래 손잡이 끌기 → scaleTableByPath → Undo, Esc 취소. */
@@ -119,7 +119,14 @@ runTest('#10403 표 손잡이 끌기 크기 조절', async ({ page }) => {
     ['review/table_handle_A-protected.hwpx', true],
     ['review/table_handle_B-protected.hwpx', true],
   ]) {
-    await page.goto('about:blank');
+    // 앞 문서의 변경 사항을 버릴 때 표시되는 브라우저 확인 창만 허용한다.
+    const leaveDocument = dialog => dialog.type() === 'beforeunload' ? dialog.accept() : dialog.dismiss();
+    page.on('dialog', leaveDocument);
+    try {
+      await page.goto('about:blank');
+    } finally {
+      page.off('dialog', leaveDocument);
+    }
     await loadApp(page);
     ppi = await loadTable(name);
     const original = await snapshot();
