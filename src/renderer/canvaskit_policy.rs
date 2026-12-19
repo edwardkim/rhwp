@@ -1422,6 +1422,14 @@ impl PageFontFamilies {
                     self.record_required_font_family(&run.style.font_family);
                     let display_text =
                         expand_pua_render_text_in_style(run.display_or_text(), &run.style);
+                    if !run.is_vertical && run.char_overlap.is_none() {
+                        for (_, family) in crate::renderer::measured_glyph_supplier::layer_families(
+                            &run.style,
+                            &display_text,
+                        ) {
+                            self.record_required_font_family(family);
+                        }
+                    }
                     if crate::renderer::contains_old_hangul_jamo(&display_text) {
                         self.record_required_font_family(OLD_HANGUL_FONT_FAMILY);
                     }

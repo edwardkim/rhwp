@@ -9,6 +9,10 @@ pub(crate) fn family(style: &TextStyle, text: &str) -> Option<&'static str> {
     if chars.next().is_some() {
         return None;
     }
+    family_for_char(style, ch)
+}
+
+fn family_for_char(style: &TextStyle, ch: char) -> Option<&'static str> {
     // 한컴 2024의 낫표·괄호는 원 글꼴에도 글리프가 있지만 전진과 잉크가 다르다.
     // 최종 측정에서 실제로 공급자를 선택한 경우에만 그리는 글꼴도 바꾼다.
     if !matches!(
@@ -47,6 +51,29 @@ pub(crate) fn family(style: &TextStyle, text: &str) -> Option<&'static str> {
         }
     }
     Some(metric)
+}
+
+/// The layer replay uses the public supply names of the same font families.
+/// Only scalars with a measured paint supplier are transmitted. The source
+/// text, logical style and advances remain owned by the original run.
+pub(crate) fn layer_families<'a>(
+    style: &'a TextStyle,
+    text: &'a str,
+) -> impl Iterator<Item = (usize, &'static str)> + 'a {
+    text.chars()
+        .take(crate::paint::MAX_PORTABLE_GLYPHS_PER_RUN)
+        .enumerate()
+        .filter_map(move |(index, ch)| {
+            let family = family_for_char(style, ch)?;
+            let supply_name = match family {
+                "HCR Batang" => "함초롬바탕",
+                "HCR Dotum" => "함초롬돋움",
+                "Haansoft Batang" => "한컴바탕",
+                "Haansoft Dotum" => "한컴돋움",
+                other => other,
+            };
+            Some((index, supply_name))
+        })
 }
 
 /// CSS와 인쇄 윤곽이 같은 글꼴을 사용하도록 낱글자 그리기용 스타일을 공유한다.

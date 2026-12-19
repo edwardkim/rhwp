@@ -71,7 +71,7 @@ pub(crate) mod legacy_ascii_evidence;
 pub(crate) mod legacy_font_advances;
 pub(crate) mod legacy_font_outline;
 pub(crate) mod line_style;
-mod measured_glyph_supplier;
+pub(crate) mod measured_glyph_supplier;
 pub(crate) mod metafile_geometry;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod native_webfonts;
