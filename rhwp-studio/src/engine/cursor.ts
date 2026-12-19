@@ -467,6 +467,9 @@ export class CursorState {
 
   /** 두 DocumentPosition을 비교한다 (-1: a<b, 0: a==b, 1: a>b) */
   static comparePositions(a: DocumentPosition, b: DocumentPosition): number {
+    // 문단 번호와 셀 경로는 구역 안에서만 유일하다.
+    if (a.sectionIndex !== b.sectionIndex) return a.sectionIndex < b.sectionIndex ? -1 : 1;
+
     // 본문↔셀 혼합 비교: 셀 컨텍스트가 다르면 parentParaIndex 기준으로 비교
     const aInCell = a.parentParaIndex !== undefined;
     const bInCell = b.parentParaIndex !== undefined;
@@ -506,7 +509,6 @@ export class CursorState {
 
     if (!aInCell && !bInCell) {
       // 둘 다 본문
-      if (a.sectionIndex !== b.sectionIndex) return a.sectionIndex < b.sectionIndex ? -1 : 1;
       if (a.paragraphIndex !== b.paragraphIndex) return a.paragraphIndex < b.paragraphIndex ? -1 : 1;
       if (a.charOffset !== b.charOffset) return a.charOffset < b.charOffset ? -1 : 1;
       return 0;
