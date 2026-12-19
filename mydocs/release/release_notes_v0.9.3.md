@@ -1,0 +1,65 @@
+# rhwp v0.9.3 — 대형 문서 편집과 표 크기 조절
+
+## [0.9.3] — 배포 준비
+
+긴 문서에서 글을 입력하고 지울 때 보이는 쪽이 더 빨리 갱신됩니다. 표 전체를 손잡이로 조절할 수 있고, 그림과 글자 서식을 저장한 뒤 다시 열 때의 차이를 줄였습니다.
+
+### Studio와 문서 편집
+
+- 긴 문서의 본문을 편집할 때 필요한 구간부터 조판합니다. 입력이나 삭제로 줄이 쪽 경계를 넘으면 화면에 보이는 다음 쪽과 캐럿도 함께 갱신합니다. [#10174](https://github.com/edwardkim/rhwp/pull/10174) · [#10195](https://github.com/edwardkim/rhwp/pull/10195)
+- 표 개체의 손잡이를 끌어 표 전체의 크기를 바꿀 수 있습니다. 표 칸 안에서는 단을 나누거나 번호를 새로 시작할 수 있습니다. [#10518](https://github.com/edwardkim/rhwp/pull/10518) · [#10158](https://github.com/edwardkim/rhwp/pull/10158)
+- 글상자를 그린 직후 글을 입력할 수 있습니다. 이전 글상자의 선택이 남아 Backspace로 내용이 삭제되던 문제도 고쳤습니다. [#10354](https://github.com/edwardkim/rhwp/pull/10354)
+
+### 조판과 저장
+
+- 쪽에 걸친 표의 칸 경계와 병합 행 높이를 보존하고, 이어지는 표 조각 안에서 그림과 글을 배치하는 방식을 개선했습니다. [#10218](https://github.com/edwardkim/rhwp/pull/10218) · [#10200](https://github.com/edwardkim/rhwp/pull/10200)
+- 미주를 다시 맞출 때 앞서 계산한 문단과 수식 정보를 재사용합니다. 원래 수식 글꼴이 없어도 관계 화살표가 보이도록 보완했습니다. [#10234](https://github.com/edwardkim/rhwp/pull/10234) · [#10255](https://github.com/edwardkim/rhwp/pull/10255) · [#10297](https://github.com/edwardkim/rhwp/pull/10297) · [#10260](https://github.com/edwardkim/rhwp/pull/10260)
+- HWP와 HWPX를 오갈 때 가운데 선과 이중 물결 밑줄·취소선이 유지되도록 수정했습니다. [#10434](https://github.com/edwardkim/rhwp/pull/10434)
+
+### 개발자와 배포
+
+- Flutter 바인딩에서 첫 표 만들기, 떨어진 셀의 서식 지정, 첫 입력을 시험할 수 있습니다. 이 예제는 앱 개발자가 참조할 연동 경로를 보여줍니다. [#10469](https://github.com/edwardkim/rhwp/pull/10469)
+- GitHub Release의 CLI 패키지 대상에 Windows ARM64를 추가했습니다. [#10040](https://github.com/edwardkim/rhwp/pull/10040)
+- Rust 1.93.1 이상에서 사용할 수 있는 `rhwp 0.9.3`, `rhwp-contracts 0.1.1`, `rhwp-ooxml-chart 0.1.3`을 준비합니다. 실제 설치 가능 버전은 채널별로 확인하세요.
+
+### Rust API 호환성
+
+- [#10268](https://github.com/edwardkim/rhwp/pull/10268)에서 미주를 다시 조판할 때 수식 데이터를 매번 복제하던 비용을 줄였습니다.
+  `rhwp::renderer::render_tree::EquationNode`의 공개 필드 `svg_content`는 `String`에서 `Arc<str>`로,
+  `layout_box`는 `LayoutBox`에서 `Arc<LayoutBox>`로 변경됩니다. 두 필드의 직렬화 형식은 유지합니다.
+  노드를 직접 생성하는 코드는 기존 값에 `.into()`를 적용하세요. 읽을 때는 `.as_ref()`로 참조를 얻을 수 있습니다.
+  노드 하나의 배치 상자를 수정할 때는 `std::sync::Arc::make_mut(&mut node.layout_box)`를 사용하세요.
+  노드를 소비해 소유 값이 필요한 경우에는 `node.svg_content.to_string()`과
+  `std::sync::Arc::unwrap_or_clone(node.layout_box)`를 사용할 수 있습니다.
+
+### 기여자
+
+v0.9.2 이후 [#10543](https://github.com/edwardkim/rhwp/pull/10543)까지 1,406개 커밋의 저자·공동 저자와 PR 기록을 대조했습니다. 기여해 주신 23명께 감사드립니다. Dependabot의 의존성 갱신은 별도로 기록했습니다.
+
+<!-- release-contributors:v0.9.3:start -->
+- @anthem82
+- @ArcSolver
+- @edwardkim
+- @holelung
+- @jangster77
+- @johndoekim
+- @jwgo
+- @leonardcl
+- @mailiam
+- @marsimon
+- @melodysdreamj
+- @oksure
+- @pblsketch
+- @planet6897
+- @postmelee
+- @qetqet910
+- @realsigridjin
+- @RionHwang0
+- @sacru2red
+- @semanticist21
+- @seo-rii
+- @sergiobuilds
+- @turbobit
+<!-- release-contributors:v0.9.3:end -->
+
+[기여자 원장](../tech/investigations/release-v0.9.3/contributor-ledger.json)

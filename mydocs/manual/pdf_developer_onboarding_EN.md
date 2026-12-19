@@ -5,12 +5,12 @@ canonical: mydocs/manual/pdf_developer_onboarding.md
 last_verified: 2026-11-18
 ---
 
-# PDF import: developer quick start for 0.9.2
+# PDF import: developer quick start for 0.9.3
 
 [Complete guide and examples (Korean)](pdf_developer_onboarding.md). These instructions describe
-the **0.9.2** API and consumption contract. Check each registry or store for availability of that version.
+the **0.9.3** API and consumption contract. Check each registry or store for availability of that version.
 Pin CLI, JS glue, WASM, Worker and Studio to the same release. crates.io distribution started with
-0.9.0; the examples below target 0.9.2.
+0.9.0; the examples below target 0.9.3.
 
 PDF import produces editable Document IR and saves HWP/HWPX. It is not an embedded PDF viewer or OCR.
 Scanned text remains an image; reconstructed paragraphs and tables may differ from the original authoring document.
@@ -43,14 +43,14 @@ Imported output does not inherit PDF encryption. Keep password input files and d
 
 ## Rust
 
-crates.io distribution started with 0.9.0. After 0.9.2 publication, use:
+crates.io distribution started with 0.9.0. After 0.9.3 publication, use:
 
 ```toml
 [dependencies]
-rhwp = { version = "0.9.2", default-features = false, features = ["pdf-import", "pdf-jbig2", "pdf-jpeg2000", "pdf-icc"] }
+rhwp = { version = "0.9.3", default-features = false, features = ["pdf-import", "pdf-jbig2", "pdf-jpeg2000", "pdf-icc"] }
 ```
 
-While publication is pending, replace `version = "0.9.2"` with `path = "/path/to/rhwp"` to consume the matching checkout.
+While publication is pending, replace `version = "0.9.3"` with `path = "/path/to/rhwp"` to consume the matching checkout.
 
 Use `DocumentCore::from_pdf_bytes_with_policy(bytes, &options, policy)` with `PdfImportOptions` and
 `PdfImportPolicy::for_profile(PdfImportProfile::Constrained)`. Serialize `core.document()` with
@@ -60,7 +60,7 @@ use a supervised worker; see the bundled [isolation example](../../packaging/cra
 
 ## JavaScript / WASM
 
-After npm publication, install `@rhwp/core@0.9.2` and serve its WASM file alongside matching JS glue:
+After npm publication, install `@rhwp/core@0.9.3` and serve its WASM file alongside matching JS glue:
 
 ```js
 import init, { HwpDocument } from '@rhwp/core';
