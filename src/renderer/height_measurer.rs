@@ -1096,6 +1096,27 @@ pub(crate) fn declared_row_height_px(table: &Table, row: usize, dpi: f64) -> f64
         .fold(0.0f64, f64::max)
 }
 
+/// [#9703] 「크기 고정」(개체 속성 크기 보호, `size_protect`) 표의 행 높이를 저장 칸
+/// 높이로 둔다.
+///
+/// 한/글 2022(12.0.0.3747)는 크기 고정 표의 칸 내용이 칸보다 커져도 행을 키우지 않고
+/// 넘친 줄을 그리지 않는다. 실측(`tests/fixtures/issue_9703/`): 2행 1열 표 첫 칸에
+/// 줄 9개를 넣고 크기 고정을 켜 저장하면 칸 높이가 1282HU 그대로이고 PDF 의 첫 행이
+/// 약 17px(=1282HU)이다. 크기 고정을 끈 같은 표는 내용만큼 약 187px 로 커진다.
+/// 행 선언(세로 병합 없는 칸)이 없는 행은 측정값을 그대로 둔다. 측정과 배치가 같은
+/// 행 높이를 쓰도록 두 경로가 이 함수를 같은 단계에서 호출한다.
+pub(crate) fn keep_size_protected_declared_rows(table: &Table, row_heights: &mut [f64], dpi: f64) {
+    if !table.common.size_protect {
+        return;
+    }
+    for (row, height) in row_heights.iter_mut().enumerate() {
+        let declared = declared_row_height_px(table, row, dpi);
+        if declared > 0.0 {
+            *height = declared;
+        }
+    }
+}
+
 /// 비편집 HWPX의 `noAdjust` 표에서 저장 행 경계를 측정·배치에 함께 적용한다.
 /// 세로 병합 셀의 높이가 걸친 단일행 선언의 합과 맞는 경우만 신뢰한다.
 /// 전체 표 높이와 행 선언 합의 작은 차이는 마지막 행의 잔여 공간으로 닫는다.
@@ -6319,6 +6340,7 @@ let body_height=match nested_body_heights
                 );
             }
         }
+        keep_size_protected_declared_rows(table, &mut row_heights, self.dpi);
 
         // Measurement and paint consume the same independently closed saved
         // row boxes, before any declared-height fitting can redistribute them.
