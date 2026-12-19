@@ -146,6 +146,8 @@ export interface DeferredFocusedCellCursorGeometry {
   sourceCharOffset: number;
   targetCharOffset: number;
   deltaX: number;
+  /** 패치한 줄에서 확인한 삽입 위치. 구형 엔진은 끝점의 이동량만 준다. */
+  startRect?: CursorRect;
 }
 
 export interface DeferredFocusedPagePatch {
@@ -167,6 +169,19 @@ export interface DeferredCellTextMutationResult {
   focusedPagePatch?: DeferredFocusedPagePatch;
 }
 
+function parseFocusedStartRect(rect?: CursorRect): CursorRect | undefined {
+  const bounds = rect?.cellBounds;
+  if (!rect || !bounds || rect.cellOverflowed !== false || rect.rotation !== undefined
+    || !Number.isSafeInteger(rect.pageIndex) || rect.pageIndex < 0
+    || ![rect.x, rect.y, rect.height, bounds.x, bounds.y, bounds.w, bounds.h].every(Number.isFinite)
+    || rect.height <= 0 || bounds.w <= 0 || bounds.h <= 0
+    || rect.x < bounds.x || rect.x > bounds.x + bounds.w
+    || rect.y < bounds.y || rect.y + rect.height > bounds.y + bounds.h) {
+    return undefined;
+  }
+  return rect;
+}
+
 function parseDeferredFocusedCellCursorGeometry(
   value: unknown,
 ): DeferredFocusedCellCursorGeometry | undefined {
@@ -186,12 +201,14 @@ function parseDeferredFocusedCellCursorGeometry(
   ) {
     return undefined;
   }
+  const startRect = parseFocusedStartRect(candidate.startRect);
   return {
     baseRevision: candidate.baseRevision as number,
     revision: candidate.revision as number,
     sourceCharOffset: candidate.sourceCharOffset as number,
     targetCharOffset: candidate.targetCharOffset as number,
     deltaX: candidate.deltaX,
+    ...(startRect ? { startRect } : {}),
   };
 }
 
