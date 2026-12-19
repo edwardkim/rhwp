@@ -1,0 +1,41 @@
+{
+  "cases": [
+    {
+      "input": "tests/fixtures/institution-rendering/nas-apiary-recovery-2025.hwpx",
+      "input_sha256": "bbc3bdbbb89c4e27ee898bf8947d6a1d4241583d658d90c674e0991b0c3fbcd7",
+      "pdf": "pdf/institution-rendering/nas-apiary-recovery-2025-hwpx-2020.pdf",
+      "pdf_sha256": "7f44789423881240c16e78ba144fd73b3c326d14d727346ada2b9f703ba97ffb",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "c7ee5cff-85bb-4a5c-9a4c-3296d5b0a89f",
+        "print_result": {
+          "job_id": "c7ee5cff-85bb-4a5c-9a4c-3296d5b0a89f",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 5,
+          "comment": "한컴 PDF 출력의 글꼴 이름 공백 문법 오류를 보정했습니다. PDF 구조 및 전체 쪽 검사를 통과했습니다.",
+          "bytes": 379779
+        },
+        "download_result": {
+          "job_id": "c7ee5cff-85bb-4a5c-9a4c-3296d5b0a89f",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 5,
+          "comment": "한컴 PDF 출력의 글꼴 이름 공백 문법 오류를 보정했습니다. PDF 구조 및 전체 쪽 검사를 통과했습니다.",
+          "size": 379779,
+          "sha256": "7f44789423881240c16e78ba144fd73b3c326d14d727346ada2b9f703ba97ffb"
+        },
+        "request_options": {
+          "timeout_seconds": 900
+        }
+      }
+    }
+  ]
+}
