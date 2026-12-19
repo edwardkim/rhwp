@@ -4467,40 +4467,15 @@ impl LayoutEngine {
                         } else {
                             y_start
                         };
-                        // [Task: nested-table-border] 자료 박스 외곽 테두리 추가:
-                        // 외부 1x1 표가 wrapper 라도 padding + border_fill 에 테두리선이
-                        // 정의된 경우 (자료 박스 외곽), 외곽 4개 라인을 별도 추가하여 시각 정합.
-                        // 외곽 박스의 size 는 nested layout 의 실제 결과 (y_end - y_start) 와
-                        // nested 표의 측정 width 를 사용하여 내부 표 영역과 정확히 정합.
-                        // (exam_social.hwp pi=15 4번 자료 박스: 외부 1x1 padding=(850,850,850,850)
-                        //  border_fill_id=6, 내부 6x3 대화체 셀.)
+                        // 1×1 표를 펼쳐도 바깥 셀의 테두리는 남는다. 셀에 저장된
+                        // 안 여백이 0이면 표 여백을 상속하거나 실제로 0일 수 있다.
+                        // 두 경우 모두 그릴 선은 셀의 1-based 테두리 참조가 결정한다.
                         let outer_y = y_start;
                         let outer_border_meta = if depth == 0 {
-                            let has_outer_padding = cell.padding.left != 0
-                                || cell.padding.right != 0
-                                || cell.padding.top != 0
-                                || cell.padding.bottom != 0;
-                            if has_outer_padding {
-                                // border_fill_id 는 1-based(borderFillIDRef), border_styles 는
-                                // 0-based Vec 이므로 -1 변환한다. (일반 셀/표/zone lookup 과 동일)
-                                if let Some(bs) = styles
-                                    .border_styles
-                                    .get((cell.border_fill_id as usize).saturating_sub(1))
-                                {
-                                    let any_border = bs.borders.iter().any(|b| {
-                                        b.line_type != crate::model::style::BorderLineType::None
-                                    });
-                                    if any_border {
-                                        Some(bs.borders)
-                                    } else {
-                                        None
-                                    }
-                                } else {
-                                    None
-                                }
-                            } else {
-                                None
-                            }
+                            cell.border_fill_id
+                                .checked_sub(1)
+                                .and_then(|index| styles.border_styles.get(usize::from(index)))
+                                .map(|style| &style.borders)
                         } else {
                             None
                         };
