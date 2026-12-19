@@ -46,9 +46,10 @@ fn page(core: &DocumentCore, index: u32) -> (Vec<(usize, f64)>, Vec<(usize, f64,
 
 #[test]
 fn register_note_stays_below_paper_table_and_last_empty_line_moves_to_page_two() {
-    let core =
-        DocumentCore::from_bytes(include_bytes!("../../samples/register-paper-table/register.hwp"))
-            .unwrap();
+    let core = DocumentCore::from_bytes(include_bytes!(
+        "../../samples/register-paper-table/register.hwp"
+    ))
+    .unwrap();
     assert_eq!(core.page_count(), 2, "한컴 인쇄본과 같은 두 쪽");
 
     let (lines, tables) = page(&core, 0);
@@ -59,12 +60,19 @@ fn register_note_stays_below_paper_table_and_last_empty_line_moves_to_page_two()
     );
     let (_, table_top, table_bottom) = tables[0];
     let paras: Vec<usize> = lines.iter().map(|l| l.0).collect();
-    assert_eq!(paras, [0, 1, 2, 3, 5, 6], "1쪽 글줄의 문단 순서와 누락·중복");
+    assert_eq!(
+        paras,
+        [0, 1, 2, 3, 5, 6],
+        "1쪽 글줄의 문단 순서와 누락·중복"
+    );
     for &(para, top) in &lines {
         if para <= 3 {
             assert!(top < table_top, "문단 {para}은 표 위에 있다");
         } else {
-            assert!(top + 0.5 >= table_bottom, "문단 {para}은 표와 겹치지 않고 아래에 있다");
+            assert!(
+                top + 0.5 >= table_bottom,
+                "문단 {para}은 표와 겹치지 않고 아래에 있다"
+            );
         }
     }
     assert!(lines[4].1 < lines[5].1, "빈 줄 뒤에 공무원 수 주석이 온다");
