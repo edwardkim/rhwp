@@ -16,6 +16,7 @@ registerHooks({ resolve(specifier, context, next) {
   return next(specifier, context);
 } });
 const { DeleteSelectionCommand } = await import(pathToFileURL(resolve(src, 'engine/command.ts')));
+const { CursorState } = await import(pathToFileURL(resolve(src, 'engine/cursor.ts')));
 const { InputHandler } = await import(pathToFileURL(resolve(src, 'engine/input-handler.ts')));
 const { onKeyDown, onCut, onPaste } = await import(pathToFileURL(resolve(src, 'engine/input-handler-keyboard.ts')));
 const { onInput } = await import(pathToFileURL(resolve(src, 'engine/input-handler-text.ts')));
@@ -82,4 +83,18 @@ guideHost.textarea.value = 'X';
 onInput.call(guideHost);
 assert.equal(guidePreparations, 1, '선택 없는 정상 누름틀 입력은 위치를 정규화한다');
 assert.equal(guideMutations, 1, '선택 없는 정상 누름틀 입력은 삽입을 유지한다');
+
+// 셀에서 Enter가 읽는 대기 서식은 다음 구역의 같은 주소로 따라가지 않는다.
+const handler = Object.create(InputHandler.prototype);
+handler.cursor = new CursorState({});
+const cell = {
+  sectionIndex: 0, paragraphIndex: 0, charOffset: 0,
+  parentParaIndex: 0, controlIndex: 0, cellIndex: 0, cellParaIndex: 0,
+  cursorRect: { pageIndex: 0, x: 10, y: 10, height: 12 },
+};
+handler.cursor.moveToHit(cell);
+handler.applyCharFormat({ underline: true });
+assert.deepEqual(handler.getPendingCharShape(), { underline: true });
+handler.cursor.moveToHit({ ...cell, sectionIndex: 1 });
+assert.equal(handler.getPendingCharShape(), undefined, '이전 구역 셀의 대기 서식은 폐기한다');
 console.log('CROSS_SECTION_SELECTION_OK');
