@@ -593,6 +593,12 @@ const EXEMPT: &[(&str, &str, Exempt, &str)] = &[
         "복사 — `self.clipboard` / `self.paste_cascade_count` 만 변경.",
     ),
     (
+        "commands/clipboard.rs",
+        "copy_table_cell_range_native",
+        Exempt::SessionState,
+        "셀 블록 복사 — 원본 표는 읽고 독립 표를 복제하여 클립보드와 cascade 상태만 변경.",
+    ),
+    (
         "commands/document.rs",
         "begin_batch_native",
         Exempt::SessionState,
