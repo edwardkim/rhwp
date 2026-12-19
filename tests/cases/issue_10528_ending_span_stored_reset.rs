@@ -142,3 +142,40 @@ fn ending_span_line_after_stored_reset_opens_the_next_page_fragment() {
     let (_, _, _, before, _) = span_cell(&first).expect("113쪽 병합 칸");
     assert_eq!(format!("{before}{text}"), "지원대상:소상공인,자영업자명시");
 }
+
+/// 69쪽은 앞쪽에서 시작한 병합 행 블록의 마지막 일반 칸을 이어받는다.
+/// 한컴 2020 Print와 원본 Center 셀에서 확인한 여섯 줄의 위아래 여백 관계다.
+#[test]
+fn completed_ordinary_cell_in_continued_row_block_keeps_center_alignment() {
+    let core = load();
+    let tree = core.build_page_render_tree(68).expect("69쪽 배치");
+    fn find_cell(node: &RenderNode) -> Option<&RenderNode> {
+        if let RenderNodeType::Table(table) = &node.node_type {
+            if table.section_index == Some(1)
+                && table.para_index == Some(811)
+                && table.cell_context.is_none()
+            {
+                return node.children.iter().find(|child| {
+                    matches!(&child.node_type, RenderNodeType::TableCell(cell)
+                        if cell.row == 3 && cell.col == 2 && cell.row_span == 1)
+                });
+            }
+        }
+        node.children.iter().find_map(find_cell)
+    }
+    let cell = find_cell(&tree.root).expect("행 3 열 2의 이어받기 칸");
+    let lines: Vec<_> = cell
+        .children
+        .iter()
+        .filter(|child| matches!(child.node_type, RenderNodeType::TextLine(_)))
+        .collect();
+    assert_eq!(lines.len(), 6);
+    let top = lines[0].bbox.y - cell.bbox.y;
+    let last = lines.last().expect("마지막 줄");
+    let bottom = cell.bbox.y + cell.bbox.height - (last.bbox.y + last.bbox.height);
+    assert!(top > 0.0 && bottom > 0.0);
+    assert!(
+        (top - bottom).abs() <= 1.0,
+        "위 {top:.3}px, 아래 {bottom:.3}px"
+    );
+}
