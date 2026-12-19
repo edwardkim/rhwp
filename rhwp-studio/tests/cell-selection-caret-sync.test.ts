@@ -26,6 +26,7 @@ registerHooks({
 });
 
 const { CursorState } = await import(srcRoot + 'engine/cursor.ts');
+const { onKeyDown, onCopy } = await import(srcRoot + 'engine/input-handler-keyboard.ts');
 const bboxes = [
   { cellIdx: 0, row: 0, col: 0, rowSpan: 1, colSpan: 1, pageIndex: 0, x: 0, y: 0, w: 40, h: 20 },
   { cellIdx: 1, row: 0, col: 1, rowSpan: 1, colSpan: 1, pageIndex: 0, x: 40, y: 0, w: 40, h: 20 },
@@ -77,7 +78,34 @@ nested.moveToHit({
 nested.enterCellSelectionMode();
 nested.moveCellSelection(1, 0);
 
+function copyBlock(key, code, modifier) {
+  const wasm = {
+    ...flatWasm,
+    getTableDimensions: () => ({ ...dimensions, cellCount: bboxes.length }),
+    getCellInfo: (_sec, _ppi, _ci, index) => bboxes[index],
+    copyTableCellRangeByPath: () => '{"ok":true}',
+    getClipboardText: () => '가\\t나',
+    getClipboardHtml: () => '<table></table>',
+  };
+  const cursor = new CursorState(wasm);
+  cursor.moveToHit(flatPosition(0));
+  cursor.enterCellSelectionMode();
+  cursor.advanceCellSelectionPhase();
+  cursor.expandCellSelection(0, 1);
+  const handler = { active: true, cursor, wasm, updateCaret() {}, handleCtrlKey() {} };
+  let prevented = false;
+  onKeyDown.call(handler, { key, code, [modifier]: true, preventDefault() { prevented = true; } });
+  const clipboard = new Map();
+  if (!prevented) {
+    onCopy.call(handler, { preventDefault() {}, clipboardData: { setData: (type, value) => clipboard.set(type, value) } });
+  }
+  return { range: cursor.getSelectedCellRange(), prevented, text: clipboard.get('text/plain') };
+}
+
 process.stdout.write('###' + JSON.stringify({
+  copies: ['ctrlKey', 'metaKey'].flatMap(modifier =>
+    ['c', 'ㅊ'].map(key => ({ key, modifier, ...copyBlock(key, 'KeyC', modifier) }))),
+  remapped: [copyBlock('x', 'KeyC', 'ctrlKey'), copyBlock('ㅊ', 'KeyX', 'ctrlKey')],
   flat: { position: flat.getPosition(), range: flat.getSelectedCellRange(), rect: flat.getRect() },
   nested: { position: nested.getPosition(), range: nested.getSelectedCellRange(), rect: nested.getRect() },
 }) + '###');
@@ -107,6 +135,19 @@ assert.equal(result.nested.position.cellPath.at(-1).cellParaIndex, 0);
 assert.equal(result.nested.position.charOffset, 0);
 
 test('F5 단일 셀 선택 이동은 평면·중첩 표의 문서 위치를 동기화한다', () => {});
+
+test('F5 셀 블록에서 한글·영문 Ctrl+C와 Cmd+C는 복사 이벤트까지 선택을 유지한다', () => {
+  for (const { key, modifier, range, prevented, text } of result.copies) {
+    const label = `${modifier} + ${key}`;
+    assert.equal(prevented, false, label);
+    assert.deepEqual(range, { startRow: 0, startCol: 0, endRow: 0, endCol: 1 }, label);
+    assert.equal(text, '가\t나', label);
+  }
+  for (const { range, text } of result.remapped) {
+    assert.equal(range, null, '다른 키에 배정된 문자를 복사로 가로채지 않는다');
+    assert.equal(text, undefined);
+  }
+});
 
 test('F5 단일 셀 선택 이동은 화면 캐럿을 숨긴다', () => {
   const keyboardPath = path.join(studioRoot, 'src/engine/input-handler-keyboard.ts');
