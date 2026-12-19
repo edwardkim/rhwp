@@ -1,8 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import {pathToFileURL,fileURLToPath} from 'node:url';
-const root=path.dirname(fileURLToPath(import.meta.url));
-const pkg=path.resolve(root,'../../base/wasm-pkg');
+import {pathToFileURL} from 'node:url';
+if (process.argv.length !== 4) throw new Error('Usage: node fields.mjs <wasm-pkg> <out-dir>');
+const pkg=path.resolve(process.argv[2]);
+const root=path.resolve(process.argv[3]);
+fs.mkdirSync(root,{recursive:true});
 const {initSync,HwpDocument}=await import(pathToFileURL(path.join(pkg,'rhwp.js')));
 initSync({module:fs.readFileSync(path.join(pkg,'rhwp_bg.wasm'))});
 for(const ext of ['hwp','hwpx']) {
