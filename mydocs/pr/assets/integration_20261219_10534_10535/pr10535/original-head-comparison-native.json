@@ -1,0 +1,770 @@
+[
+  {
+    "backend": "native",
+    "key": "self-employed",
+    "pages": 130,
+    "same_conditions": true,
+    "empty_unloadable_font_files": {
+      "original": [],
+      "candidate": []
+    },
+    "original_minimum": "97.99",
+    "candidate_minimum": "99.15",
+    "original_head_decreases": [],
+    "original_head_increases": [
+      [
+        68,
+        "99.95",
+        "99.99"
+      ],
+      [
+        69,
+        "97.99",
+        "100.00"
+      ],
+      [
+        71,
+        "99.93",
+        "100.00"
+      ],
+      [
+        73,
+        "99.97",
+        "99.99"
+      ],
+      [
+        74,
+        "99.98",
+        "99.99"
+      ],
+      [
+        76,
+        "99.96",
+        "100.00"
+      ],
+      [
+        112,
+        "99.97",
+        "100.00"
+      ],
+      [
+        113,
+        "99.99",
+        "100.00"
+      ],
+      [
+        114,
+        "99.96",
+        "100.00"
+      ],
+      [
+        115,
+        "99.95",
+        "100.00"
+      ]
+    ],
+    "original_head_tsv_sha256": "3299570f655c9beb042fb444c77593af0b748f620c9c8930820184fc89bc34f6",
+    "candidate_tsv_sha256": "f63d4e41c3f0d8c545c9103fd3e194f6fd512813756b2451067bfe7ed6b9b2f6",
+    "input": {
+      "path": "samples/issue10528/self_employed_ecosystem_report.hwp",
+      "sha256": "4d10599fbf30b8cd65fc37e5f1efe34f5de1c62d1a28ca70664f9a72827105ce"
+    },
+    "pdf": {
+      "path": "pdf/issue10528/self_employed_ecosystem_report-2020.pdf",
+      "sha256": "0889bf5b01688ebfb42e56c3dde64ba40aff4f1432ce3b2bb4b6c3e245e55396"
+    },
+    "author_submitted_decreases": [
+      [
+        6,
+        "99.91",
+        "99.84"
+      ],
+      [
+        7,
+        "99.95",
+        "99.83"
+      ],
+      [
+        8,
+        "99.95",
+        "99.83"
+      ],
+      [
+        9,
+        "99.96",
+        "99.87"
+      ],
+      [
+        11,
+        "99.99",
+        "99.95"
+      ],
+      [
+        12,
+        "99.98",
+        "99.97"
+      ],
+      [
+        13,
+        "100.00",
+        "99.99"
+      ],
+      [
+        17,
+        "100.00",
+        "99.99"
+      ],
+      [
+        18,
+        "99.97",
+        "99.95"
+      ],
+      [
+        19,
+        "99.98",
+        "99.96"
+      ],
+      [
+        20,
+        "99.76",
+        "99.75"
+      ],
+      [
+        35,
+        "99.98",
+        "99.97"
+      ],
+      [
+        37,
+        "99.97",
+        "99.96"
+      ],
+      [
+        38,
+        "99.99",
+        "99.98"
+      ],
+      [
+        39,
+        "99.98",
+        "99.96"
+      ],
+      [
+        40,
+        "99.99",
+        "99.98"
+      ],
+      [
+        42,
+        "99.85",
+        "99.81"
+      ],
+      [
+        44,
+        "99.96",
+        "99.93"
+      ],
+      [
+        45,
+        "99.95",
+        "99.92"
+      ],
+      [
+        46,
+        "99.96",
+        "99.91"
+      ],
+      [
+        47,
+        "99.97",
+        "99.90"
+      ],
+      [
+        48,
+        "99.97",
+        "99.96"
+      ],
+      [
+        50,
+        "100.00",
+        "99.99"
+      ],
+      [
+        55,
+        "99.98",
+        "99.97"
+      ],
+      [
+        61,
+        "99.97",
+        "99.96"
+      ],
+      [
+        62,
+        "99.98",
+        "99.96"
+      ],
+      [
+        63,
+        "99.97",
+        "99.95"
+      ],
+      [
+        64,
+        "99.95",
+        "99.92"
+      ],
+      [
+        65,
+        "99.97",
+        "99.94"
+      ],
+      [
+        72,
+        "99.87",
+        "99.86"
+      ],
+      [
+        77,
+        "99.99",
+        "99.98"
+      ],
+      [
+        78,
+        "99.98",
+        "99.97"
+      ],
+      [
+        79,
+        "99.95",
+        "99.57"
+      ],
+      [
+        82,
+        "99.96",
+        "99.95"
+      ],
+      [
+        85,
+        "99.98",
+        "99.95"
+      ],
+      [
+        90,
+        "99.16",
+        "99.15"
+      ],
+      [
+        93,
+        "99.99",
+        "99.98"
+      ],
+      [
+        101,
+        "99.99",
+        "99.98"
+      ],
+      [
+        111,
+        "99.98",
+        "99.97"
+      ]
+    ],
+    "author_submitted_minimum": "97.99",
+    "author_tsv_sha256": "12f6e27024573b50fbc3b55f3730a8339501a18b745b0cf40ff413e2320390d7"
+  },
+  {
+    "backend": "native",
+    "key": "scattered-hwp",
+    "pages": 52,
+    "same_conditions": true,
+    "empty_unloadable_font_files": {
+      "original": [],
+      "candidate": []
+    },
+    "original_minimum": "100.00",
+    "candidate_minimum": "100.00",
+    "original_head_decreases": [],
+    "original_head_increases": [],
+    "original_head_tsv_sha256": "24cce5ed326add0fa0e8be3b1847bb3aea004fd10aa559ce20debfbd08d81ff5",
+    "candidate_tsv_sha256": "24cce5ed326add0fa0e8be3b1847bb3aea004fd10aa559ce20debfbd08d81ff5",
+    "input": {
+      "path": "samples/table_scattered_header_rowbreak.hwp",
+      "sha256": "65bbf7f22c8ab664f0f916b3a25257faf7a65ad564d58706955580e4f63c649b"
+    },
+    "pdf": {
+      "path": "pdf/table_scattered_header_rowbreak-hwp-2024.pdf",
+      "sha256": "83a02aa2ce248cf3a16c78eebf0e2ecfe89349b012f11855799af0c52e23e4e2"
+    },
+    "author_submitted_decreases": [],
+    "author_submitted_minimum": "100.00",
+    "author_tsv_sha256": "24cce5ed326add0fa0e8be3b1847bb3aea004fd10aa559ce20debfbd08d81ff5"
+  },
+  {
+    "backend": "native",
+    "key": "scattered-hwpx",
+    "pages": 52,
+    "same_conditions": true,
+    "empty_unloadable_font_files": {
+      "original": [],
+      "candidate": []
+    },
+    "original_minimum": "98.15",
+    "candidate_minimum": "98.15",
+    "original_head_decreases": [],
+    "original_head_increases": [],
+    "original_head_tsv_sha256": "d65be254a95a363cf1fc73fb6fd7076e8ca22629d0b92d05fb5689b3c3791cbc",
+    "candidate_tsv_sha256": "d65be254a95a363cf1fc73fb6fd7076e8ca22629d0b92d05fb5689b3c3791cbc",
+    "input": {
+      "path": "samples/task1716/table_scattered_header_rowbreak.hwpx",
+      "sha256": "a36d3effddd75d34433b16ae26cd474c08f5c7d6c5f4a4c3c20880a1f2e6c997"
+    },
+    "pdf": {
+      "path": "pdf/issue10528/table_scattered_header_rowbreak-hwpx-2020.pdf",
+      "sha256": "9ed705373a366ca4e808b686c23f0fe8f74852d029eac684c37b1989297db78e"
+    },
+    "author_submitted_decreases": [
+      [
+        5,
+        "98.27",
+        "98.15"
+      ],
+      [
+        6,
+        "99.16",
+        "99.14"
+      ],
+      [
+        28,
+        "100.00",
+        "98.48"
+      ],
+      [
+        44,
+        "100.00",
+        "98.78"
+      ]
+    ],
+    "author_submitted_minimum": "98.27",
+    "author_tsv_sha256": "5dfc192ae2d008b9e5332021b5b566ac145a385168eaf51f5386f9d5fbbccc0c"
+  },
+  {
+    "backend": "native",
+    "key": "sample1",
+    "pages": 46,
+    "same_conditions": true,
+    "empty_unloadable_font_files": {
+      "original": [],
+      "candidate": [
+        "tmpc23plid1.ttf"
+      ]
+    },
+    "original_minimum": "93.31",
+    "candidate_minimum": "93.31",
+    "original_head_decreases": [],
+    "original_head_increases": [],
+    "original_head_tsv_sha256": "e7a41b26c340964949e27ec4f453cc01b79c8fea2d932c50bd619a3962716f5c",
+    "candidate_tsv_sha256": "e7a41b26c340964949e27ec4f453cc01b79c8fea2d932c50bd619a3962716f5c",
+    "input": {
+      "path": "samples/issue4514/sample1-repro.hwp",
+      "sha256": "72d3be39c8af8779387e7657cb9cd5823fda62dff1c8700ab1bfe73592baf793"
+    },
+    "pdf": {
+      "path": "pdf/issue10528/sample1-repro-2020.pdf",
+      "sha256": "0b9d8fb03963ad2a8bc7e3735460b234c6aca7c89508b7f2ba2d003493e9afbd"
+    },
+    "author_submitted_decreases": [
+      [
+        5,
+        "100.00",
+        "93.31"
+      ]
+    ],
+    "author_submitted_minimum": "98.27",
+    "author_tsv_sha256": "5019f3f7f60015955d6c22d1769ebdb7d5057e40ae7c0ffec006eba95b581466"
+  },
+  {
+    "backend": "native",
+    "key": "cbta",
+    "pages": 204,
+    "same_conditions": true,
+    "empty_unloadable_font_files": {
+      "original": [],
+      "candidate": []
+    },
+    "original_minimum": "88.59",
+    "candidate_minimum": "88.59",
+    "original_head_decreases": [],
+    "original_head_increases": [
+      [
+        47,
+        "95.58",
+        "96.40"
+      ]
+    ],
+    "original_head_tsv_sha256": "ee76fd829202691983d6a98fab0eccb7c852200822d20f5149c16499182630cc",
+    "candidate_tsv_sha256": "2acb65fbbeedae5ec59e61ba0d03c70417efd02a5f3eb7eb3e37c507665bcf8d",
+    "input": {
+      "path": "samples/issue6764/1613000-202200037-air-traffic-controller-cbta.hwp",
+      "sha256": "8ef9de3f35690bf9d7994527f77cb02d4a4fcff447c219a78fbc2855d64be6e7"
+    },
+    "pdf": {
+      "path": "pdf/issue6764/1613000-202200037-air-traffic-controller-cbta-hwp-2020.pdf",
+      "sha256": "1e15e26100e3b4c4cd9737a0d2b116a449c5895efec9765680d79baa3b8f4380"
+    },
+    "author_submitted_decreases": [
+      [
+        4,
+        "97.98",
+        "97.93"
+      ],
+      [
+        6,
+        "97.80",
+        "97.76"
+      ],
+      [
+        9,
+        "97.00",
+        "96.92"
+      ],
+      [
+        11,
+        "88.78",
+        "88.59"
+      ],
+      [
+        19,
+        "97.78",
+        "97.74"
+      ],
+      [
+        20,
+        "98.15",
+        "98.08"
+      ],
+      [
+        21,
+        "98.50",
+        "98.41"
+      ],
+      [
+        22,
+        "98.24",
+        "98.19"
+      ],
+      [
+        23,
+        "98.78",
+        "98.74"
+      ],
+      [
+        24,
+        "98.60",
+        "98.57"
+      ],
+      [
+        25,
+        "97.14",
+        "97.12"
+      ],
+      [
+        26,
+        "98.25",
+        "98.23"
+      ],
+      [
+        28,
+        "96.67",
+        "96.62"
+      ],
+      [
+        30,
+        "97.91",
+        "97.89"
+      ],
+      [
+        31,
+        "98.49",
+        "98.48"
+      ],
+      [
+        33,
+        "98.32",
+        "98.27"
+      ],
+      [
+        36,
+        "99.17",
+        "99.15"
+      ],
+      [
+        37,
+        "98.16",
+        "98.10"
+      ],
+      [
+        38,
+        "98.75",
+        "98.71"
+      ],
+      [
+        39,
+        "97.78",
+        "97.77"
+      ],
+      [
+        41,
+        "98.51",
+        "98.41"
+      ],
+      [
+        42,
+        "98.58",
+        "98.45"
+      ],
+      [
+        43,
+        "97.97",
+        "97.94"
+      ],
+      [
+        48,
+        "99.27",
+        "99.26"
+      ],
+      [
+        49,
+        "97.21",
+        "96.91"
+      ],
+      [
+        51,
+        "98.04",
+        "97.99"
+      ],
+      [
+        52,
+        "98.12",
+        "98.05"
+      ],
+      [
+        53,
+        "96.76",
+        "96.63"
+      ],
+      [
+        56,
+        "98.55",
+        "98.46"
+      ],
+      [
+        57,
+        "96.97",
+        "96.95"
+      ],
+      [
+        58,
+        "97.03",
+        "96.99"
+      ],
+      [
+        59,
+        "97.68",
+        "97.63"
+      ],
+      [
+        60,
+        "98.30",
+        "98.26"
+      ],
+      [
+        63,
+        "99.86",
+        "99.85"
+      ],
+      [
+        64,
+        "98.23",
+        "98.18"
+      ],
+      [
+        65,
+        "99.17",
+        "99.14"
+      ],
+      [
+        66,
+        "98.29",
+        "98.25"
+      ],
+      [
+        67,
+        "98.47",
+        "98.44"
+      ],
+      [
+        69,
+        "99.03",
+        "99.00"
+      ],
+      [
+        70,
+        "98.14",
+        "98.12"
+      ],
+      [
+        75,
+        "90.89",
+        "90.87"
+      ],
+      [
+        86,
+        "97.43",
+        "97.42"
+      ],
+      [
+        88,
+        "97.77",
+        "97.76"
+      ],
+      [
+        91,
+        "97.41",
+        "97.33"
+      ],
+      [
+        92,
+        "97.32",
+        "97.30"
+      ],
+      [
+        104,
+        "97.06",
+        "97.05"
+      ],
+      [
+        108,
+        "98.67",
+        "98.64"
+      ],
+      [
+        109,
+        "97.39",
+        "97.38"
+      ],
+      [
+        112,
+        "96.76",
+        "96.75"
+      ],
+      [
+        113,
+        "97.46",
+        "97.45"
+      ],
+      [
+        114,
+        "98.39",
+        "98.36"
+      ],
+      [
+        119,
+        "98.17",
+        "98.15"
+      ],
+      [
+        123,
+        "98.61",
+        "98.59"
+      ],
+      [
+        126,
+        "99.43",
+        "99.41"
+      ],
+      [
+        127,
+        "99.51",
+        "99.48"
+      ],
+      [
+        128,
+        "99.60",
+        "99.59"
+      ],
+      [
+        133,
+        "98.25",
+        "98.24"
+      ]
+    ],
+    "author_submitted_minimum": "88.78",
+    "author_tsv_sha256": "d6da0758a137139112fc868e181cdf9e0251e314d37bac6efb56b158165dbaea"
+  },
+  {
+    "backend": "native",
+    "key": "restriction",
+    "pages": 227,
+    "same_conditions": true,
+    "empty_unloadable_font_files": {
+      "original": [],
+      "candidate": []
+    },
+    "original_minimum": "35.40",
+    "candidate_minimum": "51.05",
+    "original_head_decreases": [],
+    "original_head_increases": [
+      [
+        3,
+        "86.12",
+        "100.00"
+      ],
+      [
+        55,
+        "98.87",
+        "99.94"
+      ],
+      [
+        108,
+        "95.82",
+        "96.54"
+      ],
+      [
+        119,
+        "85.78",
+        "99.90"
+      ],
+      [
+        120,
+        "90.00",
+        "99.98"
+      ],
+      [
+        121,
+        "35.40",
+        "99.97"
+      ],
+      [
+        122,
+        "98.14",
+        "99.97"
+      ],
+      [
+        170,
+        "99.81",
+        "99.97"
+      ]
+    ],
+    "original_head_tsv_sha256": "e448c76ba3f6c1d38fc66ddff2fd70578139c783586844abfd6380a8f5b15cb1",
+    "candidate_tsv_sha256": "b8b896dbcb77bf730b8fd7bf5735a4cd02683bbdcd7007d9a1bfdc095b0d3074",
+    "input": {
+      "path": "samples/issue10520/1312000-201400067_restriction_overseas_study.hwp",
+      "sha256": "da5452eb9324822ac79257e0129a44a50708bff2861e9f4d761dd7027149be36"
+    },
+    "pdf": {
+      "path": "pdf/issue10520/1312000-201400067_restriction_overseas_study-2020.pdf",
+      "sha256": "df1261367d082305164c83fb87d4eb29b7f15e9853bb786ef453b5f603cc5d72"
+    }
+  }
+]

@@ -1,0 +1,305 @@
+{
+  "source": "790af69dcdf2497908f5d4f1aba9ff227c8fac2f",
+  "sweep_recorded_head": "c2ccaba9383eda4ac4a0f1abd296133cbe84fa92",
+  "input": {
+    "path": "samples/hwp3-sample16-hwp5.hwpx",
+    "sha256": "49e3e809eb41e22b2c059383db32b0cf038787269b5c523d1ff59d1a52b4340c"
+  },
+  "pdf": {
+    "path": "pdf/hwp3-sample16-hwp5-hwpx-2024.pdf",
+    "sha256": "be4a0286d3ad5209a1a0787fd4ff691e110ddbcf7bde3a52a4547958e452a1ee"
+  },
+  "backend": "native",
+  "profile": "print",
+  "compat": "2024",
+  "dpi": 96,
+  "radius_px": 2,
+  "font_environment": {
+    "path": "mydocs/verification/protected-font-supply/environments/sample16-hwpx.json",
+    "sha256": "300d7233a5527172ad4df993214d791fe214a69cf6e36017a637ca7cb928d183"
+  },
+  "font_programs": [
+    {
+      "name": "ENGGT.otf",
+      "sha256": "c099ad117b17b45a368c9ba6410e96c37db224f3933e0a16e420e9c589824dbc"
+    },
+    {
+      "name": "ENGRP.otf",
+      "sha256": "1afc79099f3cb55e27134b0f1d2e44f93209d7f1d11ea8d6cc3965d533d3402f"
+    },
+    {
+      "name": "ENGS.otf",
+      "sha256": "ea450837fd4484b8cbd5b7dc4fe4faaedd17622e7b01b7d9267f27a945bbe5ff"
+    },
+    {
+      "name": "ENJGT-small.otf",
+      "sha256": "25dc3c5c9fd7e414ba9791a578845315916e13bf8e09ccf76e0101c6bab04659"
+    },
+    {
+      "name": "ENMJ-small.otf",
+      "sha256": "ec4de33ea3ed69abb15ff19a27371e852f7829aa7b4265af90696b7eb0ddd65f"
+    },
+    {
+      "name": "ENSMJ-small.otf",
+      "sha256": "f09e4fd50d3027bccfce855c7ac279757402077d56ae0ef574e12d64e7d8aa2d"
+    },
+    {
+      "name": "ENSMJI.otf",
+      "sha256": "229f3fe5a5bac5edaf47960cdb58ad74d2ed6f27da2883e2f333d7eb52206bf5"
+    },
+    {
+      "name": "ENSS.otf",
+      "sha256": "2011bfdfb46fa6e00489b96ff32e6eb4e8ac73208f8ee02607327dfc4fa2bf32"
+    },
+    {
+      "name": "FLMJ-small.otf",
+      "sha256": "ca1f4b3787b92d9ceff686ccc8ce352c789b854bbf02d01197fd3b7b97baae0e"
+    },
+    {
+      "name": "FLSMJ-small.otf",
+      "sha256": "297b2d904118e8f244b12f8999c02250cd9a7ce84286be8b4ddfc0148b42255b"
+    },
+    {
+      "name": "HCENGRP.otf",
+      "sha256": "1a71389d2bb867b56bf5636bd466fd5d7ea26e68b4e611bad4a4030e2f179871"
+    },
+    {
+      "name": "HCENTGT.otf",
+      "sha256": "ae612e74421f66c837a96ebf93b157201300f31f3c8a407303f151e30e8def3a"
+    },
+    {
+      "name": "HCHGGRP.otf",
+      "sha256": "59af30d754ea9ac1b124c89cb74bcf415d9d2ea28e22b6bb851f3e856ea1caaf"
+    },
+    {
+      "name": "HCHGTGT.otf",
+      "sha256": "b996f5a9b30e44e29ae0cc5f71c4951d0ff8dccf485ec1c64ff6d74c03651305"
+    },
+    {
+      "name": "HCHJTGT.otf",
+      "sha256": "848db11cdadf4b1853ca2b126640c19a45a57321dd4b1c1764ca5550d670730b"
+    },
+    {
+      "name": "HCJPTGT.otf",
+      "sha256": "cc4d296f331cfb82c93c7ee01f3f74ac43ee03107bcb4f00d4861c1e52fde39e"
+    },
+    {
+      "name": "HCSPGRP.otf",
+      "sha256": "6c9dc470c35b6b2ba85be3e7d22938aa27ec7a102fb36bb9ac877721210c79b0"
+    },
+    {
+      "name": "HCSPTGT.otf",
+      "sha256": "4dad113cafbbdd95d00dd5617ef97b1c16504df350147ad1830dee1b125069a2"
+    },
+    {
+      "name": "HGGGT.otf",
+      "sha256": "7ddf9d71ea24e29e7f24e6b9dcf232364a527719e85b03038701128170f1a9ac"
+    },
+    {
+      "name": "HGGRP.otf",
+      "sha256": "0f93032d14f1b3e28320deb79e4c5cb6051206b8c8b8d08e9fafbb6fdc4c79d3"
+    },
+    {
+      "name": "HGGS.otf",
+      "sha256": "05ea7807959beb7d0cecc7f8e65cad578b3ffd27ae9cde9530f3d5c6c66fcf7e"
+    },
+    {
+      "name": "HGMJ.otf",
+      "sha256": "c44347aa258458e70f8edc543eff361872ec37378aab004fda12de51a00ad10a"
+    },
+    {
+      "name": "HGSMJ-small.otf",
+      "sha256": "ce22772ec45d28db48094d8097e7fcfed53f3f29b5dda936b623ee37accd8bc0"
+    },
+    {
+      "name": "HJJGT.otf",
+      "sha256": "f4715201daf50c651535cc3aeb2f85bae7205a29fc2d9f8175609404c2f44459"
+    },
+    {
+      "name": "HJMJ-small.otf",
+      "sha256": "aa1589490d42490aed6972a7436ccccc47b84b0e589f638ef5900d844b4597ba"
+    },
+    {
+      "name": "HJSMJ-small.otf",
+      "sha256": "fface3ab6e93ee8fa9ba67bfaf79065f73226099ab9845c6eb93a6b5199fc2c9"
+    },
+    {
+      "name": "HMEHL.otf",
+      "sha256": "934139053f6630c2b71261e3be931a62f188dd440e3988611cf9be3f7a74d8c6"
+    },
+    {
+      "name": "HMEPO.otf",
+      "sha256": "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9"
+    },
+    {
+      "name": "HMKMG.otf",
+      "sha256": "c6aa2c74e35f13867fc88a35f0812a7972cb2bd90c9bf1d7bdd917a145838455"
+    },
+    {
+      "name": "HMKOLD.otf",
+      "sha256": "ba1397394863a14e27fbc4cf04468ed71efdafee036131e944ea6b0d762f3efb"
+    },
+    {
+      "name": "HMKSM.otf",
+      "sha256": "54bd19dfa7ff3c37d7184394263ab683c32953dd2e24cdc8c2bb0d6c714e9ae3"
+    },
+    {
+      "name": "JPJGT-small.otf",
+      "sha256": "dbe024359d0d21b7b152cc4a1233601503f0a4f340d0ecc5ce9b48626147ff63"
+    },
+    {
+      "name": "JPMJ-small.otf",
+      "sha256": "ef83c9a3a54c617ab830fdca218b6178ed87ef7b1ef014c9882b95f27e59400c"
+    },
+    {
+      "name": "JPSMJ-small.otf",
+      "sha256": "683987bbc5ac0788bd6e2b10c003e0bdd7c758fe9c7b751d5d0a2b68c8213f8a"
+    },
+    {
+      "name": "SPJGT-small.otf",
+      "sha256": "484d604651628146dc9b3be7906db40f19657933ed30532ad1fd4874407c9480"
+    },
+    {
+      "name": "SPMJ-small.otf",
+      "sha256": "16dbe01c8c2f4c171c9f4bb9ebf3cef16f0a96a634774d44832ad47a05fcc834"
+    },
+    {
+      "name": "SPSMJ-small.otf",
+      "sha256": "a637fd85a142991eb28c173af224bc49a4522b0a61cece72d6236c3fb57da497"
+    },
+    {
+      "name": "TAENMREN.otf",
+      "sha256": "c7c8b31276c2f5ae6cb3e83fce595e82a7d607744ba556ad9e5e026cc277b42d"
+    },
+    {
+      "name": "TAENMRKR.otf",
+      "sha256": "3d200c6e1c95bbae958141ccf2427463aa563dbc3c4dc34bd541ec8f8ff916a8"
+    },
+    {
+      "name": "TESEMEN.otf",
+      "sha256": "1dade78c323bae772e415e14ae8b19a6d3b8a669b30915c0e9555c0520309db6"
+    },
+    {
+      "name": "TESEMHG.otf",
+      "sha256": "332672e2ce7dcf8bf6d154e6511aef3c529521fddc854b769a4f157054af4416"
+    },
+    {
+      "name": "TESEMHJ.otf",
+      "sha256": "7aa7722b28fa4df853423b6f74082da4ce4cd9cb5a578233075e859ae98f6528"
+    },
+    {
+      "name": "TESMJEN.otf",
+      "sha256": "0898ea00d6302450fb4a729d3d77a9f837260b1fed0ae928d534422d3d233019"
+    },
+    {
+      "name": "TESMJHG.otf",
+      "sha256": "5b0ed794395cc3404ddf9b362d9297420df831f70e20dde6db92469cec4ddcdf"
+    },
+    {
+      "name": "TESMJJP.otf",
+      "sha256": "98852e7431519f153a31fbd324213a00935d9ec152abc4903d02e2095614111c"
+    },
+    {
+      "name": "TESSMEN.otf",
+      "sha256": "d33bda726b4eba581344dc26e43afcfea0f5da6a4707666faf0bdb8fea7c6f2a"
+    },
+    {
+      "name": "TESSMHG.otf",
+      "sha256": "281893f4f1e561c70d23f5a1010d84169192e7a34d1cddb5a356f3e867e0d4a1"
+    },
+    {
+      "name": "TETGTEN.otf",
+      "sha256": "0ab5aa81522ffc98b8fac1b3b25da5cb9bef63877660e3ec463c5e129d723eed"
+    },
+    {
+      "name": "TETGTHG.otf",
+      "sha256": "0c60512db7341a1106bdf0225027f0f3d45cd38ab0923cfff97d60a79b8d9bbc"
+    },
+    {
+      "name": "TETGTHJ.otf",
+      "sha256": "666d71ac1fdc41d5e6dc4a71d3d4be645870db2ff2b4fb8daf51092ec193cc6e"
+    },
+    {
+      "name": "TETGTJP.otf",
+      "sha256": "84d6e9674c79660ee566e2caa8a4a256a6dc8a83ef2d15e157c457a9f2c43c7f"
+    },
+    {
+      "name": "USER-small.otf",
+      "sha256": "c44793675f20c634a48aee1023a4d72e95010eb3e5a4c3ade2d90ce714243ece"
+    },
+    {
+      "name": "HBATANG.TTF",
+      "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+    },
+    {
+      "name": "HMKMM_MAC.TTF",
+      "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+    },
+    {
+      "name": "HYHWPEQ.TTF",
+      "sha256": "a3a3cd992a89ac38e7707b58143ebdb1da9511d3c462f019cda7f92c30467807"
+    },
+    {
+      "name": "gulim.ttc",
+      "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+    },
+    {
+      "name": "batang.TTC",
+      "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+    },
+    {
+      "name": "Arial.ttf",
+      "sha256": "525979822591a3447cfc49d943d6f7683508e25543407871c0ed8fed05fd2bd9"
+    },
+    {
+      "name": "Arial Bold.ttf",
+      "sha256": "d72db21f9242aedd6b917d8549ad5921766b24d5f8d0becfda2ff4c620b3c2e0"
+    },
+    {
+      "name": "Arial Bold Italic.ttf",
+      "sha256": "374b0190a9844343110d8f8ed1818117a4591803d022bbb2bd189d63a681e731"
+    },
+    {
+      "name": "Arial Italic.ttf",
+      "sha256": "ce1d2f1ab89db45f9796100eee960f5702a40e84c225c2b48c3ec3e81d153f98"
+    }
+  ],
+  "binary": {
+    "configured": "output/pr-review/integration-20261219-10519-10532/after-tracking/candidate/rhwp",
+    "path": "output/pr-review/integration-20261219-10519-10532/after-tracking/candidate/rhwp",
+    "sha256": "e1bcb0353570722c3a20cb851b365e5dc3fcb38b871f9f9566201931e29782ae"
+  },
+  "wasm": null,
+  "linked_images": [],
+  "pdf_rasterizer": {
+    "program": "pypdfium2",
+    "backend": "pdfium",
+    "policy": "pdfium_smooth_rgb_exact_dpi_v2",
+    "antialias": {
+      "text": true,
+      "image": true,
+      "path": true
+    },
+    "coordinate_transform": {
+      "scale": "dpi/72 on both axes",
+      "buffer_extent": "ceil(page_points*dpi/72)",
+      "annotations": true
+    },
+    "script_sha256": "07c52ba9c3bf83d0d8554ea73e22ee441dc79b4009fcd1a130bad00d25f56030",
+    "available": true,
+    "executable": "~/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/bin/python3.12",
+    "executable_sha256": "dcebc9a450a63fcc1801995f64c59705dd5eaddb26bcd817b7bfcee5d9b7300e",
+    "library": "venv/lib/python3.12/site-packages/pypdfium2_raw/libpdfium.dylib",
+    "library_sha256": "33c98063af28c0b7cbf8227f4422bf5c15942df2455cf7f0a5dce3dc601d52b0",
+    "version": "153.0.7999.0",
+    "wrapper_version": "5.13.0",
+    "version_exit_code": 0
+  },
+  "sweep_script": {
+    "path": "scripts/visual_sweep.py",
+    "sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb"
+  },
+  "measurement_manifest_sha256": "f89386166e8704644677556b2b3b2a02a0d5c2877e6b7c588c4d1240017d201e",
+  "tsv_sha256": "5a7cd135a78fd4c490a8e225b8d07b56fccad537baf4db9f0f18ecb69751f7d5",
+  "page_count": 64
+}
