@@ -2260,6 +2260,10 @@ function pasteHwpJsonModel(this: any, model: string, hasSelection: boolean): boo
     console.debug('[paste] 문서모델에 코어가 모르는 개체가 있어 HTML 경로로:', unsupported ?? 'JSON 아님');
     return false;
   }
+  // 표 칸 안은 아직 HTML 경로가 담당한다(코어에 셀 진입점이 없다). 스냅샷을 열기 전에 건너뛴다 —
+  // 스냅샷 안에서 `undefined` 를 돌려주면 `SnapshotCommand` 가 무변경(`null`)으로 보지 않고
+  // 빈 위치를 작업 뒤 커서로 써서, 이어지는 HTML 붙여넣기가 칸 밖 본문에 들어갔다(#7943).
+  if (this.cursor.getPosition().parentParaIndex !== undefined) return false;
   let ok = false;
   try {
     this.executeOperation({
@@ -2267,8 +2271,6 @@ function pasteHwpJsonModel(this: any, model: string, hasSelection: boolean): boo
       operationType: 'pasteHwpJson',
       operation: (wasm: WasmBridge) => {
         const p = this.cursor.getPosition();
-        // 표 칸 안은 아직 HTML 경로가 담당한다(코어에 셀 진입점이 없다).
-        if (p.parentParaIndex !== undefined) return undefined;
         if (hasSelection) this.deleteSelection({ deferRecord: true });
         const result = wasm.pasteHwpJson(p.sectionIndex, p.paragraphIndex, p.charOffset, model);
         console.debug('[paste] pasteHwpJson 결과:', String(result).slice(0, 200));
