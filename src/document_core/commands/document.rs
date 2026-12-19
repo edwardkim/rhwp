@@ -2441,10 +2441,19 @@ impl DocumentCore {
                         .any(|control| {
                             matches!(control, Control::Shape(_)) && control_owns_body_band(control)
                         });
-                if host_has_band_shape
+                let host_has_block_picture = !host.text.trim().is_empty()
+                    && host.controls.iter().any(|control| {
+                        matches!(control, Control::Picture(picture)
+                            if crate::renderer::float_placement::is_para_topbottom_float(&picture.common))
+                    });
+                if (host_has_band_shape
                     && band_paragraphs
                         .iter()
-                        .all(|paragraph| paragraph.line_segs.is_empty())
+                        .all(|paragraph| paragraph.line_segs.is_empty()))
+                    || (host_has_block_picture
+                        && band_paragraphs
+                            .iter()
+                            .all(crate::renderer::para_has_no_stored_line_segs))
                 {
                     // 줄이 하나도 없다(HWPX) — 렌더 프레임 대신 밴드 소유자가 줄을 낸다.
                     for (paragraph, (line_segs, space_metrics)) in section.paragraphs[range.clone()]
@@ -2453,7 +2462,19 @@ impl DocumentCore {
                     {
                         paragraph.publish_float_band_rows(line_segs, space_metrics);
                     }
-                    min_projected.get_or_insert(range.start);
+                    if host_has_block_picture {
+                        crate::renderer::composer::recalculate_section_vpos(
+                            &mut section.paragraphs,
+                            range.start,
+                            Some(range.clone()),
+                            None,
+                            styles,
+                            dpi,
+                            hwp3_layout,
+                        );
+                    } else {
+                        min_projected.get_or_insert(range.start);
+                    }
                 } else if band_paragraphs
                     .iter()
                     .all(crate::renderer::para_has_no_stored_line_segs)

@@ -1,0 +1,39 @@
+{
+  "cases": [
+    {
+      "input": "samples/issue7484/wrap-repro.hwpx",
+      "input_sha256": "769a9e853eb483b4049f3c9a71e16d01ea2ea402467cfdcc503d0dfef0f18430",
+      "pdf": "pdf/issue7484/wrap-repro-2024.pdf",
+      "pdf_sha256": "b44e9e1230718623fb6ac110c9b71a293ee1f3553a30987214e381f84b5e76ee",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2024",
+        "job_id": "0c200128-c65b-48c9-8b55-ba53d2092e98",
+        "print_result": {
+          "job_id": "0c200128-c65b-48c9-8b55-ba53d2092e98",
+          "engine": "2024",
+          "hancom_version": "13.0.0.4225",
+          "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 9,
+          "bytes": 54110
+        },
+        "download_result": {
+          "job_id": "0c200128-c65b-48c9-8b55-ba53d2092e98",
+          "engine": "2024",
+          "hancom_version": "13.0.0.4225",
+          "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 9,
+          "size": 54110,
+          "sha256": "b44e9e1230718623fb6ac110c9b71a293ee1f3553a30987214e381f84b5e76ee"
+        },
+        "request_options": {
+          "timeout_seconds": 900
+        }
+      }
+    }
+  ]
+}

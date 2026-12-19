@@ -1,0 +1,299 @@
+{
+  "C1a_tracked_deleted_picture": {
+    "source_sha256": "327b2a59817e6168da9fdfe6f17c6a6bf513c9cf17a019d46429e9e5a82f2510",
+    "page_count": 1,
+    "image_pages": [
+      1,
+      1
+    ],
+    "crop_viewboxes": [],
+    "paint": [],
+    "hancom2024": {
+      "pages": 1,
+      "image_count": 2,
+      "texts": [
+        "첫 문단(합성)\n사진 아래 문단(합성)"
+      ],
+      "drawings": 0,
+      "receipt": {
+        "job_id": "5ce9bdbc-87b8-452a-aad5-04589cb4ff64",
+        "status": "success",
+        "target": "pdf",
+        "input_filename": "C1a_tracked_deleted_picture.hwpx",
+        "output_filename": "C1a_tracked_deleted_picture-2024.pdf",
+        "size": 14863,
+        "sha256": "0340bc851bb8bacc5638168ab39d282a1245194053cd0221cc4d9b2d24790cca",
+        "mime_type": "application/pdf",
+        "engine": "2024",
+        "engine_profile": "2024",
+        "hancom_version": "13.0.0.4225",
+        "backend": "hwp-managed-direct-dll-host",
+        "pdf_page_count": 1,
+        "logical_page_count": null,
+        "pdf_print_method": 0,
+        "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+        "font_scope": {
+          "mode": "session0",
+          "status": "verified",
+          "profile_source": "protected_config",
+          "session_id": 0,
+          "mapped_font_count": 2,
+          "registered_font_count": 2,
+          "failed_font_count": 0,
+          "parent_visibility": "verified",
+          "child_visibility": "verified"
+        },
+        "elapsed_ms": 14148,
+        "worker_elapsed_ms": 12767,
+        "worker_bits": 32,
+        "input_preprocess": "none"
+      }
+    }
+  },
+  "C1b_tracked_deleted_text": {
+    "source_sha256": "5f5ade3b378b228f2424b5b60abf38488060e56d89ff3a940b426c2d8c628d4c",
+    "page_count": 1,
+    "image_pages": [],
+    "crop_viewboxes": [],
+    "paint": [],
+    "hancom2024": {
+      "pages": 1,
+      "image_count": 0,
+      "texts": [
+        "남는 글(합성)지운 글 홍길동(합성)\n사진 아래 문단(합성)"
+      ],
+      "drawings": 0,
+      "receipt": {
+        "job_id": "86a3de25-8469-4d59-9d53-ec1181089486",
+        "status": "success",
+        "target": "pdf",
+        "input_filename": "C1b_tracked_deleted_text.hwpx",
+        "output_filename": "C1b_tracked_deleted_text-2024.pdf",
+        "size": 14900,
+        "sha256": "39d3ccef5168dab03b27dc4d67cc3993c849a07852b80d237639b8756e854027",
+        "mime_type": "application/pdf",
+        "engine": "2024",
+        "engine_profile": "2024",
+        "hancom_version": "13.0.0.4225",
+        "backend": "hwp-managed-direct-dll-host",
+        "pdf_page_count": 1,
+        "logical_page_count": null,
+        "pdf_print_method": 0,
+        "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+        "font_scope": {
+          "mode": "session0",
+          "status": "verified",
+          "profile_source": "protected_config",
+          "session_id": 0,
+          "mapped_font_count": 2,
+          "registered_font_count": 2,
+          "failed_font_count": 0,
+          "parent_visibility": "verified",
+          "child_visibility": "verified"
+        },
+        "elapsed_ms": 13850,
+        "worker_elapsed_ms": 12498,
+        "worker_bits": 32,
+        "input_preprocess": "none"
+      }
+    }
+  },
+  "C2a_crop_with_imgDim": {
+    "source_sha256": "6506a3d7a8c8dea6a97f5a205009a745d7a718eac1086c3b9f8a3ba509b3594b",
+    "page_count": 1,
+    "image_pages": [
+      1
+    ],
+    "crop_viewboxes": [
+      "0 0 80 100"
+    ],
+    "paint": []
+  },
+  "C2b_crop_without_imgDim": {
+    "source_sha256": "594e8cdb59a7d0f07846cb73539dd0f509c4a68185f7ff414f9245ecbf210955",
+    "page_count": 1,
+    "image_pages": [
+      1
+    ],
+    "crop_viewboxes": [
+      "0 0 80 100"
+    ],
+    "paint": []
+  },
+  "C2c_keep_right_without_imgDim": {
+    "source_sha256": "c055ab3ab5e7b67279ee3bbf280c477faabcc8c3423b5d198e52136c2174623c",
+    "page_count": 1,
+    "image_pages": [
+      1
+    ],
+    "crop_viewboxes": [
+      "80 0 80 100"
+    ],
+    "paint": []
+  },
+  "C2d_keep_top_without_imgDim": {
+    "source_sha256": "5a80172779d8e5ae909c69894ca41864b43b46c2e1dcb470568af6a1f320043a",
+    "page_count": 1,
+    "image_pages": [
+      1
+    ],
+    "crop_viewboxes": [
+      "0 0 160 50"
+    ],
+    "paint": []
+  },
+  "C2e_keep_bottom_without_imgDim": {
+    "source_sha256": "0c480fc0cb681f73b9558cd53f6211aa23690f7802ad9b113f33ae66bbb8bec9",
+    "page_count": 1,
+    "image_pages": [
+      1
+    ],
+    "crop_viewboxes": [
+      "0 50 160 50"
+    ],
+    "paint": []
+  },
+  "C3_picture_alpha1": {
+    "source_sha256": "ff6f03bc488f9d271883b5b49bdf44ec8fe77b5da59387eefbb23b51150f7b7a",
+    "page_count": 1,
+    "image_pages": [
+      1
+    ],
+    "crop_viewboxes": [],
+    "paint": []
+  },
+  "C3_picture_alpha128": {
+    "source_sha256": "e760534e558170d4029f39303001545aa965325fa7d51a8c054b0216240e9875",
+    "page_count": 1,
+    "image_pages": [
+      1
+    ],
+    "crop_viewboxes": [],
+    "paint": []
+  },
+  "C3_picture_alpha64": {
+    "source_sha256": "06cea13ac6046a439da81483a252f07eb652b4535971dea58aacf83447725929",
+    "page_count": 1,
+    "image_pages": [
+      1
+    ],
+    "crop_viewboxes": [],
+    "paint": []
+  },
+  "C3_rect_fill_alpha0": {
+    "source_sha256": "360b4e41f4764895d027a7714b43a08f72e99385c14a2a73c8ce629a6879a100",
+    "page_count": 1,
+    "image_pages": [],
+    "crop_viewboxes": [],
+    "paint": [
+      {
+        "fill": "#000000",
+        "stroke": "#000000",
+        "opacity": null,
+        "fill-opacity": null,
+        "stroke-opacity": null
+      }
+    ]
+  },
+  "C3_rect_fill_alpha1": {
+    "source_sha256": "1c913fa81035c7e3cc2892b46283bf8b1803d96ac40b5e5f736ec8d2c25ac4fd",
+    "page_count": 1,
+    "image_pages": [],
+    "crop_viewboxes": [],
+    "paint": [
+      {
+        "fill": "#000000",
+        "stroke": "#000000",
+        "opacity": null,
+        "fill-opacity": "0.996",
+        "stroke-opacity": null
+      }
+    ]
+  },
+  "C3_rect_fill_alpha128": {
+    "source_sha256": "27e4b00becc2e0dc0b004d7f9e0e2340cd493b8a4ae3c949f7c25da0865f0cee",
+    "page_count": 1,
+    "image_pages": [],
+    "crop_viewboxes": [],
+    "paint": [
+      {
+        "fill": "#000000",
+        "stroke": "#000000",
+        "opacity": null,
+        "fill-opacity": "0.498",
+        "stroke-opacity": null
+      }
+    ]
+  },
+  "C3_rect_fill_alpha255": {
+    "source_sha256": "f53e7865f3240083ae5f7b71e8c4b6a0cb23eb65779bcd02c2e3e53f9394dd60",
+    "page_count": 1,
+    "image_pages": [],
+    "crop_viewboxes": [],
+    "paint": [
+      {
+        "fill": "#000000",
+        "stroke": "#000000",
+        "opacity": null,
+        "fill-opacity": "0.000",
+        "stroke-opacity": null
+      }
+    ]
+  },
+  "C3_rect_fill_alpha64": {
+    "source_sha256": "43bc2c01a957893482e7e87a0bccf9aae7c2f325e04cc14b17e383d69a6ded8e",
+    "page_count": 1,
+    "image_pages": [],
+    "crop_viewboxes": [],
+    "paint": [
+      {
+        "fill": "#000000",
+        "stroke": "#000000",
+        "opacity": null,
+        "fill-opacity": "0.749",
+        "stroke-opacity": null
+      }
+    ]
+  },
+  "C4_inline_picture_at_page_end": {
+    "source_sha256": "996b982eaf53c512f4c86401bf6df462bbd4dab487ddfdda0e4690c3b413d965",
+    "page_count": 2,
+    "image_pages": [
+      2
+    ],
+    "crop_viewboxes": [],
+    "paint": [],
+    "layout_anomaly": {
+      "emptyPageCount": 0,
+      "hasSignal": false,
+      "offCanvasCount": 0,
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "pageCount": 2,
+      "storedLineEscapeCount": 0,
+      "textOverlapCount": 0
+    }
+  },
+  "C0_base": {
+    "rhwp_pdf": {
+      "pages": 1,
+      "image_count": 1
+    }
+  },
+  "C5_webp_picture": {
+    "rhwp_pdf": {
+      "pages": 1,
+      "image_count": 2
+    }
+  },
+  "C5b_two_png_control": {
+    "rhwp_pdf": {
+      "pages": 1,
+      "image_count": 2
+    }
+  },
+  "native_c1_silhouette": {
+    "tracked-picture": 100.0,
+    "tracked-text": 100.0
+  }
+}

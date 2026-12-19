@@ -1,0 +1,125 @@
+{
+  "gate": {
+    "status": "re_review_required",
+    "metric": "silhouette_raw_match_percent",
+    "minimum_silhouette_raw_match_percent": 90.0,
+    "below_threshold_pages": [
+      {
+        "page": 1,
+        "silhouette_raw_match_percent": 45.46927
+      }
+    ],
+    "unavailable_metric_pages": [],
+    "font_mismatch_evidence": null,
+    "document_page_counts": {
+      "rhwp": 9,
+      "pdf": 9
+    },
+    "page_count_mismatch": false
+  },
+  "metrics": {
+    "compared_pages": 9,
+    "average_silhouette_raw_match_percent": 93.94103,
+    "worst_silhouette_raw_match_percent": 45.46927,
+    "pixel_diff_threshold": 32,
+    "average_pixel_match_percent": 95.91186,
+    "worst_pixel_match_percent": 91.11507,
+    "average_ink_match_percent": 60.06137,
+    "worst_ink_match_percent": 32.50765,
+    "average_visual_accuracy_proxy_percent": 60.06137,
+    "worst_visual_accuracy_proxy_percent": 32.50765,
+    "average_tolerant_content_match_percent": 93.94103,
+    "worst_tolerant_content_match_percent": 45.46927,
+    "worst_pages": [
+      1,
+      8,
+      2,
+      3,
+      5,
+      4,
+      7,
+      9,
+      6
+    ]
+  },
+  "provenance": {
+    "hwp": {
+      "path": "/Users/tsjang/Library/Logs/rhwp/issue-triage-20261219/batch-003/7484-input/wrap-repro-edited.hwpx",
+      "sha256": "f3047860a61d74bf50386c20da91dcf0f3e97531af14d5723cf2cb7d1d9902f3"
+    },
+    "pdf": {
+      "path": "/Users/tsjang/Library/Logs/rhwp/issue-triage-20261219/batch-003/7484-input/wrap-repro-edited-2024.pdf",
+      "sha256": "5494ea7be610f86156025c5d86dd601a831e4d32aeb4603b6286ffdb3accc0ee"
+    },
+    "git_head": "11078aa600ff34219c5c9b3894cec379f3f91f62",
+    "sweep_script": {
+      "path": "scripts/visual_sweep.py",
+      "sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb"
+    },
+    "image_decoding": {
+      "alpha_background": "#ffffff",
+      "script_sha256": "319623fb7f2f32c82a006c2170ba580d02f1a93c1d0b910a48d5fa3a0b2ecfa6",
+      "pillow_version": "12.3.0",
+      "pillow_core_sha256": "ee754300d3bda6413b80ddabe3a7ed7b419e1b0468bf2830e2b19fe68f14be42",
+      "zlib_version": "1.3.1.zlib-ng"
+    },
+    "svg_rasterizer": null,
+    "pdf_rasterizer": {
+      "program": "pypdfium2",
+      "backend": "pdfium",
+      "policy": "pdfium_smooth_rgb_exact_dpi_v2",
+      "antialias": {
+        "text": true,
+        "image": true,
+        "path": true
+      },
+      "coordinate_transform": {
+        "scale": "dpi/72 on both axes",
+        "buffer_extent": "ceil(page_points*dpi/72)",
+        "annotations": true
+      },
+      "script_sha256": "07c52ba9c3bf83d0d8554ea73e22ee441dc79b4009fcd1a130bad00d25f56030",
+      "available": true,
+      "executable": "/Users/tsjang/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/bin/python3.12",
+      "executable_sha256": "dcebc9a450a63fcc1801995f64c59705dd5eaddb26bcd817b7bfcee5d9b7300e",
+      "library": "/Users/tsjang/rhwp/venv/lib/python3.12/site-packages/pypdfium2_raw/libpdfium.dylib",
+      "library_sha256": "33c98063af28c0b7cbf8227f4422bf5c15942df2455cf7f0a5dce3dc601d52b0",
+      "version": "153.0.7999.0",
+      "wrapper_version": "5.13.0",
+      "version_exit_code": 0
+    },
+    "comparison_profile": "print",
+    "rhwp_binary": {
+      "configured": "/Users/tsjang/rhwp/output/issue-triage-20261219/base/rhwp",
+      "path": "output/issue-triage-20261219/base/rhwp",
+      "sha256": "b657262a20b0d9d3be23051a5793e3172fa4e4e193f3b4d35064528c917fcb27"
+    },
+    "native_webfont_fallback": {
+      "registry_sha256": "aafbc4d8dc5fd2d92a12fd48164d92f9933dad56674d18af76127e4cc4f8f3e9",
+      "mappings": {},
+      "document_glyph_fallbacks": [],
+      "unmapped_sources": [],
+      "local_document_substitutes": [],
+      "display_alias_substitutes": [],
+      "resources": [],
+      "module_sha256": "e40291b307f64a3a2f6a5e357f2e5a2c91c8938513b3af5685a1c6cdf0f35e48"
+    },
+    "raster_backend": "native-skia",
+    "png_exporter_sha256": "57f6a3ef8b3563edbb7865a295cfb7c693e3831facaf2e212c1d17a48056e4b3",
+    "layout_generation": "2024",
+    "font_supply": {
+      "mode": "direct-font-programs",
+      "source": "explicit",
+      "files": [
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HANBatang.ttf",
+          "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HANBatangB.ttf",
+          "sha256": "0d355f9766ffd1c7ec7648260611ddea9e12ea3c610423e552d52b921fc0f29f"
+        }
+      ]
+    }
+  }
+}
