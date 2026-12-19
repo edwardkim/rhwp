@@ -4,7 +4,7 @@
 
 ## 심사용 소스 재빌드
 
-확장 ZIP과 같은 릴리즈 소스의 AMO ZIP을 제출합니다. 재빌드에는 Node 24.15.0, `rust-toolchain.toml`의 Rust 1.93.1 및 wasm32 target, wasm-pack 0.15.2을 사용합니다. 소스 ZIP에는 공개 재배포 자원과 lockfile을 포함합니다.
+확장 ZIP과 같은 릴리즈 소스의 AMO ZIP을 제출합니다. 재빌드에는 Node 24.15.0, `rust-toolchain.toml`의 Rust 1.93.1 및 wasm32 target, wasm-pack 0.15.2를 사용합니다. 소스 ZIP에는 공개 재배포 자원과 lockfile을 포함합니다.
 
 ```sh
 cd rhwp-source

@@ -320,6 +320,48 @@
       ],
       "evidencePath": ".github/workflows/ci.yml"
     },
+    ".github/actions/install-wasm-pack/action.yml": {
+      "executionMode": "verify-only",
+      "sensitiveSurfaces": [
+        "permissions",
+        "secrets",
+        "artifact",
+        "deployment",
+        "cache"
+      ],
+      "requiredJobs": [
+        "Validate release source",
+        "Build WASM",
+        "Build VSIX once",
+        "Publish channel aggregate"
+      ],
+      "requiredSkippedJobs": [
+        "Publish @rhwp/core",
+        "Publish @rhwp/editor",
+        "Publish VS Code Marketplace extension",
+        "Publish Open VSX extension"
+      ],
+      "requiredArtifacts": [
+        "wasm-pkg",
+        "vscode-vsix",
+        "release-publish-evidence",
+        "release-wasm-validation"
+      ],
+      "requiredVerdictArtifact": {
+        "name": "release-publish-evidence",
+        "requiredPath": "release-publish-evidence.json",
+        "acceptedVerdicts": [
+          "completed"
+        ]
+      },
+      "allowedEvents": [
+        "workflow_dispatch"
+      ],
+      "allowedActors": [
+        "edwardkim"
+      ],
+      "evidencePath": ".github/workflows/npm-publish.yml"
+    },
     ".github/actions/verify-release-wasm/action.yml": {
       "executionMode": "verify-only",
       "sensitiveSurfaces": [
@@ -395,6 +437,27 @@
       "sensitiveSurfaces": [
         "permissions",
         "artifact"
+      ],
+      "requiredJobs": [
+        "CI preflight",
+        "Build & Test",
+        "release-operations-contracts / Release operations contracts"
+      ]
+    },
+    ".github/workflows/cache-generation-sweep.yml": {
+      "requiredSkippedJobs": [],
+      "requiredArtifacts": [],
+      "allowedEvents": [
+        "workflow_dispatch"
+      ],
+      "allowedActors": [
+        "edwardkim"
+      ],
+      "executionMode": "contracts-only",
+      "evidencePath": ".github/workflows/ci.yml",
+      "sensitiveSurfaces": [
+        "permissions",
+        "cache"
       ],
       "requiredJobs": [
         "CI preflight",

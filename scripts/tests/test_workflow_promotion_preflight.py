@@ -476,6 +476,7 @@ class WorkflowPromotionEvidenceTests(unittest.TestCase):
 
 class WorkflowPromotionExecutionPolicyTests(unittest.TestCase):
     expected_workflows = {
+        ".github/actions/install-wasm-pack/action.yml",
         ".github/actions/verify-release-wasm/action.yml",
         ".github/workflows/ci-impact-policy.yml",
         ".github/workflows/full-renderer-sweep.yml",
@@ -500,6 +501,7 @@ class WorkflowPromotionExecutionPolicyTests(unittest.TestCase):
         ".github/workflows/refresh-nextest-duration.yml",
         ".github/workflows/trusted-postmerge-ci-reuse.yml",
         ".github/workflows/release-operations-contracts.yml",
+        ".github/workflows/cache-generation-sweep.yml",
         ".github/workflows/cancel-stale-pr-runs.yml",
         ".github/workflows/print-receipt-index.yml",
     }
