@@ -1,0 +1,39 @@
+{
+  "cases": [
+    {
+      "input": "tests/fixtures/institution-rendering/school-software-table.hwpx",
+      "input_sha256": "2a206df504230cafcfa649dba90f0366032b4a8c71c8ddd41dd4bf3f74591f9f",
+      "pdf": "pdf/institution-rendering/school-software-table-hwpx-2020.pdf",
+      "pdf_sha256": "41743c7ef017c6d6aef46c327c2f1d5e7d5d31c49fee1a1e8fd7044fddf3be0e",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "07b408f1-6aac-4511-896f-b1db9b740940",
+        "print_result": {
+          "job_id": "07b408f1-6aac-4511-896f-b1db9b740940",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 1,
+          "bytes": 68149
+        },
+        "download_result": {
+          "job_id": "07b408f1-6aac-4511-896f-b1db9b740940",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 1,
+          "size": 68149,
+          "sha256": "41743c7ef017c6d6aef46c327c2f1d5e7d5d31c49fee1a1e8fd7044fddf3be0e"
+        },
+        "request_options": {
+          "timeout_seconds": 900
+        }
+      }
+    }
+  ]
+}
