@@ -1,0 +1,61 @@
+{
+  "summary": {
+    "compared_pages": 1,
+    "average_silhouette_raw_match_percent": 98.81257,
+    "worst_silhouette_raw_match_percent": 98.81257,
+    "pixel_diff_threshold": 32,
+    "average_pixel_match_percent": 98.91656,
+    "worst_pixel_match_percent": 98.91656,
+    "average_ink_match_percent": 39.67877,
+    "worst_ink_match_percent": 39.67877,
+    "average_visual_accuracy_proxy_percent": 39.67877,
+    "worst_visual_accuracy_proxy_percent": 39.67877,
+    "average_tolerant_content_match_percent": 98.81257,
+    "worst_tolerant_content_match_percent": 98.81257,
+    "worst_pages": [
+      1
+    ]
+  },
+  "pages": [
+    {
+      "page": 1,
+      "rhwp_png": "/Users/tsjang/rhwp/output/pr-review/integration-20261219-10519-10532/after-tracking/claims/candidate/wasm/symbol-slot-hft-human-myeongjo-2024/rhwp_png/rhwp_001.png",
+      "pdf_png": "/Users/tsjang/rhwp/output/pr-review/integration-20261219-10519-10532/after-tracking/claims/candidate/wasm/symbol-slot-hft-human-myeongjo-2024/pdf_png/pdf-001.png",
+      "overlay_png": "/Users/tsjang/rhwp/mydocs/pr/assets/integration_20261219_10519_10532/pr10519/symbol-slot-hft-human-myeongjo-2024/wasm/overlay_001.png",
+      "width": 794,
+      "height": 1122,
+      "pixel_diff_threshold": 32,
+      "overlay_color_legend": {
+        "rhwp_only": "blue",
+        "pdf_only": "red",
+        "both_different": "orange",
+        "matching": "gray"
+      },
+      "total_pixels": 890868,
+      "diff_pixels": 9652,
+      "diff_ratio": 0.01083438,
+      "pixel_match_percent": 98.91656,
+      "ink_union_pixels": 16001,
+      "ink_diff_pixels": 9652,
+      "ink_diff_ratio": 0.6032123,
+      "ink_match_percent": 39.67877,
+      "visual_accuracy_proxy_percent": 39.67877,
+      "tolerant_content_match_radius_px": 2,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 98.81257,
+      "silhouette_raw_unmatched_pixels": 190,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 16001,
+      "tolerant_content_match_percent": 98.81257,
+      "mean_abs_channel_delta": 0.902,
+      "max_channel_delta": 253,
+      "diff_bbox": [
+        75,
+        96,
+        165,
+        958
+      ]
+    }
+  ]
+}
