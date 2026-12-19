@@ -1,0 +1,22 @@
+[
+  {
+    "id": "school-software-table",
+    "title": "학교의 안전하고 효과적인 학습지원 소프트웨어 선정을 위한 기준 안내",
+    "publisher": "교육부",
+    "published": "2025-12-29",
+    "publication_url": "https://www.moe.go.kr/boardCnts/viewRenew.do?boardID=294&boardSeq=105007&lev=0&m=020402&s=moe",
+    "download_url": "https://www.moe.go.kr/boardCnts/fileDown.do?m=020402&s=moe&fileSeq=9077873a0044c2fbb5accaedc3d47357",
+    "license": "KOGL Type 1",
+    "license_url": "https://www.kogl.or.kr/info/licenseType1.do",
+    "excerpt": {
+      "source": "moe-school-software-brief-2025",
+      "excerpt": "school-software-table",
+      "start": 65,
+      "end": 67,
+      "page": 6,
+      "sha256": "2a206df504230cafcfa649dba90f0366032b4a8c71c8ddd41dd4bf3f74591f9f",
+      "transform": "원본의 구역 설정을 발췌문의 첫 문단 서식으로 옮겼습니다. 한컴 2020에서 원문 해당 쪽과 발췌문을 각각 인쇄한 뒤 96 DPI에서 대조했습니다. 다른 픽셀은 하단의 자동 쪽 번호에만 있었습니다."
+    },
+    "original_sha256": "bee951229671393275bf756fbef5eebdc6052dac83204ce2231a53a5673a2676"
+  }
+]
