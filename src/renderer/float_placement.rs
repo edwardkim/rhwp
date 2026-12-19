@@ -11348,6 +11348,42 @@ pub(crate) fn stored_block_cell_flow(
     }
 }
 
+/// 앞의 빈 줄 전진이 마지막 표 앵커를 정확히 닫으면, 문단과 함께 흐르는
+/// 비겹침 표가 위로 돌아갈 별도의 저장 슬롯은 없다. 이때 폭 없는 앵커와
+/// 중첩 표는 같은 흐름 원점을 쓴다. 표 앞에 실제 내용이나 이웃 개체가
+/// 있거나 저장 줄이 끊겼다면 부호 있는 기존 앵커 배치가 판단한다.
+fn terminal_table_shares_empty_host(paragraphs: &[Paragraph]) -> bool {
+    let Some((last, prefix)) = paragraphs.split_last() else {
+        return false;
+    };
+    let [Control::Table(table)] = last.controls.as_slice() else {
+        return false;
+    };
+    if !table.common.flow_with_text
+        || table.common.allow_overlap
+        || prefix.is_empty()
+        || prefix.iter().any(|p| !p.controls.is_empty())
+        || !matches!(last.line_segs.as_slice(), [line] if line.segment_width == 0)
+    {
+        return false;
+    }
+    let mut origin = 0_i64;
+    for para in paragraphs {
+        let [line] = para.line_segs.as_slice() else {
+            return false;
+        };
+        if !para.text.is_empty()
+            || para.column_type != crate::model::paragraph::ColumnBreakType::None
+            || line.line_height <= 0
+            || i64::from(line.vertical_pos) != origin
+        {
+            return false;
+        }
+        origin += i64::from(line.line_height) + i64::from(line.line_spacing);
+    }
+    true
+}
+
 pub(crate) fn stored_block_cell_flow_with_storage<S: crate::storage::Storage>(
     paragraphs: &[Paragraph],
     styles: &super::style_resolver::ResolvedStyleSet,
@@ -11376,12 +11412,9 @@ pub(crate) fn stored_block_cell_flow_with_storage<S: crate::storage::Storage>(
                             || t.common.treat_as_char
                             || t.common.text_wrap != TextWrap::TopAndBottom
                             || t.common.vert_rel_to != VertRelTo::Para
-                            // This plan advances from the host's top. An
-                            // upward or non-top anchor has a signed placement
-                            // interval, not a block starting at that cursor;
-                            // preserve its stored anchor/extent path instead.
                             || t.common.vert_align != VertAlign::Top
-                            || signed_hwpunit(t.common.vertical_offset) < 0
+                            || (signed_hwpunit(t.common.vertical_offset) < 0
+                                && !terminal_table_shares_empty_host(paragraphs))
                             || t.caption.is_some()
                     }
                     Control::Field(_) => false,
