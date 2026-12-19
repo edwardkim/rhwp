@@ -826,6 +826,38 @@ fn stored_hwpx_inline_row_height(table: &Table) -> Option<i32> {
     (end == height).then_some(height)
 }
 
+/// 한 칸 표의 가운데 정렬된 어울림 그림은 폭 없는 빈 저장 줄과 같은
+/// 원점을 쓴다. 한컴 인쇄본에서 바깥 표 선언은 그림과 안 여백이 들어가는
+/// 한 셀 선언보다 작을 수 있다. 그림 배치와 같은 흐름 오프셋으로 증명한다.
+fn stored_single_picture_end_hu(para: &Paragraph) -> Option<i32> {
+    let [Control::Picture(picture)] = para.controls.as_slice() else {
+        return None;
+    };
+    let [line] = para.line_segs.as_slice() else {
+        return None;
+    };
+    let common = &picture.common;
+    if !para.text.is_empty()
+        || line.segment_width != 0
+        || common.treat_as_char
+        || !common.flow_with_text
+        || common.allow_overlap
+        || common.text_wrap != TextWrap::Square
+        || common.vert_rel_to != VertRelTo::Para
+        || common.vert_align != VertAlign::Top
+        || common.margin.top != 0
+        || common.margin.bottom != 0
+        || picture.caption.is_some()
+        || picture.shape_attr.rotation_angle.rem_euclid(360) != 0
+    {
+        return None;
+    }
+    let (_, height) = picture_flow_frame_size_hu(picture);
+    (height > 0)
+        .then_some(height)?
+        .checked_add(cell_wrap_vertical_offset_hu(common))
+}
+
 /// An original plain grid can close its final cell's unused band at the
 /// object boundary while preserving every preceding saved row boundary.
 /// Certify all ink and active padding before shortening that final band.
@@ -883,7 +915,18 @@ pub(crate) fn stored_plain_object_row_frame_heights(table: &Table) -> Option<Vec
     }
     rows[row_count - 1] = closing;
     for cell in &table.cells {
-        let ink = stored_plain_cell_ink_height_with_empty_lines(cell, 0, centered_single_cell)?;
+        let ink = stored_cell_ink_height(cell, 0, centered_single_cell, |para| {
+            if para.controls.is_empty() {
+                Some(0)
+            } else if centered_single_cell
+                && cell.paragraphs.len() == 1
+                && table.common.height_criterion == crate::model::shape::SizeCriterion::Absolute
+            {
+                stored_single_picture_end_hu(para)
+            } else {
+                None
+            }
+        })?;
         let padding = cell.effective_padding(&table.padding);
         if plain_square && (padding.top < 0 || padding.bottom < 0) {
             return None;
