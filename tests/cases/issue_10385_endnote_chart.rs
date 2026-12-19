@@ -1,5 +1,5 @@
 //! 관계형. 미주 차트가 공유하던 개체를 분리한 뒤 전체 조판과 편집 경로의 출력을 비교한다.
-//! 주석을 2026-12-20T04:51:11+09:00에 갱신했다.
+//! 주석 갱신 2026-12-22T09:07:13+09:00. 기준 chart.rs의 마지막 변경 2026-12-20T12:38:21+09:00 (6bc20edc9a165e441c719f944d68e6a40c3c999f).
 //! samples/chart/기타/시가고가저가종가.hwp의 차트를 미주에서도 참조하는 합성 입력이다.
 //! 변경 전후의 참조 분리와 편집 결과만 단언하므로 실제 인쇄본 대비 Native·WASM raw는 해당하지 않는다.
 #![cfg(not(target_arch = "wasm32"))]
@@ -34,9 +34,11 @@ fn chart_shared_with_endnote() -> (DocumentCore, usize) {
         doc.sections[0].paragraphs.push(paragraph);
     }
     core.set_document(doc);
-    core.insert_endnote_native(0, start + 4, 2).unwrap();
+    // Place the note beyond a reusable page boundary after the body edit.
+    let note_host = start + 34;
+    core.insert_endnote_native(0, note_host, 2).unwrap();
     let mut doc = core.document().clone();
-    let Control::Endnote(note) = &mut doc.sections[0].paragraphs[start + 4].controls[0] else {
+    let Control::Endnote(note) = &mut doc.sections[0].paragraphs[note_host].controls[0] else {
         panic!("미주가 필요하다");
     };
     note.paragraphs.push(shared);
