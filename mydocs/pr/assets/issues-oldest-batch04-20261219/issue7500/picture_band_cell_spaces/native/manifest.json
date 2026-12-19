@@ -12,7 +12,7 @@
   ],
   "missing_pages": [],
   "run_state": "complete",
-  "run_manifest": "output/issue-triage-20261219/batch-004/qualified-final/claims/qualified/native/issue7500-picture_band_cell_spaces/issue7500-picture_band_cell_spaces/run_manifest.json",
+  "run_manifest": "output/issue-triage-20261219/batch-004/qualified-v3-final/claims/qualified-v3/native/issue7500-picture_band_cell_spaces/issue7500-picture_band_cell_spaces/run_manifest.json",
   "exported_svg_pages": 0,
   "exported_source_pages": 2,
   "exported_render_tree_pages": 2,
@@ -26,12 +26,12 @@
   "overlay_pages": 2,
   "review_pages": 2,
   "pdf_question_markers": 0,
-  "contact_sheet": "output/issue-triage-20261219/batch-004/qualified-final/claims/qualified/native/issue7500-picture_band_cell_spaces/issue7500-picture_band_cell_spaces/contact_sheet.png",
-  "overlay_contact_sheet": "output/issue-triage-20261219/batch-004/qualified-final/claims/qualified/native/issue7500-picture_band_cell_spaces/issue7500-picture_band_cell_spaces/overlay_contact_sheet.png",
-  "review_contact_sheet": "output/issue-triage-20261219/batch-004/qualified-final/claims/qualified/native/issue7500-picture_band_cell_spaces/issue7500-picture_band_cell_spaces/review_contact_sheet.png",
-  "analysis_dir": "output/issue-triage-20261219/batch-004/qualified-final/claims/qualified/native/issue7500-picture_band_cell_spaces/issue7500-picture_band_cell_spaces/analysis",
-  "overlay_dir": "output/issue-triage-20261219/batch-004/qualified-final/claims/qualified/native/issue7500-picture_band_cell_spaces/issue7500-picture_band_cell_spaces/overlay",
-  "review_dir": "output/issue-triage-20261219/batch-004/qualified-final/claims/qualified/native/issue7500-picture_band_cell_spaces/issue7500-picture_band_cell_spaces/review",
+  "contact_sheet": "output/issue-triage-20261219/batch-004/qualified-v3-final/claims/qualified-v3/native/issue7500-picture_band_cell_spaces/issue7500-picture_band_cell_spaces/contact_sheet.png",
+  "overlay_contact_sheet": "output/issue-triage-20261219/batch-004/qualified-v3-final/claims/qualified-v3/native/issue7500-picture_band_cell_spaces/issue7500-picture_band_cell_spaces/overlay_contact_sheet.png",
+  "review_contact_sheet": "output/issue-triage-20261219/batch-004/qualified-v3-final/claims/qualified-v3/native/issue7500-picture_band_cell_spaces/issue7500-picture_band_cell_spaces/review_contact_sheet.png",
+  "analysis_dir": "output/issue-triage-20261219/batch-004/qualified-v3-final/claims/qualified-v3/native/issue7500-picture_band_cell_spaces/issue7500-picture_band_cell_spaces/analysis",
+  "overlay_dir": "output/issue-triage-20261219/batch-004/qualified-v3-final/claims/qualified-v3/native/issue7500-picture_band_cell_spaces/issue7500-picture_band_cell_spaces/overlay",
+  "review_dir": "output/issue-triage-20261219/batch-004/qualified-v3-final/claims/qualified-v3/native/issue7500-picture_band_cell_spaces/issue7500-picture_band_cell_spaces/review",
   "note_shape": [
     {
       "section": 0,
@@ -59,7 +59,7 @@
       }
     }
   ],
-  "note_shape_json": "output/issue-triage-20261219/batch-004/qualified-final/claims/qualified/native/issue7500-picture_band_cell_spaces/issue7500-picture_band_cell_spaces/analysis/note_shape.json",
+  "note_shape_json": "output/issue-triage-20261219/batch-004/qualified-v3-final/claims/qualified-v3/native/issue7500-picture_band_cell_spaces/issue7500-picture_band_cell_spaces/analysis/note_shape.json",
   "overlay_metrics": {
     "compared_pages": 2,
     "average_silhouette_raw_match_percent": 100.0,
@@ -78,7 +78,7 @@
       1
     ]
   },
-  "overlay_metrics_json": "output/issue-triage-20261219/batch-004/qualified-final/claims/qualified/native/issue7500-picture_band_cell_spaces/issue7500-picture_band_cell_spaces/overlay/overlay_metrics.json",
+  "overlay_metrics_json": "output/issue-triage-20261219/batch-004/qualified-v3-final/claims/qualified-v3/native/issue7500-picture_band_cell_spaces/issue7500-picture_band_cell_spaces/overlay/overlay_metrics.json",
   "pr_review_gate": {
     "status": "passed",
     "metric": "silhouette_raw_match_percent",
@@ -119,12 +119,12 @@
     "render_tree_frame_tail_overflow_pages": [],
     "question_marker_drift_pages": [],
     "legacy_glyph_visual_pages": [],
-    "metrics_json": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/claims/qualified/native/issue7500-picture_band_cell_spaces/issue7500-picture_band_cell_spaces/analysis/metrics.json",
-    "question_flow_json": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/claims/qualified/native/issue7500-picture_band_cell_spaces/issue7500-picture_band_cell_spaces/analysis/question_flow.json"
+    "metrics_json": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-v3-final/claims/qualified-v3/native/issue7500-picture_band_cell_spaces/issue7500-picture_band_cell_spaces/analysis/metrics.json",
+    "question_flow_json": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-v3-final/claims/qualified-v3/native/issue7500-picture_band_cell_spaces/issue7500-picture_band_cell_spaces/analysis/question_flow.json"
   },
   "flagged_pages": [],
   "native_document_pages": 2,
-  "native_export_metadata": "output/issue-triage-20261219/batch-004/qualified-final/claims/qualified/native/issue7500-picture_band_cell_spaces/issue7500-picture_band_cell_spaces/native-export.json",
+  "native_export_metadata": "output/issue-triage-20261219/batch-004/qualified-v3-final/claims/qualified-v3/native/issue7500-picture_band_cell_spaces/issue7500-picture_band_cell_spaces/native-export.json",
   "provenance": {
     "hwp": {
       "path": "samples/issue7500/picture_band_cell_spaces.hwp",
@@ -134,7 +134,7 @@
       "path": "pdf/pr7518_review/print-20261024/picture_band_cell_spaces-2020.pdf",
       "sha256": "c6709ccaf2a16bb79355c6f338039349fc2b7def9df3f55d504323ae7b3b7fc5"
     },
-    "git_head": "b3bb5af2f053838cfbc76bfd8f64728171b7d052",
+    "git_head": "5c1c4c24b3db9b7bfbbc31fba3a6cb92788062d3",
     "sweep_script": {
       "path": "scripts/visual_sweep.py",
       "sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb"
@@ -173,9 +173,9 @@
     },
     "comparison_profile": "print",
     "rhwp_binary": {
-      "configured": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified/rhwp",
-      "path": "output/issue-triage-20261219/batch-004/qualified/rhwp",
-      "sha256": "59c12cbcbbe46b2013d2779ab861f346a910e373756f80437949b19a04107b9d"
+      "configured": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-v3/rhwp",
+      "path": "output/issue-triage-20261219/batch-004/qualified-v3/rhwp",
+      "sha256": "24e34f931a6d4220bea6e9517a73d0a6faa6dc296b852aedabc8de9ccc04861c"
     },
     "native_webfont_fallback": {
       "registry_sha256": "aafbc4d8dc5fd2d92a12fd48164d92f9933dad56674d18af76127e4cc4f8f3e9",

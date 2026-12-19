@@ -9,16 +9,16 @@
     1
   ],
   "missing_pages": [],
-  "tsv": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/claims/qualified/native/issue7623-issue7623_no_scripts/issue7623-issue7623_no_scripts/tsv/silhouette.tsv",
+  "tsv": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-v3-final/claims/qualified-v3/native/issue7623-issue7623_no_scripts/issue7623-issue7623_no_scripts/tsv/silhouette.tsv",
   "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
   "dpi": null,
   "radius_px": 2,
   "inputs": [
     {
       "page": 1,
-      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/claims/qualified/native/issue7623-issue7623_no_scripts/issue7623-issue7623_no_scripts/rhwp_png/rhwp_001.png",
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-v3-final/claims/qualified-v3/native/issue7623-issue7623_no_scripts/issue7623-issue7623_no_scripts/rhwp_png/rhwp_001.png",
       "rhwp_sha256": "3d3ca6006ce4ee84703aebc0d1ee3f556ba863f1d92a61dcb21136ae78001327",
-      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/claims/qualified/native/issue7623-issue7623_no_scripts/issue7623-issue7623_no_scripts/pdf_png/pdf-001.png",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-v3-final/claims/qualified-v3/native/issue7623-issue7623_no_scripts/issue7623-issue7623_no_scripts/pdf_png/pdf-001.png",
       "pdf_sha256": "4a749a2cdcdaa26335440d07daf4d39e02c63da99678543b932b6af4390d5342"
     }
   ],

@@ -37,5 +37,12 @@
       "producer_source": "24f5254c059be5c57fd6b089db218d71a89f2e84"
     }
   },
-  "final_code_reuse_pending": "Final claimant raster identity and source-path audit required."
+  "final_reuse": {
+    "source": "88150a60c0efd2bf0a71245338fe3e0f6bf111f8",
+    "audit": "final-reuse-audit.json",
+    "claims_identical_pngs": 12,
+    "nested_identical_pngs": 34,
+    "nested_declines": 0,
+    "source_scope": "CanvasKit preparation, metadata and replay only; direct Native/fresh WASM Print unchanged"
+  }
 }

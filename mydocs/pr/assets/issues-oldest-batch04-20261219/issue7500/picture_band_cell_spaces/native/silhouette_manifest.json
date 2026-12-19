@@ -11,23 +11,23 @@
     2
   ],
   "missing_pages": [],
-  "tsv": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/claims/qualified/native/issue7500-picture_band_cell_spaces/issue7500-picture_band_cell_spaces/tsv/silhouette.tsv",
+  "tsv": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-v3-final/claims/qualified-v3/native/issue7500-picture_band_cell_spaces/issue7500-picture_band_cell_spaces/tsv/silhouette.tsv",
   "tsv_sha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690",
   "dpi": null,
   "radius_px": 2,
   "inputs": [
     {
       "page": 1,
-      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/claims/qualified/native/issue7500-picture_band_cell_spaces/issue7500-picture_band_cell_spaces/rhwp_png/rhwp_001.png",
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-v3-final/claims/qualified-v3/native/issue7500-picture_band_cell_spaces/issue7500-picture_band_cell_spaces/rhwp_png/rhwp_001.png",
       "rhwp_sha256": "7a674a4023dade183db80cd16b0db8f449d3922340d6e629d39f0d3811994d25",
-      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/claims/qualified/native/issue7500-picture_band_cell_spaces/issue7500-picture_band_cell_spaces/pdf_png/pdf-001.png",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-v3-final/claims/qualified-v3/native/issue7500-picture_band_cell_spaces/issue7500-picture_band_cell_spaces/pdf_png/pdf-001.png",
       "pdf_sha256": "3db348829abbf4ec9a6f8ea230b525c25b2a3e69aff2afa9f2ca243f78e398c5"
     },
     {
       "page": 2,
-      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/claims/qualified/native/issue7500-picture_band_cell_spaces/issue7500-picture_band_cell_spaces/rhwp_png/rhwp_002.png",
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-v3-final/claims/qualified-v3/native/issue7500-picture_band_cell_spaces/issue7500-picture_band_cell_spaces/rhwp_png/rhwp_002.png",
       "rhwp_sha256": "de6949dd442d9dd7050abf68856c108da229227928684b076beb51da3d40b7a2",
-      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/claims/qualified/native/issue7500-picture_band_cell_spaces/issue7500-picture_band_cell_spaces/pdf_png/pdf-002.png",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-v3-final/claims/qualified-v3/native/issue7500-picture_band_cell_spaces/issue7500-picture_band_cell_spaces/pdf_png/pdf-002.png",
       "pdf_sha256": "e4e934c53e050fe9df09ecf638bc86550ac06e7ad70dd119411c0ffbd5771abd"
     }
   ],

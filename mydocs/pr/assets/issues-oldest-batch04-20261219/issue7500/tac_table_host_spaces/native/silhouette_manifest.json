@@ -9,16 +9,16 @@
     1
   ],
   "missing_pages": [],
-  "tsv": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/claims/qualified/native/issue7500-tac_table_host_spaces/issue7500-tac_table_host_spaces/tsv/silhouette.tsv",
+  "tsv": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-v3-final/claims/qualified-v3/native/issue7500-tac_table_host_spaces/issue7500-tac_table_host_spaces/tsv/silhouette.tsv",
   "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
   "dpi": null,
   "radius_px": 2,
   "inputs": [
     {
       "page": 1,
-      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/claims/qualified/native/issue7500-tac_table_host_spaces/issue7500-tac_table_host_spaces/rhwp_png/rhwp_001.png",
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-v3-final/claims/qualified-v3/native/issue7500-tac_table_host_spaces/issue7500-tac_table_host_spaces/rhwp_png/rhwp_001.png",
       "rhwp_sha256": "24d5da6e6188af4f689f890581dc70418283266b14ac1dea1e71bd61afefdc48",
-      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/claims/qualified/native/issue7500-tac_table_host_spaces/issue7500-tac_table_host_spaces/pdf_png/pdf-001.png",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-v3-final/claims/qualified-v3/native/issue7500-tac_table_host_spaces/issue7500-tac_table_host_spaces/pdf_png/pdf-001.png",
       "pdf_sha256": "aca0809f038d28c0653d69c414423ebecb9457e561e7318f1318f94066372f55"
     }
   ],

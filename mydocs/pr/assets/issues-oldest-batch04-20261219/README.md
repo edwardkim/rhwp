@@ -22,6 +22,18 @@
 - [#7587 원인](issue7587-cause.md) 및 [#7623 원인](issue7623-cause.md), [CanvasKit 공급 원인](issue7623-canvaskit-cause.md)
 - [한컴 Print 영수증](print-receipts.json) · [no-op Scripts 이외 모든 원본 스트림 동일](source-stream-identity.json) · [base에서 원본/정규화본 PNG 동일](source-base-raster-identity.json)
 - [#7501 전체 Direct PDF 내보내기](issue7501/validation.json) · [#7528 실제 한컴 저장 필드 출력](issue7528/verification.json)
-- [Native 전쪽 주장 비교](claims-native.json)
+- [Native 전쪽 주장 비교](claims-native.json) · [fresh WASM 전쪽 주장 비교](claims-wasm.json)
+- [최종 코드의 원본 PNG 바이트 일치](claim-raster-identity.json) · [실제 CanvasKit 화면](issue7623/studio-final/canvaskit-screen.png) · [실제 브라우저 WASM 확인](issue7623/studio-final/browser-consumption.json)
 
 원본과 PDF는 공식 허용 한컴 데스크톱 Hancom PDF Print로 연결한다. 두 공개 HWP 원본에서 내용이 없는 Scripts 스트림만 제거한 독립 인쇄용 사본은 각각 나머지 17개·7개 스트림 해시가 정확히 동일하다. 실제 출력은 원본 신고 파일에서 산출한다.
+
+## 최종 주장 출력
+
+| 입력 | 쪽수 | Native 최저 raw | fresh WASM 최저 raw |
+| --- | ---: | ---: | ---: |
+| #7587 원본 | 2 | 99.84% | 99.79% |
+| #7623 원본 | 1 | 100.00% | 100.00% |
+| #7500 첫 원본 | 1 | 100.00% | 100.00% |
+| #7500 둘째 원본 | 2 | 100.00% | 100.00% |
+
+독립 한컴 Print와 대조한 12개 실제 PNG는 최초 직접 출력 보정판과 최종 소스 `88150a60c0`에서 SHA-256까지 동일하다. 최신 WASM `e5b94eb87012db1ae10050fd080a1b6cdbda7d962b7e5048e1e86e0c03cbb268`의 Studio Canvas2D 및 CanvasKit 화면에서 제목과 여섯 원을 모두 확인했다. CanvasKit의 별도 지원되지 않는 paint 항목은 0건이다. Studio 단위 테스트 2,988건 통과, 실패 0건, skip 2건 및 TypeScript 검사 통과.

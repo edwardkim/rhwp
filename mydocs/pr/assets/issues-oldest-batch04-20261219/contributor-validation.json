@@ -1,0 +1,111 @@
+{
+  "status": "passed",
+  "baseline": "mydocs/pr/assets/visual-protected-baseline/final.tsv",
+  "baseline_sha256": "b3cfdc48ed85807be92a44301be516611c144e0dcfbcbbdb38a4a92e62de20b3",
+  "catalog_sha256": "feccefbdd3ec43f99cce2cfaa3788a575cf274c7e8932270756be186239e50f4",
+  "script_sha256": "fcf442459840bbe50c3be809d4f31f71678c36829981335371846ba85a8dc7b5",
+  "binary": {
+    "configured": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-v3/rhwp",
+    "path": "output/issue-triage-20261219/batch-004/qualified-v3/rhwp",
+    "sha256": "24e34f931a6d4220bea6e9517a73d0a6faa6dc296b852aedabc8de9ccc04861c"
+  },
+  "wasm": {
+    "files": [
+      {
+        "path": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-v3/wasm-pkg/rhwp.js",
+        "sha256": "ac1d85a0471c20b3929d06c49e199b40c0819c4ffaf389a08b1fd73b31b9abee"
+      },
+      {
+        "path": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-v3/wasm-pkg/rhwp_bg.wasm",
+        "sha256": "e5b94eb87012db1ae10050fd080a1b6cdbda7d962b7e5048e1e86e0c03cbb268"
+      }
+    ],
+    "exporter_sha256": "18ab17f86e05a63b1264f4e0b85314c74e63d836d02f0b4ba53cafeb24af971b",
+    "font_registration_sha256": null,
+    "comparison_profile": "print",
+    "font_policy": "same-input native export-svg --font-style --profile print; font-face CSS only",
+    "render_tree": "WASM getPageRenderTree"
+  },
+  "results": [
+    {
+      "document_id": "52ee61fe7201e36b",
+      "input": "samples/re-03-latin-only-hancom.hwp",
+      "backend": "native",
+      "status": "passed",
+      "pages": 1,
+      "minimum": "100.0",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "regressions": []
+    },
+    {
+      "document_id": "52ee61fe7201e36b",
+      "input": "samples/re-03-latin-only-hancom.hwp",
+      "backend": "wasm",
+      "status": "passed",
+      "pages": 1,
+      "minimum": "100.0",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "regressions": []
+    },
+    {
+      "document_id": "59f6ab1155623bda",
+      "input": "mydocs/pr/assets/issue_8371/angle-narrow/angle-2400.hwpx",
+      "backend": "native",
+      "status": "passed",
+      "pages": 1,
+      "minimum": "100.0",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "regressions": []
+    },
+    {
+      "document_id": "59f6ab1155623bda",
+      "input": "mydocs/pr/assets/issue_8371/angle-narrow/angle-2400.hwpx",
+      "backend": "wasm",
+      "status": "passed",
+      "pages": 1,
+      "minimum": "100.0",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "regressions": []
+    },
+    {
+      "document_id": "cdacd874b6e6ac66",
+      "input": "samples/pic-crop-01.hwp",
+      "backend": "native",
+      "status": "passed",
+      "pages": 1,
+      "minimum": "99.99756",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "regressions": []
+    },
+    {
+      "document_id": "cdacd874b6e6ac66",
+      "input": "samples/pic-crop-01.hwp",
+      "backend": "wasm",
+      "status": "passed",
+      "pages": 1,
+      "minimum": "99.99756",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "regressions": []
+    },
+    {
+      "document_id": "d03a9dde3d5dc7ac",
+      "input": "samples/shape-group-02.hwp",
+      "backend": "native",
+      "status": "passed",
+      "pages": 1,
+      "minimum": "100.0",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "regressions": []
+    },
+    {
+      "document_id": "d03a9dde3d5dc7ac",
+      "input": "samples/shape-group-02.hwp",
+      "backend": "wasm",
+      "status": "passed",
+      "pages": 1,
+      "minimum": "100.0",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "regressions": []
+    }
+  ]
+}

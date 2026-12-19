@@ -10,7 +10,7 @@
       "path": "pdf/tac_table_host_spaces-2020.pdf",
       "sha256": "a5fafb93187518791a346b832037fb38563c3a0d46a89f21cf3367de84d898f0"
     },
-    "git_head": "b3bb5af2f053838cfbc76bfd8f64728171b7d052",
+    "git_head": "5c1c4c24b3db9b7bfbbc31fba3a6cb92788062d3",
     "sweep_script": {
       "path": "scripts/visual_sweep.py",
       "sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb"
@@ -49,9 +49,9 @@
     },
     "comparison_profile": "print",
     "rhwp_binary": {
-      "configured": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified/rhwp",
-      "path": "output/issue-triage-20261219/batch-004/qualified/rhwp",
-      "sha256": "59c12cbcbbe46b2013d2779ab861f346a910e373756f80437949b19a04107b9d"
+      "configured": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-v3/rhwp",
+      "path": "output/issue-triage-20261219/batch-004/qualified-v3/rhwp",
+      "sha256": "24e34f931a6d4220bea6e9517a73d0a6faa6dc296b852aedabc8de9ccc04861c"
     },
     "native_webfont_fallback": {
       "registry_sha256": "aafbc4d8dc5fd2d92a12fd48164d92f9933dad56674d18af76127e4cc4f8f3e9",
