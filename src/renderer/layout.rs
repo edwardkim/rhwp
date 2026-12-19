@@ -8684,8 +8684,7 @@ impl LayoutEngine {
             .filter(|seg| {
                 seg.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
             })?;
-        let advance = hwpunit_to_px(line.line_height.max(0) + line.line_spacing.max(0), self.dpi);
-        (host_top + advance <= top + 0.5).then_some(advance)
+        super::float_placement::line_advance_above_page_table(line, host_top, top, self.dpi)
     }
 
     /// 페이지·바탕쪽·단 프로브가 같은 물리 용지와 본문 좌표계를 소비한다.
@@ -9753,13 +9752,7 @@ impl LayoutEngine {
                         };
                         pending_topbottom_post_jump = Some((bottom_y, base_for_post));
                     } else {
-                        // [#4533 HWP3] 비-tac TopAndBottom float 표인데 저장
-                        // 사다리가 표를 예약하지 않은 서식 문서(하동군 21918361:
-                        // host lh 13.3px·다음 문단 델타 21.3px vs 표 730px)는
-                        // 점프를 생략한다 — typeset 의 hwp3_topbottom_no_reserve
-                        // 와 짝. 표는 그 자리에 그려지고 후속 텍스트가 겹치는
-                        // 것이 한글의 정본이며, typeset 예산과 일치해야 후속
-                        // 줄이 쪽 밖으로 밀리지 않는다.
+                        // [#4533 HWP3] 쪽·용지 기준 표의 배제 영역을 적용할 수 없을 때만 저장 줄 판정으로 돌아간다.
                         let tot = picture_top_y_opt.map(|top| bottom_y - top).unwrap_or(0.0);
                         let host_lh_px = anchor_para
                             .line_segs
@@ -15876,12 +15869,7 @@ impl LayoutEngine {
                 } else if table_visual_shift > 0.0 {
                     (table_visual_end - table_visual_shift).max(table_y_before)
                 } else if {
-                    // [#4533 HWP3] 비-tac TopAndBottom float 인데 저장 사다리가
-                    // 표를 예약하지 않은 서식 문서(하동군 21918361: host lh
-                    // 13.3px·다음 문단 델타 21.3px vs 표 730px) — typeset 의
-                    // 동일 판별자(hwp3_topbottom_no_reserve)와 짝을 이뤄 흐름을
-                    // 전진시키지 않는다. 표는 그 자리에 그려지고 후속 텍스트가
-                    // 겹치는 것이 한글의 정본.
+                    // [#4533 HWP3] 쪽·용지 기준 표의 배제 영역을 적용할 수 없을 때만 저장 줄 판정으로 돌아간다.
                     let host_lh_px = para
                         .line_segs
                         .iter()
