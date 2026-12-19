@@ -3,7 +3,7 @@
 
 import { clearHyperlinkHover, hyperlinkAtPointer, hoverHyperlink, rememberHyperlinkClick, followHyperlinkClick } from './input-handler-hyperlink';
 import { hyperlinkTarget } from '@/core/hyperlink';
-import type { CellPathLike, DocumentPosition, HitTestResult } from '@/core/types';
+import type { CellPathEntry, CellPathLike, DocumentPosition, HitTestResult } from '@/core/types';
 import type { MemoInfo } from '@/core/memo-editor';
 import { t } from '../i18n/index.ts';
 import type { ContextMenuItem } from '@/ui/context-menu';
@@ -15,6 +15,16 @@ import { emitHeaderFooterModeChanged } from './header-footer-mode';
 import { cacheTableCellBboxes, ensureTableCellBboxCache } from './table-bbox-cache';
 import { isNestedCellDescendantOfControl } from './picture-hit-policy';
 import { shouldStartPersistentTableResize } from './table-resize-updates';
+import {
+  isDropInsideView,
+  isTableHandleDragStarted,
+  isTableLockedHandle,
+  isTableSizeHandle,
+  tableHandleCursor,
+  tableHandleGuides,
+  tableHandleTargetSize,
+  type TableSizeHandle,
+} from './table-handle-resize';
 
 /** 묶음 안쪽 글상자로 적중한 경우에도 테두리는 개체 선택에 남긴다. */
 function isGroupTextHit(
@@ -82,13 +92,16 @@ function hideProtectedCellHover(self: any): void {
   }
 }
 
-function selectTableObject(this: any, tableRef: { sec: number; ppi: number; ci: number }): void {
+function selectTableObject(
+  this: any,
+  tableRef: { sec: number; ppi: number; ci: number; cellPath?: CellPathEntry[] },
+): void {
   hideProtectedCellHover(this);
   this.cursor.clearSelection();
   this.cursor.exitCellSelectionMode();
   this.cellSelectionRenderer?.clear();
   this.exitPictureObjectSelectionIfNeeded();
-  this.cursor.enterTableObjectSelectionDirect(tableRef.sec, tableRef.ppi, tableRef.ci);
+  this.cursor.enterTableObjectSelectionDirect(tableRef.sec, tableRef.ppi, tableRef.ci, tableRef.cellPath);
   this.active = true;
   this.caret.hide();
   this.fieldMarker.hide();
@@ -98,6 +111,109 @@ function selectTableObject(this: any, tableRef: { sec: number; ppi: number; ci: 
   this.eventBus.emit('table-object-selection-changed', true);
   this.eventBus.emit('command-state-changed');
   this.textarea.focus();
+}
+
+/**
+ * [#10403] 고른 표의 크기 손잡이(e·s·se) 누르기 → 「손잡이 끌기 대기」. 화면 3px 넘게 움직이면 끌기
+ * (안내선만 그림), 놓으면 엔진 `scaleTableByPath` 한 번. 규칙은 table-handle-resize.ts 머리말(한/글 2022 실측).
+ * 표 크기를 못 읽으면 false(호출부가 예전처럼 처리).
+ */
+function startTableHandlePress(this: any, e: MouseEvent, handle: TableSizeHandle, ref: any): boolean {
+  try {
+    const nested = (ref.cellPath?.length ?? 0) > 1;
+    const tp: any = nested
+      ? this.wasm.getTablePropertiesByPath(ref.sec, ref.ppi, ref.cellPath)
+      : this.wasm.getTableProperties(ref.sec, ref.ppi, ref.ci);
+    if (tp.sizeProtect) {
+      // 크기 손잡이에서 시작한 입력이 표 옮기기로 넘어가지 않도록 여기서 소비한다.
+      e.preventDefault();
+      return true;
+    }
+    const startWidth = Number(tp.tableWidth) || 0;
+    const startHeight = Number(tp.tableHeight) || 0;
+    if (startWidth <= 0 || startHeight <= 0) return false;
+    const path = nested
+      ? ref.cellPath.map((p: any) => ({ ...p }))
+      : [{ controlIndex: ref.ci, cellIndex: 0, cellParaIndex: 0 }];
+    this.tableHandleDragState = {
+      handle,
+      sec: ref.sec,
+      ppi: ref.ppi,
+      pathJson: JSON.stringify(path),
+      startClientX: e.clientX,
+      startClientY: e.clientY,
+      startWidth,
+      startHeight,
+      started: false,
+    };
+  } catch {
+    return false;
+  }
+  e.preventDefault();
+  this.container.style.cursor = tableHandleCursor(handle);
+  document.addEventListener('mousemove', this.onMouseMoveBound);
+  document.addEventListener('mouseup', this.onMouseUpBound, { once: true });
+  this.textarea.focus();
+  return true;
+}
+
+/** 손잡이 끌기 중 마우스 이동 — 3px 넘으면 끌기 시작, 그 뒤로 마우스 자리에 점선 안내선. 표는 다시 그리지 않는다. */
+function updateTableHandleDrag(this: any, e: MouseEvent): void {
+  const st = this.tableHandleDragState;
+  if (!st) return;
+  if (!st.started) {
+    if (!isTableHandleDragStarted(e.clientX - st.startClientX, e.clientY - st.startClientY)) return;
+    st.started = true;
+  }
+  const sc = this.container.querySelector('#scroll-content');
+  if (!sc || !this.tableObjectRenderer) return;
+  const cr = sc.getBoundingClientRect();
+  const g = tableHandleGuides(st.handle);
+  this.tableObjectRenderer.renderSizeGuides(e.clientX - cr.left, e.clientY - cr.top, g.vertical, g.horizontal);
+  this.container.style.cursor = tableHandleCursor(st.handle);
+}
+
+/** 손잡이 끌기 상태·안내선·문서 이동 듣기를 거둔다(표 개체 선택은 그대로). */
+export function cancelTableHandleDrag(this: any): void {
+  if (!this.tableHandleDragState) return;
+  this.tableHandleDragState = null;
+  this.tableObjectRenderer?.clearDragPreview();
+  this.container.style.cursor = '';
+  document.removeEventListener('mousemove', this.onMouseMoveBound);
+}
+
+/**
+ * 손잡이 끌기 놓기 — 끌지 않았거나 편집 화면 밖에서 놓으면 아무것도 안 바꾼다(취소).
+ * 화면 이동량 ÷ 확대 비율 → HWPUNIT 로 새 표 크기를 정해 엔진 연산 한 번 + 스냅샷 되돌리기 한 번. 표 개체 선택은 유지.
+ */
+function finishTableHandleDrag(this: any, e: MouseEvent): void {
+  const st = this.tableHandleDragState;
+  cancelTableHandleDrag.call(this);
+  const ref = this.cursor.getSelectedTableRef();
+  if (!st || !st.started || !ref) return;
+  if (!isDropInsideView(e.clientX, e.clientY, this.container.getBoundingClientRect())) return;
+  const { width, height } = tableHandleTargetSize(
+    st.handle, st.startWidth, st.startHeight,
+    e.clientX - st.startClientX, e.clientY - st.startClientY,
+    this.viewportManager.getZoom(),
+  );
+  if (!width && !height) return;
+  try {
+    this.executeOperation({
+      kind: 'snapshot',
+      operationType: 'scaleTableByHandle',
+      operation: (wasm: any) => {
+        const result = wasm.scaleTableByPath(st.sec, st.ppi, st.pathJson, width, height);
+        // 엔진이 아무것도 안 바꿨으면(이미 최소 등) 되돌리기 기록을 남기지 않는다.
+        if (result?.changed === false) return null;
+        return this.cursor.getPosition();
+      },
+    });
+  } catch (err) {
+    console.warn('[InputHandler] scaleTableByPath 실패:', err);
+  }
+  // 한/글처럼 끝난 뒤에도 그 표를 개체로 고른 채 둔다(새 크기로 손잡이를 다시 그림).
+  selectTableObject.call(this, { sec: ref.sec, ppi: ref.ppi, ci: ref.ci, cellPath: ref.cellPath });
 }
 
 function selectOleObjectFromHit(this: any, oleHit: any): void {
@@ -478,6 +594,11 @@ export function onClick(this: any, e: MouseEvent): void {
         const py = (cy - po) / zoom;
         try {
           const handleDir = this.tableObjectRenderer?.getHandleAtPoint(cx, cy);
+          // [#10403] 크기 손잡이(e·s·se)는 표 상자 판정보다 먼저 — 손잡이 크기 끌기(한/글 2022 실측).
+          if (isTableSizeHandle(handleDir) && startTableHandlePress.call(this, e, handleDir, ref)) return;
+          // 금지 표시 손잡이(nw·n·ne·w·sw)는 한/글처럼 표 안쪽을 누른 것과 같은 옮기기 끌기 — 손잡이가 표 상자
+          // 밖으로 반쯤 나가 있어도 선택을 풀지 않는다.
+          const onLockedHandle = isTableLockedHandle(handleDir);
           let enterCellHit: any = null;
           if (!handleDir) {
             const hit = this.wasm.hitTest(pi, px, py);
@@ -490,8 +611,9 @@ export function onClick(this: any, e: MouseEvent): void {
             }
           }
           const bbox = this.wasm.getTableBBoxAtPage(ref.sec, ref.ppi, ref.ci, pi);
-          if (px >= bbox.x && px <= bbox.x + bbox.width &&
-              py >= bbox.y && py <= bbox.y + bbox.height) {
+          if (onLockedHandle ||
+              (px >= bbox.x && px <= bbox.x + bbox.width &&
+                py >= bbox.y && py <= bbox.y + bbox.height)) {
             clickedInsideSelectedTable = true;
             e.preventDefault();
             this.isMoveDragging = true;
@@ -1874,6 +1996,12 @@ export function onMouseMove(this: any, e: MouseEvent): void {
     return;
   }
 
+  // [#10403] 표 손잡이 크기 끌기 중: 안내선만
+  if (this.tableHandleDragState) {
+    updateTableHandleDrag.call(this, e);
+    return;
+  }
+
   // 표 이동 드래그 중
   if (this.isMoveDragging && this.moveDragState) {
     if (this.dragRafId) return;
@@ -2038,13 +2166,8 @@ export function onMouseMove(this: any, e: MouseEvent): void {
 
     const dir = this.tableObjectRenderer.getHandleAtPoint(x, y);
     if (dir) {
-      const cursorMap: Record<string, string> = {
-        nw: 'nwse-resize', se: 'nwse-resize',
-        ne: 'nesw-resize', sw: 'nesw-resize',
-        n: 'ns-resize', s: 'ns-resize',
-        e: 'ew-resize', w: 'ew-resize',
-      };
-      this.container.style.cursor = cursorMap[dir] ?? '';
+      // [#10403] 한/글 2022: e·s·se 만 크기 조절, 나머지 다섯은 이동(금지 표시)
+      this.container.style.cursor = tableHandleCursor(dir, this.tableObjectRenderer.tableSizeProtected);
     } else {
       // 핸들 밖이면 표 내부인지 확인 → move 커서
       const ref = this.cursor.getSelectedTableRef();
@@ -2202,6 +2325,12 @@ function finishMouseUp(this: any, _e: MouseEvent): void {
   // 글상자 배치 모드 마우스업 → 삽입 실행
   if (this.textboxPlacementMode && this.textboxPlacementDrag) {
     this.finishTextboxPlacement(_e);
+    return;
+  }
+
+  // [#10403] 표 손잡이 크기 끌기 놓기
+  if (this.tableHandleDragState) {
+    finishTableHandleDrag.call(this, _e);
     return;
   }
 

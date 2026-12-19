@@ -172,6 +172,11 @@
       "format": "cases-v1"
     },
     {
+      "path": "mydocs/pr/assets/pr10518/corrected/mcp-print-references.json",
+      "sha256": "6a530b6089873d00917941b23f09c99fcf4879a3b7994afb566b8c8dee2677e6",
+      "format": "mcp-print-references-v1"
+    },
+    {
       "path": "mydocs/pr/assets/issues-oldest-batch03-20261219/issue7499/print-receipts/C1a.json",
       "sha256": "d14b148aa138aec7233a4a16e7c537141684728c22b851595f3f2833d68a6e5a",
       "format": "cases-v1"

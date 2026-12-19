@@ -526,6 +526,8 @@ export interface TableProperties {
   /** 표 전체 크기 (HWPUNIT) */
   tableWidth?: number;
   tableHeight?: number;
+  /** 표 개체 크기 보호 (셀 편집 보호와 별개) */
+  sizeProtect?: boolean;
   /** 바깥 여백 (HWP16) */
   outerLeft?: number;
   outerRight?: number;

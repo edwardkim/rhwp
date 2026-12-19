@@ -40,6 +40,7 @@ export const MUTATING_METHODS: readonly string[] = [
   'splitTableCell', 'splitTableCellByPath', 'splitTableCellInto', 'splitTableCellIntoByPath',
   'splitTableCellsInRange', 'splitTableCellsInRangeByPath', 'resizeTableCells',
   'resizeTableCellsByPath', // [#7189] 중첩 표 셀 크기 조절 — 평면 resizeTableCells 의 경로 변형
+  'scaleTableByPath', // [#10403] 표 개체 손잡이(e·s·se) 끌기 — 표 전체 비례 크기, 경로판(깊이 1 = 본문 표)
   'moveTableOffset', 'setTableProperties', 'setTablePropertiesByPath',
   'setCellProperties', 'setCellPropertiesByPath',
   'setCellZoneProperties', 'setCellZonePropertiesByPath',

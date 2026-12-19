@@ -4895,6 +4895,32 @@ impl HwpDocument {
         .map_err(|e| e.into())
     }
 
+    /// [#10403] 표 개체 손잡이(e·s·se) 끌기 — 경로가 가리키는 표를 새 표 크기(HWPUNIT, 표 선언 크기 기준)로
+    /// 비례 조절한다.
+    ///
+    /// `cell_path_json` 형식과 중첩 예시는 `getTableDimensionsByPath` 설명을 본다(깊이 1 이면 본문 표).
+    /// 0 이하인 방향은 그대로 둔다. 응답: `{"ok":true,"changed":bool}`.
+    #[wasm_bindgen(js_name = scaleTableByPath)]
+    pub fn scale_table_by_path(
+        &mut self,
+        section_idx: u32,
+        parent_para_idx: u32,
+        cell_path_json: &str,
+        new_width: i32,
+        new_height: i32,
+    ) -> Result<String, JsValue> {
+        let path = DocumentCore::parse_table_path(cell_path_json).map_err(JsValue::from)?;
+        let size = |value: i32| u32::try_from(value).ok().filter(|&value| value > 0);
+        self.scale_table_by_path_native(
+            section_idx as usize,
+            parent_para_idx as usize,
+            &path,
+            size(new_width),
+            size(new_height),
+        )
+        .map_err(|e| e.into())
+    }
+
     /// 경로가 가리키는 표에 행을 삽입한다 (`insertTableRow`의 경로판).
     ///
     /// `cell_path_json` 형식과 중첩 예시는 `getTableDimensionsByPath` 설명을 본다.
