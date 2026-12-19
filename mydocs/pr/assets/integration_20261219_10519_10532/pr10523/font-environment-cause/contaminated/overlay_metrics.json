@@ -1,0 +1,102 @@
+{
+  "summary": {
+    "compared_pages": 2,
+    "average_silhouette_raw_match_percent": 99.71953,
+    "worst_silhouette_raw_match_percent": 99.66602,
+    "pixel_diff_threshold": 32,
+    "average_pixel_match_percent": 95.85309,
+    "worst_pixel_match_percent": 95.61518,
+    "average_ink_match_percent": 42.45598,
+    "worst_ink_match_percent": 41.88251,
+    "average_visual_accuracy_proxy_percent": 42.45598,
+    "worst_visual_accuracy_proxy_percent": 41.88251,
+    "average_tolerant_content_match_percent": 99.71953,
+    "worst_tolerant_content_match_percent": 99.66602,
+    "worst_pages": [
+      8,
+      21
+    ]
+  },
+  "pages": [
+    {
+      "page": 8,
+      "rhwp_png": "output/pr-review/integration-20261219-10519-10532/after-tracking/source-controls/ubuntu-ted3-diagnosis/claims/candidate/native/restriction_overseas_study/silhouette-parts/p0002-0065/rhwp_png/rhwp_008.png",
+      "pdf_png": "output/pr-review/integration-20261219-10519-10532/after-tracking/source-controls/ubuntu-ted3-diagnosis/claims/candidate/native/restriction_overseas_study/silhouette-parts/p0002-0065/pdf_png/pdf-008.png",
+      "overlay_png": "mydocs/pr/assets/integration_20261219_10519_10532/pr10523/font-environment-cause/contaminated/overlay_008.png",
+      "width": 794,
+      "height": 1122,
+      "pixel_diff_threshold": 32,
+      "overlay_color_legend": {
+        "rhwp_only": "blue",
+        "pdf_only": "red",
+        "both_different": "orange",
+        "matching": "gray"
+      },
+      "total_pixels": 890868,
+      "diff_pixels": 34824,
+      "diff_ratio": 0.03908997,
+      "pixel_match_percent": 96.091,
+      "ink_union_pixels": 59920,
+      "ink_diff_pixels": 34824,
+      "ink_diff_ratio": 0.5811749,
+      "ink_match_percent": 41.88251,
+      "visual_accuracy_proxy_percent": 41.88251,
+      "tolerant_content_match_radius_px": 2,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.77303,
+      "silhouette_raw_unmatched_pixels": 136,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 59920,
+      "tolerant_content_match_percent": 99.77303,
+      "mean_abs_channel_delta": 3.117,
+      "max_channel_delta": 255,
+      "diff_bbox": [
+        134,
+        139,
+        698,
+        1047
+      ]
+    },
+    {
+      "page": 21,
+      "rhwp_png": "output/pr-review/integration-20261219-10519-10532/after-tracking/source-controls/ubuntu-ted3-diagnosis/claims/candidate/native/restriction_overseas_study/silhouette-parts/p0002-0065/rhwp_png/rhwp_021.png",
+      "pdf_png": "output/pr-review/integration-20261219-10519-10532/after-tracking/source-controls/ubuntu-ted3-diagnosis/claims/candidate/native/restriction_overseas_study/silhouette-parts/p0002-0065/pdf_png/pdf-021.png",
+      "overlay_png": "mydocs/pr/assets/integration_20261219_10519_10532/pr10523/font-environment-cause/contaminated/overlay_021.png",
+      "width": 794,
+      "height": 1122,
+      "pixel_diff_threshold": 32,
+      "overlay_color_legend": {
+        "rhwp_only": "blue",
+        "pdf_only": "red",
+        "both_different": "orange",
+        "matching": "gray"
+      },
+      "total_pixels": 890868,
+      "diff_pixels": 39063,
+      "diff_ratio": 0.04384825,
+      "pixel_match_percent": 95.61518,
+      "ink_union_pixels": 68567,
+      "ink_diff_pixels": 39063,
+      "ink_diff_ratio": 0.56970554,
+      "ink_match_percent": 43.02945,
+      "visual_accuracy_proxy_percent": 43.02945,
+      "tolerant_content_match_radius_px": 2,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.66602,
+      "silhouette_raw_unmatched_pixels": 229,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 68567,
+      "tolerant_content_match_percent": 99.66602,
+      "mean_abs_channel_delta": 3.493,
+      "max_channel_delta": 255,
+      "diff_bbox": [
+        134,
+        139,
+        698,
+        1047
+      ]
+    }
+  ]
+}
