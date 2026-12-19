@@ -367,6 +367,9 @@ pub(crate) fn verified_missing_glyph_supplier(
         // 맑은 고딕 Regular에는 U+21B3가 없다. 76076의 독립 한컴 2020·2024
         // Print는 모두 함초롬돋움의 화살표를 사용하고 970/1000em으로 전진한다.
         ("Malgun Gothic", 2048, false, false, '\u{21B3}') => Some("HCR Dotum"),
+        // 자영업 생태계 보고서 69쪽 한컴 2020 Print에서 중점 15개가
+        // 함초롬돋움으로 그려진다. 맑은 고딕 Regular의 cmap 결측도 확인했다.
+        ("Malgun Gothic", 2048, false, false, '\u{30FB}') => Some("HCR Dotum"),
         // 치유농업 계획 33쪽과 보통·굵은 대조 인쇄에서 맑은 고딕의
         // U+2218은 함초롬돋움으로 출력된다. 일반 원·불릿의 폭은 유지한다.
         ("Malgun Gothic", 2048, _, false, '\u{2218}') => Some("HCR Dotum"),
