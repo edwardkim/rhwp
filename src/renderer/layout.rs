@@ -11052,10 +11052,10 @@ impl LayoutEngine {
             if hcursor.min_flow_floor > f64::MIN {
                 // 공통 저장 경계가 확정한 위 간격 뒤의 글줄 시작을 보호한다.
                 // 실제 표 바닥은 유지하며 논리 문단 상단만 간격 앞에 둘 수 있다.
-                let saved_empty_slot = y_before_vpos_adjust < hcursor.min_flow_floor
-                    && self.profile.get().hwp5_stored_pagination_layout()
+                let saved_advance = y_before_vpos_adjust < hcursor.min_flow_floor
                     && !self.profile.get().session_edited()
-                    && matches!(item, PageItem::FullParagraph { .. })
+                    && (self.profile.get().hwp5_stored_pagination_layout()
+                        || self.profile.get().hwpx_stored_layout())
                     && (|| {
                         let PageItem::Table {
                             para_index,
@@ -11072,7 +11072,36 @@ impl LayoutEngine {
                         let end = inline_placements
                             .get(&(*para_index, *control_index))?
                             .advance_end?;
+                        if para_index.checked_add(1) != Some(item_para)
+                            || !table.common.treat_as_char
+                            || (col_area.y + end - y_before_vpos_adjust).abs() > self.dpi / 7200.0
+                        {
+                            return None;
+                        }
                         let para = paragraphs.get(item_para)?;
+                        if let PageItem::Table {
+                            control_index: next,
+                            ..
+                        } = item
+                        {
+                            // 저장 글줄이 확인한 표 사이의 음수 전진을 그대로 소비한다.
+                            return super::height_cursor::stored_inline_table_boundary(
+                                paragraphs.get(*para_index)?,
+                                *control_index,
+                                para,
+                                *next,
+                                super::px_to_hwpunit(
+                                    hcursor.min_flow_floor - y_before_vpos_adjust,
+                                    self.dpi,
+                                ),
+                            )
+                            .then_some(());
+                        }
+                        if !self.profile.get().hwp5_stored_pagination_layout()
+                            || !matches!(item, PageItem::FullParagraph { .. })
+                        {
+                            return None;
+                        }
                         let [line] = para.line_segs.as_slice() else {
                             return None;
                         };
@@ -11089,10 +11118,7 @@ impl LayoutEngine {
                                     || border.gradient.is_some()
                                     || border.image_fill.is_some()
                             });
-                        (para_index.checked_add(1) == Some(item_para)
-                            && table.common.treat_as_char
-                            && !table.common.affect_line_spacing
-                            && (col_area.y + end - y_before_vpos_adjust).abs() <= self.dpi / 7200.0
+                        (!table.common.affect_line_spacing
                             && para.text.is_empty()
                             && para.controls.is_empty()
                             && !para.stored_text_partition_is_dirty()
@@ -11106,9 +11132,9 @@ impl LayoutEngine {
                             .then_some(())
                     })()
                     .is_some();
-                // 저장 TAC 전진에 붙은, 칠할 내용이 없는 0전진 줄은 상자 안에서 시작할 수 있다.
+                // 표 사이의 음수 전진과 빈 0전진 줄은 저장 원점을 쓴다.
                 // 실제 표의 하한은 다음 가시 문단에도 남긴다.
-                let guard = if saved_empty_slot {
+                let guard = if saved_advance {
                     y_before_vpos_adjust
                 } else {
                     y_before_vpos_adjust.max(hcursor.min_flow_floor)
