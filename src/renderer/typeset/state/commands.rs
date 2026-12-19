@@ -666,8 +666,13 @@ impl TypesetState {
     ) {
         self.data.behind_float_table_para = value;
     }
-    pub(in crate::renderer::typeset) fn reserve_body_wide_top(&mut self, value: f64) {
+    pub(in crate::renderer::typeset) fn reserve_body_wide_top(
+        &mut self,
+        value: f64,
+        stored_square: bool,
+    ) {
         self.data.pending_body_wide_top_reserve = value;
+        self.data.stored_square_section_flow |= stored_square;
     }
     pub(in crate::renderer::typeset) fn defer_host_line(&mut self, value: Option<usize>) {
         self.data.defer_host_line_item_para = value;

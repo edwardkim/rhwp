@@ -493,7 +493,35 @@ impl TypesetEngine {
         if st.col_count > 1 && st.current_column == 0 && st.pending_body_wide_top_reserve == 0.0 {
             let reserve = compute_body_wide_top_reserve_for_para(para, &st.layout, self.dpi);
             if reserve > 0.0 {
-                st.reserve_body_wide_top(reserve);
+                // The paint path reserves a stored full-width Square table
+                // in the first column as well as every following column.
+                // Its host's first line is already below the table, so that
+                // band must participate in fitting that column exactly once.
+                let mut stored_square = false;
+                if st
+                    .current_items
+                    .iter()
+                    .all(|item| item.para_index() == para_idx)
+                {
+                    let square_reserve = para
+                        .controls
+                        .iter()
+                        .filter_map(|control| {
+                            crate::renderer::float_placement::stored_square_top_band(
+                                para,
+                                control,
+                                &st.layout.body_area,
+                                self.dpi,
+                            )
+                        })
+                        .map(|bottom| bottom - st.layout.body_area.y)
+                        .fold(0.0, f64::max);
+                    if square_reserve > 0.0 {
+                        st.advance_flow_by(square_reserve);
+                        stored_square = true;
+                    }
+                }
+                st.reserve_body_wide_top(reserve, stored_square);
             }
         }
     }

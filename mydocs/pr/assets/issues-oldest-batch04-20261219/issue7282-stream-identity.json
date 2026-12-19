@@ -1,0 +1,20 @@
+{
+  "source": "output/issue-triage-20261219/batch-003/7282/kgs-paper-template-dummy.hwp",
+  "source_sha256": "3bb01a7bc886a22e0c1a59930f87e8d10dcc2633be934a3541cf9dfa68f0289c",
+  "normalized": "output/issue-triage-20261219/batch-003/oracle-normalization/kgs-paper-template-dummy_no_scripts.hwp",
+  "normalized_sha256": "15177325df31d27bba3ab07ff7ab5b85eebfe38f94402b9e41c34033259e2a79",
+  "removed_streams": {
+    "Scripts/DefaultJScript": "63bd6cef5092b8a28754c36955fdc9e753fa6b7d5fe4a323d20609d31e7c5dc0",
+    "Scripts/JScriptVersion": "1322438fbe7c693f50ae634db95d80567379557dea3a970e75d06e63a0e16b55"
+  },
+  "other_streams_byte_identical": {
+    "\u0005HwpSummaryInformation": "c6b565c00ff32c40e3d1ecd0b5a2e32e635c862c5874c69ea0c7eb085f1f3df1",
+    "BinData/BIN0001.bmp": "5ec01e2f704a13dd8761e321773cbdd0153a16442607f6f88fe150cea7d57858",
+    "BodyText/Section0": "d19303ed17815cb1335941d20feeb971a19063b39de7fb822b0257c18ae47ef9",
+    "DocInfo": "3f58b5697fc3dbb728b1a1585f63562e3b5c40d6566f82158b09007c3c8f9ab9",
+    "DocOptions/_LinkDoc": "05346de71d91d5ac64d5af37cdaf56cd9bb32a8cfcbfeab839c8a7f495bc8c78",
+    "FileHeader": "df0dc45f14782693bfb9bd0e38b60695f06d426b85f7900dcee4dc1c89cf2b66",
+    "PrvImage": "e8530fa945c0346c61c9b46c50c89c9646c21d079ef05548419783f7667f77b2",
+    "PrvText": "9d251e5236372d5cb007bbc94309d6dd9d946d131f5a90d8e8a799bceef3dad0"
+  }
+}

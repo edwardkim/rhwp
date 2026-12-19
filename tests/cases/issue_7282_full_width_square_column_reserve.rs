@@ -1,0 +1,58 @@
+//! #7282: KGS public three-page sample, full-width stored Square table.
+#![cfg(not(target_arch = "wasm32"))]
+
+use rhwp::wasm_api::HwpDocument;
+use serde_json::Value;
+
+#[test]
+fn top_square_table_reserves_the_first_column_before_column_fit() {
+    let source = include_bytes!("../../samples/issue7282/kgs-paper-template-dummy.hwp");
+    let doc = HwpDocument::new(source).unwrap();
+    let layout: Value = serde_json::from_str(&doc.get_page_text_layout(0).unwrap()).unwrap();
+    let info: Value = serde_json::from_str(&doc.get_page_info(0).unwrap()).unwrap();
+    let bottom = info["footerArea"]["y"].as_f64().unwrap();
+    let center = info["width"].as_f64().unwrap() / 2.0;
+    let runs = layout["runs"].as_array().unwrap();
+    let title = runs
+        .iter()
+        .find(|run| {
+            run["paraIdx"] == 0
+                && run.get("cellIdx").is_none()
+                && run["text"]
+                    .as_str()
+                    .is_some_and(|text| !text.trim().is_empty())
+        })
+        .expect("first body title below the shared table");
+    let y = title["y"].as_f64().unwrap();
+    let table: Value = serde_json::from_str(&doc.get_table_bbox(0, 0, 3).unwrap()).unwrap();
+    let table_bottom = table["y"].as_f64().unwrap() + table["height"].as_f64().unwrap();
+    assert!(
+        (y - table_bottom).abs() <= 1.0,
+        "stored title origin {y} and table bottom {table_bottom}"
+    );
+    let mut first = false;
+    let mut second = false;
+    for run in runs
+        .iter()
+        .filter(|r| r["paraIdx"] == 6 && r.get("cellIdx").is_none())
+    {
+        let x = run["x"].as_f64().unwrap();
+        first |= x < center;
+        second |= x > center;
+    }
+    assert!(
+        first && second,
+        "the third list item is divided across both columns in Hancom Print"
+    );
+    for run in runs.iter().filter(|r| {
+        r["secIdx"] == 0
+            && r["paraIdx"].as_u64().is_some_and(|pi| pi <= 19)
+            && r.get("cellIdx").is_none()
+    }) {
+        let end = run["y"].as_f64().unwrap() + run["h"].as_f64().unwrap();
+        assert!(end <= bottom + 1.0, "page 1 body overflow: {run}");
+    }
+    let p20: Value = serde_json::from_str(&doc.get_page_of_position(0, 20).unwrap()).unwrap();
+    assert_eq!(p20["page"], 1);
+    assert_eq!(doc.page_count(), 3);
+}

@@ -159,6 +159,8 @@ pub(in crate::renderer::typeset) struct StateView {
     /// Task #321: col 0 상단의 body-wide TopAndBottom 표/도형이 차지하는 높이 (px).
     /// col 1 이상으로 advance 시 zone_y_offset에 반영.
     pub(in crate::renderer::typeset) pending_body_wide_top_reserve: f64,
+    /// Stored full-width Square band whose physical first column was reserved.
+    pub(in crate::renderer::typeset) stored_square_section_flow: bool,
     /// visible text host 의 양수 offset 자리차지 표가 후속 문단을 밀어내는 구간.
     pub(in crate::renderer::typeset) visible_float_exclusions: Vec<VisibleFloatExclusion>,
     /// [#7696] 현재 단에 방출된 쪽·종이 기준 자리차지 그림·도형의 세로 밴드(단 상대).

@@ -16612,6 +16612,25 @@ impl LayoutEngine {
                     // that can continue beside the object.
                     y_offset = col_area.y + plan.end;
                 }
+                // The column reserve already includes the stored title origin.
+                // The host is painted here (not by its PartialParagraph item),
+                // so do not consume its spacing before a second time.
+                let stored_host_origin = (*zone_column_count > 1)
+                    .then(|| {
+                        super::float_placement::stored_square_top_band(
+                            para,
+                            &para.controls[control_index],
+                            &layout.body_area,
+                            self.dpi,
+                        )
+                        .filter(|bottom| {
+                            para.line_segs.first().is_some_and(|line| {
+                                line.vertical_pos
+                                    == px_to_hwpunit(bottom - layout.body_area.y, self.dpi)
+                            })
+                        })
+                    })
+                    .flatten();
                 let host_flow_end = self.layout_wrap_around_paras(
                     tree,
                     col_node,
@@ -16622,7 +16641,9 @@ impl LayoutEngine {
                     page_content.section_index,
                     para_index,
                     wrap_around_paras,
-                    below_square.map_or(table_y_before, |(top, _)| top),
+                    stored_host_origin
+                        .unwrap_or_else(|| below_square.map_or(table_y_before, |(top, _)| top)),
+                    stored_host_origin.map(|_| 0.0),
                     // 표 옆 차선의 흐름 커서는 표 위끝에 머문다. 옆 문단 범위는 표 아래끝이다.
                     if successor_starts_beside_table {
                         y_offset.max(table_y_end)
@@ -19578,6 +19599,7 @@ impl LayoutEngine {
                         para_index,
                         wrap_around_paras,
                         pt_y_before,
+                        None,
                         y_offset,
                         wrap_text_x,
                         wrap_text_width,
