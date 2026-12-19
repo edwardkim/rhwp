@@ -73,6 +73,66 @@ fn stored_spacing_carries_empty_line(
 }
 
 impl TypesetState {
+    /// The measured page-anchored table occupies the lane before these blank
+    /// lines. Preserve an overflowing blank prefix and consume its saved reset
+    /// only when it actually reaches the next page.
+    pub(in crate::renderer::typeset) fn preserve_square_table_blank_run(
+        &mut self,
+        first: usize,
+        paragraphs: &[Paragraph],
+        styles: &ResolvedStyleSet,
+        dpi: f64,
+    ) -> bool {
+        if self.saved_empty_run_contains(first) {
+            return true;
+        }
+        if self.data.saved_empty_run.is_some()
+            || self.data.hide_empty_line
+            || self.data.current_column + 1 != self.data.col_count
+        {
+            return false;
+        }
+        let mut reset = first;
+        let mut height = self.data.current_height;
+        let mut previous = None;
+        while let Some(seg) = paragraphs.get(reset).and_then(saved_empty) {
+            let Some(style) = styles
+                .para_styles
+                .get(paragraphs[reset].para_shape_id as usize)
+            else {
+                return false;
+            };
+            if style.page_break_before || previous.is_some_and(|vpos| seg.vertical_pos < vpos) {
+                return false;
+            }
+            height += style.spacing_before
+                + style.spacing_after
+                + crate::renderer::hwpunit_to_px(
+                    seg.line_height.saturating_add(seg.line_spacing),
+                    dpi,
+                );
+            previous = Some(seg.vertical_pos);
+            reset += 1;
+        }
+        if reset == first
+            || height <= self.available_height()
+            || paragraphs.get(reset).is_none_or(|after| {
+                after.column_type != ColumnBreakType::None
+                    || after.line_segs.first().is_none_or(|seg| {
+                        seg.vertical_pos != 0 || seg.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+                    })
+            })
+        {
+            return false;
+        }
+        self.data.saved_empty_run = Some(SavedEmptyRun {
+            first,
+            reset,
+            page: self.data.pages.len(),
+        });
+        true
+    }
+
     pub(in crate::renderer::typeset) fn prepare_saved_empty_run(
         &mut self,
         first: usize,

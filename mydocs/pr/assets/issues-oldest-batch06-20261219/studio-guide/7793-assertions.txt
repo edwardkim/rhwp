@@ -1,0 +1,12 @@
+PASS: body page count
+PASS: body guide and suffix have disjoint positions
+PASS: second HWPX reopen preserves displayed text and guide runs
+PASS: center page count
+PASS: centered guides do not overlap
+PASS: second HWPX reopen preserves displayed text and guide runs
+PASS: cell page count
+PASS: wrapped guides remain inside the cell
+PASS: wrapped guides remain inside the cell
+PASS: next row follows the expanded guide row
+PASS: suffix follows the guide
+PASS: second HWPX reopen preserves displayed text and guide runs

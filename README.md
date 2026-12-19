@@ -190,6 +190,11 @@ const doc = new HwpDocument(new Uint8Array(await resp.arrayBuffer()));
 document.getElementById('viewer').innerHTML = doc.renderPageSvg(0);
 ```
 
+큰 문서의 보기 전용 호스트는 `doc.setRenderCacheLimit(8)`로 쪽별 렌더 캐시를 제한하고,
+화면에서 벗어난 쪽은 `doc.releasePageCache(pageIndex)`로 해제할 수 있습니다. `doc.clearRenderCaches()`는
+문서를 열린 상태로 유지하면서 모든 렌더 캐시를 비웁니다. 쪽 수 한도 `0`은 기존 바이트 예산만 적용합니다.
+WebAssembly 선형 메모리 크기는 캐시 해제 후 즉시 줄어들지 않을 수 있으며 해제된 메모리를 다음 렌더에서 재사용합니다.
+
 | 패키지 | 용도 | 설치 |
 |--------|------|------|
 | [@rhwp/editor](https://www.npmjs.com/package/@rhwp/editor) | 완전한 에디터 UI (iframe) | `npm i @rhwp/editor` |

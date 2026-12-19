@@ -576,6 +576,97 @@ pub(super) fn prepare(
         placement.flow = crate::renderer::float_placement::ParagraphFloatFlow::NextLine;
         placement
     });
+    // 저장 줄이 없는 빈 문단은 그림과 표의 배제 영역을 함께 계산한다.
+    // 글줄이 들어가면 형제 표의 충돌 예약과 본문 줄 전진을 분리한다.
+    let computed_square = (is_square_sibling_float
+        && crate::renderer::para_has_no_stored_line_segs(para)
+        && para.text.is_empty())
+    .then(|| {
+        use crate::model::shape::TextFlow;
+        use crate::renderer::layout_frame::{FrameExclusion, FrameExclusionPolicy, LayoutFrame};
+        use crate::renderer::px_to_hwpunit;
+        let style = para_style?;
+        let id = para
+            .char_shape_id_at(0)
+            .or_else(|| para.char_shapes.first().map(|c| c.char_shape_id))?;
+        let font = styles.char_styles.get(id as usize)?.font_size;
+        if font <= 0.0 {
+            return None;
+        }
+        let (height, spacing) = crate::renderer::corrected_line_metrics(
+            0.0,
+            0.0,
+            font,
+            style.line_spacing_type,
+            style.line_spacing,
+        );
+        let left = column_area.x + effective_margin;
+        let right = column_area.x + column_area.width - margin_right;
+        let mut exclusions = Vec::new();
+        for control in &para.controls {
+            let common = match control {
+                Control::Table(t) => &t.common,
+                Control::Picture(p) => &p.common,
+                Control::Shape(s) => s.common(),
+                _ if crate::renderer::composer::control_is_width_neutral_marker(control) => {
+                    continue
+                }
+                _ => return None,
+            };
+            if common.treat_as_char
+                || common.text_wrap != TextWrap::Square
+                || common.vert_rel_to != VertRelTo::Para
+                || common.vert_align != crate::model::shape::VertAlign::Top
+            {
+                return None;
+            }
+            let (x0, x1) = horizontal_range(
+                common,
+                hwpunit_to_px(i32::try_from(common.width).ok()?, dpi),
+                placement_ctx,
+                dpi,
+            );
+            let top = signed_hwpunit(common.vertical_offset);
+            exclusions.push(FrameExclusion {
+                horizontal: px_to_hwpunit(x0, dpi).saturating_sub(i32::from(common.margin.left))
+                    ..px_to_hwpunit(x1, dpi).saturating_add(i32::from(common.margin.right)),
+                vertical: top.saturating_sub(i32::from(common.margin.top))
+                    ..top
+                        .saturating_add(common.height.min(i32::MAX as u32) as i32)
+                        .saturating_add(i32::from(common.margin.bottom)),
+                policy: match common.text_flow {
+                    TextFlow::BothSides => FrameExclusionPolicy::BothSides,
+                    TextFlow::LargestOnly => FrameExclusionPolicy::LargestSide,
+                    TextFlow::LeftOnly => FrameExclusionPolicy::LeftSide,
+                    TextFlow::RightOnly => FrameExclusionPolicy::RightSide,
+                },
+            });
+        }
+        let mut frame = LayoutFrame::new(
+            px_to_hwpunit(left, dpi)..px_to_hwpunit(right, dpi),
+            px_to_hwpunit(style.spacing_before, dpi),
+            exclusions,
+        );
+        if frame.carve(px_to_hwpunit(height, dpi)).is_empty() {
+            return None;
+        }
+        let line_advance = style.spacing_before + height + spacing + style.spacing_after;
+        Some(crate::renderer::float_placement::ParagraphFloatPlacement {
+            flow: crate::renderer::float_placement::ParagraphFloatFlow::ComputedEmptyHost {
+                line_advance,
+                outer_box_top: lane_top - hwpunit_to_px(i32::from(table.outer_margin_top), dpi),
+            },
+            anchor_y: para_start_height,
+            stored_host_origin: None,
+            stored_successor_line_origin: None,
+            table_left: None,
+            table_top: lane_top,
+            occupied_bottom: lane_top
+                + ft.effective_height
+                + hwpunit_to_px(i32::from(table.outer_margin_bottom), dpi),
+        })
+    })
+    .flatten();
     // HWPX의 빈 호스트 형제 표는 각 개체의 바깥 상자를 차례로 점유한다.
     // 위여백을 누락하고 아래여백을 fit 면제와 함께 버리면 뒤 표가 누적해서
     // 올라간다. 마지막 아래여백의 적합성 면제와 형제의 실제 예약을 구분한다.
@@ -692,6 +783,7 @@ pub(super) fn prepare(
     });
     let resolved = closed_source_resolved
         .or(control_resolved)
+        .or(computed_square)
         .or(square_resolved)
         .or(outer_box_resolved)
         .or(pushed_resolved)
@@ -759,7 +851,8 @@ pub(super) fn prepare(
         placement
     });
     let lane_bottom = resolved.map_or(lane_top + reserved_height, |p| {
-        if square_resolved.is_some()
+        if computed_square.is_some()
+            || square_resolved.is_some()
             || closed_source_resolved.is_some()
             || control_resolved.is_some()
             || outer_box_resolved.is_some()

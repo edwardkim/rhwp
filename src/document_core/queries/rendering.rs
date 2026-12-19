@@ -1615,7 +1615,10 @@ impl DocumentCore {
         remember: bool,
     ) -> Result<Arc<PageRenderTree>, HwpError> {
         if !self.show_control_codes && self.show_pictures {
-            return self.shared_page_tree_cached(page_num);
+            let screen = self.shared_page_tree_cached(page_num)?;
+            if screen.frame.editor_guide_lines.is_empty() {
+                return Ok(screen);
+            }
         }
         if let Some((cached, tree)) = self.print_page_tree_cache.borrow().as_ref() {
             if *cached == page_num {
@@ -1623,6 +1626,7 @@ impl DocumentCore {
             }
         }
         let result = self.build_page_tree_with_header_footer_override(page_num, None, false);
+        self.layout_engine.set_show_editor_visuals(true);
         self.layout_engine
             .set_show_control_codes(self.show_control_codes);
         let tree = Arc::new(result?);
@@ -9155,6 +9159,34 @@ impl DocumentCore {
         self.layout_engine.clear_layout_caches();
     }
 
+    /// Release cached representations of one page without changing its content generation.
+    pub fn release_page_cache(&self, page_num: u32) {
+        let page = page_num as usize;
+        self.page_tree_cache.borrow_mut().remove(page);
+        self.layer_tree_json_cache.borrow_mut().remove(page);
+        self.page_layer_tree_cache.borrow_mut().remove(page);
+        let mut print = self.print_page_tree_cache.borrow_mut();
+        if print.as_ref().is_some_and(|(index, _)| *index == page_num) {
+            print.take();
+        }
+        let mut preview = self.header_footer_preview_tree_cache.borrow_mut();
+        if preview.as_ref().is_some_and(|(key, _)| key.0 == page_num) {
+            preview.take();
+        }
+    }
+
+    /// Limit the number of retained pages in each render cache. Zero removes
+    /// the page-count limit; existing byte budgets still apply.
+    pub fn set_render_cache_limit(&self, max_pages: usize) {
+        self.page_tree_cache.borrow_mut().set_max_pages(max_pages);
+        self.page_layer_tree_cache
+            .borrow_mut()
+            .set_max_pages(max_pages);
+        self.layer_tree_json_cache
+            .borrow_mut()
+            .set_max_pages(max_pages);
+    }
+
     fn clear_page_tree_storage(&self) {
         self.page_tree_cache.borrow_mut().clear();
         self.print_page_tree_cache.borrow_mut().take();
@@ -9310,6 +9342,8 @@ impl DocumentCore {
         self.layout_engine
             .set_show_transparent_borders(self.show_transparent_borders);
         self.layout_engine.set_clip_enabled(self.clip_enabled);
+        self.layout_engine
+            .set_show_editor_visuals(show_editor_visuals);
         self.layout_engine
             .set_show_control_codes(show_editor_visuals && self.show_control_codes);
         // [#2403] 소스분기 파생 일원화 — paginate_pass 와 동일하게 layout_profile

@@ -1,0 +1,258 @@
+{
+  "source": "790af69dcdf2497908f5d4f1aba9ff227c8fac2f",
+  "sweep_recorded_head": "c2ccaba9383eda4ac4a0f1abd296133cbe84fa92",
+  "input": {
+    "path": "samples/pr8040/exam-social-insert.hwp",
+    "sha256": "3c3ff50b430c3129a4ce06575b1a398d01fbd4ec17d9dd895f467a945f656e82"
+  },
+  "pdf": {
+    "path": "pdf/pr8040/exam-social-insert-2020.pdf",
+    "sha256": "d368c0ded6f0d9309784e9165aad7360b326a86c01d9938beb95c768ae0d4e74"
+  },
+  "backend": "wasm",
+  "profile": "print",
+  "compat": "2022",
+  "dpi": 96,
+  "radius_px": 2,
+  "font_environment": null,
+  "font_programs": [
+    {
+      "name": "ENGMJ.otf",
+      "sha256": "a23a10548ce14c85025111c4038d3efeaf787db2d10eb02581ff5ff87d13b68e"
+    },
+    {
+      "name": "ENJGT-small.otf",
+      "sha256": "25dc3c5c9fd7e414ba9791a578845315916e13bf8e09ccf76e0101c6bab04659"
+    },
+    {
+      "name": "ENMJ-small.otf",
+      "sha256": "ec4de33ea3ed69abb15ff19a27371e852f7829aa7b4265af90696b7eb0ddd65f"
+    },
+    {
+      "name": "ENSMJ-small.otf",
+      "sha256": "f09e4fd50d3027bccfce855c7ac279757402077d56ae0ef574e12d64e7d8aa2d"
+    },
+    {
+      "name": "FLMJ-small.otf",
+      "sha256": "ca1f4b3787b92d9ceff686ccc8ce352c789b854bbf02d01197fd3b7b97baae0e"
+    },
+    {
+      "name": "FLSMJ-small.otf",
+      "sha256": "297b2d904118e8f244b12f8999c02250cd9a7ce84286be8b4ddfc0148b42255b"
+    },
+    {
+      "name": "HGGMJ.otf",
+      "sha256": "b2b0cbec6b05119ea02447be5207490b937dea18b362115ff8153f506b4a8b50"
+    },
+    {
+      "name": "HGMJ.otf",
+      "sha256": "c44347aa258458e70f8edc543eff361872ec37378aab004fda12de51a00ad10a"
+    },
+    {
+      "name": "HGSMJ-small.otf",
+      "sha256": "ce22772ec45d28db48094d8097e7fcfed53f3f29b5dda936b623ee37accd8bc0"
+    },
+    {
+      "name": "HJJGT.otf",
+      "sha256": "f4715201daf50c651535cc3aeb2f85bae7205a29fc2d9f8175609404c2f44459"
+    },
+    {
+      "name": "HJMJ-small.otf",
+      "sha256": "aa1589490d42490aed6972a7436ccccc47b84b0e589f638ef5900d844b4597ba"
+    },
+    {
+      "name": "HJSMJ-small.otf",
+      "sha256": "fface3ab6e93ee8fa9ba67bfaf79065f73226099ab9845c6eb93a6b5199fc2c9"
+    },
+    {
+      "name": "JPJGT-small.otf",
+      "sha256": "dbe024359d0d21b7b152cc4a1233601503f0a4f340d0ecc5ce9b48626147ff63"
+    },
+    {
+      "name": "JPMJ-small.otf",
+      "sha256": "ef83c9a3a54c617ab830fdca218b6178ed87ef7b1ef014c9882b95f27e59400c"
+    },
+    {
+      "name": "JPSMJ-small.otf",
+      "sha256": "683987bbc5ac0788bd6e2b10c003e0bdd7c758fe9c7b751d5d0a2b68c8213f8a"
+    },
+    {
+      "name": "SPJGT-small.otf",
+      "sha256": "484d604651628146dc9b3be7906db40f19657933ed30532ad1fd4874407c9480"
+    },
+    {
+      "name": "SPMJ-small.otf",
+      "sha256": "16dbe01c8c2f4c171c9f4bb9ebf3cef16f0a96a634774d44832ad47a05fcc834"
+    },
+    {
+      "name": "SPSMJ-small.otf",
+      "sha256": "a637fd85a142991eb28c173af224bc49a4522b0a61cece72d6236c3fb57da497"
+    },
+    {
+      "name": "TEDNREN.otf",
+      "sha256": "72c76d330c2e229cdd488c6e4c2e1ccd155e3c4882941b834e42bc04e02a3553"
+    },
+    {
+      "name": "TEDNRHG.otf",
+      "sha256": "8092fd88a603305d6eedef96f387be3e90ff3b00c60cd0def9d27acb3c05d6dd"
+    },
+    {
+      "name": "TEGMJEN.otf",
+      "sha256": "14041649785dec2aab3f88db9e41e535bf585bfdd3a8f20111162caefd7d2695"
+    },
+    {
+      "name": "TEGMJHG.otf",
+      "sha256": "f796db432d664117e29f4b731cf910c86c76926fd39b2264910989bd36818a5e"
+    },
+    {
+      "name": "TEGMJHJ.otf",
+      "sha256": "3f037221cc435e1dc3aa491e9bfd166690c74b28cd0630aad5a9564102942c9a"
+    },
+    {
+      "name": "TEGMJJP.otf",
+      "sha256": "180be7d3b24c436618f06d4387cb9f629300d5314f6c22ecc34c2dfc557d85ee"
+    },
+    {
+      "name": "TEGMJSP.otf",
+      "sha256": "6de42d793b97e42feefa3dbfb8d6ecfe419a41ed74b1f5b5313cbca9c3ee6807"
+    },
+    {
+      "name": "TEJGTEN.otf",
+      "sha256": "e13bbdbfb29d59743e46279d032a75445d318db99244ec117e3e20786e06b02b"
+    },
+    {
+      "name": "TEJGTHG.otf",
+      "sha256": "45620696705d58e8a4a1adb0e21f86f2a3582385f311b7f27408876f48f3e64e"
+    },
+    {
+      "name": "TEJGTHJ.otf",
+      "sha256": "3e858186e94cdd02fb29ebb27674a6167cb253ba8c1667a7cc0b7cb20245008f"
+    },
+    {
+      "name": "TEJGTJP.otf",
+      "sha256": "3fc7038da342a72f34045a9b8ce1228b2e488bb6d073869c64fa6a26a4649e8c"
+    },
+    {
+      "name": "TEJMJEN-small.otf",
+      "sha256": "becde524c507ba1e555360eae97f99e1770ac4403a55eda2b8b64ff313d602c9"
+    },
+    {
+      "name": "TEJMJHG.otf",
+      "sha256": "b27c01871a6c6f7b9245d3651d1ba90805a5018bbb07b6dd8b44e110fea8d405"
+    },
+    {
+      "name": "TEJMJHJ.otf",
+      "sha256": "18c5959371024ac0225d903aa16c545980a41a14d461577511e279b64fce37c1"
+    },
+    {
+      "name": "TESGREN.otf",
+      "sha256": "b0e1d64d55bc3b4adbfa3d2efcab715701c3d6f7d77b3a823850b7d479dd017e"
+    },
+    {
+      "name": "TESGRHG.otf",
+      "sha256": "33b2d097a29a6c5c3fba98abef303899270c357e13b49504b1b0ebbe494506c7"
+    },
+    {
+      "name": "TESMJEN.otf",
+      "sha256": "0898ea00d6302450fb4a729d3d77a9f837260b1fed0ae928d534422d3d233019"
+    },
+    {
+      "name": "TESMJHG.otf",
+      "sha256": "5b0ed794395cc3404ddf9b362d9297420df831f70e20dde6db92469cec4ddcdf"
+    },
+    {
+      "name": "TESMJJP.otf",
+      "sha256": "98852e7431519f153a31fbd324213a00935d9ec152abc4903d02e2095614111c"
+    },
+    {
+      "name": "TETGREN.otf",
+      "sha256": "a14db9e4419ff604dd48deed0a72414834424e71523f9f144071d2864903846c"
+    },
+    {
+      "name": "TETGRHG.otf",
+      "sha256": "890b0778ece8988716b7ac83a1fc3ea0dd1ad662f006ac9ce11b18e9cfc60d91"
+    },
+    {
+      "name": "TETGRSP.otf",
+      "sha256": "e3043147e8d1ec5d08470ca7905a0f4d796592160d9514c1d11a80d0160fa8de"
+    },
+    {
+      "name": "TETGTEN.otf",
+      "sha256": "0ab5aa81522ffc98b8fac1b3b25da5cb9bef63877660e3ec463c5e129d723eed"
+    },
+    {
+      "name": "TETGTHG.otf",
+      "sha256": "0c60512db7341a1106bdf0225027f0f3d45cd38ab0923cfff97d60a79b8d9bbc"
+    },
+    {
+      "name": "TETGTHJ.otf",
+      "sha256": "666d71ac1fdc41d5e6dc4a71d3d4be645870db2ff2b4fb8daf51092ec193cc6e"
+    },
+    {
+      "name": "TETGTJP.otf",
+      "sha256": "84d6e9674c79660ee566e2caa8a4a256a6dc8a83ef2d15e157c457a9f2c43c7f"
+    },
+    {
+      "name": "USER-small.otf",
+      "sha256": "c44793675f20c634a48aee1023a4d72e95010eb3e5a4c3ade2d90ce714243ece"
+    },
+    {
+      "name": "HBATANG.TTF",
+      "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+    }
+  ],
+  "binary": {
+    "configured": "output/pr-review/integration-20261219-10519-10532/after-tracking/candidate/rhwp",
+    "path": "output/pr-review/integration-20261219-10519-10532/after-tracking/candidate/rhwp",
+    "sha256": "e1bcb0353570722c3a20cb851b365e5dc3fcb38b871f9f9566201931e29782ae"
+  },
+  "wasm": {
+    "files": [
+      {
+        "path": "output/pr-review/integration-20261219-10519-10532/after-tracking/candidate/wasm-pkg/rhwp.js",
+        "sha256": "e9690f3bb17d20b923c80fddf9857871e3583240f3855eda96e73a3e6aa7f4c7"
+      },
+      {
+        "path": "output/pr-review/integration-20261219-10519-10532/after-tracking/candidate/wasm-pkg/rhwp_bg.wasm",
+        "sha256": "eccfbaab2c89033c5212efc9ffbccd8e7f7ed1c636b3c3f70ebfe5d386973baa"
+      }
+    ],
+    "exporter_sha256": "ebcdb7963e53661795e0678181131c936021ab7ef6cbed5f09abac0d41ddaa6f",
+    "font_registration_sha256": "1e1ea69321114bd6d8878e583932972655ae95687fb25b93edd651809f5bcc27",
+    "comparison_profile": "print",
+    "font_policy": "document embedded glyph resources; requested Canvas families supplied once per worker",
+    "render_tree": "WASM getPageRenderTree"
+  },
+  "linked_images": [],
+  "pdf_rasterizer": {
+    "program": "pypdfium2",
+    "backend": "pdfium",
+    "policy": "pdfium_smooth_rgb_exact_dpi_v2",
+    "antialias": {
+      "text": true,
+      "image": true,
+      "path": true
+    },
+    "coordinate_transform": {
+      "scale": "dpi/72 on both axes",
+      "buffer_extent": "ceil(page_points*dpi/72)",
+      "annotations": true
+    },
+    "script_sha256": "07c52ba9c3bf83d0d8554ea73e22ee441dc79b4009fcd1a130bad00d25f56030",
+    "available": true,
+    "executable": "~/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/bin/python3.12",
+    "executable_sha256": "dcebc9a450a63fcc1801995f64c59705dd5eaddb26bcd817b7bfcee5d9b7300e",
+    "library": "venv/lib/python3.12/site-packages/pypdfium2_raw/libpdfium.dylib",
+    "library_sha256": "33c98063af28c0b7cbf8227f4422bf5c15942df2455cf7f0a5dce3dc601d52b0",
+    "version": "153.0.7999.0",
+    "wrapper_version": "5.13.0",
+    "version_exit_code": 0
+  },
+  "sweep_script": {
+    "path": "scripts/visual_sweep.py",
+    "sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb"
+  },
+  "measurement_manifest_sha256": "5dd352c4106b48f79fdc6f601e9b225078eb0a371cd10ac9874b9edcc6df573e",
+  "tsv_sha256": "bea123a423b4e4d3d04fc071cb9c776240ed298ed16033187bd90a9c06a54481",
+  "page_count": 4
+}

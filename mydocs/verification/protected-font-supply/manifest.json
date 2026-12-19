@@ -12,11 +12,11 @@
   "baseline": {
     "manifest": {
       "path": "mydocs/pr/assets/visual-protected-baseline/manifest.json",
-      "sha256": "615a9e8a707f3d5e0549a2a432da42f772c3dd1c9cc832b1cceb8a8760bf4938"
+      "sha256": "9fe22f03a6d707942adbf68fb8c7a768cd171b415825449b7f03b7192123dc8e"
     },
     "table": {
       "path": "mydocs/pr/assets/visual-protected-baseline/final.tsv",
-      "sha256": "1d73dd452beb398f38f1625c4327a3d2a3be499210c1e80de8da221b0c00d556"
+      "sha256": "10130670f3ef2b4624d0bf7c8aa5418eac949a90f52f554fa71f14b1e2da36eb"
     }
   },
   "accepted_sha256_pairs": {

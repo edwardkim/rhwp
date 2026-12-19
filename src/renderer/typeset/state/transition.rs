@@ -64,6 +64,7 @@ impl TypesetState {
                 current_zone_layout: None,
                 on_first_multicolumn_page: false,
                 pending_body_wide_top_reserve: 0.0,
+                stored_square_section_flow: false,
                 visible_float_exclusions: Vec::new(),
                 page_anchored_bands: Vec::new(),
                 page_band_flow_starts: std::collections::HashMap::new(),

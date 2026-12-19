@@ -61,8 +61,10 @@ pub(crate) fn project_current_marker_geometry_rows_with_storage<S: crate::storag
     storage: &S,
 ) -> Result<Option<(Vec<LineSeg>, Vec<(u32, SpaceMetric)>)>, S::Error> {
     crate::storage::with_optional(|failure| {
+        let numbered_note = styles.stored_rows_before_hancom_2024
+            && line_breaking::supports_numbered_note_text_frame(para);
         if !projects_current_marker_geometry(para, box_, styles)
-            || !crate::renderer::cell_paragraph_has_only_text_metadata(para)
+            || !(crate::renderer::cell_paragraph_has_only_text_metadata(para) || numbered_note)
             || para.text.chars().any(char::is_control)
             || para.stored_text_partition_is_dirty()
             || para
@@ -90,12 +92,21 @@ pub(crate) fn project_current_marker_geometry_rows_with_storage<S: crate::storag
             return None;
         }
         let mut frame = box_.frame(first.vertical_pos);
-        let mut rows = crate::storage::optional(
-            line_breaking::layout_paragraph_in_frame_with_storage(
-                para, &mut frame, styles, dpi, storage,
-            ),
-            failure,
-        )??;
+        let mut rows = if numbered_note {
+            crate::storage::optional(
+                line_breaking::layout_numbered_note_in_frame_with_storage(
+                    para, &mut frame, styles, dpi, storage,
+                ),
+                failure,
+            )??
+        } else {
+            crate::storage::optional(
+                line_breaking::layout_paragraph_in_frame_with_storage(
+                    para, &mut frame, styles, dpi, storage,
+                ),
+                failure,
+            )??
+        };
         let same_line_count = rows.len() == para.line_segs.len();
         let changed_partition = !same_line_count
             || rows
@@ -110,7 +121,25 @@ pub(crate) fn project_current_marker_geometry_rows_with_storage<S: crate::storag
             .get(1)
             .zip(para.line_segs.get(1))
             .is_some_and(|(fresh, stored)| fresh.text_start == stored.text_start);
-        if !marker_changes_height {
+        // 한컴 구버전에서 재저장한 번호·미주 문단은 같은 물리 줄의
+        // 문자 소속만 달라질 수 있다. 수식 줄의 저장 높이/간격은 그대로 보존한다.
+        if numbered_note {
+            if !same_line_count
+                || !changed_partition
+                || spans_frames
+                || rows.iter().zip(&para.line_segs).any(|(fresh, stored)| {
+                    fresh.line_height > stored.line_height
+                        || fresh.text_start < para.line_seg_text_start_of(stored.text_start)
+                })
+            {
+                return None;
+            }
+            for (fresh, stored) in rows.iter_mut().zip(&para.line_segs) {
+                let text_start = fresh.text_start;
+                *fresh = stored.clone();
+                fresh.text_start = text_start;
+            }
+        } else if !marker_changes_height {
             if !changed_partition
                 || (marker_row_reproduced && !changed_advance)
                 || (spans_frames && !same_line_count)

@@ -38,6 +38,38 @@ pub(super) fn eligible(image: &ImageNode) -> bool {
     image.hancom2024_print_bitmap && eligible_picture(image)
 }
 
+/// The 2024 Print driver sends a one-pixel translucent PNG at the first
+/// integer source-pixel grid point inside its original clip. Keep the actual
+/// image box for editing and apply this transfer only in the print layer.
+pub(crate) fn single_pixel_transfer_frame(
+    image: &ImageNode,
+    device: crate::renderer::print_raster::PrintRasterFrame,
+    dpi: f64,
+) -> Option<crate::renderer::render_tree::BoundingBox> {
+    if !eligible(image) || image.content_inset.is_some() || image.source_rect.is_some() {
+        return None;
+    }
+    let data = image.data.as_deref()?;
+    let header = super::canvaskit_encoded_image_header(data)?;
+    if header.width != 1 || header.height != 1 || !super::print_transparent_png(image) {
+        return None;
+    }
+    let source =
+        super::decode_image_with_format_limited(data, image::ImageFormat::Png)?.into_rgba8();
+    if !(1..255).contains(&source.get_pixel(0, 0)[3]) {
+        return None;
+    }
+    let [pw, ph, left, top, width, height, _, _] = device.values();
+    let sx = (pw / 100.0 + 1e-9).floor() / (pw / 12.0).round() * dpi / 72.0;
+    let sy = (ph / 100.0 + 1e-9).floor() / (ph / 12.0).round() * dpi / 72.0;
+    Some(crate::renderer::render_tree::BoundingBox::new(
+        (left / width).ceil() * width * sx,
+        (top / height).ceil() * height * sy,
+        width * sx,
+        height * sy,
+    ))
+}
+
 pub(super) fn payload(image: &ImageNode, width_points: f64) -> Option<ResolvedImagePayload> {
     if !eligible(image) || !width_points.is_finite() || width_points <= 0.0 {
         return None;

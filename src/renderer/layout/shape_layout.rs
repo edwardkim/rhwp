@@ -2051,6 +2051,21 @@ impl LayoutEngine {
             if rotation_in_frame {
                 transform.rotation = 0.0;
             }
+            // Hancom keeps the text of an unrotated, transparent master-page
+            // text box legible even when its saved rectangle was reflected.
+            // A symmetric, invisible rectangle has no outline to reflect.
+            if matches!(parent.node_type, RenderNodeType::MasterPage)
+                && transform.rotation == 0.0
+                && transform.horz_flip
+                && !transform.vert_flip
+                && matches!(shape, ShapeObject::Rectangle(rect)
+                    if rect.drawing.text_box.is_some()
+                        && rect.drawing.border_line.attr & 0x3f == 0
+                        && rect.drawing.fill.fill_type == crate::model::style::FillType::None
+                        && rect.drawing.shadow_type == 0)
+            {
+                transform.horz_flip = false;
+            }
             transform
         };
 
@@ -6205,7 +6220,18 @@ impl LayoutEngine {
                     continue;
                 }
                 let (bottom_y, shape_y) = if let Control::Table(table) = ctrl {
-                    if matches!(common.vert_rel_to, VertRelTo::Page | VertRelTo::Paper) {
+                    if let Some(advance) = paragraphs
+                        .get(*para_index + 1)
+                        .and_then(|next| super::stored_leading_topbottom_advance(para, next, table))
+                        .filter(|_| {
+                            col_content
+                                .items
+                                .first()
+                                .is_some_and(|item| item.para_index() == *para_index)
+                        })
+                    {
+                        (body_area.y + hwpunit_to_px(advance, self.dpi), body_area.y)
+                    } else if matches!(common.vert_rel_to, VertRelTo::Page | VertRelTo::Paper) {
                         let (ref_y, ref_h) = if common.vert_rel_to == VertRelTo::Page {
                             (body_area.y, body_area.height)
                         } else {

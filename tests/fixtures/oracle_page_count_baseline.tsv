@@ -1011,3 +1011,33 @@ samples/issue6870/repro_floating_table.hwpx	3	3
 # #6907: 한컴 2024 Hancom PDF Print 실제 2쪽씩.
 samples/issue6907/grouped-later-master.hwpx	2	2
 samples/issue6907/grouped-without-refs.hwpx	2	2
+# 검증한 과거 경로: pdf/issue7282/kgs-paper-template-dummy_no_scripts-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue7282/kgs-paper-template-dummy_no_scripts.hwp	3	3
+# 검증한 과거 경로: pdf/issue7282/wide_paper_table_two_columns-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue7282/wide_paper_table_two_columns.hwp	2	2
+# 검증한 과거 경로: pdf/issue7535/7535-edited-2024.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue7535/7535-edited.hwpx	5	5
+# 검증한 과거 경로: pdf/issue7535/g3_05-2024.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue7535/g3_05.hwpx	6	6
+# 검증한 과거 경로: pdf/issue7535/g3_0927-2024.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue7535/g3_0927.hwpx	6	6
+# 검증한 과거 경로: pdf/issue7536/7536-edited-2024.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue7536/7536-edited.hwpx	6	6
+# 검증한 과거 경로: pdf/issue7536/g3-2024.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue7536/g3.hwpx	6	6
+# 검증한 과거 경로: pdf/issue7537/ent_out-2024.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue7537/ent_out.hwpx	6	6
+# 검증한 과거 경로: pdf/issue7793/7793-body-2024.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue7793/7793-body.hwpx	1	1
+# 검증한 과거 경로: pdf/issue7793/7793-cell-2024.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue7793/7793-cell.hwpx	1	1
+# 검증한 과거 경로: pdf/issue7793/7793-center-2024.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue7793/7793-center.hwpx	1	1
+# 검증한 과거 경로: pdf/issue7826/7826-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue7826/개원중(2023-1-2-F-1) - B(42.7) - 상(16명).hwpx	9	9
+# 검증한 과거 경로: pdf/issue8084/8084-r2-edited-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue8084/8084-r2-edited.hwp	7	7
+# 검증한 과거 경로: pdf/payment-notice/notice-2024.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/payment-notice/notice.hwp	1	1
+# 검증한 과거 경로: pdf/register-paper-table/register-2024.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/register-paper-table/register.hwp	2	2

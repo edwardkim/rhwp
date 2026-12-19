@@ -1064,12 +1064,17 @@ export class SplitParagraphCommand implements EditCommand {
   readonly type = 'splitParagraph';
   readonly timestamp = Date.now();
 
-  constructor(private position: DocumentPosition) {}
+  constructor(private position: DocumentPosition, private charFormat?: Partial<CharProperties>) {}
 
   execute(wasm: WasmBridge): DocumentPosition {
     const { sectionIndex: sec, paragraphIndex: para, charOffset } = this.position;
     const result = JSON.parse(wasm.splitParagraph(sec, para, charOffset));
     if (result.ok) {
+      // An empty paragraph owns its insertion format; a nonempty suffix keeps
+      // the original character runs after the split.
+      if (this.charFormat && wasm.getParagraphLength(sec, result.paraIdx) === 0) {
+        wasm.applyCharFormat(sec, result.paraIdx, 0, 0, JSON.stringify(this.charFormat));
+      }
       return { sectionIndex: sec, paragraphIndex: result.paraIdx, charOffset: 0 };
     }
     return this.position;
@@ -2023,7 +2028,7 @@ export class SplitParagraphInCellCommand implements EditCommand {
   readonly timestamp = Date.now();
   private lastMutationEffects: TextMutationEffects = NO_TEXT_MUTATION_EFFECTS;
 
-  constructor(private position: DocumentPosition) {}
+  constructor(private position: DocumentPosition, private charFormat?: Partial<CharProperties>) {}
 
   execute(wasm: WasmBridge): DocumentPosition {
     this.lastMutationEffects = NO_TEXT_MUTATION_EFFECTS;
@@ -2039,7 +2044,14 @@ export class SplitParagraphInCellCommand implements EditCommand {
     // [#4031] 네이티브 split은 paginate_if_needed()로 최신 revision을 동기 계산한다.
     // 이 선언이 pending deferred 상태를 해소해 직후 before-full-edit flush가 no-op이 된다.
     this.lastMutationEffects = IMMEDIATE_TEXT_MUTATION_EFFECTS;
-    return cellParagraphPosition(pos, cpi + 1, 0);
+    const next = cellParagraphPosition(pos, cpi + 1, 0);
+    if (this.charFormat) {
+      const path = cellPathJson(next);
+      if (wasm.getCellParagraphLengthByPath(sec, ppi, path) === 0) {
+        wasm.applyCharFormatInCellByPath(sec, ppi, path, 0, 0, JSON.stringify(this.charFormat));
+      }
+    }
+    return next;
   }
 
   consumeTextMutationEffects(): TextMutationEffects {

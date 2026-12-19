@@ -5228,6 +5228,40 @@ pub(crate) fn layout_paragraph_in_frame_with_storage<S: Storage>(
     )
 }
 
+/// 번호 문단 첫 줄의 미주 참조와 글자처럼 취급 수식은 같은 인라인 폭을 소비한다.
+pub(super) fn supports_numbered_note_text_frame(para: &Paragraph) -> bool {
+    let positions = para.control_text_positions();
+    let mut leading_note = false;
+    for (index, control) in para.controls.iter().enumerate() {
+        match control {
+            Control::Endnote(_) if positions.get(index) == Some(&0) => leading_note = true,
+            Control::Equation(equation) if equation.common.treat_as_char => {}
+            other if control_is_width_neutral_marker(other) => {}
+            _ => return false,
+        }
+    }
+    leading_note && !para.text.is_empty()
+}
+
+pub(super) fn layout_numbered_note_in_frame_with_storage<S: Storage>(
+    para: &Paragraph,
+    frame: &mut LayoutFrame,
+    styles: &ResolvedStyleSet,
+    dpi: f64,
+    storage: &S,
+) -> Result<Option<Vec<LineSeg>>, S::Error> {
+    try_layout_paragraph_in_frame_impl(
+        para,
+        frame,
+        styles,
+        dpi,
+        true,
+        FrameStart::Scalar(0),
+        FramePurpose::StoredNumberedNoteReflow,
+        storage,
+    )
+}
+
 /// 일반 본문 수용 조건을 유지하고 원본 선두 번호와 그림 앵커만 조회한다.
 pub(crate) fn layout_picture_anchor_in_frame(
     para: &Paragraph,
@@ -5340,6 +5374,7 @@ fn try_layout_paragraph_in_frame_impl<S: Storage>(
                 || no_ls_inline_object_host_fill(para)
         }
         FramePurpose::PictureAnchor => picture_anchor_projection::admits(para),
+        FramePurpose::StoredNumberedNoteReflow => supports_numbered_note_text_frame(para),
     };
     if !supported {
         return Ok(None);
@@ -5436,7 +5471,10 @@ fn try_layout_paragraph_in_frame_impl<S: Storage>(
     } else {
         flow_inline_controls_with_storage(para, styles, storage)?
     };
-    if purpose == FramePurpose::PictureAnchor {
+    if matches!(
+        purpose,
+        FramePurpose::PictureAnchor | FramePurpose::StoredNumberedNoteReflow
+    ) {
         let prefix = crate::renderer::layout::leading_endnote_prefix_geometry(para, styles, 0);
         if prefix.advance > 0.0 && prefix.height > 0.0 {
             if std::env::var_os("RHWP_PICTURE_ANCHOR_DEBUG").is_some() {
@@ -7877,7 +7915,52 @@ fn try_reflow_line_segs_impl<S: Storage>(
         new_line_segs.push(make_line_seg(0, font_size));
     }
 
-    if forced_inline_line.is_none() && inline_controls.is_empty() {
+    if let Some(line) = line_breaks.last().filter(|_| {
+        occupied_controls.len() > 1
+            && text_len > 0
+            && inline_controls.is_empty()
+            && occupied_controls
+                .iter()
+                .all(|(position, ..)| *position == text_len)
+    }) {
+        // A terminal sequence has distinct object slots even though all of
+        // them share the same scalar offset. Reflow the physical rows in slot
+        // order so their heights cannot consume the preceding text line.
+        let scope = ParagraphMetricScope::new(&text_chars, styles)
+            .with_space_metric(reflow_space_metric)
+            .with_source_scalars(SourceScalars::of(para));
+        let text: String = text_chars[line.start_idx..line.end_idx].iter().collect();
+        let mut width = to_hwp(measure_token_width(
+            &scope,
+            &text,
+            line.start_idx,
+            &para.char_offsets,
+            &para.char_shapes,
+            styles,
+            0,
+            &[],
+        ));
+        for &(_, start, object_width, height) in &occupied_controls {
+            let indent = if new_line_segs.len() == 1 && reflow_is_first_line {
+                table_indent_px.max(0.0)
+            } else {
+                (-table_indent_px).max(0.0)
+            };
+            let available = to_hwp((available_width_px - indent).max(1.0));
+            if width > 0
+                && width.saturating_add(object_width)
+                    > available.saturating_add(line_break_tolerance_hwp(available))
+            {
+                storage.reserve(&mut new_line_segs, 1)?;
+                new_line_segs.push(make_line_seg(start, line.max_font_size));
+                width = 0;
+            }
+            if let Some(seg) = new_line_segs.last_mut() {
+                apply_inline_control_line_height(seg, height);
+            }
+            width = width.saturating_add(object_width);
+        }
+    } else if forced_inline_line.is_none() && inline_controls.is_empty() {
         for &(position, _, _, height_hwp) in &occupied_controls {
             // 명시적 개행으로 정해진 개체 줄에 높이를 싣는다. 최초 줄에 일괄
             // 적용하면 표 앞 제목이 표 줄로 오인되어 표 뒤로 재배치된다.

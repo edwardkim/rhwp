@@ -1108,6 +1108,16 @@ impl LayerBuilder {
                                 resolved = soft_edge_payload;
                             }
                         }
+                        if let Some(transfer) = print_frame.and_then(|device| {
+                            crate::renderer::image_resolver::single_pixel_transfer_frame(
+                                &image,
+                                device,
+                                self.layout_dpi,
+                            )
+                        }) {
+                            image_fill_clip = Some(frame);
+                            frame = transfer;
+                        }
                         vec![PaintOp::image(frame, image, resolved)]
                     }
                 };

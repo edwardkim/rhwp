@@ -3510,7 +3510,8 @@ export class InputHandler {
             this.cursor.resetPreferredX();
           }
           // [#4162] 삽입으로 캐럿이 전진한 것은 "이동"이 아니므로 예약을 이어간다.
-          if (desc.command.type === 'insertText') {
+          if (desc.command.type === 'insertText' || desc.command.type === 'splitParagraph'
+            || desc.command.type === 'splitParagraphInCell') {
             this.advancePendingCharShapeAnchor(beforePos, newPos);
           }
           if (keepFieldStartOutside) {

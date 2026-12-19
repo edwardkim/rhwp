@@ -4716,7 +4716,7 @@ impl LayoutEngine {
             styles,
             depth > 0 || table.common.treat_as_char,
         );
-        let source_reservation_height = measured_table
+        let mut source_reservation_height = measured_table
             .and_then(|measured| measured.row_frame_heights.as_ref())
             .filter(|rows| nested_split.is_none() && rows.len() == row_count)
             .map(|_| row_heights.iter().sum::<f64>() + cell_spacing * (row_count + 1) as f64);
@@ -5000,7 +5000,7 @@ impl LayoutEngine {
             row_col_x.scale(fit);
             table_width *= fit;
         }
-        let table_height = if let Some(col_row_y) = independent_col_row_y.as_ref() {
+        let mut table_height = if let Some(col_row_y) = independent_col_row_y.as_ref() {
             col_row_y
                 .iter()
                 .filter_map(|cy| cy.last().copied())
@@ -5330,6 +5330,23 @@ impl LayoutEngine {
             &cellzone_diagonal_origin_covered,
         );
 
+        // 화면의 누름틀 안내문은 실제 글줄을 추가한다. 셀을 그린 후 실제
+        // 줄 상자로 필요한 행 높이를 정하고, 같은 행의 괘선과 뒤 행을 옮긴다.
+        // 인쇄는 안내문이 없는 원래 프레임에서 다시 구성한다.
+        if nested_split.is_none() && independent_col_row_y.is_none() && !table.common.size_protect {
+            let extra = self.grow_rows_for_editor_guides(
+                tree,
+                &mut table_node,
+                table,
+                styles,
+                &mut row_y,
+                table_y,
+                &mut cellzone_diagonal_nodes,
+            );
+            table_height += extra;
+            source_reservation_height = source_reservation_height.map(|height| height + extra);
+        }
+
         if !cellzone_diagonal_nodes.is_empty() {
             table_node.children.extend(cellzone_diagonal_nodes);
         }
@@ -5577,6 +5594,104 @@ impl LayoutEngine {
                 + om_bottom)
                 .max(0.0)
         }
+    }
+
+    /// 실제 화면 줄의 추가 점유를 표의 행·셀·테두리 공통 좌표에 반영한다.
+    #[allow(clippy::too_many_arguments)]
+    fn grow_rows_for_editor_guides(
+        &self,
+        tree: &PageLayoutContext,
+        node: &mut RenderNode,
+        table: &crate::model::table::Table,
+        styles: &ResolvedStyleSet,
+        row_y: &mut [f64],
+        table_y: f64,
+        diagonals: &mut [RenderNode],
+    ) -> f64 {
+        if tree.editor_guide_lines.is_empty() || row_y.len() < 2 {
+            return 0.0;
+        }
+        fn guide_bottom(node: &RenderNode, tree: &PageLayoutContext) -> Option<f64> {
+            let this = tree
+                .editor_guide_lines
+                .contains(&node.id)
+                .then_some(node.bbox.y + node.bbox.height);
+            node.children
+                .iter()
+                .filter_map(|child| guide_bottom(child, tree))
+                .chain(this)
+                .reduce(f64::max)
+        }
+        let mut growth = vec![0.0_f64; row_y.len()];
+        for cell_node in &node.children {
+            let RenderNodeType::TableCell(cell) = &cell_node.node_type else {
+                continue;
+            };
+            let Some(bottom) = guide_bottom(cell_node, tree) else {
+                continue;
+            };
+            let Some(model) = cell
+                .model_cell_index
+                .and_then(|index| table.cells.get(index as usize))
+            else {
+                continue;
+            };
+            let end = usize::from(cell.row) + usize::from(cell.row_span.max(1));
+            let Some(slot) = growth.get_mut(end) else {
+                continue;
+            };
+            let (_, _, _, pad_bottom) =
+                self.resolve_stored_nested_cell_padding(model, table, styles);
+            *slot =
+                slot.max((bottom + pad_bottom - cell_node.bbox.y - cell_node.bbox.height).max(0.0));
+        }
+        for i in 1..growth.len() {
+            growth[i] += growth[i - 1];
+        }
+        let extra = growth.last().copied().unwrap_or(0.0);
+        if extra <= 0.0 {
+            return 0.0;
+        }
+        let row_offset = |y: f64| {
+            let row = row_y
+                .partition_point(|position| table_y + *position <= y + 0.01)
+                .saturating_sub(1);
+            growth[row.min(growth.len() - 1)]
+        };
+        for child in &mut node.children {
+            if let RenderNodeType::TableCell(cell) = &child.node_type {
+                let start = usize::from(cell.row).min(growth.len() - 1);
+                let end = (start + usize::from(cell.row_span.max(1))).min(growth.len() - 1);
+                let delta = growth[end] - growth[start];
+                Self::translate_subtree_y(child, growth[start]);
+                child.bbox.height += delta;
+                for background in child
+                    .children
+                    .iter_mut()
+                    .filter(|child| child.table_background_paint)
+                {
+                    background.bbox.height += delta;
+                }
+            } else if child.table_background_paint {
+                let start = row_offset(child.bbox.y);
+                let end = row_offset(child.bbox.y + child.bbox.height);
+                child.bbox.y += start;
+                child.bbox.height += end - start;
+            }
+        }
+        for diagonal in diagonals {
+            if let RenderNodeType::Line(line) = &mut diagonal.node_type {
+                line.y1 += row_offset(line.y1);
+                line.y2 += row_offset(line.y2);
+                diagonal.bbox.y = line.y1.min(line.y2);
+                diagonal.bbox.height = (line.y2 - line.y1).abs();
+            }
+        }
+        for (position, delta) in row_y.iter_mut().zip(growth) {
+            *position += delta;
+        }
+        node.bbox.height += extra;
+        extra
     }
 
     /// 열 폭 계산 (단일 셀 + 병합 셀 해결)
@@ -6671,6 +6786,12 @@ impl LayoutEngine {
                 row_heights[r] = hwpunit_to_px(Self::unresolved_row_default_hu(table, r), self.dpi);
             }
         }
+        // [#9703] 측정기(`measure_table_impl_with_storage`)와 같은 단계의 크기 고정 규칙.
+        crate::renderer::height_measurer::keep_size_protected_declared_rows(
+            table,
+            &mut row_heights,
+            self.dpi,
+        );
         // [#6442] 쓰이지 않는 안 여백 필드(`apply_inner_margin=false`)의 쓰레기값이
         // 행을 부풀려 표가 **자기 선언 높이 밖으로** 나갔으면, 그 값을 빼고 한 번 다시
         // 잰다. 값만 보면 정상 문서(#1921 59043)의 같은 형상과 구분되지 않으므로
@@ -12532,6 +12653,17 @@ content_cell_y + pad_top + match cell.vertical_align {
 
             // 새 줄을 그리면서 정렬·저장 extent만 원본 줄로 되돌리지 않는다.
             let source_cell = cell;
+            let stale_recomposed_cell = self.profile.get().hwpx_stored_layout()
+                && crate::renderer::height_measurer::undersized_plain_stored_cell(
+                    table,
+                    source_cell,
+                )
+                && composed_paras
+                    .iter()
+                    .zip(&source_cell.paragraphs)
+                    .any(|(comp, para)| {
+                        !para.line_segs.is_empty() && comp.lines.len() > para.line_segs.len()
+                    });
             let current_frame_cell =
                 ComposedParagraph::cell_with_frame_geometry(&composed_paras, cell);
             let cell = current_frame_cell.as_ref().unwrap_or(cell);
@@ -12962,14 +13094,42 @@ content_cell_y + pad_top + match cell.vertical_align {
                 && !single_row_fragment
                 && saved_picture_extent <= inner_height + 0.5
                 && saved_picture_flow.is_some_and(|frame| frame.leading_top_caption);
-            let trust_stored_cell_flow = stored_inline_frame.is_some()
-                || (stored_flow_shape_is_trusted
-                    && (stored_flow_extent + 0.5 < total_content_height
-                        || (hwpx_noninline_tac_nested_stored_flow
-                            && (stored_flow_extent - total_content_height).abs() <= 0.5)
-                        || tac_nested_stored_anchor_fits
-                        || top_caption_flow_fits));
-            let total_content_height = if let Some(frame) = stored_inline_frame {
+            // A replacement inline picture can enlarge its own saved row
+            // while the following empty paragraph retains a pre-replacement
+            // origin. The empty paragraph still occupies a text row; the
+            // stale ladder must not reduce the block used for cell alignment.
+            let stale_picture_successor = cell.paragraphs.windows(2).any(|pair| {
+                let [Control::Picture(picture)] = pair[0].controls.as_slice() else {
+                    return false;
+                };
+                let [line] = pair[0].line_segs.as_slice() else {
+                    return false;
+                };
+                picture.common.treat_as_char
+                    && pair[0].text.is_empty()
+                    && pair[1].text.is_empty()
+                    && pair[1].controls.is_empty()
+                    && line.line_height > 0
+                    && line.line_spacing >= 0
+                    && i64::from(line.line_height) == i64::from(picture.common.height)
+                    && pair[1].line_segs.first().is_some_and(|next| {
+                        next.vertical_pos > line.vertical_pos
+                            && next.vertical_pos
+                                < line.vertical_pos.saturating_add(line.line_height)
+                    })
+            });
+            let trust_stored_cell_flow = !stale_recomposed_cell
+                && (stored_inline_frame.is_some()
+                    || (stored_flow_shape_is_trusted
+                        && !stale_picture_successor
+                        && (stored_flow_extent + 0.5 < total_content_height
+                            || (hwpx_noninline_tac_nested_stored_flow
+                                && (stored_flow_extent - total_content_height).abs() <= 0.5)
+                            || tac_nested_stored_anchor_fits
+                            || top_caption_flow_fits)));
+            let total_content_height = if let Some(frame) =
+                stored_inline_frame.filter(|_| !stale_recomposed_cell)
+            {
                 hwpunit_to_px(frame.content_height_hu, self.dpi)
             } else if trust_stored_cell_flow {
                 // [#9960] 신뢰 판정은 줄·개체가 뻗은 최댓값으로 하지만, 정렬할 내용
