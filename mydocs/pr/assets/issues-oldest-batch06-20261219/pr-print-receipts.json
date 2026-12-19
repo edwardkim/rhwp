@@ -72,5 +72,116 @@
       "parent_visibility": "verified",
       "child_visibility": "verified"
     }
+  },
+  {
+    "case": "10542-free_flow",
+    "source": "tests/fixtures/issue_9703/free_flow.hwp",
+    "source_sha256": "17a788cceef0cc0650fa7c03e9ab3ec2860c427d625c85a3a43a8ca921f1b6a2",
+    "pdf": "pdf/issue9703/free_flow-2020.pdf",
+    "pdf_sha256": "db3be9a7e79d1f7aad8e1d611b882f0c8f1172b87fe2825fd9eb8601883bc619",
+    "job_id": "425b456f-d596-4bf8-9df4-62a7ac008e24",
+    "engine": "2020",
+    "status": "succeeded",
+    "elapsed_seconds": 10,
+    "pdfinfo": {
+      "Creator": "Hwp 2020 11.0.0.9172",
+      "Producer": "Hancom PDF 1.3.0.550",
+      "Pages": "1",
+      "Page size": "595 x 841 pts (A4)",
+      "PDF version": "1.4"
+    },
+    "backend": "hwp-automation-local-server",
+    "hancom_version": "11.0.0.9172",
+    "logical_page_count": 1,
+    "pdf_page_count": 1,
+    "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+    "pdf_print_method": 0,
+    "input_format": "hwp",
+    "input_preprocess": "scripts_disabled",
+    "font_scope": {
+      "mode": "session0",
+      "status": "verified",
+      "profile_source": "protected_config",
+      "session_id": 0,
+      "mapped_font_count": 2,
+      "registered_font_count": 2,
+      "failed_font_count": 0,
+      "parent_visibility": "verified",
+      "child_visibility": "verified"
+    }
+  },
+  {
+    "case": "10542-protect_flow",
+    "source": "tests/fixtures/issue_9703/protect_flow.hwp",
+    "source_sha256": "18c7a4e8ad075f1fd40dac516e61616f91b21f27495bf533a604cbae816402d1",
+    "pdf": "pdf/issue9703/protect_flow-2020.pdf",
+    "pdf_sha256": "3e49bbe6c713bcc78c6eafbf4ad51f26203e688f8fedd56df12cabd84a078090",
+    "job_id": "52b80343-08d6-4a30-94a0-8b30ad2f4a3c",
+    "engine": "2020",
+    "status": "succeeded",
+    "elapsed_seconds": 12,
+    "pdfinfo": {
+      "Creator": "Hwp 2020 11.0.0.9172",
+      "Producer": "Hancom PDF 1.3.0.550",
+      "Pages": "1",
+      "Page size": "595 x 841 pts (A4)",
+      "PDF version": "1.4"
+    },
+    "backend": "hwp-automation-local-server",
+    "hancom_version": "11.0.0.9172",
+    "logical_page_count": 1,
+    "pdf_page_count": 1,
+    "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+    "pdf_print_method": 0,
+    "input_format": "hwp",
+    "input_preprocess": "scripts_disabled",
+    "font_scope": {
+      "mode": "session0",
+      "status": "verified",
+      "profile_source": "protected_config",
+      "session_id": 0,
+      "mapped_font_count": 2,
+      "registered_font_count": 2,
+      "failed_font_count": 0,
+      "parent_visibility": "verified",
+      "child_visibility": "verified"
+    }
+  },
+  {
+    "case": "10542-protect_tac",
+    "source": "tests/fixtures/issue_9703/protect_tac.hwp",
+    "source_sha256": "bcd96bb849f09c45b00166b7a0a91906abd445754160f4d05f0ad5184fe41b38",
+    "pdf": "pdf/issue9703/protect_tac-2020.pdf",
+    "pdf_sha256": "af3737e64f47684fd49acf620d1a8f3ea06d3967d307554a9dcdd7e98fd4e890",
+    "job_id": "4d72f30c-2971-473d-a9e4-5d5d4af56c8a",
+    "engine": "2020",
+    "status": "succeeded",
+    "elapsed_seconds": 11,
+    "pdfinfo": {
+      "Creator": "Hwp 2020 11.0.0.9172",
+      "Producer": "Hancom PDF 1.3.0.550",
+      "Pages": "1",
+      "Page size": "595 x 841 pts (A4)",
+      "PDF version": "1.4"
+    },
+    "backend": "hwp-automation-local-server",
+    "hancom_version": "11.0.0.9172",
+    "logical_page_count": 1,
+    "pdf_page_count": 1,
+    "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+    "pdf_print_method": 0,
+    "input_format": "hwp",
+    "input_preprocess": "scripts_disabled",
+    "font_scope": {
+      "mode": "session0",
+      "status": "verified",
+      "profile_source": "protected_config",
+      "session_id": 0,
+      "mapped_font_count": 2,
+      "registered_font_count": 2,
+      "failed_font_count": 0,
+      "parent_visibility": "verified",
+      "child_visibility": "verified"
+    }
   }
 ]
