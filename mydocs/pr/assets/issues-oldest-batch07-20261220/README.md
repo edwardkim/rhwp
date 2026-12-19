@@ -32,6 +32,6 @@
 
 - 최종 Native·fresh WASM 정본 보호 48조건 5,264쪽(각 2,632쪽), 공식 표시값 하락 0쪽·상승 0쪽·누락 0쪽. [전쪽 TSV 및 공급 조건](protected-validation.json).
 - 기여자 공통 공개 글꼴 보호 8조건 통과. [검증 기록](contributor-gate.json).
-- 최소 글꼴 집중 회귀 28건 통과. 전체 회귀 최초 실행에서 세션 상태 분류 누락 1건을 발견해 해당 테스트 분류를 수정했고 최종 전체 재검증을 진행한다.
+- 최소 글꼴 집중 회귀 28건 및 전체 nextest 15,612건 통과, 실패 0건·43 skipped. 최초 전체 실행의 세션 상태 분류 누락 1건은 수정 후 재실행하여 모두 통과했다. 신규 문서 코퍼스·보안·쪽수 23건도 통과했다.
 - Studio TypeScript, 전체 Node 테스트 3,000 통과·2 skipped, 실제 Chrome 및 HWP/HWPX 반복 저장 통과.
-- 전체 Rust 회귀·Native Skia·최종 lint 및 GitHub CI를 마친 뒤 최종 판정을 확정한다.
+- Native Skia 라이브러리와 CI 통합 모듈 21개 합계 4,257건 통과. Rust fmt·Native/WASM Clippy·workspace build·all-targets Clippy·suite manifest 통과. [최종 로컬 검증 결과](local-validation.json). GitHub CI는 PR 생성 후 해당 head에서 확인한다.
