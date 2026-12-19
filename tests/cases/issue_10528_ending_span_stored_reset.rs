@@ -1,6 +1,6 @@
 //! 관계형: RowBreak 표에서 쪽 끝 행으로 끝나는 병합 칸의 저장 글줄이 칸 안에서 쪽 프레임을 다시 시작하면, 되감김 앞 줄은 앞 쪽 표 안에 두고 되감긴 줄은 다음 쪽 첫머리 이어진 조각에 두는지를 칸 내용의 쪽 소속·순서·보존과 표 상자 안 포함으로 검사한다.
-//! 주석 갱신: 2026-12-19 14:54 KST. 새 파일이며 직전 파일 커밋은 없다.
-//! 실제 측정: 2026-12-19, `scripts/visual_sweep.py --silhouette-only --dpi 96` silhouette_raw_match_percent(색상 경계 보정 전 2px 내용 실루엣), Native(release-test, native-skia)·fresh WASM 각 전쪽. 수정 전 = devel `11078aa600`(src 는 `b4dd686a08` 과 같다), 수정 후 = `276bfc4025`. 글꼴: KoPub·사용자 글꼴 폴더 공급.
+//! 주석 갱신: 2026-12-19 17:52 KST. 새 파일이며 직전 파일 커밋은 없다.
+//! 실제 측정: 2026-12-19, `scripts/visual_sweep.py --silhouette-only --dpi 96` silhouette_raw_match_percent(색상 경계 보정 전 2px 내용 실루엣), Native(release-test, native-skia)·fresh WASM 각 전쪽. 수정 전 = devel `c502cd8ed5`, 수정 후 = `4e5e59904f`(리베이스 전 `11078aa600` 대 `276bfc4025` 측정과 TSV 가 바이트 단위로 같다). 글꼴: KoPub·사용자 글꼴 폴더 공급.
 //! 원본 `samples/issue10528/self_employed_ecosystem_report.hwp`, 전체 130쪽 = 한/글 2020 Print 130쪽. 113쪽: Native 99.99 / fresh WASM 99.99(수정 전 Native 99.90). 114쪽: Native 99.96 / fresh WASM 99.96(수정 전 Native 58.02). 전쪽 최저: Native 97.99 / fresh WASM 97.66 — 둘 다 69쪽이며 수정 전과 같은 값이다. 69쪽은 배치가 같고 `U+30FB`(・)가 맑은 고딕에 없어 한/글은 함초롬돋움으로, rhwp 는 다른 대체 글꼴로 그리는 글꼴 차이다. 113·114쪽 밖 쪽 점수 변화 없음.
 //! 정식 TSV·review·overlay·확대: `mydocs/pr/assets/issue_10528/{native,wasm,base-native}/*_silhouette.tsv`, `*_p113_*.png`·`*_p114_*.png`.
 //! 확대 판독: 113쪽 바닥 병합 칸 「지원 대상: / 소상공인, / 자영업자」가 표 아래 테두리 안에 있고, 114쪽 첫 행이 「명시」만 담은 행 85 이어진 조각이며 그 아래 「국토부 | 친환경물류지원 | 20.3억원 | 인프라」가 PDF 와 겹친다.
