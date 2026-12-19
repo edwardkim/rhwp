@@ -477,14 +477,17 @@ impl TypesetEngine {
                     }
                     // 병합 칸까지 모두 들어가면 다음 행에는 병합 영역만 이어진다.
                     // 이때는 다음 쪽에 재시작할 글줄 자체가 없다.
-                    let complete_source_row = !span_records_page_reset
+                    // 첫 조각은 호스트의 저장 프레임과 후속 문단이 행 경계를
+                    // 결정하므로 본문 잔여만으로 그 경계를 바꾸지 않는다.
+                    let complete_source_row = is_continuation
+                        && !span_records_page_reset
                         && ordinary_fit
                         && probe.fully_consumed
                         && layout_engine.stored_complete_source_row_content_fits(
                             table,
                             r,
                             cursor_row,
-                            &mt.row_heights,
+                            cut_row_h,
                             rest,
                             styles,
                         );
