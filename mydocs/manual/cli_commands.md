@@ -1630,6 +1630,20 @@ rhwp edit insert-picture 공문.hwp --image assets/logo/logo-16.png \
 rhwp edit delete-picture 그림본.hwp --section 0 --para 0 --ctrl 0 -o 지움.hwp --json
 ```
 
+### `edit replace-image <파일> --image <그림> --ctrl N (--section N --para N | --table N --row N --col N [--cell-para N]) [-o <출력>] [--dry-run] [--verify] [--json]`
+
+기존 본문 또는 표 칸 그림의 이미지 바이트를 교체한다. 그림 틀의 크기, 위치, 글자처럼 취급 여부,
+소속, 테두리, 캡션과 z-순서를 유지한다. 자르기 범위와 원본 픽셀 크기는 새 이미지 전체에 맞춘다.
+PNG·JPEG·BMP·TIFF를 지원하며 이미지 형식은 파일 내용으로 판정한다. 표 칸 주소는
+`insert-picture`와 같고, `--ctrl`은 해당 칸 문단의 컨트롤 번호다.
+
+```bash
+rhwp edit replace-image 신청서.hwpx --section 0 --para 5 --ctrl 0 --image 확인증.png -o completed.hwpx --verify
+rhwp edit replace-image 신청서.hwp --table 0 --row 1 --col 0 --ctrl 0 --image 확인증.png -o completed.hwp --verify
+```
+
+MCP의 `hwp_replace_image`와 Rust의 `assign_picture_image_native`도 같은 그림 교체 경로를 사용한다.
+
 ### `edit set-picture <파일> --section N --para N --ctrl N --props <JSON> [-o <출력>] [--dry-run] [--verify] [--json]`
 본문 그림 속성을 바꾼다. 코어 `set_picture_properties_native`. `--section`/`--para`/`--ctrl`/
 `--props` 필수. 인덱스는 문서를 스캔해 Picture 컨트롤을 고르거나 `insert-picture --json` 결과의
