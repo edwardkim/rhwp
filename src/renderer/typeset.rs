@@ -5271,6 +5271,27 @@ impl TypesetEngine {
             .current_items
             .iter()
             .any(|it| page_item_para_index(it) == Some(para_idx));
+        // The first of several terminal inline tables may have a separate
+        // visible text row before it. The stored object-row fit cannot spend
+        // that text row's height on the same page, including at a fresh page
+        // origin. Preserve the prefix before carrying only the unsplittable
+        // table to a new page.
+        let visible_prefix = tac_table_line_idx
+            .filter(|&owner| {
+                prior_tac == 0
+                    && tac_count > 1
+                    && owner > 0
+                    && table.layout_page_break() == crate::model::table::TablePageBreak::None
+                    && stored_prefix_lines_have_visible_text(para, owner)
+                    && para.line_segs[..owner]
+                        .iter()
+                        .all(|line| line.line_height > 0 && line.line_height == line.text_height)
+                    && !st.pre_emitted_host_paras.contains(&para_idx)
+            })
+            .map_or(0.0, |owner| fmt.line_advances_sum(0..owner));
+        let carry_visible_prefix = visible_prefix > 0.0
+            && st.current_height + visible_prefix <= available
+            && st.current_height + visible_prefix + band_height > available;
         let stored_vpos_rewind_break = st.col_count == 1
             && !st.current_items.is_empty()
             && !same_para_already_placed
@@ -5282,9 +5303,22 @@ impl TypesetEngine {
             && (!saved_tac_table_bottom_fits || side_wrap_placement.is_some())
             && !st.current_items.is_empty())
             || stored_vpos_rewind_break
+            || carry_visible_prefix
         {
             let mut prefix_carried_separately = false;
-            if tac_table_line_idx
+            if carry_visible_prefix {
+                st.append_item(PageItem::PartialParagraph {
+                    para_index: para_idx,
+                    start_line: 0,
+                    end_line: tac_table_line_idx.unwrap(),
+                });
+                st.advance_flow_by(visible_prefix);
+                st.mark_pre_emitted_host(para_idx);
+                if table_height - visible_prefix >= band_height {
+                    table_height -= visible_prefix;
+                }
+                prefix_carried_separately = true;
+            } else if tac_table_line_idx
                 .is_some_and(|owner| crate::renderer::composer::owned_tac_prefix_rows(para, owner))
                 && before_text > 0.0
                 && st.current_height + fmt.line_content_height(0..tac_table_line_idx.unwrap(), 0.0)

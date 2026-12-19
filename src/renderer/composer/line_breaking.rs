@@ -7877,7 +7877,52 @@ fn try_reflow_line_segs_impl<S: Storage>(
         new_line_segs.push(make_line_seg(0, font_size));
     }
 
-    if forced_inline_line.is_none() && inline_controls.is_empty() {
+    if let Some(line) = line_breaks.last().filter(|_| {
+        occupied_controls.len() > 1
+            && text_len > 0
+            && inline_controls.is_empty()
+            && occupied_controls
+                .iter()
+                .all(|(position, ..)| *position == text_len)
+    }) {
+        // A terminal sequence has distinct object slots even though all of
+        // them share the same scalar offset. Reflow the physical rows in slot
+        // order so their heights cannot consume the preceding text line.
+        let scope = ParagraphMetricScope::new(&text_chars, styles)
+            .with_space_metric(reflow_space_metric)
+            .with_source_scalars(SourceScalars::of(para));
+        let text: String = text_chars[line.start_idx..line.end_idx].iter().collect();
+        let mut width = to_hwp(measure_token_width(
+            &scope,
+            &text,
+            line.start_idx,
+            &para.char_offsets,
+            &para.char_shapes,
+            styles,
+            0,
+            &[],
+        ));
+        for &(_, start, object_width, height) in &occupied_controls {
+            let indent = if new_line_segs.len() == 1 && reflow_is_first_line {
+                table_indent_px.max(0.0)
+            } else {
+                (-table_indent_px).max(0.0)
+            };
+            let available = to_hwp((available_width_px - indent).max(1.0));
+            if width > 0
+                && width.saturating_add(object_width)
+                    > available.saturating_add(line_break_tolerance_hwp(available))
+            {
+                storage.reserve(&mut new_line_segs, 1)?;
+                new_line_segs.push(make_line_seg(start, line.max_font_size));
+                width = 0;
+            }
+            if let Some(seg) = new_line_segs.last_mut() {
+                apply_inline_control_line_height(seg, height);
+            }
+            width = width.saturating_add(object_width);
+        }
+    } else if forced_inline_line.is_none() && inline_controls.is_empty() {
         for &(position, _, _, height_hwp) in &occupied_controls {
             // 명시적 개행으로 정해진 개체 줄에 높이를 싣는다. 최초 줄에 일괄
             // 적용하면 표 앞 제목이 표 줄로 오인되어 표 뒤로 재배치된다.
