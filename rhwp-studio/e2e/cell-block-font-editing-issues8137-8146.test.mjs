@@ -41,6 +41,29 @@ await runTest('Issues #8137 #8139 #8140 #8146 editing contracts', async ({ page 
     window.__wasm.getTextInCell(0, paraIdx, controlIdx, cell, 0, 0, 100)), table);
   assert.deepEqual(contents, ['', 'CELL1', 'CELL2', '', '', 'CELL5', 'CELL6', 'CELL7', 'CELL8']);
   await page.keyboard.press('Escape');
+  const tableRoundtrips = await page.evaluate(async ({ paraIdx, controlIdx }) => {
+    const { WasmBridge } = await import('/src/core/wasm-bridge.ts');
+    const live = window.__wasm;
+    const results = [];
+    for (const format of ['hwp', 'hwpx']) {
+      let bytes = format === 'hwp' ? live.exportHwp() : live.exportHwpx();
+      for (let cycle = 1; cycle <= 2; cycle++) {
+        const reopened = new WasmBridge();
+        try {
+          reopened.loadDocument(bytes, `roundtrip.${format}`);
+          results.push({ format, cycle, contents: Array.from({ length: 9 }, (_, cell) =>
+            reopened.getTextInCell(0, paraIdx, controlIdx, cell, 0, 0, 100)),
+            protected: reopened.getCellProperties(0, paraIdx, controlIdx, 1).cellProtect });
+          bytes = format === 'hwp' ? reopened.exportHwp() : reopened.exportHwpx();
+        } finally { reopened.releaseDocument(); }
+      }
+    }
+    return results;
+  }, table);
+  for (const saved of tableRoundtrips) {
+    assert.deepEqual(saved.contents, contents, `${saved.format} save ${saved.cycle}`);
+    assert.equal(saved.protected, true);
+  }
   await createNewDocument(page);
   await page.evaluate(() => {
     const input = window.__inputHandler;
@@ -78,4 +101,27 @@ await runTest('Issues #8137 #8139 #8140 #8146 editing contracts', async ({ page 
   await settle(page);
   assert.equal(await page.evaluate(() => window.__wasm.getTextRange(0, 0, 0, 10)), before);
   await page.keyboard.press('Escape');
+  const textRoundtrips = await page.evaluate(async () => {
+    const { WasmBridge } = await import('/src/core/wasm-bridge.ts');
+    const live = window.__wasm;
+    const results = [];
+    for (const format of ['hwp', 'hwpx']) {
+      let bytes = format === 'hwp' ? live.exportHwp() : live.exportHwpx();
+      for (let cycle = 1; cycle <= 2; cycle++) {
+        const reopened = new WasmBridge();
+        try {
+          reopened.loadDocument(bytes, `roundtrip.${format}`);
+          results.push({ format, cycle, text: reopened.getTextRange(0, 0, 0, 10),
+            font: reopened.getCharPropertiesAt(0, 0, 0).fontFamilies });
+          bytes = format === 'hwp' ? reopened.exportHwp() : reopened.exportHwpx();
+        } finally { reopened.releaseDocument(); }
+      }
+    }
+    return results;
+  });
+  for (const saved of textRoundtrips) {
+    assert.equal(saved.text, before, `${saved.format} save ${saved.cycle}`);
+    assert.deepEqual(saved.font, font);
+  }
+  console.log(JSON.stringify({ tableRoundtrips, textRoundtrips }));
 });
