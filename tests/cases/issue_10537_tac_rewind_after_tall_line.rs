@@ -138,3 +138,37 @@ fn page_before_each_title_table_keeps_its_content_inside_the_body() {
         );
     }
 }
+
+/// 9쪽 첫 제목 「❑ 작성 시 유의사항」(pi=113, 줄 안 글머리 도형)은 쪽 맨 위에서도 자기 앞 간격을
+/// 저장 좌표에 담는다. 그 뒤 글 문단 사이의 세로 간격은 문단 안 줄 간격보다 작아질 수 없다
+/// (문단 앞 간격 16px 가 더해진다). 수정 전에는 쪽 원점을 앞 간격만큼 잘못 잡아 pi=115 첫 줄이
+/// pi=114 끝 줄 바로 아래(줄 간격보다 10px 가까이)로 당겨졌다.
+#[test]
+fn paragraphs_after_an_inline_mark_title_keep_their_stored_gap() {
+    const PAGE_9: u32 = 8;
+    let core = load();
+    let (_, nodes) = page_body(&core, PAGE_9);
+    let tops = |para: usize| -> Vec<f64> {
+        let mut tops: Vec<f64> = nodes
+            .iter()
+            .filter(|node| matches!(node.node_type, RenderNodeType::TextLine(_)))
+            .filter(|node| node_para(node) == Some(para))
+            .map(|node| node.bbox.y)
+            .collect();
+        tops.sort_by(|a, b| a.total_cmp(b));
+        tops
+    };
+    assert!(!tops(113).is_empty(), "9쪽에 제목 pi=113 이 없다");
+    let first = tops(114);
+    assert_eq!(first.len(), 3, "pi=114 는 저장 줄 3개");
+    let pitch = first[1] - first[0];
+    for (para, next) in [(114, 115), (115, 116)] {
+        let last = *tops(para).last().expect("앞 문단 줄");
+        let next_top = *tops(next).first().expect("뒤 문단 줄");
+        assert!(
+            next_top - last >= pitch + 1.0,
+            "9쪽 pi={para} 끝 줄 {last:.1} → pi={next} 첫 줄 {next_top:.1}: 문단 사이 {:.1}px 가 문단 안 줄 간격 {pitch:.1}px 보다 커야 한다",
+            next_top - last
+        );
+    }
+}
