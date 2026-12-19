@@ -10,6 +10,8 @@ mod contradictory_grid;
 mod inline_grid;
 #[path = "table/row_frames.rs"]
 mod row_frames;
+#[path = "table/stale_width.rs"]
+mod stale_width;
 
 #[path = "table_equal_size.rs"]
 mod equal_size;
@@ -992,9 +994,18 @@ impl Table {
         &self,
         storage: &S,
     ) -> Result<std::collections::BTreeSet<u16>, S::Error> {
-        let tolerance =
-            (u64::from(self.common.width) / 100).max(usize::from(self.col_count).max(1) as u64);
-        self.declared_width_rows_exceeding_with_storage(tolerance, storage)
+        let tolerance = self.declared_width_tolerance_hu();
+        let invalid = self.declared_width_rows_exceeding_with_storage(tolerance, storage)?;
+        // 닫는 행들이 서로 같은 폭으로 개체 폭을 넘으면 낡은 쪽은 개체 폭이다(stale_width).
+        if self.exceeding_rows_outvote_declared_width_with_storage(&invalid, storage)? {
+            return Ok(std::collections::BTreeSet::new());
+        }
+        Ok(invalid)
+    }
+
+    /// 닫는 행의 칸 폭 합이 개체 폭을 넘어도 같은 폭으로 보는 한도.
+    fn declared_width_tolerance_hu(&self) -> u64 {
+        (u64::from(self.common.width) / 100).max(usize::from(self.col_count).max(1) as u64)
     }
 
     pub(crate) fn declared_width_rows_exceeding_with_storage<S: crate::storage::Storage>(

@@ -685,8 +685,24 @@ impl TypesetEngine {
                     }
                 }
             }
+            // A saved page reset following a table with a stale outer-width declaration
+            // may precede the first actual text by two ordinary blank lines. Hancom
+            // recomposes that table and applies the section's hide-first-empty-line
+            // setting even when the obsolete stored ladder still describes those lines.
+            let stale_grid_blank = if st.hide_empty_line
+                && self.profile.get().hwp5_origin_hwpx()
+                && !self.profile.get().session_edited()
+                && para.text.is_empty()
+                && para.controls.is_empty()
+            {
+                super::stored_reset_ownership::blank_prefix_after_stale_grid(
+                    paragraphs, para_idx, storage,
+                )?
+            } else {
+                false
+            };
             st.observe_stored_empty_line_ladder(
-                crate::renderer::pagination::stored_ladder_keeps_empty_line(
+                !stale_grid_blank && crate::renderer::pagination::stored_ladder_keeps_empty_line(
                     self.profile.get().saved_vertical_ladder(),
                     para,
                     paragraphs.get(para_idx + 1),
