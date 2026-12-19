@@ -276,6 +276,31 @@ fn retain_visible_control_bits(node: &mut Node) {
     }
 }
 
+fn hidden_units(
+    node: &Node,
+    units: &[u16],
+    visibility: &Visibility,
+) -> Result<Vec<bool>, BodyTextError> {
+    let mut hidden = vec![false; units.len()];
+    for child in &node.children {
+        if child.record.tag_id != tags::HWPTAG_PARA_RANGE_TAG {
+            continue;
+        }
+        for range in child.record.data.chunks_exact(12) {
+            if !visibility.hidden(word(range, 8).unwrap()) {
+                continue;
+            }
+            let start = word(range, 0).unwrap() as usize;
+            let end = word(range, 4).unwrap() as usize;
+            let span = hidden
+                .get_mut(start..end)
+                .ok_or_else(|| invalid("hidden range outside paragraph source axis"))?;
+            span.fill(true);
+        }
+    }
+    Ok(hidden)
+}
+
 /// Carry a hidden terminator and wholly hidden content separately. A deleted
 /// paragraph can still supply the paragraph format when its end joins the next.
 fn project_paragraph(
@@ -303,25 +328,10 @@ fn project_paragraph(
             return Ok((node, false, false));
         }
     };
-    let mut hidden = vec![false; units.len()];
-    for child in &node.children {
-        if child.record.tag_id != tags::HWPTAG_PARA_RANGE_TAG {
-            continue;
-        }
-        for range in child.record.data.chunks_exact(12) {
-            if !visibility.hidden(word(range, 8).unwrap()) {
-                continue;
-            }
-            let start = word(range, 0).unwrap() as usize;
-            let end = word(range, 4).unwrap() as usize;
-            let span = hidden
-                .get_mut(start..end)
-                .ok_or_else(|| invalid("hidden range outside paragraph source axis"))?;
-            span.fill(true);
-        }
-    }
+    let hidden = hidden_units(&node, &units, visibility)?;
     let join = units.last() == Some(&13) && hidden.last() == Some(&true);
     let source_changed = hidden.iter().any(|&hide| hide);
+    let terminal_only = join && hidden[..hidden.len() - 1].iter().all(|&hide| !hide);
     let mut removed_controls = Vec::new();
     let mut position = 0;
     while position < units.len() {
@@ -390,7 +400,17 @@ fn project_paragraph(
             // Only changed source axes invalidate saved rows. ViewText can
             // contain valid final-mode rows in an unchanged visible paragraph;
             // discarding those rows would lose the author's saved line breaks.
-            tags::HWPTAG_PARA_LINE_SEG if source_changed => continue,
+            tags::HWPTAG_PARA_LINE_SEG
+                if source_changed
+                    && (!terminal_only
+                        || child
+                            .record
+                            .data
+                            .chunks_exact(36)
+                            .any(|row| word(row, 0).unwrap() as usize >= units.len())) =>
+            {
+                continue
+            }
             tags::HWPTAG_PARA_CHAR_SHAPE => {
                 let mut shapes: Vec<(u32, u32)> = Vec::new();
                 for pair in child.record.data.chunks_exact(8) {
@@ -454,9 +474,21 @@ fn project_paragraph(
 fn merge_paragraphs(first: &mut Node, mut next: Node) -> Result<(), BodyTextError> {
     // Local rows no longer describe the joined paragraph. Shared rows are
     // attached only after the whole source group has been projected.
-    first
+    // A deleted CR followed only by a replacement terminator has not
+    // changed the preceding paragraph's visible source axis. Its local
+    // rows, including the stored table frame, still belong to that axis.
+    let next_is_terminator = text_child(&next).map_or_else(
+        || word(&next.record.data, 0).map(|n| n & 0x7fff_ffff) == Some(1),
+        |index| next.children[index].record.data == [13, 0],
+    ) && !next
         .children
-        .retain(|c| c.record.tag_id != tags::HWPTAG_PARA_LINE_SEG);
+        .iter()
+        .any(|child| child.record.tag_id == tags::HWPTAG_CTRL_HEADER);
+    if !next_is_terminator {
+        first
+            .children
+            .retain(|c| c.record.tag_id != tags::HWPTAG_PARA_LINE_SEG);
+    }
     next.children
         .retain(|c| c.record.tag_id != tags::HWPTAG_PARA_LINE_SEG);
     fn ensure_text(node: &mut Node) -> usize {
@@ -634,4 +666,76 @@ pub(crate) fn project(data: &[u8], info: &DocInfo) -> Result<Option<Vec<u8>>, Bo
     let mut bytes = Vec::new();
     write_nodes(&nodes, &mut bytes);
     Ok(Some(bytes))
+}
+
+/// A section whose final-view body consists only of deleted paragraph marks
+/// and structural controls should not occupy a physical page. Keep its source
+/// section and review data for same-format saving and editing.
+pub(crate) fn section_body_fully_hidden(
+    section: &crate::model::document::Section,
+    info: &DocInfo,
+) -> bool {
+    use crate::model::control::Control;
+    if section.trailing_lists.is_some()
+        || section.paragraphs.iter().any(|paragraph| {
+            !paragraph.text.is_empty()
+                || paragraph.controls.iter().any(|control| {
+                    !matches!(
+                        control,
+                        Control::SectionDef(_) | Control::ColumnDef(_) | Control::PageNumberPos(_)
+                    )
+                })
+        })
+    {
+        return false;
+    }
+    let Some(data) = section.raw_stream.as_deref() else {
+        return false;
+    };
+    let Ok(visibility) = Visibility::from_doc_info(info) else {
+        return false;
+    };
+    if !visibility.0.iter().flatten().any(|&(_, hidden)| hidden) {
+        return false;
+    }
+    let Ok(records) = Record::read_all(data) else {
+        return false;
+    };
+    let Ok(nodes) = read_nodes(&mut records.into_iter().peekable(), None, 0) else {
+        return false;
+    };
+    let mut hidden_end = false;
+    for node in nodes
+        .iter()
+        .filter(|node| node.record.tag_id == tags::HWPTAG_PARA_HEADER)
+    {
+        let units = match text_child(node) {
+            Some(index) => node.children[index]
+                .record
+                .data
+                .chunks_exact(2)
+                .map(|bytes| u16::from_le_bytes([bytes[0], bytes[1]]))
+                .collect::<Vec<_>>(),
+            None if word(&node.record.data, 0).map(|n| n & 0x7fff_ffff) == Some(1) => vec![13],
+            None => return false,
+        };
+        let Ok(hidden) = hidden_units(node, &units, &visibility) else {
+            return false;
+        };
+        let mut position = 0;
+        while position < units.len() {
+            let unit = units[position];
+            let width = source_token_width(&units, position);
+            let Some(flags) = hidden.get(position..position + width) else {
+                return false;
+            };
+            if flags.iter().all(|&hide| hide) {
+                hidden_end |= unit == 13;
+            } else if !matches!(unit, 2 | 21) || flags.iter().any(|&hide| hide) {
+                return false;
+            }
+            position += width;
+        }
+    }
+    hidden_end
 }

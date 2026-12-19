@@ -6393,7 +6393,17 @@ impl DocumentCore {
                 .map(|v| v == "1")
                 .unwrap_or(false);
             let mut section_done = true;
-            let mut result = if use_paginator && viewport.is_none() {
+            // Fully deleted review sections retain their raw source but have
+            // no surviving body page. Leave the final section available to
+            // receive deferred endnotes (and the empty-document page).
+            let hidden_review_section = idx + 1 < sec_count
+                && crate::parser::tracked_viewtext::section_body_fully_hidden(
+                    section,
+                    &self.document.doc_info,
+                );
+            let mut result = if hidden_review_section {
+                crate::renderer::pagination::PaginationResult::default()
+            } else if use_paginator && viewport.is_none() {
                 let profile = self.document.layout_profile();
                 paginator.paginate_with_measured_profile_with_storage(
                     para_src,
