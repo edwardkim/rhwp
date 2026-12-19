@@ -1,0 +1,7 @@
+[(0, 11), (24, 49), (24, 22)]
+
+thread 'main' (31859334) panicked at /Users/tsjang/Library/Logs/rhwp/issue-triage-20261219/batch-005/7634-base-probe.rs:21:5:
+assertion `left == right` failed
+  left: [(0, 11), (24, 49), (24, 22)]
+ right: [(0, 11), (24, 22)]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
