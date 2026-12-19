@@ -1083,12 +1083,23 @@ impl LayoutEngine {
                 ..ImageNode::new(bin_data_id, image_data)
             })
         };
-        let img_node = RenderNode::new(
+        let mut img_node = RenderNode::new(
             img_id,
             node_type,
             BoundingBox::new(adjusted_pic_x, pic_y, pic_width, pic_height),
         );
 
+        // 어울림 그림과 표가 같은 단에서 겹치면 둘 다 문서의 개체 순서로 그린다.
+        // 그림에 층 정보가 없으면 뒤에 삽입한 그림도 표보다 먼저 그려진다.
+        if !picture.common.treat_as_char
+            && picture.common.text_wrap == crate::model::shape::TextWrap::Square
+        {
+            img_node.set_layer(Self::render_layer_from_common(
+                &picture.common,
+                para_index,
+                control_index,
+            ));
+        }
         parent_node.children.push(img_node);
         let mut content_bottom = pic_y + pic_height;
 
