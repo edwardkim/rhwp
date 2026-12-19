@@ -75,8 +75,21 @@ pub(crate) fn recompose_cell_lines_with_nested_tables_with_storage<S: crate::sto
     })
     .transpose()?;
     let source = width_projection.as_ref().unwrap_or(source);
+    // 합성한 단독 표 줄도 안쪽 표의 저장 줄을 반영한 본체보다 짧을 수 있다.
+    // 본체가 커진 뒤 여백만 따로 더하면 줄의 기준선과 셀 정렬은 여전히 옛 높이다.
+    // 같은 높이 투영으로 본체와 양쪽 여백을 한 번만 담고, 합성 줄 표지는 유지한다.
+    let short_table_line = stored_geometry_policy.hwpx_cell_geometry
+        && source.text.is_empty()
+        && !source.cell_format_vpos_dirty
+        && !source.cell_lines_edited
+        && matches!((source.line_segs.as_slice(), source.controls.as_slice()),
+            ([line], [Control::Table(table)]) if table.common.treat_as_char
+                && !table.common.size_protect
+                && i64::from(line.line_height) < i64::from(table.common.height)
+                && (table.outer_margin_top > 0 || table.outer_margin_bottom > 0)
+                && !super::inline_table_needs_reflow_measurement(table));
     let stored_projection = if !stored_geometry_policy.preserve_hwp3_origins
-        && !crate::renderer::para_has_no_stored_line_segs(source)
+        && (short_table_line || !crate::renderer::para_has_no_stored_line_segs(source))
         && source.controls.iter().any(|control| {
             matches!(control, Control::Table(table) if table.common.treat_as_char)
                 || matches!(control, Control::Form(form) if form.common.treat_as_char)

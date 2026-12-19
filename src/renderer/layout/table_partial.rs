@@ -9650,25 +9650,22 @@ impl LayoutEngine {
                         // 저장 successor 전진량은 호스트 전체 줄의 슬롯이다.
                         // 앞 조각이 입구를 소비했다면 현재 자식 컷의 전진 끝을
                         // 보존하고, 전체 높이로 이미 소비한 앞부분을 다시 싣지 않는다.
-                        if !self.profile.get().session_edited()
+                        let successor_advance = if !self.profile.get().session_edited()
                             && owns_paragraph_entry
                             && !self
                                 .render_normalization
                                 .borrow()
                                 .cell_frame_reflowed(table, cell)
                         {
-                            if let Some(advance) = cell.paragraphs.get(cp_idx + 1).and_then(|next| {
-                                crate::renderer::float_placement::stored_inline_table_successor_advance(
-                                    para, next, styles, self.dpi,
-                                )
-                            }) {
-                                para_y = para_y_before_lines + advance;
-                            }
-                        }
-                        // 재귀·혼합 컷은 CellUnit의 종료 간격을 flow_height에
-                        // 이미 담는다. scalar 행 컷의 본체 높이에만 호스트의
-                        // 줄 뒤·문단 뒤 간격을 한 번 더한다.
-                        if let Some(spacing) =
+                            self.cell_inline_table_successor_advance(cell, cp_idx, para, styles)
+                        } else {
+                            None
+                        };
+                        if let Some(advance) = successor_advance {
+                            // 합성 줄도 후속 저장 위치가 입증한 전진량은 줄 뒤·문단 뒤
+                            // 간격을 이미 포함한다. 아래의 기본 간격을 중복하지 않는다.
+                            para_y = para_y_before_lines + advance;
+                        } else if let Some(spacing) =
                             crate::renderer::height_measurer::no_ls_tac_table_host_trailing_spacing_px(
                                 para, styles, self.dpi,
                             )
