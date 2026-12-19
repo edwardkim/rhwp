@@ -1,0 +1,33 @@
+{
+  "source": "samples/issue3637/press_release_split_cell_nested_table.hwpx",
+  "source_sha256": "e2cb077d51293ae081a83e49c3bf2bca701087fddb4068d29295607b326be410",
+  "normalized": "samples/issue7206/press_release_split_cell_nested_table_no_scripts.hwp",
+  "normalized_sha256": "7ed72073283a72ee531f1630d7e066f221c55c2e5e6ebb3416354f07408d95ac",
+  "removed_streams": {
+    "Scripts/DefaultJScript": "975626cf1f64c00678ec79799f4e0de0ea48ff215203fa7269193f9e99c8bd62",
+    "Scripts/JScriptVersion": "1322438fbe7c693f50ae634db95d80567379557dea3a970e75d06e63a0e16b55"
+  },
+  "other_streams_byte_identical": {
+    "\u0005HwpSummaryInformation": "6a7ef85fc040e4932b6ec04185a2d001f22422762e5d0cd30e76e6bbdc41c6c6",
+    "BinData/BIN0001.OLE": "0ea653d272aeeca7effd72c27691d801a5eda9292e787bd5f857217e9991226d",
+    "BinData/BIN0002.OLE": "ea28981720b46b09d117ded42685b7a5e87c14f1c22f7255d3ad04c0d8808b3b",
+    "BinData/BIN0003.bmp": "60a3d56249a747ad5fe7141385fdffd3cf79fec243d90d488bd1522a848a2dca",
+    "BinData/BIN0004.bmp": "349d22f6417d3a1f83baa3c587dbc45b119fe42befda3f9a0cb0af5a6e3caba6",
+    "BinData/BIN0005.bmp": "760a72de236e1714b94cc76baaef1a414f9d9b43a15e02e98c09228aea251bc8",
+    "BinData/BIN0006.bmp": "ae05783e6f111bbb4e06f2c71d33004cca08b29c9b454ebaee73105c9bb1a45a",
+    "BinData/BIN0007.bmp": "fffbbf5553dd8382221fdf442cfd62267511863bdf99a0094b12097e70a0a4f7",
+    "BinData/BIN0008.jpg": "96c9ee50f2ec5fa659b92ede748128a787b930cc7eef26f3f707643f7246de78",
+    "BinData/BIN0009.jpg": "7a1c8bb30a09a0b4bb8e8a9fbadc86bfc819434f901ecb8e9a995b212e363029",
+    "BinData/BIN000A.jpg": "d0e02a2fcb1fdea0bf4d8e49fb03f260c380f9d627bb05ad9ffa31997f71ecf3",
+    "BinData/BIN000B.jpg": "2b702f5ef4bc774395dbd7b90912ce465e77b1918d8b5d8b1be7683144f5cc68",
+    "BinData/BIN000C.bmp": "d9e90ec61afb558fa22ab5415b42d5447b3f3272cb0b00b9e67a9c9ee3c7b6ff",
+    "BinData/BIN000D.bmp": "e6ad2b7e959ea4843daffeee09b40a0ea1a6c17b096a1c22663dfdd30e8a4783",
+    "BinData/BIN000E.bmp": "a9e40846af62db395317ad38201b660841a5506ea4680c79db7f473c11de5d0c",
+    "BodyText/Section0": "c4b1b5c9473938e87d56a3c070de6e40dc57eb933f364e53df72adade4b5369f",
+    "DocInfo": "96dbb257157a681764f8a2b031dad74e6e8c4475c953241aad3477c3cf0322dc",
+    "DocOptions/_LinkDoc": "cf6077286ab9b8bbdc44bd76d21b5c412918edaccff8b818e1db0529ceb204d7",
+    "FileHeader": "1480d7f425398aa75430a74ab1ca0ce6070223fb61b43b1fbf9e6469907a920a",
+    "PrvImage": "ca157498cf8397d45d83a3dffe6cfc994d919213ecfe1c600ac2021daeba2003",
+    "PrvText": "4f6e4293a8ed31c3ac2ef776e053a3066ed9d6686359cb43138adf517c1b4968"
+  }
+}

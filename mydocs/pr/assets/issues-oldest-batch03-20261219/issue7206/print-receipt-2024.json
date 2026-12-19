@@ -1,0 +1,39 @@
+{
+  "cases": [
+    {
+      "input": "samples/issue7206/press_release_split_cell_nested_table_no_scripts.hwp",
+      "input_sha256": "7ed72073283a72ee531f1630d7e066f221c55c2e5e6ebb3416354f07408d95ac",
+      "pdf": "pdf/issue7206/press_release_split_cell_nested_table_no_scripts-2024.pdf",
+      "pdf_sha256": "91645d82ca4f1abf66cfe4a2b405c110d6222de99da257d199ff97bd8254e947",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2024",
+        "job_id": "8b530420-fc3e-4f63-9199-71f3230cb1e7",
+        "print_result": {
+          "job_id": "8b530420-fc3e-4f63-9199-71f3230cb1e7",
+          "engine": "2024",
+          "hancom_version": "13.0.0.4225",
+          "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 12,
+          "bytes": 937091
+        },
+        "download_result": {
+          "job_id": "8b530420-fc3e-4f63-9199-71f3230cb1e7",
+          "engine": "2024",
+          "hancom_version": "13.0.0.4225",
+          "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 12,
+          "size": 937091,
+          "sha256": "91645d82ca4f1abf66cfe4a2b405c110d6222de99da257d199ff97bd8254e947"
+        },
+        "request_options": {
+          "timeout_seconds": 900
+        }
+      }
+    }
+  ]
+}

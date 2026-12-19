@@ -1725,81 +1725,98 @@ impl DocumentCore {
         let stored_end_for_reset = crate::renderer::composer::paragraph_flow_end(
             &self.document.sections[section_idx].paragraphs[para_idx],
         );
-        self.document.sections[section_idx].raw_stream = None;
-
         let active = active_field_control(self.active_field.as_ref(), section_idx, para_idx, None);
-        let deleted_count = replace_paragraph_text(
-            &mut self.document.sections[section_idx].paragraphs[para_idx],
-            char_offset,
-            delete_count,
-            text,
-            active,
-            false,
-        );
-
-        self.reflow_paragraph(section_idx, para_idx);
-        let doc_hwp3_layout = self.document.layout_profile().hwp3_layout();
-        crate::renderer::composer::recalculate_section_vpos(
-            &mut self.document.sections[section_idx].paragraphs,
-            para_idx,
-            None,
-            stored_end_for_reset,
-            &self.styles,
-            self.dpi,
-            doc_hwp3_layout,
-        );
-
-        let flow_after = body_paragraph_flow_signature(
-            &self.document.sections[section_idx].paragraphs[para_idx],
-        );
-        // 원고지 구역의 칸 배치는 렌더 정규화본에만 있어, 쪽 나눔을 미루면 칸 없이 그린다.
-        // 원고지 문서는 작아 입력마다 다시 나눈다.
-        let cell_grid_section = self.document.sections[section_idx]
-            .section_def
-            .cell_grid()
-            .is_some();
-        let flow_changed = flow_before != flow_after || cell_grid_section;
-        let affected_page_index = local_page
-            .filter(|_| !flow_changed)
-            .and_then(|before| before.unchanged_page(self, section_idx, para_idx));
-        if let Some(page) = affected_page_index {
-            self.recompose_body_paragraph_on_page(section_idx, para_idx, page);
+        let mut deleted_count = 0;
+        let band_changed = local_page.is_none()
+            && self.apply_body_edit_through_picture_band(section_idx, para_idx, |para| {
+                deleted_count =
+                    replace_paragraph_text(para, char_offset, delete_count, text, active, false);
+            })?;
+        let (flow_changed, affected_page_index) = if band_changed {
+            // The band owns all affected rows and pagination, including successors.
+            (true, None)
         } else {
-            self.recompose_paragraph(section_idx, para_idx);
-            if !self.batch_mode {
-                if flow_changed {
-                    self.paginate();
-                    for _ in 0..2 {
-                        let new_col = self
-                            .para_column_map
-                            .get(section_idx)
-                            .and_then(|map| map.get(para_idx))
-                            .copied()
-                            .unwrap_or(0);
-                        if new_col == old_col {
-                            break;
-                        }
-                        let stored_end_for_reset = crate::renderer::composer::paragraph_flow_end(
-                            &self.document.sections[section_idx].paragraphs[para_idx],
-                        );
-                        self.reflow_paragraph(section_idx, para_idx);
-                        crate::renderer::composer::recalculate_section_vpos(
-                            &mut self.document.sections[section_idx].paragraphs,
-                            para_idx,
-                            None,
-                            stored_end_for_reset,
-                            &self.styles,
-                            self.dpi,
-                            doc_hwp3_layout,
-                        );
-                        self.recompose_paragraph(section_idx, para_idx);
+            self.document.sections[section_idx].raw_stream = None;
+
+            deleted_count = replace_paragraph_text(
+                &mut self.document.sections[section_idx].paragraphs[para_idx],
+                char_offset,
+                delete_count,
+                text,
+                active,
+                false,
+            );
+
+            self.reflow_paragraph(section_idx, para_idx);
+            let doc_hwp3_layout = self.document.layout_profile().hwp3_layout();
+            crate::renderer::composer::recalculate_section_vpos(
+                &mut self.document.sections[section_idx].paragraphs,
+                para_idx,
+                None,
+                stored_end_for_reset,
+                &self.styles,
+                self.dpi,
+                doc_hwp3_layout,
+            );
+
+            let flow_after = body_paragraph_flow_signature(
+                &self.document.sections[section_idx].paragraphs[para_idx],
+            );
+            // 원고지 구역의 칸 배치는 렌더 정규화본에만 있어, 쪽 나눔을 미루면 칸 없이 그린다.
+            // 원고지 문서는 작아 입력마다 다시 나눈다.
+            let cell_grid_section = self.document.sections[section_idx]
+                .section_def
+                .cell_grid()
+                .is_some();
+            let flow_changed = flow_before != flow_after || cell_grid_section;
+            let affected_page_index = local_page
+                .filter(|_| !flow_changed)
+                .and_then(|before| before.unchanged_page(self, section_idx, para_idx));
+            if let Some(page) = affected_page_index {
+                self.recompose_body_paragraph_on_page(section_idx, para_idx, page);
+            } else {
+                self.recompose_paragraph(section_idx, para_idx);
+                if !self.batch_mode {
+                    if flow_changed {
                         self.paginate();
+                        for _ in 0..2 {
+                            let new_col = self
+                                .para_column_map
+                                .get(section_idx)
+                                .and_then(|map| map.get(para_idx))
+                                .copied()
+                                .unwrap_or(0);
+                            if new_col == old_col {
+                                break;
+                            }
+                            let stored_end_for_reset =
+                                crate::renderer::composer::paragraph_flow_end(
+                                    &self.document.sections[section_idx].paragraphs[para_idx],
+                                );
+                            self.reflow_paragraph(section_idx, para_idx);
+                            crate::renderer::composer::recalculate_section_vpos(
+                                &mut self.document.sections[section_idx].paragraphs,
+                                para_idx,
+                                None,
+                                stored_end_for_reset,
+                                &self.styles,
+                                self.dpi,
+                                doc_hwp3_layout,
+                            );
+                            self.recompose_paragraph(section_idx, para_idx);
+                            self.paginate();
+                        }
+                    } else {
+                        self.refresh_render_normalized_body_paragraph_after_edit(
+                            section_idx,
+                            para_idx,
+                        );
                     }
-                } else {
-                    self.refresh_render_normalized_body_paragraph_after_edit(section_idx, para_idx);
                 }
             }
-        }
+
+            (flow_changed, affected_page_index)
+        };
 
         let new_offset = inserted_at + new_chars_count;
         let para = &self.document.sections[section_idx].paragraphs[para_idx];

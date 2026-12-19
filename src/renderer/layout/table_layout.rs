@@ -10030,6 +10030,26 @@ content_cell_y + pad_top + match cell.vertical_align {
                                 // 이전 쪽의 음수 offset은 공통 판정이 제거하지만 원본의
                                 // 양수 offset까지 없애면 그림이 자기 앞 글줄을 덮는다.
                                 picture_anchor_y + hwpunit_to_px(flow_offset, self.dpi)
+                            } else if top_and_bottom_para
+                                && para.text.trim().is_empty()
+                                && para.line_segs.len() == 1
+                                && pic.common.vert_align == crate::model::shape::VertAlign::Top
+                                && source_controls.iter().any(|control| {
+                                    matches!(control, Control::Shape(shape)
+                                        if !shape.common().treat_as_char
+                                            && shape.common().vert_rel_to == VertRelTo::Para
+                                            && matches!(shape.common().text_wrap,
+                                                TextWrap::InFrontOfText | TextWrap::BehindText))
+                                })
+                            {
+                                // A mixed diagram shares its paragraph origin with
+                                // the overlay shapes. Centering the picture alone
+                                // separates it from those siblings.
+                                para_y_before_compose
+                                    + hwpunit_to_px(
+                                        crate::renderer::float_placement::topbottom_flow_vertical_offset_hu(&pic.common),
+                                        self.dpi,
+                                    )
                             } else if paragraph_owned_picture {
                                 // 현재 문단의 물리 원점을 셀 상단으로 다시 바꾸지 않는다.
                                 para_y_before_compose
@@ -27752,7 +27772,8 @@ content_cell_y + pad_top + match cell.vertical_align {
                     // `native_multirow_saved_reset_trailing_trim` 과 같은 부기.
                     let nested_atom_tail = self.nested_atom_invisible_tail(cell, u, styles);
                     if nested_atom_tail > 0.0 && h + u.height - nested_atom_tail <= avail_height {
-                        h += (u.height - nested_atom_tail).max(0.0);
+                        applied_trailing_trim = nested_atom_tail.min(u.height);
+                        h += u.height - applied_trailing_trim;
                         j += 1;
                         break;
                     }
@@ -27872,6 +27893,10 @@ content_cell_y + pad_top + match cell.vertical_align {
             // The capacity branch has already removed the selected tail.
             // Restore that amount before applying the final cut's shared trim:
             // a later orphan rewind may have changed its closing unit.
+            // The nested atom's invisible tail and the saved reset can both
+            // describe the same closing advance. Exclude it only once.
+            let trailing_trim = trailing_trim
+                .max(self.continued_cut_nested_atom_tail(cell, &units, start, j, styles));
             h = (h + applied_trailing_trim - trailing_trim).max(0.0);
             if j > start {
                 h += nested_header;
@@ -32735,8 +32760,7 @@ content_cell_y + pad_top + match cell.vertical_align {
                 self.continued_cut_nested_atom_tail(cell, &units, su, eu, styles);
             let carried_lead = Self::carried_float_lead_at(&units, flow_range.start);
             let content: f64 = (units[flow_range].iter().map(|u| u.height).sum::<f64>()
-                - trailing_trim
-                - nested_atom_tail
+                - trailing_trim.max(nested_atom_tail)
                 - carried_lead)
                 .max(0.0)
                 + mixed_nested_extra
