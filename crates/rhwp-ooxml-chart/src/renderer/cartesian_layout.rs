@@ -170,7 +170,11 @@ fn scale_with_step(floor: Option<f64>, min: f64, max: f64, span: f64, step: f64)
             step,
         };
     }
-    let padding = span * 0.1;
+    // 0(또는 음수 최솟값)에서 시작하는 자동 축의 끝은 최댓값에 범위의 5% 를 더해 단위로 올린다.
+    // 데스크톱 한컴 2020 Print: 누적 최댓값 9.5 는 0~10(2 단위, `samples/issue5447`). 10% 면 10.45 가
+    // 12 로 올라가 2 단위 6칸이 칸 수 한도를 넘고 5 단위(0~15)가 된다. `automatic_scale` 문서의 실측
+    // (1,5→0~6, 3,3→0~4·0~3.5, 2,4.5→0~5)은 5% 에서도 같다.
+    let padding = span * 0.05;
     ValueScale {
         min: if min < 0.0 {
             ((min - padding) / step).floor() * step
