@@ -1,0 +1,39 @@
+{
+  "cases": [
+    {
+      "input": "samples/issue7625/behind_text_seal_over_paper_tables.hwpx",
+      "input_sha256": "58e5ece548587f61b07f05e4d3e9047af2470e2324e16275cdf67bd5b931dcf3",
+      "pdf": "pdf/issue7625/behind_text_seal_over_paper_tables-2024.pdf",
+      "pdf_sha256": "1514ff278664653bf5943697ad8318edeff239b26b0c751dbc6b28a8552632c6",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2024",
+        "job_id": "541c7560-7994-4c0f-ae04-1d7bf7679e9f",
+        "print_result": {
+          "job_id": "541c7560-7994-4c0f-ae04-1d7bf7679e9f",
+          "engine": "2024",
+          "hancom_version": "13.0.0.4225",
+          "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 2,
+          "bytes": 94987
+        },
+        "download_result": {
+          "job_id": "541c7560-7994-4c0f-ae04-1d7bf7679e9f",
+          "engine": "2024",
+          "hancom_version": "13.0.0.4225",
+          "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 2,
+          "size": 94987,
+          "sha256": "1514ff278664653bf5943697ad8318edeff239b26b0c751dbc6b28a8552632c6"
+        },
+        "request_options": {
+          "timeout_seconds": 900
+        }
+      }
+    }
+  ]
+}
