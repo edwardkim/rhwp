@@ -4,7 +4,7 @@
 
 ## 검토 결과
 
-**메인테이너 보완본 수용.** anthem82 님의 원 커밋 `fbb25bffb75839e6bbf6b1e305fcb1c642908317`을 이력에 보존했다. 원안에서 보호된 표가 바뀌고 가로 조절만으로 병합 셀 높이가 늘어나는 두 경우를 재현하고 수정했다. [원안 검토](../pr_10518_review.md) · [보완 계획](../pr_10518_review_impl.md) · [실행 기록](../assets/pr10518/corrected/final/README.md)
+**메인테이너 보완본 수용.** anthem82 님의 원 커밋 `fbb25bffb75839e6bbf6b1e305fcb1c642908317`을 이력에 보존했다. 원안에서 보호된 표가 바뀌고 가로 조절만으로 병합 셀 높이가 늘어나는 두 경우를 재현하고 수정했다. [원안 검토](pr_10518_review.md) · [보완 계획](pr_10518_review_impl.md) · [실행 기록](../assets/pr10518/corrected/final/README.md)
 
 - 엔진 `fd630cf5c0`의 `scale_table_by_path_native`는 경로 끝에 있는 표의 크기 보호 속성을 재측정 전에 확인한다. 너비와 높이 중 바뀌는 축에만 비례 계산을 적용한다. 가로로 늘린 M의 너비는 31406에서 35906 HWPUNIT로 변했고 높이는 11383, 첫 행 두 셀의 높이는 각각 2550으로 유지됐다.
 - Studio `40500ff670`은 보호된 손잡이를 끌어도 크기 조절과 이동을 시작하지 않는다. 손잡이를 원위치에 놓으면 실행 취소 이력이 생기지 않는다. `5775d9adb7`의 재열기 검사를 포함해 중첩 표, 축 제한, 취소, 실행 취소 및 두 형식 반복 저장을 확인했다. 저장 레코드 배치는 유지했다.
@@ -47,6 +47,8 @@
 
 [글꼴 환경별 리뷰 하한](../../manual/verification/visual_verification_governance.md#정본-보호-tsv의-공식-표시값-보존)에 따라 379쪽의 Native 하한은 고정한 `devel` 실측 99.94%를 적용했다. 추가 글꼴로 확인한 값은 원인 진단에만 사용했다. 기존에 수용한 보고서 대체 글꼴은 공식 목록에 없어, 379쪽의 별도 글꼴 관측을 연결한 자동 검사는 `Missing approved program for MG.TTF`로 `unverified`였다. 이 문서의 수동 대조 결과와 자동 판정을 구분했다. 전쪽 측정값, 정본 TSV, 글꼴 허용 목록은 변경하지 않았다.
 
-## 남은 병합 조건
+## 병합 결과
 
-검토 문서와 오늘할일만 추가한 최종 커밋에서 원 기여와 최신 기준의 병합 가능 여부, 필수 검사와 정책 판정을 다시 확인한 뒤 승인된 일반 병합을 진행한다.
+[최종 CI](https://github.com/edwardkim/rhwp/actions/runs/50489103155/job/155787805125)와 [정책 검사](https://github.com/edwardkim/rhwp/actions/runs/50489209926)에서 문서만 추가한 `b39dd63111`의 검사 13건이 성공하고 24건이 생략됐다. [#10538](https://github.com/edwardkim/rhwp/pull/10538)을 [`11a7422a49`](https://github.com/edwardkim/rhwp/commit/11a7422a49fb81b328bb68c41501e167b6873a07)로 일반 병합했다. 원 PR [#10518](https://github.com/edwardkim/rhwp/pull/10518)은 병합됐고 [#10403](https://github.com/edwardkim/rhwp/issues/10403#issuecomment-7867324303)은 완료로 자동 종료됐다.
+
+병합 SHA에 대한 [nextest 시간 자료 게시](https://github.com/edwardkim/rhwp/actions/runs/50489359487/job/155788374995)에서 `published=true`와 자료 커밋 `8e98751cf347cf3e24e9c8a97ec38a3f0b0ecef2`를 확인했다. [병합본의 5,434행 대조표](../assets/pr10518/corrected/merged/all-pages.tsv) · [원본 색인](../assets/pr10518/corrected/merged/raw-index.tsv) · [379쪽 글꼴 대조](../assets/pr10518/corrected/merged/p379.tsv)

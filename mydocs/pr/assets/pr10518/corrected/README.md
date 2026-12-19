@@ -2,7 +2,7 @@
 
 > #10526 반영 당시의 검증 기록이다. #10529·#10531까지 반영한 [최종 검증](final/README.md)을 함께 참조한다.
 
-[로컬 검토](../../../pr_10518_review.md)에서 재현한 두 편집 오류를 분리했다. 기준은 `9f0fec1e15e2936ae6333fb999ab3a5ff5321cb2`이고, 후보 `898d083dd36751b1111f0f71be746b74390e1f5c`에 [원 기여](https://github.com/edwardkim/rhwp/commit/fbb25bffb75839e6bbf6b1e305fcb1c642908317)와 최신 기준의 이력을 보존했다.
+[로컬 검토](../../../archives/pr_10518_review.md)에서 재현한 두 편집 오류를 분리했다. 기준은 `9f0fec1e15e2936ae6333fb999ab3a5ff5321cb2`이고, 후보 `898d083dd36751b1111f0f71be746b74390e1f5c`에 [원 기여](https://github.com/edwardkim/rhwp/commit/fbb25bffb75839e6bbf6b1e305fcb1c642908317)와 최신 기준의 이력을 보존했다.
 
 ## 변경한 동작
 

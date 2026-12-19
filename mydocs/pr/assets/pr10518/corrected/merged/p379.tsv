@@ -1,0 +1,9 @@
+backend	build	mode	score	png_sha256	reported_times_fallback
+native	base	original	99.94	50953f5ac0630eeddfd187710a466310a4d7b37583d223c3849a270d315709ae	['Haansoft Batang']
+native	base	times	100.00	24d41400e7d020c220d7c8e8be0b807793b6c83e6a6996e4ec473e7a020f89fa	[]
+native	fix	original	99.94	50953f5ac0630eeddfd187710a466310a4d7b37583d223c3849a270d315709ae	['Haansoft Batang']
+native	fix	times	100.00	24d41400e7d020c220d7c8e8be0b807793b6c83e6a6996e4ec473e7a020f89fa	[]
+wasm	base	original	99.95	5ceee2705578e874405885015be940717e6013d786372150d54e8e26f4b661d2	['Haansoft Batang']
+wasm	base	times	100.00	8cc461bfeba57c1f6a0cd16eafd7601cae54f207286b71195976808dfd5f40c9	[]
+wasm	fix	original	99.95	5ceee2705578e874405885015be940717e6013d786372150d54e8e26f4b661d2	['Haansoft Batang']
+wasm	fix	times	100.00	8cc461bfeba57c1f6a0cd16eafd7601cae54f207286b71195976808dfd5f40c9	[]
