@@ -1,0 +1,10 @@
+        FAIL [   0.260s] (1/2) rhwp::regression_suite_023 issue_10528_ending_span_stored_reset::ending_span_lines_before_stored_reset_stay_inside_the_page_fragment
+        FAIL [   0.265s] (2/2) rhwp::regression_suite_023 issue_10528_ending_span_stored_reset::ending_span_line_after_stored_reset_opens_the_next_page_fragment
+      left: "지원대상:소상공인,자영업자명시"
+     right: "지원대상:소상공인,자영업자"
+     Summary [   0.297s] 2 tests run: 0 passed, 2 failed, 15567 skipped
+    test issue_10528_ending_span_stored_reset::ending_span_line_after_stored_reset_opens_the_next_page_fragment ... FAILED
+    test issue_10528_ending_span_stored_reset::ending_span_lines_before_stored_reset_stay_inside_the_page_fragment ... FAILED
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 399 filtered out; finished in 0.25s
+    thread 'issue_10528_ending_span_stored_reset::ending_span_line_after_stored_reset_opens_the_next_page_fragment' (75653335) panicked at tests/generated/../cases/issue_10528_ending_span_stored_reset.rs:107:54:
+    thread 'issue_10528_ending_span_stored_reset::ending_span_lines_before_stored_reset_stay_inside_the_page_fragment' (75653334) panicked at tests/generated/../cases/issue_10528_ending_span_stored_reset.rs:84:5:
