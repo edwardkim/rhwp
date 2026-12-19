@@ -3,6 +3,7 @@ use std::io::Cursor;
 
 mod print_alpha;
 mod print_alpha_2024;
+pub(crate) use print_alpha_2024::single_pixel_transfer_frame;
 mod print_alpha_core;
 mod print_alpha_device;
 mod print_crop;
