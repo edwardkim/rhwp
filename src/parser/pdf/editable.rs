@@ -12,7 +12,7 @@
 //! Everything that is not a recognized body paragraph (retained spans,
 //! tables, pictures, rules) keeps its paper position and is anchored to the
 //! page's first paragraph, a minimal empty line at the top of the body.
-use super::{allocation::Allocation, value_macro::request_json, PdfImportError};
+use super::{allocation::Allocation, value_macro::request_json, PdfImportError, PdfPageMetadata};
 use crate::model::control::Control;
 use crate::model::document::Document;
 use crate::model::page::{ColumnDef, ColumnDirection, ColumnType};
@@ -808,6 +808,7 @@ fn column_def(
 pub(super) fn reflow(
     doc: &mut Document,
     pages: &[PageFrames],
+    metadata: &mut [PdfPageMetadata],
     allocation: Allocation<'_>,
 ) -> Result<Value, PdfImportError> {
     if pages.is_empty() {
@@ -834,6 +835,13 @@ pub(super) fn reflow(
     let mut anchor_shape = None;
     for run in runs {
         let first = run[0].section - base;
+        let output_start = doc.sections.len();
+        let records = &mut metadata[first..first + run.len()];
+        // Positioned pages keep one section each. Earlier runs may already
+        // have combined several input pages into a single output section.
+        for (offset, record) in records.iter_mut().enumerate() {
+            record.output_section = output_start + offset;
+        }
         let pd = allocation.clone_record(&old[first].section_def.page_def)?;
         let width = if pd.landscape { pd.height } else { pd.width } as i32;
         let height = if pd.landscape { pd.width } else { pd.height } as i32;
@@ -1177,6 +1185,8 @@ pub(super) fn reflow(
         let mut pages_report = Vec::new();
         let mut pages_flow = Vec::new();
         for (page_no, page) in run.iter().enumerate() {
+            // All pages that reach reflow share the section being assembled.
+            records[page_no].output_section = output_start;
             let committed = allocation.set_from(
                 page.frames
                     .iter()
