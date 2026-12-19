@@ -4330,6 +4330,7 @@ pub struct LayoutEngine {
         std::cell::RefCell<Option<(usize, usize, usize, Option<Vec<(usize, usize, usize)>>)>>,
     /// 조판부호 표시 여부
     show_control_codes: std::cell::Cell<bool>,
+    show_editor_visuals: std::cell::Cell<bool>,
     /// 현재 페이지 용지 너비 (표 HorzRelTo::Paper 위치 계산용)
     current_paper_width: std::cell::Cell<f64>,
     /// 현재 용지 기준 개체 프레임의 원점. 양쪽 바탕쪽은 맞쪽 이동량을 공유한다.
@@ -4470,6 +4471,60 @@ mod anchored_cell_paint;
 mod border_geometry;
 mod border_rendering;
 mod column_resume;
+fn stored_blank_column_separator_bottom(
+    items: &[crate::renderer::pagination::PageItem],
+    paragraphs: &[Paragraph],
+    col_area: &LayoutRect,
+    dpi: f64,
+) -> Option<f64> {
+    use crate::renderer::pagination::PageItem;
+    let mut previous = None;
+    let mut bottom = 0_i32;
+    for item in items {
+        let PageItem::FullParagraph { para_index } = item else {
+            return None;
+        };
+        let para = paragraphs.get(*para_index)?;
+        let [line] = para.line_segs.as_slice() else {
+            return None;
+        };
+        if !para.text.trim().is_empty()
+            || !para.controls.is_empty()
+            || para.stored_text_partition_is_dirty()
+            || line.line_height <= 0
+            || line.line_spacing < 0
+            || line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+        {
+            return None;
+        }
+        let source_y = para
+            .source_line_seg_vertical_pos
+            .as_deref()
+            .and_then(|rows| rows.first())
+            .copied()
+            .unwrap_or(line.vertical_pos);
+        if let Some((prior_y, advance)) = previous {
+            if source_y < prior_y || (source_y != prior_y && source_y != advance) {
+                return None;
+            }
+        } else if source_y != 0 {
+            return None;
+        }
+        bottom = bottom.max(source_y.checked_add(line.line_height)?);
+        previous = Some((
+            source_y,
+            source_y
+                .checked_add(line.line_height)?
+                .checked_add(line.line_spacing)?,
+        ));
+    }
+    let bottom = col_area.y + hwpunit_to_px(bottom, dpi);
+    // Only a full physical column provides the evidence required for extending
+    // the separator beyond the rendered blank runs.
+    (previous.is_some() && bottom >= col_area.y + col_area.height - 0.5)
+        .then_some(col_area.y + col_area.height)
+}
+
 mod column_separators;
 mod fill_background;
 mod fixed_textbox_flow;
@@ -4641,6 +4696,7 @@ impl LayoutEngine {
             endnote_separator_below_hu: std::cell::Cell::new(0),
             active_field: std::cell::RefCell::new(None),
             show_control_codes: std::cell::Cell::new(false),
+            show_editor_visuals: std::cell::Cell::new(true),
             current_paper_width: std::cell::Cell::new(0.0),
             current_paper_origin_x: std::cell::Cell::new(0.0),
             current_body_area: std::cell::Cell::new((0.0, 0.0, 0.0, 0.0)),
@@ -5750,6 +5806,10 @@ impl LayoutEngine {
     /// 조판부호 표시 여부 설정
     pub fn set_show_control_codes(&self, enabled: bool) {
         self.show_control_codes.set(enabled);
+    }
+
+    pub(crate) fn set_show_editor_visuals(&self, enabled: bool) {
+        self.show_editor_visuals.set(enabled);
     }
 
     /// 자동 번호 카운터 초기화
@@ -8165,6 +8225,19 @@ impl LayoutEngine {
                 .reduce(f64::max);
             if let Some(bottom) = content_bottom {
                 prev_zone_sep_y_end = prev_zone_sep_y_end.max(bottom);
+            }
+            // A completely blank stored column may fill the physical frame even
+            // when the editor collapses its terminal filler rows. The separator
+            // follows that stored extent; a normal short column remains short.
+            if zone_layout.separator_type > 0 && zone_layout.column_areas.len() > 1 {
+                if let Some(bottom) = stored_blank_column_separator_bottom(
+                    &col_content.items,
+                    paragraphs,
+                    &col_area,
+                    self.dpi,
+                ) {
+                    prev_zone_sep_y_end = prev_zone_sep_y_end.max(bottom);
+                }
             }
             body_node.children.push(col_node);
         }

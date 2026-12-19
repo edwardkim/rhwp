@@ -5228,6 +5228,40 @@ pub(crate) fn layout_paragraph_in_frame_with_storage<S: Storage>(
     )
 }
 
+/// 번호 문단 첫 줄의 미주 참조와 글자처럼 취급 수식은 같은 인라인 폭을 소비한다.
+pub(super) fn supports_numbered_note_text_frame(para: &Paragraph) -> bool {
+    let positions = para.control_text_positions();
+    let mut leading_note = false;
+    for (index, control) in para.controls.iter().enumerate() {
+        match control {
+            Control::Endnote(_) if positions.get(index) == Some(&0) => leading_note = true,
+            Control::Equation(equation) if equation.common.treat_as_char => {}
+            other if control_is_width_neutral_marker(other) => {}
+            _ => return false,
+        }
+    }
+    leading_note && !para.text.is_empty()
+}
+
+pub(super) fn layout_numbered_note_in_frame_with_storage<S: Storage>(
+    para: &Paragraph,
+    frame: &mut LayoutFrame,
+    styles: &ResolvedStyleSet,
+    dpi: f64,
+    storage: &S,
+) -> Result<Option<Vec<LineSeg>>, S::Error> {
+    try_layout_paragraph_in_frame_impl(
+        para,
+        frame,
+        styles,
+        dpi,
+        true,
+        FrameStart::Scalar(0),
+        FramePurpose::StoredNumberedNoteReflow,
+        storage,
+    )
+}
+
 /// 일반 본문 수용 조건을 유지하고 원본 선두 번호와 그림 앵커만 조회한다.
 pub(crate) fn layout_picture_anchor_in_frame(
     para: &Paragraph,
@@ -5340,6 +5374,7 @@ fn try_layout_paragraph_in_frame_impl<S: Storage>(
                 || no_ls_inline_object_host_fill(para)
         }
         FramePurpose::PictureAnchor => picture_anchor_projection::admits(para),
+        FramePurpose::StoredNumberedNoteReflow => supports_numbered_note_text_frame(para),
     };
     if !supported {
         return Ok(None);
@@ -5436,7 +5471,10 @@ fn try_layout_paragraph_in_frame_impl<S: Storage>(
     } else {
         flow_inline_controls_with_storage(para, styles, storage)?
     };
-    if purpose == FramePurpose::PictureAnchor {
+    if matches!(
+        purpose,
+        FramePurpose::PictureAnchor | FramePurpose::StoredNumberedNoteReflow
+    ) {
         let prefix = crate::renderer::layout::leading_endnote_prefix_geometry(para, styles, 0);
         if prefix.advance > 0.0 && prefix.height > 0.0 {
             if std::env::var_os("RHWP_PICTURE_ANCHOR_DEBUG").is_some() {

@@ -4716,7 +4716,7 @@ impl LayoutEngine {
             styles,
             depth > 0 || table.common.treat_as_char,
         );
-        let source_reservation_height = measured_table
+        let mut source_reservation_height = measured_table
             .and_then(|measured| measured.row_frame_heights.as_ref())
             .filter(|rows| nested_split.is_none() && rows.len() == row_count)
             .map(|_| row_heights.iter().sum::<f64>() + cell_spacing * (row_count + 1) as f64);
@@ -5000,7 +5000,7 @@ impl LayoutEngine {
             row_col_x.scale(fit);
             table_width *= fit;
         }
-        let table_height = if let Some(col_row_y) = independent_col_row_y.as_ref() {
+        let mut table_height = if let Some(col_row_y) = independent_col_row_y.as_ref() {
             col_row_y
                 .iter()
                 .filter_map(|cy| cy.last().copied())
@@ -5330,6 +5330,23 @@ impl LayoutEngine {
             &cellzone_diagonal_origin_covered,
         );
 
+        // 화면의 누름틀 안내문은 실제 글줄을 추가한다. 셀을 그린 후 실제
+        // 줄 상자로 필요한 행 높이를 정하고, 같은 행의 괘선과 뒤 행을 옮긴다.
+        // 인쇄는 안내문이 없는 원래 프레임에서 다시 구성한다.
+        if nested_split.is_none() && independent_col_row_y.is_none() && !table.common.size_protect {
+            let extra = self.grow_rows_for_editor_guides(
+                tree,
+                &mut table_node,
+                table,
+                styles,
+                &mut row_y,
+                table_y,
+                &mut cellzone_diagonal_nodes,
+            );
+            table_height += extra;
+            source_reservation_height = source_reservation_height.map(|height| height + extra);
+        }
+
         if !cellzone_diagonal_nodes.is_empty() {
             table_node.children.extend(cellzone_diagonal_nodes);
         }
@@ -5577,6 +5594,104 @@ impl LayoutEngine {
                 + om_bottom)
                 .max(0.0)
         }
+    }
+
+    /// 실제 화면 줄의 추가 점유를 표의 행·셀·테두리 공통 좌표에 반영한다.
+    #[allow(clippy::too_many_arguments)]
+    fn grow_rows_for_editor_guides(
+        &self,
+        tree: &PageLayoutContext,
+        node: &mut RenderNode,
+        table: &crate::model::table::Table,
+        styles: &ResolvedStyleSet,
+        row_y: &mut [f64],
+        table_y: f64,
+        diagonals: &mut [RenderNode],
+    ) -> f64 {
+        if tree.editor_guide_lines.is_empty() || row_y.len() < 2 {
+            return 0.0;
+        }
+        fn guide_bottom(node: &RenderNode, tree: &PageLayoutContext) -> Option<f64> {
+            let this = tree
+                .editor_guide_lines
+                .contains(&node.id)
+                .then_some(node.bbox.y + node.bbox.height);
+            node.children
+                .iter()
+                .filter_map(|child| guide_bottom(child, tree))
+                .chain(this)
+                .reduce(f64::max)
+        }
+        let mut growth = vec![0.0_f64; row_y.len()];
+        for cell_node in &node.children {
+            let RenderNodeType::TableCell(cell) = &cell_node.node_type else {
+                continue;
+            };
+            let Some(bottom) = guide_bottom(cell_node, tree) else {
+                continue;
+            };
+            let Some(model) = cell
+                .model_cell_index
+                .and_then(|index| table.cells.get(index as usize))
+            else {
+                continue;
+            };
+            let end = usize::from(cell.row) + usize::from(cell.row_span.max(1));
+            let Some(slot) = growth.get_mut(end) else {
+                continue;
+            };
+            let (_, _, _, pad_bottom) =
+                self.resolve_stored_nested_cell_padding(model, table, styles);
+            *slot =
+                slot.max((bottom + pad_bottom - cell_node.bbox.y - cell_node.bbox.height).max(0.0));
+        }
+        for i in 1..growth.len() {
+            growth[i] += growth[i - 1];
+        }
+        let extra = growth.last().copied().unwrap_or(0.0);
+        if extra <= 0.0 {
+            return 0.0;
+        }
+        let row_offset = |y: f64| {
+            let row = row_y
+                .partition_point(|position| table_y + *position <= y + 0.01)
+                .saturating_sub(1);
+            growth[row.min(growth.len() - 1)]
+        };
+        for child in &mut node.children {
+            if let RenderNodeType::TableCell(cell) = &child.node_type {
+                let start = usize::from(cell.row).min(growth.len() - 1);
+                let end = (start + usize::from(cell.row_span.max(1))).min(growth.len() - 1);
+                let delta = growth[end] - growth[start];
+                Self::translate_subtree_y(child, growth[start]);
+                child.bbox.height += delta;
+                for background in child
+                    .children
+                    .iter_mut()
+                    .filter(|child| child.table_background_paint)
+                {
+                    background.bbox.height += delta;
+                }
+            } else if child.table_background_paint {
+                let start = row_offset(child.bbox.y);
+                let end = row_offset(child.bbox.y + child.bbox.height);
+                child.bbox.y += start;
+                child.bbox.height += end - start;
+            }
+        }
+        for diagonal in diagonals {
+            if let RenderNodeType::Line(line) = &mut diagonal.node_type {
+                line.y1 += row_offset(line.y1);
+                line.y2 += row_offset(line.y2);
+                diagonal.bbox.y = line.y1.min(line.y2);
+                diagonal.bbox.height = (line.y2 - line.y1).abs();
+            }
+        }
+        for (position, delta) in row_y.iter_mut().zip(growth) {
+            *position += delta;
+        }
+        node.bbox.height += extra;
+        extra
     }
 
     /// 열 폭 계산 (단일 셀 + 병합 셀 해결)

@@ -1615,7 +1615,10 @@ impl DocumentCore {
         remember: bool,
     ) -> Result<Arc<PageRenderTree>, HwpError> {
         if !self.show_control_codes && self.show_pictures {
-            return self.shared_page_tree_cached(page_num);
+            let screen = self.shared_page_tree_cached(page_num)?;
+            if screen.frame.editor_guide_lines.is_empty() {
+                return Ok(screen);
+            }
         }
         if let Some((cached, tree)) = self.print_page_tree_cache.borrow().as_ref() {
             if *cached == page_num {
@@ -1623,6 +1626,7 @@ impl DocumentCore {
             }
         }
         let result = self.build_page_tree_with_header_footer_override(page_num, None, false);
+        self.layout_engine.set_show_editor_visuals(true);
         self.layout_engine
             .set_show_control_codes(self.show_control_codes);
         let tree = Arc::new(result?);
@@ -9338,6 +9342,8 @@ impl DocumentCore {
         self.layout_engine
             .set_show_transparent_borders(self.show_transparent_borders);
         self.layout_engine.set_clip_enabled(self.clip_enabled);
+        self.layout_engine
+            .set_show_editor_visuals(show_editor_visuals);
         self.layout_engine
             .set_show_control_codes(show_editor_visuals && self.show_control_codes);
         // [#2403] 소스분기 파생 일원화 — paginate_pass 와 동일하게 layout_profile
