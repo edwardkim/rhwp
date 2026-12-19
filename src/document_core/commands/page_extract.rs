@@ -31,8 +31,8 @@ pub struct PageExtractReport {
 impl DocumentCore {
     /// [#3565] `from`..=`to`(1 기준) 쪽에 걸친 문단만 남기고 나머지를 지운다.
     ///
-    /// 범위 밖이거나 `from > to` 면 오류. 남길 문단이 없으면 구역의 마지막 문단은
-    /// 지울 수 없다는 기존 제약에 걸리므로, 각 구역에 최소 1개는 남긴다.
+    /// 범위 밖이거나 `from > to` 면 오류. 범위와 교차하지 않는 구역은 제거하고,
+    /// 교차하는 빈 쪽의 구역에는 최소 한 문단을 유지한다.
     pub fn extract_page_range(
         &mut self,
         from: u32,
@@ -51,16 +51,26 @@ impl DocumentCore {
         }
 
         // 구역별로 "남길 문단" 집합을 만든다. 페이지 번호는 구역을 가로질러 이어진다.
+        self.flush_cell_format_vpos();
         let keep = self.paragraphs_touching_pages(from, to);
+        if keep.is_empty() {
+            return Err(HwpError::RenderError(
+                "추출할 쪽의 구역을 찾을 수 없습니다".into(),
+            ));
+        }
+        let tail_sealed = crate::model::section_tail::validate_preservation(&self.document).is_ok();
 
         let mut kept = 0usize;
         let mut removed = 0usize;
         for sec_idx in (0..self.document.sections.len()).rev() {
             let total = self.document.sections[sec_idx].paragraphs.len();
-            let sec_keep = keep.get(&sec_idx);
+            let Some(sec_keep) = keep.get(&sec_idx) else {
+                removed += total;
+                continue;
+            };
             // 인덱스가 밀리지 않도록 뒤에서부터 지운다.
             for pi in (0..total).rev() {
-                let want = sec_keep.is_some_and(|s| s.contains(&pi));
+                let want = sec_keep.contains(&pi);
                 if want {
                     kept += 1;
                     continue;
@@ -78,6 +88,19 @@ impl DocumentCore {
             }
         }
 
+        // [#8342] 전체 구역을 버린 뒤 구역 주소에 의존하는 파생 상태를 다시 만든다.
+        let mut section_index = 0;
+        let before = self.document.sections.len();
+        self.document.sections.retain(|_| {
+            let retain = keep.contains_key(&section_index);
+            section_index += 1;
+            retain
+        });
+        let sections_changed = self.document.sections.len() != before;
+        if sections_changed && tail_sealed {
+            self.document.seal_section_tail_provenance();
+        }
+
         // [#6840] 남은 문단이 참조하지 않는 그림은 버린다. 이 정리가 없으면 쪽을 한
         // 장만 남겨도 `BinData` 가 그대로 따라가 파일이 거의 줄지 않고(6.5MB → 5.2MB),
         // 지운 쪽에 있던 그림 원본이 산출물 안에 남는다 — 부분 제출에서는 유출이다.
@@ -85,8 +108,12 @@ impl DocumentCore {
         // The extraction discarded unused inputs and can renumber external slots.
         self.loaded_unreferenced_bin_data = Default::default();
 
-        self.invalidate_page_tree_cache();
-        self.paginate_if_needed();
+        if sections_changed {
+            self.rebuild_derived_state();
+        } else {
+            self.invalidate_page_tree_cache();
+            self.paginate_if_needed();
+        }
         Ok(PageExtractReport {
             pages_before,
             pages_after: self.page_count(),

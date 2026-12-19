@@ -5070,6 +5070,20 @@ impl LayoutEngine {
                             )
                         };
 
+                        // #8323: a floating group wholly beyond a group-owned
+                        // textbox's source frame is not visible in Hancom Print.
+                        // Do not let its distant bounds expand the enclosing rectangle.
+                        if matrix_positioned
+                            && matches!(shape.as_ref(), ShapeObject::Group(_))
+                            && !child_common.treat_as_char
+                            && !paper_anchored
+                            && child_common.vert_rel_to == VertRelTo::Para
+                            && child_common.text_wrap == TextWrap::InFrontOfText
+                            && child_y >= inner_area.y + inner_area.height
+                        {
+                            continue;
+                        }
+
                         // 중첩 도형: 현재 글상자의 경로 엔트리를 추가하여 자식에 전달
                         let mut nested_parent_path = parent_cell_path.to_vec();
                         nested_parent_path.push(CellPathEntry {

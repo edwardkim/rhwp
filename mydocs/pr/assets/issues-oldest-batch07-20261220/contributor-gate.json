@@ -1,0 +1,103 @@
+{
+  "status": "passed",
+  "baseline_sha256": "10130670f3ef2b4624d0bf7c8aa5418eac949a90f52f554fa71f14b1e2da36eb",
+  "catalog_sha256": "7cf49accd1af6f576dcc3221eb3050f176a357f71814a41f65b9a9182e618ed1",
+  "results": [
+    {
+      "document_id": "52ee61fe7201e36b",
+      "input": "samples/re-03-latin-only-hancom.hwp",
+      "backend": "native",
+      "status": "passed",
+      "minimum": "100.0",
+      "regressions": [],
+      "tsv": "mydocs/pr/assets/issues-oldest-batch07-20261220/contributor-gate/52ee61fe7201e36b/native/silhouette.tsv",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "review": "mydocs/pr/assets/issues-oldest-batch07-20261220/contributor-gate/52ee61fe7201e36b/native/review_001.png",
+      "overlay": "mydocs/pr/assets/issues-oldest-batch07-20261220/contributor-gate/52ee61fe7201e36b/native/overlay_001.png"
+    },
+    {
+      "document_id": "52ee61fe7201e36b",
+      "input": "samples/re-03-latin-only-hancom.hwp",
+      "backend": "wasm",
+      "status": "passed",
+      "minimum": "100.0",
+      "regressions": [],
+      "tsv": "mydocs/pr/assets/issues-oldest-batch07-20261220/contributor-gate/52ee61fe7201e36b/wasm/silhouette.tsv",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "review": "mydocs/pr/assets/issues-oldest-batch07-20261220/contributor-gate/52ee61fe7201e36b/wasm/review_001.png",
+      "overlay": "mydocs/pr/assets/issues-oldest-batch07-20261220/contributor-gate/52ee61fe7201e36b/wasm/overlay_001.png"
+    },
+    {
+      "document_id": "59f6ab1155623bda",
+      "input": "mydocs/pr/assets/issue_8371/angle-narrow/angle-2400.hwpx",
+      "backend": "native",
+      "status": "passed",
+      "minimum": "100.0",
+      "regressions": [],
+      "tsv": "mydocs/pr/assets/issues-oldest-batch07-20261220/contributor-gate/59f6ab1155623bda/native/silhouette.tsv",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "review": "mydocs/pr/assets/issues-oldest-batch07-20261220/contributor-gate/59f6ab1155623bda/native/review_001.png",
+      "overlay": "mydocs/pr/assets/issues-oldest-batch07-20261220/contributor-gate/59f6ab1155623bda/native/overlay_001.png"
+    },
+    {
+      "document_id": "59f6ab1155623bda",
+      "input": "mydocs/pr/assets/issue_8371/angle-narrow/angle-2400.hwpx",
+      "backend": "wasm",
+      "status": "passed",
+      "minimum": "100.0",
+      "regressions": [],
+      "tsv": "mydocs/pr/assets/issues-oldest-batch07-20261220/contributor-gate/59f6ab1155623bda/wasm/silhouette.tsv",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "review": "mydocs/pr/assets/issues-oldest-batch07-20261220/contributor-gate/59f6ab1155623bda/wasm/review_001.png",
+      "overlay": "mydocs/pr/assets/issues-oldest-batch07-20261220/contributor-gate/59f6ab1155623bda/wasm/overlay_001.png"
+    },
+    {
+      "document_id": "cdacd874b6e6ac66",
+      "input": "samples/pic-crop-01.hwp",
+      "backend": "native",
+      "status": "passed",
+      "minimum": "99.99756",
+      "regressions": [],
+      "tsv": "mydocs/pr/assets/issues-oldest-batch07-20261220/contributor-gate/cdacd874b6e6ac66/native/silhouette.tsv",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "review": "mydocs/pr/assets/issues-oldest-batch07-20261220/contributor-gate/cdacd874b6e6ac66/native/review_001.png",
+      "overlay": "mydocs/pr/assets/issues-oldest-batch07-20261220/contributor-gate/cdacd874b6e6ac66/native/overlay_001.png"
+    },
+    {
+      "document_id": "cdacd874b6e6ac66",
+      "input": "samples/pic-crop-01.hwp",
+      "backend": "wasm",
+      "status": "passed",
+      "minimum": "99.99756",
+      "regressions": [],
+      "tsv": "mydocs/pr/assets/issues-oldest-batch07-20261220/contributor-gate/cdacd874b6e6ac66/wasm/silhouette.tsv",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "review": "mydocs/pr/assets/issues-oldest-batch07-20261220/contributor-gate/cdacd874b6e6ac66/wasm/review_001.png",
+      "overlay": "mydocs/pr/assets/issues-oldest-batch07-20261220/contributor-gate/cdacd874b6e6ac66/wasm/overlay_001.png"
+    },
+    {
+      "document_id": "d03a9dde3d5dc7ac",
+      "input": "samples/shape-group-02.hwp",
+      "backend": "native",
+      "status": "passed",
+      "minimum": "100.0",
+      "regressions": [],
+      "tsv": "mydocs/pr/assets/issues-oldest-batch07-20261220/contributor-gate/d03a9dde3d5dc7ac/native/silhouette.tsv",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "review": "mydocs/pr/assets/issues-oldest-batch07-20261220/contributor-gate/d03a9dde3d5dc7ac/native/review_001.png",
+      "overlay": "mydocs/pr/assets/issues-oldest-batch07-20261220/contributor-gate/d03a9dde3d5dc7ac/native/overlay_001.png"
+    },
+    {
+      "document_id": "d03a9dde3d5dc7ac",
+      "input": "samples/shape-group-02.hwp",
+      "backend": "wasm",
+      "status": "passed",
+      "minimum": "100.0",
+      "regressions": [],
+      "tsv": "mydocs/pr/assets/issues-oldest-batch07-20261220/contributor-gate/d03a9dde3d5dc7ac/wasm/silhouette.tsv",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "review": "mydocs/pr/assets/issues-oldest-batch07-20261220/contributor-gate/d03a9dde3d5dc7ac/wasm/review_001.png",
+      "overlay": "mydocs/pr/assets/issues-oldest-batch07-20261220/contributor-gate/d03a9dde3d5dc7ac/wasm/overlay_001.png"
+    }
+  ]
+}

@@ -92,6 +92,7 @@ function fixture(keyboard: any, copy: (this: any, e: any) => boolean, mode: Mode
     isFormMode: () => false,
     wasm,
     cursor: {
+      isInCellSelectionMode: () => false,
       isInHeaderFooter: () => mode === 'headerFooter',
       isInPictureObjectSelection: () => mode === 'object',
       getSelectedPictureRef: () => state.selected ? ref : null,

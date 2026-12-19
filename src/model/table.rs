@@ -1348,6 +1348,64 @@ impl Table {
         })
     }
 
+    /// Copy a rectangular block as an independent table, preserving complete merged cells.
+    pub(crate) fn copy_cell_range(
+        &self,
+        start_row: u16,
+        start_col: u16,
+        end_row: u16,
+        end_col: u16,
+    ) -> Result<Self, String> {
+        if start_row > end_row
+            || start_col > end_col
+            || end_row >= self.row_count
+            || end_col >= self.col_count
+        {
+            return Err("셀 블록 범위 초과".to_string());
+        }
+        let mut result = self.clone();
+        result.cells.clear();
+        for cell in &self.cells {
+            let bottom = cell.row.saturating_add(cell.row_span).saturating_sub(1);
+            let right = cell.col.saturating_add(cell.col_span).saturating_sub(1);
+            if bottom < start_row || right < start_col || cell.row > end_row || cell.col > end_col {
+                continue;
+            }
+            if cell.row < start_row || cell.col < start_col || bottom > end_row || right > end_col {
+                return Err("병합 셀의 일부만 복사할 수 없습니다".to_string());
+            }
+            let mut cell = cell.clone();
+            cell.row -= start_row;
+            cell.col -= start_col;
+            result.cells.push(cell);
+        }
+        result.row_count = end_row - start_row + 1;
+        result.col_count = end_col - start_col + 1;
+        result.zones = self
+            .zones
+            .iter()
+            .filter_map(|zone| {
+                let top = zone.start_row.max(start_row);
+                let left = zone.start_col.max(start_col);
+                let bottom = zone.end_row.min(end_row);
+                let right = zone.end_col.min(end_col);
+                (top <= bottom && left <= right).then(|| TableZone {
+                    start_row: top - start_row,
+                    start_col: left - start_col,
+                    end_row: bottom - start_row,
+                    end_col: right - start_col,
+                    border_fill_id: zone.border_fill_id,
+                })
+            })
+            .collect();
+        result.caption = None;
+        result.invalidate_layout_page_break();
+        result.rebuild_row_sizes();
+        result.rebuild_grid();
+        result.update_ctrl_dimensions();
+        Ok(result)
+    }
+
     /// 행/열 바꿈 복사 데이터를 대상 시작 셀부터 붙여넣는다.
     ///
     /// 반환값은 내용이 교체된 `(cell_idx, paragraph_count)` 목록이다.

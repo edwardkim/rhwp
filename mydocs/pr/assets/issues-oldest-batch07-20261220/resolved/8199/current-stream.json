@@ -1,0 +1,18 @@
+{
+  "original": {
+    "char_count": 41,
+    "raw_text_units": 41,
+    "line_starts": [
+      0,
+      32
+    ]
+  },
+  "edited": {
+    "char_count": 49,
+    "raw_text_units": 49,
+    "line_starts": [
+      0,
+      40
+    ]
+  }
+}

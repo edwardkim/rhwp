@@ -559,7 +559,7 @@ export function onCompositionEnd(this: any, event?: CompositionEvent): void {
         this.executeOperation({
           kind: 'record',
           command: new InsertTextCommand(
-            anchor, insertedText, undefined, bodyLogical ? this.getPendingCharShape?.() : undefined,
+            anchor, insertedText, undefined, this.getPendingCharShape?.(),
             covered, fragmentId === null ? [] : [fragmentId], bodyLogical,
           ),
         });

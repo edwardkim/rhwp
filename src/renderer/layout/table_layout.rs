@@ -28623,7 +28623,7 @@ content_cell_y + pad_top + match cell.vertical_align {
         styles: &ResolvedStyleSet,
     ) -> Option<crate::renderer::float_placement::ParagraphFloatPlacement> {
         let profile = self.profile.get();
-        if !profile.hwp5_stored_pagination_layout()
+        if !(profile.hwp5_stored_pagination_layout() || profile.hwpx_stored_layout())
             || profile.session_edited()
             || self
                 .render_normalization
@@ -28640,6 +28640,56 @@ content_cell_y + pad_top + match cell.vertical_align {
             .borrow()
             .table_text_reflowed(child)
         {
+            return None;
+        }
+        // #8322: HWPX with an unpositioned terminal host line can store
+        // its floating table before the first text character. The host line
+        // follows the occupied table box, even when its stored vpos is reset.
+        if profile.hwpx_stored_layout() {
+            let para = &cell.paragraphs[para_index];
+            let common = &child.common;
+            let previous = para_index
+                .checked_sub(1)
+                .and_then(|index| cell.paragraphs.get(index));
+            if para_index + 1 == cell.paragraphs.len()
+                && !para.text.trim().is_empty()
+                && para.control_text_positions() == [0]
+                && para.line_segs.len() == 1
+                && para.line_segs[0].vertical_pos == 0
+                && previous.is_some_and(|previous| {
+                    !previous.text.trim().is_empty()
+                        && previous.controls.is_empty()
+                        && previous.line_segs.len() == 1
+                })
+                && !common.treat_as_char
+                && common.flow_with_text
+                && !common.allow_overlap
+                && common.text_wrap == TextWrap::TopAndBottom
+                && common.vert_rel_to == VertRelTo::Para
+                && common.vert_align == VertAlign::Top
+                && common.horz_rel_to == HorzRelTo::Column
+                && (common.vertical_offset as i32) >= 0
+                && child.caption.is_none()
+                && child.outer_margin_top >= 0
+                && child.outer_margin_bottom >= 0
+            {
+                let top = hwpunit_to_px(
+                    common.vertical_offset as i32 + i32::from(child.outer_margin_top),
+                    self.dpi,
+                );
+                let occupied = top
+                    + self.nested_table_body_height(child, styles)
+                    + hwpunit_to_px(i32::from(child.outer_margin_bottom), self.dpi);
+                return Some(crate::renderer::float_placement::ParagraphFloatPlacement {
+                    flow: crate::renderer::float_placement::ParagraphFloatFlow::NextLine,
+                    anchor_y: -occupied,
+                    stored_host_origin: Some(0.0),
+                    stored_successor_line_origin: None,
+                    table_left: None,
+                    table_top: top - occupied,
+                    occupied_bottom: hwpunit_to_px(para.line_segs[0].line_height, self.dpi),
+                });
+            }
             return None;
         }
         crate::renderer::float_placement::stored_visible_table_before_host_frame(

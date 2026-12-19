@@ -3191,9 +3191,54 @@ pub(crate) fn tac_table_host_line_metrics(
         .fold(None, |acc: Option<f64>, h| {
             Some(acc.map_or(h, |a| a.max(h)))
         })?;
+    Some(
+        tac_table_affect_line_spacing_metrics(para, dpi, styles, para_style).unwrap_or((
+            height,
+            tac_object_stack_line_leading_px(para, styles, para_style),
+        )),
+    )
+}
+
+/// #8320: a single fresh TAC table with affectLSpacing uses the object frame
+/// instead of the host font for percentage leading. Shared by synthesis,
+/// measurement, and paint. Based on the public #8320 reproduction and patch.
+pub(crate) fn tac_table_affect_line_spacing_metrics(
+    para: &crate::model::paragraph::Paragraph,
+    dpi: f64,
+    styles: &crate::renderer::style_resolver::ResolvedStyleSet,
+    para_style: Option<&crate::renderer::style_resolver::ResolvedParaStyle>,
+) -> Option<(f64, f64)> {
+    use crate::model::control::Control;
+    if !para_has_no_stored_line_segs(para) || !para.text.is_empty() {
+        return None;
+    }
+    let [Control::Table(table)] = para.controls.as_slice() else {
+        return None;
+    };
+    if !table.common.treat_as_char || !table.common.affect_line_spacing {
+        return None;
+    }
+    let style = para_style?;
+    if style.line_spacing_type != LineSpacingType::Percent
+        || !style.line_spacing.is_finite()
+        || style.line_spacing <= 100.0
+    {
+        return None;
+    }
+    let char_shape_id = para
+        .char_shape_id_at(0)
+        .or_else(|| para.char_shapes.first().map(|shape| shape.char_shape_id))?;
+    let font_size = styles.char_styles.get(char_shape_id as usize)?.font_size;
+    let frame_hu = i64::from(table.common.height)
+        + i64::from(table.outer_margin_top)
+        + i64::from(table.outer_margin_bottom);
+    let frame = hwpunit_to_px(i32::try_from(frame_hu).ok()?, dpi);
+    if !font_size.is_finite() || font_size <= 0.0 || frame <= font_size {
+        return None;
+    }
     Some((
-        height,
-        tac_object_stack_line_leading_px(para, styles, para_style),
+        hwpunit_to_px(i32::try_from(table.common.height).ok()?, dpi),
+        frame * (style.line_spacing - 100.0) / 100.0,
     ))
 }
 

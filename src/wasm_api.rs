@@ -3338,6 +3338,28 @@ impl HwpDocument {
         .map_err(|e| e.into())
     }
 
+    /// 선택된 직사각형 셀 블록을 일반 클립보드에 복사한다. 경로는 표의 셀 경로다.
+    #[wasm_bindgen(js_name = copyTableCellRangeByPath)]
+    pub fn copy_table_cell_range_by_path(
+        &mut self,
+        section_idx: u32,
+        parent_para_idx: u32,
+        cell_path_json: &str,
+        start_row: u16,
+        start_col: u16,
+        end_row: u16,
+        end_col: u16,
+    ) -> Result<String, JsValue> {
+        let path = parse_cell_path_arg(cell_path_json)?;
+        self.copy_table_cell_range_native(
+            section_idx as usize,
+            parent_para_idx as usize,
+            &path,
+            [start_row, start_col, end_row, end_col],
+        )
+        .map_err(|e| e.into())
+    }
+
     /// 선택된 표 셀 범위를 행/열 바꿈 복사용 내부 버퍼에 저장한다.
     ///
     /// 반환값: JSON `{"ok":true,"sourceRows":N,"sourceCols":N,"targetRows":N,"targetCols":N}`

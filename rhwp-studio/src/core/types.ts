@@ -364,6 +364,7 @@ export interface CharProperties {
   charShapeId?: number;
   fontId?: number;
   fontIds?: number[];       // 언어별 개별 글꼴 ID (7개)
+  fontSlotIds?: (number | null)[]; // null인 언어 슬롯은 기존 값을 유지
   // 확장 속성
   underlineType?: string;  // 'None' | 'Bottom' | 'Center' | 'Top'
   underlineColor?: string;

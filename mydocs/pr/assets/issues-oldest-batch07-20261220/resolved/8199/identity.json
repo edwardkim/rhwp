@@ -1,0 +1,11 @@
+{
+  "base": "25f767ea957fdde6e2382047da45d35b8a596ccb",
+  "original": "samples/issue2020/passport_application_lawgo.hwp",
+  "edited_sha256": "8ef8c14d706d84263c525c2f7d4c1671dbd475b547bdecfa7bb04127d24a199b",
+  "pdf": "pdf/issue8199/current-edit-2020.pdf",
+  "pdf_sha256": "264b1e6c3b7635deb53488bdfd5c3d7afe269b6d465fcf54fcf6127777dcabfe",
+  "creator": "Hwp 2020 11.0.0.9172",
+  "producer": "Hancom PDF 1.3.0.550",
+  "pages": 2,
+  "related_issue_7996": "closed 2026-12-01 by contributor after insertPictureInCell verification"
+}

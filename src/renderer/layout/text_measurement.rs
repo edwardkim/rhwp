@@ -3701,46 +3701,59 @@ pub(crate) fn compute_kerning_run_measurement(
     )
 }
 
-/// 실제 글자 위치 계산과 같은 경로를 사용해 관측 가능한 폭 결정을 반환한다.
-/// 탭은 문맥 의존 advance이므로 최종 위치 차이를 정답으로 기록한다.
-pub(crate) fn trace_char_width_decisions<'a>(
+/// 탭을 제외한 폭 결정은 최종 글자 위치 계산 없이 구할 수 있다.
+/// 공백을 수집하지 않는 Canvas 메트릭 준비에서 불필요한 전체 run 측정을 없앤다.
+pub(crate) fn char_width_decisions_without_advances<'a>(
     text: &str,
     style: &'a TextStyle,
 ) -> Vec<CharWidthDecision<'a>> {
     let chars: Vec<char> = text.chars().collect();
     let cluster_len = build_cluster_len(&chars);
-    let positions = compute_char_positions(text, style);
     let supplemental = super::super::supplemental_metrics::standalone_scalar_mask(text, style);
-    chars
-        .iter()
-        .enumerate()
-        .map(|(i, &ch)| {
-            let mut decision = char_width_decision(
+    (0..chars.len())
+        .map(|i| {
+            char_width_decision(
                 &chars,
                 &cluster_len,
                 i,
                 style,
                 supplemental.as_ref().is_some_and(|mask| mask[i]),
-            );
-            if ch == '\t' {
-                let advance = positions
-                    .get(i + 1)
-                    .zip(positions.get(i))
-                    .map(|(after, before)| after - before)
-                    .unwrap_or(0.0);
-                decision.width_source = "tabAdvance";
-                decision.base_width_px = advance;
-                decision.final_width_px = advance;
-                decision.bold_tracking_px = 0.0;
-                decision.applied_letter_spacing_px = 0.0;
-                decision.metric = None;
-                decision.character_match = "notApplicable";
-                decision.dash_leader = false;
-                decision.negative_spacing_clamped = false;
-            }
-            decision
+            )
         })
         .collect()
+}
+
+/// 실제 글자 위치 계산과 같은 경로로 폭 결정을 반환한다.
+/// 탭은 문맥 의존 advance이므로 최종 위치 차이를 기록한다.
+pub(crate) fn trace_char_width_decisions<'a>(
+    text: &str,
+    style: &'a TextStyle,
+) -> Vec<CharWidthDecision<'a>> {
+    let mut decisions = char_width_decisions_without_advances(text, style);
+    if text.contains('\t') {
+        let positions = compute_char_positions(text, style);
+        for (i, ch) in text.chars().enumerate() {
+            if ch != '\t' {
+                continue;
+            }
+            let decision = &mut decisions[i];
+            let advance = positions
+                .get(i + 1)
+                .zip(positions.get(i))
+                .map(|(after, before)| after - before)
+                .unwrap_or(0.0);
+            decision.width_source = "tabAdvance";
+            decision.base_width_px = advance;
+            decision.final_width_px = advance;
+            decision.bold_tracking_px = 0.0;
+            decision.applied_letter_spacing_px = 0.0;
+            decision.metric = None;
+            decision.character_match = "notApplicable";
+            decision.dash_leader = false;
+            decision.negative_spacing_clamped = false;
+        }
+    }
+    decisions
 }
 
 // ── 문자 분류 함수 ──────────────────────────────────────────────────

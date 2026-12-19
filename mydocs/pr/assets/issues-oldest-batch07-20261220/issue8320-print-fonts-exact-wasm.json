@@ -1,0 +1,31 @@
+{
+  "id": "issue8320-hancom-print-programs",
+  "preserveSourceMetrics": false,
+  "substitutions": {
+    "나눔스퀘어": "NanumSquare",
+    "나눔명조": "Haansoft Batang"
+  },
+  "selectedPrograms": {
+    "나눔스퀘어": {
+      "query": "나눔스퀘어",
+      "family": "NanumSquare",
+      "programId": "sweep-5a51deae5237435d9a0bc0cc6cc30619a914b29801f895698cfdacadcad06e94",
+      "trueType": true
+    },
+    "나눔명조": {
+      "query": "Haansoft Batang",
+      "family": "Haansoft Batang",
+      "programId": "sweep-35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+      "trueType": true
+    }
+  },
+  "trueTypeFaces": [
+    "NanumSquare",
+    "Haansoft Batang"
+  ],
+  "glyphFallbacks": {
+    "NanumSquare": [
+      "Haansoft Batang"
+    ]
+  }
+}

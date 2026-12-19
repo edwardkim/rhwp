@@ -1,0 +1,53 @@
+{
+  "url": {
+    "error": "Waiting failed: 50000ms exceeded"
+  },
+  "rpc": {
+    "afterEnter": {
+      "count": 2,
+      "indicator": "2 / 2 쪽",
+      "rect": 1,
+      "pos": {
+        "sectionIndex": 0,
+        "paragraphIndex": 47,
+        "charOffset": 0
+      },
+      "paragraphs": 48
+    },
+    "states": [
+      {
+        "count": 2,
+        "indicator": "2 / 2 쪽",
+        "rect": 1,
+        "pos": {
+          "sectionIndex": 0,
+          "paragraphIndex": 46,
+          "charOffset": 0
+        },
+        "paragraphs": 47
+      },
+      {
+        "count": 1,
+        "indicator": "1 / 1 쪽",
+        "rect": 0,
+        "pos": {
+          "sectionIndex": 0,
+          "paragraphIndex": 29,
+          "charOffset": 0
+        },
+        "paragraphs": 30
+      }
+    ],
+    "final": {
+      "count": 1,
+      "indicator": "1 / 1 쪽",
+      "rect": 0,
+      "pos": {
+        "sectionIndex": 0,
+        "paragraphIndex": 2,
+        "charOffset": 0
+      },
+      "paragraphs": 3
+    }
+  }
+}
