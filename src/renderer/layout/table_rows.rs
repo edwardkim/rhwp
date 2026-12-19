@@ -22,6 +22,7 @@ struct RowIndex {
     declared_shrink: OnceLock<Arc<Vec<HwpUnit>>>,
     paragraph_widths: OnceLock<Arc<Vec<i32>>>,
     plain_object_row_frames: OnceLock<Option<Arc<Vec<i32>>>>,
+    opening_heights: [OnceLock<Option<Vec<i32>>>; 2],
     row_boxes_exceed_object_frame: OnceLock<bool>,
 }
 
@@ -50,6 +51,7 @@ impl RowIndex {
             declared_shrink: OnceLock::new(),
             paragraph_widths: OnceLock::new(),
             plain_object_row_frames: OnceLock::new(),
+            opening_heights: Default::default(),
             row_boxes_exceed_object_frame: OnceLock::new(),
         }
     }
@@ -115,6 +117,17 @@ impl TableRows<'_> {
     }
 
     /// 저장 행 상자 합이 개체 높이를 넘는지(조각 증거). 셀마다 묻지만 표 단위 사실이다.
+    pub(super) fn opening_height(&self, hosted: bool, row: usize) -> Option<i32> {
+        self.index.opening_heights[usize::from(hosted)]
+            .get_or_init(|| {
+                crate::renderer::float_placement::stored_plain_opening_row_frame(self.table, hosted)
+                    .map(|frame| frame.row_heights)
+            })
+            .as_ref()?
+            .get(row)
+            .copied()
+    }
+
     pub(super) fn row_boxes_exceed_object_frame(&self) -> bool {
         *self
             .index

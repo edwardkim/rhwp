@@ -310,24 +310,23 @@ fn source_row_height_hu(cell: &Cell, table: &Table) -> Option<i64> {
 
 /// 선행 행의 독립 원본 높이. 걸친 셀과 개체·되감김으로 닫히지 않는 행은 제외한다.
 fn source_rows_before_hu(table: &Table, end_row: u16) -> Option<i64> {
-    let mut prefix = 0_i64;
-    for row in 0..end_row {
-        // 앞 행을 가로지르는 rowspan은 이 독립 행 합으로 증명할 수 없다.
-        if table.cells.iter().any(|peer| {
-            usize::from(peer.row) <= usize::from(row)
-                && usize::from(row) < usize::from(peer.row) + usize::from(peer.row_span)
-                && peer.row_span != 1
-        }) {
+    if end_row == 0 {
+        return Some(0);
+    }
+    // A span crossing any preceding row also starts in the prefix. Collect
+    // maxima by source row even when the cells are not in row-major order.
+    let mut heights = vec![None; usize::from(end_row)];
+    for cell in table.cells.iter().filter(|cell| cell.row < end_row) {
+        if cell.row_span > 1 {
             return None;
         }
-        let mut row_height = None;
-        for peer in table.cells.iter().filter(|peer| peer.row == row) {
-            let height = source_row_height_hu(peer, table)?;
-            row_height = Some(row_height.unwrap_or(0_i64).max(height));
-        }
-        prefix += row_height? + i64::from(table.cell_spacing);
+        let height = source_row_height_hu(cell, table)?;
+        let slot = &mut heights[usize::from(cell.row)];
+        *slot = Some(slot.unwrap_or(0_i64).max(height));
     }
-    Some(prefix)
+    heights.into_iter().try_fold(0_i64, |prefix, height| {
+        Some(prefix + height? + i64::from(table.cell_spacing))
+    })
 }
 
 /// 첫 문단 간 재시작 직전의 원본 잉크가 소유한 표 좌표계 끝점이다.
