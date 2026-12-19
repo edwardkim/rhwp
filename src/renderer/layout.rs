@@ -12636,8 +12636,27 @@ impl LayoutEngine {
                         Some(PageItem::Table { para_index: first, .. }),
                     ) if para_index == first
                 ));
+            // 쪽·종이 기준 자리차지 표가 호스트 줄과 다음 저장 줄 사이를 밀지 않았으면 뒤 문단은
+            // 같은 쪽 원점 축의 저장 좌표를 그대로 쓴다. 기준을 지우면 앵커 줄의 전진을 잃고
+            // 다음 문단이 순차 y 에서 역산한 기준으로 앞 줄만큼 올라간다(#10548).
+            let page_topbottom_table_keeps_page_base = (self
+                .profile
+                .get()
+                .hwp5_stored_pagination_layout()
+                || self.profile.get().hwpx_stored_layout())
+                && !self.profile.get().session_edited()
+                && hcursor.vpos_page_base.is_some()
+                && matches!(item, PageItem::Table { para_index, control_index }
+                if matches!(
+                    paragraphs.get(*para_index).and_then(|para| para.controls.get(*control_index)),
+                    Some(Control::Table(table))
+                        if crate::renderer::float_placement::stored_page_topbottom_table_keeps_ladder(
+                            &paragraphs[*para_index], table, paragraphs.get(*para_index + 1),
+                        )
+                ));
             if !stored_picture_keeps_text_origin
                 && !heading_shape_keeps_page_base
+                && !page_topbottom_table_keeps_page_base
                 && !stored_overlay_host_keeps_page_base
                 && !shape_keeps_host_line_base
                 && !equation_keeps_host_line_base

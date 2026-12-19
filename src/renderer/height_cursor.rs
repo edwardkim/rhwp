@@ -1291,9 +1291,16 @@ impl HeightCursor {
                 && !prev_para.cell_format_vpos_dirty
                 && prev_para.controls.iter().any(|control| {
                     matches!(control, Control::Table(table)
-                        if !table.common.treat_as_char
+                        if (!table.common.treat_as_char
                             && table.common.text_wrap == TextWrap::Square
                             && matches!(table.common.vert_rel_to, VertRelTo::Page | VertRelTo::Paper))
+                            // [#10548] 쪽 기준 자리차지 표가 앵커 줄과 다음 저장 줄 사이를
+                            // 밀지 않았으면 그 줄 뒤 저장 줄도 같은 쪽 원점 축이다.
+                            || crate::renderer::float_placement::stored_page_topbottom_table_keeps_ladder(
+                                prev_para,
+                                table,
+                                paragraphs.get(item_para),
+                            ))
                 })
                 && paragraphs.get(item_para).is_some_and(|current| {
                     current.column_type == crate::model::paragraph::ColumnBreakType::None

@@ -10477,6 +10477,47 @@ pub(crate) fn stored_overlay_host_flow_line<'a>(
     (end == next.vertical_pos).then_some(line)
 }
 
+/// 쪽·종이 기준 자리차지 표는 흐름 좌표와 무관하게 놓인다. 호스트의 마지막 저장 줄이
+/// 다음 문단의 첫 저장 줄을 줄 상자와 뒤 간격으로 정확히 닫으면, 그 표는 둘 사이 흐름을
+/// 밀지 않았고 뒤 저장 줄은 쪽 원점 축의 좌표 그대로다(#10548: 쪽 아래 기관 표를 얹은 빈
+/// 앵커 줄 vpos 0·lh 1200·ls 720 → 다음 문단 vpos 1920). 표가 줄 사이를 밀었다면 다음
+/// 저장 줄은 그 띠 아래로 내려가 등식이 깨진다.
+pub(crate) fn stored_page_topbottom_table_keeps_ladder(
+    para: &Paragraph,
+    table: &Table,
+    successor: Option<&Paragraph>,
+) -> bool {
+    use crate::model::paragraph::LineSeg;
+    let common = &table.common;
+    let valid = |p: &Paragraph| {
+        !p.stored_text_partition_is_dirty()
+            && !p.cell_format_vpos_dirty
+            && !p.line_segs.is_empty()
+            && p.line_segs.iter().all(|line| {
+                line.line_height > 0 && line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+            })
+    };
+    let Some(successor) = successor else {
+        return false;
+    };
+    if common.treat_as_char
+        || !matches!(common.text_wrap, TextWrap::TopAndBottom)
+        || !matches!(common.vert_rel_to, VertRelTo::Page | VertRelTo::Paper)
+        || successor.column_type != crate::model::paragraph::ColumnBreakType::None
+        || !valid(para)
+        || !valid(successor)
+    {
+        return false;
+    }
+    let (Some(last), Some(next)) = (para.line_segs.last(), successor.line_segs.first()) else {
+        return false;
+    };
+    last.vertical_pos
+        .checked_add(last.line_height)
+        .and_then(|end| end.checked_add(last.line_spacing))
+        == Some(next.vertical_pos)
+}
+
 /// Empty source lines after a floating table remain real flow when the original
 /// source ladder is continuous. A guide without this independent closure keeps
 /// the existing non-flow treatment; edited and synthetic inputs cannot certify it.
