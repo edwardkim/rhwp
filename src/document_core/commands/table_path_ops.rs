@@ -292,8 +292,9 @@ impl DocumentCore {
     /// `edit` 전후에 `path`의 각 단계가 가리키는 표(글상자 단계는 건너뜀)의 행 내용 높이를
     /// 재고, 그 차이만큼 안쪽에서 바깥쪽으로 표 높이와 저장 줄·뒤 문단 vpos를 옮긴다
     /// (`with_nested_structure` 설명). 표 나누기·붙이기 경로판은 대상 표가 놓인 칸까지의
-    /// 경로로 불러 그 칸을 품은 표들을 맞춘다.
-    fn with_path_heights<R>(
+    /// 경로로 불러 그 칸을 품은 표들을 맞춘다. 본문 표의 줄 넣기·지우기(평면 호출)는 길이 1 경로로
+    /// 불러 같은 규칙으로 표 높이를 적는다(#9803).
+    pub(super) fn with_path_heights<R>(
         &mut self,
         section_idx: usize,
         parent_para_idx: usize,
