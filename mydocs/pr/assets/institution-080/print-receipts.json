@@ -1,0 +1,39 @@
+{
+  "cases": [
+    {
+      "input": "tests/fixtures/institution-rendering/regional-geometry-source-host.hwpx",
+      "input_sha256": "a45559bf8993c64f50bec56e69d751410b8fcc2a6602e88242acfc086627b984",
+      "pdf": "pdf/institution-rendering/regional-geometry-source-host-hwpx-2020.pdf",
+      "pdf_sha256": "5f7215dd1307aab9b2ddb1c4ba83f950ccd22032f8a0e5af973fd469e2b2c30e",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "e6104a0f-b62f-40bc-bc91-70fd69b2e487",
+        "print_result": {
+          "job_id": "e6104a0f-b62f-40bc-bc91-70fd69b2e487",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 1,
+          "bytes": 98580
+        },
+        "download_result": {
+          "job_id": "e6104a0f-b62f-40bc-bc91-70fd69b2e487",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 1,
+          "size": 98580,
+          "sha256": "5f7215dd1307aab9b2ddb1c4ba83f950ccd22032f8a0e5af973fd469e2b2c30e"
+        },
+        "request_options": {
+          "timeout_seconds": 900
+        }
+      }
+    }
+  ]
+}
