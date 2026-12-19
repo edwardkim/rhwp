@@ -182,5 +182,21 @@
     "worst_raw": 89.50208,
     "claim_page": 1,
     "claim": "paper-relative green picture origin equals independent Hancom Print; unrelated F05 page 2 differences are disclosed"
+  },
+  {
+    "issue": 8199,
+    "backend": "native",
+    "key": "current-edit",
+    "base": "25f767ea957fdde6e2382047da45d35b8a596ccb",
+    "pages": 2,
+    "worst_raw": 99.99549
+  },
+  {
+    "issue": 8199,
+    "backend": "wasm",
+    "key": "current-edit",
+    "base": "25f767ea957fdde6e2382047da45d35b8a596ccb",
+    "pages": 2,
+    "worst_raw": 99.9438
   }
 ]

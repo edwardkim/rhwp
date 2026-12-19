@@ -1,0 +1,14 @@
+{
+  "before": 2,
+  "edited": 2,
+  "reopened": 2,
+  "insert": {
+    "ok": true,
+    "paraIdx": 0,
+    "controlIdx": 3,
+    "logicalOffset": 1
+  },
+  "props": {
+    "ok": true
+  }
+}
