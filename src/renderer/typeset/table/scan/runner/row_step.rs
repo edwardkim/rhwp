@@ -484,12 +484,7 @@ impl TypesetEngine {
                         && ordinary_fit
                         && probe.fully_consumed
                         && layout_engine.stored_complete_source_row_content_fits(
-                            table,
-                            r,
-                            cursor_row,
-                            cut_row_h,
-                            rest,
-                            styles,
+                            table, r, cursor_row, cut_row_h, rest, styles,
                         );
                     if (span_records_page_reset || complete_source_row)
                         && ordinary_fit
@@ -1585,7 +1580,13 @@ impl TypesetEngine {
                             &res.end_cut,
                             styles,
                         )
-                        .is_some_and(|height| height <= avail_for_rows - consumed - cs_before)
+                        .is_some_and(|height| {
+                            // 선언 높이 초과 경로와 같은 HWPUNIT 경계로 판정한다.
+                            layout_engine.row_content_fits_page_rest(
+                                height,
+                                avail_for_rows - consumed - cs_before,
+                            )
+                        })
                 {
                     // 한 줄은 온전히 소유하고, 선언 높이의 빈 꼬리만 다음 쪽으로 넘긴다.
                     // 내용 컷과 실제 물리 상자는 refit 뒤 공통 쪽 경계에서 확정한다.
