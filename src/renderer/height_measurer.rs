@@ -1096,6 +1096,20 @@ pub(crate) fn declared_row_height_px(table: &Table, row: usize, dpi: f64) -> f64
         .fold(0.0f64, f64::max)
 }
 
+/// A plain HWPX cell whose saved ink already exceeds its own declaration.
+/// Both measurement and paint use this witness before accepting a new line.
+pub(crate) fn undersized_plain_stored_cell(
+    table: &Table,
+    cell: &crate::model::table::Cell,
+) -> bool {
+    !table.common.size_protect
+        && cell.paragraphs.iter().all(|p| p.controls.is_empty())
+        && super::float_placement::stored_plain_cell_ink_height(cell).is_some_and(|height| {
+            i64::from(height) + i64::from(cell.effective_vertical_padding_hu(&table.padding))
+                > i64::from(cell.height)
+        })
+}
+
 /// [#9703] 「크기 고정」(개체 속성 크기 보호, `size_protect`) 표의 행 높이를 저장 칸
 /// 높이로 둔다.
 ///
@@ -4593,6 +4607,7 @@ let body_height=match nested_body_heights
         // 저장 줄 수가 달라진 행은 원본 표의 높이 합이 맞아도 저장 행 상자를 재사용할 수 없다.
         let independent_rows = super::composer::uses_independent_inline_rows(table, styles);
         let mut recomposed_rows = Vec::new();
+        let mut stale_recomposed_rows = Vec::new();
         // 재구성한 줄은 뒤의 선언 높이 조정·상세 컷 원장도 같은 셀에서 소비한다.
         // 원본 저장 줄로 하한을 다시 만들면 이미 수용한 새 줄이 축소·클리핑된다.
         let mut current_cell_frames =
@@ -4656,10 +4671,17 @@ let body_height=match nested_body_heights
                 let cell_inner_width = crate::renderer::composer::cell_inner_text_width(
                     cell_w_px, pad_left, pad_right, self.dpi,
                 );
+                // A stale HWPX cell can still contribute to a closed old row
+                // frame even though its own stored lines exceed its declaration.
+                // If composition really adds a line, preserve that row's new
+                // measured height just as for edited glyph advances.
+                let undersized_stored_cell =
+                    self.hwpx_stored_layout && undersized_plain_stored_cell(table, cell);
 
                 // 셀 내 문단들의 실제 높이 합산
                 let mut frame_paragraphs = None;
                 let mut stored_ladder_discarded = false;
+                let mut recomposed_stale_cell = false;
                 let mut para_flow_heights = Vec::new();
                 let square_floor_cell =
                     crate::renderer::float_placement::cell_has_square_text_obstacle_host(
@@ -4720,7 +4742,19 @@ let body_height=match nested_body_heights
                                 square_floor_comps.push(comp.clone());
                             }
                             // 새 프레임으로 바꾸기 전에 원본과 비교한다.
-                            if changed_advances && p.line_segs.len() != comp.lines.len() {
+                            let stale_partition_expanded = undersized_stored_cell
+                                && !p.line_segs.is_empty()
+                                && comp.lines.len() > p.line_segs.len();
+                            if stale_partition_expanded {
+                                recomposed_stale_cell = true;
+                                stored_ladder_discarded = true;
+                                if stale_recomposed_rows.is_empty() {
+                                    stale_recomposed_rows = storage.filled(row_count, false)?;
+                                }
+                                stale_recomposed_rows[r] = true;
+                            }
+                            if (changed_advances && p.line_segs.len() != comp.lines.len())
+                                || stale_partition_expanded {
                                 if recomposed_rows.is_empty() {
                                     recomposed_rows = storage.filled(row_count, false)?;
                                 }
@@ -5799,6 +5833,11 @@ let body_height=match nested_body_heights
                     required_height
                 };
                 let required_height = coincident_source_height(cell).unwrap_or(required_height);
+                let required_height = if recomposed_stale_cell {
+                    required_height.max(para_flow_heights.iter().sum::<f64>() + total_pad)
+                } else {
+                    required_height
+                };
                 if required_height > content_row_floor[r] {
                     content_row_floor[r] = required_height;
                 }
@@ -6444,7 +6483,11 @@ let body_height=match nested_body_heights
             })
             .map(|r| (row_heights[r] - declared_row_height_px(table, r, self.dpi)).max(0.0))
             .sum();
-        let table_height = if stored_rows.is_some() {
+        let table_height = if stored_rows.is_some()
+            || stale_recomposed_rows.iter().any(|changed| *changed)
+        {
+            // The source table's declared height predates a verified new line.
+            // Do not compress that line or take its space from another row.
             raw_table_height
         } else if table.common.treat_as_char
             && !self.session_edited
@@ -7113,7 +7156,7 @@ let mut tables=p.controls.iter().filter_map(|c| match c{Control::Table(t)=>Some(
             }
         }
 
-        let row_frame_heights = self.reflow_cell_frame_rows_with_storage(
+        let mut row_frame_heights = self.reflow_cell_frame_rows_with_storage(
             table,
             styles,
             depth,
@@ -7121,6 +7164,11 @@ let mut tables=p.controls.iter().filter_map(|c| match c{Control::Table(t)=>Some(
             &measured_cells,
             storage,
         )?;
+        // Preserve the new row geometry through the complete-table paint
+        // path, which otherwise accepts the old closed row frame again.
+        if row_frame_heights.is_none() && stale_recomposed_rows.iter().any(|changed| *changed) {
+            row_frame_heights = Some(storage.collect(row_heights.iter().copied())?);
+        }
         if let Some(frames) = row_frame_heights.as_ref() {
             for (row, &height) in frames.iter().enumerate() {
                 let growth = (height - row_heights[row]).max(0.0);

@@ -1356,6 +1356,41 @@ fn para_has_visible_text(para: &Paragraph) -> bool {
     para.text.chars().any(|c| c > '\u{001F}' && c != '\u{FFFC}')
 }
 
+/// The first empty host owns the column origin and its saved successor owns
+/// the entire outer height of a paragraph-relative top/bottom table.
+pub(crate) fn stored_leading_topbottom_advance(
+    para: &Paragraph,
+    next: &Paragraph,
+    table: &crate::model::table::Table,
+) -> Option<i32> {
+    let [line] = para.line_segs.as_slice() else {
+        return None;
+    };
+    if para_has_visible_text(para)
+        || para.stored_text_partition_is_dirty()
+        || next.stored_text_partition_is_dirty()
+        || line.vertical_pos != 0
+        || line.segment_width != 0
+    {
+        return None;
+    }
+    let following = next.line_segs.first()?;
+    let common = &table.common;
+    (!common.treat_as_char
+        && common.text_wrap == crate::model::shape::TextWrap::TopAndBottom
+        && common.vert_rel_to == VertRelTo::Para
+        && common.vert_align == crate::model::shape::VertAlign::Top
+        && common.vertical_offset == 0
+        && common.flow_with_text
+        && !common.allow_overlap
+        && table.caption.is_none()
+        && i64::from(following.vertical_pos)
+            == i64::from(common.height)
+                + i64::from(table.outer_margin_top)
+                + i64::from(table.outer_margin_bottom))
+    .then_some(following.vertical_pos)
+}
+
 /// [#7203] 쪽(단) 맨 위에 앉은 어울림(TAC) 표 호스트의 저장 첫 줄 `vertical_pos`(px).
 ///
 /// `LINE_SEG.vertical_pos` 는 문단 기준이 아니라 쪽(단) 상단 기준 절대값이다. 호스트
@@ -7889,6 +7924,19 @@ impl LayoutEngine {
                 if zone_layout.column_areas.len() >= 2 && zone_layout.separator_type > 0 {
                     prev_zone_layout_for_sep = Some(zone_layout.clone());
                     prev_zone_sep_y_start = current_zone_start_y.max(zone_layout.body_area.y);
+                    if let Some(owner) = new_zone_first_para {
+                        if let (Some(para), Some(next)) =
+                            (paragraphs.get(owner), paragraphs.get(owner + 1))
+                        {
+                            if para.controls.iter().any(|control| matches!(control,
+                                Control::Table(table) if stored_leading_topbottom_advance(para, next, table).is_some()))
+                            {
+                                if let Some((_, bottom)) = body_wide_reserved.iter().find(|(pi, _)| *pi == owner) {
+                                    prev_zone_sep_y_start = prev_zone_sep_y_start.max(*bottom);
+                                }
+                            }
+                        }
+                    }
                 } else {
                     prev_zone_layout_for_sep = None;
                 }
@@ -9035,8 +9083,40 @@ impl LayoutEngine {
         // 위(문서끝 재배치된 미주)여도 구분선 아래로 내려 텍스트 가림을 막는다. 정상 vpos
         // (구역끝 미주)는 이미 new_y 이상이라 max 로 불변.
         let mut endnote_sep_body_floor: Option<f64> = None;
+        // A full-width paragraph-relative table whose zero-width anchor is at
+        // the column origin owns that origin. The next saved line already
+        // contains the complete outer table height. Only the other columns
+        // should start below this reservation; moving its own anchor to the
+        // bottom would add the same band to the table's position twice.
+        let stored_topbottom_owner = col_content.items.first().and_then(|first| {
+            let owner = first.para_index();
+            if !body_wide_reserved.iter().any(|(pi, _)| *pi == owner) {
+                return None;
+            }
+            let para = paragraphs.get(owner)?;
+            let next = paragraphs.get(owner + 1)?;
+            col_content.items.iter().find_map(|item| {
+                let PageItem::Table {
+                    para_index,
+                    control_index,
+                } = item
+                else {
+                    return None;
+                };
+                if *para_index != owner {
+                    return None;
+                }
+                let Control::Table(table) = para.controls.get(*control_index)? else {
+                    return None;
+                };
+                stored_leading_topbottom_advance(para, next, table).map(|advance| (owner, advance))
+            })
+        });
         // body_area 전체에 걸치는 개체: 단 시작 y_offset을 개체 하단 아래로 초기화
-        for &(_, bottom_y) in body_wide_reserved {
+        for &(owner, bottom_y) in body_wide_reserved {
+            if stored_topbottom_owner.is_some_and(|(pi, _)| pi == owner) {
+                continue;
+            }
             if bottom_y > y_offset {
                 y_offset = bottom_y;
             }
@@ -9845,6 +9925,11 @@ impl LayoutEngine {
             // TopAndBottom 글상자: 앵커 문단에 도달하면 y_offset을 글상자 하단 아래로 점프
             let mut shape_jumped = false;
             for &(anchor_pi, bottom_y) in &shape_reserved {
+                if stored_topbottom_owner.is_some_and(|(pi, _)| pi == anchor_pi)
+                    && item_para == anchor_pi
+                {
+                    continue;
+                }
                 // [#9274] host 줄이 닿지 않는 쪽·종이 기준 자리차지 표 밴드는 host 에서
                 // 점프하지 않는다 — 뒤 문단은 조판이 밴드로 정한 시작을 따른다.
                 let band_below_host = item_para == anchor_pi
@@ -12207,6 +12292,12 @@ impl LayoutEngine {
                 }
                 if owns_flow_floor {
                     hcursor.min_flow_floor = hcursor.min_flow_floor.max(new_y);
+                }
+            }
+            // The saved successor already includes the table's outer margins.
+            if let Some((owner, advance)) = stored_topbottom_owner {
+                if owner == item_para && matches!(item, PageItem::Table { .. }) {
+                    new_y = col_area.y + hwpunit_to_px(advance, self.dpi);
                 }
             }
             if std::env::var_os("RHWP_DIAG_FLOW_ORIGIN").is_some() {

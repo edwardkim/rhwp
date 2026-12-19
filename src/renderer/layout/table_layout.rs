@@ -12538,6 +12538,17 @@ content_cell_y + pad_top + match cell.vertical_align {
 
             // 새 줄을 그리면서 정렬·저장 extent만 원본 줄로 되돌리지 않는다.
             let source_cell = cell;
+            let stale_recomposed_cell = self.profile.get().hwpx_stored_layout()
+                && crate::renderer::height_measurer::undersized_plain_stored_cell(
+                    table,
+                    source_cell,
+                )
+                && composed_paras
+                    .iter()
+                    .zip(&source_cell.paragraphs)
+                    .any(|(comp, para)| {
+                        !para.line_segs.is_empty() && comp.lines.len() > para.line_segs.len()
+                    });
             let current_frame_cell =
                 ComposedParagraph::cell_with_frame_geometry(&composed_paras, cell);
             let cell = current_frame_cell.as_ref().unwrap_or(cell);
@@ -12968,14 +12979,42 @@ content_cell_y + pad_top + match cell.vertical_align {
                 && !single_row_fragment
                 && saved_picture_extent <= inner_height + 0.5
                 && saved_picture_flow.is_some_and(|frame| frame.leading_top_caption);
-            let trust_stored_cell_flow = stored_inline_frame.is_some()
-                || (stored_flow_shape_is_trusted
-                    && (stored_flow_extent + 0.5 < total_content_height
-                        || (hwpx_noninline_tac_nested_stored_flow
-                            && (stored_flow_extent - total_content_height).abs() <= 0.5)
-                        || tac_nested_stored_anchor_fits
-                        || top_caption_flow_fits));
-            let total_content_height = if let Some(frame) = stored_inline_frame {
+            // A replacement inline picture can enlarge its own saved row
+            // while the following empty paragraph retains a pre-replacement
+            // origin. The empty paragraph still occupies a text row; the
+            // stale ladder must not reduce the block used for cell alignment.
+            let stale_picture_successor = cell.paragraphs.windows(2).any(|pair| {
+                let [Control::Picture(picture)] = pair[0].controls.as_slice() else {
+                    return false;
+                };
+                let [line] = pair[0].line_segs.as_slice() else {
+                    return false;
+                };
+                picture.common.treat_as_char
+                    && pair[0].text.is_empty()
+                    && pair[1].text.is_empty()
+                    && pair[1].controls.is_empty()
+                    && line.line_height > 0
+                    && line.line_spacing >= 0
+                    && i64::from(line.line_height) == i64::from(picture.common.height)
+                    && pair[1].line_segs.first().is_some_and(|next| {
+                        next.vertical_pos > line.vertical_pos
+                            && next.vertical_pos
+                                < line.vertical_pos.saturating_add(line.line_height)
+                    })
+            });
+            let trust_stored_cell_flow = !stale_recomposed_cell
+                && (stored_inline_frame.is_some()
+                    || (stored_flow_shape_is_trusted
+                        && !stale_picture_successor
+                        && (stored_flow_extent + 0.5 < total_content_height
+                            || (hwpx_noninline_tac_nested_stored_flow
+                                && (stored_flow_extent - total_content_height).abs() <= 0.5)
+                            || tac_nested_stored_anchor_fits
+                            || top_caption_flow_fits)));
+            let total_content_height = if let Some(frame) =
+                stored_inline_frame.filter(|_| !stale_recomposed_cell)
+            {
                 hwpunit_to_px(frame.content_height_hu, self.dpi)
             } else if trust_stored_cell_flow {
                 // [#9960] 신뢰 판정은 줄·개체가 뻗은 최댓값으로 하지만, 정렬할 내용

@@ -17,7 +17,50 @@ impl TypesetEngine {
             col_anchor_y: st.vpos_col_anchor,
             vpos_page_base: st.vpos_page_base,
             vpos_lazy_base: st.vpos_lazy_base,
-            stored_column_origin: st.vpos_stored_column_origin,
+            stored_column_origin: st.vpos_stored_column_origin.or_else(|| {
+                // A complete TAC table at the physical column origin can
+                // certify its source frame even if the legacy table path did
+                // not publish an inline placement. Only use a closed outer
+                // line whose full advance has actually been consumed.
+                use crate::renderer::typeset::{Control, PageItem};
+                let [PageItem::Table {
+                    para_index,
+                    control_index,
+                }] = st.current_items.as_slice()
+                else {
+                    return None;
+                };
+                if !st.profile.hwpx_stored_layout()
+                    || st.profile.session_edited()
+                    || st.vpos_prev_layout_para != Some(*para_index)
+                {
+                    return None;
+                }
+                let para = paragraphs.get(*para_index)?;
+                let [line] = para.line_segs.as_slice() else {
+                    return None;
+                };
+                let Control::Table(table) = para.controls.get(*control_index)? else {
+                    return None;
+                };
+                let outer = i64::from(table.common.height)
+                    + i64::from(table.outer_margin_top)
+                    + i64::from(table.outer_margin_bottom);
+                let advance = super::hwpunit_to_px(
+                    line.line_height.saturating_add(line.line_spacing),
+                    self.dpi,
+                );
+                (para.text.is_empty()
+                    && para.controls.len() == 1
+                    && !para.stored_text_partition_is_dirty()
+                    && !super::is_synthetic_line_seg(line)
+                    && table.common.treat_as_char
+                    && table.caption.is_none()
+                    && (outer - i64::from(line.line_height)).abs() <= 1
+                    && (st.current_height - st.current_start_height - advance).abs()
+                        <= self.dpi / 7200.0)
+                    .then_some((line.vertical_pos, st.current_start_height))
+            }),
             prev_layout_para: st.vpos_prev_layout_para,
             prev_item_was_partial_table: st.vpos_prev_partial_table,
             skip_spacing_before_prededuct: st.skip_spacing_before_prededuct,

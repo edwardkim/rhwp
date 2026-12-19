@@ -2889,20 +2889,31 @@ pub(crate) fn cell_vpos_ladder_is_intact(
 pub(crate) fn stored_cell_monotonic_flow_end_hu(
     paragraphs: &[crate::model::paragraph::Paragraph],
 ) -> Option<i32> {
-    let mut last: Option<(i32, i32)> = None; // (vpos, 그 vpos 줄들의 최대 끝)
+    // (vpos, 실제 줄 끝, 음수 줄간격이 허용하는 다음 줄 원점)
+    let mut last: Option<(i32, i32, i32)> = None;
     for seg in paragraphs.iter().flat_map(|para| para.line_segs.iter()) {
         if seg.vertical_pos < 0 || seg.line_height <= 0 {
             continue;
         }
         let end = seg.vertical_pos.saturating_add(seg.line_height);
+        let next_origin = end.saturating_add(seg.line_spacing.min(0));
         last = match last {
-            None => Some((seg.vertical_pos, end)),
-            Some((vpos, _)) if seg.vertical_pos > vpos => Some((seg.vertical_pos, end)),
-            Some((vpos, prev_end)) if seg.vertical_pos == vpos => Some((vpos, prev_end.max(end))),
+            None => Some((seg.vertical_pos, end, next_origin)),
+            Some((vpos, _, min_origin)) if seg.vertical_pos > vpos => {
+                // 단순히 시작 좌표가 증가한다는 이유로 큰 개체 줄의
+                // 점유를 버리지 않는다. 겹침은 저장 음수 간격이 설명해야 한다.
+                if seg.vertical_pos < min_origin {
+                    return None;
+                }
+                Some((seg.vertical_pos, end, next_origin))
+            }
+            Some((vpos, prev_end, min_origin)) if seg.vertical_pos == vpos => {
+                Some((vpos, prev_end.max(end), min_origin.max(next_origin)))
+            }
             Some(_) => return None,
         };
     }
-    last.map(|(_, end)| end)
+    last.map(|(_, end, _)| end)
 }
 
 /// [#6923] 이 칸의 저장 사다리가 **줄 상자를 계통적으로 겹쳐** 적었는가.

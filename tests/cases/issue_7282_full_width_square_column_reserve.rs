@@ -56,3 +56,26 @@ fn top_square_table_reserves_the_first_column_before_column_fit() {
     assert_eq!(p20["page"], 1);
     assert_eq!(doc.page_count(), 3);
 }
+
+#[test]
+fn blank_after_bottom_square_table_owns_the_next_page_prefix() {
+    let source = include_bytes!("../../samples/issue7282/kgs-paper-template-dummy.hwp");
+    let doc = HwpDocument::new(source).unwrap();
+    assert_eq!(doc.page_count(), 3);
+    let blank: Value = serde_json::from_str(&doc.get_page_of_position(0, 69).unwrap()).unwrap();
+    assert_eq!(blank["page"], 2);
+    let layout: Value = serde_json::from_str(&doc.get_page_text_layout(2).unwrap()).unwrap();
+    let runs = layout["runs"].as_array().unwrap();
+    let first_text = runs
+        .iter()
+        .find(|run| {
+            run["paraIdx"] == 70
+                && run.get("cellIdx").is_none()
+                && run["text"]
+                    .as_str()
+                    .is_some_and(|text| !text.trim().is_empty())
+        })
+        .expect("the first paragraph follows the carried blank line");
+    // Hancom Print: body top 93.3 px plus one saved 1476 HU line = 113 px.
+    assert!((first_text["y"].as_f64().unwrap() - 113.0).abs() <= 1.0);
+}
