@@ -6671,6 +6671,12 @@ impl LayoutEngine {
                 row_heights[r] = hwpunit_to_px(Self::unresolved_row_default_hu(table, r), self.dpi);
             }
         }
+        // [#9703] 측정기(`measure_table_impl_with_storage`)와 같은 단계의 크기 고정 규칙.
+        crate::renderer::height_measurer::keep_size_protected_declared_rows(
+            table,
+            &mut row_heights,
+            self.dpi,
+        );
         // [#6442] 쓰이지 않는 안 여백 필드(`apply_inner_margin=false`)의 쓰레기값이
         // 행을 부풀려 표가 **자기 선언 높이 밖으로** 나갔으면, 그 값을 빼고 한 번 다시
         // 잰다. 값만 보면 정상 문서(#1921 59043)의 같은 형상과 구분되지 않으므로
