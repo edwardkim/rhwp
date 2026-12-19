@@ -19,7 +19,7 @@ for name,affected in [('opening-v4',2),('continuation-v4',26)]:
     tbl=r.xpath('//*[local-name()="tbl"]')[0]
     row=tbl.find(hp+'tr'); orig=row.find(hp+'tc');pics=orig.xpath('.//*[local-name()="pic"]')
     assert len(pics)==6
-    
+
     for k in ['top','bottom','left','right']:tbl.find(hp+'outMargin').set(k,'0')
     tbl.find(hp+'pos').set('treatAsChar','0');tbl.find(hp+'pos').set('horzRelTo','COLUMN');tbl.set('rowCnt','30');tbl.set('colCnt','2')
     tbl.find(hp+'sz').set('width','47624');tbl.find(hp+'sz').set('height',str(29*3000+2096))

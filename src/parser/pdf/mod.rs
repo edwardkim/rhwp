@@ -562,7 +562,12 @@ pub(crate) fn parse_pdf_with_request_and_progress(
                 error
             })?;
         if options.layout == PdfImportLayout::Editable {
-            let frames = editable::page_frames(section, &report, allocation)?;
+            let frames = editable::page_frames(
+                section,
+                &report,
+                &page.snapshot["tableDetection"],
+                allocation,
+            )?;
             allocation.push(&mut body_frames, frames)?;
         }
         character_pool.compact_page(&mut document, first_character_shape, section)?;
