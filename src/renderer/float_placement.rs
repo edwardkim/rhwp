@@ -2124,6 +2124,24 @@ fn stored_table_line_successor_advance(
         return None;
     };
     let successor = next.line_segs.first()?;
+    if line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0 {
+        return None;
+    }
+    inline_table_line_advance(host, table, line, next, successor, styles, dpi)
+}
+
+/// 저장 줄 또는 셀의 첫 합성 줄을 뒤 문단의 저장 위치와 대조한다.
+/// 합성 줄은 셀의 첫 문단임을 확인한 경로에서만 전달한다.
+pub(super) fn inline_table_line_advance(
+    host: &Paragraph,
+    table: &Table,
+    line: &crate::model::paragraph::LineSeg,
+    next: &Paragraph,
+    successor: &crate::model::paragraph::LineSeg,
+    styles: &crate::renderer::style_resolver::ResolvedStyleSet,
+    dpi: f64,
+) -> Option<f64> {
+    use crate::model::paragraph::LineSeg;
     if !table.common.treat_as_char
         || table.common.height == 0
         || host
@@ -2134,7 +2152,6 @@ fn stored_table_line_successor_advance(
         || next.stored_text_partition_is_dirty()
         || host.cell_format_vpos_dirty
         || next.cell_format_vpos_dirty
-        || line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
         || successor.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
         || line.line_height <= 0
     {
@@ -2151,23 +2168,32 @@ fn stored_table_line_successor_advance(
     {
         return None;
     }
-    let after = styles
-        .para_styles
-        .get(host.para_shape_id as usize)?
-        .spacing_after;
+    let host_style = styles.para_styles.get(host.para_shape_id as usize)?;
+    let after = host_style.spacing_after;
     let before = styles
         .para_styles
         .get(next.para_shape_id as usize)?
         .spacing_before;
     let advance = line.line_height.checked_add(line.line_spacing)?;
-    let delta = crate::renderer::composer::stored_tac_successor_delta_hu(
-        host,
-        line,
-        successor,
-        super::px_to_hwpunit(after + before, dpi),
-    )?;
-    (delta == advance.checked_add(super::px_to_hwpunit(after + before, dpi))?)
-        .then(|| hwpunit_to_px(advance, dpi) + after)
+    let gap = super::px_to_hwpunit(after + before, dpi);
+    let delta = if line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0 {
+        // 첫 합성 줄은 셀의 0에서 시작한다. 뒤 저장 줄이 앞 간격, 개체 상자,
+        // 음수 줄간격과 문단 간격의 합에 정확히 닿을 때만 겹침을 인정한다.
+        if line.vertical_pos != 0
+            || line.line_spacing >= 0
+            || advance <= 0
+            || successor.vertical_pos <= 0
+            || successor.line_height <= 0
+        {
+            return None;
+        }
+        successor
+            .vertical_pos
+            .checked_sub(super::px_to_hwpunit(host_style.spacing_before, dpi))?
+    } else {
+        crate::renderer::composer::stored_tac_successor_delta_hu(host, line, successor, gap)?
+    };
+    (delta == advance.checked_add(gap)?).then(|| hwpunit_to_px(advance, dpi) + after)
 }
 
 /// 칸 문단의 '겹침 허용 안 함' 어울림 그림을 쌓은 결과.

@@ -4341,6 +4341,46 @@ impl LayoutEngine {
         }
     }
 
+    /// 한 줄짜리 인라인 표의 원점부터 다음 문단 앞 간격 전까지의 전진량.
+    /// 저장 줄을 재구성한 경우 셀 첫 문단만 원점을 독립적으로 알 수 있다.
+    pub(super) fn cell_inline_table_successor_advance(
+        &self,
+        cell: &crate::model::table::Cell,
+        para_index: usize,
+        host: &Paragraph,
+        styles: &ResolvedStyleSet,
+    ) -> Option<f64> {
+        let next = cell.paragraphs.get(para_index + 1)?;
+        let [line] = host.line_segs.as_slice() else {
+            return None;
+        };
+        if line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0 {
+            return crate::renderer::float_placement::stored_inline_table_successor_advance(
+                host, next, styles, self.dpi,
+            );
+        }
+        let profile = self.profile.get();
+        if para_index != 0
+            || !profile.hwpx_stored_layout()
+            || profile.session_edited()
+            || cell.dirty_flag
+        {
+            return None;
+        }
+        let [Control::Table(table)] = host.controls.as_slice() else {
+            return None;
+        };
+        crate::renderer::float_placement::inline_table_line_advance(
+            host,
+            table,
+            line,
+            next,
+            next.line_segs.first()?,
+            styles,
+            self.dpi,
+        )
+    }
+
     /// 빈 호스트의 그림·캡션은 행 컷 장부가 이미 한 번 예약한 문단 전진을 쓴다.
     /// 호스트 줄과 개체 band가 같은 조각에 모두 있을 때만 그 문단을 닫는다.
     /// 그림만 이월된 조각이나 떨어져 예약된 유닛은 별도의 소유 경로를 유지한다.
@@ -8437,6 +8477,23 @@ impl LayoutEngine {
         self.section_column_spacing_hu.get().and_then(|spacing| {
             crate::renderer::float_placement::stored_single_column_cell_flow(paragraphs, spacing)
         })
+    }
+
+    /// 저장 줄 없는 개체 문단의 마지막 줄 뒤 간격은 같은 셀에 다음 문단이
+    /// 있을 때만 점유한다. 정렬 높이와 셀 분할 단위에서 한 번씩 같은 값을 쓴다.
+    fn cell_object_trailing_spacing(
+        &self,
+        para: &Paragraph,
+        styles: &ResolvedStyleSet,
+        is_last_para: bool,
+    ) -> f64 {
+        if is_last_para {
+            return 0.0;
+        }
+        crate::renderer::height_measurer::no_ls_tac_object_host_trailing_spacing_px(
+            para, styles, self.dpi,
+        )
+        .unwrap_or(0.0)
     }
 
     /// 단일 문단의 줄 높이 합산 (공통 로직)
@@ -21727,15 +21784,7 @@ impl LayoutEngine {
                 ) {
                     tac_h
                 } else if nested_h > 0.0 {
-                    nested_h
-                        + if is_last_para {
-                            0.0
-                        } else {
-                            crate::renderer::height_measurer::no_ls_tac_object_host_trailing_spacing_px(
-                                p, styles, self.dpi,
-                            )
-                            .unwrap_or(0.0)
-                        }
+                    nested_h + self.cell_object_trailing_spacing(p, styles, is_last_para)
                 } else if crate::renderer::para_has_no_stored_line_segs(p)
                     && source_controls.iter().all(|ctrl| {
                         matches!(ctrl, Control::Table(t)
@@ -21752,15 +21801,7 @@ impl LayoutEngine {
                 // 측정·부분 배치에서 쓰는 같은 간격을 한 번 계상한다.
                 // 조각 끝의 이송 간격 제외는 nested_atom_invisible_tail이
                 // 이 유닛과 실제 표 상자의 차이로 판정한다.
-                nested_h
-                    + if is_last_para {
-                        0.0
-                    } else {
-                        crate::renderer::height_measurer::no_ls_tac_object_host_trailing_spacing_px(
-                            p, styles, self.dpi,
-                        )
-                        .unwrap_or(0.0)
-                    }
+                nested_h + self.cell_object_trailing_spacing(p, styles, is_last_para)
             } else if crate::renderer::para_has_no_stored_line_segs(p)
                 && source_controls.iter().all(|ctrl| {
                     matches!(ctrl, Control::Table(t)
@@ -21814,18 +21855,11 @@ impl LayoutEngine {
             } else if has_visible_text_with_nested && nested_h > 0.0 {
                 line_based_h + nested_h + 4.0
             } else if let Some(advance) = (nested_h > 0.0)
-                .then(|| cell.paragraphs.get(pi + 1))
+                .then(|| self.cell_inline_table_successor_advance(cell, pi, p, styles))
                 .flatten()
-                .and_then(|next| {
-                    crate::renderer::float_placement::stored_inline_table_successor_advance(
-                        p, next, styles, self.dpi,
-                    )
-                })
             {
-                // 저장 줄 하나가 TAC 표만 품고 다음 문단의 저장 델타가 그 줄의
-                // `lh + ls` 와 같으면 흐름 전진은 그 저장 전진이다. 칸 배치
-                // (`table_partial` 의 같은 helper)와 같은 값을 쓴다. 음수 줄간격이면
-                // 다음 줄이 표 바깥 상자 아래끝보다 위에서 시작한다.
+                // 다음 줄이 표 바깥 상자 안에서 시작할 수 있다. 조각 배치와
+                // 같은 전진량에 이 문단의 앞 간격만 더한다.
                 spacing_before + advance
             } else if let Some(slot) = stored_anchor_line.filter(|_| nested_h > 0.0) {
                 // 저장 호스트 줄은 표 바깥 상자 아래에서 제 슬롯을 따로 소비한다.

@@ -1493,7 +1493,30 @@ pub(crate) fn stored_leading_topbottom_advance(
 /// 상한은 Task #1811 과 같은 계약이다 — 쪽-상대 증거인 `vpos ≤ spacing_before` 만 쓰고
 /// 누적축 인코딩(`vpos ≫ spacing_before`)은 쪽-상대 증거가 아니므로 종전대로 버린다.
 /// 합성 사다리(`TAG_IMPLEMENTATION_PROPERTY`)도 증거가 아니다.
-fn tac_column_top_stored_vpos_px(para: &Paragraph, spacing_before: f64, dpi: f64) -> Option<f64> {
+fn tac_column_top_before_px(
+    para: &Paragraph,
+    spacing_before: f64,
+    dpi: f64,
+    profile: crate::model::provenance::LayoutCompatibilityProfile,
+) -> Option<f64> {
+    // 구역 첫 문단이 저장 줄 없는 글자 취급 표 하나면 조판은 문단 앞 간격을
+    // 표와 함께 예약한다. 합성 줄의 vpos가 아닌 문단 모양에서 그 몫만 가져온다.
+    // 단순한 쪽 이월과 저장 vpos가 0인 원본은 이 경로에 포함하지 않는다.
+    if profile.hwpx_stored_layout()
+        && !profile.session_edited()
+        && spacing_before > 0.0
+        && para.line_segs.len() <= 1
+        && crate::renderer::para_has_no_stored_line_segs(para)
+        && !para.stored_text_partition_is_dirty()
+        && !para.cell_format_vpos_dirty
+        && !para_has_non_whitespace_text(para)
+        && matches!(para.controls.split_last(), Some((Control::Table(table), prefix))
+            if table.common.treat_as_char
+                && table.common.text_wrap == crate::model::shape::TextWrap::TopAndBottom
+                && crate::renderer::controls_mark_section_start(prefix))
+    {
+        return Some(spacing_before);
+    }
     let seg = para.line_segs.first()?;
     if seg.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0 {
         return None;
@@ -16587,8 +16610,13 @@ impl LayoutEngine {
                     {
                         let spacing_before = para_style.map(|st| st.spacing_before).unwrap_or(0.0);
                         table_y_start
-                            + tac_column_top_stored_vpos_px(para, spacing_before, self.dpi)
-                                .unwrap_or(0.0)
+                            + tac_column_top_before_px(
+                                para,
+                                spacing_before,
+                                self.dpi,
+                                self.profile.get(),
+                            )
+                            .unwrap_or(0.0)
                     } else {
                         table_y_start
                     };
