@@ -1413,17 +1413,8 @@ function setupEventListeners(): void {
     const relevant = !changedNames || localFontNamesIntersect(wasm.getDocumentFontCandidates(), changedNames);
     const documentGeneration = wasm.documentGeneration;
 
-    if (canvasView.getRenderBackend() === 'canvaskit') {
-      // CanvasKit은 browser CSS를 쓰지 않으므로 local SFNT 준비가 끝난 뒤 helper가 한 번 갱신한다.
-      if (relevant) {
-        wasm.invalidateCanvasMetricFonts();
-        wasm.refreshLayout();
-        prepareCanvasKitLocalFonts(currentDocumentFonts, true);
-      }
-      return;
-    }
-    // 새로 감지한 프로그램을 문서의 자동 글꼴 환경에도 반영한다.
-    void wasm.prepareDeclaredFontEnvironment('canvas2d').then(changed => {
+    // 새로 감지한 프로그램을 두 backend의 공통 조판 환경에도 반영한다.
+    void wasm.prepareDeclaredFontEnvironment(canvasView.getRenderBackend()).then(changed => {
       if (!canvasView || wasm.pageCount === 0 || wasm.documentGeneration !== documentGeneration) return;
       if (!changed && !relevant) return;
       if (!changed) {
@@ -1436,7 +1427,11 @@ function setupEventListeners(): void {
         ...(info.fontsUsed ?? []),
         ...(info.fontSubstitutions ?? []).map(([, target]) => target),
       ])];
-      eventBus.emit('document-view-changed');
+      if (canvasView.getRenderBackend() === 'canvaskit') {
+        prepareCanvasKitLocalFonts(currentDocumentFonts, true);
+      } else {
+        eventBus.emit('document-view-changed');
+      }
     }).catch(error => console.warn('[LocalFonts] View refresh failed:', error));
   });
 

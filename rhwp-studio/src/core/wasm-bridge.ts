@@ -376,6 +376,10 @@ export class WasmBridge {
           `${this._documentGeneration}:${this.canvasFontGeneration}:${getLocalFontState().detectedAt ?? ''}`,
           current);
         if (!current()) return false;
+      }
+      // Browser-local programs own the common portable advances on both renderers.
+      // Canvas2D supplemental metrics remain a separate, screen-only contract.
+      if (!hasHostFontProvider()) {
         const otfDoc = doc as unknown as NativePuaFontDocument | null;
         otfDoc?.prepareNativeOtfFonts?.(raw => {
           const request = JSON.parse(raw) as {family: string; source_ttf?: boolean};
@@ -1097,11 +1101,13 @@ export class WasmBridge {
   /** 승인된 공급원의 실제 프로그램을 측정·paint의 공통 문서 환경으로 선택한다. */
   async prepareDeclaredFontEnvironment(backend = 'canvas2d'): Promise<boolean> {
     const doc = this.doc;
-    // 새 조판 참여는 Canvas2D 연결에 한정하고 이전 자동 환경의 해제도 처리한다.
+    // Browser-local programs are shared by Canvas2D and CanvasKit. The optional
+    // host layout provider remains scoped to Canvas2D, including its teardown.
     if (!doc) return false;
     const useHost = backend === 'canvas2d' && hostFontLayoutEnabled();
+    const useLocal = !hasHostFontProvider() && (backend === 'canvas2d' || backend === 'canvaskit');
     const restoreHost = this.hasHostFontLayoutEnvironment && !useHost;
-    if (!restoreHost && (backend !== 'canvas2d' || (hasHostFontProvider() && !useHost))) return false;
+    if (!restoreHost && !useHost && !useLocal) return false;
     const api = doc as unknown as Partial<DocumentFontEnvironmentApi>;
     if (typeof api.getDocumentFontSelectionPlan !== 'function'
       || typeof api.buildFontEnvironmentFromAvailablePrograms !== 'function'
@@ -1119,7 +1125,6 @@ export class WasmBridge {
     const preparePrograms = useHost ? prepareDeclaredHostFontPrograms
       : (nextPlan: DocumentFontSelectionPlan, guard: () => boolean) =>
         prepareDeclaredFontPrograms(nextPlan, guard, inspectFontSymbols);
-    const useLocal = !hasHostFontProvider() && backend === 'canvas2d';
     const programs = useHost || useLocal
       ? await preparePrograms(plan, current) : { programs: [], publicFallbackBlockedSources: [] };
     if (!current()) return false;
