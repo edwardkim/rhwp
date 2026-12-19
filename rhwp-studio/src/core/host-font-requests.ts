@@ -171,6 +171,11 @@ export function collectHostFontRequests(tree: PageLayerTree): LocalFontRecord[] 
         if (!family) continue;
         selectTextFaces(family, style);
       }
+      if (op.type === 'textRun') {
+        for (const [, family] of op.glyphPaintFamilies ?? []) {
+          selectTextFaces(family, op.style);
+        }
+      }
       if (!checkedEnclosedFace && [...op.text].some(character => {
         const glyph = enclosedPua(character.codePointAt(0) ?? 0);
         return glyph !== null && enclosedPuaHasMetrics(glyph);

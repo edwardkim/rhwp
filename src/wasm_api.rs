@@ -3453,6 +3453,18 @@ impl HwpDocument {
         .map_err(|e| e.into())
     }
 
+    /// 문단의 명시적 쪽 나눔만 해제한다. 다른 나눔 속성은 보존하며,
+    /// 변경할 명시적 쪽 나눔이 없으면 false를 반환한다.
+    #[wasm_bindgen(js_name = clearPageBreakAtParagraphStart)]
+    pub fn clear_page_break_at_paragraph_start(
+        &mut self,
+        section_idx: u32,
+        para_idx: u32,
+    ) -> Result<bool, JsValue> {
+        self.clear_page_break_at_paragraph_start_native(section_idx as usize, para_idx as usize)
+            .map_err(|e| e.into())
+    }
+
     /// 단 나누기 삽입 (Ctrl+Shift+Enter)
     #[wasm_bindgen(js_name = insertColumnBreak)]
     pub fn insert_column_break(

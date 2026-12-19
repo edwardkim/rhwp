@@ -1288,15 +1288,8 @@ fn parse_paragraph_body(
 
         if break_type != 0 {
             para.raw_break_type = break_type;
-            para.column_type = if break_type & 0x04 != 0 {
-                crate::model::paragraph::ColumnBreakType::Page
-            } else if break_type & 0x08 != 0 {
-                crate::model::paragraph::ColumnBreakType::Column
-            } else if break_type & 0x01 != 0 {
-                crate::model::paragraph::ColumnBreakType::Section
-            } else {
-                crate::model::paragraph::ColumnBreakType::MultiColumn
-            };
+            para.column_type =
+                crate::model::paragraph::ColumnBreakType::from_raw_break_type(break_type);
         }
     }
 

@@ -1,0 +1,8 @@
+{
+  "os": "macOS",
+  "system_profiler_records": 232,
+  "sandbox_profile": "(version 1)\n(allow default)\n(deny file-read* (subpath \"/Users/tsjang/Library/Fonts\") (subpath \"/Library/Fonts\") (subpath \"/Users/tsjang/.local/share/fonts\") (subpath \"/Users/tsjang/.fonts\") (subpath \"/opt/homebrew/share/fonts\") (subpath \"/usr/local/share/fonts\") (subpath \"/Users/tsjang/rhwp/output/pr-review/native-webfont-cache\"))\n(deny mach-lookup (global-name \"com.apple.fonts\") (global-name \"com.apple.fonts.atsbridge\"))\n",
+  "rhwp_font_path_unset": true,
+  "preflight": "running 1 test\ntest renderer::svg::tests::full_font_embed_uses_real_bold_face_when_document_uses_bold ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3865 filtered out; finished in 0.05s",
+  "visual_sweeps_use_installed_fonts": true
+}

@@ -5219,6 +5219,132 @@ impl LayoutEngine {
         paper_images.sort_by_key(|node| keys[&node.id].clone());
     }
 
+    /// Body- and paper-anchored objects on the same overlay plane share the
+    /// source z-order (#7625). Preserve each object's document address, paint
+    /// parts and original body clip when moving it into the page ordering.
+    fn lift_body_layered_objects(
+        body: &mut RenderNode,
+        paper_images: &mut Vec<RenderNode>,
+        paragraphs: &[Paragraph],
+        section_index: usize,
+    ) {
+        let paper_planes: Vec<_> = paper_images
+            .iter()
+            .filter_map(|node| node.layer)
+            .filter(|layer| !layer.master_page)
+            .filter_map(|layer| layer.text_wrap)
+            .filter(|wrap| matches!(wrap, TextWrap::BehindText | TextWrap::InFrontOfText))
+            .collect();
+        if paper_planes.is_empty() {
+            return;
+        }
+        let body_clip = match &body.node_type {
+            RenderNodeType::Body { clip_rect } => *clip_rect,
+            _ => None,
+        };
+        for column in &mut body.children {
+            if !matches!(column.node_type, RenderNodeType::Column(_)) {
+                continue;
+            }
+            let mut owners = std::collections::HashMap::new();
+            let mut caption_owners = std::collections::HashMap::new();
+            for child in &column.children {
+                let Some((address, layer)) =
+                    Self::body_object_layer(child, paragraphs, section_index)
+                else {
+                    continue;
+                };
+                if layer
+                    .text_wrap
+                    .is_some_and(|wrap| paper_planes.contains(&wrap))
+                {
+                    owners.insert(child.id, layer);
+                    caption_owners.insert(address, layer);
+                }
+            }
+            if owners.is_empty() {
+                continue;
+            }
+            let mut kept = Vec::with_capacity(column.children.len());
+            for mut child in column.children.drain(..) {
+                let layer = owners
+                    .get(&child.id)
+                    .copied()
+                    .or_else(|| match &child.node_type {
+                        RenderNodeType::Rectangle(rect) if rect.picture_border => rect
+                            .image_frame_owner
+                            .and_then(|owner| owners.get(&owner).copied()),
+                        RenderNodeType::TextLine(line) => line.caption_owner.and_then(|owner| {
+                            caption_owners
+                                .get(&(owner.sec_idx, owner.para_idx, owner.control_idx))
+                                .copied()
+                        }),
+                        _ => None,
+                    });
+                if let Some(layer) = layer {
+                    child.set_layer(layer);
+                    if let Some(clip) = body_clip {
+                        use crate::model::text_clip::{ClipCommand, TextClipPath};
+                        let right = clip.x + clip.width;
+                        let bottom = clip.y + clip.height;
+                        child
+                            .paint_clip
+                            .get_or_insert_with(Vec::new)
+                            .push(TextClipPath {
+                                commands: vec![
+                                    ClipCommand::Move(clip.x, clip.y),
+                                    ClipCommand::Line(right, clip.y),
+                                    ClipCommand::Line(right, bottom),
+                                    ClipCommand::Line(clip.x, bottom),
+                                    ClipCommand::Close,
+                                ],
+                                even_odd: false,
+                            });
+                    }
+                    paper_images.push(child);
+                } else {
+                    kept.push(child);
+                }
+            }
+            column.children = kept;
+        }
+    }
+
+    fn body_object_layer(
+        node: &RenderNode,
+        paragraphs: &[Paragraph],
+        section_index: usize,
+    ) -> Option<((usize, usize, usize), RenderLayerInfo)> {
+        let (node_section, para_index, control_index) = match &node.node_type {
+            RenderNodeType::Image(image)
+                if image.cell_context.is_none() && image.header_footer_ref.is_none() =>
+            {
+                (image.section_index, image.para_index?, image.control_index?)
+            }
+            RenderNodeType::Table(table) if table.cell_context.is_none() => {
+                (table.section_index, table.para_index?, table.control_index?)
+            }
+            _ => return None,
+        };
+        if node_section.is_some_and(|section| section != section_index) {
+            return None;
+        }
+        let control = paragraphs.get(para_index)?.controls.get(control_index)?;
+        let common = Self::control_common_attr(control)?;
+        if common.treat_as_char
+            || !matches!(
+                common.text_wrap,
+                TextWrap::BehindText | TextWrap::InFrontOfText
+            )
+        {
+            return None;
+        }
+        Some((
+            (section_index, para_index, control_index),
+            Self::render_layer_from_common(common, para_index, control_index),
+        ))
+    }
+
     /// 빈 줄 감추기 문단 집합 설정
     pub fn set_hidden_empty_paras(&self, paras: &std::collections::HashSet<usize>) {
         *self.hidden_empty_paras.borrow_mut() = paras.clone();
@@ -5802,6 +5928,12 @@ impl LayoutEngine {
             };
         }
 
+        Self::lift_body_layered_objects(
+            &mut body_node,
+            &mut paper_images,
+            paragraphs,
+            page_content.section_index,
+        );
         tree.root.children.push(body_node);
 
         Self::sort_paper_render_nodes(&mut paper_images);

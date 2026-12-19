@@ -1,0 +1,44 @@
+[
+  {
+    "source_sha": "88150a60c0efd2bf0a71245338fe3e0f6bf111f8",
+    "profile": "local release no-opt",
+    "expected_sha256": "e5b94eb87012db1ae10050fd080a1b6cdbda7d962b7e5048e1e86e0c03cbb268",
+    "page": "http://127.0.0.1:7793/?renderer=canvaskit&profile=screen&canvaskitSurface=software",
+    "matched": true,
+    "received": [
+      {
+        "url": "http://127.0.0.1:7793/@fs/Users/tsjang/rhwp/pkg/rhwp_bg.wasm",
+        "status": 200,
+        "sha256": "e5b94eb87012db1ae10050fd080a1b6cdbda7d962b7e5048e1e86e0c03cbb268"
+      }
+    ]
+  },
+  {
+    "source_sha": "88150a60c0efd2bf0a71245338fe3e0f6bf111f8",
+    "profile": "local release no-opt",
+    "expected_sha256": "e5b94eb87012db1ae10050fd080a1b6cdbda7d962b7e5048e1e86e0c03cbb268",
+    "page": "http://127.0.0.1:7793/?renderer=canvaskit&canvaskitSurface=software",
+    "matched": true,
+    "received": [
+      {
+        "url": "http://127.0.0.1:7793/@fs/Users/tsjang/rhwp/pkg/rhwp_bg.wasm",
+        "status": 200,
+        "sha256": "e5b94eb87012db1ae10050fd080a1b6cdbda7d962b7e5048e1e86e0c03cbb268"
+      }
+    ]
+  },
+  {
+    "source_sha": "88150a60c0efd2bf0a71245338fe3e0f6bf111f8",
+    "profile": "local release no-opt",
+    "expected_sha256": "e5b94eb87012db1ae10050fd080a1b6cdbda7d962b7e5048e1e86e0c03cbb268",
+    "page": "http://127.0.0.1:7793/?renderer=canvas2d&profile=screen&canvaskitSurface=software",
+    "matched": true,
+    "received": [
+      {
+        "url": "http://127.0.0.1:7793/@fs/Users/tsjang/rhwp/pkg/rhwp_bg.wasm",
+        "status": 200,
+        "sha256": "e5b94eb87012db1ae10050fd080a1b6cdbda7d962b7e5048e1e86e0c03cbb268"
+      }
+    ]
+  }
+]

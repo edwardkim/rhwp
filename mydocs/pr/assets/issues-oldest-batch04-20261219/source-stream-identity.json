@@ -1,0 +1,58 @@
+[
+  {
+    "original": "samples/issue7587/track_change_deleted_sections.hwp",
+    "print_source": "samples/issue7587/track_change_deleted_sections_no_scripts.hwp",
+    "equal_streams": {
+      "\u0005HwpSummaryInformation": "f9ecc8de22d2123f891485f551ae04d624f1221e853e1d79a525e25b7a9cf73d",
+      "BinData/BIN0001.jpg": "d7bf92d7c26c9fc0761d0934f28b8883e5d0d9c0ac6f3f85f257552d80c0f227",
+      "BinData/BIN0002.GIF": "d84bfc1fa6c5c101cbfa6abe3d5e28cd80f80b15af61d3e4fcde17811306f5c5",
+      "BinData/BIN0003.GIF": "b89e18ddcb6237b7b8dd03a8bc64c33f2ec4f26ba32df2acc76c9323d0fb0fd7",
+      "BinData/BIN0004.bmp": "7820c71f7204fd780054559125c4f1e120c974148ceb9534ec9abcfa7265669a",
+      "BinData/BIN0005.jpg": "63660c9f2691c794285e1d7b7bac1a0812d82a4a7289aae63858e52b3c551d20",
+      "BodyText/Section0": "f4377d9784a69ac2411c730f22d6a639ad11abdfe6a8b1c7b63476dc173eb6f2",
+      "BodyText/Section1": "f4377d9784a69ac2411c730f22d6a639ad11abdfe6a8b1c7b63476dc173eb6f2",
+      "BodyText/Section2": "f4377d9784a69ac2411c730f22d6a639ad11abdfe6a8b1c7b63476dc173eb6f2",
+      "DocInfo": "8372183fdbda58342df88988ca98a538e49d26b9389dee4c51e0c7f8c8c1b4ec",
+      "DocOptions/_LinkDoc": "988bb7884e14f7f898b2094642fd277119ae88328ba23390f5c2f017c218ea84",
+      "FileHeader": "f576647a6e9b535cce0a5764e5de5a9c13a4264d38fafbb442ad827cf7181f3b",
+      "PrvImage": "f7c794a21e0e546993ea19abb8cac43771f7e05ad4c306125aa07c7020b291e2",
+      "PrvText": "90f5b1e602b861693d7993bedbc75cedc2f05550cfff65796bfec04d4c19483e",
+      "ViewText/Section0": "f25cd232069612f3e2cc5780ba28b5eba51b58d96e0f8bfba02f81b365ba30e9",
+      "ViewText/Section1": "7fd75a8be6be5851a86291c5c40b0a964355e51e6b8ae1dfbdee9bd8282f5568",
+      "ViewText/Section2": "71f024333705a4fd5fbc2fe1becd65aa4d41e7f85070319856113cecddac0066"
+    },
+    "changed_streams": {
+      "Scripts/DefaultJScript": [
+        "1aa01fb10197cfd3ef4406d62e34b98717d4793e9e756c9e0cf32a1c055612c9",
+        null
+      ],
+      "Scripts/JScriptVersion": [
+        "1322438fbe7c693f50ae634db95d80567379557dea3a970e75d06e63a0e16b55",
+        null
+      ]
+    }
+  },
+  {
+    "original": "samples/issue7623/issue7623.hwp",
+    "print_source": "samples/issue7623/issue7623_no_scripts.hwp",
+    "equal_streams": {
+      "\u0005HwpSummaryInformation": "3a873a13cb18267be83ed3934ef6427d4482e72faa98a8a6009a804d118d8aed",
+      "BodyText/Section0": "46f302722f8e5a0a3e300aa1a55b8f30a92f8654f213cbacb23f0b8091e446ed",
+      "DocInfo": "ff4ca3557ebf3f2b06a3a1dcc7ae65f1a071a91d227decf1e2a013f243324cca",
+      "DocOptions/_LinkDoc": "acaccc7dac9649f010520239d1b7d562193401212fa1a3eea5f1860b618dc08b",
+      "FileHeader": "cfb806a1fd4ee8680b1d738aea175b8558170136b3089f55994a143aa22a0878",
+      "PrvImage": "a0de7d407fed394ac00b6304c4758cd0c29df15e2be843716ab2c22430d76387",
+      "PrvText": "b85e96844019223b4f3bd2011ac0f6442d937fb3c0828733fc386ecef219e352"
+    },
+    "changed_streams": {
+      "Scripts/DefaultJScript": [
+        "1b4833c1d5a47fcf6cc76e769cf6b12b27401152387d99dfd313469881bcf590",
+        null
+      ],
+      "Scripts/JScriptVersion": [
+        "1322438fbe7c693f50ae634db95d80567379557dea3a970e75d06e63a0e16b55",
+        null
+      ]
+    }
+  }
+]
