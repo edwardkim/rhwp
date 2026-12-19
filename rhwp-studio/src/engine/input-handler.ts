@@ -429,6 +429,24 @@ export class InputHandler {
     totalDeltaV: number;
   } | null = null;
 
+  /**
+   * [#10403] 표 개체 손잡이(e·s·se) 크기 끌기 — 누른 뒤 3px 넘게 움직이면 `started`.
+   * 끄는 동안은 안내선만, 놓으면 엔진 `scaleTableByPath` 한 번(table-handle-resize.ts).
+   */
+  private tableHandleDragState: {
+    handle: 'e' | 's' | 'se';
+    sec: number;
+    ppi: number;
+    /** 표까지의 칸 경로(깊이 1 이면 본문 표 `[{controlIndex, 0, 0}]`). */
+    pathJson: string;
+    startClientX: number;
+    startClientY: number;
+    /** 끌기 전 표 선언 크기(HWPUNIT). */
+    startWidth: number;
+    startHeight: number;
+    started: boolean;
+  } | null = null;
+
   // 그림 삽입 배치 모드 상태
   private imagePlacementMode = false;
   private imagePlacementData: {
@@ -1592,6 +1610,11 @@ export class InputHandler {
   /** [Task #2759] 직선 끝점 드래그 종료 — 끝점 이동을 Undo 히스토리에 기록 */
   private finishLineEndpointDrag(): void {
     _mouse.finishLineEndpointDrag.call(this);
+  }
+
+  /** [#10403] 표 손잡이 크기 끌기 취소(Esc) — 문서는 그대로, 표 개체 선택은 유지. */
+  private cancelTableHandleDrag(): void {
+    _mouse.cancelTableHandleDrag.call(this);
   }
 
   /** 마우스 이벤트에서 hitTest 결과를 반환한다 */
@@ -4576,7 +4599,8 @@ export class InputHandler {
         }
         pageBboxes.push({ pageIndex, x: minX, y: minY, width: maxX - minX, height: maxY - minY });
       }
-      this.tableObjectRenderer.renderMultiPage(pageBboxes, zoom);
+      // [#10403] 표 손잡이는 한/글처럼 e·s·se 만 크기 손잡이, 나머지는 금지 표시.
+      this.tableObjectRenderer.renderMultiPage(pageBboxes, zoom, false, true);
       const selectedPage = pageHint !== undefined && byPage.has(pageHint)
         ? pageHint
         : pageBboxes[0].pageIndex;
@@ -4860,6 +4884,7 @@ export class InputHandler {
     }
     this.cellSelectionDragState = null;
     this.cellSelectionDragCandidate = null;
+    this.tableHandleDragState = null;
     this.stopTextSelectionDragAutoScroll();
     this.pointerHover?.dispose();
     this.cancelDeferredPaginationFlush();
