@@ -1,0 +1,34 @@
+{
+  "source": "eef3979b1d18f9699ce7ef673b9b544c2654a7dc",
+  "sweep_recorded_head": "9d9a04f2bc8e77d500886e594e558dd0068df1d4",
+  "input": {
+    "path": "samples/shape-group-02.hwp",
+    "sha256": "12a4b4962a57b4d292d23a1809255ddb7e8400af4dc7884c5bcb7b4767a6628f",
+    "bytes": 16384
+  },
+  "pdf": {
+    "path": "pdf/shape-group-02-hwp-2020.pdf",
+    "sha256": "ab759c9c2031f4a6fe64c75381a2c5dbf215777a98b1b0b7cd0243f801662dc7",
+    "bytes": 89651
+  },
+  "backend": "wasm",
+  "profile": "print",
+  "compat": "2022",
+  "dpi": 96,
+  "radius_px": 2,
+  "font_environment": null,
+  "font_programs": [
+    {
+      "name": "HBATANG.TTF",
+      "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+    }
+  ],
+  "linked_images": [],
+  "native_binary_sha256": "762ae2d4f2e788771de2b99e1ced86b70b7b1d267378d745cfa3bd9ba5287898",
+  "raster_backend": "wasm-canvas2d",
+  "wasm": {
+    "exporter_sha256": "ebcdb7963e53661795e0678181131c936021ab7ef6cbed5f09abac0d41ddaa6f",
+    "font_registration_sha256": "1e1ea69321114bd6d8878e583932972655ae95687fb25b93edd651809f5bcc27",
+    "font_policy": "document embedded glyph resources; requested Canvas families supplied once per worker"
+  }
+}

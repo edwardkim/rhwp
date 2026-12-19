@@ -1,0 +1,29 @@
+{
+  "source": "eef3979b1d18f9699ce7ef673b9b544c2654a7dc",
+  "sweep_recorded_head": "f940f14c1df4e0f8b75e0c66475f7aaab6139705",
+  "input": {
+    "path": "samples/shape-group-02.hwp",
+    "sha256": "12a4b4962a57b4d292d23a1809255ddb7e8400af4dc7884c5bcb7b4767a6628f",
+    "bytes": 16384
+  },
+  "pdf": {
+    "path": "pdf/shape-group-02-hwp-2020.pdf",
+    "sha256": "ab759c9c2031f4a6fe64c75381a2c5dbf215777a98b1b0b7cd0243f801662dc7",
+    "bytes": 89651
+  },
+  "backend": "native",
+  "profile": "print",
+  "compat": "2022",
+  "dpi": 96,
+  "radius_px": 2,
+  "font_environment": null,
+  "font_programs": [
+    {
+      "name": "HBATANG.TTF",
+      "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+    }
+  ],
+  "linked_images": [],
+  "native_binary_sha256": "762ae2d4f2e788771de2b99e1ced86b70b7b1d267378d745cfa3bd9ba5287898",
+  "raster_backend": "native-skia"
+}

@@ -6,7 +6,7 @@
     "pdf": "pdf/issue8143/extended-alphabetic-2024.pdf",
     "source_sha256": "c81166c50fd8db60e5be3bf8123429669f260af360ec8493b46dd82956946f62",
     "pdf_sha256": "2808b4cb8890264eda5c5a88419b66b5123fc6046866c7ff40f50122aef7082f",
-    "source_code": "eef3979b1d",
+    "source_code": "eef3979b1d18f9699ce7ef673b9b544c2654a7dc",
     "comparisons": {
       "native-base": {
         "pages": 1,
@@ -41,7 +41,7 @@
     "pdf": "pdf/issue8320/hancom-affect-spacing-135-2024.pdf",
     "source_sha256": "73dcd6f1ea4834b40b472bc767c8ee237dac04f6f065eea73b79ceb81c865b7f",
     "pdf_sha256": "024847134ff57594080f7eb16667cad84644e9df7e5ac2bd370a8957739bc5b8",
-    "source_code": "eef3979b1d",
+    "source_code": "eef3979b1d18f9699ce7ef673b9b544c2654a7dc",
     "comparisons": {
       "native-base": {
         "pages": 1,
@@ -76,7 +76,7 @@
     "pdf": "pdf/issue8322/cell-floating-table-2024.pdf",
     "source_sha256": "f43c72ec73e8ee09390df2cde2191e3a865a357974e9d61387b7b04720b9fccc",
     "pdf_sha256": "6eec549c083981f221d2313e6d8b3eed2b45746810bb36e468d3f1301e0811a9",
-    "source_code": "eef3979b1d",
+    "source_code": "eef3979b1d18f9699ce7ef673b9b544c2654a7dc",
     "comparisons": {
       "native-base": {
         "pages": 1,
@@ -111,7 +111,7 @@
     "pdf": "pdf/issue8323/nested-group-textbox-2024.pdf",
     "source_sha256": "fa9658439e7ae2b961594727a5ee317b0e239f3f6796313c0b45941073cef564",
     "pdf_sha256": "eaf3d85fb33a46b6e05baaf015c6e0e71961883ac7a0cd1c256f36a065939a59",
-    "source_code": "eef3979b1d",
+    "source_code": "eef3979b1d18f9699ce7ef673b9b544c2654a7dc",
     "comparisons": {
       "native-base": {
         "pages": 1,
