@@ -18,8 +18,8 @@
 ## 개별 PR 증적
 
 - #10519 [원 PR head 대조](pr10519/original-head-control/comparison.json). 동일 Linux 환경, 두 backend 46쪽 모두 원 PR head와 최종 후보의 PNG 및 raw 점수 일치.
-- #10523 [한양견명조 굵기 전진 분석](pr10523/gyeonmyeongjo-tracking-cause.md), [3쪽 review](pr10523/restriction_overseas_study/native/review_003.png), [overlay](pr10523/restriction_overseas_study/native/overlay_003.png). Native 86.12→100.00%, WASM 99.94%. 원 PR의 별도 #10522 잔여 범위는 계속 기록한다.
-- #10527 [실제 원본 글꼴 추가 확인](pr10527/exact-font-check/comparison.json). 교원평가 40쪽의 괘선 수정 범위 15쪽은 Native/fresh WASM 모두 100.00%까지 상승했다.
-- #10530 anchor_ladder 및 pps_design_eval_guideline_comparison 전쪽 TSV 및 대표 이미지.
+- #10523 [한양견명조 굵기 전진 분석](pr10523/gyeonmyeongjo-tracking-cause.md), [3쪽 review](pr10523/restriction_overseas_study/native/review_003.png), [overlay](pr10523/restriction_overseas_study/native/overlay_003.png). Native 86.12→100.00%, WASM 99.94%. 원 PR의 별도 #10522 잔여 범위는 계속 기록한다. [Mac WASM 원 head 518쪽 대조](pr10523/original-head-control/mac-wasm/comparison.json)에서 하락 0쪽·상승 9쪽, [원본 글꼴 Linux Native 518쪽 대조](pr10523/original-head-control/native-clean/comparison.json)에서 상승 9쪽, 시설오염 12쪽 Linux raw 0.01%p 차이는 [직접 Print 문자 원점 개선](pr10523/en-dash-p12/README.md)으로 확인했다. 원 PR 게시값과 Mac 최종값은 모두 99.90%다.
+- #10527 [실제 원본 글꼴 추가 확인](pr10527/exact-font-check/comparison.json). 교원평가 40쪽의 괘선 수정 범위 15쪽은 Native/fresh WASM 모두 100.00%까지 상승했다. 원 head 동일 Linux 비교 90쪽 전부 점수 및 PNG 일치. [전쪽 비교](pr10527/original-head-control/comparison.json).
+- #10530 anchor_ladder 및 pps_design_eval_guideline_comparison 전쪽 TSV와 대표 이미지. [원 head 동일 환경 Native 40쪽](pr10530/original-head-control/comparison.json) 점수 및 PNG 일치, 게시 WASM 40쪽 대비 하락 0쪽.
 - #10532 [실제 편집/저장/재열기](pr10532/final-wasm-row-edit.jsonl), [최종 사본 30개 동일 확인](pr10532/final-saved-byte-identity.json), [독립 Print 영수증](pr10532/mcp-print-receipts.json). Dot 검토로 즉시 2쪽의 독립 단언을 보강했다.
 - #10533 [동일 WASM 수정 전후 실제 Chrome E2E](pr10533/validation.json). 본문 오염과 커서 이탈을 재현하고 해결, 실행 취소 통과. [수정 전 화면](pr10533/before-error.png). Studio unit 2,988건 성공, 2 skip, 타입·build·WASM bindings 통과.
