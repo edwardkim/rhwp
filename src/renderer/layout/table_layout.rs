@@ -27785,7 +27785,34 @@ content_cell_y + pad_top + match cell.vertical_align {
                         })
                     })
                     && self.stored_row_first_restart_is_joint(cell, table, &units[j - 1], u);
+                // 원본 문단이 마지막 두 줄을 함께 넘겼다면 외톨이 줄 보호를
+                // 유지한다. 마지막 줄의 이송 여백을 빼고 두 줄 모두 들어가는
+                // 경우나 편집으로 원본 줄 소속이 바뀐 경우에는 강제하지 않는다.
+                let saved_widow_break = current_frame_cut
+                    && j > start
+                    && u.hard_break_before
+                    && declared_frame_content.is_none()
+                    && cell.paragraphs.get(u.para_idx).is_some_and(|para| {
+                        u.vis_start + 2 == para.line_segs.len()
+                            && u.vis_end == u.vis_start + 1
+                            && styles
+                                .para_styles
+                                .get(para.para_shape_id as usize)
+                                .is_some_and(|style| style.widow_orphan)
+                            && self.stored_plain_line_restart(cell, table, para, u.vis_start)
+                            && units.get(j + 1).is_some_and(|last| {
+                                last.para_idx == u.para_idx
+                                    && last.vis_start == u.vis_end
+                                    && last.vis_end == para.line_segs.len()
+                                    && !last.hard_break_before
+                                    && h + u.height + last.height
+                                        > avail_height + ROW_CUT_CAPACITY_FP_EPSILON_PX
+                                    && trimmed_capacity_fit(j + 1, h + u.height, avail_height)
+                                        .is_none()
+                            })
+                    });
                 let strict_saved_frame_break = strict_saved_frame_break
+                    || saved_widow_break
                     || joint_blank_restart
                     || stored_inline_row_frame_break
                     || hwpx_page_scale_cross_para_reset
