@@ -390,11 +390,21 @@ impl DocumentCore {
         row_idx: u16,
         below: bool,
     ) -> Result<String, HwpError> {
-        let (row_count, col_count) = self.mutate_table_structure(
+        // [#9803] 한컴은 줄을 넣은 뒤 표 높이(sz)를 행 내용이 달라진 만큼만 바꾼다(새 줄 높이만큼).
+        // 모델 편집이 적는 높이는 행 높이 비례 추정이라 행이 고르지 않으면 어긋나므로, 표 안의 표
+        // 경로판과 같은 측정(`with_path_heights`)으로 적는다.
+        let (row_count, col_count) = self.with_path_heights(
             section_idx,
             parent_para_idx,
-            control_idx,
-            super::border_paint_structure::StructureEdit::InsertRow(row_idx, below),
+            &[(control_idx, 0, 0)],
+            |doc| {
+                doc.mutate_table_structure(
+                    section_idx,
+                    parent_para_idx,
+                    control_idx,
+                    super::border_paint_structure::StructureEdit::InsertRow(row_idx, below),
+                )
+            },
         )?;
 
         self.document.sections[section_idx].raw_stream = None;
@@ -476,11 +486,19 @@ impl DocumentCore {
                 retained_origin: Some(line.vertical_pos),
             })
         });
-        let (row_count, col_count) = self.mutate_table_structure(
+        // [#9803] 줄 넣기와 같게, 지운 줄의 내용 높이만큼만 표 높이를 줄인다.
+        let (row_count, col_count) = self.with_path_heights(
             section_idx,
             parent_para_idx,
-            control_idx,
-            super::border_paint_structure::StructureEdit::DeleteRow(row_idx),
+            &[(control_idx, 0, 0)],
+            |doc| {
+                doc.mutate_table_structure(
+                    section_idx,
+                    parent_para_idx,
+                    control_idx,
+                    super::border_paint_structure::StructureEdit::DeleteRow(row_idx),
+                )
+            },
         )?;
 
         let doc_hwp3_layout = self.document.layout_profile().hwp3_layout();
