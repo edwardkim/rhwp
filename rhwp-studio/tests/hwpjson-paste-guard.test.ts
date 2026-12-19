@@ -36,3 +36,12 @@ test('글자 안 탭(cc=9)은 코어가 알고, 모르는 특수 문자는 cc �
   const odd = { cc: 24 };
   assert.deepEqual(unsupportedHwpJsonControls(JSON.stringify({ x: { ch: [odd, tab] } })), ['cc:24']);
 });
+
+test('각주·미주·자동 번호·머리말·수식·책갈피·글자 겹치기·감추기는 코어가 안다(#9172)', () => {
+  const ids = [1_718_493_216, 1_701_716_000, 1_635_020_399, 1_751_474_532, 1_701_930_340, 1_651_469_165, 1_952_673_907, 1_885_825_124];
+  const model = JSON.stringify({ bo: [{ ch: ids.map((ci, i) => ctrl(ci, `c${i}`)) }] });
+  assert.deepEqual(unsupportedHwpJsonControls(model), []);
+  // 꼬리말(foot)·메모(%%me)는 아직 코어가 모른다 → HTML 경로
+  const foot = (0x66 << 24) | (0x6f << 16) | (0x6f << 8) | 0x74;
+  assert.deepEqual(unsupportedHwpJsonControls(JSON.stringify({ bo: [{ ch: [ctrl(foot, 'f')] }] })), ['foot']);
+});
