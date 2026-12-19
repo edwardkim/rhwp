@@ -2,7 +2,7 @@
 //! 관계형: 독립 한컴 2020 Print의 중점 15개는 함초롬돋움 0.970em을 사용한다.
 //! 입력: samples/issue10528/self_employed_ecosystem_report.hwp.
 //! 기준: pdf/issue10528/self_employed_ecosystem_report-2020.pdf, 130쪽.
-//! 측정 근거: mydocs/pr/assets/integration_20261219_10518_10535/pr10535/middle-dot-print-observation.json.
+//! 측정 근거: mydocs/pr/assets/integration_20261219_10534_10535/pr10535/middle-dot-print-observation.json.
 //! 통합 보정 전 69쪽 Native 97.99%, WASM 97.66%(원 PR). 글꼴·전진 차이를 실제 원본에서 확인한다.
 #![cfg(not(target_arch = "wasm32"))]
 
