@@ -1,0 +1,13 @@
+{
+  "minimal_count": 175,
+  "normal_count": 912,
+  "isolated_registry_identical": true,
+  "fixture": "ttfs/redistributable/happiness-sans/HappinessSansVF.ttf",
+  "fixture_sha256": "3bbd254dcc5780f7524f9d07af4aa981ba5e3e84cf32d7d4e04301b3943e8694",
+  "profile_sha256": "d8d73dd2a1476d82ffcc11cc8426d73de21ae5421f295c54277fa0c6b91b8e25",
+  "prior_failure": "include_bytes! fixture unexpectedly denied by sandbox; fixed only access to sole licensed fixture",
+  "user_font_directory": "denied, verified by /bin/ls",
+  "system_profiler_entries": 232,
+  "private_font_paths": 0,
+  "method": "sandbox-exec denies user/shared font files and both CoreText registry mach services, allows OS fonts and the licensed repository fixture"
+}

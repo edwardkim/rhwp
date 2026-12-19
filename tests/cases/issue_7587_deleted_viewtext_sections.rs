@@ -24,6 +24,21 @@ fn a_deleted_section_has_no_page_and_retained_tables_keep_their_frames() {
             serde_json::from_str(&core.get_page_of_position_native(2, para).unwrap()).unwrap();
         assert_eq!(location["page"], page, "visible paragraph {para}");
     }
+    // Hancom 2020 Print retains the note below the final table on page 1.
+    // Independent PDF text bounds at 96 dpi: top 1026.03, bottom 1039.28.
+    let layout: serde_json::Value =
+        serde_json::from_str(&core.get_page_text_layout_native(0).unwrap()).unwrap();
+    let note = layout["runs"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|run| run["text"] == "(지면이 부족할 경우 별지를 사용하십시오)")
+        .expect("saved table tail note");
+    let top = note["y"].as_f64().unwrap();
+    let bottom = top + note["h"].as_f64().unwrap();
+    assert!((top - 1026.03).abs() <= 1.0, "note top: {top}");
+    assert!((bottom - 1039.28).abs() <= 1.0, "note bottom: {bottom}");
+
     for para in [3, 9] {
         let paragraph = &core.document().sections[2].paragraphs[para];
         assert!(paragraph

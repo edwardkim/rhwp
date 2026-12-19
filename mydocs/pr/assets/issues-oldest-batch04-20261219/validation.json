@@ -1,0 +1,91 @@
+{
+  "base": "9f0fec1e15e2936ae6333fb999ab3a5ff5321cb2",
+  "product_source": "88150a60c0efd2bf0a71245338fe3e0f6bf111f8",
+  "product_source_unchanged_since_build": true,
+  "artifact_identity": {
+    "native_sha256": "24e34f931a6d4220bea6e9517a73d0a6faa6dc296b852aedabc8de9ccc04861c",
+    "wasm": {
+      "success": true,
+      "source_sha": "88150a60c0efd2bf0a71245338fe3e0f6bf111f8",
+      "profile": "local release no-opt",
+      "artifacts": {
+        "rhwp_bg.wasm": {
+          "sha256": "e5b94eb87012db1ae10050fd080a1b6cdbda7d962b7e5048e1e86e0c03cbb268",
+          "bytes": 34883468
+        },
+        "rhwp.js": {
+          "sha256": "ac1d85a0471c20b3929d06c49e199b40c0819c4ffaf389a08b1fd73b31b9abee",
+          "bytes": 685099
+        }
+      }
+    }
+  },
+  "full_nextest": {
+    "initial_compile_exit": 101,
+    "initial_compile_error": "sandbox blocked explicitly included licensed repository HappinessSansVF.ttf fixture, corrected without exposing user fonts",
+    "corrected_isolation_run": {
+      "tests": 15530,
+      "passed": 15528,
+      "failed": 2,
+      "skipped": 43,
+      "seconds": 419.459
+    },
+    "failed_tests": [
+      "body_overflow_baseline::body_overflow_does_not_grow_partition_2",
+      "body_overflow_baseline::body_overflow_does_not_grow_partition_12"
+    ],
+    "failure_analysis": "new two fixture entries for identical-content original and no-op scripts-removed Print copy contain exactly one intended saved tail note below body boundary. Independent Print confirms y=1026.03–1039.28px versus RHWP 1026.32–1039.65px. Registered only these two new rows at existing measured count 1, unchanged tolerances and prior entries; added actual note coordinate regression. No product change.",
+    "proof": "issue7587-tail-note-print-proof.json",
+    "focused_final": {
+      "tests": 4,
+      "passed": 4,
+      "failed": 0,
+      "includes_both_prior_failures": true,
+      "includes_updated_coordinate_assertion": true
+    },
+    "status": "all tests covered successfully across complete and targeted runs, exact code unchanged; not a single all-pass nextest run"
+  },
+  "native_skia_lib": {
+    "passed": 4037,
+    "failed": 0,
+    "ignored": 11
+  },
+  "native_skia_ci_modules": {
+    "modules": 21,
+    "passed": 220,
+    "failed": 0
+  },
+  "rust_checks": {
+    "prepare-suites": 0,
+    "manifest-check": 0,
+    "unit-tier-check": 0,
+    "fmt": 0,
+    "clippy": 0,
+    "clippy-wasm": 0,
+    "clippy-workspace": 0,
+    "workspace-build": 0,
+    "focused_test_clippy": 0
+  },
+  "minimal_font_isolation": "minimal-font-isolation.json",
+  "minimal_font_preflight": {
+    "passed": 1,
+    "failed": 0
+  },
+  "studio": {
+    "passed": 2988,
+    "failed": 0,
+    "skipped": 2,
+    "tsc": 0,
+    "actual_e2e": 0,
+    "screen": "issue7623/studio-final/results.json"
+  },
+  "direct_claims": {
+    "native": "claims-native.json",
+    "wasm": "claims-wasm.json",
+    "all_12_pngs_same_as_prior": "claim-raster-identity.json"
+  },
+  "protected": "protected/validation.json",
+  "contributor": "contributor-validation.json",
+  "supplementary_actual_pdf_exports": "actual-export/results.json",
+  "committed_input_audit": "committed-input-audit.json"
+}
