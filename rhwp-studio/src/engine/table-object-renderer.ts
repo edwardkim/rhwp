@@ -31,6 +31,25 @@ function createObjectHandle(cx: number, cy: number, size: number, locked: boolea
   return el;
 }
 
+/**
+ * [#10403] 표 개체 손잡이 — 한/글 2022 처럼 크기 손잡이 e·s 는 채운 네모, se 는 채운 동그라미,
+ * 나머지 다섯은 금지 표시(`createObjectHandle` 의 잠금 모양).
+ */
+function createTableHandle(dir: HandleDirection, cx: number, cy: number, size: number): HTMLDivElement {
+  if (dir !== 'e' && dir !== 's' && dir !== 'se') return createObjectHandle(cx, cy, size, true);
+  const half = size / 2;
+  const el = document.createElement('div');
+  el.className = 'table-size-handle';
+  el.style.cssText =
+    `position:absolute;` +
+    `left:${cx - half}px;top:${cy - half}px;` +
+    `width:${size}px;height:${size}px;` +
+    `box-sizing:border-box;pointer-events:none;` +
+    `background:#3d6fd6;border:1px solid #2a52a8;` +
+    (dir === 'se' ? 'border-radius:50%;' : '');
+  return el;
+}
+
 function createSvgRoot(width: string, height: string): SVGSVGElement {
   const svg = document.createElementNS(SVG_NS, 'svg');
   svg.style.width = width;
@@ -75,6 +94,11 @@ export class TableObjectRenderer {
   private layer: HTMLDivElement;
   private borders: HTMLDivElement[] = [];
   private handles: HandleInfo[] = [];
+  private tableLocked = false;
+
+  get tableSizeProtected(): boolean {
+    return this.tableLocked;
+  }
   private extraEls: HTMLElement[] = [];  // 회전 연결선 등 부가 요소
   private previewEl: HTMLDivElement | null = null;
   private static readonly HANDLE_SIZE = 8; // px (화면 고정)
@@ -193,14 +217,19 @@ export class TableObjectRenderer {
     }
   }
 
-  /** 다중 페이지 표 바운딩박스 기준으로 외곽선 + 핸들을 렌더링한다 */
+  /**
+   * 다중 페이지 표 바운딩박스 기준으로 외곽선 + 핸들을 렌더링한다.
+   * `tableHandles` = 표 개체 선택(한/글처럼 e·s·se 만 크기 손잡이, 나머지는 금지 표시).
+   */
   renderMultiPage(
     bboxes: { pageIndex: number; x: number; y: number; width: number; height: number }[],
     zoom: number,
     locked: boolean = false,
+    tableHandles: boolean = false,
   ): void {
     this.clear();
     this.ensureAttached();
+    this.tableLocked = tableHandles && locked;
     if (bboxes.length === 0) return;
 
     const scrollContent = this.container.querySelector('#scroll-content');
@@ -264,7 +293,9 @@ export class TableObjectRenderer {
       ];
 
       for (const pos of positions) {
-        const el = createObjectHandle(pos.cx, pos.cy, hs, locked);
+        const el = tableHandles && !locked
+          ? createTableHandle(pos.dir, pos.cx, pos.cy, hs)
+          : createObjectHandle(pos.cx, pos.cy, hs, locked);
         this.layer.appendChild(el);
         this.handles.push({ dir: pos.dir, el, cx: pos.cx, cy: pos.cy });
       }
@@ -438,6 +469,44 @@ export class TableObjectRenderer {
     }
     this.layer.appendChild(el);
     this.previewEl = el;
+  }
+
+  /**
+   * [#10403] 표 손잡이 크기 끌기 안내선 — 한/글처럼 표는 다시 그리지 않고 마우스 자리에 편집 화면 끝에서 끝까지
+   * 점선만 그린다(se 십자, e 세로선, s 가로선). `x`·`y` 는 scroll-content 좌표(px). 선택 테두리·손잡이는 그대로 둔다.
+   */
+  renderSizeGuides(x: number, y: number, vertical: boolean, horizontal: boolean): void {
+    this.clearDragPreview();
+    this.ensureAttached();
+    const scrollContent = this.container.querySelector('#scroll-content') as HTMLElement | null;
+    // 보이는 편집 화면(스크롤 영역)을 scroll-content 좌표로 — 그 끝에서 끝까지 긋는다.
+    const view = this.container.getBoundingClientRect();
+    const content = scrollContent?.getBoundingClientRect() ?? view;
+    const left = view.left - content.left;
+    const top = view.top - content.top;
+    const width = this.container.clientWidth;
+    const height = this.container.clientHeight;
+    const box = document.createElement('div');
+    box.className = 'table-size-guides';
+    box.style.cssText = 'position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;';
+    if (vertical) {
+      const v = document.createElement('div');
+      v.className = 'table-size-guide-v';
+      v.style.cssText =
+        `position:absolute;left:${Math.round(x)}px;top:${top}px;width:0;height:${height}px;` +
+        `border-left:1px dashed #000;pointer-events:none;`;
+      box.appendChild(v);
+    }
+    if (horizontal) {
+      const h = document.createElement('div');
+      h.className = 'table-size-guide-h';
+      h.style.cssText =
+        `position:absolute;left:${left}px;top:${Math.round(y)}px;width:${width}px;height:0;` +
+        `border-top:1px dashed #000;pointer-events:none;`;
+      box.appendChild(h);
+    }
+    this.layer.appendChild(box);
+    this.previewEl = box;
   }
 
   /** 레이어가 DOM에 없으면 재부착한다 */

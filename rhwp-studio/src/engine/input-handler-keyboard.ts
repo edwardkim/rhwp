@@ -788,6 +788,13 @@ export function onKeyDown(this: any, e: KeyboardEvent): void {
     return;
   }
 
+  // [#10403] 표 손잡이 크기 끌기 중 Esc → 끌기 취소(표 크기 그대로)
+  if (this.tableHandleDragState && e.key === 'Escape') {
+    e.preventDefault();
+    this.cancelTableHandleDrag();
+    return;
+  }
+
   // 이전 셀 문자 단축키의 compositionend가 브라우저 focus 이동으로 누락됐더라도 다음
   // 물리 입력까지 억제 상태가 새지 않게 한다. 현재 S/M이면 아래 resolver가 다시 arm한다.
   this._cellBlockLetterImeGuard?.reset();

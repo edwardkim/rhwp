@@ -1,0 +1,13 @@
+case	target_width_hu	target_height_hu	before_table_w_h_protect_first_cell_w_h	changed	after_table_w_h_protect_first_cell_w_h	hwpx1_equal	hwpx2_equal	hwp1_equal	hwp2_equal
+A	36783	13598	(31406, 11051, false, 6689, 2550)	True	(36783, 13598, false, 7834, 3138)	True	True	True	True
+A-protected	36783	13598	(31406, 11051, true, 6689, 2550)	True	(36783, 13598, true, 7834, 3138)	True	True	True	True
+B-protected	36783	13598	(31406, 11051, true, 6689, 2550)	True	(36783, 13598, true, 7834, 3138)	True	True	True	True
+C	24420	8778	(16213, 4816, false, 6689, 1983)	True	(24420, 8778, false, 10075, 3614)	True	True	True	True
+C-protected	24420	8778	(16213, 4816, true, 6689, 1983)	True	(24420, 8778, true, 10075, 3614)	True	True	True	True
+D	21586	7927	(13379, 3965, false, 5272, 1699)	True	(21586, 7927, false, 8506, 3397)	True	True	True	True
+M	31406	11383	(31406, 11383, false, 16213, 2550)	True	(31406, 11383, false, 16213, 2882)	True	True	True	True
+M	36783	11383	(31406, 11383, false, 16213, 2550)	True	(36783, 11383, false, 18989, 2882)	True	True	True	True
+M	36783	0	(31406, 11383, false, 16213, 2550)	True	(36783, 11383, false, 18989, 2550)	True	True	True	True
+A	31406	11051	(31406, 11051, false, 6689, 2550)	True	(31406, 11051, false, 6689, 2550)	True	True	True	True
+A	36783	0	(31406, 11051, false, 6689, 2550)	True	(36783, 11051, false, 7834, 2550)	True	True	True	True
+A	0	13598	(31406, 11051, false, 6689, 2550)	True	(31406, 13598, false, 6689, 3138)	True	True	True	True

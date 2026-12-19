@@ -1,0 +1,19 @@
+case	request_w	request_hu	before_w_h_protected_cell_w_h	changed	after_w_h_protected_cell_w_h	hwpx1_equal	hwpx2_equal	hwp1_equal	hwp2_equal
+A	36783	13598	(31406, 11051, false, 6689, 2550)	True	(36783, 13598, false, 7834, 3138)	True	True	True	True
+A-protected	36783	13598	(31406, 11051, true, 6689, 2550)	False	(31406, 11051, true, 6689, 2550)	True	True	True	True
+B-protected	36783	13598	(31406, 11051, true, 6689, 2550)	False	(31406, 11051, true, 6689, 2550)	True	True	True	True
+C	24420	8778	(16213, 4816, false, 6689, 1983)	True	(24420, 8778, false, 10075, 3614)	True	True	True	True
+C-protected	24420	8778	(16213, 4816, true, 6689, 1983)	False	(16213, 4816, true, 6689, 1983)	True	True	True	True
+C-protected-inner	24420	8778	(16213, 4816, true, 6689, 1983)	False	(16213, 4816, true, 6689, 1983)	True	True	True	True
+D	21586	7927	(13379, 3965, false, 5272, 1699)	True	(21586, 7927, false, 8506, 3397)	True	True	True	True
+M	31406	11383	(31406, 11383, false, 16213, 2550)	False	(31406, 11383, false, 16213, 2550)	True	True	True	True
+M	36783	11383	(31406, 11383, false, 16213, 2550)	True	(36783, 11383, false, 18989, 2550)	True	True	True	True
+M	36783	0	(31406, 11383, false, 16213, 2550)	True	(36783, 11383, false, 18989, 2550)	True	True	True	True
+A	31406	11051	(31406, 11051, false, 6689, 2550)	False	(31406, 11051, false, 6689, 2550)	True	True	True	True
+A	36783	0	(31406, 11051, false, 6689, 2550)	True	(36783, 11051, false, 7834, 2550)	True	True	True	True
+A	0	13598	(31406, 11051, false, 6689, 2550)	True	(31406, 13598, false, 6689, 3138)	True	True	True	True
+A-rows	36783	13598	(31406, 11051, false, 6689, 6234)	True	(36783, 13598, false, 7834, 7671)	True	True	True	True
+A-gap	37183	13998	(31806, 11451, false, 6689, 2550)	True	(37183, 13998, false, 7834, 3138)	True	True	True	True
+A-page	36783	19500	(31406, 11051, false, 6689, 2550)	True	(36783, 19500, false, 7834, 4500)	True	True	True	True
+A-page-portrait	36783	19500	(31406, 11051, false, 6689, 2550)	True	(36783, 19500, false, 7834, 4500)	True	True	True	True
+A-spacing-outer	37583	14398	(32206, 11851, false, 6689, 2550)	True	(37583, 14398, false, 7834, 3138)	True	True	True	True
