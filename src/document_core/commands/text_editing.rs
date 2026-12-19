@@ -816,11 +816,16 @@ fn focused_cursor_geometry_json_suffix(
 ) -> String {
     // absolute origin은 검증된 cached TextLine patch와 한 revision으로 묶일 때만 권위가
     // 있다. patch 실패 뒤 geometry만 내보내면 stale page-tree 기준 caret가 게시된다.
-    let (Some(_), Some(delta_x)) = (focused_page_tree_patch, delta_x) else {
+    let (Some(patch), Some(delta_x)) = (focused_page_tree_patch, delta_x) else {
         return String::new();
     };
+    let start = patch
+        .start_rect_json
+        .as_deref()
+        .map(|rect| format!(",\"startRect\":{rect}"))
+        .unwrap_or_default();
     format!(
-        ",\"focusedCursorGeometry\":{{\"baseRevision\":{},\"revision\":{},\"sourceCharOffset\":{},\"targetCharOffset\":{},\"deltaX\":{}}}",
+        ",\"focusedCursorGeometry\":{{\"baseRevision\":{},\"revision\":{},\"sourceCharOffset\":{},\"targetCharOffset\":{},\"deltaX\":{}{start}}}",
         base_revision, revision, source_char_offset, target_char_offset, delta_x
     )
 }
@@ -3033,6 +3038,8 @@ impl DocumentCore {
                     geometry.line_start,
                     old_text_len,
                     new_text_len,
+                    // 조합 교체 시 source는 직전 끝이다. 실제 입력 위치만 시작점으로 보낸다.
+                    (new_chars_count > 0 && inserted_at == char_offset).then_some(inserted_at),
                 )
             })
         } else {
@@ -3401,6 +3408,7 @@ impl DocumentCore {
                     geometry.line_start,
                     old_text_len,
                     new_text_len,
+                    None,
                 )
             })
         } else {
@@ -8057,6 +8065,7 @@ mod tests {
     fn issue3137_focused_geometry_requires_verified_page_tree_patch() {
         let patch = FocusedPageTreePatch {
             page_index: 0,
+            start_rect_json: None,
             dirty_rect: crate::renderer::render_tree::BoundingBox::new(0.0, 0.0, 1.0, 1.0),
         };
 
@@ -8072,6 +8081,45 @@ mod tests {
             focused_cursor_geometry_json_suffix(Some(&patch), 1, 2, 3, 4, Some(5.0))
                 .contains("focusedCursorGeometry")
         );
+    }
+
+    // 관계형 검사. 주석 갱신 2026-12-20T08:41:22+09:00.
+    // 직전 변경 2026-12-19T13:30:13+09:00 6a96212766d8a216cb89c6dfd8471e0ee6911799.
+    // 합성 표의 같은 편집 상태에서 두 셀 조회 결과를 대조한다. 인쇄용 절대 좌표는 없다.
+    #[test]
+    fn issue3137_composition_start_matches_flat_cell_cursor_after_each_edit() {
+        let mut core = DocumentCore::new_empty();
+        core.create_blank_document_native().unwrap();
+        core.create_table_native(0, 0, 0, 1, 1).unwrap();
+        let control = core.document().sections[0].paragraphs[0]
+            .controls
+            .iter()
+            .position(|item| matches!(item, Control::Table(_)))
+            .unwrap();
+        core.insert_text_in_cell_native(0, 0, control, 0, 0, 0, "가")
+            .unwrap();
+        core.hit_test_native(0, 0.0, 0.0).unwrap();
+        for (step, text) in ["ㅎ", "하", "한"].into_iter().enumerate() {
+            let result = if step == 0 {
+                core.insert_text_in_cell_native_deferred_pagination(0, 0, control, 0, 0, 1, text)
+            } else {
+                core.replace_text_in_cell_native_deferred_pagination(
+                    0, 0, control, 0, 0, 1, 1, text,
+                )
+            }
+            .unwrap();
+            let result: serde_json::Value = serde_json::from_str(&result).unwrap();
+            let expected = core
+                .get_cursor_rect_in_cell_native(0, 0, control, 0, 0, 1)
+                .unwrap();
+            let expected: serde_json::Value = serde_json::from_str(&expected).unwrap();
+            let geometry = &result["focusedCursorGeometry"];
+            assert_eq!(
+                geometry["startRect"], expected,
+                "조합 단계 {step}: {result}"
+            );
+            assert_eq!(geometry["sourceCharOffset"], if step == 0 { 1 } else { 2 });
+        }
     }
 
     #[test]

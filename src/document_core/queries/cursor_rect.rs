@@ -11,7 +11,7 @@ use crate::error::HwpError;
 use crate::model::control::Control;
 use crate::model::paragraph::Paragraph;
 use crate::renderer::layout::{CellContext, CellPathEntry};
-use crate::renderer::render_tree::{PageRenderTree, TextRunNode};
+use crate::renderer::render_tree::{BoundingBox, PageRenderTree, RenderNode, TextRunNode};
 use std::sync::Arc;
 
 impl PageHit {
@@ -149,6 +149,17 @@ struct CellCursorBounds {
     h: f64,
 }
 
+impl From<BoundingBox> for CellCursorBounds {
+    fn from(bbox: BoundingBox) -> Self {
+        Self {
+            x: bbox.x,
+            y: bbox.y,
+            w: bbox.width,
+            h: bbox.height,
+        }
+    }
+}
+
 fn clamp_cursor_to_cell_bounds(
     x: f64,
     y: f64,
@@ -202,12 +213,7 @@ fn find_table_cell_bounds_in_node(
             for child in &node.children {
                 if let RenderNodeType::TableCell(ref cell) = child.node_type {
                     if cell.model_cell_index == Some(c_idx as u32) {
-                        return Some(CellCursorBounds {
-                            x: child.bbox.x,
-                            y: child.bbox.y,
-                            w: child.bbox.width,
-                            h: child.bbox.height,
-                        });
+                        return Some(child.bbox.into());
                     }
                 }
             }
@@ -219,6 +225,56 @@ fn find_table_cell_bounds_in_node(
         }
     }
     None
+}
+
+/// 일반 셀 조합은 평면 셀 조회의 기준선과 글꼴 크기를 쓴다.
+/// 제어 문자가 없는 패치된 줄만 검사한다.
+pub(super) fn focused_cell_start_rect_json(
+    line: &RenderNode,
+    cell_bbox: BoundingBox,
+    section: usize,
+    context: &CellContext,
+    offset: usize,
+    page: u32,
+) -> Option<String> {
+    let [entry] = context.path.as_slice() else {
+        return None;
+    };
+    let hit = find_cursor_in_cell_node(
+        line,
+        None,
+        section,
+        context.parent_para_index,
+        entry.control_index,
+        entry.cell_index,
+        entry.cell_para_index,
+        offset,
+        page,
+    )?;
+    if ![
+        hit.x,
+        hit.y,
+        hit.height,
+        cell_bbox.x,
+        cell_bbox.y,
+        cell_bbox.width,
+        cell_bbox.height,
+    ]
+    .into_iter()
+    .all(f64::is_finite)
+        || hit.height <= 0.0
+        || cell_bbox.width <= 0.0
+        || cell_bbox.height <= 0.0
+    {
+        return None;
+    }
+    Some(format_cursor_rect_json(
+        page,
+        hit.x,
+        hit.y,
+        hit.height,
+        Some(cell_bbox.into()),
+    ))
 }
 
 /// 렌더 노드 트리에서 (cell_para, offset) 캐럿 TextRun 을 찾는다 (legacy/fast 공유).

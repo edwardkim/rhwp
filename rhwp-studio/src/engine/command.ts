@@ -5,7 +5,7 @@ import type {
   WasmBridge,
 } from '@/core/wasm-bridge';
 import type { BodyParagraphAddress } from '@/core/canvas-metric-session';
-import type { DocumentPosition, CharProperties, ParaProperties, CellPathLike, CellPathEntry, SectionDef, CellProperties } from '@/core/types';
+import type { CursorRect, DocumentPosition, CharProperties, ParaProperties, CellPathLike, CellPathEntry, SectionDef, CellProperties } from '@/core/types';
 import type { HeaderFooterTextPosition, CellBlockSelectionState } from './cursor';
 import type { CharShapeRun } from '@/core/types';
 import { hyperlinkTarget } from '../core/hyperlink';
@@ -138,6 +138,7 @@ export interface FocusedCellCursorGeometry {
   readonly source: DocumentPosition;
   readonly target: DocumentPosition;
   readonly deltaX: number;
+  readonly start?: { position: DocumentPosition; rect: CursorRect };
 }
 
 export interface TextMutationEffects {
@@ -465,12 +466,17 @@ function focusedCellCursorGeometryFromResult(
     cellPath: pos.cellPath?.map((entry) => ({ ...entry })),
     cursorRect: undefined,
   });
+  // 교체할 때 source는 조합의 끝이고 pos는 교체할 범위의 시작이다.
+  const startRect = geometry.startRect;
   return {
     baseRevision: geometry.baseRevision,
     revision: geometry.revision,
     source: cloneAt(geometry.sourceCharOffset),
     target: cloneAt(geometry.targetCharOffset),
     deltaX: geometry.deltaX,
+    ...(startRect && result.focusedPageTreePatched && result.focusedPagePatch?.pageIndex === startRect.pageIndex
+      ? { start: { position: cloneAt(pos.charOffset), rect: startRect } }
+      : {}),
   };
 }
 

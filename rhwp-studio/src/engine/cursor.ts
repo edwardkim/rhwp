@@ -56,7 +56,7 @@ export class CursorState {
   private focusedGeometryRevision: number | null = null;
   /** mutation 직후 다음 moveTo 한 번에만 소비하는 focused geometry transition. */
   private preparedFocusedGeometry: FocusedCellCursorGeometry | null = null;
-  /** 같은 줄에서 이어지는 조합의 첫 삽입 위치. 이동이 승인된 revision에서만 유효하다. */
+  /** 패치된 줄에서 확인한 조합 시작점. 이동이 승인된 revision에서만 유효하다. */
   private focusedCompositionStart: { anchor: DocumentPosition; rect: CursorRect; revision: number } | null = null;
 
   /** 수직 이동 시 원래 X 좌표를 기억 (§6.4.4 preferred X) */
@@ -584,12 +584,18 @@ export class CursorState {
       this.invalidateFocusedCellCursorGeometry();
       return false;
     }
-    // 첫 삽입의 source는 조합 시작점이다. 이어지는 교체의 source는 직전
-    // 조합의 끝이므로, 같은 앵커와 revision이 이어질 때만 처음의 rect를 보존한다.
-    if (compositionAnchor && CursorState.sameFocusedCellPosition(geometry.source, compositionAnchor)) {
-      this.focusedCompositionStart = { anchor: geometry.source, rect: this.rect, revision: geometry.revision };
-    } else if (compositionAnchor && this.focusedCompositionStart && this.getFocusedCompositionStart(compositionAnchor)) {
-      this.focusedCompositionStart.revision = geometry.revision;
+    // 경로 조회로 얻은 this.rect는 run 상단을 가리킨다. 조합 글자는 평면 셀
+    // 조회처럼 기준선에 맞춰야 하므로 해당 편집에서 받은 시작점만 사용한다.
+    const start = geometry.start;
+    const cell = this.rect.cellBounds;
+    const bounds = start?.rect.cellBounds;
+    if (compositionAnchor && start && cell && bounds
+      && start.rect.cellOverflowed === false && start.rect.pageIndex === this.rect.pageIndex
+      && cell.x === bounds.x && cell.y === bounds.y && cell.w === bounds.w && cell.h === bounds.h
+      && CursorState.sameFocusedCellPosition(start.position, compositionAnchor)
+      && (CursorState.sameFocusedCellPosition(geometry.source, compositionAnchor)
+        || this.getFocusedCompositionStart(compositionAnchor))) {
+      this.focusedCompositionStart = { anchor: start.position, rect: start.rect, revision: geometry.revision };
     } else {
       this.focusedCompositionStart = null;
     }
