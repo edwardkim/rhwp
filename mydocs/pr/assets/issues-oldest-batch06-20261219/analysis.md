@@ -15,3 +15,18 @@
 | #7990 | 실제 Studio에서 밑줄 해제 후 Enter와 새 문단 입력까지 밑줄이 유지 |
 
 기존 보호 문서의 정본 TSV와 기준 PDF는 유지한다. 각 이슈의 수정 전후 결과와 정상 대조군, 저장·재열기 및 최종 검증 자료를 기록한다.
+| #8084 | 원본 `samples/nested_tac_table_wrap.hwp`에 `PROBEMK` 삽입 뒤 모델에 저장되나 6쪽 PDF 전체에 누락됨. 독립 한컴 2020은 편집본을 7쪽으로 출력하며 글자를 보인다. 같은 문자 경계에 있는 두 개의 TAC 표 슬롯이 개별 물리 줄을 잃는지 확인한다. |
+
+## 이미 해결된 신고의 별도 종료
+
+- #7837: 신고의 API 및 음수 오프셋 그대로 생성한 1쪽의 Native/fresh WASM 모두 100.00%. 그림 y=132.3px. [종료 코멘트](https://github.com/edwardkim/rhwp/issues/7837#issuecomment-7868547108)
+- #7945: 공개 원본에서 U+F0FA 세 자리가 U+1F8AD로 표시됨. Native 93.88%, WASM 92.21%이며 비교행의 추가 자간 차이를 함께 명시했다. [종료 코멘트](https://github.com/edwardkim/rhwp/issues/7945#issuecomment-7868547870)
+- #8077: 공개 원본 2쪽에서 두 백엔드 모두 표와 내용이 표시된다. 최저 raw Native 97.53%, WASM 97.53%; 열 위치 차이를 명시했다. [종료 코멘트](https://github.com/edwardkim/rhwp/issues/8077#issuecomment-7868552768)
+
+#7857은 신고 HWPX를 한컴 2020이 열지 못했다. 독립 기준을 확인하기 전 현재 배치에 넣지 않는다. #7944는 기여자 간 붙여넣기 의미와 병합·확장 규칙에 관한 실제 논의가 있어 제외한다.
+
+## #7989 및 #7990
+
+기준 Chrome에서 F5 1단계 `row=1,col=0` 뒤 Shift+Right는 `row=1,col=1` 단일 칸으로 이동했다. 1단계에서 Shift 방향키가 들어오면 기존 2단계의 앵커 유지와 focus 확장 경로를 사용한다. 실제 브라우저에서 범위 `row=1,col=0..1`과 후속 방향키 확장을 확인했다.
+
+본문에서 밑줄을 켜고 abc 입력, 밑줄을 해제한 다음 Enter를 눌렀을 때, 기준에서 새 빈 문단과 xyz의 `underline`이 모두 true였다. `SplitParagraphCommand` 및 셀 분할 명령은 새 빈 문단의 전체 문단 끝 글자모양에 대기 속성을 적용하고, 문단에 원문 꼬리 글자가 있으면 기존 글자 모양을 유지한다. Enter 뒤에는 대기 서식의 캐럿 원점도 함께 이전한다. 2026-12-19 실제 Chrome E2E에서 본문·셀 8개 assertion이 통과했다. HWP 및 HWPX 재열기에 새 빈 문단의 밑줄 false가 유지된다.

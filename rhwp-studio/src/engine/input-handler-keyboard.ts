@@ -1438,7 +1438,10 @@ export function onKeyDown(this: any, e: KeyboardEvent): void {
       const dr = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0;
       const dc = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0;
       const phase = this.cursor.getCellSelectionPhase();
-      if (phase === 2) {
+      if (phase === 1 && e.shiftKey) {
+        this.cursor.advanceCellSelectionPhase();
+        this.cursor.expandCellSelection(dr, dc);
+      } else if (phase === 2) {
         // phase 2: 범위 확장 (anchor 고정, focus만 이동)
         this.cursor.expandCellSelection(dr, dc);
       } else if (phase === 3) {
@@ -1596,14 +1599,14 @@ export function onKeyDown(this: any, e: KeyboardEvent): void {
           // [#4031] 성공한 split은 IMMEDIATE_TEXT_MUTATION_EFFECTS를 선언해
           // executeOperation의 effects 경로가 pending 해소·runner 취소·geometry
           // invalidation(완료 소유)을 수행한다.
-          this.executeOperation({ kind: 'command', command: new SplitParagraphInCellCommand(this.cursor.getPosition()) });
+          this.executeOperation({ kind: 'command', command: new SplitParagraphInCellCommand(this.cursor.getPosition(), this.getPendingCharShape()) });
         } catch (err) {
           // [#4031] structural command 실패 — 기존 full-flush barrier로 fail-closed 복귀.
           if (committedCellEnterSplit) this.flushDeferredPaginationIfNeeded('cell-enter-split-fallback', false);
           throw err;
         }
       } else {
-        this.executeOperation({ kind: 'command', command: new SplitParagraphCommand(this.cursor.getPosition()) });
+        this.executeOperation({ kind: 'command', command: new SplitParagraphCommand(this.cursor.getPosition(), this.getPendingCharShape()) });
       }
       break;
     }
