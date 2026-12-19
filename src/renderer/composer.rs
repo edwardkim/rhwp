@@ -40,7 +40,9 @@ pub(crate) use nested_table_frames::{
 };
 pub(crate) use vertical_cell_lines::compose_vertical_cell_lines;
 mod inline_frame_admission;
-pub(crate) use inline_frame_admission::reflow_overfull_terminal_inline_shape;
+pub(crate) use inline_frame_admission::{
+    reflow_overfull_terminal_inline_shape, reflow_overfull_terminal_inline_table,
+};
 mod inline_picture_metrics;
 mod resolved_fields;
 pub(crate) mod stored_margin_context;

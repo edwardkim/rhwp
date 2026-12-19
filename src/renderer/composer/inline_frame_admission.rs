@@ -1,6 +1,6 @@
 //! 저장 줄이 없는 인라인 호스트를 측정·배치의 같은 프레임에 연결한다.
 
-use super::{line_breaking, Control, Paragraph};
+use super::{Control, Paragraph, line_breaking};
 use crate::model::paragraph::LineSeg;
 use crate::renderer::layout_frame::ParagraphBox;
 use crate::renderer::style_resolver::ResolvedStyleSet;
@@ -58,6 +58,54 @@ pub(crate) fn reflow_overfull_terminal_inline_shape(
     }
     para.replace_line_segs_with_space_metrics(rows, frame.project_space_metrics());
     para.source_terminal_inline_shape_line = Some(Box::new(source_line));
+    true
+}
+
+/// A saved one-row TAC table host cannot also own a visible prefix that
+/// forces the table into another row. Recheck using the same edit reflow as
+/// a user who inserts that prefix in Studio.
+pub(crate) fn reflow_overfull_terminal_inline_table(
+    para: &mut Paragraph,
+    paragraph_box: &ParagraphBox,
+    styles: &ResolvedStyleSet,
+    dpi: f64,
+) -> bool {
+    let [stored] = para.line_segs.as_slice() else {
+        return false;
+    };
+    let [Control::Table(table)] = para.controls.as_slice() else {
+        return false;
+    };
+    let extent = paragraph_box.effective();
+    if !table.common.treat_as_char
+        || table.caption.is_some()
+        || para.text.trim().is_empty()
+        || para.stored_text_partition_is_dirty()
+        || para.cell_format_vpos_dirty
+        || stored.text_start != 0
+        || stored.line_height <= 0
+        || stored.vertical_pos < 0
+        || stored.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+        || !paragraph_box.origin_is_derivable()
+        || stored.column_start != extent.start
+        || (stored.segment_width - extent.end.saturating_sub(extent.start)).abs() > 4
+        || para.control_text_positions()[0] != para.text.chars().count()
+    {
+        return false;
+    }
+    let table_start = para.control_utf16_positions()[0];
+    let mut trial = para.clone();
+    trial.invalidate_layout_inputs();
+    line_breaking::reflow_line_segs(&mut trial, paragraph_box.clone(), styles, dpi);
+    if trial.line_segs.len() <= 1
+        || trial
+            .line_segs
+            .last()
+            .is_none_or(|line| line.text_start != table_start)
+    {
+        return false;
+    }
+    *para = trial;
     true
 }
 

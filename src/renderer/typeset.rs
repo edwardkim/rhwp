@@ -1043,6 +1043,19 @@ fn stored_prefix_lines_have_visible_text(para: &Paragraph, table_line: usize) ->
             })
 }
 
+/// A complete terminal table row has a separately owned visible prefix.
+/// The prefix can fit on the current page even when the table itself cannot.
+fn terminal_tac_visible_prefix(para: &Paragraph, owner: usize) -> bool {
+    owner > 0
+        && owner + 1 == para.line_segs.len()
+        && matches!(para.controls.as_slice(), [Control::Table(table)] if table.common.treat_as_char && table.caption.is_none())
+        && para.control_text_positions()[0] == para.text.chars().count()
+        && para.control_utf16_positions()[0] == para.line_segs[owner].text_start
+        && stored_prefix_lines_have_visible_text(para, owner)
+        && para.line_segs[..owner].iter().all(|line| line.line_height > 0 && line.line_height == line.text_height)
+        && para.line_segs.windows(2).all(|pair| pair[0].vertical_pos < pair[1].vertical_pos)
+}
+
 /// 저장 HWP5 표 앞줄이 빈 앵커가 아니라 TAC 그림·도형이 소유한 줄인지 확인한다.
 fn hwp5_tac_prefix_has_owned_object_line(para: &Paragraph, table_line: usize) -> bool {
     para.controls.iter().enumerate().any(|(index, control)| {
@@ -5309,9 +5322,10 @@ impl TypesetEngine {
         let visible_prefix = tac_table_line_idx
             .filter(|&owner| {
                 prior_tac == 0
-                    && tac_count > 1
+                    && ((tac_count > 1
+                        && table.layout_page_break() == crate::model::table::TablePageBreak::None)
+                        || (tac_count == 1 && terminal_tac_visible_prefix(para, owner)))
                     && owner > 0
-                    && table.layout_page_break() == crate::model::table::TablePageBreak::None
                     && stored_prefix_lines_have_visible_text(para, owner)
                     && para.line_segs[..owner]
                         .iter()
