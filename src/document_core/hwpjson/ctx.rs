@@ -117,6 +117,16 @@ pub struct Ids {
     pub style_id: BTreeMap<String, i64>,
     /// bidt 키(저장소 이름) → imageN 번호 (1-base)
     pub bin_id: BTreeMap<String, u16>,
+    /// 각주·미주 `instId` 발급 순번(문서 안에서 겹치지 않게 하려는 것).
+    pub note_inst_seq: u32,
+}
+
+impl Ids {
+    /// 각주·미주 `instId` — 한컴 클립보드 모델에는 이 값이 없어 변환 안에서 겹치지 않게만 발급한다.
+    pub fn next_inst_id(&mut self) -> u32 {
+        self.note_inst_seq += 1;
+        1_233_000_000 + self.note_inst_seq
+    }
 }
 
 /// objid → 정수 id. 이미 다른 단계가 채워 놨으면 그 값을, 아니면 표 크기로 새로 발급한다.
