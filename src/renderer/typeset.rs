@@ -5404,8 +5404,11 @@ impl TypesetEngine {
                 // A whole TAC wider than the column still owns that row; it
                 // must not recover the preceding page's stored host origin.
                 let next_column = st.inline_flow_column();
+                // A carried object row is a continuation of its host paragraph.
+                // Preserve the hanging indent even though it starts a new page.
+                let continuation_left = left + style.map_or(0.0, |s| (-s.indent).max(0.0));
                 side_wrap_placement = super::float_placement::place_inline_box(
-                    (next_column.x + left)..(next_column.x + next_column.width - right),
+                    (next_column.x + continuation_left)..(next_column.x + next_column.width - right),
                     next_column.y + st.current_height,
                     advance,
                     band_height,
@@ -5414,7 +5417,7 @@ impl TypesetEngine {
                     self.dpi,
                 )
                 .or(Some(super::float_placement::InlineBoxPlacement {
-                    x: next_column.x + left,
+                    x: next_column.x + continuation_left,
                     y: next_column.y + st.current_height,
                     clearance: 0.0,
                     resolved_x: true,

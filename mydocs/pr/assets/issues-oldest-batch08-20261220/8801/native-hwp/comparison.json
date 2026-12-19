@@ -1,0 +1,32 @@
+[
+  {
+    "case": "prefix-10",
+    "pages": 2,
+    "minimum": 99.9975,
+    "scores": [
+      {
+        "page": 1,
+        "silhouette_raw_match_percent": 99.9975
+      },
+      {
+        "page": 2,
+        "silhouette_raw_match_percent": 100.0
+      }
+    ]
+  },
+  {
+    "case": "prefix-30",
+    "pages": 2,
+    "minimum": 99.99742,
+    "scores": [
+      {
+        "page": 1,
+        "silhouette_raw_match_percent": 100.0
+      },
+      {
+        "page": 2,
+        "silhouette_raw_match_percent": 99.99742
+      }
+    ]
+  }
+]
