@@ -33,6 +33,13 @@ untracked 파일은 들어가지 않는다. 변경 source를 검사하려면 해
 출력은 저장소의 ignored `output/` 아래에만 쓴다. 제품 source·manifest·lock·Cargo cache·
 feature·인증·GitHub 설정을 수정하지 않고 registry에도 접속하지 않는다.
 
+## 문단 끝 기호 글꼴
+
+소스 검사와 Cargo 패키지에 문단 끝 기호용 `RHWPParagraphMark-Regular.ttf`, Noto Sans Math의
+OFL 고지와 파생 과정을 기록한 `scripts/generate-paragraph-mark-font.py`를 함께 넣는다.
+엔진은 미리 생성한 TTF를 읽는다. 글꼴을 다시 만들 때는 해당 릴리즈 태그의 저장소에서
+`assets/fonts/NotoSansMath-Regular.woff2`와 스크립트를 함께 사용한다. 원본 웹폰트는 웹 배포에 유지한다.
+
 ## 검사 범위
 
 - 후보 파일 목록과 실제 source의 path 의존성·root patch를 대조하고 dependency 순서를 구한다.

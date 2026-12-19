@@ -30,6 +30,7 @@ include = [
     "/assets/fonts/licenses/font-notices.json",
     "/assets/fonts/licenses/HappinessSans-LICENSE.pdf",
     "/assets/native-skia/RHWPParagraphMark-Regular.ttf",
+    "/scripts/generate-paragraph-mark-font.py",
     "/assets/font-rules/font_rule_registry_v2.json",
     "/data/font-metrics/nimbus-roman/**",
     "/mydocs/manual/agent_knowledge_map.md",

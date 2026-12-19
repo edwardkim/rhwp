@@ -69,6 +69,18 @@ class Release090PreparationTests(unittest.TestCase):
                 self.assertEqual(re.findall(r'^- @([^\s]+)$', block, re.M), handles)
                 self.assertIn(ledger['range']['headSha'], text)
 
+    def test_cargo_and_source_policy_agree_on_root_package_inputs(self):
+        manifest = tomllib.loads((ROOT / 'Cargo.toml').read_text())
+        policy = json.loads((ROOT / 'packaging/crates-io/source-policy.json').read_text())
+        root = next(row for row in policy['packages'] if row['source'] == '.')
+        included = {path.removeprefix('/') for path in manifest['package']['include']}
+        self.assertEqual(included, set(root['include']))
+        self.assertTrue({
+            'assets/native-skia/RHWPParagraphMark-Regular.ttf',
+            'scripts/generate-paragraph-mark-font.py',
+            'assets/fonts/licenses/*.txt',
+        }.issubset(included))
+
     def test_editor_package_retains_project_license_notice(self):
         self.assertEqual((ROOT / "npm/editor/LICENSE").read_bytes(), (ROOT / "LICENSE").read_bytes())
 
