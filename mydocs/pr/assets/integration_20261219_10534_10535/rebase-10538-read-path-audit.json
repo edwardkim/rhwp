@@ -1,0 +1,28 @@
+{
+  "old_base": "b30feff5b3c7ffaef22ae8ac99fffd17171d5a76",
+  "new_base": "11a7422a49fb81b328bb68c41501e167b6873a07",
+  "old_head": "ca398757afe3b3838141c7dc4f06c513a96bda6d",
+  "rebased_head": "07b2e1b105f40be7ace170b588029db1a7dc8596",
+  "incoming_pr": 10538,
+  "conflict": "rhwp-studio/e2e/MANIFEST.md — preserve #10403 row plus #3415 and #7623 rows",
+  "renderer_parser_model_serializer_diff": [],
+  "hwpjson_diff": [],
+  "render_query_diff": [],
+  "sweep_and_protection_diff": [],
+  "claim_source_pdf_diff": [],
+  "incoming_product_paths": [
+    "rhwp-studio/src/core/mutation-method-registry.ts",
+    "rhwp-studio/src/core/types.ts",
+    "rhwp-studio/src/core/wasm-bridge.ts",
+    "rhwp-studio/src/engine/input-handler-keyboard.ts",
+    "rhwp-studio/src/engine/input-handler-mouse.ts",
+    "rhwp-studio/src/engine/input-handler.ts",
+    "rhwp-studio/src/engine/table-handle-resize.ts",
+    "rhwp-studio/src/engine/table-object-renderer.ts",
+    "src/document_core/commands/mod.rs",
+    "src/document_core/commands/table_ops.rs",
+    "src/document_core/commands/table_path_ops.rs",
+    "src/document_core/commands/table_scale.rs",
+    "src/wasm_api.rs"
+  ]
+}

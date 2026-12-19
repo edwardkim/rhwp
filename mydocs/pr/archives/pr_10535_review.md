@@ -56,3 +56,5 @@ Native 96dpi Print의 직접 주장 페이지는 69·113·114쪽 모두 100.00%�
 ## 공통 검증 증적
 
 [최종 검증 기록](../assets/integration_20261219_10534_10535/local-validation.json) · [보호 전쪽 5,264쪽 하락 0쪽](../assets/integration_20261219_10534_10535/protected-validation.json) · [기여자 공통 8조건](../assets/integration_20261219_10534_10535/contributor-gate.json).
+
+#10538 리베이스 후 동일한 기능과 실제 출력의 보존을 확인했다. [최신 검증 및 증적 재사용 근거](../assets/integration_20261219_10534_10535/rebase-10538.md).
