@@ -18,6 +18,7 @@ use crate::renderer::style_resolver::ResolvedStyleSet;
 pub(super) fn char_shape_mods_affect_text_flow(mods: &crate::model::style::CharShapeMods) -> bool {
     mods.base_size.is_some()
         || mods.font_ids.is_some()
+        || mods.font_slot_ids.is_some()
         || mods.ratios.is_some()
         || mods.spacings.is_some()
         || mods.relative_sizes.is_some()
@@ -1171,7 +1172,7 @@ impl DocumentCore {
         let Some(name) = mods.font_name.take() else {
             return Ok(());
         };
-        if mods.font_id.is_some() || mods.font_ids.is_some() {
+        if mods.font_id.is_some() || mods.font_ids.is_some() || mods.font_slot_ids.is_some() {
             return Err(HwpError::RenderError(
                 "fontName 은 fontId·fontIds 와 함께 쓸 수 없음".to_string(),
             ));

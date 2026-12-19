@@ -154,6 +154,7 @@ export class CharShapeDialog {
   private patShapeSelect!: HTMLSelectElement;
 
   private currentLang = 0;
+  private changedFonts: (string | null)[] = Array(7).fill(null);
   private props: CharProperties | null = null;
   private initialProps: CharProperties | null = null;
 
@@ -171,6 +172,7 @@ export class CharShapeDialog {
     this.build();
     this.props = JSON.parse(JSON.stringify(charProps));
     this.initialProps = JSON.parse(JSON.stringify(charProps));
+    this.changedFonts = Array(7).fill(null);
     this.currentLang = 0;
     this.langSelect.value = '0';
     this.populateFromProps();
@@ -329,6 +331,18 @@ export class CharShapeDialog {
     this.fontSelect = document.createElement('select');
     this.fontSelect.className = 'dialog-select';
     this.fontSelect.style.width = '140px';
+    this.fontSelect.addEventListener('change', () => {
+      if (!this.props || !this.fontSelect.value) return;
+      const name = this.fontSelect.value;
+      const families = Array.from({ length: 7 }, (_, slot) => this.props?.fontFamilies?.[slot] ?? this.props?.fontFamily ?? '');
+      for (let slot = 0; slot < 7; slot++) {
+        if (this.currentLang === 0 || slot === this.currentLang - 1) {
+          this.changedFonts[slot] = name;
+          families[slot] = name;
+        }
+      }
+      this.props.fontFamilies = families;
+    });
 
     // 웹폰트 optgroup
     const webGroup = document.createElement('optgroup');
@@ -1049,10 +1063,9 @@ export class CharShapeDialog {
     }
 
     // 글꼴 변경
-    const arrIdx = this.currentLang === 0 ? 0 : this.currentLang - 1;
-    const origFont = (p.fontFamilies || [])[arrIdx] || '';
-    if (this.fontSelect.value && this.fontSelect.value !== origFont) {
-      mods.fontName = this.fontSelect.value;
+    if (this.changedFonts.some(name => name !== null)) {
+      const fontSlotIds = this.wasm.resolveFontSlotIds(this.changedFonts);
+      if (fontSlotIds) mods.fontSlotIds = fontSlotIds;
     }
 
     // 테두리/배경 탭

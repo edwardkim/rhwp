@@ -1096,6 +1096,7 @@ function setupGlobalShortcuts(): void {
     if (inputHandler?.isActive()) {
       const commandId = matchShortcut(e, defaultShortcuts);
       if (commandId === 'edit:undo' || commandId === 'edit:redo') {
+        if (document.querySelector('.modal-overlay')) return;
         const result = dispatcher.dispatchWithResult(commandId);
         if (result.ok || result.reason === 'threw') e.preventDefault();
       } else if (commandId === 'edit:select-all') {

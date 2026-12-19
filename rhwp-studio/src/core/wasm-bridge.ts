@@ -3604,6 +3604,12 @@ export class WasmBridge {
     return this.doc.getClipboardHtml();
   }
 
+  copyTableCellRangeByPath(sec: number, para: number, pathJson: string,
+    startRow: number, startCol: number, endRow: number, endCol: number): string {
+    if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
+    return (this.doc as any).copyTableCellRangeByPath(sec, para, pathJson, startRow, startCol, endRow, endCol);
+  }
+
   copySelection(sec: number, startPara: number, startOffset: number, endPara: number, endOffset: number, atCaret = false): string {
     if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
     if (atCaret && this.bodyRangeHasInlineCaretSlots(sec, startPara, endPara)) return this.markLogicalCopy(this.doc.copySelectionLogical(sec, startPara, startOffset, endPara, endOffset));
@@ -3808,6 +3814,11 @@ export class WasmBridge {
   findOrCreateFontIdForLang(lang: number, name: string): number {
     if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
     return (this.doc as any).findOrCreateFontIdForLang(lang, name) as number;
+  }
+
+  resolveFontSlotIds(families: readonly (string | null)[]): (number | null)[] | null {
+    const ids = families.map((name, slot) => name === null ? null : this.findOrCreateFontIdForLang(slot, name));
+    return ids.length === 7 && ids.every(id => id === null || id >= 0) ? ids : null;
   }
 
   // ─── 문단 서식 API ──────────────────────────────────────

@@ -430,6 +430,11 @@ pub(crate) fn parse_char_shape_mods(json: &str) -> crate::model::style::CharShap
     if let Some(arr) = json_u16_array(json, "fontIds") {
         mods.font_ids = Some(arr);
     }
+    if json.contains("\"fontSlotIds\"") {
+        mods.font_slot_ids = serde_json::from_str::<serde_json::Value>(json)
+            .ok()
+            .and_then(|value| serde_json::from_value(value.get("fontSlotIds")?.clone()).ok());
+    }
     if let Some(arr) = json_u8_array(json, "ratios") {
         mods.ratios = Some(arr);
     }
