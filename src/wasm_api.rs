@@ -1463,6 +1463,24 @@ impl HwpDocument {
         self.core.page_count()
     }
 
+    /// Release one page's cached render representations without editing the document.
+    #[wasm_bindgen(js_name = releasePageCache)]
+    pub fn release_page_cache(&self, page_num: u32) {
+        self.core.release_page_cache(page_num);
+    }
+
+    /// Release the document's render caches; the document remains loaded.
+    #[wasm_bindgen(js_name = clearRenderCaches)]
+    pub fn clear_render_caches(&self) {
+        self.core.clear_render_caches();
+    }
+
+    /// Limit retained pages in the render caches. Zero keeps the existing byte budgets only.
+    #[wasm_bindgen(js_name = setRenderCacheLimit)]
+    pub fn set_render_cache_limit(&self, max_pages: u32) {
+        self.core.set_render_cache_limit(max_pages as usize);
+    }
+
     /// 특정 페이지를 SVG 문자열로 렌더링한다.
     #[wasm_bindgen(js_name = renderPageSvg)]
     pub fn render_page_svg(&self, page_num: u32) -> Result<String, JsValue> {
@@ -11905,6 +11923,21 @@ impl HwpViewer {
     #[wasm_bindgen(js_name = pageCount)]
     pub fn page_count(&self) -> u32 {
         self.document.page_count()
+    }
+
+    #[wasm_bindgen(js_name = releasePageCache)]
+    pub fn release_page_cache(&self, page_num: u32) {
+        self.document.release_page_cache(page_num);
+    }
+
+    #[wasm_bindgen(js_name = clearRenderCaches)]
+    pub fn clear_render_caches(&self) {
+        self.document.clear_render_caches();
+    }
+
+    #[wasm_bindgen(js_name = setRenderCacheLimit)]
+    pub fn set_render_cache_limit(&self, max_pages: u32) {
+        self.document.set_render_cache_limit(max_pages);
     }
 
     /// 특정 페이지 SVG 렌더링

@@ -195,6 +195,11 @@ const doc = new HwpDocument(new Uint8Array(await resp.arrayBuffer()));
 document.getElementById('viewer').innerHTML = doc.renderPageSvg(0);
 ```
 
+For large documents, viewer hosts can use `doc.setRenderCacheLimit(8)` to limit retained pages and
+`doc.releasePageCache(pageIndex)` to evict a page that leaves the viewport. `doc.clearRenderCaches()`
+releases all render caches while keeping the document open. A page limit of `0` retains the existing byte budgets.
+WebAssembly linear memory may not shrink immediately after eviction; subsequent renders can reuse freed memory.
+
 | Package | Purpose | Install |
 |---------|---------|---------|
 | [@rhwp/editor](https://www.npmjs.com/package/@rhwp/editor) | Full editor UI (iframe embed) | `npm i @rhwp/editor` |
