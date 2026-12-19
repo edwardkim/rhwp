@@ -1,0 +1,173 @@
+{
+  "key": "outline-minimal",
+  "mode": "silhouette_only",
+  "run_state": "complete",
+  "requested_pages": [
+    1
+  ],
+  "completed_pages": [
+    1
+  ],
+  "missing_pages": [],
+  "tsv": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/native/outline-minimal/silhouette.tsv",
+  "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+  "dpi": 96,
+  "radius_px": 2,
+  "inputs": [
+    {
+      "page": 1,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/native/outline-minimal/rhwp_png/rhwp_001.png",
+      "rhwp_sha256": "a9dda19fcab138e3a779a12434e19d36a01ab84b12f5e11c50962bcd30dde63c",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/native/outline-minimal/pdf_png/pdf-001.png",
+      "pdf_sha256": "503a195603c468fb58897aa1c96d39236861d87076cef62f93ae668ec85e1e3e"
+    }
+  ],
+  "metrics": [
+    {
+      "page": 1,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 1525,
+      "tolerant_content_match_percent": 100.0
+    }
+  ],
+  "silhouette_method": "threshold_boundary_color_support_v1",
+  "image_decoding": {
+    "alpha_background": "#ffffff",
+    "script_sha256": "319623fb7f2f32c82a006c2170ba580d02f1a93c1d0b910a48d5fa3a0b2ecfa6",
+    "pillow_version": "12.3.0",
+    "pillow_core_sha256": "ee754300d3bda6413b80ddabe3a7ed7b419e1b0468bf2830e2b19fe68f14be42",
+    "zlib_version": "1.3.1.zlib-ng"
+  },
+  "color_tolerance": 32,
+  "pr_review_gate": {
+    "status": "not_evaluated",
+    "metric": "silhouette_raw_match_percent",
+    "minimum_silhouette_raw_match_percent": 90.0,
+    "below_threshold_pages": [],
+    "unavailable_metric_pages": [],
+    "font_mismatch_evidence": null,
+    "document_page_counts": {
+      "rhwp": 1,
+      "pdf": 1
+    },
+    "page_count_mismatch": false,
+    "reason": "실루엣 보조값만 산출; 직접 시각·각주·본문 소유 검토 필요"
+  },
+  "provenance": {
+    "hwp": {
+      "path": "samples/pr4093/outline_navigation_table_cell_number.hwpx",
+      "sha256": "a033627d1c48817201bee8edd1b2d71b8c49a407af97346b6f1c7fb912602b1c"
+    },
+    "pdf": {
+      "path": "pdf/issue7382-regression-review/outline_navigation_table_cell_number-2020.pdf",
+      "sha256": "7e92550f0724026b7c88d1f843411b7ace744cce273f614e338cbd55d40eba81"
+    },
+    "git_head": "6a96212766d8a216cb89c6dfd8471e0ee6911799",
+    "sweep_script": {
+      "path": "scripts/visual_sweep.py",
+      "sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb"
+    },
+    "image_decoding": {
+      "alpha_background": "#ffffff",
+      "script_sha256": "319623fb7f2f32c82a006c2170ba580d02f1a93c1d0b910a48d5fa3a0b2ecfa6",
+      "pillow_version": "12.3.0",
+      "pillow_core_sha256": "ee754300d3bda6413b80ddabe3a7ed7b419e1b0468bf2830e2b19fe68f14be42",
+      "zlib_version": "1.3.1.zlib-ng"
+    },
+    "svg_rasterizer": null,
+    "pdf_rasterizer": {
+      "program": "pypdfium2",
+      "backend": "pdfium",
+      "policy": "pdfium_smooth_rgb_exact_dpi_v2",
+      "antialias": {
+        "text": true,
+        "image": true,
+        "path": true
+      },
+      "coordinate_transform": {
+        "scale": "dpi/72 on both axes",
+        "buffer_extent": "ceil(page_points*dpi/72)",
+        "annotations": true
+      },
+      "script_sha256": "07c52ba9c3bf83d0d8554ea73e22ee441dc79b4009fcd1a130bad00d25f56030",
+      "available": true,
+      "executable": "/Users/tsjang/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/bin/python3.12",
+      "executable_sha256": "dcebc9a450a63fcc1801995f64c59705dd5eaddb26bcd817b7bfcee5d9b7300e",
+      "library": "/Users/tsjang/rhwp/venv/lib/python3.12/site-packages/pypdfium2_raw/libpdfium.dylib",
+      "library_sha256": "33c98063af28c0b7cbf8227f4422bf5c15942df2455cf7f0a5dce3dc601d52b0",
+      "version": "153.0.7999.0",
+      "wrapper_version": "5.13.0",
+      "version_exit_code": 0
+    },
+    "comparison_profile": "print",
+    "rhwp_binary": {
+      "configured": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/candidate/rhwp",
+      "path": "output/issue-triage-20261219/batch-005/candidate/rhwp",
+      "sha256": "c519839a7570e8859fc96eb14345624b2664c3486e0a62b3f0d90f0fdd51c726"
+    },
+    "native_webfont_fallback": {
+      "registry_sha256": "aafbc4d8dc5fd2d92a12fd48164d92f9933dad56674d18af76127e4cc4f8f3e9",
+      "mappings": {},
+      "document_glyph_fallbacks": [],
+      "unmapped_sources": [],
+      "local_document_substitutes": [],
+      "display_alias_substitutes": [],
+      "resources": [],
+      "module_sha256": "e40291b307f64a3a2f6a5e357f2e5a2c91c8938513b3af5685a1c6cdf0f35e48"
+    },
+    "raster_backend": "native-skia",
+    "png_exporter_sha256": "57f6a3ef8b3563edbb7865a295cfb7c693e3831facaf2e212c1d17a48056e4b3",
+    "layout_generation": "2022",
+    "font_supply": {
+      "mode": "direct-font-programs",
+      "source": "explicit",
+      "files": [
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HANBatang.ttf",
+          "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HANBatangB.ttf",
+          "sha256": "0d355f9766ffd1c7ec7648260611ddea9e12ea3c610423e552d52b921fc0f29f"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HANDotum.ttf",
+          "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HANDotumB.ttf",
+          "sha256": "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/KHANB.otf",
+          "sha256": "54defb06a2bee47d6b9bf26dee07750dae82e8bf79df23998ae9d35e80aa7e51"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/KHANENGB.otf",
+          "sha256": "68b4fadbf336d77cd9b75315c3fce450e1480b750039d491b510534e43a6edcf"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/KHANENGL.otf",
+          "sha256": "5f8fd932f55c644ea1829df515ab3ab2c9dd4dc4e44511f8e20626c8fc5b4da4"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/KHANENGM.otf",
+          "sha256": "a14aebc96e4b35f48d2158c93f24e281adc2afdb770d9db6d91f9b0b3617622b"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/KHANL.otf",
+          "sha256": "d7c1da3956396bea8cb6f6108a2647bf2bcbe811a9809f73de0b5d1ba86a2313"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/KHANM.otf",
+          "sha256": "99e93efdc83e14953fc26b096ed0fd77b5614f715af52704e9735554a65f79b9"
+        }
+      ]
+    }
+  },
+  "checkpoint": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/native/outline-minimal/silhouette-checkpoint.json"
+}
