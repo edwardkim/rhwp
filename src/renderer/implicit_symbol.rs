@@ -40,6 +40,7 @@ pub(crate) enum InkShape {
     Ellipse,
     Rectangle,
     Diamond,
+    CircledRightArrow,
     /// 바깥 타원에서 같은 중심의 안쪽 타원(반지름 × `inner`)을 뺀 고리.
     Ring {
         inner: f64,
@@ -62,6 +63,27 @@ pub(crate) fn diamond_vertices(cx: f64, cy: f64, rx: f64, ry: f64) -> [(f64, f64
     ]
 }
 
+/// Wingdings 0xDC. 양봉 농가 복구 자료 4쪽과 교육혁신선도지역 8쪽의
+/// 한컴 2020 Print에서 같은 전진과 윤곽을 확인했다. 왼쪽을 연 원호를
+/// −angle에서 +angle까지 그린 뒤 아래쪽부터 화살표를 따라 닫는다.
+/// 내부는 투명해야 하므로 배경색으로 덧칠하지 않는다.
+pub(crate) fn circled_right_arrow(cx: f64, cy: f64, rx: f64, ry: f64) -> (f64, [(f64, f64); 5]) {
+    let angle = std::f64::consts::PI - (1.0_f64 / 3.0).asin();
+    let neck = cx + rx * (4.0 / 15.0);
+    let tip = cx + rx * (14.0 / 15.0);
+    let half = ry / 3.0;
+    (
+        angle,
+        [
+            (neck, cy + half),
+            (neck, cy + 2.0 * half),
+            (tip, cy),
+            (neck, cy - 2.0 * half),
+            (neck, cy - half),
+        ],
+    )
+}
+
 /// 한컴 Print에서 확인한 기호만 원본 글리프 단위로 정의한다.
 /// 장평을 적용하기 전의 hmtx와 글리프 상자이며 문단 머리의 예약 폭과는 별개다.
 struct Symbol {
@@ -81,6 +103,7 @@ fn symbol(source: char) -> Option<Symbol> {
         '\u{f0a7}' => (937., Rectangle, 469., 296., 296.),
         '\u{f06c}' => (1529., Ellipse, 765.5, 592.5, 592.),
         '\u{f077}' => (1183., Diamond, 592., 419., 419.),
+        '\u{f0dc}' => (1825., CircledRightArrow, 913., 740., 740.),
         '\u{f0a1}' => (1825., Ring { inner: 592. / 740. }, 913., 740., 740.),
         '\u{f06f}' => (
             1825.,
