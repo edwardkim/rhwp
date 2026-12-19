@@ -1,0 +1,90 @@
+[
+  {
+    "case": "F04_cellonly",
+    "backend": "native",
+    "rhwp": {
+      "bbox": [
+        472,
+        226,
+        504,
+        257
+      ],
+      "pixels": 992
+    },
+    "pdf": {
+      "bbox": [
+        472,
+        226,
+        503,
+        257
+      ],
+      "pixels": 961
+    }
+  },
+  {
+    "case": "F04_cellonly",
+    "backend": "wasm",
+    "rhwp": {
+      "bbox": [
+        472,
+        226,
+        504,
+        257
+      ],
+      "pixels": 992
+    },
+    "pdf": {
+      "bbox": [
+        472,
+        226,
+        503,
+        257
+      ],
+      "pixels": 961
+    }
+  },
+  {
+    "case": "F05_cellonly",
+    "backend": "native",
+    "rhwp": {
+      "bbox": [
+        200,
+        143,
+        231,
+        174
+      ],
+      "pixels": 961
+    },
+    "pdf": {
+      "bbox": [
+        200,
+        143,
+        231,
+        174
+      ],
+      "pixels": 961
+    }
+  },
+  {
+    "case": "F05_cellonly",
+    "backend": "wasm",
+    "rhwp": {
+      "bbox": [
+        200,
+        143,
+        231,
+        174
+      ],
+      "pixels": 961
+    },
+    "pdf": {
+      "bbox": [
+        200,
+        143,
+        231,
+        174
+      ],
+      "pixels": 961
+    }
+  }
+]

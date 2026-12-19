@@ -335,7 +335,9 @@ test('body edit results drive Studio repaint and pagination scheduling', async (
     await t.test('formatting during a composition invalidates the earlier single-page result', () => {
       const { handler, events } = handlerFor({ ...settled, affectedPageIndex: 0 }, 0);
       handler.getPendingCharShape = () => ({ fontSize: 20 });
-      handler.advancePendingCharShapeAnchor = () => {};
+      handler.cursor.getPosition = () => after;
+      const anchorMoves: unknown[][] = [];
+      handler.advancePendingCharShapeAnchor = (...args: unknown[]) => anchorMoves.push(args);
       const formatCalls: unknown[][] = [];
       handler.wasm.applyCharFormat = (...args: unknown[]) => formatCalls.push(args);
       handler.rawTextMutationEffects.add(replaceBodyTextWithMutationEffects(handler.wasm, before, 0, '가'));
@@ -343,6 +345,7 @@ test('body edit results drive Studio repaint and pagination scheduling', async (
       const characterFormatApplied = handler.applyPendingCharShapeToRange(before, 1);
       assert.deepEqual(formatCalls, [[0, 7, 10, 11, '{"fontSize":20}']]);
       assert.equal(characterFormatApplied, true);
+      assert.deepEqual(anchorMoves, [[after, after]]);
       const boundary = handler.consumeRawTextMutationBeforeCursor(characterFormatApplied);
       handler.afterTextInputEdit(before, after, { insertedText: '가' }, boundary);
       assert.deepEqual(events, [
