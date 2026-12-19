@@ -104,6 +104,41 @@
           "timeout_seconds": 900
         }
       }
+    },
+    {
+      "input": "samples/복학원서.hwp",
+      "input_sha256": "da81b4010331bcac290f900c7cf224c97ee8355399614725ce46c197ff1a22a4",
+      "pdf": "pdf/issue1017/return-form-2020.pdf",
+      "pdf_sha256": "b28176e13cff74414f3a7b8decba8e67d4cd63bb85a9fec8b8ad223e29f34004",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "71ed60bb-2503-41a2-ba6f-e96e61d38fc2",
+        "print_result": {
+          "job_id": "71ed60bb-2503-41a2-ba6f-e96e61d38fc2",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "scripts_disabled",
+          "pdf_page_count": 1,
+          "bytes": 120398
+        },
+        "download_result": {
+          "job_id": "71ed60bb-2503-41a2-ba6f-e96e61d38fc2",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "scripts_disabled",
+          "pdf_page_count": 1,
+          "size": 120398,
+          "sha256": "b28176e13cff74414f3a7b8decba8e67d4cd63bb85a9fec8b8ad223e29f34004"
+        },
+        "request_options": {
+          "timeout_seconds": 900
+        }
+      }
     }
   ]
 }

@@ -1,0 +1,494 @@
+{
+  "firstText": 2,
+  "baked": [
+    {
+      "seq": 127,
+      "path": "root/g4/op0",
+      "wrap": "behindText",
+      "mime": "image/png"
+    }
+  ],
+  "clips": [
+    {
+      "path": "root/g2",
+      "kind": "clipRect",
+      "keys": [
+        "bounds",
+        "visualBounds",
+        "sourceNodeId",
+        "kind",
+        "clip",
+        "clipKind",
+        "child"
+      ]
+    },
+    {
+      "path": "root/g2/clip/g0/g2/g0",
+      "kind": "clipRect",
+      "keys": [
+        "bounds",
+        "visualBounds",
+        "sourceNodeId",
+        "kind",
+        "clip",
+        "clipKind",
+        "child"
+      ]
+    },
+    {
+      "path": "root/g2/clip/g0/g2/g1",
+      "kind": "clipRect",
+      "keys": [
+        "bounds",
+        "visualBounds",
+        "sourceNodeId",
+        "kind",
+        "clip",
+        "clipKind",
+        "child"
+      ]
+    },
+    {
+      "path": "root/g2/clip/g0/g2/g2",
+      "kind": "clipRect",
+      "keys": [
+        "bounds",
+        "visualBounds",
+        "sourceNodeId",
+        "kind",
+        "clip",
+        "clipKind",
+        "child"
+      ]
+    },
+    {
+      "path": "root/g2/clip/g0/g2/g3",
+      "kind": "clipRect",
+      "keys": [
+        "bounds",
+        "visualBounds",
+        "sourceNodeId",
+        "kind",
+        "clip",
+        "clipKind",
+        "child"
+      ]
+    },
+    {
+      "path": "root/g2/clip/g0/g2/g4",
+      "kind": "clipRect",
+      "keys": [
+        "bounds",
+        "visualBounds",
+        "sourceNodeId",
+        "kind",
+        "clip",
+        "clipKind",
+        "child"
+      ]
+    },
+    {
+      "path": "root/g2/clip/g0/g2/g5",
+      "kind": "clipRect",
+      "keys": [
+        "bounds",
+        "visualBounds",
+        "sourceNodeId",
+        "kind",
+        "clip",
+        "clipKind",
+        "child"
+      ]
+    },
+    {
+      "path": "root/g2/clip/g0/g2/g6",
+      "kind": "clipRect",
+      "keys": [
+        "bounds",
+        "visualBounds",
+        "sourceNodeId",
+        "kind",
+        "clip",
+        "clipKind",
+        "child"
+      ]
+    },
+    {
+      "path": "root/g2/clip/g0/g2/g7",
+      "kind": "clipRect",
+      "keys": [
+        "bounds",
+        "visualBounds",
+        "sourceNodeId",
+        "kind",
+        "clip",
+        "clipKind",
+        "child"
+      ]
+    },
+    {
+      "path": "root/g2/clip/g0/g2/g8",
+      "kind": "clipRect",
+      "keys": [
+        "bounds",
+        "visualBounds",
+        "sourceNodeId",
+        "kind",
+        "clip",
+        "clipKind",
+        "child"
+      ]
+    },
+    {
+      "path": "root/g2/clip/g0/g2/g9",
+      "kind": "clipRect",
+      "keys": [
+        "bounds",
+        "visualBounds",
+        "sourceNodeId",
+        "kind",
+        "clip",
+        "clipKind",
+        "child"
+      ]
+    },
+    {
+      "path": "root/g2/clip/g0/g2/g10",
+      "kind": "clipRect",
+      "keys": [
+        "bounds",
+        "visualBounds",
+        "sourceNodeId",
+        "kind",
+        "clip",
+        "clipKind",
+        "child"
+      ]
+    },
+    {
+      "path": "root/g2/clip/g0/g2/g11",
+      "kind": "clipRect",
+      "keys": [
+        "bounds",
+        "visualBounds",
+        "sourceNodeId",
+        "kind",
+        "clip",
+        "clipKind",
+        "child"
+      ]
+    },
+    {
+      "path": "root/g2/clip/g0/g2/g12",
+      "kind": "clipRect",
+      "keys": [
+        "bounds",
+        "visualBounds",
+        "sourceNodeId",
+        "kind",
+        "clip",
+        "clipKind",
+        "child"
+      ]
+    },
+    {
+      "path": "root/g2/clip/g0/g2/g13",
+      "kind": "clipRect",
+      "keys": [
+        "bounds",
+        "visualBounds",
+        "sourceNodeId",
+        "kind",
+        "clip",
+        "clipKind",
+        "child"
+      ]
+    },
+    {
+      "path": "root/g2/clip/g0/g2/g14",
+      "kind": "clipRect",
+      "keys": [
+        "bounds",
+        "visualBounds",
+        "sourceNodeId",
+        "kind",
+        "clip",
+        "clipKind",
+        "child"
+      ]
+    },
+    {
+      "path": "root/g2/clip/g0/g12/g0",
+      "kind": "clipRect",
+      "keys": [
+        "bounds",
+        "visualBounds",
+        "sourceNodeId",
+        "kind",
+        "clip",
+        "clipKind",
+        "child"
+      ]
+    },
+    {
+      "path": "root/g2/clip/g0/g12/g1",
+      "kind": "clipRect",
+      "keys": [
+        "bounds",
+        "visualBounds",
+        "sourceNodeId",
+        "kind",
+        "clip",
+        "clipKind",
+        "child"
+      ]
+    },
+    {
+      "path": "root/g2/clip/g0/g12/g2",
+      "kind": "clipRect",
+      "keys": [
+        "bounds",
+        "visualBounds",
+        "sourceNodeId",
+        "kind",
+        "clip",
+        "clipKind",
+        "child"
+      ]
+    },
+    {
+      "path": "root/g2/clip/g0/g12/g3",
+      "kind": "clipRect",
+      "keys": [
+        "bounds",
+        "visualBounds",
+        "sourceNodeId",
+        "kind",
+        "clip",
+        "clipKind",
+        "child"
+      ]
+    },
+    {
+      "path": "root/g2/clip/g0/g12/g4",
+      "kind": "clipRect",
+      "keys": [
+        "bounds",
+        "visualBounds",
+        "sourceNodeId",
+        "kind",
+        "clip",
+        "clipKind",
+        "child"
+      ]
+    },
+    {
+      "path": "root/g2/clip/g0/g12/g5",
+      "kind": "clipRect",
+      "keys": [
+        "bounds",
+        "visualBounds",
+        "sourceNodeId",
+        "kind",
+        "clip",
+        "clipKind",
+        "child"
+      ]
+    },
+    {
+      "path": "root/g2/clip/g0/g12/g6",
+      "kind": "clipRect",
+      "keys": [
+        "bounds",
+        "visualBounds",
+        "sourceNodeId",
+        "kind",
+        "clip",
+        "clipKind",
+        "child"
+      ]
+    },
+    {
+      "path": "root/g2/clip/g0/g12/g7",
+      "kind": "clipRect",
+      "keys": [
+        "bounds",
+        "visualBounds",
+        "sourceNodeId",
+        "kind",
+        "clip",
+        "clipKind",
+        "child"
+      ]
+    },
+    {
+      "path": "root/g2/clip/g0/g12/g8",
+      "kind": "clipRect",
+      "keys": [
+        "bounds",
+        "visualBounds",
+        "sourceNodeId",
+        "kind",
+        "clip",
+        "clipKind",
+        "child"
+      ]
+    },
+    {
+      "path": "root/g2/clip/g0/g12/g9",
+      "kind": "clipRect",
+      "keys": [
+        "bounds",
+        "visualBounds",
+        "sourceNodeId",
+        "kind",
+        "clip",
+        "clipKind",
+        "child"
+      ]
+    },
+    {
+      "path": "root/g2/clip/g0/g12/g10",
+      "kind": "clipRect",
+      "keys": [
+        "bounds",
+        "visualBounds",
+        "sourceNodeId",
+        "kind",
+        "clip",
+        "clipKind",
+        "child"
+      ]
+    },
+    {
+      "path": "root/g2/clip/g0/g12/g11",
+      "kind": "clipRect",
+      "keys": [
+        "bounds",
+        "visualBounds",
+        "sourceNodeId",
+        "kind",
+        "clip",
+        "clipKind",
+        "child"
+      ]
+    },
+    {
+      "path": "root/g2/clip/g0/g12/g12",
+      "kind": "clipRect",
+      "keys": [
+        "bounds",
+        "visualBounds",
+        "sourceNodeId",
+        "kind",
+        "clip",
+        "clipKind",
+        "child"
+      ]
+    },
+    {
+      "path": "root/g2/clip/g0/g12/g13",
+      "kind": "clipRect",
+      "keys": [
+        "bounds",
+        "visualBounds",
+        "sourceNodeId",
+        "kind",
+        "clip",
+        "clipKind",
+        "child"
+      ]
+    },
+    {
+      "path": "root/g2/clip/g0/g17/g0",
+      "kind": "clipRect",
+      "keys": [
+        "bounds",
+        "visualBounds",
+        "sourceNodeId",
+        "kind",
+        "clip",
+        "clipKind",
+        "child"
+      ]
+    },
+    {
+      "path": "root/g2/clip/g0/g17/g1",
+      "kind": "clipRect",
+      "keys": [
+        "bounds",
+        "visualBounds",
+        "sourceNodeId",
+        "kind",
+        "clip",
+        "clipKind",
+        "child"
+      ]
+    },
+    {
+      "path": "root/g2/clip/g0/g17/g2",
+      "kind": "clipRect",
+      "keys": [
+        "bounds",
+        "visualBounds",
+        "sourceNodeId",
+        "kind",
+        "clip",
+        "clipKind",
+        "child"
+      ]
+    },
+    {
+      "path": "root/g2/clip/g0/g17/g3",
+      "kind": "clipRect",
+      "keys": [
+        "bounds",
+        "visualBounds",
+        "sourceNodeId",
+        "kind",
+        "clip",
+        "clipKind",
+        "child"
+      ]
+    },
+    {
+      "path": "root/g2/clip/g0/g17/g4",
+      "kind": "clipRect",
+      "keys": [
+        "bounds",
+        "visualBounds",
+        "sourceNodeId",
+        "kind",
+        "clip",
+        "clipKind",
+        "child"
+      ]
+    },
+    {
+      "path": "root/g2/clip/g0/g17/g5",
+      "kind": "clipRect",
+      "keys": [
+        "bounds",
+        "visualBounds",
+        "sourceNodeId",
+        "kind",
+        "clip",
+        "clipKind",
+        "child"
+      ]
+    },
+    {
+      "path": "root/g3",
+      "kind": "clipPath",
+      "keys": [
+        "bounds",
+        "visualBounds",
+        "sourceNodeId",
+        "layer",
+        "kind",
+        "paths",
+        "child"
+      ]
+    }
+  ]
+}

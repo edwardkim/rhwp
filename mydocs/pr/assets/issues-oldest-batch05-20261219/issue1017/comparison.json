@@ -1,0 +1,18 @@
+[
+  {
+    "backend": "native",
+    "base": 98.98631,
+    "candidate": 98.98631,
+    "diff_bbox": null,
+    "base_png_sha256": "64ad0f2772b26222e0852d5ab49e3d99bd4aa7e043b54f7bed778ab8e0dd6037",
+    "candidate_png_sha256": "64ad0f2772b26222e0852d5ab49e3d99bd4aa7e043b54f7bed778ab8e0dd6037"
+  },
+  {
+    "backend": "wasm",
+    "base": 98.9515,
+    "candidate": 98.9515,
+    "diff_bbox": null,
+    "base_png_sha256": "f982dd67a21f2e684a9c1396cbf7cad4e00feca3a67026aa7ce4350f351cf64b",
+    "candidate_png_sha256": "f982dd67a21f2e684a9c1396cbf7cad4e00feca3a67026aa7ce4350f351cf64b"
+  }
+]

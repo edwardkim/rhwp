@@ -36,3 +36,11 @@
 기존 #7218 합성 marked fixture에는 앞 세 문단의 저장 vertpos가 모두 0인 캐시와 뒤 두 문단의 편집 생성 위치가 섞여 있었다. pageBreak만 직접 0으로 바꾼 devel 진단본은 81.18%였으며, 후보의 같은 입력에서 API 호출·저장 후 출력과 RGB 픽셀 차이는 0이었다. 새 독립 Print에서도 같은 81.18%였으므로 API가 새 시각 하락을 만든 것은 아니다. 이 기존 저장 줄 상태는 [devel 진단](issue7636/diagnosis/base-bit-only-review-001.png)과 [overlay](issue7636/diagnosis/base-bit-only-overlay-001.png), [후보 review](issue7636/diagnosis/candidate-review-001.png)와 [overlay](issue7636/diagnosis/candidate-overlay-001.png)에 보존했다.
 
 같은 marked HWPX를 실제 한컴 2020으로 HWP 저장한 [원본](issue7636/inputs/marked-hancom-2020.hwp)의 [저장 영수증](issue7636/hancom-save-receipt.json)을 확보했다. fresh WASM API로 쪽 나눔을 해제해 2쪽→1쪽, 반복 호출 false를 확인했다. HWP·HWPX 각각 두 차례 저장·재열기를 실행했다. [HWP 저장본](issue7636/inputs/cleared-2.hwp)과 [HWPX 저장본](issue7636/inputs/cleared-2.hwpx)을 같은 한컴 2020 Hancom PDF Print로 인쇄했다. 실제 Native·fresh WASM 모두 각 저장본의 전쪽 100.00%였다. 기존 합성 자료에서 진단한 저장 줄 문제와 실제 정상 한컴 저장본의 API 동작을 함께 명시한다.
+
+## #1017 회귀 검사 소비 경계
+
+최소 글꼴 전체 nextest는 15,538건 중 15,537건 통과, #1017의 검사 도우미 한 건 실패였다. 본문 직속 개체가 원래 clip을 보존하는 과정에서 기존 layer tree의 clipPath 노드가 노출됐다. 도우미가 clipRect만 순회하고 clipPath를 거절했다. 실제 PageLayerTree에서 워터마크는 기존과 동일한 seq 127, behindText, image/png이고 첫 textRun 뒤에 존재한다. CanvasKit replay plane 검사도 유지된다. [base layer 순서](issue1017/issue1017-base-layer-order.json)와 [후보 layer 순서](issue1017/issue1017-candidate-layer-order.json).
+
+복학원서의 독립 한컴 2020 Hancom PDF Print를 다시 산출했다. 실제 표시 글꼴과 결측 기호 공급을 동일한 개별 프로그램으로 고정하고 Native 98.98631%, fresh WASM 98.95150%를 확인했다. 각 backend의 base·후보 PNG 해시는 같고 RGB 픽셀 차이는 0이다. [비교](issue1017/comparison.json), [Native review](issue1017/native/review-001.png)·[overlay](issue1017/native/overlay-001.png), [fresh WASM review](issue1017/wasm/review-001.png)·[overlay](issue1017/wasm/overlay-001.png).
+
+기존 검사의 목적과 기대값을 그대로 유지하고 두 종류의 clip 노드를 순회하도록 도우미만 보완했다. 해당 두 검사 모두 다시 통과했다. 제품 소스는 변경하지 않았다.
