@@ -1544,6 +1544,82 @@
           "sha256": "cdcf3e026b8de27abee1649a14fc0767bd3b6d02806046e34dcc9164c24df91f"
         }
       }
+    },
+    {
+      "sample": "samples/issue8143/extended-alphabetic.hwpx",
+      "source_sha256": "c81166c50fd8db60e5be3bf8123429669f260af360ec8493b46dd82956946f62",
+      "pdf": "pdf/issue8143/extended-alphabetic-2024.pdf",
+      "pdf_sha256": "2808b4cb8890264eda5c5a88419b66b5123fc6046866c7ff40f50122aef7082f",
+      "pages": 1,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/issues-oldest-batch07-20261220/cases/8143/native/candidate/silhouette.tsv",
+      "logical_page_comparison": {
+        "native": {
+          "tsv": "mydocs/pr/assets/issues-oldest-batch07-20261220/cases/8143/native/candidate/silhouette.tsv",
+          "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+        },
+        "wasm": {
+          "tsv": "mydocs/pr/assets/issues-oldest-batch07-20261220/cases/8143/wasm/candidate/silhouette.tsv",
+          "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+        }
+      }
+    },
+    {
+      "sample": "samples/issue8320/hancom-affect-spacing-135.hwpx",
+      "source_sha256": "73dcd6f1ea4834b40b472bc767c8ee237dac04f6f065eea73b79ceb81c865b7f",
+      "pdf": "pdf/issue8320/hancom-affect-spacing-135-2024.pdf",
+      "pdf_sha256": "024847134ff57594080f7eb16667cad84644e9df7e5ac2bd370a8957739bc5b8",
+      "pages": 1,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/issues-oldest-batch07-20261220/cases/8320/native/candidate/silhouette.tsv",
+      "logical_page_comparison": {
+        "native": {
+          "tsv": "mydocs/pr/assets/issues-oldest-batch07-20261220/cases/8320/native/candidate/silhouette.tsv",
+          "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+        },
+        "wasm": {
+          "tsv": "mydocs/pr/assets/issues-oldest-batch07-20261220/cases/8320/wasm/candidate/silhouette.tsv",
+          "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+        }
+      }
+    },
+    {
+      "sample": "samples/issue8322/cell-floating-table.hwpx",
+      "source_sha256": "f43c72ec73e8ee09390df2cde2191e3a865a357974e9d61387b7b04720b9fccc",
+      "pdf": "pdf/issue8322/cell-floating-table-2024.pdf",
+      "pdf_sha256": "6eec549c083981f221d2313e6d8b3eed2b45746810bb36e468d3f1301e0811a9",
+      "pages": 1,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/issues-oldest-batch07-20261220/cases/8322/native/candidate/silhouette.tsv",
+      "logical_page_comparison": {
+        "native": {
+          "tsv": "mydocs/pr/assets/issues-oldest-batch07-20261220/cases/8322/native/candidate/silhouette.tsv",
+          "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+        },
+        "wasm": {
+          "tsv": "mydocs/pr/assets/issues-oldest-batch07-20261220/cases/8322/wasm/candidate/silhouette.tsv",
+          "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+        }
+      }
+    },
+    {
+      "sample": "samples/issue8323/nested-group-textbox.hwpx",
+      "source_sha256": "fa9658439e7ae2b961594727a5ee317b0e239f3f6796313c0b45941073cef564",
+      "pdf": "pdf/issue8323/nested-group-textbox-2024.pdf",
+      "pdf_sha256": "eaf3d85fb33a46b6e05baaf015c6e0e71961883ac7a0cd1c256f36a065939a59",
+      "pages": 1,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/issues-oldest-batch07-20261220/cases/8323/native/candidate/silhouette.tsv",
+      "logical_page_comparison": {
+        "native": {
+          "tsv": "mydocs/pr/assets/issues-oldest-batch07-20261220/cases/8323/native/candidate/silhouette.tsv",
+          "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+        },
+        "wasm": {
+          "tsv": "mydocs/pr/assets/issues-oldest-batch07-20261220/cases/8323/wasm/candidate/silhouette.tsv",
+          "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+        }
+      }
     }
   ]
 }

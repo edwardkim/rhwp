@@ -1,0 +1,114 @@
+[
+  {
+    "file": "saved/blank2010.hwp",
+    "step": 0,
+    "base": 0,
+    "candidate": 0,
+    "identical": true
+  },
+  {
+    "file": "saved/blank2010.hwp",
+    "step": 1,
+    "base": 1,
+    "candidate": 1,
+    "identical": true
+  },
+  {
+    "file": "saved/blank2010.hwp",
+    "step": 2,
+    "base": 2,
+    "candidate": 2,
+    "identical": true
+  },
+  {
+    "file": "saved/blank2010.hwp",
+    "step": 3,
+    "base": 4,
+    "candidate": 4,
+    "identical": true
+  },
+  {
+    "file": "samples/issue8143/extended-alphabetic.hwpx",
+    "step": 0,
+    "base": 23,
+    "candidate": 23,
+    "identical": true
+  },
+  {
+    "file": "samples/issue8143/extended-alphabetic.hwpx",
+    "step": 1,
+    "base": 24,
+    "candidate": 24,
+    "identical": true
+  },
+  {
+    "file": "samples/issue8143/extended-alphabetic.hwpx",
+    "step": 2,
+    "base": 25,
+    "candidate": 25,
+    "identical": true
+  },
+  {
+    "file": "samples/issue8143/extended-alphabetic.hwpx",
+    "step": 3,
+    "base": 27,
+    "candidate": 27,
+    "identical": true
+  },
+  {
+    "file": "samples/issue8322/cell-floating-table.hwpx",
+    "step": 0,
+    "base": 0,
+    "candidate": 0,
+    "identical": true
+  },
+  {
+    "file": "samples/issue8322/cell-floating-table.hwpx",
+    "step": 1,
+    "base": 0,
+    "candidate": 0,
+    "identical": true
+  },
+  {
+    "file": "samples/issue8322/cell-floating-table.hwpx",
+    "step": 2,
+    "base": 1,
+    "candidate": 1,
+    "identical": true
+  },
+  {
+    "file": "samples/issue8322/cell-floating-table.hwpx",
+    "step": 3,
+    "base": 1,
+    "candidate": 1,
+    "identical": true
+  },
+  {
+    "file": "samples/issue8323/nested-group-textbox.hwpx",
+    "step": 0,
+    "base": 0,
+    "candidate": 0,
+    "identical": true
+  },
+  {
+    "file": "samples/issue8323/nested-group-textbox.hwpx",
+    "step": 1,
+    "base": 0,
+    "candidate": 0,
+    "identical": true
+  },
+  {
+    "file": "samples/issue8323/nested-group-textbox.hwpx",
+    "step": 2,
+    "base": 1,
+    "candidate": 1,
+    "identical": true
+  },
+  {
+    "file": "samples/issue8323/nested-group-textbox.hwpx",
+    "step": 3,
+    "base": 1,
+    "candidate": 1,
+    "identical": true
+  }
+]
