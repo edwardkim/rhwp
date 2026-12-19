@@ -45,6 +45,8 @@ runTest('#7623 CanvasKit 화면의 측정된 기호 공급자', async ({ page, b
   }
   assert.equal(result.diagnostics.lastRenderCompleted, true);
   assert.deepEqual(result.diagnostics.lastUnexpectedUnsupportedOps, []);
+  assert.deepEqual(result.diagnostics.lastUnsupportedOps, [],
+    'the independent tally mark must not suppress the adjacent heading');
   assert.ok(result.diagnostics.fontSubstitutions.some(entry =>
     entry.kind === 'glyphCoverageFallback' && /HCR\s*Batang|함초롬바탕/i.test(entry.resolvedFamily)),
   'CanvasKit must actually paint with the prepared HCR Batang face');

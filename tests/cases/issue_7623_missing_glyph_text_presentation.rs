@@ -69,4 +69,8 @@ fn missing_sign_advance_and_white_circle_keep_the_print_positions() {
         .as_array()
         .unwrap()
         .contains(&Value::from("함초롬바탕")));
+    assert!(
+        !preflight.to_string().contains("scriptTextRequiresShaping"),
+        "the independent U+1D372 tally mark must not exclude its heading"
+    );
 }
