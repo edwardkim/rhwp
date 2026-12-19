@@ -1,0 +1,102 @@
+{
+  "summary": {
+    "compared_pages": 2,
+    "average_silhouette_raw_match_percent": 99.9745,
+    "worst_silhouette_raw_match_percent": 99.95234,
+    "pixel_diff_threshold": 32,
+    "average_pixel_match_percent": 98.48227,
+    "worst_pixel_match_percent": 97.68103,
+    "average_ink_match_percent": 68.86934,
+    "worst_ink_match_percent": 65.39705,
+    "average_visual_accuracy_proxy_percent": 68.86934,
+    "worst_visual_accuracy_proxy_percent": 65.39705,
+    "average_tolerant_content_match_percent": 99.9745,
+    "worst_tolerant_content_match_percent": 99.95234,
+    "worst_pages": [
+      379,
+      239
+    ]
+  },
+  "pages": [
+    {
+      "page": 239,
+      "rhwp_png": "output/pr-review/integration-20261219-10519-10532/after-tracking/protected/wasm/agri-vocational/rhwp_png/rhwp_239.png",
+      "pdf_png": "output/pr-review/integration-20261219-10519-10532/after-tracking/protected/wasm/agri-vocational/pdf_png/pdf-239.png",
+      "overlay_png": "mydocs/pr/assets/integration_20261219_10519_10532/protected/wasm/agri-vocational/overlay_239.png",
+      "width": 794,
+      "height": 1122,
+      "pixel_diff_threshold": 32,
+      "overlay_color_legend": {
+        "rhwp_only": "blue",
+        "pdf_only": "red",
+        "both_different": "orange",
+        "matching": "gray"
+      },
+      "total_pixels": 890868,
+      "diff_pixels": 6383,
+      "diff_ratio": 0.00716492,
+      "pixel_match_percent": 99.28351,
+      "ink_union_pixels": 23078,
+      "ink_diff_pixels": 6383,
+      "ink_diff_ratio": 0.27658376,
+      "ink_match_percent": 72.34162,
+      "visual_accuracy_proxy_percent": 72.34162,
+      "tolerant_content_match_radius_px": 2,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.95234,
+      "silhouette_raw_unmatched_pixels": 11,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 23078,
+      "tolerant_content_match_percent": 99.95234,
+      "mean_abs_channel_delta": 0.74,
+      "max_channel_delta": 255,
+      "diff_bbox": [
+        136,
+        133,
+        658,
+        997
+      ]
+    },
+    {
+      "page": 379,
+      "rhwp_png": "output/pr-review/integration-20261219-10519-10532/after-tracking/protected/wasm/agri-vocational/rhwp_png/rhwp_379.png",
+      "pdf_png": "output/pr-review/integration-20261219-10519-10532/after-tracking/protected/wasm/agri-vocational/pdf_png/pdf-379.png",
+      "overlay_png": "mydocs/pr/assets/integration_20261219_10519_10532/protected/wasm/agri-vocational/overlay_379.png",
+      "width": 794,
+      "height": 1122,
+      "pixel_diff_threshold": 32,
+      "overlay_color_legend": {
+        "rhwp_only": "blue",
+        "pdf_only": "red",
+        "both_different": "orange",
+        "matching": "gray"
+      },
+      "total_pixels": 890868,
+      "diff_pixels": 20659,
+      "diff_ratio": 0.02318974,
+      "pixel_match_percent": 97.68103,
+      "ink_union_pixels": 59703,
+      "ink_diff_pixels": 20659,
+      "ink_diff_ratio": 0.34602951,
+      "ink_match_percent": 65.39705,
+      "visual_accuracy_proxy_percent": 65.39705,
+      "tolerant_content_match_radius_px": 2,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.99665,
+      "silhouette_raw_unmatched_pixels": 2,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 59703,
+      "tolerant_content_match_percent": 99.99665,
+      "mean_abs_channel_delta": 2.21,
+      "max_channel_delta": 255,
+      "diff_bbox": [
+        136,
+        133,
+        657,
+        997
+      ]
+    }
+  ]
+}

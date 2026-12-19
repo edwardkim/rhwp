@@ -1,0 +1,78 @@
+{
+  "source": "3391853362da35da0c72c16b85a467fb8a2452cb",
+  "sweep_recorded_head": "cc88a738bdfa5b3a2773aabf60e4076c664ab7f6",
+  "input": {
+    "path": "samples/shape-group-02.hwp",
+    "sha256": "12a4b4962a57b4d292d23a1809255ddb7e8400af4dc7884c5bcb7b4767a6628f"
+  },
+  "pdf": {
+    "path": "pdf/shape-group-02-hwp-2020.pdf",
+    "sha256": "ab759c9c2031f4a6fe64c75381a2c5dbf215777a98b1b0b7cd0243f801662dc7"
+  },
+  "backend": "wasm",
+  "profile": "print",
+  "compat": "2022",
+  "dpi": 96,
+  "radius_px": 2,
+  "font_environment": null,
+  "font_programs": [
+    {
+      "name": "HBATANG.TTF",
+      "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+    }
+  ],
+  "binary": {
+    "configured": "output/pr-review/integration-20261219-10519-10532/after-tracking/candidate/rhwp",
+    "path": "output/pr-review/integration-20261219-10519-10532/after-tracking/candidate/rhwp",
+    "sha256": "e1bcb0353570722c3a20cb851b365e5dc3fcb38b871f9f9566201931e29782ae"
+  },
+  "wasm": {
+    "files": [
+      {
+        "path": "output/pr-review/integration-20261219-10519-10532/after-tracking/candidate/wasm-pkg/rhwp.js",
+        "sha256": "e9690f3bb17d20b923c80fddf9857871e3583240f3855eda96e73a3e6aa7f4c7"
+      },
+      {
+        "path": "output/pr-review/integration-20261219-10519-10532/after-tracking/candidate/wasm-pkg/rhwp_bg.wasm",
+        "sha256": "eccfbaab2c89033c5212efc9ffbccd8e7f7ed1c636b3c3f70ebfe5d386973baa"
+      }
+    ],
+    "exporter_sha256": "ebcdb7963e53661795e0678181131c936021ab7ef6cbed5f09abac0d41ddaa6f",
+    "font_registration_sha256": "1e1ea69321114bd6d8878e583932972655ae95687fb25b93edd651809f5bcc27",
+    "comparison_profile": "print",
+    "font_policy": "document embedded glyph resources; requested Canvas families supplied once per worker",
+    "render_tree": "WASM getPageRenderTree"
+  },
+  "linked_images": [],
+  "pdf_rasterizer": {
+    "program": "pypdfium2",
+    "backend": "pdfium",
+    "policy": "pdfium_smooth_rgb_exact_dpi_v2",
+    "antialias": {
+      "text": true,
+      "image": true,
+      "path": true
+    },
+    "coordinate_transform": {
+      "scale": "dpi/72 on both axes",
+      "buffer_extent": "ceil(page_points*dpi/72)",
+      "annotations": true
+    },
+    "script_sha256": "07c52ba9c3bf83d0d8554ea73e22ee441dc79b4009fcd1a130bad00d25f56030",
+    "available": true,
+    "executable": "~/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/bin/python3.12",
+    "executable_sha256": "dcebc9a450a63fcc1801995f64c59705dd5eaddb26bcd817b7bfcee5d9b7300e",
+    "library": "venv/lib/python3.12/site-packages/pypdfium2_raw/libpdfium.dylib",
+    "library_sha256": "33c98063af28c0b7cbf8227f4422bf5c15942df2455cf7f0a5dce3dc601d52b0",
+    "version": "153.0.7999.0",
+    "wrapper_version": "5.13.0",
+    "version_exit_code": 0
+  },
+  "sweep_script": {
+    "path": "scripts/visual_sweep.py",
+    "sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb"
+  },
+  "measurement_manifest_sha256": "6e5d5f8667c391fd0c6a9b55c534b349e9fa84fbf919f3b00ef1e74990c97bc8",
+  "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+  "page_count": 1
+}
