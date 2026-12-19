@@ -3922,7 +3922,9 @@ export class InputHandler {
       || effects.flowChanged
       || effects.paginationCompleted;
     if (effects.focusedCursorGeometry) {
-      this.cursor.prepareFocusedCellCursorGeometry(effects.focusedCursorGeometry);
+      this.cursor.prepareFocusedCellCursorGeometry(
+        effects.focusedCursorGeometry, this.isComposing ? this.compositionAnchor : null,
+      );
     } else if (hasTextMutation) {
       this.cursor.invalidateFocusedCellCursorGeometry();
     }
@@ -4224,7 +4226,7 @@ export class InputHandler {
               JSON.stringify(anchor.cellPath), anchor.charOffset,
             );
           } else if (anchor.parentParaIndex !== undefined) {
-            startRect = this.wasm.getCursorRectInCell(
+            startRect = this.cursor.getFocusedCompositionStart(anchor) ?? this.wasm.getCursorRectInCell(
               anchor.sectionIndex, anchor.parentParaIndex,
               anchor.controlIndex!, anchor.cellIndex!,
               anchor.cellParaIndex!, anchor.charOffset,

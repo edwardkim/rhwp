@@ -112,6 +112,53 @@ wasm.nextRect = rect(170);
 cursor.moveTo(position(135));
 result.vertical = { rect: cursor.getRect(), calls: wasm.nearCalls };
 
+// 같은 셀의 ㅎ → 하 → 한은 첫 삽입 뒤 같은 offset에서 두 번 교체한다.
+wasm.vertical = 0;
+wasm.nearCalls = 0;
+const anchor = position(131);
+cursor.moveToHit({ ...anchor, cursorRect: rect(100) });
+result.ime = [];
+for (const [base, source, dx] of [[10, 131, 8], [11, 132, 4], [12, 132, 2]]) {
+  cursor.prepareFocusedCellCursorGeometry(transition(base, base + 1, source, 132, dx), anchor);
+  const pending = cursor.getFocusedCompositionStart(anchor);
+  cursor.moveTo(position(132));
+  result.ime.push({ pending, origin: cursor.getFocusedCompositionStart(anchor), end: cursor.getRect() });
+}
+result.imeCalls = wasm.nearCalls;
+result.differentAnchor = cursor.getFocusedCompositionStart(position(132));
+result.differentCell = cursor.getFocusedCompositionStart({ ...anchor, cellPath: [{ ...pathEntry, cellIndex: 3 }] });
+const next = position(132);
+cursor.prepareFocusedCellCursorGeometry(transition(13, 14, 132, 133, 6), next);
+cursor.moveTo(position(133));
+result.next = cursor.getFocusedCompositionStart(next);
+result.previous = cursor.getFocusedCompositionStart(anchor);
+cursor.prepareFocusedCellCursorGeometry(transition(13, 15, 133, 133, 2), next);
+cursor.moveTo(position(133));
+result.afterStale = cursor.getFocusedCompositionStart(next);
+cursor.prepareFocusedCellCursorGeometry(transition(15, 16, 133, 134, 5), position(133));
+cursor.moveTo(position(134));
+cursor.invalidateFocusedCellCursorGeometry();
+result.afterFlush = cursor.getFocusedCompositionStart(position(133));
+
+// target이 맞지 않거나 셀 밖으로 밀려 exact 조회한 이동에는 준비했던 시작점을 쓰지 않는다.
+cursor.moveToHit({ ...anchor, cursorRect: rect(100) });
+cursor.prepareFocusedCellCursorGeometry(transition(20, 21, 131, 132, 8), anchor);
+cursor.moveTo(position(133));
+result.afterWrongTarget = cursor.getFocusedCompositionStart(anchor);
+cursor.moveToHit({ ...anchor, cursorRect: rect(300) });
+cursor.prepareFocusedCellCursorGeometry(transition(21, 22, 131, 132, 8), anchor);
+cursor.moveTo(position(132));
+result.afterOutOfBounds = cursor.getFocusedCompositionStart(anchor);
+
+// 같은 offset을 다시 클릭해도 앞선 조합 위치를 물려받지 않는다.
+cursor.moveToHit({ ...anchor, cursorRect: rect(100) });
+cursor.prepareFocusedCellCursorGeometry(transition(22, 23, 131, 132, 8), anchor);
+cursor.moveTo(position(132));
+cursor.moveToHit({ ...position(132), cursorRect: rect(225) });
+cursor.prepareFocusedCellCursorGeometry(transition(23, 24, 132, 132, 2), anchor);
+cursor.moveTo(position(132));
+result.afterPointer = cursor.getFocusedCompositionStart(anchor);
+
 process.stdout.write('###' + JSON.stringify(result) + '###');
 `);
 
@@ -138,6 +185,23 @@ test('#3137 same-line transition은 exact query 없이 연속 revision으로 적
   assert.equal(observed.secondPrepared, true);
   assert.equal(observed.second.calls, 0);
   assert.equal(observed.second.rect.x, 115.75);
+});
+
+test('#3137 한글 조합은 승인된 셀 이동에서만 처음의 글자 위치를 이어 쓴다', () => {
+  assert.equal(observed.imeCalls, 0);
+  assert.deepEqual(observed.ime.map((step) => step.pending), [null, null, null]);
+  assert.deepEqual(observed.ime.map((step) => step.origin.x), [100, 100, 100]);
+  assert.deepEqual(observed.ime.map((step) => step.end.x), [108, 112, 114]);
+  assert.equal(observed.ime[0].origin.cellBounds.w, 300);
+  assert.equal(observed.differentAnchor, null);
+  assert.equal(observed.differentCell, null);
+  assert.equal(observed.next.x, 114);
+  assert.equal(observed.previous, null);
+  assert.equal(observed.afterStale, null);
+  assert.equal(observed.afterFlush, null);
+  assert.equal(observed.afterWrongTarget, null);
+  assert.equal(observed.afterOutOfBounds, null);
+  assert.equal(observed.afterPointer, null);
 });
 
 test('#3137 revision mismatch와 flush/vertical 경계는 exact query로 fallback한다', () => {

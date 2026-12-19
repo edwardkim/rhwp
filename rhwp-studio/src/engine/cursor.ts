@@ -56,6 +56,8 @@ export class CursorState {
   private focusedGeometryRevision: number | null = null;
   /** mutation 직후 다음 moveTo 한 번에만 소비하는 focused geometry transition. */
   private preparedFocusedGeometry: FocusedCellCursorGeometry | null = null;
+  /** 같은 줄에서 이어지는 조합의 첫 삽입 위치. 이동이 승인된 revision에서만 유효하다. */
+  private focusedCompositionStart: { anchor: DocumentPosition; rect: CursorRect; revision: number } | null = null;
 
   /** 수직 이동 시 원래 X 좌표를 기억 (§6.4.4 preferred X) */
   private preferredX: number | null = null;
@@ -562,7 +564,10 @@ export class CursorState {
    * 준비가 실패하면 mutation 뒤의 직전 rect는 더 이상 현재 문서의 exact geometry가
    * 아니므로 invalid로 두고, moveTo가 기존 WASM exact query로 복구하게 한다.
    */
-  prepareFocusedCellCursorGeometry(geometry: FocusedCellCursorGeometry): boolean {
+  prepareFocusedCellCursorGeometry(
+    geometry: FocusedCellCursorGeometry,
+    compositionAnchor: DocumentPosition | null = null,
+  ): boolean {
     this.preparedFocusedGeometry = null;
     const revisionMatches = this.focusedGeometryRevision === null
       || geometry.baseRevision === this.focusedGeometryRevision;
@@ -579,13 +584,30 @@ export class CursorState {
       this.invalidateFocusedCellCursorGeometry();
       return false;
     }
+    // 첫 삽입의 source는 조합 시작점이다. 이어지는 교체의 source는 직전
+    // 조합의 끝이므로, 같은 앵커와 revision이 이어질 때만 처음의 rect를 보존한다.
+    if (compositionAnchor && CursorState.sameFocusedCellPosition(geometry.source, compositionAnchor)) {
+      this.focusedCompositionStart = { anchor: geometry.source, rect: this.rect, revision: geometry.revision };
+    } else if (compositionAnchor && this.focusedCompositionStart && this.getFocusedCompositionStart(compositionAnchor)) {
+      this.focusedCompositionStart.revision = geometry.revision;
+    } else {
+      this.focusedCompositionStart = null;
+    }
     this.preparedFocusedGeometry = geometry;
     return true;
+  }
+
+  getFocusedCompositionStart(anchor: DocumentPosition): CursorRect | null {
+    const start = this.focusedCompositionStart;
+    if (!start || !this.focusedGeometryValid || start.revision !== this.focusedGeometryRevision
+      || !CursorState.sameFocusedCellPosition(start.anchor, anchor)) return null;
+    return { ...start.rect };
   }
 
   /** pagination commit/flush 또는 geometry 없는 mutation 뒤 다음 이동을 exact query로 강제한다. */
   invalidateFocusedCellCursorGeometry(): void {
     this.preparedFocusedGeometry = null;
+    this.focusedCompositionStart = null;
     this.focusedGeometryValid = false;
     this.focusedGeometryRevision = null;
   }
