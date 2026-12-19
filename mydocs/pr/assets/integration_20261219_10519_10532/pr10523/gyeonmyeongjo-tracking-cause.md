@@ -19,3 +19,8 @@ Native에서 실제 한양견명조 프로그램을 자동 인증하면 CFF 글�
 검증에 한글 및 영문 family를 추가한다. 실제 원본 HFT glyph의 굵기 전진 약 0.05em을
 보존한다. 기존 CFF 반례와 TrueType 선언의 비적용 범위를 기존 회귀 테스트에 추가한다.
 최종 판정은 원래 공급 환경에서 다시 빌드한 Native 및 fresh WASM과 보호문서 비교로 한다.
+
+보정 커밋 `68a8ead3ea`와 family 판정 회귀 보강 `3391853362` 이후 새 Native
+실행 파일을 빌드했다. 최초 조건 그대로 원본 3쪽을 재출력한 raw 판정값은 **100.00%**이다.
+[이전 review](restriction-p3-before/native/review-003.png) · [이전 overlay](restriction-p3-before/native/overlay-003.png) ·
+[보정 review](restriction-p3-after/native/review-003.png) · [보정 overlay](restriction-p3-after/native/overlay-003.png).
