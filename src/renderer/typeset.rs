@@ -4980,8 +4980,8 @@ impl TypesetEngine {
         // 같은 서명이어도 한글 1쪽 유지(오라클 PDF 실측)라 발동 시 +1 회귀(그 축은
         // #2279 OMIT 기계 소관). ② 직파싱 HWP3 는 tac=true "모순 조합" 표만 허용 —
         // 영월군 20099369(HWP3 V3.00, tac=true)는 한글 2022 가 재조판(오라클 4쪽,
-        // 표 아래 깨끗한 배치)하는 반면, tac=false TopAndBottom 은 겹침이 한글
-        // 정본인 계열(#4533 하동군)이라 기존 no-reserve 규칙에 맡긴다.
+        // 표 아래 깨끗한 배치)한다. 비인라인 표는 쪽·용지 기준 배제 영역을 먼저 확인한 뒤
+        // 저장 줄 예약 여부를 판단한다.
         // 밴드-앞 계상 방면: 한글 저장 사다리의 자리차지 표는 밴드가 앵커 줄 **앞**에
         // 계상되는 형(앵커 vpos = 밴드 아래)이 있다 — 직전 문단 저장 vpos 와 앵커
         // 사이 갭이 이미 밴드급이면 사다리는 정상이다(간장 보고서 3738 계열: 갭
@@ -6434,10 +6434,10 @@ impl TypesetEngine {
                     })
                 })
                 .flatten();
-            // [#4533 HWP3] 비-tac TopAndBottom float 인데 저장 사다리가 표를
-            // 예약하지 않은 서식 문서(하동군 21918361: host lh 13.3px·다음 문단
-            // 델타 21.3px vs 표 730px — 표·텍스트 겹침이 한글의 정본인데
-            // typeset/layout 이 +709 과소비). host lh 와 다음 문단 저장 델타가
+            // [#4533 HWP3] 쪽·용지 기준 배제 영역을 적용할 수 없는 경우의 대체 경로.
+            // 하동군 21918361 한컴 2022 Print에서는 줄 뒤 간격만 표에 닿고 본문은
+            // 표 아래에 있으므로 아래 page_band_below_host가 먼저 처리한다.
+            // 기존 판정은 host 줄 높이와 다음 문단 저장 위치의 차이가
             // 둘 다 표 높이의 1/4 미만이면 흐름은 host 줄만 전진한다. HWP5 는
             // 같은 서명이 2중 반증된 환원불가 계열이라 HWP3 계보 한정.
             let next_gap_px = st
@@ -6519,10 +6519,6 @@ impl TypesetEngine {
                 let line = crate::renderer::layout::control_line_seg_index(para, ctrl_idx)
                     .and_then(|index| para.line_segs.get(index))
                     .filter(|seg| !is_synthetic_line_seg(seg))?;
-                let line_advance = crate::renderer::hwpunit_to_px(
-                    line.line_height.max(0) + line.line_spacing.max(0),
-                    self.dpi,
-                );
                 // 흐름이 이미 띠 아래끝에 이른 host 줄(저장 vpos 스냅)도 띠에 닿지 않고 자기 줄을
                 // 점유한다. 07362 1쪽: 용지 기준 표 띠 아래끝 = 빈 host 줄 저장 vpos 620, 다음
                 // 문단 4780 = 620 + 2600 + 1560.
@@ -6536,14 +6532,11 @@ impl TypesetEngine {
                         self.dpi,
                     )
                 } else {
-                    line_advance
+                    crate::renderer::float_placement::line_advance_above_page_table(
+                        line, host_top, top, self.dpi,
+                    )?
                 };
-                (host_top + line_advance <= top + 0.5 || below_band).then_some((
-                    top,
-                    bottom,
-                    line_advance,
-                    below_band,
-                ))
+                Some((top, bottom, line_advance, below_band))
             })
             .flatten();
             if let Some((top, bottom, line_advance, below_band)) = page_band_below_host {

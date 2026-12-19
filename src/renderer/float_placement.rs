@@ -13670,6 +13670,19 @@ pub(crate) fn stored_cell_picture_pushed_line_origin_hu(
     (frame > 0 && first.vertical_pos == para_start.checked_add(frame)?).then_some(para_start)
 }
 
+/// 쪽·용지 기준 자리차지 표 위에 글줄 본체가 들어가면 그 줄은 위에 남는다.
+/// 줄 뒤 간격은 다음 줄 원점에는 포함하되 표와 충돌하는 본체 높이에 더하지 않는다.
+pub(crate) fn line_advance_above_page_table(
+    line: &crate::model::paragraph::LineSeg,
+    host_top: f64,
+    band_top: f64,
+    dpi: f64,
+) -> Option<f64> {
+    let height = line.line_height.max(0);
+    (host_top + hwpunit_to_px(height, dpi) <= band_top + 0.5)
+        .then(|| hwpunit_to_px(height.saturating_add(line.line_spacing.max(0)), dpi))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
