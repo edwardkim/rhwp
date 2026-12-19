@@ -627,17 +627,7 @@ fn parse_para_header(data: &[u8]) -> Paragraph {
     // 0x01 = 구역 나누기, 0x02 = 다단 나누기, 0x04 = 쪽 나누기, 0x08 = 단 나누기
     let break_val = r.read_u8().unwrap_or(0);
     para.raw_break_type = break_val;
-    para.column_type = if break_val & 0x04 != 0 {
-        ColumnBreakType::Page
-    } else if break_val & 0x08 != 0 {
-        ColumnBreakType::Column
-    } else if break_val & 0x01 != 0 {
-        ColumnBreakType::Section
-    } else if break_val & 0x02 != 0 {
-        ColumnBreakType::MultiColumn
-    } else {
-        ColumnBreakType::None
-    };
+    para.column_type = ColumnBreakType::from_raw_break_type(break_val);
 
     // 12바이트 이후 추가 데이터 보존 (라운드트립용)
     if data.len() > 12 {
