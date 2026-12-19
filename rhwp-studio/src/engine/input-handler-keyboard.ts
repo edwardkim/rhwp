@@ -1422,8 +1422,9 @@ export function onKeyDown(this: any, e: KeyboardEvent): void {
     // 파생 상태를 해제하면(#2339) undo 쪽은 커맨드가 실어 둔 셀 블록으로 다시 세워진다.
     if (dispatchCellBlockGlobalShortcut.call(this, e)) return;
 
-    // Let the native clipboard event run while the selected cell block is intact.
-    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'c') return;
+    // 한글 입력기에서 KeyC가 ㅊ으로 전달돼도 브라우저의 copy 이벤트까지 선택을 유지한다.
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey
+      && (e.key.toLowerCase() === 'c' || (e.key === 'ㅊ' && e.code === 'KeyC'))) return;
 
     // [Task #6741] 선택한 칸들의 내용을 한 번에 지우고 블록을 유지한다 — 한컴과 같다.
     // 종전에는 아래 "그 외 키"로 떨어져 블록이 풀리고 캐럿에서 한 글자만 지워졌다.
