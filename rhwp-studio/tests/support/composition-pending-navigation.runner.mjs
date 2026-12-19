@@ -82,6 +82,7 @@ function createHandler(mode = 'body') {
     _imeNavigationGuard: new ImeNavigationGuard(),
     getTextAt: () => '가',
     getNonEmptyHeaderFooterSelection: () => null,
+    getPendingCharShape: () => undefined,
     executeOperation: (operation) => calls.commands.push(operation),
     flushDeferredPaginationIfNeeded: (reason) => calls.barriers.push(reason),
     resetRawTextMutationEffects() {},
