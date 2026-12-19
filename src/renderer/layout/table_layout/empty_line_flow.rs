@@ -268,6 +268,17 @@ impl LayoutEngine {
         if crate::renderer::para_has_no_stored_line_segs(para) {
             return para.controls.is_empty();
         }
+        // 공백 문자로만 구성된 원본 한 줄도 셀의 유일한 본문이면
+        // 줄 상자와 안 여백을 점유한다. 개체 뒤의 빈 꼬리는 제외한다.
+        if cell.paragraphs.len() == 1
+            && para.controls.is_empty()
+            && !para.text.is_empty()
+            && para.text.chars().all(char::is_whitespace)
+            && para.line_segs.len() == 1
+            && self.stored_plain_text_cell_frame(table, cell)
+        {
+            return true;
+        }
         // 실제 종료 줄은 뒤 문단이 없어도 앞 저장 메트릭의 닫힘으로 소유를 증명한다.
         if unit.owns_stored_closing_line
             || (unit.vis_start == 0
