@@ -1,0 +1,23 @@
+{
+  "input": {
+    "path": "mydocs/pr/assets/integration_20261219_10534_10535/pr10534/saved/cycle-hwpx-2.hwpx",
+    "sha256": "c12affef4746f573f207b9153c3587e61c79b36b6a970c410c0dc4700c686e1d"
+  },
+  "pdf": {
+    "path": "pdf/issue9172/pr10534-pasted-hwpx-2020.pdf",
+    "sha256": "a6bd0a61b0309cf61486a9624bf027e8eff322e84094f8f85e8e7d81421f0a27"
+  },
+  "server": {
+    "job_id": "96a84f84-1e95-4399-a731-b2326dc4de67",
+    "status": "success",
+    "engine": "2020",
+    "hancom_version": "11.0.0.9172",
+    "pdf_page_count": 4,
+    "logical_page_count": 4,
+    "pdf_print_method": 0,
+    "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+    "backend": "hwp-automation-local-server",
+    "sha256": "a6bd0a61b0309cf61486a9624bf027e8eff322e84094f8f85e8e7d81421f0a27",
+    "size": 68962
+  }
+}

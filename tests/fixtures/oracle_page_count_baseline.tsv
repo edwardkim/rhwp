@@ -266,6 +266,8 @@ samples/issue10486/cheongju-taxi-report-173p.hwp	173	173
 samples/issue10506/teacher-eval-survey-p12-13.hwp	4	4
 # 검증한 과거 경로: pdf/issue10506/teacher-eval-survey-table-p19-hancom2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
 samples/issue10506/teacher-eval-survey-table-p19.hwp	3	3
+# 검증한 과거 경로: pdf/issue10528/self_employed_ecosystem_report-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue10528/self_employed_ecosystem_report.hwp	130	130
 samples/issue1510_coanchored_float_tables.hwp	1	1
 samples/issue1510_coanchored_float_tables.hwpx	2	2
 samples/issue1663_coanchored_float_orphan.hwpx	2	2
