@@ -18512,10 +18512,21 @@ content_cell_y + pad_top + match cell.vertical_align {
             // 띠를 그림 수만큼 부풀려 행이 쪽에 못 들어간다.
             let no_stored_ladder = crate::renderer::para_has_no_stored_line_segs(p);
             let parallel_other_band = if (native_hwp5_rowbreak_float_ladder || no_stored_ladder)
-                && p.text.trim().is_empty()
                 && !p.text.contains(['\r', '\n'])
             {
-                self.paragraph_parallel_other_non_inline_flow_band_height(&p.controls)
+                if p.text.trim().is_empty() {
+                    self.paragraph_parallel_other_non_inline_flow_band_height(&p.controls)
+                } else if p.line_segs.len() <= 1
+                    && para_top_and_bottom_h == 0.0
+                    && stored_square_picture_controls.is_empty()
+                {
+                    crate::renderer::float_placement::parallel_text_cell_float_band_height(
+                        &p.controls,
+                        self.dpi,
+                    )
+                } else {
+                    None
+                }
             } else {
                 None
             };
