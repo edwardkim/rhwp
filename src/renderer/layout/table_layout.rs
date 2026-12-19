@@ -5378,7 +5378,16 @@ impl LayoutEngine {
                     }
                 }
             }
+            // Hancom centers the outer rule of a paper-relative inline grid
+            // on the actual paper/body origin, even when its ink enters the
+            // top margin. The final body clip includes the rule's ink bbox.
+            let paper_relative_inline = table.common.treat_as_char
+                && table.common.width_criterion == crate::model::shape::SizeCriterion::Paper
+                && table.common.height_criterion == crate::model::shape::SizeCriterion::Paper
+                && table.row_count == 1
+                && table.common.width as f64 * self.dpi / 7200.0 >= self.current_paper_width.get() - 0.5;
             let body_top_clip = (depth == 0
+                && !paper_relative_inline
                 && self.is_body_flow_col_area(col_area)
                 && (table_y - col_area.y).abs() <= 0.5)
                 .then_some(col_area.y);
