@@ -1,0 +1,1835 @@
+{
+  "cases": [
+    {
+      "key": "teacher-eval-survey-full40",
+      "backend": "native",
+      "pages": 40,
+      "original_gate_exit": 0,
+      "candidate_gate_exit": 0,
+      "original_below90": [],
+      "candidate_below90": [],
+      "original_min": "93.67",
+      "candidate_min": "93.67",
+      "identical_png": 40,
+      "lower": [],
+      "higher": [],
+      "original_sha256": "a7dd7b8964d87565f249837cc1416722342f06ea66cbdff9ca14966ca2882fb8",
+      "candidate_sha256": "a7dd7b8964d87565f249837cc1416722342f06ea66cbdff9ca14966ca2882fb8",
+      "input": "c88b64c4f8966c0aab4e6fa5993d1cc75e6edb418603dba60a5921a24ab85573",
+      "pdf": "9ce9460ac84912a7067da33bd8c50ce57dadfd2c96ce4b51a9f027f445ac5009",
+      "font_files": [
+        {
+          "name": "525979822591-Arial.ttf",
+          "sha256": "525979822591a3447cfc49d943d6f7683508e25543407871c0ed8fed05fd2bd9"
+        },
+        {
+          "name": "0086c19e81d2-malgun.ttf",
+          "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+        },
+        {
+          "name": "84b0ba79a5d1-batang.TTC",
+          "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+        },
+        {
+          "name": "4b9ac63e8920-gulim.ttc",
+          "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+        },
+        {
+          "name": "35f84328500f-HBATANG.TTF",
+          "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+        },
+        {
+          "name": "63738010103c-HDOTUM.TTF",
+          "sha256": "63738010103c4b6b33c3b67ae07668f0ec215948804b5a130354c6076cc8e3d0"
+        },
+        {
+          "name": "c5d544769d83-HANBatang.ttf",
+          "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+        },
+        {
+          "name": "1d0437906d52-HANDotum.ttf",
+          "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+        },
+        {
+          "name": "d2f8326a3544-seguisym.ttf",
+          "sha256": "d2f8326a354456d93e78b0537c58793e7072c3617af7d9ee187f10d6d595f510"
+        },
+        {
+          "name": "d72db21f9242-Arial Bold.ttf",
+          "sha256": "d72db21f9242aedd6b917d8549ad5921766b24d5f8d0becfda2ff4c620b3c2e0"
+        },
+        {
+          "name": "374b0190a984-Arial Bold Italic.ttf",
+          "sha256": "374b0190a9844343110d8f8ed1818117a4591803d022bbb2bd189d63a681e731"
+        },
+        {
+          "name": "ce1d2f1ab89d-Arial Italic.ttf",
+          "sha256": "ce1d2f1ab89db45f9796100eee960f5702a40e84c225c2b48c3ec3e81d153f98"
+        },
+        {
+          "name": "f3b4ffff71c2-Times New Roman.ttf",
+          "sha256": "f3b4ffff71c2a0c7227d37497683b2498fb2d0a4e8beae26f022e3ccfcaabfa3"
+        },
+        {
+          "name": "50f5b1f27b7d-Times New Roman Bold.ttf",
+          "sha256": "50f5b1f27b7d34621090e437e8b1dd4510a22d2823fc876b3286bed327b64bbb"
+        },
+        {
+          "name": "7bb99c3a6769-Times New Roman Italic.ttf",
+          "sha256": "7bb99c3a67697fbce15ab66d806d9a2151432ce1dab2eaba4156e1251da486c0"
+        },
+        {
+          "name": "906157e8294f-Times New Roman Bold Italic.ttf",
+          "sha256": "906157e8294fdf168d83002eaabde01c2d30fc3f44977be89e33fa22f262002a"
+        },
+        {
+          "name": "0d355f9766ff-HANBatangB.ttf",
+          "sha256": "0d355f9766ffd1c7ec7648260611ddea9e12ea3c610423e552d52b921fc0f29f"
+        },
+        {
+          "name": "5b0b9fa5f3ba-HANDotumB.ttf",
+          "sha256": "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51"
+        },
+        {
+          "name": "a541834fb9cd-malgunbd.ttf",
+          "sha256": "a541834fb9cdde9bd6d2c3ff1565cb0bb5ccf7a15e4e9daf2cb58d9b1cf282aa"
+        },
+        {
+          "name": "49dd1ef0caa6-H2MJSM.TTF",
+          "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc"
+        },
+        {
+          "name": "c7dda73691fb-H2MJRE.TTF",
+          "sha256": "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002"
+        },
+        {
+          "name": "0b18f81f9d46-H2GTRM.TTF",
+          "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+        },
+        {
+          "name": "820d3212f688-H2GTRE.TTF",
+          "sha256": "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171"
+        },
+        {
+          "name": "a3f57b4cb429-H2HDRM.TTF",
+          "sha256": "a3f57b4cb4292977479c1511b52997daadaf04c37f180ff05ab152c4d12ccaf5"
+        },
+        {
+          "name": "c7e500aa94e5-HMKMM_MAC.TTF",
+          "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+        },
+        {
+          "name": "1ad2053ba5c5-HMKMG_MAC.TTF",
+          "sha256": "1ad2053ba5c5268420e252f0d9343f155fb3c749c0bbb179ba95dabd35e088f8"
+        },
+        {
+          "name": "43fcb2a88b48-HMKMOLD_MAC.TTF",
+          "sha256": "43fcb2a88b484f396329a907fa43bad1c164abf10c5b230b0f69c2140edc0119"
+        },
+        {
+          "name": "a3a3cd992a89-HYHWPEQ.TTF",
+          "sha256": "a3a3cd992a89ac38e7707b58143ebdb1da9511d3c462f019cda7f92c30467807"
+        },
+        {
+          "name": "9bcd6064e3b5-wingding.ttf",
+          "sha256": "9bcd6064e3b52fa30a347edd6e82506e2ec8b1602930b423c629a82c10468a5b"
+        },
+        {
+          "name": "d3ca0cd148c7-SPJGT.otf",
+          "sha256": "d3ca0cd148c7191669cb599cb4bb5602261810750114d5d1dd7b5a44b2745f2c"
+        },
+        {
+          "name": "ce22772ec45d-HGSMJ-small.otf",
+          "sha256": "ce22772ec45d28db48094d8097e7fcfed53f3f29b5dda936b623ee37accd8bc0"
+        },
+        {
+          "name": "404f15c157d9-HMEPO.otf",
+          "sha256": "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9"
+        },
+        {
+          "name": "1fbe58016299-HMEPOB.otf",
+          "sha256": "1fbe58016299c2b44b3a297dc45d759c02f892e07ed41e493db882e8f1e83bf6"
+        },
+        {
+          "name": "a0706e9eddd7-HMEPOI.otf",
+          "sha256": "a0706e9eddd7b0b5950b734bcdc999cae82d68fb0b0bc0c41df34f92b25d4739"
+        },
+        {
+          "name": "fb55c8090400-HMEPOBI.otf",
+          "sha256": "fb55c8090400e3a44c3917b80a0dc5e5c52ea3ee93ccfaab2dd357fb6f710470"
+        },
+        {
+          "name": "ff1d49fde63a-Trebuchet MS.ttf",
+          "sha256": "ff1d49fde63aabd7f4fc7cd0a80ac7cdb1b9540058988fcbb64d7c23639a7386"
+        },
+        {
+          "name": "c7df0daa1166-Trebuchet MS Bold.ttf",
+          "sha256": "c7df0daa11665420461614fc22682c687852b2e1cf5c6ff9188096f5d2a8d0b2"
+        },
+        {
+          "name": "7ea9e6c68ffd-Trebuchet MS Bold Italic.ttf",
+          "sha256": "7ea9e6c68ffd1ac74639277fece1b4258a2e51aa8d54d1cae4688b6f39953385"
+        },
+        {
+          "name": "7d7db3ad96a3-Arial Black.ttf",
+          "sha256": "7d7db3ad96a31373c1437c6ab14266f6605495544c8e663558b047521174c42e"
+        },
+        {
+          "name": "6ff0f49540ef-Gulim.ttf",
+          "sha256": "6ff0f49540efc2a6fd980d95e3d930635635b082dd1c10d31fe81b7971d7fdab"
+        },
+        {
+          "name": "e946ae231fb8-KoPubWorld Dotum_Pro Bold.otf",
+          "sha256": "e946ae231fb85eec0c0d21095851ec28fde35ceec86b429a0017f2a748fb3309"
+        },
+        {
+          "name": "e7b2e5ab08d0-KoPubWorld Batang_Pro Bold.otf",
+          "sha256": "e7b2e5ab08d0d39b5a09417a1970fd8e0d7fd5464821339accd40aa61583b4dd"
+        },
+        {
+          "name": "c9dc58e806cf-KoPubWorld Dotum Bold.ttf",
+          "sha256": "c9dc58e806cf639ad33d7c59b06848d2f4c3cf3b367ce52cd456f79a68407635"
+        },
+        {
+          "name": "32ae57906452-KoPub Batang_Pro Medium.otf",
+          "sha256": "32ae579064528dcc9d982bc2286defdd292ffe4c3a6e510ac691b326c3262e5b"
+        },
+        {
+          "name": "bf7451696b5e-KoPub Dotum_Pro Bold.otf",
+          "sha256": "bf7451696b5e657a609c6f284c3052cd97c0b2ede6632bd8831e0f29b33157bd"
+        },
+        {
+          "name": "073a34268273-KoPubWorld Dotum_Pro Medium.otf",
+          "sha256": "073a3426827351e393ba290a59a072aecd830a5daf2e9692828ca20f3d5ff4a0"
+        },
+        {
+          "name": "94de26a11aa2-KoPub Batang Bold.ttf",
+          "sha256": "94de26a11aa25619526ac8183fde4f46e74e22c527acb42aea2e93f5313bbc5b"
+        },
+        {
+          "name": "967efe18063d-KoPub Dotum Bold.ttf",
+          "sha256": "967efe18063dd971c63dde3e8fcb247e0fcf16486a24ba2e284a716e44b90275"
+        },
+        {
+          "name": "529b2f02b962-KoPubWorld Dotum_Pro Light.otf",
+          "sha256": "529b2f02b96276d9209124a72181fcd7bfc656a567718670d0c3934f6c11adea"
+        },
+        {
+          "name": "6269624bd0c5-KoPubWorld Dotum Medium.ttf",
+          "sha256": "6269624bd0c5ae8746a8e731b8087f056088af930a7bbc0efb76902bf732a293"
+        },
+        {
+          "name": "018a0f18613a-KoPub Dotum Light.ttf",
+          "sha256": "018a0f18613a98d446696ea3d36194e288d5d8004aa58327789c830f6179e23d"
+        },
+        {
+          "name": "b7438d61595f-KoPub Batang Light.ttf",
+          "sha256": "b7438d61595fe9584706ab2cb3c9aa2acdc486d61c8299374a30b3e77bc2045f"
+        },
+        {
+          "name": "2d385ffbb351-KoPubWorld Batang_Pro Medium.otf",
+          "sha256": "2d385ffbb351f41cbe82d981a0bc10315e01f4e113424a0ed1b7291a801479bb"
+        },
+        {
+          "name": "895fdc6de0ff-KoPubWorld Batang_Pro Light.otf",
+          "sha256": "895fdc6de0ff0fe24b1a63ae16601c174c810b24daa23ade78115b7e134c4c0a"
+        },
+        {
+          "name": "4702b19eb654-KoPub Batang_Pro Bold.otf",
+          "sha256": "4702b19eb654543dc9eae8ffc0e7b08bf64af1950c77bdef8c737b10e9abb9f4"
+        },
+        {
+          "name": "7a798592beb0-KoPub Batang Medium.ttf",
+          "sha256": "7a798592beb0d35bb557b010c2794cbcc988e89fcbcee0eb5edbb35161141ab4"
+        },
+        {
+          "name": "d0adfdcb40b7-KoPub Dotum Medium.ttf",
+          "sha256": "d0adfdcb40b7e73389128cc0222b53a91e5aa0e653f89967485a1f8b46124eb7"
+        },
+        {
+          "name": "e3ee21a86b6a-KoPubWorld Batang Light.ttf",
+          "sha256": "e3ee21a86b6a6728c567a95aaebd8883480f27ce4f230207b0d7266b5cb3fb18"
+        },
+        {
+          "name": "f2c31ffd195e-KoPubWorld Batang Medium.ttf",
+          "sha256": "f2c31ffd195ea0fe74c9e720592930ed528c52ee7876baffaeff24d42c133d6d"
+        },
+        {
+          "name": "72122f815cad-KoPubWorld Batang Bold.ttf",
+          "sha256": "72122f815cad001c97269bb99337647336b5597d2c3f749a49fb879c9e6ae9ff"
+        },
+        {
+          "name": "6d328d577473-KoPub Dotum_Pro Medium.otf",
+          "sha256": "6d328d57747365966f07e30e93bb6f9ab6e87fef377ac3420ca118b22b2c0d62"
+        },
+        {
+          "name": "dfe6c1e7d1d8-KoPub Batang_Pro Light.otf",
+          "sha256": "dfe6c1e7d1d8ddb88d92508316ebd7c70173014fc9637bf46e2e88fdeab65493"
+        },
+        {
+          "name": "ce18a841b49a-KoPub Dotum_Pro Light.otf",
+          "sha256": "ce18a841b49a1e01e17e94fa1947f5ce4b72ebc4bc56beb12c13218e9a1a2c28"
+        },
+        {
+          "name": "069494cce21a-KoPubWorld Dotum Light.ttf",
+          "sha256": "069494cce21a4222c88e537f256b6f46fee209375aba769f82431b2d382bc84f"
+        }
+      ],
+      "compat": "2022",
+      "dpi": 96,
+      "raster_backend": "native-skia",
+      "original_render_binary": "7217ca43e3808534001eae637ad07c578d24c189ec45dc05050bb8e3bdb880be",
+      "candidate_render_binary": "7b08076d369bebbb9c63ff6c02b90a8f438ae726e880c87730bcdf34c624627f",
+      "original_wasm": [],
+      "candidate_wasm": []
+    },
+    {
+      "key": "teacher-eval-survey-table-p19",
+      "backend": "native",
+      "pages": 3,
+      "original_gate_exit": 0,
+      "candidate_gate_exit": 0,
+      "original_below90": [],
+      "candidate_below90": [],
+      "original_min": "98.58",
+      "candidate_min": "98.58",
+      "identical_png": 3,
+      "lower": [],
+      "higher": [],
+      "original_sha256": "99314e405d14b2c04b0c7c02ca646eab5b171fd78917fa0d2289998b4ab15955",
+      "candidate_sha256": "99314e405d14b2c04b0c7c02ca646eab5b171fd78917fa0d2289998b4ab15955",
+      "input": "da89968c87e0841e14fa87f23e2691d0da53384244f3e35f1d1fd065dffb150d",
+      "pdf": "b1c99f300bc4ba1e5776d655e2bbb0b224a03dba1a1d480f1310ce4c4d3bb1e1",
+      "font_files": [
+        {
+          "name": "525979822591-Arial.ttf",
+          "sha256": "525979822591a3447cfc49d943d6f7683508e25543407871c0ed8fed05fd2bd9"
+        },
+        {
+          "name": "0086c19e81d2-malgun.ttf",
+          "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+        },
+        {
+          "name": "84b0ba79a5d1-batang.TTC",
+          "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+        },
+        {
+          "name": "4b9ac63e8920-gulim.ttc",
+          "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+        },
+        {
+          "name": "35f84328500f-HBATANG.TTF",
+          "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+        },
+        {
+          "name": "63738010103c-HDOTUM.TTF",
+          "sha256": "63738010103c4b6b33c3b67ae07668f0ec215948804b5a130354c6076cc8e3d0"
+        },
+        {
+          "name": "c5d544769d83-HANBatang.ttf",
+          "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+        },
+        {
+          "name": "1d0437906d52-HANDotum.ttf",
+          "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+        },
+        {
+          "name": "d2f8326a3544-seguisym.ttf",
+          "sha256": "d2f8326a354456d93e78b0537c58793e7072c3617af7d9ee187f10d6d595f510"
+        },
+        {
+          "name": "d72db21f9242-Arial Bold.ttf",
+          "sha256": "d72db21f9242aedd6b917d8549ad5921766b24d5f8d0becfda2ff4c620b3c2e0"
+        },
+        {
+          "name": "374b0190a984-Arial Bold Italic.ttf",
+          "sha256": "374b0190a9844343110d8f8ed1818117a4591803d022bbb2bd189d63a681e731"
+        },
+        {
+          "name": "ce1d2f1ab89d-Arial Italic.ttf",
+          "sha256": "ce1d2f1ab89db45f9796100eee960f5702a40e84c225c2b48c3ec3e81d153f98"
+        },
+        {
+          "name": "f3b4ffff71c2-Times New Roman.ttf",
+          "sha256": "f3b4ffff71c2a0c7227d37497683b2498fb2d0a4e8beae26f022e3ccfcaabfa3"
+        },
+        {
+          "name": "50f5b1f27b7d-Times New Roman Bold.ttf",
+          "sha256": "50f5b1f27b7d34621090e437e8b1dd4510a22d2823fc876b3286bed327b64bbb"
+        },
+        {
+          "name": "7bb99c3a6769-Times New Roman Italic.ttf",
+          "sha256": "7bb99c3a67697fbce15ab66d806d9a2151432ce1dab2eaba4156e1251da486c0"
+        },
+        {
+          "name": "906157e8294f-Times New Roman Bold Italic.ttf",
+          "sha256": "906157e8294fdf168d83002eaabde01c2d30fc3f44977be89e33fa22f262002a"
+        },
+        {
+          "name": "0d355f9766ff-HANBatangB.ttf",
+          "sha256": "0d355f9766ffd1c7ec7648260611ddea9e12ea3c610423e552d52b921fc0f29f"
+        },
+        {
+          "name": "5b0b9fa5f3ba-HANDotumB.ttf",
+          "sha256": "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51"
+        },
+        {
+          "name": "a541834fb9cd-malgunbd.ttf",
+          "sha256": "a541834fb9cdde9bd6d2c3ff1565cb0bb5ccf7a15e4e9daf2cb58d9b1cf282aa"
+        },
+        {
+          "name": "49dd1ef0caa6-H2MJSM.TTF",
+          "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc"
+        },
+        {
+          "name": "c7dda73691fb-H2MJRE.TTF",
+          "sha256": "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002"
+        },
+        {
+          "name": "0b18f81f9d46-H2GTRM.TTF",
+          "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+        },
+        {
+          "name": "820d3212f688-H2GTRE.TTF",
+          "sha256": "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171"
+        },
+        {
+          "name": "a3f57b4cb429-H2HDRM.TTF",
+          "sha256": "a3f57b4cb4292977479c1511b52997daadaf04c37f180ff05ab152c4d12ccaf5"
+        },
+        {
+          "name": "c7e500aa94e5-HMKMM_MAC.TTF",
+          "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+        },
+        {
+          "name": "1ad2053ba5c5-HMKMG_MAC.TTF",
+          "sha256": "1ad2053ba5c5268420e252f0d9343f155fb3c749c0bbb179ba95dabd35e088f8"
+        },
+        {
+          "name": "43fcb2a88b48-HMKMOLD_MAC.TTF",
+          "sha256": "43fcb2a88b484f396329a907fa43bad1c164abf10c5b230b0f69c2140edc0119"
+        },
+        {
+          "name": "a3a3cd992a89-HYHWPEQ.TTF",
+          "sha256": "a3a3cd992a89ac38e7707b58143ebdb1da9511d3c462f019cda7f92c30467807"
+        },
+        {
+          "name": "9bcd6064e3b5-wingding.ttf",
+          "sha256": "9bcd6064e3b52fa30a347edd6e82506e2ec8b1602930b423c629a82c10468a5b"
+        },
+        {
+          "name": "d3ca0cd148c7-SPJGT.otf",
+          "sha256": "d3ca0cd148c7191669cb599cb4bb5602261810750114d5d1dd7b5a44b2745f2c"
+        },
+        {
+          "name": "ce22772ec45d-HGSMJ-small.otf",
+          "sha256": "ce22772ec45d28db48094d8097e7fcfed53f3f29b5dda936b623ee37accd8bc0"
+        },
+        {
+          "name": "404f15c157d9-HMEPO.otf",
+          "sha256": "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9"
+        },
+        {
+          "name": "1fbe58016299-HMEPOB.otf",
+          "sha256": "1fbe58016299c2b44b3a297dc45d759c02f892e07ed41e493db882e8f1e83bf6"
+        },
+        {
+          "name": "a0706e9eddd7-HMEPOI.otf",
+          "sha256": "a0706e9eddd7b0b5950b734bcdc999cae82d68fb0b0bc0c41df34f92b25d4739"
+        },
+        {
+          "name": "fb55c8090400-HMEPOBI.otf",
+          "sha256": "fb55c8090400e3a44c3917b80a0dc5e5c52ea3ee93ccfaab2dd357fb6f710470"
+        },
+        {
+          "name": "ff1d49fde63a-Trebuchet MS.ttf",
+          "sha256": "ff1d49fde63aabd7f4fc7cd0a80ac7cdb1b9540058988fcbb64d7c23639a7386"
+        },
+        {
+          "name": "c7df0daa1166-Trebuchet MS Bold.ttf",
+          "sha256": "c7df0daa11665420461614fc22682c687852b2e1cf5c6ff9188096f5d2a8d0b2"
+        },
+        {
+          "name": "7ea9e6c68ffd-Trebuchet MS Bold Italic.ttf",
+          "sha256": "7ea9e6c68ffd1ac74639277fece1b4258a2e51aa8d54d1cae4688b6f39953385"
+        },
+        {
+          "name": "7d7db3ad96a3-Arial Black.ttf",
+          "sha256": "7d7db3ad96a31373c1437c6ab14266f6605495544c8e663558b047521174c42e"
+        },
+        {
+          "name": "6ff0f49540ef-Gulim.ttf",
+          "sha256": "6ff0f49540efc2a6fd980d95e3d930635635b082dd1c10d31fe81b7971d7fdab"
+        },
+        {
+          "name": "e946ae231fb8-KoPubWorld Dotum_Pro Bold.otf",
+          "sha256": "e946ae231fb85eec0c0d21095851ec28fde35ceec86b429a0017f2a748fb3309"
+        },
+        {
+          "name": "e7b2e5ab08d0-KoPubWorld Batang_Pro Bold.otf",
+          "sha256": "e7b2e5ab08d0d39b5a09417a1970fd8e0d7fd5464821339accd40aa61583b4dd"
+        },
+        {
+          "name": "c9dc58e806cf-KoPubWorld Dotum Bold.ttf",
+          "sha256": "c9dc58e806cf639ad33d7c59b06848d2f4c3cf3b367ce52cd456f79a68407635"
+        },
+        {
+          "name": "32ae57906452-KoPub Batang_Pro Medium.otf",
+          "sha256": "32ae579064528dcc9d982bc2286defdd292ffe4c3a6e510ac691b326c3262e5b"
+        },
+        {
+          "name": "bf7451696b5e-KoPub Dotum_Pro Bold.otf",
+          "sha256": "bf7451696b5e657a609c6f284c3052cd97c0b2ede6632bd8831e0f29b33157bd"
+        },
+        {
+          "name": "073a34268273-KoPubWorld Dotum_Pro Medium.otf",
+          "sha256": "073a3426827351e393ba290a59a072aecd830a5daf2e9692828ca20f3d5ff4a0"
+        },
+        {
+          "name": "94de26a11aa2-KoPub Batang Bold.ttf",
+          "sha256": "94de26a11aa25619526ac8183fde4f46e74e22c527acb42aea2e93f5313bbc5b"
+        },
+        {
+          "name": "967efe18063d-KoPub Dotum Bold.ttf",
+          "sha256": "967efe18063dd971c63dde3e8fcb247e0fcf16486a24ba2e284a716e44b90275"
+        },
+        {
+          "name": "529b2f02b962-KoPubWorld Dotum_Pro Light.otf",
+          "sha256": "529b2f02b96276d9209124a72181fcd7bfc656a567718670d0c3934f6c11adea"
+        },
+        {
+          "name": "6269624bd0c5-KoPubWorld Dotum Medium.ttf",
+          "sha256": "6269624bd0c5ae8746a8e731b8087f056088af930a7bbc0efb76902bf732a293"
+        },
+        {
+          "name": "018a0f18613a-KoPub Dotum Light.ttf",
+          "sha256": "018a0f18613a98d446696ea3d36194e288d5d8004aa58327789c830f6179e23d"
+        },
+        {
+          "name": "b7438d61595f-KoPub Batang Light.ttf",
+          "sha256": "b7438d61595fe9584706ab2cb3c9aa2acdc486d61c8299374a30b3e77bc2045f"
+        },
+        {
+          "name": "2d385ffbb351-KoPubWorld Batang_Pro Medium.otf",
+          "sha256": "2d385ffbb351f41cbe82d981a0bc10315e01f4e113424a0ed1b7291a801479bb"
+        },
+        {
+          "name": "895fdc6de0ff-KoPubWorld Batang_Pro Light.otf",
+          "sha256": "895fdc6de0ff0fe24b1a63ae16601c174c810b24daa23ade78115b7e134c4c0a"
+        },
+        {
+          "name": "4702b19eb654-KoPub Batang_Pro Bold.otf",
+          "sha256": "4702b19eb654543dc9eae8ffc0e7b08bf64af1950c77bdef8c737b10e9abb9f4"
+        },
+        {
+          "name": "7a798592beb0-KoPub Batang Medium.ttf",
+          "sha256": "7a798592beb0d35bb557b010c2794cbcc988e89fcbcee0eb5edbb35161141ab4"
+        },
+        {
+          "name": "d0adfdcb40b7-KoPub Dotum Medium.ttf",
+          "sha256": "d0adfdcb40b7e73389128cc0222b53a91e5aa0e653f89967485a1f8b46124eb7"
+        },
+        {
+          "name": "e3ee21a86b6a-KoPubWorld Batang Light.ttf",
+          "sha256": "e3ee21a86b6a6728c567a95aaebd8883480f27ce4f230207b0d7266b5cb3fb18"
+        },
+        {
+          "name": "f2c31ffd195e-KoPubWorld Batang Medium.ttf",
+          "sha256": "f2c31ffd195ea0fe74c9e720592930ed528c52ee7876baffaeff24d42c133d6d"
+        },
+        {
+          "name": "72122f815cad-KoPubWorld Batang Bold.ttf",
+          "sha256": "72122f815cad001c97269bb99337647336b5597d2c3f749a49fb879c9e6ae9ff"
+        },
+        {
+          "name": "6d328d577473-KoPub Dotum_Pro Medium.otf",
+          "sha256": "6d328d57747365966f07e30e93bb6f9ab6e87fef377ac3420ca118b22b2c0d62"
+        },
+        {
+          "name": "dfe6c1e7d1d8-KoPub Batang_Pro Light.otf",
+          "sha256": "dfe6c1e7d1d8ddb88d92508316ebd7c70173014fc9637bf46e2e88fdeab65493"
+        },
+        {
+          "name": "ce18a841b49a-KoPub Dotum_Pro Light.otf",
+          "sha256": "ce18a841b49a1e01e17e94fa1947f5ce4b72ebc4bc56beb12c13218e9a1a2c28"
+        },
+        {
+          "name": "069494cce21a-KoPubWorld Dotum Light.ttf",
+          "sha256": "069494cce21a4222c88e537f256b6f46fee209375aba769f82431b2d382bc84f"
+        }
+      ],
+      "compat": "2022",
+      "dpi": 96,
+      "raster_backend": "native-skia",
+      "original_render_binary": "7217ca43e3808534001eae637ad07c578d24c189ec45dc05050bb8e3bdb880be",
+      "candidate_render_binary": "7b08076d369bebbb9c63ff6c02b90a8f438ae726e880c87730bcdf34c624627f",
+      "original_wasm": [],
+      "candidate_wasm": []
+    },
+    {
+      "key": "legacy-symbols-v5.0.1.5",
+      "backend": "native",
+      "pages": 1,
+      "original_gate_exit": 0,
+      "candidate_gate_exit": 0,
+      "original_below90": [],
+      "candidate_below90": [],
+      "original_min": "100.00",
+      "candidate_min": "100.00",
+      "identical_png": 1,
+      "lower": [],
+      "higher": [],
+      "original_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "candidate_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "input": "bd45ac8a92eefc77695a0800130215452cd83f9a2f312e41d4c09385e31857f2",
+      "pdf": "43b5bda7c39f9d4695fe57729f4476e8ab0008fced559047d1b4d07f8b06933c",
+      "font_files": [
+        {
+          "name": "525979822591-Arial.ttf",
+          "sha256": "525979822591a3447cfc49d943d6f7683508e25543407871c0ed8fed05fd2bd9"
+        },
+        {
+          "name": "0086c19e81d2-malgun.ttf",
+          "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+        },
+        {
+          "name": "84b0ba79a5d1-batang.TTC",
+          "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+        },
+        {
+          "name": "4b9ac63e8920-gulim.ttc",
+          "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+        },
+        {
+          "name": "35f84328500f-HBATANG.TTF",
+          "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+        },
+        {
+          "name": "63738010103c-HDOTUM.TTF",
+          "sha256": "63738010103c4b6b33c3b67ae07668f0ec215948804b5a130354c6076cc8e3d0"
+        },
+        {
+          "name": "c5d544769d83-HANBatang.ttf",
+          "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+        },
+        {
+          "name": "1d0437906d52-HANDotum.ttf",
+          "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+        },
+        {
+          "name": "d2f8326a3544-seguisym.ttf",
+          "sha256": "d2f8326a354456d93e78b0537c58793e7072c3617af7d9ee187f10d6d595f510"
+        },
+        {
+          "name": "d72db21f9242-Arial Bold.ttf",
+          "sha256": "d72db21f9242aedd6b917d8549ad5921766b24d5f8d0becfda2ff4c620b3c2e0"
+        },
+        {
+          "name": "374b0190a984-Arial Bold Italic.ttf",
+          "sha256": "374b0190a9844343110d8f8ed1818117a4591803d022bbb2bd189d63a681e731"
+        },
+        {
+          "name": "ce1d2f1ab89d-Arial Italic.ttf",
+          "sha256": "ce1d2f1ab89db45f9796100eee960f5702a40e84c225c2b48c3ec3e81d153f98"
+        },
+        {
+          "name": "f3b4ffff71c2-Times New Roman.ttf",
+          "sha256": "f3b4ffff71c2a0c7227d37497683b2498fb2d0a4e8beae26f022e3ccfcaabfa3"
+        },
+        {
+          "name": "50f5b1f27b7d-Times New Roman Bold.ttf",
+          "sha256": "50f5b1f27b7d34621090e437e8b1dd4510a22d2823fc876b3286bed327b64bbb"
+        },
+        {
+          "name": "7bb99c3a6769-Times New Roman Italic.ttf",
+          "sha256": "7bb99c3a67697fbce15ab66d806d9a2151432ce1dab2eaba4156e1251da486c0"
+        },
+        {
+          "name": "906157e8294f-Times New Roman Bold Italic.ttf",
+          "sha256": "906157e8294fdf168d83002eaabde01c2d30fc3f44977be89e33fa22f262002a"
+        },
+        {
+          "name": "0d355f9766ff-HANBatangB.ttf",
+          "sha256": "0d355f9766ffd1c7ec7648260611ddea9e12ea3c610423e552d52b921fc0f29f"
+        },
+        {
+          "name": "5b0b9fa5f3ba-HANDotumB.ttf",
+          "sha256": "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51"
+        },
+        {
+          "name": "a541834fb9cd-malgunbd.ttf",
+          "sha256": "a541834fb9cdde9bd6d2c3ff1565cb0bb5ccf7a15e4e9daf2cb58d9b1cf282aa"
+        },
+        {
+          "name": "49dd1ef0caa6-H2MJSM.TTF",
+          "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc"
+        },
+        {
+          "name": "c7dda73691fb-H2MJRE.TTF",
+          "sha256": "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002"
+        },
+        {
+          "name": "0b18f81f9d46-H2GTRM.TTF",
+          "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+        },
+        {
+          "name": "820d3212f688-H2GTRE.TTF",
+          "sha256": "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171"
+        },
+        {
+          "name": "a3f57b4cb429-H2HDRM.TTF",
+          "sha256": "a3f57b4cb4292977479c1511b52997daadaf04c37f180ff05ab152c4d12ccaf5"
+        },
+        {
+          "name": "c7e500aa94e5-HMKMM_MAC.TTF",
+          "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+        },
+        {
+          "name": "1ad2053ba5c5-HMKMG_MAC.TTF",
+          "sha256": "1ad2053ba5c5268420e252f0d9343f155fb3c749c0bbb179ba95dabd35e088f8"
+        },
+        {
+          "name": "43fcb2a88b48-HMKMOLD_MAC.TTF",
+          "sha256": "43fcb2a88b484f396329a907fa43bad1c164abf10c5b230b0f69c2140edc0119"
+        },
+        {
+          "name": "a3a3cd992a89-HYHWPEQ.TTF",
+          "sha256": "a3a3cd992a89ac38e7707b58143ebdb1da9511d3c462f019cda7f92c30467807"
+        },
+        {
+          "name": "9bcd6064e3b5-wingding.ttf",
+          "sha256": "9bcd6064e3b52fa30a347edd6e82506e2ec8b1602930b423c629a82c10468a5b"
+        },
+        {
+          "name": "d3ca0cd148c7-SPJGT.otf",
+          "sha256": "d3ca0cd148c7191669cb599cb4bb5602261810750114d5d1dd7b5a44b2745f2c"
+        },
+        {
+          "name": "ce22772ec45d-HGSMJ-small.otf",
+          "sha256": "ce22772ec45d28db48094d8097e7fcfed53f3f29b5dda936b623ee37accd8bc0"
+        },
+        {
+          "name": "404f15c157d9-HMEPO.otf",
+          "sha256": "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9"
+        },
+        {
+          "name": "1fbe58016299-HMEPOB.otf",
+          "sha256": "1fbe58016299c2b44b3a297dc45d759c02f892e07ed41e493db882e8f1e83bf6"
+        },
+        {
+          "name": "a0706e9eddd7-HMEPOI.otf",
+          "sha256": "a0706e9eddd7b0b5950b734bcdc999cae82d68fb0b0bc0c41df34f92b25d4739"
+        },
+        {
+          "name": "fb55c8090400-HMEPOBI.otf",
+          "sha256": "fb55c8090400e3a44c3917b80a0dc5e5c52ea3ee93ccfaab2dd357fb6f710470"
+        }
+      ],
+      "compat": "2022",
+      "dpi": 96,
+      "raster_backend": "native-skia",
+      "original_render_binary": "7217ca43e3808534001eae637ad07c578d24c189ec45dc05050bb8e3bdb880be",
+      "candidate_render_binary": "7b08076d369bebbb9c63ff6c02b90a8f438ae726e880c87730bcdf34c624627f",
+      "original_wasm": [],
+      "candidate_wasm": []
+    },
+    {
+      "key": "legacy-symbols-v5.0.1.6",
+      "backend": "native",
+      "pages": 1,
+      "original_gate_exit": 0,
+      "candidate_gate_exit": 0,
+      "original_below90": [],
+      "candidate_below90": [],
+      "original_min": "99.53",
+      "candidate_min": "99.53",
+      "identical_png": 1,
+      "lower": [],
+      "higher": [],
+      "original_sha256": "733f592a5b840f05ee57b1d2427b1b69abb4f87630242453a5a3cd42ce309325",
+      "candidate_sha256": "733f592a5b840f05ee57b1d2427b1b69abb4f87630242453a5a3cd42ce309325",
+      "input": "7ccb9736edbfbd727c8fdcaa4eff44f4e196168254b3f22c539193e4d78f79d3",
+      "pdf": "d269741fccd472fdf81ab4159cfe7dd773484d740fade75b2b625d4ff7378fc9",
+      "font_files": [
+        {
+          "name": "525979822591-Arial.ttf",
+          "sha256": "525979822591a3447cfc49d943d6f7683508e25543407871c0ed8fed05fd2bd9"
+        },
+        {
+          "name": "0086c19e81d2-malgun.ttf",
+          "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+        },
+        {
+          "name": "84b0ba79a5d1-batang.TTC",
+          "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+        },
+        {
+          "name": "4b9ac63e8920-gulim.ttc",
+          "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+        },
+        {
+          "name": "35f84328500f-HBATANG.TTF",
+          "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+        },
+        {
+          "name": "63738010103c-HDOTUM.TTF",
+          "sha256": "63738010103c4b6b33c3b67ae07668f0ec215948804b5a130354c6076cc8e3d0"
+        },
+        {
+          "name": "c5d544769d83-HANBatang.ttf",
+          "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+        },
+        {
+          "name": "1d0437906d52-HANDotum.ttf",
+          "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+        },
+        {
+          "name": "d2f8326a3544-seguisym.ttf",
+          "sha256": "d2f8326a354456d93e78b0537c58793e7072c3617af7d9ee187f10d6d595f510"
+        },
+        {
+          "name": "d72db21f9242-Arial Bold.ttf",
+          "sha256": "d72db21f9242aedd6b917d8549ad5921766b24d5f8d0becfda2ff4c620b3c2e0"
+        },
+        {
+          "name": "374b0190a984-Arial Bold Italic.ttf",
+          "sha256": "374b0190a9844343110d8f8ed1818117a4591803d022bbb2bd189d63a681e731"
+        },
+        {
+          "name": "ce1d2f1ab89d-Arial Italic.ttf",
+          "sha256": "ce1d2f1ab89db45f9796100eee960f5702a40e84c225c2b48c3ec3e81d153f98"
+        },
+        {
+          "name": "f3b4ffff71c2-Times New Roman.ttf",
+          "sha256": "f3b4ffff71c2a0c7227d37497683b2498fb2d0a4e8beae26f022e3ccfcaabfa3"
+        },
+        {
+          "name": "50f5b1f27b7d-Times New Roman Bold.ttf",
+          "sha256": "50f5b1f27b7d34621090e437e8b1dd4510a22d2823fc876b3286bed327b64bbb"
+        },
+        {
+          "name": "7bb99c3a6769-Times New Roman Italic.ttf",
+          "sha256": "7bb99c3a67697fbce15ab66d806d9a2151432ce1dab2eaba4156e1251da486c0"
+        },
+        {
+          "name": "906157e8294f-Times New Roman Bold Italic.ttf",
+          "sha256": "906157e8294fdf168d83002eaabde01c2d30fc3f44977be89e33fa22f262002a"
+        },
+        {
+          "name": "0d355f9766ff-HANBatangB.ttf",
+          "sha256": "0d355f9766ffd1c7ec7648260611ddea9e12ea3c610423e552d52b921fc0f29f"
+        },
+        {
+          "name": "5b0b9fa5f3ba-HANDotumB.ttf",
+          "sha256": "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51"
+        },
+        {
+          "name": "a541834fb9cd-malgunbd.ttf",
+          "sha256": "a541834fb9cdde9bd6d2c3ff1565cb0bb5ccf7a15e4e9daf2cb58d9b1cf282aa"
+        },
+        {
+          "name": "49dd1ef0caa6-H2MJSM.TTF",
+          "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc"
+        },
+        {
+          "name": "c7dda73691fb-H2MJRE.TTF",
+          "sha256": "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002"
+        },
+        {
+          "name": "0b18f81f9d46-H2GTRM.TTF",
+          "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+        },
+        {
+          "name": "820d3212f688-H2GTRE.TTF",
+          "sha256": "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171"
+        },
+        {
+          "name": "a3f57b4cb429-H2HDRM.TTF",
+          "sha256": "a3f57b4cb4292977479c1511b52997daadaf04c37f180ff05ab152c4d12ccaf5"
+        },
+        {
+          "name": "c7e500aa94e5-HMKMM_MAC.TTF",
+          "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+        },
+        {
+          "name": "1ad2053ba5c5-HMKMG_MAC.TTF",
+          "sha256": "1ad2053ba5c5268420e252f0d9343f155fb3c749c0bbb179ba95dabd35e088f8"
+        },
+        {
+          "name": "43fcb2a88b48-HMKMOLD_MAC.TTF",
+          "sha256": "43fcb2a88b484f396329a907fa43bad1c164abf10c5b230b0f69c2140edc0119"
+        },
+        {
+          "name": "a3a3cd992a89-HYHWPEQ.TTF",
+          "sha256": "a3a3cd992a89ac38e7707b58143ebdb1da9511d3c462f019cda7f92c30467807"
+        },
+        {
+          "name": "9bcd6064e3b5-wingding.ttf",
+          "sha256": "9bcd6064e3b52fa30a347edd6e82506e2ec8b1602930b423c629a82c10468a5b"
+        },
+        {
+          "name": "d3ca0cd148c7-SPJGT.otf",
+          "sha256": "d3ca0cd148c7191669cb599cb4bb5602261810750114d5d1dd7b5a44b2745f2c"
+        },
+        {
+          "name": "ce22772ec45d-HGSMJ-small.otf",
+          "sha256": "ce22772ec45d28db48094d8097e7fcfed53f3f29b5dda936b623ee37accd8bc0"
+        },
+        {
+          "name": "404f15c157d9-HMEPO.otf",
+          "sha256": "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9"
+        },
+        {
+          "name": "1fbe58016299-HMEPOB.otf",
+          "sha256": "1fbe58016299c2b44b3a297dc45d759c02f892e07ed41e493db882e8f1e83bf6"
+        },
+        {
+          "name": "a0706e9eddd7-HMEPOI.otf",
+          "sha256": "a0706e9eddd7b0b5950b734bcdc999cae82d68fb0b0bc0c41df34f92b25d4739"
+        },
+        {
+          "name": "fb55c8090400-HMEPOBI.otf",
+          "sha256": "fb55c8090400e3a44c3917b80a0dc5e5c52ea3ee93ccfaab2dd357fb6f710470"
+        }
+      ],
+      "compat": "2022",
+      "dpi": 96,
+      "raster_backend": "native-skia",
+      "original_render_binary": "7217ca43e3808534001eae637ad07c578d24c189ec45dc05050bb8e3bdb880be",
+      "candidate_render_binary": "7b08076d369bebbb9c63ff6c02b90a8f438ae726e880c87730bcdf34c624627f",
+      "original_wasm": [],
+      "candidate_wasm": []
+    },
+    {
+      "key": "teacher-eval-survey-full40",
+      "backend": "wasm",
+      "pages": 40,
+      "original_gate_exit": 0,
+      "candidate_gate_exit": 0,
+      "original_below90": [],
+      "candidate_below90": [],
+      "original_min": "95.61",
+      "candidate_min": "95.61",
+      "identical_png": 40,
+      "lower": [],
+      "higher": [],
+      "original_sha256": "8c4ff67e39a72f220125f96fad2e7296c80287489976f6a6edb73b40df6f6b77",
+      "candidate_sha256": "8c4ff67e39a72f220125f96fad2e7296c80287489976f6a6edb73b40df6f6b77",
+      "input": "c88b64c4f8966c0aab4e6fa5993d1cc75e6edb418603dba60a5921a24ab85573",
+      "pdf": "9ce9460ac84912a7067da33bd8c50ce57dadfd2c96ce4b51a9f027f445ac5009",
+      "font_files": [
+        {
+          "name": "525979822591-Arial.ttf",
+          "sha256": "525979822591a3447cfc49d943d6f7683508e25543407871c0ed8fed05fd2bd9"
+        },
+        {
+          "name": "0086c19e81d2-malgun.ttf",
+          "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+        },
+        {
+          "name": "84b0ba79a5d1-batang.TTC",
+          "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+        },
+        {
+          "name": "4b9ac63e8920-gulim.ttc",
+          "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+        },
+        {
+          "name": "35f84328500f-HBATANG.TTF",
+          "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+        },
+        {
+          "name": "63738010103c-HDOTUM.TTF",
+          "sha256": "63738010103c4b6b33c3b67ae07668f0ec215948804b5a130354c6076cc8e3d0"
+        },
+        {
+          "name": "c5d544769d83-HANBatang.ttf",
+          "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+        },
+        {
+          "name": "1d0437906d52-HANDotum.ttf",
+          "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+        },
+        {
+          "name": "d2f8326a3544-seguisym.ttf",
+          "sha256": "d2f8326a354456d93e78b0537c58793e7072c3617af7d9ee187f10d6d595f510"
+        },
+        {
+          "name": "d72db21f9242-Arial Bold.ttf",
+          "sha256": "d72db21f9242aedd6b917d8549ad5921766b24d5f8d0becfda2ff4c620b3c2e0"
+        },
+        {
+          "name": "374b0190a984-Arial Bold Italic.ttf",
+          "sha256": "374b0190a9844343110d8f8ed1818117a4591803d022bbb2bd189d63a681e731"
+        },
+        {
+          "name": "ce1d2f1ab89d-Arial Italic.ttf",
+          "sha256": "ce1d2f1ab89db45f9796100eee960f5702a40e84c225c2b48c3ec3e81d153f98"
+        },
+        {
+          "name": "f3b4ffff71c2-Times New Roman.ttf",
+          "sha256": "f3b4ffff71c2a0c7227d37497683b2498fb2d0a4e8beae26f022e3ccfcaabfa3"
+        },
+        {
+          "name": "50f5b1f27b7d-Times New Roman Bold.ttf",
+          "sha256": "50f5b1f27b7d34621090e437e8b1dd4510a22d2823fc876b3286bed327b64bbb"
+        },
+        {
+          "name": "7bb99c3a6769-Times New Roman Italic.ttf",
+          "sha256": "7bb99c3a67697fbce15ab66d806d9a2151432ce1dab2eaba4156e1251da486c0"
+        },
+        {
+          "name": "906157e8294f-Times New Roman Bold Italic.ttf",
+          "sha256": "906157e8294fdf168d83002eaabde01c2d30fc3f44977be89e33fa22f262002a"
+        },
+        {
+          "name": "0d355f9766ff-HANBatangB.ttf",
+          "sha256": "0d355f9766ffd1c7ec7648260611ddea9e12ea3c610423e552d52b921fc0f29f"
+        },
+        {
+          "name": "5b0b9fa5f3ba-HANDotumB.ttf",
+          "sha256": "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51"
+        },
+        {
+          "name": "a541834fb9cd-malgunbd.ttf",
+          "sha256": "a541834fb9cdde9bd6d2c3ff1565cb0bb5ccf7a15e4e9daf2cb58d9b1cf282aa"
+        },
+        {
+          "name": "49dd1ef0caa6-H2MJSM.TTF",
+          "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc"
+        },
+        {
+          "name": "c7dda73691fb-H2MJRE.TTF",
+          "sha256": "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002"
+        },
+        {
+          "name": "0b18f81f9d46-H2GTRM.TTF",
+          "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+        },
+        {
+          "name": "820d3212f688-H2GTRE.TTF",
+          "sha256": "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171"
+        },
+        {
+          "name": "a3f57b4cb429-H2HDRM.TTF",
+          "sha256": "a3f57b4cb4292977479c1511b52997daadaf04c37f180ff05ab152c4d12ccaf5"
+        },
+        {
+          "name": "c7e500aa94e5-HMKMM_MAC.TTF",
+          "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+        },
+        {
+          "name": "1ad2053ba5c5-HMKMG_MAC.TTF",
+          "sha256": "1ad2053ba5c5268420e252f0d9343f155fb3c749c0bbb179ba95dabd35e088f8"
+        },
+        {
+          "name": "43fcb2a88b48-HMKMOLD_MAC.TTF",
+          "sha256": "43fcb2a88b484f396329a907fa43bad1c164abf10c5b230b0f69c2140edc0119"
+        },
+        {
+          "name": "a3a3cd992a89-HYHWPEQ.TTF",
+          "sha256": "a3a3cd992a89ac38e7707b58143ebdb1da9511d3c462f019cda7f92c30467807"
+        },
+        {
+          "name": "9bcd6064e3b5-wingding.ttf",
+          "sha256": "9bcd6064e3b52fa30a347edd6e82506e2ec8b1602930b423c629a82c10468a5b"
+        },
+        {
+          "name": "d3ca0cd148c7-SPJGT.otf",
+          "sha256": "d3ca0cd148c7191669cb599cb4bb5602261810750114d5d1dd7b5a44b2745f2c"
+        },
+        {
+          "name": "ce22772ec45d-HGSMJ-small.otf",
+          "sha256": "ce22772ec45d28db48094d8097e7fcfed53f3f29b5dda936b623ee37accd8bc0"
+        },
+        {
+          "name": "404f15c157d9-HMEPO.otf",
+          "sha256": "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9"
+        },
+        {
+          "name": "1fbe58016299-HMEPOB.otf",
+          "sha256": "1fbe58016299c2b44b3a297dc45d759c02f892e07ed41e493db882e8f1e83bf6"
+        },
+        {
+          "name": "a0706e9eddd7-HMEPOI.otf",
+          "sha256": "a0706e9eddd7b0b5950b734bcdc999cae82d68fb0b0bc0c41df34f92b25d4739"
+        },
+        {
+          "name": "fb55c8090400-HMEPOBI.otf",
+          "sha256": "fb55c8090400e3a44c3917b80a0dc5e5c52ea3ee93ccfaab2dd357fb6f710470"
+        },
+        {
+          "name": "ff1d49fde63a-Trebuchet MS.ttf",
+          "sha256": "ff1d49fde63aabd7f4fc7cd0a80ac7cdb1b9540058988fcbb64d7c23639a7386"
+        },
+        {
+          "name": "c7df0daa1166-Trebuchet MS Bold.ttf",
+          "sha256": "c7df0daa11665420461614fc22682c687852b2e1cf5c6ff9188096f5d2a8d0b2"
+        },
+        {
+          "name": "7ea9e6c68ffd-Trebuchet MS Bold Italic.ttf",
+          "sha256": "7ea9e6c68ffd1ac74639277fece1b4258a2e51aa8d54d1cae4688b6f39953385"
+        },
+        {
+          "name": "7d7db3ad96a3-Arial Black.ttf",
+          "sha256": "7d7db3ad96a31373c1437c6ab14266f6605495544c8e663558b047521174c42e"
+        },
+        {
+          "name": "6ff0f49540ef-Gulim.ttf",
+          "sha256": "6ff0f49540efc2a6fd980d95e3d930635635b082dd1c10d31fe81b7971d7fdab"
+        },
+        {
+          "name": "e946ae231fb8-KoPubWorld Dotum_Pro Bold.otf",
+          "sha256": "e946ae231fb85eec0c0d21095851ec28fde35ceec86b429a0017f2a748fb3309"
+        },
+        {
+          "name": "e7b2e5ab08d0-KoPubWorld Batang_Pro Bold.otf",
+          "sha256": "e7b2e5ab08d0d39b5a09417a1970fd8e0d7fd5464821339accd40aa61583b4dd"
+        },
+        {
+          "name": "c9dc58e806cf-KoPubWorld Dotum Bold.ttf",
+          "sha256": "c9dc58e806cf639ad33d7c59b06848d2f4c3cf3b367ce52cd456f79a68407635"
+        },
+        {
+          "name": "32ae57906452-KoPub Batang_Pro Medium.otf",
+          "sha256": "32ae579064528dcc9d982bc2286defdd292ffe4c3a6e510ac691b326c3262e5b"
+        },
+        {
+          "name": "bf7451696b5e-KoPub Dotum_Pro Bold.otf",
+          "sha256": "bf7451696b5e657a609c6f284c3052cd97c0b2ede6632bd8831e0f29b33157bd"
+        },
+        {
+          "name": "073a34268273-KoPubWorld Dotum_Pro Medium.otf",
+          "sha256": "073a3426827351e393ba290a59a072aecd830a5daf2e9692828ca20f3d5ff4a0"
+        },
+        {
+          "name": "94de26a11aa2-KoPub Batang Bold.ttf",
+          "sha256": "94de26a11aa25619526ac8183fde4f46e74e22c527acb42aea2e93f5313bbc5b"
+        },
+        {
+          "name": "967efe18063d-KoPub Dotum Bold.ttf",
+          "sha256": "967efe18063dd971c63dde3e8fcb247e0fcf16486a24ba2e284a716e44b90275"
+        },
+        {
+          "name": "529b2f02b962-KoPubWorld Dotum_Pro Light.otf",
+          "sha256": "529b2f02b96276d9209124a72181fcd7bfc656a567718670d0c3934f6c11adea"
+        },
+        {
+          "name": "6269624bd0c5-KoPubWorld Dotum Medium.ttf",
+          "sha256": "6269624bd0c5ae8746a8e731b8087f056088af930a7bbc0efb76902bf732a293"
+        },
+        {
+          "name": "018a0f18613a-KoPub Dotum Light.ttf",
+          "sha256": "018a0f18613a98d446696ea3d36194e288d5d8004aa58327789c830f6179e23d"
+        },
+        {
+          "name": "b7438d61595f-KoPub Batang Light.ttf",
+          "sha256": "b7438d61595fe9584706ab2cb3c9aa2acdc486d61c8299374a30b3e77bc2045f"
+        },
+        {
+          "name": "2d385ffbb351-KoPubWorld Batang_Pro Medium.otf",
+          "sha256": "2d385ffbb351f41cbe82d981a0bc10315e01f4e113424a0ed1b7291a801479bb"
+        },
+        {
+          "name": "895fdc6de0ff-KoPubWorld Batang_Pro Light.otf",
+          "sha256": "895fdc6de0ff0fe24b1a63ae16601c174c810b24daa23ade78115b7e134c4c0a"
+        },
+        {
+          "name": "4702b19eb654-KoPub Batang_Pro Bold.otf",
+          "sha256": "4702b19eb654543dc9eae8ffc0e7b08bf64af1950c77bdef8c737b10e9abb9f4"
+        },
+        {
+          "name": "7a798592beb0-KoPub Batang Medium.ttf",
+          "sha256": "7a798592beb0d35bb557b010c2794cbcc988e89fcbcee0eb5edbb35161141ab4"
+        },
+        {
+          "name": "d0adfdcb40b7-KoPub Dotum Medium.ttf",
+          "sha256": "d0adfdcb40b7e73389128cc0222b53a91e5aa0e653f89967485a1f8b46124eb7"
+        },
+        {
+          "name": "e3ee21a86b6a-KoPubWorld Batang Light.ttf",
+          "sha256": "e3ee21a86b6a6728c567a95aaebd8883480f27ce4f230207b0d7266b5cb3fb18"
+        },
+        {
+          "name": "f2c31ffd195e-KoPubWorld Batang Medium.ttf",
+          "sha256": "f2c31ffd195ea0fe74c9e720592930ed528c52ee7876baffaeff24d42c133d6d"
+        },
+        {
+          "name": "72122f815cad-KoPubWorld Batang Bold.ttf",
+          "sha256": "72122f815cad001c97269bb99337647336b5597d2c3f749a49fb879c9e6ae9ff"
+        },
+        {
+          "name": "6d328d577473-KoPub Dotum_Pro Medium.otf",
+          "sha256": "6d328d57747365966f07e30e93bb6f9ab6e87fef377ac3420ca118b22b2c0d62"
+        },
+        {
+          "name": "dfe6c1e7d1d8-KoPub Batang_Pro Light.otf",
+          "sha256": "dfe6c1e7d1d8ddb88d92508316ebd7c70173014fc9637bf46e2e88fdeab65493"
+        },
+        {
+          "name": "ce18a841b49a-KoPub Dotum_Pro Light.otf",
+          "sha256": "ce18a841b49a1e01e17e94fa1947f5ce4b72ebc4bc56beb12c13218e9a1a2c28"
+        },
+        {
+          "name": "069494cce21a-KoPubWorld Dotum Light.ttf",
+          "sha256": "069494cce21a4222c88e537f256b6f46fee209375aba769f82431b2d382bc84f"
+        }
+      ],
+      "compat": "2022",
+      "dpi": 96,
+      "raster_backend": "wasm-canvas2d",
+      "original_render_binary": "7217ca43e3808534001eae637ad07c578d24c189ec45dc05050bb8e3bdb880be",
+      "candidate_render_binary": "7b08076d369bebbb9c63ff6c02b90a8f438ae726e880c87730bcdf34c624627f",
+      "original_wasm": [
+        "ac1d85a0471c20b3929d06c49e199b40c0819c4ffaf389a08b1fd73b31b9abee",
+        "446758d77381fd79f8f21f04bb307e00abce0e6456f6d8215e4fed7e8c18e276"
+      ],
+      "candidate_wasm": [
+        "e9690f3bb17d20b923c80fddf9857871e3583240f3855eda96e73a3e6aa7f4c7",
+        "eccfbaab2c89033c5212efc9ffbccd8e7f7ed1c636b3c3f70ebfe5d386973baa"
+      ]
+    },
+    {
+      "key": "teacher-eval-survey-table-p19",
+      "backend": "wasm",
+      "pages": 3,
+      "original_gate_exit": 0,
+      "candidate_gate_exit": 0,
+      "original_below90": [],
+      "candidate_below90": [],
+      "original_min": "99.08",
+      "candidate_min": "99.08",
+      "identical_png": 3,
+      "lower": [],
+      "higher": [],
+      "original_sha256": "1641f542de1cf6c07cfe1257f7878f6b4d6b788affd79a8257d3d896100d44a8",
+      "candidate_sha256": "1641f542de1cf6c07cfe1257f7878f6b4d6b788affd79a8257d3d896100d44a8",
+      "input": "da89968c87e0841e14fa87f23e2691d0da53384244f3e35f1d1fd065dffb150d",
+      "pdf": "b1c99f300bc4ba1e5776d655e2bbb0b224a03dba1a1d480f1310ce4c4d3bb1e1",
+      "font_files": [
+        {
+          "name": "525979822591-Arial.ttf",
+          "sha256": "525979822591a3447cfc49d943d6f7683508e25543407871c0ed8fed05fd2bd9"
+        },
+        {
+          "name": "0086c19e81d2-malgun.ttf",
+          "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+        },
+        {
+          "name": "84b0ba79a5d1-batang.TTC",
+          "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+        },
+        {
+          "name": "4b9ac63e8920-gulim.ttc",
+          "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+        },
+        {
+          "name": "35f84328500f-HBATANG.TTF",
+          "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+        },
+        {
+          "name": "63738010103c-HDOTUM.TTF",
+          "sha256": "63738010103c4b6b33c3b67ae07668f0ec215948804b5a130354c6076cc8e3d0"
+        },
+        {
+          "name": "c5d544769d83-HANBatang.ttf",
+          "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+        },
+        {
+          "name": "1d0437906d52-HANDotum.ttf",
+          "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+        },
+        {
+          "name": "d2f8326a3544-seguisym.ttf",
+          "sha256": "d2f8326a354456d93e78b0537c58793e7072c3617af7d9ee187f10d6d595f510"
+        },
+        {
+          "name": "d72db21f9242-Arial Bold.ttf",
+          "sha256": "d72db21f9242aedd6b917d8549ad5921766b24d5f8d0becfda2ff4c620b3c2e0"
+        },
+        {
+          "name": "374b0190a984-Arial Bold Italic.ttf",
+          "sha256": "374b0190a9844343110d8f8ed1818117a4591803d022bbb2bd189d63a681e731"
+        },
+        {
+          "name": "ce1d2f1ab89d-Arial Italic.ttf",
+          "sha256": "ce1d2f1ab89db45f9796100eee960f5702a40e84c225c2b48c3ec3e81d153f98"
+        },
+        {
+          "name": "f3b4ffff71c2-Times New Roman.ttf",
+          "sha256": "f3b4ffff71c2a0c7227d37497683b2498fb2d0a4e8beae26f022e3ccfcaabfa3"
+        },
+        {
+          "name": "50f5b1f27b7d-Times New Roman Bold.ttf",
+          "sha256": "50f5b1f27b7d34621090e437e8b1dd4510a22d2823fc876b3286bed327b64bbb"
+        },
+        {
+          "name": "7bb99c3a6769-Times New Roman Italic.ttf",
+          "sha256": "7bb99c3a67697fbce15ab66d806d9a2151432ce1dab2eaba4156e1251da486c0"
+        },
+        {
+          "name": "906157e8294f-Times New Roman Bold Italic.ttf",
+          "sha256": "906157e8294fdf168d83002eaabde01c2d30fc3f44977be89e33fa22f262002a"
+        },
+        {
+          "name": "0d355f9766ff-HANBatangB.ttf",
+          "sha256": "0d355f9766ffd1c7ec7648260611ddea9e12ea3c610423e552d52b921fc0f29f"
+        },
+        {
+          "name": "5b0b9fa5f3ba-HANDotumB.ttf",
+          "sha256": "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51"
+        },
+        {
+          "name": "a541834fb9cd-malgunbd.ttf",
+          "sha256": "a541834fb9cdde9bd6d2c3ff1565cb0bb5ccf7a15e4e9daf2cb58d9b1cf282aa"
+        },
+        {
+          "name": "49dd1ef0caa6-H2MJSM.TTF",
+          "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc"
+        },
+        {
+          "name": "c7dda73691fb-H2MJRE.TTF",
+          "sha256": "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002"
+        },
+        {
+          "name": "0b18f81f9d46-H2GTRM.TTF",
+          "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+        },
+        {
+          "name": "820d3212f688-H2GTRE.TTF",
+          "sha256": "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171"
+        },
+        {
+          "name": "a3f57b4cb429-H2HDRM.TTF",
+          "sha256": "a3f57b4cb4292977479c1511b52997daadaf04c37f180ff05ab152c4d12ccaf5"
+        },
+        {
+          "name": "c7e500aa94e5-HMKMM_MAC.TTF",
+          "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+        },
+        {
+          "name": "1ad2053ba5c5-HMKMG_MAC.TTF",
+          "sha256": "1ad2053ba5c5268420e252f0d9343f155fb3c749c0bbb179ba95dabd35e088f8"
+        },
+        {
+          "name": "43fcb2a88b48-HMKMOLD_MAC.TTF",
+          "sha256": "43fcb2a88b484f396329a907fa43bad1c164abf10c5b230b0f69c2140edc0119"
+        },
+        {
+          "name": "a3a3cd992a89-HYHWPEQ.TTF",
+          "sha256": "a3a3cd992a89ac38e7707b58143ebdb1da9511d3c462f019cda7f92c30467807"
+        },
+        {
+          "name": "9bcd6064e3b5-wingding.ttf",
+          "sha256": "9bcd6064e3b52fa30a347edd6e82506e2ec8b1602930b423c629a82c10468a5b"
+        },
+        {
+          "name": "d3ca0cd148c7-SPJGT.otf",
+          "sha256": "d3ca0cd148c7191669cb599cb4bb5602261810750114d5d1dd7b5a44b2745f2c"
+        },
+        {
+          "name": "ce22772ec45d-HGSMJ-small.otf",
+          "sha256": "ce22772ec45d28db48094d8097e7fcfed53f3f29b5dda936b623ee37accd8bc0"
+        },
+        {
+          "name": "404f15c157d9-HMEPO.otf",
+          "sha256": "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9"
+        },
+        {
+          "name": "1fbe58016299-HMEPOB.otf",
+          "sha256": "1fbe58016299c2b44b3a297dc45d759c02f892e07ed41e493db882e8f1e83bf6"
+        },
+        {
+          "name": "a0706e9eddd7-HMEPOI.otf",
+          "sha256": "a0706e9eddd7b0b5950b734bcdc999cae82d68fb0b0bc0c41df34f92b25d4739"
+        },
+        {
+          "name": "fb55c8090400-HMEPOBI.otf",
+          "sha256": "fb55c8090400e3a44c3917b80a0dc5e5c52ea3ee93ccfaab2dd357fb6f710470"
+        },
+        {
+          "name": "ff1d49fde63a-Trebuchet MS.ttf",
+          "sha256": "ff1d49fde63aabd7f4fc7cd0a80ac7cdb1b9540058988fcbb64d7c23639a7386"
+        },
+        {
+          "name": "c7df0daa1166-Trebuchet MS Bold.ttf",
+          "sha256": "c7df0daa11665420461614fc22682c687852b2e1cf5c6ff9188096f5d2a8d0b2"
+        },
+        {
+          "name": "7ea9e6c68ffd-Trebuchet MS Bold Italic.ttf",
+          "sha256": "7ea9e6c68ffd1ac74639277fece1b4258a2e51aa8d54d1cae4688b6f39953385"
+        },
+        {
+          "name": "7d7db3ad96a3-Arial Black.ttf",
+          "sha256": "7d7db3ad96a31373c1437c6ab14266f6605495544c8e663558b047521174c42e"
+        },
+        {
+          "name": "6ff0f49540ef-Gulim.ttf",
+          "sha256": "6ff0f49540efc2a6fd980d95e3d930635635b082dd1c10d31fe81b7971d7fdab"
+        },
+        {
+          "name": "e946ae231fb8-KoPubWorld Dotum_Pro Bold.otf",
+          "sha256": "e946ae231fb85eec0c0d21095851ec28fde35ceec86b429a0017f2a748fb3309"
+        },
+        {
+          "name": "e7b2e5ab08d0-KoPubWorld Batang_Pro Bold.otf",
+          "sha256": "e7b2e5ab08d0d39b5a09417a1970fd8e0d7fd5464821339accd40aa61583b4dd"
+        },
+        {
+          "name": "c9dc58e806cf-KoPubWorld Dotum Bold.ttf",
+          "sha256": "c9dc58e806cf639ad33d7c59b06848d2f4c3cf3b367ce52cd456f79a68407635"
+        },
+        {
+          "name": "32ae57906452-KoPub Batang_Pro Medium.otf",
+          "sha256": "32ae579064528dcc9d982bc2286defdd292ffe4c3a6e510ac691b326c3262e5b"
+        },
+        {
+          "name": "bf7451696b5e-KoPub Dotum_Pro Bold.otf",
+          "sha256": "bf7451696b5e657a609c6f284c3052cd97c0b2ede6632bd8831e0f29b33157bd"
+        },
+        {
+          "name": "073a34268273-KoPubWorld Dotum_Pro Medium.otf",
+          "sha256": "073a3426827351e393ba290a59a072aecd830a5daf2e9692828ca20f3d5ff4a0"
+        },
+        {
+          "name": "94de26a11aa2-KoPub Batang Bold.ttf",
+          "sha256": "94de26a11aa25619526ac8183fde4f46e74e22c527acb42aea2e93f5313bbc5b"
+        },
+        {
+          "name": "967efe18063d-KoPub Dotum Bold.ttf",
+          "sha256": "967efe18063dd971c63dde3e8fcb247e0fcf16486a24ba2e284a716e44b90275"
+        },
+        {
+          "name": "529b2f02b962-KoPubWorld Dotum_Pro Light.otf",
+          "sha256": "529b2f02b96276d9209124a72181fcd7bfc656a567718670d0c3934f6c11adea"
+        },
+        {
+          "name": "6269624bd0c5-KoPubWorld Dotum Medium.ttf",
+          "sha256": "6269624bd0c5ae8746a8e731b8087f056088af930a7bbc0efb76902bf732a293"
+        },
+        {
+          "name": "018a0f18613a-KoPub Dotum Light.ttf",
+          "sha256": "018a0f18613a98d446696ea3d36194e288d5d8004aa58327789c830f6179e23d"
+        },
+        {
+          "name": "b7438d61595f-KoPub Batang Light.ttf",
+          "sha256": "b7438d61595fe9584706ab2cb3c9aa2acdc486d61c8299374a30b3e77bc2045f"
+        },
+        {
+          "name": "2d385ffbb351-KoPubWorld Batang_Pro Medium.otf",
+          "sha256": "2d385ffbb351f41cbe82d981a0bc10315e01f4e113424a0ed1b7291a801479bb"
+        },
+        {
+          "name": "895fdc6de0ff-KoPubWorld Batang_Pro Light.otf",
+          "sha256": "895fdc6de0ff0fe24b1a63ae16601c174c810b24daa23ade78115b7e134c4c0a"
+        },
+        {
+          "name": "4702b19eb654-KoPub Batang_Pro Bold.otf",
+          "sha256": "4702b19eb654543dc9eae8ffc0e7b08bf64af1950c77bdef8c737b10e9abb9f4"
+        },
+        {
+          "name": "7a798592beb0-KoPub Batang Medium.ttf",
+          "sha256": "7a798592beb0d35bb557b010c2794cbcc988e89fcbcee0eb5edbb35161141ab4"
+        },
+        {
+          "name": "d0adfdcb40b7-KoPub Dotum Medium.ttf",
+          "sha256": "d0adfdcb40b7e73389128cc0222b53a91e5aa0e653f89967485a1f8b46124eb7"
+        },
+        {
+          "name": "e3ee21a86b6a-KoPubWorld Batang Light.ttf",
+          "sha256": "e3ee21a86b6a6728c567a95aaebd8883480f27ce4f230207b0d7266b5cb3fb18"
+        },
+        {
+          "name": "f2c31ffd195e-KoPubWorld Batang Medium.ttf",
+          "sha256": "f2c31ffd195ea0fe74c9e720592930ed528c52ee7876baffaeff24d42c133d6d"
+        },
+        {
+          "name": "72122f815cad-KoPubWorld Batang Bold.ttf",
+          "sha256": "72122f815cad001c97269bb99337647336b5597d2c3f749a49fb879c9e6ae9ff"
+        },
+        {
+          "name": "6d328d577473-KoPub Dotum_Pro Medium.otf",
+          "sha256": "6d328d57747365966f07e30e93bb6f9ab6e87fef377ac3420ca118b22b2c0d62"
+        },
+        {
+          "name": "dfe6c1e7d1d8-KoPub Batang_Pro Light.otf",
+          "sha256": "dfe6c1e7d1d8ddb88d92508316ebd7c70173014fc9637bf46e2e88fdeab65493"
+        },
+        {
+          "name": "ce18a841b49a-KoPub Dotum_Pro Light.otf",
+          "sha256": "ce18a841b49a1e01e17e94fa1947f5ce4b72ebc4bc56beb12c13218e9a1a2c28"
+        },
+        {
+          "name": "069494cce21a-KoPubWorld Dotum Light.ttf",
+          "sha256": "069494cce21a4222c88e537f256b6f46fee209375aba769f82431b2d382bc84f"
+        }
+      ],
+      "compat": "2022",
+      "dpi": 96,
+      "raster_backend": "wasm-canvas2d",
+      "original_render_binary": "7217ca43e3808534001eae637ad07c578d24c189ec45dc05050bb8e3bdb880be",
+      "candidate_render_binary": "7b08076d369bebbb9c63ff6c02b90a8f438ae726e880c87730bcdf34c624627f",
+      "original_wasm": [
+        "ac1d85a0471c20b3929d06c49e199b40c0819c4ffaf389a08b1fd73b31b9abee",
+        "446758d77381fd79f8f21f04bb307e00abce0e6456f6d8215e4fed7e8c18e276"
+      ],
+      "candidate_wasm": [
+        "e9690f3bb17d20b923c80fddf9857871e3583240f3855eda96e73a3e6aa7f4c7",
+        "eccfbaab2c89033c5212efc9ffbccd8e7f7ed1c636b3c3f70ebfe5d386973baa"
+      ]
+    },
+    {
+      "key": "legacy-symbols-v5.0.1.5",
+      "backend": "wasm",
+      "pages": 1,
+      "original_gate_exit": 0,
+      "candidate_gate_exit": 0,
+      "original_below90": [],
+      "candidate_below90": [],
+      "original_min": "100.00",
+      "candidate_min": "100.00",
+      "identical_png": 1,
+      "lower": [],
+      "higher": [],
+      "original_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "candidate_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "input": "bd45ac8a92eefc77695a0800130215452cd83f9a2f312e41d4c09385e31857f2",
+      "pdf": "43b5bda7c39f9d4695fe57729f4476e8ab0008fced559047d1b4d07f8b06933c",
+      "font_files": [
+        {
+          "name": "525979822591-Arial.ttf",
+          "sha256": "525979822591a3447cfc49d943d6f7683508e25543407871c0ed8fed05fd2bd9"
+        },
+        {
+          "name": "0086c19e81d2-malgun.ttf",
+          "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+        },
+        {
+          "name": "84b0ba79a5d1-batang.TTC",
+          "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+        },
+        {
+          "name": "4b9ac63e8920-gulim.ttc",
+          "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+        },
+        {
+          "name": "35f84328500f-HBATANG.TTF",
+          "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+        },
+        {
+          "name": "63738010103c-HDOTUM.TTF",
+          "sha256": "63738010103c4b6b33c3b67ae07668f0ec215948804b5a130354c6076cc8e3d0"
+        },
+        {
+          "name": "c5d544769d83-HANBatang.ttf",
+          "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+        },
+        {
+          "name": "1d0437906d52-HANDotum.ttf",
+          "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+        },
+        {
+          "name": "d2f8326a3544-seguisym.ttf",
+          "sha256": "d2f8326a354456d93e78b0537c58793e7072c3617af7d9ee187f10d6d595f510"
+        },
+        {
+          "name": "d72db21f9242-Arial Bold.ttf",
+          "sha256": "d72db21f9242aedd6b917d8549ad5921766b24d5f8d0becfda2ff4c620b3c2e0"
+        },
+        {
+          "name": "374b0190a984-Arial Bold Italic.ttf",
+          "sha256": "374b0190a9844343110d8f8ed1818117a4591803d022bbb2bd189d63a681e731"
+        },
+        {
+          "name": "ce1d2f1ab89d-Arial Italic.ttf",
+          "sha256": "ce1d2f1ab89db45f9796100eee960f5702a40e84c225c2b48c3ec3e81d153f98"
+        },
+        {
+          "name": "f3b4ffff71c2-Times New Roman.ttf",
+          "sha256": "f3b4ffff71c2a0c7227d37497683b2498fb2d0a4e8beae26f022e3ccfcaabfa3"
+        },
+        {
+          "name": "50f5b1f27b7d-Times New Roman Bold.ttf",
+          "sha256": "50f5b1f27b7d34621090e437e8b1dd4510a22d2823fc876b3286bed327b64bbb"
+        },
+        {
+          "name": "7bb99c3a6769-Times New Roman Italic.ttf",
+          "sha256": "7bb99c3a67697fbce15ab66d806d9a2151432ce1dab2eaba4156e1251da486c0"
+        },
+        {
+          "name": "906157e8294f-Times New Roman Bold Italic.ttf",
+          "sha256": "906157e8294fdf168d83002eaabde01c2d30fc3f44977be89e33fa22f262002a"
+        },
+        {
+          "name": "0d355f9766ff-HANBatangB.ttf",
+          "sha256": "0d355f9766ffd1c7ec7648260611ddea9e12ea3c610423e552d52b921fc0f29f"
+        },
+        {
+          "name": "5b0b9fa5f3ba-HANDotumB.ttf",
+          "sha256": "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51"
+        },
+        {
+          "name": "a541834fb9cd-malgunbd.ttf",
+          "sha256": "a541834fb9cdde9bd6d2c3ff1565cb0bb5ccf7a15e4e9daf2cb58d9b1cf282aa"
+        },
+        {
+          "name": "49dd1ef0caa6-H2MJSM.TTF",
+          "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc"
+        },
+        {
+          "name": "c7dda73691fb-H2MJRE.TTF",
+          "sha256": "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002"
+        },
+        {
+          "name": "0b18f81f9d46-H2GTRM.TTF",
+          "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+        },
+        {
+          "name": "820d3212f688-H2GTRE.TTF",
+          "sha256": "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171"
+        },
+        {
+          "name": "a3f57b4cb429-H2HDRM.TTF",
+          "sha256": "a3f57b4cb4292977479c1511b52997daadaf04c37f180ff05ab152c4d12ccaf5"
+        },
+        {
+          "name": "c7e500aa94e5-HMKMM_MAC.TTF",
+          "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+        },
+        {
+          "name": "1ad2053ba5c5-HMKMG_MAC.TTF",
+          "sha256": "1ad2053ba5c5268420e252f0d9343f155fb3c749c0bbb179ba95dabd35e088f8"
+        },
+        {
+          "name": "43fcb2a88b48-HMKMOLD_MAC.TTF",
+          "sha256": "43fcb2a88b484f396329a907fa43bad1c164abf10c5b230b0f69c2140edc0119"
+        },
+        {
+          "name": "a3a3cd992a89-HYHWPEQ.TTF",
+          "sha256": "a3a3cd992a89ac38e7707b58143ebdb1da9511d3c462f019cda7f92c30467807"
+        },
+        {
+          "name": "9bcd6064e3b5-wingding.ttf",
+          "sha256": "9bcd6064e3b52fa30a347edd6e82506e2ec8b1602930b423c629a82c10468a5b"
+        },
+        {
+          "name": "d3ca0cd148c7-SPJGT.otf",
+          "sha256": "d3ca0cd148c7191669cb599cb4bb5602261810750114d5d1dd7b5a44b2745f2c"
+        },
+        {
+          "name": "ce22772ec45d-HGSMJ-small.otf",
+          "sha256": "ce22772ec45d28db48094d8097e7fcfed53f3f29b5dda936b623ee37accd8bc0"
+        },
+        {
+          "name": "404f15c157d9-HMEPO.otf",
+          "sha256": "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9"
+        },
+        {
+          "name": "1fbe58016299-HMEPOB.otf",
+          "sha256": "1fbe58016299c2b44b3a297dc45d759c02f892e07ed41e493db882e8f1e83bf6"
+        },
+        {
+          "name": "a0706e9eddd7-HMEPOI.otf",
+          "sha256": "a0706e9eddd7b0b5950b734bcdc999cae82d68fb0b0bc0c41df34f92b25d4739"
+        },
+        {
+          "name": "fb55c8090400-HMEPOBI.otf",
+          "sha256": "fb55c8090400e3a44c3917b80a0dc5e5c52ea3ee93ccfaab2dd357fb6f710470"
+        }
+      ],
+      "compat": "2022",
+      "dpi": 96,
+      "raster_backend": "wasm-canvas2d",
+      "original_render_binary": "7217ca43e3808534001eae637ad07c578d24c189ec45dc05050bb8e3bdb880be",
+      "candidate_render_binary": "7b08076d369bebbb9c63ff6c02b90a8f438ae726e880c87730bcdf34c624627f",
+      "original_wasm": [
+        "ac1d85a0471c20b3929d06c49e199b40c0819c4ffaf389a08b1fd73b31b9abee",
+        "446758d77381fd79f8f21f04bb307e00abce0e6456f6d8215e4fed7e8c18e276"
+      ],
+      "candidate_wasm": [
+        "e9690f3bb17d20b923c80fddf9857871e3583240f3855eda96e73a3e6aa7f4c7",
+        "eccfbaab2c89033c5212efc9ffbccd8e7f7ed1c636b3c3f70ebfe5d386973baa"
+      ]
+    },
+    {
+      "key": "legacy-symbols-v5.0.1.6",
+      "backend": "wasm",
+      "pages": 1,
+      "original_gate_exit": 0,
+      "candidate_gate_exit": 0,
+      "original_below90": [],
+      "candidate_below90": [],
+      "original_min": "99.67",
+      "candidate_min": "99.67",
+      "identical_png": 1,
+      "lower": [],
+      "higher": [],
+      "original_sha256": "a39b42e4ae06d2105aea5e22ca177c5690804216a10e37caa8d1517c32efa570",
+      "candidate_sha256": "a39b42e4ae06d2105aea5e22ca177c5690804216a10e37caa8d1517c32efa570",
+      "input": "7ccb9736edbfbd727c8fdcaa4eff44f4e196168254b3f22c539193e4d78f79d3",
+      "pdf": "d269741fccd472fdf81ab4159cfe7dd773484d740fade75b2b625d4ff7378fc9",
+      "font_files": [
+        {
+          "name": "525979822591-Arial.ttf",
+          "sha256": "525979822591a3447cfc49d943d6f7683508e25543407871c0ed8fed05fd2bd9"
+        },
+        {
+          "name": "0086c19e81d2-malgun.ttf",
+          "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+        },
+        {
+          "name": "84b0ba79a5d1-batang.TTC",
+          "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+        },
+        {
+          "name": "4b9ac63e8920-gulim.ttc",
+          "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+        },
+        {
+          "name": "35f84328500f-HBATANG.TTF",
+          "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+        },
+        {
+          "name": "63738010103c-HDOTUM.TTF",
+          "sha256": "63738010103c4b6b33c3b67ae07668f0ec215948804b5a130354c6076cc8e3d0"
+        },
+        {
+          "name": "c5d544769d83-HANBatang.ttf",
+          "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+        },
+        {
+          "name": "1d0437906d52-HANDotum.ttf",
+          "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+        },
+        {
+          "name": "d2f8326a3544-seguisym.ttf",
+          "sha256": "d2f8326a354456d93e78b0537c58793e7072c3617af7d9ee187f10d6d595f510"
+        },
+        {
+          "name": "d72db21f9242-Arial Bold.ttf",
+          "sha256": "d72db21f9242aedd6b917d8549ad5921766b24d5f8d0becfda2ff4c620b3c2e0"
+        },
+        {
+          "name": "374b0190a984-Arial Bold Italic.ttf",
+          "sha256": "374b0190a9844343110d8f8ed1818117a4591803d022bbb2bd189d63a681e731"
+        },
+        {
+          "name": "ce1d2f1ab89d-Arial Italic.ttf",
+          "sha256": "ce1d2f1ab89db45f9796100eee960f5702a40e84c225c2b48c3ec3e81d153f98"
+        },
+        {
+          "name": "f3b4ffff71c2-Times New Roman.ttf",
+          "sha256": "f3b4ffff71c2a0c7227d37497683b2498fb2d0a4e8beae26f022e3ccfcaabfa3"
+        },
+        {
+          "name": "50f5b1f27b7d-Times New Roman Bold.ttf",
+          "sha256": "50f5b1f27b7d34621090e437e8b1dd4510a22d2823fc876b3286bed327b64bbb"
+        },
+        {
+          "name": "7bb99c3a6769-Times New Roman Italic.ttf",
+          "sha256": "7bb99c3a67697fbce15ab66d806d9a2151432ce1dab2eaba4156e1251da486c0"
+        },
+        {
+          "name": "906157e8294f-Times New Roman Bold Italic.ttf",
+          "sha256": "906157e8294fdf168d83002eaabde01c2d30fc3f44977be89e33fa22f262002a"
+        },
+        {
+          "name": "0d355f9766ff-HANBatangB.ttf",
+          "sha256": "0d355f9766ffd1c7ec7648260611ddea9e12ea3c610423e552d52b921fc0f29f"
+        },
+        {
+          "name": "5b0b9fa5f3ba-HANDotumB.ttf",
+          "sha256": "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51"
+        },
+        {
+          "name": "a541834fb9cd-malgunbd.ttf",
+          "sha256": "a541834fb9cdde9bd6d2c3ff1565cb0bb5ccf7a15e4e9daf2cb58d9b1cf282aa"
+        },
+        {
+          "name": "49dd1ef0caa6-H2MJSM.TTF",
+          "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc"
+        },
+        {
+          "name": "c7dda73691fb-H2MJRE.TTF",
+          "sha256": "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002"
+        },
+        {
+          "name": "0b18f81f9d46-H2GTRM.TTF",
+          "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+        },
+        {
+          "name": "820d3212f688-H2GTRE.TTF",
+          "sha256": "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171"
+        },
+        {
+          "name": "a3f57b4cb429-H2HDRM.TTF",
+          "sha256": "a3f57b4cb4292977479c1511b52997daadaf04c37f180ff05ab152c4d12ccaf5"
+        },
+        {
+          "name": "c7e500aa94e5-HMKMM_MAC.TTF",
+          "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+        },
+        {
+          "name": "1ad2053ba5c5-HMKMG_MAC.TTF",
+          "sha256": "1ad2053ba5c5268420e252f0d9343f155fb3c749c0bbb179ba95dabd35e088f8"
+        },
+        {
+          "name": "43fcb2a88b48-HMKMOLD_MAC.TTF",
+          "sha256": "43fcb2a88b484f396329a907fa43bad1c164abf10c5b230b0f69c2140edc0119"
+        },
+        {
+          "name": "a3a3cd992a89-HYHWPEQ.TTF",
+          "sha256": "a3a3cd992a89ac38e7707b58143ebdb1da9511d3c462f019cda7f92c30467807"
+        },
+        {
+          "name": "9bcd6064e3b5-wingding.ttf",
+          "sha256": "9bcd6064e3b52fa30a347edd6e82506e2ec8b1602930b423c629a82c10468a5b"
+        },
+        {
+          "name": "d3ca0cd148c7-SPJGT.otf",
+          "sha256": "d3ca0cd148c7191669cb599cb4bb5602261810750114d5d1dd7b5a44b2745f2c"
+        },
+        {
+          "name": "ce22772ec45d-HGSMJ-small.otf",
+          "sha256": "ce22772ec45d28db48094d8097e7fcfed53f3f29b5dda936b623ee37accd8bc0"
+        },
+        {
+          "name": "404f15c157d9-HMEPO.otf",
+          "sha256": "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9"
+        },
+        {
+          "name": "1fbe58016299-HMEPOB.otf",
+          "sha256": "1fbe58016299c2b44b3a297dc45d759c02f892e07ed41e493db882e8f1e83bf6"
+        },
+        {
+          "name": "a0706e9eddd7-HMEPOI.otf",
+          "sha256": "a0706e9eddd7b0b5950b734bcdc999cae82d68fb0b0bc0c41df34f92b25d4739"
+        },
+        {
+          "name": "fb55c8090400-HMEPOBI.otf",
+          "sha256": "fb55c8090400e3a44c3917b80a0dc5e5c52ea3ee93ccfaab2dd357fb6f710470"
+        }
+      ],
+      "compat": "2022",
+      "dpi": 96,
+      "raster_backend": "wasm-canvas2d",
+      "original_render_binary": "7217ca43e3808534001eae637ad07c578d24c189ec45dc05050bb8e3bdb880be",
+      "candidate_render_binary": "7b08076d369bebbb9c63ff6c02b90a8f438ae726e880c87730bcdf34c624627f",
+      "original_wasm": [
+        "ac1d85a0471c20b3929d06c49e199b40c0819c4ffaf389a08b1fd73b31b9abee",
+        "446758d77381fd79f8f21f04bb307e00abce0e6456f6d8215e4fed7e8c18e276"
+      ],
+      "candidate_wasm": [
+        "e9690f3bb17d20b923c80fddf9857871e3583240f3855eda96e73a3e6aa7f4c7",
+        "eccfbaab2c89033c5212efc9ffbccd8e7f7ed1c636b3c3f70ebfe5d386973baa"
+      ]
+    }
+  ],
+  "pages": 90,
+  "lower_count": 0,
+  "higher_count": 0,
+  "identical_png": 90,
+  "original_head": "2e14a8f8e6a06c30847e76fae7a525c2b15c76b6",
+  "candidate_head": "3391853362da35da0c72c16b85a467fb8a2452cb",
+  "host": "ubuntu-ted4"
+}
