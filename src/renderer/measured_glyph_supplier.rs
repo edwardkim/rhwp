@@ -13,7 +13,13 @@ pub(crate) fn family(style: &TextStyle, text: &str) -> Option<&'static str> {
     // 최종 측정에서 실제로 공급자를 선택한 경우에만 그리는 글꼴도 바꾼다.
     if !matches!(
         ch,
-        '`' | '\u{2022}' | '\u{2024}' | '\u{2027}' | '\u{21B3}' | '\u{257A}' | '\u{2981}'
+        '`' | '\u{2022}'
+            | '\u{2024}'
+            | '\u{2027}'
+            | '\u{21B3}'
+            | '\u{257A}'
+            | '\u{26AA}'
+            | '\u{2981}'
     ) && !super::layout::hancom2024_resupplies_glyph(style, ch)
     {
         return None;

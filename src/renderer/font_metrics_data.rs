@@ -213,7 +213,7 @@ fn verified_ring_operator(metric: &FontMetric, ch: char) -> Option<u16> {
     match (metric.name, metric.em_size, metric.bold, metric.italic, ch) {
         ("Gulim", 1024, false, false, '\u{2218}') => Some(0),
         ("Haansoft Dotum", 1024, false, false, '\u{2218}') => Some(512), // HDOTUM.ttf 63738010
-        ("HCR Batang", 1000, false, false, '\u{2218}') => Some(970),     // HANBatang.ttf c5d54476
+        ("HCR Batang", 1000, false, false, '\u{2218}' | '\u{26AA}') => Some(970), // HANBatang.ttf c5d54476
         _ => None,
     }
 }
