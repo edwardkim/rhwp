@@ -2130,7 +2130,7 @@ pub(crate) fn char_width_decision<'a>(
 /// Resolve a missing Common Indic Number Form after all ordinary and prepared
 /// advances. A supplied real glyph wins even in a font whose original type
 /// was unspecified. The Hancom fallback applies only to a verified HCR miss.
-fn indic_number_fallback_advance(
+fn visible_missing_glyph_fallback_advance(
     style: &TextStyle,
     ch: char,
     width_source: &str,
@@ -2143,8 +2143,20 @@ fn indic_number_fallback_advance(
         .metric_font_family
         .as_deref()
         .unwrap_or(&style.font_family);
-    let print_em =
-        font_metrics_data::indic_number_print_notdef_em(family, style.bold, style.italic, ch)?;
+    // The original KoPub Dotum Bold program has no counting-rod sign.
+    // Hancom 2020 Print of #7623 uses the Haansoft Batang missing-glyph
+    // cell at a full em. A real supplied glyph still wins below.
+    let print_em = if ch == '\u{1D372}'
+        && style.bold
+        && !style.italic
+        && matches!(
+            css_primary_face(family),
+            "KoPub돋움체 Bold" | "KoPubDotum Bold" | "KoPub Dotum Bold" | "KoPubDotumBold"
+        ) {
+        1.0
+    } else {
+        font_metrics_data::indic_number_print_notdef_em(family, style.bold, style.italic, ch)?
+    };
     if let Some(font) = style
         .native_otf_metrics
         .as_deref()
@@ -2159,7 +2171,7 @@ fn indic_number_fallback_advance(
     // Its visible substitute is fitted inside the resulting line: an isolated
     // Gulim glyph zero gets a full em, while 85 slots fit in a 425.2 pt line
     // at 10 pt. Real character glyphs above keep their own advance throughout.
-    if purpose == AdvancePurpose::LineBreak {
+    if purpose == AdvancePurpose::LineBreak && ch != '\u{1D372}' {
         return None;
     }
     let explicit_em = style
@@ -2570,7 +2582,30 @@ fn measure_scalar_advance<'a>(
         let hancom2024_glyph_supplier = (latin.is_none() && hancom2024_resupplies_glyph(style, c))
             .then(|| font_metrics_data::find_metric_decision("HCR Batang", measured_bold, false))
             .flatten();
-        let glyph_supplier = hft_bullet_fallback.or(hancom2024_glyph_supplier);
+        // #7623: the original KoPub Dotum Light cmap lacks WHITE CIRCLE.
+        // Independent Hancom 2020 Print uses HCR Batang (970/1000em).
+        // A real glyph from an explicitly selected source program retains
+        // ownership, and other symbol requests keep their usual fallbacks.
+        let kopub_circle_supplier = (c == '\u{26AA}'
+            && !source_hft
+            && !style.bold
+            && !style.italic
+            && !style.glyph_fallback_advance_explicit
+            && matches!(
+                css_primary_face(measured_family),
+                "KoPub돋움체 Light" | "KoPubDotum Light" | "KoPub Dotum Light" | "KoPubDotumLight"
+            )
+            && !style.selected_primary_font_program.is_some_and(|identity| {
+                style
+                    .native_otf_metrics
+                    .as_ref()
+                    .is_some_and(|font| font.glyph_program_matches(c, &identity))
+            }))
+        .then(|| font_metrics_data::find_metric_decision("HCR Batang", false, false))
+        .flatten();
+        let glyph_supplier = hft_bullet_fallback
+            .or(hancom2024_glyph_supplier)
+            .or(kopub_circle_supplier);
         // 기호 슬롯 한양신명조의 반각 사각형 `￭`(U+FFED): 한컴 2024(와 2022) Print 는
         // 한양신명조 HFT 프로그램으로 1em 을 그린다(#9217 표본 2024 Print 10·14쪽,
         // `deferred_takeplace_fill_ahead-2024.pdf` 18쪽 9.47pt @ 9.5pt). 한컴 2020 Print 는
@@ -3155,7 +3190,7 @@ fn measure_scalar_advance<'a>(
         width_source,
         "measuredOriginalGlyph" | "implicitSymbolProgram" | "verifiedSourcePua"
     ) || (width_source == "metricGlyphFallback"
-        && matches!(c, '\u{2022}' | '`'))
+        && matches!(c, '\u{2022}' | '\u{26AA}' | '`'))
         || (style.source_font_is_hft
             && character_match == "hit"
             && width_source == "embeddedMetric"
@@ -3232,7 +3267,7 @@ fn measure_scalar_advance<'a>(
     let (base_width_raw, width_source) = if let Some(entry) = supplement {
         (entry.natural_advance_px(), entry.width_source())
     } else if let Some((em, source)) =
-        indic_number_fallback_advance(style, c, width_source, purpose)
+        visible_missing_glyph_fallback_advance(style, c, width_source, purpose)
     {
         em_exact = Some(em);
         (font_size * em, source)

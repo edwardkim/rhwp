@@ -3470,11 +3470,43 @@ export class CanvasKitLayerRenderer {
         let missingSignFont: number | undefined;
         const visibleMissingSigns = new Set<number>();
         const fallbackSpans: Array<{ start: number; end: number; fontIndex: number }> = [];
+        const measuredSupplierIndices = new Map<number, number>();
         const wingdingsDiamond = -4;
         let oldHangulTypeface: CanvasKitLocalTypeface | null = null;
         if (hasLayoutPositions) {
           const primaryGlyphIds = font.getGlyphIDs(glyphReplayText, codePoints.length);
           candidateGlyphIds = [primaryGlyphIds];
+          // Only the measured scalars may use these programs. Keep the
+          // primary face and ordinary glyph fallback for the rest of the run.
+          if (!op.puaGlyphCandidates?.length && !op.isVertical && op.glyphPaintFamilies?.length) {
+            const byFamily = new Map<string, number[]>();
+            for (const [index, family] of op.glyphPaintFamilies) {
+              if (!Number.isInteger(index) || index < 0 || index >= codePoints.length || !family) continue;
+              const indices = byFamily.get(family) ?? [];
+              indices.push(index);
+              byFamily.set(family, indices);
+            }
+            for (const [family, indices] of byFamily) {
+              const supplier = this.findPreparedTypeface(family, style);
+              if (!supplier?.typeface) continue;
+              const supplierFont = this.makeFont(supplier.typeface, fontSize);
+              adjustFont(supplierFont, supplier);
+              fallbackFonts.push(supplierFont);
+              const glyphIds = supplierFont.getGlyphIDs(glyphReplayText, codePoints.length);
+              const ownedGlyphIds = new Uint16Array(codePoints.length);
+              const fontIndex = candidateFonts.length;
+              for (const index of indices) {
+                if (!glyphIds[index]) continue;
+                ownedGlyphIds[index] = glyphIds[index];
+                measuredSupplierIndices.set(index, fontIndex);
+              }
+              candidateFonts.push(supplierFont);
+              candidateManagers.push(supplier.fontManager);
+              candidateFontSources.push('missingGlyphFamily');
+              candidateFontFamilies.push(supplier.fontFamily ?? family);
+              candidateGlyphIds.push(ownedGlyphIds);
+            }
+          }
           if (primaryGlyphIds.some(glyphId => glyphId === 0)) {
             // CSS의 선언 순서를 보존한다. 위치/전진은 공통 replayPositions를 사용하며
             // 기본·기호 대체 face보다 먼저 준비된 명시적 후보의 glyph coverage를 본다.
@@ -3560,6 +3592,8 @@ export class CanvasKitLayerRenderer {
               || (code >= 0xd7b0 && code <= 0xd7ff))) {
               return -2;
             }
+            const measuredSupplier = measuredSupplierIndices.get(index);
+            if (measuredSupplier !== undefined) return measuredSupplier;
             const candidateIndex = candidateGlyphIds.findIndex(ids => (ids[index] ?? 0) !== 0);
             if (candidateIndex >= 0) return candidateIndex;
             // A printable sign uses the first visible .notdef only after every

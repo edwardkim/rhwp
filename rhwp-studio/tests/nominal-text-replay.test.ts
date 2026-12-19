@@ -34,3 +34,12 @@ test('supplementary private-use scalars use nominal glyphs, excluding noncharact
     assert.equal(textRequiresComplexShaping(text), true);
   }
 });
+
+test('#7623 independent tally marks use nominal glyphs without hiding adjacent text', () => {
+  for (const text of ['𝍠', '𝍲 행사개요', '𝍸']) {
+    assert.equal(textRequiresComplexShaping(text), false);
+  }
+  for (const text of ['𝍲\ufe0f', '𝍲\u200d𝍸', '𝍲\u0301']) {
+    assert.equal(textRequiresComplexShaping(text), true);
+  }
+});

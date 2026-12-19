@@ -22,6 +22,8 @@ export function textRequiresComplexShaping(text: string): boolean {
       || (codePoint >= 0xfe10 && codePoint <= 0xfe1f)
       || (codePoint >= 0xfe30 && codePoint <= 0xfe6f)
       || (codePoint >= 0xff00 && codePoint <= 0xffef)
+      // Counting rods and tally marks are independent numeric glyphs.
+      || (codePoint >= 0x1d360 && codePoint <= 0x1d378)
       || (codePoint >= 0x1d400 && codePoint <= 0x1d7ff)
       // 단독 그림문자는 명목 글리프로 그린다. VS·ZWJ·피부색 결합은 별도 shaping이 필요하다.
       || STANDALONE_PICTOGRAPH.test(character)

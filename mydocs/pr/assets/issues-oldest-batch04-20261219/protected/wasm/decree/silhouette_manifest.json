@@ -1,0 +1,1580 @@
+{
+  "key": "decree",
+  "mode": "silhouette_only",
+  "run_state": "complete",
+  "requested_pages": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    59,
+    60,
+    61,
+    62,
+    63,
+    64,
+    65,
+    66,
+    67,
+    68,
+    69,
+    70,
+    71,
+    72,
+    73,
+    74
+  ],
+  "completed_pages": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    59,
+    60,
+    61,
+    62,
+    63,
+    64,
+    65,
+    66,
+    67,
+    68,
+    69,
+    70,
+    71,
+    72,
+    73,
+    74
+  ],
+  "missing_pages": [],
+  "tsv": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/silhouette.tsv",
+  "tsv_sha256": "71762c0b40f0cb54b8b352b2c6865fbe64bc9c3a3d1f8e469f6e33541bdf2ed5",
+  "dpi": 96,
+  "radius_px": 2,
+  "inputs": [
+    {
+      "page": 1,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_001.png",
+      "rhwp_sha256": "91bec003ff9b983e095e4c2e563d96e9c588cecec1c684fb3c4fef5768d6b5e1",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-001.png",
+      "pdf_sha256": "f89eb5ca5da37e2edd29e290ba97e365bc35953cf39e05db7e7f186c3290ef91"
+    },
+    {
+      "page": 2,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_002.png",
+      "rhwp_sha256": "3111b4f6991cf1376987d6e0a59367a14c209d8cba48acfd818ca6948dd73dda",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-002.png",
+      "pdf_sha256": "a14ad22d656475033295f3eee3322aaa18914316b3a6db85d08ecf7080694a5e"
+    },
+    {
+      "page": 3,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_003.png",
+      "rhwp_sha256": "31bc4cb0e2bbc8e711e40f700eb548517e22001cd8470996a34f146ec76ba8c0",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-003.png",
+      "pdf_sha256": "4351c147b0b9cacf3bc94fb49668d23cb7727f030bdbbfa70e1daad1dd2f4f97"
+    },
+    {
+      "page": 4,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_004.png",
+      "rhwp_sha256": "6c2a7c5279160f7d8bbe186b4c06b7fcbd6d82c72a0c846f8031e8ee05dd45cd",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-004.png",
+      "pdf_sha256": "3c7970222553b25acaa7e064fb4a5ec3cf179d9e957f4cab50182f24e00993ea"
+    },
+    {
+      "page": 5,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_005.png",
+      "rhwp_sha256": "88cd0897fa9d6531a12ca6efc7f34db72ff6175d9b42db920610cb6229d130a4",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-005.png",
+      "pdf_sha256": "f02abbd499bb7b9e887634c6f58446f9b199a66c9167dcb9ae2ed08f8e839abe"
+    },
+    {
+      "page": 6,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_006.png",
+      "rhwp_sha256": "53b83e0ab13ef68fa2c832e81c4023f9c788d061e63850e7e770c16ad57134fc",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-006.png",
+      "pdf_sha256": "73b8592a42c3ac36576bc10351a9d473b50004ea3671973c5e167820680fdbf8"
+    },
+    {
+      "page": 7,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_007.png",
+      "rhwp_sha256": "97fdf13251faacff7eb24ec94349334c253c4d7189a05f682495fbac596c4fdb",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-007.png",
+      "pdf_sha256": "c6e64bfe2fd23f9aad586d8abc481cffcb824997d9ac65c1258261ffebbdf8f0"
+    },
+    {
+      "page": 8,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_008.png",
+      "rhwp_sha256": "c51996f72884d57ef5099d0a3456c4674c4e246ea7f544580134b6638f968ae6",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-008.png",
+      "pdf_sha256": "0fce4c61bfb3d3adbbe150e89d65227282112612d005d61b0bf94dacf9cd1a48"
+    },
+    {
+      "page": 9,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_009.png",
+      "rhwp_sha256": "4313f60bbf6fe052d80103671eb3261e6be697dc8f38a6e5e8d8fa4592622575",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-009.png",
+      "pdf_sha256": "6ac466a6ebf6b181467f8f21c2c73ac49f585ef688757ee7e8987a0bf255bc8c"
+    },
+    {
+      "page": 10,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_010.png",
+      "rhwp_sha256": "529c4c161df1168d04108d3b2c6f6548f94b4bfc98058ff42e48daca9839e2ff",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-010.png",
+      "pdf_sha256": "eaa9276c2523c0a4564a91ea76cd58488d855d5f82560dbac2a22cf08b49554e"
+    },
+    {
+      "page": 11,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_011.png",
+      "rhwp_sha256": "4021bd7fb0a266a7a2c77af06d23ffaeb95e2ad0fee78499bf665b062abe1633",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-011.png",
+      "pdf_sha256": "75f9f346c051c6a784f4dda78b63ef42b4639a29a1d2d5f6c0e845f5e3ad42ee"
+    },
+    {
+      "page": 12,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_012.png",
+      "rhwp_sha256": "d16c3afb65040856347dbfc3a27b61e93d04b717604bf7b12b916a405fbb90e4",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-012.png",
+      "pdf_sha256": "3a94d6af49fd1e4daa817326dd0d9c7dc4c0ee326df819e069c7cd12d957a159"
+    },
+    {
+      "page": 13,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_013.png",
+      "rhwp_sha256": "fd28e06b94da6cfee33e5a41bcfb78ad7d48e32c03464e9cf84d6128071e78ec",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-013.png",
+      "pdf_sha256": "1e9ef3376addc05fed4b9bf12e1bb0e153e61896c177f3bfad27c621cbe30a8f"
+    },
+    {
+      "page": 14,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_014.png",
+      "rhwp_sha256": "04abf8abaf64d0a6c075e59f4bcf4504ae5cbcb78ada9120e886be5e8f8a86b4",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-014.png",
+      "pdf_sha256": "eb9945702fc7f6bfb423c667a7e1d86f7b104988bc76277c5d1ee02a82446f58"
+    },
+    {
+      "page": 15,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_015.png",
+      "rhwp_sha256": "e192e3925b300f3fe9f580f29bf90faac3e42fdca6a9a41e863031b60cbd9b48",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-015.png",
+      "pdf_sha256": "ba75f54e9aac4cdee7f650da75ba754954bbda96ff1df39ad03c710d2544fd58"
+    },
+    {
+      "page": 16,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_016.png",
+      "rhwp_sha256": "bf44f8f48b9b75526fc09537c37a091c3faa814af157df1a0e59f81c74969422",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-016.png",
+      "pdf_sha256": "312e8983c2015712ce8a8d1bdcce17a780644fb5ad26853d666481be9c748ace"
+    },
+    {
+      "page": 17,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_017.png",
+      "rhwp_sha256": "a354223b0dc8da26e98aa55f5e3a33f5f4cd6fdf8395f0d7d4bc872bc6aac3c2",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-017.png",
+      "pdf_sha256": "3597707abebc60a6d914ff0c34b59f2374fc5fd7cb518244a190a861d66f035e"
+    },
+    {
+      "page": 18,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_018.png",
+      "rhwp_sha256": "6bb42a17bd3dc71b4ccf27f7f491d71d7d31a4e5c1fc83af47087dc08bcc6c3a",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-018.png",
+      "pdf_sha256": "928918e0ae78266d4b6d37c79a8dc535944197721cd0a9d43f19c64f03428511"
+    },
+    {
+      "page": 19,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_019.png",
+      "rhwp_sha256": "3000ee354a30d01d5dca903bb78b0924e222f9d6f392c27cc38fdbc57a163242",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-019.png",
+      "pdf_sha256": "deb3f96f1198b67acbd6109d0a5fa94577fcecc28f8eda3b9f5ad38816c67aee"
+    },
+    {
+      "page": 20,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_020.png",
+      "rhwp_sha256": "0c5bc6be433821768481c55771af3909b6bc49ad62355594d5688936485d2d41",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-020.png",
+      "pdf_sha256": "3cc9e3de29790c347f5ad12fb89a6a8d5062119d70c27e1e5d3b1bed635a37f3"
+    },
+    {
+      "page": 21,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_021.png",
+      "rhwp_sha256": "30ce1a03218b1edd9903fe9cb7123820c50d6e63163536a255611d64759a60de",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-021.png",
+      "pdf_sha256": "858e9a50d7a96a0425851cb617f4a9771aef11b6fdac4ad777b243a8d2994b18"
+    },
+    {
+      "page": 22,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_022.png",
+      "rhwp_sha256": "99f032c36ee692c0401eaa000f1b66c5b06110da8adc9bc556fcfe30e6db9790",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-022.png",
+      "pdf_sha256": "4e249220a29e9fb5d9a3700ef8edb74c02b7d8a76d682acefd47ce55cea8dd6f"
+    },
+    {
+      "page": 23,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_023.png",
+      "rhwp_sha256": "ea6c029d016df0aca35cce028d779c4e9afddd8dee0aa776798eba4299f075b0",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-023.png",
+      "pdf_sha256": "2164a864a3bf4054078626a01c58d2eea65d62a3fd30c998525bbaac12f18886"
+    },
+    {
+      "page": 24,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_024.png",
+      "rhwp_sha256": "59979559134b3080d54394896ecf04fa4c2fad024ecbc17839dff522f94d37b8",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-024.png",
+      "pdf_sha256": "155ae5f7e5d695a99c67f28a463f9e31e57d58a90e887603728c7a31d445ec04"
+    },
+    {
+      "page": 25,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_025.png",
+      "rhwp_sha256": "18b1d437139276eeb0b23ca8aa04fda8c8490ae8d72efd44dc1c7da5fd2ec365",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-025.png",
+      "pdf_sha256": "a19b5e3c80d4249702e6225ab34e0053c03a54a821bc1114c2ccde0273d6082c"
+    },
+    {
+      "page": 26,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_026.png",
+      "rhwp_sha256": "367fd297fff571653b2774f605bfc1b47b1cdb3384e20049231f733e54d8de04",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-026.png",
+      "pdf_sha256": "7472caa3ae928498c989bfe567c10f4e756cedc05d162d9e6cf59a58013fc6c5"
+    },
+    {
+      "page": 27,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_027.png",
+      "rhwp_sha256": "07e2984cb218a08a834b996cb2cd9f22a1a157b15537915b8ae0ddc7f26fb787",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-027.png",
+      "pdf_sha256": "54f812302bbfdf17451ed7e16352479e0f9736d96ee0834944285d2853d7f211"
+    },
+    {
+      "page": 28,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_028.png",
+      "rhwp_sha256": "b37cd72290286f7813cedd2540ecb6490f64736fb07ae990187b7f371cb344b4",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-028.png",
+      "pdf_sha256": "54449ff42c17217b1ae9fe41eb386b528dff7c179072f40af56ea5932e06364c"
+    },
+    {
+      "page": 29,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_029.png",
+      "rhwp_sha256": "5aeb6432e53577451d9bc106462b5bee0fedb9e6b47c54fe02929debdc532b62",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-029.png",
+      "pdf_sha256": "6427920b291703dd931e05b86d7dae616bd835129e4bb6a263a54da6b86dd8ff"
+    },
+    {
+      "page": 30,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_030.png",
+      "rhwp_sha256": "e98038a2d79f26c0fa8c15479d70ea45868c214289366f8b1d04efde9bab1b33",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-030.png",
+      "pdf_sha256": "5993f358aa61315a50c2743b53afa5e3546d477ee4e71012a93b498ff3c8dc96"
+    },
+    {
+      "page": 31,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_031.png",
+      "rhwp_sha256": "26e0c01b77a7504c1078b05067dc0e5564806b8fc3f040f8816b40c1d4cea615",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-031.png",
+      "pdf_sha256": "404d153d54b0fe56c454176ffd0a2b4ef0c04754493c34af158a618eba655c40"
+    },
+    {
+      "page": 32,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_032.png",
+      "rhwp_sha256": "e17c53fc04de4557447dbbcd1a92dd119aafe29cae77c492686093ecac70184f",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-032.png",
+      "pdf_sha256": "5364ecb4353ffa28ac755405eea5e3979af19bb21dd3abbe5de7bfb7677fb8c9"
+    },
+    {
+      "page": 33,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_033.png",
+      "rhwp_sha256": "409e068e92dc73eea75ae0bcc1806c3fc589826fc10b27a5f76b4539b8cefd6a",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-033.png",
+      "pdf_sha256": "05f1220528def6cc17c98c1b88fcd22b252bfb0f8505566431ea7ca13243d380"
+    },
+    {
+      "page": 34,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_034.png",
+      "rhwp_sha256": "d283df8472753299839f91fa14e5c9d25aaecf5b68d98c9e78031c839e949d8d",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-034.png",
+      "pdf_sha256": "33bf03d2994322c1091e5aee80a80d5a5bf48772d5a3756ab78c28e74d1b008c"
+    },
+    {
+      "page": 35,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_035.png",
+      "rhwp_sha256": "9b5fb4127c212b0553e055f37382da3b60ece201fc68323df2c247907dce4df6",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-035.png",
+      "pdf_sha256": "3db43aabaae711577e4fed328f8f9af468fc759fcc137d601c90568bafd261f9"
+    },
+    {
+      "page": 36,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_036.png",
+      "rhwp_sha256": "4b3570814a0f243ad05c901a486bd6062a63881b07581d1bfdab825550728a57",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-036.png",
+      "pdf_sha256": "a8e245f15414461772d86b62f07e8f4d6700e5a5eea1f9258afb84c940e2e3fe"
+    },
+    {
+      "page": 37,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_037.png",
+      "rhwp_sha256": "fcc703112cbc2007499729ea29791512ad03fb0fba41cb927e86684c7156cc19",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-037.png",
+      "pdf_sha256": "1a4f8a533b4afb388ee544b65b87ea49d8ccf9a8165a41757cfff5ebe0ee51b9"
+    },
+    {
+      "page": 38,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_038.png",
+      "rhwp_sha256": "a45b5b3a627d934478d9ade980ba231a669c61f0f378042539dbb3f42f0403f7",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-038.png",
+      "pdf_sha256": "7489f48375703c011622dcaf6e061f7bdded4a41e16134729015b939a402584f"
+    },
+    {
+      "page": 39,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_039.png",
+      "rhwp_sha256": "53956ef4a19ef79d9fb68938ca1c33db2738cd13e5d0f2080907132ed6fd81b3",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-039.png",
+      "pdf_sha256": "a4154aa0b9e16f161270284b8acc20bc95043caa29cc9a192de70e93419dcfd3"
+    },
+    {
+      "page": 40,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_040.png",
+      "rhwp_sha256": "b430330439a34372680252053839b9834539b96a145b8099f0c48f62341e371d",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-040.png",
+      "pdf_sha256": "eedd7f8a6e231163d20c8991e5f4e6269ea17f9983587ae141db695b5c7ce335"
+    },
+    {
+      "page": 41,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_041.png",
+      "rhwp_sha256": "f0122ac1e0fb83e04b615258f4793f1a68fb419e8da53674432c6b1776d6a2fe",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-041.png",
+      "pdf_sha256": "8ca886a5b4301d12da80ae2002bea77e11b12185d9601e2e27bd6ded63633966"
+    },
+    {
+      "page": 42,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_042.png",
+      "rhwp_sha256": "9256e2f3f33e26a5758cfe24b03f2237c7698ab735b32668ebd123aed53b5ad0",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-042.png",
+      "pdf_sha256": "79530d6dad1483c3803bf9ddfcf74ec513a16f01e880bd002f8336cb410fdc29"
+    },
+    {
+      "page": 43,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_043.png",
+      "rhwp_sha256": "a74363afbe05fbb4282616357861da2a0bb58a82b98782d2243d9eeaf8520fa1",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-043.png",
+      "pdf_sha256": "9692b031ba6c2f006a072fbd8a76cc8dedd7e14e84e1060703ffdec95bc7f147"
+    },
+    {
+      "page": 44,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_044.png",
+      "rhwp_sha256": "64b479d1ca1023b516355fd0574bb4da70642964f16413934f0d6396bf70fd85",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-044.png",
+      "pdf_sha256": "d86fd24c907356149c5a9a3680baf9b9f23db73291830a3a19ca64f36637b952"
+    },
+    {
+      "page": 45,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_045.png",
+      "rhwp_sha256": "635f4de18538809a0310140530d40354cc964e14bbfd5ea9b62f1135d3a2014d",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-045.png",
+      "pdf_sha256": "04d96be02da53adadf968db6e7954834001a8141148f85429dffab9de66fea0f"
+    },
+    {
+      "page": 46,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_046.png",
+      "rhwp_sha256": "ce7b0273bb8810b183222183bcb21297d2df11cadfc3dba2d08fe7f0e55b9e24",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-046.png",
+      "pdf_sha256": "839d625a3af39c219b9cc023481fe84a799251904f1cd35cac0d76d3306bd58a"
+    },
+    {
+      "page": 47,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_047.png",
+      "rhwp_sha256": "714e71647cc48e673010c1f4262c54c8f5b100dac12de724577a8a78fd86f4f6",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-047.png",
+      "pdf_sha256": "33747696155872dbe9ae4e0fbd221ef4b2aa07d6901e8b3842a07f6d6f2b2dff"
+    },
+    {
+      "page": 48,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_048.png",
+      "rhwp_sha256": "075f33201176ab3d9f8d5007e7bf79f00985842756176ddc2876de3f8249f3f1",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-048.png",
+      "pdf_sha256": "f374d6b356fdde75d0ef4a941027ce981e2146b2b394f7f67fe8187f6773b48f"
+    },
+    {
+      "page": 49,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_049.png",
+      "rhwp_sha256": "d3d34fc0f629f5356ce538fc1f7f2f59e265ebf67d1666394005d4a550087146",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-049.png",
+      "pdf_sha256": "f684857e64b931ff37212b4fc8c5b17e9115a3edd4e9bd1276a5c2ce077ebdcd"
+    },
+    {
+      "page": 50,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_050.png",
+      "rhwp_sha256": "f04674491ddea06da4d4b88aac46da27a54b89a3d07a6e75b6de3740e5e5841e",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-050.png",
+      "pdf_sha256": "24f298ad08a37dbd649858533f647ec069280de22b4ea779526d346b2f90132d"
+    },
+    {
+      "page": 51,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_051.png",
+      "rhwp_sha256": "58c8edc12c55686578a6b6f826d122ed2ce32b7b8c40ab50e91c01d240a311b5",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-051.png",
+      "pdf_sha256": "551f6caa5af7d2d404afda876d79628179bd5c0a72fe9bedb2d5b81ffa47cee5"
+    },
+    {
+      "page": 52,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_052.png",
+      "rhwp_sha256": "aefd70812b0ec3d9f07514c8a231cf398d6912c900dffb18a9c7f1fd3dd8a4ce",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-052.png",
+      "pdf_sha256": "3aca871648b9e822b76a6c41cc8a743e8ac9065201538206ed49c3ed7ad252ea"
+    },
+    {
+      "page": 53,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_053.png",
+      "rhwp_sha256": "23805086832f6e79d9edf728b284c4f01a92a6f4426907185442cfae1a319ffa",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-053.png",
+      "pdf_sha256": "319ac4267b50091ba61879d9db2b90c505ff7d62455790c933f9345da3b457af"
+    },
+    {
+      "page": 54,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_054.png",
+      "rhwp_sha256": "083566fedb1096a58fc1da4ba8a2fa98b57cee9fd36e4cb4689e6bd07f06f811",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-054.png",
+      "pdf_sha256": "fad3b744a48e8145f2a3e3a2a20848b681bb92ae47a9d45c373e6b4eb4111f88"
+    },
+    {
+      "page": 55,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_055.png",
+      "rhwp_sha256": "85e702ea70a510976c5892035b287c736abb4db87c6d082d3fdcff502c1239fd",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-055.png",
+      "pdf_sha256": "5fce3bc9ef8a8a4484949a952dda7a971396b45f7b401e26d2098ff8211f38dd"
+    },
+    {
+      "page": 56,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_056.png",
+      "rhwp_sha256": "6fe23963490c9ccc50f1431ec19aa93123ed0fe2ede7ef22331242bd34ba67e7",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-056.png",
+      "pdf_sha256": "77b8a6c4126d6dad8735053cf801bed12858e5fa54e7516b8393c82350250c7a"
+    },
+    {
+      "page": 57,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_057.png",
+      "rhwp_sha256": "02de6caa4caae49399b730ad93a332190b00edeacb1c6aa7d31337deea1cc202",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-057.png",
+      "pdf_sha256": "486596eb4ae44b9bb0a73c1019be2f77183b9925a67b592308266d00f19be4fc"
+    },
+    {
+      "page": 58,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_058.png",
+      "rhwp_sha256": "883fa8950aaa228593fdef942c092d146bc266d6aeecfb01d716798ea7199d7f",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-058.png",
+      "pdf_sha256": "d2516d1d36197c11489dceac03f1c3a1005f25977c7bf81df4e8da5e354243ba"
+    },
+    {
+      "page": 59,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_059.png",
+      "rhwp_sha256": "52d9a2c826e5ec5ab8273bc5e4ec4b4242667264018d98fb97f5d1ef02f663f5",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-059.png",
+      "pdf_sha256": "aaf7b8d7bcc7543f259a4417989dde4ce16d41c78c29ce2a4cdb107188b5a3b1"
+    },
+    {
+      "page": 60,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_060.png",
+      "rhwp_sha256": "2a2f00a450d8a955cce41c977ee406d14c8590370db8b18d9e0fc854d8c0dc62",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-060.png",
+      "pdf_sha256": "3ebe9da87fec0dfc7f15ed82cd5d3f9d29b205779110272f9d090d9db03ee9b4"
+    },
+    {
+      "page": 61,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_061.png",
+      "rhwp_sha256": "e23314944070811e8221d98844c8f6d750129cb4ae38bfa8948094def85c29c2",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-061.png",
+      "pdf_sha256": "78c612091551ed060a63b3c453e0a80f4c3c52b357a6f9d5ef4faa756d492baa"
+    },
+    {
+      "page": 62,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_062.png",
+      "rhwp_sha256": "e2ab3fc90cdbb704655adc1a59baab32bf2b4213d4c9220b4fc0c2cbbc7d3d72",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-062.png",
+      "pdf_sha256": "ba353dc6178a8cc9e3c13ca3f238746002cce809f06d7b4f6488f4c8af77e271"
+    },
+    {
+      "page": 63,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_063.png",
+      "rhwp_sha256": "1368f518116342d73feeed3b9da8250ac47a408703c41326a8e19928656fd53a",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-063.png",
+      "pdf_sha256": "0835110956b79f40a7aa13080968006d71a94c82be28baaea9967d1cae178d8f"
+    },
+    {
+      "page": 64,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_064.png",
+      "rhwp_sha256": "e5813d8f325832828d844eaaf68e3deea1e38491078831d4dd352ea531148fec",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-064.png",
+      "pdf_sha256": "3447349cc5ad9b2ea3264b3f285734e1f7ef4ed549c3fef0cdd76f1c24371f61"
+    },
+    {
+      "page": 65,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_065.png",
+      "rhwp_sha256": "a4d36cf142b0fe9e8d0e2e418e5237bf1e3eb08b9180b1d6b9246d09de889082",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-065.png",
+      "pdf_sha256": "d7407191eab976e9b1ec40a0dfe601f965f24cd64491965cf8d47aa6fffe6037"
+    },
+    {
+      "page": 66,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_066.png",
+      "rhwp_sha256": "1a5890e7d67ac808cfaf5a10d50d9a84b98d875af2538a93ccf8b8d82cb637f5",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-066.png",
+      "pdf_sha256": "13ccd4ef8c05469cfffe57300a439f3bb4937392cd7d8173f08a9ba3a5de0a5a"
+    },
+    {
+      "page": 67,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_067.png",
+      "rhwp_sha256": "d485b6a910a198acd5e928821d9a44fa50f28aa23aa96043e1f44062873ea1d6",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-067.png",
+      "pdf_sha256": "fa755e6a393173af88ba4b6d73ad7a4eb104afc53632ae6bea27c208003924b4"
+    },
+    {
+      "page": 68,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_068.png",
+      "rhwp_sha256": "e5d9e5aa0d7a9dd5617ee382d8e872af5183da5b36bf08f6b62266511722546f",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-068.png",
+      "pdf_sha256": "6659d8dbd79ce92a1f6f0388e0214c9ea14d53abf247275d2ddddffd580d08ea"
+    },
+    {
+      "page": 69,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_069.png",
+      "rhwp_sha256": "2eade387ac3c815d0d81390c69f9dac5f3aa26acff2ca192513e4e45c2527595",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-069.png",
+      "pdf_sha256": "3403c7b15681a69b52ac8d9e2c4858904bf64ff8346e9cdb90fb496234668489"
+    },
+    {
+      "page": 70,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_070.png",
+      "rhwp_sha256": "f437aa415747e46b9e193d23258b1acb579eb45d0a13ac2f66473ce5e360d6fd",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-070.png",
+      "pdf_sha256": "b39672cfa6a6c525d1657af3560629e06dbf46557671adf1d60b2ef32f44cf57"
+    },
+    {
+      "page": 71,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_071.png",
+      "rhwp_sha256": "eb79f32170521f6e52fee43d5bc0f7e54e1ce6d170e3e31326e0f75abf515340",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-071.png",
+      "pdf_sha256": "b35bcf93eb3e7c1b213274d3e31be3066736e84dbb6f16b17752f5d69bc5e10e"
+    },
+    {
+      "page": 72,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_072.png",
+      "rhwp_sha256": "190b0351d612202c2c3bad467e7d59de39f490629ebbf92a7b2fe9643e23a973",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-072.png",
+      "pdf_sha256": "8f87aa44f61fc152d50075f0b3e2e11537af37c4a66ee72b5c93fddf9935b6dc"
+    },
+    {
+      "page": 73,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_073.png",
+      "rhwp_sha256": "fac012cba01ab1f9238f4588a3aa4ba8a1e9c7872d4ef04b0428e2679801cfda",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-073.png",
+      "pdf_sha256": "89ff84aed3b472de9ee357d0a6bf4922ff0d53f4415b6003ad8c8bf1ad325fd7"
+    },
+    {
+      "page": 74,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/rhwp_png/rhwp_074.png",
+      "rhwp_sha256": "07bdc7294f6425ce7d37df37e12ef282dd3b514bedfa99c778db7dfcf39de342",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/pdf_png/pdf-074.png",
+      "pdf_sha256": "c237f4e968e86e7a500a5b4edc9970d6b824ac02155f998a782bad35cf28b043"
+    }
+  ],
+  "metrics": [
+    {
+      "page": 1,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 49183,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 2,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 111310,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 3,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 101714,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 4,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 42470,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 5,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 117489,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 6,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 82281,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 7,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 47080,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 8,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 85347,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 9,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 27369,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 10,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 30383,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 11,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 32429,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 12,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 30559,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 13,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 80314,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 14,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 34541,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 15,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 46972,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 16,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 62419,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 17,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.98245,
+      "silhouette_raw_unmatched_pixels": 10,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 56966,
+      "tolerant_content_match_percent": 99.98245
+    },
+    {
+      "page": 18,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 60318,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 19,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 37931,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 20,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 86714,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 21,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 74451,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 22,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 110489,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 23,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 114866,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 24,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 49884,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 25,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 47216,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 26,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 51828,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 27,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 8900,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 28,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 112711,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 29,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 88022,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 30,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 64030,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 31,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 44663,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 32,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 24917,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 33,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 29245,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 34,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 22959,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 35,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 29859,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 36,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 75033,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 37,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 80585,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 38,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 64291,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 39,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 35473,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 40,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 68938,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 41,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.98218,
+      "silhouette_raw_unmatched_pixels": 10,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 56128,
+      "tolerant_content_match_percent": 99.98218
+    },
+    {
+      "page": 42,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 79769,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 43,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 109683,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 44,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 102451,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 45,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 41960,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 46,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 116253,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 47,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 83746,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 48,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 48216,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 49,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 68333,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 50,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 24842,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 51,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 29479,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 52,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 43500,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 53,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 29695,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 54,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 89990,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 55,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 36761,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 56,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 27068,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 57,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 67330,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 58,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.98109,
+      "silhouette_raw_unmatched_pixels": 10,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 52891,
+      "tolerant_content_match_percent": 99.98109
+    },
+    {
+      "page": 59,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 71252,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 60,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 113456,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 61,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 107180,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 62,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 41994,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 63,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 114680,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 64,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 117479,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 65,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 45715,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 66,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 24922,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 67,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 29237,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 68,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 22818,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 69,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 29861,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 70,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 49235,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 71,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 28787,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 72,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 42549,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 73,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.98012,
+      "silhouette_raw_unmatched_pixels": 10,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 50300,
+      "tolerant_content_match_percent": 99.98012
+    },
+    {
+      "page": 74,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 74325,
+      "tolerant_content_match_percent": 100.0
+    }
+  ],
+  "silhouette_method": "threshold_boundary_color_support_v1",
+  "image_decoding": {
+    "alpha_background": "#ffffff",
+    "script_sha256": "319623fb7f2f32c82a006c2170ba580d02f1a93c1d0b910a48d5fa3a0b2ecfa6",
+    "pillow_version": "12.3.0",
+    "pillow_core_sha256": "ee754300d3bda6413b80ddabe3a7ed7b419e1b0468bf2830e2b19fe68f14be42",
+    "zlib_version": "1.3.1.zlib-ng"
+  },
+  "color_tolerance": 32,
+  "pr_review_gate": {
+    "status": "not_evaluated",
+    "metric": "silhouette_raw_match_percent",
+    "minimum_silhouette_raw_match_percent": 90.0,
+    "below_threshold_pages": [],
+    "unavailable_metric_pages": [],
+    "font_mismatch_evidence": null,
+    "document_page_counts": {
+      "rhwp": 74,
+      "pdf": 74
+    },
+    "page_count_mismatch": false,
+    "reason": "실루엣 보조값만 산출; 직접 시각·각주·본문 소유 검토 필요"
+  },
+  "provenance": {
+    "hwp": {
+      "path": "samples/issue6776/78494-virtual-convergence-industry-decree.hwpx",
+      "sha256": "5090e9d20ce75814febeb4b79e106ea6abfd2546e511f229900d137d42623617"
+    },
+    "pdf": {
+      "path": "pdf/78494-virtual-convergence-industry-decree-2020.pdf",
+      "sha256": "367fb3749f571521eef2036fe4327ce5b9cf6b7728966257328c1144f08ff8c9"
+    },
+    "git_head": "24bf46a82c2293fd3756c8ec91d42971f8827f96",
+    "sweep_script": {
+      "path": "scripts/visual_sweep.py",
+      "sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb"
+    },
+    "image_decoding": {
+      "alpha_background": "#ffffff",
+      "script_sha256": "319623fb7f2f32c82a006c2170ba580d02f1a93c1d0b910a48d5fa3a0b2ecfa6",
+      "pillow_version": "12.3.0",
+      "pillow_core_sha256": "ee754300d3bda6413b80ddabe3a7ed7b419e1b0468bf2830e2b19fe68f14be42",
+      "zlib_version": "1.3.1.zlib-ng"
+    },
+    "svg_rasterizer": null,
+    "pdf_rasterizer": {
+      "program": "pypdfium2",
+      "backend": "pdfium",
+      "policy": "pdfium_smooth_rgb_exact_dpi_v2",
+      "antialias": {
+        "text": true,
+        "image": true,
+        "path": true
+      },
+      "coordinate_transform": {
+        "scale": "dpi/72 on both axes",
+        "buffer_extent": "ceil(page_points*dpi/72)",
+        "annotations": true
+      },
+      "script_sha256": "07c52ba9c3bf83d0d8554ea73e22ee441dc79b4009fcd1a130bad00d25f56030",
+      "available": true,
+      "executable": "/Users/tsjang/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/bin/python3.12",
+      "executable_sha256": "dcebc9a450a63fcc1801995f64c59705dd5eaddb26bcd817b7bfcee5d9b7300e",
+      "library": "/Users/tsjang/rhwp/venv/lib/python3.12/site-packages/pypdfium2_raw/libpdfium.dylib",
+      "library_sha256": "33c98063af28c0b7cbf8227f4422bf5c15942df2455cf7f0a5dce3dc601d52b0",
+      "version": "153.0.7999.0",
+      "wrapper_version": "5.13.0",
+      "version_exit_code": 0
+    },
+    "comparison_profile": "print",
+    "rhwp_binary": {
+      "configured": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified/rhwp",
+      "path": "output/issue-triage-20261219/batch-004/qualified/rhwp",
+      "sha256": "59c12cbcbbe46b2013d2779ab861f346a910e373756f80437949b19a04107b9d"
+    },
+    "raster_backend": "wasm-canvas2d",
+    "png_exporter_sha256": "57f6a3ef8b3563edbb7865a295cfb7c693e3831facaf2e212c1d17a48056e4b3",
+    "layout_generation": "2022",
+    "print_png_rgb555": true,
+    "print_png_rgb555_reference_metadata": {
+      "creator": "Hwp 2022 0.0.0.0",
+      "producer": "Hancom PDF 1.3.0.550"
+    },
+    "font_environment": {
+      "path": "/Users/tsjang/rhwp/mydocs/verification/protected-font-supply/environments/decree-wasm.json",
+      "sha256": "72fa35c7fbb75863be3403be92c5552a00c5227418ff406ad61f833084cda110"
+    },
+    "wasm": {
+      "files": [
+        {
+          "path": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified/wasm-pkg/rhwp.js",
+          "sha256": "ac1d85a0471c20b3929d06c49e199b40c0819c4ffaf389a08b1fd73b31b9abee"
+        },
+        {
+          "path": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified/wasm-pkg/rhwp_bg.wasm",
+          "sha256": "443e03cb73d2108f14b938177014201394c50ebb3ee6406a5e6ab45f60fd6638"
+        }
+      ],
+      "exporter_sha256": "ebcdb7963e53661795e0678181131c936021ab7ef6cbed5f09abac0d41ddaa6f",
+      "font_registration_sha256": "1e1ea69321114bd6d8878e583932972655ae95687fb25b93edd651809f5bcc27",
+      "comparison_profile": "print",
+      "font_policy": "document embedded glyph resources; requested Canvas families supplied once per worker",
+      "render_tree": "WASM getPageRenderTree"
+    },
+    "font_supply": {
+      "mode": "direct-font-programs",
+      "source": "explicit",
+      "files": [
+        {
+          "path": "/Users/tsjang/Library/Fonts/office2024-ttf-v5.2/HMKMM_MAC.TTF",
+          "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2MJSM.TTF",
+          "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/pala.ttf",
+          "sha256": "e47d594e2e2bc31b28f87b6f66483d32f925843ceb002f919c7a403aca48813d"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/palab.ttf",
+          "sha256": "8e14668bbae03f78ed668dbe3261218881960dcd9fb80ad6c1d1dfb4226a57c3"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/palabi.ttf",
+          "sha256": "d0e722b91ffd5391cc2e7d6e976f274d5aee9fe0b8d0fedfffe093763e695cde"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/palai.ttf",
+          "sha256": "99f0af2d1941707fecda23da38bafbed5144a73a3720d773c05b9d4c445920ed"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2GTRE.TTF",
+          "sha256": "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2HDRM-variant-2.TTF",
+          "sha256": "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/office2024-ttf-v5.2/HMKMG_MAC.TTF",
+          "sha256": "1ad2053ba5c5268420e252f0d9343f155fb3c749c0bbb179ba95dabd35e088f8"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HBATANG.TTF",
+          "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2GTRM.TTF",
+          "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+        }
+      ]
+    }
+  },
+  "checkpoint": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/decree/silhouette-checkpoint.json"
+}

@@ -1311,6 +1311,8 @@ export interface LayerTextRunOp {
   /** 주소·전진은 원 표시 자소 기준이다. 실제 face에 가시 glyph가 있을 때만 선택한다. */
   puaGlyphCandidates?: Array<{start: number; end: number; glyph: string; fallbackGlyph?: string}>;
   puaGlyphCandidatesComplete?: boolean;
+  /** Scalar index in the visible run and its shared measurement-selected paint family. */
+  glyphPaintFamilies?: Array<[number, string]>;
   /** Run-local baseline offset from bbox.y when placement is absent. */
   baseline?: number;
   rotation?: number;
