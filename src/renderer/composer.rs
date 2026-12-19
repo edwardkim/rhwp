@@ -294,13 +294,28 @@ crate::storage::clone_fields!(ComposedParagraph, {is_caption, lines, para_style_
 /// Paragraph identity is valid only until the owning layout session clears its
 /// caches. The concrete cell width completes the key; source/style mutations
 /// clear the session cache instead of reaching into the source model.
+/// 복제한 칸의 문단은 쓰고 나면 해제되므로 원본이 소유한 문단만 키로 받는다.
 #[derive(Default)]
 pub(crate) struct SingleLineOverflowCache {
     section_tab_key: std::cell::Cell<u64>,
     entries: std::cell::RefCell<std::collections::HashMap<(usize, u32), bool>>,
+    source: std::cell::RefCell<
+        std::sync::Arc<crate::renderer::render_normalization::RenderNormalizationOverlay>,
+    >,
 }
 
 impl SingleLineOverflowCache {
+    /// 키로 받을 문단의 소유자를 정한다. 소유자가 바뀌면 앞선 판정은 버린다.
+    pub(crate) fn use_source(
+        &self,
+        overlay: &std::sync::Arc<crate::renderer::render_normalization::RenderNormalizationOverlay>,
+    ) {
+        if !std::sync::Arc::ptr_eq(&self.source.borrow(), overlay) {
+            *self.source.borrow_mut() = std::sync::Arc::clone(overlay);
+            self.clear();
+        }
+    }
+
     fn use_section_tab_key(&self, key: u64) {
         if self.section_tab_key.replace(key) != key {
             self.clear();
@@ -330,19 +345,28 @@ impl SingleLineOverflowCache {
         overflowed: bool,
         storage: &S,
     ) -> Result<(), S::Error> {
-        {
+        if self.source.borrow().owns_source(para) {
             let mut entries = self.entries.borrow_mut();
             let key = (para as *const Paragraph as usize, width_key);
             if !entries.contains_key(&key) {
                 storage.reserve_map(&mut entries, 1)?;
             }
             entries.insert(key, overflowed);
-        };
+        }
         Ok(())
     }
 
     pub(crate) fn clear(&self) {
         self.entries.borrow_mut().clear();
+    }
+
+    pub(crate) fn keys_outside_source(&self) -> usize {
+        let source = self.source.borrow();
+        let entries = self.entries.borrow();
+        entries
+            .keys()
+            .filter(|key| !source.owns_source_address(key.0))
+            .count()
     }
 }
 

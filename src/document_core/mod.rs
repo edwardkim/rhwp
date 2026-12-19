@@ -527,6 +527,12 @@ pub struct ActiveFieldInfo {
 }
 
 impl DocumentCore {
+    /// 쪽을 그리는 조판 엔진의 주소 키 메모가 쥔 키 가운데 문서 원본과 정규화 사본
+    /// 밖의 주소 수. 복제본의 주소가 키로 남으면 해제 뒤 다른 개체가 그 값을 읽는다.
+    pub fn layout_memo_keys_outside_source(&self) -> usize {
+        self.layout_engine.memo_keys_outside_source()
+    }
+
     /// 총 페이지 수를 반환한다.
     pub fn page_count(&self) -> u32 {
         self.pagination

@@ -13398,9 +13398,11 @@ content_cell_y + pad_top + match cell.vertical_align {
             return height;
         }
         let height = self.nested_table_body_height_uncached(table, styles);
-        self.nested_table_body_height_cache
-            .borrow_mut()
-            .insert(key, height);
+        if self.render_normalization.borrow().owns_source(table) {
+            self.nested_table_body_height_cache
+                .borrow_mut()
+                .insert(key, height);
+        }
         height
     }
 
@@ -16186,9 +16188,11 @@ content_cell_y + pad_top + match cell.vertical_align {
             return cached;
         }
         let flag = self.compute_table_nested_text_flag(table);
-        self.table_nested_text_flag_cache
-            .borrow_mut()
-            .insert(key, flag);
+        if self.render_normalization.borrow().owns_source(table) {
+            self.table_nested_text_flag_cache
+                .borrow_mut()
+                .insert(key, flag);
+        }
         flag
     }
 
@@ -16440,9 +16444,12 @@ content_cell_y + pad_top + match cell.vertical_align {
             ISSUE2424_CELL_UNITS_MISSES.fetch_add(1, Relaxed);
             ISSUE2424_CELL_UNITS_MISS_NANOS.fetch_add(started.elapsed().as_nanos() as u64, Relaxed);
         }
-        self.cell_units_cache
-            .borrow_mut()
-            .insert(key, std::sync::Arc::clone(&units));
+        // 문단 범위를 자르거나 줄 좌표를 투영한 복제 칸은 쓰고 나면 해제된다.
+        if self.render_normalization.borrow().owns_source(cell) {
+            self.cell_units_cache
+                .borrow_mut()
+                .insert(key, std::sync::Arc::clone(&units));
+        }
         units
     }
 
@@ -17579,11 +17586,17 @@ content_cell_y + pad_top + match cell.vertical_align {
                 .collect();
         }
         {
+            let source = self.render_normalization.borrow();
             let mut nested = self.nested_table_ptrs.borrow_mut();
             for paragraph in &cell.paragraphs {
                 for control in &paragraph.controls {
                     if let Control::Table(inner) = control {
-                        nested.insert(inner.as_ref() as *const crate::model::table::Table as usize);
+                        // 복제한 칸 안의 표는 칸과 함께 해제되므로 표시를 남기지 않는다.
+                        if source.owns_source(inner.as_ref()) {
+                            nested.insert(
+                                inner.as_ref() as *const crate::model::table::Table as usize
+                            );
+                        }
                     }
                 }
             }
@@ -33339,6 +33352,47 @@ mod row_cut_tests {
         }
     }
 
+    /// 표를 문단 하나씩에 담은 한 구역짜리 문서. 조판 엔진은 원본이 소유한 표와 칸의 주소만 메모 키로 받는다.
+    fn document_owning(tables: Vec<Table>) -> crate::model::document::Document {
+        let paragraphs = tables
+            .into_iter()
+            .map(|table| Paragraph {
+                controls: vec![Control::Table(Box::new(table))],
+                ..Default::default()
+            })
+            .collect();
+        crate::model::document::Document {
+            sections: vec![crate::model::document::Section {
+                paragraphs,
+                ..Default::default()
+            }],
+            ..Default::default()
+        }
+    }
+
+    /// `document` 를 엔진의 원본으로 삼고 `document_owning` 에 넣은 순서대로 표를 돌려준다.
+    fn tables_of_source<'a, const N: usize>(
+        eng: &LayoutEngine,
+        document: &'a mut crate::model::document::Document,
+    ) -> [&'a mut Table; N] {
+        eng.set_render_normalization_overlay(std::sync::Arc::new(
+            crate::renderer::render_normalization::RenderNormalizationOverlay::from_document(
+                document,
+            ),
+        ));
+        let tables: Vec<&mut Table> = document.sections[0]
+            .paragraphs
+            .iter_mut()
+            .map(|paragraph| match &mut paragraph.controls[0] {
+                Control::Table(table) => table.as_mut(),
+                _ => unreachable!("document_owning 은 표만 담는다"),
+            })
+            .collect();
+        tables
+            .try_into()
+            .unwrap_or_else(|_| panic!("문서에 넣은 표의 수와 받는 수가 다르다"))
+    }
+
     fn rowbreak_table(cells: Vec<Cell>) -> Table {
         Table {
             page_break: crate::model::table::TablePageBreak::RowBreak,
@@ -35193,6 +35247,8 @@ mod row_cut_tests {
             cell(0, 1, vec![text_para(4, 0)]),
         ]);
         let unrelated_table = table(vec![cell(0, 0, vec![text_para(3, 0)])]);
+        let mut document = document_owning(vec![edited_table, unrelated_table]);
+        let [edited_table, unrelated_table] = tables_of_source(&eng, &mut document);
 
         let edited_before = eng.cell_units(&edited_table.cells[0], &edited_table, &styles);
         let sibling_before = eng.cell_units(&edited_table.cells[1], &edited_table, &styles);
@@ -35215,8 +35271,8 @@ mod row_cut_tests {
         let sibling_cell_key = &edited_table.cells[1] as *const crate::model::table::Cell as usize;
         let unrelated_cell_key =
             &unrelated_table.cells[0] as *const crate::model::table::Cell as usize;
-        let owner_table_key = &edited_table as *const crate::model::table::Table as usize;
-        let unrelated_table_key = &unrelated_table as *const crate::model::table::Table as usize;
+        let owner_table_key = &*edited_table as *const crate::model::table::Table as usize;
+        let unrelated_table_key = &*unrelated_table as *const crate::model::table::Table as usize;
         eng.invalidate_cell_units_after_text_edit(
             &edited_table.cells[0],
             &edited_table,
@@ -35335,6 +35391,8 @@ mod row_cut_tests {
             cell(1, 1, vec![visible_text_para(2, 0)]),
         ]);
         let unrelated_table = table(vec![cell(0, 0, vec![text_para(3, 0)])]);
+        let mut document = document_owning(vec![edited_table, unrelated_table]);
+        let [edited_table, unrelated_table] = tables_of_source(&eng, &mut document);
 
         let owner_before = edited_table
             .cells
@@ -35354,8 +35412,8 @@ mod row_cut_tests {
             .collect::<Vec<_>>();
         let unrelated_cell_key =
             &unrelated_table.cells[0] as *const crate::model::table::Cell as usize;
-        let owner_table_key = &edited_table as *const crate::model::table::Table as usize;
-        let unrelated_table_key = &unrelated_table as *const crate::model::table::Table as usize;
+        let owner_table_key = &*edited_table as *const crate::model::table::Table as usize;
+        let unrelated_table_key = &*unrelated_table as *const crate::model::table::Table as usize;
         eng.table_nested_text_flag_scan_count.set(0);
 
         edited_table.cells[1].paragraphs[0].insert_text_at(0, "x");
@@ -35428,6 +35486,8 @@ mod row_cut_tests {
             cell(1, 1, vec![visible_text_para(2, 0)]),
         ]);
         let unrelated_table = table(vec![cell(0, 0, vec![text_para(3, 0)])]);
+        let mut document = document_owning(vec![edited_table, unrelated_table]);
+        let [edited_table, unrelated_table] = tables_of_source(&eng, &mut document);
 
         let owner_before = edited_table
             .cells
@@ -35463,8 +35523,8 @@ mod row_cut_tests {
             .collect::<Vec<_>>();
         let unrelated_cell_key =
             &unrelated_table.cells[0] as *const crate::model::table::Cell as usize;
-        let owner_table_key = &edited_table as *const crate::model::table::Table as usize;
-        let unrelated_table_key = &unrelated_table as *const crate::model::table::Table as usize;
+        let owner_table_key = &*edited_table as *const crate::model::table::Table as usize;
+        let unrelated_table_key = &*unrelated_table as *const crate::model::table::Table as usize;
         eng.invalidate_cell_units_after_text_edit(
             &edited_table.cells[0],
             &edited_table,
@@ -35535,6 +35595,8 @@ mod row_cut_tests {
             cell(0, 1, vec![visible_text_para(2, 0)]),
         ]);
         let unrelated_table = table(vec![cell(0, 0, vec![visible_text_para(3, 0)])]);
+        let mut document = document_owning(vec![owner_table, unrelated_table]);
+        let [owner_table, unrelated_table] = tables_of_source(&eng, &mut document);
 
         let owner_before = owner_table
             .cells
@@ -35543,8 +35605,8 @@ mod row_cut_tests {
             .collect::<Vec<_>>();
         let unrelated_before = eng.cell_units(&unrelated_table.cells[0], &unrelated_table, &styles);
         assert!(eng.table_has_visible_text_with_nested_table(&owner_table));
-        let owner_table_key = &owner_table as *const Table as usize;
-        let unrelated_table_key = &unrelated_table as *const Table as usize;
+        let owner_table_key = &*owner_table as *const Table as usize;
+        let unrelated_table_key = &*unrelated_table as *const Table as usize;
         eng.table_nested_text_flag_scan_count.set(0);
 
         owner_table.cells[0].paragraphs[0].text.clear();
@@ -35602,6 +35664,8 @@ mod row_cut_tests {
         let eng = LayoutEngine::new(96.0);
         let styles = ResolvedStyleSet::default();
         let owner_table = table(vec![cell(0, 0, vec![text_para(3, 0)])]);
+        let mut document = document_owning(vec![owner_table]);
+        let [owner_table] = tables_of_source(&eng, &mut document);
         let _ = eng.cell_units(&owner_table.cells[0], &owner_table, &styles);
         let key = &owner_table.cells[0] as *const crate::model::table::Cell as usize;
         assert!(eng.cell_units_cache.borrow().contains_key(&key), "warmed");
