@@ -432,8 +432,8 @@ impl TypesetEngine {
                 // 프레임을 다시 시작했다면(vpos 되감김) 저장본은 그 칸을 이 쪽 경계에서 나눴다.
                 // 이 행에서 닫히는 일반 칸 내용이 남은 공간에 들면 행을 쪽 바닥에서 닫고, 병합
                 // 칸의 나머지는 걸침 셀 원장이 다음 조각에 잇는다(한/글 2020: HPV 코호트 보고서
-                // 77쪽 구역 2 표 20행 선언 1650HU → 1560HU, 병합 칸 첫 줄만 77쪽). 되감김 기록이
-                // 없으면 내용이 들어도 행을 통째로 넘긴다(1480000-201900510 113쪽 27행).
+                // 77쪽 구역 2 표 20행 선언 1650HU → 1560HU, 병합 칸 첫 줄만 77쪽). 병합 칸에
+                // 내용이 남으면 저장 재시작 근거 없이 분할하지 않는다.
                 if mt.allows_row_break_split()
                     && can_intra_split
                     && r > cursor_row
@@ -475,7 +475,20 @@ impl TypesetEngine {
                             probe.fully_consumed
                         );
                     }
-                    if span_records_page_reset
+                    // 병합 칸까지 모두 들어가면 다음 행에는 병합 영역만 이어진다.
+                    // 이때는 다음 쪽에 재시작할 글줄 자체가 없다.
+                    let complete_source_row = !span_records_page_reset
+                        && ordinary_fit
+                        && probe.fully_consumed
+                        && layout_engine.stored_complete_source_row_content_fits(
+                            table,
+                            r,
+                            cursor_row,
+                            &mt.row_heights,
+                            rest,
+                            styles,
+                        );
+                    if (span_records_page_reset || complete_source_row)
                         && ordinary_fit
                         && probe.fully_consumed
                         && visible_height <= rest + 0.5
