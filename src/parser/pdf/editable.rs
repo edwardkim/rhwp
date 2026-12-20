@@ -47,6 +47,7 @@ pub(super) fn page_frames(
     section: usize,
     report: &Value,
     detection: &Value,
+    page_width: f32,
     allocation: Allocation<'_>,
 ) -> Result<PageFrames, PdfImportError> {
     let observations = report["bodyParagraphMapping"]["frames"].as_array();
@@ -56,17 +57,39 @@ pub(super) fn page_frames(
     // to those owners. An independently positioned table likewise breaks
     // the flow across a region with intervening retained spans. Keep the
     // original editable textboxes in those regions.
-    let unresolved_grid = detection["rejectedComponents"]
+    let largest_rejected_grid = detection["rejectedComponents"]
         .as_array()
-        .is_some_and(|items| {
-            items
-                .iter()
-                .any(|item| item["edgeCount"].as_u64().is_some_and(|n| n >= 8))
-        });
+        .into_iter()
+        .flatten()
+        .filter_map(|item| item["edgeCount"].as_u64())
+        .max()
+        .unwrap_or(0);
+    let unresolved_grid = largest_rejected_grid >= 8;
+    // A broad form region may have only a few surviving rule edges. Its
+    // independently positioned text spans the paper, unlike the prose in a
+    // neighboring column of a multi-column page. Keep that region's geometry.
+    let mut broad_regions = std::collections::BTreeSet::new();
+    if largest_rejected_grid >= 5 {
+        for frame in observations.into_iter().flatten() {
+            let (Some(region), Some(bounds)) =
+                (frame["region"].as_u64(), frame["textBox"].as_array())
+            else {
+                continue;
+            };
+            if let (Some(left), Some(right)) = (
+                bounds.first().and_then(Value::as_f64),
+                bounds.get(2).and_then(Value::as_f64),
+            ) {
+                if (right - left) * 4.0 >= f64::from(page_width) * 3.0 {
+                    allocation.insert_set(&mut broad_regions, region)?;
+                }
+            }
+        }
+    }
     let mut states = std::collections::BTreeMap::new();
     let mut positioned_regions = std::collections::BTreeSet::new();
     let has_table = report["semanticTables"].as_u64().is_some_and(|n| n > 0);
-    if unresolved_grid || has_table {
+    if unresolved_grid || has_table || !broad_regions.is_empty() {
         for frame in observations.into_iter().flatten() {
             let Some(region) = frame["region"].as_u64() else {
                 continue;
@@ -76,6 +99,7 @@ pub(super) fn page_frames(
                 (0, Some("paragraph_ir")) => 1,
                 (1, Some("retained_positioned_spans"))
                     if unresolved_grid
+                        || broad_regions.contains(&region)
                         || frame["reason"].as_str().is_some_and(|reason| {
                             reason == "unresolved_region_ended"
                                 || reason.starts_with("body source rows require separate owners")

@@ -566,6 +566,7 @@ pub(crate) fn parse_pdf_with_request_and_progress(
                 section,
                 &report,
                 &page.snapshot["tableDetection"],
+                page.media_box.2 - page.media_box.0,
                 allocation,
             )?;
             allocation.push(&mut body_frames, frames)?;
