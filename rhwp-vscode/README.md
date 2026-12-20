@@ -1,14 +1,14 @@
 # HWP Viewer for Visual Studio Code
 
-> **0.9.2 배포 준비:** 최신 변경·기여자·지원 범위는 [릴리즈 노트](../mydocs/release/release_notes_v0.9.2.md)를 참고하세요. 실제 설치 가능 버전은 해당 배포 채널에서 확인합니다.
+> [0.9.3 릴리즈 노트](https://github.com/edwardkim/rhwp/blob/v0.9.3/mydocs/release/release_notes_v0.9.3.md)에서 변경 사항과 기여자, 지원 범위를 확인하세요.
 
-VSCode에서 HWP/HWPX 문서를 바로 열어볼 수 있는 확장 프로그램입니다.
+VS Code에서 HWP·HWPX·HML 문서를 열어 볼 수 있습니다.
 
-[rhwp](https://github.com/edwardkim/rhwp) 프로젝트의 WebAssembly 렌더링 엔진을 기반으로, 한컴오피스 한글 문서를 별도 프로그램 없이 VSCode 안에서 확인할 수 있습니다.
+[rhwp](https://github.com/edwardkim/rhwp) 프로젝트의 WebAssembly 렌더링 엔진을 기반으로, 한컴오피스 한글 문서를 별도 프로그램 없이 VS Code 안에서 확인할 수 있습니다.
 
 ## 기능
 
-- HWP/HWPX 파일 클릭 또는 드래그 & 드롭으로 바로 열기
+- HWP·HWPX·HML 파일을 클릭하거나 끌어다 놓아 열기
 - Canvas2D 호환 기본 렌더링과 후속 CanvasKit 자동 선택을 위한 문서 capability 판정 기반
 - 가상 스크롤 (대용량 문서 지원)
 - 줌 인/아웃 (Ctrl+마우스 휠 또는 상태 표시줄 버튼)
@@ -32,16 +32,17 @@ VSCode에서 HWP/HWPX 문서를 바로 열어볼 수 있는 확장 프로그램�
 | 확장자 | 설명 |
 |--------|------|
 | `.hwp` | 한컴오피스 한글 문서 (바이너리) |
-| `.hwpx` | 한컴오피스 한글 문서 (OOXML 기반) |
+| `.hwpx` | 한컴오피스 한글 문서 (OWPML 기반) |
+| `.hml` | 한글 문서의 XML 형식(HWPML) |
 
-0.9.2 엔진의 PDF 가져오기는 CLI·WASM·Studio에서 사용할 수 있습니다. 이 확장의 기본 파일
-연결은 위 두 형식입니다. `rhwp import-pdf input.pdf output.hwpx`로 변환한 결과를 열 수 있으며,
-[PDF 개발자 안내](https://github.com/edwardkim/rhwp/blob/devel/mydocs/manual/pdf_developer_onboarding.md)를 참고하세요.
+0.9.3 엔진의 PDF 가져오기는 CLI·WASM·Studio에서 사용할 수 있습니다. 이 확장의 기본 파일
+연결은 위 세 형식입니다. `rhwp import-pdf input.pdf output.hwpx`로 변환한 결과를 열 수 있으며,
+[PDF 개발자 안내](https://github.com/edwardkim/rhwp/blob/v0.9.3/mydocs/manual/pdf_developer_onboarding.md)를 참고하세요.
 
 ## 사용법
 
 1. 확장을 설치합니다.
-2. VSCode에서 `.hwp` 또는 `.hwpx` 파일을 엽니다.
+2. VS Code에서 `.hwp`, `.hwpx` 또는 `.hml` 파일을 엽니다.
 3. 문서가 자동으로 HWP Viewer에서 렌더링됩니다.
 4. 스크롤하여 페이지를 탐색합니다.
 5. Ctrl+마우스 휠 또는 하단 상태 표시줄의 +/- 버튼으로 줌을 조절합니다.
@@ -75,7 +76,7 @@ npm run compile
 | usvg / svg2pdf | Apache-2.0 OR MIT |
 | pdf-writer | MIT OR Apache-2.0 |
 
-전체 목록: [THIRD_PARTY_LICENSES.md](https://github.com/edwardkim/rhwp/blob/main/THIRD_PARTY_LICENSES.md)
+전체 목록: [THIRD_PARTY_LICENSES.md](https://github.com/edwardkim/rhwp/blob/v0.9.3/THIRD_PARTY_LICENSES.md)
 
 ### npm 패키지
 
@@ -113,4 +114,4 @@ npm run compile
 
 ## 라이선스
 
-MIT License - [LICENSE](LICENSE)
+MIT License - [LICENSE](https://github.com/edwardkim/rhwp/blob/v0.9.3/LICENSE)

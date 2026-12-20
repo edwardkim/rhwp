@@ -181,8 +181,28 @@ pub(crate) fn doc_data_value(data: &[u8], key: u32) -> Option<u32> {
         .map(|kv| u32::from_le_bytes([kv[4], kv[5], kv[6], kv[7]]))
 }
 
+/// `HWPTAG_DOCUMENT_PROPERTIES` 본디 크기(구역 수·시작 번호 6개·캐럿 3개).
+const DOCUMENT_PROPERTIES_LEN: usize = 26;
+/// 한글 2024 가 열기 암호를 걸어 저장한 문서는 문서 속성 26바이트 앞에 256바이트가 더 붙는다.
+const HANGUL2024_PASSWORD_PREFIX_LEN: usize = 256;
+
+/// `HWPTAG_DOCUMENT_PROPERTIES` 레코드 안에서 구역 수(첫 필드)가 시작하는 자리.
+///
+/// 한글 2024 열기 암호 저장본(`samples/hwp3-sample16-hwp5-2024-password-123456.hwp`)은
+/// 레코드가 282바이트이고 뒤 26바이트가 문서 속성이다. 앞 256바이트를 문서 속성으로 읽으면
+/// 구역 수 48830·쪽 시작 번호 48830·각주 시작 번호 36542 가 되고, 저장할 때 구역 수와 캐럿을
+/// 그 256바이트 위에 덮어쓴다. 파서와 저장기가 이 자리를 함께 쓴다.
+pub(crate) fn document_properties_fields_offset(record_len: usize) -> usize {
+    if record_len == HANGUL2024_PASSWORD_PREFIX_LEN + DOCUMENT_PROPERTIES_LEN {
+        HANGUL2024_PASSWORD_PREFIX_LEN
+    } else {
+        0
+    }
+}
+
 fn parse_document_properties(data: &[u8]) -> Result<DocProperties, DocInfoError> {
-    let mut r = ByteReader::new(data);
+    // 레코드 원본(`raw_data`)은 앞 256바이트까지 그대로 둔다.
+    let mut r = ByteReader::new(&data[document_properties_fields_offset(data.len())..]);
     Ok(DocProperties {
         raw_data: Some(data.to_vec()),
         section_count: r.read_u16().unwrap_or(1),

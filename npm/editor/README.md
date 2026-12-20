@@ -56,17 +56,17 @@ SDK는 지원되는 Studio와 `MessageChannel` v1을 협상해 바이너리 데�
 구버전 Studio와 연결하면 기존 `postMessage` 경로로 전환합니다. 호스트와 `studioUrl`은 HTTP(S) URL을
 사용합니다. `file:`·`data:` 등 불투명한 origin의 연결은 SDK와 Studio 양쪽에서 거부합니다.
 
-## 웹페이지에서 JavaScript 로 제어하기 — `createStudio`
+## 웹페이지에서 JavaScript로 제어하기 — `createStudio`
 
-`createEditor` 의 상위 집합입니다. 같은 것을 만들고, **studio 의 메뉴·커맨드를 조종하고
-문서를 HwpCtrl API 로 편집**할 수 있습니다.
+`createStudio`는 `createEditor`의 기능에 더해 Studio의 메뉴와 명령을 제어하고
+HwpCtrl API로 문서를 편집할 수 있습니다.
 
 ```javascript
 import { createStudio } from '@rhwp/editor';
 
 const studio = await createStudio('#app', {
   plugins: ['hwpctrl'],            // HwpCtrl API 사용
-  chrome: { statusbar: false },    // 메뉴·툴바·상태표시줄 표시
+  chrome: { statusbar: false },    // 상태 표시줄 숨기기
 });
 
 await studio.loadFile(buffer, 'doc.hwp');
@@ -158,12 +158,19 @@ console.log(`${result.pageCount}페이지 로드 완료`);
 
 ### createEditor(container, options?)
 
-에디터를 생성하고 컨테이너에 마운트합니다.
+에디터를 표시할 컨테이너를 아래 두 방법 중 하나로 지정합니다.
+
+**CSS 선택자**로 지정할 때
 
 ```javascript
 const editor = await createEditor('#editor');
-// 또는
-const editor = await createEditor(document.getElementById('editor'));
+```
+
+**DOM 요소**를 직접 전달할 때
+
+```javascript
+const container = document.getElementById('editor');
+const editor = await createEditor(container);
 ```
 
 **옵션:**
