@@ -1,11 +1,15 @@
 # 제11차 오래된 이슈 통합 검증
 
-최종 검토 기준 `a9d15578607feb54139c52fb5f0808f01454e95c`. 신규 외부 PR #10564·#10568을 번호순으로 체리픽하고, 제10차의 잔여 #9431·#9566 보정과 제11차의 재현된 10건을 적용했다. 회귀 검사는 macOS 최소 글꼴 환경에서, 시각 검사는 실제 문서 글꼴 공급과 데스크톱 Hancom PDF Print를 기준으로 수행한다.
+최종 검토 기준 `a9d15578607feb54139c52fb5f0808f01454e95c`. 신규 외부 PR #10564·#10568·#10570을 번호순으로 체리픽하고, 제10차의 잔여 #9431·#9566 보정과 제11차의 재현된 10건을 적용했다. 회귀 검사는 macOS 최소 글꼴 환경에서, 시각 검사는 실제 문서 글꼴 공급과 데스크톱 Hancom PDF Print를 기준으로 수행한다.
 
 ## 원 PR 검토
 
 - #10564의 저장 위치 리셋 전 로고·표의 물리 쪽 소유와 배치 검사. [Native 재검증](pr10568-native-claim-revalidation.json)
 - #10568의 대형 표 처리·병합 칸·자동 간격과 이번 이슈 수정의 [적용 순서 및 충돌 해결](pr10568-rebase.md), [Native 구조 및 성능 검사](pr10568-native-contract.md), [원본 입력 감사](pr10568-source-input-audit.json).
+
+- #10570의 저장 글자 높이 전진 조건 및 2쪽 복원. [접수·리베이스](pr10570/intake-and-rebase.json) · [메인터너 보정](pr10570/maintainer-correction.md) · [Native TSV](pr10570/native/silhouette.tsv).
+
+최종 후보의 [전체 Rust 검증](pr10570-rust-validation.json)은 15,693 passed, Native Skia 라이브러리 4,037 passed, 지정 모듈 220 passed이다.
 
 ## 제11차 개선 대상
 
