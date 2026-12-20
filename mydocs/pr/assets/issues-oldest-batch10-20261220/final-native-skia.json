@@ -1,0 +1,169 @@
+{
+  "code_sha": "b3a648b64b8b420895b372195a5fee0f9521d779",
+  "profile": "release-test",
+  "features": "native-skia",
+  "font_environment": "macOS minimum-font sandbox",
+  "results": [
+    {
+      "module": "build",
+      "exit": 0,
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "module": "cli_exit_codes_native",
+      "exit": 0,
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "module": "issue_1144_native",
+      "exit": 0,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "module": "issue_2083_hide_fill_page_background",
+      "exit": 0,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "module": "issue_2225_missing_picture_placeholder",
+      "exit": 0,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "module": "issue_2292_chart_png_clip",
+      "exit": 0,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "module": "issue_2293_chart_png_text",
+      "exit": 0,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "module": "issue_4961_font_decision_trace",
+      "exit": 0,
+      "passed": 12,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "module": "issue_536_native_region_cache",
+      "exit": 0,
+      "passed": 48,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "module": "issue_7820_sixel_contract",
+      "exit": 0,
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "module": "issue_7902_original_frame_and_content",
+      "exit": 0,
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "module": "issue_7950_pdf_paint",
+      "exit": 0,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "module": "issue_8150_kitty_contract",
+      "exit": 0,
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "module": "issue_8153_opaque_mixed_axis_image_sampling",
+      "exit": 0,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "module": "issue_8153_print_glyph_geometry",
+      "exit": 0,
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "module": "issue_8153_symbol_fallback",
+      "exit": 0,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "module": "issue_8160_hwp2022_paragraph_relations",
+      "exit": 0,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "module": "lib",
+      "exit": 0,
+      "passed": 4037,
+      "failed": 0,
+      "ignored": 11
+    },
+    {
+      "module": "native_fractional_glyph_origin",
+      "exit": 0,
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "module": "render_p37_direct_pdf_export",
+      "exit": 0,
+      "passed": 51,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "module": "skia_host_surface",
+      "exit": 0,
+      "passed": 13,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "module": "skia_native_glyph_replay",
+      "exit": 0,
+      "passed": 26,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "module": "skia_region_plan",
+      "exit": 0,
+      "passed": 10,
+      "failed": 0,
+      "ignored": 0
+    }
+  ]
+}
