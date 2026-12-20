@@ -368,6 +368,29 @@ impl LayoutEngine {
                         );
                     }
                 }
+                // 부동 표는 원래 문단의 글줄을 대체하지 않는다. 표의 끝은 다음 문단의
+                // 진행에만 반영하고, 같은 문단의 글은 저장된 줄 원점에서 그린다.
+                if para_has_visible_text(para)
+                    && para.controls.iter().all(|control| {
+                        !matches!(control, Control::Table(table) if table.common.treat_as_char)
+                    })
+                {
+                    let comp = self.compose_header_footer_paragraph(para, page_number, styles);
+                    let text_end = self.layout_paragraph(
+                        tree,
+                        area_node,
+                        para,
+                        Some(&comp),
+                        styles,
+                        area,
+                        paragraph_origin_y,
+                        0,
+                        usize::MAX - i,
+                        None,
+                        None,
+                    );
+                    y_offset = y_offset.max(text_end);
+                }
             } else if has_picture {
                 // Picture 컨트롤이 있는 문단
                 let comp = self.compose_header_footer_paragraph(para, page_number, styles);
