@@ -35,6 +35,7 @@ pub struct SVGPlayer {
     current_clip_id: Option<String>,
     clip_bounds: BTreeMap<String, clipping::DeviceClipBounds>,
     source_contract: Option<source_contract::SourceContract>,
+    fixed_window: bool,
     /// ExtTextOut 순서에 대응하는 폭 없는 공백의 장치 좌표 [x, top, bottom].
     zero_width_spaces: VecDeque<Option<[i32; 3]>>,
 }
@@ -46,6 +47,12 @@ impl SVGPlayer {
 
     pub(crate) fn with_zero_width_spaces(mut self, spaces: VecDeque<Option<[i32; 3]>>) -> Self {
         self.zero_width_spaces = spaces;
+        self
+    }
+
+    /// Placeable OLE는 선언한 창을 목적 개체 크기에 독립 축으로 투영한다.
+    pub(crate) fn with_fixed_window(mut self) -> Self {
+        self.fixed_window = true;
         self
     }
 
@@ -116,6 +123,7 @@ impl crate::wmf::converter::Player for SVGPlayer {
             elements,
             clip_bounds,
             source_contract,
+            fixed_window,
             ..
         } = self;
 
@@ -138,7 +146,7 @@ impl crate::wmf::converter::Player for SVGPlayer {
         // [fuzz] 요소 좌표는 포화된 i32 끝값일 수 있다 — 합·차를 포화시킨다.
         let mut vb_right = vb_x.saturating_add(vb_w_i32);
         let mut vb_bottom = vb_y.saturating_add(vb_h_i32);
-        for elem in elements.iter() {
+        for elem in elements.iter().filter(|_| !fixed_window) {
             // 출력에 적용한 같은 물리 클립만 표시 외곽에도 반영한다.
             // 큰 원본 비트맵의 잘린 부분으로 viewBox를 늘리면 남은 그림까지 축소된다.
             let (max_x, max_y) = clipping::visible_element_maxima(elem, &clip_bounds);

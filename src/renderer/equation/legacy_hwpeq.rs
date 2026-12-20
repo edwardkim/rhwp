@@ -35,9 +35,8 @@
 //!
 //! # 적용 범위
 //!
-//! 게이트는 **`\TAB` 이 있는 스크립트**뿐이다. 현행 문법 스크립트는 `\TAB` 을 쓰지 않으며
-//! (`fixtures/catalog.tsv` 머리말: *"Scripts must not contain TAB"*) 정규화를 통과하지 않는다.
-//! `A \CDOT 1=A` 처럼 역슬래시는 쓰되 `\TAB` 이 없는 스크립트도 종전 경로 그대로다.
+//! 자동 판정은 `\TAB` 또는 `\RTN`이다. 출처가 옛 OLE Contents로 확인된
+//! 스크립트는 인자 없는 `\CDOT`도 옛 명령으로 처리한다.
 //!
 //! #9858의 한컴 2024 Print에서 `\INT 0 \TAB t \TAB`은 적분 하한·상한이고,
 //! `&=&` 또는 `&=-`로 시작하는 후속 `\RTN` 행은 등호를 공유하는 정렬식이다.
@@ -46,8 +45,16 @@
 ///
 /// 현행 문법 스크립트에는 `None` 을 주어 호출부가 원문을 그대로 쓰게 한다.
 pub(crate) fn normalize(script: &str) -> Option<String> {
+    normalize_with_origin(script, false)
+}
+
+pub(crate) fn normalize_ole(script: &str) -> Option<String> {
+    normalize_with_origin(script, true)
+}
+
+fn normalize_with_origin(script: &str, legacy_ole: bool) -> Option<String> {
     let has_rows = has_command(script, "RTN");
-    if !has_command(script, "TAB") && !has_rows {
+    if !has_command(script, "TAB") && !has_rows && !(legacy_ole && has_command(script, "CDOT")) {
         return None;
     }
     let chars: Vec<char> = script.chars().collect();
@@ -65,20 +72,21 @@ pub(crate) fn normalize(script: &str) -> Option<String> {
     })
 }
 
-/// 따옴표 밖의 세 글자 레거시 명령을 찾는다. 더 긴 명령 이름은 세지 않는다.
+/// 따옴표 밖의 완전한 레거시 명령을 찾는다. 더 긴 명령 이름은 세지 않는다.
 fn has_command(script: &str, command: &str) -> bool {
     let bytes: Vec<char> = script.chars().collect();
     let command: Vec<char> = command.chars().collect();
     let mut quoted = false;
     let mut i = 0;
-    while i + 3 < bytes.len() {
+    while i + command.len() < bytes.len() {
+        let end = i + 1 + command.len();
         if bytes[i] == '"' {
             quoted = !quoted;
         }
         if !quoted
             && bytes[i] == '\\'
-            && bytes[i + 1..i + 4] == command
-            && bytes.get(i + 4).is_none_or(|c| !c.is_ascii_alphanumeric())
+            && bytes[i + 1..end] == command
+            && bytes.get(end).is_none_or(|c| !c.is_ascii_alphanumeric())
         {
             return true;
         }

@@ -296,7 +296,9 @@ impl EqLayout {
         // 독립 정렬 묶음의 Print 피치는 1.1em이다. 분수·CASES 등 실제
         // 부모가 있으면 바깥 leading을 그 부모가 소유하므로 중복 예약하지 않는다.
         let row_gap = fs
-            * if self.hancom_math_face {
+            * if self.legacy_ole {
+                0.5
+            } else if self.hancom_math_face {
                 if self.standalone_eqalign {
                     0.1
                 } else {

@@ -1570,6 +1570,16 @@ impl SvgRenderer {
             }
         }
 
+        let group_transform = match &node.node_type {
+            RenderNodeType::Group(group) => group.paint_transform,
+            _ => None,
+        };
+        if let Some([a, b, c, d, e, f]) = group_transform {
+            self.output.push_str(&format!(
+                "<g transform=\"matrix({a} {b} {c} {d} {e} {f})\">\n"
+            ));
+        }
+
         // [Issue #1167] 자식을 z-order plane 순서로 순회한다.
         // SVG 는 후순위가 위로 합성되므로, BehindText 그림(워터마크)은 본문(Flow)
         // 보다 먼저, InFrontOfText 그림(직인 등)은 본문보다 나중에 그려야 한다.
@@ -1592,6 +1602,10 @@ impl SvgRenderer {
             for child in &node.children {
                 self.render_node(child);
             }
+        }
+
+        if group_transform.is_some() {
+            self.output.push_str("</g>\n");
         }
 
         // 디버그 오버레이: skip 깊이 복원

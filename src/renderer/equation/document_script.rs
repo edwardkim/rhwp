@@ -32,6 +32,12 @@ pub(crate) fn tokenize(script: &str) -> Vec<Token> {
     tokenize_with_display(script, false)
 }
 
+/// 서명이 확인된 옛 OLE Contents는 인자 없는 레거시 명령도 해석한다.
+pub(crate) fn tokenize_legacy_ole(script: &str) -> Vec<Token> {
+    let normalized = super::legacy_hwpeq::normalize_ole(script);
+    tokenize_with_display(normalized.as_deref().unwrap_or(script), false)
+}
+
 /// [#10147] 일반 문자로 인쇄되는 비정형 혼합 철자를 문서 명령 처리 전에 구분한다.
 /// 소문자, 대문자, 첫 글자만 대문자인 기존 명령과 다른 계열의 철자 규칙은 유지한다.
 fn mixed_literal(name: &str) -> bool {
