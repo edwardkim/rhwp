@@ -3982,7 +3982,9 @@ impl Paragraph {
     /// 분배한다. FIELD_END·제목 차례 표시는 원시 슬롯을 차지하지만 `controls[]`의
     /// 개체가 아니므로 뒤 개체의 위치를 가져가면 안 된다.
     ///
-    /// `char_offsets` 가 비어있는 폴백 경로에서는 본문 흐름에서 1칸을 차지하는
+    /// 텍스트가 비어 있으면 모든 개체의 텍스트 인덱스는 0이다. 개체 사이의 편집 위치는
+    /// `logical_control_positions`가 구분한다. 텍스트는 있지만 `char_offsets`가 비어있는
+    /// 폴백 경로에서는 본문 흐름에서 1칸을 차지하는
     /// Shape/Table/Picture/Equation/Footnote/Endnote 만 폭 1을 가산하고,
     /// 그 외 컨트롤은 모두 position 0 에 누적된다 (정밀도 손실 분기).
     ///
@@ -4006,6 +4008,12 @@ impl Paragraph {
 
         if total_controls == 0 {
             return storage.vec(0);
+        }
+
+        if self.text.is_empty() && offsets.is_empty() {
+            let mut positions = storage.vec(total_controls)?;
+            positions.resize(total_controls, 0);
+            return Ok(positions);
         }
 
         if offsets.is_empty() {
