@@ -1,0 +1,62 @@
+[
+  {
+    "page": 22,
+    "score": 100.0,
+    "raw_sha256": "2cd5804f0ff6fe581b047bc61d2fdb0bdb7d575b437cbb0c91ad390f471ea43b",
+    "pdf_sha256": "aaa3f7310b2f73f8347500c9966026c0a5fc0c9b961849f4ccc07215f932e6a3"
+  },
+  {
+    "page": 26,
+    "score": 100.0,
+    "raw_sha256": "6feaccbd1946f155a01df7f934ece6ae688ede65cdab668fdde2fccb0e5c5f7b",
+    "pdf_sha256": "4f557566020e2b65d8fc2aaafcc9449b94acae7544d6aaa36daed24d84c27347"
+  },
+  {
+    "page": 41,
+    "score": 99.99,
+    "raw_sha256": "12581bb5b9425f42feebd086e84b4c970aa430c554f19408d56c31be9ec02289",
+    "pdf_sha256": "0e7f28f6b2258941047b49461c28b221e77d6d8d95f7bbac480865ab36176a89"
+  },
+  {
+    "page": 48,
+    "score": 100.0,
+    "raw_sha256": "1cfabf9e5b97170dbf3109efc46cfd8c7732e7f3fbebceae8338af2867400c08",
+    "pdf_sha256": "ddf09773b81bd5e85ab7d57886b9785a7fa8bcf4344aa96b40fce4f0ecb7a062"
+  },
+  {
+    "page": 53,
+    "score": 100.0,
+    "raw_sha256": "ab2ece329f1ee75c1d5f34f75883522e8bfb167950fcf42ab68d40b39d8cc383",
+    "pdf_sha256": "a96420ea12a6281e38f0d4aa1d967ca46749dc3afb8f43795a9e6aa6eb516937"
+  },
+  {
+    "page": 54,
+    "score": 99.69,
+    "raw_sha256": "1fd0449aded431976d235445fb53a0feca880ec98a005dff86b02eaf44a8241b",
+    "pdf_sha256": "4666397cbebc60563345e944c553ce7c8187748ae3c01a9165ef4ca484aa2495"
+  },
+  {
+    "page": 93,
+    "score": 100.0,
+    "raw_sha256": "1f25382d1529c58bc73c0fcb79b4f524430040f58e2f986ee7ed5f37f2d2b8e5",
+    "pdf_sha256": "8c66f0dce6dbcec407864d2473898c085fafb4fdf31f48c2f149a4df8cdc9e55"
+  },
+  {
+    "page": 96,
+    "score": 100.0,
+    "raw_sha256": "01bd3227fe2ed44a7ac073fb84a12ea3571d06787ccc47b42ff63e0da07664b8",
+    "pdf_sha256": "6698026aeed482a38efba4be6c96540df2ccc2b52d8293dc44f42dc6d3ee89eb"
+  },
+  {
+    "page": 98,
+    "score": 100.0,
+    "raw_sha256": "9f4d1eecf33eb942e580747092358fc9be9fa7eccb1e3da4a379d21d35920852",
+    "pdf_sha256": "7e17087597369e94f64c9d44e87e94089687700786c9a6ceaaa2dd48398fc7a3"
+  },
+  {
+    "page": 125,
+    "score": 100.0,
+    "raw_sha256": "0e9c7861b82eec506d3c21f808236fc6a1852314c21ff2f7c24a6b8ea2eb1b6b",
+    "pdf_sha256": "8288abf64fc8cd67d370589061c5aff4a886cfe8640b47777ede46235ea184f5"
+  }
+]

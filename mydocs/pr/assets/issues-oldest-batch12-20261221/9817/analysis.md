@@ -61,3 +61,25 @@ R14에서는 저장 줄이 없는 단일 TAC 그림의 앞 간격을 저장 줄 
 | [negative-float](final/native/negative-float/silhouette.tsv) | 2 | 100.00% | 0 |
 
 위 원본은 전쪽 Native 기준을 충족했다. fresh WASM 전쪽과 보호 문서 검사는 통합 검증 기록에 추가한다.
+
+## 기존 #10482 해결 범위와 원래 글꼴 공급 재현
+
+운문산과 푸드트럭 서식은 이전 검토의 파일명 및 SHA-256을 대조해 모든 글꼴 프로그램을 같은 순서대로 공급했다. 운문산 fresh WASM 21쪽 최저 98.95%, 푸드트럭 서식 fresh WASM 2쪽 최저 98.85%로 이전 판정값을 복원했다. 고정 최신 devel 및 통합 후보는 같은 조건에서 해당 WASM 23쪽의 PNG와 TSV가 모두 같다. 운문산 Native 21쪽은 현재 devel과 후보에서 최저 98.05%이며 PNG와 TSV가 모두 일치한다. 과거 기록과의 차이는 이미 현재 devel에서 발생한 상태임을 확인했고 98% 기준을 충족한다. [동일 조건 비교](original-supply-comparison.json).
+
+## fresh WASM 전쪽 대조
+
+동일한 원본과 독립 한컴 Print PDF를 최종 제품 코드 `a3b3ee3d5a`의 fresh WASM Canvas2D로 비교했다. 문서별 원본 글꼴 공급을 확인했다.
+
+| 문서 | 쪽수 | 최저 | 98% 미만 |
+|---|---:|---:|---:|
+| [18287769](final/wasm/18287769/silhouette.tsv) | 2 | 98.85% | 0 |
+| [positive-float](final/wasm/positive-float/silhouette.tsv) | 2 | 100.00% | 0 |
+| [negative-float](final/wasm/negative-float/silhouette.tsv) | 2 | 100.00% | 0 |
+| [06542](final/wasm/06542/silhouette.tsv) | 413 | 98.23% | 0 |
+| [06713](final/wasm/06713/silhouette.tsv) | 165 | 99.69% | 0 |
+| [156488864](final/wasm/156488864/silhouette.tsv) | 2 | 99.67% | 0 |
+| [79536](final/wasm/79536/silhouette.tsv) | 2 | 99.53% | 0 |
+| [unmunsan](final/wasm/unmunsan/silhouette.tsv) | 21 | 98.95% | 0 |
+| [81734](final/wasm/81734/silhouette.tsv) | 5 | 99.66% | 0 |
+| [156365417](final/wasm/156365417/silhouette.tsv) | 8 | 99.49% | 0 |
+| [06675](final/wasm/06675/silhouette.tsv) | 332 | 99.42% | 0 |

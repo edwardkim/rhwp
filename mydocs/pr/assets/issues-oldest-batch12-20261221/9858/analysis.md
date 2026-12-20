@@ -26,3 +26,14 @@
 | [lab7](final/native/lab7/silhouette.tsv) | 9 | 99.93% | 0 |
 
 위 원본은 전쪽 Native 기준을 충족했다. fresh WASM 전쪽과 보호 문서 검사는 통합 검증 기록에 추가한다.
+
+## fresh WASM 전쪽 대조
+
+동일한 원본과 독립 한컴 Print PDF를 최종 제품 코드 `a3b3ee3d5a`의 fresh WASM Canvas2D로 비교했다. 문서별 원본 글꼴 공급을 확인했다.
+
+| 문서 | 쪽수 | 최저 | 98% 미만 |
+|---|---:|---:|---:|
+| [lab11](final/wasm/lab11/silhouette.tsv) | 10 | 99.69% | 0 |
+| [lab12](final/wasm/lab12/silhouette.tsv) | 9 | 99.65% | 0 |
+| [lab6](final/wasm/lab6/silhouette.tsv) | 11 | 99.40% | 0 |
+| [lab7](final/wasm/lab7/silhouette.tsv) | 9 | 99.91% | 0 |

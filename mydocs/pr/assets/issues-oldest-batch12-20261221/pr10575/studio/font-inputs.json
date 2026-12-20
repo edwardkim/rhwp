@@ -1,0 +1,266 @@
+[
+  {
+    "filename": "GmarketSansTTFBold.ttf",
+    "source_sha256": "ff7c354dd1a324e4cecc1223c4f71e74fa81be7027e0c7f6324c475909cacefc",
+    "program_id": "d40f70dd3230bd776181e024dab3abfbf1fb777967106c12a8c85636f958124a",
+    "family": "Gmarket Sans TTF Bold",
+    "full_name": "Gmarket Sans TTF Bold",
+    "face_index": 0
+  },
+  {
+    "filename": "GmarketSansTTFLight.ttf",
+    "source_sha256": "7e8e8c70349ed94acf3ea4c6962a56417fdfa0a8803bc6cf9dc36324d5656849",
+    "program_id": "2a5519ecc4510700c1dcc882ed1e794cc05fa64e4df90bb499336464336aea09",
+    "family": "Gmarket Sans TTF Light",
+    "full_name": "Gmarket Sans TTF Light",
+    "face_index": 0
+  },
+  {
+    "filename": "GmarketSansTTFMedium.ttf",
+    "source_sha256": "c6b9a2c10bfdb55975948ce191f9cf638955b5cfdc99149969add5b579262fc1",
+    "program_id": "aa1bef160b7ab9e7830d20f60b580316b5c3ca3bf7d2f7e5f600ade5b5da371f",
+    "family": "Gmarket Sans TTF Medium",
+    "full_name": "Gmarket Sans TTF Medium",
+    "face_index": 0
+  },
+  {
+    "filename": "HBATANG.TTF",
+    "source_sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+    "program_id": "936c4a74e1020ea4fdf074f0da5e86374a612a2bf03b7606a4327ef76d63f685",
+    "family": "Haansoft Batang",
+    "full_name": "Haansoft Batang",
+    "face_index": 0
+  },
+  {
+    "filename": "HMKMRHD.TTF",
+    "source_sha256": "950272dc7af1fb7cdd4c33f74f0619256b9ac84d5d3815f1c295b590bd2243e2",
+    "program_id": "7fcfa3a72be2f2b17c67c00d880844b6d67138fb5870efc9d4971b213cee0a32",
+    "family": "Headline R",
+    "full_name": "Headline R",
+    "face_index": 0
+  },
+  {
+    "filename": "KoPubWorld Batang Bold.ttf",
+    "source_sha256": "72122f815cad001c97269bb99337647336b5597d2c3f749a49fb879c9e6ae9ff",
+    "program_id": "c4599b22242d1fa14d205d160849c8818aafa53ff95cfa67ba1c6bc4797c4ea0",
+    "family": "KoPubWorldBatang Bold",
+    "full_name": "KoPubWorldBatang Bold",
+    "face_index": 0
+  },
+  {
+    "filename": "KoPubWorld Batang Light.ttf",
+    "source_sha256": "e3ee21a86b6a6728c567a95aaebd8883480f27ce4f230207b0d7266b5cb3fb18",
+    "program_id": "8ee2ba7966285f994b9b314fa44de98d9166db81ebabb485afa24056525c47d4",
+    "family": "KoPubWorldBatang Light",
+    "full_name": "KoPubWorldBatang Light",
+    "face_index": 0
+  },
+  {
+    "filename": "KoPubWorld Batang Medium.ttf",
+    "source_sha256": "f2c31ffd195ea0fe74c9e720592930ed528c52ee7876baffaeff24d42c133d6d",
+    "program_id": "9fc7f91201d226176334d4df46c560c408b8b3f93fbdf415b2860c8e7ab2e64e",
+    "family": "KoPubWorldBatang Medium",
+    "full_name": "KoPubWorldBatang Medium",
+    "face_index": 0
+  },
+  {
+    "filename": "KoPubWorld Dotum Bold.ttf",
+    "source_sha256": "896a4952ab3c28108c095c638548989a82295cf644bcced1d4c53f5616a90db6",
+    "program_id": "e1897f6600c8a20b1089e4a0a40ed72b86712671cbc0a9a4087a9832a2c4735a",
+    "family": "KoPubWorldDotum Bold",
+    "full_name": "KoPubWorldDotum Bold",
+    "face_index": 0
+  },
+  {
+    "filename": "KoPubWorld Dotum Light.ttf",
+    "source_sha256": "069494cce21a4222c88e537f256b6f46fee209375aba769f82431b2d382bc84f",
+    "program_id": "fce7b18fc1c28d5c8228118db838d20c630c6bbe6d72b8ae705013205fce870a",
+    "family": "KoPubWorldDotum Light",
+    "full_name": "KoPubWorldDotum Light",
+    "face_index": 0
+  },
+  {
+    "filename": "KoPubWorld Dotum Medium.ttf",
+    "source_sha256": "6269624bd0c5ae8746a8e731b8087f056088af930a7bbc0efb76902bf732a293",
+    "program_id": "ddaebb4faaf96294c9de57914189885def5d4291ab7fc1499f2207c66d1acdd1",
+    "family": "KoPubWorldDotum Medium",
+    "full_name": "KoPubWorldDotum Medium",
+    "face_index": 0
+  },
+  {
+    "filename": "NotoSansKR-Regular.ttf",
+    "source_sha256": "af6268b76ab738e0d8a7ffaa149480d949898443dc11560f9262c3d3c1893834",
+    "program_id": "1c076e9771b78433c32b978fd4e771db0f81ab523f40e2c24c3c7d144bf4c297",
+    "family": "Noto Sans KR",
+    "full_name": "Noto Sans KR Regular",
+    "face_index": 0
+  },
+  {
+    "filename": "Gulim.ttf",
+    "source_sha256": "6ff0f49540efc2a6fd980d95e3d930635635b082dd1c10d31fe81b7971d7fdab",
+    "program_id": "a6e7e03d6aee76f534523212208b4dcea8a6cd5ddd8a8a8658e688f6c419e206",
+    "family": "Gulim",
+    "full_name": "Gulim",
+    "face_index": 0
+  },
+  {
+    "filename": "HANBatang.ttf",
+    "source_sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104",
+    "program_id": "f24431c95005c88b05ed04bfff109b74851e5ede2697c480ed971d605ef33af7",
+    "family": "HCR Batang",
+    "full_name": "HCR Batang",
+    "face_index": 0
+  },
+  {
+    "filename": "HANBatangB.ttf",
+    "source_sha256": "0d355f9766ffd1c7ec7648260611ddea9e12ea3c610423e552d52b921fc0f29f",
+    "program_id": "acfaf010846af2630b755428b25457f118e9f03ec6a120ff87c29a237c20bb72",
+    "family": "HCR Batang",
+    "full_name": "HCR Batang Bold",
+    "face_index": 0
+  },
+  {
+    "filename": "HANDotum.ttf",
+    "source_sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898",
+    "program_id": "e8976d076b36835a438ae24ba18e3db18af847472195ddb7e68d987c32d848cc",
+    "family": "HCR Dotum",
+    "full_name": "HCR Dotum",
+    "face_index": 0
+  },
+  {
+    "filename": "HANDotumB.ttf",
+    "source_sha256": "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51",
+    "program_id": "f5e1f424f6d43e682776e513255c5a2d44bb80c746f98f03eef2cf9df7227139",
+    "family": "HCR Dotum",
+    "full_name": "HCR Dotum Bold",
+    "face_index": 0
+  },
+  {
+    "filename": "malgun.ttf",
+    "source_sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c",
+    "program_id": "cf9c32869fc0a4337b3396c05868826041ac2e2c5e5fabe2f07bb61839371e0e",
+    "family": "Malgun Gothic",
+    "full_name": "Malgun Gothic",
+    "face_index": 0
+  },
+  {
+    "filename": "malgunbd.ttf",
+    "source_sha256": "a541834fb9cdde9bd6d2c3ff1565cb0bb5ccf7a15e4e9daf2cb58d9b1cf282aa",
+    "program_id": "300254e57230d10d5e5edb993d81dc788dcad11d219c8841d414012ded12799f",
+    "family": "Malgun Gothic",
+    "full_name": "Malgun Gothic Bold",
+    "face_index": 0
+  },
+  {
+    "filename": "malgunsl.ttf",
+    "source_sha256": "a7217a2e590c86141bddadc74a2bcdff2efe210db48469a77a749e0446d91ea9",
+    "program_id": "e744b60ad49dae8d134e9ea5e9719c53afc992eba483e81cd1688a3f1cd857d6",
+    "family": "Malgun Gothic Semilight",
+    "full_name": "Malgun Gothic Semilight",
+    "face_index": 0
+  },
+  {
+    "filename": "Government_16040911.ttf",
+    "source_sha256": "9ff914274d89c97abe3c22934c1f5f049d5c82de3cf0a3bc6053ac139b8a111a",
+    "program_id": "1ea0829387248aa7730a852e4c21c950e7efd8f23d7af367b2d6704d183dbc0b",
+    "family": "Government_16040911",
+    "full_name": "Government_16040911",
+    "face_index": 0
+  },
+  {
+    "filename": "KoPub Dotum Light.ttf",
+    "source_sha256": "018a0f18613a98d446696ea3d36194e288d5d8004aa58327789c830f6179e23d",
+    "program_id": "26a65ad99e09fae2e79ae7792f3c63b03f784ce68fd5982b57b62acdae0e4082",
+    "family": "KoPubDotum Light",
+    "full_name": "KoPubDotum Light",
+    "face_index": 0
+  },
+  {
+    "filename": "NanumSquareEB.ttf",
+    "source_sha256": "6608adc320ff8514630d04a53e16cc7a5d54f5cbdbe3769109f311dcb3b48f80",
+    "program_id": "65a369f27a04942a2fc58a31bae6f24f25e3f54517838e885dc76b800ecf92a1",
+    "family": "NanumSquare ExtraBold",
+    "full_name": "NanumSquare ExtraBold",
+    "face_index": 0
+  },
+  {
+    "filename": "ROKG_R.ttf",
+    "source_sha256": "849c61ec05c9b468266a6ee3e7020ddc7c1696c9b3b29469b4986cab5e243a50",
+    "program_id": "1415b68aba5679d0b0d2a5df2166c0cd222272ce6b552df71b83496a4a70b537",
+    "family": "ROKG R",
+    "full_name": "ROKG R",
+    "face_index": 0
+  },
+  {
+    "filename": "Pretendard-Regular.ttf",
+    "source_sha256": "7a7c63f2c8394dd85870dd22734a2fb479ced783b913141445adf0c8e9b99ebc",
+    "program_id": "7a7c63f2c8394dd85870dd22734a2fb479ced783b913141445adf0c8e9b99ebc",
+    "family": "Pretendard",
+    "full_name": "Pretendard Regular",
+    "face_index": 0
+  },
+  {
+    "filename": "NotoSansKRExtraLight.ttf",
+    "source_sha256": "f40f958a1dd2310490030505337433de9244d5d8b30b3ae2bc8592689cdbc2c8",
+    "program_id": "f40f958a1dd2310490030505337433de9244d5d8b30b3ae2bc8592689cdbc2c8",
+    "family": "Noto Sans KR ExtraLight",
+    "full_name": "Noto Sans KR ExtraLight",
+    "face_index": 0
+  },
+  {
+    "filename": "HCRBatang.ttf",
+    "source_sha256": "2d9a6fc7545efc7eef039c1134ebead1c981bec47b5caafe3239e28b50de09ee",
+    "program_id": "2d9a6fc7545efc7eef039c1134ebead1c981bec47b5caafe3239e28b50de09ee",
+    "family": "HCR Batang",
+    "full_name": "HCR Batang",
+    "face_index": 0
+  },
+  {
+    "filename": "HCRDotum.ttf",
+    "source_sha256": "9d0ccb452d2d1b3f585b0179a52be072db95b2a05cd9e47f9be76e594a15fe57",
+    "program_id": "9d0ccb452d2d1b3f585b0179a52be072db95b2a05cd9e47f9be76e594a15fe57",
+    "family": "HCR Dotum",
+    "full_name": "HCR Dotum",
+    "face_index": 0
+  },
+  {
+    "filename": "NotoSansCJKkr-Regular.otf",
+    "source_sha256": "b76b0433203017ca80401b2ee0dd69350349871c4b19d504c34dbdd80541690a",
+    "program_id": "db6ee7b79de659c99d6a10b30621b11b4ae97138b17a8b4ac57dfb1d5cbc3099",
+    "family": "Noto Sans CJK KR",
+    "full_name": "Noto Sans CJK KR",
+    "face_index": 0
+  },
+  {
+    "filename": "TheJamsilLight.ttf",
+    "source_sha256": "df11fb215ff4c5c223f0e5b1bb18ba6712180e1b713d8ac4564c989174b8794f",
+    "program_id": "df11fb215ff4c5c223f0e5b1bb18ba6712180e1b713d8ac4564c989174b8794f",
+    "family": "더잠실",
+    "full_name": "더잠실 2 Light",
+    "face_index": 0
+  },
+  {
+    "filename": "LINESeedKR-Regular.ttf",
+    "source_sha256": "465439e49b6036f195495bb12a0af6666573ef1534894f4a189bdfcb15db878c",
+    "program_id": "465439e49b6036f195495bb12a0af6666573ef1534894f4a189bdfcb15db878c",
+    "family": "LINE Seed Sans KR",
+    "full_name": "LINE Seed Sans KR Regular",
+    "face_index": 0
+  },
+  {
+    "filename": "LINESeedKR-Bold.ttf",
+    "source_sha256": "d65fbac55c03b627f967dfe8a5c7c4a1d4eeffd4ccab3d8769d06c294576f24c",
+    "program_id": "d65fbac55c03b627f967dfe8a5c7c4a1d4eeffd4ccab3d8769d06c294576f24c",
+    "family": "LINE Seed Sans KR",
+    "full_name": "LINE Seed Sans KR Bold",
+    "face_index": 0
+  },
+  {
+    "filename": "TheJamsilRegular.ttf",
+    "source_sha256": "ae6caf55e7f4e47d70712c37f962ba671b41b643e38dc78e927342a0f44cef1f",
+    "program_id": "ae6caf55e7f4e47d70712c37f962ba671b41b643e38dc78e927342a0f44cef1f",
+    "family": "더잠실",
+    "full_name": "더잠실 3 Regular",
+    "face_index": 0
+  }
+]
