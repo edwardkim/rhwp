@@ -6,6 +6,8 @@
 
 ### Studio와 문서 편집
 
+- F5로 선택한 셀 블록을 복사할 때 표 서식을 보존합니다. 그림을 끌면 이동할 위치를 미리 보여 주고 마우스를 놓을 때 위치를 반영합니다. [#10545](https://github.com/edwardkim/rhwp/pull/10545) · [#10552](https://github.com/edwardkim/rhwp/pull/10552)
+- CLI의 `rhwp edit replace-image`와 MCP의 `hwp_replace_image`로 그림 틀을 유지하면서 비트맵을 교체할 수 있습니다. 글상자 안 중첩 표와 한 칸짜리 중첩 표의 바깥 테두리도 더 정확하게 표시합니다. [#10552](https://github.com/edwardkim/rhwp/pull/10552)
 - 긴 문서의 본문을 편집할 때 필요한 구간부터 조판합니다. 입력이나 삭제로 줄이 쪽 경계를 넘으면 화면에 보이는 다음 쪽과 캐럿도 함께 갱신합니다. [#10174](https://github.com/edwardkim/rhwp/pull/10174) · [#10195](https://github.com/edwardkim/rhwp/pull/10195)
 - 표 개체의 손잡이를 끌어 표 전체의 크기를 바꿀 수 있습니다. 표 칸 안에서는 단을 나누거나 번호를 새로 시작할 수 있습니다. [#10518](https://github.com/edwardkim/rhwp/pull/10518) · [#10158](https://github.com/edwardkim/rhwp/pull/10158)
 - 글상자를 그린 직후 글을 입력할 수 있습니다. 이전 글상자의 선택이 남아 Backspace로 내용이 삭제되던 문제도 고쳤습니다. [#10354](https://github.com/edwardkim/rhwp/pull/10354)
@@ -34,7 +36,7 @@
 
 ### 기여자
 
-v0.9.2 이후 [#10543](https://github.com/edwardkim/rhwp/pull/10543) (`25f767ea957fdde6e2382047da45d35b8a596ccb`)까지 1,406개 커밋의 저자·공동 저자와 PR 기록을 대조했습니다. 기여해 주신 23명께 감사드립니다. Dependabot의 의존성 갱신은 별도로 기록했습니다.
+v0.9.2 이후 [#10552](https://github.com/edwardkim/rhwp/pull/10552) (`98bac0608836f49db8719ac246f0b80b17f98f6c`)까지 1,448개 커밋의 저자·공동 저자와 PR 기록을 대조했습니다. 기여해 주신 23명께 감사드립니다. Dependabot의 의존성 갱신은 별도로 기록했습니다.
 
 <!-- release-contributors:v0.9.3:start -->
 - @anthem82

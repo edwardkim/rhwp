@@ -52,6 +52,20 @@
         10080
       ],
       "reason": "Source d28d8ac89e integrated as 2efcc43a5d in #10091."
+    },
+    {
+      "handle": "planet6897",
+      "prNumbers": [
+        10546
+      ],
+      "reason": "PR #10546 at 3700291251 was integrated via #10552. See mydocs/pr/archives/pr_10546_review.md."
+    },
+    {
+      "handle": "seo-rii",
+      "prNumbers": [
+        10547
+      ],
+      "reason": "PR #10547 at 47cc0ff9f1 was integrated via #10552. See mydocs/pr/archives/pr_10547_review.md."
     }
   ]
 }

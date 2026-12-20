@@ -6,6 +6,8 @@ Editing long documents now updates the visible pages sooner. You can resize a wh
 
 ### Studio and editing
 
+- Copy a block of table cells selected with F5 while preserving cell formatting. Dragging a picture now previews its position and applies the move when you release it. [#10545](https://github.com/edwardkim/rhwp/pull/10545) · [#10552](https://github.com/edwardkim/rhwp/pull/10552)
+- The CLI command `rhwp edit replace-image` and the MCP tool `hwp_replace_image` replace a bitmap while keeping the existing picture frame. Nested tables inside text boxes and the borders of single-cell nested tables also render more reliably. [#10552](https://github.com/edwardkim/rhwp/pull/10552)
 - Studio prioritizes the layout needed for the current edit. When typing or deleting text moves a line across a page boundary, the next visible page and the caret update together. [#10174](https://github.com/edwardkim/rhwp/pull/10174) · [#10195](https://github.com/edwardkim/rhwp/pull/10195)
 - Drag a table handle to resize the whole table. You can also insert a column break or restart numbering in a table cell. [#10518](https://github.com/edwardkim/rhwp/pull/10518) · [#10158](https://github.com/edwardkim/rhwp/pull/10158)
 - Start typing as soon as you draw a text box. Pressing Backspace in the new box now leaves the previous box and its contents intact. [#10354](https://github.com/edwardkim/rhwp/pull/10354)
@@ -29,7 +31,7 @@ Editing long documents now updates the visible pages sooner. You can resize a wh
 
 ### Contributors
 
-We checked authors, co-authors and PR records across 1,406 commits since v0.9.2 through [#10543](https://github.com/edwardkim/rhwp/pull/10543) (`25f767ea957fdde6e2382047da45d35b8a596ccb`). Thank you to all 23 contributors. The ledger lists Dependabot separately.
+We checked authors, co-authors and PR records across 1,448 commits since v0.9.2 through [#10552](https://github.com/edwardkim/rhwp/pull/10552) (`98bac0608836f49db8719ac246f0b80b17f98f6c`). Thank you to all 23 contributors. The ledger lists Dependabot separately.
 
 <!-- release-contributors:v0.9.3:start -->
 - @anthem82
