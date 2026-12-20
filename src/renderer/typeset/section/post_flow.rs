@@ -507,8 +507,11 @@ impl TypesetEngine {
                     // table has no separate writing row. Both columns must
                     // reserve the same outer frame used by paint.
                     if !st.profile.session_edited() {
-                        if let Some(advance) = paragraphs.get(para_idx + 1).and_then(|next| {
-                            para.controls.iter().find_map(|control| match control {
+                        if let Some((control_index, table, advance)) = para
+                            .controls
+                            .iter()
+                            .enumerate()
+                            .find_map(|(control_index, control)| match control {
                                 Control::Table(table)
                                     if crate::renderer::hwpunit_to_px(
                                         table.common.width as i32,
@@ -516,14 +519,39 @@ impl TypesetEngine {
                                     ) >= st.layout.body_area.width * 0.8 =>
                                 {
                                     crate::renderer::layout::stored_leading_topbottom_advance(
-                                        para, next, table,
+                                        paragraphs, para_idx, table,
                                     )
+                                    .map(|advance| (control_index, table, advance))
                                 }
                                 _ => None,
                             })
-                        }) {
+                        {
                             reserve = crate::renderer::hwpunit_to_px(advance, self.dpi);
                             st.align_flow_to(reserve);
+                            let offset = crate::renderer::float_placement::signed_hwpunit(
+                                table.common.vertical_offset,
+                            );
+                            if offset < 0 {
+                                st.record_stored_paragraph_flow_end(para_idx, reserve);
+                                use crate::renderer::float_placement::{
+                                    ParagraphFloatFlow, ParagraphFloatPlacement,
+                                };
+                                st.record_paragraph_float_placement(
+                                    (para_idx, control_index),
+                                    ParagraphFloatPlacement {
+                                        flow: ParagraphFloatFlow::EmptyHost,
+                                        anchor_y: 0.0,
+                                        stored_host_origin: Some(0.0),
+                                        stored_successor_line_origin: Some(reserve),
+                                        table_left: None,
+                                        table_top: crate::renderer::hwpunit_to_px(
+                                            offset + i32::from(table.outer_margin_top),
+                                            self.dpi,
+                                        ),
+                                        occupied_bottom: reserve,
+                                    },
+                                );
+                            }
                         }
                     }
                     let square_reserve = para
