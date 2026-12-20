@@ -996,15 +996,13 @@ impl DocumentCore {
         }
         let table = self.nested_table(section_idx, parent_para_idx, path)?;
         let bounds = match axis {
-            crate::model::table::CellSizeAxis::Width => table
-                .column_bounds()
-                .ok_or_else(|| error("행마다 칸 경계가 달라 셀 너비를 같게 맞출 수 없습니다"))?,
-            crate::model::table::CellSizeAxis::Height => self.drawn_row_bounds(table, None),
+            crate::model::table::CellSizeAxis::Width => table.column_bounds(),
+            crate::model::table::CellSizeAxis::Height => Some(self.drawn_row_bounds(table, None)),
         };
         // 문서를 건드리기 전에 사본으로 거절·무변화를 가린다.
         if table
             .clone()
-            .equalize_cell_block_with_change(axis, block, &bounds)
+            .equalize_cell_block_for_edit(axis, block, bounds.as_deref())
             .map_err(error)?
             .is_none()
         {
@@ -1018,7 +1016,7 @@ impl DocumentCore {
                     control_idx,
                     block,
                     axis,
-                    &bounds,
+                    bounds.as_deref(),
                 )?
                 .ok_or_else(|| error("셀 크기를 같게 맞추지 못했습니다"))
             })?;

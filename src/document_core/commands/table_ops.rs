@@ -3180,12 +3180,7 @@ impl DocumentCore {
         let bounds = match axis {
             CellSizeAxis::Width => self
                 .get_table_mut(section_idx, parent_para_idx, control_idx)?
-                .column_bounds()
-                .ok_or_else(|| {
-                    HwpError::RenderError(
-                        "행마다 칸 경계가 달라 셀 너비를 같게 맞출 수 없습니다".to_string(),
-                    )
-                })?,
+                .column_bounds(),
             CellSizeAxis::Height => {
                 self.paginate_if_needed();
                 let row_count = usize::from(
@@ -3214,7 +3209,7 @@ impl DocumentCore {
                     total += height * 7200.0 / self.dpi;
                     bounds.push(total.round() as i64);
                 }
-                bounds
+                Some(bounds)
             }
         };
         let Some(answer) = self.equalize_cell_block_edit(
@@ -3223,7 +3218,7 @@ impl DocumentCore {
             control_idx,
             block,
             axis,
-            &bounds,
+            bounds.as_deref(),
         )?
         else {
             let table = self.get_table_mut(section_idx, parent_para_idx, control_idx)?;
@@ -3259,11 +3254,11 @@ impl DocumentCore {
         control_idx: usize,
         block: (u16, u16, u16, u16),
         axis: crate::model::table::CellSizeAxis,
-        bounds: &[i64],
+        bounds: Option<&[i64]>,
     ) -> Result<Option<String>, HwpError> {
         let table = self.get_table_mut(section_idx, parent_para_idx, control_idx)?;
         let Some((moved_to, widened)) = table
-            .equalize_cell_block_with_change(axis, block, bounds)
+            .equalize_cell_block_for_edit(axis, block, bounds)
             .map_err(HwpError::RenderError)?
         else {
             return Ok(None);
