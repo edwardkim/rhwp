@@ -9933,7 +9933,11 @@ mod tests {
             crate::renderer::px_to_hwpunit(layout.available_body_height(), DEFAULT_DPI);
         let table_height = 10_072;
         let table_vpos = body_height_hu - table_height;
-        let lead_height = table_vpos + 900;
+        // 앞 줄의 흐름 끝(줄 높이 + 줄 간격)은 표 줄 위끝보다 900HU 아래다(흐름 드리프트).
+        // 저장 사다리 자체는 겹치지 않는다: 줄 상자(vpos + lh)는 표 줄 위끝 앞에서 끝난다.
+        // 앞 줄 상자 안에서 시작한 자기모순 표 줄은 frame 증거가 아니다(문서 이슈 #607).
+        let lead_height = table_vpos - 300;
+        let lead_spacing = 1200;
         let paras = vec![
             Paragraph {
                 text: "lead".to_string(),
@@ -9941,6 +9945,7 @@ mod tests {
                     vertical_pos: 0,
                     line_height: lead_height,
                     text_height: lead_height,
+                    line_spacing: lead_spacing,
                     ..Default::default()
                 }],
                 ..Default::default()
