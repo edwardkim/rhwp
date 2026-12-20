@@ -60,7 +60,18 @@
       "user_seconds": 154.45,
       "system_seconds": 1.87
     },
-    "timing_context": "Mac local, other build/tests running; elapsed values are indicative, not isolated benchmark"
+    "timing_context": "Mac local, other build/tests running; elapsed values are indicative, not isolated benchmark",
+    "base_svg": {
+      "pageCount": 920,
+      "renderedCount": 920,
+      "backend": "layer",
+      "format": "svg"
+    },
+    "base_svg_time": {
+      "real_seconds": 491.98,
+      "user_seconds": 451.87,
+      "system_seconds": 4.64
+    }
   },
   "source_controls": [
     {
