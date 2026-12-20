@@ -2668,7 +2668,7 @@ impl Paragraph {
             .filter(|fr| {
                 fr.start_char_idx == split_pos
                     && fr.end_char_idx == split_pos
-                    && self.spanning_field_id(fr.control_idx).is_some()
+                    && matches!(self.controls.get(fr.control_idx), Some(Control::Field(field)) if field.field_type == FieldType::Bookmark && field.field_id != 0)
             })
             .map(|fr| fr.control_idx)
             .collect();
@@ -2940,12 +2940,12 @@ impl Paragraph {
         }
         for fr in &self.field_ranges {
             if empty_blocks.contains(&fr.control_idx) {
-                if let Some(field_id) = self.spanning_field_id(fr.control_idx) {
+                if let Some((field_id, ctrl_id)) = self.spanning_field_id(fr.control_idx) {
                     new_orphan_ends.push(OrphanFieldEnd {
                         char_idx: 0,
                         begin_id_ref: field_id,
                         field_id: fr.end_field_id,
-                        begin_ctrl_id: crate::parser::tags::FIELD_BOOKMARK,
+                        begin_ctrl_id: ctrl_id,
                         ..Default::default()
                     });
                 }
@@ -2961,14 +2961,14 @@ impl Paragraph {
             } else if fr.end_char_idx <= split_pos {
                 // 완전히 원래 문단 쪽
                 kept_field_ranges.push(fr.clone());
-            } else if let Some(field_id) = self.spanning_field_id(fr.control_idx) {
-                // 블록 책갈피는 한컴처럼 두 문단에 걸친다. 시작은 이 문단에 남고 끝 표지는
+            } else if let Some((field_id, ctrl_id)) = self.spanning_field_id(fr.control_idx) {
+                // 블록 책갈피와 채운 누름틀은 한컴처럼 두 문단에 걸친다. 시작은 이 문단에 남고 끝 표지는
                 // 새 문단의 고아 끝이 된다(끝 슬롯은 자리 그대로 새 문단에 있다).
                 new_orphan_ends.push(OrphanFieldEnd {
                     char_idx: fr.end_char_idx - split_pos,
                     begin_id_ref: field_id,
                     field_id: fr.end_field_id,
-                    begin_ctrl_id: crate::parser::tags::FIELD_BOOKMARK,
+                    begin_ctrl_id: ctrl_id,
                     ..Default::default()
                 });
             } else {
@@ -3140,16 +3140,15 @@ impl Paragraph {
         new_para
     }
 
-    /// 문단을 나눠도 두 문단에 걸쳐 남는 필드(블록 책갈피 `%bmk`)면 그 인스턴스 ID.
-    ///
-    /// 고아 끝 표지는 이 ID로 짝을 찾으므로 ID가 없는 필드는 걸치게 두지 않는다. 누름틀·
-    /// 하이퍼링크 같은 다른 필드는 지금처럼 나눈 자리에서 끝낸다.
-    fn spanning_field_id(&self, control_idx: usize) -> Option<u32> {
+    /// 문단을 나눠도 양쪽에 걸쳐 남는 필드의 인스턴스 ID와 원래 컨트롤 코드.
+    /// 고아 끝 표지는 이 ID로 짝을 찾으므로 ID가 없는 필드에는 적용하지 않는다.
+    fn spanning_field_id(&self, control_idx: usize) -> Option<(u32, u32)> {
         match self.controls.get(control_idx) {
             Some(Control::Field(field))
-                if field.field_type == FieldType::Bookmark && field.field_id != 0 =>
+                if matches!(field.field_type, FieldType::Bookmark | FieldType::ClickHere)
+                    && field.field_id != 0 =>
             {
-                Some(field.field_id)
+                Some((field.field_id, field.ctrl_id))
             }
             _ => None,
         }

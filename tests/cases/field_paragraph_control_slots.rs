@@ -583,18 +583,18 @@ fn setting_field_value_keeps_later_footnote_slot() {
 fn splitting_inside_filled_field_keeps_later_footnote_slot() {
     let mut core = filled_field_before_footnote();
     core.split_paragraph_native(0, 0, 2, None).unwrap();
-    // 잘린 누름틀의 END 는 앞 문단 끝으로 가고, 새 문단에는 각주 슬롯만 남는다.
+    // 분할된 누름틀은 두 문단에 걸쳐 남고, 끝 표식과 각주 슬롯은 각각 원래 글자 경계를 유지한다.
     let broken = broken(
         &core,
         &[
             state(
                 "가X",
-                &[(1, 2, "X")],
+                &[(1, 2, "XY")],
                 &["구역", "단", "누름틀"],
                 &[16, 25],
-                35,
+                27,
             ),
-            state("Y나다라", &[], &["각주"], &[0, 1, 10, 11], 13),
+            state("Y나다라", &[], &["각주"], &[0, 9, 18, 19], 21),
         ],
     );
     assert!(broken.is_empty(), "{broken:#?}");
