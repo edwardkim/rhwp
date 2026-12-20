@@ -6,3 +6,5 @@
 회귀는 병합된 문단의 3줄, 후속 줄 bit 20과 문단 안 쪽 리셋 뒤 4줄의 HWPUNIT 좌표를 편집 직후와 재열기에서 확인한다.
 
 Mac 최소 글꼴 및 native-skia 기능 집중 회귀 1건 PASS. `9622-candidate-focused.log`.
+
+실제 두 삭제 방식의 저장본을 독립 한컴 2020 Print와 비교했다. Native 및 fresh WASM 각각 2+2쪽 모두 100.00%. [인쇄 이력](mcp-receipts.json). 최초 인쇄 입력은 `deleteText-print-input.hwp`, 최종 후보는 `deleteText.hwp`이다.

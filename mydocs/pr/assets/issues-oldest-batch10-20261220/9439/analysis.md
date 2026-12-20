@@ -7,3 +7,5 @@ KAF 부록 `samples/issue9419/kaf_appendix_2020.hwpx`의 54쪽 인쇄를 원 제
 실험 로그 `output/pr-review/issues-oldest-batch10-20261220/logs/9439-pdfium-comparison.log`.
 
 Mac 최소 글꼴 집중 검사 PASS (`current-focused-v2.log`).
+
+최신 동일 한컴 2020 `11.0.0.9172` Hancom PDF 인쇄로 원본과 변환본을 각각 재출력한 결과 54쪽의 96 DPI RGB 픽셀이 모두 일치했다. 기존 동일 빌드 인쇄본과 새 원본 인쇄본 사이에는 13쪽 등 글꼴/배치 차이가 있으므로 기존 독립 원본 Print를 공통 제품 출력 비교 기준으로 유지한다. 새 두 인쇄본은 [MCP 영수증](mcp-receipts.json), [전쪽 직접 비교 결과](mcp-print-comparison.json)와 함께 보관한다. 설치된 H2HDRM 프로그램의 변형으로 WASM 11쪽의 97.08% 차이를 복구했다. 같은 환경의 기준 devel도 97.08%였다. 원본·변환본 Native 전쪽 54+54쪽 최저 98.48%를 확인했다.
