@@ -21,6 +21,7 @@ Editing long documents now updates the visible pages sooner. You can resize a wh
 ### Layout and file formats
 
 - When you open an HWP file saved with a password in Hangul 2024, rhwp now reads the section count and starting numbers correctly. Saving the file also writes the caret position to the correct field. [#10556](https://github.com/edwardkim/rhwp/pull/10556)
+- Charts with gaps in their data now keep empty rows and titles when edited. Saving an HWP file after editing also updates its preview. We fixed page breaks for floating tables and preserved WordArt settings when saving HWPX files. [#10561](https://github.com/edwardkim/rhwp/pull/10561)
 - Tables retain cell boundaries and merged row heights more reliably. Pictures and text in table fragments use the correct offsets across pages. [#10218](https://github.com/edwardkim/rhwp/pull/10218) · [#10200](https://github.com/edwardkim/rhwp/pull/10200)
 - Endnote layout reuses paragraph and equation data. Equation rendering also handles relation arrows when the original math font is missing. [#10234](https://github.com/edwardkim/rhwp/pull/10234) · [#10255](https://github.com/edwardkim/rhwp/pull/10255) · [#10297](https://github.com/edwardkim/rhwp/pull/10297) · [#10260](https://github.com/edwardkim/rhwp/pull/10260)
 - HWP and HWPX round trips preserve centered lines and double wavy underlines and strikethroughs. [#10434](https://github.com/edwardkim/rhwp/pull/10434)
@@ -38,7 +39,7 @@ Editing long documents now updates the visible pages sooner. You can resize a wh
 
 ### Contributors
 
-We checked authors, co-authors and PR records across 1,450 commits from v0.9.2 through `01145a0f27bd904fcfe6af7eaf116af2555f1fc3`, including [#10552](https://github.com/edwardkim/rhwp/pull/10552) and [#10556](https://github.com/edwardkim/rhwp/pull/10556). Thank you to all 24 contributors. The ledger lists Dependabot separately.
+We checked authors, co-authors and PR records across 1,476 commits from v0.9.2 through `639681e46226e54836999615e1eae7f1db80f480`, including [#10552](https://github.com/edwardkim/rhwp/pull/10552), [#10556](https://github.com/edwardkim/rhwp/pull/10556) and [#10561](https://github.com/edwardkim/rhwp/pull/10561). Thank you to all 24 contributors. The ledger lists Dependabot separately.
 
 <!-- release-contributors:v0.9.3:start -->
 - @anthem82

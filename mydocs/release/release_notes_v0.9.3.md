@@ -15,6 +15,7 @@
 ### 조판과 저장
 
 - 한글 2024에서 열기 암호를 설정한 HWP의 구역 수와 쪽·각주·미주·그림·표·수식 시작 번호를 올바르게 읽습니다. HWP로 다시 저장할 때 캐럿 위치도 제자리에 기록합니다. [#10556](https://github.com/edwardkim/rhwp/pull/10556)
+- 차트 데이터를 편집할 때 빈 행과 제목을 보존합니다. HWP를 편집해 저장하면 미리보기도 갱신됩니다. 본문에 떠 있는 표의 쪽 이월을 개선하고 HWPX로 저장할 때 글맵시 설정을 보존합니다. [#10561](https://github.com/edwardkim/rhwp/pull/10561)
 - 쪽에 걸친 표의 칸 경계와 병합 행 높이를 보존하고, 이어지는 표 조각 안에서 그림과 글을 배치하는 방식을 개선했습니다. [#10218](https://github.com/edwardkim/rhwp/pull/10218) · [#10200](https://github.com/edwardkim/rhwp/pull/10200)
 - 미주를 다시 맞출 때 앞서 계산한 문단과 수식 정보를 재사용합니다. 원래 수식 글꼴이 없어도 관계 화살표가 보이도록 보완했습니다. [#10234](https://github.com/edwardkim/rhwp/pull/10234) · [#10255](https://github.com/edwardkim/rhwp/pull/10255) · [#10297](https://github.com/edwardkim/rhwp/pull/10297) · [#10260](https://github.com/edwardkim/rhwp/pull/10260)
 - HWP와 HWPX를 오갈 때 가운데 선과 이중 물결 밑줄·취소선이 유지되도록 수정했습니다. [#10434](https://github.com/edwardkim/rhwp/pull/10434)
@@ -37,7 +38,7 @@
 
 ### 기여자
 
-v0.9.2 이후 기능 마감 커밋 `01145a0f27bd904fcfe6af7eaf116af2555f1fc3`까지 [#10552](https://github.com/edwardkim/rhwp/pull/10552)와 [#10556](https://github.com/edwardkim/rhwp/pull/10556)을 포함한 1,450개 커밋의 저자·공동 저자와 PR 기록을 대조했습니다. 기여해 주신 24명께 감사드립니다. Dependabot의 의존성 갱신은 별도로 기록했습니다.
+v0.9.2 이후 기능 마감 커밋 `639681e46226e54836999615e1eae7f1db80f480`까지 [#10552](https://github.com/edwardkim/rhwp/pull/10552)·[#10556](https://github.com/edwardkim/rhwp/pull/10556)·[#10561](https://github.com/edwardkim/rhwp/pull/10561)을 포함한 1,476개 커밋의 저자·공동 저자와 PR 기록을 대조했습니다. 기여해 주신 24명께 감사드립니다. Dependabot의 의존성 갱신은 별도로 기록했습니다.
 
 <!-- release-contributors:v0.9.3:start -->
 - @anthem82

@@ -68,11 +68,25 @@
       "reason": "PR #10547 at 47cc0ff9f1 was integrated via #10552. See mydocs/pr/archives/pr_10547_review.md."
     },
     {
+      "handle": "planet6897",
+      "prNumbers": [
+        10553
+      ],
+      "reason": "PR #10553 at 216d3e84a9 was integrated via #10561. See mydocs/pr/archives/pr_10553_review.md."
+    },
+    {
+      "handle": "chrisryugj",
+      "prNumbers": [
+        10554
+      ],
+      "reason": "PR #10554 at 8bcebda837 was integrated via #10561. See mydocs/pr/archives/pr_10554_review.md."
+    },
+    {
       "handle": "chrisryugj",
       "prNumbers": [
         10556
       ],
-      "reason": "PR #10556 at 7bc74e7857d9344002c2ff91c554389813d3de75 is included in the v0.9.3 feature cutoff 01145a0f27bd904fcfe6af7eaf116af2555f1fc3 via the release preparation branch. The original PR was open at the cutoff."
+      "reason": "PR #10556 at 7bc74e7857d9344002c2ff91c554389813d3de75 is included in the v0.9.3 feature cutoff 639681e46226e54836999615e1eae7f1db80f480 via the release preparation branch. The original PR was open at the cutoff."
     }
   ]
 }
