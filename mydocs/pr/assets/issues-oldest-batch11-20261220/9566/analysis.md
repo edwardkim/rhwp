@@ -12,6 +12,6 @@
 
 같은 2쪽의 일반회계·특별회계·고용보험 등 7곳은 맑은 고딕의 U+22C5 `⋅`를 사용한다. 실제 malgun.ttf(0086c19e…980c)의 Unicode cmap에는 이 글자가 없고, 독립 PDF는 HCRDotum을 사용한다. HANDotum.ttf(1d043790…898)의 `dotmath` 전진은 970/1000em이다. PDF의 일반회계 원점은 x=110.40px이고 기존 RHWP는 x=104.1px이다. 앞 두 공백의 폭을 보존하고, 기존 결측 공급자 계약에서 함초롬돋움의 실제 전진을 사용한다.
 
-후보의 직접 출력과 저장·재열기·정본 보호 검증 결과를 확정한 뒤 기록한다.
+최신 통합 후보의 직접 출력에서 Native 1·2쪽 99.64%·100.00%, fresh WASM 99.53%·100.00%를 확인했다. [Native 전쪽 TSV](native/silhouette.tsv) · [WASM 전쪽 TSV](wasm/silhouette.tsv). 이전 후보에서 증적 PNG를 생성했고 최신 후보가 같은 PNG와 점수를 유지한다. [Native 동일성](../pr10572-prior-native-claim-revalidation.json) · [WASM 동일성](../pr10572-prior-wasm-claim-revalidation.json).
 
 집중 회귀 3건 통과. 표 높이는 188.7→185.3px, 원본 예산 항목 7곳의 뒤 글 시작 x는 104.1→110.4px으로 바뀌었다. 독립 PDF의 원점과 일치한다. 본문 편집 후 두 번 저장·재열기 검사와 기존 6개 원본의 재작성 검사도 통과했다. 원본 HCI Poppy까지 공급한 별도 조건에서 기준판 Native 97.70%, fresh WASM 97.74%임을 확인했다.

@@ -29,6 +29,6 @@
 
 ## 최종 통합 및 후속 처리
 
-최종 통합 코드의 최소 글꼴 회귀는 15,692건, Native Skia 라이브러리는 4,037건, 지정 모듈은 220건이 통과했다. 정본 보호 Native·WASM 각각 24조건 2,632쪽에서 하락과 실패가 없었다. [정본 Native](../assets/issues-oldest-batch11-20261220/protected/native-revalidation-10568.json) · [정본 WASM](../assets/issues-oldest-batch11-20261220/protected/wasm-revalidation-10568.json).
+최종 통합 코드의 최소 글꼴 회귀는 15,696건, Native Skia 라이브러리는 4,037건, 지정 모듈은 220건이 통과했다. #10571·#10572를 포함한 최신 후보의 2쪽 출력은 이전 증거 PNG와 동일하다. 정본 보호 Native·WASM 각각 24조건 2,632쪽에서 하락과 실패가 없었으며 이전 후보의 모든 PNG와 일치했다. [정본 Native](../assets/issues-oldest-batch11-20261220/protected/native-revalidation-10572.json) · [정본 WASM](../assets/issues-oldest-batch11-20261220/protected/wasm-revalidation-10572.json).
 
 병합 후 원 PR에 병합 SHA 및 CI와 고정 raw 이미지·PDF·확대 review/overlay를 포함해 한국어 존댓말 코멘트를 게시하고 종료 상태를 확인한다.

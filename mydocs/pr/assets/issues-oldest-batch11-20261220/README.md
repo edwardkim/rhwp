@@ -1,6 +1,6 @@
 # 제11차 오래된 이슈 통합 검증
 
-최종 검토 기준 `a9d15578607feb54139c52fb5f0808f01454e95c`. 신규 외부 PR #10564·#10568·#10570을 번호순으로 체리픽하고, 제10차의 잔여 #9431·#9566 보정과 제11차의 재현된 10건을 적용했다. 회귀 검사는 macOS 최소 글꼴 환경에서, 시각 검사는 실제 문서 글꼴 공급과 데스크톱 Hancom PDF Print를 기준으로 수행한다.
+최종 검토 기준 `a9d15578607feb54139c52fb5f0808f01454e95c`. 신규 외부 PR #10564·#10568·#10570·#10571·#10572를 번호순으로 체리픽하고, 제10차의 잔여 #9431·#9566 보정과 제11차의 재현된 10건을 적용했다. 회귀 검사는 macOS 최소 글꼴 환경에서, 시각 검사는 실제 문서 글꼴 공급과 데스크톱 Hancom PDF Print를 기준으로 수행한다.
 
 ## 원 PR 검토
 
@@ -9,7 +9,10 @@
 
 - #10570의 저장 글자 높이 전진 조건 및 2쪽 복원. [접수·리베이스](pr10570/intake-and-rebase.json) · [메인터너 보정](pr10570/maintainer-correction.md) · [Native TSV](pr10570/native/silhouette.tsv).
 
-최종 후보의 [전체 Rust 검증](pr10570-rust-validation.json)은 15,693 passed, Native Skia 라이브러리 4,037 passed, 지정 모듈 220 passed이다.
+- #10571 예술인권리보장법 비교표 30쪽. [Native 전쪽 TSV](pr10571/native/silhouette.tsv) · [WASM 전쪽 TSV](pr10571/wasm/silhouette.tsv) · [기준 재현](pr10571/intake-and-base-reproduction.json) · [개별 검토](../../archives/pr_10571_review.md). 최저 Native 27.87%→99.89%, WASM 28.35%→99.90%. 원 PR 제출값 대비 하락 0쪽이다.
+- #10572 GTK 지연 붙여넣기 및 저장 후 전환. [Ubuntu 실제 UI와 Native 재열기](pr10572/linux-gtk-validation.json) · [개별 검토](../../archives/pr_10572_review.md). GTK 자체 테스트 22건과 실제 HWP/HWPX 편집을 통과했다.
+
+최신 후보의 [전체 Rust·WASM·Studio 검증](pr10572-rust-wasm-studio-validation.json)은 최소 글꼴 15,696 passed, Native Skia 라이브러리 4,037 passed, 지정 모듈 220 passed이다. 직접 주장 문서 16조건 60쪽씩 최저 Native·WASM 98.47%, 이전 주장 30쪽씩은 PNG까지 동일하다. #10568의 직접 13조건 1,590쪽씩도 직전 검토와 PNG가 동일하다. [Native 재대조](pr10568/post-10572-native-revalidation.json) · [WASM 재대조](pr10568/post-10572-wasm-revalidation.json). 최신 Native·fresh WASM 정본 보호 각각 24조건 2,632쪽, 총 5,264쪽은 PNG와 공식 TSV 모두 동일했고 하락·실패 0건이다. [Native 보호 재검증](protected/native-revalidation-10572.json) · [WASM 보호 재검증](protected/wasm-revalidation-10572.json).
 
 ## 제11차 개선 대상
 
