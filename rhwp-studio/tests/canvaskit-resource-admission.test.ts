@@ -1,3 +1,9 @@
+// 관계형·고정형 검사. 그림 자원 승인과 소수 길이 SVG의 래스터 크기를 검사한다.
+// 주석 갱신 2026-12-21 04:50 KST. 직전 파일 변경 2026-10-17 12:35:25 KST (2e1f46da0c).
+// 합성 입력의 비교 근거는 브라우저에서 확인한 1057198.hwp의 첫 쪽 SVG다.
+// 2026-12-21 KST, 한컴 2024 Print 96 DPI, 색상 경계 보정 전 2px 실루엣 일치율.
+// Native / fresh WASM 1쪽 100.00 / 100.00%, 56쪽 중 최저 99.57 / 99.56% (8쪽).
+// 인쇄 증적은 pdf/docs1095/1057198.md, Studio 화면은 mydocs/pr/assets/issue_1095_appendix/README.md 참조.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { localFontFaceStyle } from '../src/view/canvaskit/local-font-style.ts';
@@ -97,4 +103,38 @@ test('browser PNG fallback rejects APNG rather than sampling an arbitrary animat
   assert.equal(encodedImageHasStableFrame(png, header), true);
   const animated = Uint8Array.from([...png.slice(0, 33), 0, 0, 0, 0, 0x61, 0x63, 0x54, 0x4c, 0, 0, 0, 0, ...png.slice(33)]);
   assert.equal(encodedImageHasStableFrame(animated, header), false);
+});
+
+test('an SVG with fractional lengths uses the admitted viewport before CanvasKit validates the raster', async () => {
+  const bytes = new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg" width="6.4" height="11.2"><rect width="6" height="11"/></svg>');
+  const header = replayableEncodedImageHeader(bytes)!;
+  assert.deepEqual(header, { format: 'svg', width: 7, height: 12 });
+  const draws: unknown[][] = [];
+  const canvas = {
+    width: 0, height: 0,
+    getContext: () => ({ drawImage: (...args: unknown[]) => draws.push(args) }),
+  };
+  const image = {
+    naturalWidth: 6, naturalHeight: 11, onload: null as null | (() => void),
+    ownerDocument: { createElement: () => canvas },
+  };
+  const env = {
+    createImage: () => image, createObjectURL: () => 'blob:svg', revokeObjectURL: () => {},
+  };
+  const kit = {
+    MakeImageFromCanvasImageSource(source: typeof image | typeof canvas) {
+      return {
+        width: () => 'naturalWidth' in source ? source.naturalWidth : source.width,
+        height: () => 'naturalHeight' in source ? source.naturalHeight : source.height,
+        delete() {},
+      };
+    },
+  };
+  const load = decodeBrowserImage(kit as never, bytes, header, env as never);
+  image.onload!();
+  const decoded = await load.promise;
+  assert.ok(decoded);
+  assert.deepEqual(draws, [[image, 0, 0, 7, 12]]);
+  assert.deepEqual([decoded.width(), decoded.height()], [7, 12]);
+  decoded.delete();
 });
