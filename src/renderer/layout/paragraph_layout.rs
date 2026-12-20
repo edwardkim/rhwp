@@ -1557,11 +1557,11 @@ struct RunEmitVars<'a> {
 // 불필요·유해(㊞ 오라클 −15px)해져 제거. 제거+교정 시 ㊞ = 오라클 +6.2px,
 // issue_2020 도장 정렬 핀 4/4 유지 (PR #2510 코멘트 5017316669 실측).
 
-/// 같은 줄에서 한글과 영문·숫자가 직접 맞닿을 때만 한글 크기의 1/4을
+/// 한글과 영문·숫자가 직접 맞닿을 때만 한글 크기의 1/4을
 /// 전진한다. 문자나 공백을 삽입하지 않아 원문 위치와 양쪽 정렬의 공백 수를 보존한다.
 fn automatic_run_gap(
-    line: &ComposedLine,
-    index: usize,
+    left: Option<&ComposedTextRun>,
+    right: &ComposedTextRun,
     para: Option<&Paragraph>,
     char_pos: usize,
     style: Option<&crate::renderer::style_resolver::ResolvedParaStyle>,
@@ -1570,11 +1570,9 @@ fn automatic_run_gap(
     let Some(style) = style.filter(|s| s.auto_space_kr_en || s.auto_space_kr_num) else {
         return 0.0;
     };
-    if index == 0 {
+    let Some(left) = left else {
         return 0.0;
-    }
-    let left = &line.runs[index - 1];
-    let right = &line.runs[index];
+    };
     if left.inserted_control_text || right.inserted_control_text {
         return 0.0;
     }
@@ -1591,6 +1589,8 @@ fn automatic_run_gap(
 struct LineWidthEst {
     /// 선두 공백을 따로 배치해도 같은 원문 위치에 간격을 적용한다.
     automatic_gaps: Vec<(usize, f64)>,
+    /// 자동 줄바꿈 경계의 간격은 앞줄의 양쪽 정렬에서만 예약한다.
+    wrap_gap: f64,
     /// 추정 종료 x (초기값 기준 누적 점유 폭 계산용)
     est_x: f64,
     /// 추정에 포함된 tac 개체 폭 합
@@ -8720,6 +8720,9 @@ impl LayoutEngine {
                     == 1;
             let needs_justify = !lone_footnote_number
                 && needs_word_distribution(alignment, is_last_line_of_para, has_forced_break);
+            if needs_justify {
+                total_text_width += line_width_est.wrap_gap;
+            }
             let needs_distribute = !lone_footnote_number && alignment == Alignment::Distribute;
 
             let has_tabs = comp_line.runs.iter().any(|r| r.text.contains('\t'));
@@ -13127,8 +13130,8 @@ impl LayoutEngine {
         let spacing_style = styles.para_styles.get(composed.para_style_id as usize);
         for (run_idx_est, run) in comp_line.runs.iter().enumerate() {
             let gap = automatic_run_gap(
-                comp_line,
-                run_idx_est,
+                comp_line.runs[..run_idx_est].last(),
+                run,
                 para,
                 run_char_pos_est,
                 spacing_style,
@@ -13389,8 +13392,26 @@ impl LayoutEngine {
             .map(|reference| reference.width)
             .sum::<f64>();
         }
+        // 원문에서 직접 맞닿은 쌍이 두 줄로 나뉘면 앞줄의 공백 배분에서
+        // 그 간격을 뺀다. 다음 줄 첫 글자를 밀거나 원문에 공백을 추가하지 않는다.
+        let wrap_gap = composed
+            .lines
+            .get(line_idx + 1)
+            .filter(|next| !comp_line.has_line_break && next.char_start == run_char_pos_est)
+            .and_then(|next| next.runs.first())
+            .map_or(0.0, |right| {
+                automatic_run_gap(
+                    comp_line.runs.last(),
+                    right,
+                    para,
+                    run_char_pos_est,
+                    spacing_style,
+                    styles,
+                )
+            });
         LineWidthEst {
             automatic_gaps,
+            wrap_gap,
             est_x,
             included_tac_width: included_tac_width_in_est,
         }
