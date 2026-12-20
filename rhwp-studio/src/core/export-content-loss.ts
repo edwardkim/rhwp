@@ -5,7 +5,7 @@ export type ContentLossCode =
   | 'binaryContentEmptied'
   | 'controlOmitted'
   | 'metadataReduced';
-export type ContentLossSubject = 'binaryData' | 'control' | 'fieldParameters';
+export type ContentLossSubject = 'binaryData' | 'control' | 'fieldParameters' | 'reviewHistory';
 export type ContentLossReason =
   | 'resourceReadFailedOrLimitExceeded'
   | 'storedCompressionMismatch'
@@ -51,7 +51,7 @@ function isContentLossCode(value: unknown): value is ContentLossCode {
 }
 
 function isContentLossSubject(value: unknown): value is ContentLossSubject {
-  return value === 'binaryData' || value === 'control' || value === 'fieldParameters';
+  return value === 'binaryData' || value === 'control' || value === 'fieldParameters' || value === 'reviewHistory';
 }
 
 function isContentLossReason(value: unknown): value is ContentLossReason {
@@ -132,6 +132,7 @@ function subjectLabel(loss: ContentLossRecord): string {
     case 'binaryData': return '그림·첨부 데이터';
     case 'control': return '문서 개체';
     case 'fieldParameters': return '필드 속성';
+    case 'reviewHistory': return '변경 내용 추적 기록';
     default: return '문서 내용';
   }
 }

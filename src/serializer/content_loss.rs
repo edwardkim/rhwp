@@ -46,6 +46,7 @@ pub enum ContentLossSubject {
     BinaryData,
     Control,
     FieldParameters,
+    ReviewHistory,
 }
 
 /// 손실이 필요해진 원인.
