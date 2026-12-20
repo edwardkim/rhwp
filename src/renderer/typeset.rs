@@ -3052,21 +3052,12 @@ fn stored_rewind_boundary_matches_current_flow(
 
 /// 값이 있는 가장 가까운 앞 문단의 마지막 저장 줄 `(vpos, vpos + line_height)`.
 fn preceding_stored_line_span(paragraphs: &[Paragraph], para_idx: usize) -> Option<(i32, i32)> {
-    paragraphs[..para_idx.min(paragraphs.len())]
-        .iter()
-        .rev()
-        .find_map(|p| {
-            p.line_segs
-                .iter()
-                .rev()
-                .find(|s| !is_synthetic_line_seg(s))
-                .map(|s| {
-                    (
-                        s.vertical_pos,
-                        s.vertical_pos.saturating_add(s.line_height.max(0)),
-                    )
-                })
-        })
+    preceding_stored_line(paragraphs, para_idx).map(|(_, s)| {
+        (
+            s.vertical_pos,
+            s.vertical_pos.saturating_add(s.line_height.max(0)),
+        )
+    })
 }
 
 fn last_stored_vpos(para: &Paragraph) -> Option<i32> {
@@ -3080,10 +3071,42 @@ fn last_stored_vpos(para: &Paragraph) -> Option<i32> {
 /// 값이 있는 가장 가까운 앞 문단의 마지막 저장 `vpos` — 직전 문단이 비어 line_segs 가
 /// 없을 수 있다.
 fn preceding_stored_vpos(paragraphs: &[Paragraph], para_idx: usize) -> Option<i32> {
+    preceding_stored_line(paragraphs, para_idx).map(|(_, seg)| seg.vertical_pos)
+}
+
+/// 값이 있는 가장 가까운 앞 문단의 (문단 번호, 마지막 저장 줄).
+fn preceding_stored_line(paragraphs: &[Paragraph], para_idx: usize) -> Option<(usize, &LineSeg)> {
     paragraphs[..para_idx.min(paragraphs.len())]
         .iter()
+        .enumerate()
         .rev()
-        .find_map(last_stored_vpos)
+        .find_map(|(index, para)| {
+            para.line_segs
+                .iter()
+                .rev()
+                .find(|seg| !is_synthetic_line_seg(seg))
+                .map(|seg| (index, seg))
+        })
+}
+
+/// 저장 줄이 같은 쪽 앞 문단의 마지막 저장 줄 상자 안에서 시작하는가.
+///
+/// 한/글 저장 사다리에서 다음 줄은 앞 줄 위끝에서 적어도 그 줄이 스스로 전진한
+/// 거리 뒤에 놓인다. 그 거리는 줄 높이(글자 높이가 더 작으면 글자 높이)에
+/// 음수 줄 간격만 더한 값이다(#9353 음수 줄 간격, 문서 이슈 #322 글자 높이 전진).
+/// 그보다 앞에서 시작한 줄은 앞 줄과 겹친 자기모순 좌표라 물리 쪽 frame의 증거가
+/// 아니다(문서 이슈 #607 과제 차별성 검토보고서: 제목 줄 vpos 1000 lh 1400 ls 840
+/// 뒤의 TAC 표 줄 vpos 1500 — 한/글 2024 Print 는 표를 다음 쪽에 둔다).
+fn stored_line_starts_inside_preceding_line(previous: &LineSeg, line: &LineSeg) -> bool {
+    let start = i64::from(previous.vertical_pos);
+    let next = i64::from(line.vertical_pos);
+    let own_height = if previous.text_height > 0 {
+        previous.line_height.min(previous.text_height)
+    } else {
+        previous.line_height
+    };
+    let min_advance = i64::from(own_height) + i64::from(previous.line_spacing.min(0));
+    previous.line_height > 0 && start < next && next < start + min_advance
 }
 
 /// 단일 개체 줄의 단 원점은 바로 앞 문단의 유효한 저장 줄과 대조한다.
@@ -4710,8 +4733,9 @@ impl TypesetEngine {
         composed: Option<&ComposedParagraph>,
         next_para: Option<&Paragraph>,
         // [#3837] 값이 있는 가장 가까운 앞 문단의 마지막 저장 vpos.
-        prev_stored_vpos: Option<i32>,
+        prev_stored_line: Option<(usize, &LineSeg)>,
     ) {
+        let prev_stored_vpos = prev_stored_line.map(|(_, seg)| seg.vertical_pos);
         // [Task #1152] 호스트 문단의 intra-paragraph vpos-reset 가드.
         // empty-text host paragraph 가 N controls + N line_segs 1:1 매핑이고,
         // 현재 TAC 표의 매핑 line_seg(ctrl_idx>0) 의 vpos==0 이면 HWP 가 "이 표를
@@ -5353,6 +5377,17 @@ impl TypesetEngine {
         let current_page_vpos_base = st.vpos_page_base.unwrap_or(0);
         let saved_tac_table_bottom_fits = !hwpx_rowbreak_tac_missing_owned_line
             && !table_outgrew_saved_row
+            && !para
+                .line_segs
+                .get(tac_seg_idx)
+                .zip(prev_stored_line)
+                .is_some_and(|(seg, (previous_index, previous))| {
+                    // 앞 문단이 이 쪽에 놓였을 때만 두 저장 좌표가 같은 쪽 축이다.
+                    st.current_items
+                        .iter()
+                        .any(|item| page_item_para_index(item) == Some(previous_index))
+                        && stored_line_starts_inside_preceding_line(previous, seg)
+                })
             && Some(current_page_vpos_base)
                 .and_then(|base| {
                     para.line_segs
