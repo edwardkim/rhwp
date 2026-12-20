@@ -640,7 +640,7 @@ impl DocumentCore {
         let paragraph = &mut self.document.sections[section_idx].paragraphs[para_idx];
 
         let insert_idx = {
-            let positions = crate::document_core::helpers::find_control_text_positions(paragraph);
+            let positions = paragraph.control_edit_positions();
             let mut idx = paragraph.controls.len();
             for (i, &pos) in positions.iter().enumerate() {
                 if pos > char_offset {

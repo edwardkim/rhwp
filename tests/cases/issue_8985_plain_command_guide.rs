@@ -111,7 +111,10 @@ fn unfilled_plain_command_body_guide_is_not_printed() {
     assert_eq!(body["guide"], "본문내용을 입력하세요");
     assert_eq!(body["value"], "  끝.", "문단을 건너는 기입 값 보존");
     assert_eq!(body2["command"], "본문내용을 입력하세요;");
-    assert_eq!(body2["guide"], "본문내용을 입력하세요", "첫 `;` 항목이 안내문");
+    assert_eq!(
+        body2["guide"], "본문내용을 입력하세요",
+        "첫 `;` 항목이 안내문"
+    );
     assert_eq!(body2["value"], "", "미기입 안내문은 값이 아니다");
 
     let texts = printed_texts(&core, 1);

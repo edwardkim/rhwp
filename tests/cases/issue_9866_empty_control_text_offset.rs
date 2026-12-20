@@ -31,5 +31,20 @@ fn issue_9866_empty_text_offsets() {
             .collect();
         println!("text={:?} equations={offsets:?}", p.text);
         assert_eq!(offsets, [0, 0]);
+        let equations: Vec<_> = p
+            .controls
+            .iter()
+            .zip(p.logical_control_positions())
+            .filter_map(|(control, position)| match control {
+                Control::Equation(equation) => Some((equation.script.as_str(), position)),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(equations, [("a", 0), ("b", 1)]);
+        let next: serde_json::Value =
+            serde_json::from_str(&state.find_nearest_control_forward_native(0, 0, 0)).unwrap();
+        assert_eq!(next["type"], "equation");
+        let next_index = next["ci"].as_u64().unwrap() as usize;
+        assert!(matches!(&p.controls[next_index], Control::Equation(eq) if eq.script == "b"));
     }
 }

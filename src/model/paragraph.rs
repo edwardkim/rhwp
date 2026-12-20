@@ -3998,6 +3998,45 @@ impl Paragraph {
         }
     }
 
+    /// 기존 개체 편집 API의 위치 규약을 보존한다. 글자 없는 문단에서도
+    /// 떠 있는 그림·표 등의 순서를 지정할 수 있도록 기존 폴백 순번을 쓴다.
+    /// 공개 control_text_positions와 캐럿 논리 좌표는 각각의 계약을 유지한다.
+    pub(crate) fn control_edit_positions(&self) -> Vec<usize> {
+        if self.char_offsets.is_empty() {
+            match self.control_positions_without_offsets(&crate::storage::Unbounded) {
+                Ok(positions) => positions,
+                Err(never) => match never {},
+            }
+        } else {
+            self.control_text_positions()
+        }
+    }
+
+    fn control_positions_without_offsets<S: crate::storage::Storage>(
+        &self,
+        storage: &S,
+    ) -> Result<Vec<usize>, S::Error> {
+        let mut pos = 0usize;
+        let mut positions = storage.vec(self.controls.len())?;
+        for ctrl in &self.controls {
+            positions.push(pos);
+            if matches!(
+                ctrl,
+                Control::Shape(_)
+                    | Control::Table(_)
+                    | Control::Picture(_)
+                    | Control::Equation(_)
+                    | Control::Form(_)
+                    | Control::Footnote(_)
+                    | Control::Endnote(_)
+                    | Control::AutoNumber(_)
+            ) {
+                pos += 1;
+            }
+        }
+        Ok(positions)
+    }
+
     pub(crate) fn try_control_text_positions<S: crate::storage::Storage>(
         &self,
         storage: &S,
@@ -4016,27 +4055,7 @@ impl Paragraph {
         }
 
         if offsets.is_empty() {
-            // char_offsets가 없는 경우: 인라인 컨트롤을 순차적으로 배치
-            // secd/cold 등 비인라인 컨트롤은 position 0, 인라인 컨트롤은 순차 증가
-            let mut pos = 0usize;
-            let mut positions = storage.vec(total_controls)?;
-            for ctrl in &self.controls {
-                positions.push(pos);
-                if matches!(
-                    ctrl,
-                    Control::Shape(_)
-                        | Control::Table(_)
-                        | Control::Picture(_)
-                        | Control::Equation(_)
-                        | Control::Form(_)
-                        | Control::Footnote(_)
-                        | Control::Endnote(_)
-                        | Control::AutoNumber(_)
-                ) {
-                    pos += 1;
-                }
-            }
-            return Ok(positions);
+            return self.control_positions_without_offsets(storage);
         }
 
         let chars: Vec<char> = storage.collect(self.text.chars())?;

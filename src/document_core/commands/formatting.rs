@@ -2922,7 +2922,8 @@ impl DocumentCore {
                 // 새 표식은 문단 맨 앞(글자 위치 0)에 둔다. 컨트롤 번호는 글자 위치 0의 컨트롤
                 // (구역·단 정의 따위) 뒤이고, 8유닛 자리를 첫 글 앞에 잡는다. 쪽 단위 감추기
                 // 경로(`set_page_hide_on_page_native`)와 같은 방식이다(#9944).
-                let insert_idx = crate::document_core::helpers::find_control_text_positions(para)
+                let insert_idx = para
+                    .control_edit_positions()
                     .iter()
                     .position(|&pos| pos > 0)
                     .unwrap_or(para.controls.len());
@@ -3098,7 +3099,8 @@ impl DocumentCore {
             } else {
                 self.get_cell_paragraph_mut_by_path(section_idx, para_idx, &cell_path)?
             };
-            let insert_idx = crate::document_core::helpers::find_control_text_positions(paragraph)
+            let insert_idx = paragraph
+                .control_edit_positions()
                 .iter()
                 .position(|&pos| pos > char_offset)
                 .unwrap_or(paragraph.controls.len());

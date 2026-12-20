@@ -6490,7 +6490,7 @@ impl DocumentCore {
             para: &crate::model::paragraph::Paragraph,
             char_offset: usize,
         ) -> Option<(usize, usize, &'static str)> {
-            let positions = crate::document_core::find_control_text_positions(para);
+            let positions = para.control_edit_positions();
             for ci in (0..para.controls.len()).rev() {
                 if let Some(&pos) = positions.get(ci) {
                     if pos < char_offset {
@@ -6507,7 +6507,7 @@ impl DocumentCore {
         fn find_last_in_para(
             para: &crate::model::paragraph::Paragraph,
         ) -> Option<(usize, usize, &'static str)> {
-            let positions = crate::document_core::find_control_text_positions(para);
+            let positions = para.control_edit_positions();
             for ci in (0..para.controls.len()).rev() {
                 if let Some(ty) = classify_control(&para.controls[ci]) {
                     let pos = positions.get(ci).copied().unwrap_or(0);
@@ -6581,7 +6581,7 @@ impl DocumentCore {
             para: &crate::model::paragraph::Paragraph,
             char_offset: usize,
         ) -> Option<(usize, usize, &'static str)> {
-            let positions = crate::document_core::find_control_text_positions(para);
+            let positions = para.control_edit_positions();
             for ci in 0..para.controls.len() {
                 if let Some(&pos) = positions.get(ci) {
                     if pos > char_offset {
@@ -6597,7 +6597,7 @@ impl DocumentCore {
         fn find_first_in_para(
             para: &crate::model::paragraph::Paragraph,
         ) -> Option<(usize, usize, &'static str)> {
-            let positions = crate::document_core::find_control_text_positions(para);
+            let positions = para.control_edit_positions();
             for ci in 0..para.controls.len() {
                 if let Some(ty) = classify_control(&para.controls[ci]) {
                     let pos = positions.get(ci).copied().unwrap_or(0);

@@ -741,7 +741,7 @@ impl crate::document_core::DocumentCore {
         let paragraph = &mut self.document.sections[section_idx].paragraphs[para_idx];
 
         let insert_idx = {
-            let positions = crate::document_core::helpers::find_control_text_positions(paragraph);
+            let positions = paragraph.control_edit_positions();
             let mut idx = paragraph.controls.len();
             for (i, &pos) in positions.iter().enumerate() {
                 if pos > char_offset {
@@ -864,8 +864,7 @@ impl crate::document_core::DocumentCore {
         caret: usize,
     ) -> Result<(usize, usize), crate::error::HwpError> {
         use crate::document_core::helpers::{
-            find_control_text_positions, find_logical_control_positions, logical_paragraph_length,
-            logical_to_text_offset,
+            find_logical_control_positions, logical_paragraph_length, logical_to_text_offset,
         };
         if caret > logical_paragraph_length(para) {
             return Err(crate::error::HwpError::RenderError(format!(
@@ -880,7 +879,7 @@ impl crate::document_core::DocumentCore {
             .zip(find_logical_control_positions(para))
             .position(|(ctrl, slot)| slot == caret && ctrl.is_logical_inline());
         let insert_idx = next_object.unwrap_or_else(|| {
-            find_control_text_positions(para)
+            para.control_edit_positions()
                 .iter()
                 .position(|&pos| pos > text_offset)
                 .unwrap_or(para.controls.len())
