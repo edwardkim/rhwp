@@ -1,0 +1,30 @@
+{
+  "backend": "wasm",
+  "input": {
+    "path": "samples/shape-group-02.hwp",
+    "sha256": "12a4b4962a57b4d292d23a1809255ddb7e8400af4dc7884c5bcb7b4767a6628f",
+    "bytes": 16384
+  },
+  "pdf": {
+    "path": "pdf/shape-group-02-hwp-2020.pdf",
+    "sha256": "ab759c9c2031f4a6fe64c75381a2c5dbf215777a98b1b0b7cd0243f801662dc7",
+    "bytes": 89651
+  },
+  "compat": "2022",
+  "dpi": 96,
+  "font_environment": null,
+  "font_programs": [
+    {
+      "name": "HBATANG.TTF",
+      "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+    }
+  ],
+  "linked_images": [],
+  "profile": "print",
+  "radius_px": 2,
+  "sweep_recorded_head": "04b93e851ba233fbf098de0335ae914d11090f5c",
+  "native_binary_sha256": "e71bc4f7becdee9b7f36324d2253aa9a3f23f17d8ae28040e3af8eade0275d09",
+  "raster_backend": "wasm-canvas2d",
+  "render_code_commit": "5f254cf366011a8020f9fb8dfc11b2050de199d5",
+  "wasm_sha256": "ee693660e8b82b797e19d212bbf3e4b60a64eef8f2584fc4d97181452eedf5ce"
+}

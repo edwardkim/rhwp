@@ -593,6 +593,10 @@ pub(super) fn print() {
     println!("      -o, --output <파일>       출력 파일 (기본: 입력명_delpic.<확장자>)");
     println!("      --dry-run/--json          형제 edit 과 같음");
     println!();
+    println!("  edit replace-image <파일> --image <그림> --ctrl N [옵션]");
+    println!("      그림 틀·앵커·크기·테두리·캡션을 유지하고 이미지를 교체한다.");
+    println!("      --section N --para N 또는 --table N --row N --col N [--cell-para N]");
+    println!("      [-o <출력>] [--dry-run] [--verify] [--json]");
     println!("  edit set-picture <파일> --section N --para N --ctrl N --props <JSON> [옵션]");
     println!("      본문 그림 속성을 바꾼다");
     println!();

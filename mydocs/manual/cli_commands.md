@@ -1630,6 +1630,20 @@ rhwp edit insert-picture 공문.hwp --image assets/logo/logo-16.png \
 rhwp edit delete-picture 그림본.hwp --section 0 --para 0 --ctrl 0 -o 지움.hwp --json
 ```
 
+### `edit replace-image <파일> --image <그림> --ctrl N (--section N --para N | --table N --row N --col N [--cell-para N]) [-o <출력>] [--dry-run] [--verify] [--json]`
+
+기존 본문 또는 표 칸 그림의 이미지 바이트를 교체한다. 그림 틀의 크기, 위치, 글자처럼 취급 여부,
+소속, 테두리, 캡션과 z-순서를 유지한다. 자르기 범위와 원본 픽셀 크기는 새 이미지 전체에 맞춘다.
+PNG·JPEG·BMP·TIFF를 지원하며 이미지 형식은 파일 내용으로 판정한다. 표 칸 주소는
+`insert-picture`와 같고, `--ctrl`은 해당 칸 문단의 컨트롤 번호다.
+
+```bash
+rhwp edit replace-image 신청서.hwpx --section 0 --para 5 --ctrl 0 --image 확인증.png -o completed.hwpx --verify
+rhwp edit replace-image 신청서.hwp --table 0 --row 1 --col 0 --ctrl 0 --image 확인증.png -o completed.hwp --verify
+```
+
+MCP의 `hwp_replace_image`와 Rust의 `assign_picture_image_native`도 같은 그림 교체 경로를 사용한다.
+
 ### `edit set-picture <파일> --section N --para N --ctrl N --props <JSON> [-o <출력>] [--dry-run] [--verify] [--json]`
 본문 그림 속성을 바꾼다. 코어 `set_picture_properties_native`. `--section`/`--para`/`--ctrl`/
 `--props` 필수. 인덱스는 문서를 스캔해 Picture 컨트롤을 고르거나 `insert-picture --json` 결과의
@@ -1844,7 +1858,7 @@ rhwp edit sanitize 배포본.hwp -o /tmp/재확인.hwp --json | jq .removedCount
 - `--output-password <값>` / `--output-password-stdin` — 출력 HWP5에 비밀번호를 설정한다.
   암호 출력은 HWPX→HWP adapter를 적용한 뒤 저장한다.
 
-### `extract-pages <입력> <출력.hwp> --from N --to M [--json]` (#3565)
+### `extract-pages <입력> <출력.hwp|.hwpx> --from N --to M [--json]` (#3565)
 지정한 쪽 범위만 남겨 저장한다. **대형 문서의 결함을 이분법으로 좁히기 위한 진단 도구**다
 (387쪽 문서가 저장 후 한컴에서 열리지 않을 때 절반씩 잘라 재현 여부를 본다).
 - **`--from`/`--to` 는 1 기준이다** (첫 쪽이 1). rhwp 의 다른 쪽 축(`-p`,
@@ -1854,9 +1868,8 @@ rhwp edit sanitize 배포본.hwp -o /tmp/재확인.hwp --json | jq .removedCount
 - 쪽 단위로 자르되 **문단 단위로** 지운다. 여러 쪽에 걸친 문단은 한 쪽이라도 범위 안이면 남긴다.
 - 결과 쪽수가 요청 범위와 정확히 같지 않을 수 있다(잘라 낸 뒤 레이아웃이 다시 흐른다).
   목적은 **재현 최소화**이지 정밀한 페이지 오려내기가 아니다.
-- 구역·DocInfo·BinData 는 그대로 남는다. 그 축들을 떼어 내려면
-  [`tools/hwp_open_bisect/`](../../tools/hwp_open_bisect/README.md) 를 쓴다.
-- `--json` — 결과 요약(원본/추출 후 쪽수, 남긴·지운 문단 수)을 JSON 한 줄로 출력한다.
+- 범위 밖 구역과 참조하지 않는 BinData는 제거한다. 입력 형식을 유지하며, HWPX 입력에 `.hwp` 출력을 지정하면 경고 후 HWP5로 저장한다.
+- `--json` — 결과 요약(원본/추출 후 쪽수·구역 수, 남긴·지운 문단 수, `outputFormat`)을 JSON 한 줄로 출력한다.
 
 ### `export-hwpx <입력.hwp|.hwpx> [출력.hwpx] [--verify] [--verify-pages] [--output-password-stdin]` (#1868, #1638)
 HWP 문서를 HWPX(ZIP+XML)로 변환 저장. `convert`(배포용 해제)와 별개의 포맷 변환 명령.

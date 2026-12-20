@@ -10,6 +10,8 @@ mod contradictory_grid;
 mod inline_grid;
 #[path = "table/row_frames.rs"]
 mod row_frames;
+#[path = "table/stale_width.rs"]
+mod stale_width;
 
 #[path = "table_equal_size.rs"]
 mod equal_size;
@@ -992,9 +994,18 @@ impl Table {
         &self,
         storage: &S,
     ) -> Result<std::collections::BTreeSet<u16>, S::Error> {
-        let tolerance =
-            (u64::from(self.common.width) / 100).max(usize::from(self.col_count).max(1) as u64);
-        self.declared_width_rows_exceeding_with_storage(tolerance, storage)
+        let tolerance = self.declared_width_tolerance_hu();
+        let invalid = self.declared_width_rows_exceeding_with_storage(tolerance, storage)?;
+        // 닫는 행들이 서로 같은 폭으로 개체 폭을 넘으면 낡은 쪽은 개체 폭이다(stale_width).
+        if self.exceeding_rows_outvote_declared_width_with_storage(&invalid, storage)? {
+            return Ok(std::collections::BTreeSet::new());
+        }
+        Ok(invalid)
+    }
+
+    /// 닫는 행의 칸 폭 합이 개체 폭을 넘어도 같은 폭으로 보는 한도.
+    fn declared_width_tolerance_hu(&self) -> u64 {
+        (u64::from(self.common.width) / 100).max(usize::from(self.col_count).max(1) as u64)
     }
 
     pub(crate) fn declared_width_rows_exceeding_with_storage<S: crate::storage::Storage>(
@@ -1346,6 +1357,64 @@ impl Table {
             source_cols,
             cells,
         })
+    }
+
+    /// Copy a rectangular block as an independent table, preserving complete merged cells.
+    pub(crate) fn copy_cell_range(
+        &self,
+        start_row: u16,
+        start_col: u16,
+        end_row: u16,
+        end_col: u16,
+    ) -> Result<Self, String> {
+        if start_row > end_row
+            || start_col > end_col
+            || end_row >= self.row_count
+            || end_col >= self.col_count
+        {
+            return Err("셀 블록 범위 초과".to_string());
+        }
+        let mut result = self.clone();
+        result.cells.clear();
+        for cell in &self.cells {
+            let bottom = cell.row.saturating_add(cell.row_span).saturating_sub(1);
+            let right = cell.col.saturating_add(cell.col_span).saturating_sub(1);
+            if bottom < start_row || right < start_col || cell.row > end_row || cell.col > end_col {
+                continue;
+            }
+            if cell.row < start_row || cell.col < start_col || bottom > end_row || right > end_col {
+                return Err("병합 셀의 일부만 복사할 수 없습니다".to_string());
+            }
+            let mut cell = cell.clone();
+            cell.row -= start_row;
+            cell.col -= start_col;
+            result.cells.push(cell);
+        }
+        result.row_count = end_row - start_row + 1;
+        result.col_count = end_col - start_col + 1;
+        result.zones = self
+            .zones
+            .iter()
+            .filter_map(|zone| {
+                let top = zone.start_row.max(start_row);
+                let left = zone.start_col.max(start_col);
+                let bottom = zone.end_row.min(end_row);
+                let right = zone.end_col.min(end_col);
+                (top <= bottom && left <= right).then(|| TableZone {
+                    start_row: top - start_row,
+                    start_col: left - start_col,
+                    end_row: bottom - start_row,
+                    end_col: right - start_col,
+                    border_fill_id: zone.border_fill_id,
+                })
+            })
+            .collect();
+        result.caption = None;
+        result.invalidate_layout_page_break();
+        result.rebuild_row_sizes();
+        result.rebuild_grid();
+        result.update_ctrl_dimensions();
+        Ok(result)
     }
 
     /// 행/열 바꿈 복사 데이터를 대상 시작 셀부터 붙여넣는다.

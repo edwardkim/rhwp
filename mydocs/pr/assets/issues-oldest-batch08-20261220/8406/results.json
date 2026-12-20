@@ -1,0 +1,203 @@
+[
+  {
+    "stem": "hwpx-h-02",
+    "mcp": {
+      "engine": "2024",
+      "hancom_version": "13.0.0.4225",
+      "backend": "hwp-managed-direct-dll-host",
+      "pdf_page_count": 9,
+      "pdf_print_method": 0,
+      "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+      "sha256": "651168c4c91c4ab1a12120629831c526f124fb2b525d6d39baaa3b7944b87697",
+      "input": "tests/fixtures/issue8406/hwpx-h-02.hwpx",
+      "pdf": "pdf/issue8406/hwpx-h-02-2024.pdf",
+      "input_sha256": "ef6a9666a0e1af772ab6988611bd6acd021bd49c0dd617c0b7d53e2097c02d4c"
+    },
+    "purpose": "claim",
+    "results": {
+      "native": {
+        "pages": 9,
+        "minimum": "99.68",
+        "below98": [],
+        "evidence_pages": [
+          1,
+          3,
+          6
+        ],
+        "tsv": "mydocs/pr/assets/issues-oldest-batch08-20261220/8406/native/hwpx-h-02/silhouette.tsv"
+      },
+      "wasm": {
+        "pages": 9,
+        "minimum": "99.69",
+        "below98": [],
+        "evidence_pages": [
+          1,
+          3,
+          6
+        ],
+        "tsv": "mydocs/pr/assets/issues-oldest-batch08-20261220/8406/wasm/hwpx-h-02/silhouette.tsv"
+      }
+    },
+    "source_diagnostic_tsv": "mydocs/pr/assets/issues-oldest-batch08-20261220/8406/source/hwpx-h-02/silhouette.tsv"
+  },
+  {
+    "stem": "form-002",
+    "mcp": {
+      "engine": "2024",
+      "hancom_version": "13.0.0.4225",
+      "backend": "hwp-managed-direct-dll-host",
+      "pdf_page_count": 10,
+      "pdf_print_method": 0,
+      "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+      "sha256": "2cee09d7a95611c53204ed217d46a15deccc03ae556a5ebb0e04163db9a81685",
+      "input": "tests/fixtures/issue8406/form-002.hwpx",
+      "pdf": "pdf/issue8406/form-002-2024.pdf",
+      "input_sha256": "ebe74f316f7136b6b2c384845c2bbb7c52537cf78aceb5c2459aed9271b1d080"
+    },
+    "purpose": "claim",
+    "results": {
+      "native": {
+        "pages": 10,
+        "minimum": "99.72",
+        "below98": [],
+        "evidence_pages": [
+          7,
+          8
+        ],
+        "tsv": "mydocs/pr/assets/issues-oldest-batch08-20261220/8406/native/form-002/silhouette.tsv"
+      },
+      "wasm": {
+        "pages": 10,
+        "minimum": "99.72",
+        "below98": [],
+        "evidence_pages": [
+          7,
+          8
+        ],
+        "tsv": "mydocs/pr/assets/issues-oldest-batch08-20261220/8406/wasm/form-002/silhouette.tsv"
+      }
+    },
+    "source_diagnostic_tsv": "mydocs/pr/assets/issues-oldest-batch08-20261220/8406/source/form-002/silhouette.tsv"
+  },
+  {
+    "stem": "synam-001",
+    "mcp": {
+      "engine": "2024",
+      "hancom_version": "13.0.0.4225",
+      "backend": "hwp-managed-direct-dll-host",
+      "pdf_page_count": 35,
+      "pdf_print_method": 0,
+      "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+      "sha256": "6ae2989c524c058f3a3518e53716117fb2bbbb94fcf195941783b08e1d5dde30",
+      "input": "tests/fixtures/issue8406/synam-001.hwpx",
+      "pdf": "pdf/issue8406/synam-001-2024.pdf",
+      "input_sha256": "a452077ee027b2f354a0df0a94535b320dc2f8d0295447816ef79e0bbe9b3c0f"
+    },
+    "purpose": "claim",
+    "results": {
+      "native": {
+        "pages": 35,
+        "minimum": "98.36",
+        "below98": [],
+        "evidence_pages": [
+          14,
+          15
+        ],
+        "tsv": "mydocs/pr/assets/issues-oldest-batch08-20261220/8406/native/synam-001/silhouette.tsv"
+      },
+      "wasm": {
+        "pages": 35,
+        "minimum": "98.34",
+        "below98": [],
+        "evidence_pages": [
+          14,
+          15
+        ],
+        "tsv": "mydocs/pr/assets/issues-oldest-batch08-20261220/8406/wasm/synam-001/silhouette.tsv"
+      }
+    },
+    "source_diagnostic_tsv": "mydocs/pr/assets/issues-oldest-batch08-20261220/8406/source/synam-001/silhouette.tsv"
+  },
+  {
+    "stem": "21_언어_기출_편집가능본",
+    "mcp": {
+      "engine": "2024",
+      "hancom_version": "13.0.0.4225",
+      "backend": "hwp-managed-direct-dll-host",
+      "pdf_page_count": 15,
+      "pdf_print_method": 0,
+      "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+      "sha256": "0e34c08c10ff098897904189cf9e9a2f51047ad1586e0f307ca05110045cb57f",
+      "input": "tests/fixtures/issue8406/21_언어_기출_편집가능본.hwpx",
+      "pdf": "pdf/issue8406/21_언어_기출_편집가능본-2024.pdf",
+      "input_sha256": "3995778f266600156b26fa61f0b5117db66549a98e7ddd58062e978df9d3b738"
+    },
+    "purpose": "claim",
+    "results": {
+      "native": {
+        "pages": 15,
+        "minimum": "99.54",
+        "below98": [],
+        "evidence_pages": [
+          3,
+          14
+        ],
+        "tsv": "mydocs/pr/assets/issues-oldest-batch08-20261220/8406/native/21_언어_기출_편집가능본/silhouette.tsv"
+      },
+      "wasm": {
+        "pages": 15,
+        "minimum": "99.56",
+        "below98": [],
+        "evidence_pages": [
+          3,
+          14
+        ],
+        "tsv": "mydocs/pr/assets/issues-oldest-batch08-20261220/8406/wasm/21_언어_기출_편집가능본/silhouette.tsv"
+      }
+    },
+    "source_diagnostic_tsv": "mydocs/pr/assets/issues-oldest-batch08-20261220/8406/source/21_언어_기출_편집가능본/silhouette.tsv"
+  },
+  {
+    "stem": "table-core-2020",
+    "mcp": {
+      "engine": "2024",
+      "hancom_version": "13.0.0.4225",
+      "backend": "hwp-managed-direct-dll-host",
+      "pdf_page_count": 3,
+      "pdf_print_method": 0,
+      "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+      "sha256": "5496dfd17ab2d750da12efd0bba9e65df51848906cceeb227b0611aedf014421",
+      "input": "tests/fixtures/issue8406/table-core-2020.hwpx",
+      "pdf": "pdf/issue8406/table-core-2020-2024.pdf",
+      "input_sha256": "49f065fb8e00a6ba6a3eb5813b43bbd859b91464816a4a949bdeea6638fd54e8"
+    },
+    "purpose": "additional_panic_control",
+    "results": {
+      "native": {
+        "pages": 3,
+        "minimum": "90.48",
+        "below98": [
+          1,
+          2
+        ],
+        "evidence_pages": [
+          2
+        ],
+        "tsv": "mydocs/pr/assets/issues-oldest-batch08-20261220/8406/native/table-core-2020/silhouette.tsv"
+      },
+      "wasm": {
+        "pages": 3,
+        "minimum": "90.48",
+        "below98": [
+          1,
+          2
+        ],
+        "evidence_pages": [
+          2
+        ],
+        "tsv": "mydocs/pr/assets/issues-oldest-batch08-20261220/8406/wasm/table-core-2020/silhouette.tsv"
+      }
+    },
+    "source_diagnostic_tsv": "mydocs/pr/assets/issues-oldest-batch08-20261220/8406/source/table-core-2020/silhouette.tsv"
+  }
+]

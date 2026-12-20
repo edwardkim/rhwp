@@ -136,7 +136,7 @@ export const EXCLUDED_NON_DOCUMENT: readonly string[] = [
   'setCaretPosition',
   // [#7002] 내부 클립보드 적재 — 문서는 읽기만 하고 복사본을 코어 버퍼에 담는다.
   'copySelection', 'copySelectionInCell', 'copySelectionInCellByPath',
-  'copySelectionInHeaderFooter', 'copyControl', 'copyTableCellsTransposed',
+  'copySelectionInHeaderFooter', 'copyControl', 'copyTableCellsTransposed', 'copyTableCellRangeByPath',
   // [#7002] 조회 — 본문은 읽기뿐인데 `*_mut` 접근자를 거치느라 `&mut self` 가 됐다.
   'getCellCharPropertiesAtByPath', 'getCharShapeRunsInCellByPath',
 ];

@@ -1,0 +1,114 @@
+{
+  "initial_pages": 3,
+  "edited_pages": 3,
+  "roundtrips": {
+    "Hwp": [
+      {
+        "pages": 3,
+        "comparison": [
+          {
+            "page": 1,
+            "visible_runs": 99,
+            "visible_runs_identical": true,
+            "all_text_equal": true,
+            "blank_only_geometry_differences": 1
+          },
+          {
+            "page": 2,
+            "visible_runs": 4,
+            "visible_runs_identical": true,
+            "all_text_equal": true,
+            "blank_only_geometry_differences": 15
+          },
+          {
+            "page": 3,
+            "visible_runs": 71,
+            "visible_runs_identical": true,
+            "all_text_equal": true,
+            "blank_only_geometry_differences": 0
+          }
+        ]
+      },
+      {
+        "pages": 3,
+        "comparison": [
+          {
+            "page": 1,
+            "visible_runs": 99,
+            "visible_runs_identical": true,
+            "all_text_equal": true,
+            "blank_only_geometry_differences": 1
+          },
+          {
+            "page": 2,
+            "visible_runs": 4,
+            "visible_runs_identical": true,
+            "all_text_equal": true,
+            "blank_only_geometry_differences": 15
+          },
+          {
+            "page": 3,
+            "visible_runs": 71,
+            "visible_runs_identical": true,
+            "all_text_equal": true,
+            "blank_only_geometry_differences": 0
+          }
+        ]
+      }
+    ],
+    "Hwpx": [
+      {
+        "pages": 3,
+        "comparison": [
+          {
+            "page": 1,
+            "visible_runs": 99,
+            "visible_runs_identical": true,
+            "all_text_equal": true,
+            "blank_only_geometry_differences": 1
+          },
+          {
+            "page": 2,
+            "visible_runs": 4,
+            "visible_runs_identical": true,
+            "all_text_equal": true,
+            "blank_only_geometry_differences": 15
+          },
+          {
+            "page": 3,
+            "visible_runs": 71,
+            "visible_runs_identical": true,
+            "all_text_equal": true,
+            "blank_only_geometry_differences": 0
+          }
+        ]
+      },
+      {
+        "pages": 3,
+        "comparison": [
+          {
+            "page": 1,
+            "visible_runs": 99,
+            "visible_runs_identical": true,
+            "all_text_equal": true,
+            "blank_only_geometry_differences": 1
+          },
+          {
+            "page": 2,
+            "visible_runs": 4,
+            "visible_runs_identical": true,
+            "all_text_equal": true,
+            "blank_only_geometry_differences": 15
+          },
+          {
+            "page": 3,
+            "visible_runs": 71,
+            "visible_runs_identical": true,
+            "all_text_equal": true,
+            "blank_only_geometry_differences": 0
+          }
+        ]
+      }
+    ]
+  }
+}

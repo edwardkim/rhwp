@@ -1,0 +1,202 @@
+[
+  {
+    "issue": 7991,
+    "backend": "native",
+    "key": "7991-table-36000",
+    "base": "25f767ea957fdde6e2382047da45d35b8a596ccb",
+    "pages": 1,
+    "worst_raw": 100.0
+  },
+  {
+    "issue": 7991,
+    "backend": "native",
+    "key": "7991-table-40000",
+    "base": "25f767ea957fdde6e2382047da45d35b8a596ccb",
+    "pages": 2,
+    "worst_raw": 100.0
+  },
+  {
+    "issue": 7991,
+    "backend": "wasm",
+    "key": "7991-table-36000",
+    "base": "25f767ea957fdde6e2382047da45d35b8a596ccb",
+    "pages": 1,
+    "worst_raw": 100.0
+  },
+  {
+    "issue": 7991,
+    "backend": "wasm",
+    "key": "7991-table-40000",
+    "base": "25f767ea957fdde6e2382047da45d35b8a596ccb",
+    "pages": 2,
+    "worst_raw": 100.0
+  },
+  {
+    "issue": 8117,
+    "backend": "native",
+    "key": "8117",
+    "base": "25f767ea957fdde6e2382047da45d35b8a596ccb",
+    "pages": 1,
+    "worst_raw": 100.0
+  },
+  {
+    "issue": 8117,
+    "backend": "wasm",
+    "key": "8117",
+    "base": "25f767ea957fdde6e2382047da45d35b8a596ccb",
+    "pages": 1,
+    "worst_raw": 100.0
+  },
+  {
+    "issue": 8158,
+    "backend": "native",
+    "key": "anseong-notice-2026-4",
+    "base": "25f767ea957fdde6e2382047da45d35b8a596ccb",
+    "pages": 1,
+    "worst_raw": 99.98329
+  },
+  {
+    "issue": 8158,
+    "backend": "wasm",
+    "key": "anseong-notice-2026-4",
+    "base": "25f767ea957fdde6e2382047da45d35b8a596ccb",
+    "pages": 1,
+    "worst_raw": 99.98344
+  },
+  {
+    "issue": 8313,
+    "backend": "native",
+    "key": "zone",
+    "base": "25f767ea957fdde6e2382047da45d35b8a596ccb",
+    "pages": 1,
+    "worst_raw": 100.0
+  },
+  {
+    "issue": 8313,
+    "backend": "wasm",
+    "key": "zone",
+    "base": "25f767ea957fdde6e2382047da45d35b8a596ccb",
+    "pages": 1,
+    "worst_raw": 100.0
+  },
+  {
+    "issue": 8314,
+    "backend": "native",
+    "key": "indent_end",
+    "base": "25f767ea957fdde6e2382047da45d35b8a596ccb",
+    "pages": 1,
+    "worst_raw": 100.0
+  },
+  {
+    "issue": 8314,
+    "backend": "wasm",
+    "key": "indent_end",
+    "base": "25f767ea957fdde6e2382047da45d35b8a596ccb",
+    "pages": 1,
+    "worst_raw": 100.0
+  },
+  {
+    "issue": 8324,
+    "backend": "native",
+    "key": "r3-ellipse-fill-alpha",
+    "base": "25f767ea957fdde6e2382047da45d35b8a596ccb",
+    "pages": 1,
+    "worst_raw": 99.99745
+  },
+  {
+    "issue": 8324,
+    "backend": "wasm",
+    "key": "r3-ellipse-fill-alpha",
+    "base": "25f767ea957fdde6e2382047da45d35b8a596ccb",
+    "pages": 1,
+    "worst_raw": 99.99745
+  },
+  {
+    "issue": 8325,
+    "backend": "native",
+    "key": "r4-hatch-cross",
+    "base": "25f767ea957fdde6e2382047da45d35b8a596ccb",
+    "pages": 1,
+    "worst_raw": 100.0
+  },
+  {
+    "issue": 8325,
+    "backend": "wasm",
+    "key": "r4-hatch-cross",
+    "base": "25f767ea957fdde6e2382047da45d35b8a596ccb",
+    "pages": 1,
+    "worst_raw": 100.0
+  },
+  {
+    "issue": 8117,
+    "backend": "native",
+    "key": "8117-36pt",
+    "base": "25f767ea957fdde6e2382047da45d35b8a596ccb",
+    "pages": 1,
+    "worst_raw": 100.0
+  },
+  {
+    "issue": 8117,
+    "backend": "wasm",
+    "key": "8117-36pt",
+    "base": "25f767ea957fdde6e2382047da45d35b8a596ccb",
+    "pages": 1,
+    "worst_raw": 100.0
+  },
+  {
+    "issue": 8200,
+    "backend": "native",
+    "key": "F04_cellonly",
+    "base": "25f767ea957fdde6e2382047da45d35b8a596ccb",
+    "pages": 1,
+    "worst_raw": 99.98001,
+    "claim_page": 1,
+    "claim": "paper-relative green picture origin equals independent Hancom Print; unrelated F05 page 2 differences are disclosed"
+  },
+  {
+    "issue": 8200,
+    "backend": "wasm",
+    "key": "F04_cellonly",
+    "base": "25f767ea957fdde6e2382047da45d35b8a596ccb",
+    "pages": 1,
+    "worst_raw": 99.98097,
+    "claim_page": 1,
+    "claim": "paper-relative green picture origin equals independent Hancom Print; unrelated F05 page 2 differences are disclosed"
+  },
+  {
+    "issue": 8200,
+    "backend": "native",
+    "key": "F05_cellonly",
+    "base": "25f767ea957fdde6e2382047da45d35b8a596ccb",
+    "pages": 2,
+    "worst_raw": 89.4592,
+    "claim_page": 1,
+    "claim": "paper-relative green picture origin equals independent Hancom Print; unrelated F05 page 2 differences are disclosed"
+  },
+  {
+    "issue": 8200,
+    "backend": "wasm",
+    "key": "F05_cellonly",
+    "base": "25f767ea957fdde6e2382047da45d35b8a596ccb",
+    "pages": 2,
+    "worst_raw": 89.50208,
+    "claim_page": 1,
+    "claim": "paper-relative green picture origin equals independent Hancom Print; unrelated F05 page 2 differences are disclosed"
+  },
+  {
+    "issue": 8199,
+    "backend": "native",
+    "key": "current-edit",
+    "base": "25f767ea957fdde6e2382047da45d35b8a596ccb",
+    "pages": 2,
+    "worst_raw": 99.99549
+  },
+  {
+    "issue": 8199,
+    "backend": "wasm",
+    "key": "current-edit",
+    "base": "25f767ea957fdde6e2382047da45d35b8a596ccb",
+    "pages": 2,
+    "worst_raw": 99.9438
+  }
+]

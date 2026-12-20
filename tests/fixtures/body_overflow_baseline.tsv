@@ -342,3 +342,5 @@ issue8483/research-536.hwp	1
 # #9817 신규 공개 샘플(운문산 5장 원본, 한컴 2020 Print 21쪽): 18·19쪽 표가 본문 바닥(1050.7px) 아래로 20.7·35.8px 이어진다.
 # 96dpi 아래 괘선은 한컴 1071·1086px, Native 1070·1086px 로 같고 raw 는 99.80·99.08% 다. 수정 전(devel 24b460ac68)과 같은 2건.
 issue9817/unmunsan_ch5.hwp	2
+# #8329: 동일한 익명 원본의 기존 글상자 3.465px 본문 하단 초과 (기준/후보 1).
+issue8329/meal-table-anonymous.hwpx	1

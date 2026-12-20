@@ -1,0 +1,46 @@
+{
+  "backend": "wasm",
+  "input": {
+    "path": "tests/fixtures/issue_8109_saved_fonts/control-styles-hwp.hwp",
+    "sha256": "2095908091871ec5ff78c4bd225779029646258bfd543e4e6afde7f36550f7da",
+    "bytes": 4096
+  },
+  "pdf": {
+    "path": "pdf/issue8109/print/control-styles-hwp-2020.pdf",
+    "sha256": "fd8672dcb24dd7bb1d50983b0545033e7c2513bbb2ecfc48edde1cb4e77058ba",
+    "bytes": 43664
+  },
+  "compat": "2022",
+  "dpi": 96,
+  "font_environment": null,
+  "font_programs": [
+    {
+      "name": "HBATANG.TTF",
+      "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+    },
+    {
+      "name": "Arial.ttf",
+      "sha256": "525979822591a3447cfc49d943d6f7683508e25543407871c0ed8fed05fd2bd9"
+    },
+    {
+      "name": "Arial Bold.ttf",
+      "sha256": "d72db21f9242aedd6b917d8549ad5921766b24d5f8d0becfda2ff4c620b3c2e0"
+    },
+    {
+      "name": "Arial Bold Italic.ttf",
+      "sha256": "374b0190a9844343110d8f8ed1818117a4591803d022bbb2bd189d63a681e731"
+    },
+    {
+      "name": "Arial Italic.ttf",
+      "sha256": "ce1d2f1ab89db45f9796100eee960f5702a40e84c225c2b48c3ec3e81d153f98"
+    }
+  ],
+  "linked_images": [],
+  "profile": "print",
+  "radius_px": 2,
+  "sweep_recorded_head": "04b93e851ba233fbf098de0335ae914d11090f5c",
+  "native_binary_sha256": "e71bc4f7becdee9b7f36324d2253aa9a3f23f17d8ae28040e3af8eade0275d09",
+  "raster_backend": "wasm-canvas2d",
+  "render_code_commit": "5f254cf366011a8020f9fb8dfc11b2050de199d5",
+  "wasm_sha256": "ee693660e8b82b797e19d212bbf3e4b60a64eef8f2584fc4d97181452eedf5ce"
+}

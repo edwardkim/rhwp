@@ -788,6 +788,13 @@ export function onKeyDown(this: any, e: KeyboardEvent): void {
     return;
   }
 
+  // 그림 이동 예비선만 움직인 상태는 문서 수정 없이 취소한다.
+  if (this.isPictureMoveDragging && e.key === 'Escape') {
+    e.preventDefault();
+    this.cancelPictureMoveDrag();
+    return;
+  }
+
   // [#10403] 표 손잡이 크기 끌기 중 Esc → 끌기 취소(표 크기 그대로)
   if (this.tableHandleDragState && e.key === 'Escape') {
     e.preventDefault();
@@ -1405,6 +1412,9 @@ export function onKeyDown(this: any, e: KeyboardEvent): void {
     // 파생 상태를 해제하면(#2339) undo 쪽은 커맨드가 실어 둔 셀 블록으로 다시 세워진다.
     if (dispatchCellBlockGlobalShortcut.call(this, e)) return;
 
+    // Let the native clipboard event run while the selected cell block is intact.
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'c') return;
+
     // [Task #6741] 선택한 칸들의 내용을 한 번에 지우고 블록을 유지한다 — 한컴과 같다.
     // 종전에는 아래 "그 외 키"로 떨어져 블록이 풀리고 캐럿에서 한 글자만 지워졌다.
     if ((e.key === 'Delete' || e.key === 'Backspace') && !e.ctrlKey && !e.metaKey && !e.altKey) {
@@ -1947,6 +1957,27 @@ function copyHeaderFooterSelection(this: any, e: ClipboardEvent): boolean {
 
 export function onCopy(this: any, e: ClipboardEvent): boolean {
   if (!this.active) return false;
+
+  if (this.cursor.isInCellSelectionMode()) {
+    e.preventDefault();
+    const ctx = this.cursor.getCellTableContext();
+    const selection = this.cursor.getResolvedCellSelection();
+    if (!e.clipboardData || !ctx || !selection?.cellIndices.length || this.cursor.getExcludedCells().size) return false;
+    const path = ctx.cellPath ?? [{ controlIndex: ctx.ci, cellIndex: 0, cellParaIndex: 0 }];
+    const { startRow, startCol, endRow, endCol } = selection.range;
+    try {
+      const result = this.wasm.copyTableCellRangeByPath(ctx.sec, ctx.ppi, JSON.stringify(path), startRow, startCol, endRow, endCol);
+      if (JSON.parse(result).ok !== true) return false;
+      const text = this.wasm.getClipboardText();
+      const html = prepareRhwpInternalClipboardHtml(this, this.wasm.getClipboardHtml(), text);
+      e.clipboardData.setData('text/plain', text);
+      e.clipboardData.setData('text/html', html);
+      return true;
+    } catch (err) {
+      console.warn('[InputHandler] 셀 블록 복사 실패:', err);
+      return false;
+    }
+  }
 
   if (this.cursor.isInHeaderFooter() && this.getNonEmptyHeaderFooterSelection()) {
     return copyHeaderFooterSelection.call(this, e);

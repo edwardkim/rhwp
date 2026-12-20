@@ -49,7 +49,15 @@ use super::HwpxError;
 
 /// section*.xml을 파싱하여 Section 모델로 변환한다.
 pub fn parse_hwpx_section(xml: &str) -> Result<Section, HwpxError> {
-    let mut section = Section::default();
+    // A section fragment without secPr opens at Hancom's default A4 page
+    // geometry. Explicit section attributes continue to replace the fallback.
+    let mut section = Section {
+        section_def: SectionDef {
+            page_def: PageDef::a4_default(),
+            ..SectionDef::default()
+        },
+        ..Section::default()
+    };
     let mut reader = Reader::from_str(xml);
     let mut buf = Vec::new();
 

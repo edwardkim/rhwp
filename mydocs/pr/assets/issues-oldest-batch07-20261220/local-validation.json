@@ -1,0 +1,132 @@
+{
+  "base": "25f767ea957fdde6e2382047da45d35b8a596ccb",
+  "source_code_commit": "eef3979b1d18f9699ce7ef673b9b544c2654a7dc",
+  "frontend_code_commit": "8c813c4a11ee46c819bb8203d970a03f34e98c1f",
+  "pre_record_head": "f18a19aa03701292f5358dae3c96c1d8259509c4",
+  "host": {
+    "os": "Darwin",
+    "architecture": "arm64",
+    "build_jobs": 8,
+    "target": "target/pr-review",
+    "minimal_fonts": "macOS sandbox denies user and shared non-OS font directories, font services and local webfont cache; OS default fonts preserved"
+  },
+  "full_nextest": {
+    "passed": 15612,
+    "failed": 0,
+    "skipped": 43,
+    "seconds": 387.411,
+    "prior_failure": "New clipboard SessionState classification missing; inspected independent clone and clipboard-only write, corrected tests/common/passthrough_exemptions.rs, then reran full nextest."
+  },
+  "focused": {
+    "passed": 28,
+    "failed": 0
+  },
+  "native_skia": {
+    "passed": 4257,
+    "failed": 0,
+    "module_counts": {
+      "cli_exit_codes_native": 3,
+      "issue_1144_native": 1,
+      "issue_2083_hide_fill_page_background": 1,
+      "issue_2225_missing_picture_placeholder": 2,
+      "issue_2292_chart_png_clip": 1,
+      "issue_2293_chart_png_text": 2,
+      "issue_4961_font_decision_trace": 12,
+      "issue_536_native_region_cache": 48,
+      "issue_7820_sixel_contract": 7,
+      "issue_7902_original_frame_and_content": 7,
+      "issue_7950_pdf_paint": 4,
+      "issue_8150_kitty_contract": 8,
+      "issue_8153_opaque_mixed_axis_image_sampling": 2,
+      "issue_8153_print_glyph_geometry": 9,
+      "issue_8153_symbol_fallback": 2,
+      "issue_8160_hwp2022_paragraph_relations": 4,
+      "lib": 4037,
+      "native_fractional_glyph_origin": 7,
+      "render_p37_direct_pdf_export": 51,
+      "skia_host_surface": 13,
+      "skia_native_glyph_replay": 26,
+      "skia_region_plan": 10
+    }
+  },
+  "new_sample_corpus": {
+    "passed": 23,
+    "failed": 0,
+    "selected_new_samples": [
+      {
+        "path": "samples/issue8143/extended-alphabetic.hwpx",
+        "sha256": "c81166c50fd8db60e5be3bf8123429669f260af360ec8493b46dd82956946f62"
+      },
+      {
+        "path": "samples/issue8320/hancom-affect-spacing-135.hwpx",
+        "sha256": "73dcd6f1ea4834b40b472bc767c8ee237dac04f6f065eea73b79ceb81c865b7f"
+      },
+      {
+        "path": "samples/issue8322/cell-floating-table.hwpx",
+        "sha256": "f43c72ec73e8ee09390df2cde2191e3a865a357974e9d61387b7b04720b9fccc"
+      },
+      {
+        "path": "samples/issue8323/nested-group-textbox.hwpx",
+        "sha256": "fa9658439e7ae2b961594727a5ee317b0e239f3f6796313c0b45941073cef564"
+      }
+    ],
+    "oracle_registered": 4,
+    "oracle_matched": 4
+  },
+  "lint": {
+    "fmt": "passed",
+    "native_clippy": "passed",
+    "wasm_clippy": "passed",
+    "workspace_build": "passed",
+    "workspace_all_targets_clippy": "passed",
+    "suite_manifest": "passed"
+  },
+  "studio": {
+    "typecheck": "passed",
+    "node_tests": {
+      "passed": 3000,
+      "failed": 0,
+      "skipped": 2
+    },
+    "actual_editing_roundtrip": "passed",
+    "browser_local_program_layout": "passed",
+    "canvaskit_font_preparation_issue7688": "passed"
+  },
+  "protected": {
+    "conditions": 48,
+    "rows": 5264,
+    "declines": 0,
+    "raises": 0,
+    "missing": 0
+  },
+  "contributor_gate": {
+    "conditions": 8,
+    "passed": 8
+  },
+  "wasm": {
+    "build": "locked wrapper --target web --out-dir pkg --no-opt",
+    "sha256": "3ac8a8988e81584b17a528ecdb36afd2abaeb826c2c58ccc7ca89dd8fd4bacba"
+  },
+  "log_sha256": {
+    "full-nextest.log": "27eed773bdff7edc376d4b817906b1687fa1981f02a211487ea6e2896417cd30",
+    "focused-nextest-final.log": "0d5e76dbb83262cf068a881107bfbebbb2aaac742946b038a9de44ec189a7d06",
+    "new-sample-corpus.log": "994ff777c9cff38a622f49ebb77ac4bf390030e3182af3495bc7d6dfe6131690",
+    "rust-fmt-session-classification.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "clippy-native-final.log": "7a39e26f1c8dfcfafdcfd1dbdec87cf55c87ff65b1e815d408369930dba2c2b6",
+    "clippy-wasm-final.log": "8b82ea9a39a9610e326c2251bb2bd06b4d2e03799217a4819d1ffe0968f9ad95",
+    "workspace-build.log": "f37772245386cec094722a8a8ac019abcb495a915dd621601910ed002b10d569",
+    "clippy-workspace-final.log": "9c423668dd30585619fed15192ea86b9fa1d486ba01a3ce8f0f594ec701a4185",
+    "suite-check-final.log": "f494ee2359ecd5cc14ee21cb7244103611188b19b9f9e6143c2b541f116a708b",
+    "studio-tests-common-program.log": "a44c082d873d66734388ce5fcaa07ec77d0a75728c34b055fbcf6d2ba7a900e1",
+    "studio-typecheck-common-program.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "browser-local-program-regression.log": "2a735b18e476f8ab937c37e4520ab56ef8cd956b2c4923b7c673050a24a869a8",
+    "final-editing-roundtrip-e2e.log": "ba226e140a16d34439b2d973c17cfce98cc3169a347adf5751e4f71211c78307",
+    "canvaskit-font-preparation-issue7688-final.log": "9fa4965bae3b11a0d5248e1dd6f6f808efeeaaac084d67edc6f0e450a7baa84a",
+    "fourth-native-build.log": "445d924c444e860802cdffaba55d9c78d3c98d2f6d861b4d2ae05c7da3de64fa",
+    "fourth-fresh-wasm.log": "d003b381c1de1ca7048e88f5db1f976c6b3e941adb35ec167a446eba2d1e87d5",
+    "protected-native-final.log": "4eb8bc4057ecd2d777aeac06179d23493cf4eb9b99edd0201ac457a7dedb4ca9",
+    "protected-wasm-final.log": "04d767052e5336caa16323bfa21904d01a596666779cf0ba02e98461b74618f5",
+    "contributor-gate.log": "e6c66d7a971a5cf2a3e778241bec68abb6c12105a8611fbcb8c7496b19aa32ae",
+    "full-nextest-before-session-classification.log": "e8e7e182b9859ed75113560e25bc1530b6f34a47f61ec2fbfa2c671176cab6e7"
+  }
+}

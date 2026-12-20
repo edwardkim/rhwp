@@ -418,6 +418,7 @@ fn collect_exact_font_slots_from_paragraphs(
 pub(crate) enum ExactFontSlotSelection<'a> {
     All,
     NativePua(&'a crate::renderer::style_resolver::ResolvedStyleSet),
+    MissingAlphabeticMetric(&'a crate::renderer::style_resolver::ResolvedStyleSet),
     LiteralFigureSpace,
     Tab(&'a crate::model::document::DocInfo),
     Shadow(
@@ -426,6 +427,11 @@ pub(crate) enum ExactFontSlotSelection<'a> {
             std::collections::HashMap<ExactFontSlot, std::collections::BTreeSet<char>>,
         >,
     ),
+}
+
+fn is_extended_alphabetic_metric_candidate(ch: char) -> bool {
+    matches!(ch, '\u{0100}'..='\u{024F}' | '\u{0370}'..='\u{052F}' | '\u{1E00}'..='\u{1FFF}')
+        && ch.is_alphabetic()
 }
 
 pub(crate) fn collect_exact_font_slots_from_paragraphs_selected(
@@ -448,6 +454,10 @@ pub(crate) fn collect_exact_font_slots_from_paragraphs_selected(
         }
         *remaining_work_units -= 1;
         let has_selected_runs = match selection {
+            ExactFontSlotSelection::MissingAlphabeticMetric(_) => paragraph
+                .text
+                .chars()
+                .any(is_extended_alphabetic_metric_candidate),
             ExactFontSlotSelection::Tab(info) => {
                 paragraph.text.contains('\t')
                     && (paragraph
@@ -487,6 +497,31 @@ pub(crate) fn collect_exact_font_slots_from_paragraphs_selected(
                         ExactFontSlotSelection::NativePua(_) => run.text.chars().any(|ch| {
                             crate::renderer::native_pua_fonts::SUPPORTED_SYMBOLS.contains(&ch)
                         }),
+                        ExactFontSlotSelection::MissingAlphabeticMetric(styles) => styles
+                            .char_styles
+                            .get(run.char_style_id as usize)
+                            .is_some_and(|style| {
+                                if !style.source_ttf_for_lang(run.lang_index) {
+                                    return false;
+                                }
+                                let family = style
+                                    .metric_face_for_lang(run.lang_index)
+                                    .unwrap_or_else(|| style.font_family_for_lang(run.lang_index));
+                                let primary = family.split(',').next().unwrap_or(family).trim();
+                                let metric = crate::renderer::font_metrics_data::find_metric(
+                                    primary,
+                                    style.bold,
+                                    style.italic,
+                                );
+                                run.text.chars().any(|ch| {
+                                    // The legacy metric tables omit extended Latin, Greek and Cyrillic.
+                                    // Ask for the original program only when the actual run needs an omitted letter.
+                                    is_extended_alphabetic_metric_candidate(ch)
+                                        && metric.as_ref().is_none_or(|found| {
+                                            found.metric.get_width(ch).is_none()
+                                        })
+                                })
+                            }),
                         ExactFontSlotSelection::LiteralFigureSpace => run.literal_figure_space,
                         ExactFontSlotSelection::Tab(_) => run.text.contains('\t'),
                         ExactFontSlotSelection::Shadow(info, _) => info
@@ -7153,16 +7188,20 @@ impl DocumentCore {
             let section = &self.document.sections[idx];
             // 원고지 구역은 글 문단을 칸 격자로 짠다(렌더 사본에서만).
             let cell_grid = section.section_def.cell_grid();
+            let pd = &section.section_def.page_def;
+            let relative_tables = crate::renderer::render_normalization::paper_relative_tables::normalize_with_storage(
+                &section.paragraphs, pd, &self.styles, self.dpi, storage,
+            )?;
+            let relative_source = relative_tables.as_deref().unwrap_or(&section.paragraphs);
             let cached_frames =
                 crate::renderer::render_normalization::cached_frame_owner::normalize_with_storage(
-                    &section.paragraphs,
+                    relative_source,
                     &self.styles,
                     self.dpi,
                     crate::renderer::style_resolver::missing_char_table(&self.document),
                     profile.hwpx_container() && !profile.legacy_hwp3_stored_geometry(),
                     storage,
                 )?;
-            let pd = &section.section_def.page_def;
             use crate::renderer::render_normalization::stored_equation_ladder::EquationFlowSource;
             let equation_flow_source = if self.source_format == crate::parser::FileFormat::Hml {
                 Some(EquationFlowSource::ShapeFreeHml)
@@ -7178,7 +7217,7 @@ impl DocumentCore {
             };
             let stored_equation_ladder = if let Some(source) = equation_flow_source {
                 crate::renderer::render_normalization::stored_equation_ladder::normalize_with_storage(
-                    cached_frames.as_deref().unwrap_or(&section.paragraphs),
+                    cached_frames.as_deref().unwrap_or(relative_source),
                     &self.document.doc_info,
                     pd,
                     source,
@@ -7190,7 +7229,7 @@ impl DocumentCore {
             let source_paragraphs = stored_equation_ladder
                 .as_deref()
                 .or(cached_frames.as_deref())
-                .unwrap_or(&section.paragraphs);
+                .unwrap_or(relative_source);
             let body_area = PageAreas::from_page_def(pd).body_area;
             let body_h_hu = body_area.height();
             let body_bottom_hu = body_area.bottom;
@@ -7310,7 +7349,8 @@ impl DocumentCore {
             } else {
                 None
             };
-            let paragraph_geometry_changed = cached_frames.is_some()
+            let paragraph_geometry_changed = relative_tables.is_some()
+                || cached_frames.is_some()
                 || stored_equation_ladder.is_some()
                 || stored_word_tails.is_some()
                 || math_textboxes.is_some()

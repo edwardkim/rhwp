@@ -4,7 +4,7 @@ use crate::model::{control::Control, paragraph::Paragraph, shape::ShapeObject};
 use crate::renderer::{
     canvas_text_font::CanvasTextFont,
     composer::compose_paragraph_for_metric_requests,
-    layout::{resolved_to_text_style, trace_char_width_decisions},
+    layout::{char_width_decisions_without_advances, resolved_to_text_style},
     supplemental_metrics::{
         accepts_prepared_glyph_advance, MetricContext, MetricError, SupplementalMetric,
         MAX_SUPPLEMENTAL_ENTRIES, MAX_SUPPLEMENTAL_KEY_BYTES,
@@ -73,7 +73,7 @@ impl Collector<'_> {
                     }
                     let mut style = run.text_style(&self.core.styles);
                     style.supplemental_metrics = None;
-                    let decisions = trace_char_width_decisions(&run.text, &style);
+                    let decisions = char_width_decisions_without_advances(&run.text, &style);
                     let mut index = 0;
                     for cluster in run.text.graphemes(true) {
                         let count = cluster.chars().count();

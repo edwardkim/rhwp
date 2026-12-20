@@ -412,7 +412,7 @@ pub(super) fn extend(tools: &mut Vec<serde_json::Value>) {
             }),
             "extract-pages",
             serde_json::json!(["extract-pages", "{path}", "{output}", "--from", "{from}", "--to", "{to}", "--json"]),
-            &["schemaVersion", "source", "output", "from", "to", "pagesBefore", "pagesAfter", "paragraphsKept", "paragraphsRemoved"],
+            &["schemaVersion", "source", "output", "from", "to", "pagesBefore", "pagesAfter", "paragraphsKept", "paragraphsRemoved", "outputFormat", "sectionsBefore", "sectionsAfter"],
         ),
         tool(
             "hwp_export_tables",

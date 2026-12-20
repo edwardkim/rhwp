@@ -1,0 +1,39 @@
+[
+  {
+    "key": "hwp",
+    "pages": 1,
+    "scores": [
+      {
+        "page": 1,
+        "silhouette_raw_match_percent": 100.0
+      }
+    ],
+    "min": 100.0
+  },
+  {
+    "key": "hwpx",
+    "pages": 2,
+    "scores": [
+      {
+        "page": 1,
+        "silhouette_raw_match_percent": 99.43899
+      },
+      {
+        "page": 2,
+        "silhouette_raw_match_percent": 99.33981
+      }
+    ],
+    "min": 99.33981
+  },
+  {
+    "key": "relative",
+    "pages": 1,
+    "scores": [
+      {
+        "page": 1,
+        "silhouette_raw_match_percent": 100.0
+      }
+    ],
+    "min": 100.0
+  }
+]

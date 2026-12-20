@@ -1041,3 +1041,11 @@ samples/issue8084/8084-r2-edited.hwp	7	7
 samples/payment-notice/notice.hwp	1	1
 # 검증한 과거 경로: pdf/register-paper-table/register-2024.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
 samples/register-paper-table/register.hwp	2	2
+# 검증한 과거 경로: pdf/issue8143/extended-alphabetic-2024.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue8143/extended-alphabetic.hwpx	1	1
+# 검증한 과거 경로: pdf/issue8320/hancom-affect-spacing-135-2024.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue8320/hancom-affect-spacing-135.hwpx	1	1
+# 검증한 과거 경로: pdf/issue8322/cell-floating-table-2024.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue8322/cell-floating-table.hwpx	1	1
+# 검증한 과거 경로: pdf/issue8323/nested-group-textbox-2024.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue8323/nested-group-textbox.hwpx	1	1

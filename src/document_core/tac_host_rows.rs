@@ -129,6 +129,74 @@ impl DocumentCore {
                 Some(previous_end),
                 spacing_before.saturating_sub(first),
             );
+
+            // If the edited paragraph flow moved material onto a new page
+            // before its former start, the old zero must not open a second
+            // page. Use only adjacent, complete items accepted on this
+            // actual single-column page. Explicit breaks and split items
+            // retain their own source frames.
+            let page = self.pagination.get(section_idx).and_then(|result| {
+                result
+                    .pages
+                    .iter()
+                    .find(|page| page_start_paragraph(page) == Some(para_idx))
+            });
+            let Some([column]) = page.map(|page| page.column_contents.as_slice()) else {
+                continue;
+            };
+            for pair in column.items.windows(2) {
+                let PageItem::FullParagraph {
+                    para_index: previous,
+                } = pair[0]
+                else {
+                    continue;
+                };
+                let next = match pair[1] {
+                    PageItem::FullParagraph { para_index } | PageItem::Table { para_index, .. } => {
+                        para_index
+                    }
+                    _ => continue,
+                };
+                if previous.checked_add(1) != Some(next) {
+                    continue;
+                }
+                let Some(current) = paragraphs.get(next) else {
+                    continue;
+                };
+                let Some(line) = current.line_segs.first() else {
+                    continue;
+                };
+                if line.vertical_pos != 0
+                    || line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+                    || current.column_type != crate::model::paragraph::ColumnBreakType::None
+                    || self
+                        .styles
+                        .para_styles
+                        .get(current.para_shape_id as usize)
+                        .is_some_and(|style| style.page_break_before)
+                {
+                    continue;
+                }
+                let Some(end) = paragraph_flow_end(&paragraphs[previous]) else {
+                    continue;
+                };
+                let gap = self
+                    .styles
+                    .para_styles
+                    .get(paragraphs[previous].para_shape_id as usize)
+                    .map_or(0.0, |style| style.spacing_after)
+                    + self
+                        .styles
+                        .para_styles
+                        .get(current.para_shape_id as usize)
+                        .map_or(0.0, |style| style.spacing_before);
+                shift_following(
+                    paragraphs,
+                    next,
+                    None,
+                    end.saturating_add(px_to_hwpunit(gap, self.dpi)),
+                );
+            }
         }
     }
 

@@ -61,6 +61,54 @@ pub(crate) fn reflow_overfull_terminal_inline_shape(
     true
 }
 
+/// A saved one-row TAC table host cannot also own a visible prefix that
+/// forces the table into another row. Recheck using the same edit reflow as
+/// a user who inserts that prefix in Studio.
+pub(crate) fn reflow_overfull_terminal_inline_table(
+    para: &mut Paragraph,
+    paragraph_box: &ParagraphBox,
+    styles: &ResolvedStyleSet,
+    dpi: f64,
+) -> bool {
+    let [stored] = para.line_segs.as_slice() else {
+        return false;
+    };
+    let [Control::Table(table)] = para.controls.as_slice() else {
+        return false;
+    };
+    let extent = paragraph_box.effective();
+    if !table.common.treat_as_char
+        || table.caption.is_some()
+        || para.text.trim().is_empty()
+        || para.stored_text_partition_is_dirty()
+        || para.cell_format_vpos_dirty
+        || stored.text_start != 0
+        || stored.line_height <= 0
+        || stored.vertical_pos < 0
+        || stored.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+        || !paragraph_box.origin_is_derivable()
+        || stored.column_start != extent.start
+        || (stored.segment_width - extent.end.saturating_sub(extent.start)).abs() > 4
+        || para.control_text_positions()[0] != para.text.chars().count()
+    {
+        return false;
+    }
+    let table_start = para.control_utf16_positions()[0];
+    let mut trial = para.clone();
+    trial.invalidate_layout_inputs();
+    line_breaking::reflow_line_segs(&mut trial, paragraph_box.clone(), styles, dpi);
+    if trial.line_segs.len() <= 1
+        || trial
+            .line_segs
+            .last()
+            .is_none_or(|line| line.text_start != table_start)
+    {
+        return false;
+    }
+    *para = trial;
+    true
+}
+
 pub(super) fn supports_uncached_inline_host(para: &Paragraph) -> bool {
     if !crate::renderer::para_has_no_stored_line_segs(para) {
         return false;

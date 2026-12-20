@@ -1,0 +1,16 @@
+[
+  {
+    "stem": "food-drug",
+    "exit": 0,
+    "same_tsv": true,
+    "pages": 12,
+    "different_png_files": []
+  },
+  {
+    "stem": "pig",
+    "exit": 0,
+    "same_tsv": true,
+    "pages": 11,
+    "different_png_files": []
+  }
+]

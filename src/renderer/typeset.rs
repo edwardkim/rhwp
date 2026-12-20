@@ -1043,6 +1043,24 @@ fn stored_prefix_lines_have_visible_text(para: &Paragraph, table_line: usize) ->
             })
 }
 
+/// A complete terminal table row has a separately owned visible prefix.
+/// The prefix can fit on the current page even when the table itself cannot.
+fn terminal_tac_visible_prefix(para: &Paragraph, owner: usize) -> bool {
+    owner > 0
+        && owner + 1 == para.line_segs.len()
+        && matches!(para.controls.as_slice(), [Control::Table(table)] if table.common.treat_as_char && table.caption.is_none())
+        && para.control_text_positions()[0] == para.text.chars().count()
+        && para.control_utf16_positions()[0] == para.line_segs[owner].text_start
+        && stored_prefix_lines_have_visible_text(para, owner)
+        && para.line_segs[..owner]
+            .iter()
+            .all(|line| line.line_height > 0 && line.line_height == line.text_height)
+        && para
+            .line_segs
+            .windows(2)
+            .all(|pair| pair[0].vertical_pos < pair[1].vertical_pos)
+}
+
 /// 저장 HWP5 표 앞줄이 빈 앵커가 아니라 TAC 그림·도형이 소유한 줄인지 확인한다.
 fn hwp5_tac_prefix_has_owned_object_line(para: &Paragraph, table_line: usize) -> bool {
     para.controls.iter().enumerate().any(|(index, control)| {
@@ -3051,11 +3069,41 @@ fn preceding_stored_vpos(paragraphs: &[Paragraph], para_idx: usize) -> Option<i3
 
 /// 단일 개체 줄의 단 원점은 바로 앞 문단의 유효한 저장 줄과 대조한다.
 /// 편집 전 줄이나 이전 문단 너머의 좌표로 현재 단의 영점 인증을 취소하지 않는다.
+///
+/// 같은 단에서 다음 문단의 첫 줄은 앞 줄의 점유 하단(`vpos + line_height`) 위에서 시작할 수
+/// 없다. 쪽 높이에 가까운 개체 줄처럼 앞 줄이 쪽 맨 위에서 시작했다면 시작 좌표만으로는
+/// 되감김을 놓치므로, 저장 하단을 함께 대조한다(#10537).
 fn stored_tac_vpos_rewinds(previous: Option<&Paragraph>, para: &Paragraph) -> bool {
-    let previous_vpos = previous
+    let previous_line = previous
         .filter(|p| !p.stored_text_partition_is_dirty() && !p.cell_format_vpos_dirty)
-        .and_then(last_stored_vpos);
-    stored_vpos_rewinds(previous_vpos, para)
+        .and_then(|p| {
+            p.line_segs
+                .iter()
+                .rev()
+                .find(|seg| !is_synthetic_line_seg(seg))
+        })
+        .map(|seg| {
+            (
+                seg.vertical_pos,
+                seg.vertical_pos.saturating_add(seg.line_height),
+            )
+        });
+    stored_vpos_rewinds(previous_line.map(|(start, _)| start), para)
+        || stored_vpos_rewinds_below_bottom(previous_line, para)
+}
+
+/// 다음 문단의 첫 저장 줄이 앞 줄의 점유 하단보다 위에서 시작하면 같은 단의 흐름이 아니다.
+/// 일반 되감김 판정과 같은 하한(`> 5000`)으로 쪽 상단 근처의 정상 흐름은 끊지 않는다.
+fn stored_vpos_rewinds_below_bottom(prev_line: Option<(i32, i32)>, para: &Paragraph) -> bool {
+    let Some(nv) = para
+        .line_segs
+        .iter()
+        .find(|s| !is_synthetic_line_seg(s))
+        .map(|s| s.vertical_pos)
+    else {
+        return false;
+    };
+    prev_line.is_some_and(|(_, bottom)| nv < bottom && bottom > 5000)
 }
 
 /// 저장 줄이 쪽 하단까지 찬 직후 `vpos=0`으로 시작하는 문단은 다음 쪽 소유다.
@@ -5279,9 +5327,10 @@ impl TypesetEngine {
         let visible_prefix = tac_table_line_idx
             .filter(|&owner| {
                 prior_tac == 0
-                    && tac_count > 1
+                    && ((tac_count > 1
+                        && table.layout_page_break() == crate::model::table::TablePageBreak::None)
+                        || (tac_count == 1 && terminal_tac_visible_prefix(para, owner)))
                     && owner > 0
-                    && table.layout_page_break() == crate::model::table::TablePageBreak::None
                     && stored_prefix_lines_have_visible_text(para, owner)
                     && para.line_segs[..owner]
                         .iter()
@@ -5360,8 +5409,12 @@ impl TypesetEngine {
                 // A whole TAC wider than the column still owns that row; it
                 // must not recover the preceding page's stored host origin.
                 let next_column = st.inline_flow_column();
+                // A carried object row is a continuation of its host paragraph.
+                // Preserve the hanging indent even though it starts a new page.
+                let continuation_left = left + style.map_or(0.0, |s| (-s.indent).max(0.0));
                 side_wrap_placement = super::float_placement::place_inline_box(
-                    (next_column.x + left)..(next_column.x + next_column.width - right),
+                    (next_column.x + continuation_left)
+                        ..(next_column.x + next_column.width - right),
                     next_column.y + st.current_height,
                     advance,
                     band_height,
@@ -5370,7 +5423,7 @@ impl TypesetEngine {
                     self.dpi,
                 )
                 .or(Some(super::float_placement::InlineBoxPlacement {
-                    x: next_column.x + left,
+                    x: next_column.x + continuation_left,
                     y: next_column.y + st.current_height,
                     clearance: 0.0,
                     resolved_x: true,

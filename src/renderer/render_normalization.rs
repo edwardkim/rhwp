@@ -5,6 +5,7 @@
 //! and exist only as a fast lookup surface for renderer hot paths.
 
 pub(crate) mod cached_frame_owner;
+pub(crate) mod paper_relative_tables;
 mod source_memory;
 mod stored_nested_text_frames;
 pub(crate) use stored_nested_text_frames::{StoredNestedTextFrames, StoredTextFrame};

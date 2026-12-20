@@ -254,11 +254,6 @@ export class StyleEditDialog extends ModalDialog {
     if (this.addMode && this.styleInfo.id < 0) {
       const dialog = new CharShapeDialog(this.wasm, this.eventBus);
       dialog.onApply = (mods) => {
-        if (mods.fontName) {
-          const fontId = this.wasm.findOrCreateFontId(mods.fontName);
-          if (fontId >= 0) mods.fontId = fontId;
-          delete mods.fontName;
-        }
         this.charModsJson = JSON.stringify(mods);
       };
       dialog.show(this.baseInfo.charProps ?? {});
@@ -268,11 +263,6 @@ export class StyleEditDialog extends ModalDialog {
       const detail = this.wasm.getStyleDetail(this.styleInfo.id);
       const dialog = new CharShapeDialog(this.wasm, this.eventBus);
       dialog.onApply = (mods) => {
-        if (mods.fontName) {
-          const fontId = this.wasm.findOrCreateFontId(mods.fontName);
-          if (fontId >= 0) mods.fontId = fontId;
-          delete mods.fontName;
-        }
         this.charModsJson = JSON.stringify(mods);
       };
       dialog.show(detail.charProps);

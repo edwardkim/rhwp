@@ -1,0 +1,220 @@
+{
+  "source": "eef3979b1d18f9699ce7ef673b9b544c2654a7dc",
+  "sweep_recorded_head": "672596a2962dd021d6be86bb105596708507d731",
+  "input": {
+    "path": "samples/2025 행정업무운영 편람(최종).hwpx",
+    "sha256": "c6dd7e847a99f219681afc5a29c80a9665c04df9cda4d820a3350d739664fdf6",
+    "bytes": 13639865
+  },
+  "pdf": {
+    "path": "pdf/2025 행정업무운영 편람(최종)-hwpx-kopub-2024.pdf",
+    "sha256": "299cb2d994bba8b63f78b681bd74580286e298f25689b4ff4f40c66c54bfa85e",
+    "bytes": 4692840
+  },
+  "backend": "native",
+  "profile": "print",
+  "compat": "2024",
+  "dpi": 96,
+  "radius_px": 2,
+  "font_environment": {
+    "path": "mydocs/verification/protected-font-supply/environments/handbook-wasm-and-hwpx.json",
+    "sha256": "b365798897121252598cb18e16d01799024caaad8fe7ccf509b983f10090ed25"
+  },
+  "font_programs": [
+    {
+      "name": "ENGGT.otf",
+      "sha256": "c099ad117b17b45a368c9ba6410e96c37db224f3933e0a16e420e9c589824dbc"
+    },
+    {
+      "name": "ENJGT-small.otf",
+      "sha256": "25dc3c5c9fd7e414ba9791a578845315916e13bf8e09ccf76e0101c6bab04659"
+    },
+    {
+      "name": "ENJGTI.otf",
+      "sha256": "36188d18bd11b51746401d4f72aad912a97ad11f7ebeed3c7a7e9ff28b8c4899"
+    },
+    {
+      "name": "ENMJ-small.otf",
+      "sha256": "ec4de33ea3ed69abb15ff19a27371e852f7829aa7b4265af90696b7eb0ddd65f"
+    },
+    {
+      "name": "ENSMJ-small.otf",
+      "sha256": "f09e4fd50d3027bccfce855c7ac279757402077d56ae0ef574e12d64e7d8aa2d"
+    },
+    {
+      "name": "ENSMJI.otf",
+      "sha256": "229f3fe5a5bac5edaf47960cdb58ad74d2ed6f27da2883e2f333d7eb52206bf5"
+    },
+    {
+      "name": "FLMJ-small.otf",
+      "sha256": "ca1f4b3787b92d9ceff686ccc8ce352c789b854bbf02d01197fd3b7b97baae0e"
+    },
+    {
+      "name": "FLSMJ-small.otf",
+      "sha256": "297b2d904118e8f244b12f8999c02250cd9a7ce84286be8b4ddfc0148b42255b"
+    },
+    {
+      "name": "HCENTGT.otf",
+      "sha256": "ae612e74421f66c837a96ebf93b157201300f31f3c8a407303f151e30e8def3a"
+    },
+    {
+      "name": "HCHGTGT.otf",
+      "sha256": "b996f5a9b30e44e29ae0cc5f71c4951d0ff8dccf485ec1c64ff6d74c03651305"
+    },
+    {
+      "name": "HCHJTGT.otf",
+      "sha256": "848db11cdadf4b1853ca2b126640c19a45a57321dd4b1c1764ca5550d670730b"
+    },
+    {
+      "name": "HCJPTGT.otf",
+      "sha256": "cc4d296f331cfb82c93c7ee01f3f74ac43ee03107bcb4f00d4861c1e52fde39e"
+    },
+    {
+      "name": "HCSPTGT.otf",
+      "sha256": "4dad113cafbbdd95d00dd5617ef97b1c16504df350147ad1830dee1b125069a2"
+    },
+    {
+      "name": "HGGGT.otf",
+      "sha256": "7ddf9d71ea24e29e7f24e6b9dcf232364a527719e85b03038701128170f1a9ac"
+    },
+    {
+      "name": "HGJGT.otf",
+      "sha256": "5afa75ee9c67f4d53e8181fa484332aebfc2af0273e1fe1bd4db8dd4dd72327f"
+    },
+    {
+      "name": "HGMJ.otf",
+      "sha256": "c44347aa258458e70f8edc543eff361872ec37378aab004fda12de51a00ad10a"
+    },
+    {
+      "name": "HGSMJ-small.otf",
+      "sha256": "ce22772ec45d28db48094d8097e7fcfed53f3f29b5dda936b623ee37accd8bc0"
+    },
+    {
+      "name": "HJJGT.otf",
+      "sha256": "f4715201daf50c651535cc3aeb2f85bae7205a29fc2d9f8175609404c2f44459"
+    },
+    {
+      "name": "HJMJ-small.otf",
+      "sha256": "aa1589490d42490aed6972a7436ccccc47b84b0e589f638ef5900d844b4597ba"
+    },
+    {
+      "name": "HJSMJ-small.otf",
+      "sha256": "fface3ab6e93ee8fa9ba67bfaf79065f73226099ab9845c6eb93a6b5199fc2c9"
+    },
+    {
+      "name": "HMEPO.otf",
+      "sha256": "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9"
+    },
+    {
+      "name": "HMKSM.otf",
+      "sha256": "54bd19dfa7ff3c37d7184394263ab683c32953dd2e24cdc8c2bb0d6c714e9ae3"
+    },
+    {
+      "name": "JPJGT-small.otf",
+      "sha256": "dbe024359d0d21b7b152cc4a1233601503f0a4f340d0ecc5ce9b48626147ff63"
+    },
+    {
+      "name": "JPMJ-small.otf",
+      "sha256": "ef83c9a3a54c617ab830fdca218b6178ed87ef7b1ef014c9882b95f27e59400c"
+    },
+    {
+      "name": "JPSMJ-small.otf",
+      "sha256": "683987bbc5ac0788bd6e2b10c003e0bdd7c758fe9c7b751d5d0a2b68c8213f8a"
+    },
+    {
+      "name": "SPJGT-small.otf",
+      "sha256": "484d604651628146dc9b3be7906db40f19657933ed30532ad1fd4874407c9480"
+    },
+    {
+      "name": "SPMJ-small.otf",
+      "sha256": "16dbe01c8c2f4c171c9f4bb9ebf3cef16f0a96a634774d44832ad47a05fcc834"
+    },
+    {
+      "name": "SPSMJ-small.otf",
+      "sha256": "a637fd85a142991eb28c173af224bc49a4522b0a61cece72d6236c3fb57da497"
+    },
+    {
+      "name": "TESEMEN.otf",
+      "sha256": "1dade78c323bae772e415e14ae8b19a6d3b8a669b30915c0e9555c0520309db6"
+    },
+    {
+      "name": "TESEMHG.otf",
+      "sha256": "332672e2ce7dcf8bf6d154e6511aef3c529521fddc854b769a4f157054af4416"
+    },
+    {
+      "name": "TESEMHJ.otf",
+      "sha256": "7aa7722b28fa4df853423b6f74082da4ce4cd9cb5a578233075e859ae98f6528"
+    },
+    {
+      "name": "TESMJEN.otf",
+      "sha256": "0898ea00d6302450fb4a729d3d77a9f837260b1fed0ae928d534422d3d233019"
+    },
+    {
+      "name": "TESMJHG.otf",
+      "sha256": "5b0ed794395cc3404ddf9b362d9297420df831f70e20dde6db92469cec4ddcdf"
+    },
+    {
+      "name": "TESMJJP.otf",
+      "sha256": "98852e7431519f153a31fbd324213a00935d9ec152abc4903d02e2095614111c"
+    },
+    {
+      "name": "USER-small.otf",
+      "sha256": "c44793675f20c634a48aee1023a4d72e95010eb3e5a4c3ade2d90ce714243ece"
+    },
+    {
+      "name": "HBATANG.TTF",
+      "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+    },
+    {
+      "name": "HMKMM_MAC.TTF",
+      "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+    },
+    {
+      "name": "HYGPRM_MAC.TTF",
+      "sha256": "29ed78060ed63c47be29862b2fbb86ceb30321aa915d4b446261b4512f0221a4"
+    },
+    {
+      "name": "malgun.ttf",
+      "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+    },
+    {
+      "name": "malgunbd.ttf",
+      "sha256": "a541834fb9cdde9bd6d2c3ff1565cb0bb5ccf7a15e4e9daf2cb58d9b1cf282aa"
+    },
+    {
+      "name": "malgunsl.ttf",
+      "sha256": "a7217a2e590c86141bddadc74a2bcdff2efe210db48469a77a749e0446d91ea9"
+    },
+    {
+      "name": "KoPub Batang Bold.ttf",
+      "sha256": "94de26a11aa25619526ac8183fde4f46e74e22c527acb42aea2e93f5313bbc5b"
+    },
+    {
+      "name": "KoPub Batang Light.ttf",
+      "sha256": "b7438d61595fe9584706ab2cb3c9aa2acdc486d61c8299374a30b3e77bc2045f"
+    },
+    {
+      "name": "KoPub Batang Medium.ttf",
+      "sha256": "7a798592beb0d35bb557b010c2794cbcc988e89fcbcee0eb5edbb35161141ab4"
+    },
+    {
+      "name": "KoPub Dotum Bold.ttf",
+      "sha256": "967efe18063dd971c63dde3e8fcb247e0fcf16486a24ba2e284a716e44b90275"
+    },
+    {
+      "name": "KoPub Dotum Light.ttf",
+      "sha256": "018a0f18613a98d446696ea3d36194e288d5d8004aa58327789c830f6179e23d"
+    },
+    {
+      "name": "KoPub Dotum Medium.ttf",
+      "sha256": "d0adfdcb40b7e73389128cc0222b53a91e5aa0e653f89967485a1f8b46124eb7"
+    },
+    {
+      "name": "Government_16040911.ttf",
+      "sha256": "9ff914274d89c97abe3c22934c1f5f049d5c82de3cf0a3bc6053ac139b8a111a"
+    }
+  ],
+  "linked_images": [],
+  "native_binary_sha256": "762ae2d4f2e788771de2b99e1ced86b70b7b1d267378d745cfa3bd9ba5287898",
+  "raster_backend": "native-skia"
+}

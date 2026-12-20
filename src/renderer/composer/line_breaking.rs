@@ -7311,6 +7311,9 @@ fn try_reflow_line_segs_impl<S: Storage>(
             }
             storage.push(&mut line_specs, (line_start, line_width, line_height))?;
 
+            let fresh_tac_metric = crate::renderer::tac_table_affect_line_spacing_metrics(
+                para, dpi, styles, para_style,
+            );
             let orig_line_segs = storage.collect(para.line_segs.iter().cloned())?;
             let mut new_line_segs = storage.vec(line_specs.len())?;
             // 개체만 있는 줄도 줄간격 기준은 **그 문단의 글자모양 크기**다. 한컴은 개체 높이를
@@ -7349,6 +7352,9 @@ fn try_reflow_line_segs_impl<S: Storage>(
                     };
                 }
                 apply_inline_control_line_height(&mut seg, height_hwp);
+                if let Some((_, leading)) = fresh_tac_metric {
+                    seg.line_spacing = crate::renderer::px_to_hwpunit(leading, dpi);
+                }
                 word_compat_object_row(para, styles, ls_type, dpi, &mut seg, height_hwp);
                 storage.push(&mut new_line_segs, seg)?;
             }
@@ -8298,6 +8304,11 @@ pub(crate) fn recalculate_section_vpos_with_start(
 
         let mut tail_delta = delta;
         if delta != 0 {
+            // Preserve the fact that this stored paragraph moved during an edit.
+            // Saving can then publish a new page origin from actual pagination.
+            if start_stored_end.is_some() && !para_modified && is_original_lineseg {
+                paragraphs[pi].stored_flow_shifted = true;
+            }
             let mut saved_line_end = None;
             let text_only = paragraphs[pi].controls.is_empty();
             for seg in &mut paragraphs[pi].line_segs {

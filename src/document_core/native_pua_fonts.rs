@@ -24,6 +24,30 @@ pub struct NativePuaFontRequest {
 impl DocumentCore {
     /// HFT 표시 프로그램과 폭 표가 없는 원본 TrueType 프로그램을 구분해 요청한다.
     pub fn native_otf_font_requests(&self) -> Vec<NativePuaFontRequest> {
+        use super::queries::rendering::{
+            collect_exact_font_slots_from_paragraphs_selected, ExactFontSlotSelection,
+        };
+        let mut missing_slots = HashSet::new();
+        let mut work = 1_000_000;
+        let selection = ExactFontSlotSelection::MissingAlphabeticMetric(&self.styles);
+        for section in &self.document.sections {
+            collect_exact_font_slots_from_paragraphs_selected(
+                &section.paragraphs,
+                &mut missing_slots,
+                &mut work,
+                0,
+                selection,
+            );
+            for master in &section.section_def.master_pages {
+                collect_exact_font_slots_from_paragraphs_selected(
+                    &master.paragraphs,
+                    &mut missing_slots,
+                    &mut work,
+                    0,
+                    selection,
+                );
+            }
+        }
         let mut requests = BTreeMap::new();
         for (style_id, style) in self.styles.char_styles.iter().enumerate() {
             for lang in 0..crate::renderer::style_resolver::LANG_COUNT {
@@ -36,6 +60,7 @@ impl DocumentCore {
                 let primary = family.split(',').next().unwrap_or(family).trim();
                 let needs_ttf = source_ttf
                     && (natural_hangul
+                        || missing_slots.contains(&ExactFontSlot::new(style_id as u32, lang))
                         || crate::renderer::font_metrics_data::find_metric(
                             primary,
                             false,

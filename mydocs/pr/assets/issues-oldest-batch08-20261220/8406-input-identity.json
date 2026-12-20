@@ -1,0 +1,56 @@
+[
+  {
+    "stem": "hwpx-h-02",
+    "source": "samples/hwpx/hwpx-h-02.pdf",
+    "pages": 9,
+    "matched_prior": "r18",
+    "changed_members": {
+      "r18": []
+    },
+    "sha256": "ef6a9666a0e1af772ab6988611bd6acd021bd49c0dd617c0b7d53e2097c02d4c"
+  },
+  {
+    "stem": "form-002",
+    "source": "samples/hwpx/form-002.pdf",
+    "pages": 10,
+    "matched_prior": "r18",
+    "changed_members": {
+      "r18": []
+    },
+    "sha256": "ebe74f316f7136b6b2c384845c2bbb7c52537cf78aceb5c2459aed9271b1d080"
+  },
+  {
+    "stem": "synam-001",
+    "source": "samples/synam-001.pdf",
+    "pages": 35,
+    "matched_prior": "r17",
+    "changed_members": {
+      "r18": [
+        "Contents/header.xml",
+        "Contents/section0.xml"
+      ],
+      "r17": []
+    },
+    "sha256": "a452077ee027b2f354a0df0a94535b320dc2f8d0295447816ef79e0bbe9b3c0f"
+  },
+  {
+    "stem": "table-core-2020",
+    "source": "samples/issue7688/reference/table-core-2020.pdf",
+    "pages": 3,
+    "matched_prior": "r18",
+    "changed_members": {
+      "r18": []
+    },
+    "sha256": "49f065fb8e00a6ba6a3eb5813b43bbd859b91464816a4a949bdeea6638fd54e8"
+  },
+  {
+    "stem": "21_언어_기출_편집가능본",
+    "source": "samples/21_언어_기출_편집가능본.pdf",
+    "pages": 15,
+    "matched_prior": "r18",
+    "changed_members": {
+      "r18": []
+    },
+    "sha256": "3995778f266600156b26fa61f0b5117db66549a98e7ddd58062e978df9d3b738"
+  }
+]

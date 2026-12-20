@@ -1697,13 +1697,30 @@ fn reflow_picture_paragraph_frame(
 /// one band. Negative offsets do not remove the object's flow height: when
 /// its owner moves to another fragment the paragraph origin moves with it.
 pub(crate) fn parallel_cell_float_band_height(controls: &[Control], dpi: f64) -> Option<f64> {
-    if controls.len() < 2 {
-        return None;
-    }
+    parallel_float_band_height_of(controls.iter(), dpi)
+}
+
+/// Text can share a vertical band with several side-by-side paragraph floats.
+/// Section and column definitions do not contribute an object to that band.
+pub(crate) fn parallel_text_cell_float_band_height(controls: &[Control], dpi: f64) -> Option<f64> {
+    parallel_float_band_height_of(
+        controls
+            .iter()
+            .filter(|control| !matches!(control, Control::SectionDef(_) | Control::ColumnDef(_))),
+        dpi,
+    )
+}
+
+fn parallel_float_band_height_of<'a>(
+    controls: impl Iterator<Item = &'a Control>,
+    dpi: f64,
+) -> Option<f64> {
+    let mut count = 0;
     let mut latest_start = f64::NEG_INFINITY;
     let mut earliest_end = f64::INFINITY;
     let mut bottom = 0.0f64;
     for control in controls {
+        count += 1;
         let common = match control {
             Control::Picture(picture) => &picture.common,
             Control::Shape(shape) => shape.common(),
@@ -1729,7 +1746,7 @@ pub(crate) fn parallel_cell_float_band_height(controls: &[Control], dpi: f64) ->
         earliest_end = earliest_end.min(start + height);
         bottom = bottom.max(start.max(0.0) + height);
     }
-    (latest_start + 0.5 < earliest_end).then_some(bottom)
+    (count >= 2 && latest_start + 0.5 < earliest_end).then_some(bottom)
 }
 
 /// Physical TopAndBottom picture band shared by saved-fragment reservation

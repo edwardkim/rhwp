@@ -4583,14 +4583,15 @@ pub(crate) use terminal_tracking::glyph_letter_spacing_advance;
 #[cfg(all(feature = "native-skia", not(target_arch = "wasm32")))]
 pub(crate) use text_measurement::borrowed_clusters;
 pub(crate) use text_measurement::{
-    char_width_decision, compute_char_positions, compute_glyph_fit_positions, estimate_text_width,
-    estimate_text_width_exact, estimate_text_width_unrounded,
-    estimate_text_width_unrounded_with_storage, extract_tab_leaders_with_extended,
-    find_next_tab_stop, hancom2024_resupplies_glyph, hancom_regenerated_space_width,
-    has_hft_bold_tracking, is_cjk_char, is_halfwidth_cjk_quote, is_hancom2024_hcr_supplied_glyph,
-    is_ideographic_variation_pair, is_ideographic_variation_selector,
-    is_orphan_ideographic_variation_selector, kopub_declared_space_em, kopub_space_advance_em,
-    line_break_text_width, resolved_letter_spacing, resolved_to_text_style, split_into_clusters,
+    char_width_decision, char_width_decisions_without_advances, compute_char_positions,
+    compute_glyph_fit_positions, estimate_text_width, estimate_text_width_exact,
+    estimate_text_width_unrounded, estimate_text_width_unrounded_with_storage,
+    extract_tab_leaders_with_extended, find_next_tab_stop, hancom2024_resupplies_glyph,
+    hancom_regenerated_space_width, has_hft_bold_tracking, is_cjk_char, is_halfwidth_cjk_quote,
+    is_hancom2024_hcr_supplied_glyph, is_ideographic_variation_pair,
+    is_ideographic_variation_selector, is_orphan_ideographic_variation_selector,
+    kopub_declared_space_em, kopub_space_advance_em, line_break_text_width,
+    resolved_letter_spacing, resolved_to_text_style, split_into_clusters,
     trace_char_width_decisions, try_resolved_to_text_style, verified_source_projection_face,
     verified_source_projection_text, verified_source_projection_text_with_fallback,
     CharWidthDecision,
@@ -15380,6 +15381,25 @@ impl LayoutEngine {
                         // (`physical_outer_box_paint_inset`)이 이미 위 여백을 더하는 표는
                         // 한 번만 더한다(심결제도 연구보고서 77쪽 `pi=704`: 한/글 2024 Print
                         // 괘선 254.75px = 앵커 + 141HU 한 번).
+                        // Original HWPX may declare an automatic (zero) table height.
+                        // Its empty stored host reserves the outer margin in the measured
+                        // flow, but has no complete saved box to supply the paint origin.
+                        // Keep the flow cursor and inset only the physical table.
+                        if self.profile.get().hwpx_stored_layout()
+                            && !self.profile.get().session_edited()
+                            && !physical_outer_box_paint_inset
+                            && fragment_outer_top_px == 0.0
+                            && column_top_outer_box_inset_y == 0.0
+                            && v_offset_px >= 0.0
+                            && t.common.height == 0
+                            && t.layout_page_break() == TablePageBreak::RowBreak
+                            && is_para_topbottom_float(&t.common)
+                            && para.controls.len() == 1
+                            && para.line_segs.len() == 1
+                        {
+                            column_top_outer_box_inset_y =
+                                hwpunit_to_px(i32::from(t.outer_margin_top), self.dpi);
+                        }
                         let clamped_offset_outer_top_px = if v_offset_px < 0.0
                             && fragment_outer_top_px == 0.0
                             && column_top_outer_box_inset_y == 0.0
@@ -18583,7 +18603,19 @@ impl LayoutEngine {
                 // 하며, om_top 선가산분·om_bottom 후가산(#521)을 겹치면 om 상하합
                 // (1704HU=22.7px)만큼 후속 본문이 밀려 단 하단이 절단된다.
                 let mut stored_lh_covers_om = false;
-                if let Some(seg) = host_seg {
+                let ps_id_for_ls = composed
+                    .get(para_index)
+                    .map(|c| c.para_style_id as usize)
+                    .unwrap_or(para.para_shape_id as usize);
+                let fresh_tac_metric = crate::renderer::tac_table_affect_line_spacing_metrics(
+                    para,
+                    self.dpi,
+                    styles,
+                    styles.para_styles.get(ps_id_for_ls),
+                );
+                if let Some((_, leading)) = fresh_tac_metric {
+                    y_offset += leading;
+                } else if let Some(seg) = host_seg {
                     if seg.line_spacing > 0 {
                         let native_stored_layout =
                             self.profile.get().hwp5_stored_pagination_layout()
@@ -18720,10 +18752,6 @@ impl LayoutEngine {
                     // 조판은 앵커 줄간격을 더한다). 문단 스타일의 퍼센트 줄간격을
                     // 앵커 글꼴 크기로 환산해 보충한다 — 저장 lineseg 보유 문서
                     // (#1116 핀 계열)는 위 경로 그대로라 불변.
-                    let ps_id_for_ls = composed
-                        .get(para_index)
-                        .map(|c| c.para_style_id as usize)
-                        .unwrap_or(para.para_shape_id as usize);
                     let font_size = para
                         .char_shapes
                         .first()

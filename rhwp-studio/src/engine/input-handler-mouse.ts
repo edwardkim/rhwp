@@ -730,7 +730,7 @@ export function onClick(this: any, e: MouseEvent): void {
                 origVertOffset: multiMoveRefs[0].origVertOffset,
                 startPageX: px, startPageY: py,
                 grabOffsetX: px - minX, grabOffsetY: py - minY,
-                lastPageX: px, lastPageY: py,
+                bbox: { x: minX, y: minY, w: maxX - minX, h: maxY - minY },
                 totalDeltaH: 0, totalDeltaV: 0,
                 pageIndex: pi,
                 multiRefs: multiMoveRefs,
@@ -887,7 +887,7 @@ export function onClick(this: any, e: MouseEvent): void {
                     origVertOffset: props.vertOffset,
                     startPageX: px, startPageY: py,
                     grabOffsetX: px - picBbox.x, grabOffsetY: py - picBbox.y,
-                    lastPageX: px, lastPageY: py,
+                    bbox: { x: picBbox.x, y: picBbox.y, w: picBbox.w, h: picBbox.h },
                     totalDeltaH: 0, totalDeltaV: 0,
                     pageIndex: pi,
                   };
@@ -2342,7 +2342,7 @@ function finishMouseUp(this: any, _e: MouseEvent): void {
 
   // 그림 이동 드래그 종료
   if (this.isPictureMoveDragging) {
-    this.finishPictureMoveDrag();
+    this.finishPictureMoveDrag(_e);
     return;
   }
 

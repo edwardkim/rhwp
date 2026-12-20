@@ -512,8 +512,7 @@ export class InputHandler {
     startPageY: number;
     grabOffsetX: number;
     grabOffsetY: number;
-    lastPageX: number;
-    lastPageY: number;
+    bbox: { x: number; y: number; w: number; h: number };
     totalDeltaH: number;
     totalDeltaV: number;
     pageIndex: number;
@@ -2266,7 +2265,12 @@ export class InputHandler {
    * 새로 예약할 때 그대로 병합돼(굵게@A + 색@B) 요청한 적 없는 서식이 B 로 샌다. */
   private stagePendingCharShape(props: Partial<CharProperties>): void {
     this.getPendingCharShape();
-    this.pendingCharShape = { ...this.pendingCharShape, ...props };
+    const pending = { ...this.pendingCharShape, ...props };
+    if (props.fontIds || props.fontId !== undefined) delete pending.fontSlotIds;
+    if (props.fontSlotIds) {
+      pending.fontSlotIds = props.fontSlotIds.map((id, slot) => id ?? this.pendingCharShape?.fontSlotIds?.[slot] ?? null);
+    }
+    this.pendingCharShape = pending;
     this.pendingCharShapeAnchor = this.cursor.getPosition();
   }
 
@@ -2304,7 +2308,7 @@ export class InputHandler {
       charOffset: this.wasm.logicalToTextOffset(anchor.sectionIndex, anchor.paragraphIndex, anchor.charOffset),
     } : anchor;
     // 서식 범위는 텍스트 자리지만 예약은 갱신 전후의 논리 캐럿을 따른다.
-    const previous = this.compositionBodyLogical ? this.cursor.getPosition() : anchor;
+    const previous = this.cursor.getPosition();
     applyCharShapeModsToRange(this.wasm, textAnchor, textAnchor.charOffset, textAnchor.charOffset + count, props);
     this.advancePendingCharShapeAnchor(previous, { ...anchor, charOffset: anchor.charOffset + count });
     return true;
@@ -2627,6 +2631,11 @@ export class InputHandler {
       operation: (wasm) => {
         let changed = false;
         for (const cellIdx of block.cellIndices) {
+          // A block can start in an editable cell and span protected cells.
+          const properties = block.cellPath
+            ? wasm.getCellPropertiesByPath(block.sec, block.ppi, JSON.stringify(block.cellPath), cellIdx)
+            : wasm.getCellProperties(block.sec, block.ppi, block.ci, cellIdx);
+          if (properties.cellProtect) continue;
           if (block.cellPath) {
             const headJson = JSON.stringify(withCellPathTarget(block.cellPath, cellIdx));
             const paraCount = wasm.getCellParagraphCountByPath(block.sec, block.ppi, headJson);
@@ -4698,8 +4707,12 @@ export class InputHandler {
   }
 
   /** 마우스 드래그로 그림 이동 — 드래그 종료 */
-  private finishPictureMoveDrag(): void {
-    _picture.finishPictureMoveDrag.call(this);
+  private finishPictureMoveDrag(e: MouseEvent): void {
+    _picture.finishPictureMoveDrag.call(this, e);
+  }
+
+  private cancelPictureMoveDrag(): void {
+    _picture.cancelPictureMoveDrag.call(this);
   }
 
   /** 마우스 드래그로 그림 회전 — 드래그 업데이트 */
@@ -6299,11 +6312,9 @@ export class InputHandler {
     const currentCharProps = this.getCharProperties();
     const charProps = pickDefined(currentCharProps, FORMAT_COPY_CHAR_KEYS) as Partial<CharProperties>;
     if (charProps.fontIds === undefined && charProps.fontId === undefined) {
-      const fontFamily = currentCharProps.fontFamily;
-      if (fontFamily) {
-        const fontId = this.wasm.findOrCreateFontId(fontFamily);
-        if (fontId >= 0) charProps.fontId = fontId;
-      }
+      const families = Array.from({ length: 7 }, (_, slot) => currentCharProps.fontFamilies?.[slot] ?? currentCharProps.fontFamily ?? null);
+      const fontSlotIds = this.wasm.resolveFontSlotIds(families);
+      if (fontSlotIds) charProps.fontSlotIds = fontSlotIds;
     }
     const paraProps = normalizeFormatCopyParaProps(this.getParaProperties('spacing'));
     const pos = this.cursor.getPosition();

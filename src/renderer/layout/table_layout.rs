@@ -4467,40 +4467,15 @@ impl LayoutEngine {
                         } else {
                             y_start
                         };
-                        // [Task: nested-table-border] 자료 박스 외곽 테두리 추가:
-                        // 외부 1x1 표가 wrapper 라도 padding + border_fill 에 테두리선이
-                        // 정의된 경우 (자료 박스 외곽), 외곽 4개 라인을 별도 추가하여 시각 정합.
-                        // 외곽 박스의 size 는 nested layout 의 실제 결과 (y_end - y_start) 와
-                        // nested 표의 측정 width 를 사용하여 내부 표 영역과 정확히 정합.
-                        // (exam_social.hwp pi=15 4번 자료 박스: 외부 1x1 padding=(850,850,850,850)
-                        //  border_fill_id=6, 내부 6x3 대화체 셀.)
+                        // 1×1 표를 펼쳐도 바깥 셀의 테두리는 남는다. 셀에 저장된
+                        // 안 여백이 0이면 표 여백을 상속하거나 실제로 0일 수 있다.
+                        // 두 경우 모두 그릴 선은 셀의 1-based 테두리 참조가 결정한다.
                         let outer_y = y_start;
                         let outer_border_meta = if depth == 0 {
-                            let has_outer_padding = cell.padding.left != 0
-                                || cell.padding.right != 0
-                                || cell.padding.top != 0
-                                || cell.padding.bottom != 0;
-                            if has_outer_padding {
-                                // border_fill_id 는 1-based(borderFillIDRef), border_styles 는
-                                // 0-based Vec 이므로 -1 변환한다. (일반 셀/표/zone lookup 과 동일)
-                                if let Some(bs) = styles
-                                    .border_styles
-                                    .get((cell.border_fill_id as usize).saturating_sub(1))
-                                {
-                                    let any_border = bs.borders.iter().any(|b| {
-                                        b.line_type != crate::model::style::BorderLineType::None
-                                    });
-                                    if any_border {
-                                        Some(bs.borders)
-                                    } else {
-                                        None
-                                    }
-                                } else {
-                                    None
-                                }
-                            } else {
-                                None
-                            }
+                            cell.border_fill_id
+                                .checked_sub(1)
+                                .and_then(|index| styles.border_styles.get(usize::from(index)))
+                                .map(|style| &style.borders)
                         } else {
                             None
                         };
@@ -5403,7 +5378,17 @@ impl LayoutEngine {
                     }
                 }
             }
+            // Hancom centers the outer rule of a paper-relative inline grid
+            // on the actual paper/body origin, even when its ink enters the
+            // top margin. The final body clip includes the rule's ink bbox.
+            let paper_relative_inline = table.common.treat_as_char
+                && table.common.width_criterion == crate::model::shape::SizeCriterion::Paper
+                && table.common.height_criterion == crate::model::shape::SizeCriterion::Paper
+                && table.row_count == 1
+                && table.common.width as f64 * self.dpi / 7200.0
+                    >= self.current_paper_width.get() - 0.5;
             let body_top_clip = (depth == 0
+                && !paper_relative_inline
                 && self.is_body_flow_col_area(col_area)
                 && (table_y - col_area.y).abs() <= 0.5)
                 .then_some(col_area.y);
@@ -18537,10 +18522,21 @@ content_cell_y + pad_top + match cell.vertical_align {
             // 띠를 그림 수만큼 부풀려 행이 쪽에 못 들어간다.
             let no_stored_ladder = crate::renderer::para_has_no_stored_line_segs(p);
             let parallel_other_band = if (native_hwp5_rowbreak_float_ladder || no_stored_ladder)
-                && p.text.trim().is_empty()
                 && !p.text.contains(['\r', '\n'])
             {
-                self.paragraph_parallel_other_non_inline_flow_band_height(&p.controls)
+                if p.text.trim().is_empty() {
+                    self.paragraph_parallel_other_non_inline_flow_band_height(&p.controls)
+                } else if p.line_segs.len() <= 1
+                    && para_top_and_bottom_h == 0.0
+                    && stored_square_picture_controls.is_empty()
+                {
+                    crate::renderer::float_placement::parallel_text_cell_float_band_height(
+                        &p.controls,
+                        self.dpi,
+                    )
+                } else {
+                    None
+                }
             } else {
                 None
             };
@@ -28623,7 +28619,7 @@ content_cell_y + pad_top + match cell.vertical_align {
         styles: &ResolvedStyleSet,
     ) -> Option<crate::renderer::float_placement::ParagraphFloatPlacement> {
         let profile = self.profile.get();
-        if !profile.hwp5_stored_pagination_layout()
+        if !(profile.hwp5_stored_pagination_layout() || profile.hwpx_stored_layout())
             || profile.session_edited()
             || self
                 .render_normalization
@@ -28640,6 +28636,56 @@ content_cell_y + pad_top + match cell.vertical_align {
             .borrow()
             .table_text_reflowed(child)
         {
+            return None;
+        }
+        // #8322: HWPX with an unpositioned terminal host line can store
+        // its floating table before the first text character. The host line
+        // follows the occupied table box, even when its stored vpos is reset.
+        if profile.hwpx_stored_layout() {
+            let para = &cell.paragraphs[para_index];
+            let common = &child.common;
+            let previous = para_index
+                .checked_sub(1)
+                .and_then(|index| cell.paragraphs.get(index));
+            if para_index + 1 == cell.paragraphs.len()
+                && !para.text.trim().is_empty()
+                && para.control_text_positions() == [0]
+                && para.line_segs.len() == 1
+                && para.line_segs[0].vertical_pos == 0
+                && previous.is_some_and(|previous| {
+                    !previous.text.trim().is_empty()
+                        && previous.controls.is_empty()
+                        && previous.line_segs.len() == 1
+                })
+                && !common.treat_as_char
+                && common.flow_with_text
+                && !common.allow_overlap
+                && common.text_wrap == TextWrap::TopAndBottom
+                && common.vert_rel_to == VertRelTo::Para
+                && common.vert_align == VertAlign::Top
+                && common.horz_rel_to == HorzRelTo::Column
+                && (common.vertical_offset as i32) >= 0
+                && child.caption.is_none()
+                && child.outer_margin_top >= 0
+                && child.outer_margin_bottom >= 0
+            {
+                let top = hwpunit_to_px(
+                    common.vertical_offset as i32 + i32::from(child.outer_margin_top),
+                    self.dpi,
+                );
+                let occupied = top
+                    + self.nested_table_body_height(child, styles)
+                    + hwpunit_to_px(i32::from(child.outer_margin_bottom), self.dpi);
+                return Some(crate::renderer::float_placement::ParagraphFloatPlacement {
+                    flow: crate::renderer::float_placement::ParagraphFloatFlow::NextLine,
+                    anchor_y: -occupied,
+                    stored_host_origin: Some(0.0),
+                    stored_successor_line_origin: None,
+                    table_left: None,
+                    table_top: top - occupied,
+                    occupied_bottom: hwpunit_to_px(para.line_segs[0].line_height, self.dpi),
+                });
+            }
             return None;
         }
         crate::renderer::float_placement::stored_visible_table_before_host_frame(
