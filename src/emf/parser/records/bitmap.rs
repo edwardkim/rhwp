@@ -72,6 +72,38 @@ pub fn parse_pattern_brush(payload: &[u8]) -> Result<(u32, DibPatternBrush), Err
     ))
 }
 
+/// Source-independent EMR_BITBLT operations (MS-EMF 2.3.1.2).
+#[derive(Debug, Clone, Copy)]
+pub struct PatternBlt {
+    pub x: i32,
+    pub y: i32,
+    pub width: i32,
+    pub height: i32,
+    pub raster_operation: u32,
+}
+
+/// Retain the previous unsupported-record path for source bitmap transfers
+/// and ROPs that require destination pixel access.
+pub fn parse_pattern_blt(payload: &[u8]) -> Option<PatternBlt> {
+    if payload.len() < 92 {
+        return None;
+    }
+    let raster_operation = read_u32(&payload[32..36]);
+    if !matches!(raster_operation, 0x00F00021 | 0x00000042 | 0x00FF0062)
+        || read_u32(&payload[80..84]) != 0
+        || read_u32(&payload[88..92]) != 0
+    {
+        return None;
+    }
+    Some(PatternBlt {
+        x: read_i32(&payload[16..20]),
+        y: read_i32(&payload[20..24]),
+        width: read_i32(&payload[24..28]),
+        height: read_i32(&payload[28..32]),
+        raster_operation,
+    })
+}
+
 const HEADER_BYTES: usize = 8;
 const FIXED: usize = 72;
 

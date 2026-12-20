@@ -6,7 +6,7 @@ use std::fmt::Write;
 use std::hash::{Hash, Hasher};
 
 use crate::emf::parser::objects::{Header, LogBrush, LogPen, PenWidthKind, PointL, RectL, XForm};
-use crate::emf::parser::records::{ExtTextOut, Record, StretchDIBits};
+use crate::emf::parser::records::{ExtTextOut, PatternBlt, Record, StretchDIBits};
 use crate::emf::Error;
 
 use super::device_context::{DcStack, GraphicsObject, ObjectTable};
@@ -242,6 +242,7 @@ impl Player {
 
             // 비트맵
             Record::StretchDIBits(bmp) => self.emit_bitmap(bmp),
+            Record::PatternBlt(blt) => self.emit_pattern_blt(blt),
 
             Record::Unknown { .. } => {}
         }
@@ -292,6 +293,26 @@ impl Player {
             t.reference.x, t.reference.y.saturating_add(baseline_offset),
             escape_xml(&family), size, weight, italic, color,
             escape_xml(&t.text),
+        );
+        self.push_clipped(&node);
+    }
+
+    fn emit_pattern_blt(&mut self, blt: &PatternBlt) {
+        if blt.width <= 0 || blt.height <= 0 {
+            return;
+        }
+        let fill = match blt.raster_operation {
+            0x00F00021 => self.fill_spec(),
+            0x00000042 => Some("#000000".into()),
+            0x00FF0062 => Some("#ffffff".into()),
+            _ => None,
+        };
+        let Some(fill) = fill else {
+            return;
+        };
+        let node = format!(
+            "<rect x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" fill=\"{fill}\"/>",
+            blt.x, blt.y, blt.width, blt.height,
         );
         self.push_clipped(&node);
     }
