@@ -50,21 +50,7 @@ export function decodeBrowserImage(
       image.onload = () => {
         let decoded: Image | null = null;
         try {
-          const loaded = image!;
-          let source: HTMLImageElement | HTMLCanvasElement = loaded;
-          // SVG의 소수 길이는 브라우저의 naturalWidth/Height와 준비 단계에서
-          // 올림한 픽셀 수가 다를 수 있다. 예약한 크기로 벡터를 직접 그린다.
-          if (header.format === 'svg' && loaded.naturalWidth > 0 && loaded.naturalHeight > 0
-            && (loaded.naturalWidth !== header.width || loaded.naturalHeight !== header.height)) {
-            const raster = loaded.ownerDocument.createElement('canvas');
-            raster.width = header.width;
-            raster.height = header.height;
-            const context = raster.getContext('2d');
-            if (!context) { finish(null); return; }
-            context.drawImage(loaded, 0, 0, header.width, header.height);
-            source = raster;
-          }
-          decoded = kit.MakeImageFromCanvasImageSource(source);
+          decoded = kit.MakeImageFromCanvasImageSource(image!);
           if (decoded && !decodedImageMatchesEncodedHeader(header, decoded.width(), decoded.height())) {
             decoded.delete();
             decoded = null;
