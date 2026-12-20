@@ -2322,8 +2322,14 @@ pub(in crate::renderer) fn cell_unit_row_is_atomic_here(
 pub(in crate::renderer) fn rowbreak_table_has_internal_saved_vpos_reset(
     table: &crate::model::table::Table,
 ) -> bool {
-    // [#7639] 행마다 전체 셀을 다시 거르지 않고 셀을 한 번만 훑는다(행×셀 → 셀).
-    let row_count = table.row_count as usize;
+    rowbreak_rows_have_internal_saved_vpos_reset(table, usize::from(table.row_count))
+}
+
+/// 저장 표의 행 수와 조각의 측정 행 수가 다를 수 있다. 지정 범위의 시작 칸만 검사한다.
+fn rowbreak_rows_have_internal_saved_vpos_reset(
+    table: &crate::model::table::Table,
+    row_count: usize,
+) -> bool {
     table
         .cells
         .iter()
@@ -9065,6 +9071,35 @@ mod tests {
         assert_eq!(previous_vpos, Some(41_645));
         assert!(stored_vpos_rewinds(previous_vpos, &current));
 
+        // 같은 두 문단을 병합 칸에 넣어도 합성 줄의 0은 쪽 경계가 아니다.
+        // 실제 0으로 돌린 다음 칸은 그 시작 행을 포함하는 조각에서만 센다.
+        let table = Table {
+            row_count: 2,
+            col_count: 2,
+            cells: vec![
+                Cell {
+                    row: 2,
+                    paragraphs: vec![current.clone(), para_at_vpos(0)],
+                    ..Default::default()
+                },
+                Cell {
+                    row: 0,
+                    row_span: 2,
+                    paragraphs: paragraphs.clone(),
+                    ..Default::default()
+                },
+            ],
+            ..Default::default()
+        };
+        assert!(!rowbreak_table_has_internal_saved_vpos_reset(&table));
+        assert!(rowbreak_rows_have_internal_saved_vpos_reset(&table, 3));
+        for count in 0..=4 {
+            assert_eq!(
+                rowbreak_rows_have_internal_saved_vpos_reset(&table, count),
+                (0..count).any(|row| rowbreak_row_has_internal_saved_vpos_reset(&table, row)),
+            );
+        }
+
         // 단일 표의 영점 인증을 취소할 때도 합성 줄을 건너뛴다. 단, 앞 문단을
         // 편집하여 저장 줄을 무효화했다면 같은 좌표라도 되감김의 증거가 아니다.
         let previous = &mut paragraphs[0];
@@ -9549,6 +9584,7 @@ mod tests {
             base_available: 100.0,
             table_available: 100.0,
             layout_engine: crate::renderer::layout::LayoutEngine::new(DEFAULT_DPI),
+            stored_declares_table_split: false,
             rowspan_touched: vec![false; 3],
             splittable_rows: vec![false; 3],
             cut_row_heights: vec![10.0; 3],
