@@ -8,7 +8,7 @@
 Linux, 96 DPI, Print 프로필에서 색상 경계 보정 전 2px 실루엣 일치율을 비교했다.
 수정 후 파일은 저장 경로까지 고친 제품 소스로 다시 만들었다. 최초 인쇄 기록의
 `094db08e06`과 최종 제품 소스의 부록 전쪽 PNG와 TSV가 경로별로 동일하다.
-이후 Studio의 SVG 디코더를 수정했다. Native와 WASM 빌드에 사용한 Rust 소스는 같다.
+이후 Studio에서 SVG 크기를 판정하는 방식을 수정했다. Native와 WASM 빌드에 사용한 Rust 소스는 같다.
 
 | 빌드 | 소스 | Native SHA-256 | 최적화한 WASM SHA-256 |
 |---|---|---|---|
@@ -84,11 +84,11 @@ python3 scripts/visual_sweep_contributor.py --rhwp-bin "$RHWP_BIN" --wasm-pkg "$
 2026-12-21 KST에 Chrome의 로컬 글꼴 접근을 허용하고 원본 첫 쪽을 Screen 프로필로 열었다.
 아래 표는 CanvasKit 기본 모드의 소프트웨어 표면이다. 이 화면 검사는 위 Print 측정과 구분한다.
 
-| 기준 devel | 수정 후 (디코더 `752735554f`) |
+| 기준 devel | 수정 후 (SVG 크기 판정 `09b125d4e8`) |
 |---|---|
 | ![제목이 겹치고 앞 표의 학교 그림이 빠진 표지](studio/before.png) | ![부록 제목과 학교 그림이 보이는 표지](studio/after.png) |
 
 EMF에서 변환한 SVG(`bin:0:1:src`)의 크기는 656.39×1121.47이다.
 브라우저가 보고한 656×1121과 헤더에서 올림한 657×1122가 달라 두 CanvasKit 모드 모두
-`imageDecodeFailed`를 기록했다. 소수 길이 SVG를 승인한 크기로 그린 뒤 같은 검사를 거쳤다.
+`imageDecodeFailed`를 기록했다. 자원 한도는 올림값으로 계산하고 디코딩된 크기는 원본 두 축에서 구한 반올림값도 허용했다.
 기본·호환 모드는 요청한 백엔드에서 그림 실패가 0건이었고 Canvas2D에서도 부록 제목과 학교 그림을 확인했다.
