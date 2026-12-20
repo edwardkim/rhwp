@@ -4,7 +4,6 @@
 //! 원장에 있는 글꼴만 사용자 캐시에 내려받는다.
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
-use std::time::Duration;
 
 use super::font_environment::FontEnvironment;
 use crate::error::HwpError;
@@ -306,21 +305,7 @@ fn prepare_resource(source: &str, cache: &Path) -> Result<(PathBuf, String), Str
             if std::env::var_os("RHWP_WEBFONT_OFFLINE").is_some_and(|value| value == "1") {
                 return Err("오프라인 모드이며 검증된 캐시가 없습니다".into());
             }
-            let agent: ureq::Agent = ureq::Agent::config_builder()
-                .timeout_global(Some(Duration::from_secs(15)))
-                .max_redirects(0)
-                .build()
-                .into();
-            let mut response = agent
-                .get(&url)
-                .call()
-                .map_err(|e| format!("글꼴 다운로드 실패: {e}"))?;
-            let bytes = response
-                .body_mut()
-                .with_config()
-                .limit(MAX_FONT_BYTES as u64)
-                .read_to_vec()
-                .map_err(|e| format!("글꼴 읽기 실패: {e}"))?;
+            let bytes = download_font(&url)?;
             if expected_kopub_hash(&url).is_some_and(|expected| hex(&bytes) != expected) {
                 return Err("공개 원본 글꼴의 SHA-256이 다릅니다".into());
             }
@@ -738,4 +723,30 @@ pub fn prepare(doc_info: &DocInfo, paths: &[PathBuf]) -> Result<NativeWebfontSup
     result.unavailable.sort();
     result.unavailable.dedup();
     Ok(result)
+}
+
+/// 공개 글꼴 공급 주소에서 원본을 받는다. 리다이렉트 없이 15초, [`MAX_FONT_BYTES`]까지만 읽는다.
+#[cfg(feature = "native-webfont-download")]
+fn download_font(url: &str) -> Result<Vec<u8>, String> {
+    let agent: ureq::Agent = ureq::Agent::config_builder()
+        .timeout_global(Some(std::time::Duration::from_secs(15)))
+        .max_redirects(0)
+        .build()
+        .into();
+    let mut response = agent
+        .get(url)
+        .call()
+        .map_err(|e| format!("글꼴 다운로드 실패: {e}"))?;
+    response
+        .body_mut()
+        .with_config()
+        .limit(MAX_FONT_BYTES as u64)
+        .read_to_vec()
+        .map_err(|e| format!("글꼴 읽기 실패: {e}"))
+}
+
+/// `native-webfont-download` 없이 빌드하면 네트워크 연결을 열지 않는다. 검증된 캐시만 쓸 수 있다.
+#[cfg(not(feature = "native-webfont-download"))]
+fn download_font(_url: &str) -> Result<Vec<u8>, String> {
+    Err("글꼴 내려받기를 넣지 않은 빌드이며 검증된 캐시가 없습니다".into())
 }
