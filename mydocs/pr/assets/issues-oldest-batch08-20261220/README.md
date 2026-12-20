@@ -31,4 +31,4 @@
 - Rust fmt·Native/WASM Clippy·workspace all-targets Clippy·workspace 빌드, 신규 샘플 20종 대상 보안/주입 검사 20건 통과.
 - 최종 Native 실행 파일 재산출 95쪽 PNG 및 TSV가 이전 검증과 완전히 동일했다. [동일성](final-native-refresh-results.json).
 - 최종 fresh WASM의 실제 Chromium PDF 가져오기 7종 및 HWP/HWPX 반복 저장 쪽수 통과. [결과](8406-browser-pdf-import.json). #8406의 세 원 서식 및 언어 기출 무표기본, 독립 Print 전쪽 [결과](8406/results.json).
-- Studio 전체 Node 테스트 3,000 통과·2 skipped, TypeScript 검사 및 실제 조판/편집 E2E 통과. 원 PR #10546의 저점 원인 확인은 별도 동일 환경 대조 기록에 반영한다.
+- Studio 전체 Node 테스트 3,000 통과·2 skipped, TypeScript 검사 및 실제 조판/편집 E2E 통과. 원 PR #10546은 동일 Mac 원 head와 후보의 두 문서 Native/WASM 46쪽 전체 PNG 동일, 공식 표시값 하락 0쪽이다. [동일 환경 대조](10546-same-mac/comparison.json).

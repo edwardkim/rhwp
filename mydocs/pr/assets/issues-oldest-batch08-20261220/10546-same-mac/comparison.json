@@ -1,0 +1,231 @@
+{
+  "original_head": "3700291251770112a9f6bc58c85e1f94ec22ec05",
+  "candidate_source": "b9cd17c48a",
+  "native_wasm_pages": 46,
+  "identical_png_pages": 46,
+  "declines": 0,
+  "results": [
+    {
+      "document": "food-drug",
+      "backend": "native",
+      "original_min": 98.13,
+      "candidate_min": 98.13,
+      "pages": 12,
+      "declines": [],
+      "identical_png_pages": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "original_tsv": "mydocs/pr/assets/issues-oldest-batch08-20261220/10546-same-mac/native/food-drug/original-head.tsv",
+      "candidate_tsv": "mydocs/pr/assets/issues-oldest-batch08-20261220/10546-same-mac/native/food-drug/candidate.tsv",
+      "author_tsv": "mydocs/pr/assets/issue_10537/native/food_drug_crisis_training_rfp_silhouette.tsv",
+      "author_min": 98.16,
+      "author_lower_pages": [
+        {
+          "page": 2,
+          "author": "98.16",
+          "same_mac_original": "98.13",
+          "candidate": "98.13"
+        },
+        {
+          "page": 6,
+          "author": "99.74",
+          "same_mac_original": "99.67",
+          "candidate": "99.67"
+        },
+        {
+          "page": 7,
+          "author": "99.71",
+          "same_mac_original": "99.70",
+          "candidate": "99.70"
+        },
+        {
+          "page": 8,
+          "author": "99.95",
+          "same_mac_original": "99.89",
+          "candidate": "99.89"
+        }
+      ],
+      "artifact_sha256": {
+        "original-head.tsv": "a6aa5df049defbeac7c1666e75616c04c2d5076358034e3b013884f565bf0763",
+        "candidate.tsv": "a6aa5df049defbeac7c1666e75616c04c2d5076358034e3b013884f565bf0763"
+      }
+    },
+    {
+      "document": "pig",
+      "backend": "native",
+      "original_min": 94.34,
+      "candidate_min": 94.34,
+      "pages": 11,
+      "declines": [],
+      "identical_png_pages": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "original_tsv": "mydocs/pr/assets/issues-oldest-batch08-20261220/10546-same-mac/native/pig/original-head.tsv",
+      "candidate_tsv": "mydocs/pr/assets/issues-oldest-batch08-20261220/10546-same-mac/native/pig/candidate.tsv",
+      "author_tsv": "mydocs/pr/assets/issue_10537/native/156160455-social-pig-farm-income_silhouette.tsv",
+      "author_min": 94.36,
+      "author_lower_pages": [
+        {
+          "page": 6,
+          "author": "94.36",
+          "same_mac_original": "94.34",
+          "candidate": "94.34"
+        }
+      ],
+      "artifact_sha256": {
+        "original-head.tsv": "55fda97212387b282f2b087af435fc6899c9d31b37c52c178950eedfc15af9d4",
+        "candidate.tsv": "55fda97212387b282f2b087af435fc6899c9d31b37c52c178950eedfc15af9d4"
+      }
+    },
+    {
+      "document": "food-drug",
+      "backend": "wasm",
+      "original_min": 98.16,
+      "candidate_min": 98.16,
+      "pages": 12,
+      "declines": [],
+      "identical_png_pages": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "original_tsv": "mydocs/pr/assets/issues-oldest-batch08-20261220/10546-same-mac/wasm/food-drug/original-head.tsv",
+      "candidate_tsv": "mydocs/pr/assets/issues-oldest-batch08-20261220/10546-same-mac/wasm/food-drug/candidate.tsv",
+      "author_tsv": "mydocs/pr/assets/issue_10537/wasm/food_drug_crisis_training_rfp_silhouette.tsv",
+      "author_min": 98.36,
+      "author_lower_pages": [
+        {
+          "page": 2,
+          "author": "98.36",
+          "same_mac_original": "98.16",
+          "candidate": "98.16"
+        },
+        {
+          "page": 3,
+          "author": "99.75",
+          "same_mac_original": "99.74",
+          "candidate": "99.74"
+        },
+        {
+          "page": 4,
+          "author": "99.87",
+          "same_mac_original": "99.78",
+          "candidate": "99.78"
+        },
+        {
+          "page": 5,
+          "author": "99.80",
+          "same_mac_original": "99.69",
+          "candidate": "99.69"
+        },
+        {
+          "page": 6,
+          "author": "99.51",
+          "same_mac_original": "99.43",
+          "candidate": "99.43"
+        },
+        {
+          "page": 7,
+          "author": "99.62",
+          "same_mac_original": "99.58",
+          "candidate": "99.58"
+        },
+        {
+          "page": 8,
+          "author": "99.85",
+          "same_mac_original": "99.76",
+          "candidate": "99.76"
+        },
+        {
+          "page": 9,
+          "author": "99.63",
+          "same_mac_original": "99.61",
+          "candidate": "99.61"
+        },
+        {
+          "page": 10,
+          "author": "99.10",
+          "same_mac_original": "99.09",
+          "candidate": "99.09"
+        },
+        {
+          "page": 12,
+          "author": "98.98",
+          "same_mac_original": "98.96",
+          "candidate": "98.96"
+        }
+      ],
+      "artifact_sha256": {
+        "original-head.tsv": "3900d9594c47540e978ecf04aa7275568014ac15de0d9a60d4def8dcc989e44e",
+        "candidate.tsv": "3900d9594c47540e978ecf04aa7275568014ac15de0d9a60d4def8dcc989e44e"
+      }
+    },
+    {
+      "document": "pig",
+      "backend": "wasm",
+      "original_min": 94.34,
+      "candidate_min": 94.34,
+      "pages": 11,
+      "declines": [],
+      "identical_png_pages": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "original_tsv": "mydocs/pr/assets/issues-oldest-batch08-20261220/10546-same-mac/wasm/pig/original-head.tsv",
+      "candidate_tsv": "mydocs/pr/assets/issues-oldest-batch08-20261220/10546-same-mac/wasm/pig/candidate.tsv",
+      "author_tsv": "mydocs/pr/assets/issue_10537/wasm/156160455-social-pig-farm-income_silhouette.tsv",
+      "author_min": 94.36,
+      "author_lower_pages": [
+        {
+          "page": 6,
+          "author": "94.36",
+          "same_mac_original": "94.34",
+          "candidate": "94.34"
+        }
+      ],
+      "artifact_sha256": {
+        "original-head.tsv": "6755012a4ab912c7ddb59c23d10dc9e663fb71540c29ca5ad297d081c0facebe",
+        "candidate.tsv": "6755012a4ab912c7ddb59c23d10dc9e663fb71540c29ca5ad297d081c0facebe"
+      }
+    }
+  ]
+}
