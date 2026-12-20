@@ -14,7 +14,7 @@
 //! 첫 `hp:lineseg vertpos`(12624·12624·13906·3448, 표 높이가 바뀐 만큼 옮김).
 //! 수정 전 devel 은 표 높이를 줄 수로 나눈 값(4588)씩 늘리고 줄였다(13764·18352·4588).
 //!
-//! 이 파일이 다루지 않는 #9803 의 나머지: B1 을 줄 2개로 나누기(5행), A1:B2 전체 합치기(6행).
+//! 추가 #9803 5~6행: 실제 공유 행의 분할(1282/6612HU)과 전체 병합 1×1, 후속 문단 14860HU.
 #![cfg(not(target_arch = "wasm32"))]
 
 use rhwp::document_core::DocumentCore;
@@ -137,4 +137,74 @@ fn insert_then_delete_row_restores_height() {
     core.delete_table_row_native(0, para, ctrl, 1)
         .expect("넣은 줄 지우기");
     assert_eq!(outer(&core), (2, 2, 9176, 11342));
+}
+
+/// 한컴에서 저장한 원본 셀 격자와 선언 높이를 두 형식의 반복 저장 뒤에도 비교한다.
+fn cell_geometry(core: &DocumentCore) -> Vec<(u16, u16, u16, u16, u32)> {
+    let (para, ctrl) = first_table(core);
+    table_at(core, para, ctrl)
+        .cells
+        .iter()
+        .map(|cell| {
+            (
+                cell.row,
+                cell.col,
+                cell.row_span,
+                cell.col_span,
+                cell.height,
+            )
+        })
+        .collect()
+}
+
+fn survives_geometry(core: &DocumentCore) {
+    let expected = cell_geometry(core);
+    for hwpx in [false, true] {
+        let save = |doc: &DocumentCore| {
+            if hwpx {
+                doc.export_hwpx_native()
+            } else {
+                doc.export_hwp_native()
+            }
+            .unwrap()
+        };
+        let once = DocumentCore::from_bytes(&save(core)).unwrap();
+        assert_eq!(cell_geometry(&once), expected);
+        let twice = DocumentCore::from_bytes(&save(&once)).unwrap();
+        assert_eq!(cell_geometry(&twice), expected);
+    }
+}
+
+#[test]
+fn splitting_a_short_cell_preserves_the_actual_shared_row_height() {
+    let mut core = open();
+    let (para, ctrl) = first_table(&core);
+    core.split_table_cell_into_native(0, para, ctrl, 0, 1, 2, 1, false, false)
+        .unwrap();
+    assert_eq!(outer(&core), (3, 2, 9176, 11342));
+    assert_eq!(
+        cell_geometry(&core),
+        vec![
+            (0, 0, 2, 1, 282),
+            (0, 1, 1, 1, 1282),
+            (1, 1, 1, 1, 6612),
+            (2, 0, 1, 1, 282),
+            (2, 1, 1, 1, 282),
+        ]
+    );
+    survives_save(&core, "줄 둘로 나누기");
+    survives_geometry(&core);
+}
+
+#[test]
+fn merging_every_cell_removes_unused_grid_boundaries_and_moves_the_body_tail() {
+    let mut core = open();
+    let (para, ctrl) = first_table(&core);
+    core.merge_table_cells_native(0, para, ctrl, 0, 0, 1, 1)
+        .unwrap();
+    assert_eq!(outer(&core), (1, 1, 12694, 14860));
+    assert_eq!(cell_geometry(&core), vec![(0, 0, 1, 1, 564)]);
+    assert_eq!(table_at(&core, para, ctrl).common.width, 41954);
+    survives_save(&core, "전체 합치기");
+    survives_geometry(&core);
 }
