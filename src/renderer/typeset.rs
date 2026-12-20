@@ -5172,7 +5172,24 @@ impl TypesetEngine {
             // (output/poc/hangul_version_compat_phase0_20260818 Phase 1, Δ1).
             // 표 밴드 세그부터만 계상해 표와 후속 흐름을 그만큼 당기고, 회수량은
             // 저장 vpos 되감김 경계의 재적합 자격으로 적립한다.
-            let reclaimed = (0..tac_seg_idx).map(|li| fmt.line_advance(li)).sum::<f64>();
+            // 같은 문단의 앞 표가 다음 저장 줄까지 이미 점유한 경우에는
+            // 표 줄만 배치해도 본문이 당겨지지 않는다. 2024 쪽 경계를 넘겨
+            // 다음 쪽 첫 줄을 끌어오는 여유로 이 앞줄을 다시 쓸 수 없다.
+            let closed_by_float = st.profile.hwpx_container()
+                && st.profile.hwpx_stored_layout()
+                && !st.profile.session_edited()
+                && para.controls.iter().take(ctrl_idx).enumerate().any(|(index, ctrl)| {
+                    matches!(ctrl, Control::Table(other) if !other.common.treat_as_char)
+                        && st.paragraph_float_placements.get(&(para_idx, index)).is_some_and(|placement| {
+                            matches!(placement.flow, crate::renderer::float_placement::ParagraphFloatFlow::NextLine)
+                                && placement.stored_successor_line_origin == Some(placement.occupied_bottom)
+                        })
+                });
+            let reclaimed = if closed_by_float {
+                0.0
+            } else {
+                (0..tac_seg_idx).map(|li| fmt.line_advance(li)).sum::<f64>()
+            };
             st.record_reclaimed_host_spacing(reclaimed);
             // 단 첫 원본 줄에서 빈 앵커를 회수하면 독립 표 줄의 원점은
             // 저장 vpos가 아니라 단 시작점이다. 앞 개체가 소유한 줄이나

@@ -1,9 +1,19 @@
-//! 관계형·고정형 회귀 — #7776 채용 공고의 조각 순서·중첩 표와 독립 Print의 전체 쪽수.
-//! 주석 갱신 2026-11-23 KST. 직전 파일 변경 2026-10-04T19:03:36+09:00
-//! `731de9e1b4bb946d76f35108ed7e186ebe4ebecb`.
-//! 2026-11-23 한컴 2020 Print, 96 DPI 2px raw 실루엣. 35쪽 Native/fresh WASM 최저 98.38/98.51%.
-//! 3쪽 99.70/99.69%, 5쪽 99.99/100.00%, 7쪽 99.54/99.53%, 8쪽 98.98/98.98%.
-//! 근거는 `mydocs/pr/assets/issue7776/`의 전쪽 TSV와 확대 비교다.
+//! 관계형·고정형 회귀 — 채용 공고의 분할 표와 뒤 제목의 소속, 간격, 전쪽 수.
+//! 주석 갱신 2026-12-21T07:34:52+09:00. 직전 파일 커밋 2026-11-24T21:26:53+09:00 865bec5bbd6b37e366b611d416262c74089cb2c9.
+//! 한컴 Print PDF와 96dpi PDFium, 2px 보정 전 실루엣 raw. 수치 순서는 Native/fresh WASM이다.
+//! pr-1674.hwpx · pr-1674-hwpx-2020.pdf (2026-12-21 KST).
+//! 전 35쪽 최저 98.50233/98.28485%.
+//! 3쪽 99.69537/99.68632%, 5쪽 99.47641/99.67526%, 27쪽 99.96375/99.97764%.
+//! 28쪽 99.95064/99.95165%.
+//! pr-1674.hwpx · pr-1674-2024.pdf (2026-12-21 KST).
+//! 전 35쪽 최저 99.33290/99.38689%.
+//! 3쪽 99.83869/99.84453%, 5쪽 99.63878/99.93980%, 27쪽 99.96863/99.98726%.
+//! 28쪽 99.96161/99.98760%.
+//! pr-1674.hwp · pr-1674-hwp-2020.pdf (2026-12-21 KST).
+//! 전 35쪽 최저 98.39707/98.50744%.
+//! 3쪽 99.69141/99.68699%, 5쪽 99.63890/99.82871%, 7쪽 99.59414/99.50077%.
+//! 8쪽 99.71879/99.71594%.
+//! 원본 및 실행 파일 해시와 쪽별 수치는 `mydocs/pr/assets/issue_1686_stored_host_line/`의 inputs.tsv와 silhouette.tsv에 있다.
 //!
 //! Issue #1686: 같은 문단에 co-anchored 된 다중 RowBreak 표에서 선행 표가
 //! continuation으로 분할될 때, 후행 표가 다음 섹션 제목보다 먼저 배치되면 안 된다.
@@ -239,4 +249,71 @@ fn pr1674_nested_grids_and_the_following_text_share_the_saved_cell_origin() {
     );
     assert!(grid8.bbox.y + grid8.bbox.height <= followup.bbox.y);
     assert!(followup.bbox.y + followup.bbox.height <= cell8.bbox.y + cell8.bbox.height);
+}
+
+// 한컴 2020·2024 인쇄본 모두 표의 이어받기 조각이 끝난 뒤 공동 앵커의
+// 저장 줄과 다음 문단의 앞 간격을 둔다. 표 아래에는 테두리 획의 잉크 폭이 포함된다.
+#[test]
+fn hwpx_continued_table_keeps_its_host_line_before_the_heading() {
+    let mut doc = DocumentCore::from_bytes(include_bytes!("../samples/hwpx/pr-1674.hwpx")).unwrap();
+    for compat in [false, true] {
+        doc.set_hangul2024_compat(compat);
+        let paragraphs = &doc.document().sections[0].paragraphs;
+        let host = &paragraphs[27].line_segs[0];
+        let next = &paragraphs[28].line_segs[0];
+        let expected = f64::from(next.vertical_pos - host.vertical_pos) / 75.0;
+        let page = doc.build_page_render_tree(TARGET_PAGE).unwrap();
+        let first = body_table(&page.root, 27);
+        let heading = body_line_y(&page.root, 28).unwrap();
+        let gap = heading - (first.bbox.y + first.bbox.height);
+        assert!(
+            (gap - expected).abs() < 0.5,
+            "표와 제목 간격 {gap}, 저장 간격 {expected}"
+        );
+        let second = body_table(&page.root, 29);
+        assert!(heading + f64::from(next.line_height) / 75.0 <= second.bbox.y);
+        assert_eq!(doc.page_count(), EXPECTED_PAGE_COUNT);
+    }
+}
+
+fn body_line_y(page: &RenderNode, pi: usize) -> Option<f64> {
+    let mut lines = page
+        .children
+        .iter()
+        .filter(|node| matches!(node.node_type, RenderNodeType::Body { .. }))
+        .flat_map(|body| &body.children)
+        .filter(|node| matches!(node.node_type, RenderNodeType::Column(_)))
+        .flat_map(|column| &column.children)
+        .filter_map(|node| match &node.node_type {
+            RenderNodeType::TextLine(line) if line.para_index == Some(pi) => Some(node.bbox.y),
+            _ => None,
+        });
+    let y = lines.next();
+    assert!(lines.next().is_none(), "한 줄 문단 {pi}가 중복됨");
+    y
+}
+
+// 2024에서도 떠 있는 표가 이미 다음 저장 줄까지 차지했다면 그 문단의
+// 글자처럼 취급한 표 앞줄을 다음 쪽 제목에 쓸 수 없다.
+#[test]
+fn hwpx_float_closing_the_host_does_not_pull_the_next_page_title_back() {
+    let mut doc = DocumentCore::from_bytes(include_bytes!("../samples/hwpx/pr-1674.hwpx")).unwrap();
+    for compat in [true, false, true] {
+        doc.set_hangul2024_compat(compat);
+        assert_eq!(doc.page_count(), EXPECTED_PAGE_COUNT);
+        let left = doc.build_page_render_tree(26).unwrap();
+        let right = doc.build_page_render_tree(27).unwrap();
+        assert!(body_line_y(&left.root, 314).is_some());
+        assert_eq!(body_line_y(&left.root, 315), None);
+        let previous_top = body_line_y(&left.root, 309).unwrap();
+        let title = body_line_y(&right.root, 315).unwrap();
+        let next = body_line_y(&right.root, 316).unwrap();
+        let line = &doc.document().sections[0].paragraphs[315].line_segs[0];
+        let advance = f64::from(line.line_height + line.line_spacing) / 75.0;
+        assert!(
+            (title - previous_top).abs() < 0.1,
+            "제목이 새 쪽의 본문에서 시작해야 한다"
+        );
+        assert!((next - title - advance).abs() < 0.1, "제목 다음 줄의 간격");
+    }
 }
