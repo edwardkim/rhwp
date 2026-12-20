@@ -56,6 +56,7 @@ declare module '@wasm/rhwp.js' {
     getOutlineNavigation(): string;
     getPageBorderFill(section_idx: number): string;
     getPageControlLayout(page_num: number): string;
+    hitTest(page_num: number, x: number, y: number): string;
     getPageDef(section_idx: number): string;
     getPageInfo(page_num: number): string;
     getPageTextLayout(page_num: number): string;
