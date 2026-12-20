@@ -1749,7 +1749,7 @@ pub(crate) fn stored_pushed_anchor_line_offset_hu(
 }
 
 /// 그림 위·아래 캡션은 그림과 함께 세로 공간을 차지한다. 좌우 캡션은 제외한다.
-fn picture_vertical_caption_hu(picture: &crate::model::image::Picture, dpi: f64) -> i64 {
+pub(crate) fn picture_vertical_caption_hu(picture: &crate::model::image::Picture, dpi: f64) -> i64 {
     use crate::model::shape::CaptionDirection;
     let Some(caption) = picture.caption.as_ref() else {
         return 0;
@@ -7531,6 +7531,7 @@ impl LayoutEngine {
         // HWP5(`parser/control.rs`)·HWPX(`parser/hwpx/section.rs` 의 `2 << 21`) 양쪽이
         // 같은 자리에 싣는다.
         let mut footer_valign: u32 = 0;
+        let mut footer_line_bottom = f64::MIN;
         if !hidden {
             if let Some(hf_ref) = &page_content.active_footer {
                 {
@@ -7545,7 +7546,7 @@ impl LayoutEngine {
                                 outer_control_index: hf_ref.control_index,
                                 kind: crate::renderer::render_tree::HeaderFooterKind::Footer,
                             };
-                            self.layout_header_footer_paragraphs(
+                            footer_line_bottom = self.layout_header_footer_paragraphs(
                                 tree,
                                 &mut footer_node,
                                 &footer.paragraphs,
@@ -7584,7 +7585,10 @@ impl LayoutEngine {
                 .children
                 .iter()
                 .map(|c| c.bbox.y + c.bbox.height)
-                .fold(f64::MIN, f64::max);
+                .fold(f64::MIN, f64::max)
+                // 그린 글리프가 없는 공백 줄도 줄 상자를 차지한다(쪽번호 아래 띠 도형만
+                // 그려진 문단의 공백 줄이 내용 아래끝이다).
+                .max(footer_line_bottom);
             let slack = band_bottom - content_bottom;
             // 내용이 밴드보다 크면 종전대로 위에서 시작한다 — 위로 밀어 올리지 않는다.
             let dy = if slack > 0.0 {

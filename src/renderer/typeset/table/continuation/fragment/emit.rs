@@ -761,8 +761,9 @@ impl TypesetEngine {
         {
             // 유효성이 확인된 첫 개체 상자는 원점과 사용하지 않은 띠를 함께 소유한다.
             // 표 앞에 제목 줄이 있는 경우에도 같은 소유 관계를 적용한다.
-            let top =
-                st.current_height + caption_extra + host_before_overhead + vert_offset_overhead;
+            // 배치 상자의 위끝은 위 캡션을 담는 상자의 위끝이다. paint 가 그 안에 캡션을 놓고
+            // 표를 캡션 아래에서 시작하므로 여기서 캡션 높이를 더하면 두 번 내려간다.
+            let top = st.current_height + host_before_overhead + vert_offset_overhead;
             fragment_placement = Some(crate::renderer::float_placement::ParagraphFloatPlacement {
                 flow: crate::renderer::float_placement::ParagraphFloatFlow::NextLine,
                 anchor_y: st.current_height,

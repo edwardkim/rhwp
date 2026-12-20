@@ -452,6 +452,17 @@ impl LayoutEngine {
                                         pic_y + para_style.map_or(0.0, |s| s.spacing_before)
                                     })
                             });
+                            // 함께 앵커된 더 큰 띠가 gap 을 열었으면 이 그림의 상자 바닥은 저장 줄
+                            // 윗변이 아니라 `문단 원점 + 자기 띠` 다. 뒤 흐름은 그대로 저장 줄부터다.
+                            let coanchored_excess = hwpunit_to_px(
+                                crate::renderer::coanchored_topbottom_band_excess_hu(
+                                    paragraphs,
+                                    para_index,
+                                    control_index,
+                                    self.dpi,
+                                ),
+                                self.dpi,
+                            );
                             // 조판이 확정한 저장 그림 프레임은 실제 배치에서도 같은 앵커를 쓴다.
                             // 뒤 호스트 줄의 원점이나 그림 높이로 이 앵커를 다시 추정하지 않는다.
                             let stored_picture = ctx.paragraph_float_placements
@@ -510,9 +521,16 @@ impl LayoutEngine {
                                 page_content.section_index,
                                 para_index,
                                 control_index,
-                                stored_gap_line_y.filter(|_| vpos_accounts_for_height),
+                                stored_gap_line_y
+                                    .filter(|_| vpos_accounts_for_height)
+                                    .map(|line_y| line_y - coanchored_excess),
                             );
                             result_y = picture_placement.flow_end;
+                            if let Some(line_y) =
+                                stored_gap_line_y.filter(|_| vpos_accounts_for_height)
+                            {
+                                result_y = result_y.max(line_y);
+                            }
                             // 표 뒤 그림 띠는 host 저장 줄 윗변에서 끝난다. 뒤 흐름은 그 줄부터다.
                             if let Some(line_y) =
                                 sibling_table_gap_line_y.filter(|_| vpos_accounts_for_height)
