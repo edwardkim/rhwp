@@ -332,18 +332,37 @@ impl LayoutEngine {
     }
 
     /// 행 전체 글줄과 안 여백의 높이.
+    /// 저장 쪽 되감김으로 나뉜 각 물리 프레임은 자기 마지막 줄간격 없이 닫히므로
+    /// 칸 내용은 프레임별 컷 내용의 합이다(편람 HWPX 327쪽 22행: 연속 합 68195HU는
+    /// 선언 68028HU보다 크지만 되감김 두 곳의 줄간격 472HU를 빼면 선언 안에 든다).
     fn stored_ordinary_row_content(
         &self,
         table: &Table,
-        row: usize,
         cells: &[&Cell],
         styles: &ResolvedStyleSet,
     ) -> Option<f64> {
-        let all: Vec<usize> = cells
-            .iter()
-            .map(|cell| self.cell_units(cell, table, styles).len())
-            .collect();
-        self.stored_ordinary_row_cut_height(table, row, &[], &all, styles)
+        cells.iter().try_fold(0.0_f64, |height, cell| {
+            let units = self.cell_units(cell, table, styles);
+            if units.is_empty() {
+                return Some(height);
+            }
+            let mut bounds: Vec<usize> = (1..units.len())
+                .filter(|&index| units[index].page_frame_reset_before)
+                .collect();
+            bounds.insert(0, 0);
+            bounds.push(units.len());
+            let content = bounds.windows(2).try_fold(0.0_f64, |sum, frame| {
+                Some(
+                    sum + self.stored_ordinary_cell_cut_content_height(
+                        table, cell, frame[0], frame[1], styles,
+                    )?,
+                )
+            })?;
+            let padding = cell.effective_padding(&table.padding);
+            let physical = content
+                + hwpunit_to_px(i32::from(padding.top) + i32::from(padding.bottom), self.dpi);
+            Some(height.max(physical))
+        })
     }
 
     pub(crate) fn stored_ordinary_row_cut_height(
@@ -529,7 +548,7 @@ impl LayoutEngine {
                 height.min((declared - before).max(0.0))
             } else if !self.row_cut_consumes_all_ordinary_units(table, row, end, styles)
                 && self
-                    .stored_ordinary_row_content(table, row, &cells, styles)
+                    .stored_ordinary_row_content(table, &cells, styles)
                     .is_some_and(|content| declared <= content)
             {
                 // [#10555] 행 높이는 max(선언, 내용)이다. 선언이 내용보다 작으면 빈 띠가 없어
@@ -675,7 +694,7 @@ impl LayoutEngine {
         // 쪽 경계에서 접힌 줄 간격만큼 남은 글줄보다 3.4px 크고 한/글이 그 상자를 그린다).
         let remaining = if carried.is_some()
             && self
-                .stored_ordinary_row_content(table, row, &cells, styles)
+                .stored_ordinary_row_content(table, &cells, styles)
                 .is_some_and(|whole| declared <= whole)
         {
             content
