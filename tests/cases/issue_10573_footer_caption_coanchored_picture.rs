@@ -1,9 +1,9 @@
 //! 관계형·고정형: 아래 정렬 꼬리말은 저장 줄이 차지하는 아래끝(공백 줄 포함)으로 정렬되고(27쪽), 앞 쪽에서 넘어온 문단 흐름 뒤 위 캡션 RowBreak 표는 캡션을 앞 문단 다음 줄 자리에, 표를 캡션 상자 아래에 한 번만 두며(27쪽), 같은 문단에 앵커된 자리차지 그림 둘은 저장 gap 을 함께 열어 각자 문단 원점 + 자기 오프셋에 놓인다(66쪽)(관계형). 전체 쪽수 141쪽은 고정형이다.
-//! 주석 갱신: 2026-12-21T03:21:35+09:00 (새 파일, 직전 파일 커밋 없음).
+//! 주석 갱신: 2026-12-21T08:09:49+09:00 (새 파일, 직전 파일 커밋 없음). devel 69604b1408 리베이스 뒤 같은 조건으로 다시 측정해 수치가 같다.
 //! 측정: 2026-12-21, 96dpi, scripts/visual_sweep.py --silhouette-only 의 silhouette_raw_match_percent(2px 실루엣), 기준 PDF 는 한/글 2020 Print(pdf/issue10573/interim_report-2020.pdf, 전 141쪽).
 //! 대상 쪽 Native / fresh WASM: 27쪽 100.00 / 100.00, 66쪽 99.96 / 99.96, (참고) 63쪽 96.40 / 96.39 — 63쪽은 원본 무손실 BMP 를 한컴 PDF 가 JPEG(DCTDecode)로 다시 부호화한 차이로, BMP 대 PDF 내장 JPEG 만 비교해도 실루엣 경계(최소 채널 232)를 넘는 픽셀이 24,664개이고 색상 경계 보정 뒤 99.99%다(배치 차이 없음).
-//! 전 141쪽 최저: Native 96.40%(63쪽), fresh WASM 96.39%(63쪽), 63쪽 제외 양쪽 98.77%(62쪽). 수정 전 devel a9d1557860 Native 최저 62.00%(27쪽), 꼬리말 어긋남으로 거의 전 쪽 93~95%.
-//! 측정 source: 78443a6857. 증거: mydocs/pr/assets/issue_10573/{native,wasm,base-native}/interim_report_silhouette.tsv, png/review_*.png·overlay_*.png.
+//! 전 141쪽 최저: Native 96.40%(63쪽), fresh WASM 96.39%(63쪽), 63쪽 제외 양쪽 98.77%(62쪽). 수정 전 devel 69604b1408 Native 최저 62.00%(27쪽), 꼬리말 어긋남으로 거의 전 쪽 93~95%.
+//! 측정 source: b52f807826(리베이스 전 78443a6857 과 TSV 바이트 동일). 증거: mydocs/pr/assets/issue_10573/{native,wasm,base-native}/interim_report_silhouette.tsv, png/review_*.png·overlay_*.png.
 #![cfg(not(target_arch = "wasm32"))]
 
 use std::path::Path;
