@@ -1,0 +1,60 @@
+{
+  "source_head": "28315d3a3ee6c2db588968850f6f0b90f7a0336f",
+  "candidate_product_head": "a3b3ee3d5a154cadb0477cd85713d457720a56da",
+  "source_wasm_sha256": "21a87e4977520a5ad42005053c665ab0fd294cde04ca36e194915166f26dcc7e",
+  "candidate_wasm_sha256": "f7b80a506931becac22674517325a546c6301d458184238a63a1e65b770ad48b",
+  "source_build": "Ubuntu local --no-opt",
+  "render_host": "same Mac, identical source/PDF/visual sweep/options/font environment",
+  "same_condition": {
+    "pages": 56,
+    "source_min": "99.55",
+    "candidate_min": "99.55",
+    "same_scores": 56,
+    "declines": [],
+    "increases": [],
+    "png_sha_changed_pages": []
+  },
+  "additional_programs": {
+    "HCRBatang.ttf": "2d9a6fc7545efc7eef039c1134ebead1c981bec47b5caafe3239e28b50de09ee",
+    "HCRDotum.ttf": "9d0ccb452d2d1b3f585b0179a52be072db95b2a05cd9e47f9be76e594a15fe57",
+    "NotoSansKRExtraLight.ttf": "f40f958a1dd2310490030505337433de9244d5d8b30b3ae2bc8592689cdbc2c8",
+    "Pretendard-Regular.ttf": "7a7c63f2c8394dd85870dd22734a2fb479ced783b913141445adf0c8e9b99ebc"
+  },
+  "original_report_comparison": {
+    "native": {
+      "pages": 56,
+      "source_min": "99.57",
+      "candidate_min": "99.57",
+      "same": 55,
+      "declines": [],
+      "increases": [
+        [
+          51,
+          "99.91",
+          "99.92"
+        ]
+      ]
+    },
+    "wasm": {
+      "pages": 56,
+      "source_min": "99.56",
+      "candidate_min": "99.55",
+      "same": 54,
+      "declines": [
+        [
+          8,
+          "99.56",
+          "99.55"
+        ]
+      ],
+      "increases": [
+        [
+          40,
+          "99.89",
+          "99.90"
+        ]
+      ]
+    }
+  },
+  "exact_candidate_vs_initial_png_changed_pages": []
+}
