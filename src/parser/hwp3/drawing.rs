@@ -337,6 +337,32 @@ impl Hwp3DrawingArc {
     }
 }
 
+/// 읽기 완료된 좌표만 저장한다. 좌표/확장 속성의 선언 바이트 크기를 먼저 제한한다.
+fn read_points<R: Read>(
+    reader: &mut R,
+    count: u32,
+    extended: bool,
+) -> Result<Vec<[i32; 2]>, io::Error> {
+    let bytes_per_point = std::mem::size_of::<[i32; 2]>() + usize::from(extended);
+    let length = (count as usize)
+        .checked_mul(bytes_per_point)
+        .ok_or_else(|| {
+            io::Error::new(
+                io::ErrorKind::InvalidData,
+                "HWP3 drawing point size overflow",
+            )
+        })?;
+    super::check_record_count(length)?;
+    let mut points = Vec::new();
+    for _ in 0..count {
+        points.push([
+            reader.read_i32::<LittleEndian>()?,
+            reader.read_i32::<LittleEndian>()?,
+        ]);
+    }
+    Ok(points)
+}
+
 #[derive(Debug, Default)]
 pub struct Hwp3DrawingPolygon {
     pub info1_len: u32,
@@ -350,14 +376,7 @@ impl Hwp3DrawingPolygon {
         let info1_len = reader.read_u32::<LittleEndian>()?;
         let point_count = reader.read_u32::<LittleEndian>()?;
         let info2_len = reader.read_u32::<LittleEndian>()?;
-        super::check_record_count(point_count as usize)?;
-        let mut points = Vec::with_capacity(point_count as usize);
-        for _ in 0..point_count {
-            points.push([
-                reader.read_i32::<LittleEndian>()?,
-                reader.read_i32::<LittleEndian>()?,
-            ]);
-        }
+        let points = read_points(&mut reader, point_count, false)?;
         Ok(Hwp3DrawingPolygon {
             info1_len,
             point_count,
@@ -378,10 +397,7 @@ impl Hwp3DrawingTextBox {
     pub fn read<R: Read>(mut reader: R) -> Result<Self, io::Error> {
         let info1_len = reader.read_u32::<LittleEndian>()?;
         let info2_len = reader.read_u32::<LittleEndian>()?;
-        let mut paragraph_list_data = super::alloc_record_buf(info2_len as usize)?;
-        if info2_len > 0 {
-            reader.read_exact(&mut paragraph_list_data)?;
-        }
+        let paragraph_list_data = super::read_record_buf(&mut reader, info2_len as usize)?;
         Ok(Hwp3DrawingTextBox {
             info1_len,
             info2_len,
@@ -403,14 +419,7 @@ impl Hwp3DrawingCurve {
         let info1_len = reader.read_u32::<LittleEndian>()?;
         let point_count = reader.read_u32::<LittleEndian>()?;
         let info2_len = reader.read_u32::<LittleEndian>()?;
-        super::check_record_count(point_count as usize)?;
-        let mut points = Vec::with_capacity(point_count as usize);
-        for _ in 0..point_count {
-            points.push([
-                reader.read_i32::<LittleEndian>()?,
-                reader.read_i32::<LittleEndian>()?,
-            ]);
-        }
+        let points = read_points(&mut reader, point_count, false)?;
         Ok(Hwp3DrawingCurve {
             info1_len,
             point_count,
@@ -456,18 +465,8 @@ impl Hwp3DrawingExtendedPolygon {
         let info1_len = reader.read_u32::<LittleEndian>()?;
         let point_count = reader.read_u32::<LittleEndian>()?;
         let info2_len = reader.read_u32::<LittleEndian>()?;
-        super::check_record_count(point_count as usize)?;
-        let mut points = Vec::with_capacity(point_count as usize);
-        for _ in 0..point_count {
-            points.push([
-                reader.read_i32::<LittleEndian>()?,
-                reader.read_i32::<LittleEndian>()?,
-            ]);
-        }
-        let mut line_attrs = super::alloc_record_buf(point_count as usize)?;
-        if point_count > 0 {
-            reader.read_exact(&mut line_attrs)?;
-        }
+        let points = read_points(&mut reader, point_count, true)?;
+        let line_attrs = super::read_record_buf(&mut reader, point_count as usize)?;
         Ok(Hwp3DrawingExtendedPolygon {
             info1_len,
             point_count,
@@ -514,8 +513,7 @@ impl Hwp3DrawingObject {
                         if info1_len > 0 {
                             reader.seek(SeekFrom::Current(i64::from(info1_len)))?;
                         }
-                        let mut list = super::alloc_record_buf(info2_len as usize)?;
-                        reader.read_exact(&mut list)?;
+                        let list = super::read_record_buf(&mut reader, info2_len as usize)?;
                         header.textbox_paragraph_list = Some(list);
                         recovered = true;
                     }
@@ -601,11 +599,9 @@ impl Hwp3DrawingObject {
             _ => {
                 // 알 수 없는 객체
                 let info1_len = reader.read_u32::<LittleEndian>()?;
-                let mut info1 = super::alloc_record_buf(info1_len as usize)?;
-                reader.read_exact(&mut info1)?;
+                let info1 = super::read_record_buf(&mut reader, info1_len as usize)?;
                 let info2_len = reader.read_u32::<LittleEndian>()?;
-                let mut info2 = super::alloc_record_buf(info2_len as usize)?;
-                reader.read_exact(&mut info2)?;
+                let info2 = super::read_record_buf(&mut reader, info2_len as usize)?;
 
                 let mut all_data = Vec::new();
                 all_data.extend(info1);
