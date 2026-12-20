@@ -15,3 +15,5 @@
 실제 편집 출력에서 9개 셀의 주소·span·너비·높이와 안쪽 표의 20889×3846HU 선언이 독립 한컴 저장본 XML과 정확히 일치한다. HWP·HWPX 재열기 후에도 이 값이 유지되며, 이미 같은 폭을 다시 맞출 때는 변경하지 않는다. 외부 한컴 HWPX를 엔진으로 읽으면 C1 너비가 7960HU로 정규화된다는 점을 확인하여 회귀는 원본 XML 선언을 직접 비교한다. Native 한컴 Print 비교 99.17%. [검토](native/review_001.png) · [overlay](native/overlay_001.png) · [TSV](native/silhouette.tsv).
 
 Studio 전체 검사에서 뮤테이션 감사의 신규 동사 누락과 호출 원장 증가가 드러났다. 평면·중첩 API 두 호출이 모두 `executeOperation`의 snapshot 내부임을 확인하고 원장에 정확한 두 호출을 등록했으며, 신규 `equalize` 동사도 드리프트 검사에 포함했다. 전체 Studio 검사는 3,001건 통과, 실패 0건, 2건 건너뜀으로 재검증했다.
+
+최종 fresh WASM은 실제 B2:C3 너비 균등화 호출 후 독립 한컴 저장본 3×4 격자 및 모든 셀 크기와 HWP/HWPX 두 번 재저장 결과가 일치했다. [저장 XML 대조](fresh-wasm-saved-xml.json).

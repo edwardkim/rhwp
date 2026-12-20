@@ -1,0 +1,42 @@
+{
+  "cases": [
+    {
+      "case": "9749-edited-1.hwpx",
+      "cell_height": "282",
+      "flow_with_text": "1",
+      "table_height": "3846"
+    },
+    {
+      "case": "9749-edited-2.hwpx",
+      "cell_height": "282",
+      "flow_with_text": "1",
+      "table_height": "3846"
+    },
+    {
+      "case": "9749-edited-from-hwp-1.hwpx",
+      "cell_height": "282",
+      "flow_with_text": "1",
+      "table_height": "3846"
+    },
+    {
+      "case": "9749-edited-from-hwp-2.hwpx",
+      "cell_height": "282",
+      "flow_with_text": "1",
+      "table_height": "3846"
+    }
+  ],
+  "api_result": [
+    {
+      "issue": 9749,
+      "result": {
+        "ok": true,
+        "paraIdx": 1,
+        "controlIdx": 0,
+        "logicalOffset": 2
+      },
+      "changed": {
+        "ok": true
+      }
+    }
+  ]
+}

@@ -12,3 +12,5 @@
 
 - [분할 Native TSV](native/split/silhouette.tsv) · [review](native/split/review_001.png) · [overlay](native/split/overlay_001.png)
 - [병합 Native TSV](native/merge/silhouette.tsv) · [review](native/merge/review_001.png) · [overlay](native/merge/overlay_001.png)
+
+최종 fresh WASM에서 위·아래 행 삽입, 2회 삽입, 삭제, 분할, 전체 병합 6종의 행·열 수 및 표 높이가 독립 한컴 실측값과 일치했다. [API 재생](fresh-wasm-replay.json) · [저장 XML 대조](fresh-wasm-saved-xml.json).
