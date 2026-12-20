@@ -2,7 +2,7 @@
 kind: reference
 status: active
 canonical: mydocs/tech/hwpx_hancom_reference.md
-last_verified: 2026-07-16
+last_verified: 2026-12-21
 ---
 
 # OWPML XML 스키마 reference 자산
@@ -36,3 +36,6 @@ last_verified: 2026-07-16
 
 글자 모양의 `CENTER`와 `DOUBLEWAVE`는 [한컴 저장본 대조](../tech/owpml_conformance_observations.md)도 확인한다.
 보존한 Core XML 스키마의 `LineType2`만으로 한/글 2024가 실제로 읽고 쓰는 선 모양을 모두 판정할 수 없다.
+
+`FillBrushType`의 `xs:choice`와 달리 한/글이 같은 요소에 `winBrush`와 `imgBrush`를 함께
+저장한 사례가 있다. [원본과 공개 모델 대조](../tech/owpml_conformance_observations.md#20-그림-아래에-단색을-둔-borderfill)를 참조한다.
