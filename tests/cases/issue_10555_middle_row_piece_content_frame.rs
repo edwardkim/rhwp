@@ -134,3 +134,129 @@ fn middle_piece_of_content_tall_row_closes_at_its_own_lines() {
         previous_last = Some(last.y);
     }
 }
+
+fn body_of(node: &RenderNode) -> Option<BoundingBox> {
+    if matches!(node.node_type, RenderNodeType::Body { .. }) {
+        return Some(node.bbox);
+    }
+    node.children.iter().find_map(body_of)
+}
+
+fn top_table(node: &RenderNode, para: usize) -> Option<&RenderNode> {
+    if let RenderNodeType::Table(t) = &node.node_type {
+        if t.cell_context.is_none() && t.para_index == Some(para) {
+            return Some(node);
+        }
+    }
+    node.children
+        .iter()
+        .find_map(|child| top_table(child, para))
+}
+
+fn nested_tables<'a>(node: &'a RenderNode, out: &mut Vec<&'a RenderNode>) {
+    for child in &node.children {
+        if let RenderNodeType::Table(t) = &child.node_type {
+            if t.cell_context.is_some() {
+                out.push(child);
+            }
+        }
+        nested_tables(child, out);
+    }
+}
+
+fn model_table(core: &DocumentCore, para: usize) -> &rhwp::model::table::Table {
+    match core.document().sections[0].paragraphs[para]
+        .controls
+        .first()
+    {
+        Some(Control::Table(table)) => table,
+        _ => panic!("pi={para} 첫 컨트롤은 표"),
+    }
+}
+
+/// 앵커 글줄이 앞 쪽(22쪽) 끝에 남고 표만 23쪽 맨 위로 넘어가면 문단 기준 세로 오프셋은
+/// 앞 쪽에서 쓰였다(#9060 과 같은 한/글 규칙). 표는 본문 위끝 + 바깥 위 여백에서 시작한다.
+/// 수정 전에는 오프셋을 다시 더해 표 위 선이 146.0px(한컴 135~136px)에 놓였다.
+#[test]
+fn table_moved_below_pre_emitted_anchor_drops_paragraph_offset() {
+    const PARA: usize = 2;
+    const PAGE: u32 = 22;
+    let core = load();
+    let table = model_table(&core, PARA);
+    assert!(
+        table.common.vertical_offset > 0,
+        "pi=2 표는 양수 세로 오프셋을 저장한다"
+    );
+    let tree = core.build_page_render_tree(PAGE).expect("render tree");
+    let body = body_of(&tree.root).expect("Body 노드");
+    let frame = top_table(&tree.root, PARA)
+        .expect("23쪽에 pi=2 표 첫 조각")
+        .bbox;
+    let expected = body.y + f64::from(table.outer_margin_top) * PX_PER_HU;
+    assert!(
+        (frame.y - expected).abs() <= 1.0,
+        "23쪽 표 위 선 {:.1} = 본문 위끝 {:.1} + 바깥 위 여백",
+        frame.y,
+        body.y
+    );
+}
+
+/// 27·28쪽의 1×1 RowBreak 표(pi=7): 칸 안 9×5 중첩 표의 행 6 이 쪽을 넘는다. 부모 칸
+/// 원장이 선언 높이로 나눈 두 조각의 합은 행 선언 높이와 같아야 한다(수정 전 47.0 + 39.0).
+/// 또 칸의 마지막 빈 문단은 앞 문단의 자리차지 표 바깥 상자가 그 저장 vpos 에서 닫혀
+/// 줄 상자를 가지므로, 28쪽 표 아래 선은 마지막 중첩 표(5×2) 아래에서 그 줄 높이만큼 더 내려간다.
+#[test]
+fn nested_row_pieces_and_closing_empty_line_keep_stored_boxes() {
+    const PARA: usize = 7;
+    let core = load();
+    let outer = model_table(&core, PARA);
+    let cell = &outer.cells[0];
+    let child = match cell.paragraphs[8].controls.first() {
+        Some(Control::Table(table)) => table,
+        _ => panic!("칸 문단 8 은 9×5 중첩 표"),
+    };
+    let declared = child
+        .cells
+        .iter()
+        .filter(|c| c.row == 6)
+        .map(|c| f64::from(c.height) * PX_PER_HU)
+        .fold(0.0, f64::max);
+    let mut pieces = Vec::new();
+    for page in [26u32, 27] {
+        let tree = core.build_page_render_tree(page).expect("render tree");
+        let table = top_table(&tree.root, PARA).expect("pi=7 표 조각");
+        let mut nested = Vec::new();
+        nested_tables(table, &mut nested);
+        let grid = nested
+            .iter()
+            .find(|n| matches!(&n.node_type, RenderNodeType::Table(t) if t.row_count == 9 && t.col_count == 5))
+            .unwrap_or_else(|| panic!("{}쪽에 9×5 중첩 표 조각", page + 1));
+        let row6 = grid
+            .children
+            .iter()
+            .find(|c| matches!(&c.node_type, RenderNodeType::TableCell(tc) if tc.row == 6 && tc.col == 0))
+            .unwrap_or_else(|| panic!("{}쪽에 행 6 조각", page + 1));
+        pieces.push(row6.bbox.height);
+        if page == 27 {
+            let last = nested
+                .iter()
+                .find(|n| matches!(&n.node_type, RenderNodeType::Table(t) if t.row_count == 5 && t.col_count == 2))
+                .expect("28쪽에 5×2 중첩 표");
+            let closing = cell.paragraphs[11]
+                .line_segs
+                .first()
+                .expect("빈 문단 저장 줄");
+            let line = f64::from(closing.line_height) * PX_PER_HU;
+            let gap = table.bbox.y + table.bbox.height - (last.bbox.y + last.bbox.height);
+            assert!(
+                gap + 0.5 >= line,
+                "28쪽 표 아래 선은 5×2 표 아래 {gap:.1}px — 빈 줄 상자 {line:.1}px 이상"
+            );
+        }
+    }
+    let total: f64 = pieces.iter().sum();
+    assert!(
+        (total - declared).abs() <= 1.5,
+        "행 6 조각 {pieces:?} 합 {total:.1} = 선언 {declared:.1}"
+    );
+}

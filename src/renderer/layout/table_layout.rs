@@ -2024,6 +2024,39 @@ pub(super) struct CellUnit {
     before_reflow_line: Option<usize>,
 }
 
+/// 앞 문단의 문단 기준 자리차지 표 하나의 저장 바깥 상자가 다음 줄의 저장 vpos 에서 닫히는가.
+fn stored_float_box_closes_at_line(
+    previous: &crate::model::paragraph::Paragraph,
+    seg: &crate::model::paragraph::LineSeg,
+) -> bool {
+    let [Control::Table(table)] = previous.controls.as_slice() else {
+        return false;
+    };
+    let Some(first) = previous.line_segs.first() else {
+        return false;
+    };
+    let offset = table.common.vertical_offset as i32;
+    first.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+        && seg.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+        && !table.common.treat_as_char
+        && matches!(
+            table.common.text_wrap,
+            crate::model::shape::TextWrap::TopAndBottom
+        )
+        && matches!(
+            table.common.vert_rel_to,
+            crate::model::shape::VertRelTo::Para
+        )
+        && offset >= 0
+        && table.caption.is_none()
+        && i64::from(first.vertical_pos)
+            + i64::from(offset)
+            + i64::from(table.outer_margin_top)
+            + i64::from(table.common.height)
+            + i64::from(table.outer_margin_bottom)
+            == i64::from(seg.vertical_pos)
+}
+
 fn mixed_nested_host_is_terminal(units: &[CellUnit], para_idx: usize, cut_end: usize) -> bool {
     !units
         .iter()
@@ -18784,7 +18817,7 @@ content_cell_y + pad_top + match cell.vertical_align {
                                 && seg.line_height > 0 =>
                         {
                             let previous = &cell.paragraphs[pi - 1];
-                            previous.controls.is_empty()
+                            (previous.controls.is_empty()
                                 && previous.line_segs.last().is_some_and(|prev| {
                                     !line_seg_is_synthetic(prev)
                                         && prev.line_height > 0
@@ -18793,7 +18826,13 @@ content_cell_y + pad_top + match cell.vertical_align {
                                             + i64::from(prev.line_height)
                                             + i64::from(prev.line_spacing)
                                             == i64::from(seg.vertical_pos)
-                                })
+                                }))
+                                // [#10555] 앞 문단이 문단 기준 자리차지 표 하나를 품으면, 그 표
+                                // 바깥 상자(문단 위끝 + 세로 오프셋 + 바깥 여백·높이)가 이 줄의
+                                // vpos 에서 정확히 닫힐 때 한/글이 표 아래에 이 줄 상자를 조판한
+                                // 것이다(예술인권리보장법 3단 비교 pi=7: 13512 + 1562 + 141 +
+                                // 13525 + 141 = 28881, 한/글 2020 표 아래 선이 그 줄만큼 아래).
+                                || stored_float_box_closes_at_line(previous, seg)
                         }
                         _ => false,
                     }
@@ -31366,6 +31405,47 @@ content_cell_y + pad_top + match cell.vertical_align {
     /// [#4069] 바깥 셀 컷에 선택된 `CELL` 분할 중첩 표 조각을 자식 표의
     /// `(row, RowCut)` 범위로 되돌린다. 측정 원장에 기록한 시작/끝 cursor를
     /// 그대로 사용하므로 페이지마다 전체 행을 다시 그리는 scalar clip이 없다.
+    /// 이어받은 중첩 표 행의 남은 상자 높이를 부모 칸 원장에서 읽는다.
+    ///
+    /// 부모 칸 유닛은 쪽을 넘는 중첩 행을 줄 단위 조각(`nested_table_fragment`)으로 나누고,
+    /// 그 높이 합이 행 선언 높이를 닫는다. 쪽 나눔은 이 조각 높이로 이번 쪽의 몫을
+    /// 예약하므로, 행의 마지막 조각까지 이번 범위에 있으면 그 합이 남은 행 상자다.
+    /// 그리기가 자식 내용만으로 다시 재면 예약과 그린 높이가 갈린다.
+    pub(crate) fn nested_row_ledger_remainder(
+        &self,
+        cell: &crate::model::table::Cell,
+        table: &crate::model::table::Table,
+        styles: &ResolvedStyleSet,
+        start_unit: usize,
+        end_unit: usize,
+        para_idx: usize,
+        row: usize,
+    ) -> Option<f64> {
+        let units = self.cell_units(cell, table, styles);
+        let lo = start_unit.min(units.len());
+        let hi = end_unit.min(units.len()).max(lo);
+        let owned = |unit: &CellUnit| {
+            unit.para_idx == para_idx
+                && unit.nested_row == Some(row)
+                && unit.nested_table_fragment.is_some()
+        };
+        // 앞 쪽에서 이미 같은 행의 조각을 소비한 이어받기여야 한다.
+        if lo == 0 || !owned(&units[lo - 1]) || !units.get(lo).is_some_and(owned) {
+            return None;
+        }
+        let range = &units[lo..hi];
+        let last = range.iter().rposition(|unit| owned(unit))?;
+        if !range[..=last].iter().all(|unit| owned(unit))
+            || !range[last]
+                .nested_table_fragment
+                .as_ref()
+                .is_some_and(|fragment| fragment.terminal)
+        {
+            return None;
+        }
+        Some(range[..=last].iter().map(|unit| unit.height).sum())
+    }
+
     pub(crate) fn nested_table_split_from_cut_units(
         &self,
         cell: &crate::model::table::Cell,

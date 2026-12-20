@@ -6159,7 +6159,27 @@ cell_y + pad_top + match cell.vertical_align {
                                                 })
                                                 .or(source_frame_height.filter(|_| {
                                                     !recursive_cut.start_cut.is_empty()
-                                                })),
+                                                }))
+                                                // [#10555] 쪽 나눔이 예약한 부모 원장의 남은 행 상자.
+                                                .or_else(|| {
+                                                    let (su, eu) = cut_units?;
+                                                    let ledger = self.nested_row_ledger_remainder(
+                                                        cell,
+                                                        table,
+                                                        styles,
+                                                        su,
+                                                        eu,
+                                                        cp_idx,
+                                                        recursive_cut.start_row,
+                                                    )?;
+                                                    Some(ledger.max(self.row_cut_content_height(
+                                                        nested_table,
+                                                        recursive_cut.start_row,
+                                                        &recursive_cut.start_cut,
+                                                        &[],
+                                                        styles,
+                                                    )))
+                                                }),
                                             &[],
                                             &[],
                                             para_margin_left,
@@ -7370,14 +7390,21 @@ cell_y + pad_top + match cell.vertical_align {
             && start_cut.is_empty()
             && pre_emitted_host_height <= 0.0
             && (y_start - col_area.y).abs() <= 0.5
-            && host.paragraphs.get(host.para_index).is_some_and(|anchor| {
-                crate::renderer::float_placement::para_offset_consumed_by_page_break(
-                    anchor,
-                    table,
-                    col_area.height,
-                    self.dpi,
-                )
-            });
+            && (
+                // [#10555] 앵커 글줄을 앞 쪽에 먼저 내고(선방출) 표만 이 쪽 맨 위로 넘어왔으면
+                // 오프셋은 앞 쪽 앵커에서 이미 쓰였다(#9060 과 같은 한/글 규칙).
+                self.pre_emitted_host_paras
+                    .borrow()
+                    .contains(&host.para_index)
+                    || host.paragraphs.get(host.para_index).is_some_and(|anchor| {
+                        crate::renderer::float_placement::para_offset_consumed_by_page_break(
+                            anchor,
+                            table,
+                            col_area.height,
+                            self.dpi,
+                        )
+                    })
+            );
         let effective_vertical_offset = if !is_continuation
             && !para_offset_consumed_by_page_break
             && !table.common.treat_as_char
