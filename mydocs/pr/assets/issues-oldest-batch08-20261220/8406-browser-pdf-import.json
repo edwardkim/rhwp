@@ -1,0 +1,116 @@
+{
+  "results": [
+    {
+      "source": "samples/hwpx/hwpx-h-02.pdf",
+      "expected": 9,
+      "pageCount": 9,
+      "formats": {
+        "hwp": [
+          9,
+          9
+        ],
+        "hwpx": [
+          9,
+          9
+        ]
+      },
+      "passed": true
+    },
+    {
+      "source": "samples/hwpx/form-002.pdf",
+      "expected": 10,
+      "pageCount": 10,
+      "formats": {
+        "hwp": [
+          10,
+          10
+        ],
+        "hwpx": [
+          10,
+          10
+        ]
+      },
+      "passed": true
+    },
+    {
+      "source": "samples/synam-001.pdf",
+      "expected": 35,
+      "pageCount": 35,
+      "formats": {
+        "hwp": [
+          35,
+          35
+        ],
+        "hwpx": [
+          35,
+          35
+        ]
+      },
+      "passed": true
+    },
+    {
+      "source": "samples/issue7688/reference/table-core-2020.pdf",
+      "expected": 3,
+      "pageCount": 3,
+      "formats": {
+        "hwp": [
+          3,
+          3
+        ],
+        "hwpx": [
+          3,
+          3
+        ]
+      },
+      "passed": true
+    },
+    {
+      "source": "samples/21_언어_기출_편집가능본.pdf",
+      "expected": 15,
+      "pageCount": 15,
+      "formats": {
+        "hwp": [
+          15,
+          15
+        ],
+        "hwpx": [
+          15,
+          15
+        ]
+      },
+      "passed": true
+    },
+    {
+      "source": "samples/21_언어_기출_편집가능본-2020.pdf",
+      "expected": 15,
+      "pageCount": 15,
+      "formats": {
+        "hwp": [
+          15,
+          15
+        ],
+        "hwpx": [
+          15,
+          15
+        ]
+      },
+      "passed": true
+    },
+    {
+      "source": "samples/21_언어_기출_편집가능본-2010.pdf",
+      "expected": 16,
+      "pageCount": 16,
+      "formats": {
+        "hwp": [
+          16,
+          16
+        ],
+        "hwpx": [
+          16,
+          16
+        ]
+      },
+      "passed": true
+    }
+  ]
+}
