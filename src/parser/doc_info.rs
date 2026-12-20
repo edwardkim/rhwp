@@ -128,7 +128,7 @@ pub fn parse_doc_info(data: &[u8]) -> Result<(DocInfo, DocProperties), DocInfoEr
                 doc_info.bullets.push(bullet);
             }
             tags::HWPTAG_PARA_SHAPE => {
-                let mut ps = parse_para_shape(&record.data)?;
+                let mut ps = parse_para_shape(&record.data, &doc_info.bullets)?;
                 ps.raw_data = Some(record.data.clone());
                 doc_info.para_shapes.push(ps);
             }
@@ -763,7 +763,7 @@ fn parse_tab_def(data: &[u8]) -> Result<TabDef, DocInfoError> {
     })
 }
 
-fn parse_para_shape(data: &[u8]) -> Result<ParaShape, DocInfoError> {
+fn parse_para_shape(data: &[u8], bullets: &[Bullet]) -> Result<ParaShape, DocInfoError> {
     let mut r = ByteReader::new(data);
     let mut attr1 = r.read_u32().unwrap_or(0);
     let margin_left = r.read_i32().unwrap_or(0);
@@ -811,14 +811,20 @@ fn parse_para_shape(data: &[u8]) -> Result<ParaShape, DocInfoError> {
     };
 
     // #2777 이전 rhwp HWPX 파서는 breakSetting의 keep 계열을 attr2 6-8에
-    // 저장했고 HWP5 직렬화는 이를 그대로 기록했다. 한컴 HWP5는 이 비트를 쓰지
-    // 않으므로 식별 가능한 구규약만 attr1 17-19로 1회 이관한다. attr2 bit 5는
-    // 구 widowOrphan과 정본 autoSpaceKrNum을 구별할 수 없어 정본 의미로 보존한다.
-    const LEGACY_BREAK_SETTING_MASK: u32 = (1 << 6) | (1 << 7) | (1 << 8);
-    let legacy_break_setting = attr2 & LEGACY_BREAK_SETTING_MASK;
+    // 저장했고 HWP5 직렬화는 이를 그대로 기록했다. #9656의 한컴 HWP/HWPX
+    // 짝은 체크 글머리표에서 bit 7이 checked임을 확인한다. 해당 글머리표의
+    // 체크 문자가 있을 때는 이를 보존하고, 나머지 구규약만 attr1로 이관한다.
+    // bit 5는 정본 autoSpaceKrNum으로 유지한다.
+    let checkable_bullet = (attr1 >> 23) & 3 == 3
+        && numbering_id
+            .checked_sub(1)
+            .and_then(|id| bullets.get(usize::from(id)))
+            .is_some_and(|bullet| bullet.check_bullet_char != '\0');
+    let legacy_mask = (1 << 6) | (1 << 8) | if checkable_bullet { 0 } else { 1 << 7 };
+    let legacy_break_setting = attr2 & legacy_mask;
     if legacy_break_setting != 0 {
         attr1 |= legacy_break_setting << 11;
-        attr2 &= !LEGACY_BREAK_SETTING_MASK;
+        attr2 &= !legacy_mask;
     }
 
     // 속성3 - 줄 간격 종류 확장 (5.0.2.5 이상)
@@ -992,6 +998,11 @@ fn parse_bullet(data: &[u8]) -> Result<Bullet, DocInfoError> {
     }
 
     // 체크 글머리표 문자 (WCHAR, 2바이트)
+    // Recent Hancom records store the second byte of the image ID before
+    // checkedChar. Keep compatibility with older 24-byte rhwp records.
+    if data.len() >= 25 {
+        let _ = r.read_u8();
+    }
     let check_char_u16 = r.read_u16().unwrap_or(0);
     let check_bullet_char = char::from_u32(check_char_u16 as u32).unwrap_or('\0');
 
@@ -1350,7 +1361,7 @@ mod tests {
             data.extend_from_slice(&0i16.to_le_bytes());
         }
 
-        let ps = parse_para_shape(&data).unwrap();
+        let ps = parse_para_shape(&data, &[]).unwrap();
         assert_eq!(ps.line_spacing, 160);
         assert!(matches!(ps.alignment, Alignment::Justify));
         assert!(matches!(ps.line_spacing_type, LineSpacingType::Percent));
@@ -1386,7 +1397,7 @@ mod tests {
         let legacy_attr2: u32 = (1 << 5) | (1 << 6) | (1 << 8);
         data[42..46].copy_from_slice(&legacy_attr2.to_le_bytes());
 
-        let ps = parse_para_shape(&data).expect("parse legacy para shape");
+        let ps = parse_para_shape(&data, &[]).expect("parse legacy para shape");
         assert_eq!(
             ps.attr1 & ((1 << 17) | (1 << 19)),
             (1 << 17) | (1 << 19),
@@ -1411,7 +1422,7 @@ mod tests {
         for (tail, expected) in [(7u32, 7u8), (8, 8), (9, 9)] {
             let data = make_para_shape_bytes(6u32 << 25, Some(tail));
             assert_eq!(data.len(), 58);
-            let ps = parse_para_shape(&data).unwrap();
+            let ps = parse_para_shape(&data, &[]).unwrap();
             assert_eq!(
                 ps.para_level, expected,
                 "tail={tail} 이면 개요 수준 {expected} 로 복원돼야 함(attr1 은 6 에서 포화)"
@@ -1421,7 +1432,7 @@ mod tests {
         // 1~7수준 구간은 두 출처가 일치한다 — 값이 그대로여야 한다.
         for lvl in 0u32..=6 {
             let data = make_para_shape_bytes(lvl << 25, Some(lvl));
-            let ps = parse_para_shape(&data).unwrap();
+            let ps = parse_para_shape(&data, &[]).unwrap();
             assert_eq!(ps.para_level, lvl as u8, "tail=attr1={lvl} 인 정합 레코드");
         }
 
@@ -1429,14 +1440,14 @@ mod tests {
         // 종전 동작(attr1 값)이 그대로 유지돼야 회귀가 아니다.
         for lvl in 1u32..=6 {
             let data = make_para_shape_bytes(lvl << 25, Some(0));
-            let ps = parse_para_shape(&data).unwrap();
+            let ps = parse_para_shape(&data, &[]).unwrap();
             assert_eq!(ps.para_level, lvl as u8, "tail=0/attr1={lvl} → attr1 유지");
         }
 
         // tail 이 없는 54바이트 레코드는 종전과 동일하게 attr1 만 본다.
         let data = make_para_shape_bytes(3u32 << 25, None);
         assert_eq!(data.len(), 54);
-        assert_eq!(parse_para_shape(&data).unwrap().para_level, 3);
+        assert_eq!(parse_para_shape(&data, &[]).unwrap().para_level, 3);
     }
 
     #[test]
@@ -1447,7 +1458,7 @@ mod tests {
         // 종전엔 0 리터럴이라 한컴이 읽는 개요 수준 필드가 매번 1수준으로 리셋됐다.
         for lvl in 1u32..=6 {
             let original = make_para_shape_bytes(lvl << 25, Some(lvl));
-            let ps = parse_para_shape(&original).unwrap();
+            let ps = parse_para_shape(&original, &[]).unwrap();
             let resaved = crate::serializer::doc_info::serialize_para_shape(&ps);
             assert_eq!(
                 &resaved[54..58],
@@ -1462,11 +1473,11 @@ mod tests {
         // [#2734] 개요 수준 전 범위(1~10수준)가 직렬화→재파싱을 통과해야 한다.
         // 종전엔 직렬화가 말미 4바이트를 0 리터럴로 써서 모든 수준이 0(1수준)으로 리셋됐다.
         for lvl in 0u8..=9 {
-            let mut ps = parse_para_shape(&make_para_shape_bytes(0, Some(0))).unwrap();
+            let mut ps = parse_para_shape(&make_para_shape_bytes(0, Some(0)), &[]).unwrap();
             ps.para_level = lvl;
             let bytes = crate::serializer::doc_info::serialize_para_shape(&ps);
             assert_eq!(bytes.len(), 58, "58바이트 길이 계약(#1110)은 유지");
-            let back = parse_para_shape(&bytes).unwrap();
+            let back = parse_para_shape(&bytes, &[]).unwrap();
             assert_eq!(back.para_level, lvl, "개요 수준 {lvl} 왕복 보존");
         }
     }

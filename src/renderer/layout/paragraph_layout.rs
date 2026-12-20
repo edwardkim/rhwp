@@ -718,8 +718,13 @@ pub(super) fn bullet_marker_text(
         ));
     }
     let bullet = styles.bullets.get((bullet_id - 1) as usize)?;
+    let stored_bullet_char = if para_style.checked_bullet && bullet.check_bullet_char != '\0' {
+        bullet.check_bullet_char
+    } else {
+        bullet.bullet_char
+    };
     // U+FFFF는 이미지 글머리표 표시자 — 문자 렌더링 불가, 건너뜀
-    if bullet.bullet_char == '\u{FFFF}' && bullet.image_bullet <= 0 {
+    if stored_bullet_char == '\u{FFFF}' && bullet.image_bullet <= 0 {
         return None;
     }
     // PUA 문자(0xF000~0xF0FF)를 표준 Unicode로 매핑
@@ -730,10 +735,10 @@ pub(super) fn bullet_marker_text(
     } else {
         // 확인된 암묵적 프로그램의 원 주소는 측정·paint까지 보존한다.
         // 표시 투영은 각 렌더러의 기존 공통 경로가 수행한다.
-        if crate::renderer::implicit_symbol::advance_em(bullet.bullet_char).is_some() {
-            bullet.bullet_char
+        if crate::renderer::implicit_symbol::advance_em(stored_bullet_char).is_some() {
+            stored_bullet_char
         } else {
-            map_pua_bullet_char(bullet.bullet_char)
+            map_pua_bullet_char(stored_bullet_char)
         }
     } {
         // [#7418] 글머리표 자리의 soft hyphen(U+00AD)은 한/글이 반각 하이픈으로 그린다

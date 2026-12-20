@@ -2248,6 +2248,7 @@ fn try_resolve_single_para_style<A: storage::Storage>(
         spacing_before: margin_px(ps.spacing_before),
         spacing_after: margin_px(ps.spacing_after),
         head_type: ps.head_type,
+        checked_bullet: ps.attr2 & crate::model::style::PARA_ATTR2_CHECKED_BULLET != 0,
         para_level: ps.para_level,
         numbering_id: ps.numbering_id,
         border_fill_id: ps.border_fill_id,

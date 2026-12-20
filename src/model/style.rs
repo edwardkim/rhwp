@@ -431,6 +431,9 @@ pub struct ParaShape {
 /// `0`=BREAK · `1`=SQUEEZE · `2`=KEEP. 한컴 변환본으로 1↔SQUEEZE 를 확인했다.
 pub const PARA_ATTR2_LINE_WRAP_MASK: u32 = 0x03;
 
+/// The per-paragraph checked state of a checkable bullet (HWP5 attr2 bit 7).
+pub const PARA_ATTR2_CHECKED_BULLET: u32 = 1 << 7;
+
 /// OWPML `lineWrap` 문자열 → `attr2` bits 0-1 값. 모르는 값은 BREAK(0).
 pub fn para_line_wrap_bits(value: &str) -> u32 {
     match value {
