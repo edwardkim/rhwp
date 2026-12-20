@@ -4313,64 +4313,64 @@ impl DocumentCore {
         // 두 벌이 된다.
         let wrap_width_before = self.body_wrap_width(section_idx);
         let section = &mut self.document.sections[section_idx];
-        let pd = &mut section.section_def.page_def;
-
         use super::super::helpers::{json_bool, json_u32};
 
-        if let Some(v) = json_u32(json, "width") {
-            pd.width = v;
-        }
-        if let Some(v) = json_u32(json, "height") {
-            pd.height = v;
-        }
-        if let Some(v) = json_u32(json, "marginLeft") {
-            pd.margin_left = v;
-        }
-        if let Some(v) = json_u32(json, "marginRight") {
-            pd.margin_right = v;
-        }
-        if let Some(v) = json_u32(json, "marginTop") {
-            pd.margin_top = v;
-        }
-        if let Some(v) = json_u32(json, "marginBottom") {
-            pd.margin_bottom = v;
-        }
-        if let Some(v) = json_u32(json, "marginHeader") {
-            pd.margin_header = v;
-        }
-        if let Some(v) = json_u32(json, "marginFooter") {
-            pd.margin_footer = v;
-        }
-        if let Some(v) = json_u32(json, "marginGutter") {
-            pd.margin_gutter = v;
-        }
-        if let Some(v) = json_bool(json, "landscape") {
-            pd.landscape = v;
-        }
-        if let Some(v) = json_u32(json, "binding") {
-            pd.binding = match v {
-                1 => BindingMethod::DuplexSided,
-                2 => BindingMethod::TopFlip,
-                _ => BindingMethod::SingleSided,
-            };
-        }
+        let apply_page_patch = |pd: &mut crate::model::page::PageDef| {
+            if let Some(v) = json_u32(json, "width") {
+                pd.width = v;
+            }
+            if let Some(v) = json_u32(json, "height") {
+                pd.height = v;
+            }
+            if let Some(v) = json_u32(json, "marginLeft") {
+                pd.margin_left = v;
+            }
+            if let Some(v) = json_u32(json, "marginRight") {
+                pd.margin_right = v;
+            }
+            if let Some(v) = json_u32(json, "marginTop") {
+                pd.margin_top = v;
+            }
+            if let Some(v) = json_u32(json, "marginBottom") {
+                pd.margin_bottom = v;
+            }
+            if let Some(v) = json_u32(json, "marginHeader") {
+                pd.margin_header = v;
+            }
+            if let Some(v) = json_u32(json, "marginFooter") {
+                pd.margin_footer = v;
+            }
+            if let Some(v) = json_u32(json, "marginGutter") {
+                pd.margin_gutter = v;
+            }
+            if let Some(v) = json_bool(json, "landscape") {
+                pd.landscape = v;
+            }
+            if let Some(v) = json_u32(json, "binding") {
+                pd.binding = match v {
+                    1 => BindingMethod::DuplexSided,
+                    2 => BindingMethod::TopFlip,
+                    _ => BindingMethod::SingleSided,
+                };
+            }
 
-        // FIX 1: attr 비트플래그 재구성 (bit 0 = landscape, bit 1-2 = binding)
-        pd.attr = (pd.attr & !0x07)
-            | (if pd.landscape { 1 } else { 0 })
-            | (match pd.binding {
-                BindingMethod::SingleSided => 0u32,
-                BindingMethod::DuplexSided => 1u32 << 1,
-                BindingMethod::TopFlip => 2u32 << 1,
-            });
+            // FIX 1: attr 비트플래그 재구성 (bit 0 = landscape, bit 1-2 = binding)
+            pd.attr = (pd.attr & !0x07)
+                | (if pd.landscape { 1 } else { 0 })
+                | (match pd.binding {
+                    BindingMethod::SingleSided => 0u32,
+                    BindingMethod::DuplexSided => 1u32 << 1,
+                    BindingMethod::TopFlip => 2u32 << 1,
+                });
+        };
+        apply_page_patch(&mut section.section_def.page_def);
 
-        // FIX 2: paragraphs[0]의 Control::SectionDef에도 page_def 동기화
-        let updated_page_def = section.section_def.page_def.clone();
-        if let Some(para) = section.paragraphs.get_mut(0) {
+        // Every source section definition in this section owns its saved
+        // page settings. Apply the same patch and preserve unspecified values.
+        for para in &mut section.paragraphs {
             for ctrl in &mut para.controls {
                 if let Control::SectionDef(ref mut sd) = ctrl {
-                    sd.page_def = updated_page_def;
-                    break;
+                    apply_page_patch(&mut sd.page_def);
                 }
             }
         }
