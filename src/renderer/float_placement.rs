@@ -11677,6 +11677,34 @@ pub(crate) fn reflow_empty_table_host(para: &Paragraph, table: &Table) -> bool {
     para.line_segs.is_empty() && computed_empty_table_host(para, table)
 }
 
+/// 저장 줄 없이 재조판한 빈 문단의 계산 줄을 글자처럼 취급한 표가 채우고, 문단 기준
+/// 자리차지 표 하나가 함께 있는 호스트. 자리차지 표는 계산 줄과 같은 문단 위끝에서
+/// 세로 오프셋으로 놓이며, 줄과 표는 병렬로 점유한다. 문단 끝은 둘 중 아래쪽이다.
+/// 줄의 높이는 글자처럼 취급한 표가 정하므로, 빈 호스트처럼 표 높이를 줄에 예약하지 않는다.
+pub(crate) fn computed_inline_line_float_host(para: &Paragraph, table: &Table) -> bool {
+    let mut inline_tables = 0usize;
+    let mut float_tables = 0usize;
+    for control in para.controls.iter().filter(|control| {
+        !control_leaves_table_anchor_empty(control) && !is_non_flow_decoration(control)
+    }) {
+        match control {
+            Control::Table(other) if other.common.treat_as_char => inline_tables += 1,
+            Control::Table(other) if is_para_topbottom_float(&other.common) => float_tables += 1,
+            _ => return false,
+        }
+    }
+    para.text.is_empty()
+        && !para.layout_object_projection
+        && para.line_segs.iter().all(|line| {
+            line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+        })
+        && inline_tables > 0
+        && float_tables == 1
+        && is_para_topbottom_float(&table.common)
+        && matches!(table.common.vert_align, VertAlign::Top)
+        && signed_hwpunit(table.common.vertical_offset) >= 0
+}
+
 /// 계산 줄은 현재 글자·문단 모양에서 구성한다. 캐시에 남은 옛 줄 높이는
 /// 독립 저장 사다리가 아니며, 줄 부재와 같은 재조판 계약으로 처리한다.
 pub(crate) fn computed_empty_table_host(para: &Paragraph, table: &Table) -> bool {

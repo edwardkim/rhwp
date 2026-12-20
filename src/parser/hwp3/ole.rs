@@ -40,8 +40,7 @@ impl Hwp3OleInfo {
         }
         let signature = reader.read_u32::<LittleEndian>()?;
 
-        let mut storage_data = super::alloc_record_buf((total_length - 4) as usize)?;
-        reader.read_exact(&mut storage_data)?;
+        let storage_data = super::read_record_buf(&mut reader, (total_length - 4) as usize)?;
 
         // 0xF8995567 (한글 3.0 ~ 3.0a - ILockBytes)
         // 0xF8995568 (한글 3.0b 이상 - StgCreateDocfile)

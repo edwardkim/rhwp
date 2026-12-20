@@ -1,0 +1,53 @@
+[
+  {
+    "sample": "mydocs/pr/assets/issues-oldest-batch10-20261220/9439/kaf-converted.hwp",
+    "pdf": "pdf/issue9439/kaf-converted-2020.pdf",
+    "resolverCandidate": false,
+    "status": "candidate",
+    "print": null,
+    "sampleHash": {
+      "state": "match",
+      "recordedSha256": "f14917caaf1ed5f0eecc10326518e54bf18a6d99c593868cf8748c17d385935e",
+      "actualSha256": "f14917caaf1ed5f0eecc10326518e54bf18a6d99c593868cf8748c17d385935e",
+      "actualBytes": 2194432
+    },
+    "pdfHash": {
+      "state": "match",
+      "recordedSha256": "22984cec7c182defd7aa2ca80a8ac14ada460ceb277cda3a9a651013bbe30f36",
+      "actualSha256": "22984cec7c182defd7aa2ca80a8ac14ada460ceb277cda3a9a651013bbe30f36",
+      "actualBytes": 789544
+    }
+  },
+  {
+    "sample": "samples/issue9419/kaf_appendix_2020.hwpx",
+    "pdf": "pdf/issue9439/kaf_appendix_2020-2020.pdf",
+    "resolverCandidate": false,
+    "status": "verified",
+    "print": {
+      "kind": "MCP Print",
+      "jobId": "2fb6e4aa-cd69-4ea2-9017-e97cf6da1498",
+      "result": {
+        "job_id": "2fb6e4aa-cd69-4ea2-9017-e97cf6da1498",
+        "engine": "2020",
+        "hancom_version": "11.0.0.9172",
+        "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+        "pdf_print_method": 0,
+        "input_preprocess": "none",
+        "pdf_page_count": 54,
+        "bytes": 790084
+      }
+    },
+    "sampleHash": {
+      "state": "match",
+      "recordedSha256": "57f6d3a62073e6b026e7e81119551ef2737080c8ea21fbb5a0a38d1c4e562676",
+      "actualSha256": "57f6d3a62073e6b026e7e81119551ef2737080c8ea21fbb5a0a38d1c4e562676",
+      "actualBytes": 2338882
+    },
+    "pdfHash": {
+      "state": "match",
+      "recordedSha256": "f9398905045c883676eb8a09098474ed62f4c443c88493716e67b22360cd0b5b",
+      "actualSha256": "f9398905045c883676eb8a09098474ed62f4c443c88493716e67b22360cd0b5b",
+      "actualBytes": 790084
+    }
+  }
+]

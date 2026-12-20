@@ -1636,6 +1636,32 @@ pub struct PdfExportOptions {
     pub embed_text: bool,
 }
 
+/// Caller-owned font inventory for repeated SVG-compatible PDF exports.
+/// Create a new context after changes to fonts or export options. Each export
+/// still creates its own PDF object graph and page conversion state.
+#[cfg(not(target_arch = "wasm32"))]
+#[derive(Clone)]
+pub struct PdfExportContext {
+    options: PdfExportOptions,
+    fontdb: std::sync::Arc<usvg::fontdb::Database>,
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl PdfExportContext {
+    pub fn new(options: PdfExportOptions) -> Self {
+        let fontdb = std::sync::Arc::new(create_fontdb(&options));
+        Self { options, fontdb }
+    }
+
+    pub fn options(&self) -> &PdfExportOptions {
+        &self.options
+    }
+
+    pub(crate) fn fontdb(&self) -> &std::sync::Arc<usvg::fontdb::Database> {
+        &self.fontdb
+    }
+}
+
 #[cfg(not(target_arch = "wasm32"))]
 impl Default for PdfExportOptions {
     fn default() -> Self {
@@ -2578,6 +2604,7 @@ where
         to_chunk,
         &[],
         &[],
+        None,
     )
 }
 
@@ -2606,7 +2633,7 @@ where
         bool,
     ) -> Result<(pdf_writer::Chunk, pdf_writer::Ref), svg2pdf::ConversionError>,
 {
-    svgs_to_pdf_annotations_impl(svg_pages, links, export_options, to_chunk, &[], &[])
+    svgs_to_pdf_annotations_impl(svg_pages, links, export_options, to_chunk, &[], &[], None)
         .map(|export| export.bytes)
 }
 
@@ -2629,7 +2656,7 @@ pub fn svgs_to_pdf_with_annotations_report(
     destinations: &[Vec<super::hyperlinks::PdfNamedDestination>],
     options: &PdfExportOptions,
 ) -> Result<SvgPdfExport, String> {
-    svgs_to_pdf_with_document_navigation(svg_pages, links, destinations, &[], options)
+    svgs_to_pdf_with_document_navigation(svg_pages, links, destinations, &[], options, None)
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -2639,6 +2666,7 @@ pub(crate) fn svgs_to_pdf_with_document_navigation(
     destinations: &[Vec<super::hyperlinks::PdfNamedDestination>],
     outline: &[PdfOutlineEntry],
     options: &PdfExportOptions,
+    reusable_fontdb: Option<&std::sync::Arc<usvg::fontdb::Database>>,
 ) -> Result<SvgPdfExport, String> {
     svgs_to_pdf_annotations_impl(
         svg_pages,
@@ -2647,6 +2675,7 @@ pub(crate) fn svgs_to_pdf_with_document_navigation(
         svg2pdf_to_chunk,
         destinations,
         outline,
+        reusable_fontdb,
     )
 }
 
@@ -2658,6 +2687,7 @@ fn svgs_to_pdf_annotations_impl<F>(
     mut to_chunk: F,
     destinations: &[Vec<super::hyperlinks::PdfNamedDestination>],
     outline: &[PdfOutlineEntry],
+    reusable_fontdb: Option<&std::sync::Arc<usvg::fontdb::Database>>,
 ) -> Result<SvgPdfExport, String>
 where
     F: FnMut(
@@ -2674,10 +2704,12 @@ where
     use pdf_writer::{Finish, Pdf, Ref};
     use std::collections::HashMap;
 
-    let fontdb = create_fontdb(export_options);
+    let fontdb = reusable_fontdb
+        .cloned()
+        .unwrap_or_else(|| std::sync::Arc::new(create_fontdb(export_options)));
     let options = usvg::Options {
         font_resolver: compatibility_pdf_font_resolver(&fontdb, &export_options.fallback_serif),
-        fontdb: std::sync::Arc::new(fontdb),
+        fontdb,
         image_href_resolver: pdf_image_href_resolver(),
         ..Default::default()
     };

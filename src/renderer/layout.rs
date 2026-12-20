@@ -1359,36 +1359,74 @@ fn para_has_visible_text(para: &Paragraph) -> bool {
 /// The first empty host owns the column origin and its saved successor owns
 /// the entire outer height of a paragraph-relative top/bottom table.
 pub(crate) fn stored_leading_topbottom_advance(
-    para: &Paragraph,
-    next: &Paragraph,
+    paragraphs: &[Paragraph],
+    owner: usize,
     table: &crate::model::table::Table,
 ) -> Option<i32> {
+    use crate::model::paragraph::{ColumnBreakType, LineSeg};
+    let para = paragraphs.get(owner)?;
+    let next = paragraphs.get(owner + 1)?;
     let [line] = para.line_segs.as_slice() else {
         return None;
     };
     if para_has_visible_text(para)
         || para.stored_text_partition_is_dirty()
-        || next.stored_text_partition_is_dirty()
         || line.vertical_pos != 0
         || line.segment_width != 0
     {
         return None;
     }
-    let following = next.line_segs.first()?;
     let common = &table.common;
-    (!common.treat_as_char
-        && common.text_wrap == crate::model::shape::TextWrap::TopAndBottom
-        && common.vert_rel_to == VertRelTo::Para
-        && common.vert_align == crate::model::shape::VertAlign::Top
-        && common.vertical_offset == 0
-        && common.flow_with_text
-        && !common.allow_overlap
-        && table.caption.is_none()
-        && i64::from(following.vertical_pos)
-            == i64::from(common.height)
-                + i64::from(table.outer_margin_top)
-                + i64::from(table.outer_margin_bottom))
-    .then_some(following.vertical_pos)
+    if common.treat_as_char
+        || common.text_wrap != crate::model::shape::TextWrap::TopAndBottom
+        || common.vert_rel_to != VertRelTo::Para
+        || common.vert_align != crate::model::shape::VertAlign::Top
+        || common.allow_overlap
+        || table.caption.is_some()
+    {
+        return None;
+    }
+    let offset = signed_hwpunit(common.vertical_offset);
+    let advance = i32::try_from(
+        i64::from(common.height)
+            + i64::from(table.outer_margin_top)
+            + i64::from(table.outer_margin_bottom)
+            + i64::from(offset),
+    )
+    .ok()?;
+    if advance <= 0 {
+        return None;
+    }
+    let witnessed = |paragraph: &Paragraph| {
+        !paragraph.stored_text_partition_is_dirty()
+            && paragraph
+                .line_segs
+                .first()
+                .is_some_and(|following| following.vertical_pos == advance)
+    };
+    if offset == 0 && common.flow_with_text && witnessed(next) {
+        return Some(advance);
+    }
+    // The opening header table may extend into the header band. A subsequent
+    // physical column's first saved line independently proves the reserved end,
+    // even when the first column's successor has been reflowed on an old save.
+    if offset < 0
+        && !common.flow_with_text
+        && common.horz_rel_to == HorzRelTo::Column
+        && common.horz_align == HorzAlign::Left
+        && line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+    {
+        let boundary = paragraphs[owner + 1..]
+            .iter()
+            .find(|paragraph| paragraph.column_type != ColumnBreakType::None)?;
+        if boundary.column_type == ColumnBreakType::Column
+            && witnessed(boundary)
+            && boundary.line_segs[0].tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+        {
+            return Some(advance);
+        }
+    }
+    None
 }
 
 /// [#7203] 쪽(단) 맨 위에 앉은 어울림(TAC) 표 호스트의 저장 첫 줄 `vertical_pos`(px).
@@ -8020,11 +8058,9 @@ impl LayoutEngine {
                     prev_zone_layout_for_sep = Some(zone_layout.clone());
                     prev_zone_sep_y_start = current_zone_start_y.max(zone_layout.body_area.y);
                     if let Some(owner) = new_zone_first_para {
-                        if let (Some(para), Some(next)) =
-                            (paragraphs.get(owner), paragraphs.get(owner + 1))
-                        {
+                        if let Some(para) = paragraphs.get(owner) {
                             if para.controls.iter().any(|control| matches!(control,
-                                Control::Table(table) if stored_leading_topbottom_advance(para, next, table).is_some()))
+                                Control::Table(table) if stored_leading_topbottom_advance(paragraphs, owner, table).is_some()))
                             {
                                 if let Some((_, bottom)) = body_wide_reserved.iter().find(|(pi, _)| *pi == owner) {
                                     prev_zone_sep_y_start = prev_zone_sep_y_start.max(*bottom);
@@ -9149,7 +9185,16 @@ impl LayoutEngine {
         // body_area 전체에 걸치는 개체의 예약 높이 병합 (현재 단에도 반영)
         for &(pi, bottom_y) in body_wide_reserved {
             if let Some(existing) = shape_reserved.iter_mut().find(|(p, _)| *p == pi) {
-                if bottom_y > existing.1 {
+                // The witnessed opening frame has already accounted for the signed
+                // offset. The local fallback must not add the lifted portion again.
+                let stored_opening = paragraphs.get(pi).is_some_and(|para| {
+                    para.controls.iter().any(|control| {
+                        matches!(control,
+                        Control::Table(table) if signed_hwpunit(table.common.vertical_offset) < 0
+                            && stored_leading_topbottom_advance(paragraphs, pi, table).is_some())
+                    })
+                });
+                if stored_opening || bottom_y > existing.1 {
                     existing.1 = bottom_y;
                 }
             } else {
@@ -9202,7 +9247,6 @@ impl LayoutEngine {
                 return None;
             }
             let para = paragraphs.get(owner)?;
-            let next = paragraphs.get(owner + 1)?;
             col_content.items.iter().find_map(|item| {
                 let PageItem::Table {
                     para_index,
@@ -9217,7 +9261,8 @@ impl LayoutEngine {
                 let Control::Table(table) = para.controls.get(*control_index)? else {
                     return None;
                 };
-                stored_leading_topbottom_advance(para, next, table).map(|advance| (owner, advance))
+                stored_leading_topbottom_advance(paragraphs, owner, table)
+                    .map(|advance| (owner, advance))
             })
         });
         // body_area 전체에 걸치는 개체: 단 시작 y_offset을 개체 하단 아래로 초기화
@@ -12332,6 +12377,7 @@ impl LayoutEngine {
             // resolved trailing object, independently of their emission order.
             // Only the final item closes the paragraph. Following paragraphs,
             // including empty ones, consume their own line advances afterwards.
+            let mut owns_flow_floor = false;
             if paragraph_last_items.get(&item_para) == Some(&item_ordinal) {
                 if let Some(spacing) = deferred_paragraph_spacing.remove(&item_para) {
                     new_y += spacing;
@@ -12350,7 +12396,6 @@ impl LayoutEngine {
                         spacing_after,
                     )
                 });
-                let mut owns_flow_floor = false;
                 for (&(owner, _), placement) in &col_content.paragraph_float_placements {
                     if owner == item_para
                         && matches!(
@@ -12425,15 +12470,16 @@ impl LayoutEngine {
                         }
                     }
                 }
-                if owns_flow_floor {
-                    hcursor.min_flow_floor = hcursor.min_flow_floor.max(new_y);
-                }
             }
-            // The saved successor already includes the table's outer margins.
+            // The saved successor includes the full table placement, including
+            // the signed offset. Publish its end before recording the flow floor.
             if let Some((owner, advance)) = stored_topbottom_owner {
                 if owner == item_para && matches!(item, PageItem::Table { .. }) {
                     new_y = col_area.y + hwpunit_to_px(advance, self.dpi);
                 }
+            }
+            if owns_flow_floor {
+                hcursor.min_flow_floor = hcursor.min_flow_floor.max(new_y);
             }
             if std::env::var_os("RHWP_DIAG_FLOW_ORIGIN").is_some() {
                 eprintln!(
@@ -15592,6 +15638,23 @@ impl LayoutEngine {
                 } else {
                     None
                 };
+                // In a witnessed column-relative side lane, the stored vertical
+                // offset names the outside edge; the visible frame starts after
+                // the top margin, just like its horizontal origin (#9432).
+                let visible_square_offset_hu = signed_hwpunit(t.common.vertical_offset)
+                    .saturating_add(
+                        if t.common.horz_rel_to == HorzRelTo::Column
+                            && super::text_anchor_square_table_left_strip(
+                                para,
+                                paragraphs.get(para_index + 1),
+                            )
+                            .is_some()
+                        {
+                            square_float_outer_margin_top_hu(t).unwrap_or(0)
+                        } else {
+                            0
+                        },
+                    );
                 let visible_outer_top_px = if is_current_visible_para_float {
                     hwpunit_to_px(t.outer_margin_top as i32, self.dpi)
                 } else {
@@ -15687,8 +15750,7 @@ impl LayoutEngine {
                             // para_float_lane 경로가, 저장 사다리 신호가 있는 우측 다줄 wrap 은
                             // square_anchor_y 가 이미 정합 처리하므로 여기 오지 않는다.
                             // 음수 오프셋은 실측이 없어 종전(무시) 동작을 유지한다.
-                            para_y_for_table
-                                + hwpunit_to_px(signed_hwpunit(t.common.vertical_offset), self.dpi)
+                            para_y_for_table + hwpunit_to_px(visible_square_offset_hu, self.dpi)
                         } else if tac_detached_line_shift > 0.0 {
                             y_offset + tac_detached_line_shift
                         // The typesetter's inline placement already includes the

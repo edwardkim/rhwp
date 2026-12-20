@@ -6234,17 +6234,25 @@ impl LayoutEngine {
                     continue;
                 }
                 let (bottom_y, shape_y) = if let Control::Table(table) = ctrl {
-                    if let Some(advance) = paragraphs
-                        .get(*para_index + 1)
-                        .and_then(|next| super::stored_leading_topbottom_advance(para, next, table))
-                        .filter(|_| {
-                            col_content
-                                .items
-                                .first()
-                                .is_some_and(|item| item.para_index() == *para_index)
-                        })
+                    if let Some(advance) =
+                        super::stored_leading_topbottom_advance(paragraphs, *para_index, table)
+                            .filter(|_| {
+                                col_content
+                                    .items
+                                    .first()
+                                    .is_some_and(|item| item.para_index() == *para_index)
+                            })
                     {
-                        (body_area.y + hwpunit_to_px(advance, self.dpi), body_area.y)
+                        (
+                            body_area.y + hwpunit_to_px(advance, self.dpi),
+                            body_area.y
+                                + hwpunit_to_px(
+                                    crate::renderer::float_placement::signed_hwpunit(
+                                        common.vertical_offset,
+                                    ),
+                                    self.dpi,
+                                ),
+                        )
                     } else if matches!(common.vert_rel_to, VertRelTo::Page | VertRelTo::Paper) {
                         let (ref_y, ref_h) = if common.vert_rel_to == VertRelTo::Page {
                             (body_area.y, body_area.height)

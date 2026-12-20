@@ -1,0 +1,21 @@
+[
+  {
+    "sample": "samples/mel-001.hwp",
+    "pdf": "pdf/issue9570/mel-001-2020.pdf",
+    "resolverCandidate": false,
+    "status": "candidate",
+    "print": null,
+    "sampleHash": {
+      "state": "match",
+      "recordedSha256": "58b0542bdfd0d6339241ff12c3705fa61aed8f417290d0c5929fd289111294a3",
+      "actualSha256": "58b0542bdfd0d6339241ff12c3705fa61aed8f417290d0c5929fd289111294a3",
+      "actualBytes": 273408
+    },
+    "pdfHash": {
+      "state": "match",
+      "recordedSha256": "84a7598415b29d864eb74299b577ecd353b771922da3d1b60ca450ed52517fde",
+      "actualSha256": "84a7598415b29d864eb74299b577ecd353b771922da3d1b60ca450ed52517fde",
+      "actualBytes": 645884
+    }
+  }
+]

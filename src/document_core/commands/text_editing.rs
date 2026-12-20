@@ -2445,6 +2445,28 @@ impl DocumentCore {
 
     /// 지정된 문단의 line_segs를 컬럼 너비 기반으로 재계산한다.
     pub(crate) fn reflow_paragraph(&mut self, section_idx: usize, para_idx: usize) {
+        let para = &self.document.sections[section_idx].paragraphs[para_idx];
+        // 분리 직후 새 번호 문단은 아직 번호 문자열이 없다. batch에서 쪽 나누기가
+        // 지연되어도 줄 계산 전에 문서 순서의 번호 폭을 확정한다.
+        if matches!(
+            para.numbering_marker,
+            crate::model::paragraph::NumberingMarker::Unresolved
+        ) && self
+            .styles
+            .para_styles
+            .get(para.para_shape_id as usize)
+            .is_some_and(|style| {
+                matches!(
+                    style.head_type,
+                    crate::model::style::HeadType::Number | crate::model::style::HeadType::Outline
+                )
+            })
+        {
+            crate::renderer::layout::assign_numbering_markers(
+                &mut self.document.sections,
+                &self.styles,
+            );
+        }
         let section = &self.document.sections[section_idx];
         let page_def = &section.section_def.page_def;
         // 해당 문단에 적용되는 ColumnDef를 찾음 (구역 내 다단↔단일단 전환 지원)
