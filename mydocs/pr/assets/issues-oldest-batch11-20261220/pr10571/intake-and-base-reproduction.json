@@ -1,0 +1,65 @@
+{
+  "number": 10571,
+  "source_head": "1a0f60db7ef2136385dcb408150f10c73f21b8d4",
+  "source_commits": [
+    "c30f7ea26ccb0ffd56cb103bc0a8d0da286ac3b7",
+    "a972e982e98bd187795775d102e5addeeb3a8bd5",
+    "519f83d12880f0d3930d8e1cc65e1f3406a1d556",
+    "8f15bddb4e9889aede8158f883d9e9ff028c02c2",
+    "66a34ffd003068887ac77125f02fbececefed99f",
+    "1a0f60db7ef2136385dcb408150f10c73f21b8d4"
+  ],
+  "base": "a9d15578607feb54139c52fb5f0808f01454e95c",
+  "previous_candidate_head": "6d47077dbaa49d566362cff9a8b8601aefd7841b",
+  "post_rebase_head": "ce811c15235902ffc925cb616dd123208f5b0875",
+  "rebase_without_conflicts": true,
+  "reviewer": "jangster77",
+  "input": {
+    "path": "samples/issue10555/artist_rights_act_comparison.hwp",
+    "sha256": "37a97143ca55b5ab6230a531adf231fe21b6ff569e48303327a2b3ada0960e4f"
+  },
+  "pdf": {
+    "path": "pdf/issue10555/artist_rights_act_comparison-2020.pdf",
+    "sha256": "b25abab7f6f70735b6c62d4f7dba161d94cda831598167fa4879a95eb0f2deda",
+    "pdfinfo": {
+      "Creator": "Hwp 2020 11.0.0.9172",
+      "Producer": "Hancom PDF 1.3.0.550",
+      "Pages": "30",
+      "Page size": "841 x 595 pts (A4)"
+    }
+  },
+  "previous": [
+    {
+      "backend": "native",
+      "binary_sha256": "1db154fb38f7084a5b3fb18ec2dda6fb32a458fcb8a5ca295df8763457e4a93d",
+      "pages": 30,
+      "minimum": 27.87,
+      "tsv_sha256": "ec9daab9ff5a033ca33604f4a049770f8a6ba1577b0ae2b10bb624ebf62f6c0b",
+      "below_98": [
+        14,
+        15,
+        23,
+        28,
+        29,
+        30
+      ],
+      "expected_result": "reproduced visual mismatch"
+    },
+    {
+      "backend": "wasm",
+      "binary_sha256": "59272c85412b6cbba6dfa25ce41a102abb7364fd25376e342f9b070db1fb7018",
+      "pages": 30,
+      "minimum": 28.35,
+      "tsv_sha256": "26af9602cd6ba54b4dce6bb1196b980fae6b287cf4b80aef915475abc26de7d2",
+      "below_98": [
+        14,
+        15,
+        23,
+        28,
+        29,
+        30
+      ],
+      "expected_result": "reproduced visual mismatch"
+    }
+  ]
+}
