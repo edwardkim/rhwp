@@ -5,3 +5,5 @@
 공통 profile 적용을 최초 스타일 해소와 명시적 환경/호환 모드 재해소에서 공유한다. HWP3의 기존 Legacy 계약과 PDF 예외는 그대로 적용한다. Mac 사용자 글꼴 격리에서 `mel-001.hwp` 미편집 쪽의 render geometry와 문단 63의 동일 편집 시작 위치를 확인했고 #7737의 독립 인쇄 관계 회귀도 통과했다. #9566과 함께 23건 통과. `output/pr-review/issues-oldest-batch10-20261220/logs/9570-9566-focused.log`.
 
 최종 코드의 원본 `mel-001.hwp`는 새 한컴 2020 MCP Hancom PDF Print를 기준으로 Native 20쪽 최저 98.68%를 확인했다. [전쪽 TSV](native-original.tsv) · [MCP 영수증](mcp-receipt.json).
+
+기본 WASM 검사 목록의 중복 프로그램 때문에 outline font byte limit에 닿았다. 한컴 인쇄에 쓰인 원본 프로그램만 명시적으로 공급하여 20쪽 fresh WASM 최저 98.69%로 완료했다. [전쪽 TSV](wasm-original.tsv). 별도 글꼴 공급 조건과 두 실제 Hancom Gothic 원본 해시는 아래 검증용 글꼴 목록에 기록했다.
