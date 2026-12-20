@@ -7,3 +7,8 @@
 원인은 셀 분할이 실제 7894HU의 행 프레임과 1282HU의 자기 내용 요구량을 고려하지 않고 저장된 빈 셀의 282HU 여백 합을 반으로 분배한 데 있으며, 전체 병합은 사용하지 않는 열 경계를 유지한다. 구조 보정은 편집 API의 정상 진입점과 기존 행·표 측정 및 후속 문단 이동 계약을 사용한다.
 
 최소 글꼴 Native Skia 집중 회귀에서 원문 분할의 1282/6612HU 및 9176HU, 전체 병합의 1×1·12694HU·14860HU를 확인했다. HWP와 HWPX를 각각 두 차례 저장하고 재열어 표·셀의 구조 및 후속 위치를 다시 확인했다. #9146, #10462, #7515, #9767 등 기존 표 편집 대조를 포함한 집중 38건 전부 통과했다.
+
+실제 Native CLI `edit split-cell-into` 및 `edit merge-cells`를 원본에 실행하여 `samples/issue9803/{split,merge}.hwpx`를 얻었다. 두 산출물의 구조를 원 작성자 한컴 2022 기록과 대조했다. 편집된 실제 산출물을 MCP 한컴 2020(11.0.0.9172) Hancom PDF Print로 각각 출력하여, 저장 결과가 한컴과 rhwp에서 동일하게 보이는지도 확인했다. 분할과 병합 모두 1쪽이고 Native raw 100.00%다. 구조의 독립 기대값은 원 작성자의 기록이며, 이 Print는 검증된 편집 산출물의 재열기·인쇄 대조다.
+
+- [분할 Native TSV](native/split/silhouette.tsv) · [review](native/split/review_001.png) · [overlay](native/split/overlay_001.png)
+- [병합 Native TSV](native/merge/silhouette.tsv) · [review](native/merge/review_001.png) · [overlay](native/merge/overlay_001.png)
