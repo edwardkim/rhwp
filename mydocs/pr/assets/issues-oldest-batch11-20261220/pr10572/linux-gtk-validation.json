@@ -150,7 +150,8 @@
   "ui_logs_sha256": {
     "hwpx": "2e289e226ff0c44d2e1d01c1a35f9109a7a0ba949e77f75f5d6f710547d266bf",
     "hwp": "838b0bc7dbabb132690227006c58a772873d4ea05d961e7f8af6e9c3c511c19f",
-    "open": "a4aa0a78b2c4bd2bc8f636277baa3c41defd11eb3427b0d3bf249933305e9ec8"
+    "open": "a4aa0a78b2c4bd2bc8f636277baa3c41defd11eb3427b0d3bf249933305e9ec8",
+    "save_as": "0b70f35beba4882d557da4714eb02534afc2a96de02b09976b9c2a34e50d6a61"
   },
   "ui_open_results": [
     {
@@ -159,6 +160,18 @@
       "opened_sha256": "0b250ddb5a578a6a278cbbc90779d2236fcfa454b9e455124d033bf9cec1df8b",
       "name_cell": "   q            ",
       "title": "other-form.hwpx — RHWP"
+    }
+  ],
+  "ui_saveas_results": [
+    {
+      "test": "save-as-cancel-preserves-new-document",
+      "title": "새 문서.hwpx * — RHWP"
+    },
+    {
+      "test": "save-as-resumes-new-once",
+      "sha256": "8e8082e4ba751c15b31734fbd7cb8074c26b19f745cfb9dcf39ee1fa1c698df4",
+      "title": "새 문서.hwpx — RHWP",
+      "saved_text": "q"
     }
   ]
 }
