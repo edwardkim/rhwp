@@ -87,8 +87,7 @@ fn verified_technical_symbol_entry(metric: &FontMetric, ch: char) -> Option<(boo
     // gulim.ttc(05a38ff2…)의 GulimChe cmap/hmtx. 한글 2024 Print에서도
     // 10pt의 ┌─┬ 원점 간격은 약 10pt다. 이중선은 같은 글꼴에서 반각이며
     // cmap에 없는 나머지 선 문자는 기존 대체 글꼴 판정을 유지한다.
-    if (metric.name, metric.em_size, metric.bold, metric.italic)
-        == ("GulimChe", 1024, false, false)
+    if (metric.name, metric.em_size, metric.bold, metric.italic) == ("GulimChe", 1024, false, false)
     {
         match ch {
             '\u{2500}'..='\u{2503}' | '\u{250C}'..='\u{254B}' => return Some((true, 1024)),
