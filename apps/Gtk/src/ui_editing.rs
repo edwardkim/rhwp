@@ -462,7 +462,7 @@ impl Viewer {
         if state.file_busy() {
             return;
         }
-        if matches!(&edit, Edit::Insert(text) | Edit::Preedit(text) | Edit::Paste(text) if text.len() > MAX_INPUT_BYTES)
+        if matches!(&edit, Edit::Insert(text) | Edit::Preedit(text) | Edit::Paste { text, .. } if text.len() > MAX_INPUT_BYTES)
         {
             drop(state);
             self.show_status("한 번에 입력할 수 있는 텍스트가 너무 깁니다.");
@@ -511,20 +511,32 @@ impl Viewer {
     }
 
     fn paste(self: &Rc<Self>) {
+        let Some(target) = self.insertion_target() else {
+            return;
+        };
+        if self.maybe_composing() || self.state.borrow().requested_page != target.0.index {
+            return;
+        }
         let weak = Rc::downgrade(self);
-        let page = self.state.borrow().page;
         self.window
             .clipboard()
             .read_text_async(gio::Cancellable::NONE, move |result| {
                 let Some(viewer) = weak.upgrade() else { return };
-                let current = viewer.state.borrow().page;
-                if current
-                    .zip(page)
-                    .is_some_and(|(current, old)| current.same_content(old))
-                    && let Ok(Some(text)) = result
-                {
-                    viewer.queue_edit(Edit::Paste(text.to_string()));
+                let Ok(Some(text)) = result else { return };
+                if text.is_empty() {
+                    return;
                 }
+                if !viewer.insert_target_matches(&target)
+                    || viewer.maybe_composing()
+                    || viewer.state.borrow().requested_page != target.0.index
+                {
+                    viewer.show_status("붙여넣을 위치가 변경되었습니다. 다시 시도해 주세요.");
+                    return;
+                }
+                viewer.queue_edit(Edit::Paste {
+                    target,
+                    text: text.to_string(),
+                });
             });
     }
 
