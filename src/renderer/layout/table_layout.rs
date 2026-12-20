@@ -2643,18 +2643,30 @@ fn stored_text_paragraphs_share_vpos_frame(
     })
 }
 
-/// 다음 저장 줄이 앞 줄의 음수 줄 간격 전진(줄 높이 + 줄 간격)에 정확히 놓였는가.
-/// 앞 줄 바닥보다 위지만 앞 줄이 스스로 저장한 걸음이므로 되감김이 아니다.
+/// 다음 저장 줄이 앞 줄이 스스로 저장한 한 걸음에 정확히 놓였는가.
+/// 앞 줄 바닥(vpos + 줄 높이)보다 위지만 되감김이 아닌 두 경우를 받는다.
+///
+/// - 음수 줄 간격 전진: 다음 vpos = 앞 vpos + 줄 높이 + 줄 간격(#9353).
+/// - 글자 높이 전진: 앞 줄의 줄 높이가 글자 높이보다 크게 저장됐어도(같은 문단의
+///   다음 줄에 놓일 글자처럼 취급한 그림 높이를 담은 줄) 한컴이 저장한 다음 vpos 가
+///   앞 vpos + 글자 높이 + 줄 간격이면, 그 줄은 글자 높이만큼만 전진한 평범한 줄이다
+///   (문서 이슈 #322: 43496 보도자료 표 행 7 문단 10 — 24772 lh 29844 th 1300 ls 652
+///   → 26724). 쪽 되감김은 새 쪽 원점에서 다시 시작하므로 앞 줄의 자기 전진과 같은
+///   값에 우연히 놓일 근거가 없다.
 fn stored_line_advance_is_negative_step(
     previous: &crate::model::paragraph::LineSeg,
     next: &crate::model::paragraph::LineSeg,
 ) -> bool {
-    previous.line_spacing < 0
+    let start = i64::from(previous.vertical_pos);
+    let next_vpos = i64::from(next.vertical_pos);
+    let negative_step = previous.line_spacing < 0
         && previous.line_height + previous.line_spacing >= 0
-        && i64::from(next.vertical_pos)
-            == i64::from(previous.vertical_pos)
-                + i64::from(previous.line_height)
-                + i64::from(previous.line_spacing)
+        && next_vpos == start + i64::from(previous.line_height) + i64::from(previous.line_spacing);
+    let text_height_step = previous.text_height > 0
+        && previous.text_height < previous.line_height
+        && previous.text_height + previous.line_spacing > 0
+        && next_vpos == start + i64::from(previous.text_height) + i64::from(previous.line_spacing);
+    negative_step || text_height_step
 }
 
 /// 문단 경계에서 다음 문단의 첫 저장 줄이 앞 문단 끝 줄의 원점 이하로 돌아가는가.
