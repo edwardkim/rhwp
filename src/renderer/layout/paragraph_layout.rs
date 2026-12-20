@@ -1557,8 +1557,40 @@ struct RunEmitVars<'a> {
 // 불필요·유해(㊞ 오라클 −15px)해져 제거. 제거+교정 시 ㊞ = 오라클 +6.2px,
 // issue_2020 도장 정렬 핀 4/4 유지 (PR #2510 코멘트 5017316669 실측).
 
+/// 같은 줄에서 한글과 영문·숫자가 직접 맞닿을 때만 한글 크기의 1/4을
+/// 전진한다. 문자나 공백을 삽입하지 않아 원문 위치와 양쪽 정렬의 공백 수를 보존한다.
+fn automatic_run_gap(
+    line: &ComposedLine,
+    index: usize,
+    para: Option<&Paragraph>,
+    char_pos: usize,
+    style: Option<&crate::renderer::style_resolver::ResolvedParaStyle>,
+    styles: &ResolvedStyleSet,
+) -> f64 {
+    let Some(style) = style.filter(|s| s.auto_space_kr_en || s.auto_space_kr_num) else {
+        return 0.0;
+    };
+    if index == 0 {
+        return 0.0;
+    }
+    let left = &line.runs[index - 1];
+    let right = &line.runs[index];
+    if left.inserted_control_text || right.inserted_control_text {
+        return 0.0;
+    }
+    let Some((a, b)) = left.text.chars().next_back().zip(right.text.chars().next()) else {
+        return 0.0;
+    };
+    let offsets = para.map_or(&[][..], |p| p.char_offsets.as_slice());
+    style.automatic_gap(a, b, offsets, char_pos, |before| {
+        (if before { left } else { right }).line_box_font_size(styles)
+    })
+}
+
 /// [#1925 추출] `estimate_line_run_widths` 결과 — est 사전 폭 추정 산출물.
 struct LineWidthEst {
+    /// 선두 공백을 따로 배치해도 같은 원문 위치에 간격을 적용한다.
+    automatic_gaps: Vec<(usize, f64)>,
     /// 추정 종료 x (초기값 기준 누적 점유 폭 계산용)
     est_x: f64,
     /// 추정에 포함된 tac 개체 폭 합
@@ -2238,6 +2270,7 @@ fn right_tab_block_width_with_tac(
 /// advance 끝을 넘어간다. 이 두 값을 서로 다른 단계에서 따로 제외하면
 /// 원래 폭에 들어가는 줄까지 압축된다. 장식 공백의 점유는 그대로 남긴다.
 struct VisibleTextLineMeasure {
+    automatic_width: f64,
     inherited_decoration_tail: bool,
     runs: Vec<(String, TextStyle)>,
     char_count: usize,
@@ -2248,6 +2281,7 @@ impl VisibleTextLineMeasure {
         line: &ComposedLine,
         styles: &ResolvedStyleSet,
         trim_ideographic_tail: bool,
+        automatic_width: f64,
     ) -> Option<Self> {
         // 개체·탭·겹침·각주 마커는 각자의 위치/축소 계약으로 측정한다.
         if line.runs.iter().any(|run| {
@@ -2345,6 +2379,7 @@ impl VisibleTextLineMeasure {
             .then_some(Self {
                 runs,
                 char_count,
+                automatic_width,
                 inherited_decoration_tail: inherited_decoration_tail && coherent_tail_style,
             })
     }
@@ -2357,7 +2392,8 @@ impl VisibleTextLineMeasure {
                 measured_style.extra_char_spacing = extra_char_spacing;
                 estimate_text_width_exact(text, &measured_style)
             })
-            .sum()
+            .sum::<f64>()
+            + self.automatic_width
     }
 
     fn width(&self, extra_char_spacing: f64) -> f64 {
@@ -2415,7 +2451,7 @@ pub(super) fn refold_legacy_centered_textbox_title(
     let [first, _] = composed.lines.as_slice() else {
         return None;
     };
-    let visible = VisibleTextLineMeasure::new(first, styles, false)?;
+    let visible = VisibleTextLineMeasure::new(first, styles, false, 0.0)?;
     let advance = visible.advance_width(0.0);
     if advance >= visible.width(0.0) {
         return None;
@@ -8829,7 +8865,16 @@ impl LayoutEngine {
                 let trim_ideographic_tail = alignment == Alignment::Center
                     && is_last_line_of_para
                     && cell_ctx.as_ref().is_some_and(|context| !context.in_textbox);
-                VisibleTextLineMeasure::new(comp_line, styles, trim_ideographic_tail)
+                VisibleTextLineMeasure::new(
+                    comp_line,
+                    styles,
+                    trim_ideographic_tail,
+                    line_width_est
+                        .automatic_gaps
+                        .iter()
+                        .map(|(_, gap)| gap)
+                        .sum(),
+                )
             } else {
                 None
             };
@@ -9471,6 +9516,7 @@ impl LayoutEngine {
                 &mut line_node,
                 col_node,
                 emit_line,
+                &line_width_est.automatic_gaps,
                 composed,
                 para,
                 bin_data_content,
@@ -10339,6 +10385,7 @@ impl LayoutEngine {
         line_node: &mut RenderNode,
         col_node: &mut RenderNode,
         comp_line: &crate::renderer::composer::ComposedLine,
+        automatic_gaps: &[(usize, f64)],
         composed: &ComposedParagraph,
         para: Option<&Paragraph>,
         bin_data_content: Option<&[BinDataContent]>,
@@ -10481,7 +10528,11 @@ impl LayoutEngine {
             .flat_map(|p| p.controls.iter().enumerate())
             .filter(|(_, control)| matches!(control, Control::CharOverlap(_) | Control::Ruby(_)))
             .skip(prior_overlaps);
+        let mut gaps = automatic_gaps.iter().copied().peekable();
         for (run_idx, run) in comp_line.runs.iter().enumerate() {
+            if let Some((_, gap)) = gaps.next_if(|(pos, _)| *pos == run_char_pos) {
+                x += gap;
+            }
             // 같은 원문 자리의 주석/겹침 순서는 모델 control 순서로 판별한다.
             let overlap_control_index = if run.inserted_control_text && run.char_overlap.is_some() {
                 overlap_controls.next().map(|(index, _)| index)
@@ -13072,7 +13123,21 @@ impl LayoutEngine {
             .flat_map(|p| p.controls.iter().enumerate())
             .filter(|(_, control)| matches!(control, Control::CharOverlap(_) | Control::Ruby(_)))
             .skip(prior_overlaps);
+        let mut automatic_gaps = Vec::new();
+        let spacing_style = styles.para_styles.get(composed.para_style_id as usize);
         for (run_idx_est, run) in comp_line.runs.iter().enumerate() {
+            let gap = automatic_run_gap(
+                comp_line,
+                run_idx_est,
+                para,
+                run_char_pos_est,
+                spacing_style,
+                styles,
+            );
+            if gap > 0.0 {
+                automatic_gaps.push((run_char_pos_est, gap));
+                est_x += gap;
+            }
             let overlap_control_index = if run.inserted_control_text && run.char_overlap.is_some() {
                 overlap_controls.next().map(|(index, _)| index)
             } else {
@@ -13325,6 +13390,7 @@ impl LayoutEngine {
             .sum::<f64>();
         }
         LineWidthEst {
+            automatic_gaps,
             est_x,
             included_tac_width: included_tac_width_in_est,
         }
