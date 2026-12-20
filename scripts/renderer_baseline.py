@@ -7,14 +7,9 @@ import json
 import math
 import os
 import shutil
-import socket
 import subprocess
-import sys
 import tempfile
-import time
-import urllib.error
 import urllib.parse
-import urllib.request
 from pathlib import Path
 
 
@@ -23,7 +18,6 @@ SAMPLES_DIR = ROOT / "samples"
 STUDIO_ROOT = ROOT / "rhwp-studio"
 DEFAULT_MANIFEST = ROOT / "scripts" / "renderer_baseline_manifest.json"
 DEFAULT_OUTPUT = ROOT / "output" / "renderer-baseline" / "latest"
-NPM_CMD = "npm.cmd" if sys.platform == "win32" else "npm"
 ALLOWED_PROFILES = ("screen", "print", "high-quality", "fast-preview")
 ALLOWED_CANVASKIT_SURFACES = ("auto", "webgpu", "webgl", "software")
 
@@ -634,43 +628,6 @@ def capture_native_sample(
     return outputs
 
 
-def find_available_port(start_port: int = 7700, attempts: int = 20) -> int:
-    for port in range(start_port, start_port + attempts):
-        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
-            sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-            try:
-                sock.bind(("127.0.0.1", port))
-            except OSError:
-                continue
-            return port
-    raise SystemExit(f"failed to find an available port starting at {start_port}")
-
-
-def wait_for_server(url: str, timeout_sec: float = 30.0) -> None:
-    deadline = time.time() + timeout_sec
-    last_error: Exception | None = None
-    while time.time() < deadline:
-        try:
-            with urllib.request.urlopen(url) as response:
-                if response.status < 500:
-                    return
-        except (urllib.error.URLError, TimeoutError) as error:
-            last_error = error
-        time.sleep(0.5)
-    raise SystemExit(f"timed out waiting for {url}: {last_error}")
-
-
-def stop_process(child: subprocess.Popen[bytes]) -> None:
-    if child.poll() is not None:
-        return
-    child.terminate()
-    try:
-        child.wait(timeout=5)
-    except subprocess.TimeoutExpired:
-        child.kill()
-        child.wait(timeout=5)
-
-
 def capture_browser_baseline(
     manifest_path: Path,
     output_root: Path,
@@ -681,55 +638,34 @@ def capture_browser_baseline(
     canvaskit_surface: str,
     readiness_only: bool,
 ) -> tuple[Path, bool]:
-    port = find_available_port()
-    vite_url = f"http://127.0.0.1:{port}"
     report_path = output_root / "browser-baseline-report.json"
     report_path.unlink(missing_ok=True)
-    dev_server = subprocess.Popen(
-        [
-            NPM_CMD,
-            "run",
-            "dev",
-            "--",
-            "--host",
-            "0.0.0.0",
-            "--port",
-            str(port),
-            "--strictPort",
-        ],
+    # Keep Vite in the shared runner so each capture closes its own server,
+    # even when the browser command fails.
+    cmd = [
+        "node",
+        "e2e/run-with-vite.mjs",
+        "--",
+        "node",
+        "e2e/renderer-baseline.mjs",
+        f"--mode={browser_mode}",
+        f"--manifest={manifest_path}",
+        f"--output={output_root}",
+        f"--profiles={','.join(profiles)}",
+        f"--scope={scope}",
+        f"--canvaskit-surface={canvaskit_surface}",
+    ]
+    if filter_pattern:
+        cmd.append(f"--filter={filter_pattern}")
+    if readiness_only:
+        cmd.append("--readiness-only")
+    log_command(cmd, STUDIO_ROOT)
+    completed = subprocess.run(
+        cmd,
         cwd=STUDIO_ROOT,
-        env=command_env({"BROWSER": "none"}),
+        env=command_env({"BROWSER": "none", "RHWP_CANVASKIT_SURFACE": canvaskit_surface}),
+        check=False,
     )
-    try:
-        wait_for_server(vite_url)
-        cmd = [
-            "node",
-            "e2e/renderer-baseline.mjs",
-            f"--mode={browser_mode}",
-            f"--manifest={manifest_path}",
-            f"--output={output_root}",
-            f"--profiles={','.join(profiles)}",
-            f"--scope={scope}",
-            f"--canvaskit-surface={canvaskit_surface}",
-        ]
-        if filter_pattern:
-            cmd.append(f"--filter={filter_pattern}")
-        if readiness_only:
-            cmd.append("--readiness-only")
-        log_command(cmd, STUDIO_ROOT)
-        completed = subprocess.run(
-            cmd,
-            cwd=STUDIO_ROOT,
-            env=command_env(
-                {
-                    "VITE_URL": vite_url,
-                    "RHWP_CANVASKIT_SURFACE": canvaskit_surface,
-                }
-            ),
-            check=False,
-        )
-    finally:
-        stop_process(dev_server)
     if completed.returncode == 0:
         if not report_path.exists():
             raise RuntimeError(f"browser baseline did not write report: {report_path}")
