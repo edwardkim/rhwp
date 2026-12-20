@@ -868,6 +868,7 @@ struct PartialContentHeights {
         Option<crate::renderer::float_placement::StoredEmptyPictureCellFrame>,
     declared_opening_content_height: Option<f64>,
     stored_page_content_height: Option<f64>,
+    aligned_nested_title: Option<usize>,
     centered_content_height: f64,
     align_inner_height: f64,
     first_source_band_owns_position: bool,
@@ -4979,6 +4980,7 @@ impl LayoutEngine {
                 )
             })
             .flatten();
+        let mut aligned_nested_title = None;
         let centered_content_height = if let Some(height) = captioned_opening_content
             .or(block_suffix_content_height)
             .or(slack_opening_content)
@@ -5028,9 +5030,28 @@ impl LayoutEngine {
             // 같은 컷의 예약이 보존한 원본 쪽 프레임을 정렬에도 사용한다.
             height
         } else if selected_frame_owns_alignment {
-            // 수용한 종료 프레임은 선택한 가시 줄을 정렬한다. 다음 쪽으로
-            // 전진하는 마지막 줄간격·문단 뒤 간격을 정렬 높이로 다시 얹지 않는다.
-            total_content_height
+            // 닫힌 첫 조각의 제목 뒤로 표만 넘어갔다면 끝줄의 잉크까지 정렬한다.
+            let title = cut_units
+                .filter(|&(start, _)| {
+                    start == 0
+                        && closing_source_frame_owns_alignment
+                        && effective_align == VerticalAlign::Center
+                })
+                .and_then(|(_, end)| {
+                    self.stored_nested_title_alignment(
+                        table,
+                        cell,
+                        styles,
+                        end,
+                        total_content_height,
+                    )
+                });
+            if let Some((pi, height)) = title {
+                aligned_nested_title = Some(pi);
+                height
+            } else {
+                total_content_height
+            }
         } else if ordinary_source_frame_owns_alignment {
             cut_units
                 .and_then(|(start, end)| {
@@ -5246,6 +5267,7 @@ impl LayoutEngine {
             stored_empty_picture_frame,
             declared_opening_content_height,
             stored_page_content_height,
+            aligned_nested_title,
             centered_content_height,
             align_inner_height,
             first_source_band_owns_position,
@@ -7938,6 +7960,7 @@ impl LayoutEngine {
                 stored_empty_picture_frame,
                 declared_opening_content_height,
                 stored_page_content_height,
+                aligned_nested_title,
                 centered_content_height,
                 align_inner_height,
                 first_source_band_owns_position,
@@ -8766,6 +8789,13 @@ impl LayoutEngine {
                             // 첫 줄 vpos 500HU = 앞 간격, 한/글 2020 Print 글줄 위끝 = 칸
                             // 안 위 + 6.7px, 다시 더하면 13.3px).
                             stored_linear_spacing_before = Some(snap_spacing_before);
+                        } else if aligned_nested_title == Some(cp_idx)
+                            && start_line == 0
+                            && !post_table_host_line
+                            && target_top >= current_top
+                        {
+                            // 제목의 저장 원점은 앞 간격을 이미 포함한다.
+                            stored_linear_spacing_before = Some(0.0);
                         }
                         if target_top > current_top
                             && !post_table_host_line

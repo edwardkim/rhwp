@@ -106,10 +106,15 @@ impl LayoutEngine {
         if (start == 0 || starts_at_restart)
             && !rest.iter().any(|unit| unit.page_frame_reset_before)
         {
-            if let Some(height) =
-                self.stored_nested_host_restart_content_height(cell, units, start, end, styles)
+            if let Some(line) = units
+                .get(end)
+                .filter(|child| child.stored_frame_break_before)
+                .and_then(|_| self.stored_nested_host_closing_line(cell, units, start, end, styles))
             {
-                return Some(height);
+                return Some(hwpunit_to_px(
+                    line.vertical_pos.checked_add(line.line_height)?,
+                    self.dpi,
+                ));
             }
         }
         if (!starts_at_restart && !ends_at_restart)
@@ -142,14 +147,14 @@ impl LayoutEngine {
 
     /// 자식 표가 같은 문단의 원본 새 쪽 줄을 소유하면 앞쪽은 제목 줄 상자에서 닫힌다.
     /// 제목 앞 빈 문단까지 같은 축의 저장 줄로 이어져야 그 끝을 예약과 정렬에 사용한다.
-    fn stored_nested_host_restart_content_height(
+    fn stored_nested_host_closing_line<'a>(
         &self,
-        cell: &Cell,
+        cell: &'a Cell,
         units: &[CellUnit],
         start: usize,
         end: usize,
         styles: &ResolvedStyleSet,
-    ) -> Option<f64> {
+    ) -> Option<&'a LineSeg> {
         let profile = self.profile.get();
         if cell.dirty_flag
             || profile.session_edited()
@@ -165,7 +170,6 @@ impl LayoutEngine {
             return None;
         };
         if !child.page_frame_reset_before
-            || !child.stored_frame_break_before
             || title.para_idx != child.para_idx
             || title.vis_end != child.vis_start
             || first.reflowed_line_slot
@@ -198,10 +202,56 @@ impl LayoutEngine {
         {
             return None;
         }
-        Some(hwpunit_to_px(
-            closing.vertical_pos.checked_add(closing.line_height)?,
-            self.dpi,
-        ))
+        Some(closing)
+    }
+
+    /// 이미 분할한 원생 HWPX의 첫 조각에서, 마지막 제목의 뒤 간격까지
+    /// 점유량에 들어 있으면 제목 줄 상자까지만 가운데 정렬한다. 원본 쪽
+    /// 나눔을 새로 인증하지 않으므로 예약 높이와 다음 조각은 바뀌지 않는다.
+    pub(in crate::renderer::layout) fn stored_nested_title_alignment(
+        &self,
+        table: &Table,
+        cell: &Cell,
+        styles: &ResolvedStyleSet,
+        end: usize,
+        content_height: f64,
+    ) -> Option<(usize, f64)> {
+        let profile = self.profile.get();
+        if !profile.hwpx_container()
+            || !profile.hwpx_stored_layout()
+            || table.row_count != 1
+            || table.col_count != 1
+            || table.cells.len() != 1
+            || table.common.treat_as_char
+            || table.layout_page_break() != crate::model::table::TablePageBreak::RowBreak
+            || self
+                .render_normalization
+                .borrow()
+                .cell_frame_reflowed(table, cell)
+        {
+            return None;
+        }
+        let units = self.cell_units(cell, table, styles);
+        let child = units.get(end)?;
+        let title = units.get(end.checked_sub(1)?)?;
+        let host = cell.paragraphs.get(title.para_idx)?;
+        if !child.hard_break_before
+            || child.stored_frame_break_before
+            || title.vis_start != 0
+            || units
+                .get(1..end)?
+                .iter()
+                .any(|u| u.page_frame_reset_before || u.reflowed_line_slot)
+            || !matches!(host.controls.as_slice(), [Control::Table(t)] if t.common.treat_as_char)
+        {
+            return None;
+        }
+        let line = self.stored_nested_host_closing_line(cell, &units, 0, end, styles)?;
+        let bottom = line.vertical_pos.checked_add(line.line_height)?;
+        (line.line_spacing > 0
+            && bottom.checked_add(line.line_spacing)?
+                == crate::renderer::px_to_hwpunit(content_height, self.dpi))
+        .then(|| (title.para_idx, hwpunit_to_px(bottom, self.dpi)))
     }
 
     /// Normalize the original opening box into the ordinary source row. This
