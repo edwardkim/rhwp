@@ -9,3 +9,8 @@
 - [Native TSV](native/silhouette.tsv)
 - 1쪽 [raw](native/raw-001.png) · [PDF](native/pdf-001.png) · [review](native/review_001.png) · [overlay](native/overlay_001.png)
 - 2쪽 [raw](native/raw-002.png) · [PDF](native/pdf-002.png) · [review](native/review_002.png) · [overlay](native/overlay_002.png)
+
+동일한 입력·PDF의 fresh WASM은 1쪽 99.78%, 2쪽 98.47%로 원 PR 99.69%·98.47% 이상이다. 두 쪽의 전체 raw 기준을 유지했다. [WASM TSV](wasm/silhouette.tsv).
+
+- 1쪽 [raw](wasm/raw-001.png) · [PDF](wasm/pdf-001.png) · [review](wasm/review_001.png) · [overlay](wasm/overlay_001.png)
+- 2쪽 [raw](wasm/raw-002.png) · [PDF](wasm/pdf-002.png) · [review](wasm/review_002.png) · [overlay](wasm/overlay_002.png)

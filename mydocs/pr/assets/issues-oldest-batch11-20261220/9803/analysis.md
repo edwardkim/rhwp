@@ -14,3 +14,7 @@
 - [병합 Native TSV](native/merge/silhouette.tsv) · [review](native/merge/review_001.png) · [overlay](native/merge/overlay_001.png)
 
 최종 fresh WASM에서 위·아래 행 삽입, 2회 삽입, 삭제, 분할, 전체 병합 6종의 행·열 수 및 표 높이가 독립 한컴 실측값과 일치했다. [API 재생](fresh-wasm-replay.json) · [저장 XML 대조](fresh-wasm-saved-xml.json).
+
+## 공개 모델 API 호환성
+
+전체 최소 글꼴 회귀에서 `model::table::tests::test_merge_cells_2x2_full`은 기존 2×2 span을 기대했고, `test_split_cell_2x2_full`은 기존 병합 영역을 다시 4개 셀로 복구하는 모델 역연산을 검증했다. `Table::split_cell`의 공개 문서에도 `merge_cells`의 역연산임이 명시돼 있다. 원 이슈의 요구는 문서 편집 API인 `mergeTableCells`의 한컴 저장 격자 1×1이다. 따라서 모델 함수의 기존 계약은 유효하며, 전체 격자 정규화는 평면과 중첩 경로가 함께 호출하는 `DocumentCore::merge_table_cells_edit`에 위치시켜야 한다. 기존 두 검사 기대값은 그대로 유지한다.
