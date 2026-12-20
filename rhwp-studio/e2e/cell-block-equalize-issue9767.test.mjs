@@ -77,6 +77,7 @@ await runTest('#9767 본문·중첩 표 F5 H/W', async ({ page }) => {
     await settle(page);
     const width = await sizes(page, table);
     assert(Math.abs(width[0][0] - width[1][0]) <= 1 && width[0][0] !== before[0][0], `${label}: W 너비 같게`);
+    if (!nested) await screenshot(page, 'issue-9767-width');
     await selectAll(page, table);
     await page.keyboard.press('h');
     await settle(page);
