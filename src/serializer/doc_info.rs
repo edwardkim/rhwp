@@ -757,21 +757,26 @@ fn serialize_fill<W: std::io::Write>(
     w: &mut ByteWriter<W>,
     fill: &crate::model::style::Fill,
 ) -> std::io::Result<()> {
+    // HWP 5 표 28의 단색·무늬와 그림은 독립 비트다. parse_fill과 같은
+    // 순서로 그림 앞에 바탕을 쓰고, 채우기를 지운 뒤 남은 색은 쓰지 않는다.
     let fill_type_val: u32 = match fill.fill_type {
         FillType::None => 0,
         FillType::Solid => 1,
+        FillType::Image if fill.solid.is_some() => 3,
         FillType::Image => 2,
         FillType::Gradient => 4,
     };
     w.write_u32(fill_type_val)?;
+    if fill_type_val & 0x01 != 0 {
+        if let Some(ref solid) = fill.solid {
+            w.write_color_ref(solid.background_color)?;
+            w.write_color_ref(solid.pattern_color)?;
+            w.write_i32(solid.pattern_type)?;
+        }
+    }
 
     match fill.fill_type {
         FillType::Solid => {
-            if let Some(ref solid) = fill.solid {
-                w.write_color_ref(solid.background_color)?;
-                w.write_color_ref(solid.pattern_color)?;
-                w.write_i32(solid.pattern_type)?;
-            }
             // 추가 채우기 속성: size(u32) = 0, 이어서 미확인 바이트로 alpha(u8).
             // hwplib 및 parse_fill(additional_size 만큼 skip 후 종류별 1바이트를
             // alpha 로 읽음)과 정합. 종전엔 size=1·0x00 을 내보내 skip 이 alpha
@@ -808,11 +813,13 @@ fn serialize_fill<W: std::io::Write>(
                 w.write_u8(img.effect)?;
                 w.write_u16(img.bin_data_id)?;
             }
-            // 추가 채우기 속성: size(u32) = 0, 이어서 미확인 바이트로 alpha(u8).
-            // parse_fill 의 image(0x02) 경로가 종류별 1바이트를 alpha 로 읽으므로
-            // 이 바이트가 없으면 EOF 로 alpha 가 0 이 됐다.
+            // 추가 속성 크기 뒤에 채움 종류마다 한 바이트씩 쓴다.
+            // 복합 채움의 alpha는 winBrush 값이며 그림에는 별도 투명도가 없다.
             w.write_u32(0)?;
             w.write_u8(fill.alpha)?;
+            if fill.solid.is_some() {
+                w.write_u8(0)?;
+            }
         }
         FillType::None => {
             // 추가 채우기 속성: size(u32) = 0
