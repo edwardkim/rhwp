@@ -790,10 +790,16 @@ export function onKeyDown(this: any, e: KeyboardEvent): void {
     return;
   }
 
-  // 그림 이동 예비선만 움직인 상태는 문서 수정 없이 취소한다.
-  if (this.isPictureMoveDragging && e.key === 'Escape') {
+  // 조합 종료까지 기다리면 그 사이의 mouseup이 그림 이동을 확정한다.
+  const imeEscape = (e.isComposing || e.keyCode === 229) && e.code === 'Escape';
+  if (this.isPictureMoveDragging && (e.key === 'Escape' || imeEscape)) {
     e.preventDefault();
     this.cancelPictureMoveDrag();
+    if (imeEscape) {
+      // 이미 처리한 물리 키가 다시 전달돼도 그림 선택까지 해제하지 않는다.
+      this._imeNavigationGuard?.queue(toNavigationKeyInput(e));
+      this._imeNavigationGuard?.markReplayed();
+    }
     return;
   }
 
