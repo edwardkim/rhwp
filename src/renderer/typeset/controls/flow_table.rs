@@ -1,7 +1,7 @@
 //! 일반/TAC 표 하나의 포맷·배치 선택과 후행 표 지연 등록 조정.
 //! 배치 알고리즘은 기존 엔진 경로를 호출하며 각주 수집·반복 중단은 부모가 소유한다.
 use super::super::paragraph::metrics::FormattedParagraph;
-use super::super::{preceding_stored_vpos, FormattedTable, TypesetEngine, TypesetState};
+use super::super::{preceding_stored_line, FormattedTable, TypesetEngine, TypesetState};
 use crate::model::{
     control::Control,
     paragraph::{ColumnBreakType, Paragraph},
@@ -348,7 +348,7 @@ pub(in crate::renderer::typeset) fn place(
             styles,
             composed,
             next_para,
-            preceding_stored_vpos(paragraphs_all, para_idx),
+            preceding_stored_line(paragraphs_all, para_idx),
         );
     } else if !crate::renderer::float_placement::is_textless_coanchored_float_host(para)
         // [#7687] 양수 오프셋 표를 품은 글자 없는 다중 자리차지 host 는 lane 적층이 아니라

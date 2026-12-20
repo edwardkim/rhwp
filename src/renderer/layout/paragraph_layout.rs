@@ -6668,9 +6668,14 @@ impl LayoutEngine {
             para_style.map(|s| s.spacing_before).unwrap_or(0.0),
             self.use_hwp3_origin_flow_spacing_before.get(),
         );
-        let spacing_before = self
+        // 확정 앞 간격의 owner 는 본문 흐름의 문단 번호다. 표 칸·글상자 안 문단은 같은
+        // `para_index` 자리에 칸 안 문단 번호를 넘기므로 그 값을 소비하지 않는다
+        // (문서 이슈 #607: 쪽 첫 표 host 문단 1 의 앞 간격 20px 이 칸 안 둘째 문단에 더해졌다).
+        let confirmed_paragraph_spacing = self
             .confirmed_paragraph_spacing
             .get()
+            .filter(|_| cell_ctx.is_none());
+        let spacing_before = confirmed_paragraph_spacing
             .filter(|(owner, _)| *owner == para_index)
             .map_or(spacing_before, |(_, before)| before);
         let spacing_after = para_style.map(|s| s.spacing_after).unwrap_or(0.0);
@@ -6828,10 +6833,7 @@ impl LayoutEngine {
             if !is_column_top
                 || keep_continuation_spacing_before
                 || reapply_snap_spacing_before
-                || self
-                    .confirmed_paragraph_spacing
-                    .get()
-                    .is_some_and(|(owner, _)| owner == para_index)
+                || confirmed_paragraph_spacing.is_some_and(|(owner, _)| owner == para_index)
             {
                 y += spacing_before;
             } else if para_index == 0 && !suppress_column_top_vpos_fallback {
