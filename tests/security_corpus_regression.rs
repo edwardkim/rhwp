@@ -384,6 +384,10 @@ const KNOWN_GENUINE_HIDDEN_TEXT: &[&str] = &[
 /// 문단 227 문자 65 `… 재해대책의 발행<U+200B><U+200B>을 허용하고 …`). 원문 보고서를 옮겨 붙일 때 남은
 /// 줄 나눔 흔적이며 화면·원문 모두 숨은 문구는 없다. 탐지 자체는 옳다.
 ///
+/// `samples/issue10573/interim_report.hwp`(#10573) 구역 0 문단 514 에 U+200B 2개가 잇달아 있다
+/// (문자 286, `… 전망되면서 <U+200B><U+200B>pro patent 성향의 …`, 앞 공백·뒤 영문 `p`). 영문 표현을
+/// 옮겨 붙일 때 남은 흔적이며 낱자 사이가 아니고 숨은 문구도 없다. 탐지 자체는 옳다.
+///
 /// 규칙을 느슨하게 하지 않고 이 문서만 뺀다. 제로폭 탐지의 감도를 낮추면
 /// 낱자 사이에 끼워 넣는 진짜 회피(`비밀<U+200B>번호`)까지 함께 놓친다.
 /// 항목을 추가할 때는 반드시 위와 같은 개별 근거(문단·코드포인트·앞뒤 문자)를 남긴다.
@@ -395,6 +399,7 @@ const KNOWN_GENUINE_ZERO_WIDTH: &[&str] = &[
     "1480000-201900510_facility_pollution_study.hwp",
     "press_release_orphan_hidden_end.hwpx",
     "1660000-201400009-kobe-earthquake.hwp",
+    "interim_report.hwp",
 ];
 
 /// `samples/` 바로 아래가 아닌 허용목록 문서. 자기검증이 조용히 건너뛰지 않게 경로를 둔다.
@@ -403,6 +408,7 @@ const KNOWN_GENUINE_ZERO_WIDTH_SUBDIR: &[&str] = &[
     "samples/issue8842/1351000-201800239_hpv_cohort_final_report.hwp",
     "samples/issue9026/press_release_orphan_hidden_end.hwpx",
     "samples/issue886/1660000-201400009-kobe-earthquake.hwp",
+    "samples/issue10573/interim_report.hwp",
 ];
 
 const SECURITY_SWEEP_SAMPLES_ENV: &str = "RHWP_SECURITY_SWEEP_SAMPLES_JSON";
