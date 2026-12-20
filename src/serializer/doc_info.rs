@@ -1373,7 +1373,10 @@ pub fn surgical_update_section_count(
         ));
     }
 
-    let data_off = doc_props_pos.data_offset;
+    let data_off = doc_props_pos.data_offset
+        + crate::parser::doc_info::document_properties_fields_offset(
+            doc_props_pos.data_size as usize,
+        );
     doc_info_stream[data_off..data_off + 2].copy_from_slice(&section_count.to_le_bytes());
 
     Ok(())
@@ -1389,7 +1392,10 @@ pub(crate) fn raw_caret_range(raw_stream: &[u8]) -> Result<std::ops::Range<usize
         .find(|r| r.tag_id == tags::HWPTAG_DOCUMENT_PROPERTIES)
         .ok_or_else(|| "DOCUMENT_PROPERTIES 레코드를 찾을 수 없음".to_string())?;
 
-    let data_off = doc_props_pos.data_offset;
+    let data_off = doc_props_pos.data_offset
+        + crate::parser::doc_info::document_properties_fields_offset(
+            doc_props_pos.data_size as usize,
+        );
     if doc_props_pos.data_size < 26 {
         return Err(format!(
             "DOCUMENT_PROPERTIES 데이터 크기 부족: {} < 26",
