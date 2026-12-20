@@ -1,10 +1,10 @@
 {
   "command": "CARGO_BUILD_JOBS=8 CARGO_TARGET_DIR=target/pr-review scripts/wasm-pack-locked.sh --target web --out-dir pkg --no-opt",
-  "candidate_source_commit": "4f642d980e3c064f6f836b9078751215a4d269d7",
+  "candidate_source_commit": "86c67a938c787e83236bdeeeb22e3a6e0809da02",
   "build_status": "completed",
-  "duration": "14m 25s",
-  "package_sha256": "8bd069f04e4dcc958f6128d51e852d8281e61a8e0f74f6f71f197b713674273d",
-  "package_bytes": 35198829,
-  "native_binary_sha256": "fae155a289942b0920c10e7f8446e2f0b1d15b7b60c9ede41ff14c1239c66c5b",
-  "native_source_commit": "158bfb2db3a7f4568800aabb18360e33179eb228"
+  "duration": "10m 37s",
+  "package_sha256": "59272c85412b6cbba6dfa25ce41a102abb7364fd25376e342f9b070db1fb7018",
+  "package_bytes": 35199467,
+  "native_binary_sha256": "1db154fb38f7084a5b3fb18ec2dda6fb32a458fcb8a5ca295df8763457e4a93d",
+  "native_source_commit": "23001efd10d44948a34ee3ce416c1030aedcf9d9"
 }
