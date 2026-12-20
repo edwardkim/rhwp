@@ -972,20 +972,31 @@ impl DocumentCore {
                     let extent =
                         *bounds.get(usize::from(row) + 1)? - *bounds.get(usize::from(row))?;
                     let floor = self.cell_content_floor(table, index);
-                    if extent <= i64::from(table.cells[index].height)
-                        || floor <= 0
-                        || floor.checked_mul(i64::from(n_rows))? > extent
-                    {
+                    if floor <= 0 || extent < floor {
                         return None;
                     }
                     let first = if equal_row_height {
+                        if extent <= i64::from(table.cells[index].height)
+                            || floor.checked_mul(i64::from(n_rows))? > extent
+                        {
+                            return None;
+                        }
                         extent / i64::from(n_rows)
                     } else {
                         floor
                     };
-                    let mut heights = vec![u32::try_from(first).ok()?; usize::from(n_rows)];
-                    *heights.last_mut()? =
-                        u32::try_from(extent - first * i64::from(n_rows - 1)).ok()?;
+                    let mut heights = if equal_row_height {
+                        vec![u32::try_from(first).ok()?; usize::from(n_rows)]
+                    } else {
+                        let mut heights = vec![0; usize::from(n_rows)];
+                        heights[0] = u32::try_from(first).ok()?;
+                        heights
+                    };
+                    let allocated = heights[..heights.len() - 1]
+                        .iter()
+                        .map(|&value| i64::from(value))
+                        .sum::<i64>();
+                    *heights.last_mut()? = u32::try_from(extent - allocated).ok()?;
                     Some(heights)
                 })
         } else {
