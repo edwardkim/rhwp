@@ -149,6 +149,16 @@
   },
   "ui_logs_sha256": {
     "hwpx": "2e289e226ff0c44d2e1d01c1a35f9109a7a0ba949e77f75f5d6f710547d266bf",
-    "hwp": "838b0bc7dbabb132690227006c58a772873d4ea05d961e7f8af6e9c3c511c19f"
-  }
+    "hwp": "838b0bc7dbabb132690227006c58a772873d4ea05d961e7f8af6e9c3c511c19f",
+    "open": "a4aa0a78b2c4bd2bc8f636277baa3c41defd11eb3427b0d3bf249933305e9ec8"
+  },
+  "ui_open_results": [
+    {
+      "test": "save-then-open-other",
+      "saved_sha256": "5f1686d2bfb015fcc6c9a78f843f9600a40499eb16f4453955761efed68bd9c3",
+      "opened_sha256": "0b250ddb5a578a6a278cbbc90779d2236fcfa454b9e455124d033bf9cec1df8b",
+      "name_cell": "   q            ",
+      "title": "other-form.hwpx — RHWP"
+    }
+  ]
 }
