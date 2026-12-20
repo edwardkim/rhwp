@@ -175,6 +175,12 @@ pub struct EditReceipt {
     pub error: Option<String>,
 }
 
+impl EditReceipt {
+    pub fn save_completed(&self) -> bool {
+        self.error.is_none() && !self.editor.dirty && !self.editor.composing
+    }
+}
+
 impl Worker {
     fn read_editor(&mut self, stop: &AtomicBool) -> Result<EditorInfo> {
         let response = self.submit(json!({"op": "info"}), stop)?;
@@ -501,6 +507,35 @@ impl Worker {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_a_clean_acknowledged_save_can_resume_a_document_transition() {
+        let mut receipt = EditReceipt {
+            page: Page {
+                document: serde_json::from_value(json!({
+                    "documentId": 1, "revision": 2, "fontGeneration": 3, "pageCount": 1,
+                }))
+                .unwrap(),
+                index: 0,
+                size: super::super::PageSize {
+                    width: 100.0,
+                    height: 200.0,
+                },
+            },
+            editor: EditorView::default(),
+            clipboard: None,
+            error: Some("원본이 외부에서 바뀌었습니다.".into()),
+        };
+        assert!(!receipt.save_completed());
+        receipt.error = None;
+        receipt.editor.dirty = true;
+        assert!(!receipt.save_completed());
+        receipt.editor.dirty = false;
+        receipt.editor.composing = true;
+        assert!(!receipt.save_completed());
+        receipt.editor.composing = false;
+        assert!(receipt.save_completed());
+    }
 
     #[test]
     fn pending_paste_requires_the_original_selection_and_idle_ime() {

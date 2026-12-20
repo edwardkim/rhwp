@@ -37,6 +37,12 @@ const ZOOM_PERCENT: [u32; 9] = [50, 67, 80, 100, 125, 150, 200, 300, 400];
 const DEFAULT_ZOOM: usize = 3;
 
 #[derive(Clone)]
+enum DocumentTransition {
+    File(Box<Work>),
+    CloseWindow,
+}
+
+#[derive(Clone)]
 enum Work {
     Open(PathBuf),
     New,
@@ -59,6 +65,7 @@ enum Work {
     Save {
         page: u32,
         path: Option<PathBuf>,
+        then: Option<DocumentTransition>,
     },
     Feature {
         page: Page,
@@ -196,7 +203,9 @@ fn execute(
             }
         }
         Work::Edit { page, edit } => worker.edit(edit, page, stop).map(Reply::Edited),
-        Work::Save { page, path } => worker.save(path.as_deref(), page, stop).map(Reply::Edited),
+        Work::Save { page, path, .. } => {
+            worker.save(path.as_deref(), page, stop).map(Reply::Edited)
+        }
         Work::Feature { page, feature } => {
             ui_features::execute(worker, page, feature, stop).map(Reply::Feature)
         }
@@ -327,7 +336,7 @@ struct Viewer {
     refresh_queued: Cell<bool>,
     im: gtk::IMMulticontext,
     resetting_ime: Cell<bool>,
-    confirming_discard: Cell<bool>,
+    confirming_transition: Cell<bool>,
     close_approved: Cell<bool>,
     startup_recovery_checked: Cell<bool>,
     recent: ui_recent::RecentDocuments,
@@ -497,7 +506,7 @@ impl Viewer {
             refresh_queued: Cell::new(false),
             im: gtk::IMMulticontext::new(),
             resetting_ime: Cell::new(false),
-            confirming_discard: Cell::new(false),
+            confirming_transition: Cell::new(false),
             close_approved: Cell::new(false),
             startup_recovery_checked: Cell::new(false),
             recent: ui_recent::RecentDocuments(glib::user_data_dir().join("rhwp-gtk")),
@@ -627,6 +636,9 @@ impl Viewer {
             chooser.show();
             return;
         }
+        if self.file_request_blocked() {
+            return;
+        }
         let chooser = gtk::FileChooserNative::builder()
             .title("한글 파일 열기")
             .transient_for(&self.window)
@@ -658,12 +670,12 @@ impl Viewer {
     }
 
     fn file_action(self: &Rc<Self>, work: Work) {
-        if self.state.borrow().file_busy() {
+        if self.file_request_blocked() {
             self.show_status("현재 문서 작업이 끝난 뒤 다시 시도해 주세요.");
             return;
         }
         if self.has_unsaved_edits() {
-            self.confirm_discard(move |viewer| viewer.begin_file_action(work));
+            self.confirm_transition(DocumentTransition::File(Box::new(work)));
         } else {
             self.begin_file_action(work);
         }
@@ -1208,9 +1220,9 @@ impl Viewer {
                     self.show_status(&failure("편집할 수 없습니다.", result));
                 }
             },
-            Work::Save { path, .. } => match reply {
+            Work::Save { path, then, .. } => match reply {
                 Ok(Reply::Edited(receipt)) => {
-                    let saved = receipt.error.is_none();
+                    let saved = receipt.save_completed();
                     if saved && let Some(path) = path {
                         let mut state = self.state.borrow_mut();
                         state.source = Some(path);
@@ -1221,6 +1233,9 @@ impl Viewer {
                         self.remember_current_document();
                         self.clear_recovery();
                         self.show_status("저장했습니다.");
+                        if let Some(transition) = then {
+                            self.complete_transition(transition);
+                        }
                     }
                 }
                 result => self.show_status(&failure("저장할 수 없습니다.", result)),
