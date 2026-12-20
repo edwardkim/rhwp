@@ -288,7 +288,18 @@ impl TypesetEngine {
                     ctrl_idx,
                     effective_height,
                     self.dpi,
-                )
+                ).or_else(|| {
+                    // 새 단 첫 빈 호스트의 저장 줄은 앞 간격 뒤이지만 개체는
+                    // 단 위끝에서 오프셋을 잰다. 다음 저장 줄과 전체 바깥 상자가
+                    // 정확히 닫힐 때만 같은 원점을 예약과 paint에 공급한다.
+                    let [line] = para.line_segs.as_slice() else { return None; };
+                    if line.vertical_pos != crate::renderer::px_to_hwpunit(host_spacing_before, self.dpi) {
+                        return None;
+                    }
+                    crate::renderer::float_placement::ParagraphFloatPlacement::from_empty_stored_ladder_host(
+                        para, next, table, 0.0, host_spacing_before, effective_height, false, self.dpi,
+                    )
+                })
             })
             .flatten();
         let mut placement = opening
