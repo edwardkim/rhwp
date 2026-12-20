@@ -106,3 +106,110 @@ fn title_references_and_spaces_survive_rendering() {
     assert!(!svg.contains("NaN"));
     assert_eq!(svg.matches("class=\"hwp-chart-marker\"").count(), 3);
 }
+
+#[test]
+fn masc_generated_charts_preserve_sparse_data_and_explicit_point_colors() {
+    let sources: &[(&[u8], &str, &str)] = &[
+        (
+            include_bytes!("../fixtures/issue9151/masc/column.hwpx"),
+            "column",
+            "-42.5",
+        ),
+        (
+            include_bytes!("../fixtures/issue9151/masc/bar.hwpx"),
+            "bar",
+            "-42.5",
+        ),
+        (
+            include_bytes!("../fixtures/issue9151/masc/line.hwpx"),
+            "line",
+            "-42.5",
+        ),
+        (
+            include_bytes!("../fixtures/issue9151/masc/pie.hwpx"),
+            "pie",
+            "42.5",
+        ),
+    ];
+    for (bytes, kind, first) in sources {
+        let core = DocumentCore::from_bytes(bytes).unwrap();
+        assert_eq!(
+            chart_data(&core)["series"][0]["values"],
+            json!([first, "0", "", "4.5"])
+        );
+        let chart = render_chart(&core);
+        assert_eq!(
+            chart.title.as_deref(),
+            Some(format!("{kind} 웹 검증 <값 & 범위>").as_str())
+        );
+        assert_eq!(chart.series[0].missing_values, [2]);
+        assert_eq!(chart.title_color, Some(0x595959));
+        assert!(chart.uses_theme_fonts);
+        assert_eq!(chart.title_font_family.as_deref(), Some("HCR Dotum"));
+        assert_eq!(chart.title_bold, Some(true));
+        let svg = render_chart_svg(&chart, 0.0, 0.0, 600.0, 320.0);
+        assert!(svg.contains("#6183d7"));
+        if *kind == "pie" {
+            assert_eq!(chart.series[0].point_colors.get(&0), Some(&0x6183d7));
+            assert_eq!(chart.series[0].point_colors.get(&3), Some(&0xfcd801));
+            assert!(svg.contains("#fcd801"));
+            assert_eq!(chart.series[0].point_lines.len(), 4);
+            assert!(matches!(
+                chart.series[0].point_lines.get(&0),
+                Some(rhwp::ooxml_chart::LineSpec::Solid {
+                    rgb: 0xffffff,
+                    width_emu: Some(19050)
+                })
+            ));
+        } else {
+            assert_eq!(chart.axes.len(), 2);
+            assert!(chart
+                .axes
+                .iter()
+                .all(|axis| axis.label_size_pt == Some(9.0) && axis.label_color == Some(0x595959)));
+            // At zero, the category axis and the same value-grid stroke share
+            // one drawing operation. The source-declared line is still present.
+            assert!(!svg.contains("class=\"hwp-chart-cat-axis\""));
+        }
+    }
+}
+
+#[cfg(feature = "native-skia")]
+#[test]
+fn print_chart_frame_survives_body_clip_and_horizontal_band_mapping() {
+    use rhwp::document_core::queries::rendering::PngExportOptions;
+    use rhwp::paint::RenderProfile;
+
+    let core = DocumentCore::from_bytes(include_bytes!("../fixtures/issue9151/masc/bar.hwpx"))
+        .expect("MASC generated chart");
+    let png = core
+        .render_page_png_native_with_profile_and_export_options(
+            0,
+            RenderProfile::Print,
+            &PngExportOptions {
+                dpi: Some(96.0),
+                scale: Some(1.0),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+    let pixels = image::load_from_memory(&png).unwrap().to_rgb8();
+    // The independent 2024 Print frame runs at x≈95 and x≈698; its vertical
+    // range is y≈119..440. The inner chart fills the complete body width, so
+    // the frame must still have continuous ink within two CSS pixels of each
+    // edge even when the raster band is mapped to an integer device window.
+    for (edge, xs) in [("left", 93..=97), ("right", 696..=700)] {
+        let ink_rows = (125..435)
+            .filter(|&y| {
+                xs.clone().any(|x| {
+                    let rgb = pixels.get_pixel(x, y).0;
+                    rgb.iter().all(|&channel| channel < 232)
+                })
+            })
+            .count();
+        assert!(
+            ink_rows >= 300,
+            "{edge} frame contains only {ink_rows} ink rows"
+        );
+    }
+}

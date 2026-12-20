@@ -97,6 +97,16 @@ fn line_attr(spec: LineSpec, default_attr: &str) -> String {
 
 /// 플롯 영역 사각형 — 흰 면 + `c:plotArea > c:spPr > a:ln`. 미지정·noFill 이면 테두리 없음
 /// (코퍼스 전건 noFill, 한/글 실측 플롯 테두리 없음). [#6624]
+fn orthogonal_line_attr(spec: LineSpec, default_attr: &str) -> String {
+    let mut attr = line_attr(spec, default_attr);
+    if matches!(spec, LineSpec::Solid { width_emu: Some(w), .. } if w <= 9525) {
+        // Thin axis and frame strokes use device pixel coverage, just like
+        // orthogonal document strokes. The declared color and width stay intact.
+        attr.push_str(" shape-rendering=\"crispEdges\"");
+    }
+    attr
+}
+
 fn plot_rect(chart: &OoxmlChart, px: f64, py: f64, pw: f64, ph: f64) -> String {
     format!(
         "<rect x=\"{:.2}\" y=\"{:.2}\" width=\"{:.2}\" height=\"{:.2}\" fill=\"#ffffff\" {}/>\n",
@@ -153,6 +163,12 @@ fn label_font_px(chart: &OoxmlChart) -> f64 {
     chart.text_size_pt.unwrap_or(hancom_default::LABEL_PT) * PX_PER_PT
 }
 
+fn axis_label_font_px(chart: &OoxmlChart, axis: &OoxmlAxis) -> f64 {
+    axis.label_size_pt
+        .map(|size| size * PX_PER_PT)
+        .unwrap_or_else(|| label_font_px(chart))
+}
+
 fn legend_font_px(chart: &OoxmlChart) -> f64 {
     chart
         .legend_size_pt
@@ -190,6 +206,22 @@ fn label_text_width(text: &str, font: f64) -> f64 {
             }
         })
         .sum()
+}
+
+fn text_color(chart: &OoxmlChart, color: Option<u32>) -> String {
+    color
+        .or(chart.text_color)
+        .map(color_hex)
+        .unwrap_or_else(|| hancom_default::TEXT_COLOR.to_owned())
+}
+
+fn pie_point_color(series: &OoxmlSeries, index: usize) -> u32 {
+    series
+        .point_colors
+        .get(&index)
+        .copied()
+        .or(series.color)
+        .unwrap_or_else(|| palette(index))
 }
 
 fn color_hex(c: u32) -> String {
@@ -536,13 +568,13 @@ pub fn render_chart_svg_with_text_measure(
     };
     let mut svg = String::new();
     svg.push_str(&format!(
-        "<g class=\"hwp-ooxml-chart\"><g font-family=\"{}\"><rect x=\"{:.2}\" y=\"{:.2}\" width=\"{:.2}\" height=\"{:.2}\" fill=\"#ffffff\" {}/>\n",
-        xml_escape(chart.text_font_family.as_deref().unwrap_or("sans-serif")),
+        "<g class=\"hwp-ooxml-chart\"><rect x=\"{:.2}\" y=\"{:.2}\" width=\"{:.2}\" height=\"{:.2}\" fill=\"#ffffff\" {}/>\n<g class=\"hwp-chart-content\" font-family=\"{}\">",
         x,
         y,
         w,
         h,
-        line_attr(frame_line, "")
+        orthogonal_line_attr(frame_line, ""),
+        xml_escape(chart.text_font_family.as_deref().unwrap_or("sans-serif"))
     ));
 
     // C1c #1882 갭①: 명시 제목이 없어도 c:title 요소가 있고 autoTitleDeleted=0이면
@@ -617,6 +649,20 @@ pub fn render_chart_svg_with_text_measure(
         wrapped_row_height,
     );
     let legend_h = legend_layout.height();
+    // For an automatic DrawingML chart with a bottom legend, Hancom reserves
+    // different plot clearance for the square and line keys. Independent
+    // 240px and 320px Print frames have the same absolute clearance difference.
+    let plot_legend_h = legend_h
+        + if chart.implicit_style && legend_visible && !legend_right {
+            match chart.chart_type {
+                OoxmlChartType::Column => -legend_font / 16.0,
+                OoxmlChartType::Line => legend_font / 8.0,
+                _ => 0.0,
+            }
+        } else {
+            0.0
+        };
+
     let legend_w = if legend_right {
         let max_w = legend_items(chart)
             .iter()
@@ -635,7 +681,7 @@ pub fn render_chart_svg_with_text_measure(
         w,
         h,
         title_h,
-        legend_h,
+        plot_legend_h,
         legend_w,
         effective_title.is_some(),
         legend_right,
@@ -651,12 +697,13 @@ pub fn render_chart_svg_with_text_measure(
         // 제목 기준선은 내부 프레임 여백에서 한 글자 크기만큼 내려간다.
         // 글꼴의 SVG 텍스트 상단 기준으로 바꾸면 같은 제목의 세로 위치가 달라진다.
         svg.push_str(&format!(
-            "<text class=\"hwp-chart-title\" x=\"{:.2}\" y=\"{:.2}\" font-family=\"{}\" font-size=\"{:.2}\" font-weight=\"400\" fill=\"{}\" text-anchor=\"middle\">{}</text>\n",
+            "<text class=\"hwp-chart-title\" x=\"{:.2}\" y=\"{:.2}\" font-family=\"{}\" font-size=\"{:.2}\" font-weight=\"{}\" fill=\"{}\" text-anchor=\"middle\">{}</text>\n",
             x + w / 2.0,
             y + FRAME_PAD + title_font,
             xml_escape(chart.title_font_family.as_deref().unwrap_or("inherit")),
             title_font,
-            hancom_default::TEXT_COLOR,
+            if chart.title_bold.unwrap_or(false) { 700 } else { 400 },
+            text_color(chart, chart.title_color),
             xml_escape(title)
         ));
     }
@@ -1008,7 +1055,12 @@ fn render_bars(
                 } else {
                     positive_acc
                 };
-                let color = series_color(ser, si);
+                let color = ser
+                    .point_colors
+                    .get(&ci)
+                    .copied()
+                    .map(color_hex)
+                    .unwrap_or_else(|| series_color(ser, si));
                 let base = zero_x;
                 // 셀 시작: 가로=세로축(py) 기준, 세로=가로축(px) 기준
                 let cell = if horizontal { py } else { px }
@@ -1140,7 +1192,12 @@ fn render_bars(
                 } else {
                     0.0
                 };
-                let color = series_color(ser, si);
+                let color = ser
+                    .point_colors
+                    .get(&ci)
+                    .copied()
+                    .map(color_hex)
+                    .unwrap_or_else(|| series_color(ser, si));
                 if horizontal {
                     // 슬롯 내 세로 배치: 계열1이 맨 아래 (정답지 실측 — 위→아래 =
                     // 계열3→1, 범례 역순과 시각 일치. #2277 stage3)
@@ -1365,6 +1422,7 @@ fn render_stock(
         let mut vals = chart
             .series
             .iter()
+            .filter(|s| s.missing_values.binary_search(&ci).is_err())
             .filter_map(|s| s.values.get(ci).copied());
         let first = vals.next()?;
         Some(vals.fold((first, first), |(lo, hi), v| (lo.min(v), hi.max(v))))
@@ -1374,8 +1432,15 @@ fn render_stock(
         if chart.series.len() < 2 {
             return None;
         }
-        let open = chart.series.first()?.values.get(ci).copied()?;
-        let close = chart.series.last()?.values.get(ci).copied()?;
+        let first = chart.series.first()?;
+        let last = chart.series.last()?;
+        if first.missing_values.binary_search(&ci).is_ok()
+            || last.missing_values.binary_search(&ci).is_ok()
+        {
+            return None;
+        }
+        let open = first.values.get(ci).copied()?;
+        let close = last.values.get(ci).copied()?;
         Some((open, close))
     };
     let cat_span = pw / cat_count as f64;
@@ -1435,7 +1500,13 @@ fn render_stock(
             .values
             .iter()
             .enumerate()
-            .map(|(ci, &v)| (px + cat_span * (ci as f64 + 0.5), y_of(v)))
+            .map(|(ci, &v)| {
+                if ser.missing_values.binary_search(&ci).is_ok() {
+                    (f64::NAN, f64::NAN)
+                } else {
+                    (px + cat_span * (ci as f64 + 0.5), y_of(v))
+                }
+            })
             .collect();
         svg.push_str(&format!(
             "<path d=\"{}\" fill=\"none\" stroke=\"{}\" stroke-width=\"{:.2}\"/>\n",
@@ -1455,6 +1526,9 @@ fn render_stock(
         }
         let color = series_color(ser, si);
         for (ci, &v) in ser.values.iter().enumerate() {
+            if ser.missing_values.binary_search(&ci).is_ok() {
+                continue;
+            }
             let x = px + cat_span * (ci as f64 + 0.5);
             push_marker(svg, "hwp-chart-marker", si, x, y_of(v), 3.5, &color);
         }
@@ -1715,7 +1789,11 @@ fn render_pie(svg: &mut String, chart: &OoxmlChart, px: f64, py: f64, pw: f64, p
     if total <= 0.0 {
         return;
     }
-    let cx = px + pw / 2.0;
+    let cx = if chart.implicit_style {
+        px + (pw + label_font_px(chart) * hancom_default::PIE_RIGHT_PAD_EM) / 2.0
+    } else {
+        px + pw / 2.0
+    };
     let cy = py + ph / 2.0;
     // 쪼개진원형: 계열 explosion(%)만큼 슬라이스를 중심각 방향으로 이동 —
     // 벌어진 extent(r×(1+e))가 기존 fit과 같도록 반지름 축소. explosion 부재
@@ -1723,11 +1801,15 @@ fn render_pie(svg: &mut String, chart: &OoxmlChart, px: f64, py: f64, pw: f64, p
     let explode = first.explosion.unwrap_or(0.0).max(0.0) / 100.0;
     // 원은 플롯 영역에 꽉 차게 — 여백은 `render_chart_svg` 의 영역 분할이 이미 뺐다
     // (#6624, 실측 2차원원형 지름 183 = 플롯 높이).
-    let r = (pw.min(ph) / 2.0) / (1.0 + explode);
+    let fit = if chart.implicit_style { 0.85 } else { 1.0 };
+    let r = (pw.min(ph) / 2.0) * fit / (1.0 + explode);
 
     let mut start_angle = -std::f64::consts::FRAC_PI_2;
     for (i, &v) in first.values.iter().enumerate() {
         if first.missing_values.binary_search(&i).is_ok() {
+            continue;
+        }
+        if v == 0.0 {
             continue;
         }
         let sweep = v / total * std::f64::consts::TAU;
@@ -1737,10 +1819,11 @@ fn render_pie(svg: &mut String, chart: &OoxmlChart, px: f64, py: f64, pw: f64, p
         let (x1, y1) = (ox + r * start_angle.cos(), oy + r * start_angle.sin());
         let (x2, y2) = (ox + r * end_angle.cos(), oy + r * end_angle.sin());
         let large = if sweep > std::f64::consts::PI { 1 } else { 0 };
-        let color = color_hex(first.color.unwrap_or_else(|| palette(i)));
+        let color = color_hex(pie_point_color(first, i));
         svg.push_str(&format!(
-            "<path d=\"M{:.2},{:.2} L{:.2},{:.2} A{:.2},{:.2} 0 {} 1 {:.2},{:.2} Z\" fill=\"{}\"/>\n",
-            ox, oy, x1, y1, r, r, large, x2, y2, color
+            "<path d=\"M{:.2},{:.2} L{:.2},{:.2} A{:.2},{:.2} 0 {} 1 {:.2},{:.2} Z\" fill=\"{}\" {}/>\n",
+            ox, oy, x1, y1, r, r, large, x2, y2, color,
+            line_attr(first.point_lines.get(&i).copied().unwrap_or(LineSpec::Unspecified), "")
         ));
         start_angle = end_angle;
     }
@@ -2009,7 +2092,7 @@ fn render_pie_3d(svg: &mut String, chart: &OoxmlChart, px: f64, py: f64, pw: f64
         let (x1, y1) = (cx + rx * start_angle.cos(), cy + ry * start_angle.sin());
         let (x2, y2) = (cx + rx * end_angle.cos(), cy + ry * end_angle.sin());
         let large = if sweep > PI { 1 } else { 0 };
-        let color = color_hex(first.color.unwrap_or_else(|| palette(i)));
+        let color = color_hex(pie_point_color(first, i));
         svg.push_str(&format!(
             "<path class=\"hwp-pie3d-top\" d=\"M{:.2},{:.2} L{:.2},{:.2} A{:.2},{:.2} 0 {} 1 {:.2},{:.2} Z\" fill=\"{}\"/>\n",
             cx, cy, x1, y1, rx, ry, large, x2, y2, color
@@ -2225,7 +2308,16 @@ fn render_value_grid(
     // [#6624] 축 선언대로: 격자선은 `c:majorGridlines` 가 있는 축만, 축선은 숨기지 않은 축,
     // 눈금은 `c:majorTickMark` 방향으로 (한/글 실측: 값축 축선 있음, 눈금 out 약 3px,
     // 주식형은 격자 없음). 셋 다 격자선과 같은 선 스타일.
-    let font = label_font_px(chart);
+    let axis = axis_at(
+        chart,
+        match (horizontal, secondary) {
+            (true, false) => AxisPos::Bottom,
+            (true, true) => AxisPos::Top,
+            (false, false) => AxisPos::Left,
+            (false, true) => AxisPos::Right,
+        },
+    );
+    let font = axis_label_font_px(chart, &axis);
     // 격자는 원래 간격을 보존하고 숫자 글줄만 겹치지 않는 배수로 표시한다.
     // 아주 낮은 프레임도 0 라벨을 보존하며 중복된 숫자를 같은 원점에 쌓지 않는다.
     let label_stride = if !horizontal && grid_lines > 0 {
@@ -2240,15 +2332,6 @@ fn render_value_grid(
     } else {
         1
     };
-    let axis = axis_at(
-        chart,
-        match (horizontal, secondary) {
-            (true, false) => AxisPos::Bottom,
-            (true, true) => AxisPos::Top,
-            (false, false) => AxisPos::Left,
-            (false, true) => AxisPos::Right,
-        },
-    );
     let tick_len = font * hancom_default::TICK_EM;
     if !secondary && !axis.deleted {
         if horizontal {
@@ -2258,7 +2341,7 @@ fn render_value_grid(
                 py + ph,
                 px + pw,
                 py + ph,
-                line_attr(axis.line, hancom_default::GRID_STYLE)
+                orthogonal_line_attr(axis.line, hancom_default::GRID_STYLE)
             ));
         } else {
             svg.push_str(&format!(
@@ -2267,7 +2350,7 @@ fn render_value_grid(
                 py,
                 px,
                 py + ph,
-                line_attr(axis.line, hancom_default::GRID_STYLE)
+                orthogonal_line_attr(axis.line, hancom_default::GRID_STYLE)
             ));
         }
     }
@@ -2298,7 +2381,7 @@ fn render_value_grid(
                 gx,
                 py + ph + font * hancom_default::CATEGORY_LABEL_TEXT_BOTTOM_EM,
                 font,
-                hancom_default::TEXT_COLOR,
+                text_color(chart, axis.label_color),
                 xml_escape(&label(v))
             ));
         } else {
@@ -2334,7 +2417,7 @@ fn render_value_grid(
                 tx,
                 gy + font * 0.35,
                 font,
-                hancom_default::TEXT_COLOR,
+                text_color(chart, axis.label_color),
                 anchor,
                 xml_escape(&label(v))
             ));
@@ -2403,12 +2486,13 @@ fn render_category_labels_at(
     }
     let axis_y = layout.axis_y(py, ph);
     let axis_x = px + pw * layout.axis_fraction;
-    let font = label_font_px(chart);
+    let font = layout.label_font;
     // 3D는 투영한 방이 축·눈금을 이미 소유한다. 라벨 이후에 축을 덮어쓰지 않는다.
     if paint_axis {
         let tick_len = font * hancom_default::TICK_EM;
         if horizontal {
-            svg.push_str(&format!(
+            if !layout.axis_drawn_by_grid {
+                svg.push_str(&format!(
             "<line class=\"hwp-chart-cat-axis\" x1=\"{:.2}\" y1=\"{:.2}\" x2=\"{:.2}\" y2=\"{:.2}\" {}/>\n",
             axis_x,
             py,
@@ -2416,6 +2500,7 @@ fn render_category_labels_at(
             py + ph,
             line_attr(cat_axis.line, hancom_default::GRID_STYLE)
         ));
+            }
             for i in 0..=cat_count {
                 let y = py + cat_span * i as f64;
                 push_tick(
@@ -2429,7 +2514,8 @@ fn render_category_labels_at(
                 );
             }
         } else {
-            svg.push_str(&format!(
+            if !layout.axis_drawn_by_grid {
+                svg.push_str(&format!(
             "<line class=\"hwp-chart-cat-axis\" x1=\"{:.2}\" y1=\"{:.2}\" x2=\"{:.2}\" y2=\"{:.2}\" {}/>\n",
             px,
             axis_y,
@@ -2437,6 +2523,7 @@ fn render_category_labels_at(
             axis_y,
             line_attr(cat_axis.line, hancom_default::GRID_STYLE)
         ));
+            }
             for i in 0..=cat_count {
                 let x = px + cat_span * i as f64;
                 push_tick(svg, cat_axis.major_tick_mark, x, axis_y, 0.0, 1.0, tick_len);
@@ -2461,7 +2548,7 @@ fn render_category_labels_at(
                     axis_x - left_gap - font / 2.0,
                     center,
                     font,
-                    hancom_default::TEXT_COLOR,
+                    text_color(chart, cat_axis.label_color),
                     xml_escape(cat)
                 ));
                 continue;
@@ -2472,7 +2559,7 @@ fn render_category_labels_at(
                 axis_x - left_gap,
                 cy,
                 font,
-                hancom_default::TEXT_COLOR,
+                text_color(chart, cat_axis.label_color),
                 xml_escape(cat)
             ));
         } else {
@@ -2481,13 +2568,13 @@ fn render_category_labels_at(
                 let label_y = axis_y + font;
                 svg.push_str(&format!(
                     "<text x=\"{:.2}\" y=\"{:.2}\" transform=\"rotate(-{:.0} {:.2} {:.2})\" font-family=\"inherit\" font-size=\"{:.2}\" fill=\"{}\" text-anchor=\"end\" dominant-baseline=\"central\">{}</text>\n",
-                    cx, label_y, layout.rotation_degrees, cx, label_y, font, hancom_default::TEXT_COLOR, xml_escape(cat)
+                    cx, label_y, layout.rotation_degrees, cx, label_y, font, text_color(chart, cat_axis.label_color), xml_escape(cat)
                 ));
             } else {
                 svg.push_str(&format!(
                     "<text x=\"{:.2}\" y=\"{:.2}\" font-family=\"inherit\" font-size=\"{:.2}\" fill=\"{}\" text-anchor=\"middle\" dominant-baseline=\"text-after-edge\">{}</text>\n",
                     cx, axis_y + cartesian_layout::category_text_bottom(font), font,
-                    hancom_default::TEXT_COLOR, xml_escape(cat)
+                    text_color(chart, cat_axis.label_color), xml_escape(cat)
                 ));
             }
         }
@@ -2652,7 +2739,7 @@ fn legend_items(chart: &OoxmlChart) -> Vec<(String, u32, SwatchKind)> {
                                 .get(i)
                                 .cloned()
                                 .unwrap_or_else(|| format!("항목 {}", i + 1));
-                            let color = s.color.unwrap_or_else(|| palette(i));
+                            let color = pie_point_color(s, i);
                             (label, color, SwatchKind::Square)
                         })
                         .collect()
@@ -2806,7 +2893,7 @@ fn render_legend(
             svg.push_str(&format!(
                 "<text x=\"{:.2}\" y=\"{:.2}\" font-family=\"inherit\" font-size=\"{:.2}\" fill=\"{}\"{}>{}</text>\n",
                 ix + kind.paint_text_offset(font, LegendFlow::Horizontal), text_y, font,
-                hancom_default::TEXT_COLOR, text_anchor, xml_escape(label)
+                text_color(chart, chart.legend_color), text_anchor, xml_escape(label)
             ));
             ix += layout.widths[i];
         }
@@ -2842,7 +2929,7 @@ fn render_legend_right(svg: &mut String, chart: &OoxmlChart, x: f64, y: f64, h: 
             x + kind.paint_text_offset(font, LegendFlow::Vertical),
             cy + font * 0.5,
             font,
-            hancom_default::TEXT_COLOR,
+            text_color(chart, chart.legend_color),
             xml_escape(label)
         ));
     }

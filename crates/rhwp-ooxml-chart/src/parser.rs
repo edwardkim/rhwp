@@ -78,6 +78,8 @@ struct ParseState {
     block_point_count: usize,
     block_declared_count: Option<usize>,
     sparse_cache: bool,
+    explicit_style: bool,
+    point_index: Option<usize>,
     in_chart_title: bool,
     in_v: bool,
     in_a_t: bool,
@@ -133,7 +135,30 @@ pub fn parse_chart_xml(xml: &[u8]) -> Option<OoxmlChart> {
     reader.config_mut().trim_text(true);
 
     let mut chart = OoxmlChart::default();
-    let mut state = ParseState::default();
+    // Style extensions may follow the plot, so discover them before resolving
+    // theme colors. A chart without a style uses Hancom's default palette.
+    let mut style_reader = Reader::from_reader(xml);
+    let mut explicit_style = false;
+    while let Ok(event) = style_reader.read_event() {
+        match event {
+            Event::Start(e) | Event::Empty(e) => {
+                if matches!(
+                    e.local_name().as_ref().as_bytes(),
+                    b"style" | b"hncChartStyle"
+                ) {
+                    explicit_style = true;
+                    break;
+                }
+            }
+            Event::Eof => break,
+            _ => {}
+        }
+    }
+    chart.implicit_style = !explicit_style;
+    let mut state = ParseState {
+        explicit_style,
+        ..ParseState::default()
+    };
     let mut buf = Vec::new();
 
     loop {
@@ -229,7 +254,25 @@ pub fn parse_chart_xml(xml: &[u8]) -> Option<OoxmlChart> {
         }
     }
     chart.legend_absent = !state.saw_legend;
-    crate::drawing_style::resolve(xml, &mut chart);
+    crate::drawing_style::resolve(xml, &mut chart, state.explicit_style);
+    // Without a supplied font theme, Hancom's chart theme uses HCR Dotum
+    // (independent 600dpi Print: regular axis/legend, bold automatic title).
+    // It does not inherit the surrounding document's body face.
+    if chart.implicit_style && chart.uses_theme_fonts {
+        let is_theme = |name: &str| name.starts_with("+mn-") || name.starts_with("+mj-");
+        if chart.title_font_family.as_deref().is_none_or(is_theme) {
+            chart.title_bold.get_or_insert(true);
+        }
+        for family in [
+            &mut chart.text_font_family,
+            &mut chart.title_font_family,
+            &mut chart.legend_font_family,
+        ] {
+            if family.as_deref().is_none_or(is_theme) {
+                *family = Some("HCR Dotum".to_owned());
+            }
+        }
+    }
 
     // 가로/세로 막대 최종 분기 (chart_type이 Column 상태면 barDir로 확정)
     if matches!(
@@ -590,7 +633,13 @@ fn handle_start(e: &quick_xml::events::BytesStart, chart: &mut OoxmlChart, st: &
                 ser.explosion = Some(v);
             }
         }
-        b"dPt" => st.in_d_pt = true,
+        b"dPt" => {
+            st.in_d_pt = true;
+            st.point_index = None;
+        }
+        b"idx" if st.in_d_pt => {
+            st.point_index = attr_val(e, "val").and_then(|v| v.parse().ok());
+        }
         b"dLbls" => st.in_d_lbls = true,
         b"dLbl" if st.in_d_lbls => st.cur_d_lbl = Some(DataLabelPoint::default()),
         b"idx" if st.cur_d_lbl.is_some() => {
@@ -769,7 +818,13 @@ fn handle_start(e: &quick_xml::events::BytesStart, chart: &mut OoxmlChart, st: &
                 if let Some(val) = attr_val(e, "val") {
                     if let Some(rgb) = parse_rgb_hex(&val) {
                         if let Some(ser) = st.cur_series.as_mut() {
-                            if ser.color.is_none() {
+                            if st.in_d_pt {
+                                if st.in_solid_fill && !st.in_ln {
+                                    if let Some(index) = st.point_index {
+                                        ser.point_colors.insert(index, rgb);
+                                    }
+                                }
+                            } else if ser.color.is_none() {
                                 ser.color = Some(rgb);
                             }
                         } else if let Some(owner) = line_owner(st) {
@@ -798,7 +853,7 @@ fn handle_start(e: &quick_xml::events::BytesStart, chart: &mut OoxmlChart, st: &
         b"schemeClr" => {
             if st.in_sp_pr && (st.in_solid_fill || st.in_ln) {
                 if let Some(val) = attr_val(e, "val") {
-                    if let Some(rgb) = scheme_color(&val) {
+                    if let Some(rgb) = scheme_color(&val, st.explicit_style) {
                         st.scheme_fill = Some((rgb, 1.0, 0.0));
                     }
                 }
@@ -980,7 +1035,10 @@ fn handle_end(name: &[u8], chart: &mut OoxmlChart, st: &mut ParseState) {
                 .is_some_and(|count| count > st.block_point_count);
             st.in_val = false;
         }
-        b"dPt" => st.in_d_pt = false,
+        b"dPt" => {
+            st.in_d_pt = false;
+            st.point_index = None;
+        }
         b"dLbls" => st.in_d_lbls = false,
         b"dLbl" => {
             if let (Some(point), Some(ser)) = (st.cur_d_lbl.take(), st.cur_series.as_mut()) {
@@ -1039,7 +1097,13 @@ fn handle_end(name: &[u8], chart: &mut OoxmlChart, st: &mut ParseState) {
             if let Some((rgb, factor, offset)) = st.scheme_fill.take() {
                 let color = apply_luminance(rgb, factor, offset);
                 if let Some(ser) = st.cur_series.as_mut() {
-                    if ser.color.is_none() {
+                    if st.in_d_pt {
+                        if st.in_solid_fill && !st.in_ln {
+                            if let Some(index) = st.point_index {
+                                ser.point_colors.insert(index, color);
+                            }
+                        }
+                    } else if ser.color.is_none() {
                         ser.color = Some(color);
                     }
                 } else if let Some(owner) = line_owner(st) {
@@ -1155,7 +1219,17 @@ pub(super) fn parse_rgb_hex(s: &str) -> Option<u32> {
 
 /// 테마 색상 이름 → RGB (Office 2016 기본 + HWP 스타일 102 근사)
 /// accent1~6, dk1, lt1, dk2, lt2 등
-pub(super) fn scheme_color(name: &str) -> Option<u32> {
+pub(super) fn scheme_color(name: &str, explicit_style: bool) -> Option<u32> {
+    if !explicit_style {
+        if let Some(index) = name
+            .strip_prefix("accent")
+            .and_then(|n| n.parse::<usize>().ok())
+        {
+            if (1..=6).contains(&index) {
+                return Some(crate::renderer::palette(index - 1) & 0x00FF_FFFF);
+            }
+        }
+    }
     match name {
         "accent1" => Some(0x70AD47), // 녹색 (HWP style 102 차트의 1번 시리즈)
         "accent2" => Some(0x4472C4), // 파랑 (2번 시리즈)
