@@ -668,11 +668,15 @@ impl LayoutEngine {
         // 원본 전체 높이로 돌아가 이미 소비한 공간을 다시 예약하지 않는다.
         let full = carried.unwrap_or(declared);
         let content = self.stored_ordinary_row_cut_height(table, row, cut, &end, styles)?;
-        // [#10555] 선언이 내용보다 작은 행은 빈 띠가 없어 남은 물리 상자 = 남은 글줄이다.
-        // 가운데 조각이 자기 컷 내용에서 닫혀 수용분이 줄어도 그 차이를 잔여로 넘기지 않는다.
-        let remaining = if self
-            .stored_ordinary_row_content(table, row, &cells, styles)
-            .is_some_and(|whole| declared <= whole)
+        // [#10555] 선언이 내용보다 작은 행이 여러 쪽에 걸쳐 이어받은 잔여(`carried`)는 내용
+        // 합이다 — 빈 띠가 없어 남은 물리 상자 = 남은 글줄. 가운데 조각이 자기 컷 내용에서
+        // 닫혀 수용분이 줄어도 그 차이를 잔여로 넘기지 않는다. 한 번만 나뉘는 행(이어받은
+        // 잔여 없음)은 선언 상자에서 첫 수용분을 뺀 몫을 유지한다(71352 43쪽: 선언 7762HU 가
+        // 쪽 경계에서 접힌 줄 간격만큼 남은 글줄보다 3.4px 크고 한/글이 그 상자를 그린다).
+        let remaining = if carried.is_some()
+            && self
+                .stored_ordinary_row_content(table, row, &cells, styles)
+                .is_some_and(|whole| declared <= whole)
         {
             content
         } else {
