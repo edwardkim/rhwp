@@ -18,3 +18,5 @@
 ## 공개 모델 API 호환성
 
 전체 최소 글꼴 회귀에서 `model::table::tests::test_merge_cells_2x2_full`은 기존 2×2 span을 기대했고, `test_split_cell_2x2_full`은 기존 병합 영역을 다시 4개 셀로 복구하는 모델 역연산을 검증했다. `Table::split_cell`의 공개 문서에도 `merge_cells`의 역연산임이 명시돼 있다. 원 이슈의 요구는 문서 편집 API인 `mergeTableCells`의 한컴 저장 격자 1×1이다. 따라서 모델 함수의 기존 계약은 유효하며, 전체 격자 정규화는 평면과 중첩 경로가 함께 호출하는 `DocumentCore::merge_table_cells_edit`에 위치시켜야 한다. 기존 두 검사 기대값은 그대로 유지한다.
+
+기존 #7536의 실제 그림 칸 재현도 `mergeTableCells(0,12,0,0,0,1,0)` 뒤 인자 없는 `splitTableCell(0,12,0,0,0)`을 호출한다. #10543의 독립 한컴 2024 편집 인쇄 6쪽과 Native/WASM 100.00% 증거가 이 경로를 보호한다. 따라서 한 방향으로 병합한 단일 열·행의 span은 기존 역연산에 필요하므로 유지한다. #9803에서 독립적으로 확인된 다중 행·다중 열 전체 병합만 1×1로 정규화한다. [#7536 기존 검증](../../issues-oldest-batch06-20261219/issues/issue_7536_review.md).

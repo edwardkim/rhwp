@@ -2550,26 +2550,6 @@ impl Table {
             primary.paragraphs.push(para);
         }
 
-        // 전체 표를 합치면 더 이상 내부 행·열 경계가 없다(#9803).
-        // 부분 병합의 격자와 다른 칸의 경계는 그대로 보존한다.
-        if self.cells.len() == 1
-            && start_row == 0
-            && start_col == 0
-            && end_row + 1 == self.row_count
-            && end_col + 1 == self.col_count
-        {
-            self.row_count = 1;
-            self.col_count = 1;
-            self.cells[0].row_span = 1;
-            self.cells[0].col_span = 1;
-            self.zones
-                .retain(|zone| zone.start_row == 0 && zone.start_col == 0);
-            for zone in &mut self.zones {
-                zone.end_row = 0;
-                zone.end_col = 0;
-            }
-        }
-
         // 행 우선 순서 정렬
         self.cells.sort_by_key(|c| (c.row, c.col));
 

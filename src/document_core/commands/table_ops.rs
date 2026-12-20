@@ -813,6 +813,31 @@ impl DocumentCore {
         table
             .merge_cells(start_row, start_col, end_row, end_col)
             .map_err(|e| HwpError::RenderError(e))?;
+        // 여러 행과 열을 모두 합친 표는 한컴 2×2 사례처럼 내부 격자를 없앤다(#9803).
+        // 한 방향의 병합 격자는 명시적 크기 없는 기존 splitTableCell 역연산에 쓰인다(#7536).
+        // 공개 Table::merge_cells/split_cell 모델 API의 기존 격자 계약도 유지한다.
+        if table.cells.len() == 1
+            && table.row_count > 1
+            && table.col_count > 1
+            && start_row == 0
+            && start_col == 0
+            && end_row + 1 == table.row_count
+            && end_col + 1 == table.col_count
+        {
+            table.row_count = 1;
+            table.col_count = 1;
+            table.cells[0].row_span = 1;
+            table.cells[0].col_span = 1;
+            table
+                .zones
+                .retain(|zone| zone.start_row == 0 && zone.start_col == 0);
+            for zone in &mut table.zones {
+                zone.end_row = 0;
+                zone.end_col = 0;
+            }
+            table.rebuild_row_sizes();
+            table.rebuild_grid();
+        }
         let cell_count = table.cells.len();
 
         // 주 셀 폭이 흡수된 셀들만큼 넓어졌으므로 문단들을 새 폭으로 재배치(line_segs
