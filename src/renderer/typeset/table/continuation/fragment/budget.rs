@@ -459,7 +459,7 @@ impl TypesetEngine {
                 .copied()
                 .unwrap_or(0.0)
                 <= 0.0
-            && (st.pre_emitted_host_paras.contains(&para_idx)
+            && (st.offset_spent_hosts.contains(&para_idx)
                 || crate::renderer::float_placement::para_offset_consumed_by_page_break(
                     para,
                     table,

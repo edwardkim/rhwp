@@ -242,6 +242,7 @@ impl SectionLayoutCursor {
             wrap_around_paras: Vec::new(),
             hidden_empty_paras: try_clone(&st.hidden_empty_paras, storage)?,
             pre_emitted_host_paras: try_clone(&st.pre_emitted_host_paras, storage)?,
+            offset_spent_hosts: try_clone(&st.offset_spent_hosts, storage)?,
             pre_emitted_host_heights: try_clone(&st.pre_emitted_host_heights, storage)?,
             pre_emitted_host_content_heights: try_clone(
                 &st.pre_emitted_host_content_heights,

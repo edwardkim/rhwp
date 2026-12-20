@@ -101,6 +101,7 @@ impl TypesetState {
                 prefilled_paras: std::collections::HashSet::new(),
                 prefilled_line_prefixes: std::collections::HashMap::new(),
                 pre_emitted_host_paras: std::collections::HashSet::new(),
+                offset_spent_hosts: std::collections::HashSet::new(),
                 pre_emitted_host_tails: std::collections::HashMap::new(),
                 restart_block_table_para: None,
                 pre_emitted_host_heights: std::collections::HashMap::new(),

@@ -3690,6 +3690,8 @@ impl DocumentCore {
             .set_hidden_empty_paras(&pr.hidden_empty_paras);
         self.layout_engine
             .set_pre_emitted_host_paras(&pr.pre_emitted_host_paras);
+        self.layout_engine
+            .set_offset_spent_hosts(&pr.offset_spent_hosts);
         self.layout_engine.set_pre_emitted_host_heights(
             &pr.pre_emitted_host_heights,
             &pr.pre_emitted_host_content_heights,
