@@ -17,8 +17,12 @@ fn reusable_pdf_context_matches_independent_exports_of_different_documents() {
         include_bytes!("../fixtures/issue9615/valid.hwpx").as_slice(),
     ] {
         let core = DocumentCore::from_bytes(bytes).unwrap();
-        let independent = core.render_pages_pdf_native_with_options(&[0], &options).unwrap();
-        let reused = core.render_pages_pdf_native_with_context(&[0], &context).unwrap();
+        let independent = core
+            .render_pages_pdf_native_with_options(&[0], &options)
+            .unwrap();
+        let reused = core
+            .render_pages_pdf_native_with_context(&[0], &context)
+            .unwrap();
         assert!(reused.starts_with(b"%PDF-"));
         assert_eq!(reused, independent);
     }
@@ -31,5 +35,8 @@ fn reusable_webfont_inventory_matches_independent_preparation() {
     let document = rhwp::model::document::DocInfo::default();
     let fresh = native_webfonts::prepare(&document, &options.font_paths).unwrap();
     let reused = inventory.prepare(&document).unwrap();
-    assert_eq!(serde_json::to_value(fresh).unwrap(), serde_json::to_value(reused).unwrap());
+    assert_eq!(
+        serde_json::to_value(fresh).unwrap(),
+        serde_json::to_value(reused).unwrap()
+    );
 }

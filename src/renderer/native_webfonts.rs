@@ -682,7 +682,12 @@ fn prepare_with_inventory(
     // Skia 경로 적재와 같은 파일 선택 규칙으로 판정한다. 받아들이지 않는
     // 프로그램을 layout에만 넘겨 실제 paint도 공급됐다고 오인하지 않는다.
     // 렌더러는 호출자 경로 뒤에 이 공급 경로를 붙여 읽는다(#8597).
-    let loader_paths: Vec<PathBuf> = inventory.paths.iter().chain(&result.paths).cloned().collect();
+    let loader_paths: Vec<PathBuf> = inventory
+        .paths
+        .iter()
+        .chain(&result.paths)
+        .cloned()
+        .collect();
     let scan = super::font_paths::scan_native_custom_font_files(
         &super::font_paths::custom_font_dirs(&loader_paths),
     );
