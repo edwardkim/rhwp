@@ -11768,6 +11768,7 @@ impl LayoutEngine {
                                     y,
                                     object_baseline,
                                     shape,
+                                    bin_data_content,
                                 ) + margin_top
                             };
                             // 인라인 좌표 등록 → shape_layout.rs에서 이 Shape를 스킵
@@ -13526,6 +13527,7 @@ impl LayoutEngine {
                                 vars.y,
                                 baseline,
                                 shape,
+                                bin_data_content,
                             ) + margin_top;
                             tree.set_inline_shape_position(
                                 vars.section_index,

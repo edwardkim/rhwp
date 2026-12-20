@@ -3325,18 +3325,35 @@ impl LayoutEngine {
                                     // 글자 크기는 개체 크기에 맞춘다 — 기준 10px 레이아웃의
                                     // 높이 비로 역산. (SVG/Skia 는 수식을 bbox 폭에만 맞춰
                                     // 가로 스케일하므로 세로는 여기서 맞아야 한다.)
-                                    let base_layout =
-                                        super::super::equation::layout::EqLayout::new(10.0)
-                                            .layout(&ast);
-                                    let font_size_px = if base_layout.height > 0.0 && render_h > 0.0
-                                    {
-                                        (10.0 * render_h / base_layout.height).clamp(2.0, 400.0)
-                                    } else {
-                                        10.0
+                                    // #9858의 실제 Hancom PDF Print는 이 OLE 수식도
+                                    // HyhwpEQ 글리프와 전진으로 인쇄한다. 일반 serif 수식
+                                    // 메트릭으로 상자를 채우지 않고 같은 수식 프로그램을 사용한다.
+                                    let mut equation = crate::model::control::Equation {
+                                        script: script.clone(),
+                                        font_size: 1000,
+                                        version_info: "Equation Version 60".to_owned(),
+                                        font_name: "HYhwpEQ".to_owned(),
+                                        ..Default::default()
                                     };
+                                    let base_layout =
+                                        super::super::equation::layout::EqLayout::for_equation(
+                                            &equation, self.dpi,
+                                        )
+                                        .layout(&ast);
+                                    if base_layout.height > 0.0 && render_h > 0.0 {
+                                        equation.font_size = (1000.0 * render_h
+                                            / base_layout.height)
+                                            .round()
+                                            .clamp(200.0, 40_000.0)
+                                            as u32;
+                                    }
+                                    let font_size_px =
+                                        hwpunit_to_px(equation.font_size as i32, self.dpi);
                                     let layout_box =
-                                        super::super::equation::layout::EqLayout::new(font_size_px)
-                                            .layout(&ast);
+                                        super::super::equation::layout::EqLayout::for_equation(
+                                            &equation, self.dpi,
+                                        )
+                                        .layout(&ast);
                                     let color_str =
                                         super::super::equation::svg_render::eq_color_to_svg(0);
                                     let svg_content =
