@@ -93,13 +93,19 @@ impl Collector<'_> {
                             .descriptor()
                             .to_owned();
                         // Validate the same style/scalar/descriptor contract before exposing a request.
-                        let metric = SupplementalMetric::from_canvas_measurement(
+                        let metric = match SupplementalMetric::from_canvas_measurement(
                             &style,
                             cluster,
                             &font,
                             font.clone(),
                             0.0,
-                        )?;
+                        ) {
+                            Ok(metric) => metric,
+                            // An unmeasurable source run keeps its portable layout.
+                            // Other valid requests in the document must still be collected.
+                            Err(MetricError::InvalidStyle) => continue,
+                            Err(error) => return Err(error),
+                        };
                         let key = metric.request_key();
                         if self.entries.contains_key(&key) {
                             continue;
