@@ -1,3 +1,7 @@
+//! 고정형·관계형: 실제 원본 및 독립 기대값 검증.
+//! 주석 갱신: 2026-12-20 21:57 KST (+0900). 이전 변경: 새 파일.
+//! 시각 측정: 비해당(문서 편집·반복 저장의 구조 계약). 근거: mydocs/pr/assets/issues-oldest-batch11-20261220/9661/analysis.md.
+//!
 //! #9661: a section-level page definition edit applies to all its source secd controls.
 use rhwp::{model::control::Control, DocumentCore};
 

@@ -1,3 +1,11 @@
+//! 관계형·고정형: 실제 원본 및 독립 기대값 검증.
+//! 주석 갱신: 2026-12-20 21:57 KST (+0900). 이전 변경: d614e603b6 2026-12-20T16:46:31+09:00.
+//! 측정일 2026-12-20, 96 DPI Visual Sweep raw 실루엣: 9431, Native 1쪽 최저 100.00%, fresh WASM 1쪽 최저 100.00%.
+//! Native 쪽별 점수: 100.00%.
+//! WASM 쪽별 점수: 100.00%.
+//! Native 근거: mydocs/pr/assets/issues-oldest-batch11-20261220/9431/native/silhouette.tsv.
+//! WASM 근거: mydocs/pr/assets/issues-oldest-batch11-20261220/9431/wasm/silhouette.tsv.
+//!
 //! #9431: the opening table spans two columns and owns the original header-band origin.
 use rhwp::{
     renderer::render_tree::{RenderNode, RenderNodeType},

@@ -1,3 +1,11 @@
+//! 관계형·고정형: 실제 원본 및 독립 기대값 검증.
+//! 주석 갱신: 2026-12-20 21:57 KST (+0900). 이전 변경: 새 파일.
+//! 측정일 2026-12-20, 96 DPI Visual Sweep raw 실루엣: pr10564, Native 2쪽 최저 98.47%, fresh WASM 2쪽 최저 98.47%.
+//! Native 쪽별 점수: 99.77, 98.47%.
+//! WASM 쪽별 점수: 99.78, 98.47%.
+//! Native 근거: mydocs/pr/assets/issues-oldest-batch11-20261220/pr10564/native/silhouette.tsv.
+//! WASM 근거: mydocs/pr/assets/issues-oldest-batch11-20261220/pr10564/wasm/silhouette.tsv.
+//!
 //! 관계형·고정형 회귀. 저장 리셋 앞 줄에 앵커된 문단 기준 자리차지 도형은 그 줄과 함께 앞 쪽에 남는다.
 //! 주석 갱신: 2026-12-20 14:37 KST (새 파일)
 //!

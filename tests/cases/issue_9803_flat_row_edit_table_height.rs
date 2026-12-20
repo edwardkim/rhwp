@@ -1,9 +1,21 @@
+//! 관계형·고정형: 실제 원본 및 독립 기대값 검증.
+//! 주석 갱신: 2026-12-20 21:57 KST (+0900). 이전 변경: b30feff5b3 2026-12-19T19:08:59+09:00.
+//! 측정일 2026-12-20, 96 DPI Visual Sweep raw 실루엣: 9803-split, Native 1쪽 최저 100.00%, fresh WASM 1쪽 최저 100.00%.
+//! Native 쪽별 점수: 100.00%.
+//! WASM 쪽별 점수: 100.00%.
+//! Native 근거: mydocs/pr/assets/issues-oldest-batch11-20261220/9803/native/split/silhouette.tsv.
+//! WASM 근거: mydocs/pr/assets/issues-oldest-batch11-20261220/9803/wasm/split/silhouette.tsv.
+//! 측정일 2026-12-20, 96 DPI Visual Sweep raw 실루엣: 9803-merge, Native 1쪽 최저 100.00%, fresh WASM 1쪽 최저 100.00%.
+//! Native 쪽별 점수: 100.00%.
+//! WASM 쪽별 점수: 100.00%.
+//! Native 근거: mydocs/pr/assets/issues-oldest-batch11-20261220/9803/native/merge/silhouette.tsv.
+//! WASM 근거: mydocs/pr/assets/issues-oldest-batch11-20261220/9803/wasm/merge/silhouette.tsv.
+//!
 //! 고정형·관계형: 본문 표(경로 길이 1)의 줄 넣기·지우기(`insert_table_row_native`·`delete_table_row_native`)
 //! 뒤 표 높이(sz)와 표 뒤 문단의 저장 세로 위치가 한/글 2022 저장본과 같은지(고정형), HWP·HWPX 로 두 번
 //! 저장했다 다시 열어도 같고 넣었다 지우면 처음 값으로 돌아오는지(관계형) 검사한다(#9803 1~4행).
 //! 표 안의 표 경로판(`…_by_path_native`, 경로 길이 2 이상)이 이미 쓰는 측정(`with_path_heights`)과 같다.
 //! 주석 갱신: 2026-12-19 09:35 KST (+09:00). 새 파일이다.
-//! 시각 측정: 비해당. 표 선언(줄·칸 수, sz)과 저장 줄의 세로 위치만 검사하며 화면 좌표는 고정하지 않는다.
 //!
 //! 입력: `tests/fixtures/issue_9803/nested.hwpx` — 한/글 2022 로 만든 가짜 표(글은 칸 이름뿐, 작성자 정보
 //! 지움). 바깥 2×2 표(높이 9176, 글자처럼 취급 아님)의 A1 둘째 문단에 안쪽 3×3 표가 있고, 바깥 표 뒤 문단의

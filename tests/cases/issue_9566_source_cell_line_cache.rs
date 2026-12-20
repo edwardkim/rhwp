@@ -1,3 +1,11 @@
+//! 관계형·고정형: 실제 원본 및 독립 기대값 검증.
+//! 주석 갱신: 2026-12-20 21:57 KST (+0900). 이전 변경: db747cba09 2026-12-20T16:19:16+09:00.
+//! 측정일 2026-12-20, 96 DPI Visual Sweep raw 실루엣: 9566, Native 2쪽 최저 99.64%, fresh WASM 2쪽 최저 99.53%.
+//! Native 쪽별 점수: 99.64, 100.00%.
+//! WASM 쪽별 점수: 99.53, 100.00%.
+//! Native 근거: mydocs/pr/assets/issues-oldest-batch11-20261220/9566/native/silhouette.tsv.
+//! WASM 근거: mydocs/pr/assets/issues-oldest-batch11-20261220/9566/wasm/silhouette.tsv.
+//!
 //! #9566: rewriting a Hancom section must not transfer its cell metrics to rhwp.
 use rhwp::{
     diagnostics::render_geom_diff::diff_render_geometry,

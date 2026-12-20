@@ -1,3 +1,11 @@
+//! 고정형: 실제 원본 및 독립 기대값 검증.
+//! 주석 갱신: 2026-12-20 21:57 KST (+0900). 이전 변경: 새 파일.
+//! 측정일 2026-12-20, 96 DPI Visual Sweep raw 실루엣: 9705, Native 1쪽 최저 100.00%, fresh WASM 1쪽 최저 100.00%.
+//! Native 쪽별 점수: 100.00%.
+//! WASM 쪽별 점수: 100.00%.
+//! Native 근거: mydocs/pr/assets/issues-oldest-batch11-20261220/9705/native/silhouette.tsv.
+//! WASM 근거: mydocs/pr/assets/issues-oldest-batch11-20261220/9705/wasm/silhouette.tsv.
+//!
 //! #9705: source-independent BitBlt records paint the selected brush.
 use rhwp::emf::{convert_to_svg, parse_emf, Record};
 
