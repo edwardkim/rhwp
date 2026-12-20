@@ -29,3 +29,5 @@
 - 정본 보호 24문서 × Native/fresh WASM 각 2,632쪽, 전체 5,264쪽 하락 0, 상승 0. [Native](protected/native-results.json), [WASM](protected/wasm-results.json). 문서별 TSV는 `protected/native/` 및 `protected/wasm/`에 연결했다. 편람 검사도 포함하여 중복 실행하지 않았다.
 
 - Workspace build 종료 0, doc test 8건 통과·3건 무시·실패 0. [같은 Mac에서 #10557 원 head 대조](pr10557/same-mac-original-comparison.json)와 [최신 원 head 리베이스 검토](pr10557/latest-source-audit.md).
+
+제출 직전 #10559 릴리즈 준비 PR이 독립적으로 병합되었다. 최신 base `57f2b9bf85a6e115b4cead057776c68af639f8cd`와 후보의 `git merge-tree --write-tree`는 충돌 없이 통과했다. 새 base의 제품 변경은 버전과 암호 HWP 문서 속성 레코드 위치 처리이며 이번 비암호 조판 검증과 제품 변경 영역의 입력이 겹치지 않는다. 검증한 코드 head를 유지하고 최신 base와의 실제 CI를 확인한다. [제출 직전 병합 시뮬레이션](latest-base-preflight.json).
