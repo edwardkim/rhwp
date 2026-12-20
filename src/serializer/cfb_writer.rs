@@ -618,9 +618,12 @@ fn supplement_preview(doc: &Document) -> Option<Preview> {
             section.raw_provenance.is_some() && !section.raw_provenance_permits_reuse()
         })
     {
-        return Some(Preview {
+        let text = build_preview_text(doc);
+        // An absent preview remains absent when there is no body text to
+        // publish. Do not introduce an empty stream on a layout-only edit.
+        return (!text.is_empty()).then_some(Preview {
             image: None,
-            text: Some(build_preview_text(doc)),
+            text: Some(text),
         });
     }
     let has_real_text = doc
