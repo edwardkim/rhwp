@@ -4038,15 +4038,6 @@ impl LayoutEngine {
                     } else {
                         total_inline_width
                     };
-                    let mut inline_x = match para_alignment {
-                        Alignment::Center | Alignment::Distribute => {
-                            inner_area.x + (inner_area.width - inline_align_width).max(0.0) / 2.0
-                        }
-                        Alignment::Right => {
-                            inner_area.x + (inner_area.width - inline_align_width).max(0.0)
-                        }
-                        _ => inner_area.x,
-                    };
                     // 이 지점에서 일반 표와 부분 표의 배치가 달랐다. 일반 경로는 그림만 있는 글자처럼 취급 개체를
                     // 저장 LINE_SEG 슬롯에 대응시키지만, 이 대체 경로는 모든 그림을 첫 슬롯에 누적했다.
                     // 이 상태는 빈 텍스트 런의 대체 경로 안에서만 유지한다.
@@ -4069,6 +4060,18 @@ impl LayoutEngine {
                         .unwrap_or(0.0);
                     let mut empty_tac_seq_index = 0usize;
                     let mut empty_tac_current_line = 0usize;
+                    // 첫 줄도 일반 표와 같은 문단 여백과 들여쓰기를 쓴다.
+                    let first_line_left =
+                        inner_area.x + effective_margin_left_line(para_margin_left, para_indent, 0);
+                    let mut inline_x = match para_alignment {
+                        Alignment::Center | Alignment::Distribute => {
+                            inner_area.x + (inner_area.width - inline_align_width).max(0.0) / 2.0
+                        }
+                        Alignment::Right => {
+                            inner_area.x + (inner_area.width - inline_align_width).max(0.0)
+                        }
+                        _ => first_line_left,
+                    };
                     let first_tac_width = tac_line_widths
                         .first()
                         .copied()
@@ -4092,10 +4095,7 @@ impl LayoutEngine {
                                 .unwrap_or(inner_area.width);
                             inner_area.x + (right_edge - first_tac_width).max(0.0)
                         }
-                        _ => {
-                            inner_area.x
-                                + effective_margin_left_line(para_margin_left, para_indent, 0)
-                        }
+                        _ => first_line_left,
                     };
                     let picture_paragraph_origin =
                         super::table_inline_picture_origin::rendered_picture_paragraph_origin(
@@ -4109,6 +4109,8 @@ impl LayoutEngine {
                     // [#6122] 텍스트를 가진 문단의 인라인 TAC 개체 폴백은 저장 lineseg 를
                     // 보지 않고 x 만 누적해 왔다 — 폭 초과 개행을 위해 현재 줄과 그 줄의
                     // 흐름 y 를 함께 들고 간다.
+                    // 정렬과 여백으로 이동한 시작점은 이미 놓인 개체의 폭이 아니다.
+                    let mut inline_line_start = inline_x;
                     let mut inline_tac_line = 0usize;
                     let mut inline_tac_y = picture_paragraph_origin;
                     // 폭 초과로 줄을 내린 개체의 하단(#6122). 쪽 분할 칸의 단독 TAC
@@ -4312,7 +4314,7 @@ impl LayoutEngine {
                                         // 나갔다(#4370·#6101 과 같은 인라인 개체 폭 초과
                                         // 미개행 계열).
                                         let wrapped_to_next_line = inline_x
-                                            > inner_area.x + INLINE_WRAP_WIDTH_EPSILON_PX
+                                            > inline_line_start + INLINE_WRAP_WIDTH_EPSILON_PX
                                             && inline_x + clamped_w
                                                 > inner_area.x
                                                     + inner_area.width
@@ -4337,6 +4339,7 @@ impl LayoutEngine {
                                                 }
                                                 _ => inner_area.x + line_margin,
                                             };
+                                            inline_line_start = inline_x;
                                             let first_vpos = para
                                                 .line_segs
                                                 .first()

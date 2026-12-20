@@ -507,7 +507,14 @@ pub(crate) fn project_current_source_program_rows_with_storage<S: crate::storage
         if has_scoped_natural_runs(&composed, styles) {
             // 선택한 프로그램의 전진으로 같은 물리 줄 안에서 문자 경계만 갱신한다.
             // 명시적 줄·쪽·단과 저장 줄의 높이·기준선은 원래 소유자에 남긴다.
-            if para.line_segs.len() < 2 || super::stored_row_fragments::crosses_physical_frame(para)
+            // 세로 위치가 되감긴 자동 쪽 나눔에서도 같은 폭의 줄은 글자를
+            // 주고받는다. 쪽·단 시작 표식이 있으면 기존 경계를 보존한다.
+            if para.line_segs.len() < 2
+                || para
+                    .line_segs
+                    .iter()
+                    .skip(1)
+                    .any(|line| line.is_first_line_of_page() || line.is_first_line_of_column())
             {
                 return None;
             }
