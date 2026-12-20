@@ -1888,6 +1888,9 @@ export class WasmBridge {
   /** 문단 내 컨트롤의 캐럿 논리 위치 배열 반환 */
   getControlLogicalPositions(sec: number, para: number): number[] {
     if (!this.doc) return [];
+    if (typeof this.doc.getControlLogicalPositions !== 'function') {
+      return this.getControlTextPositions(sec, para);
+    }
     try {
       return JSON.parse(this.doc.getControlLogicalPositions(sec, para));
     } catch { return []; }
