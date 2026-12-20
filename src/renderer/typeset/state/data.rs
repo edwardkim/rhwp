@@ -4,12 +4,14 @@ use crate::renderer::typeset::{
     FootnoteRef, PageContent, PageItem, PageLayoutInfo, Paragraph, VisibleFloatExclusion,
 };
 /// 후속 원본 줄로 확인하기 전의 실제 문단 소비. 단 밖으로 공개하지 않는다.
+#[derive(Clone)]
 pub(super) struct PendingParagraphOrigin {
     pub(super) paragraph_index: usize,
     pub(super) spacing_before: f64,
     pub(super) flow_start: f64,
     pub(super) flow_end: f64,
 }
+#[derive(Clone)]
 pub(in crate::renderer::typeset) struct StateView {
     pub(in crate::renderer::typeset) deferred_table_successor_start: Option<usize>,
     /// 다음 문단 저장 줄이 증명한 「쪽 기준 띠 아래 빈 host 줄」의 (문단, 컨트롤, 띠 아래끝 px, 줄 전진 HU).
@@ -28,6 +30,8 @@ pub(in crate::renderer::typeset) struct StateView {
     >,
     /// 축소된 본문 프레임에서 실제 빈 줄을 이어받은 저장 쪽 경계.
     pub(in crate::renderer::typeset) saved_empty_run: Option<super::empty_run::SavedEmptyRun>,
+    /// 이월된 빈 줄이 저장 reset 앞을 차지해 단의 0과 저장 0이 달라졌는가.
+    pub(in crate::renderer::typeset) empty_prefix_consumed_reset: bool,
     /// 현재 단에서 소비된 높이 (px)
     pub(in crate::renderer::typeset) current_height: f64,
     /// 현재 단 시작 시점의 논리 높이 (px)
@@ -121,6 +125,10 @@ pub(in crate::renderer::typeset) struct StateView {
     /// 한글 저장 vpos 는 하단 틀도 문서순으로 누적하므로, 후속 틀의 vpos 동기화
     /// (#1611) 시 이 값을 차감해야 본문 텍스트 끝 위치가 복원된다.
     pub(in crate::renderer::typeset) bottom_fixed_consumed_flow: f64,
+    /// 하단 고정 표 띠의 아래끝(바깥 여백 포함, 본문 흐름 좌표). 하단 고정 표도 자리차지라
+    /// 띠 아래 남은 본문에는 글이 흐른다 — 흐름이 이 아래로 내려오면 배타 영역을 풀어
+    /// 본문 바닥까지 쓴다(docs#620: 오프셋 39.1mm 위 판권 표 아래 빈 문단·안내 상자).
+    pub(in crate::renderer::typeset) current_bottom_fixed_band_bottom: f64,
     /// [#2279 footer-오염] 이 페이지에 PAGE-앵커(vertRelTo=Page, vertAlign=Top)
     /// 절대배치 비-TAC 표가 배치됐는가. 이 표들의 저장 vpos 누적은 절대 위치
     /// 산물이라 본문 흐름과 무관하게 부풀며(36496000 pi3: 저장 스텝 +482px vs
@@ -151,6 +159,8 @@ pub(in crate::renderer::typeset) struct StateView {
     /// Task #321: col 0 상단의 body-wide TopAndBottom 표/도형이 차지하는 높이 (px).
     /// col 1 이상으로 advance 시 zone_y_offset에 반영.
     pub(in crate::renderer::typeset) pending_body_wide_top_reserve: f64,
+    /// Stored full-width Square band whose physical first column was reserved.
+    pub(in crate::renderer::typeset) stored_square_section_flow: bool,
     /// visible text host 의 양수 offset 자리차지 표가 후속 문단을 밀어내는 구간.
     pub(in crate::renderer::typeset) visible_float_exclusions: Vec<VisibleFloatExclusion>,
     /// [#7696] 현재 단에 방출된 쪽·종이 기준 자리차지 그림·도형의 세로 밴드(단 상대).
@@ -308,7 +318,8 @@ pub(in crate::renderer::typeset) struct StateView {
         std::collections::HashSet<(usize, usize)>,
     /// [Task #836] 미주 목록 (섹션별 수집, 문서 끝에 렌더).
     pub(in crate::renderer::typeset) endnotes: Vec<EndnoteRef>,
-    pub(in crate::renderer::typeset) endnote_paragraphs: Vec<Paragraph>,
+    pub(in crate::renderer::typeset) endnote_paragraphs:
+        super::endnote_paragraphs::EndnoteParagraphs,
     /// 실제 줄 높이·간격을 다시 계산한 미주 문단의 목록 내 인덱스와
     /// 같은 전진 안에서 끝줄 내용 높이가 이미 소비한 후행 간격(HU).
     /// 이 문단의 저장 단 컷은 이전 세로 배치의 캐시이므로 실제 fit을 우선한다.
@@ -356,6 +367,9 @@ pub(in crate::renderer::typeset) struct StateView {
     /// [#4533 HWP3] 현재 문단 다음 문단의 첫 저장 lineseg vpos — 자리차지
     /// 밴드 비예약(사다리 증거) 판별용. 문단 루프 머리에서 세팅.
     pub(in crate::renderer::typeset) next_para_first_stored_vpos: Option<i32>,
+    /// 현재 문단 앞 문단의 마지막 저장 줄 끝(vpos + 줄 높이 + 줄간격) — 현재 문단 위끝의
+    /// 저장 좌표. 어울림 표 host 줄이 표 상자 아래에 저장됐는지 판별한다. 문단 루프 머리에서 세팅.
+    pub(in crate::renderer::typeset) prev_para_stored_end_vpos: Option<i32>,
     /// 현재 빈 문단의 저장 줄 전진을 다음 문단의 저장 첫 줄이 이어받는가 — 쪽 첫 빈 줄
     /// 감추기에서 한/글이 그 줄을 남겼다는 저장 증거. 문단 루프 머리에서 세팅.
     pub(in crate::renderer::typeset) stored_ladder_keeps_empty_line: bool,
@@ -459,6 +473,7 @@ pub(in crate::renderer::typeset) struct StateView {
     pub(in crate::renderer::typeset) vpos_prev_trimmed_sb_px: f64,
 }
 
+#[derive(Clone)]
 pub(super) struct DeferredTableTerminalGap {
     pub(super) para_index: usize,
     pub(super) control_index: usize,

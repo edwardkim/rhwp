@@ -1,0 +1,43 @@
+{
+  "originalSource": "3e29f3680d5db058d44c0209e208056996b25bbb",
+  "candidateSource": "a7c5e280b5ee2b39eddd06d05e5f277b3446a270",
+  "auxiliaryCliSource": "a7c5e280b5ee2b39eddd06d05e5f277b3446a270",
+  "items": [
+    {
+      "key": "73498",
+      "status": 0,
+      "pages": 56,
+      "candidatePages": 56,
+      "pagesBelowMatchedSource": [],
+      "pagesMissing": [],
+      "pagesMissingFromSource": [],
+      "pagesOfEqualPng": 56,
+      "originalMinimum": "99.18",
+      "candidateMinimum": "99.18"
+    },
+    {
+      "key": "82846",
+      "status": 0,
+      "pages": 20,
+      "candidatePages": 20,
+      "pagesBelowMatchedSource": [],
+      "pagesMissing": [],
+      "pagesMissingFromSource": [],
+      "pagesOfEqualPng": 20,
+      "originalMinimum": "98.83",
+      "candidateMinimum": "98.83"
+    },
+    {
+      "key": "56345",
+      "status": 0,
+      "pages": 21,
+      "candidatePages": 21,
+      "pagesBelowMatchedSource": [],
+      "pagesMissing": [],
+      "pagesMissingFromSource": [],
+      "pagesOfEqualPng": 21,
+      "originalMinimum": "99.93",
+      "candidateMinimum": "99.93"
+    }
+  ]
+}

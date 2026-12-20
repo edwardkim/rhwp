@@ -1,0 +1,47 @@
+{
+  "linked_images": {
+    "oracle.gif": "464e863dd2c1650fc6997b03a5d96c9413e61bbabaf7337c783db27203cc2761",
+    "rdb02.gif": "bfadf4cdbbeeb5f3d8632cb54c8c3696977f405204b651f99a7a24c8f39532cf",
+    "s1.jpg": "77dea18ce7f8f93b0931e133dec222aec642eef0ed87b8f2031b94dcbea5c514"
+  },
+  "reference_keys": [
+    [
+      1,
+      0
+    ],
+    [
+      12,
+      0
+    ],
+    [
+      22,
+      0
+    ]
+  ],
+  "runs": {
+    "base": {
+      "scanned_render_tree_pages": 763,
+      "linked_reference_pages": [
+        1
+      ],
+      "reused_unaffected_page_count": 762,
+      "fixed_page_layout_tree_sha256": "140e31d9ee1705ac663d978d4a3899b25ad197bec9e120fe60c0a90cdca81b14",
+      "fixed_page_png_sha256": "8c51f3456416ea3c77812af7784897ebb2b4b4a4de730552dd21743ea0b54369",
+      "fixed_page_silhouette": "99.96",
+      "source_sha256": "d9ceb35d8abfb73e9afbe349bccb2a986cf552d66ae7f3f34dcfe4d9d385cb48",
+      "reference_sha256": "310e3251e910ac8c7c6f34d0e50d85c4a0ecbbadd65e69fe4f5071370931a918"
+    },
+    "width": {
+      "scanned_render_tree_pages": 763,
+      "linked_reference_pages": [
+        1
+      ],
+      "reused_unaffected_page_count": 762,
+      "fixed_page_layout_tree_sha256": "140e31d9ee1705ac663d978d4a3899b25ad197bec9e120fe60c0a90cdca81b14",
+      "fixed_page_png_sha256": "8c51f3456416ea3c77812af7784897ebb2b4b4a4de730552dd21743ea0b54369",
+      "fixed_page_silhouette": "99.96",
+      "source_sha256": "d9ceb35d8abfb73e9afbe349bccb2a986cf552d66ae7f3f34dcfe4d9d385cb48",
+      "reference_sha256": "310e3251e910ac8c7c6f34d0e50d85c4a0ecbbadd65e69fe4f5071370931a918"
+    }
+  }
+}

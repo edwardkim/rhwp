@@ -1,0 +1,12 @@
+{
+  "product_source": "88150a60c0efd2bf0a71245338fe3e0f6bf111f8",
+  "prior_pr_head": "a47cd5b4cf760235d20c20fbf4c3e96b74f765c0",
+  "artifact_sha256": {
+    "rhwp": "24e34f931a6d4220bea6e9517a73d0a6faa6dc296b852aedabc8de9ccc04861c",
+    "wasm-pkg/rhwp_bg.wasm": "e5b94eb87012db1ae10050fd080a1b6cdbda7d962b7e5048e1e86e0c03cbb268",
+    "wasm-pkg/rhwp.js": "ac1d85a0471c20b3929d06c49e199b40c0819c4ffaf389a08b1fd73b31b9abee"
+  },
+  "use_after_merge_only_if_product_paths_match": true,
+  "effective_devel": "0846847824ee07b2bf28b709d9ab077ff9a8ae99",
+  "product_diff": []
+}

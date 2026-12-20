@@ -78,12 +78,18 @@ impl DocumentCore {
     ///
     /// `json`: `{"levels":[{"format":"^1.","numberFormat":0,"start":1,"align":0,"useInstWidth":true,
     /// "autoIndent":true,"widthAdjust":0,"textOffset":50,"charShape":{"fontSize":0,"bold":true}}, …]}`.
+    /// 위 `json` 맨 위의 `start`(0~65535, 없으면 1수준 시작 번호)는 번호 정의의 시작 번호다. 한/글 12.30 개요 번호
+    /// 모양은 '앞 구역의 개요 번호에 이어서'를 0으로, '새 번호로 시작'을 그 번호로 적는다.
     /// 수준은 한/글의 10개(예전 앱이 남긴 모양은 7개)다. 7개면 8~10수준을 한/글의 빈 수준으로 채운다.
     /// 정렬은 0 왼쪽·1 가운데·2 오른쪽, 너비 조정은 HWPUNIT, 본문과의 간격은 글자 크기에 대한 %다.
     /// `charShape`는 applyCharFormat 글자 속성과 바탕 글자 모양 `baseCharShapeId`이고 `fontSize` 0은
     /// '본문 글자 크기 따름'이다. 고친 정의는 HWP 원본 레코드·HWPX 원본 `paraHead` 대신 모델 값으로 저장한다.
     pub fn set_numbering_native(&mut self, numbering_id: u16, json: &str) -> Result<u16, HwpError> {
         let value: Value = serde_json::from_str(json).map_err(|e| error(e.to_string()))?;
+        let start_number = match value.get("start") {
+            None | Some(Value::Null) => None,
+            Some(_) => Some(number(&value, "start", 0, u16::MAX.into())? as u16),
+        };
         let mut levels = value
             .get("levels")
             .and_then(Value::as_array)
@@ -111,17 +117,39 @@ impl DocumentCore {
             id if usize::from(id) <= count => usize::from(id) - 1,
             id => return Err(error(format!("번호 정의 {id}가 없음"))),
         };
+        // 수준 글자 모양은 글꼴·테두리/배경·글자 모양을 덧붙인다. 뒤 수준에서 거절하면 앞 수준이
+        // 덧붙인 것을 잘라 내어 거절한 호출이 문서를 바꾸지 않게 한다.
+        let info = &self.document.doc_info;
+        let (shapes, borders, dirty) = (
+            info.char_shapes.len(),
+            info.border_fills.len(),
+            info.raw_stream_dirty,
+        );
+        let faces: Vec<usize> = info.font_faces.iter().map(Vec::len).collect();
         let mut numbering = Numbering::default();
         for (i, (head, format, start, char_shape)) in levels.into_iter().enumerate() {
             numbering.heads[i] = head;
             if let Some(shape) = char_shape {
-                numbering.heads[i].char_shape_id = self.head_char_shape_id(&shape);
+                match self.head_char_shape_id(&shape) {
+                    Ok(id) => numbering.heads[i].char_shape_id = id,
+                    Err(e) => {
+                        let info = &mut self.document.doc_info;
+                        info.char_shapes.truncate(shapes);
+                        info.border_fills.truncate(borders);
+                        for (slot, len) in info.font_faces.iter_mut().zip(faces) {
+                            slot.truncate(len);
+                        }
+                        info.raw_stream_dirty = dirty;
+                        return Err(e);
+                    }
+                }
             }
             numbering.level_formats[i] = format;
             numbering.level_start_numbers[i] = start;
         }
-        // 한/글은 1수준 시작 번호를 번호 정의의 시작 번호로도 적는다(start 속성).
-        numbering.start_number = numbering.level_start_numbers[0].min(u16::MAX.into()) as u16;
+        // 따로 주지 않으면 한/글처럼 1수준 시작 번호를 번호 정의의 시작 번호로도 적는다(start 속성).
+        numbering.start_number = start_number
+            .unwrap_or_else(|| numbering.level_start_numbers[0].min(u16::MAX.into()) as u16);
         let numberings = &mut self.document.doc_info.numberings;
         if index == count {
             numberings.push(numbering);

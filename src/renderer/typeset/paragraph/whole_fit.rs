@@ -85,7 +85,52 @@ pub(super) fn inspect(
     // 일반 본문의 저장 span은 앞간격을 제외할 수 있다. 현재 배치 원점과
     // 저장 첫 줄이 같은 상자로 닫히면 축소 fit으로 본문 밖 줄을 수용하지 않는다.
     // 개체의 여백 spill과 편집 후 재조판은 별도 배치 계약을 유지한다.
-    let stored_first_line_bottom_outside_body = page.col_count == 1
+    // A saved one-line table note whose top lies within the body and
+    // whose next saved paragraph starts a new page owns its original page.
+    // The final-view forms in #7587 retain this line even when its bottom
+    // extends slightly into the lower margin. Require the preceding whole
+    // table and both saved rows to meet at the actual occupied flow end.
+    let saved_table_tail_note = page.col_count == 1
+        && page.profile.hwp5_stored_pagination_layout()
+        && !page.profile.session_edited()
+        && !strict_after_empty_host_float
+        && forced_page_break_line.is_none()
+        && para.controls.is_empty()
+        && para_has_visible_text(para)
+        && !para.stored_text_partition_is_dirty()
+        && para.line_segs.len() == 1
+        && fmt.line_heights.len() == 1
+        && matches!(page.current_items.last(), Some(PageItem::Table { para_index, .. }) if *para_index + 1 == para_idx)
+        && paragraphs
+            .get(para_idx + 1)
+            .and_then(|next| next.line_segs.first())
+            .is_some_and(|next| {
+                next.vertical_pos == 0 && !super::super::is_synthetic_line_seg(next)
+            })
+        && current_page_vpos_base
+            .and_then(|base| {
+                let current = para.line_segs.first()?;
+                let previous = paragraphs.get(para_idx.checked_sub(1)?)?.line_segs.last()?;
+                if super::super::is_synthetic_line_seg(current)
+                    || super::super::is_synthetic_line_seg(previous)
+                    || previous
+                        .vertical_pos
+                        .saturating_add(previous.line_height)
+                        .saturating_add(previous.line_spacing)
+                        != current.vertical_pos
+                {
+                    return None;
+                }
+                single_line_visible_bounds_px(para, base, dpi)
+            })
+            .is_some_and(|(top, bottom)| {
+                (top - page.current_height).abs() <= dpi / 7200.0
+                    && top <= available
+                    && bottom > available
+                    && bottom - available < bottom - top
+            });
+    let stored_first_line_bottom_outside_body = !saved_table_tail_note
+        && page.col_count == 1
         && (page.profile.hwp5_stored_pagination_layout() || page.profile.hwpx_stored_layout())
         && !page.profile.session_edited()
         && para.controls.is_empty()
@@ -127,7 +172,8 @@ pub(super) fn inspect(
                 })
             }))
             .is_some_and(|(cs, ns)| ns.vertical_pos < cs.vertical_pos);
-    let saved_single_line_bottom_fits = !strict_after_empty_host_float
+    let saved_single_line_bottom_fits = saved_table_tail_note
+        || !strict_after_empty_host_float
         && forced_page_break_line.is_none()
         && !omit_untrusted_empty
         && page.col_count == 1
@@ -320,6 +366,15 @@ pub(super) fn inspect(
             page.current_height + need <= available + page.hangul2024_reclaimed
         };
     let stored_vpos_rewind_break = stored_vpos_rewind_break && !hangul2024_rewind_override;
+    // [#9987] 저장 줄 신뢰(`saved_single_line_bottom_fits`)는 이 줄이 **현재 쪽의 꼬리**에
+    // 저장됐다는 전제다. 그런데 겹침 판정(`top <= 흐름 + 줄높이`)은 줄 높이가 본문에 가까우면
+    // 쪽 위에서 시작한 줄도 쪽 바닥의 흐름과 «겹친다»고 읽는다. 저장 사다리가 앞 줄의
+    // 아래끝 뒤에서 이 문단을 되감고(`stored_vpos_rewind_overflow_break`, #8805) 문단이
+    // 흐름으로도 들어가지 않으면 한/글은 거기서 쪽을 끊었다 — 같은 저장 줄을 이 쪽 꼬리의
+    // 근거로 쓰지 않는다(156725701 pi=46: 앞 그림 줄 4545..69489 뒤 vpos 0, 935.7px 그림을
+    // 흐름 934.5px 의 3쪽 바닥에 두어 쪽수 −1).
+    let saved_single_line_bottom_fits =
+        saved_single_line_bottom_fits && !stored_vpos_rewind_overflow_break;
     WholeFitEvidence {
         stored_first_line_bottom_outside_body,
         saved_single_line_bottom_fits,

@@ -1,0 +1,7 @@
+3faa3ca010d3a870f853f8224082d6d33b477bbe fix(wmf): ExtTextOut 의 전진 0인 `?` 대체 셀은 그리지 않는다
+f74040c0a4cb58473d4611713324b75d2f718fe9 docs(pr): WMF 전진 0 `?` 대체 문자 근거와 원본 표본
+c7c2d8e44eea020cecdb34aacde56bb25555eda4 fix(wmf): 내장 EMF의 원문과 장치 좌표가 일치하는 대체 물음표만 생략
+fad1fb0dc253a487158b4bd35b8c946f217f596b docs(pr): 한컴 2020 독립 인쇄본과 원본별 출력 영수증 추가
+9e8797ac6dac6aaa09de5806898ad2f4941d599c fix(layout): 그림과 셀 최소 높이가 닫는 저장 표의 행 경계 보존
+6fb3bbc27295c5c9eeb933730f82e9cff56cc755 fix(layout): 칸 단위 분할 표의 첫 글줄 뒤 바깥 위 여백을 한 번 반영
+dd7e5965b33f4123f6a4b8e4a1cc1b665019f6a2 docs(pr): 일자리행정통계 66쪽과 편람의 한컴 인쇄 대조 결과 기록

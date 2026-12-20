@@ -3,7 +3,10 @@
 use super::row::RowScanQuery;
 use super::RowBlockQuery;
 use crate::model::provenance::LayoutCompatibilityProfile;
+use crate::model::style::{BorderLineType, CenterLine, HeadType};
+use crate::model::table::{Cell, Table};
 use crate::renderer::layout::table_layout::RowCutResult;
+use crate::renderer::style_resolver::ResolvedStyleSet;
 use crate::renderer::typeset::{is_synthetic_line_seg, para_has_visible_text};
 
 pub(in crate::renderer::typeset) struct RowEntryQuery<'a> {
@@ -20,6 +23,83 @@ pub(in crate::renderer::typeset) struct TerminalNoteProbe {
 pub(in crate::renderer::typeset) struct RowSplitGate {
     pub(in crate::renderer::typeset) native_short_parent_child_splittable: bool,
     pub(in crate::renderer::typeset) splittable: bool,
+}
+
+/// 안내문 오른쪽에 빈 칸을 남긴 경우도 좌우와 아래의 괘선·채움이 없으면
+/// 한 줄의 물리 경계를 공유한다. 실제 수용은 빈 칸의 글줄과 안 여백까지
+/// 포함한 행 전체의 컷과 표시 높이로 결정한다.
+fn terminal_note_cells(table: &Table, row: usize, styles: &ResolvedStyleSet) -> bool {
+    let mut cells = table
+        .cells
+        .iter()
+        .filter(|cell| usize::from(cell.row) == row);
+    let Some(note) = cells.next() else {
+        return false;
+    };
+    if note.row_span != 1
+        || note.col != 0
+        || note.col_span == 0
+        || note.paragraphs.is_empty()
+        || !note.paragraphs.iter().all(|paragraph| {
+            paragraph.controls.is_empty()
+                && para_has_visible_text(paragraph)
+                && paragraph
+                    .line_segs
+                    .iter()
+                    .filter(|seg| !is_synthetic_line_seg(seg))
+                    .count()
+                    == 1
+        })
+    {
+        return false;
+    }
+    if note.col_span == table.col_count {
+        return cells.next().is_none();
+    }
+    let open_below = |cell: &Cell| {
+        cell.border_fill_id
+            .checked_sub(1)
+            .and_then(|i| styles.border_styles.get(usize::from(i)))
+            .is_some_and(|style| {
+                [0, 1, 3]
+                    .iter()
+                    .all(|&side| style.borders[side].line_type == BorderLineType::None)
+                    && style.fill_color.is_none()
+                    && style.image_fill.is_none()
+                    && style.pattern.is_none()
+                    && style.gradient.is_none()
+                    && style.diagonal_attr & 0xfc == 0
+                    && style.center_line == CenterLine::None
+            })
+    };
+    if !open_below(note) {
+        return false;
+    }
+    let mut next_col = note.col_span;
+    for cell in cells {
+        let [empty] = cell.paragraphs.as_slice() else {
+            return false;
+        };
+        if cell.row_span != 1
+            || cell.col != next_col
+            || cell.col_span == 0
+            || !empty.text.is_empty()
+            || !empty.controls.is_empty()
+            || !matches!(empty.line_segs.as_slice(), [line] if !is_synthetic_line_seg(line))
+            || styles
+                .para_styles
+                .get(usize::from(empty.para_shape_id))
+                .is_none_or(|p| p.head_type != HeadType::None)
+            || !open_below(cell)
+        {
+            return false;
+        }
+        let Some(end) = next_col.checked_add(cell.col_span) else {
+            return false;
+        };
+        next_col = end;
+    }
+    next_col == table.col_count
 }
 
 impl RowEntryQuery<'_> {
@@ -47,26 +127,7 @@ impl RowEntryQuery<'_> {
             && r + 1 == row_count
             && row_start_cut.is_empty()
             && !rowspan_touched[r]
-            && {
-                let mut cells = table
-                    .cells
-                    .iter()
-                    .filter(|cell| cell.row as usize == r && cell.row_span == 1);
-                cells.next().is_some_and(|cell| {
-                    cells.next().is_none()
-                        && cell.col_span as usize == table.col_count as usize
-                        && cell.paragraphs.iter().all(|paragraph| {
-                            paragraph.controls.is_empty()
-                                && para_has_visible_text(paragraph)
-                                && paragraph
-                                    .line_segs
-                                    .iter()
-                                    .filter(|seg| !is_synthetic_line_seg(seg))
-                                    .count()
-                                    == 1
-                        })
-                })
-            }
+            && terminal_note_cells(table, r, rows.styles)
     }
 
     /// 형상 guard 안에서만 실행한다. 남은 예산이 0이어도 원본처럼 컷을 먼저 조회한다.

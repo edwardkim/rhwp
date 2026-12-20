@@ -1,0 +1,19 @@
+{
+  "source": {
+    "file": "개원중(2023-1-2-F-1) - B(42.7) - 상(16명).hwpx",
+    "sha256": "a04002efb53ddb23e95b6f45b75deccfc8d810d32033f3d107241d17919366b8"
+  },
+  "reference_pdf": {
+    "file": "7826-2020.pdf",
+    "sha256": "05051eb67f3e188c06bb74e202e27e4dc46a6bc9bb9d577f3a03053736edc15d"
+  },
+  "hancom_resaved": {
+    "file": "7826-resave-2020.hwp",
+    "sha256": "309ae45db4e3673614ed44b00591b7ff445779d8706c93ff4118a797494a34c9"
+  },
+  "resave_engine": "2020",
+  "resave_product": "Hancom Office 2020 11.0.0.9172",
+  "original_page_count": 9,
+  "resaved_page_count": 9,
+  "comparison": "Hancom resaved line text starts versus untouched HWPX, paragraph shape 83; all nine changed numbered paragraphs retain their full stored vertical metrics."
+}

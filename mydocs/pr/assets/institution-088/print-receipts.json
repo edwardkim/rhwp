@@ -1,0 +1,39 @@
+{
+  "cases": [
+    {
+      "input": "tests/fixtures/institution-rendering/gumi-public-work-form-2026.hwpx",
+      "input_sha256": "b0e9ef8709dde9d4adeffb92070606cfe6105d748bc07e85bcf85692afcb39c6",
+      "pdf": "pdf/institution-rendering/gumi-public-work-form-2026-hwpx-2020.pdf",
+      "pdf_sha256": "84c35339c27c87d474a7fe0a40b880cff067770cc0c57d1e592b1a2ff7dddcc9",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "c9a4ead4-e333-4eab-a705-e711eae43d74",
+        "print_result": {
+          "job_id": "c9a4ead4-e333-4eab-a705-e711eae43d74",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 3,
+          "bytes": 279286
+        },
+        "download_result": {
+          "job_id": "c9a4ead4-e333-4eab-a705-e711eae43d74",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 3,
+          "size": 279286,
+          "sha256": "84c35339c27c87d474a7fe0a40b880cff067770cc0c57d1e592b1a2ff7dddcc9"
+        },
+        "request_options": {
+          "timeout_seconds": 900
+        }
+      }
+    }
+  ]
+}

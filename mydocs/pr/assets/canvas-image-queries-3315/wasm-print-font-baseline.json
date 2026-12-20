@@ -1,0 +1,78 @@
+{
+  "measured_commit": "bae09cf64a2db153b26766c47881ac3c56aaaa3e",
+  "historical_devel_baseline_commit": "b120fedb4f5ef4e2251215f3182517e12be47b63",
+  "controlled_font_probe_commit": "ec083cf57da35d0059d0838e6e9289b4cd0f6b0b",
+  "historically_matched_pages": {
+    "1": {
+      "raw_silhouette_match_percent": 96.49938,
+      "prior_devel_raw_silhouette_match_percent": 96.49938,
+      "measured_and_prior_devel_png_sha256": "2dc7978ed2fb349fc8f8d396b600831abb6eff49f20124aeb8c8935a57b1e225",
+      "shared_pdf_png_sha256": "f793d5c837e7804fe791149efdac9b0ae43b7360b62961aea3c0a1021fa07fa0",
+      "older_controlled_font_replay_png_byte_identical": true,
+      "current_2px_raw_unmatched_pixels_and_coordinates": {
+        "size": [
+          794,
+          1122
+        ],
+        "bbox": [
+          173,
+          345,
+          624,
+          725
+        ],
+        "unmatched": 1702,
+        "row_ranges_inclusive_and_pixel_count": [
+          [
+            345,
+            383,
+            839
+          ],
+          [
+            406,
+            444,
+            543
+          ],
+          [
+            465,
+            503,
+            314
+          ],
+          [
+            722,
+            724,
+            6
+          ]
+        ]
+      },
+      "title_or_footer_text_calls_probed": 9
+    },
+    "26": {
+      "raw_silhouette_match_percent": 95.16129,
+      "prior_devel_raw_silhouette_match_percent": 95.16129,
+      "measured_and_prior_devel_png_sha256": "9cbc7a51a0883dcaaf43de0f5f4b2b1f6bbf2be98e1b8b7b2a71d2bed7590d11",
+      "shared_pdf_png_sha256": "3e641422c1768b0b6d9045e3fb0476afb51bdd9655a2ea3b9c597118f3ddd353",
+      "older_controlled_font_replay_png_byte_identical": true,
+      "current_2px_raw_unmatched_pixels_and_coordinates": {
+        "size": [
+          794,
+          1122
+        ],
+        "bbox": [
+          380,
+          1058,
+          419,
+          1060
+        ],
+        "unmatched": 6,
+        "row_ranges_inclusive_and_pixel_count": [
+          [
+            1058,
+            1059,
+            6
+          ]
+        ]
+      },
+      "title_or_footer_text_calls_probed": 4
+    }
+  }
+}

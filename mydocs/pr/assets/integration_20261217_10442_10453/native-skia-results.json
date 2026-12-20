@@ -1,0 +1,156 @@
+{
+  "native-skia-cli_exit_codes_native.log": {
+    "runs": 1,
+    "passed": 3,
+    "failed": 0,
+    "ignored": 0,
+    "sha256": "85f431158d9e50cd7ea53784a22606615c8e207d8e1d57e7982bbebcd0f94df9"
+  },
+  "native-skia-issue_1144_native.log": {
+    "runs": 1,
+    "passed": 1,
+    "failed": 0,
+    "ignored": 0,
+    "sha256": "797a47b1fca617cceb5afd98387e64c150fdabc5833ddd3a401893ab4e31d4a7"
+  },
+  "native-skia-issue_2083_hide_fill_page_background.log": {
+    "runs": 1,
+    "passed": 1,
+    "failed": 0,
+    "ignored": 0,
+    "sha256": "dd45bf547a7338c2ca61ee5b562e9aad901bdb5a9d30e502db3c0aa610820215"
+  },
+  "native-skia-issue_2225_missing_picture_placeholder.log": {
+    "runs": 1,
+    "passed": 2,
+    "failed": 0,
+    "ignored": 0,
+    "sha256": "9f1a14ef8ea1630cd6e9f30d722e75c76ba4908c4d9e644a7c1d78d8abde4268"
+  },
+  "native-skia-issue_2292_chart_png_clip.log": {
+    "runs": 1,
+    "passed": 1,
+    "failed": 0,
+    "ignored": 0,
+    "sha256": "ead9707059084c8bad8ce62a27f05e70b504635898c64ae0ef6762eb51828612"
+  },
+  "native-skia-issue_2293_chart_png_text.log": {
+    "runs": 1,
+    "passed": 2,
+    "failed": 0,
+    "ignored": 0,
+    "sha256": "92f1517bf0be064a7bc5174ced65e703ee841126baf90fff0282356dc83cf917"
+  },
+  "native-skia-issue_4961_font_decision_trace.log": {
+    "runs": 1,
+    "passed": 12,
+    "failed": 0,
+    "ignored": 0,
+    "sha256": "33d45600227ae45326d7e8466d142a009a710959e73d434400b65daebfe3c079"
+  },
+  "native-skia-issue_536_native_region_cache.log": {
+    "runs": 1,
+    "passed": 48,
+    "failed": 0,
+    "ignored": 0,
+    "sha256": "2d344ec1cd6303701a0f21b49e0b3975b52820b93ac573c3aad4ea609ead571f"
+  },
+  "native-skia-issue_7820_sixel_contract.log": {
+    "runs": 1,
+    "passed": 7,
+    "failed": 0,
+    "ignored": 0,
+    "sha256": "a4f7ce87abacacbd998635c4d4012883f1eb0b1e7534025f0088b7c812434151"
+  },
+  "native-skia-issue_7902_original_frame_and_content.log": {
+    "runs": 1,
+    "passed": 7,
+    "failed": 0,
+    "ignored": 0,
+    "sha256": "a205b9e4fc2eb61ae5a65607919688c813cfa8515a6cb8f7ad5ccc0442ab4d24"
+  },
+  "native-skia-issue_7950_pdf_paint.log": {
+    "runs": 1,
+    "passed": 4,
+    "failed": 0,
+    "ignored": 0,
+    "sha256": "84ceb42b0b1bdf68468137bc47d23e09a399b158c98e64a35e528c765f84dae9"
+  },
+  "native-skia-issue_8150_kitty_contract.log": {
+    "runs": 1,
+    "passed": 8,
+    "failed": 0,
+    "ignored": 0,
+    "sha256": "0b144f5189c4b1b081b48af5a32618e8a1d93861073f251725900abdfb091fdd"
+  },
+  "native-skia-issue_8153_opaque_mixed_axis_image_sampling.log": {
+    "runs": 1,
+    "passed": 2,
+    "failed": 0,
+    "ignored": 0,
+    "sha256": "9264fa9badd664fd7b65a3e793794a61d6a33cd7156e2bdf94f10e20c85bec1c"
+  },
+  "native-skia-issue_8153_print_glyph_geometry.log": {
+    "runs": 1,
+    "passed": 9,
+    "failed": 0,
+    "ignored": 0,
+    "sha256": "4a5cb78cdea1c02741dec8109e89b4fb3d08a9d14421cda3cb0fad4e72519a69"
+  },
+  "native-skia-issue_8153_symbol_fallback.log": {
+    "runs": 1,
+    "passed": 2,
+    "failed": 0,
+    "ignored": 0,
+    "sha256": "3ebc4e9e76560ac5c9b585726592a108c2b5b456af47bcae7972ca5ea200db1c"
+  },
+  "native-skia-issue_8160_hwp2022_paragraph_relations.log": {
+    "runs": 1,
+    "passed": 4,
+    "failed": 0,
+    "ignored": 0,
+    "sha256": "f48b4b4e24bf02af771e0c07b9efff1d41efa3272f1daabb50af6edf8fc5a9cf"
+  },
+  "native-skia-lib.log": {
+    "runs": 4,
+    "passed": 4037,
+    "failed": 0,
+    "ignored": 12,
+    "sha256": "e01e2da629488f13f07c9b40cfa59b395402366c1f5d12e8f6a2b0017082bb31"
+  },
+  "native-skia-native_fractional_glyph_origin.log": {
+    "runs": 1,
+    "passed": 7,
+    "failed": 0,
+    "ignored": 0,
+    "sha256": "b38b5ff2e7a74c8c865a4b02db7b1007274999a5c6d41763d93f54b6b6808a61"
+  },
+  "native-skia-render_p37_direct_pdf_export.log": {
+    "runs": 1,
+    "passed": 51,
+    "failed": 0,
+    "ignored": 0,
+    "sha256": "0a3234e5ba7f327ff1362e72c4ab5bf43968423f15074a2091eb00a8f46604a9"
+  },
+  "native-skia-skia_host_surface.log": {
+    "runs": 1,
+    "passed": 13,
+    "failed": 0,
+    "ignored": 0,
+    "sha256": "ada4db8dfb8cfaaa5d3425fd5f1db9e98b6822444e443d7e5fd253369b716111"
+  },
+  "native-skia-skia_native_glyph_replay.log": {
+    "runs": 1,
+    "passed": 26,
+    "failed": 0,
+    "ignored": 0,
+    "sha256": "6e181614568b1b30d3a77d3bb99ee12dda11be643f6e7fcacc0171d18579af3e"
+  },
+  "native-skia-skia_region_plan.log": {
+    "runs": 1,
+    "passed": 10,
+    "failed": 0,
+    "ignored": 0,
+    "sha256": "ebe7e6b4f27337d5e2d36f531e5735870444f49a93a7570b0f604704965e04ce"
+  }
+}

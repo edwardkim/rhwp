@@ -1,0 +1,92 @@
+[
+  {
+    "file": "samples/endnote-01.hwp",
+    "format": "exportHwp",
+    "note": {
+      "ok": true,
+      "paraCount": 1,
+      "totalTextLen": 10,
+      "number": 1,
+      "texts": [
+        "미주 편집 확인  "
+      ]
+    },
+    "stages": [
+      {
+        "pages": 5,
+        "trees": [
+          "b8c0d3caeb4b46064b3568e266be7f62f2f3ab67a543738a8efaf7b7ada12546",
+          "46fec4c399257807cb849e94a53f31f82f9774f409a10f00e23227ab01ea3df2",
+          "b8f517486372102916b14d2b0e6f2ee4bdb7b9594f90e38c3f531311955cd775",
+          "0c0d1f9b4ac43960a86bd25f94ff04075365a28f35ee2f93d481a4256a889f37",
+          "ff4aed8a161e27e33e6696c35e4499d25302d7ac806093f13f13f2a677b7ea18"
+        ]
+      },
+      {
+        "pages": 5,
+        "trees": [
+          "98ef82850e7a48991b696ce956e1c3e3c8b95de05d37b97760becde264d771a7",
+          "44d010c85a8bd37932d1cc187ed7905efb5f7f525db568ceb270533e4c05093d",
+          "b8f517486372102916b14d2b0e6f2ee4bdb7b9594f90e38c3f531311955cd775",
+          "0c0d1f9b4ac43960a86bd25f94ff04075365a28f35ee2f93d481a4256a889f37",
+          "ff4aed8a161e27e33e6696c35e4499d25302d7ac806093f13f13f2a677b7ea18"
+        ]
+      },
+      {
+        "pages": 5,
+        "trees": [
+          "98ef82850e7a48991b696ce956e1c3e3c8b95de05d37b97760becde264d771a7",
+          "44d010c85a8bd37932d1cc187ed7905efb5f7f525db568ceb270533e4c05093d",
+          "b8f517486372102916b14d2b0e6f2ee4bdb7b9594f90e38c3f531311955cd775",
+          "0c0d1f9b4ac43960a86bd25f94ff04075365a28f35ee2f93d481a4256a889f37",
+          "ff4aed8a161e27e33e6696c35e4499d25302d7ac806093f13f13f2a677b7ea18"
+        ]
+      }
+    ]
+  },
+  {
+    "file": "samples/endnote-01.hwp",
+    "format": "exportHwpx",
+    "note": {
+      "ok": true,
+      "paraCount": 1,
+      "totalTextLen": 10,
+      "number": 1,
+      "texts": [
+        "미주 편집 확인  "
+      ]
+    },
+    "stages": [
+      {
+        "pages": 5,
+        "trees": [
+          "b8c0d3caeb4b46064b3568e266be7f62f2f3ab67a543738a8efaf7b7ada12546",
+          "46fec4c399257807cb849e94a53f31f82f9774f409a10f00e23227ab01ea3df2",
+          "b8f517486372102916b14d2b0e6f2ee4bdb7b9594f90e38c3f531311955cd775",
+          "0c0d1f9b4ac43960a86bd25f94ff04075365a28f35ee2f93d481a4256a889f37",
+          "ff4aed8a161e27e33e6696c35e4499d25302d7ac806093f13f13f2a677b7ea18"
+        ]
+      },
+      {
+        "pages": 5,
+        "trees": [
+          "98ef82850e7a48991b696ce956e1c3e3c8b95de05d37b97760becde264d771a7",
+          "44d010c85a8bd37932d1cc187ed7905efb5f7f525db568ceb270533e4c05093d",
+          "b8f517486372102916b14d2b0e6f2ee4bdb7b9594f90e38c3f531311955cd775",
+          "0c0d1f9b4ac43960a86bd25f94ff04075365a28f35ee2f93d481a4256a889f37",
+          "ff4aed8a161e27e33e6696c35e4499d25302d7ac806093f13f13f2a677b7ea18"
+        ]
+      },
+      {
+        "pages": 5,
+        "trees": [
+          "98ef82850e7a48991b696ce956e1c3e3c8b95de05d37b97760becde264d771a7",
+          "44d010c85a8bd37932d1cc187ed7905efb5f7f525db568ceb270533e4c05093d",
+          "b8f517486372102916b14d2b0e6f2ee4bdb7b9594f90e38c3f531311955cd775",
+          "0c0d1f9b4ac43960a86bd25f94ff04075365a28f35ee2f93d481a4256a889f37",
+          "ff4aed8a161e27e33e6696c35e4499d25302d7ac806093f13f13f2a677b7ea18"
+        ]
+      }
+    ]
+  }
+]

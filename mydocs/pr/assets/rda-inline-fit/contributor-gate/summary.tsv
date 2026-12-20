@@ -1,0 +1,9 @@
+document_id	input	backend	status	minimum_raw_percent
+52ee61fe7201e36b	samples/re-03-latin-only-hancom.hwp	native	passed	100.0
+52ee61fe7201e36b	samples/re-03-latin-only-hancom.hwp	wasm	passed	100.0
+59f6ab1155623bda	mydocs/pr/assets/issue_8371/angle-narrow/angle-2400.hwpx	native	passed	100.0
+59f6ab1155623bda	mydocs/pr/assets/issue_8371/angle-narrow/angle-2400.hwpx	wasm	passed	100.0
+cdacd874b6e6ac66	samples/pic-crop-01.hwp	native	passed	99.99756
+cdacd874b6e6ac66	samples/pic-crop-01.hwp	wasm	passed	99.99756
+d03a9dde3d5dc7ac	samples/shape-group-02.hwp	native	passed	100.0
+d03a9dde3d5dc7ac	samples/shape-group-02.hwp	wasm	passed	100.0

@@ -28,7 +28,7 @@ fn empty_symbols_do_not_claim_coverage_but_blank_semantics_and_real_ink_remain()
         "실제 빈 기호만 다음 글꼴로 넘긴다"
     );
 
-    for character in ['⚫', '∑', '€', '˘', '★'] {
+    for character in ['⚫', '∑', '€', '˘', '★', '•'] {
         assert!(is_visible_symbol(character));
         let glyph = face.glyph_index(character).unwrap();
         assert!(face.glyph_bounding_box(glyph).is_some());

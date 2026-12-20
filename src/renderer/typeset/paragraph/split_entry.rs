@@ -104,8 +104,16 @@ pub(in crate::renderer::typeset) fn inspect_entry(
                     .as_ref()
                     .and_then(|source| source.first().copied())
                     .unwrap_or(cur.vertical_pos);
+                // 다음 줄에 놓인 글자처럼 개체의 높이가 이 줄 높이에 남은 저장 줄은 글자
+                // 높이가 실제 줄 내용이다. 한/글은 그 줄을 reset 앞 쪽에 둔다(한국역량체계
+                // 연구 97쪽 pi=92: 공백 줄 vpos 40736 lh 17989 th 800, 그림은 reset 줄 1).
+                let occupied = if cur.text_height > 0 {
+                    cur.line_height.min(cur.text_height)
+                } else {
+                    cur.line_height
+                };
                 let bottom_px =
-                    crate::renderer::hwpunit_to_px(first_vpos.saturating_add(cur.line_height), dpi);
+                    crate::renderer::hwpunit_to_px(first_vpos.saturating_add(occupied), dpi);
                 bottom_px <= page.body_height + 0.5
             })
             .unwrap_or(false);

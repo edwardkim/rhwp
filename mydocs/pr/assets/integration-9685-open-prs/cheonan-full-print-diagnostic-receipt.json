@@ -1,0 +1,41 @@
+{
+  "cases": [
+    {
+      "input": "samples/issue10455/cheonan-waste-plan-full-252p.hwp",
+      "input_sha256": "9c2f56e6be1a90811a4351bcec0f427b3496326b9444c1ff2f0ca4a79100780e",
+      "pdf": "pdf/issue10455/cheonan-waste-plan-full-252p-2020.pdf",
+      "pdf_sha256": "c12e994f40c75cd2b815fbf70df552151bed0a3058f6ca76c59fa7be52319154",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "d3c80be7-0a32-4ebd-9a7b-be7d66a9de49",
+        "print_result": {
+          "job_id": "d3c80be7-0a32-4ebd-9a7b-be7d66a9de49",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "scripts_disabled",
+          "pdf_page_count": 252,
+          "comment": "한컴 PDF 출력의 글꼴 이름 공백 문법 오류를 보정했습니다. PDF 구조 및 전체 쪽 검사를 통과했습니다.",
+          "bytes": 4831126
+        },
+        "download_result": {
+          "job_id": "d3c80be7-0a32-4ebd-9a7b-be7d66a9de49",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "scripts_disabled",
+          "pdf_page_count": 252,
+          "comment": "한컴 PDF 출력의 글꼴 이름 공백 문법 오류를 보정했습니다. PDF 구조 및 전체 쪽 검사를 통과했습니다.",
+          "size": 4831126,
+          "sha256": "c12e994f40c75cd2b815fbf70df552151bed0a3058f6ca76c59fa7be52319154"
+        },
+        "request_options": {
+          "timeout_seconds": 1800
+        }
+      }
+    }
+  ]
+}

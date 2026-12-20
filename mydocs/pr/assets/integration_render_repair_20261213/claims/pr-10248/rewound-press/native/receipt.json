@@ -1,0 +1,33 @@
+{
+  "pr": 10248,
+  "case": "rewound-press",
+  "backend": "native",
+  "head": "4459c8b62a5f4aae6cf3a7a91b1709bcb2c1bf55",
+  "pages": 4,
+  "minimum": 98.79757,
+  "tsv_sha256": "14c38c63619a87f8c9f1c7a31626905121efc60f696fe3857681d2f0c9f7f3bf",
+  "input_sha256": "b5e66f492e1477a9bc7adf8d5eac722a80963bc4ea36d8e3ead6bb40122b294f",
+  "pdf_sha256": "ee4b5ffda5885097b5261a1e0e858ac28a1c3a769206922bc0dc368295249cf7",
+  "visual_evidence": [
+    {
+      "page": 3,
+      "raw_score": 99.99502,
+      "files": {
+        "overlay-003.png": "45f4d63a8a09974a662c477183c5734c65f668c554aba0502e17a15aebc5748e",
+        "pdf-003.png": "eb6133f5b6820d49ea67c98b08f22e44fc521f376561faf4daf7a164c2b5ffdf",
+        "raw-003.png": "ec248abe7ef7e1410fdf4d70c8bd34e099e78cfeb50a79b7c0ff0c6d6a1a7616",
+        "review-003.png": "bf2be5ea225808acaf541ab9dcf4864c652342053567db463e68f0e02f62efa1"
+      }
+    },
+    {
+      "page": 4,
+      "raw_score": 99.48186,
+      "files": {
+        "overlay-004.png": "d3876d99e0b8c599ffd52247656247564fe9eea624cf24fc0eb258ef539ba414",
+        "pdf-004.png": "042580e538eb87477b720cd92e6f45f3755089bea57ed98ae3c26df9bfb250b2",
+        "raw-004.png": "3dd789de60fb2195eca23a02ac019cf3094b541199bf2beb7a53549c125756e4",
+        "review-004.png": "344f1e90e06e8d0c371ae692bd0340b5457d911aa15b3b22089d1b4d9ad23041"
+      }
+    }
+  ]
+}

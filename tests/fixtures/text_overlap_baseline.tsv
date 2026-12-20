@@ -14,6 +14,10 @@
 # 그림 캡션 소유를 원 HWPX의 한컴 2024 PDF와 맞춘 뒤 Mac 전체 문서 실측은 1건이다.
 # RHWP_TEXT_OVERLAP_DUMP의 partition 1 원장으로 15 -> 1을 확인해 래칫을 조인다.
 80168_regulatory_analysis.hwp	2
+# 농식품부 지역주도 후보 RFP 원본: 7쪽의 기존 같은 셀 글줄 상자 교차 3건. 조판 수정 전후의 글줄 쌍과 교차량은 같다.
+hwpx/agri-research/mafra-local-agri-rd-rfp-2027.hwpx	3
+# 성인지 예산 포럼 2~5쪽은 원본 자동 쪽 번호와 꼬리말 번호가 한컴 인쇄본에서도 겹친다.
+hwpx/korean-public-institutions/mogef-gender-budget-forum-2026.hwpx	4
 HWP5-nopassword-123456.hwpx	0
 hwp-multi-001.hwp	91
 # [#7254] 배치·정렬 run 폭의 정수 반올림을 걷어낸 천장 조정 — 2행.
@@ -59,6 +63,7 @@ hwpx/mel-001.hwpx	1
 hwpx/opengov/36382669_결재문서본문_’26년 제3차 강사선정 심의회 운영결과.hwpx	1
 hwpx/opengov/36385226_결재문서본문_제2처리장 슬러지인발용 에어리프트 브로워 2호기 소모품 교체 보고.hwpx	4
 hwpx/opengov/36387103_결재문서본문_수질검사 신청 민원 처리 결과 안내.hwpx	4
+hwpx/pet-industry/mafra-pet-feed-center-2026.hwpx	1
 issue-986-receipt.hwp	4
 issue1549_multipositive_float_tables.hwpx	6
 issue1858_paper_anchor_float_stack.hwpx	6
@@ -214,3 +219,13 @@ issue9379/kaf_appendix.hwp	10
 issue9419/kaf_appendix_2020.hwpx	10
 # #9833 새 표본(32쪽): 18쪽 표 칸의 줄 사이 10.67px 가 글자 상자 높이 13.33px 보다 좁아 생긴 2.67px 겹침 5건. base 66fe7df61f 와 후보가 같고 18쪽 Native 99.47%로 한/글 2020 Print 와 일치한다.
 issue9833/employment_status_0254.hwp	5
+# #9833 07362 공개 표본(609쪽, 한/글 2020 Print 기준): 167쪽 큰 표 칸 하나의 두 줄(높이 2.51px 교차) 3건.
+# 수정 전(devel)은 같은 3건에 더해 505쪽 11건·62쪽 1건(합 15건)이었다 — 이번 수정으로 그 12건이 사라졌다. 167쪽 raw Native 99.92.
+issue9833/agri_vocational_education_report.hwp	3
+# #10204 새 표본(91쪽, 한/글 2020 Print 기준): 29쪽 표 칸 셋의 줄 사이 8px(7.47·8.53px)가 글자 상자 높이 10.67px 보다 좁아 생긴 2.1~3.2px 겹침 15건.
+# base eff4f9b5ee 와 후보의 쪽·경로·건수가 같고 29쪽 raw Native 100.00·fresh WASM 99.98 로 한컴 Print 와 일치한다.
+issue10204/special_education_statistics_guide_2026.hwpx	15
+# #10235 새 표본(30쪽, 한/글 2024 Print 기준): 28쪽 첫 표 칸 줄 사이 14.93px 가 글자 상자 높이 21.33px 보다 좁아 생긴 6.4px 겹침 5건.
+# base affde1d04f(그때 29쪽)와 후보의 경로·건수가 같고 28쪽 raw Native 99.94·fresh WASM 99.94 로 한컴 Print 와 일치한다.
+issue10235/lips_small_business_loan_notice.hwp	5
+docs1095/10607.hwp	3

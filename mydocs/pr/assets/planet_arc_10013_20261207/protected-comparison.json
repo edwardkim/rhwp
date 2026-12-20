@@ -1,0 +1,540 @@
+[
+  {
+    "document_id": "0b7e7d0538284271",
+    "key": "yeongwol",
+    "backend": "native",
+    "measured_pages": 4,
+    "minimum": "100.00",
+    "minimum_pages": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "declines": []
+  },
+  {
+    "document_id": "0b7e7d0538284271",
+    "key": "yeongwol",
+    "backend": "wasm",
+    "measured_pages": 4,
+    "minimum": "100.00",
+    "minimum_pages": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "declines": []
+  },
+  {
+    "document_id": "2b43ec3782a748e1",
+    "key": "seo-body-list-typed",
+    "backend": "native",
+    "measured_pages": 1,
+    "minimum": "100.00",
+    "minimum_pages": [
+      1
+    ],
+    "declines": []
+  },
+  {
+    "document_id": "2b43ec3782a748e1",
+    "key": "seo-body-list-typed",
+    "backend": "wasm",
+    "measured_pages": 1,
+    "minimum": "100.00",
+    "minimum_pages": [
+      1
+    ],
+    "declines": []
+  },
+  {
+    "document_id": "2fb2575d58042dcf",
+    "key": "handbook-hwp",
+    "backend": "native",
+    "measured_pages": 383,
+    "minimum": "99.97",
+    "minimum_pages": [
+      130
+    ],
+    "declines": []
+  },
+  {
+    "document_id": "2fb2575d58042dcf",
+    "key": "handbook-hwp",
+    "backend": "wasm",
+    "measured_pages": 383,
+    "minimum": "99.96",
+    "minimum_pages": [
+      130
+    ],
+    "declines": []
+  },
+  {
+    "document_id": "4314830495cfde87",
+    "key": "seo-helvetica-styles",
+    "backend": "native",
+    "measured_pages": 1,
+    "minimum": "100.00",
+    "minimum_pages": [
+      1
+    ],
+    "declines": []
+  },
+  {
+    "document_id": "4314830495cfde87",
+    "key": "seo-helvetica-styles",
+    "backend": "wasm",
+    "measured_pages": 1,
+    "minimum": "100.00",
+    "minimum_pages": [
+      1
+    ],
+    "declines": []
+  },
+  {
+    "document_id": "43c0a207f6daa0bb",
+    "key": "sample16-hwpx",
+    "backend": "native",
+    "measured_pages": 64,
+    "minimum": "99.43",
+    "minimum_pages": [
+      51
+    ],
+    "declines": []
+  },
+  {
+    "document_id": "43c0a207f6daa0bb",
+    "key": "sample16-hwpx",
+    "backend": "wasm",
+    "measured_pages": 64,
+    "minimum": "99.97",
+    "minimum_pages": [
+      6
+    ],
+    "declines": []
+  },
+  {
+    "document_id": "4bac5a5d1702df5f",
+    "key": "sample16-hwp2022",
+    "backend": "native",
+    "measured_pages": 64,
+    "minimum": "99.44",
+    "minimum_pages": [
+      51
+    ],
+    "declines": []
+  },
+  {
+    "document_id": "4bac5a5d1702df5f",
+    "key": "sample16-hwp2022",
+    "backend": "wasm",
+    "measured_pages": 64,
+    "minimum": "99.97",
+    "minimum_pages": [
+      6
+    ],
+    "declines": []
+  },
+  {
+    "document_id": "52ee61fe7201e36b",
+    "key": "seo-re-03-latin",
+    "backend": "native",
+    "measured_pages": 1,
+    "minimum": "100.00",
+    "minimum_pages": [
+      1
+    ],
+    "declines": []
+  },
+  {
+    "document_id": "52ee61fe7201e36b",
+    "key": "seo-re-03-latin",
+    "backend": "wasm",
+    "measured_pages": 1,
+    "minimum": "100.00",
+    "minimum_pages": [
+      1
+    ],
+    "declines": []
+  },
+  {
+    "document_id": "59f6ab1155623bda",
+    "key": "angle-narrow",
+    "backend": "native",
+    "measured_pages": 1,
+    "minimum": "100.00",
+    "minimum_pages": [
+      1
+    ],
+    "declines": []
+  },
+  {
+    "document_id": "59f6ab1155623bda",
+    "key": "angle-narrow",
+    "backend": "wasm",
+    "measured_pages": 1,
+    "minimum": "100.00",
+    "minimum_pages": [
+      1
+    ],
+    "declines": []
+  },
+  {
+    "document_id": "69bcf084e2ae31a5",
+    "key": "outline",
+    "backend": "native",
+    "measured_pages": 9,
+    "minimum": "100.00",
+    "minimum_pages": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "declines": []
+  },
+  {
+    "document_id": "69bcf084e2ae31a5",
+    "key": "outline",
+    "backend": "wasm",
+    "measured_pages": 9,
+    "minimum": "100.00",
+    "minimum_pages": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "declines": []
+  },
+  {
+    "document_id": "71f98206e45c354a",
+    "key": "issue8040-insert",
+    "backend": "native",
+    "measured_pages": 4,
+    "minimum": "99.99",
+    "minimum_pages": [
+      4
+    ],
+    "declines": []
+  },
+  {
+    "document_id": "71f98206e45c354a",
+    "key": "issue8040-insert",
+    "backend": "wasm",
+    "measured_pages": 4,
+    "minimum": "99.79",
+    "minimum_pages": [
+      1
+    ],
+    "declines": []
+  },
+  {
+    "document_id": "c0f945d2f6e0e778",
+    "key": "nested",
+    "backend": "native",
+    "measured_pages": 17,
+    "minimum": "98.27",
+    "minimum_pages": [
+      8
+    ],
+    "declines": []
+  },
+  {
+    "document_id": "c0f945d2f6e0e778",
+    "key": "nested",
+    "backend": "wasm",
+    "measured_pages": 17,
+    "minimum": "98.27",
+    "minimum_pages": [
+      8
+    ],
+    "declines": []
+  },
+  {
+    "document_id": "7df4af8174abd82a",
+    "key": "sample16-hwp2024",
+    "backend": "native",
+    "measured_pages": 64,
+    "minimum": "99.43",
+    "minimum_pages": [
+      51
+    ],
+    "declines": []
+  },
+  {
+    "document_id": "7df4af8174abd82a",
+    "key": "sample16-hwp2024",
+    "backend": "wasm",
+    "measured_pages": 64,
+    "minimum": "99.97",
+    "minimum_pages": [
+      6
+    ],
+    "declines": []
+  },
+  {
+    "document_id": "941fe0c3549c0017",
+    "key": "handbook-hwpx",
+    "backend": "native",
+    "measured_pages": 383,
+    "minimum": "99.97",
+    "minimum_pages": [
+      130
+    ],
+    "declines": []
+  },
+  {
+    "document_id": "941fe0c3549c0017",
+    "key": "handbook-hwpx",
+    "backend": "wasm",
+    "measured_pages": 383,
+    "minimum": "99.96",
+    "minimum_pages": [
+      130
+    ],
+    "declines": []
+  },
+  {
+    "document_id": "7b7e89b07699ce2e",
+    "key": "issue7905",
+    "backend": "native",
+    "measured_pages": 6,
+    "minimum": "98.81",
+    "minimum_pages": [
+      2
+    ],
+    "declines": []
+  },
+  {
+    "document_id": "7b7e89b07699ce2e",
+    "key": "issue7905",
+    "backend": "wasm",
+    "measured_pages": 6,
+    "minimum": "98.82",
+    "minimum_pages": [
+      2
+    ],
+    "declines": []
+  },
+  {
+    "document_id": "b1a9055c4c7e6f09",
+    "key": "sample10",
+    "backend": "native",
+    "measured_pages": 763,
+    "minimum": "97.56",
+    "minimum_pages": [
+      729
+    ],
+    "declines": []
+  },
+  {
+    "document_id": "b1a9055c4c7e6f09",
+    "key": "sample10",
+    "backend": "wasm",
+    "measured_pages": 763,
+    "minimum": "97.56",
+    "minimum_pages": [
+      729
+    ],
+    "declines": []
+  },
+  {
+    "document_id": "ccd0cd0b7e76fe2f",
+    "key": "issue8040-insert-delete",
+    "backend": "native",
+    "measured_pages": 4,
+    "minimum": "99.99",
+    "minimum_pages": [
+      4
+    ],
+    "declines": []
+  },
+  {
+    "document_id": "ccd0cd0b7e76fe2f",
+    "key": "issue8040-insert-delete",
+    "backend": "wasm",
+    "measured_pages": 4,
+    "minimum": "99.79",
+    "minimum_pages": [
+      1
+    ],
+    "declines": []
+  },
+  {
+    "document_id": "cdacd874b6e6ac66",
+    "key": "seo-pic-crop-01",
+    "backend": "native",
+    "measured_pages": 1,
+    "minimum": "100.00",
+    "minimum_pages": [
+      1
+    ],
+    "declines": []
+  },
+  {
+    "document_id": "cdacd874b6e6ac66",
+    "key": "seo-pic-crop-01",
+    "backend": "wasm",
+    "measured_pages": 1,
+    "minimum": "100.00",
+    "minimum_pages": [
+      1
+    ],
+    "declines": []
+  },
+  {
+    "document_id": "d03a9dde3d5dc7ac",
+    "key": "seo-shape-group-02",
+    "backend": "native",
+    "measured_pages": 1,
+    "minimum": "100.00",
+    "minimum_pages": [
+      1
+    ],
+    "declines": []
+  },
+  {
+    "document_id": "d03a9dde3d5dc7ac",
+    "key": "seo-shape-group-02",
+    "backend": "wasm",
+    "measured_pages": 1,
+    "minimum": "100.00",
+    "minimum_pages": [
+      1
+    ],
+    "declines": []
+  },
+  {
+    "document_id": "b6541b8c57c46090",
+    "key": "chemical",
+    "backend": "native",
+    "measured_pages": 103,
+    "minimum": "99.65",
+    "minimum_pages": [
+      91
+    ],
+    "declines": []
+  },
+  {
+    "document_id": "b6541b8c57c46090",
+    "key": "chemical",
+    "backend": "wasm",
+    "measured_pages": 103,
+    "minimum": "99.65",
+    "minimum_pages": [
+      91
+    ],
+    "declines": []
+  },
+  {
+    "document_id": "3298ed895b9a645c",
+    "key": "spec13",
+    "backend": "native",
+    "measured_pages": 71,
+    "minimum": "99.92",
+    "minimum_pages": [
+      21
+    ],
+    "declines": []
+  },
+  {
+    "document_id": "3298ed895b9a645c",
+    "key": "spec13",
+    "backend": "wasm",
+    "measured_pages": 71,
+    "minimum": "99.92",
+    "minimum_pages": [
+      21
+    ],
+    "declines": []
+  },
+  {
+    "document_id": "6456507d769ec90b",
+    "key": "outline-demo",
+    "backend": "native",
+    "measured_pages": 3,
+    "minimum": "100.00",
+    "minimum_pages": [
+      1,
+      2,
+      3
+    ],
+    "declines": []
+  },
+  {
+    "document_id": "6456507d769ec90b",
+    "key": "outline-demo",
+    "backend": "wasm",
+    "measured_pages": 3,
+    "minimum": "100.00",
+    "minimum_pages": [
+      1,
+      2,
+      3
+    ],
+    "declines": []
+  },
+  {
+    "document_id": "61c6ae96913006c5",
+    "key": "decree",
+    "backend": "native",
+    "measured_pages": 74,
+    "minimum": "99.98",
+    "minimum_pages": [
+      17,
+      41,
+      58,
+      73
+    ],
+    "declines": []
+  },
+  {
+    "document_id": "61c6ae96913006c5",
+    "key": "decree",
+    "backend": "wasm",
+    "measured_pages": 74,
+    "minimum": "99.98",
+    "minimum_pages": [
+      17,
+      41,
+      58,
+      73
+    ],
+    "declines": []
+  },
+  {
+    "document_id": "12ba0f8dcb5ba0f5",
+    "key": "outline-minimal",
+    "backend": "native",
+    "measured_pages": 1,
+    "minimum": "100.00",
+    "minimum_pages": [
+      1
+    ],
+    "declines": []
+  },
+  {
+    "document_id": "12ba0f8dcb5ba0f5",
+    "key": "outline-minimal",
+    "backend": "wasm",
+    "measured_pages": 1,
+    "minimum": "100.00",
+    "minimum_pages": [
+      1
+    ],
+    "declines": []
+  }
+]

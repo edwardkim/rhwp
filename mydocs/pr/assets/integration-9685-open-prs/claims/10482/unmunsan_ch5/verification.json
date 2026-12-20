@@ -1,0 +1,142 @@
+{
+  "pr": 10482,
+  "original_head": "f65764ce993f0de493158d689defbb8d639de798",
+  "candidate_render_head": "a0f4d057589ef417c1a04108672a6f0d4440414c",
+  "base_head": "86920b7ac43a241b458f7e28ed1918a5f7d51b8d",
+  "source_input": "samples/issue9817/unmunsan_ch5.hwp",
+  "source_input_sha256": "82144430430e859d9142ac541e9faec04b02e88de17bac8e3d8328f774f5f721",
+  "reference_pdf": "pdf/issue9817/unmunsan_ch5-2020.pdf",
+  "reference_pdf_sha256": "1b2151598bb4114494a35963e2b9157a24177f6e81a110d894d2b483d67103b1",
+  "compat": 2022,
+  "dpi": 96,
+  "font_programs": [
+    {
+      "filename": "HBATANG.TTF",
+      "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+    },
+    {
+      "filename": "HMKMM_MAC.TTF",
+      "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+    },
+    {
+      "filename": "malgun.ttf",
+      "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+    },
+    {
+      "filename": "malgunbd.ttf",
+      "sha256": "a541834fb9cdde9bd6d2c3ff1565cb0bb5ccf7a15e4e9daf2cb58d9b1cf282aa"
+    },
+    {
+      "filename": "malgunsl.ttf",
+      "sha256": "a7217a2e590c86141bddadc74a2bcdff2efe210db48469a77a749e0446d91ea9"
+    },
+    {
+      "filename": "wingding.ttf",
+      "sha256": "9bcd6064e3b52fa30a347edd6e82506e2ec8b1602930b423c629a82c10468a5b"
+    },
+    {
+      "filename": "Arial Black.ttf",
+      "sha256": "7d7db3ad96a31373c1437c6ab14266f6605495544c8e663558b047521174c42e"
+    },
+    {
+      "filename": "Arial Bold.ttf",
+      "sha256": "d72db21f9242aedd6b917d8549ad5921766b24d5f8d0becfda2ff4c620b3c2e0"
+    },
+    {
+      "filename": "Arial.ttf",
+      "sha256": "525979822591a3447cfc49d943d6f7683508e25543407871c0ed8fed05fd2bd9"
+    },
+    {
+      "filename": "gulim.ttc",
+      "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+    },
+    {
+      "filename": "batang.TTC",
+      "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+    },
+    {
+      "filename": "HGSMJ.otf",
+      "sha256": "15c7548e28a7f572397045167197a81d4a31724b4e19761f86683e0d64d717db"
+    },
+    {
+      "filename": "SPMJ.otf",
+      "sha256": "bb971d01e852991e2971677c54072d34583f5e8025fdfa09bc47d48393aade90"
+    },
+    {
+      "filename": "HMEPO.otf",
+      "sha256": "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9"
+    }
+  ],
+  "results": {
+    "native": {
+      "pages": 21,
+      "minimum": 98.95,
+      "tsv_sha256": "a4e272a94c135a7a2b9d98f47b33d366eb2d0db53c7d0b1987e03c3c0bf0463e",
+      "representative_pages": [
+        {
+          "page": 1,
+          "raw_sha256": "55e99e158a9957972ba86d11b3c44ffffe1f1b7b9af7c7b00d17bccf46d83044",
+          "pdf_png_sha256": "fb0575fb4a5ac9ec825d24cceb2d2092bdeb329b9bc56634cc0ecd8aaf2b9519",
+          "overlay_sha256": "0e409eb5d61cfc98237ab4577c1ff9b39df5568f1c4bca60282310c237e2b323",
+          "review_sha256": "5d28cfc5a083c21938dc11d3a95bd5f6641366e2444b6c8034d6173ca8f33607"
+        },
+        {
+          "page": 16,
+          "raw_sha256": "33cc3b94f10d0afb9ebb0dbecf425e6426ba63482ab64dd696b22e535a8e9d98",
+          "pdf_png_sha256": "0efe802b9e5d94eddd412763b60ba8b258198e4a5485ff4f770e8f992a49cb2a",
+          "overlay_sha256": "9f231a38137a180f8d8d65ca80fbd4cb67ea7d93af59e7f77c4b1f634565b020",
+          "review_sha256": "8e9020d7598e975f39e6a94f3ee153e8a0e0ca1162c811694ad334dc92262531"
+        },
+        {
+          "page": 18,
+          "raw_sha256": "950b5d9c84322122104de62ea80f26f4c695b9b8becbf04fac0667f291761dbf",
+          "pdf_png_sha256": "35f89f2387a05e317176d9d57a2dd75baca43714bc1762076363f0833e507508",
+          "overlay_sha256": "7fe67daff75bd1d65b1ea1c6cd5363d43e3e85749bcbe760e38355aab3fbaf97",
+          "review_sha256": "6a35e465c93891e72935247a7c37022a4c64c9d06dfb2f5801f793a5ed458a46"
+        },
+        {
+          "page": 21,
+          "raw_sha256": "8f8042a0be156f9ab4987bc62064f61cd81c7e2b9c2cbfb7909c4b969b23c24c",
+          "pdf_png_sha256": "e52de18e95b2dacd713dc093afb2000d06724ff852daf906d4bba99afa8a1738",
+          "overlay_sha256": "0a5539bb40c7b078c6b0ccab3cb660793ab20210dac88e54d0f2db225d0c65fd",
+          "review_sha256": "9c9fb552ea9040566b4634238dde03c5ecbf7623b989f7974cc273e31593cea6"
+        }
+      ]
+    },
+    "wasm": {
+      "pages": 21,
+      "minimum": 98.95,
+      "tsv_sha256": "047503679ae017b4bcc554c77aa552acefd3a5c9b6f8b913c4546fd7cc881d97",
+      "representative_pages": [
+        {
+          "page": 1,
+          "raw_sha256": "74dca89ead23f4552cc88cdd055117f7fa5c14b0e371f683b175c95c5463148a",
+          "pdf_png_sha256": "fb0575fb4a5ac9ec825d24cceb2d2092bdeb329b9bc56634cc0ecd8aaf2b9519",
+          "overlay_sha256": "95cf125981c0ebce3be17da6d5830b70def3dcbab4f1836d4e0ba4e713fa7814",
+          "review_sha256": "cdda75b22a59639dd466ae429325e2dc5178c953cb1d6dc2312a87c295e2ff26"
+        },
+        {
+          "page": 16,
+          "raw_sha256": "da318612ce972a9d40cfbe843e7bb871fd61b568344255c24db4d1e5b3dfd297",
+          "pdf_png_sha256": "0efe802b9e5d94eddd412763b60ba8b258198e4a5485ff4f770e8f992a49cb2a",
+          "overlay_sha256": "2114a9d48991f9e9e5d0dde8e0f7293e9c4f6ab1f61ba8c436306782bd36351c",
+          "review_sha256": "8ed1492f32c117c16007112cd217097356f47d7ecd3a745ae60b44f6b44cc36d"
+        },
+        {
+          "page": 18,
+          "raw_sha256": "9458d7030752fbf8b4f81792a343f8dd741f67efa99446c93c5830d8abbcb5d9",
+          "pdf_png_sha256": "35f89f2387a05e317176d9d57a2dd75baca43714bc1762076363f0833e507508",
+          "overlay_sha256": "88c463a2ff7c0f7ee63654c9910ddd0465bf6c701c45740b1ae04f2e275986c3",
+          "review_sha256": "a85ee67237940e2c6203e5cb6c2c8cd4c3d424654b82eee51c925ec5a19babd8"
+        },
+        {
+          "page": 21,
+          "raw_sha256": "4e51520dcf173266a44a80e835ac77e8488cf9f4474d850bb960a0c0a798dc25",
+          "pdf_png_sha256": "e52de18e95b2dacd713dc093afb2000d06724ff852daf906d4bba99afa8a1738",
+          "overlay_sha256": "f7cd66b85bff3505cfc93417bce9dcd870e745e11e4ec6d6a5e69f7df6079ec8",
+          "review_sha256": "28f5f647626fb2c6b1c6fd5dcae1902ba75376fecbd8e11a64d98cbc782abe7e"
+        }
+      ]
+    }
+  }
+}

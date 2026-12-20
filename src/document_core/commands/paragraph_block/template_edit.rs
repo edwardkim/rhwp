@@ -60,6 +60,18 @@ pub(super) fn paragraph<'a>(
             ),
             _ => Err(invalid("invalid picture fill path")),
         },
+        Some(Control::Equation(eq)) => match rest.split_first() {
+            Some((Step::Caption, rest)) => paragraph(
+                &mut eq
+                    .caption
+                    .as_mut()
+                    .ok_or_else(|| invalid("fill caption missing"))?
+                    .paragraphs,
+                rest,
+                tables,
+            ),
+            _ => Err(invalid("invalid equation fill path")),
+        },
         _ => Err(invalid("unsupported fill control path")),
     }
 }

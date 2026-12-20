@@ -1,0 +1,17 @@
+{
+  "source_sha": "0abebdb47de76f360cc2d37b58bc064121e0b919",
+  "artifacts": {
+    "rhwp": "c5780ede9db132419678b0dfc4def08665bc1dcb693a1610e797a99a4b225d50",
+    "pkg/rhwp.js": "aa03683d1e6f889c034f7f232f1dd3a940b32417c8f31a7136333fa1d855458d",
+    "pkg/rhwp_bg.wasm": "60b1e1988d5e1b4df0cb5425e8b736c216a1f490fbe6a9701966e0ac499527f2"
+  },
+  "native_profile": "release-test",
+  "features": [
+    "native-skia"
+  ],
+  "wasm_args": [
+    "--target",
+    "web",
+    "--no-opt"
+  ]
+}

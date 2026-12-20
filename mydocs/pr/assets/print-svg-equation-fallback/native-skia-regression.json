@@ -1,0 +1,18 @@
+{
+  "commit": "7d1442e72d0a7bde59762458b1156f4496c615e0",
+  "base": "dba57115b5b7254568ffc24204db9a90e586e28d",
+  "profile": "release-test",
+  "feature": "native-skia",
+  "fullLibraryTests": 4036,
+  "fullLibraryIgnored": 12,
+  "filteredLibraryTestsAlreadyIncludedInFull": 58,
+  "integrationModules": 21,
+  "integrationTests": 210,
+  "integrationIgnored": 0,
+  "unresolvedFailures": 0,
+  "initialRawWrapperExit": 1,
+  "initialHostExceptions": {
+    "full-skia-lib": 101,
+    "module-issue_7950_pdf_paint": 101
+  }
+}

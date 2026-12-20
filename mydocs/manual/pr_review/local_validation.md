@@ -864,9 +864,11 @@ env -u RHWP_FONT_PATH cargo nextest run --locked --cargo-profile release-test \
   > output/pr-review/minimal-font/macos-nextest.log 2>&1
 ~~~
 
-Native Skia와 집중 검사도 이 격리 환경에서 같은 target을 순차 재사용한다. 브라우저 검사는
-로컬 글꼴 접근을 거부한 상태에서 기본 동작을 확인하며, 외부 글꼴 공급 기능은 라이선스 확인
-fixture를 명시하는 별도의 검사로 실행한다.
+Native Skia와 집중 검사도 이 격리 환경에서 같은 target을 순차 재사용한다. 최소 글꼴
+브라우저 검사는 로컬 글꼴 접근을 거부한 상태에서 기본 동작과 대체 경로를 확인한다.
+CanvasKit의 로컬 글꼴 소비가 검토 범위에 들면 준비·선택과 실제 화면은
+[CanvasKit 글꼴 준비와 실제 화면 확인](../verification/renderer_backend_verification.md#canvaskit-글꼴-준비와-실제-화면-확인)을
+따라 별도로 검증한다.
 
 현재 계정의 프로세스 파일 sandbox를 격리 환경으로 사용할 때도 같은 검증이 필요하다.
 `~/Library/Fonts`·`/Library/Fonts`와 추가 탐색 경로, 허용 fixture 이외의 `ttfs` 및 이전 글꼴
@@ -1070,9 +1072,6 @@ try {
     $env:CARGO_TARGET_DIR = $rhwpReviewTargetDir
     .\scripts\wasm-pack-locked.ps1 --target web --out-dir pkg
     if ($LASTEXITCODE -ne 0) { throw 'fresh WASM 빌드 실패' }
-    foreach ($artifact in @('rhwp.js', 'rhwp_bg.wasm', 'rhwp.d.ts', 'rhwp_bg.wasm.d.ts')) {
-        Copy-Item "pkg/$artifact" "rhwp-studio/public/$artifact" -Force -ErrorAction Stop
-    }
 } finally {
     if ($null -eq $rhwpPreviousTargetDir) {
         Remove-Item Env:CARGO_TARGET_DIR -ErrorAction SilentlyContinue
@@ -1082,12 +1081,15 @@ try {
 }
 ~~~
 
-어느 경로든 종료 코드·source SHA와 `pkg/`의 실제 산출물을 확인한다. Studio가 읽는
-`rhwp-studio/public/`의 JS·WASM과 해시가 일치하는지 확인하고, 같은 fresh package로 해당
+어느 경로든 종료 코드·source SHA와 `pkg/`의 실제 산출물을 확인한다. Studio가 실제로 받은 JS·WASM의
+해시를 해당 `pkg/`와 대조하고, 같은 fresh package로 해당
 브라우저 동작·Native/fresh WASM Visual Sweep을 완료한다. 컨테이너 빌드 성공만으로 이 검증을
 대신하지 않는다. 호스트에서 최적화까지 성공한 빌드도 정식 로컬 검증으로 인정하며 Docker를
 추가 실행할 필요는 없다. `--no-opt` 결과나 과거 package를 최종 fresh 산출물로 제출하지 않는다.
 최적화 실패 시 잔재·실행 프로세스·도구 환경을 조사해 보정한 뒤 다시 실행하며 검증을 생략하지 않는다.
+
+`public/`을 직접 제공하는 경로를 검증할 때는 빌드 성공 뒤 [명시적 동기화](../dev_environment_guide.md#wasm-빌드)로
+JS·WASM·타입 선언을 복사하고 해당 경로의 실제 응답을 대조한다.
 
 ## 4.3.1 새 HWP/HWPX fixture의 baseline 등록 — 코퍼스 래칫 일곱
 
@@ -1262,7 +1264,7 @@ iframe RPC 완료 시점이나 기본 옵션이 바뀌면 fresh WASM build와 �
 embed E2E를 추가한다. 기본값 변경은 옵션을 생략한 smoke에서도 loadFile 완료와 페이지 수를 기록한다.
 
 ~~~bash
-# 위 환경별 경로 중 하나로 fresh WASM 빌드·Studio 동기화를 완료한 뒤 실행한다.
+# 위 환경별 경로 중 하나로 fresh WASM 빌드를 완료한 뒤 실행한다.
 VITE_URL=http://127.0.0.1:7700 npm --prefix rhwp-studio run e2e:embed
 ~~~
 

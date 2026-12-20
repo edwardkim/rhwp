@@ -1,0 +1,256 @@
+{
+  "prior_source": "bafd4aec4c/3cff934c86 and handbook retry 24f5254c05",
+  "final_source": "88150a60c0efd2bf0a71245338fe3e0f6bf111f8",
+  "source_files": [
+    "rhwp-studio/src/core/host-font-requests.ts",
+    "rhwp-studio/src/core/types.ts",
+    "rhwp-studio/src/view/canvaskit-renderer.ts",
+    "rhwp-studio/src/view/canvaskit/nominal-text-replay.ts",
+    "src/paint/json.rs",
+    "src/renderer/canvaskit_policy.rs",
+    "src/renderer/measured_glyph_supplier.rs",
+    "src/renderer/mod.rs"
+  ],
+  "source_path_audit": "Only CanvasKit host supply collection, LayerTextRun metadata, CanvasKit replay/preflight and the semantics-preserving extraction of measured_glyph_supplier::family_for_char. No changes to direct Native glyph rendering, Canvas2D raster consumers, font metrics, layout, PDF input, protected font manifest or comparison rules. Official claimant 12 PNGs byte-identical and nested complex 34 PNGs byte-identical; former exact protected whole-page raw and page-by-page floors reused.",
+  "claims_raster_identity": "../claim-raster-identity.json",
+  "nested": [
+    {
+      "backend": "native",
+      "pages": [
+        {
+          "file": "rhwp_001.png",
+          "previous_sha256": "83cbd53b08af1c0b80cf5435148c94bfcdf74d01a81addcb5da52ad3a967d3b4",
+          "final_sha256": "83cbd53b08af1c0b80cf5435148c94bfcdf74d01a81addcb5da52ad3a967d3b4",
+          "identical": true
+        },
+        {
+          "file": "rhwp_002.png",
+          "previous_sha256": "a0867e00339377ea7c83a0eabf789e537284bb291cb55f6e382d476d2db9ca49",
+          "final_sha256": "a0867e00339377ea7c83a0eabf789e537284bb291cb55f6e382d476d2db9ca49",
+          "identical": true
+        },
+        {
+          "file": "rhwp_003.png",
+          "previous_sha256": "fb28bce385ced2db61485dd4f41d8bdecd68e2a543eecb3f326dab31956b43ca",
+          "final_sha256": "fb28bce385ced2db61485dd4f41d8bdecd68e2a543eecb3f326dab31956b43ca",
+          "identical": true
+        },
+        {
+          "file": "rhwp_004.png",
+          "previous_sha256": "34829dddc7e26abe84ba970f6c609e074335b65ecdde5013ba8b50b704e924c1",
+          "final_sha256": "34829dddc7e26abe84ba970f6c609e074335b65ecdde5013ba8b50b704e924c1",
+          "identical": true
+        },
+        {
+          "file": "rhwp_005.png",
+          "previous_sha256": "83365616272e29dd403897acaab010d38308738f37ef6ad5c4676ac45a0f1550",
+          "final_sha256": "83365616272e29dd403897acaab010d38308738f37ef6ad5c4676ac45a0f1550",
+          "identical": true
+        },
+        {
+          "file": "rhwp_006.png",
+          "previous_sha256": "ea5baf99b731544407392ba52aa1234747e7ca8d925bd0ee367542465db8c113",
+          "final_sha256": "ea5baf99b731544407392ba52aa1234747e7ca8d925bd0ee367542465db8c113",
+          "identical": true
+        },
+        {
+          "file": "rhwp_007.png",
+          "previous_sha256": "4d05a7aa1b226cc3297e61f241cd4802e953748d67ddf6e8e54dae8d36e4ca6e",
+          "final_sha256": "4d05a7aa1b226cc3297e61f241cd4802e953748d67ddf6e8e54dae8d36e4ca6e",
+          "identical": true
+        },
+        {
+          "file": "rhwp_008.png",
+          "previous_sha256": "eb7b0e0bb9da059918b233e9d091d1b29abdac9a305f87f72d71441e85b5f73f",
+          "final_sha256": "eb7b0e0bb9da059918b233e9d091d1b29abdac9a305f87f72d71441e85b5f73f",
+          "identical": true
+        },
+        {
+          "file": "rhwp_009.png",
+          "previous_sha256": "30f9aff0c99f7104b816e1255faae0e47366dc3a0244aeea4ab89cc1b67171f9",
+          "final_sha256": "30f9aff0c99f7104b816e1255faae0e47366dc3a0244aeea4ab89cc1b67171f9",
+          "identical": true
+        },
+        {
+          "file": "rhwp_010.png",
+          "previous_sha256": "b8a0799b26eb1d995e8395c20f966cdbc41b3bdf0ec12d170450b920df4ca829",
+          "final_sha256": "b8a0799b26eb1d995e8395c20f966cdbc41b3bdf0ec12d170450b920df4ca829",
+          "identical": true
+        },
+        {
+          "file": "rhwp_011.png",
+          "previous_sha256": "d3ac89ebe222ef3757244ef5a71d4172010a6e05a61cc3fa04eb174a85354384",
+          "final_sha256": "d3ac89ebe222ef3757244ef5a71d4172010a6e05a61cc3fa04eb174a85354384",
+          "identical": true
+        },
+        {
+          "file": "rhwp_012.png",
+          "previous_sha256": "228b631867c97bdb1d4af8d17f66fe9f4e28121083aaf344c015fae04551a54d",
+          "final_sha256": "228b631867c97bdb1d4af8d17f66fe9f4e28121083aaf344c015fae04551a54d",
+          "identical": true
+        },
+        {
+          "file": "rhwp_013.png",
+          "previous_sha256": "15de8afd3348e49fe138ca2dea71166a3993c6d56c269c8e988f42f85adb4e27",
+          "final_sha256": "15de8afd3348e49fe138ca2dea71166a3993c6d56c269c8e988f42f85adb4e27",
+          "identical": true
+        },
+        {
+          "file": "rhwp_014.png",
+          "previous_sha256": "314b909226669d7f4174858c56d5d304835a414d2fa55c97cd4c4d86fd35cb42",
+          "final_sha256": "314b909226669d7f4174858c56d5d304835a414d2fa55c97cd4c4d86fd35cb42",
+          "identical": true
+        },
+        {
+          "file": "rhwp_015.png",
+          "previous_sha256": "46cfe6f5fc2831d953a4d5223bd1f50eddca15e93ca14574b3067bfaffcf3185",
+          "final_sha256": "46cfe6f5fc2831d953a4d5223bd1f50eddca15e93ca14574b3067bfaffcf3185",
+          "identical": true
+        },
+        {
+          "file": "rhwp_016.png",
+          "previous_sha256": "bbe6ee9236cf4c6cc4a7e1e8ea2376925bcf641d0cde0b98e4403fb484e248c3",
+          "final_sha256": "bbe6ee9236cf4c6cc4a7e1e8ea2376925bcf641d0cde0b98e4403fb484e248c3",
+          "identical": true
+        },
+        {
+          "file": "rhwp_017.png",
+          "previous_sha256": "c29f0aa249a86be04c51f527295ae9055303b25b2b24a649acfc4468df925841",
+          "final_sha256": "c29f0aa249a86be04c51f527295ae9055303b25b2b24a649acfc4468df925841",
+          "identical": true
+        }
+      ],
+      "tsv_identical": true,
+      "previous_tsv_sha256": "036195d13d5c6dd0dabdd4195de7bf60f324ca26e742dd8192bdc9960040f59c",
+      "final_tsv_sha256": "036195d13d5c6dd0dabdd4195de7bf60f324ca26e742dd8192bdc9960040f59c",
+      "result": {
+        "key": "nested",
+        "exit": 0,
+        "expected_pages": 17,
+        "pages": 17,
+        "minimum": "99.61",
+        "declines": [],
+        "raises": []
+      }
+    },
+    {
+      "backend": "wasm",
+      "pages": [
+        {
+          "file": "rhwp_001.png",
+          "previous_sha256": "a44bb81d28d02975d528d34688e88c635018d60813368e0a97cc5e686f4e6d98",
+          "final_sha256": "a44bb81d28d02975d528d34688e88c635018d60813368e0a97cc5e686f4e6d98",
+          "identical": true
+        },
+        {
+          "file": "rhwp_002.png",
+          "previous_sha256": "507d539195e8a42220f2080cf268476ad5aa355649a48b8b3a520c1d736685c3",
+          "final_sha256": "507d539195e8a42220f2080cf268476ad5aa355649a48b8b3a520c1d736685c3",
+          "identical": true
+        },
+        {
+          "file": "rhwp_003.png",
+          "previous_sha256": "3e5142e51c3b1334864a1e2da48853609871562b618f136d01cc9c17ff025f59",
+          "final_sha256": "3e5142e51c3b1334864a1e2da48853609871562b618f136d01cc9c17ff025f59",
+          "identical": true
+        },
+        {
+          "file": "rhwp_004.png",
+          "previous_sha256": "534176c4edb798b8c601dd8ed66b6e14d1ad5f6438eb6d30a30dd160cdadf79d",
+          "final_sha256": "534176c4edb798b8c601dd8ed66b6e14d1ad5f6438eb6d30a30dd160cdadf79d",
+          "identical": true
+        },
+        {
+          "file": "rhwp_005.png",
+          "previous_sha256": "c0b75c72c16ee399775fbc25ef16491e4fbff2d05a491c43892367e5ac0d332d",
+          "final_sha256": "c0b75c72c16ee399775fbc25ef16491e4fbff2d05a491c43892367e5ac0d332d",
+          "identical": true
+        },
+        {
+          "file": "rhwp_006.png",
+          "previous_sha256": "5f4727bb7e0b0f3b3ca1c8bf8ca34b8af80837dfc35eb9a541f2d58d69648f3c",
+          "final_sha256": "5f4727bb7e0b0f3b3ca1c8bf8ca34b8af80837dfc35eb9a541f2d58d69648f3c",
+          "identical": true
+        },
+        {
+          "file": "rhwp_007.png",
+          "previous_sha256": "db3a67d2cd3e026a397b563f82cbac18920e170768ae8f803e93d77872aff891",
+          "final_sha256": "db3a67d2cd3e026a397b563f82cbac18920e170768ae8f803e93d77872aff891",
+          "identical": true
+        },
+        {
+          "file": "rhwp_008.png",
+          "previous_sha256": "2eb35b1c23c43661658f43fcae764832f8907e9df980c980057f8d0d1addab4e",
+          "final_sha256": "2eb35b1c23c43661658f43fcae764832f8907e9df980c980057f8d0d1addab4e",
+          "identical": true
+        },
+        {
+          "file": "rhwp_009.png",
+          "previous_sha256": "9420d6bdb335969e479ac61202d05523255b84341aea829bf0011063eb1e650a",
+          "final_sha256": "9420d6bdb335969e479ac61202d05523255b84341aea829bf0011063eb1e650a",
+          "identical": true
+        },
+        {
+          "file": "rhwp_010.png",
+          "previous_sha256": "7cf110a8e331bab1b93a3cd35f4d0ec783a3ef04c73ba6ba5492fba8460c3f0d",
+          "final_sha256": "7cf110a8e331bab1b93a3cd35f4d0ec783a3ef04c73ba6ba5492fba8460c3f0d",
+          "identical": true
+        },
+        {
+          "file": "rhwp_011.png",
+          "previous_sha256": "538b1794e768e82d0d57a4144776c8f0677602b55534563fd467686dc89e409e",
+          "final_sha256": "538b1794e768e82d0d57a4144776c8f0677602b55534563fd467686dc89e409e",
+          "identical": true
+        },
+        {
+          "file": "rhwp_012.png",
+          "previous_sha256": "843097aa3f180c4dcfb24e618cc8607da415c311d2e5a40ae8525e11331c0958",
+          "final_sha256": "843097aa3f180c4dcfb24e618cc8607da415c311d2e5a40ae8525e11331c0958",
+          "identical": true
+        },
+        {
+          "file": "rhwp_013.png",
+          "previous_sha256": "4f3cea284ab2cb2063e9b2fa84aa54bea5f21099f8da4717b5e91d7ad1a05e9d",
+          "final_sha256": "4f3cea284ab2cb2063e9b2fa84aa54bea5f21099f8da4717b5e91d7ad1a05e9d",
+          "identical": true
+        },
+        {
+          "file": "rhwp_014.png",
+          "previous_sha256": "87e484ccc87656a6235e504fc0f855bc40b13ec9d09436b1f8318b29382afcff",
+          "final_sha256": "87e484ccc87656a6235e504fc0f855bc40b13ec9d09436b1f8318b29382afcff",
+          "identical": true
+        },
+        {
+          "file": "rhwp_015.png",
+          "previous_sha256": "aab9577f473f02ca88279409fad36280fa7ce9c2aee5310c8c7f4c45db4ee3ac",
+          "final_sha256": "aab9577f473f02ca88279409fad36280fa7ce9c2aee5310c8c7f4c45db4ee3ac",
+          "identical": true
+        },
+        {
+          "file": "rhwp_016.png",
+          "previous_sha256": "601d62ba6a726c81595d368ebe4b9cd774eab3ca4a39d0fde4ec41ae611ceaaf",
+          "final_sha256": "601d62ba6a726c81595d368ebe4b9cd774eab3ca4a39d0fde4ec41ae611ceaaf",
+          "identical": true
+        },
+        {
+          "file": "rhwp_017.png",
+          "previous_sha256": "9af2239f285ae76b503e358bdd026fd902bcf151e98dd9840d40e4a3d94bd0d8",
+          "final_sha256": "9af2239f285ae76b503e358bdd026fd902bcf151e98dd9840d40e4a3d94bd0d8",
+          "identical": true
+        }
+      ],
+      "tsv_identical": true,
+      "previous_tsv_sha256": "1393b352e05b236475f59ca6b1b2b86bec199b8a4213248b17a3ac205f448291",
+      "final_tsv_sha256": "1393b352e05b236475f59ca6b1b2b86bec199b8a4213248b17a3ac205f448291",
+      "result": {
+        "key": "nested",
+        "exit": 0,
+        "expected_pages": 17,
+        "pages": 17,
+        "minimum": "99.82",
+        "declines": [],
+        "raises": []
+      }
+    }
+  ]
+}

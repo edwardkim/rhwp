@@ -43,7 +43,8 @@ pub(super) fn draw_outline(
         canvas.scale((style.scale_x as f32, 1.0));
     }
     canvas.draw_path(&path, &paint);
-    if let Some(style) = style {
+    // Skia는 두께 0을 1px 선으로 긋는다. 획 두께가 있는 윤곽만 긋는다.
+    if let Some(style) = style.filter(|style| style.stroke_width > 0.0) {
         paint.set_style(paint::Style::Stroke);
         // 인쇄 em 획을 화면 최소 굵기로 늘리지 않는다.
         paint.set_stroke_width(style.stroke_width as f32);

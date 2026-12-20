@@ -236,7 +236,9 @@ impl TypesetEngine {
         let measured_tables = measured_tables.as_ref();
         let ssot_level = en_ssot_level();
         let ssot_debug = en_ssot_debug();
-        let mut local_paras: Vec<Paragraph> = Vec::new();
+        // 이 단에 놓이는 문단의 원본. 실제 배치 재생은 복제본을 재생 사이에 보관하므로
+        // 여기서는 빌려 두기만 한다.
+        let mut local_sources: Vec<&Paragraph> = Vec::new();
         let mut local_indices: Vec<(usize, usize)> = Vec::new();
         for pi in st
             .current_items
@@ -248,8 +250,8 @@ impl TypesetEngine {
                 continue;
             }
             if let Some(p) = paragraph_by_global_index(paragraphs, &st.endnote_paragraphs, pi) {
-                let local = local_paras.len();
-                local_paras.push(p.clone());
+                let local = local_sources.len();
+                local_sources.push(p);
                 local_indices.push((pi, local));
             }
         }
@@ -270,10 +272,9 @@ impl TypesetEngine {
             // 본문/미주 구분, 원본 소유자와 다음 문단의 trailing 간격이 달라진다.
             let future_count = future.map_or(0, |(tail, _, _)| tail.len());
             let future_base = paragraphs.len() + st.endnote_paragraphs.len();
-            let mut paint_paras = vec![Paragraph::default(); future_base + future_count];
-            for (global, local) in &local_indices {
-                paint_paras[*global] = local_paras[*local].clone();
-            }
+            // 이 단에 놓이는 문단과 그 전역 자리. 나머지 자리는 빈 문단이다.
+            let mut placed: Vec<super::replay_slots::Placed<'_>> =
+                Vec::with_capacity(local_indices.len() + future_count);
             // 구분선도 실제 흐름 항목이다. 제거하면 본문 후행 간격 회수와
             // 첫 미주 원점이 최종 배치와 달라진다.
             let mut local_items = st.current_items.clone();
@@ -297,7 +298,7 @@ impl TypesetEngine {
                         _ => true,
                     })
                 };
-                if local_paras.iter().any(|p| !supported(p))
+                if local_sources.iter().any(|p| !supported(p))
                     || tail.iter().any(|p| {
                         !supported(p)
                             || p.column_type != crate::model::paragraph::ColumnBreakType::None
@@ -308,11 +309,14 @@ impl TypesetEngine {
                 let owner = sources.last()?.clone();
                 for (offset, paragraph) in tail.iter().enumerate() {
                     let para_index = future_base + offset;
-                    paint_paras[para_index] = super::row_projection::render_paragraph(
-                        paragraph,
-                        endnote_start,
-                        compact_spacing,
-                    );
+                    placed.push(super::replay_slots::Placed::Once {
+                        index: para_index,
+                        paragraph: Box::new(super::row_projection::render_paragraph(
+                            paragraph,
+                            endnote_start,
+                            compact_spacing,
+                        )),
+                    });
                     let mut source = owner.clone();
                     source.note_para_index += offset + 1;
                     // 임시 측정도 해당 문단이 실제로 투영한 간격만 소비한다.
@@ -334,10 +338,25 @@ impl TypesetEngine {
                     }
                 }
             }
-            let paint_composed: Vec<_> = paint_paras
-                .iter()
-                .map(|p| crate::renderer::composer::compose_paragraph_in_context(p, styles))
-                .collect();
+            for (global, local) in &local_indices {
+                // 본문 문단은 이 구역의 미주 조판 동안 바뀌지 않고, 미주 문단은 쓸 때마다
+                // 새 판 번호를 받는다.
+                let version = match global.checked_sub(paragraphs.len()) {
+                    None => Some(super::replay_slots::BODY_VERSION),
+                    Some(endnote_local) => st.endnote_paragraphs.version(endnote_local),
+                };
+                placed.push(match version {
+                    Some(version) => super::replay_slots::Placed::Kept {
+                        index: *global,
+                        version,
+                        source: local_sources[*local],
+                    },
+                    None => super::replay_slots::Placed::Once {
+                        index: *global,
+                        paragraph: Box::new(local_sources[*local].clone()),
+                    },
+                });
+            }
             // 아직 emit하지 않은 다음 내부 문단도 원본에서 확인한다. 같은 미주의
             // 연속 여부는 현재 항목 목록의 끝과 무관하므로 paint의 소유자 계약을
             // 유지해야 한다. 가상 본문이나 저장 LineSeg를 새로 만들지 않는다.
@@ -392,31 +411,147 @@ impl TypesetEngine {
                 .last()
                 .cloned()
                 .unwrap_or_else(|| st.new_page_content(Vec::new()));
+            // [#10177] 앞 재생에서 이어 갈 수 있는지 볼 입력. 쪽은 이 단을 게시하기 전의 것을 적는다.
+            let resume_mode = crate::diagnostics::replay_resume::mode();
+            let resume_inputs =
+                (resume_mode != crate::diagnostics::replay_resume::Mode::Off).then(|| {
+                    super::replay_resume::ReplayInputs::of(
+                        &column,
+                        &page,
+                        &col_area,
+                        measured_tables,
+                        &(
+                            (paragraphs.as_ptr() as usize, paragraphs.len()),
+                            std::ptr::from_ref(styles) as usize,
+                            (self.dpi.to_bits(), st.profile),
+                            std::sync::Arc::as_ptr(&self.render_normalization) as usize,
+                            (
+                                st.endnote_separator_above_hu,
+                                st.endnote_between_notes_hu,
+                                st.endnote_separator_below_hu,
+                            ),
+                        ),
+                        paragraphs.len(),
+                        future_base + future_count,
+                        placed
+                            .iter()
+                            .map(|entry| match entry {
+                                super::replay_slots::Placed::Kept { index, version, .. } => {
+                                    (*index, *index, Some(*version))
+                                }
+                                super::replay_slots::Placed::Once { index, .. } => {
+                                    (*index, *index, None)
+                                }
+                            })
+                            .collect(),
+                    )
+                });
             // flush_column과 같이 현재 단의 후보 항목을 페이지에도 게시한다.
             // 빈 float host의 줄 예약은 페이지가 소유한 Shape 항목을 확인한다.
             // 단만 전달하면 실제 개체가 있는데도 일반 빈 문단으로 측정한다.
             page.column_contents.push(column.clone());
-            let scratch = crate::renderer::layout::LayoutEngine::new(self.dpi);
-            scratch.set_layout_profile(st.profile);
-            scratch.set_render_normalization_overlay(std::sync::Arc::clone(
-                &self.render_normalization,
-            ));
-            scratch.set_endnote_para_sources(paragraphs.len(), &sources);
-            scratch.set_endnote_shape_margins_hu(
-                st.endnote_separator_above_hu,
-                st.endnote_between_notes_hu,
-                st.endnote_separator_below_hu,
-            );
-            let (flow_bottom, occupied_bottom) = scratch.measure_endnote_column_bottom(
-                &column,
-                &page,
-                &paint_paras,
-                &paint_composed,
+            let new_scratch = || {
+                let scratch = crate::renderer::layout::LayoutEngine::new(self.dpi);
+                scratch.set_layout_profile(st.profile);
+                scratch.set_render_normalization_overlay(std::sync::Arc::clone(
+                    &self.render_normalization,
+                ));
+                scratch.set_endnote_para_sources(paragraphs.len(), &sources);
+                scratch.set_endnote_shape_margins_hu(
+                    st.endnote_separator_above_hu,
+                    st.endnote_between_notes_hu,
+                    st.endnote_separator_below_hu,
+                );
+                scratch
+            };
+            let scratch = new_scratch();
+            let mut resume_store = self.endnote_replay_resume.take();
+            // 후보(`extra_items` 와 뒤 문단)를 뺀 자리에 남긴다.
+            let capture_position = super::replay_resume::capture_position(st.current_items.len());
+            let restore = resume_inputs
+                .as_ref()
+                .and_then(|inputs| resume_store.resume_from(inputs, &sources, capture_position));
+            let resumed_at = restore
+                .as_ref()
+                .map(crate::renderer::layout::ColumnRestore::item_ordinal);
+            let state_taken = restore
+                .as_ref()
+                .is_some_and(crate::renderer::layout::ColumnRestore::is_taken);
+            if state_taken {
+                crate::diagnostics::perf_counters::record_endnote_replay_state_taken();
+            }
+            let mut resume = crate::renderer::layout::ColumnResume {
+                restore,
+                // 이어 간 자리와 같은 자리면 남겨 둔 상태를 그대로 둔다.
+                capture_at: capture_position
+                    .filter(|position| resume_inputs.is_some() && Some(*position) != resumed_at),
+                captured: None,
+            };
+            let mut slots = self.endnote_replay_slots.take();
+            let (flow_bottom, occupied_bottom) = slots.replay(
+                future_base + future_count,
+                paragraphs,
+                placed,
                 styles,
-                &col_area,
-                st.endnote_between_notes_hu,
-                measured_tables,
+                |paint_paras, paint_composed| {
+                    let measured = scratch.measure_endnote_column_bottom(
+                        &column,
+                        &page,
+                        paint_paras,
+                        paint_composed,
+                        styles,
+                        &col_area,
+                        st.endnote_between_notes_hu,
+                        measured_tables,
+                        resume_inputs.is_some().then_some(&mut resume),
+                    );
+                    if resumed_at.is_some()
+                        && resume_mode == crate::diagnostics::replay_resume::Mode::Check
+                    {
+                        let whole = new_scratch().measure_endnote_column_bottom(
+                            &column,
+                            &page,
+                            paint_paras,
+                            paint_composed,
+                            styles,
+                            &col_area,
+                            st.endnote_between_notes_hu,
+                            measured_tables,
+                            None,
+                        );
+                        let bits = |(flow, occupied): (f64, Option<f64>)| {
+                            (flow.to_bits(), occupied.map(f64::to_bits))
+                        };
+                        assert!(
+                            bits(measured) == bits(whole),
+                            "미주 단 재생: 이어 간 결과가 처음부터 놓은 결과와 다르다. \
+                             이어 간 자리 {resumed_at:?}, 항목 {}개, 이어 간 결과 {measured:?}, \
+                             처음부터 {whole:?}, 항목 {:?}",
+                            column.items.len(),
+                            column.items,
+                        );
+                    }
+                    measured
+                },
             );
+            self.endnote_replay_slots.replace(slots);
+            if let Some(skipped) = resumed_at {
+                crate::diagnostics::perf_counters::record_endnote_replay_resume(skipped);
+            }
+            let captured = resume.captured.take();
+            // 받아 쓴 상태는 보관에 없다. 새 상태를 남기지 못하면 다음 재생이 이어 갈 곳을 잃는다.
+            if state_taken && resume_mode == crate::diagnostics::replay_resume::Mode::Check {
+                assert!(
+                    captured.is_some(),
+                    "미주 단 재생: 상태를 받아 쓰고 새 상태를 남기지 않았다.                      이어 간 자리 {resumed_at:?}, 남길 자리 {capture_position:?}, 항목 {}개",
+                    column.items.len(),
+                );
+            }
+            if let (Some(inputs), Some(point)) = (resume_inputs, captured) {
+                crate::diagnostics::perf_counters::record_endnote_replay_state_kept();
+                resume_store.store(inputs, sources, point);
+            }
+            self.endnote_replay_resume.replace(resume_store);
             // 실제 배치는 용지 좌표, typeset 예산은 현재 단 원점 기준이다.
             let flow_bottom = flow_bottom - col_area.y;
             let occupied_bottom = occupied_bottom.map(|bottom| bottom - col_area.y);
@@ -434,6 +569,7 @@ impl TypesetEngine {
                 occupied_bottom,
             });
         }
+        let local_paras: Vec<Paragraph> = local_sources.iter().map(|p| (*p).clone()).collect();
         let page_base = st
             .current_items
             .iter()
@@ -846,7 +982,6 @@ impl TypesetEngine {
             end_line,
             section_index,
             para_index,
-            None, // multi_col_width_hu: 렌더 미주 body-flow 경로와 동일(None)
             None, // bin_data_content: Stage 1 POC — None
             None, // wrap_anchor: 미주 단 내부 wrap-around 없음
             None,

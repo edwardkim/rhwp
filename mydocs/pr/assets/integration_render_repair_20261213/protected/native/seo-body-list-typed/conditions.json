@@ -1,0 +1,25 @@
+{
+  "key": "seo-body-list-typed",
+  "backend": "native",
+  "pages": 1,
+  "minimum": "100.00",
+  "input_sha256": "ebe04aa214d85ca3f472083ae749f534de446ecf6f58eec532a6c2149839e687",
+  "pdf_sha256": "d4c80383b977a0f61e057adadb9f302d591bbb26e0917c61128ee36d37aed5b3",
+  "source_sha": "4459c8b62a5f4aae6cf3a7a91b1709bcb2c1bf55",
+  "baseline_sha": "4c254ee93fe4cd28c96742464eab5288fca3aaaa",
+  "native_binary_sha256": "eb22400145ae317339ef3d2d7cbb6aedde6b9d3bf71c127fe2f2db80ed524c94",
+  "compat": "2022",
+  "raster_backend": "native-skia",
+  "profile": "print",
+  "dpi": 96,
+  "radius_px": 2,
+  "rasterizer_policy": "pdfium_smooth_rgb_exact_dpi_v2",
+  "silhouette_method": "threshold_boundary_color_support_v1",
+  "font_environment_sha256": null,
+  "font_program_sha256": [
+    "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+  ],
+  "wasm_file_sha256": [],
+  "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+  "changed_renderer_png_pages": []
+}

@@ -1,0 +1,22 @@
+{
+  "source_commit": "bae09cf64a2db153b26766c47881ac3c56aaaa3e",
+  "source_base": "530bd909b27a5b50b1d3bd8b58697ae9d9d3d18c",
+  "rust_toolchain": "1.93.1",
+  "steps": {
+    "native-clippy": {
+      "command": "cargo clippy --locked --offline -- -D warnings",
+      "exit_code": 0,
+      "finished_at": "2026-12-06T19:05:55+09:00"
+    },
+    "workspace-build": {
+      "command": "CARGO_PROFILE_DEV_DEBUG=0 cargo build --locked --offline --workspace",
+      "exit_code": 0,
+      "finished_at": "2026-12-06T19:25:37+09:00"
+    },
+    "workspace-clippy": {
+      "command": "CARGO_PROFILE_DEV_DEBUG=0 cargo clippy --locked --offline --workspace --all-targets -- -D warnings",
+      "exit_code": 0,
+      "finished_at": "2026-12-06T19:33:23+09:00"
+    }
+  }
+}

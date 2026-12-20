@@ -107,7 +107,17 @@ async function run() {
         try {
           await primeTheme(page, skin, theme);
           await loadApp(page, `/?lang=${locale}`);
-          await page.evaluate(() => window.__eventBus?.emit('create-new-document'));
+          // The startup document and its replacement can both take keyboard focus.
+          // Exercise the toolbar only after the requested document is active.
+          await page.waitForFunction(() => window.__renderBackend != null
+            && !document.documentElement.classList.contains('rhwp-busy'));
+          const previous = await page.evaluate(() => {
+            const generation = window.__wasm.documentGeneration;
+            window.__eventBus.emit('create-new-document');
+            return generation;
+          });
+          await page.waitForFunction(generation => window.__wasm.documentGeneration > generation
+            && !document.documentElement.classList.contains('rhwp-busy'), {}, previous);
           const oneRow = locale === 'en' ? 828 : 808;
           const fullRow = locale === 'en' ? 982 : 962;
           // Ascending then descending catches stale state on both sides of each boundary.

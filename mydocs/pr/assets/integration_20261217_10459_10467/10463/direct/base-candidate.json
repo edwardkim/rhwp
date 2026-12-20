@@ -1,0 +1,21 @@
+{
+  "pages": 383,
+  "changed_png": [],
+  "files": {
+    "direct.txt": {
+      "base": "c061b6e0a43a4f642b8405193c47f3fd019d3bbcfa9ac92c11ff51223e0bf6b7",
+      "candidate": "c061b6e0a43a4f642b8405193c47f3fd019d3bbcfa9ac92c11ff51223e0bf6b7",
+      "identical": true
+    },
+    "silhouette.tsv": {
+      "base": "c563741f4643fb0b975ed97cc392c10a8a9a1505d208bf6d9b9cddc224c11fd3",
+      "candidate": "c563741f4643fb0b975ed97cc392c10a8a9a1505d208bf6d9b9cddc224c11fd3",
+      "identical": true
+    },
+    "direct.pdf": {
+      "base": "07c6c57e52adf7eddb98e5ccda9f0974a63cffb3ffae415c1ca3554aad975bad",
+      "candidate": "07c6c57e52adf7eddb98e5ccda9f0974a63cffb3ffae415c1ca3554aad975bad",
+      "identical": true
+    }
+  }
+}

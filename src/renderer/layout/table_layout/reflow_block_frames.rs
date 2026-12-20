@@ -32,6 +32,16 @@ impl LayoutEngine {
         {
             return None;
         }
+        let measured = self.measure_table_for_row_frames(table, styles);
+        measured.row_frame_heights.as_ref()?;
+        Some(measured)
+    }
+
+    pub(in crate::renderer::layout) fn measure_table_for_row_frames(
+        &self,
+        table: &Table,
+        styles: &ResolvedStyleSet,
+    ) -> crate::renderer::height_measurer::MeasuredTable {
         let profile = self.profile.get();
         let measurer = crate::renderer::height_measurer::HeightMeasurer::new(self.dpi)
             .with_stored_geometry_policy(profile.stored_geometry_policy())
@@ -42,9 +52,7 @@ impl LayoutEngine {
         if let Some(spacing) = self.section_column_spacing_hu.get() {
             measurer.set_section_column_spacing_hu(spacing);
         }
-        let measured = measurer.measure_table(table, 0, 0, styles);
-        measured.row_frame_heights.as_ref()?;
-        Some(measured)
+        measurer.measure_table(table, 0, 0, styles)
     }
 
     /// 셀 단위 나눔의 페이지 초과 여부는 호스트 밴드와 부동 자식 프레임을 구분한다.
@@ -176,6 +184,12 @@ impl LayoutEngine {
             crate::renderer::para_has_no_stored_line_segs(para) && !para.text.is_empty()
         }) {
             return self.reflow_block_cell_flow(&cell.paragraphs, styles);
+        }
+        // [#10092] 아래 실제 폭 경로는 이 셀이 재조판 호스트가 아니면 None 을 돌려준다
+        // (`reflow_block_cell_flow_in_width` 의 첫 검사). 셀 판정을 표 전체 측정보다 먼저 해,
+        // 호스트가 아닌 셀마다 표의 모든 셀을 다시 훑던 O(셀²) 비용을 없앤다. 결과는 같다.
+        if !crate::renderer::float_placement::has_reflow_block_cell_host(&cell.paragraphs) {
+            return None;
         }
         let measured = self.measured_reflow_block_table(table, styles)?;
         let width = measured

@@ -1,0 +1,39 @@
+{
+  "cases": [
+    {
+      "input": "tests/fixtures/institution-rendering/moe-talent-bootcamp-2026.hwpx",
+      "input_sha256": "9209ccb65e062f62f67967f1b92748380c02a0cdd6d5d5653032ac16d8efc8c1",
+      "pdf": "pdf/institution-rendering/moe-talent-bootcamp-2026-hwpx-2020.pdf",
+      "pdf_sha256": "7aa9ab3e753b2447abb1d9c758aef5dea8a0a0f55e1e56155322d77bb171406d",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "be3fd1f7-10a6-4d1d-8258-7375a02d9c44",
+        "print_result": {
+          "job_id": "be3fd1f7-10a6-4d1d-8258-7375a02d9c44",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 8,
+          "bytes": 496573
+        },
+        "download_result": {
+          "job_id": "be3fd1f7-10a6-4d1d-8258-7375a02d9c44",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 8,
+          "size": 496573,
+          "sha256": "7aa9ab3e753b2447abb1d9c758aef5dea8a0a0f55e1e56155322d77bb171406d"
+        },
+        "request_options": {
+          "timeout_seconds": 900
+        }
+      }
+    }
+  ]
+}

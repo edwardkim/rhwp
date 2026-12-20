@@ -155,6 +155,13 @@ pub(in crate::renderer::typeset) fn place_with_storage<S: crate::storage::Storag
             crate::renderer::hwpunit_to_px(line.line_height.max(0), engine.dpi)
         });
     let host_col_w = st.prepare_table_paragraph_column(tac_line_probe, para_idx);
+    if tac_line_probe > 0.0 {
+        let spacing_before = styles
+            .para_styles
+            .get(para.para_shape_id as usize)
+            .map_or(0.0, |style| style.spacing_before);
+        st.resolve_computed_float_table_line(para_idx, spacing_before, tac_line_probe);
+    }
     if st.place_mixed_host_line(para_idx, para, styles, measured_tables, engine.dpi) {
         return Ok(());
     }
@@ -198,6 +205,24 @@ pub(in crate::renderer::typeset) fn place_with_storage<S: crate::storage::Storag
             )
         });
 
+    // 원문 줄을 보존할 때 현재 표 하나가 그 줄의 어울림 차선을 소유해야 한다.
+    let allow_opening_stored_rows = matches!(para.controls.as_slice(), [Control::Table(table)]
+        if !table.common.treat_as_char
+            && table.common.text_wrap == crate::model::shape::TextWrap::Square)
+        && (st.profile.hwp5_container() || st.profile.hwpx_container())
+        && !st.profile.session_edited()
+        && !st.current_endnote_flow
+        && st.current_zone_y_offset == 0.0
+        && !st.current_column_wrap_anchors.contains_key(&para_idx)
+        && {
+            let frame = st.inline_flow_input(0.0, true);
+            frame
+                .exclusions
+                .is_none_or(|exclusions| exclusions.is_empty())
+                && frame
+                    .visible_float_exclusions
+                    .is_none_or(|exclusions| exclusions.is_empty())
+        };
     if let Some(plan) = crate::renderer::inline_flow::plan_square_table_host(
         para,
         para_idx,
@@ -205,6 +230,7 @@ pub(in crate::renderer::typeset) fn place_with_storage<S: crate::storage::Storag
         measured_tables,
         host_col_w,
         engine.dpi,
+        allow_opening_stored_rows,
     ) {
         if let Some(origin) = super::square_host_frame::stored_host_origin(
             st,
@@ -396,6 +422,11 @@ pub(in crate::renderer::typeset) fn place_with_storage<S: crate::storage::Storag
             )
         })
         .flatten();
+    // 연속된 두 표가 함께 놓일 때만 문단 시작 높이를 기준으로 삼는다.
+    let mut offset_line_top = crate::renderer::float_placement::offset_float_before_inline_line_hu(
+        para, next_para, engine.dpi,
+    )
+    .map(|distance| para_start_height + crate::renderer::hwpunit_to_px(distance, engine.dpi));
     let mut para_float_lanes = FloatLaneSet::new();
 
     let preserve_split_pair_order = engine.profile.get().hwp5_stored_pagination_layout()
@@ -473,6 +504,16 @@ pub(in crate::renderer::typeset) fn place_with_storage<S: crate::storage::Storag
         match ctrl {
             Control::Table(table) => {
                 if table.common.treat_as_char {
+                    if let Some(line_top) = offset_line_top.take().filter(|_| {
+                        st.flow_table_page_count() == page_count_before
+                            && st.current_height >= para_start_height
+                    }) {
+                        if line_top > st.current_height {
+                            st.align_flow_to(line_top);
+                        }
+                        // 뒤의 높이 상한은 인라인 줄에만 적용한다.
+                        height_before = st.current_height;
+                    }
                     if let Some(top) = inline_line_top_below_float.take() {
                         let line_top = st.tac_height_page().vpos_col_anchor
                             + crate::renderer::hwpunit_to_px(top, engine.dpi);
@@ -588,6 +629,9 @@ pub(in crate::renderer::typeset) fn place_with_storage<S: crate::storage::Storag
                     },
                     &mut para_float_lanes,
                 );
+                if engine.table_call_suspended() {
+                    return Ok(());
+                }
                 if !table.common.treat_as_char
                     && st.flow_table_page_count() == page_count_before
                     && st.current_height > flow_before_table
@@ -619,13 +663,27 @@ pub(in crate::renderer::typeset) fn place_with_storage<S: crate::storage::Storag
                 }
             }
             Control::Shape(_) | Control::Picture(_) | Control::Equation(_) => {
+                // [#10019] 표 뒤 저장 줄이 vpos 0 으로 되감기면 한/글이 그 줄을 새 쪽 첫머리에서
+                // 시작했다는 명시 신호다(TAC 표의 #1152 가드와 같은 규칙). 그 줄이 소유한 개체는
+                // 앞 줄의 표가 놓인 쪽이 아니라 새 쪽에 두고, 원점도 새 쪽의 그 줄에서 잡는다.
+                let shape_line_start = if stored_reset_line_after_placed_table(
+                    para,
+                    para_idx,
+                    ctrl_idx,
+                    &st.current_items,
+                ) {
+                    st.advance_column_or_new_page();
+                    st.current_height
+                } else {
+                    para_start_height
+                };
                 controls::place_table_host_shape_with_storage(
                     st,
                     para_idx,
                     ctrl_idx,
                     ctrl,
                     para,
-                    para_start_height,
+                    shape_line_start,
                     styles,
                     engine.dpi,
                     storage,
@@ -634,6 +692,21 @@ pub(in crate::renderer::typeset) fn place_with_storage<S: crate::storage::Storag
             _ => {}
         }
     }
+
+    // 글자 없는 host 에 문단 기준 자리차지 표가 둘 이상 쌓이면 빈 host 줄은 스택 마지막 표
+    // 뒤에 온다. 그 자리에 줄 높이가 남지 않으면 줄은 다음 쪽 첫 줄이 된다 — 저장 줄도 쪽
+    // 첫머리(vpos 0)를, 뒤 문단은 그 줄 다음을 기록한다(성북구 자원순환집행계획 pi261:
+    // 1×1·5×2 표가 22쪽을 채우고 host 줄은 23쪽 0, 문단 262 는 vpos 1900; 한/글 2020
+    // Print 23쪽 장 제목 상자가 줄 하나만큼 아래).
+    super::super::place_empty_stack_host_line_on_next_page(st, para_idx, para, &fmt);
+    super::super::place_empty_host_line_below_table_and_picture_stack(
+        st,
+        para_idx,
+        para,
+        para_idx.checked_sub(1).and_then(|i| paragraphs_all.get(i)),
+        next_para,
+        &fmt,
+    );
 
     // 모든 컨트롤 원점이 정해진 뒤, TAC 높이 조정 전에 호스트 글줄을 한 번 방출한다.
     controls::place_decoration_host_text_with_storage(
@@ -746,4 +819,72 @@ fn stored_ladder_routes_around_block_table(
         }
     }
     false
+}
+
+/// [#10019] 개체의 소유 저장 줄이 같은 문단 앞 줄 뒤에서 vpos 0 으로 되감기고, 그 앞 줄의
+/// 표가 현재 쪽에 놓였는가. 한/글은 되감긴 줄을 새 쪽 첫머리에 두었으므로 그 줄의 개체도
+/// 새 쪽에 속한다(issue-docs #243 pi=31: 쪽 높이 TAC 목차 표 줄 뒤 vpos 0 줄의 용지 기준
+/// 전면 그림). 문단 기준 개체는 제외한다.
+fn stored_reset_line_after_placed_table(
+    para: &Paragraph,
+    para_idx: usize,
+    ctrl_idx: usize,
+    current_items: &[crate::renderer::pagination::PageItem],
+) -> bool {
+    use crate::model::shape::VertRelTo;
+    use crate::renderer::pagination::PageItem;
+    // 문단 기준 세로 위치는 문단이 시작한 쪽에서 잰다. 한/글은 되감긴 줄의 문단 기준 개체를
+    // 떠나는 쪽 표 아래에 남긴다(issue #8446 로고). 용지·쪽 기준 개체만 그 줄이 놓인 새 쪽을 따른다.
+    let common = match para.controls.get(ctrl_idx) {
+        Some(Control::Shape(shape)) => shape.common(),
+        Some(Control::Picture(picture)) => &picture.common,
+        Some(Control::Equation(equation)) => &equation.common,
+        _ => return false,
+    };
+    if common.treat_as_char || common.vert_rel_to == VertRelTo::Para {
+        return false;
+    }
+    let stored = |seg: &crate::model::paragraph::LineSeg| {
+        seg.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+    };
+    let Some(line) = crate::renderer::layout::control_line_seg_index(para, ctrl_idx) else {
+        return false;
+    };
+    let (Some(previous), Some(owner)) = (
+        line.checked_sub(1)
+            .and_then(|index| para.line_segs.get(index)),
+        para.line_segs.get(line),
+    ) else {
+        return false;
+    };
+    if !stored(previous) || !stored(owner) || owner.vertical_pos != 0 {
+        return false;
+    }
+    // 되감김 줄에 글자처럼 취급한 표가 있으면 그 표의 #1152 가드가 새 쪽을 연다.
+    // 앞 개체만 먼저 넘기면 표 경로가 쪽을 한 번 더 열어 개체만 남은 쪽이 생긴다.
+    let reset_line_has_tac_table = para.controls.iter().enumerate().any(|(index, control)| {
+        matches!(control, Control::Table(table) if table.common.treat_as_char)
+            && crate::renderer::layout::control_line_seg_index(para, index) == Some(line)
+    });
+    if reset_line_has_tac_table {
+        return false;
+    }
+    let previous_end = i64::from(previous.vertical_pos) + i64::from(previous.line_height);
+    previous_end > 0
+        && current_items.iter().any(|item| match item {
+            PageItem::Table {
+                para_index,
+                control_index,
+            }
+            | PageItem::PartialTable {
+                para_index,
+                control_index,
+                ..
+            } => {
+                *para_index == para_idx
+                    && crate::renderer::layout::control_line_seg_index(para, *control_index)
+                        .is_some_and(|table_line| table_line < line)
+            }
+            _ => false,
+        })
 }

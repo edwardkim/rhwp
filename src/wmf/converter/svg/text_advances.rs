@@ -12,6 +12,7 @@ pub(super) fn explicit_advances<'a>(
     record: &META_EXTTEXTOUT,
     charset: CharacterSet,
     decoded: &'a str,
+    space_at_origin: bool,
 ) -> Option<ExplicitTextAdvances<'a>> {
     if record.dx.is_empty()
         || record.dx.len() != record.string.len()
@@ -36,11 +37,16 @@ pub(super) fn explicit_advances<'a>(
         if errors || record.string.get(offset..end)? != bytes.as_ref() {
             return None;
         }
-        cells.push((grapheme, advance));
-        advance += record.dx[offset..end]
+        let cell_advance = record.dx[offset..end]
             .iter()
             .map(|&dx| i32::from(dx))
             .sum::<i32>();
+        // Dx는 셀 원점 사이 거리다. 전진 0만으로는 잉크가 없다고 볼 수 없다.
+        // 내장 원문이 같은 자리의 단일 공백을 입증하는 경우에만 대체 문자를 뺀다.
+        if !(space_at_origin && record.string.as_slice() == b"?" && cell_advance == 0) {
+            cells.push((grapheme, advance));
+        }
+        advance += cell_advance;
         offset = end;
     }
     while record.string.get(offset) == Some(&0) {

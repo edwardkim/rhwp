@@ -1,0 +1,2 @@
+54526dbae7c7312af9f8e0b692f90fae2be377ad fix(layout): keep nested tables in place after typing
+42a6d890a54f0da0c9ec5a4cba647564b5f8696a test(layout): attach nested table typing comparisons

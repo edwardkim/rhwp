@@ -10,7 +10,12 @@ use crate::renderer::font_rule_layout_metric_projection::find_font_rule_layout_m
 
 #[path = "font_metrics_vertical.rs"]
 mod vertical;
-pub(crate) use vertical::{font_line_box_em, win_descent_em};
+pub(crate) use vertical::{
+    bottom_aligned_descent_em, font_line_box_em, top_aligned_ascent_em, win_descent_em,
+};
+
+#[path = "font_metric_gyeonggi.rs"]
+mod gyeonggi;
 
 #[path = "font_metric_han_santteut.rs"]
 mod han_santteut;
@@ -102,10 +107,11 @@ pub(crate) use legacy_faces::{
 
 /// 독립 Print와 원본 HFT에서 확인한 전진 표인지 구분한다.
 /// 표시용 글꼴 프로그램의 hmtx는 이 표의 원본 정밀도를 대신하지 않는다.
-pub(crate) fn is_verified_original_hft_advance(metric: &FontMetric) -> bool {
-    hci_poppy::METRICS
-        .iter()
-        .any(|source| std::ptr::eq(source, metric))
+pub(crate) fn is_verified_original_hft_advance(metric: &FontMetric, character: char) -> bool {
+    (metric.name == super::legacy_font_advances::HANYANG_HFT_METRIC_FACE && character == '×')
+        || hci_poppy::METRICS
+            .iter()
+            .any(|source| std::ptr::eq(source, metric))
 }
 
 #[derive(Debug)]
@@ -193,7 +199,10 @@ impl FontMetric {
             .or_else(|| math_symbol_blocks::width(self, ch))
             .or_else(|| supplementary_pictographs::width(self, ch))
             .or_else(|| contextual_scripts::width(self, ch))
-            .or_else(|| symbol_slot_chars::width(self, ch))
+            .or_else(|| {
+                symbol_slot_chars::width(self, ch)
+                    .filter(|_| !super::symbol_slot_supply::glyph_not_used(self.name, ch))
+            })
     }
 }
 
@@ -207,7 +216,7 @@ fn verified_ring_operator(metric: &FontMetric, ch: char) -> Option<u16> {
     match (metric.name, metric.em_size, metric.bold, metric.italic, ch) {
         ("Gulim", 1024, false, false, '\u{2218}') => Some(0),
         ("Haansoft Dotum", 1024, false, false, '\u{2218}') => Some(512), // HDOTUM.ttf 63738010
-        ("HCR Batang", 1000, false, false, '\u{2218}') => Some(970),     // HANBatang.ttf c5d54476
+        ("HCR Batang", 1000, false, false, '\u{2218}' | '\u{26AA}') => Some(970), // HANBatang.ttf c5d54476
         _ => None,
     }
 }
@@ -226,7 +235,7 @@ pub(crate) fn verified_metric_has_glyph(metric: &FontMetric, ch: char) -> Option
         .or_else(|| math_symbol_blocks::entry(metric, ch).map(|(present, _)| present))
         .or_else(|| supplementary_pictographs::entry(metric, ch).map(|(present, _)| present))
         .or_else(|| contextual_scripts::entry(metric, ch).map(|(present, _)| present))
-        .or_else(|| symbol_slot_chars::entry(metric, ch).map(|(present, _)| present))
+        .or_else(|| verified_symbol_slot_glyph(metric, ch))
 }
 
 /// DB 항목이 없어도 확인한 원 face의 cmap은 독립적으로 조회한다.
@@ -264,11 +273,30 @@ pub(crate) fn verified_program_glyph_fallback_families(face: &str) -> &'static [
     }
 }
 
+/// 수집한 프로그램의 cmap 에 기호 슬롯 글자가 있는지. 수집하지 않은 글꼴·글자는 `None` 이다.
+pub(crate) fn symbol_slot_table_glyph(metric: &FontMetric, ch: char) -> Option<bool> {
+    symbol_slot_chars::entry(metric, ch).map(|(present, _)| present)
+}
+
+/// 확인한 프로그램에 기호 슬롯 글자의 글리프가 있는지. 글리프가 있어도 한컴 Print 가 다른
+/// 프로그램으로 그리는 글자는 공급 근거로 쓰지 않도록 `None` 이다.
+pub(crate) fn verified_symbol_slot_glyph(metric: &FontMetric, ch: char) -> Option<bool> {
+    let present = symbol_slot_table_glyph(metric, ch)?;
+    (!present || !super::symbol_slot_supply::glyph_not_used(metric.name, ch)).then_some(present)
+}
+
+/// 한컴 2020·2024 Print 로 전진을 잰 기호 슬롯 글자인지.
+pub(crate) fn is_measured_symbol_slot_char(ch: char) -> bool {
+    symbol_slot_chars::contains(ch)
+}
+
 /// 원 프로그램의 결측과 독립 Print의 공급 face를 함께 확인한 기호만 해소한다.
 /// 폭 표의 누락만으로 공급자를 추측하지 않으며, HFT 호환 폭과의 경계는 호출자가 지킨다.
 pub(crate) fn verified_missing_glyph_supplier(
     metric: &FontMetric,
     ch: char,
+    allow_ttf_source_fallback: bool,
+    explicit_glyph_primary: Option<&str>,
 ) -> Option<&'static str> {
     match (metric.name, metric.em_size, metric.bold, metric.italic, ch) {
         // 독립 한컴 2024 Print online-search-rfp의 5·6쪽은 MBatang에 없는
@@ -276,15 +304,29 @@ pub(crate) fn verified_missing_glyph_supplier(
         ("MBatang", 1000, false, false, ch) if mbatang_print_missing_glyph(ch) => {
             Some("Haansoft Batang")
         }
-        // batang.TTC(0ea38ac5…c2c8)의 BatangChe face에는 U+2027이 없다.
-        // 독립 한컴 2024 Print labor-survey-2022h1 15쪽의 공급자도 한컴바탕이다.
-        ("BatangChe", 1024, false, false, '\u{2027}') => Some("Haansoft Batang"),
+        // batang.TTC(84b0ba79…1d89)의 BatangChe face에는 두 점이 없다.
+        // 농업직업교육 보고서 248쪽의 U+2024와 labor-survey-2022h1 15쪽의
+        // U+2027은 독립 한컴 Print에서 모두 한컴바탕의 자연 전진을 사용한다.
+        ("BatangChe", 1024, false, false, '\u{2024}' | '\u{2027}') => Some("Haansoft Batang"),
         // 나눔고딕 Regular에는 U+2027이 없다. 심결제도 연구보고서 107쪽
         // 한/글 2024 Print의 세 점은 HBATANG의 178/1024em으로 전진한다.
         ("NanumGothic", 1000, false, false, '\u{2027}') => Some("Haansoft Batang"),
         // 휴먼명조 HMKMM_MAC.TTF의 cmap에는 긴 줄표가 없다. tac-img-02의 한컴 2024
         // Print 24쪽과 29쪽에서는 HBATANG이 이 글리프를 881/1024em으로 공급한다.
         ("HumanMyeongJo", 1024, false, false, '\u{2014}') => Some("Haansoft Batang"),
+        // 휴먼명조 TrueType에 없는 한점 리더는 치유농업 26쪽의 한컴 2020 Print에서
+        // 한컴바탕으로 178/1024em 전진한다. 표시 글꼴이 대체돼도 확인된 원본의
+        // 공급 계약을 유지한다. 원본 face의 명시 글리프 공급 체인은 우선하고,
+        // 표시 대체 face에 붙은 체인은 원본 전진폭을 바꾸지 않는다.
+        ("HumanMyeongJo", 1024, false, false, '\u{2024}')
+            if allow_ttf_source_fallback
+                && explicit_glyph_primary.is_none_or(|name| {
+                    find_metric(name, false, false)
+                        .is_none_or(|display| display.metric.name != metric.name)
+                }) =>
+        {
+            Some("Haansoft Batang")
+        }
         // arial.ttf b2374214…abfd의 cmap에는 두 점이 없다. 명시적 Arial
         // 대조군의 독립 한컴2020 Print는 두 문자 모두 HBATANG으로 출력한다.
         // Arial의 다른 문자나 다른 weight/style의 공급자는 변경하지 않는다.
@@ -304,6 +346,10 @@ pub(crate) fn verified_missing_glyph_supplier(
         // CID 글꼴로 출력한다. U+2027도 화학 원본의 독립2020 Print에서 같은
         // 공급자와 178/1024em 전진을 확인했다. 다른 weight/style은 추정하지 않는다.
         ("Batang", 1024, false, false, '\u{2024}' | '\u{2027}') => Some("Haansoft Batang"),
+        // 같은 Batang 프로그램에는 U+220E(증명 끝 네모)도 없다. HACCP 시설 컨설팅 보고서
+        // 14쪽 한컴 2020 Print 는 바탕 사이의 `∎`만 Haansoft Batang CID 글꼴로 그리고
+        // 11pt 에서 11.03pt(1024/1024em) 전진한다(뒤 공백 0.5em, 다음 낱말 원점 일치).
+        ("Batang", 1024, false, false, '\u{220E}') => Some("Haansoft Batang"),
         // H2GTRE.TTF(ca822120…5c234)에는 U+2027이 없다. 화학 원본의
         // 독립 한컴2020 Print는 견고딕 제목 사이의 이 문자만 HBATANG
         // glyph7(178/1024em)로 출력한다. HFT·다른 스타일은 별개다.
@@ -321,6 +367,12 @@ pub(crate) fn verified_missing_glyph_supplier(
         // 맑은 고딕 Regular에는 U+21B3가 없다. 76076의 독립 한컴 2020·2024
         // Print는 모두 함초롬돋움의 화살표를 사용하고 970/1000em으로 전진한다.
         ("Malgun Gothic", 2048, false, false, '\u{21B3}') => Some("HCR Dotum"),
+        // 자영업 생태계 보고서 69쪽 한컴 2020 Print에서 중점 15개가
+        // 함초롬돋움으로 그려진다. 맑은 고딕 Regular의 cmap 결측도 확인했다.
+        ("Malgun Gothic", 2048, false, false, '\u{30FB}') => Some("HCR Dotum"),
+        // 치유농업 계획 33쪽과 보통·굵은 대조 인쇄에서 맑은 고딕의
+        // U+2218은 함초롬돋움으로 출력된다. 일반 원·불릿의 폭은 유지한다.
+        ("Malgun Gothic", 2048, _, false, '\u{2218}') => Some("HCR Dotum"),
         // 기호 슬롯을 HY신명조 TTF로 지정한 독립2020 Print의 두 점은
         // HBATANG이다. HFT 한양신명조의 전진은 해당 overlay가 보존한다.
         ("HYSinMyeongJo-Medium", 1024, false, false, '\u{2024}' | '\u{2027}') => {
@@ -398,13 +450,18 @@ impl<'a> MetricLookupDecision<'a> {
 fn resolve_projected_metric_alias(name: &str) -> (&str, Option<&'static str>) {
     match find_font_rule_layout_metric(name) {
         Some(rule) => (rule.target_face_or_policy, Some(rule.rule_id)),
-        // 단축키 원본의 영문 글꼴명은 한국어 family 이름으로 저장되지만,
-        // 같은 설치 글꼴의 내장 폭 표는 영문 family 이름으로 수록돼 있다.
-        // YNCH05.TTF의 숫자 1은 530/1000em이며 한컴 PDF도 이 폭을 쓴다.
-        None if name == "양재난초체M" => ("Yj NANCHO Medium", None),
-        // MT.TTF의 한국어 face와 영문 메트릭 이름은 같은 프로그램이다.
-        None if name == "문체부 바탕체" => ("MBatang", None),
-        None => (name, None),
+        None => (local_program_metric_name(name).unwrap_or(name), None),
+    }
+}
+
+/// 독립 PDF에 포함된 글꼴 프로그램과 같은 글꼴의 지역화된 이름이다.
+fn local_program_metric_name(name: &str) -> Option<&'static str> {
+    match name {
+        "양재난초체M" => Some("Yj NANCHO Medium"),
+        "양재다운명조M" => Some("Yj DWMMOOGJO"),
+        "문체부 바탕체" => Some("MBatang"),
+        "나눔고딕 Light" => Some("NanumGothic Light"),
+        _ => None,
     }
 }
 
@@ -576,9 +633,7 @@ fn resolve_metric_name(name: &str) -> MetricNameResolution {
 fn static_metric_alias(name: &str) -> Option<&'static str> {
     match find_font_rule_layout_metric(name) {
         Some(rule) => Some(rule.target_face_or_policy),
-        None if name == "양재난초체M" => Some("Yj NANCHO Medium"),
-        None if name == "문체부 바탕체" => Some("MBatang"),
-        None => None,
+        None => local_program_metric_name(name),
     }
 }
 
@@ -664,7 +719,11 @@ pub(crate) fn find_metric_decision_for_character<'a>(
     let Some((source_slot, source)) = hci_poppy::METRICS.iter().enumerate().find(|(_, source)| {
         decision.alias_resolved_name == source.name
             && bold == source.bold
-            && italic == source.italic
+            // 기울임은 일반체를 기울여 그리며 전진은 일반체와 같다. 독립 한/글 2020 Print
+            // (1490000-200800034 109쪽, 12pt 기울임): 낱말 시작 간격 `Development` 95.84px
+            // = 일반체 표 96.00px, `private` 58.24px = 50.41px + 공백. 굵은 기울임은
+            // 확인하지 않았으므로 옮기지 않는다.
+            && (italic == source.italic || (italic && !bold))
             && source.get_width(character).is_some()
     }) else {
         return Some(decision);
@@ -816,6 +875,7 @@ impl FontMetrics {
             .chain(hci_poppy::METRICS.iter())
             .chain(hci_tulip::METRICS.iter())
             .chain(nimbus_roman::METRICS.iter())
+            .chain(gyeonggi::METRICS.iter())
     }
 }
 
@@ -1098,7 +1158,9 @@ mod tests {
         }
         for (name, table) in [
             ("양재난초체M", "Yj NANCHO Medium"),
+            ("양재다운명조M", "Yj DWMMOOGJO"),
             ("문체부 바탕체", "MBatang"),
+            ("나눔고딕 Light", "NanumGothic Light"),
         ] {
             let decision = find_metric_decision(name, false, false).unwrap();
             assert_eq!(decision.requested_name, name);

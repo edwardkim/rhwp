@@ -1,0 +1,133 @@
+[
+  {
+    "pr": 10342,
+    "backend": "native",
+    "key": "civil-petition",
+    "pages": 24,
+    "identical_pixels": 24,
+    "original_head": "82ac2fe696f4e23b4e55d45c7829105a15179d53",
+    "candidate_head": "8e4413fe7a65cbbde2b19b1a55d1f066d404d2f4",
+    "original_cli_sha256": "66fe2daade24742e017c2664a802b1af3235a16e7f4275b2f51f4e697cb2b350",
+    "candidate_cli_sha256": "3492151bb23242de3a9ad348402964786b8ee8c09a2ed9d6500150d5809a4b8b",
+    "input_sha256": "763d222d24d6e5e07de0d9223b23ce38c0403bdd5909f9e4bf6fc115cf0b1042",
+    "reference_sha256": "d9428f714c29bcb0bd3a3e58801414b18e18450a214ba1ddae0f3f252f0f5f72",
+    "comparison_backend": "native-skia",
+    "compat": "2022",
+    "exporter_sha256": "57f6a3ef8b3563edbb7865a295cfb7c693e3831facaf2e212c1d17a48056e4b3",
+    "differences": []
+  },
+  {
+    "pr": 10344,
+    "backend": "native",
+    "key": "rowbreak",
+    "pages": 8,
+    "identical_pixels": 8,
+    "original_head": "0c27221e6f6c739bfa891c07ffd9952ff7ec0c6a",
+    "candidate_head": "8e4413fe7a65cbbde2b19b1a55d1f066d404d2f4",
+    "original_cli_sha256": "64ba9f5b8c171be72958e7352ad18b271d76d943c79c5401712193b6d036609c",
+    "candidate_cli_sha256": "3492151bb23242de3a9ad348402964786b8ee8c09a2ed9d6500150d5809a4b8b",
+    "input_sha256": "3521431db6307b67f8cbcac8ee4cf374d78d040366fdcc7f9379edc5efc9c114",
+    "reference_sha256": "e9186b0f87282c36ec565b412bd7b875b9698f5780ebe02c7c02c37347d84cf0",
+    "comparison_backend": "native-skia",
+    "compat": "2022",
+    "exporter_sha256": "57f6a3ef8b3563edbb7865a295cfb7c693e3831facaf2e212c1d17a48056e4b3",
+    "differences": []
+  },
+  {
+    "pr": 10344,
+    "backend": "native",
+    "key": "science-policy",
+    "pages": 391,
+    "identical_pixels": 389,
+    "original_head": "0c27221e6f6c739bfa891c07ffd9952ff7ec0c6a",
+    "candidate_head": "8e4413fe7a65cbbde2b19b1a55d1f066d404d2f4",
+    "original_cli_sha256": "64ba9f5b8c171be72958e7352ad18b271d76d943c79c5401712193b6d036609c",
+    "candidate_cli_sha256": "3492151bb23242de3a9ad348402964786b8ee8c09a2ed9d6500150d5809a4b8b",
+    "input_sha256": "d988d44738eec000d3ed106f20f828a8d07d5a615fe792c4eca7b29b6cba8fbf",
+    "reference_sha256": "a506e6acba3f22facbd6b293df59823fd6afdf62326255a07eac993bdfc9bf2c",
+    "comparison_backend": "native-skia",
+    "compat": "2022",
+    "exporter_sha256": "57f6a3ef8b3563edbb7865a295cfb7c693e3831facaf2e212c1d17a48056e4b3",
+    "differences": [
+      {
+        "page": 255,
+        "original": "90.12",
+        "candidate": "99.99",
+        "same_pixels": false,
+        "declined": false
+      },
+      {
+        "page": 256,
+        "original": "49.01",
+        "candidate": "100.00",
+        "same_pixels": false,
+        "declined": false
+      }
+    ]
+  },
+  {
+    "pr": 10344,
+    "backend": "wasm",
+    "key": "rowbreak",
+    "pages": 8,
+    "identical_pixels": 8,
+    "original_head": "0c27221e6f6c739bfa891c07ffd9952ff7ec0c6a",
+    "candidate_head": "8e4413fe7a65cbbde2b19b1a55d1f066d404d2f4",
+    "original_cli_sha256": "64ba9f5b8c171be72958e7352ad18b271d76d943c79c5401712193b6d036609c",
+    "candidate_cli_sha256": "3492151bb23242de3a9ad348402964786b8ee8c09a2ed9d6500150d5809a4b8b",
+    "input_sha256": "3521431db6307b67f8cbcac8ee4cf374d78d040366fdcc7f9379edc5efc9c114",
+    "reference_sha256": "e9186b0f87282c36ec565b412bd7b875b9698f5780ebe02c7c02c37347d84cf0",
+    "comparison_backend": "wasm-canvas2d",
+    "compat": "2022",
+    "exporter_sha256": "57f6a3ef8b3563edbb7865a295cfb7c693e3831facaf2e212c1d17a48056e4b3",
+    "differences": [],
+    "original_wasm": {
+      "rhwp.js": "5f2a7903c43a3ceff7687387b41759ca30af1ffc49e1137fc6773a243eb19ad9",
+      "rhwp_bg.wasm": "8d5e15495baa9437d258094c803c57324341bb308d7d4fd0ddd640e4032feec0"
+    },
+    "candidate_wasm": {
+      "rhwp.js": "5f2a7903c43a3ceff7687387b41759ca30af1ffc49e1137fc6773a243eb19ad9",
+      "rhwp_bg.wasm": "ec8e5129f3f17374d79805e37c0d812678b25b0e75de57309e3151adcb179898"
+    }
+  },
+  {
+    "pr": 10344,
+    "backend": "wasm",
+    "key": "science-policy",
+    "pages": 391,
+    "identical_pixels": 389,
+    "original_head": "0c27221e6f6c739bfa891c07ffd9952ff7ec0c6a",
+    "candidate_head": "8e4413fe7a65cbbde2b19b1a55d1f066d404d2f4",
+    "original_cli_sha256": "64ba9f5b8c171be72958e7352ad18b271d76d943c79c5401712193b6d036609c",
+    "candidate_cli_sha256": "3492151bb23242de3a9ad348402964786b8ee8c09a2ed9d6500150d5809a4b8b",
+    "input_sha256": "d988d44738eec000d3ed106f20f828a8d07d5a615fe792c4eca7b29b6cba8fbf",
+    "reference_sha256": "a506e6acba3f22facbd6b293df59823fd6afdf62326255a07eac993bdfc9bf2c",
+    "comparison_backend": "wasm-canvas2d",
+    "compat": "2022",
+    "exporter_sha256": "57f6a3ef8b3563edbb7865a295cfb7c693e3831facaf2e212c1d17a48056e4b3",
+    "differences": [
+      {
+        "page": 255,
+        "original": "89.68",
+        "candidate": "99.99",
+        "same_pixels": false,
+        "declined": false
+      },
+      {
+        "page": 256,
+        "original": "48.62",
+        "candidate": "99.98",
+        "same_pixels": false,
+        "declined": false
+      }
+    ],
+    "original_wasm": {
+      "rhwp.js": "5f2a7903c43a3ceff7687387b41759ca30af1ffc49e1137fc6773a243eb19ad9",
+      "rhwp_bg.wasm": "8d5e15495baa9437d258094c803c57324341bb308d7d4fd0ddd640e4032feec0"
+    },
+    "candidate_wasm": {
+      "rhwp.js": "5f2a7903c43a3ceff7687387b41759ca30af1ffc49e1137fc6773a243eb19ad9",
+      "rhwp_bg.wasm": "ec8e5129f3f17374d79805e37c0d812678b25b0e75de57309e3151adcb179898"
+    }
+  }
+]

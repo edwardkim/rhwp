@@ -1,0 +1,601 @@
+{
+  "pr": 10529,
+  "head": "a47cd5b4cf760235d20c20fbf4c3e96b74f765c0",
+  "base": "9f0fec1e15e2936ae6333fb999ab3a5ff5321cb2",
+  "checks": {
+    "total": 40,
+    "success": 34,
+    "skipped": 6,
+    "failed": 0
+  },
+  "rollup": [
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-12-19T03:30:26Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/edwardkim/rhwp/actions/runs/50437937006/job/155627018260",
+      "name": "trusted_postmerge_reuse / Verify trusted post-merge reuse",
+      "startedAt": "2026-12-19T03:30:19Z",
+      "status": "COMPLETED",
+      "workflowName": "Adapter inter-diff"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-12-19T03:30:26Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/edwardkim/rhwp/actions/runs/50437937207/job/155627019468",
+      "name": "trusted_postmerge_reuse / Verify trusted post-merge reuse",
+      "startedAt": "2026-12-19T03:30:19Z",
+      "status": "COMPLETED",
+      "workflowName": "CI"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-12-19T03:30:39Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/edwardkim/rhwp/actions/runs/50437936987/job/155627018337",
+      "name": "trusted_postmerge_reuse / Verify trusted post-merge reuse",
+      "startedAt": "2026-12-19T03:30:30Z",
+      "status": "COMPLETED",
+      "workflowName": "CodeQL"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-12-19T03:30:27Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/edwardkim/rhwp/actions/runs/50437937080/job/155627018127",
+      "name": "Check registered Print receipts",
+      "startedAt": "2026-12-19T03:30:14Z",
+      "status": "COMPLETED",
+      "workflowName": "Print receipt index"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-12-19T03:30:24Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/edwardkim/rhwp/actions/runs/50437937075/job/155627017958",
+      "name": "trusted_postmerge_reuse / Verify trusted post-merge reuse",
+      "startedAt": "2026-12-19T03:30:18Z",
+      "status": "COMPLETED",
+      "workflowName": "Proptest roundtrip"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-12-19T03:30:28Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/edwardkim/rhwp/actions/runs/50437936953/job/155627018063",
+      "name": "Render Diff preflight",
+      "startedAt": "2026-12-19T03:30:18Z",
+      "status": "COMPLETED",
+      "workflowName": "Render Diff"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-12-19T03:30:11Z",
+      "conclusion": "SKIPPED",
+      "detailsUrl": "https://github.com/edwardkim/rhwp/actions/runs/50437937207/job/155627020723",
+      "name": "WASM Build",
+      "startedAt": "2026-12-19T03:30:12Z",
+      "status": "COMPLETED",
+      "workflowName": "CI"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-12-19T03:30:41Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/edwardkim/rhwp/actions/runs/50437937006/job/155627101737",
+      "name": "adapter inter-diff preflight",
+      "startedAt": "2026-12-19T03:30:33Z",
+      "status": "COMPLETED",
+      "workflowName": "Adapter inter-diff"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-12-19T03:31:14Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/edwardkim/rhwp/actions/runs/50437936987/job/155627171612",
+      "name": "CodeQL preflight",
+      "startedAt": "2026-12-19T03:30:57Z",
+      "status": "COMPLETED",
+      "workflowName": "CodeQL"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-12-19T03:30:42Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/edwardkim/rhwp/actions/runs/50437937075/job/155627089135",
+      "name": "Proptest preflight",
+      "startedAt": "2026-12-19T03:30:32Z",
+      "status": "COMPLETED",
+      "workflowName": "Proptest roundtrip"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-12-19T04:00:31Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/edwardkim/rhwp/actions/runs/50437936953/job/155627111592",
+      "name": "Canvas visual diff",
+      "startedAt": "2026-12-19T03:30:31Z",
+      "status": "COMPLETED",
+      "workflowName": "Render Diff"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-12-19T03:40:26Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/edwardkim/rhwp/actions/runs/50437937006/job/155627185837",
+      "name": "adapter inter-diff",
+      "startedAt": "2026-12-19T03:30:44Z",
+      "status": "COMPLETED",
+      "workflowName": "Adapter inter-diff"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-12-19T03:30:55Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/edwardkim/rhwp/actions/runs/50437937207/job/155627100221",
+      "name": "CI preflight",
+      "startedAt": "2026-12-19T03:30:41Z",
+      "status": "COMPLETED",
+      "workflowName": "CI"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-12-19T03:39:57Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/edwardkim/rhwp/actions/runs/50437936987/job/155627364757",
+      "name": "Analyze (javascript-typescript)",
+      "startedAt": "2026-12-19T03:31:17Z",
+      "status": "COMPLETED",
+      "workflowName": "CodeQL"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-12-19T03:42:10Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/edwardkim/rhwp/actions/runs/50437937075/job/155627187539",
+      "name": "prop roundtrip",
+      "startedAt": "2026-12-19T03:30:44Z",
+      "status": "COMPLETED",
+      "workflowName": "Proptest roundtrip"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-12-19T03:40:37Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/edwardkim/rhwp/actions/runs/50437936987/job/155627364702",
+      "name": "Analyze (python)",
+      "startedAt": "2026-12-19T03:31:17Z",
+      "status": "COMPLETED",
+      "workflowName": "CodeQL"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-12-19T03:51:46Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/edwardkim/rhwp/actions/runs/50437936987/job/155627364785",
+      "name": "Analyze (rust)",
+      "startedAt": "2026-12-19T03:31:17Z",
+      "status": "COMPLETED",
+      "workflowName": "CodeQL"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-12-19T03:38:47Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/edwardkim/rhwp/actions/runs/50437936987/job/155627364707",
+      "name": "Analyze (actions)",
+      "startedAt": "2026-12-19T03:31:17Z",
+      "status": "COMPLETED",
+      "workflowName": "CodeQL"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-12-19T03:30:55Z",
+      "conclusion": "SKIPPED",
+      "detailsUrl": "https://github.com/edwardkim/rhwp/actions/runs/50437937207/job/155627263872",
+      "name": "release-operations-contracts",
+      "startedAt": "2026-12-19T03:30:55Z",
+      "status": "COMPLETED",
+      "workflowName": "CI"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-12-19T03:30:55Z",
+      "conclusion": "SKIPPED",
+      "detailsUrl": "https://github.com/edwardkim/rhwp/actions/runs/50437937207/job/155627264087",
+      "name": "print-receipt-index",
+      "startedAt": "2026-12-19T03:30:55Z",
+      "status": "COMPLETED",
+      "workflowName": "CI"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-12-19T03:30:55Z",
+      "conclusion": "SKIPPED",
+      "detailsUrl": "https://github.com/edwardkim/rhwp/actions/runs/50437937207/job/155627264078",
+      "name": "native-host-package",
+      "startedAt": "2026-12-19T03:30:55Z",
+      "status": "COMPLETED",
+      "workflowName": "CI"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-12-19T03:31:05Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/edwardkim/rhwp/actions/runs/50437937207/job/155627262302",
+      "name": "Resolve nextest target duration policy",
+      "startedAt": "2026-12-19T03:31:02Z",
+      "status": "COMPLETED",
+      "workflowName": "CI"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-12-19T03:44:46Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/edwardkim/rhwp/actions/runs/50437937207/job/155627262375",
+      "name": "build-test-archive-a / Build test archive (a)",
+      "startedAt": "2026-12-19T03:30:58Z",
+      "status": "COMPLETED",
+      "workflowName": "CI"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-12-19T03:44:32Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/edwardkim/rhwp/actions/runs/50437937207/job/155627262303",
+      "name": "Lint (fmt, clippy, WASM check)",
+      "startedAt": "2026-12-19T03:30:57Z",
+      "status": "COMPLETED",
+      "workflowName": "CI"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-12-19T03:55:57Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/edwardkim/rhwp/actions/runs/50437937207/job/155627262313",
+      "name": "Native Skia tests",
+      "startedAt": "2026-12-19T03:30:58Z",
+      "status": "COMPLETED",
+      "workflowName": "CI"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-12-19T03:30:55Z",
+      "conclusion": "SKIPPED",
+      "detailsUrl": "https://github.com/edwardkim/rhwp/actions/runs/50437937207/job/155627263963",
+      "name": "Frontend unit gates",
+      "startedAt": "2026-12-19T03:30:55Z",
+      "status": "COMPLETED",
+      "workflowName": "CI"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-12-19T03:51:35Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/edwardkim/rhwp/actions/runs/50437937207/job/155627262307",
+      "name": "Frontend package gates",
+      "startedAt": "2026-12-19T03:30:57Z",
+      "status": "COMPLETED",
+      "workflowName": "CI"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-12-19T03:30:55Z",
+      "conclusion": "SKIPPED",
+      "detailsUrl": "https://github.com/edwardkim/rhwp/actions/runs/50437937207/job/155627264022",
+      "name": "Workflow promotion preflight",
+      "startedAt": "2026-12-19T03:30:55Z",
+      "status": "COMPLETED",
+      "workflowName": "CI"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-12-19T03:50:32Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/edwardkim/rhwp/actions/runs/50437937207/job/155627318770",
+      "name": "test-archive-b-shard-1 / Default-feature tests (Archive B)",
+      "startedAt": "2026-12-19T03:31:08Z",
+      "status": "COMPLETED",
+      "workflowName": "CI"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-12-19T03:50:27Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/edwardkim/rhwp/actions/runs/50437937207/job/155627318733",
+      "name": "test-archive-c-shard-1 / Default-feature tests (Archive C)",
+      "startedAt": "2026-12-19T03:31:08Z",
+      "status": "COMPLETED",
+      "workflowName": "CI"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-12-19T03:47:32Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/edwardkim/rhwp/actions/runs/50437937207/job/155627318784",
+      "name": "test-archive-d-shard-1 / Default-feature tests (Archive D)",
+      "startedAt": "2026-12-19T03:31:09Z",
+      "status": "COMPLETED",
+      "workflowName": "CI"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-12-19T03:47:35Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/edwardkim/rhwp/actions/runs/50437937207/job/155627318778",
+      "name": "test-archive-e-shard-1 / Default-feature tests (Archive E)",
+      "startedAt": "2026-12-19T03:31:09Z",
+      "status": "COMPLETED",
+      "workflowName": "CI"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-12-19T03:44:53Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/edwardkim/rhwp/actions/runs/50437937207/job/155631549776",
+      "name": "test-archive-a-shard-1 / Default-feature tests (Archive A)",
+      "startedAt": "2026-12-19T03:44:50Z",
+      "status": "COMPLETED",
+      "workflowName": "CI"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-12-19T03:50:40Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/edwardkim/rhwp/actions/runs/50437937207/job/155633297179",
+      "name": "build-test-archive-b / Build test archive (b)",
+      "startedAt": "2026-12-19T03:50:35Z",
+      "status": "COMPLETED",
+      "workflowName": "CI"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-12-19T03:50:38Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/edwardkim/rhwp/actions/runs/50437937207/job/155633272409",
+      "name": "build-test-archive-c / Build test archive (c)",
+      "startedAt": "2026-12-19T03:50:31Z",
+      "status": "COMPLETED",
+      "workflowName": "CI"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-12-19T03:47:40Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/edwardkim/rhwp/actions/runs/50437937207/job/155632401054",
+      "name": "build-test-archive-d / Build test archive (d)",
+      "startedAt": "2026-12-19T03:47:35Z",
+      "status": "COMPLETED",
+      "workflowName": "CI"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-12-19T03:47:47Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/edwardkim/rhwp/actions/runs/50437937207/job/155632416065",
+      "name": "build-test-archive-e / Build test archive (e)",
+      "startedAt": "2026-12-19T03:47:38Z",
+      "status": "COMPLETED",
+      "workflowName": "CI"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-12-19T03:56:11Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/edwardkim/rhwp/actions/runs/50437937207/job/155634922091",
+      "name": "Build & Test",
+      "startedAt": "2026-12-19T03:56:03Z",
+      "status": "COMPLETED",
+      "workflowName": "CI"
+    },
+    {
+      "__typename": "StatusContext",
+      "context": "CI Impact Policy",
+      "startedAt": "2026-12-19T04:00:59Z",
+      "state": "SUCCESS",
+      "targetUrl": "https://github.com/edwardkim/rhwp/actions/runs/50440770506"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-12-19T03:38:40Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/edwardkim/rhwp/runs/155629678177",
+      "name": "CodeQL",
+      "startedAt": "2026-12-19T03:38:37Z",
+      "status": "COMPLETED",
+      "workflowName": ""
+    }
+  ],
+  "runs": [
+    {
+      "conclusion": "success",
+      "databaseId": 50437936987,
+      "event": "pull_request",
+      "headSha": "a47cd5b4cf760235d20c20fbf4c3e96b74f765c0",
+      "status": "completed",
+      "url": "https://github.com/edwardkim/rhwp/actions/runs/50437936987",
+      "workflowName": "CodeQL"
+    },
+    {
+      "conclusion": "success",
+      "databaseId": 50437937207,
+      "event": "pull_request",
+      "headSha": "a47cd5b4cf760235d20c20fbf4c3e96b74f765c0",
+      "status": "completed",
+      "url": "https://github.com/edwardkim/rhwp/actions/runs/50437937207",
+      "workflowName": "CI"
+    },
+    {
+      "conclusion": "success",
+      "databaseId": 50437937080,
+      "event": "pull_request",
+      "headSha": "a47cd5b4cf760235d20c20fbf4c3e96b74f765c0",
+      "status": "completed",
+      "url": "https://github.com/edwardkim/rhwp/actions/runs/50437937080",
+      "workflowName": "Print receipt index"
+    },
+    {
+      "conclusion": "startup_failure",
+      "databaseId": 50437936908,
+      "event": "pull_request_target",
+      "headSha": "a47cd5b4cf760235d20c20fbf4c3e96b74f765c0",
+      "status": "completed",
+      "url": "https://github.com/edwardkim/rhwp/actions/runs/50437936908",
+      "workflowName": "CI Impact Policy Controller"
+    },
+    {
+      "conclusion": "success",
+      "databaseId": 50437937006,
+      "event": "pull_request",
+      "headSha": "a47cd5b4cf760235d20c20fbf4c3e96b74f765c0",
+      "status": "completed",
+      "url": "https://github.com/edwardkim/rhwp/actions/runs/50437937006",
+      "workflowName": "Adapter inter-diff"
+    },
+    {
+      "conclusion": "success",
+      "databaseId": 50437937075,
+      "event": "pull_request",
+      "headSha": "a47cd5b4cf760235d20c20fbf4c3e96b74f765c0",
+      "status": "completed",
+      "url": "https://github.com/edwardkim/rhwp/actions/runs/50437937075",
+      "workflowName": "Proptest roundtrip"
+    },
+    {
+      "conclusion": "success",
+      "databaseId": 50437936953,
+      "event": "pull_request",
+      "headSha": "a47cd5b4cf760235d20c20fbf4c3e96b74f765c0",
+      "status": "completed",
+      "url": "https://github.com/edwardkim/rhwp/actions/runs/50437936953",
+      "workflowName": "Render Diff"
+    }
+  ],
+  "successful_policy_controller": {
+    "conclusion": "success",
+    "event": "workflow_run",
+    "headSha": "c200afa55c4a8f27ba8ea7530d95bb05f072fd68",
+    "jobs": [
+      {
+        "completedAt": "2026-12-19T04:01:02Z",
+        "conclusion": "success",
+        "databaseId": 155636254650,
+        "name": "Evaluate trusted CI impact policy",
+        "startedAt": "2026-12-19T04:00:41Z",
+        "status": "completed",
+        "steps": [
+          {
+            "completedAt": "2026-12-19T04:00:43Z",
+            "conclusion": "success",
+            "name": "Set up job",
+            "number": 1,
+            "startedAt": "2026-12-19T04:00:42Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-19T04:00:45Z",
+            "conclusion": "success",
+            "name": "Resolve live pull request identity",
+            "number": 2,
+            "startedAt": "2026-12-19T04:00:43Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-19T04:00:47Z",
+            "conclusion": "success",
+            "name": "Check out trusted base policy implementation",
+            "number": 3,
+            "startedAt": "2026-12-19T04:00:45Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-19T04:00:56Z",
+            "conclusion": "success",
+            "name": "Collect policy and same-head workflow evidence",
+            "number": 4,
+            "startedAt": "2026-12-19T04:00:47Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-19T04:00:56Z",
+            "conclusion": "skipped",
+            "name": "Verify trusted current-base merge bridge",
+            "number": 5,
+            "startedAt": "2026-12-19T04:00:56Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-19T04:00:58Z",
+            "conclusion": "success",
+            "name": "Classify with trusted base implementation",
+            "number": 6,
+            "startedAt": "2026-12-19T04:00:56Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-19T04:00:58Z",
+            "conclusion": "success",
+            "name": "Prepare trusted policy input",
+            "number": 7,
+            "startedAt": "2026-12-19T04:00:58Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-19T04:00:58Z",
+            "conclusion": "success",
+            "name": "Evaluate trusted policy and aggregate audit",
+            "number": 8,
+            "startedAt": "2026-12-19T04:00:58Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-19T04:00:58Z",
+            "conclusion": "success",
+            "name": "Summarize trusted policy",
+            "number": 9,
+            "startedAt": "2026-12-19T04:00:58Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-19T04:00:59Z",
+            "conclusion": "success",
+            "name": "Publish exact-head policy status",
+            "number": 10,
+            "startedAt": "2026-12-19T04:00:58Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-19T04:01:01Z",
+            "conclusion": "success",
+            "name": "Explain CI failure evidence",
+            "number": 11,
+            "startedAt": "2026-12-19T04:00:59Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-19T04:01:01Z",
+            "conclusion": "success",
+            "name": "Post Check out trusted base policy implementation",
+            "number": 22,
+            "startedAt": "2026-12-19T04:01:01Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-19T04:01:01Z",
+            "conclusion": "success",
+            "name": "Complete job",
+            "number": 23,
+            "startedAt": "2026-12-19T04:01:01Z",
+            "status": "completed"
+          }
+        ],
+        "url": "https://github.com/edwardkim/rhwp/actions/runs/50440770506/job/155636254650"
+      }
+    ],
+    "status": "completed",
+    "url": "https://github.com/edwardkim/rhwp/actions/runs/50440770506",
+    "workflowName": "CI Impact Policy Controller"
+  },
+  "initial_controller_startup_failure": 50437936908
+}

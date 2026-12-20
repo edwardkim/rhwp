@@ -1,0 +1,319 @@
+{
+  "key": "original",
+  "hwp": "samples/issue3637/press_release_split_cell_nested_table.hwpx",
+  "pdf": "output/issue-triage-20261219/batch-003/oracle-normalization/press_release_split_cell_nested_table_no_scripts-2024.pdf",
+  "requested_pages": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12
+  ],
+  "completed_pages": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12
+  ],
+  "missing_pages": [],
+  "run_state": "complete",
+  "run_manifest": "output/issue-triage-20261219/batch-003/oracle-normalization/comparison/base/wasm/original/run_manifest.json",
+  "exported_svg_pages": 0,
+  "exported_source_pages": 12,
+  "exported_render_tree_pages": 12,
+  "exported_pdf_pages": 12,
+  "rasterized_svg_pages": 0,
+  "rasterized_pdf_pages": 12,
+  "svg_pages": 0,
+  "render_tree_pages": 12,
+  "pdf_pages": 12,
+  "compare_pages": 12,
+  "overlay_pages": 12,
+  "review_pages": 12,
+  "pdf_question_markers": 0,
+  "contact_sheet": "output/issue-triage-20261219/batch-003/oracle-normalization/comparison/base/wasm/original/contact_sheet.png",
+  "overlay_contact_sheet": "output/issue-triage-20261219/batch-003/oracle-normalization/comparison/base/wasm/original/overlay_contact_sheet.png",
+  "review_contact_sheet": "output/issue-triage-20261219/batch-003/oracle-normalization/comparison/base/wasm/original/review_contact_sheet.png",
+  "analysis_dir": "output/issue-triage-20261219/batch-003/oracle-normalization/comparison/base/wasm/original/analysis",
+  "overlay_dir": "output/issue-triage-20261219/batch-003/oracle-normalization/comparison/base/wasm/original/overlay",
+  "review_dir": "output/issue-triage-20261219/batch-003/oracle-normalization/comparison/base/wasm/original/review",
+  "note_shape": [
+    {
+      "section": 0,
+      "footnote": {
+        "separatorAboveMm": 2.999,
+        "separatorBelowMm": 2.0,
+        "betweenNotesMm": 0.998,
+        "separatorEnabled": true,
+        "separatorLengthMm": -0.004,
+        "rawSeparatorMarginTopMm": 0.0,
+        "rawSeparatorMarginBottomMm": 2.999,
+        "rawNoteSpacingMm": 2.0,
+        "rawUnknownMm": 0.998
+      },
+      "endnote": {
+        "separatorAboveMm": 2.999,
+        "separatorBelowMm": 2.0,
+        "betweenNotesMm": 0.0,
+        "separatorEnabled": true,
+        "separatorLengthMm": 51831.325,
+        "rawSeparatorMarginTopMm": 0.0,
+        "rawSeparatorMarginBottomMm": 2.999,
+        "rawNoteSpacingMm": 2.0,
+        "rawUnknownMm": 0.0
+      }
+    }
+  ],
+  "note_shape_json": "output/issue-triage-20261219/batch-003/oracle-normalization/comparison/base/wasm/original/analysis/note_shape.json",
+  "overlay_metrics": {
+    "compared_pages": 12,
+    "average_silhouette_raw_match_percent": 97.09165,
+    "worst_silhouette_raw_match_percent": 90.98316,
+    "pixel_diff_threshold": 32,
+    "average_pixel_match_percent": 93.15745,
+    "worst_pixel_match_percent": 89.99201,
+    "average_ink_match_percent": 57.98054,
+    "worst_ink_match_percent": 39.91603,
+    "average_visual_accuracy_proxy_percent": 57.98054,
+    "worst_visual_accuracy_proxy_percent": 39.91603,
+    "average_tolerant_content_match_percent": 97.37262,
+    "worst_tolerant_content_match_percent": 92.61738,
+    "worst_pages": [
+      4,
+      6,
+      12,
+      5,
+      10,
+      2,
+      8,
+      11,
+      7,
+      3
+    ]
+  },
+  "overlay_metrics_json": "output/issue-triage-20261219/batch-003/oracle-normalization/comparison/base/wasm/original/overlay/overlay_metrics.json",
+  "pr_review_gate": {
+    "status": "passed",
+    "metric": "silhouette_raw_match_percent",
+    "minimum_silhouette_raw_match_percent": 90.0,
+    "below_threshold_pages": [],
+    "unavailable_metric_pages": [],
+    "font_mismatch_evidence": null,
+    "document_page_counts": {
+      "rhwp": 12,
+      "pdf": 12
+    },
+    "page_count_mismatch": false
+  },
+  "visual_metrics": {
+    "analyzed_pages": 12,
+    "flagged_page_count": 0,
+    "frame_overflow_pages": [],
+    "content_bottom_drift_pages": [],
+    "red_marker_drift_pages": [],
+    "question_marker_flow_drift_pages": [],
+    "line_band_drift_pages": [],
+    "column_line_band_drift_pages": [],
+    "column_text_flow_collapse_pages": [],
+    "large_ink_region_drift_pages": [],
+    "endnote_separator_gap_drift_pages": [],
+    "endnote_separator_observed_pages": [],
+    "endnote_separator_gap_pages": [],
+    "endnote_no_separator_content_pages": [],
+    "between_notes_marker_gap_pages": [],
+    "equation_text_overlap_pages": [],
+    "square_wrap_text_overlap_pages": [],
+    "deferred_square_picture_top_drift_pages": [],
+    "right_table_left_strip_text_deficit_pages": [],
+    "question_title_text_overlap_pages": [],
+    "line_order_overlap_pages": [],
+    "render_tree_frame_tail_overflow_pages": [],
+    "question_marker_drift_pages": [],
+    "legacy_glyph_visual_pages": [],
+    "metrics_json": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-003/oracle-normalization/comparison/base/wasm/original/analysis/metrics.json",
+    "question_flow_json": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-003/oracle-normalization/comparison/base/wasm/original/analysis/question_flow.json"
+  },
+  "flagged_pages": [],
+  "provenance": {
+    "hwp": {
+      "path": "samples/issue3637/press_release_split_cell_nested_table.hwpx",
+      "sha256": "e2cb077d51293ae081a83e49c3bf2bca701087fddb4068d29295607b326be410"
+    },
+    "pdf": {
+      "path": "output/issue-triage-20261219/batch-003/oracle-normalization/press_release_split_cell_nested_table_no_scripts-2024.pdf",
+      "sha256": "91645d82ca4f1abf66cfe4a2b405c110d6222de99da257d199ff97bd8254e947"
+    },
+    "git_head": "9924f997cbca3adf21caeca5b1462320ce854ae4",
+    "sweep_script": {
+      "path": "scripts/visual_sweep.py",
+      "sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb"
+    },
+    "image_decoding": {
+      "alpha_background": "#ffffff",
+      "script_sha256": "319623fb7f2f32c82a006c2170ba580d02f1a93c1d0b910a48d5fa3a0b2ecfa6",
+      "pillow_version": "12.3.0",
+      "pillow_core_sha256": "ee754300d3bda6413b80ddabe3a7ed7b419e1b0468bf2830e2b19fe68f14be42",
+      "zlib_version": "1.3.1.zlib-ng"
+    },
+    "svg_rasterizer": null,
+    "pdf_rasterizer": {
+      "program": "pypdfium2",
+      "backend": "pdfium",
+      "policy": "pdfium_smooth_rgb_exact_dpi_v2",
+      "antialias": {
+        "text": true,
+        "image": true,
+        "path": true
+      },
+      "coordinate_transform": {
+        "scale": "dpi/72 on both axes",
+        "buffer_extent": "ceil(page_points*dpi/72)",
+        "annotations": true
+      },
+      "script_sha256": "07c52ba9c3bf83d0d8554ea73e22ee441dc79b4009fcd1a130bad00d25f56030",
+      "available": true,
+      "executable": "/Users/tsjang/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/bin/python3.12",
+      "executable_sha256": "dcebc9a450a63fcc1801995f64c59705dd5eaddb26bcd817b7bfcee5d9b7300e",
+      "library": "/Users/tsjang/rhwp/venv/lib/python3.12/site-packages/pypdfium2_raw/libpdfium.dylib",
+      "library_sha256": "33c98063af28c0b7cbf8227f4422bf5c15942df2455cf7f0a5dce3dc601d52b0",
+      "version": "153.0.7999.0",
+      "wrapper_version": "5.13.0",
+      "version_exit_code": 0
+    },
+    "comparison_profile": "print",
+    "rhwp_binary": {
+      "configured": "/Users/tsjang/Library/Logs/rhwp/issue-triage-20261219/batch-003/base-product/rhwp",
+      "path": "/Users/tsjang/Library/Logs/rhwp/issue-triage-20261219/batch-003/base-product/rhwp",
+      "sha256": "b657262a20b0d9d3be23051a5793e3172fa4e4e193f3b4d35064528c917fcb27"
+    },
+    "raster_backend": "wasm-canvas2d",
+    "png_exporter_sha256": "57f6a3ef8b3563edbb7865a295cfb7c693e3831facaf2e212c1d17a48056e4b3",
+    "layout_generation": "2024",
+    "wasm": {
+      "files": [
+        {
+          "path": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-003/base/wasm-pkg/rhwp.js",
+          "sha256": "ac1d85a0471c20b3929d06c49e199b40c0819c4ffaf389a08b1fd73b31b9abee"
+        },
+        {
+          "path": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-003/base/wasm-pkg/rhwp_bg.wasm",
+          "sha256": "e415e340e05b6a463505f72f6005215791025240976da514923991e255bc9070"
+        }
+      ],
+      "exporter_sha256": "ebcdb7963e53661795e0678181131c936021ab7ef6cbed5f09abac0d41ddaa6f",
+      "font_registration_sha256": "1e1ea69321114bd6d8878e583932972655ae95687fb25b93edd651809f5bcc27",
+      "comparison_profile": "print",
+      "font_policy": "document embedded glyph resources; requested Canvas families supplied once per worker",
+      "render_tree": "WASM getPageRenderTree"
+    },
+    "font_supply": {
+      "mode": "direct-font-programs",
+      "source": "explicit",
+      "files": [
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/Gulim.ttf",
+          "sha256": "6ff0f49540efc2a6fd980d95e3d930635635b082dd1c10d31fe81b7971d7fdab"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2GTRE.TTF",
+          "sha256": "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2HDRM-variant-2.TTF",
+          "sha256": "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HANBatang.ttf",
+          "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HANBatangB.ttf",
+          "sha256": "0d355f9766ffd1c7ec7648260611ddea9e12ea3c610423e552d52b921fc0f29f"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HANDotum.ttf",
+          "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HANDotumB.ttf",
+          "sha256": "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HBATANG.TTF",
+          "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/batang.TTC",
+          "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/gulim.ttc",
+          "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/malgun.ttf",
+          "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/malgunbd.ttf",
+          "sha256": "a541834fb9cdde9bd6d2c3ff1565cb0bb5ccf7a15e4e9daf2cb58d9b1cf282aa"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/office2024-ttf-v5.2/HMKLA_MAC.TTF",
+          "sha256": "4e9a9285cbd4356fd1cf7c1e9622426acbacb86301006688da365786f12d5199"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/office2024-ttf-v5.2/HMKMM_MAC.TTF",
+          "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/office2024-ttf-v5.2/HYGPRM_MAC.TTF",
+          "sha256": "29ed78060ed63c47be29862b2fbb86ceb30321aa915d4b446261b4512f0221a4"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/office2024-ttf-v5.2/HYWULM.TTF",
+          "sha256": "b6e5c595d3b8986aa31830c228cdf30abefcb182bcfe1c016f464fd8395679b0"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/ENGMJ.otf",
+          "sha256": "a23a10548ce14c85025111c4038d3efeaf787db2d10eb02581ff5ff87d13b68e"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/ENSS.otf",
+          "sha256": "2011bfdfb46fa6e00489b96ff32e6eb4e8ac73208f8ee02607327dfc4fa2bf32"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HGSMJ.otf",
+          "sha256": "15c7548e28a7f572397045167197a81d4a31724b4e19761f86683e0d64d717db"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HJJGT.otf",
+          "sha256": "f4715201daf50c651535cc3aeb2f85bae7205a29fc2d9f8175609404c2f44459"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HMEPO.otf",
+          "sha256": "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/JPMJ.otf",
+          "sha256": "f3d0c041c7f2b3867efb951fd6f59cc37561109e87eb82db11628d0877513917"
+        }
+      ]
+    }
+  }
+}

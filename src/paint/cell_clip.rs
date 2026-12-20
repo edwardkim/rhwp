@@ -9,12 +9,12 @@ use std::collections::HashSet;
 
 pub(super) fn build(
     node: &RenderNode,
+    source_children: &[RenderNode],
     cell: &TableCellNode,
     children: Vec<LayerNode>,
     cache_hint: CacheHint,
 ) -> LayerNode {
-    let background_ids: HashSet<_> = node
-        .children
+    let background_ids: HashSet<_> = source_children
         .iter()
         .filter(|child| child.table_background_paint)
         .map(|child| child.id)

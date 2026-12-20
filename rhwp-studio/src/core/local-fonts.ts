@@ -6,7 +6,10 @@
  * 사용자 승인 흐름에서만 호출하도록 API를 분리한다.
  */
 import { HostFontSource, type HostFontProvider, type HostFontOptions, type HostFontReference, type HostFontData } from './host-font-provider.ts';
-import { normalizeFontFaceData } from './sfnt-face.ts';
+import {
+  normalizeFontAlias, normalizeFontNames, emptySfntFontNames, byteRangeAvailable,
+  parseSfntNameTable, selectCollectionFont, type SfntFontNames,
+} from './sfnt-names.ts';
 import { REGISTERED_FONTS } from './font-loader.ts';
 import { setRawCanvasFont } from './canvas-font-raw.ts';
 
@@ -191,36 +194,6 @@ function normalizeFamilies(families: unknown): string[] {
   return Array.from(set).sort((a, b) => a.localeCompare(b, 'ko'));
 }
 
-function normalizeFontAlias(value: unknown): string {
-  if (typeof value !== 'string') return '';
-  return value
-    .replace(/\u0000/g, '')
-    .normalize('NFC')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .toLocaleLowerCase('en-US');
-}
-
-function normalizeFontNames(values: readonly unknown[]): string[] {
-  const byAlias = new Map<string, string>();
-  for (const value of values) {
-    if (typeof value !== 'string') continue;
-    const name = value.replace(/\u0000/g, '').normalize('NFC').replace(/\s+/g, ' ').trim();
-    const alias = normalizeFontAlias(name);
-    if (alias && !byAlias.has(alias)) byAlias.set(alias, name);
-  }
-  return Array.from(byAlias.values()).sort((a, b) => a.localeCompare(b, 'ko'));
-}
-
-interface SfntFontNames {
-  families: string[];
-  fullNames: string[];
-  postscriptNames: string[];
-  styles: string[];
-  weightClass?: number;
-  italic?: boolean;
-}
-
 interface LocalFontLookup {
   aliases: Map<string, LocalFontRecord[]>;
   postscriptNames: Map<string, LocalFontRecord[]>;
@@ -239,17 +212,24 @@ function emptyLocalFontLookup(): LocalFontLookup {
   };
 }
 
+// 한 목록을 만드는 동안만 family·style·별칭에 반복되는 이름의 변환 결과를 공유한다.
+function createAliasNormalizer(): (name: string) => string {
+  const cache = new Map<string, string>();
+  return name => {
+    let key = cache.get(name);
+    if (key === undefined) {
+      key = normalizeFontAlias(name);
+      cache.set(name, key);
+    }
+    return key;
+  };
+}
+
 function addLocalFontLookupRecord(
   index: Map<string, LocalFontRecord[]>,
-  name: string,
+  key: string,
   record: LocalFontRecord,
-  normalizedNameCache: Map<string, string>,
 ): void {
-  let key = normalizedNameCache.get(name);
-  if (key === undefined) {
-    key = normalizeFontAlias(name);
-    normalizedNameCache.set(name, key);
-  }
   if (!key) return;
   const records = index.get(key);
   if (!records) {
@@ -261,15 +241,15 @@ function addLocalFontLookupRecord(
 
 function buildLocalFontLookup(records: readonly LocalFontRecord[]): LocalFontLookup {
   const lookup = emptyLocalFontLookup();
-  const normalizedNameCache = new Map<string, string>();
+  const aliasFor = createAliasNormalizer();
   for (const record of records) {
     for (const alias of record.aliases) {
-      addLocalFontLookupRecord(lookup.aliases, alias, record, normalizedNameCache);
+      addLocalFontLookupRecord(lookup.aliases, aliasFor(alias), record);
     }
-    addLocalFontLookupRecord(lookup.postscriptNames, record.postscriptName, record, normalizedNameCache);
-    addLocalFontLookupRecord(lookup.fullNames, record.fullName, record, normalizedNameCache);
-    addLocalFontLookupRecord(lookup.familyStyles, `${record.family} ${record.style}`, record, normalizedNameCache);
-    addLocalFontLookupRecord(lookup.families, record.family, record, normalizedNameCache);
+    addLocalFontLookupRecord(lookup.postscriptNames, aliasFor(record.postscriptName), record);
+    addLocalFontLookupRecord(lookup.fullNames, aliasFor(record.fullName), record);
+    addLocalFontLookupRecord(lookup.familyStyles, aliasFor(`${record.family} ${record.style}`), record);
+    addLocalFontLookupRecord(lookup.families, aliasFor(record.family), record);
   }
   return lookup;
 }
@@ -295,19 +275,6 @@ function resolveLocalFontFromLookup(fontName: string, lookup: LocalFontLookup): 
     ?? (eligible.length === 1 ? eligible[0] : null);
 }
 
-function emptySfntFontNames(): SfntFontNames {
-  return { families: [], fullNames: [], postscriptNames: [], styles: [] };
-}
-
-function byteRangeAvailable(view: DataView, offset: number, length: number): boolean {
-  return Number.isSafeInteger(offset)
-    && Number.isSafeInteger(length)
-    && offset >= 0
-    && length >= 0
-    && offset <= view.byteLength
-    && length <= view.byteLength - offset;
-}
-
 function sfntTag(view: DataView, offset: number): string {
   if (!byteRangeAvailable(view, offset, 4)) return '';
   return String.fromCharCode(
@@ -316,84 +283,6 @@ function sfntTag(view: DataView, offset: number): string {
     view.getUint8(offset + 2),
     view.getUint8(offset + 3),
   );
-}
-
-function decodeUtf16Be(bytes: Uint8Array): string {
-  const codeUnits: number[] = [];
-  for (let index = 0; index + 1 < bytes.length; index += 2) {
-    codeUnits.push((bytes[index] << 8) | bytes[index + 1]);
-  }
-  let text = '';
-  for (let index = 0; index < codeUnits.length; index += 4096) {
-    text += String.fromCharCode(...codeUnits.slice(index, index + 4096));
-  }
-  return text;
-}
-
-function decodeSfntName(bytes: Uint8Array, platformId: number): string {
-  if (platformId === 0 || platformId === 3) return decodeUtf16Be(bytes);
-  let text = '';
-  for (let index = 0; index < bytes.length; index += 4096) {
-    text += String.fromCharCode(...bytes.slice(index, index + 4096));
-  }
-  return text;
-}
-
-/**
- * macOS legacy name record는 문자 인코딩을 platform ID만으로 확정할 수 없다.
- * 브라우저가 제공한 Unicode 이름은 유지하고, 이 record는 표시/별칭 후보에서 제외한다.
- */
-function isUnicodeSfntPlatform(platformId: number): boolean {
-  return platformId === 0 || platformId === 3;
-}
-
-function parseSfntNameTable(buffer: ArrayBuffer): SfntFontNames {
-  const view = new DataView(buffer);
-  if (!byteRangeAvailable(view, 0, 6)) return emptySfntFontNames();
-
-  const count = view.getUint16(2, false);
-  const stringOffset = view.getUint16(4, false);
-  const recordsEnd = 6 + count * 12;
-  if (!byteRangeAvailable(view, 6, count * 12) || stringOffset > view.byteLength || recordsEnd > view.byteLength) {
-    return emptySfntFontNames();
-  }
-
-  const families: string[] = [];
-  const fullNames: string[] = [];
-  const postscriptNames: string[] = [];
-  const styles: string[] = [];
-  for (let index = 0; index < count; index += 1) {
-    const recordOffset = 6 + index * 12;
-    const platformId = view.getUint16(recordOffset, false);
-    const nameId = view.getUint16(recordOffset + 6, false);
-    const length = view.getUint16(recordOffset + 8, false);
-    const relativeOffset = view.getUint16(recordOffset + 10, false);
-    const valueOffset = stringOffset + relativeOffset;
-    if (!byteRangeAvailable(view, valueOffset, length)) continue;
-    if (!isUnicodeSfntPlatform(platformId)) continue;
-
-    const name = decodeSfntName(
-      new Uint8Array(buffer, valueOffset, length),
-      platformId,
-    ).replace(/\u0000/g, '').trim();
-    if (!name) continue;
-    if (nameId === 1 || nameId === 16) {
-      families.push(name);
-    } else if (nameId === 2 || nameId === 17) {
-      styles.push(name);
-    } else if (nameId === 4) {
-      fullNames.push(name);
-    } else if (nameId === 6) {
-      postscriptNames.push(name);
-    }
-  }
-
-  return {
-    families: normalizeFontNames(families),
-    fullNames: normalizeFontNames(fullNames),
-    postscriptNames: normalizeFontNames(postscriptNames),
-    styles: normalizeFontNames(styles),
-  };
 }
 
 async function readSfntFontNames(fontData: FontData): Promise<SfntFontNames> {
@@ -457,17 +346,19 @@ function isUsableFontDisplayName(value: string): boolean {
 
 function makeLocalFontRecord(
   fontData: Pick<FontData, 'family' | 'fullName' | 'postscriptName' | 'style'>,
-  sfntNames: SfntFontNames = emptySfntFontNames(),
-  detectionSource: LocalFontDetectionSource = 'local-font-access',
+  sfntNames: SfntFontNames,
+  detectionSource: LocalFontDetectionSource,
+  aliasFor: (name: string) => string,
 ): LocalFontRecord | null {
-  const families = normalizeFontNames([fontData.family, ...sfntNames.families]);
-  const fullNames = normalizeFontNames([fontData.fullName, ...sfntNames.fullNames]);
-  const postscriptNames = normalizeFontNames([fontData.postscriptName, ...sfntNames.postscriptNames]);
-  const styles = normalizeFontNames([fontData.style, ...sfntNames.styles]);
-  const family = normalizeFontNames([fontData.family])[0] ?? families[0] ?? fullNames[0] ?? postscriptNames[0];
+  const names = (values: string[]) => normalizeFontNames(values, aliasFor);
+  const families = names([fontData.family, ...sfntNames.families]);
+  const fullNames = names([fontData.fullName, ...sfntNames.fullNames]);
+  const postscriptNames = names([fontData.postscriptName, ...sfntNames.postscriptNames]);
+  const styles = names([fontData.style, ...sfntNames.styles]);
+  const family = names([fontData.family])[0] ?? families[0] ?? fullNames[0] ?? postscriptNames[0];
   if (!family) return null;
 
-  const aliases = normalizeFontNames([
+  const aliases = names([
     ...families,
     ...fullNames,
     ...postscriptNames,
@@ -478,7 +369,7 @@ function makeLocalFontRecord(
     fullName: fullNames[0] ?? family,
     // Local Font Access filters by the API identifier. Localized SFNT aliases
     // remain display/lookup names; their locale sort order is not face identity.
-    postscriptName: normalizeFontNames([fontData.postscriptName])[0] ?? postscriptNames[0] ?? '',
+    postscriptName: names([fontData.postscriptName])[0] ?? postscriptNames[0] ?? '',
     style: styles[0] ?? '',
     ...(sfntNames.weightClass !== undefined ? { weightClass: sfntNames.weightClass } : {}),
     ...(sfntNames.italic !== undefined ? { italic: sfntNames.italic } : {}),
@@ -491,6 +382,7 @@ function makeLocalFontRecord(
 function normalizeLocalFontRecords(
   value: unknown,
   defaultSource: LocalFontDetectionSource = 'local-font-access',
+  aliasFor = createAliasNormalizer(),
 ): LocalFontRecord[] {
   if (!Array.isArray(value)) return [];
   const records = new Map<string, LocalFontRecord>();
@@ -512,9 +404,9 @@ function normalizeLocalFontRecords(
       ...(typeof data.italic === 'boolean' ? { italic: data.italic } : {}),
     }, data.detectionSource === 'font-presence-probe' || data.detectionSource === 'local-font-access'
       ? data.detectionSource
-      : defaultSource);
+      : defaultSource, aliasFor);
     if (!record) continue;
-    const aliases = normalizeFontNames([...record.aliases, ...(Array.isArray(data.aliases) ? data.aliases : [])]);
+    const aliases = normalizeFontNames([...record.aliases, ...(Array.isArray(data.aliases) ? data.aliases : [])], aliasFor);
     const displayCandidates = [
       typeof data.displayName === 'string' ? data.displayName.trim() : '',
       typeof data.fullName === 'string' ? data.fullName.trim() : '',
@@ -526,15 +418,15 @@ function normalizeLocalFontRecords(
       ?? preferredLocalFontDisplayName(aliases.filter(name => HANGUL_RE.test(name)), [record.fullName, record.family])
       ?? record.family;
     const normalized = { ...record, displayName, aliases };
-    const key = normalizeFontAlias(normalized.postscriptName || normalized.fullName || normalized.family);
+    const key = aliasFor(normalized.postscriptName || normalized.fullName || normalized.family);
     if (key && !records.has(key)) records.set(key, normalized);
   }
   const values = Array.from(records.values());
   const programAliases = new Set(values
     .filter(record => record.detectionSource === 'local-font-access' && record.postscriptName)
-    .flatMap(record => record.aliases.map(normalizeFontAlias)));
+    .flatMap(record => record.aliases.map(aliasFor)));
   return values.filter(record => record.detectionSource !== 'font-presence-probe'
-    || !programAliases.has(normalizeFontAlias(record.family)))
+    || !programAliases.has(aliasFor(record.family)))
     .sort((a, b) => a.displayName.localeCompare(b.displayName, 'ko'));
 }
 
@@ -563,20 +455,21 @@ function cacheLocalFontSnapshot(snapshot: LocalFontSnapshot | null): void {
 
 async function collectLocalFontRecords(fontDataList: readonly FontData[]): Promise<LocalFontRecord[]> {
   const records: Array<LocalFontRecord | null> = new Array(fontDataList.length).fill(null);
+  const aliasFor = createAliasNormalizer();
   let nextIndex = 0;
   const worker = async (): Promise<void> => {
     while (nextIndex < fontDataList.length) {
       const index = nextIndex;
       nextIndex += 1;
       const fontData = fontDataList[index];
-      records[index] = makeLocalFontRecord(fontData, await readSfntFontNames(fontData), 'local-font-access');
+      records[index] = makeLocalFontRecord(fontData, await readSfntFontNames(fontData), 'local-font-access', aliasFor);
     }
   };
   await Promise.all(Array.from(
     { length: Math.min(LOCAL_FONT_NAME_READ_CONCURRENCY, fontDataList.length) },
     () => worker(),
   ));
-  return normalizeLocalFontRecords(records.filter((record): record is LocalFontRecord => record !== null));
+  return normalizeLocalFontRecords(records, 'local-font-access', aliasFor);
 }
 
 function normalizeSnapshot(value: unknown): LocalFontSnapshot | null {
@@ -700,11 +593,11 @@ function unresolvedCandidateFamilies(
   records: readonly LocalFontRecord[],
   candidateFamilies: readonly string[],
 ): string[] {
+  const candidates = normalizeFamilies(candidateFamilies).filter(family => !GENERIC_FONTS.has(family));
+  if (candidates.length === 0) return [];
   const lookup = buildLocalFontLookup(records);
-  return normalizeFamilies(candidateFamilies)
-    .filter(family => !GENERIC_FONTS.has(family))
-    // 이름이 복수 face에 대응하는 것과 열거에서 이름 자체가 빠진 것은 다르다.
-    .filter(family => !lookup.aliases.get(normalizeFontAlias(family))?.length);
+  // 이름이 복수 face에 대응하는 것과 열거에서 이름 자체가 빠진 것은 다르다.
+  return candidates.filter(family => !lookup.aliases.get(normalizeFontAlias(family))?.length);
 }
 
 const GENERIC_FONTS = new Set(['serif', 'sans-serif', 'monospace']);
@@ -1074,19 +967,24 @@ export function resolveLocalFont(fontName: string): LocalFontRecord | null {
 
 /** 같은 family·스타일의 실제 face만 프로그램 형식 비교 대상으로 반환한다. */
 export function resolveLocalFontProgramCandidates(fontName: string): LocalFontRecord[] {
-  const matches = (cachedFontLookup.aliases.get(normalizeFontAlias(fontName)) ?? [])
+  const target = normalizeFontAlias(fontName);
+  const matches = (cachedFontLookup.aliases.get(target) ?? [])
     .filter(record => record.detectionSource === 'local-font-access' && record.postscriptName);
   const exact = resolveLocalFont(fontName);
-  const exactProgram = exact && matches.includes(exact) ? exact : undefined;
-  // 서로 다른 family의 이름 충돌을 임의로 해소하지 않는다.
-  if (!exactProgram && new Set(matches.map(record => normalizeFontAlias(record.family))).size > 1) return [];
-  const reference = exactProgram ?? matches.find(record =>
+  const exactFamily = matches.filter(record => normalizeFontAlias(record.family) === target);
+  // 명시한 PostScript 이름을 먼저 존중하고, family 조회에서는 동명 별칭보다 실제 family를 우선한다.
+  const candidates = exactFamily.length && normalizeFontAlias(exact?.postscriptName) !== target
+    ? exactFamily : matches;
+  const exactProgram = exact && candidates.includes(exact) ? exact : undefined;
+  // 정확한 이름이 없고 여러 family가 별칭을 공유하면 선택을 보류한다.
+  if (!exactProgram && new Set(candidates.map(record => normalizeFontAlias(record.family))).size > 1) return [];
+  const reference = exactProgram ?? candidates.find(record =>
     (!record.weightClass || record.weightClass === 400) && !record.italic
     && /^(regular|normal|book|roman|보통|일반)$/i.test(record.style.trim()));
   if (!reference) return [];
   const family = normalizeFontAlias(reference.family);
   const style = normalizeFontAlias(reference.style);
-  return matches.filter(record => normalizeFontAlias(record.family) === family
+  return candidates.filter(record => normalizeFontAlias(record.family) === family
     && normalizeFontAlias(record.style) === style
     && record.weightClass === reference.weightClass && record.italic === reference.italic);
 }
@@ -1199,31 +1097,10 @@ export function localFontProgramOrder(bytes: ArrayBuffer): number {
     (bytes.byteLength >= 4 && [0x00010000, 0x74727565].includes(new DataView(bytes).getUint32(0)) ? 0 : 2);
 }
 
-/** TTC의 name ID 6으로 요청한 face를 고른다. 파일의 첫 face를 추정하지 않는다. */
 function matchingCollectionFace(bytes: ArrayBuffer, record: Pick<LocalFontRecord, 'postscriptName'>): ArrayBuffer | null {
-  const view = new DataView(bytes);
-  if (!byteRangeAvailable(view, 0, 12) || view.getUint32(0) !== 0x74746366
-      || ![0x00010000, 0x00020000].includes(view.getUint32(4))) return null;
-  const count = view.getUint32(8);
-  if (!count || count > 4096 || !byteRangeAvailable(view, 12, count * 4)) return null;
-  for (let face = 0; face < count; face++) {
-    const offset = view.getUint32(12 + face * 4);
-    if (!byteRangeAvailable(view, offset, 12)) continue;
-    const tables = view.getUint16(offset + 4);
-    if (!tables || tables > 4096 || !byteRangeAvailable(view, offset + 12, tables * 16)) continue;
-    for (let index = 0; index < tables; index++) {
-      const entry = offset + 12 + index * 16;
-      if (view.getUint32(entry) !== 0x6e616d65) continue;
-      const start = view.getUint32(entry + 8), size = view.getUint32(entry + 12);
-      if (!byteRangeAvailable(view, start, size)) continue;
-      const names = parseSfntNameTable(bytes.slice(start, start + size));
-      if (!names.postscriptNames.some(name => normalizeFontAlias(name) === normalizeFontAlias(record.postscriptName))) continue;
-      const selected = normalizeFontFaceData(bytes, face);
-      if (selected) localProgramOrder.set(selected, view.getUint32(offset) === 0x4f54544f ? 2 : 1);
-      return selected;
-    }
-  }
-  return null;
+  const selected = selectCollectionFont(bytes, record.postscriptName);
+  if (selected) localProgramOrder.set(selected.bytes, selected.order);
+  return selected?.bytes ?? null;
 }
 
 /** 같은 원본 face는 TTF → TTC의 일치 face → OTF 순서로 고른다. */

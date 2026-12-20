@@ -18,6 +18,7 @@
   "note": "격자 주소(row/col/rowSpan/colSpan)와 개수는 엔진값이다.",
   "declaredUntrusted": [
     "tables[].caption",
+    "tables[].preview[]",
     "tables[].cells[].text",
     "tables[].cells[].nested[]"
   ],

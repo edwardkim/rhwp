@@ -1,0 +1,137 @@
+{
+  "original_head": "cf05a06d81a27bcbdbb43ba7e1ee045b5ae37ad4",
+  "before_head": "0824921eee2f038290085836a4d00edfede22a75",
+  "after_head": "103e18430dedfef957547fc85000e8dcf9012389",
+  "wasm_sha256": "eccfbaab2c89033c5212efc9ffbccd8e7f7ed1c636b3c3f70ebfe5d386973baa",
+  "tests": {
+    "before": {
+      "exit": 1,
+      "before": {
+        "body": [
+          "",
+          ""
+        ],
+        "cell": [
+          ""
+        ],
+        "cursor": {
+          "sectionIndex": 0,
+          "paragraphIndex": 0,
+          "charOffset": 0,
+          "parentParaIndex": 0,
+          "controlIndex": 2,
+          "cellIndex": 0,
+          "cellParaIndex": 0,
+          "cellPath": [
+            {
+              "controlIndex": 2,
+              "cellIndex": 0,
+              "cellParaIndex": 0
+            }
+          ]
+        }
+      },
+      "state": {
+        "body": [
+          "가나다라",
+          ""
+        ],
+        "cell": [
+          ""
+        ],
+        "cursor": {
+          "paragraphIndex": 0,
+          "charOffset": 4
+        }
+      }
+    },
+    "after": {
+      "exit": 0,
+      "before": {
+        "body": [
+          "",
+          ""
+        ],
+        "cell": [
+          ""
+        ],
+        "cursor": {
+          "sectionIndex": 0,
+          "paragraphIndex": 0,
+          "charOffset": 0,
+          "parentParaIndex": 0,
+          "controlIndex": 2,
+          "cellIndex": 0,
+          "cellParaIndex": 0,
+          "cellPath": [
+            {
+              "controlIndex": 2,
+              "cellIndex": 0,
+              "cellParaIndex": 0
+            }
+          ]
+        }
+      },
+      "state": {
+        "body": [
+          "",
+          ""
+        ],
+        "cell": [
+          "가나다라"
+        ],
+        "cursor": {
+          "sectionIndex": 0,
+          "paragraphIndex": 0,
+          "charOffset": 4,
+          "parentParaIndex": 0,
+          "controlIndex": 2,
+          "cellIndex": 0,
+          "cellParaIndex": 0,
+          "cellPath": [
+            {
+              "controlIndex": 2,
+              "cellIndex": 0,
+              "cellParaIndex": 0
+            }
+          ]
+        }
+      }
+    }
+  },
+  "frontend_tests": {
+    "total": 2990,
+    "passed": 2988,
+    "failed": 0,
+    "skipped": 2
+  },
+  "exit_codes": {
+    "studio-tests": 0,
+    "studio-types": 0,
+    "studio-build": 0,
+    "frontend-wasm-bindings": 0
+  },
+  "original_issue_attachment": {
+    "url": "https://github.com/user-attachments/files/33524582/hangul_clip_1x3_sanitized.txt",
+    "sha256": "fa57b2c4f4e243810b7ab0157828859b3d0a8db0d4d759c5f1a5f183f1ee6fad",
+    "has_data_hwpjson": false
+  },
+  "reuse": {
+    "rust_native_and_wasm_source_unchanged": true,
+    "changed_files": [
+      "rhwp-studio/e2e/MANIFEST.md",
+      "rhwp-studio/e2e/hwpjson-paste-in-cell-issue7943.test.mjs",
+      "rhwp-studio/package.json",
+      "rhwp-studio/src/engine/input-handler-keyboard.ts"
+    ],
+    "reason": "붙여넣기 분기에 한정한 변경. 기존 직접 렌더 및 문서 열기 증거의 실행 경로는 바뀌지 않음."
+  },
+  "merge_simulation": {
+    "base": "0824921eee2f038290085836a4d00edfede22a75",
+    "source": "cf05a06d81a27bcbdbb43ba7e1ee045b5ae37ad4",
+    "applied_commit": "103e18430dedfef957547fc85000e8dcf9012389",
+    "simulated_tree": "27b52b66e757141008680e128f80149d3d6a46ab",
+    "actual_tree": "27b52b66e757141008680e128f80149d3d6a46ab",
+    "conflict": false
+  }
+}

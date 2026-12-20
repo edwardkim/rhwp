@@ -138,7 +138,7 @@ pub(crate) fn extract_pages(args: &[String]) -> i32 {
     }
 
     let (Some(input), Some(output)) = (input, output) else {
-        eprintln!("사용법: rhwp extract-pages <입력> <출력.hwp> --from N --to M [--json]");
+        eprintln!("사용법: rhwp extract-pages <입력> <출력.hwp|.hwpx> --from N --to M [--json]");
         return EXIT_USAGE;
     };
     let from = from.unwrap_or(1);
@@ -158,6 +158,7 @@ pub(crate) fn extract_pages(args: &[String]) -> i32 {
         Ok(d) => d,
         Err(e) => return e.report(),
     };
+    let sections_before = doc.document().sections.len();
     let report = match doc.extract_page_range(from, to) {
         Ok(r) => r,
         Err(e) => {
@@ -165,10 +166,12 @@ pub(crate) fn extract_pages(args: &[String]) -> i32 {
             return EXIT_RUNTIME;
         }
     };
-    let bytes = match doc.export_hwp_with_adapter() {
+    let format = super::edit::runtime::edit_output_format(&data, Some(output));
+    let sections_after = doc.document().sections.len();
+    let bytes = match super::edit::runtime::edit_serialize(&mut doc, format) {
         Ok(b) => b,
         Err(e) => {
-            eprintln!("오류: HWP 직렬화 실패 - {e}");
+            eprintln!("오류: 문서 직렬화 실패 - {e}");
             return EXIT_RUNTIME;
         }
     };
@@ -187,6 +190,9 @@ pub(crate) fn extract_pages(args: &[String]) -> i32 {
                     "output": output,
                     "from": from,
                     "to": to,
+                    "outputFormat": format.label(),
+                    "sectionsBefore": sections_before,
+                    "sectionsAfter": sections_after,
                     "pagesBefore": report.pages_before,
                     "pagesAfter": report.pages_after,
                     "paragraphsKept": report.kept,

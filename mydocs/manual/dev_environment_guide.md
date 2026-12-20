@@ -231,6 +231,16 @@ nextest 기본 동시성은 현재 host를 따른다. CPU·메모리·동시 작
 
 Rust 또는 WASM 경계가 바뀌면 저장소 루트에서 `pkg/`를 갱신한다.
 
+일반 로컬 빌드와 Vite 개발 서버는 `pkg/`를 사용한다. 배포 검증이나 `rhwp-studio/public/`을 직접
+제공하는 호스트에서는 사용할 web WASM을 빌드한 뒤 저장소 루트에서 아래 명령을 실행한다.
+이 명령은 JS·WASM·타입 선언 두 개를 같은 `pkg/`에서 복사한다.
+
+```bash
+python3 scripts/sync_studio_wasm.py
+```
+
+Windows에서는 `py -3 scripts/sync_studio_wasm.py`로 같은 작업을 수행한다.
+
 **Docker는 필수 설치 조건이 아니다.** Windows·macOS·Linux 모두 환경에 따라 Docker 또는
 호스트의 최적화 포함 빌드를 선택할 수 있다. PR 제출 전에는 [로컬 사전 검증의 환경별 경로](pr_review/local_validation.md#환경에-따른-fresh-wasm-검증)와
 변경 범위별 필수 검증을 완료한다. Docker 미설치·daemon 접근 불가를 WASM 검증 생략 사유로 삼지 않는다.
@@ -259,8 +269,8 @@ Windows Docker Desktop 등의 bind mount가 hard-link나 공용 target 접근을
 `*-opt.wasm-opt.wasm` 실패로 이어질 수 있다. (#4089)
 
 서로 다른 worktree에서 같은 공용 target을 사용할 때는 source의
-수정 시각이 캐시보다 오래되어 이전 worktree의 산출물이 재사용될 수 있다. 짧은 build 성공이나
-pkg/public의 동일 해시만으로 source 일치를 판정하지 않는다. 기준 source SHA와 실제 JS/API의
+수정 시각이 캐시보다 오래되어 이전 worktree의 산출물이 재사용될 수 있다. 짧은 빌드 성공이나
+산출물 간 동일 해시만으로 source 일치를 판정하지 않는다. 기준 source SHA와 실제 JS/API의
 추가·제거 내용을 대조하고, 불일치 산출물은 증거에서 제외한 뒤 변경 패키지의 재컴파일을 확인한다.
 공유 cache 전체를 삭제해 해결하지 않는다.
 
@@ -277,7 +287,7 @@ Native Cargo와 `scripts/wasm-pack-locked.sh` 모두 이 feature 인자를 받�
 기본 Native·WASM 빌드는 `pdf-import`를 포함한다. Docker와 호스트 빌드 모두 기본 feature로
 Studio의 PDF 열기를 사용할 수 있다. 추가 feature 지정은 필요하지 않다. 아래는 Docker 사용 가능
 환경의 예시이며 `.env.docker`는 위 준비 절차를 재사용한다. Docker 사용 불가 환경에서는 아래
-호스트 빌드를 완료하고 같은 JS·WASM 동기화와 실제 PDF 열기를 확인한다.
+호스트 빌드를 완료하고 `pkg/`의 JS·WASM으로 실제 PDF 열기를 확인한다.
 
 ```bash
 docker compose --env-file .env.docker run --rm --no-deps \
@@ -288,7 +298,6 @@ docker compose --env-file .env.docker run --rm --no-deps \
   finish() {
     status=$?
     chown -R "$HOST_UID:$HOST_GID" pkg
-    chown "$HOST_UID:$HOST_GID" rhwp-studio/public/rhwp.js rhwp-studio/public/rhwp_bg.wasm
     exit "$status"
   }
   trap finish EXIT
@@ -297,8 +306,8 @@ docker compose --env-file .env.docker run --rm --no-deps \
 '
 ```
 
-이후 위 wrapper가 동기화한 pkg/public의 JS·WASM SHA-256을 확인하고 Studio 개발 서버를
-시작·새로고침한다. 파일 → 열기(Ctrl/Cmd+O) 또는 문서 영역 드롭으로 PDF를 직접 열 수 있다.
+이후 `pkg/`의 JS·WASM SHA-256과 Studio가 실제로 제공하는 바이트를 확인한다. 개발 서버를
+시작하거나 새로고침한 뒤 파일 → 열기(Ctrl/Cmd+O) 또는 문서 영역 드롭으로 PDF를 직접 열 수 있다.
 지원 여부는 실제 WASM의 `HwpDocument.supportsPdfImport()` 결과로 결정한다. 이전 bundle이나
 `pdf-import`를 제외하고 `wasm-api`를 유지한 빌드에서는 PDF를 열기 목록에 추가하지 않으며
 HWP/HWPX/HML 열기는 유지한다. Studio용 명시적 제외 빌드는
@@ -327,8 +336,7 @@ CARGO_TARGET_DIR="${rhwp_review_target_dir:?기본 작업공간에서 공용 tar
   scripts/wasm-pack-locked.sh --target web --out-dir pkg
 ```
 
-Windows PowerShell에서는 아래 locked wrapper를 사용한다. 종료 코드 확인, 이전 환경 변수 복원과
-`pkg/` → `rhwp-studio/public/`의 네 산출물 동기화를 포함한 전체 명령은
+Windows PowerShell에서는 아래 locked wrapper를 사용한다. 종료 코드 확인과 이전 환경 변수 복원을 포함한 전체 명령은
 [Windows 호스트 실행 예시](pr_review/local_validation.md#환경에-따른-fresh-wasm-검증)를 따른다.
 
 ```powershell
@@ -338,11 +346,10 @@ Windows PowerShell에서는 아래 locked wrapper를 사용한다. 종료 코드
 
 Windows `cmd.exe`에서는 같은 공용 target을 `CARGO_TARGET_DIR`에 지정하고
 `scripts\wasm-pack-locked.cmd --target web --out-dir pkg`를 사용한다. 셸별 환경 변수 문법을
-섞지 않으며 성공 후 Studio가 읽는 JS·WASM·선언 파일도 동기화한다.
+구분하고 성공 후 Studio가 읽는 `pkg/`의 JS·WASM·타입 선언을 확인한다.
 
 어느 경로든 source SHA·도구 버전·옵션·최적화 종료 결과·산출물 해시를 기록한다. 이어 동일 fresh
-package로 브라우저 동작과 필요한 Visual Sweep을 완료한다. 이전 package가 남아 있다는 사실이나
-`pkg/`와 public의 해시가 같다는 사실만으로 최신 source의 빌드 성공을 판단하지 않는다.
+package로 브라우저 동작과 필요한 Visual Sweep을 완료한다. 실제 응답과 해당 빌드의 `pkg/`를 대조한다.
 
 ### 최적화 실패의 진단
 
@@ -366,7 +373,7 @@ RHWP_WASM_CDYLIB_ONLY=1 CARGO_TARGET_DIR=target/pr-review \
 이 POSIX wrapper 옵션은 `rhwp`의 WASM `cdylib`만 생성합니다. Rust/Cargo 1.93.1에서 기존
 `rlib+cdylib` 빌드는 `lto=true`여도 cross-crate LTO를 실행하지 않으므로, 이 경로는 명령 범위의
 `profile.release.lto=false`로 그 실효 조건을 유지합니다. manifest의 release 설정 문구를 그대로
-적용하는 경로와는 구분합니다. wasm-pack의 wasm-bindgen·wasm-opt·패키징·Studio 동기화는 유지하며,
+적용하는 경로와는 구분합니다. wasm-pack의 wasm-bindgen·wasm-opt·패키징을 유지하며,
 Native/Rust 소비자를 위한 rlib 설정은 바꾸지 않습니다. 별도 profile/config/package 인자를 함께
 넘기지 않습니다. CI에서 채택할 때는 기존 release 캐시와 산출물 선택·프로필 키를 구분해야 합니다.
 PowerShell wrapper의 옵션은 아닙니다. 근거와 검증 범위는

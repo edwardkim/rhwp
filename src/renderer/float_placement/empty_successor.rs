@@ -170,15 +170,18 @@ pub(crate) fn stored_empty_successor_geometry(
     // 저장 차이는 현재 줄의 상단부터 시작하지만 소비자는 문단 앞 간격을
     // 적용하기 전 커서를 넘긴다. 뒤 문단의 앞 간격은 그 배치에서 소비하므로
     // 제외하고, 현재 문단의 흐름 앞 간격은 측정과 같이 한 번 포함한다.
-    // 첫 문단의 저장 앞 띠는 흐름 간격이 아니므로 다시 더하지 않는다.
-    let current_before = crate::renderer::cell_paragraph_spacing_before(
+    // #8480 첫 빈 문단도 저장 원점부터 다음 원점까지의 차이에는 첫 앞 띠가
+    // 들어 있지 않다. 측정과 배치가 모두 앞 간격 적용 전의 커서에서 시작한다.
+    let current_before = crate::renderer::cell_paragraph_spacing::paragraph_before(
         current,
         index,
         styles
             .para_styles
             .get(current.para_shape_id as usize)
             .map_or(0.0, |style| style.spacing_before),
-    );
+        dpi,
+    )
+    .occupied_before();
     // 원본 전진이 실제 한 글줄과 명시적인 간격으로 설명될 때만
     // 뒤 간격을 분리한다. 동시 원점·별도 예약 띠를 잉크 높이로 추정하지 않는다.
     let trailing = if plain_advance == Some(delta) {

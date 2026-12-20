@@ -1,0 +1,28 @@
+{
+  "H2GTRM.TTF": {
+    "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+  },
+  "HBATANG.TTF": {
+    "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+  },
+  "HMKMG.TTF": {
+    "sha256": "9e43aaf13552cd66b6f73e5811be3c7858bdb03d8d35dc7662c89bf2ea54b280",
+    "exact_source_sha": true
+  },
+  "HMKMM.TTF": {
+    "sha256": "d033df71fa41de48905407f7d39aca74ebd9ae87298c5420513acaa187fbefc6",
+    "exact_source_sha": true
+  },
+  "H2HDRM.TTF": {
+    "sha256": "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831",
+    "exact_source_sha": true
+  },
+  "gulim.ttc": {
+    "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226",
+    "exact_source_sha": false
+  },
+  "batang.ttc": {
+    "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89",
+    "exact_source_sha": false
+  }
+}

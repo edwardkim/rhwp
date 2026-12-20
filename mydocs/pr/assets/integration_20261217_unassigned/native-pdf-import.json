@@ -1,0 +1,16 @@
+{
+  "source": "a7c5e280b5ee2b39eddd06d05e5f277b3446a270",
+  "enabled": {
+    "platform": "macOS",
+    "status": 0
+  },
+  "disabled": {
+    "platform": "Linux x86_64",
+    "status": 0,
+    "librarySha256": "7174e2ea81e50f8b33152146bc13ffaaa874610c2c870a773245135e445b0252"
+  },
+  "fixture": {
+    "path": "pdf/hwp_table_test-hwp-2020.pdf",
+    "sha256": "6882cd330ab51b3c037cd7df1d7390a41befb433f091adf4f0444b85f5f170cc"
+  }
+}

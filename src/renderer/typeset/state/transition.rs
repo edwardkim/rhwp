@@ -19,6 +19,7 @@ impl TypesetState {
                 pages: Vec::new(),
                 current_items: Vec::new(),
                 saved_empty_run: None,
+                empty_prefix_consumed_reset: false,
                 paragraph_fragment_content_bottoms: Default::default(),
                 current_height: 0.0,
                 current_start_height: 0.0,
@@ -52,6 +53,7 @@ impl TypesetState {
                 deferred_hwpx_note_body: false,
                 current_bottom_fixed_exclusion: 0.0,
                 bottom_fixed_consumed_flow: 0.0,
+                current_bottom_fixed_band_bottom: 0.0,
                 page_has_page_abs_top_table: false,
                 defer_host_line_item_para: None,
                 is_first_footnote_on_page: true,
@@ -62,6 +64,7 @@ impl TypesetState {
                 current_zone_layout: None,
                 on_first_multicolumn_page: false,
                 pending_body_wide_top_reserve: 0.0,
+                stored_square_section_flow: false,
                 visible_float_exclusions: Vec::new(),
                 page_anchored_bands: Vec::new(),
                 page_band_flow_starts: std::collections::HashMap::new(),
@@ -114,7 +117,7 @@ impl TypesetState {
                 hidden_empty_paras: std::collections::HashSet::new(),
                 page_tail_spilled_floats: std::collections::HashSet::new(),
                 endnotes: Vec::new(),
-                endnote_paragraphs: Vec::new(),
+                endnote_paragraphs: Default::default(),
                 reissued_endnote_rows: std::collections::HashMap::new(),
                 endnote_para_sources: Vec::new(),
                 endnote_para_base: None,
@@ -132,6 +135,7 @@ impl TypesetState {
                 wrap_around_derived_band: false,
                 behind_float_table_para: None,
                 next_para_first_stored_vpos: None,
+                prev_para_stored_end_vpos: None,
                 stored_ladder_keeps_empty_line: false,
                 next_para_lane_probe: None,
                 next_para_is_empty_float_table_anchor: false,
@@ -190,6 +194,7 @@ impl TypesetState {
         self.data.vpos_page_base = None;
         self.data.vpos_lazy_base = None;
         self.data.vpos_stored_column_origin = None;
+        self.data.empty_prefix_consumed_reset = false;
         self.data.vpos_page_base_stored = false;
         self.data.vpos_ladder_dirty = false;
         self.data.vpos_compacted_stored_delta = 0.0;
@@ -232,11 +237,21 @@ impl TypesetState {
             .iter()
             .find(|line| !crate::renderer::typeset::is_synthetic_line_seg(line));
         if let (true, Some(seg)) = (stored_layout, stored_line) {
-            let stored_y = crate::renderer::hwpunit_to_px(
-                seg.vertical_pos
-                    .saturating_sub(self.data.vpos_page_base.unwrap_or(0)),
-                dpi,
-            );
+            // 저장 원점(`vpos_page_base`)은 단의 흐름 기준점(`vpos_col_anchor`)에 놓인다. 쪽
+            // 첫머리를 앞 쪽에서 이월한 개체가 차지하면 그 기준점은 0 이 아니다(2006 동해명칭
+            // 보고서 22쪽: 이월 그림 793.2px 아래 첫 문단 vpos 59491 이 원점, 다음 그림의 기준
+            // 문단 pi=266 vpos 64491 은 66.7px 이 아니라 859.9px).
+            let column_anchor = if self.data.vpos_page_base.is_some() {
+                self.data.vpos_col_anchor
+            } else {
+                0.0
+            };
+            let stored_y = column_anchor
+                + crate::renderer::hwpunit_to_px(
+                    seg.vertical_pos
+                        .saturating_sub(self.data.vpos_page_base.unwrap_or(0)),
+                    dpi,
+                );
             return (stored_y.is_finite() && stored_y >= 0.0).then(|| flow_y.min(stored_y));
         }
         if stored_line.is_some() {
@@ -432,6 +447,7 @@ impl TypesetState {
             paragraph_y: column.y + paragraph_top.unwrap_or(0.0),
             alignment: style.map_or(crate::model::style::Alignment::Left, |s| s.alignment),
             dpi: self.data.layout.dpi,
+            page_number: 0,
         };
         let exclusion = match &para.controls[control_index] {
             Control::Picture(picture) => {
@@ -576,6 +592,7 @@ impl TypesetState {
             paragraph_y: column.y,
             alignment: crate::model::style::Alignment::Left,
             dpi: self.data.layout.dpi,
+            page_number: 0,
         };
         let Some((top, bottom)) = frame.page_anchored_topbottom_band(control) else {
             return;
@@ -614,6 +631,7 @@ impl TypesetState {
             paragraph_y: column.y,
             alignment: crate::model::style::Alignment::Left,
             dpi: self.data.layout.dpi,
+            page_number: 0,
         };
         let (top, bottom) = frame.page_anchored_topbottom_table_band(table)?;
         Some((top - column.y, bottom - column.y))
@@ -660,6 +678,7 @@ impl TypesetState {
             paragraph_y: column.y,
             alignment: crate::model::style::Alignment::Left,
             dpi: self.data.layout.dpi,
+            page_number: 0,
         };
         let current_height = self.data.current_height;
         // 떠나는 쪽 말미에 남긴 개체(#7696 spill)는 이 쪽에 밴드가 없다.
@@ -732,6 +751,7 @@ impl TypesetState {
             paragraph_y: column.y,
             alignment: crate::model::style::Alignment::Left,
             dpi,
+            page_number: 0,
         };
         let mut found = Vec::new();
         let mut prev_vpos = paragraphs[para_index]
@@ -856,6 +876,7 @@ impl TypesetState {
             paragraph_y: column.y,
             alignment: crate::model::style::Alignment::Left,
             dpi: self.data.layout.dpi,
+            page_number: 0,
         };
         frame.page_anchored_square_table_exclusion(table)
     }
@@ -1129,6 +1150,7 @@ impl TypesetState {
                     paragraph_y: column.y,
                     alignment: crate::model::style::Alignment::Left,
                     dpi,
+                    page_number: 0,
                 };
                 let first_line = para
                     .line_segs
@@ -1181,14 +1203,18 @@ impl TypesetState {
             {
                 continue;
             }
+            // [#10447] 첫 줄에 앵커돼 그 첫 줄을 자기 아래로 민 개체도 같다. 첫 줄 vpos 가
+            // `문단 원점 + 개체 상자` 인 사다리에서 띠는 리셋된 첫 줄 위, 새 쪽에 있다
+            // (2006 동해명칭 보고서 문단 561·722, 한/글 2020 Print 는 그림을 다음 쪽 맨 위에 그린다).
+            if crate::renderer::layout::control_line_seg_index(para, ctrl_idx) == Some(0)
+                && crate::renderer::layout::stored_own_band_first_line_origin_hu(para).is_some()
+            {
+                continue;
+            }
             // [#9396] 마지막 줄 앵커 개체가 다음 문단을 밀어낸 띠는 새 쪽의 저장 사다리
             // 안에 있다. 한/글은 개체를 host 의 줄과 함께 새 쪽에 그린다.
             if crate::renderer::layout::stored_band_after_last_anchor_line_offset_hu(
-                para,
-                next,
-                common,
-                i64::from(common.margin.top) + i64::from(common.margin.bottom),
-                ctrl_idx,
+                para, next, common, dpi, ctrl_idx,
             )
             .is_some()
             {
@@ -1490,6 +1516,7 @@ impl TypesetState {
         self.data.deferred_hwpx_note_body = false;
         self.data.current_bottom_fixed_exclusion = 0.0;
         self.data.bottom_fixed_consumed_flow = 0.0;
+        self.data.current_bottom_fixed_band_bottom = 0.0;
         self.data.page_has_page_abs_top_table = false;
         self.data.is_first_footnote_on_page = true;
         self.data.current_page_has_footnote_separator = false;

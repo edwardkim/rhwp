@@ -6,6 +6,32 @@ use crate::model::{
     paragraph::Paragraph,
 };
 
+/// 기호 언어 슬롯(`detect_lang_category`).
+const SYMBOL_LANG: usize = 5;
+
+/// 번호 자리표는 중립 문자여서 같은 런의 첫 비한글 글자 언어를 물려받는다. 그 글자가
+/// 기호(｢ ※ → 등)이면 숫자·글자 번호가 기호 슬롯 글꼴로 그려지므로, 기호가 아닌 번호는
+/// 자기 글자의 언어 슬롯을 쓴다. 독일법 7쪽 각주 「16)」 을 한컴 2020 Print 는 영문 슬롯의
+/// 0.62em 숫자로 그린다(기호 슬롯 한양신명조면 0.5em).
+pub(crate) fn keep_label_out_of_symbol_slot(marker: &mut ComposedTextRun) {
+    if marker.lang_index != SYMBOL_LANG && marker.neutral_space_origin != Some(SYMBOL_LANG) {
+        return;
+    }
+    let Some(lang) = marker
+        .display_text
+        .as_deref()
+        .unwrap_or(&marker.text)
+        .chars()
+        .find(|&ch| !super::is_lang_neutral(ch))
+        .map(crate::renderer::style_resolver::detect_lang_category)
+        .filter(|&lang| lang != SYMBOL_LANG)
+    else {
+        return;
+    };
+    marker.lang_index = lang;
+    marker.neutral_space_origin = None;
+}
+
 fn label(number: &AutoNumber) -> String {
     let mut text = String::new();
     if number.prefix_char != '\0' {
@@ -51,6 +77,7 @@ fn project_placeholder(
                 marker.text = chars[offset].to_string();
                 marker.display_text = Some(label(number));
                 marker.char_style_id = style;
+                keep_label_out_of_symbol_slot(&mut marker);
                 marker.footnote_marker = number.superscript.then_some(number.assigned_number);
                 parts.push(marker);
                 if offset + 1 < chars.len() {
@@ -121,6 +148,7 @@ fn project_where(
             space_metric: SpaceMetric::Stored,
             regenerated_font_metrics: super::text_metric_origin::regenerated_row(para, 0),
             literal_figure_space: false,
+            unpaired_low_surrogate: false,
             literal_soft_hyphen: false,
             ..Default::default()
         };

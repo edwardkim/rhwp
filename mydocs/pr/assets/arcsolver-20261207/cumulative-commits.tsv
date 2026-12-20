@@ -1,0 +1,8 @@
+56d7e6b9478e4ede77543598e60b1dc6ce26ef58	ArcSolver	Test that an inserted line is drawn from the corner it starts at
+6d71b94fda532969cf2b3184354d964f0e2b6a14	ArcSolver	Record the direction of an inserted line only in its end points
+760f506314ee7da56f60b655d53c8719a3aa7dad	ArcSolver	Test that a new picture or shape caption gets the default size and gap
+4c0f504b58337e1ea08dc6cbb25b89b9363db504	ArcSolver	Give a new picture or shape caption the default size and gap
+bbec3a01e688c8c102ac0f5ea79bfd61595d1ac7	ArcSolver	Test that a control right after an auto number stays after it
+9d17aa7adbf930a80d669b228f2a076a505e47d7	ArcSolver	Place controls right after an auto number after it
+95974ad56532238526bb05f99baed64e31a0de4c	ArcSolver	Test that a table width is its widest row
+a960cf3d241fd77629ed67f4f61381581797726a	ArcSolver	Take a table width from its widest row

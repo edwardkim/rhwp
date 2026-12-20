@@ -14,6 +14,27 @@
 /// 단일선(및 파선 등 shape 0~6, 11)의 기준선 아래 오프셋 비율 (em).
 pub(crate) const UNDERLINE_BASELINE_RATIO: f64 = 0.17;
 
+/// 글자의 하강 높이(em). 단일선 위치 0.17em은 이 하강 끝(0.15em)에 굵기 0.04em의
+/// 절반을 더한 값이다.
+const UNDERLINE_TEXT_DESCENT_RATIO: f64 = 0.15;
+
+/// [#10202] 같은 글줄에 글자처럼 취급 개체가 놓여 기준선 아래로 글자보다 더 내려가면,
+/// 한컴은 그 줄의 아래 밑줄을 개체 아래 끝으로 내린다. 단일선·다중선·일점쇄선이
+/// 같은 이동량을 소비한다(한컴 2024 Print 실측: 그림과 같은 줄의 글자 밑줄이 그림
+/// 아래 끝 y=826.30px에 윗변을 두고 그려짐, 글자 기준선 814.95px).
+pub(crate) fn bottom_underline_shift(style: &super::TextStyle, font_size: f64) -> f64 {
+    style
+        .underline_line_descent
+        .filter(|descent| descent.is_finite())
+        .map(|descent| (descent - font_size * UNDERLINE_TEXT_DESCENT_RATIO).max(0.0))
+        .unwrap_or(0.0)
+}
+
+/// 아래 단일선의 기준선 아래 오프셋(px).
+pub(crate) fn bottom_underline_offset(style: &super::TextStyle, font_size: f64) -> f64 {
+    font_size * UNDERLINE_BASELINE_RATIO + bottom_underline_shift(style, font_size)
+}
+
 /// 밑줄 다중선(shape 7~10)의 (기준선 아래 오프셋 em, 선 굵기 em) 목록.
 ///
 /// 한글 2022 실측 (15pt/24pt 프로브, PDF 드로잉 좌표):
@@ -116,10 +137,11 @@ pub(crate) fn top_underline_geometry(
         10 => &[(1.035, 0.030), (0.950, 0.080), (0.865, 0.030)],
         _ => &[(0.870, 0.040)],
     };
-    // 짧은 선·긴 선과 간격의 공통 비율. Print 장치의 600dpi 반올림은 넣지 않는다.
+    // #10416 두 형식 모두 HWP 글자 모양 번호를 쓴다. 한/글 2024에서
+    // HWPX DOT(1)는 긴 획, DASH(2)는 짧은 획이다. 위·아래 밑줄에 같은 번호를 쓴다.
     let pattern: &[f64] = match shape {
-        1 => &[2.0, 3.0],
-        2 => &[10.0, 6.0],
+        1 => &[10.0, 6.0],
+        2 => &[2.0, 3.0],
         3 => &[20.0, 6.0, 2.0, 6.0],
         4 => &[20.0, 6.0, 2.0, 6.0, 2.0, 6.0],
         5 => &[20.0, 6.0],
@@ -139,13 +161,16 @@ pub(crate) fn top_underline_geometry(
     })
 }
 
-/// 아래 일점쇄선도 같은 출력 기하를 소비한다. 위 밑줄의 기존 계약은 그대로 유지한다.
+/// 그림이 있는 줄에서는 글자와 그림에 같은 펜을 쓴다. 그 밖의 줄은 기존
+/// 아래 일점쇄선과 위 밑줄 계약을 유지한다.
 pub(crate) fn underline_geometry(
     style: &super::TextStyle,
     font_size: f64,
 ) -> Option<TopUnderlineGeometry> {
     use crate::model::style::UnderlineType;
-    if style.underline != UnderlineType::Bottom || style.underline_shape != 3 {
+    let shape = style.underline_shape;
+    let picture_pattern = style.underline_line_descent.is_some() && matches!(shape, 1..=5);
+    if style.underline != UnderlineType::Bottom || !(shape == 3 || picture_pattern) {
         return top_underline_geometry(style, font_size);
     }
     if !(font_size * 2.0).is_finite() || font_size <= 0.0 {
@@ -155,15 +180,25 @@ pub(crate) fn underline_geometry(
     let scale = font_size / 35.0;
     let dot = (scale * 2.0 / 0.16).round().max(1.0) * 0.16;
     let gap = (scale * 6.0 / 0.32).round().max(1.0) * 0.32;
+    // 한컴 Print 12/24pt에서 DASH의 선·공백은 각각 0.72·1.08pt,
+    // 1.32·2.04pt이다. 짧은 선의 공백도 600dpi 한 칸 단위로 맞춘다.
+    let dash = match shape {
+        1 => vec![scale * 10.0, gap],
+        2 => vec![dot, (scale * 3.0 / 0.16).round().max(1.0) * 0.16],
+        3 => vec![scale * 20.0, gap, dot, gap],
+        4 => vec![scale * 20.0, gap, dot, gap, dot, gap],
+        5 => vec![scale * 20.0, gap],
+        _ => return None,
+    };
     Some(TopUnderlineGeometry {
         phase: style
             .top_underline_phase
             .filter(|phase| phase.is_finite())
             .unwrap_or(0.0),
         strokes: vec![DecorationStroke {
-            offset: font_size * UNDERLINE_BASELINE_RATIO,
+            offset: bottom_underline_offset(style, font_size),
             width: font_size * 0.04,
-            dash: vec![scale * 20.0, gap, dot, gap],
+            dash,
         }],
         dots: None,
     })

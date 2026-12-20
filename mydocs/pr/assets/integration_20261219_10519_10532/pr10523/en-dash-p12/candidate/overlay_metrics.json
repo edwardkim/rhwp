@@ -1,0 +1,61 @@
+{
+  "summary": {
+    "compared_pages": 1,
+    "average_silhouette_raw_match_percent": 99.9032,
+    "worst_silhouette_raw_match_percent": 99.9032,
+    "pixel_diff_threshold": 32,
+    "average_pixel_match_percent": 92.8793,
+    "worst_pixel_match_percent": 92.8793,
+    "average_ink_match_percent": 32.52135,
+    "worst_ink_match_percent": 32.52135,
+    "average_visual_accuracy_proxy_percent": 32.52135,
+    "worst_visual_accuracy_proxy_percent": 32.52135,
+    "average_tolerant_content_match_percent": 99.9032,
+    "worst_tolerant_content_match_percent": 99.9032,
+    "worst_pages": [
+      12
+    ]
+  },
+  "pages": [
+    {
+      "page": 12,
+      "rhwp_png": "output/pr-review/integration-20261219-10519-10532/after-tracking/source-controls/ubuntu-ted4-clean-diagnosis/claims/candidate/native/facility_pollution_study/silhouette-parts/p0002-0065/rhwp_png/rhwp_012.png",
+      "pdf_png": "output/pr-review/integration-20261219-10519-10532/after-tracking/source-controls/ubuntu-ted4-clean-diagnosis/claims/candidate/native/facility_pollution_study/silhouette-parts/p0002-0065/pdf_png/pdf-012.png",
+      "overlay_png": "mydocs/pr/assets/integration_20261219_10519_10532/pr10523/en-dash-p12/candidate/overlay_012.png",
+      "width": 794,
+      "height": 1122,
+      "pixel_diff_threshold": 32,
+      "overlay_color_legend": {
+        "rhwp_only": "blue",
+        "pdf_only": "red",
+        "both_different": "orange",
+        "matching": "gray"
+      },
+      "total_pixels": 890868,
+      "diff_pixels": 63436,
+      "diff_ratio": 0.07120696,
+      "pixel_match_percent": 92.8793,
+      "ink_union_pixels": 94009,
+      "ink_diff_pixels": 63436,
+      "ink_diff_ratio": 0.67478646,
+      "ink_match_percent": 32.52135,
+      "visual_accuracy_proxy_percent": 32.52135,
+      "tolerant_content_match_radius_px": 2,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.9032,
+      "silhouette_raw_unmatched_pixels": 91,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 94009,
+      "tolerant_content_match_percent": 99.9032,
+      "mean_abs_channel_delta": 6.444,
+      "max_channel_delta": 255,
+      "diff_bbox": [
+        75,
+        111,
+        717,
+        1005
+      ]
+    }
+  ]
+}

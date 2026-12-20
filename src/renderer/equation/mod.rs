@@ -9,6 +9,7 @@
 
 mod accent_outline;
 mod advance_contract;
+mod arrow_head_outline;
 pub mod ast;
 mod box_types;
 mod brace_outline;
@@ -47,6 +48,7 @@ pub mod parser;
 pub(crate) mod produced_frame;
 mod radical_line_frame;
 pub(crate) mod radical_outline;
+mod relation_arrow_outline;
 mod relation_outline;
 mod round_stretch;
 mod stored_alignment_metrics;
@@ -99,19 +101,24 @@ pub(crate) fn uses_original_hft_glyphs(layout: &layout::LayoutBox) -> bool {
 pub(crate) fn publish_original_hft_print_line(
     equation: &mut crate::renderer::render_tree::EquationNode,
 ) {
-    let value = &mut equation.layout_box;
-    let fs = value.font_size;
-    if legacy_glyphs::is_line(value, fs) {
-        if let Some((height, _)) = layout::legacy_logical_frame(value, fs) {
-            // HFT 논리 줄의 높이는 기존 측정 프레임이 소유한다. glyph의
-            // 자연 text 기준선(80%)과 저장 호스트의 84% 기준선을 구분한다.
-            value.y += height * 0.8 - value.baseline;
-            // Native/Canvas가 읽는 layout과 SVG/PDF가 읽는 표시 조각을
-            // 같은 원점에서 함께 발행한다. 캐시된 이전 SVG를 남기지 않는다.
-            equation.svg_content =
-                svg_render::render_equation_svg(value, &equation.color_str, equation.font_size);
-        }
+    // 2024 인쇄는 모든 수식을 방문한다. 구형 단일 글줄의 원점을 바꿀 때만
+    // 이 노드의 배치 상자를 캐시에서 분리한다.
+    let shared = equation.layout_box.as_ref();
+    let fs = shared.font_size;
+    if !legacy_glyphs::is_line(shared, fs) {
+        return;
     }
+    let Some((height, _)) = layout::legacy_logical_frame(shared, fs) else {
+        return;
+    };
+
+    let value = std::sync::Arc::make_mut(&mut equation.layout_box);
+    // HFT 논리 줄의 높이는 기존 측정 프레임이 소유한다. glyph의
+    // 자연 text 기준선(80%)과 저장 호스트의 84% 기준선을 구분한다.
+    value.y += height * 0.8 - value.baseline;
+    // Native/Canvas와 SVG/PDF에 같은 원점으로 조정한 결과를 발행한다.
+    equation.svg_content =
+        svg_render::render_equation_svg(value, &equation.color_str, equation.font_size).into();
 }
 
 /// 수식 스크립트와 BaseUnit에서 레이아웃이 소비할 intrinsic HWPUNIT 크기를 계산한다.
@@ -150,9 +157,38 @@ pub(crate) fn flow_metrics_hwp(equation: &crate::model::control::Equation) -> (u
     cache::flow_metrics(equation, compute_flow_metrics_hwp)
 }
 
+// 한글 2024는 선택 문자열이 생략된 여러 줄 수식의 저장 상자를 글줄에 배치한다.
+// 2020·2022의 자연 폭으로 다시 나누면 앞 공백만 별도 줄에 남아 셀 높이까지 바뀐다.
+fn retains_implicit_multiline_frame(
+    equation: &crate::model::control::Equation,
+    node: &ast::EqNode,
+) -> bool {
+    equation
+        .implicit_source_frame
+        .as_ref()
+        .is_some_and(|source| {
+            !source.legacy_layout
+                && source.signature == equation.declared_frame_signature()
+                && matches!(node.ungrouped(), ast::EqNode::Row(items)
+                if items.iter().any(|item| matches!(item, ast::EqNode::Newline)))
+                && layout::supports_implicit_legacy(node)
+        })
+}
+
+fn declared_flow_metrics(equation: &crate::model::control::Equation) -> (u32, u32, i32) {
+    (
+        equation.common.width,
+        equation.common.height,
+        (equation.common.height as i32).saturating_mul(i32::from(equation.baseline)) / 100,
+    )
+}
+
 fn compute_flow_metrics_hwp(equation: &crate::model::control::Equation) -> (u32, u32, i32) {
     if !equation.common.size_protect && equation.uses_implicit_legacy_font() {
         let ast = document_script::parse(equation);
+        if retains_implicit_multiline_frame(equation, &ast) {
+            return declared_flow_metrics(equation);
+        }
         if layout::supports_implicit_legacy(&ast) {
             let frame = layout::EqLayout::for_equation(equation, super::DEFAULT_DPI).layout(&ast);
             return (
@@ -165,11 +201,7 @@ fn compute_flow_metrics_hwp(equation: &crate::model::control::Equation) -> (u32,
     if declared_frame::retains_unpositioned_host_frame(equation)
         || equation.retains_legacy_source_frame()
     {
-        return (
-            equation.common.width,
-            equation.common.height,
-            (equation.common.height as i32).saturating_mul(i32::from(equation.baseline)) / 100,
-        );
+        return declared_flow_metrics(equation);
     }
     if let Some(intrinsic) = layout::EqLayout::legacy_flow_layout(equation, super::DEFAULT_DPI) {
         return (
@@ -275,6 +307,14 @@ fn simple_math_frame_metrics(
     equation: &crate::model::control::Equation,
     include_current: bool,
 ) -> Option<(u32, u32, i32)> {
+    cache::frame_metrics(equation, include_current, compute_simple_math_frame_metrics)
+}
+
+fn compute_simple_math_frame_metrics(
+    equation: &crate::model::control::Equation,
+    include_current: bool,
+) -> Option<(u32, u32, i32)> {
+    crate::diagnostics::perf_counters::record_equation_frame_layout();
     // A valid legacy logical frame is shared by flow and HFT paint. Modern
     // simple-math cache normalization must not replace that stored owner;
     // editing refreshes the legacy frame before this query is called.
@@ -475,11 +515,14 @@ pub(crate) fn inline_baseline_px(
 }
 
 /// 수식 노드가 소비하는 paint 조각. 측정 재생과 실제 paint가 같은 값을 공유한다.
+///
+/// [#10177] 배치 상자와 SVG 조각은 크고 배치가 고치지 않는다. 캐시에서 꺼낼 때도, 노드를
+/// 복제할 때도 복제하지 않도록 나눠 쓴다.
 #[derive(Debug, Clone)]
 pub(crate) struct PaintParts {
-    pub(crate) layout_box: layout::LayoutBox,
+    pub(crate) layout_box: std::sync::Arc<layout::LayoutBox>,
     pub(crate) color_str: String,
-    pub(crate) svg_content: String,
+    pub(crate) svg_content: std::sync::Arc<str>,
 }
 
 /// 문서 스크립트를 paint 원점까지 배치한 상자와 SVG 조각으로 만든다.
@@ -497,9 +540,9 @@ fn compute_paint_parts(equation: &crate::model::control::Equation, dpi: f64) -> 
         super::hwpunit_to_px(equation.font_size as i32, dpi),
     );
     PaintParts {
-        layout_box,
+        layout_box: std::sync::Arc::new(layout_box),
         color_str,
-        svg_content,
+        svg_content: svg_content.into(),
     }
 }
 
@@ -511,6 +554,13 @@ pub(crate) fn layout_for_paint(
     dpi: f64,
 ) -> layout::LayoutBox {
     let mut result = layout::EqLayout::for_equation(equation, dpi).layout(ast);
+    if retains_implicit_multiline_frame(equation, ast) {
+        legacy_coordinate_plane::project_implicit_rows(
+            &mut result,
+            super::hwpunit_to_px(equation.common.width as i32, dpi),
+        );
+        return result;
+    }
     if declared_frame::retains_unpositioned_host_frame(equation) {
         // 호스트의 기준선은 선언 상자를 배치한다. 상자 안의 자연 표시 원점을
         // 같은 기준선에 다시 맞추면 예약 높이가 큰 수식의 글리프가 내려간다.

@@ -117,8 +117,23 @@ pub(in crate::renderer::typeset) fn format_paragraph_for_flow_with_storage<
         let authored_line_segs = para.line_segs.iter().all(|seg| {
             seg.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
         });
+        // 머리말·꼬리말·감추기 조판 부호는 본문 줄을 차지하지 않는다.
+        // 저장 HWP 본문 끝의 각 출처 줄을 큰 줄 상자로 다시 합산하면
+        // 원본에서 한 쪽에 담긴 마지막 줄만 다음 쪽으로 밀릴 수 있다.
+        let controls_preserve_body_span = para.controls.is_empty()
+            || (ctx.profile().native_hwp5_layout()
+                && !ctx.profile().session_edited()
+                && !para.stored_text_partition_is_dirty()
+                && !para.cell_format_vpos_dirty
+                && para.line_segs.len() > 1
+                && para.controls.iter().all(|control| {
+                    matches!(
+                        control,
+                        Control::Header(_) | Control::Footer(_) | Control::PageHide(_)
+                    )
+                }));
         let vpos_metric = if recomposed.is_none()
-            && para.controls.is_empty()
+            && controls_preserve_body_span
             && authored_line_segs
             && !crate::renderer::para_has_no_stored_line_segs(para)
         {
@@ -631,9 +646,14 @@ fn resolve_line_metrics_with_storage<S: crate::storage::Storage>(
                 matches!(control, Control::Table(table)
                     if crate::renderer::float_placement::computed_empty_table_host(para, table))
             });
+            // [#10019] 다음 저장 줄이 전진을 입증한 한/글 저장 줄은 글자보다 작아도 합성 줄이 아니다.
+            let attested_short_line = raw_lh < max_fs
+                && crate::renderer::stored_line_advance_attested(para, line_idx, line.line_height);
             let recompute_lh = text_before_picture_line
                 || (max_fs > 0.0
-                    && (raw_lh < max_fs || ctx.uniform_filler_ladder() || computed_empty_host));
+                    && ((raw_lh < max_fs && !attested_short_line)
+                        || ctx.uniform_filler_ladder()
+                        || computed_empty_host));
             let (lh, line_spacing_px) = if recompute_lh {
                 // [Task #1042 Stage 6c] HWP3/HWP5 line_segs 의 (line_height=base,
                 // line_spacing=extra) 의미와 정합되게 분해 — 종전 처럼 ls_val/100 전체를
@@ -659,6 +679,8 @@ fn resolve_line_metrics_with_storage<S: crate::storage::Storage>(
                         LineSpacingType::Minimum => (ls_val.max(max_fs), 0.0),
                     }
                 }
+            } else if attested_short_line {
+                (raw_lh, hwpunit_to_px(line.line_spacing, ctx.dpi()))
             } else {
                 crate::renderer::corrected_line_metrics_for_source(
                     raw_lh,

@@ -35,8 +35,12 @@ const bodyText = 'x'.repeat(36) + ' alpha beta' + 'x'.repeat(33);
 const rect = { pageIndex: 0, x: 100, y: 100, height: 12 };
 
 function createHandler(mode = 'body') {
-  const calls = { bodyNavigation: [], commands: [], barriers: [], selectionUpdates: 0, scrollTop: 100 };
+  const calls = { bodyNavigation: [], commands: [], barriers: [], hfInserts: [], selectionUpdates: 0, scrollTop: 100 };
   const wasm = {
+    insertTextInHeaderFooter(_sec, _isHeader, _applyTo, para, offset, inserted) {
+      calls.hfInserts.push({ para, offset, inserted });
+      return JSON.stringify({ charOffset: offset + inserted.length });
+    },
     navigateNextEditable(sec, para, offset, delta) {
       calls.bodyNavigation.push({ sec, para, offset, delta });
       return { type: 'text', sec, para, charOffset: offset + delta, context: [] };
@@ -77,6 +81,8 @@ function createHandler(mode = 'body') {
     _pendingNavAfterIME: null,
     _imeNavigationGuard: new ImeNavigationGuard(),
     getTextAt: () => '가',
+    getNonEmptyHeaderFooterSelection: () => null,
+    getPendingCharShape: () => undefined,
     executeOperation: (operation) => calls.commands.push(operation),
     flushDeferredPaginationIfNeeded: (reason) => calls.barriers.push(reason),
     resetRawTextMutationEffects() {},
@@ -216,6 +222,16 @@ for (const [key, top] of [['PageUp', 0], ['PageDown', 200]]) {
   assert.equal(commands.length, 1);
   assert.equal(commands[0].command.constructor.name, 'InsertTabCommand');
 }
+// 머리말/꼬리말의 Tab은 본문처럼 탭 문자를 넣는다. 조합 직후에도 한 번만 넣고 중복 keydown은 소비한다.
+for (const mode of ['header', 'footer']) {
+  const state = createHandler(mode);
+  commitWithKey(state, 'Tab');
+  assert.deepEqual(state.calls.hfInserts, [{ para: 0, offset: 5, inserted: '\t' }], `${mode}: 탭을 한 번만 넣는다`);
+  assert.equal(state.cursor.hfCharOffset, 6, `${mode}: 커서는 넣은 탭 뒤로 간다`);
+  assert.deepEqual(state.cursor.getPosition(), BODY_POSITION, `${mode}: 본문 커서를 바꾸지 않는다`);
+  assert.equal(state.calls.commands.filter(operation => operation.kind === 'command').length, 0,
+    `${mode}: 본문 InsertTabCommand를 실행하지 않는다`);
+}
 for (const mode of ['header', 'footnote']) {
   const state = createHandler(mode);
   commitWithKey(state, 'Escape');
@@ -224,7 +240,7 @@ for (const mode of ['header', 'footnote']) {
 }
 
 // 일반 키보드 경로가 소비하지 않는 키는 재생 여부만으로 native 기본 동작을 막지 않는다.
-for (const mode of ['header', 'footnote']) {
+for (const mode of ['footnote']) {
   const state = createHandler(mode);
   commitWithKey(state, 'Tab', {}, { handled: false });
   assert.deepEqual(state.cursor.getPosition(), BODY_POSITION);

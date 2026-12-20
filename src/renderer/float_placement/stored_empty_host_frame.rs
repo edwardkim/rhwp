@@ -30,7 +30,18 @@ fn single_flow_table(para: &Paragraph) -> bool {
         .count()
         == 1
         && para.controls.iter().all(|control| match control {
-            Control::Table(_) => true,
+            // 쪽 감추기는 쪽 장식 표시만 바꾸며 흐름 상자를 만들지 않는다.
+            Control::Table(_) | Control::PageHide(_) => true,
+            // 구역의 첫 문단은 쪽 설정 선언을 표와 함께 소유한다. 이 선언들은 글줄 상자가
+            // 없으므로 저장 줄이 닫는 개체는 여전히 표 하나다. 다단은 좌표계를 바꾼다.
+            Control::SectionDef(_)
+            | Control::PageNumberPos(_)
+            | Control::Header(_)
+            | Control::Footer(_) => true,
+            Control::ColumnDef(column) => column.column_count <= 1,
+            Control::NewNumber(number) => {
+                number.number_type == crate::model::control::AutoNumberType::Page
+            }
             Control::Shape(shape) => detached_overlay(shape.common()),
             Control::Picture(picture) => detached_overlay(&picture.common),
             _ => false,
@@ -97,13 +108,15 @@ fn stored_line(para: &Paragraph) -> Option<i32> {
 
 /// 본문이 없는 단일 표 호스트에서 다음 저장 줄이 오프셋 없는 바깥 상자를 닫는다.
 /// 음수 오프셋이 위 여백 안에 있고 같은 단의 저장 줄이 전진한 경우에만
-/// 바깥 상자의 위 여백을 표 본체의 시작으로 사용한다.
-pub(super) fn stored_outer_box_owns_negative_offset(
+/// 바깥 상자의 위 여백을 표 본체의 시작으로 사용한다. 상자는 문단 윗변(저장 줄 − 앞 간격)에서
+/// 시작한다(03791 pi=37: 5520 − 1500 + 566 + 11577 + 566 = 16729).
+pub(crate) fn stored_outer_box_owns_negative_offset(
     host: &Paragraph,
     successor: &Paragraph,
     table: &Table,
     host_vpos: i32,
     next_vpos: i32,
+    spacing_before_hu: i64,
 ) -> bool {
     let ([anchor], Some(next)) = (host.line_segs.as_slice(), successor.line_segs.first()) else {
         return false;
@@ -133,8 +146,8 @@ pub(super) fn stored_outer_box_owns_negative_offset(
         && next.line_height > 0
         && next.tag & (LineSeg::TAG_FIRST_LINE_OF_PAGE | LineSeg::TAG_FIRST_LINE_OF_COLUMN) == 0
         && anchor.column_start == next.column_start
-        && host_vpos >= 0
-        && i64::from(next_vpos) - i64::from(host_vpos)
+        && i64::from(host_vpos) >= spacing_before_hu
+        && i64::from(next_vpos) - i64::from(host_vpos) + spacing_before_hu
             == i64::from(table.common.height) + i64::from(top) + i64::from(bottom)
 }
 
@@ -706,9 +719,15 @@ fn from_ladder(
     let positioned_offset = if offset >= 0 {
         offset
     } else if !reflowed
-        && spacing_before_hu == 0
         && px_to_hwpunit(measured_table_height, dpi) as i64 == i64::from(table.common.height)
-        && stored_outer_box_owns_negative_offset(para, next, table, host_vpos, next_vpos)
+        && stored_outer_box_owns_negative_offset(
+            para,
+            next,
+            table,
+            host_vpos,
+            next_vpos,
+            spacing_before_hu,
+        )
     {
         0
     } else {

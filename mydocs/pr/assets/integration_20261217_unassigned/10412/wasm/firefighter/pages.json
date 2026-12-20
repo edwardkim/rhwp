@@ -1,0 +1,19 @@
+{
+  "source": "a7c5e280b5ee2b39eddd06d05e5f277b3446a270",
+  "backend": "wasm-canvas2d",
+  "inputSha256": "3783e3fd6f81d167b252eb49ffa2f25f6db1cb8c37fe3407c7c2b6b51c35b39b",
+  "pdfSha256": "6289f9b5ab47d95d55bdd4eec3743830d8198175259065b5248fa88ee4e6db47",
+  "silhouetteTsvSha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690",
+  "pages": {
+    "1": {
+      "renderSha256": "42c3ff60d47718b06cf8e537c9eb37b418d62e3a31a17dde883bb326699e614b",
+      "referenceSha256": "7ece2e81d84148e642f080761c4ab641dad501e25f39b7f41a85a50a8c6fe9ec",
+      "rawMatchPercent": "100.00"
+    },
+    "2": {
+      "renderSha256": "74126bf64c330fcfbd7cca56804dc5f1eba0ddbb4024f7c9cf0da181d5887f94",
+      "referenceSha256": "6f643786a7eb9cc7766767288ce7938c89e301d380c457ab8c602e5a31c1ac30",
+      "rawMatchPercent": "100.00"
+    }
+  }
+}

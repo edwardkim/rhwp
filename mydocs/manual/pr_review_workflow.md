@@ -2,7 +2,7 @@
 kind: canonical
 status: active
 canonical: mydocs/manual/pr_review_workflow.md
-last_verified: 2026-11-08
+last_verified: 2026-12-13
 ---
 
 # PR 리뷰 · 통합 워크플로우 매뉴얼
@@ -69,6 +69,11 @@ rhwp의 PR 처리는 외부 contributor PR, collaborator self PR, collaborator�
 받은 뒤에만 수행한다. PR 병합과 후속 처리가 승인되면 해당 작업 전용 local branch/worktree 및 원본 저장소의
 임시 원격 head branch 정리는 `post_merge.md` 7.7의 안전 조건을 확인한 뒤 별도 승인 질문 없이 수행한다.
 기본·보호 branch, 다른 작업의 branch 및 contributor fork는 자동 삭제 대상이 아니다.
+병합 뒤 nextest 실행 시간 자료를 갱신하는 동안 후속 문서와 증적은 로컬에서 준비한다.
+[병합 SHA별 게시 결과](github_operations.md#nextest-실행-시간-자료-게시-확인)를 확인해 진행 조건을
+충족한 뒤에만 후속 문서 커밋을 push하거나 후속 기록 PR을 병합한다. 관련 이슈와 원 PR에
+증적과 검토 결과를 게시하고 종료 상태를 확인한 뒤 브랜치를 정리한다.
+[후속 처리 실행 순서](pr_review/post_merge.md#7-필수-실행-순서)를 따른다.
 
 Rust source 또는 Rust test/baseline helper가 바뀐 PR은 `local_validation.md` 4.3의 Rust lint 묶음
 (format, native Clippy, WASM32 Clippy, workspace all-target Clippy)을 **PR 생성 전에** 통과해야 한다.

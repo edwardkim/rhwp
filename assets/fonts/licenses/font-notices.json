@@ -1,5 +1,5 @@
 {
-  "scope": "Canonical 37-font inventory. Each package ships its approved subset together with these notices; actual shipped bytes are checked against this list.",
+  "scope": "Canonical and repository-only font inventory. Each package ships its approved subset together with these notices. Actual shipped bytes are checked against this list.",
   "fonts": [
     {
       "file": "Cafe24Ssurround-v2.0.woff2",
@@ -832,6 +832,17 @@
       ]
     },
     {
+      "repositoryPath": "tests/fixtures/fonts/RHWPHftOutlineAscii.otf",
+      "sha256": "d740099bad1f7067db702d14c328c181db45b76c70d7df193ec468f61130c004",
+      "license": "MIT",
+      "licenseFiles": [
+        "LICENSE"
+      ],
+      "copyrightNotices": [
+        "Copyright (c) 2025-2026 Edward Kim"
+      ]
+    },
+    {
       "repositoryPath": "tests/fixtures/fonts/RHWPHftOutlineJamo.otf",
       "sha256": "4b83808ea8cfc6f20c2c03b7259155e1aa205f4f24f5b54ce0e6137ca431c588",
       "license": "MIT",
@@ -1116,6 +1127,18 @@
         "Copyright (c) 2025-2026 Edward Kim"
       ],
       "provenance": "tests/fixtures/issue8533/README.md"
+    },
+    {
+      "repositoryPath": "tests/fixtures/fonts/last-resort/LastResort-Regular.ttf",
+      "sha256": "ca7df8948cec84240f19508a17a74de037c98ba3a54e1aaa50ea6edbbdc37f64",
+      "license": "OFL-1.1",
+      "licenseFiles": [
+        "tests/fixtures/fonts/last-resort/OFL.txt"
+      ],
+      "copyrightNotices": [
+        "© 2020–2026 Unicode, Inc."
+      ],
+      "provenance": "tests/fixtures/fonts/last-resort/README.md"
     },
     {
       "repositoryPath": "tests/fixtures/fonts/last-resort/LastResortHE-Regular.ttf",

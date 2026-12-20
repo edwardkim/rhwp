@@ -1,0 +1,41 @@
+{
+  "cases": [
+    {
+      "input": "samples/hwpx/korean-government/mois-child-safety-2022.hwpx",
+      "input_sha256": "b3e2f9aa3d03f152200a98869a95744bbd4ab2ad52f6906127f81bf07698c070",
+      "pdf": "pdf/hwpx/korean-government/mois-child-safety-2022-hwpx-2020.pdf",
+      "pdf_sha256": "8a69d19bbe694cfc51bc613553fe36e79b2edb639fa9db670f5c993486e42180",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "739c7e03-2dd0-4896-995e-b72a97be3998",
+        "print_result": {
+          "job_id": "739c7e03-2dd0-4896-995e-b72a97be3998",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 8,
+          "comment": "한컴 PDF 출력의 글꼴 이름 공백 문법 오류를 보정했습니다. PDF 구조 및 전체 쪽 검사를 통과했습니다.",
+          "bytes": 866073
+        },
+        "download_result": {
+          "job_id": "739c7e03-2dd0-4896-995e-b72a97be3998",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 8,
+          "comment": "한컴 PDF 출력의 글꼴 이름 공백 문법 오류를 보정했습니다. PDF 구조 및 전체 쪽 검사를 통과했습니다.",
+          "size": 866073,
+          "sha256": "8a69d19bbe694cfc51bc613553fe36e79b2edb639fa9db670f5c993486e42180"
+        },
+        "request_options": {
+          "timeout_seconds": 600
+        }
+      }
+    }
+  ]
+}

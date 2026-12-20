@@ -1,0 +1,2 @@
+0e70ddfcefd1d1e3c065909e71a9e0c070bc96b5 feat(edit): ←/→ 가 글자처럼 취급한 표를 지나는 자리 조회 getHorizontalTableStep (#9748)
+411063b05407eb0c87051a282538b62cd9dd5178 feat(studio): ←/→ 로 글자처럼 취급한 표 안팎 드나들기 (#9748)

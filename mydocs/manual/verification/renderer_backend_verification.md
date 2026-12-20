@@ -2,7 +2,7 @@
 kind: guide
 status: active
 canonical: mydocs/manual/verification/visual_verification_governance.md
-last_verified: 2026-10-09
+last_verified: 2026-12-15
 ---
 
 # 출력 백엔드 소비 경로 검증
@@ -57,6 +57,30 @@ hash를 빌드 기록과 대조한다. 초기화 뒤 별도 fetch만 확인하�
 입증하지 못하므로 새 탭/새로고침과 초기화 요청도 확인한다. 기본 포트의 과거 bundle로 연결되거나
 build가 확인되지 않으면 현재 head 결과로 쓰지 않는다.
 코드·빌드·출력 조건이 같고 기존 증거가 충분하면 재사용하며 동일 WASM을 다시 빌드하지 않는다.
+
+### CanvasKit 글꼴 준비와 실제 화면 확인
+
+CanvasKit 소비 경로를 확인할 때에는 브라우저의 로컬 글꼴 접근 권한과 앱의 글꼴 감지 결과를
+기록한다. 최소 글꼴 환경에서 권한을 차단한 검사는 그 조건의 동작과 대체 경로를 검증한다.
+로컬 글꼴을 사용하는 문서의 평소 CanvasKit 화면은 별도 브라우저 세션에서 검증한다.
+필요한 글꼴이 설치돼 있으면 해당 검증 세션에서만 로컬 글꼴 접근을 허용하고 Studio에서
+`로컬 글꼴 감지`를 실행한다. 공개 웹폰트나 라이선스를 확인한 fixture로 재현할 수 있으면 해당
+공급 경로를 사용해도 된다. 기여자에게 비공개 글꼴 설치를 요구하지 않는다.
+
+요청한 renderer와 실제 화면의 renderer는 각각 확인한다. Studio의
+`getRendererSessionDiagnostics()`에서 `requestedBackend`, `effectiveBackend`,
+`fallbackReason`, `selectionError`를 읽고, 글꼴 준비 실패면 누락된 패밀리 또는 face와 실제
+공급 방법을 기록한다. 설치 목록이나 CSS에서 이름을 확인한 경우에도 CanvasKit이 해당
+Typeface를 준비했는지 확인한다. `canvaskitResourcePreparationFailed`가 나오면 기준판과
+후보에서 동일하게 글꼴 접근·공급을 맞춘 뒤 다시 확인한다. 필요한 프로그램을 확보할 수
+없으면 실제 백엔드와 사유를 기록하고 CanvasKit 화면 판정은 `미검증`으로 남긴다.
+
+문서 로드와 그림·글꼴 준비가 끝나면 대상 쪽으로 이동하고 쪽 번호에 매핑된 Canvas를
+캡처한다. 캔버스가 여러 개 표시되거나 스크롤 중 재사용되는 경우 캡처에도 같은 쪽의 내용이
+보이는지 확인한다. 전환 후 Canvas2D 캡처는 Canvas2D 증적에 사용한다. 검토 기록에는 권한을
+거부한 조건과 실제 글꼴을 공급한 조건의 결과를 각각 남긴다.
+[CanvasKit 글꼴 준비 수정 #7697](https://github.com/edwardkim/rhwp/pull/7697) ·
+[로컬 글꼴 선택 개선 #10056](https://github.com/edwardkim/rhwp/pull/10056)
 
 ## 3. 구조, paint, 독립 기준을 순서대로 비교한다
 

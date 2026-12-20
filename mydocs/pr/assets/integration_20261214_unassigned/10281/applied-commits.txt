@@ -1,0 +1,7 @@
+7e705c06aedfa7fd30dfee3dd036d308c909e987 fix(layout): 같은 문단에서 앞 표가 차지한 높이 뒤에 인라인 표 배치
+33fe114d35f499c97a934c116a5b150f92c7c7e1 fix(layout): 양의 오프셋 위에 들어가는 줄의 배치 판정 공유
+a99d298f34173c1580f7428f63f7acba01e474b7 test(render): 교육부 문서의 원본과 한컴 인쇄 기준 등록
+c0ef7cbc3f74f7d27715f5b8fa53a7ed1e758d6c test(render): 공개 API로 기관 문서를 읽어 출력 회귀 검증
+6e5a6ccfbc948f3eabf26c11f57a7017ba9c9776 test(render): 한컴 인쇄본과 Native·WASM 전쪽 비교 및 공통 회귀 증거 추가
+bf34c3359f6d5c0ab9fdcb339c0d69cb47aa2d89 docs(test): 회귀 검사 첫머리에 전쪽 실측값과 대조 근거 기록
+23e31737b7feef2754c346178a5441a89595f72e docs(render): 한컴 인쇄 재현 절차와 회귀 검사 결과 기록

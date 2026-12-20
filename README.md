@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="assets/logo/logo-256.png" alt="rhwp logo" width="128" />
+  <img src="https://raw.githubusercontent.com/edwardkim/rhwp/main/assets/logo/logo-256.png" alt="rhwp logo" width="128" />
 </p>
 
-> **0.9.2 배포 준비:** 최신 변경·기여자·지원 범위는 [릴리즈 노트](mydocs/release/release_notes_v0.9.2.md)를 참고하세요. 실제 설치 가능 버전은 해당 배포 채널에서 확인합니다.
+> [0.9.3 릴리즈 노트](https://github.com/edwardkim/rhwp/blob/v0.9.3/mydocs/release/release_notes_v0.9.3.md)에서 변경 사항과 기여자, 지원 범위를 확인하세요. 설치 가능한 버전은 배포 채널마다 다를 수 있습니다.
 
 
 <h1 align="center">rhwp</h1>
@@ -41,29 +41,29 @@ rhwp는 Rust + WebAssembly 기반의 오픈소스 HWP/HWPX 뷰어/에디터입�
 > **[온라인 데모](https://edwardkim.github.io/rhwp/)** | **[VS Code 확장](https://marketplace.visualstudio.com/items?itemName=edwardkim.rhwp-vscode)** | **[Open VSX](https://open-vsx.org/extension/edwardkim/rhwp-vscode)**
 
 <p align="center">
-  <img src="assets/screenshots/render-example-1.png" alt="rhwp 렌더링 예시 — KTX 노선도" width="700" />
+  <img src="https://raw.githubusercontent.com/edwardkim/rhwp/main/assets/screenshots/render-example-1.png" alt="rhwp 렌더링 예시 — KTX 노선도" width="700" />
 </p>
 
-## 0.9.2과 PDF 개발자 안내
+## 0.9.3 릴리즈와 PDF 개발자 안내
 
 PDF를 편집 가능한 HWP/HWPX로 가져오는 기능을 CLI·Rust·WASM·Studio에서 제공합니다.
 JBIG2·JPEG 2000·ICC, 암호 인증, 자원 프로필과 취소 가능한 쪽별 진행률이 포함됩니다.
-[PDF 시작 안내](mydocs/manual/pdf_developer_onboarding.md)에서 빌드부터 첫 변환·Worker 통합까지
-따라 할 수 있습니다. [0.9.2 릴리즈 노트](mydocs/release/release_notes_v0.9.2.md)에 변경과 기여자를
+[PDF 시작 안내](https://github.com/edwardkim/rhwp/blob/v0.9.3/mydocs/manual/pdf_developer_onboarding.md)에서 빌드부터 첫 변환·Worker 통합까지
+따라 할 수 있습니다. [0.9.3 릴리즈 노트](https://github.com/edwardkim/rhwp/blob/v0.9.3/mydocs/release/release_notes_v0.9.3.md)에 변경과 기여자를
 정리했습니다. **crates.io 배포는 0.9.0부터 제공합니다.** Rust 라이브러리와 Cargo 설치 CLI가
-주 대상이며, 0.9.2 게시 후에는 `rhwp = "0.9.2"` 또는
-`cargo install rhwp --version 0.9.2 --locked --bin rhwp`로 사용할 수 있습니다.
-[Rust API·feature·CLI 설치 안내](packaging/crates-io/README_PACKAGE.md)를
+주 대상입니다. Rust 프로젝트의 `Cargo.toml`에 `rhwp = "0.9.3"`을 추가하거나
+`cargo install rhwp --version 0.9.3 --locked --bin rhwp`로 CLI를 설치하세요.
+[Rust API·feature·CLI 설치 안내](https://github.com/edwardkim/rhwp/blob/v0.9.3/packaging/crates-io/README_PACKAGE.md)를
 참고하세요. PNG·PDF 출력·Sixel·Kitty에는 `--features native-skia`를 추가합니다.
 
 ## 로드맵
 
 혼자 뼈대를 세우고, 함께 살을 붙이고, 모두의 것으로 완성한다.
 
-현재는 **v0.9.2 — v1.0 조판 엔진 체계화**를 중심으로 작업하면서, 40명이 넘는 외부 기여자와
+현재는 **v0.9.3 — v1.0 조판 엔진 체계화**를 중심으로 작업하면서, 40명이 넘는 외부 기여자와
 두 명의 공동 유지보수자(콜레보레이터)가 참여하는 **v2.0 협업 기반**도 함께 발전시키고 있습니다.
 버전별 목표와 완료 기준, 함께 진행되는 작업, AI 활용 세부 로드맵의 위치는
-[프로젝트 로드맵](ROADMAP.md)에서 설명합니다. rhwp 업스트림에 기여할 기능과 별도 다운스트림
+[프로젝트 로드맵](https://github.com/edwardkim/rhwp/blob/devel/ROADMAP.md)에서 설명합니다. rhwp 업스트림에 기여할 기능과 별도 다운스트림
 프로젝트에서 구현할 제품의 경계도 같은 문서에서 확인할 수 있습니다.
 
 ## 현재 이정표
@@ -85,7 +85,7 @@ JBIG2·JPEG 2000·ICC, 암호 인증, 자원 프로필과 취소 가능한 쪽�
 
 #### 릴리즈 이력
 
-사이클별 상세 변경 사항(기여자 목록 포함)은 [CHANGELOG.md](CHANGELOG.md)에 기록합니다.
+사이클별 상세 변경 사항(기여자 목록 포함)은 [CHANGELOG.md](https://github.com/edwardkim/rhwp/blob/v0.9.3/CHANGELOG.md)에 기록합니다.
 
 ## Features
 
@@ -190,6 +190,11 @@ const doc = new HwpDocument(new Uint8Array(await resp.arrayBuffer()));
 document.getElementById('viewer').innerHTML = doc.renderPageSvg(0);
 ```
 
+큰 문서의 보기 전용 호스트는 `doc.setRenderCacheLimit(8)`로 쪽별 렌더 캐시를 제한하고,
+화면에서 벗어난 쪽은 `doc.releasePageCache(pageIndex)`로 해제할 수 있습니다. `doc.clearRenderCaches()`는
+문서를 열린 상태로 유지하면서 모든 렌더 캐시를 비웁니다. 쪽 수 한도 `0`은 기존 바이트 예산만 적용합니다.
+WebAssembly 선형 메모리 크기는 캐시 해제 후 즉시 줄어들지 않을 수 있으며 해제된 메모리를 다음 렌더에서 재사용합니다.
+
 | 패키지 | 용도 | 설치 |
 |--------|------|------|
 | [@rhwp/editor](https://www.npmjs.com/package/@rhwp/editor) | 완전한 에디터 UI (iframe) | `npm i @rhwp/editor` |
@@ -212,7 +217,7 @@ PATH 에 두면 아래 MCP 절의 `"command": "rhwp"` 가 그대로 동작합니
 
 ## Quick Start (소스 빌드)
 
-처음 프로젝트에 참여하는 개발자는 [온보딩 가이드](mydocs/manual/onboarding_guide.md)를 먼저 읽어보세요. 프로젝트 아키텍처, 디버깅 도구, 개발 워크플로우를 한눈에 파악할 수 있습니다.
+처음 프로젝트에 참여하는 개발자는 [온보딩 가이드](https://github.com/edwardkim/rhwp/blob/devel/mydocs/manual/onboarding_guide.md)를 먼저 읽어보세요. 프로젝트 아키텍처, 디버깅 도구, 개발 워크플로우를 한눈에 파악할 수 있습니다.
 
 ### Requirements
 - Rust 1.93.1 (`rust-toolchain.toml` 기준)
@@ -270,8 +275,8 @@ hwp_fill_fields { "path": "서식.hwp", "data": {"성명":"홍길동"} }  // 누
 ```
 
 대형 문서는 `hwp_open` → `hwp_doc_*` 세션 도구로 재파싱 없이 반복 조회·편집한다.
-전체 도구 지도·오류 의미론은 [MCP 통합 가이드](mydocs/manual/mcp_integration_guide.md),
-막히면 [에이전트 실패 사전](mydocs/manual/agent_troubleshooting_guide.md).
+전체 도구 지도·오류 의미론은 [MCP 통합 가이드](https://github.com/edwardkim/rhwp/blob/v0.9.3/mydocs/manual/mcp_integration_guide.md),
+막히면 [에이전트 실패 사전](https://github.com/edwardkim/rhwp/blob/v0.9.3/mydocs/manual/agent_troubleshooting_guide.md).
 CLI 만 쓸 때의 입구는 `rhwp capabilities` 한 번이면 된다(전 명령 기계 계약 자기서술).
 
 ## CLI Usage
@@ -404,7 +409,7 @@ AI는 배율기입니다. 하지만 배율기는 기존 프로세스를 증폭�
 
 > `mydocs/`는 코드에 대한 문서가 아닙니다 — **AI로 소프트웨어를 만드는 방법**에 대한 문서입니다. 오픈소스 방법론입니다.
 
-**[Hyper-Waterfall 방법론](mydocs/manual/hyper_waterfall.md)** — 거시적 워터폴 + 미시적 애자일, AI가 이 둘을 동시에 가능하게 한다.
+**[Hyper-Waterfall 방법론](https://github.com/edwardkim/rhwp/blob/devel/mydocs/manual/hyper_waterfall.md)** — 거시적 워터폴 + 미시적 애자일, AI가 이 둘을 동시에 가능하게 한다.
 
 ### Git 워크플로우
 
@@ -499,11 +504,11 @@ graph TB
 
 - **PR base 는 `devel`** 입니다 (`main` 아님). GitHub 기본 브랜치는 `main` 이지만 기여 PR 은 모두 `devel` 로 받습니다.
 - **이슈 먼저 확인**: 동일 영역에 진행 중인 작업이 있는지 [열린 이슈](https://github.com/edwardkim/rhwp/issues) 와 [열린 PR](https://github.com/edwardkim/rhwp/pulls) 을 먼저 확인해 주세요. 중복 작업을 방지합니다.
-- **Claude·Codex 재사용 기능**: 에이전트나 Skill을 새로 만들기 전 [capability 카탈로그](mydocs/manual/agent_capability_registry.md)에서 기존 기능과 Issue 기반 `CAP-<N>` 등록 규칙을 확인해 주세요.
+- **Claude·Codex 재사용 기능**: 에이전트나 Skill을 새로 만들기 전 [capability 카탈로그](https://github.com/edwardkim/rhwp/blob/devel/mydocs/manual/agent_capability_registry.md)에서 기존 기능과 Issue 기반 `CAP-<N>` 등록 규칙을 확인해 주세요.
 - **이슈 close 는 메인테이너**: 작업 완료 후 PR 만 제출해 주세요. 이슈는 PR 머지 시 메인테이너가 close 합니다.
 - **한컴 PDF 는 정답지가 아닙니다**: 한컴 도구 (편집기 / Viewer / 한컴독스), 버전 (2010 / 2020 / 2022), 출력 경로 (한컴 자체 / OS 인쇄) 별로 PDF 결과가 다릅니다. 자세한 내용과 환경별 비교 자료는 [한컴 PDF 환경 의존성 위키](https://github.com/edwardkim/rhwp/wiki/한컴-PDF-환경-의존성) 를 참고하세요.
 
-상세한 기여 절차 (Fork → 브랜치 → 커밋 → PR) 는 [CONTRIBUTING.md](CONTRIBUTING.md) 를 참고하세요.
+상세한 기여 절차 (Fork → 브랜치 → 커밋 → PR) 는 [CONTRIBUTING.md](https://github.com/edwardkim/rhwp/blob/devel/CONTRIBUTING.md) 를 참고하세요.
 
 ### 위키 자료 (Wiki)
 

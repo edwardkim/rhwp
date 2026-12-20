@@ -125,6 +125,40 @@ test('streamPosAtChar 는 그 글자로 모이는 가장 큰 자리를 고른다
   assert.equal(streamPosAtChar([], charIndexAt, 3), 0);
 });
 
+test('MoveToField는 이전 코어의 필드 목록도 사용할 수 있다', () => {
+  const field = { fieldId: 1, name: '입력', listId: 0, paraInList: 1, startPos: 9, endPos: 11 };
+  const ctrl = createHwpCtrl({ doc: { getFieldList: () => JSON.stringify([field]) } });
+  assert.equal(ctrl.MoveToField('입력'), true);
+  assert.deepEqual(ctrl.GetPos(), { list: 0, para: 1, pos: 9 });
+});
+
+test('이모지와 탭이 든 필드의 MoveToField는 UTF-16 커서 범위를 따른다', {
+  skip: !hasWasm && 'pkg WASM 없음',
+}, async () => {
+  const doc = await openDoc('field-01.hwp');
+  try {
+    doc.createBlankDocument();
+    doc.insertParagraph(0, 1);
+    doc.insertText(0, 1, 0, '😀');
+    doc.insertClickHereFieldAtCursor(0, 1, 2, '😀', '', '입력', true);
+    const ctrl = createHwpCtrl({ doc });
+    for (const [value, listEnd, cursorEnd] of [['', 10, 12], ['😀\t', 11, 20]]) {
+      if (value) doc.setFieldValueByName('입력', value);
+      const [field] = JSON.parse(doc.getFieldList());
+      assert.deepEqual([field.startPos, field.endPos], [9, listEnd]);
+      assert.equal(ctrl.MoveToField('입력'), true);
+      assert.deepEqual(ctrl.GetPos(), { list: 0, para: 1, pos: 10 });
+      assert.equal(ctrl.MoveToField('입력', true, false), true);
+      assert.deepEqual(ctrl.GetPos(), { list: 0, para: 1, pos: cursorEnd });
+      const caret = { sectionIndex: 0, parentParaIndex: 1, cellPath: [], charOffset: 1 };
+      const before = caretToCursor(doc, { ...caret, field: { id: field.fieldId, at: 'before' } });
+      assert.deepEqual(before, { list: 0, para: 1, pos: 2 });
+    }
+  } finally {
+    doc.free();
+  }
+});
+
 test('여러 구역 본문의 누름틀 자리로 커서를 옮기면 그 누름틀 이름을 답한다', {
   skip: !hasWasm && 'pkg WASM 없음',
 }, async () => {

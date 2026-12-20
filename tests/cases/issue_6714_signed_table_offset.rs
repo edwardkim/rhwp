@@ -70,6 +70,7 @@ fn paginate(offset: i32, prefix: f64, text: &str, row_heights: Vec<f64>) -> Pagi
             baseline_declared_row_heights: Vec::new(),
             row_frame_heights: None,
             fragment_block_frames: Vec::new(),
+            nested_row_trims: Vec::new(),
             unwrapped_table_depth: 0,
             caption_height: 0.0,
             cell_spacing: 0.0,

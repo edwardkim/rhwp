@@ -9,6 +9,7 @@ use ttf_parser::Face;
 #[derive(Clone)]
 pub(super) struct PrintPrimary {
     source: Arc<SourceFace>,
+    paint_program_hash: [u8; 32],
     complete: bool,
     excluded_symbols: BTreeSet<u32>,
 }
@@ -52,6 +53,7 @@ impl HftOutlineFonts {
                 family,
                 PrintPrimary {
                     source,
+                    paint_program_hash: *blake3::hash(bytes).as_bytes(),
                     complete,
                     excluded_symbols,
                 },
@@ -73,10 +75,16 @@ impl HftOutlineFonts {
         style: &TextStyle,
         character: char,
     ) -> Option<Arc<[PathCommand]>> {
-        if style.is_visually_bold()
+        let continuous = style
+            .continuous_shadow
+            .as_ref()
+            .filter(|_| style.shadow_type == 2);
+        if style.bold
+            || (style.is_visually_bold() && continuous.is_none())
             || style.italic
             || style.outline_type != 0
-            || style.shadow_type != 0
+            || (style.shadow_type != 0
+                && (style.shadow_type != 2 || style.continuous_shadow.is_none()))
             || style.emboss
             || style.engrave
             || style.text_paint.is_some()
@@ -92,6 +100,16 @@ impl HftOutlineFonts {
             };
             let family = name.to_lowercase();
             if let Some(primary) = self.print_primaries.get(&family) {
+                // 헤드라인 계열의 font-weight 힌트는 브라우저의 대체 표시용이다.
+                // 실제 그림자를 만든 프로그램과 같은 경우에만 원래 획을 재생한다.
+                if style.is_visually_bold()
+                    && !continuous.is_some_and(|shadow| {
+                        shadow.source_hash == primary.paint_program_hash
+                            && shadow.face_index == primary.source.face_index
+                    })
+                {
+                    return None;
+                }
                 // 실제 FontFace의 공통 unicode-range가 제외한 빈 기호는
                 // cmap가 있다는 이유로 현재 프로그램의 소유로 되돌리지 않는다.
                 if primary.excluded_symbols.contains(&(character as u32)) {

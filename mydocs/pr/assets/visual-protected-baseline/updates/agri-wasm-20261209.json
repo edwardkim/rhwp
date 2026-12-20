@@ -1,0 +1,23 @@
+{
+  "accepted_at": "2026-12-09T05:28:22+09:00",
+  "code_commit": "43e1de9f851e0f7f8b922f75d0bcace60e2f3cfb",
+  "update_receipt": "mydocs/pr/assets/visual-protected-baseline/updates/agri-wasm-20261209.json",
+  "previous_table_sha256": "c297da167ca5f77974753497fe5516107d4a7f39d0bd6b8b90fb435e0bc7a2ad",
+  "table_sha256": "db73d2a0ef0535ee68cb169d99314687166c2edd04c715edd75646d30c377eca",
+  "evaluated_row_count": 609,
+  "increased_row_count": 1,
+  "decreased_row_count": 0,
+  "unchanged_row_count": 608,
+  "condition_evidence": "mydocs/pr/assets/integration_20261209_edit_sample10/protected/agri-wasm-conditions.json",
+  "condition_evidence_sha256": "47d14614c1600875ec8c1375342a5505da26c7766a7918659e1044452db1f0dc",
+  "acceptance_basis": "농업직업교육 보고서의 fresh WASM 전쪽 대조 결과",
+  "changed_rows": [
+    {
+      "document_id": "1ee41a26e439ec23",
+      "backend": "wasm",
+      "page": 211,
+      "previous": "99.84",
+      "updated": "99.85"
+    }
+  ]
+}

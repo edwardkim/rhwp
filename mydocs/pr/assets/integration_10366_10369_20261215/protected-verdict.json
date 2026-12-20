@@ -1,0 +1,10 @@
+{
+  "status": "numeric_checks_passed",
+  "devel_sha": "39de0c7a465e065ccd130d130c8f7fa106e7e8f0",
+  "candidate_sha": "2220004e28ccb983ef35d78676e65f5716bb62ae",
+  "datasets": 48,
+  "pages": 5264,
+  "completed_pages": 0,
+  "approved_font_floors": 0,
+  "failures": []
+}

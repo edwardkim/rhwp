@@ -1,0 +1,102 @@
+{
+  "summary": {
+    "compared_pages": 2,
+    "average_silhouette_raw_match_percent": 99.75674,
+    "worst_silhouette_raw_match_percent": 99.52995,
+    "pixel_diff_threshold": 32,
+    "average_pixel_match_percent": 95.28505,
+    "worst_pixel_match_percent": 93.20236,
+    "average_ink_match_percent": 35.56145,
+    "worst_ink_match_percent": 35.45231,
+    "average_visual_accuracy_proxy_percent": 35.56145,
+    "worst_visual_accuracy_proxy_percent": 35.45231,
+    "average_tolerant_content_match_percent": 99.75674,
+    "worst_tolerant_content_match_percent": 99.52995,
+    "worst_pages": [
+      57,
+      58
+    ]
+  },
+  "pages": [
+    {
+      "page": 57,
+      "rhwp_png": "/Users/tsjang/rhwp/output/pr-review/integration-20261219-10519-10532/after-tracking/claims/candidate/wasm/facility_pollution_study/rhwp_png/rhwp_057.png",
+      "pdf_png": "/Users/tsjang/rhwp/output/pr-review/integration-20261219-10519-10532/after-tracking/claims/candidate/wasm/facility_pollution_study/pdf_png/pdf-057.png",
+      "overlay_png": "/Users/tsjang/rhwp/mydocs/pr/assets/integration_20261219_10519_10532/pr10523/facility_pollution_study/wasm/overlay_057.png",
+      "width": 794,
+      "height": 1122,
+      "pixel_diff_threshold": 32,
+      "overlay_color_legend": {
+        "rhwp_only": "blue",
+        "pdf_only": "red",
+        "both_different": "orange",
+        "matching": "gray"
+      },
+      "total_pixels": 890868,
+      "diff_pixels": 60558,
+      "diff_ratio": 0.0679764,
+      "pixel_match_percent": 93.20236,
+      "ink_union_pixels": 93819,
+      "ink_diff_pixels": 60558,
+      "ink_diff_ratio": 0.64547693,
+      "ink_match_percent": 35.45231,
+      "visual_accuracy_proxy_percent": 35.45231,
+      "tolerant_content_match_radius_px": 2,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.52995,
+      "silhouette_raw_unmatched_pixels": 441,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 93819,
+      "tolerant_content_match_percent": 99.52995,
+      "mean_abs_channel_delta": 5.863,
+      "max_channel_delta": 255,
+      "diff_bbox": [
+        79,
+        110,
+        716,
+        1059
+      ]
+    },
+    {
+      "page": 58,
+      "rhwp_png": "/Users/tsjang/rhwp/output/pr-review/integration-20261219-10519-10532/after-tracking/claims/candidate/wasm/facility_pollution_study/rhwp_png/rhwp_058.png",
+      "pdf_png": "/Users/tsjang/rhwp/output/pr-review/integration-20261219-10519-10532/after-tracking/claims/candidate/wasm/facility_pollution_study/pdf_png/pdf-058.png",
+      "overlay_png": "/Users/tsjang/rhwp/mydocs/pr/assets/integration_20261219_10519_10532/pr10523/facility_pollution_study/wasm/overlay_058.png",
+      "width": 794,
+      "height": 1122,
+      "pixel_diff_threshold": 32,
+      "overlay_color_legend": {
+        "rhwp_only": "blue",
+        "pdf_only": "red",
+        "both_different": "orange",
+        "matching": "gray"
+      },
+      "total_pixels": 890868,
+      "diff_pixels": 23450,
+      "diff_ratio": 0.02632264,
+      "pixel_match_percent": 97.36774,
+      "ink_union_pixels": 36453,
+      "ink_diff_pixels": 23450,
+      "ink_diff_ratio": 0.6432941,
+      "ink_match_percent": 35.67059,
+      "visual_accuracy_proxy_percent": 35.67059,
+      "tolerant_content_match_radius_px": 2,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.98354,
+      "silhouette_raw_unmatched_pixels": 6,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 36453,
+      "tolerant_content_match_percent": 99.98354,
+      "mean_abs_channel_delta": 2.251,
+      "max_channel_delta": 255,
+      "diff_bbox": [
+        76,
+        109,
+        716,
+        1058
+      ]
+    }
+  ]
+}

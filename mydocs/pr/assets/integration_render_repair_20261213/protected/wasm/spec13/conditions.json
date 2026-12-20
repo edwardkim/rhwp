@@ -1,0 +1,38 @@
+{
+  "key": "spec13",
+  "backend": "wasm",
+  "pages": 71,
+  "minimum": "99.92",
+  "input_sha256": "f21edf2138e134702366f2fb6a2ab082b05c6dcb42216ec4fa2575ed292efd1d",
+  "pdf_sha256": "1d1da9e6fe22563ae2c5285bbbfc6762974fb7f002278084cbc11e5266bdc782",
+  "source_sha": "4459c8b62a5f4aae6cf3a7a91b1709bcb2c1bf55",
+  "baseline_sha": "4c254ee93fe4cd28c96742464eab5288fca3aaaa",
+  "native_binary_sha256": "eb22400145ae317339ef3d2d7cbb6aedde6b9d3bf71c127fe2f2db80ed524c94",
+  "compat": "2022",
+  "raster_backend": "wasm-canvas2d",
+  "profile": "print",
+  "dpi": 96,
+  "radius_px": 2,
+  "rasterizer_policy": "pdfium_smooth_rgb_exact_dpi_v2",
+  "silhouette_method": "threshold_boundary_color_support_v1",
+  "font_environment_sha256": null,
+  "font_program_sha256": [
+    "1a45a61e9a320c1bc62ca1401f7b23ceffffe8133dc2a9650ad4e12524f8dcab",
+    "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104",
+    "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898",
+    "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+    "5277e990b1d956cebe9ab722af163be67e3c1386359de78096800285a308e6f0",
+    "b7c90dadfc6459cba605d8556ac281bc205141c5e58c51b6d9fa9e8c5f78c5bc",
+    "423874746eb96c13b5255599135447312ed50c624d252eea1c6f3c67a83b681d",
+    "0d355f9766ffd1c7ec7648260611ddea9e12ea3c610423e552d52b921fc0f29f",
+    "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51",
+    "63738010103c4b6b33c3b67ae07668f0ec215948804b5a130354c6076cc8e3d0",
+    "9bcd6064e3b52fa30a347edd6e82506e2ec8b1602930b423c629a82c10468a5b"
+  ],
+  "wasm_file_sha256": [
+    "e5728a946cd90b6767c91821f2f0dad5d28c274879562cf16c1d6899f8ef61b2",
+    "f8fdde7f3311d3ea0da1a59599cfc36255b86cb7b4511567cb831e7b95aa1ea6"
+  ],
+  "tsv_sha256": "8872491efcc58b013f7647fcabdf0c9be12fdf14677b74410227ab3c4cdb477e",
+  "changed_renderer_png_pages": []
+}

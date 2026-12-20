@@ -1,0 +1,61 @@
+{
+  "summary": {
+    "compared_pages": 1,
+    "average_silhouette_raw_match_percent": 99.61043,
+    "worst_silhouette_raw_match_percent": 99.61043,
+    "pixel_diff_threshold": 32,
+    "average_pixel_match_percent": 95.85247,
+    "worst_pixel_match_percent": 95.85247,
+    "average_ink_match_percent": 33.66785,
+    "worst_ink_match_percent": 33.66785,
+    "average_visual_accuracy_proxy_percent": 33.66785,
+    "worst_visual_accuracy_proxy_percent": 33.66785,
+    "average_tolerant_content_match_percent": 99.61043,
+    "worst_tolerant_content_match_percent": 99.61043,
+    "worst_pages": [
+      9
+    ]
+  },
+  "pages": [
+    {
+      "page": 9,
+      "rhwp_png": "output/pr-review/issues-oldest-batch08-20261220/final-claims/wasm-exact/10546/food-drug/rhwp_png/rhwp_009.png",
+      "pdf_png": "output/pr-review/issues-oldest-batch08-20261220/final-claims/wasm-exact/10546/food-drug/pdf_png/pdf-009.png",
+      "overlay_png": "mydocs/pr/assets/issues-oldest-batch08-20261220/final-claims/10546/wasm/food-drug/overlay/overlay_009.png",
+      "width": 794,
+      "height": 1122,
+      "pixel_diff_threshold": 32,
+      "overlay_color_legend": {
+        "rhwp_only": "blue",
+        "pdf_only": "red",
+        "both_different": "orange",
+        "matching": "gray"
+      },
+      "total_pixels": 890868,
+      "diff_pixels": 36949,
+      "diff_ratio": 0.04147528,
+      "pixel_match_percent": 95.85247,
+      "ink_union_pixels": 55703,
+      "ink_diff_pixels": 36949,
+      "ink_diff_ratio": 0.66332154,
+      "ink_match_percent": 33.66785,
+      "visual_accuracy_proxy_percent": 33.66785,
+      "tolerant_content_match_radius_px": 2,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.61043,
+      "silhouette_raw_unmatched_pixels": 217,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 55703,
+      "tolerant_content_match_percent": 99.61043,
+      "mean_abs_channel_delta": 4.214,
+      "max_channel_delta": 255,
+      "diff_bbox": [
+        75,
+        121,
+        719,
+        1062
+      ]
+    }
+  ]
+}

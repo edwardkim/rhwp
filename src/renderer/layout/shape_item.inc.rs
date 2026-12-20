@@ -1,4 +1,35 @@
 // 같은 layout 모듈에서 개체 소유와 최종 표시 원점을 처리한다.
+
+/// 같은 쪽에 그린 첫 저장 줄의 위끝. 문단 원점에는 표를 배치할 때 소비한
+/// 문단 앞 간격(#7203)이 없을 수 있다. 첫 줄을 혼자 차지한 표의 확정 좌표에서
+/// 바깥 위 여백만 되짚어 후속 그림의 저장 줄 차이(#8441)를 적용한다.
+fn placed_first_tac_table_line_y(
+    tree: &PageLayoutContext,
+    para: &Paragraph,
+    section_index: usize,
+    para_index: usize,
+    picture_index: usize,
+    dpi: f64,
+) -> Option<f64> {
+    let (ci, control) = para
+        .controls
+        .iter()
+        .take(picture_index)
+        .enumerate()
+        .find(|(_, control)| control.is_treat_as_char_object())?;
+    let Control::Table(table) = control else {
+        return None;
+    };
+    if table.caption.is_some() {
+        return None;
+    }
+    let (0, _) = crate::renderer::composer::stored_owned_tac_line(para, ci)? else {
+        return None;
+    };
+    let (_, top) = tree.get_inline_shape_position(section_index, para_index, ci, None)?;
+    Some(top - hwpunit_to_px(i32::from(table.outer_margin_top), dpi))
+}
+
 impl LayoutEngine {
     /// Shape PageItem 레이아웃 (layout_column_item에서 분리)
     #[allow(clippy::too_many_arguments)]
@@ -81,9 +112,20 @@ impl LayoutEngine {
                     && matches!(para.controls.get(control_index),
                         Some(Control::Picture(picture)) if picture.common.treat_as_char)
             })
-            .and_then(|para| stored_tac_picture_line_offset_hu(para, control_index))
-            .zip(para_start_y.get(&para_index).copied())
-            .map(|(offset, origin)| origin + hwpunit_to_px(offset, self.dpi));
+            .and_then(|para| {
+                let offset = stored_tac_picture_line_offset_hu(para, control_index)?;
+                let origin = *para_start_y.get(&para_index)?;
+                let first_line_y = placed_first_tac_table_line_y(
+                    tree,
+                    para,
+                    page_content.section_index,
+                    para_index,
+                    control_index,
+                    self.dpi,
+                )
+                .unwrap_or(origin);
+                Some(first_line_y + hwpunit_to_px(offset, self.dpi))
+            });
         if has_prior_non_picture_tac && current_is_tac {
             // 현재 개체와 선행 Table/Shape가 모두 TAC인 경우에만 진행된 흐름을 쓴다.
             // 떠 있는 후속 개체는 이 흐름을 소비하지 않는다. 문단 원점을 뒤 줄 끝으로
@@ -261,8 +303,7 @@ impl LayoutEngine {
                                         para,
                                         paragraphs.get(para_index + 1),
                                         &pic.common,
-                                        i64::from(pic.common.margin.top)
-                                            + i64::from(pic.common.margin.bottom),
+                                        self.dpi,
                                         control_index,
                                     )
                                     .map(|hu| hwpunit_to_px(hu, self.dpi))
@@ -272,24 +313,9 @@ impl LayoutEngine {
                                     // 오프셋을 잰다. 그림 상자는 위·아래 캡션까지 포함한다
                                     // (07612 52쪽 문단 242: 줄2 끝 31853 + 1200 + 960 = 34013,
                                     // 줄3 vpos 56334, 차이 22321 = 그림 18919 + 캡션 3402).
-                                    let caption_hu = pic
-                                        .caption
-                                        .as_ref()
-                                        .filter(|caption| {
-                                            matches!(
-                                                caption.direction,
-                                                crate::model::shape::CaptionDirection::Top
-                                                    | crate::model::shape::CaptionDirection::Bottom
-                                            ) && caption.spacing >= 0
-                                        })
-                                        .map_or(0, |caption| {
-                                            let height = crate::renderer::composer::caption_height_px(
-                                                &pic.caption,
-                                                self.dpi,
-                                            );
-                                            (height * 7200.0 / self.dpi).round() as i64
-                                                + i64::from(caption.spacing)
-                                        });
+                                    let caption_hu = crate::renderer::layout::picture_vertical_caption_hu(
+                                        pic, self.dpi,
+                                    );
                                     crate::renderer::layout::stored_pushed_anchor_line_offset_hu(
                                         para,
                                         &pic.common,
@@ -310,25 +336,14 @@ impl LayoutEngine {
                             // gap 은 이미 소비된 공간이라, 그림을 gap 안(base 위)으로
                             // 올리면 커진 표 하단에 겹친다(셀 Enter 재현: 그림이
                             // 표 하단 위에 그려짐).
-                            let vpos_accounts_for_height =
-                                !self.profile.get().session_edited() && para_index > 0 && {
-                                    const PUSHDOWN_GAP_TOL_PX: f64 = 8.0;
-                                    let obj_h = hwpunit_to_px(pic.common.height as i32, self.dpi);
-                                    let v_cur = paragraphs[para_index]
-                                        .line_segs
-                                        .first()
-                                        .map(|s| s.vertical_pos);
-                                    let prev_end = crate::renderer::stored_previous_flow_end_hu(
-                                        paragraphs, para_index,
-                                    );
-                                    match (v_cur, prev_end) {
-                                        (Some(vc), Some(pe)) if vc > pe => {
-                                            hwpunit_to_px((vc - pe) as i32, self.dpi)
-                                                >= obj_h - PUSHDOWN_GAP_TOL_PX
-                                        }
-                                        _ => false,
-                                    }
-                                };
+                            let vpos_accounts_for_height = !self.profile.get().session_edited()
+                                && crate::renderer::stored_gap_holds_own_topbottom_object(
+                                    paragraphs,
+                                    para_index,
+                                    &pic.common,
+                                    hwpunit_to_px(pic.common.height as i32, self.dpi),
+                                    self.dpi,
+                                );
                             // [#5715] #1079 gap 휴리스틱은 그 gap 이 **현재 쪽에 물리적으로
                             // 실재**할 때만 유효하다. 쪽 리셋 뒤 유령 사다리(앞 lineage 의
                             // vpos 65410 이 리셋 0-기저 쪽에 섞임)가 만든 가짜 gap 이면
@@ -352,16 +367,58 @@ impl LayoutEngine {
                                         paragraphs, para_index,
                                     ))
                                     .is_some_and(|(line, prev_end)| {
-                                        let band = crate::renderer::float_placement::signed_hwpunit(
-                                            pic.common.vertical_offset,
-                                        )
-                                        .saturating_add(pic.common.height as i32)
-                                        .saturating_add(pic.common.margin.bottom as i32);
+                                        let band =
+                                            crate::renderer::float_placement::signed_hwpunit(
+                                                pic.common.vertical_offset,
+                                            )
+                                            .saturating_add(pic.common.height as i32)
+                                            .saturating_add(pic.common.margin.bottom as i32);
                                         hwpunit_to_px((line - prev_end - band).abs(), self.dpi)
                                             <= 0.5
                                     });
+                            // 같은 문단의 앞 자리차지 표가 이 쪽에서 문단 원점을 열었으면 저장 gap 은
+                            // 표 띠와 그림 띠를 함께 담는다. 문단 원점은 gap 의 윗변이므로 host 저장
+                            // 줄 윗변은 원점 + (저장 줄 − 앞 흐름 끝)이다. 그림 상자 바닥은 그 줄
+                            // 윗변이다(1490000-200800034 구역 1 문단 951: 앞 흐름 끝 25080 + 표 18459 +
+                            // 그림 20621 = 저장 줄 64160, 문단 911: 31487 + 표 12032 + 그림 19560 = 63079).
+                            let sibling_table_gap_line_y = (vpos_accounts_for_height
+                                && page_content.column_contents.iter().any(|column| {
+                                    column.items.iter().any(|item| {
+                                        matches!(item, PageItem::Table {
+                                            para_index: owner,
+                                            control_index: sibling,
+                                        } if *owner == para_index && *sibling < control_index)
+                                    })
+                                }))
+                            .then(|| {
+                                paragraphs[para_index]
+                                    .line_segs
+                                    .first()
+                                    .map(|seg| seg.vertical_pos)
+                                    .zip(crate::renderer::stored_previous_flow_end_hu(
+                                        paragraphs, para_index,
+                                    ))
+                                    .map(|(line, prev_end)| {
+                                        // 문단 원점은 앞 문단 끝 줄의 줄 뒤 간격까지 지난 자리다.
+                                        let prev_line_advance = paragraphs[para_index - 1]
+                                            .line_segs
+                                            .last()
+                                            .map_or(prev_end, |seg| {
+                                                seg.vertical_pos
+                                                    .saturating_add(seg.line_height)
+                                                    .saturating_add(seg.line_spacing.max(0))
+                                            });
+                                        para_base_y
+                                            + hwpunit_to_px(
+                                                line - prev_end.max(prev_line_advance),
+                                                self.dpi,
+                                            )
+                                    })
+                            })
+                            .flatten();
                             let rejects_gap_alignment = vpos_accounts_for_height
-                                && pic_y - hwpunit_to_px(pic.common.height as i32, self.dpi)
+                                && sibling_table_gap_line_y.unwrap_or(pic_y)
+                                    - hwpunit_to_px(pic.common.height as i32, self.dpi)
                                     < col_area.y - 0.5;
                             let own_line_below_band = rejects_gap_alignment && own_line_below_band;
                             let (vpos_accounts_for_height, pic_y) = if rejects_gap_alignment {
@@ -376,8 +433,24 @@ impl LayoutEngine {
                             // [#8735] 저장 gap 이 그림 상자를 담으면 상자 바닥은 host 의 저장 줄
                             // 윗변이다. 문단 시작은 그 줄에서 문단 위 간격을 뺀 자리이므로 위
                             // 간격을 되돌려 줄 윗변을 구한다(오프셋은 줄 위 띠 안에 이미 들어 있다).
+                            //
+                            // 상자 바닥이 닿는 것은 실제로 배치한 host 첫 줄이다. 문단 원점이 띠
+                            // 앞(앞 문단 끝)에 남고 줄만 저장 vpos 로 내려간 형상에서는 `문단 y +
+                            // 위 간격` 이 그 줄이 아니다 — 426_20070622 7쪽 문단 92: 원점 610.8,
+                            // 줄 756.2, 띠 = 오프셋 75 + 그림 9180HU 로 그림이 145px 위에 그려졌다.
+                            // 배치된 줄이 아직 없으면 앞 자리차지 표가 연 저장 gap 의 줄 윗변
+                            // (#8382), 그것도 없으면 종전 등식(문단 y = 줄 − 위 간격)을 쓴다.
                             let stored_gap_line_y = vpos_accounts_for_height.then(|| {
-                                pic_y + para_style.map_or(0.0, |s| s.spacing_before)
+                                picture_footnote::emitted_text_line_top(
+                                    &col_node.children,
+                                    page_content.section_index,
+                                    para_index,
+                                    0,
+                                )
+                                    .or(sibling_table_gap_line_y)
+                                    .unwrap_or_else(|| {
+                                        pic_y + para_style.map_or(0.0, |s| s.spacing_before)
+                                    })
                             });
                             // 조판이 확정한 저장 그림 프레임은 실제 배치에서도 같은 앵커를 쓴다.
                             // 뒤 호스트 줄의 원점이나 그림 높이로 이 앵커를 다시 추정하지 않는다.
@@ -440,6 +513,12 @@ impl LayoutEngine {
                                 stored_gap_line_y.filter(|_| vpos_accounts_for_height),
                             );
                             result_y = picture_placement.flow_end;
+                            // 표 뒤 그림 띠는 host 저장 줄 윗변에서 끝난다. 뒤 흐름은 그 줄부터다.
+                            if let Some(line_y) =
+                                sibling_table_gap_line_y.filter(|_| vpos_accounts_for_height)
+                            {
+                                result_y = result_y.max(line_y);
+                            }
                             if own_line_below_band {
                                 result_y = result_y.max(saved_y_offset);
                             }
@@ -458,37 +537,17 @@ impl LayoutEngine {
                                     + placement.paragraph_end(saved_y_offset - col_area.y, 0.0);
                             }
                             // layout_body_picture needs the host paragraph y for Para-relative
-                            // positioning, but InFront pictures must not rewind the
-                            // already-advanced text flow cursor back to that paragraph y.
-                            //
-                            // Keep BehindText on the legacy non-advancing path. HWP5 files such
-                            // as samples/복학원서.hwp use an empty first paragraph with a
-                            // BehindText logo; preserving the advanced cursor there inserts an
-                            // extra line-height before the following table.
-                            //
-                            // Exception: a document with no stored line layout at all (machine
-                            // generated HWPX) has no ladder to testify, so the host line that
-                            // typeset and the FullParagraph path both account for must stay.
+                            // positioning, but neither InFront nor Behind pictures take part in
+                            // the text flow: they must not rewind the already-advanced cursor
+                            // back to that paragraph y. Rewinding a BehindText logo host put the
+                            // next paragraph on the host's own line and shifted every following
+                            // line above its stored vpos (#10170).
                             if matches!(
                                 pic.common.text_wrap,
                                 crate::model::shape::TextWrap::InFrontOfText
-                            ) || textless_synthesized_host_keeps_line_for_behind_text_picture(
-                                para, pic,
+                                    | crate::model::shape::TextWrap::BehindText
                             ) {
                                 result_y = saved_y_offset;
-                            }
-                            // A co-anchored fixed title needs the otherwise
-                            // empty host's content line. Keep ordinary BehindText
-                            // logo hosts on the legacy path described above.
-                            if self.profile.get().hwp5_stored_pagination_layout() {
-                                if let Some(floor) = anchor_box_flow::backdrop_title_host_floor(
-                                    para,
-                                    &pic.common,
-                                    pic_y,
-                                    self.dpi,
-                                ) {
-                                    result_y = result_y.max(floor.min(saved_y_offset));
-                                }
                             }
                             // [Task #959] horz_rel_to=Column 의 picture 가 col_area 우측을
                             // 초과하는 위치에 emit 되면 한컴 viewer 는 column flow 에
@@ -505,7 +564,7 @@ impl LayoutEngine {
                                 let pic_width_px = hwpunit_to_px(pic_width_hu, self.dpi);
                                 let h_offset_px =
                                     hwpunit_to_px(pic.common.horizontal_offset as i32, self.dpi);
-                                let pic_emit_x = match pic.common.horz_align {
+                                let pic_emit_x = match pic.common.horz_align.on_page(self.current_page_number.get()) {
                                     crate::model::shape::HorzAlign::Left
                                     | crate::model::shape::HorzAlign::Inside => {
                                         col_area.x + h_offset_px
@@ -547,16 +606,17 @@ impl LayoutEngine {
                                             result_y
                                         },
                                     );
-                                    result_y = crate::renderer::hwp3_caption_host::stored_flow_end_px(
-                                        para,
-                                        pic,
-                                        self.profile.get(),
-                                        paragraphs.get(para_index + 1),
-                                        pic_y,
-                                        self.dpi,
-                                    )
-                                    .filter(|end| *end <= col_area.y + col_area.height)
-                                    .unwrap_or(result_y + host_line_advance);
+                                    result_y =
+                                        crate::renderer::hwp3_caption_host::stored_flow_end_px(
+                                            para,
+                                            pic,
+                                            self.profile.get(),
+                                            paragraphs.get(para_index + 1),
+                                            pic_y,
+                                            self.dpi,
+                                        )
+                                        .filter(|end| *end <= col_area.y + col_area.height)
+                                        .unwrap_or(result_y + host_line_advance);
                                 }
                             }
                             // [Task #683] 빈 paragraph (텍스트 없음) + Para-relative TopAndBottom
@@ -695,7 +755,18 @@ impl LayoutEngine {
                                 });
                             let para_start =
                                 para_start_y.get(&para_index).copied().unwrap_or(y_offset);
-                            let shape_y = if let Some((_, registered_y)) = registered_inline_pos {
+                            let saved_line = stored_mixed_control_line(
+                                para,
+                                control_index,
+                                self.profile.get(),
+                            )
+                            .and_then(|index| para.line_segs.get(index).map(|line| (index, line)));
+                            let shape_y = if let Some((_, line)) = saved_line {
+                                col_area.y + hwpunit_to_px(
+                                    line.vertical_pos.saturating_add(i32::from(common.margin.top)),
+                                    self.dpi,
+                                )
+                            } else if let Some((_, registered_y)) = registered_inline_pos {
                                 registered_y
                             } else if has_full_para_item {
                                 para_start
@@ -703,7 +774,50 @@ impl LayoutEngine {
                                 y_offset
                             };
 
-                            if !already_registered {
+                            if let Some((owner, line)) = saved_line {
+                                // A row owns the outer widths of all its object slots.
+                                // The next object starts after the preceding outer boxes.
+                                let mut preceding_width = 0i64;
+                                let mut row_width = 0i64;
+                                for (index, control) in para.controls.iter().enumerate() {
+                                    if control_line_seg_index(para, index) != Some(owner) {
+                                        continue;
+                                    }
+                                    let width = match control {
+                                        Control::Table(table) => i64::from(table.common.width)
+                                            + i64::from(table.outer_margin_left)
+                                            + i64::from(table.outer_margin_right),
+                                        Control::Shape(shape) => i64::from(shape.common().width)
+                                            + i64::from(shape.common().margin.left)
+                                            + i64::from(shape.common().margin.right),
+                                        _ => 0,
+                                    };
+                                    row_width += width;
+                                    if index < control_index {
+                                        preceding_width += width;
+                                    }
+                                }
+                                let alignment = styles.para_styles.get(para.para_shape_id as usize)
+                                    .map(|style| style.alignment)
+                                    .unwrap_or(Alignment::Left);
+                                let remaining = (i64::from(line.segment_width) - row_width).max(0);
+                                let alignment_offset = match alignment {
+                                    Alignment::Center | Alignment::Distribute => remaining / 2,
+                                    Alignment::Right => remaining,
+                                    _ => 0,
+                                };
+                                let x = col_area.x + (i64::from(line.column_start)
+                                    + preceding_width + alignment_offset + i64::from(common.margin.left))
+                                    as f64 * self.dpi / 7200.0;
+                                tree.set_inline_shape_position(
+                                    page_content.section_index,
+                                    para_index,
+                                    control_index,
+                                    None,
+                                    x,
+                                    shape_y,
+                                );
+                            } else if !already_registered {
                                 let comp = composed.get(para_index);
                                 let para_style_id = comp
                                     .map(|c| c.para_style_id as usize)

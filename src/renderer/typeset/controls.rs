@@ -63,6 +63,7 @@ pub(super) fn prepare_no_table_host_wrap(
     st: &mut TypesetState,
     page_def: &crate::model::page::PageDef,
     para: &Paragraph,
+    next_para: Option<&Paragraph>,
     para_idx: usize,
     has_table: bool,
 ) {
@@ -76,14 +77,21 @@ pub(super) fn prepare_no_table_host_wrap(
                 }
             }
         }
+    }
 
-        // [#6175] 저장 밴드를 적용하지 못했고 기존 밴드도 없을 때만 자기 기하로 유도한다.
-        // 저장 cs/sw와 달리 any_seg를 켜지 않으며, 그룹 개체도 기존 helper가 판별한다.
-        if st.host_wrap_needs_derived_lane() {
-            let col_w_hu = st.host_wrap_column_width_hu();
-            if let Some(lane) = super::square_float_left_lane_width(para, col_w_hu) {
-                st.arm_derived_host_wrap(para_idx, lane);
-            }
+    // [#6175] 저장 밴드를 적용하지 못했고 기존 밴드도 없을 때만 자기 기하로 유도한다.
+    // 저장 cs/sw와 달리 any_seg를 켜지 않으며, 그룹 개체도 기존 helper가 판별한다.
+    // 글자처럼 취급한 표는 host 줄 흐름 안의 내용이라 어울림 개체의 레인을 바꾸지 않는다
+    // (1054_산업활동동향 6쪽: 제목 TAC 표와 어울림 OLE 차트가 한 host). 자리차지·어울림
+    // 표가 있는 host 는 표 흐름이 밴드를 소유한다.
+    let only_inline_tables = para
+        .controls
+        .iter()
+        .all(|control| !matches!(control, Control::Table(table) if !table.common.treat_as_char));
+    if (!has_table || only_inline_tables) && st.host_wrap_needs_derived_lane() {
+        let col_w_hu = st.host_wrap_column_width_hu();
+        if let Some(lane) = super::square_float_left_lane_width(para, next_para, col_w_hu) {
+            st.arm_derived_host_wrap(para_idx, lane);
         }
     }
 }
@@ -176,11 +184,52 @@ pub(super) fn place_decoration_table_with_storage<S: crate::storage::Storage>(
             )?;
         }
     }
-    st.emit_decoration_table_with_storage(para_idx, ctrl_idx, storage)?;
-    // [#4568] 현재 쪽을 넘는 잔여 행만 다음 쪽 대기열에 남긴다.
-    // 포맷은 Shape 발행 뒤, 앵커/가용 영역 조회 전에 수행한다.
+    // 저장 줄이 바로 다음 쪽에서 재시작하고 분할 금지인 부동 표가 새 쪽에
+    // 온전히 들어가면, 현재 앵커의 장식으로 잘라 그리지 않고 표 전체를 넘긴다.
     let origin = anchor_origin.unwrap_or_else(|| st.decoration_table_flow_height());
     let ft = format(origin < 1.0)?;
+    if decoration_table::whole_overlay_moves_to_next_page(
+        para,
+        table,
+        &ft,
+        next_para,
+        origin,
+        st.base_available_height(),
+        st.profile,
+        dpi,
+    ) {
+        let offset = crate::renderer::hwpunit_to_px(
+            crate::renderer::float_placement::signed_hwpunit(table.common.vertical_offset),
+            dpi,
+        );
+        st.defer_stored_frame_with_storage(
+            super::DeferredStoredFrameControl {
+                target_page: None,
+                kind: super::DeferredStoredFrameKind::AbsoluteShape,
+                para_index: para_idx,
+                control_index: ctrl_idx,
+                placement: crate::renderer::float_placement::ParagraphFloatPlacement {
+                    flow: crate::renderer::float_placement::ParagraphFloatFlow::NextLine,
+                    anchor_y: -offset,
+                    stored_host_origin: Some(0.0),
+                    stored_successor_line_origin: None,
+                    table_left: None,
+                    table_top: crate::renderer::hwpunit_to_px(
+                        i32::from(table.outer_margin_top),
+                        dpi,
+                    ),
+                    occupied_bottom: 0.0,
+                },
+                following_body_para_index: None,
+            },
+            storage,
+        )?;
+        st.finish_decoration_table_with_storage(para_idx, ctrl_idx, None, storage)?;
+        return Ok(());
+    }
+    st.emit_decoration_table_with_storage(para_idx, ctrl_idx, storage)?;
+    // [#4568] 현재 쪽을 넘는 잔여 행만 다음 쪽 대기열에 남긴다.
+    // 앵커/가용 영역 조회에는 위에서 확정한 동일 표 포맷을 쓴다.
     let continuation = decoration_table::continuation(
         para,
         table,
@@ -290,13 +339,27 @@ pub(super) fn prepare_table_control_with_storage<S: crate::storage::Storage>(
     if follows_tac_frame {
         st.advance_column_or_new_page_with_storage(storage)?;
     }
-    if table_entry::needs_stored_line_advance(
-        para,
-        table,
-        order_pos,
-        st.table_control_page().has_items,
-        dpi,
-    ) {
+    let stored_owner = super::stored_control_only_reset_host(para, page.profile)
+        && table.common.treat_as_char
+        && crate::renderer::layout::control_line_seg_index(para, ctrl_idx).is_some();
+    let needs_advance = if stored_owner {
+        shape_flow::anchor_line_rewinds_to_next_page(para, ctrl_idx)
+            && shape_flow::page_still_holds_lines_before_anchor(
+                para_idx,
+                para,
+                ctrl_idx,
+                &st.current_items,
+            )
+    } else {
+        table_entry::needs_stored_line_advance(
+            para,
+            table,
+            order_pos,
+            st.table_control_page().has_items,
+            dpi,
+        )
+    };
+    if needs_advance {
         st.advance_column_or_new_page_with_storage(storage)?;
     }
     let frame = st.inline_flow_input(0.0, false);
@@ -588,7 +651,8 @@ pub(super) fn place_table_host_shape_with_storage<S: crate::storage::Storage>(
             return Ok(());
         }
     }
-    let mut flow = shape_flow::prepare(ctrl, para, ctrl_idx, dpi);
+    let stored_owner = super::stored_control_only_reset_host(para, st.profile);
+    let mut flow = shape_flow::prepare(ctrl, para, ctrl_idx, dpi, stored_owner);
     // [#8458] 자기 줄이 이미 글줄 항목으로 이 쪽에 놓였으면 그 줄 높이는 소비됐다.
     // 글자처럼 취급한 개체는 그 줄 안에 있으므로 줄 높이를 다시 판정·누적하지 않는다
     // (156759019 pi=29 줄1: 공백 글자 + TAC 로고, 글줄 53.1px 를 두 번 세어 로고만 다음 쪽).
@@ -634,7 +698,18 @@ pub(super) fn place_table_host_shape_with_storage<S: crate::storage::Storage>(
             && st.layout.body_area.y + st.current_height + extra <= st.layout.page_height + 0.5
     });
     while !spills_to_leaving_page
-        && flow.needs_advance(st.table_host_shape_page(), || st.available_height())
+        && flow.needs_advance(
+            shape_flow::TableHostShapePage {
+                host_tail_line_spacing: shape_flow::placed_host_tail_line_spacing_px(
+                    para_idx,
+                    para,
+                    &st.current_items,
+                    dpi,
+                ),
+                ..st.table_host_shape_page()
+            },
+            || st.available_height(),
+        )
     {
         // 단 기준 개체가 다음 단에 들어가면 개체만 이월한다. 뒤 본문은 남은
         // 현재 단을 채우며, 저장 줄의 단 경계에서 예약 개체 뒤로 이어진다.
@@ -749,6 +824,31 @@ pub(super) fn try_place_empty_para_float_table(
         return false;
     };
     st.commit_empty_float_table(para_idx, ctrl_idx, placement, lanes);
+    // 빈 host 의 글줄은 자리차지 표들 아래로 흐르는 본문 한 줄이다. 저장 줄 사다리가
+    // 없는(재조판한) host 는 뒤 문단의 저장 vpos 가 그 줄을 기록하지 않으므로, 마지막
+    // 표를 놓은 뒤 줄 전진량을 흐름에 더한다(#10071: issue1639 양수 오프셋 fixture,
+    // 한/글 2020 Print 의 C11 표 아래 첫 글줄이 rhwp 보다 한 줄 = 21.3px 아래).
+    let all_floats_placed = para.controls.iter().enumerate().all(|(index, control)| {
+        !matches!(control, crate::model::control::Control::Table(other)
+            if crate::renderer::float_placement::is_para_topbottom_float(&other.common))
+            || st.current_items.iter().any(|item| {
+                matches!(item, crate::renderer::pagination::PageItem::Table { para_index, control_index }
+                    if *para_index == para_idx && *control_index == index)
+            })
+    });
+    if all_floats_placed && para.line_segs.iter().all(super::is_synthetic_line_seg) {
+        if let Some(line) = para.line_segs.first() {
+            let advance = crate::renderer::hwpunit_to_px(
+                line.line_height.saturating_add(line.line_spacing),
+                dpi,
+            );
+            if advance > 0.0 {
+                st.advance_flow_by(advance);
+                // 그리기도 같은 흐름 끝에서 뒤 문단을 시작한다.
+                st.record_stored_paragraph_flow_end(para_idx, st.current_height);
+            }
+        }
+    }
     true
 }
 
@@ -830,7 +930,51 @@ pub(super) fn try_place_stored_tac_paragraph(
         return false;
     }
     let source_frame = st.stored_tac_line_frame(para, paragraphs.get(para_idx + 1), styles);
-    if let Some(placement) = stored_tac::prepare_computed(
+    // A closed preceding object frame already owns its successor's leading
+    // spacing. The stored TAC plan must use that same origin for fit and paint.
+    let shared_spacing_before =
+        crate::renderer::float_placement::stored_frame_successor_shared_spacing_px(
+            &st.paragraph_float_placements,
+            para_idx,
+            fmt.spacing_before,
+            st.current_height,
+        );
+    let stored_plan = |st: &TypesetState| {
+        stored_tac::prepare(
+            para_idx,
+            para,
+            fmt,
+            measured_tables,
+            styles,
+            st.stored_tac_page(paragraphs),
+            shared_spacing_before,
+            para_idx
+                .checked_sub(1)
+                .and_then(|index| paragraphs.get(index)),
+            para_idx
+                .checked_sub(1)
+                .and_then(|index| paragraphs.get(index))
+                .and_then(|previous| styles.para_styles.get(previous.para_shape_id as usize))
+                .map_or(0.0, |shape| shape.spacing_after),
+            paragraphs.get(para_idx + 1),
+            paragraphs
+                .get(para_idx + 1)
+                .and_then(|next| styles.para_styles.get(next.para_shape_id as usize))
+                .map_or(0.0, |shape| shape.spacing_before),
+            styles
+                .para_styles
+                .get(para.para_shape_id as usize)
+                .is_some_and(|style| style.page_break_before),
+            || st.available_height(),
+            source_frame,
+            dpi,
+        )
+    };
+    // HWP5 쪽·단 맨 위 저장 간격 경로는 일반 저장 TAC 계획이 같은 저장 원점에 표를 두지
+    // 못할 때만 쓴다. 같은 원점이면 일반 계획이 단 저장 축을 세운다(07966 250쪽: 뒤 글줄이
+    // 한/글 위치). 일반 계획이 위 간격을 버려 표를 끌어올리면 저장 간격 경로가 맞다(0254
+    // 5쪽: 위 간격 1500 + 표 70735 가 본문에 들고 뒤 줄 간격만 넘친다).
+    let computed = stored_tac::prepare_computed(
         para_idx,
         para,
         paragraphs.get(para_idx + 1),
@@ -845,10 +989,18 @@ pub(super) fn try_place_stored_tac_paragraph(
         || st.available_height(),
         source_frame,
         dpi,
-    ) {
+    )
+    .filter(|placement| {
+        placement.stored_page_origin.is_none()
+            || stored_plan(st)
+                .and_then(|plan| plan.control_origin(placement.control_index, dpi))
+                .is_none_or(|origin| (origin - placement.inline.y).abs() > 0.5)
+    });
+    if let Some(placement) = computed {
         // 합성 표 줄의 간격은 확정 끝에 이미 포함된다. 같은 끝점에서 좌표축을
         // 연결해 다음 문단의 lazy 역산이 그 간격을 다시 더하지 않게 한다.
         let rebase_line_origin = placement.rebase_line_origin;
+        let stored_page_origin = placement.stored_page_origin;
         let lazy_origin = para.line_segs.first().map(|seg| {
             seg.vertical_pos
                 .saturating_add(seg.line_height)
@@ -915,47 +1067,17 @@ pub(super) fn try_place_stored_tac_paragraph(
             st.commit_deferred_table_anchor(para_idx, paragraphs, styles);
             st.record_vpos_lazy_origin(lazy_origin);
             st.mark_vpos_ladder_dirty();
+        } else if let Some(frame) = stored_page_origin {
+            // 저장 줄이 세운 단 축은 일반 저장 TAC 계획과 같은 방식으로 기록한다.
+            st.commit_deferred_table_anchor(para_idx, paragraphs, styles);
+            st.record_vpos_page_origin(Some(frame.source_origin_hu));
+            st.record_vpos_column_anchor(frame.column_anchor_y);
+            st.record_vpos_origin_provenance(true);
+            st.record_vpos_lazy_origin(None);
         }
         return true;
     }
-    // A closed preceding object frame already owns its successor's leading
-    // spacing. The stored TAC plan must use that same origin for fit and paint.
-    let shared_spacing_before =
-        crate::renderer::float_placement::stored_frame_successor_shared_spacing_px(
-            &st.paragraph_float_placements,
-            para_idx,
-            fmt.spacing_before,
-            st.current_height,
-        );
-    let Some(plan) = stored_tac::prepare(
-        para_idx,
-        para,
-        fmt,
-        measured_tables,
-        styles,
-        st.stored_tac_page(paragraphs),
-        shared_spacing_before,
-        para_idx
-            .checked_sub(1)
-            .and_then(|index| paragraphs.get(index)),
-        para_idx
-            .checked_sub(1)
-            .and_then(|index| paragraphs.get(index))
-            .and_then(|previous| styles.para_styles.get(previous.para_shape_id as usize))
-            .map_or(0.0, |shape| shape.spacing_after),
-        paragraphs.get(para_idx + 1),
-        paragraphs
-            .get(para_idx + 1)
-            .and_then(|next| styles.para_styles.get(next.para_shape_id as usize))
-            .map_or(0.0, |shape| shape.spacing_before),
-        styles
-            .para_styles
-            .get(para.para_shape_id as usize)
-            .is_some_and(|style| style.page_break_before),
-        || st.available_height(),
-        source_frame,
-        dpi,
-    ) else {
+    let Some(plan) = stored_plan(st) else {
         return false;
     };
     for line in &plan.lines {

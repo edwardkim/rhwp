@@ -1,0 +1,90 @@
+{
+  "10519": {
+    "head": "92139ecea4bdf5843729917690fe7e44638acb19",
+    "applied": [
+      {
+        "source": "5dca49cea7da49e0901f9719bb05eb39bae87692",
+        "applied": "006da58953f7282104c1fed96adbe8785ebfc414"
+      },
+      {
+        "source": "92139ecea4bdf5843729917690fe7e44638acb19",
+        "applied": "4036b38d96f036bba13b3cb3652c2b2ab4026c29"
+      }
+    ],
+    "reviewer": "jangster77"
+  },
+  "10523": {
+    "head": "350a07b0f676356196f5b4f504b00e0bddce7975",
+    "applied": [
+      {
+        "source": "7a928a386959908050e4a673eacb908ee1cb3fdf",
+        "applied": "99a6b838b45ca14dbca7ef3ae215721471279cbb"
+      },
+      {
+        "source": "f12f3613a4f231bd4ae99992696a488dcf8bc377",
+        "applied": "5212211bd4ffd0a4bea8a691080fe5859880345e"
+      },
+      {
+        "source": "864a24b014e09eb534c51b5744b4e72ddcff390a",
+        "applied": "fc5ccc0b56ceaff56e3c8c585747eea0a4bf13d8"
+      },
+      {
+        "source": "350a07b0f676356196f5b4f504b00e0bddce7975",
+        "applied": "6e3779e21890b72d04c4421721fb07021f708d50"
+      }
+    ],
+    "reviewer": "jangster77"
+  },
+  "10527": {
+    "head": "2e14a8f8e6a06c30847e76fae7a525c2b15c76b6",
+    "applied": [
+      {
+        "source": "dd6c6e0b88c4453863915082ecbf7516fbf5f8ab",
+        "applied": "1538e767f214404e3cb305b3609548f08fad98e1"
+      },
+      {
+        "source": "2e14a8f8e6a06c30847e76fae7a525c2b15c76b6",
+        "applied": "5fb86b2fa3b86b63f61ddb5311675c2093a7ac93"
+      }
+    ],
+    "reviewer": "jangster77"
+  },
+  "10530": {
+    "head": "f9692874f042ee33eb3b8143031e23ac713bf9d7",
+    "applied": [
+      {
+        "source": "4cf8b83fa612dc3d59d9de08be137e290a21b039",
+        "applied": "8e17e76ae67f6aa5c073106dc81f44cdc6596ab3"
+      },
+      {
+        "source": "f9692874f042ee33eb3b8143031e23ac713bf9d7",
+        "applied": "5d7b9e426a7c8c036a7a75bebe344e56f5cc31ff"
+      }
+    ],
+    "reviewer": "jangster77"
+  },
+  "10532": {
+    "head": "3da055671f1e72c27616a3d554dcd42b00d283c8",
+    "applied": [
+      {
+        "source": "7bf049bc5ab18004129b276f236ce5fae26c8d41",
+        "applied": "0bb5346556d0465d0929ec5716daf97e41bdd74a"
+      },
+      {
+        "source": "3da055671f1e72c27616a3d554dcd42b00d283c8",
+        "applied": "55ed224c465f9cddb3648df9bdf0d69bb5677620"
+      }
+    ],
+    "reviewer": "jangster77"
+  },
+  "10533": {
+    "head": "cf05a06d81a27bcbdbb43ba7e1ee045b5ae37ad4",
+    "applied": [
+      {
+        "source": "cf05a06d81a27bcbdbb43ba7e1ee045b5ae37ad4",
+        "applied": "103e18430dedfef957547fc85000e8dcf9012389"
+      }
+    ],
+    "reviewer": "jangster77"
+  }
+}

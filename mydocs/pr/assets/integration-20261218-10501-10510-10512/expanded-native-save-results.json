@@ -1,0 +1,185 @@
+[
+  {
+    "case": "ole",
+    "iteration": 0,
+    "file_sha256": "b1d821d59439fbc997405b5f5164923beb22553083b9b38a5a7416176fe88799",
+    "border": [
+      "#FF0000",
+      "283",
+      "SOLID"
+    ],
+    "bin_item": "image1",
+    "bin_path": "BinData/image1.ole",
+    "bin_sha256": "93369ea188b7f66150c7a6c80f92e9074b269e7e7297263e53d9807740b2a46d"
+  },
+  {
+    "case": "ole",
+    "iteration": 1,
+    "file_sha256": "7fea79ddc3f2554e76c03f854eb6dde38d21d8e18f8c90023b88901118b571ce",
+    "border": [
+      "#FF0000",
+      "283",
+      "SOLID"
+    ],
+    "bin_item": "image1",
+    "bin_path": "BinData/image1.OLE",
+    "bin_sha256": "93369ea188b7f66150c7a6c80f92e9074b269e7e7297263e53d9807740b2a46d"
+  },
+  {
+    "case": "ole",
+    "iteration": 2,
+    "file_sha256": "7fea79ddc3f2554e76c03f854eb6dde38d21d8e18f8c90023b88901118b571ce",
+    "border": [
+      "#FF0000",
+      "283",
+      "SOLID"
+    ],
+    "bin_item": "image1",
+    "bin_path": "BinData/image1.OLE",
+    "bin_sha256": "93369ea188b7f66150c7a6c80f92e9074b269e7e7297263e53d9807740b2a46d"
+  },
+  {
+    "case": "print_info",
+    "iteration": 0,
+    "file_sha256": "e661518ee783b203b99e4badd4552e71ad08d790f879100a720a449aabf9df9f",
+    "print_info": [
+      {
+        "name": "PrintAutoFootNote",
+        "type": "boolean",
+        "value": "true"
+      },
+      {
+        "name": "PrintAutoHeadNote",
+        "type": "boolean",
+        "value": "false"
+      },
+      {
+        "name": "PrintMethod",
+        "type": "short",
+        "value": "4"
+      },
+      {
+        "name": "OverlapSize",
+        "type": "short",
+        "value": "500"
+      },
+      {
+        "name": "PrintCropMark",
+        "type": "short",
+        "value": "1"
+      },
+      {
+        "name": "BinderHoleType",
+        "type": "short",
+        "value": "2"
+      },
+      {
+        "name": "ZoomX",
+        "type": "short",
+        "value": "90"
+      },
+      {
+        "name": "ZoomY",
+        "type": "short",
+        "value": "80"
+      }
+    ],
+    "settings_sha256": "b0b82a3e1032764be7d865857a2062ced42c38d7dfce6e9a4acb50da01e4f3e5"
+  },
+  {
+    "case": "print_info",
+    "iteration": 1,
+    "file_sha256": "e661518ee783b203b99e4badd4552e71ad08d790f879100a720a449aabf9df9f",
+    "print_info": [
+      {
+        "name": "PrintAutoFootNote",
+        "type": "boolean",
+        "value": "true"
+      },
+      {
+        "name": "PrintAutoHeadNote",
+        "type": "boolean",
+        "value": "false"
+      },
+      {
+        "name": "PrintMethod",
+        "type": "short",
+        "value": "4"
+      },
+      {
+        "name": "OverlapSize",
+        "type": "short",
+        "value": "500"
+      },
+      {
+        "name": "PrintCropMark",
+        "type": "short",
+        "value": "1"
+      },
+      {
+        "name": "BinderHoleType",
+        "type": "short",
+        "value": "2"
+      },
+      {
+        "name": "ZoomX",
+        "type": "short",
+        "value": "90"
+      },
+      {
+        "name": "ZoomY",
+        "type": "short",
+        "value": "80"
+      }
+    ],
+    "settings_sha256": "b0b82a3e1032764be7d865857a2062ced42c38d7dfce6e9a4acb50da01e4f3e5"
+  },
+  {
+    "case": "print_info",
+    "iteration": 2,
+    "file_sha256": "e661518ee783b203b99e4badd4552e71ad08d790f879100a720a449aabf9df9f",
+    "print_info": [
+      {
+        "name": "PrintAutoFootNote",
+        "type": "boolean",
+        "value": "true"
+      },
+      {
+        "name": "PrintAutoHeadNote",
+        "type": "boolean",
+        "value": "false"
+      },
+      {
+        "name": "PrintMethod",
+        "type": "short",
+        "value": "4"
+      },
+      {
+        "name": "OverlapSize",
+        "type": "short",
+        "value": "500"
+      },
+      {
+        "name": "PrintCropMark",
+        "type": "short",
+        "value": "1"
+      },
+      {
+        "name": "BinderHoleType",
+        "type": "short",
+        "value": "2"
+      },
+      {
+        "name": "ZoomX",
+        "type": "short",
+        "value": "90"
+      },
+      {
+        "name": "ZoomY",
+        "type": "short",
+        "value": "80"
+      }
+    ],
+    "settings_sha256": "b0b82a3e1032764be7d865857a2062ced42c38d7dfce6e9a4acb50da01e4f3e5"
+  }
+]

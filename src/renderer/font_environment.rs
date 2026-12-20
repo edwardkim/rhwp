@@ -45,6 +45,8 @@ pub struct FontEnvironment {
     /// 다른 원본의 자동 공급·저장 메트릭은 같은 세션에서도 유지한다.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     replace_source_metrics_for: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) hci_poppy_italic_program: Option<HciPoppyItalicProgram>,
     /// 호출자가 공급을 확인한 글리프 폴백. 키는 치환 후의 최종 face이며,
     /// 기본 face가 없는 글자만 이 순서로 측정·출력한다. IR에는 저장하지 않는다.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
@@ -63,10 +65,15 @@ pub struct FontEnvironment {
 pub struct FontProgramIdentity {
     digest: [u8; 32],
     standalone_resource: bool,
+    browser_local: bool,
 }
 crate::storage::clone_copy!(FontProgramIdentity);
 
 impl FontProgramIdentity {
+    pub(crate) fn is_browser_local(self) -> bool {
+        self.browser_local
+    }
+
     pub(crate) fn matches(
         &self,
         source_digest: &[u8; 32],
@@ -260,6 +267,15 @@ fn deserialize_source_metric_policy<'de, D: serde::Deserializer<'de>>(
     bool::deserialize(deserializer).map(Some)
 }
 
+/// HCI Poppy의 독립 기울임 프로그램과 일반체의 합성 기울임은
+/// 동일한 HWP 글꼴 레코드에서도 인쇄 환경에 따라 달라진다.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) enum HciPoppyItalicProgram {
+    Synthetic,
+    Hft,
+}
+
 impl FontEnvironment {
     pub(crate) fn with_observed_substitutions(
         base: Option<&Self>,
@@ -276,6 +292,7 @@ impl FontEnvironment {
             true_type_faces: Vec::new(),
             preserve_source_metrics: None,
             replace_source_metrics_for: Vec::new(),
+            hci_poppy_italic_program: None,
             document_substitutions: Vec::new(),
             glyph_fallbacks: BTreeMap::new(),
             document_glyph_fallbacks: Vec::new(),
@@ -681,6 +698,7 @@ impl FontEnvironment {
             true_type_faces: true_type_faces.into_iter().collect(),
             preserve_source_metrics: Some(true),
             replace_source_metrics_for: Vec::new(),
+            hci_poppy_italic_program: None,
             glyph_fallbacks: BTreeMap::new(),
             document_glyph_fallbacks: Vec::new(),
             document_substitutions,
@@ -1118,9 +1136,9 @@ impl FontEnvironment {
                     .get(source)
                     .map(|program| program.program_id.as_str())
             })?;
-        let (id, standalone_resource) = id
-            .strip_prefix("sweep-")
-            .map_or((id, false), |digest| (digest, true));
+        let browser_local = id.strip_prefix("browser-local-");
+        let standalone = browser_local.or_else(|| id.strip_prefix("sweep-"));
+        let id = standalone.unwrap_or(id);
         if id.len() != 64 {
             return None;
         }
@@ -1130,7 +1148,8 @@ impl FontEnvironment {
         }
         Some(FontProgramIdentity {
             digest,
-            standalone_resource,
+            standalone_resource: standalone.is_some(),
+            browser_local: browser_local.is_some(),
         })
     }
 

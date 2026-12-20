@@ -135,6 +135,75 @@ fn complete_stored_prefix_advance(
     )
 }
 
+/// 저장 표 앞의 제어 전용 줄에 표 높이가 중복 기록되어도 실제 원점은
+/// 작은 텍스트 줄의 전진을 따른다. 표 뒤 제어 줄과 다음 문단의 저장
+/// vpos까지 닫힐 때만 전체 문단의 끝을 상한으로 사용한다.
+fn closed_control_only_host_advance(
+    para: &Paragraph,
+    next: &Paragraph,
+    fmt: &FormattedParagraph,
+    styles: &crate::renderer::style_resolver::ResolvedStyleSet,
+    dpi: f64,
+) -> Option<f64> {
+    use crate::model::paragraph::LineSeg;
+
+    let [anchor, object, ..] = para.line_segs.as_slice() else {
+        return None;
+    };
+    if para.stored_text_partition_is_dirty()
+        || para.cell_format_vpos_dirty
+        || next.stored_text_partition_is_dirty()
+        || next.cell_format_vpos_dirty
+        || fmt.computed_host_lines.is_some()
+        || fmt.line_count() != para.line_segs.len()
+        || !para
+            .controls
+            .iter()
+            .any(|control| matches!(control, Control::SectionDef(_)))
+        || para.controls.iter().any(|control| match control {
+            Control::Table(table) => {
+                table.caption.is_some()
+                    || table.cells.iter().any(|cell| cell.dirty_flag)
+                    || i64::from(object.line_height)
+                        != i64::from(table.common.height)
+                            + i64::from(table.outer_margin_top)
+                            + i64::from(table.outer_margin_bottom)
+            }
+            _ => !crate::renderer::control_is_body_flow_neutral_marker(control),
+        })
+        || anchor.text_height <= 0
+        || anchor.line_height <= anchor.text_height
+        || anchor.line_height != object.line_height
+        || anchor
+            .vertical_pos
+            .checked_add(anchor.text_height)?
+            .checked_add(anchor.line_spacing)?
+            != object.vertical_pos
+    {
+        return None;
+    }
+    let tail = crate::renderer::tac_host_control_only_tail_hu(para, 1)?;
+    let last_bottom = object
+        .vertical_pos
+        .checked_add(object.line_height)?
+        .checked_add(object.line_spacing)?
+        .checked_add(tail)?;
+    let successor = next.line_segs.first()?;
+    let before = styles
+        .para_styles
+        .get(next.para_shape_id as usize)?
+        .spacing_before;
+    if successor.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+        || last_bottom.checked_add(crate::renderer::px_to_hwpunit(
+            fmt.spacing_after + before,
+            dpi,
+        ))? != successor.vertical_pos
+    {
+        return None;
+    }
+    Some(hwpunit_to_px(last_bottom.checked_sub(anchor.vertical_pos)?, dpi) + fmt.spacing_after)
+}
+
 #[allow(clippy::too_many_arguments)]
 pub(super) fn measure(
     para_idx: usize,
@@ -182,7 +251,28 @@ pub(super) fn measure(
                         .is_some_and(|style| {
                             style.line_spacing_type == crate::model::style::LineSpacingType::Percent
                         });
-                    let trailing = if seg.line_spacing > 0 || percent_spacing {
+                    // 배치(layout)·저장 줄 경로와 같이, 다음 저장 줄이 줄간격과 문단 간격을 전량
+                    // 닫으면 전량을 센다(성북구 자원순환집행계획 41쪽 문단 387 → 388: 끝 vpos
+                    // 34338 + 다음 앞 간격 400 = 34738, 반간격만 세면 뒤 lazy 원점이 6px 어긋나
+                    // [표 2-15] 앵커가 위로 간다).
+                    let next_spacing_before = next_para
+                        .and_then(|next| styles.para_styles.get(next.para_shape_id as usize))
+                        .map_or(0.0, |style| style.spacing_before);
+                    // 저장 사다리는 2022 계열 조판이다. 한글 2024 에뮬레이션은 앵커 줄을 회수하므로
+                    // 저장 닫힘을 근거로 쓰지 않는다(아래 경계 helper 의 `!hangul2024_layout` 과 같다).
+                    let full_spacing = !profile.hangul2024_layout()
+                        && crate::renderer::composer::tac_next_line_full_spacing(
+                            para,
+                            next_para,
+                            fmt.spacing_after,
+                            next_spacing_before,
+                            seg,
+                            profile,
+                            dpi,
+                        );
+                    let trailing = if full_spacing {
+                        hwpunit_to_px(seg.line_spacing, dpi)
+                    } else if seg.line_spacing > 0 || percent_spacing {
                         crate::renderer::composer::tac_host_trailing_spacing_at_boundary(
                             para,
                             next_para,
@@ -523,6 +613,22 @@ pub(super) fn measure(
                         fmt.spacing_before
                     }
             })
+            .unwrap_or(cap)
+    } else {
+        cap
+    };
+    // 선불식 할부거래업자 주요정보 3쪽의 저장 앵커는 1500+1200 HU를
+    // 차지하고, 표와 제어 줄의 끝은 다음 문단의 9464 HU에 닫힌다.
+    // 2024 호환의 앵커 회수와 편집한 문단의 흐름을 이 저장값으로 대체하지 않는다.
+    let cap = if profile.hwp5_stored_pagination_layout()
+        && !profile.hangul2024_layout()
+        && !profile.session_edited()
+        && tac_count == 1
+        && tac_owned_lines.as_slice() == [1]
+    {
+        next_para
+            .and_then(|next| closed_control_only_host_advance(para, next, fmt, styles, dpi))
+            .map(|advance| advance + stored_column_top_spacing_before)
             .unwrap_or(cap)
     } else {
         cap

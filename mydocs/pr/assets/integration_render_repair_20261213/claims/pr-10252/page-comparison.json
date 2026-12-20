@@ -1,0 +1,554 @@
+[
+  {
+    "pr": 10252,
+    "key": "kmcc",
+    "backend": "native",
+    "submitted_path": "mydocs/report/task_m100_10231/head/native/kmcc.tsv",
+    "submitted_head": "e30b35f9b1a1b1540396deb970a51499a87d0e70",
+    "measured_pdf_sha256": "279f409767d8ac562aaa20818364501d46e67b18eeec97194c6214bdad07b25d",
+    "submitted_pdf_identity_confirmed": true,
+    "submitted_tsv_sha256": "266ca2c9c6d71996c468545071f656a1521f478cbcd47d24f42e824e512362a1",
+    "conditions_equal": true,
+    "candidate_tsv": "mydocs/pr/assets/integration_render_repair_20261213/claims/pr-10252/kmcc/native/silhouette.tsv",
+    "base_doc_counts": {
+      "rhwp": 2,
+      "pdf": 2
+    },
+    "candidate_doc_counts": {
+      "rhwp": 2,
+      "pdf": 2
+    },
+    "matching_pdf_page_pngs": true,
+    "all_source_page_sets_match": true,
+    "pages": [
+      {
+        "page": 1,
+        "base_raw": "99.98535",
+        "candidate_raw": "99.98535",
+        "submitted_display": "99.25",
+        "candidate_display": "99.99",
+        "png_sha_equal": true,
+        "below_90": false,
+        "below_98": false,
+        "below_submitted": false,
+        "devel_drop_over_2pp": false
+      },
+      {
+        "page": 2,
+        "base_raw": "99.96216",
+        "candidate_raw": "99.96216",
+        "submitted_display": "99.04",
+        "candidate_display": "99.96",
+        "png_sha_equal": true,
+        "below_90": false,
+        "below_98": false,
+        "below_submitted": false,
+        "devel_drop_over_2pp": false
+      }
+    ]
+  },
+  {
+    "pr": 10252,
+    "key": "kmcc",
+    "backend": "wasm",
+    "submitted_path": "mydocs/report/task_m100_10231/head/wasm/kmcc.tsv",
+    "submitted_head": "e30b35f9b1a1b1540396deb970a51499a87d0e70",
+    "measured_pdf_sha256": "279f409767d8ac562aaa20818364501d46e67b18eeec97194c6214bdad07b25d",
+    "submitted_pdf_identity_confirmed": true,
+    "submitted_tsv_sha256": "a75330a6edd193370f412fd5e1d1ddb1364e6ad866d8086675964d82df967e2b",
+    "conditions_equal": true,
+    "candidate_tsv": "mydocs/pr/assets/integration_render_repair_20261213/claims/pr-10252/kmcc/wasm/silhouette.tsv",
+    "base_doc_counts": {
+      "rhwp": 2,
+      "pdf": 2
+    },
+    "candidate_doc_counts": {
+      "rhwp": 2,
+      "pdf": 2
+    },
+    "matching_pdf_page_pngs": true,
+    "all_source_page_sets_match": true,
+    "pages": [
+      {
+        "page": 1,
+        "base_raw": "99.98549",
+        "candidate_raw": "99.98549",
+        "submitted_display": "99.59",
+        "candidate_display": "99.99",
+        "png_sha_equal": true,
+        "below_90": false,
+        "below_98": false,
+        "below_submitted": false,
+        "devel_drop_over_2pp": false
+      },
+      {
+        "page": 2,
+        "base_raw": "99.96284",
+        "candidate_raw": "99.96284",
+        "submitted_display": "99.87",
+        "candidate_display": "99.96",
+        "png_sha_equal": true,
+        "below_90": false,
+        "below_98": false,
+        "below_submitted": false,
+        "devel_drop_over_2pp": false
+      }
+    ]
+  },
+  {
+    "pr": 10252,
+    "key": "nifs",
+    "backend": "native",
+    "submitted_path": "mydocs/report/task_m100_10231/head/native/nifs.tsv",
+    "submitted_head": "e30b35f9b1a1b1540396deb970a51499a87d0e70",
+    "measured_pdf_sha256": "c4417d9eea9674bafdf379e6ecb1341e475b8999f89bd43a3ab9b87ec194c4d5",
+    "submitted_pdf_identity_confirmed": true,
+    "submitted_tsv_sha256": "a1dd6c817a0dd2db4012dd1a9c40feb7938ef2aa6e71b559c008a163eadfd66a",
+    "conditions_equal": true,
+    "candidate_tsv": "mydocs/pr/assets/integration_render_repair_20261213/claims/pr-10252/nifs/native/silhouette.tsv",
+    "base_doc_counts": {
+      "rhwp": 4,
+      "pdf": 4
+    },
+    "candidate_doc_counts": {
+      "rhwp": 4,
+      "pdf": 4
+    },
+    "matching_pdf_page_pngs": true,
+    "all_source_page_sets_match": true,
+    "pages": [
+      {
+        "page": 1,
+        "base_raw": "99.98319",
+        "candidate_raw": "99.98319",
+        "submitted_display": "99.59",
+        "candidate_display": "99.98",
+        "png_sha_equal": true,
+        "below_90": false,
+        "below_98": false,
+        "below_submitted": false,
+        "devel_drop_over_2pp": false
+      },
+      {
+        "page": 2,
+        "base_raw": "100.0",
+        "candidate_raw": "100.0",
+        "submitted_display": "99.90",
+        "candidate_display": "100.00",
+        "png_sha_equal": true,
+        "below_90": false,
+        "below_98": false,
+        "below_submitted": false,
+        "devel_drop_over_2pp": false
+      },
+      {
+        "page": 3,
+        "base_raw": "100.0",
+        "candidate_raw": "100.0",
+        "submitted_display": "99.95",
+        "candidate_display": "100.00",
+        "png_sha_equal": true,
+        "below_90": false,
+        "below_98": false,
+        "below_submitted": false,
+        "devel_drop_over_2pp": false
+      },
+      {
+        "page": 4,
+        "base_raw": "99.96862",
+        "candidate_raw": "99.96862",
+        "submitted_display": "98.90",
+        "candidate_display": "99.97",
+        "png_sha_equal": true,
+        "below_90": false,
+        "below_98": false,
+        "below_submitted": false,
+        "devel_drop_over_2pp": false
+      }
+    ]
+  },
+  {
+    "pr": 10252,
+    "key": "nifs",
+    "backend": "wasm",
+    "submitted_path": "mydocs/report/task_m100_10231/head/wasm/nifs.tsv",
+    "submitted_head": "e30b35f9b1a1b1540396deb970a51499a87d0e70",
+    "measured_pdf_sha256": "c4417d9eea9674bafdf379e6ecb1341e475b8999f89bd43a3ab9b87ec194c4d5",
+    "submitted_pdf_identity_confirmed": true,
+    "submitted_tsv_sha256": "2f90f59c27654f73ed59499ba8dc922b15a2e3ffe17764161e9d49870f63f5b3",
+    "conditions_equal": true,
+    "candidate_tsv": "mydocs/pr/assets/integration_render_repair_20261213/claims/pr-10252/nifs/wasm/silhouette.tsv",
+    "base_doc_counts": {
+      "rhwp": 4,
+      "pdf": 4
+    },
+    "candidate_doc_counts": {
+      "rhwp": 4,
+      "pdf": 4
+    },
+    "matching_pdf_page_pngs": true,
+    "all_source_page_sets_match": true,
+    "pages": [
+      {
+        "page": 1,
+        "base_raw": "99.98472",
+        "candidate_raw": "99.98472",
+        "submitted_display": "99.93",
+        "candidate_display": "99.98",
+        "png_sha_equal": true,
+        "below_90": false,
+        "below_98": false,
+        "below_submitted": false,
+        "devel_drop_over_2pp": false
+      },
+      {
+        "page": 2,
+        "base_raw": "100.0",
+        "candidate_raw": "100.0",
+        "submitted_display": "99.82",
+        "candidate_display": "100.00",
+        "png_sha_equal": true,
+        "below_90": false,
+        "below_98": false,
+        "below_submitted": false,
+        "devel_drop_over_2pp": false
+      },
+      {
+        "page": 3,
+        "base_raw": "100.0",
+        "candidate_raw": "100.0",
+        "submitted_display": "99.95",
+        "candidate_display": "100.00",
+        "png_sha_equal": true,
+        "below_90": false,
+        "below_98": false,
+        "below_submitted": false,
+        "devel_drop_over_2pp": false
+      },
+      {
+        "page": 4,
+        "base_raw": "99.97132",
+        "candidate_raw": "99.97132",
+        "submitted_display": "99.97",
+        "candidate_display": "99.97",
+        "png_sha_equal": true,
+        "below_90": false,
+        "below_98": false,
+        "below_submitted": false,
+        "devel_drop_over_2pp": false
+      }
+    ]
+  },
+  {
+    "pr": 10252,
+    "key": "south",
+    "backend": "native",
+    "submitted_path": "mydocs/report/task_m100_10231/head/native/south.tsv",
+    "submitted_head": "e30b35f9b1a1b1540396deb970a51499a87d0e70",
+    "measured_pdf_sha256": "bd881e18f5b158759413eb93af91463499355c6c1bffb57b1b3809a1e36cdbea",
+    "submitted_pdf_identity_confirmed": true,
+    "submitted_tsv_sha256": "25f4b3e21f63ca6237b35c64801b72373531862c658cc72fd7e1a5e02ffad82e",
+    "conditions_equal": true,
+    "candidate_tsv": "mydocs/pr/assets/integration_render_repair_20261213/claims/pr-10252/south/native/silhouette.tsv",
+    "base_doc_counts": {
+      "rhwp": 3,
+      "pdf": 3
+    },
+    "candidate_doc_counts": {
+      "rhwp": 3,
+      "pdf": 3
+    },
+    "matching_pdf_page_pngs": true,
+    "all_source_page_sets_match": true,
+    "pages": [
+      {
+        "page": 1,
+        "base_raw": "100.0",
+        "candidate_raw": "100.0",
+        "submitted_display": "99.99",
+        "candidate_display": "100.00",
+        "png_sha_equal": true,
+        "below_90": false,
+        "below_98": false,
+        "below_submitted": false,
+        "devel_drop_over_2pp": false
+      },
+      {
+        "page": 2,
+        "base_raw": "100.0",
+        "candidate_raw": "100.0",
+        "submitted_display": "100.00",
+        "candidate_display": "100.00",
+        "png_sha_equal": true,
+        "below_90": false,
+        "below_98": false,
+        "below_submitted": false,
+        "devel_drop_over_2pp": false
+      },
+      {
+        "page": 3,
+        "base_raw": "99.98941",
+        "candidate_raw": "99.98941",
+        "submitted_display": "99.97",
+        "candidate_display": "99.99",
+        "png_sha_equal": true,
+        "below_90": false,
+        "below_98": false,
+        "below_submitted": false,
+        "devel_drop_over_2pp": false
+      }
+    ]
+  },
+  {
+    "pr": 10252,
+    "key": "south",
+    "backend": "wasm",
+    "submitted_path": "mydocs/report/task_m100_10231/head/wasm/south.tsv",
+    "submitted_head": "e30b35f9b1a1b1540396deb970a51499a87d0e70",
+    "measured_pdf_sha256": "bd881e18f5b158759413eb93af91463499355c6c1bffb57b1b3809a1e36cdbea",
+    "submitted_pdf_identity_confirmed": true,
+    "submitted_tsv_sha256": "a515cff9f7dfb85b8646ad34758fda3c9923bfdac05c1f02ad93cffa52c90f70",
+    "conditions_equal": true,
+    "candidate_tsv": "mydocs/pr/assets/integration_render_repair_20261213/claims/pr-10252/south/wasm/silhouette.tsv",
+    "base_doc_counts": {
+      "rhwp": 3,
+      "pdf": 3
+    },
+    "candidate_doc_counts": {
+      "rhwp": 3,
+      "pdf": 3
+    },
+    "matching_pdf_page_pngs": true,
+    "all_source_page_sets_match": true,
+    "pages": [
+      {
+        "page": 1,
+        "base_raw": "100.0",
+        "candidate_raw": "100.0",
+        "submitted_display": "99.97",
+        "candidate_display": "100.00",
+        "png_sha_equal": true,
+        "below_90": false,
+        "below_98": false,
+        "below_submitted": false,
+        "devel_drop_over_2pp": false
+      },
+      {
+        "page": 2,
+        "base_raw": "100.0",
+        "candidate_raw": "100.0",
+        "submitted_display": "100.00",
+        "candidate_display": "100.00",
+        "png_sha_equal": true,
+        "below_90": false,
+        "below_98": false,
+        "below_submitted": false,
+        "devel_drop_over_2pp": false
+      },
+      {
+        "page": 3,
+        "base_raw": "99.98953",
+        "candidate_raw": "99.98953",
+        "submitted_display": "99.94",
+        "candidate_display": "99.99",
+        "png_sha_equal": true,
+        "below_90": false,
+        "below_98": false,
+        "below_submitted": false,
+        "devel_drop_over_2pp": false
+      }
+    ]
+  },
+  {
+    "pr": 10252,
+    "key": "west",
+    "backend": "native",
+    "submitted_path": "mydocs/report/task_m100_10231/head/native/west.tsv",
+    "submitted_head": "e30b35f9b1a1b1540396deb970a51499a87d0e70",
+    "measured_pdf_sha256": "2309d7eb854a5e4451d4065771ad88f32aeb50cf64a929e7c5acbb07315f5b7e",
+    "submitted_pdf_identity_confirmed": true,
+    "submitted_tsv_sha256": "52e983f676dd83f403f388a2627394f6ccf9eb0217517036e333ce7e4c88c69b",
+    "conditions_equal": true,
+    "candidate_tsv": "mydocs/pr/assets/integration_render_repair_20261213/claims/pr-10252/west/native/silhouette.tsv",
+    "base_doc_counts": {
+      "rhwp": 6,
+      "pdf": 6
+    },
+    "candidate_doc_counts": {
+      "rhwp": 6,
+      "pdf": 6
+    },
+    "matching_pdf_page_pngs": true,
+    "all_source_page_sets_match": true,
+    "pages": [
+      {
+        "page": 1,
+        "base_raw": "100.0",
+        "candidate_raw": "100.0",
+        "submitted_display": "97.20",
+        "candidate_display": "100.00",
+        "png_sha_equal": true,
+        "below_90": false,
+        "below_98": false,
+        "below_submitted": false,
+        "devel_drop_over_2pp": false
+      },
+      {
+        "page": 2,
+        "base_raw": "99.86051",
+        "candidate_raw": "99.86051",
+        "submitted_display": "97.06",
+        "candidate_display": "99.86",
+        "png_sha_equal": true,
+        "below_90": false,
+        "below_98": false,
+        "below_submitted": false,
+        "devel_drop_over_2pp": false
+      },
+      {
+        "page": 3,
+        "base_raw": "100.0",
+        "candidate_raw": "100.0",
+        "submitted_display": "98.54",
+        "candidate_display": "100.00",
+        "png_sha_equal": true,
+        "below_90": false,
+        "below_98": false,
+        "below_submitted": false,
+        "devel_drop_over_2pp": false
+      },
+      {
+        "page": 4,
+        "base_raw": "100.0",
+        "candidate_raw": "100.0",
+        "submitted_display": "99.93",
+        "candidate_display": "100.00",
+        "png_sha_equal": true,
+        "below_90": false,
+        "below_98": false,
+        "below_submitted": false,
+        "devel_drop_over_2pp": false
+      },
+      {
+        "page": 5,
+        "base_raw": "100.0",
+        "candidate_raw": "100.0",
+        "submitted_display": "99.95",
+        "candidate_display": "100.00",
+        "png_sha_equal": true,
+        "below_90": false,
+        "below_98": false,
+        "below_submitted": false,
+        "devel_drop_over_2pp": false
+      },
+      {
+        "page": 6,
+        "base_raw": "100.0",
+        "candidate_raw": "100.0",
+        "submitted_display": "99.99",
+        "candidate_display": "100.00",
+        "png_sha_equal": true,
+        "below_90": false,
+        "below_98": false,
+        "below_submitted": false,
+        "devel_drop_over_2pp": false
+      }
+    ]
+  },
+  {
+    "pr": 10252,
+    "key": "west",
+    "backend": "wasm",
+    "submitted_path": "mydocs/report/task_m100_10231/head/wasm/west.tsv",
+    "submitted_head": "e30b35f9b1a1b1540396deb970a51499a87d0e70",
+    "measured_pdf_sha256": "2309d7eb854a5e4451d4065771ad88f32aeb50cf64a929e7c5acbb07315f5b7e",
+    "submitted_pdf_identity_confirmed": true,
+    "submitted_tsv_sha256": "c3c85d70de435126106df3831025c7fd9f19a13587fb2f52aa7afdeac05055c6",
+    "conditions_equal": true,
+    "candidate_tsv": "mydocs/pr/assets/integration_render_repair_20261213/claims/pr-10252/west/wasm/silhouette.tsv",
+    "base_doc_counts": {
+      "rhwp": 6,
+      "pdf": 6
+    },
+    "candidate_doc_counts": {
+      "rhwp": 6,
+      "pdf": 6
+    },
+    "matching_pdf_page_pngs": true,
+    "all_source_page_sets_match": true,
+    "pages": [
+      {
+        "page": 1,
+        "base_raw": "99.87742",
+        "candidate_raw": "99.87742",
+        "submitted_display": "97.17",
+        "candidate_display": "99.88",
+        "png_sha_equal": true,
+        "below_90": false,
+        "below_98": false,
+        "below_submitted": false,
+        "devel_drop_over_2pp": false
+      },
+      {
+        "page": 2,
+        "base_raw": "99.86356",
+        "candidate_raw": "99.86356",
+        "submitted_display": "99.70",
+        "candidate_display": "99.86",
+        "png_sha_equal": true,
+        "below_90": false,
+        "below_98": false,
+        "below_submitted": false,
+        "devel_drop_over_2pp": false
+      },
+      {
+        "page": 3,
+        "base_raw": "100.0",
+        "candidate_raw": "100.0",
+        "submitted_display": "99.83",
+        "candidate_display": "100.00",
+        "png_sha_equal": true,
+        "below_90": false,
+        "below_98": false,
+        "below_submitted": false,
+        "devel_drop_over_2pp": false
+      },
+      {
+        "page": 4,
+        "base_raw": "100.0",
+        "candidate_raw": "100.0",
+        "submitted_display": "99.96",
+        "candidate_display": "100.00",
+        "png_sha_equal": true,
+        "below_90": false,
+        "below_98": false,
+        "below_submitted": false,
+        "devel_drop_over_2pp": false
+      },
+      {
+        "page": 5,
+        "base_raw": "100.0",
+        "candidate_raw": "100.0",
+        "submitted_display": "99.97",
+        "candidate_display": "100.00",
+        "png_sha_equal": true,
+        "below_90": false,
+        "below_98": false,
+        "below_submitted": false,
+        "devel_drop_over_2pp": false
+      },
+      {
+        "page": 6,
+        "base_raw": "100.0",
+        "candidate_raw": "100.0",
+        "submitted_display": "100.00",
+        "candidate_display": "100.00",
+        "png_sha_equal": true,
+        "below_90": false,
+        "below_98": false,
+        "below_submitted": false,
+        "devel_drop_over_2pp": false
+      }
+    ]
+  }
+]

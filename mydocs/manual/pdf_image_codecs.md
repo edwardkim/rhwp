@@ -126,10 +126,9 @@ CARGO_TARGET_DIR="${rhwp_review_target_dir:?공용 target의 절대 경로를 �
 .\scripts\wasm-pack-locked.ps1 --target web --out-dir pkg
 ```
 
-기본 feature를 유지하므로 `wasm-api`도 포함됩니다. `--out-dir pkg`가 성공하면 wrapper가
-`rhwp-studio/public/`의 JS·WASM을 동기화합니다. 다른 out-dir은 자동 동기화하지 않습니다.
-최적화 종료와 pkg/public 파일 해시를 확인하고 실행 중인 Studio에서 캐시를 새로 고칩니다.
-실제 HTTP로 받은 JS·WASM 바이트도 같은 해시인지 확인합니다.
+기본 feature를 유지하므로 `wasm-api`도 포함됩니다. Vite 개발 서버는 `pkg/`의 JS·WASM을 사용합니다.
+최적화 종료와 `pkg/`의 파일 해시를 확인하고, Studio를 새로고침해 실제 HTTP 응답과 대조합니다.
+`public/`을 직접 제공하는 호스트는 빌드 뒤 [명시적 동기화](dev_environment_guide.md#wasm-빌드)를 실행합니다.
 
 초기화한 실제 WASM의 `HwpDocument.getPdfImportSupport()`를 JSON으로 읽으면 문서를 열기 전에
 지원 코덱·ICC·복구 기능을 알 수 있습니다. `supportsPdfImport()`는 PDF 입력 자체의 활성 여부만 반환합니다.

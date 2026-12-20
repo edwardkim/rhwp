@@ -251,11 +251,13 @@
     "export-tables": {
       "untrusted": [
         "tables[].caption",
+        "tables[].preview[]",
         "tables[].cells[].text",
         "tables[].cells[].nested[]"
       ],
       "origins": {
         "tables[].caption": "표 캡션 텍스트",
+        "tables[].preview[]": "셀 문단의 미리보기 텍스트",
         "tables[].cells[].text": "셀 문단 텍스트 결합값",
         "tables[].cells[].nested[]": "중첩 표 — caption/cells 가 같은 규칙으로 재귀한다"
       },
@@ -874,6 +876,13 @@
       "untrusted": [],
       "origins": {},
       "note": "문서를 열지 않는다 — run 계획서 문법의 자기서술(JSON Schema)이다.",
+      "category": "엔진-전용",
+      "forbiddenSlots": []
+    },
+    "bench": {
+      "untrusted": [],
+      "origins": {},
+      "note": "입력 경로, 크기, 쪽 수, 본문 좌표, 시간과 작업량은 파일 정보나 엔진 측정값이다. 미측정 사유는 고정된 분류이며 문서 본문과 렌더 결과는 싣지 않는다.",
       "category": "엔진-전용",
       "forbiddenSlots": []
     },

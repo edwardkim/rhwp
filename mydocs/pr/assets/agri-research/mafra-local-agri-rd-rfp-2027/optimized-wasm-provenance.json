@@ -1,0 +1,44 @@
+{
+  "source": "2958e6aef44038520ac92564a3600fb04246fdd4",
+  "stage": "Optimized locked-wrapper build and focused Chromium capture passed.",
+  "pre_optimization_wasm": {
+    "sha256": "45f67cb7ede1a7675f1c3a3090cef234123f50a7ae08c1be49c837545b35d7b7",
+    "bytes": 42613385
+  },
+  "renderer_source_diff_sha256": "dc932fa86ed40477def1efd474b30f5aeb37dca2fbac0ccb01be98f52e875c9b",
+  "locked_wasm_pack": {
+    "target": "web",
+    "profile": "release-test"
+  },
+  "cargo": {
+    "rust_toolchain": "1.94.0",
+    "lto": false,
+    "codegen_units": 16,
+    "opt_level": 1,
+    "debug": 0
+  },
+  "pending_binaryen": {
+    "version": 133,
+    "sha256": "8f25e9fd5db0fc5f210003aaa432922feb2e52d309e430def2f929e34da9466b"
+  },
+  "observed_kst": "2026-12-09T04:16:10+09:00",
+  "optimized_wasm": {
+    "sha256": "8a8dc4653f06dc058e30396cbb2d5baa48ecaec8cf6fd6842ebe87b45d0b13c0",
+    "bytes": 31693155
+  },
+  "canonical_optimizer_flags": [
+    "-O"
+  ],
+  "binaryen_threads": 1,
+  "cargo_intermediate_wasm": [
+    {
+      "name": "rhwp.wasm",
+      "bytes": 45864238,
+      "sha256": "e797be55687aacf0717d0b7da519bc3eda9b017405862ad630d943d9dbd4d22d"
+    }
+  ],
+  "build_log_sha256": "03de275226f79fe45d37384bcc4185c80ff0173e61016de9385684a1c740c338",
+  "wasm_pack_exit": 0,
+  "focused_chromium_exit": 0,
+  "pre_optimization_observation": "wasm-bindgen output observed with optimization still queued"
+}

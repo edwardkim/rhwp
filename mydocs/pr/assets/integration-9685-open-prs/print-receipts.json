@@ -1,0 +1,144 @@
+{
+  "cases": [
+    {
+      "input": "samples/issue10465/tac-table-text-host-offset-0.hwpx",
+      "input_sha256": "b304dc86569d9eee0640351d5dad9ab53ca3e72a02381f3adea5baced94c61e9",
+      "pdf": "pdf/issue10465/tac-table-text-host-offset-0-2024.pdf",
+      "pdf_sha256": "905f225948ebe11d37707d3b5c46a5b6ece5bc5c1f06d9dacfcf948df27d7219",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2024",
+        "job_id": "5f557e65-08df-4e8d-9e34-a5280a71a4c8",
+        "print_result": {
+          "job_id": "5f557e65-08df-4e8d-9e34-a5280a71a4c8",
+          "engine": "2024",
+          "hancom_version": "13.0.0.4225",
+          "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 1,
+          "bytes": 16693
+        },
+        "download_result": {
+          "job_id": "5f557e65-08df-4e8d-9e34-a5280a71a4c8",
+          "engine": "2024",
+          "hancom_version": "13.0.0.4225",
+          "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 1,
+          "size": 16693,
+          "sha256": "905f225948ebe11d37707d3b5c46a5b6ece5bc5c1f06d9dacfcf948df27d7219"
+        },
+        "request_options": {
+          "timeout_seconds": 900
+        }
+      }
+    },
+    {
+      "input": "samples/issue10465/tac-table-text-host-offset-206.hwpx",
+      "input_sha256": "39b5646ec2ea6c8ed88a637c269d5091eb167ed8d67e5acf90fa22e4a9cf3f3d",
+      "pdf": "pdf/issue10465/tac-table-text-host-offset-206-2024.pdf",
+      "pdf_sha256": "b722d5d94d40ade558e0177976a0d4016bd53ec74d20ee26773991e124903348",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2024",
+        "job_id": "177ad0b6-e96b-46b4-87c4-d18e05b39083",
+        "print_result": {
+          "job_id": "177ad0b6-e96b-46b4-87c4-d18e05b39083",
+          "engine": "2024",
+          "hancom_version": "13.0.0.4225",
+          "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 1,
+          "bytes": 16693
+        },
+        "download_result": {
+          "job_id": "177ad0b6-e96b-46b4-87c4-d18e05b39083",
+          "engine": "2024",
+          "hancom_version": "13.0.0.4225",
+          "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 1,
+          "size": 16693,
+          "sha256": "b722d5d94d40ade558e0177976a0d4016bd53ec74d20ee26773991e124903348"
+        },
+        "request_options": {
+          "timeout_seconds": 900
+        }
+      }
+    },
+    {
+      "input": "samples/issue10466/cell-picture-negative-offset-one-page-table.hwpx",
+      "input_sha256": "1db23720828940520600e4ba8e7c2cf43f9ced98e5c632304e017f950695e70e",
+      "pdf": "pdf/issue10466/cell-picture-negative-offset-one-page-table-2024.pdf",
+      "pdf_sha256": "c2d58206a7920a4e4581ba62fc06c584d2de5d8fd37610450b6dc873140ec919",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2024",
+        "job_id": "8396f8d7-f8d8-4ee0-99ff-452c6613feab",
+        "print_result": {
+          "job_id": "8396f8d7-f8d8-4ee0-99ff-452c6613feab",
+          "engine": "2024",
+          "hancom_version": "13.0.0.4225",
+          "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 1,
+          "bytes": 17673
+        },
+        "download_result": {
+          "job_id": "8396f8d7-f8d8-4ee0-99ff-452c6613feab",
+          "engine": "2024",
+          "hancom_version": "13.0.0.4225",
+          "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 1,
+          "size": 17673,
+          "sha256": "c2d58206a7920a4e4581ba62fc06c584d2de5d8fd37610450b6dc873140ec919"
+        },
+        "request_options": {
+          "timeout_seconds": 900
+        }
+      }
+    },
+    {
+      "input": "samples/issue10466/cell-picture-negative-offset-row-boundary.hwpx",
+      "input_sha256": "23b5ad7aa2bb186ae33876abc135e5f17aed14dbbce23ed9afd91195cf04f54b",
+      "pdf": "pdf/issue10466/cell-picture-negative-offset-row-boundary-2024.pdf",
+      "pdf_sha256": "5464b704ce77e1a801d3cc24a18f23b9af36a6bc96ab1b9e11076c065af9912c",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2024",
+        "job_id": "3c26b6a7-c65d-4e45-b70d-768fb0e01eff",
+        "print_result": {
+          "job_id": "3c26b6a7-c65d-4e45-b70d-768fb0e01eff",
+          "engine": "2024",
+          "hancom_version": "13.0.0.4225",
+          "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 2,
+          "bytes": 19086
+        },
+        "download_result": {
+          "job_id": "3c26b6a7-c65d-4e45-b70d-768fb0e01eff",
+          "engine": "2024",
+          "hancom_version": "13.0.0.4225",
+          "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 2,
+          "size": 19086,
+          "sha256": "5464b704ce77e1a801d3cc24a18f23b9af36a6bc96ab1b9e11076c065af9912c"
+        },
+        "request_options": {
+          "timeout_seconds": 900
+        }
+      }
+    }
+  ]
+}

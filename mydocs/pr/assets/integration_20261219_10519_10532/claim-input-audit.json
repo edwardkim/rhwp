@@ -1,0 +1,222 @@
+[
+  {
+    "pr": 10519,
+    "key": "symbol-slot-gungsuh-2020",
+    "input": "samples/issue8315/symbol-slot-gungsuh.hwpx",
+    "input_sha256": "57d6ce6cb6e449b3bab5222d1f7d2106d188b81e6f93595db63c023041cce26b",
+    "pdf": "pdf/issue8315/symbol-slot-gungsuh-2020.pdf",
+    "pdf_sha256": "709d38e6ac7e600333d8019005aae09d74cf12fba9e43dd00f06a7b21aacf866",
+    "creator": "Hwp 2020 11.0.0.9172",
+    "producer": "Hancom PDF 1.3.0.550",
+    "pdf_pages": "1"
+  },
+  {
+    "pr": 10519,
+    "key": "symbol-slot-gungsuh-2024",
+    "input": "samples/issue8315/symbol-slot-gungsuh.hwpx",
+    "input_sha256": "57d6ce6cb6e449b3bab5222d1f7d2106d188b81e6f93595db63c023041cce26b",
+    "pdf": "pdf/issue8315/symbol-slot-gungsuh-2024.pdf",
+    "pdf_sha256": "3c3d6b0318bc0020ca30511ad5ff86d469f7cb83a5ff44d29aeab7e57a7a36ce",
+    "creator": "Hwp 2024 13.0.0.4225",
+    "producer": "Hancom PDF 1.3.0.550",
+    "pdf_pages": "1"
+  },
+  {
+    "pr": 10519,
+    "key": "symbol-slot-hft-hanyang-junggothic-2020",
+    "input": "samples/issue8315/symbol-slot-hft-hanyang-junggothic.hwpx",
+    "input_sha256": "c2cd0ee4138995565b043ca78b71811f69aff3a3136887393dbbb2856edcf619",
+    "pdf": "pdf/issue8315/symbol-slot-hft-hanyang-junggothic-2020.pdf",
+    "pdf_sha256": "f705d617dcdf1e62938198c1a62198948aec7f24a8bf4a598c993330cbb7e593",
+    "creator": "Hwp 2020 11.0.0.9172",
+    "producer": "Hancom PDF 1.3.0.550",
+    "pdf_pages": "1"
+  },
+  {
+    "pr": 10519,
+    "key": "symbol-slot-hft-hanyang-junggothic-2024",
+    "input": "samples/issue8315/symbol-slot-hft-hanyang-junggothic.hwpx",
+    "input_sha256": "c2cd0ee4138995565b043ca78b71811f69aff3a3136887393dbbb2856edcf619",
+    "pdf": "pdf/issue8315/symbol-slot-hft-hanyang-junggothic-2024.pdf",
+    "pdf_sha256": "39e834bd95b96c4cfe17de18f2f47a9d3ca0da85578080b34b581923790e43d9",
+    "creator": "Hwp 2024 13.0.0.4225",
+    "producer": "Hancom PDF 1.3.0.550",
+    "pdf_pages": "1"
+  },
+  {
+    "pr": 10519,
+    "key": "symbol-slot-hft-human-myeongjo-2020",
+    "input": "samples/issue8315/symbol-slot-hft-human-myeongjo.hwpx",
+    "input_sha256": "151faa6038e318e117fbae927fb44f548e43a27893eec36e86aa451ad45a47d4",
+    "pdf": "pdf/issue8315/symbol-slot-hft-human-myeongjo-2020.pdf",
+    "pdf_sha256": "838b2b524c60bbafe3ef81935a0a61ae8a18142ed38055b6b67534c52d58a097",
+    "creator": "Hwp 2020 11.0.0.9172",
+    "producer": "Hancom PDF 1.3.0.550",
+    "pdf_pages": "1"
+  },
+  {
+    "pr": 10519,
+    "key": "symbol-slot-hft-human-myeongjo-2024",
+    "input": "samples/issue8315/symbol-slot-hft-human-myeongjo.hwpx",
+    "input_sha256": "151faa6038e318e117fbae927fb44f548e43a27893eec36e86aa451ad45a47d4",
+    "pdf": "pdf/issue8315/symbol-slot-hft-human-myeongjo-2024.pdf",
+    "pdf_sha256": "a9fa1520bb5585161c5820f2e6190c3f884588cda7614644c78c1a2fadf25e5e",
+    "creator": "Hwp 2024 13.0.0.4225",
+    "producer": "Hancom PDF 1.3.0.550",
+    "pdf_pages": "1"
+  },
+  {
+    "pr": 10519,
+    "key": "symbol-slot-hysinmyeongjo-2020",
+    "input": "samples/issue8315/symbol-slot-hysinmyeongjo.hwpx",
+    "input_sha256": "f24fd75ec371a5681d6f9d36ed07647e6473723cbf583ac2632fa53d51c351a1",
+    "pdf": "pdf/issue8315/symbol-slot-hysinmyeongjo-2020.pdf",
+    "pdf_sha256": "d22801ce4fa5e2b56e72d9df31099a4daaa5d8a692b6c7e6806372e73b2918ef",
+    "creator": "Hwp 2020 11.0.0.9172",
+    "producer": "Hancom PDF 1.3.0.550",
+    "pdf_pages": "1"
+  },
+  {
+    "pr": 10519,
+    "key": "symbol-slot-hysinmyeongjo-2024",
+    "input": "samples/issue8315/symbol-slot-hysinmyeongjo.hwpx",
+    "input_sha256": "f24fd75ec371a5681d6f9d36ed07647e6473723cbf583ac2632fa53d51c351a1",
+    "pdf": "pdf/issue8315/symbol-slot-hysinmyeongjo-2024.pdf",
+    "pdf_sha256": "692dde859004bfc7740c275c6088f8dc038cfb060e17e6ff95af90c026068727",
+    "creator": "Hwp 2024 13.0.0.4225",
+    "producer": "Hancom PDF 1.3.0.550",
+    "pdf_pages": "1"
+  },
+  {
+    "pr": 10519,
+    "key": "lang-slot-ranges-2020",
+    "input": "samples/issue8136/lang-slot-ranges.hwpx",
+    "input_sha256": "575de965af86769779a8533b7eea73f79d4ab76737b9daacc514728c92d8e0eb",
+    "pdf": "pdf/issue8136/lang-slot-ranges-2020.pdf",
+    "pdf_sha256": "e2558adb5cd167f7cf5b7013e439ffc2a52fda5eac02b8f6961156699d38235f",
+    "creator": "Hwp 2020 11.0.0.9172",
+    "producer": "Hancom PDF 1.3.0.550",
+    "pdf_pages": "2"
+  },
+  {
+    "pr": 10519,
+    "key": "lang-slot-ranges-2024",
+    "input": "samples/issue8136/lang-slot-ranges.hwpx",
+    "input_sha256": "575de965af86769779a8533b7eea73f79d4ab76737b9daacc514728c92d8e0eb",
+    "pdf": "pdf/issue8136/lang-slot-ranges-2024.pdf",
+    "pdf_sha256": "27a3d1916d078fa064be171c777807d4f278cd62059c810decaf7a0d233f327d",
+    "creator": "Hwp 2024 13.0.0.564",
+    "producer": "Hancom PDF 1.3.0.547",
+    "pdf_pages": "2"
+  },
+  {
+    "pr": 10519,
+    "key": "germany_law_ch3_resaved2020-2020",
+    "input": "samples/issue8482/germany_law_ch3_resaved2020.hwp",
+    "input_sha256": "945183c9102bb7c62c137779d0765c6ab4fa5f36453ba7990f1e91ca3b98401f",
+    "pdf": "pdf/issue8482/mcp-11.0.0.9172/germany_law_ch3_resaved2020-2020.pdf",
+    "pdf_sha256": "59659c43d4951f54857a88c31ec52f2c729677fa4d0c74bd8737bead7fadeb1c",
+    "creator": "Hwp 2020 11.0.0.9172",
+    "producer": "Hancom PDF 1.3.0.550",
+    "pdf_pages": "11"
+  },
+  {
+    "pr": 10523,
+    "key": "restriction_overseas_study",
+    "input": "samples/issue10520/1312000-201400067_restriction_overseas_study.hwp",
+    "input_sha256": "da5452eb9324822ac79257e0129a44a50708bff2861e9f4d761dd7027149be36",
+    "pdf": "pdf/issue10520/1312000-201400067_restriction_overseas_study-2020.pdf",
+    "pdf_sha256": "df1261367d082305164c83fb87d4eb29b7f15e9853bb786ef453b5f603cc5d72",
+    "creator": "Hwp 2020 11.0.0.9172",
+    "producer": "Hancom PDF 1.3.0.550",
+    "pdf_pages": "227"
+  },
+  {
+    "pr": 10523,
+    "key": "facility_pollution_study",
+    "input": "samples/issue8891/1480000-201900510_facility_pollution_study.hwp",
+    "input_sha256": "f7abda24a89981aea3c84db305fca7938f36ff6b1476e65dedd4328f9410a1b4",
+    "pdf": "pdf/issue8891/1480000-201900510_facility_pollution_study-2020.pdf",
+    "pdf_sha256": "dd3c1f8fd8dabbd87bc59fd622d561696a37c590bbcf48ee7f9a4c2a69c1d0f7",
+    "creator": "Hwp 2020 0.0.0.0",
+    "producer": "Hancom PDF 1.3.0.550",
+    "pdf_pages": "241"
+  },
+  {
+    "pr": 10523,
+    "key": "issue1937_rowbreak_footnote_overpagination",
+    "input": "samples/issue1937_rowbreak_footnote_overpagination.hwp",
+    "input_sha256": "a3a075594994e4741a7fbe973bc230d95ae75fdee6578ac6017cec0d52844990",
+    "pdf": "pdf/issue7382-regression-review/issue1937_rowbreak_footnote_overpagination-2020.pdf",
+    "pdf_sha256": "7f14bc85eb389a68cc88bd40fcafeb7a638d8454293a30bb2c8fe884a16978eb",
+    "creator": "Hwp 2020 0.0.0.0",
+    "producer": "Hancom PDF 1.3.0.550",
+    "pdf_pages": "50"
+  },
+  {
+    "pr": 10527,
+    "key": "teacher-eval-survey-full40",
+    "input": "samples/issue10506/teacher-eval-survey-full40.hwp",
+    "input_sha256": "c88b64c4f8966c0aab4e6fa5993d1cc75e6edb418603dba60a5921a24ab85573",
+    "pdf": "pdf/issue10506/teacher-eval-survey-full40-hancom2020.pdf",
+    "pdf_sha256": "9ce9460ac84912a7067da33bd8c50ce57dadfd2c96ce4b51a9f027f445ac5009",
+    "creator": "Hwp 2020 11.0.0.9172",
+    "producer": "Hancom PDF 1.3.0.550",
+    "pdf_pages": "40"
+  },
+  {
+    "pr": 10527,
+    "key": "teacher-eval-survey-table-p19",
+    "input": "samples/issue10506/teacher-eval-survey-table-p19.hwp",
+    "input_sha256": "da89968c87e0841e14fa87f23e2691d0da53384244f3e35f1d1fd065dffb150d",
+    "pdf": "pdf/issue10506/teacher-eval-survey-table-p19-hancom2020.pdf",
+    "pdf_sha256": "b1c99f300bc4ba1e5776d655e2bbb0b224a03dba1a1d480f1310ce4c4d3bb1e1",
+    "creator": "Hwp 2020 11.0.0.9172",
+    "producer": "Hancom PDF 1.3.0.550",
+    "pdf_pages": "3"
+  },
+  {
+    "pr": 10527,
+    "key": "legacy-symbols-v5.0.1.5",
+    "input": "samples/issue5140-version-boundary/legacy-symbols-v5.0.1.5.hwp",
+    "input_sha256": "bd45ac8a92eefc77695a0800130215452cd83f9a2f312e41d4c09385e31857f2",
+    "pdf": "pdf/issue5140-version-boundary/legacy-symbols-v5.0.1.5-2020.pdf",
+    "pdf_sha256": "43b5bda7c39f9d4695fe57729f4476e8ab0008fced559047d1b4d07f8b06933c",
+    "creator": "Hwp 2020 11.0.0.9136",
+    "producer": "Hancom PDF 1.3.0.550",
+    "pdf_pages": "1"
+  },
+  {
+    "pr": 10527,
+    "key": "legacy-symbols-v5.0.1.6",
+    "input": "samples/issue5140-version-boundary/legacy-symbols-v5.0.1.6.hwp",
+    "input_sha256": "7ccb9736edbfbd727c8fdcaa4eff44f4e196168254b3f22c539193e4d78f79d3",
+    "pdf": "pdf/issue5140-version-boundary/legacy-symbols-v5.0.1.6-2020.pdf",
+    "pdf_sha256": "d269741fccd472fdf81ab4159cfe7dd773484d740fade75b2b625d4ff7378fc9",
+    "creator": "Hwp 2020 11.0.0.9136",
+    "producer": "Hancom PDF 1.3.0.550",
+    "pdf_pages": "1"
+  },
+  {
+    "pr": 10530,
+    "key": "anchor_ladder",
+    "input": "samples/task2169/anchor_ladder.hwpx",
+    "input_sha256": "c4c26e0563ba9c352a8acd94afe88744fd8daf959ae98f16ab6009a5a0b907a1",
+    "pdf": "pdf/task2169/anchor_ladder-hwpx-2020.pdf",
+    "pdf_sha256": "fe387c31ac9e222fbe91fec25995a1d2d49fd20ea866239c08b9f6fbb477ec09",
+    "creator": "Hwp 2020 11.0.0.9172",
+    "producer": "Hancom PDF 1.3.0.550",
+    "pdf_pages": "1"
+  },
+  {
+    "pr": 10530,
+    "key": "pps_design_eval_guideline_comparison",
+    "input": "samples/issue10187/pps_design_eval_guideline_comparison.hwp",
+    "input_sha256": "aff729105ff2141575ccdc33ef2916149a523250d3e65bd1cf08ac5b5e4b59c5",
+    "pdf": "pdf/issue10187/pps_design_eval_guideline_comparison-2024.pdf",
+    "pdf_sha256": "d5131a5ccaddba21015455dc1b464c70de0014a2aef2240020648f50b0528770",
+    "creator": "Hwp 2024 13.0.0.564",
+    "producer": "Hancom PDF 1.3.0.404",
+    "pdf_pages": "39"
+  }
+]

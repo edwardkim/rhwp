@@ -45,10 +45,11 @@
 - Pretendard 9개, Cafe24 2개, Happiness 4개, Spoqa Han Sans 1개 WOFF2는 공식 배포 파일과
   바이트가 일치한다. 고운 글꼴의 OFL에는 Reserved Font Name 선언이 없으며 원본 저작권·OFL을 보존한다.
   Noto 파생본도 원문에 명시된 예약 이름 `Source`를 primary 이름에 사용하지 않는다.
-- 목록의 `repositoryOnlyFonts` 26개는 공개 GitHub에 포함되는 테스트·Native 원본과
+- 목록의 `repositoryOnlyFonts`는 공개 GitHub에 포함되는 테스트·Native 원본과
   PDF backend의 내장 폰트다. 직접 생성한 합성 fixture에는 저장소 MIT 전문이 적용되며,
   외부 폰트는 각 항목에 명시한 원 라이선스를 따른다.
-  canonical 폰트 38개와 합쳐 독립 폰트 파일 64개를 모두 SHA와 고지에 연결한다.
+  `fonts`와 `repositoryOnlyFonts`에 등록된 각 파일의 SHA-256과 고지를 검증한다.
+  Unicode Last Resort 18.000 일반판은 수식 회귀 검사 전용이며 배포 패키지에 글꼴 파일을 포함하지 않는다.
 - PDF backend의 DejaVu Sans 두 파일은 내장 name table의 Bitstream Vera·Arev 고지 전문을
   `vendor/rhwp-pdf-import-backend/src/fonts/assets/LICENSE-DejaVu`에 보존한다.
   Droid Sans Fallback은 backend 루트의 `LICENSE-APACHE`와 원 저작권 고지에,

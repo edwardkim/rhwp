@@ -1,0 +1,59 @@
+{
+  "cases": [
+    {
+      "input": "samples/issue6805/repro_floating_pic.hwpx",
+      "input_sha256": "1bcddc21514a1236d5f64994549d278cafd97d21954485a415e2c12b9d638d6a",
+      "pdf": "pdf/issue6805/repro_floating_pic-2020.pdf",
+      "pdf_sha256": "3d32b6b55ee7ca348989e6d4e3a818e3690bfa8bd8afe04e435fddee4c603a9f",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "93511a75-ceb3-4aa2-9680-7c8c7efcbe98",
+        "print_result": {
+          "job_id": "93511a75-ceb3-4aa2-9680-7c8c7efcbe98",
+          "status": "success",
+          "engine": "2020",
+          "engine_profile": "2020",
+          "hancom_version": "11.0.0.9172",
+          "backend": "hwp-automation-local-server",
+          "input_format": "hwpx",
+          "format": "pdf",
+          "bytes": 25222,
+          "pdf_page_count": 6,
+          "logical_page_count": 6,
+          "elapsed_ms": 9885,
+          "worker_elapsed_ms": 9462,
+          "worker_bits": 32,
+          "font_scope": {
+            "mode": "session0",
+            "status": "verified",
+            "profile_source": "protected_config",
+            "session_id": 0,
+            "mapped_font_count": 2,
+            "registered_font_count": 2,
+            "failed_font_count": 0,
+            "parent_visibility": "verified",
+            "child_visibility": "verified"
+          },
+          "input_preprocess": "none",
+          "pdf_print_method": 0,
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "comment": "한컴 PDF 출력의 글꼴 이름 공백 문법 오류를 보정했습니다. PDF 구조 및 전체 쪽 검사를 통과했습니다."
+        },
+        "download_result": {
+          "job_id": "93511a75-ceb3-4aa2-9680-7c8c7efcbe98",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 6,
+          "comment": "한컴 PDF 출력의 글꼴 이름 공백 문법 오류를 보정했습니다. PDF 구조 및 전체 쪽 검사를 통과했습니다.",
+          "size": 25222,
+          "sha256": "3d32b6b55ee7ca348989e6d4e3a818e3690bfa8bd8afe04e435fddee4c603a9f"
+        },
+        "request_options": {}
+      }
+    }
+  ]
+}

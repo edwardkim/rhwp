@@ -1,3 +1,8 @@
+// 관계형 검사 — 설정창에서 바꾸지 않은 채우기와 선 속성은 변경 요청에 포함하지 않는다.
+// 주석 갱신 2026-12-16 20:13:26 KST. 직전 변경 7626b0dbda2712b5c7cfa8e561d6154d95c8876c (2026-12-16 17:58:27 KST).
+// #10416은 가운데 선과 취소선이 함께 있는 경우의 선택 변경과 빈 선택을 확인한다.
+// #10390은 samples/task1749/saved_bounds_cumulative_vpos.hwp 첫 문단의 선 모양 15를 재현한다.
+// 설정창이 생성한 변경 속성을 확인하므로 문서 인쇄와 실루엣 측정은 해당하지 않는다.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
@@ -18,7 +23,7 @@ class Select {
   options: Option[] = [];
   disabled = false;
   private selected = '';
-  constructor() { for (const value of ['none','solid']) { const o=new Option(); o.value=value; this.appendChild(o); } }
+  constructor(values = ['none','solid']) { for (const value of values) { const o=new Option(); o.value=value; this.appendChild(o); } }
   get value() { return this.selected; }
   set value(value: string) { this.selected=this.options.some(o=>o.value===value)?value:''; }
   appendChild(o: Option) { o.parent=this; this.options.push(o); return o; }
@@ -104,3 +109,78 @@ for (const [file,name] of [['char-shape-dialog','CharShapeDialog'],['para-shape-
     instance.props.fillType='none';instance.initialProps.fillType='none';C.prototype.populateFromProps.call(instance);assert.equal(select.options.filter((o:Option)=>o.dataset.preservedFill).length,0);
   });
 }
+
+// #10390. DOM의 select는 원래 값에 해당하는 option이 없으면 빈 문자열을 반환한다.
+function lineDialog(shape: number) {
+  const state = dialog('char-shape-dialog', 'CharShapeDialog', 'none');
+  const { instance, C } = state;
+  const shapes = Array.from({ length: 11 }, (_, index) => String(index));
+  instance.ulShapeSelect = new Select(shapes);
+  instance.strikeShapeSelect = new Select(shapes);
+  Object.assign(instance.props, { underlineShape: shape, strikeShape: shape });
+  instance.initialProps = structuredClone(instance.props);
+  C.prototype.populateFromProps.call(instance);
+  return state;
+}
+
+test('CharShapeDialog: 선 모양이 목록에 없어도 설정만 누르면 아무 속성도 쓰지 않는다', () => {
+  for (const shape of [0, 7, 11, 12, 15]) {
+    const { instance, C, calls } = lineDialog(shape);
+    C.prototype.handleOk.call(instance);
+    assert.deepEqual(calls, [], `선 모양 ${shape}`);
+  }
+});
+
+test('CharShapeDialog: 굵게만 바꾸면 밑줄과 취소선을 보존한다', () => {
+  const { instance, C, calls } = lineDialog(15);
+  instance.attrBtns.bold = { classList: { contains: () => true } };
+  C.prototype.handleOk.call(instance);
+  assert.deepEqual(calls, [{ bold: true }]);
+});
+
+test('CharShapeDialog: 취소선만 켜면 빈 선 모양과 밑줄은 보내지 않는다', () => {
+  const { instance, C, calls } = lineDialog(15);
+  instance.attrBtns.strikethrough = { classList: { contains: () => true } };
+  C.prototype.handleOk.call(instance);
+  assert.deepEqual(calls, [{ strikethrough: true }]);
+});
+
+test('CharShapeDialog: 모양을 직접 선택하면 선택한 선만 켠다', () => {
+  for (const shape of [0, 7]) {
+    const strike = lineDialog(15);
+    strike.instance.strikeShapeSelect.value = String(shape);
+    strike.C.prototype.handleOk.call(strike.instance);
+    assert.deepEqual(strike.calls, [{ strikeShape: shape, strikethrough: true }]);
+
+    const underline = lineDialog(15);
+    underline.instance.ulShapeSelect.value = String(shape);
+    underline.C.prototype.handleOk.call(underline.instance);
+    assert.deepEqual(underline.calls, [{ underlineShape: shape, underline: true }]);
+  }
+});
+
+test('CharShapeDialog: 가운데 선이 목록에 없을 때 다른 속성을 바꿔도 위치를 지우지 않는다', () => {
+  const { instance, C, calls } = lineDialog(12);
+  instance.ulPosSelect = new Select(['None', 'Bottom', 'Top']);
+  Object.assign(instance.props, { underline: true, underlineType: 'Center' });
+  instance.initialProps = structuredClone(instance.props);
+  C.prototype.populateFromProps.call(instance);
+  instance.attrBtns.underline = { classList: { contains: () => true } };
+  instance.attrBtns.bold = { classList: { contains: () => true } };
+  C.prototype.handleOk.call(instance);
+  assert.deepEqual(calls, [{ bold: true }]);
+});
+
+test('CharShapeDialog: 가운데 이중 물결선을 선택해도 독립 취소선은 변경하지 않는다', () => {
+  const { instance, C, calls } = lineDialog(0);
+  instance.ulPosSelect = new Select(['None', 'Bottom', 'Center', 'Top']);
+  instance.ulShapeSelect = new Select(['0', '11', '12']);
+  Object.assign(instance.props, { strikethrough: true, strikeColor: '#ff0000' });
+  instance.initialProps = structuredClone(instance.props);
+  C.prototype.populateFromProps.call(instance);
+  instance.attrBtns.strikethrough = { classList: { contains: () => true } };
+  instance.ulPosSelect.value = 'Center';
+  instance.ulShapeSelect.value = '12';
+  C.prototype.handleOk.call(instance);
+  assert.deepEqual(calls, [{ underline: true, underlineType: 'Center', underlineShape: 12 }]);
+});

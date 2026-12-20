@@ -320,7 +320,23 @@ fn positive_corpus_unicode_vector_is_caught() {
 ///   탐지기가 쪽 바탕까지 내려간다(`backgroundSource: "page"`). 기안 시스템이 남긴 감춘 라벨이며,
 ///   흰 종이 위 흰 글자로 **사람 눈에 보이지 않는다**.
 ///
-/// 그래서 **규칙을 느슨하게 하지 않고** 이 여덟 문서만 스윕에서 뺀다. 여기에 항목을
+/// - `education_cost_support_plan.hwpx`(`samples/issue9960/`, #9960) 1·2·4쪽 0.01pt 글자
+///   1자씩 "성"(`kind: near_invisible`, `effectivePt: 0.01`). 구역 0 문단 5·16·28 의 제목 상자
+///   (1×1 TAC 표) 칸 첫 문단에서 칸 안 제목 표 바로 앞에 놓인 run 이며, `charPr id=67` 이
+///   `height="1"`(0.01pt)이다. 뒤따르는 보이는 제목은 「`2026학년도 초·중·고 학생 교육비 지원 계획`」
+///   으로 "성" 을 포함하지 않는다. 제목을 고치며 남은 편집 흔적으로 보이며, 0.01pt 라
+///   **사람 눈에 보이지 않는다**.
+///
+/// - `charpr_height_out_of_range.hwpx`(`samples/issue10093/`, #10093) 크기 0 글자 207구간
+///   7,377자(`kind: zero_size`, `effectivePt: 0.0`). 공개 샘플 `hwpx_sample2.hwpx` 에서
+///   `charPr id="31"` 의 `height` 만 스펙 범위(0~409600) 밖 `2000000000` 으로 바꾼 재현물이고,
+///   조판은 범위 밖 크기를 0 으로 본다(`CharShape::layout_base_size`). 원본은 clean 이다.
+///   한/글 2020 도 이 글자를 그리지 않는다 — 탐지된 구간의 서로 다른 문구(4자 이상) 146개 중
+///   143개가 원본의 한/글 Print 에는 있고 변형의 Print
+///   (`pdf/issue10093/charpr_height_out_of_range-2020.pdf`)에는 없다. 남은 3개(`세대구성원` 등)는
+///   다른 글자 모양으로도 나오는 문구다. **사람 눈에 보이지 않는다**는 탐지는 옳다.
+///
+/// 그래서 **규칙을 느슨하게 하지 않고** 이 열 문서만 스윕에서 뺀다. 여기에 항목을
 /// 추가할 때는 반드시 위와 같은 개별 근거를 함께 남긴다 — 근거 없이 이름만 늘리면
 /// 이 목록이 오탐을 숨기는 서랍이 된다.
 const KNOWN_GENUINE_HIDDEN_TEXT: &[&str] = &[
@@ -332,6 +348,8 @@ const KNOWN_GENUINE_HIDDEN_TEXT: &[&str] = &[
     "zero_size_para_before_table.hwp",
     "36439173-empty-tac-line-baseline.hwpx",
     "36400485-owned-tac-lines.hwpx",
+    "education_cost_support_plan.hwpx",
+    "charpr_height_out_of_range.hwpx",
 ];
 
 /// 제로폭 축의 같은 성격 목록 — **탐지가 맞았는데 표본이 실제로 그렇다**는 선언.

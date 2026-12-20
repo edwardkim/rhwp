@@ -3,6 +3,7 @@ use std::io::Cursor;
 
 mod print_alpha;
 mod print_alpha_2024;
+pub(crate) use print_alpha_2024::single_pixel_transfer_frame;
 mod print_alpha_core;
 mod print_alpha_device;
 mod print_crop;
@@ -13,9 +14,12 @@ mod print_rgb555;
 mod print_tone;
 pub(crate) use print_alpha::print_alpha_payload;
 pub(crate) use print_alpha_device::{print_transparent_png, PrintAlphaDeviceGrid};
-pub(crate) use print_crop::{publish_print_jpeg_crop, resolve_print_jpeg_window};
+pub(crate) use print_crop::{
+    intersect_print_bitmap_crop, publish_print_jpeg_crop, resolve_print_jpeg_window,
+};
 pub(crate) use print_jpeg_encode::{
-    encode_print_jpeg, print_jpeg_bands, print_jpeg_payload, PrintJpegTransfer,
+    encode_print_jpeg, print_bottom_cropped_bmp, print_jpeg_bands, print_jpeg_payload,
+    PrintJpegTransfer,
 };
 mod print_window;
 #[cfg(target_arch = "wasm32")]
@@ -49,6 +53,7 @@ mod picture_adjustments;
 mod picture_shadow;
 mod picture_soft_edge;
 pub use jpeg_orientation::upright_jpeg;
+pub use picture_adjustments::effect_baked_picture_bytes;
 pub(crate) use picture_adjustments::{
     adjusted_picture_bytes, picture_tone_parameters, resolve_page_background_tone,
 };
@@ -169,6 +174,7 @@ enum Conversion {
         brightness: i8,
         contrast: i8,
     },
+    WmfSvg,
     WmfPictureTone {
         brightness: i8,
         contrast: i8,
@@ -283,6 +289,78 @@ fn memoized(
     converted
 }
 
+/// WMFC의 EMF 원문에서 독립된 U+200B의 장치 경계를 읽는다. 비트맵은
+/// 디코딩하지 않고 텍스트 레코드 순번만 보존한다. 불완전한 스트림은 쓰지 않는다.
+fn emf_zero_width_spaces(emf: &[u8]) -> Option<std::collections::VecDeque<Option<[i32; 3]>>> {
+    use crate::emf::parser::{constants::RecordType, records, Cursor, Header};
+
+    let mut cursor = Cursor::new(emf);
+    let first = cursor.peek_record_header().ok()?;
+    if first.record_type != RecordType::EmrHeader as u32 || first.size < 88 {
+        return None;
+    }
+    let header = Header::read(&mut cursor).ok()?;
+    if header.bytes as usize != emf.len() {
+        return None;
+    }
+    let mut spaces = std::collections::VecDeque::new();
+    for index in 1..header.records {
+        let h = cursor.peek_record_header().ok()?;
+        let record = cursor.take(h.size as usize).ok()?;
+        if h.record_type == RecordType::EmrEof as u32 {
+            return (index + 1 == header.records && cursor.is_empty()).then_some(spaces);
+        }
+        let wide = h.record_type == RecordType::EmrExtTextOutW as u32;
+        if !wide && h.record_type != RecordType::EmrExtTextOutA as u32 {
+            continue;
+        }
+        // MS-EMF 2.3.5.7의 고정부(76바이트) 뒤에 단독 공백을 저장한 경우만 쓴다.
+        if record.len() < 76 {
+            return None;
+        }
+        let mut bounds = None;
+        if wide && record[44..48] == 1u32.to_le_bytes() {
+            let string_offset = u32::from_le_bytes(record[48..52].try_into().ok()?);
+            if string_offset < 76 {
+                return None;
+            }
+            let text = records::text::parse(&record[8..]).ok()?;
+            let b = text.bounds;
+            if text.options == 0 && text.text == "\u{200b}" && b.left == b.right {
+                bounds = Some([b.left, b.top, b.bottom]);
+            }
+        }
+        spaces.push_back(bounds);
+    }
+    None
+}
+
+/// 화면과 인쇄용 WMF가 같은 내장 원문 증거를 사용한다.
+pub(crate) fn wmf_svg_player(enhanced: Option<&[u8]>) -> crate::wmf::converter::SVGPlayer {
+    crate::wmf::converter::SVGPlayer::new()
+        .with_zero_width_spaces(enhanced.and_then(emf_zero_width_spaces).unwrap_or_default())
+}
+
+/// WMF 바이트를 SVG로 변환한다. 실패 시 None 반환.
+pub(crate) fn convert_wmf_to_svg(data: &[u8]) -> Option<Vec<u8>> {
+    use crate::wmf::converter::WMFConverter;
+    memoized(Conversion::WmfSvg, data, || {
+        let enhanced = crate::parser::ole_container::emf_from_wmf_comment_chunks(data);
+        let player = wmf_svg_player(enhanced.as_deref());
+        let converter = WMFConverter::new(data, player);
+        let fallback = converter.run().ok()?;
+        // 표준 WMFC만 복원한다. 알 수 없는 escape나 불완전한 EMF+를 부분 표시하지 않는다.
+        if let Some(emf) = enhanced {
+            if let Some(viewport) = super::metafile_geometry::svg_viewport(&fallback) {
+                if let Some(svg) = crate::emf::emfplus::convert_supported(&emf, viewport) {
+                    return Some(svg);
+                }
+            }
+        }
+        Some(fallback)
+    })
+}
+
 /// 내용 지문 — 바이트 전체를 해싱한다.
 ///
 /// 앞뒤 일부만 뽑는 표본 키는 쓰지 않는다. 무압축 BMP 는 같은 치수면 길이가 정확히
@@ -365,13 +443,17 @@ fn fits_beside(held: &image::RgbaImage, bytes: &[u8]) -> bool {
 /// `bytes` 를 `image::load_from_memory(bytes)?.to_rgba8()` 로 디코드한 것과 같은 픽셀을 맡긴다.
 /// 캔버스는 형식을 추측해 디코드하므로 추측이 `format` 과 다르면 맡기지 않는다.
 #[allow(unused_variables)]
-fn hand_off_decoded(bytes: &[u8], format: image::ImageFormat, pixels: image::RgbaImage) {
+fn hand_off_decoded(
+    bytes: &[u8],
+    format: image::ImageFormat,
+    pixels: impl FnOnce() -> image::RgbaImage,
+) {
     #[cfg(any(target_arch = "wasm32", test))]
     DECODED_HANDOFF.with(|handoff| {
         if let Some(slot) = handoff.borrow_mut().as_mut() {
             // 들고 있는 그림이 남아 있으면 이 그림은 그 옆에서 푼 작은 그림이다.
             if slot.is_none() && image::guess_format(bytes).ok() == Some(format) {
-                *slot = Some((handoff_key(bytes), pixels));
+                *slot = Some((handoff_key(bytes), pixels()));
             }
         }
     });
@@ -467,6 +549,11 @@ pub(crate) fn emitted_source_image_bytes(
             return ("image/svg+xml", std::borrow::Cow::Owned(bytes));
         }
     }
+    if variant == crate::paint::SourceImageVariant::CroppedRgbBitmap {
+        if let Some(bytes) = cropped_rgb_bitmap_png(data) {
+            return ("image/png", std::borrow::Cow::Owned(bytes));
+        }
+    }
     if variant == crate::paint::SourceImageVariant::Hancom2024Bitmap {
         if let Some(bytes) = print_tone::bitmap_bytes_to_png(data, false) {
             return ("image/png", std::borrow::Cow::Owned(bytes));
@@ -503,6 +590,12 @@ pub(crate) fn source_image_variant(image: &ImageNode) -> crate::paint::SourceIma
             contrast,
             effect,
         }
+    } else if image
+        .data
+        .as_deref()
+        .is_some_and(|data| cropped_rgb_bitmap(image, data))
+    {
+        SourceImageVariant::CroppedRgbBitmap
     } else {
         SourceImageVariant::Source
     }
@@ -513,7 +606,11 @@ pub(crate) fn emitted_image_node_bytes<'a>(
     data: &'a [u8],
 ) -> (&'static str, std::borrow::Cow<'a, [u8]>) {
     let variant = source_image_variant(image);
-    if variant == crate::paint::SourceImageVariant::Hancom2024Bitmap {
+    if matches!(
+        variant,
+        crate::paint::SourceImageVariant::Hancom2024Bitmap
+            | crate::paint::SourceImageVariant::CroppedRgbBitmap
+    ) {
         emitted_source_image_bytes(data, variant)
     } else {
         emitted_image_bytes(data, is_watermark_image(image))
@@ -549,6 +646,33 @@ pub(crate) fn resolve_image_payload_for_print(
     resolved
 }
 
+fn supports_rgb_bitmap_marker(data: &[u8]) -> bool {
+    data.starts_with(b"BM")
+        && png_sampling::plain_rgb_bitmap(data)
+        && canvaskit_encoded_image_header(data)
+            .is_some_and(|header| header.is_within_decode_limits())
+}
+
+fn cropped_rgb_bitmap(image: &ImageNode, data: &[u8]) -> bool {
+    // 한컴 2020 Print는 원본 크기 좌표가 명시된 창의 표본을 다시 만든다.
+    // 크기 좌표가 없으면 원본 표본을 유지한 채 출력에서만 자른다.
+    image.crop.is_some()
+        && image.original_size_hu.is_some()
+        && image.effect == ImageEffect::RealPic
+        && image.brightness == 0
+        && image.contrast == 0
+        && supports_rgb_bitmap_marker(data)
+}
+
+fn cropped_rgb_bitmap_png(data: &[u8]) -> Option<Vec<u8>> {
+    if !supports_rgb_bitmap_marker(data) {
+        return None;
+    }
+    let mut png = bmp_bytes_to_png_bytes(data)?;
+    png_sampling::mark_plain_rgb_bitmap(&mut png);
+    Some(png)
+}
+
 fn resolve_unadjusted_image_payload(
     image: &ImageNode,
     in_shape_group: bool,
@@ -570,12 +694,19 @@ fn resolve_unadjusted_image_payload(
         }
     }
     match mime {
-        "image/bmp" => bmp_bytes_to_png_bytes(data).map(|data| ResolvedImagePayload {
-            data,
-            mime: "image/png",
-            kind: ResolvedImageKind::FormatConverted,
-            suppress_effects: false,
-        }),
+        "image/bmp" => {
+            let png = if cropped_rgb_bitmap(image, data) {
+                cropped_rgb_bitmap_png(data)
+            } else {
+                bmp_bytes_to_png_bytes(data)
+            };
+            png.map(|data| ResolvedImagePayload {
+                data,
+                mime: "image/png",
+                kind: ResolvedImageKind::FormatConverted,
+                suppress_effects: false,
+            })
+        }
         "image/x-pcx" => pcx_bytes_to_png_bytes(data).map(|data| ResolvedImagePayload {
             data,
             mime: "image/png",
@@ -738,25 +869,22 @@ pub(crate) fn image_node_with_resolved_payload(
     image: &ImageNode,
     resolved: Option<&ResolvedImagePayload>,
 ) -> ImageNode {
-    let fallback = resolved
-        .is_none()
-        .then(|| resolve_image_payload(image))
-        .flatten();
-    let resolved = resolved.or(fallback.as_ref());
-    let mut image = image.clone();
-    image.original_size_hu = image_crop_reference(&image);
-    if let Some(payload) = resolved {
-        normalize_resolved_image_window(&mut image, payload);
-        image.data = Some(payload.data.clone());
+    let mut output = image.with_data(None);
+    output.original_size_hu = image_crop_reference(image);
+    if let Some(payload) = resolved.cloned().or_else(|| resolve_image_payload(image)) {
+        normalize_resolved_image_window(&mut output, &payload);
+        output.data = Some(payload.data);
         // payload는 이미 출력 색을 가진다. 내부 재생에서 다시 확장하지 않는다.
-        image.hancom2024_print_bitmap = false;
+        output.hancom2024_print_bitmap = false;
         if payload.suppress_effects {
-            image.effect = ImageEffect::RealPic;
-            image.brightness = 0;
-            image.contrast = 0;
+            output.effect = ImageEffect::RealPic;
+            output.brightness = 0;
+            output.contrast = 0;
         }
+    } else {
+        output.data = image.data.clone();
     }
-    image
+    output
 }
 
 /// 이미 원본 창을 담은 바이트는 모든 painter에서 한 번만 자른다.
@@ -1181,43 +1309,55 @@ fn grayscale_jpeg_bytes_to_png_bytes_uncached(data: &[u8]) -> Option<Vec<u8>> {
         return None;
     }
 
-    let mut img = decode_image_with_format_limited(data, ImageFormat::Jpeg)?.to_rgba8();
+    let img = decode_image_with_format_limited(data, ImageFormat::Jpeg)?;
     if img.width() == 0 || img.height() == 0 {
         return None;
     }
 
-    let has_photoshop_profile = data
-        .windows(b"Adobe Photoshop".len())
-        .any(|chunk| chunk == b"Adobe Photoshop")
-        || data
-            .windows(b"Adobe_CM".len())
-            .any(|chunk| chunk == b"Adobe_CM");
-    let is_gray = img.pixels().all(|px| {
-        let [r, g, b, _] = px.0;
-        let min = r.min(g).min(b);
-        let max = r.max(g).max(b);
-        max.saturating_sub(min) <= 2
-    });
-    let is_luma_plane_gray = has_photoshop_profile
-        && img.pixels().all(|px| {
-            let [_, g, b, _] = px.0;
-            g.abs_diff(128) <= 2 && b.abs_diff(128) <= 2
-        });
+    // RGB8 사진의 회색 판정은 알파가 필요 없다. 다른 형식은 기존과 같이
+    // RGBA8로 정규화하여 채널 순서와 8비트 판정 기준을 유지한다.
+    let img = if img.as_rgb8().is_some() {
+        img
+    } else {
+        image::DynamicImage::ImageRgba8(img.into_rgba8())
+    };
+    let mut is_gray = true;
+    let mut possible_luma = true;
+    let stride = usize::from(img.color().bytes_per_pixel());
+    for pixel in img.as_bytes().chunks_exact(stride) {
+        let (r, g, b) = (pixel[0], pixel[1], pixel[2]);
+        is_gray &= r.max(g).max(b) - r.min(g).min(b) <= 2;
+        possible_luma &= g.abs_diff(128) <= 2 && b.abs_diff(128) <= 2;
+        if !is_gray && !possible_luma {
+            break;
+        }
+    }
+    // 모든 픽셀이 휘도 평면 조건을 만족한 경우에만 Photoshop 표식을 찾는다.
+    let is_luma_plane_gray = possible_luma
+        && (data
+            .windows(b"Adobe Photoshop".len())
+            .any(|chunk| chunk == b"Adobe Photoshop")
+            || data
+                .windows(b"Adobe_CM".len())
+                .any(|chunk| chunk == b"Adobe_CM"));
+    if !is_gray && !is_luma_plane_gray {
+        // 캔버스가 실제로 픽셀을 넘겨받을 때만 RGB 사진을 RGBA로 확장한다.
+        hand_off_decoded(data, ImageFormat::Jpeg, || img.into_rgba8());
+        return None;
+    }
+
+    let mut img = img.into_rgba8();
     if is_luma_plane_gray {
         for px in img.pixels_mut() {
             let gray = px.0[0];
             px.0 = [gray, gray, gray, px.0[3]];
         }
-    } else if !is_gray {
-        // 색 사진은 원본 JPEG 그대로 그린다.
-        hand_off_decoded(data, ImageFormat::Jpeg, img);
-        return None;
     }
 
     let mut out = Vec::new();
     img.write_to(&mut Cursor::new(&mut out), ImageFormat::Png)
         .ok()?;
-    hand_off_decoded(&out, ImageFormat::Png, img);
+    hand_off_decoded(&out, ImageFormat::Png, || img);
     Some(out)
 }
 
@@ -1758,6 +1898,9 @@ mod tests {
             "/samples/images/tiger01.jpg"
         ))
         .expect("samples/images/tiger01.jpg");
+        super::hand_off_decoded(&photo, ImageFormat::Jpeg, || {
+            panic!("캔버스 그리기 밖에서는 사진을 RGBA로 확장하지 않는다")
+        });
         with_decoded_handoff(|| {
             assert!(grayscale_jpeg_bytes_to_png_bytes(&photo).is_none());
             let taken = take_decoded(&photo).expect("색 사진은 원본 JPEG 의 픽셀을 맡긴다");
@@ -2303,6 +2446,13 @@ mod emitted_bytes_key_agreement_tests {
         );
 
         let (mime, bytes) = emitted_image_bytes(&wmf, false);
+        // Subsequent consumers include page font discovery and Canvas2D replay.
+        let first_conversion = super::CONVERSIONS_RUN.get();
+        assert_eq!(
+            super::convert_wmf_to_svg(&wmf).as_deref(),
+            Some(bytes.as_ref())
+        );
+        assert_eq!(super::CONVERSIONS_RUN.get(), first_conversion);
         assert_eq!(
             mime, "image/svg+xml",
             "WMF 는 SVG 로 변환돼 나가야 한다 — 브라우저는 WMF 를 디코드하지 못한다"

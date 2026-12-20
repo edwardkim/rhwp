@@ -11,7 +11,13 @@ class WrapperContract(unittest.TestCase):
     def run_case(self, mode='0', build=None, fail=False, custom=False, target_env=''):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            (root/'rhwp-studio/public').mkdir(parents=True)
+            public = root / 'rhwp-studio/public'
+            public.mkdir(parents=True)
+            original = {name: f'public {name}' for name in (
+                'rhwp.js', 'rhwp_bg.wasm', 'rhwp.d.ts', 'rhwp_bg.wasm.d.ts',
+            )}
+            for name, contents in original.items():
+                (public / name).write_text(contents)
             (root/'bin').mkdir()
             cargo=root/'bin/real-cargo'
             cargo.write_text('#!/usr/bin/env python3\nimport json,os,sys\nwith open(os.environ["CALLS"],"a") as f: f.write(json.dumps(sys.argv[1:])+"\\n")\nif sys.argv[1] in ("build","rustc") and os.environ["FAIL"]=="1": sys.exit(17)\n')
@@ -21,38 +27,39 @@ class WrapperContract(unittest.TestCase):
             env=dict(os.environ,CARGO_BUILD_TARGET=target_env,PATH=str(root/'bin')+os.pathsep+os.environ['PATH'],CARGO=str(cargo),CALLS=str(root/'calls'),FAIL=str(int(fail)),OUT='custom' if custom else 'pkg',RHWP_WASM_CDYLIB_ONLY=mode,BUILD=json.dumps(build or ['build','--lib','--release','--target','wasm32-unknown-unknown','--locked']))
             result=subprocess.run(['sh',str(WRAPPER),'--target','web','--release','--out-dir',env['OUT']],cwd=root,env=env,capture_output=True,text=True)
             calls=[json.loads(x) for x in (root/'calls').read_text().splitlines()] if (root/'calls').exists() else []
-            synced=(root/'rhwp-studio/public/rhwp_bg.wasm').exists()
-            return result,calls,synced
+            self.assertEqual({file.name: file.read_text() for file in public.iterdir()}, original)
+            packaged = (root / env['OUT'] / 'rhwp_bg.wasm').is_file()
+            return result, calls, packaged
 
     def test_default_build_and_metadata_lock(self):
-        result,calls,synced=self.run_case()
+        result,calls,packaged=self.run_case()
         self.assertEqual(result.returncode,0,result.stderr)
         self.assertEqual(calls[0],['metadata','--format-version','1','--locked'])
-        self.assertEqual(calls[1][0],'build'); self.assertTrue(synced)
+        self.assertEqual(calls[1][0],'build'); self.assertTrue(packaged)
         self.assertNotIn('--crate-type',calls[1])
 
-    def test_opt_in_preserves_arguments_and_sync(self):
-        result,calls,synced=self.run_case('1')
+    def test_cdylib_opt_in_preserves_arguments(self):
+        result,calls,packaged=self.run_case('1')
         self.assertEqual(result.returncode,0,result.stderr)
         self.assertEqual(calls[1],['rustc','--lib','--release','--target','wasm32-unknown-unknown','--locked','--package','rhwp','--crate-type','cdylib','--config','profile.release.lto=false'])
-        self.assertTrue(synced)
+        self.assertTrue(packaged)
 
     def test_real_wasm_pack_target_environment(self):
-        result,calls,synced=self.run_case('1',build=['build','--lib','--release','--locked','--message-format=json'],target_env='wasm32-unknown-unknown')
+        result,calls,packaged=self.run_case('1',build=['build','--lib','--release','--locked','--message-format=json'],target_env='wasm32-unknown-unknown')
         self.assertEqual(result.returncode,0,result.stderr)
-        self.assertIn('--message-format=json',calls[1]); self.assertIn('rhwp',calls[1]); self.assertTrue(synced)
+        self.assertIn('--message-format=json',calls[1]); self.assertIn('rhwp',calls[1]); self.assertTrue(packaged)
 
     def test_explicit_native_target_overrides_environment(self):
-        result,_,synced=self.run_case('1',build=['build','--lib','--release','--target','x86_64-unknown-linux-gnu'],target_env='wasm32-unknown-unknown')
-        self.assertEqual(result.returncode,2); self.assertFalse(synced)
+        result,_,packaged=self.run_case('1',build=['build','--lib','--release','--target','x86_64-unknown-linux-gnu'],target_env='wasm32-unknown-unknown')
+        self.assertEqual(result.returncode,2); self.assertFalse(packaged)
 
-    def test_failure_does_not_sync(self):
-        result,_,synced=self.run_case('1',fail=True)
-        self.assertEqual(result.returncode,17); self.assertFalse(synced)
+    def test_failure_does_not_create_package(self):
+        result,_,packaged=self.run_case('1',fail=True)
+        self.assertEqual(result.returncode,17); self.assertFalse(packaged)
 
-    def test_other_output_does_not_sync(self):
-        result,_,synced=self.run_case('1',custom=True)
-        self.assertEqual(result.returncode,0); self.assertFalse(synced)
+    def test_custom_output_directory(self):
+        result,_,packaged=self.run_case('1',custom=True)
+        self.assertEqual(result.returncode,0); self.assertTrue(packaged)
 
     def test_unsupported_invocations_are_rejected(self):
         for build in [
@@ -62,11 +69,11 @@ class WrapperContract(unittest.TestCase):
             ['build','--lib','--release','--target','wasm32-unknown-unknown','--config','profile.release.lto=true'],
         ]:
             with self.subTest(build=build):
-                result,calls,synced=self.run_case('1',build=build)
-                self.assertEqual(result.returncode,2); self.assertEqual(len(calls),1); self.assertFalse(synced)
+                result,calls,packaged=self.run_case('1',build=build)
+                self.assertEqual(result.returncode,2); self.assertEqual(len(calls),1); self.assertFalse(packaged)
 
     def test_invalid_mode_is_rejected(self):
-        result,calls,synced=self.run_case('yes')
-        self.assertEqual(result.returncode,2); self.assertEqual(calls,[]); self.assertFalse(synced)
+        result,calls,packaged=self.run_case('yes')
+        self.assertEqual(result.returncode,2); self.assertEqual(calls,[]); self.assertFalse(packaged)
 
 if __name__=='__main__': unittest.main()

@@ -1,0 +1,268 @@
+{
+  "baseline": {
+    "source": "dba57115b5b7254568ffc24204db9a90e586e28d",
+    "productVersion": "0.9.2",
+    "wasmSha256": "a26dc0eace2b4b4a59844eb334c9efacb31e4be4483e20c73aa0360c7db7ecb5",
+    "javascriptSha256": "ad677db3d85c6c1142e65fd374c2f0d5853c0e4fbf580c608098ac24c4b2b7a0",
+    "nodeVersion": "v24.22.1",
+    "compatibility": 2022,
+    "printApi": "renderPageSvgWithProfile(page, 'print')",
+    "screenApi": "renderPageSvgWithProfile(page, 'screen')",
+    "coverageApi": "registerTextFontGlyphCoverage",
+    "inputs": [
+      {
+        "format": "hwp",
+        "variant": "absent",
+        "pages": 1,
+        "inputSha256": "701fedf957227d2432f859a5e6c99c170208a21ed8137c4e4e7e5704eeffe87c",
+        "cmappedFontSha256": null,
+        "printSvgSha256": "090ea4b16375c077839a7053e93157a9d0c5b2a45d8925a221216db0d98b02ed",
+        "screenSvgSha256": "d899ee300cfed9e5866cd5d88b6577279a8b8fb71d9c340474afa840c774b237"
+      },
+      {
+        "format": "hwp",
+        "variant": "full",
+        "pages": 1,
+        "inputSha256": "701fedf957227d2432f859a5e6c99c170208a21ed8137c4e4e7e5704eeffe87c",
+        "cmappedFontSha256": "3a936fe2379e9e164a8f9819095cbf53d9305a2d08532d9be5b496f4be45bcde",
+        "printSvgSha256": "090ea4b16375c077839a7053e93157a9d0c5b2a45d8925a221216db0d98b02ed",
+        "screenSvgSha256": "d899ee300cfed9e5866cd5d88b6577279a8b8fb71d9c340474afa840c774b237"
+      },
+      {
+        "format": "hwp",
+        "variant": "mixed",
+        "pages": 1,
+        "inputSha256": "701fedf957227d2432f859a5e6c99c170208a21ed8137c4e4e7e5704eeffe87c",
+        "cmappedFontSha256": "4512bd76c8999c1b66ee5e927c907bdfc6ecd0a3d22cd393468d36604808404d",
+        "printSvgSha256": "090ea4b16375c077839a7053e93157a9d0c5b2a45d8925a221216db0d98b02ed",
+        "screenSvgSha256": "d899ee300cfed9e5866cd5d88b6577279a8b8fb71d9c340474afa840c774b237"
+      },
+      {
+        "format": "hwpx",
+        "variant": "absent",
+        "pages": 1,
+        "inputSha256": "39716b303c76ad81566217366b2aff44d614e148b3e7915f7b268b3a9cbac3d5",
+        "cmappedFontSha256": null,
+        "printSvgSha256": "007ba3eb836f7e93c3e1ce030605b9ca930835868535385a0a5e924ad57027bd",
+        "screenSvgSha256": "eb1a4af814ce358f26b0d9af8b42a25067d97704cd57919b11ccf01734987036"
+      },
+      {
+        "format": "hwpx",
+        "variant": "full",
+        "pages": 1,
+        "inputSha256": "39716b303c76ad81566217366b2aff44d614e148b3e7915f7b268b3a9cbac3d5",
+        "cmappedFontSha256": "3a936fe2379e9e164a8f9819095cbf53d9305a2d08532d9be5b496f4be45bcde",
+        "printSvgSha256": "007ba3eb836f7e93c3e1ce030605b9ca930835868535385a0a5e924ad57027bd",
+        "screenSvgSha256": "eb1a4af814ce358f26b0d9af8b42a25067d97704cd57919b11ccf01734987036"
+      },
+      {
+        "format": "hwpx",
+        "variant": "mixed",
+        "pages": 1,
+        "inputSha256": "39716b303c76ad81566217366b2aff44d614e148b3e7915f7b268b3a9cbac3d5",
+        "cmappedFontSha256": "4512bd76c8999c1b66ee5e927c907bdfc6ecd0a3d22cd393468d36604808404d",
+        "printSvgSha256": "007ba3eb836f7e93c3e1ce030605b9ca930835868535385a0a5e924ad57027bd",
+        "screenSvgSha256": "eb1a4af814ce358f26b0d9af8b42a25067d97704cd57919b11ccf01734987036"
+      }
+    ]
+  },
+  "candidate": {
+    "source": "7d1442e72d0a7bde59762458b1156f4496c615e0",
+    "productVersion": "0.9.2",
+    "wasmSha256": "150fd085ba4529c61595c031daf8f1d85f8b30af980e06fee3f02b8745e65d77",
+    "javascriptSha256": "ad677db3d85c6c1142e65fd374c2f0d5853c0e4fbf580c608098ac24c4b2b7a0",
+    "nodeVersion": "v24.22.1",
+    "compatibility": 2022,
+    "printApi": "renderPageSvgWithProfile(page, 'print')",
+    "screenApi": "renderPageSvgWithProfile(page, 'screen')",
+    "coverageApi": "registerTextFontGlyphCoverage",
+    "inputs": [
+      {
+        "format": "hwp",
+        "variant": "absent",
+        "pages": 1,
+        "inputSha256": "701fedf957227d2432f859a5e6c99c170208a21ed8137c4e4e7e5704eeffe87c",
+        "cmappedFontSha256": null,
+        "printSvgSha256": "e02d7ce7c4309192358616a03a21a3c91989544933ec3ba4406f81b92dec6f81",
+        "screenSvgSha256": "d899ee300cfed9e5866cd5d88b6577279a8b8fb71d9c340474afa840c774b237"
+      },
+      {
+        "format": "hwp",
+        "variant": "full",
+        "pages": 1,
+        "inputSha256": "701fedf957227d2432f859a5e6c99c170208a21ed8137c4e4e7e5704eeffe87c",
+        "cmappedFontSha256": "3a936fe2379e9e164a8f9819095cbf53d9305a2d08532d9be5b496f4be45bcde",
+        "printSvgSha256": "090ea4b16375c077839a7053e93157a9d0c5b2a45d8925a221216db0d98b02ed",
+        "screenSvgSha256": "d899ee300cfed9e5866cd5d88b6577279a8b8fb71d9c340474afa840c774b237"
+      },
+      {
+        "format": "hwp",
+        "variant": "mixed",
+        "pages": 1,
+        "inputSha256": "701fedf957227d2432f859a5e6c99c170208a21ed8137c4e4e7e5704eeffe87c",
+        "cmappedFontSha256": "4512bd76c8999c1b66ee5e927c907bdfc6ecd0a3d22cd393468d36604808404d",
+        "printSvgSha256": "c082843321d3ecfb346ff25008f631728f3e4c7b5c5b5d3bbcb028b827c1e127",
+        "screenSvgSha256": "d899ee300cfed9e5866cd5d88b6577279a8b8fb71d9c340474afa840c774b237"
+      },
+      {
+        "format": "hwpx",
+        "variant": "absent",
+        "pages": 1,
+        "inputSha256": "39716b303c76ad81566217366b2aff44d614e148b3e7915f7b268b3a9cbac3d5",
+        "cmappedFontSha256": null,
+        "printSvgSha256": "71b1a56b08195e131ae6f446007ce9850dcf74b5484207a91d937d2e5347568b",
+        "screenSvgSha256": "eb1a4af814ce358f26b0d9af8b42a25067d97704cd57919b11ccf01734987036"
+      },
+      {
+        "format": "hwpx",
+        "variant": "full",
+        "pages": 1,
+        "inputSha256": "39716b303c76ad81566217366b2aff44d614e148b3e7915f7b268b3a9cbac3d5",
+        "cmappedFontSha256": "3a936fe2379e9e164a8f9819095cbf53d9305a2d08532d9be5b496f4be45bcde",
+        "printSvgSha256": "007ba3eb836f7e93c3e1ce030605b9ca930835868535385a0a5e924ad57027bd",
+        "screenSvgSha256": "eb1a4af814ce358f26b0d9af8b42a25067d97704cd57919b11ccf01734987036"
+      },
+      {
+        "format": "hwpx",
+        "variant": "mixed",
+        "pages": 1,
+        "inputSha256": "39716b303c76ad81566217366b2aff44d614e148b3e7915f7b268b3a9cbac3d5",
+        "cmappedFontSha256": "4512bd76c8999c1b66ee5e927c907bdfc6ecd0a3d22cd393468d36604808404d",
+        "printSvgSha256": "a1202cd718fd186d10289f0c3bb58a19738a4bb4d232c243879352a7f760dad3",
+        "screenSvgSha256": "eb1a4af814ce358f26b0d9af8b42a25067d97704cd57919b11ccf01734987036"
+      }
+    ]
+  },
+  "formula_group_sizes": [
+    4,
+    4,
+    1,
+    1
+  ],
+  "results": {
+    "hwp": {
+      "absent": {
+        "semantic_or_supplied_codepoints": [
+          "U+0078",
+          "U+0032",
+          "U+002B",
+          "U+0031",
+          "U+0078",
+          "U+0032",
+          "U+002B",
+          "U+0031",
+          "U+0033",
+          "U+0033"
+        ],
+        "public_fallback_glyphs": 10,
+        "original_face_glyphs": 0,
+        "print_svg_sha256": "e02d7ce7c4309192358616a03a21a3c91989544933ec3ba4406f81b92dec6f81",
+        "exact_geometry_matches_devel": true,
+        "byte_equal_screen_svg": true,
+        "unrelated_svg_elements_unchanged": true
+      },
+      "mixed": {
+        "semantic_or_supplied_codepoints": [
+          "U+0078",
+          "U+E035",
+          "U+002B",
+          "U+0031",
+          "U+0078",
+          "U+E035",
+          "U+002B",
+          "U+0031",
+          "U+E036",
+          "U+E036"
+        ],
+        "public_fallback_glyphs": 6,
+        "original_face_glyphs": 4,
+        "print_svg_sha256": "c082843321d3ecfb346ff25008f631728f3e4c7b5c5b5d3bbcb028b827c1e127",
+        "exact_geometry_matches_devel": true,
+        "byte_equal_screen_svg": true,
+        "unrelated_svg_elements_unchanged": true
+      },
+      "full": {
+        "semantic_or_supplied_codepoints": [
+          "U+E0FC",
+          "U+E035",
+          "U+E048",
+          "U+E034",
+          "U+E0FC",
+          "U+E035",
+          "U+E048",
+          "U+E034",
+          "U+E036",
+          "U+E036"
+        ],
+        "public_fallback_glyphs": 0,
+        "original_face_glyphs": 10,
+        "print_svg_sha256": "090ea4b16375c077839a7053e93157a9d0c5b2a45d8925a221216db0d98b02ed",
+        "exact_geometry_matches_devel": true,
+        "byte_equal_screen_svg": true,
+        "unrelated_svg_elements_unchanged": true
+      }
+    },
+    "hwpx": {
+      "absent": {
+        "semantic_or_supplied_codepoints": [
+          "U+0078",
+          "U+0032",
+          "U+002B",
+          "U+0031",
+          "U+0078",
+          "U+0032",
+          "U+002B",
+          "U+0031",
+          "U+0033",
+          "U+0033"
+        ],
+        "public_fallback_glyphs": 10,
+        "original_face_glyphs": 0,
+        "print_svg_sha256": "71b1a56b08195e131ae6f446007ce9850dcf74b5484207a91d937d2e5347568b",
+        "exact_geometry_matches_devel": true,
+        "byte_equal_screen_svg": true,
+        "unrelated_svg_elements_unchanged": true
+      },
+      "mixed": {
+        "semantic_or_supplied_codepoints": [
+          "U+0078",
+          "U+E035",
+          "U+002B",
+          "U+0031",
+          "U+0078",
+          "U+E035",
+          "U+002B",
+          "U+0031",
+          "U+E036",
+          "U+E036"
+        ],
+        "public_fallback_glyphs": 6,
+        "original_face_glyphs": 4,
+        "print_svg_sha256": "a1202cd718fd186d10289f0c3bb58a19738a4bb4d232c243879352a7f760dad3",
+        "exact_geometry_matches_devel": true,
+        "byte_equal_screen_svg": true,
+        "unrelated_svg_elements_unchanged": true
+      },
+      "full": {
+        "semantic_or_supplied_codepoints": [
+          "U+E0FC",
+          "U+E035",
+          "U+E048",
+          "U+E034",
+          "U+E0FC",
+          "U+E035",
+          "U+E048",
+          "U+E034",
+          "U+E036",
+          "U+E036"
+        ],
+        "public_fallback_glyphs": 0,
+        "original_face_glyphs": 10,
+        "print_svg_sha256": "007ba3eb836f7e93c3e1ce030605b9ca930835868535385a0a5e924ad57027bd",
+        "exact_geometry_matches_devel": true,
+        "byte_equal_screen_svg": true,
+        "unrelated_svg_elements_unchanged": true
+      }
+    }
+  }
+}

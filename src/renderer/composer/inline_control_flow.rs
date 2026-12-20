@@ -130,6 +130,29 @@ pub(super) fn measured_flow_controls<S: crate::storage::Storage>(
                             },
                         );
                     }
+                    if let Control::CharOverlap(overlap) = control {
+                        // 글자 겹침은 PARA_TEXT 의 보이지 않는 제어문자 자리에 한 칸을 차지한다.
+                        // 조합(`try_inject_char_overlap_text`)이 그 칸을 run 으로 넣어 저장 줄의
+                        // 폭에는 들어가지만, 다시 나누는 토큰에는 글자가 없어 칸이 빠졌다 —
+                        // 신구대비표 4쪽 `제6조(평가위원회의 구성 등) ① 주관부서의 장은` 을 다시
+                        // 나누면 ①(16.8px)만큼 덜 재어 `건` 을 첫 줄에 더 담았다(한/글 2024
+                        // Print 는 `…장은 / 건축설계…`). 줄 높이는 본문 글자가 소유한다.
+                        let host = super::find_active_char_shape(&para.char_shapes, utf16_position);
+                        let advance = crate::renderer::char_overlap::Composition::from_model(
+                            overlap, styles, host,
+                        )
+                        .map(|composition| composition.advance_px())?;
+                        let dpi = styles.resolved_dpi.unwrap_or(crate::renderer::DEFAULT_DPI);
+                        return (text_len > 0 && char_position <= text_len && advance > 0.0)
+                            .then_some(FlowInlineControl {
+                                char_position,
+                                utf16_position,
+                                width_hwp: px_to_hwpunit(advance, dpi),
+                                height_hwp: 0,
+                                baseline_distance_hwp: None,
+                                spacing_height_hwp: None,
+                            });
+                    }
                     if let Control::Ruby(ruby) = control {
                         let (width_hwp, height_hwp, baseline) =
                             ruby_flow_size(para, ruby, utf16_position, styles)?;

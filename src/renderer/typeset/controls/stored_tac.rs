@@ -58,6 +58,7 @@ pub(in crate::renderer::typeset) struct StoredTacPage {
 pub(super) struct StoredTacPlan {
     pub lines: Vec<StoredTacLine>,
     origin: f64,
+    horizontal_pens: Vec<(usize, f64)>,
     pub(super) source_frame: Option<StoredColumnFrame>,
 }
 
@@ -66,6 +67,8 @@ pub(in crate::renderer::typeset) struct StoredTacControlPlacement {
     pub inline: InlineBoxPlacement,
     pub end: f64,
     pub rebase_line_origin: bool,
+    /// 저장 줄이 단의 저장 원점을 확립하면 그 축(저장 원점, 단 앵커)이다.
+    pub stored_page_origin: Option<StoredColumnFrame>,
 }
 
 /// 어울림 회피 프레임에서 온전히 소유한 단일 원본 표 줄의 점유와 전진량.
@@ -341,6 +344,7 @@ pub(super) fn prepare_coanchored_first_line(
         },
         end,
         rebase_line_origin: false,
+        stored_page_origin: None,
     })
 }
 
@@ -359,7 +363,10 @@ pub(super) fn prepare_computed(
     source_frame: Option<StoredColumnFrame>,
     dpi: f64,
 ) -> Option<StoredTacControlPlacement> {
-    if !page.profile.hwpx_stored_layout()
+    // HWP5 저장 조판은 쪽·단 맨 위 저장 간격을 되살리는 경우만 이 경로를 쓴다(아래
+    // `saved_column_top`). 그 밖의 HWP5 저장 표는 기존 저장 pagination 계획이 소유한다.
+    let hwp5_stored = page.profile.hwp5_stored_pagination_layout();
+    if !(page.profile.hwpx_stored_layout() || hwp5_stored)
         || page.profile.session_edited()
         || !page.side_wrap_empty
         || super::super::para_has_non_whitespace_text(para)
@@ -439,6 +446,10 @@ pub(super) fn prepare_computed(
     if !computed && !saved_column_top && !closed_stored_line {
         return None;
     }
+    if !page.profile.hwpx_stored_layout() && !saved_column_top {
+        return None;
+    }
+    let hwp5_saved_column_top = !page.profile.hwpx_stored_layout() && saved_column_top;
     if !table.common.treat_as_char
         || table.caption.is_some()
         || table_has_notes(table)
@@ -601,7 +612,10 @@ pub(super) fn prepare_computed(
         },
         |advance| origin + hwpunit_to_px(advance, dpi),
     );
-    if end > available_height() {
+    // 쪽·단 끝 판정은 표 상자까지만 본다. 줄의 뒤 간격은 다음 줄과의 거리라 단 아래끝을
+    // 넘어도 이 줄의 수용을 막지 않는다(한/글 2020: 쪽 맨 위 저장 간격 20px + 표 943.1px 가
+    // 본문 971.4px 안에 들고, 뒤 줄 간격 12px 은 쪽을 넘는다).
+    if origin + height > available_height() {
         return None;
     }
     Some(StoredTacControlPlacement {
@@ -618,7 +632,16 @@ pub(super) fn prepare_computed(
             }),
         },
         end,
-        rebase_line_origin: !closed_stored_line,
+        // HWP5 쪽·단 맨 위 저장 간격 줄은 원본 저장 줄이다. 저장 사다리를 합성 줄처럼
+        // 더럽히지 않고, 일반 저장 TAC 계획과 같이 그 줄 vpos − 원점으로 단 축을 세운다
+        // (07966 298쪽: 쪽 맨 위 표 vpos 2500 = 위 간격, 뒤 문단은 저장 vpos 로 이어진다).
+        rebase_line_origin: !closed_stored_line && !hwp5_saved_column_top,
+        stored_page_origin: hwp5_saved_column_top.then(|| StoredColumnFrame {
+            source_origin_hu: seg
+                .vertical_pos
+                .saturating_sub(crate::renderer::px_to_hwpunit(origin, dpi)),
+            column_anchor_y: page.vpos_col_anchor,
+        }),
     })
 }
 
@@ -982,7 +1005,10 @@ pub(super) fn prepare(
                     // 이미 다른 축이 확립된 경우는 원본 영점으로 덮어쓰지 않는다.
                     || (page.stored_zero_column_origin
                         && page.vpos_page_base.or(page.vpos_lazy_base).is_none_or(|base| base == 0)
-                        && para.source_line_seg_vertical_pos.is_none());
+                        && para.source_line_seg_vertical_pos.is_none()
+                        // 앞 저장 줄보다 위로 되감기면 영점만으로 같은 단임을 입증할 수 없다.
+                        // 일반 TAC 경로에서 문단 위 간격과 쪽 경계(#3837)를 함께 판정한다.
+                        && !crate::renderer::typeset::stored_tac_vpos_rewinds(previous_para, para));
                 // 앞 저장 글줄의 후행 간격은 표의 진입 밴드다. 수용 커서가
                 // 그 글줄의 내용 끝에 있으면 같은 좌표축에서 표 원점까지 연결한다.
                 let inherited_origin = previous_para.and_then(|previous| {
@@ -1025,6 +1051,36 @@ pub(super) fn prepare(
                     {
                         return None;
                     }
+                    // 앞 흐름이 재기준된 단에서 원래 다음 쪽으로 이월했던 표가
+                    // 다시 들어가는 경우다. 줄이 자기 앞 간격으로 시작하고 직전
+                    // 글줄이 옮긴 축과 일치할 때만 실제 끝에서 새 원점을 잰다.
+                    // 아래의 같은 실측·점유 검사에서 안 들어가면 일반 이월한다.
+                    if !same_frame
+                        && next.vertical_pos < last.vertical_pos
+                        && next.vertical_pos > 0
+                        && next.vertical_pos
+                            == crate::renderer::px_to_hwpunit(fmt.spacing_before, dpi)
+                        && page
+                            .vpos_page_base
+                            .or(page.vpos_lazy_base)
+                            .is_some_and(|base| {
+                                base > 0
+                                    && (hwpunit_to_px(
+                                        last.vertical_pos
+                                            .saturating_add(last.line_height)
+                                            .saturating_sub(base),
+                                        dpi,
+                                    ) + page.vpos_col_anchor
+                                        - content_end)
+                                        .abs()
+                                        <= dpi / 7200.0
+                            })
+                        && previous.controls.is_empty()
+                        && !crate::renderer::typeset::is_synthetic_line_seg(last)
+                        && para.column_type == crate::model::paragraph::ColumnBreakType::None
+                    {
+                        return Some(unreserved_origin);
+                    }
                     // 확정된 내용 하단에 원본의 같은 줄 사다리가 소유하는
                     // 상대 간격을 한 번 연결한다. 스타일 뒤 간격의 소비량을 추측하지 않는다.
                     let source_end = last.vertical_pos.checked_add(last.line_height)?;
@@ -1063,13 +1119,16 @@ pub(super) fn prepare(
                 }
             }
             let origin = flow_origin.max(saved_origin);
+            let shares_stored_row = lines.windows(2).any(|pair| pair[0].top == pair[1].top);
             let measured_fits = lines.iter().all(|line| {
                 let Some(Control::Table(table)) = para.controls.get(line.control) else {
                     return false;
                 };
-                // 새로 수용한 단일 빈 줄/공백 캐리어의 각주 예약은
-                // 일반 경로가 담당한다. 기존 복수 제어 줄의 처리는 유지한다.
-                if (lines.len() == 1 || !para.text.is_empty()) && table_has_notes(table) {
+                // 단일 빈 줄, 공백 캐리어, 같은 줄의 표 그룹은 각주 예약을
+                // 일반 경로에 맡긴다. 기존의 서로 다른 복수 저장 줄 처리는 유지한다.
+                if (lines.len() == 1 || !para.text.is_empty() || shares_stored_row)
+                    && table_has_notes(table)
+                {
                     return false;
                 }
                 measured_tables
@@ -1110,10 +1169,13 @@ pub(super) fn prepare(
             // Fit the occupied line box. Its trailing gap advances the next
             // line but can lie beyond this page's final object, as for a text
             // line. Internal gaps already belong to the later occupied ends.
-            let fits = lines.iter().all(|line| {
-                origin + hwpunit_to_px(line.occupied_end, dpi) + fmt.spacing_after
-                    <= available_height()
-            });
+            // 문단 아래 간격도 글 문단의 쪽 끝 fit 처럼 다음 줄까지의 거리일 뿐
+            // 개체 상자의 점유가 아니다(#10087: 9833 농업 보고서 99쪽 표 줄 바닥
+            // 315.8 + 427.1 = 743.0 ≤ 본문 744.6, 아래 간격 4px 은 쪽 밖 — 한/글 2020
+            // Print 도 같은 쪽에 그린다).
+            let fits = lines
+                .iter()
+                .all(|line| origin + hwpunit_to_px(line.occupied_end, dpi) <= available_height());
             if measured_fits && fits {
                 let source_origin = if single_saved_line {
                     if restarted_column_line {
@@ -1136,9 +1198,40 @@ pub(super) fn prepare(
                     page.vpos_page_base
                         .filter(|_| (origin - saved_origin).abs() <= dpi / 7200.0)
                 };
+                let mut horizontal_pens = Vec::new();
+                for group in lines.chunk_by(|left, right| left.top == right.top) {
+                    if group.len() < 2 {
+                        continue;
+                    }
+                    let owner =
+                        crate::renderer::layout::control_line_seg_index(para, group[0].control)?;
+                    let outer_width = |line: &StoredTacLine| -> Option<f64> {
+                        let Control::Table(table) = para.controls.get(line.control)? else {
+                            return None;
+                        };
+                        Some(
+                            hwpunit_to_px(table.common.width as i32, dpi)
+                                + hwpunit_to_px(
+                                    i32::from(table.outer_margin_left)
+                                        + i32::from(table.outer_margin_right),
+                                    dpi,
+                                ),
+                        )
+                    };
+                    let widths = group.iter().map(outer_width).collect::<Option<Vec<_>>>()?;
+                    let row_width = widths.iter().sum();
+                    let mut pen = owned_row::stored_row_horizontal_pen(
+                        para, owner, row_width, 0.0, styles, dpi,
+                    )?;
+                    for (line, width) in group.iter().zip(widths) {
+                        horizontal_pens.push((line.control, pen));
+                        pen += width;
+                    }
+                }
                 return Some(StoredTacPlan {
                     lines,
                     origin,
+                    horizontal_pens,
                     source_frame: source_origin.map(|source_origin_hu| StoredColumnFrame {
                         source_origin_hu,
                         column_anchor_y: page.vpos_col_anchor,
@@ -1151,6 +1244,14 @@ pub(super) fn prepare(
 }
 
 impl StoredTacPlan {
+    /// 이 계획이 표 하나를 놓는 줄 원점(px)이다.
+    pub(super) fn control_origin(&self, control: usize, dpi: f64) -> Option<f64> {
+        self.lines
+            .iter()
+            .find(|line| line.control == control)
+            .map(|line| self.origin + hwpunit_to_px(line.top, dpi))
+    }
+
     /// 원래 순서대로 한 표씩 계산·확정한다. 마지막 소유 표에만 문단 아래 간격을 더한다.
     pub(super) fn placement(
         &self,
@@ -1173,11 +1274,16 @@ impl StoredTacPlan {
                 clearance: 0.0,
                 resolved_x: false,
                 advance_end: Some(end),
-                stored_horizontal_pen: None,
+                stored_horizontal_pen: self
+                    .horizontal_pens
+                    .iter()
+                    .find(|(control, _)| *control == line.control)
+                    .map(|(_, pen)| *pen),
                 stored_column_frame: self.source_frame,
             },
             end,
             rebase_line_origin: false,
+            stored_page_origin: None,
         }
     }
 }

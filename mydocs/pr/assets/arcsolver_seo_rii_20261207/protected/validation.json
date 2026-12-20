@@ -1,0 +1,383 @@
+{
+  "renderedSource": "a7e4efed824a0649f6bac0c2d3b7d5390bb2d2d1",
+  "finalTestSource": "f17f867750f12784723281399e2cea8ab5903ba8",
+  "base": "2132bb25ff9336b481d871bef63be54b1f0be797",
+  "conditions": 46,
+  "pages": 4046,
+  "declines": 0,
+  "commonContributorProtection": "passed",
+  "results": {
+    "native": [
+      {
+        "key": "yeongwol",
+        "returncode": 0,
+        "expected_pages": 4,
+        "pages": 4,
+        "missing": [],
+        "declines": []
+      },
+      {
+        "key": "seo-body-list-typed",
+        "returncode": 0,
+        "expected_pages": 1,
+        "pages": 1,
+        "missing": [],
+        "declines": []
+      },
+      {
+        "key": "handbook-hwp",
+        "returncode": 0,
+        "expected_pages": 383,
+        "pages": 383,
+        "missing": [],
+        "declines": []
+      },
+      {
+        "key": "seo-helvetica-styles",
+        "returncode": 0,
+        "expected_pages": 1,
+        "pages": 1,
+        "missing": [],
+        "declines": []
+      },
+      {
+        "key": "sample16-hwpx",
+        "returncode": 0,
+        "expected_pages": 64,
+        "pages": 64,
+        "missing": [],
+        "declines": []
+      },
+      {
+        "key": "sample16-hwp2022",
+        "returncode": 0,
+        "expected_pages": 64,
+        "pages": 64,
+        "missing": [],
+        "declines": []
+      },
+      {
+        "key": "seo-re-03-latin",
+        "returncode": 0,
+        "expected_pages": 1,
+        "pages": 1,
+        "missing": [],
+        "declines": []
+      },
+      {
+        "key": "angle-narrow",
+        "returncode": 0,
+        "expected_pages": 1,
+        "pages": 1,
+        "missing": [],
+        "declines": []
+      },
+      {
+        "key": "outline",
+        "returncode": 0,
+        "expected_pages": 9,
+        "pages": 9,
+        "missing": [],
+        "declines": []
+      },
+      {
+        "key": "issue8040-insert",
+        "returncode": 0,
+        "expected_pages": 4,
+        "pages": 4,
+        "missing": [],
+        "declines": []
+      },
+      {
+        "key": "nested",
+        "returncode": 0,
+        "expected_pages": 17,
+        "pages": 17,
+        "missing": [],
+        "declines": []
+      },
+      {
+        "key": "sample16-hwp2024",
+        "returncode": 0,
+        "expected_pages": 64,
+        "pages": 64,
+        "missing": [],
+        "declines": []
+      },
+      {
+        "key": "handbook-hwpx",
+        "returncode": 0,
+        "expected_pages": 383,
+        "pages": 383,
+        "missing": [],
+        "declines": []
+      },
+      {
+        "key": "issue7905",
+        "returncode": 0,
+        "expected_pages": 6,
+        "pages": 6,
+        "missing": [],
+        "declines": []
+      },
+      {
+        "key": "sample10",
+        "returncode": 0,
+        "expected_pages": 763,
+        "pages": 763,
+        "missing": [],
+        "declines": []
+      },
+      {
+        "key": "issue8040-insert-delete",
+        "returncode": 0,
+        "expected_pages": 4,
+        "pages": 4,
+        "missing": [],
+        "declines": []
+      },
+      {
+        "key": "seo-pic-crop-01",
+        "returncode": 0,
+        "expected_pages": 1,
+        "pages": 1,
+        "missing": [],
+        "declines": []
+      },
+      {
+        "key": "seo-shape-group-02",
+        "returncode": 0,
+        "expected_pages": 1,
+        "pages": 1,
+        "missing": [],
+        "declines": []
+      },
+      {
+        "key": "chemical",
+        "returncode": 0,
+        "expected_pages": 103,
+        "pages": 103,
+        "missing": [],
+        "declines": []
+      },
+      {
+        "key": "spec13",
+        "returncode": 0,
+        "expected_pages": 71,
+        "pages": 71,
+        "missing": [],
+        "declines": []
+      },
+      {
+        "key": "outline-demo",
+        "returncode": 0,
+        "expected_pages": 3,
+        "pages": 3,
+        "missing": [],
+        "declines": []
+      },
+      {
+        "key": "decree",
+        "returncode": 0,
+        "expected_pages": 74,
+        "pages": 74,
+        "missing": [],
+        "declines": []
+      },
+      {
+        "key": "outline-minimal",
+        "returncode": 0,
+        "expected_pages": 1,
+        "pages": 1,
+        "missing": [],
+        "declines": []
+      }
+    ],
+    "wasm": [
+      {
+        "key": "yeongwol",
+        "returncode": 0,
+        "expected_pages": 4,
+        "pages": 4,
+        "missing": [],
+        "declines": []
+      },
+      {
+        "key": "seo-body-list-typed",
+        "returncode": 0,
+        "expected_pages": 1,
+        "pages": 1,
+        "missing": [],
+        "declines": []
+      },
+      {
+        "key": "handbook-hwp",
+        "returncode": 0,
+        "expected_pages": 383,
+        "pages": 383,
+        "missing": [],
+        "declines": []
+      },
+      {
+        "key": "seo-helvetica-styles",
+        "returncode": 0,
+        "expected_pages": 1,
+        "pages": 1,
+        "missing": [],
+        "declines": []
+      },
+      {
+        "key": "sample16-hwpx",
+        "returncode": 0,
+        "expected_pages": 64,
+        "pages": 64,
+        "missing": [],
+        "declines": []
+      },
+      {
+        "key": "sample16-hwp2022",
+        "returncode": 0,
+        "expected_pages": 64,
+        "pages": 64,
+        "missing": [],
+        "declines": []
+      },
+      {
+        "key": "seo-re-03-latin",
+        "returncode": 0,
+        "expected_pages": 1,
+        "pages": 1,
+        "missing": [],
+        "declines": []
+      },
+      {
+        "key": "angle-narrow",
+        "returncode": 0,
+        "expected_pages": 1,
+        "pages": 1,
+        "missing": [],
+        "declines": []
+      },
+      {
+        "key": "outline",
+        "returncode": 0,
+        "expected_pages": 9,
+        "pages": 9,
+        "missing": [],
+        "declines": []
+      },
+      {
+        "key": "issue8040-insert",
+        "returncode": 0,
+        "expected_pages": 4,
+        "pages": 4,
+        "missing": [],
+        "declines": []
+      },
+      {
+        "key": "nested",
+        "returncode": 0,
+        "expected_pages": 17,
+        "pages": 17,
+        "missing": [],
+        "declines": []
+      },
+      {
+        "key": "sample16-hwp2024",
+        "returncode": 0,
+        "expected_pages": 64,
+        "pages": 64,
+        "missing": [],
+        "declines": []
+      },
+      {
+        "key": "handbook-hwpx",
+        "returncode": 0,
+        "expected_pages": 383,
+        "pages": 383,
+        "missing": [],
+        "declines": []
+      },
+      {
+        "key": "issue7905",
+        "returncode": 0,
+        "expected_pages": 6,
+        "pages": 6,
+        "missing": [],
+        "declines": []
+      },
+      {
+        "key": "sample10",
+        "returncode": 0,
+        "expected_pages": 763,
+        "pages": 763,
+        "missing": [],
+        "declines": []
+      },
+      {
+        "key": "issue8040-insert-delete",
+        "returncode": 0,
+        "expected_pages": 4,
+        "pages": 4,
+        "missing": [],
+        "declines": []
+      },
+      {
+        "key": "seo-pic-crop-01",
+        "returncode": 0,
+        "expected_pages": 1,
+        "pages": 1,
+        "missing": [],
+        "declines": []
+      },
+      {
+        "key": "seo-shape-group-02",
+        "returncode": 0,
+        "expected_pages": 1,
+        "pages": 1,
+        "missing": [],
+        "declines": []
+      },
+      {
+        "key": "chemical",
+        "returncode": 0,
+        "expected_pages": 103,
+        "pages": 103,
+        "missing": [],
+        "declines": []
+      },
+      {
+        "key": "spec13",
+        "returncode": 0,
+        "expected_pages": 71,
+        "pages": 71,
+        "missing": [],
+        "declines": []
+      },
+      {
+        "key": "outline-demo",
+        "returncode": 0,
+        "expected_pages": 3,
+        "pages": 3,
+        "missing": [],
+        "declines": []
+      },
+      {
+        "key": "decree",
+        "returncode": 0,
+        "expected_pages": 74,
+        "pages": 74,
+        "missing": [],
+        "declines": []
+      },
+      {
+        "key": "outline-minimal",
+        "returncode": 0,
+        "expected_pages": 1,
+        "pages": 1,
+        "missing": [],
+        "declines": []
+      }
+    ]
+  }
+}

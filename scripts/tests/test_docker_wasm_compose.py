@@ -36,12 +36,13 @@ class DockerWasmComposeContractTests(unittest.TestCase):
         self.assertIn("trap finish EXIT", self.compose)
         self.assertIn('chown -R "$${HOST_UID}:$${HOST_GID}" pkg', self.compose)
 
-    def test_guide_makes_docker_primary_and_no_opt_diagnostic_only(self) -> None:
-        docker = self.guide.index("docker compose --env-file .env.docker run --rm wasm")
-        native = self.guide.index(".\\scripts\\wasm-pack-locked.ps1 --target web --out-dir pkg --no-opt")
-        self.assertLess(docker, native)
-        self.assertIn("진단용", self.guide)
-        self.assertIn("최적화된 배포 산출물을 대체하지 않는다", self.guide)
+    def test_guide_supports_optimized_host_builds_and_limits_no_opt_to_diagnostics(self) -> None:
+        build_guide = self.guide.split("## WASM 빌드", 1)[1]
+        self.assertIn("Docker는 필수 설치 조건이 아니다", build_guide)
+        self.assertIn("최적화를 포함해 성공한 호스트 빌드는 정식", build_guide)
+        diagnostics = build_guide.split("### 최적화 실패의 진단", 1)[1]
+        self.assertIn("`--no-opt`는 최적화 단계의 문제를 분리하는 진단 옵션이다", diagnostics)
+        self.assertIn("최적화를 포함한 빌드와 필수 검증을 완료한다", diagnostics)
 
 
 if __name__ == "__main__":

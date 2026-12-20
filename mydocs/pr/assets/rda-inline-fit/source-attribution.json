@@ -1,0 +1,16 @@
+{
+  "sourcePublication": "2026년 민원행정 및 제도개선 추진계획",
+  "publisher": "농촌진흥청 고객지원담당관실",
+  "publicationDate": "2026-06-11",
+  "sourceUrl": "https://rda.go.kr/board/board.do?boardId=openinfoboard&dataNo=100000812838&mode=updateCnt&prgId=opp_openinfoboard",
+  "license": "공공누리 제1유형",
+  "originalSourceUnchanged": true,
+  "originalInputSha256": "3605c0146f6bf0e35a771c960d7ab6e7f392ffde52b5135a2ca971f2b60e40e5",
+  "originalHancom2020PrintSha256": "13361027e5e761bd4e7330f989d8118b1dd1dc0090f7ea0a278455422cb8c5d3",
+  "compactInputSha256": "55847c9509dc1597caed40373591c73e249a077475dec4586ffc236d542e9031",
+  "compactHancom2020PrintSha256": "40ef0259fa60801af953d56bbc805fec2b2f8a27f6bdc158c11bcc8905eae42f",
+  "registeredSample": "samples/hwpx/rural-administration/rda-administration-2026.hwpx",
+  "registeredReference": "pdf/hwpx/rural-administration/rda-administration-2026-hwpx-2020.pdf",
+  "compactSample": "tests/fixtures/rda-inline-heading-width-boundary.hwpx",
+  "compactReference": "mydocs/pr/assets/rda-inline-fit/rda-inline-heading-width-boundary-hwpx-2020.pdf"
+}

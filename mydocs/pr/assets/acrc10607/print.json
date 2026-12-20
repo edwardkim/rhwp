@@ -1,0 +1,78 @@
+{
+  "source": "10607.hwp",
+  "source_sha256": "2e4a7fc556e6a7c6db83c181fc1035c545549b4c8f215a4cefe49455d177badc",
+  "pdf": "10607-2024.pdf",
+  "pdf_sha256": "9e2048ac2e0e91de1e0f425a5655842b655c4362a94a832ccd62f1591f449815",
+  "os": "Windows-11-10.0.26300-SP0",
+  "request": {
+    "engine": "2024",
+    "target": "pdf",
+    "timeout_seconds": 600
+  },
+  "status_response": {
+    "job_id": "e7360b4e-ecdd-4394-afa0-26b0ce65049e",
+    "status": "succeeded",
+    "phase": "completed",
+    "target": "pdf",
+    "engine": "2024",
+    "created_at": "2026-12-17T06:36:20.769Z",
+    "started_at": "2026-12-17T06:36:20.774Z",
+    "completed_at": "2026-12-17T06:36:39.554Z",
+    "elapsed_seconds": 18,
+    "queue_position": null,
+    "output_bytes": 590921,
+    "progress_percent": 100,
+    "progress_kind": "completed",
+    "result": {
+      "output_filename": "10607-2024.pdf",
+      "target": "pdf",
+      "engine": "2024",
+      "size": 590921,
+      "sha256": "9e2048ac2e0e91de1e0f425a5655842b655c4362a94a832ccd62f1591f449815",
+      "page_count": 40,
+      "mime_type": "application/pdf",
+      "backend": "hancom-com-print",
+      "hancom_version": "13.0.0.564",
+      "pdf_print_method": 0,
+      "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+      "pdf_printer": "Hancom PDF",
+      "pdf_page_count": 40
+    },
+    "error": null,
+    "terminal": true
+  },
+  "download": {
+    "status": "success",
+    "job_id": "e7360b4e-ecdd-4394-afa0-26b0ce65049e",
+    "output_filename": "10607-2024.pdf",
+    "size": 590921,
+    "sha256": "9e2048ac2e0e91de1e0f425a5655842b655c4362a94a832ccd62f1591f449815",
+    "server": {
+      "status": "success",
+      "job_id": "e7360b4e-ecdd-4394-afa0-26b0ce65049e",
+      "output_filename": "10607-2024.pdf",
+      "target": "pdf",
+      "engine": "2024",
+      "size": 590921,
+      "sha256": "9e2048ac2e0e91de1e0f425a5655842b655c4362a94a832ccd62f1591f449815",
+      "page_count": 40,
+      "mime_type": "application/pdf",
+      "backend": "hancom-com-print",
+      "hancom_version": "13.0.0.564",
+      "pdf_print_method": 0,
+      "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+      "pdf_printer": "Hancom PDF",
+      "pdf_page_count": 40
+    }
+  },
+  "note": "Local Hancom PDF Print. The local service does not supply input_preprocess. No preprocessing option requested.",
+  "font_sha256": {
+    "gulim.ttc": "05a38ff214ee932c6147a4e697b494040fd68ce654795f10f723c01d7bb8ee12",
+    "batang.ttc": "51d9a8d4205239c865e24b6eb7e6e6dbacfd59c3e2c46f623db0af45e169c9d8",
+    "HMKMG.TTF": "9e43aaf13552cd66b6f73e5811be3c7858bdb03d8d35dc7662c89bf2ea54b280",
+    "HMKMM.TTF": "d033df71fa41de48905407f7d39aca74ebd9ae87298c5420513acaa187fbefc6",
+    "H2GTRM.TTF": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5",
+    "H2HDRM.TTF": "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831",
+    "HBATANG.TTF": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+  }
+}

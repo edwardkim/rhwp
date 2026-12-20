@@ -1,0 +1,17 @@
+case	backend	page	silhouette_raw_match_percent	silhouette_raw_unmatched_pixels	pixel_match_percent	visual_accuracy_proxy_percent	pr_review_gate	flagged
+body-short	native	1	100.0	0	99.98428	54.69256	passed	0
+body-short	native	2	100.0	0	99.96666	59.91903	passed	0
+body-short	native	3	100.0	0	99.98428	54.69256	passed	0
+body-wrap	native	1	100.0	0	99.98428	54.69256	passed	0
+body-wrap	native	2	100.0	0	99.22604	35.94984	passed	0
+body-wrap	native	3	100.0	0	99.98428	54.69256	passed	0
+cell-short	native	1	100.0	0	99.72555	5.04854	passed	0
+cell-wrap	native	1	100.0	0	98.95596	29.30222	passed	0
+body-short	wasm	1	100.0	0	99.98047	49.85591	passed	0
+body-short	wasm	2	100.0	0	99.94893	44.2402	passed	0
+body-short	wasm	3	100.0	0	99.98047	49.85591	passed	0
+body-wrap	wasm	1	100.0	0	99.98047	49.85591	passed	0
+body-wrap	wasm	2	100.0	0	98.97403	24.09268	passed	0
+body-wrap	wasm	3	100.0	0	99.98047	49.85591	passed	0
+cell-short	wasm	1	100.0	0	99.72218	4.32934	passed	0
+cell-wrap	wasm	1	100.0	0	98.69229	18.61115	passed	0

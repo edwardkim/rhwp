@@ -1,0 +1,135 @@
+[
+  {
+    "input": "samples/issue9419/kaf_appendix_2020.hwpx",
+    "pdf": "pdf/issue9439/kaf_appendix_2020-2020.pdf",
+    "preprocess": "none",
+    "audit": [
+      "verified"
+    ]
+  },
+  {
+    "input": "mydocs/pr/assets/issues-oldest-batch10-20261220/9439/kaf-converted.hwp",
+    "pdf": "pdf/issue9439/kaf-converted-2020.pdf",
+    "preprocess": "scripts_disabled",
+    "audit": [
+      "candidate"
+    ],
+    "script_streams": [
+      {
+        "path": "Scripts/DefaultJScript",
+        "bytes": 16,
+        "sha256": "1b4833c1d5a47fcf6cc76e769cf6b12b27401152387d99dfd313469881bcf590"
+      },
+      {
+        "path": "Scripts/JScriptVersion",
+        "bytes": 13,
+        "sha256": "1322438fbe7c693f50ae634db95d80567379557dea3a970e75d06e63a0e16b55"
+      }
+    ],
+    "script_inspection": {
+      "decoded_bytes": 20,
+      "text": "\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000￿￿",
+      "assessment": "empty script stream"
+    }
+  },
+  {
+    "input": "mydocs/pr/assets/issues-oldest-batch10-20261220/9622/deleteText-print-input.hwp",
+    "pdf": "pdf/issue9622/deleteText-2020.pdf",
+    "preprocess": "scripts_disabled",
+    "audit": [
+      "candidate"
+    ],
+    "script_streams": [
+      {
+        "path": "Scripts/DefaultJScript",
+        "bytes": 85,
+        "sha256": "63bd6cef5092b8a28754c36955fdc9e753fa6b7d5fe4a323d20609d31e7c5dc0"
+      },
+      {
+        "path": "Scripts/JScriptVersion",
+        "bytes": 13,
+        "sha256": "1322438fbe7c693f50ae634db95d80567379557dea3a970e75d06e63a0e16b55"
+      }
+    ],
+    "script_inspection": {
+      "decoded_bytes": 178,
+      "text": "O\u0000var Documents = XHwpDocuments;\r\nvar Document = Documents.Active_XHwpDocument;\r\n\u0000\u0000\u0000\u0000\u0000\u0000￿￿",
+      "assessment": "standard document object declarations only; no layout-changing statements"
+    }
+  },
+  {
+    "input": "mydocs/pr/assets/issues-oldest-batch10-20261220/9622/deleteRange.hwp",
+    "pdf": "pdf/issue9622/deleteRange-2020.pdf",
+    "preprocess": "scripts_disabled",
+    "audit": [
+      "candidate"
+    ],
+    "script_streams": [
+      {
+        "path": "Scripts/DefaultJScript",
+        "bytes": 85,
+        "sha256": "63bd6cef5092b8a28754c36955fdc9e753fa6b7d5fe4a323d20609d31e7c5dc0"
+      },
+      {
+        "path": "Scripts/JScriptVersion",
+        "bytes": 13,
+        "sha256": "1322438fbe7c693f50ae634db95d80567379557dea3a970e75d06e63a0e16b55"
+      }
+    ],
+    "script_inspection": {
+      "decoded_bytes": 178,
+      "text": "O\u0000var Documents = XHwpDocuments;\r\nvar Document = Documents.Active_XHwpDocument;\r\n\u0000\u0000\u0000\u0000\u0000\u0000￿￿",
+      "assessment": "standard document object declarations only; no layout-changing statements"
+    }
+  },
+  {
+    "input": "samples/multi-table-001.hwp",
+    "pdf": "pdf/issue9566/multi-table-001-2020.pdf",
+    "preprocess": "scripts_disabled",
+    "audit": [
+      "candidate"
+    ],
+    "script_streams": [
+      {
+        "path": "Scripts/DefaultJScript",
+        "bytes": 85,
+        "sha256": "63bd6cef5092b8a28754c36955fdc9e753fa6b7d5fe4a323d20609d31e7c5dc0"
+      },
+      {
+        "path": "Scripts/JScriptVersion",
+        "bytes": 13,
+        "sha256": "1322438fbe7c693f50ae634db95d80567379557dea3a970e75d06e63a0e16b55"
+      }
+    ],
+    "script_inspection": {
+      "decoded_bytes": 178,
+      "text": "O\u0000var Documents = XHwpDocuments;\r\nvar Document = Documents.Active_XHwpDocument;\r\n\u0000\u0000\u0000\u0000\u0000\u0000￿￿",
+      "assessment": "standard document object declarations only; no layout-changing statements"
+    }
+  },
+  {
+    "input": "samples/mel-001.hwp",
+    "pdf": "pdf/issue9570/mel-001-2020.pdf",
+    "preprocess": "scripts_disabled",
+    "audit": [
+      "candidate"
+    ],
+    "script_streams": [
+      {
+        "path": "Scripts/DefaultJScript",
+        "bytes": 85,
+        "sha256": "63bd6cef5092b8a28754c36955fdc9e753fa6b7d5fe4a323d20609d31e7c5dc0"
+      },
+      {
+        "path": "Scripts/JScriptVersion",
+        "bytes": 13,
+        "sha256": "1322438fbe7c693f50ae634db95d80567379557dea3a970e75d06e63a0e16b55"
+      }
+    ],
+    "script_inspection": {
+      "decoded_bytes": 178,
+      "text": "O\u0000var Documents = XHwpDocuments;\r\nvar Document = Documents.Active_XHwpDocument;\r\n\u0000\u0000\u0000\u0000\u0000\u0000￿￿",
+      "assessment": "standard document object declarations only; no layout-changing statements"
+    }
+  }
+]

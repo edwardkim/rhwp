@@ -41,14 +41,14 @@ class ReleaseOperationsPromotionTests(unittest.TestCase):
             self.assertTrue((ROOT / path).is_file())
         for name in (
             "test_postmerge_duration_workflow", "test_trusted_postmerge_ci_reuse_workflow",
-            "test_cancel_stale_pr_runs_workflow",
+            "test_cancel_stale_pr_runs_workflow", "test_cache_sweep_workflow",
         ):
             self.assertIn(f"scripts.tests.{name}", self.adapter)
 
     def test_each_metadata_workflow_requires_exact_adapter_evidence(self):
         for name in (
             "issue-form-labels", "refresh-nextest-duration", "trusted-postmerge-ci-reuse",
-            "release-operations-contracts", "cancel-stale-pr-runs",
+            "release-operations-contracts", "cancel-stale-pr-runs", "cache-generation-sweep",
         ):
             entry = self.policy[f".github/workflows/{name}.yml"]
             self.assertEqual(entry["evidencePath"], CALLER)
@@ -58,6 +58,19 @@ class ReleaseOperationsPromotionTests(unittest.TestCase):
             self.assertEqual(entry["allowedActors"], ["edwardkim"])
             self.assertIn("permissions", entry["sensitiveSurfaces"])
         self.assertEqual(self.policy[ADAPTER]["executionMode"], "contracts-only")
+
+    def test_wasm_pack_installation_uses_the_real_package_build_without_publishing(self):
+        install = self.policy[".github/actions/install-wasm-pack/action.yml"]
+        verify = self.policy[".github/actions/verify-release-wasm/action.yml"]
+        self.assertEqual(install["executionMode"], "verify-only")
+        self.assertEqual(install["evidencePath"], ".github/workflows/npm-publish.yml")
+        self.assertIn("Build WASM", install["requiredJobs"])
+        self.assertIn("release-wasm-validation", install["requiredArtifacts"])
+        self.assertIn("cache", install["sensitiveSurfaces"])
+        for field in ("requiredSkippedJobs", "requiredVerdictArtifact", "allowedEvents", "allowedActors"):
+            self.assertEqual(install[field], verify[field])
+        caller = (ROOT / install["evidencePath"]).read_text()
+        self.assertIn("uses: ./.github/actions/install-wasm-pack", caller)
 
     def test_print_receipt_evidence_requires_real_devel_only_job(self):
         path = ".github/workflows/print-receipt-index.yml"
@@ -102,7 +115,7 @@ class ReleaseOperationsPromotionTests(unittest.TestCase):
         runs = []
         for name in (
             "issue-form-labels", "refresh-nextest-duration", "trusted-postmerge-ci-reuse",
-            "release-operations-contracts", "cancel-stale-pr-runs",
+            "release-operations-contracts", "cancel-stale-pr-runs", "cache-generation-sweep",
         ):
             path = f".github/workflows/{name}.yml"
             digest = hashlib.sha256((ROOT / path).read_bytes()).hexdigest()
@@ -128,30 +141,37 @@ class ReleaseOperationsPromotionTests(unittest.TestCase):
                 self.assertEqual({item["path"] for item in verdict["acceptedRuns"]}, {item["path"] for item in entries if item is not entry})
                 run["jobs"][-1]["conclusion"] = "success"
 
-    def test_nextest_reusables_require_real_five_archive_caller_jobs(self):
-        ci = (ROOT / ".github/workflows/ci.yml").read_text()
-        for name, template in (
-            ("build-nextest-archives", "build-test-archive-{a} / Build test archive ({a})"),
-            ("run-nextest-archives", "test-archive-{a}-shard-1 / Default-feature tests (Archive {upper})"),
-        ):
-            entry = self.policy[f".github/workflows/{name}.yml"]
-            self.assertEqual(entry["evidencePath"], ".github/workflows/ci.yml")
-            self.assertEqual(entry["executionMode"], "direct")
-            expected = ["CI preflight", "Build & Test"] + [
-                template.format(a=a, upper=a.upper()) for a in "abcde"
-            ]
-            self.assertEqual(entry["requiredJobs"], expected)
-            for a in "abcde":
-                job = expected[2 + "abcde".index(a)].split(" / ")[0]
-                block = re.search(rf"(?ms)^  {job}:\n.*?(?=^  [\w-]+:\n|\Z)", ci)
-                self.assertIsNotNone(block)
-                job_definition = block.group()
-                if name == "run-nextest-archives" and a == "a":
-                    self.assertIn("needs: [preflight, build-test-archive-a]", job_definition)
-                    self.assertIn("needs.build-test-archive-a.outputs.lib_expected", job_definition)
-                    self.assertIn("needs.build-test-archive-a.outputs.lib_executed", job_definition)
-                    self.assertIn('"$EXPECTED" == "$EXECUTED"', job_definition)
-                    self.assertIn("name: shard-count-a-1", job_definition)
-                    continue
-                self.assertIn(f"uses: ./.github/workflows/{name}.yml", job_definition)
-                self.assertIn(f"archive_label: {a}", job_definition)
+    def test_each_nextest_reusable_rejects_partial_archive_evidence(self):
+        candidate = "b" * 40
+        for name in ("build", "run"):
+            path = f".github/workflows/{name}-nextest-archives.yml"
+            digest = hashlib.sha256((ROOT / path).read_bytes()).hexdigest()
+            entry = {"path": path, "classification": "executable", "after": {"sha256": digest}, **self.policy[path]}
+            inventory = {"schemaVersion": 1, "baseSha": "a" * 40, "candidateSha": candidate,
+                         "repository": "edwardkim/rhwp", "entries": [entry]}
+            inventory["inventorySha256"] = promotion._canonical_sha256(inventory)
+            run = {
+                "id": 42, "url": "https://github.com/edwardkim/rhwp/actions/runs/42",
+                "path": CALLER, "event": "workflow_dispatch", "headSha": candidate,
+                "workflowSha256": digest, "executionMode": "direct", "actor": "edwardkim",
+                "paginationComplete": True, "status": "completed", "conclusion": "success",
+            }
+            jobs = [{"name": job, "status": "completed", "conclusion": "success"}
+                    for job in entry["requiredJobs"]]
+
+            def verify(observed):
+                return promotion.verify_evidence(
+                    inventory, [dict(run, jobs=observed)], [], now=datetime(2026, 10, 6, tzinfo=UTC),
+                    trusted_maintainers=frozenset({"edwardkim"}),
+                )
+
+            accepted = verify(jobs)
+            self.assertTrue(accepted["ok"], accepted["errors"])
+            for job in jobs:
+                others = [item for item in jobs if item != job]
+                for result in (None, "skipped", "failure"):
+                    with self.subTest(path=path, job=job["name"], result=result):
+                        observed = others if result is None else others + [dict(job, conclusion=result)]
+                        rejected = verify(observed)
+                        self.assertFalse(rejected["ok"])
+                        self.assertIn(job["name"], "\n".join(rejected["errors"]))

@@ -1,0 +1,35 @@
+{
+  "id": "regulatory-gulim-retain-82846",
+  "substitutions": {},
+  "trueTypeFaces": [
+    "Gulim"
+  ],
+  "preserveSourceMetrics": true,
+  "replaceSourceMetricsFor": [],
+  "documentSubstitutions": [
+    {
+      "languageSlot": 1,
+      "fontId": 8,
+      "source": "한양신명조",
+      "target": "Gulim",
+      "programId": "6ea688a2e356d1f90d92c881e8137a975b14f491216ef8bdab16f6b4e3e60fd1",
+      "query": "Gulim"
+    },
+    {
+      "languageSlot": 5,
+      "fontId": 5,
+      "source": "한양신명조",
+      "target": "Gulim",
+      "programId": "6ea688a2e356d1f90d92c881e8137a975b14f491216ef8bdab16f6b4e3e60fd1",
+      "query": "Gulim"
+    },
+    {
+      "languageSlot": 1,
+      "fontId": 5,
+      "source": "HCI Poppy",
+      "target": "Gulim",
+      "programId": "6ea688a2e356d1f90d92c881e8137a975b14f491216ef8bdab16f6b4e3e60fd1",
+      "query": "Gulim"
+    }
+  ]
+}

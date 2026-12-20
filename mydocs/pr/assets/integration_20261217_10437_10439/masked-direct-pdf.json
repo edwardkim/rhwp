@@ -1,0 +1,35 @@
+{
+  "input": "samples/issue2470/36382471_masked.hwpx",
+  "inputSha256": "43572dad5e17395aa02d1b0000b736b8467278931086604776ef30393dd0f54b",
+  "sourceCharacters": 182,
+  "modes": {
+    "base": {
+      "pdfSha256": "23e0098f50ae5154db3a711b25ca2c6181ad6c2c49a44eb2dee5c74571768385",
+      "renderedPages": 2,
+      "extractedCharacters": 156,
+      "missingCharacters": 26,
+      "unexpectedCharacters": 0
+    },
+    "candidate": {
+      "pdfSha256": "86f8407df3432c50720bb0e73b1f982212d4cce25ffe851adc6548d241ba5323",
+      "renderedPages": 2,
+      "extractedCharacters": 182,
+      "missingCharacters": 0,
+      "unexpectedCharacters": 0
+    }
+  },
+  "pageRasters": [
+    {
+      "page": 1,
+      "baseSha256": "79f321e6bc3c5b6fb919c1323b01797ec1a8ac005d95795a5c27724349d7df22",
+      "candidateSha256": "79f321e6bc3c5b6fb919c1323b01797ec1a8ac005d95795a5c27724349d7df22",
+      "identical": true
+    },
+    {
+      "page": 2,
+      "baseSha256": "4fd2fb42833da084229b02089cc6b358ed87a33ca61eedd4c90f16fb5f11e9bf",
+      "candidateSha256": "4fd2fb42833da084229b02089cc6b358ed87a33ca61eedd4c90f16fb5f11e9bf",
+      "identical": true
+    }
+  ]
+}

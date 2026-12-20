@@ -66,23 +66,43 @@ fn ends_with_script(node: &EqNode) -> bool {
     }
 }
 
-/// 인접한 닫는 괄호는 하나의 구분자 묶음이다. operand 끝만 자동 간격을 만든다.
-fn operand_end(node: &EqNode) -> bool {
-    match node.ungrouped() {
-        EqNode::Text(_) | EqNode::Number(_) | EqNode::Function(_) => true,
-        EqNode::Symbol(text) | EqNode::MathSymbol(text) => {
-            matches!(text.as_str(), "'" | "′")
-                || (text.chars().count() == 1
-                    && text
-                        .chars()
-                        .all(|ch| matches!(ch, '\u{0391}'..='\u{03A9}' | '\u{03B1}'..='\u{03C9}')))
+/// [#10149] HYhwpEQ의 둥근 괄호 앞 자동 간격. 한컴의 8·11·16·22pt 인쇄에서
+/// 첨자 끝에 바로 붙은 괄호만 0.10em을 차지한다. 명시 공백은 자체 폭을 보존하고
+/// 일반 피연산자 간격을 쓴다. 연속된 닫는 괄호는 한 묶음으로 둔다.
+fn paren_gap_em(previous: &EqNode, adjacent: bool) -> f64 {
+    const OPERAND_GAP: f64 = 0.07;
+    match previous.ungrouped() {
+        EqNode::Text(_) | EqNode::Number(_) | EqNode::Function(_) => OPERAND_GAP,
+        EqNode::Superscript { .. } | EqNode::Subscript { .. } | EqNode::SubSup { .. } => {
+            if adjacent {
+                0.10
+            } else {
+                OPERAND_GAP
+            }
         }
-        EqNode::Row(items) => items
-            .iter()
-            .rfind(|item| !matches!(item.ungrouped(), EqNode::Space(_) | EqNode::Empty))
-            .is_some_and(operand_end),
-        EqNode::FontStyle { body, .. } | EqNode::Color { body, .. } => operand_end(body),
-        _ => false,
+        EqNode::Symbol(text) | EqNode::MathSymbol(text)
+            if matches!(text.as_str(), "'" | "′")
+                || (text.chars().count() == 1
+                    && text.chars().all(
+                        |ch| matches!(ch, '\u{0391}'..='\u{03A9}' | '\u{03B1}'..='\u{03C9}'),
+                    )) =>
+        {
+            OPERAND_GAP
+        }
+        EqNode::Row(items) => {
+            let Some(last) = items
+                .iter()
+                .rposition(|item| !matches!(item.ungrouped(), EqNode::Space(_) | EqNode::Empty))
+            else {
+                return 0.0;
+            };
+            paren_gap_em(
+                &items[last],
+                adjacent && !explicit_gap(items, last, items.len()),
+            )
+        }
+        EqNode::FontStyle { body, .. } | EqNode::Color { body, .. } => paren_gap_em(body, adjacent),
+        _ => 0.0,
     }
 }
 
@@ -202,9 +222,13 @@ impl EqLayout {
                 if self.hancom_math_face
                     && position > 0
                     && matches!(node.ungrouped(), EqNode::Symbol(text) if matches!(text.as_str(), "(" | ")"))
-                    && operand_end(&nodes[significant[position - 1]])
                 {
-                    let left = fs * 0.07;
+                    let previous = significant[position - 1];
+                    let adjacent = !explicit_gap(nodes, previous, significant[position]);
+                    let left = fs * paren_gap_em(&nodes[previous], adjacent);
+                    if left == 0.0 {
+                        return result;
+                    }
                     let width = result.width + left;
                     result.x = left;
                     return LayoutBox {

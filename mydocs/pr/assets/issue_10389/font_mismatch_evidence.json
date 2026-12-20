@@ -1,0 +1,23 @@
+{
+  "source_sha": "41292b318590cd8e1f288d9aa1440ed0c5d22077",
+  "hwp_sha256": "219666ee3f6b3eac4e91a7b7c146b00d5a7d06dde26552b80a623a19937bc9a1",
+  "pdf_sha256": "9a1d49fcd0ca348344ca8208ecbc49f575744a9e9166df529917f2f2bfef335b",
+  "font_issue_unresolvable": true,
+  "layout_geometry_matched": true,
+  "page_count_matched": true,
+  "affected_pages": [
+    3
+  ],
+  "pdf_fonts": [
+    "Haansoft Batang (한컴 2020 Print 의 대체 출력, pdffonts 3쪽 유일 글꼴)"
+  ],
+  "rhwp_fonts": [
+    "바탕 → Batang (batang.ttc, 문서가 지정한 face 그대로)"
+  ],
+  "font_supply_attempts": [
+    "RHWP_FONT_PATH 에 HBATANG.TTF(한컴바탕/Haansoft Batang)와 batang.ttc 를 함께 공급 — rhwp 는 문서 face 「바탕」을 지정대로 Batang 으로 해석",
+    "문서 face 를 Haansoft Batang 으로 바꿔 맞추는 것은 문서 지정과 다른 글꼴을 강제하는 것이라 시도하지 않음"
+  ],
+  "unresolvable_reason": "3쪽은 쪽번호 「- 3 -」 한 줄뿐인 빈 쪽이다. 문서는 「바탕」을 지정했으나 한컴 2020 Print 출력 환경은 Haansoft Batang 으로 대체해 찍었다. rhwp 는 지정 face(Batang)를 쓰므로 하이픈 글리프 길이만 다르다. 같은 결과를 내려면 문서 지정 글꼴을 무시해야 하므로 올바른 글꼴 공급으로 해결할 수 없다.",
+  "geometry_review_evidence": "96 DPI 확대 대조: 쪽번호 잉크 상자 PDF x376-415 y1053-1062, rhwp x379-413 y1053-1062 — 세로 위치·기준선·숫자 3 위치 일치, 양쪽 하이픈 길이만 짧다. fresh WASM 3쪽 100.00. 쪽수 7=7."
+}

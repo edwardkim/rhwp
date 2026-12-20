@@ -1,0 +1,142 @@
+{
+  "release": "v0.9.2",
+  "release_tag_commit": "c5208776a4d6c53eb228ad240a5253f79934eb19",
+  "release_asset": "rhwp-v0.9.2-macos-aarch64.tar.gz",
+  "release_asset_sha256": "16057b0cfb504b7e920280830f0362e46e1973202089dba25c83174f9978d738",
+  "official_checksum_matched": true,
+  "previous_save_sha256": {
+    "print_info": "f5d1a9f9aa71bbe320e96955ad021e22f5ba45801d02910593b0f2ac1a2959a1",
+    "ole_border": "ab19875146b3b01db5caf2bdc433a488320a10be9e5c3690604aec04cc93e996"
+  },
+  "candidate_source": "d9eef0ba22be804f66ee91a46a2bd2f99faa906c",
+  "results": [
+    {
+      "case": "print_info",
+      "backend": "native",
+      "stage": "edited",
+      "sha256": "3658ac6f8f870d5aedc1a7e1eb3fb9666821c4d9073504a119642e691e701fce",
+      "edited_text_preserved": true,
+      "preserved": {
+        "PrintAutoFootNote": "true",
+        "PrintAutoHeadNote": "false",
+        "PrintMethod": "4",
+        "OverlapSize": "500",
+        "PrintCropMark": "1",
+        "BinderHoleType": "2",
+        "ZoomX": "90",
+        "ZoomY": "80"
+      }
+    },
+    {
+      "case": "print_info",
+      "backend": "native",
+      "stage": "reopen",
+      "sha256": "3658ac6f8f870d5aedc1a7e1eb3fb9666821c4d9073504a119642e691e701fce",
+      "edited_text_preserved": true,
+      "preserved": {
+        "PrintAutoFootNote": "true",
+        "PrintAutoHeadNote": "false",
+        "PrintMethod": "4",
+        "OverlapSize": "500",
+        "PrintCropMark": "1",
+        "BinderHoleType": "2",
+        "ZoomX": "90",
+        "ZoomY": "80"
+      }
+    },
+    {
+      "case": "print_info",
+      "backend": "wasm",
+      "stage": "edited",
+      "sha256": "3658ac6f8f870d5aedc1a7e1eb3fb9666821c4d9073504a119642e691e701fce",
+      "edited_text_preserved": true,
+      "preserved": {
+        "PrintAutoFootNote": "true",
+        "PrintAutoHeadNote": "false",
+        "PrintMethod": "4",
+        "OverlapSize": "500",
+        "PrintCropMark": "1",
+        "BinderHoleType": "2",
+        "ZoomX": "90",
+        "ZoomY": "80"
+      }
+    },
+    {
+      "case": "print_info",
+      "backend": "wasm",
+      "stage": "reopen",
+      "sha256": "3658ac6f8f870d5aedc1a7e1eb3fb9666821c4d9073504a119642e691e701fce",
+      "edited_text_preserved": true,
+      "preserved": {
+        "PrintAutoFootNote": "true",
+        "PrintAutoHeadNote": "false",
+        "PrintMethod": "4",
+        "OverlapSize": "500",
+        "PrintCropMark": "1",
+        "BinderHoleType": "2",
+        "ZoomX": "90",
+        "ZoomY": "80"
+      }
+    },
+    {
+      "case": "ole_border",
+      "backend": "native",
+      "stage": "edited",
+      "sha256": "4795ce902f42e1b6ebf187193d66d4834e764fae31ccf31d6d8b50fd77f10192",
+      "edited_text_preserved": true,
+      "preserved": {
+        "border": {
+          "color": "#FF0000",
+          "width": "283",
+          "style": "SOLID"
+        },
+        "bin_sha256": "93369ea188b7f66150c7a6c80f92e9074b269e7e7297263e53d9807740b2a46d"
+      }
+    },
+    {
+      "case": "ole_border",
+      "backend": "native",
+      "stage": "reopen",
+      "sha256": "fd2fe8ae6ef8233afd2747e8f352620c0bd0a47e3599a50e79ee33aedc17c0a1",
+      "edited_text_preserved": true,
+      "preserved": {
+        "border": {
+          "color": "#FF0000",
+          "width": "283",
+          "style": "SOLID"
+        },
+        "bin_sha256": "93369ea188b7f66150c7a6c80f92e9074b269e7e7297263e53d9807740b2a46d"
+      }
+    },
+    {
+      "case": "ole_border",
+      "backend": "wasm",
+      "stage": "edited",
+      "sha256": "4795ce902f42e1b6ebf187193d66d4834e764fae31ccf31d6d8b50fd77f10192",
+      "edited_text_preserved": true,
+      "preserved": {
+        "border": {
+          "color": "#FF0000",
+          "width": "283",
+          "style": "SOLID"
+        },
+        "bin_sha256": "93369ea188b7f66150c7a6c80f92e9074b269e7e7297263e53d9807740b2a46d"
+      }
+    },
+    {
+      "case": "ole_border",
+      "backend": "wasm",
+      "stage": "reopen",
+      "sha256": "fd2fe8ae6ef8233afd2747e8f352620c0bd0a47e3599a50e79ee33aedc17c0a1",
+      "edited_text_preserved": true,
+      "preserved": {
+        "border": {
+          "color": "#FF0000",
+          "width": "283",
+          "style": "SOLID"
+        },
+        "bin_sha256": "93369ea188b7f66150c7a6c80f92e9074b269e7e7297263e53d9807740b2a46d"
+      }
+    }
+  ]
+}

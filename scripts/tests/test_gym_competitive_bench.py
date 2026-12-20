@@ -18,6 +18,7 @@ import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from unittest.mock import patch
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 TOOL = REPO_ROOT / "gym" / "tools" / "competitive_bench.py"
@@ -983,6 +984,116 @@ class ReportContractTests(unittest.TestCase):
         self.assertEqual(issues, [])
         self.assertEqual(payload["kind"], "gymCompetitiveBench")
         self.assertIn("verdict", payload)
+
+
+class RhwpProfileCliTests(unittest.TestCase):
+    """#10231 실측 경로와 보고서가 같은 빌드를 가리켜야 한다."""
+
+    def setUp(self):
+        self.m = load()
+        work = tempfile.TemporaryDirectory()
+        self.addCleanup(work.cleanup)
+        self.root = Path(work.name).resolve()
+        self.m.REPO_ROOT = str(self.root)
+        (self.root / "samples").mkdir()
+        (self.root / "samples/sample.hwp").touch()
+        self.exe = "rhwp.exe" if self.m.os.name == "nt" else "rhwp"
+
+    def binary(self, directory):
+        path = self.root / directory / self.exe
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.touch(mode=0o755)
+        return path
+
+    def run_cli(self, *args, target=""):
+        out, err = io.StringIO(), io.StringIO()
+        with patch.dict(self.m.os.environ, {"CARGO_TARGET_DIR": str(target)}), \
+                patch.object(self.m, "_run", return_value=(True, 1.0, "{}", "")) as run, \
+                redirect_stdout(out), redirect_stderr(err):
+            status = self.m.main(list(args))
+        return status, out.getvalue(), err.getvalue(), run
+
+    def test_no_release_does_not_fall_back_to_debug_or_path(self):
+        debug = self.binary("target/debug")
+        with patch.object(self.m.shutil, "which", return_value=str(debug)) as which:
+            status, out, err, run = self.run_cli()
+        self.assertEqual(status, 2)
+        self.assertEqual(out, "")
+        self.assertIn("cargo build --release --bin rhwp", err)
+        which.assert_not_called()
+        run.assert_not_called()
+
+    def test_missing_explicit_binary_does_not_switch_to_default(self):
+        self.binary("target/release")
+        requested = str(self.root / "missing" / self.exe)
+        status, out, err, run = self.run_cli("--rhwp", requested)
+        self.assertEqual(status, 2)
+        self.assertEqual(out, "")
+        self.assertIn(requested, err)
+        run.assert_not_called()
+
+    def test_release_selected_for_all_tasks_including_custom_target(self):
+        self.binary("target/debug")
+        for target in ("", self.root / "separate target"):
+            with self.subTest(target=target), patch.object(self.m.shutil, "which", return_value=None):
+                release = self.binary(Path(target or "target") / "release")
+                status, out, err, run = self.run_cli(target=target)
+                self.assertEqual(status, 0, err)
+                self.assertEqual([c.args[0][0] for c in run.call_args_list], [str(release)] * 5)
+                payload = json.loads(out)
+                self.assertEqual(payload["env"]["rhwpProfile"], "release")
+                md = self.m.render_report(payload)
+                self.assertIn("cargo build --release --bin rhwp", md)
+                self.assertNotIn("target/debug", md)
+                self.assertNotIn("디버그", md)
+
+    def test_explicit_path_overrides_release_without_guessing_unknown_profile(self):
+        self.binary("target/release")
+        for directory, expected in (("release/target/debug", "debug"), ("release/bin", "unknown")):
+            with self.subTest(path=directory), patch.object(self.m.shutil, "which", return_value=None):
+                selected = self.binary(directory)
+                status, out, err, run = self.run_cli("--rhwp", str(selected))
+                self.assertEqual(status, 0, err)
+                self.assertEqual(run.call_args.args[0][0], str(selected))
+                payload = json.loads(out)
+                self.assertEqual(payload["env"]["rhwpProfile"], expected)
+                if expected == "unknown":
+                    md = self.m.render_report(payload)
+                    self.assertIn("RHWP_BIN", md)
+                    self.assertNotIn("cargo build", md)
+
+    def test_from_json_respects_historical_profile_and_measured_speed(self):
+        source = self.root / "old.json"
+        results = [
+            {"tool": "rhwp", "available": True},
+            {"tool": "pyhwp", "available": True, "overlapMs": {"tool": 2, "ref": 9, "n": 1}},
+        ]
+        for profile in ("debug", "release", None):
+            with self.subTest(profile=profile):
+                env = {"rhwpProfile": profile} if profile else {}
+                source.write_text(json.dumps({
+                    "env": env,
+                    "tasks": [{"task": "export-text", "results": results}],
+                }), encoding="utf-8")
+                md_file = self.root / "out.md"
+                status, out, err, run = self.run_cli(
+                    "--from-json", str(source), "--out-md", str(md_file), "--json"
+                )
+                run.assert_not_called()
+                self.assertEqual(status, 0, err)
+                self.assertEqual(json.loads(out)["env"], env)
+                md = md_file.read_text(encoding="utf-8")
+                self.assertIn("pyhwp 가 더 빨랐다", md)
+                self.assertNotIn("좁혀진다", md)
+                if profile == "debug":
+                    self.assertIn("--rhwp target/debug/rhwp", md)
+                    self.assertNotIn("cargo build --release", md)
+                elif profile == "release":
+                    self.assertIn("cargo build --release --bin rhwp", md)
+                    self.assertNotIn("디버그", md)
+                else:
+                    self.assertIn("확인할 수 없다", md)
+                    self.assertNotIn("cargo build", md)
 
 
 class FromJsonCliTests(unittest.TestCase):

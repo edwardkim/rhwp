@@ -1,0 +1,28 @@
+{
+  "key": "angle-narrow",
+  "backend": "wasm",
+  "pages": 1,
+  "minimum": "100.00",
+  "input_sha256": "16accd1b849e2c8e90071b0979df8d9bbf7ad0b4d265a3a6ad73c40bd32c5de5",
+  "pdf_sha256": "c6f881cfc1fc0412ae39152526ab8259dc51d4520494bbb8527b08aa2db76712",
+  "source_sha": "4459c8b62a5f4aae6cf3a7a91b1709bcb2c1bf55",
+  "baseline_sha": "4c254ee93fe4cd28c96742464eab5288fca3aaaa",
+  "native_binary_sha256": "eb22400145ae317339ef3d2d7cbb6aedde6b9d3bf71c127fe2f2db80ed524c94",
+  "compat": "2022",
+  "raster_backend": "wasm-canvas2d",
+  "profile": "print",
+  "dpi": 96,
+  "radius_px": 2,
+  "rasterizer_policy": "pdfium_smooth_rgb_exact_dpi_v2",
+  "silhouette_method": "threshold_boundary_color_support_v1",
+  "font_environment_sha256": null,
+  "font_program_sha256": [
+    "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+  ],
+  "wasm_file_sha256": [
+    "e5728a946cd90b6767c91821f2f0dad5d28c274879562cf16c1d6899f8ef61b2",
+    "f8fdde7f3311d3ea0da1a59599cfc36255b86cb7b4511567cb831e7b95aa1ea6"
+  ],
+  "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+  "changed_renderer_png_pages": []
+}

@@ -96,8 +96,33 @@ impl TypesetEngine {
         } else {
             (st.base_available_height() - v.header_overhead).max(0.0)
         };
+        let stored_opening_row_end = (v.cursor_row == 0
+            && start_cut.is_empty()
+            && v.start_row_height_override.is_none()
+            && st.profile.hwp5_stored_pagination_layout()
+            && !st.profile.session_edited()
+            && !st.current_endnote_flow)
+            .then(|| stored_opening_fragment_row_end(table))
+            .flatten()
+            // 개체 높이는 한/글이 저장할 때의 첫 조각 상자다. 표가 그 자리를 떠나 다른 쪽에서
+            // 시작하면(07362 261쪽: 표 3-Ⅱ-4 는 저장 때 앞 표 뒤 쪽 아래에서 시작, 인쇄는 새 쪽
+            // 맨 위) 그 상자는 이 쪽의 분할 근거가 아니다. 지금 예산이 그 경계 바로 다음 행까지만
+            // 담을 때(저장 분할과 같은 자리)에만 경계를 쓴다.
+            .filter(|&end| {
+                let prefix: f64 = source_row_heights.iter().take(end).sum();
+                source_row_heights
+                    .get(end)
+                    .is_some_and(|&next| v.avail_for_rows < prefix + 2.0 * next)
+            });
         while progress.r < v.row_count {
             let r = progress.r;
+            // 한/글이 저장한 개체 높이가 앞 행들의 합과 정확히 같으면 그 행 경계가 첫 조각의
+            // 끝이다. 쪽 여유가 더 있어도 다음 행은 이어진 조각에서 시작한다. 미주 흐름은
+            // 미주 설정에 따라 다시 쌓이므로 저장 당시 조각 높이를 쓰지 않는다(미주 사이
+            // 간격만 바꾼 표본 13쪽: 개체 높이 = 0행이지만 한/글 Print 첫 단은 0~1행).
+            if stored_opening_row_end.is_some_and(|end| r >= end) {
+                break;
+            }
             // 용량으로 저장 프레임 중간을 자른 이어받기는 원본 마지막 조각의
             // 원점이 아니다. 원본 suffix 경계를 다시 강제하면 짧은 중간 쪽을
             // 만들고 뒤의 표·본문을 한 쪽씩 민다. 인증된 원점에서만 적용한다.
@@ -234,4 +259,46 @@ impl TypesetEngine {
         }
         progress.scan
     }
+}
+
+/// 나뉜 RowBreak 표의 첫 조각이 끝나는 행(배타). 한/글은 나뉜 표의 개체 높이(`sz.height`)에
+/// 첫 조각 상자만 기록한다(07362 140쪽 표 Ⅲ-12: 머리행 3796 + 5행 × 1232 = 개체 높이
+/// 9956HU, 한/글 2020 Print 첫 쪽 5행). 앞 행들의 저장 높이 합이 개체 높이와 정확히
+/// 같고 그 경계가 마지막 행 앞일 때만 그 경계를 돌려준다. 행 높이는 병합하지 않은 칸의
+/// 저장 높이로 정한다. 병합 칸·칸 간격·편집한 칸이 있으면 이 증거를 쓰지 않는다.
+fn stored_opening_fragment_row_end(table: &crate::model::table::Table) -> Option<usize> {
+    if table.common.treat_as_char
+        || table.cell_spacing != 0
+        || table.layout_page_break() != crate::model::table::TablePageBreak::RowBreak
+        || table
+            .cells
+            .iter()
+            .any(|cell| cell.dirty_flag || cell.row_span != 1)
+    {
+        return None;
+    }
+    let rows = usize::from(table.row_count);
+    if rows < 2 {
+        return None;
+    }
+    let object = i64::from(table.common.height);
+    let mut heights = vec![0_i64; rows];
+    for cell in &table.cells {
+        let slot = heights.get_mut(usize::from(cell.row))?;
+        *slot = (*slot).max(i64::from(cell.height));
+    }
+    if heights.iter().any(|&height| height <= 0) || heights.iter().sum::<i64>() <= object + 2 {
+        return None;
+    }
+    let mut sum = 0_i64;
+    for (row, height) in heights.iter().enumerate().take(rows - 1) {
+        sum += height;
+        if (sum - object).abs() <= 2 {
+            return Some(row + 1);
+        }
+        if sum > object {
+            return None;
+        }
+    }
+    None
 }

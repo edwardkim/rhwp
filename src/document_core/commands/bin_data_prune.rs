@@ -157,6 +157,11 @@ fn visit_bin_data_refs(doc: &mut Document, f: &mut dyn FnMut(&mut u16, bool)) {
                         visit_paragraphs(&mut caption.paragraphs, f);
                     }
                 }
+                Control::Equation(eq) => {
+                    if let Some(caption) = eq.caption.as_mut() {
+                        visit_paragraphs(&mut caption.paragraphs, f);
+                    }
+                }
                 Control::Shape(shape) => visit_shape(shape, f),
                 Control::Table(table) => {
                     for cell in &mut table.cells {

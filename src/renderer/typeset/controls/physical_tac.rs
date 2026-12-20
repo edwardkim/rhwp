@@ -110,5 +110,6 @@ pub(in crate::renderer::typeset) fn prepare(
         },
         end,
         rebase_line_origin: false,
+        stored_page_origin: None,
     })
 }

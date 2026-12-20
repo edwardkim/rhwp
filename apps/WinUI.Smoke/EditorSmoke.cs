@@ -6,6 +6,7 @@ internal static class EditorSmoke
     {
         CheckPageEditOffsets();
         AccessibilitySmoke.CheckContract();
+        await CheckSavedHistoryAsync();
         var worker = new NativeWorkerDispatcher();
         CancellationToken token = CancellationToken.None;
         try
@@ -107,6 +108,62 @@ internal static class EditorSmoke
         }
         finally
         {
+            await worker.CloseAsync();
+        }
+    }
+
+    internal static async Task CheckSavedHistoryAsync()
+    {
+        var worker = new NativeWorkerDispatcher();
+        string path = Path.GetTempFileName();
+        CancellationToken token = CancellationToken.None;
+        var origin = new TextPosition(0, 0, 0, []);
+        async Task<bool> Dirty(EditResult edit) =>
+            (await worker.GetDocumentInfoAsync(edit.Target, token)).IsDirty;
+        async Task<DocumentSaveStatus> Publish(PreparedDocumentSave save)
+        {
+            await File.WriteAllBytesAsync(path, save.Bytes, token);
+            return await worker.AcknowledgeSaveAsync(save);
+        }
+
+        try
+        {
+            PageInfo page = await worker.NewAsync(token);
+            await worker.BeginEditAsync(page.Target, new(origin, origin), token);
+            EditResult first = await worker.ReplaceAsync(page.Target, "가", token);
+            PreparedDocumentSave checkpoint = await worker.PrepareSaveAsync(first.Target, DocumentFormat.Hwpx, token);
+            EditResult newer = await worker.ReplaceAsync(first.Target, "나", token);
+            Assert(!await worker.IsBlankNewDocumentAsync(newer.Target, token),
+                "a blank probe must not supersede a pending save");
+            Assert((await Publish(checkpoint)).Dirty, "delayed acknowledgement leaves later content dirty");
+
+            EditResult saved = await worker.UndoAsync(newer.Target, token);
+            Assert(!await Dirty(saved), "undo reaches the exact published savepoint");
+            EditResult noOp = await worker.ReplaceAsync(saved.Target, "", token);
+            Assert(!noOp.Outcome.HistoryChanged && !await Dirty(noOp), "a no-op does not move the savepoint");
+            EditResult older = await worker.UndoAsync(noOp.Target, token);
+            Assert(await Dirty(older), "undo before the published savepoint is dirty");
+            saved = await worker.RedoAsync(older.Target, token);
+            Assert(!await Dirty(saved), "redo reaches the exact published savepoint");
+            newer = await worker.RedoAsync(saved.Target, token);
+            Assert(await Dirty(newer), "redo past the published savepoint is dirty");
+
+            PreparedDocumentSave cancelled = await worker.PrepareSaveAsync(newer.Target, DocumentFormat.Hwpx, token);
+            Assert((await worker.CancelSaveAsync(cancelled)).Dirty, "cancelling a token does not save its content");
+            saved = await worker.UndoAsync(newer.Target, token);
+            Assert(!await Dirty(saved), "cancellation preserves the prior savepoint");
+            newer = await worker.RedoAsync(saved.Target, token);
+            PreparedDocumentSave abandoned = await worker.PrepareSaveAsync(newer.Target, DocumentFormat.Hwpx, token);
+            saved = await worker.UndoAsync(newer.Target, token);
+            EditResult sibling = await worker.ReplaceAsync(saved.Target, "다", token);
+            Assert((await Publish(abandoned)).Dirty && await Dirty(sibling),
+                "a new branch at the same history depth is not the saved branch");
+            EditResult noRedo = await worker.RedoAsync(sibling.Target, token);
+            Assert(!noRedo.Outcome.HistoryChanged && await Dirty(noRedo), "no-op redo does not reconcile a discarded savepoint");
+        }
+        finally
+        {
+            File.Delete(path);
             await worker.CloseAsync();
         }
     }

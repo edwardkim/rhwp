@@ -1,0 +1,132 @@
+{
+  "before": [
+    {
+      "x": "118.66",
+      "family": [
+        "'Gulim'",
+        "'Haansoft Dotum'",
+        "'Noto Sans KR ExtraLight'"
+      ],
+      "metric": "Gulim"
+    },
+    {
+      "x": "119.33333333333334",
+      "family": [
+        "'Gulim'",
+        "'Haansoft Dotum'",
+        "'Noto Sans KR ExtraLight'"
+      ],
+      "metric": "Gulim"
+    },
+    {
+      "x": "119.33333333333334",
+      "family": [
+        "'Gulim'",
+        "'Haansoft Dotum'",
+        "'Noto Sans KR ExtraLight'"
+      ],
+      "metric": "Gulim"
+    },
+    {
+      "x": "119.33333333333334",
+      "family": [
+        "'Gulim'",
+        "'Haansoft Dotum'",
+        "'Noto Sans KR ExtraLight'"
+      ],
+      "metric": "Gulim"
+    },
+    {
+      "x": "117.60969696969696",
+      "family": [
+        "'Gulim'",
+        "'Haansoft Dotum'",
+        "'Noto Sans KR ExtraLight'"
+      ],
+      "metric": "Gulim"
+    },
+    {
+      "x": "118.92285714285714",
+      "family": [
+        "'Gulim'",
+        "'Haansoft Dotum'",
+        "'Noto Sans KR ExtraLight'"
+      ],
+      "metric": "Gulim"
+    },
+    {
+      "x": "119.33333333333333",
+      "family": [
+        "'Gulim'",
+        "'Haansoft Dotum'",
+        "'Noto Sans KR ExtraLight'"
+      ],
+      "metric": "Gulim"
+    }
+  ],
+  "after": [
+    {
+      "x": "118.66",
+      "family": [
+        "'\ud55c\uc591\uc2e0\uba85\uc870'",
+        "'HY Sinmyeongjo'",
+        "'HYSinMyeongJo'"
+      ],
+      "metric": "HanyangSinMyeongJo"
+    },
+    {
+      "x": "119.33333333333334",
+      "family": [
+        "'\ud55c\uc591\uc2e0\uba85\uc870'",
+        "'HY Sinmyeongjo'",
+        "'HYSinMyeongJo'"
+      ],
+      "metric": "HanyangSinMyeongJo"
+    },
+    {
+      "x": "119.33333333333334",
+      "family": [
+        "'\ud55c\uc591\uc2e0\uba85\uc870'",
+        "'HY Sinmyeongjo'",
+        "'HYSinMyeongJo'"
+      ],
+      "metric": "HanyangSinMyeongJo"
+    },
+    {
+      "x": "119.33333333333334",
+      "family": [
+        "'\ud55c\uc591\uc2e0\uba85\uc870'",
+        "'HY Sinmyeongjo'",
+        "'HYSinMyeongJo'"
+      ],
+      "metric": "HanyangSinMyeongJo"
+    },
+    {
+      "x": "117.60969696969696",
+      "family": [
+        "'\ud55c\uc591\uc2e0\uba85\uc870'",
+        "'HY Sinmyeongjo'",
+        "'HYSinMyeongJo'"
+      ],
+      "metric": "HanyangSinMyeongJo"
+    },
+    {
+      "x": "118.92285714285714",
+      "family": [
+        "'\ud55c\uc591\uc2e0\uba85\uc870'",
+        "'HY Sinmyeongjo'",
+        "'HYSinMyeongJo'"
+      ],
+      "metric": "HanyangSinMyeongJo"
+    },
+    {
+      "x": "119.33333333333333",
+      "family": [
+        "'\ud55c\uc591\uc2e0\uba85\uc870'",
+        "'HY Sinmyeongjo'",
+        "'HYSinMyeongJo'"
+      ],
+      "metric": "HanyangSinMyeongJo"
+    }
+  ]
+}

@@ -1,0 +1,212 @@
+[
+  {
+    "page": 11,
+    "original": "99.75",
+    "candidate": "99.72"
+  },
+  {
+    "page": 12,
+    "original": "99.03",
+    "candidate": "99.02"
+  },
+  {
+    "page": 13,
+    "original": "99.66",
+    "candidate": "99.61"
+  },
+  {
+    "page": 14,
+    "original": "99.83",
+    "candidate": "99.82"
+  },
+  {
+    "page": 15,
+    "original": "99.77",
+    "candidate": "99.76"
+  },
+  {
+    "page": 16,
+    "original": "99.83",
+    "candidate": "99.82"
+  },
+  {
+    "page": 17,
+    "original": "99.86",
+    "candidate": "99.80"
+  },
+  {
+    "page": 18,
+    "original": "99.88",
+    "candidate": "99.87"
+  },
+  {
+    "page": 19,
+    "original": "99.82",
+    "candidate": "99.79"
+  },
+  {
+    "page": 21,
+    "original": "99.79",
+    "candidate": "99.74"
+  },
+  {
+    "page": 22,
+    "original": "99.83",
+    "candidate": "99.81"
+  },
+  {
+    "page": 23,
+    "original": "99.56",
+    "candidate": "99.52"
+  },
+  {
+    "page": 27,
+    "original": "99.85",
+    "candidate": "99.83"
+  },
+  {
+    "page": 28,
+    "original": "99.76",
+    "candidate": "99.75"
+  },
+  {
+    "page": 31,
+    "original": "99.33",
+    "candidate": "99.32"
+  },
+  {
+    "page": 33,
+    "original": "99.34",
+    "candidate": "99.32"
+  },
+  {
+    "page": 35,
+    "original": "99.96",
+    "candidate": "99.90"
+  },
+  {
+    "page": 36,
+    "original": "99.70",
+    "candidate": "99.68"
+  },
+  {
+    "page": 37,
+    "original": "99.91",
+    "candidate": "99.87"
+  },
+  {
+    "page": 38,
+    "original": "99.91",
+    "candidate": "99.90"
+  },
+  {
+    "page": 39,
+    "original": "99.87",
+    "candidate": "99.78"
+  },
+  {
+    "page": 40,
+    "original": "99.97",
+    "candidate": "99.96"
+  },
+  {
+    "page": 41,
+    "original": "99.97",
+    "candidate": "99.91"
+  },
+  {
+    "page": 42,
+    "original": "99.96",
+    "candidate": "99.95"
+  },
+  {
+    "page": 43,
+    "original": "99.96",
+    "candidate": "99.95"
+  },
+  {
+    "page": 44,
+    "original": "99.94",
+    "candidate": "99.93"
+  },
+  {
+    "page": 45,
+    "original": "99.93",
+    "candidate": "99.92"
+  },
+  {
+    "page": 46,
+    "original": "99.93",
+    "candidate": "99.92"
+  },
+  {
+    "page": 48,
+    "original": "99.93",
+    "candidate": "99.92"
+  },
+  {
+    "page": 49,
+    "original": "99.92",
+    "candidate": "99.88"
+  },
+  {
+    "page": 50,
+    "original": "99.90",
+    "candidate": "99.89"
+  },
+  {
+    "page": 51,
+    "original": "99.92",
+    "candidate": "99.90"
+  },
+  {
+    "page": 53,
+    "original": "99.97",
+    "candidate": "99.90"
+  },
+  {
+    "page": 54,
+    "original": "99.97",
+    "candidate": "99.95"
+  },
+  {
+    "page": 55,
+    "original": "99.97",
+    "candidate": "99.95"
+  },
+  {
+    "page": 56,
+    "original": "99.97",
+    "candidate": "99.96"
+  },
+  {
+    "page": 58,
+    "original": "99.94",
+    "candidate": "99.92"
+  },
+  {
+    "page": 61,
+    "original": "99.68",
+    "candidate": "99.67"
+  },
+  {
+    "page": 62,
+    "original": "99.67",
+    "candidate": "99.65"
+  },
+  {
+    "page": 64,
+    "original": "99.65",
+    "candidate": "99.63"
+  },
+  {
+    "page": 65,
+    "original": "99.94",
+    "candidate": "99.90"
+  },
+  {
+    "page": 66,
+    "original": "99.97",
+    "candidate": "99.95"
+  }
+]

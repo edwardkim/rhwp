@@ -1,0 +1,280 @@
+{
+  "variant": "candidate",
+  "packageSha256": "d47eb4f37abb67b23bced48039937578fb28a712ecd01eda69fdd892525e8749",
+  "keepWithAnchor": [
+    {
+      "name": "createTable",
+      "before": false,
+      "after": true,
+      "saves": [
+        {
+          "round": 1,
+          "hwp": true,
+          "hwpx": true
+        },
+        {
+          "round": 2,
+          "hwp": true,
+          "hwpx": true
+        }
+      ]
+    },
+    {
+      "name": "createTableEx",
+      "before": false,
+      "after": true,
+      "saves": [
+        {
+          "round": 1,
+          "hwp": true,
+          "hwpx": true
+        },
+        {
+          "round": 2,
+          "hwp": true,
+          "hwpx": true
+        }
+      ]
+    },
+    {
+      "name": "pasteHtml",
+      "before": false,
+      "after": true,
+      "saves": [
+        {
+          "round": 1,
+          "hwp": true,
+          "hwpx": true
+        },
+        {
+          "round": 2,
+          "hwp": true,
+          "hwpx": true
+        }
+      ]
+    }
+  ],
+  "markpen": [
+    {
+      "format": "exportHwp",
+      "round": 0,
+      "links": [
+        {
+          "start": 0,
+          "end": 45,
+          "value": "https://transplantliving.org/living-donation/"
+        }
+      ]
+    },
+    {
+      "format": "exportHwp",
+      "round": 1,
+      "links": [
+        {
+          "start": 0,
+          "end": 45,
+          "value": "https://transplantliving.org/living-donation/"
+        }
+      ]
+    },
+    {
+      "format": "exportHwp",
+      "round": 2,
+      "links": [
+        {
+          "start": 0,
+          "end": 45,
+          "value": "https://transplantliving.org/living-donation/"
+        }
+      ]
+    },
+    {
+      "format": "exportHwp",
+      "round": 3,
+      "links": [
+        {
+          "start": 0,
+          "end": 45,
+          "value": "https://transplantliving.org/living-donation/"
+        }
+      ]
+    },
+    {
+      "format": "exportHwpx",
+      "round": 0,
+      "links": [
+        {
+          "start": 0,
+          "end": 45,
+          "value": "https://transplantliving.org/living-donation/"
+        }
+      ]
+    },
+    {
+      "format": "exportHwpx",
+      "round": 1,
+      "links": [
+        {
+          "start": 0,
+          "end": 45,
+          "value": "https://transplantliving.org/living-donation/"
+        }
+      ]
+    },
+    {
+      "format": "exportHwpx",
+      "round": 2,
+      "links": [
+        {
+          "start": 0,
+          "end": 45,
+          "value": "https://transplantliving.org/living-donation/"
+        }
+      ]
+    },
+    {
+      "format": "exportHwpx",
+      "round": 3,
+      "links": [
+        {
+          "start": 0,
+          "end": 45,
+          "value": "https://transplantliving.org/living-donation/"
+        }
+      ]
+    }
+  ],
+  "equalize": [
+    {
+      "name": "merged",
+      "axis": "height",
+      "expected": false,
+      "result": {
+        "ok": true,
+        "changed": false,
+        "rowCount": 4,
+        "colCount": 3,
+        "cellMap": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ]
+      },
+      "unchangedBytes": true
+    },
+    {
+      "name": "s13_1350",
+      "axis": "height",
+      "expected": false,
+      "result": {
+        "ok": true,
+        "changed": false,
+        "rowCount": 3,
+        "colCount": 2,
+        "cellMap": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "unchangedBytes": true
+    },
+    {
+      "name": "s13_1366",
+      "axis": "height",
+      "expected": true,
+      "result": {
+        "ok": true,
+        "changed": true,
+        "rowCount": 5,
+        "colCount": 2,
+        "cellMap": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "unchangedBytes": false
+    },
+    {
+      "name": "s14_1382",
+      "axis": "height",
+      "expected": false,
+      "result": {
+        "ok": true,
+        "changed": false,
+        "rowCount": 2,
+        "colCount": 2,
+        "cellMap": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      "unchangedBytes": true
+    },
+    {
+      "name": "s14_1400",
+      "axis": "height",
+      "expected": true,
+      "result": {
+        "ok": true,
+        "changed": true,
+        "rowCount": 3,
+        "colCount": 2,
+        "cellMap": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      "unchangedBytes": false
+    },
+    {
+      "name": "s15_1",
+      "axis": "width",
+      "expected": false,
+      "result": {
+        "ok": true,
+        "changed": false,
+        "rowCount": 1,
+        "colCount": 3,
+        "cellMap": [
+          0,
+          1,
+          2
+        ]
+      },
+      "unchangedBytes": true
+    },
+    {
+      "name": "s15_2",
+      "axis": "width",
+      "expected": true,
+      "result": {
+        "ok": true,
+        "changed": true,
+        "rowCount": 1,
+        "colCount": 3,
+        "cellMap": [
+          0,
+          1,
+          2
+        ]
+      },
+      "unchangedBytes": false
+    }
+  ]
+}

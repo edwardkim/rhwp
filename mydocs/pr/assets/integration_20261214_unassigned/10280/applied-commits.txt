@@ -1,0 +1,2 @@
+d3e309eb3be5bd78789bcb12db973a317fdc279b 수정: 안쪽·바깥쪽 가로 정렬을 쪽 번호의 홀짝에 따라 좌우로 푼다 (#10206)
+01b44e5282417458da3bb162e9fcf2b68f1c0656 검증: #10206 aligns.hml Native·fresh WASM 전쪽 TSV와 8·10쪽 대표 PNG

@@ -1,0 +1,23 @@
+{
+  "source_sha": "07d73d7a118b54e170ef6ebdb4b688edf287510e",
+  "candidate_code_sha": "b3a648b64b8b420895b372195a5fee0f9521d779",
+  "source_wasm_sha256": "8d13dd06fb3274895808e84f6f7507c0bdd30b52baf2f502b573d7bef926c510",
+  "candidate_wasm_sha256": "5028c1e1bcc8e8e155aa397c184c22874228b9af405878c82f6df8c5a250139f",
+  "input_sha256": "77acc17fa313692693a6d12985fe98ad3d7165052fb9e1ad09fdeb1df42ee208",
+  "pdf_sha256": "8f5c87f4f1be40dbbd771c2a0d08d34efc227419679f7f426093af6fda747621",
+  "environment": "same macOS and ttfs/opensource, 96 DPI, compat 2024, fresh no-opt WASM",
+  "pages": [
+    {
+      "page": 1,
+      "original_png_sha256": "904d2625d58b8153f5a3d46535b0e7bc31ad43e03c4d85d33bea40e1905269cc",
+      "candidate_png_sha256": "904d2625d58b8153f5a3d46535b0e7bc31ad43e03c4d85d33bea40e1905269cc",
+      "pixel_identical": true
+    },
+    {
+      "page": 2,
+      "original_png_sha256": "2ddb362dc003571e2d0fe8b9c539590bcd812661205bf744c967a6f1483349bd",
+      "candidate_png_sha256": "2ddb362dc003571e2d0fe8b9c539590bcd812661205bf744c967a6f1483349bd",
+      "pixel_identical": true
+    }
+  ]
+}

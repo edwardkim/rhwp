@@ -263,6 +263,11 @@ function isStudioPackageSource(filename) {
   );
 }
 
+function isFrontendPackagePath(filename) {
+  return FRONTEND_PACKAGE_PREFIXES.some(prefix => filename.startsWith(prefix))
+    || (filename.startsWith('scripts/frontend-') && filename.endsWith('.mjs'));
+}
+
 // Browser-owned inputs do not change the Native PDF exporter. Keep public assets,
 // package/build configuration and unknown paths on the existing full Render Diff.
 function isStudioCanvasSource(filename) {
@@ -272,7 +277,8 @@ function isStudioCanvasSource(filename) {
   ].some(directory => filename.startsWith(`rhwp-studio/src/${directory}/`))
     || filename === 'rhwp-studio/src/main.ts'
     || filename === 'rhwp-studio/src/style.css'
-    || filename === 'rhwp-studio/e2e/canvas-font-alias-issue9077.test.mjs';
+    || filename === 'rhwp-studio/e2e/canvas-font-alias-issue9077.test.mjs'
+    || filename === 'rhwp-studio/e2e/save-shortcut-browser-default.test.mjs';
 }
 
 function classifyChanges(input = {}) {
@@ -417,12 +423,7 @@ function classifyChanges(input = {}) {
       continue;
     }
 
-    if (FRONTEND_PACKAGE_PREFIXES.some((prefix) => filename.startsWith(prefix))) {
-      requireFrontend('package', 'frontend-package');
-      continue;
-    }
-
-    if (filename.startsWith('scripts/frontend-') && filename.endsWith('.mjs')) {
+    if (isFrontendPackagePath(filename)) {
       requireFrontend('package', 'frontend-package');
       continue;
     }
@@ -475,6 +476,33 @@ function classifyChanges(input = {}) {
   };
 }
 
+// Rust roundtrip and adapter workers may skip only confirmed browser/package
+// changes. Unknown Studio inputs, rendering inputs and mixed changes keep the
+// existing workers. Callers also verify the complete PR file count.
+function isFrontendOnlyChange(input) {
+  if (input?.eventName !== 'pull_request') return false;
+  const result = classifyChanges(input);
+  if (result.classification_status !== 'classified'
+      || result.frontend_mode === 'none'
+      || result.rust_required !== 'false'
+      || result.render_required !== 'false'
+      || result.native_skia_required !== 'false'
+      || result.codeql_languages !== 'javascript-typescript') {
+    return false;
+  }
+
+  const files = input.files.map(normalizeFile);
+  if (new Set(files.map(file => file.filename)).size !== files.length) return false;
+  return files.every(file => {
+    const filename = file.filename;
+    return ['added', 'modified', 'removed'].includes(file.status)
+      && (filename.startsWith('rhwp-studio/')
+        || isFrontendPackagePath(filename)
+        || isReviewOnlyPath(filename)
+        || isAllowedReviewReferenceFile(file));
+  });
+}
+
 function parseCliArgs(argv) {
   const args = { input: '', githubOutput: '' };
   for (let index = 0; index < argv.length; index += 1) {
@@ -518,8 +546,12 @@ if (require.main === module) {
 }
 
 module.exports = {
+  nativeSkiaTests: [...NATIVE_SKIA_RUST_FILES].filter((file) =>
+    /^tests\/(?:cases\/)?\w+\.rs$/.test(file),
+  ),
   CLASSIFIER_VERSION,
   classifyChanges,
+  isFrontendOnlyChange,
   fullResult,
   normalizeFile,
   runCli,

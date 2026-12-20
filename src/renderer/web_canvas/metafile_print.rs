@@ -22,8 +22,7 @@ pub(super) fn draw(context: &CanvasRenderingContext2d, bytes: &[u8]) -> bool {
         bytes,
         [matrix.a(), matrix.d(), matrix.e(), matrix.f()],
         |jpeg| {
-            let Some(canvas) = super::cached_decoded_image_canvas(jpeg, super::hash_bytes(jpeg))
-            else {
+            let Some(canvas) = super::cached_image_canvas(jpeg) else {
                 pending = true;
                 return None;
             };

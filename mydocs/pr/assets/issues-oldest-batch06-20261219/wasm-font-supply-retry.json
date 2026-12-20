@@ -1,0 +1,372 @@
+[
+  {
+    "case": "kgs",
+    "initial_failure": "outline font byte limit exceeded",
+    "supplied_programs": [
+      {
+        "filename": "ENGT.otf",
+        "sha256": "07b3d39147165964ab44c7e3749538d07274dbcf4ec129a316b8f9438e8e1845"
+      },
+      {
+        "filename": "HGSMJ.otf",
+        "sha256": "15c7548e28a7f572397045167197a81d4a31724b4e19761f86683e0d64d717db"
+      },
+      {
+        "filename": "HMKMG_MAC.TTF",
+        "sha256": "1ad2053ba5c5268420e252f0d9343f155fb3c749c0bbb179ba95dabd35e088f8"
+      },
+      {
+        "filename": "ENSS.otf",
+        "sha256": "2011bfdfb46fa6e00489b96ff32e6eb4e8ac73208f8ee02607327dfc4fa2bf32"
+      },
+      {
+        "filename": "HBATANG.TTF",
+        "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+      },
+      {
+        "filename": "HMEPO.otf",
+        "sha256": "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9"
+      },
+      {
+        "filename": "Arial.ttf",
+        "sha256": "525979822591a3447cfc49d943d6f7683508e25543407871c0ed8fed05fd2bd9"
+      },
+      {
+        "filename": "TETMJHJ.otf",
+        "sha256": "64dc14bca12030ec1fc9d8eca45a8de765d1f90ea8e3002633fd34f94a1f23f0"
+      },
+      {
+        "filename": "Gulim.ttf",
+        "sha256": "6ff0f49540efc2a6fd980d95e3d930635635b082dd1c10d31fe81b7971d7fdab"
+      },
+      {
+        "filename": "batang.TTC",
+        "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+      },
+      {
+        "filename": "TETGTJP.otf",
+        "sha256": "84d6e9674c79660ee566e2caa8a4a256a6dc8a83ef2d15e157c457a9f2c43c7f"
+      },
+      {
+        "filename": "TETGREN.otf",
+        "sha256": "a14db9e4419ff604dd48deed0a72414834424e71523f9f144071d2864903846c"
+      },
+      {
+        "filename": "ENGMJ.otf",
+        "sha256": "a23a10548ce14c85025111c4038d3efeaf787db2d10eb02581ff5ff87d13b68e"
+      },
+      {
+        "filename": "HANBatang.ttf",
+        "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+      },
+      {
+        "filename": "HMKMM_MAC.TTF",
+        "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+      },
+      {
+        "filename": "SimSun.ttf",
+        "sha256": "ca4da082cd970f0c8abaa79f213ddcbc475f7b5afabcb81b385998f9ebfbb53f"
+      },
+      {
+        "filename": "JPMJ.otf",
+        "sha256": "f3d0c041c7f2b3867efb951fd6f59cc37561109e87eb82db11628d0877513917"
+      },
+      {
+        "filename": "HJJGT.otf",
+        "sha256": "f4715201daf50c651535cc3aeb2f85bae7205a29fc2d9f8175609404c2f44459"
+      },
+      {
+        "filename": "TEGMJHG.otf",
+        "sha256": "f796db432d664117e29f4b731cf910c86c76926fd39b2264910989bd36818a5e"
+      }
+    ],
+    "loaded_programs": [
+      {
+        "program": "Gulim.ttf",
+        "source_sha256": "6ff0f49540efc2a6fd980d95e3d930635635b082dd1c10d31fe81b7971d7fdab",
+        "family": "Gulim",
+        "face_index": 0,
+        "registered_program_sha256": "6ff0f49540efc2a6fd980d95e3d930635635b082dd1c10d31fe81b7971d7fdab",
+        "text_program_sha256": "6ff0f49540efc2a6fd980d95e3d930635635b082dd1c10d31fe81b7971d7fdab"
+      },
+      {
+        "program": "HANBatang.ttf",
+        "source_sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104",
+        "family": "HCR Batang",
+        "face_index": 0,
+        "registered_program_sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104",
+        "text_program_sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+      },
+      {
+        "program": "HANBatang.ttf",
+        "source_sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104",
+        "family": "함초롬바탕",
+        "face_index": 0,
+        "registered_program_sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104",
+        "text_program_sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+      },
+      {
+        "program": "HBATANG.TTF",
+        "source_sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+        "family": "Haansoft Batang",
+        "face_index": 0,
+        "registered_program_sha256": "e391734bd989a8c45fe671ebcf3a4960985a0dfb1c5638209b55a3dd3f5517df",
+        "text_program_sha256": "e391734bd989a8c45fe671ebcf3a4960985a0dfb1c5638209b55a3dd3f5517df"
+      },
+      {
+        "program": "HBATANG.TTF",
+        "source_sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+        "family": "한컴바탕",
+        "face_index": 0,
+        "registered_program_sha256": "e391734bd989a8c45fe671ebcf3a4960985a0dfb1c5638209b55a3dd3f5517df",
+        "text_program_sha256": "e391734bd989a8c45fe671ebcf3a4960985a0dfb1c5638209b55a3dd3f5517df"
+      },
+      {
+        "program": "batang.TTC",
+        "source_sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89",
+        "family": "Batang",
+        "face_index": 0,
+        "registered_program_sha256": "d1b08b64aa81f0d5a131c64e4ba8b6352842cfbe9822e61f91bd6efb4c0787a1",
+        "text_program_sha256": "d1b08b64aa81f0d5a131c64e4ba8b6352842cfbe9822e61f91bd6efb4c0787a1"
+      },
+      {
+        "program": "batang.TTC",
+        "source_sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89",
+        "family": "바탕",
+        "face_index": 0,
+        "registered_program_sha256": "d1b08b64aa81f0d5a131c64e4ba8b6352842cfbe9822e61f91bd6efb4c0787a1",
+        "text_program_sha256": "d1b08b64aa81f0d5a131c64e4ba8b6352842cfbe9822e61f91bd6efb4c0787a1"
+      },
+      {
+        "program": "HMKMM_MAC.TTF",
+        "source_sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f",
+        "family": "휴먼명조",
+        "face_index": 0,
+        "registered_program_sha256": "8f9a6d929e8acc4ba81e39e41019d408432d0da8941426a9c8b1a9906f3efc3d",
+        "text_program_sha256": "8f9a6d929e8acc4ba81e39e41019d408432d0da8941426a9c8b1a9906f3efc3d"
+      },
+      {
+        "program": "HGSMJ.otf",
+        "source_sha256": "15c7548e28a7f572397045167197a81d4a31724b4e19761f86683e0d64d717db",
+        "family": "HY Sinmyeongjo",
+        "face_index": 0,
+        "registered_program_sha256": "15c7548e28a7f572397045167197a81d4a31724b4e19761f86683e0d64d717db",
+        "text_program_sha256": "15c7548e28a7f572397045167197a81d4a31724b4e19761f86683e0d64d717db"
+      },
+      {
+        "program": "HMEPO.otf",
+        "source_sha256": "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9",
+        "family": "HCI Poppy",
+        "face_index": 0,
+        "registered_program_sha256": "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9",
+        "text_program_sha256": "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9"
+      },
+      {
+        "program": "TETGTJP.otf",
+        "source_sha256": "84d6e9674c79660ee566e2caa8a4a256a6dc8a83ef2d15e157c457a9f2c43c7f",
+        "family": "Sinmyeong Taegothic",
+        "face_index": 0,
+        "registered_program_sha256": "84d6e9674c79660ee566e2caa8a4a256a6dc8a83ef2d15e157c457a9f2c43c7f",
+        "text_program_sha256": "84d6e9674c79660ee566e2caa8a4a256a6dc8a83ef2d15e157c457a9f2c43c7f"
+      }
+    ],
+    "page_count": 3
+  },
+  {
+    "case": "8084-edited",
+    "initial_failure": "outline font byte limit exceeded",
+    "supplied_programs": [
+      {
+        "filename": "malgun.ttf",
+        "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+      },
+      {
+        "filename": "HANBatangB.ttf",
+        "sha256": "0d355f9766ffd1c7ec7648260611ddea9e12ea3c610423e552d52b921fc0f29f"
+      },
+      {
+        "filename": "HGSMJ.otf",
+        "sha256": "15c7548e28a7f572397045167197a81d4a31724b4e19761f86683e0d64d717db"
+      },
+      {
+        "filename": "HANDotum.ttf",
+        "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+      },
+      {
+        "filename": "HBATANG.TTF",
+        "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+      },
+      {
+        "filename": "HANDotumB.ttf",
+        "sha256": "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51"
+      },
+      {
+        "filename": "Gulim.ttf",
+        "sha256": "6ff0f49540efc2a6fd980d95e3d930635635b082dd1c10d31fe81b7971d7fdab"
+      },
+      {
+        "filename": "H2HDRM.TTF",
+        "sha256": "a3f57b4cb4292977479c1511b52997daadaf04c37f180ff05ab152c4d12ccaf5"
+      },
+      {
+        "filename": "malgunbd.ttf",
+        "sha256": "a541834fb9cdde9bd6d2c3ff1565cb0bb5ccf7a15e4e9daf2cb58d9b1cf282aa"
+      },
+      {
+        "filename": "HANBatang.ttf",
+        "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+      },
+      {
+        "filename": "H2HDRM-variant-2.TTF",
+        "sha256": "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831"
+      }
+    ],
+    "loaded_programs": [
+      {
+        "program": "HGSMJ.otf",
+        "source_sha256": "15c7548e28a7f572397045167197a81d4a31724b4e19761f86683e0d64d717db",
+        "family": "HY Sinmyeongjo",
+        "face_index": 0,
+        "registered_program_sha256": "15c7548e28a7f572397045167197a81d4a31724b4e19761f86683e0d64d717db",
+        "text_program_sha256": "15c7548e28a7f572397045167197a81d4a31724b4e19761f86683e0d64d717db"
+      },
+      {
+        "program": "malgun.ttf",
+        "source_sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c",
+        "family": "Malgun Gothic",
+        "face_index": 0,
+        "registered_program_sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c",
+        "text_program_sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+      },
+      {
+        "program": "malgun.ttf",
+        "source_sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c",
+        "family": "맑은 고딕",
+        "face_index": 0,
+        "registered_program_sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c",
+        "text_program_sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+      },
+      {
+        "program": "malgunbd.ttf",
+        "source_sha256": "a541834fb9cdde9bd6d2c3ff1565cb0bb5ccf7a15e4e9daf2cb58d9b1cf282aa",
+        "family": "Malgun Gothic",
+        "face_index": 0,
+        "registered_program_sha256": "a541834fb9cdde9bd6d2c3ff1565cb0bb5ccf7a15e4e9daf2cb58d9b1cf282aa",
+        "text_program_sha256": "a541834fb9cdde9bd6d2c3ff1565cb0bb5ccf7a15e4e9daf2cb58d9b1cf282aa"
+      },
+      {
+        "program": "malgunbd.ttf",
+        "source_sha256": "a541834fb9cdde9bd6d2c3ff1565cb0bb5ccf7a15e4e9daf2cb58d9b1cf282aa",
+        "family": "맑은 고딕",
+        "face_index": 0,
+        "registered_program_sha256": "a541834fb9cdde9bd6d2c3ff1565cb0bb5ccf7a15e4e9daf2cb58d9b1cf282aa",
+        "text_program_sha256": "a541834fb9cdde9bd6d2c3ff1565cb0bb5ccf7a15e4e9daf2cb58d9b1cf282aa"
+      },
+      {
+        "program": "HANBatang.ttf",
+        "source_sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104",
+        "family": "HCR Batang",
+        "face_index": 0,
+        "registered_program_sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104",
+        "text_program_sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+      },
+      {
+        "program": "HANBatang.ttf",
+        "source_sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104",
+        "family": "함초롬바탕",
+        "face_index": 0,
+        "registered_program_sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104",
+        "text_program_sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+      },
+      {
+        "program": "HANBatangB.ttf",
+        "source_sha256": "0d355f9766ffd1c7ec7648260611ddea9e12ea3c610423e552d52b921fc0f29f",
+        "family": "HCR Batang",
+        "face_index": 0,
+        "registered_program_sha256": "0d355f9766ffd1c7ec7648260611ddea9e12ea3c610423e552d52b921fc0f29f",
+        "text_program_sha256": "0d355f9766ffd1c7ec7648260611ddea9e12ea3c610423e552d52b921fc0f29f"
+      },
+      {
+        "program": "HANBatangB.ttf",
+        "source_sha256": "0d355f9766ffd1c7ec7648260611ddea9e12ea3c610423e552d52b921fc0f29f",
+        "family": "함초롬바탕",
+        "face_index": 0,
+        "registered_program_sha256": "0d355f9766ffd1c7ec7648260611ddea9e12ea3c610423e552d52b921fc0f29f",
+        "text_program_sha256": "0d355f9766ffd1c7ec7648260611ddea9e12ea3c610423e552d52b921fc0f29f"
+      },
+      {
+        "program": "HANDotum.ttf",
+        "source_sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898",
+        "family": "HCR Dotum",
+        "face_index": 0,
+        "registered_program_sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898",
+        "text_program_sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+      },
+      {
+        "program": "HANDotum.ttf",
+        "source_sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898",
+        "family": "함초롬돋움",
+        "face_index": 0,
+        "registered_program_sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898",
+        "text_program_sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+      },
+      {
+        "program": "HANDotumB.ttf",
+        "source_sha256": "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51",
+        "family": "HCR Dotum",
+        "face_index": 0,
+        "registered_program_sha256": "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51",
+        "text_program_sha256": "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51"
+      },
+      {
+        "program": "HANDotumB.ttf",
+        "source_sha256": "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51",
+        "family": "함초롬돋움",
+        "face_index": 0,
+        "registered_program_sha256": "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51",
+        "text_program_sha256": "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51"
+      },
+      {
+        "program": "HBATANG.TTF",
+        "source_sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+        "family": "Haansoft Batang",
+        "face_index": 0,
+        "registered_program_sha256": "e391734bd989a8c45fe671ebcf3a4960985a0dfb1c5638209b55a3dd3f5517df",
+        "text_program_sha256": "e391734bd989a8c45fe671ebcf3a4960985a0dfb1c5638209b55a3dd3f5517df"
+      },
+      {
+        "program": "H2HDRM-variant-2.TTF",
+        "source_sha256": "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831",
+        "family": "HYHeadLine-Medium",
+        "face_index": 0,
+        "registered_program_sha256": "c956b7f4082859ac04b5d29b44951b49971ca2c28580d2d99379517e0bd5f248",
+        "text_program_sha256": "c956b7f4082859ac04b5d29b44951b49971ca2c28580d2d99379517e0bd5f248"
+      },
+      {
+        "program": "H2HDRM.TTF",
+        "source_sha256": "a3f57b4cb4292977479c1511b52997daadaf04c37f180ff05ab152c4d12ccaf5",
+        "family": "HY헤드라인M",
+        "face_index": 0,
+        "registered_program_sha256": "a3f57b4cb4292977479c1511b52997daadaf04c37f180ff05ab152c4d12ccaf5",
+        "text_program_sha256": "a3f57b4cb4292977479c1511b52997daadaf04c37f180ff05ab152c4d12ccaf5"
+      },
+      {
+        "program": "H2HDRM-variant-2.TTF",
+        "source_sha256": "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831",
+        "family": "HY헤드라인M",
+        "face_index": 0,
+        "registered_program_sha256": "c956b7f4082859ac04b5d29b44951b49971ca2c28580d2d99379517e0bd5f248",
+        "text_program_sha256": "c956b7f4082859ac04b5d29b44951b49971ca2c28580d2d99379517e0bd5f248"
+      },
+      {
+        "program": "H2HDRM.TTF",
+        "source_sha256": "a3f57b4cb4292977479c1511b52997daadaf04c37f180ff05ab152c4d12ccaf5",
+        "family": "HYHeadLine M",
+        "face_index": 0,
+        "registered_program_sha256": "a3f57b4cb4292977479c1511b52997daadaf04c37f180ff05ab152c4d12ccaf5",
+        "text_program_sha256": "a3f57b4cb4292977479c1511b52997daadaf04c37f180ff05ab152c4d12ccaf5"
+      }
+    ],
+    "page_count": 7
+  }
+]

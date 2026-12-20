@@ -1,0 +1,23 @@
+{
+  "pr": 10246,
+  "case": "approval",
+  "backend": "wasm",
+  "head": "4459c8b62a5f4aae6cf3a7a91b1709bcb2c1bf55",
+  "pages": 1,
+  "minimum": 100.0,
+  "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+  "input_sha256": "0cc7c16e644d36ef2eb49d20086c9661ef72730156c7c0ec100be3d6eedc9016",
+  "pdf_sha256": "12346fbb5e58380629fa81ed19673fc6548363339635013d3c0068b7062da033",
+  "visual_evidence": [
+    {
+      "page": 1,
+      "raw_score": 100.0,
+      "files": {
+        "overlay-001.png": "e88f6a7392f56403358a34a3ddf01b7ead357c077d1c7c225df249d3707b0064",
+        "pdf-001.png": "22f642b97f6297960a46c5ab9a6b49970181a25e420d4c910f7082557b6d27c9",
+        "raw-001.png": "8d90c585b3a4a21311a2665b27535c9f4b68b48c1aef051a39bd260017020dbd",
+        "review-001.png": "f9d8c6f9fd36b12b6233ba4a2d7ebafad7bf09316f4959349ea9d2fbe0a3ea9a"
+      }
+    }
+  ]
+}

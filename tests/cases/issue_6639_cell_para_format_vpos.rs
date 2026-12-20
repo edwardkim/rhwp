@@ -492,6 +492,12 @@ fn mixed_batch_insertion_keeps_pending_cell_format() {
         .unwrap();
     core.insert_paragraph_native(0, para).unwrap();
     core.end_batch_native().unwrap();
+    // 구역 첫 문단 앞에 넣으면 구역·단 정의가 새 첫 문단으로 가서 표 번호가 당겨진다(#9930).
+    let ctrl = core.document().sections[0].paragraphs[para + 1]
+        .controls
+        .iter()
+        .position(|c| matches!(c, Control::Table(_)))
+        .expect("표 컨트롤");
     assert_eq!(cell_vpos(&core, para + 1, ctrl), [0, 1700, 3300]);
 }
 

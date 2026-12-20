@@ -10,6 +10,9 @@ const programs = Object.fromEntries(['Regular', 'Italic'].map(style => [style,
 
 await runTest('#9077 Canvas 예약 별칭의 실제 face 선택', async ({ page }) => {
   await loadApp(page, '?renderer=canvas2d');
+  // CanvasView is exposed before the initial document selects its renderer.
+  // Wait for the selection, then assert the actual backend below.
+  await page.waitForFunction(() => window.__renderBackend != null);
   const result = await page.evaluate(async programs => {
     const { setRawCanvasFont } = await import('/src/core/canvas-font-raw.ts');
     const { registerLoadedLocalFontFace, clearLoadedLocalFontFaces } = await import('/src/core/font-loader.ts');

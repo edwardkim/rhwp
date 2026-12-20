@@ -1,0 +1,146 @@
+[
+  {
+    "pr": 10258,
+    "key": "gyeonggi",
+    "backend": "native",
+    "submitted_path": "mydocs/pr/assets/institution-089/native.tsv",
+    "submitted_head": "0624f3050585ab5561483915a6161b96998ea220",
+    "measured_pdf_sha256": "e851c72c6c03f467888eeb665eaa0c8b9d5afd5e79709c8e453c65572641ef5a",
+    "submitted_pdf_identity_confirmed": true,
+    "submitted_tsv_sha256": "7d933fc96531395f6cc208beda3d667cea5edea8cd1ef436cb6366ee856f60ad",
+    "conditions_equal": true,
+    "candidate_tsv": "mydocs/pr/assets/integration_render_repair_20261213/claims/pr-10258/gyeonggi/native/silhouette.tsv",
+    "base_doc_counts": {
+      "rhwp": 4,
+      "pdf": 4
+    },
+    "candidate_doc_counts": {
+      "rhwp": 4,
+      "pdf": 4
+    },
+    "matching_pdf_page_pngs": true,
+    "all_source_page_sets_match": true,
+    "pages": [
+      {
+        "page": 1,
+        "base_raw": "100.0",
+        "candidate_raw": "100.0",
+        "submitted_display": "99.81",
+        "candidate_display": "100.00",
+        "png_sha_equal": false,
+        "below_90": false,
+        "below_98": false,
+        "below_submitted": false,
+        "devel_drop_over_2pp": false
+      },
+      {
+        "page": 2,
+        "base_raw": "100.0",
+        "candidate_raw": "100.0",
+        "submitted_display": "99.63",
+        "candidate_display": "100.00",
+        "png_sha_equal": false,
+        "below_90": false,
+        "below_98": false,
+        "below_submitted": false,
+        "devel_drop_over_2pp": false
+      },
+      {
+        "page": 3,
+        "base_raw": "100.0",
+        "candidate_raw": "100.0",
+        "submitted_display": "98.89",
+        "candidate_display": "100.00",
+        "png_sha_equal": false,
+        "below_90": false,
+        "below_98": false,
+        "below_submitted": false,
+        "devel_drop_over_2pp": false
+      },
+      {
+        "page": 4,
+        "base_raw": "98.2575",
+        "candidate_raw": "98.42383",
+        "submitted_display": "98.39",
+        "candidate_display": "98.42",
+        "png_sha_equal": false,
+        "below_90": false,
+        "below_98": false,
+        "below_submitted": false,
+        "devel_drop_over_2pp": false
+      }
+    ]
+  },
+  {
+    "pr": 10258,
+    "key": "gyeonggi",
+    "backend": "wasm",
+    "submitted_path": "mydocs/pr/assets/institution-089/wasm.tsv",
+    "submitted_head": "0624f3050585ab5561483915a6161b96998ea220",
+    "measured_pdf_sha256": "e851c72c6c03f467888eeb665eaa0c8b9d5afd5e79709c8e453c65572641ef5a",
+    "submitted_pdf_identity_confirmed": true,
+    "submitted_tsv_sha256": "6b4697a2dd22dc7e40e7389f3d76bd6d8f242afa619af74600bac94460309a27",
+    "conditions_equal": true,
+    "candidate_tsv": "mydocs/pr/assets/integration_render_repair_20261213/claims/pr-10258/gyeonggi/wasm/silhouette.tsv",
+    "base_doc_counts": {
+      "rhwp": 4,
+      "pdf": 4
+    },
+    "candidate_doc_counts": {
+      "rhwp": 4,
+      "pdf": 4
+    },
+    "matching_pdf_page_pngs": true,
+    "all_source_page_sets_match": true,
+    "pages": [
+      {
+        "page": 1,
+        "base_raw": "100.0",
+        "candidate_raw": "100.0",
+        "submitted_display": "99.78",
+        "candidate_display": "100.00",
+        "png_sha_equal": false,
+        "below_90": false,
+        "below_98": false,
+        "below_submitted": false,
+        "devel_drop_over_2pp": false
+      },
+      {
+        "page": 2,
+        "base_raw": "100.0",
+        "candidate_raw": "100.0",
+        "submitted_display": "99.63",
+        "candidate_display": "100.00",
+        "png_sha_equal": false,
+        "below_90": false,
+        "below_98": false,
+        "below_submitted": false,
+        "devel_drop_over_2pp": false
+      },
+      {
+        "page": 3,
+        "base_raw": "100.0",
+        "candidate_raw": "100.0",
+        "submitted_display": "99.30",
+        "candidate_display": "100.00",
+        "png_sha_equal": false,
+        "below_90": false,
+        "below_98": false,
+        "below_submitted": false,
+        "devel_drop_over_2pp": false
+      },
+      {
+        "page": 4,
+        "base_raw": "98.28085",
+        "candidate_raw": "98.45303",
+        "submitted_display": "98.48",
+        "candidate_display": "98.45",
+        "png_sha_equal": false,
+        "below_90": false,
+        "below_98": false,
+        "below_submitted": true,
+        "devel_drop_over_2pp": false
+      }
+    ]
+  }
+]

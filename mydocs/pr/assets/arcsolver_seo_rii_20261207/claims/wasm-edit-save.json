@@ -1,0 +1,831 @@
+{
+  "wasm": "1f3e972a21bddd63b891c6fab3452847da157955ba217ad8c7991a29e188f6a6",
+  "results": {
+    "9950": {
+      "edited": {
+        "controls": [
+          {
+            "ctrlId": "secd",
+            "list": 0,
+            "para": 0,
+            "pos": 0
+          },
+          {
+            "ctrlId": "cold",
+            "list": 0,
+            "para": 0,
+            "pos": 8
+          },
+          {
+            "ctrlId": "pghd",
+            "list": 0,
+            "para": 0,
+            "pos": 16
+          }
+        ],
+        "characterPositions": [
+          0,
+          0,
+          0
+        ],
+        "text": "가나다라",
+        "hidden": {
+          "ok": true,
+          "exists": true,
+          "hideHeader": true,
+          "hideFooter": false,
+          "hideMasterPage": false,
+          "hideBorder": false,
+          "hideFill": false,
+          "hidePageNum": true
+        }
+      },
+      "reopens": {
+        "exportHwp": [
+          {
+            "controls": [
+              {
+                "ctrlId": "secd",
+                "list": 0,
+                "para": 0,
+                "pos": 0
+              },
+              {
+                "ctrlId": "cold",
+                "list": 0,
+                "para": 0,
+                "pos": 8
+              },
+              {
+                "ctrlId": "pghd",
+                "list": 0,
+                "para": 0,
+                "pos": 16
+              }
+            ],
+            "characterPositions": [
+              0,
+              0,
+              0
+            ],
+            "text": "가나다라",
+            "hidden": {
+              "ok": true,
+              "exists": true,
+              "hideHeader": true,
+              "hideFooter": false,
+              "hideMasterPage": false,
+              "hideBorder": false,
+              "hideFill": false,
+              "hidePageNum": true
+            },
+            "sha256": "5056fdb47dcd20564854b90c3c7a3872b55f9f1f0aaf799a2e4e0eb2d25ec607"
+          },
+          {
+            "controls": [
+              {
+                "ctrlId": "secd",
+                "list": 0,
+                "para": 0,
+                "pos": 0
+              },
+              {
+                "ctrlId": "cold",
+                "list": 0,
+                "para": 0,
+                "pos": 8
+              },
+              {
+                "ctrlId": "pghd",
+                "list": 0,
+                "para": 0,
+                "pos": 16
+              }
+            ],
+            "characterPositions": [
+              0,
+              0,
+              0
+            ],
+            "text": "가나다라",
+            "hidden": {
+              "ok": true,
+              "exists": true,
+              "hideHeader": true,
+              "hideFooter": false,
+              "hideMasterPage": false,
+              "hideBorder": false,
+              "hideFill": false,
+              "hidePageNum": true
+            },
+            "sha256": "5056fdb47dcd20564854b90c3c7a3872b55f9f1f0aaf799a2e4e0eb2d25ec607"
+          }
+        ],
+        "exportHwpx": [
+          {
+            "controls": [
+              {
+                "ctrlId": "secd",
+                "list": 0,
+                "para": 0,
+                "pos": 0
+              },
+              {
+                "ctrlId": "cold",
+                "list": 0,
+                "para": 0,
+                "pos": 8
+              },
+              {
+                "ctrlId": "pghd",
+                "list": 0,
+                "para": 0,
+                "pos": 16
+              }
+            ],
+            "characterPositions": [
+              0,
+              0,
+              0
+            ],
+            "text": "가나다라",
+            "hidden": {
+              "ok": true,
+              "exists": true,
+              "hideHeader": true,
+              "hideFooter": false,
+              "hideMasterPage": false,
+              "hideBorder": false,
+              "hideFill": false,
+              "hidePageNum": true
+            },
+            "sha256": "ee1bcacf1c46a7f491a027b942982ef6ebc16056232919c4d12ead10f4c2dfc4"
+          },
+          {
+            "controls": [
+              {
+                "ctrlId": "secd",
+                "list": 0,
+                "para": 0,
+                "pos": 0
+              },
+              {
+                "ctrlId": "cold",
+                "list": 0,
+                "para": 0,
+                "pos": 8
+              },
+              {
+                "ctrlId": "pghd",
+                "list": 0,
+                "para": 0,
+                "pos": 16
+              }
+            ],
+            "characterPositions": [
+              0,
+              0,
+              0
+            ],
+            "text": "가나다라",
+            "hidden": {
+              "ok": true,
+              "exists": true,
+              "hideHeader": true,
+              "hideFooter": false,
+              "hideMasterPage": false,
+              "hideBorder": false,
+              "hideFill": false,
+              "hidePageNum": true
+            },
+            "sha256": "ee1bcacf1c46a7f491a027b942982ef6ebc16056232919c4d12ead10f4c2dfc4"
+          }
+        ]
+      },
+      "removed": {
+        "exportHwp": [
+          {
+            "controls": [
+              {
+                "ctrlId": "secd",
+                "list": 0,
+                "para": 0,
+                "pos": 0
+              },
+              {
+                "ctrlId": "cold",
+                "list": 0,
+                "para": 0,
+                "pos": 8
+              }
+            ],
+            "characterPositions": [
+              0,
+              0
+            ],
+            "text": "가나다라",
+            "sha256": "4c32336b47163c37fb43a9774574c33329bd5041d5140d39020fdf5858309a6c"
+          },
+          {
+            "controls": [
+              {
+                "ctrlId": "secd",
+                "list": 0,
+                "para": 0,
+                "pos": 0
+              },
+              {
+                "ctrlId": "cold",
+                "list": 0,
+                "para": 0,
+                "pos": 8
+              }
+            ],
+            "characterPositions": [
+              0,
+              0
+            ],
+            "text": "가나다라",
+            "sha256": "4c32336b47163c37fb43a9774574c33329bd5041d5140d39020fdf5858309a6c"
+          }
+        ],
+        "exportHwpx": [
+          {
+            "controls": [
+              {
+                "ctrlId": "secd",
+                "list": 0,
+                "para": 0,
+                "pos": 0
+              },
+              {
+                "ctrlId": "cold",
+                "list": 0,
+                "para": 0,
+                "pos": 8
+              }
+            ],
+            "characterPositions": [
+              0,
+              0
+            ],
+            "text": "가나다라",
+            "sha256": "f1964f13918b7dde7f4b61a796b4f2b16e428067db3e9cfc2cb6d73adffe61de"
+          },
+          {
+            "controls": [
+              {
+                "ctrlId": "secd",
+                "list": 0,
+                "para": 0,
+                "pos": 0
+              },
+              {
+                "ctrlId": "cold",
+                "list": 0,
+                "para": 0,
+                "pos": 8
+              }
+            ],
+            "characterPositions": [
+              0,
+              0
+            ],
+            "text": "가나다라",
+            "sha256": "f1964f13918b7dde7f4b61a796b4f2b16e428067db3e9cfc2cb6d73adffe61de"
+          }
+        ]
+      }
+    },
+    "9951": {
+      "edited": {
+        "controls": [
+          {
+            "ctrlId": "secd",
+            "list": 0,
+            "para": 0,
+            "pos": 0
+          },
+          {
+            "ctrlId": "cold",
+            "list": 0,
+            "para": 0,
+            "pos": 8
+          },
+          {
+            "ctrlId": "atno",
+            "list": 0,
+            "para": 0,
+            "pos": 19
+          }
+        ],
+        "characterPositions": [
+          0,
+          0,
+          2
+        ],
+        "text": "가나 다라"
+      },
+      "reopens": {
+        "exportHwp": [
+          {
+            "controls": [
+              {
+                "ctrlId": "secd",
+                "list": 0,
+                "para": 0,
+                "pos": 0
+              },
+              {
+                "ctrlId": "cold",
+                "list": 0,
+                "para": 0,
+                "pos": 8
+              },
+              {
+                "ctrlId": "atno",
+                "list": 0,
+                "para": 0,
+                "pos": 19
+              }
+            ],
+            "characterPositions": [
+              0,
+              0,
+              2
+            ],
+            "text": "가나 다라",
+            "sha256": "df3663950152316833997cfb2dc142955c202c60d47b2b455a7b8823be4d7d9a"
+          },
+          {
+            "controls": [
+              {
+                "ctrlId": "secd",
+                "list": 0,
+                "para": 0,
+                "pos": 0
+              },
+              {
+                "ctrlId": "cold",
+                "list": 0,
+                "para": 0,
+                "pos": 8
+              },
+              {
+                "ctrlId": "atno",
+                "list": 0,
+                "para": 0,
+                "pos": 19
+              }
+            ],
+            "characterPositions": [
+              0,
+              0,
+              2
+            ],
+            "text": "가나 다라",
+            "sha256": "df3663950152316833997cfb2dc142955c202c60d47b2b455a7b8823be4d7d9a"
+          }
+        ],
+        "exportHwpx": [
+          {
+            "controls": [
+              {
+                "ctrlId": "secd",
+                "list": 0,
+                "para": 0,
+                "pos": 0
+              },
+              {
+                "ctrlId": "cold",
+                "list": 0,
+                "para": 0,
+                "pos": 8
+              },
+              {
+                "ctrlId": "atno",
+                "list": 0,
+                "para": 0,
+                "pos": 19
+              }
+            ],
+            "characterPositions": [
+              0,
+              0,
+              2
+            ],
+            "text": "가나 다라",
+            "sha256": "d9972d82e0267fe4277674a1d5ff454332b0889a7b30991a8c33e3b07d800a4f"
+          },
+          {
+            "controls": [
+              {
+                "ctrlId": "secd",
+                "list": 0,
+                "para": 0,
+                "pos": 0
+              },
+              {
+                "ctrlId": "cold",
+                "list": 0,
+                "para": 0,
+                "pos": 8
+              },
+              {
+                "ctrlId": "atno",
+                "list": 0,
+                "para": 0,
+                "pos": 19
+              }
+            ],
+            "characterPositions": [
+              0,
+              0,
+              2
+            ],
+            "text": "가나 다라",
+            "sha256": "d9972d82e0267fe4277674a1d5ff454332b0889a7b30991a8c33e3b07d800a4f"
+          }
+        ]
+      }
+    },
+    "9952": [
+      {
+        "isHeader": true,
+        "before": {
+          "controls": [
+            {
+              "ctrlId": "secd",
+              "list": 0,
+              "para": 0,
+              "pos": 0
+            },
+            {
+              "ctrlId": "cold",
+              "list": 0,
+              "para": 0,
+              "pos": 8
+            },
+            {
+              "ctrlId": "head",
+              "list": 0,
+              "para": 0,
+              "pos": 16
+            },
+            {
+              "ctrlId": "tbl",
+              "list": 0,
+              "para": 0,
+              "pos": 26
+            }
+          ],
+          "characterPositions": [
+            0,
+            0,
+            0,
+            2
+          ],
+          "text": "가나\r\n\r\n\r\n\r\n\r\n다라"
+        },
+        "edited": {
+          "controls": [
+            {
+              "ctrlId": "secd",
+              "list": 0,
+              "para": 0,
+              "pos": 0
+            },
+            {
+              "ctrlId": "cold",
+              "list": 0,
+              "para": 0,
+              "pos": 8
+            },
+            {
+              "ctrlId": "tbl",
+              "list": 0,
+              "para": 0,
+              "pos": 18
+            }
+          ],
+          "characterPositions": [
+            0,
+            0,
+            2
+          ],
+          "text": "가나\r\n\r\n\r\n\r\n\r\n다라"
+        },
+        "reopens": {
+          "exportHwp": [
+            {
+              "controls": [
+                {
+                  "ctrlId": "secd",
+                  "list": 0,
+                  "para": 0,
+                  "pos": 0
+                },
+                {
+                  "ctrlId": "cold",
+                  "list": 0,
+                  "para": 0,
+                  "pos": 8
+                },
+                {
+                  "ctrlId": "tbl",
+                  "list": 0,
+                  "para": 0,
+                  "pos": 18
+                }
+              ],
+              "characterPositions": [
+                0,
+                0,
+                2
+              ],
+              "text": "가나\r\n\r\n\r\n\r\n\r\n다라",
+              "sha256": "2b0d6d09b0e8f113b1fbea13a4f62182c92dd86660135f370129ab80e01699ef"
+            },
+            {
+              "controls": [
+                {
+                  "ctrlId": "secd",
+                  "list": 0,
+                  "para": 0,
+                  "pos": 0
+                },
+                {
+                  "ctrlId": "cold",
+                  "list": 0,
+                  "para": 0,
+                  "pos": 8
+                },
+                {
+                  "ctrlId": "tbl",
+                  "list": 0,
+                  "para": 0,
+                  "pos": 18
+                }
+              ],
+              "characterPositions": [
+                0,
+                0,
+                2
+              ],
+              "text": "가나\r\n\r\n\r\n\r\n\r\n다라",
+              "sha256": "2b0d6d09b0e8f113b1fbea13a4f62182c92dd86660135f370129ab80e01699ef"
+            }
+          ],
+          "exportHwpx": [
+            {
+              "controls": [
+                {
+                  "ctrlId": "secd",
+                  "list": 0,
+                  "para": 0,
+                  "pos": 0
+                },
+                {
+                  "ctrlId": "cold",
+                  "list": 0,
+                  "para": 0,
+                  "pos": 8
+                },
+                {
+                  "ctrlId": "tbl",
+                  "list": 0,
+                  "para": 0,
+                  "pos": 18
+                }
+              ],
+              "characterPositions": [
+                0,
+                0,
+                2
+              ],
+              "text": "가나\r\n\r\n\r\n\r\n\r\n다라",
+              "sha256": "2da1201d6ca279cb1a989319eeba551e01e22e3490f84ed8d89d10601a07584a"
+            },
+            {
+              "controls": [
+                {
+                  "ctrlId": "secd",
+                  "list": 0,
+                  "para": 0,
+                  "pos": 0
+                },
+                {
+                  "ctrlId": "cold",
+                  "list": 0,
+                  "para": 0,
+                  "pos": 8
+                },
+                {
+                  "ctrlId": "tbl",
+                  "list": 0,
+                  "para": 0,
+                  "pos": 18
+                }
+              ],
+              "characterPositions": [
+                0,
+                0,
+                2
+              ],
+              "text": "가나\r\n\r\n\r\n\r\n\r\n다라",
+              "sha256": "2da1201d6ca279cb1a989319eeba551e01e22e3490f84ed8d89d10601a07584a"
+            }
+          ]
+        }
+      },
+      {
+        "isHeader": false,
+        "before": {
+          "controls": [
+            {
+              "ctrlId": "secd",
+              "list": 0,
+              "para": 0,
+              "pos": 0
+            },
+            {
+              "ctrlId": "cold",
+              "list": 0,
+              "para": 0,
+              "pos": 8
+            },
+            {
+              "ctrlId": "foot",
+              "list": 0,
+              "para": 0,
+              "pos": 16
+            },
+            {
+              "ctrlId": "tbl",
+              "list": 0,
+              "para": 0,
+              "pos": 26
+            }
+          ],
+          "characterPositions": [
+            0,
+            0,
+            0,
+            2
+          ],
+          "text": "가나\r\n\r\n\r\n\r\n\r\n다라"
+        },
+        "edited": {
+          "controls": [
+            {
+              "ctrlId": "secd",
+              "list": 0,
+              "para": 0,
+              "pos": 0
+            },
+            {
+              "ctrlId": "cold",
+              "list": 0,
+              "para": 0,
+              "pos": 8
+            },
+            {
+              "ctrlId": "tbl",
+              "list": 0,
+              "para": 0,
+              "pos": 18
+            }
+          ],
+          "characterPositions": [
+            0,
+            0,
+            2
+          ],
+          "text": "가나\r\n\r\n\r\n\r\n\r\n다라"
+        },
+        "reopens": {
+          "exportHwp": [
+            {
+              "controls": [
+                {
+                  "ctrlId": "secd",
+                  "list": 0,
+                  "para": 0,
+                  "pos": 0
+                },
+                {
+                  "ctrlId": "cold",
+                  "list": 0,
+                  "para": 0,
+                  "pos": 8
+                },
+                {
+                  "ctrlId": "tbl",
+                  "list": 0,
+                  "para": 0,
+                  "pos": 18
+                }
+              ],
+              "characterPositions": [
+                0,
+                0,
+                2
+              ],
+              "text": "가나\r\n\r\n\r\n\r\n\r\n다라",
+              "sha256": "2b0d6d09b0e8f113b1fbea13a4f62182c92dd86660135f370129ab80e01699ef"
+            },
+            {
+              "controls": [
+                {
+                  "ctrlId": "secd",
+                  "list": 0,
+                  "para": 0,
+                  "pos": 0
+                },
+                {
+                  "ctrlId": "cold",
+                  "list": 0,
+                  "para": 0,
+                  "pos": 8
+                },
+                {
+                  "ctrlId": "tbl",
+                  "list": 0,
+                  "para": 0,
+                  "pos": 18
+                }
+              ],
+              "characterPositions": [
+                0,
+                0,
+                2
+              ],
+              "text": "가나\r\n\r\n\r\n\r\n\r\n다라",
+              "sha256": "2b0d6d09b0e8f113b1fbea13a4f62182c92dd86660135f370129ab80e01699ef"
+            }
+          ],
+          "exportHwpx": [
+            {
+              "controls": [
+                {
+                  "ctrlId": "secd",
+                  "list": 0,
+                  "para": 0,
+                  "pos": 0
+                },
+                {
+                  "ctrlId": "cold",
+                  "list": 0,
+                  "para": 0,
+                  "pos": 8
+                },
+                {
+                  "ctrlId": "tbl",
+                  "list": 0,
+                  "para": 0,
+                  "pos": 18
+                }
+              ],
+              "characterPositions": [
+                0,
+                0,
+                2
+              ],
+              "text": "가나\r\n\r\n\r\n\r\n\r\n다라",
+              "sha256": "2da1201d6ca279cb1a989319eeba551e01e22e3490f84ed8d89d10601a07584a"
+            },
+            {
+              "controls": [
+                {
+                  "ctrlId": "secd",
+                  "list": 0,
+                  "para": 0,
+                  "pos": 0
+                },
+                {
+                  "ctrlId": "cold",
+                  "list": 0,
+                  "para": 0,
+                  "pos": 8
+                },
+                {
+                  "ctrlId": "tbl",
+                  "list": 0,
+                  "para": 0,
+                  "pos": 18
+                }
+              ],
+              "characterPositions": [
+                0,
+                0,
+                2
+              ],
+              "text": "가나\r\n\r\n\r\n\r\n\r\n다라",
+              "sha256": "2da1201d6ca279cb1a989319eeba551e01e22e3490f84ed8d89d10601a07584a"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

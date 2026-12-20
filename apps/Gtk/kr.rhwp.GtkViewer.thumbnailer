@@ -1,0 +1,4 @@
+[Thumbnailer Entry]
+TryExec=rhwp-gtk
+Exec=rhwp-gtk --thumbnail %s %u %o
+MimeType=application/x-hwp;application/hwp+zip;

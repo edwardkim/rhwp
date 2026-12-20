@@ -422,6 +422,37 @@ Native와 fresh WASM 시각 검증에서는 **TTF → TTC → OTF → 대체 글
 이미 확정한 비교를 재현할 때는 기록된 공급 프로그램을 사용한다. 이 순서에 따라 공급 프로그램을
 바꾼 경우에는 같은 파일과 face를 기준·후보 양쪽에 공급하고 새 경로에서 두 결과를 다시 산출한다.
 
+### 통합 담당자의 보호 전쪽 수치 비교
+
+같은 환경에서 고정한 devel과 후보로 생성한 전쪽 측정 루트를 각각 지정한다.
+각 루트에는 등록 문서별 Native·fresh WASM의 `silhouette_manifest.json`과 같은 디렉터리의
+`silhouette.tsv`가 있어야 한다. 도구는 입력·독립 PDF의 SHA, 조판 세대와 backend로 대응하고
+공식 manifest에 등록된 모든 쪽을 요구한다. 경로별 누락·중복, 서로 다른 측정 조건,
+TSV 해시 불일치는 `unverified`로 기록하고 실패한다.
+
+```sh
+venv/bin/python -m scripts.visual_sweep_review \
+  --devel output/review/base --devel-sha "$BASE_SHA" \
+  --candidate output/review/head --candidate-sha "$HEAD_SHA" \
+  --review-record output/review/reviewed-pages.json > output/review/numeric-review.json
+```
+
+통합 권한이 있는 검토자가 확정한 JSON에는 검토자 계정인 `reviewer`, 전체 커밋 SHA인 `devel_sha`, `candidate_sha`와 두 배열이 필요하다.
+`completed_pages`는 기존 ±px 회귀로 고정한 쪽을 `document_id`, `backend`(`native` 또는 `wasm`),
+`page`로 열거한다. `approved_font_floors`는 같은 세 키와 양쪽 실측 PNG의
+`devel_png_sha256`, `candidate_png_sha256`, 글꼴 차이·출력 판독을 확인한 검토 기록의 위치
+`evidence`와 파일의 `evidence_sha256`, 같은 쪽을 대표 글꼴 관측으로 실행한 디렉터리
+`devel_probe`와 `candidate_probe`를 받는다. 이 경로들은 검토 JSON의 디렉터리를 기준으로 한다.
+각 관측의 커밋·빌드·원본·독립 PDF·양쪽 PNG와 해당 문서의 실제 공급 및 글꼴 선택 기록을 대조한다. 해당되는 쪽이 없는 목록은 빈 배열로 적는다. 같은 범위의 과거
+완료 쪽을 누락하지 않았는지와 예외 근거는 기록을 확정하는 검토자가 확인한다.
+
+`numeric_checks_passed`는 정밀 90%, devel 대비 2%p 초과 하락, 적용되는 정본 표시값 및 완료 쪽
+98%의 기계 판정 결과다. 글꼴 환경 하한은 검토 기록에 묶인 쪽에서만 적용한다. 보호 기준 파일의
+승격과 새 시각 결함 확인은 [정본 판정 절차](visual_verification_governance.md#정본-보호-tsv의-공식-표시값-보존)를 따른다.
+공개 4문서의 PR 검사는 기존 Render Diff의 같은 빌드를 사용한다. 로컬에서 같은 글꼴 공급을
+재현하려면 `scripts/visual_sweep_contributor.py`에 `--public-webfonts`를 사용한다. 이 옵션은
+문서가 요청한 공개 프로그램과 환경 JSON을 Native·WASM에 함께 공급한다.
+
 ### 정본 보호 문서의 글꼴 공급 재현
 
 정본 보호 전쪽을 비교하는 collaborator·maintainer는 실행 환경에 관계없이

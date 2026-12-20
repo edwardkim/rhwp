@@ -1,0 +1,259 @@
+{
+  "candidate_source": "7f052d962a1045bb0549fa992598b75f3e16eb2c",
+  "base": "aeab5b859e14029ab97ca4831d0ea242f253c485",
+  "product_source": "0f99837de052a10d225781bfde4a206c1a15777b",
+  "native_binary_sha256": "f8c13fc2917aa7ece2ae877d9145c1a6bdcae9101473be935333ef37b3ace82a",
+  "wasm_files": {
+    "pkg/rhwp.js": "b1aa02b39f769410ba5d22e8ca8043dcac0d5c2ae99511bab98acb7d5d64086c",
+    "pkg/rhwp_bg.wasm": "cc7a701d1cd4e7d205bcd47de0e4d4a16ed6933c11428e99635564fbc7db4f97"
+  },
+  "full_nextest": {
+    "summary": "Summary [ 622.908s] 15446 tests run: 15446 passed (2 slow), 46 skipped",
+    "pass": 15446,
+    "fail": 0,
+    "skip": 46,
+    "macos_minimal_fonts": "sandbox-exec profile excludes shared/user fonts and CoreText font-service lookup; normal 910 families vs isolated 175; system default fonts retained",
+    "command": "env -u RHWP_FONT_PATH RHWP_SECURITY_SWEEP_SAMPLES_JSON=<single input array> CARGO_BUILD_JOBS=8 sandbox-exec -f <minimal-font profile> cargo nextest run --locked --cargo-profile release-test --target-dir target/pr-review --tests --test-threads 8 --no-fail-fast",
+    "security_samples": [
+      "samples/issue6565/four-inline-tables.hwpx"
+    ],
+    "security_status": "passed"
+  },
+  "skia_and_rust_gates": [
+    {
+      "name": "prepare-skia",
+      "exit": 0,
+      "seconds": 6.85
+    },
+    {
+      "name": "native-skia-lib",
+      "exit": 0,
+      "seconds": 397.51,
+      "passed": 4037,
+      "failed": 0,
+      "ignored": 12
+    },
+    {
+      "name": "skia-cli_exit_codes_native",
+      "exit": 0,
+      "seconds": 348.62,
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_1144_native",
+      "exit": 0,
+      "seconds": 5.78,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_2225_missing_picture_placeholder",
+      "exit": 0,
+      "seconds": 15.73,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-render_p37_direct_pdf_export",
+      "exit": 0,
+      "seconds": 15.17,
+      "passed": 51,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_7950_pdf_paint",
+      "exit": 0,
+      "seconds": 17.46,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_2083_hide_fill_page_background",
+      "exit": 0,
+      "seconds": 15.82,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_2292_chart_png_clip",
+      "exit": 0,
+      "seconds": 14.59,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_2293_chart_png_text",
+      "exit": 0,
+      "seconds": 14.87,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_7820_sixel_contract",
+      "exit": 0,
+      "seconds": 14.19,
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_8150_kitty_contract",
+      "exit": 0,
+      "seconds": 15.11,
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_4961_font_decision_trace",
+      "exit": 0,
+      "seconds": 1.59,
+      "passed": 12,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_7902_original_frame_and_content",
+      "exit": 0,
+      "seconds": 6.15,
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_8160_hwp2022_paragraph_relations",
+      "exit": 0,
+      "seconds": 1.31,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-native_fractional_glyph_origin",
+      "exit": 0,
+      "seconds": 13.12,
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-skia_native_glyph_replay",
+      "exit": 0,
+      "seconds": 14.62,
+      "passed": 26,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_8153_opaque_mixed_axis_image_sampling",
+      "exit": 0,
+      "seconds": 2.57,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_8153_print_glyph_geometry",
+      "exit": 0,
+      "seconds": 1.4,
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_8153_symbol_fallback",
+      "exit": 0,
+      "seconds": 1.6,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_536_native_region_cache",
+      "exit": 0,
+      "seconds": 2.32,
+      "passed": 48,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-skia_region_plan",
+      "exit": 0,
+      "seconds": 1.03,
+      "passed": 10,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-skia_host_surface",
+      "exit": 0,
+      "seconds": 0.86,
+      "passed": 13,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "fmt",
+      "exit": 0,
+      "seconds": 15.25
+    },
+    {
+      "name": "root-clippy",
+      "exit": 0,
+      "seconds": 27.65
+    },
+    {
+      "name": "wasm-clippy",
+      "exit": 0,
+      "seconds": 24.69
+    },
+    {
+      "name": "workspace-build",
+      "exit": 0,
+      "seconds": 31.52
+    },
+    {
+      "name": "workspace-clippy",
+      "exit": 0,
+      "seconds": 35.49
+    },
+    {
+      "name": "suite-manifest",
+      "exit": 0,
+      "seconds": 1.42
+    },
+    {
+      "name": "diff-check",
+      "exit": 0,
+      "seconds": 0.03
+    }
+  ],
+  "skia_totals": {
+    "passed": 4257,
+    "failed": 0,
+    "ignored": 12
+  },
+  "protected": {
+    "dataset_count": 48,
+    "pages": 5264,
+    "declines": 0,
+    "raises": 0,
+    "missing": 0,
+    "exact_equal": 5264
+  },
+  "contributor_gate": {
+    "passed": 8,
+    "failed": 0
+  },
+  "layout_anomaly": "layout-anomaly-comparison.json",
+  "source_reuse": "Product Rust source unchanged after build; only fixture, test and receipt index added. Exact rebase and manifest provenance checked."
+}

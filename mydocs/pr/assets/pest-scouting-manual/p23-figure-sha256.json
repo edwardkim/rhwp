@@ -1,0 +1,14 @@
+{
+  "page": 23,
+  "source": "011124f897b6c149b11dcb61989f0062abc8f344",
+  "wasm_sha256": "8cd2954df27ed0fa7e4e68c7b30f84fdc5868459dd6eb631855601af50536493",
+  "hwpx_sha256": "6285223704c8b49e2ea60aea16c63bc3522d4bfe8109ee63f03584a6298e8674",
+  "pdf_sha256": "3b8dcdd021905a473231399befa1ecee872bde530c6b5ffd451e7157905795ef",
+  "match_percent": 89.92,
+  "images": {
+    "hancom": "72715443c0faea6b9f718b7c47eed00ea14af52d35206be9e25ae4e4c155e2f4",
+    "wasm": "b49a897fd2597951cf1bb99a73910f9db93d2dd6d221b37eab139dba9e7b37ee",
+    "wasm-after-p023-review.png": "f16f0938a08201f86c58d5a41c93a6945023c32722149c1c3d5065774313b24f",
+    "wasm-after-p023-overlay.png": "8ec21cf780f73f72493a5a2a06e6436a0483265d6be3c287fa935ad15d02fd59"
+  }
+}

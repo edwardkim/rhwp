@@ -193,7 +193,24 @@ impl TypesetEngine {
 
         let is_native_hwp5_figure_table_overlay_guide_empty = profile
             .hwp5_stored_pagination_layout()
-            && native_hwp5_figure_table_overlay_guide_empty(para_idx, para, paragraphs);
+            && native_hwp5_figure_table_overlay_guide_empty(para_idx, para, paragraphs)
+            // 표가 쪽을 넘겨 이어졌으면 호스트 줄은 앞 쪽 좌표, 이 빈 줄은 이 쪽 좌표다.
+            // 서로 다른 쪽의 저장 위치로 「표 띠 안」을 판정하지 않는다(HACCP 연구보고서
+            // 42쪽 pi=654~659: 이어진 조각 끝 622.9px = pi=654 저장 46720HU, 한/글은
+            // 빈 줄 여섯을 모두 두고 pi=660 을 저장 58240HU 에 놓는다).
+            && !st.current_items.iter().any(|item| {
+                matches!(
+                    item,
+                    PageItem::PartialTable {
+                        para_index,
+                        is_continuation: true,
+                        ..
+                    } if *para_index < para_idx
+                        && paragraphs[*para_index + 1..para_idx]
+                            .iter()
+                            .all(|p| p.controls.is_empty() && !para_has_visible_text(p))
+                )
+            });
         if is_native_hwp5_figure_table_overlay_guide_empty {
             // `그림 67` 같은 2×1 그림 표는 선언한 표 높이로 이미 flow를 예약한다.
             // 표 paint span 내부의 빈 HWP line은 다시 높이를 소비하면 안 되지만,

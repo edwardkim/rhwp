@@ -1,0 +1,181 @@
+{
+  "cases": [
+    {
+      "input": "samples/hwpx/rural-administration/rda-administration-2026.hwpx",
+      "input_sha256": "3605c0146f6bf0e35a771c960d7ab6e7f392ffde52b5135a2ca971f2b60e40e5",
+      "pdf": "pdf/hwpx/rural-administration/rda-administration-2026-hwpx-2020.pdf",
+      "pdf_sha256": "13361027e5e761bd4e7330f989d8118b1dd1dc0090f7ea0a278455422cb8c5d3",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "6b9aa224-ac0e-40fe-81e7-9727c9314e25",
+        "print_result": {
+          "job_id": "6b9aa224-ac0e-40fe-81e7-9727c9314e25",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 63,
+          "comment": "한컴 PDF 출력의 글꼴 이름 공백 및 링크 주소 괄호 문법 오류를 보정했습니다. PDF 구조 및 전체 쪽 검사를 통과했습니다.",
+          "bytes": 4856052
+        },
+        "download_result": {
+          "job_id": "6b9aa224-ac0e-40fe-81e7-9727c9314e25",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 63,
+          "comment": "한컴 PDF 출력의 글꼴 이름 공백 및 링크 주소 괄호 문법 오류를 보정했습니다. PDF 구조 및 전체 쪽 검사를 통과했습니다.",
+          "size": 4856052,
+          "sha256": "13361027e5e761bd4e7330f989d8118b1dd1dc0090f7ea0a278455422cb8c5d3"
+        },
+        "request_options": {
+          "timeout_seconds": 600
+        }
+      }
+    },
+    {
+      "input": "tests/fixtures/rda-inline-heading-width-boundary.hwpx",
+      "input_sha256": "55847c9509dc1597caed40373591c73e249a077475dec4586ffc236d542e9031",
+      "pdf": "mydocs/pr/assets/rda-inline-fit/rda-inline-heading-width-boundary-hwpx-2020.pdf",
+      "pdf_sha256": "40ef0259fa60801af953d56bbc805fec2b2f8a27f6bdc158c11bcc8905eae42f",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "e41f1a16-b1d4-49e2-a8e9-fd7bdc3e2b37",
+        "print_result": {
+          "job_id": "e41f1a16-b1d4-49e2-a8e9-fd7bdc3e2b37",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 2,
+          "bytes": 29808
+        },
+        "download_result": {
+          "job_id": "e41f1a16-b1d4-49e2-a8e9-fd7bdc3e2b37",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 2,
+          "size": 29808,
+          "sha256": "40ef0259fa60801af953d56bbc805fec2b2f8a27f6bdc158c11bcc8905eae42f"
+        },
+        "request_options": {
+          "timeout_seconds": 600
+        }
+      }
+    },
+    {
+      "input": "mydocs/pr/assets/rda-inline-fit/measurement-inputs/middle-dot.hwpx",
+      "input_sha256": "b1e3d186a3d5eaab87eee13192368d800462c03a0acf1922cc0e7bf16c9c767c",
+      "pdf": "mydocs/pr/assets/rda-inline-fit/measurement-inputs/middle-dot-hancom-2020.pdf",
+      "pdf_sha256": "a09aaadd7eb5d8619add7546143edcd57ca457debf8d66e3ec5167c2bb069742",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "2af31406-0899-4b8e-9859-99ea5e576911",
+        "print_result": {
+          "job_id": "2af31406-0899-4b8e-9859-99ea5e576911",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 2,
+          "bytes": 15168
+        },
+        "download_result": {
+          "job_id": "2af31406-0899-4b8e-9859-99ea5e576911",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 2,
+          "size": 15168,
+          "sha256": "a09aaadd7eb5d8619add7546143edcd57ca457debf8d66e3ec5167c2bb069742"
+        },
+        "request_options": {
+          "timeout_seconds": 600
+        }
+      }
+    },
+    {
+      "input": "mydocs/pr/assets/rda-inline-fit/measurement-inputs/centered-gallery.hwpx",
+      "input_sha256": "a04ee5117c7d965776d75cb7896e4dac5fd1b9cb1e3564158c42ebf66449691c",
+      "pdf": "mydocs/pr/assets/rda-inline-fit/measurement-inputs/centered-gallery-hancom-2020.pdf",
+      "pdf_sha256": "1c515bdca8abcdd51c76f90862a1a7c0f65d912e164039b2dd3cbcfb03dfadb2",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "f2f12fa3-1d0e-4fdc-ae02-ee178501ff57",
+        "print_result": {
+          "job_id": "f2f12fa3-1d0e-4fdc-ae02-ee178501ff57",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 2,
+          "bytes": 867376
+        },
+        "download_result": {
+          "job_id": "f2f12fa3-1d0e-4fdc-ae02-ee178501ff57",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 2,
+          "size": 867376,
+          "sha256": "1c515bdca8abcdd51c76f90862a1a7c0f65d912e164039b2dd3cbcfb03dfadb2"
+        },
+        "request_options": {
+          "timeout_seconds": 600
+        }
+      }
+    },
+    {
+      "input": "tests/fixtures/rda-2026-cropped-bmp-print-window.hwpx",
+      "input_sha256": "91c3e0b3d60ac3382e7b58f81b6df087f57b9d78caf5bf138dbd27384c66403a",
+      "pdf": "mydocs/pr/assets/rda-inline-fit/measurement-inputs/cropped-bmp-print-window-hancom-2020.pdf",
+      "pdf_sha256": "053f68a73b51ef991fd0054f7dcd00dda4226c0c882a5a2edd8b1757c6d99e0c",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "fc9173ab-ee5f-4c08-ad3e-c7497bd4bbdb",
+        "print_result": {
+          "job_id": "fc9173ab-ee5f-4c08-ad3e-c7497bd4bbdb",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 12,
+          "bytes": 191907
+        },
+        "download_result": {
+          "job_id": "fc9173ab-ee5f-4c08-ad3e-c7497bd4bbdb",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 12,
+          "size": 191907,
+          "sha256": "053f68a73b51ef991fd0054f7dcd00dda4226c0c882a5a2edd8b1757c6d99e0c"
+        },
+        "request_options": {
+          "timeout_seconds": 600
+        }
+      }
+    }
+  ]
+}

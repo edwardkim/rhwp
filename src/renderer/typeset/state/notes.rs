@@ -804,6 +804,7 @@ pub(in crate::renderer::typeset) struct DeferredBodyFootnote {
 }
 
 /// 이어받은 각주를 다시 나눌 때 쓰는 구역의 해소 스타일.
+#[derive(Clone)]
 pub(in crate::renderer::typeset) struct NoteRefold {
     pub styles: std::sync::Arc<crate::renderer::typeset::ResolvedStyleSet>,
     pub dpi: f64,

@@ -205,14 +205,26 @@ try {
       const wasm = window.__wasm;
       const bytes = new Uint8Array(input);
       const bus = window.__inputHandler.eventBus;
-      await new Promise((resolve, reject) => {
-        const off = bus.on('open-document-bytes:done', result => {
-          if (result.requestId !== 'issue8109-late') return;
-          off(); if (result.ok) resolve(); else reject(Error(result.error));
-        });
-        bus.emit('open-document-bytes', { bytes, fileName: 'issue8109-late.hwp',
-          fileHandle: null, skipUnsavedGuard: true, requestId: 'issue8109-late' });
+      // This case deliberately opens without detected local fonts, then detects
+      // them later. Complete the real initial substitute-font choice first.
+      const chooseSubstitute = new MutationObserver(() => {
+        const button = [...document.querySelectorAll('.modal-overlay .dialog-footer button')]
+          .find(item => item.getClientRects().length
+            && ['대체 글꼴로 보기', 'View with substitute fonts'].includes(item.textContent.trim()));
+        if (button) button.click();
       });
+      chooseSubstitute.observe(document.body, { childList: true, subtree: true });
+      try {
+        await new Promise((resolve, reject) => {
+          const timeout = setTimeout(() => { off(); reject(Error('late local-font document open timed out')); }, 60000);
+          const off = bus.on('open-document-bytes:done', result => {
+            if (result.requestId !== 'issue8109-late') return;
+            clearTimeout(timeout); off(); if (result.ok) resolve(); else reject(Error(result.error));
+          });
+          bus.emit('open-document-bytes', { bytes, fileName: 'issue8109-late.hwp',
+            fileHandle: null, skipUnsavedGuard: true, requestId: 'issue8109-late' });
+        });
+      } finally { chooseSubstitute.disconnect(); }
       const info = wasm.getDocumentInfo();
       // fontsUsed는 실제 paint 준비 목록이라 #8191 이후 대체 Arial도 포함한다.
       // 원본에 Arial 별도 선언이 없는 경계는 원본 선언 계획으로 확인한다.
@@ -279,10 +291,19 @@ try {
     const preparationWork = await latePage.evaluate(async () => {
       const wasm = window.__wasm, options = window.__canvasView.rendererSession.options;
       const original = wasm.getPageLayerTreeObject;
+      const originalInfo = wasm.getDocumentInfo;
+      const documentInfo = originalInfo.call(wasm);
       let calls = 0;
       wasm.getPageLayerTreeObject = function (...args) { calls++; return original.apply(this, args); };
       try {
-        const report = wasm.getCanvasKitDocumentPreflight();
+        // After the common program selection resolves the alias, the preflight
+        // may already contain the final family. Exercise both the fast path and
+        // the declaration-cache path explicitly with the same page tree.
+        wasm.getDocumentInfo = () => ({ ...documentInfo, fontSubstitutions: [] });
+        options.transformCanvasKitPreflight({ ...wasm.getCanvasKitDocumentPreflight() });
+        const noSubstitutionCalls = calls;
+        wasm.getDocumentInfo = () => ({ ...documentInfo, fontSubstitutions: [['Helvetica', 'Arial']] });
+        const report = { ...wasm.getCanvasKitDocumentPreflight() };
         const incomplete = { ...report, complete: false };
         const rejected = options.transformCanvasKitPreflight(incomplete);
         const incompleteCalls = calls;
@@ -294,12 +315,14 @@ try {
           prepareBundledFonts: async () => {}, hasPreparedFontFamily: () => true,
         }, transformed);
         const sharedCalls = calls;
-        options.transformCanvasKitPreflight(wasm.getCanvasKitDocumentPreflight());
-        return { incompleteCalls, incompletePreserved: rejected === incomplete,
+        options.transformCanvasKitPreflight({ ...wasm.getCanvasKitDocumentPreflight() });
+        return { noSubstitutionCalls, incompleteCalls, incompletePreserved: rejected === incomplete,
           transformCalls, sharedCalls, nextDecisionCalls: calls - sharedCalls,
           pages: wasm.pageCount, prepared };
-      } finally { wasm.getPageLayerTreeObject = original; }
+      } finally { wasm.getPageLayerTreeObject = original; wasm.getDocumentInfo = originalInfo; }
     });
+    assert(preparationWork.noSubstitutionCalls === 0,
+      'a report already containing final families does not export page trees');
     assert(preparationWork.incompletePreserved && preparationWork.incompleteCalls === 0,
       'incomplete preflight must fall back without exporting any page trees');
     assert(preparationWork.transformCalls === preparationWork.pages

@@ -3,7 +3,9 @@ use skia_safe::{paint, Canvas, Color, FontMgr, Paint, PathBuilder};
 use super::font_catalog::TypefaceCatalog;
 use super::font_lookup::SystemFontFamilies;
 mod glyphs;
-use glyphs::{draw_hancom_glyphs, draw_stretch_bracket, draw_text, draw_text_with_family};
+use glyphs::{
+    draw_hancom_glyphs, draw_stretch_bracket, draw_text, draw_text_with_family, source_face_covers,
+};
 
 use crate::renderer::equation::ast::MatrixStyle;
 use crate::renderer::equation::layout::{
@@ -154,7 +156,24 @@ fn render_box(
             outline,
             paint,
         } => {
-            if let Some(commands) = outline {
+            // 원 수식 face의 PUA 한 글자인데 그 face에 글리프가 없으면 대체한다. 의미 문자는 같은 글자를
+            // 글리프 런으로 그릴 때와 같은 대체로, 관계 화살표 조각은 원 face 잉크 상자의 공개 윤곽으로 그린다.
+            // 원 face가 글리프를 가지면 아래 기존 경로 그대로다.
+            use crate::renderer::equation::hancom_glyphs::{
+                font_glyph_source_fallback, FontGlyphFallback,
+            };
+            let fallback = if outline.is_none() {
+                font_glyph_source_fallback(font_family, text, fs, lb.baseline, &|family, glyph| {
+                    source_face_covers(fonts, family, glyph)
+                })
+            } else {
+                None
+            };
+            let fallback_outline = match &fallback {
+                Some(FontGlyphFallback::Outline(commands)) => Some(commands.as_slice()),
+                _ => None,
+            };
+            if let Some(commands) = outline.as_deref().or(fallback_outline) {
                 super::equation_glyph::draw_outline(canvas, commands, x, y, color, *paint);
                 return;
             }
@@ -167,19 +186,31 @@ fn render_box(
             } else {
                 (x, y + lb.baseline)
             };
-            draw_text_with_family(
-                canvas,
-                fonts,
-                text,
-                glyph_x,
-                glyph_baseline,
-                fs,
-                false,
-                false,
-                color,
-                false,
-                Some(font_family),
-            );
+            if let Some(FontGlyphFallback::Semantic(fallback)) = fallback {
+                let run = crate::renderer::equation::hancom_glyphs::GlyphRun {
+                    font_family: fallback.family,
+                    glyphs: text.clone(),
+                    positions: vec![0.0],
+                    shears: vec![0.0],
+                    width: lb.width,
+                    baseline_shift: 0.0,
+                };
+                draw_hancom_glyphs(canvas, fonts, &run, glyph_x, glyph_baseline, fs, color);
+            } else {
+                draw_text_with_family(
+                    canvas,
+                    fonts,
+                    text,
+                    glyph_x,
+                    glyph_baseline,
+                    fs,
+                    false,
+                    false,
+                    color,
+                    false,
+                    Some(font_family),
+                );
+            }
             if scale_x != 1.0 {
                 canvas.restore();
             }
@@ -563,7 +594,31 @@ fn render_box(
             negation,
             outline,
         } => {
-            render_box(canvas, fonts, body, x, y, color, fs, italic, bold);
+            // PDF에서는 본체가 추출 가능한 문자로 남아야 한다.
+            let variable = fonts
+                .pdf_fonts
+                .is_none()
+                .then(|| {
+                    crate::renderer::equation::hancom_glyphs::accented_variable_outline(
+                        *kind,
+                        body,
+                        bold,
+                        &|family, glyph| source_face_covers(fonts, family, glyph),
+                    )
+                })
+                .flatten();
+            if let Some(commands) = variable {
+                super::equation_glyph::draw_outline(
+                    canvas,
+                    &commands,
+                    x + body.x,
+                    y + body.y,
+                    color,
+                    None,
+                );
+            } else {
+                render_box(canvas, fonts, body, x, y, color, fs, italic, bold);
+            }
             if let Some(commands) = outline {
                 super::equation_glyph::draw_outline(canvas, commands, x, y, color, None);
             } else if *kind == DecoKind::StrikeThrough {

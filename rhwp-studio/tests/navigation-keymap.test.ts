@@ -131,7 +131,7 @@ test('formatShortcutLabel은 macOS에서 modifier를 Apple 기호로 치환한�
 
 test('formatShortcutLabel은 한컴 표 줄/칸 단축키를 플랫폼별로 표시한다', () => {
   assert.equal(formatShortcutLabel('Alt+Enter', 'mac'), '⌥Enter');
-  assert.equal(formatShortcutLabel('Alt+Delete', 'mac'), '⌥Delete');
+  assert.equal(formatShortcutLabel('Alt+Delete', 'mac'), '⌥+fn+Delete');
   assert.equal(formatShortcutLabel('Alt+Enter', 'other'), 'Alt+Enter');
   assert.equal(formatShortcutLabel('Alt+Delete', 'other'), 'Alt+Delete');
 });

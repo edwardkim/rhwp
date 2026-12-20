@@ -267,7 +267,7 @@ fn test_parse_bar_gap_width_not_captured() {
 
 #[test]
 fn test_parse_combo_dual_axis() {
-    let xml = r#"<c:chartSpace xmlns:c="x" xmlns:a="y"><c:chart><c:plotArea>
+    let xml = r#"<c:chartSpace xmlns:c="x" xmlns:a="y"><c:style val="102"/><c:chart><c:plotArea>
 <c:barChart><c:barDir val="col"/><c:ser>
   <c:tx><c:strRef><c:strCache><c:pt idx="0"><c:v>금액</c:v></c:pt></c:strCache></c:strRef></c:tx>
   <c:spPr><a:solidFill><a:schemeClr val="accent1"/></a:solidFill></c:spPr>

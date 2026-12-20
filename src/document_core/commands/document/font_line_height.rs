@@ -161,7 +161,8 @@ fn line_box(para: &Paragraph, doc_info: &DocInfo, start: u32, end: u32) -> Optio
             .char_shape_id;
         let shape = doc_info.char_shapes.get(shape_id as usize)?;
         let lang = detect_lang_category(ch).min(6);
-        let size = f64::from(shape.base_size) * f64::from(shape.relative_sizes[lang]) / 100.0;
+        let size =
+            f64::from(shape.layout_base_size()) * f64::from(shape.relative_sizes[lang]) / 100.0;
         let face = doc_info
             .font_faces
             .get(lang)?

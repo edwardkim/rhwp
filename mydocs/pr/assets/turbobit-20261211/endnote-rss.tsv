@@ -1,0 +1,9 @@
+sample	source	trials	median_peak_rss_kib	minimum_kib	maximum_kib
+oct-2022-hwpx	base	5	57900	57628	58268
+oct-2022-hwpx	integration	5	58224	57712	58356
+sep-2022-hwpx	base	5	68400	68144	68652
+sep-2022-hwpx	integration	5	70180	69320	70648
+sep-2024-gap-hwp	base	5	72224	71952	72608
+sep-2024-gap-hwp	integration	5	74092	73944	74472
+nov-2022-hwp	base	5	76928	76416	77180
+nov-2022-hwp	integration	5	77000	76616	77764

@@ -1,0 +1,1343 @@
+{
+  "source_commit": "c298dce81c73db2b7385651ffe2faee9d37acaa9",
+  "profile": "print",
+  "dpi": 96,
+  "silhouette_tolerance_px": 2,
+  "native_sha256": "32c38641547daf8892aa3c30edd61181876ef20d2b29167ad174d91338ec1b86",
+  "wasm_sha256": "6bca064c8d715fb04e418d6c112f0470a372b081571393437f048e992a14b281",
+  "samples": [
+    {
+      "id": "chungbuk-childcare-schedule-2026",
+      "source": {
+        "title": "(★충북) 2026년도 보육교직원 보수교육 일정",
+        "publisher": "충청북도",
+        "published": "2026-01-02",
+        "publication_url": "https://www.chungbuk.go.kr/www/selectBbsNttView.do?bbsNo=60&key=421&nttNo=415271",
+        "download_url": "https://www.chungbuk.go.kr/www/downloadBbsFile.do?key=421&bbsNo=60&atchmnflNo=276661",
+        "license": "KOGL Type 1",
+        "license_url": "https://www.kogl.or.kr/info/licenseType1.do"
+      },
+      "sector": "gov",
+      "tables": 15,
+      "pages": 6,
+      "product": "hancom-office-2022",
+      "input_sha256": "6a9a14ff62f383e1bddc198a1b57dba2afb0a51d8e17bde564bf44dec18d17ca",
+      "input": "samples/hwpx/korean-public-institutions/chungbuk-childcare-schedule-2026.hwpx",
+      "pdf": "pdf/hwpx/korean-public-institutions/chungbuk-childcare-schedule-2026-hwpx-2020.pdf",
+      "pdf_sha256": "e01ba0b29d88e548a7c135ad8dd90ad095bc2c027220a480af179b1849004924",
+      "last_saved_with": {
+        "confidence": "metadata",
+        "product": "hancom-office-2022",
+        "version": "12.0.0.4426"
+      },
+      "print_engine": "2020",
+      "visual": {
+        "native": {
+          "minimum_percent": 99.56475,
+          "minimum_page": 1,
+          "tsv_sha256": "16f8a81c6012ee95e74392ffe5bfc4cadce4a3d5e768181003f8c5b3761014cd",
+          "representative_page": 5
+        },
+        "wasm": {
+          "minimum_percent": 99.54257,
+          "minimum_page": 1,
+          "tsv_sha256": "332b725a1fee7771583757e49ce14091f93565185f6fdc95a97656c2ecb9e43b",
+          "representative_page": 5
+        }
+      },
+      "ir_paths": 3
+    },
+    {
+      "id": "chungbuk-safety-insurance-2026",
+      "source": {
+        "title": "2026년 도민안전보험 운영",
+        "publisher": "충청북도",
+        "published": "2026-01-02",
+        "publication_url": "https://www.chungbuk.go.kr/www/selectBbsNttView.do?bbsNo=60&key=421&nttNo=415265",
+        "download_url": "https://www.chungbuk.go.kr/www/downloadBbsFile.do?key=421&bbsNo=60&atchmnflNo=276650",
+        "license": "KOGL Type 1",
+        "license_url": "https://www.kogl.or.kr/info/licenseType1.do"
+      },
+      "sector": "gov",
+      "tables": 4,
+      "pages": 2,
+      "product": "hancom-office-2022",
+      "input_sha256": "f25c66d7c9588312f7bdd9ff09b92fa559769c82d8e0533e1252f41588dc9fc4",
+      "input": "samples/hwpx/korean-public-institutions/chungbuk-safety-insurance-2026.hwpx",
+      "pdf": "pdf/hwpx/korean-public-institutions/chungbuk-safety-insurance-2026-hwpx-2020.pdf",
+      "pdf_sha256": "0125ca4300862ab3e2c98883c9b64f700ed2530e99ac504a444ea79ef75d85a8",
+      "last_saved_with": {
+        "confidence": "metadata",
+        "product": "hancom-office-2022",
+        "version": "12.0.0.4426"
+      },
+      "print_engine": "2020",
+      "visual": {
+        "native": {
+          "minimum_percent": 99.64126,
+          "minimum_page": 1,
+          "tsv_sha256": "8539d2f0efb9263f413a62680b9db41db90c4fff102a9cafb7ea39ef9744deee",
+          "representative_page": 2
+        },
+        "wasm": {
+          "minimum_percent": 99.36234,
+          "minimum_page": 1,
+          "tsv_sha256": "d421e150c8bf0e0173db45c0829631a179aa25101e0baa99a1ddefcf7359b088",
+          "representative_page": 2
+        }
+      },
+      "ir_paths": 3
+    },
+    {
+      "id": "gumi-public-work-notice-2026",
+      "source": {
+        "title": "2026년 하반기 공공근로사업 및 지역공동체일자리사업 모집 공고문",
+        "publisher": "구미시",
+        "published": "2026-07-15",
+        "publication_url": "https://www.gumi.go.kr/wonpyeong1/board/post/view.do?bcIdx=1&idx=839207&mid=0201000000",
+        "download_url": "https://www.gumi.go.kr/common/file/download.do?atchFileId=9B144B7C0580E37C222DD18CCD6A6D2D71ADD526A08E0FE9855225BF5A229F3A&fileSn=3C2AF8C6C1364068D7A906C81C8B4B2E",
+        "license": "KOGL Type 1",
+        "license_url": "https://www.kogl.or.kr/info/licenseType1.do"
+      },
+      "sector": "gov",
+      "tables": 12,
+      "pages": 10,
+      "product": "hancom-office-2018",
+      "input_sha256": "3da9d6ca4751bf98601ec9c6a6856cd1361a14954cc9b23e85d1180e12856947",
+      "input": "samples/hwpx/korean-public-institutions/gumi-public-work-notice-2026.hwpx",
+      "pdf": "pdf/hwpx/korean-public-institutions/gumi-public-work-notice-2026-hwpx-2020.pdf",
+      "pdf_sha256": "09665687cac736309cc5cfd7ec8bc8ed5a01b167cfdaf2e74946c56496206492",
+      "last_saved_with": {
+        "confidence": "metadata",
+        "product": "hancom-office-2018",
+        "version": "10.0.0.13462"
+      },
+      "print_engine": "2020",
+      "visual": {
+        "native": {
+          "minimum_percent": 98.0262,
+          "minimum_page": 1,
+          "tsv_sha256": "14efce0a6659684e1be153ff3bdc6db5614ac446a5df9f2f6759225bd7e14655",
+          "representative_page": 10
+        },
+        "wasm": {
+          "minimum_percent": 99.45166,
+          "minimum_page": 6,
+          "tsv_sha256": "336de075d6d86ba58f9fc91eda72fd1b9069553c684157793a1e2cd1984e5446",
+          "representative_page": 10
+        }
+      },
+      "ir_paths": 2
+    },
+    {
+      "id": "mafra-cattle-levy-audit-2026",
+      "source": {
+        "title": "한우자조금관리위원회 특별감사 결과 및 제도개선 추진",
+        "publisher": "농림축산식품부",
+        "published": "2026-12-01",
+        "publication_url": "https://www.mafra.go.kr/bbs/home/792/582461/artclView.do",
+        "download_url": "https://www.mafra.go.kr/bbs/home/792/611875/download.do",
+        "license": "KOGL Type 1",
+        "license_url": "https://www.kogl.or.kr/info/licenseType1.do"
+      },
+      "sector": "gov",
+      "tables": 5,
+      "pages": 3,
+      "product": "hancom-office-2020",
+      "input_sha256": "e144793fc804f84249c81564aa79b0a91bb43752febf44a93781c2066fa32ddb",
+      "input": "samples/hwpx/korean-public-institutions/mafra-cattle-levy-audit-2026.hwpx",
+      "pdf": "pdf/hwpx/korean-public-institutions/mafra-cattle-levy-audit-2026-hwpx-2020.pdf",
+      "pdf_sha256": "fb6c391a1cb05699ef1b48fcc07b6cb600332dcb244eae9f167c448f05dcbc69",
+      "last_saved_with": {
+        "confidence": "metadata",
+        "product": "hancom-office-2020",
+        "version": "11.0.0.9166"
+      },
+      "print_engine": "2020",
+      "visual": {
+        "native": {
+          "minimum_percent": 99.94863,
+          "minimum_page": 1,
+          "tsv_sha256": "17e58baf7c29ff142cc2093dd042e3d1d7348a2b92f69a5aed49712065108716",
+          "representative_page": 2
+        },
+        "wasm": {
+          "minimum_percent": 99.88471,
+          "minimum_page": 1,
+          "tsv_sha256": "540e5f122325b3d4e7a836ac7793384f3e971bd4f8decd760f983ded58f8e75f",
+          "representative_page": 2
+        }
+      },
+      "ir_paths": 2
+    },
+    {
+      "id": "mafra-seed-quality-2026",
+      "source": {
+        "title": "K-종자 수출 확대를 위한 KOLAS 종자품질검정 무상서비스 추진",
+        "publisher": "농림축산식품부",
+        "published": "2026-03-22",
+        "publication_url": "https://www.mafra.go.kr/bbs/home/792/577373/artclView.do",
+        "download_url": "https://www.mafra.go.kr/bbs/home/792/595836/download.do",
+        "license": "KOGL Type 1",
+        "license_url": "https://www.kogl.or.kr/info/licenseType1.do"
+      },
+      "sector": "gov",
+      "tables": 4,
+      "pages": 2,
+      "product": "hancom-office-2022",
+      "input_sha256": "5741358711edeac991a0e6b867e82a53ac567eec140dd55cac5780a5b402c6d8",
+      "input": "samples/hwpx/korean-public-institutions/mafra-seed-quality-2026.hwpx",
+      "pdf": "pdf/hwpx/korean-public-institutions/mafra-seed-quality-2026-hwpx-2020.pdf",
+      "pdf_sha256": "5ae5d9b468b11c731b7d855dfc6ed0f38583b45b2ea61655e57b4ea12fbf1988",
+      "last_saved_with": {
+        "confidence": "metadata",
+        "product": "hancom-office-2022",
+        "version": "12.0.0.4426"
+      },
+      "print_engine": "2020",
+      "visual": {
+        "native": {
+          "minimum_percent": 99.89277,
+          "minimum_page": 1,
+          "tsv_sha256": "c8c6d3d636d194069dbbf1e23e607a0e2b2b2b3eb9e51d3b8aaeec3b08c73dee",
+          "representative_page": 2
+        },
+        "wasm": {
+          "minimum_percent": 99.68312,
+          "minimum_page": 1,
+          "tsv_sha256": "52a7ce62c088f48efc0658a083ed634c70577d46d48f7a07ea09a0fe7ee498fe",
+          "representative_page": 2
+        }
+      },
+      "ir_paths": 2
+    },
+    {
+      "id": "moe-career-counseling-2026",
+      "source": {
+        "title": "인공지능 “진로쌤”으로 더 촘촘해지는 학교 진로·학업설계 상담",
+        "publisher": "교육부",
+        "published": "2026-12-08",
+        "publication_url": "https://www.moe.go.kr/boardCnts/viewRenew.do?boardID=294&boardSeq=108018&lev=0&m=020402&s=moe",
+        "download_url": "https://www.moe.go.kr/boardCnts/fileDown.do?m=020402&s=moe&fileSeq=c0408c8cb1ddff6000fcee82d8860c07",
+        "license": "KOGL Type 1",
+        "license_url": "https://www.kogl.or.kr/info/licenseType1.do"
+      },
+      "sector": "edu",
+      "tables": 16,
+      "pages": 11,
+      "product": "hancom-office-2022",
+      "input_sha256": "57e78146a3624560fb8a6ecd915f0c162f7c13647e21f3e04a0776066578ff67",
+      "input": "samples/hwpx/korean-public-institutions/moe-career-counseling-2026.hwpx",
+      "pdf": "pdf/hwpx/korean-public-institutions/moe-career-counseling-2026-hwpx-2020.pdf",
+      "pdf_sha256": "88fca1d57466ae3ba08ce3e6078a1c69ab1a4337ed8be2bc0d1396e7ed62107c",
+      "last_saved_with": {
+        "confidence": "metadata",
+        "product": "hancom-office-2022",
+        "version": "12.0.0.4170"
+      },
+      "print_engine": "2020",
+      "visual": {
+        "native": {
+          "minimum_percent": 99.85437,
+          "minimum_page": 1,
+          "tsv_sha256": "a97878aee650e7fd0b1018b27c2cb9ad6df4d6012a4c6b51ddbc7983a1bce7bf",
+          "representative_page": 5
+        },
+        "wasm": {
+          "minimum_percent": 99.51002,
+          "minimum_page": 1,
+          "tsv_sha256": "08e950dc94603f9d29f66fdb7453c177291f046a70b310eebaf94e490e7fa674",
+          "representative_page": 5
+        }
+      },
+      "ir_paths": 2
+    },
+    {
+      "id": "moe-digital-safety-2026",
+      "source": {
+        "title": "민관 협력 청소년 디지털 안전망 구축 ‘2026 디지털 세이프 토론회(포럼)’ 개최",
+        "publisher": "교육부",
+        "published": "2026-12-01",
+        "publication_url": "https://www.moe.go.kr/boardCnts/viewRenew.do?boardID=294&boardSeq=107922&lev=0&m=020402&s=moe",
+        "download_url": "https://www.moe.go.kr/boardCnts/fileDown.do?m=020402&s=moe&fileSeq=81c6600467263268b06d240abf04d98b",
+        "license": "KOGL Type 1",
+        "license_url": "https://www.kogl.or.kr/info/licenseType1.do"
+      },
+      "sector": "edu",
+      "tables": 9,
+      "pages": 4,
+      "product": "hancom-office-2022",
+      "input_sha256": "e4009d57e6674560ff00213822830f4cc1b44ae0e53962a037b07c228d9423d9",
+      "input": "samples/hwpx/korean-public-institutions/moe-digital-safety-2026.hwpx",
+      "pdf": "pdf/hwpx/korean-public-institutions/moe-digital-safety-2026-hwpx-2020.pdf",
+      "pdf_sha256": "3bb828529e81707672d2292fc224588658acef830d80feb3b7ce45ec272c617e",
+      "last_saved_with": {
+        "confidence": "metadata",
+        "product": "hancom-office-2022",
+        "version": "12.0.0.4170"
+      },
+      "print_engine": "2020",
+      "visual": {
+        "native": {
+          "minimum_percent": 98.86832,
+          "minimum_page": 4,
+          "tsv_sha256": "8fe684d19e0f90c59b2c375673414db462641c020a0c2918a85cf8fe7f015abc",
+          "representative_page": 3
+        },
+        "wasm": {
+          "minimum_percent": 98.79735,
+          "minimum_page": 4,
+          "tsv_sha256": "7c70539e5f94309fc7f9d41eaf61a408a74f56eb6565807677adb56767d4c196",
+          "representative_page": 3
+        }
+      },
+      "ir_paths": 3
+    },
+    {
+      "id": "moe-education-network-2026",
+      "source": {
+        "title": "학생맞춤통합지원을 위해 교육청.지역사회 협력체계를 강화한다",
+        "publisher": "교육부",
+        "published": "2026-09-14",
+        "publication_url": "https://www.moe.go.kr/boardCnts/viewRenew.do?boardID=294&boardSeq=107205&lev=0&m=020402&s=moe",
+        "download_url": "https://www.moe.go.kr/boardCnts/fileDown.do?m=020402&s=moe&fileSeq=68464e49e9e345757bf9301efdec619a",
+        "license": "KOGL Type 1",
+        "license_url": "https://www.kogl.or.kr/info/licenseType1.do"
+      },
+      "sector": "edu",
+      "tables": 9,
+      "pages": 3,
+      "product": "hancom-office-2022",
+      "input_sha256": "3e307477949c9588ef98f15213ffda1768717499bf569444c386e85a5f3d09bb",
+      "input": "samples/hwpx/korean-public-institutions/moe-education-network-2026.hwpx",
+      "pdf": "pdf/hwpx/korean-public-institutions/moe-education-network-2026-hwpx-2020.pdf",
+      "pdf_sha256": "a6ac52bea93ea2d8be5ddab7d7c2b78ea6dbcef0d167fa987784b72ce44c1c50",
+      "last_saved_with": {
+        "confidence": "metadata",
+        "product": "hancom-office-2022",
+        "version": "12.0.0.4170"
+      },
+      "print_engine": "2020",
+      "visual": {
+        "native": {
+          "minimum_percent": 99.16504,
+          "minimum_page": 3,
+          "tsv_sha256": "8599f6292f0f128815ec37f97592f3d39f87ebf7a5260c8d261d7d33de8a093e",
+          "representative_page": 2
+        },
+        "wasm": {
+          "minimum_percent": 99.30527,
+          "minimum_page": 3,
+          "tsv_sha256": "3e9410e56ba5dfbfbdd2014a87cd8c043332d06d000d793841bbb7e5671015cd",
+          "representative_page": 2
+        }
+      },
+      "ir_paths": 2
+    },
+    {
+      "id": "moe-high-tech-colleges-2026",
+      "source": {
+        "title": "2027년 첨단산업 특성화대학 재정지원 사업 공고 안내",
+        "publisher": "교육부",
+        "published": "2026-12-09",
+        "publication_url": "https://www.moe.go.kr/boardCnts/viewRenew.do?boardID=294&boardSeq=108042&lev=0&m=020402&s=moe",
+        "download_url": "https://www.moe.go.kr/boardCnts/fileDown.do?m=020402&s=moe&fileSeq=e237090b0a98c8a1792aacc07d58ec3d",
+        "license": "KOGL Type 1",
+        "license_url": "https://www.kogl.or.kr/info/licenseType1.do"
+      },
+      "sector": "edu",
+      "tables": 11,
+      "pages": 4,
+      "product": "hancom-office-2022",
+      "input_sha256": "553fa86daebc4ae40322214dcc50835a71153822ab8b051fbc8b169c7eeb42ba",
+      "input": "samples/hwpx/korean-public-institutions/moe-high-tech-colleges-2026.hwpx",
+      "pdf": "pdf/hwpx/korean-public-institutions/moe-high-tech-colleges-2026-hwpx-2020.pdf",
+      "pdf_sha256": "ba0572cd839678207e1123ebe105b24520ab7e5e502325e4bd87757c14c16919",
+      "last_saved_with": {
+        "confidence": "metadata",
+        "product": "hancom-office-2022",
+        "version": "12.0.0.4170"
+      },
+      "print_engine": "2020",
+      "visual": {
+        "native": {
+          "minimum_percent": 99.90884,
+          "minimum_page": 3,
+          "tsv_sha256": "7f7b62b901f743bb46e6ca6d4031c15f7f5c1ba5a0b982efe5f41a63246294a4",
+          "representative_page": 4
+        },
+        "wasm": {
+          "minimum_percent": 99.47881,
+          "minimum_page": 2,
+          "tsv_sha256": "ea61364097d7699dac8ed79bcbb13a2026f7b10aa587e12500213aca1cfe26fa",
+          "representative_page": 4
+        }
+      },
+      "ir_paths": 3
+    },
+    {
+      "id": "moe-research-promotion-decree-2026",
+      "source": {
+        "title": "「학술진흥법 시행령」 일부개정령안 국무회의 통과",
+        "publisher": "교육부",
+        "published": "2026-11-24",
+        "publication_url": "https://www.moe.go.kr/boardCnts/viewRenew.do?boardID=294&boardSeq=107813&lev=0&m=020402&s=moe",
+        "download_url": "https://www.moe.go.kr/boardCnts/fileDown.do?m=020402&s=moe&fileSeq=cbb201bd6725f5f9fca3a1235b95fa60",
+        "license": "KOGL Type 1",
+        "license_url": "https://www.kogl.or.kr/info/licenseType1.do"
+      },
+      "sector": "edu",
+      "tables": 9,
+      "pages": 6,
+      "product": "hancom-office-2022",
+      "input_sha256": "63e2a63587be866b4be196ececcaca8c2a6bfa2ef7ae06c29aeecb5689695908",
+      "input": "samples/hwpx/korean-public-institutions/moe-research-promotion-decree-2026.hwpx",
+      "pdf": "pdf/hwpx/korean-public-institutions/moe-research-promotion-decree-2026-hwpx-2020.pdf",
+      "pdf_sha256": "3a24e95ed2bff770e0750d2ff453c6edeebb6611bb96af18446d8375c5947af0",
+      "last_saved_with": {
+        "confidence": "metadata",
+        "product": "hancom-office-2022",
+        "version": "12.0.0.4170"
+      },
+      "print_engine": "2020",
+      "visual": {
+        "native": {
+          "minimum_percent": 99.03027,
+          "minimum_page": 3,
+          "tsv_sha256": "42f0a92ea87b72fe51fb6e754b510c7c2477f6d4713440898b42f8cb687bd6ee",
+          "representative_page": 2
+        },
+        "wasm": {
+          "minimum_percent": 99.43637,
+          "minimum_page": 1,
+          "tsv_sha256": "82ad5f31a81c00a6bffc516711bfb3cf86de8a07c6424cd11dfb5dd08eb665de",
+          "representative_page": 2
+        }
+      },
+      "ir_paths": 2
+    },
+    {
+      "id": "moe-university-innovation-brief-2025",
+      "source": {
+        "title": "2025~2027년 대학·전문대학 혁신지원사업 및 국립대학육성사업 기본계획 발표",
+        "publisher": "교육부",
+        "published": "2025-03-20",
+        "publication_url": "https://www.moe.go.kr/boardCnts/viewRenew.do?boardID=294&boardSeq=102894&lev=0&m=020402&s=moe",
+        "download_url": "https://www.moe.go.kr/boardCnts/fileDown.do?m=020402&s=moe&fileSeq=13c8786343c0145dfccc2f550a047371",
+        "license": "KOGL Type 1",
+        "license_url": "https://www.kogl.or.kr/info/licenseType1.do"
+      },
+      "sector": "edu",
+      "tables": 11,
+      "pages": 5,
+      "product": "hancom-office-2022",
+      "input_sha256": "75bbaf8b40cd38e75840d4a9878d2b825658fc839d1a8e6f8f7d6aa5bbf7a7ff",
+      "input": "samples/hwpx/korean-public-institutions/moe-university-innovation-brief-2025.hwpx",
+      "pdf": "pdf/hwpx/korean-public-institutions/moe-university-innovation-brief-2025-hwpx-2020.pdf",
+      "pdf_sha256": "78b4a19f3ea3505824e038828eeb27d1d753629e254dee40de3215efedd1c742",
+      "last_saved_with": {
+        "confidence": "metadata",
+        "product": "hancom-office-2022",
+        "version": "12.0.0.3650"
+      },
+      "print_engine": "2020",
+      "visual": {
+        "native": {
+          "minimum_percent": 99.50313,
+          "minimum_page": 4,
+          "tsv_sha256": "84855ae908cb6cf5dfaada539af2d427892dd42af06845fedd4ee230ab3746bc",
+          "representative_page": 4
+        },
+        "wasm": {
+          "minimum_percent": 98.85975,
+          "minimum_page": 4,
+          "tsv_sha256": "a5e914ddf9d461ab579868afcaec436c8cdd57ffb94a04cb88f43897dabd7000",
+          "representative_page": 4
+        }
+      },
+      "ir_paths": 5
+    },
+    {
+      "id": "mogef-gender-budget-forum-2026",
+      "source": {
+        "title": "성인지 예산제도 도입 20주년 기념 국제 포럼 개최",
+        "publisher": "성평등가족부",
+        "published": "2026-09-16",
+        "publication_url": "https://www.mogef.go.kr/nw/rpd/nw_rpd_s001d.do?bbtSn=711352&mid=news405",
+        "download_url": "https://www.mogef.go.kr/news/down.do?mid=news405&bbid=news405&bbtSn=711352&atfileSn=710958&atfileSeq=1",
+        "license": "KOGL Type 1",
+        "license_url": "https://www.kogl.or.kr/info/licenseType1.do"
+      },
+      "sector": "gov",
+      "tables": 8,
+      "pages": 5,
+      "product": "hancom-office-2024",
+      "input_sha256": "4a25c21a776636a79e3635dac9afbb3f09cb4d620561885347ece85a72ee6d24",
+      "input": "samples/hwpx/korean-public-institutions/mogef-gender-budget-forum-2026.hwpx",
+      "pdf": "pdf/hwpx/korean-public-institutions/mogef-gender-budget-forum-2026-hwpx-2024.pdf",
+      "pdf_sha256": "a9ab440a5946f7e4589ede5742327d89fe42ab296ffd4ed5570cb5025b76f3f0",
+      "last_saved_with": {
+        "confidence": "metadata",
+        "product": "hancom-office-2024",
+        "version": "13.0.0.3901"
+      },
+      "print_engine": "2024",
+      "visual": {
+        "native": {
+          "minimum_percent": 99.92504,
+          "minimum_page": 3,
+          "tsv_sha256": "08a8638f79c41e1ae2ed8606fe9cd99e17246e87a2652ddc75fde11b8169f590",
+          "representative_page": 5
+        },
+        "wasm": {
+          "minimum_percent": 99.83255,
+          "minimum_page": 4,
+          "tsv_sha256": "f8ac6c936886160bbcb68f04d9d206ec5a42e61a49572d7f7e11310252183f61",
+          "representative_page": 5
+        }
+      },
+      "ir_paths": 4,
+      "page_number_overlap": {
+        "page_number": "<hp:pageNum pos=\"BOTTOM_CENTER\" formatType=\"DIGIT\" sideChar=\"-\"/>",
+        "footer": "hp:footer/hp:subList/hp:p/hp:run/hp:ctrl/hp:autoNum[@numType=\"PAGE\"]",
+        "pages": [
+          {
+            "page": 1,
+            "print_digits": [
+              {
+                "face": "Gulim",
+                "pt_size": 9.951866,
+                "pt_x": 294.56037,
+                "pt_y": 797.009,
+                "digit": "1"
+              }
+            ],
+            "native_runs": [
+              {
+                "value": "- 1 -",
+                "bbox_px": {
+                  "x": 377.9,
+                  "y": 1050.6,
+                  "w": 38.0,
+                  "h": 13.3
+                }
+              }
+            ]
+          },
+          {
+            "page": 2,
+            "print_digits": [
+              {
+                "face": "Gulim",
+                "pt_size": 8.873536,
+                "pt_x": 294.92018,
+                "pt_y": 797.12887,
+                "digit": "2"
+              },
+              {
+                "face": "Gulim",
+                "pt_size": 9.951866,
+                "pt_x": 294.56037,
+                "pt_y": 797.009,
+                "digit": "2"
+              }
+            ],
+            "native_runs": [
+              {
+                "value": "2",
+                "bbox_px": {
+                  "x": 393.5,
+                  "y": 1053.8,
+                  "w": 6.6,
+                  "h": 12.0
+                }
+              },
+              {
+                "value": "- 2 -",
+                "bbox_px": {
+                  "x": 377.9,
+                  "y": 1050.6,
+                  "w": 38.0,
+                  "h": 13.3
+                }
+              }
+            ]
+          },
+          {
+            "page": 3,
+            "print_digits": [
+              {
+                "face": "Gulim",
+                "pt_size": 8.873536,
+                "pt_x": 294.92018,
+                "pt_y": 797.12887,
+                "digit": "3"
+              },
+              {
+                "face": "Gulim",
+                "pt_size": 9.951866,
+                "pt_x": 294.56037,
+                "pt_y": 797.009,
+                "digit": "3"
+              }
+            ],
+            "native_runs": [
+              {
+                "value": "3",
+                "bbox_px": {
+                  "x": 393.5,
+                  "y": 1053.8,
+                  "w": 6.6,
+                  "h": 12.0
+                }
+              },
+              {
+                "value": "- 3 -",
+                "bbox_px": {
+                  "x": 377.9,
+                  "y": 1050.6,
+                  "w": 38.0,
+                  "h": 13.3
+                }
+              }
+            ]
+          },
+          {
+            "page": 4,
+            "print_digits": [
+              {
+                "face": "Gulim",
+                "pt_size": 8.873536,
+                "pt_x": 294.92018,
+                "pt_y": 797.12887,
+                "digit": "4"
+              },
+              {
+                "face": "Gulim",
+                "pt_size": 9.951866,
+                "pt_x": 294.56037,
+                "pt_y": 797.009,
+                "digit": "4"
+              }
+            ],
+            "native_runs": [
+              {
+                "value": "4",
+                "bbox_px": {
+                  "x": 393.5,
+                  "y": 1053.8,
+                  "w": 6.6,
+                  "h": 12.0
+                }
+              },
+              {
+                "value": "- 4 -",
+                "bbox_px": {
+                  "x": 377.9,
+                  "y": 1050.6,
+                  "w": 38.0,
+                  "h": 13.3
+                }
+              }
+            ]
+          },
+          {
+            "page": 5,
+            "print_digits": [
+              {
+                "face": "Gulim",
+                "pt_size": 8.873536,
+                "pt_x": 294.92018,
+                "pt_y": 797.12887,
+                "digit": "5"
+              },
+              {
+                "face": "Gulim",
+                "pt_size": 9.951866,
+                "pt_x": 294.56037,
+                "pt_y": 797.009,
+                "digit": "5"
+              }
+            ],
+            "native_runs": [
+              {
+                "value": "5",
+                "bbox_px": {
+                  "x": 393.5,
+                  "y": 1053.8,
+                  "w": 6.6,
+                  "h": 12.0
+                }
+              },
+              {
+                "value": "- 5 -",
+                "bbox_px": {
+                  "x": 377.9,
+                  "y": 1050.6,
+                  "w": 38.0,
+                  "h": 13.3
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "mogef-youth-dialogue-2026",
+      "source": {
+        "title": "‘촉법소년 연령 기준’ 공론화 결과 발표",
+        "publisher": "성평등가족부",
+        "published": "2026-07-14",
+        "publication_url": "https://www.mogef.go.kr/nw/rpd/nw_rpd_s001d.do?bbtSn=711204&mid=news405",
+        "download_url": "https://www.mogef.go.kr/news/down.do?mid=news405&bbid=news405&bbtSn=711204&atfileSn=710805&atfileSeq=2",
+        "license": "KOGL Type 1",
+        "license_url": "https://www.kogl.or.kr/info/licenseType1.do"
+      },
+      "sector": "gov",
+      "tables": 6,
+      "pages": 6,
+      "product": "hancom-office-2018",
+      "input_sha256": "2427f8b68cb4fe265f68489cbe85b244532e7748fff63e68170a64707c330613",
+      "input": "samples/hwpx/korean-public-institutions/mogef-youth-dialogue-2026.hwpx",
+      "pdf": "pdf/hwpx/korean-public-institutions/mogef-youth-dialogue-2026-hwpx-2020.pdf",
+      "pdf_sha256": "8421282dc79ef184f8a8534546f7394823b44d44a3cefb9c3c0132c517dedd1b",
+      "last_saved_with": {
+        "confidence": "metadata",
+        "product": "hancom-office-2018",
+        "version": "10.0.0.14515"
+      },
+      "print_engine": "2020",
+      "visual": {
+        "native": {
+          "minimum_percent": 99.77641,
+          "minimum_page": 2,
+          "tsv_sha256": "21775a03d90f5b7e486460208bcb6be8dbb128376202f8cc467c433058e22406",
+          "representative_page": 3
+        },
+        "wasm": {
+          "minimum_percent": 99.44925,
+          "minimum_page": 2,
+          "tsv_sha256": "fdefe02fefc4df34f37a968dcfbe31bcd04b460bf0ffeaef3cff9c4ad5649422",
+          "representative_page": 3
+        }
+      },
+      "ir_paths": 3
+    },
+    {
+      "id": "mois-police-green-vehicles-2026",
+      "source": {
+        "title": "2035년까지 신규 구매‧임차 경찰 차량, 전기･수소차로 100% 보급한다",
+        "publisher": "행정안전부",
+        "published": "2026-07-30",
+        "publication_url": "https://www.mois.go.kr/frt/bbs/type010/commonSelectBoardArticle.do?bbsId=BBSMSTR_000000000008&nttId=128292",
+        "download_url": "https://www.mois.go.kr/cmm/fms/FileDown.do?atchFileId=FILE_00147576X-eJN1r&fileSn=0",
+        "license": "KOGL Type 1",
+        "license_url": "https://www.kogl.or.kr/info/licenseType1.do"
+      },
+      "sector": "gov",
+      "tables": 5,
+      "pages": 3,
+      "product": "hancom-office-2024",
+      "input_sha256": "f1c2610ae978d908a567779e3087d138c59cad9ec6d14873a72d3089e05f1587",
+      "input": "samples/hwpx/korean-public-institutions/mois-police-green-vehicles-2026.hwpx",
+      "pdf": "pdf/hwpx/korean-public-institutions/mois-police-green-vehicles-2026-hwpx-2024.pdf",
+      "pdf_sha256": "ed173615c81e1b848af7acb710f369b34d39a0c3cf6381241a3bcace5bd3f4c4",
+      "last_saved_with": {
+        "confidence": "metadata",
+        "product": "hancom-office-2024",
+        "version": "13.0.0.3379"
+      },
+      "print_engine": "2024",
+      "visual": {
+        "native": {
+          "minimum_percent": 99.96592,
+          "minimum_page": 1,
+          "tsv_sha256": "2069420393d036d010d9fe962bab97c99a5986efd5d763415e5994c319a7b661",
+          "representative_page": 2
+        },
+        "wasm": {
+          "minimum_percent": 99.81606,
+          "minimum_page": 1,
+          "tsv_sha256": "c1bfc662080a6fe6d73a902174d4a08d7f740fef25cf339558524b407635042a",
+          "representative_page": 2
+        }
+      },
+      "ir_paths": 2
+    },
+    {
+      "id": "mois-presidential-archive-mou-2026",
+      "source": {
+        "title": "대통령기록 생산부터 디지털 보존까지 한-카자흐스탄 대통령기록관리 협력 확대",
+        "publisher": "행정안전부",
+        "published": "2026-09-15",
+        "publication_url": "https://www.mois.go.kr/frt/bbs/type010/commonSelectBoardArticle.do?bbsId=BBSMSTR_000000000008&nttId=129469",
+        "download_url": "https://www.mois.go.kr/cmm/fms/FileDown.do?atchFileId=FILE_00148984xKa0Wi1&fileSn=0",
+        "license": "KOGL Type 1",
+        "license_url": "https://www.kogl.or.kr/info/licenseType1.do"
+      },
+      "sector": "gov",
+      "tables": 7,
+      "pages": 4,
+      "product": "hancom-office-2024",
+      "input_sha256": "7a989d12c8f24f61527cf1f6a75adae9a03fa3ed5a76b95bc52e6957fdf05ad8",
+      "input": "samples/hwpx/korean-public-institutions/mois-presidential-archive-mou-2026.hwpx",
+      "pdf": "pdf/hwpx/korean-public-institutions/mois-presidential-archive-mou-2026-hwpx-2024.pdf",
+      "pdf_sha256": "4b372bd97df805f6b2ee890411643d91d9a9f1c6b48864e6df3e425a9046bda1",
+      "last_saved_with": {
+        "confidence": "metadata",
+        "product": "hancom-office-2024",
+        "version": "13.0.0.3901"
+      },
+      "print_engine": "2024",
+      "visual": {
+        "native": {
+          "minimum_percent": 98.1994,
+          "minimum_page": 3,
+          "tsv_sha256": "29e6b08288c44be6ba9e85554b3c9f63c844d5ec5b61a36306b180aad829cf1e",
+          "representative_page": 3
+        },
+        "wasm": {
+          "minimum_percent": 99.93746,
+          "minimum_page": 3,
+          "tsv_sha256": "12c209e5f0c1da556bd5498909d6f3a7eaa16ed2ac5c6274037f7f30c85a1068",
+          "representative_page": 3
+        }
+      },
+      "ir_paths": 2
+    },
+    {
+      "id": "mois-public-impact-awards-2026",
+      "source": {
+        "title": "행안부, 따뜻한 변화 만든 공익활동 발굴, ‘제1회 대한민국 공익활동 임팩트 어워드’ 개최",
+        "publisher": "행정안전부",
+        "published": "2026-10-14",
+        "publication_url": "https://www.mois.go.kr/frt/bbs/type010/commonSelectBoardArticle.do?bbsId=BBSMSTR_000000000008&nttId=130199",
+        "download_url": "https://www.mois.go.kr/cmm/fms/FileDown.do?atchFileId=FILE_00149684oUUoClk&fileSn=0",
+        "license": "KOGL Type 1",
+        "license_url": "https://www.kogl.or.kr/info/licenseType1.do"
+      },
+      "sector": "gov",
+      "tables": 10,
+      "pages": 5,
+      "product": "hancom-office-2024",
+      "input_sha256": "187d67388e1b0ad64b748aca868b054a00c4f62e7d923d0f79f2ab10d9e5dce6",
+      "input": "samples/hwpx/korean-public-institutions/mois-public-impact-awards-2026.hwpx",
+      "pdf": "pdf/hwpx/korean-public-institutions/mois-public-impact-awards-2026-hwpx-2024.pdf",
+      "pdf_sha256": "8831f1fcda5f616100c22101ef2cd0d9d92098317ac25189a206bd43b4a1d10d",
+      "last_saved_with": {
+        "confidence": "metadata",
+        "product": "hancom-office-2024",
+        "version": "13.0.0.3901"
+      },
+      "print_engine": "2024",
+      "visual": {
+        "native": {
+          "minimum_percent": 99.6921,
+          "minimum_page": 2,
+          "tsv_sha256": "7b8fae7f50891e49150f75131fefea12b6efa62a27ae2e7fa27b9bd13cb51aeb",
+          "representative_page": 5
+        },
+        "wasm": {
+          "minimum_percent": 98.64074,
+          "minimum_page": 2,
+          "tsv_sha256": "e8d75502d7d4c513772270adb050a77a3b910ae1467247c7ac6fd881ba8d6bea",
+          "representative_page": 5
+        }
+      },
+      "ir_paths": 3
+    },
+    {
+      "id": "nas-field-mechanization-2024",
+      "source": {
+        "title": "“밭농업 기계화 현안 해결” 산‧학‧연‧관 협력 방안 모색",
+        "publisher": "국립농업과학원",
+        "published": "2024-12-18",
+        "publication_url": "https://www.rda.go.kr/board/board.do?dataNo=100000799925&mode=updateCnt&prgId=day_farmprmninfoEntry&searchOrgDeptKey=org",
+        "download_url": "https://www.rda.go.kr/fileDownLoadDw.do?boardId=farmprmninfo&dataNo=100000799925&sortNo=0",
+        "license": "KOGL Type 1",
+        "license_url": "https://www.kogl.or.kr/info/licenseType1.do"
+      },
+      "sector": "research",
+      "tables": 6,
+      "pages": 3,
+      "product": "hancom-office-2022",
+      "input_sha256": "ef64e12cc9b0464546fefac13599d5533ae38a17894ca590b0dd38e3c50d1451",
+      "input": "samples/hwpx/korean-public-institutions/nas-field-mechanization-2024.hwpx",
+      "pdf": "pdf/hwpx/korean-public-institutions/nas-field-mechanization-2024-hwpx-2020.pdf",
+      "pdf_sha256": "f05969be4541f3f0d1ef357e65ca39cc7b82e35ecc49796e175d6577041d74d5",
+      "last_saved_with": {
+        "confidence": "metadata",
+        "product": "hancom-office-2022",
+        "version": "12.0.0.535"
+      },
+      "print_engine": "2020",
+      "visual": {
+        "native": {
+          "minimum_percent": 99.50309,
+          "minimum_page": 3,
+          "tsv_sha256": "e36d947a4681ec5ea5eebe2eb9759bc91d3eb869e371463680ed8a76b5e88a3e",
+          "representative_page": 3
+        },
+        "wasm": {
+          "minimum_percent": 99.59421,
+          "minimum_page": 3,
+          "tsv_sha256": "066a58c78e3b1bdfadf80c882ea63fe0fe476788d1112ab63cdc568161d5e4d0",
+          "representative_page": 3
+        }
+      },
+      "ir_paths": 3
+    },
+    {
+      "id": "nas-rural-renewal-2026",
+      "source": {
+        "title": "‘농촌공간 재생 연구’ 5년 사업 성과 공유",
+        "publisher": "국립농업과학원",
+        "published": "2026-09-10",
+        "publication_url": "https://www.rda.go.kr/board/board.do?dataNo=100000812888&mode=updateCnt&prgId=day_farmprmninfoEntry&searchOrgDeptKey=org",
+        "download_url": "https://www.rda.go.kr/fileDownLoadDw.do?boardId=farmprmninfo&dataNo=100000812888&sortNo=0",
+        "license": "KOGL Type 1",
+        "license_url": "https://www.kogl.or.kr/info/licenseType1.do"
+      },
+      "sector": "research",
+      "tables": 7,
+      "pages": 3,
+      "product": "hancom-office-2022",
+      "input_sha256": "e3e0b8985456df1fba626b493ef37ca6503ce33f9ce1b4ec09eedb73d7afd984",
+      "input": "samples/hwpx/korean-public-institutions/nas-rural-renewal-2026.hwpx",
+      "pdf": "pdf/hwpx/korean-public-institutions/nas-rural-renewal-2026-hwpx-2020.pdf",
+      "pdf_sha256": "790ee3cb25ebd3b468d6a4a6314883408a5619548d1728d00542060c7ddaec44",
+      "last_saved_with": {
+        "confidence": "metadata",
+        "product": "hancom-office-2022",
+        "version": "12.0.0.535"
+      },
+      "print_engine": "2020",
+      "visual": {
+        "native": {
+          "minimum_percent": 99.83843,
+          "minimum_page": 1,
+          "tsv_sha256": "d34fbded47e13c684aaf6399e2f9a6ad4cd1ef6c22d02a44144ee83a45f88581",
+          "representative_page": 3
+        },
+        "wasm": {
+          "minimum_percent": 99.76943,
+          "minimum_page": 1,
+          "tsv_sha256": "18f50b229557ca1ec036423057a969645df0b5a1e8a84f4788578bea9055a8f7",
+          "representative_page": 3
+        }
+      },
+      "ir_paths": 2
+    },
+    {
+      "id": "nas-seed-conservation-2024",
+      "source": {
+        "title": "국립농업과학원-국립종자원, 종자 보존‧관리 협력 확대",
+        "publisher": "국립농업과학원",
+        "published": "2024-09-30",
+        "publication_url": "https://www.rda.go.kr/board/board.do?dataNo=100000798617&mode=updateCnt&prgId=day_farmprmninfoEntry&searchOrgDeptKey=org",
+        "download_url": "https://www.rda.go.kr/fileDownLoadDw.do?boardId=farmprmninfo&dataNo=100000798617&sortNo=0",
+        "license": "KOGL Type 1",
+        "license_url": "https://www.kogl.or.kr/info/licenseType1.do"
+      },
+      "sector": "research",
+      "tables": 6,
+      "pages": 3,
+      "product": "hancom-office-2022",
+      "input_sha256": "9d77a149a50da74788f05332498eb5cf3b4ff960565ab03ea77c16073c9b0510",
+      "input": "samples/hwpx/korean-public-institutions/nas-seed-conservation-2024.hwpx",
+      "pdf": "pdf/hwpx/korean-public-institutions/nas-seed-conservation-2024-hwpx-2020.pdf",
+      "pdf_sha256": "6b77d39ec6e371ae23df8d3e5fd407ea4dbc02cad06a199005df82a41bcb1e45",
+      "last_saved_with": {
+        "confidence": "metadata",
+        "product": "hancom-office-2022",
+        "version": "12.0.0.535"
+      },
+      "print_engine": "2020",
+      "visual": {
+        "native": {
+          "minimum_percent": 99.64262,
+          "minimum_page": 3,
+          "tsv_sha256": "420ea86ed81972d4df051b30d1be0e87cc67875279db4b7d687d4b69cfac6b63",
+          "representative_page": 3
+        },
+        "wasm": {
+          "minimum_percent": 99.80103,
+          "minimum_page": 1,
+          "tsv_sha256": "e793c1d4ea604e070dda9bd9e648daef1e6f343491c0fdd4e9a10b7e9380ccbb",
+          "representative_page": 3
+        }
+      },
+      "ir_paths": 3
+    },
+    {
+      "id": "nas-soil-testing-2025",
+      "source": {
+        "title": "봄철 영농 시작, 토양검정 후 비료 사용 계획 세우기부터",
+        "publisher": "국립농업과학원",
+        "published": "2025-02-28",
+        "publication_url": "https://www.rda.go.kr/board/board.do?dataNo=100000801305&mode=updateCnt&prgId=day_farmprmninfoEntry&searchOrgDeptKey=org",
+        "download_url": "https://www.rda.go.kr/fileDownLoadDw.do?boardId=farmprmninfo&dataNo=100000801305&sortNo=0",
+        "license": "KOGL Type 1",
+        "license_url": "https://www.kogl.or.kr/info/licenseType1.do"
+      },
+      "sector": "research",
+      "tables": 6,
+      "pages": 3,
+      "product": "hancom-office-2022",
+      "input_sha256": "a5210d85c57cba6f7f2e0d48daa521b092845987f45516cb9a39c688bd8ef8d8",
+      "input": "samples/hwpx/korean-public-institutions/nas-soil-testing-2025.hwpx",
+      "pdf": "pdf/hwpx/korean-public-institutions/nas-soil-testing-2025-hwpx-2020.pdf",
+      "pdf_sha256": "b740ae062612f29e1bcd35b77b8a90b4457f9c3377d3a79d41795db219dae245",
+      "last_saved_with": {
+        "confidence": "metadata",
+        "product": "hancom-office-2022",
+        "version": "12.0.0.535"
+      },
+      "print_engine": "2020",
+      "visual": {
+        "native": {
+          "minimum_percent": 99.79833,
+          "minimum_page": 3,
+          "tsv_sha256": "91141ea6323b5bdb302d2a531fdf381e0a64b4a6ba0be6ada34305e8e8768efd",
+          "representative_page": 2
+        },
+        "wasm": {
+          "minimum_percent": 99.73882,
+          "minimum_page": 3,
+          "tsv_sha256": "4125bace26f23213ac10f12cd3f0d6d1becaba191a6a94ec6b87f5bc701a2c7c",
+          "representative_page": 2
+        }
+      },
+      "ir_paths": 3
+    },
+    {
+      "id": "nias-barn-safety-2025",
+      "source": {
+        "title": "여름철 축사 화재·정전 피해 각별하게 주의해야",
+        "publisher": "국립축산과학원",
+        "published": "2025-06-10",
+        "publication_url": "https://www.rda.go.kr/board/board.do?dataNo=100000803072&mode=updateCnt&prgId=day_farmprmninfoEntry&searchOrgDeptKey=org",
+        "download_url": "https://www.rda.go.kr/fileDownLoadDw.do?boardId=farmprmninfo&dataNo=100000803072&sortNo=0",
+        "license": "KOGL Type 1",
+        "license_url": "https://www.kogl.or.kr/info/licenseType1.do"
+      },
+      "sector": "research",
+      "tables": 7,
+      "pages": 3,
+      "product": "hancom-office-2022",
+      "input_sha256": "6e52a3c4bb39b86cf8146f4e0a53838f497ffcfb42bcefc56b4044939d45849f",
+      "input": "samples/hwpx/korean-public-institutions/nias-barn-safety-2025.hwpx",
+      "pdf": "pdf/hwpx/korean-public-institutions/nias-barn-safety-2025-hwpx-2020.pdf",
+      "pdf_sha256": "6c1c075d0e5ad9721958f7ef1ac2c34928df339dea9356884a5a209f3e8ad9f8",
+      "last_saved_with": {
+        "confidence": "metadata",
+        "product": "hancom-office-2022",
+        "version": "12.0.0.535"
+      },
+      "print_engine": "2020",
+      "visual": {
+        "native": {
+          "minimum_percent": 99.83671,
+          "minimum_page": 2,
+          "tsv_sha256": "5703e40227675f60e55dc6ac6a9bfb6196b9cbfcab19898d18bb0617ab2162cd",
+          "representative_page": 3
+        },
+        "wasm": {
+          "minimum_percent": 99.83413,
+          "minimum_page": 2,
+          "tsv_sha256": "bfe3fa66c8bcca90f3ae9794d64846a999cdf0fc4953f8af0527082b75bd453a",
+          "representative_page": 3
+        }
+      },
+      "ir_paths": 2
+    },
+    {
+      "id": "nias-dairy-evaluation-2025",
+      "source": {
+        "title": "젖소 씨수소, 이제 ‘유전체 유전능력’으로 선택하세요",
+        "publisher": "국립축산과학원",
+        "published": "2025-11-12",
+        "publication_url": "https://www.rda.go.kr/board/board.do?dataNo=100000806070&mode=updateCnt&prgId=day_farmprmninfoEntry&searchOrgDeptKey=org",
+        "download_url": "https://www.rda.go.kr/fileDownLoadDw.do?boardId=farmprmninfo&dataNo=100000806070&sortNo=0",
+        "license": "KOGL Type 1",
+        "license_url": "https://www.kogl.or.kr/info/licenseType1.do"
+      },
+      "sector": "research",
+      "tables": 17,
+      "pages": 7,
+      "product": "hancom-office-2022",
+      "input_sha256": "730bd56ca65b2c437c8ce222ede3cfb4210b415e311ad2af7449018b18ca92cb",
+      "input": "samples/hwpx/korean-public-institutions/nias-dairy-evaluation-2025.hwpx",
+      "pdf": "pdf/hwpx/korean-public-institutions/nias-dairy-evaluation-2025-hwpx-2020.pdf",
+      "pdf_sha256": "f090775dcf1c06194fbb1e8eb986883211ef38998c2ee57864f5ca5553d3bb81",
+      "last_saved_with": {
+        "confidence": "metadata",
+        "product": "hancom-office-2022",
+        "version": "12.0.0.535"
+      },
+      "print_engine": "2020",
+      "visual": {
+        "native": {
+          "minimum_percent": 99.35234,
+          "minimum_page": 6,
+          "tsv_sha256": "c17afd59d29a76786c43f93c82428fd041de3e65c5622219e54a7bf4cff3ce47",
+          "representative_page": 5
+        },
+        "wasm": {
+          "minimum_percent": 99.28784,
+          "minimum_page": 6,
+          "tsv_sha256": "d67e640eaad5b6c677cc672e1ea053d9f095b4b5934d45d4117184896ab4d080",
+          "representative_page": 5
+        }
+      },
+      "ir_paths": 2
+    },
+    {
+      "id": "nias-hanwoo-evaluation-2026",
+      "source": {
+        "title": "도체중·등심단면적 향상…한우 보증씨수소 16두 선발",
+        "publisher": "국립축산과학원",
+        "published": "2026-01-13",
+        "publication_url": "https://www.rda.go.kr/board/board.do?dataNo=100000807057&mode=updateCnt&prgId=day_farmprmninfoEntry&searchOrgDeptKey=org",
+        "download_url": "https://www.rda.go.kr/fileDownLoadDw.do?boardId=farmprmninfo&dataNo=100000807057&sortNo=0",
+        "license": "KOGL Type 1",
+        "license_url": "https://www.kogl.or.kr/info/licenseType1.do"
+      },
+      "sector": "research",
+      "tables": 9,
+      "pages": 3,
+      "product": "hancom-office-2022",
+      "input_sha256": "6b58b7fba283d2b12e5169e4ca9835752ab4d70454ab29fee47cf19d6cc19802",
+      "input": "samples/hwpx/korean-public-institutions/nias-hanwoo-evaluation-2026.hwpx",
+      "pdf": "pdf/hwpx/korean-public-institutions/nias-hanwoo-evaluation-2026-hwpx-2020.pdf",
+      "pdf_sha256": "a0142008f50f3e497eabae165b6afd0500c9a672e93ffd7b2dad1ad081ae47c4",
+      "last_saved_with": {
+        "confidence": "metadata",
+        "product": "hancom-office-2022",
+        "version": "12.0.0.535"
+      },
+      "print_engine": "2020",
+      "visual": {
+        "native": {
+          "minimum_percent": 99.95621,
+          "minimum_page": 3,
+          "tsv_sha256": "ca26c252e025b99566c20ab2282f2099d4e36e062c9c60d2c9d510d34f86de8c",
+          "representative_page": 2
+        },
+        "wasm": {
+          "minimum_percent": 99.93737,
+          "minimum_page": 3,
+          "tsv_sha256": "3914bf14faa43aa2f89c9ecb31594206547616ea7e155ef078d62a71dbb7b61c",
+          "representative_page": 2
+        }
+      },
+      "ir_paths": 2
+    },
+    {
+      "id": "nihhs-cabbage-storage-2025",
+      "source": {
+        "title": "배추 저장 기술, 현장 확산 앞장 ‘연구 협의체 발족’",
+        "publisher": "국립원예특작과학원",
+        "published": "2025-09-29",
+        "publication_url": "https://www.rda.go.kr/board/board.do?dataNo=100000805441&mode=updateCnt&prgId=day_farmprmninfoEntry&searchOrgDeptKey=org",
+        "download_url": "https://www.rda.go.kr/fileDownLoadDw.do?boardId=farmprmninfo&dataNo=100000805441&sortNo=0",
+        "license": "KOGL Type 1",
+        "license_url": "https://www.kogl.or.kr/info/licenseType1.do"
+      },
+      "sector": "research",
+      "tables": 6,
+      "pages": 3,
+      "product": "hancom-office-2022",
+      "input_sha256": "9fbb641a10ecb3aeaff3562994c5a10a8a8bf840ba4063fbb67ced5217d0c8b6",
+      "input": "samples/hwpx/korean-public-institutions/nihhs-cabbage-storage-2025.hwpx",
+      "pdf": "pdf/hwpx/korean-public-institutions/nihhs-cabbage-storage-2025-hwpx-2020.pdf",
+      "pdf_sha256": "4bb0b26c2e921a0e2e4df9fd192f48ab6d32e8fbbbff7d074530814f9a23b7bc",
+      "last_saved_with": {
+        "confidence": "metadata",
+        "product": "hancom-office-2022",
+        "version": "12.0.0.535"
+      },
+      "print_engine": "2020",
+      "visual": {
+        "native": {
+          "minimum_percent": 99.46496,
+          "minimum_page": 3,
+          "tsv_sha256": "3513f6892a462a6c21df9083c2d84403d0803053f061056abbd3a9dcea1e0e58",
+          "representative_page": 3
+        },
+        "wasm": {
+          "minimum_percent": 99.60597,
+          "minimum_page": 3,
+          "tsv_sha256": "89e0884a72d44ea78f0f3873fc249b0bf5ea973b1a0c69a5401c802486cc9a9d",
+          "representative_page": 3
+        }
+      },
+      "ir_paths": 3
+    },
+    {
+      "id": "nihhs-crop-workshop-2025",
+      "source": {
+        "title": "지역과 함께 약용작물 육종, 보급 강화 방안 논의",
+        "publisher": "국립원예특작과학원",
+        "published": "2025-06-12",
+        "publication_url": "https://www.rda.go.kr/board/board.do?dataNo=100000803144&mode=updateCnt&prgId=day_farmprmninfoEntry&searchOrgDeptKey=org",
+        "download_url": "https://www.rda.go.kr/fileDownLoadDw.do?boardId=farmprmninfo&dataNo=100000803144&sortNo=0",
+        "license": "KOGL Type 1",
+        "license_url": "https://www.kogl.or.kr/info/licenseType1.do"
+      },
+      "sector": "research",
+      "tables": 6,
+      "pages": 3,
+      "product": "hancom-office-2022",
+      "input_sha256": "ee0959d0b3aebaefddfb220a3d1486d4aafedcccb66a0b1484f61eafae554ffc",
+      "input": "samples/hwpx/korean-public-institutions/nihhs-crop-workshop-2025.hwpx",
+      "pdf": "pdf/hwpx/korean-public-institutions/nihhs-crop-workshop-2025-hwpx-2020.pdf",
+      "pdf_sha256": "c22e4b45c71e3153e2692bfe5bd66d91059ec69efbf999b9dc0027c9f6426a12",
+      "last_saved_with": {
+        "confidence": "metadata",
+        "product": "hancom-office-2022",
+        "version": "12.0.0.535"
+      },
+      "print_engine": "2020",
+      "visual": {
+        "native": {
+          "minimum_percent": 99.23267,
+          "minimum_page": 3,
+          "tsv_sha256": "3e76f9c9012dd8501a19ecc12a88c32db6f24abc6ed2f6546ae309d8e6b4cd54",
+          "representative_page": 3
+        },
+        "wasm": {
+          "minimum_percent": 99.63495,
+          "minimum_page": 3,
+          "tsv_sha256": "7d32e6ebdd78229f84cfeb70215d4ba5020f2615d842a88630ae4a882dfa0cdc",
+          "representative_page": 3
+        }
+      },
+      "ir_paths": 2
+    },
+    {
+      "id": "nihhs-grafted-cactus-2025",
+      "source": {
+        "title": "꽃처럼 화려한 접목선인장, 수출 유망 품종 찾는다",
+        "publisher": "국립원예특작과학원",
+        "published": "2025-11-11",
+        "publication_url": "https://www.rda.go.kr/board/board.do?dataNo=100000806055&mode=updateCnt&prgId=day_farmprmninfoEntry&searchOrgDeptKey=org",
+        "download_url": "https://www.rda.go.kr/fileDownLoadDw.do?boardId=farmprmninfo&dataNo=100000806055&sortNo=0",
+        "license": "KOGL Type 1",
+        "license_url": "https://www.kogl.or.kr/info/licenseType1.do"
+      },
+      "sector": "research",
+      "tables": 9,
+      "pages": 4,
+      "product": "hancom-office-2022",
+      "input_sha256": "68e92a975dcddd3327091fde7e63daf35ffde0baa4a1e0791dc7d8214669e0f3",
+      "input": "samples/hwpx/korean-public-institutions/nihhs-grafted-cactus-2025.hwpx",
+      "pdf": "pdf/hwpx/korean-public-institutions/nihhs-grafted-cactus-2025-hwpx-2020.pdf",
+      "pdf_sha256": "544f5e1757e82a5a810843fe8a86e0e3ab47bb2838a281ccd20e2b41b31701d0",
+      "last_saved_with": {
+        "confidence": "metadata",
+        "product": "hancom-office-2022",
+        "version": "12.0.0.535"
+      },
+      "print_engine": "2020",
+      "visual": {
+        "native": {
+          "minimum_percent": 99.0353,
+          "minimum_page": 3,
+          "tsv_sha256": "910ca9ff320f6fef2628eec16952bcadb60d96c0fe2281f1d9b2cc045c474fc5",
+          "representative_page": 4
+        },
+        "wasm": {
+          "minimum_percent": 99.12142,
+          "minimum_page": 3,
+          "tsv_sha256": "cca9d131c8c22d62ed37d58d56ff6e393057c05bb102ab6c1e05a1e4d65f1f42",
+          "representative_page": 4
+        }
+      },
+      "ir_paths": 2
+    },
+    {
+      "id": "nihhs-mushroom-recipe-2025",
+      "source": {
+        "title": "무더운 대서(大暑), 몸과 마음 보양 ‘약초 버섯탕’ 추천",
+        "publisher": "국립원예특작과학원",
+        "published": "2025-07-22",
+        "publication_url": "https://www.rda.go.kr/board/board.do?dataNo=100000803937&mode=updateCnt&prgId=day_farmprmninfoEntry&searchOrgDeptKey=org",
+        "download_url": "https://www.rda.go.kr/fileDownLoadDw.do?boardId=farmprmninfo&dataNo=100000803937&sortNo=0",
+        "license": "KOGL Type 1",
+        "license_url": "https://www.kogl.or.kr/info/licenseType1.do"
+      },
+      "sector": "research",
+      "tables": 6,
+      "pages": 3,
+      "product": "hancom-office-2022",
+      "input_sha256": "3c691f2b9b8fa48a45be1215087ddbf5eedeed397bd6c249fa3a6ba7fbf78eff",
+      "input": "samples/hwpx/korean-public-institutions/nihhs-mushroom-recipe-2025.hwpx",
+      "pdf": "pdf/hwpx/korean-public-institutions/nihhs-mushroom-recipe-2025-hwpx-2020.pdf",
+      "pdf_sha256": "d2dea279537d96b8d78b8d23519e358a412003a4fa3bf4a433097325b3ef54b8",
+      "last_saved_with": {
+        "confidence": "metadata",
+        "product": "hancom-office-2022",
+        "version": "12.0.0.535"
+      },
+      "print_engine": "2020",
+      "visual": {
+        "native": {
+          "minimum_percent": 99.9082,
+          "minimum_page": 3,
+          "tsv_sha256": "b056fbd65ed1336b711cc00f7d0fdf2ede4c3678f12bbbba566618fac31ffe71",
+          "representative_page": 3
+        },
+        "wasm": {
+          "minimum_percent": 99.82145,
+          "minimum_page": 3,
+          "tsv_sha256": "3c93a4e74b5436fd0d447e0dd5a93c96cd155e8e1ce6a6535a7e1ba38d24d80f",
+          "representative_page": 3
+        }
+      },
+      "ir_paths": 3
+    },
+    {
+      "id": "seoul-south-exam-accommodation-2026",
+      "source": {
+        "title": "2027학년도 대학수학능력시험 실시요강(각종 양식 포함) · (시험편의제공대상자) 학교장 확인서 및 개인정보제공 동의서",
+        "publisher": "서울특별시남부교육지원청",
+        "published": "2026-07-26",
+        "publication_url": "https://nbedu.sen.go.kr/CMS/admininfo/admininfo01/admininfo0102/1357715_4146.html",
+        "download_url": "https://nbedu.sen.go.kr/CMS/admininfo/admininfo01/admininfo0102/__icsFiles/afieldfile/2026/07/26/%28%EC%8B%9C%ED%97%98%ED%8E%B8%EC%9D%98%EC%A0%9C%EA%B3%B5%EB%8C%80%EC%83%81%EC%9E%90%29%20%ED%95%99%EA%B5%90%EC%9E%A5%20%ED%99%95%EC%9D%B8%EC%84%9C%20%EB%B0%8F%20%EA%B0%9C%EC%9D%B8%EC%A0%95%EB%B3%B4%EC%A0%9C%EA%B3%B5%20%EB%8F%99%EC%9D%98%EC%84%9C.hwpx",
+        "license": "KOGL Type 1",
+        "license_url": "https://www.kogl.or.kr/info/licenseType1.do"
+      },
+      "sector": "edu",
+      "tables": 4,
+      "pages": 2,
+      "product": "hancom-office-2022",
+      "input_sha256": "b8a6903ca3f13b57f086f3af25e77ea50fea86f22fc79e568133533a770641d2",
+      "input": "samples/hwpx/korean-public-institutions/seoul-south-exam-accommodation-2026.hwpx",
+      "pdf": "pdf/hwpx/korean-public-institutions/seoul-south-exam-accommodation-2026-hwpx-2020.pdf",
+      "pdf_sha256": "e8019b54c693e14e412ecd2b04de22c8fdbc0a8688c5bf7d31c27d67f514b15c",
+      "last_saved_with": {
+        "confidence": "metadata",
+        "product": "hancom-office-2022",
+        "version": "12.0.0.4426"
+      },
+      "print_engine": "2020",
+      "visual": {
+        "native": {
+          "minimum_percent": 99.99215,
+          "minimum_page": 2,
+          "tsv_sha256": "d49b6697beb37b00f585337bdee14e907f46e107f55994c998eaff3c3cac7a50",
+          "representative_page": 2
+        },
+        "wasm": {
+          "minimum_percent": 100.0,
+          "minimum_page": 1,
+          "tsv_sha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690",
+          "representative_page": 2
+        }
+      },
+      "ir_paths": 2
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "cases": [
+    {
+      "input": "samples/customs-aeo-chart-numlit/156793437-aeo-formatted-numlit-chart.hwpx",
+      "input_sha256": "b183614909dc3ea163674955281f2995a3892bf76990644a29404da3a9847b52",
+      "pdf": "pdf/customs-aeo-chart-numlit/156793437-aeo-formatted-numlit-chart-2020.pdf",
+      "pdf_sha256": "ab2583a84c1b63afb19d0026c2e1b0c1c364fa5278543531ec55c1cceeaf65ed",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "af839854-24c4-4603-9bb4-b444c4eea66c",
+        "print_result": {
+          "job_id": "af839854-24c4-4603-9bb4-b444c4eea66c",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 9,
+          "bytes": 1026461
+        },
+        "download_result": {
+          "job_id": "af839854-24c4-4603-9bb4-b444c4eea66c",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 9,
+          "size": 1026461,
+          "sha256": "ab2583a84c1b63afb19d0026c2e1b0c1c364fa5278543531ec55c1cceeaf65ed"
+        },
+        "request_options": {
+          "timeout_seconds": 600
+        }
+      }
+    }
+  ]
+}

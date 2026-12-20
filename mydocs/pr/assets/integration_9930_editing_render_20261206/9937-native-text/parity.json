@@ -1,0 +1,33 @@
+{
+  "candidate": "a30f253552a672f3636ba2175fa358de1ae96658",
+  "cases": {
+    "tab-leader-independent": {
+      "screen": {
+        "same_png": true,
+        "sha256": "b8ddf31e3126610e76320c229ba798b99c841ea44cc5746c77eac030cc609d71"
+      },
+      "print": {
+        "same_png": true,
+        "sha256": "a445317fdc6110b9350dc77a085a10e1f6025ee8b921f7c245053d47bb1907b5"
+      },
+      "direct_pdf": {
+        "same_pdftotext": true,
+        "sha256": "310708f3d343f238ba992fba1d87132ade65c6e405eaedce68cb369d8bab2506"
+      }
+    },
+    "render-p35-font-native-bitmap": {
+      "screen": {
+        "same_png": true,
+        "sha256": "2912c1fa5ae1122cf03d10e60bf64340abe64e3c40c0f00fcd885a8df6b40d73"
+      },
+      "print": {
+        "same_png": true,
+        "sha256": "f3c4d39b2b4c2e7c90f38931f1e097ba872991cac8037ddbc96e30acaecaa62b"
+      },
+      "direct_pdf": {
+        "same_pdftotext": true,
+        "sha256": "ef6cbd2161eaea7943ce8693b9824d23d1793ffb1c0fca05b600d3899b44c977"
+      }
+    }
+  }
+}

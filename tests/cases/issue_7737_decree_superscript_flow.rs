@@ -71,6 +71,124 @@ fn desktop_print_superscript_keeps_the_following_word_on_its_source_line() {
     );
 }
 
+fn annotation_line<'a>(node: &'a RenderNode, annotation: &str) -> Option<&'a RenderNode> {
+    if matches!(node.node_type, RenderNodeType::TextLine(_))
+        && node.children.iter().any(|child| {
+            matches!(&child.node_type, RenderNodeType::TextRun(run) if run.text == annotation)
+        })
+    {
+        Some(node)
+    } else {
+        node.children
+            .iter()
+            .find_map(|child| annotation_line(child, annotation))
+    }
+}
+
+#[test]
+fn care_farming_hft_superscript_uses_scaled_letter_spacing() {
+    // 한컴 2020 Print의 치유농업 시행계획 6쪽(pdf/hwpx/korean-government/
+    // rda-care-farming-plan-2023-hwpx-2020.pdf)에서 위첨자와 화살표의 상대 전진을
+    // 잰다. 원점 차이를 96 DPI에서 비교하며 글줄의 절대 좌표는 고정하지 않는다.
+    let mut core = DocumentCore::from_bytes(include_bytes!(
+        "../../samples/hwpx/korean-government/rda-care-farming-plan-2023.hwpx"
+    ))
+    .unwrap();
+    // Native Print 내보내기와 같은 HWPX 첨자 계약을 선택하고 표시 글꼴은 고정하지 않는다.
+    core.set_font_environment(Some(
+        FontEnvironment::from_json(
+            r#"{"id":"care-farming-print","substitutions":{},"preserveSourceMetrics":true}"#,
+        )
+        .unwrap(),
+    ))
+    .unwrap();
+    assert_eq!(core.page_count(), 37);
+    let tree = core.build_page_render_tree(5).unwrap();
+    for (owner, label, following, label_advance, arrow_advance, last_number, last_advance) in [
+        (62, "(2.36", "1.64)", 19.68, 9.76, "0.49", 361.76),
+        (63, "(3.93", "4.40)", 19.04, 9.44, "0.36", 356.16),
+        (64, "(3.94", "4.25)", 19.04, 9.44, "1.77", 228.16),
+        (66, "(3.13", "2.76)", 19.36, 9.60, "0.21", 397.76),
+    ] {
+        let line = annotation_line(&tree.root, label).expect("Print 6쪽의 위첨자 줄");
+        let runs: Vec<_> = line
+            .children
+            .iter()
+            .filter_map(|node| match &node.node_type {
+                RenderNodeType::TextRun(run) => Some((node, run)),
+                _ => None,
+            })
+            .collect();
+        let start = runs.iter().position(|(_, run)| run.text == label).unwrap();
+        let [(label_node, label_run), (arrow_node, arrow_run), (last_node, last_run)] =
+            &runs[start..start + 3]
+        else {
+            unreachable!("위첨자 구간에 글자, 화살표, 뒤 숫자가 있다");
+        };
+        assert_eq!(arrow_run.text, "→");
+        assert_eq!(last_run.text.trim_end(), following);
+        for run in [label_run, arrow_run, last_run] {
+            assert_eq!(run.para_index, Some(owner));
+            assert!(run.style.superscript && run.style.source_font_is_hft);
+            assert_eq!(run.style.script_metrics, ScriptMetricsContract::Hangul2024);
+        }
+        for (actual, reference) in [
+            (arrow_node.bbox.x - label_node.bbox.x, label_advance),
+            (last_node.bbox.x - arrow_node.bbox.x, arrow_advance),
+        ] {
+            assert!(
+                (actual - reference).abs() <= 0.11,
+                "{label}: 독립 Print 상대 전진 {reference}px, 실제 {actual}px"
+            );
+        }
+        let (body_node, body_run) = runs
+            .iter()
+            .find(|(_, run)| run.text == last_number)
+            .expect("뒤 본문 숫자는 같은 줄에 남는다");
+        assert_eq!(body_run.para_index, Some(owner));
+        assert!(!body_run.style.superscript && body_run.style.source_font_is_hft);
+        let actual = body_node.bbox.x - label_node.bbox.x;
+        assert!(
+            (actual - last_advance).abs() <= 0.24,
+            "{last_number}: 독립 Print의 뒤 본문 상대 위치 {last_advance}px, 실제 {actual}px"
+        );
+    }
+}
+
+#[test]
+fn desktop_hft_superscript_spacing_preserves_other_styles() {
+    use rhwp::renderer::layout::{EmbeddedTextMeasurer, TextMeasurer};
+    use rhwp::renderer::TextStyle;
+    use std::sync::Arc;
+
+    let style = |family: &str, hft, superscript, subscript| TextStyle {
+        font_family: family.into(),
+        metric_font_family: Some(family.into()),
+        original_glyph_metric_family: Some(Arc::new(family.into())),
+        source_font_is_hft: hft,
+        font_size: 52.0 / 3.0,
+        ratio: 0.95,
+        letter_spacing: -91.0 / 75.0,
+        script_metrics: ScriptMetricsContract::Hangul2024,
+        superscript,
+        subscript,
+        ..Default::default()
+    };
+    let advance = |text, style: &TextStyle| {
+        (EmbeddedTextMeasurer.compute_char_positions(text, style)[1] * 75.0).round() as u32
+    };
+    for (case, digit, arrow) in [
+        (style("한양중고딕", false, true, false), 348, 700),
+        (style("한양중고딕", true, false, false), 572, 1144),
+        (style("한양중고딕", true, false, true), 348, 700),
+        (style("휴먼명조", true, true, false), 364, 732),
+    ] {
+        assert_eq!(advance("2", &case), digit, "{case:?}");
+        assert_eq!(advance("→", &case), arrow, "{case:?}");
+    }
+    assert_eq!(advance(" ", &style("한양중고딕", true, true, false)), 572);
+}
+
 fn first_contract(node: &RenderNode) -> Option<ScriptMetricsContract> {
     match &node.node_type {
         RenderNodeType::TextRun(run) => Some(run.style.script_metrics),

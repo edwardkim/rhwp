@@ -248,3 +248,80 @@ fn default_column_marker_uses_spacing_layout_when_saved() {
     assert_eq!(column.spacing, 150);
     assert!(column.widths.is_empty());
 }
+
+#[test]
+fn mixed_positioned_grid_and_body_pages_reopen_to_the_source_page_count() {
+    for (source, expected) in [
+        ("samples/hwpx/hwpx-h-02.pdf", 9),
+        ("samples/hwpx/form-002.pdf", 10),
+        ("samples/synam-001.pdf", 35),
+        ("samples/issue7688/reference/table-core-2020.pdf", 3),
+    ] {
+        let core = import_editable(source);
+        assert_eq!(core.page_count(), expected, "{source}: edited layout");
+        for saved in [
+            core.export_hwp_native().unwrap(),
+            core.export_hwpx_native().unwrap(),
+        ] {
+            let reopened = DocumentCore::from_bytes(&saved).unwrap();
+            assert_eq!(reopened.page_count(), expected, "{source}: reopened layout");
+        }
+    }
+}
+
+#[test]
+fn pdf_table_fields_do_not_become_document_columns() {
+    let core = import_editable("samples/hwpx/hwpx-h-02.pdf");
+    assert_eq!(core.page_count(), 9);
+    for section in &core.document().sections {
+        for control in section.paragraphs.iter().flat_map(|p| &p.controls) {
+            if let Control::ColumnDef(columns) = control {
+                assert!(
+                    columns.column_count <= 1,
+                    "numeric table fields are not body columns"
+                );
+            }
+        }
+    }
+    assert!(
+        core.document()
+            .sections
+            .iter()
+            .any(|s| s.paragraphs.iter().any(|p| !p.text.trim().is_empty())),
+        "ordinary prose remains editable body text"
+    );
+}
+
+#[test]
+fn pdf_known_postscript_faces_use_installed_family_names_and_weights() {
+    let core = import_editable("samples/synam-001.pdf");
+    let info = &core.document().doc_info;
+    let names = &info.font_faces[0];
+    for expected in ["맑은 고딕", "HY헤드라인M", "Wingdings", "휴먼명조"] {
+        assert!(
+            names.iter().any(|font| font.name == expected),
+            "missing {expected}"
+        );
+    }
+    for invalid in [
+        "MalgunGothic",
+        "MalgunGothicBold",
+        "H2hdrM",
+        "Wingdings-Regular",
+        "ÈÞ¸Õ¸íÁ¶",
+    ] {
+        assert!(
+            !names.iter().any(|font| font.name == invalid),
+            "unresolved {invalid}"
+        );
+    }
+    for bold in [false, true] {
+        assert!(
+            info.char_shapes.iter().any(|shape| shape.bold == bold
+                && names
+                    .get(shape.font_ids[0] as usize)
+                    .is_some_and(|font| font.name == "맑은 고딕")),
+            "missing Malgun Gothic weight {bold}"
+        );
+    }
+}

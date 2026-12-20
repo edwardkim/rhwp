@@ -90,7 +90,7 @@ impl TypesetEngine {
         let reflow_minimum =
             layout_engine.reflow_row_physical_minimum(table, r, mt.row_heights[r], None, styles);
         let continuing_reflow_minimum =
-            layout_engine.row_has_continuing_reflow_minimum(table, r, styles);
+            layout_engine.row_has_continuing_reflow_minimum(table, r, &mt.row_heights, styles);
         let row_start = if r == cursor_row { start_cut } else { &[] };
         // 미래 문단의 자식 표가 현재 글줄 컷의 물리 최소 소유를 지우지 않는다.
         // 같은 물리 예산으로 실제 선택한 유닛만 분류하며 개체 viewport는 제외한다.
@@ -109,6 +109,18 @@ impl TypesetEngine {
         let row_units_splittable = mt.is_row_splittable(r) || physical_minimum_splittable;
         let ordinary_row_can_split = !rowspan_touched[r]
             || (mt.allows_row_break_split() && can_intra_split && row_units_splittable);
+        // 개체가 남은 행에서도 이번 물리 조각이 일반 글줄만 이어받으면
+        // 개체 viewport를 열지 않는다. 해당 컷의 종료선을 글줄 선택 전에 정한다.
+        let continued_text_band = is_continuation
+            && row_start.iter().any(|&cut| cut > 0)
+            && !layout_engine.row_has_plain_line_units(table, r, styles)
+            && layout_engine.row_cut_has_plain_reflow_units(
+                table,
+                r,
+                row_start,
+                (v.blank_row_available_height() - consumed - cs_before).max(0.0),
+                styles,
+            );
         let owns_plain_row_frame = ordinary_row_can_split
             && (reflow_minimum.is_some() || continuing_reflow_minimum)
             && plain_reflow_line_units;
@@ -119,7 +131,21 @@ impl TypesetEngine {
             crate::model::shape::TextWrap::TopAndBottom
         ) && (layout_engine.row_has_plain_line_units(table, r, styles)
             || crate::renderer::typeset::is_reparsed_single_column_cell_split_row(table, r));
-        let avail_for_rows = v.plain_row_available_height(owns_plain_row_frame, plain_body_band);
+        // 재조판한 단일 칸에서 자식 행을 나누면 외부 표가 여는
+        // 비끝 조각의 하단 안에서 자식의 마지막 글줄까지 수용해야 한다.
+        let nested_frame = crate::renderer::float_placement::native_single_cell_rowbreak_page_fragment(
+                self.profile.get().hwp5_stored_pagination_layout(), table)
+            && layout_engine.row_uses_reflow_physical_frame(table, r)
+            && table.cells.iter().any(|cell| cell.paragraphs.iter().any(|p|
+                p.controls.iter().any(|c| matches!(c, Control::Table(child) if !child.common.treat_as_char && child.row_count > 1 && child.layout_page_break() == crate::model::table::TablePageBreak::RowBreak))));
+        let avail_for_rows = v.plain_row_available_height(
+            owns_plain_row_frame
+                || (ordinary_row_can_split
+                    && (continued_text_band
+                        || nested_frame
+                        || layout_engine.continues_nested_row_frame(table, r, row_start, styles))),
+            plain_body_band,
+        );
         if avail_for_rows < v.avail_for_rows && std::env::var("RHWP_DIAG_SCAN").is_ok() {
             eprintln!(
                 "DIAG_SCAN PLAIN_BODY_BUDGET r={} splittable={} legacy={:.6} physical={:.6}",
@@ -309,7 +335,25 @@ impl TypesetEngine {
                     // 다음 쪽으로 넘긴다.
                     // 저장 근거가 이 행의 컷을 증언하면 추정 문턱(`MIN_TOP_KEEP_PX`) 대신 그 컷을
                     // 따른다: 내용은 다 들고, 남은 빈 띠는 다음 조각이 잇는다.
-                    let source_certified_band = v.source_carried_band_row == Some(r)
+                    // [#10528] 이 행에서 **끝나는** 걸침 칸의 저장 글줄이 칸 안에서 쪽 프레임을
+                    // 다시 시작했다면(vpos 되감김) 저장본은 그 칸의 꼬리를 다음 쪽으로 넘겼다.
+                    // 이 행을 여기서 닫으면 꼬리를 이을 조각이 없어 표 밖으로 넘쳐 그려진다.
+                    // 행의 일반 칸 내용은 이 쪽에 다 들고, 남은 띠는 다음 조각이 같은 행에서
+                    // 잇는다(한/글 2020: 자영업 생태계 보고서 부록 1 표 행 84~85 걸침 칸 4줄 중
+                    // 3줄은 113쪽, `ls[3]` 되감김 뒤 「명시」는 114쪽 행 85 이어진 조각).
+                    let span_tail_records_page_reset = table
+                        .cells
+                        .iter()
+                        .filter(|cell| {
+                            cell.row_span > 1
+                                && (cell.row as usize) < r
+                                && cell.row as usize + cell.row_span as usize - 1 == r
+                        })
+                        .any(|cell| {
+                            layout_engine.cell_records_internal_page_reset(cell, table, styles)
+                        });
+                    let source_certified_band = (v.source_carried_band_row == Some(r)
+                        || span_tail_records_page_reset)
                         && probe.fully_consumed
                         && visible_height <= rest + 0.5;
                     // 걸침 칸 안의 행은 선언 높이가 넘쳐도 내용이 비끝 조각 상자 아래(본문 아래 −
@@ -586,8 +630,17 @@ impl TypesetEngine {
             }
             if r > cursor_row
                 && terminal_response_before_empty_spacer
+                // 선언 행 높이는 최소 높이다. 저장 줄이 그보다 길면 행의 저장 프레임이
+                // 그 줄 끝까지이므로, 글꼴 메트릭 차이만 허용하는 이 예외도 같은 프레임으로
+                // 판정한다(issue-docs #350 14쪽: 선언 2416HU 행의 저장 줄이 10080HU 를 넘음).
                 && mt.row_heights.get(r).is_some_and(|stored_height| {
-                    consumed + cs_before + *stored_height <= avail_for_rows + 0.5
+                    table::scan::source_frame::row_stored_frame_height(
+                        table,
+                        r,
+                        *stored_height,
+                        self.dpi,
+                    )
+                    .is_some_and(|frame| consumed + cs_before + frame <= avail_for_rows + 0.5)
                 })
             {
                 consumed += cs_before + row_total;
@@ -827,8 +880,27 @@ impl TypesetEngine {
             } = source_tail_query.gate(&res);
             let source_frame_owned =
                 layout_engine.row_start_owns_stored_frame(table, r, row_start_cut, styles);
-            let mut uses_source_frame_tail = false;
-            if source_tail_enabled {
+            let stored_opening_cut = (!is_continuation
+                && r > cursor_row
+                && row_start_cut.is_empty()
+                && !rowspan_touched[r]
+                && !v.source_frame_origin_unverified
+                && !self.render_normalization.table_text_reflowed(table))
+            .then(|| {
+                layout_engine.stored_plain_opening_row_cut(
+                    table,
+                    r,
+                    &res,
+                    avail_for_rows - consumed - cs_before,
+                    styles,
+                )
+            })
+            .flatten();
+            let mut uses_source_frame_tail = stored_opening_cut.is_some();
+            if let Some(cut) = stored_opening_cut {
+                budget = cut.consumed_height;
+                res = cut;
+            } else if source_tail_enabled {
                 // Capacity can pass an authenticated source frame even when
                 // its measured height is smaller. Such a boundary limits unit
                 // ownership; it is not only a positive height extension.
@@ -1256,8 +1328,17 @@ impl TypesetEngine {
                     && row_start_cut.is_empty()
                     && !res.end_cut.is_empty()
                     && row_total > declared_overflow_rest
+                    // 내용은 칸마다 자기 안 여백과 함께 잰다. 행의 최대 안 여백을 다른 칸의
+                    // 내용에 더하면 실제로 어느 칸도 차지하지 않는 높이가 된다(#10235
+                    // LIPS 공고 19쪽: 내용 칸 여백 141+141HU · 제목 칸 283+283HU).
                     && layout_engine.row_content_fits_page_rest(
-                        res.consumed_height + mt.max_padding_for_row(r),
+                        layout_engine.row_cut_content_height(
+                            table,
+                            r,
+                            row_start_cut,
+                            &res.end_cut,
+                            styles,
+                        ),
                         declared_overflow_rest,
                     )
                 {
@@ -1292,6 +1373,38 @@ impl TypesetEngine {
                     && complete_cut_band.is_some();
                 if band_cut_ok {
                     end_row = r + 1;
+                    // 이 행에서 닫히는 저장 글줄 병합 칸의 줄이 쪽 끝에 다 들지 않으면
+                    // 상자는 들어간 마지막 줄에서 닫히고 남은 줄이 다음 조각으로 간다.
+                    let ordinary_content = res.consumed_height + padding;
+                    if let Some(band) = row_start_cut
+                        .is_empty()
+                        .then(|| {
+                            layout_engine.stored_ending_span_line_band(
+                                table,
+                                r,
+                                cursor_row,
+                                start_cut,
+                                start_row_height_override,
+                                &mt.row_heights,
+                                avail_for_rows - consumed - cs_before,
+                                styles,
+                            )
+                        })
+                        .flatten()
+                        .filter(|band| *band + 0.1 >= ordinary_content)
+                    {
+                        split_end_cut = res.end_cut.clone();
+                        split_end_limit = band;
+                        end_row_height_override = Some(band);
+                        consumed += cs_before + band;
+                        if std::env::var("RHWP_DIAG_SCAN").is_ok() {
+                            eprintln!(
+                                "DIAG_SCAN SPAN_LINE_CUT r={} band={:.1} content={:.1} row_total={:.1}",
+                                r, band, res.consumed_height, row_total
+                            );
+                        }
+                        return false;
+                    }
                     let physical_band = row_start_cut
                         .is_empty()
                         .then(|| {
@@ -2205,6 +2318,27 @@ impl TypesetEngine {
             }
             false
         })();
+        if !keep_scanning
+            && split_end_limit > 0.0
+            && end_row == scan_start_row + 1
+            && split_block_start.is_none()
+            && end_row_height_override.is_none()
+        {
+            let available = v.blank_row_available_height() - consumed_before_row - cs_before;
+            if let Some(height) = layout_engine.continued_float_row_height(
+                table,
+                scan_start_row,
+                row_start,
+                &split_end_cut,
+                available,
+                styles,
+            ) {
+                if height >= consumed - consumed_before_row - cs_before {
+                    end_row_height_override = Some(height);
+                    consumed = consumed_before_row + cs_before + height;
+                }
+            }
+        }
         if start_row_height_override.is_some()
             && split_end_limit > 0.0
             && end_row == cursor_row + 1

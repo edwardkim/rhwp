@@ -1,0 +1,46 @@
+{
+  "page": 75,
+  "source": "9e825952a01db7ba7ad6f612488cf313e68009e3",
+  "direct_pdf": {
+    "sha256": "b06c8bae2bfedf5fd0f820876ad808f3b9c4e0d4f15cfb64a95334d05550a771",
+    "page_count": 1,
+    "dpi": 144,
+    "image_dimensions": [
+      [
+        985,
+        234
+      ],
+      [
+        985,
+        234
+      ]
+    ]
+  },
+  "svg": {
+    "print": {
+      "sha256": "cce7e5b73fbf3bdba9be5af424d2fb89084189ef50c49291dd098edf911e1f9c",
+      "images": [
+        [
+          "JPEG",
+          1920,
+          455
+        ],
+        [
+          "JPEG",
+          1920,
+          455
+        ]
+      ]
+    },
+    "screen": {
+      "sha256": "4bfc325154eb276524506eadddf3c09abb9d53fcd4aba1160a3754204d4f8288",
+      "images": [
+        [
+          "PNG",
+          1920,
+          1080
+        ]
+      ]
+    }
+  }
+}

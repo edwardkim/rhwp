@@ -484,10 +484,14 @@ impl Allocation<'_> {
         walk_ref(paragraphs, &self, |node| {
             if let RefNode::Paragraph(para) = node {
                 self.payload::<usize>(para.literal_figure_spaces.len())?;
+                self.payload::<(usize, u16)>(para.unpaired_surrogates.len())?;
                 self.payload::<(u32, crate::model::paragraph::SpaceMetric)>(
                     para.layout_space_metrics.len(),
                 )?;
                 self.payload::<(u32, i16)>(para.hwp3_saved_space_corrections.len())?;
+                if para.source_terminal_inline_shape_line.is_some() {
+                    self.payload::<crate::model::paragraph::LineSeg>(1)?;
+                }
                 self.record_work(&(
                     &para.layout_field_values,
                     &para.source_line_seg_vertical_pos,

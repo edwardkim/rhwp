@@ -1,0 +1,822 @@
+[
+  {
+    "pr": 10519,
+    "key": "symbol-slot-gungsuh-2020",
+    "backend": "native",
+    "pages": 1,
+    "min": 99.47,
+    "declines": [],
+    "rises": [
+      {
+        "page": 1,
+        "base": 98.82,
+        "candidate": 99.47
+      }
+    ]
+  },
+  {
+    "pr": 10519,
+    "key": "symbol-slot-gungsuh-2020",
+    "backend": "wasm",
+    "pages": 1,
+    "min": 99.47,
+    "declines": [],
+    "rises": [
+      {
+        "page": 1,
+        "base": 98.83,
+        "candidate": 99.47
+      }
+    ]
+  },
+  {
+    "pr": 10519,
+    "key": "symbol-slot-gungsuh-2024",
+    "backend": "native",
+    "pages": 1,
+    "min": 99.47,
+    "declines": [],
+    "rises": [
+      {
+        "page": 1,
+        "base": 98.82,
+        "candidate": 99.47
+      }
+    ]
+  },
+  {
+    "pr": 10519,
+    "key": "symbol-slot-gungsuh-2024",
+    "backend": "wasm",
+    "pages": 1,
+    "min": 99.47,
+    "declines": [],
+    "rises": [
+      {
+        "page": 1,
+        "base": 98.83,
+        "candidate": 99.47
+      }
+    ]
+  },
+  {
+    "pr": 10519,
+    "key": "symbol-slot-hft-hanyang-junggothic-2020",
+    "backend": "native",
+    "pages": 1,
+    "min": 99.46,
+    "declines": [],
+    "rises": [
+      {
+        "page": 1,
+        "base": 96.65,
+        "candidate": 99.46
+      }
+    ]
+  },
+  {
+    "pr": 10519,
+    "key": "symbol-slot-hft-hanyang-junggothic-2020",
+    "backend": "wasm",
+    "pages": 1,
+    "min": 99.34,
+    "declines": [],
+    "rises": [
+      {
+        "page": 1,
+        "base": 96.53,
+        "candidate": 99.34
+      }
+    ]
+  },
+  {
+    "pr": 10519,
+    "key": "symbol-slot-hft-hanyang-junggothic-2024",
+    "backend": "native",
+    "pages": 1,
+    "min": 98.88,
+    "declines": [],
+    "rises": [
+      {
+        "page": 1,
+        "base": 96.17,
+        "candidate": 98.88
+      }
+    ]
+  },
+  {
+    "pr": 10519,
+    "key": "symbol-slot-hft-hanyang-junggothic-2024",
+    "backend": "wasm",
+    "pages": 1,
+    "min": 98.84,
+    "declines": [],
+    "rises": [
+      {
+        "page": 1,
+        "base": 96.1,
+        "candidate": 98.84
+      }
+    ]
+  },
+  {
+    "pr": 10519,
+    "key": "symbol-slot-hft-human-myeongjo-2020",
+    "backend": "native",
+    "pages": 1,
+    "min": 99.58,
+    "declines": [],
+    "rises": [
+      {
+        "page": 1,
+        "base": 95.44,
+        "candidate": 99.58
+      }
+    ]
+  },
+  {
+    "pr": 10519,
+    "key": "symbol-slot-hft-human-myeongjo-2020",
+    "backend": "wasm",
+    "pages": 1,
+    "min": 99.58,
+    "declines": [],
+    "rises": [
+      {
+        "page": 1,
+        "base": 95.45,
+        "candidate": 99.58
+      }
+    ]
+  },
+  {
+    "pr": 10519,
+    "key": "symbol-slot-hft-human-myeongjo-2024",
+    "backend": "native",
+    "pages": 1,
+    "min": 98.81,
+    "declines": [],
+    "rises": [
+      {
+        "page": 1,
+        "base": 95.24,
+        "candidate": 98.81
+      }
+    ]
+  },
+  {
+    "pr": 10519,
+    "key": "symbol-slot-hft-human-myeongjo-2024",
+    "backend": "wasm",
+    "pages": 1,
+    "min": 98.81,
+    "declines": [],
+    "rises": [
+      {
+        "page": 1,
+        "base": 95.17,
+        "candidate": 98.81
+      }
+    ]
+  },
+  {
+    "pr": 10519,
+    "key": "symbol-slot-hysinmyeongjo-2020",
+    "backend": "native",
+    "pages": 1,
+    "min": 99.96,
+    "declines": [],
+    "rises": [
+      {
+        "page": 1,
+        "base": 95.62,
+        "candidate": 99.96
+      }
+    ]
+  },
+  {
+    "pr": 10519,
+    "key": "symbol-slot-hysinmyeongjo-2020",
+    "backend": "wasm",
+    "pages": 1,
+    "min": 99.96,
+    "declines": [],
+    "rises": [
+      {
+        "page": 1,
+        "base": 95.65,
+        "candidate": 99.96
+      }
+    ]
+  },
+  {
+    "pr": 10519,
+    "key": "symbol-slot-hysinmyeongjo-2024",
+    "backend": "native",
+    "pages": 1,
+    "min": 99.17,
+    "declines": [],
+    "rises": [
+      {
+        "page": 1,
+        "base": 95.37,
+        "candidate": 99.17
+      }
+    ]
+  },
+  {
+    "pr": 10519,
+    "key": "symbol-slot-hysinmyeongjo-2024",
+    "backend": "wasm",
+    "pages": 1,
+    "min": 99.15,
+    "declines": [],
+    "rises": [
+      {
+        "page": 1,
+        "base": 95.38,
+        "candidate": 99.15
+      }
+    ]
+  },
+  {
+    "pr": 10519,
+    "key": "lang-slot-ranges-2020",
+    "backend": "native",
+    "pages": 2,
+    "min": 98.88,
+    "declines": [],
+    "rises": [
+      {
+        "page": 1,
+        "base": 99.9,
+        "candidate": 100.0
+      }
+    ]
+  },
+  {
+    "pr": 10519,
+    "key": "lang-slot-ranges-2020",
+    "backend": "wasm",
+    "pages": 2,
+    "min": 98.88,
+    "declines": [],
+    "rises": [
+      {
+        "page": 1,
+        "base": 99.9,
+        "candidate": 100.0
+      }
+    ]
+  },
+  {
+    "pr": 10519,
+    "key": "lang-slot-ranges-2024",
+    "backend": "native",
+    "pages": 2,
+    "min": 98.88,
+    "declines": [
+      {
+        "page": 1,
+        "base": 99.92,
+        "candidate": 99.83
+      }
+    ],
+    "rises": []
+  },
+  {
+    "pr": 10519,
+    "key": "lang-slot-ranges-2024",
+    "backend": "wasm",
+    "pages": 2,
+    "min": 98.88,
+    "declines": [
+      {
+        "page": 1,
+        "base": 99.92,
+        "candidate": 99.82
+      }
+    ],
+    "rises": []
+  },
+  {
+    "pr": 10519,
+    "key": "germany_law_ch3_resaved2020-2020",
+    "backend": "native",
+    "pages": 11,
+    "min": 99.65,
+    "declines": [],
+    "rises": []
+  },
+  {
+    "pr": 10519,
+    "key": "germany_law_ch3_resaved2020-2020",
+    "backend": "wasm",
+    "pages": 11,
+    "min": 98.85,
+    "declines": [],
+    "rises": []
+  },
+  {
+    "pr": 10523,
+    "key": "restriction_overseas_study",
+    "backend": "native",
+    "pages": 227,
+    "min": 51.05,
+    "declines": [],
+    "rises": [
+      {
+        "page": 3,
+        "base": 86.12,
+        "candidate": 100.0
+      },
+      {
+        "page": 55,
+        "base": 98.87,
+        "candidate": 99.94
+      },
+      {
+        "page": 108,
+        "base": 95.82,
+        "candidate": 96.54
+      },
+      {
+        "page": 119,
+        "base": 85.78,
+        "candidate": 99.9
+      },
+      {
+        "page": 120,
+        "base": 90.0,
+        "candidate": 99.98
+      },
+      {
+        "page": 121,
+        "base": 35.4,
+        "candidate": 99.97
+      },
+      {
+        "page": 122,
+        "base": 98.14,
+        "candidate": 99.97
+      },
+      {
+        "page": 170,
+        "base": 99.81,
+        "candidate": 99.97
+      }
+    ]
+  },
+  {
+    "pr": 10523,
+    "key": "restriction_overseas_study",
+    "backend": "wasm",
+    "pages": 227,
+    "min": 51.75,
+    "declines": [],
+    "rises": [
+      {
+        "page": 55,
+        "base": 98.93,
+        "candidate": 99.97
+      },
+      {
+        "page": 108,
+        "base": 95.82,
+        "candidate": 96.53
+      },
+      {
+        "page": 119,
+        "base": 85.76,
+        "candidate": 99.91
+      },
+      {
+        "page": 120,
+        "base": 89.83,
+        "candidate": 100.0
+      },
+      {
+        "page": 121,
+        "base": 35.61,
+        "candidate": 99.96
+      },
+      {
+        "page": 122,
+        "base": 98.08,
+        "candidate": 100.0
+      },
+      {
+        "page": 170,
+        "base": 99.84,
+        "candidate": 100.0
+      }
+    ]
+  },
+  {
+    "pr": 10523,
+    "key": "facility_pollution_study",
+    "backend": "native",
+    "pages": 241,
+    "min": 54.42,
+    "declines": [],
+    "rises": [
+      {
+        "page": 57,
+        "base": 94.22,
+        "candidate": 100.0
+      },
+      {
+        "page": 58,
+        "base": 59.47,
+        "candidate": 100.0
+      },
+      {
+        "page": 60,
+        "base": 99.65,
+        "candidate": 99.99
+      },
+      {
+        "page": 62,
+        "base": 99.84,
+        "candidate": 99.99
+      },
+      {
+        "page": 65,
+        "base": 99.8,
+        "candidate": 99.99
+      },
+      {
+        "page": 157,
+        "base": 99.75,
+        "candidate": 99.99
+      },
+      {
+        "page": 219,
+        "base": 99.21,
+        "candidate": 99.27
+      },
+      {
+        "page": 223,
+        "base": 94.44,
+        "candidate": 94.49
+      }
+    ]
+  },
+  {
+    "pr": 10523,
+    "key": "facility_pollution_study",
+    "backend": "wasm",
+    "pages": 241,
+    "min": 54.47,
+    "declines": [],
+    "rises": [
+      {
+        "page": 57,
+        "base": 93.81,
+        "candidate": 99.53
+      },
+      {
+        "page": 58,
+        "base": 60.23,
+        "candidate": 99.98
+      },
+      {
+        "page": 60,
+        "base": 99.65,
+        "candidate": 99.99
+      },
+      {
+        "page": 62,
+        "base": 99.83,
+        "candidate": 99.99
+      },
+      {
+        "page": 65,
+        "base": 99.78,
+        "candidate": 99.98
+      },
+      {
+        "page": 157,
+        "base": 99.73,
+        "candidate": 99.98
+      },
+      {
+        "page": 219,
+        "base": 99.18,
+        "candidate": 99.25
+      },
+      {
+        "page": 223,
+        "base": 94.32,
+        "candidate": 94.38
+      }
+    ]
+  },
+  {
+    "pr": 10523,
+    "key": "issue1937_rowbreak_footnote_overpagination",
+    "backend": "native",
+    "pages": 50,
+    "min": 99.34,
+    "declines": [],
+    "rises": [
+      {
+        "page": 39,
+        "base": 99.97,
+        "candidate": 100.0
+      },
+      {
+        "page": 44,
+        "base": 99.91,
+        "candidate": 100.0
+      }
+    ]
+  },
+  {
+    "pr": 10523,
+    "key": "issue1937_rowbreak_footnote_overpagination",
+    "backend": "wasm",
+    "pages": 50,
+    "min": 99.34,
+    "declines": [],
+    "rises": [
+      {
+        "page": 39,
+        "base": 99.97,
+        "candidate": 99.99
+      }
+    ]
+  },
+  {
+    "pr": 10527,
+    "key": "teacher-eval-survey-full40",
+    "backend": "native",
+    "pages": 40,
+    "min": 96.59,
+    "declines": [],
+    "rises": [
+      {
+        "page": 19,
+        "base": 99.97,
+        "candidate": 100.0
+      },
+      {
+        "page": 20,
+        "base": 99.95,
+        "candidate": 100.0
+      },
+      {
+        "page": 21,
+        "base": 99.94,
+        "candidate": 100.0
+      },
+      {
+        "page": 22,
+        "base": 99.94,
+        "candidate": 100.0
+      },
+      {
+        "page": 23,
+        "base": 99.94,
+        "candidate": 100.0
+      },
+      {
+        "page": 24,
+        "base": 99.96,
+        "candidate": 100.0
+      },
+      {
+        "page": 25,
+        "base": 99.96,
+        "candidate": 100.0
+      },
+      {
+        "page": 26,
+        "base": 99.93,
+        "candidate": 100.0
+      },
+      {
+        "page": 29,
+        "base": 99.95,
+        "candidate": 100.0
+      },
+      {
+        "page": 30,
+        "base": 99.93,
+        "candidate": 100.0
+      },
+      {
+        "page": 31,
+        "base": 99.91,
+        "candidate": 100.0
+      },
+      {
+        "page": 32,
+        "base": 99.92,
+        "candidate": 100.0
+      },
+      {
+        "page": 33,
+        "base": 99.89,
+        "candidate": 100.0
+      },
+      {
+        "page": 34,
+        "base": 99.9,
+        "candidate": 100.0
+      },
+      {
+        "page": 35,
+        "base": 99.89,
+        "candidate": 100.0
+      }
+    ]
+  },
+  {
+    "pr": 10527,
+    "key": "teacher-eval-survey-full40",
+    "backend": "wasm",
+    "pages": 40,
+    "min": 95.41,
+    "declines": [],
+    "rises": [
+      {
+        "page": 19,
+        "base": 99.1,
+        "candidate": 100.0
+      },
+      {
+        "page": 20,
+        "base": 98.83,
+        "candidate": 100.0
+      },
+      {
+        "page": 21,
+        "base": 98.79,
+        "candidate": 100.0
+      },
+      {
+        "page": 22,
+        "base": 98.82,
+        "candidate": 100.0
+      },
+      {
+        "page": 23,
+        "base": 98.94,
+        "candidate": 100.0
+      },
+      {
+        "page": 24,
+        "base": 98.87,
+        "candidate": 100.0
+      },
+      {
+        "page": 25,
+        "base": 98.99,
+        "candidate": 100.0
+      },
+      {
+        "page": 26,
+        "base": 99.12,
+        "candidate": 100.0
+      },
+      {
+        "page": 29,
+        "base": 99.11,
+        "candidate": 100.0
+      },
+      {
+        "page": 30,
+        "base": 98.82,
+        "candidate": 100.0
+      },
+      {
+        "page": 31,
+        "base": 98.8,
+        "candidate": 100.0
+      },
+      {
+        "page": 32,
+        "base": 98.82,
+        "candidate": 100.0
+      },
+      {
+        "page": 33,
+        "base": 98.91,
+        "candidate": 100.0
+      },
+      {
+        "page": 34,
+        "base": 98.77,
+        "candidate": 100.0
+      },
+      {
+        "page": 35,
+        "base": 98.87,
+        "candidate": 100.0
+      }
+    ]
+  },
+  {
+    "pr": 10527,
+    "key": "teacher-eval-survey-table-p19",
+    "backend": "native",
+    "pages": 3,
+    "min": 99.47,
+    "declines": [],
+    "rises": [
+      {
+        "page": 1,
+        "base": 99.95,
+        "candidate": 100.0
+      }
+    ]
+  },
+  {
+    "pr": 10527,
+    "key": "teacher-eval-survey-table-p19",
+    "backend": "wasm",
+    "pages": 3,
+    "min": 99.11,
+    "declines": [],
+    "rises": [
+      {
+        "page": 1,
+        "base": 98.6,
+        "candidate": 100.0
+      }
+    ]
+  },
+  {
+    "pr": 10527,
+    "key": "legacy-symbols-v5.0.1.5",
+    "backend": "native",
+    "pages": 1,
+    "min": 100.0,
+    "declines": [],
+    "rises": []
+  },
+  {
+    "pr": 10527,
+    "key": "legacy-symbols-v5.0.1.5",
+    "backend": "wasm",
+    "pages": 1,
+    "min": 100.0,
+    "declines": [],
+    "rises": []
+  },
+  {
+    "pr": 10527,
+    "key": "legacy-symbols-v5.0.1.6",
+    "backend": "native",
+    "pages": 1,
+    "min": 99.7,
+    "declines": [],
+    "rises": []
+  },
+  {
+    "pr": 10527,
+    "key": "legacy-symbols-v5.0.1.6",
+    "backend": "wasm",
+    "pages": 1,
+    "min": 99.67,
+    "declines": [],
+    "rises": []
+  },
+  {
+    "pr": 10530,
+    "key": "anchor_ladder",
+    "backend": "native",
+    "pages": 1,
+    "min": 100.0,
+    "declines": [],
+    "rises": []
+  },
+  {
+    "pr": 10530,
+    "key": "anchor_ladder",
+    "backend": "wasm",
+    "pages": 1,
+    "min": 100.0,
+    "declines": [],
+    "rises": []
+  },
+  {
+    "pr": 10530,
+    "key": "pps_design_eval_guideline_comparison",
+    "backend": "native",
+    "pages": 39,
+    "min": 98.22,
+    "declines": [],
+    "rises": []
+  },
+  {
+    "pr": 10530,
+    "key": "pps_design_eval_guideline_comparison",
+    "backend": "wasm",
+    "pages": 39,
+    "min": 98.23,
+    "declines": [],
+    "rises": []
+  }
+]

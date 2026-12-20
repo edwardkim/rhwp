@@ -13,9 +13,16 @@ import 'support/fake_gpu_presentation.dart';
 
 class _CaretTransport extends EditingTransport {
   bool offscreen = false;
+  bool repaginate = false;
   double startY = 790, endY = 848;
   bool holdCaret = false;
   Map<String, Object?>? heldCaret;
+
+  @override
+  Map<String, Object?> get info => {
+    ...super.info,
+    if (repaginate && offscreen) 'pageCount': 2,
+  };
 
   @override
   Future<Map<String, Object?>> hostRequest(
@@ -61,6 +68,7 @@ void main() {
     'motion',
     'late',
     'interior',
+    'repaginate',
     'resize',
     'navigate',
   ]) {
@@ -76,6 +84,10 @@ void main() {
       if (mode == 'interior') {
         transport.startY = 384;
         transport.endY = 384;
+      }
+      if (mode == 'repaginate') {
+        transport.startY = 384;
+        transport.repaginate = true;
       }
       final plugin = AndroidPlugin()
         ..frameFreezeSupported = true
@@ -124,6 +136,7 @@ void main() {
         expect(plugin.submissions.last['height'], 1481);
         final id = tester.widget<Texture>(texture).textureId;
         final initial = plugin.submissions.length;
+        final captured = transport.capturedPages.length;
         plugin.publish = false;
         if (edit) {
           transport.holdCaret = true;
@@ -142,7 +155,7 @@ void main() {
             // A normal in-view keystroke can capture without waiting for
             // the native caret query to resolve.
             expect(gpu.documentSurfaceSize, isNotNull);
-          } else {
+          } else if (mode != 'repaginate') {
             expect(gpu.documentSurfaceSize, isNull);
           }
           if (mode == 'late') {
@@ -161,11 +174,21 @@ void main() {
             await tester.pump();
             expect(gpu.documentSurfaceSize, isNotNull);
           }
+          if (mode == 'repaginate') {
+            expect(document.info!.pageCount, 2);
+            await tester.pump(const Duration(milliseconds: 60));
+            expect(
+              plugin.submissions,
+              hasLength(initial),
+              reason:
+                  'An edit that changes pagination waits for its moved caret.',
+            );
+          }
           transport.releaseCaret();
         } else {
           await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
         }
-        if (mode != 'typing' && mode != 'motion') {
+        if (mode != 'typing' && mode != 'motion' && mode != 'repaginate') {
           plugin.publish = true;
           await pumpUntil(tester, () => editor!.pending == 0 && gpu.canDisplay);
           if (mode == 'navigate') expect(pages.scrollOffset, 165);
@@ -218,6 +241,11 @@ void main() {
         expect(tester.widget<Texture>(texture).freeze, isFalse);
         expect(tester.getTopLeft(texture), origin);
         expect(pages.androidRendererStatus!['output'], 'gpuTexture');
+        if (mode == 'repaginate') {
+          await tester.pump(const Duration(milliseconds: 200));
+          expect(targets, hasLength(1));
+          expect(transport.capturedPages.length - captured, 1);
+        }
         expect(tester.takeException(), isNull);
       } finally {
         transport.releaseCaret();

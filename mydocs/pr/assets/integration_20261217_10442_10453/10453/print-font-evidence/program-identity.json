@@ -1,0 +1,41 @@
+{
+  "sangju": {
+    "page": 1,
+    "codepoint": "U+25CB",
+    "pdf_font": "Type3 /T6",
+    "pdf_charproc_object": 34,
+    "slot": 5,
+    "font_id": 7,
+    "source": "한양신명조",
+    "program_file": "SPMJ.otf",
+    "program_sha256": "bb971d01e852991e2971677c54072d34583f5e8025fdfa09bc47d48393aade90",
+    "font_family": "Myeongjo",
+    "comparison": "all 12 path operations and integer-truncated Bezier control points exactly match the PDF CharProc",
+    "unmatched_prior_file": "HGSMJ.otf",
+    "prior_sha256": "15c7548e28a7f572397045167197a81d4a31724b4e19761f86683e0d64d717db",
+    "old_native_raw": 97.36864,
+    "bound_native_raw": 100.0
+  },
+  "regulatory": {
+    "pages": [
+      1,
+      2
+    ],
+    "pdf_font": "H2gtrM",
+    "pdf_object": 28,
+    "codepoint": "U+00B7",
+    "source": "한양중고딕",
+    "declared_substitute": "HY중고딕 / HYGothic-Medium",
+    "program_file": "H2GTRM.TTF",
+    "program_sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5",
+    "proof": "PDF embedded H2gtrM has full-em middle dot. HWP declares HY중고딕 as substitute. Bound program is same PostScript family; remaining auto environment preserved.",
+    "old_native_raw": [
+      99.91073,
+      97.44988
+    ],
+    "bound_native_raw": [
+      99.91073,
+      99.95561
+    ]
+  }
+}

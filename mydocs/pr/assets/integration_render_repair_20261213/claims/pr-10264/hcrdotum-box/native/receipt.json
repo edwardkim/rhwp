@@ -1,0 +1,23 @@
+{
+  "pr": 10264,
+  "case": "hcrdotum-box",
+  "backend": "native",
+  "head": "4459c8b62a5f4aae6cf3a7a91b1709bcb2c1bf55",
+  "pages": 3,
+  "minimum": 99.59702,
+  "tsv_sha256": "9401240eef1d9fd1dab75fc047a8f72c7d42886c65525747a52316a6a39a7598",
+  "input_sha256": "b0e9ef8709dde9d4adeffb92070606cfe6105d748bc07e85bcf85692afcb39c6",
+  "pdf_sha256": "84c35339c27c87d474a7fe0a40b880cff067770cc0c57d1e592b1a2ff7dddcc9",
+  "visual_evidence": [
+    {
+      "page": 2,
+      "raw_score": 100.0,
+      "files": {
+        "overlay-002.png": "13cd463d03ce39aa1ccf1107bb6c5d33c2ddb88394ab29c5911343df4b3589cd",
+        "pdf-002.png": "0ed7c1d1d3057d4aa3b9fa5bb47e2f0d45dfd97e38107ad5403b63684d43c254",
+        "raw-002.png": "e698edf8ec4c682905393a2d0f04adc1844317be40a587e999f0b61d6a39be09",
+        "review-002.png": "b747f51f95d3411fcf8970638b8f378808e7d60b09fc81ea2cf1c6d180ffcef0"
+      }
+    }
+  ]
+}

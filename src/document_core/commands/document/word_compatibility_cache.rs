@@ -34,7 +34,7 @@ impl DocumentCore {
         let hu = |px| px_to_hwpunit(px, self.dpi);
         let mut frames = BTreeMap::new();
         for page in 0..self.page_count() {
-            let Ok(tree) = self.build_page_tree_cached(page) else {
+            let Ok(tree) = self.shared_page_tree_cached(page) else {
                 return;
             };
             for body in tree

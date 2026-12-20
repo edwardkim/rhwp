@@ -9,7 +9,7 @@ use std::fmt;
 
 use crate::paint::{
     LayerNode, LayerNodeKind, PageLayerTree, PaintOp, PaintVariantMeta, TextDecorationKind,
-    TextVariantKind,
+    TextSourceEntry, TextSourceId, TextVariantKind,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -271,10 +271,10 @@ struct VariantPartState {
 }
 
 pub fn validate_text_variant_scope(tree: &PageLayerTree) -> Result<(), TextVariantScopeError> {
-    validate_text_source_identity(tree)?;
+    let source_entries = validate_text_source_identity(tree)?;
     let mut group_leaf_paths = HashMap::new();
     validate_node(&tree.root, "root".to_string(), &mut group_leaf_paths)?;
-    validate_source_node(&tree.root, "root".to_string(), &tree.text_sources)?;
+    validate_source_node(&tree.root, "root".to_string(), &source_entries)?;
     validate_text_visual_node(
         &tree.root,
         "root".to_string(),
@@ -469,18 +469,22 @@ fn text_visual_name(role: TextVisualReplayRole) -> &'static str {
     }
 }
 
-fn validate_text_source_identity(tree: &PageLayerTree) -> Result<(), TextVariantScopeError> {
+type SourceEntryIndex<'a> = HashMap<TextSourceId, &'a TextSourceEntry>;
+
+fn validate_text_source_identity(
+    tree: &PageLayerTree,
+) -> Result<SourceEntryIndex<'_>, TextVariantScopeError> {
     let mut runs = Vec::new();
     collect_text_runs(&tree.root, "root".to_string(), &mut runs);
-    let mut source_paths = HashMap::new();
-    for (leaf, _, source) in &runs {
+    let mut run_indices = HashMap::with_capacity(runs.len());
+    for (index, (leaf, _, source)) in runs.iter().enumerate() {
         let Some(source) = source else {
             return Err(TextVariantScopeError::MissingTextSourceBinding { leaf: leaf.clone() });
         };
-        if let Some(first_leaf) = source_paths.insert(source.id.0, leaf.clone()) {
+        if let Some(first) = run_indices.insert(source.id, index) {
             return Err(TextVariantScopeError::DuplicateTextSourceId {
                 source_id: source.id.0,
-                first_leaf,
+                first_leaf: runs[first].0.clone(),
                 second_leaf: leaf.clone(),
             });
         }
@@ -491,17 +495,27 @@ fn validate_text_source_identity(tree: &PageLayerTree) -> Result<(), TextVariant
             table_entries: tree.text_sources.entries.len(),
         });
     }
-    for (leaf, run, source) in runs {
-        let source = source
-            .as_ref()
-            .expect("missing bindings were rejected above");
-        let matches = tree
-            .text_sources
-            .entries
-            .iter()
-            .filter(|entry| entry.matches_text_run(source, run))
-            .count();
+    // Entries may arrive in any order. Count full matches so malformed tables
+    // still report the same exact count and the first invalid run in paint order.
+    let mut source_entries = HashMap::with_capacity(runs.len());
+    let mut match_counts = vec![0usize; runs.len()];
+    for entry in &tree.text_sources.entries {
+        if let Some(&index) = run_indices.get(&entry.id) {
+            let (_, run, source) = &runs[index];
+            let source = source
+                .as_ref()
+                .expect("missing bindings were rejected above");
+            if entry.matches_text_run(source, run) {
+                match_counts[index] += 1;
+                source_entries.insert(entry.id, entry);
+            }
+        }
+    }
+    for ((leaf, _, source), matches) in runs.into_iter().zip(match_counts) {
         if matches != 1 {
+            let source = source
+                .as_ref()
+                .expect("missing bindings were rejected above");
             return Err(TextVariantScopeError::InvalidTextSourceEntry {
                 source_id: source.id.0,
                 matches,
@@ -509,7 +523,7 @@ fn validate_text_source_identity(tree: &PageLayerTree) -> Result<(), TextVariant
             });
         }
     }
-    Ok(())
+    Ok(source_entries)
 }
 
 fn collect_text_runs<'a>(
@@ -675,7 +689,7 @@ fn op_source(op: &PaintOp) -> Option<&crate::paint::TextSourceSpan> {
 fn validate_source_node(
     node: &LayerNode,
     path: String,
-    text_sources: &crate::paint::TextSourceTable,
+    text_sources: &SourceEntryIndex<'_>,
 ) -> Result<(), TextVariantScopeError> {
     match &node.kind {
         LayerNodeKind::Group { children, .. } => {
@@ -704,13 +718,9 @@ fn validate_source_fallback(
     source: &crate::paint::TextSourceSpan,
     variant: &PaintVariantMeta,
     leaf_path: &str,
-    text_sources: &crate::paint::TextSourceTable,
+    text_sources: &SourceEntryIndex<'_>,
 ) -> Result<(), TextVariantScopeError> {
-    let Some(entry) = text_sources
-        .entries
-        .iter()
-        .find(|entry| entry.id == source.id)
-    else {
+    let Some(entry) = text_sources.get(&source.id) else {
         return Err(TextVariantScopeError::SourceTableMismatch {
             equivalence_group: variant.equivalence_group.clone(),
             source_id: source.id.0,

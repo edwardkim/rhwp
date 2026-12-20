@@ -126,11 +126,21 @@ impl LayoutEngine {
                 .filter_map(|(slot, index)| {
                     let cell = &table.cells[index];
                     let end = *end_cut.get(slot)?;
-                    if end == 0 || !self.cell_has_plain_line_units(cell, table, styles) {
-                        return None;
-                    }
                     let units = self.cell_units(cell, table, styles);
                     let end = end.min(units.len());
+                    if end == 0 { return None; }
+                    if !self.cell_has_plain_line_units(cell, table, styles) {
+                        // 새 문단의 인라인 표를 통째로 이월하면 그 앞 글줄만 정렬한다.
+                        let next = units.get(end)?;
+                        let para = cell.paragraphs.get(next.para_idx)?;
+                        if next.para_idx == units[end-1].para_idx
+                            || !matches!(para.controls.as_slice(), [crate::model::control::Control::Table(child)] if child.common.treat_as_char)
+                            || !units[..end].iter().all(|unit| {
+                                let p = &cell.paragraphs[unit.para_idx];
+                                super::plain_cell_flow::paragraph_has_plain_flow(p)
+                                    && crate::renderer::para_has_no_stored_line_segs(p)
+                            }) { return None; }
+                    }
                     let advance = units[..end].iter().map(|unit| unit.height).sum();
                     let content = super::row_block_cut::CellCutFrame::new(
                         self, cell, table, styles, &units, 0,

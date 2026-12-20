@@ -1,4 +1,4 @@
-//! JPEG Print 자원의 source 창. 팔레트 색 수를 세는 완전 내포 창과 구분한다.
+//! Print 비트맵의 source 창. 팔레트 색 수를 세는 완전 내포 창과 구분한다.
 
 use crate::renderer::render_tree::ImageNode;
 
@@ -15,6 +15,93 @@ fn source_header(
             && header.height <= crate::renderer::image_header::CANVASKIT_MAX_IMAGE_DIMENSION
             && u64::from(header.width) * u64::from(header.height) <= MAX_SOURCE_PIXELS
     })
+}
+
+/// 2020 Print에서 그림 바이트를 교체한 뒤 예전 자르기 범위가 남은 경우다.
+/// imgDim이나 물리 해상도가 없고 두 끝점이 기본 픽셀 범위를 벗어나더라도,
+/// 한 축이 정하는 등방 배율로 다른 축까지 담을 수 있으면 그 배율을 보존한다.
+pub(crate) fn intersect_print_bitmap_crop(image: &mut ImageNode) {
+    let Some((left, top, right, bottom)) = image.crop else {
+        return;
+    };
+    if image.original_size_hu.is_some()
+        || image.fill_mode.is_some()
+        || image.source_rect.is_some()
+        || image.content_inset.is_some()
+        || image.external_path.is_some()
+        || image.effect != crate::model::image::ImageEffect::RealPic
+        || image.brightness != 0
+        || image.contrast != 0
+        || left < 0
+        || top < 0
+        || right <= left
+        || bottom <= top
+        || (left == 0) == (top == 0)
+    {
+        return;
+    }
+    let Some(bytes) = image
+        .data
+        .as_deref()
+        .filter(|b| b.len() <= crate::model::bin_data::MAX_BIN_DATA_BYTES)
+    else {
+        return;
+    };
+    if !matches!(
+        super::detect_image_mime_type(bytes),
+        "image/jpeg" | "image/png"
+    ) {
+        return;
+    }
+    let Some(header) =
+        super::canvaskit_encoded_image_header(bytes).filter(|h| h.is_within_decode_limits())
+    else {
+        return;
+    };
+    // 헤더 한도를 확인했으므로 75 HWPUNIT/px 변환은 i32 범위 안이다.
+    let (width, height) = (header.width as i32 * 75, header.height as i32 * 75);
+    if right <= width || bottom <= height {
+        return;
+    }
+    let x_extent = i64::from(right) * i64::from(height);
+    let y_extent = i64::from(bottom) * i64::from(width);
+    if (left == 0 && y_extent <= x_extent) || (top == 0 && x_extent <= y_extent) {
+        return;
+    }
+    // 물리 단위가 없는 정사각 픽셀 JFIF와 IHDR·IDAT·IEND만 있는 RGB
+    // PNG에만 적용한다. pHYs나 EXIF가 있으면 해상도를 추측하지 않는다.
+    use crate::renderer::image_header::{find_jpeg_segment, CanvasKitEncodedImageFormat};
+    let plain = match header.format {
+        CanvasKitEncodedImageFormat::Png => {
+            let Some([a, b, c, d, rest @ ..]) = bytes.get(33..) else {
+                return;
+            };
+            let size = u32::from_be_bytes([*a, *b, *c, *d]) as usize;
+            bytes.get(24..26) == Some(&[8, 2])
+                && rest.starts_with(b"IDAT")
+                && rest.len().checked_sub(4 + 4 + 12) == Some(size)
+                && rest.ends_with(b"\0\0\0\0IEND\xae\x42\x60\x82")
+        }
+        CanvasKitEncodedImageFormat::Jpeg => {
+            bytes.starts_with(b"\xff\xd8\xff\xe0\x00\x10JFIF\0")
+                && bytes.get(13) == Some(&0)
+                && bytes.get(14..16) == bytes.get(16..18)
+                && bytes.get(14..16) != Some(&[0, 0])
+                && bytes.ends_with(b"\xff\xd9")
+                && find_jpeg_segment(bytes, |marker, payload| {
+                    matches!(marker, 0xe1..=0xef)
+                        || (marker == 0xe0 && bytes.get(6..20) != Some(payload))
+                })
+                .is_none()
+        }
+        _ => false,
+    };
+    if !plain {
+        return;
+    }
+    // 원본 밖에서 시작하면 빈 선택을 유지해야 전체 그림이 다시 나타나지 않는다.
+    image.original_size_hu = Some((width as u32, height as u32));
+    image.crop = Some((left.min(width), top.min(height), width, height));
 }
 
 /// 독립 한컴 2024 Print의 JPEG 자원은 원점과 길이를 각각 정수화한다.

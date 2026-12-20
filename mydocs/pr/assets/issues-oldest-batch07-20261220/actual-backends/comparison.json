@@ -1,0 +1,58 @@
+[
+  {
+    "issue": 8143,
+    "backend": "canvaskit",
+    "raw": 100.0,
+    "width": 794,
+    "height": 1123
+  },
+  {
+    "issue": 8320,
+    "backend": "canvaskit",
+    "raw": 98.7478,
+    "width": 794,
+    "height": 1123
+  },
+  {
+    "issue": 8322,
+    "backend": "canvaskit",
+    "raw": 100.0,
+    "width": 794,
+    "height": 1123
+  },
+  {
+    "issue": 8323,
+    "backend": "canvaskit",
+    "raw": 100.0,
+    "width": 794,
+    "height": 1123
+  },
+  {
+    "issue": 8143,
+    "backend": "canvas2d",
+    "raw": 100.0,
+    "width": 794,
+    "height": 1123
+  },
+  {
+    "issue": 8320,
+    "backend": "canvas2d",
+    "raw": 99.55297,
+    "width": 794,
+    "height": 1123
+  },
+  {
+    "issue": 8322,
+    "backend": "canvas2d",
+    "raw": 100.0,
+    "width": 794,
+    "height": 1123
+  },
+  {
+    "issue": 8323,
+    "backend": "canvas2d",
+    "raw": 100.0,
+    "width": 794,
+    "height": 1123
+  }
+]

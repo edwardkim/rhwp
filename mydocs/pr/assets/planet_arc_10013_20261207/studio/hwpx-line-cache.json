@@ -1,0 +1,6 @@
+uncached-body 1 {'header': 1} identical True
+uncached-body 2 {'header': 1} identical True
+footnote 1 {'footNote': 9} identical True
+footnote 2 {'footNote': 9} identical True
+header-footer 1 {'header': 2, 'footer': 3} identical True
+header-footer 2 {'header': 2, 'footer': 3} identical True

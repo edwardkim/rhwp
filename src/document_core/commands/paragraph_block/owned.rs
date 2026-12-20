@@ -145,6 +145,7 @@ impl Walk {
                     }
                     Control::Shape(s) => child!(Node::Shape(s)),
                     Control::Picture(p) => caption!(p.caption.as_ref()),
+                    Control::Equation(eq) => caption!(eq.caption.as_ref()),
                     Control::Header(h) => child!(Node::Paras(&h.paragraphs)),
                     Control::Footer(f) => child!(Node::Paras(&f.paragraphs)),
                     Control::Footnote(n) => child!(Node::Paras(&n.paragraphs)),
@@ -169,7 +170,6 @@ impl Walk {
                     | Control::Ruby(_)
                     | Control::CharOverlap(_)
                     | Control::PageHide(_)
-                    | Control::Equation(_)
                     | Control::Unknown(_) => {}
                 },
                 Node::Shape(s) => {

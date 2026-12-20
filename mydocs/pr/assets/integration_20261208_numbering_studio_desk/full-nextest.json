@@ -1,0 +1,15 @@
+{
+  "code_sha": "bf2c86ab0af689af0041b4c3a649c5b9aca943a3",
+  "os": "macOS arm64",
+  "font_environment": "isolated CoreText and macOS system fonts",
+  "isolated_coretext_detected_paths": 504,
+  "ordinary_coretext_detected_paths": 1691,
+  "system_profiler_font_records": 232,
+  "elapsed_seconds": 534.02,
+  "total": 14814,
+  "passed": 14814,
+  "failed": 0,
+  "slow": 2,
+  "skipped": 45,
+  "sha256_log": "9e0518710a6e955d490bd7bc2c2d877a0d1bd8c611fa2ffe8e6c9089e370aa62"
+}

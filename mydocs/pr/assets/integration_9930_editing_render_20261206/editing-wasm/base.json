@@ -1,0 +1,32 @@
+{
+  "source_sha": "530bd909b27a5b50b1d3bd8b58697ae9d9d3d18c",
+  "wasm_sha256": "29bc7178c6985ad024e856805b878737bb2fd71a33bd27c4a8a311ad2745ea6c",
+  "section_start": {
+    "hwp": {
+      "pages": 1,
+      "sections": 1,
+      "text": [
+        "새 첫 문단",
+        "원래 구역의 첫 문단"
+      ]
+    },
+    "hwpx": {
+      "pages": 2,
+      "sections": 1,
+      "text": [
+        "새 첫 문단",
+        "원래 구역의 첫 문단"
+      ]
+    }
+  },
+  "table_merge": {
+    "after-text": {
+      "ok": true,
+      "combined_rows": 4
+    },
+    "before-only": {
+      "ok": true,
+      "combined_rows": 4
+    }
+  }
+}

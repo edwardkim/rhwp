@@ -1,0 +1,17 @@
+diff --git a/src/model/table/contradictory_grid.rs b/src/model/table/contradictory_grid.rs
+index 07a90277e1..dc002b9022 100644
+--- a/src/model/table/contradictory_grid.rs
++++ b/src/model/table/contradictory_grid.rs
+@@ -108,10 +108,8 @@ impl Table {
+         // 최소 열 폭으로 띄운 경계가 표 폭을 넘기면 한컴은 밀린 경계를 고정 경계에
+         // 겹쳐 폭 0 열로 둔다(한컴 2024 인쇄 실측: 앞 행이 고정한 경계 뒤의 경계가
+         // 같은 x 에 그려지고 나머지 경계는 등식 그대로). 그래도 넘치면 하한 해가 없다.
+-        // 행이 표 폭을 정하는 표(stale_width)는 표를 넓히므로 겹치지 않는다.
+-        let overflows =
+-            solve_lower(CONTRADICTION_MIN_COLUMN_HU) > target_end + BOUNDARY_TOLERANCE_HU;
+-        let collapsed = overflows && !rows_define_width;
++        let lower_end = solve_lower(CONTRADICTION_MIN_COLUMN_HU);
++        let collapsed = !rows_define_width && lower_end > target_end + BOUNDARY_TOLERANCE_HU;
+         if collapsed && solve_lower(0) > target_end + BOUNDARY_TOLERANCE_HU {
+             return Ok(None);
+         }

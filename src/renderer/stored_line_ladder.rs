@@ -61,6 +61,56 @@ fn unaccounted_topbottom_band_hu(para: &Paragraph) -> Option<i64> {
     )
 }
 
+/// 한 줄 문단의 실제 저장 상자를 글자와 인라인 수식이 함께 설명하는가.
+/// 줄 높이에 참여하는 수식이라도 affectLSpacing이 꺼져 있으면 줄 간격은
+/// 본문 글자 크기에서 나온다. 수식 존재만으로 저장 줄을 신뢰하지 않는다.
+pub(super) fn inline_equations_explain_row(
+    para: &Paragraph,
+    seg: &crate::model::paragraph::LineSeg,
+    max_fs: f64,
+    ls_type: LineSpacingType,
+    ls_val: f64,
+    dpi: f64,
+) -> bool {
+    if para.stored_text_partition_is_dirty()
+        || para.line_segs.len() != 1
+        || seg.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+        || max_fs <= 0.0
+    {
+        return false;
+    }
+    let text = super::composer::frame_metrics_for_line(max_fs, max_fs, ls_type, ls_val, dpi);
+    let mut height = text.line_height;
+    let mut baseline = text.baseline_distance;
+    let mut spacing_fs = max_fs;
+    for control in &para.controls {
+        let Control::Equation(eq) = control else {
+            continue;
+        };
+        if !eq.common.treat_as_char {
+            continue;
+        }
+        let Ok(h) = i32::try_from(eq.common.height) else {
+            return false;
+        };
+        if h <= 0 || !(0..=100).contains(&eq.baseline) {
+            return false;
+        }
+        height = height.max(h);
+        baseline = baseline.max((f64::from(h) * f64::from(eq.baseline) / 100.0).round() as i32);
+        if eq.common.affect_line_spacing {
+            spacing_fs = spacing_fs.max(hwpunit_to_px(h, dpi));
+        }
+    }
+    height > text.line_height
+        && seg.line_height == height
+        && seg.text_height == height
+        && seg.baseline_distance == baseline
+        && seg.line_spacing
+            == super::composer::frame_metrics_for_line(spacing_fs, max_fs, ls_type, ls_val, dpi)
+                .line_spacing
+}
+
 pub(crate) fn stored_line_ladder_is_uniform_filler(
     paragraphs: &[crate::model::paragraph::Paragraph],
     styles: &ResolvedStyleSet,
@@ -122,7 +172,16 @@ pub(crate) fn stored_line_ladder_is_uniform_filler(
             .unwrap_or((LineSpacingType::Percent, 160.0));
         let (font_lh, font_ls) = corrected_line_metrics(0.0, 0.0, max_fs, ls_type, ls_val);
         let stored_advance = hwpunit_to_px(step, DEFAULT_DPI);
-        let font_contradiction = max_fs > 0.0 && (font_lh + font_ls - stored_advance).abs() > 0.5;
+        let font_contradiction = max_fs > 0.0
+            && (font_lh + font_ls - stored_advance).abs() > 0.5
+            && !inline_equations_explain_row(
+                para,
+                seg,
+                max_fs,
+                ls_type,
+                ls_val,
+                styles.resolved_dpi.unwrap_or(DEFAULT_DPI),
+            );
         // 같은 걸음의 다음 저장 줄이 있어야 객체 점유와 대조할 수 있다.
         // 쪽/종이 앵커·TAC·오프셋 객체는 이 문단의 줄 전진을 뜻하지 않는다.
         let object_contradiction = index + 1 < paragraphs.len()

@@ -1,0 +1,16 @@
+file	format	lastSavedWith	metadata_appVersion
+tests/fixtures/issue_10403/review/A-protected_se_60_30.hwpx	hwpx	"{""confidence"": ""metadata"", ""product"": ""hancom-office-2022"", ""version"": ""12.0.0.535""}"	12, 0, 0, 535 WIN32LEWindows_10
+tests/fixtures/issue_10403/review/A_se_60_30.hwpx	hwpx	"{""confidence"": ""metadata"", ""product"": ""hancom-office-2022"", ""version"": ""12.0.0.535""}"	12, 0, 0, 535 WIN32LEWindows_10
+tests/fixtures/issue_10403/review/B-protected_se_60_30.hwpx	hwpx	"{""confidence"": ""metadata"", ""product"": ""hancom-office-2022"", ""version"": ""12.0.0.535""}"	12, 0, 0, 535 WIN32LEWindows_10
+tests/fixtures/issue_10403/review/M_e_60_0.hwpx	hwpx	"{""confidence"": ""metadata"", ""product"": ""hancom-office-2022"", ""version"": ""12.0.0.535""}"	12, 0, 0, 535 WIN32LEWindows_10
+tests/fixtures/issue_10403/review/M_se_60_0.hwpx	hwpx	"{""confidence"": ""metadata"", ""product"": ""hancom-office-2022"", ""version"": ""12.0.0.535""}"	12, 0, 0, 535 WIN32LEWindows_10
+tests/fixtures/issue_10403/review/api-M-31406-11383.hwpx	hwpx	"{""confidence"": ""metadata"", ""product"": ""hancom-office-2022"", ""version"": ""12.0.0.535""}"	12, 0, 0, 535 WIN32LEWindows_10
+tests/fixtures/issue_10403/table_handle_A.hwpx	hwpx	"{""confidence"": ""metadata"", ""product"": ""hancom-office-2022"", ""version"": ""12.0.0.535""}"	12, 0, 0, 535 WIN32LEWindows_10
+tests/fixtures/issue_10403/review/table_handle_A-protected.hwpx	hwpx	"{""confidence"": ""metadata"", ""product"": ""hancom-office-2022"", ""version"": ""12.0.0.535""}"	12, 0, 0, 535 WIN32LEWindows_10
+tests/fixtures/issue_10403/table_handle_A2.hwpx	hwpx	"{""confidence"": ""metadata"", ""product"": ""hancom-office-2022"", ""version"": ""12.0.0.535""}"	12, 0, 0, 535 WIN32LEWindows_10
+tests/fixtures/issue_10403/table_handle_B.hwpx	hwpx	"{""confidence"": ""metadata"", ""product"": ""hancom-office-2022"", ""version"": ""12.0.0.535""}"	12, 0, 0, 535 WIN32LEWindows_10
+tests/fixtures/issue_10403/review/table_handle_B-protected.hwpx	hwpx	"{""confidence"": ""metadata"", ""product"": ""hancom-office-2022"", ""version"": ""12.0.0.535""}"	12, 0, 0, 535 WIN32LEWindows_10
+tests/fixtures/issue_10403/table_handle_C.hwpx	hwpx	"{""confidence"": ""metadata"", ""product"": ""hancom-office-2022"", ""version"": ""12.0.0.535""}"	12, 0, 0, 535 WIN32LEWindows_10
+tests/fixtures/issue_10403/table_handle_D.hwpx	hwpx	"{""confidence"": ""metadata"", ""product"": ""hancom-office-2022"", ""version"": ""12.0.0.535""}"	12, 0, 0, 535 WIN32LEWindows_10
+tests/fixtures/issue_10403/table_handle_M.hwpx	hwpx	"{""confidence"": ""metadata"", ""product"": ""hancom-office-2022"", ""version"": ""12.0.0.535""}"	12, 0, 0, 535 WIN32LEWindows_10
+tests/fixtures/issue_10403/table_handle_Z.hwpx	hwpx	"{""confidence"": ""metadata"", ""product"": ""hancom-office-2022"", ""version"": ""12.0.0.535""}"	12, 0, 0, 535 WIN32LEWindows_10

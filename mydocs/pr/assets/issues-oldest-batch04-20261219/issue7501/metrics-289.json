@@ -1,0 +1,40 @@
+{
+  "page": 1,
+  "rhwp_png": "/Users/tsjang/Library/Logs/rhwp/issue-triage-20261219/batch-004/7501/raw-289.png",
+  "pdf_png": "/Users/tsjang/Library/Logs/rhwp/issue-triage-20261219/batch-004/7501/pdf-289.png",
+  "overlay_png": "/Users/tsjang/Library/Logs/rhwp/issue-triage-20261219/batch-004/7501/page289/overlay_001.png",
+  "width": 740,
+  "height": 1006,
+  "pixel_diff_threshold": 10,
+  "overlay_color_legend": {
+    "rhwp_only": "blue",
+    "pdf_only": "red",
+    "both_different": "orange",
+    "matching": "gray"
+  },
+  "total_pixels": 744440,
+  "diff_pixels": 16960,
+  "diff_ratio": 0.02278223,
+  "pixel_match_percent": 97.72178,
+  "ink_union_pixels": 203467,
+  "ink_diff_pixels": 15709,
+  "ink_diff_ratio": 0.07720662,
+  "ink_match_percent": 92.27934,
+  "visual_accuracy_proxy_percent": 92.27934,
+  "tolerant_content_match_radius_px": 2,
+  "silhouette_method": "threshold_boundary_color_support_v1",
+  "silhouette_raw_match_percent": 100.0,
+  "silhouette_raw_unmatched_pixels": 0,
+  "silhouette_boundary_reconciled_pixels": 0,
+  "silhouette_color_tolerance": 32,
+  "silhouette_content_union_pixels": 203467,
+  "tolerant_content_match_percent": 100.0,
+  "mean_abs_channel_delta": 1.165,
+  "max_channel_delta": 253,
+  "diff_bbox": [
+    97,
+    78,
+    739,
+    929
+  ]
+}

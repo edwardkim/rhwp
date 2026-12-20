@@ -1,0 +1,107 @@
+{
+  "productHead": "1e6f46e2fc132abb28209602298e3fc0d0fabd39",
+  "nativeBinarySha256": "9fb1f4b11318bcc4286c5ec0c49ae62946f91afb3ef66915c371d166050d59b6",
+  "compat": "2022",
+  "dpi": 96,
+  "diagnosticPrint": "Hancom 2020 11.0.0.9172, Hancom PDF 1.3.0.550",
+  "records": [
+    {
+      "case": "fit-mode0",
+      "pages": 2,
+      "nativeRaw": [
+        "100.00",
+        "100.00"
+      ],
+      "source": {
+        "name": "valid-table-20-mode0.hwpx",
+        "sha256": "36e95859327b930b1911ae5aabc4ffa39c3906dd9b73108a2850a5514a6dc348"
+      },
+      "print": {
+        "name": "valid-table-20-mode0-hwpx-2020.pdf",
+        "sha256": "d7432b465add0c9ca31bad575622593d9e6b00e24bce9278d1ed1d350638a59f"
+      }
+    },
+    {
+      "case": "fit-mode1",
+      "pages": 2,
+      "nativeRaw": [
+        "100.00",
+        "100.00"
+      ],
+      "source": {
+        "name": "valid-table-20-mode1.hwpx",
+        "sha256": "afcf3705234ec8561c8031d1c08898fea2eae936889c316ba04711c9cea1f349"
+      },
+      "print": {
+        "name": "valid-table-20-mode1-hwpx-2020.pdf",
+        "sha256": "91947e6938ca7404941db33533ec0c4496c09a4b541d858f62054d9d913b0f28"
+      }
+    },
+    {
+      "case": "fit-mode2",
+      "pages": 2,
+      "nativeRaw": [
+        "100.00",
+        "100.00"
+      ],
+      "source": {
+        "name": "valid-table-20-mode2.hwpx",
+        "sha256": "a8db232c8f781773264833f1c797f919d92445ec55e6d0f883b9e1ea60bf3e1e"
+      },
+      "print": {
+        "name": "valid-table-20-mode2-hwpx-2020.pdf",
+        "sha256": "478c677aa46082ad5c669739e77caa363cb32171ee727431b66519505f415c39"
+      }
+    },
+    {
+      "case": "oversize-mode0",
+      "pages": 2,
+      "nativeRaw": [
+        "100.00",
+        "100.00"
+      ],
+      "source": {
+        "name": "valid-table-60-mode0.hwpx",
+        "sha256": "66ecf7c9c21697b9d0d9478a0abab1d20f0dd141f2311b31c64a9d238a9ac49f"
+      },
+      "print": {
+        "name": "valid-table-60-mode0-hwpx-2020.pdf",
+        "sha256": "32262dc4845dd2bad6978647f502bc3fe33a2521b6973a1d7c60a94d493d354c"
+      }
+    },
+    {
+      "case": "oversize-mode1",
+      "pages": 3,
+      "nativeRaw": [
+        "100.00",
+        "100.00",
+        "100.00"
+      ],
+      "source": {
+        "name": "valid-table-60-mode1.hwpx",
+        "sha256": "810702d0be72d415bbfdde3c6d510f307c299494e575fd179b8e76ec7200d121"
+      },
+      "print": {
+        "name": "valid-table-60-mode1-hwpx-2020.pdf",
+        "sha256": "fddca9f2736b051aedf104276852b6466e822ddfae48929f86aea83df3a1b52a"
+      }
+    },
+    {
+      "case": "oversize-mode2",
+      "pages": 3,
+      "nativeRaw": [
+        "100.00",
+        "100.00",
+        "100.00"
+      ],
+      "source": {
+        "name": "valid-table-60-mode2.hwpx",
+        "sha256": "75d378f153dedb3db5c68a960a7614cafef005f50d4efe8ee8bc9fea6f4f6d4f"
+      },
+      "print": {
+        "name": "valid-table-60-mode2-hwpx-2020.pdf",
+        "sha256": "3e5c90531f3169ed33ea6dbf093f70420ccc436bdc01846501110980e27d1721"
+      }
+    }
+  ]
+}

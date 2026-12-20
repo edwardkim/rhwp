@@ -24,7 +24,7 @@ test('세 제공자 모두 모델 목록이 있고, 설정은 제공자·모델 
 });
 
 test('전송 동의는 제공자별 — 제공자를 바꾸면 다시 묻는다', () => {
-  const consent = { at: '2026-10-26T00:00:00.000Z', provider: 'claude' as AiProviderId };
+  const consent = { at: '2026-10-26T00:00:00.000Z', provider: 'claude' as AiProviderId, pageImages: true as const };
   assert.equal(hasConsent({ ...DEFAULT_AI_SETTINGS, consent }), true);
   assert.equal(hasConsent({ ...DEFAULT_AI_SETTINGS, provider: 'openai', model: 'gpt-6-astra', consent }), false);
   assert.deepEqual(normalizeAiSettings({ consent: { ...consent, provider: 'gemini' } }).consent, { ...consent, provider: 'gemini' });

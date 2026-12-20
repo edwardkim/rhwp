@@ -83,6 +83,7 @@ export interface AiToolResult {
  * 대화 이력 한 칸 — 제공자 중립.
  *
  * - `user`/`text`: 사용자가 쓴 말
+ * - `user`/`page_images`: 별도 쪽 이미지 검토 요청. 대화 이력에는 넣지 않는다.
  * - `user`/`tool_results`: 직전 assistant 의 도구 호출 결과 전부(한 메시지에 모은다).
  *   `note` 는 결과 뒤에 붙는 짧은 안내다(응답 언어 상기).
  * - `assistant`/`raw`: 제공자 응답 원형. 다음 요청에 **고치지 않고** 그대로 되돌린다
@@ -92,6 +93,7 @@ export interface AiToolResult {
  */
 export type AiMessage =
   | { role: 'user'; kind: 'text'; text: string }
+  | { role: 'user'; kind: 'page_images'; text: string; pngBase64: readonly string[] }
   | { role: 'user'; kind: 'tool_results'; results: readonly AiToolResult[]; note?: string }
   | { role: 'assistant'; kind: 'raw'; raw: unknown }
   | { role: 'assistant'; kind: 'text'; text: string };
@@ -121,6 +123,9 @@ export interface AiTurnRequest {
 }
 
 export interface AiProvider {
+  /** Image input is optional. Text editing must still work without it. */
+  supportsImageInput?(model: string): boolean;
+
   /**
    * 한 회차를 보내고 끝날 때까지 스트림을 흘린다. 실패는 `AiProviderError` 로 던진다.
    * `signal` 이 끊기면 `reason: 'aborted'` 로 던진다.

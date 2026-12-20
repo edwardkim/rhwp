@@ -1,0 +1,114 @@
+{
+  "source": "011124f897b6c149b11dcb61989f0062abc8f344",
+  "input_sha256": "6285223704c8b49e2ea60aea16c63bc3522d4bfe8109ee63f03584a6298e8674",
+  "reference_sha256": "3b8dcdd021905a473231399befa1ecee872bde530c6b5ffd451e7157905795ef",
+  "native_sha256": "be2248057b93d1ea9be1e0233461e0b5823f9c46058e765ba0d828f256ebe28a",
+  "dpi": 96,
+  "pages": {
+    "10": {
+      "score": 95.3,
+      "native_png_sha256": "d650eddcca1241a0243a6b2b09912d3df493f88efef26a79510c4abe7bc0d5d1",
+      "reference_png_sha256": "a554cd1766a322093e4a87d4fd451d15ee39b1dc085752c7f970290372b53db7",
+      "requested_and_actual_fonts": [
+        {
+          "requested": "",
+          "actual": "Noto Sans KR ExtraLight",
+          "characters": 5
+        },
+        {
+          "requested": "HCI Poppy",
+          "actual": "Noto Serif KR ExtraLight",
+          "characters": 94
+        },
+        {
+          "requested": "HY헤드라인M",
+          "actual": "Noto Sans KR Thin",
+          "characters": 23
+        },
+        {
+          "requested": "한양신명조",
+          "actual": "HCR Batang",
+          "characters": 10
+        },
+        {
+          "requested": "한양신명조",
+          "actual": "Noto Sans KR",
+          "characters": 24
+        },
+        {
+          "requested": "한양중고딕",
+          "actual": "HCR Batang",
+          "characters": 1
+        },
+        {
+          "requested": "한양중고딕",
+          "actual": "Noto Sans KR",
+          "characters": 147
+        },
+        {
+          "requested": "휴먼명조",
+          "actual": "Noto Sans KR",
+          "characters": 591
+        }
+      ],
+      "table_bullet": {
+        "codepoint": "U+2023",
+        "pdf_bullet_x": 280.0,
+        "pdf_following_text_x": 288.16,
+        "pdf_actual_bullet_face": "Haansoft Batang",
+        "pdf_bullet_glyph_advance_px": 8.16,
+        "native_bullet_box": {
+          "x": 280.0,
+          "y": 811.4,
+          "w": 17.5,
+          "h": 17.3
+        },
+        "native_following_text_box": {
+          "x": 297.5,
+          "y": 811.4,
+          "w": 271.1,
+          "h": 17.3
+        },
+        "native_following_text_x_excess_px": 9.34,
+        "native_requested_face": "한양신명조",
+        "native_painted_face": "HCR Batang",
+        "native_advance_source": "measuredOriginalGlyph",
+        "native_advance_hwpunit": 1312
+      }
+    },
+    "23": {
+      "score": 93.27,
+      "native_png_sha256": "e5434a3e52f40015d42fcd33ac38a32d6ab97a18e4f969e59334c30539464e20",
+      "reference_png_sha256": "72715443c0faea6b9f718b7c47eed00ea14af52d35206be9e25ae4e4c155e2f4",
+      "requested_and_actual_fonts": [
+        {
+          "requested": "",
+          "actual": "Noto Sans KR ExtraLight",
+          "characters": 6
+        },
+        {
+          "requested": "HY헤드라인M",
+          "actual": "Noto Sans KR Thin",
+          "characters": 4
+        }
+      ],
+      "title": {
+        "text": "참고자료",
+        "pdf_glyph_x": [
+          332.8,
+          364.8,
+          396.8,
+          428.8
+        ],
+        "pdf_glyph_face": "H2hdrM",
+        "native_box": {
+          "x": 332.9,
+          "y": 379.3,
+          "w": 128.0,
+          "h": 32.0
+        },
+        "native_painted_face": "Noto Sans KR Thin"
+      }
+    }
+  }
+}

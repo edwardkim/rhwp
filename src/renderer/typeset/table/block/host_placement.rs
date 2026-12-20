@@ -83,6 +83,10 @@ pub(super) fn saved_table_before_whitespace_line(
 pub(in crate::renderer::typeset) struct HostPlacementConstraint<'a> {
     pub(in crate::renderer::typeset) table: &'a crate::model::table::Table,
     pub(in crate::renderer::typeset) has_preceding_coanchored_float: bool,
+    /// [#9673] 앞 빈 앵커 자리차지 표의 저장 사다리가 이 문단 첫 줄을 그 바깥 상자 아래끝에 두었을 때
+    /// 그 아래끝(단 상대 px). 흐름은 문단 윗변(아래끝 − 앞 간격)에 있지만 자리차지 개체의 바깥
+    /// 상자는 앞 상자와 겹치지 않는다. typeset 은 표 띠를 배제 목록에 등록하지 않으므로 여기서 넘긴다.
+    pub(in crate::renderer::typeset) closed_previous_box_bottom: Option<f64>,
     pub(in crate::renderer::typeset) dpi: f64,
 }
 impl HostPlacementConstraint<'_> {
@@ -114,10 +118,17 @@ impl HostPlacementConstraint<'_> {
         ) {
             return placement;
         }
+        // 대구고등학교 가정통신문 41161219: 앞 간격 200·오프셋 0 의 뒤 표 위 괘선은 앞 상자 아래끝
+        // 7782 + 위 여백 141(한/글 2024 Print 219px). #9673 은 오프셋 2866 이 앞 간격보다 커서 불변.
+        let previous_box = self
+            .closed_previous_box_bottom
+            .filter(|bottom| bottom.is_finite())
+            .map(|bottom| st.current_height.min(bottom)..bottom + outer_top);
         placement.clear_occupied_bands(
             st.visible_float_exclusions
                 .iter()
-                .map(|zone| zone.top..zone.bottom + outer_top),
+                .map(|zone| zone.top..zone.bottom + outer_top)
+                .chain(previous_box),
         )
     }
 }

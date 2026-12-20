@@ -1,0 +1,3 @@
+4e1db5dbf7802cefe3945680ac02016e14b89949 feat(edit): 표 안의 표 칸 줄 정보·줄 캐럿 경로 API (#9748)
+149976b3a1c65cdfe136a8c9cd7d8b904084507a feat(edit): 표 안의 표 칸 스타일 경로 API (#9748)
+1dc17c3d5c127a76c63ee387ee7f0de2c35a68af feat(studio): 표 안의 표 칸 Home/End·조합 줄·스타일을 경로판으로 연결 (#9748)

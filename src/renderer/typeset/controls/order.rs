@@ -342,6 +342,45 @@ fn complete_whitespace_table_stream_with_storage<S: crate::storage::Storage>(
         == Some(para.char_count))
 }
 
+/// 겹침을 허용하지 않는(HWP 5.0 표 70 bit 14 = 0) 문단 기준 자리차지 표의 선언 상자
+/// (바깥 여백 포함, 문단 원점 기준 HWPUNIT).
+fn declared_float_table_band(ctrl: &Control) -> Option<(i64, i64)> {
+    match ctrl {
+        Control::Table(t)
+            if is_para_topbottom_float(&t.common)
+                && !t.common.allow_overlap
+                && t.common.height > 0
+                && t.common.height < 0x8000_0000 =>
+        {
+            let offset = i64::from(signed_hwpunit(t.common.vertical_offset));
+            Some((
+                offset - i64::from(t.outer_margin_top),
+                offset + i64::from(t.common.height) + i64::from(t.outer_margin_bottom),
+            ))
+        }
+        _ => None,
+    }
+}
+
+/// 이 컨트롤의 선언 상자가 앞 컨트롤 중 하나의 선언 상자와 겹치는가. 겹치면 한/글은
+/// 이 표를 선언 위치가 아니라 앞 표 아래로 민다 — 세로 오프셋은 그 밀림에 소비된다.
+pub(in crate::renderer::typeset) fn declared_float_band_overlaps_preceding(
+    para: &Paragraph,
+    control_index: usize,
+) -> bool {
+    let Some(band) = para
+        .controls
+        .get(control_index)
+        .and_then(declared_float_table_band)
+    else {
+        return false;
+    };
+    para.controls[..control_index]
+        .iter()
+        .filter_map(declared_float_table_band)
+        .any(|earlier| earlier.0 < band.1 && band.0 < earlier.1)
+}
+
 /// 세로 오프셋 키가 꺼져도 기존 TAC/비-TAC 보조 키는 유지한다.
 /// 같은 키의 선언 순서는 sort_by_key의 안정 정렬로 보존한다.
 pub(in crate::renderer::typeset) fn for_paragraph(
@@ -489,8 +528,17 @@ pub(in crate::renderer::typeset) fn for_paragraph_with_storage<S: crate::storage
         .text
         .chars()
         .any(|c| c > '\u{001F}' && c != '\u{FFFC}' && !c.is_whitespace());
+    // 겹침을 허용하지 않는(HWP 5.0 표 70 bit 14 = 0) 문단 기준 자리차지 표의 선언 상자가
+    // 서로 겹치면 선언 위치에 함께 놓일 수 없다. 한/글은 앞 컨트롤을 먼저 놓고 뒤 컨트롤을
+    // 그 아래로 민다 — 세로 오프셋 순서가 아니라 배열 순서다(성북구 자원순환집행계획
+    // pi261: 오프셋 309·133·2392 의 5×3·1×1·5×2 표를 한/글 2020 Print 는 5×3(20·21쪽) →
+    // 1×1 → 5×2(22쪽) 순으로 놓는다). 겹치지 않는 선언 상자는 위치가 곧 순서이므로 종전
+    // 정렬(#986/#1088)을 유지한다.
+    let has_overlapping_declared_float_tables =
+        (0..para.controls.len()).any(|index| declared_float_band_overlaps_preceding(para, index));
     let should_sort_para_float_tables = !host_has_real_text
         && !preserve_float_order
+        && !has_overlapping_declared_float_tables
         && !has_negative_para_float
         && !has_mid_para_vpos_reset
         && !has_tac_overlapped_by_positive_float
@@ -504,6 +552,50 @@ pub(in crate::renderer::typeset) fn for_paragraph_with_storage<S: crate::storage
             }
             _ => 0,
         }
+    };
+    // 자리차지 개체는 서로 겹치지 않는다. 먼저 선언된 표가 제 오프셋 자리를 차지하고, 뒤 표는
+    // 그 프레임과 겹치면 아래로 밀린다. 뒤 표가 앞 표 위에 들어가면(참고2: 라벨 0 + 줄 높이
+    // ≤ 표 3063) 오프셋 정렬대로 앞으로 오고, 겹쳐 밀린 표는 자기를 민 앞 표들 뒤에 둔다
+    // (#10071 성북구 pi=261: 0.5mm 그림 상자 87.6mm 가 1.1mm 표 227.7mm 와 겹침,
+    // issue1639 양수 fixture: 0.2mm 표가 0.7mm 표와 겹침 — 한/글 2020 Print 는 선언 순서).
+    // 글자처럼 취급 표와의 순서는 위 정렬 키가 그대로 정한다.
+    let float_must_follow: Vec<Vec<usize>> = {
+        let mut placed: Vec<(usize, i64, i64)> = Vec::new();
+        para.controls
+            .iter()
+            .enumerate()
+            .map(|(ci, ctrl)| match ctrl {
+                Control::Table(t)
+                    if should_sort_para_float_tables && is_para_topbottom_float(&t.common) =>
+                {
+                    let frame = (i64::from(t.common.height)
+                        + i64::from(t.outer_margin_top)
+                        + i64::from(t.outer_margin_bottom))
+                    .max(1);
+                    let raw = i64::from(signed_hwpunit(t.common.vertical_offset));
+                    let mut top = raw;
+                    while let Some(&(_, _, bottom)) = placed
+                        .iter()
+                        .filter(|&&(_, start, end)| top < end && start < top + frame)
+                        .max_by_key(|&&(_, _, end)| end)
+                    {
+                        top = bottom;
+                    }
+                    let pushers = if top > raw {
+                        placed
+                            .iter()
+                            .filter(|&&(_, start, _)| start <= top)
+                            .map(|&(earlier, _, _)| earlier)
+                            .collect()
+                    } else {
+                        Vec::new()
+                    };
+                    placed.push((ci, top, top + frame));
+                    pushers
+                }
+                _ => Vec::new(),
+            })
+            .collect()
     };
     let table_flow_tiebreak = |ctrl: &Control| -> u8 {
         match ctrl {
@@ -552,6 +644,20 @@ pub(in crate::renderer::typeset) fn for_paragraph_with_storage<S: crate::storage
         };
         key(a).cmp(&key(b))
     })?;
+    let mut pos = 0;
+    while pos < ctrl_order.len() {
+        let ci = ctrl_order[pos];
+        let last_pusher = float_must_follow[ci]
+            .iter()
+            .filter_map(|pusher| ctrl_order.iter().position(|&c| c == *pusher))
+            .max();
+        if let Some(last) = last_pusher.filter(|&last| last > pos) {
+            let moved = ctrl_order.remove(pos);
+            ctrl_order.insert(last, moved);
+        } else {
+            pos += 1;
+        }
+    }
     for stack in rowbreak_stacks_in_storage_order {
         let mut declared = stack.iter().copied();
         for control in &mut ctrl_order {

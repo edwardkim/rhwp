@@ -146,7 +146,6 @@ fn glyph(ch: char, role: Role) -> Option<(char, u16)> {
 /// unavailable. Reuse `glyph` so painter fallbacks cannot invent another code
 /// table. Uppercase italic runs already carry their shear; lowercase PUA glyphs
 /// contain intrinsic italic outlines and need an italic fallback face instead.
-#[cfg(feature = "native-skia")]
 pub(crate) fn semantic_fallback_glyph(family: &str, encoded: char) -> Option<(char, bool)> {
     use std::collections::BTreeMap;
     use std::sync::OnceLock;
@@ -196,6 +195,152 @@ pub(crate) fn semantic_fallback_glyph(family: &str, encoded: char) -> Option<(ch
     (if hancom_eqn { &maps.1 } else { &maps.0 })
         .get(&encoded)
         .copied()
+}
+
+/// 원 face의 실제 공급 범위를 아는 표면이 그 face에 없는 PUA 대신 그릴 공개 문자.
+/// 원 face가 글리프를 가졌거나 의미 대응이 없으면 `None`이고 원 코드를 그대로 그린다.
+/// SVG·Canvas가 같은 판정을 쓴다.
+pub(crate) fn source_fallback_glyph(
+    family: &str,
+    encoded: char,
+    source_covers: &dyn Fn(&str, char) -> bool,
+) -> Option<(char, bool)> {
+    semantic_fallback_glyph(family, encoded).filter(|_| !source_covers(family, encoded))
+}
+
+const HANCOM_EQN_FAMILY: &str = "HancomEQN";
+
+/// 기울임이 윤곽 자체에 있는 단일 변수의 런과 원 코드, 공개 문자.
+pub(super) fn intrinsic_variable(
+    body: &super::layout::LayoutBox,
+) -> Option<(&GlyphRun, char, char)> {
+    let super::layout::LayoutKind::HancomGlyphs(run) = &body.kind else {
+        return None;
+    };
+    if run.font_family != FONT_FAMILY
+        || run.positions.as_slice() != [0.0]
+        || run.shears.as_slice() != [0.0]
+    {
+        return None;
+    }
+    let mut codes = run.glyphs.chars();
+    let code = codes.next()?;
+    let (ch, true) = semantic_fallback_glyph(run.font_family, code)? else {
+        return None;
+    };
+    codes.next().is_none().then_some((run, code, ch))
+}
+
+/// 윗장식 밑의 단일 이탤릭 변수는 일반 글꼴의 기울임체와 잉크 모양이 다르다.
+/// 원 face가 없을 때만 공개 수학 윤곽을 쓰고, 런의 원점과 전진은 그대로 둔다.
+#[cfg(any(feature = "native-skia", target_arch = "wasm32"))]
+pub(crate) fn accented_variable_outline(
+    kind: super::symbols::DecoKind,
+    body: &super::layout::LayoutBox,
+    bold: bool,
+    source_covers: &dyn Fn(&str, char) -> bool,
+) -> Option<Vec<super::GlyphOutlineCommand>> {
+    use super::symbols::DecoKind::{Acute, Arch, Check, Grave};
+    if bold || !matches!(kind, Acute | Arch | Check | Grave) {
+        return None;
+    }
+    let (run, code, ch) = intrinsic_variable(body)?;
+    if source_covers(run.font_family, code) {
+        return None;
+    }
+    super::variable_outline::commands_at_origin(
+        ch,
+        body.font_size,
+        body.baseline + run.baseline_shift,
+        true,
+    )
+}
+
+// 관계형. 합성 글리프 공급 여부, 굵기와 장식 종류에 따른 윤곽 선택을 검사한다.
+// 2026-12-16T11:21:13+09:00. 직전 e4980b42eef3 (2026-12-16T11:13:46+09:00).
+#[cfg(all(test, feature = "native-skia"))]
+#[test]
+fn accented_outline_requires_missing_intrinsic_glyph() {
+    use super::layout::{EqLayout, LayoutKind};
+    use super::symbols::DecoKind;
+    let equation = crate::model::control::Equation {
+        font_size: 9600,
+        font_name: FONT_FAMILY.into(),
+        version_info: "Equation Version 60".into(),
+        ..Default::default()
+    };
+    let layout = EqLayout::for_equation(&equation, 96.0);
+    let marked = layout.layout(&super::parser::parse("check x"));
+    let LayoutKind::Decoration { kind, body, .. } = &marked.kind else {
+        panic!("expected check decoration")
+    };
+    let missing = |_: &str, _: char| false;
+    let present = |family: &str, ch: char| family == FONT_FAMILY && ch == '\u{e0fc}';
+    assert!(accented_variable_outline(*kind, body, false, &missing).is_some());
+    assert!(accented_variable_outline(*kind, body, false, &present).is_none());
+    assert!(accented_variable_outline(*kind, body, true, &missing).is_none());
+    assert!(accented_variable_outline(DecoKind::Bar, body, false, &missing).is_none());
+}
+
+/// 낱 글리프 상자(`LayoutKind::FontGlyph`)의 원 face 글자를 대신 그릴 문자.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct SourceGlyphFallback {
+    /// 원 수식 face의 이름. 같은 글자를 글리프 런으로 그릴 때의 `GlyphRun::font_family`와 같다.
+    pub(crate) family: &'static str,
+    pub(crate) semantic: char,
+    /// 소문자 PUA의 내재 기울임. 대체 글꼴은 기울임체로 그린다.
+    pub(crate) intrinsic_italic: bool,
+}
+
+/// 낱 글리프 상자가 원 face 글자 대신 그릴 것.
+#[derive(Clone, Debug)]
+pub(crate) enum FontGlyphFallback {
+    /// 글리프 런과 같은 의미 문자(`%` 등).
+    Semantic(SourceGlyphFallback),
+    /// 의미 문자가 없는 관계 화살표 조각의 공개 윤곽. 좌표는 상자 기준이고 가로 배율을 적용하기 전이다.
+    Outline(Vec<super::GlyphOutlineCommand>),
+}
+
+/// 낱 글리프 상자가 원 수식 face의 PUA 한 글자를 그리는데 원 face가 그 글리프를 갖지 않으면 대신 그릴 것.
+/// 의미 문자가 있으면 글리프 런과 같은 판정(`semantic_fallback_glyph`)의 문자를, 없으면 HYhwpEQ 관계 화살표
+/// 조각의 공개 윤곽을 돌려준다. 글꼴 목록의 첫 family가 원 수식 face가 아니거나, 글자가 하나가 아니거나,
+/// 원 face가 글리프를 갖거나, 둘 다 없으면 `None`이고 상자를 원래대로 그린다. SVG·Canvas·Native가 같은 판정을 쓴다.
+pub(crate) fn font_glyph_source_fallback(
+    font_family: &str,
+    text: &str,
+    font_size: f64,
+    baseline: f64,
+    source_covers: &dyn Fn(&str, char) -> bool,
+) -> Option<FontGlyphFallback> {
+    let first = font_family
+        .split(',')
+        .next()?
+        .trim()
+        .trim_matches(['\'', '"']);
+    let family = [FONT_FAMILY, HANCOM_EQN_FAMILY]
+        .into_iter()
+        .find(|family| family.eq_ignore_ascii_case(first))?;
+    let mut glyphs = text.chars();
+    let (Some(glyph), None) = (glyphs.next(), glyphs.next()) else {
+        return None;
+    };
+    // 대체할 것이 있는 글자만 원 face 포함 여부를 묻는다. Native는 이 조회마다 원 face 후보를 만든다.
+    if let Some((semantic, intrinsic_italic)) = semantic_fallback_glyph(family, glyph) {
+        return (!source_covers(family, glyph)).then_some(FontGlyphFallback::Semantic(
+            SourceGlyphFallback {
+                family,
+                semantic,
+                intrinsic_italic,
+            },
+        ));
+    }
+    if family != FONT_FAMILY
+        || !super::relation_arrow_outline::is_piece(glyph)
+        || source_covers(family, glyph)
+    {
+        return None;
+    }
+    super::relation_arrow_outline::piece(glyph, font_size, baseline).map(FontGlyphFallback::Outline)
 }
 
 /// 원본 수식 face 큰 연산자 PUA의 전진(px). 본문의 1.8배를 논리 크기(2px 짝수 격자)로

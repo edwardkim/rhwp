@@ -32,11 +32,13 @@ runTest('#1280 v2: 삽입 글상자가 floating+InFrontOfText(plane 3)', async (
   await page.mouse.up();
   await page.evaluate(() => new Promise((r) => setTimeout(r, 400)));
 
-  // 생성된 글상자 ref + 레이아웃의 plane/wrap 확인
+  // 생성된 글상자 + 레이아웃의 plane/wrap 확인. [#10353] 그린 글상자는 곧바로 글상자 편집으로
+  // 들어가므로 개체 선택이 아니라 편집 커서(sectionIndex·parentParaIndex·controlIndex)로 찾는다.
   const result = await page.evaluate(() => {
     const ih = window.__inputHandler;
-    const ref = ih.cursor.getSelectedPictureRef?.();
-    if (!ref || ref.type !== 'shape') return { error: `글상자 미생성/미선택: ${JSON.stringify(ref)}` };
+    const pos = ih.cursor.getPosition();
+    if (pos.isTextBox !== true) return { error: `글상자 편집 커서 아님: ${JSON.stringify(pos)}` };
+    const ref = { sec: pos.sectionIndex, ppi: pos.parentParaIndex, ci: pos.controlIndex };
     for (let p = 0; p < window.__wasm.pageCount; p++) {
       let layout;
       try { layout = window.__wasm.getPageControlLayout(p); } catch { continue; }
@@ -55,4 +57,21 @@ runTest('#1280 v2: 삽입 글상자가 floating+InFrontOfText(plane 3)', async (
   assert(result.wrap === 'inFrontOfText', `삽입 글상자 wrap='inFrontOfText' 기대, 실제 '${result.wrap}'`);
 
   console.log('✅ #1280 v2: 삽입 글상자가 floating+InFrontOfText(plane 3)로 생성됨');
+
+  // 일반 사각형과 직선은 지금처럼 그린 뒤 그 도형이 개체 선택된다.
+  for (const [shapeType, top, bottom, want] of [['rectangle', 340, 440, 'shape'], ['line', 480, 520, 'line']]) {
+    await page.evaluate((t) => window.__inputHandler.enterShapePlacementMode(t), shapeType);
+    await page.mouse.move(x1, box.y + top);
+    await page.mouse.down();
+    await page.mouse.move((x1 + x2) / 2, box.y + (top + bottom) / 2);
+    await page.mouse.move(x2, box.y + bottom);
+    await page.mouse.up();
+    await page.evaluate(() => new Promise((r) => setTimeout(r, 400)));
+    const selected = await page.evaluate(() => {
+      const ref = window.__inputHandler.cursor.getSelectedPictureRef?.();
+      return ref ? ref.type : null;
+    });
+    assert(selected === want, `${shapeType}를 그리면 그 도형이 선택됨 (type=${selected}, 기대 ${want})`);
+  }
+  console.log('✅ 사각형·직선은 그린 뒤 개체 선택 유지');
 });

@@ -1,0 +1,14 @@
+{
+  "source": "f168c7cc5dcf1b4916be73eb0b607154f4134d32",
+  "backend": "wasm-canvas2d",
+  "inputSha256": "4733e537608f22f6c9b6a144f97830baae998705bd610d0338807cf668075429",
+  "pdfSha256": "c559cee88d443d8b90307652a10206a8238bce99c55768e8abbf0ea309bbe18c",
+  "silhouetteTsvSha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+  "pages": {
+    "1": {
+      "renderSha256": "8dc869afbca9bad210fc94ee97abd8acd44b248bbae1b0cd8b04beffec555d8d",
+      "referenceSha256": "5298f99b5f3b390564ff9dbcae1eabaefea7055f4ab70b94bacc578557d63f9f",
+      "rawMatchPercent": "100.00"
+    }
+  }
+}

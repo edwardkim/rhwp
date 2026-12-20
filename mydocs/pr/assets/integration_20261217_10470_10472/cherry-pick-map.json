@@ -1,0 +1,38 @@
+{
+  "base": "f06c703b0a8085b3ed5cd7ebf84b884f74160a7f",
+  "branch": "review/integration-20261217-10470-10472",
+  "prs": [
+    {
+      "pr": 10470,
+      "head": "4c93326bb9ffc82f1925611884e3211feab8574c",
+      "commits": [
+        {
+          "source": "4f74c81792d2a2873d6cfeb504dd733eaec70bee",
+          "candidate": "48d46c09a2ea4337d52d43fa8ef1e436e08bbf55"
+        },
+        {
+          "source": "4c93326bb9ffc82f1925611884e3211feab8574c",
+          "candidate": "9317dcb2ce3d3959b3fc5da3d45e243e282758d5"
+        }
+      ]
+    },
+    {
+      "pr": 10472,
+      "head": "f4a0e945f506e35c34b16bda9632a5fbd22d442f",
+      "commits": [
+        {
+          "source": "8308161d8a1a331ab91771b722c46a89a3a14c51",
+          "candidate": "98699a828ed0b17b5ed571d1068c7335cb7a36fa"
+        },
+        {
+          "source": "dcdaac0267fedf152e3abdaaef1b205dd745fa32",
+          "candidate": "08c222b913f2fb49522be3bce50ecde7655c8d96"
+        },
+        {
+          "source": "f4a0e945f506e35c34b16bda9632a5fbd22d442f",
+          "candidate": "7e4e5514cfa2d55f781b5d593f5096e9b5ceb552"
+        }
+      ]
+    }
+  ]
+}

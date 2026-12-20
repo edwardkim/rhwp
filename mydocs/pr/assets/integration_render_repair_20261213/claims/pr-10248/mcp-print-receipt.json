@@ -1,0 +1,11 @@
+{
+  "job_id": "f9a74ed4-2713-4c73-a6d1-3501936666da",
+  "engine": "2020",
+  "hancom_version": "11.0.0.9172",
+  "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+  "pdf_print_method": 0,
+  "path": "pdf/issue10239/34890-regulation-hancom-2020.pdf",
+  "sha256": "e70a056299c821202e62a361d4a4b9f6d542b42d44e008e3ac59b3d034208287",
+  "bytes": 203112,
+  "pages": 23
+}

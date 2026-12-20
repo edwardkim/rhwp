@@ -1,0 +1,9 @@
+supply	version	file	observed_families	identical_capture	sha256
+print-svg	base	paren-five-none-2020.hwp	DejaVu Serif	yes	5892eb7cbff95fa566d2c80461b7e2971ca4226cd32c97212cd241599619104c
+print-svg	base	repro_sup_paren_gap.hwpx	Batang, DejaVu Serif	yes	dce7580da2d8e32346c8456077ceb09e4bfd838f0db28106d07fdf294ddd10b5
+print-svg	renew	paren-five-none-2020.hwp	DejaVu Serif	yes	ce4e075ee646557afbf5e111252eb98a340d2766c3e7839559083d7234395aa0
+print-svg	renew	repro_sup_paren_gap.hwpx	Batang, DejaVu Serif	yes	a6be68f80f290421badccb98a4ab28011acd4ec41b9d6b13ae330eb8163cadcb
+print-svg-lm	base	paren-five-none-2020.hwp	Latin Modern Math	yes	005e4e7b5f2a15b5c773f8d7444cdc232b7c8133efedbfff94432d349ff33840
+print-svg-lm	base	repro_sup_paren_gap.hwpx	Batang, Latin Modern Math	yes	2afbdf4df68f87ff33c90e4f49616f7303e27957419667d872e8e660a8e5774f
+print-svg-lm	renew	paren-five-none-2020.hwp	Latin Modern Math	yes	af11906f0d58aac8d2e0bf5ef5c909b3494f53535d1d126f17835ed8b46c8bd7
+print-svg-lm	renew	repro_sup_paren_gap.hwpx	Batang, Latin Modern Math	yes	07ca875d23583e242e0ca4eb0b69a9f014094462cb45ebf1e9f8ebbb063d1571

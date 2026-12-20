@@ -1,0 +1,36 @@
+{
+  "identity": {
+    "rhwp_sha256": "380271d908fdce1ac7ede73766bd30b1a3aee7ad7eb74f850bac0c47075d4f52",
+    "pdf_sha256": "8dc92f19a1cc39ce79571c35d4cf80af8e27509b5d8339a0f2475b1325bc1e8a",
+    "excluded": [],
+    "method": "threshold_boundary_color_support_v1",
+    "producer": {
+      "sweep": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb",
+      "image_helpers": "319623fb7f2f32c82a006c2170ba580d02f1a93c1d0b910a48d5fa3a0b2ecfa6",
+      "exclusion_evidence": null,
+      "image_decoding": {
+        "alpha_background": "#ffffff",
+        "script_sha256": "319623fb7f2f32c82a006c2170ba580d02f1a93c1d0b910a48d5fa3a0b2ecfa6",
+        "pillow_version": "12.3.0",
+        "pillow_core_sha256": "ee754300d3bda6413b80ddabe3a7ed7b419e1b0468bf2830e2b19fe68f14be42",
+        "zlib_version": "1.3.1.zlib-ng"
+      }
+    }
+  },
+  "details": {
+    "silhouette_method": "threshold_boundary_color_support_v1",
+    "silhouette_raw_match_percent": 100.0,
+    "silhouette_raw_unmatched_pixels": 0,
+    "silhouette_boundary_reconciled_pixels": 0,
+    "silhouette_color_tolerance": 32,
+    "silhouette_content_union_pixels": 64180,
+    "tolerant_content_match_percent": 100.0
+  },
+  "inputs": {
+    "page": 2,
+    "rhwp_png": "output/issue-triage-20261219/batch-005/candidate-claims/native/issue7625/rhwp_png/rhwp_002.png",
+    "rhwp_sha256": "380271d908fdce1ac7ede73766bd30b1a3aee7ad7eb74f850bac0c47075d4f52",
+    "pdf_png": "output/issue-triage-20261219/batch-005/candidate-claims/native/issue7625/pdf_png/pdf-002.png",
+    "pdf_sha256": "8dc92f19a1cc39ce79571c35d4cf80af8e27509b5d8339a0f2475b1325bc1e8a"
+  }
+}

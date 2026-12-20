@@ -1,0 +1,39 @@
+{
+  "cases": [
+    {
+      "input": "samples/hwpx/government-plans/rda-2025-work-plan-brief.hwpx",
+      "input_sha256": "009943031367c7c0a298119838c654d642ca00547ca83825e8741d3c18db633d",
+      "pdf": "pdf/hwpx/government-plans/rda-2025-work-plan-brief-hwpx-2020.pdf",
+      "pdf_sha256": "2c37dc16e1b76da238a189305a7f3756a3c92c14c7820278923ea13302608996",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "9615c8b6-e38a-475a-834d-71d16cf18f6c",
+        "print_result": {
+          "job_id": "9615c8b6-e38a-475a-834d-71d16cf18f6c",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 6,
+          "bytes": 415129
+        },
+        "download_result": {
+          "job_id": "9615c8b6-e38a-475a-834d-71d16cf18f6c",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 6,
+          "size": 415129,
+          "sha256": "2c37dc16e1b76da238a189305a7f3756a3c92c14c7820278923ea13302608996"
+        },
+        "request_options": {
+          "timeout_seconds": 480
+        }
+      }
+    }
+  ]
+}

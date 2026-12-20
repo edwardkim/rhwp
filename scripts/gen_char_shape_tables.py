@@ -206,7 +206,7 @@ def gen_encoding_matrix() -> None:
         "THICK_SLIM",
         "SLIM_THICK_SLIM",
         "WAVE",
-        "DOUBLE_WAVE",
+        "DOUBLEWAVE",
     ]
     outlines = [
         "NONE",

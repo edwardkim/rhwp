@@ -1,0 +1,131 @@
+{
+  "page_counts": {
+    "devel": 64,
+    "earlier_prototype": 65,
+    "candidate": 64
+  },
+  "heading_page": 41,
+  "heading_one_based_section": 1,
+  "heading_paragraph_index": 657,
+  "heading_row_compare": {
+    "devel": {
+      "textPreview": "<별첨 2> 기술제안서 작성양식",
+      "height": {
+        "lineHeightSum": 21.333333333333332,
+        "lineSpacingSum": 17.066666666666666,
+        "spacingAfter": 0.0,
+        "spacingBefore": 0.0,
+        "total": 38.4
+      },
+      "lineSegs": {
+        "count": 1,
+        "first": {
+          "baselineDistance": 1360,
+          "columnStart": 7500,
+          "lineHeight": 1600,
+          "lineSpacing": 1280,
+          "segmentWidth": 43524,
+          "textHeight": 1600,
+          "textStart": 0
+        },
+        "last": {
+          "baselineDistance": 1360,
+          "columnStart": 7500,
+          "lineHeight": 1600,
+          "lineSpacing": 1280,
+          "segmentWidth": 43524,
+          "textHeight": 1600,
+          "textStart": 0
+        }
+      },
+      "vpos": {
+        "first": 28800,
+        "last": 28800,
+        "resets": [],
+        "rewinds": []
+      }
+    },
+    "earlier_prototype": {
+      "textPreview": "<별첨 2> 기술제안서 작성양식",
+      "height": {
+        "lineHeightSum": 117.75999999999999,
+        "lineSpacingSum": 34.13333333333333,
+        "spacingAfter": 0.0,
+        "spacingBefore": 0.0,
+        "total": 151.89333333333332
+      },
+      "lineSegs": {
+        "count": 2,
+        "first": {
+          "baselineDistance": 1360,
+          "columnStart": 7500,
+          "lineHeight": 1600,
+          "lineSpacing": 1280,
+          "segmentWidth": 43524,
+          "textHeight": 1600,
+          "textStart": 0
+        },
+        "last": {
+          "baselineDistance": 6147,
+          "columnStart": 7500,
+          "lineHeight": 7232,
+          "lineSpacing": 1280,
+          "segmentWidth": 43524,
+          "textHeight": 7232,
+          "textStart": 17
+        }
+      },
+      "vpos": {
+        "first": 28800,
+        "last": 31680,
+        "resets": [],
+        "rewinds": []
+      }
+    },
+    "candidate": {
+      "textPreview": "<별첨 2> 기술제안서 작성양식",
+      "height": {
+        "lineHeightSum": 21.333333333333332,
+        "lineSpacingSum": 17.066666666666666,
+        "spacingAfter": 0.0,
+        "spacingBefore": 0.0,
+        "total": 38.4
+      },
+      "lineSegs": {
+        "count": 1,
+        "first": {
+          "baselineDistance": 1360,
+          "columnStart": 7500,
+          "lineHeight": 1600,
+          "lineSpacing": 1280,
+          "segmentWidth": 43524,
+          "textHeight": 1600,
+          "textStart": 0
+        },
+        "last": {
+          "baselineDistance": 1360,
+          "columnStart": 7500,
+          "lineHeight": 1600,
+          "lineSpacing": 1280,
+          "segmentWidth": 43524,
+          "textHeight": 1600,
+          "textStart": 0
+        }
+      },
+      "vpos": {
+        "first": 28800,
+        "last": 28800,
+        "resets": [],
+        "rewinds": []
+      }
+    }
+  },
+  "differing_page_records_vs_devel": [],
+  "same_critical_page_records": {
+    "6": true,
+    "7": true,
+    "41": true,
+    "42": true,
+    "64": true
+  }
+}

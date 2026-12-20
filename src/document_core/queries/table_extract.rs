@@ -13,6 +13,9 @@ use crate::model::document::Document;
 use crate::model::paragraph::Paragraph;
 use crate::model::table::{Cell, Table};
 
+mod window;
+pub use window::{extract_table_window, TableWindow, TableWindowQuery, MAX_TABLE_WINDOW};
+
 /// 격자 셀 하나. 병합 셀은 **앵커 위치에 한 번만** 나오고 덮인 칸은 출력하지 않는다.
 #[derive(Debug, Clone, Serialize)]
 pub struct GridCell {
@@ -98,6 +101,14 @@ fn paragraphs_text(paragraphs: &[Paragraph]) -> String {
 /// 병적 중첩에서 스택이 터지지 않게 한다.
 const MAX_NEST_DEPTH: usize = 8;
 
+fn anchor_cells(table: &Table) -> impl Iterator<Item = (usize, &Cell)> {
+    table
+        .cells
+        .iter()
+        .enumerate()
+        .filter(|(_, cell)| cell.row < table.row_count.max(1) && cell.col < table.col_count.max(1))
+}
+
 fn nested_tables(
     cell: &Cell,
     section: usize,
@@ -140,16 +151,12 @@ fn build_grid(
     container_path: &[TableContainerRef],
     depth: usize,
 ) -> TableGrid {
-    let rows = table.row_count;
-    let cols = table.col_count;
-    let cells: Vec<GridCell> = table
-        .cells
-        .iter()
+    let cells: Vec<GridCell> = anchor_cells(table)
         // 손상 문서의 범위 밖 앵커는 격자를 깨뜨리므로 버린다 —
         // doclang 변환(`convert_table`)이 clamp 로 하는 방어와 같은 취지다.
-        .filter(|c| c.row < rows.max(1) && c.col < cols.max(1))
         .enumerate()
-        .map(|(cell_index, c)| GridCell {
+        // 기존 전체 추출의 컨테이너 주소는 유효 앵커 순번을 쓴다.
+        .map(|(cell_index, (_, c))| GridCell {
             row: c.row,
             col: c.col,
             // 파서가 0을 남기는 경우가 있어 최소 1로 정규화한다 — 소비자가
@@ -200,87 +207,64 @@ fn collect_from_paragraph(
     depth: usize,
     out: &mut Vec<TableGrid>,
 ) {
+    visit_paragraph_tables(
+        para,
+        container_path,
+        depth,
+        &mut |table, control, path, depth| {
+            out.push(build_grid(
+                table,
+                out.len(),
+                section,
+                root_paragraph,
+                control,
+                path,
+                depth,
+            ));
+        },
+    );
+}
+
+/// 문단과 표 밖 컨테이너를 제어 순서대로 방문한다. 셀을 내려가는 시점은 호출자가 정한다.
+fn visit_paragraph_tables(
+    para: &Paragraph,
+    path: &[TableContainerRef],
+    depth: usize,
+    visit: &mut impl FnMut(&Table, usize, &[TableContainerRef], usize),
+) {
     if depth >= MAX_NEST_DEPTH {
         return;
     }
-    for (control_index, control) in para.controls.iter().enumerate() {
-        match control {
+    for (index, control) in para.controls.iter().enumerate() {
+        let (kind, children) = match control {
             Control::Table(table) => {
-                let index = out.len();
-                out.push(build_grid(
-                    table,
-                    index,
-                    section,
-                    root_paragraph,
-                    control_index,
-                    container_path,
-                    depth,
-                ));
+                visit(table, index, path, depth);
+                continue;
             }
-            // 컨테이너 컨트롤 — 내부 문단을 재귀한다.
             Control::Shape(shape) => {
-                if let Some(tb) = shape.drawing().and_then(|d| d.text_box.as_ref()) {
-                    for (paragraph, p) in tb.paragraphs.iter().enumerate() {
-                        let mut path = container_path.to_vec();
-                        path.push(TableContainerRef {
-                            kind: "textbox",
-                            control: control_index,
-                            paragraph,
-                            cell: None,
-                        });
-                        collect_from_paragraph(p, section, root_paragraph, &path, depth + 1, out);
-                    }
-                }
+                let Some(textbox) = shape.drawing().and_then(|d| d.text_box.as_ref()) else {
+                    continue;
+                };
+                ("textbox", &textbox.paragraphs)
             }
-            Control::Header(h) => {
-                for (paragraph, p) in h.paragraphs.iter().enumerate() {
-                    let mut path = container_path.to_vec();
-                    path.push(TableContainerRef {
-                        kind: "header",
-                        control: control_index,
-                        paragraph,
-                        cell: None,
-                    });
-                    collect_from_paragraph(p, section, root_paragraph, &path, depth + 1, out);
-                }
+            Control::Header(h) => ("header", &h.paragraphs),
+            Control::Footer(f) => ("footer", &f.paragraphs),
+            Control::Footnote(f) => ("footnote", &f.paragraphs),
+            Control::Endnote(e) => ("endnote", &e.paragraphs),
+            _ => continue,
+        };
+        for (paragraph, child) in children.iter().enumerate() {
+            if child.controls.is_empty() {
+                continue;
             }
-            Control::Footer(f) => {
-                for (paragraph, p) in f.paragraphs.iter().enumerate() {
-                    let mut path = container_path.to_vec();
-                    path.push(TableContainerRef {
-                        kind: "footer",
-                        control: control_index,
-                        paragraph,
-                        cell: None,
-                    });
-                    collect_from_paragraph(p, section, root_paragraph, &path, depth + 1, out);
-                }
-            }
-            Control::Footnote(f) => {
-                for (paragraph, p) in f.paragraphs.iter().enumerate() {
-                    let mut path = container_path.to_vec();
-                    path.push(TableContainerRef {
-                        kind: "footnote",
-                        control: control_index,
-                        paragraph,
-                        cell: None,
-                    });
-                    collect_from_paragraph(p, section, root_paragraph, &path, depth + 1, out);
-                }
-            }
-            Control::Endnote(e) => {
-                for (paragraph, p) in e.paragraphs.iter().enumerate() {
-                    let mut path = container_path.to_vec();
-                    path.push(TableContainerRef {
-                        kind: "endnote",
-                        control: control_index,
-                        paragraph,
-                        cell: None,
-                    });
-                    collect_from_paragraph(p, section, root_paragraph, &path, depth + 1, out);
-                }
-            }
-            _ => {}
+            let mut path = path.to_vec();
+            path.push(TableContainerRef {
+                kind,
+                control: index,
+                paragraph,
+                cell: None,
+            });
+            visit_paragraph_tables(child, &path, depth + 1, visit);
         }
     }
 }

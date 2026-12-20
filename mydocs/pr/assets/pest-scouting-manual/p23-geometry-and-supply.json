@@ -1,0 +1,336 @@
+{
+  "source_requested_face": "HY헤드라인M",
+  "source_size_pt": 24,
+  "pdf_page_23_title_box_96dpi": [
+    332.8,
+    379.1,
+    460.8,
+    411.07
+  ],
+  "rhwp_page_23_title_box_96dpi": [
+    332.9,
+    379.3,
+    460.9,
+    411.3
+  ],
+  "pdf_title_and_footer_ink_bounds": [
+    [
+      335,
+      380,
+      458,
+      411
+    ],
+    [
+      391,
+      1073,
+      403,
+      1083
+    ]
+  ],
+  "rhwp_title_and_footer_ink_bounds": [
+    [
+      334,
+      381,
+      459,
+      411
+    ],
+    [
+      375,
+      1074,
+      415,
+      1083
+    ]
+  ],
+  "hwp_sha256": "6285223704c8b49e2ea60aea16c63bc3522d4bfe8109ee63f03584a6298e8674",
+  "pdf_sha256": "3b8dcdd021905a473231399befa1ecee872bde530c6b5ffd451e7157905795ef",
+  "pdf_footer_run_box_96dpi": [
+    374.08,
+    1071.49,
+    419.5,
+    1084.75
+  ],
+  "rhwp_footer_run_box_96dpi": [
+    374.4,
+    1069.5,
+    419.4,
+    1082.8
+  ],
+  "thresholds_for_ink_bounds": {
+    "120": {
+      "pdf": [
+        [
+          335,
+          380,
+          458,
+          411
+        ],
+        [
+          392,
+          1073,
+          403,
+          1083
+        ]
+      ],
+      "rhwp": [
+        [
+          334,
+          381,
+          459,
+          411
+        ],
+        [
+          393,
+          1074,
+          402,
+          1083
+        ]
+      ]
+    },
+    "130": {
+      "pdf": [
+        [
+          335,
+          380,
+          458,
+          411
+        ],
+        [
+          391,
+          1073,
+          403,
+          1083
+        ]
+      ],
+      "rhwp": [
+        [
+          334,
+          381,
+          459,
+          411
+        ],
+        [
+          375,
+          1074,
+          415,
+          1083
+        ]
+      ]
+    },
+    "150": {
+      "pdf": [
+        [
+          334,
+          380,
+          458,
+          411
+        ],
+        [
+          375,
+          1073,
+          418,
+          1083
+        ]
+      ],
+      "rhwp": [
+        [
+          334,
+          380,
+          459,
+          411
+        ],
+        [
+          375,
+          1073,
+          415,
+          1083
+        ]
+      ]
+    },
+    "175": {
+      "pdf": [
+        [
+          334,
+          380,
+          458,
+          411
+        ],
+        [
+          375,
+          1073,
+          418,
+          1083
+        ]
+      ],
+      "rhwp": [
+        [
+          334,
+          380,
+          459,
+          411
+        ],
+        [
+          375,
+          1073,
+          415,
+          1083
+        ]
+      ]
+    },
+    "192": {
+      "pdf": [
+        [
+          334,
+          380,
+          459,
+          411
+        ],
+        [
+          375,
+          1073,
+          418,
+          1083
+        ]
+      ],
+      "rhwp": [
+        [
+          334,
+          380,
+          459,
+          412
+        ],
+        [
+          375,
+          1073,
+          415,
+          1083
+        ]
+      ]
+    },
+    "210": {
+      "pdf": [
+        [
+          334,
+          380,
+          459,
+          411
+        ],
+        [
+          375,
+          1073,
+          419,
+          1083
+        ]
+      ],
+      "rhwp": [
+        [
+          333,
+          380,
+          460,
+          412
+        ],
+        [
+          375,
+          1073,
+          415,
+          1083
+        ]
+      ]
+    },
+    "225": {
+      "pdf": [
+        [
+          334,
+          380,
+          459,
+          411
+        ],
+        [
+          375,
+          1073,
+          419,
+          1083
+        ]
+      ],
+      "rhwp": [
+        [
+          333,
+          380,
+          460,
+          412
+        ],
+        [
+          375,
+          1073,
+          415,
+          1083
+        ]
+      ]
+    },
+    "240": {
+      "pdf": [
+        [
+          334,
+          380,
+          459,
+          411
+        ],
+        [
+          374,
+          1073,
+          419,
+          1083
+        ]
+      ],
+      "rhwp": [
+        [
+          333,
+          380,
+          460,
+          412
+        ],
+        [
+          374,
+          1073,
+          415,
+          1083
+        ]
+      ]
+    }
+  },
+  "embedded_title_font": {
+    "object": 628,
+    "font_descriptor": 626,
+    "pdf_name": "INPILL+H2hdrM",
+    "tables": [
+      "GlyphOrder",
+      "head",
+      "hhea",
+      "maxp",
+      "hmtx",
+      "fpgm",
+      "prep",
+      "cvt ",
+      "loca",
+      "glyf"
+    ],
+    "glyphs": 327,
+    "unicode_cmap": false
+  },
+  "matching_catalog_faces": [],
+  "supplied_files": 311,
+  "font_probe": {
+    "glyph": "참",
+    "requests": [
+      {
+        "cssFont": "bold 32px __rhwp_intrinsic__HY헤드라인M, __rhwp_ttf__HY헤드라인M, HY헤드라인M, HYHeadLine, \"HYHeadLine M\", HYHeadLine-Medium, \"HCR Dotum\", 함초롬돋움, \"Malgun Gothic\", \"맑은 고딕\", \"Apple SD Gothic Neo\", \"HCR Dotum\", 함초롬돋움, \"Noto Sans KR ExtraLight\", \"Noto Sans KR\", \"Noto Sans CJK KR\", Pretendard, \"HCR Batang\", 함초롬바탕, \"HCR Batang Ext\", \"함초롬바탕 확장\", \"HCR Batang ExtB\", \"함초롬바탕 확장B\", \"RHWP Old Hangul\", \"Segoe UI Emoji\", \"Noto Emoji\", \"Noto Color Emoji\", sans-serif",
+        "faces": [
+          {
+            "familyName": "HCR Dotum",
+            "postScriptName": "HCRDotum",
+            "isCustomFont": true
+          }
+        ]
+      }
+    ]
+  }
+}

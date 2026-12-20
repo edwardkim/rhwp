@@ -1,0 +1,2274 @@
+{
+  "key": "chemical",
+  "mode": "silhouette_only",
+  "run_state": "complete",
+  "requested_pages": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    59,
+    60,
+    61,
+    62,
+    63,
+    64,
+    65,
+    66,
+    67,
+    68,
+    69,
+    70,
+    71,
+    72,
+    73,
+    74,
+    75,
+    76,
+    77,
+    78,
+    79,
+    80,
+    81,
+    82,
+    83,
+    84,
+    85,
+    86,
+    87,
+    88,
+    89,
+    90,
+    91,
+    92,
+    93,
+    94,
+    95,
+    96,
+    97,
+    98,
+    99,
+    100,
+    101,
+    102,
+    103
+  ],
+  "completed_pages": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    59,
+    60,
+    61,
+    62,
+    63,
+    64,
+    65,
+    66,
+    67,
+    68,
+    69,
+    70,
+    71,
+    72,
+    73,
+    74,
+    75,
+    76,
+    77,
+    78,
+    79,
+    80,
+    81,
+    82,
+    83,
+    84,
+    85,
+    86,
+    87,
+    88,
+    89,
+    90,
+    91,
+    92,
+    93,
+    94,
+    95,
+    96,
+    97,
+    98,
+    99,
+    100,
+    101,
+    102,
+    103
+  ],
+  "missing_pages": [],
+  "tsv": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/silhouette.tsv",
+  "tsv_sha256": "c1216111701f1353d02cfb4cbbca746114c1d1e43d2acee9944b777fb3123d21",
+  "dpi": 96,
+  "radius_px": 2,
+  "inputs": [
+    {
+      "page": 1,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_001.png",
+      "rhwp_sha256": "01de17828905155dc2d2e8bb173373d222fb5b494c115fa4654c63146d900e50",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-001.png",
+      "pdf_sha256": "484604e9ebcf55c42fe612e22133eb5f047456702b7294635c714f537e9cf094"
+    },
+    {
+      "page": 2,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_002.png",
+      "rhwp_sha256": "6fb2edcbc902de425f2df69d5b3f88bb5a0c58b8428abbca2caabc57521c8302",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-002.png",
+      "pdf_sha256": "c67d40620de2014f04ee1f1245171aa55ae11410b2fdbf2adf049c58c33ecd70"
+    },
+    {
+      "page": 3,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_003.png",
+      "rhwp_sha256": "d3eaef61c1e0ce282c4d639e31204e22d158e782d5941000810cb07cec1af8d7",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-003.png",
+      "pdf_sha256": "dd1d72808772e277792130cddadeaf6a21316cadb57fcbc8e12d5d0be82894b6"
+    },
+    {
+      "page": 4,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_004.png",
+      "rhwp_sha256": "6fb2edcbc902de425f2df69d5b3f88bb5a0c58b8428abbca2caabc57521c8302",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-004.png",
+      "pdf_sha256": "c67d40620de2014f04ee1f1245171aa55ae11410b2fdbf2adf049c58c33ecd70"
+    },
+    {
+      "page": 5,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_005.png",
+      "rhwp_sha256": "6540edeb0e0e1873bf9a2dcaee6ba3b04773d7d2f4a450d8ab0756b0eb779937",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-005.png",
+      "pdf_sha256": "c5433f4864c5a287b4c2d0b3478b3afc63ea7835db0081e6f4a46225dd7e6f4f"
+    },
+    {
+      "page": 6,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_006.png",
+      "rhwp_sha256": "10f352518da13e1f9a5ef49794460d2b578730245535dae0dc6dcd627fc6d2df",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-006.png",
+      "pdf_sha256": "eacb84fe060c3d089d921484030deb94c65ef4970900e3c36e3f314c4333de48"
+    },
+    {
+      "page": 7,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_007.png",
+      "rhwp_sha256": "f68e0e04cb444bed356cbcccf8c99db1f5623a91716ebbb055ed19462c88e0a4",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-007.png",
+      "pdf_sha256": "8aa2d1ad3fef995f97fda6c6bd3c17a32caede87ccd5e740deeca563100dc47d"
+    },
+    {
+      "page": 8,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_008.png",
+      "rhwp_sha256": "e3613f9e3ce0609ee9b21e6b6dce2e62ebfb324b5e9eb117f4316c421afd1a8e",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-008.png",
+      "pdf_sha256": "846b20631a4b8bd4c94573bf2804b01ed300abdd487777d11d90e9b88d8ac40d"
+    },
+    {
+      "page": 9,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_009.png",
+      "rhwp_sha256": "e80177fdeb1b27da6947ab19b24181f958b18ff9d14d88dc7e78da94c984adab",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-009.png",
+      "pdf_sha256": "85371e279ab4dec55250dfd0c0c3b48b9b8e4522295051071d21912bf97e2699"
+    },
+    {
+      "page": 10,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_010.png",
+      "rhwp_sha256": "697bc3253c3e99fa48d290163f6207b6d916725e0745dab202f67a4eb197036b",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-010.png",
+      "pdf_sha256": "e903823deb97f6234f63c5727a9fa49c0e06abf7b41b2355c4a04fcfad7d3538"
+    },
+    {
+      "page": 11,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_011.png",
+      "rhwp_sha256": "4988e13ad9168557e2874468a2e265f0ba6f5ddbaf10aa5359d3e664f8b73fe3",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-011.png",
+      "pdf_sha256": "28526b2a3aff359007b550dd4a8bfb6c57b02161389dfb0bbb511f098c2d1deb"
+    },
+    {
+      "page": 12,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_012.png",
+      "rhwp_sha256": "05257bdc0ae42163203049cd89e8a9978b3a834e82cd4dc02058f55e68e5466e",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-012.png",
+      "pdf_sha256": "6e3d614082e704f4cc705441bb132c35adb93fbc2a9469c6ee32f3e6a40bc2a4"
+    },
+    {
+      "page": 13,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_013.png",
+      "rhwp_sha256": "28b00d9e5b361f3fcbb15cb68f8980efd0e035d5872e0ffde7287be2ce9e4efc",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-013.png",
+      "pdf_sha256": "63a427a004fa49e0719d1e3456326ec7a7564f57a3f5b33aec4bc8bed8b7846c"
+    },
+    {
+      "page": 14,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_014.png",
+      "rhwp_sha256": "c3d94501c818faab3113acf69a6c9d5a3a6d811fc6d4e4dc443827ff83c2fa94",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-014.png",
+      "pdf_sha256": "41609759b3dd8e2c20d63662df0bef601c683a2795334663ff952fef264114cf"
+    },
+    {
+      "page": 15,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_015.png",
+      "rhwp_sha256": "1fcf81956a60341390a992ecbaa980435cb25286c5790a9ea37b7c1336f40859",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-015.png",
+      "pdf_sha256": "a823efc5220e358ef309214b73628e80ca295887f76f556f82de3099cbc30506"
+    },
+    {
+      "page": 16,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_016.png",
+      "rhwp_sha256": "13e3c9c44760e20aec3389f515d2f1199d04d843d5ba3ad2a44472c8227a69d8",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-016.png",
+      "pdf_sha256": "02082bef77c22daf56b3f9eb0575d788d679c06a3d0fbdebd5cd801df223036e"
+    },
+    {
+      "page": 17,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_017.png",
+      "rhwp_sha256": "14170c6f79f695d3fb5f4ea32ba31803b7ead893f002b39a3790079398f1d7ee",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-017.png",
+      "pdf_sha256": "c2de4ec961182a2425a819766e518925ee83bf15d44086f926bc23543435f3d3"
+    },
+    {
+      "page": 18,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_018.png",
+      "rhwp_sha256": "22a2648197cf730ec5e73b69b67a998ed8e3aa0a63cefce03ed1f550c9dddc76",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-018.png",
+      "pdf_sha256": "b156420ad5aa62a00c9dc09d2f94b8dc243b0e5bfbf15afee0d9380187858d2c"
+    },
+    {
+      "page": 19,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_019.png",
+      "rhwp_sha256": "70af1edc9844d86e84e0d453098e327e1e36482bcd56c789a3eb0165e8c81815",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-019.png",
+      "pdf_sha256": "053e7fff771055c9a8854be283e8cefeea6c20464faa7917b39291f590755b51"
+    },
+    {
+      "page": 20,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_020.png",
+      "rhwp_sha256": "5d2ba21e5ec6cf027e5026c7b9899bb8eb63dbe2df102a6238c51c674eaf8296",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-020.png",
+      "pdf_sha256": "ccbae08336c4e8c17d4bab63d24a8e8738c8c4711623ee69561ba83aba5e5f9b"
+    },
+    {
+      "page": 21,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_021.png",
+      "rhwp_sha256": "140d67bc0a44e7bf08faa8aeb832d37d9f59649ad9bc9fd1e310e551691183de",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-021.png",
+      "pdf_sha256": "2dff022d3ff1b060bb1e389e082dc8c177097474a7853e3163a60f57647e9ede"
+    },
+    {
+      "page": 22,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_022.png",
+      "rhwp_sha256": "6fb2edcbc902de425f2df69d5b3f88bb5a0c58b8428abbca2caabc57521c8302",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-022.png",
+      "pdf_sha256": "c67d40620de2014f04ee1f1245171aa55ae11410b2fdbf2adf049c58c33ecd70"
+    },
+    {
+      "page": 23,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_023.png",
+      "rhwp_sha256": "cb5a8aa91f65a0b668f982f326ac11dc043d2b5bf5b7b3c46700d21aa8d16c77",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-023.png",
+      "pdf_sha256": "2bde31fc7ac734a6a93584c666f17153445780866ec9b2c8899e44eec7e5c99b"
+    },
+    {
+      "page": 24,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_024.png",
+      "rhwp_sha256": "6fb2edcbc902de425f2df69d5b3f88bb5a0c58b8428abbca2caabc57521c8302",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-024.png",
+      "pdf_sha256": "c67d40620de2014f04ee1f1245171aa55ae11410b2fdbf2adf049c58c33ecd70"
+    },
+    {
+      "page": 25,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_025.png",
+      "rhwp_sha256": "6f0e88eb449de1fbf7c929fdab73aeefd907a5568c50949df268d100e064d0e2",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-025.png",
+      "pdf_sha256": "250b999bc905d6542c5023a6b9e0c6f19a9c1df94d0209f0b0f4b38ef38efd7c"
+    },
+    {
+      "page": 26,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_026.png",
+      "rhwp_sha256": "7409d1ef40014a895529474699121c5ec0014bd8d7775a5192aa08b0182c63a2",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-026.png",
+      "pdf_sha256": "a97d08b72aff39ff6b861c04132156a288aabdc1928a2261922321a00ba942ac"
+    },
+    {
+      "page": 27,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_027.png",
+      "rhwp_sha256": "cc20cb55f9897be16a9297333f36180cc138665dd32e3082d30d8b1717b14d72",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-027.png",
+      "pdf_sha256": "f18544caac806cbbd2b34f1d830c41898c5f12a1264dbeec5ae66d38b205abd1"
+    },
+    {
+      "page": 28,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_028.png",
+      "rhwp_sha256": "89beae9760106549ecde9c393ced20429cf08d6ca0fce8792317a2028140f140",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-028.png",
+      "pdf_sha256": "d11f4946bc06783b19b6776e09c81d31a740bb9aa5ed3d8c7a150201731335e5"
+    },
+    {
+      "page": 29,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_029.png",
+      "rhwp_sha256": "dc699b13139ef748c55024981cb2300706cf3abe788cb85c8fa27e5b54c40cdf",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-029.png",
+      "pdf_sha256": "c6347a7f0ebb01361e29de015af425282e4e02920f1159d2e50090452e2bc767"
+    },
+    {
+      "page": 30,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_030.png",
+      "rhwp_sha256": "e10c445f180db3aedba7c25f5567952de40b4fdbcd4fc8d0dfb1ebe04a6588e2",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-030.png",
+      "pdf_sha256": "604513d84712e5804f7fd10c6e50aa6bc7068c8102d420d26d337e4902c359a0"
+    },
+    {
+      "page": 31,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_031.png",
+      "rhwp_sha256": "8fdf5f6963e76b74bad769ec88b6a3950de668c34cbd9ce770415f3145fe0f85",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-031.png",
+      "pdf_sha256": "b553de414ea471ec9c2e850e835247501367f4918610c275f1bcee647d385b6c"
+    },
+    {
+      "page": 32,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_032.png",
+      "rhwp_sha256": "6e65d75ab31edaaa976d9f53286e60569ad5e0bd487c13cdc4b9048bd3c4ef05",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-032.png",
+      "pdf_sha256": "2b5cc63390242d7c896e71884695e5a7f6919f9d66481eccf2eb608eca94211d"
+    },
+    {
+      "page": 33,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_033.png",
+      "rhwp_sha256": "b47024cf43b52ac61861ae90b77f0ff47ddf58f375c8487ef2aa588e987126cd",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-033.png",
+      "pdf_sha256": "726db3e40710b7e95dece4d5c0a6c2d01f5319fa93e72824419b0f76ac546821"
+    },
+    {
+      "page": 34,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_034.png",
+      "rhwp_sha256": "f09c7a79dcd91db7111bc6ec1c53108d9b67bd1438a14d2161e851d094b600c1",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-034.png",
+      "pdf_sha256": "93376885f00cc416d2b56a8a9cb447d8064f24d96fa01e196a59c1863c7a2cc8"
+    },
+    {
+      "page": 35,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_035.png",
+      "rhwp_sha256": "8922b3d6a8d9e97e26cdada32afa5c827082ba1186eb1a3c61dd5d74e905e6de",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-035.png",
+      "pdf_sha256": "e2cf59e6bd3a7d1523501335687f4f2105815ec1eb62be2227711ff5368eac0d"
+    },
+    {
+      "page": 36,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_036.png",
+      "rhwp_sha256": "45879cf14e71b867e017c5fde50194345a254b310452abfd12ac4b212ad4b3c7",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-036.png",
+      "pdf_sha256": "2188d31e1d07072862b6a66bf713c420f227372286add0628b4fe3803425c0d5"
+    },
+    {
+      "page": 37,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_037.png",
+      "rhwp_sha256": "cee8c73839bf7c539c1fa728c174a294832be7892a915f322d9666831ac66faf",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-037.png",
+      "pdf_sha256": "a0a1437605f5773ce16265fbaf054813069361ba70fad625cec793f3cd2c080d"
+    },
+    {
+      "page": 38,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_038.png",
+      "rhwp_sha256": "ef964572210115f29bbaa42825d1684a44fe500a27eab1302576f1bd4d60a454",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-038.png",
+      "pdf_sha256": "a958e654887691a79ca29b0a52643493255c904b9169ec59bcd51eafc1e63b4c"
+    },
+    {
+      "page": 39,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_039.png",
+      "rhwp_sha256": "860d5846d7065ee8e398353aa620b945d89dcc3875f25bae71879e92230318b1",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-039.png",
+      "pdf_sha256": "eebce0a6cd7916c5819d52f6b47ff34693b89b7907067e05c8da30e83aad721d"
+    },
+    {
+      "page": 40,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_040.png",
+      "rhwp_sha256": "219a11bf8c4e3a9ef759085ceb72f8c7b5eb02a9dfe7d8046f6bbbc7325d0415",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-040.png",
+      "pdf_sha256": "5a51c53147a65a6346efb029bb797a7f6097c39934aca8bad64f14f459612f6b"
+    },
+    {
+      "page": 41,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_041.png",
+      "rhwp_sha256": "044a15245bd4639e59db00908de41ef2cfb8514c10033daa9c51219d767698a5",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-041.png",
+      "pdf_sha256": "c69d5e73409ac740404a6aeb73a4407b0f4d8908977133782bcba1598f2c44eb"
+    },
+    {
+      "page": 42,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_042.png",
+      "rhwp_sha256": "9433cccada50a9e16253f4c7b1b1d9be2530955228e23a989da26b92e84629ca",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-042.png",
+      "pdf_sha256": "ea4d660aec2e6c870c62c3c82b42e0f84e9405ce6d99099fa8ad7752b3fa5238"
+    },
+    {
+      "page": 43,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_043.png",
+      "rhwp_sha256": "79677563f0cfbac6898cc4873bfd597d8b0411b03f9e15e1842480692d67d589",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-043.png",
+      "pdf_sha256": "e18286e4f0ef99a9f708f7e72643221d3d92eb2b306fdd0adfc90b7aecad3a81"
+    },
+    {
+      "page": 44,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_044.png",
+      "rhwp_sha256": "c28dc0551b36f02123afcd84a3d22987cf62684b37cc6ace8eca8c259606994d",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-044.png",
+      "pdf_sha256": "8cd790b376b68e6e1b97914b06a8a734d3c93635faed99e0366b21243b48b1ef"
+    },
+    {
+      "page": 45,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_045.png",
+      "rhwp_sha256": "3cfa3853b92985bb4097105e44cd69df55c4d59d82f6724041f47f2762a7a783",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-045.png",
+      "pdf_sha256": "4d688255c818e893e1ad48bb64b3c6cc497225bcd0965548a6d9ae0e75ba511c"
+    },
+    {
+      "page": 46,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_046.png",
+      "rhwp_sha256": "e103d85d12cc16cbe42f1ee7d6378df1e6a5c103154314600078f29879774ba8",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-046.png",
+      "pdf_sha256": "6b40c3959cb40c0210f4eb61834235f52c947d4dbab0344a41550f19a8525927"
+    },
+    {
+      "page": 47,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_047.png",
+      "rhwp_sha256": "5f3780c1f65acd18f2af78e2fc7c4009b1bd248a0f50208bb615657b3753154e",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-047.png",
+      "pdf_sha256": "f6851d2b4c1db3ff9badd7ce6883acd00395d2f4807936028bb6a46d09392c09"
+    },
+    {
+      "page": 48,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_048.png",
+      "rhwp_sha256": "38313dd80eb52c7e87269ca3758679e8174f84558de23d88c9c547e6c62db529",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-048.png",
+      "pdf_sha256": "7404477b02327e42eb1bffd80e7539eee28aaf0c64d34b1eab61c5a6936e3d96"
+    },
+    {
+      "page": 49,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_049.png",
+      "rhwp_sha256": "43a90505aa5cf146f43c4343a20b4beb4584848ac457b448b9be6d05e8af2ad4",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-049.png",
+      "pdf_sha256": "b653f5c06c3e5f2a0cbcbecc1512b368a73f809147e597716f8a3bd55856869d"
+    },
+    {
+      "page": 50,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_050.png",
+      "rhwp_sha256": "cdc10b653f859114c1613917e1a4b492d9950b681567edb88261bfb3fe56b496",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-050.png",
+      "pdf_sha256": "12b7a546a51d12943dea28f73c1f98a702f5cb801ea291814c2bcd1314d6b085"
+    },
+    {
+      "page": 51,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_051.png",
+      "rhwp_sha256": "657586215b89e9db4f49bf7f478fb66cffa578a97377a0fcee6f68c69a9a5206",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-051.png",
+      "pdf_sha256": "6799c4cc21999215776cd51451fbf5870ce66ced7176eeae563941307e041cd3"
+    },
+    {
+      "page": 52,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_052.png",
+      "rhwp_sha256": "15ce3036a099ef412fe119c136c4d4c9a2626e58c47b23ab05c8e0b317b6d6e5",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-052.png",
+      "pdf_sha256": "3f4dec522b8dde9a703cd39663da2ef9ce2acfd622ee9746da84a6ba1c4bb702"
+    },
+    {
+      "page": 53,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_053.png",
+      "rhwp_sha256": "f2784e20b20d68ece973314fc3c0a297170940c7a6e16c6c024b2dc9d12477cc",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-053.png",
+      "pdf_sha256": "02a095a9de0f7c3bab6dc2674c0f91721ae97c731941bb7c40bb77e93ee609df"
+    },
+    {
+      "page": 54,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_054.png",
+      "rhwp_sha256": "5136e1b0f963db279b759207b3b251981816e8f6ba9a8146ca3bb32e7b9e3f34",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-054.png",
+      "pdf_sha256": "630296b72fa71f3114ec22640443069f9f89106a53050b4c41c1cdea438a6fda"
+    },
+    {
+      "page": 55,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_055.png",
+      "rhwp_sha256": "1a63071bfd7425171d3d70faef2cd4f700a2feacd6699274983a15a71d8b5374",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-055.png",
+      "pdf_sha256": "a7a1d41147a1a473159e1c50230afdaa538dcc2fc0e55c882b4a8fc5e5298b4b"
+    },
+    {
+      "page": 56,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_056.png",
+      "rhwp_sha256": "9e44ea55f091f02ffe09b8f29708ca4ec3dfb88809c8ccd43abaf2e26933a256",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-056.png",
+      "pdf_sha256": "c6b7a3fa63a2c55d115ae544d778a6079d3bac3cf990c20b5d1130be6e462e43"
+    },
+    {
+      "page": 57,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_057.png",
+      "rhwp_sha256": "0a273b4b76522a9c5400445405e59ff300a7f728b21d294a58da3b0a18c10664",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-057.png",
+      "pdf_sha256": "b482d4fe0ba06fa5a85d8f6e7e0c2089bd0a11193dbbec2d01d597b5e1e03c29"
+    },
+    {
+      "page": 58,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_058.png",
+      "rhwp_sha256": "c71539dfd33eba25fc0e318f021c1cbae5ffd675fc62dc3af293a4a65ad6aad9",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-058.png",
+      "pdf_sha256": "2bc08f60b9363f845255a4ef23bc338a2168505080962a1a0d208f5d2a6d1a7b"
+    },
+    {
+      "page": 59,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_059.png",
+      "rhwp_sha256": "7965b221800e0400f1be035c68351b05272a1dd1880d6f99841ed3a55cae84cf",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-059.png",
+      "pdf_sha256": "f33a17606c1731b5c163408af3820c37b1a919c5576bb32d2c9b452dc640667d"
+    },
+    {
+      "page": 60,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_060.png",
+      "rhwp_sha256": "df8287b016df0343958b7c5cf759ac19e14b9e55811a6e30f89e0665c7eddc27",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-060.png",
+      "pdf_sha256": "73a80c19a2361d557f8cf5c927e354ca90b7dacf87349d45cfc0b67e5e114bfa"
+    },
+    {
+      "page": 61,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_061.png",
+      "rhwp_sha256": "c6a84df6f76583e3ef05d81ceff4696b6c59dbd79cafe5edf1dfcca2c6a9d8a4",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-061.png",
+      "pdf_sha256": "72bc9bdef7f338c69c01e3cdabbc6d6e8e5fa11d4ad0c65829767a0e5f461be1"
+    },
+    {
+      "page": 62,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_062.png",
+      "rhwp_sha256": "dffa4a36ce611375418ba9609db67bf4abd3f67c951cec6a716eb7b518d6a84c",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-062.png",
+      "pdf_sha256": "af3a12d6b6885c15d766343a129ec81968fce693ae89b39d381d8bdeb82b7e5c"
+    },
+    {
+      "page": 63,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_063.png",
+      "rhwp_sha256": "c0b2f87886b25adef060eb35fa4972f9d73f71e25457a11a1c2bc051f06c8994",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-063.png",
+      "pdf_sha256": "df493be394df2fd4addaed725ebad8c5ce07914db34941b8fd394de160cf565c"
+    },
+    {
+      "page": 64,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_064.png",
+      "rhwp_sha256": "8c6c04b78bd081ac63cecbf838259bb6f5557137fec3f6c11631d35a0288b2ed",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-064.png",
+      "pdf_sha256": "8089bc003f667cf410c92896af4f817e31e55d14b8e1208f789c887f00ccff29"
+    },
+    {
+      "page": 65,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_065.png",
+      "rhwp_sha256": "1854c83dd688ecef5da50ff2c1b991a775a9923e4b3b44312dd45d2b9bc7f6b8",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-065.png",
+      "pdf_sha256": "6bf8d209de34d4741098db224d3dff078a49c638442e8be2fd9bbb91aca8ded2"
+    },
+    {
+      "page": 66,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_066.png",
+      "rhwp_sha256": "f0d7eccad4f51d88f7ac3d1b1085d95c5fc8f8f0f96879bae103370a8cbf3db0",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-066.png",
+      "pdf_sha256": "137b7e5d9f5555fea41b86e35bb0f2ce3440f321054c1919427e8d1dbf9a1b53"
+    },
+    {
+      "page": 67,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_067.png",
+      "rhwp_sha256": "37f71edc121d67383e6a8e0f49facfa0f6d400f93ff36fb397fa32d78396ee56",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-067.png",
+      "pdf_sha256": "765f2fd972986d45f0f20b455d871d63787e708aa5465d25df4b167a0d5479c7"
+    },
+    {
+      "page": 68,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_068.png",
+      "rhwp_sha256": "1efd383c543a7bf43f21b97b7235320236721455c81f3a3f7442ed0069220a15",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-068.png",
+      "pdf_sha256": "614c309bb796861bf502cd8f8402bf25fdffd195720200b0fa8bc56be627b2fd"
+    },
+    {
+      "page": 69,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_069.png",
+      "rhwp_sha256": "48ba522f4409819ecd3243380489dbe3773267feac85402d0a12a0b034510d6f",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-069.png",
+      "pdf_sha256": "fccde0c9f2cfd9d690e66118043c7095f5025d651fe76bd3fcbfdb33d016ed0f"
+    },
+    {
+      "page": 70,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_070.png",
+      "rhwp_sha256": "bba22ec21d7cb25152102651b4e74c2023f033153f8a155c1e223d94a52209e7",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-070.png",
+      "pdf_sha256": "8aa9c55572c7330a1cebfa934be8f48ff1d982a2aaa78dfb6c777d7b47691eec"
+    },
+    {
+      "page": 71,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_071.png",
+      "rhwp_sha256": "f9ec7fad682b0565bb1d6578b8aba28c223af8584fce776571a18cfe2d0efdad",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-071.png",
+      "pdf_sha256": "5f567482d583e0161e2078a421131481a1d27a72426ece4278953a43e90731a0"
+    },
+    {
+      "page": 72,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_072.png",
+      "rhwp_sha256": "00bd856b99c77a01b7771f7df942462255267dafca95119d1bd7965eff805d8e",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-072.png",
+      "pdf_sha256": "d2e0021e97a4022cc51c659d21310f669508f4a8752bbefd7e6f174531b83bda"
+    },
+    {
+      "page": 73,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_073.png",
+      "rhwp_sha256": "41af1684a3bace9f7364b0b900115861e6b54e7a9e3fb374603c7f44d3e9537b",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-073.png",
+      "pdf_sha256": "b6db78065b6cac12a621d221adf8edf04051d117a0b561ed153d54204a920773"
+    },
+    {
+      "page": 74,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_074.png",
+      "rhwp_sha256": "03337e10b38e5a9b8509e0d18e1a9945042e90796088f60cd7fbcec27ce48559",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-074.png",
+      "pdf_sha256": "18597615ae6ee611d89c7fedbfa3b66fc840e5a60bdea13b5000ffad99a39293"
+    },
+    {
+      "page": 75,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_075.png",
+      "rhwp_sha256": "7772a85d1fdca3a63af492c48870d73d9d62635362d90c230d246b01f4d0d477",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-075.png",
+      "pdf_sha256": "51073affc6cdcb1e45acc0ea61e8303f294a62e5877e19fd7f9a423e17216308"
+    },
+    {
+      "page": 76,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_076.png",
+      "rhwp_sha256": "c8abd907b82b9a7377dd075b5690aebe2048b1fbe2a6c6d5dbeec9f752c56e52",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-076.png",
+      "pdf_sha256": "e2d41b04552fb0ef2be398c1feb26adaa5dd0c781bf7699f6052a6bfdc138fcf"
+    },
+    {
+      "page": 77,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_077.png",
+      "rhwp_sha256": "b8916816d9649e43f2a0738e42550f97baba26a4fbf57acb9f0d3b744fb29102",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-077.png",
+      "pdf_sha256": "7a375dec806360dfe9b22c4e2177a97f2a06b3f0e2f486e502ba7ea7f9417ebc"
+    },
+    {
+      "page": 78,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_078.png",
+      "rhwp_sha256": "61079d8a3c361f8a9ab3ad1de1f1c7be2c2a4cda706193957544e921beecc1f0",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-078.png",
+      "pdf_sha256": "f6935c818adf303b2ded0b3606affb090495759311e00460959c64c7ea4dc097"
+    },
+    {
+      "page": 79,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_079.png",
+      "rhwp_sha256": "f74a2b6863790a067c9d46b962ef3b29181335cb010ac651dedf6fd28c6063cd",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-079.png",
+      "pdf_sha256": "9ed5e0a8146a2e24880e5c2658ae9bb1e2c0f55d170675989365a102970c8945"
+    },
+    {
+      "page": 80,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_080.png",
+      "rhwp_sha256": "242d32122b86be28ff3ae093f466c60eab78715e7ed4f04b0e84cf2939d9a58f",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-080.png",
+      "pdf_sha256": "e002e541ee5a5600c794c04d11af2e13d2fa74c88c84e4da42999fbdf5f4908e"
+    },
+    {
+      "page": 81,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_081.png",
+      "rhwp_sha256": "6f3c0c044b70c10793cf498416d84158255247c43f821b5b59a8904f45bdb012",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-081.png",
+      "pdf_sha256": "9ef59fdde9292aa381776656148924d7b9ab210d64b0f52b5f0bafc496df439e"
+    },
+    {
+      "page": 82,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_082.png",
+      "rhwp_sha256": "4a53299dbb25d52b405b7be151f2a1bbe08763cc7026f75b30e1987460dfa2cb",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-082.png",
+      "pdf_sha256": "4ed430ac2e1b853841984dfc716b106eb7c229c5c91c49514e9e360fbc774dff"
+    },
+    {
+      "page": 83,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_083.png",
+      "rhwp_sha256": "93f3644a4a7357e9e896780c34a33c008a0736989e26de6f51d0e329f8aa596f",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-083.png",
+      "pdf_sha256": "d98763197cca99d12ba5bf71c0e43022d592e46ba0f51cddbf6ba816c93eaefd"
+    },
+    {
+      "page": 84,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_084.png",
+      "rhwp_sha256": "fcc4e991299c8592d084fb04f2a9a55c26c85f6248dd19a7f82ba2ea6907016b",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-084.png",
+      "pdf_sha256": "5aa9cb9d50c45e9d7f2d275234a7275427cbdc6bd788c68e8d6b481397b818af"
+    },
+    {
+      "page": 85,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_085.png",
+      "rhwp_sha256": "1ad703f995b0eb18020540910febef455b789210b74b69db406aa8ad55bb5b14",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-085.png",
+      "pdf_sha256": "00fb711445ef9f1e8e31cdbd985e7553d741fe97b821cdd8ff5f94814ca95884"
+    },
+    {
+      "page": 86,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_086.png",
+      "rhwp_sha256": "4a454320bc19f5d73cbe1f227f7fa165c8ecc1b2600d34b1297023bc9937ecf5",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-086.png",
+      "pdf_sha256": "cef2ed9e15c9a3e2a9bcd2a79ede070399f4370d05a579671022335361400c93"
+    },
+    {
+      "page": 87,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_087.png",
+      "rhwp_sha256": "82f0902b11e7697dc0606ba217fb26fed3cda3ac4d55e069d1fd5ff0e736c91c",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-087.png",
+      "pdf_sha256": "bed6288d1a9ae739d16b0fb728b3aac62bd419041807cdb51c593e609e20bc20"
+    },
+    {
+      "page": 88,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_088.png",
+      "rhwp_sha256": "ccad7def8e25996a61a2c27836ea5a100b1d4be1e7a51ad59af1f1630baf957d",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-088.png",
+      "pdf_sha256": "b55fca3190b351cc4436751bc24283153b07dad08542387b5aaf717b059db37e"
+    },
+    {
+      "page": 89,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_089.png",
+      "rhwp_sha256": "3b91f018ef4528eaa86448adb1496e105e15b7f5a0b93142e166e5b3c4009719",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-089.png",
+      "pdf_sha256": "ea0a5890e1984a67221107000be604aeff2e919b522973477524a69c07df1227"
+    },
+    {
+      "page": 90,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_090.png",
+      "rhwp_sha256": "b271f1a26296cf311cebc246a796eaaca2a94c13823c251d58e8760e861ba601",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-090.png",
+      "pdf_sha256": "861196a94dfc951dd05fe5e54440b678a437de5cdce0396ad3016cec0c9a4f4c"
+    },
+    {
+      "page": 91,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_091.png",
+      "rhwp_sha256": "bea0d90a5cb968175d220a03096af56b8483c7743c064ba1eca405a04183b0fa",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-091.png",
+      "pdf_sha256": "9c194356ffb590029a5ea976b52ca0ff222d1b56a51a28fd3cd792b3c05b87e0"
+    },
+    {
+      "page": 92,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_092.png",
+      "rhwp_sha256": "5087efa867a808ab3cfab81870e2e77b3dbad892cf550564a55eb05736e59278",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-092.png",
+      "pdf_sha256": "80d2c366f65d0a5a8b73b16daf2b96109445ee0ca5ff3efd4037ec07153f8ff8"
+    },
+    {
+      "page": 93,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_093.png",
+      "rhwp_sha256": "ada50c6503a3ef3b8b1357a25dea8f87c5148229ec5e9940dfcf92c980fd8dc5",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-093.png",
+      "pdf_sha256": "0deeb6b32696a095f0ba740e74dbd8836c0f33b6552108cdf9ab6a464d3df1bb"
+    },
+    {
+      "page": 94,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_094.png",
+      "rhwp_sha256": "592e96edd589ffc8931b35ed41c691e259e87997cde11e3eb4eb51388e84b0f4",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-094.png",
+      "pdf_sha256": "fedb94a103877758f75d7fe54eceaec37312d521b11ab65000a34935bccb3cb4"
+    },
+    {
+      "page": 95,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_095.png",
+      "rhwp_sha256": "442d6c2f7dcf16f934b82fa956edbdc18269ecda86470dc43ca066de9c65ffde",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-095.png",
+      "pdf_sha256": "81ad3b4aec0c3e22dfcc96e7372a1cd7c0e26cd4503f17097a5685e8b41694d1"
+    },
+    {
+      "page": 96,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_096.png",
+      "rhwp_sha256": "0e4314c2dfe70e66afa58399583810b551fe127c642437f592e9411d549dfa94",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-096.png",
+      "pdf_sha256": "c09848efcdff54f6e5c9f917a3ee142ea6ffe9959b7c97dd281559dc327129c0"
+    },
+    {
+      "page": 97,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_097.png",
+      "rhwp_sha256": "301cfb04c2ba45bb9833341bcda4e68d9549310da2a0694bd8b34f1bb8ccb305",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-097.png",
+      "pdf_sha256": "6e7d2d46e38de0efc21ae0fcc2d538c62622d8b496aa5d8e9443dfa179a6b2bc"
+    },
+    {
+      "page": 98,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_098.png",
+      "rhwp_sha256": "cd61b791fcc0ad3822942b549df37af42e1bdd47e71a7d81cba872a81650c209",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-098.png",
+      "pdf_sha256": "4101c66134b6d1c571d17a2fa7ef0a4abf23dd03a330e2335711dcfd1ea39d46"
+    },
+    {
+      "page": 99,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_099.png",
+      "rhwp_sha256": "554393d82893b63a3544580cd5dce03079c5aae68d41bca19447188135171fff",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-099.png",
+      "pdf_sha256": "58571822bd3b074f484e7b322021b34d23a2b1d7ba2449d9ff6bba5d9f287f18"
+    },
+    {
+      "page": 100,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_100.png",
+      "rhwp_sha256": "59d826e09513edf20d0adcf085f9171ddd8ddb59d2a5d89838da2669c6c4095c",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-100.png",
+      "pdf_sha256": "81ee5de4644c35c3a8cc493b0f25946758d407b5103372971a0cc14a9a52dfc6"
+    },
+    {
+      "page": 101,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_101.png",
+      "rhwp_sha256": "6bd709058b5cff99f555f81e62db19172146a9da9925224638adb4fbf2511583",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-101.png",
+      "pdf_sha256": "5db848e791e45bf55f26145191e9286b033ca49429155de39b178ab87090c481"
+    },
+    {
+      "page": 102,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_102.png",
+      "rhwp_sha256": "8c82fcce8c311105e79c907fc563dbc34a81db79c25ef57ba8e759f11620cec4",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-102.png",
+      "pdf_sha256": "42039f3d5a6f0a2140d5d586d959ea35bf27888fbd26c4f2a888bb57ce0c9469"
+    },
+    {
+      "page": 103,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/rhwp_png/rhwp_103.png",
+      "rhwp_sha256": "d97618c2995dd15b3df8fcca7ac004ec0b89c3d3b44ab3e83eaf0f50f5a01a54",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/pdf_png/pdf-103.png",
+      "pdf_sha256": "5433381355f8b7da4741e7f61345149d02d844f4451b06377122f6487790a437"
+    }
+  ],
+  "metrics": [
+    {
+      "page": 1,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 26898,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 2,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 0,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 3,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 32010,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 4,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 0,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 5,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 52823,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 6,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 86451,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 7,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 131143,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 8,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 114149,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 9,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 162045,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 10,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 148728,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 11,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 45847,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 12,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 75988,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 13,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 29901,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 14,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 17413,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 15,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 21026,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 16,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 13550,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 17,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 45021,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 18,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 21768,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 19,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.92785,
+      "silhouette_raw_unmatched_pixels": 42,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 58215,
+      "tolerant_content_match_percent": 99.92785
+    },
+    {
+      "page": 20,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.8565,
+      "silhouette_raw_unmatched_pixels": 19,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 13240,
+      "tolerant_content_match_percent": 99.8565
+    },
+    {
+      "page": 21,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.89197,
+      "silhouette_raw_unmatched_pixels": 48,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 44433,
+      "tolerant_content_match_percent": 99.89197
+    },
+    {
+      "page": 22,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 0,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 23,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 20165,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 24,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 0,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 25,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 28373,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 26,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.99476,
+      "silhouette_raw_unmatched_pixels": 4,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 76287,
+      "tolerant_content_match_percent": 99.99476
+    },
+    {
+      "page": 27,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 54314,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 28,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 117015,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 29,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 96,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 30,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 48318,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 31,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 63541,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 32,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 65019,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 33,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 112864,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 34,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 70675,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 35,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 47999,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 36,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 65202,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 37,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 60685,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 38,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 55882,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 39,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 77877,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 40,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 81189,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 41,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 84607,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 42,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 62557,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 43,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 54873,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 44,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 33455,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 45,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 92464,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 46,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 163249,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 47,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 90274,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 48,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 171954,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 49,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 56525,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 50,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 50828,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 51,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 70185,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 52,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 100281,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 53,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 86800,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 54,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 60385,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 55,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 51090,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 56,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 40312,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 57,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 122700,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 58,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 142231,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 59,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 76178,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 60,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 75971,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 61,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 30595,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 62,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 78451,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 63,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 77049,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 64,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 77194,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 65,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 79541,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 66,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 42250,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 67,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 46799,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 68,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 50475,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 69,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 56082,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 70,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 96086,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 71,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 96820,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 72,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 85338,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 73,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 80035,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 74,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 18867,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 75,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 45333,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 76,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 79580,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 77,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 87348,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 78,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 75224,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 79,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 23640,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 80,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 1952,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 81,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 75870,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 82,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 118644,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 83,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 106920,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 84,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 19818,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 85,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 41234,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 86,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 24374,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 87,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 21096,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 88,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 15133,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 89,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 9667,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 90,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 38714,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 91,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.65209,
+      "silhouette_raw_unmatched_pixels": 248,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 71283,
+      "tolerant_content_match_percent": 99.65209
+    },
+    {
+      "page": 92,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.99022,
+      "silhouette_raw_unmatched_pixels": 6,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 61332,
+      "tolerant_content_match_percent": 99.99022
+    },
+    {
+      "page": 93,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 71080,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 94,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 82280,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 95,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 79965,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 96,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 58902,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 97,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 61360,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 98,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 41024,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 99,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 18987,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 100,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 188,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 101,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 37874,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 102,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 40071,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 103,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 6458,
+      "tolerant_content_match_percent": 100.0
+    }
+  ],
+  "silhouette_method": "threshold_boundary_color_support_v1",
+  "image_decoding": {
+    "alpha_background": "#ffffff",
+    "script_sha256": "319623fb7f2f32c82a006c2170ba580d02f1a93c1d0b910a48d5fa3a0b2ecfa6",
+    "pillow_version": "12.3.0",
+    "pillow_core_sha256": "ee754300d3bda6413b80ddabe3a7ed7b419e1b0468bf2830e2b19fe68f14be42",
+    "zlib_version": "1.3.1.zlib-ng"
+  },
+  "color_tolerance": 32,
+  "pr_review_gate": {
+    "status": "not_evaluated",
+    "metric": "silhouette_raw_match_percent",
+    "minimum_silhouette_raw_match_percent": 90.0,
+    "below_threshold_pages": [],
+    "unavailable_metric_pages": [],
+    "font_mismatch_evidence": null,
+    "document_page_counts": {
+      "rhwp": 103,
+      "pdf": 103
+    },
+    "page_count_mismatch": false,
+    "reason": "실루엣 보조값만 산출; 직접 시각·각주·본문 소유 검토 필요"
+  },
+  "provenance": {
+    "hwp": {
+      "path": "samples/issue6782/1480000-201900042-chemical-labeling-standards.hwp",
+      "sha256": "4382eabadb86cde5730a7e7b972cea1828fea0c1c743a654c2a430cc19ae26c0"
+    },
+    "pdf": {
+      "path": "pdf/issue6782/mcp-11.0.0.9172/1480000-201900042-chemical-labeling-standards-2020.pdf",
+      "sha256": "26e40ca45d384a083750e6edeb6c36506c2079774a2735edd374c87acc7fbfdd"
+    },
+    "git_head": "24bf46a82c2293fd3756c8ec91d42971f8827f96",
+    "sweep_script": {
+      "path": "scripts/visual_sweep.py",
+      "sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb"
+    },
+    "image_decoding": {
+      "alpha_background": "#ffffff",
+      "script_sha256": "319623fb7f2f32c82a006c2170ba580d02f1a93c1d0b910a48d5fa3a0b2ecfa6",
+      "pillow_version": "12.3.0",
+      "pillow_core_sha256": "ee754300d3bda6413b80ddabe3a7ed7b419e1b0468bf2830e2b19fe68f14be42",
+      "zlib_version": "1.3.1.zlib-ng"
+    },
+    "svg_rasterizer": null,
+    "pdf_rasterizer": {
+      "program": "pypdfium2",
+      "backend": "pdfium",
+      "policy": "pdfium_smooth_rgb_exact_dpi_v2",
+      "antialias": {
+        "text": true,
+        "image": true,
+        "path": true
+      },
+      "coordinate_transform": {
+        "scale": "dpi/72 on both axes",
+        "buffer_extent": "ceil(page_points*dpi/72)",
+        "annotations": true
+      },
+      "script_sha256": "07c52ba9c3bf83d0d8554ea73e22ee441dc79b4009fcd1a130bad00d25f56030",
+      "available": true,
+      "executable": "/Users/tsjang/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/bin/python3.12",
+      "executable_sha256": "dcebc9a450a63fcc1801995f64c59705dd5eaddb26bcd817b7bfcee5d9b7300e",
+      "library": "/Users/tsjang/rhwp/venv/lib/python3.12/site-packages/pypdfium2_raw/libpdfium.dylib",
+      "library_sha256": "33c98063af28c0b7cbf8227f4422bf5c15942df2455cf7f0a5dce3dc601d52b0",
+      "version": "153.0.7999.0",
+      "wrapper_version": "5.13.0",
+      "version_exit_code": 0
+    },
+    "comparison_profile": "print",
+    "rhwp_binary": {
+      "configured": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified/rhwp",
+      "path": "output/issue-triage-20261219/batch-004/qualified/rhwp",
+      "sha256": "59c12cbcbbe46b2013d2779ab861f346a910e373756f80437949b19a04107b9d"
+    },
+    "raster_backend": "wasm-canvas2d",
+    "png_exporter_sha256": "57f6a3ef8b3563edbb7865a295cfb7c693e3831facaf2e212c1d17a48056e4b3",
+    "layout_generation": "2022",
+    "font_environment": {
+      "path": "/Users/tsjang/rhwp/mydocs/verification/protected-font-supply/environments/chemical-wasm.json",
+      "sha256": "8730fc96a15984bd784334225eaf01b9ea38731b1dd96fbd0717c628eb7d9708"
+    },
+    "wasm": {
+      "files": [
+        {
+          "path": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified/wasm-pkg/rhwp.js",
+          "sha256": "ac1d85a0471c20b3929d06c49e199b40c0819c4ffaf389a08b1fd73b31b9abee"
+        },
+        {
+          "path": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified/wasm-pkg/rhwp_bg.wasm",
+          "sha256": "443e03cb73d2108f14b938177014201394c50ebb3ee6406a5e6ab45f60fd6638"
+        }
+      ],
+      "exporter_sha256": "ebcdb7963e53661795e0678181131c936021ab7ef6cbed5f09abac0d41ddaa6f",
+      "font_registration_sha256": "1e1ea69321114bd6d8878e583932972655ae95687fb25b93edd651809f5bcc27",
+      "comparison_profile": "print",
+      "font_policy": "document embedded glyph resources; requested Canvas families supplied once per worker",
+      "render_tree": "WASM getPageRenderTree"
+    },
+    "font_supply": {
+      "mode": "direct-font-programs",
+      "source": "explicit",
+      "files": [
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/SPJGT-small.otf",
+          "sha256": "484d604651628146dc9b3be7906db40f19657933ed30532ad1fd4874407c9480"
+        },
+        {
+          "path": "/System/Library/Fonts/Supplemental/Arial.ttf",
+          "sha256": "525979822591a3447cfc49d943d6f7683508e25543407871c0ed8fed05fd2bd9"
+        },
+        {
+          "path": "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
+          "sha256": "d72db21f9242aedd6b917d8549ad5921766b24d5f8d0becfda2ff4c620b3c2e0"
+        },
+        {
+          "path": "/System/Library/Fonts/Supplemental/Arial Bold Italic.ttf",
+          "sha256": "374b0190a9844343110d8f8ed1818117a4591803d022bbb2bd189d63a681e731"
+        },
+        {
+          "path": "/System/Library/Fonts/Supplemental/Arial Italic.ttf",
+          "sha256": "ce1d2f1ab89db45f9796100eee960f5702a40e84c225c2b48c3ec3e81d153f98"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HGSMJ-small.otf",
+          "sha256": "ce22772ec45d28db48094d8097e7fcfed53f3f29b5dda936b623ee37accd8bc0"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HMEPO.otf",
+          "sha256": "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/JPMJ-small.otf",
+          "sha256": "ef83c9a3a54c617ab830fdca218b6178ed87ef7b1ef014c9882b95f27e59400c"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/office2024-ttf-v5.2/HMKMM_MAC.TTF",
+          "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2GTRE.TTF",
+          "sha256": "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2GTRM.TTF",
+          "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2HDRM-variant-2.TTF",
+          "sha256": "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HMFMMUEX.TTC",
+          "sha256": "be52401ea71e34d7c52bffacf25f95e3cc0bfdadc8a2a1f377d458f22484f7b7"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HANBatang.ttf",
+          "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HANDotum.ttf",
+          "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/ENMJ-small.otf",
+          "sha256": "ec4de33ea3ed69abb15ff19a27371e852f7829aa7b4265af90696b7eb0ddd65f"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/ENSMJ-small.otf",
+          "sha256": "f09e4fd50d3027bccfce855c7ac279757402077d56ae0ef574e12d64e7d8aa2d"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/ENSMJI.otf",
+          "sha256": "229f3fe5a5bac5edaf47960cdb58ad74d2ed6f27da2883e2f333d7eb52206bf5"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/FLMJ-small.otf",
+          "sha256": "ca1f4b3787b92d9ceff686ccc8ce352c789b854bbf02d01197fd3b7b97baae0e"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/FLSMJ-small.otf",
+          "sha256": "297b2d904118e8f244b12f8999c02250cd9a7ce84286be8b4ddfc0148b42255b"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HGMJ.otf",
+          "sha256": "c44347aa258458e70f8edc543eff361872ec37378aab004fda12de51a00ad10a"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HJMJ-small.otf",
+          "sha256": "aa1589490d42490aed6972a7436ccccc47b84b0e589f638ef5900d844b4597ba"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HJSMJ-small.otf",
+          "sha256": "fface3ab6e93ee8fa9ba67bfaf79065f73226099ab9845c6eb93a6b5199fc2c9"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HMKMG.otf",
+          "sha256": "c6aa2c74e35f13867fc88a35f0812a7972cb2bd90c9bf1d7bdd917a145838455"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HMKSM.otf",
+          "sha256": "54bd19dfa7ff3c37d7184394263ab683c32953dd2e24cdc8c2bb0d6c714e9ae3"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/JPSMJ-small.otf",
+          "sha256": "683987bbc5ac0788bd6e2b10c003e0bdd7c758fe9c7b751d5d0a2b68c8213f8a"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/SPMJ-small.otf",
+          "sha256": "16dbe01c8c2f4c171c9f4bb9ebf3cef16f0a96a634774d44832ad47a05fcc834"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/SPSMJ-small.otf",
+          "sha256": "a637fd85a142991eb28c173af224bc49a4522b0a61cece72d6236c3fb57da497"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/USER-small.otf",
+          "sha256": "c44793675f20c634a48aee1023a4d72e95010eb3e5a4c3ade2d90ce714243ece"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HBATANG.TTF",
+          "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/malgun.ttf",
+          "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/malgunbd.ttf",
+          "sha256": "a541834fb9cdde9bd6d2c3ff1565cb0bb5ccf7a15e4e9daf2cb58d9b1cf282aa"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/malgunsl.ttf",
+          "sha256": "a7217a2e590c86141bddadc74a2bcdff2efe210db48469a77a749e0446d91ea9"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/office2024-ttf-v5.2/HMKMG_MAC.TTF",
+          "sha256": "1ad2053ba5c5268420e252f0d9343f155fb3c749c0bbb179ba95dabd35e088f8"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HANBatangB.ttf",
+          "sha256": "0d355f9766ffd1c7ec7648260611ddea9e12ea3c610423e552d52b921fc0f29f"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HANDotumB.ttf",
+          "sha256": "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HDOTUM.TTF",
+          "sha256": "63738010103c4b6b33c3b67ae07668f0ec215948804b5a130354c6076cc8e3d0"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/ARIALN.TTF",
+          "sha256": "cad552553cf2a75afca01955751aaa115e2a64fd6c6eea42e1fbd236630b7e0a"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/ARIALNB.TTF",
+          "sha256": "6c4a4b643461def5411e0217b74a625dcf2fb681252ef5da1db0af4eae80aa7e"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/ARIALNBI.TTF",
+          "sha256": "161b859efd20c69ddebb23012a49f4f2030d56a0c1b9bcfd4df753217ce3e358"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/ARIALNI.TTF",
+          "sha256": "faf73aa7ce40b77ad19c09507a2263fe3f3ce9fa5642e8a1cd54fb3c9f52d599"
+        },
+        {
+          "path": "/System/Library/Fonts/Supplemental/Arial Black.ttf",
+          "sha256": "7d7db3ad96a31373c1437c6ab14266f6605495544c8e663558b047521174c42e"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/wingding.ttf",
+          "sha256": "9bcd6064e3b52fa30a347edd6e82506e2ec8b1602930b423c629a82c10468a5b"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/dotumche.ttf",
+          "sha256": "097a83c15227aa0b01bba1c446d2cf67ac04694052e60d41fef557ed5a0a8a62"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/gulim.ttc",
+          "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/batang.TTC",
+          "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/ENJGT-small.otf",
+          "sha256": "25dc3c5c9fd7e414ba9791a578845315916e13bf8e09ccf76e0101c6bab04659"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HGJGT.otf",
+          "sha256": "5afa75ee9c67f4d53e8181fa484332aebfc2af0273e1fe1bd4db8dd4dd72327f"
+        }
+      ]
+    }
+  },
+  "checkpoint": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-004/qualified-final/protected/qualified/wasm/chemical/silhouette-checkpoint.json"
+}

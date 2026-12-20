@@ -1,0 +1,587 @@
+[
+  {
+    "contract": "PASS",
+    "device": {
+      "hardwareAccelerationVerified": false,
+      "renderer": "llvmpipe (LLVM 21.1.8, 128 bits)",
+      "softwareRenderer": true,
+      "vendor": "Mesa",
+      "version": "4.5 (Core Profile) Mesa 26.0.8-1ubuntu0.3"
+    },
+    "tileCache": {
+      "cachedBytes": 813056,
+      "cachedTiles": 1,
+      "canonicalFailures": 0,
+      "canonicalReplays": 1,
+      "evictedBytes": 0,
+      "evictions": 0,
+      "hits": 0,
+      "misses": 1,
+      "pinnedAdmissionFallbacks": 0,
+      "targetAdmissionFallbacks": 0,
+      "viewportFallbacks": 0
+    },
+    "managedTargets": {
+      "estimatedBytes": 1009664,
+      "peakEstimatedBytes": 1902120,
+      "peakTargets": 3,
+      "rejectedAdmissions": 0,
+      "targets": 2
+    },
+    "directTileComparisons": [
+      {
+        "case": "cold page",
+        "mismatchedRgbChannels": 96,
+        "maxRgbDifference": 1,
+        "alphaDifferences": 0
+      },
+      {
+        "case": "same page hit",
+        "mismatchedRgbChannels": 96,
+        "maxRgbDifference": 1,
+        "alphaDifferences": 0
+      },
+      {
+        "case": "partial miss on integer scroll",
+        "mismatchedRgbChannels": 0,
+        "maxRgbDifference": 0,
+        "alphaDifferences": 0
+      },
+      {
+        "case": "canonical tree visits",
+        "cold": 42,
+        "partialMiss": 3
+      },
+      {
+        "case": "vertical scroll",
+        "mismatchedRgbChannels": 96,
+        "maxRgbDifference": 1,
+        "alphaDifferences": 0
+      },
+      {
+        "case": "negative placement",
+        "mismatchedRgbChannels": 35,
+        "maxRgbDifference": 1,
+        "alphaDifferences": 0
+      },
+      {
+        "case": "fractional negative",
+        "mismatchedRgbChannels": 0,
+        "maxRgbDifference": 0,
+        "alphaDifferences": 0
+      },
+      {
+        "case": "fractional positive",
+        "mismatchedRgbChannels": 0,
+        "maxRgbDifference": 0,
+        "alphaDifferences": 0
+      },
+      {
+        "case": "overlapping pages",
+        "mismatchedRgbChannels": 2,
+        "maxRgbDifference": 1,
+        "alphaDifferences": 0
+      },
+      {
+        "case": "no page background",
+        "exact": true
+      },
+      {
+        "case": "partial-alpha clear",
+        "exact": true
+      },
+      {
+        "case": "busy tile admission",
+        "mismatchedRgbChannels": 0,
+        "maxRgbDifference": 0,
+        "alphaDifferences": 0
+      },
+      {
+        "case": "idle tile eviction",
+        "mismatchedRgbChannels": 20,
+        "maxRgbDifference": 1,
+        "alphaDifferences": 0
+      },
+      {
+        "case": "framebuffer-only budget",
+        "exact": true
+      },
+      {
+        "case": "geometry cold page",
+        "mismatchedRgbChannels": 94,
+        "maxRgbDifference": 1,
+        "alphaDifferences": 0,
+        "exactOutlineSupport": true,
+        "exactOtherGeometry": true
+      },
+      {
+        "case": "geometry vertical scroll",
+        "mismatchedRgbChannels": 96,
+        "maxRgbDifference": 1,
+        "alphaDifferences": 0,
+        "exactOutlineSupport": true,
+        "exactOtherGeometry": true
+      },
+      {
+        "case": "geometry negative placement",
+        "mismatchedRgbChannels": 34,
+        "maxRgbDifference": 1,
+        "alphaDifferences": 0,
+        "exactOutlineSupport": true,
+        "exactOtherGeometry": true
+      },
+      {
+        "case": "geometry fractional negative",
+        "mismatchedRgbChannels": 0,
+        "maxRgbDifference": 0,
+        "alphaDifferences": 0,
+        "exactOutlineSupport": true,
+        "exactOtherGeometry": true
+      },
+      {
+        "case": "geometry fractional positive",
+        "mismatchedRgbChannels": 0,
+        "maxRgbDifference": 0,
+        "alphaDifferences": 0,
+        "exactOutlineSupport": true,
+        "exactOtherGeometry": true
+      },
+      {
+        "case": "geometry overlapping pages",
+        "mismatchedRgbChannels": 2,
+        "maxRgbDifference": 1,
+        "alphaDifferences": 0,
+        "exactOutlineSupport": true,
+        "exactOtherGeometry": true
+      }
+    ],
+    "hostVerificationReadbacks": 67,
+    "wholeFrameReadbacks": 0
+  },
+  {
+    "contract": "PASS",
+    "device": {
+      "hardwareAccelerationVerified": false,
+      "renderer": "llvmpipe (LLVM 21.1.8, 128 bits)",
+      "softwareRenderer": true,
+      "vendor": "Mesa",
+      "version": "4.5 (Core Profile) Mesa 26.0.8-1ubuntu0.3"
+    },
+    "framesSubmitted": 2,
+    "wholeFrameReadbacks": 0,
+    "hostVerificationReadbacks": 6,
+    "strictFailurePreservedTarget": true,
+    "externalTextureExport": false
+  },
+  {
+    "contract": "PASS",
+    "quality": [
+      {
+        "case": "opaque tile frame",
+        "uniformPixels": 47779,
+        "uniformInteriorMaxDifference": 0,
+        "boundaryMaxDifference": 52,
+        "ambiguousBackgroundCells": 0,
+        "alphaDifferentPixels": 0,
+        "clipBoundaryMaxDifference": 0,
+        "nonClipMaxDifference": 52
+      },
+      {
+        "case": "fractional negative",
+        "uniformPixels": 47779,
+        "uniformInteriorMaxDifference": 0,
+        "boundaryMaxDifference": 52,
+        "ambiguousBackgroundCells": 0,
+        "alphaDifferentPixels": 0,
+        "clipBoundaryMaxDifference": 0,
+        "nonClipMaxDifference": 52
+      },
+      {
+        "case": "positive clip",
+        "uniformPixels": 46348,
+        "uniformInteriorMaxDifference": 0,
+        "boundaryMaxDifference": 255,
+        "ambiguousBackgroundCells": 478,
+        "alphaDifferentPixels": 141,
+        "clipBoundaryMaxDifference": 255,
+        "nonClipMaxDifference": 49
+      },
+      {
+        "case": "no host page preclear",
+        "uniformPixels": 46017,
+        "uniformInteriorMaxDifference": 0,
+        "boundaryMaxDifference": 128,
+        "ambiguousBackgroundCells": 478,
+        "alphaDifferentPixels": 380,
+        "clipBoundaryMaxDifference": 128,
+        "nonClipMaxDifference": 49
+      },
+      {
+        "case": "partial-alpha clear behind white paper",
+        "uniformPixels": 46017,
+        "uniformInteriorMaxDifference": 0,
+        "boundaryMaxDifference": 106,
+        "ambiguousBackgroundCells": 478,
+        "alphaDifferentPixels": 143,
+        "clipBoundaryMaxDifference": 106,
+        "nonClipMaxDifference": 49
+      },
+      {
+        "case": "distinct overlapping pages",
+        "uniformPixels": 44880,
+        "uniformInteriorMaxDifference": 0,
+        "boundaryMaxDifference": 246,
+        "ambiguousBackgroundCells": 256,
+        "alphaDifferentPixels": 256,
+        "clipBoundaryMaxDifference": 246,
+        "nonClipMaxDifference": 64
+      }
+    ],
+    "blankClipControls": {
+      "cases": [
+        {
+          "case": "integer top-left",
+          "rectangles": [
+            [
+              32.0,
+              24.0,
+              428.85333251953125,
+              585.2533569335938,
+              [
+                255,
+                255,
+                255,
+                255
+              ]
+            ]
+          ],
+          "ambiguousBackgroundCells": 0,
+          "alphaDifferentPixels": 0,
+          "clipBoundaryMaxDifference": 0,
+          "nonClipMaxDifference": 0
+        },
+        {
+          "case": "quarter top-left",
+          "rectangles": [
+            [
+              32.25,
+              24.25,
+              429.10333251953125,
+              585.5033569335938,
+              [
+                255,
+                255,
+                255,
+                255
+              ]
+            ]
+          ],
+          "ambiguousBackgroundCells": 391,
+          "alphaDifferentPixels": 0,
+          "clipBoundaryMaxDifference": 0,
+          "nonClipMaxDifference": 0
+        },
+        {
+          "case": "half top-left",
+          "rectangles": [
+            [
+              32.5,
+              24.5,
+              429.35333251953125,
+              585.7533569335938,
+              [
+                255,
+                255,
+                255,
+                255
+              ]
+            ]
+          ],
+          "ambiguousBackgroundCells": 391,
+          "alphaDifferentPixels": 391,
+          "clipBoundaryMaxDifference": 251,
+          "nonClipMaxDifference": 0
+        },
+        {
+          "case": "three-quarter top-left",
+          "rectangles": [
+            [
+              32.75,
+              24.75,
+              429.60333251953125,
+              586.0033569335938,
+              [
+                255,
+                255,
+                255,
+                255
+              ]
+            ]
+          ],
+          "ambiguousBackgroundCells": 391,
+          "alphaDifferentPixels": 391,
+          "clipBoundaryMaxDifference": 63,
+          "nonClipMaxDifference": 0
+        },
+        {
+          "case": "before-half top-left",
+          "rectangles": [
+            [
+              32.499000549316406,
+              24.499000549316406,
+              429.3523254394531,
+              585.7523803710938,
+              [
+                255,
+                255,
+                255,
+                255
+              ]
+            ]
+          ],
+          "ambiguousBackgroundCells": 391,
+          "alphaDifferentPixels": 0,
+          "clipBoundaryMaxDifference": 0,
+          "nonClipMaxDifference": 0
+        },
+        {
+          "case": "after-half top-left",
+          "rectangles": [
+            [
+              32.500999450683594,
+              24.500999450683594,
+              429.3543395996094,
+              585.7543334960938,
+              [
+                255,
+                255,
+                255,
+                255
+              ]
+            ]
+          ],
+          "ambiguousBackgroundCells": 391,
+          "alphaDifferentPixels": 391,
+          "clipBoundaryMaxDifference": 251,
+          "nonClipMaxDifference": 0
+        },
+        {
+          "case": "integer bottom-right",
+          "rectangles": [
+            [
+              -268.85333251953125,
+              -441.25335693359375,
+              128.0,
+              120.0,
+              [
+                255,
+                255,
+                255,
+                255
+              ]
+            ]
+          ],
+          "ambiguousBackgroundCells": 0,
+          "alphaDifferentPixels": 0,
+          "clipBoundaryMaxDifference": 0,
+          "nonClipMaxDifference": 0
+        },
+        {
+          "case": "quarter bottom-right",
+          "rectangles": [
+            [
+              -268.60333251953125,
+              -441.00335693359375,
+              128.25,
+              120.25,
+              [
+                255,
+                255,
+                255,
+                255
+              ]
+            ]
+          ],
+          "ambiguousBackgroundCells": 249,
+          "alphaDifferentPixels": 249,
+          "clipBoundaryMaxDifference": 63,
+          "nonClipMaxDifference": 0
+        },
+        {
+          "case": "half bottom-right",
+          "rectangles": [
+            [
+              -268.35333251953125,
+              -440.75335693359375,
+              128.5,
+              120.5,
+              [
+                255,
+                255,
+                255,
+                255
+              ]
+            ]
+          ],
+          "ambiguousBackgroundCells": 249,
+          "alphaDifferentPixels": 249,
+          "clipBoundaryMaxDifference": 125,
+          "nonClipMaxDifference": 0
+        },
+        {
+          "case": "three-quarter bottom-right",
+          "rectangles": [
+            [
+              -268.10333251953125,
+              -440.50335693359375,
+              128.75,
+              120.75,
+              [
+                255,
+                255,
+                255,
+                255
+              ]
+            ]
+          ],
+          "ambiguousBackgroundCells": 249,
+          "alphaDifferentPixels": 0,
+          "clipBoundaryMaxDifference": 0,
+          "nonClipMaxDifference": 0
+        },
+        {
+          "case": "transparent clear",
+          "rectangles": [
+            [
+              32.5,
+              24.25,
+              131.7133331298828,
+              164.56333923339844,
+              [
+                255,
+                255,
+                255,
+                255
+              ]
+            ]
+          ],
+          "ambiguousBackgroundCells": 478,
+          "alphaDifferentPixels": 141,
+          "clipBoundaryMaxDifference": 255,
+          "nonClipMaxDifference": 0
+        },
+        {
+          "case": "opaque clear",
+          "rectangles": [
+            [
+              32.75,
+              24.25,
+              131.9633331298828,
+              164.56333923339844,
+              [
+                255,
+                255,
+                255,
+                255
+              ]
+            ]
+          ],
+          "ambiguousBackgroundCells": 478,
+          "alphaDifferentPixels": 0,
+          "clipBoundaryMaxDifference": 60,
+          "nonClipMaxDifference": 0
+        },
+        {
+          "case": "no host preclear, transparent viewport",
+          "rectangles": [
+            [
+              32.75,
+              24.25,
+              131.9633331298828,
+              164.56333923339844,
+              [
+                255,
+                255,
+                255,
+                255
+              ]
+            ]
+          ],
+          "ambiguousBackgroundCells": 478,
+          "alphaDifferentPixels": 380,
+          "clipBoundaryMaxDifference": 64,
+          "nonClipMaxDifference": 0
+        },
+        {
+          "case": "no host preclear, partial-alpha viewport",
+          "rectangles": [
+            [
+              32.75,
+              24.25,
+              131.9633331298828,
+              164.56333923339844,
+              [
+                255,
+                255,
+                255,
+                255
+              ]
+            ]
+          ],
+          "ambiguousBackgroundCells": 478,
+          "alphaDifferentPixels": 241,
+          "clipBoundaryMaxDifference": 53,
+          "nonClipMaxDifference": 0
+        },
+        {
+          "case": "nested pages",
+          "rectangles": [
+            [
+              32.5,
+              24.25,
+              131.7133331298828,
+              164.56333923339844,
+              [
+                255,
+                255,
+                255,
+                255
+              ]
+            ],
+            [
+              64.25,
+              58.75,
+              113.8566665649414,
+              128.90667724609375,
+              [
+                255,
+                255,
+                255,
+                255
+              ]
+            ]
+          ],
+          "ambiguousBackgroundCells": 478,
+          "alphaDifferentPixels": 141,
+          "clipBoundaryMaxDifference": 251,
+          "nonClipMaxDifference": 0
+        }
+      ],
+      "cpuReferenceFrames": 15,
+      "hostVerificationReadbacks": 15,
+      "oracleNegativeControls": 3
+    },
+    "hostVerificationReadbacks": 25,
+    "wholeFrameReadbacks": 0,
+    "cpuReferenceFrames": 22,
+    "wholeFrameCpuUploads": 0,
+    "normalRetireRecreateCycles": 8,
+    "contextCredits": {
+      "inUse": 4,
+      "limit": 4,
+      "orphaned": 4
+    },
+    "simulatedHostContextTransitions": true,
+    "hardwareDeviceLossObserved": false
+  }
+]

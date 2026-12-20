@@ -405,6 +405,12 @@ impl TypesetEngine {
                             paragraphs.get(para_idx + 1),
                             st.layout.column_width_hu(),
                         )
+                        .or_else(|| {
+                            crate::renderer::text_anchor_square_table_left_strip(
+                                para,
+                                paragraphs.get(para_idx + 1),
+                            )
+                        })
                         .or_else(|| crate::renderer::text_anchor_square_table_strip(para))
                         .or_else(|| {
                             crate::renderer::empty_host_square_table_left_strip(
@@ -485,9 +491,88 @@ impl TypesetEngine {
         // col 1+ advance 시 적용할 current_height 시작값을 미리 등록.
         // layout의 body_wide_reserved와 동일 조건으로 detect.
         if st.col_count > 1 && st.current_column == 0 && st.pending_body_wide_top_reserve == 0.0 {
-            let reserve = compute_body_wide_top_reserve_for_para(para, &st.layout, self.dpi);
+            let mut reserve = compute_body_wide_top_reserve_for_para(para, &st.layout, self.dpi);
             if reserve > 0.0 {
-                st.reserve_body_wide_top(reserve);
+                // The paint path reserves a stored full-width Square table
+                // in the first column as well as every following column.
+                // Its host's first line is already below the table, so that
+                // band must participate in fitting that column exactly once.
+                let mut stored_square = false;
+                if st
+                    .current_items
+                    .iter()
+                    .all(|item| item.para_index() == para_idx)
+                {
+                    // The saved zero-width host of a full-width top/bottom
+                    // table has no separate writing row. Both columns must
+                    // reserve the same outer frame used by paint.
+                    if !st.profile.session_edited() {
+                        if let Some((control_index, table, advance)) = para
+                            .controls
+                            .iter()
+                            .enumerate()
+                            .find_map(|(control_index, control)| match control {
+                                Control::Table(table)
+                                    if crate::renderer::hwpunit_to_px(
+                                        table.common.width as i32,
+                                        self.dpi,
+                                    ) >= st.layout.body_area.width * 0.8 =>
+                                {
+                                    crate::renderer::layout::stored_leading_topbottom_advance(
+                                        paragraphs, para_idx, table,
+                                    )
+                                    .map(|advance| (control_index, table, advance))
+                                }
+                                _ => None,
+                            })
+                        {
+                            reserve = crate::renderer::hwpunit_to_px(advance, self.dpi);
+                            st.align_flow_to(reserve);
+                            let offset = crate::renderer::float_placement::signed_hwpunit(
+                                table.common.vertical_offset,
+                            );
+                            if offset < 0 {
+                                st.record_stored_paragraph_flow_end(para_idx, reserve);
+                                use crate::renderer::float_placement::{
+                                    ParagraphFloatFlow, ParagraphFloatPlacement,
+                                };
+                                st.record_paragraph_float_placement(
+                                    (para_idx, control_index),
+                                    ParagraphFloatPlacement {
+                                        flow: ParagraphFloatFlow::EmptyHost,
+                                        anchor_y: 0.0,
+                                        stored_host_origin: Some(0.0),
+                                        stored_successor_line_origin: Some(reserve),
+                                        table_left: None,
+                                        table_top: crate::renderer::hwpunit_to_px(
+                                            offset + i32::from(table.outer_margin_top),
+                                            self.dpi,
+                                        ),
+                                        occupied_bottom: reserve,
+                                    },
+                                );
+                            }
+                        }
+                    }
+                    let square_reserve = para
+                        .controls
+                        .iter()
+                        .filter_map(|control| {
+                            crate::renderer::float_placement::stored_square_top_band(
+                                para,
+                                control,
+                                &st.layout.body_area,
+                                self.dpi,
+                            )
+                        })
+                        .map(|bottom| bottom - st.layout.body_area.y)
+                        .fold(0.0, f64::max);
+                    if square_reserve > 0.0 {
+                        st.advance_flow_by(square_reserve);
+                        stored_square = true;
+                    }
+                }
+                st.reserve_body_wide_top(reserve, stored_square);
             }
         }
     }

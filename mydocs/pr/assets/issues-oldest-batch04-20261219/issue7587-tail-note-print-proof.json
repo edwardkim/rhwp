@@ -1,0 +1,88 @@
+{
+  "scope": "new two identical-content sample files; first page saved form tail note, no existing baseline row changed",
+  "source": "samples/issue7587/track_change_deleted_sections.hwp",
+  "pdf": "pdf/issue7587/track_change_deleted_sections_no_scripts-2020.pdf",
+  "pdf_sha256": "5ea0c24d0397c2e538918f833d0aeb9f4b4cb5a3a1a1ba9fe6aa8865d89e1641",
+  "physical_page": 1,
+  "dpi": 96,
+  "note": "(지면이 부족할 경우 별지를 사용하십시오)",
+  "pdf_bbox_points": {
+    "xMin": 203.64963,
+    "yMin": 769.520982,
+    "xMax": 399.53131,
+    "yMax": 779.460159
+  },
+  "pdf_bbox_px": {
+    "xMin": 271.53284,
+    "yMin": 1026.027976,
+    "xMax": 532.7084133333333,
+    "yMax": 1039.280212
+  },
+  "rhwp_bbox_px": {
+    "h": 13.333333333333334,
+    "w": 629.2,
+    "x": 88.92,
+    "y": 1026.32
+  },
+  "body_bottom_px": 1028.0133333333333,
+  "rhwp_over_bottom_px": 11.639999999999873,
+  "absolute_vertical_delta_px": {
+    "top": 0.29202399999985573,
+    "bottom": 0.37312133333330166
+  },
+  "original_anomaly": {
+    "emptyPageCount": 0,
+    "hasSignal": true,
+    "mode": "single",
+    "offCanvasCount": 0,
+    "overflowCount": 1,
+    "overflowTolerancePx": 1.0,
+    "overlapCount": 0,
+    "overlapTolerancePx": 2.0,
+    "pageCount": 2,
+    "pageFilter": null,
+    "pages": [
+      {
+        "emptyPage": false,
+        "offCanvas": [],
+        "overflow": [
+          {
+            "bbox": {
+              "h": 13.333333333333334,
+              "w": 629.2,
+              "x": 88.92,
+              "y": 1026.32
+            },
+            "boundary": {
+              "h": 952.4133333333334,
+              "w": 642.5333333333334,
+              "x": 75.58666666666667,
+              "y": 75.60000000000001
+            },
+            "maxOver": 11.639999999999873,
+            "nodeType": "TextLine",
+            "overBottom": 11.639999999999873,
+            "overLeft": 0.0,
+            "overRight": 0.0,
+            "overTop": 0.0,
+            "path": "Page/Body/Column0/TextLine4"
+          }
+        ],
+        "overlap": [],
+        "page": 0,
+        "storedLineEscape": [],
+        "textOverlap": []
+      }
+    ],
+    "schemaVersion": "1.0",
+    "source": "samples/issue7587/track_change_deleted_sections.hwp",
+    "storedLineEscapeCount": 0,
+    "storedLineTolerancePx": 0.5,
+    "strict": false,
+    "textOverlapCount": 0,
+    "types": null,
+    "untrustedContent": false,
+    "untrustedFields": []
+  },
+  "judgment": "independent Hancom Print preserves this visible note at the same lower-margin position; original/normalized raster identity already recorded. Register exactly one known actual overflow for each new fixture without modifying prior fixture counts."
+}

@@ -1,0 +1,41 @@
+{
+  "cases": [
+    {
+      "input": "samples/hwpx/korean-government/mois-local-government-transition-2022.hwpx",
+      "input_sha256": "cbdbf6cbf6cee128f713d2241dd4533e79e85632d831fc187d30089b7c04a595",
+      "pdf": "pdf/hwpx/korean-government/mois-local-government-transition-2022-hwpx-2020.pdf",
+      "pdf_sha256": "4a84edfac41a37b5c70ecff42b3e1ea2136a104dd2a991c10852736c998ae209",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "a2b6474f-8619-4e85-b827-99a3d509f179",
+        "print_result": {
+          "job_id": "a2b6474f-8619-4e85-b827-99a3d509f179",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 4,
+          "comment": "한컴 PDF 출력의 글꼴 이름 공백 문법 오류를 보정했습니다. PDF 구조 및 전체 쪽 검사를 통과했습니다.",
+          "bytes": 259679
+        },
+        "download_result": {
+          "job_id": "a2b6474f-8619-4e85-b827-99a3d509f179",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 4,
+          "comment": "한컴 PDF 출력의 글꼴 이름 공백 문법 오류를 보정했습니다. PDF 구조 및 전체 쪽 검사를 통과했습니다.",
+          "size": 259679,
+          "sha256": "4a84edfac41a37b5c70ecff42b3e1ea2136a104dd2a991c10852736c998ae209"
+        },
+        "request_options": {
+          "timeout_seconds": 600
+        }
+      }
+    }
+  ]
+}

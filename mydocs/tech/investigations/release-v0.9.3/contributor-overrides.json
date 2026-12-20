@@ -1,0 +1,110 @@
+{
+  "identityHashToHandle": {
+    "6d1ee105260f27de3f9a768971a7699ec2b0947736a70574da6b3f5408163aed": "johndoekim",
+    "d3e0d75e864b262ca8ead5e1cc319920a886213580039361f283dcc501f8eb0c": "realsigridjin",
+    "bf9c8db09cb9648b733f0174465a9ba507c18c9e0fdc87c5463a132c59702f94": "planet6897",
+    "96d6ac7580da8fa751ef802b00c1ef5e4d838281a7711fbff591b2f9c0d03e1b": "seo-rii",
+    "fea9a0205e4eff7a6f5274e5d83def656b78ad182972d020d1f21bad08ce4d50": "planet6897",
+    "0c55018fb8f361b240912c6fb6e88aa5fe20baf2ba7bd3defab7fe3cdc2e0e02": "marsimon",
+    "8833a58549c48f4f0dfa93463322dad8a811d98b1fef03f68a3ee1d406b35fa8": "turbobit"
+  },
+  "handleAliases": {
+    "dependabot": "dependabot[bot]",
+    "app/dependabot": "dependabot[bot]"
+  },
+  "identityDispositions": {
+    "882bfb45e29f2077f6b56531b00d578c3b3336729efa268f8cfec2a189d0a6a2": "ai-assistant-coauthor-not-human-release-credit"
+  },
+  "numberDispositions": {},
+  "resolutionEvidence": [
+    {
+      "reason": "johndoekim의 원 PR 또는 통합 기록과 커밋 eb28dfb61f의 저자·공동 저자를 대조했다.",
+      "reference": "https://github.com/edwardkim/rhwp/pull/10502"
+    },
+    {
+      "reason": "realsigridjin의 원 PR 또는 통합 기록과 커밋 2efcc43a5d의 저자·공동 저자를 대조했다.",
+      "reference": "https://github.com/edwardkim/rhwp/pull/10080"
+    },
+    {
+      "reason": "marsimon의 원 PR 또는 통합 기록과 커밋 2f85af7e18의 저자·공동 저자를 대조했다.",
+      "reference": "https://github.com/edwardkim/rhwp/pull/10039"
+    },
+    {
+      "reason": "turbobit의 원 PR 또는 통합 기록과 커밋 2f85af7e18의 저자·공동 저자를 대조했다.",
+      "reference": "https://github.com/edwardkim/rhwp/pull/10082"
+    },
+    {
+      "reason": "동일한 Git 식별자 해시로 확인한 planet6897과 seo-rii의 표기, 자동화 계정 별칭 및 AI 공동 저자 제외 기준을 이어받았다.",
+      "reference": "mydocs/tech/investigations/release-v0.9.2/contributor-overrides.json"
+    },
+    {
+      "reason": "원본 12ef1f6968의 로컬 Git 객체는 없으나 main에 병합된 4e7bc15ccb의 출처와 저자 기록을 대조했다.",
+      "reference": "https://github.com/edwardkim/rhwp/pull/10090"
+    }
+  ],
+  "additionalContributors": [
+    {
+      "handle": "marsimon",
+      "prNumbers": [
+        10039
+      ],
+      "reason": "Integration #10082 lists #10039 at 09262e6c8a."
+    },
+    {
+      "handle": "realsigridjin",
+      "prNumbers": [
+        10080
+      ],
+      "reason": "Source d28d8ac89e integrated as 2efcc43a5d in #10091."
+    },
+    {
+      "handle": "planet6897",
+      "prNumbers": [
+        10546
+      ],
+      "reason": "PR #10546 at 3700291251 was integrated via #10552. See mydocs/pr/archives/pr_10546_review.md."
+    },
+    {
+      "handle": "seo-rii",
+      "prNumbers": [
+        10547
+      ],
+      "reason": "PR #10547 at 47cc0ff9f1 was integrated via #10552. See mydocs/pr/archives/pr_10547_review.md."
+    },
+    {
+      "handle": "planet6897",
+      "prNumbers": [
+        10553
+      ],
+      "reason": "PR #10553 at 216d3e84a9 was integrated via #10561. See mydocs/pr/archives/pr_10553_review.md."
+    },
+    {
+      "handle": "chrisryugj",
+      "prNumbers": [
+        10554
+      ],
+      "reason": "PR #10554 at 8bcebda837 was integrated via #10561. See mydocs/pr/archives/pr_10554_review.md."
+    },
+    {
+      "handle": "planet6897",
+      "prNumbers": [
+        10557
+      ],
+      "reason": "PR #10557 at bbd8585196acb3ba659f308b2b431356fc27f628 was integrated via #10562. See mydocs/pr/archives/pr_10557_review.md."
+    },
+    {
+      "handle": "chrisryugj",
+      "prNumbers": [
+        10558
+      ],
+      "reason": "PR #10558 at 1b0dce3171d4f11ad4b423d35338bd96f79b92df was integrated via #10562. See mydocs/pr/archives/pr_10558_review.md."
+    },
+    {
+      "handle": "liberlate2025-dotcom",
+      "prNumbers": [
+        10560
+      ],
+      "reason": "PR #10560 at b84f58d03091cc2fe775d1e4698cb3f5752b2f4b was integrated via #10562. See mydocs/pr/archives/pr_10560_review.md."
+    }
+  ]
+}

@@ -1,0 +1,123 @@
+{
+  "accepted_at": "2026-12-17T17:43:33.442339+09:00",
+  "code_commit": "04c9a39052cf34864d211d4e3edb5f68f77b7e71",
+  "previous_table_sha256": "e9996c777f1d21726fa80a527968aa73d630ed4dcf877f034e9193463ec1d9e2",
+  "table_sha256": "b3cfdc48ed85807be92a44301be516611c144e0dcfbcbbdb38a4a92e62de20b3",
+  "evaluated_row_count": 5264,
+  "increased_row_count": 12,
+  "decreased_row_count": 0,
+  "unchanged_row_count": 5252,
+  "condition_evidence": "mydocs/pr/assets/integration_20261217_10442_10453/protected-validation.json",
+  "condition_evidence_sha256": "74219d9cfac213f5d08f18c348e7a38fd886e1a27ecf260fe3ae8f55c0619c41",
+  "acceptance_basis": "같은 원본·독립 Print·글꼴 공급의 최종 Native와 fresh WASM 전쪽에서 상승값 상향",
+  "changed_rows": [
+    {
+      "key": "nested",
+      "document_id": "c0f945d2f6e0e778",
+      "backend": "native",
+      "page": 5,
+      "official": "99.68",
+      "display": "99.70",
+      "delta": "0.02"
+    },
+    {
+      "key": "nested",
+      "document_id": "c0f945d2f6e0e778",
+      "backend": "native",
+      "page": 8,
+      "official": "98.27",
+      "display": "99.82",
+      "delta": "1.55"
+    },
+    {
+      "key": "nested",
+      "document_id": "c0f945d2f6e0e778",
+      "backend": "native",
+      "page": 9,
+      "official": "99.90",
+      "display": "99.94",
+      "delta": "0.04"
+    },
+    {
+      "key": "agri-vocational",
+      "document_id": "1ee41a26e439ec23",
+      "backend": "native",
+      "page": 84,
+      "official": "99.82",
+      "display": "100.00",
+      "delta": "0.18"
+    },
+    {
+      "key": "agri-vocational",
+      "document_id": "1ee41a26e439ec23",
+      "backend": "native",
+      "page": 312,
+      "official": "99.79",
+      "display": "100.00",
+      "delta": "0.21"
+    },
+    {
+      "key": "agri-vocational",
+      "document_id": "1ee41a26e439ec23",
+      "backend": "native",
+      "page": 577,
+      "official": "99.99",
+      "display": "100.00",
+      "delta": "0.01"
+    },
+    {
+      "key": "nested",
+      "document_id": "c0f945d2f6e0e778",
+      "backend": "wasm",
+      "page": 5,
+      "official": "99.86",
+      "display": "99.88",
+      "delta": "0.02"
+    },
+    {
+      "key": "nested",
+      "document_id": "c0f945d2f6e0e778",
+      "backend": "wasm",
+      "page": 8,
+      "official": "98.27",
+      "display": "99.82",
+      "delta": "1.55"
+    },
+    {
+      "key": "nested",
+      "document_id": "c0f945d2f6e0e778",
+      "backend": "wasm",
+      "page": 9,
+      "official": "99.94",
+      "display": "99.98",
+      "delta": "0.04"
+    },
+    {
+      "key": "agri-vocational",
+      "document_id": "1ee41a26e439ec23",
+      "backend": "wasm",
+      "page": 84,
+      "official": "99.82",
+      "display": "100.00",
+      "delta": "0.18"
+    },
+    {
+      "key": "agri-vocational",
+      "document_id": "1ee41a26e439ec23",
+      "backend": "wasm",
+      "page": 312,
+      "official": "99.79",
+      "display": "100.00",
+      "delta": "0.21"
+    },
+    {
+      "key": "agri-vocational",
+      "document_id": "1ee41a26e439ec23",
+      "backend": "wasm",
+      "page": 577,
+      "official": "99.99",
+      "display": "100.00",
+      "delta": "0.01"
+    }
+  ]
+}

@@ -49,6 +49,13 @@ fn rasterize_planes(
     Some(colors)
 }
 
+/// 한컴은 색 표면을 32,000픽셀 단위로 나눠 띠 수를 정하고, 공통 행 수를 올림한다.
+/// 색 압축과 최종 장치 표본화에서 같은 경계를 사용한다.
+pub(super) fn device_band_height(width: u32, height: u32) -> u32 {
+    let count = (u64::from(width) * u64::from(height)).div_ceil(32_000);
+    u64::from(height).div_ceil(count.max(1)) as u32
+}
+
 fn rasterize_device_bands(
     source: &image::RgbaImage,
     (x, y, width, height): (f64, f64, f64, f64),
@@ -77,10 +84,7 @@ fn rasterize_device_bands(
         return None;
     }
     let (sw, sh) = source.dimensions();
-    // Hancom divides the color surface into enough 32,000-pixel bands, then
-    // rounds the common row count up. The last band gets the remaining rows.
-    let count = (u64::from(sw) * u64::from(sh)).div_ceil(32_000);
-    let band_height = u64::from(sh).div_ceil(count.max(1)) as u32;
+    let band_height = device_band_height(sw, sh);
     if band_height == 0 {
         return None;
     }

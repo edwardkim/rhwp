@@ -34,6 +34,20 @@ PR 채번과 code head CI 성공 뒤 이 review와 오늘할일을 문서-only t
 | 관련 이슈 | 링크와 닫기 또는 참조 여부 |
 | reviewer·작성 시점 상태 | reviewer, draft·mergeability·CI 참고값 |
 
+PR 접수 정보와 검증 결과의 초안은 저장해 둔 증거로 채울 수 있다.
+
+```sh
+mkdir -p output/review
+gh pr view "$PR" --json baseRefOid,headRefOid,statusCheckRollup > output/review/pr.json
+python3 scripts/review_evidence.py output/review/pr.json
+```
+
+검증한 실행의 nextest 로그와 Visual Sweep의 `silhouette_manifest.json`이 있으면
+`--nextest-log 경로`, `--sweep-manifest 경로`를 각각 반복해 전달한다. 입력별 결과와 SHA·CI 링크를
+옮기고 각 로그·manifest가 해당 후보와 실행에 속하는지 대조한다. `null`은 근거 없음이다.
+누락 쪽 목록은 요청한 범위에만 해당하므로 전체 문서 쪽수와 함께 확인한다.
+독립 PDF의 적합성, 직접 판독, 예외 승인과 최종 판정은 검토자가 기록한다.
+
 ## 변경과 검토 범위
 
 핵심 동작, 영향받는 입력·호출 경로, 범위 밖 변경과 의존 PR을 적는다.

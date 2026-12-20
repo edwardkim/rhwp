@@ -450,3 +450,58 @@ fn accepted_terminal_cell_axis(
     );
     ((expected_start - st.current_height).abs() <= precision).then_some(origin.source_vpos_base)
 }
+
+/// A complete row grid that supersedes the outer width also invalidates the
+/// stored blank-line prefix at its next automatic page reset. Only the first
+/// two blank lines after that reset can be hidden by the section option.
+pub(super) fn blank_prefix_after_stale_grid<S: crate::storage::Storage>(
+    paragraphs: &[Paragraph],
+    index: usize,
+    storage: &S,
+) -> Result<bool, S::Error> {
+    let empty_line = |p: &Paragraph| {
+        p.text.is_empty()
+            && p.controls.is_empty()
+            && p.column_type == ColumnBreakType::None
+            && !p.stored_text_partition_is_dirty()
+            && !p.cell_format_vpos_dirty
+    };
+    let is_reset = |p: &Paragraph| {
+        empty_line(p)
+            && p.line_segs.len() == 1
+            && p.line_segs[0].vertical_pos == 0
+            && !super::is_synthetic_line_seg(&p.line_segs[0])
+    };
+    let Some(reset) = [Some(index), index.checked_sub(1)]
+        .into_iter()
+        .flatten()
+        .find(|&i| paragraphs.get(i).is_some_and(is_reset))
+    else {
+        return Ok(false);
+    };
+    let Some(previous) = reset.checked_sub(1).and_then(|i| paragraphs.get(i)) else {
+        return Ok(false);
+    };
+    if !empty_line(previous)
+        || !previous
+            .line_segs
+            .last()
+            .is_some_and(|line| line.vertical_pos > 0)
+    {
+        return Ok(false);
+    }
+    let preceding_object = paragraphs[..reset].iter().rev().find(|p| !empty_line(p));
+    let Some(host) = preceding_object else {
+        return Ok(false);
+    };
+    let mut objects = host.controls.iter().filter(|control| {
+        !crate::renderer::float_placement::control_leaves_table_anchor_empty(control)
+    });
+    let Some(Control::Table(table)) = objects.next() else {
+        return Ok(false);
+    };
+    if objects.next().is_some() || !host.text.is_empty() || !table.common.treat_as_char {
+        return Ok(false);
+    }
+    table.rows_outvote_declared_width_with_storage(storage)
+}

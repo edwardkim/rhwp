@@ -11,7 +11,7 @@ use std::ops::Range;
 
 use serde::{Deserialize, Serialize};
 
-use super::{Composition, HistoryEntry, NativeEditOutcome, NativeEditor};
+use super::{Checkpoint, Composition, HistoryEntry, NativeEditOutcome, NativeEditor};
 use crate::document_core::native_interaction::{NativeTextPosition, NativeTextSelection};
 use crate::native_host::accessibility::{native_scalar_to_utf16, native_utf16_to_scalar};
 use crate::native_host::commands::{NativeImeContext, NATIVE_IME_CONTEXT_SCALARS};
@@ -267,13 +267,17 @@ impl NativeEditor {
             return Ok(self.outcome(false, false));
         }
 
-        self.edit_transaction(expected.revision, |core| {
+        self.check_edit_ready(expected.revision)?;
+        Self::check_editable_text_span(&self.session.core, &self.selection)?;
+        // Every range in a batch is expressed in this one paragraph.
+        let target = planned[0].0.clone();
+        self.commit_edit_transaction(Some(&target), |core| {
             // Each range refers to the original context. Apply from right to
             // left so earlier scalar offsets remain valid.
             for (range, text) in planned.into_iter().rev() {
                 Self::apply_replacement(core, &range, text)?;
             }
-            Ok(selection)
+            Ok((selection, None))
         })
     }
 
@@ -312,21 +316,21 @@ impl NativeEditor {
             .composition
             .as_ref()
             .expect("validated composition context");
-        let baseline = composition.before;
+        let baseline = composition.before.clone();
         let range = composition.replacement_range.clone();
         let changed = preview != composition.original_text;
         let mutation = replacement.changed;
-        let (_, rollback) = self.ime_transaction(usize::from(mutation), mutation, |core, _| {
-            if mutation {
-                core.restore_snapshot_native(baseline)?;
-                if changed {
-                    Self::apply_replacement(core, &range, &preview)?;
-                }
-            }
-            Ok(())
-        })?;
-        if let Some(rollback) = rollback {
-            self.session.core.discard_snapshot_native(rollback);
+        if mutation {
+            let current = composition
+                .preview_text
+                .clone()
+                .filter(|_| composition.changed);
+            self.replace_preview(
+                &baseline,
+                &range,
+                current,
+                changed.then_some(preview.as_str()),
+            )?;
         }
         self.selection = selected;
         let composition = self
@@ -422,24 +426,35 @@ impl NativeEditor {
             || preview.as_ref().is_some_and(|value| value.changed);
         let slots =
             usize::from(mutation) + usize::from(history_changed) + usize::from(preview.is_some());
-        let old_before = self.composition.as_ref().map(|value| value.before);
+        let old_before = self.composition.as_ref().map(|value| value.before.clone());
+        let target = (!self.has_external_snapshots && breaks.is_none()).then_some(&committed.range);
         let undo_selection = self
             .composition
             .as_ref()
             .map(|value| value.selection_before.clone())
             .unwrap_or_else(|| self.selection.clone());
-        let ((after, preview_before), rollback) =
-            self.ime_transaction(slots, mutation, |core, allocated| {
+        let ((after, preview_before), mut rollback) =
+            self.ime_transaction(slots, mutation, target, |core, allocated| {
                 if restore_baseline {
-                    core.restore_snapshot_native(old_before.expect("restoring composition"))?;
+                    old_before
+                        .as_ref()
+                        .expect("restoring composition")
+                        .restore(core, None)?;
                 } else if let Some(breaks) = &breaks {
                     breaks.apply(core, &committed.range)?;
                     check_structured_window(core, &committed_selection, None)?;
                 } else if committed.changed {
                     Self::apply_replacement(core, &committed.range, &replacement.text)?;
                 }
-                let after = history_changed.then(|| retain_snapshot(core, allocated));
-                let preview_before = preview.as_ref().map(|_| retain_snapshot(core, allocated));
+                let after = history_changed.then(|| retain_checkpoint(core, allocated, target));
+                let preview_before = preview.as_ref().map(|next| {
+                    if let Some(Checkpoint::Text(point)) = &after {
+                        if point.covers(&next.range) {
+                            return Checkpoint::Text(point.clone());
+                        }
+                    }
+                    retain_checkpoint(core, allocated, target.map(|_| &next.range))
+                });
                 if let Some(preview) = &preview {
                     if preview.changed {
                         Self::apply_replacement(core, &preview.range, &preview.text)?;
@@ -451,21 +466,29 @@ impl NativeEditor {
                 Ok((after, preview_before))
             })?;
         // Every fallible operation precedes publication of editor-owned state.
-        let old = self.composition.take();
+        self.composition = None;
         if history_changed {
+            let before = match old_before {
+                Some(point @ Checkpoint::Text(_)) if breaks.is_some() => rollback
+                    .take()
+                    .expect("break has a rollback")
+                    .before_break(point),
+                Some(point) => point,
+                None => rollback.take().expect("changing action baseline"),
+            };
             self.record(HistoryEntry {
-                before: old_before.or(rollback).expect("changing action baseline"),
-                after: after.expect("changing action snapshot"),
+                before,
+                after: after.expect("changing action checkpoint"),
+                after_revision: self.session.revision(),
+                text_section: None,
                 selection_before: undo_selection,
                 selection_after: committed_selection.clone(),
             });
-        } else if let Some(old) = &old {
-            self.session.core.discard_snapshot_native(old.before);
+        } else if let Some(prior) = old_before {
+            self.release_checkpoint(&prior);
         }
         if let Some(rollback) = rollback {
-            if old_before.is_some() || !history_changed {
-                self.session.core.discard_snapshot_native(rollback);
-            }
+            self.release_checkpoint(&rollback);
         }
         self.selection = committed_selection.clone();
         if let Some(preview) = preview {
@@ -517,13 +540,14 @@ impl NativeEditor {
         &mut self,
         snapshot_slots: usize,
         mutation: bool,
+        target: Option<&NativeTextSelection>,
         edit: impl FnOnce(&mut DocumentCore, &mut Vec<u32>) -> Result<T, NativeHostError>,
-    ) -> Result<(T, Option<u32>), NativeHostError> {
+    ) -> Result<(T, Option<Checkpoint>), NativeHostError> {
         self.check_snapshot_slots(snapshot_slots)?;
         if mutation {
             self.check_mutation_capacity()?;
         }
-        let rollback = mutation.then(|| self.session.core.save_snapshot_native());
+        let rollback = mutation.then(|| Checkpoint::capture(&mut self.session.core, target));
         let mut allocated = Vec::new();
         let result = edit(&mut self.session.core, &mut allocated).and_then(|result| {
             if mutation {
@@ -538,7 +562,7 @@ impl NativeEditor {
                     self.session.core.discard_snapshot_native(snapshot);
                 }
                 Err(match rollback {
-                    Some(snapshot) => self.rollback_and_discard(snapshot, error),
+                    Some(point) => self.rollback_and_release(point, error),
                     None => error,
                 })
             }
@@ -546,10 +570,16 @@ impl NativeEditor {
     }
 }
 
-fn retain_snapshot(core: &mut DocumentCore, allocated: &mut Vec<u32>) -> u32 {
-    let id = core.save_snapshot_native();
-    allocated.push(id);
-    id
+fn retain_checkpoint(
+    core: &mut DocumentCore,
+    allocated: &mut Vec<u32>,
+    target: Option<&NativeTextSelection>,
+) -> Checkpoint {
+    let point = Checkpoint::capture(core, target);
+    if let Some(id) = point.snapshot() {
+        allocated.push(id);
+    }
+    point
 }
 
 fn same_text_address(a: &NativeTextPosition, b: &NativeTextPosition) -> bool {
@@ -565,7 +595,7 @@ fn same_paragraph(selection: &NativeTextSelection) -> Result<(), NativeHostError
     Ok(())
 }
 
-fn check_text_bound(text: &str) -> Result<(), NativeHostError> {
+pub(super) fn check_text_bound(text: &str) -> Result<(), NativeHostError> {
     if text.len() > MAX_IME_EDIT_BYTES || text.chars().count() > MAX_IME_EDIT_SCALARS {
         return Err(limit("IME text exceeds the bounded input limit"));
     }

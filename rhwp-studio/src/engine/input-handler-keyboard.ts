@@ -764,6 +764,16 @@ function hitTestAfterPageScroll(
  */
 export function onKeyDown(this: any, e: KeyboardEvent): void {
   if (!this.active) return;
+  if (this._iosAnchor) {
+    const modified = e.ctrlKey || e.metaKey || e.altKey;
+    // iOS의 한글 Backspace는 마지막 음절을 분해하는 입력 쌍을 보낸다.
+    // 폴백 조합이 남아 있으면 키보드에 맡기고, 확정 문자를 지우는 경우에만 본문 삭제로 전환한다.
+    if (e.key === 'Backspace' && !modified && this._iosLength > 0) return;
+    if (modified || ['Backspace', 'Delete', 'Enter', 'Tab', 'Escape', 'ArrowLeft', 'ArrowRight',
+      'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown'].includes(e.key)) {
+      this.finishIOSInput();
+    }
+  }
   if (['Delete', 'Backspace', 'Enter', 'Tab'].includes(e.key)
     && !(e.key === 'Tab' && this.isFormMode?.())
     && this.cursor.hasSelection()
@@ -775,6 +785,20 @@ export function onKeyDown(this: any, e: KeyboardEvent): void {
   // fcitx forwards the same physical key after its Process/compositionend sequence.
   if (this._imeNavigationGuard?.consume(e)) {
     e.preventDefault();
+    return;
+  }
+
+  // 그림 이동 예비선만 움직인 상태는 문서 수정 없이 취소한다.
+  if (this.isPictureMoveDragging && e.key === 'Escape') {
+    e.preventDefault();
+    this.cancelPictureMoveDrag();
+    return;
+  }
+
+  // [#10403] 표 손잡이 크기 끌기 중 Esc → 끌기 취소(표 크기 그대로)
+  if (this.tableHandleDragState && e.key === 'Escape') {
+    e.preventDefault();
+    this.cancelTableHandleDrag();
     return;
   }
 
@@ -990,7 +1014,7 @@ export function onKeyDown(this: any, e: KeyboardEvent): void {
         const bodyY = pageInfo.marginTop + pageInfo.marginHeader + 1;
         const hit = this.wasm.hitTest(hfPage, bodyX, bodyY);
         if (hit.paragraphIndex < 0xFFFFFF00) {
-          this.cursor.moveTo(hit);
+          this.cursor.moveToHit(hit);
         }
       } catch { /* hitTest 실패 시 기존 위치 유지 */ }
       this.afterEdit();
@@ -1053,6 +1077,31 @@ export function onKeyDown(this: any, e: KeyboardEvent): void {
         const result = JSON.parse(this.wasm.splitParagraphInHeaderFooter(target.sectionIdx, isHeader, target.applyTo, paraIdx, charOffset));
         this.executeOperation({ kind: 'record', command: new SplitParagraphInHeaderFooterCommand(target, paraIdx, charOffset, result.hfParaIndex) });
         this.cursor.setHfCursorPosition(result.hfParaIndex, 0);
+        this.afterEdit();
+      } catch { /* ignore */ }
+      return;
+    }
+
+    // Tab → 머리말/꼬리말 내 탭 문자 삽입. 여기서 받지 않으면 브라우저 기본 동작으로
+    // 포커스가 편집 영역 밖(상태 표시줄)으로 빠진다. Shift+Tab은 포커스만 지킨다.
+    if (e.key === 'Tab' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      e.preventDefault();
+      if (e.shiftKey) return;
+      if (this.getNonEmptyHeaderFooterSelection()) {
+        this.replaceHeaderFooterSelection('\t', { operationType: 'replaceSelectionInHeaderFooter' });
+        return;
+      }
+      const isHeader = this.cursor.headerFooterMode === 'header';
+      try {
+        const target = {
+          sectionIdx: this.cursor.hfSectionIdx, isHeader, applyTo: this.cursor.hfApplyTo,
+          previewPage: this.cursor.hfPreviewPage,
+        };
+        const paraIdx = this.cursor.hfParaIdx;
+        const charOffset = this.cursor.hfCharOffset;
+        const { charOffset: end } = JSON.parse(this.wasm.insertTextInHeaderFooter(target.sectionIdx, isHeader, target.applyTo, paraIdx, charOffset, '\t'));
+        this.executeOperation({ kind: 'record', command: new InsertTextInHeaderFooterCommand(target, paraIdx, charOffset, '\t', end - 1) });
+        this.cursor.setHfCursorPosition(paraIdx, end);
         this.afterEdit();
       } catch { /* ignore */ }
       return;
@@ -1363,6 +1412,9 @@ export function onKeyDown(this: any, e: KeyboardEvent): void {
     // 파생 상태를 해제하면(#2339) undo 쪽은 커맨드가 실어 둔 셀 블록으로 다시 세워진다.
     if (dispatchCellBlockGlobalShortcut.call(this, e)) return;
 
+    // Let the native clipboard event run while the selected cell block is intact.
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'c') return;
+
     // [Task #6741] 선택한 칸들의 내용을 한 번에 지우고 블록을 유지한다 — 한컴과 같다.
     // 종전에는 아래 "그 외 키"로 떨어져 블록이 풀리고 캐럿에서 한 글자만 지워졌다.
     if ((e.key === 'Delete' || e.key === 'Backspace') && !e.ctrlKey && !e.metaKey && !e.altKey) {
@@ -1396,7 +1448,10 @@ export function onKeyDown(this: any, e: KeyboardEvent): void {
       const dr = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0;
       const dc = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0;
       const phase = this.cursor.getCellSelectionPhase();
-      if (phase === 2) {
+      if (phase === 1 && e.shiftKey) {
+        this.cursor.advanceCellSelectionPhase();
+        this.cursor.expandCellSelection(dr, dc);
+      } else if (phase === 2) {
         // phase 2: 범위 확장 (anchor 고정, focus만 이동)
         this.cursor.expandCellSelection(dr, dc);
       } else if (phase === 3) {
@@ -1554,14 +1609,14 @@ export function onKeyDown(this: any, e: KeyboardEvent): void {
           // [#4031] 성공한 split은 IMMEDIATE_TEXT_MUTATION_EFFECTS를 선언해
           // executeOperation의 effects 경로가 pending 해소·runner 취소·geometry
           // invalidation(완료 소유)을 수행한다.
-          this.executeOperation({ kind: 'command', command: new SplitParagraphInCellCommand(this.cursor.getPosition()) });
+          this.executeOperation({ kind: 'command', command: new SplitParagraphInCellCommand(this.cursor.getPosition(), this.getPendingCharShape()) });
         } catch (err) {
           // [#4031] structural command 실패 — 기존 full-flush barrier로 fail-closed 복귀.
           if (committedCellEnterSplit) this.flushDeferredPaginationIfNeeded('cell-enter-split-fallback', false);
           throw err;
         }
       } else {
-        this.executeOperation({ kind: 'command', command: new SplitParagraphCommand(this.cursor.getPosition()) });
+        this.executeOperation({ kind: 'command', command: new SplitParagraphCommand(this.cursor.getPosition(), this.getPendingCharShape()) });
       }
       break;
     }
@@ -1602,6 +1657,11 @@ export function onKeyDown(this: any, e: KeyboardEvent): void {
         break;
       }
       if (!e.shiftKey && moveH === 1 && this.tryExitCurrentFieldEnd?.()) {
+        this.updateCaret();
+        break;
+      }
+      // 글자처럼 취급한 표를 지나는 ←/→ 는 한/글처럼 표 안팎으로 드나든다(#9748).
+      if (!e.shiftKey && !vertical && moveH !== null && this.cursor.tryHorizontalTableStep(moveH)) {
         this.updateCaret();
         break;
       }
@@ -1898,6 +1958,27 @@ function copyHeaderFooterSelection(this: any, e: ClipboardEvent): boolean {
 export function onCopy(this: any, e: ClipboardEvent): boolean {
   if (!this.active) return false;
 
+  if (this.cursor.isInCellSelectionMode()) {
+    e.preventDefault();
+    const ctx = this.cursor.getCellTableContext();
+    const selection = this.cursor.getResolvedCellSelection();
+    if (!e.clipboardData || !ctx || !selection?.cellIndices.length || this.cursor.getExcludedCells().size) return false;
+    const path = ctx.cellPath ?? [{ controlIndex: ctx.ci, cellIndex: 0, cellParaIndex: 0 }];
+    const { startRow, startCol, endRow, endCol } = selection.range;
+    try {
+      const result = this.wasm.copyTableCellRangeByPath(ctx.sec, ctx.ppi, JSON.stringify(path), startRow, startCol, endRow, endCol);
+      if (JSON.parse(result).ok !== true) return false;
+      const text = this.wasm.getClipboardText();
+      const html = prepareRhwpInternalClipboardHtml(this, this.wasm.getClipboardHtml(), text);
+      e.clipboardData.setData('text/plain', text);
+      e.clipboardData.setData('text/html', html);
+      return true;
+    } catch (err) {
+      console.warn('[InputHandler] 셀 블록 복사 실패:', err);
+      return false;
+    }
+  }
+
   if (this.cursor.isInHeaderFooter() && this.getNonEmptyHeaderFooterSelection()) {
     return copyHeaderFooterSelection.call(this, e);
   }
@@ -1946,22 +2027,23 @@ export function onCopy(this: any, e: ClipboardEvent): boolean {
       result = this.wasm.copySelectionInCellByPath(
         start.sectionIndex, start.parentParaIndex!, JSON.stringify(start.cellPath),
         cellParaIndexOf(start), start.charOffset,
-        cellParaIndexOf(end), end.charOffset,
+        cellParaIndexOf(end), end.charOffset, true,
       );
     } else if (start.parentParaIndex !== undefined) {
       result = this.wasm.copySelectionInCell(
         start.sectionIndex, start.parentParaIndex, start.controlIndex!, start.cellIndex!,
         start.cellParaIndex!, start.charOffset,
-        end.cellParaIndex!, end.charOffset,
+        end.cellParaIndex!, end.charOffset, true,
       );
     } else {
       result = this.wasm.copySelection(
         start.sectionIndex,
         start.paragraphIndex, start.charOffset,
-        end.paragraphIndex, end.charOffset,
+        end.paragraphIndex, end.charOffset, true,
       );
     }
-    if (JSON.parse(result).ok !== true) return false;
+    const copied = JSON.parse(result);
+    if (copied.ok !== true) return false;
 
     // 시스템 클립보드에 플레인 텍스트 + HTML 설정
     const text = this.wasm.getClipboardText();
@@ -1970,7 +2052,9 @@ export function onCopy(this: any, e: ClipboardEvent): boolean {
       // HTML 내보내기 (표/서식 보존)
       let html = '';
       try {
-        if (isNestedCellPosition(start)) {
+        if (copied.logicalSelection === true) {
+          html = this.wasm.getClipboardHtml();
+        } else if (isNestedCellPosition(start)) {
           html = this.wasm.exportSelectionInCellHtmlByPath(
             start.sectionIndex, start.parentParaIndex!, JSON.stringify(start.cellPath),
             cellParaIndexOf(start), start.charOffset,
@@ -2118,15 +2202,15 @@ export function onPaste(this: any, e: ClipboardEvent): void {
       let result: string;
       if (isNestedCellPosition(p)) {
         result = wasm.pasteInternalInCellByPath(
-          p.sectionIndex, p.parentParaIndex!, JSON.stringify(p.cellPath), p.charOffset,
+          p.sectionIndex, p.parentParaIndex!, JSON.stringify(p.cellPath), p.charOffset, true,
         );
       } else if (p.parentParaIndex !== undefined) {
         result = wasm.pasteInternalInCell(
           p.sectionIndex, p.parentParaIndex, p.controlIndex!,
-          p.cellIndex!, p.cellParaIndex!, p.charOffset,
+          p.cellIndex!, p.cellParaIndex!, p.charOffset, true,
         );
       } else {
-        result = wasm.pasteInternal(p.sectionIndex, p.paragraphIndex, p.charOffset);
+        result = wasm.pasteInternal(p.sectionIndex, p.paragraphIndex, p.charOffset, true);
       }
       const parsed = JSON.parse(result);
       if (parsed.ok) {
@@ -2217,6 +2301,10 @@ function pasteHwpJsonModel(this: any, model: string, hasSelection: boolean): boo
     console.debug('[paste] 문서모델에 코어가 모르는 개체가 있어 HTML 경로로:', unsupported ?? 'JSON 아님');
     return false;
   }
+  // 표 칸 안은 아직 HTML 경로가 담당한다(코어에 셀 진입점이 없다). 스냅샷을 열기 전에 건너뛴다 —
+  // 스냅샷 안에서 `undefined` 를 돌려주면 `SnapshotCommand` 가 무변경(`null`)으로 보지 않고
+  // 빈 위치를 작업 뒤 커서로 써서, 이어지는 HTML 붙여넣기가 칸 밖 본문에 들어갔다(#7943).
+  if (this.cursor.getPosition().parentParaIndex !== undefined) return false;
   let ok = false;
   try {
     this.executeOperation({
@@ -2224,8 +2312,6 @@ function pasteHwpJsonModel(this: any, model: string, hasSelection: boolean): boo
       operationType: 'pasteHwpJson',
       operation: (wasm: WasmBridge) => {
         const p = this.cursor.getPosition();
-        // 표 칸 안은 아직 HTML 경로가 담당한다(코어에 셀 진입점이 없다).
-        if (p.parentParaIndex !== undefined) return undefined;
         if (hasSelection) this.deleteSelection({ deferRecord: true });
         const result = wasm.pasteHwpJson(p.sectionIndex, p.paragraphIndex, p.charOffset, model);
         console.debug('[paste] pasteHwpJson 결과:', String(result).slice(0, 200));

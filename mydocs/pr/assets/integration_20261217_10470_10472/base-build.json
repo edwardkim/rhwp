@@ -1,0 +1,42 @@
+{
+  "build": {
+    "format": 2,
+    "source_sha": "f06c703b0a8085b3ed5cd7ebf84b884f74160a7f",
+    "cargo_lock_sha256": "71e7576da936fe2a1c62517c99de04732f050c8df0131b43a4bda1355038923f",
+    "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "rustc": "rustc 1.93.1 (01f6ddf75 2026-02-11)\nbinary: rustc\ncommit-hash: 01f6ddf7588f42ae2d7eb0a2f21d44e8e96674cf\ncommit-date: 2026-02-11\nhost: aarch64-apple-darwin\nrelease: 1.93.1\nLLVM version: 21.1.8",
+    "cargo": "cargo 1.93.1 (083ac5135 2025-12-15)",
+    "wasm_pack": "wasm-pack 0.15.2",
+    "native_profile": "release",
+    "native_features": "native-skia",
+    "wasm": "release-standard-web",
+    "configs": {},
+    "environment_sha256": "995728172e36e9addf141473cb176d3232b3c583342795d54161bcc62c346d97"
+  },
+  "files": {
+    "rhwp": "53b7cd58485021cadb2ebf29fa148e4d74ba2bd0654818753efdb692aeabd502",
+    "pkg/rhwp.js": "b1aa02b39f769410ba5d22e8ca8043dcac0d5c2ae99511bab98acb7d5d64086c",
+    "pkg/LICENSE": "1c3a7d5643b163a3ead4965e1bea33b832caee5bfca265efe42afcd7bc696b5b",
+    "pkg/rhwp_bg.wasm.d.ts": "fc29ea33214fe0f5431fed4035a1542d1309c2570df93ed3fa37c73f84c7ab9d",
+    "pkg/README.md": "fc110d6eaabee7bc675b0b927eb97dfa133af6df5fe5569233890e39ff299df2",
+    "pkg/rhwp_bg.wasm": "99f15b185f4aa33b75b24ece95647d257378c733a17bc8d31fb2155da22b853b",
+    "pkg/.gitignore": "684888c0ebb17f374298b65ee2807526c066094c701bcc7ebbe1c1095f494fc1",
+    "pkg/package.json": "d189eed761a233ce5ccbee81fc632dd1334d173e5de1a7e34fedecc605b4c020",
+    "pkg/rhwp.d.ts": "f0c68ab63b0b17f36d4182dbc4f751bff95fe5ab38c15d606c3ffb1638822b22"
+  },
+  "compiled_sources": {
+    "native": {
+      "sources": [
+        "src/main.rs",
+        "src/lib.rs"
+      ],
+      "depfile_sha256": "5439e707e1a97aaa31d5bab80784bba770db507eaaaf5d6990a1075b526245d8"
+    },
+    "wasm": {
+      "sources": [
+        "src/lib.rs"
+      ],
+      "depfile_sha256": "8537fcbed88d5e1090d4a451fad63249cb71bd17cd9bb40bc766f562ad841c03"
+    }
+  }
+}

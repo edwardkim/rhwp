@@ -1,0 +1,23 @@
+1:  c315346c8a ! 1:  50e621a8aa 조판: 계산 줄 표와 자리차지 표의 빈 문단 점유, 넘치는 모순 격자의 겹친 경계
+    @@ src/model/table/contradictory_grid.rs: impl Table {
+     -                _ => lower[index - 1] + min_step,
+     -            };
+     -        }
+    --        if lower[n] > target_end + BOUNDARY_TOLERANCE_HU {
+    +-        if !rows_define_width && lower[n] > target_end + BOUNDARY_TOLERANCE_HU {
+     +        let mut solve_lower = |min_column: i64| {
+     +            let min_step = min_column + spacing;
+     +            for index in 1..=n {
+    @@ src/model/table/contradictory_grid.rs: impl Table {
+     +        // 최소 열 폭으로 띄운 경계가 표 폭을 넘기면 한컴은 밀린 경계를 고정 경계에
+     +        // 겹쳐 폭 0 열로 둔다(한컴 2024 인쇄 실측: 앞 행이 고정한 경계 뒤의 경계가
+     +        // 같은 x 에 그려지고 나머지 경계는 등식 그대로). 그래도 넘치면 하한 해가 없다.
+    -+        let collapsed =
+    ++        // 행이 표 폭을 정하는 표(stale_width)는 표를 넓히므로 겹치지 않는다.
+    ++        let overflows =
+     +            solve_lower(CONTRADICTION_MIN_COLUMN_HU) > target_end + BOUNDARY_TOLERANCE_HU;
+    ++        let collapsed = overflows && !rows_define_width;
+     +        if collapsed && solve_lower(0) > target_end + BOUNDARY_TOLERANCE_HU {
+                  return Ok(None);
+              }
+2:  07d73d7a11 = 2:  bbd8585196 검증: 편람 HWPX Native 383쪽 게이트 TSV

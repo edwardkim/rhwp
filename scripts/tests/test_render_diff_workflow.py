@@ -101,6 +101,19 @@ class RenderDiffTriggerPolicyTests(unittest.TestCase):
         self.assertIn("'fail-closed:impact-unavailable'", self.workflow)
         self.assertIn("forceFullReason: 'collection-error'", self.workflow)
 
+    def test_canvas_checkout_excludes_only_review_pngs(self) -> None:
+        canvas = self.workflow.split("  canvas-visual-diff:\n", maxsplit=1)[1]
+        checkout = canvas.split("      - uses: actions/checkout@", maxsplit=1)[1].split(
+            "      - name:", maxsplit=1
+        )[0]
+        self.assertIn("sparse-checkout-cone-mode: false", checkout)
+        patterns = checkout.split("sparse-checkout: |\n", maxsplit=1)[1]
+        self.assertEqual(
+            [line.strip() for line in patterns.splitlines()
+             if line.strip() and not line.lstrip().startswith("#")],
+            ["/*", "!/mydocs/pr/assets/**/*.png"],
+        )
+
     def test_pdf_raster_timeout_skips_only_the_unavailable_runtime_lane(self) -> None:
         canvas_job = self.workflow.split("  canvas-visual-diff:\n", maxsplit=1)[1]
         install = canvas_job.split("      - name: Install PDF raster tools\n", maxsplit=1)[1].split(
@@ -183,6 +196,22 @@ class WasmBuildMeasurementTests(unittest.TestCase):
         })
         self.assertTrue(all(value is None for name, value in
                             self.measurement.intervals({}, 1).items()))
+
+    def test_preinstalled_bindgen_without_installation_message(self):
+        events, commands = {}, {}
+        for elapsed, line in [
+            (1, "[INFO]: Compiling to Wasm..."),
+            (501, '[INFO wasm_pack::child] Running "/cargo/bin/wasm-bindgen" "--version"'),
+            (502, '[INFO wasm_pack::child] Running "/cargo/bin/wasm-bindgen" "rhwp.wasm" "--target" "web"'),
+            (503, "[INFO]: Optimizing wasm binaries with `wasm-opt`..."),
+            (537, "[INFO]: Done in 8m 55s"),
+        ]:
+            self.measurement.observe(line, elapsed, events, commands)
+        self.assertEqual(commands["wasm-bindgen"][-2:], ["--target", "web"])
+        self.assertEqual(self.measurement.intervals(events, 538), {
+            "preparation": 1, "cargo": 500, "bindgen_setup_and_run": 2,
+            "wasm_opt_and_finalize": 34, "after_package": 1,
+        })
 
     def test_release_workflow_preserves_development_and_deployment_routes(self):
         workflow = WORKFLOW_PATH.read_text()
@@ -371,7 +400,7 @@ class RenderDiffEvidenceTests(unittest.TestCase):
         import textwrap
 
         step = WORKFLOW_PATH.read_text().split("      - name: Add render diff summary\n", 1)[1]
-        command = textwrap.dedent(step.split("        run: |\n", 1)[1])
+        command = textwrap.dedent(step.split("        run: |\n", 1)[1].split("\n      - ", 1)[0])
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             reports = ["rhwp-studio/e2e/screenshots/render-diff/summary.md",
@@ -387,7 +416,8 @@ class RenderDiffEvidenceTests(unittest.TestCase):
                 if indexed:
                     (root / "output/render-diff-build/evidence.md").write_text("INDEX")
                 subprocess.run(["bash", "-eu", "-c", command], check=True, cwd=root,
-                               env={**os.environ, "ARTIFACT_URL": "", "GITHUB_STEP_SUMMARY": str(target)})
+                               env={**os.environ, "ARTIFACT_URL": "", "PROTECTED_OUTCOME": "skipped",
+                                    "GITHUB_STEP_SUMMARY": str(target)})
                 summary = target.read_text()
                 folded = summary.split("<details>", 1)[1].split("</details>", 1)[0]
                 for path in reports:

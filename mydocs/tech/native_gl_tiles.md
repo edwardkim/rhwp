@@ -14,17 +14,28 @@ viewport scratch를 모두 준비한 뒤 host FBO에 게시하는 기존 경계�
 
 ## key와 좌표
 
-tile key는 context identity/device generation, document ID/revision/font generation과
-fingerprint, page/profile, 정확한 raster scale, page raster의 정수 region, subpixel phase,
-opaque page background를 포함한다. **view generation은 포함하지 않는다.** frame을
-게시할 때는 P89의 전체 source/view/device stamp를 다시 검사하므로 cache hit가 stale
-frame 게시를 허용하지 않는다. 원래 snapshot handle은 다른 view에서 재사용할 수 있다.
+GL·Metal·D3D의 공통 타일 키에는 context ID, 기기 세대와 배율, 문서 ID, 쪽 번호와
+프로필, 글꼴 세대와 지문, 출력 옵션, 정확한 래스터 배율과 정수 영역, 소수점 위상,
+불투명한 쪽 배경이 들어간다. Screen·FastPreview·HighQuality는 스냅샷을 만들 때
+저장한 쪽 내용 세대를 사용한다. 다른 쪽만 편집했다면 같은 문서의 기존 타일을
+다시 쓸 수 있다. Print는 앞쪽 채움 순서에 따라 출력이 달라져 문서 revision을 유지한다.
+
+**view generation은 타일 키에서 제외한다.** 입력을 받을 때와 프레임을 게시할 때는
+문서 ID, revision, 글꼴과 뷰·기기 세대를 포함한 전체 stamp를 검사한다. 타일을 재사용해도
+이전 revision의 스냅샷을 게시할 수 없다. 현재 스냅샷은 새로운 뷰에서 다시 쓸 수 있다.
 
 page 좌표를 매 tile의 작은 target에 다른 CTM으로 직접 replay하지 않는다. miss가 나면
 제한된 canonical full-page GPU target에 먼저 strict replay하고 GPU copy로 별도 tile
 Surface를 만든다. tile은 이 full-page texture의 단순 subset view가 아니다. 각 tile의
 실제 RGBA payload가 별도 target reservation을 가진다. canonical 작업 target은 복사·
 submit이 끝나면 해제되며 tile 뒤에 숨은 full-page backing으로 보유하지 않는다.
+
+화면용 타일을 그릴 때 입력 자원 크기가 렌더러의 그림 예산 이내라면 평면마다
+쪽 루트부터 엄격하게 기록한다. 재사용할 수 있는 그림은 기존 LRU가 보관한다.
+누락된 타일들을 둘러싼 장치 사각형을 2픽셀 넓혀 재생 범위를 제한한다.
+그림에는 쪽 전체를 기록하므로 다른 영역이 필요할 때도 같은 소수 원점과
+배율을 사용할 수 있다. 화면이 아닌 프로필, 그림 예산이 없는 경우와 예산을
+초과하는 입력은 기존 방식으로 처리한다. 작업 표면 크기와 예약량은 유지한다.
 
 origin은 기존 Skia replay에 전달되는 실제 f32 값에서 `floor(origin)` 정수 이동과
 `origin - floor(origin)` phase로 나눈다. canonical replay는 그 phase에서 실행하고,
@@ -91,6 +102,10 @@ renderer의 명시적 per-face font-copy 추정 합계는 계속 64 MiB, rendere
 - idle 제거의 `evictions/evictedBytes`
 - `canonicalReplays/canonicalFailures`
 - `viewportFallbacks`, `pinnedAdmissionFallbacks`, `targetAdmissionFallbacks`
+
+`info.canonicalLayerNodesReplayed`는 성공한 쪽 작업 표면 재생에서 방문한
+레이어 노드 수의 누계다. 그림을 재사용할 때도 평면의 루트는 센다.
+이 값에 Skia 내부 그리기 명령과 뷰포트 대체 재생은 포함되지 않는다.
 
 `info.managedTargets`는 현재 reservation의 `targets/estimatedBytes`, owner 수명 동안
 최대로 admission한 `peakTargets/peakEstimatedBytes`, 실제 reservation 거절 수를 보고한다.

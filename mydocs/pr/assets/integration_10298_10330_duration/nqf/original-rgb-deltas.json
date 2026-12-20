@@ -1,0 +1,422 @@
+[
+  {
+    "backend": "native",
+    "page": 36,
+    "pixels": 101898,
+    "bounds": [
+      268,
+      287,
+      526,
+      682
+    ],
+    "max_channel_delta": 142,
+    "old_rgb_min": [
+      56,
+      93,
+      138
+    ],
+    "old_rgb_max": [
+      255,
+      255,
+      255
+    ],
+    "new_rgb_min": [
+      40,
+      72,
+      96
+    ],
+    "new_rgb_max": [
+      255,
+      255,
+      255
+    ],
+    "versus_pdf": {
+      "original-10329": {
+        "mean_abs_rgb": [
+          7.301,
+          6.39,
+          6.43
+        ],
+        "rms_rgb": [
+          17.281,
+          15.391,
+          13.345
+        ]
+      },
+      "candidate-v3": {
+        "mean_abs_rgb": [
+          6.364,
+          5.841,
+          5.519
+        ],
+        "rms_rgb": [
+          19.976,
+          18.712,
+          15.862
+        ]
+      },
+      "candidate-rebased": {
+        "mean_abs_rgb": [
+          6.364,
+          5.841,
+          5.519
+        ],
+        "rms_rgb": [
+          19.976,
+          18.712,
+          15.862
+        ]
+      }
+    }
+  },
+  {
+    "backend": "native",
+    "page": 37,
+    "pixels": 43729,
+    "bounds": [
+      192,
+      396,
+      609,
+      614
+    ],
+    "max_channel_delta": 219,
+    "old_rgb_min": [
+      1,
+      1,
+      1
+    ],
+    "old_rgb_max": [
+      255,
+      255,
+      255
+    ],
+    "new_rgb_min": [
+      0,
+      0,
+      0
+    ],
+    "new_rgb_max": [
+      255,
+      255,
+      255
+    ],
+    "versus_pdf": {
+      "original-10329": {
+        "mean_abs_rgb": [
+          5.591,
+          5.682,
+          6.3
+        ],
+        "rms_rgb": [
+          15.55,
+          15.756,
+          17.008
+        ]
+      },
+      "candidate-v3": {
+        "mean_abs_rgb": [
+          5.663,
+          5.644,
+          5.731
+        ],
+        "rms_rgb": [
+          18.436,
+          18.436,
+          18.493
+        ]
+      },
+      "candidate-rebased": {
+        "mean_abs_rgb": [
+          5.663,
+          5.644,
+          5.731
+        ],
+        "rms_rgb": [
+          18.436,
+          18.436,
+          18.493
+        ]
+      }
+    }
+  },
+  {
+    "backend": "native",
+    "page": 75,
+    "pixels": 98731,
+    "bounds": [
+      207,
+      269,
+      592,
+      579
+    ],
+    "max_channel_delta": 177,
+    "old_rgb_min": [
+      1,
+      15,
+      0
+    ],
+    "old_rgb_max": [
+      255,
+      255,
+      255
+    ],
+    "new_rgb_min": [
+      0,
+      9,
+      9
+    ],
+    "new_rgb_max": [
+      255,
+      255,
+      255
+    ],
+    "versus_pdf": {
+      "original-10329": {
+        "mean_abs_rgb": [
+          5.352,
+          4.03,
+          4.103
+        ],
+        "rms_rgb": [
+          15.756,
+          11.712,
+          10.151
+        ]
+      },
+      "candidate-v3": {
+        "mean_abs_rgb": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rms_rgb": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "candidate-rebased": {
+        "mean_abs_rgb": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rms_rgb": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    }
+  },
+  {
+    "backend": "wasm",
+    "page": 36,
+    "pixels": 101898,
+    "bounds": [
+      268,
+      287,
+      526,
+      682
+    ],
+    "max_channel_delta": 142,
+    "old_rgb_min": [
+      56,
+      93,
+      138
+    ],
+    "old_rgb_max": [
+      255,
+      255,
+      255
+    ],
+    "new_rgb_min": [
+      40,
+      72,
+      96
+    ],
+    "new_rgb_max": [
+      255,
+      255,
+      255
+    ],
+    "versus_pdf": {
+      "original-10329": {
+        "mean_abs_rgb": [
+          7.3,
+          6.39,
+          6.43
+        ],
+        "rms_rgb": [
+          17.281,
+          15.392,
+          13.345
+        ]
+      },
+      "candidate-v3": {
+        "mean_abs_rgb": [
+          6.364,
+          5.841,
+          5.519
+        ],
+        "rms_rgb": [
+          19.976,
+          18.712,
+          15.862
+        ]
+      },
+      "candidate-rebased": {
+        "mean_abs_rgb": [
+          6.364,
+          5.841,
+          5.519
+        ],
+        "rms_rgb": [
+          19.976,
+          18.712,
+          15.862
+        ]
+      }
+    }
+  },
+  {
+    "backend": "wasm",
+    "page": 37,
+    "pixels": 43729,
+    "bounds": [
+      192,
+      396,
+      609,
+      614
+    ],
+    "max_channel_delta": 219,
+    "old_rgb_min": [
+      1,
+      1,
+      1
+    ],
+    "old_rgb_max": [
+      255,
+      255,
+      255
+    ],
+    "new_rgb_min": [
+      0,
+      0,
+      0
+    ],
+    "new_rgb_max": [
+      255,
+      255,
+      255
+    ],
+    "versus_pdf": {
+      "original-10329": {
+        "mean_abs_rgb": [
+          5.591,
+          5.682,
+          6.3
+        ],
+        "rms_rgb": [
+          15.55,
+          15.756,
+          17.009
+        ]
+      },
+      "candidate-v3": {
+        "mean_abs_rgb": [
+          5.663,
+          5.644,
+          5.731
+        ],
+        "rms_rgb": [
+          18.436,
+          18.436,
+          18.493
+        ]
+      },
+      "candidate-rebased": {
+        "mean_abs_rgb": [
+          5.663,
+          5.644,
+          5.731
+        ],
+        "rms_rgb": [
+          18.436,
+          18.436,
+          18.493
+        ]
+      }
+    }
+  },
+  {
+    "backend": "wasm",
+    "page": 75,
+    "pixels": 98731,
+    "bounds": [
+      207,
+      269,
+      592,
+      579
+    ],
+    "max_channel_delta": 177,
+    "old_rgb_min": [
+      1,
+      15,
+      0
+    ],
+    "old_rgb_max": [
+      255,
+      255,
+      255
+    ],
+    "new_rgb_min": [
+      0,
+      9,
+      9
+    ],
+    "new_rgb_max": [
+      255,
+      255,
+      255
+    ],
+    "versus_pdf": {
+      "original-10329": {
+        "mean_abs_rgb": [
+          5.352,
+          4.03,
+          4.103
+        ],
+        "rms_rgb": [
+          15.756,
+          11.712,
+          10.151
+        ]
+      },
+      "candidate-v3": {
+        "mean_abs_rgb": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rms_rgb": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "candidate-rebased": {
+        "mean_abs_rgb": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rms_rgb": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    }
+  }
+]

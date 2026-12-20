@@ -1,0 +1,1013 @@
+{
+  "key": "yeongwol",
+  "mode": "silhouette_only",
+  "run_state": "complete",
+  "requested_pages": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "completed_pages": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "missing_pages": [],
+  "tsv": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/yeongwol/silhouette.tsv",
+  "tsv_sha256": "4475a64f14dc6abd397b9c38d09fd626931074cd6cd12472af9ac2c101c929a1",
+  "dpi": 96,
+  "radius_px": 2,
+  "inputs": [
+    {
+      "page": 1,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/yeongwol/rhwp_png/rhwp_001.png",
+      "rhwp_sha256": "637a1a6888734663d5bab583cd68ea56dfb5baef81d66f1a9ea3a4d2b1629640",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/yeongwol/pdf_png/pdf-001.png",
+      "pdf_sha256": "1c663ee4b56f8560de850d46c02f9e398f49fd5afea94c1157d99b28688536ad"
+    },
+    {
+      "page": 2,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/yeongwol/rhwp_png/rhwp_002.png",
+      "rhwp_sha256": "068e27014669428739f8aeab17e12c2f7839ae5acaf4448c0c74b6b6a79f8a34",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/yeongwol/pdf_png/pdf-002.png",
+      "pdf_sha256": "18535f1a661eb0601c67378ba7b2f3b9cb57869ea956fbd4c1b2d3d8af131026"
+    },
+    {
+      "page": 3,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/yeongwol/rhwp_png/rhwp_003.png",
+      "rhwp_sha256": "163b9f4fe89a2def74c93c858c8823ac9054ac93e86df80055b384d246c6450a",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/yeongwol/pdf_png/pdf-003.png",
+      "pdf_sha256": "b07c0a9d8f30973da85411d62f2f972b71e0d5f21e9258adfc3e3a4120cace2a"
+    },
+    {
+      "page": 4,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/yeongwol/rhwp_png/rhwp_004.png",
+      "rhwp_sha256": "8c4d6ee0bacd498b81e37e6243f32ab80113779e8f2eb3e4d3cf25e7672b4231",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/yeongwol/pdf_png/pdf-004.png",
+      "pdf_sha256": "bed6e2aca82a34ba0eb9b5101e6426e564a49db20904f09e51ac67a706846c07"
+    }
+  ],
+  "metrics": [
+    {
+      "page": 1,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 73956,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 2,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 42443,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 3,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 75199,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 4,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 40010,
+      "tolerant_content_match_percent": 100.0
+    }
+  ],
+  "silhouette_method": "threshold_boundary_color_support_v1",
+  "image_decoding": {
+    "alpha_background": "#ffffff",
+    "script_sha256": "319623fb7f2f32c82a006c2170ba580d02f1a93c1d0b910a48d5fa3a0b2ecfa6",
+    "pillow_version": "12.3.0",
+    "pillow_core_sha256": "ee754300d3bda6413b80ddabe3a7ed7b419e1b0468bf2830e2b19fe68f14be42",
+    "zlib_version": "1.3.1.zlib-ng"
+  },
+  "color_tolerance": 32,
+  "pr_review_gate": {
+    "status": "not_evaluated",
+    "metric": "silhouette_raw_match_percent",
+    "minimum_silhouette_raw_match_percent": 90.0,
+    "below_threshold_pages": [],
+    "unavailable_metric_pages": [],
+    "font_mismatch_evidence": null,
+    "document_page_counts": {
+      "rhwp": 4,
+      "pdf": 4
+    },
+    "page_count_mismatch": false,
+    "reason": "실루엣 보조값만 산출; 직접 시각·각주·본문 소유 검토 필요"
+  },
+  "provenance": {
+    "hwp": {
+      "path": "samples/issue5699/20099369_yeongwol_forms.hwp",
+      "sha256": "6d723789148699479983fbcb6fa6368a252c1187fe0a7b3c922b583f6727ec09"
+    },
+    "pdf": {
+      "path": "pdf/issue7642-failed-inputs-followup-20261011/20099369_yeongwol_forms-2020.pdf",
+      "sha256": "a04da624238d77da4832dd302017c7d2f559a01da02e4c1b4ae12cfd3f77b123"
+    },
+    "git_head": "6a96212766d8a216cb89c6dfd8471e0ee6911799",
+    "sweep_script": {
+      "path": "scripts/visual_sweep.py",
+      "sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb"
+    },
+    "image_decoding": {
+      "alpha_background": "#ffffff",
+      "script_sha256": "319623fb7f2f32c82a006c2170ba580d02f1a93c1d0b910a48d5fa3a0b2ecfa6",
+      "pillow_version": "12.3.0",
+      "pillow_core_sha256": "ee754300d3bda6413b80ddabe3a7ed7b419e1b0468bf2830e2b19fe68f14be42",
+      "zlib_version": "1.3.1.zlib-ng"
+    },
+    "svg_rasterizer": null,
+    "pdf_rasterizer": {
+      "program": "pypdfium2",
+      "backend": "pdfium",
+      "policy": "pdfium_smooth_rgb_exact_dpi_v2",
+      "antialias": {
+        "text": true,
+        "image": true,
+        "path": true
+      },
+      "coordinate_transform": {
+        "scale": "dpi/72 on both axes",
+        "buffer_extent": "ceil(page_points*dpi/72)",
+        "annotations": true
+      },
+      "script_sha256": "07c52ba9c3bf83d0d8554ea73e22ee441dc79b4009fcd1a130bad00d25f56030",
+      "available": true,
+      "executable": "/Users/tsjang/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/bin/python3.12",
+      "executable_sha256": "dcebc9a450a63fcc1801995f64c59705dd5eaddb26bcd817b7bfcee5d9b7300e",
+      "library": "/Users/tsjang/rhwp/venv/lib/python3.12/site-packages/pypdfium2_raw/libpdfium.dylib",
+      "library_sha256": "33c98063af28c0b7cbf8227f4422bf5c15942df2455cf7f0a5dce3dc601d52b0",
+      "version": "153.0.7999.0",
+      "wrapper_version": "5.13.0",
+      "version_exit_code": 0
+    },
+    "comparison_profile": "print",
+    "rhwp_binary": {
+      "configured": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/candidate/rhwp",
+      "path": "output/issue-triage-20261219/batch-005/candidate/rhwp",
+      "sha256": "c519839a7570e8859fc96eb14345624b2664c3486e0a62b3f0d90f0fdd51c726"
+    },
+    "raster_backend": "wasm-canvas2d",
+    "png_exporter_sha256": "57f6a3ef8b3563edbb7865a295cfb7c693e3831facaf2e212c1d17a48056e4b3",
+    "layout_generation": "2022",
+    "font_environment": {
+      "path": "/Users/tsjang/rhwp/mydocs/verification/protected-font-supply/environments/yeongwol-wasm.json",
+      "sha256": "fa15a5cc106788922437324b4f501e124fc3043eec8756f1e1ba8faaed890a9d"
+    },
+    "wasm": {
+      "files": [
+        {
+          "path": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/candidate/wasm-pkg/rhwp.js",
+          "sha256": "e9690f3bb17d20b923c80fddf9857871e3583240f3855eda96e73a3e6aa7f4c7"
+        },
+        {
+          "path": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/candidate/wasm-pkg/rhwp_bg.wasm",
+          "sha256": "7aa0a205d4e4e5bdcf4b7eb3bdf0dca8142d8c214ad069fe1d0c5b37e3824b85"
+        }
+      ],
+      "exporter_sha256": "ebcdb7963e53661795e0678181131c936021ab7ef6cbed5f09abac0d41ddaa6f",
+      "font_registration_sha256": "1e1ea69321114bd6d8878e583932972655ae95687fb25b93edd651809f5bcc27",
+      "comparison_profile": "print",
+      "font_policy": "document embedded glyph resources; requested Canvas families supplied once per worker",
+      "render_tree": "WASM getPageRenderTree"
+    },
+    "font_supply": {
+      "mode": "direct-font-programs",
+      "source": "explicit",
+      "files": [
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/ENBASKVL.otf",
+          "sha256": "d910f5eb25fbb168d51332c20231e8cde49fb03f6645b0b6f4bd80c1c33892d4"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/ENBERNF.otf",
+          "sha256": "9f5096d70a1d2263b8f0445c28267d6dd90939c462fe90294ebd9eaf7d5ae87e"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/ENBLBK.otf",
+          "sha256": "31ea6a4bb90cc2ca97d5bd3075b98a6bc0661c4e34c5cff85a6f24fab1d365cd"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/ENBODB.otf",
+          "sha256": "7419797d0f847c3ce79d6504bdaba709d97e0d3b66e66066c43663ad2e16a766"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/ENBODBI.otf",
+          "sha256": "e271cfb86c71ddd0f468acc7ff46f06d44b584c0f82d5973a616cf885ef63431"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/ENBODBK.otf",
+          "sha256": "08397d3baf052e5f0da4026ff80b2300d43c304553a0487f26678902608aa06b"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/ENBODBKI.otf",
+          "sha256": "6f17c415481a86e72629f217c750891e1aa970b96ccfb1667f1252f035f7a784"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/ENBRODWY.otf",
+          "sha256": "3327465c2361051e11e7692b4a66a5d6648bb27a5ee82587d359df0e5570191d"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/ENBRUSH.otf",
+          "sha256": "489a0728e731373870c5e43682a854bfed97fe02a52b320b933156291b54b23b"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/ENCOBK.otf",
+          "sha256": "9148013a1248545cdffbc151d74ea30e58ecf6ab99774186f2e4de176ed81911"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/ENCOBKI.otf",
+          "sha256": "1d4c50703850026709762b78dc2aa94d00e147724e1c14963e04ae53d2324f61"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/ENCORN.otf",
+          "sha256": "d3b82520de8df2d52474b4687966034b5db7fc5bbac1d3b407f25cb0111936e5"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/ENCOSCPT.otf",
+          "sha256": "fd2e5169a513da17ec8523fd348be132440931bcae494a8f76fa51258f42fa68"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/ENCR10B.otf",
+          "sha256": "598b2940be06e177cd3fe0a2f8c79234ae3957e8d8622833615007ec45148024"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/ENCR10BI.otf",
+          "sha256": "1024f8aa3891031e8b4579438dda6493630a2f3bad982d42c20a4aa130346384"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/ENCSCH.otf",
+          "sha256": "06c3caa2147947cc537267f0f83c74e3c33874c5f60b09c986842e6692f426e9"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/ENCSCHB.otf",
+          "sha256": "1ea3e3e5802ed9f04143e79c5f831dab849c9f392fd3403f91cb2a5006b0c20f"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/ENCSCHBI.otf",
+          "sha256": "5f7fd9f45b63ce6b05690e072e73bd3c73ef4813702d1ace6e9c2912cf4199cc"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/ENCSCHI.otf",
+          "sha256": "4b06c2811e3135b7c7966c32ddbdf3321ae437fdfff9495cd6041fdfbed30976"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/ENCUCMBR.otf",
+          "sha256": "db9ca082172368699840467a4257733432f8c17be83ab3d108eed70a281f4ec9"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/ENDOMCA.otf",
+          "sha256": "54d589c0dedce8018e75e5c89436a09412c8f592db02d74b57d5bb1ce465d85a"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/ENFREEHD.otf",
+          "sha256": "1c3a71f06a1d6c71c5ecde14693b6825678dab9930b149a9854f7501d4c441e4"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/ENFUTUBK.otf",
+          "sha256": "9b0658056ca0e8dcd542248daab9be3586c64d3d3c2244e96e33687559a938df"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/ENGARM.otf",
+          "sha256": "1488256545251becc039da45edb327d1bc633a84045013a879e65d90f4cccb62"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/ENGARMB.otf",
+          "sha256": "1a2abf56444515fae9466f333e2bf558326476d8b2cd62b128744c51c9cdfd96"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/ENGARMBI.otf",
+          "sha256": "c323abbe811ed9c0d67ea5f7b4d9a713f9f04c0bed25c6907826a0594c110e9d"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/ENGARMI.otf",
+          "sha256": "112a40c284fb8958086817f60f72e3b4796589cd125fd30f13582979f5d96350"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/ENGDOS.otf",
+          "sha256": "8a68da29077dcff3d3ccbfde5b6f4d3760b339e5d5a0ff9f5fc313233e519fad"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/ENGDOSB.otf",
+          "sha256": "a1ed002d227536443cd191ee8fa8f002433091afb0d8f2abd65b0cdf4308d5b3"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/ENGDOSBI.otf",
+          "sha256": "5eb81fe9f8aa75f91d064fa0995d06780781ef909bf2e5dc89fb5886b254ee2a"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/ENGDOSI.otf",
+          "sha256": "a0417b22240b3a8bc40de01306e3d25477f6e4e8e9699203001c26c8c43648f9"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/ENGGT.otf",
+          "sha256": "c099ad117b17b45a368c9ba6410e96c37db224f3933e0a16e420e9c589824dbc"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/ENGMJ.otf",
+          "sha256": "a23a10548ce14c85025111c4038d3efeaf787db2d10eb02581ff5ff87d13b68e"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/ENGRP.otf",
+          "sha256": "1afc79099f3cb55e27134b0f1d2e44f93209d7f1d11ea8d6cc3965d533d3402f"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/ENGS.otf",
+          "sha256": "ea450837fd4484b8cbd5b7dc4fe4faaedd17622e7b01b7d9267f27a945bbe5ff"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/ENGT.otf",
+          "sha256": "07b3d39147165964ab44c7e3749538d07274dbcf4ec129a316b8f9438e8e1845"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/ENHOBO.otf",
+          "sha256": "65aa4fd6f8cad6abaa1008c75f86b4a4b3923d04d2fec8714fce637540db531e"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/ENITCNBK.otf",
+          "sha256": "1fd1f758824cb787e3accc65610d6eba154b8c69fb07c044d04176cd2bd70bf7"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/ENJGT-small.otf",
+          "sha256": "25dc3c5c9fd7e414ba9791a578845315916e13bf8e09ccf76e0101c6bab04659"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/ENLIBRTY.otf",
+          "sha256": "6bbdcb9249bc557199ad7107cde5688663da7e48c2147033aaf2d67bda506a37"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/ENMJ-small.otf",
+          "sha256": "ec4de33ea3ed69abb15ff19a27371e852f7829aa7b4265af90696b7eb0ddd65f"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/ENMUHB.otf",
+          "sha256": "f190b0c8bdcbb643a8d8442181674de44e7905af953bbb53ab6e03332e42f1c1"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/office2024-ttf-v5.2/ENOCRA_MAC.TTF",
+          "sha256": "b5b081ac075c21dacd963e888ef4be010e13618a4e6af955510328c8f4f72553"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/ENOCRB10.otf",
+          "sha256": "e251f4782aff14c44b8548f8c046ff1ba272200f2c5698f42a4463133b33ec1a"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/ENORAT10.otf",
+          "sha256": "f96be62d308b0866ff06909f8027c3c55da173b471cc4f88837c9c6b36ca3d4d"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/ENORBITB.otf",
+          "sha256": "7e3053824349d91f99f6437619028b548fcdadf98405003a88a307e64defe713"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/ENPENHL.otf",
+          "sha256": "9248acc48382710f345e1c710f8ae0557dfd705b5773dba3b7997b4184406f2d"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/ENPG.otf",
+          "sha256": "35586d7630f23976a4c130120dc6988292780c5a8ea463c63d89e216238642c5"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/ENPKAV.otf",
+          "sha256": "a0b7867187a1a14193e793ce70143fdc49817d8b132c4b03e88aacb408ca98d1"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/ENS721LI.otf",
+          "sha256": "2bd56185f52197f251134130c230a7363f54b7ac57e2cff2fb794b99ab0c93f2"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/ENSMJ-small.otf",
+          "sha256": "f09e4fd50d3027bccfce855c7ac279757402077d56ae0ef574e12d64e7d8aa2d"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/ENSS.otf",
+          "sha256": "2011bfdfb46fa6e00489b96ff32e6eb4e8ac73208f8ee02607327dfc4fa2bf32"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/ENSTEN.otf",
+          "sha256": "872a2ff4b2b8bb999870a8129cc198a506ddfa43cc14624964391bfcd66d7b0e"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/ENSW721L.otf",
+          "sha256": "87f68ce3b953a73c8e19ef031e58a5229257a194813b7d7a3f2784ec8e682250"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/ENSYS.otf",
+          "sha256": "b3ac90761d136f1a889b48019d6912cc6176a18525176bdcc1fbc9165ac74bc5"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/ENTYPE.otf",
+          "sha256": "7c6911f25d748915cf32ebcb914c6f3a2b5c9f893789650299fa3e6d1a8d8b5d"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/FLMJ-small.otf",
+          "sha256": "ca1f4b3787b92d9ceff686ccc8ce352c789b854bbf02d01197fd3b7b97baae0e"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/FLSMJ-small.otf",
+          "sha256": "297b2d904118e8f244b12f8999c02250cd9a7ce84286be8b4ddfc0148b42255b"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HANB.otf",
+          "sha256": "04dc25fb300630b46e9e8c1e068a01718be789f227c8e182b366ded1a91a57a5"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HANENGB.otf",
+          "sha256": "a92fcadd6747c2069420860a7e8758608d20a58558ee0e9bd6a39f4b8c338b02"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HANENGL.otf",
+          "sha256": "8f997ff86b9ad81d7d82a27c761d7cd1699641be0e38424eb2ff49853fbc3429"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HANENGM.otf",
+          "sha256": "0b565740bf62b5d26caad19b001f7e0706458fb1ac65afeb0e7f700ff5ff4de0"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HANL.otf",
+          "sha256": "6d754dec4847f2dc85867a466df55f217bb4d5be95f52c473f1808dc83c8c635"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HANM.otf",
+          "sha256": "67f83ed31a398809bc0498c68a6a0387ee99704f8e42c18cec5f87a26a22c5d3"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HCENPG.otf",
+          "sha256": "57e0f2555bf75d63c89d2b8f8b57153fb3032302483817d015739801e3c3ed17"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HCENSGRP.otf",
+          "sha256": "b6203682787bba5aa192e8575e7891aa2c840a9af7f1d3d4c6dcb4f9d06b5cb1"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HCHGSGRP.otf",
+          "sha256": "0d553a4467b43ce8a9e0348ab4f39a18882acd72286a7d4c6c0c3aba3fe53ef7"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HCSPPG.otf",
+          "sha256": "95d364dc001883ef42398385f7cf33b0a380f9b98aa99fbd7661dea24004435b"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HCSPSGRP.otf",
+          "sha256": "35c571b68b9280a0fae36b047453ed692cc33c186b89c09a9b6a89a34f22f93e"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HGBT.otf",
+          "sha256": "48e863e412e8655e99762c6ae71d7c44b3fc3f52ff405530e87711a224b6c403"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HGBTJM.otf",
+          "sha256": "dcb036b28dddf81cdc9d97885151d08dd1290baecb2845057ac2433534fc2834"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HGCORN.otf",
+          "sha256": "d4ebe80652f3058ee64c06c32ed36ae84dd5dbf2e387d4e320629f477b05a668"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HGCUCMBR.otf",
+          "sha256": "ec5915cf4d604663261533af8094f10e6999a8539baf1c82aada64842592dc95"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HGDU.otf",
+          "sha256": "e1e2d409c942f9e04f78f9e3ad9723ee9687f8d7c4066b237961437baef4661f"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HGDUJM.otf",
+          "sha256": "980c57ebe1fff63e017ffe2ceda72cdebf73abccf1964620c04a0e3b3bb6b2c1"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HGEGPLNT.otf",
+          "sha256": "6f0bfe75a73ce400792f2cc6c2a31cb7ed0977f4f7433a9b5fdf165fbe064b93"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HGGGT.otf",
+          "sha256": "7ddf9d71ea24e29e7f24e6b9dcf232364a527719e85b03038701128170f1a9ac"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HGGMJ.otf",
+          "sha256": "b2b0cbec6b05119ea02447be5207490b937dea18b362115ff8153f506b4a8b50"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HGGRP.otf",
+          "sha256": "0f93032d14f1b3e28320deb79e4c5cb6051206b8c8b8d08e9fafbb6fdc4c79d3"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HGGS.otf",
+          "sha256": "05ea7807959beb7d0cecc7f8e65cad578b3ffd27ae9cde9530f3d5c6c66fcf7e"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HGGT.otf",
+          "sha256": "77a4238041edfada1b7d5f3dc0f67f3f9579370b93bb389959efa23469d686ff"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HGKDNYBN.otf",
+          "sha256": "95c9fdd76c43c05e6a96856fd4b11671140fff988cd710049b33e07e8933b192"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HGMJ.otf",
+          "sha256": "c44347aa258458e70f8edc543eff361872ec37378aab004fda12de51a00ad10a"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HGOLD.otf",
+          "sha256": "eb5ff1090943b1d3afa27f36d1bd9a159f18088a8947ebd12ce507a988f56d23"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HGPEACH.otf",
+          "sha256": "5351506965ee0443e2bedf3f3b99280b181871ed99f9ffbfc27f5f66a2a8a512"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HGPENHL.otf",
+          "sha256": "1844dd5c583c3fe965013033c7d6bc8961285951cf69b1ce8396b18c85e465e3"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HGPG.otf",
+          "sha256": "7687c87edadc875f24b7cd49a0581174086d6a0a86f6fcf21f0e8d418e0730a2"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HGSM.otf",
+          "sha256": "972595097b8b0b3a20a8f171b9f5bad473928534f0f108f09567095d016ffa6f"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HGSMJ-small.otf",
+          "sha256": "ce22772ec45d28db48094d8097e7fcfed53f3f29b5dda936b623ee37accd8bc0"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HGSTRBRY.otf",
+          "sha256": "7ae1bb3fe58b2b95692734439307956fadf95ad7c26aa621a1fe0911c1fac8a6"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HGSYS.otf",
+          "sha256": "4472203d74b011a9569196a3f73fc7fbe9ac5c715fc26e8580147fadedcb4bda"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HGTYPE.otf",
+          "sha256": "ed5380e1ce3a7133beb0d9ea7fac1fae5ef76b59e0bad478db1adfe94844a413"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HJGHS.otf",
+          "sha256": "b1246342a8d86f3eb2f58ccb948cbdbfa0053c17471042ed32c9ba31c4315c2b"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HJGJGT.otf",
+          "sha256": "dd0078f0a0a4e47942c2f1809330cd8041239c5e2e4ef752b1ab6d0138c16f56"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HJGSMJ.otf",
+          "sha256": "6dbd8b27bba200ffa83d9efa6f9ad7bbcb3c8857572e8e1efe47f35f3174f991"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HJGSYS.otf",
+          "sha256": "2ef3cde22c587399fa9c337019f04a2fc4fc904db9ac9437951e12043a3fb2fe"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HJJGT.otf",
+          "sha256": "f4715201daf50c651535cc3aeb2f85bae7205a29fc2d9f8175609404c2f44459"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HJMJ-small.otf",
+          "sha256": "aa1589490d42490aed6972a7436ccccc47b84b0e589f638ef5900d844b4597ba"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HJSMJ-small.otf",
+          "sha256": "fface3ab6e93ee8fa9ba67bfaf79065f73226099ab9845c6eb93a6b5199fc2c9"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HJSYS.otf",
+          "sha256": "549064b910cc09398d866bdcf29caca88aac33e00d3b32fd8873b7152b606b9e"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HJYHS.otf",
+          "sha256": "b7982b1736e34847d2c0a9e38e8ba46c1d2439c6cf2a7312bf2aaaaf15117d4a"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HJYJGT.otf",
+          "sha256": "15e101af0693206392f86a5cb1b301c16c0314c4b90ee82d630332877d6f34da"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HJYSMJ.otf",
+          "sha256": "aa798a30adc993a48809a5bed9fd2e249837ddf8251943365ea3b81f11770935"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HJYSYS.otf",
+          "sha256": "ec400a4fbbff27fd98dec51c94fa1becbeb983ac48ef467346b6554f6fa0afe0"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HMEAC.otf",
+          "sha256": "52323bed7bb238dc927beb4ba0514910b78fdb8c67a4c339ab79ad442e33d6f5"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HMEAHNB.otf",
+          "sha256": "797ef48864781c1b5fd2ed6d49d055a7b430aa22e1709f526d7e9d500f911a5f"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HMEAHNL.otf",
+          "sha256": "2f15cb33e6e15cd1e60fdb603b7eeb0a1415d056950eee776a7f536306fb5824"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HMEAHNM.otf",
+          "sha256": "0bd14ca16f5a303541535978c977bd9807193333897ea512935d55825294961a"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HMECR.otf",
+          "sha256": "0dccd3a7c782d33fed8e1c13e3a7e0f779396606a56243cf7610c5c3731ffb24"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HMEHL.otf",
+          "sha256": "934139053f6630c2b71261e3be931a62f188dd440e3988611cf9be3f7a74d8c6"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HMEHLN.otf",
+          "sha256": "e2331cc6030afb1f2040f5aa714cc1c4cc47c21bc06559f640892ab54560520e"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HMEMO.otf",
+          "sha256": "3fa4f22f25dae756f7b1dddc7fefc807fe704b6655772c396f11352c19b7c7ea"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HMEPO.otf",
+          "sha256": "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HMETR.otf",
+          "sha256": "2c2e268ca79296dc3545b07ebfc4f084d9fa2e95fefd33ff64317b054895fd54"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/office2024-ttf-v5.2/HMKBA_MAC.TTF",
+          "sha256": "f183d3681c50666acb058176551d87bcd98675f58e9202d6f88baa4637aeed27"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/office2024-ttf-v5.2/HMKBP_MAC.TTF",
+          "sha256": "dbf9fe485344fedf0185615be800a2f0b37f9113d0951ca305db55e2b79170b6"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/office2024-ttf-v5.2/HMKBS_MAC.TTF",
+          "sha256": "7a574fa9670d36d968c30abd2ea0b1ffdf12cf0f570686e3572a0344ba7e70b7"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/office2024-ttf-v5.2/HMKLA_MAC.TTF",
+          "sha256": "4e9a9285cbd4356fd1cf7c1e9622426acbacb86301006688da365786f12d5199"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/office2024-ttf-v5.2/HMKLP_MAC.TTF",
+          "sha256": "7bd22388e2dfd656edb45c810fa5b600bf6acecc3649aead042523ea9f31fd9e"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/office2024-ttf-v5.2/HMKLS_MAC.TTF",
+          "sha256": "17963d6f5ee34acb60e392dbd56322fff8329d05426b41ed1c436ad4f1914a9e"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/office2024-ttf-v5.2/HMKMA_MAC.TTF",
+          "sha256": "db78eb967bd28940e187691e137dfed12f9edfbe748571fe1e4ed7c06e9571e6"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HMKMG.otf",
+          "sha256": "c6aa2c74e35f13867fc88a35f0812a7972cb2bd90c9bf1d7bdd917a145838455"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/office2024-ttf-v5.2/HMKMP_MAC.TTF",
+          "sha256": "01ccf2f1db7163d6f9e0d8a3970c4b19447b4a8a9572c4421b6ca3e6be2dd7b3"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/office2024-ttf-v5.2/HMKMS_MAC.TTF",
+          "sha256": "2af0469b7181f2da99fa96f5fe99bd16fe3beed181cbc3ff737b46f67c79b477"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HMKOLD.otf",
+          "sha256": "ba1397394863a14e27fbc4cf04468ed71efdafee036131e944ea6b0d762f3efb"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HMKSM.otf",
+          "sha256": "54bd19dfa7ff3c37d7184394263ab683c32953dd2e24cdc8c2bb0d6c714e9ae3"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HSUSFL.otf",
+          "sha256": "be8b2e8c07d85c2239159a7d4ce66c858f5f65c8c5e409a04efd5d5fb0b9de2f"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HSUSR.otf",
+          "sha256": "18451d011be6d70b4886299e89a910b8501098f71f70a25514886bb42b0dfc9a"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HSUSRI.otf",
+          "sha256": "fdba58f47fe5f809b05fb827a8c3d3a996c712800f7975cc8b97e66335de6121"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HSUSSP.otf",
+          "sha256": "3a1e29ff9c1933b71c29bd9ac7955e6f5ef6bb2b9ee7a842e79c6f576c427c09"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HYENGL.otf",
+          "sha256": "4e1272a213c9f4a0caa09933bcbdfe98e84806974e63430f97256541ccde2eca"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HYHGGL.otf",
+          "sha256": "1773085d205ff66cdbbb97def60104354c6d03e7d799759314f0beb60d7fc4bd"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HYJPGL.otf",
+          "sha256": "328162c054a3d8239aad66f0d02792c84d09fa986b5cc2e1bcb1853254d842b2"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HYSPGL.otf",
+          "sha256": "a7bd34d007c15a1a6ce50efb4f0f6996f632aa32fbfc12006719dee2fe296e40"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/JPGT.otf",
+          "sha256": "db8de312de81701ceb9508e6b9a74f577f345a8d954c2c15ba7954c5582b2198"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/JPJGT-small.otf",
+          "sha256": "dbe024359d0d21b7b152cc4a1233601503f0a4f340d0ecc5ce9b48626147ff63"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/JPJGTV.otf",
+          "sha256": "2ffa88871108c32ffe8fd77a63e8676163260547769038c44c2b53e10b5774f8"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/JPMJ-small.otf",
+          "sha256": "ef83c9a3a54c617ab830fdca218b6178ed87ef7b1ef014c9882b95f27e59400c"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/JPSMJ-small.otf",
+          "sha256": "683987bbc5ac0788bd6e2b10c003e0bdd7c758fe9c7b751d5d0a2b68c8213f8a"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/JPSMJV.otf",
+          "sha256": "d86c0e15ab4216a2ecf459515b5ff0d76b432a8d4090adf0e2b3bd69220a13c0"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/JPSYS.otf",
+          "sha256": "9dfbb018dde78be57ea5851e6cf5ed693d9204122a81cb836255816230e3c65b"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/KHANB.otf",
+          "sha256": "54defb06a2bee47d6b9bf26dee07750dae82e8bf79df23998ae9d35e80aa7e51"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/KHANENGB.otf",
+          "sha256": "68b4fadbf336d77cd9b75315c3fce450e1480b750039d491b510534e43a6edcf"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/KHANENGL.otf",
+          "sha256": "5f8fd932f55c644ea1829df515ab3ab2c9dd4dc4e44511f8e20626c8fc5b4da4"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/KHANENGM.otf",
+          "sha256": "a14aebc96e4b35f48d2158c93f24e281adc2afdb770d9db6d91f9b0b3617622b"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/KHANL.otf",
+          "sha256": "d7c1da3956396bea8cb6f6108a2647bf2bcbe811a9809f73de0b5d1ba86a2313"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/KHANM.otf",
+          "sha256": "99e93efdc83e14953fc26b096ed0fd77b5614f715af52704e9735554a65f79b9"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/MHHGSSG.otf",
+          "sha256": "12cee77ffe8bb575c77723997010248f19fd254a2f00fa9e015bf1124974d9d8"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/MHHGSSP.otf",
+          "sha256": "79d32457afeccbdb80fa4a188b4c0dced7aabf62f79315a4b2b4b2347306a036"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/SPJGT-small.otf",
+          "sha256": "484d604651628146dc9b3be7906db40f19657933ed30532ad1fd4874407c9480"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/SPMJ-small.otf",
+          "sha256": "16dbe01c8c2f4c171c9f4bb9ebf3cef16f0a96a634774d44832ad47a05fcc834"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/SPSMJ-small.otf",
+          "sha256": "a637fd85a142991eb28c173af224bc49a4522b0a61cece72d6236c3fb57da497"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/SPSYS.otf",
+          "sha256": "d30f49a5dee86470dfe7956d142a41cecec0a8b26c179b18f368ac6b801e61c8"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/TAENMREN.otf",
+          "sha256": "c7c8b31276c2f5ae6cb3e83fce595e82a7d607744ba556ad9e5e026cc277b42d"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/TAENMRKR.otf",
+          "sha256": "3d200c6e1c95bbae958141ccf2427463aa563dbc3c4dc34bd541ec8f8ff916a8"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/TEHDDHG.otf",
+          "sha256": "229199a0bd7735d03be9b164fff5e8332f7eff16f9d371d8e8e38ff552df6088"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/TEHDDRHG.otf",
+          "sha256": "7f479e1df35455234913eeeab8263e8d883a6a13a7c1d0b13b22c6bb50173c61"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/TEHDTHG.otf",
+          "sha256": "25b885c9f39788cecb9b604e1d7055babbdcb464ba66d99dda3ba4e2b56da691"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/TEHDTRHG.otf",
+          "sha256": "b58aaf6c653444a39ed516f3c83df0f82f908d4fd2beafdd8c7ff3feb3c9b5cb"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/USER-small.otf",
+          "sha256": "c44793675f20c634a48aee1023a4d72e95010eb3e5a4c3ade2d90ce714243ece"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/USHGPL.otf",
+          "sha256": "a92b6b800b0d313535aff84a53c69ca0e7667c71d06b8bec8565ee2de73406f7"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/YJENBMGM.otf",
+          "sha256": "781566263ac4803926fed489a478c01dd1801b7c140667bdad0b2ff58f93dfdf"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/YJENCHM.otf",
+          "sha256": "b607e4e9a604ebbb9f9a1d27e974c8f99e25efa773be6391ff43a656b7138636"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/YJENDNMJ.otf",
+          "sha256": "773787c161000e62418b3633e33595f509be9e690d1cc947eb94bf3724c1f19f"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/YJENDUG.otf",
+          "sha256": "e11979b7e824844a273d65bc443a5fed9e05873ce7aba3658764eb56e0f73778"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/YJENINI.otf",
+          "sha256": "fef15d5410e2fb7ee1ddeca672b40bfe1930f1ad4f9f173f04983713699d7860"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/YJENMAE.otf",
+          "sha256": "91b685d9427fb72d6eca0dda4788efc6b8c06bee6af87ad4de8bc674b82dc33a"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/YJENSHN.otf",
+          "sha256": "f8465377cbfe3698a3b2092a8034e15c71468f7b4c9e9045a61d280f2e915240"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/YJENSOSL.otf",
+          "sha256": "6be5b1a13ae2fb16729942ff72e043836c7caaa4fc151f0f71768cfb170aa959"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/YJENTTB.otf",
+          "sha256": "a30de7055a78d459eae543e865d5e37ea1c92d76275b1bc6315a60eaa6c178ab"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/YJENWDA.otf",
+          "sha256": "9675adfeeeea513c03e5daac3f543b5791bbfd6d9c3cb532f4ac074e725b7baa"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/YJHGBMGM.otf",
+          "sha256": "af0418926468d59cf786b850ebac602b66f1a312ac5540ad7892f91c5ccd08ca"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/YJHGCHM.otf",
+          "sha256": "f0de6e393f78ffd32b60f8162db708bb4fc987552d2fbe25efa13bef7431906d"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/YJHGDNMJ.otf",
+          "sha256": "b124881117447fe6c0498d7e7dfd024c12218eb4211ab92aa2fb220b648c6fa7"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/YJHGDUG.otf",
+          "sha256": "8fa46b38840836726c936ef705df92324ae5dab956c41c2781b642c5f1edd408"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/YJHGINI.otf",
+          "sha256": "0181d6f038a8ee2941c27f00e0223f563107802157d57cb006787a924f3b5f27"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/YJHGMAE.otf",
+          "sha256": "be961aec81876a41942caea7b8fac03c373f9d266d4b67a1caa8ff715e7cf994"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/YJHGSHN.otf",
+          "sha256": "1e8cb5f1ca796892d7d2a0a289e9a9f941c1a6acec36eef3fda73422ffaca327"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/YJHGSOSL.otf",
+          "sha256": "74fefb5333fd835eeae72641b612044225007e39875fc2194cef3ccec297f1bd"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/YJHGTTB.otf",
+          "sha256": "448b78caa5b826e68e5645ce00463cfd5c0fac5a77afd6f66708b7fae6b8d8ec"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/YJHGWDA.otf",
+          "sha256": "5c5f783ab7fad6d5345181beccf0b1bfd28548bd746a05243288c3ad3f34d84f"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/H2HDRM-variant-2.TTF",
+          "sha256": "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HBATANG.TTF",
+          "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HDOTUM.TTF",
+          "sha256": "63738010103c4b6b33c3b67ae07668f0ec215948804b5a130354c6076cc8e3d0"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/office2024-ttf-v5.2/HMKMM_MAC.TTF",
+          "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/ARIALN.TTF",
+          "sha256": "cad552553cf2a75afca01955751aaa115e2a64fd6c6eea42e1fbd236630b7e0a"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/ARIALNB.TTF",
+          "sha256": "6c4a4b643461def5411e0217b74a625dcf2fb681252ef5da1db0af4eae80aa7e"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/ARIALNBI.TTF",
+          "sha256": "161b859efd20c69ddebb23012a49f4f2030d56a0c1b9bcfd4df753217ce3e358"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/ARIALNI.TTF",
+          "sha256": "faf73aa7ce40b77ad19c09507a2263fe3f3ce9fa5642e8a1cd54fb3c9f52d599"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/ENBASKVL.TTF",
+          "sha256": "177de2eea49950c9b7ed74843c032be1a80c7a5a3dd4f07ca953e561ea5df1f1"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HYBSRB.TTF",
+          "sha256": "74f2ae9ab8e0ad36175344a759721cd616a7623613853973a0adfe99ebe79862"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HYCYSM.TTF",
+          "sha256": "769537a52d27d648e90a30029deab686f604dfc767382cc8c74ae42cb44df5aa"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/office2024-ttf-v5.2/HYGPRM_MAC.TTF",
+          "sha256": "29ed78060ed63c47be29862b2fbb86ceb30321aa915d4b446261b4512f0221a4"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HYGSRB.TTF",
+          "sha256": "b41cef3386d034040704b1a143ef13a63c5b9f1ec4222a7579c1796ea05517f6"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/office2024-ttf-v5.2/HYGTRE_MAC.TTF",
+          "sha256": "5277e990b1d956cebe9ab722af163be67e3c1386359de78096800285a308e6f0"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HYHWPEQ.TTF",
+          "sha256": "a3a3cd992a89ac38e7707b58143ebdb1da9511d3c462f019cda7f92c30467807"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/office2024-ttf-v5.2/HYMJRE_MAC.TTF",
+          "sha256": "c31bfab2e19969cc91a0b6f84e5848d10f1948ee374809049ec0e2a439897042"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HYMPRL.TTF",
+          "sha256": "6bd4066d8dd5ad7296a5d5e826032872bdf4b5343dbbf20073dec67d6b7d4f28"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HYPORM.TTF",
+          "sha256": "c59429a54a1aa0bcb71c2b35e3a1a8990752d3993dbf905018a5b0b91cf7cd2f"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HYSNRL.TTF",
+          "sha256": "c676038d3cf13121dd974c2e7ee99c0c81eea04a4a493bc3dc60c9f32b791dc6"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/malgun.ttf",
+          "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/malgunbd.ttf",
+          "sha256": "a541834fb9cdde9bd6d2c3ff1565cb0bb5ccf7a15e4e9daf2cb58d9b1cf282aa"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/malgunsl.ttf",
+          "sha256": "a7217a2e590c86141bddadc74a2bcdff2efe210db48469a77a749e0446d91ea9"
+        }
+      ]
+    }
+  },
+  "checkpoint": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/yeongwol/silhouette-checkpoint.json"
+}

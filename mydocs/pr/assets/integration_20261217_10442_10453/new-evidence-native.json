@@ -1,0 +1,579 @@
+{
+  "datasets": [
+    {
+      "pr": "10452",
+      "key": "donghae-full",
+      "backend": "native",
+      "pages": 131,
+      "base_min": 0.08,
+      "candidate_min": 97.85,
+      "original_min": 93.75,
+      "below_98": [
+        63
+      ],
+      "base_declines": [],
+      "original_declines": [
+        [
+          3,
+          99.57,
+          99.56
+        ],
+        [
+          11,
+          99.99,
+          99.96
+        ],
+        [
+          12,
+          100.0,
+          99.99
+        ],
+        [
+          13,
+          99.99,
+          99.87
+        ],
+        [
+          14,
+          100.0,
+          99.98
+        ],
+        [
+          15,
+          100.0,
+          99.98
+        ],
+        [
+          16,
+          99.99,
+          99.88
+        ],
+        [
+          17,
+          99.99,
+          99.9
+        ],
+        [
+          18,
+          99.99,
+          99.93
+        ],
+        [
+          21,
+          99.26,
+          99.25
+        ],
+        [
+          24,
+          100.0,
+          99.99
+        ],
+        [
+          25,
+          99.98,
+          99.97
+        ],
+        [
+          26,
+          99.98,
+          99.94
+        ],
+        [
+          27,
+          99.99,
+          99.96
+        ],
+        [
+          28,
+          99.98,
+          99.97
+        ],
+        [
+          29,
+          99.99,
+          99.95
+        ],
+        [
+          30,
+          99.99,
+          99.98
+        ],
+        [
+          31,
+          99.99,
+          99.98
+        ],
+        [
+          32,
+          100.0,
+          99.98
+        ],
+        [
+          33,
+          100.0,
+          99.97
+        ],
+        [
+          34,
+          99.99,
+          99.96
+        ],
+        [
+          35,
+          99.89,
+          99.85
+        ],
+        [
+          37,
+          99.97,
+          99.92
+        ],
+        [
+          38,
+          99.98,
+          99.97
+        ],
+        [
+          39,
+          99.99,
+          99.98
+        ],
+        [
+          41,
+          99.96,
+          99.95
+        ],
+        [
+          42,
+          99.99,
+          99.98
+        ],
+        [
+          44,
+          99.99,
+          99.97
+        ],
+        [
+          45,
+          100.0,
+          99.98
+        ],
+        [
+          46,
+          99.99,
+          99.98
+        ],
+        [
+          51,
+          100.0,
+          99.99
+        ],
+        [
+          54,
+          100.0,
+          99.98
+        ],
+        [
+          57,
+          100.0,
+          99.99
+        ],
+        [
+          58,
+          99.94,
+          99.86
+        ],
+        [
+          64,
+          99.8,
+          99.74
+        ],
+        [
+          65,
+          99.96,
+          99.89
+        ],
+        [
+          66,
+          99.9,
+          99.8
+        ],
+        [
+          67,
+          99.81,
+          99.7
+        ],
+        [
+          68,
+          99.79,
+          99.7
+        ],
+        [
+          69,
+          99.8,
+          99.73
+        ],
+        [
+          84,
+          99.96,
+          99.92
+        ],
+        [
+          85,
+          99.98,
+          99.94
+        ],
+        [
+          86,
+          99.96,
+          99.93
+        ],
+        [
+          87,
+          99.98,
+          99.96
+        ],
+        [
+          88,
+          99.98,
+          99.97
+        ],
+        [
+          90,
+          99.66,
+          99.65
+        ],
+        [
+          95,
+          99.95,
+          99.83
+        ],
+        [
+          96,
+          99.97,
+          99.92
+        ],
+        [
+          97,
+          99.94,
+          99.92
+        ],
+        [
+          98,
+          100.0,
+          99.99
+        ],
+        [
+          102,
+          100.0,
+          99.48
+        ],
+        [
+          103,
+          99.98,
+          99.64
+        ],
+        [
+          117,
+          100.0,
+          99.92
+        ],
+        [
+          121,
+          99.94,
+          99.8
+        ],
+        [
+          122,
+          99.86,
+          99.73
+        ]
+      ],
+      "original_sha256": "a1e4277e48c9709b14edb4cd41de306e59cca3d45687e831f512e6526d58bff1",
+      "candidate_sha256": "cf80dba77395669888b91be87e7c4b2dc2fc74e6274c3f149d629256e5e3b7a3",
+      "base_sha256": "f794694703677ec07d9f89c1492455d90a44984bbedbbf3320846b12ecf35f4d",
+      "selected": [
+        22,
+        23,
+        48,
+        56,
+        57,
+        63,
+        73,
+        74
+      ]
+    },
+    {
+      "pr": "10453",
+      "key": "sangju",
+      "backend": "native",
+      "pages": 1,
+      "base_min": 88.31,
+      "candidate_min": 100.0,
+      "original_min": 99.16,
+      "below_98": [],
+      "base_declines": [],
+      "original_declines": [],
+      "original_sha256": "3ab5b83d6de2a9d5bebc32dbf8935f67dcb6ac3793acd22195c05703f52d87f5",
+      "candidate_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "base_sha256": "02385cd30ed3f844186cb4b06c6e9c3f11395d1fa3d59ec4093fa46a0f905380",
+      "selected": [
+        1
+      ]
+    },
+    {
+      "pr": "10453",
+      "key": "stale-36443652",
+      "backend": "native",
+      "pages": 1,
+      "base_min": 64.39,
+      "candidate_min": 100.0,
+      "original_min": 100.0,
+      "below_98": [],
+      "base_declines": [],
+      "original_declines": [],
+      "original_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "candidate_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "base_sha256": "b6f6e83c9aade00a088b2c346eba26052944eb738c67d46138bfa76ec1cc8653",
+      "selected": [
+        1
+      ]
+    },
+    {
+      "pr": "10453",
+      "key": "stale-36411048",
+      "backend": "native",
+      "pages": 2,
+      "base_min": 65.34,
+      "candidate_min": 100.0,
+      "original_min": 100.0,
+      "below_98": [],
+      "base_declines": [],
+      "original_declines": [],
+      "original_sha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690",
+      "candidate_sha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690",
+      "base_sha256": "1070952b048a093cf2cba230a7cc6023fc469ae49d8d092d379f717868823e5f",
+      "selected": [
+        1,
+        2
+      ]
+    },
+    {
+      "pr": "10453",
+      "key": "stale-36321423",
+      "backend": "native",
+      "pages": 1,
+      "base_min": 80.97,
+      "candidate_min": 100.0,
+      "original_min": 100.0,
+      "below_98": [],
+      "base_declines": [],
+      "original_declines": [],
+      "original_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "candidate_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "base_sha256": "8372b3b311a7733bb087121ce118bfeb40103fa63e214ed0eaa3bc171dd28c97",
+      "selected": [
+        1
+      ]
+    },
+    {
+      "pr": "10453",
+      "key": "regulatory",
+      "backend": "native",
+      "pages": 2,
+      "base_min": 62.16,
+      "candidate_min": 99.91,
+      "original_min": 99.66,
+      "below_98": [],
+      "base_declines": [],
+      "original_declines": [],
+      "original_sha256": "2d32394b42ad34fec4d8782228c3a6ed0164741b89afdc2888d91ae0834260f7",
+      "candidate_sha256": "a5601514ef347aa23f530b7b42deb9aaa82e3e5153816f943dc338f5f66a86c1",
+      "base_sha256": "b2904a15d792ab80e2358f7926ea82a4d7bae18c253ebc614d56cb7075256e3d",
+      "selected": [
+        1,
+        2
+      ]
+    },
+    {
+      "pr": "10453",
+      "key": "stored-8968",
+      "backend": "native",
+      "pages": 1,
+      "base_min": 100.0,
+      "candidate_min": 100.0,
+      "original_min": 100.0,
+      "below_98": [],
+      "base_declines": [],
+      "original_declines": [],
+      "original_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "candidate_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "base_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "selected": [
+        1
+      ]
+    }
+  ],
+  "images": [
+    {
+      "pr": "10452",
+      "key": "donghae-full",
+      "page": 22,
+      "raw": "b5cc2bf78e198068472413fb04b219c6cd6bfa985f76ae8df1d47f03355fc8e7",
+      "pdf": "526d5d1925671c5846d711cfdef7ed3b8d74b20fd57ba176a22c7ca249fdd6a3",
+      "overlay": "06d091c51eb656a6201a0f63dbbba3586f8b7d2e8b4c2e18155ecd10e05ca1f3",
+      "review": "08d162e541f5389d39980bc963e83722fd50e2f64470f11a3b768c15db7f4c5a",
+      "raw_score": 100.0
+    },
+    {
+      "pr": "10452",
+      "key": "donghae-full",
+      "page": 23,
+      "raw": "d8ec1ab7e8056a401ce51475fd946a6d5c656cb0a42a9a25d70733f575dff1ca",
+      "pdf": "506f30a218eb1a5fb1448ee3910ca79a909df3ca93765d025421bebe45ca76b2",
+      "overlay": "2c44fcf2fb2fa3c3ee5c0a22f4560d9879510c52fe268d75d54c61371eaaaf6a",
+      "review": "ac34a1d06c01764c37544dac00948f555b79e27a596e5041fb799dfbcfafbc38",
+      "raw_score": 100.0
+    },
+    {
+      "pr": "10452",
+      "key": "donghae-full",
+      "page": 48,
+      "raw": "c4313a99c82906a657ae78bc7565edcb9cb79205280f345a0ecaf8b20aaa14c6",
+      "pdf": "f9b20d405631695c246ec55686b2464d7fd6536b3f978e5b28e5a8fd58a817ca",
+      "overlay": "7a20813cf57f90321c8f3a75894fa2d0f8a504bab95f8c214c1691062adfa874",
+      "review": "53046284b91c0784fd3b28d34aeb29a4c233a223b74801a83bdae4fcca5f592a",
+      "raw_score": 99.93
+    },
+    {
+      "pr": "10452",
+      "key": "donghae-full",
+      "page": 56,
+      "raw": "5b51eef5bb17b19ea86909a11eb0480d2730ea0688dd22e3b760a3efbe6bfb39",
+      "pdf": "b403bcc6d223eaa0402de037190b43c19faa54e02c13d3d20b60571fffdbc220",
+      "overlay": "12b627846d838e259706a897896163770a293e7380cac06c1739a3f2e29e1740",
+      "review": "e8904d51c60e895ef73d12b85c6247c062709fbf8137171b9a6ecdfbf33979b5",
+      "raw_score": 100.0
+    },
+    {
+      "pr": "10452",
+      "key": "donghae-full",
+      "page": 57,
+      "raw": "fa5960b2fa4e35966dde3512993cb8a6186406cecea6031012212b7c08700398",
+      "pdf": "cc40c396707cdf129107793a6d7daacc8c733bff6da8f6dc6f4ccc2f9f678be7",
+      "overlay": "8a9d44d3e86926af05a22c24a629798150eb5e608d185f1569eeceac9bf9e032",
+      "review": "3c79af7e388155b0ef6e506ab82c86e24c795a70c67967bc919d315546719fd9",
+      "raw_score": 99.99
+    },
+    {
+      "pr": "10452",
+      "key": "donghae-full",
+      "page": 63,
+      "raw": "902498fb1d9e301531870cef6afc78c092c9b4252b321f96e2dd2eea6190a189",
+      "pdf": "18e853f7b1f5adb8edeb8dc3b3c9f09bb973a4d5e44240b51b1fd36c1a316cf4",
+      "overlay": "3fc18925044aaca8aef198d7c2ea84c23b94876a67c89ff4c1421c8b5a89b320",
+      "review": "45b77cf13f1259d087b795eb17e3ce2b9f4176829b8a08533ed7a03932042cb9",
+      "raw_score": 97.85
+    },
+    {
+      "pr": "10452",
+      "key": "donghae-full",
+      "page": 73,
+      "raw": "da9c88a1657037cd33f9d35f0a360d2a9f96500765620cd1b9207c2b80812c88",
+      "pdf": "11c7382613275fe3bde36b6c4c92a2588583080d518209ac08f25ceb59c2fac7",
+      "overlay": "e6b83032872f93122fb7e06754712ce80ccb5326252f5f0f3a857f04f1a78328",
+      "review": "5b35558b9aee15c86158cfac648a5fdf8e5ca0c23c7a6388167fcb704ba8951a",
+      "raw_score": 99.97
+    },
+    {
+      "pr": "10452",
+      "key": "donghae-full",
+      "page": 74,
+      "raw": "a2de9ca7b941edba5c96ff8159da06a74d360df718877bd86cde3373d396d53d",
+      "pdf": "85996319b4e9b8aa4bb7972f2d98a14809586155dc6ed273d82528484d356ea1",
+      "overlay": "8827f32824daa29b4d82dc1f0d75f769fb4672d27e3247938f221074ea349360",
+      "review": "7125ee8dfce267a87cd89f4d9cf840673c78b7aab23b912a5d530a4e81e8556c",
+      "raw_score": 99.99
+    },
+    {
+      "pr": "10453",
+      "key": "sangju",
+      "page": 1,
+      "raw": "51a046218812782356be2dfae256c51fab65e87eb8ef64dcd4f83a6c94fb106b",
+      "pdf": "0d544249b7e8ea5011309a449ce3decfa8966ee0827477e1dfb73deb66e67cf5",
+      "overlay": "3012040f1e2ca0be7db59976c4c27170f66ab912ae5180baaea22f204a5a5263",
+      "review": "601f55dfe6cd53f5526cf38bd64e784514e80a7edbe95fd3439bbbeaa0265cd2",
+      "raw_score": 100.0
+    },
+    {
+      "pr": "10453",
+      "key": "stale-36443652",
+      "page": 1,
+      "raw": "38abbc607b5e3e0287e810b7e4241c9f78264452e82a3d17cc178e272627a36e",
+      "pdf": "2bac17dcaa1e32812402b54edce55543b156dbd0e84c909841f0a5777ea641d1",
+      "overlay": "58c133bc33162c87029d4a57e2fdcc7f4927941862b2bf5113947ca93ab7eef0",
+      "review": "d61eb8885eef5488205d8d43b38d137ed0ad457dabf63b2d8c4ec8e3d7fd6507",
+      "raw_score": 100.0
+    },
+    {
+      "pr": "10453",
+      "key": "stale-36411048",
+      "page": 1,
+      "raw": "e4bd1890d1d5e25729d056168dbc7be3c4d9fc8fd515f82265a44b2995bcc198",
+      "pdf": "d934286e185f96e9649f20ef1b3b9f1c52060e0917d58c1e8c39f3ea420ebcbc",
+      "overlay": "61fe618d95a9965f4e95cf803f74efbe637c553944270b4576b4533b1dffc23c",
+      "review": "0d798cedd51ac1cfd27c23eaee309dc11d8ba69ac68c4874cf4eb7c3d5b169ea",
+      "raw_score": 100.0
+    },
+    {
+      "pr": "10453",
+      "key": "stale-36411048",
+      "page": 2,
+      "raw": "ae9ebcc81999dc3c41fc47a5658c90b3bf9868e51a8e0449d9fe1630006ac333",
+      "pdf": "841a5381cefecbf51b05a05b85cd483cfa6f2ea065231ed56c81288367756298",
+      "overlay": "0c863a1ccf53b96287403702ce20b66f225dffc63cd1652c9ffbbaa975a3031c",
+      "review": "490f0060bf94b25b44823b0fec52a56005819d862908616b1cd208b12cb48f99",
+      "raw_score": 100.0
+    },
+    {
+      "pr": "10453",
+      "key": "stale-36321423",
+      "page": 1,
+      "raw": "41adfa4cf310c0e41655b81256f3661597d5cb9a7d219e1a88c587247ff2f6f0",
+      "pdf": "b57272cdb14cd70f0388600ce461789e2beea2e9ab7bd825851a6b41214e9754",
+      "overlay": "8d5d04447a02f94ae7788becb709b4bfc0309c50dd4fcaba02b93ccc50c2fd5d",
+      "review": "e97a6cd1c2a11ea493db94e15c388e3e346c33ab6f7176dfd5dbc2745b2fc5e2",
+      "raw_score": 100.0
+    },
+    {
+      "pr": "10453",
+      "key": "regulatory",
+      "page": 1,
+      "raw": "5f8dfc9e469b12b8b8eee405f8d811a0f7440e6ae05fb674a52d5c548882b863",
+      "pdf": "7442812b9a5af289f82feaf66fc426e86217a5c895411c3ea3ebbeacdbb50800",
+      "overlay": "3120c7d1edccefc59fbdcb26de163d72057e2b21703a5744734d430511a27a7b",
+      "review": "967f7bf758242222ea473eb0e1ad0656ddaa28d9b6ccc4c195e6065b91755a68",
+      "raw_score": 99.91
+    },
+    {
+      "pr": "10453",
+      "key": "regulatory",
+      "page": 2,
+      "raw": "8685391e17e83eef0bc5a8445d8b4c11b24be8ab4fe55e5ac35d84e7e3ffee08",
+      "pdf": "b45177d463afaec14c5dd613e6175d0f8e5b59d2b6e8eb31e1cfefc5f6121609",
+      "overlay": "542868d79a07e362a4987daf783ca1d79144f2fec7d24c0fa27a19f4ee22f844",
+      "review": "dfa966f4a47c580f6d0b02b9b054a55edf50ddb0cfc90c0350891891b83b0f7c",
+      "raw_score": 99.96
+    },
+    {
+      "pr": "10453",
+      "key": "stored-8968",
+      "page": 1,
+      "raw": "4a7d5017971cd74e75848694a1d934d26cca7489802b72277417690a585b765b",
+      "pdf": "64ec9e6eebdb315c0e786aa98ad64b1987eaa39ef0fad47772e4bf87e15ac270",
+      "overlay": "d886f88d52a91c9e3dfaed8d2efe37f3af3d6557253370e4d8ed40db4ae97097",
+      "review": "dea8eb8dac7fcdc79660f66ece8d2a325cc3764dc5ba36a3622ac5ed6e5564e7",
+      "raw_score": 100.0
+    }
+  ]
+}

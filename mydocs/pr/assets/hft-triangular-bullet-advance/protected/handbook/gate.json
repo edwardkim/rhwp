@@ -1,0 +1,29 @@
+{
+  "status": "passed",
+  "source_commit": "44b319511bdfea27d6c6fb4c5356c0206be5049c",
+  "pages": 383,
+  "backend": "native-skia",
+  "baseline_sha256": "db73d2a0ef0535ee68cb169d99314687166c2edd04c715edd75646d30c377eca",
+  "native_sha256": "9f6026f67cd6dcd64ebe30ee8740e420987c7fb0112172f27e4173a86c5bb230",
+  "reference_pdf_sha256": "299cb2d994bba8b63f78b681bd74580286e298f25689b4ff4f40c66c54bfa85e",
+  "input_hwpx_sha256": "c6dd7e847a99f219681afc5a29c80a9665c04df9cda4d820a3350d739664fdf6",
+  "dpi": 96,
+  "radius_px": 2,
+  "regressions": [],
+  "page_130_raw_percent": "99.97",
+  "other_pages_raw_percent": "100.00",
+  "artifacts": {
+    "tsv": {
+      "file": "silhouette.tsv",
+      "sha256": "261cbaa3c053a992e7058701416c4b38fb504bef61e8df22e44e5c5e7fb9a590"
+    },
+    "review": {
+      "file": "review_130.png",
+      "sha256": "29f5be2efc3ce03895c22f15421e62fb20a6a7fa1d13c42326584bee302870b2"
+    },
+    "overlay": {
+      "file": "overlay_130.png",
+      "sha256": "ac2722d0ea9bb93c2e9af853f39aedb486f45f42064006f5b7230b3db48ee861"
+    }
+  }
+}

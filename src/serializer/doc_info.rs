@@ -1373,10 +1373,37 @@ pub fn surgical_update_section_count(
         ));
     }
 
-    let data_off = doc_props_pos.data_offset;
+    let data_off = doc_props_pos.data_offset
+        + crate::parser::doc_info::document_properties_fields_offset(
+            doc_props_pos.data_size as usize,
+        );
     doc_info_stream[data_off..data_off + 2].copy_from_slice(&section_count.to_le_bytes());
 
     Ok(())
+}
+
+/// Return precisely the bytes overwritten by a caret stamp, even when the
+/// on-disk record uses an extended header or follows another record.
+pub(crate) fn raw_caret_range(raw_stream: &[u8]) -> Result<std::ops::Range<usize>, String> {
+    let positions = scan_records(raw_stream);
+
+    let doc_props_pos = positions
+        .iter()
+        .find(|r| r.tag_id == tags::HWPTAG_DOCUMENT_PROPERTIES)
+        .ok_or_else(|| "DOCUMENT_PROPERTIES 레코드를 찾을 수 없음".to_string())?;
+
+    let data_off = doc_props_pos.data_offset
+        + crate::parser::doc_info::document_properties_fields_offset(
+            doc_props_pos.data_size as usize,
+        );
+    if doc_props_pos.data_size < 26 {
+        return Err(format!(
+            "DOCUMENT_PROPERTIES 데이터 크기 부족: {} < 26",
+            doc_props_pos.data_size
+        ));
+    }
+
+    Ok(data_off + 14..data_off + 26)
 }
 
 /// DocInfo raw_stream 내 DOCUMENT_PROPERTIES 레코드의 캐럿 위치만 갱신한다.
@@ -1394,26 +1421,11 @@ pub fn surgical_update_caret(
     caret_para_id: u32,
     caret_char_pos: u32,
 ) -> Result<(), String> {
-    let positions = scan_records(raw_stream);
-
-    let doc_props_pos = positions
-        .iter()
-        .find(|r| r.tag_id == tags::HWPTAG_DOCUMENT_PROPERTIES)
-        .ok_or_else(|| "DOCUMENT_PROPERTIES 레코드를 찾을 수 없음".to_string())?;
-
-    let data_off = doc_props_pos.data_offset;
-    if doc_props_pos.data_size < 26 {
-        return Err(format!(
-            "DOCUMENT_PROPERTIES 데이터 크기 부족: {} < 26",
-            doc_props_pos.data_size
-        ));
-    }
-
-    // 캐럿 위치 필드 업데이트 (offset 14-25)
-    raw_stream[data_off + 14..data_off + 18].copy_from_slice(&caret_list_id.to_le_bytes());
-    raw_stream[data_off + 18..data_off + 22].copy_from_slice(&caret_para_id.to_le_bytes());
-    raw_stream[data_off + 22..data_off + 26].copy_from_slice(&caret_char_pos.to_le_bytes());
-
+    let range = raw_caret_range(raw_stream)?;
+    let caret = &mut raw_stream[range];
+    caret[0..4].copy_from_slice(&caret_list_id.to_le_bytes());
+    caret[4..8].copy_from_slice(&caret_para_id.to_le_bytes());
+    caret[8..12].copy_from_slice(&caret_char_pos.to_le_bytes());
     Ok(())
 }
 

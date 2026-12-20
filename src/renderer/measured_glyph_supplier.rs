@@ -1,4 +1,4 @@
-//! 확인된 결측 기호는 측정에서 선택한 실제 공급 프로그램으로 그린다.
+//! 결측 기호와 호환 조판이 다른 글꼴로 공급하는 기호는 측정에서 선택한 프로그램으로 그린다.
 use super::TextStyle;
 
 /// 원 글꼴의 hit, 명시적 대체 설정, HFT 전진 계약을 다시 추측하지 않는다.
@@ -6,11 +6,26 @@ use super::TextStyle;
 pub(crate) fn family(style: &TextStyle, text: &str) -> Option<&'static str> {
     let mut chars = text.chars();
     let ch = chars.next()?;
-    if chars.next().is_some()
-        || !matches!(
-            ch,
-            '\u{2024}' | '\u{2027}' | '\u{21B3}' | '\u{257A}' | '\u{2981}'
-        )
+    if chars.next().is_some() {
+        return None;
+    }
+    family_for_char(style, ch)
+}
+
+fn family_for_char(style: &TextStyle, ch: char) -> Option<&'static str> {
+    // 한컴 2024의 낫표·괄호는 원 글꼴에도 글리프가 있지만 전진과 잉크가 다르다.
+    // 최종 측정에서 실제로 공급자를 선택한 경우에만 그리는 글꼴도 바꾼다.
+    if !matches!(
+        ch,
+        '`' | '\u{2022}'
+            | '\u{2024}'
+            | '\u{2027}'
+            | '\u{21B3}'
+            | '\u{257A}'
+            | '\u{26AA}'
+            | '\u{2981}'
+            | '\u{30FB}'
+    ) && !super::layout::hancom2024_resupplies_glyph(style, ch)
     {
         return None;
     }
@@ -39,14 +54,35 @@ pub(crate) fn family(style: &TextStyle, text: &str) -> Option<&'static str> {
     Some(metric)
 }
 
-/// Canvas의 크기·장평·첨자·굵기 계약은 기존 공통 descriptor를 재사용한다.
-pub(crate) fn canvas_descriptor(style: &TextStyle, text: &str) -> Option<String> {
+/// The layer replay uses the public supply names of the same font families.
+/// Only scalars with a measured paint supplier are transmitted. The source
+/// text, logical style and advances remain owned by the original run.
+pub(crate) fn layer_families<'a>(
+    style: &'a TextStyle,
+    text: &'a str,
+) -> impl Iterator<Item = (usize, &'static str)> + 'a {
+    text.chars()
+        .take(crate::paint::MAX_PORTABLE_GLYPHS_PER_RUN)
+        .enumerate()
+        .filter_map(move |(index, ch)| {
+            let family = family_for_char(style, ch)?;
+            let supply_name = match family {
+                "HCR Batang" => "함초롬바탕",
+                "HCR Dotum" => "함초롬돋움",
+                "Haansoft Batang" => "한컴바탕",
+                "Haansoft Dotum" => "한컴돋움",
+                other => other,
+            };
+            Some((index, supply_name))
+        })
+}
+
+/// CSS와 인쇄 윤곽이 같은 글꼴을 사용하도록 낱글자 그리기용 스타일을 공유한다.
+/// 원본 스타일은 줄의 전진과 배치 계산에 그대로 사용한다.
+pub(crate) fn canvas_paint(style: &TextStyle, text: &str) -> Option<(TextStyle, String)> {
     let family = family(style, text)?;
     let mut paint_style = style.clone();
     paint_style.font_family = family.to_owned();
-    Some(
-        super::canvas_text_font::CanvasTextFont::for_positioned_text(&paint_style, 0.0)
-            .descriptor()
-            .to_owned(),
-    )
+    let font = super::canvas_text_font::CanvasTextFont::for_positioned_text(&paint_style, 0.0);
+    Some((paint_style, font.descriptor().to_owned()))
 }

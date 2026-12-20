@@ -874,13 +874,8 @@ impl<'a> HorizontalShapingTransaction<'a> {
 
         let face_key = HorizontalShapingFaceKey::new(handle.clone(), &identity);
         if !self.faces.contains_key(&face_key) {
-            let Some(face) = rustybuzz::Face::from_slice(source.bytes, source.face_index) else {
-                return rejected_outcome(
-                    request.attempt_id,
-                    TerminalShapingDisposition::Unsupported,
-                    ShapingRejectReason::ShapingUnavailable,
-                );
-            };
+            // 같은 handle의 검증된 기본 face를 복제한다. 가변 축 상태는 인스턴스별로 격리한다.
+            let face = rustybuzz::Face::from_face(prepared.face.clone());
             self.faces.insert(face_key.clone(), face);
             self.parsed_face_count = self.parsed_face_count.saturating_add(1);
         }

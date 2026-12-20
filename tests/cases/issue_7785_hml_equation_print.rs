@@ -169,6 +169,91 @@ fn print_retains_equation_order_and_body_ownership() {
 }
 
 #[test]
+fn print_svg_falls_back_for_uncovered_original_equation_glyphs() {
+    // 같은 원본의 HWPX 재저장본과 한컴 Print의 수식은 x² + 1 두 개와 3 두 개다.
+    // pdf/issue7642-equation-print/hml-saved-hwpx-exambank_math_equations_min-2020.pdf
+    let mut core = DocumentCore::from_bytes(include_bytes!(
+        "../../samples/hml/exambank_math_equations_min.hwpx"
+    ))
+    .unwrap();
+    let source_family = "HyhwpEQ";
+    let render = |core: &DocumentCore, profile| {
+        core.render_page_svg_layer_with_profile_native(0, profile)
+            .unwrap()
+    };
+    let screen = render(&core, RenderProfile::Screen);
+    let missing = render(&core, RenderProfile::Print);
+    // 공개 fixture의 실제 cmap으로 원본 PUA 공급 분기를 검사한다.
+    let coverage_font = include_bytes!("../fixtures/fonts/last-resort/LastResortHE-Regular.ttf");
+    assert!(core
+        .register_text_font_glyph_coverage_native(source_family, coverage_font, 0)
+        .unwrap());
+    let supplied = render(&core, RenderProfile::Print);
+    assert_eq!(render(&core, RenderProfile::Screen), screen);
+
+    struct Glyph {
+        text: String,
+        original_face: bool,
+        italic: bool,
+        geometry: [String; 4],
+        frame: String,
+    }
+    let svg_glyphs = |svg: &str| {
+        let document = roxmltree::Document::parse(svg).unwrap();
+        document
+            .descendants()
+            .filter(|element| element.has_tag_name("text") && element.has_attribute("transform"))
+            .filter_map(|element| {
+                let family = element.attribute("font-family")?;
+                if family == source_family || family.starts_with("'Latin Modern Math',") {
+                    let geometry = ["x", "y", "font-size", "transform"]
+                        .map(|name| element.attribute(name).unwrap().to_owned());
+                    let frame = element.parent_element()?.attribute("transform")?.to_owned();
+                    Some(Glyph {
+                        text: element.text()?.to_owned(),
+                        original_face: family == source_family,
+                        italic: element.attribute("font-style") == Some("italic"),
+                        geometry,
+                        frame,
+                    })
+                } else {
+                    None
+                }
+            })
+            .collect::<Vec<_>>()
+    };
+    let missing = svg_glyphs(&missing);
+    let supplied = svg_glyphs(&supplied);
+    assert_eq!(
+        missing
+            .iter()
+            .map(|glyph| glyph.text.as_str())
+            .collect::<String>(),
+        "x2+1x2+133"
+    );
+    assert!(missing
+        .iter()
+        .all(|glyph| !glyph.original_face && glyph.italic == (glyph.text == "x")));
+    assert_eq!(
+        supplied
+            .iter()
+            .map(|glyph| glyph.text.as_str())
+            .collect::<String>(),
+        "\u{e0fc}\u{e035}\u{e048}\u{e034}\u{e0fc}\u{e035}\u{e048}\u{e034}\u{e036}\u{e036}"
+    );
+    assert!(supplied
+        .iter()
+        .all(|glyph| glyph.original_face && !glyph.italic));
+    assert!(missing
+        .iter()
+        .zip(&supplied)
+        .all(
+            |(fallback, original)| fallback.geometry == original.geometry
+                && fallback.frame == original.frame
+        ));
+}
+
+#[test]
 fn equation_script_edit_preserves_hml_frame_and_other_scripts() {
     let mut core = DocumentCore::from_bytes(INPUT).unwrap();
     let frame = |equation: &Equation| {

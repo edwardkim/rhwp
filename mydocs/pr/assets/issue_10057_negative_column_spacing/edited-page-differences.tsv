@@ -1,0 +1,9 @@
+comparison	backend	page	width	height	different_rgb_pixels	bbox_xyxy_exclusive
+base_hwpx_vs_candidate_hwpx	native	1	971	1375	5850	67,234,254,371
+base_hwp_vs_candidate_hwp	native	1	971	1375	0	none
+candidate_hwpx_vs_candidate_hwp	native	1	971	1375	0	none
+base_hwpx_vs_base_hwp	native	1	971	1375	5850	67,234,254,371
+base_hwpx_vs_candidate_hwpx	wasm	1	971	1375	5880	67,233,254,369
+base_hwp_vs_candidate_hwp	wasm	1	971	1375	0	none
+candidate_hwpx_vs_candidate_hwp	wasm	1	971	1375	0	none
+base_hwpx_vs_base_hwp	wasm	1	971	1375	5880	67,233,254,369

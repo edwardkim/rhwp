@@ -808,7 +808,9 @@ fn public_preflight_matches_every_export_error_variant_and_blocker() {
 fn import_warnings_and_current_ir_failures_are_reported_together() {
     let fixture = std::str::from_utf8(include_bytes!("../samples/hml/formatting_table.hml"))
         .expect("fixture is UTF-8");
-    let bytes = fixture.replacen("<CHAR>", "<PICTURE/><CHAR>", 1);
+    let bytes = fixture.replacen("<CHAR>", "<ELLIPSE/><CHAR>", 1);
+    // #9031 이후 본문 PICTURE 는 그림 컨트롤로 읽히므로, 가져오기 손실 경고는
+    // 아직 모델링하지 않는 ELLIPSE 로 만든다.
     let mut core = DocumentCore::from_bytes(bytes.as_bytes()).expect("synthetic HML should import");
     core.document_mut().sections[0].paragraphs[0].column_type = ColumnBreakType::Section;
 
@@ -822,7 +824,7 @@ fn import_warnings_and_current_ir_failures_are_reported_together() {
     assert_eq!(blockers[0].code, "UNSUPPORTED_ELEMENT");
     assert_eq!(blockers[1].code, "HML_UNSUPPORTED_IR");
     assert_eq!(blockers[2].code, "HML_UNSUPPORTED_IR");
-    assert_eq!(blockers[0].xml_path, "/HWPML/BODY/SECTION/P/TEXT/PICTURE");
+    assert_eq!(blockers[0].xml_path, "/HWPML/BODY/SECTION/P/TEXT/ELLIPSE");
     assert_eq!(blockers[1].xml_path, "/HWPML/BODY/SECTION[0]/P[0]");
     assert_eq!(blockers[2].xml_path, "/HWPML/BODY/SECTION[0]/P[0]");
 }

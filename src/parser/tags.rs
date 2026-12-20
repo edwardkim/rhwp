@@ -166,6 +166,8 @@ pub const SHAPE_POLYGON_ID: u32 = ctrl_id(b"$pol");
 pub const SHAPE_ARC_ID: u32 = ctrl_id(b"$arc");
 /// 곡선 (SHAPE_COMPONENT 내부 ctrl_id)
 pub const SHAPE_CURVE_ID: u32 = ctrl_id(b"$cur");
+/// 한/글이 지원하지 않는 도형의 보존용 컨트롤. 내부 원본 ID와 구별한다.
+pub const SHAPE_UNKNOWN_ID: u32 = ctrl_id(b"$unk");
 /// 연결선 (SHAPE_COMPONENT 내부 ctrl_id)
 pub const SHAPE_CONNECTOR_ID: u32 = ctrl_id(b"$col");
 /// 묶음 컨테이너 (SHAPE_COMPONENT 내부 ctrl_id)

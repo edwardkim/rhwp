@@ -271,6 +271,24 @@ pub enum HorzAlign {
     Outside,
 }
 
+impl HorzAlign {
+    /// 안쪽·바깥쪽을 쪽 번호의 홀짝에 따라 왼쪽·오른쪽으로 푼다.
+    ///
+    /// 한/글은 제본 여백 종류와 관계없이 홀수 쪽의 안쪽을 왼쪽, 짝수 쪽의 안쪽을
+    /// 오른쪽에 둔다(바깥쪽은 반대). 쪽 번호가 아직 정해지지 않은 조판 단계는 0을
+    /// 넘기며 홀수 쪽과 같게 푼다.
+    pub fn on_page(self, page_number: u32) -> Self {
+        let even_page = page_number != 0 && page_number.is_multiple_of(2);
+        match self {
+            HorzAlign::Inside if even_page => HorzAlign::Right,
+            HorzAlign::Inside => HorzAlign::Left,
+            HorzAlign::Outside if even_page => HorzAlign::Left,
+            HorzAlign::Outside => HorzAlign::Right,
+            other => other,
+        }
+    }
+}
+
 /// 크기 기준 (너비/높이)
 #[derive(Debug, Clone, Copy, Default, PartialEq, serde::Serialize)]
 pub enum SizeCriterion {
@@ -464,6 +482,15 @@ impl ShapeComponentAttr {
             && matrix.iter().all(|v| v.is_finite())
             && self.render_sx * self.render_sy - self.render_b * self.render_c != 0.0
             && matrix != [1.0, 0.0, 0.0, 0.0, 1.0, 0.0]
+    }
+
+    /// 저장된 현재 높이(HWPUNIT)를 부호 있는 값으로 읽는다.
+    ///
+    /// 사양(표 83)은 UINT32 로 적지만, 한/글은 렌더링 행렬의 세로 배율이 음수인
+    /// (세로로 뒤집힌) 개체에 `초기 높이 × 배율` 을 그대로 부호 있는 값으로 저장한다
+    /// (예: 초기 9159 × -2.995 → 0xFFFF_94D6 = -27434). 표시·조판 높이는 그 크기다.
+    pub(crate) fn signed_current_height_hu(&self) -> i32 {
+        self.current_height as i32
     }
 }
 
@@ -720,14 +747,58 @@ impl ShapeObject {
     /// `orgSz` 6768HU 인 글자처럼 글상자를 1284HU 줄에 놓는다(HWP5-nopassword hwpx 18쪽).
     pub fn flow_height_hu(&self) -> i32 {
         let attr = self.shape_attr();
-        let current = if attr.current_height_was_zero {
+        // 현재 크기는 회전 전 틀의 크기다. 회전한 개체의 흐름 외곽은 공통 크기
+        // (회전 뒤 외곽 상자)가 소유하므로 현재 높이를 더하지 않는다.
+        let current = if attr.current_height_was_zero || attr.rotation_angle != 0 {
             0
         } else {
-            attr.current_height as i32
+            attr.signed_current_height_hu()
+                .unsigned_abs()
+                .min(i32::MAX as u32) as i32
         };
         (self.common().height as i32)
             .max(current)
             .max(self.restricted_textbox_table_height_hu().unwrap_or(0))
+            .max(self.inline_textbox_stored_content_height_hu().unwrap_or(0))
+    }
+
+    /// 글자처럼 취급한 글상자가 저장 글줄과 위·아래 안 여백으로 차지하는 높이.
+    ///
+    /// 인쇄는 크기 보호가 없는 인라인 글상자를 내용 끝까지 늘려 그린다
+    /// (`expand_inline_textbox_to_content`). 한/글도 그 높이로 줄을 세운다 — 2009 교원능력평가
+    /// 여론조사 12쪽: 공통 높이 8657HU 인 글상자의 저장 글줄 끝 9600+1200 과 안 여백 283+283 의
+    /// 합 11366HU 가 개체만 있는 host 줄의 저장 높이와 같다. 줄 높이·기준선 정렬이 늘어난
+    /// 상자를 소비하도록 흐름 높이에 포함한다.
+    fn inline_textbox_stored_content_height_hu(&self) -> Option<i32> {
+        let common = self.common();
+        let drawing = self.drawing()?;
+        let text_box = drawing.text_box.as_ref()?;
+        let attr = &drawing.shape_attr;
+        if !common.treat_as_char
+            || common.size_protect
+            || attr.rotation_angle != 0
+            || attr.render_b != 0.0
+            || attr.render_c != 0.0
+            || text_box.list_attr & 0x07 != 0
+            || text_box.paragraphs.is_empty()
+            || text_box.paragraphs.iter().any(|para| {
+                para.line_segs.is_empty()
+                    || para.stored_text_partition_is_dirty()
+                    || para.line_segs.iter().any(|line| {
+                        line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY
+                            != 0
+                    })
+            })
+        {
+            return None;
+        }
+        let content_end = text_box
+            .paragraphs
+            .iter()
+            .flat_map(|para| para.line_segs.iter())
+            .map(|line| line.vertical_pos.saturating_add(line.line_height))
+            .max()?;
+        content_end.checked_add(i32::from(text_box.margin_top) + i32::from(text_box.margin_bottom))
     }
 
     /// 첫 빈 앵커의 한 행 표를 글상자 안에 제한할 때 필요한 최소 프레임.

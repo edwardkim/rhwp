@@ -126,6 +126,8 @@ samples/chart/원형/쪼개진원형.hwp	1	1
 samples/chart/원형/쪼개진원형.hwpx	1	1
 samples/chart/특이케이스/가로막대형_하나만있을떄_단일시리즈제목.hwp	1	1
 samples/chart/특이케이스/가로막대형_하나만있을떄_단일시리즈제목.hwpx	1	1
+# 검증한 과거 경로: pdf/docs1169/spectrum-2024.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/docs1169/spectrum.hwp	5	5
 samples/draw-group.hwp	1	1
 samples/endnote-01.hwp	5	5
 samples/eq-01.hwp	1	1
@@ -169,10 +171,13 @@ samples/hwpx/2024년 연간 해외직접투자 보도자료 _ ff.hwpx	9	9
 samples/hwpx/2025년 1분기 해외직접투자 보도자료f.hwpx	9	9
 samples/hwpx/2025년 2분기 해외직접투자 (최종).hwpx	9	9
 samples/hwpx/[2027] 온새미로 1 본교재.hwpx	47	46
+samples/hwpx/agri-research/mafra-local-agri-rd-rfp-2027.hwpx	29	29
 samples/hwpx/blank_hwpx.hwpx	1	1
 samples/hwpx/footnote-01.hwpx	6	6
 samples/hwpx/form-002.hwpx	10	10
 samples/hwpx/form-01.hwpx	1	1
+samples/hwpx/government-plans/mogef-2025-work-plan.hwpx	18	18
+samples/hwpx/government-plans/rda-2025-work-plan-brief.hwpx	6	6
 samples/hwpx/hancom-hwp/2024년 1분기 해외직접투자 보도자료 ff.hwp	9	9
 samples/hwpx/hancom-hwp/2024년 2분기 해외직접투자 보도자료ff.hwp	9	9
 samples/hwpx/hancom-hwp/2024년 연간 해외직접투자 보도자료 _ ff.hwp	9	9
@@ -198,12 +203,48 @@ samples/hwpx/issue2019_floating_form_74312.hwpx	18	18
 samples/hwpx/issue_157.hwpx	2	2
 samples/hwpx/issue_241.hwpx	1	1
 samples/hwpx/k-water-rfp.hwpx	27	27
+samples/hwpx/korean-government/gumi-youth-support-2026.hwpx	13	13
+samples/hwpx/korean-government/mois-child-safety-2022.hwpx	8	8
+samples/hwpx/korean-government/mois-local-government-transition-2022.hwpx	4	4
+samples/hwpx/korean-government/mois-work-plan-2026-brief.hwpx	7	7
+samples/hwpx/korean-government/msit-digital-policy-2024.hwpx	17	17
+samples/hwpx/korean-government/msit-strategic-tech-2024.hwpx	13	13
+samples/hwpx/korean-government/rda-care-farming-plan-2023.hwpx	37	37
+samples/hwpx/korean-public-institutions/chungbuk-childcare-schedule-2026.hwpx	6	6
+samples/hwpx/korean-public-institutions/chungbuk-safety-insurance-2026.hwpx	2	2
+samples/hwpx/korean-public-institutions/gumi-public-work-notice-2026.hwpx	10	10
+samples/hwpx/korean-public-institutions/mafra-cattle-levy-audit-2026.hwpx	3	3
+samples/hwpx/korean-public-institutions/mafra-seed-quality-2026.hwpx	2	2
+samples/hwpx/korean-public-institutions/moe-career-counseling-2026.hwpx	11	11
+samples/hwpx/korean-public-institutions/moe-digital-safety-2026.hwpx	4	4
+samples/hwpx/korean-public-institutions/moe-education-network-2026.hwpx	3	3
+samples/hwpx/korean-public-institutions/moe-high-tech-colleges-2026.hwpx	4	4
+samples/hwpx/korean-public-institutions/moe-research-promotion-decree-2026.hwpx	6	6
+samples/hwpx/korean-public-institutions/moe-university-innovation-brief-2025.hwpx	5	5
+samples/hwpx/korean-public-institutions/mogef-gender-budget-forum-2026.hwpx	5	5
+samples/hwpx/korean-public-institutions/mogef-youth-dialogue-2026.hwpx	6	6
+samples/hwpx/korean-public-institutions/mois-police-green-vehicles-2026.hwpx	3	3
+samples/hwpx/korean-public-institutions/mois-presidential-archive-mou-2026.hwpx	4	4
+samples/hwpx/korean-public-institutions/mois-public-impact-awards-2026.hwpx	5	5
+samples/hwpx/korean-public-institutions/nas-field-mechanization-2024.hwpx	3	3
+samples/hwpx/korean-public-institutions/nas-rural-renewal-2026.hwpx	3	3
+samples/hwpx/korean-public-institutions/nas-seed-conservation-2024.hwpx	3	3
+samples/hwpx/korean-public-institutions/nas-soil-testing-2025.hwpx	3	3
+samples/hwpx/korean-public-institutions/nias-barn-safety-2025.hwpx	3	3
+samples/hwpx/korean-public-institutions/nias-dairy-evaluation-2025.hwpx	7	7
+samples/hwpx/korean-public-institutions/nias-hanwoo-evaluation-2026.hwpx	3	3
+samples/hwpx/korean-public-institutions/nihhs-cabbage-storage-2025.hwpx	3	3
+samples/hwpx/korean-public-institutions/nihhs-crop-workshop-2025.hwpx	3	3
+samples/hwpx/korean-public-institutions/nihhs-grafted-cactus-2025.hwpx	4	4
+samples/hwpx/korean-public-institutions/nihhs-mushroom-recipe-2025.hwpx	3	3
+samples/hwpx/korean-public-institutions/seoul-south-exam-accommodation-2026.hwpx	2	2
 samples/hwpx/mel-001.hwpx	20	20
 samples/hwpx/opengov/36384689_결재문서본문_화재발생종합보고서(제2026-298호).hwpx	1	1
 samples/hwpx/opengov/36385445_결재문서본문_화재발생종합보고서(제2026-189호, 2026. 5. 14.).hwpx	2	2
 samples/hwpx/opengov/36388711_사회보장제도 신설 협의요청서(청년오피스)_260624.hwpx	9	9
 samples/hwpx/opengov/36389312_결재문서본문_특정소방대상물 화재발생 알림(화재번호 2026-177).hwpx	1	1
 samples/hwpx/opengov/36398366_결재문서본문_PC 셧다운 제외 및 초과근무 인정 요청(데이터전략과).hwpx	1	1
+samples/hwpx/pet-industry/mafra-pet-feed-center-2026.hwpx	36	36
 samples/hwpx/pr-1674.hwpx	35	35
 samples/hwpx/ref/ref_empty.hwpx	1	1
 samples/hwpx/ref/ref_mixed.hwpx	1	1
@@ -211,11 +252,22 @@ samples/hwpx/ref/ref_table.hwpx	1	1
 samples/hwpx/ref/ref_text.hwpx	1	1
 samples/hwpx/table-text.hwpx	1	1
 samples/hwpx/tbox-v-flow-01.hwpx	1	1
+samples/hwpx/yongin-city/yongin-local-service-2026.hwpx	8	8
 samples/hwpx_sample2.hwp	29	29
 samples/hwpx_sample2.hwpx	29	29
 samples/img-start-001.hwp	3	3
 samples/inner-table-01.hwp	2	2
 samples/issue-505-equations.hwp	4	4
+# 검증한 과거 경로: pdf/issue10486/cheongju-taxi-p29-30-hancom2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue10486/cheongju-taxi-p29-30.hwp	3	3
+# 검증한 과거 경로: pdf/issue10486/cheongju-taxi-report-173p-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue10486/cheongju-taxi-report-173p.hwp	173	173
+# 검증한 과거 경로: pdf/issue10506/teacher-eval-survey-p12-13-hancom2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue10506/teacher-eval-survey-p12-13.hwp	4	4
+# 검증한 과거 경로: pdf/issue10506/teacher-eval-survey-table-p19-hancom2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue10506/teacher-eval-survey-table-p19.hwp	3	3
+# 검증한 과거 경로: pdf/issue10528/self_employed_ecosystem_report-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue10528/self_employed_ecosystem_report.hwp	130	130
 samples/issue1510_coanchored_float_tables.hwp	1	1
 samples/issue1510_coanchored_float_tables.hwpx	2	2
 samples/issue1663_coanchored_float_orphan.hwpx	2	2
@@ -230,12 +282,12 @@ samples/issue2006/1790387_prep_final_report.hwpx	140	140
 samples/issue2020/(250813) (보도자료) 2025년 7월중 가계대출 동향.hwp	5	5
 samples/issue2020/(250813) (보도자료) 2025년 7월중 가계대출 동향.hwpx	5	5
 samples/issue2020/passport_application_lawgo.hwp	2	2
-samples/issue2063_huge_cellbreak_table.hwp	162	161
+samples/issue2063_huge_cellbreak_table.hwp	162	162
 samples/issue2083_hide_fill_page.hwpx	4	4
 samples/issue2164/의견제출서(양식).hwp	1	1
 samples/issue2217/20200830.hwp	4	4
 samples/issue2373/156689818_kftc_press.hwpx	4	4
-samples/issue2470/36341511_masked.hwpx	8	9
+samples/issue2470/36341511_masked.hwpx	8	8
 samples/issue2470/36382471_masked.hwpx	2	2
 samples/issue2808_report_physical_ladder.hwp	2	2
 samples/issue2808_single_table_form_physical_ladder.hwpx	1	1
@@ -398,7 +450,7 @@ samples/issue6037/원형대원형-계열추가.hwpx	1	1
 samples/issue6111/56345_regulatory_impact_analysis.hwp	21	21
 samples/issue6697/80550-agricultural-machinery-act-amendment.hwpx	31	31
 samples/issue6764/1613000-202200037-air-traffic-controller-cbta.hwp	204	204
-samples/issue6929/148776468_search_ad_terms_press_release.hwp	17	18
+samples/issue6929/148776468_search_ad_terms_press_release.hwp	17	17
 samples/issue6936/bold-faces.hwp	1	1
 samples/issue6946/44529-logistics-policy-rule-amendment.hwp	13	13
 samples/issue7620/e-cellbreak-row-moves-next-page.hwp	2	2
@@ -552,7 +604,7 @@ samples/tac_space_tail/at_table_n0.hwp	1	1
 samples/tac_space_tail/at_table_n2.hwp	1	1
 samples/tac_space_tail/at_table_n3.hwp	1	1
 samples/task1716/table_scattered_header_rowbreak.hwpx	52	52
-samples/task1718/table_giant_cell_overfill.hwp	48	47
+samples/task1718/table_giant_cell_overfill.hwp	48	48
 samples/task1725/text_footnote_tail_overpagination.hwp	242	242
 samples/task1725/text_footnote_tail_overpagination.hwpx	242	242
 samples/task1745/table_text_anchor_wrap.hwp	3	3
@@ -938,3 +990,62 @@ samples/issue9763_square_offset/square-offset-2174.hwp	1	1
 samples/topbottom_photo_rows/topbottom-photo-rows.hwp	2	2
 # 검증한 과거 경로: pdf/issue9702/topbottom-photo-rows-2024.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
 samples/topbottom_photo_rows/topbottom-photo-rows.hwpx	2	2
+
+# New public institution fixtures. Independent Windows Hancom 2020 1-up Print.
+samples/hwp/korean-public-institutions/nifs-fisheries-climate-2024-script-free.hwp	4	4
+samples/hwp/korean-public-institutions/seoul-south-program-form-2026-script-free.hwp	3	3
+samples/hwp/korean-public-institutions/seoul-west-delegation-rules-2023-script-free.hwp	6	6
+samples/hwpx/korean-public-institutions/kmcc-meeting-results-2026.hwpx	2	2
+samples/hwpx/korean-public-institutions/mogef-family-announcement-2026.hwpx	4	4
+samples/hwpx/korean-public-institutions/nas-agricultural-environment-2025.hwpx	4	4
+
+# #6805: 검증한 독립 Hancom 2020 Print, 원본/PDF SHA 및 전쪽 증적 등록.
+samples/issue6805/repro_floating_pic.hwpx	6	6
+
+# #6565: 독립 한컴 2020 Print 1쪽과 일치한 명시 원본.
+samples/issue6565/four-inline-tables.hwpx	1	1
+
+# #6870: 한컴 2020 Hancom PDF Print 실제 3쪽.
+samples/issue6870/repro_floating_table.hwpx	3	3
+
+# #6907: 한컴 2024 Hancom PDF Print 실제 2쪽씩.
+samples/issue6907/grouped-later-master.hwpx	2	2
+samples/issue6907/grouped-without-refs.hwpx	2	2
+# 검증한 과거 경로: pdf/issue7282/kgs-paper-template-dummy_no_scripts-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue7282/kgs-paper-template-dummy_no_scripts.hwp	3	3
+# 검증한 과거 경로: pdf/issue7282/wide_paper_table_two_columns-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue7282/wide_paper_table_two_columns.hwp	2	2
+# 검증한 과거 경로: pdf/issue7535/7535-edited-2024.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue7535/7535-edited.hwpx	5	5
+# 검증한 과거 경로: pdf/issue7535/g3_05-2024.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue7535/g3_05.hwpx	6	6
+# 검증한 과거 경로: pdf/issue7535/g3_0927-2024.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue7535/g3_0927.hwpx	6	6
+# 검증한 과거 경로: pdf/issue7536/7536-edited-2024.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue7536/7536-edited.hwpx	6	6
+# 검증한 과거 경로: pdf/issue7536/g3-2024.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue7536/g3.hwpx	6	6
+# 검증한 과거 경로: pdf/issue7537/ent_out-2024.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue7537/ent_out.hwpx	6	6
+# 검증한 과거 경로: pdf/issue7793/7793-body-2024.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue7793/7793-body.hwpx	1	1
+# 검증한 과거 경로: pdf/issue7793/7793-cell-2024.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue7793/7793-cell.hwpx	1	1
+# 검증한 과거 경로: pdf/issue7793/7793-center-2024.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue7793/7793-center.hwpx	1	1
+# 검증한 과거 경로: pdf/issue7826/7826-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue7826/개원중(2023-1-2-F-1) - B(42.7) - 상(16명).hwpx	9	9
+# 검증한 과거 경로: pdf/issue8084/8084-r2-edited-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue8084/8084-r2-edited.hwp	7	7
+# 검증한 과거 경로: pdf/payment-notice/notice-2024.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/payment-notice/notice.hwp	1	1
+# 검증한 과거 경로: pdf/register-paper-table/register-2024.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/register-paper-table/register.hwp	2	2
+# 검증한 과거 경로: pdf/issue8143/extended-alphabetic-2024.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue8143/extended-alphabetic.hwpx	1	1
+# 검증한 과거 경로: pdf/issue8320/hancom-affect-spacing-135-2024.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue8320/hancom-affect-spacing-135.hwpx	1	1
+# 검증한 과거 경로: pdf/issue8322/cell-floating-table-2024.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue8322/cell-floating-table.hwpx	1	1
+# 검증한 과거 경로: pdf/issue8323/nested-group-textbox-2024.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue8323/nested-group-textbox.hwpx	1	1

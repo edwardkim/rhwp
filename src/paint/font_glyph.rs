@@ -22,6 +22,7 @@ use crate::renderer::render_tree::BoundingBox;
 use crate::renderer::style_resolver::detect_lang_category;
 use unicode_properties::{GeneralCategory, UnicodeGeneralCategory};
 
+use super::resources::ImageResourcePool;
 use super::{MAX_PORTABLE_FONT_BLOB_BYTES, MAX_PORTABLE_GLYPHS_PER_RUN};
 
 const MAX_STATIC_SVG_GLYPH_BYTES: usize = 1024 * 1024;
@@ -132,9 +133,21 @@ pub fn decode_font_bitmap_glyph_payload(
     }
     let face = ttf_parser::Face::parse(font_data, face_index)
         .map_err(|_| FontBitmapGlyphDecodeError::FaceParseFailed)?;
+    let glyph_id = ttf_parser::GlyphId(glyph_id as u16);
     let raster = face
-        .glyph_raster_image(ttf_parser::GlyphId(glyph_id as u16), options.pixels_per_em)
+        .glyph_raster_image(glyph_id, options.pixels_per_em)
         .ok_or(FontBitmapGlyphDecodeError::MissingRasterGlyph)?;
+    let mut payload = validate_bitmap_payload(&face, glyph_id, &raster, options)?;
+    payload.image_ref = resources.intern_image_bytes(raster.data);
+    Ok(payload)
+}
+
+fn validate_bitmap_payload(
+    face: &ttf_parser::Face<'_>,
+    glyph_id: ttf_parser::GlyphId,
+    raster: &ttf_parser::RasterGlyphImage<'_>,
+    options: &FontBitmapGlyphDecodeOptions,
+) -> Result<BitmapGlyphPayload, FontBitmapGlyphDecodeError> {
     if raster.format != ttf_parser::RasterImageFormat::PNG {
         return Err(FontBitmapGlyphDecodeError::UnsupportedRasterFormat);
     }
@@ -162,7 +175,6 @@ pub fn decode_font_bitmap_glyph_payload(
     }
 
     let scale = options.pixels_per_em as f64 / raster.pixels_per_em as f64;
-    let glyph_id = ttf_parser::GlyphId(glyph_id as u16);
     let uses_sbix_offsets = face
         .tables()
         .sbix
@@ -188,7 +200,7 @@ pub fn decode_font_bitmap_glyph_payload(
         f64::from(raster.width) * scale,
         f64::from(raster.height) * scale,
     );
-    let mut payload = BitmapGlyphPayload {
+    let payload = BitmapGlyphPayload {
         image_ref: ImageResourceId(usize::MAX),
         source_range_utf8: options.source_range_utf8,
         glyph_range: options.glyph_range,
@@ -201,7 +213,6 @@ pub fn decode_font_bitmap_glyph_payload(
     if !payload.has_strict_visual_contract() {
         return Err(FontBitmapGlyphDecodeError::InvalidPayloadContract);
     }
-    payload.image_ref = resources.intern_image_bytes(raster.data);
     Ok(payload)
 }
 
@@ -451,7 +462,7 @@ pub fn lower_font_native_glyph_sidecars(
     resources: &mut ResourceArena,
     fonts: &[EmbeddedFontFace<'_>],
 ) -> FontGlyphLoweringReport {
-    lower_font_native_glyph_sidecars_excluding(root, resources, fonts, &HashSet::new())
+    lower_font_native_glyph_sidecars_excluding(root, resources, fonts, &HashSet::new(), None)
 }
 
 /// common shaping이 이미 정확한 GlyphRun alternative를 소유한 text source는
@@ -462,11 +473,13 @@ pub(crate) fn lower_font_native_glyph_sidecars_excluding(
     resources: &mut ResourceArena,
     fonts: &[EmbeddedFontFace<'_>],
     claimed_glyph_run_sources: &HashSet<u32>,
+    image_pool: Option<&ImageResourcePool>,
 ) -> FontGlyphLoweringReport {
     let mut lowerer = FontGlyphLowerer {
         resources,
         fonts,
         claimed_glyph_run_sources,
+        image_pool,
         report: FontGlyphLoweringReport::default(),
         next_text_source_id: 0,
         emitted_sidecars: 0,
@@ -484,6 +497,7 @@ struct FontGlyphLowerer<'a, 'font> {
     resources: &'a mut ResourceArena,
     fonts: &'a [EmbeddedFontFace<'font>],
     claimed_glyph_run_sources: &'a HashSet<u32>,
+    image_pool: Option<&'a ImageResourcePool>,
     report: FontGlyphLoweringReport,
     next_text_source_id: u32,
     emitted_sidecars: usize,
@@ -933,7 +947,7 @@ impl FontGlyphLowerer<'_, '_> {
             bbox,
         );
         bitmap_options.baseline_y = run.baseline;
-        let bitmap = self.try_bitmap(&font, &face, glyph_id, &bitmap_options);
+        let bitmap = self.try_bitmap(&face, glyph_id, &bitmap_options);
         let svg = if bitmap.is_none() {
             self.try_svg(&font, glyph_id, source_range, bbox, run)
         } else {
@@ -989,35 +1003,24 @@ impl FontGlyphLowerer<'_, '_> {
 
     fn try_bitmap(
         &mut self,
-        font: &EmbeddedFontFace<'_>,
         face: &ttf_parser::Face<'_>,
         glyph_id: u32,
         options: &FontBitmapGlyphDecodeOptions,
     ) -> Option<BitmapGlyphPayload> {
-        let raster = face.glyph_raster_image(
-            ttf_parser::GlyphId(u16::try_from(glyph_id).ok()?),
-            options.pixels_per_em,
-        )?;
+        let glyph_id = ttf_parser::GlyphId(u16::try_from(glyph_id).ok()?);
+        let raster = face.glyph_raster_image(glyph_id, options.pixels_per_em)?;
         let pixels = u64::from(raster.width) * u64::from(raster.height);
         // Keep the existing aggregate guard before PNG decoding. A saturated
         // page must not repeatedly decompress later rejected glyph strikes.
         if !self.page_budget_allows(raster.data.len(), pixels) {
             return None;
         }
-        let mut scratch = ResourceArena::default();
-        let mut payload = decode_font_bitmap_glyph_payload(
-            font.bytes,
-            font.face_index,
-            glyph_id,
-            options,
-            &mut scratch,
-        )
-        .ok()?;
-        let bytes = scratch.image_bytes(payload.image_ref)?;
-        // The decoder has verified encoded dimensions against the strike and
-        // interned these same source bytes only after the complete PNG check.
-        payload.image_ref = self.resources.intern_image_bytes(bytes);
-        self.encoded_resource_bytes += bytes.len();
+        let mut payload = validate_bitmap_payload(face, glyph_id, &raster, options).ok()?;
+        // 검증을 마친 뒤에만 실제 쪽에 등록한다. 임시 arena는 필요하지 않다.
+        payload.image_ref = self
+            .resources
+            .intern_image_bytes_with_pool(raster.data, self.image_pool);
+        self.encoded_resource_bytes += raster.data.len();
         self.decoded_resource_pixels += pixels;
         Some(payload)
     }

@@ -1055,6 +1055,27 @@ pub(crate) fn render_paragraph_parts(
         .expect("unbounded run XML")
 }
 
+/// 본문 밖 문단 목록(머리말·꼬리말, 각주·미주, 메모, 숨은 설명, 바탕쪽)의 문단을 쓴다.
+///
+/// [#9942] 본문 원본 좌표 규칙(`body_uses_source_frames`)은 본문 문단에만 잡히는 원본 쪽·단
+/// 좌표 스냅샷(#5847)을 기준으로 한다. 이 목록들은 본문 좌표를 쓰지 않아 스냅샷이 없으므로,
+/// 규칙을 받으면 고치지 않은 문단의 캐시까지 빠진다. 저장 자기검증(`project_paragraphs`)과
+/// 같은 계약으로 규칙 없이 쓴다. 표 칸·글상자는 `sub_list_depth` 로 이미 규칙을 받지 않는다.
+pub(super) fn render_detached_paragraph_parts_with_storage<S: crate::storage::Storage>(
+    para: &Paragraph,
+    vert_start: u32,
+    ctx: &mut SerializeContext,
+    storage: &S,
+) -> Result<(String, String, u32), SerializeError>
+where
+    S::Error: std::fmt::Display,
+{
+    let body_uses_source_frames = std::mem::replace(&mut ctx.body_uses_source_frames, false);
+    let result = render_paragraph_parts_with_storage(para, vert_start, ctx, storage);
+    ctx.body_uses_source_frames = body_uses_source_frames;
+    result
+}
+
 pub(super) fn render_paragraph_parts_with_storage<S: crate::storage::Storage>(
     para: &Paragraph,
     vert_start: u32,
@@ -1157,7 +1178,9 @@ where
         hwp5_only_slot_positions.dedup();
         let hwp5_only_units = 8 * hwp5_only_slot_positions.len() as u32;
         let serializable_line_segs = para.serializable_line_segs();
-        let rebased_line_segs: Option<Vec<LineSeg>> = if (!hwp5_only_slot_positions.is_empty()
+        let publish_cell_lines = publish_edited_cell_lines(para);
+        let rebased_line_segs: Option<Vec<LineSeg>> = if (publish_cell_lines
+            || !hwp5_only_slot_positions.is_empty()
             || ctx.line_segs_on_paragraph_axis
             || !symbols.is_empty())
             && !serializable_line_segs.is_empty()
@@ -1179,6 +1202,11 @@ where
                         let paragraph_pos = para.line_seg_text_start_of(seg.text_start);
                         let symbol_units = symbols.project(paragraph_pos) - paragraph_pos;
                         LineSeg {
+                            tag: if publish_cell_lines {
+                                seg.tag & !LineSeg::TAG_IMPLEMENTATION_PROPERTY
+                            } else {
+                                seg.tag
+                            },
                             text_start: text_start
                                 .saturating_add(symbol_units)
                                 .saturating_sub(shift)
@@ -1257,6 +1285,25 @@ where
     .map_err(|error| SerializeError::XmlError(format!("HWPX lineseg: {error}")))
 }
 
+/// #10348: 새 칸의 첫 줄에서 물려받은 임시 표식은 실제 편집으로 만든 줄에만
+/// 한해 HWPX 출력 사본에서 걷는다. 원본 누락 줄과 빈 칸의 견본은 그대로 둔다.
+pub(super) fn publish_edited_cell_lines(para: &Paragraph) -> bool {
+    para.created_table_cell
+        && para.cell_lines_edited
+        && !para.text.is_empty()
+        && para.controls.is_empty()
+        && !para.stored_text_partition_is_dirty()
+        && para.layout_only_fill_lines == 0
+        && para.source_terminal_inline_shape_line.is_none()
+        && line_segs_are_all_synthetic(&para.line_segs)
+        // 글머리표와 번호가 차지하는 폭은 한글에서 다시 계산한다(#5847).
+        && !para.line_segs.iter().any(LineSeg::has_paragraph_head)
+        && para
+            .line_segs
+            .iter()
+            .all(|line| line.line_height > 0 && line.segment_width > 0)
+}
+
 /// [#5847] 문단의 저장 줄이 **모두** reflow 합성(bit 31)인가 — HWPX 저장은 이런 문단의
 /// `linesegarray` 를 내지 않는다. `export-hwpx --verify` 의 기대 IR 도 이 판정을 쓴다(#8306).
 pub(crate) fn line_segs_are_all_synthetic(line_segs: &[LineSeg]) -> bool {
@@ -1269,7 +1316,15 @@ pub(crate) fn line_segs_are_all_synthetic(line_segs: &[LineSeg]) -> bool {
 /// [#6869] HWPX 저장이 접는(내지 않는) 쪽 번호 위치 컨트롤의 인덱스 — 한 문단에서 첫 번째를
 /// 뺀 나머지다. 방출은 `SerializeContext::para_page_num_pos_emitted` 로 같은 규칙을 따르고,
 /// `export-hwpx --verify` 의 기대 IR 은 이 목록의 자리를 걷어낸다(#8306).
-pub(crate) fn hwpx_collapsed_page_number_pos_indices(para: &Paragraph) -> Vec<usize> {
+pub(crate) fn hwpx_collapsed_page_number_pos_indices(
+    para: &Paragraph,
+    native_hwpx_source: bool,
+) -> Vec<usize> {
+    if preserves_inert_page_number_slots(para, native_hwpx_source, &crate::storage::Unbounded)
+        .expect("unbounded control positions")
+    {
+        return Vec::new();
+    }
     para.controls
         .iter()
         .enumerate()
@@ -1277,6 +1332,34 @@ pub(crate) fn hwpx_collapsed_page_number_pos_indices(para: &Paragraph) -> Vec<us
         .map(|(index, _)| index)
         .skip(1)
         .collect()
+}
+
+/// `NONE` does not place a page number. Preserve authored HWPX slots between
+/// characters so the following formatting boundaries keep their source positions.
+/// Leading or trailing position declarations still follow the #6869 rule.
+fn preserves_inert_page_number_slots<S: crate::storage::Storage>(
+    para: &Paragraph,
+    native_hwpx_source: bool,
+    storage: &S,
+) -> Result<bool, S::Error> {
+    let mut positions = para.controls.iter().filter_map(|control| match control {
+        Control::PageNumberPos(position) => Some(position.position),
+        _ => None,
+    });
+    if !native_hwpx_source
+        || para.char_offsets.is_empty()
+        || positions.next() != Some(0)
+        || positions.next() != Some(0)
+        || positions.any(|position| position != 0)
+        || inferred_control_slot_count(para) != para.controls.len()
+    {
+        return Ok(false);
+    }
+    let slots = para.control_source_positions_with_storage(storage)?;
+    Ok(para.controls.iter().zip(slots).all(|(control, slot)| {
+        !matches!(control, Control::PageNumberPos(_))
+            || (!slot.owns_char && slot.char_index > 0 && slot.char_index < para.char_offsets.len())
+    }))
 }
 
 /// Existing #5140 composeText lookup. Paragraph text additionally requires the
@@ -2142,7 +2225,7 @@ where
                 && ctx.body_coldef_template_pending));
     // [#6871] 이 슬롯이 **우리가 접은 것**인지 미리 안다 — 두 번째 이후 쪽번호 위치.
     let collapses_here =
-        matches!(control, Control::PageNumberPos(_)) && ctx.para_page_num_pos_emitted;
+        matches!(control, Control::PageNumberPos(_)) && ctx.para_page_num_pos_emitted == Some(true);
     render_control_slot_with_storage(out, control, ctx, storage)?;
     if out.len() == before && !relocated_definition {
         if collapses_here {
@@ -2271,7 +2354,10 @@ fn render_runs_with_storage<S: crate::storage::Storage>(
 where
     S::Error: std::fmt::Display,
 {
-    let parent = std::mem::replace(&mut ctx.para_page_num_pos_emitted, false);
+    let preserve = preserves_inert_page_number_slots(para, ctx.native_hwpx_source, storage)
+        .map_err(xml_error)?;
+    let page_num_pos_emitted = (!preserve).then_some(false);
+    let parent = std::mem::replace(&mut ctx.para_page_num_pos_emitted, page_num_pos_emitted);
     let result = render_runs_in_paragraph_scope_with_storage(para, ctx, storage);
     ctx.para_page_num_pos_emitted = parent;
     result.map_err(|error| SerializeError::XmlError(format!("HWPX run: {error}")))
@@ -2616,7 +2702,7 @@ where
             .char_offsets
             .get(idx)
             .copied()
-            .unwrap_or(expected_utf16_pos);
+            .unwrap_or(splitter.ir_pos(expected_utf16_pos));
         // [#1407] 이 idx 위치에서 닫혀야 할(미방출) fieldEnd 가 있으면, 그 8유닛 갭은
         // 슬롯이 아니라 fieldEnd 소유다. 슬롯 방출을 양보해 텍스트-끝 슬롯(newNum 등)이
         // fieldEnd 자리를 가로채지 못하게 한다 (0-length 필드는 아래 pre-char 경로가 처리).
@@ -2631,8 +2717,13 @@ where
             .take_while(|m| m.char_idx == idx)
             .count() as u32
             * 8;
+        // char_pos 는 IR 축이고 expected_utf16_pos 는 되살린 안내문 잔재만큼 앞선 직렬화
+        // 축이다. 갭 비교는 직렬화 축에서 한다 — IR 축으로 비교하면 잔재가 한 갭(8)을
+        // 넘게 쌓인 뒤의 슬롯이 다음 글자 뒤로 밀려 fieldBegin/End 짝이 어긋난다
+        // (미기입 누름틀 여섯 개가 이어진 한컴 「주간 업무 보고」 서식: 다섯째부터 깨짐).
+        let serialized = |splitter: &RunSplitter| char_pos.saturating_add(splitter.residue_shift);
         while slot_idx < slots.len()
-            && char_pos
+            && serialized(&splitter)
                 >= expected_utf16_pos
                     .saturating_add(title_gap_units)
                     .saturating_add(8)
@@ -2763,7 +2854,8 @@ where
         // 끝으로 밀린다. 현재 위치가 슬롯의 시작이고 소비할 control이 있을 때만
         // 표시 문자를 그 control의 HWPX 표현으로 직접 바꾼다. 실제 리터럴 U+FFFC나
         // 위치가 불명확한 합성 IR은 기존 텍스트 경로를 유지한다.
-        if c == '\u{fffc}' && slot_idx < slots.len() && char_pos == expected_utf16_pos {
+        if c == '\u{fffc}' && slot_idx < slots.len() && serialized(&splitter) == expected_utf16_pos
+        {
             flush_text_fragment_with_storage(
                 &mut splitter.content,
                 &mut text_buf,
@@ -2832,7 +2924,7 @@ where
         // placeholder 판별: 일반 공백과 구분하기 위해 직후 offset 의 +8 jump 를 본다
         // (마지막 문자면 jump 가 char_offsets 에 없으므로 placeholder 로 간주).
         let is_autonum_placeholder = c == ' '
-            && char_pos == expected_utf16_pos
+            && serialized(&splitter) == expected_utf16_pos
             && para
                 .char_offsets
                 .get(idx + 1)
@@ -2897,8 +2989,8 @@ where
         )?;
         storage.push_char(&mut text_buf, c).map_err(xml_error)?;
         let width = char_utf16_width(c);
-        if char_pos >= expected_utf16_pos {
-            expected_utf16_pos = char_pos.saturating_add(width);
+        if serialized(&splitter) >= expected_utf16_pos {
+            expected_utf16_pos = serialized(&splitter).saturating_add(width);
         } else {
             expected_utf16_pos = expected_utf16_pos.saturating_add(width);
         }
@@ -3196,30 +3288,38 @@ fn emits_hwpx_slot_xml(control: &Control) -> bool {
     // `Hyperlink` 는 devel 이 방출 arm 을 갖췄으므로(`render_control_slot`) 여기서
     // 빼면 안 된다 — 빼면 HWP3 변환본의 축이 근거 없이 무너진 것으로 판정돼
     // 저장 lineseg 가 통째로 억제된다(#3739 암호 변환본 계약 파손).
-    !matches!(control, Control::Unknown(_))
+    !matches!(control, Control::Unknown(_)) || retained_text_art_xml(control).is_some()
+}
+
+fn retained_text_art_xml(control: &Control) -> Option<&str> {
+    match control {
+        Control::Unknown(unknown) => unknown.text_art_xml.as_deref(),
+        _ => None,
+    }
 }
 
 pub(crate) fn is_hwpx_inline_slot(control: &Control) -> bool {
-    matches!(
-        control,
-        Control::Table(_)
-            | Control::Shape(_)
-            | Control::Picture(_)
-            | Control::CharOverlap(_)
-            | Control::Ruby(_)
-            | Control::Equation(_)
-            | Control::Field(_)
-            | Control::Form(_)
-            | Control::Footnote(_)
-            | Control::Endnote(_)
-            | Control::PageHide(_)
-            | Control::PageNumberPos(_)
-            | Control::NewNumber(_)
-            | Control::Header(_)
-            | Control::Footer(_)
-            | Control::AutoNumber(_)
-            | Control::PageNumCtrl(_)
-    )
+    retained_text_art_xml(control).is_some()
+        || matches!(
+            control,
+            Control::Table(_)
+                | Control::Shape(_)
+                | Control::Picture(_)
+                | Control::CharOverlap(_)
+                | Control::Ruby(_)
+                | Control::Equation(_)
+                | Control::Field(_)
+                | Control::Form(_)
+                | Control::Footnote(_)
+                | Control::Endnote(_)
+                | Control::PageHide(_)
+                | Control::PageNumberPos(_)
+                | Control::NewNumber(_)
+                | Control::Header(_)
+                | Control::Footer(_)
+                | Control::AutoNumber(_)
+                | Control::PageNumCtrl(_)
+        )
 }
 
 fn flush_text_fragment(
@@ -3442,7 +3542,7 @@ where
         }
         Control::Equation(eq) => {
             storage
-                .push_str(out, &render_equation_with_storage(eq, storage)?)
+                .push_str(out, &render_equation_with_storage(eq, ctx, storage)?)
                 .map_err(xml_error)?;
         }
         Control::Table(tbl) => match checked_xml_result(
@@ -3531,7 +3631,12 @@ where
                         let sid = ctx.effective_style_id(para.style_id);
                         ctx.style_ids.reference(sid as u16);
                         let (runs, linesegs, advance) =
-                            render_paragraph_parts_with_storage(para, vert_cursor, ctx, storage)?;
+                            render_detached_paragraph_parts_with_storage(
+                                para,
+                                vert_cursor,
+                                ctx,
+                                storage,
+                            )?;
                         vert_cursor = advance;
                         let pid = ctx.next_para_id();
                         storage
@@ -3567,8 +3672,10 @@ where
             // [#6869] 같은 문단의 두 번째 이후 쪽번호 위치 컨트롤은 내지 않는다.
             // XML 을 한 글자도 내지 않으므로 `render_control_slot_tracked` 가 이 슬롯을
             // "HWP5 축에만 있는 슬롯" 으로 세고, `#5943` 의 `textpos` 보정이 그대로 걸린다.
-            if !ctx.para_page_num_pos_emitted {
-                ctx.para_page_num_pos_emitted = true;
+            if ctx.para_page_num_pos_emitted != Some(true) {
+                if let Some(emitted) = &mut ctx.para_page_num_pos_emitted {
+                    *emitted = true;
+                }
                 storage
                     .push_str(out, &render_page_num_with_storage(pn, storage)?)
                     .map_err(xml_error)?;
@@ -3654,7 +3761,13 @@ where
         //     (`tcmt` CTRL_DIFF 13경로), 내용이 본문의 대부분인 문서는 96.9% 를
         //     잃었다(06397). x2x 축(HWPX 파서가 위치 마커를 push 하지 않아 폭 0)은
         //     여전히 별도 작업이 필요하다.
-        c => warn_if_unrepresentable_in_hwpx(c),
+        c => {
+            if let Some(xml) = retained_text_art_xml(c) {
+                storage.push_str(out, xml).map_err(xml_error)?;
+            } else {
+                warn_if_unrepresentable_in_hwpx(c);
+            }
+        }
     }
 
     ctx.check_storage()?;
@@ -4088,7 +4201,7 @@ where
     let mut vert_cursor: u32 = 0;
     for p in h.paragraphs.iter() {
         let (runs, linesegs, advance) =
-            render_paragraph_parts_with_storage(p, vert_cursor, ctx, storage)?;
+            render_detached_paragraph_parts_with_storage(p, vert_cursor, ctx, storage)?;
         vert_cursor = advance;
         let pid = ctx.next_para_id();
         let sid = ctx.effective_style_id(p.style_id);
@@ -4998,7 +5111,7 @@ where
     let mut vert_cursor: u32 = 0;
     for p in paragraphs.iter() {
         let (runs, linesegs, advance) =
-            render_paragraph_parts_with_storage(p, vert_cursor, ctx, storage)?;
+            render_detached_paragraph_parts_with_storage(p, vert_cursor, ctx, storage)?;
         vert_cursor = advance;
         let pid = ctx.next_para_id();
         let sid = ctx.effective_style_id(p.style_id);
@@ -5052,7 +5165,7 @@ where
         let sid = ctx.effective_style_id(p.style_id);
         ctx.style_ids.reference(sid as u16);
         let (runs, linesegs, advance) =
-            render_paragraph_parts_with_storage(p, vert_cursor, ctx, storage)?;
+            render_detached_paragraph_parts_with_storage(p, vert_cursor, ctx, storage)?;
         vert_cursor = advance;
         let pid = ctx.next_para_id();
         storage
@@ -5133,11 +5246,17 @@ where
 }
 
 fn render_equation(eq: &Equation) -> String {
-    render_equation_with_storage(eq, &crate::storage::Unbounded).expect("unbounded object XML")
+    render_equation_with_storage(
+        eq,
+        &mut SerializeContext::default(),
+        &crate::storage::Unbounded,
+    )
+    .expect("unbounded object XML")
 }
 
 fn render_equation_with_storage<S: crate::storage::Storage>(
     eq: &Equation,
+    ctx: &mut SerializeContext,
     storage: &S,
 ) -> Result<String, SerializeError>
 where
@@ -5170,7 +5289,15 @@ where
     let margin_top = xml_value(storage, c.margin.top)?;
     let margin_bottom = xml_value(storage, c.margin.bottom)?;
 
-    // 설명 (#1392) — outMargin 직후, 빈 description 은 미방출
+    let caption = if let Some(caption) = &eq.caption {
+        writer_to_string_with_storage(
+            |w| table::write_caption_with_storage(w, caption, ctx, storage),
+            storage,
+        )?
+    } else {
+        String::new()
+    };
+    // 설명 (#1392) — 캡션 다음, 빈 description 은 미방출
     let shape_comment = if c.description.is_empty() {
         String::new()
     } else {
@@ -5216,7 +5343,7 @@ where
     xml_value(
         storage,
         format_args!(
-            r#"<hp:equation id="{id}" zOrder="{z_order}" numberingType="EQUATION" textWrap="{}" textFlow="{}" lock="{lock}" dropcapstyle="{drop_cap}" version="{version}" baseLine="{baseline}" textColor="{text_color}" baseUnit="{base_unit}" lineMode="{line_mode}" font="{font}"><hp:script>{script}</hp:script><hp:sz width="{width}" widthRelTo="{width_rel_to}" height="{height}" heightRelTo="{height_rel_to}"{size_protect}/><hp:pos treatAsChar="{treat}" affectLSpacing="{affect_line_spacing}" flowWithText="{flow_with_text}" allowOverlap="{allow_overlap}" holdAnchorAndSO="{hold}" vertRelTo="{}" horzRelTo="{}" vertAlign="{}" horzAlign="{}" vertOffset="{vert_offset}" horzOffset="{horz_offset}"/><hp:outMargin left="{margin_left}" right="{margin_right}" top="{margin_top}" bottom="{margin_bottom}"/>{shape_comment}</hp:equation>"#,
+            r#"<hp:equation id="{id}" zOrder="{z_order}" numberingType="EQUATION" textWrap="{}" textFlow="{}" lock="{lock}" dropcapstyle="{drop_cap}" version="{version}" baseLine="{baseline}" textColor="{text_color}" baseUnit="{base_unit}" lineMode="{line_mode}" font="{font}"><hp:script>{script}</hp:script><hp:sz width="{width}" widthRelTo="{width_rel_to}" height="{height}" heightRelTo="{height_rel_to}"{size_protect}/><hp:pos treatAsChar="{treat}" affectLSpacing="{affect_line_spacing}" flowWithText="{flow_with_text}" allowOverlap="{allow_overlap}" holdAnchorAndSO="{hold}" vertRelTo="{}" horzRelTo="{}" vertAlign="{}" horzAlign="{}" vertOffset="{vert_offset}" horzOffset="{horz_offset}"/><hp:outMargin left="{margin_left}" right="{margin_right}" top="{margin_top}" bottom="{margin_bottom}"/>{caption}{shape_comment}</hp:equation>"#,
             text_wrap_to_hwpx(c.text_wrap),
             text_flow_to_hwpx(c.text_flow),
             vert_rel_to_hwpx(c.vert_rel_to),

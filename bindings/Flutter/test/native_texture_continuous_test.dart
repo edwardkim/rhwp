@@ -48,6 +48,24 @@ class WindowsTransferPlugin extends FakeTexturePlugin {
   }
 }
 
+class AndroidRejectedSnapshotPlugin extends FakeTexturePlugin {
+  AndroidRejectedSnapshotPlugin(this.rejections)
+    : super(NativeTexturePlatform.android);
+
+  int rejections;
+
+  @override
+  Future<Object?> handle(MethodCall call) async {
+    if (call.method == 'submit' && rejections > 0) {
+      --rejections;
+      calls.add('submit');
+      submissions.add(Map<String, Object?>.from(call.arguments as Map));
+      return {...status(), 'accepted': false, 'errorCode': 'staleFrame'};
+    }
+    return super.handle(call);
+  }
+}
+
 class ReleaseGatePresentation extends FakePresentation {
   final attempts = <int>[];
   final gate = Completer<void>();
@@ -138,6 +156,63 @@ Future<void> cleanup(
 }
 
 void main() {
+  testWidgets('Android recaptures a declined stale snapshot on the same GPU', (
+    tester,
+  ) async {
+    final plugin = AndroidRejectedSnapshotPlugin(1)..install();
+    final owner = await document(tester, GpuTransport());
+    final metadata = FakePresentation();
+    final controller = NativeTextureController(
+      document: owner,
+      presentation: metadata,
+      platform: NativeTexturePlatform.android,
+      pollInterval: const Duration(milliseconds: 10),
+    );
+    try {
+      await tester.pumpWidget(viewport(controller));
+      await until(tester, () => controller.canDisplay);
+      expect(plugin.calls.where((call) => call == 'create'), hasLength(1));
+      expect(plugin.calls, isNot(contains('close')));
+      expect(plugin.submissions, hasLength(2));
+      expect(metadata.released, [101]);
+      expect(plugin.owned, {102});
+      expect(controller.needsCpuFallback, isFalse);
+    } finally {
+      await cleanup(tester, controller, owner, plugin);
+    }
+  });
+
+  testWidgets('Android falls back after bounded stale snapshot rejection', (
+    tester,
+  ) async {
+    final plugin = AndroidRejectedSnapshotPlugin(20)..install();
+    final owner = await document(tester, GpuTransport());
+    final metadata = FakePresentation();
+    final controller = NativeTextureController(
+      document: owner,
+      presentation: metadata,
+      platform: NativeTexturePlatform.android,
+      pollInterval: const Duration(milliseconds: 10),
+    );
+    try {
+      await tester.pumpWidget(viewport(controller));
+      await until(tester, () => controller.needsCpuFallback);
+      expect(plugin.submissions, hasLength(5));
+      expect(metadata.released, [101, 102, 103, 104, 105]);
+      expect(plugin.owned, isEmpty);
+      expect(
+        controller.diagnostic,
+        isA<PlatformException>().having(
+          (error) => error.code,
+          'diagnostic code',
+          'staleFrame',
+        ),
+      );
+    } finally {
+      await cleanup(tester, controller, owner, plugin);
+    }
+  });
+
   testWidgets('Windows transfer mode is explicit and must be negotiated', (
     tester,
   ) async {

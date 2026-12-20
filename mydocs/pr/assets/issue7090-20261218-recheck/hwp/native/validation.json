@@ -1,0 +1,43 @@
+{
+  "measurement_base": "d425b567b0326003fe6d78a168202b15476b395a",
+  "input": "samples/issue3587/c-transport-cli-block-from-hwp.hwp",
+  "input_sha256": "fe8de266094e76624309ef2a040df4379199fd2e8029557efefa6f94d3a44f37",
+  "pdf": "pdf/issue3587/c-transport-wasm-block-from-hwp-hwpx-2020.pdf",
+  "layout_generation": "2022",
+  "comparison_profile": "print",
+  "document_page_counts": {
+    "rhwp": 4,
+    "pdf": 4
+  },
+  "requested_pages": [
+    4
+  ],
+  "font_programs": [
+    {
+      "filename": "gulim.ttc",
+      "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+    },
+    {
+      "filename": "HANBatang.ttf",
+      "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+    },
+    {
+      "filename": "HANBatangB.ttf",
+      "sha256": "0d355f9766ffd1c7ec7648260611ddea9e12ea3c610423e552d52b921fc0f29f"
+    },
+    {
+      "filename": "seguiemj.ttf",
+      "sha256": "7c0244dd8eeb7c6bdecdfc3f9e59833527fc18a66d0295ce47339069692a2b4f"
+    }
+  ],
+  "renderer_sha256": "3ddecba9216789f8491f2c6990194d787004f8e0ce4ce46a2355b3bd00a16836",
+  "font_supply_mode": "direct-font-programs",
+  "font_supply_source": "explicit",
+  "diagnostic_print": {
+    "sha256": "30372dd9ccd583cc136b11764bd787814d82a5cab38583a67d62ff0272f8314b",
+    "input_preprocess": "scripts_disabled",
+    "formal_reference": false
+  },
+  "pdf_sha256": "38bb0c6b326840a2976ea3c0804d20c2603c86329c625d62d2d8d68f7a2775b5",
+  "comparison_note": "HWPX 공식 기준 4쪽과 HWP 진단 인쇄 4쪽의 PDF raster 바이트가 동일했다. HWP는 7.5px 두 간격의 구조 확인과 동일 페이지 raster 대조를 제공한다."
+}

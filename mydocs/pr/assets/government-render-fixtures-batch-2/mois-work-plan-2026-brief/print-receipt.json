@@ -1,0 +1,39 @@
+{
+  "cases": [
+    {
+      "input": "samples/hwpx/korean-government/mois-work-plan-2026-brief.hwpx",
+      "input_sha256": "907c3fb73bd162d858267a2fd04e90cd4795af3a7b5be38e6ff568b1db1864ca",
+      "pdf": "pdf/hwpx/korean-government/mois-work-plan-2026-brief-hwpx-2020.pdf",
+      "pdf_sha256": "4fa0b672d74aab8d04d0de43642630092c2e1e16ea755135807f6163e40e50ad",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "875b11af-2e68-4b9f-b543-7f570cf1095a",
+        "print_result": {
+          "job_id": "875b11af-2e68-4b9f-b543-7f570cf1095a",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 7,
+          "bytes": 309070
+        },
+        "download_result": {
+          "job_id": "875b11af-2e68-4b9f-b543-7f570cf1095a",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 7,
+          "size": 309070,
+          "sha256": "4fa0b672d74aab8d04d0de43642630092c2e1e16ea755135807f6163e40e50ad"
+        },
+        "request_options": {
+          "timeout_seconds": 600
+        }
+      }
+    }
+  ]
+}

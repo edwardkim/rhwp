@@ -55,13 +55,17 @@
 
 - 가족: query
 - 필수: docId
-- 선택: (없음)
-- 봉투: tableCount, tables
+- 선택: window
+- 봉투: tableCount, totalTables, tables, nextOffset, nextCharOffset
 - 무상태 짝: `hwp_export_tables`
-- 언제: hwp_doc_set_cell 전에 표 번호·병합 범위를 확인할 때.
+- 언제: 표 번호·병합 범위를 확인하거나 큰 문서의 표를 window로 나누어 읽을 때.
 - 언제 아닌가: 표만 한 번 뽑아 CSV 로 넘기면 hwp_export_tables 또는 hwp_table_to_csv.
 - 복구: nextCall 로 hwp_open.
 - IR 기록: False / 디스크: False / idempotent: True / destructive: False
+- window를 생략하면 기존 전체 격자(tableCount, tables)를 반환한다.
+- window: {offset: 0, limit: 20}은 문서 전체의 표 목록과 짧은 셀 미리보기를 반환한다. totalTables는 중첩 표를 포함한다.
+- window.table에 목록의 0 기준 index를 넣으면 그 표의 앵커 셀을 읽는다. 이 순번을 기존 hwp_doc_set_cell의 표 번호로 쓰지 않는다.
+- nextOffset을 다음 창의 offset으로 보낸다. nextCharOffset도 있으면 같은 셀에서 charOffset으로 이어 읽는다. 문자 위치는 유니코드 스칼라 단위다.
 
 ## `hwp_doc_render_page`
 

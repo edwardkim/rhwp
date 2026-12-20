@@ -1,0 +1,298 @@
+{
+  "pr": 9946,
+  "source": "33b861db7210cb812dbdc64c092bd3442fbb77c3",
+  "document_pages": 32,
+  "settings": {
+    "dpi": 96,
+    "layout_generation": "2022",
+    "profile": "print",
+    "backend": "wasm-canvas2d",
+    "input_sha256": "34b8ecb5a131bfbebe6d75b2ce9db6c596b18844b1db40d13ed0160afbcdb737",
+    "pdf_sha256": "f2893e4c106b4400ac7b0226010b41542f985cb37a7cd2e5d1c3c82ab4558990",
+    "threshold": 32,
+    "visual_sweep_sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb",
+    "png_exporter_sha256": "57f6a3ef8b3563edbb7865a295cfb7c693e3831facaf2e212c1d17a48056e4b3",
+    "pdf_rasterizer": "pdfium_smooth_rgb_exact_dpi_v2",
+    "pdf_rasterizer_sha256": "33c98063af28c0b7cbf8227f4422bf5c15942df2455cf7f0a5dce3dc601d52b0",
+    "pdf_raster_script_sha256": "07c52ba9c3bf83d0d8554ea73e22ee441dc79b4009fcd1a130bad00d25f56030",
+    "font_environment_sha256": null,
+    "font_supply_mode": "direct-font-programs",
+    "font_program_sha256": [
+      "cad552553cf2a75afca01955751aaa115e2a64fd6c6eea42e1fbd236630b7e0a",
+      "6c4a4b643461def5411e0217b74a625dcf2fb681252ef5da1db0af4eae80aa7e",
+      "161b859efd20c69ddebb23012a49f4f2030d56a0c1b9bcfd4df753217ce3e358",
+      "faf73aa7ce40b77ad19c09507a2263fe3f3ce9fa5642e8a1cd54fb3c9f52d599",
+      "6ff0f49540efc2a6fd980d95e3d930635635b082dd1c10d31fe81b7971d7fdab",
+      "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171",
+      "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5",
+      "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831",
+      "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002",
+      "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc",
+      "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104",
+      "0d355f9766ffd1c7ec7648260611ddea9e12ea3c610423e552d52b921fc0f29f",
+      "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898",
+      "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51",
+      "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+      "63738010103c4b6b33c3b67ae07668f0ec215948804b5a130354c6076cc8e3d0",
+      "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226",
+      "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c",
+      "a541834fb9cdde9bd6d2c3ff1565cb0bb5ccf7a15e4e9daf2cb58d9b1cf282aa",
+      "a7217a2e590c86141bddadc74a2bcdff2efe210db48469a77a749e0446d91ea9",
+      "e47d594e2e2bc31b28f87b6f66483d32f925843ceb002f919c7a403aca48813d",
+      "8e14668bbae03f78ed668dbe3261218881960dcd9fb80ad6c1d1dfb4226a57c3",
+      "d0e722b91ffd5391cc2e7d6e976f274d5aee9fe0b8d0fedfffe093763e695cde",
+      "99f0af2d1941707fecda23da38bafbed5144a73a3720d773c05b9d4c445920ed",
+      "a3f57b4cb4292977479c1511b52997daadaf04c37f180ff05ab152c4d12ccaf5",
+      "1e8de8463d9b8d3537d9f648d289258d8c54eeae6c16e43d812480b81bde84df",
+      "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f",
+      "5277e990b1d956cebe9ab722af163be67e3c1386359de78096800285a308e6f0",
+      "c31bfab2e19969cc91a0b6f84e5848d10f1948ee374809049ec0e2a439897042",
+      "b6e5c595d3b8986aa31830c228cdf30abefcb182bcfe1c016f464fd8395679b0",
+      "af6268b76ab738e0d8a7ffaa149480d949898443dc11560f9262c3d3c1893834",
+      "36188d18bd11b51746401d4f72aad912a97ad11f7ebeed3c7a7e9ff28b8c4899",
+      "229f3fe5a5bac5edaf47960cdb58ad74d2ed6f27da2883e2f333d7eb52206bf5",
+      "2011bfdfb46fa6e00489b96ff32e6eb4e8ac73208f8ee02607327dfc4fa2bf32",
+      "5afa75ee9c67f4d53e8181fa484332aebfc2af0273e1fe1bd4db8dd4dd72327f",
+      "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9",
+      "54bd19dfa7ff3c37d7184394263ab683c32953dd2e24cdc8c2bb0d6c714e9ae3",
+      "bb971d01e852991e2971677c54072d34583f5e8025fdfa09bc47d48393aade90",
+      "c41deae5ce6fbfa00dede0973d8536d627b39e03ffbea837512f5d0c7cb85d5a"
+    ],
+    "wasm_font_registration_sha256": "fe7f304c3f69d3ad9f86d804598f5b41f7223070301bbb6c939c2ac0d77236bd"
+  },
+  "comparison": {
+    "expected_pages": 32,
+    "measured_pages": 32,
+    "missing": [],
+    "unexpected": [],
+    "minimum": "99.59",
+    "minimum_pages": [
+      3
+    ],
+    "exact_100": 10,
+    "below_98": [],
+    "declines": [],
+    "improvements": [
+      [
+        5,
+        "99.49",
+        "99.60"
+      ],
+      [
+        20,
+        "99.84",
+        "99.94"
+      ]
+    ]
+  },
+  "submitted": {
+    "expected_pages": 32,
+    "measured_pages": 32,
+    "missing": [],
+    "unexpected": [],
+    "minimum": "99.59",
+    "minimum_pages": [
+      3
+    ],
+    "exact_100": 10,
+    "below_98": [],
+    "declines": [
+      [
+        5,
+        "99.70",
+        "99.60"
+      ],
+      [
+        8,
+        "99.99",
+        "99.95"
+      ],
+      [
+        9,
+        "99.98",
+        "99.80"
+      ],
+      [
+        10,
+        "99.97",
+        "99.92"
+      ],
+      [
+        12,
+        "99.96",
+        "99.86"
+      ],
+      [
+        13,
+        "99.97",
+        "99.86"
+      ],
+      [
+        14,
+        "99.97",
+        "99.90"
+      ],
+      [
+        16,
+        "99.99",
+        "99.93"
+      ],
+      [
+        17,
+        "99.98",
+        "99.96"
+      ],
+      [
+        19,
+        "99.99",
+        "99.95"
+      ],
+      [
+        21,
+        "100.00",
+        "99.97"
+      ],
+      [
+        22,
+        "100.00",
+        "99.97"
+      ]
+    ],
+    "improvements": [
+      [
+        1,
+        "99.93",
+        "99.94"
+      ],
+      [
+        2,
+        "99.72",
+        "99.74"
+      ],
+      [
+        3,
+        "99.18",
+        "99.59"
+      ],
+      [
+        4,
+        "99.65",
+        "99.88"
+      ],
+      [
+        6,
+        "99.80",
+        "99.96"
+      ],
+      [
+        7,
+        "99.98",
+        "99.99"
+      ],
+      [
+        11,
+        "99.99",
+        "100.00"
+      ],
+      [
+        15,
+        "99.98",
+        "100.00"
+      ],
+      [
+        18,
+        "99.48",
+        "99.96"
+      ],
+      [
+        20,
+        "99.90",
+        "99.94"
+      ],
+      [
+        23,
+        "99.98",
+        "100.00"
+      ],
+      [
+        24,
+        "99.99",
+        "100.00"
+      ],
+      [
+        32,
+        "99.99",
+        "100.00"
+      ]
+    ]
+  },
+  "reference_kind": "matched_reproduction",
+  "panels": {
+    "5": {
+      "raw_percent": 99.59616,
+      "pixel_match_percent": 94.32576,
+      "flags": [],
+      "image_provenance": "identical_to_whole_document_pngs",
+      "raw": {
+        "file": "raw-005.png",
+        "sha256": "fee03bc7d4e406c5aad33d8448a7216af57d6f2843d79742e6474b1f51a5eede"
+      },
+      "pdf": {
+        "file": "pdf-005.png",
+        "sha256": "d1230565d94144361001abc3ee3e08997e0a471271575f4cb36cf084333f5831"
+      },
+      "review": {
+        "file": "review-005.png",
+        "sha256": "7543c34d50e6b09b6529e06d9c1031ed839bb4a37c735b10c73ecaa2afb99ae9"
+      },
+      "overlay": {
+        "file": "overlay-005.png",
+        "sha256": "47b38343afee80516c38fd3c4c3f6061a7d191250ca4583eee36f0ab174240e0"
+      }
+    },
+    "12": {
+      "raw_percent": 99.8551,
+      "pixel_match_percent": 97.24056,
+      "flags": [],
+      "image_provenance": "identical_to_whole_document_pngs",
+      "raw": {
+        "file": "raw-012.png",
+        "sha256": "fefbb47c115d15ee39259e64d4b9377d0e001334091967975deaaf61aa32dfac"
+      },
+      "pdf": {
+        "file": "pdf-012.png",
+        "sha256": "2996d17b8accd7ffcdc386654023a35d4e9dd895a58b374176395ee215a41622"
+      },
+      "review": {
+        "file": "review-012.png",
+        "sha256": "29ee4a82cf7cc9ca9358ee02eb8af9680aff9a2227250029630c0326446956a3"
+      },
+      "overlay": {
+        "file": "overlay-012.png",
+        "sha256": "a45b11de5c3070d3a94488a07215459772a3143e2eb383b53347f7c44bb8a4ad"
+      }
+    },
+    "32": {
+      "raw_percent": 99.99892,
+      "pixel_match_percent": 94.69192,
+      "flags": [],
+      "image_provenance": "identical_to_whole_document_pngs",
+      "raw": {
+        "file": "raw-032.png",
+        "sha256": "f17e7a242e92941703668d146058e9db206e1932eb0f6b4c31b2f198b1e7ed1c"
+      },
+      "pdf": {
+        "file": "pdf-032.png",
+        "sha256": "8ee7a14a4936038e5aa119bc7d8b288d21f11b16a850b36a75c0f8c3f05a05b7"
+      },
+      "review": {
+        "file": "review-032.png",
+        "sha256": "48dd53334dcf092958922ad0b42af8ab1052752ba66af35fbe846a36b40eca2a"
+      },
+      "overlay": {
+        "file": "overlay-032.png",
+        "sha256": "dcac8568b08c4d7b007df26c33da16a508abebd37bbaf07d6a37919c1c2543f4"
+      }
+    }
+  }
+}

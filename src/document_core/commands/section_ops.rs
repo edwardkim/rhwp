@@ -88,7 +88,11 @@ impl DocumentCore {
         section_def.equation_num = 0;
         let mut paragraphs = section.paragraphs.split_off(first_moved);
         section.raw_stream = None;
-        section.raw_provenance = None;
+        let source_cache_seal = section
+            .raw_provenance
+            .take()
+            .filter(|seal| seal.preserves_source_line_cache);
+        section.raw_provenance = source_cache_seal.clone();
         // 읽을 때 구역 정의는 구역 안 마지막 정의를 따른다. 옮긴 쪽에 정의가 있었으면 남은 구역은
         // 제 첫 문단의 정의를 되찾는다.
         let moved_def = paragraphs.iter().any(|para| {
@@ -160,7 +164,7 @@ impl DocumentCore {
                 paragraphs,
                 trailing_lists: None,
                 raw_stream: None,
-                raw_provenance: None,
+                raw_provenance: source_cache_seal,
             },
         );
         if tail_sealed {
@@ -200,7 +204,11 @@ impl DocumentCore {
         let rewrap = (self.body_wrap_width(section_idx) - self.body_wrap_width(previous)).abs()
             > f64::EPSILON;
         let tail_sealed = crate::model::section_tail::validate_preservation(&self.document).is_ok();
-        let mut paragraphs = self.document.sections.remove(section_idx).paragraphs;
+        let removed = self.document.sections.remove(section_idx);
+        let removed_source_cache = removed
+            .raw_provenance
+            .filter(|seal| seal.preserves_source_line_cache);
+        let mut paragraphs = removed.paragraphs;
         if rewrap {
             for para in &mut paragraphs {
                 para.invalidate_layout_inputs();
@@ -230,7 +238,11 @@ impl DocumentCore {
         let target = &mut self.document.sections[previous];
         target.paragraphs = merged;
         target.raw_stream = None;
-        target.raw_provenance = None;
+        target.raw_provenance = target
+            .raw_provenance
+            .take()
+            .filter(|seal| seal.preserves_source_line_cache)
+            .or(removed_source_cache);
         if tail_sealed {
             self.document.seal_section_tail_provenance();
         }

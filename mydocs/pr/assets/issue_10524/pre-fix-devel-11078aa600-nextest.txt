@@ -1,0 +1,8 @@
+        FAIL [   0.068s] (1/3) rhwp::regression_suite_018 issue_10524_legacy_line_symbols::modern_body_keeps_syloti_nagri_and_legacy_body_converts_typed_line_set
+        FAIL [   0.085s] (2/3) rhwp::regression_suite_018 issue_10524_legacy_line_symbols::legacy_hancom_line_set_paints_box_drawing_not_syloti_nagri
+        FAIL [   0.094s] (3/3) rhwp::regression_suite_018 issue_10524_legacy_line_symbols::legacy_hancom_line_set_is_saved_as_plane15_pua
+     Summary [   0.132s] 3 tests run: 0 passed, 3 failed, 15567 skipped
+    assertion `left == right` failed: U+A812 를 실로티 나그리 글자로 그리면 안 된다
+    thread 'issue_10524_legacy_line_symbols::legacy_hancom_line_set_is_saved_as_plane15_pua' (75249761) panicked at tests/generated/../cases/issue_10524_legacy_line_symbols.rs:108:13:
+    thread 'issue_10524_legacy_line_symbols::legacy_hancom_line_set_paints_box_drawing_not_syloti_nagri' (75249762) panicked at tests/generated/../cases/issue_10524_legacy_line_symbols.rs:74:9:
+    thread 'issue_10524_legacy_line_symbols::modern_body_keeps_syloti_nagri_and_legacy_body_converts_typed_line_set' (75249760) panicked at tests/generated/../cases/issue_10524_legacy_line_symbols.rs:135:9:

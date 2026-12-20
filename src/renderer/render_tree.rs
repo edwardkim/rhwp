@@ -185,6 +185,13 @@ impl RenderLayerInfo {
     }
 }
 
+#[derive(Debug, Clone)]
+pub(crate) struct CellShapeEditSource {
+    pub section_index: usize,
+    pub control_index: usize,
+    pub context: CellContext,
+}
+
 /// 렌더 노드 (페이지 내 렌더링 가능한 요소)
 #[derive(Debug, Clone, Serialize)]
 pub struct RenderNode {
@@ -240,6 +247,9 @@ pub struct RenderNode {
     /// 실제 글상자가 있는 도형의 편집 소유 주소. 장식 도형의 외곽은 글상자 클릭 영역이 아니다.
     #[serde(skip)]
     pub(crate) textbox_source: Option<(usize, CellContext)>,
+    /// 중첩 셀 도형의 선택·편집 주소. 배치와 그리기 순서에는 쓰지 않는다.
+    #[serde(skip)]
+    pub(crate) cell_shape_edit_source: Option<Box<CellShapeEditSource>>,
 }
 
 #[derive(Debug, Default, Clone, Copy, Serialize)]
@@ -251,6 +261,24 @@ pub enum ControlCode {
 }
 
 impl RenderNode {
+    /// 기하·그림자 처리용 한 노드만 만든다. 자식 순서, 원본 그림과
+    /// 바깥 clip은 builder가 원래 노드에서 직접 읽는다.
+    pub(crate) fn paint_header(&self) -> Self {
+        Self {
+            children: Vec::new(),
+            paint_clip: None,
+            print_bbox: None,
+            node_type: match &self.node_type {
+                RenderNodeType::Image(image) => RenderNodeType::Image(image.with_data(None)),
+                kind => kind.clone(),
+            },
+            header_footer_source: self.header_footer_source.clone(),
+            textbox_source: self.textbox_source.clone(),
+            cell_shape_edit_source: self.cell_shape_edit_source.clone(),
+            ..*self
+        }
+    }
+
     /// An empty paragraph may reserve a line for layout and the caret with no paint.
     /// Preserve whitespace, display substitutions, and runs with their own decorations.
     pub(crate) fn is_empty_text_carrier(&self) -> bool {
@@ -299,6 +327,7 @@ impl RenderNode {
             control_code: ControlCode::Automatic,
             header_footer_source: None,
             textbox_source: None,
+            cell_shape_edit_source: None,
             paint_clip: None,
         }
     }
@@ -1866,6 +1895,17 @@ pub enum HeaderFooterKind {
 }
 
 impl ImageNode {
+    /// 출력용 바이트를 교체할 때 버릴 원본까지 복제하지 않는다.
+    pub(crate) fn with_data(&self, data: Option<Vec<u8>>) -> Self {
+        Self {
+            data,
+            external_path: self.external_path.clone(),
+            header_footer_ref: self.header_footer_ref.clone(),
+            cell_context: self.cell_context.clone(),
+            ..*self
+        }
+    }
+
     /// 인쇄할 원본이 없는 그림의 편집용 대체 표시다.
     /// #8957의 한컴 2024 Print는 정상 그림과 같은 페이지의 미해결 연결 그림만 비운다.
     /// 경로·배치 공간은 보존하고, 실제 바이트가 공급되면 연결 그림도 정상 인쇄한다.
@@ -2021,13 +2061,27 @@ pub struct NoteControlRef {
     pub inner_control_index: usize,
 }
 
+/// 나눠 쓰는 값을 든 값 그대로 적는다. 직렬화 결과는 값을 직접 들 때와 같다.
+fn serialize_shared<T: Serialize + ?Sized, S: serde::Serializer>(
+    value: &std::sync::Arc<T>,
+    serializer: S,
+) -> Result<S::Ok, S::Error> {
+    (**value).serialize(serializer)
+}
+
 /// 수식 노드 (SVG 인라인 렌더링)
 #[derive(Debug, Clone, Serialize)]
 pub struct EquationNode {
     /// 수식 SVG 조각 (viewBox 기준 상대 좌표)
-    pub svg_content: String,
+    ///
+    /// [#10177] 이 값과 `layout_box` 는 수식 캐시가 만든 것을 가리킨다. 같은 수식을 놓은
+    /// 노드들이 나눠 쓰므로 노드를 복제해도 복제하지 않는다. 고칠 때는
+    /// `std::sync::Arc::make_mut` 으로 이 노드의 것만 고친다.
+    #[serde(serialize_with = "serialize_shared")]
+    pub svg_content: std::sync::Arc<str>,
     /// 수식 레이아웃 트리 (Canvas 렌더링용)
-    pub layout_box: crate::renderer::equation::layout::LayoutBox,
+    #[serde(serialize_with = "serialize_shared")]
+    pub layout_box: std::sync::Arc<crate::renderer::equation::layout::LayoutBox>,
     /// 수식 색상 문자열 (#rrggbb)
     pub color_str: String,
     /// 수식 글자 색상 (0x00BBGGRR → #RRGGBB)
@@ -2251,6 +2305,8 @@ pub struct PageLayoutContext {
     cell_overlay_nodes: std::collections::HashMap<NodeId, crate::model::shape::TextWrap>,
     /// 기본 글꼴을 쓰는 2020 꼬리말 쪽번호와 논리 아래쪽 여백.
     pub(crate) implicit_print_footer_number: Option<(NodeId, f64)>,
+    /// 화면에서 안내문이 추가 줄을 점유한 글줄. 인쇄는 별도 원본 프레임을 사용한다.
+    pub(crate) editor_guide_lines: std::collections::HashSet<NodeId>,
 }
 
 impl PageLayoutContext {
@@ -2266,6 +2322,7 @@ impl PageLayoutContext {
             vertical_shaping_sidecars: VerticalShapingPageSidecars::default(),
             cell_overlay_nodes: std::collections::HashMap::new(),
             implicit_print_footer_number: None,
+            editor_guide_lines: std::collections::HashSet::new(),
         }
     }
 
@@ -2522,13 +2579,23 @@ impl PageLayoutContext {
 pub type LayoutFrame = PageLayoutContext;
 
 /// 한 페이지의 렌더 트리
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Serialize)]
 pub struct PageRenderTree {
     /// 루트 노드
     pub root: RenderNode,
     /// 레이아웃 흐름 상태 (id 카운터 + 인라인 Shape 레지스트리). 직렬화 대상 아님.
     #[serde(skip)]
     pub(crate) frame: PageLayoutContext,
+}
+
+impl Clone for PageRenderTree {
+    fn clone(&self) -> Self {
+        crate::diagnostics::perf_counters::record_page_tree_copy();
+        Self {
+            root: self.root.clone(),
+            frame: self.frame.clone(),
+        }
+    }
 }
 
 /// `clip_overlapping_same_bin_images` 전용 대략적 replay plane 분류.

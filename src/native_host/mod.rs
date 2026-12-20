@@ -49,6 +49,7 @@ pub mod search;
 pub mod table_cell_selection;
 pub mod table_object;
 pub mod view;
+mod viewport;
 
 use std::marker::PhantomData;
 use std::rc::Rc;
@@ -58,6 +59,8 @@ use serde::Serialize;
 use crate::{DocumentCore, HwpError};
 
 pub const MAX_DOCUMENT_BYTES: usize = 128 * 1024 * 1024;
+/// Bound a pageSizes completion to 4 KiB of unscaled screen geometry.
+pub const MAX_PAGE_SIZES: u32 = 256;
 pub const MAX_FRAME_PIXELS: u64 = 16 * 1024 * 1024;
 pub const MAX_PATCH_PIXELS: u64 = 1024 * 1024;
 pub const MAX_PATCH_DIMENSION: i32 = 4096;
@@ -144,6 +147,22 @@ pub struct NativePageSize {
     pub height: f64,
 }
 
+impl NativePageSize {
+    fn from_page(page: &crate::renderer::pagination::PageContent) -> Self {
+        Self {
+            width: page.layout.page_width,
+            height: page.layout.page_height,
+        }
+    }
+}
+
+fn page_sizes_end(first_page: u32, page_count: u32) -> Option<u32> {
+    if !(1..=MAX_PAGE_SIZES).contains(&page_count) {
+        return None;
+    }
+    first_page.checked_add(page_count)
+}
+
 /// RGBA8 premultiplied, sRGB, 위에서 아래로 저장한 프레임.
 /// `pixels.stride`를 사용하며 픽셀은 세션보다 오래 소유할 수 있다.
 pub struct NativeFrame {
@@ -159,12 +178,15 @@ pub struct NativeDocumentSession {
     pub(super) core: DocumentCore,
     revision: u64,
     font_generation: u64,
+    layout_generation: u64,
     fonts: fonts::NativeFontState,
     // Explicit immutable inputs, independent of the renderer's native copies.
     // Snapshots share these bytes without reopening the caller's font paths.
     font_data: std::sync::Arc<[Vec<u8>]>,
     saved_revision: Option<u64>,
     pending_save: Option<save::PendingSaveCheckpoint>,
+    search_index: std::cell::RefCell<Option<search::SearchIndex>>,
+    search_index_builds: std::cell::Cell<u64>,
     #[cfg(feature = "native-skia")]
     renderer: std::cell::OnceCell<crate::renderer::skia::SkiaLayerRenderer>,
     #[cfg(feature = "native-skia")]
@@ -182,17 +204,23 @@ impl NativeDocumentSession {
             let renderer = crate::renderer::skia::SkiaLayerRenderer::new()
                 .with_cache_limits(MAX_RENDER_CACHE_ENTRIES, MAX_RENDER_CACHE_BYTES);
             // 공급을 확인하지 못하면 원본 HFT 메트릭을 유지한다.
-            let _ = renderer.prepare_native_otf_fonts(&mut core);
+            let _ = runtime::NativeOpenTimings::measure(
+                |t| &mut t.font_preparation,
+                || renderer.prepare_native_otf_fonts(&mut core),
+            );
             (core, std::cell::OnceCell::from(renderer))
         };
         Self {
             core,
             revision: 0,
             font_generation: 0,
+            layout_generation: 0,
             fonts,
             font_data: std::sync::Arc::from(Vec::<Vec<u8>>::new()),
             saved_revision: None,
             pending_save: None,
+            search_index: std::cell::RefCell::new(None),
+            search_index_builds: std::cell::Cell::new(0),
             #[cfg(feature = "native-skia")]
             renderer,
             #[cfg(feature = "native-skia")]
@@ -207,7 +235,7 @@ impl NativeDocumentSession {
         Ok(Self::from_core(core))
     }
 
-    pub fn open_bytes(bytes: &[u8], password: Option<&[u8]>) -> Result<Self, NativeHostError> {
+    fn validate_open_input(bytes: &[u8], password: Option<&[u8]>) -> Result<(), NativeHostError> {
         if bytes.is_empty() {
             return Err(NativeHostError::InvalidArgument("empty document".into()));
         }
@@ -216,6 +244,11 @@ impl NativeDocumentSession {
                 "document or password exceeds limit".into(),
             ));
         }
+        Ok(())
+    }
+
+    pub fn open_bytes(bytes: &[u8], password: Option<&[u8]>) -> Result<Self, NativeHostError> {
+        Self::validate_open_input(bytes, password)?;
         let mut core = DocumentCore::new_empty();
         core.load_bytes(bytes, password)?;
         let mut session = Self::from_core(core);
@@ -247,7 +280,11 @@ impl NativeDocumentSession {
         self.revision == revision && self.font_generation == font_generation
     }
 
+    /// Relieve memory pressure without changing the document, its revision
+    /// or frame validity. Live snapshots keep their own references.
     pub fn clear_caches(&self) {
+        *self.search_index.borrow_mut() = None;
+        self.core.clear_render_caches();
         #[cfg(feature = "native-skia")]
         self.region_cache.borrow_mut().invalidate();
         #[cfg(feature = "native-skia")]
@@ -265,11 +302,33 @@ impl NativeDocumentSession {
     }
 
     pub(super) fn did_mutate(&mut self) -> Result<u64, NativeHostError> {
+        self.did_mutate_with_affected_page(None)
+    }
+
+    fn did_mutate_with_affected_page(
+        &mut self,
+        affected_page: Option<u32>,
+    ) -> Result<u64, NativeHostError> {
         self.revision = self
             .revision
             .checked_add(1)
             .ok_or_else(|| NativeHostError::LimitExceeded("document revision exhausted".into()))?;
-        self.clear_caches();
+        *self.search_index.get_mut() = None;
+        #[cfg(feature = "native-skia")]
+        {
+            // Page generations cover both local edits and broader layout changes.
+            // Frame publication still checks the document revision.
+            self.region_cache
+                .get_mut()
+                .discard_changed_pages(&self.core);
+            if affected_page.is_none() {
+                if let Some(renderer) = self.renderer.get() {
+                    renderer.clear_caches();
+                }
+            }
+        }
+        #[cfg(not(feature = "native-skia"))]
+        let _ = affected_page;
         Ok(self.revision)
     }
 
@@ -283,15 +342,49 @@ impl NativeDocumentSession {
         Ok(())
     }
 
-    pub fn page_size(&self, page: u32) -> Result<NativePageSize, NativeHostError> {
+    fn check_page_geometry(&self, page: u32) -> Result<(), NativeHostError> {
         self.check_page(page)?;
-        let tree = self
-            .core
-            .build_page_layer_tree_with_profile(page, crate::paint::RenderProfile::Screen)?;
-        Ok(NativePageSize {
-            width: tree.page_width,
-            height: tree.page_height,
-        })
+        self.core.require_portable_metrics()?;
+        if let Some(error) = &self.core.body_page_field_error {
+            return Err(crate::HwpError::RenderError(error.clone()).into());
+        }
+        Ok(())
+    }
+
+    pub fn page_size(&self, page: u32) -> Result<NativePageSize, NativeHostError> {
+        self.check_page_geometry(page)?;
+        let (page, _, _) = self.core.find_page(page)?;
+        Ok(NativePageSize::from_page(page))
+    }
+
+    /// Read a complete range in physical page order, in the same 96-DPI
+    /// screen coordinates as `page_size`. Skip whole sections before the range.
+    pub fn page_sizes(
+        &self,
+        first_page: u32,
+        page_count: u32,
+    ) -> Result<Box<[NativePageSize]>, NativeHostError> {
+        let end = page_sizes_end(first_page, page_count)
+            .ok_or_else(|| NativeHostError::InvalidArgument("invalid page size range".into()))?;
+        self.check_page_geometry(end - 1)?;
+        let mut skip = first_page as usize;
+        let count = page_count as usize;
+        let mut sizes = Vec::with_capacity(count);
+        for section in &self.core.pagination {
+            if skip >= section.pages.len() {
+                skip -= section.pages.len();
+                continue;
+            }
+            let pages = &section.pages[skip..];
+            let take = pages.len().min(count - sizes.len());
+            sizes.extend(pages[..take].iter().map(NativePageSize::from_page));
+            if sizes.len() == count {
+                return Ok(sizes.into_boxed_slice());
+            }
+            skip = 0;
+        }
+        // An empty core reports at least one logical page before pagination.
+        Err(HwpError::PageOutOfRange(first_page + sizes.len() as u32).into())
     }
 
     fn check_page(&self, page: u32) -> Result<(), NativeHostError> {
@@ -309,18 +402,22 @@ impl NativeDocumentSession {
         #[cfg(feature = "native-skia")]
         {
             use crate::renderer::layer_renderer::RasterRenderOptions;
-            let tree = self
-                .core
-                .build_page_layer_tree_with_profile(page, crate::paint::RenderProfile::Screen)?;
-            let pixels = self.renderer().render_pixels_with_options(
-                &tree,
-                RasterRenderOptions {
-                    scale,
-                    max_pixels: MAX_FRAME_PIXELS,
-                    transparent: false,
-                    ..Default::default()
-                },
+            let tree = self.core.build_page_layer_tree_shared_with_profile(
+                page,
+                crate::paint::RenderProfile::Screen,
             )?;
+            let pixels = self
+                .renderer()
+                .for_shared_page(&tree)
+                .render_pixels_with_options(
+                    &tree,
+                    RasterRenderOptions {
+                        scale,
+                        max_pixels: MAX_FRAME_PIXELS,
+                        transparent: false,
+                        ..Default::default()
+                    },
+                )?;
             Ok(NativeFrame {
                 pixels,
                 revision: self.revision,

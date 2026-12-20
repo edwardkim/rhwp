@@ -21,7 +21,9 @@ pub mod utils;
 
 use std::collections::{HashMap, HashSet};
 
-use crate::model::bin_data::{BinData, BinDataContent, BinDataType, MAX_BIN_DATA_BYTES};
+use crate::model::bin_data::{
+    BinData, BinDataContent, BinDataReadCache, BinDataType, MAX_BIN_DATA_BYTES,
+};
 use crate::model::document::{Document, FileHeader, HwpVersion, Section};
 
 fn is_internal_bin_data_href(href: &str) -> bool {
@@ -73,6 +75,7 @@ fn normalize_ole_bytes(mut data: Vec<u8>) -> Vec<u8> {
 /// 이미지는 deflate 압축 상태이므로, 원본 컨테이너만 들고 있다가 실제로
 /// 렌더·직렬화되는 항목만 그때 푼다.
 struct HwpxBinResolver {
+    cache: Option<BinDataReadCache>,
     reader: std::sync::Mutex<reader::HwpxReader>,
     /// 선두 size prefix 정규화가 필요한 내부 OLE 엔트리 경로
     ole_hrefs: HashSet<String>,
@@ -83,6 +86,27 @@ impl std::fmt::Debug for HwpxBinResolver {
         f.debug_struct("HwpxBinResolver")
             .field("ole_hrefs", &self.ole_hrefs.len())
             .finish()
+    }
+}
+
+impl HwpxBinResolver {
+    fn read_limited(&self, key: &str, max_bytes: usize) -> Option<Vec<u8>> {
+        let decoded = self
+            .reader
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .read_file_bytes_limited(key, max_bytes);
+        match decoded {
+            Ok(data) => Some(if self.ole_hrefs.contains(key) {
+                normalize_ole_bytes(data)
+            } else {
+                data
+            }),
+            Err(error) => {
+                eprintln!("경고: BinData '{}' bounded 로드 실패: {}", key, error);
+                None
+            }
+        }
     }
 }
 
@@ -112,21 +136,23 @@ impl crate::model::bin_data::BinDataResolver for HwpxBinResolver {
         }
     }
 
+    fn allows_document_cache(&self) -> bool {
+        self.cache.is_some()
+    }
+
     fn resolve_limited(&self, key: &str, max_bytes: usize) -> Option<Vec<u8>> {
-        let mut reader = match self.reader.lock() {
-            Ok(reader) => reader,
-            Err(poisoned) => poisoned.into_inner(),
-        };
-        match reader.read_file_bytes_limited(key, max_bytes) {
-            Ok(data) => Some(if self.ole_hrefs.contains(key) {
-                normalize_ole_bytes(data)
-            } else {
-                data
-            }),
-            Err(error) => {
-                eprintln!("경고: BinData '{}' bounded 로드 실패: {}", key, error);
-                None
-            }
+        let read = || self.read_limited(key, max_bytes);
+        match &self.cache {
+            Some(cache) => cache.load_limited(key, max_bytes, read),
+            None => read(),
+        }
+    }
+
+    fn resolve_limited_shared(&self, key: &str, max_bytes: usize) -> Option<std::sync::Arc<[u8]>> {
+        let read = || self.read_limited(key, max_bytes);
+        match &self.cache {
+            Some(cache) => cache.load_limited_shared(key, max_bytes, read),
+            None => read().map(Into::into),
         }
     }
 
@@ -942,6 +968,8 @@ fn parse_hwpx_package(
         .collect();
     let bin_resolver: std::sync::Arc<dyn crate::model::bin_data::BinDataResolver> =
         std::sync::Arc::new(HwpxBinResolver {
+            // PDF 변환 중 예약된 읽기는 매번 취소 여부와 할당 예산을 확인한다.
+            cache: reservation.is_none().then(BinDataReadCache::default),
             reader: std::sync::Mutex::new(reader::HwpxReader::open_with_reservation(
                 data,
                 reservation.clone(),
@@ -1041,6 +1069,7 @@ fn parse_hwpx_package(
             hwpx_lineage: false,
             hft_ascii_halfwidth_witnessed: false,
             stored_rows_before_hancom_2020: false,
+            hancom_save_major: None,
         },
     };
     // HWP3-origin 마커가 있으면 계보를 복원한다 — 직파싱 HWP3 와 같은

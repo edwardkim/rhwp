@@ -1,0 +1,9 @@
+key	backend	condition	pages	min_raw	matched_png	matched_score	matched_reference
+equation-cc9-modern-percent	native	absent	1	100.0	1	1	1
+equation-cc9-modern-percent	native	supplied	1	100.0	1	1	1
+equation-cc9-modern-percent	wasm	absent	1	100.0	1	1	1
+equation-cc9-modern-percent	wasm	supplied	1	100.0	1	1	1
+equation-command-catalog	native	absent	66	93.1871	66	66	66
+equation-command-catalog	native	supplied	66	98.52978	66	66	66
+equation-command-catalog	wasm	absent	66	92.2237	66	66	66
+equation-command-catalog	wasm	supplied	66	98.53424	66	66	66

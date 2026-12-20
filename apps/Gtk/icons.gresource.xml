@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gresources>
+  <gresource prefix="/kr/rhwp/GtkViewer/icons">
+    <file alias="16x16/apps/kr.rhwp.GtkViewer.png">logo-16.png</file>
+    <file alias="32x32/apps/kr.rhwp.GtkViewer.png">logo-32.png</file>
+    <file alias="128x128/apps/kr.rhwp.GtkViewer.png">logo-128.png</file>
+    <file alias="256x256/apps/kr.rhwp.GtkViewer.png">logo-256.png</file>
+    <file alias="512x512/apps/kr.rhwp.GtkViewer.png">logo-512.png</file>
+  </gresource>
+</gresources>

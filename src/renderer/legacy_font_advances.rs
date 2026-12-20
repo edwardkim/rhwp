@@ -96,6 +96,26 @@ pub(crate) fn select_native_programs(document: &Document, styles: &mut ResolvedS
     }
 }
 
+/// 한글 2024에서 휴먼명조 원본 HFT 이외의 전진을 사용하는 글자 모양인가.
+/// 한글과 영문 슬롯의 원본 형식 및 실제 사용 여부는 호출자가 확인한다.
+/// 원 HFT 프로그램은 굵은 한글을 일반 전진보다 약 5% 넓게 전진시킨다(이 모듈 머리말).
+/// 한/글 2024 Print 가 같은 선언을 TrueType 휴먼명조로 그리면 그 전진이 없다 —
+/// `pdf/issue10187/pps_design_eval_guideline_comparison-2024.pdf` 14쪽의 굵은 13pt
+/// `제17조(사전고지의 의무)` 는 `휴먼명조` CID TrueType 이고 한글 원점 간격이 17.2~17.3px
+/// (1.00em)이다. 저장 줄은 넓은 전진으로 나뉜 것이라 한/글 2024 는 그 문단을 다시 나눈다
+/// (같은 쪽: 저장 `…주관부서의 장은 / 본 지침의…` → Print `…장은 본 / 지침의…`).
+pub(crate) fn uses_human_myeongjo_replacement_metrics(style: &TextStyle) -> bool {
+    style.hangul2024_layout
+        && !style.italic
+        && style.metric_font_family.as_deref() != Some(HUMAN_HFT_METRIC_FACE)
+        // TrueType을 직접 공급하면 원본 메트릭 이름 대신 CSS 글꼴 목록이 남는다.
+        // 뒤에 붙은 대체 글꼴은 저장 당시의 선언이나 전진을 바꾸지 않는다.
+        && style.original_glyph_metric_family.as_deref().map_or_else(
+            || super::style_resolver::primary_font_name(&style.font_family).trim_matches(['\'', '"']),
+            String::as_str,
+        ) == "휴먼명조"
+}
+
 pub(crate) fn measurement_face(declared: &str) -> &str {
     match declared {
         HUMAN_HFT_METRIC_FACE => "HumanMyeongJo",
@@ -131,6 +151,25 @@ pub(crate) fn uses_hanyang_bracket_ink_without_tracking(
         && !style.italic
         && !style.source_hwp3_hft_bold
         && matches!(ch, '[' | ']')
+        && latin.map_or(style.metric_font_family.as_deref(), |slot| {
+            slot.metric_font_family.as_deref()
+        }) == Some(HANYANG_HFT_METRIC_FACE)
+}
+
+/// 한양신명조 이름의 괘선 기호(U+2500–257F)는 HFT Type3 프로그램이 아니라 같은 이름의
+/// CID TrueType 동반 글꼴이 그린다. 2009 교원능력평가 여론조사 머리말의 굵은 ═×44
+/// (10pt·장평 101%·자간 −3%)를 한컴 2020 Print는 그 동반 글꼴(ToUnicode: 숫자·구두점·
+/// ※·○·═)의 /W 1000 으로 찍고, 원점 간격은 13.01px 로 HFT 굵기 0.05em 전진이 없다.
+/// 폭 표가 없을 때의 전각 폭과 굵기 전진 제외가 이 판정을 함께 소비한다. 다른 글꼴의
+/// 괘선(같은 문서 응답자 특성표의 글자 괘선)은 기존 폭 경로를 유지한다. #8480 한컴 2022
+/// Print에서 HFT Type3(T11)이 직접 그린 ┏├┗┬┕는 HFT 프로그램의 글자라 제외한다.
+pub(crate) fn is_hanyang_companion_box_drawing(
+    style: &TextStyle,
+    latin: Option<&LatinSlotMetrics>,
+    ch: char,
+) -> bool {
+    ('\u{2500}'..='\u{257F}').contains(&ch)
+        && !matches!(ch, '┏' | '├' | '┗' | '┬' | '┕')
         && latin.map_or(style.metric_font_family.as_deref(), |slot| {
             slot.metric_font_family.as_deref()
         }) == Some(HANYANG_HFT_METRIC_FACE)

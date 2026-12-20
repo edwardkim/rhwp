@@ -9,7 +9,7 @@ import { StudioCommandError } from '../../core/command-error.ts';
 import type { AiContext } from '../ai-context.ts';
 import type { AiProviderId } from '../provider/models.ts';
 import type { AiProvider, AiToolCall, AiToolResult } from '../provider/types.ts';
-import { AiProviderError } from '../provider/types.ts';
+import { addUsage, AiProviderError } from '../provider/types.ts';
 import { READ_TOOL_DEFS, executeReadTool, type ToolHost } from '../tools/read-tools.ts';
 import { createBoundaryId, wrapDocumentContent } from '../tools/untrusted.ts';
 import {
@@ -31,6 +31,7 @@ import {
 import { runAgent, type AgentCallbacks, type AgentRunResult } from './agent-loop.ts';
 import { ChatSession } from './chat-session.ts';
 import { AI_SYSTEM_PROMPT } from './system-prompt.ts';
+import { captureLayout, EditLayoutReview, reviewPageImages, type CapturePage, type LayoutSnapshot } from './layout-review.ts';
 
 export type ProviderFactory = (apiKey: string, provider: AiProviderId) => Promise<AiProvider>;
 
@@ -74,6 +75,7 @@ export class ChatController {
   private readonly ctx: AiContext;
   private readonly host: PluginHost;
   private readonly providerFactory: ProviderFactory;
+  private readonly capturePage?: CapturePage;
   private running: AbortController | null = null;
   private resetListeners = new Set<(reason: ChatResetReason) => void>();
   /**
@@ -87,10 +89,16 @@ export class ChatController {
   /** 사용자가 카드에서 「이번 응답 모두 적용」을 골랐는가. 질문 하나가 끝나면 풀린다. */
   private applyRestOfRun = false;
 
-  constructor(ctx: AiContext, host: PluginHost, providerFactory: ProviderFactory = defaultProviderFactory) {
+  constructor(
+    ctx: AiContext,
+    host: PluginHost,
+    providerFactory: ProviderFactory = defaultProviderFactory,
+    capturePage?: CapturePage,
+  ) {
     this.ctx = ctx;
     this.host = host;
     this.providerFactory = providerFactory;
+    this.capturePage = capturePage;
     host.onDocumentSwap(() => {
       if (!this.ownSwap) this.reset();
     });
@@ -126,7 +134,8 @@ export class ChatController {
     try {
       const provider = await this.providerFactory(apiKey, settings.provider);
       const toolHost: ToolHost = this.host;
-      return await runAgent({
+      const review = new EditLayoutReview();
+      const result = await runAgent({
         provider,
         session: this.session,
         tools: AI_TOOL_DEFS,
@@ -134,12 +143,26 @@ export class ChatController {
         model: settings.model,
         effort: settings.effort,
         executeTool: (call, boundaryId, signal) => {
-          if (isWriteTool(call.name)) return this.executeWrite(call, boundaryId, signal, (host) => prepareWrite(host, call));
-          if (isCommandTool(call.name)) return this.executeCommandTool(call, boundaryId, signal);
+          if (isWriteTool(call.name)) return this.executeWrite(call, boundaryId, signal, review, (host) => prepareWrite(host, call));
+          if (isCommandTool(call.name)) return this.executeCommandTool(call, boundaryId, signal, review);
           return executeReadTool(toolHost, call, boundaryId);
         },
         createBoundaryId: () => createBoundaryId(),
       }, text, abort.signal, callbacks);
+      if (abort.signal.aborted) return result;
+      const report = review.report();
+      const pages = review.visualPages();
+      if (pages && result.status === 'done' && this.ctx.hasConsent()) {
+        const visual = await reviewPageImages(
+          provider, settings, pages, this.capturePage, abort.signal,
+          /\p{Script=Hangul}/u.test(text), callbacks.onLayoutReviewStart,
+        );
+        if (abort.signal.aborted) return result;
+        report.visual = visual.visual;
+        if (visual.usage) result.usage = addUsage(result.usage, visual.usage);
+      }
+      if (report.warnings.length || report.visual) result.layoutReview = report;
+      return result;
     } finally {
       if (this.running === abort) this.running = null;
     }
@@ -150,9 +173,9 @@ export class ChatController {
    * 결과 문구는 모델이 읽는다. 문서에서 온 글은 경계로 감싼다.
    */
   /** 명령 통로: 목록·선택은 바로 하고, 실행은 쓰기와 같은 승인 흐름을 탄다. */
-  private executeCommandTool(call: AiToolCall, boundaryId: string, signal: AbortSignal): AiToolResult | Promise<AiToolResult> {
+  private executeCommandTool(call: AiToolCall, boundaryId: string, signal: AbortSignal, review: EditLayoutReview): AiToolResult | Promise<AiToolResult> {
     const commandHost: CommandHost = this.host;
-    if (call.name === 'run_command') return this.executeWrite(call, boundaryId, signal, () => prepareCommand(commandHost, call));
+    if (call.name === 'run_command') return this.executeWrite(call, boundaryId, signal, review, () => prepareCommand(commandHost, call));
     try {
       const value = call.name === 'list_commands' ? listAllowedCommands(commandHost) : selectText(commandHost, call);
       return { id: call.id, content: wrapDocumentContent(value, boundaryId), isError: false };
@@ -168,6 +191,7 @@ export class ChatController {
     call: AiToolCall,
     boundaryId: string,
     signal: AbortSignal,
+    review: EditLayoutReview,
     prepare: (host: WriteHost) => WriteProposal,
   ): Promise<AiToolResult> {
     const fail = (content: string): AiToolResult => ({ id: call.id, content, isError: true });
@@ -211,6 +235,7 @@ export class ChatController {
         isError: false,
       };
     }
+    const before = this.inspectLayout(proposal);
     try {
       await proposal.apply();
     } catch (error) {
@@ -229,14 +254,26 @@ export class ChatController {
       return fail(message);
     }
     card.settle('applied');
+    const after = this.inspectLayout(proposal, before);
+    const layoutWarnings = review.record(proposal, before, after);
     return {
       id: call.id,
       content: wrapDocumentContent({
         applied: true, location: proposal.location, newText: proposal.inserted,
         ...(proposal.note ? { note: proposal.note } : {}),
+        ...(layoutWarnings.length ? { layoutWarnings } : {}),
       }, boundaryId),
       isError: false,
     };
+  }
+
+  private inspectLayout(proposal: WriteProposal, previous?: LayoutSnapshot): LayoutSnapshot | undefined {
+    try {
+      const caret = this.host.getCaret();
+      return this.host.read((doc) => captureLayout(doc, proposal, caret, previous));
+    } catch {
+      return undefined;
+    }
   }
 
   /** 이번 응답의 남은 변경은 묻지 않고 적용한다(카드의 「이번 응답 모두 적용」). */

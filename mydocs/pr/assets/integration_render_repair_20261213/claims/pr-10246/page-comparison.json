@@ -1,0 +1,74 @@
+[
+  {
+    "pr": 10246,
+    "key": "approval",
+    "backend": "native",
+    "submitted_path": "mydocs/pr/assets/issue_10233/native/approval_header_inline_table_silhouette.tsv",
+    "submitted_head": "7b3b18072f1e610e14355b5773d07c8811b54b05",
+    "measured_pdf_sha256": "12346fbb5e58380629fa81ed19673fc6548363339635013d3c0068b7062da033",
+    "submitted_pdf_identity_confirmed": true,
+    "submitted_tsv_sha256": "c977cbb4746e5906fc7384b09d68324a959a5c693cbf18b1c0907375c6e60f42",
+    "conditions_equal": true,
+    "candidate_tsv": "mydocs/pr/assets/integration_render_repair_20261213/claims/pr-10246/approval/native/silhouette.tsv",
+    "base_doc_counts": {
+      "rhwp": 1,
+      "pdf": 1
+    },
+    "candidate_doc_counts": {
+      "rhwp": 1,
+      "pdf": 1
+    },
+    "matching_pdf_page_pngs": true,
+    "all_source_page_sets_match": true,
+    "pages": [
+      {
+        "page": 1,
+        "base_raw": "60.6941",
+        "candidate_raw": "100.0",
+        "submitted_display": "100.00",
+        "candidate_display": "100.00",
+        "png_sha_equal": false,
+        "below_90": false,
+        "below_98": false,
+        "below_submitted": false,
+        "devel_drop_over_2pp": false
+      }
+    ]
+  },
+  {
+    "pr": 10246,
+    "key": "approval",
+    "backend": "wasm",
+    "submitted_path": "mydocs/pr/assets/issue_10233/wasm/approval_header_inline_table_silhouette.tsv",
+    "submitted_head": "7b3b18072f1e610e14355b5773d07c8811b54b05",
+    "measured_pdf_sha256": "12346fbb5e58380629fa81ed19673fc6548363339635013d3c0068b7062da033",
+    "submitted_pdf_identity_confirmed": true,
+    "submitted_tsv_sha256": "c977cbb4746e5906fc7384b09d68324a959a5c693cbf18b1c0907375c6e60f42",
+    "conditions_equal": true,
+    "candidate_tsv": "mydocs/pr/assets/integration_render_repair_20261213/claims/pr-10246/approval/wasm/silhouette.tsv",
+    "base_doc_counts": {
+      "rhwp": 1,
+      "pdf": 1
+    },
+    "candidate_doc_counts": {
+      "rhwp": 1,
+      "pdf": 1
+    },
+    "matching_pdf_page_pngs": true,
+    "all_source_page_sets_match": true,
+    "pages": [
+      {
+        "page": 1,
+        "base_raw": "60.43686",
+        "candidate_raw": "100.0",
+        "submitted_display": "100.00",
+        "candidate_display": "100.00",
+        "png_sha_equal": false,
+        "below_90": false,
+        "below_98": false,
+        "below_submitted": false,
+        "devel_drop_over_2pp": false
+      }
+    ]
+  }
+]

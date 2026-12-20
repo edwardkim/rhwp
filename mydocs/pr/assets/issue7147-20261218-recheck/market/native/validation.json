@@ -1,0 +1,23 @@
+{
+  "measurement_base": "d425b567b0326003fe6d78a168202b15476b395a",
+  "input": "samples/task2070/1130000-201900011_D0150004-1-002_2017년기준 시장구조조사.hwp",
+  "input_sha256": "84d297375c48e1e903247a389e9ec3907e3cdc57a4a7e29a819a01c2a1e3a341",
+  "pdf": "pdf/issue7755/market-2017-manual-print-2024.pdf",
+  "pdf_sha256": "89e32b43af21bde3cf869e76b816d214fa0bc30e3f14512c4c3af184430cd616",
+  "layout_generation": "2022",
+  "comparison_profile": "print",
+  "document_page_counts": {
+    "rhwp": 315,
+    "pdf": 315
+  },
+  "requested_pages": [
+    94,
+    95
+  ],
+  "renderer_sha256": "3ddecba9216789f8491f2c6990194d787004f8e0ce4ce46a2355b3bd00a16836",
+  "font_supply_mode": "direct-font-programs",
+  "font_supply_source": "explicit",
+  "supplied_program_count": 1058,
+  "supplied_catalog_sha256": "1d4f5f94bfda7baeb85cbf6a05dca4eed38ee4f6253dc5b2ef511ee82176186d",
+  "font_note": "기존 시스템 발견 후보 전체를 동일한 목록으로 공급해 비교했다. 개별 face 사용 기록과 구별되는 공급 목록 해시다."
+}

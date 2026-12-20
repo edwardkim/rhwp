@@ -1,0 +1,23 @@
+{
+  "published": true,
+  "reason": "published",
+  "previousSha": "1e5932c1211b94c1130265c277859affe8c0fef1",
+  "commitSha": "feba7c129de8d4a67eedbdd76cf1d9ddd8415e3d",
+  "blobSha": "3889313a54e7e5925e6a11e3a8a2fc07776d2500",
+  "sourceMergeSha": "bf7256c4e4918d0bf8a39ef9e5fb0354632d263b",
+  "run_id": 49358829064,
+  "run_url": "https://github.com/edwardkim/rhwp/actions/runs/49358829064",
+  "run_attempt": 1,
+  "job_url": "https://github.com/edwardkim/rhwp/actions/runs/49358829064/job/151899962317",
+  "verified_metrics_commit": "feba7c129de8d4a67eedbdd76cf1d9ddd8415e3d",
+  "verified_metrics_ref": "feba7c129de8d4a67eedbdd76cf1d9ddd8415e3d",
+  "verified_blob_sha": "3889313a54e7e5925e6a11e3a8a2fc07776d2500",
+  "source_ci_run": 49351436453,
+  "source_ci_head": "65a26c9866adca5cf8f7b5844c659d84bbd76f63",
+  "measurement_attempts": {
+    "b": 1,
+    "c": 1,
+    "d": 1,
+    "e": 1
+  }
+}

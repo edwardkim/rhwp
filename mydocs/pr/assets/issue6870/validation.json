@@ -1,0 +1,276 @@
+{
+  "candidate_source": "22036a493773e64a9592d380fed019cb0258929c",
+  "base": "b92932c176d99ec3f2d7e8f441d19b2c7fca0354",
+  "product_source": "f67a4761c4",
+  "native_sha256": "9223060806a1256a4ec66e9e138d3fa7a4e61d2db4db79b1db1cd8fdff1bf64d",
+  "wasm_sha256": "531720347cc543b24f8b7b6ffae176047ba1fbe54b90b4a735407cff1e6870cf",
+  "full_nextest": {
+    "summary": "Summary [ 614.715s] 15449 tests run: 15449 passed (3 slow), 46 skipped",
+    "pass": 15449,
+    "fail": 0,
+    "skip": 46,
+    "macos_minimal_fonts": "same confirmed sandbox profile as #10481 and #10483, custom user/shared font roots and font service lookup blocked; OS defaults retained"
+  },
+  "security_samples": [
+    "samples/issue6870/repro_floating_table.hwpx"
+  ],
+  "security_status": "passed",
+  "skia_and_rust_gates": [
+    {
+      "name": "prepare-skia",
+      "exit": 0,
+      "seconds": 6.02
+    },
+    {
+      "name": "native-skia-lib",
+      "exit": 0,
+      "seconds": 416.99,
+      "passed": 4037,
+      "failed": 0,
+      "ignored": 12
+    },
+    {
+      "name": "skia-cli_exit_codes_native",
+      "exit": 0,
+      "seconds": 231.45,
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_1144_native",
+      "exit": 0,
+      "seconds": 5.11,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_2225_missing_picture_placeholder",
+      "exit": 0,
+      "seconds": 15.02,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-render_p37_direct_pdf_export",
+      "exit": 0,
+      "seconds": 14.66,
+      "passed": 51,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_7950_pdf_paint",
+      "exit": 0,
+      "seconds": 15.37,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_2083_hide_fill_page_background",
+      "exit": 0,
+      "seconds": 1.28,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_2292_chart_png_clip",
+      "exit": 0,
+      "seconds": 10.46,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_2293_chart_png_text",
+      "exit": 0,
+      "seconds": 13.83,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_7820_sixel_contract",
+      "exit": 0,
+      "seconds": 13.26,
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_8150_kitty_contract",
+      "exit": 0,
+      "seconds": 14.04,
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_4961_font_decision_trace",
+      "exit": 0,
+      "seconds": 15.43,
+      "passed": 12,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_7902_original_frame_and_content",
+      "exit": 0,
+      "seconds": 18.18,
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_8160_hwp2022_paragraph_relations",
+      "exit": 0,
+      "seconds": 2.25,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-native_fractional_glyph_origin",
+      "exit": 0,
+      "seconds": 11.36,
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-skia_native_glyph_replay",
+      "exit": 0,
+      "seconds": 13.93,
+      "passed": 26,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_8153_opaque_mixed_axis_image_sampling",
+      "exit": 0,
+      "seconds": 2.92,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_8153_print_glyph_geometry",
+      "exit": 0,
+      "seconds": 1.47,
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_8153_symbol_fallback",
+      "exit": 0,
+      "seconds": 1.77,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_536_native_region_cache",
+      "exit": 0,
+      "seconds": 1.83,
+      "passed": 48,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-skia_region_plan",
+      "exit": 0,
+      "seconds": 0.78,
+      "passed": 10,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-skia_host_surface",
+      "exit": 0,
+      "seconds": 0.89,
+      "passed": 13,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "fmt",
+      "exit": 0,
+      "seconds": 15.52
+    },
+    {
+      "name": "root-clippy",
+      "exit": 0,
+      "seconds": 30.07
+    },
+    {
+      "name": "wasm-clippy",
+      "exit": 0,
+      "seconds": 26.72
+    },
+    {
+      "name": "workspace-build",
+      "exit": 0,
+      "seconds": 33.99
+    },
+    {
+      "name": "workspace-clippy",
+      "exit": 0,
+      "seconds": 37.42
+    },
+    {
+      "name": "suite-manifest",
+      "exit": 0,
+      "seconds": 1.4
+    },
+    {
+      "name": "diff-check",
+      "exit": 0,
+      "seconds": 0.07
+    }
+  ],
+  "skia_totals": {
+    "passed": 4257,
+    "failed": 0,
+    "ignored": 12
+  },
+  "native_wasm_original": [
+    100.0,
+    99.94,
+    99.97
+  ],
+  "native_resaved": [
+    100.0,
+    99.94,
+    99.97
+  ],
+  "wasm_resaved": [
+    100.0,
+    99.95,
+    99.98
+  ],
+  "protected": {
+    "path": "protected/comparison.json",
+    "pages": 5264,
+    "declines": 0,
+    "raises": 0
+  },
+  "contributor_gate": {
+    "path": "contributor-gate/comparison.json",
+    "pass": 8,
+    "fail": 0
+  },
+  "rebase": {
+    "from": "f0be6f63b7f096cadafc5f8bc0c06053a9c18f91",
+    "base": "b92932c176d99ec3f2d7e8f441d19b2c7fca0354",
+    "head": "b4440be311",
+    "conflicts": 0,
+    "product_tree_diff": []
+  },
+  "security_summary": "6 tests run: 6 passed, 15489 skipped outside selection",
+  "markdown_link_check": "passed"
+}

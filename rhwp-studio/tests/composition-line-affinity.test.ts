@@ -121,15 +121,19 @@ test('updateCaret 의 조합 분기가 폭 계산 전에 줄 affinity 를 적용
     /isInHeaderFooter\(\)\s*\|\|\s*this\.cursor\.isInFootnote\(\)\s*\)\s*return exact;/,
     '머리말・꼬리말·각주는 getCursorRectOnLine 대상이 아니라 exact 를 유지한다',
   );
-  assert.match(
+  // [#9748] 2단 이상 중첩 셀은 평면 API 가 문단을 지목할 수 없으므로 전체 셀 경로를 받는
+  // 경로판으로 줄을 묻는다(이전에는 exact 로 물러났다).
+  assert.doesNotMatch(
     resolver,
     /anchor\.cellPath\?\.length\s*\?\?\s*0\s*\)\s*>\s*1\s*\)\s*return exact;/,
-    '2단 이상 중첩 셀은 getCursorRectOnLine 이 문단을 지목할 수 없어 exact 를 유지한다',
+    '중첩 셀도 줄 affinity 를 적용한다',
   );
+  assert.match(resolver, /this\.wasm\.getLineInfoInCellByPath\(/);
+  assert.match(resolver, /this\.wasm\.getCursorRectOnLineByPath\(/);
   assert.match(resolver, /this\.wasm\.getCursorRectOnLine\(/);
 });
 
-// [Issue #6738] 줄 affinity 를 물을 수 없는 문맥(머리말/꼬리말·각주·2단계 이상 중첩 셀)에서는
+// [Issue #6738] 줄 affinity 를 물을 수 없는 문맥(머리말/꼬리말·각주)에서는
 // 조합 글자가 줄을 넘어가도 시작 좌표를 바로잡을 수 없다. 그 상태로 단일 사각형을 그리면
 // 폭이 음수가 되어 clampCompositionBox 의 height*0.6 폴백에 삼켜지고 이전 줄에 박스가 남는다.
 
@@ -200,7 +204,6 @@ private compositionOverlayStartRect(a: X, exact: Y): Y {
     this.cursor.isInHeaderFooter()
     || this.cursor.isInFootnote()
   ) return exact;
-  if ((anchor.cellPath?.length ?? 0) > 1) return exact;
   return resolveGlyphStartRect(
     anchor.charOffset,
     exact,
@@ -211,5 +214,4 @@ private compositionOverlayStartRect(a: X, exact: Y): Y {
 
   assert.match(flat, /resolveGlyphStartRect\(\s*anchor\.charOffset\s*,\s*exact\s*,/);
   assert.match(flat, /isInHeaderFooter\(\)\s*\|\|\s*this\.cursor\.isInFootnote\(\)\s*\)\s*return exact;/);
-  assert.match(flat, /anchor\.cellPath\?\.length\s*\?\?\s*0\s*\)\s*>\s*1\s*\)\s*return exact;/);
 });

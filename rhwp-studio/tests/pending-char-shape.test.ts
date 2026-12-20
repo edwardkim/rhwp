@@ -136,7 +136,7 @@ test('삽입 경로가 예약 서식을 실어 나른다', () => {
   );
   assert.match(
     inputHandlerSrc,
-    /if \(desc\.command\.type === 'insertText'\) \{\s*\n\s*this\.advancePendingCharShapeAnchor/,
-    '삽입으로 캐럿이 전진한 것은 "캐럿 이동"이 아니므로 예약을 이어가야 한다',
+    /if \(desc\.command\.type === 'insertText'\s*\|\| desc\.command\.type === 'splitParagraph'\s*\|\| desc\.command\.type === 'splitParagraphInCell'\) \{\s*\n\s*this\.advancePendingCharShapeAnchor/,
+    '삽입과 본문·셀 문단 분할에 따른 캐럿 전진은 예약 서식을 이어가야 한다',
   );
 });

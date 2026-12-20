@@ -214,3 +214,40 @@ fn edits_the_outline_numbering_in_place_and_keeps_references_in_hwp_and_hwpx() {
         }
     }
 }
+
+/// 한/글 12.30 개요 번호 모양은 '앞 구역의 개요 번호에 이어서'를 번호 정의 시작 번호 0으로, '새 번호로 시작'을
+/// 그 번호로 저장한다(1수준 시작 번호는 따로 남는다). 두 형식 모두 저장해 다시 열어도 같다.
+#[test]
+fn keeps_the_definition_start_number_apart_from_the_first_level_start() {
+    let with_start = |start: &str| {
+        let levels = levels(10, |n| level(&format!("^{n}."), 0));
+        format!(r#"{{"start":{start},{}"#, &levels[1..])
+    };
+    for (start, expected) in [("0", 0u16), ("1", 1), ("5", 5), ("null", 3)] {
+        let (mut doc, id) = outline_document();
+        assert_eq!(
+            doc.set_numbering_native(id, &with_start(start)).unwrap(),
+            id
+        );
+        for saved in [None, Some(false), Some(true)] {
+            let reopened = saved.map(|hwpx| reopen(&doc, hwpx));
+            let doc = reopened.as_ref().unwrap_or(&doc);
+            let numbering = &doc.document().doc_info.numberings[usize::from(id) - 1];
+            assert_eq!(
+                numbering.start_number, expected,
+                "start={start} saved={saved:?}"
+            );
+            assert_eq!(
+                numbering.level_start_numbers[0], 3,
+                "start={start} saved={saved:?}"
+            );
+        }
+    }
+    let (mut doc, id) = outline_document();
+    for start in ["-1", "65536", "\"1\""] {
+        assert!(
+            doc.set_numbering_native(id, &with_start(start)).is_err(),
+            "start={start}"
+        );
+    }
+}

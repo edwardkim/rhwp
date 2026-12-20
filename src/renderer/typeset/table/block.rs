@@ -80,6 +80,7 @@ impl TypesetEngine {
         is_last_placed: bool,
         paragraphs_all: &[Paragraph],
         composed_all: &[ComposedParagraph],
+        allow_viewport_slice: bool,
     ) {
         #[cfg(not(target_arch = "wasm32"))]
         let issue2424_profile_enabled =
@@ -89,7 +90,23 @@ impl TypesetEngine {
         let issue2424_started = issue2424_profile_enabled.then(std::time::Instant::now);
         let issue2424_pages_before = st.pages.len();
 
-        self.typeset_block_table_inner(
+        use super::super::section::table_slice::TableCall;
+        let mut call = self.table_call.borrow_mut();
+        if allow_viewport_slice
+            && matches!(&*call, Some(TableCall::Rejoin(p, c, _)) if (*p, *c) == (para_idx, ctrl_idx))
+        {
+            if let Some(TableCall::Rejoin(_, _, completed)) = call.take() {
+                *st = *completed;
+                if ft.strict_following_plain_text_fit && is_last_placed {
+                    st.require_strict_following_text_fit();
+                }
+            }
+            return;
+        }
+        let suspend = allow_viewport_slice
+            && matches!(&*call, Some(TableCall::Capture(p, c)) if (*p, *c) == (para_idx, ctrl_idx));
+        drop(call);
+        let paused = self.typeset_block_table_inner(
             st,
             para_idx,
             ctrl_idx,
@@ -105,8 +122,12 @@ impl TypesetEngine {
             is_last_placed,
             paragraphs_all,
             composed_all,
-            false,
+            suspend,
         );
+        if let Some(block) = paused {
+            *self.table_call.borrow_mut() = Some(TableCall::Suspended(Box::new(block)));
+            return;
+        }
 
         if let Some(started) = issue2424_started {
             eprintln!(

@@ -1,0 +1,810 @@
+{
+  "10273": {
+    "narrative": "배너와 제목의 흐름 및 AEO 차트의 막대·값축·레이블을 각각 확인했습니다. 빈 문단이 있는 문서의 출력은 한컴과 같은 4쪽입니다.",
+    "proofs": [
+      {
+        "label": "산업통상부 배너와 빈 문단",
+        "backend": "Native",
+        "page": 1,
+        "score": "100.00",
+        "images": {
+          "raw": "mydocs/pr/assets/integration_20261214_unassigned/10273/motie-empty/native/raw-001.png",
+          "pdf": "mydocs/pr/assets/integration_20261214_unassigned/10273/motie-empty/native/pdf-001.png",
+          "review": "mydocs/pr/assets/integration_20261214_unassigned/10273/motie-empty/native/review-001.png",
+          "overlay": "mydocs/pr/assets/integration_20261214_unassigned/10273/motie-empty/native/overlay-001.png"
+        }
+      },
+      {
+        "label": "산업통상부 배너와 빈 문단",
+        "backend": "fresh WASM",
+        "page": 1,
+        "score": "100.00",
+        "images": {
+          "raw": "mydocs/pr/assets/integration_20261214_unassigned/10273/motie-empty/wasm/raw-001.png",
+          "pdf": "mydocs/pr/assets/integration_20261214_unassigned/10273/motie-empty/wasm/pdf-001.png",
+          "review": "mydocs/pr/assets/integration_20261214_unassigned/10273/motie-empty/wasm/review-001.png",
+          "overlay": "mydocs/pr/assets/integration_20261214_unassigned/10273/motie-empty/wasm/overlay-001.png"
+        }
+      },
+      {
+        "label": "산업통상부 배너와 제목",
+        "backend": "Native",
+        "page": 1,
+        "score": "100.00",
+        "images": {
+          "raw": "mydocs/pr/assets/integration_20261214_unassigned/10273/motie-title/native/raw-001.png",
+          "pdf": "mydocs/pr/assets/integration_20261214_unassigned/10273/motie-title/native/pdf-001.png",
+          "review": "mydocs/pr/assets/integration_20261214_unassigned/10273/motie-title/native/review-001.png",
+          "overlay": "mydocs/pr/assets/integration_20261214_unassigned/10273/motie-title/native/overlay-001.png"
+        }
+      },
+      {
+        "label": "산업통상부 배너와 제목",
+        "backend": "fresh WASM",
+        "page": 1,
+        "score": "100.00",
+        "images": {
+          "raw": "mydocs/pr/assets/integration_20261214_unassigned/10273/motie-title/wasm/raw-001.png",
+          "pdf": "mydocs/pr/assets/integration_20261214_unassigned/10273/motie-title/wasm/pdf-001.png",
+          "review": "mydocs/pr/assets/integration_20261214_unassigned/10273/motie-title/wasm/review-001.png",
+          "overlay": "mydocs/pr/assets/integration_20261214_unassigned/10273/motie-title/wasm/overlay-001.png"
+        }
+      },
+      {
+        "label": "관세청 AEO 차트와 어울림 표",
+        "backend": "Native",
+        "page": 2,
+        "score": "98.62",
+        "images": {
+          "raw": "mydocs/pr/assets/integration_20261214_unassigned/10273/aeo/native/raw-002.png",
+          "pdf": "mydocs/pr/assets/integration_20261214_unassigned/10273/aeo/native/pdf-002.png",
+          "review": "mydocs/pr/assets/integration_20261214_unassigned/10273/aeo/native/review-002.png",
+          "overlay": "mydocs/pr/assets/integration_20261214_unassigned/10273/aeo/native/overlay-002.png"
+        }
+      },
+      {
+        "label": "관세청 AEO 차트와 어울림 표",
+        "backend": "Native",
+        "page": 7,
+        "score": "99.82",
+        "images": {
+          "raw": "mydocs/pr/assets/integration_20261214_unassigned/10273/aeo/native/raw-007.png",
+          "pdf": "mydocs/pr/assets/integration_20261214_unassigned/10273/aeo/native/pdf-007.png",
+          "review": "mydocs/pr/assets/integration_20261214_unassigned/10273/aeo/native/review-007.png",
+          "overlay": "mydocs/pr/assets/integration_20261214_unassigned/10273/aeo/native/overlay-007.png"
+        }
+      },
+      {
+        "label": "관세청 AEO 차트와 어울림 표",
+        "backend": "fresh WASM",
+        "page": 2,
+        "score": "98.60",
+        "images": {
+          "raw": "mydocs/pr/assets/integration_20261214_unassigned/10273/aeo/wasm/raw-002.png",
+          "pdf": "mydocs/pr/assets/integration_20261214_unassigned/10273/aeo/wasm/pdf-002.png",
+          "review": "mydocs/pr/assets/integration_20261214_unassigned/10273/aeo/wasm/review-002.png",
+          "overlay": "mydocs/pr/assets/integration_20261214_unassigned/10273/aeo/wasm/overlay-002.png"
+        }
+      },
+      {
+        "label": "관세청 AEO 차트와 어울림 표",
+        "backend": "fresh WASM",
+        "page": 7,
+        "score": "99.82",
+        "images": {
+          "raw": "mydocs/pr/assets/integration_20261214_unassigned/10273/aeo/wasm/raw-007.png",
+          "pdf": "mydocs/pr/assets/integration_20261214_unassigned/10273/aeo/wasm/pdf-007.png",
+          "review": "mydocs/pr/assets/integration_20261214_unassigned/10273/aeo/wasm/review-007.png",
+          "overlay": "mydocs/pr/assets/integration_20261214_unassigned/10273/aeo/wasm/overlay-007.png"
+        }
+      }
+    ]
+  },
+  "10274": {
+    "narrative": "저장 vpos가 되감긴 표에서 2쪽의 제목과 3쪽의 본문 배치를 확인했습니다.",
+    "proofs": [
+      {
+        "label": "현장 방문 계획 제목과 본문",
+        "backend": "Native",
+        "page": 2,
+        "score": "100.00",
+        "images": {
+          "raw": "mydocs/pr/assets/integration_20261214_unassigned/10274/rewind/native/raw-002.png",
+          "pdf": "mydocs/pr/assets/integration_20261214_unassigned/10274/rewind/native/pdf-002.png",
+          "review": "mydocs/pr/assets/integration_20261214_unassigned/10274/rewind/native/review-002.png",
+          "overlay": "mydocs/pr/assets/integration_20261214_unassigned/10274/rewind/native/overlay-002.png"
+        }
+      },
+      {
+        "label": "현장 방문 계획 제목과 본문",
+        "backend": "Native",
+        "page": 3,
+        "score": "99.98",
+        "images": {
+          "raw": "mydocs/pr/assets/integration_20261214_unassigned/10274/rewind/native/raw-003.png",
+          "pdf": "mydocs/pr/assets/integration_20261214_unassigned/10274/rewind/native/pdf-003.png",
+          "review": "mydocs/pr/assets/integration_20261214_unassigned/10274/rewind/native/review-003.png",
+          "overlay": "mydocs/pr/assets/integration_20261214_unassigned/10274/rewind/native/overlay-003.png"
+        }
+      },
+      {
+        "label": "현장 방문 계획 제목과 본문",
+        "backend": "fresh WASM",
+        "page": 2,
+        "score": "100.00",
+        "images": {
+          "raw": "mydocs/pr/assets/integration_20261214_unassigned/10274/rewind/wasm/raw-002.png",
+          "pdf": "mydocs/pr/assets/integration_20261214_unassigned/10274/rewind/wasm/pdf-002.png",
+          "review": "mydocs/pr/assets/integration_20261214_unassigned/10274/rewind/wasm/review-002.png",
+          "overlay": "mydocs/pr/assets/integration_20261214_unassigned/10274/rewind/wasm/overlay-002.png"
+        }
+      },
+      {
+        "label": "현장 방문 계획 제목과 본문",
+        "backend": "fresh WASM",
+        "page": 3,
+        "score": "99.98",
+        "images": {
+          "raw": "mydocs/pr/assets/integration_20261214_unassigned/10274/rewind/wasm/raw-003.png",
+          "pdf": "mydocs/pr/assets/integration_20261214_unassigned/10274/rewind/wasm/pdf-003.png",
+          "review": "mydocs/pr/assets/integration_20261214_unassigned/10274/rewind/wasm/review-003.png",
+          "overlay": "mydocs/pr/assets/integration_20261214_unassigned/10274/rewind/wasm/overlay-003.png"
+        }
+      }
+    ]
+  },
+  "10275": {
+    "narrative": "WMF의 대체 물음표가 붙던 11쪽과, 14·21쪽의 행 높이 및 48쪽의 첫 조각 위 여백을 검증했습니다.",
+    "proofs": [
+      {
+        "label": "일자리행정통계 차트와 표",
+        "backend": "Native",
+        "page": 11,
+        "score": "99.73",
+        "images": {
+          "raw": "mydocs/pr/assets/integration_20261214_unassigned/10275/jobs/native/raw-011.png",
+          "pdf": "mydocs/pr/assets/integration_20261214_unassigned/10275/jobs/native/pdf-011.png",
+          "review": "mydocs/pr/assets/integration_20261214_unassigned/10275/jobs/native/review-011.png",
+          "overlay": "mydocs/pr/assets/integration_20261214_unassigned/10275/jobs/native/overlay-011.png"
+        }
+      },
+      {
+        "label": "일자리행정통계 차트와 표",
+        "backend": "Native",
+        "page": 14,
+        "score": "99.82",
+        "images": {
+          "raw": "mydocs/pr/assets/integration_20261214_unassigned/10275/jobs/native/raw-014.png",
+          "pdf": "mydocs/pr/assets/integration_20261214_unassigned/10275/jobs/native/pdf-014.png",
+          "review": "mydocs/pr/assets/integration_20261214_unassigned/10275/jobs/native/review-014.png",
+          "overlay": "mydocs/pr/assets/integration_20261214_unassigned/10275/jobs/native/overlay-014.png"
+        }
+      },
+      {
+        "label": "일자리행정통계 차트와 표",
+        "backend": "Native",
+        "page": 21,
+        "score": "99.81",
+        "images": {
+          "raw": "mydocs/pr/assets/integration_20261214_unassigned/10275/jobs/native/raw-021.png",
+          "pdf": "mydocs/pr/assets/integration_20261214_unassigned/10275/jobs/native/pdf-021.png",
+          "review": "mydocs/pr/assets/integration_20261214_unassigned/10275/jobs/native/review-021.png",
+          "overlay": "mydocs/pr/assets/integration_20261214_unassigned/10275/jobs/native/overlay-021.png"
+        }
+      },
+      {
+        "label": "일자리행정통계 차트와 표",
+        "backend": "Native",
+        "page": 48,
+        "score": "99.94",
+        "images": {
+          "raw": "mydocs/pr/assets/integration_20261214_unassigned/10275/jobs/native/raw-048.png",
+          "pdf": "mydocs/pr/assets/integration_20261214_unassigned/10275/jobs/native/pdf-048.png",
+          "review": "mydocs/pr/assets/integration_20261214_unassigned/10275/jobs/native/review-048.png",
+          "overlay": "mydocs/pr/assets/integration_20261214_unassigned/10275/jobs/native/overlay-048.png"
+        }
+      },
+      {
+        "label": "일자리행정통계 차트와 표",
+        "backend": "fresh WASM",
+        "page": 11,
+        "score": "99.72",
+        "images": {
+          "raw": "mydocs/pr/assets/integration_20261214_unassigned/10275/jobs/wasm/raw-011.png",
+          "pdf": "mydocs/pr/assets/integration_20261214_unassigned/10275/jobs/wasm/pdf-011.png",
+          "review": "mydocs/pr/assets/integration_20261214_unassigned/10275/jobs/wasm/review-011.png",
+          "overlay": "mydocs/pr/assets/integration_20261214_unassigned/10275/jobs/wasm/overlay-011.png"
+        }
+      },
+      {
+        "label": "일자리행정통계 차트와 표",
+        "backend": "fresh WASM",
+        "page": 14,
+        "score": "99.82",
+        "images": {
+          "raw": "mydocs/pr/assets/integration_20261214_unassigned/10275/jobs/wasm/raw-014.png",
+          "pdf": "mydocs/pr/assets/integration_20261214_unassigned/10275/jobs/wasm/pdf-014.png",
+          "review": "mydocs/pr/assets/integration_20261214_unassigned/10275/jobs/wasm/review-014.png",
+          "overlay": "mydocs/pr/assets/integration_20261214_unassigned/10275/jobs/wasm/overlay-014.png"
+        }
+      },
+      {
+        "label": "일자리행정통계 차트와 표",
+        "backend": "fresh WASM",
+        "page": 21,
+        "score": "99.74",
+        "images": {
+          "raw": "mydocs/pr/assets/integration_20261214_unassigned/10275/jobs/wasm/raw-021.png",
+          "pdf": "mydocs/pr/assets/integration_20261214_unassigned/10275/jobs/wasm/pdf-021.png",
+          "review": "mydocs/pr/assets/integration_20261214_unassigned/10275/jobs/wasm/review-021.png",
+          "overlay": "mydocs/pr/assets/integration_20261214_unassigned/10275/jobs/wasm/overlay-021.png"
+        }
+      },
+      {
+        "label": "일자리행정통계 차트와 표",
+        "backend": "fresh WASM",
+        "page": 48,
+        "score": "99.92",
+        "images": {
+          "raw": "mydocs/pr/assets/integration_20261214_unassigned/10275/jobs/wasm/raw-048.png",
+          "pdf": "mydocs/pr/assets/integration_20261214_unassigned/10275/jobs/wasm/pdf-048.png",
+          "review": "mydocs/pr/assets/integration_20261214_unassigned/10275/jobs/wasm/review-048.png",
+          "overlay": "mydocs/pr/assets/integration_20261214_unassigned/10275/jobs/wasm/overlay-048.png"
+        }
+      }
+    ]
+  },
+  "10276": {
+    "narrative": "3쪽 첫 줄의 고립 IVS 전각 전진과 빈 네모, 5쪽 표 다음 그림의 위치를 확인했습니다.",
+    "proofs": [
+      {
+        "label": "농촌진흥청 IVS 글머리와 그림",
+        "backend": "Native",
+        "page": 3,
+        "score": "99.35",
+        "images": {
+          "raw": "mydocs/pr/assets/integration_20261214_unassigned/10276/ivs/native/raw-003.png",
+          "pdf": "mydocs/pr/assets/integration_20261214_unassigned/10276/ivs/native/pdf-003.png",
+          "review": "mydocs/pr/assets/integration_20261214_unassigned/10276/ivs/native/review-003.png",
+          "overlay": "mydocs/pr/assets/integration_20261214_unassigned/10276/ivs/native/overlay-003.png"
+        }
+      },
+      {
+        "label": "농촌진흥청 IVS 글머리와 그림",
+        "backend": "Native",
+        "page": 5,
+        "score": "99.76",
+        "images": {
+          "raw": "mydocs/pr/assets/integration_20261214_unassigned/10276/ivs/native/raw-005.png",
+          "pdf": "mydocs/pr/assets/integration_20261214_unassigned/10276/ivs/native/pdf-005.png",
+          "review": "mydocs/pr/assets/integration_20261214_unassigned/10276/ivs/native/review-005.png",
+          "overlay": "mydocs/pr/assets/integration_20261214_unassigned/10276/ivs/native/overlay-005.png"
+        }
+      },
+      {
+        "label": "농촌진흥청 IVS 글머리와 그림",
+        "backend": "fresh WASM",
+        "page": 3,
+        "score": "99.36",
+        "images": {
+          "raw": "mydocs/pr/assets/integration_20261214_unassigned/10276/ivs/wasm/raw-003.png",
+          "pdf": "mydocs/pr/assets/integration_20261214_unassigned/10276/ivs/wasm/pdf-003.png",
+          "review": "mydocs/pr/assets/integration_20261214_unassigned/10276/ivs/wasm/review-003.png",
+          "overlay": "mydocs/pr/assets/integration_20261214_unassigned/10276/ivs/wasm/overlay-003.png"
+        }
+      },
+      {
+        "label": "농촌진흥청 IVS 글머리와 그림",
+        "backend": "fresh WASM",
+        "page": 5,
+        "score": "99.77",
+        "images": {
+          "raw": "mydocs/pr/assets/integration_20261214_unassigned/10276/ivs/wasm/raw-005.png",
+          "pdf": "mydocs/pr/assets/integration_20261214_unassigned/10276/ivs/wasm/pdf-005.png",
+          "review": "mydocs/pr/assets/integration_20261214_unassigned/10276/ivs/wasm/review-005.png",
+          "overlay": "mydocs/pr/assets/integration_20261214_unassigned/10276/ivs/wasm/overlay-005.png"
+        }
+      }
+    ]
+  },
+  "10280": {
+    "narrative": "8·10쪽의 Inside/Outside 방향을 짝수 쪽의 물리적 좌우와 대조했습니다.",
+    "proofs": [
+      {
+        "label": "안쪽·바깥쪽 좌우 배치",
+        "backend": "Native",
+        "page": 8,
+        "score": "100.00",
+        "images": {
+          "raw": "mydocs/pr/assets/integration_20261214_unassigned/10280/aligns/native/raw-008.png",
+          "pdf": "mydocs/pr/assets/integration_20261214_unassigned/10280/aligns/native/pdf-008.png",
+          "review": "mydocs/pr/assets/integration_20261214_unassigned/10280/aligns/native/review-008.png",
+          "overlay": "mydocs/pr/assets/integration_20261214_unassigned/10280/aligns/native/overlay-008.png"
+        }
+      },
+      {
+        "label": "안쪽·바깥쪽 좌우 배치",
+        "backend": "Native",
+        "page": 10,
+        "score": "100.00",
+        "images": {
+          "raw": "mydocs/pr/assets/integration_20261214_unassigned/10280/aligns/native/raw-010.png",
+          "pdf": "mydocs/pr/assets/integration_20261214_unassigned/10280/aligns/native/pdf-010.png",
+          "review": "mydocs/pr/assets/integration_20261214_unassigned/10280/aligns/native/review-010.png",
+          "overlay": "mydocs/pr/assets/integration_20261214_unassigned/10280/aligns/native/overlay-010.png"
+        }
+      },
+      {
+        "label": "안쪽·바깥쪽 좌우 배치",
+        "backend": "fresh WASM",
+        "page": 8,
+        "score": "100.00",
+        "images": {
+          "raw": "mydocs/pr/assets/integration_20261214_unassigned/10280/aligns/wasm/raw-008.png",
+          "pdf": "mydocs/pr/assets/integration_20261214_unassigned/10280/aligns/wasm/pdf-008.png",
+          "review": "mydocs/pr/assets/integration_20261214_unassigned/10280/aligns/wasm/review-008.png",
+          "overlay": "mydocs/pr/assets/integration_20261214_unassigned/10280/aligns/wasm/overlay-008.png"
+        }
+      },
+      {
+        "label": "안쪽·바깥쪽 좌우 배치",
+        "backend": "fresh WASM",
+        "page": 10,
+        "score": "100.00",
+        "images": {
+          "raw": "mydocs/pr/assets/integration_20261214_unassigned/10280/aligns/wasm/raw-010.png",
+          "pdf": "mydocs/pr/assets/integration_20261214_unassigned/10280/aligns/wasm/pdf-010.png",
+          "review": "mydocs/pr/assets/integration_20261214_unassigned/10280/aligns/wasm/review-010.png",
+          "overlay": "mydocs/pr/assets/integration_20261214_unassigned/10280/aligns/wasm/overlay-010.png"
+        }
+      }
+    ]
+  },
+  "10281": {
+    "narrative": "떠 있는 선행 표와 인라인 표를 독립 배치하는 수정은 통합에 반영했습니다. 체리픽 충돌에서 #10233의 기존 설명과 이 PR의 실제 배치 함수를 함께 보존했습니다.",
+    "proofs": [
+      {
+        "label": "교육부 내신평가 대응 자료의 두 표",
+        "backend": "Native",
+        "page": 1,
+        "score": "100.00",
+        "images": {
+          "raw": "mydocs/pr/assets/integration_20261214_unassigned/10281/institution/native/raw-001.png",
+          "pdf": "mydocs/pr/assets/integration_20261214_unassigned/10281/institution/native/pdf-001.png",
+          "review": "mydocs/pr/assets/integration_20261214_unassigned/10281/institution/native/review-001.png",
+          "overlay": "mydocs/pr/assets/integration_20261214_unassigned/10281/institution/native/overlay-001.png"
+        }
+      },
+      {
+        "label": "교육부 내신평가 대응 자료의 두 표",
+        "backend": "fresh WASM",
+        "page": 1,
+        "score": "100.00",
+        "images": {
+          "raw": "mydocs/pr/assets/integration_20261214_unassigned/10281/institution/wasm/raw-001.png",
+          "pdf": "mydocs/pr/assets/integration_20261214_unassigned/10281/institution/wasm/pdf-001.png",
+          "review": "mydocs/pr/assets/integration_20261214_unassigned/10281/institution/wasm/review-001.png",
+          "overlay": "mydocs/pr/assets/integration_20261214_unassigned/10281/institution/wasm/overlay-001.png"
+        }
+      },
+      {
+        "label": "편람의 보호 대조",
+        "backend": "Native",
+        "page": 130,
+        "score": "99.97",
+        "images": {
+          "raw": "mydocs/pr/assets/integration_20261214_unassigned/10281/handbook/native/raw-130.png",
+          "pdf": "mydocs/pr/assets/integration_20261214_unassigned/10281/handbook/native/pdf-130.png",
+          "review": "mydocs/pr/assets/integration_20261214_unassigned/10281/handbook/native/review-130.png",
+          "overlay": "mydocs/pr/assets/integration_20261214_unassigned/10281/handbook/native/overlay-130.png"
+        }
+      }
+    ]
+  },
+  "10282": {
+    "narrative": "울산 문서의 1·9쪽, 회전 반례 6쪽, 편람의 글상자 반례 8쪽을 대조했습니다. 울산·회전 문서의 원 head와 후보는 Native·WASM 108쪽의 PNG가 모두 같았습니다.",
+    "proofs": [
+      {
+        "label": "울산교육 행정서비스헌장",
+        "backend": "Native",
+        "page": 1,
+        "score": "100.00",
+        "images": {
+          "raw": "mydocs/pr/assets/integration_20261214_unassigned/10282/ulsan/native/raw-001.png",
+          "pdf": "mydocs/pr/assets/integration_20261214_unassigned/10282/ulsan/native/pdf-001.png",
+          "review": "mydocs/pr/assets/integration_20261214_unassigned/10282/ulsan/native/review-001.png",
+          "overlay": "mydocs/pr/assets/integration_20261214_unassigned/10282/ulsan/native/overlay-001.png"
+        }
+      },
+      {
+        "label": "울산교육 행정서비스헌장",
+        "backend": "Native",
+        "page": 9,
+        "score": "99.97",
+        "images": {
+          "raw": "mydocs/pr/assets/integration_20261214_unassigned/10282/ulsan/native/raw-009.png",
+          "pdf": "mydocs/pr/assets/integration_20261214_unassigned/10282/ulsan/native/pdf-009.png",
+          "review": "mydocs/pr/assets/integration_20261214_unassigned/10282/ulsan/native/review-009.png",
+          "overlay": "mydocs/pr/assets/integration_20261214_unassigned/10282/ulsan/native/overlay-009.png"
+        }
+      },
+      {
+        "label": "울산교육 행정서비스헌장",
+        "backend": "fresh WASM",
+        "page": 1,
+        "score": "100.00",
+        "images": {
+          "raw": "mydocs/pr/assets/integration_20261214_unassigned/10282/ulsan/wasm/raw-001.png",
+          "pdf": "mydocs/pr/assets/integration_20261214_unassigned/10282/ulsan/wasm/pdf-001.png",
+          "review": "mydocs/pr/assets/integration_20261214_unassigned/10282/ulsan/wasm/review-001.png",
+          "overlay": "mydocs/pr/assets/integration_20261214_unassigned/10282/ulsan/wasm/overlay-001.png"
+        }
+      },
+      {
+        "label": "울산교육 행정서비스헌장",
+        "backend": "fresh WASM",
+        "page": 9,
+        "score": "99.97",
+        "images": {
+          "raw": "mydocs/pr/assets/integration_20261214_unassigned/10282/ulsan/wasm/raw-009.png",
+          "pdf": "mydocs/pr/assets/integration_20261214_unassigned/10282/ulsan/wasm/pdf-009.png",
+          "review": "mydocs/pr/assets/integration_20261214_unassigned/10282/ulsan/wasm/review-009.png",
+          "overlay": "mydocs/pr/assets/integration_20261214_unassigned/10282/ulsan/wasm/overlay-009.png"
+        }
+      },
+      {
+        "label": "270도 회전 묶음",
+        "backend": "Native",
+        "page": 6,
+        "score": "99.99",
+        "images": {
+          "raw": "mydocs/pr/assets/integration_20261214_unassigned/10282/rotation/native/raw-006.png",
+          "pdf": "mydocs/pr/assets/integration_20261214_unassigned/10282/rotation/native/pdf-006.png",
+          "review": "mydocs/pr/assets/integration_20261214_unassigned/10282/rotation/native/review-006.png",
+          "overlay": "mydocs/pr/assets/integration_20261214_unassigned/10282/rotation/native/overlay-006.png"
+        }
+      },
+      {
+        "label": "270도 회전 묶음",
+        "backend": "fresh WASM",
+        "page": 6,
+        "score": "99.99",
+        "images": {
+          "raw": "mydocs/pr/assets/integration_20261214_unassigned/10282/rotation/wasm/raw-006.png",
+          "pdf": "mydocs/pr/assets/integration_20261214_unassigned/10282/rotation/wasm/pdf-006.png",
+          "review": "mydocs/pr/assets/integration_20261214_unassigned/10282/rotation/wasm/review-006.png",
+          "overlay": "mydocs/pr/assets/integration_20261214_unassigned/10282/rotation/wasm/overlay-006.png"
+        }
+      },
+      {
+        "label": "편람 HWPX의 글상자 정상 대조",
+        "backend": "Native",
+        "page": 8,
+        "score": "100.00",
+        "images": {
+          "raw": "mydocs/pr/assets/integration_20261214_unassigned/10282/handbook/native/raw-008.png",
+          "pdf": "mydocs/pr/assets/integration_20261214_unassigned/10282/handbook/native/pdf-008.png",
+          "review": "mydocs/pr/assets/integration_20261214_unassigned/10282/handbook/native/review-008.png",
+          "overlay": "mydocs/pr/assets/integration_20261214_unassigned/10282/handbook/native/overlay-008.png"
+        }
+      },
+      {
+        "label": "편람 HWPX의 글상자 정상 대조",
+        "backend": "fresh WASM",
+        "page": 8,
+        "score": "100.00",
+        "images": {
+          "raw": "mydocs/pr/assets/integration_20261214_unassigned/10282/handbook/wasm/raw-008.png",
+          "pdf": "mydocs/pr/assets/integration_20261214_unassigned/10282/handbook/wasm/pdf-008.png",
+          "review": "mydocs/pr/assets/integration_20261214_unassigned/10282/handbook/wasm/review-008.png",
+          "overlay": "mydocs/pr/assets/integration_20261214_unassigned/10282/handbook/wasm/overlay-008.png"
+        }
+      }
+    ]
+  },
+  "10283": {
+    "narrative": "경찰청 보도자료 1쪽에서 제목 표가 어울림 표 아래에 놓이는지 확인했습니다.",
+    "proofs": [
+      {
+        "label": "경찰청 보도자료 제목과 표",
+        "backend": "Native",
+        "page": 1,
+        "score": "99.81",
+        "images": {
+          "raw": "mydocs/pr/assets/integration_20261214_unassigned/10283/police/native/raw-001.png",
+          "pdf": "mydocs/pr/assets/integration_20261214_unassigned/10283/police/native/pdf-001.png",
+          "review": "mydocs/pr/assets/integration_20261214_unassigned/10283/police/native/review-001.png",
+          "overlay": "mydocs/pr/assets/integration_20261214_unassigned/10283/police/native/overlay-001.png"
+        }
+      },
+      {
+        "label": "경찰청 보도자료 제목과 표",
+        "backend": "fresh WASM",
+        "page": 1,
+        "score": "99.81",
+        "images": {
+          "raw": "mydocs/pr/assets/integration_20261214_unassigned/10283/police/wasm/raw-001.png",
+          "pdf": "mydocs/pr/assets/integration_20261214_unassigned/10283/police/wasm/pdf-001.png",
+          "review": "mydocs/pr/assets/integration_20261214_unassigned/10283/police/wasm/review-001.png",
+          "overlay": "mydocs/pr/assets/integration_20261214_unassigned/10283/police/wasm/overlay-001.png"
+        }
+      }
+    ]
+  },
+  "10290": {
+    "narrative": "중첩 표 입력 전후와 재저장에서 쪽수와 표의 점유 위치를 확인했습니다.",
+    "proofs": [
+      {
+        "label": "중첩 표 편집 전",
+        "backend": "Native",
+        "page": 2,
+        "score": "100.00",
+        "images": {
+          "raw": "mydocs/pr/assets/integration_20261214_unassigned/10290/nested-before/native/raw-002.png",
+          "pdf": "mydocs/pr/assets/integration_20261214_unassigned/10290/nested-before/native/pdf-002.png",
+          "review": "mydocs/pr/assets/integration_20261214_unassigned/10290/nested-before/native/review-002.png",
+          "overlay": "mydocs/pr/assets/integration_20261214_unassigned/10290/nested-before/native/overlay-002.png"
+        }
+      },
+      {
+        "label": "중첩 표 편집 전",
+        "backend": "fresh WASM",
+        "page": 2,
+        "score": "100.00",
+        "images": {
+          "raw": "mydocs/pr/assets/integration_20261214_unassigned/10290/nested-before/wasm/raw-002.png",
+          "pdf": "mydocs/pr/assets/integration_20261214_unassigned/10290/nested-before/wasm/pdf-002.png",
+          "review": "mydocs/pr/assets/integration_20261214_unassigned/10290/nested-before/wasm/review-002.png",
+          "overlay": "mydocs/pr/assets/integration_20261214_unassigned/10290/nested-before/wasm/overlay-002.png"
+        }
+      },
+      {
+        "label": "중첩 표 편집 후",
+        "backend": "Native",
+        "page": 2,
+        "score": "100.00",
+        "images": {
+          "raw": "mydocs/pr/assets/integration_20261214_unassigned/10290/nested-after/native/raw-002.png",
+          "pdf": "mydocs/pr/assets/integration_20261214_unassigned/10290/nested-after/native/pdf-002.png",
+          "review": "mydocs/pr/assets/integration_20261214_unassigned/10290/nested-after/native/review-002.png",
+          "overlay": "mydocs/pr/assets/integration_20261214_unassigned/10290/nested-after/native/overlay-002.png"
+        }
+      },
+      {
+        "label": "중첩 표 편집 후",
+        "backend": "fresh WASM",
+        "page": 2,
+        "score": "100.00",
+        "images": {
+          "raw": "mydocs/pr/assets/integration_20261214_unassigned/10290/nested-after/wasm/raw-002.png",
+          "pdf": "mydocs/pr/assets/integration_20261214_unassigned/10290/nested-after/wasm/pdf-002.png",
+          "review": "mydocs/pr/assets/integration_20261214_unassigned/10290/nested-after/wasm/review-002.png",
+          "overlay": "mydocs/pr/assets/integration_20261214_unassigned/10290/nested-after/wasm/overlay-002.png"
+        }
+      }
+    ]
+  },
+  "10291": {
+    "narrative": "다단 나누기 뒤 구역 간 간격과 2쪽의 인라인 표가 오른쪽 단에 놓이는 위치를 확인했습니다.",
+    "proofs": [
+      {
+        "label": "대구 교육카드 다단 구역",
+        "backend": "Native",
+        "page": 2,
+        "score": "99.16",
+        "images": {
+          "raw": "mydocs/pr/assets/integration_20261214_unassigned/10291/daegu/native/raw-002.png",
+          "pdf": "mydocs/pr/assets/integration_20261214_unassigned/10291/daegu/native/pdf-002.png",
+          "review": "mydocs/pr/assets/integration_20261214_unassigned/10291/daegu/native/review-002.png",
+          "overlay": "mydocs/pr/assets/integration_20261214_unassigned/10291/daegu/native/overlay-002.png"
+        }
+      },
+      {
+        "label": "대구 교육카드 다단 구역",
+        "backend": "fresh WASM",
+        "page": 2,
+        "score": "99.16",
+        "images": {
+          "raw": "mydocs/pr/assets/integration_20261214_unassigned/10291/daegu/wasm/raw-002.png",
+          "pdf": "mydocs/pr/assets/integration_20261214_unassigned/10291/daegu/wasm/pdf-002.png",
+          "review": "mydocs/pr/assets/integration_20261214_unassigned/10291/daegu/wasm/review-002.png",
+          "overlay": "mydocs/pr/assets/integration_20261214_unassigned/10291/daegu/wasm/overlay-002.png"
+        }
+      }
+    ]
+  },
+  "10294": {
+    "narrative": "D·C·E가 빌드 checkout에서 동일 테스트를 실행하고 건수 집계와 소요 시간 게시를 분리하는 변경을 반영했습니다. 체리픽 충돌을 해결하며 실행 워커의 nextest 설치 액션 v2.90.19를 유지했습니다.",
+    "proofs": []
+  },
+  "10295": {
+    "narrative": "실제 Studio에서 안쪽 셀의 Home/End를 실행하고, 안쪽·바깥쪽 스타일 구분이 HWP·HWPX 재저장 후 유지되는지 확인했습니다.",
+    "proofs": []
+  },
+  "10296": {
+    "narrative": "1·14쪽 배치 개선을 반영했습니다. 2쪽과 뒤쪽 금액 계산에서 곱셈 기호의 원본 전진 폭을 보존하고, 명시된 기호 슬롯이 10쪽의 작은 빈 원을 공급하도록 메인터너 보정을 추가했습니다.",
+    "proofs": [
+      {
+        "label": "용역설계서의 원래 대상과 기호 보정",
+        "backend": "Native",
+        "page": 1,
+        "score": "100.00",
+        "images": {
+          "raw": "mydocs/pr/assets/integration_20261214_unassigned/10296/ukraine/native/raw-001.png",
+          "pdf": "mydocs/pr/assets/integration_20261214_unassigned/10296/ukraine/native/pdf-001.png",
+          "review": "mydocs/pr/assets/integration_20261214_unassigned/10296/ukraine/native/review-001.png",
+          "overlay": "mydocs/pr/assets/integration_20261214_unassigned/10296/ukraine/native/overlay-001.png"
+        }
+      },
+      {
+        "label": "용역설계서의 원래 대상과 기호 보정",
+        "backend": "Native",
+        "page": 2,
+        "score": "99.98",
+        "images": {
+          "raw": "mydocs/pr/assets/integration_20261214_unassigned/10296/ukraine/native/raw-002.png",
+          "pdf": "mydocs/pr/assets/integration_20261214_unassigned/10296/ukraine/native/pdf-002.png",
+          "review": "mydocs/pr/assets/integration_20261214_unassigned/10296/ukraine/native/review-002.png",
+          "overlay": "mydocs/pr/assets/integration_20261214_unassigned/10296/ukraine/native/overlay-002.png"
+        }
+      },
+      {
+        "label": "용역설계서의 원래 대상과 기호 보정",
+        "backend": "Native",
+        "page": 10,
+        "score": "99.96",
+        "images": {
+          "raw": "mydocs/pr/assets/integration_20261214_unassigned/10296/ukraine/native/raw-010.png",
+          "pdf": "mydocs/pr/assets/integration_20261214_unassigned/10296/ukraine/native/pdf-010.png",
+          "review": "mydocs/pr/assets/integration_20261214_unassigned/10296/ukraine/native/review-010.png",
+          "overlay": "mydocs/pr/assets/integration_20261214_unassigned/10296/ukraine/native/overlay-010.png"
+        }
+      },
+      {
+        "label": "용역설계서의 원래 대상과 기호 보정",
+        "backend": "Native",
+        "page": 14,
+        "score": "99.97",
+        "images": {
+          "raw": "mydocs/pr/assets/integration_20261214_unassigned/10296/ukraine/native/raw-014.png",
+          "pdf": "mydocs/pr/assets/integration_20261214_unassigned/10296/ukraine/native/pdf-014.png",
+          "review": "mydocs/pr/assets/integration_20261214_unassigned/10296/ukraine/native/review-014.png",
+          "overlay": "mydocs/pr/assets/integration_20261214_unassigned/10296/ukraine/native/overlay-014.png"
+        }
+      },
+      {
+        "label": "용역설계서의 원래 대상과 기호 보정",
+        "backend": "Native",
+        "page": 17,
+        "score": "99.87",
+        "images": {
+          "raw": "mydocs/pr/assets/integration_20261214_unassigned/10296/ukraine/native/raw-017.png",
+          "pdf": "mydocs/pr/assets/integration_20261214_unassigned/10296/ukraine/native/pdf-017.png",
+          "review": "mydocs/pr/assets/integration_20261214_unassigned/10296/ukraine/native/review-017.png",
+          "overlay": "mydocs/pr/assets/integration_20261214_unassigned/10296/ukraine/native/overlay-017.png"
+        }
+      },
+      {
+        "label": "용역설계서의 원래 대상과 기호 보정",
+        "backend": "fresh WASM",
+        "page": 1,
+        "score": "100.00",
+        "images": {
+          "raw": "mydocs/pr/assets/integration_20261214_unassigned/10296/ukraine/wasm/raw-001.png",
+          "pdf": "mydocs/pr/assets/integration_20261214_unassigned/10296/ukraine/wasm/pdf-001.png",
+          "review": "mydocs/pr/assets/integration_20261214_unassigned/10296/ukraine/wasm/review-001.png",
+          "overlay": "mydocs/pr/assets/integration_20261214_unassigned/10296/ukraine/wasm/overlay-001.png"
+        }
+      },
+      {
+        "label": "용역설계서의 원래 대상과 기호 보정",
+        "backend": "fresh WASM",
+        "page": 2,
+        "score": "99.96",
+        "images": {
+          "raw": "mydocs/pr/assets/integration_20261214_unassigned/10296/ukraine/wasm/raw-002.png",
+          "pdf": "mydocs/pr/assets/integration_20261214_unassigned/10296/ukraine/wasm/pdf-002.png",
+          "review": "mydocs/pr/assets/integration_20261214_unassigned/10296/ukraine/wasm/review-002.png",
+          "overlay": "mydocs/pr/assets/integration_20261214_unassigned/10296/ukraine/wasm/overlay-002.png"
+        }
+      },
+      {
+        "label": "용역설계서의 원래 대상과 기호 보정",
+        "backend": "fresh WASM",
+        "page": 10,
+        "score": "99.95",
+        "images": {
+          "raw": "mydocs/pr/assets/integration_20261214_unassigned/10296/ukraine/wasm/raw-010.png",
+          "pdf": "mydocs/pr/assets/integration_20261214_unassigned/10296/ukraine/wasm/pdf-010.png",
+          "review": "mydocs/pr/assets/integration_20261214_unassigned/10296/ukraine/wasm/review-010.png",
+          "overlay": "mydocs/pr/assets/integration_20261214_unassigned/10296/ukraine/wasm/overlay-010.png"
+        }
+      },
+      {
+        "label": "용역설계서의 원래 대상과 기호 보정",
+        "backend": "fresh WASM",
+        "page": 14,
+        "score": "99.97",
+        "images": {
+          "raw": "mydocs/pr/assets/integration_20261214_unassigned/10296/ukraine/wasm/raw-014.png",
+          "pdf": "mydocs/pr/assets/integration_20261214_unassigned/10296/ukraine/wasm/pdf-014.png",
+          "review": "mydocs/pr/assets/integration_20261214_unassigned/10296/ukraine/wasm/review-014.png",
+          "overlay": "mydocs/pr/assets/integration_20261214_unassigned/10296/ukraine/wasm/overlay-014.png"
+        }
+      },
+      {
+        "label": "용역설계서의 원래 대상과 기호 보정",
+        "backend": "fresh WASM",
+        "page": 17,
+        "score": "99.86",
+        "images": {
+          "raw": "mydocs/pr/assets/integration_20261214_unassigned/10296/ukraine/wasm/raw-017.png",
+          "pdf": "mydocs/pr/assets/integration_20261214_unassigned/10296/ukraine/wasm/pdf-017.png",
+          "review": "mydocs/pr/assets/integration_20261214_unassigned/10296/ukraine/wasm/review-017.png",
+          "overlay": "mydocs/pr/assets/integration_20261214_unassigned/10296/ukraine/wasm/overlay-017.png"
+        }
+      }
+    ]
+  },
+  "10321": {
+    "narrative": "미주 시험지 4종의 페이지 수와 Native 페이지 구조가 같았습니다. 같은 Mac의 7회 교차 측정에서 미주 시험지 4종의 Native·fresh WASM 중앙값이 내려갔습니다.",
+    "proofs": []
+  },
+  "10322": {
+    "narrative": "실제 Studio 키 입력으로 본문 표 앞뒤와 중첩 표 안팎을 오가는 경로를 확인했습니다.",
+    "proofs": []
+  },
+  "10324": {
+    "narrative": "1쪽 제목 표 뒤 제어 꼬리 줄 개선을 반영했습니다. 이어서 공개 원본 3쪽에서 제목 표 사이가 약 27px 좁아지는 원인을 확인해 저장 전진 경계를 메인터너가 보정했습니다.",
+    "proofs": [
+      {
+        "label": "실험동물법 재입법예고",
+        "backend": "Native",
+        "page": 1,
+        "score": "98.85",
+        "images": {
+          "raw": "mydocs/pr/assets/integration_20261214_unassigned/10324/animal/native/raw-001.png",
+          "pdf": "mydocs/pr/assets/integration_20261214_unassigned/10324/animal/native/pdf-001.png",
+          "review": "mydocs/pr/assets/integration_20261214_unassigned/10324/animal/native/review-001.png",
+          "overlay": "mydocs/pr/assets/integration_20261214_unassigned/10324/animal/native/overlay-001.png"
+        }
+      },
+      {
+        "label": "실험동물법 재입법예고",
+        "backend": "fresh WASM",
+        "page": 1,
+        "score": "98.94",
+        "images": {
+          "raw": "mydocs/pr/assets/integration_20261214_unassigned/10324/animal/wasm/raw-001.png",
+          "pdf": "mydocs/pr/assets/integration_20261214_unassigned/10324/animal/wasm/pdf-001.png",
+          "review": "mydocs/pr/assets/integration_20261214_unassigned/10324/animal/wasm/review-001.png",
+          "overlay": "mydocs/pr/assets/integration_20261214_unassigned/10324/animal/wasm/overlay-001.png"
+        }
+      },
+      {
+        "label": "할부거래업자 주요정보 공개의 두 연속 표",
+        "backend": "Native",
+        "page": 3,
+        "score": "99.69",
+        "images": {
+          "raw": "mydocs/pr/assets/integration_20261214_unassigned/10324/installment/native/raw-003.png",
+          "pdf": "mydocs/pr/assets/integration_20261214_unassigned/10324/installment/native/pdf-003.png",
+          "review": "mydocs/pr/assets/integration_20261214_unassigned/10324/installment/native/review-003.png",
+          "overlay": "mydocs/pr/assets/integration_20261214_unassigned/10324/installment/native/overlay-003.png"
+        }
+      },
+      {
+        "label": "할부거래업자 주요정보 공개의 두 연속 표",
+        "backend": "fresh WASM",
+        "page": 3,
+        "score": "99.68",
+        "images": {
+          "raw": "mydocs/pr/assets/integration_20261214_unassigned/10324/installment/wasm/raw-003.png",
+          "pdf": "mydocs/pr/assets/integration_20261214_unassigned/10324/installment/wasm/pdf-003.png",
+          "review": "mydocs/pr/assets/integration_20261214_unassigned/10324/installment/wasm/review-003.png",
+          "overlay": "mydocs/pr/assets/integration_20261214_unassigned/10324/installment/wasm/overlay-003.png"
+        }
+      }
+    ]
+  }
+}

@@ -90,6 +90,43 @@ pub(super) fn draw(canvas: &Canvas, image: &Image, destination: Rect, paint: &Pa
     ) {
         return false;
     }
+    let Some(output) = filter(image, rectangle) else {
+        return false;
+    };
+    canvas.save();
+    canvas.reset_matrix();
+    canvas.draw_image(
+        &output,
+        (rectangle.0.floor() as f32, rectangle.1.floor() as f32),
+        Some(paint),
+    );
+    canvas.restore();
+    true
+}
+
+/// Prefilter only the minified source axis. Keep the original destination
+/// and its full affine transform for final reconstruction and compositing.
+pub(super) fn prefilter(image: &Image, width: f32, height: f32) -> Option<Image> {
+    let (w, h) = (f64::from(image.width()), f64::from(image.height()));
+    if !width.is_finite()
+        || !height.is_finite()
+        || width <= 0.
+        || height <= 0.
+        || w * h > 4_194_304.0
+    {
+        return None;
+    }
+    let target = (
+        f64::from(width.ceil()).min(w),
+        f64::from(height.ceil()).min(h),
+    );
+    if !super::super::anisotropic_sampling::mixed_reduction((w, h), target) {
+        return None;
+    }
+    filter(image, (0., 0., target.0, target.1))
+}
+
+fn filter(image: &Image, rectangle: (f64, f64, f64, f64)) -> Option<Image> {
     let info = ImageInfo::new(
         (image.width(), image.height()),
         ColorType::RGBA8888,
@@ -104,35 +141,23 @@ pub(super) fn draw(canvas: &Canvas, image: &Image, destination: Rect, paint: &Pa
         (0, 0),
         CachingHint::Disallow,
     ) {
-        return false;
+        return None;
     }
-    let Some(raster) = super::super::anisotropic_sampling::rasterize(
+    let raster = super::super::anisotropic_sampling::rasterize(
         &rgba,
         (image.width() as u32, image.height() as u32),
         rectangle,
-    ) else {
-        return false;
-    };
+    )?;
     let output_info = ImageInfo::new(
         (raster.width as i32, raster.height as i32),
         ColorType::RGBA8888,
         AlphaType::Unpremul,
         None,
     );
-    let Some(output) = images::raster_from_data(
+    let output = images::raster_from_data(
         &output_info,
-        Data::new_copy(&raster.rgba),
+        Data::new_with_owner(raster.rgba),
         raster.width as usize * 4,
-    ) else {
-        return false;
-    };
-    canvas.save();
-    canvas.reset_matrix();
-    canvas.draw_image(
-        &output,
-        (rectangle.0.floor() as f32, rectangle.1.floor() as f32),
-        Some(paint),
-    );
-    canvas.restore();
-    true
+    )?;
+    Some(output)
 }

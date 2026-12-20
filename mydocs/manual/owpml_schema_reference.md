@@ -33,3 +33,6 @@ last_verified: 2026-07-16
 - 실제 한컴 동작과 rhwp 구현 판단에는 한컴 원본, 재현 샘플, 기술 정오표를 함께 대조한다.
 - 검증 스크립트는 PowerShell 환경에서 실행한다. 다른 운영체제에서는 스키마 자체를 읽거나 동등한 XML
   검증 도구를 사용한다.
+
+글자 모양의 `CENTER`와 `DOUBLEWAVE`는 [한컴 저장본 대조](../tech/owpml_conformance_observations.md)도 확인한다.
+보존한 Core XML 스키마의 `LineType2`만으로 한/글 2024가 실제로 읽고 쓰는 선 모양을 모두 판정할 수 없다.

@@ -13,6 +13,9 @@
 use sha2::{Digest, Sha256};
 
 pub(crate) const HWP_STREAM: &str = "/RhwpLineSegTags";
+/// Rewritten sections that still carry source-owned line metrics. The existing
+/// bit-31 marker authenticates tag semantics independently of metric ownership.
+pub(crate) const PRESERVED_CACHE_STREAM: &str = "/RhwpPreservedLineCache";
 pub(crate) const MAX_BYTES: usize = 64 * 1024;
 const MAGIC: &[u8; 8] = b"RHWPLT01";
 
@@ -55,4 +58,16 @@ pub(crate) fn authenticates_section(bytes: &[u8], section: &[u8]) -> bool {
     }
     let digest = section_digest(section);
     body.chunks_exact(32).any(|entry| entry == digest)
+}
+
+/// The original marker format also identified the managed-cell cache. A later
+/// rewrite of a source document can authenticate tag semantics without taking
+/// ownership of its untouched cell metrics.
+pub(crate) fn owns_managed_cache(doc: &crate::model::document::Document, body: &[u8]) -> bool {
+    let authenticated = |stream| {
+        doc.extra_streams
+            .iter()
+            .any(|(path, marker)| path == stream && authenticates_section(marker, body))
+    };
+    authenticated(HWP_STREAM) && !authenticated(PRESERVED_CACHE_STREAM)
 }

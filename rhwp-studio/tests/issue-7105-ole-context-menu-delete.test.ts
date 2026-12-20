@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import ko from '../src/i18n/locales/ko.ts';
 import { balancedFrom, functionBodyFrom } from './support/source-guard.ts';
 
 // [#7105] 오른쪽 클릭 메뉴 "지우기(D)"(`insert:picture-delete`)가 OLE 개체를 그림 삭제 명령으로 보냈다.
@@ -75,7 +76,9 @@ test('레거시 수식 OLE는 메뉴와 더블클릭에서 native 수식 전환 
 
   assert.match(inputSrc, /ref\?\.type === 'equation' \|\| ref\?\.type === 'ole'/,
     '#7105: OLE 선택 메뉴에도 수식 전환·편집 항목이 있어야 한다');
-  assert.match(inputSrc, /수식으로 변환하여 편집\.\.\./,
+  assert.match(inputSrc, /ref\.type === 'ole' \? t\('menu\.context\.equationConvertEdit'\)/,
+    '#7105: OLE 선택에는 변환 문구를 써야 한다');
+  assert.equal(ko['menu.context.equationConvertEdit'], '수식으로 변환하여 편집...',
     '#7105: OLE 편집은 변환 동작임을 메뉴에서 알려야 한다');
   assert.match(mouseSrc, /if \(ref && ref\.type === 'ole'\)[\s\S]{0,1200}this\.eventBus\.emit\('equation-edit-request'/,
     '#7105: 차트가 아닌 OLE를 더블클릭하면 같은 수식 편집 요청으로 가야 한다');

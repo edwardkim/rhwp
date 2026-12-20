@@ -1,0 +1,39 @@
+{
+  "exact_devel_git_commit": "dba57115b5b7254568ffc24204db9a90e586e28d",
+  "candidate_git_commit": "bae09cf64a2db153b26766c47881ac3c56aaaa3e",
+  "devel_wasm_ci_provenance": {
+    "success": true,
+    "source_sha": "dba57115b5b7254568ffc24204db9a90e586e28d",
+    "profile": "release",
+    "toolchain": "1.93.1",
+    "verified_ci_run": 47632507970,
+    "verified_ci_artifact": 15980872962,
+    "verified_archive_sha256": "08abcde6cf2a2d01375458cef6d53b80695cce313bcd9f4920f16912a8fbc393",
+    "command": "wasm-pack build --target web --release",
+    "artifacts": {
+      "rhwp.js": {
+        "sha256": "ad677db3d85c6c1142e65fd374c2f0d5853c0e4fbf580c608098ac24c4b2b7a0",
+        "bytes": 645027
+      },
+      "rhwp_bg.wasm": {
+        "sha256": "a26dc0eace2b4b4a59844eb334c9efacb31e4be4483e20c73aa0360c7db7ecb5",
+        "bytes": 29232856
+      }
+    }
+  },
+  "chromium_version": "158.0.8127.18",
+  "devel_confirmed_artifact_fetches": 4,
+  "source_sha256": "aefaf3913470056723e8e58e0fb8f8ae4054cb57b31bc764a6dba5d6c8df2975",
+  "hancom_pdf_sha256": "ac09959a062b0d71f41ddd51f30c190e55995f5c4af2edc13e8f55ea0904604c",
+  "comparison_profile": "print",
+  "compatibility_year": 2024,
+  "dpi": 96,
+  "matching_font_catalogue_inputs": 258,
+  "matching_print_exporter_sha256": "ebcdb7963e53661795e0678181131c936021ab7ef6cbed5f09abac0d41ddaa6f",
+  "same_hancom_rasters": 66,
+  "same_rhwp_rasters": 66,
+  "same_raw_scores": 66,
+  "lower_candidate_pages": [],
+  "min_devel_percent": 95.16129,
+  "min_candidate_percent": 95.16129
+}

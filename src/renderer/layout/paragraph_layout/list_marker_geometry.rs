@@ -19,6 +19,8 @@ pub(crate) struct ListMarkerGeometry {
     pub marker_visible: bool,
     /// 글리프 실측 폭 대신 문서가 정한 글머리표 칸을 예약한다.
     pub uses_fixed_bullet_cell: bool,
+    /// 이전 조판 세대와 비교해 이 마커의 실제 전진이 달라졌다.
+    pub advance_changed: bool,
 }
 
 impl ListMarkerGeometry {
@@ -67,7 +69,7 @@ fn follows_body_size(styles: &ResolvedStyleSet, id: u32) -> bool {
     styles
         .source_char_shapes
         .get(id as usize)
-        .is_some_and(|shape| shape.base_size == 0)
+        .is_some_and(|shape| shape.layout_base_size() == 0)
 }
 
 /// 머리 모양이 참조한 글자 모양 `id` 의 마커 스타일. 기준 크기 0 이면 문단 끝 글자 모양
@@ -229,5 +231,10 @@ pub(super) fn list_marker_geometry_for(
         marker_dx_px: align_dx - area_px,
         marker_visible: area_px > 0.0 && !text.is_empty(),
         uses_fixed_bullet_cell: nominal_bullet,
+        advance_changed: !nominal_bullet && style.hangul2024_layout && text == "•" && {
+            let mut old = style.clone();
+            old.hangul2024_layout = false;
+            marker_text_width(text, &old) != glyph_px
+        },
     }
 }

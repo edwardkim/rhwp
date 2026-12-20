@@ -1,0 +1,5 @@
+page	raw_unmatched_pixels	within_2px_of_text_box	outside_text_boxes	within_text_percent	outside_text_box_pixel_bounds
+4	2718	2718	0	100.00	""
+5	3833	3833	0	100.00	""
+6	4129	4126	3	99.93	579,734,664,971
+8	2353	2353	0	100.00	""

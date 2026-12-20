@@ -405,7 +405,54 @@ pub(super) fn lower(
 ) -> Result<(Vec<Control>, Value, BTreeSet<usize>), String> {
     let allocation = Allocation(&page.import_budget);
     let mut output = Output::default();
+    let unresolved_grid = page.snapshot["tableDetection"]["rejectedComponents"]
+        .as_array()
+        .is_some_and(|items| {
+            items
+                .iter()
+                .any(|item| item["edgeCount"].as_u64().is_some_and(|n| n >= 8))
+        });
     for (ri, region) in page.recognition.body.iter().enumerate() {
+        // Numeric rows with multiple independent fields in an unresolved ruled
+        // grid are not prose paragraphs. Keep their source positioned owners
+        // (including the row labels) until the cell geometry can be recognized.
+        let tabular = unresolved_grid
+            && region
+                .recognition
+                .paragraphs
+                .iter()
+                .flat_map(|p| &p.lines)
+                .filter(|line| {
+                    line.indices
+                        .iter()
+                        .filter(|&&index| {
+                            page.spans.get(index).is_some_and(|span| {
+                                let text = span.text.trim();
+                                text.chars().any(|c| c.is_ascii_digit())
+                                    && text.chars().all(|c| {
+                                        c.is_ascii_digit()
+                                            || c.is_whitespace()
+                                            || ".,%()+-△▲".contains(c)
+                                    })
+                            })
+                        })
+                        .take(5)
+                        .count()
+                        == 5
+                })
+                .take(2)
+                .count()
+                == 2;
+        if tabular {
+            for (pi, paragraph) in region.recognition.paragraphs.iter().enumerate() {
+                allocation.push(&mut output.reports, request_json!(allocation, {
+                    "region":ri,"paragraph":pi,"status":"retained_positioned_spans",
+                    "reason":"unresolved ruled grid with independently positioned numeric fields",
+                    "spans":paragraph.span_indices
+                })?).map_err(message)?;
+            }
+            continue;
+        }
         let mut batch = Vec::new();
         let mut batch_start = checkpoint(doc, typography);
         for (pi, p) in region.recognition.paragraphs.iter().enumerate() {

@@ -1,0 +1,9 @@
+de42770a2725d71da4e384f2db7d691135dfd613 fix(text): 기저 한자 없이 홀로 놓인 이체자 선택자(IVS)는 1em 전진한다
+6f8e9229bf19498ad9ba04628f3613a5c6e4458f docs(pr): 홀로 놓인 이체자 선택자 전진 근거
+e0f7940125e46328d16a2ea510b68cc760daba41 docs(pr): 이체자 선택자 근거의 한컴 둘째 줄 좌표 실측값으로 정정
+34a256c50b96f169834e5a41c8d0ff2a46b7a096 fix(text): 글자 모양 경계에서도 이체자 선택자를 기저 한자와 함께 측정
+2833c6e140be6e9f811477126ace406505b0d461 fix(renderer): 홀로 놓인 이체자 선택자에 한컴 인쇄의 빈 네모 윤곽 표시
+5530949b90102bdc295daa2c5f6ac53d3ab166c0 docs(pr): 한컴 2020 독립 인쇄본과 원본별 출력 영수증 추가
+3fbb8939b766b9b7e4a5ab4a4aa38ce6c8eb23d7 fix(layout): 앞 표의 저장 첫 줄 원점에서 같은 문단의 다음 그림을 배치
+6bc4e70836e120b85352eabb6de54fb66c4eb23e docs(pr): 이체자 선택자와 그림의 독립 인쇄 대조 및 편람 검사 결과 기록
+3e21afd7416813dbeaf30194d0769d67aec2e5c8 docs(test): 실루엣 측정 목록과 다음 문단을 구분해 Clippy 경고 수정

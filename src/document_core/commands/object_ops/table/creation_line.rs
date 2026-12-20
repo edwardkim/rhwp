@@ -3,6 +3,15 @@ use crate::document_core::DocumentCore;
 use crate::model::paragraph::{CharShapeRef, LineSeg, Paragraph};
 use crate::renderer::composer::{reflow_line_segs, ParagraphBox};
 
+/// 빈 칸의 첫 줄은 편집용 견본이다. 저장된 줄로 바꾸면 표 높이 계산도 달라진다.
+pub(super) fn initialize_cell(para: &mut Paragraph, inherited: &LineSeg, width: i32) {
+    para.created_table_cell = true;
+    para.line_segs = vec![LineSeg {
+        segment_width: width,
+        ..inherited.clone()
+    }];
+}
+
 pub(super) fn for_cursor(
     core: &DocumentCore,
     section: usize,
@@ -17,7 +26,13 @@ pub(super) fn for_cursor(
         .first()
         .map(|line| line.segment_width)
         .filter(|width| *width > 0)
-        .unwrap_or(core.document.sections[section].section_def.page_def.width as i32)
+        .unwrap_or_else(|| {
+            core.document.sections[section]
+                .section_def
+                .page_def
+                .layout_stored_size()
+                .0 as i32
+        })
         .max(1);
     for_empty(
         core,

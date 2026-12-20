@@ -1,0 +1,40 @@
+{
+  "page_255_before": "97.65",
+  "page_255_after": "99.45",
+  "min_score": "98.56",
+  "source": "b5285f2331bdfc0b98c9486a89994f4cdebd71b2",
+  "chrome": "Chrome/158.0.8127.108",
+  "page_errors": [],
+  "local_font_faces": 1633,
+  "document_pages": 609,
+  "pages": [
+    {
+      "page": 7,
+      "backend": "canvas2d"
+    },
+    {
+      "page": 240,
+      "backend": "canvas2d"
+    },
+    {
+      "page": 241,
+      "backend": "canvas2d"
+    },
+    {
+      "page": 242,
+      "backend": "canvas2d"
+    },
+    {
+      "page": 255,
+      "backend": "canvas2d"
+    },
+    {
+      "page": 343,
+      "backend": "canvas2d"
+    },
+    {
+      "page": 348,
+      "backend": "canvas2d"
+    }
+  ]
+}

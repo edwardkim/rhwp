@@ -1,0 +1,478 @@
+{
+  "id": "agri-print-exact-mdotum-and-fallback",
+  "preserveSourceMetrics": true,
+  "selectedPrograms": {
+    "(한)각머리A": {
+      "family": "Haansoft Batang",
+      "openTypeCff": false,
+      "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+      "query": "한컴바탕",
+      "trueType": true
+    },
+    "-윤고딕120": {
+      "family": "Haansoft Batang",
+      "openTypeCff": false,
+      "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+      "query": "한컴바탕",
+      "trueType": true
+    },
+    "-윤고딕130": {
+      "family": "Haansoft Batang",
+      "openTypeCff": false,
+      "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+      "query": "한컴바탕",
+      "trueType": true
+    },
+    "-윤고딕310": {
+      "family": "Haansoft Batang",
+      "openTypeCff": false,
+      "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+      "query": "한컴바탕",
+      "trueType": true
+    },
+    "-윤고딕330": {
+      "family": "Haansoft Batang",
+      "openTypeCff": false,
+      "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+      "query": "한컴바탕",
+      "trueType": true
+    },
+    "-윤고딕340": {
+      "family": "Haansoft Batang",
+      "openTypeCff": false,
+      "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+      "query": "한컴바탕",
+      "trueType": true
+    },
+    "-윤명조120": {
+      "family": "Haansoft Batang",
+      "openTypeCff": false,
+      "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+      "query": "한컴바탕",
+      "trueType": true
+    },
+    "-윤명조140": {
+      "family": "Haansoft Batang",
+      "openTypeCff": false,
+      "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+      "query": "한컴바탕",
+      "trueType": true
+    },
+    "-윤명조160": {
+      "family": "Haansoft Batang",
+      "openTypeCff": false,
+      "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+      "query": "한컴바탕",
+      "trueType": true
+    },
+    "HCI Hollyhock": {
+      "family": "HCI Hollyhock",
+      "openTypeCff": true,
+      "programId": "caf905f3d1c48d10aea146b29ec8be00974ee9d143ca1a8a8ea50a39e6b9f20a",
+      "query": "HCI Hollyhock",
+      "trueType": false
+    },
+    "HCI Poppy": {
+      "family": "HCI Poppy",
+      "openTypeCff": true,
+      "programId": "59fe1d2c535db24a87d55d51cc6da181e176c68730ce063b808697bf092c8a56",
+      "query": "HCI Poppy",
+      "trueType": false
+    },
+    "HCI Tulip": {
+      "family": "HCI Tulip",
+      "openTypeCff": true,
+      "programId": "9061ecb4115dbafccdb9d8b7d7b287cd19c0dcd5ebfaecfa7612094ef48d629c",
+      "query": "HCI Tulip",
+      "trueType": false
+    },
+    "HY견고딕": {
+      "family": "HYGothic-Extra",
+      "openTypeCff": false,
+      "programId": "e3dd2d7bb4c42b4106db5106cc8a567c679f2382114e3209293645cae02e36f0",
+      "query": "HY견고딕",
+      "trueType": true
+    },
+    "HY견명조": {
+      "family": "HYMyeongJo-Extra",
+      "openTypeCff": false,
+      "programId": "00cd3af61aabb6117a59ed2cb2b1d5533fc18f9ec541e6c800aa6323298376d3",
+      "query": "HY견명조",
+      "trueType": true
+    },
+    "HY신명조": {
+      "family": "HYSinMyeongJo-Medium",
+      "openTypeCff": false,
+      "programId": "c557c382bc27a4948780df998f85cf6493e42a4569cd624327033de7bd52c367",
+      "query": "HY신명조",
+      "trueType": true
+    },
+    "HY중고딕": {
+      "family": "HYGothic-Medium",
+      "openTypeCff": false,
+      "programId": "f19bd4435ac004182cf09af592a7353c03155fc41620d3cf8b76e556c857cfe4",
+      "query": "HY중고딕",
+      "trueType": true
+    },
+    "HY헤드라인M": {
+      "family": "HYHeadLine-Medium",
+      "openTypeCff": false,
+      "programId": "ac1b909a6c44c48abc008484ee604de3031269067fedfd1e3e9786c3175e1dbb",
+      "query": "HY헤드라인M",
+      "trueType": true
+    },
+    "Times New Roman": {
+      "family": "Times New Roman",
+      "openTypeCff": false,
+      "programId": "05431e66ef394384694c35739bcff3bd67242cc74aca1f13b54c7a92822f0fde",
+      "query": "Times New Roman",
+      "trueType": true
+    },
+    "굴림": {
+      "family": "Gulim",
+      "openTypeCff": false,
+      "programId": "5156b4eb79fe5ffb616278674a649d749d25968903844089b39d181398cdb0c8",
+      "query": "굴림",
+      "trueType": true
+    },
+    "나눔고딕": {
+      "family": "NanumGothic",
+      "openTypeCff": false,
+      "programId": "c30e8357fafc25750806eac3d82b658b39a2bf451656331aae68a62c879e67ef",
+      "query": "나눔고딕",
+      "trueType": true
+    },
+    "나눔고딕 ExtraBold": {
+      "family": "NanumGothicExtraBold",
+      "openTypeCff": false,
+      "programId": "23d97d40d248ec099bdab128a283f2fc4d846bcb52f8bcf6bdd9d72fed72f7c8",
+      "query": "나눔고딕 ExtraBold",
+      "trueType": true
+    },
+    "돋움": {
+      "collectionFace": true,
+      "family": "Dotum",
+      "openTypeCff": false,
+      "programId": "8b227d162052d30a43bfb3fe8f9f2dd63b7b99c9f0a0a043e95dd5000bcf589f",
+      "query": "돋움",
+      "trueType": true
+    },
+    "맑은 고딕": {
+      "family": "Malgun Gothic",
+      "openTypeCff": false,
+      "programId": "f689f79d762a6ba103ef9ba8fc8b8d47af9ce351c837127d4b5897defecd474c",
+      "query": "맑은 고딕",
+      "trueType": true
+    },
+    "명조": {
+      "family": "Myeongjo",
+      "openTypeCff": true,
+      "programId": "7a66f0cb22d74010a873389a37c39238b4dfe0ce7cc50fef7c19c6e358008148",
+      "query": "명조",
+      "trueType": false
+    },
+    "문체부 돋음체": {
+      "family": "MDotum",
+      "query": "MDotum",
+      "trueType": true,
+      "openTypeCff": false,
+      "programId": "sweep-7a91c5c5bca026d7a8c4889622e9693ab95faa85794875b3b6c9d4d4a8377ffd"
+    },
+    "바탕": {
+      "collectionFace": true,
+      "family": "Batang",
+      "openTypeCff": false,
+      "programId": "f82b01308c1572f9520c51b0560c03894ca4ad3683250de9486bdab11c18111a",
+      "query": "바탕",
+      "trueType": true
+    },
+    "바탕체": {
+      "collectionFace": true,
+      "family": "BatangChe",
+      "openTypeCff": false,
+      "programId": "5cb40fa8aa937ecac3954a43397ee2eb8215eb0d264284869cb1d8c609587b36",
+      "query": "바탕체",
+      "trueType": true
+    },
+    "산돌고딕 M": {
+      "family": "Haansoft Batang",
+      "openTypeCff": false,
+      "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+      "query": "한컴바탕",
+      "trueType": true
+    },
+    "산돌명조 L": {
+      "family": "Haansoft Batang",
+      "openTypeCff": false,
+      "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+      "query": "한컴바탕",
+      "trueType": true
+    },
+    "산세리프": {
+      "family": "Sans Serif",
+      "openTypeCff": true,
+      "programId": "a6ab9db89a46f4bda24663f16b674d2c5001ed99e3221398a87ba0fbf7277c5b",
+      "query": "산세리프",
+      "trueType": false
+    },
+    "신명 견고딕": {
+      "family": "Sinmyeong Gyeongothic",
+      "openTypeCff": true,
+      "programId": "b5d502d46c73b260d5187daa2c1928ddbe31cb0960c73abc2d97eb1bae4e79a1",
+      "query": "신명 견고딕",
+      "trueType": false
+    },
+    "신명 세명조": {
+      "family": "Sinmyeong Semyeongjo",
+      "openTypeCff": true,
+      "programId": "8eb0d6537d9952292917f82e5f4076c4ff9609fc3227fcc615ade8326b7f974f",
+      "query": "신명 세명조",
+      "trueType": false
+    },
+    "신명 신명조": {
+      "family": "Sinmyeong Sinmyeongjo",
+      "openTypeCff": true,
+      "programId": "80d31a40c85abfe496178e5cec06bec1433050637cc7d58852f3fe17e539b0a6",
+      "query": "신명 신명조",
+      "trueType": false
+    },
+    "신명 태고딕": {
+      "family": "Sinmyeong Taegothic",
+      "openTypeCff": true,
+      "programId": "ba4e914bf0f07e1c126d3acae29006c51a9d57252dc2ba9d7f4f1a4e67dd6ae2",
+      "query": "신명 태고딕",
+      "trueType": false
+    },
+    "옥션고딕 L": {
+      "family": "Haansoft Batang",
+      "openTypeCff": false,
+      "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+      "query": "한컴바탕",
+      "trueType": true
+    },
+    "한양중고딕": {
+      "family": "HY Junggothic",
+      "openTypeCff": true,
+      "programId": "6cd32c1a6d3c5915cd419e142c619daf1007803a3bb9f8d1ca22067286d33101",
+      "query": "한양중고딕",
+      "trueType": false
+    },
+    "한컴바탕": {
+      "family": "Haansoft Batang",
+      "openTypeCff": false,
+      "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+      "query": "한컴바탕",
+      "trueType": true
+    },
+    "함초롬돋움": {
+      "family": "HCR Dotum",
+      "openTypeCff": false,
+      "programId": "c36d6e8cd9be327ac66f414e223e8c58137d54f8f98f8213b80d2cece863e1ee",
+      "query": "함초롬돋움",
+      "trueType": true
+    },
+    "함초롬바탕": {
+      "family": "HCR Batang",
+      "openTypeCff": false,
+      "programId": "6247c14b4d48d9c44d37124d74a8d3428c822e82dfa2cd3cd66cd74489e0171b",
+      "query": "함초롬바탕",
+      "trueType": true
+    },
+    "휴먼고딕": {
+      "family": "휴먼고딕",
+      "openTypeCff": false,
+      "programId": "e9534577580ba8829e37776725f278125b03f637a371ac7a7feadccc0856c454",
+      "query": "휴먼고딕",
+      "trueType": true
+    },
+    "휴먼명조": {
+      "family": "휴먼명조",
+      "openTypeCff": false,
+      "programId": "e1da3e97207d8092ba4e16df14aff3e35438aaf35d337afc09a6ec83742520b7",
+      "query": "휴먼명조",
+      "trueType": true
+    }
+  },
+  "substitutions": {
+    "(한)각머리A": "Haansoft Batang",
+    "-윤고딕120": "Haansoft Batang",
+    "-윤고딕130": "Haansoft Batang",
+    "-윤고딕310": "Haansoft Batang",
+    "-윤고딕330": "Haansoft Batang",
+    "-윤고딕340": "Haansoft Batang",
+    "-윤명조120": "Haansoft Batang",
+    "-윤명조140": "Haansoft Batang",
+    "-윤명조160": "Haansoft Batang",
+    "HCI Hollyhock": "HCI Hollyhock",
+    "HCI Poppy": "HCI Poppy",
+    "HCI Tulip": "HCI Tulip",
+    "HY견고딕": "HYGothic-Extra",
+    "HY견명조": "HYMyeongJo-Extra",
+    "HY신명조": "HYSinMyeongJo-Medium",
+    "HY중고딕": "HYGothic-Medium",
+    "HY헤드라인M": "HYHeadLine-Medium",
+    "Times New Roman": "Times New Roman",
+    "굴림": "Gulim",
+    "나눔고딕": "NanumGothic",
+    "나눔고딕 ExtraBold": "NanumGothicExtraBold",
+    "돋움": "Dotum",
+    "맑은 고딕": "Malgun Gothic",
+    "명조": "Myeongjo",
+    "바탕": "Batang",
+    "바탕체": "BatangChe",
+    "산돌고딕 M": "Haansoft Batang",
+    "산돌명조 L": "Haansoft Batang",
+    "산세리프": "Sans Serif",
+    "신명 견고딕": "Sinmyeong Gyeongothic",
+    "신명 세명조": "Sinmyeong Semyeongjo",
+    "신명 신명조": "Sinmyeong Sinmyeongjo",
+    "신명 태고딕": "Sinmyeong Taegothic",
+    "옥션고딕 L": "Haansoft Batang",
+    "한양중고딕": "HY Junggothic",
+    "한컴바탕": "Haansoft Batang",
+    "함초롬돋움": "HCR Dotum",
+    "함초롬바탕": "HCR Batang",
+    "휴먼고딕": "휴먼고딕",
+    "휴먼명조": "휴먼명조"
+  },
+  "trueTypeFaces": [
+    "Batang",
+    "BatangChe",
+    "Dotum",
+    "Gulim",
+    "HCR Batang",
+    "HCR Dotum",
+    "HYGothic-Extra",
+    "HYGothic-Medium",
+    "HYHeadLine-Medium",
+    "HYMyeongJo-Extra",
+    "HYSinMyeongJo-Medium",
+    "Haansoft Batang",
+    "Malgun Gothic",
+    "NanumGothic",
+    "NanumGothicExtraBold",
+    "Times New Roman",
+    "휴먼고딕",
+    "휴먼명조",
+    "MDotum"
+  ],
+  "documentSubstitutions": [
+    {
+      "languageSlot": 0,
+      "fontId": 13,
+      "source": "한양신명조",
+      "target": "HY Sinmyeongjo",
+      "query": "한양신명조",
+      "programId": "2a95fc12a4d0961d2fb09ca7cc60c11ff8b19a991e6055ad43ce851e09c6a760"
+    },
+    {
+      "languageSlot": 1,
+      "fontId": 13,
+      "source": "한양신명조",
+      "target": "Gulim",
+      "query": "Gulim",
+      "programId": "sweep-6ff0f49540efc2a6fd980d95e3d930635635b082dd1c10d31fe81b7971d7fdab"
+    },
+    {
+      "languageSlot": 2,
+      "fontId": 12,
+      "source": "한양신명조",
+      "target": "HY Sinmyeongjo",
+      "query": "한양신명조",
+      "programId": "2a95fc12a4d0961d2fb09ca7cc60c11ff8b19a991e6055ad43ce851e09c6a760"
+    },
+    {
+      "languageSlot": 3,
+      "fontId": 12,
+      "source": "한양신명조",
+      "target": "HY Sinmyeongjo",
+      "query": "한양신명조",
+      "programId": "2a95fc12a4d0961d2fb09ca7cc60c11ff8b19a991e6055ad43ce851e09c6a760"
+    },
+    {
+      "languageSlot": 4,
+      "fontId": 12,
+      "source": "한양신명조",
+      "target": "HY Sinmyeongjo",
+      "query": "한양신명조",
+      "programId": "2a95fc12a4d0961d2fb09ca7cc60c11ff8b19a991e6055ad43ce851e09c6a760"
+    },
+    {
+      "languageSlot": 5,
+      "fontId": 12,
+      "source": "한양신명조",
+      "target": "HY Sinmyeongjo",
+      "query": "한양신명조",
+      "programId": "2a95fc12a4d0961d2fb09ca7cc60c11ff8b19a991e6055ad43ce851e09c6a760"
+    },
+    {
+      "languageSlot": 0,
+      "fontId": 24,
+      "source": "문체부 돋음체",
+      "target": "MDotum",
+      "query": "MDotum",
+      "programId": "sweep-7a91c5c5bca026d7a8c4889622e9693ab95faa85794875b3b6c9d4d4a8377ffd"
+    },
+    {
+      "languageSlot": 1,
+      "fontId": 28,
+      "source": "문체부 돋음체",
+      "target": "Haansoft Batang",
+      "query": "한컴바탕",
+      "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c"
+    },
+    {
+      "languageSlot": 2,
+      "fontId": 24,
+      "source": "문체부 돋음체",
+      "target": "MDotum",
+      "query": "MDotum",
+      "programId": "sweep-7a91c5c5bca026d7a8c4889622e9693ab95faa85794875b3b6c9d4d4a8377ffd"
+    },
+    {
+      "languageSlot": 3,
+      "fontId": 25,
+      "source": "문체부 돋음체",
+      "target": "MDotum",
+      "query": "MDotum",
+      "programId": "sweep-7a91c5c5bca026d7a8c4889622e9693ab95faa85794875b3b6c9d4d4a8377ffd"
+    },
+    {
+      "languageSlot": 4,
+      "fontId": 22,
+      "source": "문체부 돋음체",
+      "target": "MDotum",
+      "query": "MDotum",
+      "programId": "sweep-7a91c5c5bca026d7a8c4889622e9693ab95faa85794875b3b6c9d4d4a8377ffd"
+    },
+    {
+      "languageSlot": 5,
+      "fontId": 22,
+      "source": "문체부 돋음체",
+      "target": "MDotum",
+      "query": "MDotum",
+      "programId": "sweep-7a91c5c5bca026d7a8c4889622e9693ab95faa85794875b3b6c9d4d4a8377ffd"
+    },
+    {
+      "languageSlot": 6,
+      "fontId": 22,
+      "source": "문체부 돋음체",
+      "target": "MDotum",
+      "query": "MDotum",
+      "programId": "sweep-7a91c5c5bca026d7a8c4889622e9693ab95faa85794875b3b6c9d4d4a8377ffd"
+    }
+  ],
+  "documentGlyphFallbacks": [
+    {
+      "languageSlot": 1,
+      "fontId": 14,
+      "source": "한양중고딕",
+      "faces": [
+        "Dotum"
+      ]
+    }
+  ],
+  "replaceSourceMetricsFor": [
+    "문체부 돋음체"
+  ]
+}

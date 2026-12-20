@@ -1,0 +1,182 @@
+[
+  {
+    "input": 0,
+    "format": "Hwp",
+    "round": 1,
+    "id": 2,
+    "definitionStart": 0,
+    "expectedLevel1Start": 3,
+    "level1Start": 3
+  },
+  {
+    "input": 0,
+    "format": "Hwp",
+    "round": 2,
+    "id": 2,
+    "definitionStart": 0,
+    "expectedLevel1Start": 3,
+    "level1Start": 3
+  },
+  {
+    "input": 0,
+    "format": "Hwpx",
+    "round": 1,
+    "id": 2,
+    "definitionStart": 0,
+    "expectedLevel1Start": 3,
+    "level1Start": 3
+  },
+  {
+    "input": 0,
+    "format": "Hwpx",
+    "round": 2,
+    "id": 2,
+    "definitionStart": 0,
+    "expectedLevel1Start": 3,
+    "level1Start": 3
+  },
+  {
+    "input": 1,
+    "format": "Hwp",
+    "round": 1,
+    "id": 2,
+    "definitionStart": 1,
+    "expectedLevel1Start": 3,
+    "level1Start": 3
+  },
+  {
+    "input": 1,
+    "format": "Hwp",
+    "round": 2,
+    "id": 2,
+    "definitionStart": 1,
+    "expectedLevel1Start": 3,
+    "level1Start": 3
+  },
+  {
+    "input": 1,
+    "format": "Hwpx",
+    "round": 1,
+    "id": 2,
+    "definitionStart": 1,
+    "expectedLevel1Start": 3,
+    "level1Start": 3
+  },
+  {
+    "input": 1,
+    "format": "Hwpx",
+    "round": 2,
+    "id": 2,
+    "definitionStart": 1,
+    "expectedLevel1Start": 3,
+    "level1Start": 3
+  },
+  {
+    "input": 5,
+    "format": "Hwp",
+    "round": 1,
+    "id": 2,
+    "definitionStart": 5,
+    "expectedLevel1Start": 3,
+    "level1Start": 3
+  },
+  {
+    "input": 5,
+    "format": "Hwp",
+    "round": 2,
+    "id": 2,
+    "definitionStart": 5,
+    "expectedLevel1Start": 3,
+    "level1Start": 3
+  },
+  {
+    "input": 5,
+    "format": "Hwpx",
+    "round": 1,
+    "id": 2,
+    "definitionStart": 5,
+    "expectedLevel1Start": 3,
+    "level1Start": 3
+  },
+  {
+    "input": 5,
+    "format": "Hwpx",
+    "round": 2,
+    "id": 2,
+    "definitionStart": 5,
+    "expectedLevel1Start": 3,
+    "level1Start": 3
+  },
+  {
+    "input": 65535,
+    "format": "Hwp",
+    "round": 1,
+    "id": 2,
+    "definitionStart": 65535,
+    "expectedLevel1Start": 3,
+    "level1Start": 3
+  },
+  {
+    "input": 65535,
+    "format": "Hwp",
+    "round": 2,
+    "id": 2,
+    "definitionStart": 65535,
+    "expectedLevel1Start": 3,
+    "level1Start": 3
+  },
+  {
+    "input": 65535,
+    "format": "Hwpx",
+    "round": 1,
+    "id": 2,
+    "definitionStart": 65535,
+    "expectedLevel1Start": 3,
+    "level1Start": 3
+  },
+  {
+    "input": 65535,
+    "format": "Hwpx",
+    "round": 2,
+    "id": 2,
+    "definitionStart": 65535,
+    "expectedLevel1Start": 3,
+    "level1Start": 3
+  },
+  {
+    "input": "omitted",
+    "format": "Hwp",
+    "round": 1,
+    "id": 2,
+    "definitionStart": 3,
+    "expectedLevel1Start": 3,
+    "level1Start": 3
+  },
+  {
+    "input": "omitted",
+    "format": "Hwp",
+    "round": 2,
+    "id": 2,
+    "definitionStart": 3,
+    "expectedLevel1Start": 3,
+    "level1Start": 3
+  },
+  {
+    "input": "omitted",
+    "format": "Hwpx",
+    "round": 1,
+    "id": 2,
+    "definitionStart": 3,
+    "expectedLevel1Start": 3,
+    "level1Start": 3
+  },
+  {
+    "input": "omitted",
+    "format": "Hwpx",
+    "round": 2,
+    "id": 2,
+    "definitionStart": 3,
+    "expectedLevel1Start": 3,
+    "level1Start": 3
+  }
+]

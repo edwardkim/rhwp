@@ -1,0 +1,48 @@
+[
+  {
+    "issue": "7587",
+    "backend": "direct",
+    "pdf_sha256": "aad3c8389c06cce4cbf886566791aaceefb62a816570023b9f31cfbc0c336f20",
+    "pages": 2,
+    "minimum": 99.91,
+    "scores": [
+      "99.91",
+      "99.95"
+    ],
+    "tsv": "mydocs/pr/assets/issues-oldest-batch04-20261219/actual-export/7587/direct/silhouette.tsv"
+  },
+  {
+    "issue": "7587",
+    "backend": "svg",
+    "pdf_sha256": "a01b4db87ca2bdcb45c1d43c11a849d59cd960e2f0192f906eb05b45c686e309",
+    "pages": 2,
+    "minimum": 99.86,
+    "scores": [
+      "99.86",
+      "99.90"
+    ],
+    "tsv": "mydocs/pr/assets/issues-oldest-batch04-20261219/actual-export/7587/svg/silhouette.tsv"
+  },
+  {
+    "issue": "7623",
+    "backend": "direct",
+    "pdf_sha256": "6098582248b7ceb91913461662e11b7489d274cadc0d08dd9b10702b7193e948",
+    "pages": 1,
+    "minimum": 100.0,
+    "scores": [
+      "100.00"
+    ],
+    "tsv": "mydocs/pr/assets/issues-oldest-batch04-20261219/actual-export/7623/direct/silhouette.tsv"
+  },
+  {
+    "issue": "7623",
+    "backend": "svg",
+    "pdf_sha256": "b51297c39f4771a8f031a6713ecfed731092922e38c8a2afc95f97cecee8617f",
+    "pages": 1,
+    "minimum": 99.91,
+    "scores": [
+      "99.91"
+    ],
+    "tsv": "mydocs/pr/assets/issues-oldest-batch04-20261219/actual-export/7623/svg/silhouette.tsv"
+  }
+]

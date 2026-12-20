@@ -151,41 +151,27 @@ fn equation_typeface_chain(
     )
 }
 
-pub(super) fn draw_hancom_glyphs(
-    canvas: &Canvas,
-    fonts: &EquationFonts<'_>,
-    run: &GlyphRun,
-    x: f64,
-    baseline_y: f64,
-    font_size: f64,
-    color: Color,
-) {
+/// 원 수식 face로 쓸 수 있는 실제 프로그램. 이 목록에 글리프가 있어야 원 코드를 그린다.
+fn source_face_candidates(fonts: &EquationFonts<'_>, family: &str) -> Vec<TypefaceCandidate> {
     // Keep an installed/supplied original face first, including its regular
     // metrics. Only missing characters enter the equation fallback ladder.
-    let original =
-        match_supplied_family(fonts.custom_typefaces, run.font_family, FontStyle::normal())
-            .or_else(|| {
-                match_supplied_family(
-                    fonts.bundled_typefaces,
-                    run.font_family,
-                    FontStyle::normal(),
-                )
-            })
-            .or_else(|| {
-                match_system_family_style(
-                    fonts.font_mgr,
-                    fonts.system_families,
-                    run.font_family,
-                    FontStyle::normal(),
-                )
-            });
+    let original = match_supplied_family(fonts.custom_typefaces, family, FontStyle::normal())
+        .or_else(|| match_supplied_family(fonts.bundled_typefaces, family, FontStyle::normal()))
+        .or_else(|| {
+            match_system_family_style(
+                fonts.font_mgr,
+                fonts.system_families,
+                family,
+                FontStyle::normal(),
+            )
+        });
     let mut primary = original
         .into_iter()
         .map(|typeface| TypefaceCandidate::primary(typeface, "hancomEquation"))
         .collect::<Vec<_>>();
     // 같은 원 family의 한글·영문 분리 프로그램도 다른 family보다 먼저 쓴다.
     // 생성된 legacy fallback을 원 프로그램으로 취급해 private code 해석을 건너뛰지 않는다.
-    let families = declared_family_candidates(run.font_family);
+    let families = declared_family_candidates(family);
     for candidate in typeface_candidates_for_families(
         fonts.font_mgr,
         fonts.system_families,
@@ -203,6 +189,24 @@ pub(super) fn draw_hancom_glyphs(
             primary.push(candidate);
         }
     }
+    primary
+}
+
+/// 원 수식 face의 실제 프로그램이 이 글자를 갖는가. 글리프 런과 같은 후보 목록으로 판정한다.
+pub(super) fn source_face_covers(fonts: &EquationFonts<'_>, family: &str, character: char) -> bool {
+    select_typeface_for_character(&source_face_candidates(fonts, family), character).is_some()
+}
+
+pub(super) fn draw_hancom_glyphs(
+    canvas: &Canvas,
+    fonts: &EquationFonts<'_>,
+    run: &GlyphRun,
+    x: f64,
+    baseline_y: f64,
+    font_size: f64,
+    color: Color,
+) {
+    let primary = source_face_candidates(fonts, run.font_family);
     let mut fallbacks = [None, None];
     let mut semantic_text = None;
     let mut paint = Paint::default();

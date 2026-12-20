@@ -168,7 +168,6 @@ impl TypesetEngine {
                 0.0,
                 frame_vpos,
                 self.dpi,
-                false,
             )
         };
         let first = frame(first_index, first, second, first_table, 0)?;
@@ -266,4 +265,105 @@ fn accept_frame<S: Storage>(
     )?;
     st.align_flow_to(placement.occupied_bottom);
     Ok(())
+}
+
+/// [#8480] 앞 부동 표의 마지막 조각 바로 뒤를 저장된 인라인 줄이
+/// 소유하면 그보다 앞서 앵커된 부동 표가 그 공간을 가로챌 수 없다.
+/// 다음 명시적 쪽 경계까지 원래 줄 사다리가 닫히는 경우에만 이월한다.
+pub(super) fn stored_float_after_inline_tail(
+    st: &TypesetState,
+    paragraphs: &[Paragraph],
+    index: usize,
+    styles: &ResolvedStyleSet,
+    forced: &HashSet<usize>,
+    dpi: f64,
+) -> Option<usize> {
+    let [PageItem::PartialTable {
+        para_index,
+        control_index,
+        is_continuation: true,
+        end_row,
+        end_cut,
+        ..
+    }] = st.current_items.as_slice()
+    else {
+        return None;
+    };
+    if *para_index + 1 != index
+        || !end_cut.is_empty()
+        || st.has_deferred_table_controls()
+        || !st.profile.hwp5_stored_pagination_layout()
+        || st.profile.session_edited()
+        || st.col_count != 1
+        || st.current_footnote_height != 0.0
+        || st.current_zone_y_offset != 0.0
+        || forced.contains(&index)
+        || forced.contains(&(index + 1))
+    {
+        return None;
+    }
+    let previous = paragraphs.get(*para_index)?;
+    let Control::Table(prev) = previous.controls.get(*control_index)? else {
+        return None;
+    };
+    let host = paragraphs.get(index)?;
+    let inline = paragraphs.get(index + 1)?;
+    let [Control::Table(float)] = host.controls.as_slice() else {
+        return None;
+    };
+    let anchor = stored_line_origin(host)?;
+    let opening = stored_line_origin(inline)?;
+    let (_, line) = crate::renderer::composer::stored_owned_tac_line(inline, 0)?;
+    let last = previous.line_segs.last()?;
+    if *end_row != usize::from(prev.row_count)
+        || !crate::renderer::float_placement::is_para_topbottom_float(&prev.common)
+        || !crate::renderer::float_placement::is_para_topbottom_float(&float.common)
+        // 이월 표 자체를 저장 높이 한 상자로 수용하지 않는다. 행 분할은
+        // 다음 쪽의 일반 측정 경로에 맡기고, 여기서는 앵커와 칸의 편집만 배제한다.
+        || float.cells.iter().any(|cell| {
+            cell.dirty_flag || cell.paragraphs.iter().any(|p| {
+                p.stored_text_partition_is_dirty() || p.cell_format_vpos_dirty
+            })
+        })
+        || float.layout_page_break() != crate::model::table::TablePageBreak::RowBreak
+        || float.common.vertical_offset != 0
+        || float.caption.is_some()
+        || !unforced_style(host, styles)
+        || !unforced_style(inline, styles)
+        || last
+            .vertical_pos
+            .checked_add(last.line_height)?
+            .checked_add(last.line_spacing)?
+            != anchor
+        || anchor >= opening
+        || opening != crate::renderer::px_to_hwpunit(st.current_height, dpi)
+        || crate::renderer::hwpunit_to_px(i32::try_from(float.common.height).ok()?, dpi)
+            + st.current_height
+            <= st.available_height()
+    {
+        return None;
+    }
+    let mut expected = opening
+        .checked_add(line.line_height)?
+        .checked_add(line.line_spacing)?;
+    for (i, p) in paragraphs.iter().enumerate().skip(index + 2) {
+        if crate::renderer::hwpunit_to_px(expected, dpi) > st.available_height() {
+            return None;
+        }
+        if p.column_type == ColumnBreakType::Page {
+            return Some(i);
+        }
+        if forced.contains(&i)
+            || !p.controls.is_empty()
+            || !unforced_style(p, styles)
+            || stored_line_origin(p)? != expected
+        {
+            return None;
+        }
+        let line = &p.line_segs[0];
+        expected = expected
+            .checked_add(line.line_height)?
+            .checked_add(line.line_spacing)?;
+    }
+    None
 }

@@ -1894,6 +1894,14 @@ fn recipes() -> Vec<Recipe> {
             exit: 0,
             ndjson: false,
         },
+        Recipe {
+            command: "bench",
+            doc: Some(doclang.clone()),
+            args: vec![s("bench"), p(&doclang), s("-n"), s("1"), s("--json")],
+            stdin: None,
+            exit: 0,
+            ndjson: false,
+        },
         // [#3918 승격 3호] scan — 파싱이 성공하는 표본이므로 probe.error 는 실리지
         // 않는다. 스윕의 관심은 판정 결과가 아니라 표지(untrustedContent·Fields)가
         // 항상 실리고 지도 밖 경로를 광고하지 않는 것이다.
@@ -2690,6 +2698,57 @@ const CONDITIONAL_RECORD_FIELDS: &[(&str, &str, &str)] = &[
         "insert-shape/insert-image 전용. 스윕 레시피는 fill-fields/set-cell 이라 height 를 안 낸다",
     ),
 ];
+
+/// [#10231] 벤치는 한 파일에서 모든 최상위 키를 낸다. 공통 출처 표지를
+/// 확인한 뒤 나머지 키와 CLI·MCP의 선언을 양방향으로 대조한다.
+#[test]
+fn bench_only_exposes_measures_and_common_provenance_marks() {
+    let cap = capabilities();
+    let command = cap["commands"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|c| c["name"] == "bench")
+        .unwrap();
+    assert_eq!(command["json"], true);
+    assert_eq!(command["batch"], false);
+    let mcp = json_of(&["capabilities", "--mcp"]);
+    let tool = mcp["tools"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|t| t["name"] == "hwp_bench")
+        .unwrap();
+    assert_eq!(tool["annotations"]["readOnlyHint"], true);
+    assert_eq!(tool["inputSchema"]["required"], serde_json::json!(["path"]));
+    assert_eq!(
+        tool["inputSchema"]["properties"].as_object().unwrap().len(),
+        1
+    );
+    assert_eq!(
+        tool["cli"]["args"],
+        serde_json::json!(["bench", "--json", "{path}"])
+    );
+    assert!(tool["cli"].get("optionalArgs").is_none());
+
+    let path = sample(DOCLANG_SAMPLE);
+    let envelope = json_of(&["bench", "--json", path.to_str().unwrap(), "-n", "1"]);
+    assert_eq!(envelope["untrustedContent"], false);
+    assert_eq!(envelope["untrustedFields"], serde_json::json!([]));
+    let actual: BTreeSet<_> = envelope
+        .as_object()
+        .unwrap()
+        .keys()
+        .map(String::as_str)
+        .filter(|field| !matches!(*field, "untrustedContent" | "untrustedFields"))
+        .collect();
+    for declaration in [&command["recordFields"], &tool["outputFields"]] {
+        let fields = declaration.as_array().unwrap();
+        let advertised: BTreeSet<_> = fields.iter().map(|f| f.as_str().unwrap()).collect();
+        assert_eq!(fields.len(), advertised.len(), "중복 필드");
+        assert_eq!(actual, advertised);
+    }
+}
 
 #[test]
 fn declared_record_fields_actually_appear_in_envelopes() {

@@ -9,13 +9,15 @@ import threading
 import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "examples"))
+import benchmark_cell_typing
+import native_long_document_probe
 from native_host import NativeCallError
 from native_worker import NativeWorker
 
 
-BASIC_TABLE = Path(__file__).resolve().parents[3] / "samples/hwpx/basic-table-01.hwpx"
-APPLICATION_FORM = (Path(__file__).resolve().parents[3]
-                    / "samples/issue5599_oracle/3191107_leave_request_form.hwpx")
+SAMPLES = Path(__file__).resolve().parents[3] / "samples"
+BASIC_TABLE = SAMPLES / "hwpx/basic-table-01.hwpx"
+APPLICATION_FORM = SAMPLES / "issue5599_oracle/3191107_leave_request_form.hwpx"
 
 
 def accepted(worker, command):
@@ -367,6 +369,8 @@ def nested_cell_contract(library):
         name_only = {name_label + 1: "홍길동"}
         expected = expected_contents({**name_only, applicant_birth_label + 1: birthdate})
         assert contents(worker, target) == expected
+        assert call("clearCaches")["target"] == target
+        assert contents(worker, target) == expected
         undone = edit("undo")
         assert undone["selection"] == selection_at(applicant_birth), undone
         assert contents(worker, target) == expected_contents(name_only)
@@ -415,6 +419,8 @@ def buffer_quota_contract(library):
             outcome = accepted(worker, {"op": "replace", "target": target,
                                         "text": "버퍼 한도"})["outcome"]
             target["revision"] = outcome["revision"]
+            pending = accepted(worker, {"op": "prepareSave", "target": target, "format": "hwpx"})
+            worker.copy_buffer(pending)
             retained = set()
             for _ in range(64):
                 frame = accepted(worker, {
@@ -427,6 +433,17 @@ def buffer_quota_contract(library):
                 assert (frame["width"], frame["height"], frame["byteLength"]) == (1, 1, 4), frame
                 assert frame["buffer"] not in retained, "retained buffer handles were reused"
                 retained.add(frame["buffer"])
+
+            # A recovery export cannot displace the user's token, even when
+            # the ABI cannot retain its result for the host.
+            recovery_id = worker.submit({"op": "exportRecoverySnapshot", "target": target, "format": "hwpx"})
+            recovery = worker.wait(recovery_id)
+            if "buffer" in recovery:
+                buffers.callback(worker.host.call, "buffer_release", recovery["buffer"])
+            assert recovery["requestId"] == recovery_id and not recovery["ok"], recovery
+            assert recovery["code"] == "limitExceeded", recovery
+            assert not {"token", "buffer", "saveCleanup"}.intersection(recovery), recovery
+            accepted(worker, {"op": "cancelSave", "documentId": target["documentId"], "token": pending["token"]})
 
             request = worker.submit({"op": "prepareSave", "target": target, "format": "hwpx"})
             failed = worker.wait(request)
@@ -492,6 +509,144 @@ def wait_with_worker_poll(worker, request_id):
             assert result["requestId"] == request_id, result
             return result
     raise TimeoutError("workerPoll wait did not return the accepted request")
+
+
+def worker_open_timings_contract(library):
+    data = BASIC_TABLE.read_bytes()
+    with NativeWorker(library) as worker:
+        opened = worker.open_bytes(data)
+        # Receive the following Info first to exercise deferred completion ownership.
+        status = accepted(worker, {"op": "info"})
+        result = worker.wait(opened)
+        assert result["ok"] and result["requestId"] == opened
+        info = result["info"]
+        assert status["info"] == info
+        assert "openTimingsUs" not in status and "openTimingsUs" not in info
+        timings = result["openTimingsUs"]
+        assert set(timings) == {"parse", "styles", "recompose", "pagination", "fontPreparation"}
+        assert all(type(value) is int and value >= 0 for value in timings.values())
+
+        target = {key: info[key] for key in ("documentId", "revision")}
+        failed = worker.wait(worker.open_bytes(b"not-a-document", replace=target))
+        assert not failed["ok"] and "openTimingsUs" not in failed
+        reopened = worker.wait(worker.open_bytes(data, replace=target))
+        assert reopened["ok"] and reopened["info"]["documentId"] != target["documentId"]
+        assert set(reopened["openTimingsUs"]) == set(timings)
+        target["documentId"] = reopened["info"]["documentId"]
+        recovered = worker.wait(worker.open_recovery_bytes(data, replace=target))
+        assert recovered["ok"] and "openTimingsUs" not in recovered
+
+
+def worker_viewport_open_contract(library):
+    data = (SAMPLES / "hwp3-sample14-hwp5.hwpx").read_bytes()
+    with NativeWorker(library) as worker:
+        capabilities = worker.host.call("capabilities")
+        assert capabilities["abiVersion"] == 1 and capabilities["workerOpenViewport"] is True
+        sync = worker.wait(worker.open_bytes(data))
+        assert sync["ok"] and sync["info"]["pageCountComplete"] is True, sync
+        total = sync["info"]["pageCount"]
+        previous = {key: sync["info"][key] for key in ("documentId", "revision")}
+        request = worker.open_viewport_bytes(data, replace=previous)
+        opened = worker.wait(request)
+        assert opened["ok"] and opened["kind"] == "info", opened
+        assert set(opened["openTimingsUs"]) == set(sync["openTimingsUs"])
+        first = opened["info"]
+        assert first["documentId"] != previous["documentId"]
+        assert first["pageCountComplete"] is False and 0 < first["pageCount"] < total, first
+        assert type(first["layoutGeneration"]) is int and first["layoutGeneration"] >= 0
+        target = {key: first[key] for key in previous}
+
+        # Leave the queue idle between progress queries. The deadline only guards a stuck worker.
+        deadline = time.monotonic() + 30
+        info = first
+        while not info["pageCountComplete"]:
+            if time.monotonic() >= deadline:
+                raise TimeoutError(f"no final page count for {info}")
+            time.sleep(0.05)
+            status = accepted(worker, {"op": "info"})
+            assert "openTimingsUs" not in status
+            progress = status["info"]
+            assert {key: progress[key] for key in target} == target
+            assert type(progress["pageCountComplete"]) is bool
+            assert 0 < progress["pageCount"] <= total, progress
+            assert progress["layoutGeneration"] >= info["layoutGeneration"]
+            info = progress
+        assert info["pageCount"] == total and info["layoutGeneration"] > first["layoutGeneration"]
+        assert accepted(worker, {"op": "info"})["info"] == info
+        frame = accepted(worker, {"op": "renderRegion", "target": target, "page": total - 1,
+                                  "fontGeneration": info["fontGeneration"], "scale": 1,
+                                  "region": {"x": 0, "y": 0, "width": 8, "height": 8}})
+        assert frame["layoutGeneration"] == info["layoutGeneration"]
+        assert len(worker.copy_buffer(frame)) == 8 * 8 * 4
+
+        stale = worker.wait(worker.open_viewport_bytes(data, replace=previous))
+        assert not stale["ok"] and stale["code"] == "invalidArgument", stale
+        assert accepted(worker, {"op": "info"})["info"] == info
+        request = worker.open_viewport_bytes(data, replace=target)
+        outcome = worker.cancel(request)
+        result = worker.wait(request)
+        assert result["ok"] and outcome in ("cancelled", "tooLate"), result
+        if outcome == "cancelled":
+            assert result["kind"] == "cancelled" and "openTimingsUs" not in result
+            assert accepted(worker, {"op": "info"})["info"] == info
+        else:
+            assert result["kind"] == "info" and result["info"]["documentId"] != info["documentId"]
+
+
+def worker_viewport_input_contract(library):
+    data = BASIC_TABLE.read_bytes()
+    with NativeWorker(library, {"maxPendingBytes": len(data)}) as worker:
+        try:
+            worker.submit({"op": "openViewport", "bytes": list(b"inline")})
+        except NativeCallError as error:
+            assert error.code == "invalidArgument", error.response
+        else:
+            raise AssertionError("inline JSON viewport bytes admitted")
+        try:
+            worker.host.host_request(op="workerOpenViewport", worker=worker.worker,
+                                     data=data, password=[65])
+        except NativeCallError as error:
+            assert error.code == "byteCapacity", error.response
+        else:
+            raise AssertionError("viewport password exceeded the input byte budget")
+        opened = worker.wait(worker.open_viewport_bytes(data))
+        assert opened["ok"] and opened["info"]["pageCountComplete"] is True, opened
+
+    encrypted = (SAMPLES / "HWP5-password-123456.hwpx").read_bytes()
+    with NativeWorker(library) as worker:
+        original = accepted(worker, {"op": "new"})["info"]
+        target = {key: original[key] for key in ("documentId", "revision")}
+
+        def replace(payload, password=None):
+            request = worker.host.host_request(op="workerOpenViewport", worker=worker.worker,
+                                               replace=target, data=payload, password=password)
+            return worker.wait(request["requestId"])
+
+        for payload, password, code in (
+            (b"not-a-document", None, "documentError"),
+            (encrypted, list(b"wrong"), "documentError"),
+            (encrypted, [65] * 4097, "limitExceeded"),
+        ):
+            failed = replace(payload, password)
+            assert not failed["ok"] and failed["code"] == code and "openTimingsUs" not in failed
+            assert accepted(worker, {"op": "info"})["info"] == original
+        opened = replace(encrypted, list(b"123456"))
+        assert opened["ok"] and opened["info"]["documentId"] != target["documentId"], opened
+        assert opened["info"]["pageCountComplete"] is True
+        assert not opened["info"]["isDirty"] and opened["info"]["pageCount"] > 0
+
+
+def worker_probe_contract(library):
+    fixture = APPLICATION_FORM.relative_to(benchmark_cell_typing.SAMPLES).as_posix()
+    timings = benchmark_cell_typing.measure_worker_operations(
+        library, APPLICATION_FORM.read_bytes(), benchmark_cell_typing.cell_start(fixture))
+    assert set(timings) == {"search_text", "hit_test", "recovery_autosave"}
+    assert all(isinstance(value, float) and value >= 0 for value in timings.values())
+
+    report = native_long_document_probe.probe(library, BASIC_TABLE)
+    first, second = report["cacheAfterFirstVisit"], report["cacheBeforeTrim"]
+    assert report["revisitTileHits"] == second["tileHits"] - first["tileHits"]
+    assert report["revisitTileReplays"] == second["tileReplays"] - first["tileReplays"]
 
 
 def worker_wait_contract(library):
@@ -586,6 +741,28 @@ def run(library):
         assert not stale["ok"] and stale["code"] == "staleRevision"
         size = accepted(worker, {"op": "pageSize", "target": target, "page": 0})
         assert size["size"]["width"] > 0
+        before_clear = accepted(worker, {"op": "info"})["info"]
+        clear = {"op": "clearCaches", "target": target}
+        rejected = worker.wait(worker.submit(dict(clear, target=original)))
+        assert not rejected["ok"] and rejected["code"] == "staleRevision", rejected
+        cleared = accepted(worker, clear)
+        assert cleared["kind"] == "cachesCleared" and cleared["target"] == target, cleared
+        assert accepted(worker, {"op": "info"})["info"] == before_clear
+        assert worker.max_page_sizes == 256
+        query = {"op": "pageSizes", "target": target, "firstPage": 0, "pageCount": 1}
+        sizes = accepted(worker, query)
+        assert sizes["kind"] == "pageSizes" and sizes["target"] == target, sizes
+        assert sizes["firstPage"] == 0 and sizes["sizes"] == [size["size"]], sizes
+        stale = worker.wait(worker.submit(dict(query, target=original)))
+        assert not stale["ok"] and stale["code"] == "staleRevision", stale
+        for invalid in (dict(query, pageCount=0), dict(query, pageCount=worker.max_page_sizes + 1),
+                        dict(query, firstPage=2**32 - 1), dict(query, extra=True)):
+            try:
+                worker.submit(invalid)
+            except NativeCallError as error:
+                assert error.code == "invalidArgument", error.response
+            else:
+                raise AssertionError("invalid page range admitted")
         caret = accepted(worker, {"op": "caretRect", "target": target, "position": position(1)})
         assert caret["caret"]["height"] > 0
 
@@ -645,6 +822,10 @@ def run(library):
     buffer_quota_contract(library)
     viewport_budget_contract(library)
     worker_wait_contract(library)
+    worker_open_timings_contract(library)
+    worker_viewport_open_contract(library)
+    worker_viewport_input_contract(library)
+    worker_probe_contract(library)
     tiled_cancellation_contract(library)
     cell_edit_contract(library)
     cell_ime_contract(library)

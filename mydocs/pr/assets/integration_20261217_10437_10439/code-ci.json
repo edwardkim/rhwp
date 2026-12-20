@@ -1,0 +1,262 @@
+{
+  "source": "1943d52d4867c6c7beba5c1e6e9968fdea78a94f",
+  "base": "198132ca0f98f1ddacf6b66eb871d3612d66b9eb",
+  "workflows": {
+    "Adapter inter-diff": {
+      "conclusion": "success",
+      "databaseId": 49912007110,
+      "event": "pull_request",
+      "headSha": "1943d52d4867c6c7beba5c1e6e9968fdea78a94f",
+      "name": "Adapter inter-diff",
+      "status": "completed",
+      "url": "https://github.com/edwardkim/rhwp/actions/runs/49912007110",
+      "jobs": [
+        {
+          "name": "trusted_postmerge_reuse / Verify trusted post-merge reuse",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49912007110/job/153827465486",
+          "conclusion": "success"
+        },
+        {
+          "name": "adapter inter-diff preflight",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49912007110/job/153827562306",
+          "conclusion": "success"
+        },
+        {
+          "name": "adapter inter-diff",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49912007110/job/153827885802",
+          "conclusion": "success"
+        }
+      ]
+    },
+    "Proptest roundtrip": {
+      "conclusion": "success",
+      "databaseId": 49912007286,
+      "event": "pull_request",
+      "headSha": "1943d52d4867c6c7beba5c1e6e9968fdea78a94f",
+      "name": "Proptest roundtrip",
+      "status": "completed",
+      "url": "https://github.com/edwardkim/rhwp/actions/runs/49912007286",
+      "jobs": [
+        {
+          "name": "trusted_postmerge_reuse / Verify trusted post-merge reuse",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49912007286/job/153827465264",
+          "conclusion": "success"
+        },
+        {
+          "name": "Proptest preflight",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49912007286/job/153827576018",
+          "conclusion": "success"
+        },
+        {
+          "name": "prop roundtrip",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49912007286/job/153827887345",
+          "conclusion": "success"
+        }
+      ]
+    },
+    "Render Diff": {
+      "conclusion": "success",
+      "databaseId": 49912007083,
+      "event": "pull_request",
+      "headSha": "1943d52d4867c6c7beba5c1e6e9968fdea78a94f",
+      "name": "Render Diff",
+      "status": "completed",
+      "url": "https://github.com/edwardkim/rhwp/actions/runs/49912007083",
+      "jobs": [
+        {
+          "name": "Render Diff preflight",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49912007083/job/153827464530",
+          "conclusion": "success"
+        },
+        {
+          "name": "Canvas visual diff",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49912007083/job/153827658813",
+          "conclusion": "success"
+        }
+      ]
+    },
+    "CodeQL": {
+      "conclusion": "success",
+      "databaseId": 49912007135,
+      "event": "pull_request",
+      "headSha": "1943d52d4867c6c7beba5c1e6e9968fdea78a94f",
+      "name": "CodeQL",
+      "status": "completed",
+      "url": "https://github.com/edwardkim/rhwp/actions/runs/49912007135",
+      "jobs": [
+        {
+          "name": "trusted_postmerge_reuse / Verify trusted post-merge reuse",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49912007135/job/153827465028",
+          "conclusion": "success"
+        },
+        {
+          "name": "CodeQL preflight",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49912007135/job/153827569280",
+          "conclusion": "success"
+        },
+        {
+          "name": "Analyze (rust)",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49912007135/job/153828154734",
+          "conclusion": "success"
+        },
+        {
+          "name": "Analyze (python)",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49912007135/job/153828154747",
+          "conclusion": "success"
+        },
+        {
+          "name": "Analyze (javascript-typescript)",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49912007135/job/153828154793",
+          "conclusion": "success"
+        },
+        {
+          "name": "Analyze (actions)",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49912007135/job/153828154932",
+          "conclusion": "success"
+        }
+      ]
+    },
+    "CI": {
+      "conclusion": "success",
+      "databaseId": 49912007225,
+      "event": "pull_request",
+      "headSha": "1943d52d4867c6c7beba5c1e6e9968fdea78a94f",
+      "name": "CI",
+      "status": "completed",
+      "url": "https://github.com/edwardkim/rhwp/actions/runs/49912007225",
+      "jobs": [
+        {
+          "name": "trusted_postmerge_reuse / Verify trusted post-merge reuse",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49912007225/job/153827466605",
+          "conclusion": "success"
+        },
+        {
+          "name": "WASM Build",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49912007225/job/153827469448",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "CI preflight",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49912007225/job/153827563151",
+          "conclusion": "success"
+        },
+        {
+          "name": "Resolve nextest target duration policy",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49912007225/job/153827812136",
+          "conclusion": "success"
+        },
+        {
+          "name": "Lint (fmt, clippy, WASM check)",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49912007225/job/153827812160",
+          "conclusion": "success"
+        },
+        {
+          "name": "Native Skia tests",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49912007225/job/153827812341",
+          "conclusion": "success"
+        },
+        {
+          "name": "build-test-archive-a / Build test archive (a)",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49912007225/job/153827812852",
+          "conclusion": "success"
+        },
+        {
+          "name": "print-receipt-index",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49912007225/job/153827815562",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "release-operations-contracts",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49912007225/job/153827815615",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Frontend unit gates",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49912007225/job/153827815933",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Workflow promotion preflight",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49912007225/job/153827816128",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "native-host-package",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49912007225/job/153827817052",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Frontend package gates",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49912007225/job/153827817075",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "test-archive-d-shard-1 / Default-feature tests (Archive D)",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49912007225/job/153827905453",
+          "conclusion": "success"
+        },
+        {
+          "name": "test-archive-c-shard-1 / Default-feature tests (Archive C)",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49912007225/job/153827905483",
+          "conclusion": "success"
+        },
+        {
+          "name": "test-archive-b-shard-1 / Default-feature tests (Archive B)",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49912007225/job/153827905518",
+          "conclusion": "success"
+        },
+        {
+          "name": "test-archive-e-shard-1 / Default-feature tests (Archive E)",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49912007225/job/153827905531",
+          "conclusion": "success"
+        },
+        {
+          "name": "test-archive-a-shard-1 / Default-feature tests (Archive A)",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49912007225/job/153835828152",
+          "conclusion": "success"
+        },
+        {
+          "name": "build-test-archive-d / Build test archive (d)",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49912007225/job/153838932675",
+          "conclusion": "success"
+        },
+        {
+          "name": "build-test-archive-c / Build test archive (c)",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49912007225/job/153839199574",
+          "conclusion": "success"
+        },
+        {
+          "name": "build-test-archive-b / Build test archive (b)",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49912007225/job/153842692853",
+          "conclusion": "success"
+        },
+        {
+          "name": "build-test-archive-e / Build test archive (e)",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49912007225/job/153842802253",
+          "conclusion": "success"
+        },
+        {
+          "name": "Build & Test",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49912007225/job/153842879040",
+          "conclusion": "success"
+        }
+      ]
+    },
+    "Print receipt index": {
+      "conclusion": "success",
+      "databaseId": 49912007063,
+      "event": "pull_request",
+      "headSha": "1943d52d4867c6c7beba5c1e6e9968fdea78a94f",
+      "name": "Print receipt index",
+      "status": "completed",
+      "url": "https://github.com/edwardkim/rhwp/actions/runs/49912007063",
+      "jobs": [
+        {
+          "name": "Check registered Print receipts",
+          "url": "https://github.com/edwardkim/rhwp/actions/runs/49912007063/job/153827463982",
+          "conclusion": "success"
+        }
+      ]
+    }
+  }
+}

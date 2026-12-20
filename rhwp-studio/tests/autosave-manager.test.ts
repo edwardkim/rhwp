@@ -409,3 +409,22 @@ test('AutosaveManager는 보호 해제 후 다시 draft를 저장한다', async 
   assert.equal(saved.length, 1);
   assert.equal(saved[0]?.id, 'draft-unprotected');
 });
+
+test('문서가 교체되면 늦게 도착한 워커 바이트를 보호·저장하지 않는다', async () => {
+  const { store, saved } = createStore();
+  let complete!: (bytes: Uint8Array) => void;
+  let protectedDrafts = 0;
+  const manager = new AutosaveManager({
+    store, idFactory: () => 'test',
+    exportBytes: () => new Promise(resolve => { complete = resolve; }),
+    protectDraft: async draft => { protectedDrafts++; return draft; },
+  });
+  await manager.beginDocument({ fileName: 'first.hwpx', sourceFormat: 'hwpx' });
+  const pending = manager.flushNow();
+  await manager.beginDocument({ fileName: 'second.hwpx', sourceFormat: 'hwpx' });
+  complete(new Uint8Array([42]));
+  await pending;
+  assert.equal(protectedDrafts, 0);
+  assert.equal(saved.length, 0);
+  manager.dispose();
+});

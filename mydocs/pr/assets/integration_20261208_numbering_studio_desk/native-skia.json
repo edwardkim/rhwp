@@ -1,0 +1,137 @@
+{
+  "head": "bf2c86ab0af689af0041b4c3a649c5b9aca943a3",
+  "library": {
+    "passed": 4035,
+    "failed": 0,
+    "ignored": 12
+  },
+  "integration_modules": [
+    {
+      "module": "cli_exit_codes_native",
+      "passed": 3,
+      "failure": 0,
+      "log_sha256": "eb8fb34de96810def92a2ce406cbda9e5cd6f4fe91ca5207ae33369a3c7a66a9"
+    },
+    {
+      "module": "issue_1144_native",
+      "passed": 1,
+      "failure": 0,
+      "log_sha256": "1a056bfa790251018cf2ff647786ac33a8de0c5c263e19e1713a452a939e0f76"
+    },
+    {
+      "module": "issue_2225_missing_picture_placeholder",
+      "passed": 2,
+      "failure": 0,
+      "log_sha256": "79395a3aae139ba1fe738553acb271d5d73a5addea5c357daa9f706af3f7fbaa"
+    },
+    {
+      "module": "render_p37_direct_pdf_export",
+      "passed": 51,
+      "failure": 0,
+      "log_sha256": "59ad10f87566713f39f5d7a9a525aa3a04bf38da008802f4bac33d553e18b4ac"
+    },
+    {
+      "module": "issue_7950_pdf_paint",
+      "passed": 4,
+      "failure": 0,
+      "log_sha256": "e1397ec6b35360393e9d75da318eadf9c8a42096c206d58e06c7853c5e1c4b02"
+    },
+    {
+      "module": "issue_2083_hide_fill_page_background",
+      "passed": 1,
+      "failure": 0,
+      "log_sha256": "c29cb4bdec52a267048a333f6dbbd69bb79b5372b667b5ca944f6296f0a58ba0"
+    },
+    {
+      "module": "issue_2292_chart_png_clip",
+      "passed": 1,
+      "failure": 0,
+      "log_sha256": "312d988c3209b13d8aaf63f164e5f97a1dafefa0ee6346a522e2f3d957d72222"
+    },
+    {
+      "module": "issue_2293_chart_png_text",
+      "passed": 2,
+      "failure": 0,
+      "log_sha256": "c83f30410e7dcd9751a63b8df15dfedde45af860c10950df07d3af837e4c5fb7"
+    },
+    {
+      "module": "issue_7820_sixel_contract",
+      "passed": 7,
+      "failure": 0,
+      "log_sha256": "9c023382a7d0f77ed6fa49d2a0900a57512e96055bc2fcea015e2ec932da8f2a"
+    },
+    {
+      "module": "issue_8150_kitty_contract",
+      "passed": 8,
+      "failure": 0,
+      "log_sha256": "86f8bad4f25946835256fbc656ff1daa5ae150ef75844fdb3ee9faf61bcecf28"
+    },
+    {
+      "module": "issue_4961_font_decision_trace",
+      "passed": 12,
+      "failure": 0,
+      "log_sha256": "2acdcf7392594bc11c37cc70809b2b61b829d61d48b8b6222eef0ab1f0567c9a"
+    },
+    {
+      "module": "issue_7902_original_frame_and_content",
+      "passed": 7,
+      "failure": 0,
+      "log_sha256": "b59148520da63fb1034c5eeef51f6e48fcc1cfca61c14d0a113564bcc9a6f2f9"
+    },
+    {
+      "module": "issue_8160_hwp2022_paragraph_relations",
+      "passed": 3,
+      "failure": 0,
+      "log_sha256": "121e2e1baa196d783080d66e6692465c0e7707c05263744976d97ca6fae609f8"
+    },
+    {
+      "module": "native_fractional_glyph_origin",
+      "passed": 7,
+      "failure": 0,
+      "log_sha256": "4245883d6f4116aa9b482a6d0d6651ad2cd991888631d32bdc98188d29c7a8ef"
+    },
+    {
+      "module": "skia_native_glyph_replay",
+      "passed": 26,
+      "failure": 0,
+      "log_sha256": "206d05cfbb6802175bf1e023d72201c317307803a519213b4533ea9a479c0063"
+    },
+    {
+      "module": "issue_8153_opaque_mixed_axis_image_sampling",
+      "passed": 2,
+      "failure": 0,
+      "log_sha256": "ec84b379a57a52e1dcd2695e863695abfbb4cd263fcbb55c05e7b024f37e9c46"
+    },
+    {
+      "module": "issue_8153_print_glyph_geometry",
+      "passed": 9,
+      "failure": 0,
+      "log_sha256": "1a153120a8ffe58c921332851f3faff317f406426bd7a74d412a4b0c9e9e3393"
+    },
+    {
+      "module": "issue_8153_symbol_fallback",
+      "passed": 2,
+      "failure": 0,
+      "log_sha256": "65187f0611a219e67aad8a941c8b5f639d0967e2d6d8e78aea98ab4c8da5d252"
+    },
+    {
+      "module": "issue_536_native_region_cache",
+      "passed": 45,
+      "failure": 0,
+      "log_sha256": "8a8a207d6e83c7f11c47c4d8648cc055c21fcc1ef5b92c8553cc5c62e36e89b0"
+    },
+    {
+      "module": "skia_region_plan",
+      "passed": 10,
+      "failure": 0,
+      "log_sha256": "21733839c1299ef9def23b044ef65f08f75abbad89a474253bd4585a68b369fe"
+    },
+    {
+      "module": "skia_host_surface",
+      "passed": 13,
+      "failure": 0,
+      "log_sha256": "65f3d3368a77338371bd80ce04f75ea01a9006b6f977afaee4b8b5502cb6ad0a"
+    }
+  ],
+  "total_passed": 4251
+}

@@ -1,0 +1,172 @@
+[
+  {
+    "input": "3-10월_교육_통합_2022.hwpx",
+    "basePages": 18,
+    "candidatePages": 18,
+    "differentPaginationPages": [],
+    "info": {
+      "base": {
+        "minMs": 212.407,
+        "medianMs": 217.713,
+        "repetitionsMs": [
+          212.407,
+          212.632,
+          215.418,
+          217.713,
+          218.23,
+          221.48,
+          231.32
+        ]
+      },
+      "candidate": {
+        "minMs": 204.883,
+        "medianMs": 206.917,
+        "repetitionsMs": [
+          206.214,
+          211.541,
+          206.768,
+          204.883,
+          210.793,
+          213.273,
+          206.917
+        ]
+      }
+    }
+  },
+  {
+    "input": "3-09월_교육_통합_2022.hwpx",
+    "basePages": 23,
+    "candidatePages": 23,
+    "differentPaginationPages": [],
+    "info": {
+      "base": {
+        "minMs": 329.716,
+        "medianMs": 333.156,
+        "repetitionsMs": [
+          329.716,
+          333.156,
+          332.158,
+          337.984,
+          331.967,
+          378.574,
+          404.328
+        ]
+      },
+      "candidate": {
+        "minMs": 312.704,
+        "medianMs": 318.815,
+        "repetitionsMs": [
+          318.815,
+          313.589,
+          314.573,
+          312.704,
+          325.221,
+          334.869,
+          326.037
+        ]
+      }
+    }
+  },
+  {
+    "input": "3-09월_교육_통합_2024-미주사이20.hwp",
+    "basePages": 24,
+    "candidatePages": 24,
+    "differentPaginationPages": [],
+    "info": {
+      "base": {
+        "minMs": 332.458,
+        "medianMs": 336.344,
+        "repetitionsMs": [
+          371.72,
+          334.818,
+          333.611,
+          338.24,
+          348.891,
+          332.458,
+          336.344
+        ]
+      },
+      "candidate": {
+        "minMs": 315.298,
+        "medianMs": 317.864,
+        "repetitionsMs": [
+          321.749,
+          324.708,
+          317.864,
+          315.298,
+          328.389,
+          316.35,
+          317.766
+        ]
+      }
+    }
+  },
+  {
+    "input": "3-11월_실전_통합_2022.hwp",
+    "basePages": 21,
+    "candidatePages": 21,
+    "differentPaginationPages": [],
+    "info": {
+      "base": {
+        "minMs": 272.002,
+        "medianMs": 278.997,
+        "repetitionsMs": [
+          272.469,
+          345.44,
+          288.638,
+          278.997,
+          274.329,
+          272.002,
+          280.027
+        ]
+      },
+      "candidate": {
+        "minMs": 260.93,
+        "medianMs": 262.111,
+        "repetitionsMs": [
+          299.077,
+          262.111,
+          261.654,
+          264.75,
+          260.93,
+          261.933,
+          302.686
+        ]
+      }
+    }
+  },
+  {
+    "input": "exam_kor.hwp",
+    "basePages": 20,
+    "candidatePages": 20,
+    "differentPaginationPages": [],
+    "info": {
+      "base": {
+        "minMs": 70.913,
+        "medianMs": 72.222,
+        "repetitionsMs": [
+          72.524,
+          72.222,
+          71.17,
+          70.913,
+          71.534,
+          77.207,
+          112.482
+        ]
+      },
+      "candidate": {
+        "minMs": 70.253,
+        "medianMs": 71.048,
+        "repetitionsMs": [
+          71.715,
+          71.048,
+          71.088,
+          70.845,
+          70.253,
+          70.303,
+          72.768
+        ]
+      }
+    }
+  }
+]

@@ -18,7 +18,7 @@ This software is based in part on the work of the Independent JPEG Group.
 
 기준 파일:
 
-- `Cargo.toml` / `Cargo.lock` (`rhwp` v0.9.2)
+- `Cargo.toml` / `Cargo.lock` (`rhwp` v0.9.3)
 - `rhwp-studio/package.json` / `rhwp-studio/package-lock.json`
 - `rhwp-chrome/package.json` / `rhwp-chrome/package-lock.json`
 - `rhwp-firefox/package.json` / `rhwp-firefox/package-lock.json`
@@ -33,29 +33,29 @@ This software is based in part on the work of the Independent JPEG Group.
 
 | 크레이트 | 버전 | 라이선스 | 저장소 | 비고 |
 |---------|------|---------|--------|------|
-| aes | 0.9.2 | MIT OR Apache-2.0 | RustCrypto/block-ciphers | HWPX 암호화 |
+| aes | 0.9.4 | MIT OR Apache-2.0 | RustCrypto/block-ciphers | HWPX 암호화 |
 | base64 | 0.23.1 | MIT OR Apache-2.0 | marshallpierce/rust-base64 | Base64 인코딩 |
-| blake3 | 1.8.6 | CC0-1.0 OR Apache-2.0 OR Apache-2.0 WITH LLVM-exception | BLAKE3-team/BLAKE3 | 해시/진단 |
-| byteorder | 1.5.0 | Unlicense OR MIT | BurntSushi/byteorder | 바이너리 endian 처리 |
+| blake3 | 1.8.7 | CC0-1.0 OR Apache-2.0 OR Apache-2.0 WITH LLVM-exception | BLAKE3-team/BLAKE3 | 해시/진단 |
+| byteorder | 1.5.1 | Unlicense OR MIT | BurntSushi/byteorder | 바이너리 endian 처리 |
 | cbc | 0.2.1 | MIT OR Apache-2.0 | RustCrypto/block-modes | HWPX 암호화 모드 |
-| cfb | 0.16.0 | MIT | mdsteele/rust-cfb | OLE Compound File |
+| cfb | 0.17.0 | MIT | mdsteele/rust-cfb | OLE Compound File |
 | cipher | 0.5.2 | MIT OR Apache-2.0 | RustCrypto/traits | 암호 trait |
-| codepage | 0.1.2 | Apache-2.0 OR MIT | hsivonen/codepage | 코드페이지 처리 |
+| codepage | 0.1.3 | Apache-2.0 OR MIT | hsivonen/codepage | 코드페이지 처리 |
 | console_error_panic_hook | 0.1.7 | Apache-2.0/MIT | rustwasm/console_error_panic_hook | WASM panic hook |
-| crc32fast | 1.5.4 | MIT OR Apache-2.0 | srijs/rust-crc32fast | HWP3 암호 키 검증 |
+| crc32fast | 1.5.6 | MIT OR Apache-2.0 | srijs/rust-crc32fast | HWP3 암호 키 검증 |
 | des | 0.9.0 | MIT OR Apache-2.0 | RustCrypto/block-ciphers | HWP3 암호화 |
-| ed25519-dalek | 2.2.0 | BSD-3-Clause | dalek-cryptography/curve25519-dalek | capsule 서명 |
+| ed25519-dalek | 3.0.0 | BSD-3-Clause | dalek-cryptography/curve25519-dalek | capsule 서명 |
 | embedded-io | 0.7.1 | MIT OR Apache-2.0 | rust-embedded/embedded-hal | IO trait |
 | encoding_rs | 0.8.44 | (Apache-2.0 OR MIT) AND BSD-3-Clause | hsivonen/encoding_rs | 문자 인코딩 |
-| flate2 | 1.1.9 | MIT OR Apache-2.0 | rust-lang/flate2-rs | 압축/해제 |
-| getrandom | 0.4.3 | MIT OR Apache-2.0 | rust-random/getrandom | 서명 키 난수 생성 |
+| flate2 | 1.1.11 | MIT OR Apache-2.0 | rust-lang/flate2-rs | 압축/해제 |
+| getrandom | 0.4.4 | MIT OR Apache-2.0 | rust-random/getrandom | 서명 키 난수 생성 |
 | hmac | 0.13.0 | MIT OR Apache-2.0 | RustCrypto/MACs | HWPX 무결성 |
 | image | 0.25.10 | MIT OR Apache-2.0 | image-rs/image | BMP/JPEG/PNG 디코딩 |
 | rhwp-zune-jpeg | 0.5.15-rhwp.1 | (MIT OR Apache-2.0 OR Zlib) AND IJG | etemesi254/zune-image, IJG | 요청별 할당 예산·인스턴스별 Print 변환; 기본 PDF import decoder는 원래 변환 유지 |
-| js-sys | 0.3.102 | MIT OR Apache-2.0 | rustwasm/wasm-bindgen | WASM JS interop |
+| js-sys | 0.3.104 | MIT OR Apache-2.0 | rustwasm/wasm-bindgen | WASM JS interop |
 | log | 0.4.35 | MIT OR Apache-2.0 | rust-lang/log | 공통 진단 기록 |
-| ml-dsa | 0.1.2 | Apache-2.0 OR MIT | RustCrypto/signatures | ML-DSA-65·hybrid 서명 |
-| ml-kem | 0.3.4 | Apache-2.0 OR MIT | RustCrypto/KEMs | ML-KEM-768 공개키 봉인 |
+| ml-dsa | 0.1.3 | Apache-2.0 OR MIT | RustCrypto/signatures | ML-DSA-65·hybrid 서명 |
+| ml-kem | 0.3.7 | Apache-2.0 OR MIT | RustCrypto/KEMs | ML-KEM-768 공개키 봉인 |
 | office_oxide | 0.1.9 | MIT OR Apache-2.0 | yfedoseev/office_oxide | `pdf-import` optional 호환성 제약; PDF 전이 의존성 |
 | paste | 1.0.15 | MIT OR Apache-2.0 | dtolnay/paste | 매크로 보조 |
 | pbkdf2 | 0.13.0 | MIT OR Apache-2.0 | RustCrypto/password-hashes | HWPX 키 파생 |
@@ -64,12 +64,12 @@ This software is based in part on the work of the Independent JPEG Group.
 | rhwp-pdf-import-backend | 0.3.78-rhwp.2 | MIT OR Apache-2.0 | edwardkim/rhwp | `pdf-import` optional; `pdf_oxide 0.3.78` 기반 내부 보안 패치, 코드 import alias `pdf_oxide` |
 | quick-xml | 0.41.0 | MIT | tafia/quick-xml | HWPX XML 파싱 |
 | resvg | 0.47.0 | Apache-2.0 OR MIT | linebender/resvg | Native/WASM 공통 WMF Print surface, native-skia SVG raster |
-| roxmltree | 0.21.1 | MIT OR Apache-2.0 | RazrFalcon/roxmltree | XML 검증·정규화 |
-| serde | 1.0.229 | MIT OR Apache-2.0 | serde-rs/serde | 직렬화 |
-| serde_json | 1.0.151 | MIT OR Apache-2.0 | serde-rs/json | JSON 직렬화 |
+| roxmltree | 0.21.2 | MIT OR Apache-2.0 | RazrFalcon/roxmltree | XML 검증·정규화 |
+| serde | 1.0.230 | MIT OR Apache-2.0 | serde-rs/serde | 직렬화 |
+| serde_json | 1.0.157 | MIT OR Apache-2.0 | serde-rs/json | JSON 직렬화 |
 | sha1 | 0.11.0 | MIT OR Apache-2.0 | RustCrypto/hashes | HWPX 암호 키 파생 |
-| sha2 | 0.11.0 | MIT OR Apache-2.0 | RustCrypto/hashes | 서명·CAS 해시 |
-| skia-safe | 0.156.0 | MIT | rust-skia/rust-skia | native-skia PNG/PDF backend (optional) |
+| sha2 | 0.11.3 | MIT OR Apache-2.0 | RustCrypto/hashes | 서명·CAS 해시 |
+| skia-safe | 0.158.0 | MIT | rust-skia/rust-skia | native-skia PNG/PDF backend (optional) |
 | snafu | 0.9.2 | MIT OR Apache-2.0 | shepmaster/snafu | 에러 처리 |
 | strum | 0.28.0 | MIT | Peternator7/strum | enum derive |
 | subsecond | 0.7.10 | MIT OR Apache-2.0 | DioxusLabs/dioxus | 개발 핫패치 (optional) |
@@ -81,14 +81,14 @@ This software is based in part on the work of the Independent JPEG Group.
 | unicode-properties | 0.1.5 | (MIT OR Apache-2.0) AND Unicode-3.0 | unicode-rs/unicode-properties | 유니코드 문자 분류·데이터; Unicode 고지는 `assets/licenses/Unicode-3.0.txt` |
 | unicode-bidi | 0.3.18 | MIT OR Apache-2.0 | servo/unicode-bidi | 텍스트 표시 방향과 논리 구간의 시각 원점 |
 | unicode-bidi-mirroring | 0.4.0 | MIT OR Apache-2.0 | https://github.com/RazrFalcon/unicode-bidi-mirroring |
-| unicode-segmentation | 1.13.3 | MIT OR Apache-2.0 | unicode-rs/unicode-segmentation | grapheme/word segmentation |
-| unicode-width | 0.2.2 | MIT OR Apache-2.0 | unicode-rs/unicode-width | 문자 폭 계산 |
-| ureq | 3.5.1 | MIT OR Apache-2.0 | algesten/ureq | Native 공개 웹폰트 HTTPS 다운로드 |
+| unicode-segmentation | 1.14.0 | MIT OR Apache-2.0 | unicode-rs/unicode-segmentation | grapheme/word segmentation |
+| unicode-width | 0.2.3 | MIT OR Apache-2.0 | unicode-rs/unicode-width | 문자 폭 계산 |
+| ureq | 3.6.0 | MIT OR Apache-2.0 | algesten/ureq | Native 공개 웹폰트 HTTPS 다운로드 |
 | usvg | 0.45.1 / 0.47.0 | Apache-2.0 OR MIT | linebender/resvg | Native SVG 파싱 / 공통 WMF surface의 resvg 파싱 |
-| wasm-bindgen | 0.2.125 | MIT OR Apache-2.0 | rustwasm/wasm-bindgen | WASM binding |
-| wasm-bindgen-test | 0.3.75 | MIT OR Apache-2.0 | rustwasm/wasm-bindgen | WASM 테스트 |
-| web-sys | 0.3.102 | MIT OR Apache-2.0 | rustwasm/wasm-bindgen | Web API binding |
-| zip | 9.4.0 | MIT | zip-rs/zip2 | HWPX ZIP 처리 |
+| wasm-bindgen | 0.2.127 | MIT OR Apache-2.0 | rustwasm/wasm-bindgen | WASM binding |
+| wasm-bindgen-test | 0.3.77 | MIT OR Apache-2.0 | rustwasm/wasm-bindgen | WASM 테스트 |
+| web-sys | 0.3.104 | MIT OR Apache-2.0 | rustwasm/wasm-bindgen | Web API binding |
+| zip | 9.9.0 | MIT | zip-rs/zip2 | HWPX ZIP 처리 |
 
 2026-11-09의 Dependabot #8811–#8829 검토에서 함께 교체된 전이 의존성은 다음과 같다.
 버전·라이선스는 실제 registry archive와 `Cargo.lock`을 대조했다.
@@ -96,8 +96,8 @@ This software is based in part on the work of the Independent JPEG Group.
 | 크레이트 | 버전 | 라이선스 | 용도 |
 | --- | --- | --- | --- |
 | ctutils | 0.4.8 | Apache-2.0 OR MIT | 암호 처리의 상수 시간 연산 보조 |
-| module-lattice | 0.2.4 | Apache-2.0 OR MIT | ML-KEM·ML-DSA 격자 연산 |
-| ureq-proto | 0.7.1 | MIT OR Apache-2.0 | ureq HTTP 프로토콜 처리 |
+| module-lattice | 0.2.7 | Apache-2.0 OR MIT | ML-KEM·ML-DSA 격자 연산 |
+| ureq-proto | 0.7.2 | MIT OR Apache-2.0 | ureq HTTP 프로토콜 처리 |
 
 ### PDF 코덱의 내부 보정판 (#8183·#8174)
 
@@ -328,23 +328,23 @@ USE THE FONT SOFTWARE OR FROM OTHER DEALINGS IN THE FONT SOFTWARE.
 
 | 패키지 | 버전 | 라이선스 | 용도 |
 |--------|------|---------|------|
-| @rhwp/core | 0.8.6 | MIT | WASM parser/renderer API |
-| @rhwp/editor | 0.8.6 | MIT | iframe 기반 웹 에디터 wrapper |
+| @rhwp/core | 0.9.3 | MIT | WASM parser/renderer API |
+| @rhwp/editor | 0.9.3 | MIT | iframe 기반 웹 에디터 wrapper |
 
 ### rhwp-studio
 
 | 패키지 | Lock 버전 | 라이선스 | 용도 |
 |--------|-----------|---------|------|
 | canvaskit-wasm | 0.42.0 | BSD-3-Clause | CanvasKit 렌더링 backend |
-| @noble/hashes | 2.4.0 | MIT | 렌더 리소스 키와 문서 digest |
-| @anthropic-ai/sdk | 1.6.0 | Apache-2.0 | 사용자 키 기반 Claude API·SSE |
-| @types/chrome | 0.2.5 | MIT | Chrome API 타입 |
-| pixelmatch | 7.2.0 | ISC | 시각 diff 픽셀 비교 |
+| @noble/hashes | 2.5.0 | MIT | 렌더 리소스 키와 문서 digest |
+| @anthropic-ai/sdk | 1.20.0 | Apache-2.0 | 사용자 키 기반 Claude API·SSE |
+| @types/chrome | 0.3.10 | MIT | Chrome API 타입 |
+| pixelmatch | 8.0.0 | ISC | 시각 diff 픽셀 비교 |
 | pngjs | 7.0.0 | MIT | 시각 diff PNG 처리 |
-| puppeteer-core | 25.5.0 | Apache-2.0 | E2E 테스트 / CDP 연결 |
+| puppeteer-core | 26.1.0 | Apache-2.0 | E2E 테스트 / CDP 연결 |
 | typescript | 7.0.2 | Apache-2.0 | TypeScript 컴파일 |
-| vite | 8.3.6 | MIT | 개발 서버 + 빌드 |
-| vite-plugin-pwa | 1.3.0 | MIT | PWA 빌드 보조 |
+| vite | 8.4.2 | MIT | 개발 서버 + 빌드 |
+| vite-plugin-pwa | 2.0.0 | MIT | PWA 빌드 보조 |
 | workbox-window | 7.4.1 | MIT | Service worker runtime 보조 |
 
 ### rhwp-chrome / rhwp-firefox
@@ -352,7 +352,7 @@ USE THE FONT SOFTWARE OR FROM OTHER DEALINGS IN THE FONT SOFTWARE.
 | 패키지 | Lock 버전 | 라이선스 | 용도 |
 |--------|-----------|---------|------|
 | typescript | 7.0.2 | Apache-2.0 | TypeScript 컴파일 |
-| vite | 8.3.6 | MIT | 확장 번들 빌드 |
+| vite | 8.4.2 | MIT | 확장 번들 빌드 |
 
 ### rhwp-vscode
 
@@ -365,9 +365,9 @@ USE THE FONT SOFTWARE OR FROM OTHER DEALINGS IN THE FONT SOFTWARE.
 | null-loader | 4.0.1 | MIT | Webpack 로더 |
 | ts-loader | 9.6.2 | MIT | Webpack TypeScript 로더 |
 | typescript | 6.0.2 | Apache-2.0 | TypeScript 컴파일 |
-| webpack | 5.109.2 | MIT | 번들러 |
-| webpack-cli | 7.3.1 | MIT | Webpack CLI |
-| @noble/hashes | 2.4.0 | MIT | 문서 digest |
+| webpack | 5.113.0 | MIT | 번들러 |
+| webpack-cli | 7.3.3 | MIT | Webpack CLI |
+| @noble/hashes | 2.5.0 | MIT | 문서 digest |
 | canvaskit-wasm | 0.42.0 | BSD-3-Clause | 자동 선택 CanvasKit backend |
 
 ### rhwp-shared
@@ -412,6 +412,7 @@ USE THE FONT SOFTWARE OR FROM OTHER DEALINGS IN THE FONT SOFTWARE.
 | `tests/fixtures/fonts/source-code-pro/SourceCodePro-Regular.otf` | Adobe Source Code Pro 2.042 원본, SIL OFL 1.1 | [출처·SHA-256](tests/fixtures/fonts/source-code-pro/README.md), [전문](tests/fixtures/fonts/source-code-pro/LICENSE.md) |
 | `tests/fixtures/fonts/source-sans-3/*.otf` (3개) | Adobe Source Sans 3 공식 원본, SIL OFL 1.1 | [출처·SHA-256](tests/fixtures/fonts/source-sans-3/README.md), [3.028R 전문](tests/fixtures/fonts/source-sans-3/LICENSE-3.028.md), [3.052R 전문](tests/fixtures/fonts/source-sans-3/LICENSE-3.052.md) |
 | `tests/fixtures/fonts/last-resort/LastResortHE-Regular.ttf` | Unicode Last Resort 17.000 배포 원본, SIL OFL 1.1 | [출처·SHA-256](tests/fixtures/fonts/last-resort/README.md), [전문](tests/fixtures/fonts/last-resort/OFL.txt) |
+| `tests/fixtures/fonts/last-resort/LastResort-Regular.ttf` | Unicode Last Resort 18.000 일반판 배포 원본, SIL OFL 1.1 | [출처·SHA-256](tests/fixtures/fonts/last-resort/README.md), [전문](tests/fixtures/fonts/last-resort/OFL.txt) |
 | 나머지 `tests/fixtures/fonts/`의 TTF·TTC (7개) | 저장소 생성기의 직접 작성 윤곽선, MIT | 각 `*.LICENSE.md`에 생성기·용도 기록. 외부 폰트 수정본과 구별 |
 
 `assets/fonts/NotoSansMath-Regular.woff2`는 Ubuntu 설치본의 전체 TTF를 WOFF2로 변환한
@@ -446,9 +447,11 @@ GUST Font License를 유지한다. rhwp는 글꼴 파일을 개명·수정하는
 저작권·GUST Font License를 그대로 유지한다. 사설 face에서 소비하는 bbox는
 메트릭이며 사설 윤곽 데이터가 아니다.
 
-`src/renderer/equation/accent_outline.rs`의 화살촉은 같은 공개 원본의 MATH 조립
-부품 `arrowright.rt`, `arrowboth.lft`, `arrowboth.rt`에서 파생했다. 원 저작권과
-GUST Font License를 유지하며 사설 글꼴의 윤곽·바이트는 포함하지 않는다.
+`src/renderer/equation/arrow_head_outline.rs`의 화살촉은 같은 공개 원본의 MATH 조립
+부품 `arrowright.rt`, `arrowboth.lft`, `arrowboth.rt`에서 파생했다. 장식 화살표
+(`accent_outline.rs`)와 원 수식 글꼴이 없을 때의 관계 화살표(`relation_arrow_outline.rs`)가
+이 윤곽을 함께 쓴다. 원 저작권과 GUST Font License를 유지하며 사설 글꼴의 윤곽·바이트는
+포함하지 않는다. 관계 화살표가 소비하는 HYhwpEQ 조각의 bbox는 메트릭이며 사설 윤곽 데이터가 아니다.
 
 `assets/fonts/LatinModernMath-VariableOutline-subset.otf`는 같은 공개 원본의
 정체 A~Z/a~z와 이탤릭 a~z 윤곽을 포함한 13,488 byte 파생 OpenType CFF 글꼴이다. 원본 저작권·

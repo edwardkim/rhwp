@@ -47,6 +47,7 @@ pub(crate) fn walk(
                 }
                 Control::Shape(shape) => stack.push(Node::Shape(shape)),
                 Control::Picture(pic) => caption(&mut stack, pic.caption.as_mut()),
+                Control::Equation(eq) => caption(&mut stack, eq.caption.as_mut()),
                 Control::Header(h) => paragraphs(&mut stack, &mut h.paragraphs),
                 Control::Footer(h) => paragraphs(&mut stack, &mut h.paragraphs),
                 Control::Footnote(n) => paragraphs(&mut stack, &mut n.paragraphs),
@@ -128,6 +129,7 @@ pub(crate) fn walk_ref<S: crate::storage::Storage>(
                 }
                 Control::Shape(shape) => storage.push(&mut stack, RefNode::Shape(shape))?,
                 Control::Picture(pic) => caption_ref(&mut stack, pic.caption.as_ref(), storage)?,
+                Control::Equation(eq) => caption_ref(&mut stack, eq.caption.as_ref(), storage)?,
                 Control::Header(h) => {
                     storage.push(&mut stack, RefNode::Paragraphs(&h.paragraphs))?
                 }

@@ -1,0 +1,35 @@
+{
+  "base": "4b1fd7c080c90345c9d8de64bc00a434eb50f53c",
+  "product_head": "1ac101726f45cfc625e6f865402983ae57512236",
+  "applied": {
+    "9921": [
+      {
+        "number": 9921,
+        "source": "6a658ddf40b3803470f413ce7c80717382afd095",
+        "applied": "a3b3a6db84253716ce0b9f03f5d9e773f91b75b2"
+      }
+    ],
+    "9936": [
+      {
+        "number": 9936,
+        "source": "7f3b604bc0c0d398e8ec3b88c5c1615e806b7df9",
+        "applied": "1ac101726f45cfc625e6f865402983ae57512236"
+      }
+    ]
+  },
+  "actionlint_workflows": [
+    "ci.yml",
+    "build-nextest-archives.yml"
+  ],
+  "test_nextest_archive_workflow": {
+    "passed": 27
+  },
+  "ci_impact_controller_contract": {
+    "passed": 58
+  },
+  "sparse_checkout": {
+    "excluded_review_png_count_at_candidate": 36684,
+    "retained_review_hwp_or_hwpx_count": 1069,
+    "actual_git_check": "archive-a-sparse-git.txt"
+  }
+}

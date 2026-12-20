@@ -862,8 +862,8 @@ fn image_and_equation_control_labels_replay_as_canonical_ops() {
         RenderNode::new(
             202,
             RenderNodeType::Equation(EquationNode {
-                svg_content: "<text>x</text>".to_string(),
-                layout_box: LayoutBox {
+                svg_content: "<text>x</text>".into(),
+                layout_box: std::sync::Arc::new(LayoutBox {
                     font_size: 12.0,
                     x: 0.0,
                     y: 0.0,
@@ -871,7 +871,7 @@ fn image_and_equation_control_labels_replay_as_canonical_ops() {
                     height: 12.0,
                     baseline: 10.0,
                     kind: LayoutKind::Text("x".to_string()),
-                },
+                }),
                 color_str: "#000000".to_string(),
                 color: 0,
                 font_size: 12.0,
@@ -1084,6 +1084,36 @@ fn identical_text_slots_keep_distinct_fallback_source_ids() {
     let mut renderer = SvgLayerRenderer::new();
     renderer.render_page(&tree).unwrap();
     assert!(svg_text(renderer.output()).contains("SAMESAME"));
+}
+
+#[test]
+fn source_validation_accepts_reordered_entries_and_counts_exact_matches() {
+    use rhwp::paint::{validate_text_variant_scope, TextVariantScopeError};
+
+    let bbox = BoundingBox::new(4.0, 5.0, 20.0, 10.0);
+    let run = || PaintOp::text_run(bbox, text_run("한글"));
+    let mut tree = PageLayerTree::new(64.0, 32.0, LayerNode::leaf(bbox, None, vec![run(), run()]));
+    tree.text_sources.entries.reverse();
+    validate_text_variant_scope(&tree).unwrap();
+
+    tree.text_sources.entries[0] = tree.text_sources.entries[1].clone();
+    assert!(matches!(
+        validate_text_variant_scope(&tree),
+        Err(TextVariantScopeError::InvalidTextSourceEntry {
+            source_id: 0,
+            matches: 2,
+            ..
+        })
+    ));
+    tree.text_sources.entries[0].text = "different".into();
+    assert!(matches!(
+        validate_text_variant_scope(&tree),
+        Err(TextVariantScopeError::InvalidTextSourceEntry {
+            source_id: 1,
+            matches: 0,
+            ..
+        })
+    ));
 }
 
 #[test]

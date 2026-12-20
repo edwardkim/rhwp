@@ -2,8 +2,53 @@
 use super::{ComposedParagraph, ComposedTextRun, SpaceMetric};
 use crate::renderer::supplemental_metrics::scalar_eligibility;
 
+/// 표시 글자는 같지만 원본 저장 표기에 따라 전진이 다른 글자의 위치.
+#[derive(Debug, Clone, Copy, Default)]
+pub(crate) struct SourceScalars<'a> {
+    literal_figure_spaces: &'a [usize],
+    unpaired_surrogates: &'a [(usize, u16)],
+}
+
+impl<'a> SourceScalars<'a> {
+    pub(crate) fn of(para: &'a crate::model::paragraph::Paragraph) -> Self {
+        Self {
+            literal_figure_spaces: &para.literal_figure_spaces,
+            unpaired_surrogates: &para.unpaired_surrogates,
+        }
+    }
+
+    fn is_empty(self) -> bool {
+        self.literal_figure_spaces.is_empty() && self.unpaired_surrogates.is_empty()
+    }
+
+    /// 원문 리터럴 U+2007 인가. HWP 코드 31 과 표시 글자가 같다.
+    fn is_literal_figure_space(self, index: usize, ch: char) -> bool {
+        ch == '\u{2007}' && self.literal_figure_spaces.binary_search(&index).is_ok()
+    }
+
+    /// 혼자 남은 하위 서로게이트인가. 실제 U+25A1 과 표시 글자가 같지만 전진하지 않는다.
+    /// 상위 반쪽은 한컴 2020 Print 에서 `□` 의 전각 전진을 유지한다(19211507 1쪽).
+    fn is_unpaired_low_surrogate(self, index: usize, ch: char) -> bool {
+        ch == '\u{25A1}'
+            && self
+                .unpaired_surrogates
+                .binary_search_by_key(&index, |&(position, _)| position)
+                .is_ok_and(|found| is_low_surrogate(self.unpaired_surrogates[found].1))
+    }
+}
+
+/// UTF-16 하위 서로게이트 코드 단위인가.
+pub(crate) fn is_low_surrogate(unit: u16) -> bool {
+    (0xDC00..=0xDFFF).contains(&unit)
+}
+
 /// Logical scalar eligibility prepared once, before token/style subdivision.
-pub(crate) struct ParagraphMetricScope<'a>(Option<Vec<bool>>, SpaceMetric, &'a [char], &'a [usize]);
+pub(crate) struct ParagraphMetricScope<'a>(
+    Option<Vec<bool>>,
+    SpaceMetric,
+    &'a [char],
+    SourceScalars<'a>,
+);
 
 impl<'a> ParagraphMetricScope<'a> {
     pub(crate) fn allows(&self, index: usize) -> bool {
@@ -32,7 +77,12 @@ impl<'a> ParagraphMetricScope<'a> {
         } else {
             None
         };
-        Ok(Self(mask, SpaceMetric::Stored, chars, &[]))
+        Ok(Self(
+            mask,
+            SpaceMetric::Stored,
+            chars,
+            SourceScalars::default(),
+        ))
     }
 
     pub(crate) fn with_space_metric(mut self, metric: SpaceMetric) -> Self {
@@ -40,8 +90,8 @@ impl<'a> ParagraphMetricScope<'a> {
         self
     }
 
-    pub(crate) fn with_literal_figure_spaces(mut self, indices: &'a [usize]) -> Self {
-        self.3 = indices;
+    pub(crate) fn with_source_scalars(mut self, scalars: SourceScalars<'a>) -> Self {
+        self.3 = scalars;
         self
     }
 
@@ -78,8 +128,10 @@ impl<'a> ParagraphMetricScope<'a> {
         if !self.allows(index) {
             style.supplemental_metrics = None;
         }
-        style.literal_figure_space =
-            self.2.get(index) == Some(&'\u{2007}') && self.3.binary_search(&index).is_ok();
+        if let Some(&ch) = self.2.get(index) {
+            style.literal_figure_space = self.3.is_literal_figure_space(index, ch);
+            style.unpaired_low_surrogate = self.3.is_unpaired_low_surrogate(index, ch);
+        }
         if style.literal_figure_space {
             style.literal_figure_space_em = styles.literal_figure_space_em(id, lang);
         }
@@ -186,19 +238,19 @@ fn split_run(run: ComposedTextRun, allowed: &[bool], output: &mut Vec<ComposedTe
     }
 }
 
-/// 원문 리터럴 공백의 출처를 표시 변환 전에 런에 전달한다.
-pub(super) fn preserve_literal_spaces(composed: &mut ComposedParagraph, indices: &[usize]) {
-    match preserve_literal_spaces_with_storage(composed, indices, &crate::storage::Unbounded) {
+/// 표시 글자만으로 알 수 없는 원본 표기를 표시 변환 전에 런에 전달한다.
+pub(super) fn preserve_source_scalars(composed: &mut ComposedParagraph, scalars: SourceScalars) {
+    match preserve_source_scalars_with_storage(composed, scalars, &crate::storage::Unbounded) {
         Ok(()) => (),
         Err(never) => match never {},
     }
 }
-pub(super) fn preserve_literal_spaces_with_storage<S: crate::storage::Storage>(
+pub(super) fn preserve_source_scalars_with_storage<S: crate::storage::Storage>(
     composed: &mut ComposedParagraph,
-    indices: &[usize],
+    scalars: SourceScalars,
     storage: &S,
 ) -> Result<(), S::Error> {
-    if indices.is_empty() {
+    if scalars.is_empty() {
         return Ok(());
     }
     for line in &mut composed.lines {
@@ -206,7 +258,7 @@ pub(super) fn preserve_literal_spaces_with_storage<S: crate::storage::Storage>(
         let mut output = Vec::new();
         for run in std::mem::take(&mut line.runs) {
             let count = run.source_scalar_count();
-            if count == 0 || !run.text.contains('\u{2007}') {
+            if count == 0 || !run.text.contains(['\u{2007}', '\u{25A1}']) {
                 offset += count;
                 storage.push(&mut output, run)?;
                 continue;
@@ -214,9 +266,12 @@ pub(super) fn preserve_literal_spaces_with_storage<S: crate::storage::Storage>(
             let mut boundaries: Vec<usize> =
                 storage.collect(run.text.char_indices().map(|(byte, _)| byte))?;
             storage.push(&mut boundaries, run.text.len())?;
-            let flags: Vec<bool> =
+            let flags: Vec<(bool, bool)> =
                 storage.collect(run.text.chars().enumerate().map(|(i, ch)| {
-                    ch == '\u{2007}' && indices.binary_search(&(offset + i)).is_ok()
+                    (
+                        scalars.is_literal_figure_space(offset + i, ch),
+                        scalars.is_unpaired_low_surrogate(offset + i, ch),
+                    )
                 }))?;
             let mut start = 0;
             for end in 1..=flags.len() {
@@ -225,7 +280,8 @@ pub(super) fn preserve_literal_spaces_with_storage<S: crate::storage::Storage>(
                         &mut output,
                         ComposedTextRun {
                             text: storage.string(&run.text[boundaries[start]..boundaries[end]])?,
-                            literal_figure_space: flags[start],
+                            literal_figure_space: flags[start].0,
+                            unpaired_low_surrogate: flags[start].1,
                             literal_soft_hyphen: run.literal_soft_hyphen,
                             ..crate::storage::try_clone(&run, storage)?
                         },

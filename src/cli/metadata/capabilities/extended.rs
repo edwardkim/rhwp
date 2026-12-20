@@ -58,29 +58,42 @@ pub(super) fn extend(commands: &mut Vec<serde_json::Value>) {
             ]);
             command
         },
-        cmd_json(
-            "export-pdf",
-            "문서를 PDF로 렌더 (svg|direct backend, --json 매니페스트)",
-            &[
-                "-o",
-                "-p",
-                "--backend",
-                "--profile",
-                "--font-path",
-                "--json",
-                "--compat",
-            ],
-            &[
-                "schemaVersion",
-                "source",
-                "format",
-                "backend",
-                "output",
-                "bytes",
-                "pageCount",
-                "renderedCount",
-            ],
-        ),
+        {
+            let mut command = cmd_json(
+                "export-pdf",
+                "문서를 PDF로 렌더하거나 direct backend의 지원 여부를 --preflight로 검사",
+                &[
+                    "-o",
+                    "-p",
+                    "--backend",
+                    "--profile",
+                    "--font-path",
+                    "--json",
+                    "--compat",
+                    "--preflight",
+                ],
+                &[
+                    "schemaVersion",
+                    "source",
+                    "format",
+                    "backend",
+                    "output",
+                    "bytes",
+                    "pageCount",
+                    "renderedCount",
+                ],
+            );
+            command["preflight"] = serde_json::json!({
+                "backend": "direct",
+                "requiresFeature": "native-skia",
+                "available": cfg!(feature = "native-skia"),
+                "recordFields": [
+                    "schemaVersion", "backend", "mode", "admitted", "issues",
+                    "truncated", "limitReached", "workItemsChecked", "limits"
+                ],
+            });
+            command
+        },
         cmd_json(
             "export-markdown",
             "페이지별 텍스트를 Markdown으로 추출 (--json 매니페스트)",
@@ -813,7 +826,12 @@ pub(super) fn extend(commands: &mut Vec<serde_json::Value>) {
         cmd("hwp5-roundtrip", "HWP5 왕복 무손실 게이트"),
         cmd("measure-width", "텍스트 폭 측정 프로브"),
         cmd("core-pages", "코어 페이지 수 프로브"),
-        cmd("bench", "성능 벤치마크"),
+        cmd_json(
+            "bench",
+            "문서 처리 단계별 중앙값(ms) 측정. --stages와 --json은 렌더·편집 6단계 추가. --json은 여러 파일도 한 객체로 출력",
+            &["--json", "--stages", "--batch", "-n", "--iters", "--tsv"],
+            super::super::BENCH_FIELDS,
+        ),
         cmd("hwp5-inventory", "HWP5 레코드 인벤토리"),
         cmd("hwp5-inventory-diff", "HWP5 인벤토리 비교"),
         cmd(

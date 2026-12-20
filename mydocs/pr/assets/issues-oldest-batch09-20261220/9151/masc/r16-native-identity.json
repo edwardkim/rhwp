@@ -1,0 +1,50 @@
+[
+  {
+    "kind": "column",
+    "raw": 99.2486,
+    "exact_png_identity": true,
+    "rhwp_sha256": "f872a914376fbb8ac34b90c02f601f872d5ea05b2d586de38cee3e214c43fd60",
+    "pdf_sha256": "06cf44694e43eb3950929fb837cbc907bb0016be17df5e9ca1bdae45022f44b7"
+  },
+  {
+    "kind": "bar",
+    "raw": 99.6557,
+    "exact_png_identity": true,
+    "rhwp_sha256": "6a68f1d0245508250ceaec272a174c183d858fee3a764f0cb564804780942e89",
+    "pdf_sha256": "cf76025f44e413ad1ceffb62d19ded7a21c17b67ffa68e0f97320a48dd1dfe8d"
+  },
+  {
+    "kind": "line",
+    "raw": 99.90861,
+    "exact_png_identity": true,
+    "rhwp_sha256": "3862ea5315460c04866f94c5e78d724d910b0fced1d6ca815f7657a0f7d83a30",
+    "pdf_sha256": "70c2c8c7d1afda4c61a75b4ca977fd67f9595aa261d8c444513bb8886cb01a1a"
+  },
+  {
+    "kind": "pie",
+    "raw": 100.0,
+    "exact_png_identity": true,
+    "rhwp_sha256": "ec60103dc910e2881e908d9c52ff08cb58429af6560ca199313d12f39160e10e",
+    "pdf_sha256": "828c5e2ed03551c821227b9ef6cf60c7462ab9284922a1479c4de41ba6f4ad41"
+  },
+  {
+    "kind": "chart-before-hwp",
+    "raw": "99.98",
+    "exact_tsv_identity": true
+  },
+  {
+    "kind": "chart-after-hwp",
+    "raw": "98.31",
+    "exact_tsv_identity": true
+  },
+  {
+    "kind": "chart-before-hwpx",
+    "raw": "99.98",
+    "exact_tsv_identity": true
+  },
+  {
+    "kind": "chart-after-hwpx",
+    "raw": "98.31",
+    "exact_tsv_identity": true
+  }
+]

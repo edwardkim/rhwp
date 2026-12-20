@@ -213,6 +213,12 @@ if (import.meta.env.DEV) {
   initRhwpDev(wasm);
 }
 let canvasView: CanvasView | null = null;
+let viewportSession: import('./view/viewport-document-session').ViewportDocumentSession | undefined;
+
+function retireViewportSession(): void {
+  viewportSession?.close();
+  viewportSession = undefined;
+}
 let inputHandler: InputHandler | null = null;
 let documentAgent: DocumentAgentController | null = null;
 let toolbar: Toolbar | null = null;
@@ -353,7 +359,14 @@ async function resolvePlugin(id: string): Promise<StudioPlugin> {
   }
   // `RHWP_WITHOUT_AI=1` 빌드에서는 이 분기와 AI 청크·SDK 가 통째로 사라진다.
   if (__RHWP_AI__ && id === 'ai-assistant') {
-    return (await import('@/ai/plugin')).aiAssistantPlugin;
+    return (await import('@/ai/plugin')).createAiAssistantPlugin((page) => {
+      const canvas = document.createElement('canvas');
+      const { width, height } = wasm.getPageInfo(page);
+      const scale = Math.min(1, 1100 / Math.max(width, height));
+      wasm.renderPageToCanvas(page, canvas, scale);
+      const url = canvas.toDataURL('image/png');
+      return url.startsWith('data:image/png;base64,') ? url.slice('data:image/png;base64,'.length) : undefined;
+    });
   }
   if (import.meta.env.DEV && id === 'dev-probe') {
     return (await import('@/plugin/dev-probe-plugin')).devProbePlugin;
@@ -552,7 +565,15 @@ const documentOpenSession = new DocumentOpenSession(supersededOpen);
 let pendingInitialization: { generation: number; signal: AbortSignal } | null = null;
 
 function beginDocumentOpen(): AbortSignal {
-  return documentOpenSession.begin();
+  const signal = documentOpenSession.begin();
+  viewportSession?.setReplacementPending(true);
+  return signal;
+}
+
+function finishDocumentOpen(signal: AbortSignal): void {
+  documentOpenSession.finish(signal);
+  // A superseded open must never reactivate the editor while its successor is loading.
+  if (documentOpenSession.signal === signal) viewportSession?.setReplacementPending(false);
 }
 
 async function updateLoadProgress(percent: number, label: string, signal: AbortSignal, status: HTMLElement | null = sbMessage()): Promise<void> {
@@ -622,7 +643,7 @@ async function initialize(): Promise<void> {
         if (!wasm.getDocumentInfo().fontSubstitutions?.length) return required;
         function* pageTrees() {
           for (let page = 0; page < wasm.pageCount; page++) {
-            yield wasm.getPageLayerTreeObject(page, renderProfile);
+            yield wasm.getPageLayerTreeObject(page, renderProfile, { forScreenReplay: true });
           }
         }
         usage = collectDocumentCanvasKitFontUsage(pageTrees());
@@ -684,7 +705,7 @@ async function initialize(): Promise<void> {
             if (generation !== getHostFontState().generation || documentGeneration !== wasm.documentGeneration) return;
             const records = new Map<string, LocalFontRecord>();
             for (let page = 0; page < wasm.pageCount; page++) {
-              for (const record of collectHostFontRequests(wasm.getPageLayerTreeObject(page, renderProfile))) {
+              for (const record of collectHostFontRequests(wasm.getPageLayerTreeObject(page, renderProfile, { forScreenReplay: true }))) {
                 records.set(localFontFaceKey(record), record);
               }
             }
@@ -1011,7 +1032,32 @@ const GLOBAL_VIEW_SHORTCUTS = new Set([
  * 예: 문서 미로드 상태에서도 Alt+N(새 문서), Ctrl+O(열기) 등.
  */
 function setupGlobalShortcuts(): void {
+  // Dialog·커맨드 팔레트·찾기 창(포커스가 안에 있을 때)은 전파를 끊고 입력란의 기본 키 동작은
+  // 허용하므로, 아래 bubble 단계의 저장 처리에 닿지 않는다. 화면을 덮는 Dialog·커맨드 팔레트는
+  // 저장을 실행하지 않고 브라우저의 페이지 저장만 차단한다. 찾기 창은 편집과 함께 쓰는 비모달
+  // 창이므로 여기서 문서 저장을 실행한다.
   document.addEventListener('keydown', (e) => {
+    if (!(e.ctrlKey || e.metaKey) || matchShortcut(e, defaultShortcuts) !== 'file:save') return;
+    if (document.querySelector('.modal-overlay, .cp-overlay')) {
+      e.preventDefault();
+    } else if (e.target instanceof Element && e.target.closest('.find-dialog')) {
+      e.preventDefault();
+      if (!e.repeat) dispatcher.dispatch('file:save');
+    }
+  }, true);
+  document.addEventListener('keydown', (e) => {
+    // Ctrl+S를 놓치면 브라우저의 페이지 저장(HTML)이 열린다. 편집기 textarea가 이미 처리한 키를
+    // 빼고, 툴바 입력란을 포함해 포커스가 어디에 있든 문서 저장으로 보낸다.
+    if ((e.ctrlKey || e.metaKey) && !e.defaultPrevented
+      && matchShortcut(e, defaultShortcuts) === 'file:save') {
+      e.preventDefault();
+      if (e.repeat || document.querySelector('.modal-overlay')) return;
+      // 줄 간격 직접 입력·양식 칸처럼 blur 때 값을 확정하는 입력란이 있으므로, 메뉴로 저장할 때
+      // 클릭이 포커스를 가져가는 것과 같이 먼저 포커스를 빼서 값을 문서에 반영한 뒤 저장한다.
+      (document.activeElement as HTMLElement | null)?.blur?.();
+      dispatcher.dispatch('file:save');
+      return;
+    }
     // 네이티브 입력 및 contentEditable 내부의 키는 해당 요소가 소유한다.
     if (isTextEditingTarget(e.target)) return;
 
@@ -1050,6 +1096,7 @@ function setupGlobalShortcuts(): void {
     if (inputHandler?.isActive()) {
       const commandId = matchShortcut(e, defaultShortcuts);
       if (commandId === 'edit:undo' || commandId === 'edit:redo') {
+        if (document.querySelector('.modal-overlay')) return;
         const result = dispatcher.dispatchWithResult(commandId);
         if (result.ok || result.reason === 'threw') e.preventDefault();
       } else if (commandId === 'edit:select-all') {
@@ -1366,17 +1413,8 @@ function setupEventListeners(): void {
     const relevant = !changedNames || localFontNamesIntersect(wasm.getDocumentFontCandidates(), changedNames);
     const documentGeneration = wasm.documentGeneration;
 
-    if (canvasView.getRenderBackend() === 'canvaskit') {
-      // CanvasKit은 browser CSS를 쓰지 않으므로 local SFNT 준비가 끝난 뒤 helper가 한 번 갱신한다.
-      if (relevant) {
-        wasm.invalidateCanvasMetricFonts();
-        wasm.refreshLayout();
-        prepareCanvasKitLocalFonts(currentDocumentFonts, true);
-      }
-      return;
-    }
-    // 새로 감지한 프로그램을 문서의 자동 글꼴 환경에도 반영한다.
-    void wasm.prepareDeclaredFontEnvironment('canvas2d').then(changed => {
+    // 새로 감지한 프로그램을 두 backend의 공통 조판 환경에도 반영한다.
+    void wasm.prepareDeclaredFontEnvironment(canvasView.getRenderBackend()).then(changed => {
       if (!canvasView || wasm.pageCount === 0 || wasm.documentGeneration !== documentGeneration) return;
       if (!changed && !relevant) return;
       if (!changed) {
@@ -1389,7 +1427,11 @@ function setupEventListeners(): void {
         ...(info.fontsUsed ?? []),
         ...(info.fontSubstitutions ?? []).map(([, target]) => target),
       ])];
-      eventBus.emit('document-view-changed');
+      if (canvasView.getRenderBackend() === 'canvaskit') {
+        prepareCanvasKitLocalFonts(currentDocumentFonts, true);
+      } else {
+        eventBus.emit('document-view-changed');
+      }
     }).catch(error => console.warn('[LocalFonts] View refresh failed:', error));
   });
 
@@ -1835,7 +1877,7 @@ async function loadFile(
     showLoadErrorUnlessCancelled(error);
     return false;
   } finally {
-    if (signal) documentOpenSession.finish(signal);
+    if (signal) finishDocumentOpen(signal);
   }
 }
 
@@ -1849,7 +1891,7 @@ async function loadBytes(
   fileName: string,
   fileHandle: typeof wasm.currentFileHandle,
   startTime = performance.now(),
-  options: { signal?: AbortSignal; dataReadProgressShown?: boolean; skipRecent?: boolean; suppressDialogs?: boolean; pdfSource?: PdfInputSource; recoveryCipher?: RecoveryCipher; validateBeforeOpen?: () => Promise<void> } = {},
+  options: { standardEditor?: boolean; viewportEdits?: import('./core/viewport-document-protocol').ViewportReplacement[]; signal?: AbortSignal; dataReadProgressShown?: boolean; skipRecent?: boolean; suppressDialogs?: boolean; pdfSource?: PdfInputSource; recoveryCipher?: RecoveryCipher; validateBeforeOpen?: () => Promise<void> } = {},
 ): Promise<void> {
   // 바이트로 여는 모든 경로(파일 열기 · ?url= · 자동저장 복구 · 호스트 API)의 공통 깔때기다.
   const signal = options.signal ?? beginDocumentOpen();
@@ -1857,6 +1899,46 @@ async function loadBytes(
     signal.throwIfAborted();
     const pdf = Boolean(options.pdfSource) || isPdfInput(data, fileName);
     cancelPdfImport();
+    const parameters = new URLSearchParams(window.location.search);
+    const viewportLayout = parameters.has('layout')
+      ? parameters.get('layout') === 'viewport' : userSettings.getAll().import.viewportLayout;
+    if (viewportLayout && typeof Worker !== 'undefined' && typeof OffscreenCanvas !== 'undefined' && !options.standardEditor
+        && !desktopTransport && chromeMode !== 'embed' && !pdf && !options.recoveryCipher
+        && /\.hwpx?$/i.test(fileName)) {
+      const { openViewportDocument } = await import('./view/viewport-document-session');
+      await options.validateBeforeOpen?.();
+      signal.throwIfAborted();
+      try {
+        const next = await openViewportDocument(data, fileName, {
+          signal, background: parameters.get('background') !== 'paused',
+          helperCount: parameters.get('helpers') === '2' ? 2 : parameters.get('helpers') === '1' ? 1 : 0,
+          rendering: parameters.get('viewportRenderer') === 'svg' ? 'svg' : 'canvas2d',
+          schedule: autosaveScheduleFromUserSettings(), webFonts: extensionViewerSettings,
+          openFull: async (edits, dirty, position, command) => {
+            await loadBytes(data, fileName, fileHandle, performance.now(), { standardEditor: true, viewportEdits: edits });
+            if (dirty) documentState.markDirty('viewport-edit');
+            if (position) inputHandler?.moveCursorTo(position);
+            if (command) dispatcher.dispatch(command);
+          },
+        });
+        retireViewportSession();
+        viewportSession = next;
+        canvasView?.prepareDocumentLoad();
+        void autosaveManager.endDocument();
+        wasm.releaseDocument();
+        plugins.notifyDocumentSwap();
+        eventBus.emit('document-swapped');
+        documentState.markClean('document-replaced');
+        if (!options.skipRecent) {
+          recentSubmenuExpanded = false;
+          void addRecentDoc({ fileName, sourceFormat: next.sourceFormat, handle: fileHandle })
+            .catch(error => console.warn('[recent] 최근 문서 기록 실패:', error));
+        }
+        return;
+      } catch (error) {
+        if (!isPasswordRequiredError(error) && !String(error).includes('VIEWPORT_STANDARD_EDITOR_REQUIRED:')) throw error;
+      }
+    }
     let imported: DocumentInfo | undefined;
     if (pdf) {
       // 선택·재시도 대기는 처리 중이 아니다. 변환 진행은 취소 가능한 PDF 대화창이
@@ -1880,8 +1962,18 @@ async function loadBytes(
         await options.validateBeforeOpen?.();
       }
       signal.throwIfAborted();
-      const docInfo = imported ?? await loadDocumentForOpen(data, fileName, signal, undefined, options.validateBeforeOpen);
+      let docInfo = imported ?? await loadDocumentForOpen(data, fileName, signal, undefined, options.validateBeforeOpen);
       signal.throwIfAborted();
+      if (options.viewportEdits?.length) {
+        const edits = options.viewportEdits;
+        wasm.runInBatch(() => {
+          for (const {position, deleteCount, text} of edits) {
+            const result = wasm.replaceText(position.sectionIndex, position.paragraphIndex, position.charOffset, deleteCount, text);
+            if (!result.ok) throw new Error('본문 편집을 전체 편집기에 반영할 수 없습니다.');
+          }
+        });
+        docInfo = wasm.getDocumentInfo();
+      }
       if (options.recoveryCipher) {
         wasm.requiresPasswordForSave = true;
         wasm.setRecoveryCipher(options.recoveryCipher);
@@ -1926,9 +2018,10 @@ async function loadBytes(
       await initializeDocument(docInfo, t('ui.sbMessage.filePagesTimed', { p1: fileName, p2: docInfo.pageCount, p3: elapsed.toFixed(1) }), signal, {
         suppressDialogs: options.suppressDialogs,
       });
+      retireViewportSession();
     });
   } finally {
-    if (!options.signal) documentOpenSession.finish(signal);
+    if (!options.signal) finishDocumentOpen(signal);
   }
 }
 
@@ -2030,17 +2123,18 @@ function shouldSkipInitialAutosaveRecovery(): boolean {
 
 async function offerAutosaveRecoveryIfIdle(): Promise<void> {
   if (shouldSkipInitialAutosaveRecovery()) return;
-  if (documentOpenSession.pending) return;
+  if (documentOpenSession.pending || viewportSession) return;
 
   try {
     const drafts = (await listAutosaveDrafts()).filter((draft) => draft.data.byteLength > 0);
     if (drafts.length === 0) return;
-    if (documentOpenSession.pending) return;
+    if (documentOpenSession.pending || viewportSession) return;
     if (wasm.pageCount > 0 || documentState.isDirty()) return;
 
     const choice = await showAutosaveRecoveryDialog(drafts);
     if (choice.action === 'later') return;
     if (documentOpenSession.pending || wasm.pageCount > 0 || documentState.isDirty()) return;
+    if (viewportSession) return;
     if (choice.action === 'delete-all') {
       await clearAutosaveDrafts();
       showToast({ message: '복구 후보를 삭제했습니다.', durationMs: 2200 });
@@ -2077,7 +2171,7 @@ async function restoreAutosaveDraft(draft: AutosaveDraft): Promise<void> {
     }
   }
   try {
-    await loadBytes(data, fileName, null, performance.now(), { skipRecent: true, recoveryCipher: cipher,
+    await loadBytes(data, fileName, null, performance.now(), { standardEditor: true, skipRecent: true, recoveryCipher: cipher,
       validateBeforeOpen: async () => {
         if (wasm.documentGeneration !== generation) throw new DocumentOpenCancelledError();
         if (!sameRecoveryDraft(draft, await getAutosaveDraft(draft.id))) throw new Error('RECOVERY_STALE: 복구본이 삭제되거나 변경되었습니다.');
@@ -2114,13 +2208,14 @@ async function createNewDocument(): Promise<void> {
       await initializeDocument(docInfo, t('ui.sbMessage.newDocPages', { p1: docInfo.pageCount }), signal, {
         suppressLocalFontPrompt: true,
       });
+      retireViewportSession();
     });
   } catch (error) {
     if (signal.aborted) return;
     msg.textContent = `새 문서 생성 실패: ${error}`;
     console.error('[main] 새 문서 생성 실패:', error);
   } finally {
-    documentOpenSession.finish(signal);
+    finishDocumentOpen(signal);
   }
 }
 
@@ -2132,13 +2227,15 @@ async function createNewDocument(): Promise<void> {
  */
 async function openBlankDocumentIfIdle(): Promise<void> {
   if (chromeMode === 'embed') return;
-  if (documentOpenSession.pending) return;
+  if (documentOpenSession.pending || viewportSession) return;
   if (wasm.pageCount > 0 || documentState.isDirty()) return;
   await createNewDocument();
 }
 
 async function canReplaceCurrentDocument(skipUnsavedGuard?: boolean): Promise<boolean> {
-  return skipUnsavedGuard === true || await confirmSaveBeforeReplacingDocument(commandServices, {
+  if (skipUnsavedGuard) return true;
+  if (viewportSession) return viewportSession.confirmReplace();
+  return confirmSaveBeforeReplacingDocument(commandServices, {
     // embed: unsaved guard의 '저장'은 registry를 우회한 직접 호출이라 커맨드 필터로는
     // 닫히지 않고, 로컬 저장은 호스트 저장소에 반영되지 않은 채 dirty만 해제한다 —
     // 다이얼로그에서 로컬 저장 선택지를 막고, 버릴지/취소할지는 사용자가 고른다.

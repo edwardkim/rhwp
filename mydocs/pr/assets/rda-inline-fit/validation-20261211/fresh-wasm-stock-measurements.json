@@ -1,0 +1,29 @@
+{
+  "stock_source": "3e53eba9f0a6927fda711d01a16ddcdc4bd1b1ed",
+  "stock_package_sha256": {
+    "rhwp.js": "c9bdcbc3d560caa6a443c8cd43434c4e1088f4d7acd8f523c39a36393eda2666",
+    "rhwp_bg.wasm": "b818eca17f768b2be46865ba233e79527ef22b6abd76e97b03fb375178d0bab8"
+  },
+  "raw_stock_sweep_exit": 1,
+  "exit_reason": "The reference-only compact run finished and triggered the under-90 stock visual review gate.",
+  "completed_stock_measurements": {
+    "rda": {
+      "pages": 62,
+      "minimum_raw": "1.76299",
+      "tsv_sha256": "6162321b73b9f6fafb0df9c69c932d87e99e870b6e9b7627ea89828ed0c5c1e5",
+      "reported_stock_gate": "re_review_required"
+    },
+    "sample16": {
+      "pages": 64,
+      "minimum_raw": "99.52647",
+      "tsv_sha256": "939699c89772f2fe3e3352147470008060c3426f8933487dbaa10606968019c8",
+      "reported_stock_gate": "not_evaluated"
+    },
+    "compact": {
+      "pages": 2,
+      "minimum_raw": "87.41746",
+      "tsv_sha256": "62afa951f61af4b40b4fcfed1ecfb7ab295dfa740e3b0a7d56754ec3ac8e4fcf",
+      "reported_stock_gate": "re_review_required"
+    }
+  }
+}

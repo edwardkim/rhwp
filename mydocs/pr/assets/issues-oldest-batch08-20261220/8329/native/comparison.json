@@ -1,0 +1,41 @@
+[
+  {
+    "run": "base-tools-native-2020",
+    "pages": [
+      {
+        "page": 1,
+        "raw": 99.98689
+      },
+      {
+        "page": 2,
+        "raw": 89.16421
+      }
+    ]
+  },
+  {
+    "run": "candidate-r1-native-2020",
+    "pages": [
+      {
+        "page": 1,
+        "raw": 99.98689
+      },
+      {
+        "page": 2,
+        "raw": 100.0
+      }
+    ]
+  },
+  {
+    "run": "candidate-native-2024",
+    "pages": [
+      {
+        "page": 1,
+        "raw": 99.98689
+      },
+      {
+        "page": 2,
+        "raw": 100.0
+      }
+    ]
+  }
+]

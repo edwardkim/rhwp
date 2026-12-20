@@ -1,0 +1,53 @@
+[
+  {
+    "case": "7535-edited",
+    "backend": "native",
+    "pages": 5,
+    "minimum": "100.00",
+    "below_98": [],
+    "tsv": "mydocs/pr/assets/issues-oldest-batch06-20261219/cases/7535-edited/native/silhouette.tsv",
+    "tsv_sha256": "651306476c87a371f9fe4a04366e2fc908ec9241fb4ab9918c6652f0cee0ac50",
+    "evidence_pages": [
+      1,
+      3
+    ]
+  },
+  {
+    "case": "7535-edited",
+    "backend": "wasm",
+    "pages": 5,
+    "minimum": "100.00",
+    "below_98": [],
+    "tsv": "mydocs/pr/assets/issues-oldest-batch06-20261219/cases/7535-edited/wasm/silhouette.tsv",
+    "tsv_sha256": "651306476c87a371f9fe4a04366e2fc908ec9241fb4ab9918c6652f0cee0ac50",
+    "evidence_pages": [
+      3
+    ]
+  },
+  {
+    "case": "7536-edited",
+    "backend": "native",
+    "pages": 6,
+    "minimum": "100.00",
+    "below_98": [],
+    "tsv": "mydocs/pr/assets/issues-oldest-batch06-20261219/cases/7536-edited/native/silhouette.tsv",
+    "tsv_sha256": "cdcf3e026b8de27abee1649a14fc0767bd3b6d02806046e34dcc9164c24df91f",
+    "evidence_pages": [
+      1,
+      2
+    ]
+  },
+  {
+    "case": "7536-edited",
+    "backend": "wasm",
+    "pages": 6,
+    "minimum": "100.00",
+    "below_98": [],
+    "tsv": "mydocs/pr/assets/issues-oldest-batch06-20261219/cases/7536-edited/wasm/silhouette.tsv",
+    "tsv_sha256": "cdcf3e026b8de27abee1649a14fc0767bd3b6d02806046e34dcc9164c24df91f",
+    "evidence_pages": [
+      1,
+      2
+    ]
+  }
+]

@@ -39,6 +39,8 @@ use crate::model::paragraph::{
 struct ParaTextParts {
     text: String,
     literal_figure_spaces: Vec<usize>,
+    /// 짝 없는 서로게이트의 문자 인덱스와 원래 코드 단위(#10343).
+    unpaired_surrogates: Vec<(usize, u16)>,
     char_offsets: Vec<u32>,
     field_ranges: Vec<FieldRange>,
     tab_extended: Vec<[u16; 7]>,
@@ -469,6 +471,7 @@ pub fn parse_paragraph(records: &[Record]) -> Result<Paragraph, BodyTextError> {
                 let parts = parse_para_text(&record.data);
                 para.text = parts.text;
                 para.literal_figure_spaces = parts.literal_figure_spaces;
+                para.unpaired_surrogates = parts.unpaired_surrogates;
                 if para.text.chars().filter(|&ch| ch == '\u{2007}').count()
                     > para.literal_figure_spaces.len()
                 {
@@ -516,6 +519,10 @@ pub fn parse_paragraph(records: &[Record]) -> Result<Paragraph, BodyTextError> {
                 let ctrl_data = match &mut control {
                     Control::Shape(shape) => drawing_ctrl_data(ctrl_records, shape.common_mut()),
                     Control::Picture(pic) => drawing_ctrl_data(ctrl_records, &mut pic.common),
+                    Control::Equation(_) => ctrl_records[1..]
+                        .iter()
+                        .find(|r| r.level == record.level + 1 && r.tag_id == tags::HWPTAG_CTRL_DATA)
+                        .map(|r| r.data.clone()),
                     Control::SectionDef(_) => {
                         section_def_ctrl_data_index(&ctrl_records[1..], record.level)
                             .map(|index| ctrl_records[index + 1].data.clone())
@@ -620,17 +627,7 @@ fn parse_para_header(data: &[u8]) -> Paragraph {
     // 0x01 = 구역 나누기, 0x02 = 다단 나누기, 0x04 = 쪽 나누기, 0x08 = 단 나누기
     let break_val = r.read_u8().unwrap_or(0);
     para.raw_break_type = break_val;
-    para.column_type = if break_val & 0x04 != 0 {
-        ColumnBreakType::Page
-    } else if break_val & 0x08 != 0 {
-        ColumnBreakType::Column
-    } else if break_val & 0x01 != 0 {
-        ColumnBreakType::Section
-    } else if break_val & 0x02 != 0 {
-        ColumnBreakType::MultiColumn
-    } else {
-        ColumnBreakType::None
-    };
+    para.column_type = ColumnBreakType::from_raw_break_type(break_val);
 
     // 12바이트 이후 추가 데이터 보존 (라운드트립용)
     if data.len() > 12 {
@@ -656,6 +653,7 @@ fn parse_para_text(data: &[u8]) -> ParaTextParts {
     let n_units = data.len() / 2;
     let mut text = String::with_capacity(data.len());
     let mut literal_figure_spaces = Vec::new();
+    let mut unpaired_surrogates = Vec::new();
     let mut char_offsets: Vec<u32> = Vec::with_capacity(n_units);
     let mut field_ranges: Vec<FieldRange> = Vec::new();
     let mut tab_extended: Vec<[u16; 7]> = Vec::new();
@@ -893,12 +891,17 @@ fn parse_para_text(data: &[u8]) -> ParaTextParts {
             //
             // 상위/하위 어느 쪽이 남았는지는 구분하지 않는다 — 정본이 둘을 같은 글자로
             // 적는다.
-            let scalar = char::from_u32(ch as u32).or(Some(UNPAIRED_SURROGATE_CHAR));
-            if let Some(c) = scalar {
-                char_offsets.push(code_unit_pos);
-                text.push(c);
-                char_count += 1;
-            }
+            //
+            // 글자는 같아도 전진은 다르다. 한/글 2020·2024 Print 는 하위 반쪽을 `□` 로
+            // 그리고 전진하지 않으며, 상위 반쪽은 전각만큼 전진한다(#10343). 원래 코드
+            // 단위를 글자 위치와 함께 남긴다.
+            let scalar = char::from_u32(ch as u32).unwrap_or_else(|| {
+                unpaired_surrogates.push((char_count, ch));
+                UNPAIRED_SURROGATE_CHAR
+            });
+            char_offsets.push(code_unit_pos);
+            text.push(scalar);
+            char_count += 1;
             pos += 2;
         }
     }
@@ -906,6 +909,7 @@ fn parse_para_text(data: &[u8]) -> ParaTextParts {
     ParaTextParts {
         text,
         literal_figure_spaces,
+        unpaired_surrogates,
         char_offsets,
         field_ranges,
         tab_extended,
@@ -1071,12 +1075,18 @@ pub fn parse_paragraph_list(records: &[Record]) -> Vec<Paragraph> {
 /// ctrl_id(처음 4바이트)로 컨트롤 종류를 식별한다.
 fn parse_ctrl_header(records: &[Record]) -> Control {
     if records.is_empty() || records[0].tag_id != tags::HWPTAG_CTRL_HEADER {
-        return Control::Unknown(UnknownControl { ctrl_id: 0 });
+        return Control::Unknown(UnknownControl {
+            ctrl_id: 0,
+            ..Default::default()
+        });
     }
 
     let data = &records[0].data;
     if data.len() < 4 {
-        return Control::Unknown(UnknownControl { ctrl_id: 0 });
+        return Control::Unknown(UnknownControl {
+            ctrl_id: 0,
+            ..Default::default()
+        });
     }
 
     let ctrl_id = u32::from_le_bytes([data[0], data[1], data[2], data[3]]);

@@ -6,6 +6,91 @@ use crate::renderer::typeset::{
     Control, Issue2424TypesetProfile, MeasuredTable, PageDef, PageItem, Paragraph,
     ResolvedStyleSet, TypesetEngine, TypesetState,
 };
+/// A blank following a page-anchored table still needs a physical writing
+/// lane. The saved host does not reserve a table placed near the column bottom.
+/// Use the measured table frame when neither side can hold even one glyph.
+pub(super) fn trailing_blank_after_full_column_square_table(
+    st: &TypesetState,
+    para: &Paragraph,
+    paragraphs: &[Paragraph],
+    measured: &[MeasuredTable],
+    dpi: f64,
+) -> Option<f64> {
+    use crate::model::shape::{TextWrap, VertAlign, VertRelTo};
+    use crate::renderer::page_layout::LayoutRect;
+    if !st.profile.hwp5_stored_pagination_layout()
+        || st.profile.session_edited()
+        || st.col_count < 2
+        || !para.text.is_empty()
+        || !para.controls.is_empty()
+        || para.stored_text_partition_is_dirty()
+    {
+        return None;
+    }
+    let [line] = para.line_segs.as_slice() else {
+        return None;
+    };
+    if is_synthetic_line_seg(line) || line.line_height <= 0 {
+        return None;
+    }
+    let last = st.current_items.iter().rev().find(|item| {
+        !matches!(item, PageItem::FullParagraph { para_index } if paragraphs.get(*para_index)
+            .is_some_and(|p| p.text.is_empty() && p.controls.is_empty()))
+    })?;
+    let PageItem::Table {
+        para_index,
+        control_index,
+    } = *last
+    else {
+        return None;
+    };
+    let host = paragraphs.get(para_index)?;
+    let Control::Table(table) = host.controls.get(control_index)? else {
+        return None;
+    };
+    let common = &table.common;
+    if !host.text.is_empty()
+        || host.stored_text_partition_is_dirty()
+        || common.treat_as_char
+        || common.text_wrap != TextWrap::Square
+        || !matches!(common.vert_rel_to, VertRelTo::Page | VertRelTo::Paper)
+        || common.vert_align != VertAlign::Top
+        || table.caption.is_some()
+    {
+        return None;
+    }
+    let column = st.inline_flow_column();
+    let paper = LayoutRect {
+        x: 0.0,
+        y: 0.0,
+        width: st.layout.page_width,
+        height: st.layout.page_height,
+    };
+    let frame = crate::renderer::float_placement::ObjectPlacementFrame {
+        container: &column,
+        column: &column,
+        body: &st.layout.body_area,
+        paper: &paper,
+        paragraph_y: column.y,
+        alignment: crate::model::style::Alignment::Left,
+        dpi,
+        page_number: 0,
+    }
+    .page_anchored_square_table_exclusion(table)?;
+    let hu = |px| crate::renderer::px_to_hwpunit(px, dpi);
+    let (left, right) = (hu(column.x), hu(column.x + column.width));
+    if frame.horizontal.start - left >= line.line_height
+        || right - frame.horizontal.end >= line.line_height
+    {
+        return None;
+    }
+    let mt = measured
+        .iter()
+        .find(|m| m.para_index == para_index && m.control_index == control_index)?;
+    let growth = (mt.total_height - hwpunit_to_px(common.height as i32, dpi)).max(0.0);
+    Some(hwpunit_to_px(frame.vertical.end, dpi) - column.y + growth)
+}
+
 impl TypesetEngine {
     #[allow(clippy::too_many_arguments)]
     pub(super) fn place_paragraph_flow_with_storage<S: crate::storage::Storage>(
@@ -237,6 +322,7 @@ impl TypesetEngine {
                     paragraph_y: body.y,
                     alignment: crate::model::style::Alignment::Left,
                     dpi: self.dpi,
+                    page_number: 0,
                 };
                 frame.stored_topbottom_host_line_origin(para)
             })
@@ -483,6 +569,9 @@ impl TypesetEngine {
                 composed,
                 storage,
             )?;
+            if self.table_call_suspended() {
+                return Ok(None);
+            }
             // 그 쪽 제목 표 host 의 저장 줄(제목 표 앵커만 든 줄 포함)도 흐름을 차지한다. 그리는
             // 쪽은 이 줄을 그린 뒤 다음 문단을 잇는다.
             if title_page

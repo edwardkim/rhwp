@@ -1,4 +1,5 @@
 //! 검사 유형: 관계형·고정형.
+//! 주석 갱신: 2026-12-19 KST(직전 파일 변경 커밋 4379a116c9, 2026-10-28 23:10:04 +0900).
 //! 2026-10-28 측정 raw(96dpi, PDFium):
 //! trim_n0_F02.hwpx: 1쪽 Native 100.00000% / fresh WASM 100.00000%; 2쪽 Native 100.00000% / fresh WASM 100.00000%; 전2쪽 최저 100.00000% / 100.00000%.
 //! trim_n0_h6630_F02.hwpx: 1쪽 Native 100.00000% / fresh WASM 100.00000%; 2쪽 Native 100.00000% / fresh WASM 100.00000%; 전2쪽 최저 100.00000% / 100.00000%.
@@ -11,6 +12,9 @@
 //! mydocs/working/assets/review_integration_20261026/validation/post-rebase-8328/original-floatfix-wasm-comparison.json.
 //! 2쪽 이어지는 표 경계의 독립 Print 좌표: mydocs/working/assets/review_integration_20261026/validation/post-rebase-8328/trim-continuation-pdf-boundaries.json.
 //! 실물 32·33쪽 표 경계: mydocs/working/assets/review_integration_20261026/validation/post-rebase-8328/issue1937-table-pdf-coordinates.json.
+//! 2026-12-19 #10520 재측정 raw(96dpi, silhouette, source d9c11f1032(base devel 11078aa600) + 이 검사 변경): issue1937 32쪽 Native 100.00% /
+//! fresh WASM 99.97%; 33쪽 99.98% / 99.99%; 전50쪽 최저 99.19% / 99.39%.
+//! 32쪽 표 아래 괘선 956.39px 는 같은 PDF 의 pdfium 벡터 경로 좌표다. 근거: mydocs/pr/assets/issue_10520/.
 //!
 //! [#7732] 쪽 나눔(RowBreak) 표의 쪽 끝 행 — 각주 경계와 빈 잔여.
 //!
@@ -34,7 +38,8 @@
 //! ```
 //!
 //! 실물: `samples/issue1937_rowbreak_footnote_overpagination.hwp` 32쪽 표(pi=300)는 정본처럼
-//! 행 0–4 를 싣고(행 4 는 선언 131.6px 중 125.3px 만) 33쪽은 행 5 부터 시작한다. 수정 전에는
+//! 행 0–4 를 싣고(행 4 는 선언 131.6px 중 125.3px 만) 33쪽은 행 5 부터 시작한다. #10520 부터
+//! 행 4 는 내용 컷이 아니라 저장 첫 조각 상자(표 개체 높이)로 잘린다. 수정 전에는
 //! 첫 조각이 행 0–3 이라 33–43쪽이 한 행씩 밀렸다.
 //!
 //! 문단 흐름도 같은 각주 경계를 쓴다(40px 여유 없음). 그러면 문단 자기 각주의 앵커 줄이
@@ -169,22 +174,44 @@ fn continuation_frames_keep_independent_print_boundaries() {
 
 #[test]
 fn issue1937_page32_table_keeps_trimmed_row_four_and_page33_starts_at_row_five() {
+    fn table(node: &RenderNode) -> Option<&RenderNode> {
+        if matches!(&node.node_type, RenderNodeType::Table(t) if t.para_index == Some(300)) {
+            return Some(node);
+        }
+        node.children.iter().find_map(table)
+    }
     let frags = fragments(
         "samples/issue1937_rowbreak_footnote_overpagination.hwp",
         Some(300),
     );
     assert!(frags.len() >= 2, "표 pi=300 조각 — {frags:?}");
-    let (_, start1, end1, _, cut1) = frags[0];
+    let (page1, start1, end1, _, _) = frags[0];
     let (_, start2, _, start_cut2, _) = frags[1];
     assert_eq!(
-        (start1, end1, cut1),
-        (0, 5, true),
-        "32쪽 조각은 행 0–4(행 4 는 각주 경계에서 잘림) — {frags:?}"
+        (page1, start1, end1),
+        (31, 0, 5),
+        "32쪽 조각은 행 0–4 — {frags:?}"
     );
     assert_eq!(
         (start2, start_cut2),
         (5, false),
         "33쪽은 행 5 부터(행 4 의 빈 잔여 9.1px 는 이어받지 않음) — {frags:?}"
+    );
+    // 행 4 는 선언 높이 전부가 아니라 저장 첫 조각 상자(표 개체 높이)까지만 놓인다.
+    // 독립 Print 32쪽 표 아래 괘선 중심 956.39px(pdfium 벡터 경로, 96dpi), 각주 영역은 그 아래.
+    let core = core("samples/issue1937_rowbreak_footnote_overpagination.hwp");
+    let tree = core.build_page_render_tree(31).expect("32쪽");
+    let frame = table(&tree.root).expect("32쪽 표 조각");
+    let bottom = frame.bbox.y + frame.bbox.height;
+    assert!(
+        (bottom - 956.39).abs() <= 2.0,
+        "32쪽 표 아랫변 {bottom:.2}px, 독립 Print 956.39px"
+    );
+    let notes = footnote_area(&tree.root).expect("32쪽 각주 영역");
+    assert!(
+        bottom <= notes.bbox.y,
+        "행 4 는 각주 영역 위에서 잘린다: 표 아랫변 {bottom:.2}px, 각주 영역 {:.2}px",
+        notes.bbox.y
     );
 }
 

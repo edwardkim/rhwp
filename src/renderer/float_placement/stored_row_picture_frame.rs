@@ -3,9 +3,47 @@
 use crate::model::{
     control::Control,
     paragraph::{ColumnBreakType, Paragraph},
-    shape::VertAlign,
+    shape::{SizeCriterion, VertAlign},
     table::{Cell, Table, TablePageBreak, VerticalAlign},
 };
+
+/// 위 정렬 칸에서 저장 글줄 아래에 놓인 자리차지 그림의 끝점.
+/// 글줄의 세로 위치에 그림의 문단 기준 오프셋을 더한다. 줄 높이나
+/// 줄간격을 따로 더하면 제목 줄과 그림 앞 공간을 두 번 세게 된다.
+pub(super) fn stored_anchored_picture_end_hu(cell: &Cell, index: usize) -> Option<i32> {
+    let para = cell.paragraphs.get(index)?;
+    let ([line], [Control::Picture(picture)]) =
+        (para.line_segs.as_slice(), para.controls.as_slice())
+    else {
+        return None;
+    };
+    let common = &picture.common;
+    let offset = super::signed_hwpunit(common.vertical_offset);
+    if cell.vertical_align != VerticalAlign::Top
+        || para.column_type != ColumnBreakType::None
+        || !super::is_para_topbottom_float(common)
+        || !common.flow_with_text
+        || common.allow_overlap
+        || common.vert_align != VertAlign::Top
+        || common.height_criterion != SizeCriterion::Absolute
+        || common.margin.top != 0
+        || common.margin.bottom != 0
+        || picture.caption.is_some()
+        || picture.shape_attr.rotation_angle.rem_euclid(360) != 0
+        || offset <= 0
+        // 폭 없는 빈 앵커만 그림 띠 안에 남을 수 있다.
+        || (offset < line.line_height && (line.segment_width != 0 || !para.text.trim().is_empty()))
+        || super::stored_cell_picture_pushed_line_origin_hu(&cell.paragraphs, index, common)
+            .is_some()
+    {
+        return None;
+    }
+    let (_, height) = super::picture_flow_frame_size_hu(picture);
+    if height <= 0 {
+        return None;
+    }
+    line.vertical_pos.checked_add(offset)?.checked_add(height)
+}
 
 /// 빈 저장 줄을 흡수한 단독 그림 띠는 그림 자체의 높이를 점유한다.
 pub(crate) fn stored_picture_only_cell_height_hu(cell: &Cell) -> Option<i32> {

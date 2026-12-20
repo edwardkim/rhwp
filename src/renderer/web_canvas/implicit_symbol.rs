@@ -49,7 +49,7 @@ pub(super) fn paint(
             ellipse(rx * inner, ry * inner);
             CanvasWindingRule::Evenodd
         }
-        InkShape::Frame { inner } => {
+        InkShape::Frame { inner, .. } => {
             rect(rx, ry);
             rect(rx * inner, ry * inner);
             CanvasWindingRule::Evenodd

@@ -1,0 +1,7 @@
+backend	input	page	pixel_match_percent	visual_accuracy_proxy_percent	review	overlay
+native	original-header	1	93.68605	59.28765	original-header-native-p001-review.png	original-header-native-p001-overlay.png
+native	header-footer-body-gap	1	99.67144	37.12137	header-footer-body-gap-native-p001-review.png	header-footer-body-gap-native-p001-overlay.png
+native	footnote-body-gap	3	96.18305	40.84924	footnote-body-gap-native-p003-review.png	footnote-body-gap-native-p003-overlay.png
+native	footnote-body-gap	4	99.60915	41.85037	footnote-body-gap-native-p004-review.png	footnote-body-gap-native-p004-overlay.png
+wasm	footnote-body-gap	3	96.26892	42.94811	footnote-body-gap-wasm-p003-review.png	footnote-body-gap-wasm-p003-overlay.png
+wasm	footnote-body-gap	4	99.67459	51.78779	footnote-body-gap-wasm-p004-review.png	footnote-body-gap-wasm-p004-overlay.png

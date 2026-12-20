@@ -27,6 +27,7 @@ use crate::model::{
 #[path = "cell_appearance.rs"]
 mod cell_appearance;
 pub(crate) use cell_appearance::property_bytes;
+pub(super) use cell_appearance::with_batch;
 pub use cell_appearance::{NativeCellBorderScope, NativeTableCellAppearance};
 
 use super::editable_object::{NativeEquationPatch, NativeObjectAddress, NativeShapeSizePatch};

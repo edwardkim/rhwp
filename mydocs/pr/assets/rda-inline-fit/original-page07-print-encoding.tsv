@@ -1,0 +1,3 @@
+reference	jpeg_width_px	jpeg_height_px	pdf_clip_height_at_96dpi_px	pdf_image_height_before_clip_at_96dpi_px	jpeg_rows_visible_before_boundary_antialias	jpeg_rows_compared_to_unresampled_BMP_prefix	mean_absolute_channel_error	jpeg_sha256
+Hancom 2020 fixed reference	895	321	228.070667	230.308000	317.881637	317	1.652877	f01a8cd15998069349b54afc1e46202637589b78905df7e98973ef7ee28ec788
+Hancom 2024 diagnostic	895	317	228.070667	228.070667	317.000000	317	1.652877	e0c96591610e63e173328bee9e15f75726e8650fdd2bed8b0f633fb7f364c3ad

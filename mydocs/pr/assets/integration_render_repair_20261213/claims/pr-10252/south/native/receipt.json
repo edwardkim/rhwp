@@ -1,0 +1,23 @@
+{
+  "pr": 10252,
+  "case": "south",
+  "backend": "native",
+  "head": "4459c8b62a5f4aae6cf3a7a91b1709bcb2c1bf55",
+  "pages": 3,
+  "minimum": 99.98941,
+  "tsv_sha256": "623ebe76d4ae0eb60763e3dad604efca9a9d24b1c81fef52dd9b5c701b8aa17a",
+  "input_sha256": "fe17fd32070ef14695a126f7dcc1db24239b400d985befcc1485e49bd29d3619",
+  "pdf_sha256": "bd881e18f5b158759413eb93af91463499355c6c1bffb57b1b3809a1e36cdbea",
+  "visual_evidence": [
+    {
+      "page": 1,
+      "raw_score": 100.0,
+      "files": {
+        "overlay-001.png": "6b83e0511672efad4999edb5a47eb56ec219b7104ec651b23f2a7090bd1ef4de",
+        "pdf-001.png": "7098f88bdde51286b4553d304740337064cebe9bcd72ea669114f37860f478ff",
+        "raw-001.png": "46309db46877a63d7205d109283045ed37d943d6b3e14d2b0436187d2f646b55",
+        "review-001.png": "aa40661054260d931e3dac9fa0d976234c6e5b9b3d5b2271ec81c7fb8000c7ce"
+      }
+    }
+  ]
+}

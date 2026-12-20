@@ -1,7 +1,7 @@
 /** input-handler picture/shape methods — extracted from InputHandler class */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import { MovePictureCommand, MoveShapeCommand, ResizeObjectCommand } from './command';
+import { ResizeObjectCommand } from './command';
 import type { ObjectResizeTarget } from './command';
 import { PictureResizeJournal } from './picture-resize-journal';
 import { computeArrowResize, MIN_SIZE_HWP, type ArrowKey } from './picture-resize';
@@ -638,7 +638,7 @@ export function resizeSelectedPicture(this: any, key: ArrowKey): void {
       }
       this.executeOperation({
         kind: 'record',
-        command: journal.command(pending.map(p => p.target)),
+        command: journal.command(this.wasm, pending.map(p => p.target)),
       });
     } catch (error) {
       journal.cancel(this.wasm);
@@ -951,7 +951,7 @@ export function finishPictureResizeDrag(this: any, e: MouseEvent): void {
         historyTargets.push({ sec: r.sec, ppi: r.ppi, ci: r.ci, type: r.type, cellPath: r.cellPath, before, after: updated });
       }
       if (historyTargets.length > 0) {
-        this.executeOperation({ kind: 'record', command: state.resizeTransformJournal.command(historyTargets) });
+        this.executeOperation({ kind: 'record', command: state.resizeTransformJournal.command(this.wasm, historyTargets) });
         state.resizeTransformJournal = null;
       }
       this.eventBus.emit('document-changed');
@@ -1006,7 +1006,7 @@ export function finishPictureResizeDrag(this: any, e: MouseEvent): void {
       setObjectProperties.call(this, state.ref, updated);
       this.executeOperation({
         kind: 'record',
-        command: state.resizeTransformJournal.command([{ sec: state.ref.sec, ppi: state.ref.ppi, ci: state.ref.ci, type: state.ref.type, cellPath: state.ref.cellPath, before, after: updated }]),
+        command: state.resizeTransformJournal.command(this.wasm, [{ sec: state.ref.sec, ppi: state.ref.ppi, ci: state.ref.ci, type: state.ref.type, cellPath: state.ref.cellPath, before, after: updated }]),
       });
       state.resizeTransformJournal = null;
       this.eventBus.emit('document-changed');
@@ -1089,58 +1089,19 @@ export function updatePictureMoveDrag(this: any, e: MouseEvent): void {
   state.dropX = (cx - this.virtualScroll.getPageLeftResolved(pi, sc.clientWidth)) / zoom;
   state.dropY = (cy - this.virtualScroll.getPageOffset(pi)) / zoom;
 
-  const deltaXpx = px - this.pictureMoveState.lastPageX;
-  const deltaYpx = py - this.pictureMoveState.lastPageY;
-  const deltaH = Math.round(deltaXpx * 75); // 1 page px = 75 HWPUNIT
-  const deltaV = Math.round(deltaYpx * 75);
-
-  if (deltaH === 0 && deltaV === 0) return;
-
-  try {
-    // 다중 선택: 모든 개체를 동일 delta로 이동
-    const targets = this.pictureMoveState.multiRefs || [this.pictureMoveState.ref];
-    for (const ref of targets) {
-      const props = getObjectProperties.call(this, ref);
-      setObjectProperties.call(this, ref, {
-        horzOffset: props.horzOffset + deltaH,
-        vertOffset: props.vertOffset + deltaV,
-      });
-    }
-    this.pictureMoveState.lastPageX = px;
-    this.pictureMoveState.lastPageY = py;
-    this.pictureMoveState.totalDeltaH += deltaH;
-    this.pictureMoveState.totalDeltaV += deltaV;
-    // 연결선 자동 추적
-    try { this.wasm.updateConnectorsInSection(targets[0].sec); } catch { /* ignore */ }
-    this.eventBus.emit('document-changed');
-    this.renderPictureObjectSelection();
-  } catch (err) {
-    console.warn('[InputHandler] 개체 이동 드래그 실패:', err);
-  }
+  state.totalDeltaH = Math.round((px - state.startPageX) * 75);
+  state.totalDeltaV = Math.round((py - state.startPageY) * 75);
+  // 문서·연결선은 그대로 두고 원래 선택 외곽과 이동량으로 예비선만 그린다.
+  this.pictureObjectRenderer?.renderDragPreview({
+    pageIndex: state.pageIndex,
+    x: state.bbox.x + state.totalDeltaH / 75,
+    y: state.bbox.y + state.totalDeltaV / 75,
+    width: state.bbox.w,
+    height: state.bbox.h,
+  }, zoom);
 }
 
-export function finishPictureMoveDrag(this: any): void {
-  if (this.pictureMoveState) {
-    const { totalDeltaH, totalDeltaV, multiRefs } = this.pictureMoveState;
-    if ((totalDeltaH !== 0 || totalDeltaV !== 0) && relocatePictureToDropPage.call(this, this.pictureMoveState)) {
-      // 놓은 쪽의 문단으로 옮겨 붙였다 (되돌리기 기록 포함).
-    } else if (totalDeltaH !== 0 || totalDeltaV !== 0) {
-      const targets = multiRefs || [{ ...this.pictureMoveState.ref, origHorzOffset: this.pictureMoveState.origHorzOffset, origVertOffset: this.pictureMoveState.origVertOffset }];
-      for (const r of targets) {
-        const CmdClass = (r.type === 'shape' || r.type === 'line' || r.type === 'group' || r.type === 'ole') ? MoveShapeCommand : MovePictureCommand;
-        this.executeOperation({
-          kind: 'record',
-          command: new CmdClass(
-            r.sec, r.ppi, r.ci,
-            totalDeltaH, totalDeltaV,
-            r.origHorzOffset, r.origVertOffset,
-            r.cellPath,
-          ),
-          meta: { domain: 'object', refresh: 'none', dirtyScope: 'object' },
-        });
-      }
-    }
-  }
+export function cancelPictureMoveDrag(this: any): void {
   this.isPictureMoveDragging = false;
   this.pictureMoveState = null;
   this.container.style.cursor = '';
@@ -1148,6 +1109,42 @@ export function finishPictureMoveDrag(this: any): void {
     cancelAnimationFrame(this.dragRafId);
     this.dragRafId = 0;
   }
+  this.pictureObjectRenderer?.clearDragPreview();
+  this.renderPictureObjectSelection();
+}
+
+export function finishPictureMoveDrag(this: any, e: MouseEvent): void {
+  const state = this.pictureMoveState;
+  if (!state) return;
+  // mouseup이 마지막 RAF보다 먼저 도착한 경우에도 실제 놓은 위치를 사용한다.
+  updatePictureMoveDrag.call(this, e);
+  cancelPictureMoveDrag.call(this);
+  const { totalDeltaH, totalDeltaV, multiRefs } = state;
+  if (totalDeltaH === 0 && totalDeltaV === 0) return;
+  if (relocatePictureToDropPage.call(this, state)) return;
+
+  const targets = multiRefs || [{ ...state.ref, origHorzOffset: state.origHorzOffset, origVertOffset: state.origVertOffset }];
+  this.executeOperation({
+    kind: 'snapshot',
+    operationType: 'movePicture',
+    operation: (wasm: any) => {
+      wasm.runInBatch(() => {
+        for (const ref of targets) {
+          setObjectProperties.call(this, ref, {
+            horzOffset: ref.origHorzOffset + totalDeltaH,
+            vertOffset: ref.origVertOffset + totalDeltaV,
+          });
+        }
+      });
+      // 재조판이 끝난 실제 개체 위치로 연결선을 갱신한다.
+      for (const section of new Set<number>(targets.map((ref: PictureObjectRef) => ref.sec))) {
+        try { wasm.updateConnectorsInSection(section); } catch { /* ignore */ }
+      }
+      return this.cursor.getPosition();
+    },
+    meta: { domain: 'object', refresh: 'full', dirtyScope: 'object' },
+  });
+  this.renderPictureObjectSelection();
 }
 
 /**
@@ -1178,9 +1175,9 @@ function relocatePictureToDropPage(this: any, state: any): boolean {
   const pathJson = (path: any) => JSON.stringify((path ?? []).map((e: any) => ({
     controlIndex: e.controlIndex ?? e.controlIdx, cellIndex: e.cellIndex ?? e.cellIdx, cellParaIndex: e.cellParaIndex ?? e.cellParaIdx,
   })));
-  // 끄는 동안 바꾼 위치를 되돌려 두어야 되돌리기(⌘Z)가 끌기 전 상태로 돌아간다.
-  setObjectProperties.call(this, ref, { horzOffset: state.origHorzOffset, vertOffset: state.origVertOffset });
+  // 끄는 동안 문서를 변경하지 않았으므로 원본 앵커에서 바로 옮긴다.
   let moved: PictureObjectRef | null = null;
+  let completed = false;
   try {
     this.executeOperation({ kind: 'snapshot', operationType: 'relocatePicture', operation: (wasm: any) => {
       // 원래 컨테이너의 오프셋을 넘기지 않고 도착 컨테이너 원점의 배치부터 구한다.
@@ -1198,19 +1195,14 @@ function relocatePictureToDropPage(this: any, state: any): boolean {
           vertOffset: Math.round(props.vertOffset + (target.y - now.y) * 75),
         });
       }
+      completed = true;
       return this.cursor.getPosition();
     }});
   } catch (err) {
     console.warn('[InputHandler] 다른 쪽으로 그림 옮겨 붙이기 실패:', err);
-    // 종전 이동 기록이 이어받도록 끈 위치로 되돌려 놓는다.
-    try {
-      setObjectProperties.call(this, ref, {
-        horzOffset: state.origHorzOffset + state.totalDeltaH,
-        vertOffset: state.origVertOffset + state.totalDeltaV,
-      });
-    } catch { /* 문서가 바뀌었으면 그대로 둔다 */ }
     return false;
   }
+  if (!completed) return false;
   if (moved) {
     const m = moved as PictureObjectRef;
     this.cursor.exitPictureObjectSelection();

@@ -1,0 +1,15 @@
+   Compiling rhwp v0.9.2 (/Users/tsjang/rhwp)
+    Finished `release-test` profile [optimized] target(s) in 3m 24s
+────────────
+ Nextest run ID 1b861d39-0647-42e3-b37c-a5bf81aefba9 with nextest profile: default
+    Starting 8 tests across 3 binaries (1205 tests skipped)
+        PASS [   0.017s] (1/8) rhwp::regression_suite_012 issue_7634_merge_char_shape_boundary::added_text_without_shapes_preserves_the_inherited_shape
+        PASS [   0.017s] (2/8) rhwp::regression_suite_012 issue_7634_merge_char_shape_boundary::controls_only_merge_drops_the_stale_end_shape
+        PASS [   0.017s] (3/8) rhwp::regression_suite_012 issue_7634_merge_char_shape_boundary::added_text_uses_its_first_shape_at_the_join
+        PASS [   0.024s] (4/8) rhwp::regression_suite_009 issue_7636_clear_page_break_at_paragraph_start::no_explicit_page_break_is_a_no_op_including_derived_page_ownership
+        PASS [   0.026s] (5/8) rhwp::regression_suite_009 issue_7636_clear_page_break_at_paragraph_start::clear_page_break_keeps_section_and_multicolumn_bits_and_legacy_flags
+        PASS [   0.027s] (6/8) rhwp::regression_suite_009 issue_7636_clear_page_break_at_paragraph_start::clear_page_break_restores_the_original_page_without_merging_paragraphs
+        PASS [   0.027s] (7/8) rhwp::regression_suite_009 issue_7636_clear_page_break_at_paragraph_start::clear_page_break_preserves_column_break_in_both_save_formats
+        PASS [   0.035s] (8/8) rhwp::regression_suite_002 issue_7625_body_paper_overlay_order::body_seal_paints_after_lower_z_paper_tables_without_losing_its_source_owner
+────────────
+     Summary [   0.039s] 8 tests run: 8 passed, 1205 skipped

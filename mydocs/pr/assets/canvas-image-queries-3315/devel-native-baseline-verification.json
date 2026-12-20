@@ -1,0 +1,12 @@
+{
+  "devel_commit": "dba57115b5b7254568ffc24204db9a90e586e28d",
+  "candidate_commit": "bae09cf64a2db153b26766c47881ac3c56aaaa3e",
+  "native_devel_binary_sha256": "f3da903a14c20caf9c551c311bde2320674cd14a19d056d0014b0a0ed8dc7b57",
+  "native_candidate_binary_sha256": "fa023f0b2e0582da1a64cd93633dfb80d0b4e97cbc1dc091782a8bfe9ad6a809",
+  "reference_rasters_matched": 66,
+  "rhwp_rasters_matched": 66,
+  "font_inputs_matched": 282,
+  "devel_min_raw_percent": "98.4",
+  "candidate_min_raw_percent": "98.4",
+  "lower_candidate_pages": []
+}

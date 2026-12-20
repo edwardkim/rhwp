@@ -1,0 +1,203 @@
+{
+  "base": "7f3e46a7a559e8cb905b667dbcd7a397cfc713a7",
+  "input": "samples/86712_regulatory_analysis.hwp",
+  "input_sha256": "ee82c7755617003cb972ba398da9cffadfed24ac0fa068eee1a5347da7658a88",
+  "reference_pdf": "pdf/issue7382-regression-review/86712_regulatory_analysis-font-supplied-2024.pdf",
+  "pdf_sha256": "ac34bb60492e3749a53183cfb63c814f86379895937dd1309d3bc3d2d1b8126a",
+  "page_count": 64,
+  "page25_table": {
+    "pi": 161,
+    "top": 240.4,
+    "bottom": 1028.9,
+    "body_bottom": 1046.9
+  },
+  "page25_signals": [],
+  "other_horizontal_overflows": [
+    {
+      "page": 1,
+      "signals": [
+        {
+          "bbox": {
+            "h": 934.4399999999998,
+            "w": 656.0533333333334,
+            "x": 77.46666666666667,
+            "y": 109.48000000000002
+          },
+          "boundary": {
+            "h": 971.3066666666667,
+            "w": 642.5333333333334,
+            "x": 75.58666666666667,
+            "y": 75.60000000000001
+          },
+          "maxOver": 15.399999999999977,
+          "nodeType": "Table",
+          "overBottom": 0.0,
+          "overLeft": 0.0,
+          "overRight": 15.399999999999977,
+          "overTop": 0.0,
+          "path": "Page/Body/Column0/Table1"
+        }
+      ]
+    },
+    {
+      "page": 2,
+      "signals": [
+        {
+          "bbox": {
+            "h": 864.4133333333335,
+            "w": 656.0533333333334,
+            "x": 77.46666666666667,
+            "y": 77.48
+          },
+          "boundary": {
+            "h": 971.3066666666667,
+            "w": 642.5333333333334,
+            "x": 75.58666666666667,
+            "y": 75.60000000000001
+          },
+          "maxOver": 15.399999999999977,
+          "nodeType": "Table",
+          "overBottom": 0.0,
+          "overLeft": 0.0,
+          "overRight": 15.399999999999977,
+          "overTop": 0.0,
+          "path": "Page/Body/Column0/Table0"
+        }
+      ]
+    },
+    {
+      "page": 29,
+      "signals": [
+        {
+          "bbox": {
+            "h": 934.44,
+            "w": 656.0533333333334,
+            "x": 77.46666666666667,
+            "y": 109.48000000000002
+          },
+          "boundary": {
+            "h": 971.3066666666667,
+            "w": 642.5333333333334,
+            "x": 75.58666666666667,
+            "y": 75.60000000000001
+          },
+          "maxOver": 15.399999999999977,
+          "nodeType": "Table",
+          "overBottom": 0.0,
+          "overLeft": 0.0,
+          "overRight": 15.399999999999977,
+          "overTop": 0.0,
+          "path": "Page/Body/Column0/Table1"
+        }
+      ]
+    },
+    {
+      "page": 30,
+      "signals": [
+        {
+          "bbox": {
+            "h": 547.0666666666666,
+            "w": 656.0533333333334,
+            "x": 77.46666666666667,
+            "y": 77.48
+          },
+          "boundary": {
+            "h": 971.3066666666667,
+            "w": 642.5333333333334,
+            "x": 75.58666666666667,
+            "y": 75.60000000000001
+          },
+          "maxOver": 15.399999999999977,
+          "nodeType": "Table",
+          "overBottom": 0.0,
+          "overLeft": 0.0,
+          "overRight": 15.399999999999977,
+          "overTop": 0.0,
+          "path": "Page/Body/Column0/Table0"
+        }
+      ]
+    },
+    {
+      "page": 48,
+      "signals": [
+        {
+          "bbox": {
+            "h": 934.44,
+            "w": 656.0533333333334,
+            "x": 77.46666666666667,
+            "y": 109.48000000000002
+          },
+          "boundary": {
+            "h": 971.3066666666667,
+            "w": 642.5333333333334,
+            "x": 75.58666666666667,
+            "y": 75.60000000000001
+          },
+          "maxOver": 15.399999999999977,
+          "nodeType": "Table",
+          "overBottom": 0.0,
+          "overLeft": 0.0,
+          "overRight": 15.399999999999977,
+          "overTop": 0.0,
+          "path": "Page/Body/Column0/Table1"
+        }
+      ]
+    },
+    {
+      "page": 49,
+      "signals": [
+        {
+          "bbox": {
+            "h": 523.6,
+            "w": 656.0533333333334,
+            "x": 77.46666666666667,
+            "y": 77.48
+          },
+          "boundary": {
+            "h": 971.3066666666667,
+            "w": 642.5333333333334,
+            "x": 75.58666666666667,
+            "y": 75.60000000000001
+          },
+          "maxOver": 15.399999999999977,
+          "nodeType": "Table",
+          "overBottom": 0.0,
+          "overLeft": 0.0,
+          "overRight": 15.399999999999977,
+          "overTop": 0.0,
+          "path": "Page/Body/Column0/Table0"
+        }
+      ]
+    }
+  ],
+  "scores": {
+    "native": [
+      [
+        24,
+        99.75373
+      ],
+      [
+        25,
+        98.08452
+      ],
+      [
+        26,
+        100.0
+      ]
+    ],
+    "wasm": [
+      [
+        24,
+        99.83328
+      ],
+      [
+        25,
+        98.11132
+      ],
+      [
+        26,
+        100.0
+      ]
+    ]
+  }
+}

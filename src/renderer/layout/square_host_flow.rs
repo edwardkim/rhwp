@@ -15,6 +15,7 @@ impl LayoutEngine {
         table_para_index: usize,
         wrap_around_paras: &[crate::renderer::pagination::WrapAroundPara],
         table_y_start: f64,
+        host_spacing_before: Option<f64>,
         table_y_end: f64,
         wrap_text_x: f64,
         wrap_text_width: f64,
@@ -108,7 +109,7 @@ impl LayoutEngine {
                         };
                         self.border_box_override
                             .set(Some((col_area.x, extended_width)));
-                        host_flow_end = Some(self.layout_partial_paragraph(
+                        host_flow_end = Some(self.layout_partial_paragraph_with_spacing_before(
                             tree,
                             col_node,
                             table_para,
@@ -118,14 +119,17 @@ impl LayoutEngine {
                                 && self.endnote_para_source_for(table_para_index).is_none(),
                             &wrap_area,
                             table_y_start,
-                            start_line,
-                            text_end_line,
+                            paragraph_layout::ParagraphLineRange::Partial {
+                                start: start_line,
+                                end: text_end_line,
+                            },
                             section_index,
                             table_para_index,
-                            None,
                             Some(bin_data_content),
                             None, // 표 호스트 어울림 문단 — 별도 wrap_anchor 메커니즘
+                            host_spacing_before,
                             Some(comp),
+                            false,
                         ));
                         self.border_box_override.set(prev_override);
                         // 어울림 문단은 항상 ↵ 표시 필요 — 부분 렌더링 시 is_para_end 강제 설정
@@ -258,7 +262,6 @@ impl LayoutEngine {
                     end_line,
                     section_index,
                     wp.para_index,
-                    None,
                     Some(bin_data_content),
                     None, // 표 호스트 어울림 문단 — 별도 wrap_anchor 메커니즘
                     stored_composition,

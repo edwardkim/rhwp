@@ -1,0 +1,39 @@
+{
+  "cases": [
+    {
+      "input": "mydocs/pr/assets/government-plans/mois-2025-work-plan/mois-2025-work-plan.hwpx",
+      "input_sha256": "e51399f9cd9479370bd804d8a3b33c76b4a0e3ad3e9106358a713a167965d068",
+      "pdf": "mydocs/pr/assets/government-plans/mois-2025-work-plan/mois-2025-work-plan-hwpx-2020.pdf",
+      "pdf_sha256": "c2bfa6c03ee285a2e1089d17f974d90ae028c38c9a2c60df4bd1da1ff63eaf24",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "b57e2cf3-43ae-4753-9f07-b8b674a6ffd1",
+        "print_result": {
+          "job_id": "b57e2cf3-43ae-4753-9f07-b8b674a6ffd1",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 16,
+          "bytes": 1588194
+        },
+        "download_result": {
+          "job_id": "b57e2cf3-43ae-4753-9f07-b8b674a6ffd1",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 16,
+          "size": 1588194,
+          "sha256": "c2bfa6c03ee285a2e1089d17f974d90ae028c38c9a2c60df4bd1da1ff63eaf24"
+        },
+        "request_options": {
+          "timeout_seconds": 480
+        }
+      }
+    }
+  ]
+}

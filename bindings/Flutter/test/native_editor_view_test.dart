@@ -281,6 +281,78 @@ void main() {
       await tester.runAsync(document.dispose);
     },
   );
+  for (final external in [false, true]) {
+    test(
+      'first edit uses the new caret with a queued pointer release (external: $external)',
+      () async {
+        final transport = ViewTransport()..cursor = 0;
+        final document = await NativeDocument.connect(transport);
+        addTearDown(document.dispose);
+        await document.newDocument();
+        final editor = NativeEditorController(document);
+        addTearDown(editor.dispose);
+        await editor.initialize();
+        expect(editor.value.selection.extentOffset, 0);
+
+        // A click without movement queues both events before Native replies.
+        // An external caret may also be followed by a previous drag's release.
+        final drag = Object();
+        transport.cursor = 1;
+        final positioned = external
+            ? editor.focusTextInput()
+            : editor.point(0, 1, 1, pointerDrag: drag);
+        final released = editor.point(0, 1, 1, extend: true, pointerDrag: drag);
+        await Future.wait([positioned, released]);
+        expect(
+          editor.value.selection,
+          const TextSelection.collapsed(offset: 1),
+        );
+        await editor.setEditingValue(
+          const TextEditingValue(
+            text: 'AB',
+            selection: TextSelection.collapsed(offset: 2),
+          ),
+        );
+        final edit = transport.requests.singleWhere(
+          (r) => r['op'] == 'applyImeEdit',
+        );
+        expect(((edit['edit']! as Map)['replacement']! as Map)['text'], 'B');
+        expect(editor.value.text, 'AB');
+      },
+    );
+  }
+
+  testWidgets('opens the keyboard after a native object positions the caret', (
+    tester,
+  ) async {
+    final transport = ViewTransport();
+    final document = await NativeDocument.connect(transport);
+    final opened = document.newDocument();
+    await pumpUntil(tester, () => document.info != null);
+    await opened;
+    NativeEditorController? editor;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: NativeEditorView(
+          document: document,
+          onControllerChanged: (controller) => editor = controller,
+        ),
+      ),
+    );
+    await pumpUntil(tester, () => editor != null);
+    expect(tester.testTextInput.isVisible, isFalse);
+    transport.text = '글상자';
+    transport.cursor = 3;
+    final focused = editor!.focusTextInput();
+    await pumpUntil(tester, () => tester.testTextInput.isVisible);
+    await focused;
+    expect(editor!.value.text, '글상자');
+    expect(editor!.value.selection, const TextSelection.collapsed(offset: 3));
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 20));
+    await tester.runAsync(document.dispose);
+  });
+
   testWidgets(
     'reference editor connects input, native caret and semantic selection',
     (tester) async {

@@ -1,21 +1,20 @@
-//! 관계형: 본문 문단을 고친 HWPX 저장본을 다시 열면 문단마다 편집 세션과 같은 쪽에 놓인다.
-//! 2026-11-24 15:55 KST 갱신. 직전 커밋은 2026-11-24 09:21:25 KST의 b3301e1905edd7fe504fe400c3560e27c421ad33이다.
-//! 2026-11-24 한컴 2024의 원본 및 편집 문단 24·112 저장본 Print를 96 DPI에서 비교했다. 세 입력은 각각 24쪽이며
-//! 각 문서의 보정 전 2px 실루엣 전쪽 최저는 Native 99.09%, fresh WASM 99.14%다.
-//! 쪽별 근거는 `mydocs/pr/assets/semanticist21-9337-9354-9377/edited-body-lines.tsv`에 있다.
+//! 관계형: 본문 문단을 고친 HWPX를 다시 열면 본문과 원본 저장 줄의 출처 및 쪽 소속이 보존된다.
+//! 주석 갱신: 2026-12-07T16:12:58+09:00 (직전 변경: 2026-11-24T16:10:55+09:00 `51ea0410e92aa5515a47c5f6d139a8a2a553f24a`).
 //!
-//! 근거: HWPX 에서 연 문서는 원본 줄의 세로 위치를 스냅샷으로 지니고, 렌더는 구역 누적 좌표를
-//! 쓴다(#5847). 본문 문단을 고치면 그 문단은 스냅샷을 잃고 다시 조판한 줄만 남는다. 저장기가
-//! 그 줄을 렌더 좌표 그대로 실으면, 이웃 문단의 원본 좌표와 어긋난 값이 파일에 들어가 다시 열 때
-//! 저장된 쪽·단 경계로 읽힌다. `samples/HWP5-nopassword-123456.hwpx` 구역 0 문단 24 는 렌더
-//! 좌표 88904, 원본 좌표 2984 로 두 좌표계가 갈린 문단이다.
+//! 2026-12-07에 글자 입력·삭제 후 두 차례 저장한 문단 24·112의 HWPX를 한컴 2024 Print와 비교했다.
+//! Visual Sweep 96 DPI, 조판 2024, 보정 전 2px 실루엣 기준으로 각 입력은 24쪽이며
+//! 전쪽 최저는 Native 98.92%, fresh WASM 98.89%다.
+//! 쪽별 근거는 `mydocs/pr/assets/pr9995/final/edited-body-reopen.tsv`에 있다.
 //!
-//! 절대 좌표·쪽 수를 고정하지 않고, 같은 문서의 편집 세션과 다시 연 저장본 사이의 쪽 소속만
-//! 견준다.
+//! HWPX에서 연 문서는 원본 줄의 세로 위치를 스냅샷으로 지닌다(#5847). 유효한 저장 쪽에서는
+//! 렌더에 같은 위치를 사용하고, 다시 조판한 쪽에서는 렌더 좌표가 달라질 수 있다.
+//! 편집한 문단을 재저장할 때는 이웃 문단과 같은 저장 좌표계가 보존되어야 한다(#9377).
+//! 따라서 원본 줄은 HWPX 파싱값과 대조하고, 편집·재열기 뒤 문단별 쪽 소속과 줄 출처를 비교한다.
 
 #![cfg(not(target_arch = "wasm32"))]
 
 use rhwp::document_core::DocumentCore;
+use rhwp::parser::hwpx::parse_hwpx;
 
 const SAMPLE: &str = "samples/HWP5-nopassword-123456.hwpx";
 
@@ -31,7 +30,7 @@ fn pages(core: &DocumentCore) -> Vec<String> {
 #[test]
 fn edited_body_paragraph_keeps_page_ownership_after_hwpx_reopen() {
     let bytes = std::fs::read(SAMPLE).expect("샘플을 읽는다");
-    // 문단 24는 누적 좌표이고 112는 새 쪽에서 세로 위치가 다시 시작한다.
+    // 저장 위치가 보존되는 문단과 새 쪽의 세로 위치가 다시 시작하는 문단을 편집한다.
     for paragraph in [24, 112] {
         assert_page_ownership_after_edit(&bytes, paragraph);
     }
@@ -44,9 +43,16 @@ fn assert_page_ownership_after_edit(bytes: &[u8], paragraph: usize) {
         .source_line_seg_vertical_pos
         .as_ref()
         .expect("원본 줄 위치 스냅샷이 있는 문단");
-    if paragraph == 24 {
-        assert_ne!(source[0], para.line_segs[0].vertical_pos);
-    } else {
+    let parsed = parse_hwpx(bytes).expect("원본 HWPX 저장 줄을 읽는다");
+    let stored_lines = &parsed.sections[0].paragraphs[paragraph].line_segs;
+    assert!(
+        source
+            .iter()
+            .copied()
+            .eq(stored_lines.iter().map(|line| line.vertical_pos)),
+        "문단 {paragraph}의 스냅샷은 파일의 저장 줄 위치를 보존한다"
+    );
+    if paragraph == 112 {
         // 원본의 문단 110·111에는 저장 줄이 없다. 직전 유효한 줄은 문단 109에 있다.
         let preceding = &core.document().sections[0].paragraphs[..paragraph];
         assert!(preceding

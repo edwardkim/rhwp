@@ -29,6 +29,9 @@ pub struct ImageSampling {
     paper_grid: Option<crate::renderer::bitmap_raster::PrintPaperGrid>,
     print_page: Option<[u64; 3]>,
     strict_resource_failures: bool,
+    direct_pdf: bool,
+    pdf_vector_svg: bool,
+    rasterized_svg: bool,
 }
 
 impl ImageSampling {
@@ -40,6 +43,9 @@ impl ImageSampling {
             paper_grid: None,
             print_page: None,
             strict_resource_failures: false,
+            direct_pdf: false,
+            pdf_vector_svg: false,
+            rasterized_svg: false,
         }
     }
 
@@ -51,6 +57,9 @@ impl ImageSampling {
             paper_grid: None,
             print_page: None,
             strict_resource_failures: false,
+            direct_pdf: false,
+            pdf_vector_svg: false,
+            rasterized_svg: false,
         }
     }
 
@@ -62,6 +71,9 @@ impl ImageSampling {
             paper_grid: None,
             print_page: None,
             strict_resource_failures: false,
+            direct_pdf: false,
+            pdf_vector_svg: false,
+            rasterized_svg: false,
         }
     }
 
@@ -77,8 +89,17 @@ impl ImageSampling {
         self
     }
 
-    pub(super) fn with_strict_resources(mut self, strict: bool) -> Self {
+    pub(super) fn with_resource_policy(
+        mut self,
+        strict: bool,
+        direct_pdf: bool,
+        pdf_vector_svg: bool,
+    ) -> Self {
+        // Host surfaces also require a full decode, but can fall back to
+        // filters for effects that must be baked before PDF recording.
         self.strict_resource_failures = strict;
+        self.direct_pdf = strict && direct_pdf;
+        self.pdf_vector_svg = self.direct_pdf && pdf_vector_svg;
         self
     }
 
@@ -156,6 +177,106 @@ fn full_image_decode_succeeds(encoded: &Data) -> bool {
         == codec::Result::Success
 }
 
+/// Reuse the same checked picture at high screen zoom and in opt-in direct PDFs.
+/// A failed recording always leaves the original raster and decode policy intact.
+/// The picture is local to its own viewBox. Reuse across placements never
+/// changes the phase of a raster image because raster descendants are rejected.
+fn draw_vector_svg(
+    canvas: &skia_safe::Canvas,
+    cache: &ImageResourceCache,
+    source: &[u8],
+    dst: Rect,
+    fragment: bool,
+    sampling: ImageSampling,
+) -> bool {
+    let screen = sampling.profile == crate::paint::RenderProfile::Screen
+        && !sampling.strict_resource_failures;
+    if !(screen || sampling.pdf_vector_svg)
+        || sampling.filter_mode == FilterMode::Nearest
+        || !dst.is_finite()
+        || dst.is_empty()
+        || source.is_empty()
+        || source.len()
+            > if fragment {
+                MAX_SVG_FRAGMENT_BYTES
+            } else {
+                MAX_SVG_DOCUMENT_BYTES
+            }
+    {
+        return false;
+    }
+    let matrix = canvas.local_to_device_as_3x3();
+    if !matrix.is_finite()
+        || matrix.has_perspective()
+        || (screen && matrix.max_scale() < 4.0)
+        || matrix.invert().is_none()
+    {
+        return false;
+    }
+    let (device, _) = matrix.map_rect(dst);
+    if !device.is_finite()
+        || device.is_empty()
+        || f64::from(device.width().ceil()) * f64::from(device.height().ceil())
+            > MAX_SVG_RASTER_PIXELS as f64
+    {
+        return false;
+    }
+    // Prepared WMF has its own print frame even when its special replay
+    // cannot represent the current transform. Never reinterpret it as artwork.
+    if !fragment && crate::paint::metafile_print::is_prepared(source) {
+        return false;
+    }
+    // RawSvg uses absolute page coordinates (#2292). Complete image resources
+    // supply their own viewport, so the destination is not part of their key.
+    let window = fragment.then_some((dst.left, dst.top, dst.width(), dst.height()));
+    let key = byte_key(b"svg-vector-v1", source, &window);
+    let picture = match cache.get(key, false) {
+        Some(CachedImageResource::VectorSvg(picture)) => picture,
+        _ => {
+            let picture = std::str::from_utf8(source).ok().and_then(|text| {
+                let wrapped;
+                let document = if let Some((x,y,w,h)) = window {
+                    wrapped = format!(
+                        r#"<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="{w}" height="{h}" viewBox="{x} {y} {w} {h}">{text}</svg>"#
+                    );
+                    wrapped.as_str()
+                } else {
+                    text
+                };
+                super::svg_vector::record(document, &svg_parse_options())
+            });
+            if let Some(key) = key {
+                let cost = picture.as_ref().map_or(0, |(p, _, _)| {
+                    p.approximate_bytes_used().saturating_add(source.len())
+                });
+                cache.insert(
+                    key,
+                    CachedImageResource::VectorSvg(picture.clone()),
+                    cost.saturating_add(std::mem::size_of_val(&picture)),
+                );
+            }
+            picture
+        }
+    };
+    let Some((picture, w, h)) = picture else {
+        cache.record_vector_svg(false);
+        return false;
+    };
+    let factors = (dst.width() / w, dst.height() / h);
+    if !factors.0.is_finite() || !factors.1.is_finite() || factors.0 <= 0.0 || factors.1 <= 0.0 {
+        cache.record_vector_svg(false);
+        return false;
+    }
+    canvas.save();
+    canvas.clip_rect(dst, None, true);
+    canvas.translate((dst.left, dst.top));
+    canvas.scale(factors);
+    canvas.draw_picture(&picture, None, None);
+    canvas.restore();
+    cache.record_vector_svg(true);
+    true
+}
+
 pub(super) fn draw_svg_fragment(
     canvas: &skia_safe::Canvas,
     cache: &ImageResourceCache,
@@ -167,6 +288,53 @@ pub(super) fn draw_svg_fragment(
     sampling: ImageSampling,
     raster_scale: f32,
 ) -> bool {
+    if raster_scale.is_finite()
+        && raster_scale > 0.
+        && draw_vector_svg(
+            canvas,
+            cache,
+            svg_fragment.as_bytes(),
+            Rect::from_xywh(x, y, width, height),
+            true,
+            sampling,
+        )
+    {
+        return true;
+    }
+    if sampling.profile == crate::paint::RenderProfile::Print {
+        if let Some([left, top, w, h]) = crate::renderer::svg_fragment::chart_print_window(
+            svg_fragment,
+            x as f64,
+            y as f64,
+            width as f64,
+            height as f64,
+        ) {
+            let document = crate::renderer::svg_fragment::wrap_chart_print_fragment(
+                svg_fragment,
+                x as f64,
+                width as f64,
+                [left, top, w, h],
+            );
+            // The existing SVG image path rasterizes at the real device origin.
+            return draw_image_bytes(
+                canvas,
+                cache,
+                document.as_bytes(),
+                left as f32,
+                top as f32,
+                w as f32,
+                h as f32,
+                Some(ImageFillMode::FitToSize),
+                None,
+                None,
+                None,
+                ImageEffect::RealPic,
+                0,
+                0,
+                sampling,
+            );
+        }
+    }
     // [Issue #2292] RawSvg 조각은 페이지 절대 좌표로 방출된다(SVG 백엔드
     // 직접 삽입·web_canvas 와 동일 계약). viewBox 원점에 조각의 페이지
     // 위치(x, y)를 넘겨 bbox 창만 래스터한다 — (0,0) 가정 시 창 밖 콘텐츠
@@ -210,7 +378,10 @@ pub(super) fn draw_svg_fragment(
         ImageEffect::RealPic,
         0,
         0,
-        sampling,
+        ImageSampling {
+            rasterized_svg: true,
+            ..sampling
+        },
     )
 }
 
@@ -336,7 +507,6 @@ pub(super) fn draw_image_bytes(
     // 소수 좌표에 다시 놓으면 재표본이 0.5px 선과 작은 글자를 이웃 두 픽셀로 흐린다.
     // crop·타일·정렬 배치와 원본 픽셀을 바꾸는 이진·색조 효과는 기존 경로를 유지한다.
     let svg_device_window = svg_size
-        .filter(|_| !is_raster_only_svg(bytes))
         .filter(|_| {
             binary_effect.is_none()
                 && tone.is_none()
@@ -358,27 +528,71 @@ pub(super) fn draw_image_bytes(
                 let (src_x, src_y, src_w, src_h) = crate::renderer::svg::compute_image_crop_src(
                     crop_rect,
                     crop_reference_size,
-                    f64::from(window.width),
-                    f64::from(window.height),
+                    f64::from(window.raster.width),
+                    f64::from(window.raster.height),
                 );
                 crate::renderer::svg::image_source_is_full(
                     (src_x, src_y, src_w, src_h),
-                    f64::from(window.width),
-                    f64::from(window.height),
+                    f64::from(window.raster.width),
+                    f64::from(window.raster.height),
                 )
             })
         });
-    let key = byte_key(
-        b"decoded-image",
-        bytes,
-        &(
-            svg_size,
-            svg_device_window,
-            binary_effect,
-            tone,
-            sampling.strict_resource_failures,
-        ),
+    // A full source rectangle is also an uncropped drawing (#3460).
+    if svg_size.is_some()
+        && effect == ImageEffect::RealPic
+        && brightness == 0
+        && contrast == 0
+        && matches!(
+            fill_mode.unwrap_or(ImageFillMode::FitToSize),
+            ImageFillMode::FitToSize | ImageFillMode::Total
+        )
+        && (crop.is_none() || svg_device_window.is_some())
+        && draw_vector_svg(
+            canvas,
+            cache,
+            bytes,
+            Rect::from_xywh(x, y, width, height),
+            false,
+            sampling,
+        )
+    {
+        return true;
+    }
+    // The classification and raster share one content digest. The integer
+    // origin belongs to the draw; only the fractional phase affects pixels.
+    let svg_identity = svg_size.and_then(|_| byte_key(b"svg-source", bytes, &()));
+    let svg_device_window = svg_device_window
+        .filter(|_| !cache.raster_only_svg(svg_identity, || is_raster_only_svg(bytes)));
+    let preview = if sampling.profile == crate::paint::RenderProfile::Screen
+        && !sampling.strict_resource_failures
+        && sampling.filter_mode == FilterMode::Linear
+        && crop.is_none()
+        && effect == ImageEffect::RealPic
+        && tone.is_none()
+        && matches!(
+            fill_mode,
+            None | Some(ImageFillMode::FitToSize | ImageFillMode::Total)
+        )
+        && bytes.starts_with(&[0xff, 0xd8])
+    {
+        super::jpeg_preview::reduction(canvas, bytes, width, height)
+    } else {
+        None
+    };
+    let parameters = (
+        preview,
+        svg_size,
+        svg_device_window.map(|window| window.raster),
+        binary_effect,
+        tone,
+        sampling.strict_resource_failures,
     );
+    let key = if svg_size.is_some() {
+        svg_identity.and_then(|id| byte_key(b"decoded-svg", &id, &parameters))
+    } else {
+        byte_key(b"decoded-image", bytes, &parameters)
+    };
     let cached = cache.get(key, binary_effect.is_some());
     let (image, binary_preprocessed, encoded) = if let Some(CachedImageResource::Decoded {
         image,
@@ -390,7 +604,7 @@ pub(super) fn draw_image_bytes(
         (image, binary_preprocessed, encoded)
     } else {
         let svg_raster = svg_size.and_then(|(width, height, scale)| match svg_device_window {
-            Some(window) => rasterize_svg_document_in_device_window(bytes, window),
+            Some(window) => rasterize_svg_document_in_device_window(bytes, window.raster),
             None => rasterize_svg_document_to_png(bytes, width, height, scale),
         });
         let bytes = svg_raster.as_deref().unwrap_or(bytes);
@@ -398,7 +612,8 @@ pub(super) fn draw_image_bytes(
             grayscale_jpeg_bytes_to_png_bytes(bytes)
         } else {
             None
-        };
+        }
+        .or_else(|| super::image_normalize::normalize(bytes));
         let encoded_bytes = normalized_bytes.as_deref().unwrap_or(bytes);
         // 한컴 색조를 원본 픽셀에 먼저 확정하고 동일 캐시·배치 경로로 재생한다.
         // 재귀 입력은 보정 PNG와 중립 효과이므로 색조를 두 번 적용하지 않는다.
@@ -426,6 +641,12 @@ pub(super) fn draw_image_bytes(
                 sampling,
             );
         }
+        // A failed tone conversion cannot be substituted with a plain
+        // threshold. Direct PDF admits adjusted BlackWhite only when the
+        // original pixels can actually be adjusted.
+        if sampling.direct_pdf && effect == ImageEffect::BlackWhite && tone.is_some() {
+            return false;
+        }
         // Binary effects are applied in source pixels before placement/filtering.
         // Embedded SVG is keyed by destination and device scale above, so its
         // raster-specific dither cannot leak to a differently sized placement.
@@ -444,7 +665,10 @@ pub(super) fn draw_image_bytes(
         if sampling.strict_resource_failures && !full_image_decode_succeeds(&encoded) {
             return false;
         }
-        let Some(image) = Image::from_encoded(encoded.clone()) else {
+        let reduced = preview
+            .filter(|_| normalized_bytes.is_none())
+            .and_then(|d| super::jpeg_preview::decode(&encoded, d));
+        let Some(image) = reduced.or_else(|| Image::from_encoded(encoded.clone())) else {
             if binary_effect.is_some() {
                 cache.record_preprocessing(None);
             }
@@ -480,6 +704,9 @@ pub(super) fn draw_image_bytes(
     // Interpolation after source-pixel thresholding would reintroduce gray
     // pixels and shift ordered-dither phase. Failed preprocessing retains the
     // old filter/sampling fallback, including on a decoded-image cache hit.
+    if sampling.direct_pdf && effect == ImageEffect::Pattern8x8 && !binary_preprocessed {
+        return false;
+    }
     let (filter_effect, sampling) = if binary_preprocessed {
         (ImageEffect::RealPic, ImageSampling::nearest())
     } else {
@@ -677,6 +904,52 @@ pub(super) fn draw_image_bytes(
         };
         // 전체 원본의 축소에는 가는 선을 보존하는 저역 통과를 적용한다.
         // crop의 strict 경계와 binary·빠른 미리보기의 명시적 nearest를 유지한다.
+        let high_quality = sampling.profile == crate::paint::RenderProfile::HighQuality
+            && sampling.mipmap_mode == MipmapMode::Linear
+            && !sampling.rasterized_svg
+            && svg_size.is_none()
+            && !binary_preprocessed
+            && filtered.is_none()
+            && src.is_none()
+            && !matrix.has_perspective()
+            && super::super::image_resolver::png_sampling::declaration(bytes).is_none();
+        if high_quality {
+            let mut source_to_device = matrix;
+            source_to_device.pre_scale(
+                (
+                    dst.width() / image.width() as f32,
+                    dst.height() / image.height() as f32,
+                ),
+                None,
+            );
+            let (min, max) = source_to_device.min_max_scales();
+            if min.is_finite() && max.is_finite() && min > 0. && max > 1. {
+                let prefiltered = (min < 1.)
+                    .then(|| {
+                        super::anisotropic_image::prefilter(
+                            image,
+                            dst.width() * scale_x,
+                            dst.height() * scale_y,
+                        )
+                    })
+                    .flatten();
+                let options = if min >= 1. || prefiltered.is_some() {
+                    SamplingOptions::from(CubicResampler::catmull_rom())
+                } else {
+                    // With shear the minor singular value can be less than
+                    // one even when both transformed axes are magnified.
+                    SamplingOptions::from_aniso(8)
+                };
+                canvas.draw_image_rect_with_sampling_options(
+                    prefiltered.as_ref().unwrap_or(image),
+                    None,
+                    dst,
+                    options,
+                    &paint,
+                );
+                return;
+            }
+        }
         let cubic = filtered.is_none()
             && sampling.mipmap_mode == MipmapMode::Linear
             && src.is_none()
@@ -1073,6 +1346,11 @@ fn is_raster_only_svg(bytes: &[u8]) -> bool {
 struct SvgDeviceWindow {
     left: f32,
     top: f32,
+    raster: SvgDeviceRaster,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct SvgDeviceRaster {
     width: u32,
     height: u32,
     phase_x: f32,
@@ -1100,25 +1378,32 @@ impl SvgDeviceWindow {
         valid.then(|| Self {
             left,
             top,
-            width: width as u32,
-            height: height as u32,
-            phase_x: device.left - left,
-            phase_y: device.top - top,
-            device_width: device.width(),
-            device_height: device.height(),
-            raster_scale,
+            raster: SvgDeviceRaster {
+                width: width as u32,
+                height: height as u32,
+                phase_x: device.left - left,
+                phase_y: device.top - top,
+                device_width: device.width(),
+                device_height: device.height(),
+                raster_scale,
+            },
         })
     }
 
     fn device_rect(&self) -> Rect {
-        Rect::from_xywh(self.left, self.top, self.width as f32, self.height as f32)
+        Rect::from_xywh(
+            self.left,
+            self.top,
+            self.raster.width as f32,
+            self.raster.height as f32,
+        )
     }
 }
 
 /// 완결된 SVG 문서를 장치 목적지 크기로 늘리고 창 안의 소수 위상만큼 옮겨 래스터화한다.
 fn rasterize_svg_document_in_device_window(
     bytes: &[u8],
-    window: SvgDeviceWindow,
+    window: SvgDeviceRaster,
 ) -> Option<Vec<u8>> {
     // 완결 문서 경로(`rasterize_svg_document_to_png`)와 같은 문서 예산을 쓴다. 조각 상한을
     // 쓰면 4MiB 를 넘는 완결 WMF/EPS 그림이 회색 자리표시자로 떨어진다(#8613).

@@ -1,0 +1,5 @@
+S mydocs/pr/assets/root/deep/excluded.png
+H mydocs/pr/assets/root/deep/kept.hwp
+S mydocs/pr/assets/root/excluded.png
+H mydocs/verification/kept.png
+H samples/aift.hwp

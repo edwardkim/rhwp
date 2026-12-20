@@ -469,6 +469,30 @@ impl DocumentCore {
         col_count: u16,
         options: &super::TableCreationOptions,
     ) -> Result<String, HwpError> {
+        self.create_block_table(
+            section_idx,
+            para_idx,
+            char_offset,
+            row_count,
+            col_count,
+            options,
+            None,
+        )
+    }
+
+    /// 글자처럼 취급하지 않는 표를 만든다. `row_heights_hu` 는 글자처럼 취급하는 표와 같이
+    /// 글 한 줄이 들어가는 높이보다 작으면 그 높이로 올린다.
+    #[allow(clippy::too_many_arguments)]
+    fn create_block_table(
+        &mut self,
+        section_idx: usize,
+        para_idx: usize,
+        char_offset: usize,
+        row_count: u16,
+        col_count: u16,
+        options: &super::TableCreationOptions,
+        row_heights_hu: Option<&[u32]>,
+    ) -> Result<String, HwpError> {
         use crate::model::paragraph::{CharShapeRef, LineSeg};
         use crate::model::style::{
             BorderFill, BorderLine, BorderLineType, CenterLine, DiagonalLine, Fill,
@@ -527,8 +551,25 @@ impl DocumentCore {
         let inherited_line = creation_line::for_cursor(self, section_idx, para_idx, shape_offset);
         let rendered_row_height: u32 =
             cell_pad.top as u32 + inherited_line.line_height.max(0) as u32 + cell_pad.bottom as u32;
+        let row_heights: Option<Vec<u32>> = row_heights_hu.map(|heights| {
+            heights
+                .iter()
+                .map(|h| (*h).max(rendered_row_height))
+                .collect()
+        });
         let total_width: u32 = col_widths.iter().sum();
-        let total_height = rendered_row_height * row_count as u32;
+        let total_height = match &row_heights {
+            Some(heights) => heights
+                .iter()
+                .try_fold(0u32, |sum, h| sum.checked_add(*h))
+                .filter(|sum| *sum <= i32::MAX as u32)
+                .ok_or_else(|| {
+                    HwpError::RenderError(
+                        "행 높이 합계는 2147483647 HWPUNIT 이하여야 합니다".into(),
+                    )
+                })?,
+            None => rendered_row_height * row_count as u32,
+        };
 
         // BorderFill: 실선 테두리가 있는 기존 항목 재사용, 없으면 새로 생성
         let cell_border_fill_id = {
@@ -591,6 +632,9 @@ impl DocumentCore {
         // 셀 목록 생성
         let mut cells = Vec::with_capacity((row_count as usize) * (col_count as usize));
         for r in 0..row_count {
+            let cell_height = row_heights
+                .as_ref()
+                .map_or(cell_height, |heights| heights[usize::from(r)]);
             for c in 0..col_count {
                 let col_width = col_widths[usize::from(c)];
                 let mut cell = Cell::new_empty(c, r, col_width, cell_height, cell_border_fill_id);
@@ -618,10 +662,7 @@ impl DocumentCore {
                     }
                     // line_segs 보정: new_empty()의 기본 LineSeg는 line_height=0이므로 항상 교체
                     let seg_w = (col_width as i32) - 141 - 141; // 셀 폭 - 좌우 패딩
-                    cp.line_segs = vec![LineSeg {
-                        segment_width: seg_w,
-                        ..inherited_line.clone()
-                    }];
+                    creation_line::initialize_cell(cp, &inherited_line, seg_w);
                 }
                 // raw_list_extra: 빈 벡터 (cell.width 필드가 LIST_HEADER에 직렬화됨)
                 cell.raw_list_extra = Vec::new();
@@ -919,7 +960,7 @@ impl DocumentCore {
         inherited_line: crate::model::paragraph::LineSeg,
         anchor: InlineTableAnchor,
     ) -> Result<(crate::model::table::Table, bool), HwpError> {
-        use crate::model::paragraph::{CharShapeRef, LineSeg};
+        use crate::model::paragraph::CharShapeRef;
         use crate::model::style::{
             BorderFill, BorderLine, BorderLineType, CenterLine, DiagonalLine, Fill,
         };
@@ -1023,10 +1064,7 @@ impl DocumentCore {
                         cp.raw_header_extra = rhe;
                     }
                     let seg_w = (col_w as i32) - 141 - 141;
-                    cp.line_segs = vec![LineSeg {
-                        segment_width: seg_w,
-                        ..inherited_line.clone()
-                    }];
+                    creation_line::initialize_cell(cp, &inherited_line, seg_w);
                 }
                 cell.raw_list_extra = Vec::new();
                 cells.push(cell);
@@ -1144,12 +1182,21 @@ impl DocumentCore {
         }
 
         if !treat_as_char {
-            return self.create_table_native(
+            // 개수가 행·열 수와 다르면 글자처럼 취급하는 표와 같이 기본 크기를 쓴다.
+            let column_widths = col_widths_hu
+                .filter(|widths| widths.len() == usize::from(col_count))
+                .map(|widths| super::TableColumnWidths::Absolute(widths.to_vec()));
+            return self.create_block_table(
                 section_idx,
                 para_idx,
                 char_offset,
                 row_count,
                 col_count,
+                &super::TableCreationOptions {
+                    column_widths,
+                    ..Default::default()
+                },
+                row_heights_hu.filter(|heights| heights.len() == usize::from(row_count)),
             );
         }
 
@@ -1627,7 +1674,7 @@ impl DocumentCore {
 
         // page_hint부터 뒤쪽 탐색
         // [#4117] hover 경로가 이 질의를 표 진입마다 부르므로, 캐시 히트에서
-        // 트리 전체를 clone 하는 build_page_tree_cached 대신 참조로 읽는다.
+        // with_page_tree_cached로 쪽 트리를 빌려 읽는다.
         let mut found = false;
         for page_num in start..total_pages {
             let found_here = self.with_page_tree_cached(page_num as u32, |tree| {

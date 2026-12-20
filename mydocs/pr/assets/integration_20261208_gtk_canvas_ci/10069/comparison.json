@@ -1,0 +1,167 @@
+{
+  "original_evidence_renderer": "65f4039b159d20d40ea30e9302c62b0fb2fc2d4e",
+  "base": "4b1fd7c080c90345c9d8de64bc00a434eb50f53c",
+  "candidate_renderer": "aff1bd75091aeafc91b7952a9f30e031abfc51a7",
+  "comparison_environment": "macOS, PDF raster and Native/WASM direct PNG at 96 DPI and compat 2022",
+  "pdf_provenance": "Desktop Hwp 2020 11.0.0.9172 Print; Hancom PDF 1.3.0.550",
+  "inputs": [
+    {
+      "id": "gumi-youth-support-2026",
+      "doc": "samples/hwpx/korean-government/gumi-youth-support-2026.hwpx",
+      "doc_sha": "9fcc729110b675558f802dff1a265ec7d6468552a756f04e4e33da2c706e2288",
+      "pdf": "pdf/hwpx/korean-government/gumi-youth-support-2026-hwpx-2020.pdf",
+      "pdf_sha": "53b2dd9a7609cc433c09d875dfdaf49e1079c5f9308641fbd5e8b6a17604fc94",
+      "pages": 13,
+      "native_floor": 94.18,
+      "wasm_floor": 98.69,
+      "submitted_tsv": {
+        "native": {
+          "path": "mydocs/pr/assets/government-render-fixtures-batch-2/gumi-youth-support-2026/native.tsv",
+          "sha256": "f4624cb0d623d3af308a94a13261002cb1feeb3120376a8e0a131d7382d17bf8"
+        },
+        "wasm": {
+          "path": "mydocs/pr/assets/government-render-fixtures-batch-2/gumi-youth-support-2026/wasm.tsv",
+          "sha256": "7ffe89b23984012895ad5f6db4d767e6ab9147588f556ba74e4908b98e0d6f07"
+        }
+      }
+    },
+    {
+      "id": "mois-child-safety-2022",
+      "doc": "samples/hwpx/korean-government/mois-child-safety-2022.hwpx",
+      "doc_sha": "b3e2f9aa3d03f152200a98869a95744bbd4ab2ad52f6906127f81bf07698c070",
+      "pdf": "pdf/hwpx/korean-government/mois-child-safety-2022-hwpx-2020.pdf",
+      "pdf_sha": "8a69d19bbe694cfc51bc613553fe36e79b2edb639fa9db670f5c993486e42180",
+      "pages": 8,
+      "native_floor": 96.61,
+      "wasm_floor": 97.5,
+      "submitted_tsv": {
+        "native": {
+          "path": "mydocs/pr/assets/government-render-fixtures-batch-2/mois-child-safety-2022/native.tsv",
+          "sha256": "37ccaf1063ead2091d37870b6634047104f40d49f8c8f09cb8df5cae694c4571"
+        },
+        "wasm": {
+          "path": "mydocs/pr/assets/government-render-fixtures-batch-2/mois-child-safety-2022/wasm.tsv",
+          "sha256": "b5888c74724d69b9eae84f16ed25a52513365356af25b8140811bd5887f7f58c"
+        }
+      }
+    },
+    {
+      "id": "mois-local-government-transition-2022",
+      "doc": "samples/hwpx/korean-government/mois-local-government-transition-2022.hwpx",
+      "doc_sha": "cbdbf6cbf6cee128f713d2241dd4533e79e85632d831fc187d30089b7c04a595",
+      "pdf": "pdf/hwpx/korean-government/mois-local-government-transition-2022-hwpx-2020.pdf",
+      "pdf_sha": "4a84edfac41a37b5c70ecff42b3e1ea2136a104dd2a991c10852736c998ae209",
+      "pages": 4,
+      "native_floor": 98.37,
+      "wasm_floor": 98.01,
+      "submitted_tsv": {
+        "native": {
+          "path": "mydocs/pr/assets/government-render-fixtures-batch-2/mois-local-government-transition-2022/native.tsv",
+          "sha256": "4bd744373fe6388a964c6195c52904ba0d025e4a772e0d49a2e9d42c21f507cb"
+        },
+        "wasm": {
+          "path": "mydocs/pr/assets/government-render-fixtures-batch-2/mois-local-government-transition-2022/wasm.tsv",
+          "sha256": "e1b37d8422585e9d3ed1a6bae02629a780db1086e628374950b3c4cfa600547f"
+        }
+      }
+    },
+    {
+      "id": "mois-work-plan-2026-brief",
+      "doc": "samples/hwpx/korean-government/mois-work-plan-2026-brief.hwpx",
+      "doc_sha": "907c3fb73bd162d858267a2fd04e90cd4795af3a7b5be38e6ff568b1db1864ca",
+      "pdf": "pdf/hwpx/korean-government/mois-work-plan-2026-brief-hwpx-2020.pdf",
+      "pdf_sha": "4fa0b672d74aab8d04d0de43642630092c2e1e16ea755135807f6163e40e50ad",
+      "pages": 7,
+      "native_floor": 99.95,
+      "wasm_floor": 99.92,
+      "submitted_tsv": {
+        "native": {
+          "path": "mydocs/pr/assets/government-render-fixtures-batch-2/mois-work-plan-2026-brief/native.tsv",
+          "sha256": "02862a5c2ab0bfc3fe4b6a43d5d1f2c28af45dfd6c005f9351dd21895cf06a38"
+        },
+        "wasm": {
+          "path": "mydocs/pr/assets/government-render-fixtures-batch-2/mois-work-plan-2026-brief/wasm.tsv",
+          "sha256": "5f53b04c47bf867228cd4477d01ffb68e2d76d148d23b5b23a82882877c31e86"
+        }
+      }
+    },
+    {
+      "id": "msit-digital-policy-2024",
+      "doc": "samples/hwpx/korean-government/msit-digital-policy-2024.hwpx",
+      "doc_sha": "9daae7f5f9244f9cd42c5948d3f01b7b977092cfa8cbe087a090b07cf9cc51aa",
+      "pdf": "pdf/hwpx/korean-government/msit-digital-policy-2024-hwpx-2020.pdf",
+      "pdf_sha": "01beb476964a8a41e04be3fd68f2964c5269fe4c29ff7f950dbae8a76e81c3cb",
+      "pages": 17,
+      "native_floor": 97.02,
+      "wasm_floor": 93.19,
+      "submitted_tsv": {
+        "native": {
+          "path": "mydocs/pr/assets/government-render-fixtures-batch-2/msit-digital-policy-2024/native.tsv",
+          "sha256": "aeba9d48babaad8ef2822f9cbf6aec4bc7e796ed2188e94921f8aa88549e8bfd"
+        },
+        "wasm": {
+          "path": "mydocs/pr/assets/government-render-fixtures-batch-2/msit-digital-policy-2024/wasm.tsv",
+          "sha256": "672f8ea04fe6075ee6de796710ce63e635130cef58fd5ba1fe6db030a2be0646"
+        }
+      }
+    },
+    {
+      "id": "msit-strategic-tech-2024",
+      "doc": "samples/hwpx/korean-government/msit-strategic-tech-2024.hwpx",
+      "doc_sha": "35f164620969d9340e2a3fa1283e4e451a4a4a9d7a0cd56251f731436c686ceb",
+      "pdf": "pdf/hwpx/korean-government/msit-strategic-tech-2024-hwpx-2020.pdf",
+      "pdf_sha": "877ca0a3b2ab22cc3569fa34a1a1eb0da4f3ecfc2e7540ff1ddbd549696d2519",
+      "pages": 13,
+      "native_floor": 98.02,
+      "wasm_floor": 97.59,
+      "submitted_tsv": {
+        "native": {
+          "path": "mydocs/pr/assets/government-render-fixtures-batch-2/msit-strategic-tech-2024/native.tsv",
+          "sha256": "4a5dd8d52f0774ceb94f5f52cfd9414afc9af4336eb9f4b5de3494f6608728e9"
+        },
+        "wasm": {
+          "path": "mydocs/pr/assets/government-render-fixtures-batch-2/msit-strategic-tech-2024/wasm.tsv",
+          "sha256": "2350e7bb38247356a501a0eee98279e73dfb94d76e5b6f593301248c5bb1c1e6"
+        }
+      }
+    },
+    {
+      "id": "rda-care-farming-plan-2023",
+      "doc": "samples/hwpx/korean-government/rda-care-farming-plan-2023.hwpx",
+      "doc_sha": "c4d09f1a9d83a9d69676da94718036a483213db53aa6f772b5bbe3ddf2097d1a",
+      "pdf": "pdf/hwpx/korean-government/rda-care-farming-plan-2023-hwpx-2020.pdf",
+      "pdf_sha": "c5e350e7ad83f8b60e80a1f1252384b5629cda7e822ea6d02b7d602dd5f2a71d",
+      "pages": 37,
+      "native_floor": 93.21,
+      "wasm_floor": 93.46,
+      "submitted_tsv": {
+        "native": {
+          "path": "mydocs/pr/assets/government-render-fixtures-batch-2/rda-care-farming-plan-2023/native.tsv",
+          "sha256": "5dadb01fcb2a7142b077152553ae80389d85701e9058a7c54fabe32a7f64b029"
+        },
+        "wasm": {
+          "path": "mydocs/pr/assets/government-render-fixtures-batch-2/rda-care-farming-plan-2023/wasm.tsv",
+          "sha256": "84d69166dbac8687951f84b32a2a04d0700b654c77c97460a331477c18513f0c"
+        }
+      }
+    }
+  ],
+  "results": {
+    "native": {
+      "pages": 99,
+      "minimum": 93.87,
+      "below_original_published": 6,
+      "same_png_as_original": 98,
+      "same_png_as_devel": 98,
+      "score_table_sha256": "11336b0c86344510c347377b5af2293208b91fd18805dab843269bc59c5566ac"
+    },
+    "wasm": {
+      "pages": 99,
+      "minimum": 93.83,
+      "below_original_published": 17,
+      "same_png_as_original": 98,
+      "same_png_as_devel": 98,
+      "score_table_sha256": "df5f66af6a31409b32de3ca847a7f8c91ac3aa10b24b2b438278e78508a2f5b3"
+    }
+  }
+}

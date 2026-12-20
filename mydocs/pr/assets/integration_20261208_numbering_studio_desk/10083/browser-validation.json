@@ -1,0 +1,27 @@
+{
+  "head": "bf2c86ab0af689af0041b4c3a649c5b9aca943a3",
+  "scope": "macOS Chromium with intercepted provider responses and freshly built local WASM",
+  "unit": {
+    "passed": 2865,
+    "failed": 0,
+    "skipped": 2
+  },
+  "layout_review_unit": {
+    "passed": 7,
+    "failed": 0
+  },
+  "browser_pass_assertions": {
+    "ai-panel": 102,
+    "ai-providers": 34,
+    "ai-settings": 20
+  },
+  "selected_assertions": [
+    "PASS: TC18: 편집 두 요청과 이미지 검토 한 요청 (3)",
+    "PASS: TC18: 검토는 편집 도구와 대화 이력이 없는 별도 요청",
+    "PASS: TC18: 검토 모델에 실제 PNG를 전송",
+    "PASS: TC18: 검토 결과를 대화에 표시",
+    "PASS: TC18: 검토 결과와 별개로 승인된 본문이 유지됨",
+    "PASS: TC19: 짧은 서식 변경에는 이미지 검토 요청이 없음",
+    "PASS: TC19: 실제 배치에서 좁은 자간을 검출"
+  ]
+}

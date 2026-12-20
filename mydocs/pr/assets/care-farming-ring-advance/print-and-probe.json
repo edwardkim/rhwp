@@ -1,0 +1,261 @@
+{
+  "source_input_sha256": "c92e55f4bc1c635b4a9ff16b8c4fb7edf76dd51e3f6a1597ee7cc43b37548683",
+  "printer_pdf_sha256": "8fc44a320dad25e974f11b967b25c295f85a343fee022de7cb36857e52a883b5",
+  "print": {
+    "backend": "hwp-automation-local-server",
+    "engine": "2020",
+    "hancom_version": "11.0.0.9172",
+    "pdf_print_method": 0,
+    "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+    "input_preprocess": "none",
+    "pdf_page_count": 1
+  },
+  "page33_print_ring_occurrences": {
+    "HCRDotum": 53
+  },
+  "probe_geometry": {
+    "malgun-original": [
+      {
+        "character": "∘",
+        "font": "HCRDotum",
+        "size_pt": 19.50005,
+        "advance_pt": 18.35007
+      },
+      {
+        "character": "∘",
+        "font": "HCRDotum",
+        "size_pt": 19.50005,
+        "advance_pt": 18.35007
+      },
+      {
+        "character": "∘",
+        "font": "HCRDotum",
+        "size_pt": 19.50005,
+        "advance_pt": 18.35004
+      },
+      {
+        "character": "∘",
+        "font": "HCRDotum",
+        "size_pt": 19.50005,
+        "advance_pt": 18.35004
+      },
+      {
+        "character": "○",
+        "font": "MalgunGothic",
+        "size_pt": 19.496603,
+        "advance_pt": 18.94971
+      },
+      {
+        "character": "•",
+        "font": "MalgunGothic",
+        "size_pt": 19.496603,
+        "advance_pt": 7.91573
+      },
+      {
+        "character": "∙",
+        "font": "MalgunGothic",
+        "size_pt": 19.496603,
+        "advance_pt": 5.99676
+      }
+    ],
+    "malgun-full": [
+      {
+        "character": "∘",
+        "font": "HCRDotum",
+        "size_pt": 20.023634,
+        "advance_pt": 19.42947
+      },
+      {
+        "character": "∘",
+        "font": "HCRDotum",
+        "size_pt": 20.023634,
+        "advance_pt": 19.42946
+      },
+      {
+        "character": "∘",
+        "font": "HCRDotum",
+        "size_pt": 20.023634,
+        "advance_pt": 19.30956
+      },
+      {
+        "character": "∘",
+        "font": "HCRDotum",
+        "size_pt": 20.023634,
+        "advance_pt": 19.42948
+      },
+      {
+        "character": "○",
+        "font": "MalgunGothic",
+        "size_pt": 20.023634,
+        "advance_pt": 20.02915
+      },
+      {
+        "character": "•",
+        "font": "MalgunGothic",
+        "size_pt": 20.023634,
+        "advance_pt": 8.39547
+      },
+      {
+        "character": "∙",
+        "font": "MalgunGothic",
+        "size_pt": 20.023634,
+        "advance_pt": 6.23661
+      }
+    ],
+    "malgun-bold": [
+      {
+        "character": "∘",
+        "font": "HCRDotum-Bold",
+        "size_pt": 20.023634,
+        "advance_pt": 19.30954
+      },
+      {
+        "character": "∘",
+        "font": "HCRDotum-Bold",
+        "size_pt": 20.023634,
+        "advance_pt": 19.42946
+      },
+      {
+        "character": "∘",
+        "font": "HCRDotum-Bold",
+        "size_pt": 20.023634,
+        "advance_pt": 19.42947
+      },
+      {
+        "character": "∘",
+        "font": "HCRDotum-Bold",
+        "size_pt": 20.023634,
+        "advance_pt": 19.30954
+      },
+      {
+        "character": "○",
+        "font": "MalgunGothicBold",
+        "size_pt": 20.023634,
+        "advance_pt": 19.90923
+      },
+      {
+        "character": "•",
+        "font": "MalgunGothicBold",
+        "size_pt": 20.023634,
+        "advance_pt": 8.39544
+      },
+      {
+        "character": "∙",
+        "font": "MalgunGothicBold",
+        "size_pt": 20.023634,
+        "advance_pt": 6.23663
+      }
+    ],
+    "hcr-dotum": [
+      {
+        "character": "∘",
+        "font": "HCRDotum",
+        "size_pt": 20.023634,
+        "advance_pt": 19.30954
+      },
+      {
+        "character": "∘",
+        "font": "HCRDotum",
+        "size_pt": 20.023634,
+        "advance_pt": 19.42947
+      },
+      {
+        "character": "∘",
+        "font": "HCRDotum",
+        "size_pt": 20.023634,
+        "advance_pt": 19.42946
+      },
+      {
+        "character": "∘",
+        "font": "HCRDotum",
+        "size_pt": 20.023634,
+        "advance_pt": 19.30954
+      },
+      {
+        "character": "○",
+        "font": "HCRDotum",
+        "size_pt": 20.023634,
+        "advance_pt": 19.30954
+      },
+      {
+        "character": "•",
+        "font": "HCRDotum",
+        "size_pt": 20.023634,
+        "advance_pt": 11.75363
+      },
+      {
+        "character": "∙",
+        "font": "HCRDotum",
+        "size_pt": 20.023634,
+        "advance_pt": 19.42943
+      }
+    ],
+    "malgun-hcr-symbol": [
+      {
+        "character": "∘",
+        "font": "HCRDotum",
+        "size_pt": 20.023634,
+        "advance_pt": 19.42947
+      },
+      {
+        "character": "∘",
+        "font": "HCRDotum",
+        "size_pt": 20.023634,
+        "advance_pt": 19.42947
+      },
+      {
+        "character": "∘",
+        "font": "HCRDotum",
+        "size_pt": 20.023634,
+        "advance_pt": 19.30954
+      },
+      {
+        "character": "∘",
+        "font": "HCRDotum",
+        "size_pt": 20.023634,
+        "advance_pt": 19.30952
+      },
+      {
+        "character": "○",
+        "font": "HCRDotum",
+        "size_pt": 20.023634,
+        "advance_pt": 19.42949
+      }
+    ]
+  },
+  "observed_font_pdf_width_em": 0.97,
+  "fixture_roundtrip": {
+    "paragraph_ids_in_source": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "paragraph_ids_after_export": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "ir_field_sweep_divergences": 0,
+    "independent_print_job_id": "589aa7a3-69ca-4688-8604-19437787fa2d",
+    "source_id_normalization_raster_verification": {
+      "native": {
+        "silhouette_raw_match_percent": 98.42996,
+        "identical_raster_sha256": {
+          "rhwp_png/rhwp_001.png": "29d32a265d7dbf92ee360b031a1b68a2cc3e6b48fa8369cffc807ce8c9548a39",
+          "pdf_png/pdf-001.png": "5459c80fa6c0eec40c33b9d8043bb1fb02be95318369d636ff63d24ccc619edb"
+        }
+      },
+      "wasm": {
+        "silhouette_raw_match_percent": 99.32346,
+        "identical_raster_sha256": {
+          "rhwp_png/rhwp_001.png": "f03ae331bbbb780f445bb9d8c6e05e314ac212e2e6870e8e4935207eeb3fb7fa",
+          "pdf_png/pdf-001.png": "5459c80fa6c0eec40c33b9d8043bb1fb02be95318369d636ff63d24ccc619edb"
+        }
+      }
+    }
+  }
+}

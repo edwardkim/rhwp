@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 """Actual Native worker search and explicit range replacement."""
+# 2026-12-16T11:16:29+09:00. 관계형. 직전 f7e30ab09c3d (2026-11-28T20:13:37+09:00).
+# #10358은 합성 입력 129건의 worker·직접 호출, 원자성, 실행 취소를 대조한다.
 
 import argparse
 from io import BytesIO
@@ -182,6 +184,47 @@ def native_replace_all_contract(library):
             worker.host.call("close", handle)
 
 
+def native_extended_replace_all_contract(library):
+    """A caller can explicitly cover more matches than a search page."""
+    with NativeWorker(library) as worker:
+        source = "İx" * 129
+        start = {"section": 0, "paragraph": 0, "scalarOffset": 0, "cellPath": []}
+        selection = {"anchor": start, "focus": start}
+        initial = accepted(worker, {"op": "new"})["info"]
+        target = {key: initial[key] for key in ("documentId", "revision")}
+        accepted(worker, {"op": "beginEdit", "target": target, "selection": selection})
+        setup = accepted(worker, {"op": "replace", "target": target, "text": source})["outcome"]
+        target["revision"] = setup["revision"]
+        query = {"query": "i", "caseSensitive": False, "maxMatches": 129}
+        command = {"op": "replaceAllMatches", "target": target, "request": query, "text": "한"}
+        short = worker.wait(worker.submit({**command, "request": {**query, "maxMatches": 128}}))
+        assert not short["ok"] and short["code"] == "limitExceeded", short
+        changed = accepted(worker, command)["result"]
+        assert worker.host.call("capabilities")["maxReplaceAllMatches"] == 1024
+        assert changed["replacedCount"] == 129 and changed["skippedReadOnly"] == 0, changed
+        assert changed["outcome"]["revision"] == setup["revision"] + 1, changed
+        current = {**target, "revision": changed["outcome"]["revision"]}
+        last = {"op": "searchTextPage", "target": current, "offset": 128,
+                "request": {"query": "한", "maxMatches": 1}}
+        tail = accepted(worker, last)["result"]
+        assert len(tail["matches"]) == 1 and not tail["truncated"], tail
+        undone = accepted(worker, {"op": "undo", "target": current})["outcome"]
+        restored = {**target, "revision": undone["revision"]}
+        tail = accepted(worker, {**last, "target": restored,
+                                 "request": {**query, "maxMatches": 1}})["result"]
+        assert len(tail["matches"]) == 1 and not tail["truncated"], tail
+        handle = worker.host.open_bytes()
+        try:
+            worker.host.request(handle, op="beginEdit", expectedRevision=0, selection=selection)
+            seed = worker.host.request(handle, op="replaceSelection", expectedRevision=0, text=source)
+            direct = worker.host.request(handle, op="replaceAllMatches",
+                                         expectedRevision=seed["outcome"]["revision"],
+                                         request=query, text=command["text"])["result"]
+            assert direct["replacedCount"] == changed["replacedCount"], direct
+        finally:
+            worker.host.call("close", handle)
+
+
 def protected_fixture():
     """Read a public HWPX and add a synthetic header and protection in memory."""
     result = BytesIO()
@@ -243,4 +286,5 @@ if __name__ == "__main__":
     library = parser.parse_args().library
     native_search_contract(library)
     native_replace_all_contract(library)
+    native_extended_replace_all_contract(library)
     native_protected_replace_all_contract(library)

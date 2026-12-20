@@ -1,0 +1,20 @@
+{
+  "input": "samples/task1725/text_footnote_tail_overpagination.hwp",
+  "section": 0,
+  "paragraph": 4701,
+  "edit": {
+    "offset": 5,
+    "text": "가"
+  },
+  "independent_stored_text_height_hu": 1200,
+  "observations": {
+    "r3": {
+      "first_line": "ls[0]: ts=0, vpos=19168, lh=1000, th=1000, bl=850, ls=600, cs=0, sw=48188, tag=0x80060000",
+      "text_height_hu": 1000
+    },
+    "r4": {
+      "first_line": "ls[0]: ts=0, vpos=19168, lh=1200, th=1200, bl=1020, ls=720, cs=0, sw=48188, tag=0x80060000",
+      "text_height_hu": 1200
+    }
+  }
+}

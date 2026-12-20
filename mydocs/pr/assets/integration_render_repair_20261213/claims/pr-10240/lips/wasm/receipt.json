@@ -1,0 +1,53 @@
+{
+  "pr": 10240,
+  "case": "lips",
+  "backend": "wasm",
+  "head": "4459c8b62a5f4aae6cf3a7a91b1709bcb2c1bf55",
+  "pages": 30,
+  "minimum": 97.02718,
+  "tsv_sha256": "2113aecb66ad785ff525e7fcc58bec5d25cb2e5797755280c3ea7f79c6eeb3f5",
+  "input_sha256": "b95ceeef9ba7d16d74e54edaaca20d4e0c08c3cd59626163ed3a48f71a078674",
+  "pdf_sha256": "13ab1b3d6ba54708e7fa6522ed3fb316639ac7ad9d90a90ab937f6e3c4e588cc",
+  "visual_evidence": [
+    {
+      "page": 3,
+      "raw_score": 97.02718,
+      "files": {
+        "overlay-003.png": "81e86133053819b9c91c32b6305c2d0de7cd7141c52c0df2a5216e18f2fcda1f",
+        "pdf-003.png": "f3ed5a6ec3ab5cd3c8ca396626b57a5245ad46cb9f95a5effd21f3d8273810a3",
+        "raw-003.png": "2f34aaedf7b61ee565234380cc96090dd994b5205b6c3abadb9df4bad0f6e32e",
+        "review-003.png": "5c3140a337bedf2d27267ba70c2056a3a18594ff0ae0a03c61ba051fe1705383"
+      }
+    },
+    {
+      "page": 19,
+      "raw_score": 99.99243,
+      "files": {
+        "overlay-019.png": "f1453c535e7cfdbd92cf99dff3cd2b735db6b2bcdb3e27108a30403209a483dd",
+        "pdf-019.png": "f30922ce36951293e08b6a34a668fcb513676118c768d9fe28383eb52b62c463",
+        "raw-019.png": "5b07138b49a75b0ab2abae650e0cf0eb20ef5a8606aad3147792aca69732ab09",
+        "review-019.png": "1e3030364ff0fedf76b9fcbeb846da55bf8a1d1a11e97632a52440f1d47e2db1"
+      }
+    },
+    {
+      "page": 24,
+      "raw_score": 100.0,
+      "files": {
+        "overlay-024.png": "1ab7352daf4171a88b8be2260160176ef2cdb180402a3365c3ef2585fb896104",
+        "pdf-024.png": "41752eab1fe97d17827c4579db549375d8207fde0d03196dde06cc583b86da5e",
+        "raw-024.png": "4130df4013d592b565c42d830e51fac41db6827bab9e7ee49cfd0f0df1d456d3",
+        "review-024.png": "d3ba077150af379675fd40fd9965579708f4a879e9f33561f86720ec5fa27485"
+      }
+    },
+    {
+      "page": 25,
+      "raw_score": 100.0,
+      "files": {
+        "overlay-025.png": "ba561d95b79fc111f6e889ba568b9a3f0821e9dc93c6e0988161d90542581470",
+        "pdf-025.png": "ac397fd31bd53257809e2a940d663d22110e7dd787f0d0f5cb8a33cbd008fd6d",
+        "raw-025.png": "543a2834f663bea0a69570ca7e495ed81328d6e1c83a91c93405b905e5a8d497",
+        "review-025.png": "22ff7cf28e4854fb3c68efb11cd2f8032ae9e7010a49887baa64bf1fb1f172fa"
+      }
+    }
+  ]
+}

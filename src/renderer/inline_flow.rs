@@ -232,13 +232,13 @@ impl RowMetrics {
 
 /// 현재 연결된 계약은 본문의 텍스트 / TAC 표 / 그림 / 구조 marker다.
 /// 다른 소유자의 수식·각주·필드를 누락시키지 않고 연결 전까지 기존 경로로 반환한다.
-pub(crate) fn supports(para: &Paragraph, width_hu: i32) -> bool {
+pub(crate) fn supports(para: &Paragraph, width_hu: i32, styles: &ResolvedStyleSet) -> bool {
     if supports_picture_rows(para) {
         return true;
     }
     para.controls.iter().any(|c| {
         matches!(c, Control::Table(t)
-        if super::height_measurer::is_tac_table_inline_in_para(t, width_hu, para))
+        if super::height_measurer::is_tac_table_inline_in_styled_para(t, width_hu, para, Some(styles)))
     }) && para.controls.iter().all(|c| match c {
         Control::Table(t) => t.common.treat_as_char,
         Control::Picture(p) => !p.common.treat_as_char,
@@ -1315,6 +1315,7 @@ pub(crate) fn plan_square_table_host(
     tables: &[MeasuredTable],
     column_width: f64,
     dpi: f64,
+    allow_opening_stored_rows: bool,
 ) -> Option<InlineFlowPlan> {
     use super::float_placement::{signed_hwpunit, ParagraphFloatFlow, ParagraphFloatPlacement};
     use super::layout_frame::FrameExclusionPolicy;
@@ -1448,7 +1449,15 @@ pub(crate) fn plan_square_table_host(
         }
     }
     let box_ = super::composer::ParagraphBox::body_for_style(column_width, Some(style), dpi);
-    let stored_rows = stored_square_rows::source(para, control, table, measured, &box_, dpi);
+    let stored_rows = stored_square_rows::source(
+        para,
+        control,
+        table,
+        measured,
+        &box_,
+        dpi,
+        allow_opening_stored_rows && style.head_type == crate::model::style::HeadType::None,
+    );
     let spacing_before =
         if para.line_segs.is_empty() && std::env::var("RHWP_EXP_BODY_FRESH").is_err() {
             0.0
@@ -1497,7 +1506,7 @@ pub(crate) fn plan_square_table_host(
     let (mut placement, mut exclusion, mut frame) = geometry(
         stored_rows
             .as_ref()
-            .map_or(0, |source| source.anchor_offset_hwp),
+            .map_or(0, stored_square_rows::StoredSquareRows::anchor_offset_hwp),
     );
     let projected = stored_rows
         .as_ref()

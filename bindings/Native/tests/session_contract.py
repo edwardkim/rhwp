@@ -209,6 +209,9 @@ def edit_and_save_contract(host, handle, other):
 def run(host, expected_native_skia):
     caps = accepted(host.call("capabilities"))
     require(caps["abiVersion"] == 1, "expected native ABI v1")
+    require(caps["workerClearCaches"] is True, "worker cache release not advertised")
+    require(caps["pageSizes"] is True and caps["maxPageSizes"] == 256,
+            "missing bounded page geometry query")
     require(caps["nativeSkia"] is expected_native_skia,
             f"wrong build artifact: expected nativeSkia={expected_native_skia}, got {caps['nativeSkia']}")
     require(caps["renderTiledRegion"] is expected_native_skia, "tiled capability mismatch")
@@ -227,10 +230,18 @@ def run(host, expected_native_skia):
     try:
         b = accepted(host.call("open", None, 0, None, 0))["handle"]
         require(a != b, "live sessions shared a handle")
-        require(accepted(host.request(a, op="info"))["pageCount"] >= 1, "blank page is missing")
-        require(accepted(host.request(a, op="pageSize", page=0))["size"]["width"] > 0,
-                "blank page has no width")
+        page_count = accepted(host.request(a, op="info"))["pageCount"]
+        require(page_count >= 1, "blank page is missing")
+        single = accepted(host.request(a, op="pageSize", page=0))
+        require(single["size"]["width"] > 0, "blank page has no width")
         rejected(host.request(a, op="pageSize", page=2**32 - 1), "invalidArgument")
+        sizes = accepted(host.request(a, op="pageSizes", firstPage=0, pageCount=1))
+        require(sizes["firstPage"] == 0 and sizes["sizes"] == [single["size"]],
+                "pageSizes and pageSize returned different geometry")
+        for first, count in ((0, 0), (0, caps["maxPageSizes"] + 1), (2**32 - 1, 1),
+                             (0, page_count + 1)):
+            rejected(host.request(a, op="pageSizes", firstPage=first, pageCount=count),
+                     "invalidArgument")
         for operation in ("info", "fontState", "clearCaches", "cacheStats"):
             rejected(host.request(a, op=operation, unexpected=True), "invalidArgument")
         rejected(host.request(a, op="render", page=0, scale=-1), "invalidArgument")

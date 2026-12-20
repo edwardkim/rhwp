@@ -1,0 +1,176 @@
+{
+  "key": "document",
+  "mode": "silhouette_only",
+  "run_state": "complete",
+  "requested_pages": [
+    1
+  ],
+  "completed_pages": [
+    1
+  ],
+  "missing_pages": [],
+  "tsv": "/home/seorii/dev/hancomac/.worktrees/rhwp-mafra-rfp-continuation-tail-20261208/output/pr-review/mafra-rfp-contributor/contributor-gate/52ee61fe7201e36b/native/document/silhouette.tsv",
+  "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+  "dpi": 96,
+  "radius_px": 2,
+  "inputs": [
+    {
+      "page": 1,
+      "rhwp_png": "/home/seorii/dev/hancomac/.worktrees/rhwp-mafra-rfp-continuation-tail-20261208/output/pr-review/mafra-rfp-contributor/contributor-gate/52ee61fe7201e36b/native/document/rhwp_png/rhwp_001.png",
+      "rhwp_sha256": "ef8e41d180bf01911b2fec755c48246fce8424b7dd2b6432ea5111a473cf0fda",
+      "pdf_png": "/home/seorii/dev/hancomac/.worktrees/rhwp-mafra-rfp-continuation-tail-20261208/output/pr-review/mafra-rfp-contributor/contributor-gate/52ee61fe7201e36b/native/document/pdf_png/pdf-001.png",
+      "pdf_sha256": "067490981a1cbdb8de746d69600a22f78e8ae15c224ded8d1be314cb7e56c755"
+    }
+  ],
+  "metrics": [
+    {
+      "page": 1,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 7728,
+      "tolerant_content_match_percent": 100.0
+    }
+  ],
+  "silhouette_method": "threshold_boundary_color_support_v1",
+  "image_decoding": {
+    "alpha_background": "#ffffff",
+    "script_sha256": "319623fb7f2f32c82a006c2170ba580d02f1a93c1d0b910a48d5fa3a0b2ecfa6",
+    "pillow_version": "13.0.0",
+    "pillow_core_sha256": "ab913e97d2dd06360033e26a2af3a28fd7d8980f6b103c1d498ec119b35a3ba2",
+    "zlib_version": "1.2.13"
+  },
+  "color_tolerance": 32,
+  "pr_review_gate": {
+    "status": "not_evaluated",
+    "metric": "silhouette_raw_match_percent",
+    "minimum_silhouette_raw_match_percent": 90.0,
+    "below_threshold_pages": [],
+    "unavailable_metric_pages": [],
+    "font_mismatch_evidence": null,
+    "document_page_counts": {
+      "rhwp": 1,
+      "pdf": 1
+    },
+    "page_count_mismatch": false,
+    "reason": "실루엣 보조값만 산출; 직접 시각·각주·본문 소유 검토 필요"
+  },
+  "provenance": {
+    "hwp": {
+      "path": "samples/re-03-latin-only-hancom.hwp",
+      "sha256": "52b8da3a7cd5625a5e9624aaa532be5faa29d9fc0fc96cc982109729d53cb09f"
+    },
+    "pdf": {
+      "path": "pdf/re-03-latin-only-hancom-hwp-2020.pdf",
+      "sha256": "d82ea49f681c651d090a11f58ffb9db1a0ae2e37ff71b016400870432f7e53e3"
+    },
+    "git_head": "2958e6aef44038520ac92564a3600fb04246fdd4",
+    "sweep_script": {
+      "path": "scripts/visual_sweep.py",
+      "sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb"
+    },
+    "image_decoding": {
+      "alpha_background": "#ffffff",
+      "script_sha256": "319623fb7f2f32c82a006c2170ba580d02f1a93c1d0b910a48d5fa3a0b2ecfa6",
+      "pillow_version": "13.0.0",
+      "pillow_core_sha256": "ab913e97d2dd06360033e26a2af3a28fd7d8980f6b103c1d498ec119b35a3ba2",
+      "zlib_version": "1.2.13"
+    },
+    "svg_rasterizer": null,
+    "pdf_rasterizer": {
+      "program": "pypdfium2",
+      "backend": "pdfium",
+      "policy": "pdfium_smooth_rgb_exact_dpi_v2",
+      "antialias": {
+        "text": true,
+        "image": true,
+        "path": true
+      },
+      "coordinate_transform": {
+        "scale": "dpi/72 on both axes",
+        "buffer_extent": "ceil(page_points*dpi/72)",
+        "annotations": true
+      },
+      "script_sha256": "07c52ba9c3bf83d0d8554ea73e22ee441dc79b4009fcd1a130bad00d25f56030",
+      "available": true,
+      "executable": "/home/seorii/.local/share/uv/python/cpython-3.14.7-linux-x86_64-gnu/bin/python3.14",
+      "executable_sha256": "5a91882290532b2719eaca77c0f3a7448bd73b9214e56df57bc59004560a80c6",
+      "library": "/home/seorii/.cache/uv/archive-v0/CzVYZ4dIprW8aE5L/pypdfium2_raw/libpdfium.so",
+      "library_sha256": "224f8ece41f7e35891f11c10073b7b7062d7a18e9ef870586162a85c46130f7d",
+      "version": "153.0.7999.0",
+      "wrapper_version": "5.13.0",
+      "version_exit_code": 0
+    },
+    "comparison_profile": "print",
+    "rhwp_binary": {
+      "configured": "/home/seorii/logs/rhwp-government-suite-expansion.eRpU4qnB/corpus-validation/mafra-studio-triage/revision3/rhwp-native-fix-candidate",
+      "path": "/home/seorii/logs/rhwp-government-suite-expansion.eRpU4qnB/corpus-validation/mafra-studio-triage/revision3/rhwp-native-fix-candidate",
+      "sha256": "47e5e42231fab05de7511db69687c2c04f3da7b8f42933023f9160f5fd5a0571"
+    },
+    "native_webfont_fallback": {
+      "registry_sha256": "aafbc4d8dc5fd2d92a12fd48164d92f9933dad56674d18af76127e4cc4f8f3e9",
+      "mappings": {
+        "함초롬돋움": "HCRDotum",
+        "함초롬바탕": "HCRBatang"
+      },
+      "document_glyph_fallbacks": [],
+      "unmapped_sources": [],
+      "local_document_substitutes": [],
+      "display_alias_substitutes": [],
+      "resources": [
+        {
+          "url": "https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_four@1.0/HCRDotum.woff",
+          "source_sha256": "49bf312aec309ba88c3eb612c591c2d8e28b765c156c808691850137431bb1bf",
+          "native_path": "/home/seorii/dev/hancomac/.worktrees/rhwp-mafra-rfp-continuation-tail-20261208/output/pr-review/native-webfont-cache/programs/49bf312aec309ba88c3eb612c591c2d8e28b765c156c808691850137431bb1bf/native.ttf",
+          "native_sha256": "9d0ccb452d2d1b3f585b0179a52be072db95b2a05cd9e47f9be76e594a15fe57",
+          "native_face": "HCRDotum"
+        },
+        {
+          "url": "https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2104@1.0/HANBatang.woff",
+          "source_sha256": "b3192018e3bd4da76b29b0530f71c79fb6f465a2b7cd41308bc38f9a4ae09a6c",
+          "native_path": "/home/seorii/dev/hancomac/.worktrees/rhwp-mafra-rfp-continuation-tail-20261208/output/pr-review/native-webfont-cache/programs/b3192018e3bd4da76b29b0530f71c79fb6f465a2b7cd41308bc38f9a4ae09a6c/native.ttf",
+          "native_sha256": "2d9a6fc7545efc7eef039c1134ebead1c981bec47b5caafe3239e28b50de09ee",
+          "native_face": "HCRBatang"
+        }
+      ],
+      "module_sha256": "012fa1b93f51216f24ca3c4be8253ada224a1dca9627ea51faaed28133e8810f"
+    },
+    "raster_backend": "native-skia",
+    "png_exporter_sha256": "57f6a3ef8b3563edbb7865a295cfb7c693e3831facaf2e212c1d17a48056e4b3",
+    "layout_generation": "2022",
+    "print_png_rgb555": true,
+    "print_png_rgb555_reference_metadata": {
+      "creator": "Hwp 2022 0.0.0.0",
+      "producer": "Hancom PDF 1.3.0.550"
+    },
+    "font_environment": {
+      "path": "/home/seorii/dev/hancomac/.worktrees/rhwp-mafra-rfp-continuation-tail-20261208/output/pr-review/native-webfont-cache/environments/5fbcf3e65349c804ee9da2ec15c402501c0418c2cd8632d35a4506224eba46c5.json",
+      "sha256": "5fbcf3e65349c804ee9da2ec15c402501c0418c2cd8632d35a4506224eba46c5"
+    },
+    "font_supply": {
+      "mode": "direct-font-programs",
+      "source": "automatic_local_and_web",
+      "files": [
+        {
+          "path": "/home/seorii/dev/hancomac/.worktrees/rhwp-mafra-rfp-continuation-tail-20261208/output/pr-review/native-webfont-cache/programs/49bf312aec309ba88c3eb612c591c2d8e28b765c156c808691850137431bb1bf/native.ttf",
+          "sha256": "9d0ccb452d2d1b3f585b0179a52be072db95b2a05cd9e47f9be76e594a15fe57"
+        },
+        {
+          "path": "/home/seorii/dev/hancomac/.worktrees/rhwp-mafra-rfp-continuation-tail-20261208/output/pr-review/native-webfont-cache/programs/49bf312aec309ba88c3eb612c591c2d8e28b765c156c808691850137431bb1bf/source.woff",
+          "sha256": "49bf312aec309ba88c3eb612c591c2d8e28b765c156c808691850137431bb1bf"
+        },
+        {
+          "path": "/home/seorii/dev/hancomac/.worktrees/rhwp-mafra-rfp-continuation-tail-20261208/output/pr-review/native-webfont-cache/programs/b3192018e3bd4da76b29b0530f71c79fb6f465a2b7cd41308bc38f9a4ae09a6c/native.ttf",
+          "sha256": "2d9a6fc7545efc7eef039c1134ebead1c981bec47b5caafe3239e28b50de09ee"
+        },
+        {
+          "path": "/home/seorii/dev/hancomac/.worktrees/rhwp-mafra-rfp-continuation-tail-20261208/output/pr-review/native-webfont-cache/programs/b3192018e3bd4da76b29b0530f71c79fb6f465a2b7cd41308bc38f9a4ae09a6c/source.woff",
+          "sha256": "b3192018e3bd4da76b29b0530f71c79fb6f465a2b7cd41308bc38f9a4ae09a6c"
+        }
+      ]
+    }
+  },
+  "checkpoint": "/home/seorii/dev/hancomac/.worktrees/rhwp-mafra-rfp-continuation-tail-20261208/output/pr-review/mafra-rfp-contributor/contributor-gate/52ee61fe7201e36b/native/document/silhouette-checkpoint.json"
+}

@@ -1,0 +1,17 @@
+{
+  "wordart_identical": 3,
+  "preview-edit.hwp": {
+    "preview_prefix": "가",
+    "stale_image_removed": true
+  },
+  "preview-repeat.hwp": {
+    "preview_prefix": "나가",
+    "stale_image_removed": true
+  },
+  "viewtext-noedit.hwp": {
+    "viewtext_present": true
+  },
+  "viewtext-edit.hwp": {
+    "viewtext_present": false
+  }
+}

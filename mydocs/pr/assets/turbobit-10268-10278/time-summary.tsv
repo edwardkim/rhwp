@@ -1,0 +1,9 @@
+key	runtime	devel_ms	candidate_ms	reduction_pct
+oct-2022-hwpx	native	637.565	516.526	18.98
+nov-2022-hwp	native	759.173	667.094	12.13
+sep-2022-hwpx	native	972.333	803.907	17.32
+sep-2024-gap-hwp	native	965.635	810.319	16.08
+oct-2022-hwpx	chrome	568.200	485.450	14.56
+nov-2022-hwp	chrome	729.350	647.150	11.27
+sep-2022-hwpx	chrome	976.950	829.800	15.06
+sep-2024-gap-hwp	chrome	977.800	833.500	14.76

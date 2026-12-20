@@ -2,11 +2,16 @@ use crate::model::control::{Control, Equation};
 use crate::model::document::{Document, FileHeader, HwpVersion, Section, SectionDef};
 use crate::model::paragraph::{CharShapeRef, Paragraph};
 use crate::model::shape::{CommonObjAttr, DrawingObjAttr, RectangleShape, ShapeObject, TextBox};
-use crate::model::style::{BorderFill, CharShape, Font, LineSpacingType, ParaShape, Style, TabDef};
+use crate::model::style::{BorderFill, CharShape, Font, Style, TabDef};
 use crate::model::table::{Cell, Table, TablePageBreak, VerticalAlign};
 
+use crate::model::bin_data::{BinData, BinDataContent, BinDataType};
+use crate::model::header_footer::{Footer, Header};
+
 use super::error::HmlError;
-use super::reader::{HmlControl, HmlEquation, HmlParagraph, HmlRectangle, HmlSource, HmlTable};
+use super::reader::{
+    HmlControl, HmlEquation, HmlHeaderFooter, HmlParagraph, HmlRectangle, HmlSource, HmlTable,
+};
 
 pub(crate) fn into_document(mut source: HmlSource) -> Result<Document, HmlError> {
     super::implicit_equation_print::apply(&mut source);
@@ -26,10 +31,12 @@ pub(crate) fn into_document(mut source: HmlSource) -> Result<Document, HmlError>
             hwpx_lineage: false,
             hft_ascii_halfwidth_witnessed: false,
             stored_rows_before_hancom_2020: false,
+            hancom_save_major: None,
         },
         ..Default::default()
     };
     document.doc_info.hwpml_version = Some(source.version.clone());
+    let default_para_shape_id = source.default_para_shape_id;
     move_resources(&mut source, &mut document);
     for source_section in source.sections {
         let section_def = SectionDef {
@@ -41,7 +48,7 @@ pub(crate) fn into_document(mut source: HmlSource) -> Result<Document, HmlError>
         let paragraphs = source_section
             .paragraphs
             .into_iter()
-            .map(into_paragraph)
+            .map(|paragraph| into_paragraph(paragraph, default_para_shape_id))
             .collect::<Result<Vec<_>, _>>()?;
         document.sections.push(Section {
             trailing_lists: None,
@@ -75,6 +82,45 @@ fn move_resources(source: &mut HmlSource, document: &mut Document) {
     if !source.styles.is_empty() {
         document.doc_info.styles = std::mem::take(&mut source.styles);
     }
+    move_bin_data(source, document);
+}
+
+/// [#9031] `BINDATALIST/BINITEM` → `bin_data_list`, `BINDATASTORAGE/BINDATA` → `bin_data_content`.
+///
+/// `IMAGE@BinItem` 은 BINITEM 순번(1부터)이고 렌더러의 `bin_data_id` 도 1부터의 순번이므로
+/// 두 목록을 BINITEM 순서 그대로 만든다(HWPX 의 manifest 순번 배치와 같은 방식).
+/// 바이트가 없는 연결 그림은 빈 슬롯을 두어 뒤 항목의 순번을 유지한다.
+fn move_bin_data(source: &mut HmlSource, document: &mut Document) {
+    for item in &source.bin_items {
+        let data_type = match item.kind.as_str() {
+            "Link" => BinDataType::Link,
+            "Storage" => BinDataType::Storage,
+            _ => BinDataType::Embedding,
+        };
+        let extension = item.format.to_ascii_lowercase();
+        document.doc_info.bin_data_list.push(BinData {
+            data_type,
+            storage_id: item.bin_data,
+            extension: Some(extension.clone()),
+            abs_path: item.abs_path.clone(),
+            rel_path: item.rel_path.clone(),
+            ..Default::default()
+        });
+        match source.bin_data.remove(&item.bin_data) {
+            Some(bytes) if data_type != BinDataType::Link => {
+                document.bin_data_content.push(BinDataContent {
+                    id: item.bin_data,
+                    data: bytes.into(),
+                    extension,
+                });
+            }
+            _ => {
+                document
+                    .bin_data_content
+                    .push(crate::model::bin_data::link_slot());
+            }
+        }
+    }
 }
 
 fn add_default_resources(document: &mut Document) {
@@ -89,11 +135,7 @@ fn add_default_resources(document: &mut Document) {
         base_size: 1000,
         ..Default::default()
     }];
-    document.doc_info.para_shapes = vec![ParaShape {
-        line_spacing_type: LineSpacingType::Percent,
-        line_spacing: 160,
-        ..Default::default()
-    }];
+    document.doc_info.para_shapes = vec![super::default_para_shape()];
     document.doc_info.border_fills = vec![BorderFill::default()];
     document.doc_info.tab_defs = vec![TabDef::default()];
     document.doc_info.styles = vec![Style {
@@ -104,18 +146,22 @@ fn add_default_resources(document: &mut Document) {
     }];
 }
 
-fn into_paragraph(source: HmlParagraph) -> Result<Paragraph, HmlError> {
+fn into_paragraph(source: HmlParagraph, default_para_shape_id: u16) -> Result<Paragraph, HmlError> {
     let controls = source
         .controls
         .into_iter()
-        .map(into_control)
+        .map(|control| into_control(control, default_para_shape_id))
         .collect::<Result<Vec<_>, _>>()?;
     let mut char_shapes = source.char_shapes;
     if char_shapes.is_empty() {
         char_shapes.push(CharShapeRef::default());
     }
     Ok(Paragraph {
-        para_shape_id: source.para_shape_id,
+        para_shape_id: if source.uses_default_para_shape {
+            default_para_shape_id
+        } else {
+            source.para_shape_id
+        },
         style_id: source.style_id,
         column_type: source.column_type,
         raw_break_type: source.raw_break_type,
@@ -130,13 +176,50 @@ fn into_paragraph(source: HmlParagraph) -> Result<Paragraph, HmlError> {
     })
 }
 
-fn into_control(source: HmlControl) -> Result<Control, HmlError> {
+fn into_control(source: HmlControl, default_para_shape_id: u16) -> Result<Control, HmlError> {
     match source {
         HmlControl::Equation(equation) => Ok(into_equation(equation)),
-        HmlControl::Rectangle(rectangle) => into_rectangle(rectangle),
-        HmlControl::Table(table) => into_table(table),
+        HmlControl::Rectangle(rectangle) => into_rectangle(rectangle, default_para_shape_id),
+        HmlControl::Table(table) => into_table(table, default_para_shape_id),
         HmlControl::ColumnDef(column_def) => Ok(Control::ColumnDef(column_def)),
+        HmlControl::HeaderFooter(header_footer) => {
+            into_header_footer(header_footer, default_para_shape_id)
+        }
+        HmlControl::AutoNumber(auto_number) => Ok(Control::AutoNumber(auto_number)),
+        HmlControl::Picture(picture) => Ok(Control::Picture(picture)),
     }
+}
+
+/// [#9031] `HEADER`/`FOOTER` → 공통 머리말·꼬리말 컨트롤. HWPX `parse_ctrl_header`·
+/// `parse_ctrl_footer` 가 채우는 필드(적용 쪽, 문단, 글 영역 폭·높이)와 같은 범위다.
+fn into_header_footer(
+    source: HmlHeaderFooter,
+    default_para_shape_id: u16,
+) -> Result<Control, HmlError> {
+    let paragraphs = source
+        .paragraphs
+        .into_iter()
+        .map(|paragraph| into_paragraph(paragraph, default_para_shape_id))
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(if source.is_footer {
+        Control::Footer(Box::new(Footer {
+            apply_to: source.apply_to,
+            paragraphs,
+            text_width: source.text_width,
+            text_height: source.text_height,
+            list_attr: source.list_attr,
+            ..Default::default()
+        }))
+    } else {
+        Control::Header(Box::new(Header {
+            apply_to: source.apply_to,
+            paragraphs,
+            text_width: source.text_width,
+            text_height: source.text_height,
+            list_attr: source.list_attr,
+            ..Default::default()
+        }))
+    })
 }
 
 fn into_equation(source: HmlEquation) -> Control {
@@ -163,14 +246,14 @@ fn into_equation(source: HmlEquation) -> Control {
     }))
 }
 
-fn into_rectangle(source: HmlRectangle) -> Result<Control, HmlError> {
+fn into_rectangle(source: HmlRectangle, default_para_shape_id: u16) -> Result<Control, HmlError> {
     let text_box = if source.text_box.is_empty() {
         None
     } else {
         let paragraphs = source
             .text_box
             .into_iter()
-            .map(into_paragraph)
+            .map(|paragraph| into_paragraph(paragraph, default_para_shape_id))
             .collect::<Result<Vec<_>, _>>()?;
         Some(TextBox {
             paragraphs,
@@ -227,13 +310,13 @@ fn resolved_coords(coords: [i32; 4], extent: i32) -> [i32; 4] {
     }
 }
 
-fn into_table(source: HmlTable) -> Result<Control, HmlError> {
+fn into_table(source: HmlTable, default_para_shape_id: u16) -> Result<Control, HmlError> {
     let mut cells = Vec::with_capacity(source.cells.len());
     for source_cell in source.cells {
         let paragraphs = source_cell
             .paragraphs
             .into_iter()
-            .map(into_paragraph)
+            .map(|paragraph| into_paragraph(paragraph, default_para_shape_id))
             .collect::<Result<Vec<_>, _>>()?;
         cells.push(Cell {
             col: source_cell.col,
@@ -245,7 +328,8 @@ fn into_table(source: HmlTable) -> Result<Control, HmlError> {
             padding: source_cell.padding,
             border_fill_id: source_cell.border_fill_id,
             paragraphs,
-            apply_inner_margin: true,
+            // [#9031] `CELL@HasMargin="false"` 셀은 표의 안쪽 여백을 쓴다.
+            apply_inner_margin: source_cell.has_margin,
             // [#3189] 종전엔 Center 하드코딩이라 원본의 Top/Bottom 이 유실됐다.
             // reader 가 PARALIST@VertAlign 을 읽어 넣은 값을 그대로 옮긴다
             // (속성이 없으면 reader 가 Center 로 접으므로 기존 동작과 같다).
@@ -274,6 +358,10 @@ fn into_table(source: HmlTable) -> Result<Control, HmlError> {
         col_count: source.col_count,
         cell_spacing: source.cell_spacing,
         padding: source.padding,
+        outer_margin_left: source.outer_margin.left,
+        outer_margin_right: source.outer_margin.right,
+        outer_margin_top: source.outer_margin.top,
+        outer_margin_bottom: source.outer_margin.bottom,
         row_sizes,
         border_fill_id: source.border_fill_id,
         cells,

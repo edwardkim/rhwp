@@ -1,0 +1,17 @@
+[
+  {
+    "page": 3,
+    "original": "99.99",
+    "candidate": "99.98"
+  },
+  {
+    "page": 4,
+    "original": "99.98",
+    "candidate": "99.97"
+  },
+  {
+    "page": 8,
+    "original": "99.89",
+    "candidate": "99.88"
+  }
+]

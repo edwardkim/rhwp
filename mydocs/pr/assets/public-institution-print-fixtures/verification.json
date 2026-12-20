@@ -1,0 +1,308 @@
+{
+  "source_commit": "eff4f9b5ee5b58f423649dd866a2682d7ddcf11f",
+  "native_sha256": "4b2e17a324bc67566ceeed338a5eb01eab4613b2a4eb6812ad941c9345560bca",
+  "wasm_sha256": "52c6e22456f1ac2daaf8f5f3d09e057248b6da1e3da1d80cc05bf743024c0a98",
+  "resolution_dpi": 96,
+  "compatibility": "2022",
+  "profile": "print",
+  "silhouette_tolerance_px": 2,
+  "print_product": "Windows Hancom Office 2020 11.0.0.9172",
+  "samples": [
+    {
+      "stem": "kmcc-meeting-results-2026",
+      "input": "samples/hwpx/korean-public-institutions/kmcc-meeting-results-2026.hwpx",
+      "pdf": "pdf/hwpx/korean-public-institutions/kmcc-meeting-results-2026-hwpx-2020.pdf",
+      "input_sha256": "6f135b68115cbfcafde850a7e1f5c7ddf5fa0ba2cc192b0d233c9fa1755a623f",
+      "pdf_sha256": "279f409767d8ac562aaa20818364501d46e67b18eeec97194c6214bdad07b25d",
+      "source": {
+        "title": "2026년 제39차 위원회 결과",
+        "publisher": "방송미디어통신위원회",
+        "category": "government",
+        "published": "2026-09-30",
+        "publication_url": "https://www.kmcc.go.kr/user.do?boardId=1113&boardSeq=69526&cp=8&dc=K0202&mode=view&nop=10&page=A02020000",
+        "download_url": "https://www.kmcc.go.kr/download.do?fileSeq=72094",
+        "license": "KOGL Type 1",
+        "license_url": "https://www.kogl.or.kr/info/licenseType1.do"
+      },
+      "pages": 2,
+      "source_has_nup": false,
+      "visual": {
+        "native": {
+          "backend": "native-skia",
+          "source_commit": "eff4f9b5ee5b58f423649dd866a2682d7ddcf11f",
+          "tsv_sha256": "266ca2c9c6d71996c468545071f656a1521f478cbcd47d24f42e824e512362a1",
+          "tsv_bytes": 148,
+          "manifest_sha256": "417f35f41ec51a3f78dc6e2e9e8b8049ca2059e969b4e544baec4a7edd0724b3",
+          "least_matching_page": 2,
+          "minimum_percent": 99.04,
+          "under_98": {}
+        },
+        "wasm": {
+          "backend": "wasm-canvas2d",
+          "source_commit": "eff4f9b5ee5b58f423649dd866a2682d7ddcf11f",
+          "tsv_sha256": "364a33ad077b2e7bc51354f27ac5da1ed009410dab4637840ff72aa477368a80",
+          "tsv_bytes": 148,
+          "manifest_sha256": "4f2e5b05fbe8cbaea23c6ce787fb3b4558e356faf3b011b8ccdfed7ac60c9fbf",
+          "least_matching_page": 1,
+          "minimum_percent": 99.51,
+          "under_98": {}
+        }
+      }
+    },
+    {
+      "stem": "mogef-family-announcement-2026",
+      "input": "samples/hwpx/korean-public-institutions/mogef-family-announcement-2026.hwpx",
+      "pdf": "pdf/hwpx/korean-public-institutions/mogef-family-announcement-2026-hwpx-2020.pdf",
+      "input_sha256": "d092ccebec08eeb63c6107a34c7e4ce1f3572df74855d2514e126cc91bf45d1d",
+      "pdf_sha256": "61095141da8134d604561129a07b9f157f3fe58fe23cb2383418d0913c02411a",
+      "source": {
+        "title": "가족관계교육 정보 ‘정부24’에서 맞춤형으로 찾는다",
+        "publisher": "성평등가족부",
+        "category": "government",
+        "published": "2026-09-03",
+        "publication_url": "https://www.mogef.go.kr/nw/rpd/nw_rpd_s001d.do?bbtSn=711313&mid=news405",
+        "download_url": "https://www.mogef.go.kr/news/down.do?mid=news405&bbid=news405&bbtSn=711313&atfileSn=710919&atfileSeq=3",
+        "license": "KOGL Type 1",
+        "license_url": "https://www.kogl.or.kr/info/licenseType1.do"
+      },
+      "pages": 4,
+      "source_has_nup": false,
+      "visual": {
+        "native": {
+          "backend": "native-skia",
+          "source_commit": "eff4f9b5ee5b58f423649dd866a2682d7ddcf11f",
+          "tsv_sha256": "8fe8d72ba7d51817acdcc967771fd1a38ccb3a46cc58cd8eea389711fba6080a",
+          "tsv_bytes": 184,
+          "manifest_sha256": "a49d9a1cd080c1cdea142ee7e8f0d840e4ebf149f2a1888a6f1a7565683ed17f",
+          "least_matching_page": 4,
+          "minimum_percent": 99.64,
+          "under_98": {}
+        },
+        "wasm": {
+          "backend": "wasm-canvas2d",
+          "source_commit": "eff4f9b5ee5b58f423649dd866a2682d7ddcf11f",
+          "tsv_sha256": "1d0dec4c7211704f7e224994d8849be99613f11607a8fb23aebe4af9b70c5b48",
+          "tsv_bytes": 184,
+          "manifest_sha256": "2866785aab138d63eed096e04c6a0eab54174b2435ec85796414f29ad5891b2a",
+          "least_matching_page": 1,
+          "minimum_percent": 99.22,
+          "under_98": {}
+        }
+      }
+    },
+    {
+      "stem": "nas-agricultural-environment-2025",
+      "input": "samples/hwpx/korean-public-institutions/nas-agricultural-environment-2025.hwpx",
+      "pdf": "pdf/hwpx/korean-public-institutions/nas-agricultural-environment-2025-hwpx-2020.pdf",
+      "input_sha256": "bf90bc1a72272b96b1bf55cc123f9981279f719bd51550105333786578ad9851",
+      "pdf_sha256": "47a5ceb935bf81abeaac8c45dc45edfcccfe57da78d85b87da9d16be98ce2913",
+      "source": {
+        "title": "“지속 가능한 농업환경 구축” 부처 간 연구 협력 강화",
+        "publisher": "국립농업과학원",
+        "category": "research",
+        "published": "2025-08-01",
+        "publication_url": "https://www.rda.go.kr/board/board.do?dataNo=100000804150&mode=updateCnt&prgId=day_farmprmninfoEntry&searchOrgDeptKey=org",
+        "download_url": "https://www.rda.go.kr/fileDownLoadDw.do?boardId=farmprmninfo&dataNo=100000804150&sortNo=0",
+        "license": "KOGL Type 1",
+        "license_url": "https://www.kogl.or.kr/info/licenseType1.do"
+      },
+      "pages": 4,
+      "source_has_nup": false,
+      "visual": {
+        "native": {
+          "backend": "native-skia",
+          "source_commit": "eff4f9b5ee5b58f423649dd866a2682d7ddcf11f",
+          "tsv_sha256": "9a99f365e31be7fb14856f5b85c9ffd23dada69189abde11d08d9b63948d4c99",
+          "tsv_bytes": 184,
+          "manifest_sha256": "e3a9f5042a8a48594d1d736c61edce47c00d58655880476f49ff4bf168e740b7",
+          "least_matching_page": 3,
+          "minimum_percent": 99.88,
+          "under_98": {}
+        },
+        "wasm": {
+          "backend": "wasm-canvas2d",
+          "source_commit": "eff4f9b5ee5b58f423649dd866a2682d7ddcf11f",
+          "tsv_sha256": "0d88e9b2d51e40669e371439f044f47f2a5c9aef476246ef2398dd3380fff276",
+          "tsv_bytes": 184,
+          "manifest_sha256": "a82391c20f9b3920dec705eda2d844037825767b0669fbbe42a2214daf33d94b",
+          "least_matching_page": 3,
+          "minimum_percent": 99.83,
+          "under_98": {}
+        }
+      }
+    },
+    {
+      "stem": "nifs-fisheries-climate-2024-script-free",
+      "input": "samples/hwp/korean-public-institutions/nifs-fisheries-climate-2024-script-free.hwp",
+      "pdf": "pdf/hwp/korean-public-institutions/nifs-fisheries-climate-2024-script-free-hwp-2020.pdf",
+      "input_sha256": "5bbe230d94cff1d076e6e2126aa42b6e4ff60fc0691ce69e5233bee07c955428",
+      "pdf_sha256": "c4417d9eea9674bafdf379e6ecb1341e475b8999f89bd43a3ab9b87ec194c4d5",
+      "source": {
+        "title": "기후변화로 주요 수산자원의 변동성 커져",
+        "publisher": "국립수산과학원",
+        "category": "research",
+        "published": "2024-09-11",
+        "publication_url": "https://www.nifs.go.kr/news/actionNewsView.do?MENU_ID=M0000307&NEWS_D_DATE_BEGIN=2024-07-02&NEWS_D_DATE_END=2025-07-02&NEWS_D_SUBJECT=&NEWS_SEQ=4556&PARENT_NEWS_HG_CODE=&selectPage=13",
+        "download_url": "https://www.nifs.go.kr/news/newsFileDownload.do?NEWS_SEQ=4556&FILE_SEQ=24895",
+        "license": "KOGL Type 1",
+        "license_url": "https://www.kogl.or.kr/info/licenseType1.do",
+        "transformation": {
+          "method": "Removed the root HWP Scripts storage only",
+          "source_sha256": "997214efc2d383c4960f05dc1f63c57da31001f1b2b5ea17035374f92761116a",
+          "other_streams_byte_identical": true,
+          "exact_native_page_records_identical": true,
+          "verified_pages": 4
+        }
+      },
+      "pages": 4,
+      "source_has_nup": false,
+      "visual": {
+        "native": {
+          "backend": "native-skia",
+          "source_commit": "eff4f9b5ee5b58f423649dd866a2682d7ddcf11f",
+          "tsv_sha256": "a1dd6c817a0dd2db4012dd1a9c40feb7938ef2aa6e71b559c008a163eadfd66a",
+          "tsv_bytes": 184,
+          "manifest_sha256": "b78c5ee39c9a5ed79230ac3d0382326f4224d890ac351d79b2109be18fc914c0",
+          "least_matching_page": 4,
+          "minimum_percent": 98.9,
+          "under_98": {}
+        },
+        "wasm": {
+          "backend": "wasm-canvas2d",
+          "source_commit": "eff4f9b5ee5b58f423649dd866a2682d7ddcf11f",
+          "tsv_sha256": "90bc7d6c476173490b6f033ed07ffb90e6a005366336fbb44c8f7f6305297893",
+          "tsv_bytes": 184,
+          "manifest_sha256": "c05d2d63303dfb4c0691e867c6e44896f0049b5a6ad8b7b9eeed2a9dc6288e84",
+          "least_matching_page": 2,
+          "minimum_percent": 99.53,
+          "under_98": {}
+        }
+      }
+    },
+    {
+      "stem": "seoul-south-program-form-2026-script-free",
+      "input": "samples/hwp/korean-public-institutions/seoul-south-program-form-2026-script-free.hwp",
+      "pdf": "pdf/hwp/korean-public-institutions/seoul-south-program-form-2026-script-free-hwp-2020.pdf",
+      "input_sha256": "fe17fd32070ef14695a126f7dcc1db24239b400d985befcc1485e49bd29d3619",
+      "pdf_sha256": "bd881e18f5b158759413eb93af91463499355c6c1bffb57b1b3809a1e36cdbea",
+      "source": {
+        "title": "2026 지역연계 교육프로그램 공모 신청서 및 작성 유의사항",
+        "publisher": "서울특별시남부교육지원청",
+        "category": "education",
+        "published": "2025-12-11",
+        "publication_url": "https://nbedu.sen.go.kr/CMS/admininfo/admininfo01/admininfo0102/1352603_4146.html",
+        "download_url": "https://nbedu.sen.go.kr/CMS/admininfo/admininfo01/admininfo0102/__icsFiles/afieldfile/2025/12/10/(%EC%84%9C%EC%8B%9D1)(%EB%8B%A8%EC%B2%B4%EB%AA%85)2026%20%EC%A7%80%EC%97%AD%EC%97%B0%EA%B3%84%20%EA%B5%90%EC%9C%A1%ED%94%84%EB%A1%9C%EA%B7%B8%EB%9E%A8%20%EA%B3%B5%EB%AA%A8%20%EC%8B%A0%EC%B2%AD%EC%84%9C.hwp",
+        "license": "KOGL Type 1",
+        "license_url": "https://www.kogl.or.kr/info/licenseType1.do",
+        "transformation": {
+          "method": "Removed the root HWP Scripts storage only",
+          "source_sha256": "479fa46e9a66d5a89fd6c4a5fdc638996f92a1f81a69236d52ca71ff4c1935c2",
+          "other_streams_byte_identical": true,
+          "exact_native_page_records_identical": true,
+          "verified_pages": 3
+        }
+      },
+      "pages": 3,
+      "source_has_nup": false,
+      "visual": {
+        "native": {
+          "backend": "native-skia",
+          "source_commit": "eff4f9b5ee5b58f423649dd866a2682d7ddcf11f",
+          "tsv_sha256": "25f4b3e21f63ca6237b35c64801b72373531862c658cc72fd7e1a5e02ffad82e",
+          "tsv_bytes": 168,
+          "manifest_sha256": "504d8c5fe2ac22c80e2dd0af86b74b6b782399c40705140e641a95e85ed8c997",
+          "least_matching_page": 3,
+          "minimum_percent": 99.97,
+          "under_98": {}
+        },
+        "wasm": {
+          "backend": "wasm-canvas2d",
+          "source_commit": "eff4f9b5ee5b58f423649dd866a2682d7ddcf11f",
+          "tsv_sha256": "04ae6d5b7f6001e2c16b73efe38b5cd5066eccd74f9ebc4cbf5be26a94d329ef",
+          "tsv_bytes": 168,
+          "manifest_sha256": "5eebf433219584a497fc7df7f303c1ac8f94623478e1cc4ac1407f573d22107d",
+          "least_matching_page": 1,
+          "minimum_percent": 99.95,
+          "under_98": {}
+        }
+      }
+    },
+    {
+      "stem": "seoul-west-delegation-rules-2023-script-free",
+      "input": "samples/hwp/korean-public-institutions/seoul-west-delegation-rules-2023-script-free.hwp",
+      "pdf": "pdf/hwp/korean-public-institutions/seoul-west-delegation-rules-2023-script-free-hwp-2020.pdf",
+      "input_sha256": "e859afffa7e40162d044563c325ab198da364c7e2ae8ff42f72bb4b627305910",
+      "pdf_sha256": "2309d7eb854a5e4451d4065771ad88f32aeb50cf64a929e7c5acbb07315f5b7e",
+      "source": {
+        "title": "서울특별시서부교육지원청 사무전결규정 일부개정(발령문)",
+        "publisher": "서울특별시서부교육지원청",
+        "category": "education",
+        "published": "2023-11-22",
+        "publication_url": "https://sbedu.sen.go.kr/CMS/admininfo/admininfo01/admininfo0105/1335519_1369.html",
+        "download_url": "https://sbedu.sen.go.kr/CMS/admininfo/admininfo01/admininfo0105/__icsFiles/afieldfile/2023/11/22/%EC%82%AC%EB%AC%B4%EC%A0%84%EA%B2%B0%EA%B7%9C%EC%A0%95%20%EC%9D%BC%EB%B6%80%EA%B0%9C%EC%A0%95(%EB%B0%9C%EB%A0%B9%EB%AC%B8).hwp",
+        "license": "KOGL Type 1",
+        "license_url": "https://www.kogl.or.kr/info/licenseType1.do",
+        "transformation": {
+          "method": "Removed the root HWP Scripts storage only",
+          "source_sha256": "8223f6161d14c840e47364e9f318a96b4f4f28967b74242af327ef76ea98bf5a",
+          "other_streams_byte_identical": true,
+          "exact_native_page_records_identical": true,
+          "verified_pages": 6
+        }
+      },
+      "pages": 6,
+      "source_has_nup": false,
+      "visual": {
+        "native": {
+          "backend": "native-skia",
+          "source_commit": "eff4f9b5ee5b58f423649dd866a2682d7ddcf11f",
+          "tsv_sha256": "52e983f676dd83f403f388a2627394f6ccf9eb0217517036e333ce7e4c88c69b",
+          "tsv_bytes": 220,
+          "manifest_sha256": "953c6822f9626db4ec492e934ca3d6ecad9cecab5617da86893295a4960662e1",
+          "least_matching_page": 2,
+          "minimum_percent": 97.06,
+          "under_98": {
+            "1": 97.2,
+            "2": 97.06
+          },
+          "font_difference_observation": {
+            "pages": [
+              "1",
+              "2"
+            ],
+            "print_fonts": [
+              "H2hdrM (1)",
+              "Gulim and HCI Poppy (2)"
+            ],
+            "observed_fallback": "Native direct PDF reports Noto Sans KR for the cover and Noto Serif KR / Noto Sans KR and Type 3 glyphs on page 2.",
+            "font_supply": "Local and bundled programs; the reference Headline and Gulim faces were unavailable.",
+            "geometry": "Cover bars and agency emblem align. Page 2 has the same four primary text group positions and page marker. Direct overlays show the remaining difference in the glyph strokes."
+          }
+        },
+        "wasm": {
+          "backend": "wasm-canvas2d",
+          "source_commit": "eff4f9b5ee5b58f423649dd866a2682d7ddcf11f",
+          "tsv_sha256": "f30e63c311989c982c205c8fecf50c4eaf474fcc18dc158d2323b83b2d9c1523",
+          "tsv_bytes": 222,
+          "manifest_sha256": "a49df232886005a90f054a4c369a7382e33fcfd74feada05b9258545c3c4404a",
+          "least_matching_page": 1,
+          "minimum_percent": 95.29,
+          "under_98": {
+            "1": 95.29
+          },
+          "font_difference_observation": {
+            "pages": [
+              "1"
+            ],
+            "print_fonts": [
+              "H2hdrM"
+            ],
+            "observed_fallback": "Chromium per-glyph probe for 서 returned HCR Dotum for both HY Headline Medium sizes.",
+            "font_supply": "Direct OS and repository font program supply. H2hdrM was absent.",
+            "geometry": "The official emblem's 2px raw comparison is 100.00% with zero residual. All 3,153 unmatched pixels are in title/date/agency letter zones. The cover bars align."
+          }
+        }
+      }
+    }
+  ]
+}

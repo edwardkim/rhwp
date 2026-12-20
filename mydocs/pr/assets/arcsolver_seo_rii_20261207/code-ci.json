@@ -1,0 +1,289 @@
+{
+  "head": "166246e8dd92a18ff29345859add1963fbd5d254",
+  "base": "2132bb25ff9336b481d871bef63be54b1f0be797",
+  "runId": 47686787976,
+  "url": "https://github.com/edwardkim/rhwp/actions/runs/47686787976",
+  "result": "success",
+  "checks": [
+    {
+      "bucket": "pass",
+      "link": "https://github.com/edwardkim/rhwp/actions/runs/47686787976/job/146210808746",
+      "name": "Build & Test",
+      "state": "SUCCESS",
+      "workflow": "CI"
+    },
+    {
+      "bucket": "pass",
+      "link": "https://github.com/edwardkim/rhwp/actions/runs/47686787976/job/146206902897",
+      "name": "test-archive-c-shard-1 / Default-feature tests (Archive C)",
+      "state": "SUCCESS",
+      "workflow": "CI"
+    },
+    {
+      "bucket": "pass",
+      "link": "https://github.com/edwardkim/rhwp/actions/runs/47686787976/job/146206338498",
+      "name": "test-archive-e-shard-1 / Default-feature tests (Archive E)",
+      "state": "SUCCESS",
+      "workflow": "CI"
+    },
+    {
+      "bucket": "pass",
+      "link": "https://github.com/edwardkim/rhwp/actions/runs/47686787976/job/146205821705",
+      "name": "test-archive-d-shard-1 / Default-feature tests (Archive D)",
+      "state": "SUCCESS",
+      "workflow": "CI"
+    },
+    {
+      "bucket": "pass",
+      "link": "https://github.com/edwardkim/rhwp/actions/runs/47686787976/job/146205626438",
+      "name": "test-archive-a-shard-1 / Default-feature tests (Archive A)",
+      "state": "SUCCESS",
+      "workflow": "CI"
+    },
+    {
+      "bucket": "pass",
+      "link": "https://github.com/edwardkim/rhwp/actions/runs/47686787976/job/146205135495",
+      "name": "test-archive-b-shard-1 / Default-feature tests (Archive B)",
+      "state": "SUCCESS",
+      "workflow": "CI"
+    },
+    {
+      "bucket": "pass",
+      "link": "https://github.com/edwardkim/rhwp/runs/146201779394",
+      "name": "CodeQL",
+      "state": "SUCCESS",
+      "workflow": ""
+    },
+    {
+      "bucket": "pass",
+      "link": "https://github.com/edwardkim/rhwp/actions/runs/47686787976/job/146200371621",
+      "name": "build-test-archive-c / Build test archive (c)",
+      "state": "SUCCESS",
+      "workflow": "CI"
+    },
+    {
+      "bucket": "pass",
+      "link": "https://github.com/edwardkim/rhwp/actions/runs/47686787976/job/146200371608",
+      "name": "build-test-archive-e / Build test archive (e)",
+      "state": "SUCCESS",
+      "workflow": "CI"
+    },
+    {
+      "bucket": "pass",
+      "link": "https://github.com/edwardkim/rhwp/actions/runs/47686787976/job/146200371603",
+      "name": "build-test-archive-d / Build test archive (d)",
+      "state": "SUCCESS",
+      "workflow": "CI"
+    },
+    {
+      "bucket": "pass",
+      "link": "https://github.com/edwardkim/rhwp/actions/runs/47686787976/job/146200371625",
+      "name": "build-test-archive-b / Build test archive (b)",
+      "state": "SUCCESS",
+      "workflow": "CI"
+    },
+    {
+      "bucket": "pass",
+      "link": "https://github.com/edwardkim/rhwp/actions/runs/47686787976/job/146200330614",
+      "name": "Resolve nextest target duration policy",
+      "state": "SUCCESS",
+      "workflow": "CI"
+    },
+    {
+      "bucket": "pass",
+      "link": "https://github.com/edwardkim/rhwp/actions/runs/47686787976/job/146200330700",
+      "name": "build-test-archive-a / Build test archive (a)",
+      "state": "SUCCESS",
+      "workflow": "CI"
+    },
+    {
+      "bucket": "pass",
+      "link": "https://github.com/edwardkim/rhwp/actions/runs/47686787976/job/146200330599",
+      "name": "Frontend package gates",
+      "state": "SUCCESS",
+      "workflow": "CI"
+    },
+    {
+      "bucket": "pass",
+      "link": "https://github.com/edwardkim/rhwp/actions/runs/47686787892/job/146200325510",
+      "name": "Analyze (javascript-typescript)",
+      "state": "SUCCESS",
+      "workflow": "CodeQL"
+    },
+    {
+      "bucket": "pass",
+      "link": "https://github.com/edwardkim/rhwp/actions/runs/47686787976/job/146200330630",
+      "name": "Native Skia tests",
+      "state": "SUCCESS",
+      "workflow": "CI"
+    },
+    {
+      "bucket": "pass",
+      "link": "https://github.com/edwardkim/rhwp/actions/runs/47686787892/job/146200325437",
+      "name": "Analyze (rust)",
+      "state": "SUCCESS",
+      "workflow": "CodeQL"
+    },
+    {
+      "bucket": "pass",
+      "link": "https://github.com/edwardkim/rhwp/actions/runs/47686787892/job/146200325467",
+      "name": "Analyze (actions)",
+      "state": "SUCCESS",
+      "workflow": "CodeQL"
+    },
+    {
+      "bucket": "pass",
+      "link": "https://github.com/edwardkim/rhwp/actions/runs/47686787976/job/146200330572",
+      "name": "Lint (fmt, clippy, WASM check)",
+      "state": "SUCCESS",
+      "workflow": "CI"
+    },
+    {
+      "bucket": "pass",
+      "link": "https://github.com/edwardkim/rhwp/actions/runs/47686787892/job/146200325404",
+      "name": "Analyze (python)",
+      "state": "SUCCESS",
+      "workflow": "CodeQL"
+    },
+    {
+      "bucket": "skipping",
+      "link": "https://github.com/edwardkim/rhwp/actions/runs/47686787976/job/146200333599",
+      "name": "native-host-package",
+      "state": "SKIPPED",
+      "workflow": "CI"
+    },
+    {
+      "bucket": "skipping",
+      "link": "https://github.com/edwardkim/rhwp/actions/runs/47686787976/job/146200332962",
+      "name": "Workflow promotion preflight",
+      "state": "SKIPPED",
+      "workflow": "CI"
+    },
+    {
+      "bucket": "skipping",
+      "link": "https://github.com/edwardkim/rhwp/actions/runs/47686787976/job/146200332321",
+      "name": "print-receipt-index",
+      "state": "SKIPPED",
+      "workflow": "CI"
+    },
+    {
+      "bucket": "skipping",
+      "link": "https://github.com/edwardkim/rhwp/actions/runs/47686787976/job/146200332214",
+      "name": "release-operations-contracts",
+      "state": "SKIPPED",
+      "workflow": "CI"
+    },
+    {
+      "bucket": "skipping",
+      "link": "https://github.com/edwardkim/rhwp/actions/runs/47686787976/job/146200332824",
+      "name": "Frontend unit gates",
+      "state": "SKIPPED",
+      "workflow": "CI"
+    },
+    {
+      "bucket": "pass",
+      "link": "https://github.com/edwardkim/rhwp/actions/runs/47686788028/job/146200220997",
+      "name": "adapter inter-diff",
+      "state": "SUCCESS",
+      "workflow": "Adapter inter-diff"
+    },
+    {
+      "bucket": "pass",
+      "link": "https://github.com/edwardkim/rhwp/actions/runs/47686788042/job/146200202298",
+      "name": "prop roundtrip",
+      "state": "SUCCESS",
+      "workflow": "Proptest roundtrip"
+    },
+    {
+      "bucket": "pass",
+      "link": "https://github.com/edwardkim/rhwp/actions/runs/47686787792/job/146200074919",
+      "name": "Canvas visual diff",
+      "state": "SUCCESS",
+      "workflow": "Render Diff"
+    },
+    {
+      "bucket": "pass",
+      "link": "https://github.com/edwardkim/rhwp/actions/runs/47686787892/job/146200059870",
+      "name": "CodeQL preflight",
+      "state": "SUCCESS",
+      "workflow": "CodeQL"
+    },
+    {
+      "bucket": "pass",
+      "link": "https://github.com/edwardkim/rhwp/actions/runs/47686788028/job/146200064460",
+      "name": "adapter inter-diff preflight",
+      "state": "SUCCESS",
+      "workflow": "Adapter inter-diff"
+    },
+    {
+      "bucket": "pass",
+      "link": "https://github.com/edwardkim/rhwp/actions/runs/47686787976/job/146200059266",
+      "name": "CI preflight",
+      "state": "SUCCESS",
+      "workflow": "CI"
+    },
+    {
+      "bucket": "pass",
+      "link": "https://github.com/edwardkim/rhwp/actions/runs/47686788042/job/146200051498",
+      "name": "Proptest preflight",
+      "state": "SUCCESS",
+      "workflow": "Proptest roundtrip"
+    },
+    {
+      "bucket": "pass",
+      "link": "https://github.com/edwardkim/rhwp/actions/runs/47686788028/job/146200008714",
+      "name": "trusted_postmerge_reuse / Verify trusted post-merge reuse",
+      "state": "SUCCESS",
+      "workflow": "Adapter inter-diff"
+    },
+    {
+      "bucket": "pass",
+      "link": "https://github.com/edwardkim/rhwp/actions/runs/47686787792/job/146200007672",
+      "name": "Render Diff preflight",
+      "state": "SUCCESS",
+      "workflow": "Render Diff"
+    },
+    {
+      "bucket": "pass",
+      "link": "https://github.com/edwardkim/rhwp/actions/runs/47686788042/job/146200008496",
+      "name": "trusted_postmerge_reuse / Verify trusted post-merge reuse",
+      "state": "SUCCESS",
+      "workflow": "Proptest roundtrip"
+    },
+    {
+      "bucket": "pass",
+      "link": "https://github.com/edwardkim/rhwp/actions/runs/47686787803/job/146200007377",
+      "name": "Check registered Print receipts",
+      "state": "SUCCESS",
+      "workflow": "Print receipt index"
+    },
+    {
+      "bucket": "pass",
+      "link": "https://github.com/edwardkim/rhwp/actions/runs/47686787892/job/146200008182",
+      "name": "trusted_postmerge_reuse / Verify trusted post-merge reuse",
+      "state": "SUCCESS",
+      "workflow": "CodeQL"
+    },
+    {
+      "bucket": "pass",
+      "link": "https://github.com/edwardkim/rhwp/actions/runs/47686787976/job/146200008421",
+      "name": "trusted_postmerge_reuse / Verify trusted post-merge reuse",
+      "state": "SUCCESS",
+      "workflow": "CI"
+    },
+    {
+      "bucket": "skipping",
+      "link": "https://github.com/edwardkim/rhwp/actions/runs/47686787976/job/146200009704",
+      "name": "WASM Build",
+      "state": "SKIPPED",
+      "workflow": "CI"
+    },
+    {
+      "bucket": "pass",
+      "link": "https://github.com/edwardkim/rhwp/actions/runs/47690257163",
+      "name": "CI Impact Policy",
+      "state": "SUCCESS",
+      "workflow": ""
+    }
+  ]
+}

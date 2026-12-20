@@ -7,7 +7,10 @@ from pathlib import Path
 import subprocess
 import sys
 
-from check_protected_font import accepted_hashes, excluded_font_path
+if __package__:
+    from .check_protected_font import accepted_hashes, excluded_font_path
+else:
+    from check_protected_font import accepted_hashes, excluded_font_path
 
 ROOT = Path(__file__).resolve().parents[1]
 TEST = "renderer::svg::tests::full_font_embed_uses_real_bold_face_when_document_uses_bold"

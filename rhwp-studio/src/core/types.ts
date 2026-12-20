@@ -364,8 +364,9 @@ export interface CharProperties {
   charShapeId?: number;
   fontId?: number;
   fontIds?: number[];       // 언어별 개별 글꼴 ID (7개)
+  fontSlotIds?: (number | null)[]; // null인 언어 슬롯은 기존 값을 유지
   // 확장 속성
-  underlineType?: string;  // 'None' | 'Bottom' | 'Top'
+  underlineType?: string;  // 'None' | 'Bottom' | 'Center' | 'Top'
   underlineColor?: string;
   outlineType?: number;    // 0-6
   shadowType?: number;     // 0=없음, 1=비연속, 2=연속
@@ -526,6 +527,8 @@ export interface TableProperties {
   /** 표 전체 크기 (HWPUNIT) */
   tableWidth?: number;
   tableHeight?: number;
+  /** 표 개체 크기 보호 (셀 편집 보호와 별개) */
+  sizeProtect?: boolean;
   /** 바깥 여백 (HWP16) */
   outerLeft?: number;
   outerRight?: number;
@@ -1311,6 +1314,8 @@ export interface LayerTextRunOp {
   /** 주소·전진은 원 표시 자소 기준이다. 실제 face에 가시 glyph가 있을 때만 선택한다. */
   puaGlyphCandidates?: Array<{start: number; end: number; glyph: string; fallbackGlyph?: string}>;
   puaGlyphCandidatesComplete?: boolean;
+  /** Scalar index in the visible run and its shared measurement-selected paint family. */
+  glyphPaintFamilies?: Array<[number, string]>;
   /** Run-local baseline offset from bbox.y when placement is absent. */
   baseline?: number;
   rotation?: number;

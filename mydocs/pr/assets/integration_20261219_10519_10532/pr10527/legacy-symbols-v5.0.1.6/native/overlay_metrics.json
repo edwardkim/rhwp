@@ -1,0 +1,61 @@
+{
+  "summary": {
+    "compared_pages": 1,
+    "average_silhouette_raw_match_percent": 99.7018,
+    "worst_silhouette_raw_match_percent": 99.7018,
+    "pixel_diff_threshold": 32,
+    "average_pixel_match_percent": 99.40923,
+    "worst_pixel_match_percent": 99.40923,
+    "average_ink_match_percent": 45.88175,
+    "worst_ink_match_percent": 45.88175,
+    "average_visual_accuracy_proxy_percent": 45.88175,
+    "worst_visual_accuracy_proxy_percent": 45.88175,
+    "average_tolerant_content_match_percent": 99.7018,
+    "worst_tolerant_content_match_percent": 99.7018,
+    "worst_pages": [
+      1
+    ]
+  },
+  "pages": [
+    {
+      "page": 1,
+      "rhwp_png": "/Users/tsjang/rhwp/output/pr-review/integration-20261219-10519-10532/after-tracking/claims/candidate/native/legacy-symbols-v5.0.1.6/rhwp_png/rhwp_001.png",
+      "pdf_png": "/Users/tsjang/rhwp/output/pr-review/integration-20261219-10519-10532/after-tracking/claims/candidate/native/legacy-symbols-v5.0.1.6/pdf_png/pdf-001.png",
+      "overlay_png": "/Users/tsjang/rhwp/mydocs/pr/assets/integration_20261219_10519_10532/pr10527/legacy-symbols-v5.0.1.6/native/overlay_001.png",
+      "width": 794,
+      "height": 1122,
+      "pixel_diff_threshold": 32,
+      "overlay_color_legend": {
+        "rhwp_only": "blue",
+        "pdf_only": "red",
+        "both_different": "orange",
+        "matching": "gray"
+      },
+      "total_pixels": 890868,
+      "diff_pixels": 5263,
+      "diff_ratio": 0.00590772,
+      "pixel_match_percent": 99.40923,
+      "ink_union_pixels": 9725,
+      "ink_diff_pixels": 5263,
+      "ink_diff_ratio": 0.54118252,
+      "ink_match_percent": 45.88175,
+      "visual_accuracy_proxy_percent": 45.88175,
+      "tolerant_content_match_radius_px": 2,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.7018,
+      "silhouette_raw_unmatched_pixels": 29,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 9725,
+      "tolerant_content_match_percent": 99.7018,
+      "mean_abs_channel_delta": 0.48,
+      "max_channel_delta": 252,
+      "diff_bbox": [
+        113,
+        154,
+        203,
+        782
+      ]
+    }
+  ]
+}

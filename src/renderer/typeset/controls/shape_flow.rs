@@ -7,6 +7,8 @@ use crate::renderer::hwpunit_to_px;
 pub(in crate::renderer::typeset) struct TableHostShapePage {
     pub has_items: bool,
     pub current_height: f64,
+    /// 이 쪽 흐름 끝에 놓인 호스트 자기 줄의 줄 뒤 간격(px). 자리차지 개체의 수용 판정에서 뺀다.
+    pub host_tail_line_spacing: f64,
 }
 
 #[derive(Clone, Copy)]
@@ -23,6 +25,7 @@ pub(super) fn prepare(
     para: &Paragraph,
     ctrl_idx: usize,
     dpi: f64,
+    stored_owner: bool,
 ) -> TableHostShapeFlow {
     // Task #402: 같은 paragraph의 선행 TAC 컨트롤이 있는 TAC 그림은
     // 자기 line_seg에 위치하므로 그 line의 높이를 페이지 누적에 반영해야 함.
@@ -47,15 +50,37 @@ pub(super) fn prepare(
         if prior_tac_count == 0 {
             return None;
         }
-        para.line_segs.get(prior_tac_count).map(|seg| {
-            let lh = hwpunit_to_px(seg.line_height, dpi);
-            let ls_extra = if seg.line_spacing > 0 {
-                hwpunit_to_px(seg.line_spacing, dpi)
-            } else {
-                0.0
-            };
-            (lh + ls_extra, lh)
-        })
+        let owned_line = stored_owner
+            .then(|| crate::renderer::layout::control_line_seg_index(para, ctrl_idx))
+            .flatten();
+        if owned_line.is_some_and(|line| {
+            para.controls[..ctrl_idx]
+                .iter()
+                .enumerate()
+                .any(|(index, control)| {
+                    let tac = match control {
+                        Control::Table(t) => t.common.treat_as_char,
+                        Control::Picture(p) => p.common.treat_as_char,
+                        Control::Shape(s) => s.common().treat_as_char,
+                        _ => false,
+                    };
+                    tac && crate::renderer::layout::control_line_seg_index(para, index)
+                        == Some(line)
+                })
+        }) {
+            return None;
+        }
+        para.line_segs
+            .get(owned_line.unwrap_or(prior_tac_count))
+            .map(|seg| {
+                let lh = hwpunit_to_px(seg.line_height, dpi);
+                let ls_extra = if seg.line_spacing > 0 {
+                    hwpunit_to_px(seg.line_spacing, dpi)
+                } else {
+                    0.0
+                };
+                (lh + ls_extra, lh)
+            })
     });
     let tac_separate_line_h = tac_separate_line.map(|(advance, _)| advance);
     let tac_separate_line_fit_h = tac_separate_line.map(|(_, fit)| fit);
@@ -72,9 +97,15 @@ pub(super) fn prepare(
                     && matches!(p.common.text_wrap, TextWrap::TopAndBottom)
                     && matches!(p.common.vert_rel_to, VertRelTo::Para) =>
             {
+                // 음수 오프셋으로 문단 위끝 위에 걸친 그림은 위끝 아래로 들어온 몫만 민다
+                // (한/글 저장 줄 vpos = 오프셋 + 높이, `topbottom_picture_overhang_above_para_px`).
                 topbottom_pushdown_height(&p.common, dpi).map(|height| {
-                    height - hwpunit_to_px(p.common.height as i32, dpi)
+                    (height - hwpunit_to_px(p.common.height as i32, dpi)
                         + crate::renderer::composer::captioned_picture_height_px(p, dpi)
+                        - crate::renderer::float_placement::topbottom_picture_overhang_above_para_px(
+                            &p.common, dpi,
+                        ))
+                    .max(0.0)
                 })
             }
             Control::Shape(s)
@@ -185,8 +216,14 @@ impl TableHostShapeFlow {
             page.has_items && page.current_height + line_h > available_height() + 0.5
         } else if let Some(extra) = self.non_tac_pushdown_h {
             // 비-TAC 자리차지 객체: 현재 단 잔여 부족 + 단 상단 아니면 다음 단/페이지 이동
+            // 호스트 자기 줄이 이미 이 쪽 흐름 끝에 놓였으면 개체는 그 줄 위 띠를 차지하고 줄이
+            // 쪽의 마지막 내용이 된다. 쪽 끝 줄의 줄 뒤 간격은 수용 판정에 넣지 않는다(위 TAC
+            // 자기 줄과 같은 계약). 1490000-200800034 구역 1 문단 951: 표 18459 + 그림 20621 뒤
+            // 저장 줄 64160·66320, 끝 줄 아래끝 67520 ≤ 본문 68032 — 한/글은 한 쪽에 둔다.
             let is_column_top = page.current_height < 1.0;
-            !is_column_top && page.current_height + extra > available_height() + 0.5
+            !is_column_top
+                && page.current_height - page.host_tail_line_spacing + extra
+                    > available_height() + 0.5
         } else {
             false
         }
@@ -286,6 +323,32 @@ pub(super) fn own_line_already_placed(
         PageItem::FullParagraph { para_index } => *para_index == para_idx,
         _ => false,
     })
+}
+
+/// 이 쪽의 마지막 항목이 호스트 문단의 끝 줄이면 그 줄의 줄 뒤 간격(px), 아니면 0.
+pub(super) fn placed_host_tail_line_spacing_px(
+    para_idx: usize,
+    para: &Paragraph,
+    items: &[crate::renderer::pagination::PageItem],
+    dpi: f64,
+) -> f64 {
+    use crate::renderer::pagination::PageItem;
+    let ends_with_host_tail = match items.last() {
+        Some(PageItem::PartialParagraph {
+            para_index,
+            end_line,
+            ..
+        }) => *para_index == para_idx && *end_line == para.line_segs.len(),
+        Some(PageItem::FullParagraph { para_index }) => *para_index == para_idx,
+        _ => false,
+    };
+    if !ends_with_host_tail {
+        return 0.0;
+    }
+    para.line_segs
+        .last()
+        .filter(|seg| seg.line_spacing > 0)
+        .map_or(0.0, |seg| hwpunit_to_px(seg.line_spacing, dpi))
 }
 
 /// 문단 기준(세로=문단) 비-TAC 개체의 위끝: 문단 위끝에서 세로 오프셋만큼(px). 위 정렬만 다룬다.

@@ -15,7 +15,16 @@
 // KoPubWorld Dotum Light.ttf; SHA-256 069494cce21a4222c88e537f256b6f46fee209375aba769f82431b2d382bc84f
 // KoPubWorld Dotum Medium.ttf; SHA-256 6269624bd0c5ae8746a8e731b8087f056088af930a7bbc0efb76902bf732a293
 
-pub(super) fn primary_has_glyph(family: &str, _bold: bool, italic: bool, ch: char) -> Option<bool> {
+pub(super) fn primary_has_glyph(family: &str, bold: bool, italic: bool, ch: char) -> Option<bool> {
+    // #8480 바탕 정체(batang.ttc face 0, SHA-256 51d9a8d4205239c865e24b6eb7e6e6dbacfd59c3e2c46f623db0af45e169c9d8)
+    // 및 HANBatang.ttf(0dbeb7b129fcec63f8d6b7f1d3b5bb991c1d599e725286518ccc598de643f014)의 cmap 대조.
+    if !bold && !italic && matches!(ch, '․' | '｢' | '｣') {
+        match family.split(',').next()?.trim().trim_matches(['\'', '"']) {
+            "바탕" | "Batang" => return Some(false),
+            "함초롬바탕" | "HCR Batang" | "HCRBatang" => return Some(true),
+            _ => {}
+        }
+    }
     let cjk_offset = (ch as u32)
         .checked_sub(0x3000)
         .filter(|offset| *offset < 64);

@@ -1,0 +1,10 @@
+# WASM Print font evidence
+
+Under the measured Linux font supply, fresh WASM raw silhouette scores were 96.50% on physical page 1 and 95.16% on physical page 26. The matching PNG checksums and raw scores from the same-file historical devel run are recorded in [wasm-print-font-baseline.json](wasm-print-font-baseline.json). The independent Hancom reference PNGs are also byte-identical across both runs. The historical devel comparison covers these two pages on the older measured commit.
+
+- Page 1 uses an embedded HY헤드라인M program in the Hancom cover title. The controlled Canvas replay matched nine sampled title syllables to the prepared HCR Dotum Regular program with the requested bold Canvas weight. Forcing the same program at those exact calls reproduced the entire candidate PNG. The archived replay PNG and the current PNG share the same SHA-256. The raw 2px silhouette has 1,702 unmatched pixels, with 1,696 in the three title text bands and six in the date text band. The cover rules and graphic contribute zero raw unmatched pixels. [Page 1 review](wasm-review-p001.png)
+- Page 26 contains the footer alone. Hancom embedded Gulim. All four footer glyph calls match the registered Noto Sans KR ExtraLight family in the archived Canvas replay. Three registered byte programs produced the same pixels for these glyphs. Replaying the matched family reproduced the complete PNG, which is byte-identical in the current candidate. All six raw unmatched pixels are in the two footer glyph rows with residual differences. [Page 26 review](wasm-review-p026.png)
+
+The Print run used the system fonts, tracked redistributable fonts and the prepared webfont cache. The Linux font inventory did not supply the original HY헤드라인M and Gulim programs. The supplied files retain the original raw scores for review. Document and reference each contain 66 pages.
+
+The exact current devel package from `dba57115b5b7254568ffc24204db9a90e586e28d` also produces the same PNG bytes and raw scores on both pages. The whole 66-page comparison used the same Print and font settings. [Exact devel comparison](devel-vs-candidate-wasm.tsv)

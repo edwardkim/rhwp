@@ -1,0 +1,2 @@
+f8976f4dcb36cfa06da677a1388a721534ddacc9 perf(equation): 수식 캐시의 자리 해시를 8바이트 단위로 섞는다
+a4d1d07c278fa650ec10bfc62cd7b75010332fef perf(typeset): 이어 하기 판정이 어울림 기준을 글로 옮기지 않고 값으로 견준다

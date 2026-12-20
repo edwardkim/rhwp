@@ -1,0 +1,13 @@
+edit	backend	page	width	height	different_rgb_pixels	bbox_xyxy_exclusive
+left	native	1	794	1122	123635	127,131,440,526
+left	native	2	794	1122	0	none
+left	wasm	1	794	1122	123635	127,131,440,526
+left	wasm	2	794	1122	0	none
+four	native	1	794	1122	123634	127,131,440,526
+four	native	2	794	1122	0	none
+four	wasm	1	794	1122	123634	127,131,440,526
+four	wasm	2	794	1122	0	none
+reapply	native	1	794	1122	123635	127,131,440,526
+reapply	native	2	794	1122	0	none
+reapply	wasm	1	794	1122	123635	127,131,440,526
+reapply	wasm	2	794	1122	0	none

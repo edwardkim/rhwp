@@ -1,0 +1,41 @@
+{
+  "cases": [
+    {
+      "input": "samples/wmf-zero-advance-replacement-char/156793334-jobs-admin-stats-chart.hwpx",
+      "input_sha256": "98d6b4346549fb756a199c70038a59d871551c51d4ba642ebaa9360185e8dab2",
+      "pdf": "pdf/wmf-zero-advance-replacement-char/156793334-jobs-admin-stats-chart-2020.pdf",
+      "pdf_sha256": "d066b162810f195b3839040fef12c4e27dedcec901c5c7f787626b88e5e74a9c",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "c3cb014b-e5d5-48d8-a5aa-5ace12210f0b",
+        "print_result": {
+          "job_id": "c3cb014b-e5d5-48d8-a5aa-5ace12210f0b",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 66,
+          "comment": "한컴 PDF 출력의 글꼴 이름 공백 문법 오류를 보정했습니다. PDF 구조 및 전체 쪽 검사를 통과했습니다.",
+          "bytes": 3813256
+        },
+        "download_result": {
+          "job_id": "c3cb014b-e5d5-48d8-a5aa-5ace12210f0b",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 66,
+          "comment": "한컴 PDF 출력의 글꼴 이름 공백 문법 오류를 보정했습니다. PDF 구조 및 전체 쪽 검사를 통과했습니다.",
+          "size": 3813256,
+          "sha256": "d066b162810f195b3839040fef12c4e27dedcec901c5c7f787626b88e5e74a9c"
+        },
+        "request_options": {
+          "timeout_seconds": 600
+        }
+      }
+    }
+  ]
+}

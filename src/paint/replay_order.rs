@@ -92,27 +92,89 @@ fn cap_master_page_plane(
     }
 }
 
-pub(crate) fn layer_node_has_replay_plane(node: &LayerNode, target: PaintReplayPlane) -> bool {
-    layer_node_has_replay_plane_with_layer(node, target, None)
+/// 각 비트는 한 재생 평면을 뜻한다. 그리는 순서는 계속 `PaintReplayPlane::ORDERED`가 결정한다.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) struct ReplayPlanes(u8);
+
+/// SVG가 같은 쪽을 여러 차례 출력할 때 쓴다. `len`은 현재 노드를 포함해
+/// 이 하위 트리에 대해 기록된 항목 수다. 빈 평면은 자손까지 한 번에 건너뛴다.
+#[derive(Clone, Copy, Debug, Default)]
+pub(crate) struct ReplaySpan {
+    pub(crate) planes: ReplayPlanes,
+    pub(crate) len: u16,
 }
 
-fn layer_node_has_replay_plane_with_layer(
-    node: &LayerNode,
-    target: PaintReplayPlane,
-    inherited_layer: Option<RenderLayerInfo>,
-) -> bool {
-    let active_layer = node.layer.or(inherited_layer);
-    match &node.kind {
-        LayerNodeKind::Group { children, .. } => children
-            .iter()
-            .any(|child| layer_node_has_replay_plane_with_layer(child, target, active_layer)),
-        LayerNodeKind::ClipRect { child, .. } | LayerNodeKind::ClipPath { child, .. } => {
-            layer_node_has_replay_plane_with_layer(child, target, active_layer)
-        }
-        LayerNodeKind::Leaf { ops } => ops
-            .iter()
-            .any(|op| paint_op_replay_plane_with_layer(op, active_layer) == target),
+impl ReplayPlanes {
+    pub(crate) fn for_tree(root: &LayerNode) -> Self {
+        Self::classify(root, None, |_| true, None, None)
     }
+
+    pub(crate) fn contains(self, plane: PaintReplayPlane) -> bool {
+        self.0 & (1 << plane as u8) != 0
+    }
+
+    pub(crate) fn multiple(self) -> bool {
+        self.0.count_ones() > 1
+    }
+
+    /// 자식을 그릴 순서로 방문하고 각 하위 트리의 평면을 모아 부모에게 넘긴다.
+    /// SVG는 실제 출력할 연산만 포함하고 각 노드의 결과를 기록한다.
+    /// 단일 평면 존재 여부만 필요하면 해당 평면을 찾은 즉시 멈춘다.
+    pub(crate) fn classify(
+        node: &LayerNode,
+        inherited_layer: Option<RenderLayerInfo>,
+        emits: impl Fn(&PaintOp) -> bool + Copy,
+        stop_at: Option<PaintReplayPlane>,
+        mut spans: Option<&mut Vec<ReplaySpan>>,
+    ) -> Self {
+        // 기록은 한 쪽당 최대 65,535개다. 상한 이후에도 평면 판정은 계속한다.
+        let start = spans
+            .as_deref_mut()
+            .filter(|v| v.len() < u16::MAX as usize)
+            .map(|v| {
+                let index = v.len();
+                v.push(ReplaySpan::default());
+                index
+            });
+        let active_layer = node.layer.or(inherited_layer);
+        let mut planes = Self::default();
+        match &node.kind {
+            LayerNodeKind::Group { children, .. } => {
+                for child in children {
+                    planes.0 |=
+                        Self::classify(child, active_layer, emits, stop_at, spans.as_deref_mut()).0;
+                    if stop_at.is_some_and(|target| planes.contains(target)) {
+                        break;
+                    }
+                }
+            }
+            LayerNodeKind::ClipRect { child, .. } | LayerNodeKind::ClipPath { child, .. } => {
+                planes = Self::classify(child, active_layer, emits, stop_at, spans.as_deref_mut());
+            }
+            LayerNodeKind::Leaf { ops } => {
+                for op in ops {
+                    if emits(op) {
+                        let plane = paint_op_replay_plane_with_layer(op, active_layer);
+                        planes.0 |= 1 << plane as u8;
+                        if stop_at == Some(plane) {
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+        if let (Some(spans), Some(start)) = (spans, start) {
+            spans[start] = ReplaySpan {
+                planes,
+                len: (spans.len() - start) as u16,
+            };
+        }
+        planes
+    }
+}
+
+pub(crate) fn layer_node_has_replay_plane(node: &LayerNode, target: PaintReplayPlane) -> bool {
+    ReplayPlanes::classify(node, None, |_| true, Some(target), None).contains(target)
 }
 
 /// [#5763] flow 그림을 canvas 아래 별도 평면으로 분리해도 되는지 paint 순서대로 누적 판정한다.
@@ -317,5 +379,65 @@ mod tests {
             PaintReplayPlane::BehindText
         ));
         assert!(!layer_node_has_replay_plane(&group, PaintReplayPlane::Flow));
+
+        // 같은 clip에 서로 다른 평면이 있어도 한 번씩만 판정한다.
+        let clipped = LayerNode::clip_rect(
+            bbox(),
+            None,
+            bbox(),
+            LayerNode::group(
+                bbox(),
+                None,
+                vec![
+                    group,
+                    LayerNode::leaf(
+                        bbox(),
+                        None,
+                        vec![
+                            image_with_wrap(None),
+                            image_with_wrap(Some(TextWrap::InFrontOfText)),
+                        ],
+                    ),
+                ],
+                CacheHint::None,
+                GroupKind::Generic,
+            ),
+            crate::paint::ClipKind::Body,
+        );
+        let calls = std::cell::Cell::new(0);
+        let mut spans = Vec::new();
+        let planes = ReplayPlanes::classify(
+            &clipped,
+            None,
+            |_| {
+                calls.set(calls.get() + 1);
+                true
+            },
+            None,
+            Some(&mut spans),
+        );
+        assert_eq!(calls.get(), 3);
+        assert_eq!(
+            spans.iter().map(|span| span.len).collect::<Vec<_>>(),
+            [5, 4, 2, 1, 1]
+        );
+        assert_eq!(planes, ReplayPlanes::for_tree(&clipped));
+        assert_eq!(
+            PaintReplayPlane::ORDERED.map(|plane| planes.contains(plane)),
+            [false, true, true, true]
+        );
+        assert_eq!(spans[0].planes, spans[1].planes);
+        assert!(spans[0].planes.multiple());
+        assert!(!spans[2].planes.multiple());
+
+        let filtered = ReplayPlanes::classify(
+            &clipped,
+            None,
+            |op| !matches!(op, PaintOp::Image { .. }),
+            None,
+            None,
+        );
+        assert!(filtered.contains(PaintReplayPlane::BehindText));
+        assert!(!filtered.multiple());
     }
 }

@@ -5,6 +5,39 @@ import type { LayerResources } from './types.ts';
 type ResourcePayload = Uint8Array | string;
 interface ResourceEntry { payload: ResourcePayload; bytes: number }
 
+const MAX_IMAGE_BYTES = 18 * 1024 * 1024;
+const utf8 = new TextEncoder();
+
+/** The result belongs to the caller. Only a newly retained key needs another copy. */
+function imageBytes(payload: Uint8Array | number[] | string): Uint8Array {
+  if (typeof payload === 'string') {
+    if (payload.length > 24 * 1024 * 1024) throw new Error('image resource exceeds bounds');
+    const decoder = Uint8Array as typeof Uint8Array & { fromBase64?: (input: string) => Uint8Array };
+    if (typeof decoder.fromBase64 === 'function') return decoder.fromBase64(payload);
+    const binary = atob(payload);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < bytes.length; i++) bytes[i] = binary.charCodeAt(i);
+    return bytes;
+  }
+  if (payload instanceof Uint8Array) {
+    if (payload.length > MAX_IMAGE_BYTES) throw new Error('image resource exceeds bounds');
+    // Snapshot before hashing. Buffer.slice() would alias the source view.
+    return new Uint8Array(payload);
+  }
+  if (!Array.isArray(payload) || payload.length > MAX_IMAGE_BYTES) throw new Error('invalid image resource');
+  const bytes = new Uint8Array(payload.length);
+  for (let i = 0; i < bytes.length; i++) {
+    const byte = payload[i];
+    if (!Number.isInteger(byte) || byte < 0 || byte > 255) throw new Error('invalid image resource');
+    bytes[i] = byte;
+  }
+  return bytes;
+}
+
+function copy(payload: ResourcePayload): ResourcePayload {
+  return typeof payload === 'string' ? payload : new Uint8Array(payload);
+}
+
 /** Content-key hints never depend on page-local indices or on mutable caller-owned byte arrays. */
 export class LayerResourceStore {
   private readonly entries = new Map<string, ResourceEntry>();
@@ -21,7 +54,14 @@ export class LayerResourceStore {
 
   hydrate(resources: LayerResources | undefined): LayerResources | undefined {
     if (!resources) return resources;
-    const known = new Map(this.entries);
+    // Hints refer only to the keys offered before this call. Stage LRU updates
+    // until both tables validate, without cloning the entire retained map.
+    const pending = new Map<string, ResourceEntry>();
+    const remember = (key: string, payload: ResourcePayload, bytes: number) => {
+      const existing = pending.get(key) ?? this.entries.get(key);
+      pending.delete(key);
+      pending.set(key, existing ?? { payload: copy(payload), bytes });
+    };
     let hydratedBytes = 0;
     const resolve = (kind: 'img' | 'svg', payloads: LayerResources['images'], keys: string[] | undefined) => {
       if (!payloads) return undefined;
@@ -30,61 +70,51 @@ export class LayerResourceStore {
         const key = keys?.[index];
         const payload = payloads[index];
         if (payload === undefined) {
-          const cached = typeof key === 'string' ? known.get(key) : undefined;
+          const cached = typeof key === 'string' ? this.entries.get(key) : undefined;
           if (!cached || !key?.startsWith(`${kind}:`)) throw new Error(`missing ${kind} resource hint at index ${index}`);
           hydratedBytes += cached.bytes;
           if (hydratedBytes > LayerResourceStore.MAX_BYTES) throw new Error('hydrated layer resources exceed byte budget');
-          this.retain(key, cached.payload, cached.bytes);
-          return this.copy(cached.payload);
+          remember(key, cached.payload, cached.bytes);
+          return copy(cached.payload);
         }
         let bytes: Uint8Array;
         let value: ResourcePayload;
         if (kind === 'svg') {
           if (typeof payload !== 'string' || payload.length > 4 * 1024 * 1024) throw new Error('invalid SVG resource');
-          bytes = new TextEncoder().encode(payload); value = payload;
+          bytes = utf8.encode(payload); value = payload;
           if (bytes.length > 4 * 1024 * 1024) throw new Error('SVG resource exceeds bounds');
         } else {
-          if (typeof payload === 'string') {
-            if (payload.length > 24 * 1024 * 1024) throw new Error('image resource exceeds bounds');
-            const binary = atob(payload);
-            bytes = Uint8Array.from(binary, character => character.charCodeAt(0));
-          } else if (payload instanceof Uint8Array) bytes = payload;
-          else {
-            if (!Array.isArray(payload) || payload.length > 18 * 1024 * 1024
-              || !payload.every(byte => Number.isInteger(byte) && byte >= 0 && byte <= 255)) throw new Error('invalid image resource');
-            bytes = Uint8Array.from(payload);
-          }
-          if (bytes.length > 18 * 1024 * 1024) throw new Error('image resource exceeds bounds');
+          bytes = imageBytes(payload);
+          if (bytes.length > MAX_IMAGE_BYTES) throw new Error('image resource exceeds bounds');
           value = bytes;
-        }
-        if (key !== undefined) {
-          const expected = `${kind}:blake3:${bytes.length}:${bytesToHex(blake3(bytes))}`;
-          if (key !== expected) throw new Error(`invalid ${kind} content-addressed resource key`);
-          this.retain(key, value, bytes.length);
         }
         hydratedBytes += bytes.length;
         if (hydratedBytes > LayerResourceStore.MAX_BYTES) throw new Error('hydrated layer resources exceed byte budget');
-        return this.copy(value);
+        if (key !== undefined) {
+          const expected = `${kind}:blake3:${bytes.length}:${bytesToHex(blake3(bytes))}`;
+          if (key !== expected) throw new Error(`invalid ${kind} content-addressed resource key`);
+          remember(key, value, bytes.length);
+        }
+        return value;
       });
     };
-    return { ...resources,
+    const hydrated = { ...resources,
       images: resolve('img', resources.images, resources.imageKeys),
       svgFragments: resolve('svg', resources.svgFragments, resources.svgKeys) as Array<string | undefined> | undefined,
     };
+    for (const [key, entry] of pending) this.retain(key, entry);
+    return hydrated;
   }
 
-  private copy(payload: ResourcePayload): ResourcePayload { return typeof payload === 'string' ? payload : payload.slice(); }
-
-  private retain(key: string, payload: ResourcePayload, bytes: number): void {
-    const previous = this.entries.get(key);
-    if (previous) { this.entries.delete(key); this.entries.set(key, previous); return; }
-    while (this.entries.size >= LayerResourceStore.MAX_ENTRIES || this.retainedBytes + bytes > LayerResourceStore.MAX_BYTES) {
+  private retain(key: string, entry: ResourceEntry): void {
+    if (this.entries.delete(key)) { this.entries.set(key, entry); return; }
+    while (this.entries.size >= LayerResourceStore.MAX_ENTRIES || this.retainedBytes + entry.bytes > LayerResourceStore.MAX_BYTES) {
       const oldest = this.entries.keys().next().value;
       if (oldest === undefined) break;
       this.retainedBytes -= this.entries.get(oldest)!.bytes;
       this.entries.delete(oldest);
     }
-    this.entries.set(key, { payload: this.copy(payload), bytes });
-    this.retainedBytes += bytes;
+    this.entries.set(key, entry);
+    this.retainedBytes += entry.bytes;
   }
 }

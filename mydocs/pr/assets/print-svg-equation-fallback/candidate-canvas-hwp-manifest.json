@@ -1,0 +1,1176 @@
+{
+  "key": "equation-hwp",
+  "mode": "silhouette_only",
+  "run_state": "complete",
+  "requested_pages": [
+    1
+  ],
+  "completed_pages": [
+    1
+  ],
+  "missing_pages": [],
+  "tsv": "candidate-canvas-hwp.tsv",
+  "tsv_sha256": "bcafc2ec3f9860e05f1ee8694c70eb366d808dfd0ef67758c9fbaada30e731aa",
+  "dpi": 96,
+  "radius_px": 2,
+  "inputs": [
+    {
+      "page": 1,
+      "rhwp_png": "workspace/official-candidate-png/equation-hwp/rhwp_png/rhwp_001.png",
+      "rhwp_sha256": "6fb2edcbc902de425f2df69d5b3f88bb5a0c58b8428abbca2caabc57521c8302",
+      "pdf_png": "workspace/official-candidate-png/equation-hwp/pdf_png/pdf-001.png",
+      "pdf_sha256": "fbae2106bdbe95ef21ab8239ac2bb32c4275a79a3b0cd578b898cbb1f5739a0f"
+    }
+  ],
+  "metrics": [
+    {
+      "page": 1,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 0.0,
+      "silhouette_raw_unmatched_pixels": 275,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 275,
+      "tolerant_content_match_percent": 0.0
+    }
+  ],
+  "silhouette_method": "threshold_boundary_color_support_v1",
+  "image_decoding": {
+    "alpha_background": "#ffffff",
+    "script_sha256": "319623fb7f2f32c82a006c2170ba580d02f1a93c1d0b910a48d5fa3a0b2ecfa6",
+    "pillow_version": "12.3.0",
+    "pillow_core_sha256": "b55dc49c50e6bad027caa57e6d0f7d7e793993e4693cd8d80cec38dc102790ff",
+    "zlib_version": "1.2.13"
+  },
+  "color_tolerance": 32,
+  "pr_review_gate": {
+    "status": "re_review_required",
+    "metric": "silhouette_raw_match_percent",
+    "minimum_silhouette_raw_match_percent": 90.0,
+    "below_threshold_pages": [
+      {
+        "page": 1,
+        "silhouette_raw_match_percent": 0.0
+      }
+    ],
+    "unavailable_metric_pages": [],
+    "font_mismatch_evidence": null,
+    "document_page_counts": {
+      "rhwp": 1,
+      "pdf": 1
+    },
+    "page_count_mismatch": false
+  },
+  "provenance": {
+    "hwp": {
+      "path": "equation-verification/inputs/exam.hwp",
+      "sha256": "701fedf957227d2432f859a5e6c99c170208a21ed8137c4e4e7e5704eeffe87c"
+    },
+    "pdf": {
+      "path": "equation-verification/reference/exam-hwp-2020.pdf",
+      "sha256": "45dff67c088f95e95cfed72f7a1f84e75132c77d891f8eabac65618325b94f55"
+    },
+    "git_head": "7d1442e72d0a7bde59762458b1156f4496c615e0",
+    "sweep_script": {
+      "path": "scripts/visual_sweep.py",
+      "sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb"
+    },
+    "image_decoding": {
+      "alpha_background": "#ffffff",
+      "script_sha256": "319623fb7f2f32c82a006c2170ba580d02f1a93c1d0b910a48d5fa3a0b2ecfa6",
+      "pillow_version": "12.3.0",
+      "pillow_core_sha256": "b55dc49c50e6bad027caa57e6d0f7d7e793993e4693cd8d80cec38dc102790ff",
+      "zlib_version": "1.2.13"
+    },
+    "svg_rasterizer": null,
+    "pdf_rasterizer": {
+      "program": "pypdfium2",
+      "backend": "pdfium",
+      "policy": "pdfium_smooth_rgb_exact_dpi_v2",
+      "antialias": {
+        "text": true,
+        "image": true,
+        "path": true
+      },
+      "coordinate_transform": {
+        "scale": "dpi/72 on both axes",
+        "buffer_extent": "ceil(page_points*dpi/72)",
+        "annotations": true
+      },
+      "script_sha256": "07c52ba9c3bf83d0d8554ea73e22ee441dc79b4009fcd1a130bad00d25f56030",
+      "available": true,
+      "executable": "local-input/python3.11",
+      "executable_sha256": "9bee109da0dce17a7c9eeaca9f420cc6770a9fe143b9382d73bd22fe59b21a5f",
+      "library": "workspace/visual-python/pypdfium2_raw/libpdfium.so",
+      "library_sha256": "224f8ece41f7e35891f11c10073b7b7062d7a18e9ef870586162a85c46130f7d",
+      "version": "153.0.7999.0",
+      "wrapper_version": "5.13.0",
+      "version_exit_code": 0
+    },
+    "comparison_profile": "print",
+    "rhwp_binary": {
+      "configured": "local-input/rhwp-devel-native-skia",
+      "path": "local-input/rhwp-devel-native-skia",
+      "sha256": "f3da903a14c20caf9c551c311bde2320674cd14a19d056d0014b0a0ed8dc7b57"
+    },
+    "raster_backend": "wasm-canvas2d",
+    "png_exporter_sha256": "57f6a3ef8b3563edbb7865a295cfb7c693e3831facaf2e212c1d17a48056e4b3",
+    "layout_generation": "2022",
+    "wasm": {
+      "files": [
+        {
+          "path": "equation-verification/candidate-pkg/rhwp.js",
+          "sha256": "ad677db3d85c6c1142e65fd374c2f0d5853c0e4fbf580c608098ac24c4b2b7a0"
+        },
+        {
+          "path": "equation-verification/candidate-pkg/rhwp_bg.wasm",
+          "sha256": "150fd085ba4529c61595c031daf8f1d85f8b30af980e06fee3f02b8745e65d77"
+        }
+      ],
+      "exporter_sha256": "ebcdb7963e53661795e0678181131c936021ab7ef6cbed5f09abac0d41ddaa6f",
+      "font_registration_sha256": "fe7f304c3f69d3ad9f86d804598f5b41f7223070301bbb6c939c2ac0d77236bd",
+      "comparison_profile": "print",
+      "font_policy": "document embedded glyph resources; requested Canvas families supplied once per worker",
+      "render_tree": "WASM getPageRenderTree"
+    },
+    "font_supply": {
+      "mode": "direct-font-programs",
+      "source": "RHWP_FONT_PATH",
+      "files": [
+        {
+          "path": "local-input/Cantarell-Bold.otf",
+          "sha256": "027924588c05e5fb38717dee6e50562bcc2a89c21e713bb2434a7f454d0c4fa4"
+        },
+        {
+          "path": "local-input/Cantarell-ExtraBold.otf",
+          "sha256": "4f73d8a7ab831c26b6474588f5493dfd4ba0e7365d8fc2c91bef7a39c6981d42"
+        },
+        {
+          "path": "local-input/Cantarell-Light.otf",
+          "sha256": "0a6f31b1536085af0d14f2bf5020f682a2fd5486cfb4c928e8186974eb948c31"
+        },
+        {
+          "path": "local-input/Cantarell-Regular.otf",
+          "sha256": "c4d47d7fbd61863265a39e4944331178337fb0d5d93b45a70233180b6b7df260"
+        },
+        {
+          "path": "local-input/Cantarell-Thin.otf",
+          "sha256": "9e3dec702063618b546d58007d1d42d904684330f7f444f107dcab13fb1d5849"
+        },
+        {
+          "path": "local-input/FontAwesome.otf",
+          "sha256": "444dd4366615ffc4a16d012b2fa90137065d3ccb410fa6fd5e4ddd7b5e4ffcd5"
+        },
+        {
+          "path": "local-input/NotoSansCJK-Bold.ttc",
+          "sha256": "faa5f3656a78b2e2d450d27fe8382c778bc2b6bb5ea29c986664a6a435056ceb"
+        },
+        {
+          "path": "local-input/NotoSansCJK-Regular.ttc",
+          "sha256": "b76b0433203017ca80401b2ee0dd69350349871c4b19d504c34dbdd80541690a"
+        },
+        {
+          "path": "local-input/NotoSerifCJK-Bold.ttc",
+          "sha256": "a5d4b046c127da3d7c72f98b46c41489cd29bf52abfdf18aba920903e920d4ac"
+        },
+        {
+          "path": "local-input/NotoSerifCJK-Regular.ttc",
+          "sha256": "a04178ec485dffdff7cc0c0c20e1fce9202d7e2160d805e8e44a4c8841c58481"
+        },
+        {
+          "path": "local-input/C059-BdIta.otf",
+          "sha256": "60d0ab6a22e4018b1232806d98f4015e04f9a0a569db7a169c40d55e2a9f6252"
+        },
+        {
+          "path": "local-input/C059-Bold.otf",
+          "sha256": "75dea10068264324522e7b96612083582eee0158eb728fa9c219279890f33e26"
+        },
+        {
+          "path": "local-input/C059-Italic.otf",
+          "sha256": "77852deabd3a84f7d0213932239de522410309374c2255ccbd510f01dc7c6e80"
+        },
+        {
+          "path": "local-input/C059-Roman.otf",
+          "sha256": "e00cc7b88f0cf25ae43f0e48de39d0043fe042b55719a3ac32669ab3369542ec"
+        },
+        {
+          "path": "local-input/D050000L.otf",
+          "sha256": "a7bd946b69ae526328f26b5339fb31057dd40950d7b60598f36b2bd06542f105"
+        },
+        {
+          "path": "local-input/NimbusMonoPS-Bold.otf",
+          "sha256": "f036d05d2168c7f71cb11d31e81d11133f3d09711e24ebde19d08a24842384d5"
+        },
+        {
+          "path": "local-input/NimbusMonoPS-BoldItalic.otf",
+          "sha256": "a67ed9e364c933c79fc3ce88e17a0265334697c184b065407e754d43cbbf6d0a"
+        },
+        {
+          "path": "local-input/NimbusMonoPS-Italic.otf",
+          "sha256": "7f1f85498027e07befadd3c7592518909b9e8c7f96ee5615e0b21be0c399c4b4"
+        },
+        {
+          "path": "local-input/NimbusMonoPS-Regular.otf",
+          "sha256": "4f225ca8e13acb16f733ce741693105e527d5f7a5443901b9ecc190fca4e149b"
+        },
+        {
+          "path": "local-input/NimbusRoman-Bold.otf",
+          "sha256": "e0ad81923bc6d85d5426f796217c87963ca1ae3c65e22c87a25b6c6353de299e"
+        },
+        {
+          "path": "local-input/NimbusRoman-BoldItalic.otf",
+          "sha256": "c84bcb17ab4ee54f16dadad6a3b0b2df37a24f9fc812897c4a59eeca785a5dec"
+        },
+        {
+          "path": "local-input/NimbusRoman-Italic.otf",
+          "sha256": "b7c424e6cb79baddfcdcd9a9d87f9fc4fdd06f0e5160066e2b2e47bcd647c7b9"
+        },
+        {
+          "path": "local-input/NimbusRoman-Regular.otf",
+          "sha256": "fd41669443616a7ae890c42e53a58f47fa24a940fd1e367acaff665cf5b6e9d8"
+        },
+        {
+          "path": "local-input/NimbusSans-Bold.otf",
+          "sha256": "7f33328e6b4d4cd21b45fa625791928c9407dc702db6780e56b09ca9a3ecaa67"
+        },
+        {
+          "path": "local-input/NimbusSans-BoldItalic.otf",
+          "sha256": "3f47fb34fcb7de09f8cbc9f305191340ddebf7a068419f4bb5f49287dea59b87"
+        },
+        {
+          "path": "local-input/NimbusSans-Italic.otf",
+          "sha256": "7b0bef5686aa58c0fd0f0d01beeae56664208490e30ca6a25431281c9a0c6402"
+        },
+        {
+          "path": "local-input/NimbusSans-Regular.otf",
+          "sha256": "7c25be4d78155523080ab85b10277150657ff7dabbcad7037bdd536c9b6d0d08"
+        },
+        {
+          "path": "local-input/NimbusSansNarrow-Bold.otf",
+          "sha256": "6d7cec07f5a9035e208532dab35a51312aef4a7f26eb524dd614c9fcd97c3264"
+        },
+        {
+          "path": "local-input/NimbusSansNarrow-BoldOblique.otf",
+          "sha256": "3cefbe4a602a08a0400798fc4aba2d48f7b7e05fa6ed54c2009d68adc6eccef9"
+        },
+        {
+          "path": "local-input/NimbusSansNarrow-Oblique.otf",
+          "sha256": "6fd8dd67ab951f36f66563ef8443bafdf10836e73ebe856f85f4a9c282293585"
+        },
+        {
+          "path": "local-input/NimbusSansNarrow-Regular.otf",
+          "sha256": "0111cf7c05377c4f1685d37bfa8b3edd2033278122f69e0a9803a8514e352b99"
+        },
+        {
+          "path": "local-input/P052-Bold.otf",
+          "sha256": "ba6503baaf0f9e4e40a69cc4c0e57049fbde313fe183aba8fe823208337a94af"
+        },
+        {
+          "path": "local-input/P052-BoldItalic.otf",
+          "sha256": "63e15828175e55559ae09c9bdcd09fc0354537657d43109edb6e2a5509f8299f"
+        },
+        {
+          "path": "local-input/P052-Italic.otf",
+          "sha256": "1feac6055211cf5c6c812c026e398195070f174064cc4d390f0db01647443b0e"
+        },
+        {
+          "path": "local-input/P052-Roman.otf",
+          "sha256": "f054a7389d8d0e9f4c5f7b4c21feb7e2b14bec8004a1e92778a78d149524eea9"
+        },
+        {
+          "path": "local-input/StandardSymbolsPS.otf",
+          "sha256": "df570efda2df425dbfc004e4e5f77c55ca1b47f8ff28ad60dfad0fccf422b0bd"
+        },
+        {
+          "path": "local-input/URWBookman-Demi.otf",
+          "sha256": "ab8b2fe57cbea9783c6179188dc013c76cfc5717c22cf59bbf3016ef2d7d93ee"
+        },
+        {
+          "path": "local-input/URWBookman-DemiItalic.otf",
+          "sha256": "4d9dbaae8178ffa2f5d557245d09dc968eeac9eed7e453cc2db4cc6a9aacb44d"
+        },
+        {
+          "path": "local-input/URWBookman-Light.otf",
+          "sha256": "7b1bc8e6a16cef53785ce03d4848f8971f3ba38cd9e266e4786a50e08bd9235b"
+        },
+        {
+          "path": "local-input/URWBookman-LightItalic.otf",
+          "sha256": "ed722e6c2996b08e8516d27a7c017972cfabf5d1736b496b6526da78fd17691a"
+        },
+        {
+          "path": "local-input/URWGothic-Book.otf",
+          "sha256": "04318316cee29950805110c9c8949eea189ef5575132881f4d4d7e03e5299903"
+        },
+        {
+          "path": "local-input/URWGothic-BookOblique.otf",
+          "sha256": "ec4e947734950fd344918e560bc8ad0c5d8b17d0ab4853988824f13b9f77e53f"
+        },
+        {
+          "path": "local-input/URWGothic-Demi.otf",
+          "sha256": "5b009410cf5231dcb1e45b155c1afedcfc63d82042fd8c414d0dd7705c9fbbae"
+        },
+        {
+          "path": "local-input/URWGothic-DemiOblique.otf",
+          "sha256": "d57abaa6d40718cfbf735ad50080d0b095e7194e451992e02786a7c0113db35c"
+        },
+        {
+          "path": "local-input/Z003-MediumItalic.otf",
+          "sha256": "a04947e59fc9339ea3c4b34c31fd46764f22af7512afc2c074ce190e79ed7a09"
+        },
+        {
+          "path": "local-input/DejaVuMathTeXGyre.ttf",
+          "sha256": "f9111561cce123a3b7bdbc230c671b4152265dd1ca6179bc8fac242a6dad0df1"
+        },
+        {
+          "path": "local-input/DejaVuSans-Bold.ttf",
+          "sha256": "0d977336a6d5fba34eab8e3199eb218327161b5143749f802982c2bc34df0c96"
+        },
+        {
+          "path": "local-input/DejaVuSans-BoldOblique.ttf",
+          "sha256": "b7479266f14d71a019f79cb0ccc23acb6b130483317f7fff16182a0784031c9b"
+        },
+        {
+          "path": "local-input/DejaVuSans-ExtraLight.ttf",
+          "sha256": "af1ca215bce59dade18223e4591340f2a07d2e193a87356cd216fcc09da70f02"
+        },
+        {
+          "path": "local-input/DejaVuSans-Oblique.ttf",
+          "sha256": "eef1a593cc0a4654f147fd1aa9a11e7d327eb8be6f3a35099182db6aeb5d28fe"
+        },
+        {
+          "path": "local-input/DejaVuSans.ttf",
+          "sha256": "abdc775b21b1bc470d50c97e790d276f2054b7504e56e5bd3e64f48d68582322"
+        },
+        {
+          "path": "local-input/DejaVuSansCondensed-Bold.ttf",
+          "sha256": "6d2f2481e2aae944e8411cc5be515c69503ff7f5db52f2c67bcbe5d4de6bec13"
+        },
+        {
+          "path": "local-input/DejaVuSansCondensed-BoldOblique.ttf",
+          "sha256": "a0c1e726e901341f5b0a0ecae0696fef44de9a004768ba71d69909938caa1421"
+        },
+        {
+          "path": "local-input/DejaVuSansCondensed-Oblique.ttf",
+          "sha256": "e35007c431fa7d6c8c8b1aeac60bd68ac14869bb7ed70959c6f027e4cdfa8d35"
+        },
+        {
+          "path": "local-input/DejaVuSansCondensed.ttf",
+          "sha256": "2d8aa290adcf1ebcbb35f63e57cf32941b012eaab4b65096b904112cf3bac972"
+        },
+        {
+          "path": "local-input/DejaVuSansMono-Bold.ttf",
+          "sha256": "2964f6dac8e6e9d71613928340f17bf868e9ea51692cca333c79e74962f02233"
+        },
+        {
+          "path": "local-input/DejaVuSansMono-BoldOblique.ttf",
+          "sha256": "97a099e700f0e0a4f0078c04a970686595c9a6049b5a1defbd22362e20ae1fcf"
+        },
+        {
+          "path": "local-input/DejaVuSansMono-Oblique.ttf",
+          "sha256": "db15e83c273e57cd52731c10ebb5b6bbcb0b3e9e5860dec33a66b60a5294f2df"
+        },
+        {
+          "path": "local-input/DejaVuSansMono.ttf",
+          "sha256": "0f5db4f1749979d961019838b160bec74abdf7f9eca69553fe1aa856bbff49a4"
+        },
+        {
+          "path": "local-input/DejaVuSerif-Bold.ttf",
+          "sha256": "e2fd85eba2de65ac270d1cdb1685e252eb827f600850cf62af2d20c41b22e945"
+        },
+        {
+          "path": "local-input/DejaVuSerif-BoldItalic.ttf",
+          "sha256": "c84b722b8da77cb96873a801c9ad1bc3b75d0c847c718696898878f33186c657"
+        },
+        {
+          "path": "local-input/DejaVuSerif-Italic.ttf",
+          "sha256": "889a2b9daff9f091f7cf1ff6c88e5c1a5b55b3afb221571393ccb71ec9301ec9"
+        },
+        {
+          "path": "local-input/DejaVuSerif.ttf",
+          "sha256": "13e61509f5c81d7c3132810f4f903e3523df89c802bf6e0674621e8f659cdfe1"
+        },
+        {
+          "path": "local-input/DejaVuSerifCondensed-Bold.ttf",
+          "sha256": "9432825f095d7bdc4fb445d60b7a91f326e212d041f88cf0c651801f6b7f5668"
+        },
+        {
+          "path": "local-input/DejaVuSerifCondensed-BoldItalic.ttf",
+          "sha256": "66b389de31f2a2f64110b9a5da006e3a3e903ead43a3fdbaa91c130ded9d1a8c"
+        },
+        {
+          "path": "local-input/DejaVuSerifCondensed-Italic.ttf",
+          "sha256": "c1670c8a103e28767d44c94203a15975bee1cf04c40caffd4a5349b90a779cd0"
+        },
+        {
+          "path": "local-input/DejaVuSerifCondensed.ttf",
+          "sha256": "1b3f7840572a81733df8f7a82176d61c19b43c2b110e380bac7ee07e9ac6a66b"
+        },
+        {
+          "path": "local-input/DroidSansFallbackFull.ttf",
+          "sha256": "acb6440a713d880a13a21b468ba7cd43f5a2b2934972e51be791c880730777b8"
+        },
+        {
+          "path": "local-input/fontawesome-webfont.ttf",
+          "sha256": "aa58f33f239a0fb02f5c7a6c45c043d7a9ac9a093335806694ecd6d4edc0d6a8"
+        },
+        {
+          "path": "local-input/glyphicons-halflings-regular.ttf",
+          "sha256": "e395044093757d82afcb138957d06a1ea9361bdcf0b442d06a18a8051af57456"
+        },
+        {
+          "path": "local-input/Lato-Black.ttf",
+          "sha256": "19d661d659af129704947b0027e5b77bef2bd43b7ced2973b350225f73fac07c"
+        },
+        {
+          "path": "local-input/Lato-BlackItalic.ttf",
+          "sha256": "f900913d76f9c415c267eb8ee1270807d251be7f83b8e3dc223d5797e8bb7d44"
+        },
+        {
+          "path": "local-input/Lato-Bold.ttf",
+          "sha256": "e0b1c4de011de8dd077cf21f97919fc31158eb290ee1176cbae06d500a6304bc"
+        },
+        {
+          "path": "local-input/Lato-BoldItalic.ttf",
+          "sha256": "7e5f7fb881fbdc84c40d6239666afc5e3696c61507534ab16b9f05d40d904f84"
+        },
+        {
+          "path": "local-input/Lato-Hairline.ttf",
+          "sha256": "f216934c40e5fea24c300c3857b4e1cb306695951b7e053c1f93bc3cc19e40c0"
+        },
+        {
+          "path": "local-input/Lato-HairlineItalic.ttf",
+          "sha256": "9cca5f2874ecd0bd9b330c6d7a0b5d9312812ac4a286e88a6d5691e5a59f1041"
+        },
+        {
+          "path": "local-input/Lato-Heavy.ttf",
+          "sha256": "24e8051e0e9dae2d9ff2aab1946320ab03fba441a9604b47d2002aee312e90d7"
+        },
+        {
+          "path": "local-input/Lato-HeavyItalic.ttf",
+          "sha256": "ae5f9d6223ab8577762312c5e927a3859b734d7176ba0000d284d86e8acc8fe0"
+        },
+        {
+          "path": "local-input/Lato-Italic.ttf",
+          "sha256": "bbc138d69289c5604474166e150d39995770ca98ffb9df02adb68666ec36cc37"
+        },
+        {
+          "path": "local-input/Lato-Light.ttf",
+          "sha256": "ce27719f469f86ee1a0bbfd60c9ce88951654e104a1dcf8e22d2fa7bb6c5a234"
+        },
+        {
+          "path": "local-input/Lato-LightItalic.ttf",
+          "sha256": "6042732e7f584c03b2dd493f61598ad15cdb4237d61a06245d5460a63985fdee"
+        },
+        {
+          "path": "local-input/Lato-Medium.ttf",
+          "sha256": "1208d8861f3f727c5692090e8662511c3679dcb360ebb5a034ccfbe5ca14fdc6"
+        },
+        {
+          "path": "local-input/Lato-MediumItalic.ttf",
+          "sha256": "34f8b1d1a73612b63b068f1151b02a3196c9ec7978ed437347cc19709e91b205"
+        },
+        {
+          "path": "local-input/Lato-Regular.ttf",
+          "sha256": "0ad460bd756454f8485609747b25c5644a54d307a65daabbb24c646c112ed541"
+        },
+        {
+          "path": "local-input/Lato-Semibold.ttf",
+          "sha256": "daba97eac5f3e95159ecb23264a7cb9c3719b9bc9a91a5fbf121ba4636661eb5"
+        },
+        {
+          "path": "local-input/Lato-SemiboldItalic.ttf",
+          "sha256": "aeba3afbf7f62d3b0ca78b098f4ea5ff0752c0fea92ce97ea0abd8f67b4427e7"
+        },
+        {
+          "path": "local-input/Lato-Thin.ttf",
+          "sha256": "a6cc30d3dadc7b75f471514fc1f4ee57c552c6d8a1628d37ccc502110244e47f"
+        },
+        {
+          "path": "local-input/Lato-ThinItalic.ttf",
+          "sha256": "d592571ea47843ea13a7fab92860e8ecc863bb2cbdee0de2a7c6f09ba20fac5b"
+        },
+        {
+          "path": "local-input/LexiGulim.ttf",
+          "sha256": "93febf36328b52cadaae2f794b741222f2567f32b9979769c9eaafbe1344f2bf"
+        },
+        {
+          "path": "local-input/LiberationMono-Bold.ttf",
+          "sha256": "267ae0b63fc67980d11fc4cbb630de84d845c6bf350988ec56766baf98706b8b"
+        },
+        {
+          "path": "local-input/LiberationMono-BoldItalic.ttf",
+          "sha256": "c8f21356b3948b9ae2858b82a5514a8384c53847fde1f9ecd38cb6849582f864"
+        },
+        {
+          "path": "local-input/LiberationMono-Italic.ttf",
+          "sha256": "8d39f087bf0d103586624233981c048818e1d4bcb74e4c5ca96a34f6caed583d"
+        },
+        {
+          "path": "local-input/LiberationMono-Regular.ttf",
+          "sha256": "a2e642d350acb1c5e368f375db8a4ef5a2f4ff2b79056d8c3be8bd8a7e9fcb44"
+        },
+        {
+          "path": "local-input/LiberationSans-Bold.ttf",
+          "sha256": "361c61b82d575c5c35fd9157fda8b0194bcfcd0d88ea8521a4fb5dd53d33dddc"
+        },
+        {
+          "path": "local-input/LiberationSans-BoldItalic.ttf",
+          "sha256": "a224075ac17495ad0a3af3bc0a419ac0704a8b3fd1095456201fb9b095fc281d"
+        },
+        {
+          "path": "local-input/LiberationSans-Italic.ttf",
+          "sha256": "832b4406dbef23628800d3aaad21048534ac84d7e3ad955be83b8172ed8ef512"
+        },
+        {
+          "path": "local-input/LiberationSans-Regular.ttf",
+          "sha256": "f8ace1f892b2bd9dc1792ba7f097fa7588f84fed48321480e04de5390828221f"
+        },
+        {
+          "path": "local-input/LiberationSansNarrow-Bold.ttf",
+          "sha256": "f77fe6ca01c8b043b99743fad34954c53d625263c076aa844c5a5dbf568743ab"
+        },
+        {
+          "path": "local-input/LiberationSansNarrow-BoldItalic.ttf",
+          "sha256": "822ef9cfc11f1409f27611f8d128d67105da5ea616f4010b2ab9af76413bda7e"
+        },
+        {
+          "path": "local-input/LiberationSansNarrow-Italic.ttf",
+          "sha256": "a48c86c13c247fbcf3cdbe9bed3e5abcfa6e91a8f61f3ae190a5893885266e59"
+        },
+        {
+          "path": "local-input/LiberationSansNarrow-Regular.ttf",
+          "sha256": "ab9719545aeb24156c462601f92bf4897130beaac59ad79bea7da264bce69b19"
+        },
+        {
+          "path": "local-input/LiberationSerif-Bold.ttf",
+          "sha256": "af228b9de767e5162168e433351b3d0e086648219c6c12ed888fba0bda3694d5"
+        },
+        {
+          "path": "local-input/LiberationSerif-BoldItalic.ttf",
+          "sha256": "19c8cef87d61197323b0501d0f8676669489658f23417ca661de18d85755af06"
+        },
+        {
+          "path": "local-input/LiberationSerif-Italic.ttf",
+          "sha256": "ccd19036f8e8599e920345105df8d21eb27a66b700ac23968fb14d70259ddb1e"
+        },
+        {
+          "path": "local-input/LiberationSerif-Regular.ttf",
+          "sha256": "1c9c77c2cd0f3c2d2aeef53ea50a4d5d3d684ac73a431d7c70d7864887d194a3"
+        },
+        {
+          "path": "local-input/LiberationMono-Bold.ttf",
+          "sha256": "29534b0aad22fa386843365da6f04102df8d6a076e06a2a5ce270f83dd1bf351"
+        },
+        {
+          "path": "local-input/LiberationMono-BoldItalic.ttf",
+          "sha256": "f9f61b3d7f06f2f3f79faa961d77395cf35ade72cdec8521d7e60397194774da"
+        },
+        {
+          "path": "local-input/LiberationMono-Italic.ttf",
+          "sha256": "b35c3fc2f2d607782bcac01367f419a4a36d0fc48b2115ce6d17498343c3086e"
+        },
+        {
+          "path": "local-input/LiberationMono-Regular.ttf",
+          "sha256": "6b3809450cf6253b36d157198dc15004a5fbade9abad5543c377feb7bb29139c"
+        },
+        {
+          "path": "local-input/LiberationSans-Bold.ttf",
+          "sha256": "ba0e0dc3f7aca5b0afbc31e800531ee43be3aa79ae35b2ef1f6470a9547765c4"
+        },
+        {
+          "path": "local-input/LiberationSans-BoldItalic.ttf",
+          "sha256": "15c1068175252e4adee6d3721bf74064ffe437f679d9dbaeacd03fa7711a041b"
+        },
+        {
+          "path": "local-input/LiberationSans-Italic.ttf",
+          "sha256": "01f559e5c501d3d5777647c6a92b3ff37a4523bcf4f3b6e97ae052af567618b1"
+        },
+        {
+          "path": "local-input/LiberationSans-Regular.ttf",
+          "sha256": "8d91388f1d3604b3b8ae0e3ee2d140e50cd6122f9214514f4aca772540a4076d"
+        },
+        {
+          "path": "local-input/LiberationSerif-Bold.ttf",
+          "sha256": "446a4421f297698427170fd7db20e59169a4188baaaf940e9bea58af6341a723"
+        },
+        {
+          "path": "local-input/LiberationSerif-BoldItalic.ttf",
+          "sha256": "36dd6965be8915f6d7efb259757f1f7546a7c6f72c53a20bbe4ae7092f2cd558"
+        },
+        {
+          "path": "local-input/LiberationSerif-Italic.ttf",
+          "sha256": "c1830c433ab41379f1139fac388989d37c9f08c81e1bd643efdcc7946db30753"
+        },
+        {
+          "path": "local-input/LiberationSerif-Regular.ttf",
+          "sha256": "29d12439831b7f59194efec85872f24f54eff05738933f9a860220d2abff88ba"
+        },
+        {
+          "path": "local-input/cmex10.ttf",
+          "sha256": "33bade33269163c77124a3375d3b4655bd0e767c313d2b919b7c87fbfcda8de4"
+        },
+        {
+          "path": "local-input/cmmi10.ttf",
+          "sha256": "c28e46efb0d388bcbcc219d6c78e03b7f4555c3d4d9ad5fa4505a446624cf2ef"
+        },
+        {
+          "path": "local-input/cmr10.ttf",
+          "sha256": "ca1b90832e84c28e5754a0c7f769868f4d9411053ba96967d6256eabe826f710"
+        },
+        {
+          "path": "local-input/cmsy10.ttf",
+          "sha256": "87aba50c29405bc25debdc4bad812a6e39d886e2ca025075ec5e3e53a0285df4"
+        },
+        {
+          "path": "local-input/dsrom10.ttf",
+          "sha256": "d29d2e81b55e4481adf540dfb3adbab645d676f4f7edc04adbaf8b508280580f"
+        },
+        {
+          "path": "local-input/esint10.ttf",
+          "sha256": "394c167a2b69682b30bdfd6f2c0a22f33f863375b7f1e0e829d80cb9a32be2ad"
+        },
+        {
+          "path": "local-input/eufm10.ttf",
+          "sha256": "12b89677f7a7e2aa24e42379e24dac6f3506b591f3a267896dac1097c670fdfb"
+        },
+        {
+          "path": "local-input/msam10.ttf",
+          "sha256": "bcca21c29dbec06ad28698fce9f058e85b6953ae31822da661d0fbb784e020ef"
+        },
+        {
+          "path": "local-input/msbm10.ttf",
+          "sha256": "ae909ffcba4ca9ae12f64659d96ed70fed55db830c37971dfcb4ce39a8b049d1"
+        },
+        {
+          "path": "local-input/rsfs10.ttf",
+          "sha256": "93092013329041b491005df4b87d509d62b6daaaa19b670c728cdc0299efc05f"
+        },
+        {
+          "path": "local-input/stmary10.ttf",
+          "sha256": "12ff80e70306d89039e0cb8e153485129474919375a513748cc98729ece27508"
+        },
+        {
+          "path": "local-input/wasy10.ttf",
+          "sha256": "7562688fc32ed87a9536d88b8e7fce2e80d8a6e434040d2436f47b7fb6870f21"
+        },
+        {
+          "path": "local-input/NanumBarunGothic-YetHangul.ttf",
+          "sha256": "558ad653b02a76e4b4d3107a5371e8e40e2b6916ef620b303013b8a7e2473970"
+        },
+        {
+          "path": "local-input/NanumBarunGothic.ttf",
+          "sha256": "9b872773134e2e4d8c0b17021266786576db06c843ede0d0b523b214a450756c"
+        },
+        {
+          "path": "local-input/NanumBarunGothicBold.ttf",
+          "sha256": "39bba4cd9bd2986143825c8654abbb62443914ab33b346c0c929a916f5d98bf2"
+        },
+        {
+          "path": "local-input/NanumBarunGothicLight.ttf",
+          "sha256": "741c050acf9673158b6e5c9c863d05c9ee0f56cc77cf7e3d7a2ae0ee6502c3a4"
+        },
+        {
+          "path": "local-input/NanumBarunGothicUltraLight.ttf",
+          "sha256": "4de8633eb3b4af98c919755847e03a114b44bf729e3fa4c76826ffc55b1a67f0"
+        },
+        {
+          "path": "local-input/NanumBarunpenB.ttf",
+          "sha256": "a4cb68691683ed926714d5003cf14828ea98d8453f4c843d81b89b0c008c5a5b"
+        },
+        {
+          "path": "local-input/NanumBarunpenR.ttf",
+          "sha256": "f5bd6993e8376e7f0796837ba0e50e006eb1f568f5dbb571e18d66847ff4f9c0"
+        },
+        {
+          "path": "local-input/NanumBrush.ttf",
+          "sha256": "5fe0e02f74c58aa25ba49908fb6775bcb7d00d19ddd68b480b51a926f5ca12ec"
+        },
+        {
+          "path": "local-input/NanumGothic.ttf",
+          "sha256": "48a28e97b34fc8e5b157657633670cd1b7de126cfc414da65ce9c3d5bc8be733"
+        },
+        {
+          "path": "local-input/NanumGothicBold.ttf",
+          "sha256": "454eb3f503f377782a99eb84fc4bb7dde22a0f075d41b47427737f2985053bc9"
+        },
+        {
+          "path": "local-input/NanumGothicCoding.ttf",
+          "sha256": "787effd7efed2abca88ade231faa8191f4e9fcf85b1805a13ee1dc3724b72089"
+        },
+        {
+          "path": "local-input/NanumGothicCodingBold.ttf",
+          "sha256": "77a6de97c176b76ef9a683b565a1e6f4ce40b499c72a2972c4b5bdf7c6b8e7a0"
+        },
+        {
+          "path": "local-input/NanumGothicEcoR.ttf",
+          "sha256": "ab00307e954bbe0833cbaf6dacd143f9f053f84eac1d12060ced33d8250521e9"
+        },
+        {
+          "path": "local-input/NanumGothicExtraBold.ttf",
+          "sha256": "e0288775c8f021f327fd77f9eb251eea80e4601bbbb068478c7878caa23e8f92"
+        },
+        {
+          "path": "local-input/NanumGothicLight.ttf",
+          "sha256": "da39544c39be58124a4fcb296eafc2bf73530b3dbd1b19aa802c5c3fd227e31c"
+        },
+        {
+          "path": "local-input/NanumMyeongjo-YetHangul.ttf",
+          "sha256": "2da006402121ca2efb5ddbd213bd05adb2917733346705f13a09d260a739b569"
+        },
+        {
+          "path": "local-input/NanumMyeongjo.ttf",
+          "sha256": "a21faae83d2d16d11c639f04f25fbe410eda905969ad75eff50d63ca31569f25"
+        },
+        {
+          "path": "local-input/NanumMyeongjoBold.ttf",
+          "sha256": "cb47c5d029dd5ee5b8f6fe142c468d670edbe4e9caaad33b91e6ac399e99194a"
+        },
+        {
+          "path": "local-input/NanumMyeongjoEcoR.ttf",
+          "sha256": "26544a2e23afdc2c6805400c044d507785977596487024f69081267d7e6b96da"
+        },
+        {
+          "path": "local-input/NanumMyeongjoExtraBold.ttf",
+          "sha256": "a03d520bccc43ae1dc0bd5f64d143195a0ffce8318aacb0f3efb6117827eee14"
+        },
+        {
+          "path": "local-input/NanumPen.ttf",
+          "sha256": "0e1e2cc07fd5c5d181936ecaf97363263a8d4ae6b6151039ea83cb9002b63152"
+        },
+        {
+          "path": "local-input/NanumSquareB.ttf",
+          "sha256": "f737d58294faec9c632189af3a2a3e48e49c03c0256de09db61e879e2857bfbf"
+        },
+        {
+          "path": "local-input/NanumSquareEB.ttf",
+          "sha256": "6608adc320ff8514630d04a53e16cc7a5d54f5cbdbe3769109f311dcb3b48f80"
+        },
+        {
+          "path": "local-input/NanumSquareL.ttf",
+          "sha256": "b2f68affc8b5d450fd0cb1b6f1523888a70e236fff942889c30f832727152da4"
+        },
+        {
+          "path": "local-input/NanumSquareR.ttf",
+          "sha256": "5a51deae5237435d9a0bc0cc6cc30619a914b29801f895698cfdacadcad06e94"
+        },
+        {
+          "path": "local-input/NanumSquareRoundB.ttf",
+          "sha256": "61fd37816a1ee1a9336876742392d80bdafd340e5124a088aeda20446e2e15de"
+        },
+        {
+          "path": "local-input/NanumSquareRoundEB.ttf",
+          "sha256": "9e845fc35c5bc4a5b7ed59d85a1760059de5ce55b5e5a4d7535f7efa87695e39"
+        },
+        {
+          "path": "local-input/NanumSquareRoundL.ttf",
+          "sha256": "b0bd9e7e067840d55520ce7e45a3e57327144da136b4ab558fb98b200701d071"
+        },
+        {
+          "path": "local-input/NanumSquareRoundR.ttf",
+          "sha256": "52862fdf05b55ba886ca21998222d9598ef84c975e68046b9a8d8f1af09228a0"
+        },
+        {
+          "path": "local-input/NanumSquare_acB.ttf",
+          "sha256": "1a266ecb0450fcdd0c7659090b8be784a2029a2f78a4a9501de3394ee284864d"
+        },
+        {
+          "path": "local-input/NanumSquare_acEB.ttf",
+          "sha256": "5348d0f43d0b1d01e6ac888aafba2048178adc2304dbc5c8f4b3418438f02554"
+        },
+        {
+          "path": "local-input/NanumSquare_acL.ttf",
+          "sha256": "046cb1b1a4666e9a01ec09bc6109d32194351df18668709a3469967e50587372"
+        },
+        {
+          "path": "local-input/NanumSquare_acR.ttf",
+          "sha256": "a8c3aa53d5dbab550e7784281801f71f7af54619ca8d33a6e5e7d34d4f06d7e2"
+        },
+        {
+          "path": "local-input/D2Coding-Ver1.3.2-20180524-all.ttc",
+          "sha256": "3722c0295b77510e969003241e12cdbffe27e30e80f3c73137439d18e23b9bdb"
+        },
+        {
+          "path": "local-input/NotoColorEmoji.ttf",
+          "sha256": "e5899ed38b8ed83e08bd3ac5de09791e9d19d288333a796de1d35ad17396f1ec"
+        },
+        {
+          "path": "local-input/NotoMono-Regular.ttf",
+          "sha256": "41fd7ccc82375e2a1e47f0cc2c941c14d7c99ba2f57cf69c9f738d07fb257686"
+        },
+        {
+          "path": "local-input/NotoSansMono-Bold.ttf",
+          "sha256": "b22563d5f03b345a62115e78d8789c9ed99c2cfa8059fad6e7a5c4ced288e21e"
+        },
+        {
+          "path": "local-input/NotoSansMono-Regular.ttf",
+          "sha256": "6b692c4b6d15ccf59f1c1fe8d11cb8a92f51960f3e9f1f523781755a3af7e29f"
+        },
+        {
+          "path": "local-input/Quicksand-Bold.ttf",
+          "sha256": "f3d4b33309aeccaede4e371a935608af5be8f640ed51af6f393a523c02e24f1a"
+        },
+        {
+          "path": "local-input/Quicksand-Light.ttf",
+          "sha256": "6886a0cc046f686511ac860f8c19cd16bef5a91ab2ba46b3f76507454718abe6"
+        },
+        {
+          "path": "local-input/Quicksand-Medium.ttf",
+          "sha256": "a758c1bccf8fb64e03506b7b1fc39dea3a298829e3a25602bd1e65303abad9da"
+        },
+        {
+          "path": "local-input/Quicksand-Regular.ttf",
+          "sha256": "766f6d81bc3ddc2201ec59be9b18d917e1f6fbb8600c69b573791bb7d01ac94c"
+        },
+        {
+          "path": "local-input/UnBatang.ttf",
+          "sha256": "4f8e953b9044ad83745034a2b94fe876394f94e95a5f7ec8c63ac267767b1772"
+        },
+        {
+          "path": "local-input/UnBatangBold.ttf",
+          "sha256": "874af666a8d7b201a5ce261a32d73c91c1ed96519b4602c9791add322d70cd77"
+        },
+        {
+          "path": "local-input/UnDinaru.ttf",
+          "sha256": "798f227ca305471e4ad3b276710ef3eb55aa78f45365792628eab1fe3fd9ea3c"
+        },
+        {
+          "path": "local-input/UnDinaruBold.ttf",
+          "sha256": "9ff6748af482f5f38bb5a6e74c86d5effb982b733ee9ea0d016b37d54c265ae1"
+        },
+        {
+          "path": "local-input/UnDinaruLight.ttf",
+          "sha256": "ba563e7c87ad3fd13f08812732a12d8857b4007f6ee2debc8983fce784f966d1"
+        },
+        {
+          "path": "local-input/UnDotum.ttf",
+          "sha256": "153b3310eb14a6ad51b3eae2d76f2cb8336dd9387dd9080a4755e9a7f532728e"
+        },
+        {
+          "path": "local-input/UnDotumBold.ttf",
+          "sha256": "0ea1f851213dde84e71238e3783afa937e4afd117c52da1293559a6077666f26"
+        },
+        {
+          "path": "local-input/UnGraphic.ttf",
+          "sha256": "f0c33a1061f584dc85d37065d64d94dc7d0c093ac5a98521b6c6a1b091ba1496"
+        },
+        {
+          "path": "local-input/UnGraphicBold.ttf",
+          "sha256": "00dafa257cc54308436e9b436953561877d54a37f0a0a802595e32dadea76eb9"
+        },
+        {
+          "path": "local-input/UnGungseo.ttf",
+          "sha256": "0150da785bffa5bd439f2991b2d5fa3ef66c1b70c9fdf431e214616bd270fa3b"
+        },
+        {
+          "path": "local-input/UnPilgi.ttf",
+          "sha256": "40c1b92cfe5d4397957fe03d164e21f4c8ff3148b00c125f050cce6f75f0d49a"
+        },
+        {
+          "path": "local-input/UnPilgiBold.ttf",
+          "sha256": "8e9d6756fc3731af1070bfc45cfac0ba6b27aa34d6ee1739c8c1ccca05bae84f"
+        },
+        {
+          "path": "rhwp-webfont-cache/0539004b2b75dfdecaeafd6cb9cf8ce934aa357613c0e78af60abc751bd707d6/font.otf",
+          "sha256": "e08ee4a4fbfd71096dd1e303edc3df2a6e5d0185770b57eaa4391a1bd700a3aa"
+        },
+        {
+          "path": "rhwp-webfont-cache/0a1ecc38c31a1d6cd9d4ca00aa95cb0939428ac1e7635efb7335c8ae98a87747/font.otf",
+          "sha256": "39c5925cf712ba90568994b008266fec755f41fd14ba6112b8c9b6d1a08566b1"
+        },
+        {
+          "path": "rhwp-webfont-cache/17445532ab18dea4ead848b0eb6187639a7aa981aa6f1a28fd27d80bdbbf69de/font.otf",
+          "sha256": "e324c3c5ead80f3b1f0058078cf4ef95d1bcc35da1c6fe3223de37847470e810"
+        },
+        {
+          "path": "rhwp-webfont-cache/1e4f9578fee711ce9dd324c4eb26eebf96d2a83d7b7a0ffc1fe1300c7a816416/font.otf",
+          "sha256": "1ea6a46581b4c1ca87d3f1ab3f9a60bdd22f8f18f10dab29609985d948aa7206"
+        },
+        {
+          "path": "rhwp-webfont-cache/3256316e37761c458a2d4fe0a462b24f171f71f3a1f3d771cb1cbc0a5666dbfd/font.otf",
+          "sha256": "018a0f18613a98d446696ea3d36194e288d5d8004aa58327789c830f6179e23d"
+        },
+        {
+          "path": "rhwp-webfont-cache/3280833c75d3b9db650b5282fbdc96e8bf22cc45c52a11f5e35bdd58a33320e4/font.otf",
+          "sha256": "4d8e6761424656867019081a1a01336f3cb086982682698714054fc33f782713"
+        },
+        {
+          "path": "rhwp-webfont-cache/3d3b5b8d84e428231c8b10e314d187250c2b8d928bb68ea96f8b1478471be809/font.otf",
+          "sha256": "9d0ccb452d2d1b3f585b0179a52be072db95b2a05cd9e47f9be76e594a15fe57"
+        },
+        {
+          "path": "rhwp-webfont-cache/424d02d9c3d1fb00af8e40756888675a45dfa4a29696edbfa6a937c79952d392/font.otf",
+          "sha256": "e06951f6280ba3e19fdd6a9f90b41ed3d1547b28c617e5903bfb6a7378f1a54b"
+        },
+        {
+          "path": "rhwp-webfont-cache/615006d53cc8ef55ae129f0a2c8f3a7b5c2cddeabd35f6bc84339ed9dabb1b4a/font.otf",
+          "sha256": "4a66e2ee0cbef0d6fe8b1aa46a5591a14e4b0e048878447363ffba50b657ca2a"
+        },
+        {
+          "path": "rhwp-webfont-cache/66a19774410ca68f26f1c5fa63952308bfebb7fdcee8fdfce796c3ea15c462d2/font.otf",
+          "sha256": "d0adfdcb40b7e73389128cc0222b53a91e5aa0e653f89967485a1f8b46124eb7"
+        },
+        {
+          "path": "rhwp-webfont-cache/699d6ffed44051d100bc5de1f672d57a89e2f43819d55c0642e291fdc5c1c5fb/font.otf",
+          "sha256": "967efe18063dd971c63dde3e8fcb247e0fcf16486a24ba2e284a716e44b90275"
+        },
+        {
+          "path": "rhwp-webfont-cache/6fb3106d45346c8edc533082a458d29eaa4bf325298f6f2770c49a868e861231/font.otf",
+          "sha256": "24b49246526c86ddd7bf44d3ee88a3cc044f51f51af4e01c29a1e699059981e1"
+        },
+        {
+          "path": "rhwp-webfont-cache/7df2a8dc6e3b53b0efd36fba4619ed3d0f729dac90ab751cdb2c736a0341d70e/font.otf",
+          "sha256": "7a798592beb0d35bb557b010c2794cbcc988e89fcbcee0eb5edbb35161141ab4"
+        },
+        {
+          "path": "rhwp-webfont-cache/7fe2f75a41907ddda6e9bd37b619ff3669f2ca57f5f907ffb10523d9f27f0f4c/font.otf",
+          "sha256": "9d0ccb452d2d1b3f585b0179a52be072db95b2a05cd9e47f9be76e594a15fe57"
+        },
+        {
+          "path": "rhwp-webfont-cache/8c276f3fdbac688b500869a813e522d01c6bf9e2dfaaf9beff229cfe4ad12b25/font.otf",
+          "sha256": "5e34627550d880be9fabad3517ba7a6adcc0e1ad449d1c157936419070fd30ca"
+        },
+        {
+          "path": "rhwp-webfont-cache/902cd3f5361a717efb4bb0d5f8dd3ced3c42b1ed4e08b7b9706b91db16a4b90d/font.otf",
+          "sha256": "b72cc97f865e6399e78afda96b2d6fff92886f3ebca294d3104d7cb2ffbe4fc7"
+        },
+        {
+          "path": "rhwp-webfont-cache/a828b222eacb71dc3fa07147190514fbd3704954ca1d021e31315a90d14bca65/font.otf",
+          "sha256": "6bdf40409ec4c749fb2feb0d032d5252bde526ede5c898e3c50a20ade2041ae6"
+        },
+        {
+          "path": "rhwp-webfont-cache/ab741907b54cb37cbccb2a3683712830b621209b891d10ad4e36c099486892a4/font.otf",
+          "sha256": "35f7479023ae8fa60fde58eb702070d03fbdb43de9228c4a7f8b1c27ffe80518"
+        },
+        {
+          "path": "rhwp-webfont-cache/ae8b14edf35e58b708aca1816ea51288b2313fe4dd53e6790f51041075099d24/font.otf",
+          "sha256": "1e03a08dad9d51de7424ac7c1512df86de9bda109b9c6ede3bead315c3b932e1"
+        },
+        {
+          "path": "rhwp-webfont-cache/c2267157799e29a978c5c5a370b19c7e816cee9775ff069ac4eef5c61e30df50/font.otf",
+          "sha256": "b7438d61595fe9584706ab2cb3c9aa2acdc486d61c8299374a30b3e77bc2045f"
+        },
+        {
+          "path": "rhwp-webfont-cache/c683742b85d6f6ba6c4a9fa19fae3bc85374835f31de0a8f86d1275aef46d2a9/font.otf",
+          "sha256": "31e6003c9d8c096aa7a02681697a3b09a3db6e5f269bec572a50986cc5b8a4a9"
+        },
+        {
+          "path": "rhwp-webfont-cache/cc02a153aa54af9c40049714eff08a8a94af8dd42bf0b2157ab90168e821cec1/font.otf",
+          "sha256": "411502c9c3aaba6b5ad097cdb7e2619f69c071c7f2b730469f84a81637b8af6c"
+        },
+        {
+          "path": "rhwp-webfont-cache/d85fdef71b37d4d5c3fa0aa91e4c4fd404b3f6b0a9a2d05ae3b4e64665229bcf/font.otf",
+          "sha256": "0660ef7f715a841cb1bc421348b5999d82735428565e7af091f61280f7a21c78"
+        },
+        {
+          "path": "rhwp-webfont-cache/d87a99e78508f11611807ed50c71e4d9e7ca9519b28345c2de428d1a4032a767/font.otf",
+          "sha256": "5ed959b4ced1939b76e605a7c9358401c7c09237b3ffba3bac8afae8f888981d"
+        },
+        {
+          "path": "rhwp-webfont-cache/dc0db6b0017e052b9cd9ec9e0f79227d8698a048942cd4f19c6d4f528bc289b6/font.otf",
+          "sha256": "ed94508a0a51d215cf02839779801b8badf6fa67c7e4f72ba4b96e5941cdcdfc"
+        },
+        {
+          "path": "rhwp-webfont-cache/de09ac3899e69803c4b5b259e6e466d40104a7c7fade68906b659be1e51267e8/font.otf",
+          "sha256": "1ebd0517e30de7174bc45c8411f8ac35187c879662ebf73f93eb5f25448c2a3e"
+        },
+        {
+          "path": "rhwp-webfont-cache/def44260cd311e1d498482f4c652114a92188940ecf65c585b6e8578cba2ebb9/font.otf",
+          "sha256": "75f36828366a8771fdb41000e56c1d0824ac3e1d2bf1ed320fbb135016876d6e"
+        },
+        {
+          "path": "rhwp-webfont-cache/e6711d90383262a127b4d6d3718c5bfffc7f1a1729b5f51c65d38869e8a83998/font.otf",
+          "sha256": "cf25067096058d9eb8944d8a0d8bfc5045adfba29b1985881877045605590c81"
+        },
+        {
+          "path": "rhwp-webfont-cache/ecf6022b46c650d0d612fe93c5acb8f909751bda9f30c81161b9a713caa388b5/font.otf",
+          "sha256": "94de26a11aa25619526ac8183fde4f46e74e22c527acb42aea2e93f5313bbc5b"
+        },
+        {
+          "path": "rhwp-webfont-cache/f6724af00dc78cb708a5ea64c6dfb003ce4f1e1c47399998eaf2ff791642213d/font.otf",
+          "sha256": "d65f807e7356ea61acbb6af525ef6f254d945b07545263cb90d3585b367f72dd"
+        },
+        {
+          "path": "workspace/source/ttfs/opensource/NotoSansKR-ExtraLight.ttf",
+          "sha256": "67b4003e2be99ea44a7c957e4b35acde1b5e6e82a54fe195c5598c3c617bc2e3"
+        },
+        {
+          "path": "workspace/source/ttfs/opensource/NotoSansKR-Regular.ttf",
+          "sha256": "6e06a7fe5d696ca719894a23f36bb2b1be8c816a5937cd4ad0f23ca67780dd74"
+        },
+        {
+          "path": "workspace/source/ttfs/opensource/NotoSansSymbols2-Regular.ttf",
+          "sha256": "876598db5f1e3bef2bc77c4d94c5b0d5d2c1620be4878a06f18fb5434e331688"
+        },
+        {
+          "path": "workspace/source/ttfs/opensource/RHWPOldHangul-Regular.otf",
+          "sha256": "0a32ff354d11c955f819d84d91e695927d41aca0fd74b4a286b6235345101af4"
+        },
+        {
+          "path": "workspace/source/ttfs/opensource/RHWPPublicBatang-Regular.ttf",
+          "sha256": "7e3aee5ee1d8f44cc37d35dbd07e5f66414fee5ce552ebda6b4347643d9d0b78"
+        },
+        {
+          "path": "workspace/source/assets/fonts/Cafe24Ssurround-v2.0.woff2",
+          "sha256": "2d726dbf8863d66e6d5cf56e2532c5d14d8a4b514461b565c513c1da6ae2f41a"
+        },
+        {
+          "path": "workspace/source/assets/fonts/Cafe24Supermagic-Regular-v1.0.woff2",
+          "sha256": "65434a217b9532867a1fe41417d0ad51210a60027a51dca40748aafed48ef0ba"
+        },
+        {
+          "path": "workspace/source/assets/fonts/D2Coding-Bold.woff2",
+          "sha256": "cf59ac9e719ce9888870ec012cdf8cbc8ffdb632f823652d5b3ba3236ce6b7c8"
+        },
+        {
+          "path": "workspace/source/assets/fonts/D2Coding-Regular.woff2",
+          "sha256": "4d3fa8ed66fedcb1787f200bd75637b816b09057fc06da0aa783e3b305a726d8"
+        },
+        {
+          "path": "workspace/source/assets/fonts/GowunBatang-Bold.woff2",
+          "sha256": "aef1b91ea9ea4688fb296044959b38dfeeaa3e1650af5d543a2b5c160fa30b36"
+        },
+        {
+          "path": "workspace/source/assets/fonts/GowunBatang-Regular.woff2",
+          "sha256": "0c6a288aa0c12081dccde769c312f71f290b353243747dd24fb8c57f94f01d72"
+        },
+        {
+          "path": "workspace/source/assets/fonts/GowunDodum-Regular.woff2",
+          "sha256": "349c098a6181952dab564bf891b8efcacfbf855adc28d40b4aa2e5937c101c56"
+        },
+        {
+          "path": "workspace/source/assets/fonts/Happiness-Sans-Bold.woff2",
+          "sha256": "54becdfd4f7f58e872eba8fbc67778e29cff94c1cd03f9a0ebadfbe482b4aba0"
+        },
+        {
+          "path": "workspace/source/assets/fonts/Happiness-Sans-Regular.woff2",
+          "sha256": "4fc37e7663c3d440b5a6af6938bde0c6618b666553ed521745f3362050bd4988"
+        },
+        {
+          "path": "workspace/source/assets/fonts/Happiness-Sans-Title.woff2",
+          "sha256": "057e6821a062d9192964d99cf058fe6608230e9e4a464c9652b3756e02460e22"
+        },
+        {
+          "path": "workspace/source/assets/fonts/HappinessSansVF.woff2",
+          "sha256": "cd29de60acf8c466938400561fcbfb14812dd5981f4f78b0c8da74609682423c"
+        },
+        {
+          "path": "workspace/source/assets/fonts/LatinModernMath-Regular.woff2",
+          "sha256": "b11060f37967c090457580275129d0d7da1d5fbfc82b04e78c91aa31977f547c"
+        },
+        {
+          "path": "workspace/source/assets/fonts/LatinModernMath-VariableOutline-subset.otf",
+          "sha256": "c3b70b3a6ad5d7b03fb9c86067b6fc212b3a084870a9acff13238190137bf260"
+        },
+        {
+          "path": "workspace/source/assets/fonts/NanumGothic-Bold.woff2",
+          "sha256": "f1a3a97599e73746b1af08f88bc542c0f6b091818ffa67b31efb5b88d49ebc2e"
+        },
+        {
+          "path": "workspace/source/assets/fonts/NanumGothic-ExtraBold.woff2",
+          "sha256": "a1961b5f8820d1c03519e21858508bedd32ea9f748805db5cad11536404c1801"
+        },
+        {
+          "path": "workspace/source/assets/fonts/NanumGothic-Regular.woff2",
+          "sha256": "b2b25ce9c9179e0a4c867bd2610e1db5595965345aa1cdb857964ab802c4ee3e"
+        },
+        {
+          "path": "workspace/source/assets/fonts/NanumGothicCoding-Bold.woff2",
+          "sha256": "81c3ae9d714c4b31fb0fac7596e4a472e1a19776193a4a595e6f7e5b23daeeb3"
+        },
+        {
+          "path": "workspace/source/assets/fonts/NanumGothicCoding-Regular.woff2",
+          "sha256": "6bd0831252dc3bd96f3257ec4eaf794d88ffb185346eb5d3f889248a7a3c6239"
+        },
+        {
+          "path": "workspace/source/assets/fonts/NanumMyeongjo-Bold.woff2",
+          "sha256": "65c47ec072dd91cbaac538f4482be3185fb0896b5f3909aa8a9834604b1eec08"
+        },
+        {
+          "path": "workspace/source/assets/fonts/NanumMyeongjo-ExtraBold.woff2",
+          "sha256": "dda2e9b5d670b63dd66a9a83468ee0ee9e64bef09d4fc24771865a7ab2529332"
+        },
+        {
+          "path": "workspace/source/assets/fonts/NanumMyeongjo-Regular.woff2",
+          "sha256": "52d27bf4ee205020a4aa9eb19ef4835e4aa04a94f7742b13e69e5c8b9a74072a"
+        },
+        {
+          "path": "workspace/source/assets/fonts/NotoSansKR-Bold.woff2",
+          "sha256": "dab3d492daa687386292cff1499225db580f931f800ee0d124eb0636378c6020"
+        },
+        {
+          "path": "workspace/source/assets/fonts/NotoSansKR-ExtraLight.woff2",
+          "sha256": "3b5cac6af73fd94fa91ded10f6cfc54c7ce52189986fe7ca6fd457208f1d3673"
+        },
+        {
+          "path": "workspace/source/assets/fonts/NotoSansKR-Regular.woff2",
+          "sha256": "d1bf8649914a4fe9477a8735bf056383e44e466141fb3d61897252e06d900c1a"
+        },
+        {
+          "path": "workspace/source/assets/fonts/NotoSansMath-Regular.woff2",
+          "sha256": "6836027b99d29fd0e6f668cf0c2e89107de4131b91116cd96516ad4a7e19d66d"
+        },
+        {
+          "path": "workspace/source/assets/fonts/NotoSansSymbols2-Regular.ttf",
+          "sha256": "876598db5f1e3bef2bc77c4d94c5b0d5d2c1620be4878a06f18fb5434e331688"
+        },
+        {
+          "path": "workspace/source/assets/fonts/NotoSerifKR-Bold.woff2",
+          "sha256": "504d6af6abb882acd912d47bafa383c4512a6c8c33635e4e8fb37111d9310941"
+        },
+        {
+          "path": "workspace/source/assets/fonts/NotoSerifKR-Regular.woff2",
+          "sha256": "c9a1e3ac69994d680883b53b1fd83d520733b704792522a932bfaa276117de45"
+        },
+        {
+          "path": "workspace/source/assets/fonts/Pretendard-Black.woff2",
+          "sha256": "c5fd0c3568fc1368a3edc0d0fbb36df029935954276e3573451b3bae09e27296"
+        },
+        {
+          "path": "workspace/source/assets/fonts/Pretendard-Bold.woff2",
+          "sha256": "4609c3356e536fafe38f4add0daeceb3d8595d3057bce13c428c33ddbd43d362"
+        },
+        {
+          "path": "workspace/source/assets/fonts/Pretendard-ExtraBold.woff2",
+          "sha256": "dd7c1e156f508eb962acc7a33a7a1896d1e0b71e11156fad96e731689ceb6dc3"
+        },
+        {
+          "path": "workspace/source/assets/fonts/Pretendard-ExtraLight.woff2",
+          "sha256": "df43dc9165dff4542114674bcd8b79b7daae6dec004004586d5d076fec6fe2aa"
+        },
+        {
+          "path": "workspace/source/assets/fonts/Pretendard-Light.woff2",
+          "sha256": "b7426635cce2ea2b95c9c802e43fba1c620e0dafaf25f737c069b8b4e09fa841"
+        },
+        {
+          "path": "workspace/source/assets/fonts/Pretendard-Medium.woff2",
+          "sha256": "d03481330eeba0659ab5b87f25ceb504a35de377dd90a0d0aba2982eb2d05e2c"
+        },
+        {
+          "path": "workspace/source/assets/fonts/Pretendard-Regular.woff2",
+          "sha256": "fad853f7f47c6c8b103171e7193fa095708cdcd70850a71d93aa5379e8a61d63"
+        },
+        {
+          "path": "workspace/source/assets/fonts/Pretendard-SemiBold.woff2",
+          "sha256": "c863f76a7de5c1ddc1ed8b2fa794964530774592c4f31407a84e2a2ae93f17f0"
+        },
+        {
+          "path": "workspace/source/assets/fonts/Pretendard-Thin.woff2",
+          "sha256": "1539755224a64719d5b18406762c476db74fcc299b9e4641ca1e9812fbc7a09b"
+        },
+        {
+          "path": "workspace/source/assets/fonts/RHWPOldHangul-Regular.woff2",
+          "sha256": "1a45a61e9a320c1bc62ca1401f7b23ceffffe8133dc2a9650ad4e12524f8dcab"
+        },
+        {
+          "path": "workspace/source/assets/fonts/RHWPPublicBatang-Regular.woff2",
+          "sha256": "20d454f45cdf29cc4619e769f1f59f3b8920941b6b274a530e82d3b75e24dbfb"
+        },
+        {
+          "path": "workspace/source/assets/fonts/SpoqaHanSans-Regular.woff2",
+          "sha256": "6568bf80b50c14f2e54f56f2c07e668416f39f880baf5ea2825d315767f98f69"
+        }
+      ]
+    }
+  },
+  "checkpoint": "workspace/official-candidate-png/equation-hwp/silhouette-checkpoint.json"
+}

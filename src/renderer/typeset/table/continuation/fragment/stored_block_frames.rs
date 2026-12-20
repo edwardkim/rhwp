@@ -120,10 +120,23 @@ impl TypesetEngine {
                 input.start.cursor_row, scan.end_row_height_override,
                 budget.reflow_blank_avail_for_rows, budget.source_frame_bottom);
         }
+        // 블록의 첫 조각은 여는 되감김 대신, 쪽 머리에서 시작해 저장 프레임을 가득 채운 칸이 인증한다.
+        let opening_source_page = input.start.start_cut.is_empty()
+            && budget.reflow_blank_avail_for_rows.is_some_and(|frame| {
+                layout.row_block_opening_cut_fills_source_page(
+                    table,
+                    (first, end),
+                    &scan.split_end_cut,
+                    frame - (scan.consumed - occupied),
+                    input.source.styles,
+                )
+            });
+        let original_source_page = original_source_page || opening_source_page;
         if !input.start.is_continuation
-            || !input.start.start_cut_is_block
+            || !(input.start.start_cut_is_block || opening_source_page)
             || input.start.cursor_row != first
-            || scan.end_row != end
+            || scan.end_row <= first
+            || scan.end_row > end
             || scan.end_row_height_override.is_some()
             || input.row_cursor_is_nested
             || st.current_height > 0.5
@@ -139,7 +152,9 @@ impl TypesetEngine {
         // 원본이 별도로 인증한 빈 띠가 있으면 그 물리 하단이 권위다.
         let has_explicit_bottom = budget.source_frame_bottom.is_some()
             || input.start.stored_fragment_body_bottom_inset.is_some();
-        let closing_height = if has_explicit_bottom {
+        // 블록 끝 행에 닿지 않은 조각도 원본 쪽 프레임 한 장을 차지한다. 빈 띠는 이 조각의 끝 행이 받는다.
+        let stop = scan.end_row;
+        let closing_height = if has_explicit_bottom || stop != end {
             None
         } else {
             layout.stored_text_block_closing_height(
@@ -171,8 +186,7 @@ impl TypesetEngine {
             return None;
         }
         let mut rows = input.source.measured_table.row_heights.clone();
-        let mut used = 0.0;
-        for row in first..end {
+        for row in first..stop {
             rows[row] = layout.row_block_cut_row_content_height(
                 table,
                 first,
@@ -182,12 +196,28 @@ impl TypesetEngine {
                 &scan.split_end_cut,
                 input.source.styles,
             );
-            used += rows[row];
         }
+        // 걸친 칸의 조각 상자(내용을 다 쓴 칸의 안여백 띠 포함)는 배치와 같은 예약을 쓴다.
+        layout.reserve_block_continuation_span_heights(
+            table,
+            (first, end),
+            &mut rows[first..stop],
+            &input.start.start_cut,
+            &scan.split_end_cut,
+            input.source.styles,
+        );
+        let used: f64 = rows[first..stop].iter().sum();
         if used > height {
-            return None;
+            // 행별 내용 높이는 일반 칸의 선언 최소를 포함해 조각의 실제 점유(`occupied`)보다 클 수
+            // 있다. 점유가 프레임에 드는 것은 위에서 확인했으므로 끝 행 상자를 프레임 끝에서 닫는다.
+            let excess = used - height;
+            if excess > rows[stop - 1] {
+                return None;
+            }
+            rows[stop - 1] -= excess;
+        } else {
+            rows[stop - 1] += height - used;
         }
-        rows[end - 1] += height - used;
         if std::env::var_os("RHWP_TABLE_DRIFT").is_some() {
             eprintln!(
                 "TABLE_ACCEPTED_BLOCK_PAGE: pi={} rows={}..{} physical={:.6} content={:.6}",
@@ -280,9 +310,18 @@ impl TypesetEngine {
         let future_content =
             layout.row_block_cut_remaining_height(table, first, end, &scan.split_end_cut, styles);
         let remaining = frame.rows.iter().sum::<f64>() - frame.accepted;
-        let height = room
-            .min((remaining - future_content).max(occupied))
-            .max(occupied);
+        // 원본 선언 합이 두 조각의 내용을 모두 담으면 다음 조각의 내용을 남기고 이 조각이
+        // 나머지를 받는다. 내용이 선언 합을 넘어 두 조각 합을 선언으로 지킬 수 없으면, 이
+        // 조각은 남은 선언 상자를 쪽 끝 닫는 선까지 받는다. mode4 최종보고서 2024 Print
+        // 404쪽 부표1 행 2–3: 선언 114.69px, 이 쪽 내용 64.56px, 다음 쪽 내용 51px.
+        // 한/글은 첫 조각을 쪽 끝 72.4px 까지 긋고 405쪽 조각을 내용 51px 로 둔다.
+        // 1342000 교육과정 연결 맵 2020 Print 92쪽도 첫 조각이 쪽 끝(712px)에서 닫힌다.
+        let share = if remaining - future_content < occupied {
+            remaining
+        } else {
+            remaining - future_content
+        };
+        let height = room.min(share.max(occupied)).max(occupied);
         let mut rows = input.source.measured_table.row_heights.clone();
         let mut rest = height;
         // 이번 컷의 가시 행에만 수용한 높이를 넣는다. 나머지 원본 행은

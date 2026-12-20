@@ -32,6 +32,7 @@ pub(super) fn draw_synthetic_bold_paths(
     origin: (f32, f32),
     paint: &Paint,
     raster_target: bool,
+    pdf_source: Option<&str>,
 ) -> bool {
     let mut path_font = font.clone();
     path_font.set_hinting(skia_safe::FontHinting::None);
@@ -59,7 +60,7 @@ pub(super) fn draw_synthetic_bold_paths(
         floor_stroke_to_device(canvas, &mut stroke, true);
         (fill, stroke)
     });
-    for (path, position) in paths.iter().zip(positions) {
+    for (path, position) in paths.iter().zip(&positions) {
         canvas.save();
         canvas.translate((position.x, position.y));
         if let Some((fill, stroke)) = &raster_paints {
@@ -70,6 +71,22 @@ pub(super) fn draw_synthetic_bold_paths(
             canvas.draw_path(path, paint);
         }
         canvas.restore();
+    }
+    if let Some(source) = pdf_source {
+        // The painted paths have no text mapping. Keep the original cluster
+        // (including compatibility substitutions) at the same absolute positions.
+        // No text is added on the fallback path, where draw_str owns it.
+        let mut invisible = Paint::default();
+        invisible.set_alpha(0);
+        canvas.draw_glyphs_utf8(
+            &glyphs,
+            &positions,
+            &vec![0; glyphs.len()],
+            source,
+            (0.0, 0.0),
+            &path_font,
+            &invisible,
+        );
     }
     true
 }

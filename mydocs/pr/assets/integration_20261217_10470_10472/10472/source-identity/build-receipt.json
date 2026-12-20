@@ -1,0 +1,33 @@
+{
+  "original_sha": "f4a0e945f506e35c34b16bda9632a5fbd22d442f",
+  "candidate_sha": "7e4e5514cfa2d55f781b5d593f5096e9b5ceb552",
+  "original_archive_sha256": "f9443131fdf664ca09cc42eb2f48973112611d625f675024e6555eba395f8bdd",
+  "candidate_archive_sha256": "d9259d8b060afd34ebd1fd8c9a9c75d09eff169e997c4fcdf94184a17b34f278",
+  "original_wasm": {
+    "platform": "Linux x86_64",
+    "rustc": "1.93.1",
+    "wasm_pack": "0.15.2",
+    "profile": "release standard web, wasm-opt",
+    "duration_seconds": 1535,
+    "files": {
+      "rhwp.js": "b1aa02b39f769410ba5d22e8ca8043dcac0d5c2ae99511bab98acb7d5d64086c",
+      "rhwp_bg.wasm": "dfeeb760c8bd8588130746b06d375077765b5b9403e60b07197b289a46014b34"
+    }
+  },
+  "candidate_wasm": {
+    "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "rustc": "rustc 1.93.1 (01f6ddf75 2026-02-11)\nbinary: rustc\ncommit-hash: 01f6ddf7588f42ae2d7eb0a2f21d44e8e96674cf\ncommit-date: 2026-02-11\nhost: aarch64-apple-darwin\nrelease: 1.93.1\nLLVM version: 21.1.8",
+    "wasm_pack": "wasm-pack 0.15.2",
+    "profile": "release-standard-web",
+    "files": {
+      "rhwp.js": "b1aa02b39f769410ba5d22e8ca8043dcac0d5c2ae99511bab98acb7d5d64086c",
+      "rhwp_bg.wasm": "4cf7ed677e9fdab4bda40e60ccc77c4b0e789acad09c42c4d246dd1188c84b82"
+    }
+  },
+  "native_binaries": {
+    "original": "7ae594299736d113703bfdc19471acc3d39ceec9eaac220ec0c55bc5039b69ca",
+    "candidate": "f9f0adb67928579f2babc2243370154f07960a163bf048c0d79c372dbb9d901b"
+  },
+  "native_build_profile": "locked release native-skia; Linux x86_64 rustc 1.93.1",
+  "native_execution": "Both binaries on the same Ubuntu host; all 40 pages in one invocation per compatibility mode; same 7 font programs."
+}

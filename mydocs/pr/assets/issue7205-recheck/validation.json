@@ -1,0 +1,63 @@
+{
+  "source": "7f3e46a7a559e8cb905b667dbcd7a397cfc713a7",
+  "original_hwp_sha256": "ef10261cd29325116028e4f4f3e6be1a72c675eb771bddfd8484e7fe5aa94b4e",
+  "anomaly": {
+    "pageCount": 115,
+    "overflowCount": 0,
+    "offCanvasCount": 0,
+    "overlapCount": 0,
+    "textOverlapCount": 0
+  },
+  "wasm_bbox": [
+    {
+      "ext": "hwp",
+      "pageCount": 115,
+      "first": {
+        "pageIndex": 0,
+        "x": 79.4,
+        "y": 79.4,
+        "width": 597.2,
+        "height": 977.7
+      },
+      "current": {
+        "pageIndex": 113,
+        "x": 79.4,
+        "y": 79.4,
+        "width": 597.2,
+        "height": 992.6
+      },
+      "firstBottom": 1057.1000000000001,
+      "currentBottom": 1072,
+      "invalidPageRejected": true
+    },
+    {
+      "ext": "hwpx",
+      "pageCount": 115,
+      "first": {
+        "pageIndex": 0,
+        "x": 79.4,
+        "y": 79.4,
+        "width": 597.2,
+        "height": 977.7
+      },
+      "current": {
+        "pageIndex": 113,
+        "x": 79.4,
+        "y": 79.4,
+        "width": 597.2,
+        "height": 992.6
+      },
+      "firstBottom": 1057.1000000000001,
+      "currentBottom": 1072,
+      "invalidPageRejected": true
+    }
+  ],
+  "replacement_tests": [
+    "scoped_edit_refreshes_the_warm_cell_and_preserves_published_cuts",
+    "new_edit_stales_the_previous_job_and_flush_uses_the_latest_edit",
+    "insert_and_delete_publish_the_same_cuts_as_a_synchronous_flush"
+  ],
+  "replacement_tests_passed": 3,
+  "full_nextest": 15452,
+  "historic_visual_reference": "mydocs/pr/assets/issues7813_8100/stage3/README.md"
+}

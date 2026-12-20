@@ -1,0 +1,356 @@
+[
+  {
+    "key": "agri-vocational",
+    "backend": "native",
+    "source_base": "13aec302fce22bc112653673261fb83279268e7d",
+    "source_candidate": "b5285f2331bdfc0b98c9486a89994f4cdebd71b2",
+    "base_page_counts": {
+      "rhwp": 610,
+      "pdf": 609
+    },
+    "candidate_page_counts": {
+      "rhwp": 609,
+      "pdf": 609
+    },
+    "base_binary_sha256": "3ebf4f4d8d110e2f8520676a11aa4b767bbc184784bbb7d716cbf8252cf2fad3",
+    "candidate_binary_sha256": "59cfa2188e70dfe641536bde004955b109872f40319fc1d4c411106ae4dce443",
+    "base_cases": 609,
+    "candidate_cases": 609,
+    "same_number_pairs": 609,
+    "new_candidate_pages": [],
+    "unmatched_base_pages": [],
+    "maximum_drop_pp": "0.00032",
+    "drops_over_2pp": [],
+    "base_tsv": "agri-vocational/native/base-raw.tsv",
+    "candidate_tsv": "agri-vocational/native/candidate-raw.tsv"
+  },
+  {
+    "key": "agri-vocational",
+    "backend": "wasm",
+    "source_base": "13aec302fce22bc112653673261fb83279268e7d",
+    "source_candidate": "b5285f2331bdfc0b98c9486a89994f4cdebd71b2",
+    "base_page_counts": {
+      "rhwp": 610,
+      "pdf": 609
+    },
+    "candidate_page_counts": {
+      "rhwp": 609,
+      "pdf": 609
+    },
+    "base_binary_sha256": "3ebf4f4d8d110e2f8520676a11aa4b767bbc184784bbb7d716cbf8252cf2fad3",
+    "candidate_binary_sha256": "59cfa2188e70dfe641536bde004955b109872f40319fc1d4c411106ae4dce443",
+    "base_cases": 609,
+    "candidate_cases": 609,
+    "same_number_pairs": 609,
+    "new_candidate_pages": [],
+    "unmatched_base_pages": [],
+    "maximum_drop_pp": "0.00032",
+    "drops_over_2pp": [],
+    "base_tsv": "agri-vocational/wasm/base-raw.tsv",
+    "candidate_tsv": "agri-vocational/wasm/candidate-raw.tsv"
+  },
+  {
+    "key": "employment-status",
+    "backend": "native",
+    "source_base": "13aec302fce22bc112653673261fb83279268e7d",
+    "source_candidate": "b5285f2331bdfc0b98c9486a89994f4cdebd71b2",
+    "base_page_counts": {
+      "rhwp": 32,
+      "pdf": 32
+    },
+    "candidate_page_counts": {
+      "rhwp": 32,
+      "pdf": 32
+    },
+    "base_binary_sha256": "3ebf4f4d8d110e2f8520676a11aa4b767bbc184784bbb7d716cbf8252cf2fad3",
+    "candidate_binary_sha256": "59cfa2188e70dfe641536bde004955b109872f40319fc1d4c411106ae4dce443",
+    "base_cases": 32,
+    "candidate_cases": 32,
+    "same_number_pairs": 32,
+    "new_candidate_pages": [],
+    "unmatched_base_pages": [],
+    "maximum_drop_pp": "0.00000",
+    "drops_over_2pp": [],
+    "base_tsv": "employment-status/native/base-raw.tsv",
+    "candidate_tsv": "employment-status/native/candidate-raw.tsv"
+  },
+  {
+    "key": "employment-status",
+    "backend": "wasm",
+    "source_base": "13aec302fce22bc112653673261fb83279268e7d",
+    "source_candidate": "b5285f2331bdfc0b98c9486a89994f4cdebd71b2",
+    "base_page_counts": {
+      "rhwp": 32,
+      "pdf": 32
+    },
+    "candidate_page_counts": {
+      "rhwp": 32,
+      "pdf": 32
+    },
+    "base_binary_sha256": "3ebf4f4d8d110e2f8520676a11aa4b767bbc184784bbb7d716cbf8252cf2fad3",
+    "candidate_binary_sha256": "59cfa2188e70dfe641536bde004955b109872f40319fc1d4c411106ae4dce443",
+    "base_cases": 32,
+    "candidate_cases": 32,
+    "same_number_pairs": 32,
+    "new_candidate_pages": [],
+    "unmatched_base_pages": [],
+    "maximum_drop_pp": "0.00000",
+    "drops_over_2pp": [],
+    "base_tsv": "employment-status/wasm/base-raw.tsv",
+    "candidate_tsv": "employment-status/wasm/candidate-raw.tsv"
+  },
+  {
+    "key": "origin-label",
+    "backend": "native",
+    "source_base": "13aec302fce22bc112653673261fb83279268e7d",
+    "source_candidate": "b5285f2331bdfc0b98c9486a89994f4cdebd71b2",
+    "base_page_counts": {
+      "rhwp": 16,
+      "pdf": 16
+    },
+    "candidate_page_counts": {
+      "rhwp": 16,
+      "pdf": 16
+    },
+    "base_binary_sha256": "3ebf4f4d8d110e2f8520676a11aa4b767bbc184784bbb7d716cbf8252cf2fad3",
+    "candidate_binary_sha256": "59cfa2188e70dfe641536bde004955b109872f40319fc1d4c411106ae4dce443",
+    "base_cases": 16,
+    "candidate_cases": 16,
+    "same_number_pairs": 16,
+    "new_candidate_pages": [],
+    "unmatched_base_pages": [],
+    "maximum_drop_pp": "0.00000",
+    "drops_over_2pp": [],
+    "base_tsv": "origin-label/native/base-raw.tsv",
+    "candidate_tsv": "origin-label/native/candidate-raw.tsv"
+  },
+  {
+    "key": "origin-label",
+    "backend": "wasm",
+    "source_base": "13aec302fce22bc112653673261fb83279268e7d",
+    "source_candidate": "b5285f2331bdfc0b98c9486a89994f4cdebd71b2",
+    "base_page_counts": {
+      "rhwp": 16,
+      "pdf": 16
+    },
+    "candidate_page_counts": {
+      "rhwp": 16,
+      "pdf": 16
+    },
+    "base_binary_sha256": "3ebf4f4d8d110e2f8520676a11aa4b767bbc184784bbb7d716cbf8252cf2fad3",
+    "candidate_binary_sha256": "59cfa2188e70dfe641536bde004955b109872f40319fc1d4c411106ae4dce443",
+    "base_cases": 16,
+    "candidate_cases": 16,
+    "same_number_pairs": 16,
+    "new_candidate_pages": [],
+    "unmatched_base_pages": [],
+    "maximum_drop_pp": "0.00000",
+    "drops_over_2pp": [],
+    "base_tsv": "origin-label/wasm/base-raw.tsv",
+    "candidate_tsv": "origin-label/wasm/candidate-raw.tsv"
+  },
+  {
+    "key": "serious-accident",
+    "backend": "native",
+    "source_base": "13aec302fce22bc112653673261fb83279268e7d",
+    "source_candidate": "b5285f2331bdfc0b98c9486a89994f4cdebd71b2",
+    "base_page_counts": {
+      "rhwp": 15,
+      "pdf": 15
+    },
+    "candidate_page_counts": {
+      "rhwp": 15,
+      "pdf": 15
+    },
+    "base_binary_sha256": "3ebf4f4d8d110e2f8520676a11aa4b767bbc184784bbb7d716cbf8252cf2fad3",
+    "candidate_binary_sha256": "59cfa2188e70dfe641536bde004955b109872f40319fc1d4c411106ae4dce443",
+    "base_cases": 15,
+    "candidate_cases": 15,
+    "same_number_pairs": 15,
+    "new_candidate_pages": [],
+    "unmatched_base_pages": [],
+    "maximum_drop_pp": "0.00000",
+    "drops_over_2pp": [],
+    "base_tsv": "serious-accident/native/base-raw.tsv",
+    "candidate_tsv": "serious-accident/native/candidate-raw.tsv"
+  },
+  {
+    "key": "serious-accident",
+    "backend": "wasm",
+    "source_base": "13aec302fce22bc112653673261fb83279268e7d",
+    "source_candidate": "b5285f2331bdfc0b98c9486a89994f4cdebd71b2",
+    "base_page_counts": {
+      "rhwp": 15,
+      "pdf": 15
+    },
+    "candidate_page_counts": {
+      "rhwp": 15,
+      "pdf": 15
+    },
+    "base_binary_sha256": "3ebf4f4d8d110e2f8520676a11aa4b767bbc184784bbb7d716cbf8252cf2fad3",
+    "candidate_binary_sha256": "59cfa2188e70dfe641536bde004955b109872f40319fc1d4c411106ae4dce443",
+    "base_cases": 15,
+    "candidate_cases": 15,
+    "same_number_pairs": 15,
+    "new_candidate_pages": [],
+    "unmatched_base_pages": [],
+    "maximum_drop_pp": "0.00000",
+    "drops_over_2pp": [],
+    "base_tsv": "serious-accident/wasm/base-raw.tsv",
+    "candidate_tsv": "serious-accident/wasm/candidate-raw.tsv"
+  },
+  {
+    "key": "education-cost",
+    "backend": "native",
+    "source_base": "13aec302fce22bc112653673261fb83279268e7d",
+    "source_candidate": "b5285f2331bdfc0b98c9486a89994f4cdebd71b2",
+    "base_page_counts": {
+      "rhwp": 12,
+      "pdf": 12
+    },
+    "candidate_page_counts": {
+      "rhwp": 12,
+      "pdf": 12
+    },
+    "base_binary_sha256": "3ebf4f4d8d110e2f8520676a11aa4b767bbc184784bbb7d716cbf8252cf2fad3",
+    "candidate_binary_sha256": "59cfa2188e70dfe641536bde004955b109872f40319fc1d4c411106ae4dce443",
+    "base_cases": 12,
+    "candidate_cases": 12,
+    "same_number_pairs": 12,
+    "new_candidate_pages": [],
+    "unmatched_base_pages": [],
+    "maximum_drop_pp": "0.00000",
+    "drops_over_2pp": [],
+    "base_tsv": "education-cost/native/base-raw.tsv",
+    "candidate_tsv": "education-cost/native/candidate-raw.tsv"
+  },
+  {
+    "key": "education-cost",
+    "backend": "wasm",
+    "source_base": "13aec302fce22bc112653673261fb83279268e7d",
+    "source_candidate": "b5285f2331bdfc0b98c9486a89994f4cdebd71b2",
+    "base_page_counts": {
+      "rhwp": 12,
+      "pdf": 12
+    },
+    "candidate_page_counts": {
+      "rhwp": 12,
+      "pdf": 12
+    },
+    "base_binary_sha256": "3ebf4f4d8d110e2f8520676a11aa4b767bbc184784bbb7d716cbf8252cf2fad3",
+    "candidate_binary_sha256": "59cfa2188e70dfe641536bde004955b109872f40319fc1d4c411106ae4dce443",
+    "base_cases": 12,
+    "candidate_cases": 12,
+    "same_number_pairs": 12,
+    "new_candidate_pages": [],
+    "unmatched_base_pages": [],
+    "maximum_drop_pp": "0.00000",
+    "drops_over_2pp": [],
+    "base_tsv": "education-cost/wasm/base-raw.tsv",
+    "candidate_tsv": "education-cost/wasm/candidate-raw.tsv"
+  },
+  {
+    "key": "kps-ai",
+    "backend": "native",
+    "source_base": "13aec302fce22bc112653673261fb83279268e7d",
+    "source_candidate": "b5285f2331bdfc0b98c9486a89994f4cdebd71b2",
+    "base_page_counts": {
+      "rhwp": 77,
+      "pdf": 77
+    },
+    "candidate_page_counts": {
+      "rhwp": 77,
+      "pdf": 77
+    },
+    "base_binary_sha256": "3ebf4f4d8d110e2f8520676a11aa4b767bbc184784bbb7d716cbf8252cf2fad3",
+    "candidate_binary_sha256": "59cfa2188e70dfe641536bde004955b109872f40319fc1d4c411106ae4dce443",
+    "base_cases": 1,
+    "candidate_cases": 1,
+    "same_number_pairs": 1,
+    "new_candidate_pages": [],
+    "unmatched_base_pages": [],
+    "maximum_drop_pp": "0.00000",
+    "drops_over_2pp": [],
+    "base_tsv": "kps-ai/native/base-raw.tsv",
+    "candidate_tsv": "kps-ai/native/candidate-raw.tsv"
+  },
+  {
+    "key": "kps-ai",
+    "backend": "wasm",
+    "source_base": "13aec302fce22bc112653673261fb83279268e7d",
+    "source_candidate": "b5285f2331bdfc0b98c9486a89994f4cdebd71b2",
+    "base_page_counts": {
+      "rhwp": 77,
+      "pdf": 77
+    },
+    "candidate_page_counts": {
+      "rhwp": 77,
+      "pdf": 77
+    },
+    "base_binary_sha256": "3ebf4f4d8d110e2f8520676a11aa4b767bbc184784bbb7d716cbf8252cf2fad3",
+    "candidate_binary_sha256": "59cfa2188e70dfe641536bde004955b109872f40319fc1d4c411106ae4dce443",
+    "base_cases": 1,
+    "candidate_cases": 1,
+    "same_number_pairs": 1,
+    "new_candidate_pages": [],
+    "unmatched_base_pages": [],
+    "maximum_drop_pp": "0.00000",
+    "drops_over_2pp": [],
+    "base_tsv": "kps-ai/wasm/base-raw.tsv",
+    "candidate_tsv": "kps-ai/wasm/candidate-raw.tsv"
+  },
+  {
+    "key": "linked-info-press",
+    "backend": "native",
+    "source_base": "13aec302fce22bc112653673261fb83279268e7d",
+    "source_candidate": "b5285f2331bdfc0b98c9486a89994f4cdebd71b2",
+    "base_page_counts": {
+      "rhwp": 3,
+      "pdf": 4
+    },
+    "candidate_page_counts": {
+      "rhwp": 4,
+      "pdf": 4
+    },
+    "base_binary_sha256": "3ebf4f4d8d110e2f8520676a11aa4b767bbc184784bbb7d716cbf8252cf2fad3",
+    "candidate_binary_sha256": "59cfa2188e70dfe641536bde004955b109872f40319fc1d4c411106ae4dce443",
+    "base_cases": 3,
+    "candidate_cases": 4,
+    "same_number_pairs": 3,
+    "new_candidate_pages": [
+      4
+    ],
+    "unmatched_base_pages": [],
+    "maximum_drop_pp": "0.00000",
+    "drops_over_2pp": [],
+    "base_tsv": "linked-info-press/native/base-raw.tsv",
+    "candidate_tsv": "linked-info-press/native/candidate-raw.tsv"
+  },
+  {
+    "key": "linked-info-press",
+    "backend": "wasm",
+    "source_base": "13aec302fce22bc112653673261fb83279268e7d",
+    "source_candidate": "b5285f2331bdfc0b98c9486a89994f4cdebd71b2",
+    "base_page_counts": {
+      "rhwp": 3,
+      "pdf": 4
+    },
+    "candidate_page_counts": {
+      "rhwp": 4,
+      "pdf": 4
+    },
+    "base_binary_sha256": "3ebf4f4d8d110e2f8520676a11aa4b767bbc184784bbb7d716cbf8252cf2fad3",
+    "candidate_binary_sha256": "59cfa2188e70dfe641536bde004955b109872f40319fc1d4c411106ae4dce443",
+    "base_cases": 3,
+    "candidate_cases": 4,
+    "same_number_pairs": 3,
+    "new_candidate_pages": [
+      4
+    ],
+    "unmatched_base_pages": [],
+    "maximum_drop_pp": "0.00000",
+    "drops_over_2pp": [],
+    "base_tsv": "linked-info-press/wasm/base-raw.tsv",
+    "candidate_tsv": "linked-info-press/wasm/candidate-raw.tsv"
+  }
+]

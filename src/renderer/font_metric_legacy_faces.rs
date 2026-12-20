@@ -13,6 +13,9 @@ mod konghan;
 #[path = "font_metric_legacy_system.rs"]
 mod system;
 
+#[path = "font_metric_hci_hollyhock.rs"]
+mod hollyhock;
+
 static ASCII_0: [u16; 95] = [
     400, 500, 400, 660, 660, 1000, 1000, 400, 500, 500, 500, 1000, 400, 500, 400, 500, 660, 660,
     660, 660, 660, 660, 660, 660, 660, 660, 500, 500, 500, 1000, 500, 660, 1000, 782, 713, 764,
@@ -63,12 +66,15 @@ static BULLET_2: [u16; 1] = [1000];
 // CBTA Print47쪽의 굵게는 HCI Poppy CID83의500/1000em을 소비한다.
 // 조회와 glyph-fit은 아래 서식 범위를 함께 확인하며 기존 대체 폭을 보존한다.
 static EN_DASH_2: [u16; 1] = [1000];
-static RANGES_2: [LatinRange; 4] = [
+static RANGES_2: [LatinRange; 5] = [
     LatinRange {
         start: 0x0020,
         end: 0x007e,
         widths: &ASCII_2,
     },
+    // 독립 Print의 원본 83쪽·분할 140쪽 Type3 전진은 616/1000em이다.
+    // 용역설계서의 영문 슬롯을 굴림으로 인쇄해도 17쪽 수식은 이 전진을 유지한다.
+    single(0x00d7, &[616]),
     LatinRange {
         start: 0x2013,
         end: 0x2013,
@@ -225,7 +231,7 @@ const fn single(code: u32, widths: &'static [u16]) -> LatinRange {
     }
 }
 
-pub(super) static METRICS: [FontMetric; 9] = [
+pub(super) static METRICS: [FontMetric; 11] = [
     FontMetric {
         name: "신명 디나루 (HFT)",
         bold: false,
@@ -288,14 +294,27 @@ pub(super) static METRICS: [FontMetric; 9] = [
         latin_ranges: &super::SINMYEONG_JUNGMYEONGJO_LATIN_RANGES,
         hangul: None,
     },
+    // [#8480] 한컴 Print의 한양견고딕 굵은 제목(17pt, 장평 90%)에서
+    // 한글 원점 간격은 21.36px, 공백은 10.2px다. 원래 폭은 유지하고
+    // 다른 HFT와 같이 공백을 제외한 전진에만 굵기 간격을 적용한다.
+    FontMetric {
+        name: "한양견고딕 (HFT)",
+        bold: false,
+        italic: false,
+        em_size: 1024,
+        latin_ranges: &super::HANYANGKYUNGOTHIC_LATIN_RANGES,
+        hangul: Some(&super::FONT_266_HANGUL),
+    },
     konghan::METRIC,
     system::METRIC,
+    hollyhock::METRIC,
 ];
 
 /// HFT로 해소한 선언 face에만 원본 프로그램의 메트릭 이름을 공급한다.
 pub(crate) fn metric_face_name(requested: &str) -> Option<&'static str> {
     match requested {
         "한양신명조" | "HanyangSinMyeongJo" => Some("한양신명조 (HFT)"),
+        "한양견고딕" | "HanyangKyunGothic" => Some("한양견고딕 (HFT)"),
         "한양중고딕" | "HanyangJungGothic" => Some("한양중고딕 (HFT)"),
         "신명 디나루" => Some("신명 디나루 (HFT)"),
         "신명 신그래픽" => Some("신명 신그래픽 (HFT)"),
@@ -304,6 +323,7 @@ pub(crate) fn metric_face_name(requested: &str) -> Option<&'static str> {
         "신명 중명조" => Some("신명 중명조 (HFT)"),
         "중간공한" | "Konghan Normal" => Some("중간공한 (HFT)"),
         "시스템" => Some("시스템 (HFT)"),
+        "HCI Hollyhock" => Some("HCI Hollyhock (HFT)"),
         _ => None,
     }
 }

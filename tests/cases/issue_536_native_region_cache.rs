@@ -15,14 +15,20 @@ use rhwp::native_host::region_cache::{
     MAX_TILE_CACHE_ENTRIES,
 };
 use rhwp::native_host::{NativeDocumentSession, NativeFrame, NativeHostError};
-use rhwp::paint::{CacheHint, ClipKind, GroupKind, LayerNode, PageLayerTree, PaintOp};
+use rhwp::paint::{
+    CacheHint, ClipKind, GroupKind, LayerNode, PageLayerTree, PaintOp, RenderProfile,
+};
 use rhwp::renderer::font_environment::FontEnvironment;
 use rhwp::renderer::layer_renderer::RasterRenderOptions;
 use rhwp::renderer::raster_pixels::{RasterPixels, RasterRegion, RasterRegionPixels};
-use rhwp::renderer::render_tree::{BoundingBox, EllipseNode, RectangleNode};
+use rhwp::renderer::render_tree::{BoundingBox, EllipseNode, ImageNode, RectangleNode};
 use rhwp::renderer::skia::{SkiaLayerRenderer, SkiaRegionPlan, SkiaTilePlan};
 use rhwp::renderer::{GradientFillInfo, ShapeStyle};
 use rhwp::{DocumentCore, HwpError};
+
+mod raster_pages {
+    include!("../support/native_raster_pages.rs");
+}
 
 fn request() -> RasterRegion {
     RasterRegion {
@@ -51,6 +57,50 @@ fn culling_shape(bounds: BoundingBox, stroke_width: f64) -> LayerNode {
             ),
         )],
     )
+}
+
+#[test]
+fn static_picture_cache_accounts_for_decoded_arena_images() {
+    let bounds = BoundingBox::new(0.0, 0.0, 32.0, 32.0);
+    let mut tree = PageLayerTree::new(
+        bounds.width,
+        bounds.height,
+        LayerNode::group(
+            bounds,
+            None,
+            vec![culling_shape(bounds, 0.25)],
+            CacheHint::StaticSubtree,
+            GroupKind::Generic,
+        ),
+    );
+    let options = RasterRenderOptions::default();
+    let renderer = SkiaLayerRenderer::new().with_cache_limits(1, 128 * 1024);
+    let reference = renderer.render_pixels_with_options(&tree, options).unwrap();
+    let plain_cost = renderer.cache_stats().pictures.approximate_bytes;
+    assert!(plain_cost > 0);
+
+    let mut surface = skia_safe::surfaces::raster_n32_premul((64, 64)).unwrap();
+    surface.canvas().clear(skia_safe::Color::WHITE);
+    let image = skia_safe::png_encoder::encode_image(
+        None::<&mut skia_safe::gpu::DirectContext>,
+        &surface.image_snapshot(),
+        &Default::default(),
+    )
+    .unwrap();
+    tree.resources.intern_image_bytes(image.as_bytes());
+
+    let with_image = renderer.render_pixels_with_options(&tree, options).unwrap();
+    assert_eq!(with_image.bytes, reference.bytes);
+    assert_eq!(
+        renderer.cache_stats().pictures.approximate_bytes,
+        plain_cost + image.size() + 64 * 64 * 4,
+    );
+
+    let limited = SkiaLayerRenderer::new().with_cache_limits(1, plain_cost + image.size());
+    let uncached = limited.render_pixels_with_options(&tree, options).unwrap();
+    assert_eq!(uncached.bytes, reference.bytes);
+    assert_eq!(limited.cache_stats().pictures.entries, 0);
+    assert_eq!(limited.cache_stats().pictures.skipped_oversized, 1);
 }
 
 #[test]
@@ -352,6 +402,164 @@ fn cold_fixed_tiles_match_with_culling_enabled_or_disabled() {
             (reference.origin_x, reference.origin_y)
         );
         assert_eq!(result.pixels.bytes, reference.pixels.bytes);
+    }
+}
+
+fn cold_tile_image_tree(nodes: Vec<LayerNode>, cache_hint: CacheHint) -> PageLayerTree {
+    let bounds = BoundingBox::new(0.0, 0.0, 1600.0, 120.0);
+    PageLayerTree::new(
+        bounds.width,
+        bounds.height,
+        LayerNode::group(bounds, None, nodes, cache_hint, GroupKind::Generic),
+    )
+}
+
+fn cold_tile_image_leaf(bbox: BoundingBox, image: ImageNode) -> LayerNode {
+    // This is deliberately not the ink rectangle. The proof must use the op.
+    let layer_bounds = BoundingBox::new(900.0, 90.0, 1.0, 1.0);
+    LayerNode::leaf(layer_bounds, None, vec![PaintOp::image(bbox, image, None)])
+}
+
+fn tile_blue_png() -> Vec<u8> {
+    let mut encoded = std::io::Cursor::new(Vec::new());
+    image::RgbaImage::from_pixel(2, 2, image::Rgba([0, 0, 255, 255]))
+        .write_to(&mut encoded, image::ImageFormat::Png)
+        .unwrap();
+    encoded.into_inner()
+}
+
+#[test]
+fn cold_fixed_screen_tiles_skip_offscreen_simple_bitmap_replay() {
+    let mut png = ImageNode::new(1, Some(tile_blue_png()));
+    // Ordinary saved pictures can carry an explicit full source window.
+    png.crop = Some((0, 0, 150, 150));
+    png.original_size_hu = Some((150, 150));
+    let mut encoded = Vec::new();
+    image::codecs::jpeg::JpegEncoder::new(&mut encoded)
+        .encode(
+            &[220, 30, 70].repeat(4),
+            2,
+            2,
+            image::ExtendedColorType::Rgb8,
+        )
+        .unwrap();
+    let jpeg = ImageNode::new(2, Some(encoded));
+    const OFFSCREEN: u32 = 12;
+    let nodes = [
+        cold_tile_image_leaf(BoundingBox::new(-0.25, 7.5, 8.0, 8.0), png.clone()),
+        cold_tile_image_leaf(BoundingBox::new(16.75, 9.5, 7.0, 8.0), jpeg.clone()),
+    ]
+    .into_iter()
+    .chain((0..OFFSCREEN).map(|i| {
+        cold_tile_image_leaf(
+            BoundingBox::new(1000.0 + 20.0 * f64::from(i), 7.0, 8.0, 8.0),
+            if i % 2 == 0 {
+                png.clone()
+            } else {
+                jpeg.clone()
+            },
+        )
+    }))
+    .collect();
+    let tree = cold_tile_image_tree(nodes, CacheHint::None);
+    let region = RasterRegion {
+        x: 0.0,
+        y: 0.0,
+        width: 32.0,
+        height: 32.0,
+    };
+    for scale in [0.75, 1.25] {
+        let options = RasterRenderOptions {
+            scale,
+            ..Default::default()
+        };
+        let enabled = SkiaLayerRenderer::new().with_cache_limits(0, 0);
+        let disabled = SkiaLayerRenderer::new()
+            .with_cache_limits(0, 0)
+            .with_viewport_culling(false);
+        let result = enabled
+            .render_tiled_region_pixels_with_options(&tree, region, options)
+            .unwrap();
+        let reference = disabled
+            .render_tiled_region_pixels_with_options(&tree, region, options)
+            .unwrap();
+        assert_eq!(result.pixels.bytes, reference.pixels.bytes);
+        assert!(result
+            .pixels
+            .bytes
+            .chunks_exact(4)
+            .any(|pixel| pixel == [0, 0, 255, 255]));
+        // With retention disabled each simple draw reaches one decoded-image lookup.
+        assert_eq!(
+            disabled.cache_stats().images.misses,
+            u64::from(OFFSCREEN) + 2
+        );
+        assert_eq!(enabled.cache_stats().images.misses, 2);
+    }
+}
+
+#[test]
+fn cold_fixed_screen_tiles_retain_unproved_bitmap_replay() {
+    let raw = ImageNode::new(1, Some(tile_blue_png()));
+    let mut cropped = raw.clone();
+    cropped.crop = Some((0, 0, 75, 150));
+    cropped.original_size_hu = Some((150, 150));
+    let mut rotated = raw.clone();
+    rotated.transform.rotation = 30.0;
+    let mut translucent = raw.clone();
+    translucent.opacity = 0.5;
+    let broken_header = ImageNode::new(1, Some(b"\x89PNG\r\n\x1a\n".to_vec()));
+    let offscreen = BoundingBox::new(1000.0, 10.0, 8.0, 8.0);
+    let tree = cold_tile_image_tree(
+        [cropped, rotated, translucent, broken_header]
+            .into_iter()
+            .map(|image| cold_tile_image_leaf(offscreen, image))
+            .collect(),
+        CacheHint::None,
+    );
+    let renderer = SkiaLayerRenderer::new().with_cache_limits(0, 0);
+    renderer
+        .render_tiled_region_pixels_with_options(&tree, request(), RasterRenderOptions::default())
+        .unwrap();
+    assert_eq!(renderer.cache_stats().images.misses, 4);
+}
+
+#[test]
+fn cold_fixed_tiles_keep_bitmap_replay_in_picture_recording_and_print() {
+    let raw = ImageNode::new(1, Some(tile_blue_png()));
+    let offscreen = BoundingBox::new(1000.0, 10.0, 8.0, 8.0);
+    let clip = BoundingBox::new(40.0, 5.0, 10.0, 20.0);
+    for (profile, hint) in [
+        (RenderProfile::Screen, CacheHint::StaticSubtree),
+        (RenderProfile::Print, CacheHint::None),
+    ] {
+        let mut tree = cold_tile_image_tree(
+            vec![
+                cold_tile_image_leaf(BoundingBox::new(5.0, 6.0, 8.0, 8.0), raw.clone()),
+                LayerNode::clip_rect(
+                    clip,
+                    None,
+                    clip,
+                    cold_tile_image_leaf(offscreen, raw.clone()),
+                    ClipKind::Generic,
+                ),
+            ],
+            hint,
+        );
+        tree.profile = profile;
+        let renderer = SkiaLayerRenderer::new();
+        renderer
+            .render_tiled_region_pixels_with_options(
+                &tree,
+                request(),
+                RasterRenderOptions::default(),
+            )
+            .unwrap();
+        let stats = renderer.cache_stats();
+        assert_eq!(stats.images.hits + stats.images.misses, 2);
+        if hint == CacheHint::StaticSubtree {
+            assert_eq!(stats.pictures.entries, 1);
+        }
     }
 }
 
@@ -1349,6 +1557,156 @@ fn edits_undo_and_redo_invalidate_region_snapshots_and_stamp_new_revision() {
 }
 
 #[test]
+fn middle_body_insert_replays_only_the_edited_page_and_tiles() {
+    // Exercise the raster change with glyphs covered by the Native CI font.
+    let mut editor = raster_pages::editor(3, "ABC");
+    let session = editor.session();
+    let caret: serde_json::Value =
+        serde_json::from_str(&session.document().get_cursor_rect_native(0, 3, 0).unwrap()).unwrap();
+    assert_eq!(caret["pageIndex"], 1);
+    let region = RasterRegion {
+        x: caret["x"].as_f64().unwrap() - 4.0,
+        y: caret["y"].as_f64().unwrap() - 4.0,
+        width: 100.0,
+        height: 40.0,
+    };
+    let scale = 0.5;
+    let mut before = Vec::new();
+    for page in 0..3 {
+        before.push((
+            session.render_region(page, region, scale).unwrap(),
+            session.render_tiled_region(page, region, scale).unwrap(),
+        ));
+    }
+    let warmed = session.region_cache_stats();
+    assert_eq!(warmed.entries, 3);
+    assert_eq!(warmed.tile_entries, 3);
+
+    let edit = editor.replace_selection(0, "Z").unwrap();
+    let session = editor.session();
+    assert_eq!(session.region_cache_stats().entries, 2);
+    assert_eq!(session.region_cache_stats().tile_entries, 2);
+    for (page, (old_page, old_tile)) in before.iter().enumerate() {
+        let page = page as u32;
+        let current = session.render_region(page, region, scale).unwrap();
+        let tile = session.render_tiled_region(page, region, scale).unwrap();
+        assert_eq!(current.revision, edit.revision);
+        assert_eq!(tile.revision, edit.revision);
+        assert!(!session.is_frame_current(old_page.revision, old_page.font_generation));
+        assert_eq!(current.pixels, tile.pixels);
+        if page == 1 {
+            assert_ne!(current.pixels, old_page.pixels);
+            assert_ne!(tile.pixels, old_tile.pixels);
+        } else {
+            assert_eq!(current.pixels, old_page.pixels);
+            assert_eq!(tile.pixels, old_tile.pixels);
+        }
+    }
+    let after = session.region_cache_stats();
+    assert_eq!(after.replays, warmed.replays + 1);
+    assert_eq!(after.tile_replays, warmed.tile_replays + 1);
+}
+
+#[test]
+fn ime_commit_batch_replays_only_the_edited_page_of_seventeen() {
+    use rhwp::native_host::editor::ime_edit::{
+        NativeImeEdit, NativeImeReplacement, NativeImeUtf16Range,
+    };
+
+    const PAGES: u32 = 17;
+    let mut editor = raster_pages::editor(PAGES, "ABC");
+    let context = editor.ime_edit_context(0).unwrap();
+    assert_eq!(context.context.text, "ABC");
+    let size = editor.session().page_size(0).unwrap();
+    let region = RasterRegion {
+        x: 0.0,
+        y: 0.0,
+        width: size.width,
+        height: size.height,
+    };
+    let scale = 0.25;
+    for page in 0..PAGES {
+        editor
+            .session()
+            .render_tiled_region(page, region, scale)
+            .unwrap();
+    }
+    let warm = editor.session().region_cache_stats();
+    assert_eq!(warm.tile_entries, PAGES as usize);
+
+    // One localized replacement through the batch transaction, which
+    // publishes a document revision without forwarding an affected-page hint.
+    let edit = editor
+        .apply_ime_edit(
+            0,
+            &context,
+            NativeImeEdit::CommitBatch {
+                replacements: vec![NativeImeReplacement {
+                    range: NativeImeUtf16Range { start: 1, end: 1 },
+                    text: "Z".into(),
+                }],
+                selection: None,
+            },
+        )
+        .unwrap();
+    assert_eq!(
+        editor.ime_edit_context(edit.revision).unwrap().context.text,
+        "AZBC"
+    );
+    let session = editor.session();
+    let mut tiles = Vec::new();
+    let mut replayed = Vec::new();
+    for page in 0..PAGES {
+        let before = session.region_cache_stats().tile_replays;
+        let tile = session.render_tiled_region(page, region, scale).unwrap();
+        if session.region_cache_stats().tile_replays != before {
+            replayed.push(page);
+        }
+        assert_eq!(tile.revision, edit.revision);
+        tiles.push(tile.pixels);
+    }
+    let after = session.region_cache_stats();
+    let replays = after.tile_replays - warm.tile_replays;
+    let hits = after.tile_hits - warm.tile_hits;
+    eprintln!("IME CommitBatch tile replays {replays}, hits {hits}, replayed pages {replayed:?}");
+    assert_eq!((replays, hits), (1, u64::from(PAGES - 1)));
+    assert_eq!(replayed, [PAGES / 2]);
+    // Rebuild every tree and raster from the edited document.
+    session.clear_caches();
+    assert_eq!(session.region_cache_stats().retained_bytes, 0);
+    for (page, tile) in tiles.iter().enumerate() {
+        let full = session.render_page(page as u32, scale).unwrap();
+        assert!(full.pixels == *tile, "stale tile on page {page}");
+    }
+}
+
+#[test]
+fn region_snapshots_at_multiple_scales_survive_edits_on_other_pages() {
+    let mut editor = raster_pages::editor(3, "가나다");
+    let scales = [0.5, 0.625];
+    let warm = scales.map(|scale| editor.session().render_region(0, request(), scale).unwrap());
+    let first = editor.replace_selection(0, "한").unwrap();
+    let edited_page = editor.session().render_region(1, request(), 0.5).unwrap();
+    editor
+        .set_selection(first.revision, raster_pages::body_point(2))
+        .unwrap();
+    let second = editor.replace_selection(first.revision, "글").unwrap();
+    let session = editor.session();
+    let before = session.region_cache_stats();
+    for (scale, old) in scales.into_iter().zip(warm) {
+        let frame = session.render_region(0, request(), scale).unwrap();
+        assert_eq!(frame.revision, second.revision);
+        assert_eq!(frame.pixels, old.pixels);
+    }
+    let frame = session.render_region(1, request(), 0.5).unwrap();
+    assert_eq!(frame.revision, second.revision);
+    assert_eq!(frame.pixels, edited_page.pixels);
+    let after = session.region_cache_stats();
+    assert_eq!(after.hits - before.hits, 3);
+    assert_eq!(after.replays, before.replays);
+}
+
+#[test]
 fn composition_preview_and_cancel_invalidate_without_leaving_a_stale_cached_page() {
     let session = session(true);
     for page in 0..2 {
@@ -2125,4 +2483,34 @@ mod runtime_contracts {
             assert!(matches!(completion.result.unwrap(), Output::Frame { .. }));
         }
     }
+}
+
+#[test]
+fn static_picture_tiles_keep_separate_transforms_and_share_equivalent_tree_entries() {
+    let tree = tile_boundary_page();
+    let viewport = RasterRegion {
+        x: 0.0,
+        y: 0.0,
+        width: tree.page_width,
+        height: tree.page_height,
+    };
+    let options = RasterRenderOptions::default();
+    let cached = SkiaLayerRenderer::new();
+    let cold = cached
+        .render_tiled_region_pixels_with_options(&tree, viewport, options)
+        .unwrap();
+    assert_eq!(cached.cache_stats().pictures.misses, 4);
+    assert_eq!(cached.cache_stats().pictures.entries, 4);
+
+    let warm = cached
+        .render_tiled_region_pixels_with_options(&tree.clone(), viewport, options)
+        .unwrap();
+    assert_eq!(cached.cache_stats().pictures.hits, 4);
+
+    let uncached = SkiaLayerRenderer::new()
+        .with_cache_limits(0, 0)
+        .render_tiled_region_pixels_with_options(&tree, viewport, options)
+        .unwrap();
+    assert_eq!(cold, warm);
+    assert_eq!(cold, uncached);
 }

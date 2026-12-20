@@ -1,0 +1,61 @@
+{
+  "candidate": "a30f253552a672f3636ba2175fa358de1ae96658",
+  "edits": {
+    "base": {
+      "hwp/after-text": {
+        "exit_code": 0,
+        "input_unchanged": true,
+        "output_created": true
+      },
+      "hwpx/after-text": {
+        "exit_code": 0,
+        "input_unchanged": true,
+        "output_created": true
+      },
+      "hwp/before-only": {
+        "exit_code": 0,
+        "input_unchanged": true,
+        "output_created": true
+      },
+      "hwpx/before-only": {
+        "exit_code": 0,
+        "input_unchanged": true,
+        "output_created": true
+      }
+    },
+    "candidate": {
+      "hwp/after-text": {
+        "exit_code": 1,
+        "input_unchanged": true,
+        "output_created": false
+      },
+      "hwpx/after-text": {
+        "exit_code": 1,
+        "input_unchanged": true,
+        "output_created": false
+      },
+      "hwp/before-only": {
+        "exit_code": 0,
+        "input_unchanged": true,
+        "output_created": true,
+        "resaved_tables": [
+          {
+            "rows": 4,
+            "cols": 2
+          }
+        ]
+      },
+      "hwpx/before-only": {
+        "exit_code": 0,
+        "input_unchanged": true,
+        "output_created": true,
+        "resaved_tables": [
+          {
+            "rows": 4,
+            "cols": 2
+          }
+        ]
+      }
+    }
+  }
+}

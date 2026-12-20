@@ -1,0 +1,55 @@
+{
+  "oracle_input": {
+    "filename": "section-start-expected.hwpx",
+    "bytes": 11945,
+    "sha256": "a9aeaa512d3c8c10b223f0f82a43ba6b7963cbe19a1a037e9e3d4f3155dfd804"
+  },
+  "oracle_pdf": {
+    "filename": "section-start-expected-2020.pdf",
+    "bytes": 11319,
+    "sha256": "4dd548cb32fd8f17f2fb899360ebf8727bb4e1fddbfce6cd155492b45be223dd"
+  },
+  "conical_input": {
+    "filename": "conical-center-contract.hwpx",
+    "bytes": 8750,
+    "sha256": "0268b7dd751592d6ce6b089b4148dd4f038183f284410e652a5f1834402bcc48"
+  },
+  "conical_pdf": {
+    "filename": "conical-center-contract-2020.pdf",
+    "bytes": 19746,
+    "sha256": "9c2894462a93cb1c88960dfcd9b1e84e90022757540a9e34cab7537c76be9c0f"
+  },
+  "oracle_print_receipt": {
+    "engine": "2020",
+    "hancom_version": "11.0.0.9172",
+    "logical_page_count": 1,
+    "pdf_page_count": 1,
+    "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+    "pdf_print_method": 0,
+    "sha256": "4dd548cb32fd8f17f2fb899360ebf8727bb4e1fddbfce6cd155492b45be223dd"
+  },
+  "actual_reopened_saved_inputs": {
+    "hwp": {
+      "input_sha256": "dde2128d5da9b136fe89692018c9a9b8b623c9a7835afea34b666379bb6820de",
+      "print": "pdf/issue9930/section-twice-hwp-2020.pdf",
+      "print_sha256": "fdb11ab6abcbf2faac4c63ba64efb971da66b92d489e5dcca28baff456773888",
+      "raster_sha256": "97225ca9b6d5cab889394d394e8f5bfb182f8c59cecbbc14d2d818ae01201419",
+      "same_96dpi_raster_as_independent_oracle": true,
+      "pages": 1,
+      "output_method": "hancom2020_pdf_driver_one_up",
+      "engine": "2020",
+      "hancom_version": "11.0.0.9172"
+    },
+    "hwpx": {
+      "input_sha256": "fb0c542f30045167265ad537b211119671cce5b59c2777d94b49f5cb389576a9",
+      "print": "pdf/issue9930/section-twice-hwpx-2020.pdf",
+      "print_sha256": "3fb1debe1cbd30e66104648753651f8dda8394703ac906d9de3323c7608655ca",
+      "raster_sha256": "97225ca9b6d5cab889394d394e8f5bfb182f8c59cecbbc14d2d818ae01201419",
+      "same_96dpi_raster_as_independent_oracle": true,
+      "pages": 1,
+      "output_method": "hancom2020_pdf_driver_one_up",
+      "engine": "2020",
+      "hancom_version": "11.0.0.9172"
+    }
+  }
+}

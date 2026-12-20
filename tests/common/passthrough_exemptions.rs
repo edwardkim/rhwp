@@ -1,9 +1,21 @@
 // 검사 유형: 관계형 소스 가드의 위임 분류. PDF 일치율·실물 px 기대값은 비해당이다.
-// 주석 갱신: 2026-11-10 15:57 KST.
+// 주석 갱신: 2026-12-18 10:03 KST.
 /// 무효화하지 않는 `pub fn (&mut self)` 전수 목록 — (파일, 함수, 분류, 근거).
 ///
 /// 파일 경로는 [`SCAN_ROOT`] 기준 상대 경로다. 병합 `devel` 기준 46건(2026-08-30 동결).
 const EXEMPT: &[(&str, &str, Exempt, &str)] = &[
+    (
+        "commands/text_editing.rs",
+        "delete_range_in_cell_by_path",
+        Exempt::DelegatesTo("delete_cell_range_by_path"),
+        "글자 축 셀 삭제 공통 함수가 개체 변경·구역 원본 스트림 무효화를 함께 수행한다.",
+    ),
+    (
+        "commands/text_editing.rs",
+        "delete_range_in_cell_by_path_logical_native",
+        Exempt::DelegatesTo("delete_cell_range_by_path"),
+        "논리 캐럿 축 셀 삭제 공통 함수가 개체 변경·구역 원본 스트림 무효화를 함께 수행한다.",
+    ),
     (
         "commands/object_ops/shape.rs",
         "apply_shape_z_order_pairs_native",
@@ -226,6 +238,24 @@ const EXEMPT: &[(&str, &str, Exempt, &str)] = &[
         "register_hft_outline_font_candidates_native",
         Exempt::SessionState,
         "실제 후보 순서의 paint 전용 CFF 세션만 원자적으로 등록·교체한다. legacy_font_outline_contract가 공개 단일·분할 API의 저장 IR·HWP 바이트 보존과 오류 시 기존 후보 보존을 검사한다. raw stream을 무효화할 문서 편집은 하지 않는다.",
+    ),
+    (
+        "viewport_layout.rs",
+        "set_viewport_editing_page",
+        Exempt::SessionState,
+        "편집 시 우선 계산할 쪽 수를 ViewportLayout.demand에 기록한다.",
+    ),
+    (
+        "viewport_layout.rs",
+        "advance_viewport_layout",
+        Exempt::SessionState,
+        "저장된 문단·필드를 읽어 조판 커서와 공개 쪽을 갱신한다. 번호 마커와 현재·전체 쪽 표시값은 조판 파생값이며 원본 필드·구역 스트림을 보존한다.",
+    ),
+    (
+        "viewport_layout.rs",
+        "finish_viewport_layout",
+        Exempt::SessionState,
+        "남은 조판을 advance_viewport_layout으로 완료한다. 저장할 문단·컨트롤과 DocInfo를 보존한다.",
     ),
     (
         "font_environment.rs",
@@ -563,6 +593,12 @@ const EXEMPT: &[(&str, &str, Exempt, &str)] = &[
         "복사 — `self.clipboard` / `self.paste_cascade_count` 만 변경.",
     ),
     (
+        "commands/clipboard.rs",
+        "copy_table_cell_range_native",
+        Exempt::SessionState,
+        "셀 블록 복사 — 원본 표는 읽고 독립 표를 복제하여 클립보드와 cascade 상태만 변경.",
+    ),
+    (
         "commands/document.rs",
         "begin_batch_native",
         Exempt::SessionState,
@@ -632,7 +668,13 @@ const EXEMPT: &[(&str, &str, Exempt, &str)] = &[
         "commands/picture_transform_journal.rs",
         "capture_picture_transform_native",
         Exempt::SessionState,
-        "[#6806] 그림 common/shape 변환 상태를 복제해 Undo 저널과 ID만 갱신. 원본 문서 IR·구역 raw는 읽기만 한다.",
+        "[#6806] 그림 변환과 필요한 본문 줄 상태를 복제해 Undo 저널과 ID만 갱신. 원본 문서 IR·구역 raw는 읽기만 한다.",
+    ),
+    (
+        "commands/picture_transform_journal.rs",
+        "seal_picture_transform_native",
+        Exempt::SessionState,
+        "[#6806] 본문 줄을 변경하지 않고 그림 변환 저널의 저장 범위만 축소한다.",
     ),
     (
         "commands/picture_transform_journal.rs",
@@ -800,6 +842,12 @@ const EXEMPT: &[(&str, &str, Exempt, &str)] = &[
         "[#5819] 기본 옵션을 전달하는 래퍼. 공통 표 생성 함수가 구역 raw_stream을 무효화한다.",
     ),
     (
+        "commands/object_ops/table.rs",
+        "create_table_with_options_native",
+        Exempt::DelegatesTo("create_block_table"),
+        "행 높이 없이 부르는 래퍼. 행 높이까지 받는 공통 생성 함수가 구역 raw_stream을 무효화한다.",
+    ),
+    (
         "commands/table_ops.rs",
         "paste_table_cells_transposed_as_new_table_native",
         Exempt::DelegatesTo("create_table_native"),
@@ -831,6 +879,12 @@ const EXEMPT: &[(&str, &str, Exempt, &str)] = &[
         "insert_text_native",
         Exempt::DelegatesTo("insert_text_at_caret_native"),
         "[#7444] 얇은 래퍼 — 개체 뒤 여부만 false 로 넘기고 삽입·무효화는 위임 대상이 한다.",
+    ),
+    (
+        "commands/text_editing.rs",
+        "replace_body_text_local_native",
+        Exempt::DelegatesTo("replace_body_text_local"),
+        "본문 치환과 구역 raw_stream 무효화는 replace_body_text_local이 수행하고, 이 함수는 편집 결과를 JSON으로 반환한다.",
     ),
     (
         "commands/text_editing.rs",

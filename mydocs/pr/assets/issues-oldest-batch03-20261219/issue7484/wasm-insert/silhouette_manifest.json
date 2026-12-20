@@ -1,0 +1,209 @@
+{
+  "key": "png-pair",
+  "mode": "silhouette_only",
+  "run_state": "complete",
+  "requested_pages": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "completed_pages": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "missing_pages": [],
+  "tsv": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-003/claim-tsv/issue7484/wasm-insert/silhouette.tsv",
+  "tsv_sha256": "46ca210065f8f67bc6a79bfc1aeca1b1d36505f9c8749da7c93ff198a3c40675",
+  "dpi": null,
+  "radius_px": 2,
+  "inputs": [
+    {
+      "page": 1,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-003/7484-wasm-r3/sweep/insert/rhwp_png/rhwp_001.png",
+      "rhwp_sha256": "672c201ef20ee4322e4e636873f94e2e629fb565a4e7903d65aebffda387bf1c",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-003/7484-wasm-r3/sweep/insert/pdf_png/pdf-001.png",
+      "pdf_sha256": "09b1413a0fd0b10d0ef66e25b75a10d77ed726834ac8b34d63e4843e1d28b1c6"
+    },
+    {
+      "page": 2,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-003/7484-wasm-r3/sweep/insert/rhwp_png/rhwp_002.png",
+      "rhwp_sha256": "3d49435745396896c461296b9741b0bdc5c8934d690ca5eef3fecbbc0cbb74cd",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-003/7484-wasm-r3/sweep/insert/pdf_png/pdf-002.png",
+      "pdf_sha256": "06c24669c1b8eaf9f9d68bd80bcea9500ae0a843bc19d735c1817bffffd13da7"
+    },
+    {
+      "page": 3,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-003/7484-wasm-r3/sweep/insert/rhwp_png/rhwp_003.png",
+      "rhwp_sha256": "3d3a16e8784b8b46e7e9d31edc2a62ec0d08c65edd9101718362600ad138576a",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-003/7484-wasm-r3/sweep/insert/pdf_png/pdf-003.png",
+      "pdf_sha256": "131e4b35bee4e16e762c04271cf62d5884e8678c7e5a1069172e8c2a9f1a6701"
+    },
+    {
+      "page": 4,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-003/7484-wasm-r3/sweep/insert/rhwp_png/rhwp_004.png",
+      "rhwp_sha256": "2c4fc0b861634f50500d2edd2c68dbebe1eab1b5ac401bd38edaf850f6296b17",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-003/7484-wasm-r3/sweep/insert/pdf_png/pdf-004.png",
+      "pdf_sha256": "664cd6704d2e908d43cd7df9be5e1ff73b332988f4b0ec742962c119ea715623"
+    },
+    {
+      "page": 5,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-003/7484-wasm-r3/sweep/insert/rhwp_png/rhwp_005.png",
+      "rhwp_sha256": "5782756875ecdcd25e38a53a598a9931041b1f934f6593f9cf61ad515b387694",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-003/7484-wasm-r3/sweep/insert/pdf_png/pdf-005.png",
+      "pdf_sha256": "6ae4286b609fe0d5063013fb503d30865c720db790c9995b198e001538f892b9"
+    },
+    {
+      "page": 6,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-003/7484-wasm-r3/sweep/insert/rhwp_png/rhwp_006.png",
+      "rhwp_sha256": "eb9e814a9ef66276226810e24c0c61335eb9eee5fef8ef6d9183bd0c2d908bf3",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-003/7484-wasm-r3/sweep/insert/pdf_png/pdf-006.png",
+      "pdf_sha256": "c9833b5e87c2224ad03a402d1d8cf421a61931bb85bf72d4447a22d738e7abed"
+    },
+    {
+      "page": 7,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-003/7484-wasm-r3/sweep/insert/rhwp_png/rhwp_007.png",
+      "rhwp_sha256": "e6a9e5157aecd20cf7240d75312295d800c6c1a2fe2701853f776af4bc8281ce",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-003/7484-wasm-r3/sweep/insert/pdf_png/pdf-007.png",
+      "pdf_sha256": "1f6ae32eb0b352918926956921b31b30687c969d39dd4c0b0da3ed3ab9041798"
+    },
+    {
+      "page": 8,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-003/7484-wasm-r3/sweep/insert/rhwp_png/rhwp_008.png",
+      "rhwp_sha256": "0b261cb27b6122204502db4fa62dbab8c97a390d9209739d5489e353050f04d7",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-003/7484-wasm-r3/sweep/insert/pdf_png/pdf-008.png",
+      "pdf_sha256": "f0d08ec3aaedb10703ca6423ba92f521dc47211202da7f3ce068e9c83d22959d"
+    },
+    {
+      "page": 9,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-003/7484-wasm-r3/sweep/insert/rhwp_png/rhwp_009.png",
+      "rhwp_sha256": "b8ad3871ca6e21b3152642a0814655f74028827f49bef9cadf816c8491de4794",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-003/7484-wasm-r3/sweep/insert/pdf_png/pdf-009.png",
+      "pdf_sha256": "9e79b94ca8cf5ad4c2524971df1909ed971d41e1b2df48d5692161b8b0aaaf43"
+    }
+  ],
+  "metrics": [
+    {
+      "page": 1,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 86438,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 2,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 86814,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 3,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 87031,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 4,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 86920,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 5,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 87092,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 6,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 86956,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 7,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 86832,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 8,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 79095,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 9,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 79836,
+      "tolerant_content_match_percent": 100.0
+    }
+  ],
+  "silhouette_method": "threshold_boundary_color_support_v1",
+  "image_decoding": {
+    "alpha_background": "#ffffff",
+    "script_sha256": "319623fb7f2f32c82a006c2170ba580d02f1a93c1d0b910a48d5fa3a0b2ecfa6",
+    "pillow_version": "12.3.0",
+    "pillow_core_sha256": "ee754300d3bda6413b80ddabe3a7ed7b419e1b0468bf2830e2b19fe68f14be42",
+    "zlib_version": "1.3.1.zlib-ng"
+  },
+  "color_tolerance": 32,
+  "pr_review_gate": {
+    "status": "not_evaluated",
+    "metric": "silhouette_raw_match_percent",
+    "minimum_silhouette_raw_match_percent": 90.0,
+    "below_threshold_pages": [],
+    "unavailable_metric_pages": [],
+    "font_mismatch_evidence": null,
+    "document_page_counts": null,
+    "page_count_mismatch": false,
+    "reason": "실루엣 보조값만 산출; 직접 시각·각주·본문 소유 검토 필요"
+  }
+}

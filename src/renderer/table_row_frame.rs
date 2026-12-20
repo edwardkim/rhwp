@@ -4,10 +4,51 @@
 use crate::model::{
     control::Control,
     paragraph::{ColumnBreakType, LineSeg, Paragraph},
+    shape::{SizeCriterion, TextWrap, VertRelTo},
     table::Table,
 };
 use crate::renderer::float_placement::ParagraphFloatPlacement;
 use crate::renderer::hwpunit_to_px;
+
+/// 엇갈려 병합된 셀이 위·아래 경계를 정한 행의 물리 높이를 닫는다.
+///
+/// 셀 간격이 없는 비인라인 표에서는 한 행으로 닫힌 셀의 높이와 표 전체의 절대 높이를
+/// 함께 보존한다. 병합 셀만 지나는 행 하나의 높이가 정해지지 않았고 그 행의 위와 아래에
+/// 각각 독립된 칸 경계가 있으면, 표의 나머지 높이가 두 경계 사이의 공간이다.
+/// 행 높이 하한을 모두 적용한 전체 표만 받는다. 일반 행 확대와 여러 미결정 행의 배분은
+/// 호출자의 높이 맞춤 경로가 처리한다.
+pub(crate) fn fit_staggered_rowspan_height(
+    table: &Table,
+    row_heights: &mut [f64],
+    residual: f64,
+) -> bool {
+    if table.common.treat_as_char
+        || table.common.height_criterion != SizeCriterion::Absolute
+        || table.cell_spacing != 0
+        || row_heights.len() != usize::from(table.row_count)
+    {
+        return false;
+    }
+    let Some(row) = row_heights.iter().position(|&height| height == 0.0) else {
+        return false;
+    };
+    if row == 0 || row + 1 == row_heights.len() || row_heights[row + 1..].contains(&0.0) {
+        return false;
+    }
+
+    let starts_at_top = table
+        .cells
+        .iter()
+        .any(|cell| usize::from(cell.row) == row && cell.row_span > 1);
+    let ends_at_bottom = table.cells.iter().any(|cell| {
+        cell.row_span > 1 && usize::from(cell.row) + usize::from(cell.row_span) == row + 1
+    });
+    if !starts_at_top || !ends_at_bottom {
+        return false;
+    }
+    row_heights[row] = residual;
+    true
+}
 
 /// 첫 조각과 종료 쪽의 저장 원점이 전체 원본 행 본체를 정확히 나눈다.
 /// 다음 원점에 남은 본체를 독립 빈 간격으로 다시 더하지 않기 위한 정수 단위 근거다.
@@ -210,7 +251,6 @@ pub(crate) fn normalized_empty_control_frame(
         0.0,
         source_origin,
         dpi,
-        hwpx_object_frame,
     )?;
     let change = body - declared;
     frame.anchor_y += flow_origin;
@@ -341,6 +381,72 @@ pub(crate) fn stored_inline_tail_table_fits_line(para: &Paragraph) -> bool {
     width == u64::from(child.common.width)
 }
 
+/// 칸 문단에 앵커된 자리차지(TopAndBottom) 개체의 저장 아래끝(HU) 최댓값.
+///
+/// 글자처럼 취급하지 않는 문단 기준 자리차지 개체는 host 문단의 저장 줄 높이에
+/// 들어 있지 않지만 칸 내용이다. 저장 줄만으로 잰 내용 하한은 이 개체를 빠뜨려
+/// 행을 개체보다 작게 줄인다(HACCP 연구보고서 pi=633 2×1: 범례 칸 선언 17130HU,
+/// 저장 줄 1000HU, 그림 아래끝 234 + 9476HU — 한컴 2020 은 39·40쪽에 66 + 162px 로
+/// 칸 선언 228px 을 그대로 그린다).
+fn paragraph_anchored_block_end_hu(paragraphs: &[Paragraph]) -> i64 {
+    paragraphs
+        .iter()
+        .flat_map(|paragraph| {
+            let origin = paragraph
+                .line_segs
+                .first()
+                .map_or(0, |seg| i64::from(seg.vertical_pos));
+            paragraph.controls.iter().filter_map(move |control| {
+                let common = match control {
+                    Control::Picture(picture) => &picture.common,
+                    Control::Shape(shape) => shape.common(),
+                    _ => return None,
+                };
+                (!common.treat_as_char
+                    && common.text_wrap == TextWrap::TopAndBottom
+                    && common.vert_rel_to == VertRelTo::Para)
+                    .then(|| {
+                        origin + i64::from(common.vertical_offset as i32) + i64::from(common.height)
+                    })
+            })
+        })
+        .max()
+        .unwrap_or(0)
+}
+
+/// 그림·도형만 품은 저장 칸의 내용(글줄 사다리와 문단 기준 자리차지 개체)이 안 여백을
+/// 더해 `frame`(HU) 안에서 끝나는가. 중첩 표·세로 병합·편집된 칸은 판정하지 않는다.
+pub(crate) fn stored_object_cell_closes_within(
+    table: &Table,
+    cell: &crate::model::table::Cell,
+    frame: i64,
+) -> bool {
+    if cell.row_span != 1 || cell.dirty_flag || frame <= 0 {
+        return false;
+    }
+    let mut line_end = 0i64;
+    for paragraph in &cell.paragraphs {
+        if paragraph.stored_text_partition_is_dirty()
+            || paragraph.cell_format_vpos_dirty
+            || paragraph.line_segs.is_empty()
+            || paragraph
+                .controls
+                .iter()
+                .any(|control| !matches!(control, Control::Picture(_) | Control::Shape(_)))
+        {
+            return false;
+        }
+        for seg in &paragraph.line_segs {
+            if seg.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0 || seg.vertical_pos < 0 {
+                return false;
+            }
+            line_end = line_end.max(i64::from(seg.vertical_pos) + i64::from(seg.line_height));
+        }
+    }
+    let content = line_end.max(paragraph_anchored_block_end_hu(&cell.paragraphs));
+    content + i64::from(cell.effective_vertical_padding_hu(&table.padding)) <= frame
+}
+
 /// 원본 저장 줄과 선언 상자로 입증한 마지막 행의 빈 띠만 회수한다.
 /// 측정 유무와 무관하게 같은 행 벡터를 소비하며, 쪽을 가른 행에는 호출하지 않는다.
 pub(crate) fn declared_tail_row_height(
@@ -354,6 +460,35 @@ pub(crate) fn declared_tail_row_height(
         return None;
     }
     let last_row = row_count - 1;
+
+    // A verified side-by-side picture band can grow an earlier row beyond
+    // its declared minimum. That physical growth belongs to the table, not
+    // to a reduction of the unrelated final row's blank space.
+    if table.cells.iter().any(|cell| {
+        let row = usize::from(cell.row);
+        row < last_row
+            && cell.row_span == 1
+            && cell.height > 0
+            && cell.height <= i32::MAX as u32
+            && row_heights[row] > hwpunit_to_px(cell.height as i32, dpi) + 0.5
+            && cell.paragraphs.iter().any(|paragraph| {
+                !paragraph.text.trim().is_empty()
+                    && !paragraph.text.contains(['\r', '\n'])
+                    && paragraph.line_segs.len() <= 1
+                    && crate::renderer::float_placement::parallel_text_cell_float_band_height(
+                        &paragraph.controls,
+                        dpi,
+                    )
+                    .is_some_and(|band| {
+                        band + hwpunit_to_px(
+                            cell.effective_vertical_padding_hu(&table.padding),
+                            dpi,
+                        ) > hwpunit_to_px(cell.height as i32, dpi) + 0.5
+                    })
+            })
+    }) {
+        return None;
+    }
 
     // 셀 저장 줄 사다리가 되감기면(다음 줄 vpos 가 앞 줄보다 작다) 한/글이 그 표를 쪽에서
     // 갈랐다는 저장 사실이다. 그 표의 선언 높이는 첫 조각 프레임일 뿐 표 전체가 아니고,
@@ -371,7 +506,11 @@ pub(crate) fn declared_tail_row_height(
                 rewinds
             })
     });
-    if has_stored_page_rewind {
+    if has_stored_page_rewind
+        // 마지막 행 칸의 다음 문단이 앞 줄과 같은 자리(새 조각 위끝)에서 다시 시작한 것도
+        // 같은 저장 사실이다.
+        || crate::renderer::stored_float_anchor::stored_last_row_split_inside_cell(table)
+    {
         return None;
     }
 
@@ -426,6 +565,7 @@ pub(crate) fn declared_tail_row_height(
                 .map(|seg| i64::from(seg.vertical_pos) + i64::from(seg.line_height))
                 .max()
                 .unwrap_or(0)
+                .max(paragraph_anchored_block_end_hu(&cell.paragraphs))
         };
         let pad = hwpunit_to_px(cell.effective_vertical_padding_hu(&table.padding), dpi);
         let floor = hwpunit_to_px(i32::try_from(content_hu).ok()?, dpi) + pad;

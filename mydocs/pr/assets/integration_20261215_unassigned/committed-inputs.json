@@ -1,0 +1,200 @@
+[
+  {
+    "key": "mapo",
+    "source": "8e4413fe7a65cbbde2b19b1a55d1f066d404d2f4",
+    "compat": "2024",
+    "dpi": 96,
+    "hwp": {
+      "path": "samples/issue10325/mapo_appointment_cell_empty_lane.hwp",
+      "sha256": "0e9a6ad3f60f2ace3b3f5480c9fe27b902642561e1774f309040fda667627da4",
+      "bytes": 10752
+    },
+    "pdf": {
+      "path": "pdf/issue10325/mapo_appointment_cell_empty_lane-2024.pdf",
+      "sha256": "06bf9e2ac0b08c891fc85b5c6fd01db0a23ff86137d1213793f2c7765d6c250b",
+      "bytes": 48350
+    },
+    "reference": {
+      "creator": "Hwp 2024 13.0.0.564",
+      "producer": "Hancom PDF 1.3.0.404",
+      "pages": 1,
+      "method": "Hancom PDF Print"
+    }
+  },
+  {
+    "key": "civil-petition",
+    "source": "8e4413fe7a65cbbde2b19b1a55d1f066d404d2f4",
+    "compat": "2022",
+    "dpi": 96,
+    "hwp": {
+      "path": "samples/issue10286/civil_petition_standard_table.hwp",
+      "sha256": "763d222d24d6e5e07de0d9223b23ce38c0403bdd5909f9e4bf6fc115cf0b1042",
+      "bytes": 111616
+    },
+    "pdf": {
+      "path": "pdf/issue10286/civil_petition_standard_table-2020.pdf",
+      "sha256": "d9428f714c29bcb0bd3a3e58801414b18e18450a214ba1ddae0f3f252f0f5f72",
+      "bytes": 350841
+    },
+    "reference": {
+      "creator": "Hwp 2020 11.0.0.9172",
+      "producer": "Hancom PDF 1.3.0.550",
+      "pages": 24,
+      "method": "Hancom PDF Print"
+    }
+  },
+  {
+    "key": "rowbreak",
+    "source": "8e4413fe7a65cbbde2b19b1a55d1f066d404d2f4",
+    "compat": "2022",
+    "dpi": 96,
+    "hwp": {
+      "path": "samples/issue10335/rowbreak_reset_cell_picture.hwp",
+      "sha256": "3521431db6307b67f8cbcac8ee4cf374d78d040366fdcc7f9379edc5efc9c114",
+      "bytes": 64512
+    },
+    "pdf": {
+      "path": "pdf/issue10335/rowbreak_reset_cell_picture-hancom2020.pdf",
+      "sha256": "e9186b0f87282c36ec565b412bd7b875b9698f5780ebe02c7c02c37347d84cf0",
+      "bytes": 191648
+    },
+    "reference": {
+      "creator": "Hwp 2020 11.0.0.9172",
+      "producer": "Hancom PDF 1.3.0.550",
+      "pages": 8,
+      "method": "Hancom PDF Print"
+    }
+  },
+  {
+    "key": "unequal-columns",
+    "source": "8e4413fe7a65cbbde2b19b1a55d1f066d404d2f4",
+    "compat": "2024",
+    "dpi": 96,
+    "hwp": {
+      "path": "tests/fixtures/issue10320/unequal_columns_indented.hwpx",
+      "sha256": "0f55956d59e1d550eb5b4370402a2d70d55cc805de3a528c63d5391e7084181b",
+      "bytes": 3959
+    },
+    "pdf": {
+      "path": "pdf/issue10320/unequal_columns_indented-2024.pdf",
+      "sha256": "fa53604969176b1a8ccb65a5022dcedf082f2d578d611c3622f8b5282d6f8ded",
+      "bytes": 24156
+    },
+    "reference": {
+      "creator": "Hwp 2024 13.0.0.4225",
+      "producer": "Hancom PDF 1.3.0.550",
+      "pages": 1,
+      "method": "Hancom PDF Print"
+    }
+  },
+  {
+    "key": "kaf-incoming",
+    "source": "8e4413fe7a65cbbde2b19b1a55d1f066d404d2f4",
+    "compat": "2024",
+    "dpi": 96,
+    "hwp": {
+      "path": "samples/issue10187/pps_design_eval_guideline_comparison.hwp",
+      "sha256": "aff729105ff2141575ccdc33ef2916149a523250d3e65bd1cf08ac5b5e4b59c5",
+      "bytes": 312320
+    },
+    "pdf": {
+      "path": "pdf/issue10187/pps_design_eval_guideline_comparison-2024.pdf",
+      "sha256": "d5131a5ccaddba21015455dc1b464c70de0014a2aef2240020648f50b0528770",
+      "bytes": 526732
+    },
+    "reference": {
+      "creator": "Hwp 2024 13.0.0.564",
+      "producer": "Hancom PDF 1.3.0.404",
+      "pages": 39,
+      "method": "Hancom PDF Print"
+    }
+  },
+  {
+    "key": "kmcc",
+    "source": "8e4413fe7a65cbbde2b19b1a55d1f066d404d2f4",
+    "compat": "2022",
+    "dpi": 96,
+    "hwp": {
+      "path": "samples/hwpx/korean-public-institutions/kmcc-meeting-results-2026.hwpx",
+      "sha256": "6f135b68115cbfcafde850a7e1f5c7ddf5fa0ba2cc192b0d233c9fa1755a623f",
+      "bytes": 112452
+    },
+    "pdf": {
+      "path": "pdf/hwpx/korean-public-institutions/kmcc-meeting-results-2026-hwpx-2020.pdf",
+      "sha256": "279f409767d8ac562aaa20818364501d46e67b18eeec97194c6214bdad07b25d",
+      "bytes": 138067
+    },
+    "reference": {
+      "creator": "Hwp 2020 11.0.0.9172",
+      "producer": "Hancom PDF 1.3.0.550",
+      "pages": 2,
+      "method": "Hancom PDF Print"
+    }
+  },
+  {
+    "key": "nifs",
+    "source": "8e4413fe7a65cbbde2b19b1a55d1f066d404d2f4",
+    "compat": "2022",
+    "dpi": 96,
+    "hwp": {
+      "path": "samples/hwp/korean-public-institutions/nifs-fisheries-climate-2024-script-free.hwp",
+      "sha256": "5bbe230d94cff1d076e6e2126aa42b6e4ff60fc0691ce69e5233bee07c955428",
+      "bytes": 559616
+    },
+    "pdf": {
+      "path": "pdf/hwp/korean-public-institutions/nifs-fisheries-climate-2024-script-free-hwp-2020.pdf",
+      "sha256": "c4417d9eea9674bafdf379e6ecb1341e475b8999f89bd43a3ab9b87ec194c4d5",
+      "bytes": 202742
+    },
+    "reference": {
+      "creator": "Hwp 2020 11.0.0.9172",
+      "producer": "Hancom PDF 1.3.0.550",
+      "pages": 4,
+      "method": "Hancom PDF Print"
+    }
+  },
+  {
+    "key": "south",
+    "source": "8e4413fe7a65cbbde2b19b1a55d1f066d404d2f4",
+    "compat": "2022",
+    "dpi": 96,
+    "hwp": {
+      "path": "samples/hwp/korean-public-institutions/seoul-south-program-form-2026-script-free.hwp",
+      "sha256": "fe17fd32070ef14695a126f7dcc1db24239b400d985befcc1485e49bd29d3619",
+      "bytes": 102400
+    },
+    "pdf": {
+      "path": "pdf/hwp/korean-public-institutions/seoul-south-program-form-2026-script-free-hwp-2020.pdf",
+      "sha256": "bd881e18f5b158759413eb93af91463499355c6c1bffb57b1b3809a1e36cdbea",
+      "bytes": 277627
+    },
+    "reference": {
+      "creator": "Hwp 2020 11.0.0.9172",
+      "producer": "Hancom PDF 1.3.0.550",
+      "pages": 3,
+      "method": "Hancom PDF Print"
+    }
+  },
+  {
+    "key": "west",
+    "source": "8e4413fe7a65cbbde2b19b1a55d1f066d404d2f4",
+    "compat": "2022",
+    "dpi": 96,
+    "hwp": {
+      "path": "samples/hwp/korean-public-institutions/seoul-west-delegation-rules-2023-script-free.hwp",
+      "sha256": "e859afffa7e40162d044563c325ab198da364c7e2ae8ff42f72bb4b627305910",
+      "bytes": 235520
+    },
+    "pdf": {
+      "path": "pdf/hwp/korean-public-institutions/seoul-west-delegation-rules-2023-script-free-hwp-2020.pdf",
+      "sha256": "2309d7eb854a5e4451d4065771ad88f32aeb50cf64a929e7c5acbb07315f5b7e",
+      "bytes": 155000
+    },
+    "reference": {
+      "creator": "Hwp 2020 11.0.0.9172",
+      "producer": "Hancom PDF 1.3.0.550",
+      "pages": 6,
+      "method": "Hancom PDF Print"
+    }
+  }
+]

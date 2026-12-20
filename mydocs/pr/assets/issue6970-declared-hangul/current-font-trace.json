@@ -1,0 +1,146 @@
+[
+  {
+    "source": {
+      "status": "complete",
+      "sectionIndex": 0,
+      "paragraphIndex": 81,
+      "nestedPath": [],
+      "runIndex": 47,
+      "charOffset": 0,
+      "character": "쵩",
+      "codePoint": 52585,
+      "charShapeId": 9
+    },
+    "document": {
+      "languageSlot": 0,
+      "inheritedLanguageSlot": null,
+      "face": "ARIAL",
+      "altType": 1,
+      "embedded": false,
+      "substFont": "함초롬돋움"
+    },
+    "layoutName": {
+      "requestedFace": "ARIAL",
+      "normalizedFace": "ARIAL",
+      "cssFamilyChain": [
+        "ARIAL",
+        "함초롬돋움"
+      ],
+      "steps": [
+        {
+          "kind": "documentSubstFont",
+          "input": "ARIAL",
+          "output": "함초롬돋움",
+          "reason": "nonEmbeddedDocumentSubstitute"
+        }
+      ]
+    },
+    "layoutMetric": {
+      "requestedFace": "ARIAL",
+      "aliasResolvedFace": "Arial",
+      "matchKind": "exact",
+      "metricEntry": 18,
+      "characterMatch": "miss",
+      "widthSource": "heuristicFullwidth",
+      "baseAdvanceHwpunit": 1200,
+      "transforms": [],
+      "finalAdvanceHwpunit": 1200
+    }
+  },
+  {
+    "source": {
+      "status": "complete",
+      "sectionIndex": 0,
+      "paragraphIndex": 81,
+      "nestedPath": [],
+      "runIndex": 47,
+      "charOffset": 1,
+      "character": "췲",
+      "codePoint": 52722,
+      "charShapeId": 9
+    },
+    "document": {
+      "languageSlot": 0,
+      "inheritedLanguageSlot": null,
+      "face": "ARIAL",
+      "altType": 1,
+      "embedded": false,
+      "substFont": "함초롬돋움"
+    },
+    "layoutName": {
+      "requestedFace": "ARIAL",
+      "normalizedFace": "ARIAL",
+      "cssFamilyChain": [
+        "ARIAL",
+        "함초롬돋움"
+      ],
+      "steps": [
+        {
+          "kind": "documentSubstFont",
+          "input": "ARIAL",
+          "output": "함초롬돋움",
+          "reason": "nonEmbeddedDocumentSubstitute"
+        }
+      ]
+    },
+    "layoutMetric": {
+      "requestedFace": "ARIAL",
+      "aliasResolvedFace": "Arial",
+      "matchKind": "exact",
+      "metricEntry": 18,
+      "characterMatch": "miss",
+      "widthSource": "heuristicFullwidth",
+      "baseAdvanceHwpunit": 1200,
+      "transforms": [],
+      "finalAdvanceHwpunit": 1200
+    }
+  },
+  {
+    "source": {
+      "status": "complete",
+      "sectionIndex": 0,
+      "paragraphIndex": 81,
+      "nestedPath": [],
+      "runIndex": 47,
+      "charOffset": 2,
+      "character": "칻",
+      "codePoint": 52859,
+      "charShapeId": 9
+    },
+    "document": {
+      "languageSlot": 0,
+      "inheritedLanguageSlot": null,
+      "face": "ARIAL",
+      "altType": 1,
+      "embedded": false,
+      "substFont": "함초롬돋움"
+    },
+    "layoutName": {
+      "requestedFace": "ARIAL",
+      "normalizedFace": "ARIAL",
+      "cssFamilyChain": [
+        "ARIAL",
+        "함초롬돋움"
+      ],
+      "steps": [
+        {
+          "kind": "documentSubstFont",
+          "input": "ARIAL",
+          "output": "함초롬돋움",
+          "reason": "nonEmbeddedDocumentSubstitute"
+        }
+      ]
+    },
+    "layoutMetric": {
+      "requestedFace": "ARIAL",
+      "aliasResolvedFace": "Arial",
+      "matchKind": "exact",
+      "metricEntry": 18,
+      "characterMatch": "miss",
+      "widthSource": "heuristicFullwidth",
+      "baseAdvanceHwpunit": 1200,
+      "transforms": [],
+      "finalAdvanceHwpunit": 1200
+    }
+  }
+]

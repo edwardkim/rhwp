@@ -1,0 +1,98 @@
+{
+  "source": "790af69dcdf2497908f5d4f1aba9ff227c8fac2f",
+  "sweep_recorded_head": "c2ccaba9383eda4ac4a0f1abd296133cbe84fa92",
+  "input": {
+    "path": "samples/pr4093/outline_navigation_table_cell_number.hwpx",
+    "sha256": "a033627d1c48817201bee8edd1b2d71b8c49a407af97346b6f1c7fb912602b1c"
+  },
+  "pdf": {
+    "path": "pdf/issue7382-regression-review/outline_navigation_table_cell_number-2020.pdf",
+    "sha256": "7e92550f0724026b7c88d1f843411b7ace744cce273f614e338cbd55d40eba81"
+  },
+  "backend": "native",
+  "profile": "print",
+  "compat": "2022",
+  "dpi": 96,
+  "radius_px": 2,
+  "font_environment": null,
+  "font_programs": [
+    {
+      "name": "HANBatang.ttf",
+      "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+    },
+    {
+      "name": "HANBatangB.ttf",
+      "sha256": "0d355f9766ffd1c7ec7648260611ddea9e12ea3c610423e552d52b921fc0f29f"
+    },
+    {
+      "name": "HANDotum.ttf",
+      "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+    },
+    {
+      "name": "HANDotumB.ttf",
+      "sha256": "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51"
+    },
+    {
+      "name": "KHANB.otf",
+      "sha256": "54defb06a2bee47d6b9bf26dee07750dae82e8bf79df23998ae9d35e80aa7e51"
+    },
+    {
+      "name": "KHANENGB.otf",
+      "sha256": "68b4fadbf336d77cd9b75315c3fce450e1480b750039d491b510534e43a6edcf"
+    },
+    {
+      "name": "KHANENGL.otf",
+      "sha256": "5f8fd932f55c644ea1829df515ab3ab2c9dd4dc4e44511f8e20626c8fc5b4da4"
+    },
+    {
+      "name": "KHANENGM.otf",
+      "sha256": "a14aebc96e4b35f48d2158c93f24e281adc2afdb770d9db6d91f9b0b3617622b"
+    },
+    {
+      "name": "KHANL.otf",
+      "sha256": "d7c1da3956396bea8cb6f6108a2647bf2bcbe811a9809f73de0b5d1ba86a2313"
+    },
+    {
+      "name": "KHANM.otf",
+      "sha256": "99e93efdc83e14953fc26b096ed0fd77b5614f715af52704e9735554a65f79b9"
+    }
+  ],
+  "binary": {
+    "configured": "output/pr-review/integration-20261219-10519-10532/after-tracking/candidate/rhwp",
+    "path": "output/pr-review/integration-20261219-10519-10532/after-tracking/candidate/rhwp",
+    "sha256": "e1bcb0353570722c3a20cb851b365e5dc3fcb38b871f9f9566201931e29782ae"
+  },
+  "wasm": null,
+  "linked_images": [],
+  "pdf_rasterizer": {
+    "program": "pypdfium2",
+    "backend": "pdfium",
+    "policy": "pdfium_smooth_rgb_exact_dpi_v2",
+    "antialias": {
+      "text": true,
+      "image": true,
+      "path": true
+    },
+    "coordinate_transform": {
+      "scale": "dpi/72 on both axes",
+      "buffer_extent": "ceil(page_points*dpi/72)",
+      "annotations": true
+    },
+    "script_sha256": "07c52ba9c3bf83d0d8554ea73e22ee441dc79b4009fcd1a130bad00d25f56030",
+    "available": true,
+    "executable": "~/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/bin/python3.12",
+    "executable_sha256": "dcebc9a450a63fcc1801995f64c59705dd5eaddb26bcd817b7bfcee5d9b7300e",
+    "library": "venv/lib/python3.12/site-packages/pypdfium2_raw/libpdfium.dylib",
+    "library_sha256": "33c98063af28c0b7cbf8227f4422bf5c15942df2455cf7f0a5dce3dc601d52b0",
+    "version": "153.0.7999.0",
+    "wrapper_version": "5.13.0",
+    "version_exit_code": 0
+  },
+  "sweep_script": {
+    "path": "scripts/visual_sweep.py",
+    "sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb"
+  },
+  "measurement_manifest_sha256": "1320b9dfe9913d0f1ee33305f59dcac4dfa72847c80172b005fb9c6fd089317a",
+  "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+  "page_count": 1
+}

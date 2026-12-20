@@ -1,0 +1,1608 @@
+{
+  "protected": [
+    {
+      "document_id": "0b7e7d0538284271",
+      "backend": "native",
+      "key": "yeongwol",
+      "pages": 4,
+      "minimum": "100.00",
+      "minimum_pages": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "missing": [],
+      "extra": [],
+      "below_98": [],
+      "rises": [],
+      "declines": []
+    },
+    {
+      "document_id": "0b7e7d0538284271",
+      "backend": "wasm",
+      "key": "yeongwol",
+      "pages": 4,
+      "minimum": "100.00",
+      "minimum_pages": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "missing": [],
+      "extra": [],
+      "below_98": [],
+      "rises": [],
+      "declines": []
+    },
+    {
+      "document_id": "2b43ec3782a748e1",
+      "backend": "native",
+      "key": "seo-body-list-typed",
+      "pages": 1,
+      "minimum": "100.00",
+      "minimum_pages": [
+        1
+      ],
+      "missing": [],
+      "extra": [],
+      "below_98": [],
+      "rises": [],
+      "declines": []
+    },
+    {
+      "document_id": "2b43ec3782a748e1",
+      "backend": "wasm",
+      "key": "seo-body-list-typed",
+      "pages": 1,
+      "minimum": "100.00",
+      "minimum_pages": [
+        1
+      ],
+      "missing": [],
+      "extra": [],
+      "below_98": [],
+      "rises": [],
+      "declines": []
+    },
+    {
+      "document_id": "2fb2575d58042dcf",
+      "backend": "native",
+      "key": "handbook-hwp",
+      "pages": 383,
+      "minimum": "99.97",
+      "minimum_pages": [
+        130
+      ],
+      "missing": [],
+      "extra": [],
+      "below_98": [],
+      "rises": [],
+      "declines": []
+    },
+    {
+      "document_id": "2fb2575d58042dcf",
+      "backend": "wasm",
+      "key": "handbook-hwp",
+      "pages": 383,
+      "minimum": "99.96",
+      "minimum_pages": [
+        130
+      ],
+      "missing": [],
+      "extra": [],
+      "below_98": [],
+      "rises": [],
+      "declines": []
+    },
+    {
+      "document_id": "4314830495cfde87",
+      "backend": "native",
+      "key": "seo-helvetica-styles",
+      "pages": 1,
+      "minimum": "100.00",
+      "minimum_pages": [
+        1
+      ],
+      "missing": [],
+      "extra": [],
+      "below_98": [],
+      "rises": [],
+      "declines": []
+    },
+    {
+      "document_id": "4314830495cfde87",
+      "backend": "wasm",
+      "key": "seo-helvetica-styles",
+      "pages": 1,
+      "minimum": "100.00",
+      "minimum_pages": [
+        1
+      ],
+      "missing": [],
+      "extra": [],
+      "below_98": [],
+      "rises": [],
+      "declines": []
+    },
+    {
+      "document_id": "43c0a207f6daa0bb",
+      "backend": "native",
+      "key": "sample16-hwpx",
+      "pages": 64,
+      "minimum": "99.43",
+      "minimum_pages": [
+        51
+      ],
+      "missing": [],
+      "extra": [],
+      "below_98": [],
+      "rises": [],
+      "declines": []
+    },
+    {
+      "document_id": "43c0a207f6daa0bb",
+      "backend": "wasm",
+      "key": "sample16-hwpx",
+      "pages": 64,
+      "minimum": "99.97",
+      "minimum_pages": [
+        6
+      ],
+      "missing": [],
+      "extra": [],
+      "below_98": [],
+      "rises": [],
+      "declines": []
+    },
+    {
+      "document_id": "4bac5a5d1702df5f",
+      "backend": "native",
+      "key": "sample16-hwp2022",
+      "pages": 64,
+      "minimum": "99.44",
+      "minimum_pages": [
+        51
+      ],
+      "missing": [],
+      "extra": [],
+      "below_98": [],
+      "rises": [],
+      "declines": []
+    },
+    {
+      "document_id": "4bac5a5d1702df5f",
+      "backend": "wasm",
+      "key": "sample16-hwp2022",
+      "pages": 64,
+      "minimum": "99.97",
+      "minimum_pages": [
+        6
+      ],
+      "missing": [],
+      "extra": [],
+      "below_98": [],
+      "rises": [],
+      "declines": []
+    },
+    {
+      "document_id": "52ee61fe7201e36b",
+      "backend": "native",
+      "key": "seo-re-03-latin",
+      "pages": 1,
+      "minimum": "100.00",
+      "minimum_pages": [
+        1
+      ],
+      "missing": [],
+      "extra": [],
+      "below_98": [],
+      "rises": [],
+      "declines": []
+    },
+    {
+      "document_id": "52ee61fe7201e36b",
+      "backend": "wasm",
+      "key": "seo-re-03-latin",
+      "pages": 1,
+      "minimum": "100.00",
+      "minimum_pages": [
+        1
+      ],
+      "missing": [],
+      "extra": [],
+      "below_98": [],
+      "rises": [],
+      "declines": []
+    },
+    {
+      "document_id": "59f6ab1155623bda",
+      "backend": "native",
+      "key": "angle-narrow",
+      "pages": 1,
+      "minimum": "100.00",
+      "minimum_pages": [
+        1
+      ],
+      "missing": [],
+      "extra": [],
+      "below_98": [],
+      "rises": [],
+      "declines": []
+    },
+    {
+      "document_id": "59f6ab1155623bda",
+      "backend": "wasm",
+      "key": "angle-narrow",
+      "pages": 1,
+      "minimum": "100.00",
+      "minimum_pages": [
+        1
+      ],
+      "missing": [],
+      "extra": [],
+      "below_98": [],
+      "rises": [],
+      "declines": []
+    },
+    {
+      "document_id": "69bcf084e2ae31a5",
+      "backend": "native",
+      "key": "outline",
+      "pages": 9,
+      "minimum": "100.00",
+      "minimum_pages": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "missing": [],
+      "extra": [],
+      "below_98": [],
+      "rises": [],
+      "declines": []
+    },
+    {
+      "document_id": "69bcf084e2ae31a5",
+      "backend": "wasm",
+      "key": "outline",
+      "pages": 9,
+      "minimum": "100.00",
+      "minimum_pages": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "missing": [],
+      "extra": [],
+      "below_98": [],
+      "rises": [],
+      "declines": []
+    },
+    {
+      "document_id": "71f98206e45c354a",
+      "backend": "native",
+      "key": "issue8040-insert",
+      "pages": 4,
+      "minimum": "99.99",
+      "minimum_pages": [
+        4
+      ],
+      "missing": [],
+      "extra": [],
+      "below_98": [],
+      "rises": [],
+      "declines": []
+    },
+    {
+      "document_id": "71f98206e45c354a",
+      "backend": "wasm",
+      "key": "issue8040-insert",
+      "pages": 4,
+      "minimum": "99.79",
+      "minimum_pages": [
+        1
+      ],
+      "missing": [],
+      "extra": [],
+      "below_98": [],
+      "rises": [],
+      "declines": []
+    },
+    {
+      "document_id": "c0f945d2f6e0e778",
+      "backend": "native",
+      "key": "nested",
+      "pages": 17,
+      "minimum": "98.27",
+      "minimum_pages": [
+        8
+      ],
+      "missing": [],
+      "extra": [],
+      "below_98": [],
+      "rises": [],
+      "declines": []
+    },
+    {
+      "document_id": "c0f945d2f6e0e778",
+      "backend": "wasm",
+      "key": "nested",
+      "pages": 17,
+      "minimum": "98.27",
+      "minimum_pages": [
+        8
+      ],
+      "missing": [],
+      "extra": [],
+      "below_98": [],
+      "rises": [],
+      "declines": []
+    },
+    {
+      "document_id": "7df4af8174abd82a",
+      "backend": "native",
+      "key": "sample16-hwp2024",
+      "pages": 64,
+      "minimum": "99.43",
+      "minimum_pages": [
+        51
+      ],
+      "missing": [],
+      "extra": [],
+      "below_98": [],
+      "rises": [],
+      "declines": []
+    },
+    {
+      "document_id": "7df4af8174abd82a",
+      "backend": "wasm",
+      "key": "sample16-hwp2024",
+      "pages": 64,
+      "minimum": "99.97",
+      "minimum_pages": [
+        6
+      ],
+      "missing": [],
+      "extra": [],
+      "below_98": [],
+      "rises": [],
+      "declines": []
+    },
+    {
+      "document_id": "941fe0c3549c0017",
+      "backend": "native",
+      "key": "handbook-hwpx",
+      "pages": 383,
+      "minimum": "99.97",
+      "minimum_pages": [
+        130
+      ],
+      "missing": [],
+      "extra": [],
+      "below_98": [],
+      "rises": [],
+      "declines": []
+    },
+    {
+      "document_id": "941fe0c3549c0017",
+      "backend": "wasm",
+      "key": "handbook-hwpx",
+      "pages": 383,
+      "minimum": "99.96",
+      "minimum_pages": [
+        130
+      ],
+      "missing": [],
+      "extra": [],
+      "below_98": [],
+      "rises": [],
+      "declines": []
+    },
+    {
+      "document_id": "7b7e89b07699ce2e",
+      "backend": "native",
+      "key": "issue7905",
+      "pages": 6,
+      "minimum": "98.81",
+      "minimum_pages": [
+        2
+      ],
+      "missing": [],
+      "extra": [],
+      "below_98": [],
+      "rises": [],
+      "declines": []
+    },
+    {
+      "document_id": "7b7e89b07699ce2e",
+      "backend": "wasm",
+      "key": "issue7905",
+      "pages": 6,
+      "minimum": "98.82",
+      "minimum_pages": [
+        2
+      ],
+      "missing": [],
+      "extra": [],
+      "below_98": [],
+      "rises": [],
+      "declines": []
+    },
+    {
+      "document_id": "b1a9055c4c7e6f09",
+      "backend": "native",
+      "key": "sample10",
+      "pages": 763,
+      "minimum": "99.57",
+      "minimum_pages": [
+        757
+      ],
+      "missing": [],
+      "extra": [],
+      "below_98": [],
+      "rises": [],
+      "declines": []
+    },
+    {
+      "document_id": "b1a9055c4c7e6f09",
+      "backend": "wasm",
+      "key": "sample10",
+      "pages": 763,
+      "minimum": "99.57",
+      "minimum_pages": [
+        757
+      ],
+      "missing": [],
+      "extra": [],
+      "below_98": [],
+      "rises": [],
+      "declines": []
+    },
+    {
+      "document_id": "ccd0cd0b7e76fe2f",
+      "backend": "native",
+      "key": "issue8040-insert-delete",
+      "pages": 4,
+      "minimum": "99.99",
+      "minimum_pages": [
+        4
+      ],
+      "missing": [],
+      "extra": [],
+      "below_98": [],
+      "rises": [],
+      "declines": []
+    },
+    {
+      "document_id": "ccd0cd0b7e76fe2f",
+      "backend": "wasm",
+      "key": "issue8040-insert-delete",
+      "pages": 4,
+      "minimum": "99.79",
+      "minimum_pages": [
+        1
+      ],
+      "missing": [],
+      "extra": [],
+      "below_98": [],
+      "rises": [],
+      "declines": []
+    },
+    {
+      "document_id": "cdacd874b6e6ac66",
+      "backend": "native",
+      "key": "seo-pic-crop-01",
+      "pages": 1,
+      "minimum": "100.00",
+      "minimum_pages": [
+        1
+      ],
+      "missing": [],
+      "extra": [],
+      "below_98": [],
+      "rises": [],
+      "declines": []
+    },
+    {
+      "document_id": "cdacd874b6e6ac66",
+      "backend": "wasm",
+      "key": "seo-pic-crop-01",
+      "pages": 1,
+      "minimum": "100.00",
+      "minimum_pages": [
+        1
+      ],
+      "missing": [],
+      "extra": [],
+      "below_98": [],
+      "rises": [],
+      "declines": []
+    },
+    {
+      "document_id": "d03a9dde3d5dc7ac",
+      "backend": "native",
+      "key": "seo-shape-group-02",
+      "pages": 1,
+      "minimum": "100.00",
+      "minimum_pages": [
+        1
+      ],
+      "missing": [],
+      "extra": [],
+      "below_98": [],
+      "rises": [],
+      "declines": []
+    },
+    {
+      "document_id": "d03a9dde3d5dc7ac",
+      "backend": "wasm",
+      "key": "seo-shape-group-02",
+      "pages": 1,
+      "minimum": "100.00",
+      "minimum_pages": [
+        1
+      ],
+      "missing": [],
+      "extra": [],
+      "below_98": [],
+      "rises": [],
+      "declines": []
+    },
+    {
+      "document_id": "b6541b8c57c46090",
+      "backend": "native",
+      "key": "chemical",
+      "pages": 103,
+      "minimum": "99.65",
+      "minimum_pages": [
+        91
+      ],
+      "missing": [],
+      "extra": [],
+      "below_98": [],
+      "rises": [],
+      "declines": []
+    },
+    {
+      "document_id": "b6541b8c57c46090",
+      "backend": "wasm",
+      "key": "chemical",
+      "pages": 103,
+      "minimum": "99.65",
+      "minimum_pages": [
+        91
+      ],
+      "missing": [],
+      "extra": [],
+      "below_98": [],
+      "rises": [],
+      "declines": []
+    },
+    {
+      "document_id": "3298ed895b9a645c",
+      "backend": "native",
+      "key": "spec13",
+      "pages": 71,
+      "minimum": "99.92",
+      "minimum_pages": [
+        21
+      ],
+      "missing": [],
+      "extra": [],
+      "below_98": [],
+      "rises": [],
+      "declines": []
+    },
+    {
+      "document_id": "3298ed895b9a645c",
+      "backend": "wasm",
+      "key": "spec13",
+      "pages": 71,
+      "minimum": "99.92",
+      "minimum_pages": [
+        21
+      ],
+      "missing": [],
+      "extra": [],
+      "below_98": [],
+      "rises": [],
+      "declines": []
+    },
+    {
+      "document_id": "6456507d769ec90b",
+      "backend": "native",
+      "key": "outline-demo",
+      "pages": 3,
+      "minimum": "100.00",
+      "minimum_pages": [
+        1,
+        2,
+        3
+      ],
+      "missing": [],
+      "extra": [],
+      "below_98": [],
+      "rises": [],
+      "declines": []
+    },
+    {
+      "document_id": "6456507d769ec90b",
+      "backend": "wasm",
+      "key": "outline-demo",
+      "pages": 3,
+      "minimum": "100.00",
+      "minimum_pages": [
+        1,
+        2,
+        3
+      ],
+      "missing": [],
+      "extra": [],
+      "below_98": [],
+      "rises": [],
+      "declines": []
+    },
+    {
+      "document_id": "61c6ae96913006c5",
+      "backend": "native",
+      "key": "decree",
+      "pages": 74,
+      "minimum": "99.98",
+      "minimum_pages": [
+        17,
+        41,
+        58,
+        73
+      ],
+      "missing": [],
+      "extra": [],
+      "below_98": [],
+      "rises": [],
+      "declines": []
+    },
+    {
+      "document_id": "61c6ae96913006c5",
+      "backend": "wasm",
+      "key": "decree",
+      "pages": 74,
+      "minimum": "99.98",
+      "minimum_pages": [
+        17,
+        41,
+        58,
+        73
+      ],
+      "missing": [],
+      "extra": [],
+      "below_98": [],
+      "rises": [],
+      "declines": []
+    },
+    {
+      "document_id": "12ba0f8dcb5ba0f5",
+      "backend": "native",
+      "key": "outline-minimal",
+      "pages": 1,
+      "minimum": "100.00",
+      "minimum_pages": [
+        1
+      ],
+      "missing": [],
+      "extra": [],
+      "below_98": [],
+      "rises": [],
+      "declines": []
+    },
+    {
+      "document_id": "12ba0f8dcb5ba0f5",
+      "backend": "wasm",
+      "key": "outline-minimal",
+      "pages": 1,
+      "minimum": "100.00",
+      "minimum_pages": [
+        1
+      ],
+      "missing": [],
+      "extra": [],
+      "below_98": [],
+      "rises": [],
+      "declines": []
+    },
+    {
+      "document_id": "1ee41a26e439ec23",
+      "backend": "native",
+      "key": "agri-vocational",
+      "pages": 609,
+      "minimum": "99.28",
+      "minimum_pages": [
+        576
+      ],
+      "missing": [],
+      "extra": [],
+      "below_98": [],
+      "rises": [
+        [
+          84,
+          "99.82",
+          "100.00"
+        ],
+        [
+          312,
+          "99.79",
+          "100.00"
+        ],
+        [
+          577,
+          "99.99",
+          "100.00"
+        ]
+      ],
+      "declines": []
+    },
+    {
+      "document_id": "1ee41a26e439ec23",
+      "backend": "wasm",
+      "key": "agri-vocational",
+      "pages": 609,
+      "minimum": "99.29",
+      "minimum_pages": [
+        36,
+        576
+      ],
+      "missing": [],
+      "extra": [],
+      "below_98": [],
+      "rises": [
+        [
+          84,
+          "99.82",
+          "100.00"
+        ],
+        [
+          312,
+          "99.79",
+          "100.00"
+        ],
+        [
+          577,
+          "99.99",
+          "100.00"
+        ]
+      ],
+      "declines": [
+        [
+          211,
+          "99.85",
+          "99.84"
+        ]
+      ]
+    }
+  ],
+  "claims": [
+    {
+      "pr": 10329,
+      "key": "nqf",
+      "backend": "native",
+      "submitted_comparison": {
+        "pages": 120,
+        "minimum": "99.04",
+        "minimum_pages": [
+          56
+        ],
+        "missing": [],
+        "extra": [],
+        "below_98": [],
+        "rises": [
+          [
+            1,
+            "91.79",
+            "100.00"
+          ],
+          [
+            7,
+            "99.98",
+            "100.00"
+          ],
+          [
+            9,
+            "99.98",
+            "100.00"
+          ],
+          [
+            12,
+            "99.99",
+            "100.00"
+          ],
+          [
+            18,
+            "99.99",
+            "100.00"
+          ],
+          [
+            21,
+            "99.89",
+            "99.91"
+          ],
+          [
+            35,
+            "99.97",
+            "99.99"
+          ],
+          [
+            39,
+            "99.65",
+            "99.67"
+          ],
+          [
+            41,
+            "99.98",
+            "99.99"
+          ],
+          [
+            48,
+            "99.99",
+            "100.00"
+          ],
+          [
+            56,
+            "99.00",
+            "99.04"
+          ],
+          [
+            57,
+            "99.99",
+            "100.00"
+          ],
+          [
+            61,
+            "99.95",
+            "99.98"
+          ],
+          [
+            63,
+            "99.99",
+            "100.00"
+          ],
+          [
+            68,
+            "99.99",
+            "100.00"
+          ],
+          [
+            75,
+            "95.69",
+            "100.00"
+          ],
+          [
+            76,
+            "99.99",
+            "100.00"
+          ],
+          [
+            81,
+            "99.34",
+            "99.37"
+          ],
+          [
+            92,
+            "99.99",
+            "100.00"
+          ],
+          [
+            104,
+            "99.99",
+            "100.00"
+          ],
+          [
+            105,
+            "99.98",
+            "99.99"
+          ],
+          [
+            106,
+            "99.96",
+            "99.99"
+          ],
+          [
+            115,
+            "99.98",
+            "100.00"
+          ]
+        ],
+        "declines": [
+          [
+            8,
+            "99.97",
+            "99.96"
+          ],
+          [
+            11,
+            "100.00",
+            "99.96"
+          ],
+          [
+            15,
+            "99.40",
+            "99.37"
+          ],
+          [
+            17,
+            "99.97",
+            "99.96"
+          ],
+          [
+            19,
+            "99.90",
+            "99.84"
+          ],
+          [
+            20,
+            "99.95",
+            "99.94"
+          ],
+          [
+            25,
+            "99.38",
+            "99.34"
+          ],
+          [
+            27,
+            "99.97",
+            "99.94"
+          ],
+          [
+            28,
+            "99.97",
+            "99.91"
+          ],
+          [
+            29,
+            "99.95",
+            "99.89"
+          ],
+          [
+            30,
+            "99.96",
+            "99.92"
+          ],
+          [
+            31,
+            "99.95",
+            "99.92"
+          ],
+          [
+            32,
+            "99.94",
+            "99.92"
+          ],
+          [
+            33,
+            "99.98",
+            "99.90"
+          ],
+          [
+            34,
+            "99.95",
+            "99.93"
+          ],
+          [
+            36,
+            "100.00",
+            "99.99"
+          ],
+          [
+            38,
+            "99.97",
+            "99.95"
+          ],
+          [
+            40,
+            "99.98",
+            "99.96"
+          ],
+          [
+            43,
+            "99.97",
+            "99.91"
+          ],
+          [
+            49,
+            "99.98",
+            "99.96"
+          ],
+          [
+            52,
+            "100.00",
+            "99.99"
+          ],
+          [
+            53,
+            "99.99",
+            "99.98"
+          ],
+          [
+            54,
+            "99.97",
+            "99.95"
+          ],
+          [
+            55,
+            "99.97",
+            "99.96"
+          ],
+          [
+            59,
+            "100.00",
+            "99.99"
+          ],
+          [
+            60,
+            "100.00",
+            "99.99"
+          ],
+          [
+            64,
+            "99.99",
+            "99.97"
+          ],
+          [
+            65,
+            "99.99",
+            "99.94"
+          ],
+          [
+            66,
+            "99.92",
+            "99.89"
+          ],
+          [
+            67,
+            "99.99",
+            "99.97"
+          ],
+          [
+            72,
+            "100.00",
+            "99.99"
+          ],
+          [
+            73,
+            "99.97",
+            "99.94"
+          ],
+          [
+            74,
+            "99.99",
+            "99.98"
+          ],
+          [
+            86,
+            "99.99",
+            "99.95"
+          ],
+          [
+            94,
+            "100.00",
+            "99.98"
+          ],
+          [
+            97,
+            "100.00",
+            "99.99"
+          ],
+          [
+            98,
+            "100.00",
+            "99.99"
+          ],
+          [
+            100,
+            "100.00",
+            "99.99"
+          ],
+          [
+            102,
+            "100.00",
+            "99.98"
+          ],
+          [
+            107,
+            "99.98",
+            "99.96"
+          ],
+          [
+            108,
+            "100.00",
+            "99.99"
+          ],
+          [
+            109,
+            "100.00",
+            "99.99"
+          ],
+          [
+            113,
+            "99.30",
+            "99.29"
+          ],
+          [
+            114,
+            "100.00",
+            "99.97"
+          ],
+          [
+            116,
+            "99.98",
+            "99.96"
+          ],
+          [
+            117,
+            "99.98",
+            "99.97"
+          ]
+        ]
+      },
+      "same_condition_comparison": {
+        "pages": 120,
+        "minimum": "99.04",
+        "minimum_pages": [
+          56
+        ],
+        "missing": [],
+        "extra": [],
+        "below_98": [],
+        "rises": [
+          [
+            75,
+            "95.69",
+            "100.00"
+          ]
+        ],
+        "declines": []
+      }
+    },
+    {
+      "pr": 10329,
+      "key": "nqf",
+      "backend": "wasm",
+      "submitted_comparison": {
+        "pages": 120,
+        "minimum": "99.03",
+        "minimum_pages": [
+          56
+        ],
+        "missing": [],
+        "extra": [],
+        "below_98": [],
+        "rises": [
+          [
+            1,
+            "92.00",
+            "100.00"
+          ],
+          [
+            56,
+            "98.99",
+            "99.03"
+          ],
+          [
+            75,
+            "95.68",
+            "100.00"
+          ]
+        ],
+        "declines": [
+          [
+            8,
+            "99.99",
+            "99.96"
+          ],
+          [
+            10,
+            "100.00",
+            "99.99"
+          ],
+          [
+            11,
+            "100.00",
+            "99.96"
+          ],
+          [
+            15,
+            "99.39",
+            "99.36"
+          ],
+          [
+            16,
+            "99.99",
+            "99.97"
+          ],
+          [
+            17,
+            "99.98",
+            "99.96"
+          ],
+          [
+            19,
+            "99.93",
+            "99.85"
+          ],
+          [
+            20,
+            "99.97",
+            "99.94"
+          ],
+          [
+            21,
+            "99.95",
+            "99.91"
+          ],
+          [
+            25,
+            "99.39",
+            "99.34"
+          ],
+          [
+            26,
+            "99.97",
+            "99.96"
+          ],
+          [
+            27,
+            "99.98",
+            "99.94"
+          ],
+          [
+            28,
+            "99.98",
+            "99.91"
+          ],
+          [
+            29,
+            "99.96",
+            "99.89"
+          ],
+          [
+            30,
+            "99.97",
+            "99.92"
+          ],
+          [
+            31,
+            "99.96",
+            "99.92"
+          ],
+          [
+            32,
+            "99.96",
+            "99.92"
+          ],
+          [
+            33,
+            "99.98",
+            "99.91"
+          ],
+          [
+            34,
+            "99.97",
+            "99.94"
+          ],
+          [
+            36,
+            "100.00",
+            "99.99"
+          ],
+          [
+            38,
+            "99.98",
+            "99.95"
+          ],
+          [
+            39,
+            "99.68",
+            "99.66"
+          ],
+          [
+            40,
+            "99.98",
+            "99.96"
+          ],
+          [
+            41,
+            "100.00",
+            "99.99"
+          ],
+          [
+            43,
+            "99.97",
+            "99.91"
+          ],
+          [
+            49,
+            "100.00",
+            "99.96"
+          ],
+          [
+            52,
+            "100.00",
+            "99.99"
+          ],
+          [
+            53,
+            "100.00",
+            "99.98"
+          ],
+          [
+            54,
+            "100.00",
+            "99.95"
+          ],
+          [
+            55,
+            "99.99",
+            "99.96"
+          ],
+          [
+            58,
+            "100.00",
+            "99.99"
+          ],
+          [
+            59,
+            "100.00",
+            "99.99"
+          ],
+          [
+            61,
+            "100.00",
+            "99.98"
+          ],
+          [
+            62,
+            "100.00",
+            "99.99"
+          ],
+          [
+            64,
+            "100.00",
+            "99.99"
+          ],
+          [
+            65,
+            "100.00",
+            "99.97"
+          ],
+          [
+            66,
+            "99.99",
+            "99.89"
+          ],
+          [
+            67,
+            "100.00",
+            "99.97"
+          ],
+          [
+            69,
+            "100.00",
+            "99.99"
+          ],
+          [
+            70,
+            "100.00",
+            "99.99"
+          ],
+          [
+            72,
+            "100.00",
+            "99.99"
+          ],
+          [
+            73,
+            "99.99",
+            "99.96"
+          ],
+          [
+            86,
+            "99.99",
+            "99.95"
+          ],
+          [
+            91,
+            "100.00",
+            "99.99"
+          ],
+          [
+            94,
+            "100.00",
+            "99.98"
+          ],
+          [
+            97,
+            "100.00",
+            "99.99"
+          ],
+          [
+            98,
+            "100.00",
+            "99.99"
+          ],
+          [
+            100,
+            "100.00",
+            "99.99"
+          ],
+          [
+            101,
+            "99.99",
+            "99.98"
+          ],
+          [
+            102,
+            "100.00",
+            "99.98"
+          ],
+          [
+            105,
+            "100.00",
+            "99.99"
+          ],
+          [
+            106,
+            "100.00",
+            "99.99"
+          ],
+          [
+            107,
+            "99.98",
+            "99.96"
+          ],
+          [
+            108,
+            "100.00",
+            "99.99"
+          ],
+          [
+            109,
+            "100.00",
+            "99.99"
+          ],
+          [
+            114,
+            "100.00",
+            "99.99"
+          ],
+          [
+            116,
+            "100.00",
+            "99.99"
+          ]
+        ]
+      },
+      "same_condition_comparison": {
+        "pages": 120,
+        "minimum": "99.03",
+        "minimum_pages": [
+          56
+        ],
+        "missing": [],
+        "extra": [],
+        "below_98": [],
+        "rises": [
+          [
+            75,
+            "95.69",
+            "100.00"
+          ]
+        ],
+        "declines": []
+      }
+    },
+    {
+      "pr": 10332,
+      "key": "policy",
+      "backend": "native",
+      "submitted_comparison": {
+        "pages": 5,
+        "minimum": "98.41",
+        "minimum_pages": [
+          1
+        ],
+        "missing": [],
+        "extra": [],
+        "below_98": [],
+        "rises": [
+          [
+            1,
+            "97.67",
+            "98.41"
+          ]
+        ],
+        "declines": []
+      },
+      "same_condition_comparison": {
+        "pages": 5,
+        "minimum": "98.41",
+        "minimum_pages": [
+          1
+        ],
+        "missing": [],
+        "extra": [],
+        "below_98": [],
+        "rises": [],
+        "declines": []
+      }
+    },
+    {
+      "pr": 10332,
+      "key": "policy",
+      "backend": "wasm",
+      "submitted_comparison": {
+        "pages": 5,
+        "minimum": "98.20",
+        "minimum_pages": [
+          1
+        ],
+        "missing": [],
+        "extra": [],
+        "below_98": [],
+        "rises": [
+          [
+            1,
+            "97.64",
+            "98.20"
+          ],
+          [
+            2,
+            "99.28",
+            "99.58"
+          ]
+        ],
+        "declines": [
+          [
+            3,
+            "99.59",
+            "99.45"
+          ],
+          [
+            4,
+            "99.69",
+            "99.53"
+          ],
+          [
+            5,
+            "99.79",
+            "99.69"
+          ]
+        ]
+      },
+      "same_condition_comparison": {
+        "pages": 5,
+        "minimum": "98.20",
+        "minimum_pages": [
+          1
+        ],
+        "missing": [],
+        "extra": [],
+        "below_98": [],
+        "rises": [],
+        "declines": []
+      }
+    }
+  ],
+  "pending": []
+}

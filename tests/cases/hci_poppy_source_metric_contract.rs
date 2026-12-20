@@ -1,4 +1,7 @@
 //! 관계형·고정형 회귀 — HCI Poppy 원본 전진폭과 표시용 글꼴의 전진폭을 구분한다.
+//! 주석 갱신 2026-12-11 KST(#8382: 일반 굵기 기울임체의 원본 전진). 직전 파일 변경은 아래 기록 참고.
+//! 기울임 근거: 한/글 2020 Print `pdf/issue8382/1490000-200800034_vietnam_labor_report-2020.pdf` 109쪽
+//! (Native/fresh WASM raw 는 `tests/cases/issue_8382_vietnam_stored_ladder.rs` 첫머리 참고).
 //! 주석 갱신 2026-11-23 KST. 직전 파일 변경 2026-11-01T19:39:21+09:00
 //! `ceb08df8144e6b11149b30b22d00ac9ae0e52f1e`.
 //! 중첩 표는 2026-11-23 한컴 2020 Print, 96 DPI 보정 전 2px 실루엣으로 비교했다.
@@ -165,7 +168,7 @@ fn hci_poppy_regular_uses_original_advance_without_changing_display_font() {
 }
 
 #[test]
-fn hci_poppy_measured_ascii_styles_use_source_advances_and_italic_keeps_display_metric() {
+fn hci_poppy_measured_ascii_styles_use_source_advances_and_bold_italic_keeps_display_metric() {
     // 원본 HFT em=512와 새 독립 Print의 12·20·52pt 전진 관측을 교차 확인했다.
     // mydocs/pr/assets/issue_8160/poppy-original-widths.json 및
     // poppy-ascii-neutral-advances.tsv. 기대값은 renderer 메트릭 표에서 읽지 않는다.
@@ -190,16 +193,21 @@ fn hci_poppy_measured_ascii_styles_use_source_advances_and_italic_keeps_display_
                 }
             }
         }
-        for bold in [false, true] {
-            let source = positions("HCI Poppy", "O/O", size, 0, bold, true);
-            // [#8079] TrueType 로 선언된 굵은 글자는 보통 면 전진폭을 쓰므로, 표시 face 경로는
-            // 같은 선언 종류(HFT)로 비교한다 — 원본 Type3 표를 쓰는지만 가른다.
-            let display = positions_as("Palatino Linotype", 2, "O/O", size, 0, bold, true);
-            assert_eq!(
-                source, display,
-                "확인하지 않은 기울임체는 기존 표시 face 경로 유지"
-            );
-        }
+        // [#8382] 일반 굵기 기울임은 일반체를 기울여 그리며 전진은 일반체와 같다.
+        // 독립 한/글 2020 Print(`pdf/issue8382/1490000-200800034_vietnam_labor_report-2020.pdf`
+        // 109쪽, 12pt 기울임 `pdftotext -bbox` 96dpi): 낱말 시작 간격 `Development` 95.84px
+        // = 일반체 원본 전진 합 96.00px. 기대값은 위와 같은 원본 HFT 폭이다.
+        let italic = positions("HCI Poppy", "O!O", size, 0, false, true);
+        let regular = positions("HCI Poppy", "O!O", size, 0, false, false);
+        assert_eq!(italic, regular, "일반 굵기 기울임체는 일반체 원본 전진");
+        let source = positions("HCI Poppy", "O/O", size, 0, true, true);
+        // [#8079] TrueType 로 선언된 굵은 글자는 보통 면 전진폭을 쓰므로, 표시 face 경로는
+        // 같은 선언 종류(HFT)로 비교한다 — 원본 Type3 표를 쓰는지만 가른다.
+        let display = positions_as("Palatino Linotype", 2, "O/O", size, 0, true, true);
+        assert_eq!(
+            source, display,
+            "확인하지 않은 굵은 기울임체는 기존 표시 face 경로 유지"
+        );
     }
 }
 

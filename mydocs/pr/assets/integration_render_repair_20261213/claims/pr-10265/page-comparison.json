@@ -1,0 +1,122 @@
+[
+  {
+    "pr": 10265,
+    "key": "square-press",
+    "backend": "native",
+    "submitted_path": "mydocs/pr/assets/issue_10263/native/press_silhouette.tsv",
+    "submitted_head": "3c82a265ed338fdbf4d733a25fd07e77afd483af",
+    "measured_pdf_sha256": "aae4aa406b2b9435a1526833146b4f0ded1499478d65cd1eac3883f7dd1da420",
+    "submitted_pdf_identity_confirmed": true,
+    "submitted_tsv_sha256": "9b1d6cb191905b210b957b164381884ef850dea65b35d6b8edd1c6f7dd0a556f",
+    "conditions_equal": true,
+    "candidate_tsv": "mydocs/pr/assets/integration_render_repair_20261213/claims/pr-10265/square-press/native/silhouette.tsv",
+    "base_doc_counts": {
+      "rhwp": 3,
+      "pdf": 3
+    },
+    "candidate_doc_counts": {
+      "rhwp": 3,
+      "pdf": 3
+    },
+    "matching_pdf_page_pngs": true,
+    "all_source_page_sets_match": true,
+    "pages": [
+      {
+        "page": 1,
+        "base_raw": "41.36465",
+        "candidate_raw": "99.36756",
+        "submitted_display": "99.35",
+        "candidate_display": "99.37",
+        "png_sha_equal": false,
+        "below_90": false,
+        "below_98": false,
+        "below_submitted": false,
+        "devel_drop_over_2pp": false
+      },
+      {
+        "page": 2,
+        "base_raw": "100.0",
+        "candidate_raw": "100.0",
+        "submitted_display": "100.00",
+        "candidate_display": "100.00",
+        "png_sha_equal": true,
+        "below_90": false,
+        "below_98": false,
+        "below_submitted": false,
+        "devel_drop_over_2pp": false
+      },
+      {
+        "page": 3,
+        "base_raw": "100.0",
+        "candidate_raw": "100.0",
+        "submitted_display": "100.00",
+        "candidate_display": "100.00",
+        "png_sha_equal": true,
+        "below_90": false,
+        "below_98": false,
+        "below_submitted": false,
+        "devel_drop_over_2pp": false
+      }
+    ]
+  },
+  {
+    "pr": 10265,
+    "key": "square-press",
+    "backend": "wasm",
+    "submitted_path": "mydocs/pr/assets/issue_10263/wasm/press_silhouette.tsv",
+    "submitted_head": "3c82a265ed338fdbf4d733a25fd07e77afd483af",
+    "measured_pdf_sha256": "aae4aa406b2b9435a1526833146b4f0ded1499478d65cd1eac3883f7dd1da420",
+    "submitted_pdf_identity_confirmed": true,
+    "submitted_tsv_sha256": "f8210197e2cb41a184323607f4ddec57e68b48f3d10b3c69d32c6b9ec8dce3f0",
+    "conditions_equal": true,
+    "candidate_tsv": "mydocs/pr/assets/integration_render_repair_20261213/claims/pr-10265/square-press/wasm/silhouette.tsv",
+    "base_doc_counts": {
+      "rhwp": 3,
+      "pdf": 3
+    },
+    "candidate_doc_counts": {
+      "rhwp": 3,
+      "pdf": 3
+    },
+    "matching_pdf_page_pngs": true,
+    "all_source_page_sets_match": true,
+    "pages": [
+      {
+        "page": 1,
+        "base_raw": "41.38909",
+        "candidate_raw": "99.36974",
+        "submitted_display": "99.36",
+        "candidate_display": "99.37",
+        "png_sha_equal": false,
+        "below_90": false,
+        "below_98": false,
+        "below_submitted": false,
+        "devel_drop_over_2pp": false
+      },
+      {
+        "page": 2,
+        "base_raw": "100.0",
+        "candidate_raw": "100.0",
+        "submitted_display": "99.97",
+        "candidate_display": "100.00",
+        "png_sha_equal": true,
+        "below_90": false,
+        "below_98": false,
+        "below_submitted": false,
+        "devel_drop_over_2pp": false
+      },
+      {
+        "page": 3,
+        "base_raw": "100.0",
+        "candidate_raw": "100.0",
+        "submitted_display": "99.98",
+        "candidate_display": "100.00",
+        "png_sha_equal": true,
+        "below_90": false,
+        "below_98": false,
+        "below_submitted": false,
+        "devel_drop_over_2pp": false
+      }
+    ]
+  }
+]

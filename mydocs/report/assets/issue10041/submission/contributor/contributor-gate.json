@@ -1,0 +1,240 @@
+{
+  "status": "passed",
+  "baseline": "../../../../../pr/assets/visual-protected-baseline/final.tsv",
+  "baseline_sha256": "db73d2a0ef0535ee68cb169d99314687166c2edd04c715edd75646d30c377eca",
+  "results": [
+    {
+      "document_id": "52ee61fe7201e36b",
+      "input": "../../../../../../samples/re-03-latin-only-hancom.hwp",
+      "backend": "native",
+      "status": "passed",
+      "exit_code": 0,
+      "minimum": "100.0",
+      "regressions": [],
+      "tsv": "re-03-latin-only-hancom/native/silhouette.tsv",
+      "images": {
+        "page": 1,
+        "review": "re-03-latin-only-hancom/native/review_001.png",
+        "overlay": "re-03-latin-only-hancom/native/overlay_001.png"
+      },
+      "pdf": "../../../../../../pdf/re-03-latin-only-hancom-hwp-2020.pdf",
+      "input_sha256": "52b8da3a7cd5625a5e9624aaa532be5faa29d9fc0fc96cc982109729d53cb09f",
+      "pdf_sha256": "d82ea49f681c651d090a11f58ffb9db1a0ae2e37ff71b016400870432f7e53e3",
+      "pages": 1,
+      "compat": "2022",
+      "dpi": 96,
+      "artifact_sha256": {
+        "tsv": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+        "review": "b4b7988514a82f0f238c10d4879fd032f4d7a6b650d719ec254bdb94383ec0b0",
+        "overlay": "e278940a2a8f6304ef1cc67047ad43de89b9219df920bbb1dcd709bb3f547bb6"
+      }
+    },
+    {
+      "document_id": "52ee61fe7201e36b",
+      "input": "../../../../../../samples/re-03-latin-only-hancom.hwp",
+      "backend": "wasm",
+      "status": "passed",
+      "exit_code": 0,
+      "minimum": "100.0",
+      "regressions": [],
+      "tsv": "re-03-latin-only-hancom/wasm/silhouette.tsv",
+      "images": {
+        "page": 1,
+        "review": "re-03-latin-only-hancom/wasm/review_001.png",
+        "overlay": "re-03-latin-only-hancom/wasm/overlay_001.png"
+      },
+      "pdf": "../../../../../../pdf/re-03-latin-only-hancom-hwp-2020.pdf",
+      "input_sha256": "52b8da3a7cd5625a5e9624aaa532be5faa29d9fc0fc96cc982109729d53cb09f",
+      "pdf_sha256": "d82ea49f681c651d090a11f58ffb9db1a0ae2e37ff71b016400870432f7e53e3",
+      "pages": 1,
+      "compat": "2022",
+      "dpi": 96,
+      "artifact_sha256": {
+        "tsv": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+        "review": "5552a2b3d033c5ade4a5389fb55868443e3b7fa24d184fa8ee795baa44487c45",
+        "overlay": "4339c1fb100385df8b169270a0e0a100f65ae7cdf11a77d19af787fe8751d4bc"
+      }
+    },
+    {
+      "document_id": "59f6ab1155623bda",
+      "input": "../../../../../pr/assets/issue_8371/angle-narrow/angle-2400.hwpx",
+      "backend": "native",
+      "status": "passed",
+      "exit_code": 0,
+      "minimum": "100.0",
+      "regressions": [],
+      "tsv": "angle-2400/native/silhouette.tsv",
+      "images": {
+        "page": 1,
+        "review": "angle-2400/native/review_001.png",
+        "overlay": "angle-2400/native/overlay_001.png"
+      },
+      "pdf": "../../../../../pr/assets/issue_8371/angle-narrow/angle-2400-2020.pdf",
+      "input_sha256": "16accd1b849e2c8e90071b0979df8d9bbf7ad0b4d265a3a6ad73c40bd32c5de5",
+      "pdf_sha256": "c6f881cfc1fc0412ae39152526ab8259dc51d4520494bbb8527b08aa2db76712",
+      "pages": 1,
+      "compat": "2022",
+      "dpi": 96,
+      "artifact_sha256": {
+        "tsv": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+        "review": "a19584d8aa603bc62ff348c2146d7357d89da6e3dedf6e1869c4384fd9ce60d8",
+        "overlay": "327bb60206371ab89975704ede6134969358996d7a58faa9366c69cba5363121"
+      }
+    },
+    {
+      "document_id": "59f6ab1155623bda",
+      "input": "../../../../../pr/assets/issue_8371/angle-narrow/angle-2400.hwpx",
+      "backend": "wasm",
+      "status": "passed",
+      "exit_code": 0,
+      "minimum": "100.0",
+      "regressions": [],
+      "tsv": "angle-2400/wasm/silhouette.tsv",
+      "images": {
+        "page": 1,
+        "review": "angle-2400/wasm/review_001.png",
+        "overlay": "angle-2400/wasm/overlay_001.png"
+      },
+      "pdf": "../../../../../pr/assets/issue_8371/angle-narrow/angle-2400-2020.pdf",
+      "input_sha256": "16accd1b849e2c8e90071b0979df8d9bbf7ad0b4d265a3a6ad73c40bd32c5de5",
+      "pdf_sha256": "c6f881cfc1fc0412ae39152526ab8259dc51d4520494bbb8527b08aa2db76712",
+      "pages": 1,
+      "compat": "2022",
+      "dpi": 96,
+      "artifact_sha256": {
+        "tsv": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+        "review": "cc20e20a19fba74aa05a2cc39e7c587cf2d1b93e8ce928c7de1ba4cb5f1c9e5c",
+        "overlay": "3222a364ba3ae00e1f8cbacd4dc607cf8276b96cd3735376c48100fe8e1de5e7"
+      }
+    },
+    {
+      "document_id": "cdacd874b6e6ac66",
+      "input": "../../../../../../samples/pic-crop-01.hwp",
+      "backend": "native",
+      "status": "passed",
+      "exit_code": 0,
+      "minimum": "99.99756",
+      "regressions": [],
+      "tsv": "pic-crop-01/native/silhouette.tsv",
+      "images": {
+        "page": 1,
+        "review": "pic-crop-01/native/review_001.png",
+        "overlay": "pic-crop-01/native/overlay_001.png"
+      },
+      "pdf": "../../../../../../pdf/pic-crop-01-2022.pdf",
+      "input_sha256": "3b5afbe4cdb18faa49452a9cbed770d5caa27aed2f83b708e9ab8516c65ebf4c",
+      "pdf_sha256": "4ae5f6f8bc308bedf16fbca139de448c42d29b42bbba22221f4a1acc9694c4d3",
+      "pages": 1,
+      "compat": "2022",
+      "dpi": 96,
+      "artifact_sha256": {
+        "tsv": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+        "review": "7432966680030bc2984832172ef6cfdf9c10e78af20408e1ed6672a226ddbdd2",
+        "overlay": "ed67286e4c1ec8e52dedd3a693ca5f3dbcde68cbd1f7b92d8b62f2662931fa2d"
+      }
+    },
+    {
+      "document_id": "cdacd874b6e6ac66",
+      "input": "../../../../../../samples/pic-crop-01.hwp",
+      "backend": "wasm",
+      "status": "passed",
+      "exit_code": 0,
+      "minimum": "99.99756",
+      "regressions": [],
+      "tsv": "pic-crop-01/wasm/silhouette.tsv",
+      "images": {
+        "page": 1,
+        "review": "pic-crop-01/wasm/review_001.png",
+        "overlay": "pic-crop-01/wasm/overlay_001.png"
+      },
+      "pdf": "../../../../../../pdf/pic-crop-01-2022.pdf",
+      "input_sha256": "3b5afbe4cdb18faa49452a9cbed770d5caa27aed2f83b708e9ab8516c65ebf4c",
+      "pdf_sha256": "4ae5f6f8bc308bedf16fbca139de448c42d29b42bbba22221f4a1acc9694c4d3",
+      "pages": 1,
+      "compat": "2022",
+      "dpi": 96,
+      "artifact_sha256": {
+        "tsv": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+        "review": "d5e7d8ba7b88bec193e217ffd8b931dd242bee0d0fd3ef9fe9f5bcebabfed220",
+        "overlay": "06db994cafafe1f023002ea3a0496456416265343dede19bd3708af28c47618e"
+      }
+    },
+    {
+      "document_id": "d03a9dde3d5dc7ac",
+      "input": "../../../../../../samples/shape-group-02.hwp",
+      "backend": "native",
+      "status": "passed",
+      "exit_code": 0,
+      "minimum": "100.0",
+      "regressions": [],
+      "tsv": "shape-group-02/native/silhouette.tsv",
+      "images": {
+        "page": 1,
+        "review": "shape-group-02/native/review_001.png",
+        "overlay": "shape-group-02/native/overlay_001.png"
+      },
+      "pdf": "../../../../../../pdf/shape-group-02-hwp-2020.pdf",
+      "input_sha256": "12a4b4962a57b4d292d23a1809255ddb7e8400af4dc7884c5bcb7b4767a6628f",
+      "pdf_sha256": "ab759c9c2031f4a6fe64c75381a2c5dbf215777a98b1b0b7cd0243f801662dc7",
+      "pages": 1,
+      "compat": "2022",
+      "dpi": 96,
+      "artifact_sha256": {
+        "tsv": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+        "review": "c93b934fdc4454fe8948ef5100c4714d86da79fc017b346a301c3a68bfd18c47",
+        "overlay": "bb527beccea653eee3150884c1d8b3293b8b15bf960aa9696c8c154c1d17101a"
+      }
+    },
+    {
+      "document_id": "d03a9dde3d5dc7ac",
+      "input": "../../../../../../samples/shape-group-02.hwp",
+      "backend": "wasm",
+      "status": "passed",
+      "exit_code": 0,
+      "minimum": "100.0",
+      "regressions": [],
+      "tsv": "shape-group-02/wasm/silhouette.tsv",
+      "images": {
+        "page": 1,
+        "review": "shape-group-02/wasm/review_001.png",
+        "overlay": "shape-group-02/wasm/overlay_001.png"
+      },
+      "pdf": "../../../../../../pdf/shape-group-02-hwp-2020.pdf",
+      "input_sha256": "12a4b4962a57b4d292d23a1809255ddb7e8400af4dc7884c5bcb7b4767a6628f",
+      "pdf_sha256": "ab759c9c2031f4a6fe64c75381a2c5dbf215777a98b1b0b7cd0243f801662dc7",
+      "pages": 1,
+      "compat": "2022",
+      "dpi": 96,
+      "artifact_sha256": {
+        "tsv": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+        "review": "5f9da70be2d87115b0174dcd30ac6b988f528c062dab4cc9aaec8be93d05991e",
+        "overlay": "10345293c906c28a2f464cfb01f0cf57604c1bd7727195a1d4991ffa3fd1c944"
+      }
+    }
+  ],
+  "catalog_sha256": "9dd0d88342a6fedaf0bb14d93fec6372b522fbb06a663102e8ebdf1487ca2e42",
+  "script_sha256": "96cfce41a3c5eb1b94e7ac60289287b6493b4e9b427eaab45e1f4753d8949598",
+  "binary": {
+    "sha256": "8e762eb8213a87e3cb547039ffda006c48e82fe2d4ed4f6aae57fc8ac0436b75"
+  },
+  "wasm": {
+    "files": [
+      {
+        "path": "rhwp.js",
+        "sha256": "bbc69a1a5709856ecd1cdf38b7e3b36a40fe8de3ed05cc6ec95edaee54014f88"
+      },
+      {
+        "path": "rhwp_bg.wasm",
+        "sha256": "1364d967fd57b79362a249118577f1da89cf839b59c1d123919396ea287b2a65"
+      }
+    ],
+    "exporter_sha256": "18ab17f86e05a63b1264f4e0b85314c74e63d836d02f0b4ba53cafeb24af971b",
+    "font_registration_sha256": null,
+    "comparison_profile": "print",
+    "font_policy": "same-input native export-svg --font-style --profile print; font-face CSS only",
+    "render_tree": "WASM getPageRenderTree"
+  },
+  "source": "8b246ee2439456bab9bdc044811390f777917a91",
+  "catalog": "../../../../../../scripts/data/contributor_visual_gate.json",
+  "original_report_sha256": "8bfa8784652f9603fb3f194fb8351d7f893c631c012fce449f5f39e4ec55d08d"
+}

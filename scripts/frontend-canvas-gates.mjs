@@ -34,7 +34,51 @@ function run(command, args, cwd, env) {
   });
 }
 
-export async function runFrontendCanvasGates() {
+// Keep Canvas checks ordered. Each Studio gate has its own Chrome process,
+// but all consumers must finish before the shared Vite server is stopped.
+export async function runBrowserSuites(url, output, withStudio, env = process.env, execute = run) {
+  if (withStudio && (!env.CANVAS_CHROME_PATH || !env.CHROME_PATH)) {
+    throw new Error('Both CANVAS_CHROME_PATH and CHROME_PATH are required with --with-studio');
+  }
+  const studio = path.join(root, 'rhwp-studio');
+  const shared = { ...env, VITE_URL: url };
+  const canvas = withStudio ? { ...shared, CHROME_PATH: env.CANVAS_CHROME_PATH } : shared;
+  const checks = [];
+  async function suite(name, browser, ...args) {
+    try {
+      await execute(process.execPath, [path.join(studio, 'e2e', name), '--mode=headless', ...args],
+        studio, browser);
+    } catch (cause) {
+      throw new Error(`Frontend gate failed: ${name}`, { cause });
+    }
+  }
+  async function runCanvas() {
+    const suites = [
+      ['canvas-font-alias-issue9077.test.mjs'],
+      ['canvas-render-diff.test.mjs'],
+      ['renderer-baseline.mjs', `--manifest=${path.join(root, 'scripts', 'renderer_baseline_manifest.json')}`,
+        '--profiles=screen', '--readiness-only', `--output=${path.join(output, 'canvaskit-readiness')}`],
+    ];
+    for (const [name, ...args] of suites) {
+      await suite(name, canvas, ...args);
+      checks.push(name);
+    }
+  }
+  const tasks = [runCanvas()];
+  if (withStudio) {
+    tasks.push(
+      suite('undo-depth-issue5769.test.mjs', shared),
+      suite('responsive.test.mjs', shared),
+      suite('save-shortcut-browser-default.test.mjs', shared),
+    );
+  }
+  const results = await Promise.allSettled(tasks);
+  const errors = results.filter(r => r.status === 'rejected').map(r => r.reason);
+  if (errors.length) throw new AggregateError(errors, 'Frontend browser gates failed');
+  return checks;
+}
+
+export async function runFrontendCanvasGates(withStudio = false) {
   const manifestPath = process.env.RHWP_WASM_BUILD_MANIFEST;
   if (!manifestPath) throw new Error('RHWP_WASM_BUILD_MANIFEST is required');
   const manifest = verifyCanvasWasm(manifestPath);
@@ -46,20 +90,9 @@ export async function runFrontendCanvasGates() {
   }
   const { startViteDevServer } = await import('../rhwp-studio/e2e/vite-server.mjs');
   const server = await startViteDevServer();
-  const checks = [];
+  let checks;
   try {
-    const suites = [
-      ['canvas-font-alias-issue9077.test.mjs'],
-      ['canvas-render-diff.test.mjs'],
-      ['renderer-baseline.mjs', `--manifest=${path.join(root, 'scripts', 'renderer_baseline_manifest.json')}`,
-        '--profiles=screen', '--readiness-only', `--output=${path.join(output, 'canvaskit-readiness')}`],
-    ];
-    for (const [name, ...args] of suites) {
-      await run(process.execPath, [path.join(root, 'rhwp-studio', 'e2e', name), '--mode=headless', ...args],
-        path.join(root, 'rhwp-studio'),
-        { ...process.env, VITE_URL: server.url });
-      checks.push(name);
-    }
+    checks = await runBrowserSuites(server.url, output, withStudio);
   } finally {
     await server.stop();
   }
@@ -69,5 +102,5 @@ export async function runFrontendCanvasGates() {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  await runFrontendCanvasGates();
+  await runFrontendCanvasGates(process.argv.includes('--with-studio'));
 }

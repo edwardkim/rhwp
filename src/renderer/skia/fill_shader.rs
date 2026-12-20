@@ -1,49 +1,59 @@
 //! Bounded Native fills using the shared upstream gradient geometry.
 
+use std::cell::RefCell;
+
+use super::diagnostics::ReplayDiagnostics;
 use super::renderer::colorref_to_skia;
 use crate::renderer::{render_tree::BoundingBox, GradientFillInfo, PatternFillInfo, ShapeStyle};
 use skia_safe::{paint, surfaces, FilterMode, MipmapMode, Paint, Rect, SamplingOptions, TileMode};
 
-pub(super) fn shape_fill(
-    bounds: &BoundingBox,
-    style: &ShapeStyle,
-    gradient: Option<&GradientFillInfo>,
-    antialias: bool,
-) -> Option<Paint> {
-    // Keep P47's admission/stop bound while consuming upstream's center/stop
-    // expansion and physical axis for backgrounds and every shape alike.
-    let raster_bounds = Rect::from_xywh(
-        bounds.x as f32,
-        bounds.y as f32,
-        bounds.width as f32,
-        bounds.height as f32,
-    );
-    if let Some(mut paint) = gradient
-        .filter(|gradient| {
-            (2..=4096).contains(&gradient.colors.len())
-                && raster_bounds.is_finite()
-                && !raster_bounds.is_empty()
-        })
-        .and_then(|gradient| super::fill::gradient_paint(gradient, bounds, style.opacity))
-    {
-        paint.set_anti_alias(antialias);
-        return Some(paint);
+pub(super) struct ShapeFill<'a> {
+    pub antialias: bool,
+    pub direct_pdf: bool,
+    pub vector_hatches: bool,
+    pub diagnostics: &'a RefCell<ReplayDiagnostics>,
+}
+
+impl ShapeFill<'_> {
+    pub fn paint(
+        &self,
+        bounds: &BoundingBox,
+        style: &ShapeStyle,
+        gradient: Option<&GradientFillInfo>,
+    ) -> Option<Paint> {
+        if let Some(gradient) = gradient {
+            // gradient_paint owns the common size, stop and finite-geometry checks.
+            if let Some(mut paint) =
+                super::fill::gradient_paint(gradient, bounds, style.opacity, self.direct_pdf)
+            {
+                paint.set_anti_alias(self.antialias);
+                return Some(paint);
+            }
+            let mut diagnostics = self.diagnostics.borrow_mut();
+            let count = &mut diagnostics.output.gradient_fallbacks;
+            *count = count.saturating_add(1);
+        }
+        let mut paint = Paint::default();
+        paint.set_anti_alias(self.antialias);
+        let hatch_shader = if self.vector_hatches {
+            super::hatch_shader::screen_hatch_shader
+        } else {
+            make_pattern_shader
+        };
+        if let Some(shader) = style.pattern.as_ref().and_then(hatch_shader) {
+            paint.set_alpha_f(style.opacity.clamp(0.0, 1.0) as f32);
+            paint.set_shader(shader);
+        } else {
+            // Retain the current renderer's deterministic malformed/single-stop
+            // fallback rather than removing a previously visible shape.
+            let color = gradient
+                .and_then(|gradient| gradient.colors.first().copied())
+                .or(style.pattern.map(|pattern| pattern.background_color))
+                .or(style.fill_color)?;
+            paint.set_color(colorref_to_skia(color, style.opacity as f32));
+        }
+        Some(paint)
     }
-    let mut paint = Paint::default();
-    paint.set_anti_alias(antialias);
-    if let Some(shader) = style.pattern.as_ref().and_then(make_pattern_shader) {
-        paint.set_alpha_f(style.opacity.clamp(0.0, 1.0) as f32);
-        paint.set_shader(shader);
-    } else {
-        // Retain the current renderer's deterministic malformed/single-stop
-        // fallback rather than removing a previously visible shape.
-        let color = gradient
-            .and_then(|gradient| gradient.colors.first().copied())
-            .or(style.pattern.map(|pattern| pattern.background_color))
-            .or(style.fill_color)?;
-        paint.set_color(colorref_to_skia(color, style.opacity as f32));
-    }
-    Some(paint)
 }
 
 /// 무늬 한 주기를 이루는 픽셀 타일의 한 변. 100dpi 8-dot 무늬다.

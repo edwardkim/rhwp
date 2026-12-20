@@ -3,10 +3,14 @@
 86712_regulatory_analysis.hwp	0
 [2027] 온새미로 1 본교재.hwp	0
 [2027] 온새미로 1 본교재.hwpx	0
+hwpx/pet-industry/mafra-pet-feed-center-2026.hwpx	1
 issue1891/86712_regulatory_analysis.hwpx	0
 # #9000 파생 표본(KAF 회의자료 표 구간 44쪽, 한/글 2020 Print 44쪽): 21~26쪽 표 개체가 저장 높이대로 본문 아래 끝을 넘는다
 # (23쪽 마지막 글줄 「호, 건물번호, …」 가 한컴 PDF 에서도 쪽 번호 줄 아래 약 723px 에 인쇄, Native raw 99.34~99.93). 수정 전(devel 9ee9a5b0b1)과 같은 5건.
 issue9000/kaf_table_section.hwp	5
+# #7587 신규 표본 2종: 1쪽 표 뒤 안내문은 저장 71304 HU에서 시작한다. 한컴 2020 Hancom PDF Print의 줄 y=1026.03~1039.28px, RHWP y=1026.32~1039.65px (96dpi), 본문 바닥 1028.01px. 같은 내용의 두 입력 모두 이 의도된 1건만 허용한다. 근거: mydocs/pr/assets/issues-oldest-batch04-20261219/issue7587-tail-note-print-proof.json.
+issue7587/track_change_deleted_sections.hwp	1
+issue7587/track_change_deleted_sections_no_scripts.hwp	1
 복학원서.hwp	0
 
 # #7727: 전204쪽 Native/fresh WASM 최저92.05/92.16% 수용 후 복원. fixed170b/후보의 기존 계산식 실측 모두0; 다른 원장은 유지.
@@ -146,6 +150,7 @@ issue6712/한국어_2026년 8호 가정통신문_여름철 영유아 감염병 �
 issue6718/27469-child-allowance-retroactive-support.hwp	0
 issue6778/156757920-animal-welfare-husbandry-guidelines.hwp	0
 issue6795/1341000-201100013-cyber-university-application.hwp	4
+issue6805/repro_floating_pic.hwpx	1
 issue6879/156767332-broadcast-revenue-attachment.hwp	2
 issue6882/synth_cell_enter_table_growth.hwp	0
 issue6888/156730935-marine-mobility-expo.hwpx	1
@@ -156,6 +161,13 @@ issue9073/proficiency_test_result_form.hwpx	1
 issue9223/ccus-press-release-square-band.hwpx	1
 # #9291 신규 공개 샘플: base 17b17c934b 와 head 의 over_bottom 이 동일(16쪽 표 34.4px 1건, 수정과 무관).
 issue9291/consumer-price-trend-page-start-empty-line.hwp	1
+# #10019 issue-docs #243 프랜차이즈 조사(한컴 2024 Print 20쪽, Native/fresh WASM 전쪽 최저 97.93): 3쪽 pi=31 TAC 목차 표가
+# 저장 크기 47907×209930HU(740.6mm, 줄 lh 210212)로 용지 아래를 넘는다. 한컴 PDF 도 같은 쪽 한 장에 보이는 부분만 인쇄(3쪽 raw 99.93). 수정 전(devel eada9623a7)과 같은 1건.
+issue10019_franchise_survey.hwp	1
+# #10142 동해시 별지 제41호서식(한컴 2020 Print 1쪽, Native/fresh WASM 99.65/99.66): 바깥 TAC 표 선언 높이 73372HU(978px)가
+# 본문 높이(933.6px)보다 커서 표 아래끝이 본문 바닥을 넘는다. 한컴 PDF 도 마지막 행 「210mm×297mm」를 본문 바닥 아래(1075px)에 인쇄.
+# 수정 전(devel 1bba20e990) over_bottom 62.61px → 수정 후 46.61px, 같은 1건.
+issue10142/donghae_collection_deferral_notice.hwp	1
 issues/2809/jubo_20260104.hwp	3
 kps-ai.hwp	2
 loading-fail-01.hwp	0
@@ -308,6 +320,27 @@ pr9349-cell-floats/photo-short-page.hwp	1
 # 한/글 2020 Print 3쪽에서도 그림 잉크가 y 94~1068px 로 본문 바닥 1046.9px 를 넘는다(rhwp 1069.6px). 수정 전(devel 274ae9d4c8)에도 2쪽에 끌어올린 그림이 같은 22.7px 를 넘어 1건이다.
 issue9528/oversized_para_picture.hwp	1
 
+# #9987 쪽 높이보다 큰 글자처럼 취급한 그림(935.7px > 본문 933.6px)을 4쪽 첫머리에 둔다. 한/글 2024 13.0.0.4225 Print 도
+# 같은 그림을 4쪽 첫머리에 그리며 잉크 끝은 PDF·rhwp 모두 1028px. 그림 줄 상자만 over_bottom 2.15px. 수정 전은 3쪽 본문 아래 1029px 에서 시작.
+issue9987_linked_info_guide_press.hwp	1
+
 # #8651 쪽보다 큰 쪽나눔 없음 자리차지 표(선언 946.7px > 본문 933.6px)만 2쪽으로 이월한다. 한/글 2024 13.0.0.4225 Print 도
 # 2쪽 표 괘선 149~1003px·잉크 끝 1042px 로 본문 바닥(1028.0px) 아래까지 그린다. rhwp 표 상자 96.3~1043.1px, over_bottom 15.0px.
 issue8651/policy_research_review_application.hwp	1
+# #9909 표 조각 본문 아래 넘침. 수정 전(devel 02979c5c51) 두 문서 모두 2건, 수정 후 0건. 독립 Print 는 행을 나누거나 표를 다음 쪽으로 넘긴다.
+issue9909_origin_label_decree_amendment.hwp	0
+issue9909_serious_accident_cases_2026_06.hwp	0
+
+# #8481 mode4 최종보고서 — **의도된 넘침**이다. 148쪽 글자처럼 취급한 표 1.1171(23행, 저장 줄 높이 67477HU)이
+# 본문(876.9px)보다 길다. 한/글 2024 Print 정본 pdf/issue8481/1051000-201000050_mode4_final_report-2024.pdf 148쪽도
+# 표 괘선을 134.0~1029.0px 로 본문 바닥(1009.1px) 아래까지 그린다. rhwp 134.1~1030.1px, 쪽 raw 99.62%.
+issue8481/1051000-201000050_mode4_final_report.hwp	1
+# #8483 research-536.hwp 36쪽 문단 164의 52행 표는 본문 끝 1009.12px보다 4.01px 아래까지 이어진다.
+# devel f585f7f4fa와 7a9063c020의 layout-anomaly 결과는 같다. 한컴 2024 Print와 Native·fresh WASM에서
+# 아래 괘선은 모두 y=1010~1012px이고 쪽 번호와 겹치지 않는다. 양쪽 raw 99.98% (mydocs/pr/assets/issue_8483/remaining/536).
+issue8483/research-536.hwp	1
+# #9817 신규 공개 샘플(운문산 5장 원본, 한컴 2020 Print 21쪽): 18·19쪽 표가 본문 바닥(1050.7px) 아래로 20.7·35.8px 이어진다.
+# 96dpi 아래 괘선은 한컴 1071·1086px, Native 1070·1086px 로 같고 raw 는 99.80·99.08% 다. 수정 전(devel 24b460ac68)과 같은 2건.
+issue9817/unmunsan_ch5.hwp	2
+# #8329: 동일한 익명 원본의 기존 글상자 3.465px 본문 하단 초과 (기준/후보 1).
+issue8329/meal-table-anonymous.hwpx	1

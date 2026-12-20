@@ -194,6 +194,9 @@ class NativeDocument {
   int _rasterInvalidationGeneration = 0;
   Timer? _timer;
   bool _waitingForWorker = false;
+  late final bool _workerWait =
+      transport is NativeOwnerTransport &&
+      transport.capabilities['workerWait'] == true;
   _Operation? _pending;
   bool _pumping = false;
   bool _polling = false;
@@ -586,6 +589,29 @@ class NativeDocument {
     Map<String, Object?> fields = const {},
     NativeDocumentInfo? expected,
   ]) => _request(operation, fields, expected);
+
+  /// Runs a dialog command only at the captured, settled editor selection.
+  Future<Map<String, Object?>> executeCommandAtSelection(
+    Map<String, Object?> command,
+    NativeDocumentInfo expected,
+  ) {
+    final selection = expected.selection;
+    if (selection == null || expected.compositionId != null) {
+      throw const NativeCallException(
+        'staleSelection',
+        'A settled editor selection is required.',
+      );
+    }
+    final captured = jsonEncode(selection);
+    return _request(
+      'executeCommand',
+      {'command': command},
+      expected,
+      stillCurrent: () =>
+          _info?.compositionId == null &&
+          jsonEncode(_info?.selection) == captured,
+    );
+  }
 
   /// Check the displayed selection and gesture at FIFO dispatch, including
   /// selection-only changes which retain the document revision.
@@ -1099,13 +1125,18 @@ class NativeDocument {
   Future<void> _poll() async {
     if (_polling || _disposed || _pending?.requestId == null) return;
     _polling = true;
+    var waitedMs = 0;
     try {
       while (!_disposed) {
         final polling = _pending;
         if (polling == null || polling.requestId == null) break;
         final requestId = polling.requestId;
+        final timer = _workerWait ? (Stopwatch()..start()) : null;
         final completion = await transport.pollWorker(worker);
-        if (completion == null) break;
+        if (completion == null) {
+          waitedMs = timer?.elapsedMilliseconds ?? 0;
+          break;
+        }
         _waitingForWorker = false;
         await _complete(completion, polling);
         // Interactive mutations can immediately poll their same-slot info
@@ -1135,7 +1166,11 @@ class NativeDocument {
     } finally {
       _polling = false;
       if (_pending?.requestId != null) {
-        _schedulePoll(Duration(milliseconds: _waitingForWorker ? 4 : 1));
+        // The owner may already have waited for the completion. Retain the
+        // retry interval for immediate empty replies, including a busy owner.
+        final intervalMs = _waitingForWorker ? 4 : 1;
+        final delayMs = math.max(0, intervalMs - waitedMs);
+        _schedulePoll(Duration(milliseconds: delayMs));
         _waitingForWorker = true;
       }
       unawaited(_pump());

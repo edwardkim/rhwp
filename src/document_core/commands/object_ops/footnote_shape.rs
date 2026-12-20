@@ -170,6 +170,22 @@ fn apply_props(shape: &mut FootnoteShape, props: FootnoteShapeProps) -> Result<(
 
 /// 문단들의 각주를 문서 순서(본문 → 표 셀·중첩 표 → 글상자)로 돈다.
 fn for_each_footnote(paragraphs: &mut [Paragraph], f: &mut dyn FnMut(&mut Footnote)) {
+    fn for_each_shape_footnote(
+        shape: &mut crate::model::shape::ShapeObject,
+        f: &mut dyn FnMut(&mut Footnote),
+    ) {
+        if let crate::model::shape::ShapeObject::Group(group) = shape {
+            for child in &mut group.children {
+                for_each_shape_footnote(child, f);
+            }
+        } else if let Some(text_box) = shape
+            .drawing_mut()
+            .and_then(|drawing| drawing.text_box.as_mut())
+        {
+            for_each_footnote(&mut text_box.paragraphs, f);
+        }
+    }
+
     for para in paragraphs {
         for control in &mut para.controls {
             match control {
@@ -179,11 +195,7 @@ fn for_each_footnote(paragraphs: &mut [Paragraph], f: &mut dyn FnMut(&mut Footno
                         for_each_footnote(&mut cell.paragraphs, f);
                     }
                 }
-                Control::Shape(shape) => {
-                    if let Some(text_box) = shape.drawing_mut().and_then(|d| d.text_box.as_mut()) {
-                        for_each_footnote(&mut text_box.paragraphs, f);
-                    }
-                }
+                Control::Shape(shape) => for_each_shape_footnote(shape, f),
                 _ => {}
             }
         }
@@ -275,6 +287,7 @@ fn footnote_at<'a>(
         FootnoteSource::ShapeTextBox {
             para_index,
             shape_control_index,
+            textbox_index,
             tb_para_index,
             tb_control_index,
         } => {
@@ -285,7 +298,11 @@ fn footnote_at<'a>(
             else {
                 return None;
             };
-            let text_box = shape.drawing_mut()?.text_box.as_mut()?;
+            let text_box = shape
+                .textbox_shape_at_mut(*textbox_index)?
+                .drawing_mut()?
+                .text_box
+                .as_mut()?;
             note(
                 text_box
                     .paragraphs

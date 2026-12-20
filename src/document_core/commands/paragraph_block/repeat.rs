@@ -226,13 +226,31 @@ impl DocumentCore {
         section_index: usize,
         insert_before: usize,
         inserted: Range<usize>,
-        staged: Vec<Paragraph>,
+        mut staged: Vec<Paragraph>,
         inherited: Vec<TableTextReflowKey>,
     ) {
+        let mut has_footnotes = false;
+        let mut has_endnotes = false;
+        let _ = crate::model::identity::walk::walk(&mut staged, |node| {
+            if let crate::model::identity::walk::Node::Control(control) = node {
+                has_footnotes |= matches!(**control, Control::Footnote(_));
+                has_endnotes |= matches!(**control, Control::Endnote(_));
+            }
+            Ok(())
+        });
         let section = &mut self.document.sections[section_index];
+        let displaced = insert_before + staged.len();
         section
             .paragraphs
             .splice(insert_before..insert_before, staged);
+        // 구역 맨 앞에 넣으면 구역 시작(나누기 표식, 구역·단 정의)은 새 첫 문단으로 간다(#9930).
+        if insert_before == 0 && displaced > 0 {
+            if let Some((first, rest)) = section.paragraphs.split_first_mut() {
+                if let Some(displaced) = rest.get_mut(displaced - 1) {
+                    first.take_section_start_from(displaced);
+                }
+            }
+        }
         section.raw_stream = None;
         self.render_normalization
             .text_reflowed_tables
@@ -249,8 +267,16 @@ impl DocumentCore {
             self.dpi,
             hwp3_layout,
         );
+        // 대상 문서의 구역별 시작 번호와 이어 세기 규칙을 적용한다.
+        if has_endnotes {
+            self.refresh_endnote_numbers(section_index);
+        }
         self.recompose_section(section_index);
-        self.paginate_if_needed();
+        if has_footnotes {
+            self.refresh_footnote_numbers(section_index);
+        } else {
+            self.paginate_if_needed();
+        }
         self.event_log.push(DocumentEvent::ContentPasted {
             section: section_index,
             para: insert_before,

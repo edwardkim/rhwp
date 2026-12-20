@@ -1,0 +1,115 @@
+{
+  "case": "mafra-pet-feed-center-2026",
+  "source": "c511d9decf0f4245b8819e1ce385335d46b7a7a1",
+  "input_sha256": "f3ace2aa7cf669b0374345166e0c9fbbacb08d4c245e8d04a092b80d7214ab84",
+  "reference_sha256": "86a83f70b1d57cde0392fc3719d221983864448302236746d98e3fb3cf338355",
+  "before_source": "9b7f5f74015f1fbf2e0b17caeda7aa5747f7eeb4",
+  "measurements": {
+    "native-before": {
+      "tsv_sha256": "eb884abf625fe1317298dc7f4b1606113eba290e753a2f73b845c9ed846c0e7c",
+      "pages": 36,
+      "minimum": 96.56,
+      "under98": [
+        4,
+        5,
+        6,
+        8,
+        23
+      ],
+      "under90": [],
+      "binary_sha256": "5e83715518ad90203d9bb902d429f38287118f4b49450d1a254cadcecb9d12f2"
+    },
+    "native-after": {
+      "tsv_sha256": "1c19ecb0fe72d5f2509565e6c0090344f2b825b3b103817f69bb4204a9aeb18a",
+      "pages": 36,
+      "minimum": 96.56,
+      "under98": [
+        4,
+        5,
+        6,
+        8
+      ],
+      "under90": [],
+      "binary_sha256": "e9dab2a960e9c58dfd3add2b406170a35af7b0c4629ce8034ffd0df6981f4610",
+      "regressions_gt_2pp": []
+    },
+    "wasm-before": {
+      "tsv_sha256": "abe2bfbd00843dcaba9f68e3951b39167a4ef69f4f08a2d655eeffabc7948022",
+      "pages": 36,
+      "minimum": 93.6,
+      "under98": [
+        2,
+        4,
+        5,
+        6,
+        8,
+        14,
+        23
+      ],
+      "under90": [],
+      "binary_sha256": "5e83715518ad90203d9bb902d429f38287118f4b49450d1a254cadcecb9d12f2",
+      "wasm_sha256": {
+        "rhwp.js": "aa03683d1e6f889c034f7f232f1dd3a940b32417c8f31a7136333fa1d855458d",
+        "rhwp_bg.wasm": "19be654e11f23b0233f4a75e418362113c2502423d5e0bf4caee2de0a751b154"
+      }
+    },
+    "wasm-after": {
+      "tsv_sha256": "4b26994c47cca8c2b1b6c90833aca664018ca898dec02c9ce8e785871a7a9c5f",
+      "pages": 36,
+      "minimum": 93.6,
+      "under98": [
+        2,
+        4,
+        5,
+        6,
+        8,
+        14
+      ],
+      "under90": [],
+      "binary_sha256": "e9dab2a960e9c58dfd3add2b406170a35af7b0c4629ce8034ffd0df6981f4610",
+      "wasm_sha256": {
+        "rhwp.js": "aa03683d1e6f889c034f7f232f1dd3a940b32417c8f31a7136333fa1d855458d",
+        "rhwp_bg.wasm": "93263a56d7557995ec934d130a04b9d1057af7327835db318091a1e768353c16"
+      },
+      "regressions_gt_2pp": []
+    }
+  },
+  "representative_geometry": {
+    "native-before": {
+      "table": {
+        "x": 77.5,
+        "y": 129.5,
+        "w": 638.5,
+        "h": 55.9
+      },
+      "text_runs": 100
+    },
+    "native-after": {
+      "table": {
+        "x": 77.5,
+        "y": 129.5,
+        "w": 638.5,
+        "h": 59.5
+      },
+      "text_runs": 100
+    },
+    "wasm-before": {
+      "table": {
+        "x": 77.5,
+        "y": 129.5,
+        "w": 638.5,
+        "h": 55.9
+      },
+      "text_runs": 100
+    },
+    "wasm-after": {
+      "table": {
+        "x": 77.5,
+        "y": 129.5,
+        "w": 638.5,
+        "h": 59.5
+      },
+      "text_runs": 100
+    }
+  }
+}

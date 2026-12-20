@@ -1,0 +1,30 @@
+{
+  "fixed_devel": {
+    "source": "3e53eba9f0a6927fda711d01a16ddcdc4bd1b1ed",
+    "pages": 62,
+    "title": {
+      "page": 53,
+      "lines": 1,
+      "text": "󰊱 농업·농촌 현장의 목소리 전 주기 관리체계 운영(현장ON)"
+    },
+    "continuation": {
+      "page": 53,
+      "lines": 1,
+      "text": "   * 단기간 처리가 가능하면 즉시 처리(기술지원 등), 중장기 조치가"
+    }
+  },
+  "candidate": {
+    "source": "2baa8a5d61e7557ae9294b12faaac1731038c74a",
+    "pages": 63,
+    "title": {
+      "page": 53,
+      "lines": 2,
+      "text": "󰊱 농업·농촌 현장의 목소리 전 주기 관리체계 운영(현장ON)"
+    },
+    "continuation": {
+      "page": 54,
+      "lines": 1,
+      "text": "   * 단기간 처리가 가능하면 즉시 처리(기술지원 등), 중장기 조치가"
+    }
+  }
+}

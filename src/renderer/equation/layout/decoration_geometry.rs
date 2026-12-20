@@ -64,22 +64,24 @@ impl EqLayout {
         body_box.y = deco_h;
         // 독립 정상 저장/Print의 단순·첨자·분수 본체 모두 같은 논리 em 여유를 쓴다.
         // 본체 원점과 장식의 중심을 함께 이동하며 글리프 크기는 바꾸지 않는다.
-        let side_padding = if self.hancom_math_face
+        let hancom_bar_or_arrow = self.hancom_math_face
             && matches!(
                 kind,
                 super::super::symbols::DecoKind::Bar
                     | super::super::symbols::DecoKind::Vec
                     | super::super::symbols::DecoKind::Dyad
-            ) {
+            );
+        let side_padding = if hancom_bar_or_arrow {
             super::source_roman_advance::em_advance(fs, self.dpi).unwrap_or(fs) * 0.05
         } else {
             0.0
         };
         body_box.x = side_padding;
-        let outline = self
-            .hancom_math_face
-            .then(|| super::super::accent_outline::commands(kind, &body_box, fs, self.dpi))
-            .flatten();
+        let outline = if hancom_bar_or_arrow {
+            super::super::accent_outline::commands(kind, &body_box, fs, self.dpi)
+        } else {
+            super::super::accent_outline::diacritic(kind, &body_box, fs)
+        };
 
         LayoutBox {
             font_size: fs,

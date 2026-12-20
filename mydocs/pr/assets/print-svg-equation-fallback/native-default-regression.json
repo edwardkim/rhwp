@@ -1,0 +1,25 @@
+{
+  "sourceCommit": "7d1442e72d0a7bde59762458b1156f4496c615e0",
+  "baseCommit": "dba57115b5b7254568ffc24204db9a90e586e28d",
+  "profile": "release-test",
+  "initialReadonlyHostFailures": 109,
+  "correctedHostPassed": 14642,
+  "correctedHostAbi3Only": 15,
+  "matchedAbi6Passed": 15,
+  "totalPassed": 14657,
+  "skipped": 45,
+  "unresolvedFailures": 0,
+  "exactAbiBinarySha256": {
+    "cli": "5161126ea00c9c4d7bba6409c9cd241a0db7d30e39bedceb131375777af0425f",
+    "rhwp::regression_suite_013": "dcddff62966ae8dd6abb6da351c468cc19963213e6ac9f524e5bae33ea06772e",
+    "rhwp::regression_suite_014": "cd4979d95ec396b99b18dbf017a63ca1ef5c9164f6cf8fd036c1fbb7378e761c",
+    "rhwp::regression_suite_016": "96d720f5dbf1b9eab4c81a6713651e99a655fda8b5b8a33b2d6fb3241646e948",
+    "rhwp::regression_suite_019": "a683d978b03fcba7cf3eb4ded2f06aad9c6c74693f404fbf7ea059490714dcf0",
+    "rhwp::regression_suite_021": "85050512e7b7e2dd2840b555e1b98bc7da1c89298584c074a3f4738b609ecaa1",
+    "rhwp::regression_suite_023": "6869ee35a560d00723de1a57680ccab2be8ac31d4a71c136262b5a8c7f97ef9e"
+  },
+  "templateOutcomeCounts": {
+    "PASS": 18,
+    "FAIL": 3
+  }
+}

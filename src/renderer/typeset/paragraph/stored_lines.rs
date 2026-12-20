@@ -285,7 +285,15 @@ fn stored_frame_prefix(
                             .line_segs
                             .iter()
                             .all(|line| !super::is_synthetic_line_seg(line))
-                }) && crate::renderer::height_cursor::paragraph_origin_rewinds(before, after)
+                }) && (crate::renderer::height_cursor::paragraph_origin_rewinds(before, after)
+                    // #8480 완전히 수용한 본문 안에서도 첫 줄의 이전 저장 축이 끝난다.
+                    // 다음 문단이 마지막 줄의 전진을 이어받아야 새 축을 확정한다.
+                    || (before.controls.is_empty()
+                        && crate::renderer::height_cursor::last_stored_restart(before).is_some()
+                        && before.line_segs.last().zip(after.line_segs.first()).is_some_and(|(last, next)| {
+                            last.vertical_pos.checked_add(last.line_height)
+                                .and_then(|end| end.checked_add(last.line_spacing)) == Some(next.vertical_pos)
+                        })))
             })
     });
     if accepted_source_restart {
@@ -784,12 +792,27 @@ pub(in crate::renderer::typeset) fn spacing_trim_restorable(
             // 빈 호스트의 자리차지 표는 하나여도 현재 흐름에서 lane을 예약한다.
             // 저장 vpos의 높이 증거만으로 현재 쪽 원점 복원을 가정하면 안 된다.
             // 앞 문단의 줄간격을 보존해 예약과 실제 출력에 같은 원점을 전달한다.
-            let flow_lane_tables = !super::super::para_has_visible_text(para)
-                && para.controls.iter().any(|control| {
+            // 글 있는 호스트도 같다. 표 문단 경로는 저장 vpos 스냅을 하지 않으므로 앞 문단에서
+            // 깎은 끝 줄간격이 돌아오지 않고, 표 앵커만 그만큼 위로 간다(07362 인쇄 151쪽
+            // 「2) 지정 현황」 뒤 표 12px, 성북구 자원순환집행계획 168쪽 문단 1562 → 1563 의
+            // [표 7-2] 7.2px). 한 줄 호스트도 포함한다 — 각주 적합 예약을 구분선 굵기 없이
+            // 세면(#10087) #8891 PDF 124~126쪽의 이어지는 표 첫 조각도 이 간격을 보존한 채
+            // 한/글 2020 Print 와 같게 나뉜다(raw 99.96·99.95·99.84%, 좁힌 규칙은 87·75·58%).
+            let flow_lane_tables = para.controls.iter().any(|control| {
+                matches!(control, crate::model::control::Control::Table(table)
+                    if crate::renderer::float_placement::is_para_topbottom_float(&table.common))
+            });
+            // 글자처럼 취급한 표 하나가 유일한 저장 줄을 소유한 host 도 같다 — 표 문단 경로는
+            // 제목 쪽이 아니면 스냅하지 않아 앞 문단의 끝 줄간격이 흐름에서 사라지고, 그 뒤 lazy
+            // 원점이 그만큼 어긋나 뒤 자리차지 표 앵커가 위로 간다(성북구 자원순환집행계획
+            // 41쪽: 문단 386 끝 줄간격 16px 트림 → [표 2-15] 가 한/글 2020 Print 보다 10px 위).
+            let sole_tac_table_line = para.line_segs.len() == 1
+                && !super::super::para_has_visible_text(para)
+                && para.controls.iter().all(|control| {
                     matches!(control, crate::model::control::Control::Table(table)
-                        if crate::renderer::float_placement::is_para_topbottom_float(&table.common))
+                        if table.common.treat_as_char)
                 });
-            return !flow_lane_tables;
+            return !flow_lane_tables && !sole_tac_table_line;
         }
         match para.line_segs.first() {
             Some(seg) if seg.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0 => {

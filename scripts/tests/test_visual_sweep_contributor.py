@@ -78,6 +78,18 @@ class ContributorGateTests(unittest.TestCase):
             with self.subTest(path=path), self.assertRaises(ValueError):
                 gate.compare(self.doc, 'native', manifest)
 
+    def test_report_distinguishes_missing_pages_from_changed_measurement_conditions(self):
+        for field, value, reason in [
+                ('missing_pages', [1], 'missing_measurement'),
+                ('metrics', [], 'missing_measurement'),
+                ('radius_px', 3, 'environment_mismatch'),
+                ('pr_review_gate', {'document_page_counts': {'rhwp': 2, 'pdf': 1}},
+                 'page_count_mismatch')]:
+            manifest = {**self.manifest, field: value}
+            with self.subTest(field=field), self.assertRaises(gate.MeasurementError) as raised:
+                gate.compare(self.doc, 'native', manifest)
+            self.assertEqual(raised.exception.reason, reason)
+
     def test_fresh_wasm_must_be_compared_as_wasm(self):
         with self.assertRaises(ValueError):
             gate.compare(self.doc, 'wasm', self.manifest)

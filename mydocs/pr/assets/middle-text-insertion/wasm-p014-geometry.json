@@ -1,0 +1,274 @@
+{
+  "page": 14,
+  "dpi": 96,
+  "wasm_png_sha256": "cc1fb455f50b6ea9a2902c2f9935eb26a0ca1b92ec8f70f33807014a2835e060",
+  "pdf_png_sha256": "e133dcfd15b9a268e04840d52d85573e29d633c41b8ab3698eb56b5a4305124c",
+  "node_types": {
+    "Page": 1,
+    "PageBg": 1,
+    "Header": 1,
+    "Body": 1,
+    "Column": 1,
+    "Table": 2,
+    "Cell": 2,
+    "TextLine": 38,
+    "TextRun": 154,
+    "Line": 4,
+    "Footer": 1
+  },
+  "table_rules": [
+    {
+      "x": 77.5,
+      "y": 81.2,
+      "w": 634.9,
+      "h": 1.4
+    },
+    {
+      "x": 77.5,
+      "y": 124.0,
+      "w": 634.9,
+      "h": 1.4
+    },
+    {
+      "x": 77.5,
+      "y": 542.3,
+      "w": 634.9,
+      "h": 1.4
+    },
+    {
+      "x": 77.5,
+      "y": 585.2,
+      "w": 634.9,
+      "h": 1.4
+    }
+  ],
+  "paragraph_anchors": [
+    {
+      "prefix": "데이터간",
+      "paragraph": 248,
+      "wasm_text_run": {
+        "x": 95.6,
+        "y": 158.9,
+        "w": 376.1,
+        "h": 20.0
+      },
+      "pdf_first_word_bounds_96dpi": [
+        105.44,
+        158.66,
+        185.44,
+        178.64
+      ],
+      "wasm_ink_bounds_excluding_checkbox": [
+        106,
+        158,
+        469,
+        178
+      ],
+      "pdf_ink_bounds_excluding_checkbox": [
+        107,
+        159,
+        454,
+        177
+      ]
+    },
+    {
+      "prefix": "학령기",
+      "paragraph": 254,
+      "wasm_text_run": {
+        "x": 95.6,
+        "y": 330.4,
+        "w": 386.1,
+        "h": 20.0
+      },
+      "pdf_first_word_bounds_96dpi": [
+        105.44,
+        330.18,
+        165.44,
+        350.16
+      ],
+      "wasm_ink_bounds_excluding_checkbox": [
+        105,
+        329,
+        478,
+        349
+      ],
+      "pdf_ink_bounds_excluding_checkbox": [
+        106,
+        331,
+        463,
+        349
+      ]
+    },
+    {
+      "prefix": "지역 특화",
+      "paragraph": 264,
+      "wasm_text_run": {
+        "x": 95.6,
+        "y": 620.1,
+        "w": 531.0,
+        "h": 20.0
+      },
+      "pdf_first_word_bounds_96dpi": [
+        105.44,
+        619.94,
+        145.44,
+        639.92
+      ],
+      "wasm_ink_bounds_excluding_checkbox": [
+        106,
+        619,
+        624,
+        639
+      ],
+      "pdf_ink_bounds_excluding_checkbox": [
+        106,
+        620,
+        604,
+        639
+      ]
+    },
+    {
+      "prefix": "지방시대",
+      "paragraph": 272,
+      "wasm_text_run": {
+        "x": 105.6,
+        "y": 868.0,
+        "w": 355.1,
+        "h": 20.0
+      },
+      "pdf_first_word_bounds_96dpi": [
+        105.44,
+        867.78,
+        185.44,
+        887.76
+      ],
+      "wasm_ink_bounds_excluding_checkbox": [
+        106,
+        867,
+        458,
+        887
+      ],
+      "pdf_ink_bounds_excluding_checkbox": [
+        106,
+        868,
+        444,
+        887
+      ]
+    }
+  ],
+  "long_blue_raster_rules_wasm": [
+    [
+      81,
+      77,
+      711,
+      635
+    ],
+    [
+      82,
+      78,
+      711,
+      634
+    ],
+    [
+      124,
+      77,
+      711,
+      635
+    ],
+    [
+      542,
+      77,
+      711,
+      635
+    ],
+    [
+      584,
+      78,
+      711,
+      634
+    ],
+    [
+      585,
+      77,
+      711,
+      635
+    ]
+  ],
+  "long_blue_raster_rules_pdf": [
+    [
+      81,
+      77,
+      711,
+      635
+    ],
+    [
+      82,
+      77,
+      711,
+      635
+    ],
+    [
+      124,
+      77,
+      711,
+      635
+    ],
+    [
+      125,
+      77,
+      711,
+      635
+    ],
+    [
+      541,
+      78,
+      711,
+      634
+    ],
+    [
+      542,
+      77,
+      711,
+      635
+    ],
+    [
+      584,
+      77,
+      711,
+      635
+    ],
+    [
+      585,
+      77,
+      711,
+      635
+    ]
+  ],
+  "all_rgb_diff_pixels_threshold25": 96621,
+  "rgb_diff_pixels_outside_text_bands_threshold25": 3186,
+  "outside_text_band_diff_rows": [
+    81,
+    82,
+    123,
+    124,
+    125,
+    541,
+    542,
+    584,
+    585
+  ],
+  "outside_text_band_diff_bbox": [
+    77,
+    81,
+    713,
+    586
+  ],
+  "comparison_shape_wasm": [
+    794,
+    1122
+  ],
+  "comparison_shape_pdf": [
+    794,
+    1122
+  ]
+}

@@ -62,7 +62,9 @@ fn paragraphs_deletable(paragraphs: &[Paragraph]) -> bool {
             Control::Table(table) => can_delete_table(table),
             Control::Picture(picture) => can_delete_picture(picture),
             Control::Shape(shape) => shape_deletable(shape),
-            Control::Equation(equation) => !equation.common.locked,
+            Control::Equation(equation) => {
+                !equation.common.locked && caption_deletable(equation.caption.as_ref())
+            }
             Control::Form(form) => !form.common.locked,
             Control::Header(header) => paragraphs_deletable(&header.paragraphs),
             Control::Footer(footer) => paragraphs_deletable(&footer.paragraphs),

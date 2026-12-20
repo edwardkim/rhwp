@@ -1,0 +1,503 @@
+[
+  {
+    "backend": "canvas2d",
+    "loaded": {
+      "pageCount": 1,
+      "documentLoadAndInitialRenderMs": 351.89999997615814
+    },
+    "fonts": [
+      {
+        "family": "HCR Batang",
+        "fullName": "함초롬바탕",
+        "postscriptName": "HCRBatang"
+      },
+      {
+        "family": "HCR Batang",
+        "fullName": "함초롬바탕 Bold",
+        "postscriptName": "HCRBatang-Bold"
+      },
+      {
+        "family": "KoPubDotum",
+        "fullName": "KoPub돋움체 Bold",
+        "postscriptName": "KoPubDotumBold"
+      },
+      {
+        "family": "KoPubDotum",
+        "fullName": "KoPub돋움체 Light",
+        "postscriptName": "KoPubDotumLight"
+      },
+      {
+        "family": "KoPubDotum",
+        "fullName": "KoPub돋움체 Medium",
+        "postscriptName": "KoPubDotumMedium"
+      },
+      {
+        "family": "KoPubDotum_Pro",
+        "fullName": "KoPub돋움체_Pro Bold",
+        "postscriptName": "KoPubDotumPB"
+      },
+      {
+        "family": "KoPubDotum_Pro",
+        "fullName": "KoPub돋움체_Pro Light",
+        "postscriptName": "KoPubDotumPL"
+      },
+      {
+        "family": "KoPubDotum_Pro",
+        "fullName": "KoPub돋움체_Pro Medium",
+        "postscriptName": "KoPubDotumPM"
+      },
+      {
+        "family": "KoPubBatang",
+        "fullName": "KoPub바탕체 Bold",
+        "postscriptName": "KoPubBatangBold"
+      },
+      {
+        "family": "KoPubBatang",
+        "fullName": "KoPub바탕체 Light",
+        "postscriptName": "KoPubBatangLight"
+      },
+      {
+        "family": "KoPubBatang",
+        "fullName": "KoPub바탕체 Medium",
+        "postscriptName": "KoPubBatangMedium"
+      },
+      {
+        "family": "KoPubBatang_Pro",
+        "fullName": "KoPub바탕체_Pro Bold",
+        "postscriptName": "KoPubBatangPB"
+      },
+      {
+        "family": "KoPubBatang_Pro",
+        "fullName": "KoPub바탕체_Pro Light",
+        "postscriptName": "KoPubBatangPL"
+      },
+      {
+        "family": "KoPubBatang_Pro",
+        "fullName": "KoPub바탕체_Pro Medium",
+        "postscriptName": "KoPubBatangPM"
+      },
+      {
+        "family": "KoPubWorldDotum",
+        "fullName": "KoPubWorld돋움체 Bold",
+        "postscriptName": "KoPubWorldDotumBold"
+      },
+      {
+        "family": "KoPubWorldDotum",
+        "fullName": "KoPubWorld돋움체 Light",
+        "postscriptName": "KoPubWorldDotumLight"
+      },
+      {
+        "family": "KoPubWorldDotum",
+        "fullName": "KoPubWorld돋움체 Medium",
+        "postscriptName": "KoPubWorldDotumMedium"
+      },
+      {
+        "family": "KoPubWorldDotum_Pro",
+        "fullName": "KoPubWorld돋움체_Pro Bold",
+        "postscriptName": "KoPubWorldDotumPB"
+      },
+      {
+        "family": "KoPubWorldDotum_Pro",
+        "fullName": "KoPubWorld돋움체_Pro Light",
+        "postscriptName": "KoPubWorldDotumPL"
+      },
+      {
+        "family": "KoPubWorldDotum_Pro",
+        "fullName": "KoPubWorld돋움체_Pro Medium",
+        "postscriptName": "KoPubWorldDotumPM"
+      },
+      {
+        "family": "KoPubWorldBatang",
+        "fullName": "KoPubWorld바탕체 Bold",
+        "postscriptName": "KoPubWorldBatangBold"
+      },
+      {
+        "family": "KoPubWorldBatang",
+        "fullName": "KoPubWorld바탕체 Light",
+        "postscriptName": "KoPubWorldBatangLight"
+      },
+      {
+        "family": "KoPubWorldBatang",
+        "fullName": "KoPubWorld바탕체 Medium",
+        "postscriptName": "KoPubWorldBatangMedium"
+      },
+      {
+        "family": "KoPubWorldBatang_Pro",
+        "fullName": "KoPubWorld바탕체_Pro Bold",
+        "postscriptName": "KoPubWorldBatangPB"
+      },
+      {
+        "family": "KoPubWorldBatang_Pro",
+        "fullName": "KoPubWorld바탕체_Pro Light",
+        "postscriptName": "KoPubWorldBatangPL"
+      },
+      {
+        "family": "KoPubWorldBatang_Pro",
+        "fullName": "KoPubWorld바탕체_Pro Medium",
+        "postscriptName": "KoPubWorldBatangPM"
+      }
+    ],
+    "errors": [],
+    "runs": [
+      {
+        "text": "𝍲 행사개요",
+        "bbox": {
+          "x": 75.6,
+          "y": 197.3,
+          "w": 93.1,
+          "h": 18.7
+        }
+      },
+      {
+        "text": "⚪ ",
+        "bbox": {
+          "x": 94.3,
+          "y": 229,
+          "w": 23.8,
+          "h": 18.7
+        }
+      },
+      {
+        "text": "⚪ ",
+        "bbox": {
+          "x": 94.3,
+          "y": 267.2,
+          "w": 23.5,
+          "h": 18.7
+        }
+      },
+      {
+        "text": "⚪ ",
+        "bbox": {
+          "x": 94.3,
+          "y": 287.7,
+          "w": 23.5,
+          "h": 18.7
+        }
+      },
+      {
+        "text": "⚪ ",
+        "bbox": {
+          "x": 94.3,
+          "y": 308.2,
+          "w": 23.5,
+          "h": 18.7
+        }
+      },
+      {
+        "text": "⚪ ",
+        "bbox": {
+          "x": 93.4,
+          "y": 328.8,
+          "w": 23.5,
+          "h": 16
+        }
+      },
+      {
+        "text": "⚪ ",
+        "bbox": {
+          "x": 94.3,
+          "y": 346.4,
+          "w": 23.5,
+          "h": 18.7
+        }
+      }
+    ],
+    "renderBackend": "canvas2d",
+    "fallbackReason": null,
+    "canvasKitDiagnostics": null,
+    "pages": 1
+  },
+  {
+    "backend": "canvaskit",
+    "loaded": {
+      "pageCount": 1,
+      "documentLoadAndInitialRenderMs": 13136.399999976158
+    },
+    "fonts": [
+      {
+        "family": "HCR Batang",
+        "fullName": "함초롬바탕",
+        "postscriptName": "HCRBatang"
+      },
+      {
+        "family": "HCR Batang",
+        "fullName": "함초롬바탕 Bold",
+        "postscriptName": "HCRBatang-Bold"
+      },
+      {
+        "family": "KoPubDotum",
+        "fullName": "KoPub돋움체 Bold",
+        "postscriptName": "KoPubDotumBold"
+      },
+      {
+        "family": "KoPubDotum",
+        "fullName": "KoPub돋움체 Light",
+        "postscriptName": "KoPubDotumLight"
+      },
+      {
+        "family": "KoPubDotum",
+        "fullName": "KoPub돋움체 Medium",
+        "postscriptName": "KoPubDotumMedium"
+      },
+      {
+        "family": "KoPubDotum_Pro",
+        "fullName": "KoPub돋움체_Pro Bold",
+        "postscriptName": "KoPubDotumPB"
+      },
+      {
+        "family": "KoPubDotum_Pro",
+        "fullName": "KoPub돋움체_Pro Light",
+        "postscriptName": "KoPubDotumPL"
+      },
+      {
+        "family": "KoPubDotum_Pro",
+        "fullName": "KoPub돋움체_Pro Medium",
+        "postscriptName": "KoPubDotumPM"
+      },
+      {
+        "family": "KoPubBatang",
+        "fullName": "KoPub바탕체 Bold",
+        "postscriptName": "KoPubBatangBold"
+      },
+      {
+        "family": "KoPubBatang",
+        "fullName": "KoPub바탕체 Light",
+        "postscriptName": "KoPubBatangLight"
+      },
+      {
+        "family": "KoPubBatang",
+        "fullName": "KoPub바탕체 Medium",
+        "postscriptName": "KoPubBatangMedium"
+      },
+      {
+        "family": "KoPubBatang_Pro",
+        "fullName": "KoPub바탕체_Pro Bold",
+        "postscriptName": "KoPubBatangPB"
+      },
+      {
+        "family": "KoPubBatang_Pro",
+        "fullName": "KoPub바탕체_Pro Light",
+        "postscriptName": "KoPubBatangPL"
+      },
+      {
+        "family": "KoPubBatang_Pro",
+        "fullName": "KoPub바탕체_Pro Medium",
+        "postscriptName": "KoPubBatangPM"
+      },
+      {
+        "family": "KoPubWorldDotum",
+        "fullName": "KoPubWorld돋움체 Bold",
+        "postscriptName": "KoPubWorldDotumBold"
+      },
+      {
+        "family": "KoPubWorldDotum",
+        "fullName": "KoPubWorld돋움체 Light",
+        "postscriptName": "KoPubWorldDotumLight"
+      },
+      {
+        "family": "KoPubWorldDotum",
+        "fullName": "KoPubWorld돋움체 Medium",
+        "postscriptName": "KoPubWorldDotumMedium"
+      },
+      {
+        "family": "KoPubWorldDotum_Pro",
+        "fullName": "KoPubWorld돋움체_Pro Bold",
+        "postscriptName": "KoPubWorldDotumPB"
+      },
+      {
+        "family": "KoPubWorldDotum_Pro",
+        "fullName": "KoPubWorld돋움체_Pro Light",
+        "postscriptName": "KoPubWorldDotumPL"
+      },
+      {
+        "family": "KoPubWorldDotum_Pro",
+        "fullName": "KoPubWorld돋움체_Pro Medium",
+        "postscriptName": "KoPubWorldDotumPM"
+      },
+      {
+        "family": "KoPubWorldBatang",
+        "fullName": "KoPubWorld바탕체 Bold",
+        "postscriptName": "KoPubWorldBatangBold"
+      },
+      {
+        "family": "KoPubWorldBatang",
+        "fullName": "KoPubWorld바탕체 Light",
+        "postscriptName": "KoPubWorldBatangLight"
+      },
+      {
+        "family": "KoPubWorldBatang",
+        "fullName": "KoPubWorld바탕체 Medium",
+        "postscriptName": "KoPubWorldBatangMedium"
+      },
+      {
+        "family": "KoPubWorldBatang_Pro",
+        "fullName": "KoPubWorld바탕체_Pro Bold",
+        "postscriptName": "KoPubWorldBatangPB"
+      },
+      {
+        "family": "KoPubWorldBatang_Pro",
+        "fullName": "KoPubWorld바탕체_Pro Light",
+        "postscriptName": "KoPubWorldBatangPL"
+      },
+      {
+        "family": "KoPubWorldBatang_Pro",
+        "fullName": "KoPubWorld바탕체_Pro Medium",
+        "postscriptName": "KoPubWorldBatangPM"
+      }
+    ],
+    "errors": [],
+    "runs": [
+      {
+        "text": "𝍲 행사개요",
+        "bbox": {
+          "x": 75.6,
+          "y": 197.3,
+          "w": 93.1,
+          "h": 18.7
+        }
+      },
+      {
+        "text": "⚪ ",
+        "bbox": {
+          "x": 94.3,
+          "y": 229,
+          "w": 23.8,
+          "h": 18.7
+        }
+      },
+      {
+        "text": "⚪ ",
+        "bbox": {
+          "x": 94.3,
+          "y": 267.2,
+          "w": 23.5,
+          "h": 18.7
+        }
+      },
+      {
+        "text": "⚪ ",
+        "bbox": {
+          "x": 94.3,
+          "y": 287.7,
+          "w": 23.5,
+          "h": 18.7
+        }
+      },
+      {
+        "text": "⚪ ",
+        "bbox": {
+          "x": 94.3,
+          "y": 308.2,
+          "w": 23.5,
+          "h": 18.7
+        }
+      },
+      {
+        "text": "⚪ ",
+        "bbox": {
+          "x": 93.4,
+          "y": 328.8,
+          "w": 23.5,
+          "h": 16
+        }
+      },
+      {
+        "text": "⚪ ",
+        "bbox": {
+          "x": 94.3,
+          "y": 346.4,
+          "w": 23.5,
+          "h": 18.7
+        }
+      }
+    ],
+    "renderBackend": "canvaskit",
+    "fallbackReason": null,
+    "canvasKitDiagnostics": {
+      "surfaceCreated": 2,
+      "surfaceReused": 1,
+      "staticPictureCacheEntries": 8,
+      "staticPictureCacheBytes": 5452,
+      "staticPictureCacheHits": 0,
+      "staticPictureCacheMisses": 8,
+      "staticPictureCacheEvictions": 0,
+      "textBlobCacheEntries": 71,
+      "textBlobCacheBytes": 22880,
+      "textBlobCacheHits": 13,
+      "textBlobCacheMisses": 71,
+      "fallbackFamilyCacheEntries": 3,
+      "paragraphFontEntries": 9,
+      "paragraphFontBytes": 64258136,
+      "paragraphProviderBuilds": 0,
+      "paragraphFontRejections": 13,
+      "pendingImageLoads": 0,
+      "mode": "default",
+      "surfacePreference": "software",
+      "surfaceBackend": "software",
+      "surfaceFallbackReason": null,
+      "lastRenderCompleted": true,
+      "lastUnsupportedOps": [
+        "textRun:scriptTextRequiresShaping"
+      ],
+      "lastExpectedUnsupportedOps": [
+        "textRun:scriptTextRequiresShaping"
+      ],
+      "lastUnexpectedUnsupportedOps": [],
+      "lastRenderError": null,
+      "passesRuntimeReadinessGate": true,
+      "readinessBlockers": [],
+      "hiddenCanvas2dOverlayUsed": false,
+      "lastRenderDurationMs": 70,
+      "renderCount": 1,
+      "imageCacheEntries": 0,
+      "imageCacheLimit": 128,
+      "imageCachePixels": 0,
+      "imageCachePixelLimit": 67108864,
+      "imageCacheHits": 0,
+      "imageCacheMisses": 0,
+      "imageCacheEvictions": 0,
+      "mipmapCacheEntries": 0,
+      "mipmapCacheBytes": 0,
+      "mipmapCacheHits": 0,
+      "mipmapCacheMisses": 0,
+      "preparedBitmapCacheEntries": 0,
+      "preparedBitmapCacheBytes": 0,
+      "preparedBitmapCacheHits": 0,
+      "preparedBitmapCacheMisses": 0,
+      "imageFailureCacheHits": 0,
+      "imageFailures": [],
+      "localTypefaceCount": 12,
+      "localTypefaceLoadFailureCount": 0,
+      "localTypefacePendingCount": 0,
+      "bundledTypefaceCount": 4,
+      "bundledTypefaceLoadFailureCount": 0,
+      "glyphRunFontBlobCount": 0,
+      "glyphRunFontBlobBytes": 0,
+      "glyphRunTypefaceCount": 0,
+      "glyphRunFontCount": 0,
+      "fontSubstitutionLimit": 4096,
+      "unregisteredFontFallbacks": 0,
+      "fontSubstitutions": [
+        {
+          "requestedFamily": "KoPub돋움체 Light",
+          "resolvedFamily": "HCR Batang",
+          "source": "missingGlyphFamily",
+          "kind": "glyphCoverageFallback"
+        }
+      ],
+      "replayFeatureCounts": {
+        "dashedStrokes": 0,
+        "glyphRuns": 0,
+        "tabLeaders": 0,
+        "charOverlaps": 0,
+        "verticalPresentationPunctuation": 0,
+        "verticalTextRuns": 0
+      },
+      "textVariantDiagnosticGroups": 0,
+      "textVariantDiagnosticParts": 0,
+      "replayDiagnosticsDropped": 0
+    },
+    "pages": 1
+  }
+]

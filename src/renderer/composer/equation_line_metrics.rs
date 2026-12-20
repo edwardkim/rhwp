@@ -228,7 +228,34 @@ fn try_refresh_rows<S: crate::storage::Storage>(
                         })
             })
             .map_or(0, |source| source.text_height);
-        let text_height = text_height.max(stored_text_strut_height);
+        // A visible paragraph number is also text occupying the first line.
+        // It is emitted separately from composed runs, so a larger number's
+        // font must be included before an inline equation refreshes the row.
+        let numbering_height = (line_index == 0)
+            .then(|| {
+                use crate::model::style::HeadType;
+                let style = styles.para_styles.get(para.para_shape_id as usize)?;
+                if style.head_type != HeadType::Number {
+                    return None;
+                }
+                let number = styles
+                    .numberings
+                    .get(usize::from(style.numbering_id.checked_sub(1)?))?;
+                let level =
+                    usize::from(style.para_level).min(crate::model::style::NUMBERING_LEVELS - 1);
+                if number.level_formats[level].is_empty() {
+                    return None;
+                }
+                let font = styles
+                    .char_styles
+                    .get(number.heads[level].char_shape_id as usize)?;
+                Some(px_to_hwpunit(font.font_size, dpi))
+            })
+            .flatten()
+            .unwrap_or(0);
+        let text_height = text_height
+            .max(stored_text_strut_height)
+            .max(numbering_height);
         let text_ascent = (f64::from(text_height) * 0.85).round() as i32;
         let text_descent = text_height - text_ascent;
         if !has_equation && !has_form && text_height == 0 {
@@ -270,6 +297,24 @@ fn try_refresh_rows<S: crate::storage::Storage>(
         // 소비한다. 본문 유무로 수식·양식의 점유·기준선을 제외하지 않는다.
         let owned_inline_row = (has_equation || has_form)
             && (generated_row || regenerated || para.line_segs.is_empty());
+        if line_count == 1 && has_equation && (owned_inline_row || saved_equation_owns_line) {
+            if let Some(frame) =
+                bordered_equation_host(para, styles, dpi, new_logical_height, new_ascent)
+            {
+                if owned_inline_row {
+                    line.line_height = frame.line_height;
+                    line.baseline_distance = frame.baseline_distance;
+                    line.line_spacing = frame.line_spacing;
+                    continue;
+                }
+                // 저장 줄이 실제 수식과 테두리의 합을 이미 담았으면 stale 판정에서 제외한다.
+                if line.line_height == frame.line_height
+                    && line.baseline_distance == frame.baseline_distance
+                {
+                    continue;
+                }
+            }
+        }
         // 재저장으로 개체 상자만 현재 논리 프레임이 된 경우에도 호스트 줄이
         // 과거 상자의 높이를 따로 소유하지 않는다. 모든 수식이 같은 현재
         // 프레임 계약을 따르고, 그 밖의 텍스트/개체가 예약 높이를 소유하지
@@ -284,6 +329,36 @@ fn try_refresh_rows<S: crate::storage::Storage>(
             });
         let stale_single_equation_row =
             saved_equation_owns_line && new_logical_height != para.line_segs[0].line_height;
+        // 원문 글자와 수식이 함께 쓰는 정상 저장 줄에서는 수식 글리프의
+        // 자연 높이가 작아져도 호스트 줄의 전진을 줄일 근거가 되지 않는다.
+        // 실제 점유가 커지거나 편집으로 줄을 다시 짜면 새 합집합을 사용한다.
+        if changed
+            && !regenerated
+            && has_equation
+            && !has_form
+            && text_height > 0
+            // 저장 상자가 수식의 옛 상자만 되풀이하면 독립된 글자 줄의 근거가 없다.
+            // 명목 줄 높이의 글자 기준선까지 설명되는 경우에만 줄 상자를 유지한다.
+            // 구형 수식의 자체 기준선은 현재 프레임을 써서 합집합을 다시 낸다(#7640).
+            && line.baseline_distance == super::line_breaking::baseline_distance_hwp(line.line_height)
+            && new_ascent <= line.baseline_distance
+            && new_descent <= line.line_height.saturating_sub(line.baseline_distance)
+            && para.line_segs.get(line_index).is_some_and(|source| {
+                let style = styles.para_styles.get(usize::from(para.para_shape_id));
+                crate::renderer::stored_line_ladder::inline_equations_explain_row(
+                    para,
+                    source,
+                    hwpunit_to_px(text_height, dpi),
+                    style.map_or(crate::model::style::LineSpacingType::Percent, |s| {
+                        s.line_spacing_type
+                    }),
+                    style.map_or(160.0, |s| s.line_spacing),
+                    dpi,
+                )
+            })
+        {
+            continue;
+        }
         // 저장 줄이 이 개체 합집합에서 나온 경우만 메트릭을 다시 발행한다.
         // 별도 줄 높이·수직 정렬 계약을 실제 상자의 대용으로 덮어쓰지 않는다.
         if (changed
@@ -298,12 +373,27 @@ fn try_refresh_rows<S: crate::storage::Storage>(
             let leading = if owned_inline_row {
                 // 새 줄의 간격은 원본 글자·문단 속성에서 매번 같은 값으로 생산한다.
                 // 이미 합집합 차이를 뺀 leading을 다시 빼면 재구성마다 줄이 짧아진다.
+                let ps = styles.para_styles.get(para.para_shape_id as usize);
+                let spacing = ps.map_or(crate::model::style::LineSpacingType::Percent, |s| {
+                    s.line_spacing_type
+                });
                 let font_size = line
                     .runs
                     .iter()
                     .filter(|run| !run.text.is_empty())
                     .filter_map(|run| styles.char_styles.get(run.char_style_id as usize))
-                    .map(|style| style.font_size)
+                    .map(|style| {
+                        // 실제 글자가 있는 인라인 수식 줄에서만 글자 테두리를 간격에 포함한다.
+                        // 수식 상자 자체의 높이·기준선과 affectLSpacing은 그대로 둔다.
+                        if has_equation && !has_form {
+                            super::line_breaking::bordered_char_extent_px(
+                                style, styles, spacing, dpi,
+                            )
+                            .unwrap_or(style.font_size)
+                        } else {
+                            style.font_size
+                        }
+                    })
                     .reduce(f64::max)
                     .or_else(|| {
                         para.char_shapes
@@ -312,15 +402,12 @@ fn try_refresh_rows<S: crate::storage::Storage>(
                             .map(|style| style.font_size)
                     })
                     .unwrap_or(12.0);
-                let ps = styles.para_styles.get(para.para_shape_id as usize);
                 // '줄 간격에 영향'이 켜진 개체만 비율 간격의 기준 상자에 참여한다.
                 // 물리 기준선 합집합은 위에서 별도로 계산한 같은 결과를 유지한다.
                 super::frame_metrics_for_line(
                     font_size.max(hwpunit_to_px(spacing_object_height, dpi)),
                     font_size,
-                    ps.map_or(crate::model::style::LineSpacingType::Percent, |style| {
-                        style.line_spacing_type
-                    }),
+                    spacing,
                     ps.map_or(160.0, |style| style.line_spacing),
                     dpi,
                 )
@@ -338,6 +425,49 @@ fn try_refresh_rows<S: crate::storage::Storage>(
         }
     }
     Ok(())
+}
+
+/// 한컴의 글자 없는 단일 수식 줄은 끝 표지 한쪽 두께만큼 줄 상자와 글자 간격
+/// 기준이 함께 늘어난다. 기본 기준선, 대칭 실선, 줄 간격 영향이 꺼진 수식만
+/// 확인했다. 글자가 섞인 수식 줄은 위·아래 두 변을 글자 높이에만 더한다.
+fn bordered_equation_host(
+    para: &Paragraph,
+    styles: &ResolvedStyleSet,
+    dpi: f64,
+    height: i32,
+    baseline: i32,
+) -> Option<crate::renderer::layout_frame::FrameRowMetrics> {
+    let [Control::Equation(eq)] = para.controls.as_slice() else {
+        return None;
+    };
+    let [shape] = para.char_shapes.as_slice() else {
+        return None;
+    };
+    if !para.text.is_empty()
+        || !eq.common.treat_as_char
+        || eq.common.affect_line_spacing
+        || baseline != super::line_breaking::baseline_distance_hwp(height)
+    {
+        return None;
+    }
+    let ps = styles.para_styles.get(para.para_shape_id as usize)?;
+    let style = styles.char_styles.get(shape.char_shape_id as usize)?;
+    let edge = super::line_breaking::character_border_edge_hu(style, styles, ps.line_spacing_type)?;
+    let mut frame = super::frame_metrics_for_line(
+        style.font_size + hwpunit_to_px(edge, dpi),
+        style.font_size,
+        ps.line_spacing_type,
+        ps.line_spacing,
+        dpi,
+    );
+    let occupied = height.checked_add(edge)?;
+    if occupied < frame.text_height {
+        return None;
+    }
+    frame.line_height = occupied;
+    frame.text_height = occupied;
+    frame.baseline_distance = super::line_breaking::baseline_distance_hwp(occupied);
+    Some(frame)
 }
 
 /// 같은 문단의 다른 요소가 높이를 소유하지 않는 한컴 저장 수식 줄이다.

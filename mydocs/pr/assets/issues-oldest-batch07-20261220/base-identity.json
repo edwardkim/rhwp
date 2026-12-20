@@ -1,0 +1,10 @@
+{
+  "devel": "25f767ea957fdde6e2382047da45d35b8a596ccb",
+  "wasmSource": "3b6ef36416f2d6fff1be64142f7699a82a2e1e27",
+  "wasmBuild": "local web --no-opt, source/build inputs equal base",
+  "sha256": {
+    "base-tools/rhwp": "e640a4b326c2bc4b6dca122adf61d6d333ed5f3c69b91c2b4fda5a0e4ddc6ebd",
+    "base-tools/pkg/rhwp.js": "5a54217ca7b5625dd644b3cd5368d13854be9c2c17baf62234af04fbf13b8e4b",
+    "base-tools/pkg/rhwp_bg.wasm": "78ebff1084201fcdd784e78f004102faa88fafec0293d6ed14c35b2cf4466a3e"
+  }
+}

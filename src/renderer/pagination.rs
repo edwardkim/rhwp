@@ -16,6 +16,7 @@ use crate::model::footnote::{Endnote, Footnote, FootnoteShape};
 use crate::model::header_footer::HeaderFooterApply;
 use crate::model::page::{ColumnDef, PageDef};
 use crate::model::paragraph::Paragraph;
+use crate::model::shape::ShapeObject;
 
 /// 쪽 시작의 숨김 표식은 본문 점유가 아니다. 빈 컨트롤 호스트는 제외한다.
 pub(crate) fn page_starts_with_hidden_empty_lines(
@@ -170,6 +171,17 @@ pub(crate) fn footnote_separator_band_px(shape: &FootnoteShape, dpi: f64) -> f64
 pub fn footnote_separator_overhead_px(shape: &FootnoteShape, dpi: f64) -> f64 {
     super::hwpunit_to_px(shape.separator_above_margin_hu() as i32, dpi)
         + footnote_separator_band_px(shape, dpi)
+        + super::hwpunit_to_px(shape.separator_below_margin_hu() as i32, dpi)
+}
+
+/// 조판 적합 판정이 예약하는 구분선 높이: 구분선 위·아래 간격만 센다.
+///
+/// 한/글은 구분선 굵기를 본문 적합 판정에 넣지 않는다. 행정 업무 교육 자료
+/// (issue6764 51쪽): 저장 TAC 줄 끝 67004 HU + 각주 4416 + 위 850 + 아래 567
+/// = 72837 HU ≤ 본문 72852 HU 이면 같은 쪽에 두었다(굵기 0.5px 를 더하면 0.3px 초과로
+/// 다음 쪽 — 한컴 Print 204쪽 대 rhwp 205쪽). 그리기는 [`footnote_separator_overhead_px`].
+pub fn footnote_separator_fit_overhead_px(shape: &FootnoteShape, dpi: f64) -> f64 {
+    super::hwpunit_to_px(shape.separator_above_margin_hu() as i32, dpi)
         + super::hwpunit_to_px(shape.separator_below_margin_hu() as i32, dpi)
 }
 
@@ -457,7 +469,7 @@ impl EndnoteParaSource {
 }
 
 /// 페이지 분할 결과: 페이지별 콘텐츠 참조
-#[derive(Debug)]
+#[derive(Debug, Default)]
 pub struct PaginationResult {
     /// 페이지별 콘텐츠 목록
     pub pages: Vec<PageContent>,
@@ -595,6 +607,91 @@ pub(crate) fn collect_page_number_pos(
                 _ => None,
             })
     })
+}
+
+/// 다음 쪽이 떠 있는 표·개체 항목으로 시작하고 그 host 문단의 저장 줄이 이 쪽에 있으면
+/// host 문단 번호를 돌려준다.
+///
+/// 문단 기준 자리차지 개체가 쪽에 들지 않아 다음 쪽으로 넘어가도 앵커 줄은 앞 쪽에 남는다.
+/// 저장 사다리가 그 사실을 적는다 — host 줄은 앞 문단의 마지막 줄을 그대로 잇고, 다음 문단이
+/// host 보다 위로 되감긴다(HACCP 연구보고서 1~2쪽 pi=18: pi=17 저장 63143, host 66343 +
+/// 줄 2000 ≤ 본문, pi=19 저장 4961 = 「목차」 표 4395 + 바깥 여백 566. 꼬리말 컨트롤이 이
+/// 문단에 있고 한/글 2020 Print 는 1쪽부터 꼬리말 로고를 그린다).
+pub(crate) fn stored_host_line_before_deferred_float(
+    page: &PageContent,
+    next_page: &PageContent,
+    paragraphs: &[Paragraph],
+) -> Option<usize> {
+    use crate::model::paragraph::LineSeg;
+    let stored_line = |para: &Paragraph| -> Option<i32> {
+        let [line] = para.line_segs.as_slice() else {
+            return None;
+        };
+        (!para.stored_text_partition_is_dirty()
+            && !para.cell_format_vpos_dirty
+            && line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+            && line.line_height > 0)
+            .then_some(line.vertical_pos)
+    };
+    let host_index = match next_page.column_contents.first()?.items.first()? {
+        PageItem::Table { para_index, .. } | PageItem::Shape { para_index, .. } => *para_index,
+        PageItem::PartialTable {
+            para_index,
+            is_continuation: false,
+            ..
+        } => *para_index,
+        _ => return None,
+    };
+    let last_index = page
+        .column_contents
+        .iter()
+        .flat_map(|column| column.items.iter())
+        .filter_map(|item| match item {
+            PageItem::FullParagraph { para_index }
+            | PageItem::PartialParagraph { para_index, .. }
+            | PageItem::Table { para_index, .. }
+            | PageItem::PartialTable { para_index, .. }
+            | PageItem::Shape { para_index, .. } => Some(*para_index),
+            PageItem::EndnoteSeparator { .. } => None,
+        })
+        .max()?;
+    if host_index != last_index + 1 {
+        return None;
+    }
+    let host = paragraphs.get(host_index)?;
+    if !host.text.trim().is_empty() {
+        return None;
+    }
+    let host_line = stored_line(host)?;
+    let previous = paragraphs.get(last_index)?.line_segs.last()?;
+    let successor_line = stored_line(paragraphs.get(host_index + 1)?)?;
+    // host 줄이 앞 문단의 마지막 줄을 그대로 이어야 한다(앞 줄 위치 + 줄 높이 + 줄 간격).
+    // 다음 쪽에서 표 아래에 놓인 host 줄도 앞 문단보다 큰 저장 위치를 갖지만 사다리를 잇지
+    // 않는다(새마을 ODA 보고서 95~96쪽 pi=939: 앞 줄 24000 + 1100 + 900 ≠ host 62357,
+    // 한/글 2020 Print 의 95쪽 꼬리말은 앞 장 것이다).
+    let ladder_next = previous
+        .vertical_pos
+        .checked_add(previous.line_height)?
+        .checked_add(previous.line_spacing)?;
+    (previous.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+        && host_line == ladder_next
+        && successor_line < host_line)
+        .then_some(host_index)
+}
+
+/// 쪽마다 [`stored_host_line_before_deferred_float`] 가 찾은 host 문단 번호.
+/// 머리말·꼬리말 누적은 쪽의 마지막 문단 번호와 이 값 중 큰 쪽까지 본다.
+pub(crate) fn header_footer_carried_hosts_with_storage<S: crate::storage::Storage>(
+    pages: &[PageContent],
+    paragraphs: &[Paragraph],
+    storage: &S,
+) -> Result<Vec<Option<usize>>, S::Error> {
+    let mut carried = storage.filled(pages.len(), None::<usize>)?;
+    for index in 0..pages.len().saturating_sub(1) {
+        carried[index] =
+            stored_host_line_before_deferred_float(&pages[index], &pages[index + 1], paragraphs);
+    }
+    Ok(carried)
 }
 
 /// 머리말/꼬리말/쪽 번호 위치 컨트롤 수집
@@ -921,6 +1018,7 @@ pub enum FootnoteSource {
     ShapeTextBox {
         para_index: usize,
         shape_control_index: usize,
+        textbox_index: usize,
         tb_para_index: usize,
         tb_control_index: usize,
     },
@@ -963,16 +1061,53 @@ impl crate::storage::CloneWithStorage for FootnoteSource {
             Self::ShapeTextBox {
                 para_index,
                 shape_control_index,
+                textbox_index,
                 tb_para_index,
                 tb_control_index,
             } => Ok(Self::ShapeTextBox {
                 para_index: crate::storage::try_clone(para_index, storage)?,
                 shape_control_index: crate::storage::try_clone(shape_control_index, storage)?,
+                textbox_index: *textbox_index,
                 tb_para_index: crate::storage::try_clone(tb_para_index, storage)?,
                 tb_control_index: crate::storage::try_clone(tb_control_index, storage)?,
             }),
         }
     }
+}
+
+/// 편집 주소와 같은 깊이 우선 글상자 번호로 도형 안 각주를 방문한다.
+pub(crate) fn visit_shape_textbox_footnotes<E>(
+    shape: &ShapeObject,
+    mut visit: impl FnMut(usize, usize, usize, &Footnote) -> Result<(), E>,
+) -> Result<(), E> {
+    fn visit_shape<E>(
+        shape: &ShapeObject,
+        next_textbox: &mut usize,
+        visit: &mut impl FnMut(usize, usize, usize, &Footnote) -> Result<(), E>,
+    ) -> Result<(), E> {
+        if let ShapeObject::Group(group) = shape {
+            for child in &group.children {
+                visit_shape(child, next_textbox, visit)?;
+            }
+        } else if let Some(text_box) = shape
+            .drawing()
+            .and_then(|drawing| drawing.text_box.as_ref())
+        {
+            let textbox_index = *next_textbox;
+            *next_textbox += 1;
+            for (para_index, para) in text_box.paragraphs.iter().enumerate() {
+                for (control_index, control) in para.controls.iter().enumerate() {
+                    if let Control::Footnote(note) = control {
+                        visit(textbox_index, para_index, control_index, note)?;
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+
+    let mut next_textbox = 0;
+    visit_shape(shape, &mut next_textbox, &mut visit)
 }
 
 impl FootnoteSource {
@@ -1299,6 +1434,47 @@ impl StraddleCellCarry {
     }
 }
 
+/// 앞 조각이 쪽 프레임에 맞춰 줄인 중첩 표 끝 행의 몫.
+///
+/// 한/글은 쪽을 넘는 칸 안의 중첩 표 조각을 `칸 안쪽 아래 − 표 아래 바깥여백 − 100HU` 에서
+/// 닫고, 그 선을 넘는 끝 행의 빈 띠를 버린다. 그 행에서 시작해 다음 조각으로 이어지는
+/// 병합 칸은 선언 높이를 지키므로, 버린 몫은 병합 칸의 마지막 행이 다시 갖는다
+/// (pps_design_eval_guideline_comparison 34·35쪽: 행 5 17005→16719HU, 행 6 25690→25954HU).
+#[derive(Debug, Clone, PartialEq)]
+pub struct NestedRowTrim {
+    /// 바깥 표의 칸 색인.
+    pub cell_index: usize,
+    /// 중첩 표를 가진 칸 문단 색인.
+    pub para_index: usize,
+    /// 앞 조각이 줄인 중첩 표의 끝 행.
+    pub child_row: usize,
+    /// 줄인 높이(px).
+    pub trim: f64,
+}
+crate::storage::clone_fields!(NestedRowTrim, {cell_index, para_index, child_row, trim});
+
+/// 한 조각이 이어받는 [`NestedRowTrim`] 목록. 대부분의 조각에는 없어 `PageItem` 밖에 둔다.
+#[derive(Debug, Clone, PartialEq)]
+pub struct NestedRowTrims {
+    pub trims: Vec<NestedRowTrim>,
+}
+crate::storage::clone_fields!(NestedRowTrims, { trims });
+
+impl NestedRowTrims {
+    /// 줄인 몫이 없으면 할당하지 않는다.
+    pub(crate) fn boxed(trims: &[NestedRowTrim]) -> Option<Box<Self>> {
+        (!trims.is_empty()).then(|| {
+            Box::new(Self {
+                trims: trims.to_vec(),
+            })
+        })
+    }
+
+    pub(crate) fn slice(trims: &Option<Box<Self>>) -> &[NestedRowTrim] {
+        trims.as_deref().map_or(&[], |trims| trims.trims.as_slice())
+    }
+}
+
 /// 페이지에 배치되는 개별 항목
 #[derive(Debug, Clone)]
 pub enum PageItem {
@@ -1385,6 +1561,8 @@ pub enum PageItem {
         fragment_row_heights: Option<Vec<f64>>,
         /// 블록 내용 컷과 독립적으로 수용한 물리 행 상자의 소유 범위.
         fragment_block_frames: Vec<(usize, usize)>,
+        /// 앞 조각이 쪽 프레임에서 줄인 중첩 표 끝 행. 이번 조각의 병합 칸이 이어받는다.
+        nested_row_trims: Option<Box<NestedRowTrims>>,
         /// 예산에서 인증·수용한 종료 행의 저장 물리 프레임 소유. 배치가 다시 추정하지 않는다.
         end_row_owns_stored_frame: bool,
     },
@@ -1455,6 +1633,7 @@ impl crate::storage::CloneWithStorage for PageItem {
                 straddle_page_bands,
                 fragment_row_heights,
                 fragment_block_frames,
+                nested_row_trims,
                 end_row_owns_stored_frame,
             } => Ok(Self::PartialTable {
                 para_index: crate::storage::try_clone(para_index, storage)?,
@@ -1480,6 +1659,7 @@ impl crate::storage::CloneWithStorage for PageItem {
                 straddle_page_bands: crate::storage::try_clone(straddle_page_bands, storage)?,
                 fragment_row_heights: crate::storage::try_clone(fragment_row_heights, storage)?,
                 fragment_block_frames: crate::storage::try_clone(fragment_block_frames, storage)?,
+                nested_row_trims: crate::storage::try_clone(nested_row_trims, storage)?,
                 end_row_owns_stored_frame: crate::storage::try_clone(
                     end_row_owns_stored_frame,
                     storage,
@@ -1728,6 +1908,7 @@ impl PageItem {
                 straddle_page_bands,
                 fragment_row_heights,
                 fragment_block_frames,
+                nested_row_trims,
                 end_row_owns_stored_frame,
             } => PageItem::PartialTable {
                 para_index: adjust(*para_index),
@@ -1747,6 +1928,7 @@ impl PageItem {
                 straddle_page_bands: straddle_page_bands.clone(),
                 fragment_row_heights: fragment_row_heights.clone(),
                 fragment_block_frames: fragment_block_frames.clone(),
+                nested_row_trims: nested_row_trims.clone(),
                 end_row_owns_stored_frame: *end_row_owns_stored_frame,
             },
             PageItem::Shape {
@@ -2066,11 +2248,13 @@ impl PaginationResult {
                             FootnoteSource::ShapeTextBox {
                                 para_index,
                                 shape_control_index,
+                                textbox_index,
                                 tb_para_index,
                                 tb_control_index,
                             } => FootnoteSource::ShapeTextBox {
                                 para_index: (*para_index as i64 + offset as i64).max(0) as usize,
                                 shape_control_index: *shape_control_index,
+                                textbox_index: *textbox_index,
                                 tb_para_index: *tb_para_index,
                                 tb_control_index: *tb_control_index,
                             },

@@ -1,0 +1,159 @@
+{
+  "status": "passed",
+  "source_commit": "ac136c249acd21b924f4fb2e8a2da14697c55ca3",
+  "native_sha256": "cf74cf248314307dd83b16fd8454052b4bdcd48a8d8581b39a8a0101b2a4091d",
+  "wasm_sha256": {
+    "rhwp.js": "aa03683d1e6f889c034f7f232f1dd3a940b32417c8f31a7136333fa1d855458d",
+    "rhwp_bg.wasm": "167751bea1585053eed7d06321cfc9218bf1bcfa7f2e0173a4ba8b69cdaac703"
+  },
+  "catalog_sha256": "b59cfcf6c5172a0b2d214790c246dc07dd9e64b0ae41de37006f362560b3d582",
+  "baseline_sha256": "1d73dd452beb398f38f1625c4327a3d2a3be499210c1e80de8da221b0c00d556",
+  "DPI": 96,
+  "radius_px": 2,
+  "results": {
+    "52ee61fe7201e36b-native": {
+      "input": "samples/re-03-latin-only-hancom.hwp",
+      "minimum": "100.0",
+      "artifacts": {
+        "tsv": {
+          "name": "contributor-52ee61fe7201e36b-native.tsv",
+          "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+        },
+        "review": {
+          "name": "contributor-52ee61fe7201e36b-native-review.png",
+          "sha256": "6ece380713176ae98b4e5670b9bb91bcb0c7f1e8bd1c741e69b4ad306b9200dd"
+        },
+        "overlay": {
+          "name": "contributor-52ee61fe7201e36b-native-overlay.png",
+          "sha256": "255e6004f6044e682a74a5c0408906c50413929c4c284adce11095be9bfd2d23"
+        }
+      }
+    },
+    "52ee61fe7201e36b-wasm": {
+      "input": "samples/re-03-latin-only-hancom.hwp",
+      "minimum": "100.0",
+      "artifacts": {
+        "tsv": {
+          "name": "contributor-52ee61fe7201e36b-wasm.tsv",
+          "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+        },
+        "review": {
+          "name": "contributor-52ee61fe7201e36b-wasm-review.png",
+          "sha256": "ece9e54357b78711d071b33133298f73d66953c5f1ecf0516c18eda1a88e42a3"
+        },
+        "overlay": {
+          "name": "contributor-52ee61fe7201e36b-wasm-overlay.png",
+          "sha256": "e7313f122071247be3ac99ff28e3eaea0c01b3a50efe8c5b4bcdf33298bb1690"
+        }
+      }
+    },
+    "59f6ab1155623bda-native": {
+      "input": "mydocs/pr/assets/issue_8371/angle-narrow/angle-2400.hwpx",
+      "minimum": "100.0",
+      "artifacts": {
+        "tsv": {
+          "name": "contributor-59f6ab1155623bda-native.tsv",
+          "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+        },
+        "review": {
+          "name": "contributor-59f6ab1155623bda-native-review.png",
+          "sha256": "f8e548d0c7b06ecb99ebc75dbab35b589e4251cfa355921f1f3ab79fe1b13c7b"
+        },
+        "overlay": {
+          "name": "contributor-59f6ab1155623bda-native-overlay.png",
+          "sha256": "cf9c0afa8b947a8b66c4458e31c28d5b358a079c558425af02bb512125a5a233"
+        }
+      }
+    },
+    "59f6ab1155623bda-wasm": {
+      "input": "mydocs/pr/assets/issue_8371/angle-narrow/angle-2400.hwpx",
+      "minimum": "100.0",
+      "artifacts": {
+        "tsv": {
+          "name": "contributor-59f6ab1155623bda-wasm.tsv",
+          "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+        },
+        "review": {
+          "name": "contributor-59f6ab1155623bda-wasm-review.png",
+          "sha256": "0c87639720d2061f87aa52cca29f9f7fa853e5963b8e8594a869e63b0cdd3b1b"
+        },
+        "overlay": {
+          "name": "contributor-59f6ab1155623bda-wasm-overlay.png",
+          "sha256": "58e157bd3c35fbebc8f7b44f0ad36ba2048216d9e41f2ad0d651777a6741bc72"
+        }
+      }
+    },
+    "cdacd874b6e6ac66-native": {
+      "input": "samples/pic-crop-01.hwp",
+      "minimum": "99.99756",
+      "artifacts": {
+        "tsv": {
+          "name": "contributor-cdacd874b6e6ac66-native.tsv",
+          "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+        },
+        "review": {
+          "name": "contributor-cdacd874b6e6ac66-native-review.png",
+          "sha256": "ffad892d1181556b79f768f1a0efaa370edd072ddfcf36ae73415bfd5325e55e"
+        },
+        "overlay": {
+          "name": "contributor-cdacd874b6e6ac66-native-overlay.png",
+          "sha256": "37981beeb0ff900493c8b8150a67a3d79d928c8be1b20e327d73f455a9d22de4"
+        }
+      }
+    },
+    "cdacd874b6e6ac66-wasm": {
+      "input": "samples/pic-crop-01.hwp",
+      "minimum": "99.99756",
+      "artifacts": {
+        "tsv": {
+          "name": "contributor-cdacd874b6e6ac66-wasm.tsv",
+          "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+        },
+        "review": {
+          "name": "contributor-cdacd874b6e6ac66-wasm-review.png",
+          "sha256": "07c0d74d609012a2ac5cb659de09c91ed41a69cc37457de334856441cfceb55e"
+        },
+        "overlay": {
+          "name": "contributor-cdacd874b6e6ac66-wasm-overlay.png",
+          "sha256": "c607804c25d0012708ba2bb60e43e988a3008538a0cb4a5533f328637a8b008f"
+        }
+      }
+    },
+    "d03a9dde3d5dc7ac-native": {
+      "input": "samples/shape-group-02.hwp",
+      "minimum": "100.0",
+      "artifacts": {
+        "tsv": {
+          "name": "contributor-d03a9dde3d5dc7ac-native.tsv",
+          "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+        },
+        "review": {
+          "name": "contributor-d03a9dde3d5dc7ac-native-review.png",
+          "sha256": "abd6442b643d67efcae607705af63db7869b7eca363a3024ee2d2c7bf7f7fc8b"
+        },
+        "overlay": {
+          "name": "contributor-d03a9dde3d5dc7ac-native-overlay.png",
+          "sha256": "7829b90fbd6f454ee86803ead72bb3c44148d3e7b2f2032efbd68668935fa0a8"
+        }
+      }
+    },
+    "d03a9dde3d5dc7ac-wasm": {
+      "input": "samples/shape-group-02.hwp",
+      "minimum": "100.0",
+      "artifacts": {
+        "tsv": {
+          "name": "contributor-d03a9dde3d5dc7ac-wasm.tsv",
+          "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+        },
+        "review": {
+          "name": "contributor-d03a9dde3d5dc7ac-wasm-review.png",
+          "sha256": "8d8b2812faaf77c78d13c21a13370faf9fd61af788a7ef6adcf968d25e3b84b1"
+        },
+        "overlay": {
+          "name": "contributor-d03a9dde3d5dc7ac-wasm-overlay.png",
+          "sha256": "3067d8b429aa64f125b7c089ece53bb026bfda66b0a552f2c7b0948bf754d71b"
+        }
+      }
+    }
+  }
+}

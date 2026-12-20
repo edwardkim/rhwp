@@ -20,6 +20,38 @@ pub(in crate::renderer::typeset) fn place(
     composed: Option<&ComposedParagraph>,
     styles: &ResolvedStyleSet,
 ) -> bool {
+    if st.following_wrap_active()
+        && has_table
+        && !wrap_match::classify(para, paragraphs, page_def, st.following_wrap_band()).matched
+        && stored_line_starts_below_square_frame(
+            para,
+            paragraphs.get(st.following_wrap_band().anchor_para),
+            styles,
+            engine.dpi,
+        )
+    {
+        // 표를 가진 문단도 저장 첫 줄이 어울림 표 바깥 상자 아래에 있으면 표 옆이 아니라
+        // 띠 아래에서 시작한다. 글 문단의 매칭 실패와 같이 띠를 닫아 흐름을 띠 바닥으로
+        // 올린다. 저장 줄이 상자 옆(띠 안)이면 그대로 둔다(20261189 출입증: 두 장의 증이
+        // 나란히 놓인다).
+        // 띠 아래로 넘어가는 것은 문단의 첫 줄이다 — 앞 간격은 띠 안에 겹쳐 줄 위끝이 띠
+        // 바닥에 놓인다(156485014 1쪽 pi=1: 저장 줄 15849HU = 띠 바닥, 앞 간격 300HU).
+        let before = st.current_height;
+        st.end_following_wrap_before(para_idx);
+        let band_bottom = st.current_height;
+        if band_bottom > before + 0.5 {
+            let spacing_before = styles
+                .para_styles
+                .get(composed.map_or(para.para_shape_id, |c| c.para_style_id) as usize)
+                .map_or(0.0, |style| style.spacing_before);
+            if spacing_before > 0.0 {
+                st.start_paragraph_at_band_pen(
+                    para_idx,
+                    (band_bottom - spacing_before).max(before),
+                );
+            }
+        }
+    }
     if st.following_wrap_active() && !has_table {
         let band = st.following_wrap_band();
         if st.following_wrap_is_stored_flow()
@@ -94,6 +126,10 @@ pub(in crate::renderer::typeset) fn place(
                     band,
                     (profile.hwp5_stored_pagination_layout() || profile.hwpx_stored_layout())
                         && !profile.session_edited(),
+                    styles
+                        .para_styles
+                        .get(composed.map_or(para.para_shape_id, |c| c.para_style_id) as usize)
+                        .map_or(0.0, |style| style.spacing_after),
                     engine.dpi,
                 ) {
                     st.commit_wrap_absorption(absorption);
@@ -220,4 +256,61 @@ fn unstored_lane_text(para: &Paragraph, is_empty_para: bool) -> bool {
             .line_segs
             .iter()
             .all(crate::renderer::typeset::is_synthetic_line_seg)
+}
+
+/// 문단의 저장 첫 줄이 띠 앵커 문단의 어울림 표 바깥 상자 아래끝 이후에서 시작하는가.
+///
+/// 앵커 문단 위끝(저장 첫 줄 − 앞 간격)에서 세로 오프셋·위 여백·표·아래 여백을 더한 곳이
+/// 상자 아래끝이다. 156485014 1쪽: 앵커 pi=0 줄 300 − 앞 간격 300 + 141 + 15567 + 141
+/// = 15849 = pi=1 저장 줄. 저장 줄이 없거나 재조판된 문단은 증거가 아니다.
+fn stored_line_starts_below_square_frame(
+    para: &Paragraph,
+    anchor: Option<&Paragraph>,
+    styles: &ResolvedStyleSet,
+    dpi: f64,
+) -> bool {
+    use crate::model::control::Control;
+    use crate::model::paragraph::LineSeg;
+    use crate::model::shape::{TextWrap, VertRelTo};
+    let Some(anchor) = anchor else {
+        return false;
+    };
+    let stored_first = |p: &Paragraph| {
+        if p.stored_text_partition_is_dirty() || p.cell_format_vpos_dirty {
+            return None;
+        }
+        p.line_segs
+            .first()
+            .filter(|line| line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0)
+            .map(|line| i64::from(line.vertical_pos))
+    };
+    let (Some(line), Some(anchor_line)) = (stored_first(para), stored_first(anchor)) else {
+        return false;
+    };
+    let Some(table) = anchor.controls.iter().find_map(|control| match control {
+        Control::Table(table)
+            if !table.common.treat_as_char
+                && matches!(table.common.text_wrap, TextWrap::Square)
+                && table.common.vert_rel_to == VertRelTo::Para =>
+        {
+            Some(table)
+        }
+        _ => None,
+    }) else {
+        return false;
+    };
+    let anchor_spacing_before_hu = styles
+        .para_styles
+        .get(anchor.para_shape_id as usize)
+        .map_or(0, |style| {
+            i64::from(crate::renderer::px_to_hwpunit(style.spacing_before, dpi))
+        });
+    let frame_bottom = anchor_line - anchor_spacing_before_hu
+        + i64::from(crate::renderer::float_placement::signed_hwpunit(
+            table.common.vertical_offset,
+        ))
+        + i64::from(table.outer_margin_top)
+        + i64::from(table.common.height.min(i32::MAX as u32))
+        + i64::from(table.outer_margin_bottom);
+    line + 2 >= frame_bottom
 }

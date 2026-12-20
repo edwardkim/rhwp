@@ -337,7 +337,7 @@ fn sample_path_node(op: &SceneOp) -> PathNode {
 fn sample_equation_node() -> EquationNode {
     EquationNode {
         svg_content: "<text>x</text>".into(),
-        layout_box: LayoutBox {
+        layout_box: std::sync::Arc::new(LayoutBox {
             font_size: 12.0,
             x: 0.0,
             y: 0.0,
@@ -345,7 +345,7 @@ fn sample_equation_node() -> EquationNode {
             height: 10.0,
             baseline: 8.0,
             kind: LayoutKind::Text("x".into()),
-        },
+        }),
         color_str: "#000000".into(),
         color: 0,
         font_size: 12.0,

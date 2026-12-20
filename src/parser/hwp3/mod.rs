@@ -130,7 +130,37 @@ pub(crate) fn alloc_record_buf(length: usize) -> Result<Vec<u8>, io::Error> {
     Ok(vec![0u8; length])
 }
 
-/// 외부 입력 count (예: `point_count: u32`) 를 `Vec::with_capacity` 인자로 쓰기 전 검증.
+/// 선언 길이의 실제 바이트를 읽는다. 잘린 입력의 선언 길이만으로 큰 버퍼를 만들지 않는다.
+pub(crate) fn read_record_buf<R: Read>(
+    reader: &mut R,
+    length: usize,
+) -> Result<Vec<u8>, io::Error> {
+    check_record_count(length)?;
+    let mut data = Vec::new();
+    reader.take(length as u64).read_to_end(&mut data)?;
+    if data.len() != length {
+        return Err(io::Error::new(
+            io::ErrorKind::UnexpectedEof,
+            "truncated HWP3 record",
+        ));
+    }
+    Ok(data)
+}
+
+/// 슬라이스 커서는 남은 바이트가 확정되어 있으므로 할당 전에 확인한다.
+fn read_cursor_record_buf(reader: &mut Cursor<&[u8]>, length: usize) -> Result<Vec<u8>, io::Error> {
+    if length as u64 > (reader.get_ref().len() as u64).saturating_sub(reader.position()) {
+        return Err(io::Error::new(
+            io::ErrorKind::UnexpectedEof,
+            "truncated HWP3 record",
+        ));
+    }
+    let mut data = alloc_record_buf(length)?;
+    reader.read_exact(&mut data)?;
+    Ok(data)
+}
+
+/// 외부 입력 바이트 크기를 할당 전에 검증한다.
 /// count > cap 일 때 graceful Err 반환 (#877).
 pub(crate) fn check_record_count(count: usize) -> Result<(), io::Error> {
     if count > HWP3_MAX_RECORD_SIZE {
@@ -1539,13 +1569,10 @@ fn parse_hwp3_object_dispatch(
         let caption_pos = (&info_buf[70..72]).read_u16::<LittleEndian>().unwrap_or(0);
 
         let mut cells = Vec::new();
-        let mut cell_buf = match alloc_record_buf(27 * (cell_count as usize)) {
+        let cell_buf = match read_cursor_record_buf(body_cursor, 27 * (cell_count as usize)) {
             Ok(b) => b,
             Err(_) => return Ok(Some(true)),
         };
-        if let Err(_) = body_cursor.read_exact(&mut cell_buf) {
-            return Ok(Some(true));
-        }
 
         // 격자 경계는 셀 왼쪽 변 x 전부(허용치 없음)와 표 오른쪽 끝, 위쪽 변 y 전부와 표 아래쪽 끝이다.
         // 오른쪽·아래쪽 변은 경계를 만들지 않는다 — 셀 높이 합이 틀보다 짧은 칸이 가짜 행을 만들고,
@@ -2013,13 +2040,10 @@ fn parse_hwp3_object_dispatch(
         let n_ext = n_ext_from_buf;
 
         // [Task #877] garbage length 로 인한 거대 alloc → WASM panic 방지.
-        let mut ext_buf = match alloc_record_buf(n_ext as usize) {
+        let ext_buf = match read_cursor_record_buf(body_cursor, n_ext as usize) {
             Ok(b) => b,
             Err(_) => return Ok(Some(true)),
         };
-        if let Err(_) = body_cursor.read_exact(&mut ext_buf) {
-            return Ok(Some(true));
-        }
 
         let pic_type = info_buf[74];
         if pic_type == 0 || pic_type == 1 || pic_type == 2 {
@@ -2286,13 +2310,10 @@ fn parse_hwp3_object_dispatch(
         // header_val1 = n (필드 코드 세부 정보 길이).
         // 현재 8 byte (ch + dword + ch close) 소비 완료, 추가 n bytes 소비.
         if header_val1 > 0 {
-            let mut field_data = match alloc_record_buf(header_val1 as usize) {
+            let field_data = match read_cursor_record_buf(body_cursor, header_val1 as usize) {
                 Ok(b) => b,
                 Err(_) => return Ok(Some(true)),
             };
-            if let Err(_) = body_cursor.read_exact(&mut field_data) {
-                return Ok(Some(true));
-            }
             // [#3050] field_data 는 상호참조(ch==29)와 같은 계약으로 info_buf 에만
             // 실어 보내고, Control::Field 생성은 호출자 tail 에서 한 번만 한다.
             // 이 분기에서 직접 push 하면 tail 캐치올(`else`)이 Control::Unknown 을
@@ -2694,7 +2715,10 @@ fn parse_object_control_char(
         ));
     } else {
         controls.push(crate::model::control::Control::Unknown(
-            crate::model::control::UnknownControl { ctrl_id: ch as u32 },
+            crate::model::control::UnknownControl {
+                ctrl_id: ch as u32,
+                ..Default::default()
+            },
         ));
     }
     ctrl_data_records.push(None);
@@ -2875,13 +2899,17 @@ fn parse_field_control_char(
                         )
                     } else {
                         crate::model::control::Control::Unknown(
-                            crate::model::control::UnknownControl { ctrl_id: ch as u32 },
+                            crate::model::control::UnknownControl {
+                                ctrl_id: ch as u32,
+                                ..Default::default()
+                            },
                         )
                     }
                 }
                 _ => {
                     crate::model::control::Control::Unknown(crate::model::control::UnknownControl {
                         ctrl_id: ch as u32,
+                        ..Default::default()
                     })
                 }
             };
@@ -3226,7 +3254,10 @@ fn parse_simple_control_char(
                 utf16_len += 8;
                 text_string.push('\u{FFFC}');
                 controls.push(crate::model::control::Control::Unknown(
-                    crate::model::control::UnknownControl { ctrl_id: ch as u32 },
+                    crate::model::control::UnknownControl {
+                        ctrl_id: ch as u32,
+                        ..Default::default()
+                    },
                 ));
                 ctrl_data_records.push(None);
             }

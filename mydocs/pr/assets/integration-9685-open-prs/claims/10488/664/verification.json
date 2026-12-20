@@ -1,0 +1,289 @@
+{
+  "pr": 10488,
+  "original_head": "a65456067d5166141666f405c78c279bf1fbd9ff",
+  "candidate_render_head": "a0f4d057589ef417c1a04108672a6f0d4440414c",
+  "base_head": "86920b7ac43a241b458f7e28ed1918a5f7d51b8d",
+  "source_input": "samples/issue8481/1613000-202500122_urban_mixed_use_report.hwp",
+  "source_input_sha256": "02ecb94d00f7b4c0052e66e82352ffff0cebe21006cce0fa3d4f4a34141b876a",
+  "reference_pdf": "pdf/issue8481/1613000-202500122_urban_mixed_use_report-2024.pdf",
+  "reference_pdf_sha256": "6ef8aab73b3ca9aff6cbf5ecb091fd6e464dfa9c3a3252bb20410da2977a90f3",
+  "compat": 2024,
+  "dpi": 96,
+  "font_programs": [
+    {
+      "filename": "HBATANG.TTF",
+      "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+    },
+    {
+      "filename": "H2GTRE.TTF",
+      "sha256": "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171"
+    },
+    {
+      "filename": "H2MJSM.TTF",
+      "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc"
+    },
+    {
+      "filename": "H2HDRM-variant-2.TTF",
+      "sha256": "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831"
+    },
+    {
+      "filename": "HMKMM_MAC.TTF",
+      "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+    },
+    {
+      "filename": "HANBatang.ttf",
+      "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+    },
+    {
+      "filename": "HANBatangB.ttf",
+      "sha256": "0d355f9766ffd1c7ec7648260611ddea9e12ea3c610423e552d52b921fc0f29f"
+    },
+    {
+      "filename": "HANDotum.ttf",
+      "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+    },
+    {
+      "filename": "HANDotumB.ttf",
+      "sha256": "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51"
+    },
+    {
+      "filename": "ARIALN.TTF",
+      "sha256": "cad552553cf2a75afca01955751aaa115e2a64fd6c6eea42e1fbd236630b7e0a"
+    },
+    {
+      "filename": "ARIALNB.TTF",
+      "sha256": "6c4a4b643461def5411e0217b74a625dcf2fb681252ef5da1db0af4eae80aa7e"
+    },
+    {
+      "filename": "ARIALNBI.TTF",
+      "sha256": "161b859efd20c69ddebb23012a49f4f2030d56a0c1b9bcfd4df753217ce3e358"
+    },
+    {
+      "filename": "ARIALNI.TTF",
+      "sha256": "faf73aa7ce40b77ad19c09507a2263fe3f3ce9fa5642e8a1cd54fb3c9f52d599"
+    },
+    {
+      "filename": "malgun.ttf",
+      "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+    },
+    {
+      "filename": "malgunbd.ttf",
+      "sha256": "a541834fb9cdde9bd6d2c3ff1565cb0bb5ccf7a15e4e9daf2cb58d9b1cf282aa"
+    },
+    {
+      "filename": "malgunsl.ttf",
+      "sha256": "a7217a2e590c86141bddadc74a2bcdff2efe210db48469a77a749e0446d91ea9"
+    },
+    {
+      "filename": "Arial Bold Italic.ttf",
+      "sha256": "374b0190a9844343110d8f8ed1818117a4591803d022bbb2bd189d63a681e731"
+    },
+    {
+      "filename": "Arial Bold.ttf",
+      "sha256": "d72db21f9242aedd6b917d8549ad5921766b24d5f8d0becfda2ff4c620b3c2e0"
+    },
+    {
+      "filename": "Arial Italic.ttf",
+      "sha256": "ce1d2f1ab89db45f9796100eee960f5702a40e84c225c2b48c3ec3e81d153f98"
+    },
+    {
+      "filename": "Arial.ttf",
+      "sha256": "525979822591a3447cfc49d943d6f7683508e25543407871c0ed8fed05fd2bd9"
+    },
+    {
+      "filename": "Times New Roman Bold Italic.ttf",
+      "sha256": "906157e8294fdf168d83002eaabde01c2d30fc3f44977be89e33fa22f262002a"
+    },
+    {
+      "filename": "Times New Roman Bold.ttf",
+      "sha256": "50f5b1f27b7d34621090e437e8b1dd4510a22d2823fc876b3286bed327b64bbb"
+    },
+    {
+      "filename": "Times New Roman Italic.ttf",
+      "sha256": "7bb99c3a67697fbce15ab66d806d9a2151432ce1dab2eaba4156e1251da486c0"
+    },
+    {
+      "filename": "Times New Roman.ttf",
+      "sha256": "f3b4ffff71c2a0c7227d37497683b2498fb2d0a4e8beae26f022e3ccfcaabfa3"
+    },
+    {
+      "filename": "HMKMOLD_MAC.TTF",
+      "sha256": "43fcb2a88b484f396329a907fa43bad1c164abf10c5b230b0f69c2140edc0119"
+    },
+    {
+      "filename": "HYWULM.TTF",
+      "sha256": "b6e5c595d3b8986aa31830c228cdf30abefcb182bcfe1c016f464fd8395679b0"
+    },
+    {
+      "filename": "KoPub Batang Bold.ttf",
+      "sha256": "94de26a11aa25619526ac8183fde4f46e74e22c527acb42aea2e93f5313bbc5b"
+    },
+    {
+      "filename": "KoPub Batang Light.ttf",
+      "sha256": "b7438d61595fe9584706ab2cb3c9aa2acdc486d61c8299374a30b3e77bc2045f"
+    },
+    {
+      "filename": "KoPub Dotum Bold.ttf",
+      "sha256": "967efe18063dd971c63dde3e8fcb247e0fcf16486a24ba2e284a716e44b90275"
+    },
+    {
+      "filename": "KoPub Dotum Light.ttf",
+      "sha256": "018a0f18613a98d446696ea3d36194e288d5d8004aa58327789c830f6179e23d"
+    },
+    {
+      "filename": "KoPub Dotum Medium.ttf",
+      "sha256": "d0adfdcb40b7e73389128cc0222b53a91e5aa0e653f89967485a1f8b46124eb7"
+    },
+    {
+      "filename": "KoPubWorld Dotum Bold.ttf",
+      "sha256": "c9dc58e806cf639ad33d7c59b06848d2f4c3cf3b367ce52cd456f79a68407635"
+    },
+    {
+      "filename": "KoPubWorld Dotum Light.ttf",
+      "sha256": "069494cce21a4222c88e537f256b6f46fee209375aba769f82431b2d382bc84f"
+    },
+    {
+      "filename": "gulim.ttc",
+      "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+    },
+    {
+      "filename": "batang.TTC",
+      "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+    },
+    {
+      "filename": "HGSMJ.otf",
+      "sha256": "15c7548e28a7f572397045167197a81d4a31724b4e19761f86683e0d64d717db"
+    },
+    {
+      "filename": "SPJGT.otf",
+      "sha256": "d3ca0cd148c7191669cb599cb4bb5602261810750114d5d1dd7b5a44b2745f2c"
+    },
+    {
+      "filename": "SPMJ.otf",
+      "sha256": "bb971d01e852991e2971677c54072d34583f5e8025fdfa09bc47d48393aade90"
+    },
+    {
+      "filename": "KoPubWorld Dotum_Pro Bold.otf",
+      "sha256": "e946ae231fb85eec0c0d21095851ec28fde35ceec86b429a0017f2a748fb3309"
+    },
+    {
+      "filename": "KoPubWorld Dotum_Pro Light.otf",
+      "sha256": "529b2f02b96276d9209124a72181fcd7bfc656a567718670d0c3934f6c11adea"
+    },
+    {
+      "filename": "KoPubWorld Dotum_Pro Medium.otf",
+      "sha256": "073a3426827351e393ba290a59a072aecd830a5daf2e9692828ca20f3d5ff4a0"
+    },
+    {
+      "filename": "ENSS.otf",
+      "sha256": "2011bfdfb46fa6e00489b96ff32e6eb4e8ac73208f8ee02607327dfc4fa2bf32"
+    },
+    {
+      "filename": "HCENJGT.otf",
+      "sha256": "2e86bb8be36c0d4dce6fad6eda82085d0896d5d80060daf5dccb49d821ed074a"
+    },
+    {
+      "filename": "HCENSEGT.otf",
+      "sha256": "bb0840f29816f8a4952ce4dd9cc9f0b418c116e8ce9e68b1f54aee2892de299a"
+    },
+    {
+      "filename": "HJYSMJ.otf",
+      "sha256": "aa798a30adc993a48809a5bed9fd2e249837ddf8251943365ea3b81f11770935"
+    },
+    {
+      "filename": "HMEPO.otf",
+      "sha256": "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9"
+    },
+    {
+      "filename": "HMETR.otf",
+      "sha256": "2c2e268ca79296dc3545b07ebfc4f084d9fa2e95fefd33ff64317b054895fd54"
+    },
+    {
+      "filename": "JPSMJV.otf",
+      "sha256": "d86c0e15ab4216a2ecf459515b5ff0d76b432a8d4090adf0e2b3bd69220a13c0"
+    },
+    {
+      "filename": "TEJGTEN.otf",
+      "sha256": "e13bbdbfb29d59743e46279d032a75445d318db99244ec117e3e20786e06b02b"
+    },
+    {
+      "filename": "TEJMJEN.otf",
+      "sha256": "652c48fc8c34da65144e3c877e2c3324da8f2722ad0c94b0e9c59a0ba940a5db"
+    },
+    {
+      "filename": "TESEGEN.otf",
+      "sha256": "a498b66afbd712b9fdbc82a7fa71f5ad816519072f25b5b7c93e221870b96c11"
+    },
+    {
+      "filename": "TESEMEN.otf",
+      "sha256": "1dade78c323bae772e415e14ae8b19a6d3b8a669b30915c0e9555c0520309db6"
+    },
+    {
+      "filename": "TESMJEN.otf",
+      "sha256": "0898ea00d6302450fb4a729d3d77a9f837260b1fed0ae928d534422d3d233019"
+    },
+    {
+      "filename": "TESSMEN.otf",
+      "sha256": "d33bda726b4eba581344dc26e43afcfea0f5da6a4707666faf0bdb8fea7c6f2a"
+    }
+  ],
+  "results": {
+    "native": {
+      "pages": 145,
+      "minimum": 99.68,
+      "tsv_sha256": "be8a4aeaea0440d0c68bf541dc4606ac094e4dccd5da0dbba283465c65860da8",
+      "representative_pages": [
+        {
+          "page": 11,
+          "raw_sha256": "3999a1b553ed5603f340ac72783e9266c461505a08062b25bde821b1e9e326c7",
+          "pdf_png_sha256": "8fde34a435d38b65bfefe2144bd389b8100f1694dc7b6863d1d1e99347088b8e",
+          "overlay_sha256": "eca34a15b70e5c1dd4a428fc761d44eb2de8255f631a331426e881bc695d74c8",
+          "review_sha256": "3a06dd949c6af87cc864419d8cc6bad40e6856c668a8ca6940903de70c314166"
+        },
+        {
+          "page": 96,
+          "raw_sha256": "0224dbf784b5a74b19a5c587313bd9c337d4668d0f02129a6b033bfef841fd67",
+          "pdf_png_sha256": "6e7ac4094dec29f0f8b9c5765a5c951ef4b9d4182de6ccf7682a5eb2be84c0b5",
+          "overlay_sha256": "60e574eb440907e9c2e110e5dd2fe454fde36f9bb2771a05bcfcb0608df8710a",
+          "review_sha256": "2e97a37ed4d4f9681b4c69c6219355df50be31da09a07ff894344fedff0a56b9"
+        },
+        {
+          "page": 120,
+          "raw_sha256": "d05ed96a29c4998c812c761a2113cf7e29c294919364a8650a94b48a28807bcf",
+          "pdf_png_sha256": "1895ba8a0b4ab701c63465148c7893b5e6da10ec32b3950b60ddfd70633343e0",
+          "overlay_sha256": "eee0ece9754325f44318336b3b1d43784d36b693074dc5f1749f95f98bfd0ba6",
+          "review_sha256": "4bc3d58407fcee0225f7378bd7208f4913e1b0ee6e8214d19b8612bf947be90f"
+        }
+      ]
+    },
+    "wasm": {
+      "pages": 145,
+      "minimum": 99.67,
+      "tsv_sha256": "1e9ccbd3856c10bd4284e7ff5e0ac1493259cf8e83c2884fee273105b2854f96",
+      "representative_pages": [
+        {
+          "page": 11,
+          "raw_sha256": "d138cc57f57051a32cc4a67fe9ad4a6750e6099fe214175afdf0f7ad64e50fc6",
+          "pdf_png_sha256": "8fde34a435d38b65bfefe2144bd389b8100f1694dc7b6863d1d1e99347088b8e",
+          "overlay_sha256": "72146580c72b912618ac1f818578f02ce9c9ad5b9638f2051d3edc977b4c9fce",
+          "review_sha256": "795e1849b9b312582b95fb39965213a8d2d251eb82f108be79a2a5481f4d454a"
+        },
+        {
+          "page": 96,
+          "raw_sha256": "a200d24271fa6335ef8496e66d480b8ab7694d954759b520d39de16c20e00edc",
+          "pdf_png_sha256": "6e7ac4094dec29f0f8b9c5765a5c951ef4b9d4182de6ccf7682a5eb2be84c0b5",
+          "overlay_sha256": "16c75a42d8287d4c60622d5ed80ca9407c4a2ca7d06d32b069a703ba50aad9c9",
+          "review_sha256": "5c09e83a1689d4303df655a0e9d7c5bf8ec962440c618fef5fdf03c36e738667"
+        },
+        {
+          "page": 120,
+          "raw_sha256": "3f04b6dda66a634dd249bcd018c577c98bdb8c50df73c7493e303384521a2c33",
+          "pdf_png_sha256": "1895ba8a0b4ab701c63465148c7893b5e6da10ec32b3950b60ddfd70633343e0",
+          "overlay_sha256": "fb8c57d22824d342a67a20f11dda02dd0c4464c0590b2bf56b3ab515a1dbf6c0",
+          "review_sha256": "d54763abbf8298573079a655f8b815361ee92ca55bfeadebb3cf38c4043b4a17"
+        }
+      ]
+    }
+  },
+  "font_environment_sha256": "a834d9a792778cddaf0950663d40eb2eecfb2a321444d8f26a0decb54d45aa30"
+}

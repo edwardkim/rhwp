@@ -2,7 +2,7 @@
 kind: guide
 status: active
 canonical: mydocs/manual/pr_review_workflow.md
-last_verified: 2026-11-04
+last_verified: 2026-12-13
 ---
 
 # Merge 후속 처리
@@ -13,17 +13,26 @@ last_verified: 2026-11-04
 
 ## 7. 필수 실행 순서
 
-1. 원 코드 PR merge 완료와 merge SHA를 확인한다. 검증 CI는 병합 전 PR에서 완료한다.
-   병합 뒤에는 `Refresh nextest target duration data`의 성공 또는 증거 부족에 따른 갱신 보류를
-   확인한다. CI·CodeQL·Adapter·Proptest·Oracle 검증을 시작하거나 재실행하지 않는다.
+1. 원 코드 PR의 merge 완료와 merge SHA를 확인한다. 검증 CI는 병합 전 PR에서 완료한다.
+   병합 뒤 CI·CodeQL·Adapter·Proptest·Oracle 검증을 시작하거나 재실행하지 않는다.
    예상 밖 실행은 트리거 회귀로 조사한다. [실행 경계](../github_operations.md#병합-후-자동-실행-정책-7070)를 따른다.
-2. review 문서·asset·오늘할일의 후속 반영 필요 여부를 결정한다.
-3. archive 이동과 오늘할일을 준비하고, maintainer 직접 반영 또는 후속 기록 PR을 완료한다.
+2. 검토 문서·증적·오늘할일의 후속 반영 필요 여부를 결정한다. nextest 실행 시간 자료를
+   갱신하는 동안 문서 이동, 증적 준비와 로컬 커밋까지 진행할 수 있다.
+3. **후속 문서 커밋을 push하기 전에** 원 PR의 병합 SHA로
+   [nextest 실행 시간 자료 게시 결과](../github_operations.md#nextest-실행-시간-자료-게시-확인)를 확인한다.
+   게시 완료 또는 표에 명시된 진행 조건을 확인한 뒤 메인테이너 직접 반영 또는 후속 기록 PR을 진행한다.
+   후속 기록 PR을 병합할 때도 최신 `devel`에 대해 같은 조건을 확인한다.
 4. 최종 devel을 upstream/devel로 fast-forward한다.
-5. 관련 issue close 상태를 확인하고 필요한 issue comment를 게시한다.
-6. 기여자에게 검토 결과를 알린다. 통합 PR로 반영한 원 PR은 [리뷰 요청을 정리한 뒤 종료](#통합-pr로-반영한-원-pr-종료)한다.
-7. local·remote branch, worktree, 검토 전용 target을 정리하고, 아래 7.7에 따라 저장소 루트의
-   `output/` 디렉터리 전체를 제거한 뒤 잔여 여부를 검증한다.
+5. 미리 준비한 증적의 merge SHA와 게시 링크를 확인한다. 완전히 해결된 관련 issue에 증적과
+   해결 근거를 게시한 뒤 닫고, 종료 상태를 확인한다.
+6. 기여자에게 검토 결과와 증적을 게시한다. 통합으로 반영한 원 PR은 각각
+   [리뷰 요청을 정리한 뒤 종료](#통합-pr로-반영한-원-pr-종료)하고, 게시 결과와 종료 상태를 확인한다.
+7. 관련 issue와 원 PR의 게시·종료 확인을 모두 마치면 local·remote branch, worktree,
+   검토 전용 target을 정리한다. 아래 7.7에 따라 저장소 루트의 `output/` 전체를 제거하고 잔여 여부를 검증한다.
+
+후속 문서만 `devel`에 반영해도 SHA가 바뀌어 이전 측정값 게시가 생략될 수 있다.
+실행 링크와 실제 게시 결과 또는 생략 근거를 기록한다. 후속 문서 반영이 필요 없는 경우에는
+게시 상태를 추적하면서 4–7단계를 진행할 수 있다.
 
 시각 asset URL을 comment에 쓰면 asset이 devel에 실제 존재한 뒤에만 게시한다. 이미 완료된 원 PR의 기록만
 담는 별도 fast-pass PR은 5–6과 오늘할일 갱신을 반복하지 않고, devel sync와 cleanup만 수행한다.
@@ -70,7 +79,8 @@ direct 반영은 source, test, workflow, golden/baseline, 기존 sample 수정, 
 3. 최신 `upstream/devel` 위 별도 branch에서 원 PR의 review·오늘할일·후속 증적만 반영한다.
    원 코드·test·workflow 변경을 다시 포함하지 않는다. 원 PR 번호, 검증한 code SHA·CI 결과와
    확정된 merge SHA를 기록한다.
-4. 기존 원격 승인 조건에 따라 후속 기록 PR을 생성한다. [PR 전체 review-only 경로](review_only_fast_pass.md#b-pr-전체가-review-only)의
+4. [필수 실행 순서](#7-필수-실행-순서) 3단계와 기존 원격 승인 조건을 충족한 뒤 후속 기록을
+   push하고 PR을 생성한다. [PR 전체 review-only 경로](review_only_fast_pass.md#b-pr-전체가-review-only)의
    실제 preflight·required check와 mergeability를 확인한 뒤 승인된 절차로 병합한다. 문서-only라는
    이유로 fast-pass나 CI 성공을 미리 단정하지 않는다.
 5. 이 절의 나머지 devel 동기화·issue/comment·정리를 완료한다. 이미 끝난 원 PR의 원격 조치를
@@ -107,7 +117,9 @@ collaborator 매개 외부 PR의 오늘할일은 merge 전에 원 PR head에 이
 
 ### 운영 기록 반영 완료
 
-option M을 쓸 수 있는 maintainer는 작업지시자의 실제 push 승인 뒤 다음 순서로 운영 기록만 반영한다.
+옵션 M을 쓰는 메인테이너는 작업지시자의 push 승인과 [필수 실행 순서](#7-필수-실행-순서)
+3단계의 게시 확인을 모두 마친 뒤 운영 기록만 반영한다. 아래 `checked_sha`에는 게시 결과를
+확인할 때 기록한 `devel` SHA를 사용한다. 원격이 전진했으면 새 SHA의 게시 상태와 문서 변경을 다시 확인한다.
 
 ~~~bash
 git fetch upstream devel
@@ -120,7 +132,16 @@ git add mydocs/pr/archives/pr_N_review.md \
   mydocs/orders/YYYYMMDD.md
 git diff --cached --name-status
 git commit -m "docs: PR #N 검토 기록 보존"
-git push upstream devel
+~~~
+
+운영 기록 커밋을 확인한 뒤 아래 조건이 모두 맞을 때만 push한다. 2단계에서 미리 커밋했다면
+같은 변경을 다시 커밋하지 않고 이 확인부터 진행한다.
+
+~~~bash
+test -n "$checked_sha" &&
+  test "$(git rev-parse HEAD^)" = "$checked_sha" &&
+  test "$(git ls-remote upstream refs/heads/devel | cut -f1)" = "$checked_sha" &&
+  git push upstream devel
 ~~~
 
 존재하고 실제 변경된 경로만 git add에 넣는다. source, test, workflow, golden/baseline, 기존 sample,
@@ -338,7 +359,8 @@ git fetch upstream --prune
 승인은 이번 작업에서 만든 PR 전용 임시 upstream head branch의 삭제까지 포함한다. 아래 조건을 모두
 충족하면 별도 승인 질문 없이 자동 삭제한다.
 
-- PR이 실제 MERGED이고 duration 갱신 결과 확인과 comment·issue 처리가 완료되어야 한다. 자료 부족으로 duration 갱신이 보류되면 그 이유를 기록하며 검증 CI를 다시 실행하지 않는다.
+- PR이 실제 MERGED이고 관련 issue와 원 PR에 증적·댓글을 게시한 뒤 종료 확인을 모두 마쳐야 한다.
+  후속 문서 반영이 필요 없는 경우에만 실행 시간 자료 갱신 중에도 아래 안전 조건을 충족하면 브랜치를 정리한다.
 - PR head repository가 `edwardkim/rhwp`이며 이번 작업에서 만든 exact `headRefName`이어야 한다.
 - merge SHA가 최신 `upstream/devel`에 포함되고 기본 작업공간이 clean이며 관련 활성 작업이 없어야 한다.
 - `main`, `devel`, 저장소 기본 branch, 보호 branch, 다른 OPEN PR 또는 다른 작업이 사용하는 branch는 제외한다.

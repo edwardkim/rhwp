@@ -1,0 +1,10 @@
+2781755881d139a3449e2d73640af9c8510e933d fix(layout): 음수 세로 오프셋 자리차지 그림은 문단 위끝 아래로 내려온 몫만 흐름에 예약한다
+0837f99fd9bf4f971dcb5f3d72d05aaa51b7b57d fix(chart): 서식 문자열로 저장된 numLit 값과 값축 표시 단위를 읽는다
+044f943b9ed94a7aed4f7f3840a463afc1bb77fb fix(chart): 점별 데이터 레이블 서식·계열 이름을 쓰고 c:legend 가 없으면 범례를 그리지 않는다
+0a45ca618dc01b79186ce2a6c102d79d9d36d49a fix(chart): 가로 막대의 값축 눈금과 범주 배치를 저장 단위와 글줄 크기에 맞춤
+c68727446a8d41e6183da92d4140b38cac70b802 docs(pr): 한컴 2020 독립 인쇄본과 원본별 출력 영수증 추가
+bbdc789fe3531fca0c19ce728133b85e71c392db test(chart): AEO 차트 검사 13건을 공개 파서와 SVG 통합 회귀로 이전
+85467717820814b834321d741406788421ba9c3b fix(layout): 문단 기준 어울림 표의 마지막 행에서만 저장 높이 초과분을 회수
+bfce1123218fb9345dfc8b96872d1bd33b733ee4 test(layout): AEO 셀의 강제 줄바꿈과 글자 보존을 저장 줄마다 대조
+f8cf3188f715588368f105c90fd0b7a922184f16 docs(pr): 산업부 배너와 AEO 차트·표의 전 쪽 대조와 편람 검증 기록
+82ab6fed1b8141eb83c22be9812edaa9e2c84de0 docs(test): 실루엣 측정 목록과 다음 문단을 구분해 Clippy 경고 수정

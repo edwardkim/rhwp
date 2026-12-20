@@ -13,8 +13,8 @@ import type { CellPathEntry, DocumentPosition } from '@/core/types';
 export interface SelectionTextReader {
   getParagraphLength(sec: number, para: number): number;
   getTextRange(sec: number, para: number, offset: number, count: number): string;
-  getCellParagraphLengthByPath(sec: number, parentPara: number, pathJson: string): number;
-  getTextInCellByPath(sec: number, parentPara: number, pathJson: string, offset: number, count: number): string;
+  getCellParagraphLengthByPath(sec: number, parentPara: number, pathJson: string, atCaret?: boolean): number;
+  getTextInCellByPath(sec: number, parentPara: number, pathJson: string, offset: number, count: number, atCaret?: boolean): string;
 }
 
 export interface SelectionTextResult {
@@ -84,9 +84,9 @@ export function readSelectionText(
       const path = startPath.map((entry, i) =>
         (i === startPath.length - 1 ? { ...entry, cellParaIndex: cellPara } : entry));
       const pathJson = JSON.stringify(path);
-      const length = reader.getCellParagraphLengthByPath(sec, parentPara, pathJson);
+      const length = reader.getCellParagraphLengthByPath(sec, parentPara, pathJson, true);
       const stop = to === null ? length : Math.min(to, length);
-      return stop > from ? reader.getTextInCellByPath(sec, parentPara, pathJson, from, stop - from) : '';
+      return stop > from ? reader.getTextInCellByPath(sec, parentPara, pathJson, from, stop - from, true) : '';
     };
   } else {
     return null;

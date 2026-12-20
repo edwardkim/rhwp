@@ -4,6 +4,7 @@
 
 use rhwp::model::{control::Control, document::Document};
 use std::process::Command;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 fn pdf(content: &str) -> Vec<u8> {
     let mut objects: Vec<Vec<u8>> = [
@@ -42,6 +43,25 @@ fn pdf(content: &str) -> Vec<u8> {
 }
 
 struct Scratch(std::path::PathBuf);
+
+impl Scratch {
+    fn new(label: &str) -> Self {
+        // 병렬 테스트가 같은 PID에서 같은 시각을 읽어도 각 디렉터리를 구분한다.
+        static NEXT_DIRECTORY: AtomicUsize = AtomicUsize::new(0);
+        let stamp = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let sequence = NEXT_DIRECTORY.fetch_add(1, Ordering::Relaxed);
+        let path = std::env::temp_dir().join(format!(
+            "rhwp-{label}-{}-{stamp}-{sequence}",
+            std::process::id()
+        ));
+        std::fs::create_dir(&path).unwrap();
+        Self(path)
+    }
+}
+
 impl Drop for Scratch {
     fn drop(&mut self) {
         let _ = std::fs::remove_dir_all(&self.0);
@@ -49,14 +69,7 @@ impl Drop for Scratch {
 }
 
 fn imported(content: &str) -> Document {
-    let stamp = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .unwrap()
-        .as_nanos();
-    let scratch = Scratch(
-        std::env::temp_dir().join(format!("rhwp-pdf-paint-{}-{stamp}", std::process::id())),
-    );
-    std::fs::create_dir_all(&scratch.0).unwrap();
+    let scratch = Scratch::new("pdf-paint");
     let input = scratch.0.join("paint.pdf");
     let output = scratch.0.join("paint.hwpx");
     std::fs::write(&input, pdf(content)).unwrap();
@@ -226,14 +239,7 @@ fn inferred_table_cannot_cover_its_labels_with_retained_positional_paint() {
     let binary =
         std::env::var("CARGO_BIN_EXE_rhwp").unwrap_or_else(|_| env!("CARGO_BIN_EXE_rhwp").into());
     for (name, content, colored) in cases {
-        let stamp = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap()
-            .as_nanos();
-        let scratch = Scratch(
-            std::env::temp_dir().join(format!("rhwp-table-paint-{}-{stamp}", std::process::id())),
-        );
-        std::fs::create_dir_all(&scratch.0).unwrap();
+        let scratch = Scratch::new("table-paint");
         let source = scratch.0.join("source.pdf");
         let saved = scratch.0.join("saved.hwpx");
         std::fs::write(&source, pdf(&content)).unwrap();

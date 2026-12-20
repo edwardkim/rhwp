@@ -1,0 +1,1817 @@
+{
+  "target": "행정업무운영 편람 HWP",
+  "directPrint": true,
+  "dpi": 96,
+  "final": {
+    "source": "a7c5e280b5ee2b39eddd06d05e5f277b3446a270",
+    "pdf_sha256": "51c902d583e589b13cbe9fc6991a0ebac8944d99f591363c01725df30773752d",
+    "pages": 383,
+    "text_sha256": "51559941c5d8fbd82c999d963dd9d19678d643865d305c0521ce2e56c61ce847",
+    "empty_pages": [
+      1,
+      2,
+      10,
+      26,
+      28,
+      182,
+      184,
+      250,
+      252,
+      276,
+      278,
+      308,
+      310
+    ],
+    "input_sha256": "40d6d05eac4d55bdc4b0c62c42d93af104d5123b447581246f36fd15de7bd46f"
+  },
+  "previousCandidate": {
+    "source": "4deeb1ae0e120a50378a6877706206b7ff4cb59e",
+    "pdf_sha256": "51c902d583e589b13cbe9fc6991a0ebac8944d99f591363c01725df30773752d",
+    "pages": 383,
+    "text_sha256": "51559941c5d8fbd82c999d963dd9d19678d643865d305c0521ce2e56c61ce847",
+    "empty_pages": [
+      1,
+      2,
+      10,
+      26,
+      28,
+      182,
+      184,
+      250,
+      252,
+      276,
+      278,
+      308,
+      310
+    ],
+    "input_sha256": "40d6d05eac4d55bdc4b0c62c42d93af104d5123b447581246f36fd15de7bd46f"
+  },
+  "preIntegrationBase": {
+    "source": "11684e841d8009d31b2277f80c254c2fef1e34bf",
+    "pdf_sha256": "a926db72d6b07a3995f0673f7da3897f2f78f5d7987c6a0f4705895dab074459",
+    "pages": 383,
+    "text_sha256": "51559941c5d8fbd82c999d963dd9d19678d643865d305c0521ce2e56c61ce847",
+    "empty_pages": [
+      1,
+      2,
+      10,
+      26,
+      28,
+      182,
+      184,
+      250,
+      252,
+      276,
+      278,
+      308,
+      310
+    ],
+    "input_sha256": "40d6d05eac4d55bdc4b0c62c42d93af104d5123b447581246f36fd15de7bd46f"
+  },
+  "differentRgbVersusPreIntegrationBase": [
+    1,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    59,
+    60,
+    61,
+    62,
+    63,
+    64,
+    65,
+    66,
+    67,
+    68,
+    69,
+    70,
+    71,
+    72,
+    73,
+    74,
+    75,
+    76,
+    77,
+    78,
+    79,
+    80,
+    81,
+    82,
+    83,
+    84,
+    85,
+    86,
+    87,
+    88,
+    89,
+    90,
+    91,
+    92,
+    93,
+    94,
+    95,
+    96,
+    97,
+    98,
+    99,
+    100,
+    101,
+    102,
+    103,
+    104,
+    105,
+    106,
+    107,
+    108,
+    109,
+    110,
+    111,
+    112,
+    113,
+    114,
+    115,
+    116,
+    117,
+    118,
+    119,
+    120,
+    121,
+    122,
+    123,
+    124,
+    125,
+    126,
+    127,
+    128,
+    129,
+    130,
+    131,
+    132,
+    133,
+    134,
+    135,
+    136,
+    137,
+    138,
+    139,
+    140,
+    141,
+    142,
+    143,
+    144,
+    145,
+    146,
+    147,
+    148,
+    149,
+    150,
+    151,
+    152,
+    153,
+    154,
+    155,
+    156,
+    157,
+    158,
+    159,
+    160,
+    161,
+    162,
+    163,
+    164,
+    165,
+    166,
+    167,
+    168,
+    169,
+    170,
+    171,
+    172,
+    173,
+    174,
+    175,
+    176,
+    177,
+    178,
+    179,
+    180,
+    181,
+    185,
+    186,
+    187,
+    188,
+    189,
+    190,
+    191,
+    192,
+    193,
+    194,
+    195,
+    196,
+    197,
+    198,
+    199,
+    200,
+    201,
+    202,
+    203,
+    204,
+    205,
+    206,
+    207,
+    208,
+    209,
+    210,
+    211,
+    212,
+    213,
+    214,
+    215,
+    216,
+    217,
+    218,
+    219,
+    220,
+    221,
+    222,
+    223,
+    224,
+    225,
+    226,
+    227,
+    228,
+    229,
+    230,
+    231,
+    232,
+    233,
+    234,
+    235,
+    236,
+    237,
+    238,
+    239,
+    240,
+    241,
+    242,
+    243,
+    244,
+    245,
+    246,
+    247,
+    248,
+    249,
+    253,
+    254,
+    255,
+    256,
+    257,
+    258,
+    259,
+    260,
+    261,
+    262,
+    263,
+    264,
+    265,
+    266,
+    267,
+    268,
+    269,
+    270,
+    271,
+    272,
+    273,
+    274,
+    275,
+    279,
+    280,
+    281,
+    282,
+    283,
+    284,
+    285,
+    286,
+    287,
+    288,
+    289,
+    290,
+    291,
+    292,
+    293,
+    294,
+    295,
+    296,
+    297,
+    298,
+    299,
+    300,
+    301,
+    302,
+    303,
+    304,
+    305,
+    306,
+    307
+  ],
+  "differentTextVersusPreIntegrationBase": [],
+  "pagesIdenticalVersusPreviousCandidate": 383,
+  "differentCharacterPositionsOrFonts": [
+    6,
+    7,
+    14,
+    15,
+    21,
+    22,
+    24,
+    25,
+    29,
+    30,
+    33,
+    35,
+    37,
+    38,
+    39,
+    41,
+    44,
+    45,
+    49,
+    50,
+    53,
+    54,
+    55,
+    59,
+    61,
+    62,
+    72,
+    73,
+    75,
+    88,
+    89,
+    105,
+    106,
+    109,
+    117,
+    121,
+    122,
+    128,
+    132,
+    135,
+    136,
+    144,
+    148,
+    150,
+    153,
+    154,
+    155,
+    157,
+    166,
+    167,
+    168,
+    169,
+    170,
+    180,
+    186,
+    187,
+    188,
+    189,
+    193,
+    194,
+    195,
+    197,
+    198,
+    199,
+    200,
+    202,
+    203,
+    204,
+    205,
+    207,
+    208,
+    210,
+    211,
+    213,
+    214,
+    217,
+    218,
+    220,
+    221,
+    224,
+    226,
+    229,
+    230,
+    232,
+    233,
+    234,
+    235,
+    236,
+    237,
+    238,
+    241,
+    242,
+    243,
+    244,
+    247,
+    258,
+    270,
+    280,
+    282,
+    283,
+    284,
+    285,
+    286,
+    287,
+    289,
+    299,
+    301,
+    302
+  ],
+  "differentImageResourceDimensions": [
+    1,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    59,
+    60,
+    61,
+    62,
+    63,
+    64,
+    65,
+    66,
+    67,
+    68,
+    69,
+    70,
+    71,
+    72,
+    73,
+    74,
+    75,
+    76,
+    77,
+    78,
+    79,
+    80,
+    81,
+    82,
+    83,
+    84,
+    85,
+    86,
+    87,
+    88,
+    89,
+    90,
+    91,
+    92,
+    93,
+    94,
+    95,
+    96,
+    97,
+    98,
+    99,
+    100,
+    101,
+    102,
+    103,
+    104,
+    105,
+    106,
+    107,
+    108,
+    109,
+    110,
+    111,
+    112,
+    113,
+    114,
+    115,
+    116,
+    117,
+    118,
+    119,
+    120,
+    121,
+    122,
+    123,
+    124,
+    125,
+    126,
+    127,
+    128,
+    129,
+    130,
+    131,
+    132,
+    133,
+    134,
+    135,
+    136,
+    137,
+    138,
+    139,
+    140,
+    141,
+    142,
+    143,
+    144,
+    145,
+    146,
+    147,
+    148,
+    149,
+    150,
+    151,
+    152,
+    153,
+    154,
+    155,
+    156,
+    157,
+    158,
+    159,
+    160,
+    161,
+    162,
+    163,
+    164,
+    165,
+    166,
+    167,
+    168,
+    169,
+    170,
+    171,
+    172,
+    173,
+    174,
+    175,
+    176,
+    177,
+    178,
+    179,
+    180,
+    181,
+    185,
+    186,
+    187,
+    188,
+    189,
+    190,
+    191,
+    192,
+    193,
+    194,
+    195,
+    196,
+    197,
+    198,
+    199,
+    200,
+    201,
+    202,
+    203,
+    204,
+    205,
+    206,
+    207,
+    208,
+    209,
+    210,
+    211,
+    212,
+    213,
+    214,
+    215,
+    216,
+    217,
+    218,
+    219,
+    220,
+    221,
+    222,
+    223,
+    224,
+    225,
+    226,
+    227,
+    228,
+    229,
+    230,
+    231,
+    232,
+    233,
+    234,
+    235,
+    236,
+    237,
+    238,
+    239,
+    240,
+    241,
+    242,
+    243,
+    244,
+    245,
+    246,
+    247,
+    248,
+    249,
+    253,
+    254,
+    255,
+    256,
+    257,
+    258,
+    259,
+    260,
+    261,
+    262,
+    263,
+    264,
+    265,
+    266,
+    267,
+    268,
+    269,
+    270,
+    271,
+    272,
+    273,
+    274,
+    275,
+    279,
+    280,
+    281,
+    282,
+    283,
+    284,
+    285,
+    286,
+    287,
+    288,
+    289,
+    290,
+    291,
+    292,
+    293,
+    294,
+    295,
+    296,
+    297,
+    298,
+    299,
+    300,
+    301,
+    302,
+    303,
+    304,
+    305,
+    306,
+    307
+  ],
+  "rasterResourceExamples": [
+    {
+      "page": 1,
+      "base": [
+        [
+          1078,
+          1474,
+          8
+        ]
+      ],
+      "candidate": [
+        [
+          1078,
+          135,
+          8
+        ],
+        [
+          1078,
+          135,
+          8
+        ],
+        [
+          1078,
+          135,
+          8
+        ],
+        [
+          1078,
+          135,
+          8
+        ],
+        [
+          1078,
+          135,
+          8
+        ],
+        [
+          1078,
+          135,
+          8
+        ],
+        [
+          1078,
+          135,
+          8
+        ],
+        [
+          1078,
+          135,
+          8
+        ],
+        [
+          1078,
+          135,
+          8
+        ],
+        [
+          1078,
+          135,
+          8
+        ],
+        [
+          1078,
+          133,
+          8
+        ]
+      ]
+    },
+    {
+      "page": 11,
+      "base": [
+        [
+          1110,
+          1522,
+          8
+        ],
+        [
+          16,
+          17,
+          8
+        ],
+        [
+          16,
+          17,
+          8
+        ]
+      ],
+      "candidate": [
+        [
+          1111,
+          1520,
+          8
+        ],
+        [
+          16,
+          16,
+          8
+        ],
+        [
+          16,
+          16,
+          8
+        ]
+      ]
+    },
+    {
+      "page": 58,
+      "base": [
+        [
+          768,
+          112,
+          8
+        ],
+        [
+          1110,
+          1522,
+          8
+        ]
+      ],
+      "candidate": [
+        [
+          1111,
+          170,
+          8
+        ],
+        [
+          1111,
+          170,
+          8
+        ],
+        [
+          1111,
+          170,
+          8
+        ],
+        [
+          1111,
+          170,
+          8
+        ],
+        [
+          1111,
+          170,
+          8
+        ],
+        [
+          1111,
+          170,
+          8
+        ],
+        [
+          1111,
+          170,
+          8
+        ],
+        [
+          1111,
+          170,
+          8
+        ],
+        [
+          1111,
+          168,
+          8
+        ],
+        [
+          768,
+          112,
+          8
+        ]
+      ]
+    },
+    {
+      "page": 130,
+      "base": [
+        [
+          768,
+          112,
+          8
+        ],
+        [
+          1110,
+          1522,
+          8
+        ],
+        [
+          720,
+          529,
+          8
+        ]
+      ],
+      "candidate": [
+        [
+          1111,
+          170,
+          8
+        ],
+        [
+          1111,
+          170,
+          8
+        ],
+        [
+          1111,
+          170,
+          8
+        ],
+        [
+          1111,
+          170,
+          8
+        ],
+        [
+          1111,
+          170,
+          8
+        ],
+        [
+          1111,
+          170,
+          8
+        ],
+        [
+          1111,
+          170,
+          8
+        ],
+        [
+          1111,
+          170,
+          8
+        ],
+        [
+          1111,
+          168,
+          8
+        ],
+        [
+          768,
+          112,
+          8
+        ],
+        [
+          720,
+          529,
+          8
+        ]
+      ]
+    },
+    {
+      "page": 272,
+      "base": [
+        [
+          768,
+          112,
+          8
+        ],
+        [
+          1110,
+          1522,
+          8
+        ]
+      ],
+      "candidate": [
+        [
+          1111,
+          170,
+          8
+        ],
+        [
+          1111,
+          170,
+          8
+        ],
+        [
+          1111,
+          170,
+          8
+        ],
+        [
+          1111,
+          170,
+          8
+        ],
+        [
+          1111,
+          170,
+          8
+        ],
+        [
+          1111,
+          170,
+          8
+        ],
+        [
+          1111,
+          170,
+          8
+        ],
+        [
+          1111,
+          170,
+          8
+        ],
+        [
+          1111,
+          168,
+          8
+        ],
+        [
+          768,
+          112,
+          8
+        ]
+      ]
+    },
+    {
+      "page": 383,
+      "base": [
+        [
+          7,
+          7,
+          8
+        ],
+        [
+          585,
+          7,
+          8
+        ],
+        [
+          6,
+          7,
+          8
+        ],
+        [
+          20,
+          54,
+          8
+        ],
+        [
+          21,
+          48,
+          8
+        ],
+        [
+          7,
+          7,
+          8
+        ],
+        [
+          585,
+          7,
+          8
+        ],
+        [
+          6,
+          7,
+          8
+        ]
+      ],
+      "candidate": [
+        [
+          7,
+          7,
+          8
+        ],
+        [
+          585,
+          7,
+          8
+        ],
+        [
+          6,
+          7,
+          8
+        ],
+        [
+          20,
+          54,
+          8
+        ],
+        [
+          21,
+          48,
+          8
+        ],
+        [
+          7,
+          7,
+          8
+        ],
+        [
+          585,
+          7,
+          8
+        ],
+        [
+          6,
+          7,
+          8
+        ]
+      ]
+    }
+  ],
+  "fontComparison": {
+    "pagesWithDifferentFontName": [
+      6,
+      7,
+      14,
+      15,
+      21,
+      22,
+      24,
+      25,
+      29,
+      30,
+      33,
+      35,
+      37,
+      38,
+      39,
+      41,
+      44,
+      45,
+      49,
+      50,
+      53,
+      54,
+      55,
+      59,
+      61,
+      62,
+      72,
+      73,
+      75,
+      88,
+      89,
+      105,
+      106,
+      109,
+      117,
+      121,
+      122,
+      132,
+      135,
+      136,
+      144,
+      148,
+      150,
+      153,
+      154,
+      155,
+      157,
+      166,
+      167,
+      168,
+      169,
+      170,
+      180,
+      186,
+      187,
+      188,
+      189,
+      193,
+      194,
+      195,
+      197,
+      198,
+      199,
+      200,
+      202,
+      203,
+      204,
+      205,
+      207,
+      208,
+      210,
+      211,
+      213,
+      214,
+      217,
+      218,
+      220,
+      221,
+      224,
+      226,
+      229,
+      230,
+      232,
+      233,
+      234,
+      235,
+      236,
+      237,
+      238,
+      241,
+      242,
+      243,
+      244,
+      247,
+      258,
+      270,
+      280,
+      282,
+      283,
+      284,
+      285,
+      286,
+      287,
+      289,
+      299,
+      301,
+      302
+    ],
+    "pagesWithDifferentTextSpanSequence": [],
+    "positionChanges": [
+      {
+        "page": 6,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "･"
+      },
+      {
+        "page": 7,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "･"
+      },
+      {
+        "page": 14,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "｣"
+      },
+      {
+        "page": 15,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "｣"
+      },
+      {
+        "page": 21,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "･"
+      },
+      {
+        "page": 22,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "･"
+      },
+      {
+        "page": 24,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "･"
+      },
+      {
+        "page": 25,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "｣"
+      },
+      {
+        "page": 29,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "｣"
+      },
+      {
+        "page": 30,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "｣"
+      },
+      {
+        "page": 33,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "｣"
+      },
+      {
+        "page": 35,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "훈"
+      },
+      {
+        "page": 37,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "｣"
+      },
+      {
+        "page": 38,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "｣"
+      },
+      {
+        "page": 39,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "｣"
+      },
+      {
+        "page": 41,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "｣"
+      },
+      {
+        "page": 44,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "확"
+      },
+      {
+        "page": 45,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "히"
+      },
+      {
+        "page": 49,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "히"
+      },
+      {
+        "page": 50,
+        "maxPositionDeltaPt": 3.1e-05,
+        "glyphAtLargestDelta": "쑤"
+      },
+      {
+        "page": 53,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "황"
+      },
+      {
+        "page": 54,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "휘"
+      },
+      {
+        "page": 55,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "힐"
+      },
+      {
+        "page": 59,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "후"
+      },
+      {
+        "page": 61,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "Ａ"
+      },
+      {
+        "page": 62,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "화"
+      },
+      {
+        "page": 72,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "｣"
+      },
+      {
+        "page": 73,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "｣"
+      },
+      {
+        "page": 75,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "후"
+      },
+      {
+        "page": 88,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "히"
+      },
+      {
+        "page": 89,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "｣"
+      },
+      {
+        "page": 105,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "｣"
+      },
+      {
+        "page": 106,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "｣"
+      },
+      {
+        "page": 109,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "｣"
+      },
+      {
+        "page": 117,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "휘"
+      },
+      {
+        "page": 121,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "｣"
+      },
+      {
+        "page": 122,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "｣"
+      },
+      {
+        "page": 128,
+        "maxPositionDeltaPt": 3.1e-05,
+        "glyphAtLargestDelta": "투"
+      },
+      {
+        "page": 132,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "｣"
+      },
+      {
+        "page": 135,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "획"
+      },
+      {
+        "page": 136,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "｣"
+      },
+      {
+        "page": 144,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "후"
+      },
+      {
+        "page": 148,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "흐"
+      },
+      {
+        "page": 150,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "｣"
+      },
+      {
+        "page": 153,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "･"
+      },
+      {
+        "page": 154,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "･"
+      },
+      {
+        "page": 155,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "･"
+      },
+      {
+        "page": 157,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "｣"
+      },
+      {
+        "page": 166,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "｣"
+      },
+      {
+        "page": 167,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "｣"
+      },
+      {
+        "page": 168,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "｣"
+      },
+      {
+        "page": 169,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "｣"
+      },
+      {
+        "page": 170,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "획"
+      },
+      {
+        "page": 180,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "｣"
+      },
+      {
+        "page": 186,
+        "maxPositionDeltaPt": 3.1e-05,
+        "glyphAtLargestDelta": "정"
+      },
+      {
+        "page": 187,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "･"
+      },
+      {
+        "page": 188,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "･"
+      },
+      {
+        "page": 189,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "･"
+      },
+      {
+        "page": 193,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "｣"
+      },
+      {
+        "page": 194,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "･"
+      },
+      {
+        "page": 195,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "후"
+      },
+      {
+        "page": 197,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "･"
+      },
+      {
+        "page": 198,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "흡"
+      },
+      {
+        "page": 199,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "･"
+      },
+      {
+        "page": 200,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "회"
+      },
+      {
+        "page": 202,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "･"
+      },
+      {
+        "page": 203,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "･"
+      },
+      {
+        "page": 204,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "･"
+      },
+      {
+        "page": 205,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "효"
+      },
+      {
+        "page": 207,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "･"
+      },
+      {
+        "page": 208,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "･"
+      },
+      {
+        "page": 210,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "･"
+      },
+      {
+        "page": 211,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "훈"
+      },
+      {
+        "page": 213,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "･"
+      },
+      {
+        "page": 214,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "･"
+      },
+      {
+        "page": 217,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "･"
+      },
+      {
+        "page": 218,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "･"
+      },
+      {
+        "page": 220,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "효"
+      },
+      {
+        "page": 221,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "훼"
+      },
+      {
+        "page": 224,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "히"
+      },
+      {
+        "page": 226,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "회"
+      },
+      {
+        "page": 229,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "･"
+      },
+      {
+        "page": 230,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "｣"
+      },
+      {
+        "page": 232,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "･"
+      },
+      {
+        "page": 233,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "･"
+      },
+      {
+        "page": 234,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "･"
+      },
+      {
+        "page": 235,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "･"
+      },
+      {
+        "page": 236,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "･"
+      },
+      {
+        "page": 237,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "･"
+      },
+      {
+        "page": 238,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "･"
+      },
+      {
+        "page": 241,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "후"
+      },
+      {
+        "page": 242,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "･"
+      },
+      {
+        "page": 243,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "효"
+      },
+      {
+        "page": 244,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "･"
+      },
+      {
+        "page": 247,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "･"
+      },
+      {
+        "page": 258,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "･"
+      },
+      {
+        "page": 270,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "｣"
+      },
+      {
+        "page": 280,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "｣"
+      },
+      {
+        "page": 282,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "｣"
+      },
+      {
+        "page": 283,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "｣"
+      },
+      {
+        "page": 284,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "｣"
+      },
+      {
+        "page": 285,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "｣"
+      },
+      {
+        "page": 286,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "･"
+      },
+      {
+        "page": 287,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "･"
+      },
+      {
+        "page": 289,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "｣"
+      },
+      {
+        "page": 299,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "｣"
+      },
+      {
+        "page": 301,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "｣"
+      },
+      {
+        "page": 302,
+        "maxPositionDeltaPt": 0.0,
+        "glyphAtLargestDelta": "｣"
+      }
+    ]
+  }
+}

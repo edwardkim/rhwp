@@ -1,0 +1,245 @@
+{
+  "candidate_source": "7de5e465d4fd0141e1510c436d1d26e4d7866737",
+  "base": "d8c0d4b56acca2ca310b363d75f668a700c60f41",
+  "wasm_build_source": "4fb8ca16d9",
+  "native_producer_source": "002e33e0510cb32438fb6e745720abb7bc540f3d",
+  "source_reuse": "rebase #10474 changed only Studio UI input and tests; Rust renderer/compiler inputs unchanged. Post-rebase fixture/diagnostic rows only. Native/wasm producer binary hashes in protected/comparison.json and exact same candidate source used for all 48 datasets.",
+  "full_nextest": {
+    "summary": "Summary [ 466.946s] 15445 tests run: 15445 passed (2 slow), 46 skipped",
+    "pass": 15445,
+    "fail": 0,
+    "skip": 46,
+    "macos_minimal_fonts": "sandbox-exec profile denies user/shared font files and CoreText font services; CoreText normal 910 families vs isolated 175; OS default fonts present",
+    "command": "env -u RHWP_FONT_PATH RHWP_SECURITY_SWEEP_SAMPLES_JSON=<single input array> CARGO_BUILD_JOBS=8 sandbox-exec -f <minimal-font profile> cargo nextest run --locked --cargo-profile release-test --target-dir target/pr-review --tests --test-threads 8 --no-fail-fast",
+    "security_samples": [
+      "samples/issue6805/repro_floating_pic.hwpx"
+    ],
+    "security_status": "passed"
+  },
+  "skia_and_rust_gates": [
+    {
+      "name": "prepare-skia",
+      "exit": 0,
+      "seconds": 4.94
+    },
+    {
+      "name": "native-skia-lib",
+      "exit": 0,
+      "seconds": 261.23,
+      "passed": 4037,
+      "failed": 0,
+      "ignored": 12
+    },
+    {
+      "name": "skia-cli_exit_codes_native",
+      "exit": 0,
+      "seconds": 231.1,
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_1144_native",
+      "exit": 0,
+      "seconds": 4.72,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_2225_missing_picture_placeholder",
+      "exit": 0,
+      "seconds": 16.53,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-render_p37_direct_pdf_export",
+      "exit": 0,
+      "seconds": 15.5,
+      "passed": 51,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_7950_pdf_paint",
+      "exit": 0,
+      "seconds": 18.96,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_2083_hide_fill_page_background",
+      "exit": 0,
+      "seconds": 15.15,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_2292_chart_png_clip",
+      "exit": 0,
+      "seconds": 14.83,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_2293_chart_png_text",
+      "exit": 0,
+      "seconds": 13.69,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_7820_sixel_contract",
+      "exit": 0,
+      "seconds": 14.92,
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_8150_kitty_contract",
+      "exit": 0,
+      "seconds": 19.85,
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_4961_font_decision_trace",
+      "exit": 0,
+      "seconds": 20.39,
+      "passed": 12,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_7902_original_frame_and_content",
+      "exit": 0,
+      "seconds": 6.55,
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_8160_hwp2022_paragraph_relations",
+      "exit": 0,
+      "seconds": 2.06,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-native_fractional_glyph_origin",
+      "exit": 0,
+      "seconds": 13.62,
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-skia_native_glyph_replay",
+      "exit": 0,
+      "seconds": 15.11,
+      "passed": 26,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_8153_opaque_mixed_axis_image_sampling",
+      "exit": 0,
+      "seconds": 2.79,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_8153_print_glyph_geometry",
+      "exit": 0,
+      "seconds": 1.47,
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_8153_symbol_fallback",
+      "exit": 0,
+      "seconds": 1.48,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_536_native_region_cache",
+      "exit": 0,
+      "seconds": 2.7,
+      "passed": 48,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-skia_region_plan",
+      "exit": 0,
+      "seconds": 1.3,
+      "passed": 10,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-skia_host_surface",
+      "exit": 0,
+      "seconds": 1.48,
+      "passed": 13,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "fmt",
+      "exit": 0,
+      "seconds": 15.9
+    },
+    {
+      "name": "root-clippy",
+      "exit": 0,
+      "seconds": 115.5
+    },
+    {
+      "name": "wasm-clippy",
+      "exit": 0,
+      "seconds": 41.24
+    },
+    {
+      "name": "workspace-build",
+      "exit": 0,
+      "seconds": 106.24
+    },
+    {
+      "name": "workspace-clippy",
+      "exit": 0,
+      "seconds": 80.87
+    },
+    {
+      "name": "suite-manifest",
+      "exit": 0,
+      "seconds": 4.07
+    },
+    {
+      "name": "diff-check",
+      "exit": 0,
+      "seconds": 0.04
+    }
+  ],
+  "native_skia_total": 4257,
+  "fresh_wasm": {
+    "command": "CARGO_TARGET_DIR=target/pr-review CARGO_BUILD_JOBS=8 scripts/wasm-pack-locked.sh --target web --out-dir pkg --no-opt",
+    "result": "passed",
+    "seconds": 380
+  },
+  "protected": "protected/comparison.json",
+  "contributor": "contributor-gate/comparison.json"
+}

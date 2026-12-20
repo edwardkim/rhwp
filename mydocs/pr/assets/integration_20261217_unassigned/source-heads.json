@@ -1,0 +1,258 @@
+{
+  "code": "a7c5e280b5ee2b39eddd06d05e5f277b3446a270",
+  "base": "5f84083f1ebb7e243411576c63543c8a8c3460e6",
+  "sources": [
+    {
+      "order": 1,
+      "number": 10375,
+      "originalHead": "e759875cbac55a5851e6b7ae91244a4818892b26",
+      "summary": "WMF · 정적 SVG의 확대 재생과 인쇄 마스크",
+      "maintainerAdjustment": null,
+      "decision": "승인"
+    },
+    {
+      "order": 2,
+      "number": 10382,
+      "originalHead": "d38089072c06b54ec0dce0ab919a2ebde0281691",
+      "summary": "Native PDF 가져오기 기능 선택",
+      "maintainerAdjustment": null,
+      "decision": "승인"
+    },
+    {
+      "order": 3,
+      "number": 10387,
+      "originalHead": "c600a54b08c45e83baf23c04456d235309a427c3",
+      "summary": "저장 행 경계와 기호 프로그램",
+      "maintainerAdjustment": "한/글 2007 저장본의 좁은 기호 반례를 확인하고 원형 기호 전각 전진을 보존했다.",
+      "decision": "메인터너 보정 후 승인"
+    },
+    {
+      "order": 4,
+      "number": 10392,
+      "originalHead": "e7e7e16ab6527939199fc48841086819b00ffab6",
+      "summary": "쪽 단위 무효화 및 캐시",
+      "maintainerAdjustment": null,
+      "decision": "승인"
+    },
+    {
+      "order": 5,
+      "number": 10393,
+      "originalHead": "80360d3be804f45dd733b37084784b4b0373552e",
+      "summary": "쪽 나누기 문단 소속",
+      "maintainerAdjustment": null,
+      "decision": "승인"
+    },
+    {
+      "order": 6,
+      "number": 10397,
+      "originalHead": "9623f028afe502748f8d2d32d5dedbc7bb4b5a6f",
+      "summary": "Native 편집 이력과 IME",
+      "maintainerAdjustment": null,
+      "decision": "승인"
+    },
+    {
+      "order": 7,
+      "number": 10398,
+      "originalHead": "b22db8f2e6a51be67646bd6f709cbc7ee962ca3a",
+      "summary": "Studio 한글 입력 및 글꼴 목록",
+      "maintainerAdjustment": null,
+      "decision": "승인"
+    },
+    {
+      "order": 8,
+      "number": 10401,
+      "originalHead": "f032edc6f5fae46cd3747cbbd40e5a2781c852fe",
+      "summary": "쪽·단 나누기 뒤 자리차지 표 배치",
+      "maintainerAdjustment": null,
+      "decision": "승인"
+    },
+    {
+      "order": 9,
+      "number": 10402,
+      "originalHead": "22613507ca9fa1b358e90a37d76ef034b87071f2",
+      "summary": "Skia 타일과 쪽 picture 재생",
+      "maintainerAdjustment": null,
+      "decision": "승인"
+    },
+    {
+      "order": 10,
+      "number": 10405,
+      "originalHead": "d2b4d2bed6c248bcc8486e366129490a0d567b65",
+      "summary": "이어받기 표의 높이와 캡션·각주",
+      "maintainerAdjustment": "앞선 기호 전진 규칙을 보존한 채 글꼴 메트릭의 체리픽 충돌을 해결했다.",
+      "decision": "메인터너 보정 후 승인"
+    },
+    {
+      "order": 11,
+      "number": 10407,
+      "originalHead": "2f41d334ff063399e66dc5694925c563078e3642",
+      "summary": "Native 지연 페이지네이션",
+      "maintainerAdjustment": null,
+      "decision": "승인"
+    },
+    {
+      "order": 12,
+      "number": 10408,
+      "originalHead": "0a096165da1852915d4a53f7eb467ff9358a2e00",
+      "summary": "다음 문단과 함께",
+      "maintainerAdjustment": null,
+      "decision": "승인"
+    },
+    {
+      "order": 13,
+      "number": 10410,
+      "originalHead": "420bf8c5fe68107b6a6301da970d9cbfca76f064",
+      "summary": "Studio 화면 그림 리소스 키",
+      "maintainerAdjustment": "신규 화면 검사를 e2e 권위 목록에 등록했다.",
+      "decision": "메인터너 보정 후 승인"
+    },
+    {
+      "order": 14,
+      "number": 10411,
+      "originalHead": "70448b3204df4a81154a4148799c620500008672",
+      "summary": "Skia 확대 무늬와 수식 윗장식",
+      "maintainerAdjustment": null,
+      "decision": "승인"
+    },
+    {
+      "order": 15,
+      "number": 10412,
+      "originalHead": "0327124442e334cebecea644eae9a34daca660d2",
+      "summary": "머리말·꼬리말 인라인 도형 높이",
+      "maintainerAdjustment": null,
+      "decision": "승인"
+    },
+    {
+      "order": 16,
+      "number": 10414,
+      "originalHead": "063414a77be94e0d975c2e0f9ec707c2170458fa",
+      "summary": "분할 그림 행의 쪽 이월",
+      "maintainerAdjustment": "선행 브랜치의 형식 규칙을 유지하면서 신규 기준 파일의 속성을 함께 반영했다.",
+      "decision": "메인터너 보정 후 승인"
+    },
+    {
+      "order": 17,
+      "number": 10415,
+      "originalHead": "15485b53c69fde31056afec48444205237fd31c7",
+      "summary": "Native 작업의 백그라운드 처리",
+      "maintainerAdjustment": null,
+      "decision": "승인"
+    },
+    {
+      "order": 18,
+      "number": 10417,
+      "originalHead": "d86c3e9fb189caaa12947ebc5b949a0b058156d1",
+      "summary": "둘째 이후 구역의 표·글상자 추출",
+      "maintainerAdjustment": null,
+      "decision": "승인"
+    },
+    {
+      "order": 19,
+      "number": 10418,
+      "originalHead": "89a75228e1c695212b1d199b8312bcdd15a39bb4",
+      "summary": "일괄 서식의 페이지 배치",
+      "maintainerAdjustment": null,
+      "decision": "승인"
+    },
+    {
+      "order": 20,
+      "number": 10419,
+      "originalHead": "3ab441856056207c46486b1a51a6762b8e542213",
+      "summary": "각주·미주·머리말·꼬리말 일괄 검색",
+      "maintainerAdjustment": null,
+      "decision": "승인"
+    },
+    {
+      "order": 21,
+      "number": 10420,
+      "originalHead": "c5fc3be2628506f0dc8aa3ae8c88359c49422cb9",
+      "summary": "숫자 편집 범위 검증",
+      "maintainerAdjustment": null,
+      "decision": "승인"
+    },
+    {
+      "order": 22,
+      "number": 10421,
+      "originalHead": "70a94ce74985e50d1d86f29b38fd7f7117431208",
+      "summary": "글머리표와 번호 추출",
+      "maintainerAdjustment": null,
+      "decision": "승인"
+    },
+    {
+      "order": 23,
+      "number": 10422,
+      "originalHead": "ad8c250366eecdf8c2a8ac90a6a66dc75a8a9202",
+      "summary": "문단 끝 삽입 위치와 붙여넣기 서식",
+      "maintainerAdjustment": "동시에 들어온 쪽 국소 편집 최적화의 실행 경로에 실제 삽입 위치 반환을 보존했다.",
+      "decision": "메인터너 보정 후 승인"
+    },
+    {
+      "order": 24,
+      "number": 10427,
+      "originalHead": "a03beb6dd82eb9dc94194c92eff0a87693f4f512",
+      "summary": "CellBreak 첫 조각의 아래 여유",
+      "maintainerAdjustment": null,
+      "decision": "승인"
+    },
+    {
+      "order": 25,
+      "number": 10428,
+      "originalHead": "18e4ba60d315b04b090f9b11d5ade4930abece48",
+      "summary": "새 표 칸의 HWPX 저장 줄",
+      "maintainerAdjustment": null,
+      "decision": "승인"
+    },
+    {
+      "order": 26,
+      "number": 10429,
+      "originalHead": "568c9f75bd8e30abd9fde9dce9a4df8d8ef8faf6",
+      "summary": "Studio 화면 재생과 캐시 경계",
+      "maintainerAdjustment": "두 신규 브라우저 검사를 e2e 권위 목록에 등록했다.",
+      "decision": "메인터너 보정 후 승인"
+    },
+    {
+      "order": 27,
+      "number": 10430,
+      "originalHead": "bc91f96072a507177ea389e79a6a1bd39a5a7081",
+      "summary": "세로 병합을 시작하는 중첩 표의 옆 칸",
+      "maintainerAdjustment": null,
+      "decision": "승인"
+    },
+    {
+      "order": 28,
+      "number": 10431,
+      "originalHead": "3e29f3680d5db058d44c0209e208056996b25bbb",
+      "summary": "중첩 표 높이 재사용과 경계 글줄",
+      "maintainerAdjustment": "중첩 표 첫 쪽 소유와 다음 쪽의 기존 저장 컷을 보존하며 중복된 조판 변경을 통합했다.",
+      "decision": "메인터너 보정 후 승인"
+    },
+    {
+      "order": 29,
+      "number": 10433,
+      "originalHead": "6f56a1df7d747dfd74f68f636d54139c49a0d971",
+      "summary": "Direct PDF의 흑백·격자 그림·PCX·SVG",
+      "maintainerAdjustment": null,
+      "decision": "승인"
+    },
+    {
+      "order": 30,
+      "number": 10436,
+      "originalHead": "6ae0e06c91c9b6b1f63f7ab8d03f669731adec4a",
+      "summary": "Shift+Tab 내어쓰기",
+      "maintainerAdjustment": null,
+      "decision": "승인"
+    }
+  ],
+  "nativeExecutableSha256": "a84182e0bea96bdb19c402298b87559c03e2f7d62ec28c6079802e243b4ac628",
+  "wasmSha256": "ac369606d19793f52cd1121470867dc0a299cd9323e5827103492e7979523258",
+  "validation": {
+    "focused": 141,
+    "full": 15391,
+    "fullSkipped": 46,
+    "nativeSkia": 277,
+    "studioPassed": 2979,
+    "studioSkipped": 2,
+    "protectedRows": 5264,
+    "protectedDeclines": 0
+  }
+}

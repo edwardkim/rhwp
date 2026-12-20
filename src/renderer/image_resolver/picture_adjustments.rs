@@ -96,6 +96,38 @@ pub(crate) fn adjusted_picture_bytes(
     if !supports_adjustment(effect, brightness, contrast) {
         return None;
     }
+    baked_picture_bytes(data, effect, brightness, contrast)
+}
+
+/// Canvas 출력은 회색조·흑백을 CSS `grayscale()` 로 대신하지 않고 SVG·Skia 와 같은
+/// 한컴 가중치(0.299/0.587/0.114)로 원본 픽셀에 확정한다. CSS 회색조는 BT.709
+/// 가중치라 같은 그림이 더 밝게 나온다(#10185 2쪽 회색조 BMP: 평균 203.9, 한컴 195.8).
+/// 밝기·대비가 함께 있으면 `adjusted_picture_bytes` 와 같은 결과다. 다른 효과의 무조정
+/// 그림은 `None` — 원본 바이트를 그대로 쓴다.
+pub fn effect_baked_picture_bytes(
+    data: &[u8],
+    effect: ImageEffect,
+    brightness: i8,
+    contrast: i8,
+) -> Option<Vec<u8>> {
+    if supports_adjustment(effect, brightness, contrast) {
+        return adjusted_picture_bytes(data, effect, brightness, contrast);
+    }
+    if brightness != 0
+        || contrast != 0
+        || !matches!(effect, ImageEffect::GrayScale | ImageEffect::BlackWhite)
+    {
+        return None;
+    }
+    baked_picture_bytes(data, effect, 0, 0)
+}
+
+fn baked_picture_bytes(
+    data: &[u8],
+    effect: ImageEffect,
+    brightness: i8,
+    contrast: i8,
+) -> Option<Vec<u8>> {
     let brightness = brightness.clamp(-100, 100);
     let contrast = contrast.clamp(-100, 100);
     memoized(

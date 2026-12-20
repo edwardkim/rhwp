@@ -8,7 +8,7 @@ pub(super) const MAPPED_SYMBOL_FONT: &str = "Noto Sans Symbols2";
 fn mapped_symbol(source: &str, display: &str) -> bool {
     matches!(
         (source, display),
-        ("\u{F06D}", "\u{1F53E}") | ("\u{F0FA}", "\u{1F8AD}")
+        ("\u{F06D}", "\u{1F53E}") | ("\u{F0E7}", "\u{1F878}") | ("\u{F0FA}", "\u{1F8AD}")
     )
 }
 
@@ -29,7 +29,7 @@ pub(super) fn try_split_mapped_symbol_font_runs<S: crate::storage::Storage>(
     for line in &mut composed.lines {
         let mut next = storage.vec(line.runs.len())?;
         for run in std::mem::take(&mut line.runs) {
-            if !run.text.contains(['\u{F06D}', '\u{F0FA}'])
+            if !run.text.contains(['\u{F06D}', '\u{F0E7}', '\u{F0FA}'])
                 || run.char_overlap.is_some()
                 || run.footnote_marker.is_some()
                 || run.inserted_control_text

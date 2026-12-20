@@ -1,0 +1,24 @@
+{
+  "base": "7f3e46a7a559e8cb905b667dbcd7a397cfc713a7",
+  "product_commit": "9d157be293",
+  "source_commit_before_build": "9961362ef1",
+  "native": {
+    "base_sha256": "9223060806a1256a4ec66e9e138d3fa7a4e61d2db4db79b1db1cd8fdff1bf64d",
+    "candidate_sha256": "3ddecba9216789f8491f2c6990194d787004f8e0ce4ce46a2355b3bd00a16836"
+  },
+  "wasm": {
+    "base_sha256": "531720347cc543b24f8b7b6ffae176047ba1fbe54b90b4a735407cff1e6870cf",
+    "candidate_sha256": "64272371179d79b067afad53219283a5ad579b32a153fb879ffe57d5f31ca323"
+  },
+  "print": "Hancom 2024 13.0.0.4225, Hancom PDF 1.3.0.550, 96 DPI, compat 2024",
+  "all_candidate_scores": 100.0,
+  "all_resaved_scores": 100.0,
+  "legacy_owner_preserved": [
+    "samples/hwpx/exam_kor.hwpx",
+    "samples/2025 행정업무운영 편람(최종).hwpx",
+    "samples/master-page-section-carry.hwpx",
+    "samples/semanticist21-20261124-rework/b5-page-number.hwpx"
+  ],
+  "comparison": "comparison.tsv",
+  "wasm_repeated_save": "wasm-roundtrip.json"
+}

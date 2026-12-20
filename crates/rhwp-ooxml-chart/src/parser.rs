@@ -10,8 +10,8 @@
 //! - 파싱 완료 시 시리즈의 axis_ids를 primary/secondary 집합과 비교해 axis_group 지정
 
 use super::{
-    BarGrouping, LegendPos, OfPieInfo, OfPieSplitType, OfPieType, OoxmlChart, OoxmlChartType,
-    OoxmlSeries, ScatterStyle, SeriesMarker, View3D,
+    BarGrouping, DataLabelPoint, LegendPos, OfPieInfo, OfPieSplitType, OfPieType, OoxmlChart,
+    OoxmlChartType, OoxmlSeries, ScatterStyle, SeriesMarker, View3D,
 };
 use quick_xml::events::Event;
 use quick_xml::Reader;
@@ -75,6 +75,11 @@ struct ParseState {
     in_val: bool,
     in_x_val: bool, // c:xVal (분산형 X 값)
     in_y_val: bool, // c:yVal (분산형 Y 값)
+    block_point_count: usize,
+    block_declared_count: Option<usize>,
+    sparse_cache: bool,
+    hancom_default_palette: bool,
+    point_index: Option<usize>,
     in_chart_title: bool,
     in_v: bool,
     in_a_t: bool,
@@ -87,6 +92,11 @@ struct ParseState {
     // 문맥 게이트 (PR #2500 후속)
     in_d_pt: bool,
     in_d_lbls: bool,
+    // 열린 점별 `c:dLbl` — 닫힐 때 계열의 `data_label_points` 로 옮긴다.
+    cur_d_lbl: Option<DataLabelPoint>,
+    in_separator: bool,
+    // `c:legend` 요소를 만났는지 — 없으면 한컴처럼 범례를 그리지 않는다.
+    saw_legend: bool,
     // [#6624] 글꼴 크기·선 굵기 문맥. c:chart 밖의 c:txPr 만 차트 전체 기본 글꼴이고,
     // c:plotArea 안 c:title 은 축 제목, c:marker 안 spPr 은 표식 테두리라 제외한다.
     in_chart_body: bool,
@@ -125,10 +135,44 @@ pub fn parse_chart_xml(xml: &[u8]) -> Option<OoxmlChart> {
     reader.config_mut().trim_text(true);
 
     let mut chart = OoxmlChart::default();
-    let mut state = ParseState::default();
+    // Style extensions may follow the plot, so discover them before resolving
+    // theme colors. The implicit Hancom theme is observed when the chart
+    // refers to the default theme font without selecting a chart style.
+    // Bare DrawingML scheme colors retain the previous fallback palette.
+    let mut style_reader = Reader::from_reader(xml);
+    let mut explicit_style = false;
+    let mut theme_font = false;
+    while let Ok(event) = style_reader.read_event() {
+        match event {
+            Event::Start(e) | Event::Empty(e) => {
+                if matches!(
+                    e.local_name().as_ref().as_bytes(),
+                    b"style" | b"hncChartStyle"
+                ) {
+                    explicit_style = true;
+                    break;
+                }
+                if e.local_name().as_ref().as_bytes() == b"latin"
+                    && attr_val(&e, "typeface")
+                        .is_some_and(|name| name.starts_with("+mn-") || name.starts_with("+mj-"))
+                {
+                    theme_font = true;
+                }
+            }
+            Event::Eof => break,
+            _ => {}
+        }
+    }
+    chart.implicit_style = !explicit_style;
+    let mut state = ParseState {
+        hancom_default_palette: !explicit_style && theme_font,
+        ..ParseState::default()
+    };
     let mut buf = Vec::new();
 
     loop {
+        // Rich chart title runs carry meaningful leading/trailing spaces.
+        reader.config_mut().trim_text(!state.in_a_t);
         match reader.read_event_into(&mut buf) {
             Ok(Event::Start(ref e)) => handle_start(e, &mut chart, &mut state),
             Ok(Event::Empty(ref e)) => {
@@ -143,6 +187,24 @@ pub fn parse_chart_xml(xml: &[u8]) -> Option<OoxmlChart> {
                     state.cur_text_buf.push_str(t.as_ref());
                 }
             }
+            Ok(Event::GeneralRef(reference)) if state.in_a_t || state.in_v => {
+                if let Ok(Some(ch)) = reference.resolve_char_ref() {
+                    state.cur_text_buf.push(ch);
+                } else {
+                    match reference.as_ref() {
+                        "amp" => state.cur_text_buf.push('&'),
+                        "lt" => state.cur_text_buf.push('<'),
+                        "gt" => state.cur_text_buf.push('>'),
+                        "quot" => state.cur_text_buf.push('"'),
+                        "apos" => state.cur_text_buf.push('\''),
+                        other => {
+                            state.cur_text_buf.push('&');
+                            state.cur_text_buf.push_str(other);
+                            state.cur_text_buf.push(';');
+                        }
+                    }
+                }
+            }
             Ok(Event::Eof) => break,
             Err(_) => return None,
             _ => {}
@@ -153,7 +215,73 @@ pub fn parse_chart_xml(xml: &[u8]) -> Option<OoxmlChart> {
     if chart.series.is_empty() && chart.title.is_none() {
         return None;
     }
-    crate::drawing_style::resolve(xml, &mut chart);
+    if state.sparse_cache {
+        // Reuse the edit scanner's bounded logical-index model. An invalid cache
+        // keeps the pre-existing rendering fallback while data editing refuses it.
+        if let Ok(data) = crate::data::scan_chart_values(xml) {
+            if let Some(labels) = data.series.iter().find(|series| {
+                series.axis == crate::data::SeriesAxis::Category && !series.labels.is_empty()
+            }) {
+                chart.categories = labels
+                    .labels
+                    .iter()
+                    .map(|point| {
+                        quick_xml::escape::unescape(&point.text)
+                            .map(|value| value.into_owned())
+                            .unwrap_or_else(|_| point.text.clone())
+                    })
+                    .collect();
+            }
+            for (series, source) in chart.series.iter_mut().zip(data.series.iter()) {
+                series.values = source
+                    .values
+                    .iter()
+                    .map(|point| parse_cached_number(&point.text).unwrap_or(0.0))
+                    .collect();
+                series.missing_values = source
+                    .values
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, point)| point.text.is_empty())
+                    .map(|(index, _)| index)
+                    .collect();
+                if source.axis == crate::data::SeriesAxis::Scatter {
+                    series.x_values = source
+                        .labels
+                        .iter()
+                        .map(|point| parse_cached_number(&point.text).unwrap_or(0.0))
+                        .collect();
+                    series.missing_x_values = source
+                        .labels
+                        .iter()
+                        .enumerate()
+                        .filter(|(_, point)| point.text.is_empty())
+                        .map(|(index, _)| index)
+                        .collect();
+                }
+            }
+        }
+    }
+    chart.legend_absent = !state.saw_legend;
+    crate::drawing_style::resolve(xml, &mut chart, state.hancom_default_palette);
+    // Without a supplied font theme, Hancom's chart theme uses HCR Dotum
+    // (independent 600dpi Print: regular axis/legend, bold automatic title).
+    // It does not inherit the surrounding document's body face.
+    if chart.implicit_style && chart.uses_theme_fonts {
+        let is_theme = |name: &str| name.starts_with("+mn-") || name.starts_with("+mj-");
+        if chart.title_font_family.as_deref().is_none_or(is_theme) {
+            chart.title_bold.get_or_insert(true);
+        }
+        for family in [
+            &mut chart.text_font_family,
+            &mut chart.title_font_family,
+            &mut chart.legend_font_family,
+        ] {
+            if family.as_deref().is_none_or(is_theme) {
+                *family = Some("HCR Dotum".to_owned());
+            }
+        }
+    }
 
     // 가로/세로 막대 최종 분기 (chart_type이 Column 상태면 barDir로 확정)
     if matches!(
@@ -514,12 +642,61 @@ fn handle_start(e: &quick_xml::events::BytesStart, chart: &mut OoxmlChart, st: &
                 ser.explosion = Some(v);
             }
         }
-        b"dPt" => st.in_d_pt = true,
+        b"dPt" => {
+            st.in_d_pt = true;
+            st.point_index = None;
+        }
+        b"idx" if st.in_d_pt => {
+            st.point_index = attr_val(e, "val").and_then(|v| v.parse().ok());
+        }
         b"dLbls" => st.in_d_lbls = true,
-        b"showVal" if st.in_d_lbls => {
-            if let (Some(ser), Some(val)) = (st.cur_series.as_mut(), attr_val(e, "val")) {
-                ser.show_values = matches!(val.as_str(), "1" | "true");
+        b"dLbl" if st.in_d_lbls => st.cur_d_lbl = Some(DataLabelPoint::default()),
+        b"idx" if st.cur_d_lbl.is_some() => {
+            if let (Some(point), Some(idx)) = (
+                st.cur_d_lbl.as_mut(),
+                attr_val(e, "val").and_then(|v| v.parse::<usize>().ok()),
+            ) {
+                point.index = idx;
             }
+        }
+        b"delete" if st.cur_d_lbl.is_some() => {
+            if let (Some(point), Some(val)) = (st.cur_d_lbl.as_mut(), attr_val(e, "val")) {
+                point.deleted = matches!(val.as_str(), "1" | "true");
+            }
+        }
+        // 점별 `c:dLbl` 의 표시 항목은 그 점에만 적용한다 (계열 전체로 올리지 않는다).
+        b"showVal" | b"showSerName" if st.in_d_lbls => {
+            if let Some(val) = attr_val(e, "val") {
+                let on = matches!(val.as_str(), "1" | "true");
+                let value = name_bytes == b"showVal";
+                if let Some(point) = st.cur_d_lbl.as_mut() {
+                    if value {
+                        point.show_value = Some(on);
+                    } else {
+                        point.show_series_name = Some(on);
+                    }
+                } else if let Some(ser) = st.cur_series.as_mut() {
+                    if value {
+                        ser.show_values = on;
+                    } else {
+                        ser.data_label_show_series_name = on;
+                    }
+                }
+            }
+        }
+        b"numFmt" if st.in_d_lbls => {
+            let linked = matches!(attr_val(e, "sourceLinked").as_deref(), Some("1" | "true"));
+            let code = attr_val(e, "formatCode").filter(|_| !linked);
+            if let Some(point) = st.cur_d_lbl.as_mut() {
+                point.format_code = code;
+            } else if let Some(ser) = st.cur_series.as_mut() {
+                ser.data_label_format_code = code;
+            }
+        }
+        b"separator" if st.in_d_lbls => {
+            st.in_separator = true;
+            st.cur_text_buf.clear();
+            st.in_v = true; // 텍스트 누적 플래그 재활용 (handle_end 에서 분기)
         }
         b"dLblPos" if st.in_d_lbls => {
             if let Some(ser) = st.cur_series.as_mut() {
@@ -535,13 +712,34 @@ fn handle_start(e: &quick_xml::events::BytesStart, chart: &mut OoxmlChart, st: &
         }
         b"tx" => st.in_tx = true,
         b"cat" => {
+            st.block_point_count = 0;
+            st.block_declared_count = None;
             st.in_cat = true;
             // 첫 계열의 c:cat이 비어 있거나 생략된 차트도 뒤 계열의 범주를 사용한다.
             st.collect_categories = chart.categories.is_empty();
         }
-        b"val" => st.in_val = true,
-        b"xVal" => st.in_x_val = true,
-        b"yVal" => st.in_y_val = true,
+        b"val" | b"xVal" | b"yVal" => {
+            st.block_point_count = 0;
+            st.block_declared_count = None;
+            st.in_val = name_bytes == b"val";
+            st.in_x_val = name_bytes == b"xVal";
+            st.in_y_val = name_bytes == b"yVal";
+        }
+        b"ptCount"
+            if st.cur_series.is_some()
+                && (st.in_cat || st.in_val || st.in_x_val || st.in_y_val) =>
+        {
+            st.block_declared_count = attr_val(e, "val").and_then(|value| value.parse().ok());
+        }
+        b"pt"
+            if st.cur_series.is_some()
+                && (st.in_cat || st.in_val || st.in_x_val || st.in_y_val) =>
+        {
+            if let Some(idx) = attr_val(e, "idx").and_then(|value| value.parse::<usize>().ok()) {
+                st.sparse_cache |= idx != st.block_point_count;
+            }
+            st.block_point_count += 1;
+        }
         b"title" => {
             st.in_chart_title = true;
             // C1c #1882 갭①: 요소 존재만 기록 (텍스트 유무는 chart.title이 담당 —
@@ -553,6 +751,7 @@ fn handle_start(e: &quick_xml::events::BytesStart, chart: &mut OoxmlChart, st: &
                 chart.auto_title_deleted = matches!(val.as_str(), "1" | "true");
             }
         }
+        b"legend" => st.saw_legend = true,
         b"legendPos" => {
             // C1c #1882 갭③: 한컴 코퍼스는 전 샘플 r(우측). legendPos는 c:legend
             // 안에서만 등장하므로 상태 플래그 불요.
@@ -628,7 +827,13 @@ fn handle_start(e: &quick_xml::events::BytesStart, chart: &mut OoxmlChart, st: &
                 if let Some(val) = attr_val(e, "val") {
                     if let Some(rgb) = parse_rgb_hex(&val) {
                         if let Some(ser) = st.cur_series.as_mut() {
-                            if ser.color.is_none() {
+                            if st.in_d_pt {
+                                if st.in_solid_fill && !st.in_ln {
+                                    if let Some(index) = st.point_index {
+                                        ser.point_colors.insert(index, rgb);
+                                    }
+                                }
+                            } else if ser.color.is_none() {
                                 ser.color = Some(rgb);
                             }
                         } else if let Some(owner) = line_owner(st) {
@@ -657,7 +862,7 @@ fn handle_start(e: &quick_xml::events::BytesStart, chart: &mut OoxmlChart, st: &
         b"schemeClr" => {
             if st.in_sp_pr && (st.in_solid_fill || st.in_ln) {
                 if let Some(val) = attr_val(e, "val") {
-                    if let Some(rgb) = scheme_color(&val) {
+                    if let Some(rgb) = scheme_color(&val, st.hancom_default_palette) {
                         st.scheme_fill = Some((rgb, 1.0, 0.0));
                     }
                 }
@@ -721,6 +926,27 @@ fn handle_start(e: &quick_xml::events::BytesStart, chart: &mut OoxmlChart, st: &
                 }
             }
         }
+        // 표시 단위 — 축 눈금·데이터 레이블을 단위로 나눠 그린다 (렌더러에서 적용).
+        b"builtInUnit" if st.in_val_ax => {
+            if let (Some(ax), Some(unit)) = (
+                st.cur_axis.and_then(|i| chart.axes.get_mut(i)),
+                attr_val(e, "val").and_then(|v| builtin_display_unit(&v)),
+            ) {
+                ax.display_unit = Some(unit);
+            }
+        }
+        b"custUnit" | b"majorUnit" if st.in_val_ax => {
+            if let (Some(ax), Some(unit)) = (
+                st.cur_axis.and_then(|i| chart.axes.get_mut(i)),
+                attr_f64(e).filter(|v| v.is_finite() && *v > 0.0),
+            ) {
+                if name_bytes == b"majorUnit" {
+                    ax.major_unit = Some(unit);
+                } else {
+                    ax.display_unit = Some(unit);
+                }
+            }
+        }
         b"numFmt" if st.in_val_ax => {
             if let Some(ax) = st.cur_axis.and_then(|i| chart.axes.get_mut(i)) {
                 ax.format_code = attr_val(e, "formatCode");
@@ -775,13 +1001,11 @@ fn handle_end(name: &[u8], chart: &mut OoxmlChart, st: &mut ParseState) {
                         chart.categories.push(text);
                     }
                 } else if st.in_val || st.in_y_val {
-                    if let Ok(v) = text.parse::<f64>() {
-                        ser.values.push(v);
-                    } else {
-                        ser.values.push(0.0);
-                    }
+                    st.sparse_cache |= text.is_empty();
+                    ser.values.push(parse_cached_number(&text).unwrap_or(0.0));
                 } else if st.in_x_val {
-                    ser.x_values.push(text.parse::<f64>().unwrap_or(0.0));
+                    st.sparse_cache |= text.is_empty();
+                    ser.x_values.push(parse_cached_number(&text).unwrap_or(0.0));
                 }
             }
         }
@@ -808,18 +1032,61 @@ fn handle_end(name: &[u8], chart: &mut OoxmlChart, st: &mut ParseState) {
         }
         b"tx" => st.in_tx = false,
         b"cat" => {
+            st.sparse_cache |= st
+                .block_declared_count
+                .is_some_and(|count| count > st.block_point_count);
             st.in_cat = false;
             st.collect_categories = false;
         }
-        b"val" => st.in_val = false,
-        b"dPt" => st.in_d_pt = false,
+        b"val" => {
+            st.sparse_cache |= st
+                .block_declared_count
+                .is_some_and(|count| count > st.block_point_count);
+            st.in_val = false;
+        }
+        b"dPt" => {
+            st.in_d_pt = false;
+            st.point_index = None;
+        }
         b"dLbls" => st.in_d_lbls = false,
+        b"dLbl" => {
+            if let (Some(point), Some(ser)) = (st.cur_d_lbl.take(), st.cur_series.as_mut()) {
+                ser.data_label_points.push(point);
+            }
+        }
+        b"separator" if st.in_separator => {
+            st.in_separator = false;
+            st.in_v = false;
+            // 리더가 앞뒤 공백을 지우므로 공백 구분자(`<c:separator> </c:separator>`)는
+            // 빈 문자열로 온다.
+            let text = std::mem::take(&mut st.cur_text_buf);
+            let text = if text.is_empty() {
+                " ".to_string()
+            } else {
+                text
+            };
+            if let Some(point) = st.cur_d_lbl.as_mut() {
+                point.separator = Some(text);
+            } else if let Some(ser) = st.cur_series.as_mut() {
+                ser.data_label_separator = Some(text);
+            }
+        }
         b"chart" => st.in_chart_body = false,
         b"plotArea" => st.in_plot_area = false,
         b"txPr" => st.in_tx_pr = false,
         b"marker" => st.in_marker = false,
-        b"xVal" => st.in_x_val = false,
-        b"yVal" => st.in_y_val = false,
+        b"xVal" => {
+            st.sparse_cache |= st
+                .block_declared_count
+                .is_some_and(|count| count > st.block_point_count);
+            st.in_x_val = false;
+        }
+        b"yVal" => {
+            st.sparse_cache |= st
+                .block_declared_count
+                .is_some_and(|count| count > st.block_point_count);
+            st.in_y_val = false;
+        }
         b"title" => st.in_chart_title = false,
         b"ser" => {
             if let Some(ser) = st.cur_series.take() {
@@ -839,7 +1106,13 @@ fn handle_end(name: &[u8], chart: &mut OoxmlChart, st: &mut ParseState) {
             if let Some((rgb, factor, offset)) = st.scheme_fill.take() {
                 let color = apply_luminance(rgb, factor, offset);
                 if let Some(ser) = st.cur_series.as_mut() {
-                    if ser.color.is_none() {
+                    if st.in_d_pt {
+                        if st.in_solid_fill && !st.in_ln {
+                            if let Some(index) = st.point_index {
+                                ser.point_colors.insert(index, color);
+                            }
+                        }
+                    } else if ser.color.is_none() {
                         ser.color = Some(color);
                     }
                 } else if let Some(owner) = line_owner(st) {
@@ -891,6 +1164,56 @@ pub(super) fn attr_val(e: &quick_xml::events::BytesStart, key: &str) -> Option<S
 }
 
 /// `val` 속성을 f64로. view3D/gapDepth 등 수치 단일 속성 요소용. (C2b #2278 v2)
+/// 캐시·리터럴 숫자(`c:v`) 해석. 한컴이 저장한 `c:numLit` 에는 서식을 입힌 문자열이 그대로
+/// 들어오는 일이 있다 — 예: `<c:v xml:space="preserve"> 254,267,546</c:v>`,
+/// `153,176,344 ` (앞뒤 공백 + 천 단위 쉼표). 평문 `parse` 가 실패해 전 값이 0 이 되면
+/// 막대가 모두 사라지므로, 공백을 걷고 천 단위 쉼표를 지운 뒤 다시 해석한다.
+pub(super) fn parse_cached_number(text: &str) -> Option<f64> {
+    let t = text.trim();
+    if let Ok(v) = t.parse::<f64>() {
+        return Some(v);
+    }
+    // 천 단위 묶음(첫 묶음 1~3자리, 이후 정확히 3자리)일 때만 쉼표를 지운다 —
+    // `1,5` 같은 소수 쉼표를 15 로 오독하지 않도록.
+    let (int_part, frac_part) = match t.find('.') {
+        Some(dot) => (&t[..dot], &t[dot..]),
+        None => (t, ""),
+    };
+    let digits = int_part.trim_start_matches(['-', '+']);
+    let mut groups = digits.split(',');
+    let first_ok = groups
+        .next()
+        .is_some_and(|g| (1..=3).contains(&g.len()) && g.bytes().all(|b| b.is_ascii_digit()));
+    let mut rest = groups.peekable();
+    if !first_ok
+        || rest.peek().is_none()
+        || !rest.all(|g| g.len() == 3 && g.bytes().all(|b| b.is_ascii_digit()))
+    {
+        return None;
+    }
+    let sign = &int_part[..int_part.len() - digits.len()];
+    format!("{sign}{}{frac_part}", digits.replace(',', ""))
+        .parse::<f64>()
+        .ok()
+        .filter(|v| v.is_finite())
+}
+
+/// `c:builtInUnit@val` → 배수 (ECMA-376 ST_BuiltInUnit).
+fn builtin_display_unit(val: &str) -> Option<f64> {
+    Some(match val {
+        "hundreds" => 1e2,
+        "thousands" => 1e3,
+        "tenThousands" => 1e4,
+        "hundredThousands" => 1e5,
+        "millions" => 1e6,
+        "tenMillions" => 1e7,
+        "hundredMillions" => 1e8,
+        "billions" => 1e9,
+        "trillions" => 1e12,
+        _ => return None,
+    })
+}
+
 fn attr_f64(e: &quick_xml::events::BytesStart) -> Option<f64> {
     attr_val(e, "val").and_then(|s| s.parse().ok())
 }
@@ -905,7 +1228,17 @@ pub(super) fn parse_rgb_hex(s: &str) -> Option<u32> {
 
 /// 테마 색상 이름 → RGB (Office 2016 기본 + HWP 스타일 102 근사)
 /// accent1~6, dk1, lt1, dk2, lt2 등
-pub(super) fn scheme_color(name: &str) -> Option<u32> {
+pub(super) fn scheme_color(name: &str, hancom_default_palette: bool) -> Option<u32> {
+    if hancom_default_palette {
+        if let Some(index) = name
+            .strip_prefix("accent")
+            .and_then(|n| n.parse::<usize>().ok())
+        {
+            if (1..=6).contains(&index) {
+                return Some(crate::renderer::palette(index - 1) & 0x00FF_FFFF);
+            }
+        }
+    }
     match name {
         "accent1" => Some(0x70AD47), // 녹색 (HWP style 102 차트의 1번 시리즈)
         "accent2" => Some(0x4472C4), // 파랑 (2번 시리즈)

@@ -14,6 +14,7 @@
 #include <map>
 #include <limits>
 #include <set>
+#include <utility>
 
 using namespace rhwp_flutter;
 namespace {
@@ -475,6 +476,95 @@ void tile_group_borrowed_ids_do_not_consume_additional_lease_slots() {
   for(auto id:{940,941,942,943})CHECK(bridge->releases[uint64_t(id)]==1);
 }
 
+struct CountingGuard {
+  static inline int saved = 0, restored = 0;
+  static inline std::function<void()> during_capture;
+  CountingGuard() {
+    ++saved;
+    if (during_capture) std::async(std::launch::async, std::exchange(during_capture, {})).get();
+  }
+  ~CountingGuard() { ++restored; }
+};
+
+void only_current_idle_front_skips_gl_state_capture() {
+  auto bridge = std::make_shared<FakeBridge>();
+  auto state = std::make_shared<Shared>(bridge);
+  auto device = std::make_shared<Device>();
+  RasterRegistry registry;
+  CountingGuard::saved = CountingGuard::restored = 0;
+  auto sample = [&] {
+    // Each Flutter callback constructs a new wrapper for the current context.
+    return registry.populate_guarded<CountingGuard>(state, std::make_shared<FakeContext>(device, device->current));
+  };
+  state->submit(frame());
+  const auto front = sample();
+  CHECK(CountingGuard::saved == 1 && CountingGuard::restored == 1);
+  for (int i = 0; i < 32; ++i) {
+    const auto repeated = sample();
+    CHECK(repeated.texture == front.texture && repeated.fbo == front.fbo &&
+          repeated.width == front.width && repeated.height == front.height);
+  }
+  CHECK(CountingGuard::saved == 1 && CountingGuard::restored == 1);
+  CHECK(bridge->renders == 1 && state->status().frames == 1);
+
+  CHECK(state->trim_cache(1, 1, 0, false).pending);
+  CHECK(sample().texture == front.texture && bridge->trims == 1 && bridge->renders == 1);
+  CHECK(!state->trim_cache(1, 1, 0, true).pending);
+  CHECK(sample().texture == front.texture && CountingGuard::saved == 2 && CountingGuard::restored == 2);
+
+  state->submit(frame(2, 20));
+  bridge->render_error = "documentError";
+  CHECK(sample().texture == front.texture && state->status().rendered == 1);
+  bridge->render_error.clear();
+  CHECK(sample().texture != front.texture && state->status().rendered == 2);
+  CHECK(CountingGuard::saved == 4 && CountingGuard::restored == 4);
+  device->current = 2;
+  rejected("contextChanged", [&] { sample(); });
+  CHECK(bridge->abandoned == 1 && state->status().device == 2);
+  auto next = frame(3, 21);
+  next.stamp.device = 2;
+  state->submit(next);
+  const auto replacement = sample();
+  CHECK(sample().texture == replacement.texture && replacement.texture != front.texture);
+  CHECK(CountingGuard::saved == 6 && CountingGuard::restored == 6);
+  state->close();
+  rejected("closing", [&] { sample(); });
+  CHECK(CountingGuard::saved == 7 && CountingGuard::restored == 7);
+  CHECK(state->status().cleanup_complete && bridge->released == 1);
+}
+
+void guarded_sampling_rechecks_work_after_a_miss() {
+  auto bridge = std::make_shared<FakeBridge>();
+  auto state = std::make_shared<Shared>(bridge);
+  auto device = std::make_shared<Device>();
+  auto context = std::make_shared<FakeContext>(device, 1);
+  RasterRegistry registry;
+  state->submit(frame());
+  const auto front = registry.populate_guarded<CountingGuard>(state, context);
+  struct UnsupportedGuard {
+    UnsupportedGuard() { throw Failure("unsupported", "synthetic GL capture failure"); }
+  };
+  auto sample = [&] { registry.populate_guarded<UnsupportedGuard>(state, context); };
+  std::async(std::launch::async, [&] { rejected("wrongThread", sample); }).get();
+  device->current = 0;
+  rejected("unsupported", sample);  // Wrapper identity alone cannot prove currentness.
+  device->current = 1;
+  CHECK(state->trim_cache(1, 1, 0, false).pending);
+  rejected("unsupported", sample);
+  CHECK(state->cache_trim.queued() && bridge->trims == 0);
+
+  // Arrange a UI operation between the reuse check and the guarded populate.
+  CountingGuard::during_capture = [&] { state->submit(frame(2, 20)); };
+  const auto next = registry.populate_guarded<CountingGuard>(state, context);
+  CHECK(next.texture != front.texture && state->status().rendered == 2);
+  CHECK(bridge->trims == 1 && bridge->renders == 2);
+  CHECK(state->trim_cache(2, 1, 0, false).pending);
+  CountingGuard::during_capture = [&] { state->close(); };
+  rejected("closing", [&] { registry.populate_guarded<CountingGuard>(state, context); });
+  CHECK(bridge->trims == 1 && bridge->released == 1 && state->status().cleanup_complete);
+  CHECK(!state->cache_trim.poll(2).pending && state->cache_trim.poll(2).busy);
+}
+
 void cache_trim_runs_on_raster_owner_without_replacing_public_front() {
   auto bridge=std::make_shared<FakeBridge>();auto state=std::make_shared<Shared>(bridge);
   auto device=std::make_shared<Device>();auto context=std::make_shared<FakeContext>(device,1);RasterRegistry registry;
@@ -540,10 +630,12 @@ int main() {
     tile_group_second_failure_keeps_both_caller_owned();
     tile_group_snapshot_bound_is_union_not_placement_count();
     tile_group_borrowed_ids_do_not_consume_additional_lease_slots();
+    only_current_idle_front_skips_gl_state_capture();
+    guarded_sampling_rechecks_work_after_a_miss();
     cache_trim_runs_on_raster_owner_without_replacing_public_front();
     hidden_cache_trim_stays_pending_and_close_never_reports_a_fake_trim();
     unproven_driver_orphans_permanently_consume_the_process_budget();
-    std::cout << "texture state: 21 cases, " << checks << " checks passed\n";
+    std::cout << "texture state: 23 cases, " << checks << " checks passed\n";
     return 0;
   } catch (const std::exception& error) {
     std::cerr << error.what() << '\n'; return 1;

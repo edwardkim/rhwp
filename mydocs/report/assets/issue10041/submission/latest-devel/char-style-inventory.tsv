@@ -1,0 +1,32 @@
+input	shapes	minimum_hu	maximum_hu	negative	over_409600	zero
+mydocs/pr/assets/issue_8371/angle-narrow/angle-2400.hwpx	7	900	1600	0	0	0
+mydocs/pr/assets/legal_hwpx_cellsz_host_line/input/jongbu_law.hwpx	18	900	1600	0	0	0
+samples/2025 행정업무운영 편람(최종).hwp	937	100	58000	0	0	0
+samples/2025 행정업무운영 편람(최종).hwpx	937	100	58000	0	0	0
+samples/basic/issue2007_nested_cell_pagination_42065.hwp	129	100	1800	0	0	0
+samples/hwp3-sample10.hwp	115	0	3200	0	0	1
+samples/hwp3-sample14-hwp5.hwpx	7	900	1000	0	0	0
+samples/hwp3-sample16-hwp5-2022.hwp	163	100	3000	0	0	0
+samples/hwp3-sample16-hwp5-2024.hwp	163	100	3000	0	0	0
+samples/hwp3-sample16-hwp5.hwpx	163	100	3000	0	0	0
+samples/issue1937/cellnotes_span_N2.hwpx	1	1000	1000	0	0	0
+samples/issue1949_giant_cell_nested_tables_perf.hwp	65	900	1400	0	0	0
+samples/issue1949_giant_cell_nested_tables_perf.hwpx	65	900	1400	0	0	0
+samples/issue5699/20099369_yeongwol_forms.hwp	29	0	1600	0	0	1
+samples/issue6776/78494-virtual-convergence-industry-decree.hwpx	306	100	3000	0	0	0
+samples/issue6782/1480000-201900042-chemical-labeling-standards.hwp	274	100	3200	0	0	0
+samples/issue8482/germany_law_ch3_resaved2020.hwp	35	0	1600	0	0	1
+samples/issue9833/agri_vocational_education_report.hwp	557	100	5100	0	0	0
+samples/pic-crop-01.hwp	5	900	1000	0	0	0
+samples/pr4093/outline_navigation_panel_demo.hwpx	7	900	1600	0	0	0
+samples/pr4093/outline_navigation_table_cell_number.hwpx	7	900	1600	0	0	0
+samples/pr8040/exam-social-insert-delete.hwp	85	100	4000	0	0	0
+samples/pr8040/exam-social-insert.hwp	85	100	4000	0	0	0
+samples/re-03-latin-only-hancom.hwp	5	900	1000	0	0	0
+samples/shape-group-02.hwp	5	900	1000	0	0	0
+samples/task3307/issue3307_outline_number.hwpx	67	100	1600	0	0	0
+samples/한글문서파일형식_5.0_revision1.3.hwp	65	900	3800	0	0	0
+tests/fixtures/issue_8109_saved_fonts/body-list-typed-hwp.hwp	8	1000	1800	0	0	0
+tests/fixtures/issue_8109_saved_fonts/control-styles-hwp.hwp	11	1000	1800	0	0	0
+tests/fixtures/semanticist21_20261022/inline_note_page_fields/early-endnote-and-field-90.hwpx	7	900	1600	0	0	0
+tests/fixtures/semanticist21_20261022/inline_note_page_fields/footnote-forced-break-field-90.hwpx	7	900	1600	0	0	0

@@ -1,0 +1,63 @@
+{
+  "native": {
+    "source_sha": "aaa3f4f6d1b3b6f1563c03389b9625e87b7548e1",
+    "sha256": "53b7cd58485021cadb2ebf29fa148e4d74ba2bd0654818753efdb692aeabd502",
+    "profile": "release",
+    "features": "native-skia"
+  },
+  "wasm": {
+    "source_sha": "6fc5c95e43901f1af69c17a981e7aaf6d30c4f90",
+    "profile": "release",
+    "build_configuration": {
+      "profile": "release",
+      "build_mode": "standard",
+      "cdylib_only": "0",
+      "crate_types": "rlib+cdylib",
+      "lto_policy": "manifest",
+      "cache_variant": "release-rlib-cdylib-lto-manifest"
+    },
+    "wasm_pack": "wasm-pack 0.15.2",
+    "rustc": "rustc 1.93.1 (01f6ddf75 2026-02-11)",
+    "success": true,
+    "wall_seconds": 537.007,
+    "artifacts": {
+      "rhwp.js": {
+        "sha256": "b1aa02b39f769410ba5d22e8ca8043dcac0d5c2ae99511bab98acb7d5d64086c",
+        "bytes": 680442
+      },
+      "rhwp_bg.wasm": {
+        "sha256": "99f15b185f4aa33b75b24ece95647d257378c733a17bc8d31fb2155da22b853b",
+        "bytes": 30000083
+      }
+    },
+    "tools": {
+      "wasm-bindgen": {
+        "version": "wasm-bindgen 0.2.127",
+        "sha256": "c65cba7b869b275d0634ad6fd7f048f2724eca04300f3c9d37eb9cff1c238c37"
+      },
+      "wasm-opt": {
+        "version": "wasm-opt version 130 (version_130)",
+        "sha256": "fa49ec32a92b72b368b66f8f19d84e9adffeef002449e6a07cd95a3ed2612b41"
+      }
+    }
+  },
+  "timing": {
+    "source": "6fc5c95e43901f1af69c17a981e7aaf6d30c4f90",
+    "wasm_pack": "wasm-pack 0.15.2",
+    "events": {
+      "cargo_start": 1.298455,
+      "bindgen_start": 500.527782,
+      "opt_start": 502.81067,
+      "package_done": 536.999383
+    },
+    "phases": {
+      "preparation": 1.298,
+      "cargo": 499.229,
+      "bindgen_setup_and_run": 2.283,
+      "wasm_opt_and_finalize": 34.189,
+      "after_package": 0.008
+    }
+  },
+  "renderer_source_changes_after_build": false,
+  "note": "The later changes only affect CI timing, Studio input shortcut handling and review evidence. Actual optimized WASM artifact SHA verified by browser."
+}

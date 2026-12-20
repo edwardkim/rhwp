@@ -1,0 +1,26 @@
+[
+  {
+    "path": "10472/wasm/acrc-2024/submitted.tsv",
+    "original_sha256": "ef7fe8b7c5a0b281fb275e28594bcb1a7af7462dd770682aae99129977ab391d",
+    "normalized_sha256": "54f167ce38f0c96b7aba51b619921f7c4ae06b0cf1468e129e8e54c734f73da6",
+    "normalization": "CRLF to LF; all TSV rows unchanged"
+  },
+  {
+    "path": "10472/wasm/acrc-2020/submitted.tsv",
+    "original_sha256": "75c6da0927b8ad3c95a4270b66938621872c4ebcb5a3eb2d6f3c3766afb4cbcb",
+    "normalized_sha256": "6c549cde2ef5a03ff60817bad2018a7c48e6a691b9dea8cbf3c620d27ef2c4bb",
+    "normalization": "CRLF to LF; all TSV rows unchanged"
+  },
+  {
+    "path": "10472/native/acrc-2024/submitted.tsv",
+    "original_sha256": "03fe0d1d68a9c4b2c69dfe647730fc0a303827483396735e342548d7ac575483",
+    "normalized_sha256": "fa234a0c3b43587ee3e33b45f255e63fae03b906b7785686a152f4ec59b31e74",
+    "normalization": "CRLF to LF; all TSV rows unchanged"
+  },
+  {
+    "path": "10472/native/acrc-2020/submitted.tsv",
+    "original_sha256": "ef5e3f055b2f2b87c77175be1adc304cb7fa8eeec87d8a95149581bb66e0c444",
+    "normalized_sha256": "a5d9737f4b639b958434829ed67e60b01b38d1e6d05340051dca7e97c7556198",
+    "normalization": "CRLF to LF; all TSV rows unchanged"
+  }
+]

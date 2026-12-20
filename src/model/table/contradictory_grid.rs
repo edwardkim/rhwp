@@ -4,7 +4,10 @@
 //! 이다. 행마다 칸 폭 합이 다르면 이 등식이 서로 모순된다 — 짧은 행의 칸 끝이 다른
 //! 행이 고정한 경계보다 앞에 놓인다. 한컴은 칸 폭을 하한으로 보고 경계를 단조 증가
 //! 시킨다. 다른 행이 고정한 경계 뒤로 밀린 경계는 최소 열 폭만큼만 띄우고, 짧은 행의
-//! 마지막 칸이 표 폭까지 남는 폭을 흡수한다(웹한글기안기 인쇄 실측).
+//! 마지막 칸이 표 폭까지 남는 폭을 흡수한다(웹한글기안기 인쇄 실측, 한컴 2024 인쇄도 같다).
+//! 최소 열 폭으로 띄운 경계가 표 폭을 넘기면 밀린 경계는 고정 경계에 겹쳐 폭 0 열이
+//! 된다. 한컴 2024 인쇄의 괘선 좌표에서 다른 행이 앞서 고정한 경계와 같은 x 에 그려지고,
+//! 나머지 경계는 칸 폭 등식 그대로 표 폭에서 닫힌다(지배인 영업소이전 등기 신청서 표).
 //!
 //! 칸 그리기·칸 문단 줄 나눔·행 높이 측정이 같은 경계를 쓰도록 HWPUNIT 으로 한 번 푼다.
 
@@ -61,14 +64,18 @@ impl Table {
                 ),
             )?;
         }
-        if spans.is_empty()
-            || !exact_boundaries_contradict(n, &spans, storage)?
-            || !self.has_short_declared_row(&invalid_rows, storage)?
-        {
+        if spans.is_empty() || !exact_boundaries_contradict(n, &spans, storage)? {
+            return Ok(None);
+        }
+        // 닫는 행들이 같은 폭으로 개체 폭을 넘는 표(stale_width)는 개체 폭이 낡은 값이다.
+        // 그 폭은 짧은 행의 기준도, 하한 경계의 상한도 되지 못한다. 한컴 한글 2024는
+        // 이런 표에서 밀린 경계만큼 표를 넓힌다.
+        let rows_define_width =
+            invalid_rows.is_empty() && self.rows_outvote_declared_width_with_storage(storage)?;
+        if !rows_define_width && !self.has_short_declared_row(&invalid_rows, storage)? {
             return Ok(None);
         }
 
-        let min_step = CONTRADICTION_MIN_COLUMN_HU + spacing;
         let target_end = i64::from(self.common.width) - spacing;
         let mut incoming: Vec<Vec<(usize, i64)>> = storage.vec(n + 1)?;
         incoming.resize_with(n + 1, Vec::new);
@@ -84,17 +91,26 @@ impl Table {
         // 앞이거나 같으면(다른 행이 앞 경계를 더 뒤에 고정함), 또는 끝나는 칸이 없으면
         // 앞 경계에서 최소 열 폭만큼 띄운다. 모순 없는 좁은 열은 그대로 둔다.
         let mut lower = storage.filled(n + 1, 0i64)?;
-        for index in 1..=n {
-            let declared = incoming[index]
-                .iter()
-                .map(|&(start, length)| lower[start] + length)
-                .max();
-            lower[index] = match declared {
-                Some(value) if value > lower[index - 1] => value,
-                _ => lower[index - 1] + min_step,
-            };
-        }
-        if lower[n] > target_end + BOUNDARY_TOLERANCE_HU {
+        let mut solve_lower = |min_column: i64| {
+            let min_step = min_column + spacing;
+            for index in 1..=n {
+                let declared = incoming[index]
+                    .iter()
+                    .map(|&(start, length)| lower[start] + length)
+                    .max();
+                lower[index] = match declared {
+                    Some(value) if value > lower[index - 1] => value,
+                    _ => lower[index - 1] + min_step,
+                };
+            }
+            lower[n]
+        };
+        // 최소 열 폭으로 띄운 경계가 표 폭을 넘기면 한컴은 밀린 경계를 고정 경계에
+        // 겹쳐 폭 0 열로 둔다(한컴 2024 인쇄 실측: 앞 행이 고정한 경계 뒤의 경계가
+        // 같은 x 에 그려지고 나머지 경계는 등식 그대로). 그래도 넘치면 하한 해가 없다.
+        let lower_end = solve_lower(CONTRADICTION_MIN_COLUMN_HU);
+        let collapsed = !rows_define_width && lower_end > target_end + BOUNDARY_TOLERANCE_HU;
+        if collapsed && solve_lower(0) > target_end + BOUNDARY_TOLERANCE_HU {
             return Ok(None);
         }
         lower[n] = lower[n].max(target_end);
@@ -114,10 +130,11 @@ impl Table {
             }
             prev_known = index;
         }
-        if resolved
-            .windows(2)
-            .any(|pair| pair[1] - pair[0] - spacing <= 0)
-        {
+        // 겹친 경계의 폭 0 열만 허용한다. 음수 폭이나 겹치지 않은 해의 폭 0 열은 해가 아니다.
+        if resolved.windows(2).any(|pair| {
+            let width = pair[1] - pair[0] - spacing;
+            width < 0 || (width == 0 && !collapsed)
+        }) {
             return Ok(None);
         }
         Ok(Some(resolved))

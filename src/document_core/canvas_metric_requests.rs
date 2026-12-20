@@ -4,7 +4,7 @@ use crate::model::{control::Control, paragraph::Paragraph, shape::ShapeObject};
 use crate::renderer::{
     canvas_text_font::CanvasTextFont,
     composer::compose_paragraph_for_metric_requests,
-    layout::{resolved_to_text_style, trace_char_width_decisions},
+    layout::{char_width_decisions_without_advances, resolved_to_text_style},
     supplemental_metrics::{
         accepts_prepared_glyph_advance, MetricContext, MetricError, SupplementalMetric,
         MAX_SUPPLEMENTAL_ENTRIES, MAX_SUPPLEMENTAL_KEY_BYTES,
@@ -73,7 +73,7 @@ impl Collector<'_> {
                     }
                     let mut style = run.text_style(&self.core.styles);
                     style.supplemental_metrics = None;
-                    let decisions = trace_char_width_decisions(&run.text, &style);
+                    let decisions = char_width_decisions_without_advances(&run.text, &style);
                     let mut index = 0;
                     for cluster in run.text.graphemes(true) {
                         let count = cluster.chars().count();
@@ -93,13 +93,19 @@ impl Collector<'_> {
                             .descriptor()
                             .to_owned();
                         // Validate the same style/scalar/descriptor contract before exposing a request.
-                        let metric = SupplementalMetric::from_canvas_measurement(
+                        let metric = match SupplementalMetric::from_canvas_measurement(
                             &style,
                             cluster,
                             &font,
                             font.clone(),
                             0.0,
-                        )?;
+                        ) {
+                            Ok(metric) => metric,
+                            // An unmeasurable source run keeps its portable layout.
+                            // Other valid requests in the document must still be collected.
+                            Err(MetricError::InvalidStyle) => continue,
+                            Err(error) => return Err(error),
+                        };
                         let key = metric.request_key();
                         if self.entries.contains_key(&key) {
                             continue;
@@ -139,6 +145,11 @@ impl Collector<'_> {
                     Control::Shape(s) => self.shape(s, depth + 1)?,
                     Control::Picture(p) => {
                         if let Some(c) = &p.caption {
+                            self.paragraphs(&c.paragraphs, depth + 1)?;
+                        }
+                    }
+                    Control::Equation(eq) => {
+                        if let Some(c) = &eq.caption {
                             self.paragraphs(&c.paragraphs, depth + 1)?;
                         }
                     }
@@ -185,6 +196,75 @@ impl Collector<'_> {
 }
 
 impl DocumentCore {
+    /// The caller has established that only this body paragraph's text changed.
+    /// Check the same requests the whole-document path would make, including
+    /// off-screen lines. Text effects and control content have separate font
+    /// providers and must go through full preparation.
+    pub fn canvas_metrics_cover_body_paragraph(
+        &self,
+        context: MetricContext,
+        section: usize,
+        paragraph: usize,
+    ) -> bool {
+        let Some(snapshot) = self
+            .canvas_metrics
+            .as_ref()
+            .and_then(|s| s.prepared_snapshot(context))
+        else {
+            return false;
+        };
+        let Some(para) = self
+            .document
+            .sections
+            .get(section)
+            .and_then(|s| s.paragraphs.get(paragraph))
+        else {
+            return false;
+        };
+        // Page visibility, page-side and column directives carry no text or paint
+        // font of their own. The body edit leaves their attributes unchanged.
+        let has_content_control = para.controls.iter().any(|control| {
+            !matches!(
+                control,
+                Control::PageHide(_) | Control::PageNumCtrl(_) | Control::ColumnDef(_)
+            )
+        });
+        if self.batch_mode || has_content_control || para.text.contains('\t') {
+            return false;
+        }
+        // A continuous shadow can request a new paint glyph even if its
+        // advance is already known. An implicit initial run uses style zero.
+        if std::iter::once(0)
+            .chain(para.char_shapes.iter().map(|r| r.char_shape_id))
+            .any(|id| {
+                self.document
+                    .doc_info
+                    .char_shapes
+                    .get(id as usize)
+                    .is_some_and(|s| s.shadow_type == 2)
+            })
+        {
+            return false;
+        }
+        let mut collector = Collector {
+            core: self,
+            entries: BTreeMap::new(),
+            work: 0,
+            bytes: 0,
+        };
+        if collector.paragraphs(std::slice::from_ref(para), 0).is_err() {
+            return false;
+        }
+        collector.entries.values().all(|(request, style)| {
+            // Collector accepted only single-scalar clusters.
+            request
+                .cluster
+                .chars()
+                .next()
+                .is_some_and(|ch| snapshot.lookup(context, style, ch).is_some())
+        })
+    }
+
     /// Collect once per settled document revision, outside layout/paint.
     pub fn collect_canvas_metric_requests(
         &mut self,

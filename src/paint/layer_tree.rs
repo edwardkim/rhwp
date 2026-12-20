@@ -7,7 +7,7 @@ use crate::renderer::render_tree::{
 };
 
 /// 한 페이지의 visual layer tree.
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct PageLayerTree {
     pub page_width: f64,
     pub page_height: f64,
@@ -16,6 +16,21 @@ pub struct PageLayerTree {
     pub root: LayerNode,
     pub resources: ResourceArena,
     pub text_sources: TextSourceTable,
+}
+
+impl Clone for PageLayerTree {
+    fn clone(&self) -> Self {
+        crate::diagnostics::perf_counters::record_layer_tree_copy();
+        Self {
+            page_width: self.page_width,
+            page_height: self.page_height,
+            profile: self.profile,
+            output_options: self.output_options,
+            root: self.root.clone(),
+            resources: self.resources.clone(),
+            text_sources: self.text_sources.clone(),
+        }
+    }
 }
 
 impl PageLayerTree {

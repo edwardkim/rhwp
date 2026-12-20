@@ -22,6 +22,22 @@
 //! 공백 폭 관계형 검사 주석 갱신: 2026-11-24T02:45:03+09:00.
 //! 설치 글꼴 없이 같은 합성 글꼴의 양수·0 공백 전진을 대조한다. 공개 글꼴 결정 API의
 //! 폭 선택 계약을 확인하는 합성 검사이므로 실물 페이지 일치율과 좌표는 적용하지 않는다.
+//! 휴먼명조 HFT 굵은 한글 관계형 기대값 갱신: 2026-12-07T09:12:40+09:00.
+//! 직전 파일 변경: 2775373d8cd73bc263c15010352355538d6be744, 2026-11-23T22:53:14+09:00.
+//! HWP5 저장 HFT 휴먼명조의 굵은 한글은 일반 전진과 같다(1em). 공식 2024 기준
+//! input-17-hwp3-sample16-hwp5-2024.pdf·MCP 2024/2020 Print 모두 2쪽 굵은 15pt
+//! `사업개요`를 TrueType INPILL+휴먼명조로 15.0pt씩 전진한다. 1.05em(15.72/15.84pt)은
+//! 기준 아닌 Type3 직접 인쇄본(lossless-2024, Creator Hwp 2024 13.0.0.3901)뿐이다.
+//! worklife `국‧공립` 관계형 기대값 갱신: 2026-12-10T04:59:00+09:00.
+//! 직전 파일 변경: 2f85af7e184d9003dc6027d7989ddff9b79e96f9, 2026-12-08T19:50:48+09:00.
+//! #10151: 옛 기준 `pdf/planet-review-20260917/worklife_balance_index_156607916-2020.pdf`는
+//! Creator `Hwp 2020 0.34.0.0`이라 공식 2020 profile이 아니다. 같은 원본의 MCP engine 2020
+//! (Hwp 11.0.0.9172) Print `pdf/issue10151/worklife_balance_index_156607916-hancom2020.pdf`로
+//! 기호 슬롯 한양신명조 `‧`의 공급자(Haansoft Batang)·전진(178/1024em)을 관계로 검사한다.
+//! 측정 수치와 증거는 `mydocs/pr/assets/issue_10151/README.md`에 적는다.
+//! HWP3 원 프로그램(native_program)의 굵기 전진은 별도 HWP3 근거로 유지한다.
+//! 중첩 표 17쪽의 굵은 휴먼명조는 한컴 2020 인쇄본에서 약 1.048em, 2024 인쇄본에서
+//! 1em으로 전진한다. 합성 문서에서 두 호환 모드와 TrueType 선택의 전진 관계를 검사한다.
 #![cfg(not(target_arch = "wasm32"))]
 
 use rhwp::{renderer::font_environment::FontEnvironment, DocumentCore};
@@ -453,6 +469,31 @@ fn hyphenation_point_selects_the_symbol_slot_before_glyph_fallback() {
     }
 }
 #[test]
+fn older_hwp5_nested_symbol_point_preserves_the_saved_half_em() {
+    // 관계형 검사. 중첩 표 한컴 2020 Print 17쪽 T7의 반각과 다음 원점이 근거다.
+    // 변경 후 재실측 점수는 통합 검토에 기록하며 이 검사는 절대 좌표를 사용하지 않는다.
+    let core = DocumentCore::from_bytes(include_bytes!(
+        "../../samples/basic/issue2007_nested_cell_pagination_42065.hwp"
+    ))
+    .unwrap();
+    let metrics: Value = serde_json::from_str(
+        &core
+            .get_font_decision_trace_native(16, r#"{"maxCharacters":4096}"#)
+            .unwrap(),
+    )
+    .unwrap();
+    let dot = metrics["records"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|record| record["source"]["character"] == "‧")
+        .unwrap();
+    assert_eq!(dot["document"]["face"], "한양신명조");
+    assert_eq!(dot["document"]["languageSlot"], 5);
+    assert_eq!(advance(dot), 1500.0 * 0.5, "15pt 기호 슬롯의 원본 반각");
+}
+
+#[test]
 fn worklife_symbol_point_preserves_source_and_independent_completed_page_position() {
     // C93 Native/fresh WASM 전6쪽90% 이상. 변경 경계인5쪽은 각각
     // raw99.93989/99.94147%,96DPI 직접 review/overlay 판독 완료.
@@ -519,8 +560,16 @@ fn worklife_symbol_point_preserves_source_and_independent_completed_page_positio
         selected[0].bbox.x + selected[0].bbox.width <= next[0].bbox.x + 0.01,
         "다음 본문의 앞에서 종료"
     );
-    assert!((selected[0].bbox.x - 390.1885172526042).abs() <= 2.0);
-    assert!((next[0].bbox.x - 401.2225341796875).abs() <= 2.0);
+    // [#10151] Windows 한컴 2020(Hwp 11.0.0.9172) 재출력은 이 15pt `‧`를 Haansoft Batang으로
+    // 그리고 HBATANG hmtx 178/1024em만 전진한다(PDF 글자 원점 394.51→397.86, 3.35px).
+    // 옛 기준의 Type3 0.5em(10px)과 그 출력에서 잰 고정 좌표는 공식 2020 profile이 아니어서
+    // 버린다. 이 줄은 양쪽 정렬 여백 배분 차이로 수정 전후 모두 약 1px가 `‧` 뒤에 더 붙으므로
+    // (수정 전 10.99px) 공급자 전진 범위(0.1em~0.25em)를 관계로 보호한다.
+    let point_advance = next[0].bbox.x - selected[0].bbox.x;
+    assert!(
+        (20.0 * 0.1..=20.0 * 0.25).contains(&point_advance),
+        "인쇄 공급자 전진: {point_advance}"
+    );
     let layer: Value = serde_json::from_str(
         &core
             .get_page_layer_tree_with_options_native(
@@ -978,11 +1027,18 @@ fn legacy_human_bold_tracking_preserves_regular_ttf_spaces_and_native_program_ow
         shape.bold = true;
     }
     program.set_document(source.clone());
-    assert!(
-        (advance(&record(&program, "가")) / advance(&plain) - 1.05).abs() <= 2.0 / advance(&plain)
-    );
+    // 구형 Print의 글자 전진은 공백과 기호 폭을 보존한다.
+    let regular_advance = advance(&plain);
+    assert!((advance(&record(&program, "가")) - regular_advance * 1.05).abs() <= 4.0);
     assert_eq!(advance(&record(&program, " ")), advance(&space));
     assert_eq!(advance(&record(&program, "•")), advance(&bullet));
+
+    // 2024 호환 조판의 굵은 한글은 1em으로 전진한다(파일 머리 근거).
+    program.set_hangul2024_compat(true);
+    assert!((advance(&record(&program, "가")) - regular_advance).abs() <= 2.0);
+    assert_eq!(advance(&record(&program, " ")), advance(&space));
+    assert_eq!(advance(&record(&program, "•")), advance(&bullet));
+    program.set_hangul2024_compat(false);
     program.set_font_environment(Some(FontEnvironment::from_json(r#"{"id":"selected-human-ttf-control","substitutions":{},"trueTypeFaces":["휴먼명조"]}"#).unwrap())).unwrap();
     assert_eq!(advance(&record(&program, "가")), advance(&plain));
     program.set_font_environment(None).unwrap();

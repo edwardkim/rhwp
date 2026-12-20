@@ -1,0 +1,137 @@
+[
+  {
+    "file": "delete-first.hwpx",
+    "row_col_height_next_vpos": [
+      1,
+      2,
+      4588,
+      11342
+    ]
+  },
+  {
+    "file": "delete-hwp-reopen.hwpx",
+    "row_col_height_next_vpos": [
+      1,
+      2,
+      4588,
+      11342
+    ]
+  },
+  {
+    "file": "delete-second.hwpx",
+    "row_col_height_next_vpos": [
+      1,
+      2,
+      4588,
+      11342
+    ]
+  },
+  {
+    "file": "insert-above-first.hwpx",
+    "row_col_height_next_vpos": [
+      3,
+      2,
+      13764,
+      11342
+    ]
+  },
+  {
+    "file": "insert-above-hwp-reopen.hwpx",
+    "row_col_height_next_vpos": [
+      3,
+      2,
+      13764,
+      11342
+    ]
+  },
+  {
+    "file": "insert-above-second.hwpx",
+    "row_col_height_next_vpos": [
+      3,
+      2,
+      13764,
+      11342
+    ]
+  },
+  {
+    "file": "insert-below-first.hwpx",
+    "row_col_height_next_vpos": [
+      3,
+      2,
+      13764,
+      11342
+    ]
+  },
+  {
+    "file": "insert-below-hwp-reopen.hwpx",
+    "row_col_height_next_vpos": [
+      3,
+      2,
+      13764,
+      11342
+    ]
+  },
+  {
+    "file": "insert-below-second.hwpx",
+    "row_col_height_next_vpos": [
+      3,
+      2,
+      13764,
+      11342
+    ]
+  },
+  {
+    "file": "insert-twice-first.hwpx",
+    "row_col_height_next_vpos": [
+      4,
+      2,
+      18352,
+      11342
+    ]
+  },
+  {
+    "file": "insert-twice-hwp-reopen.hwpx",
+    "row_col_height_next_vpos": [
+      4,
+      2,
+      18352,
+      11342
+    ]
+  },
+  {
+    "file": "insert-twice-second.hwpx",
+    "row_col_height_next_vpos": [
+      4,
+      2,
+      18352,
+      11342
+    ]
+  },
+  {
+    "file": "original-first.hwpx",
+    "row_col_height_next_vpos": [
+      2,
+      2,
+      9176,
+      11342
+    ]
+  },
+  {
+    "file": "original-hwp-reopen.hwpx",
+    "row_col_height_next_vpos": [
+      2,
+      2,
+      9176,
+      11342
+    ]
+  },
+  {
+    "file": "original-second.hwpx",
+    "row_col_height_next_vpos": [
+      2,
+      2,
+      9176,
+      11342
+    ]
+  }
+]

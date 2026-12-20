@@ -1,0 +1,24 @@
+{
+  "head": "4459c8b62a5f4aae6cf3a7a91b1709bcb2c1bf55",
+  "tool": "hwp_bench",
+  "property_names": [
+    "path"
+  ],
+  "pages": 2,
+  "timings": [
+    "directPdf",
+    "hitTest",
+    "insertText",
+    "layerJson",
+    "layerTree",
+    "layout",
+    "parse",
+    "render",
+    "serialize",
+    "skiaRaster",
+    "total"
+  ],
+  "mcp_iterations": 3,
+  "mcp_work_rows": 3,
+  "missing_file_error": true
+}

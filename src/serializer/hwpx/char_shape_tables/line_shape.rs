@@ -3,8 +3,10 @@
 /// HWP5 선 종류 id → HWPX `shape` 토큰.
 pub const LINE_SHAPE_HWPX: [&str; 13] = [
     "SOLID",
-    "DASH",
+    // 한/글 2024의 글자 모양에서 파선(id 1)은 DOT, 점선(id 2)은 DASH다.
+    // #10416 두 선의 HWP 변환 레코드와 HWPX 재저장 토큰을 모두 확인했다.
     "DOT",
+    "DASH",
     "DASH_DOT",
     "DASH_DOT_DOT",
     "LONG_DASH",
@@ -14,7 +16,7 @@ pub const LINE_SHAPE_HWPX: [&str; 13] = [
     "THICK_SLIM",
     "SLIM_THICK_SLIM",
     "WAVE",
-    "DOUBLE_WAVE",
+    "DOUBLEWAVE",
 ];
 
 /// 선 종류 설명.
@@ -56,6 +58,12 @@ pub fn strike_shape_str(strikethrough: bool, shape: u8) -> &'static str {
 
 /// HWPX 토큰 → id. `NONE` 과 미지 값은 `None`.
 pub fn line_shape_id(token: &str) -> Option<u8> {
+    // 이전 rhwp 저장본의 표기도 읽되, 새 문서는 한/글의 DOUBLEWAVE로 쓴다.
+    let token = if token == "DOUBLE_WAVE" {
+        "DOUBLEWAVE"
+    } else {
+        token
+    };
     LINE_SHAPE_HWPX
         .iter()
         .position(|name| *name == token)

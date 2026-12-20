@@ -100,24 +100,77 @@ pub(super) fn write_svg_outline(
 }
 
 #[cfg(feature = "native-skia")]
-pub(crate) type PdfHeadingTags = std::collections::HashMap<u32, i32>;
+mod content;
+
+#[cfg(feature = "native-skia")]
+#[derive(Clone, Default)]
+pub(crate) struct PdfHeadingTags {
+    // Both identifiers belong to the selected page. In particular, two
+    // placements of the same BinData can have different figure descriptions.
+    text: std::collections::HashMap<u32, i32>,
+    figures: std::collections::HashMap<crate::renderer::render_tree::NodeId, i32>,
+}
+
+#[cfg(feature = "native-skia")]
+impl PdfHeadingTags {
+    pub(crate) fn is_empty(&self) -> bool {
+        self.text.is_empty() && self.figures.is_empty()
+    }
+
+    pub(crate) fn node_id(
+        &self,
+        node: &crate::paint::LayerNode,
+        op: &crate::paint::PaintOp,
+    ) -> i32 {
+        use crate::paint::PaintOp;
+
+        match op {
+            PaintOp::TextRun {
+                source: Some(source),
+                ..
+            } => self.text.get(&source.id.0),
+            PaintOp::GlyphRun { run, .. } => self.text.get(&run.source.id.0),
+            PaintOp::GlyphOutline { outline, .. } => self.text.get(&outline.source.id.0),
+            PaintOp::Image { .. } => node.source_node_id.and_then(|id| self.figures.get(&id)),
+            _ => None,
+        }
+        .copied()
+        .unwrap_or(0)
+    }
+}
 
 #[cfg(feature = "native-skia")]
 pub(super) fn skia_outline(
     entries: &[PdfOutlineEntry],
     trees: &[impl std::borrow::Borrow<crate::paint::PageLayerTree>],
+    tagged: bool,
+    alt: Option<&crate::renderer::pdf::DirectPdfFigureAlt<'_>>,
 ) -> (
     Option<skia_safe::pdf::StructureElementNode<'static>>,
     Vec<PdfHeadingTags>,
 ) {
     use skia_safe::pdf::StructureElementNode;
 
-    if entries.is_empty() {
+    // Heading order determines Skia's bookmarks, including reparenting after
+    // page selection. Never reorder that structure to follow paint order.
+    if entries.is_empty() && !tagged {
         return (None, Vec::new());
     }
     let mut root = StructureElementNode::new("Document");
     root.set_node_id(1);
-    let mut tags = vec![PdfHeadingTags::new(); trees.len()];
+    let mut tags = vec![PdfHeadingTags::default(); trees.len()];
+    if entries.is_empty() {
+        let mut next_id = 2;
+        for (tree, page) in trees.iter().zip(&mut tags) {
+            if content::append_page(&mut root, &mut next_id, page, &tree.borrow().root, alt)
+                .is_none()
+            {
+                // Never publish a partial mapping after a duplicate ID or overflow.
+                return (None, Vec::new());
+            }
+        }
+        return ((next_id > 2).then_some(root), tags);
+    }
     let included = select_outline(entries, |entry| {
         let request_index = entry.request_index?;
         let tree = trees.get(request_index)?;
@@ -134,7 +187,9 @@ pub(super) fn skia_outline(
         let mut node = StructureElementNode::new(format!("H{depth}"));
         node.set_node_id(next_id).set_alt(&entry.title);
         root.append_child(node);
-        tags[request_index].extend(sources.into_iter().map(|source| (source, next_id)));
+        tags[request_index]
+            .text
+            .extend(sources.into_iter().map(|source| (source, next_id)));
         next_id = next_id.saturating_add(1);
     }
     ((next_id > 2).then_some(root), tags)

@@ -40,6 +40,9 @@ pub(crate) use nested_table_frames::{
 };
 pub(crate) use vertical_cell_lines::compose_vertical_cell_lines;
 mod inline_frame_admission;
+pub(crate) use inline_frame_admission::{
+    reflow_overfull_terminal_inline_shape, reflow_overfull_terminal_inline_table,
+};
 mod inline_picture_metrics;
 mod resolved_fields;
 pub(crate) mod stored_margin_context;
@@ -50,7 +53,7 @@ pub(crate) use inline_picture_metrics::{
     inline_picture_ascent_ratio, inline_picture_occupied_size_hu, inline_picture_size_hu,
 };
 pub(crate) use stored_tac_host_frame::stored_tac_host_frame;
-pub(crate) use stored_word_tail::hidden_field_guide_fits_one_row;
+pub(crate) use stored_word_tail::{has_scoped_natural_runs, hidden_field_guide_fits_one_row};
 pub(crate) use stored_word_tail::{
     project_current_body_box_rows, project_current_body_box_rows_with_storage,
     project_current_marker_geometry_rows, project_current_marker_geometry_rows_with_storage,
@@ -85,6 +88,8 @@ pub struct ComposedTextRun {
     pub literal_soft_hyphen: bool,
     /// 원문 U+2007 리터럴의 숫자 폭 공백 계약이다.
     pub literal_figure_space: bool,
+    /// 혼자 남은 하위 서로게이트에서 온 `□` 이다. 그리되 전진하지 않는다.
+    pub unpaired_low_surrogate: bool,
     /// 텍스트 조각
     pub text: String,
     /// 글자 스타일 ID (ResolvedStyleSet.char_styles 인덱스)
@@ -110,7 +115,7 @@ pub struct ComposedTextRun {
     /// 새 줄 구성의 글자 메트릭 출처. 저장 줄의 원래 전진과 구분한다.
     pub regenerated_font_metrics: bool,
 }
-crate::storage::clone_fields!(ComposedTextRun, {literal_soft_hyphen, literal_figure_space, text, char_style_id, lang_index, neutral_space_origin, char_overlap, footnote_marker, display_text, supplemental_metrics_blocked, inserted_control_text, space_metric, regenerated_font_metrics});
+crate::storage::clone_fields!(ComposedTextRun, {literal_soft_hyphen, literal_figure_space, unpaired_low_surrogate, text, char_style_id, lang_index, neutral_space_origin, char_overlap, footnote_marker, display_text, supplemental_metrics_blocked, inserted_control_text, space_metric, regenerated_font_metrics});
 
 impl ComposedTextRun {
     /// Copy owned text through the caller's storage policy; metadata is scalar.
@@ -160,6 +165,7 @@ impl ComposedTextRun {
         self.space_metric.apply_to_style(&mut style);
         style.regenerated_font_metrics = self.regenerated_font_metrics;
         style.literal_figure_space = self.literal_figure_space;
+        style.unpaired_low_surrogate = self.unpaired_low_surrogate;
         style.literal_soft_hyphen = self.literal_soft_hyphen;
         if self.footnote_marker.is_some() {
             style.script_metrics = super::script_metrics::ScriptMetricsContract::NoteReference;
@@ -192,6 +198,7 @@ impl ComposedTextRun {
 
 mod auto_number_projection;
 mod conjoining_jamo;
+pub(crate) use auto_number_projection::keep_label_out_of_symbol_slot;
 pub(crate) use auto_number_projection::project_caption as project_caption_auto_numbers;
 pub(crate) use conjoining_jamo::{
     project_stored_rows_with_selected_program,
@@ -290,13 +297,28 @@ crate::storage::clone_fields!(ComposedParagraph, {is_caption, lines, para_style_
 /// Paragraph identity is valid only until the owning layout session clears its
 /// caches. The concrete cell width completes the key; source/style mutations
 /// clear the session cache instead of reaching into the source model.
+/// 복제한 칸의 문단은 쓰고 나면 해제되므로 원본이 소유한 문단만 키로 받는다.
 #[derive(Default)]
 pub(crate) struct SingleLineOverflowCache {
     section_tab_key: std::cell::Cell<u64>,
     entries: std::cell::RefCell<std::collections::HashMap<(usize, u32), bool>>,
+    source: std::cell::RefCell<
+        std::sync::Arc<crate::renderer::render_normalization::RenderNormalizationOverlay>,
+    >,
 }
 
 impl SingleLineOverflowCache {
+    /// 키로 받을 문단의 소유자를 정한다. 소유자가 바뀌면 앞선 판정은 버린다.
+    pub(crate) fn use_source(
+        &self,
+        overlay: &std::sync::Arc<crate::renderer::render_normalization::RenderNormalizationOverlay>,
+    ) {
+        if !std::sync::Arc::ptr_eq(&self.source.borrow(), overlay) {
+            *self.source.borrow_mut() = std::sync::Arc::clone(overlay);
+            self.clear();
+        }
+    }
+
     fn use_section_tab_key(&self, key: u64) {
         if self.section_tab_key.replace(key) != key {
             self.clear();
@@ -326,19 +348,28 @@ impl SingleLineOverflowCache {
         overflowed: bool,
         storage: &S,
     ) -> Result<(), S::Error> {
-        {
+        if self.source.borrow().owns_source(para) {
             let mut entries = self.entries.borrow_mut();
             let key = (para as *const Paragraph as usize, width_key);
             if !entries.contains_key(&key) {
                 storage.reserve_map(&mut entries, 1)?;
             }
             entries.insert(key, overflowed);
-        };
+        }
         Ok(())
     }
 
     pub(crate) fn clear(&self) {
         self.entries.borrow_mut().clear();
+    }
+
+    pub(crate) fn keys_outside_source(&self) -> usize {
+        let source = self.source.borrow();
+        let entries = self.entries.borrow();
+        entries
+            .keys()
+            .filter(|key| !source.owns_source_address(key.0))
+            .count()
     }
 }
 
@@ -364,7 +395,8 @@ mod picture_anchor_projection;
 pub(crate) use line_breaking::{
     can_break_after_text_token, control_is_line_content_marker, control_is_square_float_object,
     control_is_width_neutral_marker, frame_metrics_for_line, is_footnote_text_host,
-    paragraph_end_font_size_px, text_word_ranges, text_word_ranges_with_storage,
+    line_flow_advance_hu, paragraph_end_font_size_px, text_word_ranges,
+    text_word_ranges_with_storage, unstored_bordered_empty_row,
     word_compat_empty_paragraph_font_size, word_compat_line_font_size,
 };
 pub mod lineseg_compare;

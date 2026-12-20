@@ -30,8 +30,11 @@ impl LayoutEngine {
         }
     }
 
+    /// 복제한 표는 쓰고 나면 해제되어 같은 주소를 다른 표가 받는다. 그 계획이 남으면
+    /// 뒤 표의 조회가 덮어쓰지 않고 이어 쓰므로 원본이 소유한 표의 계획만 남긴다.
     pub(crate) fn remember_stored_frame_rows(&self, table: &Table, rows: &[f64]) {
-        if rows.len() == usize::from(table.row_count)
+        if self.render_normalization.borrow().owns_source(table)
+            && rows.len() == usize::from(table.row_count)
             && rows
                 .iter()
                 .all(|height| height.is_finite() && *height >= 0.0)

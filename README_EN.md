@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="assets/logo/logo-256.png" alt="rhwp logo" width="128" />
+  <img src="https://raw.githubusercontent.com/edwardkim/rhwp/main/assets/logo/logo-256.png" alt="rhwp logo" width="128" />
 </p>
 
-> **0.9.2 release preparation:** see the [release notes](mydocs/release/release_notes_v0.9.2_EN.md) for changes, credits and support limits. Check each channel for publication status.
+> See the [0.9.3 release notes](https://github.com/edwardkim/rhwp/blob/v0.9.3/mydocs/release/release_notes_v0.9.3_EN.md) for changes, credits and support limits. Availability may vary by channel.
 
 
 <h1 align="center">rhwp</h1>
@@ -43,27 +43,27 @@ rhwp changes that. Built with Rust and compiled to WebAssembly, it renders HWP d
 > **[Live Demo](https://edwardkim.github.io/rhwp/)** | **[VS Code Extension](https://marketplace.visualstudio.com/items?itemName=edwardkim.rhwp-vscode)** | **[Open VSX](https://open-vsx.org/extension/edwardkim/rhwp-vscode)**
 
 <p align="center">
-  <img src="assets/screenshots/render-example-1.png" alt="rhwp rendering example — KTX route map" width="700" />
+  <img src="https://raw.githubusercontent.com/edwardkim/rhwp/main/assets/screenshots/render-example-1.png" alt="rhwp rendering example — KTX route map" width="700" />
 </p>
 
-## 0.9.2: PDF developer onboarding
+## 0.9.3 release and PDF developer guide
 
 Import PDF into editable HWP/HWPX through the CLI, Rust, WASM and Studio. Default codecs include
 JBIG2, JPEG 2000 and ICC, with password authentication, resource profiles and cancellable page progress.
-Follow the [PDF quick start](mydocs/manual/pdf_developer_onboarding_EN.md) for builds, conversion and Worker hosting.
-See [0.9.2 release notes and credits](mydocs/release/release_notes_v0.9.2_EN.md).
-**crates.io distribution started with 0.9.0** for Rust library and CLI users. Once 0.9.2 is published, add
-`rhwp = "0.9.2"` or run `cargo install rhwp --version 0.9.2 --locked --bin rhwp`.
-See the [Rust API, features and CLI guide](packaging/crates-io/README_PACKAGE.md).
+Follow the [PDF quick start](https://github.com/edwardkim/rhwp/blob/v0.9.3/mydocs/manual/pdf_developer_onboarding_EN.md) for builds, conversion and Worker hosting.
+See [0.9.3 release notes and credits](https://github.com/edwardkim/rhwp/blob/v0.9.3/mydocs/release/release_notes_v0.9.3_EN.md).
+**crates.io distribution started with 0.9.0** for Rust library and CLI users. Add
+`rhwp = "0.9.3"` to `Cargo.toml` or install the CLI with `cargo install rhwp --version 0.9.3 --locked --bin rhwp`.
+See the [Rust API, features and CLI guide](https://github.com/edwardkim/rhwp/blob/v0.9.3/packaging/crates-io/README_PACKAGE.md).
 Add `--features native-skia` for PNG/PDF export, Sixel or Kitty graphics.
 
 ## Roadmap
 
 Build the skeleton solo, grow the muscle together, complete it as a public good.
 
-The project is currently **v0.9.2 — systematizing the v1.0 typesetting engine** while also
+The project is currently **v0.9.3 — systematizing the v1.0 typesetting engine** while also
 growing its v2.0 collaboration foundation with more than 40 external contributors and two
-collaborators. The single [project roadmap](ROADMAP.md) explains what each version aims to achieve,
+collaborators. The single [project roadmap](https://github.com/edwardkim/rhwp/blob/devel/ROADMAP.md) explains what each version aims to achieve,
 how overlapping work is tracked, how completion is judged, and where the detailed AI-agent roadmap
 fits. It also defines which work belongs in the rhwp upstream and which product-specific work should
 grow in downstream projects. It is maintained in Korean as the source of truth.
@@ -87,7 +87,7 @@ grow in downstream projects. It is maintained in Korean as the source of truth.
 
 #### Release history
 
-Per-cycle changes (including contributor credits) are recorded in [CHANGELOG_EN.md](CHANGELOG_EN.md).
+Per-cycle changes (including contributor credits) are recorded in [CHANGELOG_EN.md](https://github.com/edwardkim/rhwp/blob/v0.9.3/CHANGELOG_EN.md).
 
 ## Features
 
@@ -195,6 +195,11 @@ const doc = new HwpDocument(new Uint8Array(await resp.arrayBuffer()));
 document.getElementById('viewer').innerHTML = doc.renderPageSvg(0);
 ```
 
+For large documents, viewer hosts can use `doc.setRenderCacheLimit(8)` to limit retained pages and
+`doc.releasePageCache(pageIndex)` to evict a page that leaves the viewport. `doc.clearRenderCaches()`
+releases all render caches while keeping the document open. A page limit of `0` retains the existing byte budgets.
+WebAssembly linear memory may not shrink immediately after eviction; subsequent renders can reuse freed memory.
+
 | Package | Purpose | Install |
 |---------|---------|---------|
 | [@rhwp/editor](https://www.npmjs.com/package/@rhwp/editor) | Full editor UI (iframe embed) | `npm i @rhwp/editor` |
@@ -228,12 +233,12 @@ The `rhwp` executable from the Install section above is all you need — no
 source build. Start with `hwp_info` → `hwp_search` → `hwp_fill_fields`; for
 large documents use the `hwp_open` → `hwp_doc_*` session tools to query and
 edit without re-parsing. Full tool map:
-[MCP integration guide](mydocs/manual/mcp_integration_guide.md) (Korean).
+[MCP integration guide](https://github.com/edwardkim/rhwp/blob/v0.9.3/mydocs/manual/mcp_integration_guide.md) (Korean).
 CLI-only? `rhwp capabilities` is the single machine-readable entry point.
 
 ## Quick Start (Build from Source)
 
-New contributors: start with the [onboarding guide](mydocs/eng/manual/onboarding_guide.md). It covers project architecture, debugging tools, and the development workflow at a glance.
+New contributors: start with the [onboarding guide](https://github.com/edwardkim/rhwp/blob/devel/mydocs/eng/manual/onboarding_guide.md). It covers project architecture, debugging tools, and the development workflow at a glance.
 
 ### Requirements
 - Rust 1.93.1 (pinned by `rust-toolchain.toml`)
@@ -400,7 +405,7 @@ The `mydocs/` directory (10,000+ files, English translations in `mydocs/eng/`) c
 
 > `mydocs/` is not documentation about the code — it is documentation about **how to build software with AI**. It is an open-source methodology.
 
-**[Hyper-Waterfall Methodology](mydocs/eng/manual/hyper_waterfall.md)** — macro-level waterfall + micro-level agile, both made possible at once by AI.
+**[Hyper-Waterfall Methodology](https://github.com/edwardkim/rhwp/blob/devel/mydocs/eng/manual/hyper_waterfall.md)** — macro-level waterfall + micro-level agile, both made possible at once by AI.
 
 ### Git Workflow
 
@@ -498,7 +503,7 @@ Contributions are welcome. Please note the following first:
 - **Issue close is by maintainer**: Submit only the PR for completed work. The maintainer will close the issue when the PR is merged.
 - **Hancom PDFs are not authoritative ground truth**: PDF output differs across Hancom tools (Editor / Viewer / Hancom Docs), versions (2010 / 2020 / 2022), and output paths (Hancom-native / OS print). See the [Hancom PDF Environment Dependency wiki](https://github.com/edwardkim/rhwp/wiki/한컴-PDF-환경-의존성) for environment-specific comparison data and PR review guidance.
 
-For the full contribution flow (fork → branch → commit → PR), see [CONTRIBUTING.md](CONTRIBUTING.md).
+For the full contribution flow (fork → branch → commit → PR), see [CONTRIBUTING.md](https://github.com/edwardkim/rhwp/blob/devel/CONTRIBUTING.md).
 
 Questions and ideas are welcome on [Discussions](https://github.com/edwardkim/rhwp/discussions).
 

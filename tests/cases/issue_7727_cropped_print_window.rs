@@ -1,4 +1,4 @@
-//! 관계형 4개: 창의 면적 기여·평행 이동·캐시 신원·범위 검증. 실물 절대 좌표 핀은 없다.
+//! 창의 면적 기여·평행 이동·캐시 신원·범위 검증과 선형 축소 대조.
 //! 주석 갱신: 2026-11-07 11:10:33 KST.
 //! 선행 동일 연산 출력: CBTA48쪽 Native 99.92121% / fresh WASM 99.92877%.
 //! 원본 전204쪽 최저는 Native 96.23471% / WASM 96.23239%; 문서98% 완료 아님.
@@ -51,8 +51,24 @@ fn encoded_halves() -> Vec<u8> {
 #[test]
 fn issue_7727_cache_keeps_different_windows_of_one_bitmap_distinct() {
     let bytes = encoded_halves();
-    let left = prepare(&bytes, 2, 2, [0.2, 0.4, 1.0, 1.0], [2.0, 2.0, 4.0, 4.0]).unwrap();
-    let right = prepare(&bytes, 2, 2, [0.2, 0.4, 1.0, 1.0], [10.0, 2.0, 4.0, 4.0]).unwrap();
+    let left = prepare(
+        &bytes,
+        2,
+        2,
+        [0.2, 0.4, 1.0, 1.0],
+        [2.0, 2.0, 4.0, 4.0],
+        false,
+    )
+    .unwrap();
+    let right = prepare(
+        &bytes,
+        2,
+        2,
+        [0.2, 0.4, 1.0, 1.0],
+        [10.0, 2.0, 4.0, 4.0],
+        false,
+    )
+    .unwrap();
     assert_ne!(left, right);
     assert!(image::load_from_memory(left.as_slice())
         .unwrap()
@@ -66,6 +82,21 @@ fn issue_7727_cache_keeps_different_windows_of_one_bitmap_distinct() {
         .all(|p| p.0 == [255; 3]));
 }
 #[test]
+fn cropped_linear_reduction_keeps_its_own_samples_and_cache_entry() {
+    let bytes = encoded_halves();
+    let device = [0.0, 0.0, 2.0, 2.0];
+    let crop = [6.0, 2.0, 3.0, 3.0];
+    let area = prepare(&bytes, 2, 2, device, crop, false).unwrap();
+    let linear = prepare(&bytes, 2, 2, device, crop, true).unwrap();
+    assert_ne!(area, linear);
+    let pixels = image::load_from_memory(linear.as_slice())
+        .unwrap()
+        .to_rgb8();
+    assert_eq!(pixels.get_pixel(0, 0).0, [0; 3]);
+    assert_eq!(pixels.get_pixel(1, 0).0, [159; 3]);
+    assert_eq!(pixels.get_pixel(1, 0), pixels.get_pixel(1, 1));
+}
+#[test]
 fn issue_7727_invalid_source_windows_are_not_prepared() {
     let bytes = encoded_halves();
     for window in [
@@ -73,7 +104,15 @@ fn issue_7727_invalid_source_windows_are_not_prepared() {
         [14.0, 2.0, 4.0, 4.0],
         [f64::NAN, 2.0, 4.0, 4.0],
     ] {
-        assert!(prepare(&bytes, 2, 2, [0.0, 0.0, 1.0, 1.0], window).is_none());
+        assert!(prepare(&bytes, 2, 2, [0.0, 0.0, 1.0, 1.0], window, false).is_none());
     }
-    assert!(prepare(&bytes, 0, 2, [0.0, 0.0, 1.0, 1.0], [2.0, 2.0, 4.0, 4.0]).is_none());
+    assert!(prepare(
+        &bytes,
+        0,
+        2,
+        [0.0, 0.0, 1.0, 1.0],
+        [2.0, 2.0, 4.0, 4.0],
+        false
+    )
+    .is_none());
 }

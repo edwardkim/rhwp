@@ -29,6 +29,7 @@ test('prepares only after fonts, registers then selects, and warm revision reuse
   const prepare = () => f.session.prepare(f.doc, f.generation, 'canvas2d', () => true,
     async () => { f.events.push('fonts'); }, () => f.context);
   assert.equal(await prepare(), true);
+  assert.equal(f.session.prepared, true);
   assert.deepEqual(f.events, ['fonts', 'collect', 'fonts', 'register', 'select:true']);
   assert.equal(await prepare(), false);
   assert.equal(f.measures(), 1);
@@ -43,6 +44,7 @@ test('late view or released document never touches a freed WASM handle', async (
   current = false;
   ready();
   assert.equal(await task, false);
+  assert.equal(f.session.prepared, false);
   assert.deepEqual(f.events, []);
 });
 
@@ -53,6 +55,7 @@ test('font generation invalidation discards pending preparation', async () => {
   const task = f.session.prepare(f.doc, f.generation, 'canvas2d', () => true, () => waiting, () => f.context);
   f.session.invalidate(); ready();
   assert.equal(await task, false);
+  assert.equal(f.session.prepared, false);
   assert.deepEqual(f.events, []);
 });
 
@@ -87,4 +90,23 @@ test('portable transaction restores Canvas on success and on exception; nested e
   assert.equal(f.doc.canvasMetricsActive(), true);
   assert.throws(() => withPortableMetrics(f.doc, () => { throw Error('export failed'); }), /export failed/);
   assert.equal(f.doc.canvasMetricsActive(), true);
+});
+
+test('first empty metric registration does not invalidate portable surfaces, leaving Canvas still does', async () => {
+  const f = fixture();
+  f.doc.collectCanvasMetricRequests = () => JSON.stringify({ revision: 1, requests: [] });
+  f.doc.registerCanvasMetricReplies = (_d, _f, _r, json) => {
+    assert.equal(json, '[]');
+    f.events.push('register');
+    return true;
+  };
+  const prepare = () => f.session.prepare(f.doc, f.generation, 'canvas2d', () => true,
+    async () => {}, () => f.context);
+  assert.equal(await prepare(), false);
+  assert.equal(f.session.prepared, true);
+  assert.deepEqual(f.events, ['register', 'select:false']);
+  f.doc.selectCanvasMetrics(true);
+  f.events.length = 0;
+  assert.equal(await prepare(), true);
+  assert.deepEqual(f.events, ['register', 'select:false']);
 });

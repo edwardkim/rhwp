@@ -1,5 +1,4 @@
-//! Static OpenType SVG artwork. No file/network resolver or executable nodes.
-//! The normalized fragment is the shared resource for Native and browser replay.
+//! Static SVG input checks shared by OpenType artwork and native picture replay.
 use quick_xml::{events::Event, Reader, Writer, XmlVersion};
 use std::collections::{HashMap, HashSet};
 
@@ -8,12 +7,55 @@ pub(crate) fn static_svg_fragment_has_path_layer(fragment: &str) -> bool {
 }
 
 pub(crate) fn normalize_static_svg(fragment: &str) -> Option<String> {
+    let mut writer = Writer::new(Vec::new());
+    check_static_svg(fragment, Some(&mut writer))?;
+    String::from_utf8(writer.into_inner()).ok()
+}
+
+/// Validate the original document before usvg can discard unsupported siblings.
+/// The OpenType sanitizer deliberately strips text and other non-outline nodes.
+/// A chart needs its labels, so never replay the sanitizer's output as a picture.
+#[cfg(all(feature = "native-skia", not(target_arch = "wasm32")))]
+pub(crate) fn static_vector_document(svg: &str) -> Option<roxmltree::Document<'_>> {
+    check_static_svg(svg, None)?;
+    let doc = roxmltree::Document::parse_with_options(
+        svg,
+        roxmltree::ParsingOptions {
+            allow_dtd: false,
+            nodes_limit: 100_000,
+            ..Default::default()
+        },
+    )
+    .ok()?;
+    let namespace = "http://www.w3.org/2000/svg";
+    if !doc.root_element().has_tag_name((namespace, "svg")) {
+        return None;
+    }
+    // Bound text shaping before usvg expands labels to glyph outlines.
+    let mut remaining_text = 32_768usize;
+    for node in doc.descendants() {
+        if node.is_element() && node.tag_name().namespace() != Some(namespace) {
+            return None;
+        }
+        if node.is_text()
+            && node
+                .parent_element()
+                .is_some_and(|parent| matches!(parent.tag_name().name(), "text" | "tspan"))
+        {
+            remaining_text = remaining_text.checked_sub(node.text()?.len())?;
+        }
+    }
+    Some(doc)
+}
+
+fn check_static_svg(fragment: &str, mut glyph: Option<&mut Writer<Vec<u8>>>) -> Option<()> {
     if fragment.len() > 1024 * 1024 {
         return None;
     }
     let mut reader = Reader::from_str(fragment);
-    let mut writer = Writer::new(Vec::new());
+    let vector = glyph.is_none();
     let mut depth = 0usize;
+    let mut text_depth = None;
     let mut skip_depth = None;
     let mut definitions = Vec::new();
     let mut ids = HashSet::new();
@@ -36,7 +78,14 @@ pub(crate) fn normalize_static_svg(fragment: &str) -> Option<String> {
                 if depth > 64 {
                     return None;
                 }
-                if skip_depth.is_none()
+                if vector {
+                    if text_depth.is_some() != (tag == "tspan") {
+                        return None;
+                    }
+                    if tag == "text" && !empty {
+                        text_depth = Some(depth);
+                    }
+                } else if skip_depth.is_none()
                     && matches!(
                         tag,
                         "script"
@@ -63,28 +112,17 @@ pub(crate) fn normalize_static_svg(fragment: &str) -> Option<String> {
                     }
                 }
                 if skip_depth.is_none() {
-                    if !matches!(
-                        tag,
-                        "svg"
-                            | "g"
-                            | "path"
-                            | "rect"
-                            | "circle"
-                            | "ellipse"
-                            | "polygon"
-                            | "polyline"
-                            | "line"
-                            | "defs"
-                            | "linearGradient"
-                            | "radialGradient"
-                            | "stop"
-                            | "clipPath"
-                            | "use"
-                            | "image"
-                            | "symbol"
-                            | "pattern"
-                            | "mask"
-                    ) {
+                    // Avoid image decoding and subtree expansion in the
+                    // vector path. The glyph path keeps its existing subset.
+                    let supported = match tag {
+                        "svg" | "g" | "path" | "rect" | "circle" | "ellipse" | "polygon"
+                        | "polyline" | "line" | "defs" | "linearGradient" | "radialGradient"
+                        | "stop" | "clipPath" => true,
+                        "use" | "image" | "symbol" | "pattern" | "mask" => !vector,
+                        "text" | "tspan" => vector,
+                        _ => false,
+                    };
+                    if !supported {
                         return None;
                     }
                     let mut owner = owners.last().cloned().flatten();
@@ -111,6 +149,13 @@ pub(crate) fn normalize_static_svg(fragment: &str) -> Option<String> {
                         *weights.entry(owner.clone()).or_default() += 1;
                     }
                     for (name, value) in &attrs {
+                        if vector
+                            && (matches!(name.as_str(), "mask" | "filter")
+                                || name.to_ascii_lowercase().starts_with("on")
+                                || (name.ends_with(":href") && name != "xlink:href"))
+                        {
+                            return None;
+                        }
                         if name == "xml:base"
                             || name.starts_with("on")
                             || value.contains('\\')
@@ -169,7 +214,7 @@ pub(crate) fn normalize_static_svg(fragment: &str) -> Option<String> {
                         return None;
                     }
                     if !in_definition
-                        && (matches!(tag, "use" | "image")
+                        && (matches!(tag, "use" | "image" | "text")
                             || static_svg_tag_has_path_layer(tag, element.attributes_raw()))
                     {
                         visible = true;
@@ -178,7 +223,9 @@ pub(crate) fn normalize_static_svg(fragment: &str) -> Option<String> {
                         definitions.push(in_definition);
                         owners.push(owner);
                     }
-                    writer.write_event(event.clone()).ok()?;
+                    if let Some(writer) = &mut glyph {
+                        writer.write_event(event.clone()).ok()?;
+                    }
                 }
                 if !empty {
                     depth += 1;
@@ -186,19 +233,27 @@ pub(crate) fn normalize_static_svg(fragment: &str) -> Option<String> {
             }
             Event::End(_) => {
                 depth = depth.checked_sub(1)?;
+                if text_depth == Some(depth) {
+                    text_depth = None;
+                }
                 if skip_depth == Some(depth) {
                     skip_depth = None;
                 } else if skip_depth.is_none() {
                     owners.pop()?;
                     definitions.pop()?;
-                    writer.write_event(event.clone()).ok()?;
+                    if let Some(writer) = &mut glyph {
+                        writer.write_event(event.clone()).ok()?;
+                    }
                 }
             }
             Event::Text(text) => {
-                if skip_depth.is_none() && !text.as_ref().trim().is_empty() {
+                if skip_depth.is_none() && text_depth.is_none() && !text.as_ref().trim().is_empty()
+                {
                     return None;
                 }
             }
+            // Validated by the DTD-free XML parser before text shaping.
+            Event::GeneralRef(_) if text_depth.is_some() => {}
             Event::Decl(declaration) if depth == 0 => {
                 if declaration.version().ok()?.as_ref() != "1.0" {
                     return None;
@@ -262,7 +317,7 @@ pub(crate) fn normalize_static_svg(fragment: &str) -> Option<String> {
                     let size = cost(&node, &edges, &weights, &mut HashSet::new(), &mut cache, 0)?;
                     expanded = expanded.checked_add(size).filter(|n| *n <= 100_000)?;
                 }
-                return String::from_utf8(writer.into_inner()).ok();
+                return Some(());
             }
             _ => return None, // No DTD, entities, XSL or processing instructions.
         }

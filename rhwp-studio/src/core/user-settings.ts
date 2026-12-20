@@ -99,6 +99,7 @@ export interface AutosaveSettings {
 
 /** 문서 가져오기 설정 */
 export interface ImportSettings {
+  viewportLayout: boolean;
   /** PDF 본문 문단 배치: 원본 모양 우선(fidelity) 또는 편집 우선(editable) */
   pdfLayout: PdfImportLayout;
 }
@@ -194,6 +195,7 @@ function defaultSettings(): AppSettings {
       idleDelaySeconds: 10,
     },
     import: {
+      viewportLayout: false,
       pdfLayout: 'fidelity',
     },
   };
@@ -336,6 +338,7 @@ class UserSettingsService {
           ),
         },
         import: {
+          viewportLayout: normalizeBoolean(importSettings.viewportLayout, defaults.import.viewportLayout),
           pdfLayout: normalizePdfImportLayout(importSettings.pdfLayout),
         },
       };
@@ -413,6 +416,11 @@ class UserSettingsService {
   /** PDF 저장 전 브라우저 인쇄 대상 안내 표시 설정 */
   setShowPdfPrintGuidance(value: boolean): void {
     this.data.dialog.showPdfPrintGuidance = value;
+    this.save();
+  }
+
+  setViewportLayout(enabled: boolean): void {
+    this.data.import.viewportLayout = enabled;
     this.save();
   }
 

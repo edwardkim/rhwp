@@ -4,7 +4,7 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::Arc;
 
 use crate::renderer::image_resolver::{decode_image_with_format_limited, encode_print_jpeg};
-use crate::wmf::converter::{SVGPlayer, WMFConverter};
+use crate::wmf::converter::WMFConverter;
 
 use super::xml::{self, MAX_SVG_BYTES};
 
@@ -184,8 +184,9 @@ impl Catalogue {
                 }
                 let enhanced =
                     crate::parser::ole_container::emf_from_wmf_comment_chunks(&usage.data);
+                let player = crate::renderer::image_resolver::wmf_svg_player(enhanced.as_deref());
                 let converted =
-                    WMFConverter::new(usage.data.as_ref(), SVGPlayer::new().with_source_contract())
+                    WMFConverter::new(usage.data.as_ref(), player.with_source_contract())
                         .run()
                         .ok()
                         .filter(|svg| {

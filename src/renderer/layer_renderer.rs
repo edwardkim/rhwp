@@ -62,7 +62,14 @@ pub enum RasterColorSpace {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RasterOutputFormat {
+    /// Lossless RGBA with the default compression level (1).
     Png,
+    /// Same pixels as PNG. The zlib compression level must be in 0..=9.
+    PngWithCompression { level: u8 },
+    /// Quality 90, 4:4:4. Transparent pixels are composited over white.
+    Jpeg,
+    /// Lossless straight-alpha RGBA.
+    WebP,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -102,7 +109,14 @@ pub struct LayerRenderDiagnostics {
     /// skipped root counts once; descendants are not visited or counted.
     pub layer_nodes_culled: usize,
     pub paint_ops_replayed: usize,
+    /// Requested gradients that could not produce a shader during actual replay.
+    /// Counts the attempt even if the shape has no usable fallback colour.
+    pub gradient_fallbacks: usize,
     pub tile_fallback_cap_hits: usize,
+    /// Complete high-zoom SVG pictures drawn during this replay.
+    pub svg_vector_replays: usize,
+    /// Attempted vector drawings redirected in full to the regular SVG path.
+    pub svg_raster_fallbacks: usize,
     pub image_effect_preprocess_failures: usize,
     pub image_effect_fallback_to_filter: usize,
     pub image_effect_cache_hits: usize,
@@ -143,7 +157,12 @@ pub trait LayerRasterRenderer {
         options: RasterRenderOptions,
     ) -> LayerRenderResult<Vec<u8>> {
         let mut png_options = options;
-        png_options.format = RasterOutputFormat::Png;
+        if !matches!(
+            options.format,
+            RasterOutputFormat::PngWithCompression { .. }
+        ) {
+            png_options.format = RasterOutputFormat::Png;
+        }
         self.render_raster(tree, png_options)
             .map(|output| output.bytes)
     }

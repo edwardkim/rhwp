@@ -12,7 +12,7 @@ runs:
       run: |
         set -euo pipefail
         # [#2233] 버전 변경은 여기 한 곳 + Dockerfile 만 갱신한다.
-        WASM_PACK_VERSION=0.15.0
+        WASM_PACK_VERSION=0.15.2
         install_dir="${HOME}/.cargo/bin"
         # [#3289] self-hosted 20 러너는 ~/.cargo/bin 을 공유한다 — 매 잡 무조건 설치는
         # 동시 잡의 mv 교체 레이스가 되므로, 핀 버전이 이미 있으면 건너뛴다.

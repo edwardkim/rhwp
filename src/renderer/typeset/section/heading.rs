@@ -24,7 +24,59 @@ fn stored_row_position(paragraph: &Paragraph, row: usize) -> Option<i32> {
         None => Some(line.vertical_pos),
     }
 }
+
+fn page_first_paragraph(items: &[PageItem]) -> Option<usize> {
+    items.iter().find_map(|item| match item {
+        PageItem::FullParagraph { para_index }
+        | PageItem::PartialParagraph { para_index, .. }
+        | PageItem::Table { para_index, .. }
+        | PageItem::PartialTable {
+            para_index,
+            is_continuation: false,
+            ..
+        }
+        | PageItem::Shape { para_index, .. } => Some(*para_index),
+        // A continued table host's coordinates belong to the preceding page.
+        PageItem::PartialTable {
+            is_continuation: true,
+            ..
+        }
+        | PageItem::EndnoteSeparator { .. } => None,
+    })
+}
+
 impl TypesetEngine {
+    pub(crate) fn plain_text_edit_keeps_heading_geometry(
+        paragraphs: &[Paragraph],
+        para_index: usize,
+        items: &[PageItem],
+        body_height: f64,
+        dpi: f64,
+    ) -> bool {
+        let para = &paragraphs[para_index];
+        let last = para.line_segs.len() - 1;
+        let Some(y) = stored_row_position(para, last) else {
+            return true;
+        };
+        let Some(first) = page_first_paragraph(items) else {
+            return false;
+        };
+        // Reflow replaces the saved provenance even when the row is unchanged.
+        // An authored first row can be the page-origin witness for later items.
+        if first == para_index {
+            return false;
+        }
+        let Some(top) = paragraphs
+            .get(first)
+            .and_then(|p| stored_row_position(p, 0))
+        else {
+            return true;
+        };
+        let height = crate::renderer::px_to_hwpunit(body_height, dpi);
+        y.saturating_add(para.line_segs[last].line_height)
+            <= top.saturating_add(height).saturating_add(283)
+    }
+
     #[allow(clippy::too_many_arguments)]
     pub(super) fn keep_heading_with_following_block(
         &self,
@@ -71,19 +123,7 @@ impl TypesetEngine {
         // page_top_vpos 는 current_items 의 첫 item para_index 를 통해 즉시 계산
         // (TypesetState 필드 추적은 typeset_paragraph 내부 페이지 flush 와 동기 안 됨).
         let _: () = if !st.current_items.is_empty() && st.wrap_around_cs < 0 && st.col_count == 1 {
-            let page_first_para_idx = st.current_items.iter().find_map(|item| match item {
-                PageItem::FullParagraph { para_index } => Some(*para_index),
-                PageItem::PartialParagraph { para_index, .. } => Some(*para_index),
-                PageItem::Table { para_index, .. } => Some(*para_index),
-                // 이어지는 표 조각의 host vpos 는 앞 쪽의 좌표다 — 이 쪽 원점이 아니다.
-                PageItem::PartialTable {
-                    is_continuation: true,
-                    ..
-                } => None,
-                PageItem::PartialTable { para_index, .. } => Some(*para_index),
-                PageItem::Shape { para_index, .. } => Some(*para_index),
-                PageItem::EndnoteSeparator { .. } => None,
-            });
+            let page_first_para_idx = page_first_paragraph(&st.current_items);
             let page_top_vpos_opt = page_first_para_idx
                 .and_then(|pi| paragraphs.get(pi))
                 .and_then(|paragraph| stored_row_position(paragraph, 0));
@@ -141,6 +181,150 @@ impl TypesetEngine {
                 }
             }
         };
+        Ok(())
+    }
+}
+
+/// 「다음 문단과 함께」 판단에서 한 번에 묶어 보는 문단 수의 상한.
+/// 제목이 몇 단계 이어진 경우만 다루며, 긴 연쇄는 한 쪽에 들어가지 않으므로 더 보지 않는다.
+const KEEP_WITH_NEXT_CHAIN_LIMIT: usize = 8;
+
+fn line_heights_px(paragraph: &Paragraph, dpi: f64) -> f64 {
+    paragraph
+        .line_segs
+        .iter()
+        .map(|s| crate::renderer::hwpunit_to_px(s.line_height.saturating_add(s.line_spacing), dpi))
+        .sum()
+}
+
+impl TypesetEngine {
+    /// 문단이 차지하는 높이(px). 블록 표 문단은 측정한 표 높이, 글 문단은 줄 높이 합이다.
+    /// `first_unit` 이면 다음 쪽으로 넘기지 않고 이 쪽에 함께 있어야 하는 첫 단위만 센다
+    /// (글 문단은 첫 줄, 나눌 수 있는 표는 첫 행, 나누지 않는 표는 표 전체).
+    fn keep_with_next_unit_px(
+        &self,
+        paragraphs: &[Paragraph],
+        index: usize,
+        styles: &crate::renderer::style_resolver::ResolvedStyleSet,
+        measured_tables: &[crate::renderer::height_measurer::MeasuredTable],
+        first_unit: bool,
+    ) -> f64 {
+        let paragraph = &paragraphs[index];
+        let style = styles.para_styles.get(paragraph.para_shape_id as usize);
+        let before = style.map_or(0.0, |s| s.spacing_before);
+        let after = style.map_or(0.0, |s| s.spacing_after);
+        // 글자처럼 취급 표는 한 줄이라 나눌 수 없고, 블록 표는 「나누지 않음」일 때만 통째로 센다.
+        let table = paragraph
+            .controls
+            .iter()
+            .enumerate()
+            .find_map(|(ci, c)| match c {
+                crate::model::control::Control::Table(t) => measured_tables
+                    .iter()
+                    .find(|m| m.para_index == index && m.control_index == ci)
+                    .map(|m| (t, m)),
+                _ => None,
+            });
+        if let Some((table, measured)) = table {
+            let whole = table.common.treat_as_char
+                || table.page_break == crate::model::table::TablePageBreak::None;
+            let height = if first_unit && !whole {
+                measured
+                    .row_heights
+                    .first()
+                    .copied()
+                    .unwrap_or(measured.total_height)
+            } else {
+                measured.total_height
+            };
+            return before + height + if first_unit { 0.0 } else { after };
+        }
+        if first_unit {
+            before
+                + paragraph.line_segs.first().map_or(0.0, |s| {
+                    crate::renderer::hwpunit_to_px(s.line_height, self.dpi)
+                })
+        } else {
+            before + line_heights_px(paragraph, self.dpi) + after
+        }
+    }
+
+    /// [#8521] 문단 모양의 「다음 문단과 함께」(keep_with_next).
+    ///
+    /// 이 문단(과 같은 설정으로 이어진 문단들)과 다음 문단의 첫 단위가 남은 영역에 함께
+    /// 들어가지 않으면 이 문단을 다음 쪽(단)으로 넘긴다. 새 쪽에서도 함께 들어가지 않으면
+    /// 넘겨도 떨어지므로 넘기지 않는다.
+    ///
+    /// 저장 줄 위치가 없는 문단(직접 조판한 문단)에만 쓴다. 한/글이 저장한 문단은 이 설정을
+    /// 반영한 쪽 위치를 이미 갖고 있고, 그 증거는 [`Self::keep_heading_with_following_block_with_storage`]
+    /// 가 쓴다.
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn keep_with_next_unstored_with_storage<S: crate::storage::Storage>(
+        &self,
+        st: &mut TypesetState,
+        para_idx: usize,
+        para: &Paragraph,
+        paragraphs: &[Paragraph],
+        styles: &crate::renderer::style_resolver::ResolvedStyleSet,
+        measured_tables: &[crate::renderer::height_measurer::MeasuredTable],
+        storage: &S,
+    ) -> Result<(), S::Error> {
+        if st.current_items.is_empty() || st.wrap_around_cs >= 0 || st.col_count != 1 {
+            return Ok(());
+        }
+        let keeps = |p: &Paragraph| {
+            styles
+                .para_styles
+                .get(p.para_shape_id as usize)
+                .is_some_and(|s| s.keep_with_next)
+        };
+        if !keeps(para) {
+            return Ok(());
+        }
+        let stored =
+            |p: &Paragraph| (0..p.line_segs.len()).any(|row| stored_row_position(p, row).is_some());
+        if stored(para) {
+            return Ok(());
+        }
+        // 다음 문단이 쪽·구역 나누기로 시작하면 어차피 다음 쪽에 놓이므로 함께 둘 대상이 없다.
+        let breaks_before = |p: &Paragraph| {
+            matches!(
+                p.column_type,
+                crate::model::paragraph::ColumnBreakType::Page
+                    | crate::model::paragraph::ColumnBreakType::Section
+            ) || styles
+                .para_styles
+                .get(p.para_shape_id as usize)
+                .is_some_and(|s| s.page_break_before)
+        };
+        let mut need = 0.0;
+        let mut index = para_idx;
+        while index < paragraphs.len() {
+            if index > para_idx && breaks_before(&paragraphs[index]) {
+                return Ok(());
+            }
+            let chained = index == para_idx
+                || (keeps(&paragraphs[index]) && index - para_idx < KEEP_WITH_NEXT_CHAIN_LIMIT);
+            if chained && index + 1 < paragraphs.len() {
+                need +=
+                    self.keep_with_next_unit_px(paragraphs, index, styles, measured_tables, false);
+                index += 1;
+                continue;
+            }
+            need += self.keep_with_next_unit_px(
+                paragraphs,
+                index,
+                styles,
+                measured_tables,
+                index != para_idx,
+            );
+            break;
+        }
+        let fits_here = st.current_height + need <= st.available_height();
+        let fits_fresh = need <= st.base_available_height();
+        if !fits_here && fits_fresh {
+            st.advance_column_or_new_page_with_storage(storage)?;
+        }
         Ok(())
     }
 }

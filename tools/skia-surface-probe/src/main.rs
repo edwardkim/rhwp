@@ -137,7 +137,7 @@ fn rectangle(bounds: BoundingBox, color: u32) -> PaintOp {
     )
 }
 
-fn verify(host: &VulkanHost) -> ProbeResult<serde_json::Value> {
+fn verify(host: &VulkanHost, samples: usize) -> ProbeResult<serde_json::Value> {
     let verification_started = Instant::now();
     // The host, resolver and Vulkan handles outlive every Skia object below.
     let resolver = |of: gpu::vk::GetProcOf| -> *const std::os::raw::c_void {
@@ -172,12 +172,19 @@ fn verify(host: &VulkanHost) -> ProbeResult<serde_json::Value> {
     let context_initialization_time = verification_started.elapsed();
     assert_eq!(context.backend(), gpu::BackendAPI::Vulkan);
     let info = ImageInfo::new((64, 48), ColorType::RGBA8888, AlphaType::Premul, None);
+    let max_samples = context.max_surface_sample_count_for_color_type(info.color_type());
+    if samples > max_samples {
+        return Err(io::Error::other(format!(
+            "requested {samples} samples, RGBA8888 device limit is {max_samples}"
+        ))
+        .into());
+    }
     let allocation_started = Instant::now();
     let mut surface = gpu::surfaces::render_target(
         &mut context,
         gpu::Budgeted::Yes,
         &info,
-        Some(0),
+        Some(if samples == 1 { 0 } else { samples }),
         Some(gpu::SurfaceOrigin::TopLeft),
         None,
         false,
@@ -185,6 +192,13 @@ fn verify(host: &VulkanHost) -> ProbeResult<serde_json::Value> {
     )
     .ok_or_else(|| io::Error::other("Skia Vulkan render target creation failed"))?;
     let surface_allocation_time = allocation_started.elapsed();
+    // Ganesh can round a request and expose a single-sample resolve image.
+    // The exported target does not describe every internal attachment.
+    let backend_samples = gpu::surfaces::get_backend_render_target(
+        &mut surface,
+        skia_safe::surface::BackendHandleAccess::FlushRead,
+    )
+    .map(|target| target.sample_count());
     assert_eq!(
         surface.recording_context().map(|context| context.backend()),
         Some(gpu::BackendAPI::Vulkan)
@@ -302,6 +316,9 @@ fn verify(host: &VulkanHost) -> ProbeResult<serde_json::Value> {
             "pixelFormat": "rgba8888",
             "alpha": "premultiplied",
             "origin": "topLeft",
+            "requestedSamples": samples,
+            "backendTargetSamples": backend_samples,
+            "maxSamples": max_samples,
         },
         "hostTransfers": {
             "scope": "explicit verification read_pixels calls only",
@@ -318,10 +335,19 @@ fn verify(host: &VulkanHost) -> ProbeResult<serde_json::Value> {
 }
 
 fn main() -> ProbeResult<()> {
+    let mut args = std::env::args().skip(1);
+    let samples = match (args.next().as_deref(), args.next(), args.next()) {
+        (None, None, None) => 1,
+        (Some("--samples"), Some(value), None) => value.parse::<usize>()?,
+        _ => return Err("usage: rhwp-skia-surface-probe [--samples 1|2|4|8]".into()),
+    };
+    if !matches!(samples, 1 | 2 | 4 | 8) {
+        return Err("expected 1, 2, 4 or 8 samples".into());
+    }
     let device_started = Instant::now();
     let host = VulkanHost::new()?;
     let device_initialization_time = device_started.elapsed();
-    let measurements = verify(&host)?;
+    let measurements = verify(&host, samples)?;
     println!(
         "{}",
         serde_json::json!({

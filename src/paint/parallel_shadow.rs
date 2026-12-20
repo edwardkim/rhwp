@@ -75,11 +75,10 @@ pub(super) fn split_on(node: &RenderNode, frame: BoundingBox) -> Option<ShadowPa
     let shadow = shadow_style(node)?;
     let matrix = matrix_px(shadow, frame)?;
 
-    let mut body = node.clone();
+    let mut body = node.paint_header();
     clear_shadow(&mut body);
     let mut silhouette = body.clone();
     // 내부 텍스트·이미지·편집 부호를 그림자 도형으로 복제하지 않는다.
-    silhouette.children.clear();
     silhouette.control_code = crate::renderer::render_tree::ControlCode::Hidden;
     match &mut silhouette.node_type {
         RenderNodeType::Rectangle(rect) => {

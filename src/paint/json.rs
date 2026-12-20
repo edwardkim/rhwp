@@ -743,6 +743,21 @@ impl PaintOp {
                         serde_json::to_string(&pua_candidates).unwrap()
                     );
                 }
+                if !run.is_vertical && run.char_overlap.is_none() && pua_candidates.is_empty() {
+                    let families: Vec<_> =
+                        crate::renderer::measured_glyph_supplier::layer_families(
+                            &run.style,
+                            display_text.as_deref().unwrap_or(&run.text),
+                        )
+                        .collect();
+                    if !families.is_empty() {
+                        let _ = write!(
+                            buf,
+                            ",\"glyphPaintFamilies\":{}",
+                            serde_json::to_string(&families).unwrap()
+                        );
+                    }
+                }
                 buf.push_str(",\"placement\":");
                 write_text_run_placement(buf, *bbox, run);
                 buf.push_str(",\"clusters\":");
@@ -3724,6 +3739,7 @@ fn underline_type_str(value: UnderlineType) -> &'static str {
         UnderlineType::None => "none",
         UnderlineType::Bottom => "bottom",
         UnderlineType::Top => "top",
+        UnderlineType::Center => "center",
     }
 }
 
@@ -5314,8 +5330,8 @@ mod tests {
                     PaintOp::equation(
                         BoundingBox::new(5.0, 6.0, 30.0, 20.0),
                         EquationNode {
-                            svg_content: "<text>x</text>".to_string(),
-                            layout_box: LayoutBox {
+                            svg_content: "<text>x</text>".into(),
+                            layout_box: std::sync::Arc::new(LayoutBox {
                                 font_size: 12.0,
                                 x: 0.0,
                                 y: 0.0,
@@ -5323,7 +5339,7 @@ mod tests {
                                 height: 12.0,
                                 baseline: 10.0,
                                 kind: LayoutKind::Text("x".to_string()),
-                            },
+                            }),
                             color_str: "#000000".to_string(),
                             color: 0x00000000,
                             font_size: 12.0,

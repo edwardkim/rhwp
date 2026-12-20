@@ -99,6 +99,7 @@ fn try_compose_lines<S: crate::storage::Storage>(
                             space_metric: crate::renderer::composer::SpaceMetric::Stored,
                             regenerated_font_metrics: false,
                             literal_figure_space: false,
+                            unpaired_low_surrogate: false,
                             literal_soft_hyphen: false,
                         },
                     )?;
@@ -199,7 +200,15 @@ fn try_compose_lines<S: crate::storage::Storage>(
             // off-canvas·overflow-cell 래칫을 키우지 않는다.
             let keep_stored_boundary = post_text_clean.is_empty()
                 && line_idx + 1 < line_seg_count
-                && try_tac_inline_object_starts_at(para, text_end, storage)?
+                && (try_tac_inline_object_starts_at(para, text_end, storage)?
+                    // [#8480] 반대로 표가 개행 앞의 저장 줄을 이미 소유할 때도
+                    // 다음 줄은 자체 LineSeg로 구성한다. 표 높이를 복제하면
+                    // 뒤쪽 빈 줄의 범위가 저장 줄 수를 넘어 전진이 사라진다.
+                    || (post_text.is_empty()
+                        && (0..para.controls.len()).any(|ci| {
+                            stored_owned_tac_line(para, ci)
+                                .is_some_and(|(owner, _)| owner == line_idx)
+                        })))
                 // The first stored row also owns its terminating break.
                 // Requiring a previous row creates an extra empty row before
                 // the already stored next table row (#7165).
@@ -291,7 +300,9 @@ fn try_compose_lines<S: crate::storage::Storage>(
                 // 글자 테두리 등으로 텍스트 점유 높이가 명목 줄 높이를 넘을 수
                 // 있다. 한컴 저장 줄(1000/1056/632)은 1688HU씩 전진한다.
                 // 공통 구성 결과에 점유 높이를 싣고 측정과 paint가 함께 소비한다.
-                stored_line_box_height(line_seg)
+                // 다음 저장 줄의 원점이 더 작은 상자를 입증하면 그 상자가 줄 높이다.
+                crate::renderer::stored_overlapped_line_box_hu(para, line_idx)
+                    .unwrap_or_else(|| stored_line_box_height(line_seg))
             };
 
             let mut push_segment = |segment_start: usize, segment_end: usize, has_break: bool| {
@@ -395,6 +406,7 @@ fn try_split_by_char_shapes<S: crate::storage::Storage>(
             space_metric: crate::renderer::composer::SpaceMetric::Stored,
             regenerated_font_metrics: false,
             literal_figure_space: false,
+            unpaired_low_surrogate: false,
             literal_soft_hyphen: false,
         });
         return try_split_runs_by_lang(initial, storage);
@@ -468,6 +480,7 @@ fn try_split_by_char_shapes<S: crate::storage::Storage>(
             space_metric: crate::renderer::composer::SpaceMetric::Stored,
             regenerated_font_metrics: false,
             literal_figure_space: false,
+            unpaired_low_surrogate: false,
             literal_soft_hyphen: false,
         });
         return try_split_runs_by_lang(initial, storage);
@@ -475,6 +488,14 @@ fn try_split_by_char_shapes<S: crate::storage::Storage>(
 
     // TextRun 생성
     let chars: Vec<char> = storage.collect(line_text.chars())?;
+    // 글자 모양 경계가 한자와 IVS 사이에 있어도 줄 나눔과 같은 묶음으로 잰다.
+    // 저장된 CharShapeRef는 보존하고, 표시 run만 선택자 다음에서 바꾼다.
+    for (start, _) in &mut segments {
+        if *start > 0 && crate::renderer::layout::is_ideographic_variation_pair(&chars, *start - 1)
+        {
+            *start += 1;
+        }
+    }
     let mut runs = storage.vec(0)?;
 
     for i in 0..segments.len() {
@@ -504,6 +525,7 @@ fn try_split_by_char_shapes<S: crate::storage::Storage>(
                         space_metric: crate::renderer::composer::SpaceMetric::Stored,
                         regenerated_font_metrics: false,
                         literal_figure_space: false,
+                        unpaired_low_surrogate: false,
                         literal_soft_hyphen: false,
                     },
                 )?;
@@ -533,6 +555,7 @@ fn try_split_by_char_shapes<S: crate::storage::Storage>(
                     space_metric: crate::renderer::composer::SpaceMetric::Stored,
                     regenerated_font_metrics: false,
                     literal_figure_space: false,
+                    unpaired_low_surrogate: false,
                     literal_soft_hyphen: false,
                 },
             );
@@ -556,6 +579,7 @@ fn try_split_by_char_shapes<S: crate::storage::Storage>(
                 space_metric: crate::renderer::composer::SpaceMetric::Stored,
                 regenerated_font_metrics: false,
                 literal_figure_space: false,
+                unpaired_low_surrogate: false,
                 literal_soft_hyphen: false,
             },
         )?;
@@ -665,6 +689,7 @@ pub(crate) fn try_split_runs_by_lang<S: crate::storage::Storage>(
                             space_metric: run.space_metric,
                             regenerated_font_metrics: run.regenerated_font_metrics,
                             literal_figure_space: run.literal_figure_space,
+                            unpaired_low_surrogate: run.unpaired_low_surrogate,
                             literal_soft_hyphen: run.literal_soft_hyphen,
                         },
                     )?;
@@ -692,6 +717,7 @@ pub(crate) fn try_split_runs_by_lang<S: crate::storage::Storage>(
                     space_metric: run.space_metric,
                     regenerated_font_metrics: run.regenerated_font_metrics,
                     literal_figure_space: run.literal_figure_space,
+                    unpaired_low_surrogate: run.unpaired_low_surrogate,
                     literal_soft_hyphen: run.literal_soft_hyphen,
                 },
             )?;
@@ -747,7 +773,7 @@ pub(crate) fn is_lang_neutral(ch: char) -> bool {
         // Latin-1 Supplement 의 NBSP·소프트 하이픈. 나머지 구두점·기호는 한/글이 영문 슬롯으로
         // 그린다(#8136, `style_resolver::is_latin_slot_symbol`).
         0x00A0 | 0x00AD
-    )
+    ) || crate::renderer::layout::is_ideographic_variation_selector(ch)
 }
 
 /// 문단 내 인라인 컨트롤(표/도형)의 위치를 식별한다.

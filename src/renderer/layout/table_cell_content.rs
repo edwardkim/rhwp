@@ -87,6 +87,9 @@ impl LayoutEngine {
             cell_para_index: usize,
             char_offset: usize,
             is_para_end: bool,
+            glyph_height: f64,
+            advance: f64,
+            needs_rotation: bool,
         }
 
         struct ColumnInfo {
@@ -97,6 +100,9 @@ impl LayoutEngine {
             total_height: f64,
             alignment: Alignment,
             absorbed_spacing: f64, // 흡수된 line_spacing (px) — 마지막 칼럼 후처리용
+            stored_vertical: bool,
+            top_inset: f64,
+            bottom_inset: f64,
         }
 
         let get_alignment = |para_style_id: u16| -> Alignment {
@@ -167,6 +173,9 @@ impl LayoutEngine {
                     total_height: 0.0,
                     alignment,
                     absorbed_spacing: spacing,
+                    stored_vertical: false,
+                    top_inset: 0.0,
+                    bottom_inset: 0.0,
                 });
                 continue;
             }
@@ -174,6 +183,27 @@ impl LayoutEngine {
             let mut char_offset = 0usize;
             for (line_idx, line) in composed.lines.iter().enumerate() {
                 let ls = para.and_then(|p| p.line_segs.get(line_idx));
+                // 원본 세로줄은 열 가운데에 기준선을 기록한다. 가로로 합성한
+                // 줄 캐시를 이 판정에 사용하면 편집 조판의 원점을 옮기게 된다.
+                let stored_vertical = para.is_some_and(|p| {
+                    !crate::renderer::para_has_no_stored_line_segs(p)
+                        && ls.is_some_and(|l| {
+                            l.line_height > 0
+                                && l.baseline_distance.saturating_mul(2) == l.line_height
+                        })
+                });
+                let (top_inset, bottom_inset) = styles
+                    .para_styles
+                    .get(composed.para_style_id as usize)
+                    .filter(|_| stored_vertical)
+                    .map_or((0.0, 0.0), |style| {
+                        let indent = if line_idx == 0 {
+                            style.indent.max(0.0)
+                        } else {
+                            (-style.indent).max(0.0)
+                        };
+                        (style.margin_left + indent, style.margin_right)
+                    });
                 // 칼럼 너비 = line_height + line_spacing (전체 피치 흡수)
                 // 마지막 칼럼은 후처리로 line_spacing분 제거
                 let col_width = ls
@@ -194,15 +224,18 @@ impl LayoutEngine {
                             char_offset += 1;
                             continue;
                         }
-                        let is_rotate = is_vertical_rotate_char(ch);
-                        let needs_rotation = is_rotate || (text_direction == 1 && !is_cjk_char(ch));
-                        // 세로쓰기에서 구두점/기호만 반칸 advance (영문/숫자는 캐릭터 높이)
+                        let upright = is_cjk_char(ch) || (stored_vertical && ch == '○');
+                        let needs_rotation =
+                            is_vertical_rotate_char(ch) || (text_direction == 1 && !upright);
                         let half_advance =
-                            needs_rotation || (!is_cjk_char(ch) && !ch.is_ascii_alphanumeric());
-                        let advance = if half_advance {
-                            text_style.font_size * 0.5
+                            needs_rotation || (!upright && !ch.is_ascii_alphanumeric());
+                        let slot = if half_advance { 0.5 } else { 1.0 };
+                        let glyph_height = text_style.font_size * slot;
+                        // 자간은 글자의 잉크 높이 대신 다음 세로 원점을 바꾼다.
+                        let advance = if stored_vertical {
+                            ((text_style.font_size + text_style.letter_spacing) * slot).max(0.0)
                         } else {
-                            text_style.font_size
+                            glyph_height
                         };
                         chars.push(CharInfo {
                             ch,
@@ -213,6 +246,9 @@ impl LayoutEngine {
                             cell_para_index: cp_idx,
                             char_offset,
                             is_para_end: false,
+                            glyph_height,
+                            advance,
+                            needs_rotation,
                         });
                         col_height += advance;
                         char_offset += 1;
@@ -236,6 +272,9 @@ impl LayoutEngine {
                     total_height: col_height,
                     alignment,
                     absorbed_spacing,
+                    stored_vertical,
+                    top_inset,
+                    bottom_inset,
                 });
             }
         }
@@ -344,7 +383,11 @@ impl LayoutEngine {
             }
 
             let column = &columns[0];
-            if column.start_idx != 0 || column.end_idx != chars.len() {
+            if column.start_idx != 0
+                || column.end_idx != chars.len()
+                || column.top_inset != 0.0
+                || column.bottom_inset != 0.0
+            {
                 return None;
             }
             let col_x = cols_x_start + total_cols_width - column.col_width;
@@ -532,40 +575,39 @@ impl LayoutEngine {
         for col in &columns {
             col_x -= col.col_width;
 
-            let free_space = (inner_area.height - col.total_height).max(0.0);
+            let free_space =
+                (inner_area.height - col.top_inset - col.bottom_inset - col.total_height).max(0.0);
             let y_start = inner_area.y
+                + col.top_inset
                 + match col.alignment {
                     Alignment::Center | Alignment::Distribute => free_space / 2.0,
                     Alignment::Right => free_space,
                     _ => 0.0,
                 };
             let mut char_y = y_start;
-            let col_bottom = inner_area.y + inner_area.height;
+            let col_bottom = inner_area.y + inner_area.height - col.bottom_inset;
 
             for i in col.start_idx..col.end_idx {
                 let ci = &chars[i];
-                let is_rotate = is_vertical_rotate_char(ci.ch);
-                let needs_rotation = is_rotate || (text_direction == 1 && !is_cjk_char(ci.ch));
-                // 세로쓰기에서 구두점/기호만 반칸 advance (영문/숫자는 캐릭터 높이)
-                let half_advance =
-                    needs_rotation || (!is_cjk_char(ci.ch) && !ci.ch.is_ascii_alphanumeric());
-                let advance = if half_advance {
-                    ci.style.font_size * 0.5
-                } else {
-                    ci.style.font_size
-                };
-
                 // 열 높이 초과 시 렌더링 중단
-                if char_y + advance > col_bottom + 0.5 {
+                if char_y + ci.advance > col_bottom + 0.5 {
                     break;
                 }
 
                 // 세로쓰기: 모든 문자를 칼럼 중앙에 전각 배치 (영문눕힘과 동일)
                 let char_width = ci.style.font_size;
 
-                let char_x = col_x + (col.col_width - char_width) / 2.0;
+                // 저장 열의 왼쪽 틈은 다음 열과의 간격이다.
+                let char_x = col_x
+                    + if col.stored_vertical {
+                        col.col_width - char_width
+                    } else {
+                        (col.col_width - char_width) / 2.0
+                    };
                 // 기호 대체: 세로 형태 Unicode가 있으면 대체 문자를 사용 (회전 불필요)
-                let (render_ch, rotation) = if needs_rotation {
+                let (render_ch, rotation) = if col.stored_vertical && matches!(ci.ch, '[' | ']') {
+                    (ci.ch, 90.0)
+                } else if ci.needs_rotation {
                     if let Some(sub) = vertical_substitute_char(ci.ch) {
                         (sub, 0.0)
                     } else {
@@ -578,8 +620,8 @@ impl LayoutEngine {
                 let line_id = tree.next_id();
                 let mut line_node = RenderNode::new(
                     line_id,
-                    RenderNodeType::TextLine(TextLineNode::new(advance, advance * 0.85)),
-                    BoundingBox::new(char_x, char_y, char_width, advance),
+                    RenderNodeType::TextLine(TextLineNode::new(ci.advance, ci.glyph_height * 0.85)),
+                    BoundingBox::new(char_x, char_y, char_width, ci.advance),
                 );
 
                 let run_id = tree.next_id();
@@ -623,18 +665,18 @@ impl LayoutEngine {
                             .get(ci.char_style_id as usize)
                             .map(|cs| cs.border_fill_id)
                             .unwrap_or(0),
-                        baseline: advance * 0.85,
+                        baseline: ci.glyph_height * 0.85,
                         field_marker: FieldMarkerType::None,
                         layout_positions: None,
                         display_text: None,
                     }),
-                    BoundingBox::new(char_x, char_y, char_width, advance),
+                    BoundingBox::new(char_x, char_y, char_width, ci.glyph_height),
                 );
 
                 line_node.children.push(run_node);
                 cell_node.children.push(line_node);
 
-                char_y += advance;
+                char_y += ci.advance;
             }
 
             col_x -= col.col_spacing;
@@ -657,6 +699,7 @@ impl LayoutEngine {
         clamp_header_negative_para_offset: bool,
         // [Task #1138] 표 셀 컨텍스트: (section_idx, outer_para_idx, outer_table_ctrl_idx, cell_idx, cell_para_idx, inner_control_idx)
         table_cell_ctx: Option<(usize, usize, usize, usize, usize, usize)>,
+        edit_source: Option<(usize, usize, &CellContext)>,
     ) {
         self.layout_cell_shape_with_parent_path(
             tree,
@@ -671,6 +714,7 @@ impl LayoutEngine {
             clamp_header_negative_para_offset,
             table_cell_ctx,
             &[],
+            edit_source,
         );
     }
 
@@ -690,6 +734,7 @@ impl LayoutEngine {
         clamp_header_negative_para_offset: bool,
         table_cell_ctx: Option<(usize, usize, usize, usize, usize, usize)>,
         parent_cell_path: &[CellPathEntry],
+        edit_source: Option<(usize, usize, &CellContext)>,
     ) {
         let child_common = shape.common();
 
@@ -737,7 +782,10 @@ impl LayoutEngine {
                 }
                 HorzRelTo::Column => (inner_area.x, inner_area.width),
             };
-            let x = match child_common.horz_align {
+            let x = match child_common
+                .horz_align
+                .on_page(self.current_page_number.get())
+            {
                 HorzAlign::Right | HorzAlign::Outside => ref_x + ref_w - child_w - h_offset,
                 HorzAlign::Center => ref_x + (ref_w - child_w) / 2.0 + h_offset,
                 _ => {
@@ -802,7 +850,28 @@ impl LayoutEngine {
             parent_cell_path,
             shape_table_cell_ref,
             false,
+            edit_source,
         );
+        // 기존의 평평한 좌표는 배치·paint 키로 남겨 두고 선택에만 전체 소유 경로를 쓴다.
+        if let Some((section_index, control_index, context)) =
+            edit_source.filter(|(_, _, context)| context.path.len() > 1)
+        {
+            for child in &mut cell_node.children[children_before..] {
+                if matches!(
+                    child.node_type,
+                    RenderNodeType::Rectangle(_)
+                        | RenderNodeType::Line(_)
+                        | RenderNodeType::Ellipse(_)
+                        | RenderNodeType::Path(_)
+                ) {
+                    child.cell_shape_edit_source = Some(Box::new(CellShapeEditSource {
+                        section_index,
+                        control_index,
+                        context: context.clone(),
+                    }));
+                }
+            }
+        }
         // Cell-local paint order is settled after all paragraphs are assembled.
         // BehindText must move below even the text emitted before its anchor.
         if !child_common.treat_as_char {
@@ -857,6 +926,7 @@ impl LayoutEngine {
         bin_data_content: &[BinDataContent],
         host_alignment: Alignment,
         inline_x: Option<f64>,
+        edit_enclosing_ctx: Option<(usize, &CellContext)>,
     ) -> f64 {
         if table.cells.is_empty() {
             return y_start;
@@ -873,6 +943,7 @@ impl LayoutEngine {
         // 글상자 내부 표: 셀 너비 합이 컨테이너 폭을 초과하면 비례 축소
         let col_sum: f64 = col_widths.iter().sum();
         let _rows = self.table_rows_scope(table);
+        let _row_heights = self.table_row_heights_scope(table, styles);
         let max_w = {
             let common_w = hwpunit_to_px(table.common.width as i32, self.dpi);
             if common_w > 0.0 && common_w < container.width {
@@ -1134,6 +1205,7 @@ impl LayoutEngine {
                         &composed_paras,
                         &cell.paragraphs,
                         styles,
+                        Some(inner_width),
                     ))
                     .max(self.calc_nested_controls_bottom_height(
                         table,
@@ -1142,7 +1214,12 @@ impl LayoutEngine {
                         styles,
                     ))
             } else {
-                self.calc_composed_paras_content_height(&composed_paras, &cell.paragraphs, styles)
+                self.calc_composed_paras_content_height(
+                    &composed_paras,
+                    &cell.paragraphs,
+                    styles,
+                    Some(inner_width),
+                )
             };
             // 빈 앵커의 도형만 담은 칸은 저장 글줄과 그 도형을 함께 정렬한다.
             // 텍스트가 있는 칸의 글 앞 개체는 기존처럼 텍스트 높이에 포함하지 않는다.
@@ -1199,6 +1276,8 @@ impl LayoutEngine {
                 width: inner_width,
                 height: inner_height,
             };
+            // [#10460] 이 칸 안 개체의 상대 크기는 칸을 종이로, 칸 안쪽을 쪽으로 잰다.
+            let _cell_object_size_frame = self.enter_cell_object_size_frame(cell, table);
 
             let mut para_y = text_y_start;
             let para_count = composed_paras.len();
@@ -1209,15 +1288,16 @@ impl LayoutEngine {
                 .enumerate()
             {
                 let para_y_before_compose = para_y;
+                let cell_step = |control_index| CellPathEntry {
+                    control_index,
+                    cell_index: cell_idx,
+                    cell_para_index: pidx,
+                    text_direction: cell.text_direction,
+                };
                 // enclosing context가 있으면 글상자 경로 + 표 셀 경로를 합성
                 let cell_ctx = enclosing_ctx.map(|(sec_idx, para_idx, parent_path, table_ci)| {
                     let mut path = parent_path.to_vec();
-                    path.push(CellPathEntry {
-                        control_index: table_ci,
-                        cell_index: cell_idx,
-                        cell_para_index: pidx,
-                        text_direction: cell.text_direction,
-                    });
+                    path.push(cell_step(table_ci));
                     (
                         sec_idx,
                         para_idx,
@@ -1232,6 +1312,18 @@ impl LayoutEngine {
                     Some((s, p, c)) => (s, pidx, Some(c)),
                     None => (0, 0, None),
                 };
+                let edit_ctx = edit_enclosing_ctx
+                    .zip(enclosing_ctx)
+                    .filter(|_| {
+                        para.controls
+                            .iter()
+                            .any(|control| matches!(control, Control::Shape(_)))
+                    })
+                    .map(|((section, parent), (_, _, _, table_ci))| {
+                        let mut context = parent.clone();
+                        context.path.push(cell_step(table_ci));
+                        (section, context)
+                    });
                 let numbered_comp = self.apply_paragraph_numbering(Some(composed), para, styles, 0);
                 let composed_for_layout = numbered_comp.as_ref().unwrap_or(composed);
                 para_y = self.layout_composed_paragraph(
@@ -1252,7 +1344,6 @@ impl LayoutEngine {
                         && !(pidx == 0 && first_para_lead > 0.0),
                     pidx + 1 == para_count,
                     0.0,
-                    None,
                     Some(para),
                     Some(bin_data_content),
                     None, // 셀 컨텍스트 — wrap zone 무관
@@ -1412,6 +1503,111 @@ impl LayoutEngine {
                                 );
                             }
                         }
+                        Control::Table(nested) if nested.common.treat_as_char => {
+                            // The paragraph renderer defers object-only cell lines to their
+                            // owning cell. A textbox table must paint those child tables too.
+                            if tree
+                                .get_inline_shape_position(
+                                    sec_for_layout,
+                                    para_for_layout,
+                                    ctrl_idx,
+                                    ctx.as_ref(),
+                                )
+                                .is_some()
+                            {
+                                continue;
+                            }
+                            let line = super::control_line_seg_index(para, ctrl_idx).unwrap_or(0);
+                            let alignment = styles
+                                .para_styles
+                                .get(para.para_shape_id as usize)
+                                .map(|style| style.alignment)
+                                .unwrap_or(Alignment::Left);
+                            let mut line_width = 0.0;
+                            let mut preceding_width = 0.0;
+                            let mut contains_table = false;
+                            for &(_, width, ci) in &composed.tac_controls {
+                                if super::control_line_seg_index(para, ci).unwrap_or(0) != line {
+                                    continue;
+                                }
+                                let width = hwpunit_to_px(width, self.dpi)
+                                    + match para.controls.get(ci) {
+                                        Some(Control::Table(t)) => hwpunit_to_px(
+                                            i32::from(t.outer_margin_left)
+                                                + i32::from(t.outer_margin_right),
+                                            self.dpi,
+                                        ),
+                                        _ => 0.0,
+                                    };
+                                line_width += width;
+                                if ci < ctrl_idx {
+                                    preceding_width += width;
+                                }
+                                contains_table |= ci == ctrl_idx;
+                            }
+                            if !contains_table {
+                                line_width += hwpunit_to_px(
+                                    nested.flow_width_hu() as i32
+                                        + i32::from(nested.outer_margin_left)
+                                        + i32::from(nested.outer_margin_right),
+                                    self.dpi,
+                                );
+                            }
+                            let align_offset = match alignment {
+                                Alignment::Center | Alignment::Distribute => {
+                                    (inner_area.width - line_width).max(0.0) / 2.0
+                                }
+                                Alignment::Right => (inner_area.width - line_width).max(0.0),
+                                _ => 0.0,
+                            };
+                            let table_x = inner_area.x
+                                + align_offset
+                                + preceding_width
+                                + hwpunit_to_px(i32::from(nested.outer_margin_left), self.dpi);
+                            let table_y = para
+                                .line_segs
+                                .get(line)
+                                .map_or(para_y_before_compose, |seg| {
+                                    text_y_start + hwpunit_to_px(seg.vertical_pos, self.dpi)
+                                })
+                                + hwpunit_to_px(i32::from(nested.outer_margin_top), self.dpi);
+                            let nested_ctx = ctx.clone().map(|mut context| {
+                                context.path.push(CellPathEntry {
+                                    control_index: ctrl_idx,
+                                    cell_index: 0,
+                                    cell_para_index: 0,
+                                    text_direction: 0,
+                                });
+                                context
+                            });
+                            self.layout_table(
+                                tree,
+                                &mut cell_node,
+                                nested,
+                                sec_for_layout,
+                                styles,
+                                0,
+                                &inner_area,
+                                table_y,
+                                bin_data_content,
+                                None,
+                                usize::from(nested_ctx.is_some()),
+                                Some((para_for_layout, ctrl_idx)),
+                                alignment,
+                                nested_ctx,
+                                0.0,
+                                0.0,
+                                Some(table_x),
+                                None,
+                                None,
+                                None,
+                                false,
+                                false,
+                                0.0,
+                                None,
+                                Self::standalone_table_char_border_fill(Some(para), nested, styles),
+                            );
+                        }
                         Control::Shape(shape) => {
                             let para_alignment = styles
                                 .para_styles
@@ -1496,24 +1692,10 @@ impl LayoutEngine {
                                 shape_y = inline_y;
                                 shape_alignment = Alignment::Left;
                             }
-                            let (table_cell_ctx, shape_parent_path) = match enclosing_ctx {
-                                Some((sec_idx, outer_pi, parent_path, table_ci)) => {
-                                    let mut path = parent_path.to_vec();
-                                    path.push(CellPathEntry {
-                                        control_index: table_ci,
-                                        cell_index: cell_idx,
-                                        cell_para_index: pidx,
-                                        text_direction: cell.text_direction,
-                                    });
-                                    (
-                                        Some((
-                                            sec_idx, outer_pi, table_ci, cell_idx, pidx, ctrl_idx,
-                                        )),
-                                        path,
-                                    )
-                                }
-                                None => (None, Vec::new()),
-                            };
+                            let table_cell_ctx =
+                                enclosing_ctx.map(|(sec_idx, outer_pi, _, table_ci)| {
+                                    (sec_idx, outer_pi, table_ci, cell_idx, pidx, ctrl_idx)
+                                });
                             self.layout_cell_shape_with_parent_path(
                                 tree,
                                 &mut cell_node,
@@ -1526,7 +1708,13 @@ impl LayoutEngine {
                                 bin_data_content,
                                 false,
                                 table_cell_ctx,
-                                &shape_parent_path,
+                                ctx.as_ref().map_or(&[], |ctx| ctx.path.as_slice()),
+                                edit_ctx
+                                    .as_ref()
+                                    .map(|(sec, ctx)| (*sec, ctrl_idx, ctx))
+                                    .or_else(|| {
+                                        ctx.as_ref().map(|ctx| (sec_for_layout, ctrl_idx, ctx))
+                                    }),
                             );
                         }
                         _ => {}

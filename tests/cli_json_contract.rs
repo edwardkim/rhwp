@@ -26,6 +26,52 @@ fn run(args: &[&str]) -> Output {
         .expect("rhwp 실행 실패")
 }
 
+#[test]
+fn capabilities_expose_direct_pdf_preflight_as_a_separate_json_contract() {
+    let out = run(&["capabilities", "--search", "export-pdf", "--json"]);
+    assert!(out.status.success());
+    let response: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let pdf = response["commands"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|entry| entry["name"] == "export-pdf")
+        .unwrap();
+    assert!(pdf["flags"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|flag| flag == "--preflight"));
+    assert!(pdf["recordFields"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|field| field == "output"));
+    assert!(!pdf["recordFields"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|field| field == "admitted"));
+    let check = &pdf["preflight"];
+    assert_eq!(check["backend"], "direct");
+    assert_eq!(check["requiresFeature"], "native-skia");
+    assert_eq!(check["available"], cfg!(feature = "native-skia"));
+    assert_eq!(
+        check["recordFields"],
+        serde_json::json!([
+            "schemaVersion",
+            "backend",
+            "mode",
+            "admitted",
+            "issues",
+            "truncated",
+            "limitReached",
+            "workItemsChecked",
+            "limits"
+        ])
+    );
+}
+
 /// stdin 으로 파일 목록을 흘려 넣는 batch 실행 헬퍼.
 fn run_with_stdin(args: &[&str], stdin_body: &str) -> Output {
     let mut child = Command::new(rhwp_bin())

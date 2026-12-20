@@ -191,6 +191,7 @@ pub(super) fn starts_item(text: &str) -> bool {
         '◦' | '•' | '●' | '○' | '■' | '□' | '▪' | '◆' | '◇' | '▶' | '※' => {
             true
         }
+        'ㅇ' | '-' => chars.next().is_some_and(char::is_whitespace),
         '0'..='9' => {
             let rest = text.trim_start_matches(|c: char| c.is_ascii_digit());
             text.len() - rest.len() <= 2 && (closes(rest, '.') || closes(rest, ')'))

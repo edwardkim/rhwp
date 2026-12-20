@@ -10,7 +10,7 @@
 use crate::model::header_footer::{HeaderFooterApply, MasterPage};
 
 use super::context::SerializeContext;
-use super::section::{render_hp_p_open_with_storage, render_paragraph_parts_with_storage};
+use super::section::{render_detached_paragraph_parts_with_storage, render_hp_p_open_with_storage};
 use super::utils::{xml_error, xml_value};
 use super::SerializeError;
 
@@ -83,7 +83,7 @@ where
     let mut vert_cursor: u32 = 0;
     for p in &mp.paragraphs {
         let (runs, linesegs, advance) =
-            render_paragraph_parts_with_storage(p, vert_cursor, ctx, storage)?;
+            render_detached_paragraph_parts_with_storage(p, vert_cursor, ctx, storage)?;
         ctx.check_storage()?;
         vert_cursor = advance;
         let pid = ctx.next_para_id();

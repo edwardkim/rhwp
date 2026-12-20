@@ -26,6 +26,7 @@ import { drawPrintAreaImage } from './canvaskit/print-image-sampling.ts';
 import { printRectangleClip, printRectangleFill, printBitmapImage, printPicturePenWidth } from './canvaskit/print-device-rectangle.ts';
 import CanvasKitInit from 'canvaskit-wasm';
 import { blake3 } from '@noble/hashes/blake3.js';
+import { bytesToHex } from '@noble/hashes/utils.js';
 import type {
   Canvas,
   CanvasKit,
@@ -160,7 +161,7 @@ import { BoundedReplayLog, emptyImageEffectDiagnostics,
   type CanvasKitEquationReplayDiagnostic, type CanvasKitImageRecoveryDiagnostic,
   type CanvasKitTextReplayDiagnostic, type LayerTextVariantGroupReport,
   type LayerTextVariantReplayStatus } from './canvaskit/replay-diagnostics';
-import { decodeBrowserImage } from './canvaskit/browser-image-decoder';
+import { CanvasKitImageCapacityError, decodeBrowserImage } from './canvaskit/browser-image-decoder';
 import { BoundedNativeCache } from './canvaskit/bounded-native-cache';
 import { replayFingerprint } from './canvaskit/replay-fingerprint';
 import { CanvasKitSurfaceCache } from './canvaskit/surface-cache';
@@ -314,6 +315,10 @@ export interface CanvasKitRenderDiagnostics {
   mipmapCacheBytes: number;
   mipmapCacheHits: number;
   mipmapCacheMisses: number;
+  preparedBitmapCacheEntries: number;
+  preparedBitmapCacheBytes: number;
+  preparedBitmapCacheHits: number;
+  preparedBitmapCacheMisses: number;
   imageFailureCacheHits: number;
   imageFailures: CanvasKitImageFailureDiagnostic[];
   localTypefaceCount: number;
@@ -395,6 +400,23 @@ export type CanvasKitReadinessBlocker =
   | 'imageReplayFailure'
   | 'localFontsPending';
 
+const HATCH_TILE_DOTS = 8;
+
+/** Area covered by a one-dot diagonal stroke, as in Native Skia's hatch tile. */
+function printDiagonalHatchCoverage(kind: number, x: number, y: number): number {
+  const fallingPhase = Math.abs(x - y);
+  const risingPhase = (x + y) % HATCH_TILE_DOTS;
+  const falling = Math.min(fallingPhase, HATCH_TILE_DOTS - fallingPhase);
+  const rising = Math.min(risingPhase, HATCH_TILE_DOTS - risingPhase);
+  if (kind === 5) {
+    if (falling === 0 && rising === 0) return 1;
+    // At the crossing the two neighboring triangles overlap.
+    if (falling === 1 && rising === 1) return Math.SQRT1_2 - 0.25;
+  }
+  const distance = kind === 2 ? falling : kind === 3 ? rising : Math.min(falling, rising);
+  return distance === 0 ? Math.SQRT2 - 0.5 : distance === 1 ? 0.25 : 0;
+}
+
 export class CanvasKitLayerRenderer {
   // Prevent pathological tiled fills from monopolizing the render loop.
   private static readonly MAX_IMAGE_TILE_DRAWS = 4096;
@@ -418,7 +440,16 @@ export class CanvasKitLayerRenderer {
   private static readonly MAX_BUNDLED_FONT_BYTES = 32 * 1024 * 1024;
 
   private readonly imageCache = new Map<string, { image: SkImage; pixels: number }>();
+  // Immutable base64 digests and the immediately prepared page's owned
+  // encoded bytes share a single budget. Neither retains native images.
+  private readonly encodings = new BoundedNativeCache<string | Uint8Array>(
+    CanvasKitLayerRenderer.MAX_IMAGE_CACHE_ENTRIES, 24 * 1024 * 1024, () => {},
+  );
+  private preparedImageTree?: WeakRef<PageLayerTree | PageLayerTreeV2>;
   private readonly mipmapImages = new BoundedNativeCache<SkImage>(32, 64 * 1024 * 1024, image => image.delete());
+  private readonly preparedBitmapImages = new BoundedNativeCache<{ image: SkImage; bbox: Float64Array }>(
+    32, 32 * 1024 * 1024, entry => entry.image.delete(),
+  );
   private readonly imageNativeKeys = new WeakMap<SkImage, string>();
   private readonly croppedEffectImages = new WeakMap<SkImage, { width: number; height: number }>();
   private nextImageKey = 1;
@@ -436,6 +467,8 @@ export class CanvasKitLayerRenderer {
   private nextTypefaceId = 1;
   private readonly fallbackFamilyCache = new Map<string, CanvasKitLocalTypeface | null>();
   private readonly treeFingerprints = new WeakMap<PageLayerTree, Set<string>>();
+  private pictureSlots: WeakMap<LayerNode, number> | null = null;
+  private pictureCount = 0;
   private currentTreeFingerprint: string | null = null;
   private currentPictureContext: string | null = null;
   private currentPageExtent: LayerBounds | null = null;
@@ -443,7 +476,9 @@ export class CanvasKitLayerRenderer {
   private recordingStaticPicture = false;
   private imageResourceRevision = 0;
   private readonly imageDecodeFailures = new Map<string, CanvasKitImageFailureReason>();
-  private readonly pendingImageLoads = new Map<string, { promise: Promise<void>; cancel(): void }>();
+  private replaySawPendingImage = false;
+  private replayingPreparedPage = false;
+  private readonly pendingImageLoads = new Map<string, { promise: Promise<void>; pixels: number; cancel(): void }>();
   private readonly currentImageFailures = new Map<string, CanvasKitImageFailureDiagnostic>();
   private readonly svgGlyphPathCache = new Map<string, StaticSvgPathLayer[]>();
   private readonly svgGlyphParseFailures = new Set<string>();
@@ -959,18 +994,30 @@ export class CanvasKitLayerRenderer {
     return registered;
   }
 
-  /** 브라우저 image decode가 필요한 자원은 첫 surface replay 전에 준비한다. */
+  private releasePreparedImageBytes(): void {
+    if (!this.preparedImageTree) return;
+    this.preparedImageTree = undefined;
+    this.encodings.deleteWhere((_key, value) => typeof value !== 'string');
+  }
+
+  /** Set ownsSourceBytes only for the bridge's private, freshly copied WASM buffers. */
   preparePageResources(
     tree: PageLayerTree | PageLayerTreeV2,
     resolveImageBytes?: (key: string) => Uint8Array | null,
     documentGeneration?: number,
+    ownsSourceBytes = false,
   ): Promise<void> | null {
     if (documentGeneration !== undefined) this.syncDocumentGeneration(documentGeneration);
+    this.releasePreparedImageBytes();
+    if (ownsSourceBytes && documentGeneration !== undefined && resolveImageBytes) {
+      this.preparedImageTree = new WeakRef(tree);
+    }
     tree = normalizeTextV2Tree(tree);
     const previousResources = this.currentResources;
     const previousResolver = this.currentImageBytesResolver;
     this.currentResources = tree.resources;
     this.currentImageBytesResolver = resolveImageBytes;
+    const pending = new Set<Promise<void>>();
     const nodes = [tree.root];
     let work = 0;
     try {
@@ -979,18 +1026,22 @@ export class CanvasKitLayerRenderer {
         if (node.kind === 'group') nodes.push(...node.children);
         else if ((node.kind === 'clipRect' || node.kind === 'clipPath')) nodes.push(node.child);
         else for (const op of node.ops) {
-          if (op.type === 'image' && !this.printMetafileBytes(op)) this.imageForOp(op);
+          if (op.type === 'image' && !this.printMetafileBytes(op)) this.imageForOp(op, pending);
           else if (op.type === 'pageBackground' && op.image) {
-            this.imageForOp(this.pageBackgroundImageOp(op));
+            this.imageForOp(this.pageBackgroundImageOp(op), pending);
           }
         }
       }
+    } catch (error) {
+      this.releasePreparedImageBytes();
+      throw error;
     } finally {
       this.currentResources = previousResources;
       this.currentImageBytesResolver = previousResolver;
     }
-    const pending = [...this.pendingImageLoads.values()].map(load => load.promise);
-    return pending.length === 0 ? null : Promise.all(pending).then(() => {});
+    // Asynchronous preparations can be superseded or cancelled before replay.
+    if (pending.size) this.releasePreparedImageBytes();
+    return pending.size === 0 ? null : Promise.all(pending).then(() => {});
   }
 
   renderPage(
@@ -1002,11 +1053,14 @@ export class CanvasKitLayerRenderer {
     documentGeneration = 0,
     resolveImageBytes?: (key: string) => Uint8Array | null,
     marginGuides?: { edges: PageMarginGuideEdges; displayScale: number },
+    resourcesPrepared = false,
   ): HTMLCanvasElement {
     if (this.disposed) {
       throw new Error('CanvasKit renderer가 이미 dispose되었습니다');
     }
     this.syncDocumentGeneration(documentGeneration);
+    this.replayingPreparedPage = resourcesPrepared;
+    this.replaySawPendingImage = false;
     this.svgRasterScale = scale;
     this.unsupportedOps.clear();
     this.currentImageFailures.clear();
@@ -1042,7 +1096,11 @@ export class CanvasKitLayerRenderer {
       this.currentProfile = tree.profile ?? 'screen';
       this.currentRasterClipCoverage = tree.rasterClipCoverage ?? (this.currentProfile === 'print');
       this.currentRasterScale = scale;
-      this.currentImageBytesResolver = resolveImageBytes;
+      this.currentImageBytesResolver = resourcesPrepared && this.preparedImageTree?.deref() === inputTree
+        && resolveImageBytes ? key => {
+          const bytes = this.encodings.get(key);
+          return bytes instanceof Uint8Array ? bytes : resolveImageBytes(key);
+        } : resolveImageBytes;
       this.currentFontResources = tree.fontResources;
       this.glyphRunFonts.registerResources(
         tree.fontResources,
@@ -1058,7 +1116,8 @@ export class CanvasKitLayerRenderer {
       );
       this.selectedTextVariantOps = new WeakSet<LayerPaintOp>();
       const hasPageBackground = this.selectTextVariants(tree.root, canvas);
-      this.currentTreeFingerprint = replayFingerprint(tree);
+      // The only consumer of the page fingerprint is the picture cache.
+      this.currentTreeFingerprint = this.pictureSlots ? replayFingerprint(tree) : null;
       this.currentDeviceStrokeFloor = Number.isFinite(scale) && scale > 0 ? 1 / scale : 0;
       // The stroke floor follows the scale, so static pictures are recorded per scale.
       this.currentPictureContext = this.currentTreeFingerprint
@@ -1109,6 +1168,9 @@ export class CanvasKitLayerRenderer {
       this.recordRenderFailure(error);
       throw error;
     } finally {
+      this.replayingPreparedPage = false;
+      this.pictureSlots = null;
+      this.pictureCount = 0;
       this.currentTreeFingerprint = null;
       this.currentPictureContext = null;
       this.currentDeviceStrokeFloor = 0;
@@ -1121,6 +1183,7 @@ export class CanvasKitLayerRenderer {
       this.preferRasterDepth = 0;
       this.currentResources = undefined;
       this.currentImageBytesResolver = undefined;
+      this.releasePreparedImageBytes();
       this.currentFontResources = undefined;
       this.currentShowParagraphMarks = false;
       this.currentShowControlCodes = false;
@@ -1132,6 +1195,7 @@ export class CanvasKitLayerRenderer {
   }
 
   releaseLayerTree(tree: PageLayerTree | PageLayerTreeV2): void {
+    if (this.preparedImageTree?.deref() === tree) this.releasePreparedImageBytes();
     const fingerprints = this.treeFingerprints.get(tree as PageLayerTree);
     if (fingerprints) this.staticPictures.deleteWhere((_key, entry) => fingerprints.has(entry.treeFingerprint));
     this.treeFingerprints.delete(tree as PageLayerTree);
@@ -1158,10 +1222,12 @@ export class CanvasKitLayerRenderer {
     this.cancelDocumentPreparation();
     for (const entry of this.imageCache.values()) entry.image?.delete?.();
     this.imageCache.clear();
+    this.encodings.clear(true);
     this.imageRecoveryByKey.clear();
     this.resetImageEffectDiagnostics(); this.resetImageDiagnostics(); this.resetTextReplayDiagnostics(); this.resetEquationReplayDiagnostics(); this.resetPatternDiagnostics();
     this.textVariantReports.clear(); this.textVariantReportParts = 0; this.textV2ValidationIssues = []; this.imageRecoveries.clear();
     this.mipmapImages.clear(true);
+    this.preparedBitmapImages.clear(true);
     this.imageCachePixels = 0;
     this.imageDecodeFailures.clear();
     this.svgGlyphPathCache.clear();
@@ -1200,6 +1266,7 @@ export class CanvasKitLayerRenderer {
   }
 
   cancelDocumentPreparation(): void {
+    this.releasePreparedImageBytes();
     for (const load of this.pendingImageLoads.values()) load.cancel();
     this.pendingImageLoads.clear();
     for (const request of this.bundledFontRequests) {
@@ -1224,7 +1291,7 @@ export class CanvasKitLayerRenderer {
     if (lastUnexpectedUnsupportedOps.length > 0) readinessBlockers.push('unexpectedUnsupportedOps');
     if (this.currentImageFailures.size > 0) readinessBlockers.push('imageReplayFailure');
     if (this.localTypefacePending.size > 0) readinessBlockers.push('localFontsPending');
-    if (this.pendingImageLoads.size > 0) readinessBlockers.push('imageReplayFailure');
+    if (this.replaySawPendingImage) readinessBlockers.push('imageReplayFailure');
     return {
       surfaceCreated: this.surfaceCache.created,
       surfaceReused: this.surfaceCache.reused,
@@ -1268,6 +1335,10 @@ export class CanvasKitLayerRenderer {
       mipmapCacheBytes: this.mipmapImages.bytes,
       mipmapCacheHits: this.mipmapImages.hits,
       mipmapCacheMisses: this.mipmapImages.misses,
+      preparedBitmapCacheEntries: this.preparedBitmapImages.size,
+      preparedBitmapCacheBytes: this.preparedBitmapImages.bytes,
+      preparedBitmapCacheHits: this.preparedBitmapImages.hits,
+      preparedBitmapCacheMisses: this.preparedBitmapImages.misses,
       imageFailureCacheHits: this.imageFailureCacheHits,
       imageFailures: [...this.currentImageFailures.values()].map((failure) => ({ ...failure })),
       localTypefaceCount: this.localTypefaces.size,
@@ -1588,6 +1659,11 @@ export class CanvasKitLayerRenderer {
   /** Select replay variants in every leaf and report whether the page supplies its own clear color. */
   private selectTextVariants(node: LayerNode, canvas: SkCanvas): boolean {
     if (node.kind === 'group') {
+      if (node.cacheHint === 'staticSubtree' || node.cacheHint === 'preferVectorRecording') {
+        // Use the existing ordered walk. A slot means the same group only
+        // within the same full page fingerprint, including all resources.
+        (this.pictureSlots ??= new WeakMap()).set(node, this.pictureCount++);
+      }
       let hasPageBackground = false;
       for (const child of node.children) {
         if (this.selectTextVariants(child, canvas)) hasPageBackground = true;
@@ -1835,14 +1911,16 @@ export class CanvasKitLayerRenderer {
   }
 
   private renderNodeContents(canvas: SkCanvas, node: LayerNode, profile: LayerRenderProfile,
-    replayPlane: CanvasKitReplayPlane, inheritedLayer: LayerInfo | null): void {
+    replayPlane: CanvasKitReplayPlane, inheritedLayer: LayerInfo | null,
+    pictureSlot?: number): void {
     const activeLayer = node.layer ?? inheritedLayer;
     if (node.kind === 'group' && Array.isArray(node.groupKind?.paintTransform)) {
       const [a,b,c,d,e,f] = node.groupKind.paintTransform as number[];
       canvas.save();
       try {
         canvas.concat([a,c,e,b,d,f,0,0,1]);
-        this.renderNodeContents(canvas, { ...node, groupKind: { ...node.groupKind, paintTransform: undefined } }, profile, replayPlane, inheritedLayer);
+        this.renderNodeContents(canvas, { ...node, groupKind: { ...node.groupKind, paintTransform: undefined } },
+          profile, replayPlane, inheritedLayer, this.pictureSlots?.get(node));
       } finally { canvas.restore(); }
       return;
     }
@@ -1856,7 +1934,13 @@ export class CanvasKitLayerRenderer {
       const deviceMatrix = profile === 'print' ? strokeDeviceMatrix : null;
       const inverseMatrix = deviceMatrix ? this.canvasKit.Matrix?.invert(deviceMatrix) : null;
       if (recordingBounds && (profile !== 'print' || inverseMatrix)) {
-        const nodeKey = replayFingerprint([node, activeLayer, strokeDeviceMatrix]);
+        // A group can be shared by two parents with different inherited layers.
+        // The external device matrix can also vary independently of the page.
+        pictureSlot ??= this.pictureSlots?.get(node);
+        const nodeKey = pictureSlot === undefined || (strokeDeviceMatrix && !strokeDeviceMatrix.every(Number.isFinite))
+          ? replayFingerprint([node, activeLayer, strokeDeviceMatrix])
+          : JSON.stringify([pictureSlot, activeLayer && [activeLayer.textWrap, activeLayer.zOrder,
+            activeLayer.stableIndex, activeLayer.masterPage], strokeDeviceMatrix && Array.from(strokeDeviceMatrix)]);
         if (nodeKey) {
           const key = `${this.currentPictureContext}:${profile}:${replayPlane}:${nodeKey}`;
           const cached = this.staticPictures.get(key);
@@ -1911,8 +1995,9 @@ export class CanvasKitLayerRenderer {
             };
             // SkPicture's own estimate excludes retained images/fonts, so charge those as well.
             const bytes = Math.ceil(picture.approximateBytesUsed() + this.imageCachePixels * 4
-              + this.mipmapImages.bytes + this.glyphRunFonts.diagnostics().bytes + JSON.stringify(metadata).length * 2);
-            if (this.pendingImageLoads.size === 0 && this.localTypefacePending.size === 0
+              + this.mipmapImages.bytes + this.preparedBitmapImages.bytes
+              + this.glyphRunFonts.diagnostics().bytes + JSON.stringify(metadata).length * 2);
+            if (!this.replaySawPendingImage && this.localTypefacePending.size === 0
               && this.staticPictures.set(key, { picture, treeFingerprint: this.currentTreeFingerprint,
                 diagnostics: metadata, inverseMatrix }, bytes)) {
               picture = null;
@@ -2346,7 +2431,7 @@ export class CanvasKitLayerRenderer {
     if (this.renderPrintMetafile(canvas, op)) return;
     const image = this.imageForOp(op);
     if (!image) {
-      if (this.pendingImageLoads.size > 0) return;
+      if (this.replaySawPendingImage) return;
       this.unsupportedOps.add('image:decodeFailed');
       return;
     }
@@ -2874,16 +2959,22 @@ export class CanvasKitLayerRenderer {
       op.originalSizeHu,
     );
     const opacity = Number.isFinite(op.opacity) ? Math.max(0, Math.min(1, op.opacity ?? 1)) : 1;
+    // Tiles share the image transform. Device-space reconstruction restores the canvas before returning.
+    let deviceMatrix: number[] | null | undefined;
+    const getDeviceMatrix = () => {
+      if (deviceMatrix === undefined) deviceMatrix = canvas.getTotalMatrix?.() ?? null;
+      return deviceMatrix;
+    };
     const drawImage = (dstX: number, dstY: number, dstW: number, dstH: number) => {
       if (this.currentProfile === 'print' && op.printImageCoverage === 'device') {
-        const mapped = printBitmapImage(canvas, { x: dstX, y: dstY, width: dstW, height: dstH });
+        const mapped = printBitmapImage(canvas, { x: dstX, y: dstY, width: dstW, height: dstH }, getDeviceMatrix());
         dstX = mapped.x; dstY = mapped.y; dstW = mapped.width; dstH = mapped.height;
       }
       if ((op.imageReconstruction === 'printArea' || op.imageReconstruction === 'printMaskedArea') && !crop && opacity === 1
         && this.currentProfile === 'print' && this.preferRasterDepth === 0 && this.currentPageExtent
         && drawPrintAreaImage(this.canvasKit, canvas, image,
           { x: dstX, y: dstY, width: dstW, height: dstH }, this.currentPageExtent, this.currentRasterScale,
-          op.imageReconstruction === 'printMaskedArea' ? this.printMaskedImageBytes(op) : undefined)) return;
+          op.imageReconstruction === 'printMaskedArea' ? this.printMaskedImageBytes(op) : undefined, getDeviceMatrix())) return;
       const src = crop
         ? this.canvasKit.XYWHRect(crop.x, crop.y, crop.width, crop.height)
         : this.canvasKit.XYWHRect(0, 0, imageWidth, imageHeight);
@@ -2892,9 +2983,14 @@ export class CanvasKitLayerRenderer {
       // grayscale and tone retain the profile's ordinary sampling policy.
       const binaryEffectWasApplied = !!canvasKitImageEffectKey(op)
         && (op.effect === 'blackWhite' || op.effect === 'pattern8x8');
-      const matrix = canvas.getTotalMatrix?.();
-      const sourceFiltering = magnificationFiltering(
-        op.imageInterpolation,
+      const canUseSourceFiltering = bitmapFiltering === undefined && !binaryEffectWasApplied;
+      const interpolation = canUseSourceFiltering && (op.imageInterpolation === 'nearest' || op.imageInterpolation === 'linear')
+        ? op.imageInterpolation : undefined;
+      const canPrepareRaster = canUseSourceFiltering && !crop && this.preferRasterDepth === 0
+        && (profile === 'print' || profile === 'highQuality');
+      const matrix = interpolation !== undefined || canPrepareRaster ? getDeviceMatrix() : null;
+      const sourceFiltering = interpolation === undefined ? undefined : magnificationFiltering(
+        interpolation,
         crop?.width ?? imageWidth, crop?.height ?? imageHeight,
         dstW * (matrix ? Math.hypot(matrix[0], matrix[3]) : 1),
         dstH * (matrix ? Math.hypot(matrix[1], matrix[4]) : 1),
@@ -2903,60 +2999,21 @@ export class CanvasKitLayerRenderer {
       // 실제 crop은 기존 source 선택을 유지한다. Glyph bitmap은 이 메서드의
       // 기본 Screen 경로를 사용하므로 그림용 축소를 글꼴에 적용하지 않는다.
       if (!crop && explicitFiltering === undefined && !binaryEffectWasApplied
-        && this.preferRasterDepth === 0 && (profile === 'print' || profile === 'highQuality')) {
-        if (matrix && matrix.length === 9 && matrix[6] === 0 && matrix[7] === 0 && matrix[8] === 1
-          && matrix[1] === 0 && matrix[3] === 0 && matrix[0] > 0 && matrix[4] > 0
-          && dstW * matrix[0] < imageWidth && dstH * matrix[4] < imageHeight) {
-          const query = (bitmapRasterWasm as unknown as {
-            prepareBitmapRaster?: (
-              bytes: Uint8Array, destination: Float64Array, matrix: Float64Array, profile: string,
-              paperGrid?: Float64Array | null,
-            ) => { bytes: Uint8Array; bbox: Float64Array } | undefined;
-          }).prepareBitmapRaster;
-          if (typeof query !== 'function') {
-            this.unsupportedOps.add('image:bitmapRasterBindingUnavailable');
-          } else {
-            let prepared: ReturnType<typeof query>;
-            try {
-              prepared = query(
-                image.encodeToBytes() ?? new Uint8Array(),
-                new Float64Array([dstX, dstY, dstW, dstH]),
-                new Float64Array([matrix[0], matrix[3], matrix[1], matrix[4], matrix[2], matrix[5]]),
-                profile,
-                this.currentBitmapPaperGrid,
-              );
-            } catch {
-              this.unsupportedOps.add('image:bitmapRasterPreparationFailed');
-            }
-            if (prepared) {
-              const filtered = this.canvasKit.MakeImageFromEncoded(prepared.bytes);
-              if (!filtered) {
-                this.unsupportedOps.add('image:bitmapRasterDecodeFailed');
-              } else {
-                try {
-                  const [x, y, width, height] = prepared.bbox;
-                  this.drawImageRect(canvas, filtered,
-                    this.canvasKit.XYWHRect(0, 0, filtered.width(), filtered.height()),
-                    this.canvasKit.XYWHRect(x, y, width, height), opacity);
-                  return;
-                } finally {
-                  filtered.delete?.();
-                }
-              }
-            }
-          }
-        }
-      }
+        && this.preferRasterDepth === 0 && (profile === 'print' || profile === 'highQuality')
+        && matrix && matrix.length === 9 && matrix[6] === 0 && matrix[7] === 0 && matrix[8] === 1
+        && matrix[1] === 0 && matrix[3] === 0 && matrix[0] > 0 && matrix[4] > 0
+        && dstW * matrix[0] < imageWidth && dstH * matrix[4] < imageHeight
+        && this.drawPreparedBitmap(canvas, image, [dstX, dstY, dstW, dstH], matrix, profile, opacity)) return;
       const useMipmaps = explicitFiltering === undefined && !binaryEffectWasApplied
         && this.currentProfile !== 'fastPreview' && this.preferRasterDepth === 0
         && (this.renderMode === 'compat' || this.currentProfile === 'print' || this.currentProfile === 'highQuality')
         && ((crop?.width ?? imageWidth) > dstW * 1.2 || (crop?.height ?? imageHeight) > dstH * 1.2
-          || imageRectIsReduced(canvas, image, src, this.canvasKit.XYWHRect(dstX, dstY, dstW, dstH)));
+          || imageRectIsReduced(canvas, image, src, this.canvasKit.XYWHRect(dstX, dstY, dstW, dstH), getDeviceMatrix));
       this.drawImageRect(canvas, image, src, this.canvasKit.XYWHRect(dstX, dstY, dstW, dstH), opacity,
         explicitFiltering ?? (binaryEffectWasApplied ? 'nearest' : 'linear'), useMipmaps,
         op.imageReconstruction === 'catmullRom' && op.imageInterpolation === undefined,
         op.imageAnisotropicReduction === true && op.imageInterpolation === undefined,
-        op.imagePrintFrame);
+        op.imagePrintFrame, getDeviceMatrix);
     };
 
     const fillMode = op.fillMode ?? 'fitToSize';
@@ -2994,26 +3051,90 @@ export class CanvasKitLayerRenderer {
     }
   }
 
+  private drawPreparedBitmap(
+    canvas: SkCanvas, image: SkImage, destination: number[], matrix: ArrayLike<number>,
+    profile: 'print' | 'highQuality', opacity: number,
+  ): boolean {
+    const transform = [matrix[0], matrix[3], matrix[1], matrix[4], matrix[2], matrix[5]];
+    const paperGrid = this.currentBitmapPaperGrid;
+    // The destination phase and the paper grid affect both the pixels and their placement.
+    const key = `${this.imageNativeKey(image)}|${profile}|${destination.join(',')}`
+      + `|${transform.join(',')}|${paperGrid?.join(',') ?? ''}`;
+    let entry = this.preparedBitmapImages.get(key);
+    let temporary: SkImage | undefined;
+    let encodedBytes = 0;
+    if (!entry) {
+      const query = (bitmapRasterWasm as unknown as {
+        prepareBitmapRaster?: (
+          bytes: Uint8Array, destination: Float64Array, matrix: Float64Array, profile: string,
+          paperGrid?: Float64Array | null,
+        ) => { bytes: Uint8Array; bbox: Float64Array } | undefined;
+      }).prepareBitmapRaster;
+      if (typeof query !== 'function') {
+        this.unsupportedOps.add('image:bitmapRasterBindingUnavailable');
+        return false;
+      }
+      let prepared: ReturnType<typeof query>;
+      try {
+        prepared = query(image.encodeToBytes() ?? new Uint8Array(),
+          new Float64Array(destination), new Float64Array(transform), profile, paperGrid);
+      } catch {
+        this.unsupportedOps.add('image:bitmapRasterPreparationFailed');
+      }
+      if (!prepared) return false;
+      const filtered = this.canvasKit.MakeImageFromEncoded(prepared.bytes);
+      if (!filtered) {
+        this.unsupportedOps.add('image:bitmapRasterDecodeFailed');
+        return false;
+      }
+      temporary = filtered;
+      encodedBytes = prepared.bytes.byteLength;
+      entry = { image: filtered, bbox: prepared.bbox };
+    }
+    try {
+      const width = entry.image.width();
+      const height = entry.image.height();
+      const [x, y, destinationWidth, destinationHeight] = entry.bbox;
+      this.drawImageRect(canvas, entry.image, this.canvasKit.XYWHRect(0, 0, width, height),
+        this.canvasKit.XYWHRect(x, y, destinationWidth, destinationHeight), opacity);
+      if (temporary && this.preparedBitmapImages.set(key, entry, width * height * 4 + encodedBytes)) {
+        temporary = undefined;
+      }
+      return true;
+    } finally {
+      temporary?.delete();
+    }
+  }
+
+  private imageNativeKey(image: SkImage): string {
+    let key = this.imageNativeKeys.get(image);
+    if (key === undefined) {
+      key = `nativeImage:${this.nextImageKey++}`;
+      this.imageNativeKeys.set(image, key);
+    }
+    return key;
+  }
+
   private drawImageRect(canvas: SkCanvas, image: SkImage, source: Rect, dest: Rect, opacity = 1,
     filtering: 'nearest' | 'linear' = 'linear', useMipmaps = false, allowCubic = false,
-    allowAnisotropic = false, printFrame?: number[]): void {
+    allowAnisotropic = false, printFrame?: number[], getDeviceMatrix?: () => number[] | null): void {
     const paint = new this.canvasKit.Paint();
     paint.setAntiAlias?.(true);
     if (opacity < 1) {
       paint.setAlphaf(opacity);
     }
     if (filtering === 'linear' && this.currentProfile === 'print'
-      && drawPrintFrameImage(this.canvasKit, canvas, image, source, printFrame, paint)) {
+      && drawPrintFrameImage(this.canvasKit, canvas, image, source, printFrame, paint, getDeviceMatrix)) {
       paint.delete();
       return;
     }
     if (allowAnisotropic && filtering === 'linear' && useMipmaps
-      && drawAnisotropicPrintImage(this.canvasKit, canvas, image, source, dest, paint)) {
+      && drawAnisotropicPrintImage(this.canvasKit, canvas, image, source, dest, paint, getDeviceMatrix)) {
       paint.delete();
       return;
     }
     if (allowCubic && filtering === 'linear' && useMipmaps
-      && imageRectUsesCubic(canvas, image, source, dest)
+      && imageRectUsesCubic(canvas, image, source, dest, getDeviceMatrix)
       && typeof canvas.drawImageRectCubic === 'function') {
       try {
         canvas.drawImageRectCubic(image, source, dest, 0, 0.5, paint);
@@ -3025,8 +3146,7 @@ export class CanvasKitLayerRenderer {
     let sampled = image;
     let temporary: SkImage | null = null;
     if (useMipmaps && typeof image.makeCopyWithDefaultMipmaps === 'function') {
-      let key = this.imageNativeKeys.get(image);
-      if (!key) { key = `nativeImage:${this.nextImageKey++}`; this.imageNativeKeys.set(image, key); }
+      const key = this.imageNativeKey(image);
       const cached = this.mipmapImages.get(key);
       if (cached) sampled = cached;
       else {
@@ -3350,11 +3470,43 @@ export class CanvasKitLayerRenderer {
         let missingSignFont: number | undefined;
         const visibleMissingSigns = new Set<number>();
         const fallbackSpans: Array<{ start: number; end: number; fontIndex: number }> = [];
+        const measuredSupplierIndices = new Map<number, number>();
         const wingdingsDiamond = -4;
         let oldHangulTypeface: CanvasKitLocalTypeface | null = null;
         if (hasLayoutPositions) {
           const primaryGlyphIds = font.getGlyphIDs(glyphReplayText, codePoints.length);
           candidateGlyphIds = [primaryGlyphIds];
+          // Only the measured scalars may use these programs. Keep the
+          // primary face and ordinary glyph fallback for the rest of the run.
+          if (!op.puaGlyphCandidates?.length && !op.isVertical && op.glyphPaintFamilies?.length) {
+            const byFamily = new Map<string, number[]>();
+            for (const [index, family] of op.glyphPaintFamilies) {
+              if (!Number.isInteger(index) || index < 0 || index >= codePoints.length || !family) continue;
+              const indices = byFamily.get(family) ?? [];
+              indices.push(index);
+              byFamily.set(family, indices);
+            }
+            for (const [family, indices] of byFamily) {
+              const supplier = this.findPreparedTypeface(family, style);
+              if (!supplier?.typeface) continue;
+              const supplierFont = this.makeFont(supplier.typeface, fontSize);
+              adjustFont(supplierFont, supplier);
+              fallbackFonts.push(supplierFont);
+              const glyphIds = supplierFont.getGlyphIDs(glyphReplayText, codePoints.length);
+              const ownedGlyphIds = new Uint16Array(codePoints.length);
+              const fontIndex = candidateFonts.length;
+              for (const index of indices) {
+                if (!glyphIds[index]) continue;
+                ownedGlyphIds[index] = glyphIds[index];
+                measuredSupplierIndices.set(index, fontIndex);
+              }
+              candidateFonts.push(supplierFont);
+              candidateManagers.push(supplier.fontManager);
+              candidateFontSources.push('missingGlyphFamily');
+              candidateFontFamilies.push(supplier.fontFamily ?? family);
+              candidateGlyphIds.push(ownedGlyphIds);
+            }
+          }
           if (primaryGlyphIds.some(glyphId => glyphId === 0)) {
             // CSS의 선언 순서를 보존한다. 위치/전진은 공통 replayPositions를 사용하며
             // 기본·기호 대체 face보다 먼저 준비된 명시적 후보의 glyph coverage를 본다.
@@ -3440,6 +3592,8 @@ export class CanvasKitLayerRenderer {
               || (code >= 0xd7b0 && code <= 0xd7ff))) {
               return -2;
             }
+            const measuredSupplier = measuredSupplierIndices.get(index);
+            if (measuredSupplier !== undefined) return measuredSupplier;
             const candidateIndex = candidateGlyphIds.findIndex(ids => (ids[index] ?? 0) !== 0);
             if (candidateIndex >= 0) return candidateIndex;
             // A printable sign uses the first visible .notdef only after every
@@ -5802,8 +5956,14 @@ export class CanvasKitLayerRenderer {
       const [cx, cy] = gradient.conicalCenter;
       const half = positions.map(t => t / 2);
       const rgba = shaderColors.map(color => new Float32Array(color));
+      const sweepColors = [...rgba, ...rgba.slice().reverse()];
+      if (gradient.angle === 90) {
+        // Hancom Print starts above the center. Advance the clockwise ramp
+        // by a quarter turn, keeping both sides of each hard stop paired.
+        sweepColors.push(...sweepColors.splice(0, sweepColors.length / 4));
+      }
       return this.canvasKit.Shader.MakeSweepGradient(cx, cy,
-        [...rgba, ...rgba.slice().reverse()], [...half, ...half.slice().reverse().map(t => 1 - t)],
+        sweepColors, [...half, ...half.slice().reverse().map(t => 1 - t)],
         this.canvasKit.TileMode.Clamp);
     }
     if (gradientType === 4) {
@@ -5877,27 +6037,43 @@ export class CanvasKitLayerRenderer {
     const kind = pattern.patternType ?? -1;
     const bg = parseCssColor(pattern.backgroundColor ?? '#ffffff');
     const fg = parseCssColor(pattern.patternColor ?? '#000000');
-    const bytes = new Uint8Array(8 * 8 * 4);
-    for (let y = 0; y < 8; y++) {
-      for (let x = 0; x < 8; x++) {
+    const printDiagonal = this.currentProfile === 'print' && (kind === 2 || kind === 3 || kind === 5);
+    const bytes = new Uint8Array(HATCH_TILE_DOTS * HATCH_TILE_DOTS * 4);
+    for (let y = 0; y < HATCH_TILE_DOTS; y++) {
+      for (let x = 0; x < HATCH_TILE_DOTS; x++) {
         const horizontal = y === 0;
         const vertical = x === 0;
-        const slash = (x + y) % 8 === 0;
+        const slash = (x + y) % HATCH_TILE_DOTS === 0;
         const backslash = x === y;
         // HWP 무늬 종류 0~5: ─ │ ＼ ／ ＋ × (#8978)
         const ink = kind === 0 ? horizontal : kind === 1 ? vertical
           : kind === 2 ? backslash : kind === 3 ? slash
           : kind === 4 ? horizontal || vertical : kind === 5 ? slash || backslash : false;
-        const color = ink ? fg : bg;
-        bytes.set([color.r, color.g, color.b, Math.round(color.a * 255)], (y * 8 + x) * 4);
+        const coverage = printDiagonal ? printDiagonalHatchCoverage(kind, x, y) : Number(ink);
+        const offset = (y * HATCH_TILE_DOTS + x) * 4;
+        if (coverage === 0 || coverage === 1) {
+          const color = coverage === 1 ? fg : bg;
+          bytes.set([color.r, color.g, color.b, Math.round(color.a * 255)], offset);
+          continue;
+        }
+        const foregroundAlpha = fg.a * coverage;
+        const backgroundAlpha = bg.a * (1 - coverage);
+        const alpha = foregroundAlpha + backgroundAlpha;
+        const divisor = alpha || 1;
+        bytes.set([
+          Math.round((fg.r * foregroundAlpha + bg.r * backgroundAlpha) / divisor),
+          Math.round((fg.g * foregroundAlpha + bg.g * backgroundAlpha) / divisor),
+          Math.round((fg.b * foregroundAlpha + bg.b * backgroundAlpha) / divisor),
+          Math.round(alpha * 255),
+        ], offset);
       }
     }
     const image = this.canvasKit.MakeImage({
-      width: 8, height: 8, colorType: this.canvasKit.ColorType.RGBA_8888,
+      width: HATCH_TILE_DOTS, height: HATCH_TILE_DOTS, colorType: this.canvasKit.ColorType.RGBA_8888,
       alphaType: this.canvasKit.AlphaType.Unpremul, colorSpace: this.canvasKit.ColorSpace.SRGB,
-    }, bytes, 8 * 4);
+    }, bytes, HATCH_TILE_DOTS * 4);
     if (!image) return;
-    const scale = (pattern.tileSize ?? 7.68) / 8;
+    const scale = (pattern.tileSize ?? 7.68) / HATCH_TILE_DOTS;
     const shader = image.makeShaderOptions(
       this.canvasKit.TileMode.Repeat, this.canvasKit.TileMode.Repeat,
       this.canvasKit.FilterMode.Linear, this.canvasKit.MipmapMode.None,
@@ -6059,7 +6235,7 @@ export class CanvasKitLayerRenderer {
     return bytes;
   }
 
-  private imageForOp(op: LayerImageOp): SkImage | null {
+  private imageForOp(op: LayerImageOp, waiting?: Set<Promise<void>>): SkImage | null {
     const base64 = op.base64 ?? '';
     if (base64.length > CANVASKIT_MAX_ENCODED_IMAGE_BASE64_LENGTH) {
       this.recordImageFailure(op, 'encodedImageRejected', null);
@@ -6068,23 +6244,41 @@ export class CanvasKitLayerRenderer {
     const resourceIndex = this.layerResourceIndex(op.imageRef, this.currentResources?.imageKeys,
       this.currentResources?.images?.length ?? 0);
     const resourceKey = resourceIndex === null ? undefined : this.currentResources?.imageKeys?.[resourceIndex];
-    let sourceKey = canvasKitImageCacheKey(resourceKey ? { sourceImageKey: resourceKey } : op, this.documentGeneration);
+    // The payload digest below already identifies the encoded image. Avoid
+    // independently hashing its base64 spelling in canvasKitImageCacheKey.
+    const sourceKey = canvasKitImageCacheKey({
+      sourceImageKey: resourceKey ?? op.sourceImageKey, imageRef: op.imageRef,
+    }, this.documentGeneration);
     const resource = resourceIndex === null ? undefined : this.currentResources?.images?.[resourceIndex];
+    const supplied = resource ?? base64;
     let providedBytes: Uint8Array | null = null;
-    // Object transport owns copies, but callers can still mutate their replay input.
-    // Validate supplied bytes before a native cache hit; source keys alone are not proof.
+    let contentKey: string | undefined;
     if (resource !== undefined || base64) {
-      try { providedBytes = this.imageResourceBytes(resource ?? base64); }
-      catch { this.recordImageFailure(op, 'base64DecodeFailed', null); return null; }
-      if (!providedBytes || (resourceKey && !layerResourceKeyMatches('img', resourceKey, providedBytes))) {
+      if (typeof supplied === 'string') {
+        if (supplied.length > CANVASKIT_MAX_ENCODED_IMAGE_BASE64_LENGTH) {
+          this.recordImageFailure(op, 'encodedImageRejected', null); return null;
+        }
+        const digest = this.encodings.get(supplied);
+        if (typeof digest === 'string') contentKey = digest;
+      }
+      // Caller-owned arrays can change even on the same op and resource
+      // index. One hash both checks the producer key and identifies the bytes.
+      if (!contentKey) {
+        try { providedBytes = this.imageResourceBytes(supplied); }
+        catch { this.recordImageFailure(op, 'base64DecodeFailed', null); return null; }
+        if (!providedBytes) { this.recordImageFailure(op, 'encodedImageRejected', null); return null; }
+        try { contentKey = `img:blake3:${providedBytes.byteLength}:${bytesToHex(blake3(providedBytes))}`; }
+        catch { this.recordImageFailure(op, 'encodedImageRejected', null); return null; }
+        if (typeof supplied === 'string') {
+          this.encodings.set(supplied, contentKey, 2 * (supplied.length + contentKey.length));
+        }
+      }
+      if (resourceKey !== undefined && resourceKey !== contentKey) {
         this.recordImageFailure(op, 'encodedImageRejected', null); return null;
       }
-      const contentKey = replayFingerprint(providedBytes);
-      if (!contentKey) { this.recordImageFailure(op, 'encodedImageRejected', null); return null; }
-      sourceKey = `${sourceKey ?? 'provided'}:bytes:${contentKey}`;
     }
     const effectKey = canvasKitImageEffectKey(op);
-    if (!sourceKey) {
+    if (!sourceKey && !contentKey) {
       this.recordImageFailure(op, 'cacheKeyMissing', null);
       return null;
     }
@@ -6093,7 +6287,7 @@ export class CanvasKitLayerRenderer {
       return null;
     }
     const effectSourceKey = effectKey ? JSON.stringify([op.crop, op.originalSizeHu, op.fillMode]) : '';
-    const key = `${sourceKey}:effect:${effectKey}:crop:${effectSourceKey}`;
+    const key = JSON.stringify([this.documentGeneration, sourceKey, contentKey, effectKey, effectSourceKey]);
     const cached = this.imageCache.get(key);
     if (cached) {
       this.imageCache.delete(key);
@@ -6111,20 +6305,28 @@ export class CanvasKitLayerRenderer {
       this.recordImageFailure(op, cachedFailure, key);
       return null;
     }
-    if (this.pendingImageLoads.has(key)) { this.pendingImageAccesses++; return null; }
+    const existingLoad = this.pendingImageLoads.get(key);
+    if (existingLoad) {
+      if (this.replayingPreparedPage) throw new CanvasKitImageCapacityError();
+      if (waiting) waiting.add(existingLoad.promise);
+      else this.replaySawPendingImage = true;
+      this.pendingImageAccesses++;
+      return null;
+    }
     this.imageCacheMisses += 1;
     if (effectKey) this.imageEffectDiagnostics.cacheMisses++;
     let bytes: Uint8Array;
     try {
-      const sourceBytes = resource === undefined && !base64 && op.sourceImageKey
-        ? this.currentImageBytesResolver?.(op.sourceImageKey) : undefined;
-      const resolved = providedBytes ?? this.imageResourceBytes(sourceBytes ?? undefined);
+      // An evicted image or a new effect can still have a known content key.
+      // Decode that string again only if a fresh native image is needed.
+      const source = supplied || (op.sourceImageKey ? this.currentImageBytesResolver?.(op.sourceImageKey) : undefined);
+      const resolved = providedBytes ?? this.imageResourceBytes(source ?? undefined);
       if (!resolved) {
         this.recordImageFailure(op, 'dataMissing', key);
         return null;
       }
       bytes = resolved;
-      if (resourceKey && !layerResourceKeyMatches('img', resourceKey, bytes)) {
+      if (!contentKey && resourceKey && !layerResourceKeyMatches('img', resourceKey, bytes)) {
         this.recordImageFailure(op, 'encodedImageRejected', key);
         return null;
       }
@@ -6142,7 +6344,15 @@ export class CanvasKitLayerRenderer {
       try { image = this.canvasKit.MakeImageFromEncoded(bytes); } catch { /* bounded browser decode 시도 */ }
     }
     if (!image && encodedImageHasStableFrame(bytes, encodedHeader)) {
-      if (this.pendingImageLoads.size >= CanvasKitLayerRenderer.MAX_IMAGE_CACHE_ENTRIES) {
+      // A prepared replay must finish synchronously. Another page (or this page's
+      // earlier ops) may have evicted its decoded image since preparation.
+      if (this.replayingPreparedPage) throw new CanvasKitImageCapacityError();
+      const pixels = encodedHeader.width * encodedHeader.height;
+      let pendingPixels = pixels;
+      for (const load of this.pendingImageLoads.values()) pendingPixels += load.pixels;
+      if (this.pendingImageLoads.size >= CanvasKitLayerRenderer.MAX_IMAGE_CACHE_ENTRIES
+        || pendingPixels > CanvasKitLayerRenderer.MAX_IMAGE_CACHE_PIXELS) {
+        if (waiting) throw new CanvasKitImageCapacityError();
         this.recordImageFailure(op, 'encodedImageRejected', key);
         return null;
       }
@@ -6151,6 +6361,7 @@ export class CanvasKitLayerRenderer {
         originalSizeHu: op.originalSizeHu ? [...op.originalSizeHu] as [number, number] : undefined };
       const load = decodeBrowserImage(this.canvasKit, bytes, encodedHeader);
       const pending = {
+        pixels,
         cancel: load.cancel,
         promise: load.promise.then(decoded => {
           if (this.disposed || generation !== this.documentGeneration || this.pendingImageLoads.get(key) !== pending) {
@@ -6177,6 +6388,8 @@ export class CanvasKitLayerRenderer {
         }),
       };
       this.pendingImageLoads.set(key, pending);
+      if (waiting) waiting.add(pending.promise);
+      else this.replaySawPendingImage = true;
       return null;
     }
     if (!image) {
@@ -6204,6 +6417,14 @@ export class CanvasKitLayerRenderer {
       }
     }
     this.imagesDecoded++;
+    // Only a verified, successful source decode can be reused after pixel-cache
+    // eviction. A full bin key includes the epoch and variant. Its ':' cannot
+    // occur in a base64 cache key. Never retain a subarray of a larger buffer.
+    const source = op.sourceImageKey;
+    if (waiting && this.preparedImageTree && !supplied && source?.startsWith('bin:')
+      && bytes.buffer instanceof ArrayBuffer && bytes.buffer.byteLength === bytes.byteLength) {
+      this.encodings.set(source, bytes, bytes.byteLength + source.length * 2);
+    }
     return this.retainImage(key, image, effectKey ? image.width() * image.height() : decodedPixels);
   }
 
@@ -6233,7 +6454,10 @@ export class CanvasKitLayerRenderer {
       return base64ToBytes(value);
     }
     if (!value || value.length > CANVASKIT_MAX_ENCODED_IMAGE_BASE64_LENGTH * 3 / 4) return null;
-    if (value instanceof Uint8Array) return value;
+    if (value instanceof Uint8Array) {
+      // Another agent could change shared memory between validation and decode.
+      return value.buffer instanceof ArrayBuffer ? value : new Uint8Array(value);
+    }
     if (!value.every(byte => Number.isInteger(byte) && byte >= 0 && byte <= 255)) return null;
     return new Uint8Array(value);
   }
@@ -6245,8 +6469,11 @@ export class CanvasKitLayerRenderer {
       const oldestKey = this.imageCache.keys().next().value as string | undefined;
       if (oldestKey === undefined) break;
       const oldest = this.imageCache.get(oldestKey);
-      const mipmapKey = oldest ? this.imageNativeKeys.get(oldest.image) : undefined;
-      if (mipmapKey) this.mipmapImages.delete(mipmapKey);
+      const nativeKey = oldest ? this.imageNativeKeys.get(oldest.image) : undefined;
+      if (nativeKey) {
+        this.mipmapImages.delete(nativeKey);
+        this.preparedBitmapImages.deleteWhere(key => key.startsWith(`${nativeKey}|`));
+      }
       oldest?.image.delete?.();
       this.imageCache.delete(oldestKey);
       this.imageRecoveryByKey.delete(oldestKey);

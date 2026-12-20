@@ -3,7 +3,8 @@
 use super::BlockTableInput;
 use crate::renderer::{
     float_placement::{
-        computed_empty_table_host, signed_hwpunit, ParagraphFloatFlow, ParagraphFloatPlacement,
+        computed_empty_table_host, computed_inline_line_float_host, signed_hwpunit,
+        ParagraphFloatFlow, ParagraphFloatPlacement,
     },
     hwpunit_to_px,
 };
@@ -22,7 +23,12 @@ pub(super) fn resolve(
     } = input;
     // 실제 저장 줄의 원점은 다른 소유자가 검증한다. 계산 줄을 지우거나
     // 저장 줄로 승격하지 않고, 이미 format한 줄 점유를 그대로 함께 사용한다.
-    if !computed_empty_table_host(para, table) {
+    let empty_host = computed_empty_table_host(para, table);
+    // 글자처럼 취급한 표가 계산 줄을 채운 호스트도 같은 문단 위끝을 원점으로 쓴다.
+    // 그 줄은 글자처럼 취급한 표 경로가 먼저 전진했으므로, 자리차지 표 뒤에 다시
+    // 쌓지 않고 표의 바깥 상자와 줄 끝 중 아래쪽에서 문단을 닫는다.
+    let inline_line_host = !empty_host && computed_inline_line_float_host(para, table);
+    if !empty_host && !inline_line_host {
         return None;
     }
     let table_top = origin
@@ -37,11 +43,16 @@ pub(super) fn resolve(
     {
         return None;
     }
-    Some(ParagraphFloatPlacement {
-        flow: ParagraphFloatFlow::ComputedEmptyHost {
+    let flow = if inline_line_host {
+        ParagraphFloatFlow::EmptyHost
+    } else {
+        ParagraphFloatFlow::ComputedEmptyHost {
             line_advance: fmt.total_height,
             outer_box_top,
-        },
+        }
+    };
+    Some(ParagraphFloatPlacement {
+        flow,
         anchor_y: origin,
         stored_host_origin: None,
         stored_successor_line_origin: None,

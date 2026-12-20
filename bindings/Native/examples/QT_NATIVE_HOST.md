@@ -163,9 +163,21 @@ state handoff는 [QPainter](https://doc.qt.io/qt-6/qpainter.html#beginNativePain
 
 - 여러 쪽을 세로로 표시한다. 참조 UI는 최대 512쪽을 읽는다. P58 view 계약이 zoom·DPR·scroll·좌표
   변환을 담당한다. wheel은 스크롤, Ctrl+wheel은 포인터 기준 확대·축소다.
+- 메모리 압박 때 `rhwp_session_capabilities()`의 `workerClearCaches`가 참이면
+  worker에 `{"op":"clearCaches","target":{"documentId":7,"revision":1}}`을 보낼 수 있다.
+  성공 응답은 `kind`가 `cachesCleared`이고 같은 `target`을 돌려준다. 동기 세션의
+  `clearCaches`는 기존대로 `target`을 생략한다. 쪽 트리·레이어·JSON·셀 조판과
+  세션의 CPU 래스터·Skia 캐시를 비운다. 문서와 선택, 편집 이력, revision은 유지한다.
+  보유 중인 프레임·스냅샷과 별도 GPU 프레젠터의 타일은 각 소유자가 해제한다.
 - 화면에 보이는 타일만 페이지별로 순서대로 렌더한다. 유효한 native frame은 복사·release 후
   `Format_RGBA8888_Premultiplied` QImage로 다시 소유한다. 이전 revision/font generation/view의
   결과는 표시하지 않는다. GUI에서 레이아웃을 재계산하지 않는다.
+  `rhwp_session_capabilities()`가 `pageSizes`를 제공하면 `maxPageSizes`(현재 256)쪽씩 조회한다.
+  worker 요청 `{"op":"pageSizes","target":{"documentId":7,"revision":1},"firstPage":0,"pageCount":2}`는
+  0부터 시작하는 물리 쪽 순서로 `firstPage`와 `sizes` 배열을 반환한다. 배열의 각 원소는
+  `pageSize`와 같은 96 DPI 논리 좌표의 `width`와 `height`다. 동기 세션 요청은 `target`을 생략한다.
+  요청 범위 전체가 있어야 하며 0쪽 요청, 상한 초과, 범위 초과는 거절한다.
+  worker는 응답을 읽을 때까지 쪽당 16바이트를 예약한다. 이전 라이브러리에서는 `pageSize`로 한 쪽씩 읽는다.
   페이지 크기 조회 도중 문서 revision이 바뀌면 이전 조회를 버리고 새 정보로 다시 시작한다.
   한 revision의 전체 페이지 크기를 받은 뒤 뷰에 한 번에 게시하며, 준비 중인 geometry를 IME·overlay에 사용하지 않는다.
   문서·폰트·선택 상태가 바뀌면 이전 캐럿·선택·조합 범위의 geometry를 폐기한다.

@@ -1,0 +1,14 @@
+{
+  "source_sha": "b0c0f09f4f80a1c5951582fc7a0a9d8b204d1c64",
+  "hwp_sha256": "7778e5373baf7371a7c643cf4cca73defb065a92ecc941a3e55fff34fcdd2d17",
+  "pdf_sha256": "e8657b75d5c0683e737d84b9e58fa959c98a9e161df45797f50a5f7908e8c714",
+  "affected_pages": [3],
+  "pdf_fonts": ["3쪽 제목 '참고 1 지역별 일·생활 균형 지수 분석'은 INPILL+HaanYGodic24(한컴 윤고딕 240) 임베드 — pypdfium2 FPDFText_GetFontInfo로 글자별 확인"],
+  "rhwp_fonts": ["선언 face '한컴 윤고딕 240'이 공급되지 않아 rhwp는 같은 제목을 한컴바탕(Haansoft Batang) 대체로 그림 — export-svg의 text font-family로 확인"],
+  "font_supply_attempts": ["RHWP_FONT_PATH=kopub 글꼴 디렉터리:~/Library/Fonts(한컴 TTF 87개) 공급, fc-list·find로 '윤고딕'·'YGodic' 검색 결과 없음"],
+  "unresolvable_reason": "한컴 윤고딕 240은 한컴오피스 번들 상용 글꼴로 재배포 권한이 없고 검증 환경에 설치본이 없다. 수정 전 devel도 같은 쪽 97.30%로 이번 변경과 무관하다",
+  "geometry_review_evidence": "3쪽 review·overlay PNG에서 표 괘선·문단 시작·본문 줄 위치가 PDF와 일치하고 차이는 제목 글자 모양뿐임을 직접 확인",
+  "font_issue_unresolvable": true,
+  "layout_geometry_matched": true,
+  "page_count_matched": true
+}

@@ -1,0 +1,37 @@
+{
+  "originalSource": "d2b4d2bed6c248bcc8486e366129490a0d567b65",
+  "integrationBeforeMaintainerRepair": "4deeb1ae0e120a50378a6877706206b7ff4cb59e",
+  "totalPages": 989,
+  "documents": [
+    {
+      "key": "row-748",
+      "pages": 123,
+      "pngHashesEqual": 123,
+      "differentPages": []
+    },
+    {
+      "key": "row-631",
+      "pages": 159,
+      "pngHashesEqual": 159,
+      "differentPages": []
+    },
+    {
+      "key": "row-138",
+      "pages": 274,
+      "pngHashesEqual": 274,
+      "differentPages": []
+    },
+    {
+      "key": "row-581",
+      "pages": 214,
+      "pngHashesEqual": 214,
+      "differentPages": []
+    },
+    {
+      "key": "row-834",
+      "pages": 219,
+      "pngHashesEqual": 219,
+      "differentPages": []
+    }
+  ]
+}

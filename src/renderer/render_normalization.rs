@@ -5,6 +5,8 @@
 //! and exist only as a fast lookup surface for renderer hot paths.
 
 pub(crate) mod cached_frame_owner;
+pub(crate) mod paper_relative_tables;
+mod source_memory;
 mod stored_nested_text_frames;
 pub(crate) use stored_nested_text_frames::{StoredNestedTextFrames, StoredTextFrame};
 
@@ -16,6 +18,7 @@ use std::sync::Arc;
 
 pub(crate) mod math_table;
 pub(crate) mod math_textbox;
+pub(crate) mod pushed_square_host;
 pub(crate) mod stored_band_crossing_line;
 pub(crate) mod stored_equation_ladder;
 pub(crate) mod stored_text_metrics;
@@ -106,7 +109,11 @@ pub struct RenderNormalizationOverlay {
     rebased_table_frames_by_pointer: HashSet<usize>,
     expanded_inline_host_tables_by_pointer: HashSet<usize>,
     nested_tables_with_reflowed_hosts: HashSet<usize>,
+    /// 칸 안에 놓인 표. 호스트 칸의 저장 프레임 안에서 개체 상자가 첫 조각을 증언한다.
+    cell_hosted_tables_by_pointer: HashSet<usize>,
     stored_nested_text_frames_by_pointer: HashMap<usize, Arc<StoredNestedTextFrames>>,
+    /// 주소 키 메모가 키로 받는 원본·정규화 사본의 주소 범위.
+    source_memory: source_memory::SourceMemory,
 }
 
 impl RenderNormalizationOverlay {
@@ -129,11 +136,16 @@ impl RenderNormalizationOverlay {
     pub(crate) fn from_document_reusing_with_storage<'a, S: crate::storage::Storage>(
         document: &'a Document,
         previous: &Self,
-        rendered_sections: impl Iterator<Item = &'a [crate::model::paragraph::Paragraph]>,
+        rendered_sections: impl Iterator<Item = &'a [crate::model::paragraph::Paragraph]> + Clone,
         storage: &S,
     ) -> Result<Self, S::Error> {
         Ok({
             let mut overlay = Self {
+                source_memory: source_memory::SourceMemory::collect_with_storage(
+                    document,
+                    rendered_sections.clone(),
+                    storage,
+                )?,
                 // 정규화가 복제한 표도 실제 컷에서 자신의 원본 프레임을 조회한다.
                 // 원본 주소의 증명을 복사하지 않고 실제 조판에 들어가는 표를 같은 규칙으로 확인한다.
                 stored_nested_text_frames_by_pointer:
@@ -240,6 +252,15 @@ impl RenderNormalizationOverlay {
         })
     }
 
+    /// 조판 범위 동안 주소가 유지되는 개체인지. 복제본은 주소 키 메모에 넣지 않는다.
+    pub(crate) fn owns_source<T>(&self, value: &T) -> bool {
+        self.source_memory.owns(value)
+    }
+
+    pub(crate) fn owns_source_address(&self, address: usize) -> bool {
+        self.source_memory.owns_address(address)
+    }
+
     pub(crate) fn stored_nested_text_frames(
         &self,
         table: &Table,
@@ -295,6 +316,9 @@ impl RenderNormalizationOverlay {
                     let Control::Table(nested) = control else {
                         continue;
                     };
+                    storage.reserve_set(&mut self.cell_hosted_tables_by_pointer, 1)?;
+                    self.cell_hosted_tables_by_pointer
+                        .insert(nested.as_ref() as *const Table as usize);
                     if host_reflowed {
                         storage.reserve_set(&mut self.nested_tables_with_reflowed_hosts, 1)?;
                         self.nested_tables_with_reflowed_hosts
@@ -824,7 +848,11 @@ impl RenderNormalizationOverlay {
         if self.table_text_reflowed(table) || self.nested_table_has_reflowed_host(table) {
             return None;
         }
-        super::float_placement::stored_plain_opening_row_frame(table)
+        super::float_placement::stored_plain_opening_row_frame(
+            table,
+            self.cell_hosted_tables_by_pointer
+                .contains(&(table as *const Table as usize)),
+        )
     }
 }
 

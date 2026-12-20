@@ -1,0 +1,36 @@
+{
+  "page_26_native": {
+    "raw": 95.68489,
+    "outside_text_geometry_pixels": 0,
+    "rule": "Native TextRun and independently printed glyph quads, without extra padding",
+    "pdf": "HumanMyeongJo (313 glyphs on this page)",
+    "native": "the source HumanMyeongJo is unavailable in the supplied environment and NotoSansKR-Regular is selected"
+  },
+  "page_1_wasm": {
+    "raw": 96.6494,
+    "outside_text_geometry_pixels_at_pad_2": 1,
+    "source_faces_missing_from_actual_canvas_catalog": [
+      "H2hdrM",
+      "HumanMyeongJo"
+    ]
+  },
+  "page_6_native": {
+    "raw": 97.71435,
+    "outside_text_geometry_pixels_at_pad_2": 1,
+    "outside_text_geometry_pixels_at_pad_4": 0
+  },
+  "page_28_both": {
+    "raw_native": 97.09127,
+    "raw_wasm": 97.32802,
+    "outside_text_geometry_pixels_at_pad_2": 1243,
+    "rhwp_bottom_edge_y_px": [
+      869,
+      870
+    ],
+    "hancom_bottom_edge_y_px": [
+      873,
+      874
+    ],
+    "status": "unchanged by the U+2218 change and isolated as a separate table-height issue"
+  }
+}

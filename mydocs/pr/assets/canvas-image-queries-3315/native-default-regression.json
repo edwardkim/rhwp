@@ -1,0 +1,14 @@
+{
+  "source_commit": "bae09cf64a2db153b26766c47881ac3c56aaaa3e",
+  "source_base": "530bd909b27a5b50b1d3bd8b58697ae9d9d3d18c",
+  "profile": "release-test",
+  "initial_summary": "Summary [3846.900s] 14657 tests run: 14623 passed (9 slow), 34 failed, 45 skipped",
+  "initial_exit": 100,
+  "initial_pass": 14623,
+  "fixture_recovery_pass": 19,
+  "landlock_abi6_first_pass": 7,
+  "landlock_abi6_resume_pass": 8,
+  "reconciled_pass": 14657,
+  "unresolved_failures": 0,
+  "skipped": 45
+}

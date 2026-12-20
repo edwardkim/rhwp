@@ -52,7 +52,7 @@ impl TypesetEngine {
     ) -> Result<bool, S::Error> {
         // 조기 흡수 전에 실제 paint와 같은 각주 경계를 조회한다.
         // 원본 프레임의 소속과 현재 fit을 분리하며 뒤 flow도 같은 예약을 소비한다.
-        st.prepare_saved_empty_run(para_idx, paragraphs, self.dpi, |st| {
+        st.prepare_saved_empty_run(para_idx, paragraphs, styles, self.dpi, |st| {
             crate::renderer::typeset::notes::footnotes::measure::BodyFootnoteMeasure {
                 engine: self,
                 styles,
@@ -171,8 +171,20 @@ impl TypesetEngine {
                     .iter()
                     .map(|line| line.line_height.saturating_add(line.line_spacing))
                     .sum();
+                let spacing_before = |p: &Paragraph| {
+                    styles
+                        .para_styles
+                        .get(p.para_shape_id as usize)
+                        .map_or(0.0, |style| style.spacing_before)
+                };
+                let mut run_spacing_before_px = spacing_before(para);
+                let run_absorbed_before = para_idx > 0
+                    && paragraphs[para_idx - 1].text.is_empty()
+                    && paragraphs[para_idx - 1].controls.is_empty()
+                    && st.hidden_empty_paras.contains(&(para_idx - 1));
                 while let Some(next_para) = paragraphs.get(idx) {
                     if next_para.text.is_empty() && next_para.controls.is_empty() {
+                        run_spacing_before_px += spacing_before(next_para);
                         empty_advance_hu = empty_advance_hu.saturating_add(
                             next_para
                                 .line_segs
@@ -208,7 +220,26 @@ impl TypesetEngine {
                             ))
                         && !stored_tail_boundary_invalidated_at_current_flow(
                             st, paragraphs, idx, styles,
-                        );
+                        )
+                        // [#10224] 흡수는 빈 꼬리 줄만 남는 쪽을 막는 것이다. 빈 줄 묶음이
+                        // 남은 본문에 들어가면 그 줄은 원본에서도 이 쪽을 점유하므로 숨기지
+                        // 않는다. 숨기면 비운 자리에 reset 뒤 개체가 들어가 앞 쪽에 남는다
+                        // (산업안전보건교육 요령 8쪽: 빈 줄 끝 868.8px, 「참고2」 표 47.7px,
+                        // 본문 914.7px → 한/글은 표를 다음 쪽에 둔다).
+                        // 마지막 줄은 뒤 줄간격이 아니라 줄 높이 끝까지 들어가야 한다
+                        // (음수 줄간격 빈 줄: 인구동향 10쪽 끝 939.6 + 줄 높이 13.3 > 948.7).
+                        // 흡수는 묶음 단위다. 앞 빈 줄을 이 규칙으로 이미 숨겼으면 뒤
+                        // 빈 줄도 남은 묶음만으로 다시 재지 않는다.
+                        && (run_absorbed_before
+                            || st.current_height
+                                + run_spacing_before_px
+                                + hwpunit_to_px(
+                                    empty_advance_hu.saturating_sub(
+                                        prev.line_segs.last().map_or(0, |line| line.line_spacing),
+                                    ),
+                                    self.dpi,
+                                )
+                                > st.available_height());
                     break;
                 }
                 found
@@ -439,7 +470,38 @@ impl TypesetEngine {
             // 결론을 내려 닿지 못했다.
             let empty_tail_placement_is_stored =
                 para.line_segs.iter().any(|seg| !is_synthetic_line_seg(seg));
-            if next_force_break && is_curr_empty && empty_tail_placement_is_stored {
+            // [#10389] 흡수는 저장본이 빈 문단을 **앞 쪽에** 적어 둔 경우의 일이다. 빈 문단의
+            // 저장 줄 자체가 쪽 머리로 되감겨 있으면(앞 문단 저장 끝보다 작은 vpos) 한/글은
+            // 그 줄을 새 쪽에 두었고, 뒤 쪽 나누기로 쪽번호만 남은 빈 쪽이 생긴다(수성문화재단
+            // 경영평가 편람 pi=40, vpos 300 → 한컴 2020·2024 Print 모두 빈 3쪽). 현재 흐름이
+            // 그 저장 경계와 어긋났으면 기록을 근거로 삼지 않고 종전 흡수를 따른다.
+            // 되감긴 첫 줄 vpos 는 쪽 머리의 문단 앞 간격만큼 0 보다 클 수 있어(이 문서 300)
+            // 단일 단 `nv == 0` 규칙(#418, 나뉜 표 뒤 문단용)을 쓰지 않고 저장 줄 순서를 본다.
+            let empty_first_vpos = para
+                .line_segs
+                .iter()
+                .find(|seg| !is_synthetic_line_seg(seg))
+                .map(|seg| seg.vertical_pos);
+            let prev_last_vpos = para_idx
+                .checked_sub(1)
+                .and_then(|prev| {
+                    paragraphs[prev]
+                        .line_segs
+                        .iter()
+                        .rev()
+                        .find(|seg| !is_synthetic_line_seg(seg))
+                })
+                .map(|seg| seg.vertical_pos);
+            let empty_tail_stored_on_next_page = st.col_count == 1
+                && matches!((empty_first_vpos, prev_last_vpos), (Some(nv), Some(cl)) if nv < cl && cl > 5000)
+                && !stored_tail_boundary_invalidated_at_current_flow(
+                    st, paragraphs, para_idx, styles,
+                );
+            if next_force_break
+                && is_curr_empty
+                && empty_tail_placement_is_stored
+                && !empty_tail_stored_on_next_page
+            {
                 // empty paragraph 의 예상 height = first line_seg 의 lh + ls
                 let empty_h_px = para
                     .line_segs

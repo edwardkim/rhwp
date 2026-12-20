@@ -1,0 +1,36 @@
+[
+  {
+    "case": "7535-edited",
+    "source": "samples/issue7535/7535-edited.hwpx",
+    "source_sha256": "e9c72ef60231d74978a05dc2167f89b4b57a3d6a46776c921a777e3f7089e957",
+    "pdf": "pdf/issue7535/7535-edited-2024.pdf",
+    "pdf_sha256": "ade44b0f70776e9eb38a1723ecb1818697762f3c9efd9aa7b40092aec095b644",
+    "engine": "2024",
+    "job_id": "1af17e62-45ee-4e03-b7de-ab6877daaf75",
+    "status": "succeeded",
+    "pdfinfo": {
+      "Creator": "Hwp 2024 13.0.0.4225",
+      "Producer": "Hancom PDF 1.3.0.550",
+      "Pages": "5",
+      "Page size": "595 x 841 pts (A4)",
+      "PDF version": "1.4"
+    }
+  },
+  {
+    "case": "7536-edited",
+    "source": "samples/issue7536/7536-edited.hwpx",
+    "source_sha256": "4a3cb9f9cb2051469791a59d7b4c0a7bcf74aab6a14e5ca13d7be63feca96331",
+    "pdf": "pdf/issue7536/7536-edited-2024.pdf",
+    "pdf_sha256": "b6445008c7211cc0d27aa17e1ae3e89cacf0950a77c3a61316483ec2b9639ab6",
+    "engine": "2024",
+    "job_id": "6af68349-900d-42ec-8ffe-e1b8510e70a0",
+    "status": "succeeded",
+    "pdfinfo": {
+      "Creator": "Hwp 2024 13.0.0.4225",
+      "Producer": "Hancom PDF 1.3.0.550",
+      "Pages": "6",
+      "Page size": "595 x 841 pts (A4)",
+      "PDF version": "1.4"
+    }
+  }
+]

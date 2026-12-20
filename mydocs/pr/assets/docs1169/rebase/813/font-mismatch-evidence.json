@@ -1,0 +1,23 @@
+{
+  "source_sha": "807fc4d1e0e4d488ae4ac7648fada9c72a5c254f",
+  "hwp_sha256": "aa7a5eeec9398e262d4233c83fc3bcadc474936c6a125822b01722f2b9687abd",
+  "pdf_sha256": "b9b9d88aa103f7333c4727d7c2c78eaffee7bd777dfa4fac7f9cee709da12a03",
+  "affected_pages": [
+    329
+  ],
+  "pdf_fonts": [
+    "한컴 2024 Print의 329쪽 PDF F1은 휴먼명조, F2는 HCI Poppy(객체 14, 1024 UPM)다. 본문 스트림에서 영문과 U+2022 및 그 뒤 공백이 F2에 속한다."
+  ],
+  "rhwp_fonts": [
+    "HWP5 문자 모양 21의 한글 슬롯 11은 휴먼명조, 영문 슬롯 18은 HCI Poppy, 기호 슬롯 13은 한양신명조다. 출력 SVG의 영문은 Palatino Linotype으로 해석되며 실제 PNG에서 영문 획과 글머리표 모양이 다르다."
+  ],
+  "font_supply_attempts": [
+    "Windows HMKMM.TTF, HBATANG.TTF 등을 두 빌드에 동일하게 공급했다.",
+    "Palatino Linotype 일반·굵은·기울임·굵은 기울임을 추가 공급해도 Native 88.59%였다. 휴먼명조와 HCI Poppy를 명시해도 88.79%, 인쇄본의 기호 대체를 추가로 명시해도 88.80%다."
+  ],
+  "unresolvable_reason": "이 환경의 한컴 설치본에는 HMEPO.HFT가 있다. Native와 브라우저에서 동일한 HCI Poppy 글리프를 등록할 수 있는 HMEPO.otf가 없고 대체 글꼴의 영문 윤곽과 글머리표 전진 폭이 다르다. PDF의 서브셋을 렌더러에 공급하지 않았다.",
+  "geometry_review_evidence": "329쪽 전체 review와 overlay 및 상용방문자자·전문인력 항목을 확대 대조했다. 본문과 목록의 원점, 줄 수와 줄 소속, 제목과 쪽 번호가 유지된다. 표나 그림은 없다. 96 dpi에서 목록의 첫 공백은 x=113.4px, 글머리표는 x=127.8px에서 시작한다. PDF의 F2 글머리표와 공백 뒤 첫 글자는 x=149.4px, 대체 글꼴에서는 x=141.7px이다. 영문의 글리프 모양도 다르다. 두 출력 모두 독립 PDF와 같은 431쪽이다.",
+  "font_issue_unresolvable": true,
+  "layout_geometry_matched": true,
+  "page_count_matched": true
+}

@@ -29,6 +29,7 @@ impl Format {
                 UnderlineType::None => 0,
                 UnderlineType::Bottom => 1,
                 UnderlineType::Top => 2,
+                UnderlineType::Center => 3,
             },
             underline_color: s.underline_color,
         }
@@ -40,6 +41,7 @@ impl Format {
             underline_type: Some(match self.underline {
                 1 => UnderlineType::Bottom,
                 2 => UnderlineType::Top,
+                3 => UnderlineType::Center,
                 _ => UnderlineType::None,
             }),
             ..Default::default()
@@ -85,7 +87,7 @@ impl OriginalFormat {
     pub fn valid_for(&self, len: usize) -> bool {
         self.runs
             .iter()
-            .all(|r| r.len > 0 && r.format.underline <= 2)
+            .all(|r| r.len > 0 && r.format.underline <= 3)
             && self
                 .runs
                 .iter()

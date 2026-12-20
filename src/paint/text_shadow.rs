@@ -76,65 +76,6 @@ pub(super) fn write_offsets_json(buf: &mut String, kind: u8, plan: Option<&Conti
     }
     buf.push(']');
 }
-
-/// 레이아웃의 본문 clip은 흐름 콘텐츠를 포함한다. paint에서 해소한 그림자도 같은 소유다.
-/// 셀·글상자·곡선 clip이나 부동 변환 그룹의 경계를 넘어 확장하지 않는다.
-pub(super) fn flow_bounds(
-    node: &super::LayerNode,
-) -> Option<crate::renderer::render_tree::BoundingBox> {
-    use super::{GroupKind, LayerNodeKind, PaintOp};
-    use crate::renderer::render_tree::BoundingBox;
-    let union = |a: BoundingBox, b: BoundingBox| {
-        let x = a.x.min(b.x);
-        let y = a.y.min(b.y);
-        BoundingBox::new(
-            x,
-            y,
-            (a.x + a.width).max(b.x + b.width) - x,
-            (a.y + a.height).max(b.y + b.height) - y,
-        )
-    };
-    match &node.kind {
-        LayerNodeKind::Leaf { ops } => ops
-            .iter()
-            .filter_map(|op| {
-                let PaintOp::TextRun {
-                    bbox,
-                    run,
-                    paint_transform: None,
-                    ..
-                } = op
-                else {
-                    return None;
-                };
-                if run.style.shadow_type != 2
-                    || run.rotation != 0.0
-                    || run.is_vertical
-                    || crate::renderer::text_glyph_visibility::is_nonprinting_cluster(
-                        run.display_or_text(),
-                    )
-                {
-                    return None;
-                }
-                let [dx, dy] = run.style.continuous_shadow.as_ref()?.extent();
-                Some(union(
-                    *bbox,
-                    BoundingBox::new(bbox.x + dx, bbox.y + dy, bbox.width, bbox.height),
-                ))
-            })
-            .reduce(union),
-        LayerNodeKind::Group {
-            group_kind: GroupKind::TextBox | GroupKind::Group(_),
-            ..
-        }
-        | LayerNodeKind::ClipRect { .. }
-        | LayerNodeKind::ClipPath { .. } => None,
-        LayerNodeKind::Group { children, .. } => {
-            children.iter().filter_map(flow_bounds).reduce(union)
-        }
-    }
-}
-
 fn font_cell(face: &ttf_parser::Face<'_>, ppem: u16) -> Option<i32> {
     let (top, bottom) = super::gdi_font_metrics::cell_extents(face, ppem)?;
     let height = top - bottom;

@@ -10,6 +10,8 @@ use crate::renderer::pagination::PageItem;
 #[derive(Debug, Clone)]
 pub(in crate::renderer::typeset) struct DeferredTableControl {
     pub(in crate::renderer::typeset) para_index: usize,
+    /// 원본의 앞 쪽 글줄을 모두 배치하고 부동 표가 새 쪽을 여는 경계.
+    pub(in crate::renderer::typeset) before_break: Option<usize>,
     pub(in crate::renderer::typeset) control_index: usize,
     pub(in crate::renderer::typeset) is_first_placed: bool,
     pub(in crate::renderer::typeset) is_last_placed: bool,
@@ -24,13 +26,16 @@ pub(in crate::renderer::typeset) struct DeferredTableControl {
 pub(in crate::renderer::typeset) enum DeferredTableFlushPoint {
     BeforeTableParagraph(usize),
     AfterTableParagraph(usize),
+    /// 표가 없는 뒤 문단의 첫 줄이 현재 쪽에 들어가지 않는 자리. 이월된 형제 표는
+    /// 다음 쪽 위를 그 글줄보다 먼저 차지한다(docs#774 성북구 pi=261 → 262).
+    BeforeOverflowingParagraph(usize),
     SectionEnd,
 }
 
 impl DeferredTableFlushPoint {
     pub(in crate::renderer::typeset) fn successor_start(self, paragraph_count: usize) -> usize {
         match self {
-            Self::BeforeTableParagraph(index) => index,
+            Self::BeforeTableParagraph(index) | Self::BeforeOverflowingParagraph(index) => index,
             Self::AfterTableParagraph(index) => index.saturating_add(1),
             Self::SectionEnd => paragraph_count,
         }
@@ -42,6 +47,10 @@ impl DeferredTableFlushPoint {
         deferred: &DeferredTableControl,
         paragraphs: &[Paragraph],
     ) -> bool {
+        if let Some(boundary) = deferred.before_break {
+            return self.successor_start(paragraphs.len()) < boundary
+                || matches!(self, Self::AfterTableParagraph(_));
+        }
         match self {
             Self::BeforeTableParagraph(idx) => {
                 idx <= deferred.para_index
@@ -49,7 +58,9 @@ impl DeferredTableFlushPoint {
                         .iter()
                         .any(para_has_visible_text)
             }
-            Self::AfterTableParagraph(idx) => idx <= deferred.para_index,
+            Self::AfterTableParagraph(idx) | Self::BeforeOverflowingParagraph(idx) => {
+                idx <= deferred.para_index
+            }
             Self::SectionEnd => false,
         }
     }
@@ -78,7 +89,15 @@ impl<'a> CoanchoredTableQuery<'a> {
         let fmt = self.fmt;
         use crate::model::shape::{TextWrap, VertRelTo};
 
+        // host 글줄이 글자처럼 취급 표를 소유하면 그 줄은 자리차지 표들 뒤에 놓이고 다음 문단은
+        // 그 줄 뒤에서 이어진다. 뒤 표를 다음 문단 뒤로 미루면 순서가 바뀌고 글줄 표가 사라진다
+        // (07362 259~263쪽: 표 3개 문단, 한/글 2020 Print 순서 = 앞 표 → 뒤 표 → 글줄 표 → 다음 문단).
+        let host_line_owns_tac_table = para.controls.iter().any(|control| {
+            matches!(control, crate::model::control::Control::Table(other)
+                if other.common.treat_as_char)
+        });
         !para_has_visible_text(para)
+            && !host_line_owns_tac_table
             && !self.flow.is_effective_tac_table(para, table, fmt)
             && !table.common.treat_as_char
             && matches!(table.common.text_wrap, TextWrap::TopAndBottom)
@@ -190,6 +209,7 @@ impl<'a> CoanchoredTableQuery<'a> {
                     .then(|| {
                         DeferredTableControl {
                             para_index: para_idx,
+                            before_break: None,
                             control_index: next_ctrl_idx,
                             is_first_placed: first_placed_table == Some(next_ctrl_idx),
                             is_last_placed: last_placed_table == Some(next_ctrl_idx),

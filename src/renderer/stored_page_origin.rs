@@ -183,8 +183,13 @@ fn paragraph_float_frame_end_hu(paragraph: &Paragraph) -> Option<i64> {
     )
 }
 
-/// 제어 전용 문단에서 실제 인라인 개체가 겹친 마지막 저장 줄을 소유하고,
+/// 제어 전용 문단에서 실제 인라인 개체가 저장 줄 하나를 소유하고,
 /// 그 줄이 개체의 완전한 바깥 상자를 보존하는지 확인한다.
+///
+/// 저장 사다리는 두 형태를 받는다. (1) 개체가 겹친 마지막 줄을 소유하는 겹침 사다리(#6797).
+/// (2) 개체 줄 뒤의 빈 줄이 앞 줄 끝(vpos + lh + ls)에서 정확히 이어지는 닫힌 사다리(#10066:
+/// 구역 첫 문단의 제목 묶음 줄 vpos 500·lh 3403 뒤 쪽 번호 제어만 남은 줄 vpos 3903).
+/// 두 형태 모두 개체 줄은 개체 띠 높이를 그대로 적고, 한/글 2020 Print 는 제목을 저장 vpos 에 둔다.
 fn control_only_overlapping_shape_frame(first: &Paragraph) -> bool {
     use crate::model::paragraph::LineSeg;
     if !first.text.is_empty()
@@ -192,16 +197,28 @@ fn control_only_overlapping_shape_frame(first: &Paragraph) -> bool {
         || first.stored_text_partition_is_dirty()
         || first.cell_format_vpos_dirty
         || first.line_segs.len() < 2
-        || !first.line_segs.windows(2).enumerate().all(|(index, _)| {
-            super::stored_line_ladder::stored_overlap_advance_hu(
-                first,
-                index,
-                first.line_segs.len(),
-                true,
-            )
-            .is_some()
-        })
     {
+        return false;
+    }
+    let overlapping = first.line_segs.windows(2).enumerate().all(|(index, _)| {
+        super::stored_line_ladder::stored_overlap_advance_hu(
+            first,
+            index,
+            first.line_segs.len(),
+            true,
+        )
+        .is_some()
+    });
+    let closed = first.line_segs.windows(2).all(|pair| {
+        pair[0].tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+            && pair[1].tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+            && pair[0].line_height > 0
+            && i64::from(pair[0].vertical_pos)
+                + i64::from(pair[0].line_height)
+                + i64::from(pair[0].line_spacing)
+                == i64::from(pair[1].vertical_pos)
+    });
+    if !overlapping && !closed {
         return false;
     }
     let mut shapes = first
@@ -235,19 +252,27 @@ fn control_only_overlapping_shape_frame(first: &Paragraph) -> bool {
                     ))
         })
         || first.empty_control_stream_position(index).is_none()
-        || super::composer::control_slot_line_index(first, index) != Some(first.line_segs.len() - 1)
         || super::composer::shape_caption_for_layout(shape).is_some()
     {
         return false;
     }
-    let last = first.line_segs.last().expect("두 저장 줄을 확인함");
+    let Some(slot) = super::composer::control_slot_line_index(first, index) else {
+        return false;
+    };
+    // 겹침 사다리는 개체가 마지막 줄을 소유한다. 닫힌 사다리는 개체 줄이 어디든 그 줄 높이가 띠다.
+    if overlapping && !closed && slot != first.line_segs.len() - 1 {
+        return false;
+    }
+    let Some(owner) = first.line_segs.get(slot) else {
+        return false;
+    };
     let common = shape.common();
     let frame = i64::from(shape.flow_height_hu())
         + i64::from(common.margin.top)
         + i64::from(common.margin.bottom);
-    last.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+    owner.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
         && frame > 0
-        && i64::from(last.line_height) == frame
+        && i64::from(owner.line_height) == frame
 }
 
 /// 다음 문단이 없는 구역 끝 문단의 쪽 첫 저장 줄 판정. 합성 줄·더러운 저장 줄·문단 기준
@@ -332,6 +357,27 @@ pub(crate) fn stored_first_margin_is_page_relative(
         && !first.cell_format_vpos_dirty
         && !next.cell_format_vpos_dirty
         && next.controls.is_empty();
+    // 빈 host 의 저장 줄이 앞 간격 뒤에 있고 표 바깥 상자가 문단 윗변(원점 0)에서 다음 저장 줄을
+    // 닫아도 같은 증거다. 앵커 줄은 표에 흡수돼 표보다 위에 있을 필요가 없다(03791 3쪽 pi=24:
+    // 줄 vpos 500 = 앞 간격, 566 + 12294 + 566 = 다음 저장 vpos 13426, 한/글 2020 Print 위 괘선
+    // 116.0px = 본문 위끝 + 566HU).
+    let first_before_hu = i64::from(crate::renderer::px_to_hwpunit(first_before, dpi));
+    let anchor_box_closes_next = first.text.is_empty()
+        && next.controls.is_empty()
+        && !first.stored_text_partition_is_dirty()
+        && !next.stored_text_partition_is_dirty()
+        && !first.cell_format_vpos_dirty
+        && !next.cell_format_vpos_dirty
+        && matches!(first.controls.as_slice(), [Control::Table(table)]
+        if crate::renderer::stored_float_anchor::stored_box_below_paragraph_top_hu(
+            first, Some(next), table, first_before_hu,
+        )
+        .is_some()
+            && super::float_placement::is_para_topbottom_float(&table.common)
+            || super::float_placement::stored_empty_host_frame::stored_outer_box_owns_negative_offset(
+                first, next, table, first_seg.vertical_pos, next_seg.vertical_pos,
+                first_before_hu,
+            ));
     // [#8997] 빈 host 줄을 흡수한 문단 기준 그림의 바깥 상자도 다음 저장 줄을 닫으면 같은
     // 증거다. 첫 줄 vpos 는 앞 간격(쪽 원점 0 + 앞 간격)이고, 상자는 문단 시작(원점 0)에서
     // 오프셋·위 여백 뒤에 놓인다(1543000-202100035 s2 pi952: 줄 vpos 500 = 앞 간격, 다음
@@ -343,6 +389,38 @@ pub(crate) fn stored_first_margin_is_page_relative(
             && !next.cell_format_vpos_dirty
             && next.controls.is_empty()
     });
+    // 그림이 host 줄 아래(세로 오프셋 ≥ 줄 끝)에 놓여도 문단 시작(원점 0)에서 잰 바깥 상자가
+    // 다음 저장 줄을 닫으면 같은 증거다. 표의 `float_closes_next` 와 같은 등식이다
+    // (한국역량체계 연구 36쪽 pi=109: 줄 vpos 700 = 앞 간격, 줄 끝 1800 ≤ 오프셋 2017,
+    // 2017 + 그림 29580 = 다음 저장 vpos 31597).
+    let picture_below_line_closes_next = match first.controls.as_slice() {
+        [Control::Picture(picture)] => {
+            let common = &picture.common;
+            let offset = i64::from(crate::renderer::float_placement::signed_hwpunit(
+                common.vertical_offset,
+            ));
+            !common.treat_as_char
+                && common.text_wrap == crate::model::shape::TextWrap::TopAndBottom
+                && common.vert_rel_to == crate::model::shape::VertRelTo::Para
+                && common.vert_align == crate::model::shape::VertAlign::Top
+                && picture.caption.is_none()
+                && offset >= 0
+                && i64::from(last_seg.vertical_pos) + i64::from(last_seg.line_height)
+                    <= offset + i64::from(common.margin.top)
+                && offset
+                    + i64::from(common.margin.top)
+                    + i64::from(common.height)
+                    + i64::from(common.margin.bottom)
+                    == i64::from(next_seg.vertical_pos)
+                && !first.stored_text_partition_is_dirty()
+                && !next.stored_text_partition_is_dirty()
+                && !first.cell_format_vpos_dirty
+                && !next.cell_format_vpos_dirty
+                && next.controls.is_empty()
+        }
+        _ => false,
+    };
+    let picture_closes_next = picture_closes_next || picture_below_line_closes_next;
     // 손상 입력의 저장 줄 값은 i32 뺄셈을 넘칠 수 있어 위 등식처럼 i64 로 잰다.
     let stored_gap_hu = i64::from(next_seg.vertical_pos)
         - i64::from(last_seg.vertical_pos)
@@ -363,10 +441,15 @@ pub(crate) fn stored_first_margin_is_page_relative(
     // 저장 위끝을 가지면, 두 쪽이 같은 「쪽 위끝 + 앞 간격」 인코딩임을 서로 입증한다
     // (한/글 2020 Print·저장 vpos: ODA 보고서 79쪽 <표 3-23> 줄 vpos 420 = 앞 간격, 쪽을
     // 채운 뒤 다음 문단 vpos 300 = 그 문단의 앞 간격, 한컴 표 위 괘선이 본문 위끝 + 5.6px).
+    // 새 쪽 첫머리에서 저장 위끝 0 으로 다시 시작해도(한/글이 그 문단의 앞 간격을 쪽 위에서
+    // 버린 경우) 같은 쪽마다 원점 0 인 인코딩의 증거다(용역설계서 14쪽: 쪽을 채운 표 문단
+    // vpos 568 = 앞 간격, 다음 표 문단은 새 쪽 vpos 0, 한컴 Print 표 위 괘선은 본문 위끝 + 앞 간격
+    // + 바깥 위 여백).
     let next_restarts_at_own_margin = i64::from(next_seg.vertical_pos)
         < i64::from(last_seg.vertical_pos) + i64::from(last_seg.line_height)
-        && next_before > 0.5
-        && (hwpunit_to_px(next_seg.vertical_pos, dpi) - next_before).abs() <= 0.5
+        && (next_seg.vertical_pos == 0
+            || (next_before > 0.5
+                && (hwpunit_to_px(next_seg.vertical_pos, dpi) - next_before).abs() <= 0.5))
         && !first.stored_text_partition_is_dirty()
         && !next.stored_text_partition_is_dirty()
         && !first.cell_format_vpos_dirty
@@ -377,10 +460,44 @@ pub(crate) fn stored_first_margin_is_page_relative(
     let overlapping_inline_frame = control_only_overlapping_shape_frame(first)
         && !next.stored_text_partition_is_dirty()
         && !next.cell_format_vpos_dirty;
+    // 명시적으로 새 쪽을 여는 본문 제목의 끝 도형이 저장 글줄 안에 들어가면
+    // 도형을 위한 별도 세로 밴드는 없다. 다음 문단이 저장 간격을 완전히 닫을 때
+    // 첫 줄 앞 여백은 쪽 원점부터의 거리다.
+    // [#10537] 자연 쪽 경계의 제목도 같다. 줄 안에 드는 글머리 도형(❑ 묶음, 높이 = 줄 높이)
+    // 뒤를 개체 없는 글 문단이 같은 저장 간격으로 닫으면 별도 밴드도 후속 개체 축도 없다
+    // (식약처 제안요청서 9쪽 pi=113: 줄 vpos 2000 = 앞 간격, 2000 + 1575 + 1200 + 다음 앞 간격
+    // 1200 = 다음 저장 vpos 5975, 한/글 2020 Print 제목 글자 위끝 91.41pt = 본문 위끝 70.87pt
+    // + 앞 간격 20pt). 다음 문단이 개체를 가지면 그 개체가 원점을 함께 소유하므로(#6797 7쪽)
+    // 명시적 쪽 나눔의 끝 도형만 받는다.
+    let inline_title_fits_line = match (first.line_segs.as_slice(), first.controls.as_slice()) {
+        ([line], [Control::Shape(shape)])
+            if ((first.column_type == crate::model::paragraph::ColumnBreakType::Page
+                && first.control_text_positions().first()
+                    == Some(&first.text.chars().count()))
+                || next.controls.is_empty())
+                && shape.common().treat_as_char
+                && !shape.common().affect_line_spacing
+                && shape.common().vertical_offset == 0
+                && super::composer::shape_caption_for_layout(shape).is_none()
+                && !first.stored_text_partition_is_dirty()
+                && !first.cell_format_vpos_dirty
+                && !next.stored_text_partition_is_dirty()
+                && !next.cell_format_vpos_dirty
+                && complete_margin_step
+                && !first.text.trim().is_empty() =>
+        {
+            let frame = i64::from(shape.flow_height_hu())
+                + i64::from(shape.common().margin.top)
+                + i64::from(shape.common().margin.bottom);
+            frame > 0 && frame <= i64::from(line.line_height)
+        }
+        _ => false,
+    };
     let first_vpos_px = hwpunit_to_px(first_seg.vertical_pos, dpi);
     let first_margin_matches = (first_vpos_px - first_before).abs() <= 0.5
         || (overlapping_inline_frame && first_vpos_px > 0.0 && first_vpos_px <= first_before);
     (overlapping_inline_frame
+        || inline_title_fits_line
         || !first.controls.iter().any(
             |control| matches!(control, Control::Shape(shape) if shape.common().treat_as_char),
         ))
@@ -393,6 +510,7 @@ pub(crate) fn stored_first_margin_is_page_relative(
         && first_before > 0.5
         && first_margin_matches
         && (float_closes_next
+            || anchor_box_closes_next
             || picture_closes_next
             || complete_margin_step
             || next_margin_step

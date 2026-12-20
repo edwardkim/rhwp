@@ -25,7 +25,7 @@ pub(super) fn can_serialize_line_partition(para: &Paragraph) -> bool {
     if para.stored_text_partition_is_dirty() {
         return false;
     }
-    if para.layout_space_metrics.is_empty() {
+    if para.source_terminal_inline_shape_line.is_some() || para.layout_space_metrics.is_empty() {
         return true;
     }
     !para
@@ -48,5 +48,7 @@ pub(super) fn can_serialize_hwpx_line_partition(
 ) -> bool {
     can_serialize_line_partition(para)
         && !para.rebased_single_table_row()
-        && (!body_uses_source_frames || source_vertical_positions(para).is_some())
+        && (!body_uses_source_frames
+            || para.source_terminal_inline_shape_line.is_some()
+            || source_vertical_positions(para).is_some())
 }

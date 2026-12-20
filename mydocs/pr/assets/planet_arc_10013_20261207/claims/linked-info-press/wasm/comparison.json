@@ -1,0 +1,154 @@
+{
+  "pr": 10015,
+  "source": "f8463535eb83687b615639953099c274dc2698ce",
+  "document_pages": 4,
+  "settings": {
+    "dpi": 96,
+    "layout_generation": "2024",
+    "profile": "print",
+    "backend": "wasm-canvas2d",
+    "input_sha256": "7d07a585156033178276af3696b6d648bd72ea65bf22fcaf148d2fc60a91afd3",
+    "pdf_sha256": "999d87bc246247936c2f1fe12aac26fbe64c3a9c904160a26195865f0fe695d8",
+    "threshold": 32,
+    "visual_sweep_sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb",
+    "png_exporter_sha256": "57f6a3ef8b3563edbb7865a295cfb7c693e3831facaf2e212c1d17a48056e4b3",
+    "pdf_rasterizer": "pdfium_smooth_rgb_exact_dpi_v2",
+    "pdf_rasterizer_sha256": "33c98063af28c0b7cbf8227f4422bf5c15942df2455cf7f0a5dce3dc601d52b0",
+    "pdf_raster_script_sha256": "07c52ba9c3bf83d0d8554ea73e22ee441dc79b4009fcd1a130bad00d25f56030",
+    "font_environment_sha256": null,
+    "font_supply_mode": "direct-font-programs",
+    "font_program_sha256": [
+      "cad552553cf2a75afca01955751aaa115e2a64fd6c6eea42e1fbd236630b7e0a",
+      "6c4a4b643461def5411e0217b74a625dcf2fb681252ef5da1db0af4eae80aa7e",
+      "161b859efd20c69ddebb23012a49f4f2030d56a0c1b9bcfd4df753217ce3e358",
+      "faf73aa7ce40b77ad19c09507a2263fe3f3ce9fa5642e8a1cd54fb3c9f52d599",
+      "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5",
+      "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831",
+      "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002",
+      "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc",
+      "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104",
+      "0d355f9766ffd1c7ec7648260611ddea9e12ea3c610423e552d52b921fc0f29f",
+      "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898",
+      "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51",
+      "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+      "63738010103c4b6b33c3b67ae07668f0ec215948804b5a130354c6076cc8e3d0",
+      "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89",
+      "097a83c15227aa0b01bba1c446d2cf67ac04694052e60d41fef557ed5a0a8a62",
+      "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226",
+      "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c",
+      "a541834fb9cdde9bd6d2c3ff1565cb0bb5ccf7a15e4e9daf2cb58d9b1cf282aa",
+      "a7217a2e590c86141bddadc74a2bcdff2efe210db48469a77a749e0446d91ea9",
+      "e47d594e2e2bc31b28f87b6f66483d32f925843ceb002f919c7a403aca48813d",
+      "8e14668bbae03f78ed668dbe3261218881960dcd9fb80ad6c1d1dfb4226a57c3",
+      "d0e722b91ffd5391cc2e7d6e976f274d5aee9fe0b8d0fedfffe093763e695cde",
+      "99f0af2d1941707fecda23da38bafbed5144a73a3720d773c05b9d4c445920ed",
+      "a3f57b4cb4292977479c1511b52997daadaf04c37f180ff05ab152c4d12ccaf5",
+      "1ad2053ba5c5268420e252f0d9343f155fb3c749c0bbb179ba95dabd35e088f8",
+      "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f",
+      "c31bfab2e19969cc91a0b6f84e5848d10f1948ee374809049ec0e2a439897042",
+      "94de26a11aa25619526ac8183fde4f46e74e22c527acb42aea2e93f5313bbc5b",
+      "b7438d61595fe9584706ab2cb3c9aa2acdc486d61c8299374a30b3e77bc2045f",
+      "967efe18063dd971c63dde3e8fcb247e0fcf16486a24ba2e284a716e44b90275",
+      "c9dc58e806cf639ad33d7c59b06848d2f4c3cf3b367ce52cd456f79a68407635",
+      "af6268b76ab738e0d8a7ffaa149480d949898443dc11560f9262c3d3c1893834",
+      "36188d18bd11b51746401d4f72aad912a97ad11f7ebeed3c7a7e9ff28b8c4899",
+      "229f3fe5a5bac5edaf47960cdb58ad74d2ed6f27da2883e2f333d7eb52206bf5",
+      "5afa75ee9c67f4d53e8181fa484332aebfc2af0273e1fe1bd4db8dd4dd72327f",
+      "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9",
+      "c6aa2c74e35f13867fc88a35f0812a7972cb2bd90c9bf1d7bdd917a145838455",
+      "54bd19dfa7ff3c37d7184394263ab683c32953dd2e24cdc8c2bb0d6c714e9ae3",
+      "bb971d01e852991e2971677c54072d34583f5e8025fdfa09bc47d48393aade90",
+      "c41deae5ce6fbfa00dede0973d8536d627b39e03ffbea837512f5d0c7cb85d5a",
+      "1dade78c323bae772e415e14ae8b19a6d3b8a669b30915c0e9555c0520309db6",
+      "0898ea00d6302450fb4a729d3d77a9f837260b1fed0ae928d534422d3d233019"
+    ],
+    "wasm_font_registration_sha256": "fe7f304c3f69d3ad9f86d804598f5b41f7223070301bbb6c939c2ac0d77236bd"
+  },
+  "comparison": {
+    "expected_pages": 4,
+    "measured_pages": 4,
+    "missing": [],
+    "unexpected": [],
+    "minimum": "99.95",
+    "minimum_pages": [
+      3
+    ],
+    "exact_100": 1,
+    "below_98": [],
+    "declines": [],
+    "improvements": [
+      [
+        1,
+        "99.98",
+        "100.00"
+      ]
+    ]
+  },
+  "submitted": {
+    "expected_pages": 4,
+    "measured_pages": 4,
+    "missing": [],
+    "unexpected": [],
+    "minimum": "99.95",
+    "minimum_pages": [
+      3
+    ],
+    "exact_100": 1,
+    "below_98": [],
+    "declines": [],
+    "improvements": [
+      [
+        1,
+        "99.98",
+        "100.00"
+      ]
+    ]
+  },
+  "reference_kind": "submitted",
+  "panels": {
+    "3": {
+      "raw_percent": 99.94746,
+      "pixel_match_percent": 99.6555,
+      "flags": [],
+      "image_provenance": "identical_to_whole_document_pngs",
+      "raw": {
+        "file": "raw-003.png",
+        "sha256": "a92ae79155d3f5d90f4c924e132ed4bead00b8ded6b3773e82c95e12840b5920"
+      },
+      "pdf": {
+        "file": "pdf-003.png",
+        "sha256": "6e31b2843ee25aa02d313790555aff2804cb63c8d39e35d67cfdb91b98288385"
+      },
+      "review": {
+        "file": "review-003.png",
+        "sha256": "4ef33cdc5a96d721fbed779ce884dea19017c9381b942e9ec0ed7fa533c6ccf6"
+      },
+      "overlay": {
+        "file": "overlay-003.png",
+        "sha256": "a6dbd81a04f5fbb741165235ee5f58e767e55c657d2fe1f861dae5282eb2e3e2"
+      }
+    },
+    "4": {
+      "raw_percent": 99.95674,
+      "pixel_match_percent": 99.99203,
+      "flags": [],
+      "image_provenance": "identical_to_whole_document_pngs",
+      "raw": {
+        "file": "raw-004.png",
+        "sha256": "84a76055809bab40f2b5e3c4317374cb59e946fcf57982df6917c7a35b4696d9"
+      },
+      "pdf": {
+        "file": "pdf-004.png",
+        "sha256": "e9529635320ae43d5664a2ac7fbbab42c382cce385a8fbbbddfdc59bd324d776"
+      },
+      "review": {
+        "file": "review-004.png",
+        "sha256": "a559302abd0149cb04f0d9ca03853a8183de31db8d2a6db5ffda982375ae511a"
+      },
+      "overlay": {
+        "file": "overlay-004.png",
+        "sha256": "0fe90f1a88853e253bc3e5079f177f6d7b3993f86f85de6a87bea80cbd437305"
+      }
+    }
+  }
+}

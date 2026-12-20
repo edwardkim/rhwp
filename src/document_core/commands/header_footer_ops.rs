@@ -909,7 +909,7 @@ impl DocumentCore {
         }
         self.sync_master_page_edit(section_idx, apply_to);
         self.document.sections[section_idx].raw_stream = None;
-        self.rebuild_section(section_idx);
+        self.rebuild_section_deferred_in_batch(section_idx);
         for (hf_para_idx, range_start, range_end) in changed_paragraphs {
             self.event_log.push(DocumentEvent::CharFormatChanged {
                 section: section_idx,
@@ -952,14 +952,16 @@ impl DocumentCore {
                 ))
             })?;
 
-        self.document.sections[section_idx].paragraphs[pi]
-            .controls
-            .remove(ci);
-        // 컨트롤 1개 = UTF-16 8 code units → char_count 갱신
-        self.document.sections[section_idx].paragraphs[pi].char_count =
-            self.document.sections[section_idx].paragraphs[pi]
-                .char_count
-                .saturating_sub(8);
+        // 컨트롤의 8유닛 자리, 뒤 누름틀 범위의 컨트롤 번호, `char_count`를 함께 거둔다.
+        // 컨트롤만 빼면 같은 문단의 뒤 컨트롤이 앞으로 당겨 읽힌다(#9948).
+        self.document.sections[section_idx].paragraphs[pi].remove_control(ci);
+        Self::remap_active_field_root_control(&mut self.active_field, section_idx, pi, |index| {
+            match index.cmp(&ci) {
+                std::cmp::Ordering::Less => Some(index),
+                std::cmp::Ordering::Equal => None,
+                std::cmp::Ordering::Greater => Some(index - 1),
+            }
+        });
         self.document.sections[section_idx].raw_stream = None;
         self.mark_section_dirty(section_idx);
         self.paginate_if_needed();
@@ -1143,8 +1145,7 @@ impl DocumentCore {
         let available_width = {
             let section = &self.document.sections[section_idx];
             let page_def = &section.section_def.page_def;
-            let text_width =
-                page_def.width as i32 - page_def.margin_left as i32 - page_def.margin_right as i32;
+            let text_width = page_def.layout_stored_body_width();
             hwpunit_to_px(text_width, self.dpi)
         };
 
@@ -1267,7 +1268,7 @@ impl DocumentCore {
 
         self.sync_master_page_edit(section_idx, apply_to);
         self.document.sections[section_idx].raw_stream = None;
-        self.rebuild_section(section_idx);
+        self.rebuild_section_deferred_in_batch(section_idx);
         self.event_log.push(DocumentEvent::ParaFormatChanged {
             section: section_idx,
             para: 0,
@@ -1435,8 +1436,7 @@ impl DocumentCore {
         if layout == 4 || layout == 5 {
             let section = &self.document.sections[section_idx];
             let page_def = &section.section_def.page_def;
-            let text_width =
-                page_def.width as i32 - page_def.margin_left as i32 - page_def.margin_right as i32;
+            let text_width = page_def.layout_stored_body_width();
 
             let new_td = TabDef {
                 raw_data: None,

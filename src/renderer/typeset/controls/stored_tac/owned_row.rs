@@ -237,12 +237,26 @@ fn stored_horizontal_pen(
     styles: &ResolvedStyleSet,
     dpi: f64,
 ) -> Option<OwnedRow> {
-    let line = para.line_segs.get(owner)?;
     let width = hwpunit_to_px(table.common.width.min(i32::MAX as u32) as i32, dpi)
         + hwpunit_to_px(
             i32::from(table.outer_margin_left) + i32::from(table.outer_margin_right),
             dpi,
         );
+    let horizontal_pen =
+        stored_row_horizontal_pen(para, owner, leading + width, leading, styles, dpi)?;
+    Some(OwnedRow { horizontal_pen })
+}
+
+/// 한 저장 줄의 전체 점유 폭과 그 안의 개체 pen을 같은 정렬 규칙으로 투영한다.
+pub(super) fn stored_row_horizontal_pen(
+    para: &Paragraph,
+    owner: usize,
+    row_width: f64,
+    leading: f64,
+    styles: &ResolvedStyleSet,
+    dpi: f64,
+) -> Option<f64> {
+    let line = para.line_segs.get(owner)?;
     let left = hwpunit_to_px(line.column_start, dpi);
     let available = hwpunit_to_px(line.segment_width, dpi);
     let para_style = styles.para_styles.get(para.para_shape_id as usize)?;
@@ -264,10 +278,10 @@ fn stored_horizontal_pen(
         crate::model::style::Alignment::Center => {
             // 줄보다 넓은 표는 줄의 왼쪽 펜에서 시작한다. 가운데 정렬은
             // 실제로 남는 공간만 나누므로 표의 바깥 왼쪽 여백도 보존된다.
-            left + (available - leading - width).max(0.0) / 2.0 + leading
+            left + (available - row_width).max(0.0) / 2.0 + leading
         }
-        crate::model::style::Alignment::Right => left + available - width,
+        crate::model::style::Alignment::Right => left + available - row_width + leading,
         _ => left + leading,
     };
-    Some(OwnedRow { horizontal_pen })
+    Some(horizontal_pen)
 }

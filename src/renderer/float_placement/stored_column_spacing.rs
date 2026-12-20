@@ -12,7 +12,7 @@ crate::storage::clone_copy!(StoredColumnTopSpacing);
 
 /// 정규화한 연속 좌표와 원본의 쪽 상대 사다리를 섞지 않는다.
 /// 보존한 원본 좌표가 있으면 같은 줄 수의 완전한 원장만 사용한다.
-pub(super) fn source_line_position(para: &Paragraph, index: usize) -> Option<i32> {
+pub(in crate::renderer) fn source_line_position(para: &Paragraph, index: usize) -> Option<i32> {
     match &para.source_line_seg_vertical_pos {
         Some(positions) if positions.len() == para.line_segs.len() => positions.get(index).copied(),
         Some(_) => None,

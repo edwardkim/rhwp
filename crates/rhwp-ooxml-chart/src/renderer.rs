@@ -5,8 +5,8 @@
 //! - **콤보 차트** (bar + line) 및 **이중 Y축** 지원
 
 use super::{
-    AxisPos, BarGrouping, LegendPos, OfPieInfo, OfPieType, OoxmlAxis, OoxmlChart, OoxmlChartType,
-    OoxmlSeries, SeriesMarker, TickMark, View3D,
+    AxisKind, AxisPos, BarGrouping, LegendPos, OfPieInfo, OfPieType, OoxmlAxis, OoxmlChart,
+    OoxmlChartType, OoxmlSeries, SeriesMarker, TickMark, View3D,
 };
 
 use super::LineSpec;
@@ -97,6 +97,16 @@ fn line_attr(spec: LineSpec, default_attr: &str) -> String {
 
 /// 플롯 영역 사각형 — 흰 면 + `c:plotArea > c:spPr > a:ln`. 미지정·noFill 이면 테두리 없음
 /// (코퍼스 전건 noFill, 한/글 실측 플롯 테두리 없음). [#6624]
+fn orthogonal_line_attr(spec: LineSpec, default_attr: &str) -> String {
+    let mut attr = line_attr(spec, default_attr);
+    if matches!(spec, LineSpec::Solid { width_emu: Some(w), .. } if w <= 9525) {
+        // Thin axis and frame strokes use device pixel coverage, just like
+        // orthogonal document strokes. The declared color and width stay intact.
+        attr.push_str(" shape-rendering=\"crispEdges\"");
+    }
+    attr
+}
+
 fn plot_rect(chart: &OoxmlChart, px: f64, py: f64, pw: f64, ph: f64) -> String {
     format!(
         "<rect x=\"{:.2}\" y=\"{:.2}\" width=\"{:.2}\" height=\"{:.2}\" fill=\"#ffffff\" {}/>\n",
@@ -153,6 +163,12 @@ fn label_font_px(chart: &OoxmlChart) -> f64 {
     chart.text_size_pt.unwrap_or(hancom_default::LABEL_PT) * PX_PER_PT
 }
 
+fn axis_label_font_px(chart: &OoxmlChart, axis: &OoxmlAxis) -> f64 {
+    axis.label_size_pt
+        .map(|size| size * PX_PER_PT)
+        .unwrap_or_else(|| label_font_px(chart))
+}
+
 fn legend_font_px(chart: &OoxmlChart) -> f64 {
     chart
         .legend_size_pt
@@ -190,6 +206,22 @@ fn label_text_width(text: &str, font: f64) -> f64 {
             }
         })
         .sum()
+}
+
+fn text_color(chart: &OoxmlChart, color: Option<u32>) -> String {
+    color
+        .or(chart.text_color)
+        .map(color_hex)
+        .unwrap_or_else(|| hancom_default::TEXT_COLOR.to_owned())
+}
+
+fn pie_point_color(series: &OoxmlSeries, index: usize) -> u32 {
+    series
+        .point_colors
+        .get(&index)
+        .copied()
+        .or(series.color)
+        .unwrap_or_else(|| palette(index))
 }
 
 fn color_hex(c: u32) -> String {
@@ -302,6 +334,206 @@ fn format_grid_value(v: f64, format_code: Option<&str>, percent: bool, decimal: 
     }
 }
 
+/// 데이터 레이블 `c:numFmt` 의 숫자 서식 — 구역(`양수;음수;0`), 자리표시자 `0 # ?`, 소수점,
+/// 천 단위 쉼표, `%`, 따옴표·`\` 리터럴, 색(`[빨강]`)과 너비 맞춤(`_x`·`*x`)을 다룬다.
+/// 날짜·지수·분수·텍스트 서식과 `General` 은 `None` — 호출자가 종전 표기를 쓴다.
+fn format_number_code(v: f64, code: &str) -> Option<String> {
+    if !v.is_finite() || code.trim().eq_ignore_ascii_case("general") {
+        return None;
+    }
+    let mut sections = Vec::new();
+    let (mut start, mut quoted, mut bracket, mut skip) = (0, false, false, false);
+    for (i, c) in code.char_indices() {
+        if skip {
+            skip = false;
+            continue;
+        }
+        match c {
+            '"' if !bracket => quoted = !quoted,
+            _ if quoted => {}
+            '[' => bracket = true,
+            ']' => bracket = false,
+            _ if bracket => {}
+            '\\' | '_' | '*' => skip = true,
+            ';' => {
+                sections.push(&code[start..i]);
+                start = i + 1;
+            }
+            _ => {}
+        }
+    }
+    sections.push(&code[start..]);
+    let (section, magnitude, sign) = match sections.as_slice() {
+        [_, negative, ..] if v < 0.0 => (*negative, -v, ""),
+        [_, _, zero, ..] if v == 0.0 => (*zero, 0.0, ""),
+        [positive, ..] => (*positive, v.abs(), if v < 0.0 { "-" } else { "" }),
+        [] => return None,
+    };
+
+    let (mut prefix, mut suffix) = (String::new(), String::new());
+    let (mut int_zeros, mut decimals) = (0usize, 0usize);
+    let (mut digits, mut fraction, mut done, mut grouping, mut percent) =
+        (false, false, false, false, false);
+    let mut chars = section.chars().peekable();
+    while let Some(c) = chars.next() {
+        let literal: String = match c {
+            '0' | '#' | '?' if !done => {
+                digits = true;
+                if fraction {
+                    decimals += 1;
+                } else if c == '0' {
+                    int_zeros += 1;
+                }
+                continue;
+            }
+            '.' if !done && !fraction => {
+                fraction = true;
+                continue;
+            }
+            ',' if digits && !fraction && !done => {
+                // 자리표시자 사이 쉼표만 천 단위 묶음이다 (끝 쉼표의 1000 배 축소는 미지원).
+                if !matches!(chars.peek(), Some('0' | '#' | '?')) {
+                    return None;
+                }
+                grouping = true;
+                continue;
+            }
+            '0' | '#' | '?' | '.' | ',' | '/' | '@' => return None,
+            c if c.is_ascii_alphabetic() => return None,
+            '"' => chars.by_ref().take_while(|&c| c != '"').collect(),
+            '\\' => chars.next().map(String::from).unwrap_or_default(),
+            '_' | '*' => {
+                chars.next();
+                continue;
+            }
+            '[' => {
+                let inner: String = chars.by_ref().take_while(|&c| c != ']').collect();
+                // `[$₩-412]` 같은 통화 기호만 글자로 남기고 색·조건은 버린다.
+                match inner.strip_prefix('$') {
+                    Some(currency) => currency.split('-').next().unwrap_or("").to_string(),
+                    None => continue,
+                }
+            }
+            '%' => {
+                percent = true;
+                "%".to_string()
+            }
+            c => c.to_string(),
+        };
+        if digits {
+            done = true;
+            suffix.push_str(&literal);
+        } else {
+            prefix.push_str(&literal);
+        }
+    }
+    if !digits {
+        return None;
+    }
+    let scaled = if percent {
+        magnitude * 100.0
+    } else {
+        magnitude
+    };
+    // 표시 자릿수에서 0 에서 먼 쪽으로 반올림한다 (`format!` 은 이진값 기준이라 3.25 → 3.2).
+    let factor = 10f64.powi(decimals as i32);
+    let text = format!("{:.*}", decimals, (scaled * factor).round() / factor);
+    let (int_part, frac_part) = text.split_once('.').unwrap_or((&text, ""));
+    let int_part = int_part.trim_start_matches('0');
+    let int_part = format!("{:0>width$}", int_part, width = int_zeros);
+    let int_part = if grouping {
+        let len = int_part.len();
+        let mut out = String::with_capacity(len + len / 3);
+        for (i, ch) in int_part.chars().enumerate() {
+            if i > 0 && (len - i).is_multiple_of(3) {
+                out.push(',');
+            }
+            out.push(ch);
+        }
+        out
+    } else {
+        int_part
+    };
+    let fraction_text = if decimals > 0 {
+        format!(".{frac_part}")
+    } else {
+        String::new()
+    };
+    Some(format!("{sign}{prefix}{int_part}{fraction_text}{suffix}"))
+}
+
+/// 데이터 레이블 문자열. 점별 `c:dLbl` 이 계열 `c:dLbls` 의 표시 항목·서식·구분자를 대신한다.
+/// 한컴 실측(관세청 AEO 보도자료 2쪽): `showSerName=1`·`numFmt="0.0_);[빨강](0.0)"`·구분자 " "
+/// 인 점 레이블을 "수입 1.5" 로 그린다. 그릴 것이 없으면 `None`.
+fn data_label_text(ser: &OoxmlSeries, point: usize, value: f64) -> Option<String> {
+    let custom = ser.data_label_points.iter().find(|p| p.index == point);
+    if custom.is_some_and(|p| p.deleted) {
+        return None;
+    }
+    let show_value = custom.and_then(|p| p.show_value).unwrap_or(ser.show_values);
+    let show_name = custom
+        .and_then(|p| p.show_series_name)
+        .unwrap_or(ser.data_label_show_series_name);
+    let mut parts = Vec::new();
+    if show_name && !ser.name.is_empty() {
+        parts.push(ser.name.clone());
+    }
+    if show_value {
+        let code = custom
+            .and_then(|p| p.format_code.as_deref())
+            .or(ser.data_label_format_code.as_deref());
+        parts.push(
+            code.and_then(|code| format_number_code(value, code))
+                .unwrap_or_else(|| format_value_axis_num(value, ser.format_code.as_deref())),
+        );
+    }
+    if parts.is_empty() {
+        return None;
+    }
+    let separator = custom
+        .and_then(|p| p.separator.as_deref())
+        .or(ser.data_label_separator.as_deref())
+        .unwrap_or(" ");
+    Some(parts.join(separator))
+}
+
+/// 값축 표시 단위(`c:dispUnits`)를 계열 값과 축 범위에 미리 적용한 사본.
+///
+/// 한컴은 `hundredMillions` 값축의 막대 값 254,267,546 을 2.5 로, 축 `max=500000000` 을 5 로
+/// 그린다 — 눈금 라벨과 데이터 레이블이 모두 나눈 값이다. 축 하나에 묶인 단일 값축 차트만
+/// 대상으로 한다 (이중 축·분산형은 계열↔축 대응이 둘 이상이라 종전대로 둔다).
+fn chart_in_display_units(chart: &OoxmlChart) -> Option<OoxmlChart> {
+    if chart.has_secondary_axis
+        || matches!(
+            chart.chart_type,
+            OoxmlChartType::Scatter | OoxmlChartType::Pie | OoxmlChartType::Unknown
+        )
+    {
+        return None;
+    }
+    let mut value_axes = chart.axes.iter().filter(|a| a.kind == AxisKind::Value);
+    let axis = value_axes.next()?;
+    if value_axes.next().is_some() {
+        return None;
+    }
+    let unit = axis
+        .display_unit
+        .filter(|u| u.is_finite() && *u > 0.0 && (*u - 1.0).abs() > f64::EPSILON)?;
+    let mut scaled = chart.clone();
+    for ser in &mut scaled.series {
+        for v in &mut ser.values {
+            *v /= unit;
+        }
+    }
+    for ax in scaled.axes.iter_mut().filter(|a| a.kind == AxisKind::Value) {
+        ax.minimum = ax.minimum.map(|v| v / unit);
+        ax.maximum = ax.maximum.map(|v| v / unit);
+        ax.major_unit = ax.major_unit.map(|v| v / unit);
+        ax.display_unit = None;
+    }
+    Some(scaled)
+}
+
 /// 차트 전체를 SVG 조각으로 렌더
 pub fn render_chart_svg(chart: &OoxmlChart, x: f64, y: f64, w: f64, h: f64) -> String {
     render_chart_svg_with_text_measure(chart, x, y, w, h, &|text, font, _| {
@@ -321,6 +553,14 @@ pub fn render_chart_svg_with_text_measure(
     if chart.series.is_empty() || chart.chart_type == OoxmlChartType::Unknown {
         return render_fallback(chart, x, y, w, h);
     }
+    let scaled;
+    let chart = match chart_in_display_units(chart) {
+        Some(c) => {
+            scaled = c;
+            &scaled
+        }
+        None => chart,
+    };
 
     let frame_line = match chart.chart_line {
         LineSpec::Unspecified => hancom_default::FRAME_LINE,
@@ -328,13 +568,13 @@ pub fn render_chart_svg_with_text_measure(
     };
     let mut svg = String::new();
     svg.push_str(&format!(
-        "<g class=\"hwp-ooxml-chart\"><g font-family=\"{}\"><rect x=\"{:.2}\" y=\"{:.2}\" width=\"{:.2}\" height=\"{:.2}\" fill=\"#ffffff\" {}/>\n",
-        xml_escape(chart.text_font_family.as_deref().unwrap_or("sans-serif")),
+        "<g class=\"hwp-ooxml-chart\"><rect x=\"{:.2}\" y=\"{:.2}\" width=\"{:.2}\" height=\"{:.2}\" fill=\"#ffffff\" {}/>\n<g class=\"hwp-chart-content\" font-family=\"{}\">",
         x,
         y,
         w,
         h,
-        line_attr(frame_line, "")
+        orthogonal_line_attr(frame_line, ""),
+        xml_escape(chart.text_font_family.as_deref().unwrap_or("sans-serif"))
     ));
 
     // C1c #1882 갭①: 명시 제목이 없어도 c:title 요소가 있고 autoTitleDeleted=0이면
@@ -365,8 +605,10 @@ pub fn render_chart_svg_with_text_measure(
     };
     // 파이는 카테고리 기반 범례라 시리즈 이름과 무관하게 항상 그려진다(파이 분기가
     // render_legend/render_legend_right를 무조건 호출) — 공간 예약도 그에 맞춰야 함.
-    let legend_visible =
-        chart.chart_type == OoxmlChartType::Pie || chart.series.iter().any(|s| !s.name.is_empty());
+    // 파싱한 차트에 `c:legend` 가 없으면 한컴은 범례를 그리지 않는다 (`legend_absent`).
+    let legend_visible = !chart.legend_absent
+        && (chart.chart_type == OoxmlChartType::Pie
+            || chart.series.iter().any(|s| !s.name.is_empty()));
     // C1c #1882 갭③: legendPos=r(한컴 코퍼스 전 샘플)은 우측 세로 스택 — 하단 슬롯
     // 대신 우측 폭(legend_w)을 확보. 그 외 위치는 현행 하단 가로 유지.
     // 범례의 실제 글줄 폭을 먼저 예약하며, 프레임 폭으로 다른 위치를 추측하지 않는다.
@@ -407,6 +649,20 @@ pub fn render_chart_svg_with_text_measure(
         wrapped_row_height,
     );
     let legend_h = legend_layout.height();
+    // For an automatic DrawingML chart with a bottom legend, Hancom reserves
+    // different plot clearance for the square and line keys. Independent
+    // 240px and 320px Print frames have the same absolute clearance difference.
+    let plot_legend_h = legend_h
+        + if chart.implicit_style && legend_visible && !legend_right {
+            match chart.chart_type {
+                OoxmlChartType::Column => -legend_font / 16.0,
+                OoxmlChartType::Line => legend_font / 8.0,
+                _ => 0.0,
+            }
+        } else {
+            0.0
+        };
+
     let legend_w = if legend_right {
         let max_w = legend_items(chart)
             .iter()
@@ -425,7 +681,7 @@ pub fn render_chart_svg_with_text_measure(
         w,
         h,
         title_h,
-        legend_h,
+        plot_legend_h,
         legend_w,
         effective_title.is_some(),
         legend_right,
@@ -441,12 +697,13 @@ pub fn render_chart_svg_with_text_measure(
         // 제목 기준선은 내부 프레임 여백에서 한 글자 크기만큼 내려간다.
         // 글꼴의 SVG 텍스트 상단 기준으로 바꾸면 같은 제목의 세로 위치가 달라진다.
         svg.push_str(&format!(
-            "<text class=\"hwp-chart-title\" x=\"{:.2}\" y=\"{:.2}\" font-family=\"{}\" font-size=\"{:.2}\" font-weight=\"400\" fill=\"{}\" text-anchor=\"middle\">{}</text>\n",
+            "<text class=\"hwp-chart-title\" x=\"{:.2}\" y=\"{:.2}\" font-family=\"{}\" font-size=\"{:.2}\" font-weight=\"{}\" fill=\"{}\" text-anchor=\"middle\">{}</text>\n",
             x + w / 2.0,
             y + FRAME_PAD + title_font,
             xml_escape(chart.title_font_family.as_deref().unwrap_or("inherit")),
             title_font,
-            hancom_default::TEXT_COLOR,
+            if chart.title_bold.unwrap_or(false) { 700 } else { 400 },
+            text_color(chart, chart.title_color),
             xml_escape(title)
         ));
     }
@@ -549,7 +806,10 @@ fn raw_value_bounds<'a>(series: impl Iterator<Item = &'a OoxmlSeries>) -> (f64, 
     let mut min = f64::INFINITY;
     let mut max = f64::NEG_INFINITY;
     for s in series {
-        for &v in &s.values {
+        for (index, &v) in s.values.iter().enumerate() {
+            if s.missing_values.binary_search(&index).is_ok() {
+                continue;
+            }
             if v < min {
                 min = v;
             }
@@ -576,7 +836,13 @@ fn raw_value_bounds<'a>(series: impl Iterator<Item = &'a OoxmlSeries>) -> (f64, 
 /// 시리즈 부분집합의 원 최솟값 (0 clamp 전). 값이 없으면 0.
 fn raw_data_min<'a>(series: impl Iterator<Item = &'a OoxmlSeries>) -> f64 {
     let min = series
-        .flat_map(|s| s.values.iter().copied())
+        .flat_map(|s| {
+            s.values
+                .iter()
+                .enumerate()
+                .filter(|(index, _)| s.missing_values.binary_search(index).is_err())
+                .map(|(_, value)| *value)
+        })
         .fold(f64::INFINITY, f64::min);
     if min.is_finite() {
         min
@@ -779,6 +1045,9 @@ fn render_bars(
             let mut negative_acc = 0.0_f64;
             let mut preceding_label_y = None::<f64>;
             for (si, ser) in chart.series.iter().enumerate() {
+                if ser.missing_values.binary_search(&ci).is_ok() {
+                    continue;
+                }
                 let signed_value = ser.values.get(ci).copied().unwrap_or(0.0);
                 let v = signed_value.abs();
                 let acc = if signed_value < 0.0 {
@@ -786,7 +1055,12 @@ fn render_bars(
                 } else {
                     positive_acc
                 };
-                let color = series_color(ser, si);
+                let color = ser
+                    .point_colors
+                    .get(&ci)
+                    .copied()
+                    .map(color_hex)
+                    .unwrap_or_else(|| series_color(ser, si));
                 let base = zero_x;
                 // 셀 시작: 가로=세로축(py) 기준, 세로=가로축(px) 기준
                 let cell = if horizontal { py } else { px }
@@ -803,20 +1077,27 @@ fn render_bars(
                         "<rect x=\"{:.2}\" y=\"{:.2}\" width=\"{:.2}\" height=\"{:.2}\" fill=\"{}\" {}/>\n",
                         start_x, cell.min(cell + bar_span_total), seg, bar_span_total.abs(), color, line_attr(ser.shape_line, "")
                     ));
-                    if ser.show_values && v > 0.0 {
+                    let label = if v > 0.0 {
+                        data_label_text(ser, ci, signed_value)
+                    } else {
+                        None
+                    };
+                    if let Some(label) = label {
                         let font = data_label_font_px(chart, ser);
-                        let label_x = match ser.data_label_position.as_deref() {
-                            Some("ctr") => base + acc + seg / 2.0,
-                            Some("inEnd") => base + acc + seg - 2.0,
-                            Some("inBase") => base + acc + 2.0,
-                            _ => base + acc + seg + 2.0,
+                        // 가운데(ctr)는 조각 중심에, 안쪽 끝(inEnd)은 끝에 글줄을 맞춘다.
+                        let (label_x, anchor) = match ser.data_label_position.as_deref() {
+                            Some("ctr") => (base + acc + seg / 2.0, "middle"),
+                            Some("inEnd") => (base + acc + seg - 2.0, "end"),
+                            Some("inBase") => (base + acc + 2.0, "start"),
+                            _ => (base + acc + seg + 2.0, "start"),
                         };
                         data_labels.push_str(&format!(
-                            "<text class=\"hwp-chart-data-label\" x=\"{:.2}\" y=\"{:.2}\" font-family=\"inherit\" font-size=\"{:.2}\" fill=\"#000000\" stroke=\"#ffffff\" stroke-width=\"1.5\" paint-order=\"stroke\" text-anchor=\"start\">{}</text>\n",
+                            "<text class=\"hwp-chart-data-label\" x=\"{:.2}\" y=\"{:.2}\" font-family=\"inherit\" font-size=\"{:.2}\" fill=\"#000000\" stroke=\"#ffffff\" stroke-width=\"1.5\" paint-order=\"stroke\" text-anchor=\"{}\">{}</text>\n",
                             label_x,
                             cell + bar_span_total / 2.0 + font * 0.35,
                             font,
-                            xml_escape(&format_value_axis_num(signed_value, ser.format_code.as_deref()))
+                            anchor,
+                            xml_escape(&label)
                         ));
                     }
                     if signed_value < 0.0 {
@@ -835,7 +1116,12 @@ fn render_bars(
                         "<rect x=\"{:.2}\" y=\"{:.2}\" width=\"{:.2}\" height=\"{:.2}\" fill=\"{}\" {}/>\n",
                         cell, by.min(by + seg), bar_span_total, seg.abs(), color, line_attr(ser.shape_line, "")
                     ));
-                    if ser.show_values && v > 0.0 {
+                    let label = if v > 0.0 {
+                        data_label_text(ser, ci, signed_value)
+                    } else {
+                        None
+                    };
+                    if let Some(label) = label {
                         let font = data_label_font_px(chart, ser);
                         let label_y = match ser.data_label_position.as_deref() {
                             Some("ctr") => by + seg / 2.0 + font * 0.35,
@@ -882,7 +1168,7 @@ fn render_bars(
                             label_y,
                             font,
                             label_fill,
-                            xml_escape(&format_value_axis_num(signed_value, ser.format_code.as_deref()))
+                            xml_escape(&label)
                         ));
                     }
                     if signed_value < 0.0 {
@@ -897,13 +1183,21 @@ fn render_bars(
         let bar_w = bar_span_total / ser_count as f64;
         for ci in 0..cat_count {
             for (si, ser) in chart.series.iter().enumerate() {
+                if ser.missing_values.binary_search(&ci).is_ok() {
+                    continue;
+                }
                 let v = *ser.values.get(ci).unwrap_or(&0.0);
                 let t = if vmax > vmin {
                     (v - vmin) / (vmax - vmin)
                 } else {
                     0.0
                 };
-                let color = series_color(ser, si);
+                let color = ser
+                    .point_colors
+                    .get(&ci)
+                    .copied()
+                    .map(color_hex)
+                    .unwrap_or_else(|| series_color(ser, si));
                 if horizontal {
                     // 슬롯 내 세로 배치: 계열1이 맨 아래 (정답지 실측 — 위→아래 =
                     // 계열3→1, 범례 역순과 시각 일치. #2277 stage3)
@@ -1012,6 +1306,10 @@ fn render_line(
         let color = series_color(ser, si);
         let mut points: Vec<(f64, f64)> = Vec::with_capacity(ser.values.len());
         for (i, &v) in ser.values.iter().enumerate() {
+            if ser.missing_values.binary_search(&i).is_ok() {
+                points.push((f64::NAN, f64::NAN));
+                continue;
+            }
             let val = if stacked {
                 cum[i] += v.max(0.0); // 음수 clamp — render_bars 누적과 동일 정책
                 if percent {
@@ -1042,6 +1340,9 @@ fn render_line(
         ));
         if chart.line_markers {
             for &(mx, my) in &points {
+                if !mx.is_finite() || !my.is_finite() {
+                    continue;
+                }
                 push_line_marker(svg, si, mx, my, &color);
             }
         }
@@ -1121,6 +1422,7 @@ fn render_stock(
         let mut vals = chart
             .series
             .iter()
+            .filter(|s| s.missing_values.binary_search(&ci).is_err())
             .filter_map(|s| s.values.get(ci).copied());
         let first = vals.next()?;
         Some(vals.fold((first, first), |(lo, hi), v| (lo.min(v), hi.max(v))))
@@ -1130,8 +1432,15 @@ fn render_stock(
         if chart.series.len() < 2 {
             return None;
         }
-        let open = chart.series.first()?.values.get(ci).copied()?;
-        let close = chart.series.last()?.values.get(ci).copied()?;
+        let first = chart.series.first()?;
+        let last = chart.series.last()?;
+        if first.missing_values.binary_search(&ci).is_ok()
+            || last.missing_values.binary_search(&ci).is_ok()
+        {
+            return None;
+        }
+        let open = first.values.get(ci).copied()?;
+        let close = last.values.get(ci).copied()?;
         Some((open, close))
     };
     let cat_span = pw / cat_count as f64;
@@ -1191,7 +1500,13 @@ fn render_stock(
             .values
             .iter()
             .enumerate()
-            .map(|(ci, &v)| (px + cat_span * (ci as f64 + 0.5), y_of(v)))
+            .map(|(ci, &v)| {
+                if ser.missing_values.binary_search(&ci).is_ok() {
+                    (f64::NAN, f64::NAN)
+                } else {
+                    (px + cat_span * (ci as f64 + 0.5), y_of(v))
+                }
+            })
             .collect();
         svg.push_str(&format!(
             "<path d=\"{}\" fill=\"none\" stroke=\"{}\" stroke-width=\"{:.2}\"/>\n",
@@ -1211,6 +1526,9 @@ fn render_stock(
         }
         let color = series_color(ser, si);
         for (ci, &v) in ser.values.iter().enumerate() {
+            if ser.missing_values.binary_search(&ci).is_ok() {
+                continue;
+            }
             let x = px + cat_span * (ci as f64 + 0.5);
             push_marker(svg, "hwp-chart-marker", si, x, y_of(v), 3.5, &color);
         }
@@ -1274,7 +1592,13 @@ fn render_scatter(
             .x_values
             .iter()
             .zip(ser.values.iter())
-            .map(|(&x, &y)| {
+            .enumerate()
+            .map(|(index, (&x, &y))| {
+                if ser.missing_values.binary_search(&index).is_ok()
+                    || ser.missing_x_values.binary_search(&index).is_ok()
+                {
+                    return (f64::NAN, f64::NAN);
+                }
                 (
                     px + pw * (x - xmin) / xspan,
                     py + ph - ph * (y - ymin) / yspan,
@@ -1287,7 +1611,12 @@ fn render_scatter(
 
         if show_line && points.len() >= 2 {
             let d = if smooth {
-                smooth_path(&points)
+                points
+                    .split(|(x, y)| !x.is_finite() || !y.is_finite())
+                    .filter(|part| !part.is_empty())
+                    .map(smooth_path)
+                    .collect::<Vec<_>>()
+                    .join(" ")
             } else {
                 polyline_path(&points)
             };
@@ -1302,6 +1631,9 @@ fn render_scatter(
             // 계열 사이클 글리프 ◆■▲× — 정답지 실측(표식만있는분산형: 계열1 ◆/계열2 ■).
             // 반경 4.5 = 라인(3.5)보다 큰 실측 근사, 시각판정 조정 여지. (C2a #2277)
             for &(xp, yp) in &points {
+                if !xp.is_finite() || !yp.is_finite() {
+                    continue;
+                }
                 push_marker(svg, "hwp-chart-marker", si, xp, yp, 4.5, &color);
             }
         }
@@ -1403,13 +1735,19 @@ fn push_line_marker(svg: &mut String, si: usize, cx: f64, cy: f64, color: &str) 
 /// 직선 폴리라인 path (`M…L…`).
 fn polyline_path(points: &[(f64, f64)]) -> String {
     let mut d = String::new();
-    for (i, (x, y)) in points.iter().enumerate() {
+    let mut start = true;
+    for (x, y) in points {
+        if !x.is_finite() || !y.is_finite() {
+            start = true;
+            continue;
+        }
         d.push_str(&format!(
             "{}{:.2},{:.2} ",
-            if i == 0 { "M" } else { "L" },
+            if start { "M" } else { "L" },
             x,
             y
         ));
+        start = false;
     }
     d.trim().to_string()
 }
@@ -1451,7 +1789,11 @@ fn render_pie(svg: &mut String, chart: &OoxmlChart, px: f64, py: f64, pw: f64, p
     if total <= 0.0 {
         return;
     }
-    let cx = px + pw / 2.0;
+    let cx = if chart.implicit_style {
+        px + (pw + label_font_px(chart) * hancom_default::PIE_RIGHT_PAD_EM) / 2.0
+    } else {
+        px + pw / 2.0
+    };
     let cy = py + ph / 2.0;
     // 쪼개진원형: 계열 explosion(%)만큼 슬라이스를 중심각 방향으로 이동 —
     // 벌어진 extent(r×(1+e))가 기존 fit과 같도록 반지름 축소. explosion 부재
@@ -1459,10 +1801,17 @@ fn render_pie(svg: &mut String, chart: &OoxmlChart, px: f64, py: f64, pw: f64, p
     let explode = first.explosion.unwrap_or(0.0).max(0.0) / 100.0;
     // 원은 플롯 영역에 꽉 차게 — 여백은 `render_chart_svg` 의 영역 분할이 이미 뺐다
     // (#6624, 실측 2차원원형 지름 183 = 플롯 높이).
-    let r = (pw.min(ph) / 2.0) / (1.0 + explode);
+    let fit = if chart.implicit_style { 0.85 } else { 1.0 };
+    let r = (pw.min(ph) / 2.0) * fit / (1.0 + explode);
 
     let mut start_angle = -std::f64::consts::FRAC_PI_2;
     for (i, &v) in first.values.iter().enumerate() {
+        if first.missing_values.binary_search(&i).is_ok() {
+            continue;
+        }
+        if v == 0.0 {
+            continue;
+        }
         let sweep = v / total * std::f64::consts::TAU;
         let end_angle = start_angle + sweep;
         let mid = start_angle + sweep / 2.0;
@@ -1470,10 +1819,11 @@ fn render_pie(svg: &mut String, chart: &OoxmlChart, px: f64, py: f64, pw: f64, p
         let (x1, y1) = (ox + r * start_angle.cos(), oy + r * start_angle.sin());
         let (x2, y2) = (ox + r * end_angle.cos(), oy + r * end_angle.sin());
         let large = if sweep > std::f64::consts::PI { 1 } else { 0 };
-        let color = color_hex(first.color.unwrap_or_else(|| palette(i)));
+        let color = color_hex(pie_point_color(first, i));
         svg.push_str(&format!(
-            "<path d=\"M{:.2},{:.2} L{:.2},{:.2} A{:.2},{:.2} 0 {} 1 {:.2},{:.2} Z\" fill=\"{}\"/>\n",
-            ox, oy, x1, y1, r, r, large, x2, y2, color
+            "<path d=\"M{:.2},{:.2} L{:.2},{:.2} A{:.2},{:.2} 0 {} 1 {:.2},{:.2} Z\" fill=\"{}\" {}/>\n",
+            ox, oy, x1, y1, r, r, large, x2, y2, color,
+            line_attr(first.point_lines.get(&i).copied().unwrap_or(LineSpec::Unspecified), "")
         ));
         start_angle = end_angle;
     }
@@ -1734,12 +2084,15 @@ fn render_pie_3d(svg: &mut String, chart: &OoxmlChart, px: f64, py: f64, pw: f64
     // 2차 루프 — top 타원 슬라이스 (2D render_pie 로직의 타원호 버전)
     let mut start_angle = start0;
     for (i, &v) in first.values.iter().enumerate() {
+        if first.missing_values.binary_search(&i).is_ok() {
+            continue;
+        }
         let sweep = v / total * TAU;
         let end_angle = start_angle + sweep;
         let (x1, y1) = (cx + rx * start_angle.cos(), cy + ry * start_angle.sin());
         let (x2, y2) = (cx + rx * end_angle.cos(), cy + ry * end_angle.sin());
         let large = if sweep > PI { 1 } else { 0 };
-        let color = color_hex(first.color.unwrap_or_else(|| palette(i)));
+        let color = color_hex(pie_point_color(first, i));
         svg.push_str(&format!(
             "<path class=\"hwp-pie3d-top\" d=\"M{:.2},{:.2} L{:.2},{:.2} A{:.2},{:.2} 0 {} 1 {:.2},{:.2} Z\" fill=\"{}\"/>\n",
             cx, cy, x1, y1, rx, ry, large, x2, y2, color
@@ -1822,6 +2175,9 @@ fn render_combo(
     // 막대 렌더 (각 시리즈 축 기준)
     for ci in 0..cat_count {
         for (bi, (si, ser)) in bar_series.iter().enumerate() {
+            if ser.missing_values.binary_search(&ci).is_ok() {
+                continue;
+            }
             let v = *ser.values.get(ci).unwrap_or(&0.0);
             let (vmin, vmax) = if ser.axis_group == 1 {
                 (sec_min, sec_max)
@@ -1864,7 +2220,12 @@ fn render_combo(
         let color = series_color(ser, *si);
         let mut d = String::new();
         let mut points: Vec<(f64, f64)> = Vec::new();
+        let mut start = true;
         for (i, &v) in ser.values.iter().enumerate() {
+            if ser.missing_values.binary_search(&i).is_ok() {
+                start = true;
+                continue;
+            }
             let t = if vmax > vmin {
                 (v - vmin) / (vmax - vmin)
             } else {
@@ -1878,10 +2239,11 @@ fn render_combo(
             let yp = py + ph - ph * t;
             d.push_str(&format!(
                 "{}{:.2},{:.2} ",
-                if i == 0 { "M" } else { "L" },
+                if start { "M" } else { "L" },
                 xp,
                 yp
             ));
+            start = false;
             points.push((xp, yp));
         }
         // 라인: 3px + 흰색 외곽 1px (바와 겹쳐도 선명하게)
@@ -1941,15 +2303,21 @@ fn render_value_grid(
     // step 기반 눈금: v = vmin + step*i (정수 루프 — 부동소수 누적 드리프트 방지)
     let span = (vmax - vmin).max(1e-9);
     let step = if step > 0.0 { step } else { span / 5.0 };
-    let grid_lines = if vmax <= vmin {
-        0
-    } else {
-        (span / step).round().max(1.0) as usize
-    };
+    // 축 범위가 저장된 단위로 나누어떨어지지 않아도 마지막 격자를 축 밖에 놓지 않는다.
+    let grid_lines = cartesian_layout::tick_intervals(vmin, vmax, step);
     // [#6624] 축 선언대로: 격자선은 `c:majorGridlines` 가 있는 축만, 축선은 숨기지 않은 축,
     // 눈금은 `c:majorTickMark` 방향으로 (한/글 실측: 값축 축선 있음, 눈금 out 약 3px,
     // 주식형은 격자 없음). 셋 다 격자선과 같은 선 스타일.
-    let font = label_font_px(chart);
+    let axis = axis_at(
+        chart,
+        match (horizontal, secondary) {
+            (true, false) => AxisPos::Bottom,
+            (true, true) => AxisPos::Top,
+            (false, false) => AxisPos::Left,
+            (false, true) => AxisPos::Right,
+        },
+    );
+    let font = axis_label_font_px(chart, &axis);
     // 격자는 원래 간격을 보존하고 숫자 글줄만 겹치지 않는 배수로 표시한다.
     // 아주 낮은 프레임도 0 라벨을 보존하며 중복된 숫자를 같은 원점에 쌓지 않는다.
     let label_stride = if !horizontal && grid_lines > 0 {
@@ -1964,15 +2332,6 @@ fn render_value_grid(
     } else {
         1
     };
-    let axis = axis_at(
-        chart,
-        match (horizontal, secondary) {
-            (true, false) => AxisPos::Bottom,
-            (true, true) => AxisPos::Top,
-            (false, false) => AxisPos::Left,
-            (false, true) => AxisPos::Right,
-        },
-    );
     let tick_len = font * hancom_default::TICK_EM;
     if !secondary && !axis.deleted {
         if horizontal {
@@ -1982,7 +2341,7 @@ fn render_value_grid(
                 py + ph,
                 px + pw,
                 py + ph,
-                line_attr(axis.line, hancom_default::GRID_STYLE)
+                orthogonal_line_attr(axis.line, hancom_default::GRID_STYLE)
             ));
         } else {
             svg.push_str(&format!(
@@ -1991,7 +2350,7 @@ fn render_value_grid(
                 py,
                 px,
                 py + ph,
-                line_attr(axis.line, hancom_default::GRID_STYLE)
+                orthogonal_line_attr(axis.line, hancom_default::GRID_STYLE)
             ));
         }
     }
@@ -2022,7 +2381,7 @@ fn render_value_grid(
                 gx,
                 py + ph + font * hancom_default::CATEGORY_LABEL_TEXT_BOTTOM_EM,
                 font,
-                hancom_default::TEXT_COLOR,
+                text_color(chart, axis.label_color),
                 xml_escape(&label(v))
             ));
         } else {
@@ -2058,7 +2417,7 @@ fn render_value_grid(
                 tx,
                 gy + font * 0.35,
                 font,
-                hancom_default::TEXT_COLOR,
+                text_color(chart, axis.label_color),
                 anchor,
                 xml_escape(&label(v))
             ));
@@ -2127,12 +2486,13 @@ fn render_category_labels_at(
     }
     let axis_y = layout.axis_y(py, ph);
     let axis_x = px + pw * layout.axis_fraction;
-    let font = label_font_px(chart);
+    let font = layout.label_font;
     // 3D는 투영한 방이 축·눈금을 이미 소유한다. 라벨 이후에 축을 덮어쓰지 않는다.
     if paint_axis {
         let tick_len = font * hancom_default::TICK_EM;
         if horizontal {
-            svg.push_str(&format!(
+            if !layout.axis_drawn_by_grid {
+                svg.push_str(&format!(
             "<line class=\"hwp-chart-cat-axis\" x1=\"{:.2}\" y1=\"{:.2}\" x2=\"{:.2}\" y2=\"{:.2}\" {}/>\n",
             axis_x,
             py,
@@ -2140,6 +2500,7 @@ fn render_category_labels_at(
             py + ph,
             line_attr(cat_axis.line, hancom_default::GRID_STYLE)
         ));
+            }
             for i in 0..=cat_count {
                 let y = py + cat_span * i as f64;
                 push_tick(
@@ -2153,7 +2514,8 @@ fn render_category_labels_at(
                 );
             }
         } else {
-            svg.push_str(&format!(
+            if !layout.axis_drawn_by_grid {
+                svg.push_str(&format!(
             "<line class=\"hwp-chart-cat-axis\" x1=\"{:.2}\" y1=\"{:.2}\" x2=\"{:.2}\" y2=\"{:.2}\" {}/>\n",
             px,
             axis_y,
@@ -2161,6 +2523,7 @@ fn render_category_labels_at(
             axis_y,
             line_attr(cat_axis.line, hancom_default::GRID_STYLE)
         ));
+            }
             for i in 0..=cat_count {
                 let x = px + cat_span * i as f64;
                 push_tick(svg, cat_axis.major_tick_mark, x, axis_y, 0.0, 1.0, tick_len);
@@ -2177,13 +2540,26 @@ fn render_category_labels_at(
         if horizontal {
             // 가로 막대: 카테고리 아래→위 (한컴 실측 — 막대 배치와 동일 순서)
             let row = cat_count - 1 - ci;
-            let cy = py + cat_span * row as f64 + cat_span / 2.0 + font * 0.35;
+            let center = py + cat_span * (row as f64 + 0.5);
+            let font = layout.label_font;
+            if layout.east_asian_vertical {
+                svg.push_str(&format!(
+                    "<text x=\"{:.2}\" y=\"{:.2}\" font-family=\"inherit\" font-size=\"{:.2}\" fill=\"{}\" writing-mode=\"vertical-rl\" text-anchor=\"middle\">{}</text>\n",
+                    axis_x - left_gap - font / 2.0,
+                    center,
+                    font,
+                    text_color(chart, cat_axis.label_color),
+                    xml_escape(cat)
+                ));
+                continue;
+            }
+            let cy = center + font * 0.35;
             svg.push_str(&format!(
                 "<text x=\"{:.2}\" y=\"{:.2}\" font-family=\"inherit\" font-size=\"{:.2}\" fill=\"{}\" text-anchor=\"end\">{}</text>\n",
                 axis_x - left_gap,
                 cy,
                 font,
-                hancom_default::TEXT_COLOR,
+                text_color(chart, cat_axis.label_color),
                 xml_escape(cat)
             ));
         } else {
@@ -2192,13 +2568,13 @@ fn render_category_labels_at(
                 let label_y = axis_y + font;
                 svg.push_str(&format!(
                     "<text x=\"{:.2}\" y=\"{:.2}\" transform=\"rotate(-{:.0} {:.2} {:.2})\" font-family=\"inherit\" font-size=\"{:.2}\" fill=\"{}\" text-anchor=\"end\" dominant-baseline=\"central\">{}</text>\n",
-                    cx, label_y, layout.rotation_degrees, cx, label_y, font, hancom_default::TEXT_COLOR, xml_escape(cat)
+                    cx, label_y, layout.rotation_degrees, cx, label_y, font, text_color(chart, cat_axis.label_color), xml_escape(cat)
                 ));
             } else {
                 svg.push_str(&format!(
                     "<text x=\"{:.2}\" y=\"{:.2}\" font-family=\"inherit\" font-size=\"{:.2}\" fill=\"{}\" text-anchor=\"middle\" dominant-baseline=\"text-after-edge\">{}</text>\n",
                     cx, axis_y + cartesian_layout::category_text_bottom(font), font,
-                    hancom_default::TEXT_COLOR, xml_escape(cat)
+                    text_color(chart, cat_axis.label_color), xml_escape(cat)
                 ));
             }
         }
@@ -2363,7 +2739,7 @@ fn legend_items(chart: &OoxmlChart) -> Vec<(String, u32, SwatchKind)> {
                                 .get(i)
                                 .cloned()
                                 .unwrap_or_else(|| format!("항목 {}", i + 1));
-                            let color = s.color.unwrap_or_else(|| palette(i));
+                            let color = pie_point_color(s, i);
                             (label, color, SwatchKind::Square)
                         })
                         .collect()
@@ -2517,7 +2893,7 @@ fn render_legend(
             svg.push_str(&format!(
                 "<text x=\"{:.2}\" y=\"{:.2}\" font-family=\"inherit\" font-size=\"{:.2}\" fill=\"{}\"{}>{}</text>\n",
                 ix + kind.paint_text_offset(font, LegendFlow::Horizontal), text_y, font,
-                hancom_default::TEXT_COLOR, text_anchor, xml_escape(label)
+                text_color(chart, chart.legend_color), text_anchor, xml_escape(label)
             ));
             ix += layout.widths[i];
         }
@@ -2553,7 +2929,7 @@ fn render_legend_right(svg: &mut String, chart: &OoxmlChart, x: f64, y: f64, h: 
             x + kind.paint_text_offset(font, LegendFlow::Vertical),
             cy + font * 0.5,
             font,
-            hancom_default::TEXT_COLOR,
+            text_color(chart, chart.legend_color),
             xml_escape(label)
         ));
     }

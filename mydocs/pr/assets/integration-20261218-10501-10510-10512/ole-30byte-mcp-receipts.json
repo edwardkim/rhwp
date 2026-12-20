@@ -1,0 +1,40 @@
+{
+  "source": "tests/fixtures/issue_10424/ole_border.hwp",
+  "source_sha256": "3affddd01614b3755f839dce5bf59d960abd019deefa1304f0a5d7bfa02cd7d1",
+  "references": [
+    {
+      "format": "pdf",
+      "path": "pdf/issue10424/ole_border-2020.pdf",
+      "sha256": "bfdbb4a50db2cd98123c509d28129f16ef6b7b74da958858aa4629bc55328038",
+      "job_id": "ff2706aa-c82b-481f-b076-1bba83cc06db",
+      "result": {
+        "engine": "2020",
+        "hancom_version": "11.0.0.9172",
+        "backend": "hwp-automation-local-server",
+        "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+        "pdf_print_method": 0,
+        "pdf_page_count": 1,
+        "input_preprocess": "scripts_disabled",
+        "elapsed_ms": 8744,
+        "bytes": 6921
+      }
+    },
+    {
+      "format": "hwpx",
+      "path": "tests/fixtures/issue_10424/ole_border-2020.hwpx",
+      "sha256": "add8680925b7bdd7eae0fdf076b683353e47fa2b1bec49301c486fe88e878408",
+      "job_id": "d96734a7-8875-42ce-83e7-5627e0ab79e9",
+      "result": {
+        "engine": "2020",
+        "hancom_version": "11.0.0.9172",
+        "backend": "hwp-managed-direct-dll-host",
+        "pdf_output_mode": "",
+        "pdf_print_method": null,
+        "pdf_page_count": null,
+        "input_preprocess": "scripts_disabled",
+        "elapsed_ms": 11236,
+        "bytes": 15625
+      }
+    }
+  ]
+}

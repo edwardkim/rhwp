@@ -2,7 +2,11 @@
 
 use crate::{model::document::Document, paint::metafile_fonts::MetafileFonts};
 
-pub(super) fn with_document_fonts(base: &MetafileFonts, document: &Document) -> MetafileFonts {
+pub(super) fn with_document_fonts(
+    base: &MetafileFonts,
+    document: &Document,
+    cache: &super::EmbeddedFontCache,
+) -> MetafileFonts {
     let mut fonts = base.clone();
     let mut names = Vec::new();
     for face in document.doc_info.font_faces.iter().flatten() {
@@ -18,7 +22,7 @@ pub(super) fn with_document_fonts(base: &MetafileFonts, document: &Document) -> 
         }
     }
     let ids = names.iter().map(|(_, _, id)| *id).collect::<Vec<_>>();
-    let bytes = super::load_bounded_embedded_font_bytes(
+    let bytes = cache.load_bounded(
         &document.bin_data_content,
         &ids,
         super::MAX_EMBEDDED_FONT_BYTES,

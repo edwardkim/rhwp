@@ -1,0 +1,59 @@
+{
+  "productHead": "1e6f46e2fc132abb28209602298e3fc0d0fabd39",
+  "freshWasmSha256": "6cd6b658b45541d28f2294d6fe498970be0a10aa2171e65b6bb2ec66e425d63d",
+  "localBuild": "scripts/wasm-pack-locked.sh --target web --out-dir pkg --no-opt",
+  "compat": "2022",
+  "dpi": 96,
+  "records": [
+    {
+      "case": "fit-mode0",
+      "pages": 2,
+      "raw": [
+        "100.00",
+        "100.00"
+      ]
+    },
+    {
+      "case": "fit-mode1",
+      "pages": 2,
+      "raw": [
+        "100.00",
+        "100.00"
+      ]
+    },
+    {
+      "case": "fit-mode2",
+      "pages": 2,
+      "raw": [
+        "100.00",
+        "100.00"
+      ]
+    },
+    {
+      "case": "oversize-mode0",
+      "pages": 2,
+      "raw": [
+        "100.00",
+        "100.00"
+      ]
+    },
+    {
+      "case": "oversize-mode1",
+      "pages": 3,
+      "raw": [
+        "100.00",
+        "100.00",
+        "100.00"
+      ]
+    },
+    {
+      "case": "oversize-mode2",
+      "pages": 3,
+      "raw": [
+        "100.00",
+        "100.00",
+        "100.00"
+      ]
+    }
+  ]
+}

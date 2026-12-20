@@ -1,0 +1,68 @@
+[
+  {
+    "input": "conical-90",
+    "backend": "canvas2d",
+    "source_sha": "572317d6c8fe7f6816b0f8efccec7e3e7a90c35b",
+    "page_count": 6,
+    "p006_raw_match_percent": "99.99",
+    "minimum_raw_match_percent": "99.95",
+    "tsv": "claims/10023/conical-90/actual/canvas2d/silhouette.tsv",
+    "png": "claims/10023/conical-90/actual/canvas2d/raw-p006.png",
+    "png_sha256": "0fb14df2fecb4d7b39e4ffe9590c3eb7db2670fe85cd5ec6b03bb21ed22a9f86"
+  },
+  {
+    "input": "conical-90",
+    "backend": "canvaskit",
+    "source_sha": "572317d6c8fe7f6816b0f8efccec7e3e7a90c35b",
+    "page_count": 6,
+    "p006_raw_match_percent": "99.99",
+    "minimum_raw_match_percent": "99.95",
+    "tsv": "claims/10023/conical-90/actual/canvaskit/silhouette.tsv",
+    "png": "claims/10023/conical-90/actual/canvaskit/raw-p006.png",
+    "png_sha256": "3ce5b4fe6d007da65dda0528741571723950d1ea08cf1dcc901a00bed1719d20"
+  },
+  {
+    "input": "conical-90",
+    "backend": "direct-pdf",
+    "source_sha": "572317d6c8fe7f6816b0f8efccec7e3e7a90c35b",
+    "page_count": 6,
+    "p006_raw_match_percent": "99.95",
+    "minimum_raw_match_percent": "99.78",
+    "tsv": "claims/10023/conical-90/actual/direct-pdf/silhouette.tsv",
+    "png": "claims/10023/conical-90/actual/direct-pdf/raw-p006.png",
+    "png_sha256": "5e9e1222f8d55184a935d8520444a2425df9bfb10b0d2b860f0c99782a32b174"
+  },
+  {
+    "input": "conical-0",
+    "backend": "canvas2d",
+    "source_sha": "572317d6c8fe7f6816b0f8efccec7e3e7a90c35b",
+    "page_count": 6,
+    "p006_raw_match_percent": "100.00",
+    "minimum_raw_match_percent": "99.98",
+    "tsv": "claims/10023/conical-0/actual/canvas2d/silhouette.tsv",
+    "png": "claims/10023/conical-0/actual/canvas2d/raw-p006.png",
+    "png_sha256": "1f2e04cd77722206566cd70a7c963a4df026f6823ae15d06ac4887c1f680da6e"
+  },
+  {
+    "input": "conical-0",
+    "backend": "canvaskit",
+    "source_sha": "572317d6c8fe7f6816b0f8efccec7e3e7a90c35b",
+    "page_count": 6,
+    "p006_raw_match_percent": "100.00",
+    "minimum_raw_match_percent": "99.98",
+    "tsv": "claims/10023/conical-0/actual/canvaskit/silhouette.tsv",
+    "png": "claims/10023/conical-0/actual/canvaskit/raw-p006.png",
+    "png_sha256": "8c932fe2e904a0bbf182e498c690172396948ce1d0757ae8c613a8eac562f64c"
+  },
+  {
+    "input": "conical-0",
+    "backend": "direct-pdf",
+    "source_sha": "572317d6c8fe7f6816b0f8efccec7e3e7a90c35b",
+    "page_count": 6,
+    "p006_raw_match_percent": "100.00",
+    "minimum_raw_match_percent": "100.00",
+    "tsv": "claims/10023/conical-0/actual/direct-pdf/silhouette.tsv",
+    "png": "claims/10023/conical-0/actual/direct-pdf/raw-p006.png",
+    "png_sha256": "d73fcae527c41be26e80f02d88a941ce3536058f3a7a8e4d4f2bdf0b95d89fc7"
+  }
+]

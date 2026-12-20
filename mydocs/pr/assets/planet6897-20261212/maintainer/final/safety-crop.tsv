@@ -1,0 +1,7 @@
+document	page	backend	x0	y0	x1	y1	previous_raw_rgb_differences_in_crop	final_raw_rgb_differences_in_crop
+safety	11	native	367	933	711	951	3244	3194
+safety	11	wasm	367	934	712	950	3126	3100
+tail_spacing	12	native	367	860	711	879	3239	3192
+tail_spacing	12	wasm	367	861	712	877	3126	3102
+normalized-tail_spacing	12	native	367	860	711	879	3239	3192
+normalized-tail_spacing	12	wasm	367	861	712	877	3126	3102

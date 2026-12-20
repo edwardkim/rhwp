@@ -1340,7 +1340,12 @@ impl SignalSite<'_> {
                     self.visit_paragraphs(&caption.paragraphs, Scope::Caption, depth);
                 }
             }
-            Control::Equation(eq) => self.visit_text(&eq.script, Scope::Equation),
+            Control::Equation(eq) => {
+                self.visit_text(&eq.script, Scope::Equation);
+                if let Some(caption) = &eq.caption {
+                    self.visit_paragraphs(&caption.paragraphs, Scope::Caption, depth);
+                }
+            }
             Control::Footnote(fnote) => {
                 self.visit_paragraphs(&fnote.paragraphs, Scope::Footnote, depth)
             }

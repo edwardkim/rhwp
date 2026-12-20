@@ -1,0 +1,295 @@
+{
+  "source": "8e4413fe7a65cbbde2b19b1a55d1f066d404d2f4",
+  "checks": {
+    "rust-clippy": {
+      "status": "pass",
+      "finished_at": "2026-12-15T18:12:38+09:00",
+      "log_sha256": "c137405bc9b37f114a6029b025f6ded78fb152e0ebe111cb2972644cbefa7d5b"
+    },
+    "wasm-clippy": {
+      "status": "pass",
+      "finished_at": "2026-12-15T18:15:27+09:00",
+      "log_sha256": "98c8040511a08f00237fd488dab9dd1646d9f53c6237887742b3cce44743ba27"
+    },
+    "workspace": {
+      "status": "pass",
+      "finished_at": "2026-12-15T18:19:10+09:00",
+      "log_sha256": "e451113eb0445145d217bc0e6a155e1c175b1ff52d994495b560b8388056f09d"
+    },
+    "workspace-clippy": {
+      "status": "pass",
+      "finished_at": "2026-12-15T18:22:22+09:00",
+      "log_sha256": "926bcf2fba0d8128bd0e527f000142c515c7d690abe388af85b3c8e6ce4725ff"
+    },
+    "font-isolation": {
+      "status": "pass",
+      "finished_at": "2026-12-15T18:30:54+09:00",
+      "log_sha256": "9be5bd2a70416b5c0c4c39e0cbd54dfa601b752be700c308b62ee6d17fb66a49",
+      "tests_passed": 1
+    },
+    "focused-nextest": {
+      "status": "pass",
+      "finished_at": "2026-12-15T18:42:22+09:00",
+      "log_sha256": "a5bca55f0bac53d48b6803e89158be6f0ae095f54f885b38e7d8a255efd02680",
+      "tests_passed": 128
+    },
+    "full-nextest": {
+      "status": "pass",
+      "finished_at": "2026-12-15T18:48:16+09:00",
+      "log_sha256": "df1a7511b176b9f14160c53164a9d8e6b68073c3d1d3b09c8c01f0737566a72e",
+      "tests_passed": 15229
+    },
+    "skia-lib": {
+      "status": "pass",
+      "finished_at": "2026-12-15T18:52:06+09:00",
+      "log_sha256": "9c9642dc6eecbf0637619a37176bcf1fa7f10af1a892906731b00696c0d483f3",
+      "tests_passed": 57
+    },
+    "skia-cli_exit_codes_native": {
+      "status": "pass",
+      "finished_at": "2026-12-15T18:55:46+09:00",
+      "log_sha256": "3feedba66b962505931416a303a9eb472d1577bdf5309906d519b2d00f31e210",
+      "tests_passed": 3
+    },
+    "skia-issue_1144_native": {
+      "status": "pass",
+      "finished_at": "2026-12-15T18:55:51+09:00",
+      "log_sha256": "e6ed830d1e948cff71f762c35942e96431bf5ac2ff5781def1d0ffbd0be19d85",
+      "tests_passed": 1
+    },
+    "skia-issue_2225_missing_picture_placeholder": {
+      "status": "pass",
+      "finished_at": "2026-12-15T18:56:04+09:00",
+      "log_sha256": "600bab478571b028d7170cdefc295995034475fb4c92e0587e96241792243010",
+      "tests_passed": 2
+    },
+    "skia-render_p37_direct_pdf_export": {
+      "status": "pass",
+      "finished_at": "2026-12-15T18:56:17+09:00",
+      "log_sha256": "25d07e7f1e6d7d02e580fe55cb05954a4f496e91ee7ab537de26061ec09e017f",
+      "tests_passed": 51
+    },
+    "skia-issue_7950_pdf_paint": {
+      "status": "pass",
+      "finished_at": "2026-12-15T18:56:31+09:00",
+      "log_sha256": "2ff4a7a52df9ededf9307bf05a0b49b4b18d8e0f2db52bd86b097d6dc4d9f030",
+      "tests_passed": 4
+    },
+    "skia-issue_2083_hide_fill_page_background": {
+      "status": "pass",
+      "finished_at": "2026-12-15T18:56:42+09:00",
+      "log_sha256": "78996179022ece18f352f8882a6457a5a8b7c0ab121e3fc53804e806c2a32337",
+      "tests_passed": 1
+    },
+    "skia-issue_2292_chart_png_clip": {
+      "status": "pass",
+      "finished_at": "2026-12-15T18:56:44+09:00",
+      "log_sha256": "bcfc27b273bb55ef1ca06e8ce90a9f0df8a48ebe716c3208ec30940a0de4fcb9",
+      "tests_passed": 1
+    },
+    "skia-issue_2293_chart_png_text": {
+      "status": "pass",
+      "finished_at": "2026-12-15T18:57:00+09:00",
+      "log_sha256": "fe533e571169af898b79a2615bb0b6defdfca039563a04020942934ee4eaae25",
+      "tests_passed": 2
+    },
+    "skia-issue_7820_sixel_contract": {
+      "status": "pass",
+      "finished_at": "2026-12-15T18:57:15+09:00",
+      "log_sha256": "5f6c57df837bd2c382a1a161b02df521b00f6606f087cb0daf7bb942606c35b6",
+      "tests_passed": 7
+    },
+    "skia-issue_8150_kitty_contract": {
+      "status": "pass",
+      "finished_at": "2026-12-15T18:57:30+09:00",
+      "log_sha256": "a4e8dbfe1666e8b44e9458024d18dac60faebd2f249edfaf61bca61b7c6f9d54",
+      "tests_passed": 8
+    },
+    "skia-issue_4961_font_decision_trace": {
+      "status": "pass",
+      "finished_at": "2026-12-15T18:57:46+09:00",
+      "log_sha256": "25769307e9b0586280467c5199a36c79b33190874557518defd66ad99d63dcdc",
+      "tests_passed": 12
+    },
+    "skia-issue_7902_original_frame_and_content": {
+      "status": "pass",
+      "finished_at": "2026-12-15T18:58:12+09:00",
+      "log_sha256": "4cac28a8ffbc1e69e7cdd9a1ac7a380b3b43c49ca8288e9305aff9c205d87f6b",
+      "tests_passed": 7
+    },
+    "skia-issue_8160_hwp2022_paragraph_relations": {
+      "status": "pass",
+      "finished_at": "2026-12-15T18:58:25+09:00",
+      "log_sha256": "e35c4823e0e3f0982933831a3cd41051aaa5f818e7c40560ead670f0f08cc412",
+      "tests_passed": 4
+    },
+    "skia-native_fractional_glyph_origin": {
+      "status": "pass",
+      "finished_at": "2026-12-15T18:58:39+09:00",
+      "log_sha256": "9bf11a71ef5948ea21739c5bf4a83923a774a1c81dfee23a0a1091dc26960743",
+      "tests_passed": 7
+    },
+    "skia-skia_native_glyph_replay": {
+      "status": "pass",
+      "finished_at": "2026-12-15T18:58:51+09:00",
+      "log_sha256": "73c3acf1e0da4a95e7d8634281938860f9829171d0e0d4c45f4d87629a8d4734",
+      "tests_passed": 26
+    },
+    "skia-issue_8153_opaque_mixed_axis_image_sampling": {
+      "status": "pass",
+      "finished_at": "2026-12-15T18:59:05+09:00",
+      "log_sha256": "feeaf2e839a3c3addc85b25c377e0bfefafe474d22e835fc1e7b671cc4c4d18e",
+      "tests_passed": 2
+    },
+    "skia-issue_8153_print_glyph_geometry": {
+      "status": "pass",
+      "finished_at": "2026-12-15T18:59:16+09:00",
+      "log_sha256": "8693e13027a016705060d35b4f161e2747a3adf26b7364f92c5b55c336785f34",
+      "tests_passed": 9
+    },
+    "skia-issue_8153_symbol_fallback": {
+      "status": "pass",
+      "finished_at": "2026-12-15T18:59:33+09:00",
+      "log_sha256": "bb3c374d4a90eb9434f48c7947ca4371825787e3af1c579ac625331bf9e492a0",
+      "tests_passed": 2
+    },
+    "skia-issue_536_native_region_cache": {
+      "status": "pass",
+      "finished_at": "2026-12-15T18:59:46+09:00",
+      "log_sha256": "b1585d91017b2c3b301219c5c47507acf262c353adb0fe45aaf4a61e403726c7",
+      "tests_passed": 47
+    },
+    "skia-skia_region_plan": {
+      "status": "pass",
+      "finished_at": "2026-12-15T18:59:48+09:00",
+      "log_sha256": "09d8cf242ceabf60d5b589b4af9252d0dd2afd93f58271b2755a9b3ccd683522",
+      "tests_passed": 10
+    },
+    "skia-skia_host_surface": {
+      "status": "pass",
+      "finished_at": "2026-12-15T18:59:50+09:00",
+      "log_sha256": "e28e33fd251c4a07a15ac0fb4e58fcc64affb71a2ca8905672e4e997a7e2a212",
+      "tests_passed": 13
+    },
+    "skia-issue_10259_native_page_sizes": {
+      "status": "pass",
+      "finished_at": "2026-12-15T18:59:51+09:00",
+      "log_sha256": "0b065520602834a5a678575e53a923487dd600f021c23962521d1aff5cee4ace",
+      "tests_passed": 3
+    },
+    "skia-issue_10259_print_cache": {
+      "status": "pass",
+      "finished_at": "2026-12-15T19:00:02+09:00",
+      "log_sha256": "1d02aadfcc827506e30cbae9c047b34d29aad81f109186599649b47521656434",
+      "tests_passed": 3
+    },
+    "skia-issue_10259_shared_images": {
+      "status": "pass",
+      "finished_at": "2026-12-15T19:00:16+09:00",
+      "log_sha256": "871b8abe2151ce3d803fde3f68f6347047a4a2156f41abb11a00847b6f0d6168",
+      "tests_passed": 2
+    },
+    "skia-issue_10259_shared_replay": {
+      "status": "pass",
+      "finished_at": "2026-12-15T19:00:28+09:00",
+      "log_sha256": "9f646edeada7ba411d2fd231026f5ee046d7756b42f45b32a0f075f0826e864b",
+      "tests_passed": 1
+    },
+    "skia-issue_10259_borrowed_queries": {
+      "status": "pass",
+      "finished_at": "2026-12-15T19:00:30+09:00",
+      "log_sha256": "c30731f923130eeea3575a1bef4f924fd86a74834006fbc8f7eb6a47b0768556",
+      "tests_passed": 3
+    },
+    "skia-issue_10259_bin_data": {
+      "status": "pass",
+      "finished_at": "2026-12-15T19:00:31+09:00",
+      "log_sha256": "cb51bac56fbdd8171d92e23e85407b347b1feb6838455f6c640a35f1e78cea84",
+      "tests_passed": 4
+    },
+    "skia-issue_10231_work_counters": {
+      "status": "pass",
+      "finished_at": "2026-12-15T19:00:33+09:00",
+      "log_sha256": "1a1edef40eda50ab706091f27324a7db7d6bff4292809aae74645e626a541e48",
+      "tests_passed": 4
+    },
+    "skia-issue_536_native_runtime": {
+      "status": "pass",
+      "finished_at": "2026-12-15T19:00:48+09:00",
+      "log_sha256": "3c7a5a960359c284d489a3839c4cf73de51fa259b505b018fe1726ca19cf3521",
+      "tests_passed": 18
+    },
+    "svg-snapshot": {
+      "status": "pass",
+      "finished_at": "2026-12-15T19:05:38+09:00",
+      "log_sha256": "fa0c4c65828dd2ae24d0354a77b686e7fd5dc0745c6252f5f6c15c9d58de9299",
+      "tests_passed": 4
+    },
+    "native-ffi": {
+      "status": "pass",
+      "finished_at": "2026-12-15T19:08:37+09:00",
+      "log_sha256": "65a76fbafe3a0975d98a8bbb799d0d151d3dd083fc2eefd57ccac4979a656574"
+    },
+    "ffi-worker": {
+      "status": "pass",
+      "finished_at": "2026-12-15T19:10:14+09:00",
+      "log_sha256": "d44b63a8c90e661a88cfacfb1f5376f0d0fb42d4fce01c7827ffbb7a9dc4d671"
+    },
+    "native-ffi-no-strip": {
+      "status": "pass",
+      "finished_at": "2026-12-15T19:09:40+09:00",
+      "log_sha256": "0e8713a9c7b6c005ed2036b2c890c9eb9fb3bcd9ff45ac7a7c51c3b944e643a2"
+    },
+    "ffi-session": {
+      "status": "pass",
+      "finished_at": "2026-12-15T19:10:14+09:00",
+      "log_sha256": "eb0f0c73fed005e8d70264f199c9c33774c9df855083351d1e29a3e5ec6e7e1c"
+    },
+    "ffi-window": {
+      "status": "pass",
+      "finished_at": "2026-12-15T19:10:28+09:00",
+      "log_sha256": "d9b35cf14ac8a8d1f59df6a3eb942d590108a33a13dc089edf7c29b23d3b4681"
+    },
+    "ffi-viewport": {
+      "status": "pass",
+      "finished_at": "2026-12-15T19:10:28+09:00",
+      "log_sha256": "1dd9fbeb7c94d5f26fe21370715bc821e2b6d57477d2fc8771b0e84e25014395"
+    },
+    "ffi-accessibility": {
+      "status": "pass",
+      "finished_at": "2026-12-15T19:10:28+09:00",
+      "log_sha256": "4e45079dce56f4fa1115f89a14235225abec617b3b94a3594ed516f4e8f318e2"
+    },
+    "cache-contracts": {
+      "status": "pass",
+      "tests_passed": 34
+    },
+    "studio-tests": {
+      "status": "pass",
+      "tests_passed": 2933,
+      "skipped": 2
+    },
+    "studio-typescript": {
+      "status": "pass",
+      "declaration_source": "8e4413fe7a65cbbde2b19b1a55d1f066d404d2f4"
+    },
+    "new-sample-security": {
+      "status": "pass",
+      "inputs": [
+        "samples/issue10286/civil_petition_standard_table.hwp",
+        "samples/issue10325/mapo_appointment_cell_empty_lane.hwp",
+        "samples/issue10335/rowbreak_reset_cell_picture.hwp"
+      ]
+    }
+  },
+  "native_ffi_local": {
+    "os": "macOS 27.2.1 arm64",
+    "rust": "1.93.1",
+    "ffi_cdylib_rustc_override": "-C strip=none",
+    "failure": "dyld rejected the original LC_SYMTAB string pool alignment",
+    "original_stroff": 54891236,
+    "verified_stroff": 54942888,
+    "product_source_change": false,
+    "upstream_report": "https://github.com/rust-lang/rust/issues/157750"
+  }
+}

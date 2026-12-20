@@ -1,0 +1,436 @@
+{
+  "pages": 383,
+  "changedTextPages": [
+    30,
+    60,
+    63,
+    74,
+    75,
+    77,
+    80,
+    83,
+    85,
+    86,
+    87,
+    88,
+    89,
+    91,
+    97,
+    98,
+    100,
+    101,
+    103,
+    104,
+    105,
+    107,
+    108,
+    125,
+    144,
+    145,
+    147,
+    149,
+    153,
+    177,
+    178,
+    179,
+    196,
+    213,
+    219,
+    221,
+    222,
+    223,
+    227,
+    241,
+    242,
+    249,
+    258,
+    260,
+    263,
+    264,
+    265,
+    266,
+    274,
+    289,
+    292,
+    368,
+    369,
+    370,
+    371,
+    372,
+    373,
+    374,
+    375,
+    376,
+    377,
+    379,
+    381,
+    382
+  ],
+  "changedRasterPages": [],
+  "changedTextByteCounts": [
+    {
+      "page": 30,
+      "base": 1955,
+      "candidate": 2021
+    },
+    {
+      "page": 60,
+      "base": 2007,
+      "candidate": 2026
+    },
+    {
+      "page": 63,
+      "base": 578,
+      "candidate": 642
+    },
+    {
+      "page": 74,
+      "base": 2069,
+      "candidate": 2161
+    },
+    {
+      "page": 75,
+      "base": 1672,
+      "candidate": 1774
+    },
+    {
+      "page": 77,
+      "base": 927,
+      "candidate": 959
+    },
+    {
+      "page": 80,
+      "base": 1125,
+      "candidate": 1199
+    },
+    {
+      "page": 83,
+      "base": 586,
+      "candidate": 640
+    },
+    {
+      "page": 85,
+      "base": 717,
+      "candidate": 792
+    },
+    {
+      "page": 86,
+      "base": 1069,
+      "candidate": 1144
+    },
+    {
+      "page": 87,
+      "base": 1190,
+      "candidate": 1265
+    },
+    {
+      "page": 88,
+      "base": 1308,
+      "candidate": 1351
+    },
+    {
+      "page": 89,
+      "base": 1295,
+      "candidate": 1446
+    },
+    {
+      "page": 91,
+      "base": 350,
+      "candidate": 367
+    },
+    {
+      "page": 97,
+      "base": 760,
+      "candidate": 776
+    },
+    {
+      "page": 98,
+      "base": 868,
+      "candidate": 895
+    },
+    {
+      "page": 100,
+      "base": 1545,
+      "candidate": 1712
+    },
+    {
+      "page": 101,
+      "base": 1497,
+      "candidate": 1534
+    },
+    {
+      "page": 103,
+      "base": 1703,
+      "candidate": 1764
+    },
+    {
+      "page": 104,
+      "base": 1440,
+      "candidate": 1537
+    },
+    {
+      "page": 105,
+      "base": 1446,
+      "candidate": 1519
+    },
+    {
+      "page": 107,
+      "base": 1196,
+      "candidate": 1311
+    },
+    {
+      "page": 108,
+      "base": 1283,
+      "candidate": 1357
+    },
+    {
+      "page": 125,
+      "base": 1296,
+      "candidate": 1401
+    },
+    {
+      "page": 144,
+      "base": 1584,
+      "candidate": 1594
+    },
+    {
+      "page": 145,
+      "base": 1194,
+      "candidate": 1225
+    },
+    {
+      "page": 147,
+      "base": 1092,
+      "candidate": 1106
+    },
+    {
+      "page": 149,
+      "base": 1969,
+      "candidate": 2003
+    },
+    {
+      "page": 153,
+      "base": 2909,
+      "candidate": 2942
+    },
+    {
+      "page": 177,
+      "base": 1172,
+      "candidate": 1188
+    },
+    {
+      "page": 178,
+      "base": 1368,
+      "candidate": 1396
+    },
+    {
+      "page": 179,
+      "base": 1278,
+      "candidate": 1310
+    },
+    {
+      "page": 196,
+      "base": 1500,
+      "candidate": 1605
+    },
+    {
+      "page": 213,
+      "base": 2123,
+      "candidate": 2256
+    },
+    {
+      "page": 219,
+      "base": 1954,
+      "candidate": 1991
+    },
+    {
+      "page": 221,
+      "base": 2394,
+      "candidate": 2418
+    },
+    {
+      "page": 222,
+      "base": 3370,
+      "candidate": 3448
+    },
+    {
+      "page": 223,
+      "base": 2482,
+      "candidate": 2502
+    },
+    {
+      "page": 227,
+      "base": 1955,
+      "candidate": 2081
+    },
+    {
+      "page": 241,
+      "base": 2263,
+      "candidate": 2537
+    },
+    {
+      "page": 242,
+      "base": 1679,
+      "candidate": 1737
+    },
+    {
+      "page": 249,
+      "base": 1086,
+      "candidate": 1150
+    },
+    {
+      "page": 258,
+      "base": 945,
+      "candidate": 1105
+    },
+    {
+      "page": 260,
+      "base": 1627,
+      "candidate": 2330
+    },
+    {
+      "page": 263,
+      "base": 429,
+      "candidate": 441
+    },
+    {
+      "page": 264,
+      "base": 332,
+      "candidate": 344
+    },
+    {
+      "page": 265,
+      "base": 429,
+      "candidate": 440
+    },
+    {
+      "page": 266,
+      "base": 319,
+      "candidate": 334
+    },
+    {
+      "page": 274,
+      "base": 1331,
+      "candidate": 1466
+    },
+    {
+      "page": 289,
+      "base": 1125,
+      "candidate": 1170
+    },
+    {
+      "page": 292,
+      "base": 893,
+      "candidate": 955
+    },
+    {
+      "page": 368,
+      "base": 1234,
+      "candidate": 1243
+    },
+    {
+      "page": 369,
+      "base": 1436,
+      "candidate": 1490
+    },
+    {
+      "page": 370,
+      "base": 3415,
+      "candidate": 3462
+    },
+    {
+      "page": 371,
+      "base": 2761,
+      "candidate": 2807
+    },
+    {
+      "page": 372,
+      "base": 3301,
+      "candidate": 3381
+    },
+    {
+      "page": 373,
+      "base": 3342,
+      "candidate": 3387
+    },
+    {
+      "page": 374,
+      "base": 2781,
+      "candidate": 2826
+    },
+    {
+      "page": 375,
+      "base": 1606,
+      "candidate": 1634
+    },
+    {
+      "page": 376,
+      "base": 1650,
+      "candidate": 1695
+    },
+    {
+      "page": 377,
+      "base": 781,
+      "candidate": 838
+    },
+    {
+      "page": 379,
+      "base": 2912,
+      "candidate": 2974
+    },
+    {
+      "page": 381,
+      "base": 1407,
+      "candidate": 1467
+    },
+    {
+      "page": 382,
+      "base": 2129,
+      "candidate": 2158
+    }
+  ],
+  "base": {
+    "source": "a7c5e280b5ee2b39eddd06d05e5f277b3446a270",
+    "pdf_sha256": "51c902d583e589b13cbe9fc6991a0ebac8944d99f591363c01725df30773752d",
+    "pages": 383,
+    "text_sha256": "51559941c5d8fbd82c999d963dd9d19678d643865d305c0521ce2e56c61ce847",
+    "empty_pages": [
+      1,
+      2,
+      10,
+      26,
+      28,
+      182,
+      184,
+      250,
+      252,
+      276,
+      278,
+      308,
+      310
+    ],
+    "input_sha256": "40d6d05eac4d55bdc4b0c62c42d93af104d5123b447581246f36fd15de7bd46f"
+  },
+  "candidate": {
+    "source": "8400e6f18d33ecdf1280c682fe1db1384956f7c5",
+    "pdf_sha256": "17960ef6792f9b684172291e816e4448dc916d6ca47035bd74daec9fd41d8cfb",
+    "pages": 383,
+    "text_sha256": "d6255e99909f47910dd697fe1f7f9164c5e70fd4400688dfa24f370bc0ba6d50",
+    "empty_pages": [
+      1,
+      2,
+      10,
+      26,
+      28,
+      182,
+      184,
+      250,
+      252,
+      276,
+      278,
+      308,
+      310
+    ],
+    "input_sha256": "40d6d05eac4d55bdc4b0c62c42d93af104d5123b447581246f36fd15de7bd46f"
+  }
+}

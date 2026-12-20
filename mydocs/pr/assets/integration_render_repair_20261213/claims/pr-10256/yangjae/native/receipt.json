@@ -1,0 +1,23 @@
+{
+  "pr": 10256,
+  "case": "yangjae",
+  "backend": "native",
+  "head": "4459c8b62a5f4aae6cf3a7a91b1709bcb2c1bf55",
+  "pages": 9,
+  "minimum": 100.0,
+  "tsv_sha256": "46ca210065f8f67bc6a79bfc1aeca1b1d36505f9c8749da7c93ff198a3c40675",
+  "input_sha256": "2b7808474b4fd19c362b3cfcbde4d9e9ee6e5045b3e05c465fb79e74fc70019d",
+  "pdf_sha256": "3c29e1ed77314c9ca56bf3857303c3291b7b8e4e442555a283e5b0897cda7bc7",
+  "visual_evidence": [
+    {
+      "page": 4,
+      "raw_score": 100.0,
+      "files": {
+        "overlay-004.png": "6a189999b884c9ea9e098ea212ea4f1762e6e22d1dd182d5479b87bec25f9c89",
+        "pdf-004.png": "f344619675b4fce9125dde5544e40ea9c246f5f27db3f87e3f69a325938d4572",
+        "raw-004.png": "9466c193423f5635917a86847632ed27cf78301ab69eb6e7a8cf745e78e7de8e",
+        "review-004.png": "cf5b8d81b8b5a14fe618d6bb5af814257ab4ad1e78c6282eb80c2cfcbabefcca"
+      }
+    }
+  ]
+}

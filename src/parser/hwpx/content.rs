@@ -219,27 +219,8 @@ fn collect_section_master_pages(
         }
     }
 
-    if groups.iter().all(|group| group.is_empty()) {
-        let mut master_pages: Vec<String> = all_items
-            .iter()
-            .filter(|(_, href, media_type, _)| {
-                media_type == "application/xml" && href.to_ascii_lowercase().contains("masterpage")
-            })
-            .map(|(_, href, _, _)| href.clone())
-            .collect();
-        master_pages.sort();
-
-        if !master_pages.is_empty() {
-            let chunk = master_pages.len().div_ceil(section_files.len());
-            for (section_idx, group) in groups.iter_mut().enumerate() {
-                let start = section_idx * chunk;
-                let end = ((section_idx + 1) * chunk).min(master_pages.len());
-                if start < end {
-                    group.extend_from_slice(&master_pages[start..end]);
-                }
-            }
-        }
-    }
+    // 마지막 구역 뒤의 바탕쪽은 매니페스트 순서만으로 소속을 정할 수 없다.
+    // 명시 idRef는 별도로 해석하므로, 남은 항목을 구역별로 균등 배정하지 않는다.
 
     groups
 }

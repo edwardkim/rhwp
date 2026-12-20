@@ -1,0 +1,18 @@
+{
+  "heldSvgDecodes": 4,
+  "completedWhileHeld": 0,
+  "firstPaintCompletions": 1,
+  "firstPaint": {
+    "width": 794,
+    "height": 1123,
+    "blue": 95622,
+    "backend": "canvaskit"
+  },
+  "revision": [
+    3,
+    4
+  ],
+  "fallbackBackend": "canvas2d",
+  "directPixelDifference": 0,
+  "wasmSha256": "f95e5af8c69ce33f47dcffde044800411e1d40755152e433a18fd5254d42a509"
+}

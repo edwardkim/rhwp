@@ -1,0 +1,34 @@
+{
+  "pr_review_gate": {
+    "status": "font_mismatch_exception",
+    "metric": "silhouette_raw_match_percent",
+    "minimum_silhouette_raw_match_percent": 90.0,
+    "below_threshold_pages": [
+      {
+        "page": 23,
+        "silhouette_raw_match_percent": 89.9163
+      }
+    ],
+    "unavailable_metric_pages": [],
+    "font_mismatch_evidence": {
+      "path": "p23-font-evidence.json",
+      "sha256": "54177c3c8f9d4eae3eca5c217b3e6e3168fe1458f8e8532d93e540634acd1fbb",
+      "font_issue_unresolvable": true,
+      "layout_geometry_matched": true,
+      "page_count_matched": true,
+      "affected_pages": [
+        23
+      ]
+    },
+    "document_page_counts": {
+      "rhwp": 38,
+      "pdf": 38
+    },
+    "page_count_mismatch": false
+  },
+  "source_sha": "011124f897b6c149b11dcb61989f0062abc8f344",
+  "document_page_counts": {
+    "rhwp": 38,
+    "pdf": 38
+  }
+}

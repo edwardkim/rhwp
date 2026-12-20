@@ -17,7 +17,9 @@ on:
   workflow_dispatch:
 
 permissions:
+  actions: read
   contents: read
+  pull-requests: read
 
 concurrency:
   group: skill-router-gate-${{ github.workflow }}-${{ github.ref }}
@@ -29,22 +31,146 @@ env:
 jobs:
   gate:
     if: ${{ github.event.pull_request.draft != true }}
-    name: Skill router gate
+    name: ${{ github.event.pull_request.draft && 'Draft Skill router gate' || 'Skill router gate' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
+      actions: read
       contents: read
+      pull-requests: read
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Find a successful Skill router run for the review-only tail
+        id: review_tail
+        if: ${{ github.event_name == 'pull_request' }}
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            const repo = { ...context.repo, request: { timeout: 10000 } };
+            const workflow = 'skill-router-gate.yml';
+            const gateSteps = [
+              'Gate new skill (3×)', 'Route unit tests', 'Skill-router gate tests',
+              'Catalog route tests', 'Author-skill unit tests', 'Catalog sync',
+              'Probe unit tests', 'Precommit path tests',
+            ];
+            const shaPattern = /^[0-9a-f]{40}$/;
+            if (context.eventName !== 'pull_request' || pr?.draft !== false
+              || pr.base.repo.id !== pr.head.repo?.id
+              || pr.base.repo.full_name !== repo.owner + '/' + repo.repo
+              || !shaPattern.test(pr.base.sha) || !shaPattern.test(pr.head.sha)) {
+              return core.info('Full Skill router gate: review-tail reuse requires a Ready same-repository PR.');
+            }
+
+            // Read the common review-path policy from the immutable base, before
+            // checking out or running anything from the PR.
+            const { data: policy } = await github.rest.repos.getContent({
+              ...repo, path: 'scripts/ci-impact-policy.cjs', ref: pr.base.sha,
+            });
+            if (policy.type !== 'file' || policy.encoding !== 'base64' || !policy.content) {
+              throw new Error('Trusted review-path policy unavailable.');
+            }
+            const fs = require('node:fs');
+            const { tmpdir } = require('node:os');
+            const { join } = require('node:path');
+            const directory = fs.mkdtempSync(join(tmpdir(), 'skill-router-review-'));
+            let isAllowedReviewFile, selectLatestWorkflowRun;
+            try {
+              const modulePath = join(directory, 'ci-impact-policy.cjs');
+              fs.writeFileSync(modulePath, Buffer.from(policy.content, 'base64'));
+              ({ isAllowedReviewFile, selectLatestWorkflowRun } = require(modulePath));
+            } finally {
+              fs.rmSync(directory, { recursive: true, force: true });
+            }
+
+            async function reviewTailParent(sha) {
+              const files = [];
+              let parent;
+              for await (const { data } of github.paginate.iterator(github.rest.repos.getCommit, {
+                ...repo, ref: sha, per_page: 100,
+              })) {
+                if (data.sha !== sha || data.parents?.length !== 1 || !Array.isArray(data.files)
+                  || !data.files.length || !shaPattern.test(data.parents[0].sha)
+                  || (parent && parent !== data.parents[0].sha)) return null;
+                parent = data.parents[0].sha;
+                files.push(...data.files);
+                if (files.length >= 3000 || !data.files.every(isAllowedReviewFile)) return null;
+              }
+              return files.length && new Set(files.map(file => file.filename)).size === files.length
+                ? parent : null;
+            }
+
+            // GitHub can omit pull_requests even for same-repository runs.
+            // Confirm that this PR was the only one open from the head branch
+            // when such a run was created.
+            let branchPulls;
+            async function runBelongsToPull(run) {
+              const started = Date.parse(run.created_at);
+              if (!(started >= Date.parse(pr.created_at))) return false;
+              if (run.pull_requests?.length) return true;
+              branchPulls ??= await github.paginate(github.rest.pulls.list, {
+                ...repo, state: 'all', head: pr.head.repo.owner.login + ':' + pr.head.ref, per_page: 100,
+              });
+              const active = branchPulls.filter(pull =>
+                Date.parse(pull.created_at) <= started
+                && (!pull.closed_at || Date.parse(pull.closed_at) > started));
+              return active.length === 1 && active[0].number === pr.number;
+            }
+
+            for (let sha = await reviewTailParent(pr.head.sha); sha; sha = await reviewTailParent(sha)) {
+              const runs = await github.paginate(github.rest.actions.listWorkflowRuns, {
+                ...repo, workflow_id: workflow, event: 'pull_request',
+                head_sha: sha, branch: pr.head.ref, per_page: 100,
+              });
+              if (runs.length >= 1000) break;
+              const run = selectLatestWorkflowRun(runs, {
+                name: 'Skill router gate', path: '.github/workflows/' + workflow,
+                headSha: sha, headRepository: pr.head.repo.full_name, headBranch: pr.head.ref,
+                pullNumber: pr.number, baseRef: pr.base.ref, baseSha: pr.base.sha, allowPriorBase: true,
+              });
+              if (!run) {
+                if (runs.length) break;
+                continue;
+              }
+              if (!Number.isSafeInteger(run.id) || run.id <= 0
+                || !Number.isSafeInteger(run.run_attempt) || run.run_attempt <= 0
+                || run.head_repository.id !== pr.head.repo.id || !await runBelongsToPull(run)
+                || run.status !== 'completed' || run.conclusion !== 'success') break;
+
+              const jobs = await github.paginate(github.rest.actions.listJobsForWorkflowRun, {
+                ...repo, run_id: run.id, filter: 'latest', per_page: 100,
+              });
+              const gates = jobs.filter(job => job.name === 'Skill router gate');
+              if (gates.length !== 1) break;
+              const [job] = gates;
+              if (job.run_id !== run.id || job.run_attempt !== run.run_attempt || job.head_sha !== sha
+                || job.status !== 'completed' || job.conclusion !== 'success') break;
+              const result = name => job.steps?.find(step => step.name === name && step.status === 'completed')?.conclusion;
+              if (gateSteps.every(name => result(name) === 'success')) {
+                core.info(`skill_router_reuse=true candidate_sha=${sha} run_id=${run.id} attempt=${run.run_attempt}`);
+                await core.summary.addRaw(`Skill router gate reused full run ${run.id}, attempt ${run.run_attempt}, for \`${sha}\`.\n`).write();
+                core.setOutput('reuse', 'true');
+                return;
+              }
+              if (!gateSteps.every(name => result(name) === 'skipped')) break;
+            }
+            core.info('Full Skill router gate: no successful same-PR run with executed tests for the review-only tail.');
+
+      - name: Check out Skill router validation inputs
+        if: ${{ steps.review_tail.outputs.reuse != 'true' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - name: Set up Python 3.12
+        if: ${{ steps.review_tail.outputs.reuse != 'true' }}
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
 
       - name: Gate new skill (3×)
+        if: ${{ steps.review_tail.outputs.reuse != 'true' }}
         run: |
           set -euo pipefail
           for i in 1 2 3; do
@@ -53,22 +179,29 @@ jobs:
           done
 
       - name: Route unit tests
+        if: ${{ steps.review_tail.outputs.reuse != 'true' }}
         run: python -m unittest tools.skill_router.test_route
 
       - name: Skill-router gate tests
+        if: ${{ steps.review_tail.outputs.reuse != 'true' }}
         run: python -m unittest scripts.tests.test_skill_router_gate
 
       - name: Catalog route tests
+        if: ${{ steps.review_tail.outputs.reuse != 'true' }}
         run: python -m unittest tools.skill_router.test_catalog_routes
 
       - name: Author-skill unit tests
+        if: ${{ steps.review_tail.outputs.reuse != 'true' }}
         run: python -m unittest tools.skill_router.test_author_skill
 
       - name: Catalog sync
+        if: ${{ steps.review_tail.outputs.reuse != 'true' }}
         run: python tools/skill_router/check_catalog_sync.py
 
       - name: Probe unit tests
+        if: ${{ steps.review_tail.outputs.reuse != 'true' }}
         run: python -m unittest tools.skill_router.test_probes
 
       - name: Precommit path tests
+        if: ${{ steps.review_tail.outputs.reuse != 'true' }}
         run: python -m unittest tools.skill_router.test_precommit

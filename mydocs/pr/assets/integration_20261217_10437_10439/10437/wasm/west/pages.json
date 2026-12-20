@@ -1,0 +1,24 @@
+{
+  "source": "8400e6f18d33ecdf1280c682fe1db1384956f7c5",
+  "backend": "wasm-canvas2d",
+  "inputSha256": "e859afffa7e40162d044563c325ab198da364c7e2ae8ff42f72bb4b627305910",
+  "pdfSha256": "2309d7eb854a5e4451d4065771ad88f32aeb50cf64a929e7c5acbb07315f5b7e",
+  "silhouetteTsvSha256": "63ed4de9ef117dc966e13df849f66e50054cde953ec3e8feb58dff3c26b7fc1d",
+  "pages": {
+    "1": {
+      "renderSha256": "2c7ad5f3918f312604e8166a3c09191b3af8310aa572dd674e6ef2a00192779c",
+      "referenceSha256": "7abaeaedb30771c79a0b012c7fdb756696b07efdbfae67d24add5e34117b7c5e",
+      "rawMatchPercent": "99.88"
+    },
+    "2": {
+      "renderSha256": "e512cc558d6bdab8ff41855f8c4066cbe3481be690d1587a8ac73310cb317c27",
+      "referenceSha256": "8cbe7da56b575106eebb81072e797a879339d1eb05b58b4458e3729b0d4d91af",
+      "rawMatchPercent": "99.86"
+    },
+    "6": {
+      "renderSha256": "12d66f0cb7a7e4f2cf3d646175fc2a32755ee8306076150972e6083e8eac34d9",
+      "referenceSha256": "413fd80efebe05462d1f498e4ab944576651a3ace56594df1440759135cbe372",
+      "rawMatchPercent": "100.00"
+    }
+  }
+}

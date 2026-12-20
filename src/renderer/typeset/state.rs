@@ -31,7 +31,7 @@ use crate::model::{control::Control, paragraph::Paragraph};
 use crate::renderer::float_placement::FloatLaneSet;
 use crate::renderer::inline_flow::InlineFlowPlan;
 use crate::renderer::page_layout::LayoutRect;
-use crate::renderer::pagination::PageItem;
+use crate::renderer::pagination::{PageContent, PageItem};
 
 impl TypesetState {
     /// 같은 호스트의 다른 표가 이미 이전 쪽에 통째로 배치됐는지 확인한다.
@@ -191,6 +191,22 @@ impl TypesetState {
         if let Some(source_offset_px) = absorption.source_offset_px {
             self.extend_square_band_to_source_bottom(source_offset_px);
         }
+        // 되감긴 옆 문단은 이어진 조각이 있는 이 칸의 띠에 놓인다. 다음 본문은 그 저장 끝
+        // 아래에서 시작한다. 빈 옆 문단의 기록 위치(첫 조각 칸)는 종전대로 둔다.
+        let anchor = absorption.paragraph.table_para_index;
+        if let Some(bottom) = absorption.continuation_page_bottom_px.filter(|_| {
+            self.data.current_items.iter().any(|item| {
+                matches!(item, PageItem::PartialTable { para_index, is_continuation: true, .. }
+                    if *para_index == anchor)
+            })
+        }) {
+            let pen = self.data.vpos_col_anchor + bottom;
+            if pen > self.data.current_height {
+                self.data.current_height = pen;
+                // 그리기도 표 끝 조각 뒤 흐름을 같은 저장 끝에서 잇는다.
+                self.record_stored_paragraph_flow_end(anchor, pen);
+            }
+        }
         self.record_wrap_around_para(absorption.paragraph);
     }
 
@@ -300,6 +316,12 @@ impl TypesetState {
             self.align_flow_to(origin);
         }
         Ok(())
+    }
+
+    /// 띠가 정한 현재 흐름 위치를 뒤 문단의 시작으로 배치에 넘긴다.
+    pub(in crate::renderer::typeset) fn record_page_band_flow_start(&mut self, para_idx: usize) {
+        let start = self.data.current_height;
+        self.data.page_band_flow_starts.insert(para_idx, start);
     }
 
     /// 밴드 안 차선의 펜에서 문단을 시작한다. 배치도 같은 시작을 소비한다.
@@ -477,6 +499,31 @@ impl TypesetState {
         (self.data.pages.len(), &self.data.current_items)
     }
 
+    /// 현재 단에 남은 흐름 높이(px).
+    pub(super) fn remaining_flow_height(&self) -> f64 {
+        self.available_height() - self.data.current_height
+    }
+
+    /// 앞 형제 아래로 밀린 같은 문단 표의 윗변 기준(px). 현재 단에 놓인 같은 문단
+    /// 다른 표의 점유 끝과 흐름 커서 중 큰 값이다 — 앞 형제가 흐름을 전진시키지 않는
+    /// 배제 띠여도 밀린 표는 그 아래에서 시작한다.
+    pub(super) fn pushed_stack_top(&self, para_idx: usize, ctrl_idx: usize) -> f64 {
+        self.data
+            .paragraph_float_placements
+            .iter()
+            .filter(|((owner, control), _)| {
+                *owner == para_idx
+                    && *control != ctrl_idx
+                    && self.data.current_items.iter().any(|item| {
+                        matches!(item, PageItem::Table { para_index, control_index }
+                            | PageItem::PartialTable { para_index, control_index, .. }
+                            if *para_index == para_idx && control_index == control)
+                    })
+            })
+            .map(|(_, placement)| placement.occupied_bottom)
+            .fold(self.data.current_height, f64::max)
+    }
+
     pub(super) fn decoration_table_flow_height(&self) -> f64 {
         self.data.current_height
     }
@@ -644,6 +691,7 @@ impl TypesetState {
         TableHostShapePage {
             has_items: !self.data.current_items.is_empty(),
             current_height: self.data.current_height,
+            host_tail_line_spacing: 0.0,
         }
     }
 
@@ -867,7 +915,25 @@ impl TypesetState {
             control_index: ctrl_idx,
         });
         lanes.place(Some(ctrl_idx), x_start, x_end, raw_top, reserved_height);
-        self.data.current_height = self.data.current_height.max(lanes.max_bottom());
+        let flow_end = match resolved {
+            Some(frame)
+                if matches!(
+                    frame.flow,
+                    crate::renderer::float_placement::ParagraphFloatFlow::ComputedEmptyHost { .. }
+                ) =>
+            {
+                frame.paragraph_end(self.data.current_height, 0.0)
+            }
+            _ => lanes.max_bottom(),
+        };
+        self.data.current_height = self.data.current_height.max(flow_end);
+    }
+
+    pub(super) fn opens_deferred_table_page(&self, index: usize) -> bool {
+        self.data
+            .deferred_table_controls
+            .first()
+            .is_some_and(|item| item.before_break == Some(index))
     }
 
     pub(super) fn has_deferred_table_controls(&self) -> bool {
@@ -890,6 +956,7 @@ impl TypesetState {
     /// 일반 TAC 배치 전 판단에 필요한 읽기 전용 상태만 전달한다.
     pub(super) fn tac_fit_page(&self) -> TacFitPage<'_> {
         TacFitPage {
+            empty_prefix_consumed_reset: self.data.empty_prefix_consumed_reset,
             profile: self.data.profile,
             current_height: self.data.current_height,
             base_column_height: self.base_available_height(),
@@ -1725,6 +1792,7 @@ mod commands;
 mod computed_float_line;
 mod data;
 mod empty_run;
+mod endnote_paragraphs;
 pub(super) mod finalize;
 mod footnote_frames;
 mod mixed_host_line;
@@ -1746,6 +1814,34 @@ impl std::ops::Deref for TypesetState {
 }
 
 impl TypesetState {
+    /// Store the live page separately from the immutable section prefix. Repeated
+    /// checkpoints on the same revision copy each completed page to the prefix once.
+    pub(super) fn checkpoint(&mut self, closed: usize, raw_prefix: &mut Vec<PageContent>) -> Self {
+        raw_prefix.extend_from_slice(&self.data.pages[raw_prefix.len()..closed]);
+        self.snapshot_tail(closed)
+    }
+
+    pub(super) fn snapshot_tail(&mut self, closed: usize) -> Self {
+        let all = std::mem::take(&mut self.data.pages);
+        let mut snapshot = self.data.value.clone();
+        snapshot.pages.extend_from_slice(&all[closed..]);
+        self.data.pages = all;
+        Self {
+            data: Revised::new(snapshot),
+        }
+    }
+
+    pub(super) fn restore_checkpoint(&self, prefix: &[PageContent]) -> Self {
+        let mut snapshot = self.data.value.clone();
+        let mut pages = Vec::with_capacity(prefix.len() + snapshot.pages.len());
+        pages.extend_from_slice(prefix);
+        pages.append(&mut snapshot.pages);
+        snapshot.pages = pages;
+        Self {
+            data: Revised::new(snapshot),
+        }
+    }
+
     /// 상태 내용의 세대. 같은 값이면 마지막 조회 이후 어떤 필드도 쓰지 않았다.
     pub(in crate::renderer::typeset) fn revision(&self) -> u64 {
         self.data.revision

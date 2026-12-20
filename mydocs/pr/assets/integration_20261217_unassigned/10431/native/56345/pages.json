@@ -1,0 +1,19 @@
+{
+  "source": "a7c5e280b5ee2b39eddd06d05e5f277b3446a270",
+  "backend": "native-skia",
+  "inputSha256": "58013017c3a3dc7e2d278b99c5b4fa1c61de0aa861f913a2c41a49145baadafc",
+  "pdfSha256": "c66ea20c3b8d6b31af73752e170372bc7af839c38812991125bdde4dfba35abb",
+  "silhouetteTsvSha256": "3ec40d87d8328fcf3b2c430e0e5e9ca94ab9577ee340263ba05440985645187c",
+  "pages": {
+    "7": {
+      "renderSha256": "251e02dcd7015d9bde946a0bff9d09b7ff5cee822adfdafad51857891ee8ab53",
+      "referenceSha256": "98752363d4047a86d029433052de89ac95bf2bdfbf519a6b0df28c57bc5743c9",
+      "rawMatchPercent": "100.00"
+    },
+    "16": {
+      "renderSha256": "bfbbd1543d7ff247b6b9edc423fb140a36226df9d4aed1a746bb58a4b65026c9",
+      "referenceSha256": "7a9468a7c6d26fb74def10ab8c0a16e940b4cbaa6b88251688a693a81ab5569f",
+      "rawMatchPercent": "99.99"
+    }
+  }
+}

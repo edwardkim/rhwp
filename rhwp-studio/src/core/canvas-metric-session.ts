@@ -1,11 +1,19 @@
 import { CanvasSupplementalMetricProvider } from './supplemental-text-metrics.ts';
 import type { SupplementalMetricGeneration, SupplementalMetricRequest } from './supplemental-text-metrics.ts';
 
+export interface BodyParagraphAddress {
+  sectionIndex: number;
+  paragraphIndex: number;
+}
+
 export interface CanvasMetricDocument {
   collectCanvasMetricRequests(document: number, fonts: number): string;
+  canvasMetricsCoverBodyParagraph?(document: number, fonts: number, section: number, paragraph: number): boolean;
   registerCanvasMetricReplies(document: number, fonts: number, revision: number, json: string): boolean;
   selectCanvasMetrics(enabled: boolean): boolean;
   canvasMetricsActive(): boolean;
+  getCanvasPageFlowImageOps?(page: number): string;
+  getCanvasPageOverlayImages?(page: number): string;
   getCanvasPageLayerTree(page: number, profile: string, omitFontBytes: boolean): string;
 }
 
@@ -13,7 +21,10 @@ export interface CanvasMetricDocument {
 export class CanvasMetricSession {
   private provider = new CanvasSupplementalMetricProvider();
   private epoch = 0;
+  private completedEpoch = -1;
   lastError: string | null = null;
+
+  get prepared(): boolean { return this.epoch === this.completedEpoch; }
 
   invalidate(): void { this.epoch += 1; this.provider.dispose(); }
 
@@ -32,6 +43,7 @@ export class CanvasMetricSession {
     try {
       await fontsReady();
       if (stale()) return false;
+      const wasActive = doc.canvasMetricsActive();
       const batch = JSON.parse(doc.collectCanvasMetricRequests(generation.document, generation.fonts)) as {
         revision: number; requests: SupplementalMetricRequest[];
       };
@@ -42,7 +54,10 @@ export class CanvasMetricSession {
       const registered = doc.registerCanvasMetricReplies(generation.document, generation.fonts, batch.revision, JSON.stringify(replies));
       const selected = doc.selectCanvasMetrics(replies.length > 0);
       this.lastError = null;
-      return registered || selected;
+      this.completedEpoch = epoch;
+      // A new empty snapshot has a new identity even when layout stayed portable.
+      // Collection can itself retire an active session on a font-generation change.
+      return selected || wasActive !== (replies.length > 0) || (registered && replies.length > 0);
     } catch (error) {
       if (stale()) return false;
       this.lastError = String(error);

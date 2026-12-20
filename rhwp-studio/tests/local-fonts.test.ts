@@ -377,6 +377,43 @@ test('같은 family의 여러 face 수는 감지 직후와 저장본 재로드�
   }
 });
 
+test('감지와 저장본 로드 때 한 family의 face 수만큼 같은 별칭을 다시 계산하지 않는다', async () => {
+  const g = globalThis as TestGlobals;
+  const originals = { browser: g.browser, chrome: g.chrome, document: g.document,
+    localStorage: g.localStorage, queryLocalFonts: g.queryLocalFonts };
+  const family = '테스트 Family';
+  const faces = Array.from({ length: 32 }, (_, i) => ({
+    family, fullName: family + ' Style ' + i, postscriptName: 'Test-' + i, style: 'Style ' + i,
+  }));
+  const lower = String.prototype.toLocaleLowerCase;
+  let calls = 0;
+  resetLocalFontsForTests();
+  g.browser = undefined; g.chrome = undefined; g.localStorage = createStorage();
+  g.queryLocalFonts = async () => faces;
+  try {
+    String.prototype.toLocaleLowerCase = function(this: string, locales?: string | string[]) {
+      if (this === family) calls++;
+      return lower.call(this, locales);
+    };
+    await detectLocalFonts({ force: true });
+    // 열거·스냅샷·메모리 복원·조회 색인에서 한 번씩이면 충분하다.
+    assert.ok(calls <= 4, `감지 시 같은 family를 ${calls}회 변환`);
+    const detected = getLocalFontRecords({ includeRegistered: true });
+    assert.equal(detected.length, faces.length);
+    calls = 0;
+    resetLocalFontsForTests();
+    const snapshot = await loadStoredLocalFonts();
+    assert.ok(calls <= 4, `저장본 로드 시 같은 family를 ${calls}회 변환`);
+    assert.deepEqual(snapshot?.fontRecords, detected);
+    assert.deepEqual(getLocalFontRecords({ includeRegistered: true }), detected);
+    assert.equal(resolveLocalFont('test-31')?.fullName, faces[31].fullName);
+    assert.equal(resolveLocalFont(family), null, '여러 face에 대응하는 family를 하나로 합치지 않는다');
+  } finally {
+    String.prototype.toLocaleLowerCase = lower;
+    await clearStoredLocalFonts(); resetLocalFontsForTests(); restoreGlobals(originals);
+  }
+});
+
 test('저장된 localStorage snapshot 로드는 queryLocalFonts를 호출하지 않는다', async () => {
   const g = globalThis as TestGlobals;
   const originals = {
@@ -1303,6 +1340,44 @@ test('분할 원본의 공통 한글 이름에 presence probe를 덧붙여 실�
     assert.equal(resolveLocalFont(source), null, '예전 snapshot의 probe도 실제 복수 face의 우선권을 빼앗지 않는다');
     assert.deepEqual(resolveLocalFontProgramCandidates(source).map(record => record.postscriptName).sort(), expected,
       '이미 저장된 잘못된 probe가 있어도 원본 프로그램을 선택한다');
+  } finally {
+    await clearStoredLocalFonts(); resetLocalFontsForTests(); restoreGlobals(originals);
+  }
+});
+
+test('다른 family의 동명 별칭이 있어도 정확한 family의 복수 프로그램을 공급한다', async () => {
+  const g = globalThis as TestGlobals;
+  const originals = { browser: g.browser, chrome: g.chrome, document: g.document,
+    localStorage: g.localStorage, queryLocalFonts: g.queryLocalFonts };
+  const source = '문서 명조';
+  const sharedAlias = '공통 명조';
+  const font = (family: string, postscriptName: string) => ({
+    family, fullName: source, postscriptName, style: 'Regular',
+    blob: async () => new Blob([createSfntWithNameRecords([
+      { nameId: 1, value: family }, { nameId: 1, value: sharedAlias },
+      { nameId: 2, value: 'Regular' }, { nameId: 4, value: source },
+      { nameId: 6, value: postscriptName },
+    ])]),
+  });
+  resetLocalFontsForTests();
+  g.browser = undefined;
+  g.chrome = undefined;
+  g.document = undefined;
+  g.localStorage = createStorage();
+  g.queryLocalFonts = async () => [
+    font('Other Myeongjo', 'OtherMyeongjo-Regular'),
+    font(source, 'DocumentMyeongjo-TrueType'),
+    font(source, 'DocumentMyeongjo-OpenType'),
+  ];
+  try {
+    await detectLocalFonts({ force: true, candidateFamilies: [source, sharedAlias] });
+    assert.equal(getLocalFontRecords({ includeRegistered: true }).length, 3);
+    assert.deepEqual(resolveLocalFontProgramCandidates(source).map(record => record.postscriptName).sort(),
+      ['DocumentMyeongjo-OpenType', 'DocumentMyeongjo-TrueType']);
+    assert.deepEqual(resolveLocalFontProgramCandidates(sharedAlias), [],
+      '정확한 family가 없는 공통 별칭은 양쪽 프로그램을 섞지 않는다');
+    assert.equal(resolveLocalFontProgramCandidates('OtherMyeongjo-Regular')[0]?.family, 'Other Myeongjo',
+      'PostScript 이름으로 명시한 원본은 그대로 찾는다');
   } finally {
     await clearStoredLocalFonts(); resetLocalFontsForTests(); restoreGlobals(originals);
   }

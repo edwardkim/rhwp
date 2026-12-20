@@ -311,6 +311,34 @@ impl PartialEq for CharShape {
 
 impl Eq for CharShape {}
 
+impl CharShape {
+    /// HWP 5 표 27의 선 종류만 글자 선 모양으로 인정한다.
+    /// 한/글은 취소선이 없을 때도 사용 비트에 1, 모양에 15 등을 넣는다.
+    pub(crate) fn is_character_line_shape_id(shape: u8) -> bool {
+        shape <= 12
+    }
+
+    /// 기준 크기 스펙 상한(4096pt, HWPUNIT).
+    pub const MAX_BASE_SIZE: i32 = 409_600;
+
+    /// 조판이 쓰는 기준 크기(HWPUNIT).
+    ///
+    /// 스펙 범위(0pt~4096pt)를 벗어난 값은 0 으로 본다. 한/글 2020 은 `height="2000000000"`
+    /// 글자 모양을 쓴 문서에서 그 글자를 그리지 않고, 쪽 수는 원본과 같으며 다른 글줄은
+    /// 1pt 안에서만 움직인다(#10093). 범위 밖 값을 그대로 쓰면 글자 하나가 수천 km 높이가
+    /// 되어 조판이 끝나지 않거나 WASM32 에서 할당 크기가 넘친다.
+    ///
+    /// 조판·그리기·은닉 판정은 이 값을 쓰고, 편집·저장·보고는 저장값(`base_size`)을 그대로
+    /// 둔다 — 다시 저장해도 원본 값이 바뀌지 않는다.
+    pub fn layout_base_size(&self) -> i32 {
+        if (0..=Self::MAX_BASE_SIZE).contains(&self.base_size) {
+            self.base_size
+        } else {
+            0
+        }
+    }
+}
+
 /// 밑줄 종류
 #[derive(Debug, Clone, Copy, Default, PartialEq, serde::Serialize)]
 pub enum UnderlineType {
@@ -318,6 +346,8 @@ pub enum UnderlineType {
     None,
     Bottom,
     Top,
+    /// HWPX hh:underline의 가운데 선. 독립 취소선과 따로 편집·저장한다.
+    Center,
 }
 
 /// 문단 머리 모양 종류 (attr1 bit 23~24)
@@ -1048,6 +1078,8 @@ pub struct CharShapeMods {
     pub engrave: Option<bool>,
     /// 언어별 개별 글꼴 ID (7개: 한글/영문/한자/일어/기타/기호/사용자)
     pub font_ids: Option<[u16; 7]>,
+    /// 변경하려는 언어 슬롯만 지정한다. None인 슬롯은 각 글자 모양의 기존 값을 유지한다.
+    pub font_slot_ids: Option<[Option<u16>; 7]>,
     /// 글꼴 이름 (`fontName`). 모양에 직접 적용하지 않고, `DocumentCore::resolve_font_name_mods` 가
     /// 적용 전에 문서 글꼴 목록에서 찾거나 등록해 `font_ids` 로 바꾼다.
     pub font_name: Option<String>,
@@ -1081,9 +1113,6 @@ impl CharShapeMods {
             } else {
                 UnderlineType::None
             };
-        }
-        if let Some(v) = self.strikethrough {
-            cs.strikethrough = v;
         }
         if let Some(id) = self.font_id {
             // 모든 언어에 동일한 글꼴 ID 적용
@@ -1166,6 +1195,13 @@ impl CharShapeMods {
         if let Some(ids) = self.font_ids {
             cs.font_ids = ids;
         }
+        if let Some(ids) = self.font_slot_ids {
+            for (target, value) in cs.font_ids.iter_mut().zip(ids) {
+                if let Some(id) = value {
+                    *target = id;
+                }
+            }
+        }
         if let Some(v) = self.border_fill_id {
             cs.border_fill_id = v;
         }
@@ -1177,6 +1213,13 @@ impl CharShapeMods {
         }
         if let Some(v) = self.strike_shape {
             cs.strike_shape = v;
+        }
+        if let Some(enabled) = self.strikethrough {
+            cs.strikethrough = enabled;
+            // 명시한 모양까지 적용한 뒤, 켠 취소선에 유효한 선이 없을 때만 실선으로 저장한다.
+            if enabled && !CharShape::is_character_line_shape_id(cs.strike_shape) {
+                cs.strike_shape = 0;
+            }
         }
         if let Some(v) = self.kerning {
             cs.kerning = v;

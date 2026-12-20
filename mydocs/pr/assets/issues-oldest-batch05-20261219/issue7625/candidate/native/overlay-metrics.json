@@ -1,0 +1,102 @@
+{
+  "summary": {
+    "compared_pages": 2,
+    "average_silhouette_raw_match_percent": 100.0,
+    "worst_silhouette_raw_match_percent": 100.0,
+    "pixel_diff_threshold": 32,
+    "average_pixel_match_percent": 95.05449,
+    "worst_pixel_match_percent": 94.76713,
+    "average_ink_match_percent": 32.055,
+    "worst_ink_match_percent": 28.76876,
+    "average_visual_accuracy_proxy_percent": 32.055,
+    "worst_visual_accuracy_proxy_percent": 28.76876,
+    "average_tolerant_content_match_percent": 100.0,
+    "worst_tolerant_content_match_percent": 100.0,
+    "worst_pages": [
+      1,
+      2
+    ]
+  },
+  "pages": [
+    {
+      "page": 1,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/candidate-claims/native/issue7625/rhwp_png/rhwp_001.png",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/candidate-claims/native/issue7625/pdf_png/pdf-001.png",
+      "overlay_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/candidate-claims/native/issue7625/overlay/overlay_001.png",
+      "width": 794,
+      "height": 1122,
+      "pixel_diff_threshold": 32,
+      "overlay_color_legend": {
+        "rhwp_only": "blue",
+        "pdf_only": "red",
+        "both_different": "orange",
+        "matching": "gray"
+      },
+      "total_pixels": 890868,
+      "diff_pixels": 46618,
+      "diff_ratio": 0.05232874,
+      "pixel_match_percent": 94.76713,
+      "ink_union_pixels": 65446,
+      "ink_diff_pixels": 46618,
+      "ink_diff_ratio": 0.71231244,
+      "ink_match_percent": 28.76876,
+      "visual_accuracy_proxy_percent": 28.76876,
+      "tolerant_content_match_radius_px": 2,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 65446,
+      "tolerant_content_match_percent": 100.0,
+      "mean_abs_channel_delta": 4.463,
+      "max_channel_delta": 231,
+      "diff_bbox": [
+        37,
+        105,
+        769,
+        1066
+      ]
+    },
+    {
+      "page": 2,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/candidate-claims/native/issue7625/rhwp_png/rhwp_002.png",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/candidate-claims/native/issue7625/pdf_png/pdf-002.png",
+      "overlay_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/candidate-claims/native/issue7625/overlay/overlay_002.png",
+      "width": 794,
+      "height": 1122,
+      "pixel_diff_threshold": 32,
+      "overlay_color_legend": {
+        "rhwp_only": "blue",
+        "pdf_only": "red",
+        "both_different": "orange",
+        "matching": "gray"
+      },
+      "total_pixels": 890868,
+      "diff_pixels": 41498,
+      "diff_ratio": 0.04658154,
+      "pixel_match_percent": 95.34185,
+      "ink_union_pixels": 64180,
+      "ink_diff_pixels": 41498,
+      "ink_diff_ratio": 0.64658772,
+      "ink_match_percent": 35.34123,
+      "visual_accuracy_proxy_percent": 35.34123,
+      "tolerant_content_match_radius_px": 2,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 64180,
+      "tolerant_content_match_percent": 100.0,
+      "mean_abs_channel_delta": 4.112,
+      "max_channel_delta": 253,
+      "diff_bbox": [
+        28,
+        103,
+        765,
+        1084
+      ]
+    }
+  ]
+}

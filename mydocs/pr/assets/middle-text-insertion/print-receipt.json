@@ -1,0 +1,18 @@
+{
+  "source_path": "samples/issue9795/2024work.hwpx",
+  "source_sha256": "c7154a071277b61fa09f79bd06f6575c40629ba7a996c0a68a35d43b9eb40ad8",
+  "edit": {
+    "section_index": 0,
+    "paragraph_index": 248,
+    "unicode_scalar_offset": 10,
+    "insert": "가"
+  },
+  "printed_input_sha256": "1a71d4c95f83fa9e15ff2e76773d0a136e0ade93c755f9703e00e55ff9ee89f9",
+  "reference_pdf_sha256": "db5431820176ce5a2455a36885daf4a507e9e63d30913c3269afb4b1c894f00b",
+  "engine": "2024",
+  "hancom_version": "13.0.0.4225",
+  "input_preprocess": "none",
+  "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+  "pdf_print_method": 0,
+  "pdf_page_count": 26
+}

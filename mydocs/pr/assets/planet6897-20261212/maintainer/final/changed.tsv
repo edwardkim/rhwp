@@ -1,0 +1,9 @@
+document	page	backend	base_diff_2px	base_union	base_raw	base_xor_0px	candidate_diff_2px	candidate_union	candidate_raw	candidate_xor_0px	removed	added
+sample16-hwp2022	54	native	0	49842	100.0	14802	0	49834	100.0	14774	0	0
+sample16-hwp2022	54	wasm	0	49863	100.0	14256	0	49819	100.0	14174	0	0
+chemical	13	native	0	29745	100.0	9046	0	29594	100.0	8736	0	0
+chemical	13	wasm	0	30058	100.0	8336	0	29893	100.0	8003	0	0
+agri-vocational	272	native	6	91372	99.99343	19566	6	90981	99.99341	18759	0	0
+agri-vocational	541	native	116	44785	99.74098	12356	115	43058	99.73292	8928	16	15
+agri-vocational	272	wasm	11	91411	99.98797	17222	11	91030	99.98792	16441	0	0
+agri-vocational	541	wasm	107	45266	99.76362	12070	105	43437	99.75827	8438	15	13

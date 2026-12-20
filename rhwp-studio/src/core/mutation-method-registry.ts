@@ -24,6 +24,7 @@ export const MUTATING_METHODS: readonly string[] = [
   // 본문 텍스트/문단
   'insertText', 'insertTextLogical', 'replaceBodyTextLocal', 'deleteText', 'deleteRange', 'splitParagraph', 'mergeParagraph',
   'insertPageBreak', 'insertColumnBreak', 'insertNewNumber', 'setNumberingRestart',
+  'insertColumnBreakByPath', 'insertNewNumberByPath', // #9747 표 셀(중첩 포함) 문단
   // 셀 텍스트/문단
   'insertTextInCell', 'insertTextInCellDeferredPagination', 'deleteTextInCell',
   'deleteTextInCellDeferredPagination', 'replaceTextInCellDeferredPagination',
@@ -32,12 +33,14 @@ export const MUTATING_METHODS: readonly string[] = [
   'mergeParagraphInCellByPath',
   // 표 구조/속성
   'createTable', 'createTableEx', 'createTableInCellByPath', 'deleteTableControl', 'deleteCellTableControlByPath',
-  'insertTableRow', 'insertTableRowByPath', 'splitTable', 'mergeTableWithNext',
+  'insertTableRow', 'insertTableRowByPath', 'splitTable', 'splitTableByPath',
+  'mergeTableWithNext', 'mergeTableWithNextByPath',
   'insertTableColumn', 'insertTableColumnByPath', 'deleteTableRow', 'deleteTableRowByPath',
   'deleteTableColumn', 'deleteTableColumnByPath', 'mergeTableCells', 'mergeTableCellsByPath',
   'splitTableCell', 'splitTableCellByPath', 'splitTableCellInto', 'splitTableCellIntoByPath',
   'splitTableCellsInRange', 'splitTableCellsInRangeByPath', 'resizeTableCells',
   'resizeTableCellsByPath', // [#7189] 중첩 표 셀 크기 조절 — 평면 resizeTableCells 의 경로 변형
+  'scaleTableByPath', // [#10403] 표 개체 손잡이(e·s·se) 끌기 — 표 전체 비례 크기, 경로판(깊이 1 = 본문 표)
   'moveTableOffset', 'setTableProperties', 'setTablePropertiesByPath',
   'setCellProperties', 'setCellPropertiesByPath',
   'setCellZoneProperties', 'setCellZonePropertiesByPath',
@@ -71,7 +74,7 @@ export const MUTATING_METHODS: readonly string[] = [
   'applyParaFormatInCellByPath', 'setCellParaShapeIdByPath',
   // 스타일/번호 정의 (DocInfo 변이 포함)
   'updateStyle', 'updateStyleShapes', 'createStyle', 'deleteStyle', 'applyStyle',
-  'applyCellStyle', 'createNumbering', 'ensureDefaultNumbering', 'ensureDefaultBullet',
+  'applyCellStyle', 'applyCellStyleByPath', 'createNumbering', 'ensureDefaultNumbering', 'ensureDefaultBullet',
   'findOrCreateFontId', 'findOrCreateFontIdForLang',
   // 머리말/꼬리말
   'createHeaderFooter', 'deleteHeaderFooter', 'toggleHideHeaderFooter',
@@ -118,12 +121,12 @@ export const EXCLUDED_NON_DOCUMENT: readonly string[] = [
   // 근거로 인용한다). save·discard 는 저장소 적재·해제라 IR 비변경이고,
   // restoreSnapshot 은 CommandHistory.undo 단일 경로로 고정돼 같은 취급이다.
   'saveSnapshot', 'restoreSnapshot', 'discardSnapshot',
-  // [#7002] 그림 변환 저널 API — capture·discard 는 IR 비변경.
+  // [#7002] 그림 변환 저널 API — capture·seal·discard 는 IR 비변경.
   // swapPictureTransform 은 IR 을 바꾸지만 두 경로 다 히스토리 항목을 만들지 않는다:
   // PictureTransformResizeCommand.execute/undo(Command 안) 와
   // PictureResizeJournal.cancel(드래그 취소·실패의 원상 복귀 — 되돌릴 편집이 없다).
   // 위 두 저널과 달리 '단일 경로 고정' 이 아니므로 근거를 따로 적는다.
-  'capturePictureTransform', 'swapPictureTransform', 'discardPictureTransform',
+  'capturePictureTransform', 'sealPictureTransform', 'swapPictureTransform', 'discardPictureTransform',
   // [#7002] 지연 쪽나눔 진행 API — 조판은 파생 상태다. 문서 IR 을 바꾸지 않는다.
   'beginDeferredPagination', 'stepDeferredPagination',
   'flushDeferredPagination', 'cancelDeferredPagination',
@@ -133,7 +136,7 @@ export const EXCLUDED_NON_DOCUMENT: readonly string[] = [
   'setCaretPosition',
   // [#7002] 내부 클립보드 적재 — 문서는 읽기만 하고 복사본을 코어 버퍼에 담는다.
   'copySelection', 'copySelectionInCell', 'copySelectionInCellByPath',
-  'copySelectionInHeaderFooter', 'copyControl', 'copyTableCellsTransposed',
+  'copySelectionInHeaderFooter', 'copyControl', 'copyTableCellsTransposed', 'copyTableCellRangeByPath',
   // [#7002] 조회 — 본문은 읽기뿐인데 `*_mut` 접근자를 거치느라 `&mut self` 가 됐다.
   'getCellCharPropertiesAtByPath', 'getCharShapeRunsInCellByPath',
 ];

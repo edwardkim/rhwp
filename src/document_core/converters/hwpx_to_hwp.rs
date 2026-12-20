@@ -374,6 +374,11 @@ fn for_each_ole_mut(doc: &mut Document, f: &mut dyn FnMut(&mut OleShape)) {
                         walk_caption(caption, f);
                     }
                 }
+                Control::Equation(eq) => {
+                    if let Some(caption) = &mut eq.caption {
+                        walk_caption(caption, f);
+                    }
+                }
                 Control::Shape(shape) => walk_shape(shape, f),
                 Control::Table(table) => {
                     for cell in &mut table.cells {
@@ -737,6 +742,17 @@ fn collect_bin_order_from_control<S: crate::storage::Storage>(
                 )?;
             }
         }
+        Control::Equation(eq) => {
+            if let Some(caption) = &eq.caption {
+                collect_bin_order_from_paragraphs(
+                    &caption.paragraphs,
+                    bin_count,
+                    order,
+                    seen,
+                    storage,
+                )?;
+            }
+        }
         Control::Shape(shape) => {
             collect_bin_order_from_shape(shape, bin_count, order, seen, storage)?
         }
@@ -883,6 +899,11 @@ fn remap_bin_refs_in_control(ctrl: &mut Control, remap: &[u16]) {
                 remap_bin_refs_in_paragraphs(&mut caption.paragraphs, remap);
             }
         }
+        Control::Equation(eq) => {
+            if let Some(caption) = &mut eq.caption {
+                remap_bin_refs_in_paragraphs(&mut caption.paragraphs, remap);
+            }
+        }
         Control::Shape(shape) => remap_bin_refs_in_shape(shape, remap),
         Control::Table(table) => {
             for cell in &mut table.cells {
@@ -998,16 +1019,48 @@ fn normalize_picture_geometry_for_hwp<S: crate::storage::Storage>(
     source_is_hwpx: bool,
     storage: &S,
 ) -> Result<(), S::Error> {
+    struct PictureGeometryContext {
+        source_is_hwpx: bool,
+        wmf_extents: Vec<(u16, Option<(u32, u32)>)>,
+    }
+
+    impl PictureGeometryContext {
+        fn wmf_extent(&self, id: u16) -> Option<(u32, u32)> {
+            self.wmf_extents
+                .get(usize::from(id.checked_sub(1)?))
+                .or_else(|| self.wmf_extents.iter().find(|entry| entry.0 == id))?
+                .1
+        }
+    }
+
+    let mut context = PictureGeometryContext {
+        source_is_hwpx,
+        wmf_extents: storage.vec(0)?,
+    };
+    if source_is_hwpx {
+        for content in &doc.bin_data_content {
+            let extent = if content.extension.eq_ignore_ascii_case("wmf") {
+                storage
+                    .bin_data(&content.data, crate::model::bin_data::MAX_BIN_DATA_BYTES)?
+                    .as_deref()
+                    .and_then(crate::renderer::metafile_geometry::wmf_natural_extent_hu)
+            } else {
+                None
+            };
+            storage.push(&mut context.wmf_extents, (content.id, extent))?;
+        }
+    }
+
     fn fill<S: crate::storage::Storage>(
         pic: &mut crate::model::image::Picture,
-        source_is_hwpx: bool,
+        context: &PictureGeometryContext,
         storage: &S,
     ) -> Result<(), S::Error> {
         // HWPX `hp:imgDim`은 논리 원본 이미지 크기이며 IR에 그대로 보존한다. 다만
         // 한컴 2020의 HWPX -> HWP 저장본은 SC_PICTURE extra(18 byte) 속의 별도
         // original-width/height 칸을 0으로 쓴다. 이 칸에 imgDim을 복사하면 묶음
         // 그림을 인쇄할 때 한컴이 크기를 다시 해석해 표지가 크게 어긋난다.
-        if source_is_hwpx && pic.raw_picture_extra.is_empty() {
+        if context.source_is_hwpx && pic.raw_picture_extra.is_empty() {
             // 밝기·명암은 의미 IR 그대로 유지한다. HWP5의 명암→밝기 바이트
             // 순서는 serialize_picture_data가 결정한다. 이 경계에서도 교환하면
             // HWPX→HWP 저장 시 두 값을 다시 뒤집게 된다(#7751).
@@ -1023,6 +1076,40 @@ fn normalize_picture_geometry_for_hwp<S: crate::storage::Storage>(
                 .extend_from_slice(&0_u32.to_le_bytes());
             pic.raw_picture_extra
                 .push(pic.image_attr.transparency_alpha_byte());
+        }
+        // An unscaled HWPX picture can select the entire WMF natural window in
+        // imgClip even though its object coordinates use the displayed frame.
+        // Hancom HWP5 interprets the crop against that frame. Convert both axes
+        // only when the natural window proves that no partial crop was intended.
+        if context.source_is_hwpx
+            && pic.img_dim == (0, 0)
+            && pic.shape_attr.current_width_was_zero
+            && pic.shape_attr.current_height_was_zero
+            && !pic.shape_attr.original_width_was_zero
+            && !pic.shape_attr.original_height_was_zero
+            && (pic.common.width, pic.common.height)
+                == (
+                    pic.shape_attr.original_width,
+                    pic.shape_attr.original_height,
+                )
+            && pic.crop.left == 0
+            && pic.crop.top == 0
+            && context
+                .wmf_extent(pic.image_attr.bin_data_id)
+                .is_some_and(|(w, h)| {
+                    i64::from(pic.crop.right) == i64::from(w)
+                        && i64::from(pic.crop.bottom) == i64::from(h)
+                })
+        {
+            if let (Ok(width), Ok(height)) = (
+                i32::try_from(pic.common.width),
+                i32::try_from(pic.common.height),
+            ) {
+                if width > 0 && height > 0 {
+                    pic.crop.right = width;
+                    pic.crop.bottom = height;
+                }
+            }
         }
         // `SHAPE_COMPONENT` 의 local file version. 한컴 저장본은 1, HWP3 변환본은 0 이다
         // (같은 그림의 바이트 대조로 확인). 기하와 무관하게 항상 맞춘다.
@@ -1075,11 +1162,11 @@ fn normalize_picture_geometry_for_hwp<S: crate::storage::Storage>(
     // 달리 두지 않도록 여기서는 모든 paragraph container를 하나의 재귀로 방문한다.
     fn walk_paragraphs<S: crate::storage::Storage>(
         paragraphs: &mut [Paragraph],
-        source_is_hwpx: bool,
+        context: &PictureGeometryContext,
         storage: &S,
     ) -> Result<(), S::Error> {
         for para in paragraphs {
-            walk_controls(&mut para.controls, source_is_hwpx, storage)?;
+            walk_controls(&mut para.controls, context, storage)?;
         }
 
         Ok(())
@@ -1087,21 +1174,21 @@ fn normalize_picture_geometry_for_hwp<S: crate::storage::Storage>(
 
     fn walk_caption<S: crate::storage::Storage>(
         caption: &mut crate::model::shape::Caption,
-        source_is_hwpx: bool,
+        context: &PictureGeometryContext,
         storage: &S,
     ) -> Result<(), S::Error> {
-        walk_paragraphs(&mut caption.paragraphs, source_is_hwpx, storage)?;
+        walk_paragraphs(&mut caption.paragraphs, context, storage)?;
 
         Ok(())
     }
 
     fn walk_master_pages<S: crate::storage::Storage>(
         master_pages: &mut [crate::model::header_footer::MasterPage],
-        source_is_hwpx: bool,
+        context: &PictureGeometryContext,
         storage: &S,
     ) -> Result<(), S::Error> {
         for master_page in master_pages {
-            walk_paragraphs(&mut master_page.paragraphs, source_is_hwpx, storage)?;
+            walk_paragraphs(&mut master_page.paragraphs, context, storage)?;
         }
 
         Ok(())
@@ -1109,14 +1196,14 @@ fn normalize_picture_geometry_for_hwp<S: crate::storage::Storage>(
 
     fn walk_drawing<S: crate::storage::Storage>(
         drawing: &mut crate::model::shape::DrawingObjAttr,
-        source_is_hwpx: bool,
+        context: &PictureGeometryContext,
         storage: &S,
     ) -> Result<(), S::Error> {
         if let Some(text_box) = &mut drawing.text_box {
-            walk_paragraphs(&mut text_box.paragraphs, source_is_hwpx, storage)?;
+            walk_paragraphs(&mut text_box.paragraphs, context, storage)?;
         }
         if let Some(caption) = &mut drawing.caption {
-            walk_caption(caption, source_is_hwpx, storage)?;
+            walk_caption(caption, context, storage)?;
         }
 
         Ok(())
@@ -1146,7 +1233,7 @@ fn normalize_picture_geometry_for_hwp<S: crate::storage::Storage>(
 
     fn walk_shape<S: crate::storage::Storage>(
         shape: &mut ShapeObject,
-        source_is_hwpx: bool,
+        context: &PictureGeometryContext,
         storage: &S,
     ) -> Result<(), S::Error> {
         // local file version 은 그림뿐 아니라 **모든 개체 요소**가 1 이어야 한다.
@@ -1160,9 +1247,9 @@ fn normalize_picture_geometry_for_hwp<S: crate::storage::Storage>(
 
         match shape {
             ShapeObject::Picture(pic) => {
-                fill(pic, source_is_hwpx, storage)?;
+                fill(pic, context, storage)?;
                 if let Some(caption) = &mut pic.caption {
-                    walk_caption(caption, source_is_hwpx, storage)?;
+                    walk_caption(caption, context, storage)?;
                 }
             }
             // [#4367] 사각형 도형의 꼭짓점 4점 — 그림(#3676 계약 ②)과 같은 축이다.
@@ -1172,7 +1259,7 @@ fn normalize_picture_geometry_for_hwp<S: crate::storage::Storage>(
             // COM 실측 — N=5 열림/N=6 거부, 발동체는 사각형 글상자). 이미 채워진
             // 도형(HWP5/HWPX 경로)은 건드리지 않는다.
             ShapeObject::Rectangle(rect) => {
-                walk_drawing(&mut rect.drawing, source_is_hwpx, storage)?;
+                walk_drawing(&mut rect.drawing, context, storage)?;
                 let zeroed =
                     rect.x_coords.iter().all(|&v| v == 0) && rect.y_coords.iter().all(|&v| v == 0);
                 if zeroed {
@@ -1228,32 +1315,32 @@ fn normalize_picture_geometry_for_hwp<S: crate::storage::Storage>(
             }
             ShapeObject::Group(group) => {
                 for child in &mut group.children {
-                    walk_shape(child, source_is_hwpx, storage)?;
+                    walk_shape(child, context, storage)?;
                 }
                 if let Some(caption) = &mut group.caption {
-                    walk_caption(caption, source_is_hwpx, storage)?;
+                    walk_caption(caption, context, storage)?;
                 }
             }
             // Chart/OLE은 DrawingObjAttr의 caption과 별개로 HWP3 parser가 채우는
             // own caption을 가진다. 특히 HWP3 OLE fixup은 picture caption을
             // `ole.caption`으로 옮긴다. 둘 다 누락하면 0 geometry picture가 남는다.
             ShapeObject::Chart(chart) => {
-                walk_drawing(&mut chart.drawing, source_is_hwpx, storage)?;
+                walk_drawing(&mut chart.drawing, context, storage)?;
                 if let Some(caption) = &mut chart.caption {
-                    walk_caption(caption, source_is_hwpx, storage)?;
+                    walk_caption(caption, context, storage)?;
                 }
             }
             ShapeObject::Ole(ole) => {
-                walk_drawing(&mut ole.drawing, source_is_hwpx, storage)?;
+                walk_drawing(&mut ole.drawing, context, storage)?;
                 if let Some(caption) = &mut ole.caption {
-                    walk_caption(caption, source_is_hwpx, storage)?;
+                    walk_caption(caption, context, storage)?;
                 }
             }
             _ => {
                 // Line/Rectangle/Ellipse/Arc/Polygon/Curve의 text box와 caption은
                 // 모두 동일한 paragraph container이므로 같은 walker로 재귀한다.
                 if let Some(drawing) = shape.drawing_mut() {
-                    walk_drawing(drawing, source_is_hwpx, storage)?;
+                    walk_drawing(drawing, context, storage)?;
                     // [#4680] 위 사각형 arm 과 같은 storage flip 계약을 선·다각형·
                     // 타원·호·곡선에도 적용한다. 종전에는 사각형만 세워서 나머지
                     // 도형이 0 으로 나갔고, 한컴은 그런 도형이 든 문서를 열지 못했다.
@@ -1283,50 +1370,55 @@ fn normalize_picture_geometry_for_hwp<S: crate::storage::Storage>(
 
     fn walk_controls<S: crate::storage::Storage>(
         controls: &mut [Control],
-        source_is_hwpx: bool,
+        context: &PictureGeometryContext,
         storage: &S,
     ) -> Result<(), S::Error> {
         for control in controls {
             match control {
                 Control::Picture(pic) => {
-                    fill(pic, source_is_hwpx, storage)?;
+                    fill(pic, context, storage)?;
                     if let Some(caption) = &mut pic.caption {
-                        walk_caption(caption, source_is_hwpx, storage)?;
+                        walk_caption(caption, context, storage)?;
                     }
                 }
-                Control::Shape(shape) => walk_shape(shape, source_is_hwpx, storage)?,
+                Control::Shape(shape) => walk_shape(shape, context, storage)?,
                 // [#4367] 수식 EQEDIT 계약 정규화 — 위 normalize_equation_for_hwp 참조.
-                Control::Equation(eq) => normalize_equation_for_hwp(eq, storage)?,
+                Control::Equation(eq) => {
+                    normalize_equation_for_hwp(eq, storage)?;
+                    if let Some(caption) = &mut eq.caption {
+                        walk_caption(caption, context, storage)?;
+                    }
+                }
                 Control::Table(table) => {
                     for cell in &mut table.cells {
-                        walk_paragraphs(&mut cell.paragraphs, source_is_hwpx, storage)?;
+                        walk_paragraphs(&mut cell.paragraphs, context, storage)?;
                     }
                     if let Some(caption) = &mut table.caption {
-                        walk_caption(caption, source_is_hwpx, storage)?;
+                        walk_caption(caption, context, storage)?;
                     }
                 }
                 Control::Header(header) => {
-                    walk_paragraphs(&mut header.paragraphs, source_is_hwpx, storage)?
+                    walk_paragraphs(&mut header.paragraphs, context, storage)?
                 }
                 Control::Footer(footer) => {
-                    walk_paragraphs(&mut footer.paragraphs, source_is_hwpx, storage)?
+                    walk_paragraphs(&mut footer.paragraphs, context, storage)?
                 }
                 Control::Footnote(footnote) => {
-                    walk_paragraphs(&mut footnote.paragraphs, source_is_hwpx, storage)?
+                    walk_paragraphs(&mut footnote.paragraphs, context, storage)?
                 }
                 Control::Endnote(endnote) => {
-                    walk_paragraphs(&mut endnote.paragraphs, source_is_hwpx, storage)?
+                    walk_paragraphs(&mut endnote.paragraphs, context, storage)?
                 }
                 Control::HiddenComment(comment) => {
-                    walk_paragraphs(&mut comment.paragraphs, source_is_hwpx, storage)?
+                    walk_paragraphs(&mut comment.paragraphs, context, storage)?
                 }
                 // HWPX memo field와 HWP3의 SectionDef control도 문단을 품을 수 있다.
                 // 본문 SectionDef와는 별개 IR 인스턴스이므로 여기서도 안전하게 덮는다.
                 Control::Field(field) => {
-                    walk_paragraphs(&mut field.memo_paragraphs, source_is_hwpx, storage)?
+                    walk_paragraphs(&mut field.memo_paragraphs, context, storage)?
                 }
                 Control::SectionDef(section_def) => {
-                    walk_master_pages(&mut section_def.master_pages, source_is_hwpx, storage)?
+                    walk_master_pages(&mut section_def.master_pages, context, storage)?
                 }
                 _ => {}
             }
@@ -1336,12 +1428,8 @@ fn normalize_picture_geometry_for_hwp<S: crate::storage::Storage>(
     }
 
     for section in doc.sections.iter_mut() {
-        walk_paragraphs(&mut section.paragraphs, source_is_hwpx, storage)?;
-        walk_master_pages(
-            &mut section.section_def.master_pages,
-            source_is_hwpx,
-            storage,
-        )?;
+        walk_paragraphs(&mut section.paragraphs, &context, storage)?;
+        walk_master_pages(&mut section.section_def.master_pages, &context, storage)?;
     }
 
     Ok(())
@@ -1657,6 +1745,13 @@ fn collect_object_border_fill_refs_from_paragraph<S: crate::storage::Storage>(
                     }
                 }
             }
+            Control::Equation(eq) => {
+                if let Some(caption) = &eq.caption {
+                    for p in &caption.paragraphs {
+                        collect_object_border_fill_refs_from_paragraph(p, refs, storage)?;
+                    }
+                }
+            }
             // 각주/미주/숨은설명 문단 안의 개체도 border_fill 을 참조할 수 있다.
             // 이 참조가 수집되지 않으면 normalize_paragraph_char_border_fills 의
             // 가드가 실패해, 문단 char-border 와 공유된 border_fill 이 no-fill 로
@@ -1849,7 +1944,17 @@ fn adapt_paragraph_with_context<S: crate::storage::Storage>(
                 materialize_picture_caption_common_attr(pic, report);
             }
             Control::Shape(shape) => adapt_shape_with_context(shape, report, context, storage)?,
-            Control::Equation(eq) => adapt_equation(eq, report),
+            Control::Equation(eq) => {
+                adapt_equation(eq, report);
+                if let Some(caption) = &mut eq.caption {
+                    adapt_paragraphs_with_context(
+                        &mut caption.paragraphs,
+                        report,
+                        context,
+                        storage,
+                    )?;
+                }
+            }
             // 각주/미주/숨은설명 문단도 body 문단과 동일하게 보강해야 한다.
             // bin 참조 수집·리맵 워크(collect_bin_order/remap_bin_refs)는 이미 이들을
             // 재귀하므로 adapt 워크만 빠져 있으면, 이 안의 그림 href·표 ctrl_data 등이
@@ -2149,7 +2254,12 @@ fn materialize_object_attr_bit28(doc: &mut Document, report: &mut AdapterReport)
                 }
             }
             Control::Shape(shape) => walk_shape(shape, all, page_frame, report),
-            Control::Equation(eq) => stamp(&mut eq.common, on, report),
+            Control::Equation(eq) => {
+                stamp(&mut eq.common, on, report);
+                if let Some(caption) = &mut eq.caption {
+                    walk_paragraphs(&mut caption.paragraphs, all, page_frame, report);
+                }
+            }
             Control::Header(header) => walk_paragraphs(&mut header.paragraphs, all, true, report),
             Control::Footer(footer) => walk_paragraphs(&mut footer.paragraphs, all, true, report),
             Control::Footnote(note) => {

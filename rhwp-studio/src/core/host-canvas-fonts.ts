@@ -1,4 +1,4 @@
-import { fontProgramOwnsFamily, intrinsicCanvasSourceFamily } from './canvas-intrinsic-font.mjs';
+import { fontProgramOwnsFamily, intrinsicCanvasFontAlias, intrinsicCanvasSourceFamily } from './canvas-intrinsic-font.mjs';
 import { getHostFontState, localFontFaceKey, loadRendererLocalFont,
   onHostFontsChanged, resolveRendererLocalFontCandidates, type LocalFontRecord } from './local-fonts.ts';
 import { parseCssFontFamilyList, formatCssFontFamilyList } from './font-substitution.ts';
@@ -289,6 +289,11 @@ export class HostCanvasFontSession {
           primaries.push(family);
           const source = isCff(primary) ? primary.source : { bytes: new Uint8Array(primary.bytes), faceIndex: 0 };
           owner.registerPrintFontPrimary!(family, source.bytes, source.faceIndex, allCff || loaded.length === 1);
+          if (primary.intrinsicFont && knownRange(primary) && fontProgramOwnsFamily(primary.bytes, family)) {
+            const alias = intrinsicCanvasFontAlias(family);
+            primaries.push(alias);
+            owner.registerPrintFontPrimary!(alias, new Uint8Array(primary.bytes), 0, loaded.length === 1);
+          }
         }
         // 실제 descriptor가 원본 TTF용 별칭을 해소할 때와 같은 순서다.
         const ttf = canvasHostOrder(loaded, true)?.[0];

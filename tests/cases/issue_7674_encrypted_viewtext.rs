@@ -1,4 +1,5 @@
 //! #7674: 비밀번호 보호와 ViewText 선택은 독립된 계약이다.
+//! 주석 갱신: 2026-12-14T14:53:10+09:00 (이전 2026-10-11T11:44:23+09:00, f90c362511d).
 //! 실제 비공개 문서 대신 서로 다른 본문을 가진 CFB를 메모리에서 구성한다.
 use rhwp::model::document::{Document, HwpVersion, Section};
 use rhwp::model::paragraph::Paragraph;
@@ -77,27 +78,16 @@ fn fixture(compressed: bool, encrypted: bool, body1: bool) -> Vec<u8> {
     body.into_inner().into_inner()
 }
 
-// 미사용 FAT slot에 기존 chain 참조를 중복시켜 본문 변경 없이 strict open을 거부시킨다.
+// 스트림과 실제 인코딩을 유지하고 합성 CFB의 바이트 순서 표지만 바꾼다.
 fn force_lenient(mut bytes: Vec<u8>) -> Vec<u8> {
-    let sector_size = 1usize << u16::from_le_bytes(bytes[30..32].try_into().unwrap());
-    let sectors = (bytes.len() - 512) / sector_size;
-    let fat_count = u32::from_le_bytes(bytes[44..48].try_into().unwrap()) as usize;
-    let fat_ids: Vec<usize> = (0..fat_count)
-        .map(|i| u32::from_le_bytes(bytes[76 + 4 * i..80 + 4 * i].try_into().unwrap()) as usize)
-        .collect();
-    let offset = |id: usize| {
-        512 + fat_ids[id / (sector_size / 4)] * sector_size + (id % (sector_size / 4)) * 4
-    };
-    let target = (0..sectors)
-        .map(|id| u32::from_le_bytes(bytes[offset(id)..offset(id) + 4].try_into().unwrap()))
-        .find(|id| (*id as usize) < sectors)
-        .expect("live FAT link");
-    let padding = offset(sectors);
-    bytes[padding..padding + 4].copy_from_slice(&target.to_le_bytes());
+    const BYTE_ORDER_MARK: std::ops::Range<usize> = 28..30;
+
+    bytes[BYTE_ORDER_MARK].fill(0);
     assert!(
         CfbReader::open(&bytes).is_err(),
         "must exercise lenient open"
     );
+    assert!(rhwp::parser::cfb_reader::LenientCfbReader::open(&bytes).is_ok());
     bytes
 }
 

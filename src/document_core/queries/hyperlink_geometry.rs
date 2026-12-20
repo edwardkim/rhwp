@@ -52,7 +52,8 @@ impl DocumentCore {
         page: u32,
         profile: RenderProfile,
     ) -> Result<Vec<PageHyperlink>, HwpError> {
-        self.hyperlinks_in_layer_tree(&self.build_page_layer_tree_with_profile(page, profile)?)
+        let tree = self.build_page_layer_tree_shared_with_profile(page, profile)?;
+        self.hyperlinks_in_layer_tree(&tree)
     }
 
     /// 이미 생성한 출력 트리를 재사용한다. glyph sidecar와 fallback을 이중으로 세지 않는다.

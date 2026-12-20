@@ -231,3 +231,41 @@ impl SourceFrameQuery<'_> {
         }
     }
 }
+
+/// 행 `r` 의 저장 물리 프레임 높이(px)를 구한다.
+///
+/// 선언 행 높이는 셀의 **최소** 높이다(HWP 5.0 표 셀 `height`). 셀 내용이 더 길면
+/// 한컴은 저장 LINE_SEG 가 끝나는 자리까지 행을 늘린다. 따라서 행의 저장 프레임은
+/// `max(선언 높이, 각 셀의 안 여백 + 최상위 문단 저장 줄의 끝)` 이다.
+/// 저장 줄이 셀 안에서 되감기면(한컴이 행을 쪽에서 나눈 기록) 단일 프레임이 아니므로
+/// `None` 을 돌려준다.
+pub(in crate::renderer::typeset) fn row_stored_frame_height(
+    table: &crate::model::table::Table,
+    r: usize,
+    declared_px: f64,
+    dpi: f64,
+) -> Option<f64> {
+    let mut frame = declared_px;
+    for cell in table
+        .cells
+        .iter()
+        .filter(|cell| cell.row as usize == r && cell.row_span == 1)
+    {
+        let mut end: i64 = 0;
+        let mut prev_vpos: Option<i32> = None;
+        for seg in cell.paragraphs.iter().flat_map(|p| p.line_segs.iter()) {
+            if prev_vpos.is_some_and(|prev| seg.vertical_pos < prev) {
+                return None;
+            }
+            prev_vpos = Some(seg.vertical_pos);
+            end = end.max(seg.vertical_pos as i64 + seg.line_height as i64);
+        }
+        let padding = cell.effective_padding(&table.padding);
+        let total = end + padding.top as i64 + padding.bottom as i64;
+        frame = frame.max(crate::renderer::hwpunit_to_px(
+            total.clamp(0, i32::MAX as i64) as i32,
+            dpi,
+        ));
+    }
+    Some(frame)
+}

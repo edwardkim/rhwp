@@ -1,0 +1,233 @@
+{
+  "comparison_base_sha": "f9949ee9e0ca709ff0865fe134bbd28f0485552c",
+  "compiled_visual_code_sha": "76f7a6713dd7043d3048d5d6828ab0ce5170b769",
+  "rust_validation_head": "be32cfd6e4ac97653933e83bd260c7d9ea8eee0e",
+  "rust_minimal_font_summary": {
+    "profile": "release-test",
+    "focused_passed": 48,
+    "full_passed": 14839,
+    "full_failed": 0,
+    "full_skipped": 45,
+    "native_skia_lib_passed": 4035,
+    "native_skia_lib_ignored": 12
+  },
+  "rust_gates": [
+    {
+      "name": "focused-nextest",
+      "started_at": "2026-12-09T05:38:44+0900",
+      "finished_at": "2026-12-09T05:58:43+0900",
+      "exit_code": 0
+    },
+    {
+      "name": "full-nextest",
+      "started_at": "2026-12-09T05:58:43+0900",
+      "finished_at": "2026-12-09T06:05:41+0900",
+      "exit_code": 0
+    },
+    {
+      "name": "native-skia-lib",
+      "started_at": "2026-12-09T06:05:41+0900",
+      "finished_at": "2026-12-09T06:09:20+0900",
+      "exit_code": 0
+    },
+    {
+      "name": "skia-cli_exit_codes_native",
+      "started_at": "2026-12-09T06:09:20+0900",
+      "finished_at": "2026-12-09T06:12:35+0900",
+      "exit_code": 0
+    },
+    {
+      "name": "skia-issue_1144_native",
+      "started_at": "2026-12-09T06:12:35+0900",
+      "finished_at": "2026-12-09T06:12:39+0900",
+      "exit_code": 0
+    },
+    {
+      "name": "skia-issue_2225_missing_picture_placeholder",
+      "started_at": "2026-12-09T06:12:39+0900",
+      "finished_at": "2026-12-09T06:12:52+0900",
+      "exit_code": 0
+    },
+    {
+      "name": "skia-render_p37_direct_pdf_export",
+      "started_at": "2026-12-09T06:12:52+0900",
+      "finished_at": "2026-12-09T06:13:05+0900",
+      "exit_code": 0
+    },
+    {
+      "name": "skia-issue_7950_pdf_paint",
+      "started_at": "2026-12-09T06:13:05+0900",
+      "finished_at": "2026-12-09T06:13:20+0900",
+      "exit_code": 0
+    },
+    {
+      "name": "skia-issue_2083_hide_fill_page_background",
+      "started_at": "2026-12-09T06:13:20+0900",
+      "finished_at": "2026-12-09T06:13:32+0900",
+      "exit_code": 0
+    },
+    {
+      "name": "skia-issue_2292_chart_png_clip",
+      "started_at": "2026-12-09T06:13:32+0900",
+      "finished_at": "2026-12-09T06:13:45+0900",
+      "exit_code": 0
+    },
+    {
+      "name": "skia-issue_2293_chart_png_text",
+      "started_at": "2026-12-09T06:13:45+0900",
+      "finished_at": "2026-12-09T06:13:58+0900",
+      "exit_code": 0
+    },
+    {
+      "name": "skia-issue_7820_sixel_contract",
+      "started_at": "2026-12-09T06:13:58+0900",
+      "finished_at": "2026-12-09T06:14:12+0900",
+      "exit_code": 0
+    },
+    {
+      "name": "skia-issue_8150_kitty_contract",
+      "started_at": "2026-12-09T06:14:12+0900",
+      "finished_at": "2026-12-09T06:14:25+0900",
+      "exit_code": 0
+    },
+    {
+      "name": "skia-issue_4961_font_decision_trace",
+      "started_at": "2026-12-09T06:14:25+0900",
+      "finished_at": "2026-12-09T06:14:38+0900",
+      "exit_code": 0
+    },
+    {
+      "name": "skia-issue_7902_original_frame_and_content",
+      "started_at": "2026-12-09T06:14:38+0900",
+      "finished_at": "2026-12-09T06:14:55+0900",
+      "exit_code": 0
+    },
+    {
+      "name": "skia-issue_8160_hwp2022_paragraph_relations",
+      "started_at": "2026-12-09T06:14:55+0900",
+      "finished_at": "2026-12-09T06:14:57+0900",
+      "exit_code": 0
+    },
+    {
+      "name": "skia-native_fractional_glyph_origin",
+      "started_at": "2026-12-09T06:14:57+0900",
+      "finished_at": "2026-12-09T06:15:10+0900",
+      "exit_code": 0
+    },
+    {
+      "name": "skia-skia_native_glyph_replay",
+      "started_at": "2026-12-09T06:15:10+0900",
+      "finished_at": "2026-12-09T06:15:24+0900",
+      "exit_code": 0
+    },
+    {
+      "name": "skia-issue_8153_opaque_mixed_axis_image_sampling",
+      "started_at": "2026-12-09T06:15:24+0900",
+      "finished_at": "2026-12-09T06:15:42+0900",
+      "exit_code": 0
+    },
+    {
+      "name": "skia-issue_8153_print_glyph_geometry",
+      "started_at": "2026-12-09T06:15:42+0900",
+      "finished_at": "2026-12-09T06:15:54+0900",
+      "exit_code": 0
+    },
+    {
+      "name": "skia-issue_8153_symbol_fallback",
+      "started_at": "2026-12-09T06:15:54+0900",
+      "finished_at": "2026-12-09T06:15:56+0900",
+      "exit_code": 0
+    },
+    {
+      "name": "skia-issue_536_native_region_cache",
+      "started_at": "2026-12-09T06:15:56+0900",
+      "finished_at": "2026-12-09T06:15:58+0900",
+      "exit_code": 0
+    },
+    {
+      "name": "skia-skia_region_plan",
+      "started_at": "2026-12-09T06:15:58+0900",
+      "finished_at": "2026-12-09T06:15:59+0900",
+      "exit_code": 0
+    },
+    {
+      "name": "skia-skia_host_surface",
+      "started_at": "2026-12-09T06:15:59+0900",
+      "finished_at": "2026-12-09T06:16:11+0900",
+      "exit_code": 0
+    },
+    {
+      "name": "native-skia-review-text",
+      "started_at": "2026-12-09T06:16:11+0900",
+      "finished_at": "2026-12-09T06:16:23+0900",
+      "exit_code": 0
+    },
+    {
+      "name": "native-skia-legacy-punctuation",
+      "started_at": "2026-12-09T06:16:23+0900",
+      "finished_at": "2026-12-09T06:16:39+0900",
+      "exit_code": 0
+    },
+    {
+      "name": "rustfmt",
+      "started_at": "2026-12-09T06:16:39+0900",
+      "finished_at": "2026-12-09T06:16:55+0900",
+      "exit_code": 0
+    },
+    {
+      "name": "clippy-native",
+      "started_at": "2026-12-09T06:16:55+0900",
+      "finished_at": "2026-12-09T06:18:15+0900",
+      "exit_code": 0
+    },
+    {
+      "name": "clippy-wasm",
+      "started_at": "2026-12-09T06:18:15+0900",
+      "finished_at": "2026-12-09T06:19:08+0900",
+      "exit_code": 0
+    },
+    {
+      "name": "workspace-build",
+      "started_at": "2026-12-09T06:19:08+0900",
+      "finished_at": "2026-12-09T06:20:55+0900",
+      "exit_code": 0
+    },
+    {
+      "name": "clippy-workspace",
+      "started_at": "2026-12-09T06:20:55+0900",
+      "finished_at": "2026-12-09T06:22:19+0900",
+      "exit_code": 0
+    },
+    {
+      "name": "regression-manifest-check",
+      "started_at": "2026-12-09T06:22:19+0900",
+      "finished_at": "2026-12-09T06:22:22+0900",
+      "exit_code": 0
+    },
+    {
+      "name": "rust-unit-test-tiers",
+      "started_at": "2026-12-09T06:22:22+0900",
+      "finished_at": "2026-12-09T06:22:44+0900",
+      "exit_code": 0
+    }
+  ],
+  "studio": {
+    "unit_passed": 2890,
+    "unit_skipped": 2,
+    "actual_edit_and_save": "actual-edit-save.json"
+  },
+  "hwpctrl_node": {
+    "passed": 15,
+    "failed": 0
+  },
+  "workflows": {
+    "actionlint_changed_workflows": "passed",
+    "changed_paths": [
+      ".github/workflows/build-nextest-archives.yml",
+      ".github/workflows/run-nextest-archives.yml"
+    ],
+    "repository_wide_actionlint": "unchanged release-binary.yml shellcheck notices"
+  },
+  "protected": "protected/validation.json",
+  "visual": "claim-comparison.json"
+}

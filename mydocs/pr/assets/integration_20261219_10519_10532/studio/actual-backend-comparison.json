@@ -1,0 +1,1040 @@
+{
+  "candidate": {
+    "browser": "Chrome/159.0.8154.112",
+    "scope": "representative",
+    "capture_error": null,
+    "results": [
+      {
+        "sample": "symbol-slot-hft-hanyang-junggothic-2020-p1",
+        "page": 1,
+        "profile": "screen",
+        "requested_backend": "canvas2d",
+        "actual_backend": "canvas2d",
+        "fallback_reason": null,
+        "font_fallback": null,
+        "canvaskit_render_completed": null,
+        "canvaskit_error": null,
+        "unexpected_ops": null,
+        "artifact_sha256": "1140140a73c30c088a37f8c32ba128d99fe63cbd0541f5511addff2d47938e9e",
+        "image": "candidate/symbol-slot-hft-hanyang-junggothic-2020-p1/canvas2d-screen.png"
+      },
+      {
+        "sample": "symbol-slot-hft-hanyang-junggothic-2020-p1",
+        "page": 1,
+        "profile": "screen",
+        "requested_backend": "canvaskit-compat",
+        "actual_backend": "canvaskit-compat",
+        "fallback_reason": null,
+        "font_fallback": null,
+        "canvaskit_render_completed": true,
+        "canvaskit_error": null,
+        "unexpected_ops": [],
+        "artifact_sha256": "9e3719ee023407af8cb0ed84766974c887ea4bff1b3ad49db716ab8ae90a96e6",
+        "image": "candidate/symbol-slot-hft-hanyang-junggothic-2020-p1/canvaskit-compat-screen.png"
+      },
+      {
+        "sample": "symbol-slot-hft-hanyang-junggothic-2020-p1",
+        "page": 1,
+        "profile": "screen",
+        "requested_backend": "canvaskit-default",
+        "actual_backend": "canvaskit-default",
+        "fallback_reason": null,
+        "font_fallback": null,
+        "canvaskit_render_completed": true,
+        "canvaskit_error": null,
+        "unexpected_ops": [],
+        "artifact_sha256": "9e3719ee023407af8cb0ed84766974c887ea4bff1b3ad49db716ab8ae90a96e6",
+        "image": "candidate/symbol-slot-hft-hanyang-junggothic-2020-p1/canvaskit-default-screen.png"
+      },
+      {
+        "sample": "symbol-slot-hft-hanyang-junggothic-2020-p1",
+        "page": 1,
+        "profile": "print",
+        "requested_backend": "canvas2d",
+        "actual_backend": "canvas2d",
+        "fallback_reason": null,
+        "font_fallback": null,
+        "canvaskit_render_completed": null,
+        "canvaskit_error": null,
+        "unexpected_ops": null,
+        "artifact_sha256": "93a499fa84f15c15ceef091b81ce3abe0c3bf36952005114088f40086c304109",
+        "image": "candidate/symbol-slot-hft-hanyang-junggothic-2020-p1/canvas2d-print.png"
+      },
+      {
+        "sample": "symbol-slot-hft-hanyang-junggothic-2020-p1",
+        "page": 1,
+        "profile": "print",
+        "requested_backend": "canvaskit-compat",
+        "actual_backend": "canvaskit-compat",
+        "fallback_reason": null,
+        "font_fallback": null,
+        "canvaskit_render_completed": true,
+        "canvaskit_error": null,
+        "unexpected_ops": [],
+        "artifact_sha256": "f85ea6b97a5ddffa465c4061a873786090b155392efeebf2c99771b5bfca994c",
+        "image": "candidate/symbol-slot-hft-hanyang-junggothic-2020-p1/canvaskit-compat-print.png"
+      },
+      {
+        "sample": "symbol-slot-hft-hanyang-junggothic-2020-p1",
+        "page": 1,
+        "profile": "print",
+        "requested_backend": "canvaskit-default",
+        "actual_backend": "canvaskit-default",
+        "fallback_reason": null,
+        "font_fallback": null,
+        "canvaskit_render_completed": true,
+        "canvaskit_error": null,
+        "unexpected_ops": [],
+        "artifact_sha256": "f85ea6b97a5ddffa465c4061a873786090b155392efeebf2c99771b5bfca994c",
+        "image": "candidate/symbol-slot-hft-hanyang-junggothic-2020-p1/canvaskit-default-print.png"
+      },
+      {
+        "sample": "restriction_overseas_study-p119",
+        "page": 119,
+        "profile": "screen",
+        "requested_backend": "canvas2d",
+        "actual_backend": "canvas2d",
+        "fallback_reason": null,
+        "font_fallback": null,
+        "canvaskit_render_completed": null,
+        "canvaskit_error": null,
+        "unexpected_ops": null,
+        "artifact_sha256": "b0bfbf2e01a2720662727872815756c910542d23ce0de63d052550e46da85aca",
+        "image": "candidate/restriction_overseas_study-p119/canvas2d-screen.png"
+      },
+      {
+        "sample": "restriction_overseas_study-p119",
+        "page": 119,
+        "profile": "screen",
+        "requested_backend": "canvaskit-compat",
+        "actual_backend": "canvas2d",
+        "fallback_reason": "canvaskitResourcePreparationFailed",
+        "font_fallback": null,
+        "canvaskit_render_completed": null,
+        "canvaskit_error": null,
+        "unexpected_ops": null,
+        "artifact_sha256": "44c777c8218b800f7752a17168de0fddc120309493372fe682e962d8bf80be53",
+        "image": "candidate/restriction_overseas_study-p119/canvaskit-compat-screen.png"
+      },
+      {
+        "sample": "restriction_overseas_study-p119",
+        "page": 119,
+        "profile": "screen",
+        "requested_backend": "canvaskit-default",
+        "actual_backend": "canvas2d",
+        "fallback_reason": "canvaskitResourcePreparationFailed",
+        "font_fallback": null,
+        "canvaskit_render_completed": null,
+        "canvaskit_error": null,
+        "unexpected_ops": null,
+        "artifact_sha256": "44c777c8218b800f7752a17168de0fddc120309493372fe682e962d8bf80be53",
+        "image": "candidate/restriction_overseas_study-p119/canvaskit-default-screen.png"
+      },
+      {
+        "sample": "restriction_overseas_study-p119",
+        "page": 119,
+        "profile": "print",
+        "requested_backend": "canvas2d",
+        "actual_backend": "canvas2d",
+        "fallback_reason": null,
+        "font_fallback": null,
+        "canvaskit_render_completed": null,
+        "canvaskit_error": null,
+        "unexpected_ops": null,
+        "artifact_sha256": "2251e86a0c74fcad333451a90ea917f636d0cc02366889b3ecf597d9573d5f4b",
+        "image": "candidate/restriction_overseas_study-p119/canvas2d-print.png"
+      },
+      {
+        "sample": "restriction_overseas_study-p119",
+        "page": 119,
+        "profile": "print",
+        "requested_backend": "canvaskit-compat",
+        "actual_backend": "canvas2d",
+        "fallback_reason": "canvaskitResourcePreparationFailed",
+        "font_fallback": null,
+        "canvaskit_render_completed": null,
+        "canvaskit_error": null,
+        "unexpected_ops": null,
+        "artifact_sha256": "de2d1c79b927c3c9ce455895335f7170b55a8410a4e8e7a09ba99bc03d507c5e",
+        "image": "candidate/restriction_overseas_study-p119/canvaskit-compat-print.png"
+      },
+      {
+        "sample": "restriction_overseas_study-p119",
+        "page": 119,
+        "profile": "print",
+        "requested_backend": "canvaskit-default",
+        "actual_backend": "canvas2d",
+        "fallback_reason": "canvaskitResourcePreparationFailed",
+        "font_fallback": null,
+        "canvaskit_render_completed": null,
+        "canvaskit_error": null,
+        "unexpected_ops": null,
+        "artifact_sha256": "de2d1c79b927c3c9ce455895335f7170b55a8410a4e8e7a09ba99bc03d507c5e",
+        "image": "candidate/restriction_overseas_study-p119/canvaskit-default-print.png"
+      },
+      {
+        "sample": "restriction_overseas_study-p121",
+        "page": 121,
+        "profile": "screen",
+        "requested_backend": "canvas2d",
+        "actual_backend": "canvas2d",
+        "fallback_reason": null,
+        "font_fallback": null,
+        "canvaskit_render_completed": null,
+        "canvaskit_error": null,
+        "unexpected_ops": null,
+        "artifact_sha256": "6598e414c4344ddbe052482b9837ed8352af5b25c3f1732cc0d615f5d37542d2",
+        "image": "candidate/restriction_overseas_study-p121/canvas2d-screen.png"
+      },
+      {
+        "sample": "restriction_overseas_study-p121",
+        "page": 121,
+        "profile": "screen",
+        "requested_backend": "canvaskit-compat",
+        "actual_backend": "canvas2d",
+        "fallback_reason": "canvaskitResourcePreparationFailed",
+        "font_fallback": null,
+        "canvaskit_render_completed": null,
+        "canvaskit_error": null,
+        "unexpected_ops": null,
+        "artifact_sha256": "6598e414c4344ddbe052482b9837ed8352af5b25c3f1732cc0d615f5d37542d2",
+        "image": "candidate/restriction_overseas_study-p121/canvaskit-compat-screen.png"
+      },
+      {
+        "sample": "restriction_overseas_study-p121",
+        "page": 121,
+        "profile": "screen",
+        "requested_backend": "canvaskit-default",
+        "actual_backend": "canvas2d",
+        "fallback_reason": "canvaskitResourcePreparationFailed",
+        "font_fallback": null,
+        "canvaskit_render_completed": null,
+        "canvaskit_error": null,
+        "unexpected_ops": null,
+        "artifact_sha256": "6598e414c4344ddbe052482b9837ed8352af5b25c3f1732cc0d615f5d37542d2",
+        "image": "candidate/restriction_overseas_study-p121/canvaskit-default-screen.png"
+      },
+      {
+        "sample": "restriction_overseas_study-p121",
+        "page": 121,
+        "profile": "print",
+        "requested_backend": "canvas2d",
+        "actual_backend": "canvas2d",
+        "fallback_reason": null,
+        "font_fallback": null,
+        "canvaskit_render_completed": null,
+        "canvaskit_error": null,
+        "unexpected_ops": null,
+        "artifact_sha256": "8ad5de4c5c8ad86df2fade3a17d9b9970a038dc53cd647038ac64cf3fcc84c39",
+        "image": "candidate/restriction_overseas_study-p121/canvas2d-print.png"
+      },
+      {
+        "sample": "restriction_overseas_study-p121",
+        "page": 121,
+        "profile": "print",
+        "requested_backend": "canvaskit-compat",
+        "actual_backend": "canvas2d",
+        "fallback_reason": "canvaskitResourcePreparationFailed",
+        "font_fallback": null,
+        "canvaskit_render_completed": null,
+        "canvaskit_error": null,
+        "unexpected_ops": null,
+        "artifact_sha256": "8c25bfb5d5491396ba0c374fa477944a26a5c1da657f60211ab498d8c2ac9d3f",
+        "image": "candidate/restriction_overseas_study-p121/canvaskit-compat-print.png"
+      },
+      {
+        "sample": "restriction_overseas_study-p121",
+        "page": 121,
+        "profile": "print",
+        "requested_backend": "canvaskit-default",
+        "actual_backend": "canvas2d",
+        "fallback_reason": "canvaskitResourcePreparationFailed",
+        "font_fallback": null,
+        "canvaskit_render_completed": null,
+        "canvaskit_error": null,
+        "unexpected_ops": null,
+        "artifact_sha256": "8c25bfb5d5491396ba0c374fa477944a26a5c1da657f60211ab498d8c2ac9d3f",
+        "image": "candidate/restriction_overseas_study-p121/canvaskit-default-print.png"
+      },
+      {
+        "sample": "teacher-eval-survey-full40-p19",
+        "page": 19,
+        "profile": "screen",
+        "requested_backend": "canvas2d",
+        "actual_backend": "canvas2d",
+        "fallback_reason": null,
+        "font_fallback": null,
+        "canvaskit_render_completed": null,
+        "canvaskit_error": null,
+        "unexpected_ops": null,
+        "artifact_sha256": "2c29930b3a4c07300e98278c0f3050ba05811d899f68e69ece9afeadb1aba905",
+        "image": "candidate/teacher-eval-survey-full40-p19/canvas2d-screen.png"
+      },
+      {
+        "sample": "teacher-eval-survey-full40-p19",
+        "page": 19,
+        "profile": "screen",
+        "requested_backend": "canvaskit-compat",
+        "actual_backend": "canvas2d",
+        "fallback_reason": "canvaskitResourcePreparationFailed",
+        "font_fallback": {
+          "reason": "canvaskitResourcePreparationFailed",
+          "missingFonts": [
+            "가는각진제목체",
+            "한양견고딕"
+          ],
+          "actualBackend": "canvas2d"
+        },
+        "canvaskit_render_completed": null,
+        "canvaskit_error": null,
+        "unexpected_ops": null,
+        "artifact_sha256": "6ce5d7f30081ebd3931ad0a63f7e2225c499950b42d9e731566e724e7ea7f591",
+        "image": "candidate/teacher-eval-survey-full40-p19/canvaskit-compat-screen.png"
+      },
+      {
+        "sample": "teacher-eval-survey-full40-p19",
+        "page": 19,
+        "profile": "screen",
+        "requested_backend": "canvaskit-default",
+        "actual_backend": "canvas2d",
+        "fallback_reason": "canvaskitResourcePreparationFailed",
+        "font_fallback": {
+          "reason": "canvaskitResourcePreparationFailed",
+          "missingFonts": [
+            "가는각진제목체",
+            "한양견고딕"
+          ],
+          "actualBackend": "canvas2d"
+        },
+        "canvaskit_render_completed": null,
+        "canvaskit_error": null,
+        "unexpected_ops": null,
+        "artifact_sha256": "6ce5d7f30081ebd3931ad0a63f7e2225c499950b42d9e731566e724e7ea7f591",
+        "image": "candidate/teacher-eval-survey-full40-p19/canvaskit-default-screen.png"
+      },
+      {
+        "sample": "teacher-eval-survey-full40-p19",
+        "page": 19,
+        "profile": "print",
+        "requested_backend": "canvas2d",
+        "actual_backend": "canvas2d",
+        "fallback_reason": null,
+        "font_fallback": null,
+        "canvaskit_render_completed": null,
+        "canvaskit_error": null,
+        "unexpected_ops": null,
+        "artifact_sha256": "0e87057ecfd0a18f32ad0beba22464d8fe722aec0236c80d7bd43c4ae2fdf8d3",
+        "image": "candidate/teacher-eval-survey-full40-p19/canvas2d-print.png"
+      },
+      {
+        "sample": "teacher-eval-survey-full40-p19",
+        "page": 19,
+        "profile": "print",
+        "requested_backend": "canvaskit-compat",
+        "actual_backend": "canvas2d",
+        "fallback_reason": "canvaskitResourcePreparationFailed",
+        "font_fallback": {
+          "reason": "canvaskitResourcePreparationFailed",
+          "missingFonts": [
+            "가는각진제목체",
+            "한양견고딕"
+          ],
+          "actualBackend": "canvas2d"
+        },
+        "canvaskit_render_completed": null,
+        "canvaskit_error": null,
+        "unexpected_ops": null,
+        "artifact_sha256": "c8b742549e6f15028c21b9e4297a5bb86f866be37d11fc4034c21cf79877e3f6",
+        "image": "candidate/teacher-eval-survey-full40-p19/canvaskit-compat-print.png"
+      },
+      {
+        "sample": "teacher-eval-survey-full40-p19",
+        "page": 19,
+        "profile": "print",
+        "requested_backend": "canvaskit-default",
+        "actual_backend": "canvas2d",
+        "fallback_reason": "canvaskitResourcePreparationFailed",
+        "font_fallback": {
+          "reason": "canvaskitResourcePreparationFailed",
+          "missingFonts": [
+            "가는각진제목체",
+            "한양견고딕"
+          ],
+          "actualBackend": "canvas2d"
+        },
+        "canvaskit_render_completed": null,
+        "canvaskit_error": null,
+        "unexpected_ops": null,
+        "artifact_sha256": "c8b742549e6f15028c21b9e4297a5bb86f866be37d11fc4034c21cf79877e3f6",
+        "image": "candidate/teacher-eval-survey-full40-p19/canvaskit-default-print.png"
+      },
+      {
+        "sample": "anchor_ladder-p1",
+        "page": 1,
+        "profile": "screen",
+        "requested_backend": "canvas2d",
+        "actual_backend": "canvas2d",
+        "fallback_reason": null,
+        "font_fallback": null,
+        "canvaskit_render_completed": null,
+        "canvaskit_error": null,
+        "unexpected_ops": null,
+        "artifact_sha256": "f8cf32a206e5d475b05d134b4171ab265fb4f77324f32e012ea34890c830e5fb",
+        "image": "candidate/anchor_ladder-p1/canvas2d-screen.png"
+      },
+      {
+        "sample": "anchor_ladder-p1",
+        "page": 1,
+        "profile": "screen",
+        "requested_backend": "canvaskit-compat",
+        "actual_backend": "canvaskit-compat",
+        "fallback_reason": null,
+        "font_fallback": null,
+        "canvaskit_render_completed": true,
+        "canvaskit_error": null,
+        "unexpected_ops": [],
+        "artifact_sha256": "639d7b4c2d6af92fb8eceb6b05e00cd4a8c4b4a13472328aaeb4702e925c6d82",
+        "image": "candidate/anchor_ladder-p1/canvaskit-compat-screen.png"
+      },
+      {
+        "sample": "anchor_ladder-p1",
+        "page": 1,
+        "profile": "screen",
+        "requested_backend": "canvaskit-default",
+        "actual_backend": "canvaskit-default",
+        "fallback_reason": null,
+        "font_fallback": null,
+        "canvaskit_render_completed": true,
+        "canvaskit_error": null,
+        "unexpected_ops": [],
+        "artifact_sha256": "639d7b4c2d6af92fb8eceb6b05e00cd4a8c4b4a13472328aaeb4702e925c6d82",
+        "image": "candidate/anchor_ladder-p1/canvaskit-default-screen.png"
+      },
+      {
+        "sample": "anchor_ladder-p1",
+        "page": 1,
+        "profile": "print",
+        "requested_backend": "canvas2d",
+        "actual_backend": "canvas2d",
+        "fallback_reason": null,
+        "font_fallback": null,
+        "canvaskit_render_completed": null,
+        "canvaskit_error": null,
+        "unexpected_ops": null,
+        "artifact_sha256": "9873b28058038f32ab6132ee132e7182b4cf7fe70423a5906bad07c115dd97b8",
+        "image": "candidate/anchor_ladder-p1/canvas2d-print.png"
+      },
+      {
+        "sample": "anchor_ladder-p1",
+        "page": 1,
+        "profile": "print",
+        "requested_backend": "canvaskit-compat",
+        "actual_backend": "canvaskit-compat",
+        "fallback_reason": null,
+        "font_fallback": null,
+        "canvaskit_render_completed": true,
+        "canvaskit_error": null,
+        "unexpected_ops": [],
+        "artifact_sha256": "377bf26a3bea4877b2450f52a5b15a4d333911acae8d0607b398892d40df5bf3",
+        "image": "candidate/anchor_ladder-p1/canvaskit-compat-print.png"
+      },
+      {
+        "sample": "anchor_ladder-p1",
+        "page": 1,
+        "profile": "print",
+        "requested_backend": "canvaskit-default",
+        "actual_backend": "canvaskit-default",
+        "fallback_reason": null,
+        "font_fallback": null,
+        "canvaskit_render_completed": true,
+        "canvaskit_error": null,
+        "unexpected_ops": [],
+        "artifact_sha256": "377bf26a3bea4877b2450f52a5b15a4d333911acae8d0607b398892d40df5bf3",
+        "image": "candidate/anchor_ladder-p1/canvaskit-default-print.png"
+      },
+      {
+        "sample": "pps_design_eval_guideline_comparison-p18",
+        "page": 18,
+        "profile": "screen",
+        "requested_backend": "canvas2d",
+        "actual_backend": "canvas2d",
+        "fallback_reason": null,
+        "font_fallback": null,
+        "canvaskit_render_completed": null,
+        "canvaskit_error": null,
+        "unexpected_ops": null,
+        "artifact_sha256": "eb021270c10601a72b72d9b2efb844670229651bdbeee41a2cfa6032f3a8f159",
+        "image": "candidate/pps_design_eval_guideline_comparison-p18/canvas2d-screen.png"
+      },
+      {
+        "sample": "pps_design_eval_guideline_comparison-p18",
+        "page": 18,
+        "profile": "screen",
+        "requested_backend": "canvaskit-compat",
+        "actual_backend": "canvas2d",
+        "fallback_reason": "canvaskitResourcePreparationFailed",
+        "font_fallback": {
+          "reason": "canvaskitResourcePreparationFailed",
+          "missingFonts": [
+            "산돌고딕 L"
+          ],
+          "actualBackend": "canvas2d"
+        },
+        "canvaskit_render_completed": null,
+        "canvaskit_error": null,
+        "unexpected_ops": null,
+        "artifact_sha256": "09b68e92d66c4eb2aec7cfe69f91ac37027e44db9f881a8c310b99b01f3bd238",
+        "image": "candidate/pps_design_eval_guideline_comparison-p18/canvaskit-compat-screen.png"
+      },
+      {
+        "sample": "pps_design_eval_guideline_comparison-p18",
+        "page": 18,
+        "profile": "screen",
+        "requested_backend": "canvaskit-default",
+        "actual_backend": "canvas2d",
+        "fallback_reason": "canvaskitResourcePreparationFailed",
+        "font_fallback": {
+          "reason": "canvaskitResourcePreparationFailed",
+          "missingFonts": [
+            "산돌고딕 L"
+          ],
+          "actualBackend": "canvas2d"
+        },
+        "canvaskit_render_completed": null,
+        "canvaskit_error": null,
+        "unexpected_ops": null,
+        "artifact_sha256": "09b68e92d66c4eb2aec7cfe69f91ac37027e44db9f881a8c310b99b01f3bd238",
+        "image": "candidate/pps_design_eval_guideline_comparison-p18/canvaskit-default-screen.png"
+      },
+      {
+        "sample": "pps_design_eval_guideline_comparison-p18",
+        "page": 18,
+        "profile": "print",
+        "requested_backend": "canvas2d",
+        "actual_backend": "canvas2d",
+        "fallback_reason": null,
+        "font_fallback": null,
+        "canvaskit_render_completed": null,
+        "canvaskit_error": null,
+        "unexpected_ops": null,
+        "artifact_sha256": "a0e806df84c3c98e51711a0cbd28960cbc6499fa95023cbb30eb76dec26578d7",
+        "image": "candidate/pps_design_eval_guideline_comparison-p18/canvas2d-print.png"
+      },
+      {
+        "sample": "pps_design_eval_guideline_comparison-p18",
+        "page": 18,
+        "profile": "print",
+        "requested_backend": "canvaskit-compat",
+        "actual_backend": "canvas2d",
+        "fallback_reason": "canvaskitResourcePreparationFailed",
+        "font_fallback": {
+          "reason": "canvaskitResourcePreparationFailed",
+          "missingFonts": [
+            "산돌고딕 L"
+          ],
+          "actualBackend": "canvas2d"
+        },
+        "canvaskit_render_completed": null,
+        "canvaskit_error": null,
+        "unexpected_ops": null,
+        "artifact_sha256": "17b8e8761f505242df7c35086be626167337725fb5eae0681a04796e83025969",
+        "image": "candidate/pps_design_eval_guideline_comparison-p18/canvaskit-compat-print.png"
+      },
+      {
+        "sample": "pps_design_eval_guideline_comparison-p18",
+        "page": 18,
+        "profile": "print",
+        "requested_backend": "canvaskit-default",
+        "actual_backend": "canvas2d",
+        "fallback_reason": "canvaskitResourcePreparationFailed",
+        "font_fallback": {
+          "reason": "canvaskitResourcePreparationFailed",
+          "missingFonts": [
+            "산돌고딕 L"
+          ],
+          "actualBackend": "canvas2d"
+        },
+        "canvaskit_render_completed": null,
+        "canvaskit_error": null,
+        "unexpected_ops": null,
+        "artifact_sha256": "17b8e8761f505242df7c35086be626167337725fb5eae0681a04796e83025969",
+        "image": "candidate/pps_design_eval_guideline_comparison-p18/canvaskit-default-print.png"
+      },
+      {
+        "sample": "tac-row-inserted-p2",
+        "page": 2,
+        "profile": "screen",
+        "requested_backend": "canvas2d",
+        "actual_backend": "canvas2d",
+        "fallback_reason": null,
+        "font_fallback": null,
+        "canvaskit_render_completed": null,
+        "canvaskit_error": null,
+        "unexpected_ops": null,
+        "artifact_sha256": "4e5f7d713c7ffcec8500650c155c6e6e0c283d430d49b709f32158d555dafcc2",
+        "image": "candidate/tac-row-inserted-p2/canvas2d-screen.png"
+      },
+      {
+        "sample": "tac-row-inserted-p2",
+        "page": 2,
+        "profile": "screen",
+        "requested_backend": "canvaskit-compat",
+        "actual_backend": "canvaskit-compat",
+        "fallback_reason": null,
+        "font_fallback": null,
+        "canvaskit_render_completed": true,
+        "canvaskit_error": null,
+        "unexpected_ops": [],
+        "artifact_sha256": "1e359c0349ce6765dafd9afd5822024116418379c665526634a885ea57c7a830",
+        "image": "candidate/tac-row-inserted-p2/canvaskit-compat-screen.png"
+      },
+      {
+        "sample": "tac-row-inserted-p2",
+        "page": 2,
+        "profile": "screen",
+        "requested_backend": "canvaskit-default",
+        "actual_backend": "canvaskit-default",
+        "fallback_reason": null,
+        "font_fallback": null,
+        "canvaskit_render_completed": true,
+        "canvaskit_error": null,
+        "unexpected_ops": [],
+        "artifact_sha256": "1e359c0349ce6765dafd9afd5822024116418379c665526634a885ea57c7a830",
+        "image": "candidate/tac-row-inserted-p2/canvaskit-default-screen.png"
+      },
+      {
+        "sample": "tac-row-inserted-p2",
+        "page": 2,
+        "profile": "print",
+        "requested_backend": "canvas2d",
+        "actual_backend": "canvas2d",
+        "fallback_reason": null,
+        "font_fallback": null,
+        "canvaskit_render_completed": null,
+        "canvaskit_error": null,
+        "unexpected_ops": null,
+        "artifact_sha256": "a1391e77814eaad6bd2eaf8fa1fee67330a9de070482ea0004d58c185520aec5",
+        "image": "candidate/tac-row-inserted-p2/canvas2d-print.png"
+      },
+      {
+        "sample": "tac-row-inserted-p2",
+        "page": 2,
+        "profile": "print",
+        "requested_backend": "canvaskit-compat",
+        "actual_backend": "canvaskit-compat",
+        "fallback_reason": null,
+        "font_fallback": null,
+        "canvaskit_render_completed": true,
+        "canvaskit_error": null,
+        "unexpected_ops": [],
+        "artifact_sha256": "8f1ee10b35bc40101c80b1b923beb9228d76ec6acb5421d198591082d7e11238",
+        "image": "candidate/tac-row-inserted-p2/canvaskit-compat-print.png"
+      },
+      {
+        "sample": "tac-row-inserted-p2",
+        "page": 2,
+        "profile": "print",
+        "requested_backend": "canvaskit-default",
+        "actual_backend": "canvaskit-default",
+        "fallback_reason": null,
+        "font_fallback": null,
+        "canvaskit_render_completed": true,
+        "canvaskit_error": null,
+        "unexpected_ops": [],
+        "artifact_sha256": "8f1ee10b35bc40101c80b1b923beb9228d76ec6acb5421d198591082d7e11238",
+        "image": "candidate/tac-row-inserted-p2/canvaskit-default-print.png"
+      }
+    ]
+  },
+  "base": {
+    "browser": "Chrome/159.0.8154.112",
+    "scope": "representative",
+    "capture_error": null,
+    "results": [
+      {
+        "sample": "restriction_overseas_study-p119",
+        "page": 119,
+        "profile": "screen",
+        "requested_backend": "canvas2d",
+        "actual_backend": "canvas2d",
+        "fallback_reason": null,
+        "font_fallback": null,
+        "canvaskit_render_completed": null,
+        "canvaskit_error": null,
+        "unexpected_ops": null,
+        "artifact_sha256": "c17233c012db31904472e1e1389d4c11e063355c7907f22c9d7332b01628ba73",
+        "image": "base/restriction_overseas_study-p119/canvas2d-screen.png"
+      },
+      {
+        "sample": "restriction_overseas_study-p119",
+        "page": 119,
+        "profile": "screen",
+        "requested_backend": "canvaskit-default",
+        "actual_backend": "canvas2d",
+        "fallback_reason": "canvaskitResourcePreparationFailed",
+        "font_fallback": null,
+        "canvaskit_render_completed": null,
+        "canvaskit_error": null,
+        "unexpected_ops": null,
+        "artifact_sha256": "c17233c012db31904472e1e1389d4c11e063355c7907f22c9d7332b01628ba73",
+        "image": "base/restriction_overseas_study-p119/canvaskit-default-screen.png"
+      },
+      {
+        "sample": "restriction_overseas_study-p119",
+        "page": 119,
+        "profile": "print",
+        "requested_backend": "canvas2d",
+        "actual_backend": "canvas2d",
+        "fallback_reason": null,
+        "font_fallback": null,
+        "canvaskit_render_completed": null,
+        "canvaskit_error": null,
+        "unexpected_ops": null,
+        "artifact_sha256": "a06bba1026eaa4f3c15c42b174f9e8102f636f3aefb066aa8bbe6f3bd8f517d0",
+        "image": "base/restriction_overseas_study-p119/canvas2d-print.png"
+      },
+      {
+        "sample": "restriction_overseas_study-p119",
+        "page": 119,
+        "profile": "print",
+        "requested_backend": "canvaskit-default",
+        "actual_backend": "canvas2d",
+        "fallback_reason": "canvaskitResourcePreparationFailed",
+        "font_fallback": null,
+        "canvaskit_render_completed": null,
+        "canvaskit_error": null,
+        "unexpected_ops": null,
+        "artifact_sha256": "a06bba1026eaa4f3c15c42b174f9e8102f636f3aefb066aa8bbe6f3bd8f517d0",
+        "image": "base/restriction_overseas_study-p119/canvaskit-default-print.png"
+      },
+      {
+        "sample": "restriction_overseas_study-p121",
+        "page": 121,
+        "profile": "screen",
+        "requested_backend": "canvas2d",
+        "actual_backend": "canvas2d",
+        "fallback_reason": null,
+        "font_fallback": null,
+        "canvaskit_render_completed": null,
+        "canvaskit_error": null,
+        "unexpected_ops": null,
+        "artifact_sha256": "652d688fd8abe51bb0d90b794bf090c16ad3b63c88de0f6ab34be65a180bead6",
+        "image": "base/restriction_overseas_study-p121/canvas2d-screen.png"
+      },
+      {
+        "sample": "restriction_overseas_study-p121",
+        "page": 121,
+        "profile": "screen",
+        "requested_backend": "canvaskit-default",
+        "actual_backend": "canvas2d",
+        "fallback_reason": "canvaskitResourcePreparationFailed",
+        "font_fallback": null,
+        "canvaskit_render_completed": null,
+        "canvaskit_error": null,
+        "unexpected_ops": null,
+        "artifact_sha256": "652d688fd8abe51bb0d90b794bf090c16ad3b63c88de0f6ab34be65a180bead6",
+        "image": "base/restriction_overseas_study-p121/canvaskit-default-screen.png"
+      },
+      {
+        "sample": "restriction_overseas_study-p121",
+        "page": 121,
+        "profile": "print",
+        "requested_backend": "canvas2d",
+        "actual_backend": "canvas2d",
+        "fallback_reason": null,
+        "font_fallback": null,
+        "canvaskit_render_completed": null,
+        "canvaskit_error": null,
+        "unexpected_ops": null,
+        "artifact_sha256": "c605f6d1d02fdb24c0f2f47e41cda48ba92f5c7ef08972766922a4fad37394c0",
+        "image": "base/restriction_overseas_study-p121/canvas2d-print.png"
+      },
+      {
+        "sample": "restriction_overseas_study-p121",
+        "page": 121,
+        "profile": "print",
+        "requested_backend": "canvaskit-default",
+        "actual_backend": "canvas2d",
+        "fallback_reason": "canvaskitResourcePreparationFailed",
+        "font_fallback": null,
+        "canvaskit_render_completed": null,
+        "canvaskit_error": null,
+        "unexpected_ops": null,
+        "artifact_sha256": "68190c1235d580ddfe61dda9131c132509a1b288d93c3da224e40b0e8233b011",
+        "image": "base/restriction_overseas_study-p121/canvaskit-default-print.png"
+      },
+      {
+        "sample": "teacher-eval-survey-full40-p19",
+        "page": 19,
+        "profile": "screen",
+        "requested_backend": "canvas2d",
+        "actual_backend": "canvas2d",
+        "fallback_reason": null,
+        "font_fallback": null,
+        "canvaskit_render_completed": null,
+        "canvaskit_error": null,
+        "unexpected_ops": null,
+        "artifact_sha256": "70b1d8627921f6d8db367bc0ef4db3c3c2dd985da04a90a919c55138f4eb982f",
+        "image": "base/teacher-eval-survey-full40-p19/canvas2d-screen.png"
+      },
+      {
+        "sample": "teacher-eval-survey-full40-p19",
+        "page": 19,
+        "profile": "screen",
+        "requested_backend": "canvaskit-default",
+        "actual_backend": "canvas2d",
+        "fallback_reason": "canvaskitResourcePreparationFailed",
+        "font_fallback": {
+          "reason": "canvaskitResourcePreparationFailed",
+          "missingFonts": [
+            "가는각진제목체",
+            "한양견고딕"
+          ],
+          "actualBackend": "canvas2d"
+        },
+        "canvaskit_render_completed": null,
+        "canvaskit_error": null,
+        "unexpected_ops": null,
+        "artifact_sha256": "6e5809eedad13161f0c0cc3db363978087ad709187158a76007721797d23168e",
+        "image": "base/teacher-eval-survey-full40-p19/canvaskit-default-screen.png"
+      },
+      {
+        "sample": "teacher-eval-survey-full40-p19",
+        "page": 19,
+        "profile": "print",
+        "requested_backend": "canvas2d",
+        "actual_backend": "canvas2d",
+        "fallback_reason": null,
+        "font_fallback": null,
+        "canvaskit_render_completed": null,
+        "canvaskit_error": null,
+        "unexpected_ops": null,
+        "artifact_sha256": "9a5a86a812ffd8fe6be6483268831efdb3ff567bc1b8ad060a0088eaf4afa410",
+        "image": "base/teacher-eval-survey-full40-p19/canvas2d-print.png"
+      },
+      {
+        "sample": "teacher-eval-survey-full40-p19",
+        "page": 19,
+        "profile": "print",
+        "requested_backend": "canvaskit-default",
+        "actual_backend": "canvas2d",
+        "fallback_reason": "canvaskitResourcePreparationFailed",
+        "font_fallback": {
+          "reason": "canvaskitResourcePreparationFailed",
+          "missingFonts": [
+            "가는각진제목체",
+            "한양견고딕"
+          ],
+          "actualBackend": "canvas2d"
+        },
+        "canvaskit_render_completed": null,
+        "canvaskit_error": null,
+        "unexpected_ops": null,
+        "artifact_sha256": "903525e380123f2149c61c85d0ec02313155789e9f49c8853fc9b50baaef5c1b",
+        "image": "base/teacher-eval-survey-full40-p19/canvaskit-default-print.png"
+      },
+      {
+        "sample": "pps_design_eval_guideline_comparison-p18",
+        "page": 18,
+        "profile": "screen",
+        "requested_backend": "canvas2d",
+        "actual_backend": "canvas2d",
+        "fallback_reason": null,
+        "font_fallback": null,
+        "canvaskit_render_completed": null,
+        "canvaskit_error": null,
+        "unexpected_ops": null,
+        "artifact_sha256": "eb021270c10601a72b72d9b2efb844670229651bdbeee41a2cfa6032f3a8f159",
+        "image": "base/pps_design_eval_guideline_comparison-p18/canvas2d-screen.png"
+      },
+      {
+        "sample": "pps_design_eval_guideline_comparison-p18",
+        "page": 18,
+        "profile": "screen",
+        "requested_backend": "canvaskit-default",
+        "actual_backend": "canvas2d",
+        "fallback_reason": "canvaskitResourcePreparationFailed",
+        "font_fallback": {
+          "reason": "canvaskitResourcePreparationFailed",
+          "missingFonts": [
+            "산돌고딕 L"
+          ],
+          "actualBackend": "canvas2d"
+        },
+        "canvaskit_render_completed": null,
+        "canvaskit_error": null,
+        "unexpected_ops": null,
+        "artifact_sha256": "09b68e92d66c4eb2aec7cfe69f91ac37027e44db9f881a8c310b99b01f3bd238",
+        "image": "base/pps_design_eval_guideline_comparison-p18/canvaskit-default-screen.png"
+      },
+      {
+        "sample": "pps_design_eval_guideline_comparison-p18",
+        "page": 18,
+        "profile": "print",
+        "requested_backend": "canvas2d",
+        "actual_backend": "canvas2d",
+        "fallback_reason": null,
+        "font_fallback": null,
+        "canvaskit_render_completed": null,
+        "canvaskit_error": null,
+        "unexpected_ops": null,
+        "artifact_sha256": "a0e806df84c3c98e51711a0cbd28960cbc6499fa95023cbb30eb76dec26578d7",
+        "image": "base/pps_design_eval_guideline_comparison-p18/canvas2d-print.png"
+      },
+      {
+        "sample": "pps_design_eval_guideline_comparison-p18",
+        "page": 18,
+        "profile": "print",
+        "requested_backend": "canvaskit-default",
+        "actual_backend": "canvas2d",
+        "fallback_reason": "canvaskitResourcePreparationFailed",
+        "font_fallback": {
+          "reason": "canvaskitResourcePreparationFailed",
+          "missingFonts": [
+            "산돌고딕 L"
+          ],
+          "actualBackend": "canvas2d"
+        },
+        "canvaskit_render_completed": null,
+        "canvaskit_error": null,
+        "unexpected_ops": null,
+        "artifact_sha256": "17b8e8761f505242df7c35086be626167337725fb5eae0681a04796e83025969",
+        "image": "base/pps_design_eval_guideline_comparison-p18/canvaskit-default-print.png"
+      }
+    ]
+  },
+  "teacher-candidate": {
+    "browser": "Chrome/159.0.8154.112",
+    "scope": "representative",
+    "capture_error": null,
+    "results": [
+      {
+        "sample": "teacher-eval-survey-full40-p19",
+        "page": 19,
+        "profile": "screen",
+        "requested_backend": "canvas2d",
+        "actual_backend": "canvas2d",
+        "fallback_reason": null,
+        "font_fallback": null,
+        "canvaskit_render_completed": null,
+        "canvaskit_error": null,
+        "unexpected_ops": null,
+        "artifact_sha256": "2c29930b3a4c07300e98278c0f3050ba05811d899f68e69ece9afeadb1aba905",
+        "image": "teacher-candidate/teacher-eval-survey-full40-p19/canvas2d-screen.png"
+      },
+      {
+        "sample": "teacher-eval-survey-full40-p19",
+        "page": 19,
+        "profile": "screen",
+        "requested_backend": "canvaskit-default",
+        "actual_backend": "canvaskit-default",
+        "fallback_reason": null,
+        "font_fallback": null,
+        "canvaskit_render_completed": false,
+        "canvaskit_error": "CanvasKit font family가 준비되지 않았습니다: 한양신명조",
+        "unexpected_ops": [
+          "renderPage"
+        ],
+        "artifact_sha256": "30ed46a7edadbcd4c76ee4cf0c8212367f9f270dd4227febb6c023d5ede9f213",
+        "image": "teacher-candidate/teacher-eval-survey-full40-p19/canvaskit-default-screen.png"
+      },
+      {
+        "sample": "teacher-eval-survey-full40-p19",
+        "page": 19,
+        "profile": "print",
+        "requested_backend": "canvas2d",
+        "actual_backend": "canvas2d",
+        "fallback_reason": null,
+        "font_fallback": null,
+        "canvaskit_render_completed": null,
+        "canvaskit_error": null,
+        "unexpected_ops": null,
+        "artifact_sha256": "0e87057ecfd0a18f32ad0beba22464d8fe722aec0236c80d7bd43c4ae2fdf8d3",
+        "image": "teacher-candidate/teacher-eval-survey-full40-p19/canvas2d-print.png"
+      },
+      {
+        "sample": "teacher-eval-survey-full40-p19",
+        "page": 19,
+        "profile": "print",
+        "requested_backend": "canvaskit-default",
+        "actual_backend": "canvaskit-default",
+        "fallback_reason": null,
+        "font_fallback": null,
+        "canvaskit_render_completed": false,
+        "canvaskit_error": "CanvasKit font family가 준비되지 않았습니다: 한양신명조",
+        "unexpected_ops": [
+          "renderPage"
+        ],
+        "artifact_sha256": "0a2783828a444947d5da0af1c06dee45a1ec273ec80f84b1b1aeae2bda0fcb60",
+        "image": "teacher-candidate/teacher-eval-survey-full40-p19/canvaskit-default-print.png"
+      }
+    ]
+  },
+  "teacher-base": {
+    "browser": "Chrome/159.0.8154.112",
+    "scope": "representative",
+    "capture_error": null,
+    "results": [
+      {
+        "sample": "teacher-eval-survey-full40-p19",
+        "page": 19,
+        "profile": "screen",
+        "requested_backend": "canvas2d",
+        "actual_backend": "canvas2d",
+        "fallback_reason": null,
+        "font_fallback": null,
+        "canvaskit_render_completed": null,
+        "canvaskit_error": null,
+        "unexpected_ops": null,
+        "artifact_sha256": "70b1d8627921f6d8db367bc0ef4db3c3c2dd985da04a90a919c55138f4eb982f",
+        "image": "teacher-base/teacher-eval-survey-full40-p19/canvas2d-screen.png"
+      },
+      {
+        "sample": "teacher-eval-survey-full40-p19",
+        "page": 19,
+        "profile": "screen",
+        "requested_backend": "canvaskit-default",
+        "actual_backend": "canvaskit-default",
+        "fallback_reason": null,
+        "font_fallback": null,
+        "canvaskit_render_completed": false,
+        "canvaskit_error": "CanvasKit font family가 준비되지 않았습니다: 한양신명조",
+        "unexpected_ops": [
+          "renderPage"
+        ],
+        "artifact_sha256": "30ed46a7edadbcd4c76ee4cf0c8212367f9f270dd4227febb6c023d5ede9f213",
+        "image": "teacher-base/teacher-eval-survey-full40-p19/canvaskit-default-screen.png"
+      },
+      {
+        "sample": "teacher-eval-survey-full40-p19",
+        "page": 19,
+        "profile": "print",
+        "requested_backend": "canvas2d",
+        "actual_backend": "canvas2d",
+        "fallback_reason": null,
+        "font_fallback": null,
+        "canvaskit_render_completed": null,
+        "canvaskit_error": null,
+        "unexpected_ops": null,
+        "artifact_sha256": "9a5a86a812ffd8fe6be6483268831efdb3ff567bc1b8ad060a0088eaf4afa410",
+        "image": "teacher-base/teacher-eval-survey-full40-p19/canvas2d-print.png"
+      },
+      {
+        "sample": "teacher-eval-survey-full40-p19",
+        "page": 19,
+        "profile": "print",
+        "requested_backend": "canvaskit-default",
+        "actual_backend": "canvaskit-default",
+        "fallback_reason": null,
+        "font_fallback": null,
+        "canvaskit_render_completed": false,
+        "canvaskit_error": "CanvasKit font family가 준비되지 않았습니다: 한양신명조",
+        "unexpected_ops": [
+          "renderPage"
+        ],
+        "artifact_sha256": "0a2783828a444947d5da0af1c06dee45a1ec273ec80f84b1b1aeae2bda0fcb60",
+        "image": "teacher-base/teacher-eval-survey-full40-p19/canvaskit-default-print.png"
+      }
+    ]
+  }
+}

@@ -147,15 +147,13 @@ fn raster_page(
     #[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
     {
         use crate::paint::{LayerNode, PageLayerTree};
-        use crate::renderer::layer_renderer::{LayerRasterRenderer, RasterOutputFormat};
+        use crate::renderer::layer_renderer::LayerRasterRenderer;
         use crate::renderer::render_tree::BoundingBox;
         use crate::renderer::skia::SkiaLayerRenderer;
 
         let bounds = BoundingBox::new(0.0, 0.0, size.width, size.height);
         let root = LayerNode::leaf(bounds, None, pending);
         let tree = PageLayerTree::with_profile(size.width, size.height, root, profile);
-        let mut options = options;
-        options.format = RasterOutputFormat::Png;
         SkiaLayerRenderer::new()
             .render_png_with_options(&tree, options)
             .map_err(RenderBackendError::from)

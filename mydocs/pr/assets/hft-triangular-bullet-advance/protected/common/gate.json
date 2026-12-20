@@ -1,0 +1,183 @@
+{
+  "status": "passed",
+  "source_commit": "44b319511bdfea27d6c6fb4c5356c0206be5049c",
+  "native_sha256": "9f6026f67cd6dcd64ebe30ee8740e420987c7fb0112172f27e4173a86c5bb230",
+  "wasm_sha256": {
+    "rhwp.js": "599b4d0dc35bce9423efd9af5255594861cca667faeb1cbf90d17c9e906f7efc",
+    "rhwp_bg.wasm": "dfd607d2bc947580af9b9207a29ce1e85d0a3a550143dab3cca6337db719fd2f"
+  },
+  "catalog_sha256": "9dd0d88342a6fedaf0bb14d93fec6372b522fbb06a663102e8ebdf1487ca2e42",
+  "baseline_sha256": "db73d2a0ef0535ee68cb169d99314687166c2edd04c715edd75646d30c377eca",
+  "dpi": 96,
+  "radius_px": 2,
+  "results": [
+    {
+      "document_id": "52ee61fe7201e36b",
+      "input": "samples/re-03-latin-only-hancom.hwp",
+      "backend": "native",
+      "pages": 1,
+      "minimum_raw_percent": "100.0",
+      "artifacts": {
+        "tsv": {
+          "file": "52ee61fe7201e36b-native.tsv",
+          "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+        },
+        "review": {
+          "file": "52ee61fe7201e36b-native-review.png",
+          "sha256": "6ece380713176ae98b4e5670b9bb91bcb0c7f1e8bd1c741e69b4ad306b9200dd"
+        },
+        "overlay": {
+          "file": "52ee61fe7201e36b-native-overlay.png",
+          "sha256": "255e6004f6044e682a74a5c0408906c50413929c4c284adce11095be9bfd2d23"
+        }
+      }
+    },
+    {
+      "document_id": "52ee61fe7201e36b",
+      "input": "samples/re-03-latin-only-hancom.hwp",
+      "backend": "wasm",
+      "pages": 1,
+      "minimum_raw_percent": "100.0",
+      "artifacts": {
+        "tsv": {
+          "file": "52ee61fe7201e36b-wasm.tsv",
+          "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+        },
+        "review": {
+          "file": "52ee61fe7201e36b-wasm-review.png",
+          "sha256": "ece9e54357b78711d071b33133298f73d66953c5f1ecf0516c18eda1a88e42a3"
+        },
+        "overlay": {
+          "file": "52ee61fe7201e36b-wasm-overlay.png",
+          "sha256": "e7313f122071247be3ac99ff28e3eaea0c01b3a50efe8c5b4bcdf33298bb1690"
+        }
+      }
+    },
+    {
+      "document_id": "59f6ab1155623bda",
+      "input": "mydocs/pr/assets/issue_8371/angle-narrow/angle-2400.hwpx",
+      "backend": "native",
+      "pages": 1,
+      "minimum_raw_percent": "100.0",
+      "artifacts": {
+        "tsv": {
+          "file": "59f6ab1155623bda-native.tsv",
+          "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+        },
+        "review": {
+          "file": "59f6ab1155623bda-native-review.png",
+          "sha256": "f8e548d0c7b06ecb99ebc75dbab35b589e4251cfa355921f1f3ab79fe1b13c7b"
+        },
+        "overlay": {
+          "file": "59f6ab1155623bda-native-overlay.png",
+          "sha256": "cf9c0afa8b947a8b66c4458e31c28d5b358a079c558425af02bb512125a5a233"
+        }
+      }
+    },
+    {
+      "document_id": "59f6ab1155623bda",
+      "input": "mydocs/pr/assets/issue_8371/angle-narrow/angle-2400.hwpx",
+      "backend": "wasm",
+      "pages": 1,
+      "minimum_raw_percent": "100.0",
+      "artifacts": {
+        "tsv": {
+          "file": "59f6ab1155623bda-wasm.tsv",
+          "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+        },
+        "review": {
+          "file": "59f6ab1155623bda-wasm-review.png",
+          "sha256": "0c87639720d2061f87aa52cca29f9f7fa853e5963b8e8594a869e63b0cdd3b1b"
+        },
+        "overlay": {
+          "file": "59f6ab1155623bda-wasm-overlay.png",
+          "sha256": "58e157bd3c35fbebc8f7b44f0ad36ba2048216d9e41f2ad0d651777a6741bc72"
+        }
+      }
+    },
+    {
+      "document_id": "cdacd874b6e6ac66",
+      "input": "samples/pic-crop-01.hwp",
+      "backend": "native",
+      "pages": 1,
+      "minimum_raw_percent": "99.99756",
+      "artifacts": {
+        "tsv": {
+          "file": "cdacd874b6e6ac66-native.tsv",
+          "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+        },
+        "review": {
+          "file": "cdacd874b6e6ac66-native-review.png",
+          "sha256": "ffad892d1181556b79f768f1a0efaa370edd072ddfcf36ae73415bfd5325e55e"
+        },
+        "overlay": {
+          "file": "cdacd874b6e6ac66-native-overlay.png",
+          "sha256": "37981beeb0ff900493c8b8150a67a3d79d928c8be1b20e327d73f455a9d22de4"
+        }
+      }
+    },
+    {
+      "document_id": "cdacd874b6e6ac66",
+      "input": "samples/pic-crop-01.hwp",
+      "backend": "wasm",
+      "pages": 1,
+      "minimum_raw_percent": "99.99756",
+      "artifacts": {
+        "tsv": {
+          "file": "cdacd874b6e6ac66-wasm.tsv",
+          "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+        },
+        "review": {
+          "file": "cdacd874b6e6ac66-wasm-review.png",
+          "sha256": "07c0d74d609012a2ac5cb659de09c91ed41a69cc37457de334856441cfceb55e"
+        },
+        "overlay": {
+          "file": "cdacd874b6e6ac66-wasm-overlay.png",
+          "sha256": "c607804c25d0012708ba2bb60e43e988a3008538a0cb4a5533f328637a8b008f"
+        }
+      }
+    },
+    {
+      "document_id": "d03a9dde3d5dc7ac",
+      "input": "samples/shape-group-02.hwp",
+      "backend": "native",
+      "pages": 1,
+      "minimum_raw_percent": "100.0",
+      "artifacts": {
+        "tsv": {
+          "file": "d03a9dde3d5dc7ac-native.tsv",
+          "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+        },
+        "review": {
+          "file": "d03a9dde3d5dc7ac-native-review.png",
+          "sha256": "abd6442b643d67efcae607705af63db7869b7eca363a3024ee2d2c7bf7f7fc8b"
+        },
+        "overlay": {
+          "file": "d03a9dde3d5dc7ac-native-overlay.png",
+          "sha256": "7829b90fbd6f454ee86803ead72bb3c44148d3e7b2f2032efbd68668935fa0a8"
+        }
+      }
+    },
+    {
+      "document_id": "d03a9dde3d5dc7ac",
+      "input": "samples/shape-group-02.hwp",
+      "backend": "wasm",
+      "pages": 1,
+      "minimum_raw_percent": "100.0",
+      "artifacts": {
+        "tsv": {
+          "file": "d03a9dde3d5dc7ac-wasm.tsv",
+          "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+        },
+        "review": {
+          "file": "d03a9dde3d5dc7ac-wasm-review.png",
+          "sha256": "8d8b2812faaf77c78d13c21a13370faf9fd61af788a7ef6adcf968d25e3b84b1"
+        },
+        "overlay": {
+          "file": "d03a9dde3d5dc7ac-wasm-overlay.png",
+          "sha256": "3067d8b429aa64f125b7c089ece53bb026bfda66b0a552f2c7b0948bf754d71b"
+        }
+      }
+    }
+  ]
+}

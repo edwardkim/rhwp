@@ -1,0 +1,26 @@
+[
+  {
+    "method": "exportHwp",
+    "round": 1,
+    "pageCount": 1,
+    "file": "cleared-1.hwp"
+  },
+  {
+    "method": "exportHwp",
+    "round": 2,
+    "pageCount": 1,
+    "file": "cleared-2.hwp"
+  },
+  {
+    "method": "exportHwpx",
+    "round": 1,
+    "pageCount": 1,
+    "file": "cleared-1.hwpx"
+  },
+  {
+    "method": "exportHwpx",
+    "round": 2,
+    "pageCount": 1,
+    "file": "cleared-2.hwpx"
+  }
+]

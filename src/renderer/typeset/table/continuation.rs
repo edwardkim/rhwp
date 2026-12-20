@@ -46,6 +46,9 @@ pub(in crate::renderer::typeset) struct TableContinuationCursor {
     /// 다음 조각의 scan 과 paint 가 같은 행 높이 덜기(`straddle_page_band_relief`)를 쓴다.
     pub(in crate::renderer::typeset) straddle_page_bands:
         Vec<crate::renderer::pagination::StraddleCellCarry>,
+    /// 앞 조각이 쪽 프레임에서 줄인 중첩 표 끝 행. 다음 조각의 병합 칸이 이어받는다.
+    pub(in crate::renderer::typeset) nested_row_trims:
+        Vec<crate::renderer::pagination::NestedRowTrim>,
     /// Complete row boxes actually accepted in preceding stored fragments.
     /// Repeated headers and content cuts are separate owners.
     pub(in crate::renderer::typeset) accepted_row_boxes: Vec<Option<f64>>,
@@ -55,6 +58,10 @@ pub(in crate::renderer::typeset) struct TableContinuationCursor {
     /// 원본 쪽 재시작 컷이 실제 수용한 미완료 행 상자. 내용 컷과 별도로
     /// 보존하고 같은 행의 뒤 상자가 수용되면 완료 행 장부에 합산한다.
     pub(in crate::renderer::typeset) stored_restart_row_box: Option<(usize, f64)>,
+    /// 원본 쪽 프레임을 닫은 조각만으로 이어 온 미완료 일반 행의 상자 합 `(행, px)`.
+    /// 한/글은 쪽을 넘는 행의 칸 높이를 조각 상자의 합으로 저장하므로, 이 합을 선언
+    /// 높이에서 뺀 값이 마지막 조각의 상자다. 인증이 끊긴 행은 None 이다.
+    pub(in crate::renderer::typeset) stored_body_frame_row_box: Option<(usize, f64)>,
     /// 저장 쪽 재시작 컷에서 걸침 칸의 몫으로 쪽 끝 띠까지 수용한 끝 행 상자 `(행, px)`.
     /// 다음 조각의 행 계획이 이 상자와 남은 내용을 그 행의 물리 상자로 쓴다.
     pub(in crate::renderer::typeset) stored_reset_band_row_box: Option<(usize, f64)>,
@@ -130,6 +137,7 @@ impl TableContinuationCursor {
         self.start_cut_is_block = false;
         self.start_row_height_override = None;
         self.straddle_page_bands.clear();
+        self.nested_row_trims.clear();
         self.stored_block_frame = None;
         self.pending_row_box = None;
         if emitted_fragment {
@@ -202,6 +210,8 @@ pub(in crate::renderer::typeset) struct BlockTableContinuationPreparedState {
     /// Paint와 공유하는 저장 첫 조각 원점(단 위쪽 기준).
     pub(in crate::renderer::typeset) first_fragment_saved_offset: Option<f64>,
     pub(in crate::renderer::typeset) source_text_first_frame_height: Option<f64>,
+    /// 닫힌 앞 표 뒤에서 원본에 선언된 첫 조각의 물리 높이.
+    pub(in crate::renderer::typeset) source_closed_predecessor_opening_height: Option<f64>,
     pub(in crate::renderer::typeset) source_row_frames:
         Option<crate::renderer::float_placement::StoredRowFrames>,
     /// Both stored fragment heights independently prove this whole-row boundary.

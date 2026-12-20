@@ -18,6 +18,9 @@ pub struct Equation {
     pub align_equation_rows_independently: bool,
     /// 개체 공통 속성 (위치, 크기, 배치)
     pub common: CommonObjAttr,
+    /// 수식 개체에 속하는 캡션과 문단.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub caption: Option<crate::model::shape::Caption>,
     /// [#2727] HWPTAG_EQEDIT 속성 (HWP5 spec 표 105 attribute, UINT32).
     ///
     /// bit 0 = 수식이 차지하는 범위 (0 = 글자 단위, 1 = 줄 단위) — HWPX
@@ -62,6 +65,9 @@ pub struct Equation {
     /// 구형 저장 수식의 선언 프레임 출처. 새 IR에는 자동으로 부여하지 않는다.
     #[serde(skip)]
     pub legacy_source_frame_seal: Option<[u8; 32]>,
+    /// 선택 문자열이 생략된 HWP5 수식의 저장 프레임과 현재 조판 세대.
+    #[serde(skip)]
+    pub implicit_source_frame: Option<DeclaredEquationFrameSource>,
 }
 
 impl Equation {
@@ -99,9 +105,7 @@ impl Equation {
 
     /// 파서가 읽기를 마친 구형 개체만 선언 프레임의 소유자로 봉인한다.
     pub(crate) fn retain_legacy_source_frame(&mut self) {
-        self.legacy_source_frame_seal = (self.version_info.is_empty()
-            && self.font_name.eq_ignore_ascii_case("HYhwpEQ")
-            && self.common.treat_as_char
+        let valid = self.common.treat_as_char
             && self.attr & super::EQUATION_LINE_MODE_BIT == 0
             && self.eqedit & super::EQUATION_LINE_MODE_BIT == 0
             && self.font_size > 0
@@ -110,8 +114,14 @@ impl Equation {
             && self.common.height >= self.font_size
             && self.common.height <= i32::MAX as u32
             && (1..=100).contains(&self.baseline)
-            && !self.script.trim().is_empty())
-        .then(|| self.declared_frame_signature());
+            && !self.script.trim().is_empty();
+        self.legacy_source_frame_seal =
+            (valid && self.uses_legacy_display()).then(|| self.declared_frame_signature());
+        self.implicit_source_frame =
+            (valid && self.uses_implicit_legacy_font()).then(|| DeclaredEquationFrameSource {
+                signature: self.declared_frame_signature(),
+                legacy_layout: true,
+            });
     }
 
     /// 내용·크기·범위가 편집된 개체에는 이전 저장 상자를 적용하지 않는다.

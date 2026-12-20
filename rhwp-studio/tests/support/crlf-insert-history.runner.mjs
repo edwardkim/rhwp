@@ -36,7 +36,13 @@ for (const kind of ['body', 'cell', 'nested']) {
       snapshotCapacity: () => 100,
       getParagraphLength: () => [...value].length,
       insertText: insert, deleteText: remove,
-      insertTextInCell: insert, deleteTextInCell: remove,
+      insertTextInCell: (_sec, _parent, _control, _cell, _para, offset, text, atCaret) => {
+        assert.equal(atCaret, true);
+        insert(offset, text);
+      }, deleteTextInCell: (_sec, _parent, _control, _cell, _para, offset, count, atCaret) => {
+        assert.equal(atCaret, true);
+        remove(offset, count);
+      },
       insertTextInCellByPath: (_sec, _parent, _path, offset, text, atCaret) => {
         assert.equal(atCaret, true);
         insert(offset, text);

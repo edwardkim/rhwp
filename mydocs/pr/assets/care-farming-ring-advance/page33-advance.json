@@ -1,0 +1,37 @@
+{
+  "stock_native": {
+    "ring_count": 53,
+    "origin_x": 393.0,
+    "following_x": 399.3,
+    "raw": 93.21022,
+    "unmatched": 9482,
+    "source": "3e53eba9f0a6927fda711d01a16ddcdc4bd1b1ed"
+  },
+  "candidate_native": {
+    "ring_count": 53,
+    "origin_x": 393.0,
+    "following_x": 405.2,
+    "raw": 99.9649,
+    "unmatched": 46
+  },
+  "stock_wasm": {
+    "ring_count": 53,
+    "origin_x": 393.0,
+    "following_x": 399.3,
+    "raw": 93.45779,
+    "unmatched": 9027,
+    "source": "3e53eba9f0a6927fda711d01a16ddcdc4bd1b1ed",
+    "render_png_sha256": "66879b038f83d02bfea3c08579334a7f005c2e6fd1f14395d742e990479b32a3"
+  },
+  "candidate_wasm": {
+    "ring_count": 53,
+    "origin_x": 393.0,
+    "following_x": 405.2,
+    "raw": 99.95682,
+    "unmatched": 56
+  },
+  "hancom_pdf": {
+    "origin_x": 392.96000000000004,
+    "following_x": 405.11999999999995
+  }
+}

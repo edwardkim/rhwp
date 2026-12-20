@@ -1,0 +1,15 @@
+{
+  "original": "samples/issue7218/outline_headings_pagebreak_after_fix.hwpx",
+  "original_sha256": "d846732082ca2fd5bc0472d4d5de966be6613e5f37eeec7d3c28ea88f4f752b6",
+  "saved": "inputs/marked-hancom-2020.hwp",
+  "saved_sha256": "7b0f6e7820613e05ee676859f4ca9461beef73e93b4bf80f5979848f3e663357",
+  "save_result": {
+    "job_id": "5c921484-f429-4c19-861a-5ab398e29e9a",
+    "engine": "2020",
+    "hancom_version": "11.0.0.9172",
+    "input_preprocess": "none",
+    "bytes": 13312
+  },
+  "download_size": 13312,
+  "download_sha256": "7b0f6e7820613e05ee676859f4ca9461beef73e93b4bf80f5979848f3e663357"
+}

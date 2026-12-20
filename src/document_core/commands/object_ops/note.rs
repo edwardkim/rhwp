@@ -817,11 +817,13 @@ impl DocumentCore {
         }) {
             self.clear_active_field();
         }
+        let section = &mut self.document.sections[section_idx];
         Self::sync_paragraph_endnotes_with_shape(
-            &mut self.document.sections[section_idx].paragraphs,
+            &mut section.paragraphs,
             number_format_code,
             prefix_char,
             suffix_char,
+            section.section_def.endnote_shape.user_char,
         );
         self.refresh_endnote_numbers(section_idx);
 
@@ -924,11 +926,13 @@ impl DocumentCore {
         paragraph.has_para_text = true;
         self.shift_active_field_for_control_insert(section_idx, para_idx, insert_idx);
 
+        let section = &mut self.document.sections[section_idx];
         Self::sync_paragraph_endnotes_with_shape(
-            &mut self.document.sections[section_idx].paragraphs,
+            &mut section.paragraphs,
             number_format_code,
             prefix_char,
             suffix_char,
+            section.section_def.endnote_shape.user_char,
         );
         self.refresh_endnote_numbers(section_idx);
         let endnote_number = match self.document.sections[section_idx].paragraphs[para_idx]

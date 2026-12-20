@@ -124,7 +124,9 @@ fn issue_5714_new_row_after_compressed_row_keeps_full_height() {
     let bytes = fs::read(&path).unwrap_or_else(|e| panic!("read {SAMPLE}: {e}"));
     let core = DocumentCore::from_bytes(&bytes).expect("parse #5714 fixture");
 
-    assert_eq!(core.page_count(), 124, "흐름 전체 쪽수 고정");
+    // [#8382] 한/글 2020 Print(`pdf/issue8382/1490000-200800034_vietnam_labor_report-2020.pdf`)는
+    // 123쪽이다. 124쪽은 77쪽 그림이 다음 쪽으로 밀리던 때의 값이었다.
+    assert_eq!(core.page_count(), 123, "흐름 전체 쪽수 고정");
 
     let p13 = core.build_page_render_tree(12).expect("render p13");
     let cell = find_cell_containing(&p13.root, "제10장")

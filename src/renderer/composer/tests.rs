@@ -284,6 +284,7 @@ fn context_display_overlay_preserves_frame_style_partitions_around_the_field() {
             space_metric: crate::renderer::composer::SpaceMetric::Stored,
             regenerated_font_metrics: false,
             literal_figure_space: false,
+            unpaired_low_surrogate: false,
             literal_soft_hyphen: false,
             ..stale.clone()
         },
@@ -1248,6 +1249,7 @@ fn test_split_runs_by_lang_korean_english() {
         space_metric: crate::renderer::composer::SpaceMetric::Stored,
         regenerated_font_metrics: false,
         literal_figure_space: false,
+        unpaired_low_surrogate: false,
         literal_soft_hyphen: false,
     }];
     let result = split_runs_by_lang(runs);
@@ -1276,6 +1278,7 @@ fn test_split_runs_by_lang_no_split() {
         space_metric: crate::renderer::composer::SpaceMetric::Stored,
         regenerated_font_metrics: false,
         literal_figure_space: false,
+        unpaired_low_surrogate: false,
         literal_soft_hyphen: false,
     }];
     let result = split_runs_by_lang(runs);
@@ -1300,6 +1303,7 @@ fn test_split_runs_by_lang_space_follows_prev() {
         space_metric: crate::renderer::composer::SpaceMetric::Stored,
         regenerated_font_metrics: false,
         literal_figure_space: false,
+        unpaired_low_surrogate: false,
         literal_soft_hyphen: false,
     }];
     let result = split_runs_by_lang(runs);
@@ -1328,6 +1332,7 @@ fn test_split_runs_by_lang_empty() {
         space_metric: crate::renderer::composer::SpaceMetric::Stored,
         regenerated_font_metrics: false,
         literal_figure_space: false,
+        unpaired_low_surrogate: false,
         literal_soft_hyphen: false,
     }];
     let result = split_runs_by_lang(runs);
@@ -1351,6 +1356,7 @@ fn test_split_runs_by_lang_english_only() {
         space_metric: crate::renderer::composer::SpaceMetric::Stored,
         regenerated_font_metrics: false,
         literal_figure_space: false,
+        unpaired_low_surrogate: false,
         literal_soft_hyphen: false,
     }];
     let result = split_runs_by_lang(runs);
@@ -1370,6 +1376,8 @@ fn test_is_lang_neutral() {
     assert!(!is_lang_neutral('A'));
     assert!(!is_lang_neutral('가'));
     assert!(!is_lang_neutral('漢'));
+    // 이체자 선택자는 기저 한자의 언어 슬롯을 따른다.
+    assert!(is_lang_neutral('\u{E0100}'));
 }
 
 /// 언어 인식 리플로우: 한국어+영어 혼합 문단
@@ -1459,6 +1467,7 @@ fn test_estimate_composed_line_width() {
             space_metric: crate::renderer::composer::SpaceMetric::Stored,
             regenerated_font_metrics: false,
             literal_figure_space: false,
+            unpaired_low_surrogate: false,
             literal_soft_hyphen: false,
         }],
         line_height: 400,
@@ -1960,6 +1969,7 @@ fn test_555_effective_text_for_metrics_uses_display_text_when_present() {
         space_metric: crate::renderer::composer::SpaceMetric::Stored,
         regenerated_font_metrics: false,
         literal_figure_space: false,
+        unpaired_low_surrogate: false,
         literal_soft_hyphen: false,
     };
     let effective = super::effective_text_for_metrics(&run);
@@ -1989,6 +1999,7 @@ fn test_555_effective_text_for_metrics_multi_jamo_cluster() {
         space_metric: crate::renderer::composer::SpaceMetric::Stored,
         regenerated_font_metrics: false,
         literal_figure_space: false,
+        unpaired_low_surrogate: false,
         literal_soft_hyphen: false,
     };
     let effective = super::effective_text_for_metrics(&run);
@@ -2019,6 +2030,7 @@ fn test_555_effective_text_for_metrics_no_display_text_falls_back_to_text() {
         space_metric: crate::renderer::composer::SpaceMetric::Stored,
         regenerated_font_metrics: false,
         literal_figure_space: false,
+        unpaired_low_surrogate: false,
         literal_soft_hyphen: false,
     };
     let effective = super::effective_text_for_metrics(&run);
@@ -2050,6 +2062,7 @@ fn test_677_effective_text_for_metrics_preserves_f081c_filler() {
         space_metric: crate::renderer::composer::SpaceMetric::Stored,
         regenerated_font_metrics: false,
         literal_figure_space: false,
+        unpaired_low_surrogate: false,
         literal_soft_hyphen: false,
     };
     let effective = super::effective_text_for_metrics(&run);
@@ -2169,6 +2182,7 @@ fn test_kbu1_line_start_forbidden_retraction() {
             space_metric: crate::renderer::composer::SpaceMetric::Stored,
             regenerated_font_metrics: false,
             literal_figure_space: false,
+            unpaired_low_surrogate: false,
             literal_soft_hyphen: false,
         }],
         line_height: 400,
@@ -2547,4 +2561,37 @@ fn recalculating_vpos_keeps_the_room_of_a_paragraph_without_stored_lines() {
     recalculate_section_vpos(&mut paragraphs, 0, None, Some(1600), &styles, 96.0, false);
     assert_eq!(paragraphs[2].line_segs[0].vertical_pos, 5200);
     assert_eq!(paragraphs[3].line_segs[0].vertical_pos, 6800);
+
+    let mut edited = lined(0);
+    edited.line_segs.push(line(1600));
+    let paragraphs = vec![
+        edited,
+        lined(1600),
+        lined(0), // Stored reset on the next page.
+        Paragraph::default(),
+        lined(3600),
+        lined(8000),
+        lined(9600),
+    ];
+    let positions = |paragraphs: &[Paragraph]| {
+        paragraphs
+            .iter()
+            .filter_map(|paragraph| paragraph.line_segs.first().map(|line| line.vertical_pos))
+            .collect::<Vec<_>>()
+    };
+    let mut single_edit = paragraphs.clone();
+    recalculate_section_vpos(&mut single_edit, 0, None, Some(1600), &styles, 96.0, false);
+    assert_eq!(positions(&single_edit), [0, 3200, 0, 3600, 8000, 9600]);
+
+    let mut range_edit = paragraphs;
+    recalculate_section_vpos(
+        &mut range_edit,
+        0,
+        Some(5..6),
+        Some(1600),
+        &styles,
+        96.0,
+        false,
+    );
+    assert_eq!(positions(&range_edit), [0, 3200, 0, 3600, 5200, 6800]);
 }

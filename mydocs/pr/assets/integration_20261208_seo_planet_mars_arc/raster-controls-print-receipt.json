@@ -1,0 +1,39 @@
+{
+  "cases": [
+    {
+      "input": "pdf/issue7642-raster-print-codec-controls-20261017/raster-picture-format-controls.hwpx",
+      "input_sha256": "ee5f5847e60d9ae108c26ae073f3de838b7ee24f759464651f33378635c6adc1",
+      "pdf": "pdf/issue7642-raster-print-codec-controls-20261017/raster-picture-format-controls-2020.pdf",
+      "pdf_sha256": "86e95814cbc70dbb63ef6b49a008024c6ebfd280ed947fccd6b90e60428c618d",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "7c289c7c-7d52-4bcc-9129-1863ba8d0ddc",
+        "print_result": {
+          "job_id": "7c289c7c-7d52-4bcc-9129-1863ba8d0ddc",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 1,
+          "bytes": 12458
+        },
+        "download_result": {
+          "job_id": "7c289c7c-7d52-4bcc-9129-1863ba8d0ddc",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 1,
+          "size": 12458,
+          "sha256": "86e95814cbc70dbb63ef6b49a008024c6ebfd280ed947fccd6b90e60428c618d"
+        },
+        "request_options": {
+          "timeout_seconds": 900
+        }
+      }
+    }
+  ]
+}

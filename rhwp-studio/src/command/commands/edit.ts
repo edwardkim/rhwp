@@ -53,7 +53,7 @@ export const editCommands: CommandDef[] = [
     label: t('command.edit.copy.label'),
     icon: 'icon-copy',
     shortcutLabel: 'Ctrl+C',
-    canExecute: (ctx) => ctx.hasDocument && (ctx.hasSelection || ctx.inPictureObjectSelection || ctx.inTableObjectSelection),
+    canExecute: (ctx) => ctx.hasDocument && (ctx.hasSelection || ctx.inPictureObjectSelection || ctx.inTableObjectSelection || ctx.inCellSelectionMode),
     execute(services) {
       services.getInputHandler()?.performCopy();
     },

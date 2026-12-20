@@ -93,13 +93,54 @@ RawSvg 준비와 PDF recording은 기존의 strict export 경로에서 별도로
 절대 조판 좌표나 한컴 시각 일치율을 주장하지 않는다. 최종 한컴 자료 대조, 전체 corpus,
 실제 OS·GPU의 검증은 별도 후속 작업으로 남는다.
 
+## 그림 효과와 벡터 선택 (#10361)
+
+정적 검사는 디코더 호출 전에 허용할 입력을 좁힌다. 이미 효과 처리된
+대체 데이터에는 같은 효과를 두 번 적용하지 않는다.
+
+| 입력 | 추가로 허용하는 범위 | 실제 출력 |
+| --- | --- | --- |
+| 흑백 PNG | 밝기·대비 중 한쪽만 0이 아닌 경우 | 회색조와 색조를 처리한 뒤 원본 픽셀에서 임계값을 적용한다. |
+| Pattern8x8 PNG | 무조정 | 크기를 바꾸기 전에 원본 격자에서 이진화한다. |
+| RealPic JPEG | 자르지 않은 FitToSize 채움, 밝기 70과 대비 -50, 별도 투명도 없음 | SVG와 같은 색조로 변환하고 채움 불투명도 0.15를 한 번 적용한다. |
+| PCX | 무조정 RealPic 쪽 배경 | 공통 PCX 변환을 사용한다. 손상되거나 한도를 넘는 입력은 디코드 시 실패한다. |
+
+이진 처리의 상한은 한 변 8,192 픽셀 및 RGBA 64 MiB다. Direct PDF에서는
+승인한 보정·격자 처리가 실패하면 내보내기를 중단한다. 화면용 호스트
+surface는 엄격한 디코드와 별도로 기존 효과 폴백을 유지한다.
+
+`DirectPdfExportOptions.vector_svg`의 기본값은 `false`다. `true`이면
+정적 SVG 그림과 RawSvg 조각을 #10350의 벡터 기록기로 먼저 처리한다.
+지원 범위 밖의 노드가 있으면 SVG 전체를 래스터로 처리한다.
+RawSvg 조각은 `raster_dpi / 96`을 사용한다. 배치 그림은 PDF 캔버스의
+변환을 반영한다. 장치 격자에 맞출 수 있으면 그 픽셀 창을 쓰고, 그 밖의
+경우에는 최대 확대율을 1~4배로 제한해 목적지 크기에 적용한다.
+두 방식이 모두 실패하면 내보내기 오류를 반환한다. 이 옵션은 사전 검사
+한도나 쪽 크기, 글꼴 선택을 바꾸지 않는다.
+
+## Type 4 사각형 그라디언트
+
+Direct PDF는 불투명한 사각형과 타원의 사각형 그라디언트 중 2~100개의
+연속된 단색 띠로 표현된 입력을 허용한다. 기존 `square_gradient_geometry`의
+중심, 회전축과 반변을 공유한다. 도형 경계에서 클립한 바깥색 위에 크기가
+작아지는 사각형을 순서대로 칠해, 각 띠를 PDF 벡터 경로로 기록한다.
+
+연속 보간 색, 투명 채우기, 쪽 배경과 path는 기존 거부를 유지한다.
+중심은 가로·세로 각각 0~100%이고, 띠의 모서리가 f32에서 접히거나 앞 띠와
+구분되지 않으면 거부한다. 타원의 경계는 타원 클립으로 보존한다.
+
+한컴 2020 Print로 확인한 `samples/hwp3-sample11-hwpx.hwpx`의 물리 140쪽에는
+50단계 모니터 화면과 100단계 표시등이 있다. Print의 독립 벡터 경로는
+같은 중심에서 회전한 사각 띠를 기록한다. 도형 안쪽 색과 PDF 클립 경계는
+각각의 조건을 확인하고, 사각 띠 사이의 안티앨리어싱 차이는 별도로 판독한다.
+
 ## P81: 원형 gradient의 벡터 admission
 
-Type 1 선형에 이어 type 2 원형만 Direct PDF에 허용한다. 배경·사각형·타원·path 모두
+Type 1 선형에 이어 type 2 원형을 Direct PDF에 허용했다. 배경·사각형·타원·path 모두
 Native의 `gradient_paint`가 만드는 Skia radial shader를 PDF canvas에 그대로 기록한다.
 결과에는 표준 PDF의 `/ShadingType 3`과 동심 시작·끝 원이 있어야 하며, 단색 대체나
-전체 면의 이미지 기록은 이 계약에 포함되지 않는다. Type 3의 기존 원형 근사는 실제
-원뿔형의 증명이 아니므로 닫아 둔다. Type 4의 SkSL 사각 shader도 허용하지 않는다.
+전체 면의 이미지 기록은 이 계약에 포함되지 않는다. Type 4의 SkSL 사각 shader는
+허용하지 않는다.
 
 원형의 물리 중심·반경은 Native와 동일한 `gradient_geometry::radial_circle`을
 소비한다. 반경은 중심에서 상자의 가장 먼 모서리까지의 거리다. 가로·세로로 각각
@@ -123,10 +164,87 @@ Native의 `gradient_paint`가 만드는 Skia radial shader를 PDF canvas에 그�
 잘못된 중심은 `InvalidRadialGradientCenter`, 잘못된 원은
 `InvalidRadialGradientCircle`로 보고한다. f32에서 사라지는 색상 구간은
 `InvalidExpandedGradientStops`로 거부한다. 좌표·stop·opacity를 clamp해서 admission을
-통과시키지 않는다. Pattern fill과 shadow도 기존과 같이 거부한다.
+통과시키지 않는다. 그라디언트와 무늬의 혼합 및 그림자는 계속 거부한다. 단독 해치는 별도 조건을 사용한다.
 
 `direct_pdf_radial_gradient_contract`는 PDF의 radial shading·동심 원·이미지 부재,
 중심·가로세로비·hard stop·최대 색상 수·잘못된 입력·clip·opacity를 검사한다.
 Native의 같은 원형 shader는 독립적인 모서리 거리 규칙의 색상과 같은 거리의 등색선,
 clip 밖의 투명도와 clip 안의 alpha로 대조한다. 이 합성 계약을 실물 문서나 실제 GPU의
 최종 시각 검증으로 확대해서 해석하지 않는다.
+
+## Type 3 원뿔형 그라디언트
+
+Direct PDF는 [한컴 2020 Print에서 실측한 범위](../../tests/fixtures/gradient/conical-print-measurement.md)의
+`0°` 및 [회전 대조](../../tests/fixtures/gradient/conical-center-angle90-diagnostic.hwpx)의
+`90°` 원뿔형 그라디언트를 허용한다. 두 경우 모두 두 색, `step=50`,
+`stepCenter=50` 계약을 사용한다.
+Native replay와 동일한 `gradient_geometry::conical_center`로 50단계의 색과 stop을
+확인한다. Skia는 같은 방향별 색을 PDF의 함수 기반 셰이딩으로 기록한다.
+Type 4 상수는 소수 네 자리로 기록되므로 각 RGB 채널을 원래 8비트 값에 해당하는
+구간의 첫 표현값으로 공급한다. 이렇게 하면 상수를 8비트로 되돌릴 때 아래 구간의
+색으로 변하는 것을 막는다.
+
+회전 각도, 단계 수, 중간점 또는 색 배치가 해당 범위를 벗어나면
+`UnsupportedGradientType`으로 보고한다. 중심이 f32로 표현되지 않거나 중심에서
+시작하는 단위 선분이 한 점으로 합쳐지면 `InvalidConicalGradientCenter`로
+보고한다. 이 선분은 Skia가 PDF sweep shader의 좌표계를 만들 때 사용한다.
+
+`six_conical_print_cells_use_physical_angles_and_export_a_pdf_sweep_shader`는
+기존 6쪽 HWPX의 Native 색, PDF 벡터 셰이딩 구조와 RGB 띠의 8비트 보존을
+검사한다.
+
+## 리소스 확인과 출력 옵션 (#10362)
+
+빠른 정적 검사는 작업 수와 쪽 수 예산 안에서 진단한다. 실제 글꼴 준비,
+이미지 디코드와 링크 누락까지 확인하려면 Native Skia에서
+`preflight_direct_pdf_resources(&trees, &links, &destinations, &options)`를
+호출한다. 선택한 쪽마다 링크 벡터가 필요하다. 목적지 배열은 비어 있거나
+선택한 쪽 수와 같아야 한다. 이 검사는 일반 내보내기가 생략할 주석이나
+해결할 수 없는 목적지도 거부한다. 실제 기록을 거치므로 전체 내보내기와
+비슷한 작업량이 들며 파일은 남기지 않는다. 원본 글꼴과 대체 글꼴의
+시각적 일치 여부, 완성된 PDF의 적합성은 별도로 확인한다.
+
+`DirectPdfExportOptions`의 기본값은 아래 기능을 모두 끈다.
+
+- `tagged_content`는 제목 목차가 없을 때 대응 관계를 확인한 가로 문단,
+  완전한 사각 표와 그림에 구조 태그를 추가한다. 문서 코어를 거치는 경우에만
+  본문의 그림 설명을 확인한다. 레이어 트리 단독 입력에서 대체 설명을
+  생성하지 않는다. 제목 목차가 있는 문서는 기존 제목 태그와 책갈피를 유지한다.
+- `created_at`과 `modified_at`은 각각 UTC 1년부터 9999년까지의
+  초 단위 시각이다. 누락한 값은 시스템 시각으로 채우지 않는다.
+- `pdf_a_metadata`는 Skia의 PDF/A-2b XMP와 sRGB 출력 조건을 요청한다.
+  새 UUID가 생성되므로 고정 날짜를 주더라도 결과 바이트가 달라질 수 있다.
+  PDF/A 또는 PDF/UA 적합성 판정에는 독립된 검사 도구가 필요하다.
+
+합성 굵기에서 보이는 글리프 윤곽선을 유지하고 글자층에는 원문을 한 번
+기록한다. 일반적인 CFF와 가변 글꼴은 Skia의 글꼴 기록 경로를 유지한다.
+
+## Direct PDF와 한컴 Print 전쪽 대조
+
+`export-pdf --backend direct --profile print`는 호환 세대를 생략하면 2022로
+동작한다. 2024 인쇄본과 비교할 때는 같은 세대를 지정한다. 세대에 따라
+용지와 그림의 장치 좌표뿐 아니라 조판도 달라질 수 있다.
+
+[전쪽 대조 도구](../../scripts/visual_sweep_direct_pdf.py)는
+[보호 목록](../pr/assets/visual-protected-baseline/manifest.json)에 등록된
+원본과 독립 PDF의 SHA-256 쌍을 찾는다. 두 백엔드의 인쇄 조건이 일치하면
+그 세대로 Direct PDF를 생성한다. 실행에는 `native-skia` 빌드의 CLI,
+Visual Sweep의 Pillow·pypdfium2 및 Poppler의 `pdftotext`가 필요하다.
+다음 예시는 저장소 루트에서 실행한다. `RHWP_BIN`은 검사할 실행 파일의 경로로
+설정하고, 매번 새 출력 디렉터리를 지정한다.
+
+```bash
+python3 scripts/visual_sweep_direct_pdf.py --rhwp-bin "$RHWP_BIN" \
+  --hwp 'samples/2025 행정업무운영 편람(최종).hwp' \
+  --pdf 'pdf/2025 행정업무운영 편람(최종)-hwp-kopub-2024.pdf' \
+  --out output/direct-handbook
+```
+
+- `export.json`에 CLI 응답과 글꼴 정보를 남긴다. 원본과 출력의 쪽 수,
+  쪽 순서, 내보내기 완료 여부를 확인한 뒤 전쪽을 비교한다.
+- `direct_pdf.json`은 실행 명령과 해시, 호환 세대, PDF 안의 래스터 해상도
+  144dpi, 양쪽 PDF를 읽은 PDFium의 신원과 비교 해상도 96dpi를 기록한다.
+- `silhouette.tsv`의 `silhouette_raw_match_percent`와 `direct.txt`를
+  같은 입력·글꼴·세대·도구로 생성한 기준판과 비교한다. 쪽 번호는 1부터 센다.
+  인쇄본과의 차이를 조사하는 보조 진단이며 Native·fresh WASM 제출 검증은
+  별도로 수행한다. [편람 사례](../report/task_m100_10461_report.md)를 참고한다.

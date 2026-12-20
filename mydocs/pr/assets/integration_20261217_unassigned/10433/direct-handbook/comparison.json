@@ -1,0 +1,174 @@
+{
+  "pages": 383,
+  "source": "6f56a1df7d747dfd74f68f636d54139c49a0d971",
+  "candidate": "a7c5e280b5ee2b39eddd06d05e5f277b3446a270",
+  "sourceMinimum": "96.92",
+  "candidateMinimum": "96.93",
+  "sourceBelow98": [
+    228
+  ],
+  "candidateBelow98": [
+    228
+  ],
+  "declines": [
+    {
+      "page": 67,
+      "source": "100.00",
+      "candidate": "99.99"
+    },
+    {
+      "page": 92,
+      "source": "98.74",
+      "candidate": "98.68"
+    },
+    {
+      "page": 141,
+      "source": "99.62",
+      "candidate": "99.61"
+    },
+    {
+      "page": 144,
+      "source": "99.55",
+      "candidate": "99.40"
+    },
+    {
+      "page": 161,
+      "source": "99.60",
+      "candidate": "99.59"
+    },
+    {
+      "page": 162,
+      "source": "99.91",
+      "candidate": "99.90"
+    },
+    {
+      "page": 263,
+      "source": "99.99",
+      "candidate": "99.96"
+    },
+    {
+      "page": 265,
+      "source": "99.92",
+      "candidate": "99.91"
+    },
+    {
+      "page": 273,
+      "source": "98.28",
+      "candidate": "98.16"
+    }
+  ],
+  "gains": [
+    {
+      "page": 42,
+      "source": "99.55",
+      "candidate": "99.57"
+    },
+    {
+      "page": 46,
+      "source": "99.87",
+      "candidate": "99.88"
+    },
+    {
+      "page": 62,
+      "source": "98.73",
+      "candidate": "98.74"
+    },
+    {
+      "page": 90,
+      "source": "98.38",
+      "candidate": "98.39"
+    },
+    {
+      "page": 91,
+      "source": "99.42",
+      "candidate": "99.59"
+    },
+    {
+      "page": 93,
+      "source": "99.97",
+      "candidate": "99.98"
+    },
+    {
+      "page": 94,
+      "source": "99.87",
+      "candidate": "99.89"
+    },
+    {
+      "page": 95,
+      "source": "99.24",
+      "candidate": "99.45"
+    },
+    {
+      "page": 135,
+      "source": "98.94",
+      "candidate": "99.45"
+    },
+    {
+      "page": 139,
+      "source": "98.61",
+      "candidate": "99.34"
+    },
+    {
+      "page": 140,
+      "source": "98.37",
+      "candidate": "98.39"
+    },
+    {
+      "page": 145,
+      "source": "99.94",
+      "candidate": "99.96"
+    },
+    {
+      "page": 228,
+      "source": "96.92",
+      "candidate": "96.93"
+    },
+    {
+      "page": 246,
+      "source": "99.90",
+      "candidate": "99.91"
+    },
+    {
+      "page": 261,
+      "source": "99.81",
+      "candidate": "99.82"
+    },
+    {
+      "page": 262,
+      "source": "99.86",
+      "candidate": "99.89"
+    },
+    {
+      "page": 264,
+      "source": "99.87",
+      "candidate": "99.98"
+    },
+    {
+      "page": 266,
+      "source": "99.88",
+      "candidate": "99.96"
+    },
+    {
+      "page": 283,
+      "source": "99.23",
+      "candidate": "99.24"
+    },
+    {
+      "page": 290,
+      "source": "98.49",
+      "candidate": "98.50"
+    },
+    {
+      "page": 294,
+      "source": "98.93",
+      "candidate": "98.94"
+    },
+    {
+      "page": 296,
+      "source": "98.98",
+      "candidate": "98.99"
+    }
+  ],
+  "originalTsvSha256": "7fad2390aff9b42b1bfa8be6084ebc7302c58b12d8dd9947fb441889c1f51643",
+  "candidateTsvSha256": "642bad9adc9ece8c6ae562f63a89985089fbd552adbe03188f8bb72a9cea68b4"
+}

@@ -1,6 +1,7 @@
 """Same-thread client for the native document worker and its nonblocking queue."""
 
 from collections import deque
+from functools import cached_property
 import math
 from pathlib import Path
 import sys
@@ -25,6 +26,15 @@ class NativeWorker:
         if self._closed:
             raise RuntimeError("native worker is closed")
 
+    @cached_property
+    def max_page_sizes(self):
+        """Zero selects the single-page request on older ABI v1 libraries."""
+        capabilities = self.host.call("capabilities")
+        limit = capabilities.get("maxPageSizes")
+        if capabilities.get("pageSizes") and type(limit) is int and limit > 0:
+            return limit
+        return 0
+
     def submit(self, command):
         self._check_open()
         return self.host.host_request(op="workerSubmit", worker=self.worker,
@@ -33,6 +43,14 @@ class NativeWorker:
     def open_bytes(self, data, replace=None):
         self._check_open()
         return self.host.host_request(op="workerOpen", worker=self.worker,
+                                      replace=replace, data=data)["requestId"]
+
+    def open_viewport_bytes(self, data, replace=None):
+        """Open the first available page. Query info until pageCountComplete."""
+        self._check_open()
+        if not self.host.call("capabilities").get("workerOpenViewport"):
+            raise RuntimeError("workerOpenViewport is not supported by this library")
+        return self.host.host_request(op="workerOpenViewport", worker=self.worker,
                                       replace=replace, data=data)["requestId"]
 
     def open_recovery_bytes(self, data, replace=None):

@@ -1,0 +1,235 @@
+{
+  "fixture": "samples/issue10506/teacher-eval-survey-full40.hwp",
+  "fixture_sha256": "c88b64c4f8966c0aab4e6fa5993d1cc75e6edb418603dba60a5921a24ab85573",
+  "base_build_sha": "72546043517bcde8b80e1b3bbbd528a56bd8243a",
+  "base_product_identity_with": "0aff2078838df9bcac115b68f3d9997b5fe1884f",
+  "candidate_build_sha": "d9eef0ba22be804f66ee91a46a2bd2f99faa906c",
+  "method": "insert and delete Z at offset 0 in each of 3 sections through public CLI; compare original and regenerated HWP with ir-sweep",
+  "base_candidate_categories_identical": true,
+  "base_candidate_all_value_examples_identical": true,
+  "new_ratchet_rows": [
+    "hwp5rb\tissue10506/teacher-eval-survey-full40.hwp\tsections[].paragraphs[].controls[].img_dim[]\t20",
+    "hwp5rb\tissue10506/teacher-eval-survey-full40.hwp\tsections[].paragraphs[].controls[].raw_picture_extra.len\t10",
+    "hwp5rb\tissue10506/teacher-eval-survey-full40.hwp\tsections[].paragraphs[].controls[].section_def.raw_ctrl_extra.len\t3",
+    "hwp5rb\tissue10506/teacher-eval-survey-full40.hwp\tsections[].paragraphs[].controls[][].drawing.text_box.raw_list_header_extra.len\t6",
+    "hwp5rb\tissue10506/teacher-eval-survey-full40.hwp\tsections[].section_def.raw_ctrl_extra.len\t3"
+  ],
+  "value_examples": [
+    {
+      "left": "0",
+      "path": "sections[0].section_def.raw_ctrl_extra.len",
+      "right": "10"
+    },
+    {
+      "left": "393216",
+      "path": "sections[0].paragraphs[0].line_segs[0].tag",
+      "right": "2147876864"
+    },
+    {
+      "left": "0",
+      "path": "sections[0].paragraphs[0].controls[0].section_def.raw_ctrl_extra.len",
+      "right": "10"
+    },
+    {
+      "left": "0",
+      "path": "sections[0].paragraphs[0].controls[4].raw_picture_extra.len",
+      "right": "18"
+    },
+    {
+      "left": "0",
+      "path": "sections[0].paragraphs[0].controls[4].img_dim[0]",
+      "right": "9360"
+    },
+    {
+      "left": "0",
+      "path": "sections[0].paragraphs[0].controls[4].img_dim[1]",
+      "right": "7800"
+    },
+    {
+      "left": "0",
+      "path": "sections[0].paragraphs[23].controls[0].raw_picture_extra.len",
+      "right": "18"
+    },
+    {
+      "left": "0",
+      "path": "sections[0].paragraphs[23].controls[0].img_dim[0]",
+      "right": "146280"
+    },
+    {
+      "left": "0",
+      "path": "sections[0].paragraphs[23].controls[0].img_dim[1]",
+      "right": "25680"
+    },
+    {
+      "left": "0",
+      "path": "sections[0].paragraphs[123].controls[0][0].drawing.text_box.raw_list_header_extra.len",
+      "right": "13"
+    },
+    {
+      "left": "0",
+      "path": "sections[0].paragraphs[123].controls[1].raw_picture_extra.len",
+      "right": "18"
+    },
+    {
+      "left": "0",
+      "path": "sections[0].paragraphs[123].controls[1].img_dim[0]",
+      "right": "47940"
+    },
+    {
+      "left": "0",
+      "path": "sections[0].paragraphs[123].controls[1].img_dim[1]",
+      "right": "22980"
+    },
+    {
+      "left": "0",
+      "path": "sections[0].paragraphs[134].controls[0][0].drawing.text_box.raw_list_header_extra.len",
+      "right": "13"
+    },
+    {
+      "left": "0",
+      "path": "sections[0].paragraphs[134].controls[1].raw_picture_extra.len",
+      "right": "18"
+    },
+    {
+      "left": "0",
+      "path": "sections[0].paragraphs[134].controls[1].img_dim[0]",
+      "right": "47940"
+    },
+    {
+      "left": "0",
+      "path": "sections[0].paragraphs[134].controls[1].img_dim[1]",
+      "right": "22980"
+    },
+    {
+      "left": "0",
+      "path": "sections[0].paragraphs[148].controls[0][0].drawing.text_box.raw_list_header_extra.len",
+      "right": "13"
+    },
+    {
+      "left": "0",
+      "path": "sections[0].paragraphs[148].controls[1].raw_picture_extra.len",
+      "right": "18"
+    },
+    {
+      "left": "0",
+      "path": "sections[0].paragraphs[148].controls[1].img_dim[0]",
+      "right": "47940"
+    },
+    {
+      "left": "0",
+      "path": "sections[0].paragraphs[148].controls[1].img_dim[1]",
+      "right": "22980"
+    },
+    {
+      "left": "0",
+      "path": "sections[0].paragraphs[159].controls[0].raw_picture_extra.len",
+      "right": "18"
+    },
+    {
+      "left": "0",
+      "path": "sections[0].paragraphs[159].controls[0].img_dim[0]",
+      "right": "47940"
+    },
+    {
+      "left": "0",
+      "path": "sections[0].paragraphs[159].controls[0].img_dim[1]",
+      "right": "22980"
+    },
+    {
+      "left": "0",
+      "path": "sections[0].paragraphs[159].controls[1][0].drawing.text_box.raw_list_header_extra.len",
+      "right": "13"
+    },
+    {
+      "left": "0",
+      "path": "sections[0].paragraphs[169].controls[0][0].drawing.text_box.raw_list_header_extra.len",
+      "right": "13"
+    },
+    {
+      "left": "0",
+      "path": "sections[0].paragraphs[169].controls[1].raw_picture_extra.len",
+      "right": "18"
+    },
+    {
+      "left": "0",
+      "path": "sections[0].paragraphs[169].controls[1].img_dim[0]",
+      "right": "47940"
+    },
+    {
+      "left": "0",
+      "path": "sections[0].paragraphs[169].controls[1].img_dim[1]",
+      "right": "22980"
+    },
+    {
+      "left": "0",
+      "path": "sections[0].paragraphs[179].controls[0][0].drawing.text_box.raw_list_header_extra.len",
+      "right": "13"
+    },
+    {
+      "left": "0",
+      "path": "sections[0].paragraphs[180].controls[0].raw_picture_extra.len",
+      "right": "18"
+    },
+    {
+      "left": "0",
+      "path": "sections[0].paragraphs[180].controls[0].img_dim[0]",
+      "right": "47940"
+    },
+    {
+      "left": "0",
+      "path": "sections[0].paragraphs[180].controls[0].img_dim[1]",
+      "right": "22980"
+    },
+    {
+      "left": "0",
+      "path": "sections[0].paragraphs[221].controls[0].raw_picture_extra.len",
+      "right": "18"
+    },
+    {
+      "left": "0",
+      "path": "sections[0].paragraphs[221].controls[0].img_dim[0]",
+      "right": "146280"
+    },
+    {
+      "left": "0",
+      "path": "sections[0].paragraphs[221].controls[0].img_dim[1]",
+      "right": "25680"
+    },
+    {
+      "left": "0",
+      "path": "sections[0].paragraphs[970].controls[0].raw_picture_extra.len",
+      "right": "18"
+    },
+    {
+      "left": "0",
+      "path": "sections[0].paragraphs[970].controls[0].img_dim[0]",
+      "right": "146280"
+    },
+    {
+      "left": "0",
+      "path": "sections[0].paragraphs[970].controls[0].img_dim[1]",
+      "right": "25680"
+    },
+    {
+      "left": "0",
+      "path": "sections[1].section_def.raw_ctrl_extra.len",
+      "right": "10"
+    },
+    {
+      "left": "0",
+      "path": "sections[1].paragraphs[0].controls[0].section_def.raw_ctrl_extra.len",
+      "right": "10"
+    },
+    {
+      "left": "0",
+      "path": "sections[2].section_def.raw_ctrl_extra.len",
+      "right": "10"
+    },
+    {
+      "left": "0",
+      "path": "sections[2].paragraphs[0].controls[0].section_def.raw_ctrl_extra.len",
+      "right": "10"
+    }
+  ],
+  "note": "line_segs.tag difference is specific to actual edit and was not in the rebuild lane; no baseline row added for it"
+}

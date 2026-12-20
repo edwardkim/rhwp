@@ -234,7 +234,7 @@ use crate::model::color::{char_shade, opaque_rgb};
 ///
 /// HWP 스펙상 실효 크기는 `base_size × relative_sizes[언어] / 100` 이 맞다. 그런데
 /// **이 엔진은 그 곱을 하지 않는다** — `renderer::style_resolver` 의 글자 모양 해소는
-/// `hwpunit_to_px(cs.base_size, dpi)` 로 크기를 정하고, 같은 함수가 장평(`ratios`)과
+/// `hwpunit_to_px(cs.layout_base_size(), dpi)` 로 크기를 정하고, 같은 함수가 장평(`ratios`)과
 /// 자간(`spacings`)은 반영하면서 `relative_sizes` 는 쓰지 않는다. 실제로 `src/` 전체에서
 /// `relative_sizes` 를 읽는 곳은 파서·모델·직렬화·편집뿐이고 렌더 경로는 0건이다.
 ///
@@ -253,7 +253,7 @@ use crate::model::color::{char_shade, opaque_rgb};
 /// (`model/style.rs`). **결론은 그대로다**: 렌더러가 안 곱하므로 판정기도 안 곱한다.
 /// 사라진 것은 근거 하나뿐이고, 아래 회귀 테스트가 0 입력에 대한 안전성을 직접 고정한다.
 pub fn effective_pt(shape: &CharShape) -> f64 {
-    shape.base_size.max(0) as f64 / 100.0
+    f64::from(shape.layout_base_size()) / 100.0
 }
 
 /// 문자 한 개를 판정한다. 보이면 `None`.

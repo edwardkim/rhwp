@@ -1,0 +1,634 @@
+[
+  {
+    "case": "7826-gulim",
+    "backend": "native",
+    "input": "samples/issue7826/개원중(2023-1-2-F-1) - B(42.7) - 상(16명).hwpx",
+    "input_sha256": "a04002efb53ddb23e95b6f45b75deccfc8d810d32033f3d107241d17919366b8",
+    "pdf": "pdf/issue7826/7826-2020.pdf",
+    "pdf_sha256": "05051eb67f3e188c06bb74e202e27e4dc46a6bc9bb9d577f3a03053736edc15d",
+    "compat": "2022",
+    "page_count": 9,
+    "minimum": "98.93",
+    "worst_page": 6,
+    "below_98": [],
+    "evidence_pages": [
+      1,
+      3,
+      6,
+      8
+    ],
+    "tsv": "mydocs/pr/assets/issues-oldest-batch06-20261219/cases/7826-gulim/native/silhouette.tsv",
+    "tsv_sha256": "35d506fee0b52848e75a300f77248f18fdd409118618299f0035d61a5befdba4",
+    "provenance": {
+      "git_head": "ca323f61f18195b99c45290d2de7b3a1a9b18ca4",
+      "image_decoding": {
+        "alpha_background": "#ffffff",
+        "script_sha256": "319623fb7f2f32c82a006c2170ba580d02f1a93c1d0b910a48d5fa3a0b2ecfa6",
+        "pillow_version": "12.3.0",
+        "pillow_core_sha256": "ee754300d3bda6413b80ddabe3a7ed7b419e1b0468bf2830e2b19fe68f14be42",
+        "zlib_version": "1.3.1.zlib-ng"
+      },
+      "comparison_profile": "print",
+      "raster_backend": "native-skia",
+      "layout_generation": "2022",
+      "rhwp_binary": {
+        "sha256": "e640a4b326c2bc4b6dca122adf61d6d333ed5f3c69b91c2b4fda5a0e4ddc6ebd"
+      },
+      "sweep_script": {
+        "sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb"
+      },
+      "font_environment": {
+        "sha256": "943e565d839a5936eabf30413c057c99c5cd1100335f039131ce457adf718e8e"
+      },
+      "comparison_environment": "exam-print-font-env.json"
+    }
+  },
+  {
+    "case": "8084-edited",
+    "backend": "native",
+    "input": "samples/issue8084/8084-r2-edited.hwp",
+    "input_sha256": "f375a2b22e56b0aa74cd6cda33ed4b227304dbfa9fab73053ab954cf3fd6cd12",
+    "pdf": "pdf/issue8084/8084-r2-edited-2020.pdf",
+    "pdf_sha256": "047abc49f24312bc261e64b8cb8501c46844164bae6eaab31f5f724b6733c7aa",
+    "compat": "2022",
+    "page_count": 7,
+    "minimum": "100.00",
+    "worst_page": 5,
+    "below_98": [],
+    "evidence_pages": [
+      1,
+      2,
+      5
+    ],
+    "tsv": "mydocs/pr/assets/issues-oldest-batch06-20261219/cases/8084-edited/native/silhouette.tsv",
+    "tsv_sha256": "04a7e280637cf842b190f8c7978f149e30d3cc0625014f90650234041e3a1502",
+    "provenance": {
+      "git_head": "ca323f61f18195b99c45290d2de7b3a1a9b18ca4",
+      "image_decoding": {
+        "alpha_background": "#ffffff",
+        "script_sha256": "319623fb7f2f32c82a006c2170ba580d02f1a93c1d0b910a48d5fa3a0b2ecfa6",
+        "pillow_version": "12.3.0",
+        "pillow_core_sha256": "ee754300d3bda6413b80ddabe3a7ed7b419e1b0468bf2830e2b19fe68f14be42",
+        "zlib_version": "1.3.1.zlib-ng"
+      },
+      "comparison_profile": "print",
+      "raster_backend": "native-skia",
+      "layout_generation": "2022",
+      "rhwp_binary": {
+        "sha256": "e640a4b326c2bc4b6dca122adf61d6d333ed5f3c69b91c2b4fda5a0e4ddc6ebd"
+      },
+      "sweep_script": {
+        "sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb"
+      }
+    }
+  },
+  {
+    "case": "kgs",
+    "backend": "native",
+    "input": "samples/issue7282/kgs-paper-template-dummy_no_scripts.hwp",
+    "input_sha256": "15177325df31d27bba3ab07ff7ab5b85eebfe38f94402b9e41c34033259e2a79",
+    "pdf": "pdf/issue7282/kgs-paper-template-dummy_no_scripts-2020.pdf",
+    "pdf_sha256": "fbea25214b4a3a3e3d2d032d2bbd9d87933a7fdc2b43fcd2b79fd933f685a2b8",
+    "compat": "2022",
+    "page_count": 3,
+    "minimum": "98.16",
+    "worst_page": 2,
+    "below_98": [],
+    "evidence_pages": [
+      1,
+      2,
+      3
+    ],
+    "tsv": "mydocs/pr/assets/issues-oldest-batch06-20261219/cases/kgs/native/silhouette.tsv",
+    "tsv_sha256": "486954de5dde5b6d9779730fd7ddd98f120b04eb0707a9df3cad0936332a0cb8",
+    "provenance": {
+      "git_head": "ca323f61f18195b99c45290d2de7b3a1a9b18ca4",
+      "image_decoding": {
+        "alpha_background": "#ffffff",
+        "script_sha256": "319623fb7f2f32c82a006c2170ba580d02f1a93c1d0b910a48d5fa3a0b2ecfa6",
+        "pillow_version": "12.3.0",
+        "pillow_core_sha256": "ee754300d3bda6413b80ddabe3a7ed7b419e1b0468bf2830e2b19fe68f14be42",
+        "zlib_version": "1.3.1.zlib-ng"
+      },
+      "comparison_profile": "print",
+      "raster_backend": "native-skia",
+      "layout_generation": "2022",
+      "rhwp_binary": {
+        "sha256": "e640a4b326c2bc4b6dca122adf61d6d333ed5f3c69b91c2b4fda5a0e4ddc6ebd"
+      },
+      "sweep_script": {
+        "sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb"
+      },
+      "font_environment": {
+        "sha256": "18f42bc80770b15b82d02e58d70e950ac61c91273c02ba2d27fe40a0ee519685"
+      },
+      "comparison_environment": "kgs-print-font-env-preserved.json"
+    }
+  },
+  {
+    "case": "7535a",
+    "backend": "native",
+    "input": "samples/issue7535/g3_0927.hwpx",
+    "input_sha256": "e1b3ab54a44165084999fc94ba22367a554582427137621a61fce9731949f63e",
+    "pdf": "pdf/issue7535/g3_0927-2024.pdf",
+    "pdf_sha256": "09a0dd2fd48857b42eec3e8f17a6d3eab583280f5e6a933ede15bd526b323f11",
+    "compat": "2024",
+    "page_count": 6,
+    "minimum": "100.00",
+    "worst_page": 1,
+    "below_98": [],
+    "evidence_pages": [
+      1,
+      3,
+      4
+    ],
+    "tsv": "mydocs/pr/assets/issues-oldest-batch06-20261219/cases/7535a/native/silhouette.tsv",
+    "tsv_sha256": "cdcf3e026b8de27abee1649a14fc0767bd3b6d02806046e34dcc9164c24df91f",
+    "provenance": {
+      "git_head": "ca323f61f18195b99c45290d2de7b3a1a9b18ca4",
+      "image_decoding": {
+        "alpha_background": "#ffffff",
+        "script_sha256": "319623fb7f2f32c82a006c2170ba580d02f1a93c1d0b910a48d5fa3a0b2ecfa6",
+        "pillow_version": "12.3.0",
+        "pillow_core_sha256": "ee754300d3bda6413b80ddabe3a7ed7b419e1b0468bf2830e2b19fe68f14be42",
+        "zlib_version": "1.3.1.zlib-ng"
+      },
+      "comparison_profile": "print",
+      "raster_backend": "native-skia",
+      "layout_generation": "2024",
+      "rhwp_binary": {
+        "sha256": "e640a4b326c2bc4b6dca122adf61d6d333ed5f3c69b91c2b4fda5a0e4ddc6ebd"
+      },
+      "sweep_script": {
+        "sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb"
+      },
+      "font_environment": {
+        "sha256": "d3f8e9731149be929fb553862effd78bff6e58440fb179c6e97e2e2341286027"
+      }
+    }
+  },
+  {
+    "case": "7535b",
+    "backend": "native",
+    "input": "samples/issue7535/g3_05.hwpx",
+    "input_sha256": "334993532a8122943ad4f3cfdef35157917d5a5cee5b3bd6172d3d340c719752",
+    "pdf": "pdf/issue7535/g3_05-2024.pdf",
+    "pdf_sha256": "6475d5d40a2265c5001e02ecab83588000d4b2d6b63324c561d7d8ffc0a16737",
+    "compat": "2024",
+    "page_count": 6,
+    "minimum": "100.00",
+    "worst_page": 1,
+    "below_98": [],
+    "evidence_pages": [
+      1,
+      4,
+      5
+    ],
+    "tsv": "mydocs/pr/assets/issues-oldest-batch06-20261219/cases/7535b/native/silhouette.tsv",
+    "tsv_sha256": "cdcf3e026b8de27abee1649a14fc0767bd3b6d02806046e34dcc9164c24df91f",
+    "provenance": {
+      "git_head": "ca323f61f18195b99c45290d2de7b3a1a9b18ca4",
+      "image_decoding": {
+        "alpha_background": "#ffffff",
+        "script_sha256": "319623fb7f2f32c82a006c2170ba580d02f1a93c1d0b910a48d5fa3a0b2ecfa6",
+        "pillow_version": "12.3.0",
+        "pillow_core_sha256": "ee754300d3bda6413b80ddabe3a7ed7b419e1b0468bf2830e2b19fe68f14be42",
+        "zlib_version": "1.3.1.zlib-ng"
+      },
+      "comparison_profile": "print",
+      "raster_backend": "native-skia",
+      "layout_generation": "2024",
+      "rhwp_binary": {
+        "sha256": "e640a4b326c2bc4b6dca122adf61d6d333ed5f3c69b91c2b4fda5a0e4ddc6ebd"
+      },
+      "sweep_script": {
+        "sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb"
+      },
+      "font_environment": {
+        "sha256": "d3f8e9731149be929fb553862effd78bff6e58440fb179c6e97e2e2341286027"
+      }
+    }
+  },
+  {
+    "case": "7536",
+    "backend": "native",
+    "input": "samples/issue7536/g3.hwpx",
+    "input_sha256": "1705e92f50dcd544fa4c6172b6a09ed9f27fac1459e460be052349e03098eb10",
+    "pdf": "pdf/issue7536/g3-2024.pdf",
+    "pdf_sha256": "972f36fdfb1041bfe206f8314e8d26f9b8827866440975fd664234bb565e9659",
+    "compat": "2024",
+    "page_count": 6,
+    "minimum": "100.00",
+    "worst_page": 1,
+    "below_98": [],
+    "evidence_pages": [
+      1,
+      2
+    ],
+    "tsv": "mydocs/pr/assets/issues-oldest-batch06-20261219/cases/7536/native/silhouette.tsv",
+    "tsv_sha256": "cdcf3e026b8de27abee1649a14fc0767bd3b6d02806046e34dcc9164c24df91f",
+    "provenance": {
+      "git_head": "ba42abe484b5fea64088ecbb8233961f8ccd4b04",
+      "image_decoding": {
+        "alpha_background": "#ffffff",
+        "script_sha256": "319623fb7f2f32c82a006c2170ba580d02f1a93c1d0b910a48d5fa3a0b2ecfa6",
+        "pillow_version": "12.3.0",
+        "pillow_core_sha256": "ee754300d3bda6413b80ddabe3a7ed7b419e1b0468bf2830e2b19fe68f14be42",
+        "zlib_version": "1.3.1.zlib-ng"
+      },
+      "comparison_profile": "print",
+      "raster_backend": "native-skia",
+      "layout_generation": "2024",
+      "rhwp_binary": {
+        "sha256": "e640a4b326c2bc4b6dca122adf61d6d333ed5f3c69b91c2b4fda5a0e4ddc6ebd"
+      },
+      "sweep_script": {
+        "sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb"
+      },
+      "font_environment": {
+        "sha256": "d3f8e9731149be929fb553862effd78bff6e58440fb179c6e97e2e2341286027"
+      }
+    }
+  },
+  {
+    "case": "7537",
+    "backend": "native",
+    "input": "samples/issue7537/ent_out.hwpx",
+    "input_sha256": "122b0404c986afe66df4dcf1e53e5eaea64a3129674d5ccb131b6a28a1d78a11",
+    "pdf": "pdf/issue7537/ent_out-2024.pdf",
+    "pdf_sha256": "14feb63b3bf090b70e7b2ffe15acdc06e4aa6ddcea4b9ddc009a9011bc6d548a",
+    "compat": "2024",
+    "page_count": 6,
+    "minimum": "100.00",
+    "worst_page": 1,
+    "below_98": [],
+    "evidence_pages": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "tsv": "mydocs/pr/assets/issues-oldest-batch06-20261219/cases/7537/native/silhouette.tsv",
+    "tsv_sha256": "cdcf3e026b8de27abee1649a14fc0767bd3b6d02806046e34dcc9164c24df91f",
+    "provenance": {
+      "git_head": "ba42abe484b5fea64088ecbb8233961f8ccd4b04",
+      "image_decoding": {
+        "alpha_background": "#ffffff",
+        "script_sha256": "319623fb7f2f32c82a006c2170ba580d02f1a93c1d0b910a48d5fa3a0b2ecfa6",
+        "pillow_version": "12.3.0",
+        "pillow_core_sha256": "ee754300d3bda6413b80ddabe3a7ed7b419e1b0468bf2830e2b19fe68f14be42",
+        "zlib_version": "1.3.1.zlib-ng"
+      },
+      "comparison_profile": "print",
+      "raster_backend": "native-skia",
+      "layout_generation": "2024",
+      "rhwp_binary": {
+        "sha256": "e640a4b326c2bc4b6dca122adf61d6d333ed5f3c69b91c2b4fda5a0e4ddc6ebd"
+      },
+      "sweep_script": {
+        "sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb"
+      },
+      "font_environment": {
+        "sha256": "d3f8e9731149be929fb553862effd78bff6e58440fb179c6e97e2e2341286027"
+      }
+    }
+  },
+  {
+    "case": "10542-free_flow",
+    "backend": "native",
+    "input": "tests/fixtures/issue_9703/free_flow.hwp",
+    "input_sha256": "17a788cceef0cc0650fa7c03e9ab3ec2860c427d625c85a3a43a8ca921f1b6a2",
+    "pdf": "pdf/issue9703/free_flow-2020.pdf",
+    "pdf_sha256": "db3be9a7e79d1f7aad8e1d611b882f0c8f1172b87fe2825fd9eb8601883bc619",
+    "compat": "2022",
+    "page_count": 1,
+    "minimum": "100.00",
+    "worst_page": 1,
+    "below_98": [],
+    "evidence_pages": [
+      1
+    ],
+    "tsv": "mydocs/pr/assets/issues-oldest-batch06-20261219/cases/10542-free_flow/native/silhouette.tsv",
+    "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "provenance": {
+      "git_head": "ba42abe484b5fea64088ecbb8233961f8ccd4b04",
+      "image_decoding": {
+        "alpha_background": "#ffffff",
+        "script_sha256": "319623fb7f2f32c82a006c2170ba580d02f1a93c1d0b910a48d5fa3a0b2ecfa6",
+        "pillow_version": "12.3.0",
+        "pillow_core_sha256": "ee754300d3bda6413b80ddabe3a7ed7b419e1b0468bf2830e2b19fe68f14be42",
+        "zlib_version": "1.3.1.zlib-ng"
+      },
+      "comparison_profile": "print",
+      "raster_backend": "native-skia",
+      "layout_generation": "2022",
+      "rhwp_binary": {
+        "sha256": "e640a4b326c2bc4b6dca122adf61d6d333ed5f3c69b91c2b4fda5a0e4ddc6ebd"
+      },
+      "sweep_script": {
+        "sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb"
+      }
+    }
+  },
+  {
+    "case": "10542-protect_flow",
+    "backend": "native",
+    "input": "tests/fixtures/issue_9703/protect_flow.hwp",
+    "input_sha256": "18c7a4e8ad075f1fd40dac516e61616f91b21f27495bf533a604cbae816402d1",
+    "pdf": "pdf/issue9703/protect_flow-2020.pdf",
+    "pdf_sha256": "3e49bbe6c713bcc78c6eafbf4ad51f26203e688f8fedd56df12cabd84a078090",
+    "compat": "2022",
+    "page_count": 1,
+    "minimum": "100.00",
+    "worst_page": 1,
+    "below_98": [],
+    "evidence_pages": [
+      1
+    ],
+    "tsv": "mydocs/pr/assets/issues-oldest-batch06-20261219/cases/10542-protect_flow/native/silhouette.tsv",
+    "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "provenance": {
+      "git_head": "ba42abe484b5fea64088ecbb8233961f8ccd4b04",
+      "image_decoding": {
+        "alpha_background": "#ffffff",
+        "script_sha256": "319623fb7f2f32c82a006c2170ba580d02f1a93c1d0b910a48d5fa3a0b2ecfa6",
+        "pillow_version": "12.3.0",
+        "pillow_core_sha256": "ee754300d3bda6413b80ddabe3a7ed7b419e1b0468bf2830e2b19fe68f14be42",
+        "zlib_version": "1.3.1.zlib-ng"
+      },
+      "comparison_profile": "print",
+      "raster_backend": "native-skia",
+      "layout_generation": "2022",
+      "rhwp_binary": {
+        "sha256": "e640a4b326c2bc4b6dca122adf61d6d333ed5f3c69b91c2b4fda5a0e4ddc6ebd"
+      },
+      "sweep_script": {
+        "sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb"
+      }
+    }
+  },
+  {
+    "case": "10542-protect_tac",
+    "backend": "native",
+    "input": "tests/fixtures/issue_9703/protect_tac.hwp",
+    "input_sha256": "bcd96bb849f09c45b00166b7a0a91906abd445754160f4d05f0ad5184fe41b38",
+    "pdf": "pdf/issue9703/protect_tac-2020.pdf",
+    "pdf_sha256": "af3737e64f47684fd49acf620d1a8f3ea06d3967d307554a9dcdd7e98fd4e890",
+    "compat": "2022",
+    "page_count": 1,
+    "minimum": "100.00",
+    "worst_page": 1,
+    "below_98": [],
+    "evidence_pages": [
+      1
+    ],
+    "tsv": "mydocs/pr/assets/issues-oldest-batch06-20261219/cases/10542-protect_tac/native/silhouette.tsv",
+    "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "provenance": {
+      "git_head": "ba42abe484b5fea64088ecbb8233961f8ccd4b04",
+      "image_decoding": {
+        "alpha_background": "#ffffff",
+        "script_sha256": "319623fb7f2f32c82a006c2170ba580d02f1a93c1d0b910a48d5fa3a0b2ecfa6",
+        "pillow_version": "12.3.0",
+        "pillow_core_sha256": "ee754300d3bda6413b80ddabe3a7ed7b419e1b0468bf2830e2b19fe68f14be42",
+        "zlib_version": "1.3.1.zlib-ng"
+      },
+      "comparison_profile": "print",
+      "raster_backend": "native-skia",
+      "layout_generation": "2022",
+      "rhwp_binary": {
+        "sha256": "e640a4b326c2bc4b6dca122adf61d6d333ed5f3c69b91c2b4fda5a0e4ddc6ebd"
+      },
+      "sweep_script": {
+        "sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb"
+      }
+    }
+  },
+  {
+    "case": "10540-notice",
+    "backend": "native",
+    "input": "samples/payment-notice/notice.hwp",
+    "input_sha256": "4d124d82456fc50c532067a992d10f7ac8d1939074906053038021ee746235c5",
+    "pdf": "pdf/payment-notice/notice-2024.pdf",
+    "pdf_sha256": "50e91c41c4e50e8373a5cde88c236081984c8ca3d81f8688ac573a4d3a39ec44",
+    "compat": "2024",
+    "page_count": 1,
+    "minimum": "99.99",
+    "worst_page": 1,
+    "below_98": [],
+    "evidence_pages": [
+      1
+    ],
+    "tsv": "mydocs/pr/assets/issues-oldest-batch06-20261219/cases/10540-notice/native/silhouette.tsv",
+    "tsv_sha256": "986a0b62cd22d43909fa3bca1257b95a11d7985707fa83f124d2703da8f149fb",
+    "provenance": {
+      "git_head": "ba42abe484b5fea64088ecbb8233961f8ccd4b04",
+      "image_decoding": {
+        "alpha_background": "#ffffff",
+        "script_sha256": "319623fb7f2f32c82a006c2170ba580d02f1a93c1d0b910a48d5fa3a0b2ecfa6",
+        "pillow_version": "12.3.0",
+        "pillow_core_sha256": "ee754300d3bda6413b80ddabe3a7ed7b419e1b0468bf2830e2b19fe68f14be42",
+        "zlib_version": "1.3.1.zlib-ng"
+      },
+      "comparison_profile": "print",
+      "raster_backend": "native-skia",
+      "layout_generation": "2024",
+      "rhwp_binary": {
+        "sha256": "e640a4b326c2bc4b6dca122adf61d6d333ed5f3c69b91c2b4fda5a0e4ddc6ebd"
+      },
+      "sweep_script": {
+        "sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb"
+      },
+      "font_environment": {
+        "sha256": "3594b4fe82d0606938a0e7bf906623344724a5aa5b3166820c0daffde089cbf3"
+      }
+    }
+  },
+  {
+    "case": "10541-register",
+    "backend": "native",
+    "input": "samples/register-paper-table/register.hwp",
+    "input_sha256": "505ec2e5623184ff8f446c6e32b8a787b8613379988d52214890342c0fc7feff",
+    "pdf": "pdf/register-paper-table/register-2024.pdf",
+    "pdf_sha256": "f436b960f3038359b6bddf884ee1cca46cdeb0711c1cd3b6c185d80c3ae5d150",
+    "compat": "2024",
+    "page_count": 2,
+    "minimum": "100.00",
+    "worst_page": 1,
+    "below_98": [],
+    "evidence_pages": [
+      1,
+      2
+    ],
+    "tsv": "mydocs/pr/assets/issues-oldest-batch06-20261219/cases/10541-register/native/silhouette.tsv",
+    "tsv_sha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690",
+    "provenance": {
+      "git_head": "ba42abe484b5fea64088ecbb8233961f8ccd4b04",
+      "image_decoding": {
+        "alpha_background": "#ffffff",
+        "script_sha256": "319623fb7f2f32c82a006c2170ba580d02f1a93c1d0b910a48d5fa3a0b2ecfa6",
+        "pillow_version": "12.3.0",
+        "pillow_core_sha256": "ee754300d3bda6413b80ddabe3a7ed7b419e1b0468bf2830e2b19fe68f14be42",
+        "zlib_version": "1.3.1.zlib-ng"
+      },
+      "comparison_profile": "print",
+      "raster_backend": "native-skia",
+      "layout_generation": "2024",
+      "rhwp_binary": {
+        "sha256": "e640a4b326c2bc4b6dca122adf61d6d333ed5f3c69b91c2b4fda5a0e4ddc6ebd"
+      },
+      "sweep_script": {
+        "sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb"
+      }
+    }
+  },
+  {
+    "case": "7793-body",
+    "backend": "native",
+    "input": "samples/issue7793/7793-body.hwpx",
+    "input_sha256": "e42967753fdcc3d799334d9f2f02e24d0a945568a8214a7c352e4dcc6243a18a",
+    "pdf": "pdf/issue7793/7793-body-2024.pdf",
+    "pdf_sha256": "9843893bac1efffb1923f2eb2edf2d1c890e89e199b67868e9321a354449b992",
+    "compat": "2024",
+    "page_count": 1,
+    "minimum": "100.00",
+    "worst_page": 1,
+    "below_98": [],
+    "evidence_pages": [
+      1
+    ],
+    "tsv": "mydocs/pr/assets/issues-oldest-batch06-20261219/cases/7793-body/native/silhouette.tsv",
+    "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "provenance": {
+      "git_head": "ba42abe484b5fea64088ecbb8233961f8ccd4b04",
+      "image_decoding": {
+        "alpha_background": "#ffffff",
+        "script_sha256": "319623fb7f2f32c82a006c2170ba580d02f1a93c1d0b910a48d5fa3a0b2ecfa6",
+        "pillow_version": "12.3.0",
+        "pillow_core_sha256": "ee754300d3bda6413b80ddabe3a7ed7b419e1b0468bf2830e2b19fe68f14be42",
+        "zlib_version": "1.3.1.zlib-ng"
+      },
+      "comparison_profile": "print",
+      "raster_backend": "native-skia",
+      "layout_generation": "2024",
+      "rhwp_binary": {
+        "sha256": "e640a4b326c2bc4b6dca122adf61d6d333ed5f3c69b91c2b4fda5a0e4ddc6ebd"
+      },
+      "sweep_script": {
+        "sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb"
+      }
+    }
+  },
+  {
+    "case": "7793-center",
+    "backend": "native",
+    "input": "samples/issue7793/7793-center.hwpx",
+    "input_sha256": "09ccdd9549bb9af6b480eea6b95bf1cb3a367084934e9bd200641a56093fefda",
+    "pdf": "pdf/issue7793/7793-center-2024.pdf",
+    "pdf_sha256": "e364aa784df7d178b7aa81014200dacf200466bcc7ac544827b591b932d1ee77",
+    "compat": "2024",
+    "page_count": 1,
+    "minimum": "100.00",
+    "worst_page": 1,
+    "below_98": [],
+    "evidence_pages": [
+      1
+    ],
+    "tsv": "mydocs/pr/assets/issues-oldest-batch06-20261219/cases/7793-center/native/silhouette.tsv",
+    "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "provenance": {
+      "git_head": "ba42abe484b5fea64088ecbb8233961f8ccd4b04",
+      "image_decoding": {
+        "alpha_background": "#ffffff",
+        "script_sha256": "319623fb7f2f32c82a006c2170ba580d02f1a93c1d0b910a48d5fa3a0b2ecfa6",
+        "pillow_version": "12.3.0",
+        "pillow_core_sha256": "ee754300d3bda6413b80ddabe3a7ed7b419e1b0468bf2830e2b19fe68f14be42",
+        "zlib_version": "1.3.1.zlib-ng"
+      },
+      "comparison_profile": "print",
+      "raster_backend": "native-skia",
+      "layout_generation": "2024",
+      "rhwp_binary": {
+        "sha256": "e640a4b326c2bc4b6dca122adf61d6d333ed5f3c69b91c2b4fda5a0e4ddc6ebd"
+      },
+      "sweep_script": {
+        "sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb"
+      }
+    }
+  },
+  {
+    "case": "7793-cell",
+    "backend": "native",
+    "input": "samples/issue7793/7793-cell.hwpx",
+    "input_sha256": "426a276710356680e3bed484a0ad56c1e7a9dca46c4b8aaac654d0f763959321",
+    "pdf": "pdf/issue7793/7793-cell-2024.pdf",
+    "pdf_sha256": "784270d17634017b53dd94c0ad55a197e38b388c58962211c4b92bc74ba7998e",
+    "compat": "2024",
+    "page_count": 1,
+    "minimum": "100.00",
+    "worst_page": 1,
+    "below_98": [],
+    "evidence_pages": [
+      1
+    ],
+    "tsv": "mydocs/pr/assets/issues-oldest-batch06-20261219/cases/7793-cell/native/silhouette.tsv",
+    "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "provenance": {
+      "git_head": "ba42abe484b5fea64088ecbb8233961f8ccd4b04",
+      "image_decoding": {
+        "alpha_background": "#ffffff",
+        "script_sha256": "319623fb7f2f32c82a006c2170ba580d02f1a93c1d0b910a48d5fa3a0b2ecfa6",
+        "pillow_version": "12.3.0",
+        "pillow_core_sha256": "ee754300d3bda6413b80ddabe3a7ed7b419e1b0468bf2830e2b19fe68f14be42",
+        "zlib_version": "1.3.1.zlib-ng"
+      },
+      "comparison_profile": "print",
+      "raster_backend": "native-skia",
+      "layout_generation": "2024",
+      "rhwp_binary": {
+        "sha256": "e640a4b326c2bc4b6dca122adf61d6d333ed5f3c69b91c2b4fda5a0e4ddc6ebd"
+      },
+      "sweep_script": {
+        "sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb"
+      }
+    }
+  },
+  {
+    "case": "7282-wide",
+    "backend": "native",
+    "input": "samples/issue7282/wide_paper_table_two_columns.hwp",
+    "input_sha256": "2400c5a5dd0e6d734d422cea83597c6216341584814e973fc477c37637bb8150",
+    "pdf": "pdf/issue7282/wide_paper_table_two_columns-2020.pdf",
+    "pdf_sha256": "53c2a848ee52b4e5d51e85d1c0d82af57a6fd3fd64b31f9b3595f72b43be3bc3",
+    "compat": "2022",
+    "page_count": 2,
+    "minimum": "100.00",
+    "worst_page": 2,
+    "below_98": [],
+    "evidence_pages": [
+      1,
+      2
+    ],
+    "tsv": "mydocs/pr/assets/issues-oldest-batch06-20261219/cases/7282-wide/native/silhouette.tsv",
+    "tsv_sha256": "38032f484fe23c1a30149bfd9b01ddb3c053e6bc9a2fff2412fb700096e01951",
+    "provenance": {
+      "git_head": "ba42abe484b5fea64088ecbb8233961f8ccd4b04",
+      "image_decoding": {
+        "alpha_background": "#ffffff",
+        "script_sha256": "319623fb7f2f32c82a006c2170ba580d02f1a93c1d0b910a48d5fa3a0b2ecfa6",
+        "pillow_version": "12.3.0",
+        "pillow_core_sha256": "ee754300d3bda6413b80ddabe3a7ed7b419e1b0468bf2830e2b19fe68f14be42",
+        "zlib_version": "1.3.1.zlib-ng"
+      },
+      "comparison_profile": "print",
+      "raster_backend": "native-skia",
+      "layout_generation": "2022",
+      "rhwp_binary": {
+        "sha256": "e640a4b326c2bc4b6dca122adf61d6d333ed5f3c69b91c2b4fda5a0e4ddc6ebd"
+      },
+      "sweep_script": {
+        "sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb"
+      }
+    }
+  }
+]

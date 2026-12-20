@@ -172,7 +172,10 @@ fn issue_8160_sample16_legacy_bold_heading_preserves_content_and_independent_com
         text
     );
     let tail = text.chars().position(|c| c == '터').unwrap();
+    let head = text.chars().position(|c| c == '재').unwrap();
     let mut origins = vec![];
+    let mut head_origin = None;
+    let mut head_font_size = None;
     for op in ops {
         let start: usize = op["source"]["stableSourceKey"]
             .as_str()
@@ -183,6 +186,15 @@ fn issue_8160_sample16_legacy_bold_heading_preserves_content_and_independent_com
             .unwrap();
         for cluster in op["clusters"].as_array().unwrap() {
             let local = cluster["textRangeUtf16"]["start"].as_u64().unwrap() as usize;
+            if start + local == head {
+                head_origin = Some(
+                    op["placement"]["runToPage"]["e"].as_f64().unwrap()
+                        + cluster["origin"]["x"].as_f64().unwrap(),
+                );
+                head_font_size = op["style"]["fontSize"]
+                    .as_f64()
+                    .or_else(|| op["fontSize"].as_f64());
+            }
             if start + local == tail {
                 assert_eq!(op["text"].as_str().unwrap().chars().nth(local), Some('터'));
                 origins.push((
@@ -195,9 +207,14 @@ fn issue_8160_sample16_legacy_bold_heading_preserves_content_and_independent_com
         }
     }
     assert_eq!(origins.len(), 1);
+    // 한/글 2024 Print p19(`pdf/hwp3-sample16-hwp5-2024-hwp-2024.pdf` 등 64쪽 판본 모두):
+    // 굵은 휴먼명조 「재해복구센터」 138.36–234.36pt = 글자마다 16pt(1em). 굵은 한글에
+    // 5% 전진을 더하지 않으므로 '재' → '터' 다섯 글자 = 5em 이다.
+    let head_origin = head_origin.expect("'재' 원점");
+    let em = head_font_size.expect("'재' 글자 크기");
     assert!(
-        (origins[0].0 - 299.6766764322917).abs() <= 2.0,
-        "원본 굵은 글자의 전진 뒤 '터': {:?}",
+        (origins[0].0 - head_origin - 5.0 * em).abs() <= 0.5,
+        "굵은 휴먼명조 한글은 1em 전진: '재' {head_origin}, '터' {:?}, em {em}",
         origins[0]
     );
     assert!((origins[0].1 - 636.1599934895834).abs() <= 2.0);

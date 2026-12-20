@@ -1,0 +1,22 @@
+{
+  "source_window": [
+    0,
+    0,
+    895,
+    317
+  ],
+  "rgb_sha256": [
+    "831c519d1bffa37b5f4b209e818a651ad25d0fe2b30e807d2330598a4872ea2a",
+    "71abd6304a615cc4d5f4c9fc90cba0340f6509644f75509817531ea9f9fb31ab",
+    "71abd6304a615cc4d5f4c9fc90cba0340f6509644f75509817531ea9f9fb31ab"
+  ],
+  "both_prints_same_decoded_prefix": true,
+  "channel_differences_from_source": [
+    181704,
+    181704
+  ],
+  "raw_support_changes_from_source": [
+    2638,
+    2638
+  ]
+}

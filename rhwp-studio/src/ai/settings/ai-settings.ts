@@ -22,8 +22,8 @@ export interface AiSettings {
   rememberKey: boolean;
   /** AI 가 제안한 문서 변경을 확인 없이 바로 적용하는가. 기본은 끔 — 변경마다 사용자가 고른다. */
   autoApply: boolean;
-  /** 문서 내용 전송 동의 — 동의한 시각(ISO)과 그때의 제공자. 제공자가 바뀌면 다시 묻는다. */
-  consent: { at: string; provider: AiProviderId } | null;
+  /** 쪽 이미지가 포함되기 전의 동의는 pageImages가 없다. 제공자가 바뀌어도 다시 묻는다. */
+  consent: { at: string; provider: AiProviderId; pageImages?: true } | null;
 }
 
 export const DEFAULT_AI_SETTINGS: AiSettings = {
@@ -60,7 +60,11 @@ export function normalizeAiSettings(raw: unknown): AiSettings {
   const consent = rawConsent && typeof rawConsent.at === 'string'
       && !Number.isNaN(Date.parse(rawConsent.at))
       && AI_PROVIDERS.includes(rawConsent.provider as AiProviderId)
-    ? { at: rawConsent.at, provider: rawConsent.provider as AiProviderId }
+    ? {
+      at: rawConsent.at,
+      provider: rawConsent.provider as AiProviderId,
+      ...(rawConsent.pageImages === true ? { pageImages: true as const } : {}),
+    }
     : null;
   return { provider, model, effort, rememberKey, autoApply, consent };
 }
@@ -91,5 +95,5 @@ export function saveAiSettings(
 
 /** 지금 제공자에 대한 전송 동의가 있는가. */
 export function hasConsent(settings: AiSettings): boolean {
-  return settings.consent?.provider === settings.provider;
+  return settings.consent?.provider === settings.provider && settings.consent.pageImages === true;
 }

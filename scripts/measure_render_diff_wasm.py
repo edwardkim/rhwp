@@ -36,15 +36,20 @@ def observe(line: str, elapsed: float, events: dict, commands: dict) -> None:
     for key, marker in markers.items():
         if marker in line:
             events.setdefault(key, elapsed)
-    # wasm-pack 0.15.0 child::run logs the actual executable and arguments.
+    # wasm-pack child::run logs the actual executable and arguments.
     if "wasm_pack::child" in line and "Running " in line:
         command_text = line.split("Running ", 1)[1].strip()
         argv = shlex.split(command_text, posix=os.name != "nt")
         if os.name == "nt":
             argv = [arg.strip('"') for arg in argv]
-        if (argv and Path(argv[0]).stem in {"wasm-opt", "wasm-bindgen"}
-                and argv[1:] != ["--version"]):
-            commands[Path(argv[0]).stem] = argv
+        if argv:
+            tool = Path(argv[0]).stem
+            # An already installed wasm-bindgen skips the installation message.
+            # Its first invocation still marks the end of the Cargo phase.
+            if tool == "wasm-bindgen":
+                events.setdefault("bindgen_start", elapsed)
+            if tool in {"wasm-opt", "wasm-bindgen"} and argv[1:] != ["--version"]:
+                commands[tool] = argv
 
 
 def intervals(events: dict, total: float) -> dict:

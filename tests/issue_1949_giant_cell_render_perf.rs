@@ -1,4 +1,8 @@
-//! Issue #1949: 거대 셀(수천 문단 + 중첩표 수십 개)을 가진 RowBreak 표가 여러 페이지에
+//! 고정형. #1949·#1999의 115쪽, 중간 쪽 콘텐츠와 #10231의 셀 유닛 작업량을 검사한다.
+//! 주석 갱신 2026-12-12T13:40:23+09:00. 직전 변경 2026-07-06T14:50:07Z (d1ece7f5cdfa095ed9e7c07c5ea772fde93191ab).
+//! 추가한 셀 유닛 계산량은 비시각적 작업 횟수이므로 인쇄본 대비 raw 측정은 비해당이다.
+//!
+//! Issue #1949. 거대 셀(수천 문단 + 중첩표 수십 개)을 가진 RowBreak 표가 여러 페이지에
 //! 걸칠 때, 렌더가 각 페이지에서 그 셀 콘텐츠를 통째로 재계산(O(pages × cell))해
 //! `render-diff`/`export-svg` 가 420초 타임아웃되던 병리적 성능의 회귀 가드.
 //!
@@ -12,10 +16,10 @@
 //! 재조판 경계에서 clear). O(pages × cell) → O(cell + pages). 수정 후 전체 렌더
 //! ~3초(수정 전 >400s), 렌더 출력은 bit-identical(순수 함수 캐시).
 //!
-//! 이 테스트는 전체 페이지를 렌더해 (1) 완주(무한 루프/폭증 부재) (2) 페이지 수
-//! (3) 거대 셀이 걸친 중간 페이지의 비어있지 않은 SVG 를 확인한다. 캐시가 없으면
-//! 이 테스트는 사실상 완료 불가(수백 초) → CI 에서 폭증 회귀를 드러낸다.
+//! 거대 셀을 두 번 계산하면 입력의 전체 셀 문단 수를 넘는다. 매 쪽 렌더 직후
+//! 누적치를 검사하여 작업량이 폭증할 때 전체 렌더를 기다리지 않고 실패한다.
 
+use rhwp::diagnostics::perf_counters::WorkCounters;
 use std::fs;
 use std::path::Path;
 
@@ -38,12 +42,20 @@ fn giant_cell_rowbreak_table_renders_all_pages_without_blowup() {
         "issue1949/1999: HWP 저장본이 기준 PDF와 쪽수 불일치"
     );
 
-    // 전체 페이지 렌더 — 캐시가 없으면 O(pages×cell) 로 사실상 완료 불가.
+    // HWPX Contents/section0.xml에서 각 tc/subList의 직속 p를 센 값이다.
+    const GIANT_CELL_PARAGRAPHS: u64 = 2507;
+    const ALL_CELL_PARAGRAPHS: u64 = 2773;
+    let before = WorkCounters::current();
     let mut nonempty_mid = false;
     for p in 0..pages {
         let svg = doc
             .render_page_svg_native(p)
             .unwrap_or_else(|e| panic!("render page {p}: {e}"));
+        let processed = WorkCounters::current().since(before).cell_unit_paragraphs;
+        assert!(
+            processed <= ALL_CELL_PARAGRAPHS,
+            "page {p}: 셀 유닛 계산 누적 {processed}문단, 전체 {ALL_CELL_PARAGRAPHS}문단"
+        );
         assert!(
             svg.starts_with("<svg") || svg.contains("<svg"),
             "page {p} SVG 아님"
@@ -55,5 +67,10 @@ fn giant_cell_rowbreak_table_renders_all_pages_without_blowup() {
             nonempty_mid = true;
         }
     }
+    let processed = WorkCounters::current().since(before).cell_unit_paragraphs;
+    assert!(
+        processed >= GIANT_CELL_PARAGRAPHS,
+        "거대 셀의 최초 계산이 관측되지 않음 ({processed}문단)"
+    );
     assert!(nonempty_mid, "issue1949: 중간 페이지에 렌더 콘텐츠가 없음");
 }

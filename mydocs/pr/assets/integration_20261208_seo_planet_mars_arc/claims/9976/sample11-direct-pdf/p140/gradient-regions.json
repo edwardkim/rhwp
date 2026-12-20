@@ -1,0 +1,26 @@
+{
+  "server-monitor": {
+    "bounds": [
+      194,
+      449,
+      275,
+      506
+    ],
+    "comparison": "PDFium 96dpi, same crop coordinates",
+    "raw": 100.0,
+    "review": "server-monitor/review/review_140.png",
+    "overlay": "server-monitor/overlay/overlay_140.png"
+  },
+  "disk": {
+    "bounds": [
+      431,
+      443,
+      510,
+      505
+    ],
+    "comparison": "PDFium 96dpi, same crop coordinates",
+    "raw": 100.0,
+    "review": "disk/review/review_140.png",
+    "overlay": "disk/overlay/overlay_140.png"
+  }
+}

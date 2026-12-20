@@ -1,0 +1,38 @@
+{
+  "candidate": "f168c7cc5dcf1b4916be73eb0b607154f4134d32",
+  "fourDocuments": [
+    {
+      "key": "kmcc",
+      "pages": 2,
+      "newSource": "f168c7cc5dcf1b4916be73eb0b607154f4134d32",
+      "oldSource": "8400e6f18d33ecdf1280c682fe1db1384956f7c5",
+      "rawIdentical": true
+    },
+    {
+      "key": "nifs",
+      "pages": 4,
+      "newSource": "f168c7cc5dcf1b4916be73eb0b607154f4134d32",
+      "oldSource": "8400e6f18d33ecdf1280c682fe1db1384956f7c5",
+      "rawIdentical": true
+    },
+    {
+      "key": "south",
+      "pages": 3,
+      "newSource": "f168c7cc5dcf1b4916be73eb0b607154f4134d32",
+      "oldSource": "8400e6f18d33ecdf1280c682fe1db1384956f7c5",
+      "rawIdentical": true
+    },
+    {
+      "key": "west",
+      "pages": 6,
+      "newSource": "f168c7cc5dcf1b4916be73eb0b607154f4134d32",
+      "oldSource": "8400e6f18d33ecdf1280c682fe1db1384956f7c5",
+      "rawIdentical": true
+    }
+  ],
+  "handbook": {
+    "pages": 383,
+    "rasterAndExtractedTextIdentical": true,
+    "priorSource": "8400e6f18d33ecdf1280c682fe1db1384956f7c5"
+  }
+}

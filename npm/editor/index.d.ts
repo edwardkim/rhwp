@@ -325,7 +325,7 @@ export interface PasswordSaveContentLossReport {
   count: number;
   losses: Array<{
     code: 'binaryContentEmptied' | 'controlOmitted' | 'metadataReduced';
-    subject: 'binaryData' | 'control' | 'fieldParameters';
+    subject: 'binaryData' | 'control' | 'fieldParameters' | 'reviewHistory';
     path: string;
     reason: 'resourceReadFailedOrLimitExceeded' | 'storedCompressionMismatch'
       | 'rawPassthroughUnavailable' | 'unsupportedByOutputFormat';

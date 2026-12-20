@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -791,6 +792,52 @@ class ReviewOnlyFastPassWorkflowTests(unittest.TestCase):
                 )
                 self.assertEqual(output[output_name], full_value)
 
+    def test_worker_preflights_skip_only_confirmed_frontend_changes(self) -> None:
+        files = [
+            {"filename": "rhwp-studio/src/main.ts", "status": "modified"},
+            {
+                "filename": "rhwp-studio/e2e/save-shortcut-browser-default.test.mjs",
+                "status": "modified",
+            },
+        ]
+        for name, (_, _, output_name, skip_value, full_value) in WORKER_PREFLIGHTS.items():
+            with self.subTest(workflow=name):
+                workflow = WORKER_PREFLIGHTS[name][0].read_text(encoding="utf-8")
+                checkout = workflow.split(
+                    "- name: Check out trusted CI impact classifier", 1
+                )[1].split("\n      #", 1)[0]
+                self.assertIn("ref: ${{ github.event.pull_request.base.sha }}", checkout)
+                self.assertIn("persist-credentials: false", checkout)
+                self.assertIn("sparse-checkout: scripts/ci-impact-classifier.cjs", checkout)
+                output = self._run_worker_preflight(name, files=files, classifier_state="success")
+                self.assertEqual(output[output_name], skip_value)
+                self.assertIn("frontend-only-no-rust-", output["reason"])
+                for path in (
+                    "src/lib.rs", "src/renderer/layout.rs", "Cargo.lock", "scripts/rust-test-suite-manifest.mjs",
+                    "scripts/run-prop-roundtrip.mjs", "scripts/run-adapter-diff.mjs", "tools/adapter_diff/harness.py",
+                    "rhwp-studio/e2e/pdf-render-diff-report.mjs", "samples/fixture.hwp", "unknown/path.txt",
+                ):
+                    output = self._run_worker_preflight(
+                        name,
+                        files=[*files, {"filename": path, "status": "modified"}],
+                        classifier_state="success",
+                    )
+                    self.assertEqual(output[output_name], full_value, path)
+                for classifier_state in ("failure", "missing", "old-base"):
+                    output = self._run_worker_preflight(
+                        name, files=files, classifier_state=classifier_state
+                    )
+                    self.assertEqual(output[output_name], full_value, classifier_state)
+                output = self._run_worker_preflight(
+                    name, files=files, classifier_state="success", changed_files=3
+                )
+                self.assertEqual(output[output_name], full_value)
+                self.assertEqual(output["reason"], "pull-file-list-incomplete")
+                output = self._run_worker_preflight(
+                    name, files=files, classifier_state="success", event_name="workflow_dispatch"
+                )
+                self.assertEqual(output[output_name], full_value)
+
     def _run_worker_preflight(
         self,
         name: str,
@@ -799,6 +846,9 @@ class ReviewOnlyFastPassWorkflowTests(unittest.TestCase):
         commits: list[dict[str, object]] | None = None,
         runs: list[dict[str, object]] | None = None,
         base_sha: str = "b" * 40,
+        classifier_state: str = "failure",
+        changed_files: int | None = None,
+        event_name: str = "pull_request",
     ) -> dict[str, str]:
         workflow_path, end_marker, _, _, _ = WORKER_PREFLIGHTS[name]
         workflow = workflow_path.read_text(encoding="utf-8")
@@ -810,6 +860,8 @@ class ReviewOnlyFastPassWorkflowTests(unittest.TestCase):
             "files": files,
             "commits": commits or [],
             "runs": runs or [],
+            "changed_files": len(files) if changed_files is None else changed_files,
+            "event_name": event_name,
         }
         harness = textwrap.dedent(
             """
@@ -846,11 +898,11 @@ class ReviewOnlyFastPassWorkflowTests(unittest.TestCase):
               },
             };
             const context = {
-              eventName: 'pull_request',
+              eventName: fixture.event_name,
               repo: { owner: 'edwardkim', repo: 'rhwp' },
               payload: {
                 pull_request: {
-                  changed_files: fixture.files.length,
+                  changed_files: fixture.changed_files,
                   number: 5772,
                   created_at: '2026-08-20T00:00:00Z',
                   base: { ref: 'devel', sha: %(base_sha)s },
@@ -861,6 +913,7 @@ class ReviewOnlyFastPassWorkflowTests(unittest.TestCase):
             const core = {
               setOutput: (key, value) => { outputs[key] = String(value); },
               info: () => {},
+              warning: () => {},
             };
             (async () => {
             %(script)s
@@ -874,14 +927,26 @@ class ReviewOnlyFastPassWorkflowTests(unittest.TestCase):
             "script": textwrap.indent(script, "  "),
             "base_sha": json.dumps(base_sha),
         }
-        completed = subprocess.run(
-            ["node"],
-            input=harness,
-            check=False,
-            text=True,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-        )
+        with tempfile.TemporaryDirectory() as workspace:
+            classifier = Path(workspace) / ".trusted-ci-impact/scripts/ci-impact-classifier.cjs"
+            if classifier_state in ("success", "old-base"):
+                classifier.parent.mkdir(parents=True)
+                classifier.write_text(
+                    (ROOT / "scripts/ci-impact-classifier.cjs").read_text(encoding="utf-8")
+                    if classifier_state == "success" else "module.exports = {};\n",
+                    encoding="utf-8",
+                )
+            env = {
+                **os.environ,
+                "GITHUB_WORKSPACE": workspace,
+                "TRUSTED_CLASSIFIER_CHECKOUT": (
+                    "failure" if classifier_state == "failure" else "success"
+                ),
+            }
+            completed = subprocess.run(
+                ["node"], input=harness, check=False, text=True,
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env,
+            )
         self.assertEqual(completed.returncode, 0, completed.stderr)
         return json.loads(completed.stdout)
 
@@ -1024,7 +1089,11 @@ class ReviewOnlyFastPassWorkflowTests(unittest.TestCase):
             const outputs = {};
             const listFiles = Symbol('pulls.listFiles');
             const listCommits = Symbol('pulls.listCommits');
-            const listWorkflowRuns = Symbol('actions.listWorkflowRuns');
+            const listWorkflowRuns = async ({ head_sha, page = 1, per_page }) => {
+              const runs = fixture.runs.filter(run => !head_sha || run.head_sha === head_sha);
+              const start = (page - 1) * per_page;
+              return { data: { total_count: runs.length, workflow_runs: runs.slice(start, start + per_page) } };
+            };
             const listJobsForWorkflowRun = Symbol('actions.listJobsForWorkflowRun');
             const listChecksForRef = Symbol('checks.listForRef');
             const listCommitStatusesForRef = Symbol('repos.listCommitStatusesForRef');

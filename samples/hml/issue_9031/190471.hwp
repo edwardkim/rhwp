@@ -1,0 +1,1792 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no" ?>
+<HWPML Style="embed" SubVersion="7.0.0.0" Version="2.7">
+<HEAD SecCnt="1">
+<MAPPINGTABLE>
+<FACENAMELIST>
+<FONTFACE Lang="Hangul" Count="11">
+<FONT Id="0" Type="ttf" Name="바탕">
+<TYPEINFO ArmStyle="1" Contrast="0" FamilyType="2" Letterform="1" Midline="1" Proportion="0" StrokeVariation="1" Weight="6" XHeight="1"/>
+</FONT>
+<FONT Id="1" Type="ttf" Name="굴림">
+<TYPEINFO ArmStyle="1" Contrast="0" FamilyType="2" Letterform="1" Midline="1" Proportion="0" StrokeVariation="1" Weight="6" XHeight="1"/>
+</FONT>
+<FONT Id="2" Type="ttf" Name="맑은 고딕">
+<TYPEINFO ArmStyle="0" Contrast="2" FamilyType="2" Letterform="2" Midline="0" Proportion="3" StrokeVariation="0" Weight="5" XHeight="4"/>
+</FONT>
+<FONT Id="3" Type="hft" Name="한양신명조">
+<TYPEINFO ArmStyle="0" Contrast="0" FamilyType="1" Letterform="0" Midline="0" Proportion="0" StrokeVariation="0" Weight="0" XHeight="0"/>
+</FONT>
+<FONT Id="4" Type="ttf" Name="돋움">
+<TYPEINFO ArmStyle="1" Contrast="0" FamilyType="2" Letterform="1" Midline="1" Proportion="0" StrokeVariation="1" Weight="6" XHeight="1"/>
+</FONT>
+<FONT Id="5" Type="ttf" Name="궁서">
+<TYPEINFO ArmStyle="1" Contrast="0" FamilyType="2" Letterform="1" Midline="1" Proportion="0" StrokeVariation="1" Weight="6" XHeight="1"/>
+</FONT>
+<FONT Id="6" Type="hft" Name="명조">
+<TYPEINFO ArmStyle="0" Contrast="0" FamilyType="1" Letterform="0" Midline="0" Proportion="0" StrokeVariation="0" Weight="0" XHeight="0"/>
+</FONT>
+<FONT Id="7" Type="ttf" Name="HY신명조">
+<TYPEINFO ArmStyle="1" Contrast="0" FamilyType="2" Letterform="1" Midline="1" Proportion="0" StrokeVariation="1" Weight="6" XHeight="1"/>
+</FONT>
+<FONT Id="8" Type="ttf" Name="HY중고딕">
+<TYPEINFO ArmStyle="1" Contrast="0" FamilyType="2" Letterform="1" Midline="1" Proportion="0" StrokeVariation="1" Weight="6" XHeight="1"/>
+</FONT>
+<FONT Id="9" Type="ttf" Name="HY견고딕">
+<TYPEINFO ArmStyle="1" Contrast="0" FamilyType="2" Letterform="1" Midline="1" Proportion="0" StrokeVariation="1" Weight="6" XHeight="1"/>
+</FONT>
+<FONT Id="10" Type="hft" Name="휴먼명조">
+<TYPEINFO ArmStyle="0" Contrast="0" FamilyType="1" Letterform="0" Midline="0" Proportion="0" StrokeVariation="0" Weight="0" XHeight="0"/>
+</FONT>
+</FONTFACE>
+<FONTFACE Lang="Hanja" Count="11">
+<FONT Id="0" Type="ttf" Name="바탕">
+<TYPEINFO ArmStyle="1" Contrast="0" FamilyType="2" Letterform="1" Midline="1" Proportion="0" StrokeVariation="1" Weight="6" XHeight="1"/>
+</FONT>
+<FONT Id="1" Type="ttf" Name="굴림">
+<TYPEINFO ArmStyle="1" Contrast="0" FamilyType="2" Letterform="1" Midline="1" Proportion="0" StrokeVariation="1" Weight="6" XHeight="1"/>
+</FONT>
+<FONT Id="2" Type="ttf" Name="맑은 고딕">
+<TYPEINFO ArmStyle="0" Contrast="2" FamilyType="2" Letterform="2" Midline="0" Proportion="3" StrokeVariation="0" Weight="5" XHeight="4"/>
+</FONT>
+<FONT Id="3" Type="hft" Name="한양신명조">
+<TYPEINFO ArmStyle="0" Contrast="0" FamilyType="1" Letterform="0" Midline="0" Proportion="0" StrokeVariation="0" Weight="0" XHeight="0"/>
+</FONT>
+<FONT Id="4" Type="ttf" Name="돋움">
+<TYPEINFO ArmStyle="1" Contrast="0" FamilyType="2" Letterform="1" Midline="1" Proportion="0" StrokeVariation="1" Weight="6" XHeight="1"/>
+</FONT>
+<FONT Id="5" Type="ttf" Name="궁서">
+<TYPEINFO ArmStyle="1" Contrast="0" FamilyType="2" Letterform="1" Midline="1" Proportion="0" StrokeVariation="1" Weight="6" XHeight="1"/>
+</FONT>
+<FONT Id="6" Type="hft" Name="명조">
+<TYPEINFO ArmStyle="0" Contrast="0" FamilyType="1" Letterform="0" Midline="0" Proportion="0" StrokeVariation="0" Weight="0" XHeight="0"/>
+</FONT>
+<FONT Id="7" Type="ttf" Name="HY신명조">
+<TYPEINFO ArmStyle="1" Contrast="0" FamilyType="2" Letterform="1" Midline="1" Proportion="0" StrokeVariation="1" Weight="6" XHeight="1"/>
+</FONT>
+<FONT Id="8" Type="ttf" Name="HY중고딕">
+<TYPEINFO ArmStyle="1" Contrast="0" FamilyType="2" Letterform="1" Midline="1" Proportion="0" StrokeVariation="1" Weight="6" XHeight="1"/>
+</FONT>
+<FONT Id="9" Type="ttf" Name="HY견고딕">
+<TYPEINFO ArmStyle="1" Contrast="0" FamilyType="2" Letterform="1" Midline="1" Proportion="0" StrokeVariation="1" Weight="6" XHeight="1"/>
+</FONT>
+<FONT Id="10" Type="hft" Name="휴먼명조">
+<TYPEINFO ArmStyle="0" Contrast="0" FamilyType="1" Letterform="0" Midline="0" Proportion="0" StrokeVariation="0" Weight="0" XHeight="0"/>
+</FONT>
+</FONTFACE>
+<FONTFACE Lang="Japanese" Count="11">
+<FONT Id="0" Type="ttf" Name="바탕">
+<TYPEINFO ArmStyle="1" Contrast="0" FamilyType="2" Letterform="1" Midline="1" Proportion="0" StrokeVariation="1" Weight="6" XHeight="1"/>
+</FONT>
+<FONT Id="1" Type="ttf" Name="굴림">
+<TYPEINFO ArmStyle="1" Contrast="0" FamilyType="2" Letterform="1" Midline="1" Proportion="0" StrokeVariation="1" Weight="6" XHeight="1"/>
+</FONT>
+<FONT Id="2" Type="ttf" Name="맑은 고딕">
+<TYPEINFO ArmStyle="0" Contrast="2" FamilyType="2" Letterform="2" Midline="0" Proportion="3" StrokeVariation="0" Weight="5" XHeight="4"/>
+</FONT>
+<FONT Id="3" Type="hft" Name="한양신명조">
+<TYPEINFO ArmStyle="0" Contrast="0" FamilyType="1" Letterform="0" Midline="0" Proportion="0" StrokeVariation="0" Weight="0" XHeight="0"/>
+</FONT>
+<FONT Id="4" Type="ttf" Name="돋움">
+<TYPEINFO ArmStyle="1" Contrast="0" FamilyType="2" Letterform="1" Midline="1" Proportion="0" StrokeVariation="1" Weight="6" XHeight="1"/>
+</FONT>
+<FONT Id="5" Type="ttf" Name="궁서">
+<TYPEINFO ArmStyle="1" Contrast="0" FamilyType="2" Letterform="1" Midline="1" Proportion="0" StrokeVariation="1" Weight="6" XHeight="1"/>
+</FONT>
+<FONT Id="6" Type="hft" Name="명조">
+<TYPEINFO ArmStyle="0" Contrast="0" FamilyType="1" Letterform="0" Midline="0" Proportion="0" StrokeVariation="0" Weight="0" XHeight="0"/>
+</FONT>
+<FONT Id="7" Type="ttf" Name="HY신명조">
+<TYPEINFO ArmStyle="1" Contrast="0" FamilyType="2" Letterform="1" Midline="1" Proportion="0" StrokeVariation="1" Weight="6" XHeight="1"/>
+</FONT>
+<FONT Id="8" Type="ttf" Name="HY중고딕">
+<TYPEINFO ArmStyle="1" Contrast="0" FamilyType="2" Letterform="1" Midline="1" Proportion="0" StrokeVariation="1" Weight="6" XHeight="1"/>
+</FONT>
+<FONT Id="9" Type="ttf" Name="HY견고딕">
+<TYPEINFO ArmStyle="1" Contrast="0" FamilyType="2" Letterform="1" Midline="1" Proportion="0" StrokeVariation="1" Weight="6" XHeight="1"/>
+</FONT>
+<FONT Id="10" Type="hft" Name="휴먼명조">
+<TYPEINFO ArmStyle="0" Contrast="0" FamilyType="1" Letterform="0" Midline="0" Proportion="0" StrokeVariation="0" Weight="0" XHeight="0"/>
+</FONT>
+</FONTFACE>
+<FONTFACE Lang="Latin" Count="11">
+<FONT Id="0" Type="ttf" Name="바탕">
+<TYPEINFO ArmStyle="1" Contrast="0" FamilyType="2" Letterform="1" Midline="1" Proportion="0" StrokeVariation="1" Weight="6" XHeight="1"/>
+</FONT>
+<FONT Id="1" Type="ttf" Name="굴림">
+<TYPEINFO ArmStyle="1" Contrast="0" FamilyType="2" Letterform="1" Midline="1" Proportion="0" StrokeVariation="1" Weight="6" XHeight="1"/>
+</FONT>
+<FONT Id="2" Type="ttf" Name="맑은 고딕">
+<TYPEINFO ArmStyle="0" Contrast="2" FamilyType="2" Letterform="2" Midline="0" Proportion="3" StrokeVariation="0" Weight="5" XHeight="4"/>
+</FONT>
+<FONT Id="3" Type="hft" Name="한양신명조">
+<TYPEINFO ArmStyle="0" Contrast="0" FamilyType="1" Letterform="0" Midline="0" Proportion="0" StrokeVariation="0" Weight="0" XHeight="0"/>
+</FONT>
+<FONT Id="4" Type="ttf" Name="돋움">
+<TYPEINFO ArmStyle="1" Contrast="0" FamilyType="2" Letterform="1" Midline="1" Proportion="0" StrokeVariation="1" Weight="6" XHeight="1"/>
+</FONT>
+<FONT Id="5" Type="ttf" Name="궁서">
+<TYPEINFO ArmStyle="1" Contrast="0" FamilyType="2" Letterform="1" Midline="1" Proportion="0" StrokeVariation="1" Weight="6" XHeight="1"/>
+</FONT>
+<FONT Id="6" Type="hft" Name="명조">
+<TYPEINFO ArmStyle="0" Contrast="0" FamilyType="1" Letterform="0" Midline="0" Proportion="0" StrokeVariation="0" Weight="0" XHeight="0"/>
+</FONT>
+<FONT Id="7" Type="ttf" Name="HY신명조">
+<TYPEINFO ArmStyle="1" Contrast="0" FamilyType="2" Letterform="1" Midline="1" Proportion="0" StrokeVariation="1" Weight="6" XHeight="1"/>
+</FONT>
+<FONT Id="8" Type="ttf" Name="HY중고딕">
+<TYPEINFO ArmStyle="1" Contrast="0" FamilyType="2" Letterform="1" Midline="1" Proportion="0" StrokeVariation="1" Weight="6" XHeight="1"/>
+</FONT>
+<FONT Id="9" Type="ttf" Name="HY견고딕">
+<TYPEINFO ArmStyle="1" Contrast="0" FamilyType="2" Letterform="1" Midline="1" Proportion="0" StrokeVariation="1" Weight="6" XHeight="1"/>
+</FONT>
+<FONT Id="10" Type="hft" Name="휴먼명조">
+<TYPEINFO ArmStyle="0" Contrast="0" FamilyType="1" Letterform="0" Midline="0" Proportion="0" StrokeVariation="0" Weight="0" XHeight="0"/>
+</FONT>
+</FONTFACE>
+<FONTFACE Lang="Other" Count="11">
+<FONT Id="0" Type="ttf" Name="바탕">
+<TYPEINFO ArmStyle="1" Contrast="0" FamilyType="2" Letterform="1" Midline="1" Proportion="0" StrokeVariation="1" Weight="6" XHeight="1"/>
+</FONT>
+<FONT Id="1" Type="ttf" Name="굴림">
+<TYPEINFO ArmStyle="1" Contrast="0" FamilyType="2" Letterform="1" Midline="1" Proportion="0" StrokeVariation="1" Weight="6" XHeight="1"/>
+</FONT>
+<FONT Id="2" Type="ttf" Name="맑은 고딕">
+<TYPEINFO ArmStyle="0" Contrast="2" FamilyType="2" Letterform="2" Midline="0" Proportion="3" StrokeVariation="0" Weight="5" XHeight="4"/>
+</FONT>
+<FONT Id="3" Type="hft" Name="한양신명조">
+<TYPEINFO ArmStyle="0" Contrast="0" FamilyType="1" Letterform="0" Midline="0" Proportion="0" StrokeVariation="0" Weight="0" XHeight="0"/>
+</FONT>
+<FONT Id="4" Type="ttf" Name="돋움">
+<TYPEINFO ArmStyle="1" Contrast="0" FamilyType="2" Letterform="1" Midline="1" Proportion="0" StrokeVariation="1" Weight="6" XHeight="1"/>
+</FONT>
+<FONT Id="5" Type="ttf" Name="궁서">
+<TYPEINFO ArmStyle="1" Contrast="0" FamilyType="2" Letterform="1" Midline="1" Proportion="0" StrokeVariation="1" Weight="6" XHeight="1"/>
+</FONT>
+<FONT Id="6" Type="hft" Name="명조">
+<TYPEINFO ArmStyle="0" Contrast="0" FamilyType="1" Letterform="0" Midline="0" Proportion="0" StrokeVariation="0" Weight="0" XHeight="0"/>
+</FONT>
+<FONT Id="7" Type="ttf" Name="HY신명조">
+<TYPEINFO ArmStyle="1" Contrast="0" FamilyType="2" Letterform="1" Midline="1" Proportion="0" StrokeVariation="1" Weight="6" XHeight="1"/>
+</FONT>
+<FONT Id="8" Type="ttf" Name="HY중고딕">
+<TYPEINFO ArmStyle="1" Contrast="0" FamilyType="2" Letterform="1" Midline="1" Proportion="0" StrokeVariation="1" Weight="6" XHeight="1"/>
+</FONT>
+<FONT Id="9" Type="ttf" Name="HY견고딕">
+<TYPEINFO ArmStyle="1" Contrast="0" FamilyType="2" Letterform="1" Midline="1" Proportion="0" StrokeVariation="1" Weight="6" XHeight="1"/>
+</FONT>
+<FONT Id="10" Type="hft" Name="휴먼명조">
+<TYPEINFO ArmStyle="0" Contrast="0" FamilyType="1" Letterform="0" Midline="0" Proportion="0" StrokeVariation="0" Weight="0" XHeight="0"/>
+</FONT>
+</FONTFACE>
+<FONTFACE Lang="Symbol" Count="11">
+<FONT Id="0" Type="ttf" Name="바탕">
+<TYPEINFO ArmStyle="1" Contrast="0" FamilyType="2" Letterform="1" Midline="1" Proportion="0" StrokeVariation="1" Weight="6" XHeight="1"/>
+</FONT>
+<FONT Id="1" Type="ttf" Name="굴림">
+<TYPEINFO ArmStyle="1" Contrast="0" FamilyType="2" Letterform="1" Midline="1" Proportion="0" StrokeVariation="1" Weight="6" XHeight="1"/>
+</FONT>
+<FONT Id="2" Type="ttf" Name="맑은 고딕">
+<TYPEINFO ArmStyle="0" Contrast="2" FamilyType="2" Letterform="2" Midline="0" Proportion="3" StrokeVariation="0" Weight="5" XHeight="4"/>
+</FONT>
+<FONT Id="3" Type="hft" Name="한양신명조">
+<TYPEINFO ArmStyle="0" Contrast="0" FamilyType="1" Letterform="0" Midline="0" Proportion="0" StrokeVariation="0" Weight="0" XHeight="0"/>
+</FONT>
+<FONT Id="4" Type="ttf" Name="돋움">
+<TYPEINFO ArmStyle="1" Contrast="0" FamilyType="2" Letterform="1" Midline="1" Proportion="0" StrokeVariation="1" Weight="6" XHeight="1"/>
+</FONT>
+<FONT Id="5" Type="ttf" Name="궁서">
+<TYPEINFO ArmStyle="1" Contrast="0" FamilyType="2" Letterform="1" Midline="1" Proportion="0" StrokeVariation="1" Weight="6" XHeight="1"/>
+</FONT>
+<FONT Id="6" Type="hft" Name="명조">
+<TYPEINFO ArmStyle="0" Contrast="0" FamilyType="1" Letterform="0" Midline="0" Proportion="0" StrokeVariation="0" Weight="0" XHeight="0"/>
+</FONT>
+<FONT Id="7" Type="ttf" Name="HY신명조">
+<TYPEINFO ArmStyle="1" Contrast="0" FamilyType="2" Letterform="1" Midline="1" Proportion="0" StrokeVariation="1" Weight="6" XHeight="1"/>
+</FONT>
+<FONT Id="8" Type="ttf" Name="HY중고딕">
+<TYPEINFO ArmStyle="1" Contrast="0" FamilyType="2" Letterform="1" Midline="1" Proportion="0" StrokeVariation="1" Weight="6" XHeight="1"/>
+</FONT>
+<FONT Id="9" Type="ttf" Name="HY견고딕">
+<TYPEINFO ArmStyle="1" Contrast="0" FamilyType="2" Letterform="1" Midline="1" Proportion="0" StrokeVariation="1" Weight="6" XHeight="1"/>
+</FONT>
+<FONT Id="10" Type="hft" Name="휴먼명조">
+<TYPEINFO ArmStyle="0" Contrast="0" FamilyType="1" Letterform="0" Midline="0" Proportion="0" StrokeVariation="0" Weight="0" XHeight="0"/>
+</FONT>
+</FONTFACE>
+<FONTFACE Lang="User" Count="11">
+<FONT Id="0" Type="ttf" Name="바탕">
+<TYPEINFO ArmStyle="1" Contrast="0" FamilyType="2" Letterform="1" Midline="1" Proportion="0" StrokeVariation="1" Weight="6" XHeight="1"/>
+</FONT>
+<FONT Id="1" Type="ttf" Name="굴림">
+<TYPEINFO ArmStyle="1" Contrast="0" FamilyType="2" Letterform="1" Midline="1" Proportion="0" StrokeVariation="1" Weight="6" XHeight="1"/>
+</FONT>
+<FONT Id="2" Type="ttf" Name="맑은 고딕">
+<TYPEINFO ArmStyle="0" Contrast="2" FamilyType="2" Letterform="2" Midline="0" Proportion="3" StrokeVariation="0" Weight="5" XHeight="4"/>
+</FONT>
+<FONT Id="3" Type="hft" Name="한양신명조">
+<TYPEINFO ArmStyle="0" Contrast="0" FamilyType="1" Letterform="0" Midline="0" Proportion="0" StrokeVariation="0" Weight="0" XHeight="0"/>
+</FONT>
+<FONT Id="4" Type="ttf" Name="돋움">
+<TYPEINFO ArmStyle="1" Contrast="0" FamilyType="2" Letterform="1" Midline="1" Proportion="0" StrokeVariation="1" Weight="6" XHeight="1"/>
+</FONT>
+<FONT Id="5" Type="ttf" Name="궁서">
+<TYPEINFO ArmStyle="1" Contrast="0" FamilyType="2" Letterform="1" Midline="1" Proportion="0" StrokeVariation="1" Weight="6" XHeight="1"/>
+</FONT>
+<FONT Id="6" Type="hft" Name="명조">
+<TYPEINFO ArmStyle="0" Contrast="0" FamilyType="1" Letterform="0" Midline="0" Proportion="0" StrokeVariation="0" Weight="0" XHeight="0"/>
+</FONT>
+<FONT Id="7" Type="ttf" Name="HY신명조">
+<TYPEINFO ArmStyle="1" Contrast="0" FamilyType="2" Letterform="1" Midline="1" Proportion="0" StrokeVariation="1" Weight="6" XHeight="1"/>
+</FONT>
+<FONT Id="8" Type="ttf" Name="HY중고딕">
+<TYPEINFO ArmStyle="1" Contrast="0" FamilyType="2" Letterform="1" Midline="1" Proportion="0" StrokeVariation="1" Weight="6" XHeight="1"/>
+</FONT>
+<FONT Id="9" Type="ttf" Name="HY견고딕">
+<TYPEINFO ArmStyle="1" Contrast="0" FamilyType="2" Letterform="1" Midline="1" Proportion="0" StrokeVariation="1" Weight="6" XHeight="1"/>
+</FONT>
+<FONT Id="10" Type="hft" Name="휴먼명조">
+<TYPEINFO ArmStyle="0" Contrast="0" FamilyType="1" Letterform="0" Midline="0" Proportion="0" StrokeVariation="0" Weight="0" XHeight="0"/>
+</FONT>
+</FONTFACE>
+</FACENAMELIST>
+<CHARSHAPELIST Count="26">
+<CHARSHAPE Id="0" TextColor="0" ShadeColor="4294967295" Height="1000" SymMark="0" UseFontSpace="false" UseKerning="false">
+<FONTID Hangul="0" Hanja="0" Japanese="0" Latin="0" Other="0" Symbol="0" User="0"/>
+<RATIO Hangul="100" Hanja="100" Japanese="100" Latin="100" Other="100" Symbol="100" User="100"/>
+<CHARSPACING Hangul="0" Hanja="0" Japanese="0" Latin="0" Other="0" Symbol="0" User="0"/>
+<RELSIZE Hangul="100" Hanja="100" Japanese="100" Latin="100" Other="100" Symbol="100" User="100"/>
+<CHAROFFSET Hangul="0" Hanja="0" Japanese="0" Latin="0" Other="0" Symbol="0" User="0"/>
+</CHARSHAPE>
+<CHARSHAPE Id="1" TextColor="0" ShadeColor="4294967295" Height="1000" SymMark="0" UseFontSpace="false" UseKerning="false">
+<FONTID Hangul="4" Hanja="4" Japanese="4" Latin="4" Other="4" Symbol="4" User="4"/>
+<RATIO Hangul="100" Hanja="100" Japanese="100" Latin="100" Other="100" Symbol="100" User="100"/>
+<CHARSPACING Hangul="0" Hanja="0" Japanese="0" Latin="0" Other="0" Symbol="0" User="0"/>
+<RELSIZE Hangul="100" Hanja="100" Japanese="100" Latin="100" Other="100" Symbol="100" User="100"/>
+<CHAROFFSET Hangul="0" Hanja="0" Japanese="0" Latin="0" Other="0" Symbol="0" User="0"/>
+<BOLD/>
+</CHARSHAPE>
+<CHARSHAPE Id="2" TextColor="0" ShadeColor="4294967295" Height="1400" SymMark="0" UseFontSpace="false" UseKerning="false">
+<FONTID Hangul="2" Hanja="2" Japanese="2" Latin="2" Other="2" Symbol="2" User="2"/>
+<RATIO Hangul="100" Hanja="100" Japanese="100" Latin="100" Other="100" Symbol="100" User="100"/>
+<CHARSPACING Hangul="0" Hanja="0" Japanese="0" Latin="0" Other="0" Symbol="0" User="0"/>
+<RELSIZE Hangul="100" Hanja="100" Japanese="100" Latin="100" Other="100" Symbol="100" User="100"/>
+<CHAROFFSET Hangul="0" Hanja="0" Japanese="0" Latin="0" Other="0" Symbol="0" User="0"/>
+<BOLD/>
+</CHARSHAPE>
+<CHARSHAPE Id="3" TextColor="16711680" ShadeColor="4294967295" Height="1000" SymMark="0" UseFontSpace="false" UseKerning="false">
+<FONTID Hangul="2" Hanja="2" Japanese="2" Latin="2" Other="2" Symbol="2" User="2"/>
+<RATIO Hangul="100" Hanja="100" Japanese="100" Latin="100" Other="100" Symbol="100" User="100"/>
+<CHARSPACING Hangul="0" Hanja="0" Japanese="0" Latin="0" Other="0" Symbol="0" User="0"/>
+<RELSIZE Hangul="100" Hanja="100" Japanese="100" Latin="100" Other="100" Symbol="100" User="100"/>
+<CHAROFFSET Hangul="0" Hanja="0" Japanese="0" Latin="0" Other="0" Symbol="0" User="0"/>
+</CHARSHAPE>
+<CHARSHAPE Id="4" TextColor="0" ShadeColor="4294967295" Height="900" SymMark="0" UseFontSpace="false" UseKerning="false">
+<FONTID Hangul="2" Hanja="2" Japanese="2" Latin="2" Other="2" Symbol="2" User="2"/>
+<RATIO Hangul="100" Hanja="100" Japanese="100" Latin="100" Other="100" Symbol="100" User="100"/>
+<CHARSPACING Hangul="0" Hanja="0" Japanese="0" Latin="0" Other="0" Symbol="0" User="0"/>
+<RELSIZE Hangul="100" Hanja="100" Japanese="100" Latin="100" Other="100" Symbol="100" User="100"/>
+<CHAROFFSET Hangul="0" Hanja="0" Japanese="0" Latin="0" Other="0" Symbol="0" User="0"/>
+</CHARSHAPE>
+<CHARSHAPE Id="5" TextColor="0" ShadeColor="4294967295" Height="900" SymMark="0" UseFontSpace="false" UseKerning="false">
+<FONTID Hangul="2" Hanja="2" Japanese="2" Latin="2" Other="2" Symbol="2" User="2"/>
+<RATIO Hangul="100" Hanja="100" Japanese="100" Latin="100" Other="100" Symbol="100" User="100"/>
+<CHARSPACING Hangul="0" Hanja="0" Japanese="0" Latin="0" Other="0" Symbol="0" User="0"/>
+<RELSIZE Hangul="100" Hanja="100" Japanese="100" Latin="100" Other="100" Symbol="100" User="100"/>
+<CHAROFFSET Hangul="0" Hanja="0" Japanese="0" Latin="0" Other="0" Symbol="0" User="0"/>
+</CHARSHAPE>
+<CHARSHAPE Id="6" TextColor="0" ShadeColor="4294967295" Height="1100" SymMark="0" UseFontSpace="false" UseKerning="false">
+<FONTID Hangul="2" Hanja="2" Japanese="2" Latin="2" Other="2" Symbol="2" User="2"/>
+<RATIO Hangul="100" Hanja="100" Japanese="100" Latin="100" Other="100" Symbol="100" User="100"/>
+<CHARSPACING Hangul="0" Hanja="0" Japanese="0" Latin="0" Other="0" Symbol="0" User="0"/>
+<RELSIZE Hangul="100" Hanja="100" Japanese="100" Latin="100" Other="100" Symbol="100" User="100"/>
+<CHAROFFSET Hangul="0" Hanja="0" Japanese="0" Latin="0" Other="0" Symbol="0" User="0"/>
+<BOLD/>
+</CHARSHAPE>
+<CHARSHAPE Id="7" TextColor="16711680" ShadeColor="4294967295" Height="1100" SymMark="0" UseFontSpace="false" UseKerning="false">
+<FONTID Hangul="2" Hanja="2" Japanese="2" Latin="2" Other="2" Symbol="2" User="2"/>
+<RATIO Hangul="100" Hanja="100" Japanese="100" Latin="100" Other="100" Symbol="100" User="100"/>
+<CHARSPACING Hangul="0" Hanja="0" Japanese="0" Latin="0" Other="0" Symbol="0" User="0"/>
+<RELSIZE Hangul="100" Hanja="100" Japanese="100" Latin="100" Other="100" Symbol="100" User="100"/>
+<CHAROFFSET Hangul="0" Hanja="0" Japanese="0" Latin="0" Other="0" Symbol="0" User="0"/>
+</CHARSHAPE>
+<CHARSHAPE Id="8" TextColor="0" ShadeColor="4294967295" Height="1000" SymMark="0" UseFontSpace="false" UseKerning="false">
+<FONTID Hangul="2" Hanja="2" Japanese="2" Latin="2" Other="2" Symbol="2" User="2"/>
+<RATIO Hangul="100" Hanja="100" Japanese="100" Latin="100" Other="100" Symbol="100" User="100"/>
+<CHARSPACING Hangul="0" Hanja="0" Japanese="0" Latin="0" Other="0" Symbol="0" User="0"/>
+<RELSIZE Hangul="100" Hanja="100" Japanese="100" Latin="100" Other="100" Symbol="100" User="100"/>
+<CHAROFFSET Hangul="0" Hanja="0" Japanese="0" Latin="0" Other="0" Symbol="0" User="0"/>
+<BOLD/>
+</CHARSHAPE>
+<CHARSHAPE Id="9" TextColor="16711680" ShadeColor="4294967295" Height="1000" SymMark="0" UseFontSpace="false" UseKerning="false">
+<FONTID Hangul="2" Hanja="2" Japanese="2" Latin="2" Other="2" Symbol="2" User="2"/>
+<RATIO Hangul="100" Hanja="100" Japanese="100" Latin="100" Other="100" Symbol="100" User="100"/>
+<CHARSPACING Hangul="0" Hanja="0" Japanese="0" Latin="0" Other="0" Symbol="0" User="0"/>
+<RELSIZE Hangul="100" Hanja="100" Japanese="100" Latin="100" Other="100" Symbol="100" User="100"/>
+<CHAROFFSET Hangul="0" Hanja="0" Japanese="0" Latin="0" Other="0" Symbol="0" User="0"/>
+</CHARSHAPE>
+<CHARSHAPE Id="10" TextColor="0" ShadeColor="4294967295" Height="1000" SymMark="0" UseFontSpace="false" UseKerning="false">
+<FONTID Hangul="2" Hanja="2" Japanese="2" Latin="2" Other="2" Symbol="2" User="2"/>
+<RATIO Hangul="100" Hanja="100" Japanese="100" Latin="100" Other="100" Symbol="100" User="100"/>
+<CHARSPACING Hangul="0" Hanja="0" Japanese="0" Latin="0" Other="0" Symbol="0" User="0"/>
+<RELSIZE Hangul="100" Hanja="100" Japanese="100" Latin="100" Other="100" Symbol="100" User="100"/>
+<CHAROFFSET Hangul="0" Hanja="0" Japanese="0" Latin="0" Other="0" Symbol="0" User="0"/>
+<BOLD/>
+</CHARSHAPE>
+<CHARSHAPE Id="11" TextColor="0" ShadeColor="4294967295" Height="1000" SymMark="0" UseFontSpace="false" UseKerning="false">
+<FONTID Hangul="2" Hanja="2" Japanese="2" Latin="2" Other="2" Symbol="2" User="2"/>
+<RATIO Hangul="100" Hanja="100" Japanese="100" Latin="100" Other="100" Symbol="100" User="100"/>
+<CHARSPACING Hangul="0" Hanja="0" Japanese="0" Latin="0" Other="0" Symbol="0" User="0"/>
+<RELSIZE Hangul="100" Hanja="100" Japanese="100" Latin="100" Other="100" Symbol="100" User="100"/>
+<CHAROFFSET Hangul="0" Hanja="0" Japanese="0" Latin="0" Other="0" Symbol="0" User="0"/>
+</CHARSHAPE>
+<CHARSHAPE Id="12" TextColor="16711680" ShadeColor="4294967295" Height="1000" SymMark="0" UseFontSpace="false" UseKerning="false">
+<FONTID Hangul="2" Hanja="2" Japanese="2" Latin="2" Other="2" Symbol="2" User="2"/>
+<RATIO Hangul="100" Hanja="100" Japanese="100" Latin="100" Other="100" Symbol="100" User="100"/>
+<CHARSPACING Hangul="0" Hanja="0" Japanese="0" Latin="0" Other="0" Symbol="0" User="0"/>
+<RELSIZE Hangul="100" Hanja="100" Japanese="100" Latin="100" Other="100" Symbol="100" User="100"/>
+<CHAROFFSET Hangul="0" Hanja="0" Japanese="0" Latin="0" Other="0" Symbol="0" User="0"/>
+</CHARSHAPE>
+<CHARSHAPE Id="13" TextColor="16711680" ShadeColor="4294967295" Height="1000" SymMark="0" UseFontSpace="false" UseKerning="false">
+<FONTID Hangul="2" Hanja="2" Japanese="2" Latin="2" Other="2" Symbol="2" User="2"/>
+<RATIO Hangul="100" Hanja="100" Japanese="100" Latin="100" Other="100" Symbol="100" User="100"/>
+<CHARSPACING Hangul="0" Hanja="0" Japanese="0" Latin="0" Other="0" Symbol="0" User="0"/>
+<RELSIZE Hangul="100" Hanja="100" Japanese="100" Latin="100" Other="100" Symbol="100" User="100"/>
+<CHAROFFSET Hangul="0" Hanja="0" Japanese="0" Latin="0" Other="0" Symbol="0" User="0"/>
+</CHARSHAPE>
+<CHARSHAPE Id="14" TextColor="255" ShadeColor="4294967295" Height="1400" SymMark="0" UseFontSpace="false" UseKerning="false">
+<FONTID Hangul="2" Hanja="2" Japanese="2" Latin="2" Other="2" Symbol="2" User="2"/>
+<RATIO Hangul="100" Hanja="100" Japanese="100" Latin="100" Other="100" Symbol="100" User="100"/>
+<CHARSPACING Hangul="0" Hanja="0" Japanese="0" Latin="0" Other="0" Symbol="0" User="0"/>
+<RELSIZE Hangul="100" Hanja="100" Japanese="100" Latin="100" Other="100" Symbol="100" User="100"/>
+<CHAROFFSET Hangul="0" Hanja="0" Japanese="0" Latin="0" Other="0" Symbol="0" User="0"/>
+<BOLD/>
+</CHARSHAPE>
+<CHARSHAPE Id="15" TextColor="255" ShadeColor="4294967295" Height="1000" SymMark="0" UseFontSpace="false" UseKerning="false">
+<FONTID Hangul="2" Hanja="2" Japanese="2" Latin="2" Other="2" Symbol="2" User="2"/>
+<RATIO Hangul="100" Hanja="100" Japanese="100" Latin="100" Other="100" Symbol="100" User="100"/>
+<CHARSPACING Hangul="0" Hanja="0" Japanese="0" Latin="0" Other="0" Symbol="0" User="0"/>
+<RELSIZE Hangul="100" Hanja="100" Japanese="100" Latin="100" Other="100" Symbol="100" User="100"/>
+<CHAROFFSET Hangul="0" Hanja="0" Japanese="0" Latin="0" Other="0" Symbol="0" User="0"/>
+</CHARSHAPE>
+<CHARSHAPE Id="16" TextColor="255" ShadeColor="4294967295" Height="900" SymMark="0" UseFontSpace="false" UseKerning="false">
+<FONTID Hangul="2" Hanja="2" Japanese="2" Latin="2" Other="2" Symbol="2" User="2"/>
+<RATIO Hangul="100" Hanja="100" Japanese="100" Latin="100" Other="100" Symbol="100" User="100"/>
+<CHARSPACING Hangul="0" Hanja="0" Japanese="0" Latin="0" Other="0" Symbol="0" User="0"/>
+<RELSIZE Hangul="100" Hanja="100" Japanese="100" Latin="100" Other="100" Symbol="100" User="100"/>
+<CHAROFFSET Hangul="0" Hanja="0" Japanese="0" Latin="0" Other="0" Symbol="0" User="0"/>
+</CHARSHAPE>
+<CHARSHAPE Id="17" TextColor="255" ShadeColor="4294967295" Height="900" SymMark="0" UseFontSpace="false" UseKerning="false">
+<FONTID Hangul="2" Hanja="2" Japanese="2" Latin="2" Other="2" Symbol="2" User="2"/>
+<RATIO Hangul="100" Hanja="100" Japanese="100" Latin="100" Other="100" Symbol="100" User="100"/>
+<CHARSPACING Hangul="0" Hanja="0" Japanese="0" Latin="0" Other="0" Symbol="0" User="0"/>
+<RELSIZE Hangul="100" Hanja="100" Japanese="100" Latin="100" Other="100" Symbol="100" User="100"/>
+<CHAROFFSET Hangul="0" Hanja="0" Japanese="0" Latin="0" Other="0" Symbol="0" User="0"/>
+</CHARSHAPE>
+<CHARSHAPE Id="18" TextColor="255" ShadeColor="4294967295" Height="1100" SymMark="0" UseFontSpace="false" UseKerning="false">
+<FONTID Hangul="2" Hanja="2" Japanese="2" Latin="2" Other="2" Symbol="2" User="2"/>
+<RATIO Hangul="100" Hanja="100" Japanese="100" Latin="100" Other="100" Symbol="100" User="100"/>
+<CHARSPACING Hangul="0" Hanja="0" Japanese="0" Latin="0" Other="0" Symbol="0" User="0"/>
+<RELSIZE Hangul="100" Hanja="100" Japanese="100" Latin="100" Other="100" Symbol="100" User="100"/>
+<CHAROFFSET Hangul="0" Hanja="0" Japanese="0" Latin="0" Other="0" Symbol="0" User="0"/>
+<BOLD/>
+</CHARSHAPE>
+<CHARSHAPE Id="19" TextColor="255" ShadeColor="4294967295" Height="1100" SymMark="0" UseFontSpace="false" UseKerning="false">
+<FONTID Hangul="2" Hanja="2" Japanese="2" Latin="2" Other="2" Symbol="2" User="2"/>
+<RATIO Hangul="100" Hanja="100" Japanese="100" Latin="100" Other="100" Symbol="100" User="100"/>
+<CHARSPACING Hangul="0" Hanja="0" Japanese="0" Latin="0" Other="0" Symbol="0" User="0"/>
+<RELSIZE Hangul="100" Hanja="100" Japanese="100" Latin="100" Other="100" Symbol="100" User="100"/>
+<CHAROFFSET Hangul="0" Hanja="0" Japanese="0" Latin="0" Other="0" Symbol="0" User="0"/>
+</CHARSHAPE>
+<CHARSHAPE Id="20" TextColor="255" ShadeColor="4294967295" Height="1000" SymMark="0" UseFontSpace="false" UseKerning="false">
+<FONTID Hangul="2" Hanja="2" Japanese="2" Latin="2" Other="2" Symbol="2" User="2"/>
+<RATIO Hangul="100" Hanja="100" Japanese="100" Latin="100" Other="100" Symbol="100" User="100"/>
+<CHARSPACING Hangul="0" Hanja="0" Japanese="0" Latin="0" Other="0" Symbol="0" User="0"/>
+<RELSIZE Hangul="100" Hanja="100" Japanese="100" Latin="100" Other="100" Symbol="100" User="100"/>
+<CHAROFFSET Hangul="0" Hanja="0" Japanese="0" Latin="0" Other="0" Symbol="0" User="0"/>
+<BOLD/>
+</CHARSHAPE>
+<CHARSHAPE Id="21" TextColor="255" ShadeColor="4294967295" Height="1000" SymMark="0" UseFontSpace="false" UseKerning="false">
+<FONTID Hangul="2" Hanja="2" Japanese="2" Latin="2" Other="2" Symbol="2" User="2"/>
+<RATIO Hangul="100" Hanja="100" Japanese="100" Latin="100" Other="100" Symbol="100" User="100"/>
+<CHARSPACING Hangul="0" Hanja="0" Japanese="0" Latin="0" Other="0" Symbol="0" User="0"/>
+<RELSIZE Hangul="100" Hanja="100" Japanese="100" Latin="100" Other="100" Symbol="100" User="100"/>
+<CHAROFFSET Hangul="0" Hanja="0" Japanese="0" Latin="0" Other="0" Symbol="0" User="0"/>
+</CHARSHAPE>
+<CHARSHAPE Id="22" TextColor="255" ShadeColor="4294967295" Height="1000" SymMark="0" UseFontSpace="false" UseKerning="false">
+<FONTID Hangul="2" Hanja="2" Japanese="2" Latin="2" Other="2" Symbol="2" User="2"/>
+<RATIO Hangul="100" Hanja="100" Japanese="100" Latin="100" Other="100" Symbol="100" User="100"/>
+<CHARSPACING Hangul="0" Hanja="0" Japanese="0" Latin="0" Other="0" Symbol="0" User="0"/>
+<RELSIZE Hangul="100" Hanja="100" Japanese="100" Latin="100" Other="100" Symbol="100" User="100"/>
+<CHAROFFSET Hangul="0" Hanja="0" Japanese="0" Latin="0" Other="0" Symbol="0" User="0"/>
+<BOLD/>
+</CHARSHAPE>
+<CHARSHAPE Id="23" TextColor="255" ShadeColor="4294967295" Height="1000" SymMark="0" UseFontSpace="false" UseKerning="false">
+<FONTID Hangul="2" Hanja="2" Japanese="2" Latin="2" Other="2" Symbol="2" User="2"/>
+<RATIO Hangul="100" Hanja="100" Japanese="100" Latin="100" Other="100" Symbol="100" User="100"/>
+<CHARSPACING Hangul="0" Hanja="0" Japanese="0" Latin="0" Other="0" Symbol="0" User="0"/>
+<RELSIZE Hangul="100" Hanja="100" Japanese="100" Latin="100" Other="100" Symbol="100" User="100"/>
+<CHAROFFSET Hangul="0" Hanja="0" Japanese="0" Latin="0" Other="0" Symbol="0" User="0"/>
+</CHARSHAPE>
+<CHARSHAPE Id="24" TextColor="255" ShadeColor="4294967295" Height="1000" SymMark="0" UseFontSpace="false" UseKerning="false">
+<FONTID Hangul="2" Hanja="2" Japanese="2" Latin="2" Other="2" Symbol="2" User="2"/>
+<RATIO Hangul="100" Hanja="100" Japanese="100" Latin="100" Other="100" Symbol="100" User="100"/>
+<CHARSPACING Hangul="0" Hanja="0" Japanese="0" Latin="0" Other="0" Symbol="0" User="0"/>
+<RELSIZE Hangul="100" Hanja="100" Japanese="100" Latin="100" Other="100" Symbol="100" User="100"/>
+<CHAROFFSET Hangul="0" Hanja="0" Japanese="0" Latin="0" Other="0" Symbol="0" User="0"/>
+</CHARSHAPE>
+<CHARSHAPE Id="25" TextColor="255" ShadeColor="4294967295" Height="1000" SymMark="0" UseFontSpace="false" UseKerning="false">
+<FONTID Hangul="2" Hanja="2" Japanese="2" Latin="2" Other="2" Symbol="2" User="2"/>
+<RATIO Hangul="100" Hanja="100" Japanese="100" Latin="100" Other="100" Symbol="100" User="100"/>
+<CHARSPACING Hangul="0" Hanja="0" Japanese="0" Latin="0" Other="0" Symbol="0" User="0"/>
+<RELSIZE Hangul="100" Hanja="100" Japanese="100" Latin="100" Other="100" Symbol="100" User="100"/>
+<CHAROFFSET Hangul="0" Hanja="0" Japanese="0" Latin="0" Other="0" Symbol="0" User="0"/>
+</CHARSHAPE>
+</CHARSHAPELIST>
+<PARASHAPELIST Count="14">
+<PARASHAPE Id="0" Level="0" Condense="0" TabDef="0" Align="Justify" VerAlign="Baseline" LineWrap="Break" HeadingType="None" BreakLatinWord="KeepWord" FontLineHeight="false" BreakNonLatinWord="false" KeepLines="false" KeepWithNext="false" PageBreakBefore="false" SnapToGrid="false" WidowOrphan="false">
+<PARAMARGIN Indent="0" Left="0" Right="0" LineSpacingType="Percent" LineSpacing="180" Next="0" Prev="0"/>
+<PARABORDER Count="false" IgnoreMargin="false"/>
+</PARASHAPE>
+<PARASHAPE Id="1" Level="0" Condense="0" TabDef="0" Align="Left" VerAlign="Baseline" LineWrap="Break" HeadingType="None" BreakLatinWord="KeepWord" FontLineHeight="false" BreakNonLatinWord="false" KeepLines="false" KeepWithNext="false" PageBreakBefore="false" SnapToGrid="false" WidowOrphan="false">
+<PARAMARGIN Indent="0" Left="0" Right="0" LineSpacingType="Percent" LineSpacing="180" Next="0" Prev="0"/>
+<PARABORDER Count="false" IgnoreMargin="false"/>
+</PARASHAPE>
+<PARASHAPE Id="2" Level="0" Condense="0" TabDef="0" Align="Center" VerAlign="Baseline" LineWrap="Break" HeadingType="None" BreakLatinWord="KeepWord" FontLineHeight="false" BreakNonLatinWord="false" KeepLines="false" KeepWithNext="false" PageBreakBefore="false" SnapToGrid="false" WidowOrphan="false">
+<PARAMARGIN Indent="0" Left="0" Right="0" LineSpacingType="Percent" LineSpacing="180" Next="0" Prev="0"/>
+<PARABORDER Count="false" IgnoreMargin="false"/>
+</PARASHAPE>
+<PARASHAPE Id="3" Level="0" Condense="0" TabDef="0" Align="Right" VerAlign="Baseline" LineWrap="Break" HeadingType="None" BreakLatinWord="KeepWord" FontLineHeight="false" BreakNonLatinWord="false" KeepLines="false" KeepWithNext="false" PageBreakBefore="false" SnapToGrid="false" WidowOrphan="false">
+<PARAMARGIN Indent="0" Left="0" Right="0" LineSpacingType="Percent" LineSpacing="180" Next="0" Prev="0"/>
+<PARABORDER Count="false" IgnoreMargin="false"/>
+</PARASHAPE>
+<PARASHAPE Id="4" Level="0" Condense="0" TabDef="0" Align="Center" VerAlign="Baseline" LineWrap="Break" HeadingType="None" BreakLatinWord="KeepWord" FontLineHeight="false" BreakNonLatinWord="false" KeepLines="false" KeepWithNext="false" PageBreakBefore="false" SnapToGrid="false" WidowOrphan="false">
+<PARAMARGIN Indent="0" Left="0" Right="0" LineSpacingType="Percent" LineSpacing="180" Next="0" Prev="0"/>
+<PARABORDER Count="false" IgnoreMargin="false"/>
+</PARASHAPE>
+<PARASHAPE Id="5" Level="0" Condense="0" TabDef="0" Align="Justify" VerAlign="Baseline" LineWrap="Break" HeadingType="None" BreakLatinWord="KeepWord" FontLineHeight="false" BreakNonLatinWord="true" KeepLines="false" KeepWithNext="false" PageBreakBefore="false" SnapToGrid="false" WidowOrphan="false">
+<PARAMARGIN Indent="-1936" Left="0" Right="0" LineSpacingType="Percent" LineSpacing="180" Next="0" Prev="0"/>
+<PARABORDER Count="false" IgnoreMargin="false"/>
+</PARASHAPE>
+<PARASHAPE Id="6" Level="0" Condense="0" TabDef="0" Align="Justify" VerAlign="Baseline" LineWrap="Break" HeadingType="None" BreakLatinWord="KeepWord" FontLineHeight="false" BreakNonLatinWord="true" KeepLines="false" KeepWithNext="false" PageBreakBefore="false" SnapToGrid="false" WidowOrphan="false">
+<PARAMARGIN Indent="-2400" Left="0" Right="0" LineSpacingType="Percent" LineSpacing="180" Next="0" Prev="0"/>
+<PARABORDER Count="false" IgnoreMargin="false"/>
+</PARASHAPE>
+<PARASHAPE Id="7" Level="0" Condense="0" TabDef="0" Align="Justify" VerAlign="Baseline" LineWrap="Break" HeadingType="None" BreakLatinWord="KeepWord" FontLineHeight="false" BreakNonLatinWord="true" KeepLines="false" KeepWithNext="false" PageBreakBefore="false" SnapToGrid="false" WidowOrphan="false">
+<PARAMARGIN Indent="-2400" Left="0" Right="0" LineSpacingType="Percent" LineSpacing="180" Next="0" Prev="0"/>
+<PARABORDER Count="false" IgnoreMargin="false"/>
+</PARASHAPE>
+<PARASHAPE Id="8" Level="0" Condense="0" TabDef="0" Align="Justify" VerAlign="Baseline" LineWrap="Break" HeadingType="None" BreakLatinWord="KeepWord" FontLineHeight="false" BreakNonLatinWord="true" KeepLines="false" KeepWithNext="false" PageBreakBefore="false" SnapToGrid="false" WidowOrphan="false">
+<PARAMARGIN Indent="-4600" Left="0" Right="0" LineSpacingType="Percent" LineSpacing="180" Next="0" Prev="0"/>
+<PARABORDER Count="false" IgnoreMargin="false"/>
+</PARASHAPE>
+<PARASHAPE Id="9" Level="0" Condense="0" TabDef="0" Align="Justify" VerAlign="Baseline" LineWrap="Break" HeadingType="None" BreakLatinWord="KeepWord" FontLineHeight="false" BreakNonLatinWord="true" KeepLines="false" KeepWithNext="false" PageBreakBefore="false" SnapToGrid="false" WidowOrphan="false">
+<PARAMARGIN Indent="-7496" Left="0" Right="0" LineSpacingType="Percent" LineSpacing="180" Next="0" Prev="0"/>
+<PARABORDER Count="false" IgnoreMargin="false"/>
+</PARASHAPE>
+<PARASHAPE Id="10" Level="0" Condense="0" TabDef="0" Align="Justify" VerAlign="Baseline" LineWrap="Break" HeadingType="None" BreakLatinWord="KeepWord" FontLineHeight="false" BreakNonLatinWord="true" KeepLines="false" KeepWithNext="false" PageBreakBefore="false" SnapToGrid="false" WidowOrphan="false">
+<PARAMARGIN Indent="-9000" Left="0" Right="0" LineSpacingType="Percent" LineSpacing="180" Next="0" Prev="0"/>
+<PARABORDER Count="false" IgnoreMargin="false"/>
+</PARASHAPE>
+<PARASHAPE Id="11" Level="0" Condense="0" TabDef="0" Align="Left" VerAlign="Baseline" LineWrap="Break" HeadingType="None" BreakLatinWord="KeepWord" FontLineHeight="false" BreakNonLatinWord="false" KeepLines="false" KeepWithNext="false" PageBreakBefore="false" SnapToGrid="false" WidowOrphan="false">
+<PARAMARGIN Indent="0" Left="0" Right="0" LineSpacingType="Percent" LineSpacing="180" Next="0" Prev="0"/>
+<PARABORDER Count="false" IgnoreMargin="false"/>
+</PARASHAPE>
+<PARASHAPE Id="12" Level="0" Condense="0" TabDef="0" Align="Center" VerAlign="Baseline" LineWrap="Break" HeadingType="None" BreakLatinWord="KeepWord" FontLineHeight="false" BreakNonLatinWord="false" KeepLines="false" KeepWithNext="false" PageBreakBefore="false" SnapToGrid="false" WidowOrphan="false">
+<PARAMARGIN Indent="0" Left="0" Right="0" LineSpacingType="Percent" LineSpacing="180" Next="0" Prev="0"/>
+<PARABORDER Count="false" IgnoreMargin="false"/>
+</PARASHAPE>
+<PARASHAPE Id="13" Level="0" Condense="0" TabDef="0" Align="Right" VerAlign="Baseline" LineWrap="Break" HeadingType="None" BreakLatinWord="KeepWord" FontLineHeight="false" BreakNonLatinWord="false" KeepLines="false" KeepWithNext="false" PageBreakBefore="false" SnapToGrid="false" WidowOrphan="false">
+<PARAMARGIN Indent="0" Left="0" Right="0" LineSpacingType="Percent" LineSpacing="180" Next="0" Prev="0"/>
+<PARABORDER Count="false" IgnoreMargin="false"/>
+</PARASHAPE>
+</PARASHAPELIST>
+<BORDERFILLLIST Count="4">
+<BORDERFILL Id="1" BackSlash="0" CenterLine="0" CounterBackSlash="0" CounterSlash="0" CrookedSlash="0" Shadow="false" Slash="0" ThreeD="false">
+<TOPBORDER Type="None" Width="0.1mm" Color="0"/>
+<BOTTOMBORDER Type="None" Width="0.1mm" Color="0"/>
+<LEFTBORDER Type="None" Width="0.1mm" Color="0"/>
+<RIGHTBORDER Type="None" Width="0.1mm" Color="0"/>
+<DIAGONAL Type="Solid" Width="0.1mm" Color="0"/>
+<FILLBRUSH>
+<WINDOWBRUSH Alpha="0" FaceColor="4294967295" HatchColor="4278190080"/>
+</FILLBRUSH>
+</BORDERFILL>
+<BORDERFILL Id="2" BackSlash="0" CenterLine="0" CounterBackSlash="0" CounterSlash="0" CrookedSlash="0" Shadow="false" Slash="0" ThreeD="false">
+<TOPBORDER Type="Solid" Width="0.12mm" Color="0"/>
+<BOTTOMBORDER Type="Solid" Width="0.12mm" Color="0"/>
+<LEFTBORDER Type="Solid" Width="0.12mm" Color="0"/>
+<RIGHTBORDER Type="Solid" Width="0.12mm" Color="0"/>
+<DIAGONAL Type="Solid" Width="0.1mm" Color="0"/>
+</BORDERFILL>
+<BORDERFILL Id="3" BackSlash="0" CenterLine="0" CounterBackSlash="0" CounterSlash="0" CrookedSlash="0" Shadow="false" Slash="0" ThreeD="false">
+<TOPBORDER Type="None" Width="0.12mm" Color="0"/>
+<BOTTOMBORDER Type="Solid" Width="0.12mm" Color="0"/>
+<LEFTBORDER Type="None" Width="0.12mm" Color="0"/>
+<RIGHTBORDER Type="None" Width="0.12mm" Color="0"/>
+<DIAGONAL Type="None" Width="0.1mm" Color="0"/>
+</BORDERFILL>
+<BORDERFILL Id="4" BackSlash="0" CenterLine="0" CounterBackSlash="0" CounterSlash="0" CrookedSlash="0" Shadow="false" Slash="0" ThreeD="false">
+<TOPBORDER Type="Solid" Width="0.12mm" Color="0"/>
+<BOTTOMBORDER Type="None" Width="0.12mm" Color="0"/>
+<LEFTBORDER Type="None" Width="0.12mm" Color="0"/>
+<RIGHTBORDER Type="None" Width="0.12mm" Color="0"/>
+<DIAGONAL Type="None" Width="0.1mm" Color="0"/>
+</BORDERFILL>
+</BORDERFILLLIST>
+<BINDATALIST Count="1">
+<BINITEM BinData="1" Format="png" Type="Embedding"/>
+</BINDATALIST>
+</MAPPINGTABLE>
+</HEAD>
+<BODY>
+<SECTION Id="0">
+<P ParaShape="5">
+<TEXT CharShape="11">
+<SECDEF FirstBorder="false" FirstFill="false" CharGrid="0" LineGrid="0" OutlineShape="1" SpaceColumns="1134" TabStop="8000" TextDirection="0" TextVerticalWidthHead="0">
+<STARTNUMBER PageStartsOn="Both" Equation="0" Figure="0" Page="0" Table="0"/>
+<PAGEDEF GutterType="LeftOnly" Landscape="0" Width="59528" Height="84188">
+<PAGEMARGIN Gutter="0" Top="5670" Bottom="4252" Left="4252" Right="4252" Header="4252" Footer="4252"/>
+</PAGEDEF>
+</SECDEF>
+<COLDEF Type="Newspaper" Count="1" Layout="Left" SameGap="0" SameSize="true"/>
+<HEADER ApplyPageType="Both">
+<PARALIST LinkListID="0" LinkListIDNext="0" TextDirection="0" LineWrap="Break" VertAlign="Top" HasNumRef="false" HasTextRef="false" TextHeight="4252" TextWidth="42520">
+<P ParaShape="1">
+<TEXT CharShape="1"><TABLE BorderFill="2" RowCount="1" ColCount="1" CellSpacing="0" PageBreak="Cell" RepeatHeader="true">
+<SHAPEOBJECT Lock="false" NumberingType="Table" ZOrder="1">
+<SIZE Width="51016" Height="2414" WidthRelTo="Absolute" HeightRelTo="Absolute" Protect="false"/>
+<POSITION AffectLSpacing="false" AllowOverlap="false" FlowWithText="true" HoldAnchorAndSO="false" HorzAlign="Left" HorzOffset="0" HorzRelTo="Para" TreatAsChar="true" VertAlign="Top" VertOffset="0" VertRelTo="Para"/>
+<OUTSIDEMARGIN Top="283" Bottom="283" Left="0" Right="0"/>
+</SHAPEOBJECT>
+<INSIDEMARGIN Top="141" Bottom="141" Left="510" Right="510"/>
+<ROW>
+<CELL BorderFill="3" RowAddr="0" ColAddr="0" RowSpan="1" ColSpan="1" Width="51016" Height="2414" Dirty="false" Editable="false" HasMargin="false" Header="false" Protect="false">
+<PARALIST LineWrap="Break" LinkListID="0" LinkListIDNext="0" TextDirection="0" VertAlign="Center">
+<P ParaShape="1">
+<TEXT CharShape="1"><CHAR></CHAR><PICTURE Reverse="false">
+<SHAPEOBJECT Lock="false" NumberingType="Figure" ZOrder="0">
+<SIZE Protect="false" WidthRelTo="Absolute" Width="12638" HeightRelTo="Absolute" Height="2840"/>
+<POSITION AffectLSpacing="false" AllowOverlap="false" FlowWithText="true" TreatAsChar="true" HoldAnchorAndSO="false" HorzAlign="Left" HorzOffset="0" HorzRelTo="Column" VertAlign="Top" VertOffset="0" VertRelTo="Para"/>
+<OUTSIDEMARGIN Top="0" Bottom="0" Left="0" Right="0"/>
+</SHAPEOBJECT>
+<SHAPECOMPONENT GroupLevel="0" VertFlip="false" OriWidth="13350" CurWidth="12638" HorzFlip="false" OriHeight="3000" CurHeight="2840" XPos="0" YPos="0">
+<ROTATIONINFO Angle="0" CenterX="6675" CenterY="1500"/>
+<RENDERINGINFO>
+<TRANSMATRIX E1="1.00000" E2="0.00000" E3="0.00000" E4="0.00000" E5="1.00000" E6="0.00000"/>
+<SCAMATRIX E1="1.00000" E2="0.00000" E3="0.00000" E4="0.00000" E5="1.00000" E6="0.00000"/>
+<ROTMATRIX E1="1.00000" E2="0.00000" E3="0.00000" E4="0.00000" E5="1.00000" E6="0.00000"/>
+</RENDERINGINFO>
+</SHAPECOMPONENT>
+<IMAGERECT X0="0" X1="13350" X2="13350" X3="0" Y0="0" Y1="0" Y2="3000" Y3="3000"/>
+<IMAGECLIP Top="0" Bottom="3000" Left="0" Right="13350"/>
+<INSIDEMARGIN Top="0" Bottom="0" Left="0" Right="0"/>
+<IMAGE BinItem="1" Alpha="0" Bright="0" Contrast="0" Effect="RealPic"/>
+</PICTURE>
+<CHAR></CHAR></TEXT>
+</P>
+</PARALIST>
+</CELL>
+</ROW>
+</TABLE><CHAR></CHAR></TEXT>
+</P>
+</PARALIST>
+</HEADER>
+<FOOTER ApplyPageType="Both">
+<PARALIST LinkListID="0" LinkListIDNext="0" TextDirection="0" LineWrap="Break" VertAlign="Bottom" HasNumRef="false" HasTextRef="false" TextHeight="4252" TextWidth="42520">
+<P ParaShape="1">
+<TEXT CharShape="1"><TABLE BorderFill="2" RowCount="1" ColCount="3" CellSpacing="0" PageBreak="Cell" RepeatHeader="true">
+<SHAPEOBJECT Lock="false" NumberingType="Table" ZOrder="1">
+<SIZE Width="51015" Height="2414" WidthRelTo="Absolute" HeightRelTo="Absolute" Protect="false"/>
+<POSITION AffectLSpacing="false" AllowOverlap="false" FlowWithText="true" HoldAnchorAndSO="false" HorzAlign="Left" HorzOffset="0" HorzRelTo="Para" TreatAsChar="true" VertAlign="Top" VertOffset="0" VertRelTo="Para"/>
+<OUTSIDEMARGIN Top="283" Bottom="283" Left="0" Right="0"/>
+</SHAPEOBJECT>
+<INSIDEMARGIN Top="141" Bottom="141" Left="510" Right="510"/>
+<ROW>
+<CELL BorderFill="4" RowAddr="0" ColAddr="0" RowSpan="1" ColSpan="1" Width="20406" Height="2414" Dirty="false" Editable="false" HasMargin="false" Header="false" Protect="false">
+<PARALIST LineWrap="Break" LinkListID="0" LinkListIDNext="0" TextDirection="0" VertAlign="Center">
+<P ParaShape="1">
+<TEXT CharShape="1"><CHAR></CHAR></TEXT>
+</P>
+</PARALIST>
+</CELL>
+<CELL BorderFill="4" RowAddr="0" ColAddr="1" RowSpan="1" ColSpan="1" Width="10203" Height="2414" Dirty="false" Editable="false" HasMargin="false" Header="false" Protect="false">
+<PARALIST LineWrap="Break" LinkListID="0" LinkListIDNext="0" TextDirection="0" VertAlign="Center">
+<P ParaShape="2">
+<TEXT CharShape="1">
+<AUTONUM Number="1" NumberType="Page">
+<AUTONUMFORMAT Superscript="false" Type="Digit"/>
+</AUTONUM>
+<CHAR> / </CHAR>
+<AUTONUM Number="1" NumberType="TotalPage">
+<AUTONUMFORMAT Superscript="false" Type="Digit"/>
+</AUTONUM>
+<CHAR></CHAR></TEXT>
+</P>
+</PARALIST>
+</CELL>
+<CELL BorderFill="4" RowAddr="0" ColAddr="2" RowSpan="1" ColSpan="1" Width="20406" Height="2414" Dirty="false" Editable="false" HasMargin="false" Header="false" Protect="false">
+<PARALIST LineWrap="Break" LinkListID="0" LinkListIDNext="0" TextDirection="0" VertAlign="Center">
+<P ParaShape="3">
+<TEXT CharShape="1"><CHAR>중앙선거관리위원회</CHAR></TEXT>
+</P>
+</PARALIST>
+</CELL>
+</ROW>
+</TABLE><CHAR></CHAR></TEXT>
+</P>
+</PARALIST>
+</FOOTER>
+<CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="4">
+<TEXT CharShape="2"><CHAR>공공단체등 위탁선거에 관한 규칙</CHAR></TEXT>
+</P>
+<P ParaShape="4">
+<TEXT CharShape="3"><CHAR>[시행 2022.11.28.][법률 제557호, 2022.11.28., 일부개정]</CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="4">
+<TEXT CharShape="6"><CHAR>제1장 총칙</CHAR></TEXT><TEXT CharShape="7"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="10"><CHAR>제1조(목적)</CHAR></TEXT><TEXT CharShape="11"><CHAR> 이 규칙은「공공단체등 위탁선거에 관한 법률」에서 위임된 사항과 그 시행에 필요한 사항을 규정함을 목적으로 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="10"><CHAR>제2조(선거관리 협조)</CHAR></TEXT><TEXT CharShape="11"><CHAR> 위탁단체는 선거공보의 발송, 선거벽보의 첩부 및 후보자 소견발표의 개최 등에 관하여 관할위원회로부터 인력·시설·장비 등의 협조 요구를 받은 때에는 우선적으로 이에 따라야 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR>&lt;개정 2015.12.24.&gt;</CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="4">
+<TEXT CharShape="6"><CHAR>제2장 선거관리의 위탁 등</CHAR></TEXT><TEXT CharShape="7"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="10"><CHAR>제3조(선거관리의 위탁신청)</CHAR></TEXT><TEXT CharShape="11"><CHAR> ①「공공단체등 위탁선거에 관한 법률」(이하 "법"이라 한다) 제8조에 따른 위탁신청은 별지 제1호서식에 따른다.</CHAR></TEXT><TEXT CharShape="12"><CHAR>&lt;개정 2018.9.21.&gt;</CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ② 동시조합장선거를 실시하는 경우 관할위원회는 임기만료일 전 200일까지 선거권자의 수, 선거벽보 첩부 예정 수량 및 장소, 정관 및 선거규정 등 선거관리에 필요한 사항을 통보해 줄 것을 위탁단체에 요청할 수 있다. 이 경우 그 요청을 받은 위탁단체는 임기만료일 전 180일에 해당하는 날의 다음 날까지 서면으로 해당 사항을 관할위원회에 통보하여야 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR>&lt;신설 2018.9.21.&gt;</CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ③ 합병·해산 등 법령이나 정관 또는 규약 등이 정하는 바에 따라 위탁선거를 실시하지 아니할 사유가 발생한 경우에는 해당위탁 단체는 지체 없이 합병 관련 등기서 사본, 합병·해산 관련 총회 의결록 또는 인가서의 사본, 그 밖에 그 사유를 증명할 수 있는 서류를 첨부하여 서면으로 그 사유를 관할위원회에 통보하여야 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR>&lt;신설 2018.9.21.&gt;</CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="10"><CHAR>제4조(정관등에 관한 의견표시)</CHAR></TEXT><TEXT CharShape="11"><CHAR> 관할위원회는 위탁단체의 정관등에 규정된 선거에 관한 규정이 위탁선거를 관리하는 데 현저하게 불합리하다고 판단될 때에는 해당 규정을 개정할 것을 권고할 수 있다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="10"><CHAR>제5조(공정선거지원단)</CHAR></TEXT><TEXT CharShape="11"><CHAR> ① 법 제10조제1항에 따른 공정선거지원단원의 수는 30명 이내에서 중앙선거관리위원회 위원장이 정하는 기준에 따라 관할위원회가 정한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ② 관할위원회는 공정선거지원단원에게 별지 제30호양식의 신분증명서를 발급하여야 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ③ 공정선거지원단원은 법규를 준수하고 성실하게 임무를 수행하여야 하며 관할위원회의 명령에 따라야 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ④ 공정선거지원단원이 법 제10조제2항에 따른 활동을 하는 경우에는 제2항의 신분증명서를 관계인에게 제시하여야 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ⑤ 관할위원회는 공정선거지원단원이 다음 각 호의 어느 하나에 해당하는 경우에는 해촉할 수 있다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="8">
+<TEXT CharShape="11"><CHAR>  1. 법규를 위반하거나 그 임무를 수행하면서 불공정한 행위를 하거나 할 우려가 있는 경우</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="8">
+<TEXT CharShape="11"><CHAR>  2. 정당한 사유 없이 관할위원회의 지휘·명령에 따르지 아니하거나 그 임무를 게을리 한 경우</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="8">
+<TEXT CharShape="11"><CHAR>  3. 임무수행 중 입수한 자료를 유출하거나 알게 된 정보를 누설한 경우</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="8">
+<TEXT CharShape="11"><CHAR>  4. 공정선거지원단원이 그 품위를 손상하거나 선거관리위원회의 위신을 실추시키는 행위를 한 경우</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="8">
+<TEXT CharShape="11"><CHAR>  5. 건강 또는 그 밖의 사유로 임무를 성실히 수행할 수 없다고 판단되는 경우</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ⑥ 공정선거지원단원이 사직하거나 해촉된 때에는 지체 없이 그 신분증명서를 반환하여야 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ⑦ 공정선거지원단원에게 수당을 지급하는 경우에는「최저임금법」제10조(최저임금의 고시와 효력발생)에 따라 고시된 최저임금액 이상으로 지급하고, 실비는「공무원 여비 규정」별표 2의 제2호에 따라 산정된 금액을 지급한다. 이 경우 활동실적과 근무상황이 우수한 공정선거지원단원에게는 중앙선거관리위원회 위원장이 정하는 바에 따라 추가로 성과수당을 지급할 수 있다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="10"><CHAR>제6조(위탁선거 사무의 대행)</CHAR></TEXT><TEXT CharShape="11"><CHAR> ① 관할위원회는 법 제11조제3항에 따라 관할위원회가 지정한 사람 또는 하급선거관리위원회나 다른 구·시·군선거관리위원회(이하 "대행위원회등"이라 한다)로 하여금 다음 각 호의 위탁선거 사무의 전부 또는 일부를 행하게 할 수 있다. 다만, 관할위원회가 지정한 사람으로 하여금 위탁선거 사무를 행하게 할 때에는 제2호부터 제5호(투표의 관리에 관한 사무를 제외한다)까지에 규정된 사무에 한정한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR>&lt;개정 2022.11.28.&gt;</CHAR></TEXT>
+</P>
+<P ParaShape="8">
+<TEXT CharShape="11"><CHAR>  1. 공정선거지원단의 운영에 관한 사무</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="8">
+<TEXT CharShape="11"><CHAR>  2. 선거공보의 접수·확인 및 발송에 관한 사무</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="8">
+<TEXT CharShape="11"><CHAR>  3. 선거벽보의 접수·확인·첩부 및 철거에 관한 사무</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="8">
+<TEXT CharShape="11"><CHAR>  4. 투표안내문의 작성 및 발송에 관한 사무</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="8">
+<TEXT CharShape="11"><CHAR>  5. 투표 및 개표의 관리에 관한 사무</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="8">
+<TEXT CharShape="11"><CHAR>  6. 그 밖에 위 각 호의 어느 하나에 준하는 사무로서 관할위원회가 정하는 사무</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ② 제1항에 따라 관할위원회가 지정한 사람으로 하여금 위탁선거 사무를 행하게 하려는 경우 선거관리 경험이 풍부하고 중립적이며 공정한 사람 중에서 지정하여야 하며, 그 사람에게는 중앙선거관리위원회 위원장이 정하는 바에 따라 수당 및 실비를 지급할 수 있다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ③ 제1항에 따라 대행위원회등으로 하여금 위탁선거 사무를 행하게 하려는 경우 선거일 전 30일[재선거, 보궐선거, 위탁단체의 설립·분할 또는 합병으로 인한 선거(이하 "보궐선거등"이라 한다)의 경우에는 위탁신청을 받은 날부터 10일]까지 대행위원회등이 행할 사무·기간, 그 밖에 필요한 사항을 정하여 이를 공고하고, 해당 대행위원회등에게 통지하여야 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ④ 대행위원회등이 위탁선거 사무를 행하는 경우 관할위원회가 지정한 사람은 자신의 도장을, 하급선거관리위원회 또는 다른 구·시·군선거관리위원회는 그 선거관리위원회의 청인 또는 위원장의 직인을 찍는다. 이 경우 관할위원회가 지정한 사람은 별지 제8호서식에 준하는 인영신고서를 관할위원회에 제출하여야 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ⑤ 대행위원회등은 제3항에 따라 관할위원회가 정한 사무·기간 등의 범위에서 관할위원회의 지도·감독을 받아 업무를 행하여야 하며, 관할위원회가 지정한 사람이 그 업무를 행한 경우에는 그에 관한 모든 서류를 선거일 후 지체 없이 관할위원회에 송부하여야 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="4">
+<TEXT CharShape="6"><CHAR>제2장의2 선거기간과 선거일</CHAR></TEXT><TEXT CharShape="7"><CHAR> &lt;신설 2018.1.19.&gt;</CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="10"><CHAR>제6조의2(선거일 공고)</CHAR></TEXT><TEXT CharShape="11"><CHAR> 관할위원회는 법 제14조제6항 전단에 따른 선거일 공고를 다음 각 호에서 정한 날까지 하여야 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="8">
+<TEXT CharShape="11"><CHAR>  1. 법 제24조제3항제3호에 따른 중앙회장선거: 법 제24조의2제1항에 따른 예비후보자등록신청개시일 전 10일(보궐선거등의 경우에는 법 제8조 각 호 외의 부분 단서에 따라 위탁신청을 한 날부터 5일)까지</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="8">
+<TEXT CharShape="11"><CHAR>  2. 제1호 외의 위탁선거: 선거인명부작성개시일 전일까지</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="6">
+<TEXT CharShape="13"><CHAR>  [본조신설 2018.1.19.]</CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="4">
+<TEXT CharShape="6"><CHAR>제3장 선거인명부</CHAR></TEXT><TEXT CharShape="7"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="10"><CHAR>제7조(선거인명부의 작성·확정 등)</CHAR></TEXT><TEXT CharShape="11"><CHAR> ① 위탁단체가 법 제15조에 따라 선거인명부를 작성하는 경우에는 그 회원명부(그 명칭에 관계없이 위탁단체가 해당 법령이나 정관등에 따라 작성한 구성원의 명부를 말한다)에 따라 엄정히 조사·작성하여야 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ② 선거인명부는 별지 제2호서식에 따라 작성하여야 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ③ 위탁단체가 법 제15조제2항에 따라 선거인명부 등본을 관할위원회에 송부할 때에는 그 작성상황 또는 확정상황을 별지 제3호서식 또는 별지 제4호서식에 따라 각각 작성하여 함께 보내야 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ④ 하나의 투표소에서 사용하는 선거인명부는 선거권자의 원활한 투표를 위해 필요한 경우 해당 투표소의 선거권자의 수, 투표시간 및 장소 등을 고려하여 선거인수가 서로 엇비슷하게 분철할 수 있다. &lt;2022.11.28.&gt;</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ⑤ 동시조합장선거를 실시하는 경우 위탁단체는 관할구역의 구(자치구가 아닌 구를 포함한다)·시(구가 설치되지 아니한 시를 말한다)·군(이하 이 항에서 "구·시·군"이라 한다) 단위로 선거인명부를 작성·확정하여야 하며, 중앙선거관리위원회는 법 제15조제3항에 따라 각 위탁단체로부터 제출받은 확정된 선거인명부의 전산자료 복사본을 이용하여 구·시·군별로 하나의 선거인명부(이하 "통합선거인명부"라 한다)를 작성하여야 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ⑥ 관할위원회는 제22조제2항에 따라 투표용지와 투표함을 투표관리관에게 인계할 때에 확정된 선거인명부를 함께 인계하여야 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="10"><CHAR>제8조(선거인명부의 확정 후 오기사항 등 통보)</CHAR></TEXT><TEXT CharShape="11"><CHAR> ① 위탁단체는 선거인명부 확정 후 오기 또는 선거권이 없는 자나 사망한 사람이 있는 것을 발견한 경우에는 선거일 전일까지 관할위원회에 별지 제5호서식에 따라 그 사실을 통보하고, 이를 통보받은 관할위원회는 선거인명부의 비고칸에 그 사실을 적어야 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ② 관할위원회는 선거인명부를 투표관리관에게 인계한 후에 제1항에 따른 오기 등을 통보받은 경우에는 지체 없이 이를 투표관리관에게 통지하여야 하며, 투표관리관은 그 사실을 선거인명부의 비고칸에 적어야 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="4">
+<TEXT CharShape="6"><CHAR>제4장 후보자</CHAR></TEXT><TEXT CharShape="7"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="10"><CHAR>제9조(후보자등록)</CHAR></TEXT><TEXT CharShape="11"><CHAR> ① 법 제18조제1항에 따른 후보자등록신청서는 별지 제6호서식에 따른다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ② 위탁단체는 법 제18조제2항제2호 및 제4호에 해당하는 서류 등의 목록을 후보자등록신청개시일 전 30일까지 관할위원회에 제출하여야 한다. 다만, 보궐선거등의 경우에는 법 제8조에 따라 위탁신청을 할 때에 그 신청서와 함께 제출하여야 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ③ 법 제18조제2항제3호에 따른 기탁금의 납부는 관할위원회가 기탁금의 예치를 위하여 개설한 금융기관(우체국을 포함한다)의 예금계좌에 후보자등록을 신청하는 사람의 명의로 입금하고 해당 금융기관이 발행한 입금표를 제출하는 것으로 한다. 다만, 부득이한 사유가 있는 경우에는 현금(금융기관이 발행한 자기앞수표를 포함한다)으로 납부할 수 있다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ④ 기탁금의 반환 및 귀속에 관하여는 해당 법령이나 정관등에 따른다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ⑤ 법 제18조제4항 및 제5항에 따른 피선거권에 관한 조사 및 범죄경력에 관한 기록 조회는 별지 제7호서식에 따른다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="10"><CHAR>제10조(후보자 등의 인영)</CHAR></TEXT><TEXT CharShape="11"><CHAR> 후보자·예비후보자가 되려는 사람은 해당 후보자등록신청서 또는 예비후보자등록신청서에 별지 제8호서식에 따른 각각의 인영을 첨부하여 관할위원회에 제출하여야 한다. 이 경우 후보자등록신청 시 후보자의 인영을 제출하지 아니한 때에는 제출된 해당 예비후보자의 인영을 후보자의 인영으로 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="6">
+<TEXT CharShape="13"><CHAR>  [전문개정 2018.1.19.]</CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="10"><CHAR>제11조(후보자사퇴의 신고)</CHAR></TEXT><TEXT CharShape="11"><CHAR> 법 제20조에 따른 후보자사퇴의 신고는 별지 제9호서식에 따른다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="4">
+<TEXT CharShape="6"><CHAR>제5장 선거운동</CHAR></TEXT><TEXT CharShape="7"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="10"><CHAR>제11조의2(예비후보자등록)</CHAR></TEXT><TEXT CharShape="11"><CHAR> ① 법 제24조의2제1항에 따른 예비후보자등록신청은 별지 제6호서식에 따른다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ② 위탁단체는 법 제24조의2제2항에 따른 피선거권에 관한 증명서류의 목록을 예비후보자등록신청개시일 전 30일까지 관할위원회에 제출하여야 한다. 다만, 보궐선거등의 경우에는 법 제8조에 따라 위탁신청을 할 때에 그 신청서와 함께 제출하여야 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ③ 관할위원회는 법 제24조의2제4항에 따른 피선거권(해당 법령이나 정관 등에서 정하는 범죄경력을 포함한다)의 확인을 위하여 필요한 사항을 별지 제7호서식에 따라 관계기관의 장(범죄경력의 경우 해당 위탁단체의 주된 사무소 소재지를 관할하는 검찰청의 장)에게 조회 할 수 있다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ④ 법 제24조의2제6항에 따른 예비후보자의 사퇴신고는 별지 제9호서식에 따른다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ⑤ 관할위원회는 예비후보자가 등록·사퇴·사망하거나 등록이 무효로 된 때에는 지체 없이 그 사실을 공고하여야 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ⑥ 법 및 이 규칙에 따라 관할위원회에 대하여 행하는 예비후보자등록신청은 일반직 국가공무원의 정상근무일의 오전 9시부터 오후 6시까지 하여야 한다. 다만, 예비후보자등록신청 개시일에는 토요일 또는 공휴일에도 불구하고 오전 9시부터 오후 6시까지 할 수 있다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="6">
+<TEXT CharShape="13"><CHAR>  [본조신설 2018.1.19.]</CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="10"><CHAR>제12조(선거공보)</CHAR></TEXT><TEXT CharShape="11"><CHAR> ① 법 제25조제1항에 따른 선거공보의 규격·면수 및 앞면에 적어야 할 사항은 다음 각 호에 따른다.</CHAR></TEXT><TEXT CharShape="12"><CHAR>&lt;개정 2018.9.21.&gt;</CHAR></TEXT>
+</P>
+<P ParaShape="8">
+<TEXT CharShape="11"><CHAR>  1. 규격: 길이 27센티미터 너비 19센티미터 이내</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="8">
+<TEXT CharShape="11"><CHAR>  2. 면수: 8면 이내</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="8">
+<TEXT CharShape="11"><CHAR>  3. 앞면에 적어야 할 사항: 선거명, 후보자의 기호 및 성명</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ② 선거공보의 작성수량·제출수량은 제3항에 따른 예상 선거인수에 그 100분의 10을 더한 수로 한다. 이 경우 작성·제출할 수량의 단수가 10미만인 때에는 10매로 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ③ 위탁단체는 후보자등록신청개시일 전 10일까지 별지 제10호서식에 따라 예상 선거인수를 관할위원회에 통보하여야 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ④ 관할위원회는 후보자등록신청개시일 전 5일까지 선거공보의 작성수량·제출수량 및 제출장소를 공고하여야 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ⑤ 후보자의 선거공보 제출은 별지 제11호서식에 따른다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ⑥ 후보자가 제출한 선거공보의 수량이 선거인수에 미달하는 경우에는 선거인명부등재순에 따라 제출매수에 달하는 순위자까지 발송한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ⑦ 법 제25조제4항에 따라 후보자가 선거공보를 정정하려는 때에는 별지 제12호서식에 따라 관할위원회에 요청하여야 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ⑧ 법 제25조제5항에 따른 이의제기는 별지 제13호서식에 따라 하여야 하며, 관할위원회로부터 이의제기에 대한 증명서류의 제출을 요구받은 후보자와 이의제기자는 그 요구를 받은 날부터 3일 이내에 관련 증명서류를 제출하여야 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ⑨ 법 제25조제5항에 따른 이의제기는 선거공보의 제출·접수 또는 발송의 계속진행에 영향을 주지 아니한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="10"><CHAR>제13조(선거벽보)</CHAR></TEXT><TEXT CharShape="11"><CHAR> ① 법 제26조제1항에 따른 선거벽보는 길이 53센티미터 너비 38센티미터로 하되, 길이를 상하로 하여 종이로 작성한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR>&lt;개정 2018.9.21.&gt;</CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ② 후보자가 제출할 선거벽보의 수량은 제5항에 따라 해당 위탁단체로부터 통보받은 첩부수량에 그 100분의 10을 더한 수로 하고, 후보자가 보완첩부를 위하여 보관할 수량은 제5항에 따라 해당 위탁단체로부터 통보받은 첩부수량의 100분의 30에 해당하는 수로 한다. 이 경우 후보자가 작성할 수 있는 총수량의 단수가 10미만인 때에는 10매로 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ③ 후보자가 제출한 선거벽보의 수량이 첩부수량에 미달하는 경우 관할위원회는 제5항에 따라 통보받은 첩부장소 중에서 선거벽보를 첩부하지 아니할 장소를 지정한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ④ 후보자는 관할위원회가 첩부한 선거벽보가 오손되거나 훼손되어 보완첩부하려는 때에는 제5항에 따라 공고된 수량의 범위에서 그 선거벽보 위에 덧붙여야 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ⑤ 제12조제3항부터 제5항까지 및 제7항부터 제9항까지의 규정은 선거벽보에 이를 준용한다. 이 경우 "예상 선거인수"는 "선거벽보의 첩부수량 및 첩부장소"로, "선거공보"는 "선거벽보"로, "작성수량·제출수량"은 "작성수량·제출수량·첩부수량"으로, "발송"은 "첩부"로 본다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="10"><CHAR>제14조(위법게시물에 대한 삭제요청)</CHAR></TEXT><TEXT CharShape="11"><CHAR> ① 관할위원회가 법 제29조제2항에 따라 법에 위반되는 정보의 삭제를 요청할 때에는 다음 각 호의 사항을 기재한 서면[「선거관리위원회 사무관리규칙」제3조(정의)제5호에 따른 전자문서를 포함한다]으로 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="8">
+<TEXT CharShape="11"><CHAR>  1. 법에 위반되는 정보가 게시된 인터넷 홈페이지의 게시판·대화방 등의 주소</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="8">
+<TEXT CharShape="11"><CHAR>  2. 법에 위반되는 정보의 내용</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="8">
+<TEXT CharShape="11"><CHAR>  3. 요청근거 및 요청내용</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="8">
+<TEXT CharShape="11"><CHAR>  4. 요청사항의 이행기간</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="8">
+<TEXT CharShape="11"><CHAR>  5. 불응시 조치사항</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ② 법 제29조제3항에 따른 이의신청은 별지 제14호서식에 따른다. 이 경우 관할위원회는 이의신청서에 기재사항이나 서명 또는 날인이 누락되었거나 명확하지 아니하다고 인정될 때에는 해당 이의신청인에게 보정기간을 정하여 보정을 요구할 수 있다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ③ 관할위원회는 이의신청이 법 제29조제3항의 이의신청기간을 지난 경우에는 그 이의신청을 각하한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ④ 관할위원회는 이의신청이 이유 있다고 인정되는 경우에는 해당 인터넷 홈페이지의 관리자·운영자 또는 정보통신서비스 제공자에 대한 법 제29조제2항의 요청을 철회하고 이의신청인에게 그 처리결과를, 이유 없다고 인정되는 경우에는 이를 기각하고 이의신청인에게 그 뜻을 각각 통지하여야 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="10"><CHAR>제15조(명함배부 제한장소)</CHAR></TEXT><TEXT CharShape="11"><CHAR> 법 제30조 단서에서 "중앙선거관리위원회규칙으로 정하는 장소"란 다음 각 호의 어느 하나에 해당하는 장소를 말한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="8">
+<TEXT CharShape="11"><CHAR>  1. 병원·종교시설·극장의 안</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="8">
+<TEXT CharShape="11"><CHAR>  2. 위탁단체의 주된 사무소나 지사무소의 건물의 안</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="10"><CHAR>제15조의2(선거일 등 후보자 소개 및 소견발표)</CHAR></TEXT><TEXT CharShape="11"><CHAR> ① 관할위원회는 후보자 소견발표(결선투표의 경우를 포함한다) 개시시간·장소 및 발표시간을 정한 후 제18조제1항에 따라 투표소의 명칭과 소재지를 공고할 때 함께 공고하여야 한다. 이 경우 선거일 또는 결선투표일이나 투표소가 변경되는 등 부득이한 사유로 소견발표 일시 또는 장소를 변경한 때에는 지체 없이 그 사실을 공고하고 후보자와 위탁단체에 통지하여야 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR>&lt;개정 2018.1.19.&gt;</CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ② 관할위원회와 투표관리관은 선거일 또는 결선투표일 전일까지 후보자 소견발표에 필요한 설비를 하여야 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR>&lt;개정 2018.1.19.&gt;</CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ③ 법 제30조의2제1항에 따라 투표관리관이 후보자를 소개할 사람을 지정하는 경우에는 위탁단체의 구성원이 아닌 사람 중에서 공정한 사람으로 선정하여야 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ④ 법 제30조의2제1항에 따라 후보자를 소개할 때에는 해당 후보자의 소견발표 순서에 그 기호, 성명 및 경력을 소개하는 방법으로 한다. 이 경우 경력은 해당 후보자의 후보자등록신청서에 기재된 경력에 따른다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ⑤ 후보자가 소견발표를 하는 장소에는 특정 후보자를 지지·추천하거나 반대하는 내용의 시설물·인쇄물, 그 밖의 선전물을 설치·게시 또는 첩부할 수 없다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ⑥ 그 밖에 후보자 소견발표의 실시에 관하여 필요한 사항은 중앙선거관리위원회 위원장이 정한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="6">
+<TEXT CharShape="13"><CHAR>  [제목개정 2018.1.19.]</CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="10"><CHAR>제16조(축의·부의금품 등의 금액의 범위)</CHAR></TEXT><TEXT CharShape="11"><CHAR> 법 제33조제2항에 따른 금액범위는 다음 각 호와 같다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="8">
+<TEXT CharShape="11"><CHAR>  1. 법 제33조제1항제2호 나목에 따른 축의·부의금품: 5만원 이내</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="8">
+<TEXT CharShape="11"><CHAR>  2. 법 제33조제1항제2호 다목에 따른 음식물: 3만원 이내</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="8">
+<TEXT CharShape="11"><CHAR>  3. 법 제33조제1항제2호 다목에 따른 답례품: 1만원 이내</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="8">
+<TEXT CharShape="11"><CHAR>  4. 법 제33조제1항제2호 라목에 따른 선물: 3만원 이내</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="4">
+<TEXT CharShape="6"><CHAR>제6장 투표 및 개표</CHAR></TEXT><TEXT CharShape="7"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="10"><CHAR>제17조(투표관리관 및 투표사무원)</CHAR></TEXT><TEXT CharShape="11"><CHAR> ① 관할위원회는 선거가 있을 때마다 선거일 전 30일(보궐선거등의 경우에는 위탁신청을 받은 날부터 10일)부터 선거일 후 10일까지 투표관리관을 위촉·운영한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ② 투표관리관은 법규를 준수하고 성실하게 직무를 수행하여야 하며 관할위원회의 지시에 따라야 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ③ 투표관리관은 해당 투표소의 투표사무원에 대하여 투표관리사무의 처리에 필요한 지시·감독을 할 수 있다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ④ 관할위원회는 투표소마다 투표사무원 중에서 1명을 미리 지정하여 투표관리관이 유고 또는 그 밖의 사유로 직무를 수행할 수 없게 된 때에 그 직무를 행하게 할 수 있으며, 미리 지정한 투표사무원이 유고 또는 그 밖의 사유로 직무를 수행할 수 없게 된 때에는 투표사무원 중 연장자순에 따라 투표관리관의 직무를 행하게 할 수 있다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ⑤ 관할위원회로부터 투표관리관 또는 투표사무원의 추천을 요청받은 국가기관·지방자치단체, 각급 학교 및 위탁단체의 장은 우선적으로 이에 따라야 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ⑥ 투표관리관이 되려는 사람은 별지 제15호서식에 따른 본인승낙서를 제출하여야 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ⑦ 관할위원회는 투표관리관이 다음 각 호의 어느 하나에 해당하는 경우에는 해촉할 수 있다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="8">
+<TEXT CharShape="11"><CHAR>  1. 법규를 위반하거나 불공정한 행위를 한 경우</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="8">
+<TEXT CharShape="11"><CHAR>  2. 정당한 사유 없이 관할위원회의 지시·명령에 따르지 아니하거나 그 임무를 게을리 한 경우</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="8">
+<TEXT CharShape="11"><CHAR>  3. 건강 또는 그 밖의 사유로 임무를 성실히 수행할 수 없다고 판단되는 경우</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ⑧ 관할위원회가 투표관리관을 위촉 또는 해촉한 때에는 지체 없이 이를 공고하고, 그가 소속된 국가기관·지방자치단체, 각급 학교 및 위탁단체의 장에게 통지하여야 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ⑨ 투표관리관의 여비는「선거관리위원회법 시행규칙」별표 3의 읍·면·동선거관리위원회의 위촉직원과 같은 금액으로 하고, 투표관리관 및 투표사무원의 수당은 같은 규칙 별표 4에 따른다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="10"><CHAR>제18조(투표소의 설치 등)</CHAR></TEXT><TEXT CharShape="11"><CHAR> ① 관할위원회는 법 제40조제1항 또는 제41조제1항에 따라 투표소를 설치하는 경우에는 선거일 전 10일까지 그 명칭과 소재지를 공고하여야 한다. 다만, 천재지변 또는 그 밖의 부득이한 사유가 있는 경우 이를 변경할 수 있으며, 이 경우에는 즉시 공고하여 선거인에게 알려야 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ② 관할위원회와 투표관리관은 선거일 전일까지 투표소에 다음의 설비를 하여야 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="8">
+<TEXT CharShape="11"><CHAR>  1. 투표참관인의 좌석</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="8">
+<TEXT CharShape="11"><CHAR>  2. 본인여부 확인에 필요한 시설</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="8">
+<TEXT CharShape="11"><CHAR>  3. 투표용지 발급 또는 교부에 필요한 시설</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="8">
+<TEXT CharShape="11"><CHAR>  4. 투표함</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="8">
+<TEXT CharShape="11"><CHAR>  5. 기표소</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="8">
+<TEXT CharShape="11"><CHAR>  6. 그 밖의 투표사무에 필요한 시설</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ③ 관할위원회로부터 투표소 설치를 위한 장소 사용 협조요청을 받은 국가기관·지방자치단체, 각급 학교 및 위탁단체의 장은 우선적으로 이에 따라야 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="10"><CHAR>제19조(잠정투표)</CHAR></TEXT><TEXT CharShape="11"><CHAR> ① 동시조합장선거에서 투표관리관은 전기통신 장애 또는 그 밖의 부득이한 사유로 해당 투표소에서 통합선거인명부를 사용하여 투표를 할 수 없는 경우에는 투표하러 온 선거인이 자신이 올라 있는 선거인명부의 작성 구역단위에 설치된 다른 투표소에서 투표할 수 있도록 하여야 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ② 제1항에도 불구하고 선거인이 다른 투표소에 가서 투표할 수 없는 경우에는 관할위원회는 투표관리관으로 하여금 선거인의 본인여부를 확인하고, 그 명단(이하 이 조에서 "잠정투표자명부"라 한다)을 별도로 작성한 다음 선거인에게 투표용지와 별지 제16호양식에 따른 봉투를 교부하여 투표(이하 이 조에서 "잠정투표"라 한다)하게 할 수 있다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ③ 관할위원회는 잠정투표의 실시사유가 해소되면 지체 없이 잠정투표자명부를 통합선거인명부 운용시스템에 전송하고 그 기록을 보관하여야 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ④ 다음 각 호의 어느 하나에 해당하는 잠정투표는 무효로 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="8">
+<TEXT CharShape="11"><CHAR>  1. 같은 선거에서 한 사람이 2회 이상 투표를 한 경우 해당 선거에서 본인이 한 모든 투표</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="8">
+<TEXT CharShape="11"><CHAR>  2. 선거인명부에 올라 있지 아니한 사람이 한 투표</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="10"><CHAR>제20조(거소투표자·순회투표자·인터넷투표자)</CHAR></TEXT><TEXT CharShape="11"><CHAR> ① 동시조합장선거에서 법 제41조제5항에 따라 거소투표, 순회투표 또는 인터넷투표(중앙선거관리위원회가 제공하는 정보통신망을 이용한 투표를 말한다. 이하 같다)를 실시하려는 위탁단체는 선거인명부작성기간개시일 전일까지 관할위원회와 협의하여 거소투표 대상 선거인(이하 "거소투표자"라 한다), 순회투표 대상 선거인(이하 "순회투표자"라 한다) 또는 인터넷투표 대상 선거인(이하 "인터넷투표자"라 한다)을 선정하여야 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ② 위탁단체는 제1항에 따라 거소투표자, 순회투표자 또는 인터넷투표자로 선정된 선거인에게 그 사실과 투표방법 등을 지체 없이 알려야 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ③ 위탁단체는 제1항에 따른 선거인을 선거인명부의 비고칸에 "거소투표자", "순회투표자" 또는 "인터넷투표자"로 적고, 선거인명부작성기간 중 거소투표자명부, 순회투표자명부 또는 인터넷투표자명부를 각각 작성하여 지체 없이 관할위원회에 송부하여야 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="10"><CHAR>제21조(거소투표·순회투표·인터넷투표)</CHAR></TEXT><TEXT CharShape="11"><CHAR> ① 동시조합장선거에서 법 제41조제5항에 따라 거소투표를 실시하는 경우 관할위원회는 선거인명부확정일 후 2일까지 거소투표자에게 투표용지와 회송용봉투를 등기우편으로 발송하여야 한다. 이 경우 법 제25조에 따라 후보자가 제출한 선거공보와 법 제43조에 따른 투표안내문을 동봉하여 발송한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ② 거소투표자는 거소투표를 하여야 한다. 다만, 다음 각 호의 어느 하나에 해당하는 사람은 선거일에 해당 투표소에서 투표할 수 있다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="8">
+<TEXT CharShape="11"><CHAR>  1. 거소투표용지가 반송되어 거소투표용지를 송부받지 못한 사람</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="8">
+<TEXT CharShape="11"><CHAR>  2. 거소투표용지를 송부받았으나 거소투표를 하지 못한 사람으로서 선거일에 해당 투표소에서 투표관리관에게 거소투표용지와 회송용봉투를 반납한 사람</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ③ 거소투표는 선거일 오후 5시까지 관할위원회에 도착되어야 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ④ 동시조합장선거에서 법 제41조제5항에 따라 순회투표 또는 인터넷투표를 실시하는 경우 관할위원회는 해당 위탁단체와 협의하여 투표일시, 투표장소, 투표방법 등을 정하고 선거일 전 10일까지 공고하여야 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ⑤ 관할위원회는 그 소속 위원·직원·선거사무를 처리할 능력이 있는 공정하고 중립적인 사람 중에서 순회투표관리관·순회투표사무원 또는 인터넷투표관리관·인터넷투표사무원을 지정하여 순회투표 또는 인터넷투표를 각각 관리하게 하여야 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ⑥ 순회투표자는 순회투표를, 인터넷투표자는 인터넷투표를 하여야 한다. 다만, 순회투표자 또는 인터넷투표자가 투표를 하지 못한 경우에는 선거일에 해당 투표소에서 순회투표 또는 인터넷투표를 하지 않았음을 확인받은 후 투표할 수 있다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ⑦ 그 밖에 거소투표, 순회투표 또는 인터넷투표의 실시에 관하여 필요한 사항은 중앙선거관리위원회 위원장이 정한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="10"><CHAR>제22조(투표용지 등)</CHAR></TEXT><TEXT CharShape="11"><CHAR> ① 투표용지는「공직선거관리규칙」별지 제42호서식의(가)를 준용하여 작성한다. 이 경우 정당칸은 작성하지 아니한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR>&lt;개정 2018.9.21.&gt;</CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ② 관할위원회는 투표용지 또는 투표용지 발급기를 투표함과 함께 선거일 전일까지 투표관리관에게 인계하여야 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ③ 투표관리관이 투표용지에 자신의 도장을 찍는 경우 도장의 날인은 인쇄날인으로 갈음할 수 있다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="10"><CHAR>제23조(투표안내문)</CHAR></TEXT><TEXT CharShape="11"><CHAR> 법 제43조에 따른 투표안내문은 별지 제18호서식에 따른다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="10"><CHAR>제24조(투표참관인·개표참관인)</CHAR></TEXT><TEXT CharShape="11"><CHAR> ① 법 제45조제1항에 따른 투표참관인 또는 개표참관인(이하 이 조에서 "참관인"이라 한다)의 신고는 별지 제19호서식에 따른다. 이 경우 동시조합장선거에서는 법 같은 조 제5항에 따라 투표참관인을 지정하는 경우의 순위를 적어야 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ② 참관인의 선정이 없거나 한 후보자가 선정한 참관인 밖에 없는 때에는 관할위원회가 공정하고 중립적인 사람 중에서 본인의 승낙을 얻어 4명이 될 때까지 선정한 사람을 참관인으로 한다. 이 경우 참관인으로 선정된 사람은 별지 제15호서식에 준하는 본인승낙서를 제출하여야 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ③ 참관인의 수당과 식비 등에 관하여는「공직선거법」제122조의2제4항 및「공직선거관리규칙」제90조·제103조를 준용한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR>&lt;개정 2022.11.28.&gt;</CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="10"><CHAR>제25조(개표소의 설치 등)</CHAR></TEXT><TEXT CharShape="11"><CHAR> ① 관할위원회는 선거일 전 5일까지 개표소의 명칭과 소재지를 공고하여야 한다. 다만, 천재지변 또는 그 밖의 부득이한 사유가 있는 경우 이를 변경할 수 있으며, 이 경우에는 즉시 공고하여야 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ② 법 제46조제1항 단서에 따라 투표소에 개표소를 설치할 경우에는 제1항에 따른 공고를 할 때에 이를 함께 공고한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ③ 관할위원회는 선거일 전일까지 개표소에 다음의 설비를 하여야 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="8">
+<TEXT CharShape="11"><CHAR>  1. 투표함의 접수에 필요한 시설</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="8">
+<TEXT CharShape="11"><CHAR>  2. 투표함의 개함과 투표지의 점검, 심사·집계 및 정리 등에 필요한 시설</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="8">
+<TEXT CharShape="11"><CHAR>  3. 관할위원회 위원과 개표참관인의 좌석 및 일반인의 개표관람시설</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="8">
+<TEXT CharShape="11"><CHAR>  4. 그 밖의 개표사무에 필요한 시설</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ④ 개표소 설치를 위한 장소 사용 협조요청에 관하여는 제18조제3항을 준용한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ⑤ 개표사무원의 수당은「선거관리위원회법 시행규칙」별표 4에 따른다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ⑥ 개표상황표의 표준서식은「공직선거관리규칙」별지 제54호서식을 준용한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR>&lt;개정 2018.9.21.&gt;</CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="10"><CHAR>제26조(투표소 개표)</CHAR></TEXT><TEXT CharShape="11"><CHAR> ① 법 제46조제1항 단서에 따라 투표소에 개표소를 설치할 경우 투표관리관은 해당 개표소의 개표를 총괄 관리하는 책임사무원(이하 "책임사무원"이라 한다)이, 투표사무원 및 투표참관인은 각각 해당 개표소의 개표사무원 및 개표참관인이 된다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ② 책임사무원은 해당 투표소의 투표를 마감한 후 개표소의 개표 절차에 준하여 개표를 실시하여야 한다. 이 경우 법 제47조제3항에도 불구하고 해당 개표소의 후보자별 득표수의 공표는 책임사무원이 서명 또는 날인한 개표상황표에 의한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="10"><CHAR>제27조(거소투표 등의 개표)</CHAR></TEXT><TEXT CharShape="11"><CHAR> 제21조에 따른 거소투표·순회투표의 투표함은 개함하여 일반투표함과 혼합하여 개표하고, 인터넷투표의 투표결과는 법 제47조제3항에 따른 후보자별 득표수에 합산한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="10"><CHAR>제28조(개표결과의 송부)</CHAR></TEXT><TEXT CharShape="11"><CHAR> 법 제11조제3항에 따라 개표의 관리를 지정받은 대행위원회등과 책임사무원은 개표상황표를 작성하여 관할위원회에 모사전송의 방법으로 우선 송부하고, 개표가 종료된 후 그 원본을 송부하여야 한다. 이 경우 책임사무원은 투표지·투표함·투표록, 그 밖의 투표 및 개표에 관한 모든 서류 등을 함께 송부하여야 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="10"><CHAR>제29조(투표록·개표록 및 선거록의 작성)</CHAR></TEXT><TEXT CharShape="11"><CHAR> 법 제49조에 따른 투표록·개표록 및 선거록의 표준서식은「공직선거관리규칙」별지 제53호서식 및 별지 제57호서식의(가)·(나)·(다)를 각각 준용한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR>&lt;개정 2018.9.21.&gt;</CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="10"><CHAR>제30조(투표지 등의 보존기간의 단축)</CHAR></TEXT><TEXT CharShape="11"><CHAR> 법 제49조에 따른 투표록·개표록 및 선거록을 제외한 선거 관계 서류 등은 법 제50조 단서에 따라 해당 위탁선거에 관한 소송 등이 제기되지 아니할 것으로 예상되거나 위탁선거에 관한 소송 등이 종료된 때에는 관할위원회의 결정으로 폐기할 수 있다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="10"><CHAR>제31조(「공직선거관리규칙」의 준용 등)</CHAR></TEXT><TEXT CharShape="11"><CHAR> 투표 및 개표의 관리에 관하여는 이 규칙에 규정된 것을 제외하고는 그 성질에 반하지 아니하는 범위에서「공직선거관리규칙」제9장(투표) 및 제10장(개표)을 준용한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="10"><CHAR>제32조(투표의 효력 등에 관한 이의제기 등)</CHAR></TEXT><TEXT CharShape="11"><CHAR> ① 법 제55조 단서에 따른 이의제기를 하려는 해당 위탁선거의 후보자 및 선거인(이하 이 조에서 "이의제기자"라 한다)은 그 사유가 발생한 날(투표의 효력에 관하여는 선거일을 말한다)부터 5일 이내에 별지 제26호서식에 따라 서면으로 하여야 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ② 제1항에 따른 이의제기를 접수한 직근 상급선거관리위원회는 이의제기를 접수한 날부터 10일 이내에 그 이의제기에 대한 결정을 하여야 하며, 그 결정 내용을 지체 없이 이의제기자 및 해당 관할위원회에 통지하여야 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="4">
+<TEXT CharShape="6"><CHAR>제7장 당선인</CHAR></TEXT><TEXT CharShape="7"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="10"><CHAR>제33조(당선증의 서식)</CHAR></TEXT><TEXT CharShape="11"><CHAR> 당선인으로 결정된 사람에게 교부하는 당선증은 별지 제27호서식에 따른다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="4">
+<TEXT CharShape="6"><CHAR>제8장 벌칙</CHAR></TEXT><TEXT CharShape="7"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="10"><CHAR>제34조(과태료의 부과·징수 등)</CHAR></TEXT><TEXT CharShape="11"><CHAR> ① 법 제68조제1항 및 제2항의 위반행위에 대한 과태료 부과기준은 별표 1과 같다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ② 관할위원회는 과태료의 처분을 하는 경우에는 해당 위반행위의 동기와 그 결과 및 위탁선거에 미치는 영향, 위반기간 및 위반정도 등을 고려하여 제1항의 기준금액의 2분의 1의 범위에서 이를 경감하거나 가중할 수 있다. 이 경우 1회 부과액은 법 제68조제1항 및 제2항에 따른 과태료의 상한액을 넘을 수 없다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ③ 법 제68조제3항 본문에 해당하는 사람에 대한 과태료의 부과기준은 별표 2와 같다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ④ 관할위원회는 법 제68조제3항에 따라 과태료를 부과할 때 과태료 처분 대상자가 제공받은 금액 또는 음식물·물품의 가액이 명확하지 아니한 경우에는 통상적인 거래가격 또는 시장가격을 기준으로 과태료를 부과한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ⑤ 법 제68조제3항 단서에 해당하는 사람에 대한 과태료의 감경 또는 면제의 기준은 다음 각 호에 따른다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="8">
+<TEXT CharShape="11"><CHAR>  1. 금품·음식물 등을 제공받은 경위, 자수의 동기와 시기, 금품·음식물 등을 제공한 사람에 대한 조사의 협조 여부와 그 밖의 사항을 고려하여 과태료 부과기준액과 감경기준 등은 별표 3과 같이 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="8">
+<TEXT CharShape="11"><CHAR>  2. 과태료의 면제</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="9">
+<TEXT CharShape="11"><CHAR>    가. 선거관리위원회와 수사기관이 금품·음식물 등의 제공사실을 알기 전에 선거관리위원회 또는 수사기관에 그 사실을 알려 위탁선거범죄에 관한 조사 또는 수사단서를 제공한 사람</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="9">
+<TEXT CharShape="11"><CHAR>    나. 선거관리위원회와 수사기관이 금품·음식물 등의 제공사실을 알게 된 후에 자수한 사람으로서 금품·음식물 등을 제공한 사람과 제공받은 일시·장소·방법·상황 등을 선거관리위원회 또는 수사기관에 자세하게 알린 사람</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ⑥ 관할위원회는 제5항에 해당하는 사람을 법 제75조제1항에 따라 보호하여야 하며, 이 조 제5항제2호가목에 해당하는 사람에게는 법 제76조에 따른 포상금을 지급할 수 있다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ⑦ 법 제68조제3항에 따라 자수한 사람이 반환한 금품 등은 다음 각 호에 따라 처리한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="8">
+<TEXT CharShape="11"><CHAR>  1. 위반행위자를 고발 또는 수사의뢰하는 경우에는 증거자료로 제출하고, 증거자료로 제출할 수 없거나 경고 등 자체 종결하는 경우에는「국고금 관리법 시행규칙」에 관한 관계규정을 준용하여 국가에 납부한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="8">
+<TEXT CharShape="11"><CHAR>  2. 제1호에 따라 국가에 납부하는 경우에는 물품·음식물은 입찰 또는 경매의 방법에 따라 공매하되, 공매가 적절하지 않다고 판단되는 경우에는 수의계약에 따라 매각할 수 있다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="8">
+<TEXT CharShape="11"><CHAR>  3. 물품·음식물이 멸실·부패·변질되어 경제적 가치가 없는 경우에는 폐기처분하며, 멸실·부패·변질될 우려가 있거나 공매 또는 수의계약에 따른 매각이 적절하지 않다고 판단되는 경우에는 공익법인·사회복지시설·불우이웃돕기시설 등에 인계할 수 있다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ⑧ 법 제68조제4항에 따라 관할위원회가 과태료를 부과하는 경우에는 해당 위반행위를 조사·확인한 후 위반사실·이의제기 방법·이의제기 기한·과태료 부과액 및 납부기한 등을 명시하여 이를 납부할 것을 과태료 처분 대상자에게 통지하여야 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ⑨ 제8항에 따라 과태료 처분의 고지를 받은 과태료 처분 대상자는 그 고지를 받은 날부터 20일까지 납부하여야 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ⑩ 법 제68조제5항제2호에 따른 이의제기는 별지 제28호서식에 따른다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ⑪ 관할위원회 또는 관할세무서장이 징수한 과태료의 국가에의 납부절차에 관하여는「국고금 관리법 시행규칙」의 관계규정을 준용한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="4">
+<TEXT CharShape="6"><CHAR>제9장 보칙</CHAR></TEXT><TEXT CharShape="7"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="10"><CHAR>제35조(위반행위에 대한 조사 등)</CHAR></TEXT><TEXT CharShape="11"><CHAR> ① 선거관리위원회의 위원·직원(이하 "위원·직원"이라 한다)이 법 제73조제1항에 따른 장소에 출입하여 관계인에 대하여 자료제출을 요구하는 경우 정당한 사유 없이 출입을 방해하거나 자료제출의 요구에 불응하거나 허위자료를 제출할 때에는 법 제66조제12호에 따라 처벌받을 수 있음을 알려야 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ② 위원·직원은 조사업무에 필요하다고 인정될 때에는 법 제6조에 따라 경찰공무원·경찰관서의 장이나 행정기관의 장에게 원조를 요구할 수 있다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ③ 위원·직원은 조사업무 수행 중 필요하다고 인정될 때에는 질문답변내용의 기록, 녹음·녹화, 사진촬영, 위탁선거 위반행위와 관련 있는 서류의 복사 또는 수집, 그 밖에 필요한 조치를 취할 수 있다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ④ 위원·직원은 직접 방문하여 조사하는 경우 외에 필요하다고 인정될 때에는 서면답변 또는 자료의 제출을 요구할 수 있다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ⑤ 위원·직원은 법 제73조제2항에 따라 위탁선거 위반행위에 사용된 증거물품을 수거한 경우에는 그 목록 2부를 작성하여 그 중 1부를 해당 물품을 소유·점유 또는 관리하는 자에게 교부하고, 나머지 1부는 관할위원회에 제출하여야 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ⑥ 위원·직원이 법 제73조제4항에 따라 관계자에게 동행을 요구할 때에는 구두로 할 수 있으며, 출석을 요구할 때에는 별지 제29호서식에 따른다. 이 경우「형사소송법」제211조(현행범인과 준현행범인)에 규정된 현행범인 또는 준현행범인에 해당하는 관계자에게 동행요구를 할 때에는 정당한 사유 없이 동행요구에 응하지 아니하는 경우 법 제68조제1항에 따라 과태료를 부과할 수 있음을 알려야 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ⑦ 선거관리위원회는 중앙선거관리위원회 위원장이 정하는 바에 따라 법 제73조제4항에 따른 위탁선거 위반행위 조사와 관련하여 동행 또는 출석한 관계자에게 여비·일당을 지급할 수 있다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ⑧ 법 제73조제5항에 따른 위원·직원의 신분을 표시하는 증표는 별지 제30호양식에 따르되, 선거관리위원회가 발행하는 위원신분증 또는 공무원증으로 갈음할 수 있다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="10"><CHAR>제36조(위탁선거범죄신고자등의 보호)</CHAR></TEXT><TEXT CharShape="11"><CHAR> ① 위원·직원은 위탁선거범죄신고와 관련하여 문답서·확인서, 그 밖의 서류(이하 이 조에서 "문답서등"이라 한다)를 작성하는 경우 위탁선거범죄에 관한 신고·진술·증언, 그 밖의 자료제출행위 등을 한 사람(이하 이 조에서 "위탁선거범죄신고자등"이라 한다)의 성명·연령·주소 및 직업 등 신원을 알 수 있는 사항(이하 이 조에서 "인적사항"이라 한다)의 전부 또는 일부를 기재하지 아니할 수 있다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ② 위탁선거범죄신고자등은 문답서등을 작성하는 경우 위원·직원의 승인을 얻어 인적사항의 전부 또는 일부를 기재하지 아니할 수 있다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ③ 제1항 또는 제2항의 경우 위원·직원은 문답서등에 기재하지 아니한 인적사항을 별지 제31호서식에 따른 위탁선거범죄신고자등 신원관리카드에 등재하여야 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ④ 관할위원회가 수사의뢰 또는 고발을 하는 경우에는 조사서류와 별도로 제3항에 따른 신원관리카드를 봉인하여 조사기록과 함께 관할 경찰관서 또는 관할 검찰청에 제출하여야 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR>&lt;개정 2021.3.23.&gt;</CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="10"><CHAR>제37조(포상금 지급기준 및 포상방법 등)</CHAR></TEXT><TEXT CharShape="11"><CHAR> ① 법 제76조에 따른 위탁선거 위반행위 신고자에 대한 포상은 1억원(동시조합장선거에서는 3억원)의 범위에서 포상금심사위원회의 의결을 거쳐 관할위원회 위원장이 포상하되, 포상대상자를 익명으로 할 수 있다.</CHAR></TEXT><TEXT CharShape="12"><CHAR>&lt;개정 2018.9.21.&gt;</CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ② 포상금의 지급기준·지급절차, 포상금심사위원회의 설치 등에 관하여는「공직선거관리규칙」제143조의4(포상금 지급기준 및 포상방법)제2항 및 제4항부터 제7항까지의 규정과 제143조의5(포상금심사위원회의 설치 및 구성)부터 제143조의8(포상금심사위원회의 의견청취 등)까지의 규정을 준용한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="10"><CHAR>제38조(위탁선거에 관한 신고 등)</CHAR></TEXT><TEXT CharShape="11"><CHAR> ① 법 제77조제2항에 따라 신고·신청·제출 및 보고 등을 관할위원회가 제공하는 서식에 따라 컴퓨터의 자기디스크 등에 기록하여 제출하거나 관할위원회가 정하는 인증방식에 따라 인증을 받은 후 관할위원회가 지정하는 인터넷 홈페이지에 입력하는 방법으로 제출하는 경우에는 위탁단체·후보자 또는 신청권자 등의 도장이 찍혀있지 아니하더라도 정당한 도장이 찍힌 신고·신청·제출 및 보고 등으로 본다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ② 법 제77조제2항에 따른 방법으로 신고·신청·제출 및 보고 등을 하는 경우 그 첨부서류는 컴퓨터·스캐너 등 정보처리능력을 가진 장치를 이용하여 전자적인 이미지 형태로 제출하게 할 수 있다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ③ 법 및 이 규칙에 따른 공고는 관할위원회, 위탁단체의 주된 사무소 및 지사무소의 건물 또는 게시판에 첩부하는 것으로 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="10"><CHAR>제39조(공통경비의 부담기준)</CHAR></TEXT><TEXT CharShape="11"><CHAR> 관할위원회가 둘 이상의 위탁선거를 동시에 관리하는 경우 그 사무가 서로 겹치거나 공동으로 행하게 되어 있어 그 경비를 부담하는 위탁단체가 분명하지 아니한 때에는 해당 위탁단체들은 중앙선거관리위원회 위원장이 정하는 부담기준에 따라 관할위원회가 정하는 금액을 각각 부담한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="10"><CHAR>제40조(경비산출)</CHAR></TEXT><TEXT CharShape="11"><CHAR> 관할위원회가 선거관리경비를 산출하는 경우 적용하는 선거기간 및 단가 등은 다음 각 호와 같다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="8">
+<TEXT CharShape="11"><CHAR>  1. 선거기간은 법 제13조에 따른다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="8">
+<TEXT CharShape="11"><CHAR>  2. 관할위원회 위원의 수당·여비는「선거관리위원회법 시행규칙」별표 3 및 별표 4에 따른다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="8">
+<TEXT CharShape="11"><CHAR>  3. 투표관리관·투표사무원 및 개표사무원의 수당·여비는 제17조제9항 및 제25조제5항에 따른다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="8">
+<TEXT CharShape="11"><CHAR>  4. 공정선거지원단원의 수당·실비는 제5조제7항에 따른다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="8">
+<TEXT CharShape="11"><CHAR>  5. 투표참관인·개표참관인의 수당·식비는 제24조제3항에 따른다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="8">
+<TEXT CharShape="11"><CHAR>  6. 시간외근무수당, 일용임금, 일반수용비, 공공요금 및 제세, 특근매식비, 차량·선박비, 국내여비 등은 선거관리경비 산출 당시의 정부고시가격 또는 정부의 기준요금 [「국가재정법」제29조(예산안편성지침의 통보)제1항에 따른 예산안편성지침의 기준단가 및 요금을 포함한다]에 따른다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="8">
+<TEXT CharShape="11"><CHAR>  7. 그 밖에 제2호부터 제6호까지의 규정 외의 단가는 시가 또는 실제 소요되는 가격에 따른다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="10"><CHAR>제41조(경비의 납부절차)</CHAR></TEXT><TEXT CharShape="11"><CHAR> ① 관할위원회는 위탁선거를 실시하는 경우에는 관할위원회의 소재지를 관할하는 금융기관(우체국을 포함한다)에 관할위원회 명의의 예금계좌를 개설하여야 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ② 관할위원회는 법 제78조제1항에 따른 선거관리경비의 납부기한 전 5일까지 해당 위탁단체에 선거관리경비의 금액·납부기한 및 계좌번호 등을 통지하여야 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ③ 위탁단체는 제2항에 따라 통지받은 선거관리경비를 관할위원회에 납부하고 통보하여야 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="10"><CHAR>제42조(경비의 추가납부)</CHAR></TEXT><TEXT CharShape="11"><CHAR> ① 관할위원회는 결선투표 등으로 선거관리경비의 추가 납부사유가 발생한 경우에는 지체 없이 해당 위탁단체에 그 경비의 납부를 요구하여야 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ② 제1항의 요구를 받은 위탁단체는 요구를 받은 날부터 5일까지 관할위원회에 그 경비를 납부하고 통보하여야 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="10"><CHAR>제43조(경비집행)</CHAR></TEXT><TEXT CharShape="11"><CHAR> ① 관할위원회는 합리적인 선거관리경비 집행계획을 수립하여 선거관리경비를 효율적으로 집행하여야 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ② 중앙선거관리위원회 또는 특별시·광역시·도·특별자치도(이하 "시·도"라 한다)선거관리위원회는 경비절감 및 행정능률을 위하여 하급선거관리위원회의 위탁선거에 관한 사무 중에서 다음 각 호의 사무를 통합적으로 수행할 수 있으며, 그에 필요한 경비를 해당 선거관리위원회로부터 납부받아 일괄하여 집행할 수 있다. 이 경우 그 경비의 납부·집행·정산 등에 관하여는 중앙선거관리위원회 위원장이 정하는 바에 따른다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="8">
+<TEXT CharShape="11"><CHAR>  1. 투표함, 기표용구, 일련번호지 투입함, 투표소출입자의 표지 등 투표관리 용구·용품의 구입·제작</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="8">
+<TEXT CharShape="11"><CHAR>  2. 개표소부서표찰, 개표소출입자의 표지 등 개표관리 용구·용품의 구입·제작</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="8">
+<TEXT CharShape="11"><CHAR>  3. 투표록, 개표록, 각종 공고문 등 서식의 인쇄·제작</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="8">
+<TEXT CharShape="11"><CHAR>  4. 선거계도포스터, 위탁선거 위반행위 사례집 등 계도·홍보물의 인쇄·제작</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="8">
+<TEXT CharShape="11"><CHAR>  5. 위원·직원 대상 선거관리에 관한 교육</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="8">
+<TEXT CharShape="11"><CHAR>  6. 그 밖에 중앙선거관리위원회 위원장 또는 시·도선거관리위원회 위원장이 정하는 사무</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ③ 선거관리경비의 집행에 관한 사무는 중앙선거관리위원회훈령에 따른 회계 관계 공무원이 행하되, 구·시·군선거관리위원회 사무국장 또는 사무과장은 관서운영경비출납공무원이「국고금 관리법 시행규칙」별지 각 호 서식을 작성할 때에는 관서장의 권한을 대행한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ④ 선거관리경비의 집행에 관한 증거서류의 구비, 회계장부의 비치와 보존 등에 관하여는 중앙선거관리위원회 위원장이 정하는 바에 따른다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="10"><CHAR>제44조(경비의 정산·반환)</CHAR></TEXT><TEXT CharShape="11"><CHAR> ① 중앙선거관리위원회 또는 시·도선거관리위원회는 관할위원회로부터 납부받은 선거관리경비를 정산·반환할 때에는 선거일 후 20일까지 집행잔액을 관할위원회에 납부하고 통지하여야 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ② 관할위원회는 위탁단체로부터 납부받은 선거관리경비를 정산·반환할 때에는 선거일 후 30일까지 집행잔액을 해당 위탁단체에 납부하고 성질별·세목별·항목별 집행내역을 통지하여야 한다. 이 경우 위탁단체는 관할위원회가 통지한 집행내역을 위탁단체 구성원에게 공개할 수 있다.</CHAR></TEXT><TEXT CharShape="12"><CHAR>&lt;개정 2021.8.30.&gt;</CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ③ 제2항에도 불구하고 관할위원회는 동시조합장선거에서 위탁단체의 합병·해산 또는 무투표 등으로 선거를 실시하지 아니할 사유가 발생한 경우에는 다음 각 호에 따라 해당 위탁단체로부터 납부받은 선거관리경비를 정산·반환하여야 한다. 이 경우 그 선거관리경비 중 이미 집행하였거나 집행 원인이 발생한 경비는 제외한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR>&lt;신설 2018.9.21.&gt;</CHAR></TEXT>
+</P>
+<P ParaShape="8">
+<TEXT CharShape="11"><CHAR>  1. 선거일 전 30일까지 사유가 발생한 경우: 그 사유를 통보받은 날부터 20일까지</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="8">
+<TEXT CharShape="11"><CHAR>  2. 선거일 전 30일 후에 사유가 발생한 경우: 선거일 후 30일까지</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="10"><CHAR>제45조(동시조합장선거의 포상금에 관한 특례)</CHAR></TEXT><TEXT CharShape="11"><CHAR> ① 동시조합장선거에서 법 제76조에 따른 포상금을 지급하기 위하여 각 중앙회 및 해당 조합은 다음의 산정식에 따라 산출한 금액을 부담한다. 이 경우 1억원 미만의 단수는 1억원으로 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="">
+<TEXT CharShape="11"><CHAR>__IMGS_LM000000_20230105075509446632_00000.img_IMGE__</CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ② 제1항에 따른 부담금액 중 법 제78조제2항에 따라 해당 조합이 부담하는 금액은 해당 조합의 선거인수 등을 고려하여 중앙선거관리위원회 위원장이 정하는 기준에 따라 관할위원회가 정한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ③ 중앙선거관리위원회는 해당 중앙회가 부담하여야 할 금액을, 관할위원회는 해당 조합이 부담하여야 할 금액을 법 제78조제1항제3호에 따른 경비의 납부기한 전 5일까지 각각 통지하여야 하며, 해당 중앙회 및 조합은 통지받은 부담금액을 법 제78조제1항제3호에 따른 경비의 납부기한까지 중앙선거관리위원회 및 관할위원회에 각각 납부하고 통보하여야 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ④ 중앙선거관리위원회 및 관할위원회는 제37조에 따라 포상금을 지급하는 경우 그 지급에 필요한 경비가 부족할 때에는 해당 중앙회 및 조합에 추가로 그 경비의 납부를 요구할 수 있다. 이 경우 해당 중앙회 및 조합은 지체 없이 이를 중앙선거관리위원회 및 관할위원회에 각각 납부하고 통보하여야 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ⑤ 중앙선거관리위원회 및 관할위원회가 제3항 또는 제4항에 따라 각 중앙회 및 조합으로부터 납부받은 부담금액을 정산·반환할 때에는 선거일 후 30일까지 집행잔액을 해당 중앙회 및 조합에 각각 납부하고 통지하여야 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ⑥ 제5항에도 불구하고 중앙선거관리위원회는 제5항에 따른 반환기일 후에 포상금을 지급하여야 하거나 지급하여야 할 사유가 발생할 것으로 예상되는 경우에는 해당 선거일 후 6개월까지 그 금액의 반환을 유예할 수 있다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="10"><CHAR>제46조(경비의 검사 등 &lt;개정 2021.8.30.&gt;)</CHAR></TEXT><TEXT CharShape="11"><CHAR> ① 관할위원회는 선거관리경비출납계산서를 작성하여 증명기간 경과 후 15일 이내에 직근 상급선거관리위원회를 경유하여 중앙선거관리위원회에 제출하여야 하며, 계산서의 증명기간은 1월로 하되, 최초의 증명기간은 제41조에 따라 선거관리경비를 납부받은 때로 하고 최종 증명기간은 제44조제2항에 따라 정산·반환을 완료한 때로 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ② 선거관리경비에 관한 회계검사는 중앙선거관리위원회 위원장이 정하는 바에 따른다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ③ 중앙선거관리위원회는 선거관리경비에 관한 결산개요, 사업설명자료, 성질별·세목별 집행내역 등 결산서를 다음 연도 4월까지 국회 소관 상임위원회에 제출하여야 한다.</CHAR></TEXT><TEXT CharShape="12"><CHAR>&lt;신설 2021.8.30.&gt;</CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="10"><CHAR>제47조(특별정려금 지급 등)</CHAR></TEXT><TEXT CharShape="11"><CHAR> ① 관할위원회는 특별정려금 및 수당을 선거관리경비에 계상하여 해당 위탁단체로부터 납부받아 위탁선거사무를 수행하는 선거관리위원회 소속 직원에게 지급할 수 있다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ② 위탁선거의 관리·단속에 공로가 있는 선거관리위원회 소속 직원에 대하여는 포상금 지급 및 인사상 우대조치를 할 수 있다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="7">
+<TEXT CharShape="11"><CHAR>  ③ 제1항에 따른 특별정려금 및 수당의 지급대상·지급액, 제2항에 따른 포상금 지급 및 인사상 우대조치 등에 관하여는 중앙선거관리위원회 위원장이 정하는 바에 따른다.</CHAR></TEXT><TEXT CharShape="12"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="4">
+<TEXT CharShape="8"><CHAR>부칙</CHAR></TEXT><TEXT CharShape="9"><CHAR>&lt;제557호, 2022.11.28.&gt;</CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR>이 규칙은 공포한 날부터 시행한다.</CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="4">
+<TEXT CharShape="8"><CHAR>별표 / 서식</CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR></CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR>[별표 1] 과태료부과기준</CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR>[별표 2] 10배 이상 50배 이하 과태료 부과기준(자수하지 아니한 경우)</CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR>[별표 3] 자수자에 대한 과태료 감경기준</CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR>[별지 제1호서식] 선거관리 위탁 신청서</CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR>[별지 제2호서식] 선거인명부</CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR>[별지 제3호서식] 선거인명부 작성상황 통보서</CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR>[별지 제4호서식] 선거인명부 확정상황 통보서</CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR>[별지 제5호서식] 확정된 선거인명부의 오기사항 등의 통보서</CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR>[별지 제6호서식] (예비후보자)?(후 보 자) 등록신청서</CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR>[별지 제7호서식] (피선거권)·(범죄경력) (조사)·(조회)회보서</CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR>[별지 제8호서식] 인영신고서</CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR>[별지 제9호서식] (예비후보자)?(후 보 자) 사퇴신고서</CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR>[별지 제10호서식] (예상 선거인수)·(선거벽보 첩부수량 등) 통보서</CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR>[별지 제11호서식] (선거공보)·(선거벽보)제출서</CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR>[별지 제12호서식] (선거공보)·(선거벽보) 정정요청서</CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR>[별지 제13호서식] (선거공보)·(선거벽보)의 내용 중 경력 등에 관한 이의제기서</CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR>[별지 제14호서식] 위법게시물의 삭제요청에 대한 이의신청서</CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR>[별지 제15호서식] 본인승낙서</CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR>[별지 제16호양식] 잠정투표지 투입봉투</CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR>[별지 제18호서식] 선거 투표안내문</CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR>[별지 제19호서식] (투표)·(개표)참관인 신고서</CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR>[별지 제26호서식] (위탁선거사무관리)·(투표의 효력)에 관한 이의제기서</CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR>[별지 제27호서식] 당선증</CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR>[별지 제28호서식] 과태료처분에 대한 이의제기서</CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR>[별지 제29호서식] 출석요구</CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR>[별지 제30호양식] 신분증명서</CHAR></TEXT>
+</P>
+<P ParaShape="5">
+<TEXT CharShape="11"><CHAR>[별지 제31호서식] 위탁선거범죄신고자등 신원관리카드</CHAR></TEXT>
+</P></SECTION>
+</BODY>
+<TAIL>
+<BINDATASTORAGE>
+<BINDATA  Id="1" Encoding="Base64" Size="5933">iVBORw0KGgoAAAANSUhEUgAAALIAAAAoCAYAAABad6BNAAAAGXRFWHRTb2Z0d2FyZQBBZG9iZSBJ
+bWFnZVJlYWR5ccllPAAAAyJpVFh0WE1MOmNvbS5hZG9iZS54bXAAAAAAADw/eHBhY2tldCBiZWdp
+bj0i77u/IiBpZD0iVzVNME1wQ2VoaUh6cmVTek5UY3prYzlkIj8+IDx4OnhtcG1ldGEgeG1sbnM6
+eD0iYWRvYmU6bnM6bWV0YS8iIHg6eG1wdGs9IkFkb2JlIFhNUCBDb3JlIDUuMy1jMDExIDY2LjE0
+NTY2MSwgMjAxMi8wMi8wNi0xNDo1NjoyNyAgICAgICAgIj4gPHJkZjpSREYgeG1sbnM6cmRmPSJo
+dHRwOi8vd3d3LnczLm9yZy8xOTk5LzAyLzIyLXJkZi1zeW50YXgtbnMjIj4gPHJkZjpEZXNjcmlw
+dGlvbiByZGY6YWJvdXQ9IiIgeG1sbnM6eG1wPSJodHRwOi8vbnMuYWRvYmUuY29tL3hhcC8xLjAv
+IiB4bWxuczp4bXBNTT0iaHR0cDovL25zLmFkb2JlLmNvbS94YXAvMS4wL21tLyIgeG1sbnM6c3RS
+ZWY9Imh0dHA6Ly9ucy5hZG9iZS5jb20veGFwLzEuMC9zVHlwZS9SZXNvdXJjZVJlZiMiIHhtcDpD
+cmVhdG9yVG9vbD0iQWRvYmUgUGhvdG9zaG9wIENTNiAoV2luZG93cykiIHhtcE1NOkluc3RhbmNl
+SUQ9InhtcC5paWQ6NTlCMUE5QjY3RTM0MTFFN0FEM0JDRjlGMEVEMjBDMUEiIHhtcE1NOkRvY3Vt
+ZW50SUQ9InhtcC5kaWQ6NTlCMUE5Qjc3RTM0MTFFN0FEM0JDRjlGMEVEMjBDMUEiPiA8eG1wTU06
+RGVyaXZlZEZyb20gc3RSZWY6aW5zdGFuY2VJRD0ieG1wLmlpZDo1OUIxQTlCNDdFMzQxMUU3QUQz
+QkNGOUYwRUQyMEMxQSIgc3RSZWY6ZG9jdW1lbnRJRD0ieG1wLmRpZDo1OUIxQTlCNTdFMzQxMUU3
+QUQzQkNGOUYwRUQyMEMxQSIvPiA8L3JkZjpEZXNjcmlwdGlvbj4gPC9yZGY6UkRGPiA8L3g6eG1w
+bWV0YT4gPD94cGFja2V0IGVuZD0iciI/Ph3K9rAAABOhSURBVHja7FwJeFXVtd43NyMJYwizBJmR
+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
+RK5CYII=</BINDATA>
+</BINDATASTORAGE>
+</TAIL>
+</HWPML>

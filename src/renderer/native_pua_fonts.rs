@@ -36,10 +36,10 @@ const EXISTING_SUPPORTED_SYMBOLS: [char; 11] = [
 /// 원본 글꼴이 공급된 HWP3 괘선도 같은 측정·paint 경로에서 원 glyph를 쓴다.
 /// 앞선 11개 기호의 공급 순서는 유지하고, 독립 한컴 저장값 77개 중 기존 2개를
 /// 제외한 75개만 추가한다. 방향·굵기·점선의 Unicode 추정으로 IR을 바꾸지 않는다.
-pub const SUPPORTED_SYMBOLS: [char; 87] = with_hwp3_line_symbols();
+pub const SUPPORTED_SYMBOLS: [char; 88] = with_hwp3_line_symbols();
 
-const fn with_hwp3_line_symbols() -> [char; 87] {
-    let mut symbols = ['\0'; 87];
+const fn with_hwp3_line_symbols() -> [char; 88] {
+    let mut symbols = ['\0'; 88];
     let mut count = 0;
     while count < EXISTING_SUPPORTED_SYMBOLS.len() {
         symbols[count] = EXISTING_SUPPORTED_SYMBOLS[count];
@@ -71,6 +71,10 @@ const fn with_hwp3_line_symbols() -> [char; 87] {
     // 실제 공급된 경우에만 같은 glyph와 전진폭을 쓰고, 없으면 의미 대체한다.
     symbols[count] = '\u{F03A0}';
     count += 1;
+    // 구미시 공공근로 신청서의 빈 네모는 HCR Dotum의 U+F02EA다.
+    // 원본 글꼴이 있을 때만 해당 프로그램의 hmtx를 쓰고 일반 □와 구별한다.
+    symbols[count] = '\u{F02EA}';
+    count += 1;
     assert!(count == symbols.len());
     symbols
 }
@@ -99,12 +103,18 @@ pub struct NativePuaMetrics {
 /// 실제 paint 후보 순서에 따른 CFF 전진과 앞선 TTF의 선택 경계다.
 type NativeOtfAdvance = (f64, bool, bool, usize);
 
+#[derive(Debug, Clone, Copy)]
+struct NativeTrueTypeAdvance {
+    em: f64,
+    fixed_fullwidth: bool,
+}
+
 #[derive(Debug)]
 pub struct NativeOtfMetrics {
     programs: Vec<NativeOtfProgram>,
     original_truetype: bool,
     advances: std::sync::Mutex<BTreeMap<char, Option<NativeOtfAdvance>>>,
-    ttf_advances: std::sync::Mutex<BTreeMap<char, Option<f64>>>,
+    ttf_advances: std::sync::Mutex<BTreeMap<char, Option<NativeTrueTypeAdvance>>>,
     coverage: std::sync::Mutex<BTreeMap<char, bool>>,
 }
 
@@ -119,9 +129,21 @@ struct NativeOtfProgram {
     faux_bold: bool,
     cff: bool,
     static_truetype: bool,
+    fixed_fullwidth: bool,
     visible_notdef_advance: Option<f64>,
     verified_legacy_font_bold_tracking: bool,
     visible_old_hangul_advances: Arc<BTreeMap<char, f64>>,
+    supplemental_ascii_punctuation: Vec<char>,
+}
+
+impl NativeOtfProgram {
+    /// cmap에 없는 글자는 다음 실제 공급 후보를 조사한다. 변환기가 채운 구두점은
+    /// 현재 프로그램에서 그릴 수 있지만 원본 언어 슬롯의 소유 증거는 아니다.
+    fn original_punctuation_presence(&self, character: char) -> Option<bool> {
+        let face = ttf_parser::Face::parse(&self.bytes, self.face_index).ok()?;
+        face.glyph_index(character).filter(|glyph| glyph.0 != 0)?;
+        Some(!self.supplemental_ascii_punctuation.contains(&character))
+    }
 }
 
 impl PartialEq for NativeOtfMetrics {
@@ -163,7 +185,8 @@ impl NativeOtfMetrics {
         &self,
         identity: &super::font_environment::FontProgramIdentity,
     ) -> Option<f64> {
-        let face = self.selected_program_face(identity)?;
+        let program = self.selected_program(identity)?;
+        let face = ttf_parser::Face::parse(&program.bytes, program.face_index).ok()?;
         let glyph = face.glyph_index(' ').filter(|glyph| glyph.0 != 0)?;
         let advance = face
             .glyph_hor_advance(glyph)
@@ -172,31 +195,32 @@ impl NativeOtfMetrics {
         (em > 0).then(|| f64::from(advance) / f64::from(em))
     }
 
-    /// 명시적으로 선택한 원본 프로그램의 cmap만 확인한다.
-    pub(crate) fn selected_program_has_glyph(
+    /// 명시적으로 선택한 프로그램, 또는 실제 첫 공급 후보의 원본 구두점을 확인한다.
+    pub(crate) fn has_original_punctuation(
         &self,
-        identity: &super::font_environment::FontProgramIdentity,
+        identity: Option<&super::font_environment::FontProgramIdentity>,
         character: char,
-    ) -> Option<bool> {
-        let face = self.selected_program_face(identity)?;
-        Some(
-            face.glyph_index(character)
-                .is_some_and(|glyph| glyph.0 != 0),
-        )
+    ) -> bool {
+        if let Some(program) = identity.and_then(|identity| self.selected_program(identity)) {
+            return program.original_punctuation_presence(character) == Some(true);
+        }
+        self.programs
+            .iter()
+            .find_map(|program| program.original_punctuation_presence(character))
+            == Some(true)
     }
 
-    fn selected_program_face(
+    fn selected_program(
         &self,
         identity: &super::font_environment::FontProgramIdentity,
-    ) -> Option<ttf_parser::Face<'_>> {
-        let program = self.programs.iter().find(|program| {
+    ) -> Option<&NativeOtfProgram> {
+        self.programs.iter().find(|program| {
             identity.matches(
                 &program.source_digest,
                 &program.selection_digest,
                 program.source_face_index,
             )
-        })?;
-        ttf_parser::Face::parse(&program.bytes, program.face_index).ok()
+        })
     }
 
     /// 뒤 대체 후보가 아닌 실제 주 프로그램의 cmap을 확인한다.
@@ -255,9 +279,24 @@ impl NativeOtfMetrics {
                     .is_ok_and(|face| face.glyph_index(character).is_none_or(|glyph| glyph.0 == 0))
         })
     }
-    /// 첫 글리프 공급자가 TrueType일 때 그 프로그램의 자연 전진을 읽는다.
-    /// 원본 폭이 확인되지 않은 명시적 TrueType 슬롯에서만 호출한다.
+    /// 첫 글리프 공급자가 TrueType일 때 그 프로그램의 hmtx 전진을 읽는다.
     pub fn source_ttf_advance_em(&self, character: char) -> Option<f64> {
+        self.source_ttf_advance(character).map(|advance| advance.em)
+    }
+
+    /// 고정폭·전각 최대 전진을 선언하는 글꼴의 한글 음절은 전각 격자에 놓인다.
+    /// 한컴 2020 Print의 문체부 돋음체에서 hmtx가 0.8em인 음절도 전각으로 전진했다.
+    pub(crate) fn selected_ttf_hangul_advance_em(&self, character: char) -> Option<f64> {
+        self.source_ttf_advance(character).map(|advance| {
+            if advance.fixed_fullwidth {
+                1.0
+            } else {
+                advance.em
+            }
+        })
+    }
+
+    fn source_ttf_advance(&self, character: char) -> Option<NativeTrueTypeAdvance> {
         let mut cache = self.ttf_advances.lock().ok()?;
         if let Some(advance) = cache.get(&character) {
             return *advance;
@@ -273,7 +312,10 @@ impl NativeOtfMetrics {
             if !program.cff {
                 value = face
                     .glyph_hor_advance(glyph)
-                    .map(|width| f64::from(width) / f64::from(face.units_per_em()));
+                    .map(|width| NativeTrueTypeAdvance {
+                        em: f64::from(width) / f64::from(face.units_per_em()),
+                        fixed_fullwidth: program.fixed_fullwidth,
+                    });
             }
             break;
         }
@@ -453,6 +495,15 @@ impl NativePuaFonts {
             && !face.is_variable()
             && face.tables().colr.is_none()
             && face.tables().svg.is_none();
+        // hhea의 advanceWidthMax는 10번째 바이트에서 시작한다.
+        // compact SFNT가 post 표를 제거하기 전에 고정폭 선언을 확인한다.
+        let fixed_fullwidth = static_truetype
+            && face.is_monospaced()
+            && face
+                .raw_face()
+                .table(ttf_parser::Tag::from_bytes(b"hhea"))
+                .and_then(|table| table.get(10..12))
+                == Some(face.units_per_em().to_be_bytes().as_slice());
         // The compact measurement face below has no outlines. An empty glyph
         // zero can still have an hmtx entry, so store its advance only if visible.
         let notdef = ttf_parser::GlyphId(0);
@@ -481,6 +532,23 @@ impl NativePuaFonts {
         let faux_bold = bold && !face.is_bold();
         let verified_legacy_font_bold_tracking =
             super::legacy_font_advances::tracking::has_verified_program_family(face.names());
+        // HFT 변환의 ASCII 보충기는 없던 문자에 fallback_ascii_uXXXX 이름을
+        // 붙인다. CFF 글리프 이름은 측정용 SFNT가 윤곽 표를 버리기 전에 읽는다.
+        let supplemental_ascii_punctuation = if cff {
+            ('!'..='~')
+                .filter(char::is_ascii_punctuation)
+                .filter(|&character| {
+                    let name = face
+                        .glyph_index(character)
+                        .and_then(|glyph| face.glyph_name(glyph));
+                    name.and_then(|name| name.strip_prefix("fallback_ascii_u"))
+                        .and_then(|code| u32::from_str_radix(code, 16).ok())
+                        == Some(u32::from(character))
+                })
+                .collect()
+        } else {
+            Vec::new()
+        };
         // CFF도 cmap/hmtx만 측정에 사용한다. 원본 신원·형식은 위에서 보존하고
         // 윤곽은 별도 paint 저장소가 소유하므로 측정 세션에 중복 보관하지 않는다.
         let compact = metric_sfnt::compact_metrics(bytes, face_index);
@@ -539,9 +607,11 @@ impl NativePuaFonts {
             faux_bold,
             cff,
             static_truetype,
+            fixed_fullwidth,
             visible_notdef_advance,
             verified_legacy_font_bold_tracking,
             visible_old_hangul_advances: Arc::new(visible_old_hangul_advances),
+            supplemental_ascii_punctuation,
         });
         self.otf_programs
             .entry(family.to_owned())

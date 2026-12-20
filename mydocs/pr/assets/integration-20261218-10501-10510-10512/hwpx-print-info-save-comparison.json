@@ -1,0 +1,414 @@
+{
+  "source_input": "tests/fixtures/issue_10423/print_info.hwp",
+  "source_input_sha256": "fcfbf3b04ccda49f84dccc8f20eba996e67d667fb38e235f0827d79a648a312e",
+  "reference_save": "tests/fixtures/issue_10423/print_info-2020.hwpx",
+  "reference_save_sha256": "f3532f26d30c3bb0fd1e9ce9b3c87d51f49ee1352c1b77a72c2d9464883987bb",
+  "job_id": "f1e53d58-82a9-493b-92c3-6a4c7f1543c5",
+  "result": {
+    "job_id": "f1e53d58-82a9-493b-92c3-6a4c7f1543c5",
+    "status": "success",
+    "engine": "2020",
+    "engine_profile": "2020",
+    "hancom_version": "11.0.0.9172",
+    "backend": "hwp-managed-direct-dll-host",
+    "input_format": "hwp",
+    "format": "hwpx",
+    "bytes": 70755,
+    "pdf_page_count": null,
+    "logical_page_count": null,
+    "elapsed_ms": 33571,
+    "worker_elapsed_ms": 28724,
+    "worker_bits": 32,
+    "font_scope": {
+      "mode": "session0",
+      "status": "verified",
+      "profile_source": "protected_config",
+      "session_id": 0,
+      "mapped_font_count": 2,
+      "registered_font_count": 2,
+      "failed_font_count": 0,
+      "parent_visibility": "verified",
+      "child_visibility": "verified"
+    },
+    "input_preprocess": "scripts_disabled",
+    "pdf_print_method": null,
+    "pdf_output_mode": ""
+  },
+  "download": {
+    "sha256": "f3532f26d30c3bb0fd1e9ce9b3c87d51f49ee1352c1b77a72c2d9464883987bb",
+    "size": 70755,
+    "server": {
+      "job_id": "f1e53d58-82a9-493b-92c3-6a4c7f1543c5",
+      "status": "success",
+      "target": "hwpx",
+      "input_filename": "print_info.hwp",
+      "output_filename": "print_info-2020.hwpx",
+      "size": 70755,
+      "sha256": "f3532f26d30c3bb0fd1e9ce9b3c87d51f49ee1352c1b77a72c2d9464883987bb",
+      "mime_type": "application/vnd.hancom.hwpx",
+      "engine": "2020",
+      "engine_profile": "2020",
+      "hancom_version": "11.0.0.9172",
+      "backend": "hwp-managed-direct-dll-host",
+      "pdf_page_count": null,
+      "logical_page_count": null,
+      "pdf_print_method": null,
+      "pdf_output_mode": "",
+      "font_scope": {
+        "mode": "session0",
+        "status": "verified",
+        "profile_source": "protected_config",
+        "session_id": 0,
+        "mapped_font_count": 2,
+        "registered_font_count": 2,
+        "failed_font_count": 0,
+        "parent_visibility": "verified",
+        "child_visibility": "verified"
+      },
+      "elapsed_ms": 33571,
+      "worker_elapsed_ms": 28724,
+      "worker_bits": 32,
+      "input_preprocess": "scripts_disabled"
+    }
+  },
+  "comparison": {
+    "base": {
+      "settings_sha256": "9d85cc066feadab10d796d1657de794d190e95689ce963ccc3317df29e7bbccf",
+      "print_info": [
+        {
+          "name": "PrintCropMark",
+          "type": "short",
+          "value": "1"
+        }
+      ],
+      "file_sha256": "8443321fbe1c58e988923084b4ee1a3cbc6cecd8137aa2578254765eadc9f611"
+    },
+    "print_info-2020": {
+      "settings_sha256": "b52bfb7c114a25a09aee6a8039dca7e0528d4105b6f0148d555f7f038dfa629a",
+      "print_info": [
+        {
+          "name": "PrintAutoFootNote",
+          "type": "boolean",
+          "value": "true"
+        },
+        {
+          "name": "PrintAutoHeadNote",
+          "type": "boolean",
+          "value": "false"
+        },
+        {
+          "name": "PrintMethod",
+          "type": "short",
+          "value": "4"
+        },
+        {
+          "name": "OverlapSize",
+          "type": "short",
+          "value": "500"
+        },
+        {
+          "name": "PrintCropMark",
+          "type": "short",
+          "value": "1"
+        },
+        {
+          "name": "BinderHoleType",
+          "type": "short",
+          "value": "2"
+        },
+        {
+          "name": "ZoomX",
+          "type": "short",
+          "value": "90"
+        },
+        {
+          "name": "ZoomY",
+          "type": "short",
+          "value": "80"
+        }
+      ],
+      "file_sha256": "f3532f26d30c3bb0fd1e9ce9b3c87d51f49ee1352c1b77a72c2d9464883987bb"
+    },
+    "candidate": {
+      "settings_sha256": "b0b82a3e1032764be7d865857a2062ced42c38d7dfce6e9a4acb50da01e4f3e5",
+      "print_info": [
+        {
+          "name": "PrintAutoFootNote",
+          "type": "boolean",
+          "value": "true"
+        },
+        {
+          "name": "PrintAutoHeadNote",
+          "type": "boolean",
+          "value": "false"
+        },
+        {
+          "name": "PrintMethod",
+          "type": "short",
+          "value": "4"
+        },
+        {
+          "name": "OverlapSize",
+          "type": "short",
+          "value": "500"
+        },
+        {
+          "name": "PrintCropMark",
+          "type": "short",
+          "value": "1"
+        },
+        {
+          "name": "BinderHoleType",
+          "type": "short",
+          "value": "2"
+        },
+        {
+          "name": "ZoomX",
+          "type": "short",
+          "value": "90"
+        },
+        {
+          "name": "ZoomY",
+          "type": "short",
+          "value": "80"
+        }
+      ],
+      "file_sha256": "e661518ee783b203b99e4badd4552e71ad08d790f879100a720a449aabf9df9f"
+    },
+    "candidate-resaved": {
+      "settings_sha256": "b0b82a3e1032764be7d865857a2062ced42c38d7dfce6e9a4acb50da01e4f3e5",
+      "print_info": [
+        {
+          "name": "PrintAutoFootNote",
+          "type": "boolean",
+          "value": "true"
+        },
+        {
+          "name": "PrintAutoHeadNote",
+          "type": "boolean",
+          "value": "false"
+        },
+        {
+          "name": "PrintMethod",
+          "type": "short",
+          "value": "4"
+        },
+        {
+          "name": "OverlapSize",
+          "type": "short",
+          "value": "500"
+        },
+        {
+          "name": "PrintCropMark",
+          "type": "short",
+          "value": "1"
+        },
+        {
+          "name": "BinderHoleType",
+          "type": "short",
+          "value": "2"
+        },
+        {
+          "name": "ZoomX",
+          "type": "short",
+          "value": "90"
+        },
+        {
+          "name": "ZoomY",
+          "type": "short",
+          "value": "80"
+        }
+      ],
+      "file_sha256": "e661518ee783b203b99e4badd4552e71ad08d790f879100a720a449aabf9df9f"
+    },
+    "candidate-resaved2": {
+      "settings_sha256": "b0b82a3e1032764be7d865857a2062ced42c38d7dfce6e9a4acb50da01e4f3e5",
+      "print_info": [
+        {
+          "name": "PrintAutoFootNote",
+          "type": "boolean",
+          "value": "true"
+        },
+        {
+          "name": "PrintAutoHeadNote",
+          "type": "boolean",
+          "value": "false"
+        },
+        {
+          "name": "PrintMethod",
+          "type": "short",
+          "value": "4"
+        },
+        {
+          "name": "OverlapSize",
+          "type": "short",
+          "value": "500"
+        },
+        {
+          "name": "PrintCropMark",
+          "type": "short",
+          "value": "1"
+        },
+        {
+          "name": "BinderHoleType",
+          "type": "short",
+          "value": "2"
+        },
+        {
+          "name": "ZoomX",
+          "type": "short",
+          "value": "90"
+        },
+        {
+          "name": "ZoomY",
+          "type": "short",
+          "value": "80"
+        }
+      ],
+      "file_sha256": "e661518ee783b203b99e4badd4552e71ad08d790f879100a720a449aabf9df9f"
+    }
+  },
+  "fresh_wasm_repeated_save": [
+    {
+      "file": "fresh-wasm-0.hwpx",
+      "settings_sha256": "b0b82a3e1032764be7d865857a2062ced42c38d7dfce6e9a4acb50da01e4f3e5",
+      "file_sha256": "e661518ee783b203b99e4badd4552e71ad08d790f879100a720a449aabf9df9f",
+      "print_info": [
+        {
+          "name": "PrintAutoFootNote",
+          "type": "boolean",
+          "value": "true"
+        },
+        {
+          "name": "PrintAutoHeadNote",
+          "type": "boolean",
+          "value": "false"
+        },
+        {
+          "name": "PrintMethod",
+          "type": "short",
+          "value": "4"
+        },
+        {
+          "name": "OverlapSize",
+          "type": "short",
+          "value": "500"
+        },
+        {
+          "name": "PrintCropMark",
+          "type": "short",
+          "value": "1"
+        },
+        {
+          "name": "BinderHoleType",
+          "type": "short",
+          "value": "2"
+        },
+        {
+          "name": "ZoomX",
+          "type": "short",
+          "value": "90"
+        },
+        {
+          "name": "ZoomY",
+          "type": "short",
+          "value": "80"
+        }
+      ]
+    },
+    {
+      "file": "fresh-wasm-1.hwpx",
+      "settings_sha256": "b0b82a3e1032764be7d865857a2062ced42c38d7dfce6e9a4acb50da01e4f3e5",
+      "file_sha256": "e661518ee783b203b99e4badd4552e71ad08d790f879100a720a449aabf9df9f",
+      "print_info": [
+        {
+          "name": "PrintAutoFootNote",
+          "type": "boolean",
+          "value": "true"
+        },
+        {
+          "name": "PrintAutoHeadNote",
+          "type": "boolean",
+          "value": "false"
+        },
+        {
+          "name": "PrintMethod",
+          "type": "short",
+          "value": "4"
+        },
+        {
+          "name": "OverlapSize",
+          "type": "short",
+          "value": "500"
+        },
+        {
+          "name": "PrintCropMark",
+          "type": "short",
+          "value": "1"
+        },
+        {
+          "name": "BinderHoleType",
+          "type": "short",
+          "value": "2"
+        },
+        {
+          "name": "ZoomX",
+          "type": "short",
+          "value": "90"
+        },
+        {
+          "name": "ZoomY",
+          "type": "short",
+          "value": "80"
+        }
+      ]
+    },
+    {
+      "file": "fresh-wasm-2.hwpx",
+      "settings_sha256": "b0b82a3e1032764be7d865857a2062ced42c38d7dfce6e9a4acb50da01e4f3e5",
+      "file_sha256": "e661518ee783b203b99e4badd4552e71ad08d790f879100a720a449aabf9df9f",
+      "print_info": [
+        {
+          "name": "PrintAutoFootNote",
+          "type": "boolean",
+          "value": "true"
+        },
+        {
+          "name": "PrintAutoHeadNote",
+          "type": "boolean",
+          "value": "false"
+        },
+        {
+          "name": "PrintMethod",
+          "type": "short",
+          "value": "4"
+        },
+        {
+          "name": "OverlapSize",
+          "type": "short",
+          "value": "500"
+        },
+        {
+          "name": "PrintCropMark",
+          "type": "short",
+          "value": "1"
+        },
+        {
+          "name": "BinderHoleType",
+          "type": "short",
+          "value": "2"
+        },
+        {
+          "name": "ZoomX",
+          "type": "short",
+          "value": "90"
+        },
+        {
+          "name": "ZoomY",
+          "type": "short",
+          "value": "80"
+        }
+      ]
+    }
+  ]
+}

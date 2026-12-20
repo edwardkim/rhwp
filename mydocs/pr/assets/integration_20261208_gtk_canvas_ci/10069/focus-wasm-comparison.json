@@ -1,0 +1,43 @@
+[
+  {
+    "page": 33,
+    "before": 93.83204,
+    "after": 93.83204,
+    "before_png_sha256": "ba7518687437889ea5083c06f62a04219372722fce7832efbfc5234311515747",
+    "after_png_sha256": "ba7518687437889ea5083c06f62a04219372722fce7832efbfc5234311515747",
+    "difference_bbox": null,
+    "y_intervals": []
+  },
+  {
+    "page": 34,
+    "before": 99.14603,
+    "after": 99.99029,
+    "before_png_sha256": "08e43e5ba98b48fe94d139b13db5ed5f3ddd0056827a6528ea43e0840aec45e2",
+    "after_png_sha256": "0ba9b9a21d670826898a29db7c1aa756978be275815f0edfd581806ac254b365",
+    "difference_bbox": [
+      84,
+      836,
+      500,
+      937
+    ],
+    "y_intervals": [
+      [
+        836,
+        853
+      ],
+      [
+        918,
+        936
+      ]
+    ]
+  },
+  {
+    "page": 35,
+    "before": 99.9559,
+    "after": 99.9559,
+    "before_png_sha256": "6c59d0bd319c9b685c10723271ef5f3109a17fe30433b53c298c4fa553ee5079",
+    "after_png_sha256": "6c59d0bd319c9b685c10723271ef5f3109a17fe30433b53c298c4fa553ee5079",
+    "difference_bbox": null,
+    "y_intervals": []
+  }
+]

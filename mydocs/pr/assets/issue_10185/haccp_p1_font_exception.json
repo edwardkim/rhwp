@@ -1,0 +1,22 @@
+{
+  "source_sha": "9d32627ecd50177232886ba5eb082d3a3a118aa9",
+  "hwp_sha256": "15e498926c2ca111b1cd3fed7d10647977b7a4e0b5592f8c22bd923aaed1efb3",
+  "pdf_sha256": "73f829beba03ed06eaa960982d7ea7387d4e61e92da64cb57af2796df484fd76",
+  "affected_pages": [
+    1
+  ],
+  "pdf_fonts": [
+    "1쪽 임베드 글꼴은 H2hdrM(HY헤드라인M, 제목 「사업 결과 보고서」)·Gulim(용역명·날짜 줄, 굵게)·Batang·Dotum — pdffonts -f 1 -l 1 로 확인"
+  ],
+  "rhwp_fonts": [
+    "검증 호스트(Linux)에 HY헤드라인M·굴림·바탕·돋움이 없어 지원 웹폰트 대체(굴림·돋움 → NotoSansKRExtraLight, 바탕 → NotoSerifKRExtraLight)로 그린다 — sweep 의 font-environment JSON 과 export-svg text font-family 로 확인"
+  ],
+  "font_supply_attempts": [
+    "2026-12-14: fc-list 와 파일 검색에서 HY헤드라인M(H2HDRM)·굴림·바탕·돋움 없음, 저장소 ttfs/ 에도 없음(상용 글꼴이라 저장소에 넣을 수 없음)"
+  ],
+  "unresolvable_reason": "HY헤드라인M 은 한컴오피스 번들, 굴림·바탕·돋움은 Windows 번들 상용 글꼴로 재배포 권한이 없고 검증 환경에 설치본이 없다",
+  "geometry_review_evidence": "1쪽 review·overlay PNG 에서 제목 상자 괘선(x 190~663, y 248~330), 용역명 줄(x 122~667), 날짜 줄(x 329~463), 꼬리말 로고(x 351~438)와 쪽 번호의 위치가 PDF 와 1px 이내로 같고, 남은 불일치 786픽셀 가운데 대부분이 제목 글자의 획 굵기임을 직접 확인",
+  "font_issue_unresolvable": true,
+  "layout_geometry_matched": true,
+  "page_count_matched": true
+}

@@ -1,0 +1,589 @@
+{
+  "key": "mafra-local-agri-rd-rfp-2027",
+  "mode": "silhouette_only",
+  "run_state": "complete",
+  "requested_pages": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29
+  ],
+  "completed_pages": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29
+  ],
+  "missing_pages": [],
+  "tsv": "/home/seorii/logs/rhwp-government-suite-expansion.eRpU4qnB/corpus-validation/mafra-studio-triage/revision3/native-fix-silhouette/silhouette.tsv",
+  "tsv_sha256": "67ce0f58d20b374b60757472aa23829d2c0b70da2733de37737f4f835af32aa1",
+  "dpi": null,
+  "radius_px": 2,
+  "inputs": [
+    {
+      "page": 1,
+      "rhwp_png": "/home/seorii/logs/rhwp-government-suite-expansion.eRpU4qnB/corpus-validation/mafra-studio-triage/revision3/native-fix-visual/mafra-local-agri-rd-rfp-2027/rhwp_png/rhwp_001.png",
+      "rhwp_sha256": "6d8ade6b9fe222c37cc7eddc7933edbdc3c0d953a479d4752ca5693d9d1aa6f1",
+      "pdf_png": "/home/seorii/logs/rhwp-government-suite-expansion.eRpU4qnB/corpus-validation/mafra-studio-triage/revision3/native-fix-visual/mafra-local-agri-rd-rfp-2027/pdf_png/pdf-001.png",
+      "pdf_sha256": "8c530e7f1ee789c83ad611245a9839dda4660add0053727e9bbb6812362827ae"
+    },
+    {
+      "page": 2,
+      "rhwp_png": "/home/seorii/logs/rhwp-government-suite-expansion.eRpU4qnB/corpus-validation/mafra-studio-triage/revision3/native-fix-visual/mafra-local-agri-rd-rfp-2027/rhwp_png/rhwp_002.png",
+      "rhwp_sha256": "46ed4f878a281074815dd5d9f719478130132f94bf0b5f7ebfd5ec2006d33218",
+      "pdf_png": "/home/seorii/logs/rhwp-government-suite-expansion.eRpU4qnB/corpus-validation/mafra-studio-triage/revision3/native-fix-visual/mafra-local-agri-rd-rfp-2027/pdf_png/pdf-002.png",
+      "pdf_sha256": "37c255618946e6781b22f66bfcb52a5b64e8416106a2659617a4dd96c132190a"
+    },
+    {
+      "page": 3,
+      "rhwp_png": "/home/seorii/logs/rhwp-government-suite-expansion.eRpU4qnB/corpus-validation/mafra-studio-triage/revision3/native-fix-visual/mafra-local-agri-rd-rfp-2027/rhwp_png/rhwp_003.png",
+      "rhwp_sha256": "c6d7d9263f0bf6ab591c5a533b4d1fb967d8c7aa7d909fc9841813cf0d737383",
+      "pdf_png": "/home/seorii/logs/rhwp-government-suite-expansion.eRpU4qnB/corpus-validation/mafra-studio-triage/revision3/native-fix-visual/mafra-local-agri-rd-rfp-2027/pdf_png/pdf-003.png",
+      "pdf_sha256": "e3543d7c537af8b0c5f391a8bc5dd357e0b10860822cdb6472bc17aea36746a9"
+    },
+    {
+      "page": 4,
+      "rhwp_png": "/home/seorii/logs/rhwp-government-suite-expansion.eRpU4qnB/corpus-validation/mafra-studio-triage/revision3/native-fix-visual/mafra-local-agri-rd-rfp-2027/rhwp_png/rhwp_004.png",
+      "rhwp_sha256": "4860cdc943333bb520d33bdb4d8bb3de263a4766003ebb31add42dee81229cf6",
+      "pdf_png": "/home/seorii/logs/rhwp-government-suite-expansion.eRpU4qnB/corpus-validation/mafra-studio-triage/revision3/native-fix-visual/mafra-local-agri-rd-rfp-2027/pdf_png/pdf-004.png",
+      "pdf_sha256": "da4b7a82730ec5b11af4851bfb3a94c40c7fc7f275c58d3c9f5bafaab7a10d2b"
+    },
+    {
+      "page": 5,
+      "rhwp_png": "/home/seorii/logs/rhwp-government-suite-expansion.eRpU4qnB/corpus-validation/mafra-studio-triage/revision3/native-fix-visual/mafra-local-agri-rd-rfp-2027/rhwp_png/rhwp_005.png",
+      "rhwp_sha256": "d9cb6714b179394877e33103ed54e49b2c4f8c4d1a463ad29f6329e26c9b9e41",
+      "pdf_png": "/home/seorii/logs/rhwp-government-suite-expansion.eRpU4qnB/corpus-validation/mafra-studio-triage/revision3/native-fix-visual/mafra-local-agri-rd-rfp-2027/pdf_png/pdf-005.png",
+      "pdf_sha256": "1345d301c51143e75e151f14f369cc614113412b416a166c0cab6c61b9055964"
+    },
+    {
+      "page": 6,
+      "rhwp_png": "/home/seorii/logs/rhwp-government-suite-expansion.eRpU4qnB/corpus-validation/mafra-studio-triage/revision3/native-fix-visual/mafra-local-agri-rd-rfp-2027/rhwp_png/rhwp_006.png",
+      "rhwp_sha256": "9f553e17ab94d412245ea49f516bcb9660b190f25f0620afd964a4ed304df2ab",
+      "pdf_png": "/home/seorii/logs/rhwp-government-suite-expansion.eRpU4qnB/corpus-validation/mafra-studio-triage/revision3/native-fix-visual/mafra-local-agri-rd-rfp-2027/pdf_png/pdf-006.png",
+      "pdf_sha256": "6c2cdb5b2af71f8f60b14717e1633193ffeddb342409d34ea6b73b015f6c5ceb"
+    },
+    {
+      "page": 7,
+      "rhwp_png": "/home/seorii/logs/rhwp-government-suite-expansion.eRpU4qnB/corpus-validation/mafra-studio-triage/revision3/native-fix-visual/mafra-local-agri-rd-rfp-2027/rhwp_png/rhwp_007.png",
+      "rhwp_sha256": "be6dbf92d9139c425bd14aa07e9159d290956b144c43ae689fc481542708cdc6",
+      "pdf_png": "/home/seorii/logs/rhwp-government-suite-expansion.eRpU4qnB/corpus-validation/mafra-studio-triage/revision3/native-fix-visual/mafra-local-agri-rd-rfp-2027/pdf_png/pdf-007.png",
+      "pdf_sha256": "9a6a074692fda36b0935594d110b20ec8e260b0d8db5521180e0f5071df61269"
+    },
+    {
+      "page": 8,
+      "rhwp_png": "/home/seorii/logs/rhwp-government-suite-expansion.eRpU4qnB/corpus-validation/mafra-studio-triage/revision3/native-fix-visual/mafra-local-agri-rd-rfp-2027/rhwp_png/rhwp_008.png",
+      "rhwp_sha256": "7c1ae43a544a7876ed9ae860061085847fa185021f2a949876694ac344a5ef3a",
+      "pdf_png": "/home/seorii/logs/rhwp-government-suite-expansion.eRpU4qnB/corpus-validation/mafra-studio-triage/revision3/native-fix-visual/mafra-local-agri-rd-rfp-2027/pdf_png/pdf-008.png",
+      "pdf_sha256": "ed0c7cdd0776b5c659d19c1fd946729f903efe5ad61246ad90025c4ce73de080"
+    },
+    {
+      "page": 9,
+      "rhwp_png": "/home/seorii/logs/rhwp-government-suite-expansion.eRpU4qnB/corpus-validation/mafra-studio-triage/revision3/native-fix-visual/mafra-local-agri-rd-rfp-2027/rhwp_png/rhwp_009.png",
+      "rhwp_sha256": "7cb24abf4a8a2ef109d26ec96d7a71d5dd343f5b20f70f3f5c63d8b7ab3bb7a0",
+      "pdf_png": "/home/seorii/logs/rhwp-government-suite-expansion.eRpU4qnB/corpus-validation/mafra-studio-triage/revision3/native-fix-visual/mafra-local-agri-rd-rfp-2027/pdf_png/pdf-009.png",
+      "pdf_sha256": "190cdd7adaaf0a250913d4c70f55d7d23c074361f269db58523f378aa05bf264"
+    },
+    {
+      "page": 10,
+      "rhwp_png": "/home/seorii/logs/rhwp-government-suite-expansion.eRpU4qnB/corpus-validation/mafra-studio-triage/revision3/native-fix-visual/mafra-local-agri-rd-rfp-2027/rhwp_png/rhwp_010.png",
+      "rhwp_sha256": "02a1b85849cbab051c6ca076f362ed0ba9e6bb407cf903ab4bc4f9db9f69136e",
+      "pdf_png": "/home/seorii/logs/rhwp-government-suite-expansion.eRpU4qnB/corpus-validation/mafra-studio-triage/revision3/native-fix-visual/mafra-local-agri-rd-rfp-2027/pdf_png/pdf-010.png",
+      "pdf_sha256": "19ae00e92ab22fc3ab3672930d2be750527c38f1c306003e0dc0d2d433b5aecd"
+    },
+    {
+      "page": 11,
+      "rhwp_png": "/home/seorii/logs/rhwp-government-suite-expansion.eRpU4qnB/corpus-validation/mafra-studio-triage/revision3/native-fix-visual/mafra-local-agri-rd-rfp-2027/rhwp_png/rhwp_011.png",
+      "rhwp_sha256": "878cd1dec99cad6c0a6fe59dc8b568d8090dd95fe335a1e60d4f2f205823c039",
+      "pdf_png": "/home/seorii/logs/rhwp-government-suite-expansion.eRpU4qnB/corpus-validation/mafra-studio-triage/revision3/native-fix-visual/mafra-local-agri-rd-rfp-2027/pdf_png/pdf-011.png",
+      "pdf_sha256": "7cfac3546106a8d11f9bebf3a7e883cc151ef287f606b16e7e10b8a9b5adb2ec"
+    },
+    {
+      "page": 12,
+      "rhwp_png": "/home/seorii/logs/rhwp-government-suite-expansion.eRpU4qnB/corpus-validation/mafra-studio-triage/revision3/native-fix-visual/mafra-local-agri-rd-rfp-2027/rhwp_png/rhwp_012.png",
+      "rhwp_sha256": "5e31d0e2563a6c23f0f3f44ff4abca3dff650a4f3498dc739e89851eb61ce303",
+      "pdf_png": "/home/seorii/logs/rhwp-government-suite-expansion.eRpU4qnB/corpus-validation/mafra-studio-triage/revision3/native-fix-visual/mafra-local-agri-rd-rfp-2027/pdf_png/pdf-012.png",
+      "pdf_sha256": "36085fa49a32de009d724a73ee99408ed1dfd7f37efe44f205ff12aed672a968"
+    },
+    {
+      "page": 13,
+      "rhwp_png": "/home/seorii/logs/rhwp-government-suite-expansion.eRpU4qnB/corpus-validation/mafra-studio-triage/revision3/native-fix-visual/mafra-local-agri-rd-rfp-2027/rhwp_png/rhwp_013.png",
+      "rhwp_sha256": "8241894c20e3d3a00ab22795fa49229f2d5cd100a948621d67ca402d913055f0",
+      "pdf_png": "/home/seorii/logs/rhwp-government-suite-expansion.eRpU4qnB/corpus-validation/mafra-studio-triage/revision3/native-fix-visual/mafra-local-agri-rd-rfp-2027/pdf_png/pdf-013.png",
+      "pdf_sha256": "ce48dc48ba9a20acf7d1308dea81100c06c97a8765ac4eec6393439f3d65e7b2"
+    },
+    {
+      "page": 14,
+      "rhwp_png": "/home/seorii/logs/rhwp-government-suite-expansion.eRpU4qnB/corpus-validation/mafra-studio-triage/revision3/native-fix-visual/mafra-local-agri-rd-rfp-2027/rhwp_png/rhwp_014.png",
+      "rhwp_sha256": "0844a6db6ae3465aa90d2940fb4129426e7df6770edcea7b3638085202100af4",
+      "pdf_png": "/home/seorii/logs/rhwp-government-suite-expansion.eRpU4qnB/corpus-validation/mafra-studio-triage/revision3/native-fix-visual/mafra-local-agri-rd-rfp-2027/pdf_png/pdf-014.png",
+      "pdf_sha256": "dfea62138c4ab9e5718cd80a3a74e80522540c966240b2fa3130187994c1912a"
+    },
+    {
+      "page": 15,
+      "rhwp_png": "/home/seorii/logs/rhwp-government-suite-expansion.eRpU4qnB/corpus-validation/mafra-studio-triage/revision3/native-fix-visual/mafra-local-agri-rd-rfp-2027/rhwp_png/rhwp_015.png",
+      "rhwp_sha256": "70d3b8f3cae74d39d33e00cc9737e7772051bae02f0b406d3a61d14d42edd33c",
+      "pdf_png": "/home/seorii/logs/rhwp-government-suite-expansion.eRpU4qnB/corpus-validation/mafra-studio-triage/revision3/native-fix-visual/mafra-local-agri-rd-rfp-2027/pdf_png/pdf-015.png",
+      "pdf_sha256": "57afcdab24a153f5a5cc76a3c8232656d1dc080abb7aa7d13049e557bde00010"
+    },
+    {
+      "page": 16,
+      "rhwp_png": "/home/seorii/logs/rhwp-government-suite-expansion.eRpU4qnB/corpus-validation/mafra-studio-triage/revision3/native-fix-visual/mafra-local-agri-rd-rfp-2027/rhwp_png/rhwp_016.png",
+      "rhwp_sha256": "4062a57e91520cd40a876aac4f8fc100317a5f6f7e74a6ec922fc9f81a4f02ee",
+      "pdf_png": "/home/seorii/logs/rhwp-government-suite-expansion.eRpU4qnB/corpus-validation/mafra-studio-triage/revision3/native-fix-visual/mafra-local-agri-rd-rfp-2027/pdf_png/pdf-016.png",
+      "pdf_sha256": "1bd9afeeba902fca0b5bd4ee854ad210ac2a50445088e7d09a1461d674f27a9f"
+    },
+    {
+      "page": 17,
+      "rhwp_png": "/home/seorii/logs/rhwp-government-suite-expansion.eRpU4qnB/corpus-validation/mafra-studio-triage/revision3/native-fix-visual/mafra-local-agri-rd-rfp-2027/rhwp_png/rhwp_017.png",
+      "rhwp_sha256": "157941a15ec5b84e0c51114b0537a39b8fd32a0354c5d70c58dfcf959e08c1be",
+      "pdf_png": "/home/seorii/logs/rhwp-government-suite-expansion.eRpU4qnB/corpus-validation/mafra-studio-triage/revision3/native-fix-visual/mafra-local-agri-rd-rfp-2027/pdf_png/pdf-017.png",
+      "pdf_sha256": "0047ceb04591107a67c07a32d05bcd452aa5da66c40ddbfebf28ae32cd8e4485"
+    },
+    {
+      "page": 18,
+      "rhwp_png": "/home/seorii/logs/rhwp-government-suite-expansion.eRpU4qnB/corpus-validation/mafra-studio-triage/revision3/native-fix-visual/mafra-local-agri-rd-rfp-2027/rhwp_png/rhwp_018.png",
+      "rhwp_sha256": "4186189ad46dca8a24e199fd8ffe2cbcbb18b16daedc9681eb0bb08dad01d44a",
+      "pdf_png": "/home/seorii/logs/rhwp-government-suite-expansion.eRpU4qnB/corpus-validation/mafra-studio-triage/revision3/native-fix-visual/mafra-local-agri-rd-rfp-2027/pdf_png/pdf-018.png",
+      "pdf_sha256": "800d089093388d5d33bfb1e8e6299a7825af979a6f843c7c6f8cc11e6c43c0e3"
+    },
+    {
+      "page": 19,
+      "rhwp_png": "/home/seorii/logs/rhwp-government-suite-expansion.eRpU4qnB/corpus-validation/mafra-studio-triage/revision3/native-fix-visual/mafra-local-agri-rd-rfp-2027/rhwp_png/rhwp_019.png",
+      "rhwp_sha256": "9d84307e42779c468dcf97fa5b2b1a82ebbc0e9d7e51624ee474f5434e5029fd",
+      "pdf_png": "/home/seorii/logs/rhwp-government-suite-expansion.eRpU4qnB/corpus-validation/mafra-studio-triage/revision3/native-fix-visual/mafra-local-agri-rd-rfp-2027/pdf_png/pdf-019.png",
+      "pdf_sha256": "8537a7fb3683cc8032a4e4e644c6b90909bb2151eff410a1dc20119b4886cd02"
+    },
+    {
+      "page": 20,
+      "rhwp_png": "/home/seorii/logs/rhwp-government-suite-expansion.eRpU4qnB/corpus-validation/mafra-studio-triage/revision3/native-fix-visual/mafra-local-agri-rd-rfp-2027/rhwp_png/rhwp_020.png",
+      "rhwp_sha256": "a3b0b6171d91048445c502a33335ee21c77f030a0cfeb82005a83e3220e920c2",
+      "pdf_png": "/home/seorii/logs/rhwp-government-suite-expansion.eRpU4qnB/corpus-validation/mafra-studio-triage/revision3/native-fix-visual/mafra-local-agri-rd-rfp-2027/pdf_png/pdf-020.png",
+      "pdf_sha256": "9f5c2e139c4cbf6b276c87a3e93d9cf8ec6022260eb4959a836d4d3fa76feed6"
+    },
+    {
+      "page": 21,
+      "rhwp_png": "/home/seorii/logs/rhwp-government-suite-expansion.eRpU4qnB/corpus-validation/mafra-studio-triage/revision3/native-fix-visual/mafra-local-agri-rd-rfp-2027/rhwp_png/rhwp_021.png",
+      "rhwp_sha256": "4710f335e0d2055b36360a6f830dc1a1e0bfdd51abc23b8e9be98bbcaec6eb6c",
+      "pdf_png": "/home/seorii/logs/rhwp-government-suite-expansion.eRpU4qnB/corpus-validation/mafra-studio-triage/revision3/native-fix-visual/mafra-local-agri-rd-rfp-2027/pdf_png/pdf-021.png",
+      "pdf_sha256": "8d7400b2a4b2265b3342029e2ac2628cbf0cf2ee24123cfb813c2c35aaa6a239"
+    },
+    {
+      "page": 22,
+      "rhwp_png": "/home/seorii/logs/rhwp-government-suite-expansion.eRpU4qnB/corpus-validation/mafra-studio-triage/revision3/native-fix-visual/mafra-local-agri-rd-rfp-2027/rhwp_png/rhwp_022.png",
+      "rhwp_sha256": "b336f9a563ecad80686dc18e50929db8f85efaed8dcfa63076c3efa5d1ad5b5f",
+      "pdf_png": "/home/seorii/logs/rhwp-government-suite-expansion.eRpU4qnB/corpus-validation/mafra-studio-triage/revision3/native-fix-visual/mafra-local-agri-rd-rfp-2027/pdf_png/pdf-022.png",
+      "pdf_sha256": "4db9c9a9582fdb8526703a6d2eb10e5e1dbac82484a340dae48859c93f0354dc"
+    },
+    {
+      "page": 23,
+      "rhwp_png": "/home/seorii/logs/rhwp-government-suite-expansion.eRpU4qnB/corpus-validation/mafra-studio-triage/revision3/native-fix-visual/mafra-local-agri-rd-rfp-2027/rhwp_png/rhwp_023.png",
+      "rhwp_sha256": "2ecabf2de6e232ca9658a106d6f9587487c18c299c0f34232b88d990f2bf2073",
+      "pdf_png": "/home/seorii/logs/rhwp-government-suite-expansion.eRpU4qnB/corpus-validation/mafra-studio-triage/revision3/native-fix-visual/mafra-local-agri-rd-rfp-2027/pdf_png/pdf-023.png",
+      "pdf_sha256": "de0cf0f247c0f71a52bf818cc55ef18d239514393fc701debadaea1cedbafb87"
+    },
+    {
+      "page": 24,
+      "rhwp_png": "/home/seorii/logs/rhwp-government-suite-expansion.eRpU4qnB/corpus-validation/mafra-studio-triage/revision3/native-fix-visual/mafra-local-agri-rd-rfp-2027/rhwp_png/rhwp_024.png",
+      "rhwp_sha256": "c16560943f7f55188f38d13e19cde21061569c61b1e76419d9e1a3e84a920fd8",
+      "pdf_png": "/home/seorii/logs/rhwp-government-suite-expansion.eRpU4qnB/corpus-validation/mafra-studio-triage/revision3/native-fix-visual/mafra-local-agri-rd-rfp-2027/pdf_png/pdf-024.png",
+      "pdf_sha256": "2da3045ddf4f0799f84ea9a4b8f3c57d982f40120d1c7c294bf8233aa2f56e87"
+    },
+    {
+      "page": 25,
+      "rhwp_png": "/home/seorii/logs/rhwp-government-suite-expansion.eRpU4qnB/corpus-validation/mafra-studio-triage/revision3/native-fix-visual/mafra-local-agri-rd-rfp-2027/rhwp_png/rhwp_025.png",
+      "rhwp_sha256": "cd8dd40e8b082e78a6349b47512bbb1f62abd06e34c30cc2a084dfd7ec950e66",
+      "pdf_png": "/home/seorii/logs/rhwp-government-suite-expansion.eRpU4qnB/corpus-validation/mafra-studio-triage/revision3/native-fix-visual/mafra-local-agri-rd-rfp-2027/pdf_png/pdf-025.png",
+      "pdf_sha256": "40d168d679495dc0bb076993f28b996be157db523b94846ff4776bab80ed8f05"
+    },
+    {
+      "page": 26,
+      "rhwp_png": "/home/seorii/logs/rhwp-government-suite-expansion.eRpU4qnB/corpus-validation/mafra-studio-triage/revision3/native-fix-visual/mafra-local-agri-rd-rfp-2027/rhwp_png/rhwp_026.png",
+      "rhwp_sha256": "ef08b175af658b80ebde9d3069c765a754e5837a66cc722b0a64ed45f2ec3a9e",
+      "pdf_png": "/home/seorii/logs/rhwp-government-suite-expansion.eRpU4qnB/corpus-validation/mafra-studio-triage/revision3/native-fix-visual/mafra-local-agri-rd-rfp-2027/pdf_png/pdf-026.png",
+      "pdf_sha256": "3c618e75d17eaf9df4b77ed41bd7a3a1399183c483e159f348e2ecf5d7f2340a"
+    },
+    {
+      "page": 27,
+      "rhwp_png": "/home/seorii/logs/rhwp-government-suite-expansion.eRpU4qnB/corpus-validation/mafra-studio-triage/revision3/native-fix-visual/mafra-local-agri-rd-rfp-2027/rhwp_png/rhwp_027.png",
+      "rhwp_sha256": "23f17cb15584babb3d135520a48e5a3e54ea09323d45202a8f1482c60f7fc611",
+      "pdf_png": "/home/seorii/logs/rhwp-government-suite-expansion.eRpU4qnB/corpus-validation/mafra-studio-triage/revision3/native-fix-visual/mafra-local-agri-rd-rfp-2027/pdf_png/pdf-027.png",
+      "pdf_sha256": "701f3cc4412d9ebf52e1cc9cb4dc2a6ced928c6c3b183b5c25da52f08f972183"
+    },
+    {
+      "page": 28,
+      "rhwp_png": "/home/seorii/logs/rhwp-government-suite-expansion.eRpU4qnB/corpus-validation/mafra-studio-triage/revision3/native-fix-visual/mafra-local-agri-rd-rfp-2027/rhwp_png/rhwp_028.png",
+      "rhwp_sha256": "3691b34f27b49f96890c7fd13297df26c1a878a5710279069d1cbcc79598461c",
+      "pdf_png": "/home/seorii/logs/rhwp-government-suite-expansion.eRpU4qnB/corpus-validation/mafra-studio-triage/revision3/native-fix-visual/mafra-local-agri-rd-rfp-2027/pdf_png/pdf-028.png",
+      "pdf_sha256": "9abceec62be99aa0d9ace33459cda70482471e5d3e4b950dc83bf957d5c2fba8"
+    },
+    {
+      "page": 29,
+      "rhwp_png": "/home/seorii/logs/rhwp-government-suite-expansion.eRpU4qnB/corpus-validation/mafra-studio-triage/revision3/native-fix-visual/mafra-local-agri-rd-rfp-2027/rhwp_png/rhwp_029.png",
+      "rhwp_sha256": "bde2f8fd2fbd8d9f343ab68b941e6d6f6d6fe8b814c17810b395243a75e52e4e",
+      "pdf_png": "/home/seorii/logs/rhwp-government-suite-expansion.eRpU4qnB/corpus-validation/mafra-studio-triage/revision3/native-fix-visual/mafra-local-agri-rd-rfp-2027/pdf_png/pdf-029.png",
+      "pdf_sha256": "e42d7b74b17a928f53eeb9dc71f1a4ef5c22a495bc32ec06fa740cf63000fb4a"
+    }
+  ],
+  "metrics": [
+    {
+      "page": 1,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.79623,
+      "silhouette_raw_unmatched_pixels": 958,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 470129,
+      "tolerant_content_match_percent": 99.79623
+    },
+    {
+      "page": 2,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.98371,
+      "silhouette_raw_unmatched_pixels": 39,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 239374,
+      "tolerant_content_match_percent": 99.98371
+    },
+    {
+      "page": 3,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.95525,
+      "silhouette_raw_unmatched_pixels": 38,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 84908,
+      "tolerant_content_match_percent": 99.95525
+    },
+    {
+      "page": 4,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.9752,
+      "silhouette_raw_unmatched_pixels": 58,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 233908,
+      "tolerant_content_match_percent": 99.9752
+    },
+    {
+      "page": 5,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.90969,
+      "silhouette_raw_unmatched_pixels": 95,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 105191,
+      "tolerant_content_match_percent": 99.90969
+    },
+    {
+      "page": 6,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.98349,
+      "silhouette_raw_unmatched_pixels": 41,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 248337,
+      "tolerant_content_match_percent": 99.98349
+    },
+    {
+      "page": 7,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.95889,
+      "silhouette_raw_unmatched_pixels": 53,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 128916,
+      "tolerant_content_match_percent": 99.95889
+    },
+    {
+      "page": 8,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.73329,
+      "silhouette_raw_unmatched_pixels": 639,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 239586,
+      "tolerant_content_match_percent": 99.73329
+    },
+    {
+      "page": 9,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 97.7685,
+      "silhouette_raw_unmatched_pixels": 1684,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 75465,
+      "tolerant_content_match_percent": 97.7685
+    },
+    {
+      "page": 10,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.98972,
+      "silhouette_raw_unmatched_pixels": 26,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 252863,
+      "tolerant_content_match_percent": 99.98972
+    },
+    {
+      "page": 11,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.98149,
+      "silhouette_raw_unmatched_pixels": 19,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 102626,
+      "tolerant_content_match_percent": 99.98149
+    },
+    {
+      "page": 12,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.96263,
+      "silhouette_raw_unmatched_pixels": 23,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 61553,
+      "tolerant_content_match_percent": 99.96263
+    },
+    {
+      "page": 13,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.97833,
+      "silhouette_raw_unmatched_pixels": 52,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 239937,
+      "tolerant_content_match_percent": 99.97833
+    },
+    {
+      "page": 14,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.96018,
+      "silhouette_raw_unmatched_pixels": 29,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 72819,
+      "tolerant_content_match_percent": 99.96018
+    },
+    {
+      "page": 15,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.95906,
+      "silhouette_raw_unmatched_pixels": 111,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 271130,
+      "tolerant_content_match_percent": 99.95906
+    },
+    {
+      "page": 16,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.96148,
+      "silhouette_raw_unmatched_pixels": 34,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 88257,
+      "tolerant_content_match_percent": 99.96148
+    },
+    {
+      "page": 17,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.98208,
+      "silhouette_raw_unmatched_pixels": 41,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 228735,
+      "tolerant_content_match_percent": 99.98208
+    },
+    {
+      "page": 18,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.91849,
+      "silhouette_raw_unmatched_pixels": 48,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 58888,
+      "tolerant_content_match_percent": 99.91849
+    },
+    {
+      "page": 19,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.99185,
+      "silhouette_raw_unmatched_pixels": 18,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 220887,
+      "tolerant_content_match_percent": 99.99185
+    },
+    {
+      "page": 20,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.92878,
+      "silhouette_raw_unmatched_pixels": 48,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 67400,
+      "tolerant_content_match_percent": 99.92878
+    },
+    {
+      "page": 21,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.9926,
+      "silhouette_raw_unmatched_pixels": 18,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 243375,
+      "tolerant_content_match_percent": 99.9926
+    },
+    {
+      "page": 22,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.91692,
+      "silhouette_raw_unmatched_pixels": 49,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 58982,
+      "tolerant_content_match_percent": 99.91692
+    },
+    {
+      "page": 23,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.97674,
+      "silhouette_raw_unmatched_pixels": 52,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 223593,
+      "tolerant_content_match_percent": 99.97674
+    },
+    {
+      "page": 24,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.96592,
+      "silhouette_raw_unmatched_pixels": 22,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 64546,
+      "tolerant_content_match_percent": 99.96592
+    },
+    {
+      "page": 25,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.97171,
+      "silhouette_raw_unmatched_pixels": 66,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 233279,
+      "tolerant_content_match_percent": 99.97171
+    },
+    {
+      "page": 26,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.9255,
+      "silhouette_raw_unmatched_pixels": 59,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 79192,
+      "tolerant_content_match_percent": 99.9255
+    },
+    {
+      "page": 27,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.30278,
+      "silhouette_raw_unmatched_pixels": 1846,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 264766,
+      "tolerant_content_match_percent": 99.30278
+    },
+    {
+      "page": 28,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.98574,
+      "silhouette_raw_unmatched_pixels": 14,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 98202,
+      "tolerant_content_match_percent": 99.98574
+    },
+    {
+      "page": 29,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.98919,
+      "silhouette_raw_unmatched_pixels": 5,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 46238,
+      "tolerant_content_match_percent": 99.98919
+    }
+  ],
+  "silhouette_method": "threshold_boundary_color_support_v1",
+  "image_decoding": {
+    "alpha_background": "#ffffff",
+    "script_sha256": "319623fb7f2f32c82a006c2170ba580d02f1a93c1d0b910a48d5fa3a0b2ecfa6",
+    "pillow_version": "13.0.0",
+    "pillow_core_sha256": "ab913e97d2dd06360033e26a2af3a28fd7d8980f6b103c1d498ec119b35a3ba2",
+    "zlib_version": "1.2.13"
+  },
+  "color_tolerance": 32,
+  "pr_review_gate": {
+    "status": "not_evaluated",
+    "metric": "silhouette_raw_match_percent",
+    "minimum_silhouette_raw_match_percent": 90.0,
+    "below_threshold_pages": [],
+    "unavailable_metric_pages": [],
+    "font_mismatch_evidence": null,
+    "document_page_counts": null,
+    "page_count_mismatch": false,
+    "reason": "실루엣 보조값만 산출; 직접 시각·각주·본문 소유 검토 필요"
+  }
+}

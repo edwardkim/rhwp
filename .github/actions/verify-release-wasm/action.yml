@@ -8,7 +8,11 @@ runs:
       run: >-
         python3 scripts/verify_release_wasm.py
         --manifest output/render-diff-build/build.json
-        --package-dir pkg --package-dir rhwp-studio/public
+        --package-dir pkg
+
+    - name: Synchronize the verified package to Studio public
+      shell: bash
+      run: python3 scripts/sync_studio_wasm.py
 
     - name: Set up Node
       uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0

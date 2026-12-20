@@ -22,7 +22,12 @@ pub(super) fn title_height(chart: &OoxmlChart, has_title: bool) -> f64 {
     let text = title_font_px(chart) * 1.2 + if horizontal { 0.0 } else { TICK_GAP };
     // 세로 값축의 최상단 숫자는 격자 밖으로 반 줄을 차지한다.
     // 가로 차트의 범주 라벨은 각 밴드 안에 있으므로 같은 공간을 예약하지 않는다.
-    FRAME_PAD * 2.0
+    FRAME_PAD
+        + if horizontal && chart.implicit_style {
+            axis_label_font_px(chart, &axis_at(chart, AxisPos::Bottom))
+        } else {
+            FRAME_PAD
+        }
         + text.max(FRAME_PAD * 1.2)
         + if horizontal {
             0.0
@@ -40,6 +45,19 @@ pub(super) struct ValueScale {
     pub min: f64,
     pub max: f64,
     pub step: f64,
+}
+
+const MAX_TICK_INTERVALS: f64 = 2000.0;
+
+/// 측정과 표시가 같은 유효 눈금을 순회한다.
+pub(super) fn tick_intervals(min: f64, max: f64, step: f64) -> usize {
+    if step > 0.0 {
+        (((max - min) / step) + 1e-9)
+            .floor()
+            .clamp(0.0, MAX_TICK_INTERVALS) as usize
+    } else {
+        0
+    }
 }
 
 impl ValueScale {
@@ -89,15 +107,9 @@ impl ValueScale {
         } else {
             fmt
         };
-        let font = label_font_px(chart);
+        let font = axis_label_font_px(chart, &axis);
         let family = chart.text_font_family.as_deref().unwrap_or("sans-serif");
-        let steps = if self.step > 0.0 {
-            (((self.max - self.min) / self.step) + 1e-9)
-                .floor()
-                .clamp(0.0, 2000.0) as usize
-        } else {
-            0
-        };
+        let steps = tick_intervals(self.min, self.max, self.step);
         let percent = chart.grouping == BarGrouping::PercentStacked
             || (chart.chart_type == OoxmlChartType::Line
                 && chart.line_grouping == BarGrouping::PercentStacked);
@@ -158,7 +170,11 @@ fn scale_with_step(floor: Option<f64>, min: f64, max: f64, span: f64, step: f64)
             step,
         };
     }
-    let padding = span * 0.1;
+    // 0(또는 음수 최솟값)에서 시작하는 자동 축의 끝은 최댓값에 범위의 5% 를 더해 단위로 올린다.
+    // 데스크톱 한컴 2020 Print: 누적 최댓값 9.5 는 0~10(2 단위, `samples/issue5447`). 10% 면 10.45 가
+    // 12 로 올라가 2 단위 6칸이 칸 수 한도를 넘고 5 단위(0~15)가 된다. `automatic_scale` 문서의 실측
+    // (1,5→0~6, 3,3→0~4·0~3.5, 2,4.5→0~5)은 5% 에서도 같다.
+    let padding = span * 0.05;
     ValueScale {
         min: if min < 0.0 {
             ((min - padding) / step).floor() * step
@@ -192,7 +208,7 @@ fn nice_steps(span: f64) -> impl Iterator<Item = f64> {
 /// 10칸(2,4.5→0~5 0.5 단위).
 ///
 /// 가로 값축은 0부터 시작하면 종전 글줄 예산을 쓴다. 0이 아닌 값에서 시작하면 눈금 사이
-/// 간격이 가장 넓은 눈금 숫자의 [`HORIZONTAL_LABEL_PITCH`] 배 이상인 가장 작은 단위를 쓴다.
+/// 간격이 가장 넓은 눈금 숫자의 `HORIZONTAL_LABEL_PITCH` 배 이상인 가장 작은 단위를 쓴다.
 /// 데스크톱 한컴 2020 Print 에서 2.9,3 은 그림 너비 262px 에서 0.1(0.05 이면 간격/숫자 1.12배),
 /// 315px 에서 0.05(1.35배), 4.65~4.95 는 281px 에서 0.1(1.73배)이다.
 /// `data_min` 은 0으로 내리기 전의 원 최솟값이다. 값이 몰린 양수 축은
@@ -227,14 +243,16 @@ fn automatic_scale(
     if floor.is_some() {
         return nice_steps(span)
             .map(|step| scale_with_step(floor, min, max, span, step))
-            .find(|scale| {
-                let count = ((scale.max - scale.min) / scale.step).round();
-                count <= 10.0
-                    && length.abs() / count >= label_width(*scale) * HORIZONTAL_LABEL_PITCH
-            })
+            .find(|scale| fits_horizontal_ticks(*scale, length, label_width))
             .unwrap_or_else(|| ValueScale::from_tuple((min, max, span)));
     }
     let budget = (1.0 + (length.abs() / (line_height * 2.0)).round()).clamp(3.0, 10.0);
+    if min < 0.0 {
+        return nice_steps(span)
+            .map(|step| scale_with_step(None, min, max, span, step))
+            .find(|scale| (scale.max - scale.min) / scale.step <= budget + 1e-9)
+            .unwrap_or_else(|| ValueScale::from_tuple((min, max, span)));
+    }
     let raw_step = span / budget;
     let magnitude = 10.0_f64.powf(raw_step.log10().floor());
     let step = [1.0, 2.0, 5.0, 10.0]
@@ -245,8 +263,17 @@ fn automatic_scale(
     scale_with_step(None, min, max, span, step)
 }
 
-/// 0이 아닌 값에서 시작하는 가로 값축의 눈금 간격 / 가장 넓은 눈금 숫자 너비의 하한.
-const HORIZONTAL_LABEL_PITCH: f64 = 1.25;
+/// 가로 값축의 숫자 너비에 따라 눈금 간격을 고른다. 범위가 저장된 축은
+/// 마지막 눈금 뒤에 한 칸보다 작은 공간도 남을 수 있으므로 칸 수를 반올림하지 않는다.
+fn fits_horizontal_ticks(
+    scale: ValueScale,
+    length: f64,
+    label_width: &dyn Fn(ValueScale) -> f64,
+) -> bool {
+    const HORIZONTAL_LABEL_PITCH: f64 = 1.25;
+    let count = (scale.max - scale.min) / scale.step;
+    count <= 10.0 + 1e-9 && length.abs() / count >= label_width(scale) * HORIZONTAL_LABEL_PITCH
+}
 
 /// 3D 세로 축은 최대 다섯 칸을 두고 큰 글줄에는 더 성긴 단위를 고른다.
 /// 묶은 막대의 원래 최댓값이 눈금에 닿으면 그 범위를 유지하되 두 칸은 확보한다.
@@ -326,12 +353,22 @@ impl ChartScales {
         let (min, max) = raw_value_bounds(chart.series.iter());
         if chart.chart_type == OoxmlChartType::Scatter {
             return Self {
-                primary: ValueScale::from_tuple(scatter_range(
-                    chart.series.iter().flat_map(|s| s.values.iter().copied()),
-                )),
-                secondary: ValueScale::from_tuple(scatter_range(
-                    chart.series.iter().flat_map(|s| s.x_values.iter().copied()),
-                )),
+                primary: ValueScale::from_tuple(scatter_range(chart.series.iter().flat_map(|s| {
+                    s.values
+                        .iter()
+                        .enumerate()
+                        .filter(|(index, _)| s.missing_values.binary_search(index).is_err())
+                        .map(|(_, value)| *value)
+                }))),
+                secondary: ValueScale::from_tuple(scatter_range(chart.series.iter().flat_map(
+                    |s| {
+                        s.x_values
+                            .iter()
+                            .enumerate()
+                            .filter(|(index, _)| s.missing_x_values.binary_search(index).is_err())
+                            .map(|(_, value)| *value)
+                    },
+                ))),
             };
         }
         let data_min = raw_data_min(chart.series.iter());
@@ -431,17 +468,43 @@ impl ChartScales {
                 if let Some(max) = axis.maximum.filter(|max| *max > primary.min) {
                     primary.max = max;
                 }
-                if axis.minimum.is_some() || axis.maximum.is_some() {
-                    let intervals = if axis.format_code.as_deref().is_some_and(|s| s.contains('%'))
-                    {
-                        5.0
-                    } else {
-                        ticks
-                    };
+                let percent = axis.format_code.as_deref().is_some_and(|s| s.contains('%'));
+                let horizontal_value = horizontal
+                    && !chart.is_3d
+                    && !percent
+                    && grouping != BarGrouping::PercentStacked;
+                let span = primary.max - primary.min;
+                if let Some(step) = axis.major_unit.filter(|step| {
+                    // 범위보다 지나치게 작은 단위는 측정 가능한 눈금 수를 넘어선다.
+                    horizontal_value
+                        && step.is_finite()
+                        && *step > 0.0
+                        && span / step <= MAX_TICK_INTERVALS
+                }) {
+                    primary.step = step;
+                    if axis.minimum.is_none() {
+                        primary.min = (primary.min / step + 1e-9).floor() * step;
+                    }
+                    if axis.maximum.is_none() {
+                        primary.max = (primary.max / step - 1e-9).ceil() * step;
+                    }
+                } else if axis.minimum.is_some() || axis.maximum.is_some() {
                     primary.step = if chart.is_3d && !horizontal {
                         automatic_3d_vertical(primary.min, primary.max, height, font).step
+                    } else if horizontal_value && span > 0.0 {
+                        // 양 끝은 저장 범위를 그대로 쓰고, 단위만 자동 축과 같은 글자 폭으로 고른다.
+                        nice_steps(span)
+                            .take_while(|step| *step <= span)
+                            .find(|&step| {
+                                fits_horizontal_ticks(
+                                    ValueScale { step, ..primary },
+                                    width,
+                                    &label_width,
+                                )
+                            })
+                            .unwrap_or(span)
                     } else {
-                        (primary.max - primary.min) / intervals
+                        span / if percent { 5.0 } else { ticks }
                     };
                 }
             }
@@ -456,12 +519,30 @@ pub(super) struct CategoryLabelLayout {
     pub rotation_degrees: f64,
     pub maximum_advance: f64,
     pub axis_fraction: f64,
+    pub axis_drawn_by_grid: bool,
     pub label_stride: usize,
+    pub label_font: f64,
+    pub east_asian_vertical: bool,
 }
 
 impl CategoryLabelLayout {
     pub fn new(chart: &OoxmlChart, width: f64, measure: &dyn Fn(&str, f64, &str) -> f64) -> Self {
-        let font = label_font_px(chart);
+        let category_axis = chart.axes.iter().find(|axis| {
+            axis.kind == AxisKind::Category
+                && !chart.is_3d
+                && !chart.is_combo()
+                && !chart.has_secondary_axis
+                && axis.pos
+                    == if chart.chart_type == OoxmlChartType::Bar {
+                        AxisPos::Left
+                    } else {
+                        AxisPos::Bottom
+                    }
+        });
+        let font = category_axis
+            .and_then(|axis| axis.label_size_pt)
+            .map(|pt| pt * PX_PER_PT)
+            .unwrap_or_else(|| label_font_px(chart));
         let family = chart.text_font_family.as_deref().unwrap_or("sans-serif");
         let maximum_advance = chart
             .categories
@@ -493,16 +574,36 @@ impl CategoryLabelLayout {
             rotation_degrees,
             maximum_advance,
             axis_fraction: 0.0,
+            axis_drawn_by_grid: false,
             label_stride: 1,
+            label_font: font,
+            east_asian_vertical: category_axis.is_some_and(|axis| axis.east_asian_vertical),
         }
     }
 
-    /// 세로 글줄은 축 방향으로 한 em을 점유한다. 3D도 투영이 끝난 축 너비를
-    /// 사용하며, 표시만 건너뛰고 원래 범주·막대·눈금의 소속과 간격은 유지한다.
-    fn fit_vertical_labels(&mut self, chart: &OoxmlChart, axis_width: f64) {
-        if self.rotation_degrees != 90.0 {
-            return;
+    fn left_reservation(self) -> f64 {
+        if self.east_asian_vertical {
+            self.label_font
+        } else {
+            self.maximum_advance
         }
+    }
+
+    /// 최종 축에 글줄이 겹치지 않는 간격으로 표시한다. 범주·막대·눈금의 소속은 유지한다.
+    fn fit_labels(&mut self, chart: &OoxmlChart, width: f64, height: f64, horizontal: bool) {
+        let (extent, length) = if horizontal && !chart.is_3d {
+            // 가로 막대의 범주 축은 세로다. eaVert는 한 글줄 전체가 축과 나란하다.
+            let extent = if self.east_asian_vertical {
+                self.maximum_advance
+            } else {
+                axis_line_height(self.label_font)
+            };
+            (extent, height)
+        } else if self.rotation_degrees == 90.0 {
+            (self.label_font, width)
+        } else {
+            return;
+        };
         let count = chart.categories.len().max(
             chart
                 .series
@@ -514,18 +615,16 @@ impl CategoryLabelLayout {
         if count == 0 {
             return;
         }
-        let pitch = axis_width / count as f64;
+        let pitch = length / count as f64;
         self.label_stride = if pitch > 0.0 {
-            (label_font_px(chart) / pitch)
-                .ceil()
-                .clamp(1.0, count as f64) as usize
+            (extent / pitch).ceil().clamp(1.0, count as f64) as usize
         } else {
             count
         };
     }
 
-    pub fn bottom_reservation(self, chart: &OoxmlChart, crosses_inside: bool) -> f64 {
-        let font = label_font_px(chart);
+    pub fn bottom_reservation(self, crosses_inside: bool) -> f64 {
+        let font = self.label_font;
         if crosses_inside {
             FRAME_PAD + font * 0.5
         } else if self.rotation_degrees > 0.0 {
@@ -590,7 +689,13 @@ impl CartesianLayout {
             let bottom = if pie {
                 font * hancom_default::PIE_BOTTOM_PAD_EM
             } else {
-                category.bottom_reservation(chart, crosses_inside)
+                let reservation = category.bottom_reservation(crosses_inside);
+                if horizontal && chart.implicit_style {
+                    reservation - FRAME_PAD
+                        + axis_label_font_px(chart, &axis_at(chart, AxisPos::Bottom))
+                } else {
+                    reservation
+                }
             };
             let remaining_height = height - title_height - legend_height - bottom;
             let plot_height = if pie || chart.is_3d {
@@ -602,10 +707,43 @@ impl CartesianLayout {
             if crosses_inside || (horizontal && !chart.is_3d) {
                 category.axis_fraction = scales.primary.zero_fraction();
             }
+            if !chart.is_3d && !chart.is_combo() && !chart.has_secondary_axis {
+                let (cat_pos, value_pos) = if horizontal {
+                    (AxisPos::Left, AxisPos::Bottom)
+                } else {
+                    (AxisPos::Bottom, AxisPos::Left)
+                };
+                let cat_axis = axis_at(chart, cat_pos);
+                let value_axis = axis_at(chart, value_pos);
+                let scale = scales.primary;
+                let crossing = scale.min + category.axis_fraction * (scale.max - scale.min);
+                let tick = (crossing - scale.min) / scale.step;
+                category.axis_drawn_by_grid = value_axis.major_gridlines
+                    && matches!(cat_axis.line, LineSpec::Solid { .. })
+                    && cat_axis.line == value_axis.grid_line
+                    && tick.is_finite()
+                    && (tick - tick.round()).abs() < 1e-7;
+            }
+
             let needed_left = if pie {
                 0.0
             } else if horizontal {
-                category.maximum_advance + FRAME_PAD * 2.05
+                if !chart.is_3d && scales.primary.min < 0.0 {
+                    // Category labels are on the interior zero axis. Reserve only
+                    // what extends left of the plot; value tick labels still need space.
+                    let numeric = scales.primary.label_width(chart, 0, measure) * 0.5
+                        + if chart.implicit_style {
+                            FRAME_PAD * 0.85
+                        } else {
+                            axis_label_font_px(chart, &axis_at(chart, AxisPos::Bottom))
+                        };
+                    let categories = (category.left_reservation() + FRAME_PAD
+                        - plot_width * category.axis_fraction)
+                        .max(0.0);
+                    numeric.max(categories)
+                } else {
+                    category.left_reservation() + FRAME_PAD * 2.05
+                }
             } else {
                 scales.primary.label_width(chart, 0, measure) + FRAME_PAD * 1.8
             };
@@ -614,7 +752,16 @@ impl CartesianLayout {
             } else if horizontal {
                 // 마지막 수치 라벨은 축 끝을 중심으로 놓인다.
                 // 중간의 소수 눈금이 정수 끝점보다 넓어도 같은 숫자열로 예약한다.
-                scales.primary.label_width(chart, 0, measure) * 0.5 + FRAME_PAD * 1.3
+                scales.primary.label_width(chart, 0, measure) * 0.5
+                    + if scales.primary.min < 0.0 && !chart.is_3d {
+                        if chart.implicit_style {
+                            FRAME_PAD * 0.85
+                        } else {
+                            axis_label_font_px(chart, &axis_at(chart, AxisPos::Bottom))
+                        }
+                    } else {
+                        FRAME_PAD * 1.3
+                    }
             } else if chart.chart_type == OoxmlChartType::Scatter {
                 let family = chart.text_font_family.as_deref().unwrap_or("sans-serif");
                 measure(&format_num(scales.secondary.max, None), font, family) * 0.5
@@ -666,9 +813,10 @@ impl CartesianLayout {
                     continue;
                 }
                 if let Some(frame) = &scene {
-                    category.fit_vertical_labels(chart, frame.projected_size(chart)[0]);
+                    let [width, height] = frame.projected_size(chart);
+                    category.fit_labels(chart, width, height, horizontal);
                 } else if !chart.is_3d {
-                    category.fit_vertical_labels(chart, plot_width);
+                    category.fit_labels(chart, plot_width, plot_height, horizontal);
                 }
                 return Self {
                     left,

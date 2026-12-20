@@ -151,6 +151,18 @@ async function loadFontFace(entry: FontEntry, options?: WebFontLoadOptions): Pro
   finally { pendingFontFaces.delete(key); }
 }
 
+/** FontFaceSet is per execution context. Share only the faces requested for a published page. */
+export function loadedPageFontBytes(names: readonly string[]): { family: string; bytes: ArrayBuffer }[] {
+  const wanted = new Set(names.map(normalizeFontFamily));
+  const result: { family: string; bytes: ArrayBuffer }[] = [];
+  for (const { file, face } of loadedFontFaces.values()) {
+    const family = face.family;
+    const resource = fontResources.get(file);
+    if (resource && wanted.has(normalizeFontFamily(family))) result.push({ family, bytes: resource.bytes });
+  }
+  return result;
+}
+
 function removeFailedFontFile(file: string, options?: WebFontLoadOptions): void {
   failedFontFiles.add(file);
   loadedFiles.delete(file);

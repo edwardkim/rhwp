@@ -52,9 +52,10 @@ test('공급한 family가 실제 Canvas advance와 글리프를 결정한다', a
     const bytes = await (await fetch('/font/0')).arrayBuffer();
     const ctx = document.getElementById('page').getContext('2d');
     const results = [];
-    for (const family of ['RHWP Sweep Absent Alias', 'RHWP 검증 글꼴']) {
+    for (const family of ['RHWP Sweep Absent Alias', 'RHWP 검증 글꼴', 'RHWP Host Fixture']) {
       const registrations = [];
       const metafileRegistrations = [];
+      const printRegistrations = [];
       const sourceOwner = {registerHftOutlineFont(name, program, faceIndex) {
         registrations.push({name, faceIndex, sameBytes: program.length === bytes.byteLength
           && program.every((value, index) => value === new Uint8Array(bytes)[index]),
@@ -65,8 +66,12 @@ test('공급한 family가 실제 Canvas advance와 글리프를 결정한다', a
           && program.every((value, index) => value === new Uint8Array(bytes)[index]),
           alreadyLoaded: [...document.fonts].some(face => face.family === name && face.status === 'loaded')});
         return true;
+      }, registerPrintFontPrimary(name, program, faceIndex) {
+        printRegistrations.push({name, faceIndex, sameBytes: program.length === bytes.byteLength
+          && program.every((value, index) => value === new Uint8Array(bytes)[index]),
+          alreadyLoaded: [...document.fonts].some(face => face.family === name && face.status === 'loaded')});
       }};
-      const font = await installCanvasFont(family, bytes, {weight: '400', style: 'normal'}, sourceOwner, true);
+      const font = await installCanvasFont(family, bytes, {weight: '400', style: 'normal'}, sourceOwner, true, true);
       // Canvas에 필요한 다른 face도 적재하되 WMF에서 선택하지 않았다면 복제하지 않는다.
       await installCanvasFont(family, bytes, {weight: '900', style: 'normal'}, sourceOwner, false);
       ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
@@ -83,7 +88,7 @@ test('공급한 family가 실제 Canvas advance와 글리프를 결정한다', a
           top = Math.min(top, y); bottom = Math.max(bottom, y);
         }
       }
-      results.push({family, registrations, metafileRegistrations, status: font.status, advance: ctx.measureText('A').width,
+      results.push({family, registrations, metafileRegistrations, printRegistrations, status: font.status, advance: ctx.measureText('A').width,
                     inkWidth: right - left + 1, inkHeight: bottom - top + 1});
     }
     return results;
@@ -93,6 +98,12 @@ test('공급한 family가 실제 Canvas advance와 글리프를 결정한다', a
       sameBytes: true, alreadyLoaded: true}], '실제 적재가 끝난 같은 프로그램만 소유자에게 전달한다');
     assert.deepEqual(result.metafileRegistrations, result.registrations,
       '선택한 같은 프로그램만 WMF paint에 공급하고 미사용 굵기는 복제하지 않는다');
+    const expectedPrint = [...result.registrations];
+    if (result.family === 'RHWP Host Fixture') {
+      expectedPrint.push({...expectedPrint[0], name: `__rhwp_intrinsic__${result.family}`});
+    }
+    assert.deepEqual(result.printRegistrations, expectedPrint,
+      '소유권 확인 후에 실제 적재된 자체 굵기 별칭까지 인쇄 윤곽에 연결한다');
     assert.equal(result.status, 'loaded');
     // 기존 fixture generator: 1000 UPM, 900 advance, 300×700 직사각형.
     assert.ok(Math.abs(result.advance - 36) < 0.01, JSON.stringify(result));
