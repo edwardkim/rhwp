@@ -1,0 +1,25 @@
+        PASS [   0.196s] ( 4384/15667) rhwp::regression_suite_001 issue_9570_script_metrics_initial_load::same_text_edit_wraps_identically_before_and_after_style_resolution
+        PASS [   0.352s] ( 4394/15667) rhwp::regression_suite_001 issue_9570_script_metrics_initial_load::reapplying_the_same_char_shape_preserves_unedited_page_geometry
+        PASS [   0.035s] ( 4719/15667) rhwp::regression_suite_002 manager_relocation_inline_line_float::inline_table_line_and_para_float_share_host_top_and_keep_last_line_on_page_two
+        PASS [   0.043s] ( 4721/15667) rhwp::regression_suite_002 manager_relocation_inline_line_float::short_row_cells_share_column_boundaries_fixed_by_full_row
+        PASS [   0.031s] ( 5461/15667) rhwp::regression_suite_004 issue_9615_canvas_invalid_style::zero_height_run_keeps_the_valid_neighbour_request
+        PASS [   0.043s] ( 7366/15667) rhwp::regression_suite_009 issue_5447_chart_value_axis_padding::stacked_column_axis_control_matches_print
+        PASS [   0.045s] ( 7367/15667) rhwp::regression_suite_009 issue_5447_chart_value_axis_padding::stacked_column_axis_after_series_delete_matches_print
+        PASS [   1.284s] ( 8029/15667) rhwp::regression_suite_010 issue_9433_reusable_pdf_fonts::reusable_webfont_inventory_matches_independent_preparation
+        PASS [   2.597s] ( 8071/15667) rhwp::regression_suite_010 issue_9433_reusable_pdf_fonts::reusable_pdf_context_matches_independent_exports_of_different_documents
+        PASS [   0.312s] ( 9149/15667) rhwp::regression_suite_013 issue_9431_header_table_negative_offset::opening_table_preserves_its_negative_offset_and_column_start
+        PASS [   2.922s] ( 9168/15667) rhwp::regression_suite_013 issue_9439_wmf_full_crop_export::full_wmf_crop_preserves_frame_and_partial_crop_keeps_original_coordinates
+        PASS [   0.034s] ( 9986/15667) rhwp::regression_suite_015 issue_9622_range_delete_list_line_flags::deleting_across_numbered_paragraphs_preserves_hanging_indent_after_save
+        PASS [   0.162s] (10823/15667) rhwp::regression_suite_017 issue_9566_source_cell_line_cache::editing_body_text_keeps_unedited_cell_geometry_for_two_saves
+        PASS [   0.027s] (10876/15667) rhwp::regression_suite_017 security_corpus_regression::new_sample_documents_are_clean_across_all_three_detectors
+        PASS [   0.048s] (10877/15667) rhwp::regression_suite_017 security_corpus_regression::positive_corpus_hidden_text_vector_is_caught
+        PASS [   0.085s] (10881/15667) rhwp::regression_suite_017 security_corpus_regression::positive_corpus_injection_vector_is_caught
+        PASS [   0.088s] (10882/15667) rhwp::regression_suite_017 security_corpus_regression::positive_corpus_unicode_vector_is_caught
+        PASS [   0.119s] (10883/15667) rhwp::regression_suite_017 security_corpus_regression::all_three_envelopes_share_a_consistent_clean_and_array_contract
+        PASS [   3.653s] (11030/15667) rhwp::regression_suite_017 security_corpus_regression::allowlisted_documents_still_actually_trigger_detection
+        PASS [   6.521s] (11084/15667) rhwp::regression_suite_017 issue_9566_source_cell_line_cache::rebuilding_section_wire_keeps_source_owned_lines
+        PASS [   0.024s] (11625/15667) rhwp::regression_suite_019 issue_9485_hwp3_record_allocation::oversized_point_storage_is_rejected_before_reading_payload
+        PASS [   0.027s] (11626/15667) rhwp::regression_suite_019 issue_9485_hwp3_record_allocation::normal_points_and_truncated_records_keep_their_read_contract
+        PASS [   0.031s] (12856/15667) rhwp::regression_suite_022 issue_9432_square_table_left_lane::column_relative_square_table_keeps_following_text_beside_it
+        PASS [   0.082s] (14876/15667) rhwp::regression_suite_027 issue_9576_numbering_split_order::split_numbering_and_batch_edit_use_the_same_line_width
+     Summary [ 746.285s] 15667 tests run: 15667 passed (2 slow), 43 skipped

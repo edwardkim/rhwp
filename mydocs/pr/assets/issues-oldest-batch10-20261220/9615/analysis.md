@@ -6,4 +6,4 @@
 
 Mac 최소 글꼴 집중 검사 PASS (`current-focused-v2.log`).
 
-최종 fresh WASM에서도 공개 198.hwpx 1쪽은 유효한 요청 목록을 반환했고, 합성 유효 입력은 😀·😁, 유효하지 않은 스타일과 섞인 입력은 😁 요청을 정상 반환했다. [실제 재생 로그](final-wasm-replay.log).
+최종 fresh WASM에서도 공개 198.hwpx 1쪽은 유효한 요청 목록을 반환했고, 합성 유효 입력은 😀·😁, 유효하지 않은 스타일과 섞인 입력은 😁 요청을 정상 반환했다. [실제 재생 로그](final-wasm-replay.txt).
