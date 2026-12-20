@@ -187,9 +187,9 @@ fn merge_edge_slot(slot: &mut Option<BorderEdge>, border: &BorderLine, side: Bor
                     horizontal_top: Some(true),
                 }
             } else if line == existing.line {
-                // 같은 색 획도 좌표 소유는 아래 셀 상단이다. 방문 순서가
-                // 달라도 같은 물리 행을 선택하며, 아래 획이 없으면 위 하단을 유지한다.
-                if horizontal_top == Some(true) {
+                // 두 획이 같을 때만 아래 셀 상단의 좌표를 우선한다.
+                // 굵기나 종류로 위 셀 하단이 이겼다면 그 행의 열 경계도 유지한다.
+                if horizontal_top == Some(true) && line == *border {
                     BorderEdge {
                         horizontal_top,
                         ..existing
