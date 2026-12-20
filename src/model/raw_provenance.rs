@@ -258,6 +258,8 @@ pub struct SectionSeal {
     pub model_digest: [u8; 32],
     /// 봉인 시점 `raw_stream` 바이트의 다이제스트.
     pub raw_digest: [u8; 32],
+    /// 비배포 HWP에서 읽은 ViewText 본문인지 표시한다.
+    pub from_viewtext: bool,
 }
 
 /// Section 모델 상태의 다이제스트 — raw 캐시 필드는 전수 구조분해로 뺀다.
@@ -290,9 +292,14 @@ pub fn section_model_digest(section: &crate::model::document::Section) -> [u8; 3
 impl crate::model::document::Section {
     /// 파싱(+로드 픽스업) 완료 시점에 호출 — raw 캐시가 있으면 봉인한다.
     pub fn seal_raw_provenance(&mut self) {
+        let from_viewtext = self
+            .raw_provenance
+            .as_ref()
+            .is_some_and(|seal| seal.from_viewtext);
         self.raw_provenance = self.raw_stream.as_ref().map(|raw| SectionSeal {
             model_digest: section_model_digest(self),
             raw_digest: bytes_digest(raw),
+            from_viewtext,
         });
     }
 

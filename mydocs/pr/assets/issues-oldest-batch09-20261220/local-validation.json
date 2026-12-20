@@ -1,0 +1,165 @@
+{
+  "base": "98bac0608836f49db8719ac246f0b80b17f98f6c",
+  "product_source": "915dd7e6b91fe859ee3bf37c3851a15056c190a2",
+  "local_native_sha256": "58c0b199dc9a1f831873da371c10213f854314d58b034e5d0cd62d52f48cd0d6",
+  "local_wasm_sha256": "dfbb84c016a47cb4d6be4ac9ca8f50ab837e11b220dd3a518ddb945f5e8937ef",
+  "full_nextest": {
+    "passed": 15649,
+    "failed": 0,
+    "slow": 2,
+    "skipped": 43
+  },
+  "security_corpus": {
+    "input_documents": [
+      "mydocs/pr/assets/issues-oldest-batch09-20261220/9169/math-style-15pt.hwpx",
+      "samples/issue10548/polygraph_research_report.hwp",
+      "tests/fixtures/issue9151/masc/bar.hwpx",
+      "tests/fixtures/issue9151/masc/column.hwpx",
+      "tests/fixtures/issue9151/masc/line.hwpx",
+      "tests/fixtures/issue9151/masc/pie.hwpx",
+      "tests/fixtures/issue9151/sparse-column.hwpx",
+      "tests/fixtures/issue9192/test_hwp.hwp",
+      "tests/fixtures/issue9226/mixed-reset-hancom2020.hwp",
+      "tests/fixtures/issue9360/wordart-input.hwpx"
+    ],
+    "passed": 6
+  },
+  "native_skia": {
+    "passed": 4262,
+    "failed": 0,
+    "modules": [
+      {
+        "case": "issue_2083_hide_fill_page_background",
+        "passed": 1
+      },
+      {
+        "case": "issue_2225_missing_picture_placeholder",
+        "passed": 2
+      },
+      {
+        "case": "issue_2292_chart_png_clip",
+        "passed": 1
+      },
+      {
+        "case": "issue_2293_chart_png_text",
+        "passed": 2
+      },
+      {
+        "case": "issue_8153_opaque_mixed_axis_image_sampling",
+        "passed": 2
+      },
+      {
+        "case": "issue_8153_symbol_fallback",
+        "passed": 2
+      },
+      {
+        "case": "issue_9151_sparse_chart_points",
+        "passed": 5
+      },
+      {
+        "case": "cli_exit_codes_native",
+        "passed": 3
+      },
+      {
+        "case": "issue_1144_native",
+        "passed": 1
+      },
+      {
+        "case": "issue_4961_font_decision_trace",
+        "passed": 12
+      },
+      {
+        "case": "issue_536_native_region_cache",
+        "passed": 48
+      },
+      {
+        "case": "issue_7820_sixel_contract",
+        "passed": 7
+      },
+      {
+        "case": "issue_7902_original_frame_and_content",
+        "passed": 7
+      },
+      {
+        "case": "issue_7950_pdf_paint",
+        "passed": 4
+      },
+      {
+        "case": "issue_8150_kitty_contract",
+        "passed": 8
+      },
+      {
+        "case": "issue_8153_print_glyph_geometry",
+        "passed": 9
+      },
+      {
+        "case": "issue_8160_hwp2022_paragraph_relations",
+        "passed": 4
+      },
+      {
+        "case": "lib",
+        "passed": 4037
+      },
+      {
+        "case": "native_fractional_glyph_origin",
+        "passed": 7
+      },
+      {
+        "case": "render_p37_direct_pdf_export",
+        "passed": 51
+      },
+      {
+        "case": "skia_host_surface",
+        "passed": 13
+      },
+      {
+        "case": "skia_native_glyph_replay",
+        "passed": 26
+      },
+      {
+        "case": "skia_region_plan",
+        "passed": 10
+      }
+    ],
+    "derived_reassignment": {
+      "same_test_sources": 2956,
+      "original_native_zero_cases_reexecuted": 6
+    }
+  },
+  "lint": {
+    "fmt": 0,
+    "native": 0,
+    "wasm": 0,
+    "workspace_build": 0,
+    "workspace_all_targets": 0,
+    "manifest_after_prepare": 0,
+    "unit_tier": 0
+  },
+  "contributor_gate": {
+    "documents": 4,
+    "backend_conditions": 8,
+    "passed": 8
+  },
+  "protected": {
+    "native_documents": 24,
+    "native_pages": 2632,
+    "wasm_documents": 24,
+    "wasm_pages": 2632,
+    "declines": 0,
+    "increases": 0,
+    "unmatched": 0
+  },
+  "local_wasm_build": "--target web --out-dir pkg --no-opt; macOS local alternative (no Docker)",
+  "studio": {
+    "unit": {
+      "passed": 3000,
+      "skipped": 2,
+      "failed": 0
+    },
+    "typecheck": 0,
+    "browser": {
+      "memo-ui-issue9011": 0,
+      "memo-delete-undo": 0
+    }
+  }
+}

@@ -1,0 +1,102 @@
+[
+  {
+    "case": "9151-column",
+    "initial": [
+      "-42.5",
+      "0",
+      "",
+      "4.5"
+    ],
+    "missingMirrorGuard": "nestedCopyNotFound"
+  },
+  {
+    "case": "9151-bar",
+    "initial": [
+      "-42.5",
+      "0",
+      "",
+      "4.5"
+    ],
+    "missingMirrorGuard": "nestedCopyNotFound"
+  },
+  {
+    "case": "9151-line",
+    "initial": [
+      "-42.5",
+      "0",
+      "",
+      "4.5"
+    ],
+    "missingMirrorGuard": "nestedCopyNotFound"
+  },
+  {
+    "case": "9151-pie",
+    "initial": [
+      "42.5",
+      "0",
+      "",
+      "4.5"
+    ],
+    "missingMirrorGuard": "nestedCopyNotFound"
+  },
+  {
+    "case": "9151-mirrored",
+    "edited": [
+      "-42.5",
+      "0",
+      "7.25",
+      "4.5"
+    ],
+    "reopened": true
+  },
+  {
+    "case": "9169",
+    "stylePages": 5,
+    "mathPages": 2,
+    "reopen": true
+  },
+  {
+    "case": "9360",
+    "edited": true,
+    "reopened": true
+  },
+  {
+    "case": "9361",
+    "reopens": 3
+  },
+  {
+    "case": "9404",
+    "expected": [
+      "2024-12-31T15:05:17.123Z",
+      "2025-01-01T15:05:17.456Z"
+    ],
+    "reopens": 4
+  },
+  {
+    "case": "9247",
+    "edited": true,
+    "reopened": true
+  },
+  {
+    "case": "9248",
+    "unchanged": {
+      "schemaVersion": 1,
+      "outputFormat": "hwp",
+      "count": 0,
+      "losses": []
+    },
+    "edited": {
+      "schemaVersion": 1,
+      "outputFormat": "hwp",
+      "count": 1,
+      "losses": [
+        {
+          "code": "metadataReduced",
+          "subject": "reviewHistory",
+          "path": "/ViewText/Section0",
+          "reason": "rawPassthroughUnavailable"
+        }
+      ]
+    }
+  }
+]

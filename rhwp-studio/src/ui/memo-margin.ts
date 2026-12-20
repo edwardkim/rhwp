@@ -1,5 +1,6 @@
 import type { EventBus } from '@/core/event-bus';
 import type { MemoActionRequest, MemoComposeRequest, MemoInfo } from '@/core/memo-editor';
+import { formatMemoDate } from '@/core/memo-editor';
 import { userSettings } from '@/core/user-settings';
 import { t } from '../i18n/index.ts';
 import { LocalContextMenu } from './local-context-menu';
@@ -353,7 +354,7 @@ export class MemoMargin {
     if (memo.date) {
       const date = document.createElement('time');
       date.dateTime = memo.date;
-      date.textContent = memo.date.replace('T', ' ').slice(0, 16);
+      date.textContent = formatMemoDate(memo.date);
       header.append(date);
     }
     return header;

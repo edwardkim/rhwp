@@ -755,7 +755,18 @@ impl LayoutEngine {
                                 });
                             let para_start =
                                 para_start_y.get(&para_index).copied().unwrap_or(y_offset);
-                            let shape_y = if let Some((_, registered_y)) = registered_inline_pos {
+                            let saved_line = stored_mixed_control_line(
+                                para,
+                                control_index,
+                                self.profile.get(),
+                            )
+                            .and_then(|index| para.line_segs.get(index).map(|line| (index, line)));
+                            let shape_y = if let Some((_, line)) = saved_line {
+                                col_area.y + hwpunit_to_px(
+                                    line.vertical_pos.saturating_add(i32::from(common.margin.top)),
+                                    self.dpi,
+                                )
+                            } else if let Some((_, registered_y)) = registered_inline_pos {
                                 registered_y
                             } else if has_full_para_item {
                                 para_start
@@ -763,7 +774,50 @@ impl LayoutEngine {
                                 y_offset
                             };
 
-                            if !already_registered {
+                            if let Some((owner, line)) = saved_line {
+                                // A row owns the outer widths of all its object slots.
+                                // The next object starts after the preceding outer boxes.
+                                let mut preceding_width = 0i64;
+                                let mut row_width = 0i64;
+                                for (index, control) in para.controls.iter().enumerate() {
+                                    if control_line_seg_index(para, index) != Some(owner) {
+                                        continue;
+                                    }
+                                    let width = match control {
+                                        Control::Table(table) => i64::from(table.common.width)
+                                            + i64::from(table.outer_margin_left)
+                                            + i64::from(table.outer_margin_right),
+                                        Control::Shape(shape) => i64::from(shape.common().width)
+                                            + i64::from(shape.common().margin.left)
+                                            + i64::from(shape.common().margin.right),
+                                        _ => 0,
+                                    };
+                                    row_width += width;
+                                    if index < control_index {
+                                        preceding_width += width;
+                                    }
+                                }
+                                let alignment = styles.para_styles.get(para.para_shape_id as usize)
+                                    .map(|style| style.alignment)
+                                    .unwrap_or(Alignment::Left);
+                                let remaining = (i64::from(line.segment_width) - row_width).max(0);
+                                let alignment_offset = match alignment {
+                                    Alignment::Center | Alignment::Distribute => remaining / 2,
+                                    Alignment::Right => remaining,
+                                    _ => 0,
+                                };
+                                let x = col_area.x + (i64::from(line.column_start)
+                                    + preceding_width + alignment_offset + i64::from(common.margin.left))
+                                    as f64 * self.dpi / 7200.0;
+                                tree.set_inline_shape_position(
+                                    page_content.section_index,
+                                    para_index,
+                                    control_index,
+                                    None,
+                                    x,
+                                    shape_y,
+                                );
+                            } else if !already_registered {
                                 let comp = composed.get(para_index);
                                 let para_style_id = comp
                                     .map(|c| c.para_style_id as usize)

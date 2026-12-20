@@ -2694,7 +2694,10 @@ fn parse_object_control_char(
         ));
     } else {
         controls.push(crate::model::control::Control::Unknown(
-            crate::model::control::UnknownControl { ctrl_id: ch as u32 },
+            crate::model::control::UnknownControl {
+                ctrl_id: ch as u32,
+                ..Default::default()
+            },
         ));
     }
     ctrl_data_records.push(None);
@@ -2875,13 +2878,17 @@ fn parse_field_control_char(
                         )
                     } else {
                         crate::model::control::Control::Unknown(
-                            crate::model::control::UnknownControl { ctrl_id: ch as u32 },
+                            crate::model::control::UnknownControl {
+                                ctrl_id: ch as u32,
+                                ..Default::default()
+                            },
                         )
                     }
                 }
                 _ => {
                     crate::model::control::Control::Unknown(crate::model::control::UnknownControl {
                         ctrl_id: ch as u32,
+                        ..Default::default()
                     })
                 }
             };
@@ -3226,7 +3233,10 @@ fn parse_simple_control_char(
                 utf16_len += 8;
                 text_string.push('\u{FFFC}');
                 controls.push(crate::model::control::Control::Unknown(
-                    crate::model::control::UnknownControl { ctrl_id: ch as u32 },
+                    crate::model::control::UnknownControl {
+                        ctrl_id: ch as u32,
+                        ..Default::default()
+                    },
                 ));
                 ctrl_data_records.push(None);
             }

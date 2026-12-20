@@ -24,7 +24,12 @@ pub(crate) fn saved_presentation_matches_chart_data(contents: &[u8], chart: &Oox
             .iter()
             .zip(&chart.series)
             .all(|(saved, current)| {
-                saved.name.as_deref().unwrap_or_default() == current.name
+                // The legacy Contents values alone do not prove missing-point
+                // ownership. A zero-valued preview can paint a marker where
+                // the current cache has no point at all.
+                current.missing_values.is_empty()
+                    && current.missing_x_values.is_empty()
+                    && saved.name.as_deref().unwrap_or_default() == current.name
                     && saved.values == current.values
             })
 }

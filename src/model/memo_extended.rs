@@ -66,19 +66,35 @@ pub fn encode_hwp(links: &[(u32, u32)]) -> Vec<u8> {
     data
 }
 
-/// HWPX 파트의 `<he:memo id parentId>` 쌍. 숫자가 아닌 항목은 건너뛴다.
+/// HWPX 확장 네임스페이스의 memo 요소에서 관계를 읽는다.
 pub fn decode_hwpx(xml: &str) -> Vec<(u32, u32)> {
-    let attr = |tag: &str, name: &str| -> Option<u32> {
-        let start = tag.find(&format!(" {name}=\""))? + name.len() + 3;
-        tag[start..].split('"').next()?.parse().ok()
-    };
-    xml.split("<he:memo ")
-        .skip(1)
-        .filter_map(|rest| {
-            let tag = format!(" {}", rest.split('>').next()?);
-            Some((attr(&tag, "id")?, attr(&tag, "parentId")?))
-        })
-        .collect()
+    use quick_xml::events::Event;
+    use quick_xml::name::ResolveResult;
+    use quick_xml::reader::NsReader;
+
+    let mut reader = NsReader::from_str(xml);
+    let mut links = Vec::new();
+    loop {
+        match reader.read_resolved_event() {
+            Ok((
+                ResolveResult::Bound(namespace),
+                Event::Start(element) | Event::Empty(element),
+            )) if namespace.as_ref() == "http://www.hancom.co.kr/hwpml/2021/extended"
+                && element.local_name().as_ref() == "memo" =>
+            {
+                let attr = |name: &str| -> Option<u32> {
+                    let attr = element.try_get_attribute(name).ok()??;
+                    attr.value.parse().ok()
+                };
+                if let (Some(id), Some(parent)) = (attr("id"), attr("parentId")) {
+                    links.push((id, parent));
+                }
+            }
+            Ok((_, Event::Eof)) => return links,
+            Err(_) => return Vec::new(),
+            _ => {}
+        }
+    }
 }
 
 /// HWPX 파트. 한컴과 같은 머리말을 쓴다.

@@ -301,6 +301,40 @@ pub(super) fn draw_svg_fragment(
     {
         return true;
     }
+    if sampling.profile == crate::paint::RenderProfile::Print {
+        if let Some([left, top, w, h]) = crate::renderer::svg_fragment::chart_print_window(
+            svg_fragment,
+            x as f64,
+            y as f64,
+            width as f64,
+            height as f64,
+        ) {
+            let document = crate::renderer::svg_fragment::wrap_chart_print_fragment(
+                svg_fragment,
+                x as f64,
+                width as f64,
+                [left, top, w, h],
+            );
+            // The existing SVG image path rasterizes at the real device origin.
+            return draw_image_bytes(
+                canvas,
+                cache,
+                document.as_bytes(),
+                left as f32,
+                top as f32,
+                w as f32,
+                h as f32,
+                Some(ImageFillMode::FitToSize),
+                None,
+                None,
+                None,
+                ImageEffect::RealPic,
+                0,
+                0,
+                sampling,
+            );
+        }
+    }
     // [Issue #2292] RawSvg 조각은 페이지 절대 좌표로 방출된다(SVG 백엔드
     // 직접 삽입·web_canvas 와 동일 계약). viewBox 원점에 조각의 페이지
     // 위치(x, y)를 넘겨 bbox 창만 래스터한다 — (0,0) 가정 시 창 밖 콘텐츠

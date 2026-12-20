@@ -1,0 +1,30 @@
+[
+  {
+    "kind": "column",
+    "raw": 99.25037,
+    "exact_png_identity": true,
+    "rhwp_sha256": "8ff80606f8f7cca3d39fbd53234829a29adf23964af25810f00e7ae9d66ff9ba",
+    "pdf_sha256": "06cf44694e43eb3950929fb837cbc907bb0016be17df5e9ca1bdae45022f44b7"
+  },
+  {
+    "kind": "bar",
+    "raw": 99.60351,
+    "exact_png_identity": true,
+    "rhwp_sha256": "c8db7ca50181e47c01952ec521abd35bff70960a351958b8b6e08a2928c743d7",
+    "pdf_sha256": "cf76025f44e413ad1ceffb62d19ded7a21c17b67ffa68e0f97320a48dd1dfe8d"
+  },
+  {
+    "kind": "line",
+    "raw": 99.67837,
+    "exact_png_identity": true,
+    "rhwp_sha256": "a919a1f395ff8a90a249e81b6849ba8915b7d8607fb1dc6e19561a80534e48df",
+    "pdf_sha256": "70c2c8c7d1afda4c61a75b4ca977fd67f9595aa261d8c444513bb8886cb01a1a"
+  },
+  {
+    "kind": "pie",
+    "raw": 100.0,
+    "exact_png_identity": true,
+    "rhwp_sha256": "ad2fef5924aa2ad4289baad41d527b8e2107c65c72c38b18ceb1f57971e953be",
+    "pdf_sha256": "828c5e2ed03551c821227b9ef6cf60c7462ab9284922a1479c4de41ba6f4ad41"
+  }
+]

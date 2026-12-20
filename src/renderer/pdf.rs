@@ -1728,6 +1728,9 @@ fn create_fontdb(options: &PdfExportOptions) -> usvg::fontdb::Database {
     // 종전의 ttfs/hwp·ttfs/windows(로컬 전용)와 /mnt/c/Windows/Fonts(WSL2 전용)는
     // 제거했다 — 서버·컨테이너에서 무의미하고 /mnt/c 는 #2268 간헐 행의 원인이었다.
     crate::renderer::font_paths::load_into_fontdb(&mut fontdb, &options.font_paths);
+    if !options.font_paths.is_empty() {
+        fontdb = snapshot_explicit_pdf_fonts(&fontdb, &options.font_paths);
+    }
     fontdb.set_serif_family(options.fallback_serif.as_str());
     fontdb.set_sans_serif_family(options.fallback_sans.as_str());
     fontdb.set_monospace_family(options.fallback_mono.as_str());
@@ -1756,6 +1759,64 @@ fn create_fontdb(options: &PdfExportOptions) -> usvg::fontdb::Database {
         }
     }
     fontdb
+}
+
+/// Copy the explicitly supplied file programs once per export. The font database
+/// otherwise opens and maps a `Source::File` at each glyph lookup. Keep face
+/// order, TTC indices and generic family choices. A bounded owned buffer avoids
+/// an unsafe long-lived mapping of a file that another process could replace.
+#[cfg(not(target_arch = "wasm32"))]
+fn snapshot_explicit_pdf_fonts(
+    original: &usvg::fontdb::Database,
+    paths: &[std::path::PathBuf],
+) -> usvg::fontdb::Database {
+    use crate::renderer::font_paths::{
+        MAX_NATIVE_CUSTOM_FONT_BYTES, MAX_NATIVE_CUSTOM_FONT_FILE_BYTES,
+    };
+    use std::io::Read;
+    use usvg::fontdb::{Family, Source};
+
+    let roots: Vec<_> = paths
+        .iter()
+        .filter_map(|path| path.canonicalize().ok())
+        .collect();
+    let mut remaining = MAX_NATIVE_CUSTOM_FONT_BYTES;
+    let mut sources = std::collections::HashMap::new();
+    let mut database = usvg::fontdb::Database::new();
+    database.set_serif_family(original.family_name(&Family::Serif));
+    database.set_sans_serif_family(original.family_name(&Family::SansSerif));
+    database.set_monospace_family(original.family_name(&Family::Monospace));
+    database.set_cursive_family(original.family_name(&Family::Cursive));
+    database.set_fantasy_family(original.family_name(&Family::Fantasy));
+
+    for original_face in original.faces() {
+        let mut face = original_face.clone();
+        if let Source::File(path) = &face.source {
+            if let Some(source) = sources.entry(path.clone()).or_insert_with(|| {
+                let canonical = path.canonicalize().ok()?;
+                if !roots.iter().any(|root| canonical.starts_with(root)) {
+                    return None;
+                }
+                let file = std::fs::File::open(&canonical).ok()?;
+                let size = file.metadata().ok()?.len();
+                let limit = remaining.min(MAX_NATIVE_CUSTOM_FONT_FILE_BYTES);
+                if size == 0 || size > limit {
+                    return None;
+                }
+                let mut data = Vec::new();
+                file.take(size + 1).read_to_end(&mut data).ok()?;
+                if data.len() as u64 != size {
+                    return None;
+                }
+                remaining -= size;
+                Some(Source::Binary(std::sync::Arc::new(data)))
+            }) {
+                face.source = source.clone();
+            }
+        }
+        database.push_face_info(face);
+    }
+    database
 }
 
 #[cfg(not(target_arch = "wasm32"))]

@@ -17,6 +17,65 @@ pub(in crate::renderer::typeset) struct OverlayContinuation {
     pub body_clip: Option<f64>,
 }
 
+pub(super) fn whole_overlay_moves_to_next_page(
+    para: &Paragraph,
+    table: &Table,
+    ft: &FormattedTable,
+    next: Option<&Paragraph>,
+    origin: f64,
+    available: f64,
+    profile: crate::model::provenance::LayoutCompatibilityProfile,
+    dpi: f64,
+) -> bool {
+    use crate::model::shape::{TextWrap, VertAlign, VertRelTo};
+    use crate::model::table::TablePageBreak;
+    let common = &table.common;
+    if profile.session_edited()
+        || !profile.hwp5_stored_pagination_layout()
+        || common.treat_as_char
+        || !common.flow_with_text
+        || common.vert_rel_to != VertRelTo::Para
+        || common.vert_align != VertAlign::Top
+        || !matches!(
+            common.text_wrap,
+            TextWrap::InFrontOfText | TextWrap::BehindText
+        )
+        || table.caption.is_some()
+    {
+        return false;
+    }
+    let (Some(anchor), Some(first)) = (
+        para.line_segs.last(),
+        next.and_then(|p| p.line_segs.first()),
+    ) else {
+        return false;
+    };
+    if super::super::is_synthetic_line_seg(anchor)
+        || super::super::is_synthetic_line_seg(first)
+        || !super::super::stored_line_restarts_page(anchor, first)
+    {
+        return false;
+    }
+    let height = ft.effective_height
+        + hwpunit_to_px(
+            i32::from(table.outer_margin_top) + i32::from(table.outer_margin_bottom),
+            dpi,
+        );
+    let offset = hwpunit_to_px(
+        crate::renderer::float_placement::signed_hwpunit(common.vertical_offset),
+        dpi,
+    );
+    let room = available - origin - offset;
+    // HWP5 raw 분할값 2는 RowBreak이다. 첫 행조차 들어가지 않는 경우에는
+    // 잘못된 '분할 안 함' 가정 없이 같은 저장 쪽 경계를 따른다.
+    let no_row_fits = match table.layout_page_break() {
+        TablePageBreak::None => true,
+        TablePageBreak::RowBreak => ft.row_heights.first().is_some_and(|height| *height > room),
+        _ => false,
+    };
+    no_row_fits && offset >= 0.0 && height > 0.0 && height <= available && height > room
+}
+
 fn row_contains_cell_overlay(table: &Table, row: usize) -> bool {
     table.cells.iter().any(|cell| {
         usize::from(cell.row) == row

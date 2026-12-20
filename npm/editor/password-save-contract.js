@@ -105,7 +105,7 @@ function isContentLoss(value, format) {
     && Array.isArray(value.losses) && value.count === value.losses.length
     && Array.from(value.losses).every(loss => hasShape(loss, ['code', 'subject', 'path', 'reason'], ['resourceId'])
       && ['binaryContentEmptied', 'controlOmitted', 'metadataReduced'].includes(loss.code)
-      && ['binaryData', 'control', 'fieldParameters'].includes(loss.subject)
+      && ['binaryData', 'control', 'fieldParameters', 'reviewHistory'].includes(loss.subject)
       && typeof loss.path === 'string'
       && ['resourceReadFailedOrLimitExceeded', 'storedCompressionMismatch', 'rawPassthroughUnavailable',
         'unsupportedByOutputFormat'].includes(loss.reason)

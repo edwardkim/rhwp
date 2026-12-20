@@ -1834,6 +1834,22 @@ impl WebCanvasRenderer {
                 self.draw_image(&bytes, bbox.x, bbox.y, bbox.width, bbox.height);
             }
         } else {
+            if self.render_profile == crate::paint::RenderProfile::Print {
+                if let Some(window) = super::svg_fragment::chart_print_window(
+                    &raw.svg,
+                    bbox.x,
+                    bbox.y,
+                    bbox.width,
+                    bbox.height,
+                ) {
+                    let [x, y, w, h] = window;
+                    let svg_doc = super::svg_fragment::wrap_chart_print_fragment(
+                        &raw.svg, bbox.x, bbox.width, window,
+                    );
+                    self.draw_image(svg_doc.as_bytes(), x, y, w, h);
+                    return;
+                }
+            }
             let svg_doc = wrap_svg_fragment(&raw.svg, bbox.x, bbox.y, bbox.width, bbox.height);
             self.draw_image(svg_doc.as_bytes(), bbox.x, bbox.y, bbox.width, bbox.height);
         }

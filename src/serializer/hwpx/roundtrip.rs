@@ -2358,6 +2358,7 @@ mod tests {
 
         let mut a = doc_with_control(Control::Unknown(UnknownControl {
             ctrl_id: 0x1234_5678,
+            ..Default::default()
         }));
         a.sections[0].paragraphs[0].controls.push(picture_control());
         let b = doc_with_control(picture_control());
