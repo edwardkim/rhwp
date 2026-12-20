@@ -759,7 +759,10 @@ fn raw_value_bounds<'a>(series: impl Iterator<Item = &'a OoxmlSeries>) -> (f64, 
     let mut min = f64::INFINITY;
     let mut max = f64::NEG_INFINITY;
     for s in series {
-        for &v in &s.values {
+        for (index, &v) in s.values.iter().enumerate() {
+            if s.missing_values.binary_search(&index).is_ok() {
+                continue;
+            }
             if v < min {
                 min = v;
             }
@@ -786,7 +789,13 @@ fn raw_value_bounds<'a>(series: impl Iterator<Item = &'a OoxmlSeries>) -> (f64, 
 /// 시리즈 부분집합의 원 최솟값 (0 clamp 전). 값이 없으면 0.
 fn raw_data_min<'a>(series: impl Iterator<Item = &'a OoxmlSeries>) -> f64 {
     let min = series
-        .flat_map(|s| s.values.iter().copied())
+        .flat_map(|s| {
+            s.values
+                .iter()
+                .enumerate()
+                .filter(|(index, _)| s.missing_values.binary_search(index).is_err())
+                .map(|(_, value)| *value)
+        })
         .fold(f64::INFINITY, f64::min);
     if min.is_finite() {
         min
@@ -989,6 +998,9 @@ fn render_bars(
             let mut negative_acc = 0.0_f64;
             let mut preceding_label_y = None::<f64>;
             for (si, ser) in chart.series.iter().enumerate() {
+                if ser.missing_values.binary_search(&ci).is_ok() {
+                    continue;
+                }
                 let signed_value = ser.values.get(ci).copied().unwrap_or(0.0);
                 let v = signed_value.abs();
                 let acc = if signed_value < 0.0 {
@@ -1119,6 +1131,9 @@ fn render_bars(
         let bar_w = bar_span_total / ser_count as f64;
         for ci in 0..cat_count {
             for (si, ser) in chart.series.iter().enumerate() {
+                if ser.missing_values.binary_search(&ci).is_ok() {
+                    continue;
+                }
                 let v = *ser.values.get(ci).unwrap_or(&0.0);
                 let t = if vmax > vmin {
                     (v - vmin) / (vmax - vmin)
@@ -1234,6 +1249,10 @@ fn render_line(
         let color = series_color(ser, si);
         let mut points: Vec<(f64, f64)> = Vec::with_capacity(ser.values.len());
         for (i, &v) in ser.values.iter().enumerate() {
+            if ser.missing_values.binary_search(&i).is_ok() {
+                points.push((f64::NAN, f64::NAN));
+                continue;
+            }
             let val = if stacked {
                 cum[i] += v.max(0.0); // 음수 clamp — render_bars 누적과 동일 정책
                 if percent {
@@ -1264,6 +1283,9 @@ fn render_line(
         ));
         if chart.line_markers {
             for &(mx, my) in &points {
+                if !mx.is_finite() || !my.is_finite() {
+                    continue;
+                }
                 push_line_marker(svg, si, mx, my, &color);
             }
         }
@@ -1496,7 +1518,13 @@ fn render_scatter(
             .x_values
             .iter()
             .zip(ser.values.iter())
-            .map(|(&x, &y)| {
+            .enumerate()
+            .map(|(index, (&x, &y))| {
+                if ser.missing_values.binary_search(&index).is_ok()
+                    || ser.missing_x_values.binary_search(&index).is_ok()
+                {
+                    return (f64::NAN, f64::NAN);
+                }
                 (
                     px + pw * (x - xmin) / xspan,
                     py + ph - ph * (y - ymin) / yspan,
@@ -1509,7 +1537,12 @@ fn render_scatter(
 
         if show_line && points.len() >= 2 {
             let d = if smooth {
-                smooth_path(&points)
+                points
+                    .split(|(x, y)| !x.is_finite() || !y.is_finite())
+                    .filter(|part| !part.is_empty())
+                    .map(smooth_path)
+                    .collect::<Vec<_>>()
+                    .join(" ")
             } else {
                 polyline_path(&points)
             };
@@ -1524,6 +1557,9 @@ fn render_scatter(
             // 계열 사이클 글리프 ◆■▲× — 정답지 실측(표식만있는분산형: 계열1 ◆/계열2 ■).
             // 반경 4.5 = 라인(3.5)보다 큰 실측 근사, 시각판정 조정 여지. (C2a #2277)
             for &(xp, yp) in &points {
+                if !xp.is_finite() || !yp.is_finite() {
+                    continue;
+                }
                 push_marker(svg, "hwp-chart-marker", si, xp, yp, 4.5, &color);
             }
         }
@@ -1625,13 +1661,19 @@ fn push_line_marker(svg: &mut String, si: usize, cx: f64, cy: f64, color: &str) 
 /// 직선 폴리라인 path (`M…L…`).
 fn polyline_path(points: &[(f64, f64)]) -> String {
     let mut d = String::new();
-    for (i, (x, y)) in points.iter().enumerate() {
+    let mut start = true;
+    for (x, y) in points {
+        if !x.is_finite() || !y.is_finite() {
+            start = true;
+            continue;
+        }
         d.push_str(&format!(
             "{}{:.2},{:.2} ",
-            if i == 0 { "M" } else { "L" },
+            if start { "M" } else { "L" },
             x,
             y
         ));
+        start = false;
     }
     d.trim().to_string()
 }
@@ -1685,6 +1727,9 @@ fn render_pie(svg: &mut String, chart: &OoxmlChart, px: f64, py: f64, pw: f64, p
 
     let mut start_angle = -std::f64::consts::FRAC_PI_2;
     for (i, &v) in first.values.iter().enumerate() {
+        if first.missing_values.binary_search(&i).is_ok() {
+            continue;
+        }
         let sweep = v / total * std::f64::consts::TAU;
         let end_angle = start_angle + sweep;
         let mid = start_angle + sweep / 2.0;
@@ -1956,6 +2001,9 @@ fn render_pie_3d(svg: &mut String, chart: &OoxmlChart, px: f64, py: f64, pw: f64
     // 2차 루프 — top 타원 슬라이스 (2D render_pie 로직의 타원호 버전)
     let mut start_angle = start0;
     for (i, &v) in first.values.iter().enumerate() {
+        if first.missing_values.binary_search(&i).is_ok() {
+            continue;
+        }
         let sweep = v / total * TAU;
         let end_angle = start_angle + sweep;
         let (x1, y1) = (cx + rx * start_angle.cos(), cy + ry * start_angle.sin());
@@ -2044,6 +2092,9 @@ fn render_combo(
     // 막대 렌더 (각 시리즈 축 기준)
     for ci in 0..cat_count {
         for (bi, (si, ser)) in bar_series.iter().enumerate() {
+            if ser.missing_values.binary_search(&ci).is_ok() {
+                continue;
+            }
             let v = *ser.values.get(ci).unwrap_or(&0.0);
             let (vmin, vmax) = if ser.axis_group == 1 {
                 (sec_min, sec_max)
@@ -2086,7 +2137,12 @@ fn render_combo(
         let color = series_color(ser, *si);
         let mut d = String::new();
         let mut points: Vec<(f64, f64)> = Vec::new();
+        let mut start = true;
         for (i, &v) in ser.values.iter().enumerate() {
+            if ser.missing_values.binary_search(&i).is_ok() {
+                start = true;
+                continue;
+            }
             let t = if vmax > vmin {
                 (v - vmin) / (vmax - vmin)
             } else {
@@ -2100,10 +2156,11 @@ fn render_combo(
             let yp = py + ph - ph * t;
             d.push_str(&format!(
                 "{}{:.2},{:.2} ",
-                if i == 0 { "M" } else { "L" },
+                if start { "M" } else { "L" },
                 xp,
                 yp
             ));
+            start = false;
             points.push((xp, yp));
         }
         // 라인: 3px + 흰색 외곽 1px (바와 겹쳐도 선명하게)

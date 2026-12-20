@@ -29,7 +29,7 @@ use std::ops::Range;
 /// 값 점 하나 — `<c:v>` 텍스트의 원본 바이트 구간과 그 텍스트.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ChartPoint {
-    /// `c:pt idx` 속성값. 코퍼스는 전건 `0..n-1` 순차지만 해석하지 않고 그대로 싣는다.
+    /// `c:pt idx`의 논리 위치. 선언 범위에서 누락된 위치도 유지한다.
     pub idx: u32,
     /// 원본 바이트 안 텍스트 구간 `[start, end)`.
     ///
@@ -46,6 +46,13 @@ pub struct ChartPoint {
     /// `<c:v/>` 도 요소 구간은 있다 — 지울 수는 있고 고칠 수만 없다. `c:pt` 없이
     /// 오는 `c:tx` 리터럴 `<c:tx><c:v>이름</c:v></c:tx>` 의 `c:v` 는 점이 아니라 `None`.
     pub element_span: Option<Range<usize>>,
+}
+
+impl ChartPoint {
+    /// 선언된 인덱스에는 있지만 실제 점 요소가 없는 위치.
+    pub fn is_missing(&self) -> bool {
+        self.span.is_none() && self.element_span.is_none() && self.text.is_empty()
+    }
 }
 
 /// 계열의 가로축 표현.
@@ -201,8 +208,7 @@ impl std::fmt::Display for ChartScanError {
             } => write!(
                 f,
                 "계열 {series} 의 c:{block} 에서 c:pt idx 가 순차가 아니다 — \
-                 {position} 번째 점의 idx 가 {idx} 다 (희소·역순·중복 idx 는 아직 \
-                 지원하지 않는다)"
+                 {position} 번째 점의 idx 가 {idx} 다 (역순·중복·선언 범위 밖 idx 는 지원하지 않는다)"
             ),
         }
     }
@@ -565,6 +571,69 @@ fn note_series_index(state: &mut ScanState, text: &str, tag_range: Range<usize>,
     }
 }
 
+/// Materialize missing logical indices only when the cache declares their extent.
+/// The hole budget is shared by all series so a tiny hostile XML cannot allocate
+/// billions of empty points by repeating a huge ptCount attribute.
+fn expand_logical_points(
+    points: &mut Vec<ChartPoint>,
+    shape: Option<&BlockShape>,
+    series: usize,
+    block: &'static str,
+    remaining_holes: &mut usize,
+) -> Result<(), ChartScanError> {
+    let declared = shape
+        .and_then(|shape| shape.pt_count.as_ref())
+        .map(|count| count.value as usize);
+    let mismatch = points
+        .iter()
+        .enumerate()
+        .find(|(index, point)| point.idx as usize != *index);
+    if let Some((position, point)) = mismatch {
+        if declared.is_none()
+            || points.windows(2).any(|pair| pair[0].idx >= pair[1].idx)
+            || points
+                .last()
+                .is_some_and(|last| last.idx as usize >= declared.unwrap_or(0))
+        {
+            return Err(ChartScanError::NonSequentialPointIndex {
+                series,
+                block,
+                position,
+                idx: point.idx,
+            });
+        }
+    }
+    let count = declared.unwrap_or(points.len()).max(points.len());
+    let holes = count - points.len();
+    if holes == 0 {
+        return Ok(());
+    }
+    if holes > *remaining_holes {
+        return Err(ChartScanError::Xml(
+            "logical chart point count exceeds limit".to_owned(),
+        ));
+    }
+    *remaining_holes -= holes;
+    let mut original = std::mem::take(points).into_iter().peekable();
+    points.reserve(count);
+    for idx in 0..count {
+        if original
+            .peek()
+            .is_some_and(|point| point.idx as usize == idx)
+        {
+            points.push(original.next().unwrap());
+        } else {
+            points.push(ChartPoint {
+                idx: idx as u32,
+                span: None,
+                text: String::new(),
+                element_span: None,
+            });
+        }
+    }
+    Ok(())
+}
+
 /// 차트 XML 을 훑어 계열별 값의 바이트 구간을 얻는다.
 ///
 /// 반환된 [`ChartPoint::span`] 은 **입력 `xml` 슬라이스 기준**이며
@@ -838,41 +907,28 @@ pub fn scan_chart_values(xml: &[u8]) -> Result<ChartData, ChartScanError> {
         return Err(ChartScanError::NoSeries);
     }
 
-    // [#4603 리뷰] fail-closed — `idx[i] == i` 가 아니면(희소·역순·중복) 여기서 멈춘다.
-    // 읽기(chart_data_at)·쓰기(apply_chart_edits)·CSV 가 전부 이 함수를 지나므로 세
-    // 경로가 한 번에 닫힌다. 코퍼스는 전건 순차(계획서 §2 실측 "비순차 0")라 합성
-    // 테스트만이 이 경로를 밟는다.
-    for (si, series) in state.series.iter().enumerate() {
+    // The declared count is the logical axis, not the count of physically
+    // serialized point elements. Keep #4603's fail-closed rule for reversed,
+    // duplicate and out-of-range indices; an absent point is a logical blank.
+    let mut remaining_holes = 100_000usize;
+    for (si, series) in state.series.iter_mut().enumerate() {
         let scatter = series.axis == SeriesAxis::Scatter;
-        let blocks: [(&'static str, &[ChartPoint], bool); 2] = [
-            // 다층 카테고리의 labels 는 면제한다. 지금은 `multiLvlStrCache` 가 캐시
-            // 목록에 없어 층 라벨이 실리지도 않지만(빈 목록 — 자명 통과), 실리게
-            // 되면 idx 가 층마다 0..n-1 로 **반복되는 것이 정상 형상**이라 이 검사를
-            // 통과할 수 없다. values 는 다층 여부와 무관하게 검사한다.
-            (
+        if !series.labels_multi_level {
+            expand_logical_points(
+                &mut series.labels,
+                series.labels_shape.as_ref(),
+                si,
                 if scatter { "xVal" } else { "cat" },
-                &series.labels,
-                series.labels_multi_level,
-            ),
-            (if scatter { "yVal" } else { "val" }, &series.values, false),
-        ];
-        for (block, points, multi_level_exempt) in blocks {
-            if multi_level_exempt {
-                continue;
-            }
-            if let Some((position, p)) = points
-                .iter()
-                .enumerate()
-                .find(|(i, p)| p.idx as usize != *i)
-            {
-                return Err(ChartScanError::NonSequentialPointIndex {
-                    series: si,
-                    block,
-                    position,
-                    idx: p.idx,
-                });
-            }
+                &mut remaining_holes,
+            )?;
         }
+        expand_logical_points(
+            &mut series.values,
+            series.values_shape.as_ref(),
+            si,
+            if scatter { "yVal" } else { "val" },
+            &mut remaining_holes,
+        )?;
     }
 
     Ok(ChartData {
@@ -1110,23 +1166,20 @@ mod tests {
         )
     }
 
-    /// 희소 — 메인테이너 합성 그대로: 라벨 idx 0,1,2 + 값 idx 0(10)·2(30).
-    ///
-    /// 현재 위치 기반 CSV 는 이것을 A=10, B=30, C=빈칸으로 **오정렬**한다 —
-    /// 기대(A=10, B=빈칸, C=30)는 `idx`/`ptCount` 논리 행 모델이 필요해 후속 PR
-    /// 몫이고, B1 은 읽기도 쓰기도 거부한다.
     #[test]
-    fn sparse_point_index_is_refused() {
+    fn sparse_point_index_keeps_the_logical_blank() {
         let xml = chart_with_indices(&[0, 1, 2], &[(0, "10"), (2, "30")]);
+        let data = scan_chart_values(xml.as_bytes()).unwrap();
+        let points = &data.series[0].values;
         assert_eq!(
-            scan_chart_values(xml.as_bytes()),
-            Err(ChartScanError::NonSequentialPointIndex {
-                series: 0,
-                block: "val",
-                position: 1,
-                idx: 2,
-            })
+            points
+                .iter()
+                .map(|point| point.text.as_str())
+                .collect::<Vec<_>>(),
+            ["10", "", "30"]
         );
+        assert!(points[1].element_span.is_none());
+        assert_eq!(points[2].idx, 2);
     }
 
     #[test]

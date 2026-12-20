@@ -338,12 +338,22 @@ impl ChartScales {
         let (min, max) = raw_value_bounds(chart.series.iter());
         if chart.chart_type == OoxmlChartType::Scatter {
             return Self {
-                primary: ValueScale::from_tuple(scatter_range(
-                    chart.series.iter().flat_map(|s| s.values.iter().copied()),
-                )),
-                secondary: ValueScale::from_tuple(scatter_range(
-                    chart.series.iter().flat_map(|s| s.x_values.iter().copied()),
-                )),
+                primary: ValueScale::from_tuple(scatter_range(chart.series.iter().flat_map(|s| {
+                    s.values
+                        .iter()
+                        .enumerate()
+                        .filter(|(index, _)| s.missing_values.binary_search(index).is_err())
+                        .map(|(_, value)| *value)
+                }))),
+                secondary: ValueScale::from_tuple(scatter_range(chart.series.iter().flat_map(
+                    |s| {
+                        s.x_values
+                            .iter()
+                            .enumerate()
+                            .filter(|(index, _)| s.missing_x_values.binary_search(index).is_err())
+                            .map(|(_, value)| *value)
+                    },
+                ))),
             };
         }
         let data_min = raw_data_min(chart.series.iter());

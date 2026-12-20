@@ -417,6 +417,11 @@ pub struct OoxmlSeries {
     pub values: Vec<f64>,
     /// 분산형 X 값 (`c:xVal`). 분산형 전용이며 그 외 차트에서는 빈 Vec. (C1b #1660)
     pub x_values: Vec<f64>,
+    /// Logical Y indices absent from the chart cache. Numeric vectors retain their
+    /// original positional API; the renderer leaves these slots empty.
+    pub missing_values: Vec<usize>,
+    /// Logical X indices absent from a scatter cache.
+    pub missing_x_values: Vec<usize>,
     /// RGB 색상 (`0xRRGGBB`), 파서가 확정 못하면 None (렌더러가 기본 팔레트 적용)
     pub color: Option<u32>,
     /// 시리즈 본인의 차트 타입 (콤보 차트에서 바/라인 구분용)
