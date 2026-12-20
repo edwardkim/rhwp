@@ -1,6 +1,6 @@
 # 한컴 2024 호환 모드의 첫 표 배치
 
-2026-12-18 · 코드 `d1e62fd440caceea807a878dd475004baa8c0675` · 기준 `4929585ada7e2fb2c9dcc9ae2aaba55cd1f52b6a`
+2026-12-18 Native 및 2026-12-21 fresh WASM · 코드 `d5199f123d0d868874fc8809a04298857e0eceac` · 기준 `4929585ada7e2fb2c9dcc9ae2aaba55cd1f52b6a`
 
 [문서 이슈 1251](https://github.com/planet6897/rhwp-issue-docs/issues/1251)은 한컴 2020 기준으로 종료됐다. 여기서는 같은 원본의 한컴 2024 Print와 명시적 2024 호환 모드를 비교했다. 기본 모드에서는 수정 전후 13쪽의 렌더 트리가 모두 같다.
 
@@ -21,7 +21,7 @@
 
 ## SHA-256
 
-- Native 실행 파일 `a3c5e56f5e27a70405a45e8cbdea95ace79fb7a70a34ae7535582cb6ef4b26c5`
-- fresh WASM `12d9ffcf6c6cdadcad5f8dde706a6f1f83e2be6dde1a644b9e9fa95fddd1398c`
+- Native 실행 파일 `2ca6a547a3317800021d33c02baf8ecbf3be0953c63446e54ceffcc9b223110f`
+- fresh WASM `ad3cbe6640962bbbfd696c9ef327278490c44144d7390efd5ca035ca79732515`
 - 원본 `f718f8fb07379eb2cbc8bf03ab07f080820e728e7ad7793b09b56934761a3d63`
 - 한컴 2024 PDF `48945eaf1f97f84bd750e10a736c4e960430fcb4454f823ad9b04b57554e7c8e`
