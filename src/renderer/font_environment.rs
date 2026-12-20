@@ -109,6 +109,10 @@ struct DocumentFontSubstitution {
     query: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     selection_rule: Option<String>,
+    /// 동일 원본 이름의 언어별 프로그램이 별도 전진을 소유할 수 있다.
+    /// 생략하면 기존 원본 이름 단위 정책을 그대로 따른다.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    preserve_source_metrics: Option<bool>,
 }
 
 /// 실제 프로그램 조회용 이름이다. generic·호환 대체는 설치 별칭에 포함하지 않는다.
@@ -699,6 +703,7 @@ impl FontEnvironment {
                 program_id: program.program_id,
                 query: Some(program.query),
                 selection_rule: rule.map(str::to_owned),
+                preserve_source_metrics: None,
             });
         }
         for (source, display) in display_defaults {
@@ -1090,6 +1095,29 @@ impl FontEnvironment {
                 .any(|selected| selected == source)
     }
 
+    pub(crate) fn preserves_source_metrics_for_slot(
+        &self,
+        source: &str,
+        language_slot: usize,
+        font_id: u16,
+    ) -> bool {
+        self.document_substitution(source, language_slot, font_id)
+            .and_then(|slot| slot.preserve_source_metrics)
+            .unwrap_or_else(|| self.preserves_source_metrics_for(source))
+    }
+
+    pub(crate) fn selects_natural_program_for_slot(
+        &self,
+        source: &str,
+        language_slot: usize,
+        font_id: u16,
+    ) -> bool {
+        self.document_substitution(source, language_slot, font_id)
+            .and_then(|slot| slot.preserve_source_metrics)
+            .map(|preserve| !preserve)
+            .unwrap_or_else(|| self.selects_natural_program_for(source))
+    }
+
     pub(crate) fn replacement(&self, face: &str) -> Option<&str> {
         self.substitutions.get(face).map(String::as_str)
     }
@@ -1122,7 +1150,7 @@ impl FontEnvironment {
         language_slot: usize,
         font_id: u16,
     ) -> bool {
-        self.selects_natural_program_for(source)
+        self.selects_natural_program_for_slot(source, language_slot, font_id)
             && self
                 .document_substitution(source, language_slot, font_id)
                 .is_some_and(|selection| {
@@ -1138,9 +1166,11 @@ impl FontEnvironment {
         language_slot: usize,
         font_id: u16,
     ) -> bool {
-        self.replace_source_metrics_for
-            .iter()
-            .any(|name| name == source)
+        self
+            .document_substitution(source, language_slot, font_id)
+            .and_then(|slot| slot.preserve_source_metrics)
+            .map(|preserve| !preserve)
+            .unwrap_or_else(|| self.replace_source_metrics_for.iter().any(|name| name == source))
             && self
                 .selected_program_query_for(source, language_slot, font_id)
                 .is_some_and(|query| !program_names(source).iter().any(|name| name == query))
