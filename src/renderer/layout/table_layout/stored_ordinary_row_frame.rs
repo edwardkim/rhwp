@@ -331,6 +331,21 @@ impl LayoutEngine {
         )
     }
 
+    /// 행 전체 글줄과 안 여백의 높이.
+    fn stored_ordinary_row_content(
+        &self,
+        table: &Table,
+        row: usize,
+        cells: &[&Cell],
+        styles: &ResolvedStyleSet,
+    ) -> Option<f64> {
+        let all: Vec<usize> = cells
+            .iter()
+            .map(|cell| self.cell_units(cell, table, styles).len())
+            .collect();
+        self.stored_ordinary_row_cut_height(table, row, &[], &all, styles)
+    }
+
     pub(crate) fn stored_ordinary_row_cut_height(
         &self,
         table: &Table,
@@ -512,6 +527,17 @@ impl LayoutEngine {
                     && !self.row_cut_consumes_all_ordinary_units(table, row, end, styles)
             }) {
                 height.min((declared - before).max(0.0))
+            } else if !self.row_cut_consumes_all_ordinary_units(table, row, end, styles)
+                && self
+                    .stored_ordinary_row_content(table, row, &cells, styles)
+                    .is_some_and(|content| declared <= content)
+            {
+                // [#10555] 행 높이는 max(선언, 내용)이다. 선언이 내용보다 작으면 빈 띠가 없어
+                // 이어받은 잔여는 모두 이후 조각의 글줄이다. 끝 컷 뒤에 내용이 남은 가운데
+                // 조각의 상자는 이 컷의 내용에서 닫는다 — 본문 끝까지 늘리면 가운데 정렬
+                // 칸의 글줄이 남는 띠 절반만큼 내려간다(예술인권리보장법 3단 비교 14·15쪽:
+                // 한/글 2020 표 아래 선 653·650px = 위 선 + 내용 517.9·514.4px).
+                0.0
             } else {
                 height
             }
@@ -642,7 +668,16 @@ impl LayoutEngine {
         // 원본 전체 높이로 돌아가 이미 소비한 공간을 다시 예약하지 않는다.
         let full = carried.unwrap_or(declared);
         let content = self.stored_ordinary_row_cut_height(table, row, cut, &end, styles)?;
-        let remaining = (full - accepted).max(content);
+        // [#10555] 선언이 내용보다 작은 행은 빈 띠가 없어 남은 물리 상자 = 남은 글줄이다.
+        // 가운데 조각이 자기 컷 내용에서 닫혀 수용분이 줄어도 그 차이를 잔여로 넘기지 않는다.
+        let remaining = if self
+            .stored_ordinary_row_content(table, row, &cells, styles)
+            .is_some_and(|whole| declared <= whole)
+        {
+            content
+        } else {
+            (full - accepted).max(content)
+        };
         // 저장 여부와 무관하게 이미 끝난 내용 뒤의 한 줄 이하 빈 꼬리는
         // 새 행 프레임을 열지 않는다. 큰 독립 최소와 미소비 내용은 보존한다.
         if self.row_cut_consumes_all_ordinary_units(table, row, cut, styles)
