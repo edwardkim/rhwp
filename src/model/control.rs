@@ -1102,6 +1102,9 @@ pub struct FormObject {
 pub struct UnknownControl {
     /// 컨트롤 ID
     pub ctrl_id: u32,
+    /// 같은 HWPX 포맷으로 재저장할 때 보존할 hp:textart 요소.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub text_art_xml: Option<String>,
 }
 
 /// `s` 앞에서 UTF-16 `units` 단위가 끝나는 바이트 위치. 글자 가운데서 끝나거나 모자라면 `None`.
