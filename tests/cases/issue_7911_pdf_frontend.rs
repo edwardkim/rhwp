@@ -8,7 +8,7 @@
 #![cfg(feature = "pdf-import")]
 
 use rhwp::model::{control::Control, provenance::SourceFormat};
-use rhwp::parser::pdf::{parse_pdf_with_options, PdfImportOptions};
+use rhwp::parser::pdf::{parse_pdf_with_options, PdfImportLayout, PdfImportOptions};
 use std::collections::BTreeSet;
 
 fn pdf(pages: &[(&str, &str)]) -> Vec<u8> {
@@ -257,6 +257,41 @@ fn all_pages_share_valid_style_pools_and_unique_instance_ids() {
         [0, 1]
     );
     assert!(!imported.metadata.parser_allocation_bounds_proven);
+}
+
+#[test]
+fn editable_import_keeps_positioned_pages_when_only_running_headers_remain() {
+    // Each page has one short line in the same band. Together they are
+    // running headers, but a single selected page has a body paragraph.
+    let source = pdf(&[("FIRST", "Helvetica"), ("SECOND", "Helvetica")]);
+    let options = PdfImportOptions {
+        layout: PdfImportLayout::Editable,
+        ..PdfImportOptions::default()
+    };
+    let imported = parse_pdf_with_options(&source, &options).unwrap();
+    assert_eq!(texts(&imported.document), ["FIRST", "SECOND"]);
+    assert_eq!(
+        imported
+            .metadata
+            .pages
+            .iter()
+            .map(|page| (page.source_page, page.output_section))
+            .collect::<Vec<_>>(),
+        [(0, 0), (1, 1)]
+    );
+
+    let selected = parse_pdf_with_options(
+        &source,
+        &PdfImportOptions {
+            source_pages: Some(vec![0]),
+            ..options
+        },
+    )
+    .unwrap();
+    assert!(selected.document.sections[0]
+        .paragraphs
+        .iter()
+        .any(|paragraph| paragraph.text == "FIRST"));
 }
 
 #[test]
