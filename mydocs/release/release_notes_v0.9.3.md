@@ -1,6 +1,6 @@
 # rhwp v0.9.3 — 대형 문서 편집과 표 크기 조절
 
-## [0.9.3] — 배포 준비
+## [0.9.3]
 
 긴 문서에서 글을 입력하고 지울 때 보이는 쪽이 더 빨리 갱신됩니다. 표 전체를 손잡이로 조절할 수 있고, 그림과 글자 서식을 저장한 뒤 다시 열 때의 차이를 줄였습니다.
 
@@ -20,7 +20,7 @@
 
 - Flutter 바인딩에서 첫 표 만들기, 떨어진 셀의 서식 지정, 첫 입력을 시험할 수 있습니다. 이 예제는 앱 개발자가 참조할 연동 경로를 보여줍니다. [#10469](https://github.com/edwardkim/rhwp/pull/10469)
 - GitHub Release의 CLI 패키지 대상에 Windows ARM64를 추가했습니다. [#10040](https://github.com/edwardkim/rhwp/pull/10040)
-- Rust 1.93.1 이상에서 사용할 수 있는 `rhwp 0.9.3`, `rhwp-contracts 0.1.1`, `rhwp-ooxml-chart 0.1.3`을 준비합니다. 실제 설치 가능 버전은 채널별로 확인하세요.
+- 이번 버전의 Rust 패키지는 `rhwp 0.9.3`, `rhwp-contracts 0.1.1`, `rhwp-ooxml-chart 0.1.3`입니다. Rust 1.93.1 이상이 필요합니다. 설치 가능한 버전은 배포 채널마다 다를 수 있습니다.
 
 ### Rust API 호환성
 
@@ -62,4 +62,4 @@ v0.9.2 이후 [#10543](https://github.com/edwardkim/rhwp/pull/10543) (`25f767ea9
 - @turbobit
 <!-- release-contributors:v0.9.3:end -->
 
-[기여자 원장](../tech/investigations/release-v0.9.3/contributor-ledger.json)
+[기여자 원장](https://github.com/edwardkim/rhwp/blob/v0.9.3/mydocs/tech/investigations/release-v0.9.3/contributor-ledger.json)

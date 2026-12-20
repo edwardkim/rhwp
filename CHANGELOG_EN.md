@@ -6,7 +6,7 @@ This document records the major changes of the rhwp project.
 
 ## [Unreleased]
 
-## [0.9.3] — Release preparation
+## [0.9.3]
 
 Editing long documents now updates the visible pages sooner. You can resize a whole table with its handles. Pictures and text decorations survive more HWP and HWPX round trips.
 
@@ -26,7 +26,7 @@ Editing long documents now updates the visible pages sooner. You can resize a wh
 
 - The Flutter bindings demonstrate creating a first table, formatting noncontiguous cells and handling initial input. [#10469](https://github.com/edwardkim/rhwp/pull/10469)
 - Windows ARM64 joins the CLI targets on GitHub Releases. [#10040](https://github.com/edwardkim/rhwp/pull/10040)
-- Rust packages planned for this release are `rhwp 0.9.3`, `rhwp-contracts 0.1.1` and `rhwp-ooxml-chart 0.1.3`. The minimum Rust version is 1.93.1. Check each channel for availability.
+- The Rust packages for this release are `rhwp 0.9.3`, `rhwp-contracts 0.1.1` and `rhwp-ooxml-chart 0.1.3`. The minimum Rust version is 1.93.1. Check each channel for availability.
 
 ### Rust API compatibility
 
@@ -65,7 +65,7 @@ We checked authors, co-authors and PR records across 1,406 commits since v0.9.2 
 
 [Contributor ledger](mydocs/tech/investigations/release-v0.9.3/contributor-ledger.json)
 
-## [0.9.2] — Release preparation
+## [0.9.2]
 
 This release improves the layout of tables and text boxes after editing and reopening HWP and HWPX files. It also expands PDF import and export compatibility. See individual channels for publication status.
 
@@ -125,7 +125,7 @@ We reviewed Git authors, co-authors and original PRs across 1,940 commits from v
 
 [Contributor ledger](mydocs/tech/investigations/release-v0.9.2/contributor-ledger.json)
 
-## [0.9.1] — Release preparation
+## [0.9.1]
 
 This candidate improves table, paragraph, font and round-trip fidelity, clipboard handling, small-screen dialogs, Native host foundations and release validation. Publication remains channel-specific.
 

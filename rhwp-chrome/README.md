@@ -3,7 +3,7 @@
 ## 0.9.3
 
 - 긴 문서의 한글 입력과 다음 쪽 갱신, 손잡이를 이용한 표 크기 조절, HWP·HWPX의 밑줄·취소선 보존을 개선했습니다.
-- [변경 내역과 기여자](../mydocs/release/release_notes_v0.9.3.md)를 확인하세요. 설치 가능 버전은 스토어의 심사 진행 상황에 따라 다릅니다.
+- [변경 내역과 기여자](https://github.com/edwardkim/rhwp/blob/v0.9.3/mydocs/release/release_notes_v0.9.3.md)를 확인하세요. 설치 가능 버전은 스토어의 심사 진행 상황에 따라 다릅니다.
 
 ## 0.9.2
 
