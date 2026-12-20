@@ -347,38 +347,37 @@ pub(crate) fn has_scoped_natural_runs(
     composed: &super::ComposedParagraph,
     styles: &ResolvedStyleSet,
 ) -> bool {
+    has_scoped_natural_lines(&composed.lines, styles)
+}
+
+fn has_scoped_natural_lines(lines: &[super::ComposedLine], styles: &ResolvedStyleSet) -> bool {
     use crate::renderer::style_resolver::SourceProgramRowOwner;
-    composed
-        .lines
-        .iter()
-        .flat_map(|line| &line.runs)
-        .any(|run| {
-            if run.text.trim().is_empty() {
-                return false;
-            }
-            if matches!(
-                styles
-                    .source_program_projection_slots
-                    .get(&(run.char_style_id, run.lang_index)),
-                Some(SourceProgramRowOwner::ScopedNaturalReplacement)
-            ) {
-                return true;
-            }
-            let Some(cs) = styles.char_styles.get(run.char_style_id as usize) else {
-                return false;
-            };
-            if !styles.hangul2024_layout
-                || !cs.glyph_fallback_advance_explicit_for_lang(run.lang_index)
-            {
-                return false;
-            }
-            let family = cs.font_family_for_lang(run.lang_index);
-            run.text.chars().any(|ch| {
-                crate::renderer::font_metrics_data::verified_named_program_has_glyph(
-                    family, cs.bold, cs.italic, ch,
-                ) == Some(false)
-            })
+    lines.iter().flat_map(|line| &line.runs).any(|run| {
+        if run.text.trim().is_empty() {
+            return false;
+        }
+        if matches!(
+            styles
+                .source_program_projection_slots
+                .get(&(run.char_style_id, run.lang_index)),
+            Some(SourceProgramRowOwner::ScopedNaturalReplacement)
+        ) {
+            return true;
+        }
+        let Some(cs) = styles.char_styles.get(run.char_style_id as usize) else {
+            return false;
+        };
+        if !styles.hangul2024_layout || !cs.glyph_fallback_advance_explicit_for_lang(run.lang_index)
+        {
+            return false;
+        }
+        let family = cs.font_family_for_lang(run.lang_index);
+        run.text.chars().any(|ch| {
+            crate::renderer::font_metrics_data::verified_named_program_has_glyph(
+                family, cs.bold, cs.italic, ch,
+            ) == Some(false)
         })
+    })
 }
 
 pub(crate) fn project_current_source_program_rows_with_storage<S: crate::storage::Storage>(
@@ -443,19 +442,40 @@ pub(crate) fn project_current_source_program_rows_with_storage<S: crate::storage
                 return None;
             }
             let frame = box_.frame(para.line_segs[0].vertical_pos);
-            let (mut rows, spaces) = crate::storage::optional(
+            let (mut rows, mut spaces) = crate::storage::optional(
                 project_stored_rows_with_storage(para, &frame, styles, dpi, false, true, storage),
                 failure,
             )??;
-            if rows.len() != para.line_segs.len() {
+            if rows.len() != para.line_segs.len()
+                || rows.len() != composed.lines.len()
+                || rows.len() != spaces.len()
+            {
                 return None;
             }
-            for (fresh, stored) in rows.iter_mut().zip(&para.line_segs) {
-                let text_start = fresh.text_start;
-                *fresh = stored.clone();
-                fresh.text_start = text_start;
+            // 새 줄과 저장 줄이 같은 원문 위치에서 다시 시작하면 앞줄의 글꼴
+            // 대체는 그 뒤의 채움에 영향을 주지 않는다. 두 공통 경계 사이에서만
+            // 글자의 이월·회수를 함께 반영하고 나머지는 저장 공백 폭까지 보존한다.
+            let mut start = 0;
+            let mut changed = false;
+            for end in 1..=rows.len() {
+                if end < rows.len() && rows[end].text_start != para.line_seg_text_start(end) {
+                    continue;
+                }
+                let project = end > start + 1
+                    && has_scoped_natural_lines(&composed.lines[start..end], styles);
+                changed |= project;
+                for i in start..end {
+                    let text_start = rows[i].text_start;
+                    rows[i] = para.line_segs[i].clone();
+                    if project {
+                        rows[i].text_start = text_start;
+                    } else {
+                        spaces[i] = (rows[i].text_start, para.line_space_metric(i));
+                    }
+                }
+                start = end;
             }
-            return Some((rows, spaces));
+            return changed.then_some((rows, spaces));
         }
         if footnote_host || styles.source_program_projection_slots.is_empty() {
             return None;
