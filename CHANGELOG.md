@@ -20,6 +20,7 @@
 
 - 한글 2024에서 열기 암호를 설정한 HWP의 구역 수와 쪽·각주·미주·그림·표·수식 시작 번호를 올바르게 읽습니다. HWP로 다시 저장할 때 캐럿 위치도 제자리에 기록합니다. [#10556](https://github.com/edwardkim/rhwp/pull/10556)
 - 차트 데이터를 편집할 때 빈 행과 제목을 보존합니다. HWP를 편집해 저장하면 미리보기도 갱신됩니다. 본문에 떠 있는 표의 쪽 이월을 개선하고 HWPX로 저장할 때 글맵시 설정을 보존합니다. [#10561](https://github.com/edwardkim/rhwp/pull/10561)
+- 누적 세로 막대형 차트에서 계열을 삭제하면 남은 값에 맞춰 세로축 눈금을 조정합니다. 표 옆의 글줄 배치와 목록 문단의 범위 삭제 동작도 개선했습니다. [#10562](https://github.com/edwardkim/rhwp/pull/10562)
 - 쪽에 걸친 표의 칸 경계와 병합 행 높이를 보존하고, 이어지는 표 조각 안에서 그림과 글을 배치하는 방식을 개선했습니다. [#10218](https://github.com/edwardkim/rhwp/pull/10218) · [#10200](https://github.com/edwardkim/rhwp/pull/10200)
 - 미주를 다시 맞출 때 앞서 계산한 문단과 수식 정보를 재사용합니다. 원래 수식 글꼴이 없어도 관계 화살표가 보이도록 보완했습니다. [#10234](https://github.com/edwardkim/rhwp/pull/10234) · [#10255](https://github.com/edwardkim/rhwp/pull/10255) · [#10297](https://github.com/edwardkim/rhwp/pull/10297) · [#10260](https://github.com/edwardkim/rhwp/pull/10260)
 - HWP와 HWPX를 오갈 때 가운데 선과 이중 물결 밑줄·취소선이 유지되도록 수정했습니다. [#10434](https://github.com/edwardkim/rhwp/pull/10434)
@@ -28,6 +29,7 @@
 
 - Flutter 바인딩에서 첫 표 만들기, 떨어진 셀의 서식 지정, 첫 입력을 시험할 수 있습니다. 이 예제는 앱 개발자가 참조할 연동 경로를 보여줍니다. [#10469](https://github.com/edwardkim/rhwp/pull/10469)
 - GitHub Release의 CLI 패키지 대상에 Windows ARM64를 추가했습니다. [#10040](https://github.com/edwardkim/rhwp/pull/10040)
+- 네이티브 Rust 빌드에서 웹 글꼴 다운로드를 제어하는 `native-webfont-download` 기능을 추가했습니다. 기본값은 켜짐입니다. 오프라인 앱은 `default-features = false`로 설정하고 필요한 기능만 다시 선택할 수 있습니다. [#10560](https://github.com/edwardkim/rhwp/pull/10560)
 - 이번 버전의 Rust 패키지는 `rhwp 0.9.3`, `rhwp-contracts 0.1.1`, `rhwp-ooxml-chart 0.1.3`입니다. Rust 1.93.1 이상이 필요합니다. 설치 가능한 버전은 배포 채널마다 다를 수 있습니다.
 
 ### Rust API 호환성
@@ -42,7 +44,7 @@
 
 ### 기여자
 
-v0.9.2 이후 기능 마감 커밋 `639681e46226e54836999615e1eae7f1db80f480`까지 [#10552](https://github.com/edwardkim/rhwp/pull/10552)·[#10556](https://github.com/edwardkim/rhwp/pull/10556)·[#10561](https://github.com/edwardkim/rhwp/pull/10561)을 포함한 1,476개 커밋의 저자·공동 저자와 PR 기록을 대조했습니다. 기여해 주신 24명께 감사드립니다. Dependabot의 의존성 갱신은 별도로 기록했습니다.
+v0.9.2 이후 기능 마감 커밋 `25036b860d62d9ab1fa9a55805fe1931296e90f5`까지 [#10552](https://github.com/edwardkim/rhwp/pull/10552)·[#10556](https://github.com/edwardkim/rhwp/pull/10556)·[#10561](https://github.com/edwardkim/rhwp/pull/10561)·[#10562](https://github.com/edwardkim/rhwp/pull/10562)를 포함한 1,535개 커밋의 저자·공동 저자와 PR 기록을 대조했습니다. 기여해 주신 25명께 감사드립니다. Dependabot의 의존성 갱신은 별도로 기록했습니다.
 
 <!-- release-contributors:v0.9.3:start -->
 - @anthem82
@@ -54,6 +56,7 @@ v0.9.2 이후 기능 마감 커밋 `639681e46226e54836999615e1eae7f1db80f480`까
 - @johndoekim
 - @jwgo
 - @leonardcl
+- @liberlate2025-dotcom
 - @mailiam
 - @marsimon
 - @melodysdreamj

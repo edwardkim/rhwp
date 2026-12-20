@@ -36,6 +36,10 @@
     {
       "reason": "동일한 Git 식별자 해시로 확인한 planet6897과 seo-rii의 표기, 자동화 계정 별칭 및 AI 공동 저자 제외 기준을 이어받았다.",
       "reference": "mydocs/tech/investigations/release-v0.9.2/contributor-overrides.json"
+    },
+    {
+      "reason": "원본 12ef1f6968의 로컬 Git 객체는 없으나 main에 병합된 4e7bc15ccb의 출처와 저자 기록을 대조했다.",
+      "reference": "https://github.com/edwardkim/rhwp/pull/10090"
     }
   ],
   "additionalContributors": [
@@ -82,11 +86,25 @@
       "reason": "PR #10554 at 8bcebda837 was integrated via #10561. See mydocs/pr/archives/pr_10554_review.md."
     },
     {
+      "handle": "planet6897",
+      "prNumbers": [
+        10557
+      ],
+      "reason": "PR #10557 at bbd8585196acb3ba659f308b2b431356fc27f628 was integrated via #10562. See mydocs/pr/archives/pr_10557_review.md."
+    },
+    {
       "handle": "chrisryugj",
       "prNumbers": [
-        10556
+        10558
       ],
-      "reason": "PR #10556 at 7bc74e7857d9344002c2ff91c554389813d3de75 is included in the v0.9.3 feature cutoff 639681e46226e54836999615e1eae7f1db80f480 via the release preparation branch. The original PR was open at the cutoff."
+      "reason": "PR #10558 at 1b0dce3171d4f11ad4b423d35338bd96f79b92df was integrated via #10562. See mydocs/pr/archives/pr_10558_review.md."
+    },
+    {
+      "handle": "liberlate2025-dotcom",
+      "prNumbers": [
+        10560
+      ],
+      "reason": "PR #10560 at b84f58d03091cc2fe775d1e4698cb3f5752b2f4b was integrated via #10562. See mydocs/pr/archives/pr_10560_review.md."
     }
   ]
 }
