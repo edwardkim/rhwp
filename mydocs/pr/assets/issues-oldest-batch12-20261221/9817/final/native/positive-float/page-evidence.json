@@ -1,0 +1,14 @@
+[
+  {
+    "page": 1,
+    "score": 100.0,
+    "raw_sha256": "cbbe6efad527779cf658ee50544c4d6b0e573e4f34fb4cc766c20ec5822ea699",
+    "pdf_sha256": "d592b89320ff2403a9b5b6d1704aa4b134d64055879f4db0b5ff78ab2390237f"
+  },
+  {
+    "page": 2,
+    "score": 100.0,
+    "raw_sha256": "455e4c482761d3768c639c6f4c06647884dacd9953a0bdff249971a9938e3209",
+    "pdf_sha256": "cb464344987ace55a3259577c6fbed2187388a1cadb20bdf2f71f21426011314"
+  }
+]
