@@ -339,13 +339,27 @@ pub(super) fn prepare_table_control_with_storage<S: crate::storage::Storage>(
     if follows_tac_frame {
         st.advance_column_or_new_page_with_storage(storage)?;
     }
-    if table_entry::needs_stored_line_advance(
-        para,
-        table,
-        order_pos,
-        st.table_control_page().has_items,
-        dpi,
-    ) {
+    let stored_owner = super::stored_control_only_reset_host(para, page.profile)
+        && table.common.treat_as_char
+        && crate::renderer::layout::control_line_seg_index(para, ctrl_idx).is_some();
+    let needs_advance = if stored_owner {
+        shape_flow::anchor_line_rewinds_to_next_page(para, ctrl_idx)
+            && shape_flow::page_still_holds_lines_before_anchor(
+                para_idx,
+                para,
+                ctrl_idx,
+                &st.current_items,
+            )
+    } else {
+        table_entry::needs_stored_line_advance(
+            para,
+            table,
+            order_pos,
+            st.table_control_page().has_items,
+            dpi,
+        )
+    };
+    if needs_advance {
         st.advance_column_or_new_page_with_storage(storage)?;
     }
     let frame = st.inline_flow_input(0.0, false);
@@ -637,7 +651,8 @@ pub(super) fn place_table_host_shape_with_storage<S: crate::storage::Storage>(
             return Ok(());
         }
     }
-    let mut flow = shape_flow::prepare(ctrl, para, ctrl_idx, dpi);
+    let stored_owner = super::stored_control_only_reset_host(para, st.profile);
+    let mut flow = shape_flow::prepare(ctrl, para, ctrl_idx, dpi, stored_owner);
     // [#8458] 자기 줄이 이미 글줄 항목으로 이 쪽에 놓였으면 그 줄 높이는 소비됐다.
     // 글자처럼 취급한 개체는 그 줄 안에 있으므로 줄 높이를 다시 판정·누적하지 않는다
     // (156759019 pi=29 줄1: 공백 글자 + TAC 로고, 글줄 53.1px 를 두 번 세어 로고만 다음 쪽).

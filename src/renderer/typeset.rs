@@ -2393,6 +2393,25 @@ fn is_synthetic_line_seg(ls: &LineSeg) -> bool {
     ls.tag & 0x80000000 != 0
 }
 
+/// HWP5 control-only hosts with an independently stored physical page reset.
+pub(crate) fn stored_control_only_reset_host(
+    para: &Paragraph,
+    profile: crate::model::provenance::LayoutCompatibilityProfile,
+) -> bool {
+    profile.hwp5_stored_pagination_layout()
+        && !profile.session_edited()
+        && para.text.is_empty()
+        && !para.stored_text_partition_is_dirty()
+        && para
+            .line_segs
+            .iter()
+            .all(|line| !is_synthetic_line_seg(line))
+        && para
+            .line_segs
+            .windows(2)
+            .any(|pair| stored_line_restarts_page(&pair[0], &pair[1]))
+}
+
 /// [#6409] HWPX 가 글자처럼 취급 표를 쪽높이급 **한 줄**로 저장했으면, leftover
 /// 에 행 분할로 끼우지 않고 다음 쪽 상단에서 시작한다.
 ///
@@ -4717,7 +4736,12 @@ impl TypesetEngine {
                     .filter(|prefix| prefix.numbering_line)
             })
             .flatten();
-        let tac_seg_idx = if numbered_stack.is_some() {
+        let stored_tac_line = stored_control_only_reset_host(para, st.profile)
+            .then(|| crate::renderer::layout::control_line_seg_index(para, ctrl_idx))
+            .flatten();
+        let tac_seg_idx = if let Some(line) = stored_tac_line {
+            line
+        } else if numbered_stack.is_some() {
             prior_tac
         } else if tac_count > 1 {
             // [#2322] 텍스트-host 다중 TAC: 선행 텍스트 줄 수만큼 lineseg 매핑을
