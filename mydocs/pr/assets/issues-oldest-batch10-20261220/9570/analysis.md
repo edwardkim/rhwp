@@ -3,3 +3,5 @@
 기준 devel `4c2b23ac86`의 `mel-001.hwp`에서 기존 글자 모양 ID를 다시 지정하면 렌더 트리의 run 소속과 가로 위치가 변경됐다. 원 해결 #9177 (`dc5f347ae87`)은 독립 한컴 2020·2024 Print를 통해 HWP5/HWPX 첨자 공통 계약을 검증했지만 최초 `try_resolve_styles_for_document`는 기본 Legacy 값을 유지했다. 스타일 재해소 경로에서만 현재 계약을 적용하는 것이 원인이다. 같은 경로 차이가 자모 공급에도 존재했다.
 
 공통 profile 적용을 최초 스타일 해소와 명시적 환경/호환 모드 재해소에서 공유한다. HWP3의 기존 Legacy 계약과 PDF 예외는 그대로 적용한다. Mac 사용자 글꼴 격리에서 `mel-001.hwp` 미편집 쪽의 render geometry와 문단 63의 동일 편집 시작 위치를 확인했고 #7737의 독립 인쇄 관계 회귀도 통과했다. #9566과 함께 23건 통과. `output/pr-review/issues-oldest-batch10-20261220/logs/9570-9566-focused.log`.
+
+최종 코드의 원본 `mel-001.hwp`는 새 한컴 2020 MCP Hancom PDF Print를 기준으로 Native 20쪽 최저 98.68%를 확인했다. [전쪽 TSV](native-original.tsv) · [MCP 영수증](mcp-receipt.json).
