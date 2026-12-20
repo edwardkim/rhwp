@@ -70,6 +70,9 @@ fn compare_insert(core: DocumentCore, start: NativeTextPosition, text: &str, loc
                 text
             )
             .is_err());
+        // 일반 본문 삽입도 안전한 경우 국소 갱신을 사용한다(#10020).
+        // 배치 종료의 전체 페이지 조판을 독립 기준으로 유지한다.
+        baseline.begin_batch_native().unwrap();
         baseline
             .insert_text_native(
                 0,
@@ -78,6 +81,7 @@ fn compare_insert(core: DocumentCore, start: NativeTextPosition, text: &str, loc
                 text,
             )
             .unwrap();
+        baseline.end_batch_native().unwrap();
     }
     let full = WorkCounters::current().since(before).typeset_paragraphs;
     let before = WorkCounters::current();

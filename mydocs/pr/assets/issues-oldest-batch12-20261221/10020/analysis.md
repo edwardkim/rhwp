@@ -9,3 +9,7 @@
 ## 최종 fresh WASM 및 Studio
 
 최종 후보에서 원 신고 Node 재현을 수행했다. 국립국어원 업무계획과 synam 두 원본 모두 35쪽을 유지하며 각각 3쪽과 1쪽만 변경됐다. 실제 Chrome Studio에서도 같은 편집 API와 페이지 글 소속을 확인했다. HWP와 HWPX를 각각 두 번 저장·재열기했으며 편집 직후와 두 재열기 결과 사이 변경된 쪽은 0쪽이다. [실측 JSON](actual-browser-edit-save.json).
+
+## 기존 #10272의 전체 배치 대조군
+
+통합 전체 회귀의 `long_native_body_insert_keeps_the_single_line_only_when_it_still_fits`에서 짧은 삽입의 양쪽 작업 카운터가 0이었다. #10020 이후 일반 본문 삽입도 안전한 기하 조건에서 국소 경로를 사용하기 때문에 기존 대조 API가 더 이상 항상 전체 조판을 강제하지 않는다. 기존 공개 배치 API의 `begin_batch_native`와 `end_batch_native`로 대조군에서 전체 조판을 명시한다. 기존 양수 전체 작업량, 국소 작업량 0, 넘치는 입력의 전체 작업량 일치, 전쪽 SVG·쪽수·선택·캐럿·HWP/HWPX 바이트 비교를 보존한다. 제품 코드 변경은 없다.
