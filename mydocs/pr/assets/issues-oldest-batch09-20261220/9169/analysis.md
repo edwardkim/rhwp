@@ -11,3 +11,5 @@
 ## 검증
 
 기존 샘플 hwpx-02에서 스타일 적용 직후 및 추가·삭제 후 5쪽을 유지하며, 재저장 뒤에도 5쪽이다. math-001에서 기본 스타일을 15pt로 수정하면 2쪽이고 재저장 뒤에도 2쪽이다. `tests/cases/issue_9169_style_body_flow.rs`에서 이 두 경계를 검사한다. R8 Native 직접 검사 2건 통과.
+
+최종 fresh WASM은 1쪽 99.88%, 2쪽 100.00%이며 실제 API 스타일 변경 및 저장·재열기로 5쪽과 2쪽 유지도 확인했다. [전쪽 TSV](final-wasm/silhouette.tsv).

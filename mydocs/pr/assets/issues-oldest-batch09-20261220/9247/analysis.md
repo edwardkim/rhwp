@@ -7,3 +7,5 @@
 ## 전체 회귀에서 확인한 무본문 저장 경계
 
 제9차 전체 회귀에서 `new_table_keep_with_anchor_saved::tables_that_never_turn_it_on_keep_their_saved_bytes` 1건이 실패했다. 같은 표의 no-op 속성 변경 전후 CFB 스트림을 직접 대조한 결과 기존에 없던 `/PrvText`가 길이 0으로 새로 생성됐다. 본문 미리보기 문자열이 비어 있으면 이 스트림을 만들지 않도록 보정했다. 실제 동일 입력의 두 내보내기 HWP는 수정 후 바이트 단위로 일치했다. 기존 회귀 기대값은 유지한다.
+
+최종 fresh WASM 실제 HWP 편집 후 PrvText 갱신과 재열기·재편집 저장을 검사했다. 무편집 원본 미리보기도 보존됐다. [CFB 스트림 검사](../wasm-storage-check.json).

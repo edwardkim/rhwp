@@ -1,0 +1,42 @@
+[
+  {
+    "kind": "column",
+    "backend": "base-wasm",
+    "raw": 75.12748
+  },
+  {
+    "kind": "column",
+    "backend": "wasm",
+    "raw": 99.25037
+  },
+  {
+    "kind": "bar",
+    "backend": "base-wasm",
+    "raw": 46.75527
+  },
+  {
+    "kind": "bar",
+    "backend": "wasm",
+    "raw": 99.60351
+  },
+  {
+    "kind": "line",
+    "backend": "base-wasm",
+    "raw": 49.13262
+  },
+  {
+    "kind": "line",
+    "backend": "wasm",
+    "raw": 99.67837
+  },
+  {
+    "kind": "pie",
+    "backend": "base-wasm",
+    "raw": 71.67819
+  },
+  {
+    "kind": "pie",
+    "backend": "wasm",
+    "raw": 100.0
+  }
+]

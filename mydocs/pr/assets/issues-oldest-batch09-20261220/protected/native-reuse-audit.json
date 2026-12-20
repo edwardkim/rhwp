@@ -1,0 +1,364 @@
+{
+  "producer_source": "6bc20edc9a",
+  "final_source": "5e7845571c",
+  "baseline_sha256": "10130670f3ef2b4624d0bf7c8aa5418eac949a90f52f554fa71f14b1e2da36eb",
+  "documents": 24,
+  "pages": 2632,
+  "declines": 0,
+  "increases": 0,
+  "unmatched": 0,
+  "chart_inventory": [
+    {
+      "key": "yeongwol",
+      "input": "samples/issue5699/20099369_yeongwol_forms.hwp",
+      "count": 0,
+      "exit": 0
+    },
+    {
+      "key": "seo-body-list-typed",
+      "input": "tests/fixtures/issue_8109_saved_fonts/body-list-typed-hwp.hwp",
+      "count": 0,
+      "exit": 0
+    },
+    {
+      "key": "handbook-hwp",
+      "input": "samples/2025 행정업무운영 편람(최종).hwp",
+      "count": 0,
+      "exit": 0
+    },
+    {
+      "key": "seo-helvetica-styles",
+      "input": "tests/fixtures/issue_8109_saved_fonts/control-styles-hwp.hwp",
+      "count": 0,
+      "exit": 0
+    },
+    {
+      "key": "sample16-hwpx",
+      "input": "samples/hwp3-sample16-hwp5.hwpx",
+      "count": 0,
+      "exit": 0
+    },
+    {
+      "key": "sample16-hwp2022",
+      "input": "samples/hwp3-sample16-hwp5-2022.hwp",
+      "count": 0,
+      "exit": 0
+    },
+    {
+      "key": "seo-re-03-latin",
+      "input": "samples/re-03-latin-only-hancom.hwp",
+      "count": 0,
+      "exit": 0
+    },
+    {
+      "key": "angle-narrow",
+      "input": "mydocs/pr/assets/issue_8371/angle-narrow/angle-2400.hwpx",
+      "count": 0,
+      "exit": 0
+    },
+    {
+      "key": "outline",
+      "input": "samples/task3307/issue3307_outline_number.hwpx",
+      "count": 0,
+      "exit": 0
+    },
+    {
+      "key": "issue8040-insert",
+      "input": "samples/pr8040/exam-social-insert.hwp",
+      "count": 0,
+      "exit": 0
+    },
+    {
+      "key": "nested",
+      "input": "samples/basic/issue2007_nested_cell_pagination_42065.hwp",
+      "count": 0,
+      "exit": 0
+    },
+    {
+      "key": "sample16-hwp2024",
+      "input": "samples/hwp3-sample16-hwp5-2024.hwp",
+      "count": 0,
+      "exit": 0
+    },
+    {
+      "key": "handbook-hwpx",
+      "input": "samples/2025 행정업무운영 편람(최종).hwpx",
+      "count": 0,
+      "exit": 0
+    },
+    {
+      "key": "issue7905",
+      "input": "mydocs/pr/assets/legal_hwpx_cellsz_host_line/input/jongbu_law.hwpx",
+      "count": 0,
+      "exit": 0
+    },
+    {
+      "key": "sample10",
+      "input": "samples/hwp3-sample10.hwp",
+      "count": 0,
+      "exit": 0
+    },
+    {
+      "key": "issue8040-insert-delete",
+      "input": "samples/pr8040/exam-social-insert-delete.hwp",
+      "count": 0,
+      "exit": 0
+    },
+    {
+      "key": "seo-pic-crop-01",
+      "input": "samples/pic-crop-01.hwp",
+      "count": 0,
+      "exit": 0
+    },
+    {
+      "key": "seo-shape-group-02",
+      "input": "samples/shape-group-02.hwp",
+      "count": 0,
+      "exit": 0
+    },
+    {
+      "key": "chemical",
+      "input": "samples/issue6782/1480000-201900042-chemical-labeling-standards.hwp",
+      "count": 0,
+      "exit": 0
+    },
+    {
+      "key": "spec13",
+      "input": "samples/한글문서파일형식_5.0_revision1.3.hwp",
+      "count": 0,
+      "exit": 0
+    },
+    {
+      "key": "outline-demo",
+      "input": "samples/pr4093/outline_navigation_panel_demo.hwpx",
+      "count": 0,
+      "exit": 0
+    },
+    {
+      "key": "decree",
+      "input": "samples/issue6776/78494-virtual-convergence-industry-decree.hwpx",
+      "count": 0,
+      "exit": 0
+    },
+    {
+      "key": "outline-minimal",
+      "input": "samples/pr4093/outline_navigation_table_cell_number.hwpx",
+      "count": 0,
+      "exit": 0
+    },
+    {
+      "key": "agri-vocational",
+      "input": "samples/issue9833/agri_vocational_education_report.hwp",
+      "count": 0,
+      "exit": 0
+    }
+  ],
+  "changed_product_paths_after_producer": [
+    "crates/rhwp-ooxml-chart/src/drawing_style.rs",
+    "crates/rhwp-ooxml-chart/src/lib.rs",
+    "crates/rhwp-ooxml-chart/src/parser.rs",
+    "crates/rhwp-ooxml-chart/src/parser/tests.rs",
+    "crates/rhwp-ooxml-chart/src/renderer.rs",
+    "crates/rhwp-ooxml-chart/src/renderer/cartesian_layout.rs",
+    "src/ole_chart/preview_palette.rs",
+    "src/renderer/skia/image_conv.rs",
+    "src/renderer/svg_fragment.rs",
+    "src/renderer/web_canvas.rs",
+    "src/serializer/cfb_writer.rs"
+  ],
+  "reuse_reason": "all protected document chart inventories empty; post-producer product changes are chart parse/paint/preview and CFB preview serialization only, no protected render read path changed",
+  "results": [
+    {
+      "key": "seo-body-list-typed",
+      "pages": 1,
+      "minimum": "100.00",
+      "declines": [],
+      "increases": [],
+      "exit": 0
+    },
+    {
+      "key": "seo-helvetica-styles",
+      "pages": 1,
+      "minimum": "100.00",
+      "declines": [],
+      "increases": [],
+      "exit": 0
+    },
+    {
+      "key": "seo-re-03-latin",
+      "pages": 1,
+      "minimum": "100.00",
+      "declines": [],
+      "increases": [],
+      "exit": 0
+    },
+    {
+      "key": "angle-narrow",
+      "pages": 1,
+      "minimum": "100.00",
+      "declines": [],
+      "increases": [],
+      "exit": 0
+    },
+    {
+      "key": "seo-pic-crop-01",
+      "pages": 1,
+      "minimum": "100.00",
+      "declines": [],
+      "increases": [],
+      "exit": 0
+    },
+    {
+      "key": "seo-shape-group-02",
+      "pages": 1,
+      "minimum": "100.00",
+      "declines": [],
+      "increases": [],
+      "exit": 0
+    },
+    {
+      "key": "outline-minimal",
+      "pages": 1,
+      "minimum": "100.00",
+      "declines": [],
+      "increases": [],
+      "exit": 0
+    },
+    {
+      "key": "outline-demo",
+      "pages": 3,
+      "minimum": "100.00",
+      "declines": [],
+      "increases": [],
+      "exit": 0
+    },
+    {
+      "key": "yeongwol",
+      "pages": 4,
+      "minimum": "100.00",
+      "declines": [],
+      "increases": [],
+      "exit": 0
+    },
+    {
+      "key": "issue8040-insert",
+      "pages": 4,
+      "minimum": "99.99",
+      "declines": [],
+      "increases": [],
+      "exit": 0
+    },
+    {
+      "key": "issue8040-insert-delete",
+      "pages": 4,
+      "minimum": "99.99",
+      "declines": [],
+      "increases": [],
+      "exit": 0
+    },
+    {
+      "key": "issue7905",
+      "pages": 6,
+      "minimum": "98.81",
+      "declines": [],
+      "increases": [],
+      "exit": 0
+    },
+    {
+      "key": "outline",
+      "pages": 9,
+      "minimum": "100.00",
+      "declines": [],
+      "increases": [],
+      "exit": 0
+    },
+    {
+      "key": "nested",
+      "pages": 17,
+      "minimum": "99.61",
+      "declines": [],
+      "increases": [],
+      "exit": 0
+    },
+    {
+      "key": "sample16-hwpx",
+      "pages": 64,
+      "minimum": "99.43",
+      "declines": [],
+      "increases": [],
+      "exit": 0
+    },
+    {
+      "key": "sample16-hwp2022",
+      "pages": 64,
+      "minimum": "99.44",
+      "declines": [],
+      "increases": [],
+      "exit": 0
+    },
+    {
+      "key": "sample16-hwp2024",
+      "pages": 64,
+      "minimum": "99.43",
+      "declines": [],
+      "increases": [],
+      "exit": 0
+    },
+    {
+      "key": "spec13",
+      "pages": 71,
+      "minimum": "99.92",
+      "declines": [],
+      "increases": [],
+      "exit": 0
+    },
+    {
+      "key": "decree",
+      "pages": 74,
+      "minimum": "99.98",
+      "declines": [],
+      "increases": [],
+      "exit": 0
+    },
+    {
+      "key": "chemical",
+      "pages": 103,
+      "minimum": "99.65",
+      "declines": [],
+      "increases": [],
+      "exit": 0
+    },
+    {
+      "key": "handbook-hwp",
+      "pages": 383,
+      "minimum": "99.97",
+      "declines": [],
+      "increases": [],
+      "exit": 0
+    },
+    {
+      "key": "handbook-hwpx",
+      "pages": 383,
+      "minimum": "99.97",
+      "declines": [],
+      "increases": [],
+      "exit": 0
+    },
+    {
+      "key": "agri-vocational",
+      "pages": 609,
+      "minimum": "99.28",
+      "declines": [],
+      "increases": [],
+      "exit": 0
+    },
+    {
+      "key": "sample10",
+      "pages": 763,
+      "minimum": "99.57",
+      "declines": [],
+      "increases": [],
+      "exit": 0
+    }
+  ]
+}

@@ -30,3 +30,16 @@
 | 원형 | 72.65% | 100.00% | [전](masc/pie/base-native/review-001.png) · [후](masc/pie/native/review-001.png) · [overlay](masc/pie/native/overlay-001.png) |
 
 [전체 Native 비교](masc/native-comparison.json). 공식 지표는 동일 Print의 96dpi raw 실루엣이며, 색상 경계 진단값으로 대체하지 않았다. 독립 MASC 내보내기 네 파일에서 데이터의 논리 주소, 실제 제목, 테마의 면·선·점 소유, 원형 분할을 확인했다. 기존 HWP/HWPX 이종 표현 일치 보호는 유지한다. 추가한 Native 프레임 회귀를 포함한 집중 검사 5건을 실제 실행했다.
+
+추가 저장 계약용 2020 합성본(원 MASC 4종과 별도, ZIP/OLE 두 표현)의 최종 Native raw는 95.69%다. 기존 93.44%보다 개선됐다. 이 파일의 독립 Print에서 -30 격자선은 96dpi raster에 나타나지 않으나 같은 PDF의 360dpi raster에서는 연속 획으로 확인된다. [96dpi 원본 영역](raster-evidence/pdf-96dpi-grid-crop.png) · [360dpi 원본 영역](raster-evidence/pdf-360dpi-grid-crop.png) · [최종 Native raw/overlay](final-native/overlay-001.png). 실제 소스의 격자선은 계속 그려야 하므로 이 독립 PDF의 특정 DPI 래스터 차이를 숨기거나 수정하지 않았다. 원 MASC 4종의 실제 Native 페이지는 전부 99% 이상이며, 보조 합성본은 ZIP/OLE 저장 주소와 실제 4번째 값 소유의 관계 회귀에 사용한다.
+
+## 최종 fresh WASM
+
+| MASC 원본 | devel raw | 후보 raw |
+| --- | ---: | ---: |
+| 세로막대 | 75.13% | 99.25% |
+| 가로막대 | 46.76% | 99.60% |
+| 꺾은선 | 49.13% | 99.68% |
+| 원형 | 71.68% | 100.00% |
+
+[전쪽 비교](masc/wasm-comparison.json). 각 원본의 WASM 데이터 읽기 및 실제 값도 확인했다. MASC 파일에는 저장용 OLE 사본이 없으므로 기존 보호 계약에 따라 값 편집이 안전하게 거부된다. 두 사본이 정확히 일치하는 별도 합성본에서는 빈칸에 7.25를 기록한 뒤 저장·재열기에서도 논리 주소가 유지됐다. 별도 2020 합성본 raw 95.70%의 원인은 위와 같은 Print raster 차이다. [WASM overlay](final-wasm/overlay-001.png).
