@@ -78,7 +78,7 @@ struct ParseState {
     block_point_count: usize,
     block_declared_count: Option<usize>,
     sparse_cache: bool,
-    explicit_style: bool,
+    hancom_default_palette: bool,
     point_index: Option<usize>,
     in_chart_title: bool,
     in_v: bool,
@@ -136,9 +136,12 @@ pub fn parse_chart_xml(xml: &[u8]) -> Option<OoxmlChart> {
 
     let mut chart = OoxmlChart::default();
     // Style extensions may follow the plot, so discover them before resolving
-    // theme colors. A chart without a style uses Hancom's default palette.
+    // theme colors. The implicit Hancom theme is observed when the chart
+    // refers to the default theme font without selecting a chart style.
+    // Bare DrawingML scheme colors retain the previous fallback palette.
     let mut style_reader = Reader::from_reader(xml);
     let mut explicit_style = false;
+    let mut theme_font = false;
     while let Ok(event) = style_reader.read_event() {
         match event {
             Event::Start(e) | Event::Empty(e) => {
@@ -149,6 +152,12 @@ pub fn parse_chart_xml(xml: &[u8]) -> Option<OoxmlChart> {
                     explicit_style = true;
                     break;
                 }
+                if e.local_name().as_ref().as_bytes() == b"latin"
+                    && attr_val(&e, "typeface")
+                        .is_some_and(|name| name.starts_with("+mn-") || name.starts_with("+mj-"))
+                {
+                    theme_font = true;
+                }
             }
             Event::Eof => break,
             _ => {}
@@ -156,7 +165,7 @@ pub fn parse_chart_xml(xml: &[u8]) -> Option<OoxmlChart> {
     }
     chart.implicit_style = !explicit_style;
     let mut state = ParseState {
-        explicit_style,
+        hancom_default_palette: !explicit_style && theme_font,
         ..ParseState::default()
     };
     let mut buf = Vec::new();
@@ -254,7 +263,7 @@ pub fn parse_chart_xml(xml: &[u8]) -> Option<OoxmlChart> {
         }
     }
     chart.legend_absent = !state.saw_legend;
-    crate::drawing_style::resolve(xml, &mut chart, state.explicit_style);
+    crate::drawing_style::resolve(xml, &mut chart, state.hancom_default_palette);
     // Without a supplied font theme, Hancom's chart theme uses HCR Dotum
     // (independent 600dpi Print: regular axis/legend, bold automatic title).
     // It does not inherit the surrounding document's body face.
@@ -853,7 +862,7 @@ fn handle_start(e: &quick_xml::events::BytesStart, chart: &mut OoxmlChart, st: &
         b"schemeClr" => {
             if st.in_sp_pr && (st.in_solid_fill || st.in_ln) {
                 if let Some(val) = attr_val(e, "val") {
-                    if let Some(rgb) = scheme_color(&val, st.explicit_style) {
+                    if let Some(rgb) = scheme_color(&val, st.hancom_default_palette) {
                         st.scheme_fill = Some((rgb, 1.0, 0.0));
                     }
                 }
@@ -1219,8 +1228,8 @@ pub(super) fn parse_rgb_hex(s: &str) -> Option<u32> {
 
 /// 테마 색상 이름 → RGB (Office 2016 기본 + HWP 스타일 102 근사)
 /// accent1~6, dk1, lt1, dk2, lt2 등
-pub(super) fn scheme_color(name: &str, explicit_style: bool) -> Option<u32> {
-    if !explicit_style {
+pub(super) fn scheme_color(name: &str, hancom_default_palette: bool) -> Option<u32> {
+    if hancom_default_palette {
         if let Some(index) = name
             .strip_prefix("accent")
             .and_then(|n| n.parse::<usize>().ok())

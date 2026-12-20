@@ -116,7 +116,7 @@ fn store(chart: &mut OoxmlChart, line: Line) {
 }
 
 /// 값·계열 순서는 기존 파서가 소유한다. 표현 속성만 같은 원본에서 보완한다.
-pub(crate) fn resolve(xml: &[u8], chart: &mut OoxmlChart, explicit_style: bool) {
+pub(crate) fn resolve(xml: &[u8], chart: &mut OoxmlChart, hancom_default_palette: bool) {
     // 이전의 넓은 문맥으로 읽은 라벨·표식 선은 계열 기본값으로 남기지 않는다.
     // 계열 자체 ln이 없는 경우에도 중첩 noFill/선 굵기의 오염을 제거한다.
     for series in &mut chart.series {
@@ -180,8 +180,9 @@ pub(crate) fn resolve(xml: &[u8], chart: &mut OoxmlChart, explicit_style: bool) 
                     "srgbClr" | "sysClr" | "schemeClr" => {
                         if let Some(fill) = &mut text_fill {
                             fill.color = if name == "schemeClr" {
-                                attr("val")
-                                    .and_then(|v| crate::parser::scheme_color(&v, explicit_style))
+                                attr("val").and_then(|v| {
+                                    crate::parser::scheme_color(&v, hancom_default_palette)
+                                })
                             } else {
                                 attr(if name == "sysClr" { "lastClr" } else { "val" })
                                     .and_then(|v| crate::parser::parse_rgb_hex(&v))
@@ -189,8 +190,9 @@ pub(crate) fn resolve(xml: &[u8], chart: &mut OoxmlChart, explicit_style: bool) 
                         }
                         if let Some(line) = &mut line {
                             line.color = if name == "schemeClr" {
-                                attr("val")
-                                    .and_then(|v| crate::parser::scheme_color(&v, explicit_style))
+                                attr("val").and_then(|v| {
+                                    crate::parser::scheme_color(&v, hancom_default_palette)
+                                })
                             } else {
                                 attr(if name == "sysClr" { "lastClr" } else { "val" })
                                     .and_then(|v| crate::parser::parse_rgb_hex(&v))
