@@ -37,3 +37,9 @@
 - #9247 [미리보기](9247/analysis.md) · #9248 [변경 이력](9248/analysis.md) · #9361 [메모 네임스페이스](9361/analysis.md) · #9404 [작성 시각](9404/analysis.md)의 개별 원인과 재현 검증을 기록했다.
 
 정확한 개선 배치 대상은 #9151·#9169·#9192·#9226·#9247·#9248·#9309·#9360·#9361·#9404의 10건이다. #8381·#9249·#9429는 최신 devel 자체에서 해결을 확인하여 증거 댓글 후 종료했으며 이 수에 포함하지 않는다.
+
+## 최종 차트와 정본 보호 검증
+
+원 MASC 차트 4종의 Native 및 fresh WASM raw는 모두 99% 이상이고 원본 HWP/HWPX 7쪽 및 #10553 원본 52쪽도 98% 이상이다. 기존 색상 회귀의 원인과 범위 보정은 [차트 팔레트 분석](9151/palette-regression-cause.md)에 기록했다. 최종 R16 MASC Native/WASM 양쪽의 raw와 독립 PDF는 기존 수용 증적과 바이트 단위로 동일하다. 저장 계약용 별도 합성 차트의 96dpi Print 격자선 소실 차이는 [실제 원본 비교와 확대 증거](9151/analysis.md)에 기록했다.
+
+정본 보호군은 Native와 WASM 각각 24종 2,632쪽 전체에서 공식값 상승·하락 모두 0쪽이다. [Native 전쪽 TSV](protected/native-pages.tsv) · [WASM 전쪽 TSV](protected/wasm-pages.tsv) · [Native 재사용 범위](protected/native-reuse-audit.json) · [WASM 재사용 범위](protected/wasm-reuse-audit.json). 최종 R16의 차트 팔레트 변경은 해당 문서들이 사용하는 읽기·조판 경로와 무관하다. 공개 웹폰트 공통 검사는 R16 Native와 fresh WASM으로 4종 각각 실행해 통과했다. [공통 검사 결과](protected/contributor-gate.json).
