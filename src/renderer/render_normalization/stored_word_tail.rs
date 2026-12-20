@@ -577,6 +577,14 @@ fn normalize_flow_with_storage<S: crate::storage::Storage>(
                 } else {
                     None
                 };
+                if body_page.is_none() {
+                    current_rows = crate::storage::optional(
+                        crate::renderer::composer::project_missing_numbered_cell_rows_with_storage(
+                            &paragraph, &box_, styles, dpi, storage,
+                        ),
+                        failure,
+                    )?;
+                }
                 if current_rows.is_none() {
                     // 목록의 편집 프레임은 원점을 발행하지 않는다. 실제 저장 줄의
                     // 원점이 문단 여백과 같으면 본문 조판과 같은 물리 상자를 사용한다.

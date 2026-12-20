@@ -179,6 +179,20 @@ test('Recovery R1: 셀 블록 밖이거나 Ctrl/Meta/Alt 수정자가 있으면 
   assert.equal(resolve(key({ key: 'ㄴ', code: 'KeyS', altKey: true }), { inCellSelectionMode: true }), null);
 });
 
+test('F5 셀 블록에서 H/W는 영문 및 물리 한글 키로 균등화된다', () => {
+  const resolve = cellBlockLetterResolver();
+  for (const [letter, hangul, code, commandId] of [
+    ['h', 'ㅗ', 'KeyH', 'table:cell-height-equal'],
+    ['w', 'ㅈ', 'KeyW', 'table:cell-width-equal'],
+  ]) {
+    for (const input of [letter, hangul, 'Process']) {
+      assert.deepEqual(resolve(key({ key: input, code }), { inCellSelectionMode: true }), { kind: 'dispatch', commandId });
+    }
+    assert.equal(resolve(key({ key: letter, code }), { inCellSelectionMode: false }), null);
+    assert.equal(resolve(key({ key: letter, code, ctrlKey: true }), { inCellSelectionMode: true }), null);
+  }
+});
+
 test('Recovery R1: 물리 S/M 셀 명령은 IME 조기 반환보다 먼저 처리한다', () => {
   const source = readFileSync(
     new URL('../src/engine/input-handler-keyboard.ts', import.meta.url),

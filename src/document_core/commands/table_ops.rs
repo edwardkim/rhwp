@@ -771,11 +771,18 @@ impl DocumentCore {
         end_row: u16,
         end_col: u16,
     ) -> Result<String, HwpError> {
-        let cell_count = self.merge_table_cells_edit(
+        let cell_count = self.with_path_heights(
             section_idx,
             parent_para_idx,
-            control_idx,
-            (start_row, start_col, end_row, end_col),
+            &[(control_idx, 0, 0)],
+            |doc| {
+                doc.merge_table_cells_edit(
+                    section_idx,
+                    parent_para_idx,
+                    control_idx,
+                    (start_row, start_col, end_row, end_col),
+                )
+            },
         )?;
 
         self.document.sections[section_idx].raw_stream = None;
@@ -806,6 +813,31 @@ impl DocumentCore {
         table
             .merge_cells(start_row, start_col, end_row, end_col)
             .map_err(|e| HwpError::RenderError(e))?;
+        // 여러 행과 열을 모두 합친 표는 한컴 2×2 사례처럼 내부 격자를 없앤다(#9803).
+        // 한 방향의 병합 격자는 명시적 크기 없는 기존 splitTableCell 역연산에 쓰인다(#7536).
+        // 공개 Table::merge_cells/split_cell 모델 API의 기존 격자 계약도 유지한다.
+        if table.cells.len() == 1
+            && table.row_count > 1
+            && table.col_count > 1
+            && start_row == 0
+            && start_col == 0
+            && end_row + 1 == table.row_count
+            && end_col + 1 == table.col_count
+        {
+            table.row_count = 1;
+            table.col_count = 1;
+            table.cells[0].row_span = 1;
+            table.cells[0].col_span = 1;
+            table
+                .zones
+                .retain(|zone| zone.start_row == 0 && zone.start_col == 0);
+            for zone in &mut table.zones {
+                zone.end_row = 0;
+                zone.end_col = 0;
+            }
+            table.rebuild_row_sizes();
+            table.rebuild_grid();
+        }
         let cell_count = table.cells.len();
 
         // 주 셀 폭이 흡수된 셀들만큼 넓어졌으므로 문단들을 새 폭으로 재배치(line_segs
@@ -876,15 +908,108 @@ impl DocumentCore {
         equal_row_height: bool,
         merge_first: bool,
     ) -> Result<String, HwpError> {
-        let cell_count = self.split_table_cells_edit(
+        let cell_count = if n_rows > 1 {
+            self.with_path_heights(
+                section_idx,
+                parent_para_idx,
+                &[(control_idx, 0, 0)],
+                |doc| {
+                    doc.split_table_cell_into_edit(
+                        section_idx,
+                        parent_para_idx,
+                        control_idx,
+                        row,
+                        col,
+                        n_rows,
+                        m_cols,
+                        equal_row_height,
+                        merge_first,
+                    )
+                },
+            )?
+        } else {
+            self.split_table_cell_into_edit(
+                section_idx,
+                parent_para_idx,
+                control_idx,
+                row,
+                col,
+                n_rows,
+                m_cols,
+                equal_row_height,
+                merge_first,
+            )?
+        };
+        self.document.sections[section_idx].raw_stream = None;
+        self.finish_table_cell_split(section_idx, parent_para_idx, control_idx, cell_count)
+    }
+
+    /// 한 행의 실제 높이가 다른 칸 내용으로 커져 있을 때, 칸의 선언 높이만
+    /// 나누면 새로 생긴 행의 경계가 무너진다. #9803에서는 첫 새 줄이 자기
+    /// 내용 높이, 나머지 마지막 줄이 기존 행의 남은 높이를 갖는다.
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn split_table_cell_into_edit(
+        &mut self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        control_idx: usize,
+        row: u16,
+        col: u16,
+        n_rows: u16,
+        m_cols: u16,
+        equal_row_height: bool,
+        merge_first: bool,
+    ) -> Result<usize, HwpError> {
+        let path = [(control_idx, 0, 0)];
+        let table = self.resolve_table_by_path(section_idx, parent_para_idx, &path)?;
+        let split_heights = if n_rows > 1 && m_cols == 1 && table.cell_spacing == 0 {
+            table
+                .cells
+                .iter()
+                .position(|cell| cell.row == row && cell.col == col && cell.row_span == 1)
+                .and_then(|index| {
+                    let bounds = self.drawn_row_bounds(table, None);
+                    let extent =
+                        *bounds.get(usize::from(row) + 1)? - *bounds.get(usize::from(row))?;
+                    let floor = self.cell_content_floor(table, index);
+                    if extent <= i64::from(table.cells[index].height)
+                        || floor <= 0
+                        || floor.checked_mul(i64::from(n_rows))? > extent
+                    {
+                        return None;
+                    }
+                    let first = if equal_row_height {
+                        extent / i64::from(n_rows)
+                    } else {
+                        floor
+                    };
+                    let mut heights = vec![u32::try_from(first).ok()?; usize::from(n_rows)];
+                    *heights.last_mut()? =
+                        u32::try_from(extent - first * i64::from(n_rows - 1)).ok()?;
+                    Some(heights)
+                })
+        } else {
+            None
+        };
+        self.split_table_cells_edit(
             section_idx,
             parent_para_idx,
             control_idx,
             n_rows != 1 || m_cols != 1,
-            |t| t.split_cell_into(row, col, n_rows, m_cols, equal_row_height, merge_first),
-        )?;
-        self.document.sections[section_idx].raw_stream = None;
-        self.finish_table_cell_split(section_idx, parent_para_idx, control_idx, cell_count)
+            |table| {
+                table.split_cell_into(row, col, n_rows, m_cols, equal_row_height, merge_first)?;
+                if let Some(heights) = split_heights {
+                    for cell in &mut table.cells {
+                        if cell.col == col && cell.row >= row && cell.row_span == 1 {
+                            if let Some(height) = heights.get(usize::from(cell.row - row)) {
+                                cell.height = *height;
+                            }
+                        }
+                    }
+                }
+                Ok(())
+            },
+        )
     }
 
     /// 셀 분할 호출의 모델 편집 부분. 호출자가 구역 재조판·쪽 나누기·이벤트를 맡는다.
@@ -3080,12 +3205,7 @@ impl DocumentCore {
         let bounds = match axis {
             CellSizeAxis::Width => self
                 .get_table_mut(section_idx, parent_para_idx, control_idx)?
-                .column_bounds()
-                .ok_or_else(|| {
-                    HwpError::RenderError(
-                        "행마다 칸 경계가 달라 셀 너비를 같게 맞출 수 없습니다".to_string(),
-                    )
-                })?,
+                .column_bounds(),
             CellSizeAxis::Height => {
                 self.paginate_if_needed();
                 let row_count = usize::from(
@@ -3114,7 +3234,7 @@ impl DocumentCore {
                     total += height * 7200.0 / self.dpi;
                     bounds.push(total.round() as i64);
                 }
-                bounds
+                Some(bounds)
             }
         };
         let Some(answer) = self.equalize_cell_block_edit(
@@ -3123,7 +3243,7 @@ impl DocumentCore {
             control_idx,
             block,
             axis,
-            &bounds,
+            bounds.as_deref(),
         )?
         else {
             let table = self.get_table_mut(section_idx, parent_para_idx, control_idx)?;
@@ -3159,11 +3279,11 @@ impl DocumentCore {
         control_idx: usize,
         block: (u16, u16, u16, u16),
         axis: crate::model::table::CellSizeAxis,
-        bounds: &[i64],
+        bounds: Option<&[i64]>,
     ) -> Result<Option<String>, HwpError> {
         let table = self.get_table_mut(section_idx, parent_para_idx, control_idx)?;
         let Some((moved_to, widened)) = table
-            .equalize_cell_block_with_change(axis, block, bounds)
+            .equalize_cell_block_for_edit(axis, block, bounds)
             .map_err(HwpError::RenderError)?
         else {
             return Ok(None);

@@ -898,6 +898,14 @@ fn parse_para_shape(
                     ps.attr1 &= !(1 << 8);
                 }
             }
+            b"checked" => {
+                let bit = crate::model::style::PARA_ATTR2_CHECKED_BULLET;
+                if parse_bool(&attr) {
+                    ps.attr2 |= bit;
+                } else {
+                    ps.attr2 &= !bit;
+                }
+            }
             _ => {}
         }
     }

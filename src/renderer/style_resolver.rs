@@ -2248,6 +2248,7 @@ fn try_resolve_single_para_style<A: storage::Storage>(
         spacing_before: margin_px(ps.spacing_before),
         spacing_after: margin_px(ps.spacing_after),
         head_type: ps.head_type,
+        checked_bullet: ps.attr2 & crate::model::style::PARA_ATTR2_CHECKED_BULLET != 0,
         para_level: ps.para_level,
         numbering_id: ps.numbering_id,
         border_fill_id: ps.border_fill_id,
@@ -2270,6 +2271,8 @@ fn try_resolve_single_para_style<A: storage::Storage>(
         keep_with_next: (ps.attr1 >> 17) & 1 != 0,
         keep_lines: (ps.attr1 >> 18) & 1 != 0,
         page_break_before: (ps.attr1 >> 19) & 1 != 0,
+        auto_space_kr_en: ps.attr2 & (1 << 4) != 0,
+        auto_space_kr_num: ps.attr2 & (1 << 5) != 0,
         line_wrap_squeeze: ps.attr2 & crate::model::style::PARA_ATTR2_LINE_WRAP_MASK == 1,
     })
 }

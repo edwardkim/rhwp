@@ -396,6 +396,24 @@ impl TypesetEngine {
                         st.vpos_page_base.or(st.vpos_lazy_base),
                         st.current_height, self.dpi,
                     );
+                // #9704: a saved body-start line whose visible bottom would
+                // exactly meet the current body bottom belongs to the next page.
+                // One HU of remaining space is a different, fitting case.
+                let exact_bottom_reset = cv == 0
+                    && st.col_count == 1
+                    && (profile.hwp5_stored_pagination_layout() || profile.hwpx_stored_layout())
+                    && !profile.session_edited()
+                    && !para.stored_text_partition_is_dirty()
+                    && !para.cell_format_vpos_dirty
+                    && !para_hosts_page_anchored_block(para)
+                    && !para_is_page_bottom_fixed_table_anchor(para)
+                    && para.line_segs.first().is_some_and(|line| {
+                        let visible =
+                            hwpunit_to_px(line.line_height.max(line.text_height), self.dpi);
+                        visible > 0.0
+                            && (st.current_height + visible - st.available_height()).abs()
+                                < self.dpi / 14400.0
+                    });
                 let trigger = !stale_closed_float_reset
                     && if st.col_count > 1 {
                         if is_distribute {
@@ -415,6 +433,7 @@ impl TypesetEngine {
                             // [#6535 잔여] 쪽-앵커 블록의 vpos=0 은 절대배치 산물이지
                             // 쪽 리셋 신호가 아니다.
                             && !para_hosts_page_anchored_block(para))
+                        || exact_bottom_reset
                         || near_page_top_reset
                         // The accepted column origin can survive a broken
                         // source ladder. Its dirty/provenance flag controls

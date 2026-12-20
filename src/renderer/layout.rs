@@ -4367,6 +4367,8 @@ pub struct LayoutEngine {
     /// [Task #1755] 지연 이월 표의 host 텍스트 줄이 typeset 에서 이월 전 쪽에
     /// PartialParagraph 로 pre-emit 된 문단 집합 — 마지막 fragment 뒤 host 렌더 억제.
     pre_emitted_host_paras: std::cell::RefCell<std::collections::HashSet<usize>>,
+    /// [#10555] 앞 쪽 host 글줄 상자가 그 쪽 안에서 닫혀 넘어온 표의 문단 오프셋을 쓴 문단.
+    pub(crate) offset_spent_hosts: std::cell::RefCell<std::collections::HashSet<usize>>,
     /// [#2015] pre-emit 한 host 텍스트 높이(px) — vert_offset 이중계상 보정용.
     pre_emitted_host_heights: std::cell::RefCell<std::collections::HashMap<usize, f64>>,
     /// [#7418] 같은 host 글의 내용 높이(마지막 줄간격 제외) — typeset 과 같은 값.
@@ -4754,6 +4756,7 @@ impl LayoutEngine {
             table_push_floor: std::cell::Cell::new(None),
             hidden_empty_paras: std::cell::RefCell::new(std::collections::HashSet::new()),
             pre_emitted_host_paras: std::cell::RefCell::new(std::collections::HashSet::new()),
+            offset_spent_hosts: std::cell::RefCell::new(std::collections::HashSet::new()),
             pre_emitted_host_heights: std::cell::RefCell::new(std::collections::HashMap::new()),
             pre_emitted_host_content_heights: std::cell::RefCell::new(
                 std::collections::HashMap::new(),
@@ -5583,6 +5586,11 @@ impl LayoutEngine {
     /// [Task #1755] 이월 전 쪽에 host 텍스트가 pre-emit 된 문단 집합 설정
     pub fn set_pre_emitted_host_paras(&self, paras: &std::collections::HashSet<usize>) {
         *self.pre_emitted_host_paras.borrow_mut() = paras.clone();
+    }
+
+    /// [#10555] 넘어온 표의 문단 오프셋을 앞 쪽 앵커에서 쓴 host 문단 집합 설정
+    pub fn set_offset_spent_hosts(&self, paras: &std::collections::HashSet<usize>) {
+        *self.offset_spent_hosts.borrow_mut() = paras.clone();
     }
 
     /// [#2015] pre-emit 된 host 텍스트 높이 맵 설정 (vert_offset 이중계상 보정용)

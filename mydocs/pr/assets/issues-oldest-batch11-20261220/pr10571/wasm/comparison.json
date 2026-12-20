@@ -1,0 +1,227 @@
+{
+  "backend": "wasm",
+  "pages": 30,
+  "previous_minimum": "28.35",
+  "submitted_minimum": "99.89",
+  "candidate_minimum": "99.90",
+  "previous_declines": [],
+  "submitted_declines": [],
+  "below_98": [],
+  "tsv_sha256": {
+    "previous": "26af9602cd6ba54b4dce6bb1196b980fae6b287cf4b80aef915475abc26de7d2",
+    "submitted": "cb8c666d09172aa45fcd3104acd04e189f2093f17dffca678076be0d23f571c7",
+    "candidate": "5fedc7e8274f0c74e68360345daa24215158b4b148372b8d87314a1dc9f2acf4"
+  },
+  "rows": [
+    {
+      "page": 1,
+      "previous": "100.00",
+      "submitted": "99.96",
+      "candidate": "100.00",
+      "delta_submitted": "0.04"
+    },
+    {
+      "page": 2,
+      "previous": "100.00",
+      "submitted": "100.00",
+      "candidate": "100.00",
+      "delta_submitted": "0.00"
+    },
+    {
+      "page": 3,
+      "previous": "100.00",
+      "submitted": "100.00",
+      "candidate": "100.00",
+      "delta_submitted": "0.00"
+    },
+    {
+      "page": 4,
+      "previous": "100.00",
+      "submitted": "100.00",
+      "candidate": "100.00",
+      "delta_submitted": "0.00"
+    },
+    {
+      "page": 5,
+      "previous": "100.00",
+      "submitted": "99.89",
+      "candidate": "100.00",
+      "delta_submitted": "0.11"
+    },
+    {
+      "page": 6,
+      "previous": "100.00",
+      "submitted": "99.94",
+      "candidate": "100.00",
+      "delta_submitted": "0.06"
+    },
+    {
+      "page": 7,
+      "previous": "100.00",
+      "submitted": "99.92",
+      "candidate": "100.00",
+      "delta_submitted": "0.08"
+    },
+    {
+      "page": 8,
+      "previous": "100.00",
+      "submitted": "99.99",
+      "candidate": "100.00",
+      "delta_submitted": "0.01"
+    },
+    {
+      "page": 9,
+      "previous": "100.00",
+      "submitted": "100.00",
+      "candidate": "100.00",
+      "delta_submitted": "0.00"
+    },
+    {
+      "page": 10,
+      "previous": "100.00",
+      "submitted": "99.89",
+      "candidate": "100.00",
+      "delta_submitted": "0.11"
+    },
+    {
+      "page": 11,
+      "previous": "100.00",
+      "submitted": "99.92",
+      "candidate": "100.00",
+      "delta_submitted": "0.08"
+    },
+    {
+      "page": 12,
+      "previous": "100.00",
+      "submitted": "99.93",
+      "candidate": "100.00",
+      "delta_submitted": "0.07"
+    },
+    {
+      "page": 13,
+      "previous": "100.00",
+      "submitted": "99.95",
+      "candidate": "100.00",
+      "delta_submitted": "0.05"
+    },
+    {
+      "page": 14,
+      "previous": "35.42",
+      "submitted": "100.00",
+      "candidate": "100.00",
+      "delta_submitted": "0.00"
+    },
+    {
+      "page": 15,
+      "previous": "33.42",
+      "submitted": "100.00",
+      "candidate": "100.00",
+      "delta_submitted": "0.00"
+    },
+    {
+      "page": 16,
+      "previous": "100.00",
+      "submitted": "100.00",
+      "candidate": "100.00",
+      "delta_submitted": "0.00"
+    },
+    {
+      "page": 17,
+      "previous": "100.00",
+      "submitted": "100.00",
+      "candidate": "100.00",
+      "delta_submitted": "0.00"
+    },
+    {
+      "page": 18,
+      "previous": "100.00",
+      "submitted": "100.00",
+      "candidate": "100.00",
+      "delta_submitted": "0.00"
+    },
+    {
+      "page": 19,
+      "previous": "100.00",
+      "submitted": "100.00",
+      "candidate": "100.00",
+      "delta_submitted": "0.00"
+    },
+    {
+      "page": 20,
+      "previous": "100.00",
+      "submitted": "100.00",
+      "candidate": "100.00",
+      "delta_submitted": "0.00"
+    },
+    {
+      "page": 21,
+      "previous": "100.00",
+      "submitted": "100.00",
+      "candidate": "100.00",
+      "delta_submitted": "0.00"
+    },
+    {
+      "page": 22,
+      "previous": "100.00",
+      "submitted": "100.00",
+      "candidate": "100.00",
+      "delta_submitted": "0.00"
+    },
+    {
+      "page": 23,
+      "previous": "28.35",
+      "submitted": "100.00",
+      "candidate": "100.00",
+      "delta_submitted": "0.00"
+    },
+    {
+      "page": 24,
+      "previous": "100.00",
+      "submitted": "100.00",
+      "candidate": "100.00",
+      "delta_submitted": "0.00"
+    },
+    {
+      "page": 25,
+      "previous": "100.00",
+      "submitted": "100.00",
+      "candidate": "100.00",
+      "delta_submitted": "0.00"
+    },
+    {
+      "page": 26,
+      "previous": "100.00",
+      "submitted": "100.00",
+      "candidate": "100.00",
+      "delta_submitted": "0.00"
+    },
+    {
+      "page": 27,
+      "previous": "100.00",
+      "submitted": "100.00",
+      "candidate": "100.00",
+      "delta_submitted": "0.00"
+    },
+    {
+      "page": 28,
+      "previous": "68.57",
+      "submitted": "99.90",
+      "candidate": "99.90",
+      "delta_submitted": "0.00"
+    },
+    {
+      "page": 29,
+      "previous": "57.30",
+      "submitted": "100.00",
+      "candidate": "100.00",
+      "delta_submitted": "0.00"
+    },
+    {
+      "page": 30,
+      "previous": "95.42",
+      "submitted": "100.00",
+      "candidate": "100.00",
+      "delta_submitted": "0.00"
+    }
+  ]
+}

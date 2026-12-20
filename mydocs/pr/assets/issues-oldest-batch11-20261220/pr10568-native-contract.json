@@ -1,0 +1,284 @@
+{
+  "head": "0a617db108917a0f3dc4d2df76dd2280c012bfc6",
+  "base": "a9d15578607feb54139c52fb5f0808f01454e95c",
+  "base_binary_source": "25036b860d62d9ab1fa9a55805fe1931296e90f5",
+  "base_source_changes": [
+    "CHANGELOG.md",
+    "CHANGELOG_EN.md",
+    "mydocs/orders/20261220.md",
+    "mydocs/plans/release_0_9_3_20261220.md",
+    "mydocs/pr/archives/pr_10566_review.md",
+    "mydocs/release/release_notes_v0.9.3.md",
+    "mydocs/release/release_notes_v0.9.3_EN.md",
+    "mydocs/tech/investigations/release-v0.9.3/contributor-ledger.json",
+    "mydocs/tech/investigations/release-v0.9.3/contributor-overrides.json",
+    "scripts/renderer_baseline.py"
+  ],
+  "full_nextest": {
+    "passed": 15692,
+    "failed": 0,
+    "skipped": 43,
+    "seconds": 431.604,
+    "log_summary": "Summary [ 431.604s] 15692 tests run: 15692 passed (1 slow), 43 skipped"
+  },
+  "34105": {
+    "base_pages": 920,
+    "candidate_pages": 918,
+    "base_info": {
+      "real_seconds": 181.05,
+      "user_seconds": 166.0,
+      "system_seconds": 1.08
+    },
+    "candidate_info": {
+      "real_seconds": 43.95,
+      "user_seconds": 40.98,
+      "system_seconds": 0.28
+    },
+    "candidate_layout_anomaly": {
+      "emptyPageCount": 0,
+      "hasSignal": false,
+      "offCanvasCount": 0,
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "pageCount": 918,
+      "storedLineEscapeCount": 0,
+      "textOverlapCount": 0
+    },
+    "candidate_anomaly_time": {
+      "real_seconds": 101.49,
+      "user_seconds": 87.23,
+      "system_seconds": 0.53
+    },
+    "candidate_svg": {
+      "pageCount": 918,
+      "renderedCount": 918,
+      "backend": "layer",
+      "format": "svg"
+    },
+    "candidate_svg_time": {
+      "real_seconds": 182.47,
+      "user_seconds": 154.45,
+      "system_seconds": 1.87
+    },
+    "timing_context": "Mac local, other build/tests running; elapsed values are indicative, not isolated benchmark",
+    "base_svg": {
+      "pageCount": 920,
+      "renderedCount": 920,
+      "backend": "layer",
+      "format": "svg"
+    },
+    "base_svg_time": {
+      "real_seconds": 491.98,
+      "user_seconds": 451.87,
+      "system_seconds": 4.64
+    }
+  },
+  "source_controls": [
+    {
+      "key": "73498",
+      "base_pages": 56,
+      "candidate_pages": 56,
+      "same_svg": false,
+      "different_svg": [
+        "73498_008.svg",
+        "73498_009.svg",
+        "73498_022.svg",
+        "73498_023.svg",
+        "73498_024.svg",
+        "73498_026.svg",
+        "73498_027.svg",
+        "73498_036.svg",
+        "73498_037.svg",
+        "73498_038.svg",
+        "73498_052.svg",
+        "73498_053.svg",
+        "73498_054.svg",
+        "73498_055.svg",
+        "73498_056.svg"
+      ],
+      "same_anomaly": true,
+      "base_anomaly_count": 4,
+      "candidate_anomaly_count": 4
+    },
+    {
+      "key": "82846",
+      "base_pages": 21,
+      "candidate_pages": 21,
+      "same_svg": false,
+      "different_svg": [
+        "82846_014.svg",
+        "82846_015.svg",
+        "82846_018.svg"
+      ],
+      "same_anomaly": true,
+      "base_anomaly_count": 2,
+      "candidate_anomaly_count": 2
+    }
+  ],
+  "svg_attribute_audit": [
+    {
+      "key": "73498",
+      "different_pages": 15,
+      "attributes": {
+        "font-family": 5159
+      },
+      "pages": {
+        "73498_008.svg": {
+          "font-family": 613
+        },
+        "73498_009.svg": {
+          "font-family": 101
+        },
+        "73498_022.svg": {
+          "font-family": 469
+        },
+        "73498_023.svg": {
+          "font-family": 584
+        },
+        "73498_024.svg": {
+          "font-family": 485
+        },
+        "73498_026.svg": {
+          "font-family": 771
+        },
+        "73498_027.svg": {
+          "font-family": 48
+        },
+        "73498_036.svg": {
+          "font-family": 259
+        },
+        "73498_037.svg": {
+          "font-family": 567
+        },
+        "73498_038.svg": {
+          "font-family": 23
+        },
+        "73498_052.svg": {
+          "font-family": 327
+        },
+        "73498_053.svg": {
+          "font-family": 318
+        },
+        "73498_054.svg": {
+          "font-family": 347
+        },
+        "73498_055.svg": {
+          "font-family": 199
+        },
+        "73498_056.svg": {
+          "font-family": 48
+        }
+      }
+    },
+    {
+      "key": "82846",
+      "different_pages": 3,
+      "attributes": {
+        "font-family": 317,
+        "x": 6
+      },
+      "pages": {
+        "82846_014.svg": {
+          "font-family": 119
+        },
+        "82846_015.svg": {
+          "font-family": 198
+        },
+        "82846_018.svg": {
+          "x": 6
+        }
+      }
+    }
+  ],
+  "native_edit_geometry": {
+    "9767": {
+      "geometry": [
+        3,
+        4,
+        3846,
+        20889,
+        [
+          [
+            0,
+            0,
+            1,
+            1,
+            6463,
+            282
+          ],
+          [
+            0,
+            1,
+            1,
+            1,
+            6463,
+            282
+          ],
+          [
+            0,
+            2,
+            1,
+            2,
+            6463,
+            282
+          ],
+          [
+            1,
+            0,
+            1,
+            1,
+            6463,
+            282
+          ],
+          [
+            1,
+            1,
+            1,
+            2,
+            7213,
+            282
+          ],
+          [
+            1,
+            3,
+            1,
+            1,
+            7213,
+            282
+          ],
+          [
+            2,
+            0,
+            1,
+            1,
+            6463,
+            282
+          ],
+          [
+            2,
+            1,
+            1,
+            2,
+            7213,
+            282
+          ],
+          [
+            2,
+            3,
+            1,
+            1,
+            7213,
+            282
+          ]
+        ]
+      ],
+      "matches_hancom": true
+    },
+    "9749": {
+      "cell_height": 282,
+      "text_wrap": "IN_FRONT_OF_TEXT",
+      "flow_with_text": 1,
+      "table_height": 3846
+    }
+  }
+}

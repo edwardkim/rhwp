@@ -6159,7 +6159,46 @@ cell_y + pad_top + match cell.vertical_align {
                                                 })
                                                 .or(source_frame_height.filter(|_| {
                                                     !recursive_cut.start_cut.is_empty()
-                                                })),
+                                                }))
+                                                // [#10555] 쪽 나눔이 예약한 부모 원장의 남은 행 상자.
+                                                .or_else(|| {
+                                                    let (su, eu) = cut_units?;
+                                                    let accepted = self
+                                                        .nested_row_ledger_accepted(
+                                                            cell,
+                                                            table,
+                                                            styles,
+                                                            su,
+                                                            eu,
+                                                            cp_idx,
+                                                            nested_table,
+                                                            recursive_cut.start_row,
+                                                            &recursive_cut.start_cut,
+                                                        )?;
+                                                    // 한/글: 한 행의 높이는 max(선언, 내용) 이다. 남은 상자는
+                                                    // 선언에서 앞 쪽 수용분을 뺀 값과 남은 내용 중 큰 쪽이다.
+                                                    let declared = nested_table
+                                                        .cells
+                                                        .iter()
+                                                        .filter(|c| {
+                                                            usize::from(c.row)
+                                                                == recursive_cut.start_row
+                                                                && c.row_span <= 1
+                                                        })
+                                                        .map(|c| {
+                                                            hwpunit_to_px(c.height as i32, self.dpi)
+                                                        })
+                                                        .fold(0.0, f64::max);
+                                                    Some((declared - accepted).max(
+                                                        self.row_cut_content_height(
+                                                            nested_table,
+                                                            recursive_cut.start_row,
+                                                            &recursive_cut.start_cut,
+                                                            &[],
+                                                            styles,
+                                                        ),
+                                                    ))
+                                                }),
                                             &[],
                                             &[],
                                             para_margin_left,
@@ -7370,14 +7409,19 @@ cell_y + pad_top + match cell.vertical_align {
             && start_cut.is_empty()
             && pre_emitted_host_height <= 0.0
             && (y_start - col_area.y).abs() <= 0.5
-            && host.paragraphs.get(host.para_index).is_some_and(|anchor| {
-                crate::renderer::float_placement::para_offset_consumed_by_page_break(
-                    anchor,
-                    table,
-                    col_area.height,
-                    self.dpi,
-                )
-            });
+            && (
+                // [#10555] 앵커 글줄을 앞 쪽에 먼저 내고(선방출) 표만 이 쪽 맨 위로 넘어왔으면
+                // 오프셋은 앞 쪽 앵커에서 이미 쓰였다(#9060 과 같은 한/글 규칙).
+                self.offset_spent_hosts.borrow().contains(&host.para_index)
+                    || host.paragraphs.get(host.para_index).is_some_and(|anchor| {
+                        crate::renderer::float_placement::para_offset_consumed_by_page_break(
+                            anchor,
+                            table,
+                            col_area.height,
+                            self.dpi,
+                        )
+                    })
+            );
         let effective_vertical_offset = if !is_continuation
             && !para_offset_consumed_by_page_break
             && !table.common.treat_as_char

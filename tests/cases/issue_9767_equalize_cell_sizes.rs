@@ -1,10 +1,16 @@
+//! 관계형·고정형: 실제 원본 및 독립 기대값 검증.
+//! 주석 갱신: 2026-12-20 21:57 KST (+0900). 이전 변경: eb28dfb61f 2026-12-18T17:32:06+09:00.
+//! 측정일 2026-12-20, 96 DPI Visual Sweep raw 실루엣: 9767, Native 1쪽 최저 99.17%, fresh WASM 1쪽 최저 99.17%.
+//! Native 쪽별 점수: 99.17%.
+//! WASM 쪽별 점수: 99.17%.
+//! Native 근거: mydocs/pr/assets/issues-oldest-batch11-20261220/9767/native/silhouette.tsv.
+//! WASM 근거: mydocs/pr/assets/issues-oldest-batch11-20261220/9767/wasm/silhouette.tsv.
+//!
 //! 고정형·관계형: 셀 높이·너비를 같게(`equalizeTableCellSizes[ByPath]`)가 한/글 2022 저장본과 같은
 //! 표 격자·칸 크기를 만들고, 블록의 칸이 이미 거의 같은 크기면(50HU 이내) 문서를 그대로 두는지,
 //! 경로판이 평면 호출과 같고 표 안의 표에서도 동작하는지, 거절·되돌리기(스냅숏)·반복 저장(HWP·HWPX)
 //! 뒤에도 결과를 보존하는지 검사한다.
 //! 주석 갱신: 2026-12-18 15:59 KST (+09:00). 공개 Rust 반환형과 표 전체 너비 보존 검사 보완.
-//! 시각 측정: 비해당. 렌더러·조판 코드를 바꾸지 않고 칸 크기 선언과 표 격자만 검사하며, 화면 좌표는
-//! 고정하지 않는다.
 //!
 //! 입력: `tests/fixtures/issue_9767/equalize_*.hwpx` — 한/글 2022 를 pyhwpx 자동화로 조작해 만든 합성
 //! 견본(칸 이름뿐인 가짜 글, 작성자 정보 지움). 고정형 기대값은 같은 견본·같은 블록에서 한/글 2022 가
@@ -16,10 +22,9 @@
 //! 블록 길이 재기·나누기 올림·블록 밖 칸 자리·밀린 칸 크기 계산이 원본 계산(한컴 12.30 Mac 실측 근거)과
 //! 한/글 2022 사이에서 갈린다.
 //!
-//! 표 안의 표: `equalize_nested_pre.hwpx` 의 안쪽 표는 B2 너비만 1500HU 넓어 줄마다 칸 경계가 달라
-//! 원본 너비 계산(`Table::column_bounds`)이 거절한다(한/글 2022 는 나눔 — 남은 범위). 경로판이 실제로
-//! 표를 바꾸는 경우는 #9146 견본 `issue_9146/edge_nested.hwpx` 의 안쪽 표를 칸 경계 옮기기로 고르지
-//! 않게 만든 뒤 관계로 검사한다.
+//! 표 안의 표: `equalize_nested_pre.hwpx`의 B2 너비만 1500HU 넓은 표에서 B2:C3을 맞추면 한컴
+//! 저장본 `samples/issue9767/n_pre_B2C3_W.hwpx`와 같이 3×4 격자와 선택 칸 7213HU를 얻는다.
+//! #9146 견본 `issue_9146/edge_nested.hwpx`의 안쪽 표를 칸 경계 옮기기로 고르지 않게 만든 경우도 검사한다.
 #![cfg(not(target_arch = "wasm32"))]
 
 use rhwp::document_core::DocumentCore;
@@ -388,15 +393,6 @@ fn refused_edits_change_nothing() {
         assert_eq!(sections(&doc), before);
     }
 
-    // 줄마다 칸 경계가 다른 안쪽 표의 너비(원본 너비 계산이 거절, 한/글 2022 는 나눔 — 남은 범위).
-    let mut doc = sample("nested_pre");
-    let (para, _, _) = body_table(&doc);
-    let (path, _) = inner_table(&doc);
-    let before = sections(&doc);
-    let r = doc.equalize_table_cell_sizes_by_path_native(0, para, &path, (1, 1, 2, 2), W);
-    assert!(r.is_err(), "{r:?}");
-    assert_eq!(sections(&doc), before);
-
     // 잘못된 경로·블록.
     let mut doc = open("issue_9146/edge_nested.hwpx");
     let (para, control, _) = body_table(&doc);
@@ -464,5 +460,93 @@ fn equalized_tables_survive_repeated_saves() {
         let second = reopened(&export(&first));
         assert_eq!(summary(inner_table(&first).1), want, "{format} 1st nested");
         assert_eq!(summary(inner_table(&second).1), want, "{format} 2nd nested");
+    }
+}
+
+#[test]
+fn irregular_nested_rows_keep_unselected_widths_and_match_hancom_grid() {
+    let mut doc = sample("nested_pre");
+    let (para, _, outer) = body_table(&doc);
+    let (path, inner) = inner_table(&doc);
+    assert!(inner.column_bounds().is_none());
+    let outer_before = summary(outer);
+    // Read the independent Hancom cell declarations directly. Importing an external
+    // HWPX may normalize a merged column width before the edit is even tested.
+    let raw_grid = |bytes: &[u8]| {
+        use std::io::{Cursor, Read};
+        let mut archive = zip::ZipArchive::new(Cursor::new(bytes)).unwrap();
+        let mut xml = String::new();
+        archive
+            .by_name("Contents/section0.xml")
+            .unwrap()
+            .read_to_string(&mut xml)
+            .unwrap();
+        let doc = roxmltree::Document::parse(&xml).unwrap();
+        let table = doc
+            .descendants()
+            .filter(|n| n.has_tag_name("tbl"))
+            .nth(1)
+            .unwrap();
+        fn child<'a, 'input: 'a>(
+            node: roxmltree::Node<'a, 'input>,
+            name: &str,
+        ) -> roxmltree::Node<'a, 'input> {
+            node.children().find(|n| n.has_tag_name(name)).unwrap()
+        }
+        let size = child(table, "sz");
+        let cells: Vec<_> = table
+            .children()
+            .filter(|n| n.has_tag_name("tr"))
+            .flat_map(|row| row.children().filter(|n| n.has_tag_name("tc")))
+            .map(|cell| {
+                let addr = child(cell, "cellAddr");
+                let span = child(cell, "cellSpan");
+                let size = child(cell, "cellSz");
+                format!(
+                    "r{}c{} {}x{} {}x{}",
+                    addr.attribute("rowAddr").unwrap(),
+                    addr.attribute("colAddr").unwrap(),
+                    span.attribute("rowSpan").unwrap(),
+                    span.attribute("colSpan").unwrap(),
+                    size.attribute("width").unwrap(),
+                    size.attribute("height").unwrap()
+                )
+            })
+            .collect();
+        format!(
+            "{}x{} {}x{} | {}",
+            table.attribute("rowCnt").unwrap(),
+            table.attribute("colCnt").unwrap(),
+            size.attribute("width").unwrap(),
+            size.attribute("height").unwrap(),
+            cells.join(";")
+        )
+    };
+    let want = raw_grid(include_bytes!("../../samples/issue9767/n_pre_B2C3_W.hwpx"));
+    assert_eq!(want, "3x4 20889x3846 | r0c0 1x1 6463x282;r0c1 1x1 6463x282;r0c2 1x2 6463x282;r1c0 1x1 6463x282;r1c1 1x2 7213x282;r1c3 1x1 7213x282;r2c0 1x1 6463x282;r2c1 1x2 7213x282;r2c3 1x1 7213x282");
+    let result = json(
+        &doc.equalize_table_cell_sizes_by_path_native(0, para, &path, (1, 1, 2, 2), W)
+            .unwrap(),
+    );
+    assert_eq!(result["changed"], true);
+    assert_eq!(
+        result["cellMap"],
+        serde_json::json!([0, 1, 2, 3, 4, 5, 6, 7, 8])
+    );
+    assert_eq!(summary(inner_table(&doc).1), want);
+    assert_eq!(raw_grid(&doc.export_hwpx_native().unwrap()), want);
+    assert_eq!(summary(body_table(&doc).2), outer_before);
+    let before = sections(&doc);
+    let answer = json(
+        &doc.equalize_table_cell_sizes_by_path_native(0, para, &path, (1, 1, 2, 3), W)
+            .unwrap(),
+    );
+    assert_eq!(answer["changed"], false);
+    assert_eq!(sections(&doc), before);
+    for (format, save) in FORMATS {
+        let first = reopened(&save(&doc));
+        let second = reopened(&save(&first));
+        assert_eq!(summary(inner_table(&first).1), want, "{format} first");
+        assert_eq!(summary(inner_table(&second).1), want, "{format} second");
     }
 }

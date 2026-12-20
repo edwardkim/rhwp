@@ -179,6 +179,177 @@ impl Table {
             .unwrap_or_else(|| ((0..self.cells.len()).collect(), Vec::new())))
     }
 
+    /// 편집 경로는 행마다 실제 너비가 다를 때도 물리 셀 경계를 사용한다.
+    /// 공개 Rust API가 받는 명시적인 `bounds`의 검증은 그대로 유지한다.
+    pub(crate) fn equalize_cell_block_for_edit(
+        &mut self,
+        axis: CellSizeAxis,
+        block: (u16, u16, u16, u16),
+        bounds: Option<&[i64]>,
+    ) -> Result<Option<(Vec<usize>, Vec<usize>)>, String> {
+        if let Some(bounds) = bounds {
+            return self.equalize_cell_block_with_change(axis, block, bounds);
+        }
+        if axis == CellSizeAxis::Height {
+            return Err("표의 행 경계를 재지 못했습니다".to_string());
+        }
+        self.equalize_irregular_width_block(block)
+    }
+
+    /// #9767: 같은 논리 열이라도 저장한 너비를 각 행에서 합산하면 물리 경계가
+    /// 다를 수 있다. 짧은 행의 끝 칸은 가장 넓은 행의 끝까지 차지하지만, 선택하지
+    /// 않은 칸의 선언 너비는 유지한다. 유효한 직사각형 블록을 기존 알고리즘에 넘긴다.
+    fn equalize_irregular_width_block(
+        &mut self,
+        (r0, c0, r1, c1): (u16, u16, u16, u16),
+    ) -> Result<Option<(Vec<usize>, Vec<usize>)>, String> {
+        const INVALID: &str = "행마다 칸 경계가 달라 셀 너비를 같게 맞출 수 없습니다";
+        let invalid = || INVALID.to_string();
+        if r0 > r1
+            || c0 > c1
+            || r1 >= self.row_count
+            || c1 >= self.col_count
+            || self.cell_spacing != 0
+            || !self.zones.is_empty()
+            || self.cells.iter().any(|cell| {
+                cell.row_span == 0
+                    || cell.col_span == 0
+                    || u32::from(cell.row) + u32::from(cell.row_span) > u32::from(self.row_count)
+                    || u32::from(cell.col) + u32::from(cell.col_span) > u32::from(self.col_count)
+            })
+        {
+            return Err(invalid());
+        }
+        let overlaps = |cell: &super::Cell, left: u16, right: u16| {
+            cell.row <= r1
+                && cell.row + cell.row_span > r0
+                && cell.col <= right
+                && cell.col + cell.col_span > left
+        };
+        let selected: Vec<bool> = self
+            .cells
+            .iter()
+            .map(|cell| overlaps(cell, c0, c1))
+            .collect();
+        for (cell, &chosen) in self.cells.iter().zip(&selected) {
+            if chosen
+                && (cell.row < r0
+                    || cell.row + cell.row_span > r1 + 1
+                    || cell.col < c0
+                    || cell.col + cell.col_span > c1 + 1)
+            {
+                return Err(invalid());
+            }
+        }
+        let mut rows = Vec::with_capacity(usize::from(self.row_count));
+        for row in 0..self.row_count {
+            let mut cells: Vec<usize> = self
+                .cells
+                .iter()
+                .enumerate()
+                .filter(|(_, cell)| cell.row <= row && row < cell.row + cell.row_span)
+                .map(|(index, _)| index)
+                .collect();
+            cells.sort_unstable_by_key(|&index| self.cells[index].col);
+            let mut col = 0;
+            let mut width = 0u64;
+            for &index in &cells {
+                let cell = &self.cells[index];
+                if cell.col != col || cell.width == 0 {
+                    return Err(invalid());
+                }
+                col += cell.col_span;
+                width += u64::from(cell.width);
+            }
+            if col != self.col_count || cells.is_empty() {
+                return Err(invalid());
+            }
+            rows.push((*cells.last().ok_or_else(invalid)?, width));
+        }
+        let widest = rows
+            .iter()
+            .map(|&(_, width)| width)
+            .max()
+            .ok_or_else(invalid)?;
+        let mut padding = vec![None; self.cells.len()];
+        for (last, width) in rows {
+            let extension = u32::try_from(widest - width).map_err(|_| invalid())?;
+            if padding[last].is_some_and(|old| old != extension) {
+                return Err(invalid());
+            }
+            padding[last] = Some(extension);
+        }
+        let mut trial = self.clone();
+        for (cell, delta) in trial.cells.iter_mut().zip(&padding) {
+            cell.width = cell
+                .width
+                .checked_add(delta.unwrap_or(0))
+                .ok_or_else(invalid)?;
+        }
+        // 물리 경계만 사본에 발행한다. 실패/무변경이면 원본과 셀 번호는 그대로다.
+        if !trial.regrid_columns_from_widths(&[])
+            || trial.cells.iter().any(|cell| cell.col_span == 0)
+        {
+            return Err(invalid());
+        }
+        let bounds = trial.column_bounds().ok_or_else(invalid)?;
+        let left = trial
+            .cells
+            .iter()
+            .zip(&selected)
+            .filter(|(_, selected)| **selected)
+            .map(|(cell, _)| cell.col)
+            .min()
+            .ok_or_else(invalid)?;
+        let right = trial
+            .cells
+            .iter()
+            .zip(&selected)
+            .filter(|(_, selected)| **selected)
+            .map(|(cell, _)| cell.col + cell.col_span - 1)
+            .max()
+            .ok_or_else(invalid)?;
+        // 새 격자가 선택하지 않은 셀을 블록에 끌어들여서는 안 된다.
+        if trial
+            .cells
+            .iter()
+            .zip(&selected)
+            .any(|(cell, &chosen)| overlaps(cell, left, right) != chosen)
+        {
+            return Err(invalid());
+        }
+        let Some((cell_map, _)) = trial.equalize_cell_block_with_change(
+            CellSizeAxis::Width,
+            (r0, left, r1, right),
+            &bounds,
+        )?
+        else {
+            return Ok(None);
+        };
+        let mut widened = Vec::new();
+        for (old, &new) in cell_map.iter().enumerate() {
+            let cell = &mut trial.cells[new];
+            if !selected[old] {
+                cell.width = cell
+                    .width
+                    .checked_sub(padding[old].unwrap_or(0))
+                    .ok_or_else(invalid)?;
+            }
+            let source = &self.cells[old];
+            // 실제 선언 너비가 바뀐 셀만 재조판하고 원본 폭 레코드도 갱신한다.
+            if cell.width != source.width {
+                widened.push(new);
+                if cell.raw_list_extra.len() >= 4 {
+                    cell.raw_list_extra[0..4].copy_from_slice(&cell.width.to_le_bytes());
+                }
+            } else {
+                cell.raw_list_extra.clone_from(&source.raw_list_extra);
+            }
+        }
+        *self = trial;
+        Ok(Some((cell_map, widened)))
+    }
+
     /// 편집 경로에서 무변경 여부를 구분해 재조판과 변경 이벤트를 생략할 수 있게 한다.
     pub(crate) fn equalize_cell_block_with_change(
         &mut self,

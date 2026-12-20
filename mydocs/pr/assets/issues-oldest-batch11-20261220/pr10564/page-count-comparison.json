@@ -1,0 +1,18 @@
+{
+  "input": "samples/consumer-price-proposal/notice.hwpx",
+  "input_sha256": "dc61b37785db1b505958ca183ccc08b399d7ad16a01fd30507a9e4843a30d297",
+  "pdf": "pdf/consumer-price-proposal/notice.pdf",
+  "pdf_sha256": "57ca0303b1abaf2420b39e76c38d488ce4516383d9f4f4fb05ce26e556860c9b",
+  "pdf_pages": 2,
+  "base": {
+    "head": "25036b860d62d9ab1fa9a55805fe1931296e90f5",
+    "binary_sha256": "b5034fc64bb6859031b8ca557e6834ad027fc6a923ac25584e74cf30f1f5331f",
+    "pages": 3
+  },
+  "candidate": {
+    "head": "c7ff05de56e251cab63e0162c28b36eed6b7e3f1",
+    "binary_sha256": "50d5c2379bfe0c3f884d095ee0badfb545da8c302943af894242b97636fc2429",
+    "pages": 2
+  },
+  "base_sweep": "기준 RHWP 3쪽과 한컴 PDF 2쪽의 쪽 대응 불일치로 전쪽 raw 비교 불가"
+}

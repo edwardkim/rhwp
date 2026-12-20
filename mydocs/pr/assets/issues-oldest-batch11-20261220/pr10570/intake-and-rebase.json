@@ -1,0 +1,26 @@
+{
+  "number": 10570,
+  "source_head": "b2b1b1d0a8352d1ec0177f1370d06ce7ad8eabf0",
+  "source_commits": [
+    "59f0c779a5366a922b79fc1d561833f28d044f82",
+    "b2b1b1d0a8352d1ec0177f1370d06ce7ad8eabf0"
+  ],
+  "base": "a9d15578607feb54139c52fb5f0808f01454e95c",
+  "previous_candidate_head": "b54c324089949d7f07590413a41706e292de2962",
+  "post_rebase_head": "07ef2884740a855fedfb8b4b904aa12ef91acb10",
+  "rebased_without_conflicts": true,
+  "input": {
+    "path": "samples/nars-mediation-conference/notice.hwp",
+    "sha256": "5912412adbf8da9a3747740e55dc46ef181d6f8c945cdc807158482d4e2eb096",
+    "previous_candidate_pages": 3,
+    "saved_product": "Hancom Office 2018 10.0.0.11131"
+  },
+  "pdf": {
+    "path": "pdf/nars-mediation-conference/notice.pdf",
+    "sha256": "43c1af438ac096afe2584a882dbf63d40f12adba6767cc8801695eff34acf704",
+    "creator": "Hwp 2024 13.0.0.564",
+    "producer": "Hancom PDF 1.3.0.404",
+    "pages": 2
+  },
+  "reviewer": "jangster77"
+}

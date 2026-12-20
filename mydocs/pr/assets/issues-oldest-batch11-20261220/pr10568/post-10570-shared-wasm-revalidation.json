@@ -1,0 +1,32 @@
+[
+  {
+    "key": "handbook",
+    "pages": 383,
+    "minimum": "99.96",
+    "declines": []
+  },
+  {
+    "key": "re-03-latin-only-hancom",
+    "pages": 1,
+    "minimum": "100.00",
+    "declines": []
+  },
+  {
+    "key": "angle-2400",
+    "pages": 1,
+    "minimum": "100.00",
+    "declines": []
+  },
+  {
+    "key": "pic-crop-01",
+    "pages": 1,
+    "minimum": "100.00",
+    "declines": []
+  },
+  {
+    "key": "shape-group-02",
+    "pages": 1,
+    "minimum": "100.00",
+    "declines": []
+  }
+]

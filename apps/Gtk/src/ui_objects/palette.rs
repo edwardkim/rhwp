@@ -252,7 +252,7 @@ fn present_picker(dialog: gtk::Dialog, kind: Kind, choose: impl Fn(&str) + 'stat
 }
 
 impl Viewer {
-    pub(super) fn insertion_target(&self) -> Option<(Page, Selection)> {
+    pub(crate) fn insertion_target(&self) -> Option<(Page, Selection)> {
         let state = self.state.borrow();
         if state.file_busy() || !state.editor.has_selection || self.reader.has_focus() {
             return None;
@@ -260,7 +260,7 @@ impl Viewer {
         Some((state.page?, state.editor.selection.clone()?))
     }
 
-    pub(super) fn insert_target_matches(&self, (page, selection): &(Page, Selection)) -> bool {
+    pub(crate) fn insert_target_matches(&self, (page, selection): &(Page, Selection)) -> bool {
         self.insertion_target()
             .is_some_and(|(current, caret)| current.same_content(*page) && caret == *selection)
     }
@@ -275,7 +275,10 @@ impl Viewer {
             if let Some(ui) = weak.upgrade()
                 && ui.insert_target_matches(&target)
             {
-                ui.queue_edit(Edit::Paste(text.into()));
+                ui.queue_edit(Edit::Paste {
+                    target: target.clone(),
+                    text: text.into(),
+                });
             }
         });
     }

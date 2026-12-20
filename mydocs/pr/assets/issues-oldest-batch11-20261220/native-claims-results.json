@@ -1,0 +1,122 @@
+[
+  {
+    "key": "9431",
+    "exit": 0,
+    "pages": 1,
+    "minimum": 100.0,
+    "below_98": [],
+    "tsv": "page\ttolerant_content_match_percent\tbelow_90\tsilhouette_raw_match_percent\tsilhouette_boundary_reconciled_pixels\n1\t100.00\t0\t100.00\t0\n"
+  },
+  {
+    "key": "9566",
+    "exit": 0,
+    "pages": 2,
+    "minimum": 99.64,
+    "below_98": [],
+    "tsv": "page\ttolerant_content_match_percent\tbelow_90\tsilhouette_raw_match_percent\tsilhouette_boundary_reconciled_pixels\n1\t99.64\t0\t99.64\t0\n2\t100.00\t0\t100.00\t1\n"
+  },
+  {
+    "key": "pr10564",
+    "exit": 0,
+    "pages": 2,
+    "minimum": 98.47,
+    "below_98": [],
+    "tsv": "page\ttolerant_content_match_percent\tbelow_90\tsilhouette_raw_match_percent\tsilhouette_boundary_reconciled_pixels\n1\t99.77\t0\t99.77\t0\n2\t100.00\t0\t98.47\t7650\n"
+  },
+  {
+    "key": "9656",
+    "exit": 0,
+    "pages": 1,
+    "minimum": 100.0,
+    "below_98": [],
+    "tsv": "page\ttolerant_content_match_percent\tbelow_90\tsilhouette_raw_match_percent\tsilhouette_boundary_reconciled_pixels\n1\t100.00\t0\t100.00\t0\n"
+  },
+  {
+    "key": "9660",
+    "exit": 0,
+    "pages": 2,
+    "minimum": 100.0,
+    "below_98": [],
+    "tsv": "page\ttolerant_content_match_percent\tbelow_90\tsilhouette_raw_match_percent\tsilhouette_boundary_reconciled_pixels\n1\t100.00\t0\t100.00\t0\n2\t100.00\t0\t100.00\t0\n"
+  },
+  {
+    "key": "9704-touch",
+    "exit": 0,
+    "pages": 4,
+    "minimum": 100.0,
+    "below_98": [],
+    "tsv": "page\ttolerant_content_match_percent\tbelow_90\tsilhouette_raw_match_percent\tsilhouette_boundary_reconciled_pixels\n1\t100.00\t0\t100.00\t0\n2\t100.00\t0\t100.00\t0\n3\t100.00\t0\t100.00\t0\n4\t100.00\t0\t100.00\t0\n"
+  },
+  {
+    "key": "9704-control",
+    "exit": 0,
+    "pages": 3,
+    "minimum": 100.0,
+    "below_98": [],
+    "tsv": "page\ttolerant_content_match_percent\tbelow_90\tsilhouette_raw_match_percent\tsilhouette_boundary_reconciled_pixels\n1\t100.00\t0\t100.00\t0\n2\t100.00\t0\t100.00\t0\n3\t100.00\t0\t100.00\t0\n"
+  },
+  {
+    "key": "9705",
+    "exit": 0,
+    "pages": 1,
+    "minimum": 100.0,
+    "below_98": [],
+    "tsv": "page\ttolerant_content_match_percent\tbelow_90\tsilhouette_raw_match_percent\tsilhouette_boundary_reconciled_pixels\n1\t100.00\t0\t100.00\t0\n"
+  },
+  {
+    "key": "9707",
+    "exit": 0,
+    "pages": 2,
+    "minimum": 100.0,
+    "below_98": [],
+    "tsv": "page\ttolerant_content_match_percent\tbelow_90\tsilhouette_raw_match_percent\tsilhouette_boundary_reconciled_pixels\n1\t100.00\t0\t100.00\t0\n2\t100.00\t0\t100.00\t0\n"
+  },
+  {
+    "key": "9749",
+    "exit": 0,
+    "pages": 1,
+    "minimum": 100.0,
+    "below_98": [],
+    "tsv": "page\ttolerant_content_match_percent\tbelow_90\tsilhouette_raw_match_percent\tsilhouette_boundary_reconciled_pixels\n1\t100.00\t0\t100.00\t0\n"
+  },
+  {
+    "key": "9767",
+    "exit": 0,
+    "pages": 1,
+    "minimum": 99.17,
+    "below_98": [],
+    "tsv": "page\ttolerant_content_match_percent\tbelow_90\tsilhouette_raw_match_percent\tsilhouette_boundary_reconciled_pixels\n1\t99.17\t0\t99.17\t0\n"
+  },
+  {
+    "key": "9803-split",
+    "exit": 0,
+    "pages": 1,
+    "minimum": 100.0,
+    "below_98": [],
+    "tsv": "page\ttolerant_content_match_percent\tbelow_90\tsilhouette_raw_match_percent\tsilhouette_boundary_reconciled_pixels\n1\t100.00\t0\t100.00\t0\n"
+  },
+  {
+    "key": "9803-merge",
+    "exit": 0,
+    "pages": 1,
+    "minimum": 100.0,
+    "below_98": [],
+    "tsv": "page\ttolerant_content_match_percent\tbelow_90\tsilhouette_raw_match_percent\tsilhouette_boundary_reconciled_pixels\n1\t100.00\t0\t100.00\t0\n"
+  },
+  {
+    "key": "pr10570",
+    "exit": 0,
+    "pages": 2,
+    "minimum": 99.98,
+    "below_98": [],
+    "tsv": "page\ttolerant_content_match_percent\tbelow_90\tsilhouette_raw_match_percent\tsilhouette_boundary_reconciled_pixels\n1\t100.00\t0\t100.00\t5\n2\t100.00\t0\t99.98\t48\n"
+  },
+  {
+    "key": "7536-edited",
+    "exit": 0,
+    "pages": 6,
+    "minimum": 100.0,
+    "below_98": [],
+    "tsv": "page\ttolerant_content_match_percent\tbelow_90\tsilhouette_raw_match_percent\tsilhouette_boundary_reconciled_pixels\n1\t100.00\t0\t100.00\t0\n2\t100.00\t0\t100.00\t0\n3\t100.00\t0\t100.00\t0\n4\t100.00\t0\t100.00\t0\n5\t100.00\t0\t100.00\t0\n6\t100.00\t0\t100.00\t0\n"
+  }
+]

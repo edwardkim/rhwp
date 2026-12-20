@@ -166,6 +166,19 @@ impl TypesetEngine {
         if host_lines == 0 || st.current_height + host_fit > st.available_height() {
             return false;
         }
+        // [#10555] 앞 쪽에서 나뉘어 이 쪽에서 끝나는 표 조각 바로 뒤의 앵커는 이 쪽에 남고,
+        // 다음 쪽으로 넘어간 문단 기준 표의 세로 오프셋은 이 앵커에서 쓰였다(#9060 규약).
+        // 같은 쪽에서 시작한 표 뒤에서 넘친 앵커는 한/글이 표와 함께 다음 쪽 위끝으로 옮겨
+        // 오프셋을 거기서 적용한다. 한/글 2020 대조(공개 보도자료 156555538 13쪽): 원본은
+        // 표 위 선이 본문 위끝 + 바깥 여백 + 오프셋 2.1px 이고, 앞 표(pi=17)만 두 쪽에 걸치게
+        // 늘린 변형은 오프셋 156·788HU 모두에서 본문 위끝 + 바깥 여백으로 붙는다.
+        let follows_split_table_tail = matches!(
+            st.current_items.last(),
+            Some(PageItem::PartialTable {
+                is_continuation: true,
+                ..
+            })
+        );
         st.append_item(PageItem::PartialParagraph {
             para_index: para_idx,
             start_line: 0,
@@ -173,6 +186,9 @@ impl TypesetEngine {
         });
         st.advance_flow_by(host_h);
         st.mark_pre_emitted_host(para_idx);
+        if follows_split_table_tail {
+            st.mark_offset_spent_host(para_idx);
+        }
         if stored_rewind.is_some() {
             // 되감긴 줄은 넘긴 표 아래에서 시작한다. 이 쪽에 남은 앞 줄 높이는 표 쪽의 오프셋
             // 감액(#2015)·쪽 경계 오프셋 소진 판정 근거가 아니다(#9060 과 같은 계약).

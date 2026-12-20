@@ -459,12 +459,13 @@ impl TypesetEngine {
                 .copied()
                 .unwrap_or(0.0)
                 <= 0.0
-            && crate::renderer::float_placement::para_offset_consumed_by_page_break(
-                para,
-                table,
-                base_available,
-                self.dpi,
-            )
+            && (st.offset_spent_hosts.contains(&para_idx)
+                || crate::renderer::float_placement::para_offset_consumed_by_page_break(
+                    para,
+                    table,
+                    base_available,
+                    self.dpi,
+                ))
             && !crate::renderer::float_placement::para_offset_anchor_starts_beyond_page(
                 para_idx
                     .checked_sub(1)

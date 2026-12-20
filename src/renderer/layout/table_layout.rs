@@ -2024,6 +2024,39 @@ pub(super) struct CellUnit {
     before_reflow_line: Option<usize>,
 }
 
+/// 앞 문단의 문단 기준 자리차지 표 하나의 저장 바깥 상자가 다음 줄의 저장 vpos 에서 닫히는가.
+fn stored_float_box_closes_at_line(
+    previous: &crate::model::paragraph::Paragraph,
+    seg: &crate::model::paragraph::LineSeg,
+) -> bool {
+    let [Control::Table(table)] = previous.controls.as_slice() else {
+        return false;
+    };
+    let Some(first) = previous.line_segs.first() else {
+        return false;
+    };
+    let offset = table.common.vertical_offset as i32;
+    first.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+        && seg.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+        && !table.common.treat_as_char
+        && matches!(
+            table.common.text_wrap,
+            crate::model::shape::TextWrap::TopAndBottom
+        )
+        && matches!(
+            table.common.vert_rel_to,
+            crate::model::shape::VertRelTo::Para
+        )
+        && offset >= 0
+        && table.caption.is_none()
+        && i64::from(first.vertical_pos)
+            + i64::from(offset)
+            + i64::from(table.outer_margin_top)
+            + i64::from(table.common.height)
+            + i64::from(table.outer_margin_bottom)
+            == i64::from(seg.vertical_pos)
+}
+
 fn mixed_nested_host_is_terminal(units: &[CellUnit], para_idx: usize, cut_end: usize) -> bool {
     !units
         .iter()
@@ -2643,18 +2676,31 @@ fn stored_text_paragraphs_share_vpos_frame(
     })
 }
 
-/// 다음 저장 줄이 앞 줄의 음수 줄 간격 전진(줄 높이 + 줄 간격)에 정확히 놓였는가.
-/// 앞 줄 바닥보다 위지만 앞 줄이 스스로 저장한 걸음이므로 되감김이 아니다.
+/// 다음 저장 줄이 앞 줄이 스스로 저장한 한 걸음에 정확히 놓였는가.
+/// 앞 줄 바닥(vpos + 줄 높이)보다 위지만 되감김이 아닌 두 경우를 받는다.
+///
+/// - 음수 줄 간격 전진: 다음 vpos = 앞 vpos + 줄 높이 + 줄 간격(#9353).
+/// - 글자 높이 전진: 앞 줄의 줄 높이가 글자 높이보다 크게 저장됐어도(같은 문단의
+///   다음 줄에 놓일 글자처럼 취급한 그림 높이를 담은 줄) 한컴이 저장한 다음 vpos 가
+///   앞 vpos + 글자 높이 + 줄 간격이면, 그 줄은 글자 높이만큼만 전진한 평범한 줄이다
+///   (문서 이슈 #322: 43496 보도자료 표 행 7 문단 10 — 24772 lh 29844 th 1300 ls 652
+///   → 26724). 쪽 되감김은 새 쪽 원점에서 다시 시작하므로 앞 줄의 자기 전진과 같은
+///   값에 우연히 놓일 근거가 없다.
 fn stored_line_advance_is_negative_step(
     previous: &crate::model::paragraph::LineSeg,
     next: &crate::model::paragraph::LineSeg,
 ) -> bool {
-    previous.line_spacing < 0
-        && previous.line_height + previous.line_spacing >= 0
-        && i64::from(next.vertical_pos)
-            == i64::from(previous.vertical_pos)
-                + i64::from(previous.line_height)
-                + i64::from(previous.line_spacing)
+    let start = i64::from(previous.vertical_pos);
+    let next_vpos = i64::from(next.vertical_pos);
+    let line_advance = i64::from(previous.line_height) + i64::from(previous.line_spacing);
+    let text_advance = i64::from(previous.text_height) + i64::from(previous.line_spacing);
+    let negative_step =
+        previous.line_spacing < 0 && line_advance >= 0 && next_vpos == start + line_advance;
+    let text_height_step = previous.text_height > 0
+        && previous.text_height < previous.line_height
+        && text_advance > 0
+        && next_vpos == start + text_advance;
+    negative_step || text_height_step
 }
 
 /// 문단 경계에서 다음 문단의 첫 저장 줄이 앞 문단 끝 줄의 원점 이하로 돌아가는가.
@@ -2766,19 +2812,13 @@ impl LayoutEngine {
         table: &crate::model::table::Table,
     ) -> Option<(usize, usize)> {
         use crate::model::paragraph::LineSeg;
-        if table.common.treat_as_char
-            || table.layout_page_break() != TablePageBreak::RowBreak
-            || self
-                .render_normalization
-                .borrow()
-                .row_frame_reflowed(table, usize::from(cell.row))
-        {
+        if table.common.treat_as_char || table.layout_page_break() != TablePageBreak::RowBreak {
             return None;
         }
         let mut target = None;
         let mut in_paragraph_restart = false;
         let mut columns = 0usize;
-        for peer in table.cells.iter().filter(|peer| peer.row == cell.row) {
+        for peer in self.cells_starting_on_row(table, usize::from(cell.row)) {
             if peer.row_span != 1 || peer.paragraphs.is_empty() {
                 return None;
             }
@@ -2834,6 +2874,12 @@ impl LayoutEngine {
         (in_paragraph_restart && columns == usize::from(table.col_count))
             .then_some(target)
             .flatten()
+            .filter(|_| {
+                !self
+                    .render_normalization
+                    .borrow()
+                    .row_frame_reflowed(table, usize::from(cell.row))
+            })
             .filter(|_| self.indexed_stored_row_boxes_exceed_object_frame(table))
     }
 
@@ -5976,10 +6022,9 @@ impl LayoutEngine {
         let mut prefix = 0i64;
         for row in 0..cell.row {
             let mut row_height = None;
-            for prior in table
-                .cells
-                .iter()
-                .filter(|c| c.row == row && c.row_span == 1)
+            for prior in self
+                .cells_starting_on_row(table, usize::from(row))
+                .filter(|c| c.row_span == 1)
             {
                 if !Self::cell_has_stored_line_segs(prior)
                     || prior.paragraphs.iter().any(|p| !p.controls.is_empty())
@@ -6614,7 +6659,10 @@ impl LayoutEngine {
         }
 
         // The fallback consumes the same source opening frame as measurement.
-        for (row, height) in row_heights.iter_mut().enumerate() {
+        for row in crate::renderer::float_placement::stored_span_opening_rows(table) {
+            let Some(height) = row_heights.get_mut(row) else {
+                continue;
+            };
             if let Some(frame) = self.stored_span_opening_frame(table, row) {
                 let minimum = hwpunit_to_px(frame.height_hu, self.dpi);
                 *height = height.max(minimum);
@@ -18770,7 +18818,7 @@ content_cell_y + pad_top + match cell.vertical_align {
                                 && seg.line_height > 0 =>
                         {
                             let previous = &cell.paragraphs[pi - 1];
-                            previous.controls.is_empty()
+                            (previous.controls.is_empty()
                                 && previous.line_segs.last().is_some_and(|prev| {
                                     !line_seg_is_synthetic(prev)
                                         && prev.line_height > 0
@@ -18779,7 +18827,13 @@ content_cell_y + pad_top + match cell.vertical_align {
                                             + i64::from(prev.line_height)
                                             + i64::from(prev.line_spacing)
                                             == i64::from(seg.vertical_pos)
-                                })
+                                }))
+                                // [#10555] 앞 문단이 문단 기준 자리차지 표 하나를 품으면, 그 표
+                                // 바깥 상자(문단 위끝 + 세로 오프셋 + 바깥 여백·높이)가 이 줄의
+                                // vpos 에서 정확히 닫힐 때 한/글이 표 아래에 이 줄 상자를 조판한
+                                // 것이다(예술인권리보장법 3단 비교 pi=7: 13512 + 1562 + 141 +
+                                // 13525 + 141 = 28881, 한/글 2020 표 아래 선이 그 줄만큼 아래).
+                                || stored_float_box_closes_at_line(previous, seg)
                         }
                         _ => false,
                     }
@@ -27783,7 +27837,34 @@ content_cell_y + pad_top + match cell.vertical_align {
                         })
                     })
                     && self.stored_row_first_restart_is_joint(cell, table, &units[j - 1], u);
+                // 원본 문단이 마지막 두 줄을 함께 넘겼다면 외톨이 줄 보호를
+                // 유지한다. 마지막 줄의 이송 여백을 빼고 두 줄 모두 들어가는
+                // 경우나 편집으로 원본 줄 소속이 바뀐 경우에는 강제하지 않는다.
+                let saved_widow_break = current_frame_cut
+                    && j > start
+                    && u.hard_break_before
+                    && declared_frame_content.is_none()
+                    && cell.paragraphs.get(u.para_idx).is_some_and(|para| {
+                        u.vis_start + 2 == para.line_segs.len()
+                            && u.vis_end == u.vis_start + 1
+                            && styles
+                                .para_styles
+                                .get(para.para_shape_id as usize)
+                                .is_some_and(|style| style.widow_orphan)
+                            && self.stored_plain_line_restart(cell, table, para, u.vis_start)
+                            && units.get(j + 1).is_some_and(|last| {
+                                last.para_idx == u.para_idx
+                                    && last.vis_start == u.vis_end
+                                    && last.vis_end == para.line_segs.len()
+                                    && !last.hard_break_before
+                                    && h + u.height + last.height
+                                        > avail_height + ROW_CUT_CAPACITY_FP_EPSILON_PX
+                                    && trimmed_capacity_fit(j + 1, h + u.height, avail_height)
+                                        .is_none()
+                            })
+                    });
                 let strict_saved_frame_break = strict_saved_frame_break
+                    || saved_widow_break
                     || joint_blank_restart
                     || stored_inline_row_frame_break
                     || hwpx_page_scale_cross_para_reset
@@ -31325,6 +31406,70 @@ content_cell_y + pad_top + match cell.vertical_align {
     /// [#4069] 바깥 셀 컷에 선택된 `CELL` 분할 중첩 표 조각을 자식 표의
     /// `(row, RowCut)` 범위로 되돌린다. 측정 원장에 기록한 시작/끝 cursor를
     /// 그대로 사용하므로 페이지마다 전체 행을 다시 그리는 scalar clip이 없다.
+    /// 이어받은 중첩 표 행이 앞 쪽들에서 이미 낸 높이를 부모 칸 원장에서 읽는다.
+    ///
+    /// 부모 칸 유닛은 쪽을 넘는 중첩 행을 줄 단위 조각(`nested_table_fragment`)으로 나눈다.
+    /// 행의 마지막 조각까지 이번 범위에 있을 때(행이 이번 쪽에서 닫힐 때)만 앞 조각
+    /// 높이 합을 돌려준다. 호출부는 선언 높이에서 이를 빼 남은 행 상자를 정한다.
+    pub(crate) fn nested_row_ledger_accepted(
+        &self,
+        cell: &crate::model::table::Cell,
+        table: &crate::model::table::Table,
+        styles: &ResolvedStyleSet,
+        start_unit: usize,
+        end_unit: usize,
+        para_idx: usize,
+        child: &crate::model::table::Table,
+        row: usize,
+        child_start_cut: &[usize],
+    ) -> Option<f64> {
+        // 한/글이 저장한 칸 안 쪽 재시작(줄 vpos 되감김)에서 나뉜 행만 원본 선언 상자를
+        // 두 쪽에 나눠 가진다. 현재 조판이 다른 자리에서 가른 행은 남은 내용에서 닫는다.
+        let slots = Self::row_cut_cell_order(child, row);
+        if slots.len() != child_start_cut.len()
+            || !slots.iter().zip(child_start_cut).any(|(&index, &next)| {
+                let child_cell = &child.cells[index];
+                self.cell_units(child_cell, child, styles)
+                    .get(next)
+                    .is_some_and(|unit| {
+                        self.stored_in_paragraph_unit_is_original_restart(child, child_cell, unit)
+                    })
+            })
+        {
+            return None;
+        }
+        let units = self.cell_units(cell, table, styles);
+        let lo = start_unit.min(units.len());
+        let hi = end_unit.min(units.len()).max(lo);
+        let owned = |unit: &CellUnit| {
+            unit.para_idx == para_idx
+                && unit.nested_row == Some(row)
+                && unit.nested_table_fragment.is_some()
+        };
+        // 앞 쪽에서 이미 같은 행의 조각을 소비한 이어받기여야 한다.
+        if lo == 0 || !owned(&units[lo - 1]) || !units.get(lo).is_some_and(owned) {
+            return None;
+        }
+        let range = &units[lo..hi];
+        let last = range.iter().rposition(|unit| owned(unit))?;
+        if !range[..=last].iter().all(|unit| owned(unit))
+            || !range[last]
+                .nested_table_fragment
+                .as_ref()
+                .is_some_and(|fragment| fragment.terminal)
+        {
+            return None;
+        }
+        // 앞 쪽들에 이미 낸 같은 행 조각 높이.
+        let accepted: f64 = units[..lo]
+            .iter()
+            .rev()
+            .take_while(|unit| owned(unit))
+            .map(|unit| unit.height)
+            .sum();
+        (accepted > 0.0).then_some(accepted)
+    }
+
     pub(crate) fn nested_table_split_from_cut_units(
         &self,
         cell: &crate::model::table::Cell,
@@ -32868,10 +33013,16 @@ content_cell_y + pad_top + match cell.vertical_align {
                 .indexed_stored_plain_object_row_frame_heights(table)
                 .and_then(|rows| rows.get(row).copied())
                 .or_else(|| {
-                    self.render_normalization
-                        .borrow()
-                        .stored_opening_row_frame(table)
-                        .and_then(|frame| frame.row_heights.get(row).copied())
+                    let overlay = self.render_normalization.borrow();
+                    if let Some(rows) = self.table_row_index_cache.lookup(table) {
+                        rows.opening_height(overlay.stored_opening_row_host(table)?, row)
+                    } else {
+                        overlay
+                            .stored_opening_row_frame(table)?
+                            .row_heights
+                            .get(row)
+                            .copied()
+                    }
                 })
             {
                 return hwpunit_to_px(height, self.dpi);

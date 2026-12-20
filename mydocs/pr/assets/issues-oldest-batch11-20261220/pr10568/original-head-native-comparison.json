@@ -1,0 +1,515 @@
+[
+  {
+    "key": "73498",
+    "backend": "native",
+    "pages": 56,
+    "submitted_minimum": "99.12",
+    "original_head_minimum": "99.13",
+    "candidate_minimum": "99.13",
+    "identical_png_pages": 56,
+    "below_98": [],
+    "declines": [],
+    "increases": [],
+    "submitted_declines": [
+      {
+        "page": 1,
+        "submitted": "100.00",
+        "original_head": "99.98",
+        "candidate": "99.98"
+      },
+      {
+        "page": 2,
+        "submitted": "99.97",
+        "original_head": "99.89",
+        "candidate": "99.89"
+      },
+      {
+        "page": 7,
+        "submitted": "99.90",
+        "original_head": "99.87",
+        "candidate": "99.87"
+      },
+      {
+        "page": 10,
+        "submitted": "99.31",
+        "original_head": "99.29",
+        "candidate": "99.29"
+      },
+      {
+        "page": 15,
+        "submitted": "99.99",
+        "original_head": "99.98",
+        "candidate": "99.98"
+      },
+      {
+        "page": 21,
+        "submitted": "100.00",
+        "original_head": "99.99",
+        "candidate": "99.99"
+      },
+      {
+        "page": 24,
+        "submitted": "100.00",
+        "original_head": "99.99",
+        "candidate": "99.99"
+      },
+      {
+        "page": 25,
+        "submitted": "100.00",
+        "original_head": "99.99",
+        "candidate": "99.99"
+      },
+      {
+        "page": 28,
+        "submitted": "99.36",
+        "original_head": "99.22",
+        "candidate": "99.22"
+      },
+      {
+        "page": 32,
+        "submitted": "100.00",
+        "original_head": "99.99",
+        "candidate": "99.99"
+      },
+      {
+        "page": 35,
+        "submitted": "99.98",
+        "original_head": "99.97",
+        "candidate": "99.97"
+      },
+      {
+        "page": 36,
+        "submitted": "99.98",
+        "original_head": "99.97",
+        "candidate": "99.97"
+      },
+      {
+        "page": 41,
+        "submitted": "99.98",
+        "original_head": "99.95",
+        "candidate": "99.95"
+      },
+      {
+        "page": 45,
+        "submitted": "99.99",
+        "original_head": "99.98",
+        "candidate": "99.98"
+      },
+      {
+        "page": 50,
+        "submitted": "99.48",
+        "original_head": "99.46",
+        "candidate": "99.46"
+      },
+      {
+        "page": 51,
+        "submitted": "100.00",
+        "original_head": "99.96",
+        "candidate": "99.96"
+      },
+      {
+        "page": 53,
+        "submitted": "100.00",
+        "original_head": "99.97",
+        "candidate": "99.97"
+      },
+      {
+        "page": 55,
+        "submitted": "100.00",
+        "original_head": "99.99",
+        "candidate": "99.99"
+      }
+    ],
+    "matched_pdf_png_pages": 56
+  },
+  {
+    "key": "82846",
+    "backend": "native",
+    "pages": 20,
+    "submitted_minimum": "98.80",
+    "original_head_minimum": "98.79",
+    "candidate_minimum": "98.79",
+    "identical_png_pages": 20,
+    "below_98": [],
+    "declines": [],
+    "increases": [],
+    "submitted_declines": [
+      {
+        "page": 1,
+        "submitted": "100.00",
+        "original_head": "99.95",
+        "candidate": "99.95"
+      },
+      {
+        "page": 2,
+        "submitted": "100.00",
+        "original_head": "99.96",
+        "candidate": "99.96"
+      },
+      {
+        "page": 3,
+        "submitted": "100.00",
+        "original_head": "99.98",
+        "candidate": "99.98"
+      },
+      {
+        "page": 4,
+        "submitted": "98.80",
+        "original_head": "98.79",
+        "candidate": "98.79"
+      },
+      {
+        "page": 9,
+        "submitted": "99.21",
+        "original_head": "99.19",
+        "candidate": "99.19"
+      },
+      {
+        "page": 15,
+        "submitted": "99.39",
+        "original_head": "99.37",
+        "candidate": "99.37"
+      },
+      {
+        "page": 17,
+        "submitted": "99.97",
+        "original_head": "99.96",
+        "candidate": "99.96"
+      }
+    ],
+    "matched_pdf_png_pages": 20
+  },
+  {
+    "key": "34105",
+    "backend": "native",
+    "pages": 918,
+    "submitted_minimum": "99.10",
+    "original_head_minimum": "99.03",
+    "candidate_minimum": "99.03",
+    "identical_png_pages": 918,
+    "below_98": [],
+    "declines": [],
+    "increases": [],
+    "submitted_declines": [
+      {
+        "page": 85,
+        "submitted": "100.00",
+        "original_head": "99.98",
+        "candidate": "99.98"
+      },
+      {
+        "page": 357,
+        "submitted": "99.10",
+        "original_head": "99.03",
+        "candidate": "99.03"
+      },
+      {
+        "page": 421,
+        "submitted": "99.86",
+        "original_head": "99.85",
+        "candidate": "99.85"
+      },
+      {
+        "page": 572,
+        "submitted": "99.99",
+        "original_head": "99.98",
+        "candidate": "99.98"
+      },
+      {
+        "page": 733,
+        "submitted": "99.93",
+        "original_head": "99.88",
+        "candidate": "99.88"
+      },
+      {
+        "page": 882,
+        "submitted": "99.47",
+        "original_head": "99.45",
+        "candidate": "99.45"
+      },
+      {
+        "page": 890,
+        "submitted": "99.18",
+        "original_head": "99.13",
+        "candidate": "99.13"
+      }
+    ],
+    "matched_pdf_png_pages": 918
+  },
+  {
+    "key": "10528",
+    "backend": "native",
+    "pages": 130,
+    "submitted_minimum": "99.16",
+    "original_head_minimum": "99.15",
+    "candidate_minimum": "99.15",
+    "identical_png_pages": 128,
+    "below_98": [],
+    "declines": [],
+    "increases": [
+      {
+        "page": 81,
+        "original_head": "99.65",
+        "candidate": "100.00"
+      }
+    ],
+    "submitted_declines": [
+      {
+        "page": 6,
+        "submitted": "99.91",
+        "original_head": "99.84",
+        "candidate": "99.84"
+      },
+      {
+        "page": 7,
+        "submitted": "99.95",
+        "original_head": "99.83",
+        "candidate": "99.83"
+      },
+      {
+        "page": 8,
+        "submitted": "99.95",
+        "original_head": "99.83",
+        "candidate": "99.83"
+      },
+      {
+        "page": 9,
+        "submitted": "99.96",
+        "original_head": "99.87",
+        "candidate": "99.87"
+      },
+      {
+        "page": 11,
+        "submitted": "99.99",
+        "original_head": "99.95",
+        "candidate": "99.95"
+      },
+      {
+        "page": 12,
+        "submitted": "99.98",
+        "original_head": "99.97",
+        "candidate": "99.97"
+      },
+      {
+        "page": 17,
+        "submitted": "100.00",
+        "original_head": "99.99",
+        "candidate": "99.99"
+      },
+      {
+        "page": 18,
+        "submitted": "99.97",
+        "original_head": "99.95",
+        "candidate": "99.95"
+      },
+      {
+        "page": 19,
+        "submitted": "99.98",
+        "original_head": "99.96",
+        "candidate": "99.96"
+      },
+      {
+        "page": 20,
+        "submitted": "99.76",
+        "original_head": "99.75",
+        "candidate": "99.75"
+      },
+      {
+        "page": 35,
+        "submitted": "99.98",
+        "original_head": "99.97",
+        "candidate": "99.97"
+      },
+      {
+        "page": 37,
+        "submitted": "99.97",
+        "original_head": "99.96",
+        "candidate": "99.96"
+      },
+      {
+        "page": 38,
+        "submitted": "99.99",
+        "original_head": "99.98",
+        "candidate": "99.98"
+      },
+      {
+        "page": 39,
+        "submitted": "99.98",
+        "original_head": "99.96",
+        "candidate": "99.96"
+      },
+      {
+        "page": 40,
+        "submitted": "99.99",
+        "original_head": "99.98",
+        "candidate": "99.98"
+      },
+      {
+        "page": 42,
+        "submitted": "99.85",
+        "original_head": "99.81",
+        "candidate": "99.81"
+      },
+      {
+        "page": 44,
+        "submitted": "99.96",
+        "original_head": "99.93",
+        "candidate": "99.93"
+      },
+      {
+        "page": 45,
+        "submitted": "99.95",
+        "original_head": "99.92",
+        "candidate": "99.92"
+      },
+      {
+        "page": 46,
+        "submitted": "99.96",
+        "original_head": "99.91",
+        "candidate": "99.91"
+      },
+      {
+        "page": 47,
+        "submitted": "99.97",
+        "original_head": "99.90",
+        "candidate": "99.90"
+      },
+      {
+        "page": 48,
+        "submitted": "99.97",
+        "original_head": "99.96",
+        "candidate": "99.96"
+      },
+      {
+        "page": 50,
+        "submitted": "100.00",
+        "original_head": "99.99",
+        "candidate": "99.99"
+      },
+      {
+        "page": 55,
+        "submitted": "99.98",
+        "original_head": "99.97",
+        "candidate": "99.97"
+      },
+      {
+        "page": 61,
+        "submitted": "99.97",
+        "original_head": "99.96",
+        "candidate": "99.96"
+      },
+      {
+        "page": 62,
+        "submitted": "99.98",
+        "original_head": "99.96",
+        "candidate": "99.96"
+      },
+      {
+        "page": 63,
+        "submitted": "99.97",
+        "original_head": "99.95",
+        "candidate": "99.95"
+      },
+      {
+        "page": 64,
+        "submitted": "99.95",
+        "original_head": "99.92",
+        "candidate": "99.92"
+      },
+      {
+        "page": 65,
+        "submitted": "99.97",
+        "original_head": "99.94",
+        "candidate": "99.94"
+      },
+      {
+        "page": 72,
+        "submitted": "99.87",
+        "original_head": "99.86",
+        "candidate": "99.86"
+      },
+      {
+        "page": 75,
+        "submitted": "99.99",
+        "original_head": "99.98",
+        "candidate": "99.98"
+      },
+      {
+        "page": 77,
+        "submitted": "99.99",
+        "original_head": "99.98",
+        "candidate": "99.98"
+      },
+      {
+        "page": 78,
+        "submitted": "99.98",
+        "original_head": "99.97",
+        "candidate": "99.97"
+      },
+      {
+        "page": 79,
+        "submitted": "99.93",
+        "original_head": "99.57",
+        "candidate": "99.57"
+      },
+      {
+        "page": 82,
+        "submitted": "99.96",
+        "original_head": "99.95",
+        "candidate": "99.95"
+      },
+      {
+        "page": 85,
+        "submitted": "99.98",
+        "original_head": "99.95",
+        "candidate": "99.95"
+      },
+      {
+        "page": 90,
+        "submitted": "99.16",
+        "original_head": "99.15",
+        "candidate": "99.15"
+      },
+      {
+        "page": 93,
+        "submitted": "99.99",
+        "original_head": "99.98",
+        "candidate": "99.98"
+      },
+      {
+        "page": 101,
+        "submitted": "99.99",
+        "original_head": "99.98",
+        "candidate": "99.98"
+      },
+      {
+        "page": 111,
+        "submitted": "99.98",
+        "original_head": "99.97",
+        "candidate": "99.97"
+      }
+    ],
+    "matched_pdf_png_pages": 130
+  },
+  {
+    "key": "haccp",
+    "backend": "native",
+    "pages": 72,
+    "submitted_minimum": "98.44",
+    "original_head_minimum": "98.43",
+    "candidate_minimum": "98.43",
+    "identical_png_pages": 72,
+    "below_98": [],
+    "declines": [],
+    "increases": [],
+    "submitted_declines": [
+      {
+        "page": 40,
+        "submitted": "98.44",
+        "original_head": "98.43",
+        "candidate": "98.43"
+      }
+    ],
+    "matched_pdf_png_pages": 72
+  }
+]

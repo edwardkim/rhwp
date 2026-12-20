@@ -1,0 +1,98 @@
+[
+  {
+    "key": "handbook-hwp",
+    "page": 274,
+    "changed_pixels": 94,
+    "bbox": [
+      131,
+      453,
+      602,
+      455
+    ],
+    "previous_vs_candidate_raw": 100.0
+  },
+  {
+    "key": "handbook-hwpx",
+    "page": 274,
+    "changed_pixels": 94,
+    "bbox": [
+      131,
+      453,
+      602,
+      455
+    ],
+    "previous_vs_candidate_raw": 100.0
+  },
+  {
+    "key": "chemical",
+    "page": 40,
+    "changed_pixels": 1792,
+    "bbox": [
+      98,
+      155,
+      698,
+      158
+    ],
+    "previous_vs_candidate_raw": 100.0
+  },
+  {
+    "key": "spec13",
+    "page": 14,
+    "changed_pixels": 1,
+    "bbox": [
+      414,
+      913,
+      415,
+      914
+    ],
+    "previous_vs_candidate_raw": 100.0
+  },
+  {
+    "key": "agri-vocational",
+    "page": 166,
+    "changed_pixels": 2073,
+    "bbox": [
+      137,
+      209,
+      659,
+      213
+    ],
+    "previous_vs_candidate_raw": 100.0
+  },
+  {
+    "key": "agri-vocational",
+    "page": 273,
+    "changed_pixels": 1,
+    "bbox": [
+      396,
+      243,
+      397,
+      244
+    ],
+    "previous_vs_candidate_raw": 100.0
+  },
+  {
+    "key": "agri-vocational",
+    "page": 403,
+    "changed_pixels": 1119,
+    "bbox": [
+      137,
+      251,
+      659,
+      255
+    ],
+    "previous_vs_candidate_raw": 100.0
+  },
+  {
+    "key": "agri-vocational",
+    "page": 462,
+    "changed_pixels": 119,
+    "bbox": [
+      168,
+      210,
+      398,
+      214
+    ],
+    "previous_vs_candidate_raw": 100.0
+  }
+]

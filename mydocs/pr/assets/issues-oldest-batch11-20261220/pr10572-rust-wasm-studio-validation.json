@@ -1,0 +1,313 @@
+{
+  "validation_source_head": "ce811c15235902ffc925cb616dd123208f5b0875",
+  "native_build_head": "da221c319658de42244cdc3f3b13c986a90e7ff9",
+  "native_sha256": "362c29d9af2aa6ed551279a8ee0149f466876d43c796579acd604ebc0d0bae19",
+  "wasm_build_head": "9c634ab2f1b77969ba9c9e2e4c5405d9f566aaa0",
+  "wasm_sha256": "28108a00d0b18b4e831cc66fb6311db9bc97207abda643699544df72cc49daaf",
+  "intervening_commits": "review evidence only",
+  "nextest_summary": "Summary [ 634.413s] 15696 tests run: 15696 passed (2 slow), 43 skipped",
+  "regression_controls": [
+    "PASS [   0.096s] ( 4539/15696) rhwp::regression_suite_002 issue_10555_middle_row_piece_content_frame::middle_piece_of_content_tall_row_closes_at_its_own_lines",
+    "PASS [   0.120s] ( 4540/15696) rhwp::regression_suite_002 issue_10555_middle_row_piece_content_frame::nested_row_pieces_and_closing_empty_line_keep_stored_boxes",
+    "PASS [   0.107s] ( 4541/15696) rhwp::regression_suite_002 issue_10555_middle_row_piece_content_frame::table_moved_below_pre_emitted_anchor_drops_paragraph_offset",
+    "PASS [   0.209s] ( 5640/15696) rhwp::regression_suite_005 issue_10093_hwpx_declared_row_count::declared_row_count_beyond_rows_reads_as_actual_rows",
+    "PASS [   0.309s] ( 5860/15696) rhwp::regression_suite_005 issue_9060_oda_para_offset_table_next_page::empty_host_successor_stays_with_the_host_and_next_paragraph_follows_the_table_end",
+    "PASS [   0.302s] ( 5861/15696) rhwp::regression_suite_005 issue_9060_oda_para_offset_table_next_page::page_count_matches_hancom_print",
+    "PASS [   0.310s] ( 5862/15696) rhwp::regression_suite_005 issue_9060_oda_para_offset_table_next_page::oversized_centered_inline_table_starts_at_the_stored_line_left",
+    "PASS [   0.320s] ( 5863/15696) rhwp::regression_suite_005 issue_9060_oda_para_offset_table_next_page::page_filling_inline_table_keeps_its_stored_page_top_margin",
+    "PASS [   0.337s] ( 5873/15696) rhwp::regression_suite_005 issue_9060_oda_para_offset_table_next_page::table_continuation_and_following_paragraphs_keep_page_ownership",
+    "PASS [   0.334s] ( 5877/15696) rhwp::regression_suite_005 issue_9060_oda_para_offset_table_next_page::table_opens_next_page_at_body_top_without_paragraph_offset",
+    "PASS [   0.085s] ( 6524/15696) rhwp::regression_suite_007 issue_6143_float_table_page_offset::issue_6143_deferred_float_table_starts_at_page_top",
+    "PASS [   0.076s] ( 6757/15696) rhwp::regression_suite_007 nars_mediation_text_step_not_rewind::photo_line_after_text_height_step_stays_on_page_two_with_preceding_text",
+    "PASS [   0.101s] ( 8280/15696) rhwp::regression_suite_011 issue_7552_page_break_first_margin_origin::empty_table_host_opens_at_previous_stored_line_end",
+    "PASS [   0.349s] ( 8281/15696) rhwp::regression_suite_011 issue_7552_page_break_first_margin_origin::caption_table_on_page_break_page_starts_below_previous_paragraph",
+    "PASS [   0.355s] ( 8282/15696) rhwp::regression_suite_011 issue_7552_page_break_first_margin_origin::page_break_first_paragraph_keeps_stored_ladder_distance",
+    "PASS [   0.153s] ( 8283/15696) rhwp::regression_suite_011 issue_7552_page_break_first_margin_origin::row_sibling_reset_keeps_padless_cell_line_on_first_fragment_page",
+    "PASS [   0.116s] ( 8284/15696) rhwp::regression_suite_011 issue_7552_page_break_first_margin_origin::stored_caption_and_body_split_keep_their_own_origins_and_content",
+    "PASS [   0.110s] ( 8286/15696) rhwp::regression_suite_011 issue_7552_page_break_first_margin_origin::stored_cell_reset_line_stays_on_first_fragment_page",
+    "PASS [   0.997s] (13344/15696) rhwp::regression_suite_023 issue_8153_ordinary_row_physical_remainder::hwpx_ordinary_row_physical_remainder_survives_multiple_content_frames",
+    "PASS [   1.078s] (13345/15696) rhwp::regression_suite_023 issue_8153_ordinary_row_physical_remainder::hwp_ordinary_row_physical_remainder_survives_multiple_content_frames"
+  ],
+  "minimal_font": {
+    "sandbox_profile_sha256": "c6c5877260ad6f43157497ca0798d43a2248d46f0cb30245a458dd959254289f",
+    "environment": "Mac"
+  },
+  "native_skia_lib": [
+    {
+      "passed": 3855,
+      "failed": 0,
+      "ignored": 11
+    },
+    {
+      "passed": 15,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 165,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    }
+  ],
+  "native_skia_modules": [
+    {
+      "module": "cli_exit_codes_native",
+      "runs": [
+        {
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0
+        }
+      ]
+    },
+    {
+      "module": "issue_1144_native",
+      "runs": [
+        {
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0
+        }
+      ]
+    },
+    {
+      "module": "issue_2083_hide_fill_page_background",
+      "runs": [
+        {
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0
+        }
+      ]
+    },
+    {
+      "module": "issue_2225_missing_picture_placeholder",
+      "runs": [
+        {
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0
+        }
+      ]
+    },
+    {
+      "module": "issue_2292_chart_png_clip",
+      "runs": [
+        {
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0
+        }
+      ]
+    },
+    {
+      "module": "issue_2293_chart_png_text",
+      "runs": [
+        {
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0
+        }
+      ]
+    },
+    {
+      "module": "issue_4961_font_decision_trace",
+      "runs": [
+        {
+          "passed": 12,
+          "failed": 0,
+          "ignored": 0
+        }
+      ]
+    },
+    {
+      "module": "issue_536_native_region_cache",
+      "runs": [
+        {
+          "passed": 48,
+          "failed": 0,
+          "ignored": 0
+        }
+      ]
+    },
+    {
+      "module": "issue_7820_sixel_contract",
+      "runs": [
+        {
+          "passed": 7,
+          "failed": 0,
+          "ignored": 0
+        }
+      ]
+    },
+    {
+      "module": "issue_7902_original_frame_and_content",
+      "runs": [
+        {
+          "passed": 7,
+          "failed": 0,
+          "ignored": 0
+        }
+      ]
+    },
+    {
+      "module": "issue_7950_pdf_paint",
+      "runs": [
+        {
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0
+        }
+      ]
+    },
+    {
+      "module": "issue_8150_kitty_contract",
+      "runs": [
+        {
+          "passed": 8,
+          "failed": 0,
+          "ignored": 0
+        }
+      ]
+    },
+    {
+      "module": "issue_8153_opaque_mixed_axis_image_sampling",
+      "runs": [
+        {
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0
+        }
+      ]
+    },
+    {
+      "module": "issue_8153_print_glyph_geometry",
+      "runs": [
+        {
+          "passed": 9,
+          "failed": 0,
+          "ignored": 0
+        }
+      ]
+    },
+    {
+      "module": "issue_8153_symbol_fallback",
+      "runs": [
+        {
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0
+        }
+      ]
+    },
+    {
+      "module": "issue_8160_hwp2022_paragraph_relations",
+      "runs": [
+        {
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0
+        }
+      ]
+    },
+    {
+      "module": "native_fractional_glyph_origin",
+      "runs": [
+        {
+          "passed": 7,
+          "failed": 0,
+          "ignored": 0
+        }
+      ]
+    },
+    {
+      "module": "render_p37_direct_pdf_export",
+      "runs": [
+        {
+          "passed": 51,
+          "failed": 0,
+          "ignored": 0
+        }
+      ]
+    },
+    {
+      "module": "skia_host_surface",
+      "runs": [
+        {
+          "passed": 13,
+          "failed": 0,
+          "ignored": 0
+        }
+      ]
+    },
+    {
+      "module": "skia_native_glyph_replay",
+      "runs": [
+        {
+          "passed": 26,
+          "failed": 0,
+          "ignored": 0
+        }
+      ]
+    },
+    {
+      "module": "skia_region_plan",
+      "runs": [
+        {
+          "passed": 10,
+          "failed": 0,
+          "ignored": 0
+        }
+      ]
+    }
+  ],
+  "gates": {
+    "full-nextest": 0,
+    "native-skia-build": 0,
+    "native-skia-lib": 0,
+    "native-skia-cli_exit_codes_native": 0,
+    "native-skia-issue_1144_native": 0,
+    "native-skia-issue_2225_missing_picture_placeholder": 0,
+    "native-skia-render_p37_direct_pdf_export": 0,
+    "native-skia-issue_7950_pdf_paint": 0,
+    "native-skia-issue_2083_hide_fill_page_background": 0,
+    "native-skia-issue_2292_chart_png_clip": 0,
+    "native-skia-issue_2293_chart_png_text": 0,
+    "native-skia-issue_7820_sixel_contract": 0,
+    "native-skia-issue_8150_kitty_contract": 0,
+    "native-skia-issue_4961_font_decision_trace": 0,
+    "native-skia-issue_7902_original_frame_and_content": 0,
+    "native-skia-issue_8160_hwp2022_paragraph_relations": 0,
+    "native-skia-native_fractional_glyph_origin": 0,
+    "native-skia-skia_native_glyph_replay": 0,
+    "native-skia-issue_8153_opaque_mixed_axis_image_sampling": 0,
+    "native-skia-issue_8153_print_glyph_geometry": 0,
+    "native-skia-issue_8153_symbol_fallback": 0,
+    "native-skia-issue_536_native_region_cache": 0,
+    "native-skia-skia_region_plan": 0,
+    "native-skia-skia_host_surface": 0,
+    "fmt": 0,
+    "clippy-native": 0,
+    "clippy-wasm": 0,
+    "workspace-build": 0,
+    "clippy-workspace": 0,
+    "suite-manifest": 0
+  },
+  "studio_exit": 0,
+  "studio_driver": [
+    "2026-12-21T03:01:52+09:00 Studio build passed",
+    "2026-12-21T03:02:00+09:00 Studio E2E passed"
+  ],
+  "replay_logs_sha256": {
+    "native-edit-probe.log": "c6afea6e125acd757b10e8acd191ce8cd1af35555376d75a884896049610bb59",
+    "wasm-edit-xml.log": "a0bc4340aea767f47532afa5af152ce85736b720eecef7df9347132747efb5f6",
+    "wasm-7536-9803.log": "1b867c9437ed3a6510098508eee6633d252b90d9805002f5832195f1911afa9c",
+    "studio-9767-e2e.log": "13c9130eac00ea6a59ffc2e89f016ba54c62610711a98f0ff0df5a78b7cffad3",
+    "fresh-wasm.log": "02b7f9b05efd8b98d63ddd4065ec4e6bc0ebed4184e9dcb60329962508b249a1"
+  }
+}

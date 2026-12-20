@@ -850,12 +850,26 @@ impl DocumentCore {
                 merge_first,
             );
         }
-        let answer = self.nested_split(section_idx, parent_para_idx, path, |t| {
-            t.split_cell_into(row, col, n_rows, m_cols, equal_row_height, merge_first)
-        })?;
+        let cell_count =
+            self.with_nested_structure(section_idx, parent_para_idx, path, |doc, control_idx| {
+                doc.split_table_cell_into_edit(
+                    section_idx,
+                    parent_para_idx,
+                    control_idx,
+                    row,
+                    col,
+                    n_rows,
+                    m_cols,
+                    equal_row_height,
+                    merge_first,
+                )
+            })?;
         self.document.sections[section_idx].raw_stream = None;
         self.finish_nested_table_edit(section_idx, parent_para_idx, path);
-        Ok(answer)
+        Ok(crate::document_core::helpers::json_ok_with(&format!(
+            "\"cellCount\":{}",
+            cell_count
+        )))
     }
 
     /// 경로가 가리키는 표의 범위 셀을 N줄 × M칸으로 나눈다 (`split_table_cells_in_range_native`의 경로판).
@@ -982,15 +996,13 @@ impl DocumentCore {
         }
         let table = self.nested_table(section_idx, parent_para_idx, path)?;
         let bounds = match axis {
-            crate::model::table::CellSizeAxis::Width => table
-                .column_bounds()
-                .ok_or_else(|| error("행마다 칸 경계가 달라 셀 너비를 같게 맞출 수 없습니다"))?,
-            crate::model::table::CellSizeAxis::Height => self.drawn_row_bounds(table, None),
+            crate::model::table::CellSizeAxis::Width => table.column_bounds(),
+            crate::model::table::CellSizeAxis::Height => Some(self.drawn_row_bounds(table, None)),
         };
         // 문서를 건드리기 전에 사본으로 거절·무변화를 가린다.
         if table
             .clone()
-            .equalize_cell_block_with_change(axis, block, &bounds)
+            .equalize_cell_block_for_edit(axis, block, bounds.as_deref())
             .map_err(error)?
             .is_none()
         {
@@ -1004,7 +1016,7 @@ impl DocumentCore {
                     control_idx,
                     block,
                     axis,
-                    &bounds,
+                    bounds.as_deref(),
                 )?
                 .ok_or_else(|| error("셀 크기를 같게 맞추지 못했습니다"))
             })?;

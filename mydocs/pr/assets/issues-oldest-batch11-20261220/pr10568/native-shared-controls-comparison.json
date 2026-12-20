@@ -1,0 +1,62 @@
+[
+  {
+    "key": "handbook",
+    "pages": 383,
+    "minimum": "99.97",
+    "source_minimum": "99.97",
+    "source_tsv": "mydocs/pr/assets/issue_1094_large_table/native/handbook/silhouette.tsv",
+    "candidate_tsv": "output/pr-review/issues-oldest-batch11-20261220/rebase-10568/protected/native/handbook-hwpx/handbook-hwpx/silhouette.tsv",
+    "below_98": [],
+    "declines": [],
+    "increases": [],
+    "supply_condition": "official protected condition; source-specific fallback is measured separately"
+  },
+  {
+    "key": "re-03-latin-only-hancom",
+    "pages": 1,
+    "minimum": "100.00",
+    "source_minimum": "100.00",
+    "source_tsv": "mydocs/pr/assets/issue_1094_large_table/native/re-03-latin-only-hancom/silhouette.tsv",
+    "candidate_tsv": "output/pr-review/issues-oldest-batch11-20261220/rebase-10568/protected/native/seo-re-03-latin/seo-re-03-latin/silhouette.tsv",
+    "below_98": [],
+    "declines": [],
+    "increases": [],
+    "supply_condition": "official protected condition; source-specific fallback is measured separately"
+  },
+  {
+    "key": "angle-2400",
+    "pages": 1,
+    "minimum": "100.00",
+    "source_minimum": "100.00",
+    "source_tsv": "mydocs/pr/assets/issue_1094_large_table/native/angle-2400/silhouette.tsv",
+    "candidate_tsv": "output/pr-review/issues-oldest-batch11-20261220/rebase-10568/protected/native/angle-narrow/angle-narrow/silhouette.tsv",
+    "below_98": [],
+    "declines": [],
+    "increases": [],
+    "supply_condition": "official protected condition; source-specific fallback is measured separately"
+  },
+  {
+    "key": "pic-crop-01",
+    "pages": 1,
+    "minimum": "100.00",
+    "source_minimum": "100.00",
+    "source_tsv": "mydocs/pr/assets/issue_1094_large_table/native/pic-crop-01/silhouette.tsv",
+    "candidate_tsv": "output/pr-review/issues-oldest-batch11-20261220/rebase-10568/protected/native/seo-pic-crop-01/seo-pic-crop-01/silhouette.tsv",
+    "below_98": [],
+    "declines": [],
+    "increases": [],
+    "supply_condition": "official protected condition; source-specific fallback is measured separately"
+  },
+  {
+    "key": "shape-group-02",
+    "pages": 1,
+    "minimum": "100.00",
+    "source_minimum": "100.00",
+    "source_tsv": "mydocs/pr/assets/issue_1094_large_table/native/shape-group-02/silhouette.tsv",
+    "candidate_tsv": "output/pr-review/issues-oldest-batch11-20261220/rebase-10568/protected/native/seo-shape-group-02/seo-shape-group-02/silhouette.tsv",
+    "below_98": [],
+    "declines": [],
+    "increases": [],
+    "supply_condition": "official protected condition; source-specific fallback is measured separately"
+  }
+]

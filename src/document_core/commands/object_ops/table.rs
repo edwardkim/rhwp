@@ -276,6 +276,17 @@ impl DocumentCore {
                 Some(Control::Picture(pic)) => pic,
                 _ => return Ok(()),
             };
+            // #9749: front/behind pictures remain anchored to the cell, but
+            // do not reserve its text-flow height. Hangul retains flowWithText.
+            if !pic.common.treat_as_char
+                && matches!(
+                    pic.common.text_wrap,
+                    crate::model::shape::TextWrap::InFrontOfText
+                        | crate::model::shape::TextWrap::BehindText
+                )
+            {
+                return Ok(());
+            }
             let take_place_flow_offset = Self::take_place_picture_flow_offset(pic);
             if table.common.treat_as_char {
                 if let Some(flow_offset) = take_place_flow_offset {

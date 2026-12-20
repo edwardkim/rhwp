@@ -451,6 +451,7 @@ impl FontEnvironment {
         // 원 프로그램·문서 대체·공개 대체가 모두 없는 TTF 원본의 한컴 기본 대체.
         // 표시 face 치환만 기록하며 프로그램 선택(TrueType 전진 소유)은 만들지 않는다.
         let mut display_defaults = BTreeMap::<String, Option<String>>::new();
+        let mut missing_natural_sources = std::collections::BTreeSet::new();
         for (language_slot, font_id, request) in Self::document_requests_with_slots(doc_info) {
             let original_names = program_names(&request.source);
             // 원 프로그램의 설치 별칭 안에서만 TTF → CFF OpenType 순서를 적용한다.
@@ -468,7 +469,7 @@ impl FontEnvironment {
                 })
                 .or_else(|| request.primary.iter().find_map(|name| resolve(name)));
             let primary_present = primary.is_some();
-            let candidate = if let Some(program) = primary {
+            let mut candidate = if let Some(program) = primary {
                 // 원본 선언은 HFT지만 실제로 준비된 동일 주 프로그램은 TTF일 수 있다.
                 // 존재 확인으로 끝내지 않고 프로그램 신원을 공통 스타일 해소에 전달한다.
                 // 치환 family와 원 HFT 프로그램 출처는 이 주 프로그램 인증이 아니다.
@@ -508,6 +509,44 @@ impl FontEnvironment {
                             })
                     })
             };
+            // #9707: an absent, unmeasured TTF has no source advances to retain.
+            // Resolve the actual default in each language slot before collapsing
+            // equal program choices. A different document substitute in another
+            // slot must not erase this slot's default.
+            let unmeasured_ttf = !primary_present
+                && !public_fallback_blocked_sources.contains(&request.source)
+                && doc_info
+                    .font_faces
+                    .get(language_slot)
+                    .and_then(|faces| faces.get(font_id as usize))
+                    .is_some_and(|font| {
+                        font.alt_type == 1
+                            && !font.is_embedded
+                            && font.native_program.is_none()
+                            && !hancom_builtin_hft_name(&font.name)
+                    })
+                && original_names.iter().all(|name| {
+                    super::font_metrics_data::find_metric(name, false, false).is_none()
+                        && super::font_metrics_data::find_metric(name, true, false).is_none()
+                });
+            if unmeasured_ttf && candidate.is_none() {
+                candidate = request
+                    .hancom_missing_default
+                    .iter()
+                    .find_map(|name| resolve(name))
+                    .filter(|program| program.true_type && !embedded.contains(&program.family))
+                    .map(|program| (program, None));
+            }
+            if unmeasured_ttf
+                && candidate.as_ref().is_some_and(|(program, rule)| {
+                    rule.is_none()
+                        && program.true_type
+                        && (request.substitute.contains(&program.query)
+                            || request.hancom_missing_default.contains(&program.query))
+                })
+            {
+                missing_natural_sources.insert(request.source.clone());
+            }
             if candidate.is_none()
                 && !primary_present
                 && !public_fallback_blocked_sources.contains(&request.source)
@@ -683,6 +722,11 @@ impl FontEnvironment {
         {
             return Ok(None);
         }
+        for source in &missing_natural_sources {
+            digest.update(b"missing-ttf-natural\0");
+            digest.update(source.as_bytes());
+            digest.update([0]);
+        }
         let environment = Self {
             id: format!(
                 "declared-program-{}",
@@ -697,7 +741,7 @@ impl FontEnvironment {
             selection_rules,
             true_type_faces: true_type_faces.into_iter().collect(),
             preserve_source_metrics: Some(true),
-            replace_source_metrics_for: Vec::new(),
+            replace_source_metrics_for: missing_natural_sources.into_iter().collect(),
             hci_poppy_italic_program: None,
             glyph_fallbacks: BTreeMap::new(),
             document_glyph_fallbacks: Vec::new(),
@@ -1088,9 +1132,30 @@ impl FontEnvironment {
                 })
     }
 
+    pub(crate) fn has_missing_ttf_natural_replacement(
+        &self,
+        source: &str,
+        language_slot: usize,
+        font_id: u16,
+    ) -> bool {
+        self.replace_source_metrics_for
+            .iter()
+            .any(|name| name == source)
+            && self
+                .selected_program_query_for(source, language_slot, font_id)
+                .is_some_and(|query| !program_names(source).iter().any(|name| name == query))
+            && self
+                .selected_program_identity_for(source, language_slot, font_id)
+                .is_some()
+    }
+
     pub(crate) fn has_scoped_natural_replacements(&self) -> bool {
         self.document_substitutions.iter().any(|slot| {
             self.has_scoped_natural_replacement(&slot.source, slot.language_slot, slot.font_id)
+        }) || self.replace_source_metrics_for.iter().any(|source| {
+            self.selected_programs
+                .get(source)
+                .is_some_and(|program| !program_names(source).contains(&program.query))
         })
     }
 

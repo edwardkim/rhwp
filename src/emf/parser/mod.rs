@@ -64,6 +64,7 @@ const RT_STROKE_AND_FILL_PATH: u32 = 0x0000003F;
 const RT_STROKE_PATH: u32 = 0x00000040;
 // 텍스트/비트맵 (단계 13)
 const RT_EXT_TEXT_OUT_W: u32 = 0x00000054;
+const RT_BIT_BLT: u32 = 0x0000004C;
 const RT_STRETCH_DI_BITS: u32 = 0x00000051;
 // 코멘트 — EMF+ 이중 스트림 판별용 (단계 밖, #5637)
 const RT_COMMENT: u32 = 0x00000046;
@@ -137,6 +138,7 @@ fn is_paintable(record: &Record) -> bool {
     matches!(
         record,
         Record::StretchDIBits(_)
+            | Record::PatternBlt(_)
             | Record::ExtTextOutW(_)
             | Record::Rectangle(_)
             | Record::Ellipse(_)
@@ -410,6 +412,16 @@ fn dispatch(record_type: u32, c: &mut Cursor<'_>, payload_len: usize) -> Result<
         }
 
         // 비트맵
+        RT_BIT_BLT => {
+            let payload = c.full_buf();
+            match bitmap::parse_pattern_blt(payload) {
+                Some(blt) => Record::PatternBlt(blt),
+                None => Record::Unknown {
+                    record_type,
+                    payload: payload.to_vec(),
+                },
+            }
+        }
         RT_STRETCH_DI_BITS => {
             let payload = c.full_buf();
             Record::StretchDIBits(bitmap::parse(payload)?)

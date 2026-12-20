@@ -1,5 +1,66 @@
+//! 관계형·고정형: 실제 원본 및 독립 기대값 검증.
+//! 주석 갱신: 2026-12-20 21:57 KST (+0900). 이전 변경: db747cba09 2026-12-20T16:19:16+09:00.
+//! 측정일 2026-12-20, 96 DPI Visual Sweep raw 실루엣: 9566, Native 2쪽 최저 99.64%, fresh WASM 2쪽 최저 99.53%.
+//! Native 쪽별 점수: 99.64, 100.00%.
+//! WASM 쪽별 점수: 99.53, 100.00%.
+//! Native 근거: mydocs/pr/assets/issues-oldest-batch11-20261220/9566/native/silhouette.tsv.
+//! WASM 근거: mydocs/pr/assets/issues-oldest-batch11-20261220/9566/wasm/silhouette.tsv.
+//!
 //! #9566: rewriting a Hancom section must not transfer its cell metrics to rhwp.
-use rhwp::{diagnostics::render_geom_diff::diff_render_geometry, DocumentCore};
+use rhwp::{
+    diagnostics::render_geom_diff::diff_render_geometry,
+    renderer::render_tree::{RenderNode, RenderNodeType},
+    DocumentCore,
+};
+
+fn collect_tables<'a>(node: &'a RenderNode, tables: &mut Vec<&'a RenderNode>) {
+    if matches!(node.node_type, RenderNodeType::Table(_)) {
+        tables.push(node);
+    }
+    for child in &node.children {
+        collect_tables(child, tables);
+    }
+}
+
+#[test]
+fn organization_grid_and_budget_symbol_preserve_print_positions() {
+    let doc =
+        DocumentCore::from_bytes(include_bytes!("../../samples/multi-table-001.hwp")).unwrap();
+    let tree = doc.build_page_render_tree(1).unwrap();
+    let mut tables = Vec::new();
+    collect_tables(&tree.root, &mut tables);
+    let chart = tables.iter().find(|node| {
+        matches!(&node.node_type, RenderNodeType::Table(table) if table.para_index == Some(19))
+    }).expect("organization chart");
+    let terminal_row = chart.children.iter().find(|node| {
+        matches!(&node.node_type, RenderNodeType::TableCell(cell) if cell.row == 23 && cell.col == 0)
+    }).expect("terminal chart row");
+    // Original 13901 HU outer height and 9400 HU prefix. The independent
+    // Print terminal border starts at 274.42px and ends at 334.35px.
+    assert!((chart.bbox.height - 13901.0 / 75.0).abs() <= 0.5);
+    assert!((terminal_row.bbox.y - chart.bbox.y - 9400.0 / 75.0).abs() <= 0.5);
+
+    let trace: serde_json::Value = serde_json::from_str(
+        &doc.get_font_decision_trace_native(1, r#"{"maxCharacters":4096}"#)
+            .unwrap(),
+    )
+    .unwrap();
+    let dots: Vec<_> = trace["records"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|record| {
+            record["source"]["character"] == "⋅" && record["document"]["face"] == "맑은 고딕"
+        })
+        .collect();
+    assert_eq!(dots.len(), 7);
+    for dot in dots {
+        let shape = &doc.document().doc_info.char_shapes
+            [dot["source"]["charShapeId"].as_u64().unwrap() as usize];
+        let width = dot["layoutMetric"]["baseAdvanceHwpunit"].as_f64().unwrap();
+        assert!((width - f64::from(shape.base_size) * 970.0 / 1000.0).abs() <= 1.0);
+    }
+}
 
 fn assert_same_layout(before: &DocumentCore, after: &DocumentCore, label: &str) {
     let diff = diff_render_geometry(before, after).unwrap();

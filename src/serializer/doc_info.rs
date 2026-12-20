@@ -957,6 +957,19 @@ fn write_serialize_bullet<W: std::io::Write>(
     }
 
     // 체크 글머리표 문자 (WCHAR)
+    if bullet.check_bullet_char != '\0'
+        || bullet.raw_data.as_ref().is_some_and(|raw| raw.len() >= 25)
+    {
+        w.write_u8(
+            bullet
+                .raw_data
+                .as_ref()
+                .filter(|raw| raw.len() >= 25)
+                .and_then(|raw| raw.get(22))
+                .copied()
+                .unwrap_or(0),
+        )?;
+    }
     w.write_u16(char_to_wchar(bullet.check_bullet_char))?;
 
     Ok(())

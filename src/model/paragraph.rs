@@ -2306,13 +2306,17 @@ impl Paragraph {
                         Some(Control::Field(field)) if field.field_type == FieldType::Hyperlink));
             let is_caret_memo = fr.start_char_idx == fr.end_char_idx
                 && is_memo_control(self.controls.get(fr.control_idx));
-            // The text is before the object and therefore before a memo that opens
-            // after that object in the same gap. Both memo boundaries must move.
-            let before_memo = fr.start_char_idx == char_offset
+            // Text inserted before an object is also before a memo or empty
+            // hyperlink whose opening slot follows that object in the same gap.
+            // Both field boundaries must move with their physical slots.
+            let before_following_field = fr.start_char_idx == char_offset
                 && before_object.is_some_and(|(_, index)| index < fr.control_idx)
-                && is_memo_control(self.controls.get(fr.control_idx));
+                && (is_memo_control(self.controls.get(fr.control_idx))
+                    || (fr.start_char_idx == fr.end_char_idx
+                        && matches!(self.controls.get(fr.control_idx),
+                            Some(Control::Field(field)) if field.field_type == FieldType::Hyperlink)));
             if fr.start_char_idx > char_offset
-                || before_memo
+                || before_following_field
                 || (outside
                     && fr.start_char_idx == char_offset
                     && fr.start_char_idx < fr.end_char_idx)
@@ -2320,7 +2324,8 @@ impl Paragraph {
                 fr.start_char_idx += inserted_len;
             }
             if fr.end_char_idx > char_offset
-                || (fr.end_char_idx == char_offset && (before_memo || (!outside && !is_caret_memo)))
+                || (fr.end_char_idx == char_offset
+                    && (before_following_field || (!outside && !is_caret_memo)))
             {
                 fr.end_char_idx += inserted_len;
             }

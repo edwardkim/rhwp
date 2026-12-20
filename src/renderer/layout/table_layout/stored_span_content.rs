@@ -6,6 +6,21 @@ use crate::renderer::hwpunit_to_px;
 
 use super::{unit_diagnostics, CellUnit, LayoutEngine, ResolvedStyleSet};
 
+// Reject unrelated cells before summing row heights for the candidate span.
+fn ending_span_candidate(
+    cell: &Cell,
+    start_row: usize,
+    start_cut: &[usize],
+    start_row_height_override: Option<f64>,
+    end_row: usize,
+) -> bool {
+    let row = usize::from(cell.row);
+    cell.row_span > 1
+        && row + usize::from(cell.row_span) == end_row
+        && (row > start_row
+            || (row == start_row && start_cut.is_empty() && start_row_height_override.is_none()))
+}
+
 impl LayoutEngine {
     /// 온전한 행 경계의 수용 상자가 이미 소유한 빈 하단 띠다.
     /// 내용·안여백·앞 조각의 띠를 반영한 자연 행 높이와 비교하므로
@@ -123,13 +138,14 @@ impl LayoutEngine {
         cell_box: f64,
         styles: &ResolvedStyleSet,
     ) -> Option<usize> {
-        let cell_row = usize::from(cell.row);
         if end_row_height_override.is_none()
-            || cell.row_span <= 1
-            || cell_row + usize::from(cell.row_span) != end_row
-            || cell_row < start_row
-            || (cell_row == start_row
-                && (!start_cut.is_empty() || start_row_height_override.is_some()))
+            || !ending_span_candidate(
+                cell,
+                start_row,
+                start_cut,
+                start_row_height_override,
+                end_row,
+            )
         {
             return None;
         }
@@ -152,17 +168,15 @@ impl LayoutEngine {
         styles: &ResolvedStyleSet,
     ) -> Option<f64> {
         let spacing = hwpunit_to_px(table.cell_spacing as i32, self.dpi);
-        table
-            .cells
-            .iter()
+        self.spanning_cells(table)
             .filter(|cell| {
-                let cell_row = usize::from(cell.row);
-                cell.row_span > 1
-                    && cell_row + usize::from(cell.row_span) == row + 1
-                    && (cell_row > start_row
-                        || (cell_row == start_row
-                            && start_cut.is_empty()
-                            && start_row_height_override.is_none()))
+                ending_span_candidate(
+                    cell,
+                    start_row,
+                    start_cut,
+                    start_row_height_override,
+                    row + 1,
+                )
             })
             .filter_map(|cell| {
                 let prefix = (usize::from(cell.row)..row)
@@ -193,7 +207,16 @@ impl LayoutEngine {
             return false;
         };
         let spacing = hwpunit_to_px(table.cell_spacing as i32, self.dpi);
-        table.cells.iter().any(|cell| {
+        self.spanning_cells(table).any(|cell| {
+            if !ending_span_candidate(
+                cell,
+                start_row,
+                start_cut,
+                start_row_height_override,
+                end_row,
+            ) {
+                return false;
+            }
             let prefix = (usize::from(cell.row)..last)
                 .map(|r| resolved_row_heights.get(r).copied().unwrap_or(0.0) + spacing)
                 .sum::<f64>();

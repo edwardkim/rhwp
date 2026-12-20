@@ -307,6 +307,16 @@ pub fn extract_tab_leaders_with_extended(
     let mut tab_idx = 0usize; // tab_extended 인덱스
     for (i, c) in text.chars().enumerate() {
         if c == '\t' && i + 1 < positions.len() {
+            // A stored left tab with an explicit empty fill owns its advance.
+            // Replaying a later TabDef leader here invents ink that the saved
+            // tab never carried (for example, a short terminal tab in a narrow
+            // column). The run-relative inline list has the correct ordinal.
+            if style.inline_tabs.get(tab_idx).is_some_and(|extension| {
+                extension[2] == 0x0100 && (extension[0] != 0 || extension[1] != 0)
+            }) {
+                tab_idx += 1;
+                continue;
+            }
             let before_x = positions[i];
             let after_x = positions[i + 1];
             let has_more_tabs_after = chars.iter().skip(i + 1).any(|ch| *ch == '\t');
