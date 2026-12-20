@@ -209,11 +209,9 @@ fn replacement_is_exposed_to_mcp() {
         .unwrap();
     assert!(result.status.success());
     let value: serde_json::Value = serde_json::from_slice(&result.stdout).unwrap();
-    assert!(
-        value["tools"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .any(|t| t["name"] == "hwp_replace_image")
-    );
+    assert!(value["tools"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|t| t["name"] == "hwp_replace_image"));
 }

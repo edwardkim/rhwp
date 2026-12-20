@@ -7349,7 +7349,8 @@ impl DocumentCore {
             } else {
                 None
             };
-            let paragraph_geometry_changed = relative_tables.is_some() || cached_frames.is_some()
+            let paragraph_geometry_changed = relative_tables.is_some()
+                || cached_frames.is_some()
                 || stored_equation_ladder.is_some()
                 || stored_word_tails.is_some()
                 || math_textboxes.is_some()

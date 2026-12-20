@@ -1564,10 +1564,13 @@ impl LayoutEngine {
                                 + align_offset
                                 + preceding_width
                                 + hwpunit_to_px(i32::from(nested.outer_margin_left), self.dpi);
-                            let table_y = para.line_segs.get(line).map_or(
-                                para_y_before_compose,
-                                |seg| text_y_start + hwpunit_to_px(seg.vertical_pos, self.dpi),
-                            ) + hwpunit_to_px(i32::from(nested.outer_margin_top), self.dpi);
+                            let table_y = para
+                                .line_segs
+                                .get(line)
+                                .map_or(para_y_before_compose, |seg| {
+                                    text_y_start + hwpunit_to_px(seg.vertical_pos, self.dpi)
+                                })
+                                + hwpunit_to_px(i32::from(nested.outer_margin_top), self.dpi);
                             let nested_ctx = ctx.clone().map(|mut context| {
                                 context.path.push(CellPathEntry {
                                     control_index: ctrl_idx,

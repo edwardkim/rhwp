@@ -116,3 +116,7 @@ docs1095/10607.hwp	1
 # #9817 신규 공개 샘플(운문산 5장 원본, 한컴 2020 Print 21쪽): 12쪽 글줄 2개의 줄 상자 너비가 용지 오른쪽을 4.5px 넘는다. 보이는 글자의
 # 오른쪽 끝은 한컴·Native 모두 779px(용지 816px)이고 raw 99.92% 다. 수정 전(devel 24b460ac68)과 같은 2건.
 issue9817/unmunsan_ch5.hwp	2
+# #8733: Hancom Print 자체의 종이 오른쪽 밖 물리 표 경계 복원. 독립 PDF와 전쪽 비교 근거는 batch08 corpus-registration.json.
+issue8733/original.hwp	7
+issue8733/original.hwpx	13
+issue8733/relative-width.hwpx	2

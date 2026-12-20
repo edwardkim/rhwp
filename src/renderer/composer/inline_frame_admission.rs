@@ -1,6 +1,6 @@
 //! 저장 줄이 없는 인라인 호스트를 측정·배치의 같은 프레임에 연결한다.
 
-use super::{Control, Paragraph, line_breaking};
+use super::{line_breaking, Control, Paragraph};
 use crate::model::paragraph::LineSeg;
 use crate::renderer::layout_frame::ParagraphBox;
 use crate::renderer::style_resolver::ResolvedStyleSet;

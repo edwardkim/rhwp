@@ -475,8 +475,16 @@ pub(crate) fn declared_tail_row_height(
                 !paragraph.text.trim().is_empty()
                     && !paragraph.text.contains(['\r', '\n'])
                     && paragraph.line_segs.len() <= 1
-                    && crate::renderer::float_placement::parallel_text_cell_float_band_height(&paragraph.controls, dpi)
-                        .is_some_and(|band| band + hwpunit_to_px(cell.effective_vertical_padding_hu(&table.padding), dpi) > hwpunit_to_px(cell.height as i32, dpi) + 0.5)
+                    && crate::renderer::float_placement::parallel_text_cell_float_band_height(
+                        &paragraph.controls,
+                        dpi,
+                    )
+                    .is_some_and(|band| {
+                        band + hwpunit_to_px(
+                            cell.effective_vertical_padding_hu(&table.padding),
+                            dpi,
+                        ) > hwpunit_to_px(cell.height as i32, dpi) + 0.5
+                    })
             })
     }) {
         return None;

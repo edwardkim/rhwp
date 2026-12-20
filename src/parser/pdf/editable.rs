@@ -61,7 +61,7 @@ pub(super) fn page_frames(
         .is_some_and(|items| {
             items
                 .iter()
-                .any(|item| item["edgeCount"].as_u64().is_some_and(|n| n >= 5))
+                .any(|item| item["edgeCount"].as_u64().is_some_and(|n| n >= 8))
         });
     let mut states = std::collections::BTreeMap::new();
     let mut positioned_regions = std::collections::BTreeSet::new();
@@ -74,7 +74,15 @@ pub(super) fn page_frames(
             let state = states.get(&region).copied().unwrap_or(0u8);
             let next = match (state, frame["status"].as_str()) {
                 (0, Some("paragraph_ir")) => 1,
-                (1, Some("retained_positioned_spans")) => 2,
+                (1, Some("retained_positioned_spans"))
+                    if unresolved_grid
+                        || frame["reason"].as_str().is_some_and(|reason| {
+                            reason == "unresolved_region_ended"
+                                || reason.starts_with("body source rows require separate owners")
+                        }) =>
+                {
+                    2
+                }
                 (2, Some("paragraph_ir")) => {
                     allocation.insert_set(&mut positioned_regions, region)?;
                     3
@@ -1370,11 +1378,12 @@ pub(super) fn reflow(
             .unwrap_or(0)
             .saturating_add(1);
         let maximum_margin = (height - margin_top - required_bottom).max(0);
+        // A witnessed column cut takes precedence over the terminal advance:
+        // the source proves that the next row did not fit at that boundary.
         let fitted = column_cut_bottom(&section.paragraphs)
-            .map_or(margin_bottom, |bottom| {
-                margin_bottom.max(height - margin_top - bottom)
-            })
-            .min(maximum_margin);
+            .map_or(margin_bottom.min(maximum_margin), |bottom| {
+                (height - margin_top - bottom).max(0)
+            });
         if fitted != margin_bottom {
             section.section_def.page_def.margin_bottom = fitted as u32;
             for paragraph in &mut section.paragraphs {

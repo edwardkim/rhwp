@@ -8,9 +8,9 @@ use rhwp::provenance;
 use rhwp::schema_registry::ENVELOPE_SCHEMA_VERSION;
 
 use super::runtime::{
-    EditOutputFormat, edit_output_format, edit_serialize, edit_verify_report, finish_edit_write,
+    edit_output_format, edit_serialize, edit_verify_report, finish_edit_write, EditOutputFormat,
 };
-use crate::{EXIT_OK, EXIT_RUNTIME, EXIT_USAGE, load_document};
+use crate::{load_document, EXIT_OK, EXIT_RUNTIME, EXIT_USAGE};
 
 /// [#3719 §6-5] `edit insert-image` 가 받는 그림 형식.
 ///

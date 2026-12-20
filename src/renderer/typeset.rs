@@ -1052,8 +1052,13 @@ fn terminal_tac_visible_prefix(para: &Paragraph, owner: usize) -> bool {
         && para.control_text_positions()[0] == para.text.chars().count()
         && para.control_utf16_positions()[0] == para.line_segs[owner].text_start
         && stored_prefix_lines_have_visible_text(para, owner)
-        && para.line_segs[..owner].iter().all(|line| line.line_height > 0 && line.line_height == line.text_height)
-        && para.line_segs.windows(2).all(|pair| pair[0].vertical_pos < pair[1].vertical_pos)
+        && para.line_segs[..owner]
+            .iter()
+            .all(|line| line.line_height > 0 && line.line_height == line.text_height)
+        && para
+            .line_segs
+            .windows(2)
+            .all(|pair| pair[0].vertical_pos < pair[1].vertical_pos)
 }
 
 /// 저장 HWP5 표 앞줄이 빈 앵커가 아니라 TAC 그림·도형이 소유한 줄인지 확인한다.
@@ -5408,7 +5413,8 @@ impl TypesetEngine {
                 // Preserve the hanging indent even though it starts a new page.
                 let continuation_left = left + style.map_or(0.0, |s| (-s.indent).max(0.0));
                 side_wrap_placement = super::float_placement::place_inline_box(
-                    (next_column.x + continuation_left)..(next_column.x + next_column.width - right),
+                    (next_column.x + continuation_left)
+                        ..(next_column.x + next_column.width - right),
                     next_column.y + st.current_height,
                     advance,
                     band_height,

@@ -451,7 +451,6 @@ fn accepted_terminal_cell_axis(
     ((expected_start - st.current_height).abs() <= precision).then_some(origin.source_vpos_base)
 }
 
-
 /// A complete row grid that supersedes the outer width also invalidates the
 /// stored blank-line prefix at its next automatic page reset. Only the first
 /// two blank lines after that reset can be hidden by the section option.
@@ -484,14 +483,14 @@ pub(super) fn blank_prefix_after_stale_grid<S: crate::storage::Storage>(
         return Ok(false);
     };
     if !empty_line(previous)
-        || !previous.line_segs.last().is_some_and(|line| line.vertical_pos > 0)
+        || !previous
+            .line_segs
+            .last()
+            .is_some_and(|line| line.vertical_pos > 0)
     {
         return Ok(false);
     }
-    let preceding_object = paragraphs[..reset]
-        .iter()
-        .rev()
-        .find(|p| !empty_line(p));
+    let preceding_object = paragraphs[..reset].iter().rev().find(|p| !empty_line(p));
     let Some(host) = preceding_object else {
         return Ok(false);
     };
