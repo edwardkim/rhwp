@@ -126,6 +126,59 @@ pub(super) fn closed_row_heights(table: &Table) -> Option<Vec<i32>> {
     Some(rows)
 }
 
+/// A saved text grid may contain rows that are wholly covered by merged cells.
+/// The stored line ends and cell declarations still define its earliest
+/// boundaries, including zero-height rows. Accept the result only when the
+/// complete grid closes at the declared table height within HU rounding.
+pub(crate) fn closed_sparse_text_rows(table: &Table) -> Option<Vec<i32>> {
+    let row_count = usize::from(table.row_count);
+    if !table.common.treat_as_char
+        || table.cell_spacing != 0
+        || row_count < 2
+        || !table.cells.iter().any(|cell| cell.row_span > 1)
+        || !complete_declared_column_grid(table)
+    {
+        return None;
+    }
+    let mut rows = vec![0.0; row_count];
+    let mut constraints = Vec::with_capacity(table.cells.len());
+    for cell in &table.cells {
+        let padding = cell.effective_padding(&table.padding);
+        if padding.top < 0 || padding.bottom < 0 {
+            return None;
+        }
+        let first_origin = cell.paragraphs.first()?.line_segs.first()?.vertical_pos;
+        if first_origin < 0 {
+            return None;
+        }
+        let ink_end = super::stored_cell_ink_height(cell, first_origin, false, |para| {
+            para.controls.is_empty().then_some(0)
+        })?;
+        let floor = ink_end
+            .checked_add(i32::from(padding.top))?
+            .checked_add(i32::from(padding.bottom))?
+            .max(i32::try_from(cell.height).ok()?);
+        constraints.push((
+            usize::from(cell.row),
+            usize::from(cell.row_span),
+            f64::from(floor),
+        ));
+    }
+    if !super::super::height_measurer::solve_rowspan_row_heights(&constraints, &mut rows)
+        || !rows.contains(&0.0)
+    {
+        return None;
+    }
+    let target = f64::from(i32::try_from(table.common.height).ok()?);
+    let remainder = target - rows.iter().sum::<f64>();
+    if !(0.0..=1.0).contains(&remainder) {
+        return None;
+    }
+    // The table's declared outer height retains the single HU rounding unit.
+    *rows.iter_mut().rev().find(|height| **height > 0.0)? += remainder;
+    Some(rows.into_iter().map(|height| height as i32).collect())
+}
+
 /// 보이는 행 경계가 개체 높이와 병합 칸의 저장 높이로 확정된 그림 표를 보존한다.
 pub(super) fn closed_picture_row_heights(
     table: &Table,

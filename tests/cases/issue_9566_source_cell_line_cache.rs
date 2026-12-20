@@ -1,5 +1,58 @@
 //! #9566: rewriting a Hancom section must not transfer its cell metrics to rhwp.
-use rhwp::{diagnostics::render_geom_diff::diff_render_geometry, DocumentCore};
+use rhwp::{
+    diagnostics::render_geom_diff::diff_render_geometry,
+    renderer::render_tree::{RenderNode, RenderNodeType},
+    DocumentCore,
+};
+
+fn collect_tables<'a>(node: &'a RenderNode, tables: &mut Vec<&'a RenderNode>) {
+    if matches!(node.node_type, RenderNodeType::Table(_)) {
+        tables.push(node);
+    }
+    for child in &node.children {
+        collect_tables(child, tables);
+    }
+}
+
+#[test]
+fn organization_grid_and_budget_symbol_preserve_print_positions() {
+    let doc =
+        DocumentCore::from_bytes(include_bytes!("../../samples/multi-table-001.hwp")).unwrap();
+    let tree = doc.build_page_render_tree(1).unwrap();
+    let mut tables = Vec::new();
+    collect_tables(&tree.root, &mut tables);
+    let chart = tables.iter().find(|node| {
+        matches!(&node.node_type, RenderNodeType::Table(table) if table.para_index == Some(19))
+    }).expect("organization chart");
+    let terminal_row = chart.children.iter().find(|node| {
+        matches!(&node.node_type, RenderNodeType::TableCell(cell) if cell.row == 23 && cell.col == 0)
+    }).expect("terminal chart row");
+    // Original 13901 HU outer height and 9400 HU prefix. The independent
+    // Print terminal border starts at 274.42px and ends at 334.35px.
+    assert!((chart.bbox.height - 13901.0 / 75.0).abs() <= 0.5);
+    assert!((terminal_row.bbox.y - chart.bbox.y - 9400.0 / 75.0).abs() <= 0.5);
+
+    let trace: serde_json::Value = serde_json::from_str(
+        &doc.get_font_decision_trace_native(1, r#"{"maxCharacters":4096}"#)
+            .unwrap(),
+    )
+    .unwrap();
+    let dots: Vec<_> = trace["records"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|record| {
+            record["source"]["character"] == "⋅" && record["document"]["face"] == "맑은 고딕"
+        })
+        .collect();
+    assert_eq!(dots.len(), 7);
+    for dot in dots {
+        let shape = &doc.document().doc_info.char_shapes
+            [dot["source"]["charShapeId"].as_u64().unwrap() as usize];
+        let width = dot["layoutMetric"]["baseAdvanceHwpunit"].as_f64().unwrap();
+        assert!((width - f64::from(shape.base_size) * 970.0 / 1000.0).abs() <= 1.0);
+    }
+}
 
 fn assert_same_layout(before: &DocumentCore, after: &DocumentCore, label: &str) {
     let diff = diff_render_geometry(before, after).unwrap();

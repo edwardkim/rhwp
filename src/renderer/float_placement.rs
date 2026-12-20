@@ -634,11 +634,13 @@ pub(crate) fn stored_complete_row_frame_heights(
         return Some(rows.into());
     }
     if table.cells.iter().any(|cell| cell.row_span > 1) {
-        return stored_rowspan_frame::closed_row_heights(table).or_else(|| {
-            stored_picture_layout
-                .then(|| stored_rowspan_frame::closed_picture_row_heights(table, styles))
-                .flatten()
-        });
+        return stored_rowspan_frame::closed_row_heights(table)
+            .or_else(|| stored_rowspan_frame::closed_sparse_text_rows(table))
+            .or_else(|| {
+                stored_picture_layout
+                    .then(|| stored_rowspan_frame::closed_picture_row_heights(table, styles))
+                    .flatten()
+            });
     }
     let row_count = usize::from(table.row_count);
     if hwpx_stored_layout && row_count == 1 {

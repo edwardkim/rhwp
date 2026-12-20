@@ -269,6 +269,7 @@ pub(crate) fn verified_program_glyph_fallback_families(face: &str) -> &'static [
         // HDOTUM에 맡긴다. 같은 공급자를 실제 paint 후보에도 전달한다.
         // [#8619] Dotum 도 같은 gulim.ttc 의 U+2024 결측이며 독립 Print 는 HDOTUM 으로 그린다.
         Some("Gulim" | "Dotum") => &["Haansoft Dotum"],
+        Some("Malgun Gothic") => &["HCR Dotum"],
         _ => &[],
     }
 }
@@ -370,6 +371,9 @@ pub(crate) fn verified_missing_glyph_supplier(
         // 자영업 생태계 보고서 69쪽 한컴 2020 Print에서 중점 15개가
         // 함초롬돋움으로 그려진다. 맑은 고딕 Regular의 cmap 결측도 확인했다.
         ("Malgun Gothic", 2048, false, false, '\u{30FB}') => Some("HCR Dotum"),
+        // multi-table-001 2쪽의 예산 항목 7개: 맑은 고딕 원본에는
+        // U+22C5가 없고 한컴 2020 Print는 함초롬돋움(970/1000em)을 사용한다.
+        ("Malgun Gothic", 2048, false, false, '\u{22C5}') => Some("HCR Dotum"),
         // 치유농업 계획 33쪽과 보통·굵은 대조 인쇄에서 맑은 고딕의
         // U+2218은 함초롬돋움으로 출력된다. 일반 원·불릿의 폭은 유지한다.
         ("Malgun Gothic", 2048, _, false, '\u{2218}') => Some("HCR Dotum"),

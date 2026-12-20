@@ -76,8 +76,12 @@ fn verified_technical_symbol_entry(metric: &FontMetric, ch: char) -> Option<(boo
     // 자영업 생태계 보고서 69쪽의 한컴 2020 Print는 맑은 고딕의
     // 결측 U+30FB를 함초롬돋움(970/1000em)으로 공급한다.
     match (metric.name, metric.em_size, metric.bold, metric.italic, ch) {
-        ("Malgun Gothic", 2048, false, false, '\u{30FB}') => return Some((false, 0)),
-        ("HCR Dotum", 1000, false, false, '\u{30FB}') => return Some((true, 970)),
+        ("Malgun Gothic", 2048, false, false, '\u{30FB}' | '\u{22C5}') => {
+            return Some((false, 0));
+        }
+        ("HCR Dotum", 1000, false, false, '\u{30FB}' | '\u{22C5}') => {
+            return Some((true, 970));
+        }
         _ => {}
     }
     // gulim.ttc(05a38ff2…)의 GulimChe cmap/hmtx. 한글 2024 Print에서도
