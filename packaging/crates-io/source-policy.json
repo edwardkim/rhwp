@@ -277,8 +277,6 @@
         "build.rs",
         "src/**",
         "LICENSE",
-        "README.md",
-        "README_EN.md",
         "THIRD_PARTY_LICENSES.md",
         "llms.txt",
         "saved/blank2010.hwp",
