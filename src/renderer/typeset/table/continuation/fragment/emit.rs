@@ -1333,18 +1333,30 @@ impl TypesetEngine {
                     {
                         return None;
                     }
-                    let top = st.current_height + hwpunit_to_px(i32::from(table.outer_margin_top), self.dpi);
+                    let top = st.current_height
+                        + hwpunit_to_px(i32::from(table.outer_margin_top), self.dpi);
                     let margin = hwpunit_to_px(i32::from(table.outer_margin_bottom), self.dpi);
                     let next_origin = hwpunit_to_px(line.vertical_pos, self.dpi);
                     let physical = next_origin - top - margin;
-                    if std::env::var_os("RHWP_DIAG_SCAN").is_some() {
-                        eprintln!("DIAG_SCAN TERMINAL_CENTER_CLOSURE pi={para_idx} top={top:.6} physical={physical:.6} remainder={remainder:.6} partial={partial_height:.6} available={avail_for_rows:.6}");
-                    }
-                    ((physical - remainder).abs() <= 1.0
-                        && remainder >= partial_height
-                        && remainder <= avail_for_rows
+                    // 반복된 쪽 프레임의 상자 합에는 후속 빈 줄의 앞 간격이
+                    // 포함될 수 있다. 그 간격을 더한 실제 물리 끝이 행 잔여와
+                    // 2 HU 이내로 일치할 때만 원본 물리 상자를 확정한다.
+                    let next_before = styles
+                        .para_styles
+                        .get(next.para_shape_id as usize)?
+                        .spacing_before;
+                    let height =
+                        if (physical + next_before - remainder).abs() <= 2.01 * self.dpi / 7200.0 {
+                            physical
+                        } else if (physical - remainder).abs() <= 1.0 {
+                            remainder
+                        } else {
+                            return None;
+                        };
+                    (height >= partial_height
+                        && height <= avail_for_rows
                         && next_origin <= st.available_height())
-                    .then_some(remainder - partial_height)
+                    .then_some(height - partial_height)
                 })
                 .flatten();
                 let next_para_room = terminal_saved_room.or(next_para_room).or_else(|| {

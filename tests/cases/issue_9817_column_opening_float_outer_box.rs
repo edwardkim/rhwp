@@ -64,6 +64,11 @@ fn stored_serial_tables_and_later_float_keep_their_outer_origins() {
         (0, 0, 0, 4, 154.96),
         (0, 0, 0, 5, 214.47),
         (236, 2, 1630, 0, 578.5),
+        (324, 3, 12, 0, 240.5),
+        (324, 3, 13, 0, 515.0),
+        (326, 3, 25, 0, 215.1),
+        (326, 3, 26, 0, 287.4),
+        (326, 3, 27, 0, 546.5),
     ] {
         let tree = document.build_page_render_tree(page).unwrap();
         let mut pending = vec![&tree.root];
@@ -81,4 +86,54 @@ fn stored_serial_tables_and_later_float_keep_their_outer_origins() {
         }
         assert!((actual.expect("원본 표의 쪽 소속") - expected).abs() <= 1.0);
     }
+}
+
+#[test]
+fn unstored_picture_consumes_its_own_before_spacing() {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("samples/issue9817/06713_wage_arrears_relief.hwp");
+    let document = DocumentCore::from_bytes(&std::fs::read(path).unwrap()).unwrap();
+    for (page, paragraph, expected_y) in [(25, 338, 331.48), (40, 447, 602.38), (47, 508, 652.73)] {
+        let tree = document.build_page_render_tree(page).unwrap();
+        let mut pending = vec![&tree.root];
+        let mut actual = None;
+        while let Some(node) = pending.pop() {
+            if let RenderNodeType::Image(image) = &node.node_type {
+                if image.section_index == Some(1)
+                    && image.para_index == Some(paragraph)
+                    && image.control_index == Some(0)
+                {
+                    actual = Some(node.bbox.y);
+                }
+            }
+            pending.extend(node.children.iter());
+        }
+        let y = actual.expect("원본 글자취급 그림의 쪽 소속");
+        assert!(
+            (y - expected_y).abs() <= 1.0,
+            "p{}: {y} vs {expected_y}",
+            page + 1
+        );
+    }
+}
+
+#[test]
+fn final_centered_cell_fragment_closes_at_the_source_outer_frame() {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("samples/issue9817/06713_wage_arrears_relief.hwp");
+    let document = DocumentCore::from_bytes(&std::fs::read(path).unwrap()).unwrap();
+    let tree = document.build_page_render_tree(124).unwrap();
+    let mut pending = vec![&tree.root];
+    let mut actual = None;
+    while let Some(node) = pending.pop() {
+        if let RenderNodeType::Table(table) = &node.node_type {
+            if table.section_index == Some(1) && table.para_index == Some(1118) {
+                actual = Some(node.bbox);
+            }
+        }
+        pending.extend(node.children.iter());
+    }
+    let frame = actual.expect("원본 마지막 표 조각의 쪽 소속");
+    assert!((frame.y - 134.09).abs() <= 1.0);
+    assert!((frame.y + frame.height - 716.82).abs() <= 1.0, "{frame:?}");
 }
