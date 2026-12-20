@@ -1,0 +1,557 @@
+[
+  {
+    "path": "mydocs/pr/assets/issue_8371/angle-narrow/angle-2400-2020.pdf",
+    "expected_sha256": "c6f881cfc1fc0412ae39152526ab8259dc51d4520494bbb8527b08aa2db76712",
+    "actual_sha256": "c6f881cfc1fc0412ae39152526ab8259dc51d4520494bbb8527b08aa2db76712",
+    "bytes": 10328,
+    "match": true,
+    "creator": "Hwp 2020 0.0.0.0",
+    "producer": "Hancom PDF 1.3.0.550",
+    "pages": "1"
+  },
+  {
+    "path": "mydocs/pr/assets/issue_8371/angle-narrow/angle-2400.hwpx",
+    "expected_sha256": "16accd1b849e2c8e90071b0979df8d9bbf7ad0b4d265a3a6ad73c40bd32c5de5",
+    "actual_sha256": "16accd1b849e2c8e90071b0979df8d9bbf7ad0b4d265a3a6ad73c40bd32c5de5",
+    "bytes": 6848,
+    "match": true
+  },
+  {
+    "path": "pdf/2025 행정업무운영 편람(최종)-hwpx-kopub-2024.pdf",
+    "expected_sha256": "299cb2d994bba8b63f78b681bd74580286e298f25689b4ff4f40c66c54bfa85e",
+    "actual_sha256": "299cb2d994bba8b63f78b681bd74580286e298f25689b4ff4f40c66c54bfa85e",
+    "bytes": 4692840,
+    "match": true,
+    "creator": "Hancom PDF 1.3.0.550",
+    "producer": "Hancom PDF 1.3.0.550",
+    "pages": "383"
+  },
+  {
+    "path": "pdf/docs1094/34105-2020.pdf",
+    "expected_sha256": "30bf738734154038f280520d67dcfac8f5c0467b7e186894cb8fdb443d2cb5eb",
+    "actual_sha256": "30bf738734154038f280520d67dcfac8f5c0467b7e186894cb8fdb443d2cb5eb",
+    "bytes": 4647790,
+    "match": true,
+    "creator": "Hwp 2020 11.0.0.9172",
+    "producer": "Hancom PDF 1.3.0.550",
+    "pages": "918"
+  },
+  {
+    "path": "pdf/docs1094/73498-2020.pdf",
+    "expected_sha256": "a5d6129785e3cd10a9dc2d7fa98c1c0610131bf70a274ac9f0d6c1a32e0aa695",
+    "actual_sha256": "a5d6129785e3cd10a9dc2d7fa98c1c0610131bf70a274ac9f0d6c1a32e0aa695",
+    "bytes": 602435,
+    "match": true,
+    "creator": "Hwp 2020 11.0.0.9172",
+    "producer": "Hancom PDF 1.3.0.550",
+    "pages": "56"
+  },
+  {
+    "path": "pdf/docs1094/82846-2020.pdf",
+    "expected_sha256": "91a016223e0cef87238dc70f779942226b8957a88cff98ed7b4a070bc13df1ca",
+    "actual_sha256": "91a016223e0cef87238dc70f779942226b8957a88cff98ed7b4a070bc13df1ca",
+    "bytes": 396520,
+    "match": true,
+    "creator": "Hwp 2020 11.0.0.9172",
+    "producer": "Hancom PDF 1.3.0.550",
+    "pages": "20"
+  },
+  {
+    "path": "pdf/issue10185/haccp_facility_consulting_report-hancom2020.pdf",
+    "expected_sha256": "73f829beba03ed06eaa960982d7ea7387d4e61e92da64cb57af2796df484fd76",
+    "actual_sha256": "73f829beba03ed06eaa960982d7ea7387d4e61e92da64cb57af2796df484fd76",
+    "bytes": 1168907,
+    "match": true,
+    "creator": "Hwp 2020 11.0.0.9172",
+    "producer": "Hancom PDF 1.3.0.550",
+    "pages": "72"
+  },
+  {
+    "path": "pdf/issue10403/corrected/D_in2_se_grow_after-2020.pdf",
+    "expected_sha256": "9e942ebdc7121c60f9c67a09f20e76b59e752aee0951af8ed1f7e3715b679da4",
+    "actual_sha256": "9e942ebdc7121c60f9c67a09f20e76b59e752aee0951af8ed1f7e3715b679da4",
+    "bytes": 13033,
+    "match": true,
+    "creator": "Hwp 2020 11.0.0.9172",
+    "producer": "Hancom PDF 1.3.0.550",
+    "pages": "1"
+  },
+  {
+    "path": "pdf/issue10528/self_employed_ecosystem_report-2020.pdf",
+    "expected_sha256": "0889bf5b01688ebfb42e56c3dde64ba40aff4f1432ce3b2bb4b6c3e245e55396",
+    "actual_sha256": "0889bf5b01688ebfb42e56c3dde64ba40aff4f1432ce3b2bb4b6c3e245e55396",
+    "bytes": 1676185,
+    "match": true,
+    "creator": "Hwp 2020 11.0.0.9172",
+    "producer": "Hancom PDF 1.3.0.550",
+    "pages": "130"
+  },
+  {
+    "path": "pdf/issue7793/7793-cell-2024.pdf",
+    "expected_sha256": "784270d17634017b53dd94c0ad55a197e38b388c58962211c4b92bc74ba7998e",
+    "actual_sha256": "784270d17634017b53dd94c0ad55a197e38b388c58962211c4b92bc74ba7998e",
+    "bytes": 11735,
+    "match": true,
+    "creator": "Hwp 2024 13.0.0.4225",
+    "producer": "Hancom PDF 1.3.0.550",
+    "pages": "1"
+  },
+  {
+    "path": "pdf/issue8315/symbol-slot-hysinmyeongjo-2020.pdf",
+    "expected_sha256": "d22801ce4fa5e2b56e72d9df31099a4daaa5d8a692b6c7e6806372e73b2918ef",
+    "actual_sha256": "d22801ce4fa5e2b56e72d9df31099a4daaa5d8a692b6c7e6806372e73b2918ef",
+    "bytes": 49510,
+    "match": true,
+    "creator": "Hwp 2020 11.0.0.9172",
+    "producer": "Hancom PDF 1.3.0.550",
+    "pages": "1"
+  },
+  {
+    "path": "pdf/issue8322/cell-floating-table-2024.pdf",
+    "expected_sha256": "6eec549c083981f221d2313e6d8b3eed2b45746810bb36e468d3f1301e0811a9",
+    "actual_sha256": "6eec549c083981f221d2313e6d8b3eed2b45746810bb36e468d3f1301e0811a9",
+    "bytes": 18508,
+    "match": true,
+    "creator": "Hwp 2024 13.0.0.4225",
+    "producer": "Hancom PDF 1.3.0.550",
+    "pages": "1"
+  },
+  {
+    "path": "pdf/issue8698/continuation-2024.pdf",
+    "expected_sha256": "df2ace5559e321ffa2f7b847a90c231b5613838af944acce653da825c65cfad6",
+    "actual_sha256": "df2ace5559e321ffa2f7b847a90c231b5613838af944acce653da825c65cfad6",
+    "bytes": 24173,
+    "match": true,
+    "creator": "Hwp 2024 13.0.0.4225",
+    "producer": "Hancom PDF 1.3.0.550",
+    "pages": "2"
+  },
+  {
+    "path": "pdf/issue8853/tac-row-inserted-2020.pdf",
+    "expected_sha256": "0667bb46e1cc9420375901257bc4dd1f76179c50b4fad295da6e7f5d13d71811",
+    "actual_sha256": "0667bb46e1cc9420375901257bc4dd1f76179c50b4fad295da6e7f5d13d71811",
+    "bytes": 13128,
+    "match": true,
+    "creator": "Hwp 2020 11.0.0.9172",
+    "producer": "Hancom PDF 1.3.0.550",
+    "pages": "2"
+  },
+  {
+    "path": "pdf/issue9226/mixed-reset-hancom2020-2020.pdf",
+    "expected_sha256": "a79f383422595388d31eba0d1ef0d4c38e08597d7091f60aba9b514f5bc395df",
+    "actual_sha256": "a79f383422595388d31eba0d1ef0d4c38e08597d7091f60aba9b514f5bc395df",
+    "bytes": 9866,
+    "match": true,
+    "creator": "Hwp 2020 11.0.0.9172",
+    "producer": "Hancom PDF 1.3.0.550",
+    "pages": "3"
+  },
+  {
+    "path": "pdf/pic-crop-01-2022.pdf",
+    "expected_sha256": "4ae5f6f8bc308bedf16fbca139de448c42d29b42bbba22221f4a1acc9694c4d3",
+    "actual_sha256": "4ae5f6f8bc308bedf16fbca139de448c42d29b42bbba22221f4a1acc9694c4d3",
+    "bytes": 19211,
+    "match": true,
+    "creator": "Hwp 2022 12.0.0.4426",
+    "producer": "Hancom PDF 1.3.0.550",
+    "pages": "1"
+  },
+  {
+    "path": "pdf/re-03-latin-only-hancom-hwp-2020.pdf",
+    "expected_sha256": "d82ea49f681c651d090a11f58ffb9db1a0ae2e37ff71b016400870432f7e53e3",
+    "actual_sha256": "d82ea49f681c651d090a11f58ffb9db1a0ae2e37ff71b016400870432f7e53e3",
+    "bytes": 11752,
+    "match": true,
+    "creator": "Hwp 2022 0.0.0.0",
+    "producer": "Hancom PDF 1.3.0.550",
+    "pages": "1"
+  },
+  {
+    "path": "pdf/shape-group-02-hwp-2020.pdf",
+    "expected_sha256": "ab759c9c2031f4a6fe64c75381a2c5dbf215777a98b1b0b7cd0243f801662dc7",
+    "actual_sha256": "ab759c9c2031f4a6fe64c75381a2c5dbf215777a98b1b0b7cd0243f801662dc7",
+    "bytes": 89651,
+    "match": true,
+    "creator": "Hwp 2022 0.0.0.0",
+    "producer": "Hancom PDF 1.3.0.550",
+    "pages": "1"
+  },
+  {
+    "path": "samples/2025 행정업무운영 편람(최종).hwpx",
+    "expected_sha256": "c6dd7e847a99f219681afc5a29c80a9665c04df9cda4d820a3350d739664fdf6",
+    "actual_sha256": "c6dd7e847a99f219681afc5a29c80a9665c04df9cda4d820a3350d739664fdf6",
+    "bytes": 13639865,
+    "match": true
+  },
+  {
+    "path": "samples/docs1094/73498.hwp",
+    "expected_sha256": "44b1f182f7fb40565eba9df39b4e0c1d5bf1db910fbf864c0b5dffdc69c6c2fe",
+    "actual_sha256": "44b1f182f7fb40565eba9df39b4e0c1d5bf1db910fbf864c0b5dffdc69c6c2fe",
+    "bytes": 446976,
+    "match": true
+  },
+  {
+    "path": "samples/docs1094/82846.hwpx",
+    "expected_sha256": "de63250a41aebc8aee34ccc47a3099cf2a2fce0cd67853cb87d075c223d239cf",
+    "actual_sha256": "de63250a41aebc8aee34ccc47a3099cf2a2fce0cd67853cb87d075c223d239cf",
+    "bytes": 119808,
+    "match": true
+  },
+  {
+    "path": "samples/issue10185/haccp_facility_consulting_report.hwp",
+    "expected_sha256": "15e498926c2ca111b1cd3fed7d10647977b7a4e0b5592f8c22bd923aaed1efb3",
+    "actual_sha256": "15e498926c2ca111b1cd3fed7d10647977b7a4e0b5592f8c22bd923aaed1efb3",
+    "bytes": 4721664,
+    "match": true
+  },
+  {
+    "path": "samples/issue10403/D_in2_se_grow_after.hwpx",
+    "expected_sha256": "2de1df146e22ea8614a7e032883d1aea7aca547c52ab8bd6b5fb9b324984ce0e",
+    "actual_sha256": "2de1df146e22ea8614a7e032883d1aea7aca547c52ab8bd6b5fb9b324984ce0e",
+    "bytes": 21109,
+    "match": true
+  },
+  {
+    "path": "samples/issue10528/self_employed_ecosystem_report.hwp",
+    "expected_sha256": "4d10599fbf30b8cd65fc37e5f1efe34f5de1c62d1a28ca70664f9a72827105ce",
+    "actual_sha256": "4d10599fbf30b8cd65fc37e5f1efe34f5de1c62d1a28ca70664f9a72827105ce",
+    "bytes": 1134592,
+    "match": true
+  },
+  {
+    "path": "samples/issue7793/7793-cell.hwpx",
+    "expected_sha256": "426a276710356680e3bed484a0ad56c1e7a9dca46c4b8aaac654d0f763959321",
+    "actual_sha256": "426a276710356680e3bed484a0ad56c1e7a9dca46c4b8aaac654d0f763959321",
+    "bytes": 8305,
+    "match": true
+  },
+  {
+    "path": "samples/issue8315/symbol-slot-hysinmyeongjo.hwpx",
+    "expected_sha256": "f24fd75ec371a5681d6f9d36ed07647e6473723cbf583ac2632fa53d51c351a1",
+    "actual_sha256": "f24fd75ec371a5681d6f9d36ed07647e6473723cbf583ac2632fa53d51c351a1",
+    "bytes": 4214,
+    "match": true
+  },
+  {
+    "path": "samples/issue8322/cell-floating-table.hwpx",
+    "expected_sha256": "f43c72ec73e8ee09390df2cde2191e3a865a357974e9d61387b7b04720b9fccc",
+    "actual_sha256": "f43c72ec73e8ee09390df2cde2191e3a865a357974e9d61387b7b04720b9fccc",
+    "bytes": 13572,
+    "match": true
+  },
+  {
+    "path": "samples/issue8698/continuation.hwp",
+    "expected_sha256": "3770592e2d53c465772c652c66049c7185f7768ed61c4a67a2abd59278db0395",
+    "actual_sha256": "3770592e2d53c465772c652c66049c7185f7768ed61c4a67a2abd59278db0395",
+    "bytes": 15360,
+    "match": true
+  },
+  {
+    "path": "samples/issue8853/tac-row-inserted.hwp",
+    "expected_sha256": "ff7603cfead80ed4b3f9a65676a48d1b71d2ab13cefc890ddebb36b00446b153",
+    "actual_sha256": "ff7603cfead80ed4b3f9a65676a48d1b71d2ab13cefc890ddebb36b00446b153",
+    "bytes": 13824,
+    "match": true
+  },
+  {
+    "path": "samples/pic-crop-01.hwp",
+    "expected_sha256": "3b5afbe4cdb18faa49452a9cbed770d5caa27aed2f83b708e9ab8516c65ebf4c",
+    "actual_sha256": "3b5afbe4cdb18faa49452a9cbed770d5caa27aed2f83b708e9ab8516c65ebf4c",
+    "bytes": 131072,
+    "match": true
+  },
+  {
+    "path": "samples/re-03-latin-only-hancom.hwp",
+    "expected_sha256": "52b8da3a7cd5625a5e9624aaa532be5faa29d9fc0fc96cc982109729d53cb09f",
+    "actual_sha256": "52b8da3a7cd5625a5e9624aaa532be5faa29d9fc0fc96cc982109729d53cb09f",
+    "bytes": 9216,
+    "match": true
+  },
+  {
+    "path": "samples/shape-group-02.hwp",
+    "expected_sha256": "12a4b4962a57b4d292d23a1809255ddb7e8400af4dc7884c5bcb7b4767a6628f",
+    "actual_sha256": "12a4b4962a57b4d292d23a1809255ddb7e8400af4dc7884c5bcb7b4767a6628f",
+    "bytes": 16384,
+    "match": true
+  },
+  {
+    "path": "tests/fixtures/docs1094/34105.hwp",
+    "expected_sha256": "75aae77be26b1e0ba7dba57192d3ff1d734e6f0245837ea621cafd744ab66de5",
+    "actual_sha256": "75aae77be26b1e0ba7dba57192d3ff1d734e6f0245837ea621cafd744ab66de5",
+    "bytes": 2287104,
+    "match": true
+  },
+  {
+    "path": "tests/fixtures/issue9226/mixed-reset-hancom2020.hwp",
+    "expected_sha256": "0db5adf7288de527797c1e74a211b9b298a24dbdb4aa8e5d5a4230b3ca7f4e1b",
+    "actual_sha256": "0db5adf7288de527797c1e74a211b9b298a24dbdb4aa8e5d5a4230b3ca7f4e1b",
+    "bytes": 18432,
+    "match": true
+  },
+  {
+    "path": "mydocs/pr/assets/issue_1094_large_table/native/10403/silhouette.tsv",
+    "expected_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "actual_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "bytes": 132,
+    "match": true
+  },
+  {
+    "path": "mydocs/pr/assets/issue_1094_large_table/native/10528/silhouette.tsv",
+    "expected_sha256": "8f8730e8947fe6c98ba2907deb6aa36880a79fb32df3f4055092e9ebedff2513",
+    "actual_sha256": "8f8730e8947fe6c98ba2907deb6aa36880a79fb32df3f4055092e9ebedff2513",
+    "bytes": 2710,
+    "match": true
+  },
+  {
+    "path": "mydocs/pr/assets/issue_1094_large_table/native/34105/silhouette.tsv",
+    "expected_sha256": "cc1ed9beffb034b545a97d10bbf0b832328303ef29dec9d6a48b78221fbdae69",
+    "actual_sha256": "cc1ed9beffb034b545a97d10bbf0b832328303ef29dec9d6a48b78221fbdae69",
+    "bytes": 20164,
+    "match": true
+  },
+  {
+    "path": "mydocs/pr/assets/issue_1094_large_table/native/73498/silhouette.tsv",
+    "expected_sha256": "6074b176a32ee36c05ffb726cb843e7a3947c6942afe88a6716c66b844d2a246",
+    "actual_sha256": "6074b176a32ee36c05ffb726cb843e7a3947c6942afe88a6716c66b844d2a246",
+    "bytes": 1223,
+    "match": true
+  },
+  {
+    "path": "mydocs/pr/assets/issue_1094_large_table/native/7793/silhouette.tsv",
+    "expected_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "actual_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "bytes": 132,
+    "match": true
+  },
+  {
+    "path": "mydocs/pr/assets/issue_1094_large_table/native/82846/silhouette.tsv",
+    "expected_sha256": "c279ae93306b85d599f551d40a0f1c735c65e4e0737816ce6b633d5b6bbe9723",
+    "actual_sha256": "c279ae93306b85d599f551d40a0f1c735c65e4e0737816ce6b633d5b6bbe9723",
+    "bytes": 509,
+    "match": true
+  },
+  {
+    "path": "mydocs/pr/assets/issue_1094_large_table/native/8315/silhouette.tsv",
+    "expected_sha256": "719dd9ffd0e95fd0a77dbc2adca026e24a3239c8cffa7f53429ae04bd32db3e9",
+    "actual_sha256": "719dd9ffd0e95fd0a77dbc2adca026e24a3239c8cffa7f53429ae04bd32db3e9",
+    "bytes": 130,
+    "match": true
+  },
+  {
+    "path": "mydocs/pr/assets/issue_1094_large_table/native/8322/silhouette.tsv",
+    "expected_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "actual_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "bytes": 132,
+    "match": true
+  },
+  {
+    "path": "mydocs/pr/assets/issue_1094_large_table/native/8698/silhouette.tsv",
+    "expected_sha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690",
+    "actual_sha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690",
+    "bytes": 152,
+    "match": true
+  },
+  {
+    "path": "mydocs/pr/assets/issue_1094_large_table/native/8853/silhouette.tsv",
+    "expected_sha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690",
+    "actual_sha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690",
+    "bytes": 152,
+    "match": true
+  },
+  {
+    "path": "mydocs/pr/assets/issue_1094_large_table/native/9226/silhouette.tsv",
+    "expected_sha256": "371cf5ea8358d027c470b21e0b8714a382cc0234194d53e1de889f530e9f09af",
+    "actual_sha256": "371cf5ea8358d027c470b21e0b8714a382cc0234194d53e1de889f530e9f09af",
+    "bytes": 172,
+    "match": true
+  },
+  {
+    "path": "mydocs/pr/assets/issue_1094_large_table/native/angle-2400/silhouette.tsv",
+    "expected_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "actual_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "bytes": 132,
+    "match": true
+  },
+  {
+    "path": "mydocs/pr/assets/issue_1094_large_table/native/fallback/base.tsv",
+    "expected_sha256": "08ca4b390d685e45cd4a8869b13916482720bdfbcb92b3d933fc97e8161508c5",
+    "actual_sha256": "08ca4b390d685e45cd4a8869b13916482720bdfbcb92b3d933fc97e8161508c5",
+    "bytes": 8424,
+    "match": true
+  },
+  {
+    "path": "mydocs/pr/assets/issue_1094_large_table/native/fallback/silhouette.tsv",
+    "expected_sha256": "4fec7c41c4418aad4be585a7886d9cb896f16d70762465b48b1519511208f98e",
+    "actual_sha256": "4fec7c41c4418aad4be585a7886d9cb896f16d70762465b48b1519511208f98e",
+    "bytes": 8426,
+    "match": true
+  },
+  {
+    "path": "mydocs/pr/assets/issue_1094_large_table/native/haccp/silhouette.tsv",
+    "expected_sha256": "85207087132517d70575958d90b50c0809c582f2586921bd913730d65e989017",
+    "actual_sha256": "85207087132517d70575958d90b50c0809c582f2586921bd913730d65e989017",
+    "bytes": 1612,
+    "match": true
+  },
+  {
+    "path": "mydocs/pr/assets/issue_1094_large_table/native/handbook/silhouette.tsv",
+    "expected_sha256": "261cbaa3c053a992e7058701416c4b38fb504bef61e8df22e44e5c5e7fb9a590",
+    "actual_sha256": "261cbaa3c053a992e7058701416c4b38fb504bef61e8df22e44e5c5e7fb9a590",
+    "bytes": 8428,
+    "match": true
+  },
+  {
+    "path": "mydocs/pr/assets/issue_1094_large_table/native/pic-crop-01/silhouette.tsv",
+    "expected_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "actual_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "bytes": 132,
+    "match": true
+  },
+  {
+    "path": "mydocs/pr/assets/issue_1094_large_table/native/re-03-latin-only-hancom/silhouette.tsv",
+    "expected_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "actual_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "bytes": 132,
+    "match": true
+  },
+  {
+    "path": "mydocs/pr/assets/issue_1094_large_table/native/shape-group-02/silhouette.tsv",
+    "expected_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "actual_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "bytes": 132,
+    "match": true
+  },
+  {
+    "path": "mydocs/pr/assets/issue_1094_large_table/wasm/10403/silhouette.tsv",
+    "expected_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "actual_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "bytes": 132,
+    "match": true
+  },
+  {
+    "path": "mydocs/pr/assets/issue_1094_large_table/wasm/10528/silhouette.tsv",
+    "expected_sha256": "84b0e3396aa8cadd4321d6382d7bcdf40beac2f1cdb2fe50d606ff9bcfdd359c",
+    "actual_sha256": "84b0e3396aa8cadd4321d6382d7bcdf40beac2f1cdb2fe50d606ff9bcfdd359c",
+    "bytes": 2804,
+    "match": true
+  },
+  {
+    "path": "mydocs/pr/assets/issue_1094_large_table/wasm/34105/silhouette.tsv",
+    "expected_sha256": "cd95a817c565604bf9d39bfe362b408d9d39ac9a63859caaf7543d2248bee411",
+    "actual_sha256": "cd95a817c565604bf9d39bfe362b408d9d39ac9a63859caaf7543d2248bee411",
+    "bytes": 20172,
+    "match": true
+  },
+  {
+    "path": "mydocs/pr/assets/issue_1094_large_table/wasm/73498/silhouette.tsv",
+    "expected_sha256": "5504d74b0e364f4536a36d213bfdbab0a1334e5d2efbb78f74659b35960e17a1",
+    "actual_sha256": "5504d74b0e364f4536a36d213bfdbab0a1334e5d2efbb78f74659b35960e17a1",
+    "bytes": 1221,
+    "match": true
+  },
+  {
+    "path": "mydocs/pr/assets/issue_1094_large_table/wasm/7793/silhouette.tsv",
+    "expected_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "actual_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "bytes": 132,
+    "match": true
+  },
+  {
+    "path": "mydocs/pr/assets/issue_1094_large_table/wasm/82846/silhouette.tsv",
+    "expected_sha256": "960bed08023380ad3267bfc023652ed29e906493396501daa5cb58f192677c92",
+    "actual_sha256": "960bed08023380ad3267bfc023652ed29e906493396501daa5cb58f192677c92",
+    "bytes": 507,
+    "match": true
+  },
+  {
+    "path": "mydocs/pr/assets/issue_1094_large_table/wasm/8315/silhouette.tsv",
+    "expected_sha256": "719dd9ffd0e95fd0a77dbc2adca026e24a3239c8cffa7f53429ae04bd32db3e9",
+    "actual_sha256": "719dd9ffd0e95fd0a77dbc2adca026e24a3239c8cffa7f53429ae04bd32db3e9",
+    "bytes": 130,
+    "match": true
+  },
+  {
+    "path": "mydocs/pr/assets/issue_1094_large_table/wasm/8322/silhouette.tsv",
+    "expected_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "actual_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "bytes": 132,
+    "match": true
+  },
+  {
+    "path": "mydocs/pr/assets/issue_1094_large_table/wasm/8698/silhouette.tsv",
+    "expected_sha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690",
+    "actual_sha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690",
+    "bytes": 152,
+    "match": true
+  },
+  {
+    "path": "mydocs/pr/assets/issue_1094_large_table/wasm/8853/silhouette.tsv",
+    "expected_sha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690",
+    "actual_sha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690",
+    "bytes": 152,
+    "match": true
+  },
+  {
+    "path": "mydocs/pr/assets/issue_1094_large_table/wasm/9226/silhouette.tsv",
+    "expected_sha256": "371cf5ea8358d027c470b21e0b8714a382cc0234194d53e1de889f530e9f09af",
+    "actual_sha256": "371cf5ea8358d027c470b21e0b8714a382cc0234194d53e1de889f530e9f09af",
+    "bytes": 172,
+    "match": true
+  },
+  {
+    "path": "mydocs/pr/assets/issue_1094_large_table/wasm/angle-2400/silhouette.tsv",
+    "expected_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "actual_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "bytes": 132,
+    "match": true
+  },
+  {
+    "path": "mydocs/pr/assets/issue_1094_large_table/wasm/fallback/base.tsv",
+    "expected_sha256": "009bfa99e56f7285694491824fdd13df0d4284d4bd7d9f0c2503b1490b67ce31",
+    "actual_sha256": "009bfa99e56f7285694491824fdd13df0d4284d4bd7d9f0c2503b1490b67ce31",
+    "bytes": 8422,
+    "match": true
+  },
+  {
+    "path": "mydocs/pr/assets/issue_1094_large_table/wasm/fallback/silhouette.tsv",
+    "expected_sha256": "efcea5f28c709ca7e055565b5262d796983b3561cdbc3b38d87d70f825240a0c",
+    "actual_sha256": "efcea5f28c709ca7e055565b5262d796983b3561cdbc3b38d87d70f825240a0c",
+    "bytes": 8424,
+    "match": true
+  },
+  {
+    "path": "mydocs/pr/assets/issue_1094_large_table/wasm/haccp/silhouette.tsv",
+    "expected_sha256": "eec0c78fb3a0eb760f81790f8ccaca0b84b8fff68bf5fb54448c7bf7a30f992e",
+    "actual_sha256": "eec0c78fb3a0eb760f81790f8ccaca0b84b8fff68bf5fb54448c7bf7a30f992e",
+    "bytes": 1622,
+    "match": true
+  },
+  {
+    "path": "mydocs/pr/assets/issue_1094_large_table/wasm/handbook/silhouette.tsv",
+    "expected_sha256": "0c14c5ac09d5e922b9be82f5ecd35ac32c956a83650cac82e4e6351fdd5a45bb",
+    "actual_sha256": "0c14c5ac09d5e922b9be82f5ecd35ac32c956a83650cac82e4e6351fdd5a45bb",
+    "bytes": 8426,
+    "match": true
+  },
+  {
+    "path": "mydocs/pr/assets/issue_1094_large_table/wasm/pic-crop-01/silhouette.tsv",
+    "expected_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "actual_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "bytes": 132,
+    "match": true
+  },
+  {
+    "path": "mydocs/pr/assets/issue_1094_large_table/wasm/re-03-latin-only-hancom/silhouette.tsv",
+    "expected_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "actual_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "bytes": 132,
+    "match": true
+  },
+  {
+    "path": "mydocs/pr/assets/issue_1094_large_table/wasm/shape-group-02/silhouette.tsv",
+    "expected_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "actual_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "bytes": 132,
+    "match": true
+  }
+]
