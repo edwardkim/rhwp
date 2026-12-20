@@ -65,3 +65,32 @@ fn opening_table_preserves_its_negative_offset_and_column_start() {
         );
     }
 }
+
+#[test]
+fn saved_terminal_left_tab_does_not_acquire_a_dotted_leader() {
+    let doc = DocumentCore::from_bytes(include_bytes!(
+        "../../samples/issue9431/head-table-negative-offset.hwp"
+    ))
+    .unwrap();
+    let para = &doc.document().sections[0].paragraphs[12];
+    assert_eq!(para.tab_extended.len(), 2);
+    assert_eq!(para.tab_extended[1][..3], [44, 0, 0x0100]);
+    let tree = doc.build_page_render_tree(0).unwrap();
+    let mut tables = Vec::new();
+    let mut runs = Vec::new();
+    collect(&tree.root, &mut tables, &mut runs);
+    let terminal = runs
+        .iter()
+        .find_map(|node| match &node.node_type {
+            RenderNodeType::TextRun(run)
+                if run.para_index == Some(12)
+                    && run.cell_context.is_none()
+                    && run.text.ends_with('\t') =>
+            {
+                Some(run)
+            }
+            _ => None,
+        })
+        .expect("saved terminal tab");
+    assert!(terminal.style.tab_leaders.is_empty());
+}
