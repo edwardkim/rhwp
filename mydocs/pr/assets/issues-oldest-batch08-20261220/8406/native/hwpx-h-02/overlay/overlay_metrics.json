@@ -1,0 +1,61 @@
+{
+  "summary": {
+    "compared_pages": 1,
+    "average_silhouette_raw_match_percent": 100.0,
+    "worst_silhouette_raw_match_percent": 100.0,
+    "pixel_diff_threshold": 32,
+    "average_pixel_match_percent": 91.72097,
+    "worst_pixel_match_percent": 91.72097,
+    "average_ink_match_percent": 38.29584,
+    "worst_ink_match_percent": 38.29584,
+    "average_visual_accuracy_proxy_percent": 38.29584,
+    "worst_visual_accuracy_proxy_percent": 38.29584,
+    "average_tolerant_content_match_percent": 100.0,
+    "worst_tolerant_content_match_percent": 100.0,
+    "worst_pages": [
+      6
+    ]
+  },
+  "pages": [
+    {
+      "page": 6,
+      "rhwp_png": "output/pr-review/issues-oldest-batch08-20261220/intake/8406/r19-final-hancom-native/hwpx-h-02/rhwp_png/rhwp_006.png",
+      "pdf_png": "output/pr-review/issues-oldest-batch08-20261220/intake/8406/r19-final-hancom-native/hwpx-h-02/pdf_png/pdf-006.png",
+      "overlay_png": "mydocs/pr/assets/issues-oldest-batch08-20261220/8406/native/hwpx-h-02/overlay/overlay_006.png",
+      "width": 794,
+      "height": 1123,
+      "pixel_diff_threshold": 32,
+      "overlay_color_legend": {
+        "rhwp_only": "blue",
+        "pdf_only": "red",
+        "both_different": "orange",
+        "matching": "gray"
+      },
+      "total_pixels": 891662,
+      "diff_pixels": 73821,
+      "diff_ratio": 0.08279034,
+      "pixel_match_percent": 91.72097,
+      "ink_union_pixels": 119637,
+      "ink_diff_pixels": 73821,
+      "ink_diff_ratio": 0.61704155,
+      "ink_match_percent": 38.29584,
+      "visual_accuracy_proxy_percent": 38.29584,
+      "tolerant_content_match_radius_px": 2,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 119637,
+      "tolerant_content_match_percent": 100.0,
+      "mean_abs_channel_delta": 12.279,
+      "max_channel_delta": 255,
+      "diff_bbox": [
+        76,
+        95,
+        723,
+        1062
+      ]
+    }
+  ]
+}

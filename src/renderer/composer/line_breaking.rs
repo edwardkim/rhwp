@@ -8304,6 +8304,11 @@ pub(crate) fn recalculate_section_vpos_with_start(
 
         let mut tail_delta = delta;
         if delta != 0 {
+            // Preserve the fact that this stored paragraph moved during an edit.
+            // Saving can then publish a new page origin from actual pagination.
+            if start_stored_end.is_some() && !para_modified && is_original_lineseg {
+                paragraphs[pi].stored_flow_shifted = true;
+            }
             let mut saved_line_end = None;
             let text_only = paragraphs[pi].controls.is_empty();
             for seg in &mut paragraphs[pi].line_segs {

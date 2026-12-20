@@ -1,0 +1,30 @@
+{
+  "backend": "wasm",
+  "input": {
+    "path": "mydocs/pr/assets/issue_8371/angle-narrow/angle-2400.hwpx",
+    "sha256": "16accd1b849e2c8e90071b0979df8d9bbf7ad0b4d265a3a6ad73c40bd32c5de5",
+    "bytes": 6848
+  },
+  "pdf": {
+    "path": "mydocs/pr/assets/issue_8371/angle-narrow/angle-2400-2020.pdf",
+    "sha256": "c6f881cfc1fc0412ae39152526ab8259dc51d4520494bbb8527b08aa2db76712",
+    "bytes": 10328
+  },
+  "compat": "2022",
+  "dpi": 96,
+  "font_environment": null,
+  "font_programs": [
+    {
+      "name": "HBATANG.TTF",
+      "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+    }
+  ],
+  "linked_images": [],
+  "profile": "print",
+  "radius_px": 2,
+  "sweep_recorded_head": "5f254cf366011a8020f9fb8dfc11b2050de199d5",
+  "native_binary_sha256": "e71bc4f7becdee9b7f36324d2253aa9a3f23f17d8ae28040e3af8eade0275d09",
+  "raster_backend": "wasm-canvas2d",
+  "render_code_commit": "5f254cf366011a8020f9fb8dfc11b2050de199d5",
+  "wasm_sha256": "ee693660e8b82b797e19d212bbf3e4b60a64eef8f2584fc4d97181452eedf5ce"
+}

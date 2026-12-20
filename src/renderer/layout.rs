@@ -15381,6 +15381,25 @@ impl LayoutEngine {
                         // (`physical_outer_box_paint_inset`)이 이미 위 여백을 더하는 표는
                         // 한 번만 더한다(심결제도 연구보고서 77쪽 `pi=704`: 한/글 2024 Print
                         // 괘선 254.75px = 앵커 + 141HU 한 번).
+                        // Original HWPX may declare an automatic (zero) table height.
+                        // Its empty stored host reserves the outer margin in the measured
+                        // flow, but has no complete saved box to supply the paint origin.
+                        // Keep the flow cursor and inset only the physical table.
+                        if self.profile.get().hwpx_stored_layout()
+                            && !self.profile.get().session_edited()
+                            && !physical_outer_box_paint_inset
+                            && fragment_outer_top_px == 0.0
+                            && column_top_outer_box_inset_y == 0.0
+                            && v_offset_px >= 0.0
+                            && t.common.height == 0
+                            && t.layout_page_break() == TablePageBreak::RowBreak
+                            && is_para_topbottom_float(&t.common)
+                            && para.controls.len() == 1
+                            && para.line_segs.len() == 1
+                        {
+                            column_top_outer_box_inset_y =
+                                hwpunit_to_px(i32::from(t.outer_margin_top), self.dpi);
+                        }
                         let clamped_offset_outer_top_px = if v_offset_px < 0.0
                             && fragment_outer_top_px == 0.0
                             && column_top_outer_box_inset_y == 0.0

@@ -7188,16 +7188,20 @@ impl DocumentCore {
             let section = &self.document.sections[idx];
             // 원고지 구역은 글 문단을 칸 격자로 짠다(렌더 사본에서만).
             let cell_grid = section.section_def.cell_grid();
+            let pd = &section.section_def.page_def;
+            let relative_tables = crate::renderer::render_normalization::paper_relative_tables::normalize_with_storage(
+                &section.paragraphs, pd, &self.styles, self.dpi, storage,
+            )?;
+            let relative_source = relative_tables.as_deref().unwrap_or(&section.paragraphs);
             let cached_frames =
                 crate::renderer::render_normalization::cached_frame_owner::normalize_with_storage(
-                    &section.paragraphs,
+                    relative_source,
                     &self.styles,
                     self.dpi,
                     crate::renderer::style_resolver::missing_char_table(&self.document),
                     profile.hwpx_container() && !profile.legacy_hwp3_stored_geometry(),
                     storage,
                 )?;
-            let pd = &section.section_def.page_def;
             use crate::renderer::render_normalization::stored_equation_ladder::EquationFlowSource;
             let equation_flow_source = if self.source_format == crate::parser::FileFormat::Hml {
                 Some(EquationFlowSource::ShapeFreeHml)
@@ -7213,7 +7217,7 @@ impl DocumentCore {
             };
             let stored_equation_ladder = if let Some(source) = equation_flow_source {
                 crate::renderer::render_normalization::stored_equation_ladder::normalize_with_storage(
-                    cached_frames.as_deref().unwrap_or(&section.paragraphs),
+                    cached_frames.as_deref().unwrap_or(relative_source),
                     &self.document.doc_info,
                     pd,
                     source,
@@ -7225,7 +7229,7 @@ impl DocumentCore {
             let source_paragraphs = stored_equation_ladder
                 .as_deref()
                 .or(cached_frames.as_deref())
-                .unwrap_or(&section.paragraphs);
+                .unwrap_or(relative_source);
             let body_area = PageAreas::from_page_def(pd).body_area;
             let body_h_hu = body_area.height();
             let body_bottom_hu = body_area.bottom;
@@ -7345,7 +7349,8 @@ impl DocumentCore {
             } else {
                 None
             };
-            let paragraph_geometry_changed = cached_frames.is_some()
+            let paragraph_geometry_changed = relative_tables.is_some()
+                || cached_frames.is_some()
                 || stored_equation_ladder.is_some()
                 || stored_word_tails.is_some()
                 || math_textboxes.is_some()

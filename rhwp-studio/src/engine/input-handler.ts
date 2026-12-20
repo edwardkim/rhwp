@@ -512,8 +512,7 @@ export class InputHandler {
     startPageY: number;
     grabOffsetX: number;
     grabOffsetY: number;
-    lastPageX: number;
-    lastPageY: number;
+    bbox: { x: number; y: number; w: number; h: number };
     totalDeltaH: number;
     totalDeltaV: number;
     pageIndex: number;
@@ -4708,8 +4707,12 @@ export class InputHandler {
   }
 
   /** 마우스 드래그로 그림 이동 — 드래그 종료 */
-  private finishPictureMoveDrag(): void {
-    _picture.finishPictureMoveDrag.call(this);
+  private finishPictureMoveDrag(e: MouseEvent): void {
+    _picture.finishPictureMoveDrag.call(this, e);
+  }
+
+  private cancelPictureMoveDrag(): void {
+    _picture.cancelPictureMoveDrag.call(this);
   }
 
   /** 마우스 드래그로 그림 회전 — 드래그 업데이트 */

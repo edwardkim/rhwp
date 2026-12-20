@@ -1,0 +1,351 @@
+{
+  "base": [
+    {
+      "start": [
+        0,
+        0
+      ],
+      "states": [
+        {
+          "dy": 12,
+          "props": [
+            0,
+            900
+          ],
+          "calls": {
+            "properties": 1,
+            "changes": 1,
+            "connectors": 1
+          },
+          "dragging": true
+        },
+        {
+          "dy": 24,
+          "props": [
+            0,
+            1800
+          ],
+          "calls": {
+            "properties": 2,
+            "changes": 2,
+            "connectors": 2
+          },
+          "dragging": true
+        },
+        {
+          "dy": 36,
+          "props": [
+            0,
+            2700
+          ],
+          "calls": {
+            "properties": 3,
+            "changes": 3,
+            "connectors": 3
+          },
+          "dragging": true
+        },
+        {
+          "dy": 48,
+          "props": [
+            0,
+            3600
+          ],
+          "calls": {
+            "properties": 4,
+            "changes": 4,
+            "connectors": 4
+          },
+          "dragging": true
+        },
+        {
+          "dy": 60,
+          "props": [
+            0,
+            4500
+          ],
+          "calls": {
+            "properties": 5,
+            "changes": 5,
+            "connectors": 5
+          },
+          "dragging": true
+        },
+        {
+          "dy": 72,
+          "props": [
+            0,
+            5400
+          ],
+          "calls": {
+            "properties": 6,
+            "changes": 6,
+            "connectors": 6
+          },
+          "dragging": true
+        }
+      ],
+      "beforeRelease": {
+        "properties": 6,
+        "changes": 6,
+        "connectors": 6
+      },
+      "afterRelease": {
+        "properties": 6,
+        "changes": 6,
+        "connectors": 6
+      },
+      "final": [
+        0,
+        5400
+      ]
+    }
+  ],
+  "candidateSameDistance": [
+    {
+      "start": [
+        0,
+        0
+      ],
+      "states": [
+        {
+          "dy": 12,
+          "props": [
+            0,
+            0
+          ],
+          "calls": {
+            "properties": 0,
+            "changes": 0,
+            "connectors": 0
+          },
+          "dragging": true
+        },
+        {
+          "dy": 24,
+          "props": [
+            0,
+            0
+          ],
+          "calls": {
+            "properties": 0,
+            "changes": 0,
+            "connectors": 0
+          },
+          "dragging": true
+        },
+        {
+          "dy": 36,
+          "props": [
+            0,
+            0
+          ],
+          "calls": {
+            "properties": 0,
+            "changes": 0,
+            "connectors": 0
+          },
+          "dragging": true
+        },
+        {
+          "dy": 48,
+          "props": [
+            0,
+            0
+          ],
+          "calls": {
+            "properties": 0,
+            "changes": 0,
+            "connectors": 0
+          },
+          "dragging": true
+        },
+        {
+          "dy": 60,
+          "props": [
+            0,
+            0
+          ],
+          "calls": {
+            "properties": 0,
+            "changes": 0,
+            "connectors": 0
+          },
+          "dragging": true
+        },
+        {
+          "dy": 72,
+          "props": [
+            0,
+            0
+          ],
+          "calls": {
+            "properties": 0,
+            "changes": 0,
+            "connectors": 0
+          },
+          "dragging": true
+        }
+      ],
+      "beforeRelease": {
+        "properties": 0,
+        "changes": 0,
+        "connectors": 0
+      },
+      "afterRelease": {
+        "properties": 1,
+        "changes": 1,
+        "connectors": 1
+      },
+      "final": [
+        0,
+        5400
+      ]
+    }
+  ],
+  "candidateRoundtrips": [
+    {
+      "before": [
+        0,
+        0
+      ],
+      "previews": [
+        {
+          "offsets": [
+            0,
+            0
+          ],
+          "calls": {
+            "properties": 0,
+            "changes": 0,
+            "connectors": 0
+          },
+          "dragging": true
+        },
+        {
+          "offsets": [
+            0,
+            0
+          ],
+          "calls": {
+            "properties": 0,
+            "changes": 0,
+            "connectors": 0
+          },
+          "dragging": true
+        },
+        {
+          "offsets": [
+            0,
+            0
+          ],
+          "calls": {
+            "properties": 0,
+            "changes": 0,
+            "connectors": 0
+          },
+          "dragging": true
+        },
+        {
+          "offsets": [
+            0,
+            0
+          ],
+          "calls": {
+            "properties": 0,
+            "changes": 0,
+            "connectors": 0
+          },
+          "dragging": true
+        },
+        {
+          "offsets": [
+            0,
+            0
+          ],
+          "calls": {
+            "properties": 0,
+            "changes": 0,
+            "connectors": 0
+          },
+          "dragging": true
+        },
+        {
+          "offsets": [
+            0,
+            0
+          ],
+          "calls": {
+            "properties": 0,
+            "changes": 0,
+            "connectors": 0
+          },
+          "dragging": true
+        }
+      ],
+      "after": [
+        0,
+        5850
+      ],
+      "dropCalls": {
+        "properties": 1,
+        "changes": 1,
+        "connectors": 1
+      },
+      "undone": [
+        0,
+        0
+      ],
+      "redone": [
+        0,
+        5850
+      ],
+      "saves": [
+        {
+          "format": "hwp",
+          "cycle": 1,
+          "offsets": [
+            0,
+            5850
+          ]
+        },
+        {
+          "format": "hwp",
+          "cycle": 2,
+          "offsets": [
+            0,
+            5850
+          ]
+        },
+        {
+          "format": "hwpx",
+          "cycle": 1,
+          "offsets": [
+            0,
+            5850
+          ]
+        },
+        {
+          "format": "hwpx",
+          "cycle": 2,
+          "offsets": [
+            0,
+            5850
+          ]
+        }
+      ]
+    },
+    {
+      "canceled": {
+        "dragging": false,
+        "state": null,
+        "offsets": [
+          0,
+          5850
+        ]
+      }
+    }
+  ],
+  "relocationTests": 3,
+  "reflow": "passed"
+}

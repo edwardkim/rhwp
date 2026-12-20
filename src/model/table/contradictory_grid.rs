@@ -61,10 +61,15 @@ impl Table {
                 ),
             )?;
         }
-        if spans.is_empty()
-            || !exact_boundaries_contradict(n, &spans, storage)?
-            || !self.has_short_declared_row(&invalid_rows, storage)?
-        {
+        if spans.is_empty() || !exact_boundaries_contradict(n, &spans, storage)? {
+            return Ok(None);
+        }
+        // 닫는 행들이 같은 폭으로 개체 폭을 넘는 표(stale_width)는 개체 폭이 낡은 값이다.
+        // 그 폭은 짧은 행의 기준도, 하한 경계의 상한도 되지 못한다. 한컴 한글 2024는
+        // 이런 표에서 밀린 경계만큼 표를 넓힌다.
+        let rows_define_width =
+            invalid_rows.is_empty() && self.rows_outvote_declared_width_with_storage(storage)?;
+        if !rows_define_width && !self.has_short_declared_row(&invalid_rows, storage)? {
             return Ok(None);
         }
 
@@ -94,7 +99,7 @@ impl Table {
                 _ => lower[index - 1] + min_step,
             };
         }
-        if lower[n] > target_end + BOUNDARY_TOLERANCE_HU {
+        if !rows_define_width && lower[n] > target_end + BOUNDARY_TOLERANCE_HU {
             return Ok(None);
         }
         lower[n] = lower[n].max(target_end);

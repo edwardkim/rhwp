@@ -1,0 +1,27 @@
+[
+  {
+    "case": "top0",
+    "base-tools": 100.0,
+    "candidate-r2": 100.0
+  },
+  {
+    "case": "top283",
+    "base-tools": 28.04834,
+    "candidate-r2": 100.0
+  },
+  {
+    "case": "top3000",
+    "base-tools": 23.30622,
+    "candidate-r2": 100.0
+  },
+  {
+    "case": "left3000",
+    "base-tools": 26.78599,
+    "candidate-r2": 100.0
+  },
+  {
+    "case": "successor",
+    "base-tools": 29.35266,
+    "candidate-r2": 100.0
+  }
+]

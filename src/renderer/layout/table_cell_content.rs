@@ -1503,6 +1503,111 @@ impl LayoutEngine {
                                 );
                             }
                         }
+                        Control::Table(nested) if nested.common.treat_as_char => {
+                            // The paragraph renderer defers object-only cell lines to their
+                            // owning cell. A textbox table must paint those child tables too.
+                            if tree
+                                .get_inline_shape_position(
+                                    sec_for_layout,
+                                    para_for_layout,
+                                    ctrl_idx,
+                                    ctx.as_ref(),
+                                )
+                                .is_some()
+                            {
+                                continue;
+                            }
+                            let line = super::control_line_seg_index(para, ctrl_idx).unwrap_or(0);
+                            let alignment = styles
+                                .para_styles
+                                .get(para.para_shape_id as usize)
+                                .map(|style| style.alignment)
+                                .unwrap_or(Alignment::Left);
+                            let mut line_width = 0.0;
+                            let mut preceding_width = 0.0;
+                            let mut contains_table = false;
+                            for &(_, width, ci) in &composed.tac_controls {
+                                if super::control_line_seg_index(para, ci).unwrap_or(0) != line {
+                                    continue;
+                                }
+                                let width = hwpunit_to_px(width, self.dpi)
+                                    + match para.controls.get(ci) {
+                                        Some(Control::Table(t)) => hwpunit_to_px(
+                                            i32::from(t.outer_margin_left)
+                                                + i32::from(t.outer_margin_right),
+                                            self.dpi,
+                                        ),
+                                        _ => 0.0,
+                                    };
+                                line_width += width;
+                                if ci < ctrl_idx {
+                                    preceding_width += width;
+                                }
+                                contains_table |= ci == ctrl_idx;
+                            }
+                            if !contains_table {
+                                line_width += hwpunit_to_px(
+                                    nested.flow_width_hu() as i32
+                                        + i32::from(nested.outer_margin_left)
+                                        + i32::from(nested.outer_margin_right),
+                                    self.dpi,
+                                );
+                            }
+                            let align_offset = match alignment {
+                                Alignment::Center | Alignment::Distribute => {
+                                    (inner_area.width - line_width).max(0.0) / 2.0
+                                }
+                                Alignment::Right => (inner_area.width - line_width).max(0.0),
+                                _ => 0.0,
+                            };
+                            let table_x = inner_area.x
+                                + align_offset
+                                + preceding_width
+                                + hwpunit_to_px(i32::from(nested.outer_margin_left), self.dpi);
+                            let table_y = para
+                                .line_segs
+                                .get(line)
+                                .map_or(para_y_before_compose, |seg| {
+                                    text_y_start + hwpunit_to_px(seg.vertical_pos, self.dpi)
+                                })
+                                + hwpunit_to_px(i32::from(nested.outer_margin_top), self.dpi);
+                            let nested_ctx = ctx.clone().map(|mut context| {
+                                context.path.push(CellPathEntry {
+                                    control_index: ctrl_idx,
+                                    cell_index: 0,
+                                    cell_para_index: 0,
+                                    text_direction: 0,
+                                });
+                                context
+                            });
+                            self.layout_table(
+                                tree,
+                                &mut cell_node,
+                                nested,
+                                sec_for_layout,
+                                styles,
+                                0,
+                                &inner_area,
+                                table_y,
+                                bin_data_content,
+                                None,
+                                usize::from(nested_ctx.is_some()),
+                                Some((para_for_layout, ctrl_idx)),
+                                alignment,
+                                nested_ctx,
+                                0.0,
+                                0.0,
+                                Some(table_x),
+                                None,
+                                None,
+                                None,
+                                false,
+                                false,
+                                0.0,
+                                None,
+                                Self::standalone_table_char_border_fill(Some(para), nested, styles),
+                            );
+                        }
                         Control::Shape(shape) => {
                             let para_alignment = styles
                                 .para_styles

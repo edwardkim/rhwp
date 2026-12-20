@@ -67,7 +67,7 @@ function exercise(finish: Function, nested = false) {
     getPageControlLayout(page: number) { return { controls: [page === 0 ? source : destination] }; },
     hitTest() { return { sectionIndex: 0, parentParaIndex: 4, charOffset: 0, cellPath: stale }; },
     getPictureProperties() { return props; },
-    setPictureProperties() {},
+    setPictureProperties() { throw new Error("preview must not write source geometry"); },
     relocateFloatingPicture(...args: unknown[]) {
       assert.deepEqual(args.slice(-2), [0, 0], '새 컨테이너의 원점을 기준으로 위치를 구한다');
       props.horzOffset = 0; props.vertOffset = 0;
@@ -82,14 +82,15 @@ function exercise(finish: Function, nested = false) {
     wasm, dragRafId: 0, isPictureMoveDragging: true,
     pictureMoveState: {
       ref: { sec: 0, ppi: 4, ci: 0, type: 'image' },
-      pageIndex: 0, dropPage: 1, dropX: 200, dropY: 200,
+      pageIndex: 0, startPageX: 110, startPageY: 125,
+      bbox: { x: 100, y: 110, w: 50, h: 50 },
       grabOffsetX: 10, grabOffsetY: 15,
-      totalDeltaH: 100, totalDeltaV: 200,
+      totalDeltaH: 0, totalDeltaV: 0,
       origHorzOffset: 10, origVertOffset: 20,
     },
-    container: { style: { cursor: 'move' }, querySelector() { return { clientWidth: 800 }; } },
+    container: { style: { cursor: 'move' }, querySelector() { return { clientWidth: 800, getBoundingClientRect() { return { left: 0, top: 0 }; } }; } },
     viewportManager: { getZoom() { return 1; } },
-    virtualScroll: { getPageLeftResolved() { return 0; }, getPageOffset(page: number) { return page * 1000; } },
+    virtualScroll: { getPageAtPoint() { return 1; }, getPageLeftResolved() { return 0; }, getPageOffset(page: number) { return page * 1000; } },
     cursor: {
       getPosition() { return { sectionIndex: 0, paragraphIndex: 4, charOffset: 0 }; },
       exitPictureObjectSelection() {},
@@ -98,7 +99,7 @@ function exercise(finish: Function, nested = false) {
     executeOperation(op: any) { snapshots.push(op.operationType); op.operation(wasm); },
     renderPictureObjectSelection() {}, eventBus: { emit() {} },
   };
-  finish.call(context);
+  finish.call(context, { clientX: 200, clientY: 1200 });
   assert.deepEqual(selected, actual, '선택은 재번호 뒤 실제 도착 소유 경로');
   assert.deepEqual(cellWrites, [{ path: actual, props: { horzOffset: -2250, vertOffset: -4125 } }], '위치 보정은 실제 소유 경로와 처음 잡은 점을 소비한다');
   assert.deepEqual(snapshots, ['relocatePicture']);

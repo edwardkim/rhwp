@@ -461,6 +461,35 @@ pub(crate) fn declared_tail_row_height(
     }
     let last_row = row_count - 1;
 
+    // A verified side-by-side picture band can grow an earlier row beyond
+    // its declared minimum. That physical growth belongs to the table, not
+    // to a reduction of the unrelated final row's blank space.
+    if table.cells.iter().any(|cell| {
+        let row = usize::from(cell.row);
+        row < last_row
+            && cell.row_span == 1
+            && cell.height > 0
+            && cell.height <= i32::MAX as u32
+            && row_heights[row] > hwpunit_to_px(cell.height as i32, dpi) + 0.5
+            && cell.paragraphs.iter().any(|paragraph| {
+                !paragraph.text.trim().is_empty()
+                    && !paragraph.text.contains(['\r', '\n'])
+                    && paragraph.line_segs.len() <= 1
+                    && crate::renderer::float_placement::parallel_text_cell_float_band_height(
+                        &paragraph.controls,
+                        dpi,
+                    )
+                    .is_some_and(|band| {
+                        band + hwpunit_to_px(
+                            cell.effective_vertical_padding_hu(&table.padding),
+                            dpi,
+                        ) > hwpunit_to_px(cell.height as i32, dpi) + 0.5
+                    })
+            })
+    }) {
+        return None;
+    }
+
     // 셀 저장 줄 사다리가 되감기면(다음 줄 vpos 가 앞 줄보다 작다) 한/글이 그 표를 쪽에서
     // 갈랐다는 저장 사실이다. 그 표의 선언 높이는 첫 조각 프레임일 뿐 표 전체가 아니고,
     // 아래 내용 하한도 되감긴 사다리로는 잴 수 없다(pic-in-head-01 pi=65 3×3: 선언 905.8 =

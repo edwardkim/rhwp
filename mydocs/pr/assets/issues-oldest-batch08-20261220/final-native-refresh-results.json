@@ -1,0 +1,51 @@
+[
+  {
+    "stem": "hwpx-h-02",
+    "exit": 0,
+    "same_tsv": true,
+    "pages": 9,
+    "different_png_files": []
+  },
+  {
+    "stem": "form-002",
+    "exit": 0,
+    "same_tsv": true,
+    "pages": 10,
+    "different_png_files": []
+  },
+  {
+    "stem": "synam-001",
+    "exit": 0,
+    "same_tsv": true,
+    "pages": 35,
+    "different_png_files": []
+  },
+  {
+    "stem": "21_언어_기출_편집가능본",
+    "exit": 0,
+    "same_tsv": true,
+    "pages": 15,
+    "different_png_files": []
+  },
+  {
+    "stem": "table-core-2020",
+    "exit": 0,
+    "same_tsv": true,
+    "pages": 3,
+    "different_png_files": []
+  },
+  {
+    "stem": "food-drug",
+    "exit": 0,
+    "same_tsv": true,
+    "pages": 12,
+    "different_png_files": []
+  },
+  {
+    "stem": "pig",
+    "exit": 0,
+    "same_tsv": true,
+    "pages": 11,
+    "different_png_files": []
+  }
+]

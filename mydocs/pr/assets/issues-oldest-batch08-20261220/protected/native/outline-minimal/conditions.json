@@ -1,0 +1,65 @@
+{
+  "backend": "native",
+  "input": {
+    "path": "samples/pr4093/outline_navigation_table_cell_number.hwpx",
+    "sha256": "a033627d1c48817201bee8edd1b2d71b8c49a407af97346b6f1c7fb912602b1c",
+    "bytes": 7755
+  },
+  "pdf": {
+    "path": "pdf/issue7382-regression-review/outline_navigation_table_cell_number-2020.pdf",
+    "sha256": "7e92550f0724026b7c88d1f843411b7ace744cce273f614e338cbd55d40eba81",
+    "bytes": 14962
+  },
+  "compat": "2022",
+  "dpi": 96,
+  "font_environment": null,
+  "font_programs": [
+    {
+      "name": "HANBatang.ttf",
+      "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+    },
+    {
+      "name": "HANBatangB.ttf",
+      "sha256": "0d355f9766ffd1c7ec7648260611ddea9e12ea3c610423e552d52b921fc0f29f"
+    },
+    {
+      "name": "HANDotum.ttf",
+      "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+    },
+    {
+      "name": "HANDotumB.ttf",
+      "sha256": "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51"
+    },
+    {
+      "name": "KHANB.otf",
+      "sha256": "54defb06a2bee47d6b9bf26dee07750dae82e8bf79df23998ae9d35e80aa7e51"
+    },
+    {
+      "name": "KHANENGB.otf",
+      "sha256": "68b4fadbf336d77cd9b75315c3fce450e1480b750039d491b510534e43a6edcf"
+    },
+    {
+      "name": "KHANENGL.otf",
+      "sha256": "5f8fd932f55c644ea1829df515ab3ab2c9dd4dc4e44511f8e20626c8fc5b4da4"
+    },
+    {
+      "name": "KHANENGM.otf",
+      "sha256": "a14aebc96e4b35f48d2158c93f24e281adc2afdb770d9db6d91f9b0b3617622b"
+    },
+    {
+      "name": "KHANL.otf",
+      "sha256": "d7c1da3956396bea8cb6f6108a2647bf2bcbe811a9809f73de0b5d1ba86a2313"
+    },
+    {
+      "name": "KHANM.otf",
+      "sha256": "99e93efdc83e14953fc26b096ed0fd77b5614f715af52704e9735554a65f79b9"
+    }
+  ],
+  "linked_images": [],
+  "profile": "print",
+  "radius_px": 2,
+  "sweep_recorded_head": "5f254cf366011a8020f9fb8dfc11b2050de199d5",
+  "native_binary_sha256": "33453502b4b959be44eeb237711472a1e7afc8ab61ea1d47c88aaa995f951b14",
+  "raster_backend": "native-skia",
+  "render_code_commit": "5f254cf366011a8020f9fb8dfc11b2050de199d5"
+}
