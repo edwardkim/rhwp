@@ -195,6 +195,39 @@ pub(super) fn prepare<S: crate::storage::Storage>(
     // 감추기처럼 줄을 차지하지 않는 컨트롤이 표 앞에 있어도 같은 문단이다(1543000-202100035
     // s0 pi11: 컨트롤 [그림 TAC, 쪽번호위치, 머리말, 감추기, 표 TAC], 저장 줄 0 vpos 42652 로고 ·
     // 줄 1 vpos 0 목차 표. 한컴 Print 1쪽 아래에 로고, 2쪽에 목차 표).
+    // 리셋 앞 줄에 앵커된 문단 기준 개체(글자처럼 취급하지 않은 그림·도형)도 그 줄과 함께
+    // 앞 쪽에 남는다. 저장 줄 0 이 리셋 앞에 있으면 한컴은 개체를 그 줄의 쪽에 두므로
+    // 개체가 흐름에서 차지하는 아래끝(오프셋 + 높이 + 바깥 여백)만 fit 에 더한다
+    // (156746464: 줄 0 vpos 68684 의 문단 기준 자리차지 로고 3163HU, 줄 1 vpos 0 의 표 TAC.
+    // 한컴 2024 Print 1쪽 아래에 로고, 2쪽에 표). 쪽·종이 기준 개체는 문단 위치와 무관해
+    // 묶지 않는다.
+    let prefix_object_bottom = |common: &crate::model::shape::CommonObjAttr| -> Option<f64> {
+        if common.treat_as_char {
+            return Some(0.0);
+        }
+        if !matches!(common.vert_rel_to, crate::model::shape::VertRelTo::Para) {
+            return None;
+        }
+        let occupies_flow = matches!(
+            common.text_wrap,
+            crate::model::shape::TextWrap::TopAndBottom
+                | crate::model::shape::TextWrap::Square
+                | crate::model::shape::TextWrap::Tight
+                | crate::model::shape::TextWrap::Through
+        );
+        Some(if occupies_flow {
+            hwpunit_to_px(
+                crate::renderer::float_placement::signed_hwpunit(common.vertical_offset)
+                    .max(0)
+                    .saturating_add(i32::from(common.margin.top))
+                    .saturating_add(common.height as i32)
+                    .saturating_add(i32::from(common.margin.bottom)),
+                dpi,
+            )
+        } else {
+            0.0
+        })
+    };
     let pre_reset_height_for_fit =
         if has_tac && tac_count == 1 && first_line_tac_height.is_none() && para.text.is_empty() {
             para.controls
@@ -206,19 +239,29 @@ pub(super) fn prepare<S: crate::storage::Storage>(
                         .map(|line| (index, line)),
                     _ => None,
                 })
-                .filter(|&(ti, line)| {
+                .filter(|&(_, line)| {
                     line > 0
                         && line <= fmt.line_heights.len()
                         && para.line_segs.get(line).map(|s| s.vertical_pos) == Some(0)
-                        && para.controls[..ti].iter().all(|c| match c {
-                            Control::Picture(p) => p.common.treat_as_char,
-                            Control::Shape(s) => s.common().treat_as_char,
-                            Control::Table(_) | Control::Equation(_) | Control::Form(_) => false,
-                            _ => true,
+                })
+                .and_then(|(ti, line)| {
+                    para.controls[..ti]
+                        .iter()
+                        .try_fold(0.0f64, |bottom, c| match c {
+                            Control::Picture(p) => {
+                                prefix_object_bottom(&p.common).map(|b| bottom.max(b))
+                            }
+                            Control::Shape(s) => {
+                                prefix_object_bottom(s.common()).map(|b| bottom.max(b))
+                            }
+                            Control::Table(_) | Control::Equation(_) | Control::Form(_) => None,
+                            _ => Some(bottom),
+                        })
+                        // 쪽 끝 줄은 줄 높이까지만 들어가면 된다. 리셋 앞 마지막 줄의 줄간격은 세지 않는다.
+                        .map(|object_bottom| {
+                            fmt.line_content_height(0..line, 0.0).max(object_bottom)
                         })
                 })
-                // 쪽 끝 줄은 줄 높이까지만 들어가면 된다. 리셋 앞 마지막 줄의 줄간격은 세지 않는다.
-                .map(|(_, line)| fmt.line_content_height(0..line, 0.0))
         } else {
             None
         };
