@@ -309,6 +309,34 @@ pub(super) fn focused_cell_start_rect_json(
     ))
 }
 
+/// 완성된 본문 쪽에서 변환 글자와 일반 글자를 같은 순서와 기준선으로 찾는다.
+fn body_cell_cursor_in_tree(
+    root: &crate::renderer::render_tree::RenderNode,
+    paragraph: Option<&crate::model::paragraph::Paragraph>,
+    section: usize,
+    parent: usize,
+    cell: (usize, usize, usize),
+    offset: usize,
+    page: u32,
+) -> Option<String> {
+    if let Some(hit) =
+        super::transformed_text::cursor(root, section, parent, &[cell], offset, page, false)
+    {
+        return Some(hit);
+    }
+    let (control, cell_idx, cell_para) = cell;
+    let hit = find_cursor_in_cell_node(
+        root, paragraph, section, parent, control, cell_idx, cell_para, offset, page,
+    )?;
+    Some(format_cursor_rect_json(
+        hit.page_index,
+        hit.x,
+        hit.y,
+        hit.height,
+        hit.bounds,
+    ))
+}
+
 /// 렌더 노드 트리에서 (cell_para, offset) 캐럿 TextRun 을 찾는다 (legacy/fast 공유).
 fn find_cursor_in_cell_node(
     node: &crate::renderer::render_tree::RenderNode,
@@ -322,6 +350,10 @@ fn find_cursor_in_cell_node(
     page_index: u32,
 ) -> Option<CellCursorHit> {
     use crate::renderer::render_tree::RenderNodeType;
+    // 캐시에서 읽은 쪽에는 본문 칸과 같은 주소의 머리말·꼬리말 표도 있다.
+    if node.node_type.is_page_area() {
+        return None;
+    }
     let paragraph = paragraph.filter(|paragraph| {
         paragraph
             .controls
@@ -3259,7 +3291,7 @@ impl DocumentCore {
 
     /// 표 셀 내부 커서의 픽셀 좌표를 반환한다 (네이티브).
     ///
-    /// [#4149] 페이지 트리 없이 rect 를 구하는 fast path 를 먼저 시도한다.
+    /// [#4149] 이미 그린 쪽이 있으면 이를 읽고, 없으면 새 쪽을 만들지 않는 부분 조판을 시도한다.
     /// fast path 는 확신이 없는 모든 경우 `None` 을 돌려주고, 그 경우 종전
     /// 페이지 트리 경로(`cursor_rect_in_cell_via_page_tree`)로 폴백한다 —
     /// fast path 는 탈출구 있는 최적화지 제2의 진실원천이 아니다.
@@ -3328,38 +3360,17 @@ impl DocumentCore {
         });
         let mut table_anchor = None;
         for &page_num in &pages {
-            // 본문 칸이다. 같은 문단·컨트롤 번호의 머리말·꼬리말 표 칸을 잡지 않는다.
-            let mut tree = self.build_page_tree(page_num)?;
-            tree.root.remove_page_areas();
-            if let Some(hit) = super::transformed_text::cursor(
-                &tree.root,
-                section_idx,
-                parent_para_idx,
-                &[(control_idx, cell_idx, cell_para_idx)],
-                char_offset,
-                page_num,
-                false,
-            ) {
-                return Ok(hit);
-            }
-            if let Some(hit) = find_cursor_in_cell_node(
+            let tree = self.build_page_tree(page_num)?;
+            if let Some(hit) = body_cell_cursor_in_tree(
                 &tree.root,
                 paragraph,
                 section_idx,
                 parent_para_idx,
-                control_idx,
-                cell_idx,
-                cell_para_idx,
+                (control_idx, cell_idx, cell_para_idx),
                 char_offset,
                 page_num,
             ) {
-                return Ok(format_cursor_rect_json(
-                    hit.page_index,
-                    hit.x,
-                    hit.y,
-                    hit.height,
-                    hit.bounds,
-                ));
+                return Ok(hit);
             }
             // 앞쪽에도 같은 셀이 있을 수 있다. 바깥 문단의 글줄을 먼저 찾되,
             // 없으면 그 문단이 소유한 표의 첫 조각을 경로 조회와 같이 사용한다.
@@ -3560,7 +3571,7 @@ impl DocumentCore {
         )))
     }
 
-    /// [#4149] 페이지 트리 없이 셀 캐럿 rect 를 구하는 fast path.
+    /// [#4149] 새 페이지 트리를 만들지 않고 셀 캐럿 rect 를 구하는 fast path.
     ///
     /// `Ok(Some(json))` 은 legacy 와 동일한 JSON 임이 계약이다 (차등 테스트가 검증).
     /// 조금이라도 불확실한 모든 경우 `Ok(None)` — 호출자가 legacy 로 폴백한다.
@@ -3620,6 +3631,33 @@ impl DocumentCore {
         for &page_num in &pages {
             if page_num < sec_offset || page_num >= sec_offset + sec_len {
                 return Ok(None);
+            }
+            // 화면에 쓰던 유효한 쪽이 있으면 그 조각을 읽는다. 조회를 위해
+            // 새 쪽을 만들거나 후보 순서를 바꾸지 않는다. 캐시 대여는 탐색 전에 끝낸다.
+            let cached = self
+                .page_tree_cache
+                .borrow()
+                .get(page_num as usize)
+                .cloned();
+            if let Some(tree) = cached {
+                let paragraph = self.get_cell_paragraph_ref(
+                    section_idx,
+                    parent_para_idx,
+                    control_idx,
+                    cell_idx,
+                    cell_para_idx,
+                );
+                if let Some(hit) = body_cell_cursor_in_tree(
+                    &tree.root,
+                    paragraph,
+                    section_idx,
+                    parent_para_idx,
+                    (control_idx, cell_idx, cell_para_idx),
+                    char_offset,
+                    page_num,
+                ) {
+                    return Ok(Some(hit));
+                }
             }
             match self.cursor_rect_in_cell_fast_on_page(
                 section_idx,
