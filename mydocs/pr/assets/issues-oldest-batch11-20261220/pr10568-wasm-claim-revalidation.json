@@ -1,0 +1,258 @@
+{
+  "head": "4f642d980e3c064f6f836b9078751215a4d269d7",
+  "sha256": "8bd069f04e4dcc958f6128d51e852d8281e61a8e0f74f6f71f197b713674273d",
+  "cases": [
+    {
+      "key": "9431",
+      "pages": 1,
+      "minimum": 100.0,
+      "same_tsv": true,
+      "raw_pngs": [
+        {
+          "page": 1,
+          "sha256": "253de0f0701dbefd8561355fab6ec8694687cd8042ab1cd6d3264fb8abcc3bf7",
+          "same_as_previous": true
+        }
+      ]
+    },
+    {
+      "key": "9566",
+      "pages": 2,
+      "minimum": 99.53,
+      "same_tsv": true,
+      "raw_pngs": [
+        {
+          "page": 1,
+          "sha256": "064703dc7923d9413413483e754fe2f0ac60f6dd6a621c51daa648a0251f0937",
+          "same_as_previous": true
+        },
+        {
+          "page": 2,
+          "sha256": "773cc8aeadfd3b6ee02521af4ddbd183102b40ae76c0cbc27eb174fe15632b15",
+          "same_as_previous": true
+        }
+      ]
+    },
+    {
+      "key": "pr10564",
+      "pages": 2,
+      "minimum": 98.47,
+      "same_tsv": true,
+      "raw_pngs": [
+        {
+          "page": 1,
+          "sha256": "5f71fbaa65926ab48cb2f0156b6e07f5dadd55829915d685a547bcdbc56be54e",
+          "same_as_previous": true
+        },
+        {
+          "page": 2,
+          "sha256": "7d84c8c8f5541a8e62e1f0e156e9d2c0279188dbf1722c9a8da787fd50d79d01",
+          "same_as_previous": true
+        }
+      ]
+    },
+    {
+      "key": "9656",
+      "pages": 1,
+      "minimum": 100.0,
+      "same_tsv": true,
+      "raw_pngs": [
+        {
+          "page": 1,
+          "sha256": "f54ea48233860a710cd981466ab91e74a4f66b058705cb2a58a42e93791a14a6",
+          "same_as_previous": true
+        }
+      ]
+    },
+    {
+      "key": "9660",
+      "pages": 2,
+      "minimum": 100.0,
+      "same_tsv": true,
+      "raw_pngs": [
+        {
+          "page": 1,
+          "sha256": "696cc0d839c73d6d7471ab0821d2c604faed9546df21b3b63e54de1a0e2bc6e5",
+          "same_as_previous": true
+        },
+        {
+          "page": 2,
+          "sha256": "856beeb7cb7b2155e1976ea0976e91ae6e7bcf19b6cd5d883e38c06d71dbba1b",
+          "same_as_previous": true
+        }
+      ]
+    },
+    {
+      "key": "9704-touch",
+      "pages": 4,
+      "minimum": 100.0,
+      "same_tsv": true,
+      "raw_pngs": [
+        {
+          "page": 1,
+          "sha256": "3bae6210ef5e5e4e7743307919216d60b50a1e1bf9adde2c5bed4c6c4270ebfe",
+          "same_as_previous": true
+        },
+        {
+          "page": 2,
+          "sha256": "6fb2edcbc902de425f2df69d5b3f88bb5a0c58b8428abbca2caabc57521c8302",
+          "same_as_previous": true
+        },
+        {
+          "page": 3,
+          "sha256": "b1c3a751f1e98e71a42d39d2af078aafd19ee6cff47fde296168a67a4c3c4684",
+          "same_as_previous": true
+        },
+        {
+          "page": 4,
+          "sha256": "f4f3f8b84b531cadca6750a4bc2db7f81d0455d6b6707adf04489937dd4e5f9f",
+          "same_as_previous": true
+        }
+      ]
+    },
+    {
+      "key": "9704-control",
+      "pages": 3,
+      "minimum": 100.0,
+      "same_tsv": true,
+      "raw_pngs": [
+        {
+          "page": 1,
+          "sha256": "3bae6210ef5e5e4e7743307919216d60b50a1e1bf9adde2c5bed4c6c4270ebfe",
+          "same_as_previous": true
+        },
+        {
+          "page": 2,
+          "sha256": "b1c3a751f1e98e71a42d39d2af078aafd19ee6cff47fde296168a67a4c3c4684",
+          "same_as_previous": true
+        },
+        {
+          "page": 3,
+          "sha256": "1b9d2fb4ce3440e030f3fdbc479b1e17a5176748d087156a3a1751d08878d596",
+          "same_as_previous": true
+        }
+      ]
+    },
+    {
+      "key": "9705",
+      "pages": 1,
+      "minimum": 100.0,
+      "same_tsv": true,
+      "raw_pngs": [
+        {
+          "page": 1,
+          "sha256": "ea2fa82f58c2382662b5c8fb1a9867e1f757145f3cf15e4e8c899958df233596",
+          "same_as_previous": true
+        }
+      ]
+    },
+    {
+      "key": "9707",
+      "pages": 2,
+      "minimum": 100.0,
+      "same_tsv": true,
+      "raw_pngs": [
+        {
+          "page": 1,
+          "sha256": "a8da1f2384a4a9e566b54b4f50705b182512919c36dbbbaadf6f702b6230b87d",
+          "same_as_previous": true
+        },
+        {
+          "page": 2,
+          "sha256": "2fea1027d3286e591b52ea3df39c42348e90b0375c88ef834d73f7c0366dcc2c",
+          "same_as_previous": true
+        }
+      ]
+    },
+    {
+      "key": "9749",
+      "pages": 1,
+      "minimum": 100.0,
+      "same_tsv": true,
+      "raw_pngs": [
+        {
+          "page": 1,
+          "sha256": "ee8873817b29479ecab9a503eb29ac51c017e291d34fa8020f88b0d44aa3f3ce",
+          "same_as_previous": true
+        }
+      ]
+    },
+    {
+      "key": "9767",
+      "pages": 1,
+      "minimum": 99.17,
+      "same_tsv": true,
+      "raw_pngs": [
+        {
+          "page": 1,
+          "sha256": "7cee7e4a95be285056a7733317ad83da686e718ed96a37504513b5664f1576e2",
+          "same_as_previous": true
+        }
+      ]
+    },
+    {
+      "key": "9803-split",
+      "pages": 1,
+      "minimum": 100.0,
+      "same_tsv": true,
+      "raw_pngs": [
+        {
+          "page": 1,
+          "sha256": "577fd78d30c5d43d2ca8faf326bc39f25970e689b8c06ac1a25a30eb4750fdb9",
+          "same_as_previous": true
+        }
+      ]
+    },
+    {
+      "key": "9803-merge",
+      "pages": 1,
+      "minimum": 100.0,
+      "same_tsv": true,
+      "raw_pngs": [
+        {
+          "page": 1,
+          "sha256": "ff774308b06ab73b3c49878d8efb30ddb596b3fb900c81ea41b85bebacc1f3bc",
+          "same_as_previous": true
+        }
+      ]
+    },
+    {
+      "key": "7536-edited",
+      "pages": 6,
+      "minimum": 100.0,
+      "same_tsv": false,
+      "raw_pngs": [
+        {
+          "page": 1,
+          "sha256": "49b84093fccbc6400f31fca089fcdc87b49ba65ba09bb81867c991a15060732b",
+          "same_as_previous": false
+        },
+        {
+          "page": 2,
+          "sha256": "8947342a608bd7da9e5ee4258a87fe53adf91afc02fd3e0837915c8958ce8c69",
+          "same_as_previous": false
+        },
+        {
+          "page": 3,
+          "sha256": "056c7f89a0f0abcc3c3043406399eee65ee9d9dc36824dd636b9cea11319044a",
+          "same_as_previous": false
+        },
+        {
+          "page": 4,
+          "sha256": "34adb7adbf8fbd5f9046723ca87455627f3bb8c8ad512c13a51f1c2029f134c3",
+          "same_as_previous": false
+        },
+        {
+          "page": 5,
+          "sha256": "36059187883134df95077900f9c42a0b5e80835ccc53fbd825acfd331bda8bd9",
+          "same_as_previous": false
+        },
+        {
+          "page": 6,
+          "sha256": "33209f0ce03ec6343af135b7028505d845924d234f59d6b278a57bd0bbae4c8e",
+          "same_as_previous": false
+        }
+      ]
+    }
+  ]
+}
