@@ -5087,7 +5087,12 @@ fn reflow_indentation_pattern(
             .iter()
             .skip(1)
             .any(|line| line.tag & LineSeg::TAG_INDENTATION != 0);
-        (false, hancom_record && continuation_indented)
+        // A merge retains only the host's first line. Its saved paragraph head
+        // still owns the hanging indent when reflow creates continuation lines.
+        // A multi-line source with explicit cleared continuation flags remains
+        // authoritative.
+        let head_only = stored.len() == 1 && stored[0].tag & LineSeg::TAG_PARAGRAPH_HEAD != 0;
+        (false, hancom_record && (continuation_indented || head_only))
     } else if !indent_leaves_line_room_hwp(to_hwp(indent), line_width_hwp) {
         (false, false)
     } else {
