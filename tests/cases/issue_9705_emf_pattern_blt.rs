@@ -34,8 +34,12 @@ fn saved_pattern_transfers_restore_backgrounds_and_borders() {
     );
     let svg = convert_to_svg(EMF, (0.0, 0.0, 480.0, 150.0)).unwrap();
     let svg = svg.to_ascii_lowercase();
-    assert!(svg.contains("<rect x=\"10\" y=\"10\" width=\"440\" height=\"36\" fill=\"rgb(200,225,245)\"/>"));
-    assert!(svg.contains("<rect x=\"10\" y=\"46\" width=\"110\" height=\"72\" fill=\"rgb(235,235,235)\"/>"));
+    assert!(svg.contains(
+        "<rect x=\"10\" y=\"10\" width=\"440\" height=\"36\" fill=\"rgb(200,225,245)\"/>"
+    ));
+    assert!(svg.contains(
+        "<rect x=\"10\" y=\"46\" width=\"110\" height=\"72\" fill=\"rgb(235,235,235)\"/>"
+    ));
     assert_eq!(svg.matches("fill=\"rgb(0,0,0)\"/>").count(), 4);
 }
 
