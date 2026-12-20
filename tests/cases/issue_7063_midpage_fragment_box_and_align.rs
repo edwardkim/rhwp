@@ -1,3 +1,14 @@
+//! 관계형·고정형 회귀 — 분할 표의 제목과 중첩 표의 소속, 가운데 맞춤, 전체 쪽수.
+//! 주석 갱신 2026-12-21T07:34:54+09:00. 직전 파일 커밋 2026-11-19T03:00:33+09:00 dc5f347ae87f5156247ea14d40ab2b61209b6fc8.
+//! 한컴 Print PDF와 96dpi PDFium, 2px 보정 전 실루엣 raw. 수치 순서는 Native/fresh WASM이다.
+//! hwpx_sample2.hwpx · hwpx_sample2-hwpx-2020.pdf (2026-12-21 KST).
+//! 전 29쪽 최저 98.61541/98.76050%.
+//! 8쪽 99.97672/99.97771%, 9쪽 99.96695/99.97143%, 19쪽 99.92321/99.93092%.
+//! hwpx_sample2.hwpx · hwpx_sample2-2024.pdf (2026-12-21 KST).
+//! 전 29쪽 최저 99.09719/98.91195%.
+//! 8쪽 99.97749/99.99152%, 9쪽 99.98710/99.96457%, 19쪽 99.92317/99.93620%.
+//! 원본 및 실행 파일 해시와 쪽별 수치는 `mydocs/pr/assets/issue_7063_nested_title/`의 inputs.tsv와 silhouette.tsv에 있다.
+//!
 //! [Issue #7063 레인②] 쪽 중간에서 시작하는 조각의 상자·clip·정렬을 가른다.
 //!
 //! # 무엇이 깨져 있었나
@@ -104,3 +115,85 @@ fn issue_7063_midpage_fragment_box_reaches_the_page_and_centers_its_slice() {
 }
 
 // HWP 8쪽 검사 원본은 #7830 자산으로 이관했다. HWPX 19쪽 정상 검사는 유지한다.
+
+// 한컴 2020·2024 모두 8쪽에 제목을 두고 같은 문단의 중첩 표만 9쪽으로 보낸다.
+// 위아래 여백이 같은 칸이므로 첫 저장 원점 위와 제목 아래의 여유가 같아야 한다.
+#[test]
+fn centered_first_fragment_ends_at_the_title_before_a_nested_table_restart() {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("samples/hwpx_sample2.hwpx");
+    let mut core = DocumentCore::from_bytes(&std::fs::read(path).unwrap()).unwrap();
+    for compat in [false, true] {
+        core.set_hangul2024_compat(compat);
+        assert_eq!(core.page_count(), 29);
+        let page8 = core.build_page_render_tree(7).unwrap();
+        let page9 = core.build_page_render_tree(8).unwrap();
+        let cell8 = single_body_cell(&page8.root, 74);
+        let cell9 = single_body_cell(&page9.root, 74);
+        let rhwp::model::control::Control::Table(source) =
+            &core.document().sections[0].paragraphs[74].controls[0]
+        else {
+            panic!("바깥 표")
+        };
+        let paragraphs = &source.cells[0].paragraphs;
+        let mut lines = cell8
+            .children
+            .iter()
+            .filter_map(|item| match &item.node_type {
+                RenderNodeType::TextLine(line) => Some((line.para_index.unwrap(), item.bbox.y)),
+                _ => None,
+            })
+            .peekable();
+        let origin =
+            lines.peek().unwrap().1 - f64::from(paragraphs[1].line_segs[0].vertical_pos) / 75.0;
+        let mut count = 0;
+        let mut last_bottom = origin;
+        for pi in [1, 4, 5, 6, 8, 11, 14, 15, 16, 17, 18, 19, 21] {
+            for seg in paragraphs[pi]
+                .line_segs
+                .iter()
+                .take_while(|line| line.vertical_pos > 0)
+            {
+                let (owner, y) = lines.next().expect("원본 제목까지의 글줄");
+                assert_eq!(owner, pi);
+                let expected = origin + f64::from(seg.vertical_pos) / 75.0;
+                assert!(
+                    (y - expected).abs() < 0.2,
+                    "문단 {pi}의 저장 원점과 글줄 차이 {}",
+                    y - expected
+                );
+                last_bottom = y + f64::from(seg.line_height) / 75.0;
+                count += 1;
+            }
+        }
+        assert_eq!(count, 24);
+        assert!(lines.next().is_none());
+        let above = origin - cell8.bbox.y;
+        let below = cell8.bbox.y + cell8.bbox.height - last_bottom;
+        assert!(
+            above >= 0.0 && below >= 0.0 && (above - below).abs() < 0.2,
+            "위 {above}, 아래 {below}"
+        );
+        let nested = |cell: &RenderNode| {
+            cell.children
+                .iter()
+                .filter_map(|node| match &node.node_type {
+                    RenderNodeType::Table(table) => table.para_index,
+                    _ => None,
+                })
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(nested(cell8), [2, 9, 12]);
+        assert_eq!(nested(cell9), [21]);
+    }
+}
+
+fn single_body_cell(root: &RenderNode, pi: usize) -> &RenderNode {
+    let table = top_level_table(root, pi, false).expect("문단의 바깥 표");
+    let mut cells = table
+        .children
+        .iter()
+        .filter(|node| matches!(node.node_type, RenderNodeType::TableCell(_)));
+    let cell = cells.next().expect("중첩 표를 담은 칸");
+    assert!(cells.next().is_none());
+    cell
+}
