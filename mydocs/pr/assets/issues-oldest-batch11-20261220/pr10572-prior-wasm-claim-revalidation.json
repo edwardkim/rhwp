@@ -1,0 +1,152 @@
+[
+  {
+    "key": "9431",
+    "pages": 1,
+    "minimum": 100.0,
+    "previous_minimum": 100.0,
+    "same_png_count": 1,
+    "changed_pages": [],
+    "changed_pdf": [],
+    "same_tsv": true
+  },
+  {
+    "key": "9566",
+    "pages": 2,
+    "minimum": 99.53,
+    "previous_minimum": 99.53,
+    "same_png_count": 2,
+    "changed_pages": [],
+    "changed_pdf": [],
+    "same_tsv": true
+  },
+  {
+    "key": "pr10564",
+    "pages": 2,
+    "minimum": 98.47,
+    "previous_minimum": 98.47,
+    "same_png_count": 2,
+    "changed_pages": [],
+    "changed_pdf": [],
+    "same_tsv": true
+  },
+  {
+    "key": "9656",
+    "pages": 1,
+    "minimum": 100.0,
+    "previous_minimum": 100.0,
+    "same_png_count": 1,
+    "changed_pages": [],
+    "changed_pdf": [],
+    "same_tsv": true
+  },
+  {
+    "key": "9660",
+    "pages": 2,
+    "minimum": 100.0,
+    "previous_minimum": 100.0,
+    "same_png_count": 2,
+    "changed_pages": [],
+    "changed_pdf": [],
+    "same_tsv": true
+  },
+  {
+    "key": "9704-touch",
+    "pages": 4,
+    "minimum": 100.0,
+    "previous_minimum": 100.0,
+    "same_png_count": 4,
+    "changed_pages": [],
+    "changed_pdf": [],
+    "same_tsv": true
+  },
+  {
+    "key": "9704-control",
+    "pages": 3,
+    "minimum": 100.0,
+    "previous_minimum": 100.0,
+    "same_png_count": 3,
+    "changed_pages": [],
+    "changed_pdf": [],
+    "same_tsv": true
+  },
+  {
+    "key": "9705",
+    "pages": 1,
+    "minimum": 100.0,
+    "previous_minimum": 100.0,
+    "same_png_count": 1,
+    "changed_pages": [],
+    "changed_pdf": [],
+    "same_tsv": true
+  },
+  {
+    "key": "9707",
+    "pages": 2,
+    "minimum": 100.0,
+    "previous_minimum": 100.0,
+    "same_png_count": 2,
+    "changed_pages": [],
+    "changed_pdf": [],
+    "same_tsv": true
+  },
+  {
+    "key": "9749",
+    "pages": 1,
+    "minimum": 100.0,
+    "previous_minimum": 100.0,
+    "same_png_count": 1,
+    "changed_pages": [],
+    "changed_pdf": [],
+    "same_tsv": true
+  },
+  {
+    "key": "9767",
+    "pages": 1,
+    "minimum": 99.17,
+    "previous_minimum": 99.17,
+    "same_png_count": 1,
+    "changed_pages": [],
+    "changed_pdf": [],
+    "same_tsv": true
+  },
+  {
+    "key": "9803-split",
+    "pages": 1,
+    "minimum": 100.0,
+    "previous_minimum": 100.0,
+    "same_png_count": 1,
+    "changed_pages": [],
+    "changed_pdf": [],
+    "same_tsv": true
+  },
+  {
+    "key": "9803-merge",
+    "pages": 1,
+    "minimum": 100.0,
+    "previous_minimum": 100.0,
+    "same_png_count": 1,
+    "changed_pages": [],
+    "changed_pdf": [],
+    "same_tsv": true
+  },
+  {
+    "key": "pr10570",
+    "pages": 2,
+    "minimum": 99.98,
+    "previous_minimum": 99.98,
+    "same_png_count": 2,
+    "changed_pages": [],
+    "changed_pdf": [],
+    "same_tsv": true
+  },
+  {
+    "key": "7536-edited",
+    "pages": 6,
+    "minimum": 100.0,
+    "previous_minimum": 100.0,
+    "same_png_count": 6,
+    "changed_pages": [],
+    "changed_pdf": [],
+    "same_tsv": true
+  }
+]
