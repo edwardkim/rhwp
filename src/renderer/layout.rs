@@ -3683,6 +3683,40 @@ pub(crate) fn vpos_corrected_end_y(
 /// 텍스트와 `char_offsets`가 모두 없는 빈 TAC 캐리어는 예외다. 이 경우 컨트롤 위치는
 /// 논리 1칸씩 증가하지만 HWP `LINE_SEG.text_start`는 컨트롤당 8-unit 원시 스트림을
 /// 보존하므로, 그 단위로 환산해 소유 줄을 고른다.
+/// An unedited HWP5 control-only paragraph can retain several physical page
+/// ladders. When it mixes tables and text boxes, each object belongs to its
+/// actual saved line, even when several object slots share that line.
+fn stored_mixed_control_line(
+    para: &Paragraph,
+    control_index: usize,
+    profile: crate::model::provenance::LayoutCompatibilityProfile,
+) -> Option<usize> {
+    if !crate::renderer::typeset::stored_control_only_reset_host(para, profile)
+        || !para
+            .controls
+            .iter()
+            .any(|control| matches!(control, Control::Table(table) if table.common.treat_as_char))
+        || !para
+            .controls
+            .iter()
+            .any(|control| matches!(control, Control::Shape(shape) if shape.common().treat_as_char))
+        || !para.controls.iter().all(|control| match control {
+            Control::SectionDef(_) | Control::ColumnDef(_) => true,
+            Control::Table(table) => table.common.treat_as_char && table.caption.is_none(),
+            Control::Shape(shape) => {
+                shape.common().treat_as_char
+                    && shape.drawing().is_some_and(|drawing| {
+                        drawing.caption.is_none() && drawing.text_box.is_some()
+                    })
+            }
+            _ => false,
+        })
+    {
+        return None;
+    }
+    control_line_seg_index(para, control_index)
+}
+
 pub(crate) fn control_line_seg_index(para: &Paragraph, control_index: usize) -> Option<usize> {
     match control_line_seg_index_with_storage(para, control_index, &crate::storage::Unbounded) {
         Ok(v) => v,
@@ -11940,6 +11974,24 @@ impl LayoutEngine {
                     }
                 }
             }
+            let saved_mixed_line = match item {
+                PageItem::Table {
+                    para_index,
+                    control_index,
+                }
+                | PageItem::Shape {
+                    para_index,
+                    control_index,
+                } => {
+                    let para = &paragraphs[*para_index];
+                    stored_mixed_control_line(para, *control_index, self.profile.get())
+                        .and_then(|index| para.line_segs.get(index))
+                }
+                _ => None,
+            };
+            if let Some(line) = saved_mixed_line {
+                y_offset = col_area.y + hwpunit_to_px(line.vertical_pos, self.dpi);
+            }
             let item_start_y_for_band = y_offset;
             if std::env::var_os("RHWP_DIAG_FLOW_ORIGIN").is_some() {
                 eprintln!(
@@ -11989,6 +12041,15 @@ impl LayoutEngine {
                 &col_content.stored_column_top_spacings,
                 &col_content.float_pushed_line_spacings,
             );
+            if let Some(line) = saved_mixed_line {
+                new_y = col_area.y
+                    + hwpunit_to_px(
+                        line.vertical_pos
+                            .saturating_add(line.line_height)
+                            .saturating_add(line.line_spacing),
+                        self.dpi,
+                    );
+            }
             // 같은 TAC 호스트가 소비한 빈 줄 상자는 뒤의 제어 방출에도 남는다.
             let is_inline_control = match item {
                 PageItem::Shape { control_index, .. } => paragraphs
@@ -12636,8 +12697,27 @@ impl LayoutEngine {
                         Some(PageItem::Table { para_index: first, .. }),
                     ) if para_index == first
                 ));
+            // 쪽·종이 기준 자리차지 표가 호스트 줄과 다음 저장 줄 사이를 밀지 않았으면 뒤 문단은
+            // 같은 쪽 원점 축의 저장 좌표를 그대로 쓴다. 기준을 지우면 앵커 줄의 전진을 잃고
+            // 다음 문단이 순차 y 에서 역산한 기준으로 앞 줄만큼 올라간다(#10548).
+            let page_topbottom_table_keeps_page_base = (self
+                .profile
+                .get()
+                .hwp5_stored_pagination_layout()
+                || self.profile.get().hwpx_stored_layout())
+                && !self.profile.get().session_edited()
+                && hcursor.vpos_page_base.is_some()
+                && matches!(item, PageItem::Table { para_index, control_index }
+                if matches!(
+                    paragraphs.get(*para_index).and_then(|para| para.controls.get(*control_index)),
+                    Some(Control::Table(table))
+                        if crate::renderer::float_placement::stored_page_topbottom_table_keeps_ladder(
+                            &paragraphs[*para_index], table, paragraphs.get(*para_index + 1),
+                        )
+                ));
             if !stored_picture_keeps_text_origin
                 && !heading_shape_keeps_page_base
+                && !page_topbottom_table_keeps_page_base
                 && !stored_overlay_host_keeps_page_base
                 && !shape_keeps_host_line_base
                 && !equation_keeps_host_line_base
@@ -15904,6 +15984,18 @@ impl LayoutEngine {
                 } else {
                     table_y_start
                 };
+                let table_y_start =
+                    stored_mixed_control_line(para, control_index, self.profile.get())
+                        .and_then(|index| para.line_segs.get(index))
+                        .map(|line| {
+                            col_area.y
+                                + hwpunit_to_px(
+                                    line.vertical_pos
+                                        .saturating_add(i32::from(t.outer_margin_top)),
+                                    self.dpi,
+                                )
+                        })
+                        .unwrap_or(table_y_start);
                 if !table_note_references.is_empty() {
                     if let Some(seg) = control_line_seg_index(para, control_index)
                         .and_then(|index| para.line_segs.get(index))

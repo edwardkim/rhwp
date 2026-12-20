@@ -347,7 +347,17 @@ fn splice(xml: &[u8], mut planned: Vec<Splice>) -> Result<Vec<u8>, PatchError> {
             return Err(p.addr.out_of_range());
         }
     }
-    planned.sort_by_key(|p| (p.span.start, p.span.end, p.seq));
+    planned.sort_by_key(|p| {
+        let logical_order = if p.span.is_empty() {
+            match p.addr {
+                Addr::Point { point, .. } => point,
+                Addr::Structure { .. } => usize::MAX,
+            }
+        } else {
+            0
+        };
+        (p.span.start, p.span.end, logical_order, p.seq)
+    });
 
     let mut out = Vec::with_capacity(xml.len());
     let mut cursor = 0usize;
@@ -503,6 +513,28 @@ impl<'a> Planner<'a> {
             });
         }
         self.seen.push(key);
+        if point.is_missing() {
+            if edit.text.is_empty() {
+                return Ok(());
+            }
+            let at = points[edit.point + 1..]
+                .iter()
+                .find_map(|point| point.element_span.as_ref().map(|span| span.start))
+                .or_else(|| Self::shape(series, edit.target).and_then(|shape| shape.insert_at))
+                .ok_or(PatchError::ValueNotPatchable {
+                    series: edit.series,
+                    point: edit.point,
+                })?;
+            self.push(
+                at..at,
+                point_element(&series.prefix, edit.point, &edit.text).into_bytes(),
+                Addr::Point {
+                    series: edit.series,
+                    point: edit.point,
+                },
+            );
+            return Ok(());
+        }
         let span = point.span.clone().ok_or(PatchError::ValueNotPatchable {
             series: edit.series,
             point: edit.point,
@@ -604,17 +636,19 @@ impl<'a> Planner<'a> {
         }
         let shape =
             Self::shape(s, target).ok_or(PatchError::BlockNotResizable { series, target })?;
-        let (Some(first), Some(last)) = (
-            points[keep].element_span.clone(),
-            points[points.len() - 1].element_span.clone(),
-        ) else {
-            return Err(PatchError::BlockNotResizable { series, target });
-        };
-        self.push(
-            first.start..last.end,
-            Vec::new(),
-            Addr::Structure { series },
-        );
+        let mut spans = points[keep..]
+            .iter()
+            .filter(|point| !point.is_missing())
+            .map(|point| {
+                point
+                    .element_span
+                    .clone()
+                    .ok_or(PatchError::BlockNotResizable { series, target })
+            });
+        if let Some(first) = spans.next().transpose()? {
+            let end = spans.try_fold(first.end, |_, span| span.map(|span| span.end))?;
+            self.push(first.start..end, Vec::new(), Addr::Structure { series });
+        }
         self.recount(series, shape, keep, target)
     }
 
@@ -805,7 +839,7 @@ impl<'a> Planner<'a> {
         // (fill_block 이 그런 점을 건너뛰고 여기서 요소 치환으로 채운다.)
         for (i, text) in values.iter().enumerate() {
             if let Some(p) = fseries.values.get(i) {
-                if p.span.is_none() {
+                if p.span.is_none() && p.element_span.is_some() {
                     let Some(element) = p.element_span.clone() else {
                         return Err(PatchError::BlockNotResizable {
                             series: new_index,
@@ -832,7 +866,7 @@ impl<'a> Planner<'a> {
         if let Some(labels) = labels {
             for (i, text) in labels.iter().enumerate() {
                 if let Some(p) = fseries.labels.get(i) {
-                    if p.span.is_none() {
+                    if p.span.is_none() && p.element_span.is_some() {
                         let Some(element) = p.element_span.clone() else {
                             return Err(PatchError::BlockNotResizable {
                                 series: new_index,
@@ -1008,7 +1042,7 @@ fn fill_block(
     };
     let overlap = points.len().min(texts.len());
     for (i, text) in texts.iter().enumerate().take(overlap) {
-        if points[i].span.is_some() {
+        if points[i].span.is_some() || points[i].is_missing() {
             edits.push(ChartEdit::Value(ValueEdit {
                 series: 0,
                 point: i,

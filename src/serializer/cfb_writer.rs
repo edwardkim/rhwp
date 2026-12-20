@@ -17,7 +17,8 @@ use crate::password_crypto::{encrypt_hwp5_stream, HWP5_ENCRYPT_VERSION};
 
 use super::body_text::serialize_section_for_version;
 use super::content_loss::{
-    ContentLoss, ContentLossReason, ContentLossReport, SerializedDocument, SerializedFormat,
+    ContentLoss, ContentLossCode, ContentLossReason, ContentLossReport, ContentLossSubject,
+    SerializedDocument, SerializedFormat,
 };
 use super::doc_info::{serialize_doc_info, surgical_update_section_count};
 use super::header::serialize_file_header;
@@ -213,9 +214,14 @@ where
             }
         };
     let mut form_id_allocator = None;
+    let mut content_loss = ContentLossReport::new(SerializedFormat::Hwp);
     let memos =
         crate::model::section_tail::collect(&doc.sections, storage).map_err(storage_error)?;
     for (section_idx, section) in doc.sections.iter().enumerate() {
+        let source_viewtext = section
+            .raw_provenance
+            .as_ref()
+            .is_some_and(|seal| seal.from_viewtext);
         let tail: &[_] = if section_idx + 1 == doc.sections.len() {
             &memos
         } else {
@@ -251,10 +257,9 @@ where
             )
             .map_err(storage_error)?;
             if prepared.raw_provenance_permits_reuse() {
-                if let Some(visible) =
-                    crate::parser::tracked_viewtext::project(&bytes, &doc.doc_info)
-                        .map_err(|error| SerializeError::UnsupportedInput(error.to_string()))?
-                {
+                let visible = crate::parser::tracked_viewtext::project(&bytes, &doc.doc_info)
+                    .map_err(|error| SerializeError::UnsupportedInput(error.to_string()))?;
+                if source_viewtext || visible.is_some() {
                     // An unedited review stream belongs in ViewText. Reusing it
                     // as BodyText alone loses the distinction between current
                     // content and review history in a Hancom round trip.
@@ -266,10 +271,17 @@ where
                         &bytes,
                         shadow_capture.entries(),
                     );
+                    let visible = match visible {
+                        Some(visible) => visible,
+                        None => storage.copy_slice(&bytes).map_err(storage_error)?,
+                    };
                     viewtext_history.push((section_bytes_list.len(), bytes));
                     section_bytes_list.push(visible);
                     continue;
                 }
+            }
+            if source_viewtext {
+                record_viewtext_loss(&mut content_loss, section_idx, storage)?;
             }
             record_section_metadata(
                 section,
@@ -280,6 +292,9 @@ where
             );
             section_bytes_list.push(bytes);
             continue;
+        }
+        if source_viewtext {
+            record_viewtext_loss(&mut content_loss, section_idx, storage)?;
         }
         let mut starts = Vec::with_capacity(split_starts.len() + 1);
         starts.push(0usize);
@@ -370,11 +385,10 @@ where
     // preview 는 파싱 원본에서 그대로 실려 온다 (원본 보존 우선). 그러나 내장
     // 템플릿에서 만든 새 문서는 템플릿의 placeholder 미리보기("\r\n")를 물고
     // 나가 탐색기·한컴 미리보기에 빈 문서로 보인다. 원본 미리보기가 없거나
-    // placeholder 일 때만 본문에서 새로 만든다 — 실문서의 원본 미리보기는 건드리지 않는다.
+    // placeholder 이거나 원본 본문이 편집되었을 때 본문에서 새로 만든다.
     let preview = supplement_preview(doc);
 
     // 6. CFB 컨테이너 조립
-    let mut content_loss = ContentLossReport::new(SerializedFormat::Hwp);
     let mut extra_streams = storage
         .clone_record(&doc.extra_streams)
         .map_err(storage_error)?;
@@ -571,10 +585,47 @@ where
     Ok(SerializedDocument::new(bytes, content_loss))
 }
 
-/// PrvText 가 비었거나 placeholder 면 본문 텍스트로 채운다.
-///
-/// 원본 미리보기가 실재하면 그대로 둔다 (라운드트립 보존).
+fn record_viewtext_loss<S: crate::storage::Storage>(
+    report: &mut ContentLossReport,
+    section: usize,
+    storage: &S,
+) -> Result<(), SerializeError>
+where
+    S::Error: std::fmt::Display,
+{
+    let storage_error = |error| SerializeError::CfbError(format!("{error}"));
+    report
+        .record_with_storage(
+            ContentLoss {
+                code: ContentLossCode::MetadataReduced,
+                subject: ContentLossSubject::ReviewHistory,
+                path: storage
+                    .display(&format_args!("/ViewText/Section{section}"))
+                    .map_err(storage_error)?,
+                reason: ContentLossReason::RawPassthroughUnavailable,
+                resource_id: None,
+            },
+            storage,
+        )
+        .map_err(storage_error)
+}
+
+/// 편집된 HWP5의 미리보기에는 이전 본문이 남지 않게 한다.
+/// 무편집 원본의 미리보기는 그대로 보존한다.
 fn supplement_preview(doc: &Document) -> Option<Preview> {
+    if doc.provenance.format == crate::model::provenance::SourceFormat::Hwp5
+        && doc.sections.iter().any(|section| {
+            section.raw_provenance.is_some() && !section.raw_provenance_permits_reuse()
+        })
+    {
+        let text = build_preview_text(doc);
+        // An absent preview remains absent when there is no body text to
+        // publish. Do not introduce an empty stream on a layout-only edit.
+        return (!text.is_empty()).then_some(Preview {
+            image: None,
+            text: Some(text),
+        });
+    }
     let has_real_text = doc
         .preview
         .as_ref()

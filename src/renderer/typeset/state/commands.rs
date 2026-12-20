@@ -199,20 +199,38 @@ impl TypesetState {
         &mut self,
         picture: crate::renderer::typeset::DeferredStoredFrameControl,
     ) {
+        match self.defer_stored_frame_with_storage(picture, &crate::storage::Unbounded) {
+            Ok(()) => (),
+            Err(never) => match never {},
+        }
+    }
+
+    pub(in crate::renderer::typeset) fn defer_stored_frame_with_storage<
+        S: crate::storage::Storage,
+    >(
+        &mut self,
+        picture: crate::renderer::typeset::DeferredStoredFrameControl,
+        storage: &S,
+    ) -> Result<(), S::Error> {
         let data = &mut *self.data;
         if let Some(index) = picture.following_body_para_index {
-            data.deferred_source_frame_body_pages
-                .insert(index, picture.target_page.unwrap_or(data.pages.len() + 2));
+            storage.insert_map(
+                &mut data.deferred_source_frame_body_pages,
+                index,
+                picture.target_page.unwrap_or(data.pages.len() + 2),
+            )?;
         }
         if matches!(
             picture.kind,
             super::super::DeferredStoredFrameKind::AbsoluteShape
         ) {
             // 원래 호스트에 도달하기 전 쪽 시작에서 이미 소유한 개체다.
-            data.page_tail_spilled_floats
-                .insert((picture.para_index, picture.control_index));
+            storage.insert_set(
+                &mut data.page_tail_spilled_floats,
+                (picture.para_index, picture.control_index),
+            )?;
         }
-        data.deferred_next_page_stored_frames.push(picture);
+        storage.push(&mut data.deferred_next_page_stored_frames, picture)
     }
     /// 첫 쪽의 인증된 시작 밴드를 측정 커서에 설정한다.
     pub(in crate::renderer::typeset) fn initialize_stored_column_band(&mut self, band: f64) {

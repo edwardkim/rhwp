@@ -689,6 +689,65 @@ impl Drop for SectionLinesegScope {
     }
 }
 
+/// Keep an unsupported art object on its original paragraph slot, without
+/// interpreting its style or applying untrusted markup as a drawing command.
+fn parse_text_art(
+    start: &quick_xml::events::BytesStart<'_>,
+    reader: &mut Reader<&[u8]>,
+    self_closing: bool,
+) -> Result<Control, HwpxError> {
+    let name = start.name().as_ref().to_owned();
+    let mut tag = start.to_owned();
+    let namespace_key = name
+        .split_once(':')
+        .map(|(prefix, _)| format!("xmlns:{prefix}"))
+        .unwrap_or_else(|| "xmlns".to_owned());
+    if namespace_key != "xmlns:hp"
+        && !tag
+            .attributes()
+            .flatten()
+            .any(|attr| attr.key.as_ref() == namespace_key.as_str())
+    {
+        tag.push_attribute((
+            namespace_key.as_str(),
+            "http://www.hancom.co.kr/hwpml/2011/paragraph",
+        ));
+    }
+    let mut writer = quick_xml::Writer::new(Vec::new());
+    if self_closing {
+        writer
+            .write_event(Event::Empty(tag))
+            .map_err(|error| HwpxError::XmlError(error.to_string()))?;
+    } else {
+        writer
+            .write_event(Event::Start(tag.clone()))
+            .map_err(|error| HwpxError::XmlError(error.to_string()))?;
+        let mut depth = 1usize;
+        while depth > 0 {
+            let event = reader
+                .read_event()
+                .map_err(|error| HwpxError::XmlError(error.to_string()))?;
+            match &event {
+                Event::Start(_) => depth += 1,
+                Event::End(_) => depth -= 1,
+                Event::Eof | Event::DocType(_) | Event::Decl(_) => {
+                    return Err(HwpxError::XmlError("invalid textart subtree".to_owned()))
+                }
+                _ => {}
+            }
+            writer
+                .write_event(event)
+                .map_err(|error| HwpxError::XmlError(error.to_string()))?;
+        }
+    }
+    let xml = String::from_utf8(writer.into_inner())
+        .map_err(|error| HwpxError::XmlError(error.to_string()))?;
+    Ok(Control::Unknown(crate::model::control::UnknownControl {
+        ctrl_id: 0,
+        text_art_xml: Some(xml),
+    }))
+}
+
 fn parse_paragraph(
     e: &quick_xml::events::BytesStart,
     reader: &mut Reader<&[u8]>,
@@ -877,6 +936,11 @@ fn parse_paragraph_body(
                         push_object_slot_placeholder(&mut text_parts);
                         para.controls.push(Control::Table(Box::new(table)));
                     }
+                    b"textart" => {
+                        let control = parse_text_art(ce, reader, false)?;
+                        push_object_slot_placeholder(&mut text_parts);
+                        para.controls.push(control);
+                    }
                     b"pic" => {
                         // 이미지 파싱
                         let pic = parse_picture(ce, reader)?;
@@ -1050,6 +1114,11 @@ fn parse_paragraph_body(
                         char_shape_changes.push((utf16_pos, current_char_shape_id));
                     }
                     // 줄바꿈은 hp:t의 인라인 요소로만 처리한다.
+                    b"textart" => {
+                        let control = parse_text_art(ce, reader, true)?;
+                        push_object_slot_placeholder(&mut text_parts);
+                        para.controls.push(control);
+                    }
                     b"softHyphen" => {
                         text_parts.push("\n".to_string());
                     }

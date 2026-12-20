@@ -11,7 +11,15 @@ pub(crate) fn now() -> u64 {
         + i64::from(time.timestamp_subsec_nanos() / 100)) as u64
 }
 
-pub(crate) fn date(command: &str) -> Option<String> {
+pub(crate) fn parse_rfc3339(value: &str) -> Option<u64> {
+    let time = DateTime::parse_from_rfc3339(value).ok()?;
+    let ticks = UNIX_EPOCH_TICKS
+        .checked_add(time.timestamp().checked_mul(TICKS_PER_SECOND)?)?
+        .checked_add(i64::from(time.timestamp_subsec_nanos() / 100))?;
+    u64::try_from(ticks).ok().filter(|ticks| *ticks != 0)
+}
+
+fn command_time(command: &str) -> Option<DateTime<Utc>> {
     let mut parts = command.strip_prefix("MEMO/")?.split('/').skip(2);
     let low = parts.next()?.parse::<u32>().ok()?;
     let high = parts.next()?.parse::<u32>().ok()?;
@@ -20,10 +28,18 @@ pub(crate) fn date(command: &str) -> Option<String> {
         return None;
     }
     let unix_ticks = ticks - UNIX_EPOCH_TICKS;
-    let date = DateTime::from_timestamp(
+    DateTime::from_timestamp(
         unix_ticks.div_euclid(TICKS_PER_SECOND),
         (unix_ticks.rem_euclid(TICKS_PER_SECOND) * 100) as u32,
-    )?;
+    )
+}
+
+pub(crate) fn utc_date(command: &str) -> Option<String> {
+    Some(command_time(command)?.to_rfc3339_opts(chrono::SecondsFormat::AutoSi, true))
+}
+
+pub(crate) fn date(command: &str) -> Option<String> {
+    let date = command_time(command)?;
     // 한글 SaveAs는 현지 시각에 리터럴 Z를 붙인다.
     Some(
         date.with_timezone(&Local)

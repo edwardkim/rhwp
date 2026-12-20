@@ -371,7 +371,7 @@ fn validate_values(data: &ChartData, edits: &ChartEdits) -> Vec<serde_json::Valu
                     "reason": "notANumber", "series": i, "point": p, "value": text,
                     "message": format!("계열 {} 점 {} 의 값 `{}` 이 수치가 아닙니다.", i, p, text),
                 }));
-            } else if text != &point.text && point.span.is_none() {
+            } else if text != &point.text && (point.span.is_none() && !point.is_missing()) {
                 out.push(serde_json::json!({
                     "reason": "valueNotPatchable", "series": i, "point": p,
                     "message": format!(
@@ -429,7 +429,7 @@ fn validate_labels(
                         "reason": "notANumber", "series": i, "point": p, "value": text,
                         "message": format!("분산형 X `{}` 이 수치가 아닙니다.", text),
                     }));
-                } else if text != &point.text && point.span.is_none() {
+                } else if text != &point.text && (point.span.is_none() && !point.is_missing()) {
                     out.push(serde_json::json!({
                         "reason": "valueNotPatchable", "series": i, "point": p,
                         "message": format!("계열 {} X {} 는 빈 값이라 치환 대상이 아닙니다.", i, p),
@@ -481,7 +481,9 @@ fn block_resizable(series: &ChartSeries, target: EditTarget) -> bool {
     shape
         .as_ref()
         .is_some_and(|s| s.insert_at.is_some() && s.pt_count.is_some())
-        && points.iter().all(|p| p.element_span.is_some())
+        && points
+            .iter()
+            .all(|p| p.element_span.is_some() || p.is_missing())
 }
 
 fn block_name(scatter: bool, target: EditTarget) -> &'static str {
@@ -656,7 +658,9 @@ fn validate_structure(data: &ChartData, edits: &ChartEdits) -> Vec<serde_json::V
                         // 기존 점 — 라벨을 가진 계열마다 구간이 있어야 한다.
                         for (i, s) in data.series.iter().take(k_new).enumerate() {
                             if let Some(point) = s.labels.get(p) {
-                                if point.text != *text && point.span.is_none() {
+                                if point.text != *text
+                                    && (point.span.is_none() && !point.is_missing())
+                                {
                                     out.push(serde_json::json!({
                                         "reason": "valueNotPatchable", "series": i, "point": p,
                                         "message": format!("계열 {} 라벨 {} 은 빈 값이라 치환 대상이 아닙니다.", i, p),
@@ -681,7 +685,7 @@ fn validate_structure(data: &ChartData, edits: &ChartEdits) -> Vec<serde_json::V
                             "reason": "notANumber", "series": i, "point": p, "value": text,
                             "message": format!("계열 {} 점 {} 의 값 `{}` 이 수치가 아닙니다.", i, p, text),
                         }));
-                    } else if point.span.is_none() {
+                    } else if point.span.is_none() && !point.is_missing() {
                         out.push(serde_json::json!({
                             "reason": "valueNotPatchable", "series": i, "point": p,
                             "message": format!("계열 {} 점 {} 은 빈 값(<c:v/>)이라 제자리 치환 대상이 아닙니다.", i, p),

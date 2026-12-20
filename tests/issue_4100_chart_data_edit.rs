@@ -1259,13 +1259,9 @@ fn every_refusal_writes_nothing() {
     }
 }
 
-/// [#4603 리뷰] 비순차 `c:pt idx` 는 읽기·쓰기 모두 fail-closed — 한 칸도 쓰지 않는다.
-///
-/// 코퍼스는 전건 순차라(계획서 §2 실측 "비순차 0") 실문서 ① 슬롯에 합성 XML 을
-/// 주입해 경계를 밟는다. 라벨 idx 0,1,2 + 값 idx 0·2 — 위치 기반 CSV 라면
-/// A=10, B=30, C=빈칸으로 **조용히 오정렬**될 형상이다(리뷰 재현 그대로).
+/// [#4603 리뷰] 중복 idx는 읽기·쓰기 모두 거부하고 바이트를 보존한다.
 #[test]
-fn non_sequential_pt_idx_is_refused_and_writes_nothing() {
+fn duplicate_pt_idx_is_refused_and_writes_nothing() {
     let path = manifest("samples/chart/세로막대형/묶은세로막대형.hwpx");
     let mut core = core_of(&path);
     let chart = collect_charts(core.document())[0].clone();
@@ -1276,7 +1272,7 @@ fn non_sequential_pt_idx_is_refused_and_writes_nothing() {
         r#"<c:pt idx="0"><c:v>A</c:v></c:pt><c:pt idx="1"><c:v>B</c:v></c:pt>"#,
         r#"<c:pt idx="2"><c:v>C</c:v></c:pt></c:strCache></c:strRef></c:cat>"#,
         r#"<c:val><c:numRef><c:numCache><c:ptCount val="3"/>"#,
-        r#"<c:pt idx="0"><c:v>10</c:v></c:pt><c:pt idx="2"><c:v>30</c:v></c:pt>"#,
+        r#"<c:pt idx="0"><c:v>10</c:v></c:pt><c:pt idx="0"><c:v>30</c:v></c:pt>"#,
         r#"</c:numCache></c:numRef></c:val>"#,
         r#"</c:ser></c:barChart></c:plotArea></c:chart></c:chartSpace>"#,
     );

@@ -403,11 +403,11 @@ fn a_pasted_hwpx_memo_is_written_with_its_new_number() {
             memo["paraIndex"].as_u64().unwrap() as usize,
         )
     };
-    let source_command = memo_fields(std::slice::from_ref(
+    let source_field = memo_fields(std::slice::from_ref(
         &core.document().sections[section].paragraphs[para],
-    ))[0]
-        .command
-        .clone();
+    ))[0];
+    let source_command = source_field.command.clone();
+    let source_date = string_param(source_field, "CreateDateTime");
     let para_len = core.document().sections[section].paragraphs[para]
         .text
         .chars()
@@ -450,8 +450,14 @@ fn a_pasted_hwpx_memo_is_written_with_its_new_number() {
     assert!(before[0]["date"].is_string());
     assert_eq!(
         string_param(pasted[0], "CreateDateTime").as_deref(),
-        before[0]["date"].as_str()
+        source_date.as_deref()
     );
+    let reloaded = DocumentCore::from_bytes(&written).unwrap();
+    let pasted_memo = memo_list(&reloaded)
+        .into_iter()
+        .find(|memo| memo["index"].as_u64() == Some(next))
+        .unwrap();
+    assert_eq!(pasted_memo["date"], before[0]["date"]);
     assert_eq!(string_param(pasted[0], "ID"), Some(format!("memo{next}")));
     assert_eq!(
         string_param(pasted[0], "Command").as_deref(),

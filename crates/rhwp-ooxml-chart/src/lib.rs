@@ -62,6 +62,16 @@ pub struct OoxmlChart {
     pub text_font_family: Option<String>,
     pub title_font_family: Option<String>,
     pub legend_font_family: Option<String>,
+    /// Explicit DrawingML text fills, inherited when absent.
+    pub text_color: Option<u32>,
+    pub title_color: Option<u32>,
+    /// Explicit rich title run weight, or the implicit chart title style.
+    pub title_bold: Option<bool>,
+    pub legend_color: Option<u32>,
+    /// A font theme token needs resolution in the owning document.
+    pub uses_theme_fonts: bool,
+    /// DrawingML chart without an explicit chart-style declaration.
+    pub implicit_style: bool,
     /// 범례 자체의 글자 크기(pt). 생략하면 차트 기본 글자 크기를 상속한다.
     pub legend_size_pt: Option<f64>,
     pub series: Vec<OoxmlSeries>,
@@ -314,6 +324,7 @@ pub struct OoxmlAxis {
     pub major_unit: Option<f64>,
     /// 범주 축 라벨에 직접 지정한 글자 크기와 동아시아 세로쓰기(`c:catAx/c:txPr`).
     pub label_size_pt: Option<f64>,
+    pub label_color: Option<u32>,
     pub east_asian_vertical: bool,
 }
 
@@ -417,8 +428,16 @@ pub struct OoxmlSeries {
     pub values: Vec<f64>,
     /// 분산형 X 값 (`c:xVal`). 분산형 전용이며 그 외 차트에서는 빈 Vec. (C1b #1660)
     pub x_values: Vec<f64>,
+    /// Logical Y indices absent from the chart cache. Numeric vectors retain their
+    /// original positional API; the renderer leaves these slots empty.
+    pub missing_values: Vec<usize>,
+    /// Logical X indices absent from a scatter cache.
+    pub missing_x_values: Vec<usize>,
     /// RGB 색상 (`0xRRGGBB`), 파서가 확정 못하면 None (렌더러가 기본 팔레트 적용)
     pub color: Option<u32>,
+    /// Point-specific fills keyed by the saved logical index.
+    pub point_colors: std::collections::BTreeMap<usize, u32>,
+    pub point_lines: std::collections::BTreeMap<usize, LineSpec>,
     /// 시리즈 본인의 차트 타입 (콤보 차트에서 바/라인 구분용)
     pub series_type: OoxmlChartType,
     /// 이 시리즈가 속한 플롯의 c:axId 값 목록 (parser 내부에서 axis 분류에 사용)

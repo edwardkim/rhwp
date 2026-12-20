@@ -24,6 +24,15 @@ export interface MemoComposeRequest {
 
 export class MemoEditError extends Error {}
 
+/** SDK timestamps are absolute; show the memo time in the user's timezone. */
+export function formatMemoDate(value: string | null): string {
+  if (!value) return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value.replace('T', ' ').slice(0, 16);
+  const pad = (part: number) => String(part).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
 const memoWordBreak = /[ \t\r\n\u3000]/u;
 
 /** 웹한글의 커서 메모는 공백 사이 낱말과 양끝 경계를 사용한다.
