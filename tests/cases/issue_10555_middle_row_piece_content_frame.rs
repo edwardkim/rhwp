@@ -1,5 +1,9 @@
-//! 관계형: 선언 높이보다 내용이 긴 행이 여러 쪽에 걸쳐 나뉠 때, 끝 컷 뒤에 내용이 남은 가운데 조각의 표 상자는 그 조각 글줄의 아래끝 + 칸 아래 안 여백에서 닫히고, 첫 글줄은 표 위 선 + 칸 위 안 여백에서 시작한다.
-//! 주석 갱신: (측정 후 채움)
+//! 관계형·고정형: 가운데 조각 상자는 그 조각 글줄 아래끝 + 칸 아래 안 여백에서 닫히고(14·15쪽), 나뉜 표 꼬리 뒤 선방출 앵커 아래로 넘어온 표는 세로 오프셋 없이 본문 위끝 + 바깥 위 여백에 놓이며(23쪽), 중첩 행 6 두 조각의 합은 선언 높이와 같고 28쪽 표 아래 선은 마지막 빈 줄 상자만큼 내려간다(관계형). 전체 쪽수 30쪽은 고정형이다.
+//! 주석 갱신: 2026-12-21T00:50:00+09:00 (새 파일, 직전 파일 커밋 없음).
+//! 측정: 2026-12-21, 96dpi, scripts/visual_sweep.py --silhouette-only 의 silhouette_raw_match_percent(2px 실루엣), 기준 PDF 는 한/글 2020 Print(pdf/issue10555/artist_rights_act_comparison-2020.pdf, 전 30쪽).
+//! 대상 쪽 Native / fresh WASM: 14쪽 100.00 / 100.00, 15쪽 100.00 / 100.00, 23쪽 100.00 / 100.00, 27쪽 100.00 / 100.00, 28쪽 99.89 / 99.90.
+//! 전 30쪽 최저: Native 99.89%, fresh WASM 99.89%(수정 전 devel a9d1557860 Native 최저 27.87%, 23쪽).
+//! 측정 source: 66a34ffd00. 증거: mydocs/pr/assets/issue_10555/{native,wasm,base-native}/artist_rights_act_comparison_silhouette.tsv, png/review_*.png·overlay_*.png.
 #![cfg(not(target_arch = "wasm32"))]
 
 use std::path::Path;
