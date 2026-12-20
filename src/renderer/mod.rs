@@ -3836,7 +3836,10 @@ pub(crate) fn square_table_left_lane_end(host: &crate::model::paragraph::Paragra
     let table = tables.next()?;
     let first = host.line_segs.first()?;
     if tables.next().is_some()
-        || table.common.horz_rel_to != HorzRelTo::Para
+        || !matches!(
+            table.common.horz_rel_to,
+            HorzRelTo::Para | HorzRelTo::Column
+        )
         || table.common.horz_align != HorzAlign::Left
         || host.stored_text_partition_is_dirty()
         || host.cell_format_vpos_dirty
@@ -3844,12 +3847,17 @@ pub(crate) fn square_table_left_lane_end(host: &crate::model::paragraph::Paragra
     {
         return None;
     }
-    let end = first
-        .column_start
-        .checked_add(crate::renderer::float_placement::signed_hwpunit(
-            table.common.horizontal_offset,
-        ))?
-        .checked_sub(i32::from(table.outer_margin_left))?;
+    let offset = crate::renderer::float_placement::signed_hwpunit(table.common.horizontal_offset);
+    // 단 기준 오프셋은 단 시작에서 바깥 여백 상자의 왼쪽 변까지의 거리다.
+    // 문단 기준의 기존 저장 줄 계약은 host 시작 및 왼쪽 여백을 함께 소비한다.
+    let end = if table.common.horz_rel_to == HorzRelTo::Column {
+        offset
+    } else {
+        first
+            .column_start
+            .checked_add(offset)?
+            .checked_sub(i32::from(table.outer_margin_left))?
+    };
     (end > 0).then_some(end)
 }
 
