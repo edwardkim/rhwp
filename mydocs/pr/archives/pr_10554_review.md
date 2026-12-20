@@ -2,7 +2,7 @@
 
 ## 최종 판정
 
-통합 후보의 CFB v4 회귀 및 전체 회귀 검증 후 확정할 검토 기록이다.
+**승인.** 최종 전체 회귀에서 CFB v4 일반·미니 스트림과 root CLSID 검사 2건이 실제 통과했다. 해당 원 PR을 위한 별도 메인터너 보정은 필요하지 않았다. 통합 전체 회귀 15,649건과 Native Skia 4,262건도 통과했다.
 
 - [원 PR #10554](https://github.com/edwardkim/rhwp/pull/10554), 원 head `8bcebda837ed365766ae31569cdfcccdb433a31d`.
 - 통합 기준 devel `98bac0608836f49db8719ac246f0b80b17f98f6c`, 체리픽 커밋 `effdda8632`.

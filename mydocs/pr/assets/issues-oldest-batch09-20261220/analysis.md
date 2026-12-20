@@ -43,3 +43,5 @@
 원 MASC 차트 4종의 Native 및 fresh WASM raw는 모두 99% 이상이고 원본 HWP/HWPX 7쪽 및 #10553 원본 52쪽도 98% 이상이다. 기존 색상 회귀의 원인과 범위 보정은 [차트 팔레트 분석](9151/palette-regression-cause.md)에 기록했다. 최종 R16 MASC Native/WASM 양쪽의 raw와 독립 PDF는 기존 수용 증적과 바이트 단위로 동일하다. 저장 계약용 별도 합성 차트의 96dpi Print 격자선 소실 차이는 [실제 원본 비교와 확대 증거](9151/analysis.md)에 기록했다.
 
 정본 보호군은 Native와 WASM 각각 24종 2,632쪽 전체에서 공식값 상승·하락 모두 0쪽이다. [Native 전쪽 TSV](protected/native-pages.tsv) · [WASM 전쪽 TSV](protected/wasm-pages.tsv) · [Native 재사용 범위](protected/native-reuse-audit.json) · [WASM 재사용 범위](protected/wasm-reuse-audit.json). 최종 R16의 차트 팔레트 변경은 해당 문서들이 사용하는 읽기·조판 경로와 무관하다. 공개 웹폰트 공통 검사는 R16 Native와 fresh WASM으로 4종 각각 실행해 통과했다. [공통 검사 결과](protected/contributor-gate.json).
+
+최종 최소 글꼴 전체 회귀 15,649건 및 보안 6건(새 문서 10종), Native Skia 4,262건, Native/WASM/전체 workspace Clippy, 포맷, unit-tier 및 파생 suite 정책 검사 통과. [검증 기록](local-validation.json). 실제 R16 재현 이미지의 동일성 확인 및 보호문서 재사용 근거를 참조한다.
