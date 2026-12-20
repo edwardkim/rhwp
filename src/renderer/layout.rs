@@ -15638,6 +15638,23 @@ impl LayoutEngine {
                 } else {
                     None
                 };
+                // In a witnessed column-relative side lane, the stored vertical
+                // offset names the outside edge; the visible frame starts after
+                // the top margin, just like its horizontal origin (#9432).
+                let visible_square_offset_hu = signed_hwpunit(t.common.vertical_offset)
+                    .saturating_add(
+                        if t.common.horz_rel_to == HorzRelTo::Column
+                            && super::text_anchor_square_table_left_strip(
+                                para,
+                                paragraphs.get(para_index + 1),
+                            )
+                            .is_some()
+                        {
+                            square_float_outer_margin_top_hu(t).unwrap_or(0)
+                        } else {
+                            0
+                        },
+                    );
                 let visible_outer_top_px = if is_current_visible_para_float {
                     hwpunit_to_px(t.outer_margin_top as i32, self.dpi)
                 } else {
@@ -15733,8 +15750,7 @@ impl LayoutEngine {
                             // para_float_lane 경로가, 저장 사다리 신호가 있는 우측 다줄 wrap 은
                             // square_anchor_y 가 이미 정합 처리하므로 여기 오지 않는다.
                             // 음수 오프셋은 실측이 없어 종전(무시) 동작을 유지한다.
-                            para_y_for_table
-                                + hwpunit_to_px(signed_hwpunit(t.common.vertical_offset), self.dpi)
+                            para_y_for_table + hwpunit_to_px(visible_square_offset_hu, self.dpi)
                         } else if tac_detached_line_shift > 0.0 {
                             y_offset + tac_detached_line_shift
                         // The typesetter's inline placement already includes the

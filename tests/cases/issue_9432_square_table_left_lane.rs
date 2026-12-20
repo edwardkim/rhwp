@@ -30,6 +30,9 @@ fn column_relative_square_table_keeps_following_text_beside_it() {
     let tree = doc.build_page_render_tree(0).unwrap();
     let table = find_table(&tree.root).expect("square table");
     let title = find_text(&tree.root, "TITLE").expect("title");
+    // Body y=9920 HU, declared paragraph-relative offset=1700 HU,
+    // outside top margin=283 HU. Hancom Print's visible table top includes it.
+    assert!((table.bbox.y - (9920.0 + 1700.0 + 283.0) / 75.0).abs() < 0.2);
     let first = find_text(&tree.root, "LEFT LINE 1").expect("left line 1");
     let second = find_text(&tree.root, "LEFT LINE 2").expect("left line 2");
     let third = find_text(&tree.root, "LEFT LINE 3").expect("left line 3");

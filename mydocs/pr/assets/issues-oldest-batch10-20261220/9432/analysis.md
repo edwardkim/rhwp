@@ -5,3 +5,5 @@
 입력 `samples/issue9432/right-square-table-left-lane.hwpx`, 정본 `pdf/issue9432/right-square-table-left-lane-2020.pdf`. 회귀 검사는 제목, 표와 후속 3줄의 수직·수평 관계 및 다음 표/문단의 경계를 검사한다.
 
 Mac 최소 글꼴 집중 검사 PASS (`current-focused-v2.log`).
+
+후속 Native 1쪽 진단에서 표의 실제 위치만 283HU 위로 어긋났다(58.35%). 단 기준 오프셋과 저장 왼쪽 띠가 동일 경계를 증명하므로 표의 위 바깥여백도 실제 프레임 원점에 반영했다. 158.71px의 명시적 좌표 검사를 추가해 Mac 최소 글꼴 및 native-skia 집중 회귀 PASS (`9432-margin-focused.log`).
