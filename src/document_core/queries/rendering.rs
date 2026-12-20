@@ -2198,6 +2198,33 @@ impl DocumentCore {
         profile: RenderProfile,
         options: &crate::renderer::pdf::PdfExportOptions,
     ) -> Result<crate::renderer::pdf::SvgPdfExport, HwpError> {
+        self.render_pages_pdf_native_with_fontdb(page_nums, profile, options, None)
+    }
+
+    /// Export selected pages with a caller-owned reusable font inventory.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn render_pages_pdf_native_with_context(
+        &self,
+        page_nums: &[u32],
+        context: &crate::renderer::pdf::PdfExportContext,
+    ) -> Result<Vec<u8>, HwpError> {
+        self.render_pages_pdf_native_with_fontdb(
+            page_nums,
+            RenderProfile::Print,
+            context.options(),
+            Some(context.fontdb()),
+        )
+        .map(|export| export.bytes)
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    fn render_pages_pdf_native_with_fontdb(
+        &self,
+        page_nums: &[u32],
+        profile: RenderProfile,
+        options: &crate::renderer::pdf::PdfExportOptions,
+        fontdb: Option<&std::sync::Arc<usvg::fontdb::Database>>,
+    ) -> Result<crate::renderer::pdf::SvgPdfExport, HwpError> {
         if page_nums.is_empty() {
             return Err(HwpError::RenderError(
                 "PDF export requires at least one page".to_string(),
@@ -2220,6 +2247,7 @@ impl DocumentCore {
             &destinations,
             &outline,
             options,
+            fontdb,
         )
         .map_err(HwpError::RenderError)
     }
