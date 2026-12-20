@@ -1,0 +1,342 @@
+{
+  "head": "158bfb2db3a7f4568800aabb18360e33179eb228",
+  "sha256": "fae155a289942b0920c10e7f8446e2f0b1d15b7b60c9ede41ff14c1239c66c5b",
+  "cases": [
+    {
+      "key": "9431",
+      "pages": 1,
+      "minimum": 100.0,
+      "previous_minimum": 100.0,
+      "same_raw_and_pdf_pages": [
+        1
+      ],
+      "updated_pages": [],
+      "asset": "9431/native"
+    },
+    {
+      "key": "9566",
+      "pages": 2,
+      "minimum": 99.64,
+      "previous_minimum": 99.64,
+      "same_raw_and_pdf_pages": [
+        1,
+        2
+      ],
+      "updated_pages": [],
+      "asset": "9566/native"
+    },
+    {
+      "key": "pr10564",
+      "pages": 2,
+      "minimum": 98.47,
+      "previous_minimum": 98.47,
+      "same_raw_and_pdf_pages": [
+        1,
+        2
+      ],
+      "updated_pages": [],
+      "asset": "pr10564/native"
+    },
+    {
+      "key": "9656",
+      "pages": 1,
+      "minimum": 100.0,
+      "previous_minimum": 100.0,
+      "same_raw_and_pdf_pages": [
+        1
+      ],
+      "updated_pages": [],
+      "asset": "9656/native"
+    },
+    {
+      "key": "9660",
+      "pages": 2,
+      "minimum": 100.0,
+      "previous_minimum": 100.0,
+      "same_raw_and_pdf_pages": [
+        1,
+        2
+      ],
+      "updated_pages": [],
+      "asset": "9660/native"
+    },
+    {
+      "key": "9704-touch",
+      "pages": 4,
+      "minimum": 100.0,
+      "previous_minimum": 100.0,
+      "same_raw_and_pdf_pages": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "updated_pages": [],
+      "asset": "9704/native/touch"
+    },
+    {
+      "key": "9704-control",
+      "pages": 3,
+      "minimum": 100.0,
+      "previous_minimum": 100.0,
+      "same_raw_and_pdf_pages": [
+        1,
+        2,
+        3
+      ],
+      "updated_pages": [],
+      "asset": "9704/native/control"
+    },
+    {
+      "key": "9705",
+      "pages": 1,
+      "minimum": 100.0,
+      "previous_minimum": 100.0,
+      "same_raw_and_pdf_pages": [
+        1
+      ],
+      "updated_pages": [],
+      "asset": "9705/native"
+    },
+    {
+      "key": "9707",
+      "pages": 2,
+      "minimum": 100.0,
+      "previous_minimum": 100.0,
+      "same_raw_and_pdf_pages": [
+        1,
+        2
+      ],
+      "updated_pages": [],
+      "asset": "9707/native"
+    },
+    {
+      "key": "9749",
+      "pages": 1,
+      "minimum": 100.0,
+      "previous_minimum": 100.0,
+      "same_raw_and_pdf_pages": [
+        1
+      ],
+      "updated_pages": [],
+      "asset": "9749/native"
+    },
+    {
+      "key": "9767",
+      "pages": 1,
+      "minimum": 99.17,
+      "previous_minimum": 99.17,
+      "same_raw_and_pdf_pages": [
+        1
+      ],
+      "updated_pages": [],
+      "asset": "9767/native"
+    },
+    {
+      "key": "9803-split",
+      "pages": 1,
+      "minimum": 100.0,
+      "previous_minimum": 100.0,
+      "same_raw_and_pdf_pages": [
+        1
+      ],
+      "updated_pages": [],
+      "asset": "9803/native/split"
+    },
+    {
+      "key": "9803-merge",
+      "pages": 1,
+      "minimum": 100.0,
+      "previous_minimum": 100.0,
+      "same_raw_and_pdf_pages": [
+        1
+      ],
+      "updated_pages": [],
+      "asset": "9803/native/merge"
+    },
+    {
+      "key": "7536-edited",
+      "pages": 6,
+      "minimum": 100.0,
+      "previous_minimum": null,
+      "same_raw_and_pdf_pages": [],
+      "updated_pages": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "asset": "7536-edited/native"
+    }
+  ],
+  "native_skia": [
+    {
+      "name": "native-skia-cli_exit_codes_native",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "summaries": 1
+    },
+    {
+      "name": "native-skia-issue_1144_native",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "summaries": 1
+    },
+    {
+      "name": "native-skia-issue_2083_hide_fill_page_background",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "summaries": 1
+    },
+    {
+      "name": "native-skia-issue_2225_missing_picture_placeholder",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "summaries": 1
+    },
+    {
+      "name": "native-skia-issue_2292_chart_png_clip",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "summaries": 1
+    },
+    {
+      "name": "native-skia-issue_2293_chart_png_text",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "summaries": 1
+    },
+    {
+      "name": "native-skia-issue_4961_font_decision_trace",
+      "passed": 12,
+      "failed": 0,
+      "ignored": 0,
+      "summaries": 1
+    },
+    {
+      "name": "native-skia-issue_536_native_region_cache",
+      "passed": 48,
+      "failed": 0,
+      "ignored": 0,
+      "summaries": 1
+    },
+    {
+      "name": "native-skia-issue_7820_sixel_contract",
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0,
+      "summaries": 1
+    },
+    {
+      "name": "native-skia-issue_7902_original_frame_and_content",
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0,
+      "summaries": 1
+    },
+    {
+      "name": "native-skia-issue_7950_pdf_paint",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "summaries": 1
+    },
+    {
+      "name": "native-skia-issue_8150_kitty_contract",
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0,
+      "summaries": 1
+    },
+    {
+      "name": "native-skia-issue_8153_opaque_mixed_axis_image_sampling",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "summaries": 1
+    },
+    {
+      "name": "native-skia-issue_8153_print_glyph_geometry",
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0,
+      "summaries": 1
+    },
+    {
+      "name": "native-skia-issue_8153_symbol_fallback",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "summaries": 1
+    },
+    {
+      "name": "native-skia-issue_8160_hwp2022_paragraph_relations",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "summaries": 1
+    },
+    {
+      "name": "native-skia-lib",
+      "passed": 4037,
+      "failed": 0,
+      "ignored": 11,
+      "summaries": 4
+    },
+    {
+      "name": "native-skia-native_fractional_glyph_origin",
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0,
+      "summaries": 1
+    },
+    {
+      "name": "native-skia-render_p37_direct_pdf_export",
+      "passed": 51,
+      "failed": 0,
+      "ignored": 0,
+      "summaries": 1
+    },
+    {
+      "name": "native-skia-skia_host_surface",
+      "passed": 13,
+      "failed": 0,
+      "ignored": 0,
+      "summaries": 1
+    },
+    {
+      "name": "native-skia-skia_native_glyph_replay",
+      "passed": 26,
+      "failed": 0,
+      "ignored": 0,
+      "summaries": 1
+    },
+    {
+      "name": "native-skia-skia_region_plan",
+      "passed": 10,
+      "failed": 0,
+      "ignored": 0,
+      "summaries": 1
+    }
+  ],
+  "skia_edit_probe": [
+    {
+      "file": "9749-edited.hwpx",
+      "same_content": true,
+      "different_entries": []
+    },
+    {
+      "file": "9767-edited.hwpx",
+      "same_content": true,
+      "different_entries": []
+    }
+  ]
+}
