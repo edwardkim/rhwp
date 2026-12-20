@@ -54,3 +54,31 @@ fn opening_float_owns_offset_and_top_outer_margin() {
         );
     }
 }
+
+#[test]
+fn stored_serial_tables_and_later_float_keep_their_outer_origins() {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("samples/issue9817/06675_worker_welfare_indicators.hwp");
+    let document = DocumentCore::from_bytes(&std::fs::read(path).unwrap()).unwrap();
+    for (page, section, paragraph, control, expected) in [
+        (0, 0, 0, 4, 154.96),
+        (0, 0, 0, 5, 214.47),
+        (236, 2, 1630, 0, 578.5),
+    ] {
+        let tree = document.build_page_render_tree(page).unwrap();
+        let mut pending = vec![&tree.root];
+        let mut actual = None;
+        while let Some(node) = pending.pop() {
+            if let RenderNodeType::Table(table) = &node.node_type {
+                if table.section_index == Some(section)
+                    && table.para_index == Some(paragraph)
+                    && table.control_index == Some(control)
+                {
+                    actual = Some(node.bbox.y);
+                }
+            }
+            pending.extend(node.children.iter());
+        }
+        assert!((actual.expect("원본 표의 쪽 소속") - expected).abs() <= 1.0);
+    }
+}

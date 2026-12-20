@@ -9353,6 +9353,18 @@ impl LayoutEngine {
                         center_excludes_trailing_ws,
                         estimate_text_width_exact,
                     )
+                } else if alignment == Alignment::Right
+                    && soft_wrap_separator_width > 0.0
+                    && !self.profile.get().session_edited()
+                    && self.profile.get().hwp5_stored_pagination_layout()
+                    && para.is_some_and(|p| {
+                        line_tac_offsets_for_width.iter().any(|(_, _, ci)| {
+                            matches!(p.controls.get(*ci), Some(Control::Picture(pic)) if pic.common.treat_as_char)
+                        })
+                    })
+                    && comp_line.runs.iter().any(|run| !run.text.trim().is_empty())
+                {
+                    soft_wrap_separator_width
                 } else {
                     0.0
                 };

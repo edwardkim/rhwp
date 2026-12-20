@@ -9577,7 +9577,18 @@ impl LayoutEngine {
                         // floating table is a Shape item with no flow advance.
                         col_content.items.iter().any(|item| {
                             matches!(item, PageItem::FullParagraph { para_index: owner } if owner == para_index)
-                        }).then_some(line.vertical_pos)
+                        }).then(|| {
+                            let spacing = styles.para_styles.get(para.para_shape_id as usize)
+                                .map_or(0, |style| px_to_hwpunit(style.spacing_before, self.dpi));
+                            if spacing > 0 && line.vertical_pos == spacing
+                                && para.controls.iter().any(|control| matches!(control, Control::Table(table)
+                                    if matches!(table.common.vert_rel_to, VertRelTo::Page | VertRelTo::Paper)))
+                            {
+                                0
+                            } else {
+                                line.vertical_pos
+                            }
+                        })
                     }
                     // PartialTable/other Shape: 지연 보정 사용
                     _ => None,
@@ -12094,6 +12105,61 @@ impl LayoutEngine {
                 &col_content.stored_column_top_spacings,
                 &col_content.float_pushed_line_spacings,
             );
+            if let PageItem::Table {
+                para_index,
+                control_index,
+            } = item
+            {
+                let host = &paragraphs[*para_index];
+                if self.profile.get().hwp5_stored_pagination_layout()
+                    && !self.profile.get().session_edited()
+                    && !host.stored_text_partition_is_dirty()
+                    && host.text.is_empty()
+                    && *control_index == 1
+                {
+                    if let (
+                        [line],
+                        [Control::Picture(picture), Control::Table(table)],
+                        Some(next),
+                    ) = (
+                        host.line_segs.as_slice(),
+                        host.controls.as_slice(),
+                        paragraphs
+                            .get(*para_index + 1)
+                            .and_then(|p| p.line_segs.first()),
+                    ) {
+                        let common = &picture.common;
+                        let (_, height) = picture_flow_frame_size_hu(picture);
+                        let picture_top =
+                            i64::from(line.vertical_pos) + i64::from(common.vertical_offset as i32);
+                        let picture_end =
+                            picture_top + i64::from(height) + i64::from(common.margin.bottom);
+                        let source_end = col_area.y + hwpunit_to_px(next.vertical_pos, self.dpi);
+                        if table.common.treat_as_char
+                            && !common.treat_as_char
+                            && common.text_wrap == TextWrap::TopAndBottom
+                            && common.vert_rel_to == VertRelTo::Para
+                            && common.vert_align == VertAlign::Top
+                            && common.flow_with_text
+                            && !common.allow_overlap
+                            && (line.tag | next.tag)
+                                & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY
+                                == 0
+                            && picture_top
+                                >= i64::from(line.vertical_pos) + i64::from(line.line_height)
+                            && picture_end == i64::from(next.vertical_pos)
+                            && (item_start_y_for_band - source_end).abs() <= self.dpi / 7200.0
+                            && (new_y
+                                - source_end
+                                - hwpunit_to_px(i32::from(table.outer_margin_top), self.dpi))
+                            .abs()
+                                <= self.dpi / 7200.0
+                        {
+                            new_y = item_start_y_for_band;
+                        }
+                    }
+                }
+            }
             if let Some(line) = saved_mixed_line {
                 new_y = col_area.y
                     + hwpunit_to_px(

@@ -1383,7 +1383,7 @@ impl HeightCursor {
         // 그 합성 좌표에는 그림 문단의 위 간격이 아직 담겨 있지 않다.
         // 이 경우 간격을 미리 빼면 실제 배치가 더하는 같은 간격과 상쇄된다.
         let inline_host_without_stored_anchor = !synthetic_prev_seg
-            && curr_first_vpos == Some(prev_vpos_end)
+            && curr_first_vpos.is_none_or(|origin| origin == prev_vpos_end)
             && paragraphs.get(item_para).is_some_and(|para| {
                 para.line_segs.first().is_none_or(|line| {
                     line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0

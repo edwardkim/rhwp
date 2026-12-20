@@ -106,8 +106,11 @@ fn placeable_wmf_ole_uses_its_declared_window() {
             if let Some((_, encoded)) = raw.svg.split_once("data:image/svg+xml;base64,") {
                 let encoded = encoded.split('"').next().unwrap();
                 let svg = String::from_utf8(
-                    base64::engine::general_purpose::STANDARD.decode(encoded).unwrap(),
-                ).unwrap();
+                    base64::engine::general_purpose::STANDARD
+                        .decode(encoded)
+                        .unwrap(),
+                )
+                .unwrap();
                 if svg.contains("viewBox=\"0 0 595 214\"") {
                     found = true;
                 }

@@ -1166,11 +1166,14 @@ impl FontEnvironment {
         language_slot: usize,
         font_id: u16,
     ) -> bool {
-        self
-            .document_substitution(source, language_slot, font_id)
+        self.document_substitution(source, language_slot, font_id)
             .and_then(|slot| slot.preserve_source_metrics)
             .map(|preserve| !preserve)
-            .unwrap_or_else(|| self.replace_source_metrics_for.iter().any(|name| name == source))
+            .unwrap_or_else(|| {
+                self.replace_source_metrics_for
+                    .iter()
+                    .any(|name| name == source)
+            })
             && self
                 .selected_program_query_for(source, language_slot, font_id)
                 .is_some_and(|query| !program_names(source).iter().any(|name| name == query))

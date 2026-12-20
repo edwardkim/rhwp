@@ -1312,7 +1312,42 @@ impl TypesetEngine {
                         });
                 // 다음 문단이 새 쪽의 시작인 경우에도, 이 조각이 원본 저장
                 // 프레임 재시작으로 열렸다면 선언 행의 잔여를 현재 쪽에 수용한다.
-                let next_para_room = next_para_room.or_else(|| {
+                let terminal_saved_room = (st.profile.hwp5_stored_pagination_layout()
+                    && !st.profile.session_edited()
+                    && st.col_count == 1
+                    && table.caption.is_none()
+                    && !self.render_normalization.table_text_reflowed(table))
+                .then(|| {
+                    let next = input.source.paragraphs_all.get(para_idx + 1)?;
+                    let [line] = next.line_segs.as_slice() else {
+                        return None;
+                    };
+                    let cell = &table.cells[0];
+                    let &start = start_cut.first()?;
+                    if !next.text.trim().is_empty()
+                        || !next.controls.is_empty()
+                        || next.stored_text_partition_is_dirty()
+                        || is_synthetic_line_seg(line)
+                        || !layout_engine
+                            .cell_unit_opens_stored_page_frame(cell, table, styles, start)
+                    {
+                        return None;
+                    }
+                    let top = st.current_height + hwpunit_to_px(i32::from(table.outer_margin_top), self.dpi);
+                    let margin = hwpunit_to_px(i32::from(table.outer_margin_bottom), self.dpi);
+                    let next_origin = hwpunit_to_px(line.vertical_pos, self.dpi);
+                    let physical = next_origin - top - margin;
+                    if std::env::var_os("RHWP_DIAG_SCAN").is_some() {
+                        eprintln!("DIAG_SCAN TERMINAL_CENTER_CLOSURE pi={para_idx} top={top:.6} physical={physical:.6} remainder={remainder:.6} partial={partial_height:.6} available={avail_for_rows:.6}");
+                    }
+                    ((physical - remainder).abs() <= 1.0
+                        && remainder >= partial_height
+                        && remainder <= avail_for_rows
+                        && next_origin <= st.available_height())
+                    .then_some(remainder - partial_height)
+                })
+                .flatten();
+                let next_para_room = terminal_saved_room.or(next_para_room).or_else(|| {
                     let next = input.source.paragraphs_all.get(para_idx + 1)?;
                     let line = next.line_segs.first()?;
                     let cell = &table.cells[0];
