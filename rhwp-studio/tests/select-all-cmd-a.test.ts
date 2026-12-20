@@ -49,7 +49,7 @@ test('본문 선택 하이라이트가 범위 안 표의 rect 를 포함한다',
   const helper = handlerSrc.slice(handlerSrc.indexOf('private bodyTableAnchorCache'));
   assert.match(helper, /ctrlId !== 'tbl'/, '표 컨트롤만');
   assert.match(helper, /c\.list !== 0/, '본문 소속(최외곽) 표만 — 셀 안 표 제외');
-  assert.match(helper, /getControlTextPositions/, '앵커 문자 위치로 범위 판정');
+  assert.match(helper, /getControlLogicalPositions/, '캐럿과 같은 논리 앵커 위치로 범위 판정');
   assert.match(helper, /getTableCellBboxes/, '다중 페이지 표는 셀 bbox 합집합');
   // getControls 의 평탄 para 는 document.sections 경계로 나눈다 — SectionDef 표식
   // 기반 getSectionStarts 가 아니라 getSectionCount+getParagraphCount 누적이어야 한다.

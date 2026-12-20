@@ -9,3 +9,5 @@
 R15 최소 글꼴 전체 실행(15,720건)에서 기존 #8199의 `picture_before_first_table_keeps_line_membership`, `picture_between_tables_keeps_line_membership` 두 건이 실패했다. 기존 여권발급신청서 첫 문단의 표는 control 3·4였고, 그림이 양쪽 삽입 요청 모두 control 5로 들어갔다. 공개 텍스트 오프셋을 0으로 바로잡은 뒤에도 그림·표가 섞인 빈 문단의 기존 편집 API는 개체 차례를 구별해야 한다.
 
 `Paragraph::control_edit_positions`는 원래 글자 오프셋 부재 시의 순번 계산을 직접 편집 및 F11 개체 탐색에 재사용한다. `control_text_positions()`의 빈 문단 반환값 0과 `logical_control_positions()`의 캐럿 규약은 유지한다. 그림, 수식, 도형, 각·미주, 새 번호, 쪽 감추기, 책갈피와 합성 컨트롤의 삽입 위치 및 각주 순번 계산을 같은 기존 편집 계약으로 연결했다. 렌더링·파싱·직렬화의 텍스트 위치 계산에는 같은 폴백 본체를 이동하여 재사용하며 값은 바꾸지 않았다. 기존 #8199 회귀를 수정하지 않고 직접 재실행한다. #9866에는 수식 순번, 재열기 및 F11 다음 수식 선택 검사를 추가했다.
+
+R16 집중 회귀 19건은 모두 통과했다. 추가 호출부 조사에서 Studio 본문 표 선택 강조만 `getControlTextPositions` 결과를 논리 캐럿 범위와 비교함을 확인했다. 이 경우 빈 문단의 두 표에 같은 원문자 위치 0을 주면 어느 표를 선택했는지 구별하지 못한다. 기존 `Paragraph::logical_control_positions`를 WASM 조회로 노출하고 해당 Studio 소비자에 연결한다. 여권발급신청서에서 두 표의 원문자 좌표는 `[0, 0]`, 캐럿 좌표는 `[0, 1]`로 구분되어야 한다. 실제 Studio에서 한 표씩 선택한 하이라이트 영역이 각각의 셀 bbox 합집합과 같은지 검사하는 E2E를 추가했다. Native 제품 경로는 그대로이며 현재 Native 전체 회귀를 계속 수행한다.

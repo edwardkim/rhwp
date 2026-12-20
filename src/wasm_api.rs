@@ -3812,6 +3812,20 @@ impl HwpDocument {
         "[]".to_string()
     }
 
+    /// 문단 내 컨트롤의 캐럿 논리 위치 배열을 반환한다.
+    #[wasm_bindgen(js_name = getControlLogicalPositions)]
+    pub fn get_control_logical_positions(&self, section_idx: u32, para_idx: u32) -> String {
+        self.document
+            .sections
+            .get(section_idx as usize)
+            .and_then(|section| section.paragraphs.get(para_idx as usize))
+            .map(|para| {
+                serde_json::to_string(&para.logical_control_positions())
+                    .unwrap_or_else(|_| "[]".to_string())
+            })
+            .unwrap_or_else(|| "[]".to_string())
+    }
+
     /// 문서 트리 DFS 기반 다음/이전 편집 가능 위치를 반환한다.
     /// context_json: NavContextEntry 배열의 JSON (빈 배열 "[]" = body)
     #[wasm_bindgen(js_name = navigateNextEditable)]
