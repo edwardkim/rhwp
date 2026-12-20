@@ -260,6 +260,8 @@ pub struct SectionSeal {
     pub raw_digest: [u8; 32],
     /// 비배포 HWP에서 읽은 ViewText 본문인지 표시한다.
     pub from_viewtext: bool,
+    /// Source-owned cell metrics survive a rewrite of the section's wire records.
+    pub preserves_source_line_cache: bool,
 }
 
 /// Section 모델 상태의 다이제스트 — raw 캐시 필드는 전수 구조분해로 뺀다.
@@ -296,10 +298,15 @@ impl crate::model::document::Section {
             .raw_provenance
             .as_ref()
             .is_some_and(|seal| seal.from_viewtext);
+        let preserves_source_line_cache = self
+            .raw_provenance
+            .as_ref()
+            .is_some_and(|seal| seal.preserves_source_line_cache);
         self.raw_provenance = self.raw_stream.as_ref().map(|raw| SectionSeal {
             model_digest: section_model_digest(self),
             raw_digest: bytes_digest(raw),
             from_viewtext,
+            preserves_source_line_cache,
         });
     }
 
@@ -464,8 +471,23 @@ impl crate::model::document::Document {
         }
         self.seal_section_tail_provenance();
         self.seal_loaded_memo_tails();
-        for section in &mut self.sections {
+        let source_line_caches: Vec<_> = self
+            .sections
+            .iter()
+            .map(|section| {
+                section.raw_stream.as_deref().is_some_and(|body| {
+                    self.provenance.format == crate::model::provenance::SourceFormat::Hwp5
+                        && !crate::model::line_seg_tags::owns_managed_cache(self, body)
+                })
+            })
+            .collect();
+        for (section, preserves_source_line_cache) in
+            self.sections.iter_mut().zip(source_line_caches)
+        {
             section.seal_raw_provenance();
+            if let Some(seal) = &mut section.raw_provenance {
+                seal.preserves_source_line_cache = preserves_source_line_cache;
+            }
         }
     }
 

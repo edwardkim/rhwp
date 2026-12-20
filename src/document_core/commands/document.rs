@@ -3179,10 +3179,7 @@ impl DocumentCore {
                 .get(index)
                 .and_then(|section| section.raw_stream.as_deref())
                 .is_some_and(|body| {
-                    self.document.extra_streams.iter().any(|(path, marker)| {
-                        path == crate::model::line_seg_tags::HWP_STREAM
-                            && crate::model::line_seg_tags::authenticates_section(marker, body)
-                    })
+                    crate::model::line_seg_tags::owns_managed_cache(&self.document, body)
                 })
     }
 

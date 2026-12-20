@@ -191,6 +191,7 @@ where
         .unwrap_or_default();
     let mut shadow_sections = shadow_margins::Sections::new();
     let mut rhwp_line_seg_sections = Vec::new();
+    let mut preserved_line_cache_sections = Vec::new();
     let mut record_section_metadata =
         |section: &crate::model::document::Section,
          original_index: usize,
@@ -201,6 +202,13 @@ where
             let reused_source = section.raw_stream.as_deref() == Some(bytes);
             if !reused_source || previous_line_seg_sections.contains(&digest) {
                 rhwp_line_seg_sections.push(digest);
+                if section
+                    .raw_provenance
+                    .as_ref()
+                    .is_some_and(|seal| seal.preserves_source_line_cache)
+                {
+                    preserved_line_cache_sections.push(digest);
+                }
             }
             if !shadow_entries.is_empty() {
                 shadow_sections.insert(
@@ -323,7 +331,7 @@ where
                     None
                 },
                 raw_stream: None,
-                raw_provenance: None,
+                raw_provenance: section.raw_provenance.clone(),
             };
             let prepared =
                 super::form_identity::prepare_section(&sub, doc, &mut form_id_allocator)?;
@@ -408,6 +416,13 @@ where
         extra_streams.push((
             crate::model::line_seg_tags::HWP_STREAM.to_string(),
             crate::model::line_seg_tags::encode(&rhwp_line_seg_sections),
+        ));
+    }
+    extra_streams.retain(|(path, _)| path != crate::model::line_seg_tags::PRESERVED_CACHE_STREAM);
+    if !preserved_line_cache_sections.is_empty() {
+        extra_streams.push((
+            crate::model::line_seg_tags::PRESERVED_CACHE_STREAM.to_string(),
+            crate::model::line_seg_tags::encode(&preserved_line_cache_sections),
         ));
     }
     extra_streams.retain(|(path, _)| path != shadow_margins::STREAM);
