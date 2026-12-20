@@ -450,6 +450,38 @@ fn typing_before_an_inline_shape_after_a_link_end_keeps_raw_slots() {
 }
 
 #[test]
+fn typing_before_table_with_following_empty_link_keeps_both_field_slots() {
+    let mut doc = blank_doc("");
+    doc.insert_text_logical(0, 0, 0, "나한입력").unwrap();
+    doc.create_table_native(0, 0, 14, 2, 2).unwrap();
+    doc.replace_body_text_local_native(0, 2, 0, 0, "나가")
+        .unwrap();
+    doc.create_table_native(0, 2, 1, 2, 2).unwrap();
+    doc.insert_hyperlink_native(&HyperlinkTarget::body(0, 5), 0, 1, URI)
+        .unwrap();
+    doc.merge_paragraph_native(0, 1).unwrap();
+    doc.delete_range_native(0, 3, 0, 4, 3, None).unwrap();
+    doc.delete_range_native(0, 2, 1, 3, 3, None).unwrap();
+    doc.merge_paragraph_native(0, 1).unwrap();
+    assert_eq!(links(&doc), vec![(1, (0, 0))]);
+    assert!(doc.document().sections[0].paragraphs[1].text.is_empty());
+    doc.replace_body_text_local_native(0, 1, 0, 0, "한집")
+        .unwrap();
+    assert_eq!(links(&doc), vec![(1, (2, 2))]);
+    for (format, saved) in reopened(&doc) {
+        assert_eq!(links(&saved), links(&doc), "{format}: empty link survives");
+        let bytes = if format == "HWP" {
+            saved.export_hwp_native()
+        } else {
+            saved.export_hwpx_native()
+        }
+        .unwrap();
+        let again = DocumentCore::from_bytes(&bytes).unwrap();
+        assert_eq!(links(&again), links(&doc), "{format}: repeated save");
+    }
+}
+
+#[test]
 fn typing_before_an_inline_shape_at_a_click_here_field_is_unchanged() {
     // 비적용: 누름틀은 경계에 친 글을 품으므로 개체 앞 넣기에서 그 끝 표지를 글 앞에 두지 않는다.
     let mut doc = blank_doc("앞");
