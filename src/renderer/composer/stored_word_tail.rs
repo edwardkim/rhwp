@@ -360,7 +360,10 @@ fn has_scoped_natural_lines(lines: &[super::ComposedLine], styles: &ResolvedStyl
             styles
                 .source_program_projection_slots
                 .get(&(run.char_style_id, run.lang_index)),
-            Some(SourceProgramRowOwner::ScopedNaturalReplacement)
+            Some(
+                SourceProgramRowOwner::ScopedNaturalReplacement
+                    | SourceProgramRowOwner::MissingTrueTypeReplacement
+            )
         ) {
             return true;
         }
@@ -378,6 +381,73 @@ fn has_scoped_natural_lines(lines: &[super::ComposedLine], styles: &ResolvedStyl
             ) == Some(false)
         })
     })
+}
+
+/// 번호 문단의 실제 원본 TTF가 없으면 현재 대체 프로그램으로 셀의
+/// 줄 소속과 높이를 함께 다시 계산한다. 원본 문서의 저장 줄은 보존한다.
+pub(crate) fn project_missing_numbered_cell_rows_with_storage<S: crate::storage::Storage>(
+    para: &Paragraph,
+    box_: &ParagraphBox,
+    styles: &ResolvedStyleSet,
+    dpi: f64,
+    storage: &S,
+) -> Result<Option<(Vec<LineSeg>, Vec<(u32, SpaceMetric)>)>, S::Error> {
+    use crate::model::style::HeadType;
+    use crate::renderer::style_resolver::SourceProgramRowOwner;
+    if !para.char_shapes.iter().any(|shape| {
+        (0..crate::renderer::style_resolver::LANG_COUNT).any(|lang| {
+            matches!(
+                styles
+                    .source_program_projection_slots
+                    .get(&(shape.char_shape_id, lang)),
+                Some(SourceProgramRowOwner::MissingTrueTypeReplacement)
+            )
+        })
+    }) || !box_.is_usable()
+        || box_.line_wrap_squeeze()
+        || para.line_segs.is_empty()
+        || para.stored_text_partition_is_dirty()
+        || super::stored_row_fragments::crosses_physical_frame(para)
+        || !crate::renderer::cell_paragraph_has_only_text_metadata(para)
+        || !styles
+            .para_styles
+            .get(para.para_shape_id as usize)
+            .is_some_and(|style| matches!(style.head_type, HeadType::Number | HeadType::Outline))
+    {
+        return Ok(None);
+    }
+    let composed = super::compose_paragraph_in_context_with_storage(para, styles, storage)?;
+    if !composed
+        .lines
+        .iter()
+        .flat_map(|line| &line.runs)
+        .any(|run| {
+            matches!(
+                styles
+                    .source_program_projection_slots
+                    .get(&(run.char_style_id, run.lang_index)),
+                Some(SourceProgramRowOwner::MissingTrueTypeReplacement)
+            )
+        })
+    {
+        return Ok(None);
+    }
+    let mut fresh = storage.clone_paragraph(para)?;
+    fresh.replace_line_segs(Vec::new());
+    let mut frame = box_.frame(para.line_segs[0].vertical_pos);
+    let Some(rows) = line_breaking::layout_paragraph_in_frame_with_storage(
+        &fresh, &mut frame, styles, dpi, storage,
+    )?
+    else {
+        return Ok(None);
+    };
+    if rows == para.line_segs {
+        return Ok(None);
+    }
+    Ok(Some((
+        rows,
+        frame.try_project_space_metrics_since(0, storage)?,
+    )))
 }
 
 pub(crate) fn project_current_source_program_rows_with_storage<S: crate::storage::Storage>(
@@ -574,7 +644,8 @@ pub(crate) fn project_current_source_program_rows_with_storage<S: crate::storage
                         failure,
                     )?;
                 }
-                SourceProgramRowOwner::ScopedNaturalReplacement => return None,
+                SourceProgramRowOwner::ScopedNaturalReplacement
+                | SourceProgramRowOwner::MissingTrueTypeReplacement => return None,
             }
         }
         if fallbacks.is_empty() && !saw_declared_program {
