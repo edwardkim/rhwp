@@ -66,6 +66,13 @@
         10547
       ],
       "reason": "PR #10547 at 47cc0ff9f1 was integrated via #10552. See mydocs/pr/archives/pr_10547_review.md."
+    },
+    {
+      "handle": "chrisryugj",
+      "prNumbers": [
+        10556
+      ],
+      "reason": "PR #10556 at 7bc74e7857d9344002c2ff91c554389813d3de75 is included in the v0.9.3 feature cutoff 01145a0f27bd904fcfe6af7eaf116af2555f1fc3 via the release preparation branch. The original PR was open at the cutoff."
     }
   ]
 }

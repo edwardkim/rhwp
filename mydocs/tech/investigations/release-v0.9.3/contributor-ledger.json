@@ -176,6 +176,19 @@
     },
     {
       "evidence": [
+        "commit:7bc74e7857d9344002c2ff91c554389813d3de75",
+        "override:PR #10556 at 7bc74e7857d9344002c2ff91c554389813d3de75 is included in the v0.9.3 feature cutoff 01145a0f27bd904fcfe6af7eaf116af2555f1fc3 via the release preparation branch. The original PR was open at the cutoff."
+      ],
+      "gitIdentityHashes": [
+        "11b084e790850fab1def9660326a6955b92a64ea4b2fd6af400a10b82c10243b"
+      ],
+      "handle": "chrisryugj",
+      "prNumbers": [
+        10556
+      ]
+    },
+    {
+      "evidence": [
         "archive:mydocs/pr/archives/pr_10033_review.md",
         "archive:mydocs/pr/archives/pr_10156_review.md",
         "archive:mydocs/pr/archives/pr_10164_review.md",
@@ -192,6 +205,7 @@
         "commit:00d16ac68f572abec33aea0b6ca449a5caf94961",
         "commit:00fb28136e2e5e2d2aa6c54a7b70a7acdbdad15a",
         "commit:010b09b7cc9b04fcbb55cca7e50713b3211fb99a",
+        "commit:01145a0f27bd904fcfe6af7eaf116af2555f1fc3",
         "commit:036fb257d4a72c731a5c8820d69759636e5da423",
         "commit:03fbcc9a38c0f4c40251a5ca820996bf690e010b",
         "commit:04435dd3f3d73f7273408cc6bc2a558c2b2eac80",
@@ -513,6 +527,7 @@
         "archive:mydocs/pr/archives/pr_9984_review.md",
         "cherry-pick:656e34b58ce3b554ddfa01c8f8083a23c989dc88->704083eebd3c88023187a9833fbd985c5b108b73",
         "commit:00ab5a2f33d4911a3d6e7f75bbb8c0735134567b",
+        "commit:01145a0f27bd904fcfe6af7eaf116af2555f1fc3",
         "commit:0160a940141b6492abceeab1e8e3f296a9065a55",
         "commit:01c677e310e7b64412d3527f5dd3d6637560cb54",
         "commit:028484815092295a19b473c6314d2338cff23210",
@@ -2345,11 +2360,11 @@
     "cherryPickSources": 759,
     "cherryPickSourcesWithAssociatedPrs": 1,
     "excludedGitIdentities": 1,
-    "excludedPullRequestReferences": 206,
-    "issueReferences": 268,
-    "people": 23,
-    "pullRequestCandidates": 374,
-    "pullRequests": 174,
+    "excludedPullRequestReferences": 207,
+    "issueReferences": 269,
+    "people": 24,
+    "pullRequestCandidates": 375,
+    "pullRequests": 175,
     "resolvedCherryPickSourceObjects": 756,
     "unreferencedBaseMergedPullRequests": 2,
     "unresolvedGitIdentities": 0,
@@ -2357,7 +2372,7 @@
   },
   "excludedGitIdentities": [
     {
-      "commitCount": 183,
+      "commitCount": 184,
       "identitySha256": "882bfb45e29f2077f6b56531b00d578c3b3336729efa268f8cfec2a189d0a6a2",
       "reason": "ai-assistant-coauthor-not-human-release-credit",
       "roles": [
@@ -2572,14 +2587,15 @@
     10541,
     10542,
     10546,
-    10547
+    10547,
+    10556
   ],
   "kind": "ledger",
   "numberDispositions": [],
   "range": {
     "baseSha": "c5208776a4d6c53eb228ad240a5253f79934eb19",
-    "commitCount": 1448,
-    "headSha": "98bac0608836f49db8719ac246f0b80b17f98f6c"
+    "commitCount": 1450,
+    "headSha": "01145a0f27bd904fcfe6af7eaf116af2555f1fc3"
   },
   "schema": "rhwp.release-contributor-audit.v1",
   "unresolvedCherryPickSources": [
