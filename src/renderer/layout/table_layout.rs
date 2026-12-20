@@ -31364,13 +31364,12 @@ content_cell_y + pad_top + match cell.vertical_align {
     /// [#4069] 바깥 셀 컷에 선택된 `CELL` 분할 중첩 표 조각을 자식 표의
     /// `(row, RowCut)` 범위로 되돌린다. 측정 원장에 기록한 시작/끝 cursor를
     /// 그대로 사용하므로 페이지마다 전체 행을 다시 그리는 scalar clip이 없다.
-    /// 이어받은 중첩 표 행의 남은 상자 높이를 부모 칸 원장에서 읽는다.
+    /// 이어받은 중첩 표 행이 앞 쪽들에서 이미 낸 높이를 부모 칸 원장에서 읽는다.
     ///
-    /// 부모 칸 유닛은 쪽을 넘는 중첩 행을 줄 단위 조각(`nested_table_fragment`)으로 나누고,
-    /// 그 높이 합이 행 선언 높이를 닫는다. 쪽 나눔은 이 조각 높이로 이번 쪽의 몫을
-    /// 예약하므로, 행의 마지막 조각까지 이번 범위에 있으면 그 합이 남은 행 상자다.
-    /// 그리기가 자식 내용만으로 다시 재면 예약과 그린 높이가 갈린다.
-    pub(crate) fn nested_row_ledger_remainder(
+    /// 부모 칸 유닛은 쪽을 넘는 중첩 행을 줄 단위 조각(`nested_table_fragment`)으로 나눈다.
+    /// 행의 마지막 조각까지 이번 범위에 있을 때(행이 이번 쪽에서 닫힐 때)만 앞 조각
+    /// 높이 합을 돌려준다. 호출부는 선언 높이에서 이를 빼 남은 행 상자를 정한다.
+    pub(crate) fn nested_row_ledger_accepted(
         &self,
         cell: &crate::model::table::Cell,
         table: &crate::model::table::Table,
@@ -31378,8 +31377,25 @@ content_cell_y + pad_top + match cell.vertical_align {
         start_unit: usize,
         end_unit: usize,
         para_idx: usize,
+        child: &crate::model::table::Table,
         row: usize,
+        child_start_cut: &[usize],
     ) -> Option<f64> {
+        // 한/글이 저장한 칸 안 쪽 재시작(줄 vpos 되감김)에서 나뉜 행만 원본 선언 상자를
+        // 두 쪽에 나눠 가진다. 현재 조판이 다른 자리에서 가른 행은 남은 내용에서 닫는다.
+        let slots = Self::row_cut_cell_order(child, row);
+        if slots.len() != child_start_cut.len()
+            || !slots.iter().zip(child_start_cut).any(|(&index, &next)| {
+                let child_cell = &child.cells[index];
+                self.cell_units(child_cell, child, styles)
+                    .get(next)
+                    .is_some_and(|unit| {
+                        self.stored_in_paragraph_unit_is_original_restart(child, child_cell, unit)
+                    })
+            })
+        {
+            return None;
+        }
         let units = self.cell_units(cell, table, styles);
         let lo = start_unit.min(units.len());
         let hi = end_unit.min(units.len()).max(lo);
@@ -31402,7 +31418,14 @@ content_cell_y + pad_top + match cell.vertical_align {
         {
             return None;
         }
-        Some(range[..=last].iter().map(|unit| unit.height).sum())
+        // 앞 쪽들에 이미 낸 같은 행 조각 높이.
+        let accepted: f64 = units[..lo]
+            .iter()
+            .rev()
+            .take_while(|unit| owned(unit))
+            .map(|unit| unit.height)
+            .sum();
+        (accepted > 0.0).then_some(accepted)
     }
 
     pub(crate) fn nested_table_split_from_cut_units(

@@ -5826,6 +5826,7 @@ impl DocumentCore {
                     wrap_around_paras: Vec::new(),
                     hidden_empty_paras: std::collections::HashSet::new(),
                     pre_emitted_host_paras: std::collections::HashSet::new(),
+                    offset_spent_hosts: std::collections::HashSet::new(),
                     pre_emitted_host_heights: std::collections::HashMap::new(),
                     pre_emitted_host_content_heights: std::collections::HashMap::new(),
                     endnotes: Vec::new(),
@@ -6210,6 +6211,7 @@ impl DocumentCore {
                     wrap_around_paras: Vec::new(),
                     hidden_empty_paras: std::collections::HashSet::new(),
                     pre_emitted_host_paras: std::collections::HashSet::new(),
+                    offset_spent_hosts: std::collections::HashSet::new(),
                     pre_emitted_host_heights: std::collections::HashMap::new(),
                     pre_emitted_host_content_heights: std::collections::HashMap::new(),
                     endnotes: Vec::new(),
@@ -9640,6 +9642,8 @@ impl DocumentCore {
             // [Task #1755] pre-emit 된 host 문단 → fragment 쪽 host 렌더 억제.
             self.layout_engine
                 .set_pre_emitted_host_paras(&pr.pre_emitted_host_paras);
+            self.layout_engine
+                .set_offset_spent_hosts(&pr.offset_spent_hosts);
             // [#2015] pre-emit host 높이 → layout vert_offset 이중계상 보정.
             self.layout_engine.set_pre_emitted_host_heights(
                 &pr.pre_emitted_host_heights,

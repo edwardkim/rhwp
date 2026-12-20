@@ -370,6 +370,9 @@ impl TypesetState {
     pub(in crate::renderer::typeset) fn mark_pre_emitted_host(&mut self, index: usize) {
         self.data.pre_emitted_host_paras.insert(index);
     }
+    pub(in crate::renderer::typeset) fn mark_offset_spent_host(&mut self, index: usize) {
+        self.data.offset_spent_hosts.insert(index);
+    }
     /// 저장 되감김 앞 줄만 이월 전 쪽에 낸 호스트의 남은 줄 범위를 기록한다(#9698).
     pub(in crate::renderer::typeset) fn record_pre_emitted_host_tail(
         &mut self,
@@ -1197,6 +1200,7 @@ impl TypesetState {
             wrap_around_paras: Vec::new(),
             hidden_empty_paras: data.hidden_empty_paras,
             pre_emitted_host_paras: data.pre_emitted_host_paras,
+            offset_spent_hosts: data.offset_spent_hosts,
             pre_emitted_host_heights: data.pre_emitted_host_heights,
             pre_emitted_host_content_heights: data.pre_emitted_host_content_heights,
             endnotes: data.endnotes,
