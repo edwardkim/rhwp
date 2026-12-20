@@ -324,6 +324,17 @@ impl TypesetEngine {
                 )
             })
             .or_else(|| {
+                crate::renderer::float_placement::stored_captioned_table_after_host_frame(
+                    para,
+                    next,
+                    ctrl_idx,
+                    table,
+                    effective_height,
+                    st.vpos_page_base.unwrap_or(0),
+                    self.dpi,
+                )
+            })
+            .or_else(|| {
                 crate::renderer::float_placement::stored_empty_control_table_frame(
                     para,
                     next,

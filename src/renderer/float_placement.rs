@@ -4599,6 +4599,83 @@ pub(crate) fn stored_interior_control_table_frame(
     })
 }
 
+/// 마지막 저장 글줄에 매단 캡션 표는 다음 저장 줄까지 닫힌 전체 상자를
+/// 소유한다. 한컴 2020 Print에서 캡션은 마지막 글줄의 세로 오프셋 뒤에 열린다.
+pub(crate) fn stored_captioned_table_after_host_frame(
+    host: &Paragraph,
+    successor: &Paragraph,
+    control_index: usize,
+    table: &Table,
+    measured_height: f64,
+    frame_vpos: i32,
+    dpi: f64,
+) -> Option<ParagraphFloatPlacement> {
+    use crate::model::paragraph::{ColumnBreakType, LineSeg};
+    use crate::model::shape::CaptionDirection;
+    let caption = table.caption.as_ref()?;
+    let first = host.line_segs.first()?;
+    let last = host.line_segs.last()?;
+    let next = successor.line_segs.first()?;
+    let offset = signed_hwpunit(table.common.vertical_offset);
+    if host.line_segs.len() < 2
+        || host.text.trim().is_empty()
+        || !matches!(host.controls.as_slice(), [Control::Table(_)])
+        || host.stored_text_partition_is_dirty()
+        || successor.stored_text_partition_is_dirty()
+        || successor.column_type != ColumnBreakType::None
+        || !successor.text.is_empty()
+        || !successor.controls.is_empty()
+        || host.line_segs.iter().any(|line| {
+            line.line_height <= 0 || line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+        })
+        || host.line_segs.windows(2).any(|lines| {
+            lines[1].text_start <= lines[0].text_start
+                || lines[1].vertical_pos <= lines[0].vertical_pos
+        })
+        || next.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+        || *stored_control_line_indices(host)?.get(control_index)? + 1 != host.line_segs.len()
+        || !is_para_topbottom_float(&table.common)
+        || !table.common.flow_with_text
+        || table.common.vert_align != VertAlign::Top
+        || table.layout_page_break() != TablePageBreak::RowBreak
+        || caption.direction != CaptionDirection::Top
+        || offset <= 0
+        || !measured_height.is_finite()
+        || measured_height <= 0.0
+        || !dpi.is_finite()
+        || dpi <= 0.0
+    {
+        return None;
+    }
+    let body_height = i64::from(table.common.height);
+    let extent = (measured_height * 7200.0 / dpi).round() as i64;
+    let caption_height = super::composer::caption_height_px(&table.caption, dpi);
+    let caption_extent =
+        (caption_height * 7200.0 / dpi).round() as i64 + i64::from(caption.spacing);
+    let top = i64::from(last.vertical_pos) + i64::from(offset);
+    let bottom =
+        top + extent + i64::from(table.outer_margin_top) + i64::from(table.outer_margin_bottom);
+    // 저장 높이·캡션·전체 행이 같은 후속 저장 줄을 닫아야 한다.
+    if first.vertical_pos < frame_vpos
+        || caption_extent <= 0
+        || extent != body_height + caption_extent
+        || top < i64::from(last.vertical_pos) + i64::from(last.line_height)
+        || (bottom - i64::from(next.vertical_pos)).abs() > 2
+    {
+        return None;
+    }
+    let px = |hu: i64| (hu - i64::from(frame_vpos)) as f64 * dpi / 7200.0;
+    Some(ParagraphFloatPlacement {
+        flow: ParagraphFloatFlow::NextLine,
+        anchor_y: px(i64::from(first.vertical_pos)),
+        stored_host_origin: None,
+        stored_successor_line_origin: Some(px(i64::from(next.vertical_pos))),
+        table_left: None,
+        table_top: px(top + i64::from(table.outer_margin_top)),
+        occupied_bottom: px(i64::from(next.vertical_pos)),
+    })
+}
+
 /// A saved TAC line can close the preceding float's complete outer frame
 /// at the column origin inside the same control-only host. Its height belongs
 /// to the TAC, while its start closes the zero-offset float's full outer box.
