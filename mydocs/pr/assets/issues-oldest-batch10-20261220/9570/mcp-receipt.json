@@ -15,5 +15,29 @@
     "Producer:        Hancom PDF 1.3.0.550",
     "Pages:           20",
     "Page size:       595 x 841 pts (A4)"
-  ]
+  ],
+  "print_result": {
+    "job_id": "a1809ac7-3517-4f9f-b64f-a47a02eaf142",
+    "engine": "2020",
+    "hancom_version": "11.0.0.9172",
+    "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+    "pdf_print_method": 0,
+    "input_preprocess": "scripts_disabled",
+    "pdf_page_count": 20,
+    "bytes": 645884
+  },
+  "download_result": {
+    "job_id": "a1809ac7-3517-4f9f-b64f-a47a02eaf142",
+    "engine": "2020",
+    "hancom_version": "11.0.0.9172",
+    "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+    "pdf_print_method": 0,
+    "input_preprocess": "scripts_disabled",
+    "pdf_page_count": 20,
+    "size": 645884,
+    "sha256": "84a7598415b29d864eb74299b577ecd353b771922da3d1b60ca450ed52517fde"
+  },
+  "request_options": {
+    "timeout_seconds": 1800
+  }
 }

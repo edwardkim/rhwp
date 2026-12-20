@@ -8,3 +8,5 @@
 Mac 최소 글꼴 및 native-skia 기능 집중 회귀 1건 PASS. `9622-candidate-focused.log`.
 
 실제 두 삭제 방식의 저장본을 독립 한컴 2020 Print와 비교했다. Native 및 fresh WASM 각각 2+2쪽 모두 100.00%. [인쇄 이력](mcp-receipts.json). 최초 인쇄 입력은 `deleteText-print-input.hwp`, 최종 후보는 `deleteText.hwp`이다.
+
+MCP의 실제 서버 `input_preprocess` 표식과 인쇄/다운로드 동일 job, SHA·쪽수는 [인쇄 기록](print-evidence.json) 및 [공개 oracle 감사 결과](print-evidence-audit.json)에 보존했다. 스크립트 안전 처리된 HWP는 공개 oracle 등록 상태가 `candidate`이며, 실물 스크립트에 조판 변경 명령이 없음을 [공통 조사](../print-provenance.json)에서 확인했다.

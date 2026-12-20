@@ -7,3 +7,5 @@
 2026-12-20 Mac 사용자 글꼴 격리 집중 검사에서 본문 편집 후 두 번 저장·재열기한 기하 및 원본 6종의 구역 wire 재작성·두 번 재저장 기하가 일치했다. #8939와 #9042의 기존 관리 캐시 양성·음성 대조군도 통과했다. #9570과 함께 23건 실행, 23건 통과. `output/pr-review/issues-oldest-batch10-20261220/logs/9570-9566-focused.log`. 최종 전체 회귀 및 시각 검증은 통합 head에서 이어서 수행한다.
 
 최종 fresh WASM API의 원 제보 편집과 저장·재열기 2회에서 전체 쪽수 `[2,2,2]`, 전체 render tree 및 SVG가 편집 직후부터 두 저장본까지 동일했다. [실제 재생 결과](preserved-output/wasm-replay.json). 별도 독립 한컴 2020 Print는 `pdf/issue9566/multi-table-001-2020.pdf`를 재산출했다. 미편집 원본 2쪽의 조직도 등 기존 Print 차이는 base와 후보 Native 모두 97.73%이고 실제 PNG SHA-256 `f29e0dec29f53204b577af544f6a639ee1e71e3587827fad6e2a55ee1013458d`로 완전히 동일하다. 새 한컴 고딕 원본 공급으로도 이 기존 차이는 해소되지 않았다. [원본 독립 인쇄 비교](review_002.png) · [overlay](overlay_002.png). 이 절의 저장·재열기 결함과 직접 원본 조판 차이를 구분한다. 후자의 미달은 별도 조판 검증 대상으로 남긴다.
+
+MCP의 실제 서버 `input_preprocess` 표식과 인쇄/다운로드 동일 job, SHA·쪽수는 [인쇄 기록](print-evidence.json) 및 [공개 oracle 감사 결과](print-evidence-audit.json)에 보존했다. 스크립트 안전 처리된 HWP는 공개 oracle 등록 상태가 `candidate`이며, 실물 스크립트에 조판 변경 명령이 없음을 [공통 조사](../print-provenance.json)에서 확인했다.

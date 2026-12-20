@@ -7,3 +7,7 @@
 최종 코드의 원본 `mel-001.hwp`는 새 한컴 2020 MCP Hancom PDF Print를 기준으로 Native 20쪽 최저 98.68%를 확인했다. [전쪽 TSV](native-original.tsv) · [MCP 영수증](mcp-receipt.json).
 
 기본 WASM 검사 목록의 중복 프로그램 때문에 outline font byte limit에 닿았다. 한컴 인쇄에 쓰인 원본 프로그램만 명시적으로 공급하여 20쪽 fresh WASM 최저 98.69%로 완료했다. [전쪽 TSV](wasm-original.tsv). 별도 글꼴 공급 조건과 두 실제 Hancom Gothic 원본 해시는 아래 검증용 글꼴 목록에 기록했다.
+
+MCP의 실제 서버 `input_preprocess` 표식과 인쇄/다운로드 동일 job, SHA·쪽수는 [인쇄 기록](print-evidence.json) 및 [공개 oracle 감사 결과](print-evidence-audit.json)에 보존했다. 스크립트 안전 처리된 HWP는 공개 oracle 등록 상태가 `candidate`이며, 실물 스크립트에 조판 변경 명령이 없음을 [공통 조사](../print-provenance.json)에서 확인했다.
+
+원 제보가 명시한 14쪽은 실제 프로그램을 지정한 Native와 fresh WASM에서 각각 100.00%를 확인했다. [Native review](native/review_014.png) · [overlay](native/overlay_014.png) · [WASM review](wasm/review_014.png) · [overlay](wasm/overlay_014.png).
