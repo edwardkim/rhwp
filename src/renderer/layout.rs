@@ -3705,9 +3705,9 @@ fn stored_mixed_control_line(
             Control::Table(table) => table.common.treat_as_char && table.caption.is_none(),
             Control::Shape(shape) => {
                 shape.common().treat_as_char
-                    && shape
-                        .drawing()
-                        .is_some_and(|drawing| drawing.caption.is_none() && drawing.text_box.is_some())
+                    && shape.drawing().is_some_and(|drawing| {
+                        drawing.caption.is_none() && drawing.text_box.is_some()
+                    })
             }
             _ => false,
         })
