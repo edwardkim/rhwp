@@ -24,6 +24,102 @@ use crate::renderer::float_placement::{
 const CELLBREAK_FRAGMENT_BOTTOM_RESERVE_HU: i32 = 100;
 
 impl TypesetEngine {
+    fn stored_baseline_caption_placement(
+        &self,
+        st: &TypesetState,
+        input: &FragmentInput<'_>,
+        caption: f64,
+    ) -> Option<ParagraphFloatPlacement> {
+        use crate::model::shape::{CaptionDirection, VertAlign};
+        use crate::model::table::TablePageBreak;
+        use crate::renderer::pagination::PageItem;
+
+        let para = input.source.paragraph;
+        let table = input.source.table;
+        let [line] = para.line_segs.as_slice() else {
+            return None;
+        };
+        let PageItem::Table {
+            para_index,
+            control_index,
+        } = st.current_items.last()?
+        else {
+            return None;
+        };
+        let previous = input.source.paragraphs_all.get(*para_index)?;
+        let Control::Table(previous_table) = previous.controls.get(*control_index)? else {
+            return None;
+        };
+        if !st.profile.hwp5_stored_pagination_layout()
+            || st.profile.session_edited()
+            || st.col_count != 1
+            || *para_index + 1 != input.source.para_index
+            || previous_table
+                .caption
+                .as_ref()
+                .is_none_or(|c| c.direction != CaptionDirection::Top)
+            || previous
+                .line_segs
+                .last()
+                .is_none_or(|l| l.vertical_pos <= line.vertical_pos)
+            || !para.text.is_empty()
+            || !matches!(para.controls.as_slice(), [Control::Table(_)])
+            || para.stored_text_partition_is_dirty()
+            || is_synthetic_line_seg(line)
+            || line.baseline_distance <= 0
+            || !crate::renderer::typeset::is_para_topbottom_float(&table.common)
+            || table.common.vert_align != VertAlign::Top
+            || table.layout_page_break() != TablePageBreak::RowBreak
+            || self.render_normalization.table_text_reflowed(table)
+        {
+            return None;
+        }
+        let anchor = hwpunit_to_px(
+            line.vertical_pos
+                .checked_sub(st.vpos_page_base.unwrap_or(0))?,
+            self.dpi,
+        );
+        let offset = signed_hwpunit(table.common.vertical_offset);
+        if (anchor - st.current_height).abs() > hwpunit_to_px(2, self.dpi) || offset <= 0 {
+            return None;
+        }
+        let declared = hwpunit_to_px(i32::try_from(table.common.height).ok()?, self.dpi);
+        let rows = &input.prepared.cut_row_heights;
+        let spacing = input.prepared.cell_spacing;
+        let closes_row = rows
+            .iter()
+            .take(rows.len().saturating_sub(1))
+            .enumerate()
+            .scan(0.0, |sum, (index, height)| {
+                *sum += height + if index == 0 { 0.0 } else { spacing };
+                Some(*sum)
+            })
+            .any(|height| (height - declared).abs() <= hwpunit_to_px(1, self.dpi));
+        let table_top = anchor
+            + hwpunit_to_px(
+                offset
+                    .checked_add(line.baseline_distance)?
+                    .checked_add(i32::from(table.outer_margin_top))?,
+                self.dpi,
+            )
+            - caption;
+        let bottom = table_top
+            + caption
+            + declared
+            + hwpunit_to_px(i32::from(table.outer_margin_bottom), self.dpi);
+        (closes_row && table_top >= anchor && bottom <= input.prepared.table_available).then_some(
+            ParagraphFloatPlacement {
+                flow: ParagraphFloatFlow::NextLine,
+                anchor_y: anchor,
+                stored_host_origin: Some(anchor),
+                stored_successor_line_origin: None,
+                table_left: None,
+                table_top,
+                occupied_bottom: bottom,
+            },
+        )
+    }
+
     pub(super) fn prepare_table_fragment_budget(
         &self,
         st: &mut TypesetState,
@@ -1333,6 +1429,22 @@ impl TypesetEngine {
                 occupied_bottom: top,
             });
         }
+        // 앞 표가 이 쪽으로 이월된 뒤 붙은 빈 앵커의 저장 줄은 실제
+        // 앞 표 끝에 닫힌다. 본문 괘선은 그 줄의 기준선 + 세로 오프셋,
+        // 위 캡션은 그 괘선 앞의 독립 블록을 소유한다. 저장 첫 조각 높이도
+        // 완전한 행 끝과 일치할 때만 이 좌표를 예산과 paint에 공급한다.
+        let stored_baseline_caption = if fragment_placement.is_none()
+            && !is_continuation
+            && cursor_row == 0
+            && start_cut.is_empty()
+            && caption_extra > 0.0
+            && std::ptr::eq(row_geometry_table, table)
+        {
+            self.stored_baseline_caption_placement(st, &input, caption_extra)
+        } else {
+            None
+        };
+        fragment_placement = fragment_placement.or(stored_baseline_caption);
         let page_avail = fragment_placement.map_or(page_avail, |p| {
             let boundary = if is_continuation
                 || prepared.host_frame
@@ -1480,7 +1592,12 @@ impl TypesetEngine {
                     );
                     let source_offset_honored = vertical_offset_px <= 0.5
                         || fragment_placement.is_none_or(|placement| {
-                            placement.table_top + 0.5 >= actual_anchor + vertical_offset_px
+                            let top = if stored_baseline_caption.is_some() {
+                                placement.table_top + caption_extra
+                            } else {
+                                placement.table_top
+                            };
+                            top + 0.5 >= actual_anchor + vertical_offset_px
                         });
                     if std::env::var("RHWP_TABLE_DRIFT").is_ok() {
                         eprintln!(

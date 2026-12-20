@@ -8,6 +8,8 @@ fn opening_float_owns_offset_and_top_outer_margin() {
     // 각 원본의 저장 LINE_SEG는 앞 간격 뒤의 글줄을 가리키며 다음 저장 줄은
     // 단 위끝 + 세로 오프셋 + 두 바깥 여백 + 표 높이와 정확하게 일치한다.
     let cases = [
+        ("06675_worker_welfare_indicators.hwp", 76, 2, 343, 350.50),
+        ("06675_worker_welfare_indicators.hwp", 77, 2, 343, 151.2),
         (
             "06542_seongnam_management_evaluation.hwp",
             356,
