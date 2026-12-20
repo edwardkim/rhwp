@@ -74,7 +74,11 @@ fn fragment(core: &DocumentCore, page: u32) -> (BoundingBox, Vec<BoundingBox>, B
 #[test]
 fn middle_piece_of_content_tall_row_closes_at_its_own_lines() {
     let core = load();
-    assert_eq!(core.page_count(), PDF_PAGES, "독립 한컴 Print PDF 는 전 30쪽");
+    assert_eq!(
+        core.page_count(),
+        PDF_PAGES,
+        "독립 한컴 Print PDF 는 전 30쪽"
+    );
     let Some(Control::Table(table)) = core.document().sections[0].paragraphs[TABLE_PARA]
         .controls
         .first()
