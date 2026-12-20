@@ -184,11 +184,52 @@ pub(super) fn place_decoration_table_with_storage<S: crate::storage::Storage>(
             )?;
         }
     }
-    st.emit_decoration_table_with_storage(para_idx, ctrl_idx, storage)?;
-    // [#4568] 현재 쪽을 넘는 잔여 행만 다음 쪽 대기열에 남긴다.
-    // 포맷은 Shape 발행 뒤, 앵커/가용 영역 조회 전에 수행한다.
+    // 저장 줄이 바로 다음 쪽에서 재시작하고 분할 금지인 부동 표가 새 쪽에
+    // 온전히 들어가면, 현재 앵커의 장식으로 잘라 그리지 않고 표 전체를 넘긴다.
     let origin = anchor_origin.unwrap_or_else(|| st.decoration_table_flow_height());
     let ft = format(origin < 1.0)?;
+    if decoration_table::whole_overlay_moves_to_next_page(
+        para,
+        table,
+        &ft,
+        next_para,
+        origin,
+        st.base_available_height(),
+        st.profile,
+        dpi,
+    ) {
+        let offset = crate::renderer::hwpunit_to_px(
+            crate::renderer::float_placement::signed_hwpunit(table.common.vertical_offset),
+            dpi,
+        );
+        st.defer_stored_frame_with_storage(
+            super::DeferredStoredFrameControl {
+                target_page: None,
+                kind: super::DeferredStoredFrameKind::AbsoluteShape,
+                para_index: para_idx,
+                control_index: ctrl_idx,
+                placement: crate::renderer::float_placement::ParagraphFloatPlacement {
+                    flow: crate::renderer::float_placement::ParagraphFloatFlow::NextLine,
+                    anchor_y: -offset,
+                    stored_host_origin: Some(0.0),
+                    stored_successor_line_origin: None,
+                    table_left: None,
+                    table_top: crate::renderer::hwpunit_to_px(
+                        i32::from(table.outer_margin_top),
+                        dpi,
+                    ),
+                    occupied_bottom: 0.0,
+                },
+                following_body_para_index: None,
+            },
+            storage,
+        )?;
+        st.finish_decoration_table_with_storage(para_idx, ctrl_idx, None, storage)?;
+        return Ok(());
+    }
+    st.emit_decoration_table_with_storage(para_idx, ctrl_idx, storage)?;
+    // [#4568] 현재 쪽을 넘는 잔여 행만 다음 쪽 대기열에 남긴다.
+    // 앵커/가용 영역 조회에는 위에서 확정한 동일 표 포맷을 쓴다.
     let continuation = decoration_table::continuation(
         para,
         table,
