@@ -2692,13 +2692,14 @@ fn stored_line_advance_is_negative_step(
 ) -> bool {
     let start = i64::from(previous.vertical_pos);
     let next_vpos = i64::from(next.vertical_pos);
-    let negative_step = previous.line_spacing < 0
-        && previous.line_height + previous.line_spacing >= 0
-        && next_vpos == start + i64::from(previous.line_height) + i64::from(previous.line_spacing);
+    let line_advance = i64::from(previous.line_height) + i64::from(previous.line_spacing);
+    let text_advance = i64::from(previous.text_height) + i64::from(previous.line_spacing);
+    let negative_step =
+        previous.line_spacing < 0 && line_advance >= 0 && next_vpos == start + line_advance;
     let text_height_step = previous.text_height > 0
         && previous.text_height < previous.line_height
-        && previous.text_height + previous.line_spacing > 0
-        && next_vpos == start + i64::from(previous.text_height) + i64::from(previous.line_spacing);
+        && text_advance > 0
+        && next_vpos == start + text_advance;
     negative_step || text_height_step
 }
 
