@@ -1,0 +1,595 @@
+{
+  "documentGlyphFallbacks": [
+    {
+      "faces": [
+        "HCRBatang"
+      ],
+      "fontId": 5,
+      "languageSlot": 2,
+      "source": "KoPubWorld돋움체 Bold"
+    },
+    {
+      "faces": [
+        "HCRBatang"
+      ],
+      "fontId": 6,
+      "languageSlot": 2,
+      "source": "KoPubWorld돋움체 Light"
+    },
+    {
+      "faces": [
+        "HCRBatang"
+      ],
+      "fontId": 7,
+      "languageSlot": 2,
+      "source": "KoPubWorld돋움체 Medium"
+    },
+    {
+      "faces": [
+        "HCRBatang"
+      ],
+      "fontId": 8,
+      "languageSlot": 2,
+      "source": "KoPubWorld바탕체 Light"
+    },
+    {
+      "faces": [
+        "HCRBatang"
+      ],
+      "fontId": 13,
+      "languageSlot": 2,
+      "source": "G마켓 산스 TTF Bold"
+    },
+    {
+      "faces": [
+        "HCRBatang"
+      ],
+      "fontId": 16,
+      "languageSlot": 2,
+      "source": "Noto Sans CJK KR Regular"
+    }
+  ],
+  "documentSubstitutions": [
+    {
+      "fontId": 8,
+      "languageSlot": 0,
+      "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+      "query": "Haansoft Batang",
+      "source": "나눔스퀘어 네오 ExtraBold",
+      "target": "Haansoft Batang"
+    },
+    {
+      "fontId": 9,
+      "languageSlot": 0,
+      "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+      "query": "Haansoft Batang",
+      "source": "나눔스퀘어 네오 Heavy",
+      "target": "Haansoft Batang"
+    },
+    {
+      "fontId": 10,
+      "languageSlot": 0,
+      "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+      "query": "Haansoft Batang",
+      "source": "나눔스퀘어 네오 Regular",
+      "target": "Haansoft Batang"
+    },
+    {
+      "fontId": 11,
+      "languageSlot": 0,
+      "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+      "query": "Haansoft Batang",
+      "source": "더잠실 2 Light",
+      "target": "Haansoft Batang"
+    },
+    {
+      "fontId": 13,
+      "languageSlot": 0,
+      "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+      "query": "Haansoft Batang",
+      "source": "LINE Seed Sans KR Bold",
+      "target": "Haansoft Batang"
+    },
+    {
+      "fontId": 14,
+      "languageSlot": 0,
+      "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+      "query": "Haansoft Batang",
+      "source": "LINE Seed Sans KR Regular",
+      "target": "Haansoft Batang"
+    },
+    {
+      "fontId": 15,
+      "languageSlot": 0,
+      "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+      "query": "Haansoft Batang",
+      "source": "Rix열정도",
+      "target": "Haansoft Batang"
+    },
+    {
+      "fontId": 16,
+      "languageSlot": 0,
+      "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+      "query": "Haansoft Batang",
+      "source": "KoPub돋움체 Light",
+      "target": "Haansoft Batang"
+    },
+    {
+      "fontId": 9,
+      "languageSlot": 1,
+      "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+      "query": "Haansoft Batang",
+      "source": "나눔스퀘어 네오 ExtraBold",
+      "target": "Haansoft Batang"
+    },
+    {
+      "fontId": 10,
+      "languageSlot": 1,
+      "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+      "query": "Haansoft Batang",
+      "source": "나눔스퀘어 네오 Heavy",
+      "target": "Haansoft Batang"
+    },
+    {
+      "fontId": 11,
+      "languageSlot": 1,
+      "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+      "query": "Haansoft Batang",
+      "source": "나눔스퀘어 네오 Regular",
+      "target": "Haansoft Batang"
+    },
+    {
+      "fontId": 12,
+      "languageSlot": 1,
+      "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+      "query": "Haansoft Batang",
+      "source": "더잠실 2 Light",
+      "target": "Haansoft Batang"
+    },
+    {
+      "fontId": 15,
+      "languageSlot": 1,
+      "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+      "query": "Haansoft Batang",
+      "source": "LINE Seed Sans KR Bold",
+      "target": "Haansoft Batang"
+    },
+    {
+      "fontId": 16,
+      "languageSlot": 1,
+      "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+      "query": "Haansoft Batang",
+      "source": "LINE Seed Sans KR Regular",
+      "target": "Haansoft Batang"
+    },
+    {
+      "fontId": 17,
+      "languageSlot": 1,
+      "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+      "query": "Haansoft Batang",
+      "source": "Rix열정도",
+      "target": "Haansoft Batang"
+    },
+    {
+      "fontId": 18,
+      "languageSlot": 1,
+      "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+      "query": "Haansoft Batang",
+      "source": "KoPub돋움체 Light",
+      "target": "Haansoft Batang"
+    },
+    {
+      "fontId": 9,
+      "languageSlot": 2,
+      "programId": "3161d48416163834dd88728b3bd3cc0ce7cc2ead8c25522373e7614a26f7c699",
+      "query": "함초롬바탕",
+      "source": "나눔스퀘어 네오 ExtraBold",
+      "target": "HCR Batang"
+    },
+    {
+      "fontId": 10,
+      "languageSlot": 2,
+      "programId": "3161d48416163834dd88728b3bd3cc0ce7cc2ead8c25522373e7614a26f7c699",
+      "query": "함초롬바탕",
+      "source": "나눔스퀘어 네오 Heavy",
+      "target": "HCR Batang"
+    },
+    {
+      "fontId": 11,
+      "languageSlot": 2,
+      "programId": "3161d48416163834dd88728b3bd3cc0ce7cc2ead8c25522373e7614a26f7c699",
+      "query": "함초롬바탕",
+      "source": "나눔스퀘어 네오 Regular",
+      "target": "HCR Batang"
+    },
+    {
+      "fontId": 12,
+      "languageSlot": 2,
+      "programId": "3161d48416163834dd88728b3bd3cc0ce7cc2ead8c25522373e7614a26f7c699",
+      "query": "함초롬바탕",
+      "source": "더잠실 2 Light",
+      "target": "HCR Batang"
+    },
+    {
+      "fontId": 14,
+      "languageSlot": 2,
+      "programId": "3161d48416163834dd88728b3bd3cc0ce7cc2ead8c25522373e7614a26f7c699",
+      "query": "함초롬바탕",
+      "source": "LINE Seed Sans KR Bold",
+      "target": "HCR Batang"
+    },
+    {
+      "fontId": 15,
+      "languageSlot": 2,
+      "programId": "3161d48416163834dd88728b3bd3cc0ce7cc2ead8c25522373e7614a26f7c699",
+      "query": "함초롬바탕",
+      "source": "LINE Seed Sans KR Regular",
+      "target": "HCR Batang"
+    },
+    {
+      "fontId": 17,
+      "languageSlot": 2,
+      "programId": "3161d48416163834dd88728b3bd3cc0ce7cc2ead8c25522373e7614a26f7c699",
+      "query": "함초롬바탕",
+      "source": "Rix열정도",
+      "target": "HCR Batang"
+    },
+    {
+      "fontId": 18,
+      "languageSlot": 2,
+      "programId": "3161d48416163834dd88728b3bd3cc0ce7cc2ead8c25522373e7614a26f7c699",
+      "query": "함초롬바탕",
+      "source": "KoPub돋움체 Light",
+      "target": "HCR Batang"
+    },
+    {
+      "fontId": 9,
+      "languageSlot": 3,
+      "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+      "query": "Haansoft Batang",
+      "source": "나눔스퀘어 네오 ExtraBold",
+      "target": "Haansoft Batang"
+    },
+    {
+      "fontId": 10,
+      "languageSlot": 3,
+      "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+      "query": "Haansoft Batang",
+      "source": "나눔스퀘어 네오 Heavy",
+      "target": "Haansoft Batang"
+    },
+    {
+      "fontId": 11,
+      "languageSlot": 3,
+      "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+      "query": "Haansoft Batang",
+      "source": "나눔스퀘어 네오 Regular",
+      "target": "Haansoft Batang"
+    },
+    {
+      "fontId": 12,
+      "languageSlot": 3,
+      "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+      "query": "Haansoft Batang",
+      "source": "더잠실 2 Light",
+      "target": "Haansoft Batang"
+    },
+    {
+      "fontId": 14,
+      "languageSlot": 3,
+      "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+      "query": "Haansoft Batang",
+      "source": "LINE Seed Sans KR Bold",
+      "target": "Haansoft Batang"
+    },
+    {
+      "fontId": 15,
+      "languageSlot": 3,
+      "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+      "query": "Haansoft Batang",
+      "source": "LINE Seed Sans KR Regular",
+      "target": "Haansoft Batang"
+    },
+    {
+      "fontId": 16,
+      "languageSlot": 3,
+      "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+      "query": "Haansoft Batang",
+      "source": "Rix열정도",
+      "target": "Haansoft Batang"
+    },
+    {
+      "fontId": 17,
+      "languageSlot": 3,
+      "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+      "query": "Haansoft Batang",
+      "source": "KoPub돋움체 Light",
+      "target": "Haansoft Batang"
+    },
+    {
+      "fontId": 9,
+      "languageSlot": 4,
+      "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+      "query": "Haansoft Batang",
+      "source": "나눔스퀘어 네오 ExtraBold",
+      "target": "Haansoft Batang"
+    },
+    {
+      "fontId": 10,
+      "languageSlot": 4,
+      "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+      "query": "Haansoft Batang",
+      "source": "나눔스퀘어 네오 Heavy",
+      "target": "Haansoft Batang"
+    },
+    {
+      "fontId": 11,
+      "languageSlot": 4,
+      "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+      "query": "Haansoft Batang",
+      "source": "나눔스퀘어 네오 Regular",
+      "target": "Haansoft Batang"
+    },
+    {
+      "fontId": 12,
+      "languageSlot": 4,
+      "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+      "query": "Haansoft Batang",
+      "source": "더잠실 2 Light",
+      "target": "Haansoft Batang"
+    },
+    {
+      "fontId": 14,
+      "languageSlot": 4,
+      "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+      "query": "Haansoft Batang",
+      "source": "LINE Seed Sans KR Bold",
+      "target": "Haansoft Batang"
+    },
+    {
+      "fontId": 15,
+      "languageSlot": 4,
+      "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+      "query": "Haansoft Batang",
+      "source": "LINE Seed Sans KR Regular",
+      "target": "Haansoft Batang"
+    },
+    {
+      "fontId": 16,
+      "languageSlot": 4,
+      "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+      "query": "Haansoft Batang",
+      "source": "Rix열정도",
+      "target": "Haansoft Batang"
+    },
+    {
+      "fontId": 17,
+      "languageSlot": 4,
+      "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+      "query": "Haansoft Batang",
+      "source": "KoPub돋움체 Light",
+      "target": "Haansoft Batang"
+    },
+    {
+      "fontId": 10,
+      "languageSlot": 5,
+      "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+      "query": "Haansoft Batang",
+      "source": "나눔스퀘어 네오 ExtraBold",
+      "target": "Haansoft Batang"
+    },
+    {
+      "fontId": 11,
+      "languageSlot": 5,
+      "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+      "query": "Haansoft Batang",
+      "source": "나눔스퀘어 네오 Heavy",
+      "target": "Haansoft Batang"
+    },
+    {
+      "fontId": 12,
+      "languageSlot": 5,
+      "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+      "query": "Haansoft Batang",
+      "source": "나눔스퀘어 네오 Regular",
+      "target": "Haansoft Batang"
+    },
+    {
+      "fontId": 13,
+      "languageSlot": 5,
+      "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+      "query": "Haansoft Batang",
+      "source": "더잠실 2 Light",
+      "target": "Haansoft Batang"
+    },
+    {
+      "fontId": 15,
+      "languageSlot": 5,
+      "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+      "query": "Haansoft Batang",
+      "source": "LINE Seed Sans KR Bold",
+      "target": "Haansoft Batang"
+    },
+    {
+      "fontId": 16,
+      "languageSlot": 5,
+      "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+      "query": "Haansoft Batang",
+      "source": "LINE Seed Sans KR Regular",
+      "target": "Haansoft Batang"
+    },
+    {
+      "fontId": 17,
+      "languageSlot": 5,
+      "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+      "query": "Haansoft Batang",
+      "source": "Rix열정도",
+      "target": "Haansoft Batang"
+    },
+    {
+      "fontId": 18,
+      "languageSlot": 5,
+      "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+      "query": "Haansoft Batang",
+      "source": "KoPub돋움체 Light",
+      "target": "Haansoft Batang"
+    },
+    {
+      "fontId": 9,
+      "languageSlot": 6,
+      "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+      "query": "Haansoft Batang",
+      "source": "나눔스퀘어 네오 ExtraBold",
+      "target": "Haansoft Batang"
+    },
+    {
+      "fontId": 10,
+      "languageSlot": 6,
+      "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+      "query": "Haansoft Batang",
+      "source": "나눔스퀘어 네오 Heavy",
+      "target": "Haansoft Batang"
+    },
+    {
+      "fontId": 11,
+      "languageSlot": 6,
+      "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+      "query": "Haansoft Batang",
+      "source": "나눔스퀘어 네오 Regular",
+      "target": "Haansoft Batang"
+    },
+    {
+      "fontId": 12,
+      "languageSlot": 6,
+      "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+      "query": "Haansoft Batang",
+      "source": "더잠실 2 Light",
+      "target": "Haansoft Batang"
+    },
+    {
+      "fontId": 14,
+      "languageSlot": 6,
+      "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+      "query": "Haansoft Batang",
+      "source": "LINE Seed Sans KR Bold",
+      "target": "Haansoft Batang"
+    },
+    {
+      "fontId": 15,
+      "languageSlot": 6,
+      "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+      "query": "Haansoft Batang",
+      "source": "LINE Seed Sans KR Regular",
+      "target": "Haansoft Batang"
+    },
+    {
+      "fontId": 16,
+      "languageSlot": 6,
+      "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+      "query": "Haansoft Batang",
+      "source": "Rix열정도",
+      "target": "Haansoft Batang"
+    },
+    {
+      "fontId": 17,
+      "languageSlot": 6,
+      "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+      "query": "Haansoft Batang",
+      "source": "KoPub돋움체 Light",
+      "target": "Haansoft Batang"
+    }
+  ],
+  "id": "docs1095-print-postscript",
+  "preserveSourceMetrics": true,
+  "selectedPrograms": {
+    "G마켓 산스 TTF Bold": {
+      "family": "Gmarket Sans TTF Bold",
+      "openTypeCff": false,
+      "programId": "ca57c862c1cd5c9796659bc3564c62a6400d17103e8f142ae8e6ce7110284edb",
+      "query": "G마켓 산스 TTF Bold",
+      "trueType": true
+    },
+    "KoPubWorld돋움체 Bold": {
+      "family": "KoPubWorldDotum Bold",
+      "openTypeCff": false,
+      "programId": "3deff7cdcd8cf41a3e074e73b304f8bd01c2f2214ab9152f7163f5367207a69d",
+      "query": "KoPubWorld돋움체 Bold",
+      "trueType": true
+    },
+    "KoPubWorld돋움체 Light": {
+      "family": "KoPubWorldDotum Light",
+      "openTypeCff": false,
+      "programId": "eeec483717ebaee5e7d3307e43f6e473e985c9942c5ab0a0099da870c27ade02",
+      "query": "KoPubWorld돋움체 Light",
+      "trueType": true
+    },
+    "KoPubWorld돋움체 Medium": {
+      "family": "KoPubWorldDotum Medium",
+      "openTypeCff": false,
+      "programId": "afde55753ac8d876c374ab1f3e4f77a1442728ba5865d50f34c18116e725eab9",
+      "query": "KoPubWorld돋움체 Medium",
+      "trueType": true
+    },
+    "KoPubWorld바탕체 Light": {
+      "family": "KoPubWorldBatang Light",
+      "openTypeCff": false,
+      "programId": "2f38ac079f1fd21c13272ccaa528109a17e556dcd80ff291e8f9069f91c6232b",
+      "query": "KoPubWorld바탕체 Light",
+      "trueType": true
+    },
+    "Noto Sans CJK KR Regular": {
+      "family": "HCR Batang",
+      "openTypeCff": false,
+      "programId": "3161d48416163834dd88728b3bd3cc0ce7cc2ead8c25522373e7614a26f7c699",
+      "query": "함초롬바탕",
+      "trueType": true
+    },
+    "나눔스퀘어 ExtraBold": {
+      "family": "Haansoft Batang",
+      "openTypeCff": false,
+      "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+      "query": "한컴바탕",
+      "trueType": true
+    },
+    "정부상징 부처명_16040911": {
+      "family": "Haansoft Batang",
+      "openTypeCff": false,
+      "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+      "query": "한컴바탕",
+      "trueType": true
+    },
+    "휴먼둥근헤드라인": {
+      "family": "Headline R",
+      "openTypeCff": false,
+      "programId": "08c0706c5c7e72ee603af1e81a26dd4de9aa2775e7b3a791e2198e9abeb8deff",
+      "query": "휴먼둥근헤드라인",
+      "trueType": true
+    }
+  },
+  "substitutions": {
+    "G마켓 산스 TTF Bold": "Gmarket Sans TTF Bold",
+    "KoPubWorld돋움체 Bold": "KoPubWorldDotum Bold",
+    "KoPubWorld돋움체 Light": "KoPubWorldDotum Light",
+    "KoPubWorld돋움체 Medium": "KoPubWorldDotum Medium",
+    "KoPubWorld바탕체 Light": "KoPubWorldBatang Light",
+    "Noto Sans CJK KR Regular": "NotoSansKR-Regular",
+    "굴림": "NotoSansKRExtraLight",
+    "나눔스퀘어 ExtraBold": "Haansoft Batang",
+    "맑은 고딕": "Pretendard-Regular",
+    "정부상징 부처명_16040911": "Haansoft Batang",
+    "함초롬돋움": "HCRDotum",
+    "함초롬바탕": "HCRBatang",
+    "휴먼둥근헤드라인": "Headline R"
+  },
+  "trueTypeFaces": [
+    "Gmarket Sans TTF Bold",
+    "HCR Batang",
+    "HCR Dotum",
+    "Haansoft Batang",
+    "Headline R",
+    "KoPubWorldBatang Light",
+    "KoPubWorldDotum Bold",
+    "KoPubWorldDotum Light",
+    "KoPubWorldDotum Medium"
+  ]
+}
