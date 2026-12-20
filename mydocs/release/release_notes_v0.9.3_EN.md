@@ -32,7 +32,7 @@ Editing long documents now updates the visible pages sooner. You can resize a wh
 
 ### Contributors
 
-We checked authors, co-authors and PR records across 1,450 commits since v0.9.2, including [#10552](https://github.com/edwardkim/rhwp/pull/10552) and [#10556](https://github.com/edwardkim/rhwp/pull/10556). Thank you to all 24 contributors. The ledger lists Dependabot separately.
+We checked authors, co-authors and PR records across 1,450 commits from v0.9.2 through `01145a0f27bd904fcfe6af7eaf116af2555f1fc3`, including [#10552](https://github.com/edwardkim/rhwp/pull/10552) and [#10556](https://github.com/edwardkim/rhwp/pull/10556). Thank you to all 24 contributors. The ledger lists Dependabot separately.
 
 <!-- release-contributors:v0.9.3:start -->
 - @anthem82

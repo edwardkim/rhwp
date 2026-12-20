@@ -41,7 +41,7 @@
 
 ### 기여자
 
-v0.9.2 이후 [#10552](https://github.com/edwardkim/rhwp/pull/10552)와 [#10556](https://github.com/edwardkim/rhwp/pull/10556)을 포함한 1,450개 커밋의 저자·공동 저자와 PR 기록을 대조했습니다. 기여해 주신 24명께 감사드립니다. Dependabot의 의존성 갱신은 별도로 기록했습니다.
+v0.9.2 이후 기능 마감 커밋 `01145a0f27bd904fcfe6af7eaf116af2555f1fc3`까지 [#10552](https://github.com/edwardkim/rhwp/pull/10552)와 [#10556](https://github.com/edwardkim/rhwp/pull/10556)을 포함한 1,450개 커밋의 저자·공동 저자와 PR 기록을 대조했습니다. 기여해 주신 24명께 감사드립니다. Dependabot의 의존성 갱신은 별도로 기록했습니다.
 
 <!-- release-contributors:v0.9.3:start -->
 - @anthem82
