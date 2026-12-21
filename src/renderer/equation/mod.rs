@@ -625,6 +625,18 @@ pub(crate) fn layout_for_paint(
         && (equation.common.width, equation.common.height)
             == intrinsic_size_hwp(&equation.script, equation.font_size)
     {
+        // When the producer's nominal frame starts with a two-limit integral,
+        // its generic baseline is the large operator's baseline, not the
+        // ordinary math run's baseline. Hancom 2020 and 2024 both preserve the
+        // nominal frame and paint the body at its mathematical axis.
+        if matches!(&result.kind, layout::LayoutKind::Row(items)
+            if items.first().is_some_and(|item| matches!(&item.kind,
+                layout::LayoutKind::BigOp { symbol, sub: Some(_), sup: Some(_), .. }
+                    if symbol == "∫")))
+        {
+            let producer = layout::EqLayout::new(fs).layout(ast);
+            result.y += producer.baseline - fs * layout::AXIS_HEIGHT - result.baseline;
+        }
         return result;
     }
     result.y = inline_baseline_px(equation, &result, dpi) / scale - result.baseline;
