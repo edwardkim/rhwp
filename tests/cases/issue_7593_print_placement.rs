@@ -213,3 +213,49 @@ fn choice_perpendicular_keeps_operand_order_and_clear_space() {
 fn choice_direct_unicode_relation_uses_the_same_math_spacing() {
     assert_relation_space("⫽", "⫽");
 }
+
+#[test]
+fn screen_svg_uses_readable_equation_digits_without_the_source_face() {
+    use rhwp::paint::RenderProfile;
+    let mut core = DocumentCore::from_bytes(ORIGINAL).unwrap();
+    let assert_semantic_digits = |svg: &str| {
+        assert!(!svg.contains("\u{e036}") && !svg.contains("\u{e037}"));
+        for digit in ["3", "4"] {
+            assert!(
+                svg.split("</text>").any(|segment| {
+                    segment.ends_with(&format!(">{digit}"))
+                        && segment
+                            .rsplit("<text")
+                            .next()
+                            .is_some_and(|element| element.contains("Latin Modern Math"))
+                }),
+                "원 수식 글꼴이 없는 경우에도 {digit} 표시"
+            );
+        }
+    };
+    assert_semantic_digits(&core.render_page_svg_native(0).unwrap());
+    assert_semantic_digits(&core.render_page_svg_legacy_native(0).unwrap());
+    assert_semantic_digits(
+        &core
+            .render_page_svg_layer_with_profile_native(0, RenderProfile::Screen)
+            .unwrap(),
+    );
+    assert_semantic_digits(
+        &core
+            .render_page_svg_layer_with_profile_native(0, RenderProfile::Print)
+            .unwrap(),
+    );
+
+    // 기존 공개 coverage fixture를 이용해 공급 상태의 선택 계약만 확인한다.
+    // 실제 한컴 글리프 모양은 별도의 독립 Print 비교에서 확인한다.
+    core.register_text_font_glyph_coverage_native(
+        "HyhwpEQ",
+        include_bytes!("../fixtures/fonts/last-resort/LastResortHE-Regular.ttf"),
+        0,
+    )
+    .unwrap();
+    let supplied = core.render_page_svg_native(0).unwrap();
+    assert!(supplied.contains("\u{e036}") && supplied.contains("\u{e037}"));
+    core.clear_text_font_family_native("HyhwpEQ");
+    assert_semantic_digits(&core.render_page_svg_native(0).unwrap());
+}

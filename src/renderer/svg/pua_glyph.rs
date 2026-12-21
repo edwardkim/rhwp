@@ -4,6 +4,67 @@ use crate::renderer::TextStyle;
 use std::borrow::Cow;
 
 impl SvgRenderer {
+    /// 원 수식 face의 바이트를 SVG에 임베딩할 때 실제 공급할 프로그램의
+    /// coverage를 먼저 확인한다. CSS local()만으로는 원 face 공급을 보장하지 않는다.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(super) fn prepare_embedded_equation_font_coverage(&mut self, svg: &str) {
+        if self.profile == crate::paint::RenderProfile::Print
+            || !matches!(
+                self.font_embed_mode,
+                super::FontEmbedMode::Full | super::FontEmbedMode::Subset
+            )
+        {
+            return;
+        }
+        for usage in crate::renderer::svg_fragment::svg_text_font_usage(svg) {
+            let family = usage.family.as_str();
+            if !(family.eq_ignore_ascii_case("HyhwpEQ") || family.eq_ignore_ascii_case("HancomEQN"))
+                || self.source_font_coverage.has_style(family, false, false)
+                || !self
+                    .source_font_coverage_requests
+                    .insert((usage.family.clone(), false, false))
+            {
+                continue;
+            }
+            let plan = super::plan_svg_font_file_lookup_with_fallback(
+                family,
+                &self.font_paths,
+                false,
+                false,
+            );
+            let chars = usage.text.chars().collect();
+            let Some(path) = super::find_font_file_for_chars(&plan, &chars) else {
+                continue;
+            };
+            if !path
+                .metadata()
+                .is_ok_and(|metadata| metadata.len() <= 32 * 1024 * 1024)
+            {
+                continue;
+            }
+            let Ok(bytes) = std::fs::read(path) else {
+                continue;
+            };
+            let Some(data) = super::svg_selected_font_data(&bytes, family, &chars) else {
+                continue;
+            };
+            let Ok(face) = ttf_parser::Face::parse(&data, 0) else {
+                continue;
+            };
+            // 이름까지 일치하는 원 face만 PUA 의미를 증명한다. 다른 글꼴의 PUA는 무관하다.
+            let exact = face.names().into_iter().any(|name| {
+                matches!(name.name_id, 1 | 4 | 6 | 16)
+                    && name
+                        .to_string()
+                        .or_else(|| std::str::from_utf8(name.name).ok().map(str::to_owned))
+                        .is_some_and(|name| name.eq_ignore_ascii_case(family))
+            });
+            if exact {
+                let _ = self.source_font_coverage.register(family, &data, 0);
+            }
+        }
+    }
+
     pub(super) fn prepare_pua_glyphs(&mut self, text: &str, style: &TextStyle) {
         if !style.italic && !crate::renderer::contains_old_hangul_jamo(text) {
             return;

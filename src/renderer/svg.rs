@@ -1265,18 +1265,14 @@ impl SvgRenderer {
                         node.bbox.x, node.bbox.y,
                     ));
                 }
-                let equation_svg = if self.profile == crate::paint::RenderProfile::Print {
-                    std::borrow::Cow::Owned(
-                        super::equation::svg_render::render_equation_svg_with_fallback(
-                            &eq.layout_box,
-                            &eq.color_str,
-                            eq.font_size,
-                            &|family, glyph| self.source_font_coverage.covers(family, glyph),
-                        ),
-                    )
-                } else {
-                    std::borrow::Cow::Borrowed(&*eq.svg_content)
-                };
+                #[cfg(not(target_arch = "wasm32"))]
+                self.prepare_embedded_equation_font_coverage(&eq.svg_content);
+                let equation_svg = super::equation::svg_render::render_equation_svg_with_fallback(
+                    &eq.layout_box,
+                    &eq.color_str,
+                    eq.font_size,
+                    &|family, glyph| self.source_font_coverage.covers(family, glyph),
+                );
                 self.output.push_str(&equation_svg);
                 self.output.push_str("</g>\n");
                 // 폰트 임베딩: 수식에서 사용된 글자 수집
