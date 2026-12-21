@@ -477,6 +477,7 @@ impl DocumentCore {
                     };
                     p.controls.clear();
                     p.text = text;
+                    p.mark_all_figure_spaces_literal();
                     // [#3494] char_count 는 문단 종결자를 포함한다 (model/paragraph.rs:1042).
                     p.char_count = p.text.encode_utf16().count() as u32 + 1;
                     let gapped_offsets = std::mem::replace(
@@ -905,6 +906,7 @@ impl DocumentCore {
                     // 그림만 든 항목도 버리지 않는다 — 버리면 등록한 그림 데이터만 문서에 남는다.
                     if !para.text.trim().is_empty() || !para.controls.is_empty() {
                         para.text = format!("• {}", para.text);
+                        para.mark_all_figure_spaces_literal();
                         // 글머리 기호("• ")만큼 글자 위치와 스타일 구간을 오른쪽으로 민다.
                         // 다시 세지 않고 밀어야 글 사이 그림의 자리(8칸 갭)가 남는다.
                         // start_pos 는 UTF-16 코드유닛 단위(char_offsets 와 동일 축).
@@ -1035,6 +1037,7 @@ impl DocumentCore {
             for chunk in chars.chunks(Self::FLUSH_LINE_CHAR_CAP) {
                 let mut para = Paragraph::default();
                 para.text = chunk.iter().collect();
+                para.mark_all_figure_spaces_literal();
                 // [#3494] char_count 는 문단 종결자를 포함한다 (model/paragraph.rs:1042).
                 para.char_count = para.text.encode_utf16().count() as u32 + 1;
                 para.char_offsets = para
