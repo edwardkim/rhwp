@@ -16,7 +16,7 @@ fn bold_poppy_slash_preserves_original_print_advance() {
     let style = TextStyle {
         font_family: "Gulim".into(),
         font_size: 1000.0 * 96.0 / 7200.0,
-        ratio: 90.0,
+        ratio: 0.9,
         bold: true,
         source_font_is_hft: true,
         source_latin_slot_differs: true,

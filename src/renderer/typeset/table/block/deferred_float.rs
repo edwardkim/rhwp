@@ -57,6 +57,10 @@ pub(super) fn try_defer(st: &mut TypesetState, input: BlockTableInput<'_>, dpi: 
             // 저장 사다리가 호스트 줄 바로 뒤에 본문이 같은 쪽에 남았음을 증명하면
             // 첫 행만 들어가더라도 개체 전체가 다음 쪽을 소유한다 (#9387).
             let stored_body_follows_host = saved_host
+                && input
+                    .paragraphs_all
+                    .get(para_idx + 1)
+                    .is_some_and(crate::renderer::layout::para_has_non_whitespace_text)
                 && !crate::renderer::typeset::rowbreak_table_has_internal_saved_vpos_reset(table);
             (first_unit_does_not_fit || stored_body_follows_host)
                 && whole <= st.base_available_height()
