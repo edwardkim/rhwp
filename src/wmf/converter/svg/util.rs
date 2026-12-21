@@ -366,6 +366,14 @@ impl Stroke {
         self.width
     }
 
+    /// 펜 폭을 장치 길이로 옮긴다. 폭 0(장치 1픽셀 cosmetic 펜)은 그대로 둔다.
+    pub fn scale_width(mut self, factor: f32) -> Self {
+        if factor != 1.0 && self.width > 0 {
+            self.width = ((f32::from(self.width) * factor).round() as i16).max(1);
+        }
+        self
+    }
+
     pub fn set_props(&self, elem: Node) -> Node {
         if self.none {
             return elem.set("stroke", "none");
