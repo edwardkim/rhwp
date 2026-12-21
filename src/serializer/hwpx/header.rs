@@ -151,7 +151,7 @@ where
             write_forbidden_words(&mut w, &doc.doc_info, storage)?;
             write_compatible_document(
                 &mut w,
-                DocumentCompatibility::from_records(&doc.doc_info),
+                DocumentCompatibility::for_hwpx_header(doc),
                 storage,
             )?;
             write_doc_option(&mut w, LinkInheritance::from_document(doc), storage)?;
