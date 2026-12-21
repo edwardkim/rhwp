@@ -479,6 +479,27 @@ pub(crate) fn project_missing_numbered_cell_rows_with_storage<S: crate::storage:
     )))
 }
 
+/// 후보 글꼴의 줄 구성은 저장 정보 검증에만 사용하고 실제 배치에는 전달하지 않는다.
+fn reproduces_stored_rows<S: crate::storage::Storage>(
+    para: &Paragraph,
+    frame: &LayoutFrame,
+    styles: &ResolvedStyleSet,
+    dpi: f64,
+    storage: &S,
+) -> Result<bool, S::Error> {
+    let mut trial = crate::storage::try_clone(frame, storage)?;
+    let rows = line_breaking::layout_paragraph_in_frame_with_storage(
+        para, &mut trial, styles, dpi, storage,
+    )?;
+    Ok(rows.is_some_and(|rows| {
+        rows.len() == para.line_segs.len()
+            && rows
+                .iter()
+                .enumerate()
+                .all(|(i, row)| row.text_start == para.line_seg_text_start(i))
+    }))
+}
+
 pub(crate) fn project_current_source_program_rows_with_storage<S: crate::storage::Storage>(
     para: &Paragraph,
     box_: &ParagraphBox,
@@ -493,7 +514,15 @@ pub(crate) fn project_current_source_program_rows_with_storage<S: crate::storage
                     .split(',')
                     .any(|value| value.parse().ok() == Some(para.para_shape_id))
         });
-        if styles.source_program_projection_slots.is_empty()
+        let legacy_bold = para.line_segs.len() > 1
+            && para.char_shapes.iter().any(|shape| {
+                styles
+                    .char_styles
+                    .get(shape.char_shape_id as usize)
+                    .is_some_and(|cs| cs.legacy_bold_candidate)
+            });
+        if !legacy_bold
+            && styles.source_program_projection_slots.is_empty()
             && !(styles.hangul2024_layout
                 && para.char_shapes.iter().any(|shape| {
                     styles
@@ -582,6 +611,27 @@ pub(crate) fn project_current_source_program_rows_with_storage<S: crate::storage
                 start = end;
             }
             return changed.then_some((rows, spaces));
+        }
+        // 문서 이슈 #1185. 현재 글꼴로 더 들어가는 사실만으로 줄을 합치지
+        // 않는다. 이전 굵기 전진이 모든 저장 경계를 재현해야 한다.
+        if legacy_bold && !footnote_host && !super::stored_rows_cross_physical_frame(para) {
+            let frame = box_.frame(para.line_segs[0].vertical_pos);
+            if let Some(current) = crate::storage::optional(
+                project_stored_rows_with_storage(para, &frame, styles, dpi, false, true, storage),
+                failure,
+            )? {
+                let mut previous =
+                    crate::storage::optional(crate::storage::try_clone(styles, storage), failure)?;
+                for cs in &mut previous.char_styles {
+                    cs.replay_hangul_bold = cs.legacy_bold_candidate;
+                }
+                if crate::storage::optional(
+                    reproduces_stored_rows(para, &frame, &previous, dpi, storage),
+                    failure,
+                )? {
+                    return Some(current);
+                }
+            }
         }
         if footnote_host || styles.source_program_projection_slots.is_empty() {
             return None;
@@ -704,25 +754,10 @@ pub(crate) fn project_current_source_program_rows_with_storage<S: crate::storage
                     failure,
                 )?;
             }
-            let fallback_rows = crate::storage::optional(
-                line_breaking::layout_paragraph_in_frame_with_storage(
-                    para,
-                    &mut crate::storage::optional(
-                        crate::storage::try_clone(&frame, storage),
-                        failure,
-                    )?,
-                    &fallback_styles,
-                    dpi,
-                    storage,
-                ),
+            if !crate::storage::optional(
+                reproduces_stored_rows(para, &frame, &fallback_styles, dpi, storage),
                 failure,
-            )??;
-            if fallback_rows.len() != para.line_segs.len()
-                || fallback_rows
-                    .iter()
-                    .enumerate()
-                    .any(|(index, row)| row.text_start != para.line_seg_text_start(index))
-            {
+            )? {
                 return None;
             }
         }
