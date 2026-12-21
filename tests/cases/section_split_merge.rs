@@ -652,3 +652,145 @@ fn paragraph_start_with_page_break_leaves_the_break_in_previous_section() {
         assert_eq!(pages(&saved), vec![(0, 1), (0, 2), (1, 3)]);
     }
 }
+
+/// 구역마다 문단의 (글, 나누기, 문단 맨 앞 단 정의의 단 수).
+fn breaks(doc: &HwpDocument) -> Vec<Vec<(String, &'static str, Option<u16>)>> {
+    use rhwp::model::control::Control;
+    use rhwp::model::paragraph::ColumnBreakType;
+    doc.document()
+        .sections
+        .iter()
+        .enumerate()
+        .map(|(section, body)| {
+            body.paragraphs
+                .iter()
+                .enumerate()
+                .map(|(para, paragraph)| {
+                    let kind = match paragraph.column_type {
+                        ColumnBreakType::None => "",
+                        ColumnBreakType::Section => "구역",
+                        ColumnBreakType::MultiColumn => "다단",
+                        ColumnBreakType::Page => "쪽",
+                        ColumnBreakType::Column => "단",
+                    };
+                    let columns = paragraph.controls.iter().find_map(|control| match control {
+                        Control::ColumnDef(def) => Some(def.column_count),
+                        _ => None,
+                    });
+                    let text = doc
+                        .get_text_range_native(section, para, 0, usize::MAX)
+                        .unwrap();
+                    (text, kind, columns)
+                })
+                .collect()
+        })
+        .collect()
+}
+
+/// 둘째 문단에 나누기를 건 세 문단 문서. 다단 설정 나누기는 두 단 정의를 지닌다.
+fn second_paragraph_with_break(kind: &str) -> HwpDocument {
+    use rhwp::model::control::Control;
+    let mut doc = three_paragraphs();
+    match kind {
+        "쪽" => drop(doc.mark_page_break_at_paragraph_start_native(0, 1).unwrap()),
+        "단" => drop(
+            doc.mark_column_break_at_paragraph_start_native(0, 1)
+                .unwrap(),
+        ),
+        _ => {
+            doc.break_at_cursor(0, 1, 0, "colDef").unwrap();
+            let para = &mut doc.document_mut().sections[0].paragraphs[1];
+            let Some(Control::ColumnDef(def)) = para.controls.first_mut() else {
+                panic!("다단 설정 나누기 문단은 단 정의로 시작한다");
+            };
+            def.column_count = 2;
+            def.same_width = true;
+        }
+    }
+    doc
+}
+
+#[test]
+fn break_paragraph_start_leaves_an_empty_break_paragraph_in_previous_section_like_hancom() {
+    // 한/글 12.30(Mac): '가나다 / [나누기]라마바 / 사아자'의 둘째 문단 처음에서 구역을 나누면 쪽·단·다단 설정
+    // 나누기 모두 나누기를 지닌 빈 문단이 앞 구역에 남고, 새 구역은 글 문단으로 시작한다. 다단 설정
+    // 나누기의 두 단 정의도 빈 문단에 남고 새 구역은 그 두 단을 잇는다(쪽·단 나누기는 한 단).
+    for (kind, columns) in [("쪽", 1), ("단", 1), ("다단", 2)] {
+        let mut doc = second_paragraph_with_break(kind);
+        let caret = split(&mut doc, 0, 1, 0);
+        assert_eq!(
+            (caret["section"].as_u64(), caret["para"].as_u64()),
+            (Some(1), Some(0)),
+            "{kind}"
+        );
+        let found = breaks(&doc);
+        assert_eq!(found[0].len(), 2, "{kind}: {found:?}");
+        assert_eq!(
+            (found[0][1].0.as_str(), found[0][1].1),
+            ("", kind),
+            "{kind}: {found:?}"
+        );
+        assert_eq!(found[0][1].2.is_some(), kind == "다단", "{kind}: {found:?}");
+        assert_eq!(
+            found[1]
+                .iter()
+                .map(|para| (para.0.as_str(), para.1))
+                .collect::<Vec<_>>(),
+            vec![(TEXTS[1], "구역"), (TEXTS[2], "")],
+            "{kind}"
+        );
+        assert_eq!(
+            json(&doc.get_column_def(1).unwrap())["columnCount"],
+            columns,
+            "{kind}"
+        );
+        for saved in reopened(&doc) {
+            assert_eq!(texts(&saved), texts(&doc), "{kind}");
+            assert_eq!(breaks(&saved)[0][1].1, kind, "{kind}");
+            assert_eq!(
+                json(&saved.get_column_def(1).unwrap())["columnCount"],
+                columns,
+                "{kind}"
+            );
+        }
+    }
+}
+
+#[test]
+fn paragraph_end_before_a_break_paragraph_starts_new_section_with_an_empty_paragraph_like_hancom() {
+    // 한/글 12.30(Mac): 같은 문서의 첫 문단 끝에서 구역을 나누면 새 구역이 빈 문단으로 시작하고, 나누기는
+    // 그 뒤의 둘째 문단에 그대로 남는다. 새 구역은 캐럿 자리의 한 단을 잇는다.
+    for kind in ["쪽", "단", "다단"] {
+        let mut doc = second_paragraph_with_break(kind);
+        let caret = split(&mut doc, 0, 0, TEXTS[0].chars().count());
+        assert_eq!(
+            (caret["section"].as_u64(), caret["para"].as_u64()),
+            (Some(1), Some(0)),
+            "{kind}"
+        );
+        let found = breaks(&doc);
+        assert_eq!(found[0].len(), 1, "{kind}: {found:?}");
+        assert_eq!(
+            found[1]
+                .iter()
+                .map(|para| (para.0.as_str(), para.1))
+                .collect::<Vec<_>>(),
+            vec![("", "구역"), (TEXTS[1], kind), (TEXTS[2], "")],
+            "{kind}"
+        );
+        assert_eq!(
+            json(&doc.get_column_def(1).unwrap())["columnCount"],
+            1,
+            "{kind}"
+        );
+        assert_eq!(
+            found[1][1].2,
+            (kind == "다단").then_some(2),
+            "{kind}: {found:?}"
+        );
+        for saved in reopened(&doc) {
+            assert_eq!(texts(&saved), texts(&doc), "{kind}");
+            assert_eq!(breaks(&saved)[1][1].1, kind, "{kind}");
+        }
+    }
+}

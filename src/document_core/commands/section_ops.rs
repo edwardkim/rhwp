@@ -50,17 +50,19 @@ impl DocumentCore {
         let length = logical_paragraph_length(para);
         let char_offset = char_offset.min(length);
         let last = para_idx + 1 == section.paragraphs.len();
-        // 쪽·단 나누기가 걸린 문단의 처음에서는 한/글처럼 문단을 나눠, 나누기를 지닌 빈 문단을 앞
-        // 구역에 남긴다(한/글 12.30에서 확인: 쪽이 하나 는다). HWP 3.0의 자연 쪽 경계에서 합성한
-        // 쪽 나누기는 사용자가 넣은 나누기가 아니다.
-        let broken = match para.column_type {
+        // 쪽·단·다단 설정 나누기가 걸린 문단의 처음에서는 한/글처럼 문단을 나눠, 나누기를 지닌 빈
+        // 문단을 앞 구역에 남긴다(한/글 12.30에서 확인: 쪽이 하나 는다). 다음 문단에 나누기가 걸린
+        // 문단의 끝에서도 문단을 나눠 새 구역이 빈 문단으로 시작하고, 나누기는 뒤 문단에 남는다.
+        // HWP 3.0의 자연 쪽 경계에서 합성한 쪽 나누기는 사용자가 넣은 나누기가 아니다.
+        let broken = |para: &Paragraph| match para.column_type {
             ColumnBreakType::Page => !para.page_break_synthesized,
-            ColumnBreakType::Column => true,
+            ColumnBreakType::Column | ColumnBreakType::MultiColumn => true,
             _ => false,
         };
-        let first_moved = if char_offset == 0 && para_idx > 0 && !broken {
+        let next_broken = section.paragraphs.get(para_idx + 1).is_some_and(broken);
+        let first_moved = if char_offset == 0 && para_idx > 0 && !broken(para) {
             para_idx
-        } else if char_offset == length && length > 0 && !last {
+        } else if char_offset == length && length > 0 && !last && !next_broken {
             para_idx + 1
         } else {
             self.split_paragraph_native(section_idx, para_idx, char_offset, None)?;
