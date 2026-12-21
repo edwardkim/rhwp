@@ -4881,7 +4881,7 @@ where
         storage,
         format_args!(
             concat!(
-                r#"<hp:{tag} id="{id}" zOrder="{zo}" numberingType="{nt}" textWrap="{tw}" textFlow="{tf}" lock="{lock}" dropcapstyle="{dcs}" href="" groupLevel="{gl}" instid="{iid}"{extra}>"#,
+                r#"<hp:{tag} id="{id}" zOrder="{zo}" numberingType="{nt}" textWrap="{tw}" textFlow="{tf}" lock="{lock}" dropcapstyle="{dcs}" href="{href}" groupLevel="{gl}" instid="{iid}"{extra}>"#,
                 "{block}",
                 "{geometry}",
                 r#"<hp:sz width="{w}" height="{h}" widthRelTo="{wrt}" heightRelTo="{hrt}" protect="{prot}"/>"#,
@@ -4898,6 +4898,12 @@ where
             // [#2840] lock(개체 잠금) — IR 보존 값 방출 (종전 "0" 하드코딩).
             lock = if c.locked { "1" } else { "0" },
             dcs = super::shape::drop_cap_style_str(c.drop_cap_style),
+            href = super::utils::xml_attribute_with_storage(
+                drawing
+                    .and_then(|d| d.shape_attr.href.as_deref())
+                    .unwrap_or(""),
+                storage,
+            )?,
             gl = group_level,
             iid = instid,
             tw = text_wrap_to_hwpx(c.text_wrap),

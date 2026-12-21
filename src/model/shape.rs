@@ -342,6 +342,9 @@ pub enum TextFlow {
 /// 개체 요소 속성 (그리기 개체 공통)
 #[derive(Debug, Clone, serde::Serialize)]
 pub struct ShapeComponentAttr {
+    /// HWPX 그리기 개체의 href 원문. 링크 뒤의 옵션까지 한 속성으로 보존한다.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub href: Option<String>,
     /// SHAPE_COMPONENT 내 ctrl_id (라운드트립 보존용, 0이면 기본값 사용)
     pub ctrl_id: u32,
     /// ctrl_id가 2번 기록되는지 여부
@@ -434,6 +437,7 @@ impl ShapeComponentAttr {
 impl Default for ShapeComponentAttr {
     fn default() -> Self {
         Self {
+            href: None,
             ctrl_id: 0,
             is_two_ctrl_id: false,
             offset_x: 0,
