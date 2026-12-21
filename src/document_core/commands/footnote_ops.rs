@@ -1,8 +1,8 @@
 //! 각주 내용 편집 관련 native 메서드
 
 use super::super::helpers::{
-    build_tab_def_from_json, json_has_border_keys, json_has_tab_keys, parse_json_i16_array,
-    parse_para_shape_mods,
+    build_tab_def_from_json, json_escape, json_has_border_keys, json_has_tab_keys,
+    parse_json_i16_array, parse_para_shape_mods,
 };
 use super::formatting::{para_shape_mods_affect_text_flow, restore_para_meta};
 use crate::document_core::DocumentCore;
@@ -812,7 +812,7 @@ pub(crate) fn note_info_json(ctrl: &Control, control_idx: usize) -> Result<Strin
     };
     let texts: Vec<String> = paragraphs
         .iter()
-        .map(|p| format!("\"{}\"", p.text.replace('\\', "\\\\").replace('"', "\\\"")))
+        .map(|p| format!("\"{}\"", json_escape(&p.text)))
         .collect();
     let total_len: usize = paragraphs.iter().map(|p| p.text.chars().count()).sum();
     Ok(format!(
