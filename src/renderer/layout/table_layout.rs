@@ -16145,8 +16145,10 @@ content_cell_y + pad_top + match cell.vertical_align {
             cell.row_span > 1
                 && eu > su
                 && eu < len
-                && crate::renderer::float_placement::stored_picture_cell_content_end_hu(cell)
-                    .is_some()
+                && crate::renderer::float_placement::stored_picture_cell_content_end_hu(
+                    cell, styles, self.dpi,
+                )
+                .is_some()
         })
     }
 
@@ -16238,7 +16240,7 @@ content_cell_y + pad_top + match cell.vertical_align {
                     || (cell.row_span > 1
                         && eu > su
                         && crate::renderer::float_placement::stored_picture_cell_content_end_hu(
-                            cell,
+                            cell, styles, self.dpi,
                         )
                         .is_some()
                         && picture_band_height.is_some_and(|band| {
@@ -16515,7 +16517,8 @@ content_cell_y + pad_top + match cell.vertical_align {
         {
             return None;
         }
-        let source = crate::renderer::float_placement::stored_picture_cell_flow(cell)?;
+        let source =
+            crate::renderer::float_placement::stored_picture_cell_flow(cell, styles, self.dpi)?;
         let units = self.cell_units(cell, table, styles);
         let (start, end) = cut.unwrap_or((0, units.len()));
         let (start, end) = (start.min(units.len()), end.min(units.len()));
@@ -21618,7 +21621,9 @@ content_cell_y + pad_top + match cell.vertical_align {
                 .borrow()
                 .cell_frame_reflowed(table, cell)
         {
-            if let Some(flow) = crate::renderer::float_placement::stored_picture_cell_flow(cell) {
+            if let Some(flow) =
+                crate::renderer::float_placement::stored_picture_cell_flow(cell, styles, self.dpi)
+            {
                 // 다음 저장 앵커까지의 전진량은 이미 그림과 빈 줄을 함께 담는다.
                 // 내용·그림 소유 유닛은 유지하고 같은 공간을 다시 더한 몫만 회수한다.
                 for (pi, para) in cell.paragraphs.iter().enumerate() {

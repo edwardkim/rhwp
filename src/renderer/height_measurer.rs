@@ -5151,13 +5151,16 @@ let body_height=match nested_body_heights
                             })
                     })
                     .flatten();
-                let source_picture_end = ((self.is_native_hwp5
-                    || self.hwpx_stored_layout
-                    || self.hwp5_origin_hwpx)
-                    && !self.session_edited
-                    && !self.render_normalization.cell_frame_reflowed(table, cell))
-                .then(|| crate::renderer::float_placement::stored_picture_cell_content_end_hu(cell))
-                .flatten();
+                let source_picture_end =
+                    ((self.is_native_hwp5 || self.hwpx_stored_layout || self.hwp5_origin_hwpx)
+                        && !self.session_edited
+                        && !self.render_normalization.cell_frame_reflowed(table, cell))
+                    .then(|| {
+                        crate::renderer::float_placement::stored_picture_cell_content_end_hu(
+                            cell, styles, self.dpi,
+                        )
+                    })
+                    .flatten();
                 let content_height = if let Some(flow) = stored_picture_flow {
                     hwpunit_to_px(flow.content_height_hu(), self.dpi)
                 } else if let Some(end) = source_picture_end {
@@ -6258,13 +6261,16 @@ let body_height=match nested_body_heights
                         .paragraphs
                         .iter()
                         .all(|p| !crate::renderer::para_has_no_stored_line_segs(p));
-                let source_picture_end = ((self.is_native_hwp5
-                    || self.hwpx_stored_layout
-                    || self.hwp5_origin_hwpx)
-                    && !self.session_edited
-                    && !self.render_normalization.cell_frame_reflowed(table, cell))
-                .then(|| crate::renderer::float_placement::stored_picture_cell_content_end_hu(cell))
-                .flatten();
+                let source_picture_end =
+                    ((self.is_native_hwp5 || self.hwpx_stored_layout || self.hwp5_origin_hwpx)
+                        && !self.session_edited
+                        && !self.render_normalization.cell_frame_reflowed(table, cell))
+                    .then(|| {
+                        crate::renderer::float_placement::stored_picture_cell_content_end_hu(
+                            cell, styles, self.dpi,
+                        )
+                    })
+                    .flatten();
                 let required_height = if let Some(end) = source_picture_end {
                     hwpunit_to_px(end, self.dpi) + pad_top + pad_bottom
                 } else if relaxed_pad_mirror {
