@@ -313,13 +313,18 @@ impl NativeEditor {
             columns
         };
         let rows = if height_changed {
-            // These rows have stored fixed sizes. The shared resize command
-            // preserves the table's existing outer height beyond their sum.
-            let content_height = height
-                .checked_sub(table.row_height_surplus(&[]))
-                .ok_or_else(|| {
-                    invalid("requested height is smaller than the table's outer height allowance")
-                })?;
+            // A new table starts with padding-only cells. Its estimated text
+            // height belongs to the rows, not to an extra outer allowance.
+            let allowance =
+                if crate::renderer::float_placement::is_new_table_laid_out_by_rows(table) {
+                    table.inner_cell_spacing_hu(rows.len())
+                        + i64::from(table.outer_cell_spacing_hu())
+                } else {
+                    i64::from(table.row_height_surplus(&[]))
+                };
+            let content_height = u32::try_from(i64::from(height) - allowance).map_err(|_| {
+                invalid("requested height is smaller than the table's outer height allowance")
+            })?;
             scaled_sizes(&rows, content_height)?
         } else {
             rows
@@ -342,10 +347,6 @@ impl NativeEditor {
                 height_delta: rows[usize::from(cell.row)] as i32 - cell.height as i32,
             })
             .collect();
-        let unchanged_single_row_height = (height_changed
-            && rows.len() == 1
-            && updates.iter().all(|update| update.height_delta == 0))
-        .then_some(height);
         let json = serde_json::to_string(&updates).map_err(table_json_error)?;
         let (section, paragraph, control) = address.indices();
         let selection = self.selection().clone();
@@ -355,7 +356,7 @@ impl NativeEditor {
                 paragraph,
                 control,
                 &json,
-                unchanged_single_row_height,
+                height_changed.then_some(height),
             )?;
             let changed = address.resolve(core)?;
             if changed.common.width != width || changed.common.height != height {

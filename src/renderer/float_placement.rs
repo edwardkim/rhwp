@@ -2896,6 +2896,17 @@ pub(crate) fn reflow_table_uses_row_height_constraints(table: &Table) -> bool {
         })
 }
 
+/// 새 표의 외곽 높이는 글줄을 포함한 추정치다. 행으로 배치하는 동안에는
+/// 크기 조절과 저장 모두 칸의 최소 높이와 실제 내용을 기준으로 삼는다.
+pub(crate) fn is_new_table_laid_out_by_rows(table: &Table) -> bool {
+    table
+        .cells
+        .iter()
+        .flat_map(|cell| &cell.paragraphs)
+        .any(|paragraph| paragraph.created_table_cell)
+        && reflow_table_uses_row_height_constraints(table)
+}
+
 /// 부모의 중첩 표 예약도 자식 행 배치와 같은 최소 높이 소유자를 사용한다.
 /// 재조판 행이 이미 셀 선언과 내용을 담았다면 옛 개체 상자로 다시 늘리지 않는다.
 pub(crate) fn table_body_height_with_declared_floor(table: &Table, measured: f64, dpi: f64) -> f64 {

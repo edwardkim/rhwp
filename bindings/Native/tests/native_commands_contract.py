@@ -970,6 +970,19 @@ def table_object_properties(library):
                 finally:
                     verifier.host.call("close", handle)
 
+        # #10605: a retained outer height alone does not enlarge the rows in
+        # Hancom. This unmerged grid must carry the resize in every column.
+        with ZipFile(BytesIO(data)) as saved_hwpx:
+            root = minidom.parseString(saved_hwpx.read("Contents/section0.xml"))
+        rows = root.getElementsByTagName("hp:tr")
+        assert len(rows) == baseline["rowCount"]
+        heights = [[int(size.getAttribute("height")) for size in row.getElementsByTagName("hp:cellSz")]
+                   for row in rows]
+        assert all(len(row) == baseline["columnCount"] for row in heights), heights
+        # One gap at each outer edge, plus one between adjacent rows.
+        gaps = (len(rows) + 1) * expected["cellSpacing"]
+        assert all(sum(column) + gaps == height for column in zip(*heights)), heights
+
         with NativeWorker(library) as verifier:
             protected_data = update_hwpx(
                 data, lambda root: root.getElementsByTagName("hp:tc")[1].setAttribute("protect", "1"))
