@@ -74,4 +74,4 @@
 
 최소 글꼴 환경(CoreText 노출 504 faces, 일반 세션 1,635 faces) 전체 nextest 15,772건 실행. 최초 15,767건 통과, 기존 수식 기대 표현 5건 실패. #10243과 #10148의 독립 인쇄 근거에 따라 보강한 3개 suite 전체 1,269건 재실행, 전부 통과(416+853). 기존 제외 43건(재실행 중 해당 suite 제외 2건). 제품 코드는 동일하다. Native Skia 라이브러리 4,037건 통과, 11건 기존 제외. Studio 3,004건 통과, 2건 기존 제외, TypeScript 통과. Rust suite manifest, unit test 분류 검사 및 fmt 통과.
 
-CI와 같은 Native Skia 통합 모듈과 추가 빌드·정적 검사가 종료되면 최종 검증 기록을 확정한다.
+CI와 같은 Native Skia 통합 21개 모듈 220건, release build, release lib 3,980건, Clippy, doc test 8건 모두 통과했다. [전체 검증 기록](validation.json) 및 [Native Skia 개별 모듈](native-skia-validation.json).
