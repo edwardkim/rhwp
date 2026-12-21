@@ -228,7 +228,7 @@ dependencies = [
  "regex",
  "serde",
  "serde_json",
- "walkdir 3.1.0",
+ "walkdir 3.1.1",
  "which",
 ]
 
@@ -692,9 +692,9 @@ checksum = "15b85f9c39137c3a891689859392b1bd49812121d0d61c9caf00d46ed5ce06ae"
 
 [[package]]
 name = "cpufeatures"
-version = "0.3.0"
+version = "0.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8b2a41393f66f16b0823bb79094d54ac5fbd34ab292ddafb9a0456ac9f87d201"
+checksum = "792875f53bfca91efff5671af88fdc4e2522c9f2252002f23045316c3aaaba4f"
 dependencies = [
  "libc",
 ]
@@ -1374,12 +1374,13 @@ dependencies = [
 
 [[package]]
 name = "keccak"
-version = "0.2.1"
+version = "0.2.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ffd9697dc4a9a62e2da93389f34400b77a28f0287711263cabb203b3ccb9c0e4"
+checksum = "28996985e93b439ec41d932c04b414f8cdfacc0d6b7e98814eee1fe68f1eceb8"
 dependencies = [
  "cfg-if",
  "cpufeatures",
+ "hybrid-array",
 ]
 
 [[package]]
@@ -1560,11 +1561,13 @@ dependencies = [
 
 [[package]]
 name = "ml-kem"
-version = "0.3.7"
+version = "0.3.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "db23cb70644d33429056b818d723b97a1c4f830086d8240a6650c6e87331f7f1"
+checksum = "9925a4d0a6f32ee14147ecbc92a268e7caf4d763225c7c71241d2bae0ac61d4c"
 dependencies = [
+ "cpufeatures",
  "hybrid-array",
+ "keccak",
  "kem",
  "module-lattice",
  "pkcs8",
@@ -2264,7 +2267,7 @@ dependencies = [
  "rhwp-pdf-import-backend",
  "rhwp-svg2pdf",
  "rhwp-zune-jpeg",
- "roxmltree 0.21.2",
+ "roxmltree 0.21.3",
  "rustybuzz",
  "serde",
  "serde_json",
@@ -2291,7 +2294,7 @@ dependencies = [
  "windows",
  "wuff",
  "zeroize",
- "zip 9.9.0",
+ "zip 9.10.0",
 ]
 
 [[package]]
@@ -2369,10 +2372,10 @@ dependencies = [
  "hmac",
  "pbkdf2",
  "quick-xml 0.42.0",
- "roxmltree 0.21.2",
+ "roxmltree 0.21.3",
  "sha1",
  "sha2",
- "zip 9.9.0",
+ "zip 9.10.0",
 ]
 
 [[package]]
@@ -2490,9 +2493,9 @@ checksum = "6c20b6793b5c2fa6553b250154b78d6d0db37e72700ae35fad9387a46f487c97"
 
 [[package]]
 name = "roxmltree"
-version = "0.21.2"
+version = "0.21.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9da7f59328b09405b181fee1018925fad50f157afb43c0c0f5c522c256dd5907"
+checksum = "4a9cd7b33b8883867a277a43930e18c9ba8a6e0c4950fddc95e4bab50609787a"
 dependencies = [
  "memchr",
 ]
@@ -3428,7 +3431,7 @@ dependencies = [
  "kurbo 0.13.1",
  "log",
  "pico-args",
- "roxmltree 0.21.2",
+ "roxmltree 0.21.3",
  "rustybuzz",
  "simplecss",
  "siphasher",
@@ -3492,9 +3495,9 @@ dependencies = [
 
 [[package]]
 name = "walkdir"
-version = "3.1.0"
+version = "3.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6897e18abc193f58aec41069822e567ed64bd0a906f9fcf8165cc6e64c0f4ed7"
+checksum = "d99cfc326f8bdfc7d9b8db9c2f02873a493eb56853f75a568893b4a9eaa843c2"
 dependencies = [
  "cc",
  "libc",
@@ -4047,9 +4050,9 @@ dependencies = [
 
 [[package]]
 name = "zip"
-version = "9.9.0"
+version = "9.10.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "07db37dec4a7c468df4723fba4cadb4822d1d0f10dbea367100b6a6881b2a9c9"
+checksum = "9fffaf455379727f22cc7e9c3cbb53957829e61d7d92d8462d626e7f9114d304"
 dependencies = [
  "constant_time_eq 0.6.1",
  "crc32fast",
@@ -4060,7 +4063,7 @@ dependencies = [
  "memchr",
  "nix",
  "typed-path 0.13.0",
- "windows-sys 0.61.2",
+ "windows-sys 0.101.0",
  "zeroize",
  "zopfli",
 ]
