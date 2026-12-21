@@ -2554,7 +2554,10 @@ fn measure_scalar_advance<'a>(
                 .is_some_and(|(_, chain)| css_primary_face(chain) == "Haansoft Batang");
         let use_hft_bullet_fallback = match chars[i] {
             '\u{2022}' | '\u{2219}' => {
-                style.hangul2024_layout
+                // 한컴 2020 Print: 한글 2010 계열 저장본의 기호 슬롯 굵은 •도
+                // 한컴바탕으로 공급된다(지식재산 통계 보고서 133쪽, 12pt에서 5.16pt 전진).
+                (style.hangul2024_layout
+                    || (style.legacy_hft_symbol_point && style.bold && chars[i] == '\u{2022}'))
                     && !style.source_hwp3_hft_bold
                     && !style.latin_slot_gulim_supply
                     && (supplied_batang
