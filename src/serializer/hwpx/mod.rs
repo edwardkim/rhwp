@@ -22,6 +22,7 @@ pub mod master_page;
 pub mod package_check;
 pub mod picture;
 mod print_info;
+mod property;
 pub mod roundtrip;
 pub mod section;
 pub mod shape;

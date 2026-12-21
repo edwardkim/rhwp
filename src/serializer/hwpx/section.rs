@@ -766,6 +766,7 @@ where
     // [#1984] 각주/미주 모양(구분선 여백·주석간격)을 IR 값으로 치환 — 미치환 시 각주 zone
     // 높이가 기본값으로 고정돼 각주 있는 페이지의 표 분할·페이지 수가 갈린다.
     out = replace_footnote_shape_with_storage(&out, &section.section_def, storage)?;
+    out = insert_section_properties(out, &section.section_def, storage)?;
 
     // 바탕쪽(masterPage) — secPr 의 masterPageCnt 치환 + secPr 내부 끝에 idRef 참조 삽입.
     // 누락 시 라운드트립에서 바탕쪽 전체(그 안의 그림/표/문단 노드 포함)가 소실된다.
@@ -991,6 +992,36 @@ pub(super) fn first_run_char_shape_id(p: &Paragraph) -> u32 {
     p.char_shapes.first().map(|r| r.char_shape_id).unwrap_or(0)
 }
 
+/// 첫 구역과 뒤에 추가되는 구역 모두 같은 템플릿 위치에 선택 속성을 넣는다.
+fn insert_section_properties<S: crate::storage::Storage>(
+    mut xml: String,
+    sd: &SectionDef,
+    storage: &S,
+) -> Result<String, SerializeError>
+where
+    S::Error: std::fmt::Display,
+{
+    for (marker, prop) in [
+        ("<hp:grid ", &sd.hwpx_parameter_set),
+        ("</hp:secPr>", &sd.hwpx_presentation),
+    ] {
+        if let Some(prop) = prop {
+            let data = writer_to_string_with_storage(
+                |w| super::property::write(w, prop, storage),
+                storage,
+            )?;
+            xml = xml_replacen(
+                xml,
+                marker,
+                &xml_value(storage, format_args!("{data}{marker}"))?,
+                1,
+                storage,
+            )?;
+        }
+    }
+    Ok(xml)
+}
+
 /// [#4056] 후속 구역(SectionDef)을 HWPX `<hp:secPr>` run 으로 방출한다.
 ///
 /// HWP5 는 한 BodyText 섹션에 구역(secd)을 여럿 담을 수 있다(issue-505: 수식 4개가
@@ -1032,6 +1063,7 @@ where
     secpr = replace_visibility_with_storage(&secpr, sd, storage)?;
     secpr = replace_secpr_scalars_with_storage(&secpr, sd, storage)?;
     secpr = replace_footnote_shape_with_storage(&secpr, sd, storage)?;
+    secpr = insert_section_properties(secpr, sd, storage)?;
     xml_value(
         storage,
         format_args!(r#"<hp:run charPrIDRef="{}">{}</hp:run>"#, first_cs, secpr),

@@ -650,6 +650,7 @@ impl DocumentCore {
             raw_ctrl_seal: None,
             raw_table_record_attr: tbl_rec_attr,
             raw_table_record_extra: vec![0u8; 2], // 표준 추가 2바이트
+            hwpx_label: None,
             layout_page_break_cache: Default::default(),
         };
         table.rebuild_grid();

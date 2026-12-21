@@ -405,6 +405,12 @@ pub fn hwp_page_num_type(value: u8) -> u8 {
 /// 구역 정의 (HWPTAG_CTRL_HEADER - 'secd')
 #[derive(Debug, Clone, Default, serde::Serialize)]
 pub struct SectionDef {
+    /// 구역 자체의 hp:parameterset.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub hwpx_parameter_set: Option<Box<crate::model::hwpx_property::HwpxProperty>>,
+    /// 프레젠테이션 설정과 그 전용 배경. 일반 인쇄의 쪽 배경과 구별한다.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub hwpx_presentation: Option<Box<crate::model::hwpx_property::HwpxProperty>>,
     /// 속성 비트 플래그
     pub flags: u32,
     /// 단 간격

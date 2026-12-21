@@ -164,6 +164,9 @@ where
     // 설명 (#1392) — caption 직후 (aift 실물 공존 9건 전수 caption→shapeComment 순서)
     super::shape::write_shape_comment_with_storage(w, &pic.common, storage)?;
 
+    if let Some(prop) = &pic.hwpx_parameter_set {
+        super::property::write(w, prop, storage)?;
+    }
     end_tag_with_storage(w, "hp:pic", storage)?;
     Ok(())
 }
@@ -492,6 +495,9 @@ where
     if let Some(shadow) = &pic.effects.shadow {
         write_shadow_with_storage(w, shadow, storage)?;
     }
+    if let Some(prop) = &pic.effects.glow {
+        super::property::write(w, prop, storage)?;
+    }
     if let Some(radius) = pic
         .effects
         .soft_edge_radius
@@ -499,6 +505,9 @@ where
     {
         let radius = xml_value(storage, radius)?;
         empty_tag_with_storage(w, "hp:softEdge", &[("radius", radius.as_str())], storage)?;
+    }
+    if let Some(prop) = &pic.effects.reflection {
+        super::property::write(w, prop, storage)?;
     }
     end_tag_with_storage(w, "hp:effects", storage)?;
     Ok(())
@@ -1179,6 +1188,8 @@ mod tests {
         let mut ctx = SerializeContext::collect_from_document(&doc);
         let mut pic = make_picture(1);
         pic.effects = PictureEffects {
+            glow: None,
+            reflection: None,
             soft_edge_radius: None,
             shadow: Some(PictureShadow {
                 style: Some("OUTSIDE".to_string()),
