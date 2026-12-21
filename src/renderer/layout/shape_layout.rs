@@ -3147,6 +3147,30 @@ impl LayoutEngine {
                                 }
                             }
 
+                            // 빈 옛 수식은 그릴 내용이 없는 유효한 개체다. 일반 차트의
+                            // 해석 오류로 표시하지 않고 OLE의 선택 주소와 크기는 유지한다.
+                            if !rendered
+                                && container
+                                    .raw_contents
+                                    .as_deref()
+                                    .and_then(
+                                        crate::parser::ole_container::read_equation_contents_script,
+                                    )
+                                    .is_some_and(|script| script.trim().is_empty())
+                            {
+                                push_ole_raw_svg_render_node(
+                                    tree,
+                                    parent,
+                                    BoundingBox::new(render_x, render_y, render_w, render_h),
+                                    "<g/>".to_string(),
+                                    section_index,
+                                    para_index,
+                                    control_index,
+                                    &ole_container_path,
+                                );
+                                rendered = true;
+                            }
+
                             // #1251: 레거시 HWP 차트의 Contents 스트림을 읽는다.
                             if !rendered {
                                 if let Some(raw_contents) = container.raw_contents.as_ref() {
@@ -3236,7 +3260,9 @@ impl LayoutEngine {
                             if !rendered {
                                 if let Some(wmf_bytes) = container.preview_wmf.as_ref() {
                                     if let Some(svg_bytes) =
-                                        crate::renderer::svg::convert_wmf_to_svg(wmf_bytes)
+                                        crate::renderer::image_resolver::convert_ole_wmf_to_svg(
+                                            wmf_bytes,
+                                        )
                                     {
                                         use base64::Engine;
                                         let b64 = base64::engine::general_purpose::STANDARD
@@ -3316,27 +3342,20 @@ impl LayoutEngine {
                                     crate::parser::ole_container::parse_equation_contents_script,
                                 ) {
                                     let tokens =
-                                        super::super::equation::document_script::tokenize(&script);
+                                        super::super::equation::document_script::tokenize_legacy_ole(&script);
                                     let ast =
                                         super::super::equation::parser::EqParser::for_document(
                                             tokens,
                                         )
                                         .parse();
-                                    // 글자 크기는 개체 크기에 맞춘다 — 기준 10px 레이아웃의
-                                    // 높이 비로 역산. (SVG/Skia 는 수식을 bbox 폭에만 맞춰
-                                    // 가로 스케일하므로 세로는 여기서 맞아야 한다.)
-                                    let base_layout =
-                                        super::super::equation::layout::EqLayout::new(10.0)
-                                            .layout(&ast);
-                                    let font_size_px = if base_layout.height > 0.0 && render_h > 0.0
-                                    {
-                                        (10.0 * render_h / base_layout.height).clamp(2.0, 400.0)
-                                    } else {
-                                        10.0
-                                    };
+                                    // 옛 수식 Contents의 16px 논리 격자를 먼저
+                                    // 배치한 뒤 원본 OLE extent에 X/Y를 각각 투영한다.
                                     let layout_box =
-                                        super::super::equation::layout::EqLayout::new(font_size_px)
+                                        super::super::equation::layout::EqLayout::for_legacy_ole()
                                             .layout(&ast);
+                                    let font_size_px = layout_box.font_size;
+                                    let logical_width = layout_box.width;
+                                    let logical_height = layout_box.height;
                                     let color_str =
                                         super::super::equation::svg_render::eq_color_to_svg(0);
                                     let svg_content =
@@ -3361,9 +3380,38 @@ impl LayoutEngine {
                                             cell_para_index: table_cell_ref.map(|(_, p, _)| p),
                                             note_ref: None,
                                         }),
+                                        BoundingBox::new(
+                                            render_x,
+                                            render_y,
+                                            logical_width,
+                                            logical_height,
+                                        ),
+                                    );
+                                    let scale_x = render_w / logical_width.max(1.0);
+                                    let scale_y = render_h / logical_height.max(1.0);
+                                    let mut frame = RenderNode::new(
+                                        tree.next_id(),
+                                        RenderNodeType::Group(GroupNode {
+                                            paint_transform: Some([
+                                                scale_x,
+                                                0.0,
+                                                0.0,
+                                                scale_y,
+                                                render_x * (1.0 - scale_x),
+                                                render_y * (1.0 - scale_y),
+                                            ]),
+                                            section_index: Some(section_index),
+                                            para_index: Some(para_index),
+                                            control_index: Some(control_index),
+                                            cell_context: control_cell_context(
+                                                &ole_container_path,
+                                                para_index,
+                                            ),
+                                        }),
                                         BoundingBox::new(render_x, render_y, render_w, render_h),
                                     );
-                                    parent.children.push(eq_node);
+                                    frame.children.push(eq_node);
+                                    parent.children.push(frame);
                                     rendered = true;
                                 }
                             }
@@ -3379,7 +3427,9 @@ impl LayoutEngine {
                                 if let Some(raw) = container.raw_contents.as_deref() {
                                     if crate::parser::ole_container::raw_contents_is_wmf(raw) {
                                         if let Some(svg_bytes) =
-                                            crate::renderer::svg::convert_wmf_to_svg(raw)
+                                            crate::renderer::image_resolver::convert_ole_wmf_to_svg(
+                                                raw,
+                                            )
                                         {
                                             use base64::Engine;
                                             let b64 = base64::engine::general_purpose::STANDARD

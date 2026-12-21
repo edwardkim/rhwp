@@ -129,7 +129,10 @@ pub(crate) fn stored_outer_box_owns_negative_offset(
         && bottom >= 0
         && host.text.is_empty()
         && matches!(host.controls.as_slice(), [Control::Table(_)])
-        && host.column_type == ColumnBreakType::None
+        && (host.column_type == ColumnBreakType::None
+            || (host.column_type == ColumnBreakType::Page
+                && host_vpos == 0
+                && spacing_before_hu == 0))
         && successor.column_type == ColumnBreakType::None
         && is_para_topbottom_float(&table.common)
         && table.common.flow_with_text
@@ -145,7 +148,10 @@ pub(crate) fn stored_outer_box_owns_negative_offset(
         && anchor.line_height > 0
         && next.line_height > 0
         && next.tag & (LineSeg::TAG_FIRST_LINE_OF_PAGE | LineSeg::TAG_FIRST_LINE_OF_COLUMN) == 0
-        && anchor.column_start == next.column_start
+        && (anchor.column_start == next.column_start
+            // An explicit page break fixes the vertical origin even when the
+            // next paragraph has a different horizontal indent.
+            || (host.column_type == ColumnBreakType::Page && host_vpos == 0 && spacing_before_hu == 0))
         && i64::from(host_vpos) >= spacing_before_hu
         && i64::from(next_vpos) - i64::from(host_vpos) + spacing_before_hu
             == i64::from(table.common.height) + i64::from(top) + i64::from(bottom)

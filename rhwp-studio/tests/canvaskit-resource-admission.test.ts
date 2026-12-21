@@ -1,7 +1,13 @@
+// 관계형·고정형 검사. 그림 자원 승인과 소수 길이 SVG의 래스터 크기를 검사한다.
+// 주석 갱신 2026-12-21 04:53 KST. 직전 파일 변경 2026-12-21 04:50:58 KST (752735554f).
+// 합성 입력의 비교 근거는 브라우저에서 확인한 1057198.hwp의 첫 쪽 SVG다.
+// 2026-12-21 KST, 한컴 2024 Print 96 DPI, 색상 경계 보정 전 2px 실루엣 일치율.
+// Native / fresh WASM 1쪽 100.00 / 100.00%, 56쪽 중 최저 99.57 / 99.56% (8쪽).
+// 인쇄 증적은 pdf/docs1095/1057198.md, Studio 화면은 mydocs/pr/assets/issue_1095_appendix/README.md 참조.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { localFontFaceStyle } from '../src/view/canvaskit/local-font-style.ts';
-import { replayableEncodedImageHeader, encodedImageHasStableFrame } from '../src/view/canvaskit/image-header.ts';
+import { decodedImageMatchesEncodedHeader, replayableEncodedImageHeader, encodedImageHasStableFrame } from '../src/view/canvaskit/image-header.ts';
 import { decodeBrowserImage } from '../src/view/canvaskit/browser-image-decoder.ts';
 
 test('SFNT metadata outranks misleading bold and italic face names', () => {
@@ -97,4 +103,19 @@ test('browser PNG fallback rejects APNG rather than sampling an arbitrary animat
   assert.equal(encodedImageHasStableFrame(png, header), true);
   const animated = Uint8Array.from([...png.slice(0, 33), 0, 0, 0, 0, 0x61, 0x63, 0x54, 0x4c, 0, 0, 0, 0, ...png.slice(33)]);
   assert.equal(encodedImageHasStableFrame(animated, header), false);
+});
+
+test('fractional SVG lengths reserve whole pixels and admit the browser-rounded pair only', () => {
+  const svg = (width: number, height: number) => replayableEncodedImageHeader(
+    new TextEncoder().encode(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"/>`),
+  );
+  const header = svg(656.39, 1121.47)!;
+  assert.deepEqual([header.width, header.height], [657, 1122]);
+  assert.equal(decodedImageMatchesEncodedHeader(header, 657, 1122), true);
+  assert.equal(decodedImageMatchesEncodedHeader(header, 656, 1121), true);
+  assert.equal(decodedImageMatchesEncodedHeader(header, 656, 1122), false);
+  assert.equal(decodedImageMatchesEncodedHeader(header, 655, 1121), false);
+  assert.equal(decodedImageMatchesEncodedHeader(svg(656.7, 1121.1)!, 657, 1121), true);
+  assert.equal(decodedImageMatchesEncodedHeader(svg(657, 1122)!, 656, 1121), false);
+  assert.equal(svg(8192.1, 1), null);
 });

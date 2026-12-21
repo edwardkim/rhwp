@@ -259,12 +259,18 @@ fn contains_bytes(haystack: &[u8], needle: &[u8]) -> bool {
 /// 이 OLE 들의 `\x02OlePres000` 은 전부 28바이트 스텁(헤더만)이라 미리보기
 /// 폴백으로는 그릴 것이 없다 — 스크립트가 유일한 출처다.
 pub fn parse_equation_contents_script(data: &[u8]) -> Option<String> {
+    let script = read_equation_contents_script(data)?;
+    (!script.trim().is_empty()).then_some(script)
+}
+
+/// 빈 스크립트도 원본 OLE 수식의 유효한 표시 내용이다. 잘린 스트림과 구분한다.
+pub(crate) fn read_equation_contents_script(data: &[u8]) -> Option<String> {
     const SIG: &[u8] = b"Hwp 5.0 Equation Editor";
     if data.len() < 72 || !data.starts_with(SIG) {
         return None;
     }
     let len = u32::from_le_bytes([data[68], data[69], data[70], data[71]]) as usize;
-    if len == 0 || !len.is_multiple_of(2) || data.len() < 72 + len {
+    if !len.is_multiple_of(2) || len > data.len() - 72 {
         return None;
     }
     let units: Vec<u16> = data[72..72 + len]
@@ -274,11 +280,7 @@ pub fn parse_equation_contents_script(data: &[u8]) -> Option<String> {
     let script = String::from_utf16_lossy(&units)
         .trim_end_matches('\0')
         .to_string();
-    if script.trim().is_empty() {
-        None
-    } else {
-        Some(script)
-    }
+    Some(script)
 }
 
 /// [#5724] `Contents` 페이로드가 선두 매직 기준으로 WMF(placeable/표준)인지 판별.

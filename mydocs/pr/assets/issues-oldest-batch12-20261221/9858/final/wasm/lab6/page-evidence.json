@@ -1,0 +1,20 @@
+[
+  {
+    "page": 2,
+    "score": 99.99,
+    "raw_sha256": "8111acd412d0fa15500f6041bb091dcc51194c2be782e748cd910c25df0d7faa",
+    "pdf_sha256": "b9f2c1ac019d8ee272b6506c428a966d58a74c2c93b6574574a360451ab25bd6"
+  },
+  {
+    "page": 6,
+    "score": 99.58,
+    "raw_sha256": "9d8dfee8e6789fac93a2962a57029614afcb53e95013a0d8871f0c86faf5e2ea",
+    "pdf_sha256": "5a3737df2102be5a00dfb42ed8cb67ebeef4d418151c5084cc1a4961a69071ef"
+  },
+  {
+    "page": 7,
+    "score": 99.4,
+    "raw_sha256": "aa2b18343bb7c54ec7ba1ce49b9b3e2a2c72e715bf008c028b3668f27d47268b",
+    "pdf_sha256": "3e12b6d70854382929b3d9569cbb8098d54c2e343efa106cc612e46aacb47722"
+  }
+]

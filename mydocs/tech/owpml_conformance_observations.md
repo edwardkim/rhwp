@@ -2,7 +2,7 @@
 kind: reference
 status: active
 canonical: mydocs/tech/owpml_conformance_observations.md
-last_verified: 2026-11-12
+last_verified: 2026-12-21
 ---
 
 # HWP/OWPML 정합 관찰 노트
@@ -214,6 +214,23 @@ last_verified: 2026-11-12
   [공식 로컬 Core 스키마](<../manual/OWPML SCHEMA/Core XML schema.xml>),
   `src/parser/hwpx/header.rs`와 `src/renderer/composer/stored_margin_context.rs`.
   이 관찰은 독립 단위·Print 계약의 입증이며, 해당 문서의 최종 전쪽 시각 통과 선언이 아니다.
+
+## 20. 그림 아래에 단색을 둔 BorderFill
+
+[Core XML 스키마](<../manual/OWPML SCHEMA/Core XML schema.xml>)의 `FillBrushType`(646~890행)은
+`xs:choice`로 자식 하나를 받는다. 반면 [한컴 공개 모델](https://github.com/hancom-io/hwpx-owpml-model/blob/1453388472c703a4b299a0834f425cdac16644b9/OWPML/Class/Core/FillBrushType.cpp#L47-L119)은
+같은 객체 목록에 `winBrush`와 `imgBrush`를 각각 넣고 종류별로 조회한다.
+
+한/글 11.0.0.8227이 저장한 XML 1.4 문서 `samples/hwpx/opengov/36382669_*.hwpx`의
+SHA-256은 `0f2ae84c476985c6966a1950b8339d339b5099dc3d3d7bc915e7a99823edc524`다.
+`Contents/header.xml`의 63번은 같은 `fillBrush` 안에 흰색 `winBrush`와 `TOTAL` 방식의
+`imgBrush`(`image2`)를 순서대로 담는다. 47번에는 `imgBrush`(`image1`)만 있다.
+[한컴 인쇄본](../../pdf/issue7702/36382669_instructor_selection_result-2024.pdf) 1쪽에서
+두 그림의 배치를 확인했다. 흰 바탕의 유무는 원본 XML로 구분한다.
+
+[HWP 5 표본과 저장 검증](../../pdf/docs1095/1057198.md)에서도 그림과 단색이 함께 있으면
+두 요소의 순서를 유지한다. 그림만 있거나 편집으로 채움을 지운 경우에는 바탕색을 추가하지 않는다.
+다른 채움 조합과 스키마 전체에 이 관찰을 일반화하지 않는다.
 
 ## 이 문서가 하지 않는 것
 

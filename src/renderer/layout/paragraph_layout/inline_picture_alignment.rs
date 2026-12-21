@@ -1,7 +1,10 @@
 //! 한 줄 소유 그림·도형의 상자를 공통 글줄 기준선에 맞춘다.
 
 use super::{tac_object_box_height_px, tac_picture_outer_margins_px};
-use crate::model::{control::Control, image::Picture, paragraph::Paragraph, shape::ShapeObject};
+use crate::model::{
+    bin_data::BinDataContent, control::Control, image::Picture, paragraph::Paragraph,
+    shape::ShapeObject,
+};
 use crate::renderer::style_resolver::ResolvedStyleSet;
 use crate::renderer::{hwpunit_to_px, layout::LayoutEngine};
 
@@ -29,7 +32,28 @@ impl LayoutEngine {
         line_y: f64,
         baseline: f64,
         shape: &ShapeObject,
+        bin_data_content: Option<&[BinDataContent]>,
     ) -> f64 {
+        // 구형 수식 편집기 OLE의 Contents 글줄은 저장 호스트의 상단을
+        // 원점으로 사용한다. 일반 OLE 미리보기와 도형은 개체 기준선을 유지한다.
+        if let ShapeObject::Ole(ole) = shape {
+            if bin_data_content
+                .and_then(|items| super::find_bin_data_bytes(items, ole.bin_data_id as u16))
+                .and_then(|bytes| crate::parser::ole_container::parse_ole_container(&bytes))
+                .is_some_and(|container| {
+                    !container.has_preview()
+                        && !container.has_ooxml_chart()
+                        && container.native_image.is_none()
+                        && container
+                            .raw_contents
+                            .as_deref()
+                            .and_then(crate::parser::ole_container::parse_equation_contents_script)
+                            .is_some()
+                })
+            {
+                return line_y;
+            }
+        }
         self.inline_object_top(
             para,
             styles,

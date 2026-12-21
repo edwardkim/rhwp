@@ -49,6 +49,61 @@ impl EqLayout {
         sup: Option<&EqNode>,
         fs: f64,
     ) -> IntegralPlacement {
+        if self.legacy_ole
+            && sub.is_some()
+            && sup.is_some()
+            && matches!(base.ungrouped(), EqNode::MathSymbol(symbol) if symbol == "∫")
+        {
+            let mut sub = sub.map(|node| self.layout_node(node, self.script_font_size(fs)));
+            let mut sup = sup.map(|node| self.layout_node(node, self.script_font_size(fs)));
+            let unit = fs / 16.0;
+            let baseline = 23.0 * unit;
+            let base = LayoutBox {
+                font_size: fs * 2.0,
+                x: 0.0,
+                y: 0.0,
+                width: 15.0 * unit,
+                height: 35.0 * unit,
+                baseline: 28.0 * unit,
+                kind: LayoutKind::FontGlyph {
+                    text: "\u{e05b}".to_owned(),
+                    font_family: super::super::hancom_glyphs::FONT_FAMILY,
+                    outline: None,
+                    paint: Some(super::FontGlyphPaint {
+                        scale_x: 0.75,
+                        stroke_width: 0.0,
+                    }),
+                },
+            };
+            if let Some(value) = &mut sub {
+                value.x = 9.0 * unit;
+                value.y = 39.0 * unit - value.baseline;
+            }
+            if let Some(value) = &mut sup {
+                value.x = 16.0 * unit;
+                value.y = 8.0 * unit - value.baseline;
+            }
+            let width = [&base]
+                .into_iter()
+                .chain(sub.iter())
+                .chain(sup.iter())
+                .map(|child| child.x + child.width)
+                .fold(20.0 * unit, f64::max);
+            let height = [&base]
+                .into_iter()
+                .chain(sub.iter())
+                .chain(sup.iter())
+                .map(|child| child.y + child.height)
+                .fold(35.0 * unit, f64::max);
+            return IntegralPlacement {
+                base,
+                sub,
+                sup,
+                width,
+                height,
+                baseline,
+            };
+        }
         let geom = integral_geom(fs);
         let mut base = self.layout_node(base, fs);
         let mut sub = sub.map(|node| self.layout_node(node, self.script_font_size(fs)));

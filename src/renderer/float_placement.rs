@@ -4599,6 +4599,83 @@ pub(crate) fn stored_interior_control_table_frame(
     })
 }
 
+/// 마지막 저장 글줄에 매단 캡션 표는 다음 저장 줄까지 닫힌 전체 상자를
+/// 소유한다. 한컴 2020 Print에서 캡션은 마지막 글줄의 세로 오프셋 뒤에 열린다.
+pub(crate) fn stored_captioned_table_after_host_frame(
+    host: &Paragraph,
+    successor: &Paragraph,
+    control_index: usize,
+    table: &Table,
+    measured_height: f64,
+    frame_vpos: i32,
+    dpi: f64,
+) -> Option<ParagraphFloatPlacement> {
+    use crate::model::paragraph::{ColumnBreakType, LineSeg};
+    use crate::model::shape::CaptionDirection;
+    let caption = table.caption.as_ref()?;
+    let first = host.line_segs.first()?;
+    let last = host.line_segs.last()?;
+    let next = successor.line_segs.first()?;
+    let offset = signed_hwpunit(table.common.vertical_offset);
+    if host.line_segs.len() < 2
+        || host.text.trim().is_empty()
+        || !matches!(host.controls.as_slice(), [Control::Table(_)])
+        || host.stored_text_partition_is_dirty()
+        || successor.stored_text_partition_is_dirty()
+        || successor.column_type != ColumnBreakType::None
+        || !successor.text.is_empty()
+        || !successor.controls.is_empty()
+        || host.line_segs.iter().any(|line| {
+            line.line_height <= 0 || line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+        })
+        || host.line_segs.windows(2).any(|lines| {
+            lines[1].text_start <= lines[0].text_start
+                || lines[1].vertical_pos <= lines[0].vertical_pos
+        })
+        || next.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+        || *stored_control_line_indices(host)?.get(control_index)? + 1 != host.line_segs.len()
+        || !is_para_topbottom_float(&table.common)
+        || !table.common.flow_with_text
+        || table.common.vert_align != VertAlign::Top
+        || table.layout_page_break() != TablePageBreak::RowBreak
+        || caption.direction != CaptionDirection::Top
+        || offset <= 0
+        || !measured_height.is_finite()
+        || measured_height <= 0.0
+        || !dpi.is_finite()
+        || dpi <= 0.0
+    {
+        return None;
+    }
+    let body_height = i64::from(table.common.height);
+    let extent = (measured_height * 7200.0 / dpi).round() as i64;
+    let caption_height = super::composer::caption_height_px(&table.caption, dpi);
+    let caption_extent =
+        (caption_height * 7200.0 / dpi).round() as i64 + i64::from(caption.spacing);
+    let top = i64::from(last.vertical_pos) + i64::from(offset);
+    let bottom =
+        top + extent + i64::from(table.outer_margin_top) + i64::from(table.outer_margin_bottom);
+    // 저장 높이·캡션·전체 행이 같은 후속 저장 줄을 닫아야 한다.
+    if first.vertical_pos < frame_vpos
+        || caption_extent <= 0
+        || extent != body_height + caption_extent
+        || top < i64::from(last.vertical_pos) + i64::from(last.line_height)
+        || (bottom - i64::from(next.vertical_pos)).abs() > 2
+    {
+        return None;
+    }
+    let px = |hu: i64| (hu - i64::from(frame_vpos)) as f64 * dpi / 7200.0;
+    Some(ParagraphFloatPlacement {
+        flow: ParagraphFloatFlow::NextLine,
+        anchor_y: px(i64::from(first.vertical_pos)),
+        stored_host_origin: None,
+        stored_successor_line_origin: Some(px(i64::from(next.vertical_pos))),
+        table_left: None,
+        table_top: px(top + i64::from(table.outer_margin_top)),
+        occupied_bottom: px(i64::from(next.vertical_pos)),
+    })
+}
+
 /// A saved TAC line can close the preceding float's complete outer frame
 /// at the column origin inside the same control-only host. Its height belongs
 /// to the TAC, while its start closes the zero-offset float's full outer box.
@@ -4673,6 +4750,92 @@ pub(crate) fn stored_float_frame_before_tac_line(
 /// 실측 본체·수직 캡션이 전체 선언 프레임과 같을 때 오프셋·양쪽 여백을 한 번 소비한다.
 /// 분할 조각의 선언 높이, 편집 뒤 캐시, 합성 줄은 이 원점의 증거가 아니다.
 #[allow(clippy::too_many_arguments)]
+pub(crate) fn stored_opening_serial_table_stack_frame(
+    host: &Paragraph,
+    successor: &Paragraph,
+    control_index: usize,
+    measured_height: f64,
+    dpi: f64,
+) -> Option<ParagraphFloatPlacement> {
+    use crate::model::paragraph::LineSeg;
+    let [line] = host.line_segs.as_slice() else {
+        return None;
+    };
+    let next = successor.line_segs.first()?;
+    if !host.text.trim().is_empty()
+        || !host
+            .controls
+            .iter()
+            .any(|control| matches!(control, Control::SectionDef(_)))
+        || host.stored_text_partition_is_dirty()
+        || successor.stored_text_partition_is_dirty()
+        || host.cell_format_vpos_dirty
+        || successor.cell_format_vpos_dirty
+        || (line.tag | next.tag) & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+        || line.line_height <= 0
+        || line
+            .vertical_pos
+            .checked_add(line.line_height)?
+            .checked_add(line.line_spacing)?
+            != next.vertical_pos
+        || !dpi.is_finite()
+        || dpi <= 0.0
+    {
+        return None;
+    }
+    let mut end = 0_i64;
+    let mut count = 0;
+    let mut current = None;
+    for (index, control) in host.controls.iter().enumerate() {
+        let Control::Table(table) = control else {
+            if matches!(
+                control,
+                Control::SectionDef(_)
+                    | Control::ColumnDef(_)
+                    | Control::PageNumberPos(_)
+                    | Control::PageHide(_)
+            ) {
+                continue;
+            }
+            return None;
+        };
+        if !is_para_topbottom_float(&table.common)
+            || !table.common.flow_with_text
+            || table.common.vert_align != VertAlign::Top
+            || table.common.horz_rel_to != HorzRelTo::Column
+            || table.caption.is_some()
+            || table.common.height == 0
+            || signed_hwpunit(table.common.vertical_offset) < 0
+            || i64::from(signed_hwpunit(table.common.vertical_offset)) > end
+        {
+            return None;
+        }
+        count += 1;
+        let top = end + i64::from(table.outer_margin_top);
+        end = top + i64::from(table.common.height) + i64::from(table.outer_margin_bottom);
+        if index == control_index {
+            if (measured_height * 7200.0 / dpi).round() != f64::from(table.common.height) {
+                return None;
+            }
+            current = Some((top, end));
+        }
+    }
+    if count < 2 || end != i64::from(line.vertical_pos) {
+        return None;
+    }
+    let (top, bottom) = current?;
+    let px = |hu: i64| hu as f64 * dpi / 7200.0;
+    Some(ParagraphFloatPlacement {
+        flow: ParagraphFloatFlow::NextLine,
+        anchor_y: 0.0,
+        stored_host_origin: Some(px(end)),
+        stored_successor_line_origin: None,
+        table_left: None,
+        table_top: px(top),
+        occupied_bottom: px(bottom),
+    })
+}
+
 pub(crate) fn stored_empty_control_table_frame(
     host: &Paragraph,
     successor: &Paragraph,
@@ -5169,7 +5332,6 @@ pub(crate) fn stored_float_before_whitespace_line_frame(
     if host.text.is_empty()
         || !host.text.chars().all(char::is_whitespace)
         || !matches!(host.controls.as_slice(), [Control::Table(_)])
-        || !previous.controls.is_empty()
         || host.column_type != ColumnBreakType::None
         || successor.column_type != ColumnBreakType::None
         || [previous, host, successor].iter().any(|para| {
@@ -5198,9 +5360,24 @@ pub(crate) fn stored_float_before_whitespace_line_frame(
     {
         return None;
     }
-    let start = i64::from(before.vertical_pos)
-        + i64::from(before.line_height)
-        + i64::from(before.line_spacing);
+    let previous_advance = match previous.controls.as_slice() {
+        [] => i64::from(before.line_height) + i64::from(before.line_spacing),
+        [Control::Table(previous_table)]
+            if previous.text.trim().is_empty()
+                && before.segment_width == 0
+                && is_para_topbottom_float(&previous_table.common)
+                && previous_table.common.flow_with_text
+                && previous_table.common.vertical_offset == 0
+                && previous_table.caption.is_none() =>
+        {
+            // 폭 0 호스트는 앞 표의 글줄을 별도로 전진하지 않는다.
+            i64::from(previous_table.common.height)
+                + i64::from(previous_table.outer_margin_top)
+                + i64::from(previous_table.outer_margin_bottom)
+        }
+        _ => return None,
+    };
+    let start = i64::from(before.vertical_pos) + previous_advance;
     let top = start
         + i64::from(signed_hwpunit(table.common.vertical_offset))
         + i64::from(table.outer_margin_top);
@@ -6761,6 +6938,8 @@ pub(crate) fn stored_picture_successor_with_following_placement(
     actual_host_flow_end: Option<f64>,
     dpi: f64,
 ) -> Option<ParagraphFloatPlacement> {
+    use crate::model::paragraph::LineSeg;
+
     if let Some(placement) = stored_captioned_picture_successor_placement(
         para,
         successor,
@@ -6830,13 +7009,30 @@ pub(crate) fn stored_picture_successor_with_following_placement(
     if successor_spacing_before == 0.0 || successor_has_text || independent_host_line {
         let (following, following_spacing_before) = following?;
         let after = following.line_segs.first()?;
-        let advance = next.line_height.checked_add(next.line_spacing)?;
+        let last = successor.line_segs.last()?;
+        let advance = last.line_height.checked_add(last.line_spacing)?;
         let advance_px = hwpunit_to_px(advance, dpi) + following_spacing_before;
-        let after_px = hwpunit_to_px(after.vertical_pos.checked_sub(next.vertical_pos)?, dpi);
+        let after_px = hwpunit_to_px(after.vertical_pos.checked_sub(last.vertical_pos)?, dpi);
+        let valid_successor_rows = successor.line_segs.windows(2).all(|rows| {
+            let (left, right) = (&rows[0], &rows[1]);
+            left.line_height > 0
+                && right.line_height > 0
+                && right.text_start > left.text_start
+                && right.tag
+                    & (LineSeg::TAG_IMPLEMENTATION_PROPERTY
+                        | LineSeg::TAG_FIRST_LINE_OF_PAGE
+                        | LineSeg::TAG_FIRST_LINE_OF_COLUMN)
+                    == 0
+                && left
+                    .vertical_pos
+                    .checked_add(left.line_height)
+                    .and_then(|y| y.checked_add(left.line_spacing))
+                    == Some(right.vertical_pos)
+        });
         // 가시 후속 줄도 자신의 앞 간격을 가질 수 있다. 그림 끝·뒤 줄의
         // 실제 전진·스냅 호스트가 같은 저장 프레임을 증명하면 이미 포함된
         // 앞 간격을 논리 원점에서 빼고 실제 글줄이 한 번만 소비하게 한다.
-        if successor.line_segs.len() != 1
+        if !valid_successor_rows
             || following.column_type != crate::model::paragraph::ColumnBreakType::None
             || after.tag & 0x8000_0000 != 0
             || advance <= 0
@@ -6844,7 +7040,16 @@ pub(crate) fn stored_picture_successor_with_following_placement(
             || following_spacing_before < 0.0
             || (after_px - advance_px).abs() > dpi / 7200.0
             || !actual_host_flow_y.is_finite()
-            || (actual_host_flow_y - anchor_y).abs() > dpi / 7200.0
+            || ((actual_host_flow_y - anchor_y).abs() > dpi / 7200.0
+                && (independent_host_line
+                    || actual_host_flow_y > anchor_y
+                    || anchor_y - actual_host_flow_y
+                        > hwpunit_to_px(host.line_spacing.max(0), dpi)
+                    || !actual_host_flow_end.is_some_and(|end| {
+                        end.is_finite()
+                            && end - hwpunit_to_px(host.line_spacing.max(0), dpi)
+                                <= top + dpi / 7200.0
+                    })))
         {
             return None;
         }

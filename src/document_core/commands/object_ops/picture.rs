@@ -1653,7 +1653,7 @@ impl DocumentCore {
         paragraph: &crate::model::paragraph::Paragraph,
         char_offset: usize,
     ) -> usize {
-        let positions = crate::document_core::helpers::find_control_text_positions(paragraph);
+        let positions = paragraph.control_edit_positions();
         positions
             .iter()
             .position(|&pos| pos > char_offset)

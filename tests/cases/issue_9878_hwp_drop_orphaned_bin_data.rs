@@ -239,7 +239,9 @@ fn preserved_raw_master_list_keeps_its_picture_slot_when_body_picture_is_deleted
         core.delete_picture_control_native(0, 0, red)
             .expect("본문 그림 지우기");
         for _ in 0..2 {
-            core = reopen(&save(&core, mode));
+            let hwp = save(&core, mode);
+            assert_eq!(bin_data_entries(&hwp), 1, "{mode:?}: 삭제한 앞 슬롯");
+            core = reopen(&hwp);
             assert!(
                 picture_controls(&core).is_empty(),
                 "{mode:?}: 지운 본문 그림"

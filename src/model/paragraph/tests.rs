@@ -1450,7 +1450,7 @@ fn test_control_text_positions_empty() {
 }
 
 #[test]
-fn test_control_text_positions_no_offsets_inline_sequential() {
+fn test_control_text_positions_empty_text_has_one_insertion_offset() {
     let para = Paragraph {
         text: String::new(),
         char_offsets: vec![],
@@ -1460,8 +1460,8 @@ fn test_control_text_positions_no_offsets_inline_sequential() {
         ],
         ..Default::default()
     };
-    // 인라인 컨트롤 2개: 첫 번째 push 0 후 pos += 1, 두 번째 push 1
-    assert_eq!(para.control_text_positions(), vec![0, 1]);
+    // 텍스트는 비어 있으므로 두 개체 모두 텍스트 인덱스 0을 공유한다.
+    assert_eq!(para.control_text_positions(), vec![0, 0]);
 }
 
 #[test]
@@ -1528,13 +1528,8 @@ fn test_control_text_positions_surrogate_pair_char_width() {
 }
 
 #[test]
-fn test_control_text_positions_no_offsets_non_inline_skipped() {
-    // `char_offsets` 비어있는 폴백 경로에서 비인라인 컨트롤 (Bookmark) 은 pos 증가시키지 않음.
-    // [Bookmark, Table, Bookmark] →
-    //   - Bookmark: push pos=0, 비인라인이라 pos 유지 (0)
-    //   - Table:    push pos=0, 인라인이라 pos += 1 (= 1)
-    //   - Bookmark: push pos=1, 비인라인이라 pos 유지
-    // 결과: [0, 0, 1]
+fn test_control_text_positions_empty_text_preserves_shared_offset() {
+    // 텍스트가 없는 문단의 책갈피와 표는 모두 같은 텍스트 위치를 공유한다.
     let para = Paragraph {
         text: String::new(),
         char_offsets: vec![],
@@ -1545,7 +1540,7 @@ fn test_control_text_positions_no_offsets_non_inline_skipped() {
         ],
         ..Default::default()
     };
-    assert_eq!(para.control_text_positions(), vec![0, 0, 1]);
+    assert_eq!(para.control_text_positions(), vec![0, 0, 0]);
 }
 
 #[test]

@@ -41,7 +41,7 @@ pub struct FieldInfo {
     pub location: FieldLocation,
     /// 필드 범위 내 텍스트 (빈 필드이면 빈 문자열)
     pub value: String,
-    /// field_ranges에서의 인덱스
+    /// field_ranges에서의 인덱스. 다른 문단에서 닫히는 누름틀은 usize::MAX.
     pub field_range_index: usize,
     /// 그 문단에서 필드 컨트롤의 번호. 같은 글자 자리의 필드를 가르는 주소다. 셀 이름 필드는 없다.
     pub control_index: Option<usize>,
@@ -149,14 +149,15 @@ impl DocumentCore {
         let mut walk = ListWalk::new(positions);
         let mut para_base = 0;
         for (si, sec) in self.document.sections.iter().enumerate() {
-            for (pi, para) in sec.paragraphs.iter().enumerate() {
+            for pi in 0..sec.paragraphs.len() {
                 let loc = FieldLocation {
                     section_index: si,
                     para_index: pi,
                     nested_path: Vec::new(),
                 };
                 collect_fields_from_paragraph(
-                    para,
+                    &sec.paragraphs,
+                    pi,
                     &loc,
                     ROOT_LIST_ID,
                     para_base + pi,
@@ -541,6 +542,8 @@ impl DocumentCore {
         self.validate_field_reflow_location(&location)?;
         if is_cell_field {
             self.set_cell_field_text(&location, value)?;
+        } else if fri == usize::MAX {
+            self.replace_spanning_click_here(fi, value)?;
         } else {
             self.set_field_text_at(&location, fri, value)?;
         }
@@ -597,6 +600,8 @@ impl DocumentCore {
         if is_cell_field {
             // 셀 필드: 셀의 첫 문단 텍스트를 직접 교체
             self.set_cell_field_text(&location, value)?;
+        } else if fri == usize::MAX {
+            self.replace_spanning_click_here(fi, value)?;
         } else {
             // ClickHere 필드: field_ranges 기반 교체
             self.set_field_text_at(&location, fri, value)?;
@@ -856,17 +861,11 @@ impl DocumentCore {
         }
         // (위치, field_range 인덱스, 셀 필드 여부). ctrl_id == 0 은 collect_all_fields 가
         // 셀 이름으로 만들어 낸 가상 필드다.
-        let targets: Vec<(FieldLocation, usize, bool)> = self
+        let targets: Vec<(FieldLocation, Option<usize>, bool)> = self
             .collect_all_fields()
             .iter()
             .filter(|fi| fi.field.field_name() == Some(oldname))
-            .map(|fi| {
-                (
-                    fi.location.clone(),
-                    fi.field_range_index,
-                    fi.field.ctrl_id == 0,
-                )
-            })
+            .map(|fi| (fi.location.clone(), fi.control_index, fi.field.ctrl_id == 0))
             .collect();
         if targets.is_empty() {
             return Ok(r#"{"ok":false,"renamed":0}"#.to_string());
@@ -874,7 +873,7 @@ impl DocumentCore {
 
         let mut renamed = 0usize;
         let mut touched_sections: Vec<usize> = Vec::new();
-        for (location, field_range_index, is_cell) in targets {
+        for (location, control_index, is_cell) in targets {
             if is_cell {
                 let cell = self.cell_at_location_mut(&location)?;
                 cell.field_name = if newname.is_empty() {
@@ -884,11 +883,8 @@ impl DocumentCore {
                 };
             } else {
                 let para = self.get_para_mut_at_location(&location)?;
-                let control_idx = para
-                    .field_ranges
-                    .get(field_range_index)
-                    .ok_or_else(|| HwpError::InvalidField("field_range 인덱스 초과".into()))?
-                    .control_idx;
+                let control_idx = control_index
+                    .ok_or_else(|| HwpError::InvalidField("필드 컨트롤 인덱스 없음".into()))?;
                 if let Some(Control::Field(field)) = para.controls.get_mut(control_idx) {
                     field.ctrl_data_name = if newname.is_empty() {
                         None
@@ -1102,6 +1098,74 @@ impl DocumentCore {
         }
         let para = self.get_para_mut_at_location(location)?;
         Self::replace_field_text_model(para, field_range_index, value)
+    }
+
+    /// 값을 교체해도 문단 및 다른 개체가 가진 슬롯은 그대로 둔다. 첫 문단에 새 값을
+    /// 넣고, 이어진 문단에서는 실제 END 앞까지의 기존 글자만 걷어낸다.
+    fn replace_spanning_click_here(
+        &mut self,
+        field: &FieldInfo,
+        value: &str,
+    ) -> Result<(), HwpError> {
+        let ci = field
+            .control_index
+            .ok_or_else(|| HwpError::InvalidField("누름틀 시작 없음".into()))?;
+        let first = para_at_location(self, &field.location)
+            .ok_or_else(|| HwpError::InvalidField("누름틀 문단 없음".into()))?;
+        let start = *first
+            .control_text_positions()
+            .get(ci)
+            .ok_or_else(|| HwpError::InvalidField("누름틀 시작 위치 없음".into()))?;
+        let mut ranges = vec![(
+            field.location.clone(),
+            start,
+            first.text.chars().count().saturating_sub(start),
+        )];
+        let mut location = field.location.clone();
+        loop {
+            match location.nested_path.last_mut() {
+                Some(
+                    NestedEntry::TableCell { para_index, .. }
+                    | NestedEntry::TextBox { para_index, .. },
+                ) => *para_index += 1,
+                None => location.para_index += 1,
+            }
+            let para = para_at_location(self, &location)
+                .ok_or_else(|| HwpError::InvalidField("문단을 건넌 누름틀의 끝 없음".into()))?;
+            let end = para.orphan_field_ends.iter().find(|end| {
+                end.begin_id_ref == field.field.field_id && end.begin_ctrl_id == field.field.ctrl_id
+            });
+            ranges.push((
+                location.clone(),
+                0,
+                end.map_or_else(|| para.text.chars().count(), |end| end.char_idx),
+            ));
+            if end.is_some() {
+                break;
+            }
+        }
+        for (location, _, _) in &ranges {
+            self.validate_field_reflow_location(location)?;
+        }
+        for (index, (location, start, count)) in ranges.into_iter().enumerate().rev() {
+            let previous_flow_end = self.field_body_flow_end(&location);
+            let para = self.get_para_mut_at_location(&location)?;
+            if index == 0 {
+                para.replace_text_keeping_slots(start, count, value, Some(ci), true);
+                if !value.is_empty() {
+                    if let Some(Control::Field(field)) = para.controls.get_mut(ci) {
+                        field.properties |= 1 << 15;
+                    }
+                }
+            } else {
+                para.replace_text_keeping_slots(start, count, "", None, false);
+            }
+            para.replace_line_segs(Vec::new());
+            if index != 0 {
+                self.reflow_field_location_after_edit(&location, previous_flow_end)?;
+            }
+        }
+        Ok(())
     }
 
     /// Shared model-only operation for editor fields and detached template copies.
@@ -1645,13 +1709,15 @@ pub(super) fn click_here_info(
 
 /// 문단에서 필드를 수집한다 (재귀: 표 셀, 글상자 내부 포함).
 fn collect_fields_from_paragraph(
-    para: &Paragraph,
+    paragraphs: &[Paragraph],
+    para_index: usize,
     base_location: &FieldLocation,
     list_id: u32,
     para_in_list: usize,
     walk: &mut ListWalk,
     result: &mut Vec<FieldInfo>,
 ) {
+    let para = &paragraphs[para_index];
     let host_para_index = if list_id == ROOT_LIST_ID {
         base_location.para_index
     } else {
@@ -1659,6 +1725,7 @@ fn collect_fields_from_paragraph(
     };
 
     // 현재 문단의 field_ranges에서 필드 수집
+    let first_local_field = result.len();
     for (fri, fr) in para.field_ranges.iter().enumerate() {
         if let Some(Control::Field(field)) = para.controls.get(fr.control_idx) {
             let value = if fr.start_char_idx < fr.end_char_idx {
@@ -1693,6 +1760,65 @@ fn collect_fields_from_paragraph(
                 end_pos: start_pos + content_units,
             });
         }
+    }
+
+    let first_spanning_field = result.len();
+    // 문단을 가르는 누름틀은 시작 컨트롤과 뒤 문단의 FIELD_END를 함께 소유한다.
+    // 같은 문단의 FieldRange가 없는 경우에만 실제 끝 ID를 찾아 값을 구성한다.
+    for (ci, control) in para.controls.iter().enumerate() {
+        let Control::Field(field) = control else {
+            continue;
+        };
+        if field.field_type != FieldType::ClickHere
+            || field.field_id == 0
+            || para
+                .field_ranges
+                .iter()
+                .any(|range| range.control_idx == ci)
+        {
+            continue;
+        }
+        let Some((end_para, end_char)) = paragraphs
+            .iter()
+            .enumerate()
+            .skip(para_index + 1)
+            .find_map(|(index, paragraph)| {
+                paragraph
+                    .orphan_field_ends
+                    .iter()
+                    .find(|end| {
+                        end.begin_id_ref == field.field_id && end.begin_ctrl_id == field.ctrl_id
+                    })
+                    .map(|end| (index, end.char_idx))
+            })
+        else {
+            continue;
+        };
+        let start = para.control_text_positions()[ci];
+        let mut value: String = para.text.chars().skip(start).collect();
+        for middle in &paragraphs[para_index + 1..end_para] {
+            value.push_str(&middle.text);
+        }
+        value.extend(paragraphs[end_para].text.chars().take(end_char));
+        let start_pos = stream_pos(para, start);
+        let local_end = para.text.chars().count();
+        result.push(FieldInfo {
+            field: field.clone(),
+            location: base_location.clone(),
+            value,
+            // 이 필드는 한 문단 안에서 닫히지 않으므로 FieldRange 인덱스가 없다.
+            field_range_index: usize::MAX,
+            control_index: Some(ci),
+            list_id,
+            para_in_list,
+            start_pos,
+            end_pos: stream_pos(para, local_end),
+        });
+    }
+
+    if result.len() > first_spanning_field {
+        // 분할하기 전과 같은 시작 컨트롤의 문서 순서를 유지한다.
+        result[first_local_field..].sort_by_key(|field| field.control_index);
     }
 
     // 컨트롤 내부 재귀 탐색 (표 셀, 글상자)
@@ -1763,7 +1889,7 @@ fn collect_fields_from_paragraph(
                             end_pos: 0,
                         });
                     }
-                    for (pi, cell_para) in cell.paragraphs.iter().enumerate() {
+                    for pi in 0..cell.paragraphs.len() {
                         let mut loc = base_location.clone();
                         loc.nested_path.push(NestedEntry::TableCell {
                             control_index: ci,
@@ -1771,7 +1897,8 @@ fn collect_fields_from_paragraph(
                             para_index: pi,
                         });
                         collect_fields_from_paragraph(
-                            cell_para,
+                            &cell.paragraphs,
+                            pi,
                             &loc,
                             cell_list_id,
                             pi,
@@ -1799,13 +1926,21 @@ fn collect_fields_from_paragraph(
                         para_count: paragraphs.len(),
                         grid: None,
                     });
-                    for (pi, tb_para) in paragraphs.iter().enumerate() {
+                    for pi in 0..paragraphs.len() {
                         let mut loc = base_location.clone();
                         loc.nested_path.push(NestedEntry::TextBox {
                             control_index: ci,
                             para_index: pi,
                         });
-                        collect_fields_from_paragraph(tb_para, &loc, box_list_id, pi, walk, result);
+                        collect_fields_from_paragraph(
+                            paragraphs,
+                            pi,
+                            &loc,
+                            box_list_id,
+                            pi,
+                            walk,
+                            result,
+                        );
                     }
                 }
             }
@@ -2438,8 +2573,14 @@ fn para_at_location<'a>(core: &'a DocumentCore, location: &FieldLocation) -> Opt
 
 fn field_range_bounds(core: &DocumentCore, fi: &FieldInfo) -> Option<(usize, usize)> {
     let para = para_at_location(core, &fi.location)?;
-    let range = para.field_ranges.get(fi.field_range_index)?;
-    Some((range.start_char_idx, range.end_char_idx))
+    if let Some(range) = para.field_ranges.get(fi.field_range_index) {
+        return Some((range.start_char_idx, range.end_char_idx));
+    }
+    if fi.field_range_index == usize::MAX {
+        let start = *para.control_text_positions().get(fi.control_index?)?;
+        return Some((start, para.text.chars().count()));
+    }
+    None
 }
 
 impl DocumentCore {

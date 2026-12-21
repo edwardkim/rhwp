@@ -1587,8 +1587,7 @@ impl DocumentCore {
 
             // 컨트롤 삽입 위치 결정 (char_offset 기준)
             let insert_idx = {
-                let positions =
-                    crate::document_core::helpers::find_control_text_positions(paragraph);
+                let positions = paragraph.control_edit_positions();
                 let mut idx = paragraph.controls.len();
                 for (i, &pos) in positions.iter().enumerate() {
                     if pos > char_offset {

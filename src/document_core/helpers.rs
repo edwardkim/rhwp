@@ -1982,7 +1982,7 @@ mod tests {
             ..Default::default()
         };
 
-        assert_eq!(find_control_text_positions(&para), vec![0, 0, 0, 1]);
+        assert_eq!(find_control_text_positions(&para), vec![0, 0, 0, 0]);
         assert_eq!(find_logical_control_positions(&para), vec![0, 0, 0, 1]);
         assert_eq!(logical_paragraph_length(&para), 2);
         assert_eq!(navigable_text_len(&para), 2);
@@ -2008,7 +2008,7 @@ mod tests {
             ..Default::default()
         };
 
-        assert_eq!(find_control_text_positions(&para), vec![0, 0, 0, 1]);
+        assert_eq!(find_control_text_positions(&para), vec![0, 0, 0, 0]);
         assert_eq!(find_logical_control_positions(&para), vec![0, 0, 0, 0]);
         assert_eq!(logical_paragraph_length(&para), 1);
         assert_eq!(navigable_text_len(&para), 1);

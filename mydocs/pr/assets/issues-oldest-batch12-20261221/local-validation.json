@@ -1,0 +1,223 @@
+{
+  "new_sample_security": {
+    "inputs": [
+      "samples/docs1095/1057198.hwp",
+      "samples/docs1188/43722.hwp",
+      "samples/issue10573/interim_report.hwp",
+      "samples/issue9817/06542_seongnam_management_evaluation.hwp",
+      "samples/issue9817/06675_worker_welfare_indicators.hwp",
+      "samples/issue9817/06713_wage_arrears_relief.hwp"
+    ],
+    "documents": 6,
+    "tests_passed": 6
+  },
+  "product_head": "2d5c0a40f4c089d01ba5b5df393399c813b5b37c",
+  "full_nextest": {
+    "run": 15727,
+    "passed": 15727,
+    "failed": 0,
+    "skipped": 43,
+    "log_sha256": "13d48166ed83afa495a3326b60956b08677ac58cab593a0521cc09bf714af5fe"
+  },
+  "native_skia": {
+    "native-skia-lib": {
+      "passed": 4037,
+      "ignored": 11,
+      "failed": 0
+    },
+    "skia-cli_exit_codes_native": {
+      "passed": 3,
+      "ignored": 0,
+      "failed": 0
+    },
+    "skia-issue_1144_native": {
+      "passed": 1,
+      "ignored": 0,
+      "failed": 0
+    },
+    "skia-issue_2225_missing_picture_placeholder": {
+      "passed": 2,
+      "ignored": 0,
+      "failed": 0
+    },
+    "skia-render_p37_direct_pdf_export": {
+      "passed": 51,
+      "ignored": 0,
+      "failed": 0
+    },
+    "skia-issue_7950_pdf_paint": {
+      "passed": 4,
+      "ignored": 0,
+      "failed": 0
+    },
+    "skia-issue_2083_hide_fill_page_background": {
+      "passed": 1,
+      "ignored": 0,
+      "failed": 0
+    },
+    "skia-issue_2292_chart_png_clip": {
+      "passed": 1,
+      "ignored": 0,
+      "failed": 0
+    },
+    "skia-issue_2293_chart_png_text": {
+      "passed": 2,
+      "ignored": 0,
+      "failed": 0
+    },
+    "skia-issue_7820_sixel_contract": {
+      "passed": 7,
+      "ignored": 0,
+      "failed": 0
+    },
+    "skia-issue_8150_kitty_contract": {
+      "passed": 8,
+      "ignored": 0,
+      "failed": 0
+    },
+    "skia-issue_4961_font_decision_trace": {
+      "passed": 12,
+      "ignored": 0,
+      "failed": 0
+    },
+    "skia-issue_7902_original_frame_and_content": {
+      "passed": 7,
+      "ignored": 0,
+      "failed": 0
+    },
+    "skia-issue_8160_hwp2022_paragraph_relations": {
+      "passed": 4,
+      "ignored": 0,
+      "failed": 0
+    },
+    "skia-native_fractional_glyph_origin": {
+      "passed": 7,
+      "ignored": 0,
+      "failed": 0
+    },
+    "skia-skia_native_glyph_replay": {
+      "passed": 26,
+      "ignored": 0,
+      "failed": 0
+    },
+    "skia-issue_8153_opaque_mixed_axis_image_sampling": {
+      "passed": 2,
+      "ignored": 0,
+      "failed": 0
+    },
+    "skia-issue_8153_print_glyph_geometry": {
+      "passed": 9,
+      "ignored": 0,
+      "failed": 0
+    },
+    "skia-issue_8153_symbol_fallback": {
+      "passed": 2,
+      "ignored": 0,
+      "failed": 0
+    },
+    "skia-issue_536_native_region_cache": {
+      "passed": 48,
+      "ignored": 0,
+      "failed": 0
+    },
+    "skia-skia_region_plan": {
+      "passed": 10,
+      "ignored": 0,
+      "failed": 0
+    },
+    "skia-skia_host_surface": {
+      "passed": 13,
+      "ignored": 0,
+      "failed": 0
+    }
+  },
+  "studio": {
+    "passed": 3002,
+    "skipped": 2,
+    "failed": 0,
+    "log_sha256": "9813ba00f8eade92e05fd0738d8352da25a6aace2647a34d83c91d8bfbebc66f",
+    "actual_paths": {
+      "wasm-edit": 0,
+      "studio-tests": 0,
+      "studio-build": 0,
+      "studio-selection-e2e": 0,
+      "studio-10020-e2e": 0,
+      "studio-cover": 0
+    }
+  },
+  "gates": {
+    "suite-generator": 0,
+    "full-nextest": 0,
+    "native-skia-lib": 0,
+    "skia-cli_exit_codes_native": 0,
+    "skia-issue_1144_native": 0,
+    "skia-issue_2225_missing_picture_placeholder": 0,
+    "skia-render_p37_direct_pdf_export": 0,
+    "skia-issue_7950_pdf_paint": 0,
+    "skia-issue_2083_hide_fill_page_background": 0,
+    "skia-issue_2292_chart_png_clip": 0,
+    "skia-issue_2293_chart_png_text": 0,
+    "skia-issue_7820_sixel_contract": 0,
+    "skia-issue_8150_kitty_contract": 0,
+    "skia-issue_4961_font_decision_trace": 0,
+    "skia-issue_7902_original_frame_and_content": 0,
+    "skia-issue_8160_hwp2022_paragraph_relations": 0,
+    "skia-native_fractional_glyph_origin": 0,
+    "skia-skia_native_glyph_replay": 0,
+    "skia-issue_8153_opaque_mixed_axis_image_sampling": 0,
+    "skia-issue_8153_print_glyph_geometry": 0,
+    "skia-issue_8153_symbol_fallback": 0,
+    "skia-issue_536_native_region_cache": 0,
+    "skia-skia_region_plan": 0,
+    "skia-skia_host_surface": 0,
+    "fmt": 0,
+    "clippy": 0,
+    "wasm-clippy": 0,
+    "workspace-build": 0,
+    "workspace-clippy": 0,
+    "doc-tests": 0,
+    "new-sample-security": 0
+  },
+  "suite_manifest": {
+    "prepare_log_sha256": "546c52dad6fa05d787baddb108f43356814288ef598ad5c616205a65432c9147",
+    "check_log_sha256": "03fa3cf2f996ef532cf4234f233db2b4098d50474c65c49b25ed61108bfa23e5",
+    "generator_tests_log_sha256": "5dd2d2e68a4340fd2ba8c60670f91b418622b08e6d970d01f2dcfab9bf114c63"
+  },
+  "native_binary_sha256": "c121d2df9c2d3a8262cbff46292027ad883cde07ae24b604f9b5d257fe0f4bef",
+  "wasm_sha256": "ffb17de77b431b46c16f71502abe00030edced45c327ae1515a9f645c60c4834",
+  "local_wasm_build": "host wasm-pack --no-opt per local Mac instructions; optimized CI remains required",
+  "log_sha256": {
+    "full-nextest": "13d48166ed83afa495a3326b60956b08677ac58cab593a0521cc09bf714af5fe",
+    "native-skia-lib": "2b5fceef4d21a45b940e3b64dac7e5790ca140e1bd45ba56796b95b3b7f97588",
+    "fmt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "clippy": "b68302618c11efbca342b4ec5625f877258c712259d354bab70b6f783c5df4ff",
+    "wasm-clippy": "48e15957a47adb48283efe7d0417b4af11494b51c9f2bcf40b504ce971900339",
+    "workspace-build": "d5347994f773968e0376cbb337d7681532a23bf9b7765785e01a564d75749e2e",
+    "workspace-clippy": "835ff92e0f8b4b3ef766120cb118d58958ddee95645e02e5b1232a15d3ebff06",
+    "doc-tests": "c4bf9f7ec287d02cdd5701d18eff5ffbe5198c0f8278bc95800eaab10b4a9350",
+    "new-sample-security": "97a5133835cc3ec6d237d379f9ed96c5df3f88fa4cf61b1fc513acd2950bfaf5",
+    "skia-cli_exit_codes_native": "ece4d27d052d747972514900fac3b8184e4bb2eadd84d0603e59984a36ef1a8d",
+    "skia-issue_1144_native": "3a0a84ee3d23d5727ad705b0a434c982c599ee75e32687911d98709c4a34e29b",
+    "skia-issue_2225_missing_picture_placeholder": "2f926a164074c1f92830752b2582bdd15557f0a9b7f55bccaf296c56b266ef1d",
+    "skia-render_p37_direct_pdf_export": "28f5e6ee9991c869733a1c676e9af52898b89c798721c2218e2b7caeb7a21319",
+    "skia-issue_7950_pdf_paint": "417a3643fe8968eaf26707af5e9f0b023bffaa1ae9da62c9ca3d208cfc03a042",
+    "skia-issue_2083_hide_fill_page_background": "7e0dabee1e868cf1c2be9415f66ff2d016d3ce61a9866cf24197d470a6e21895",
+    "skia-issue_2292_chart_png_clip": "2581ff7412a05aee8b3cdb2a1db4f37570126342b31f519d4dcbe82f01bca31c",
+    "skia-issue_2293_chart_png_text": "d505affc234790ae5e600ff29ff8a86b06d0ec44bf0e7599421a870633c6bb82",
+    "skia-issue_7820_sixel_contract": "5e99764268ab7ee405a9d2c5fdc8203785e41cd9cc4c940f61a3ff60fe73f755",
+    "skia-issue_8150_kitty_contract": "dd2a4d36069af58012e7086e596c96b260aef8cabd13548dfab4e9088ade3853",
+    "skia-issue_4961_font_decision_trace": "a2fe5d3a5e06c903289c97d29fab730d505505a0da08bbcf501dd21efb976a34",
+    "skia-issue_7902_original_frame_and_content": "504f30978a026ee4ac40c7f0c4c938ee5e6cb8a5a83f02007bcaf7ea6b8448c3",
+    "skia-issue_8160_hwp2022_paragraph_relations": "cc6434b96a3b66333b3ed5b069ac3fa11c2395c31838543b5451c963d5c7ed12",
+    "skia-native_fractional_glyph_origin": "2ceca5fcd9e4d97f02636c86b5a5157adf2b80602277941e112a865b3d8074ca",
+    "skia-skia_native_glyph_replay": "a256e4d97a01714d6b271d198a8bd912a3ea73d26b7b360a2b9dacb2501c6172",
+    "skia-issue_8153_opaque_mixed_axis_image_sampling": "23e6f2e69e75ad08c391759ab7d73b0a239d5ea48f60fdc42460a2c99b255ef2",
+    "skia-issue_8153_print_glyph_geometry": "2653d413e1250fee26d793e56e41e16a6c6818e4793f04d3888af8792bb0ea77",
+    "skia-issue_8153_symbol_fallback": "27a5abc5afcd9cf8ea0ba295e91e26c43187376851ce86ebe15b2a6036ec79c3",
+    "skia-issue_536_native_region_cache": "bd2d45fbbc4d2c294c941ec5defc54e40fce9a930fee2438e7a81a7cea2c0b0b",
+    "skia-skia_region_plan": "f79162b37a4fb4efc6bb80a4b767a1725370f9052b65a255db656996d04fa4d1",
+    "skia-skia_host_surface": "193f16d9c2d8ddc658a4d67ef53243c7566c19aae08f7a2a852d4bafe4f5cbbe",
+    "native-build": "ad3e7c572b8203ff371e2dbe942a6a75b6cc03338cb89af7cc30e782f970fa19",
+    "fresh-wasm": "e52cd20927a494f5c686fc1118215e4ba7162f057849917014cba20cdae2cd31"
+  }
+}

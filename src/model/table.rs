@@ -2801,14 +2801,16 @@ impl Table {
         }
 
         // 높이 분배
-        let sub_heights: Vec<HwpUnit> = if equal_row_height || n_rows > 1 {
+        let sub_heights: Vec<HwpUnit> = if equal_row_height {
             let base_h = target_height / n_rows as u32;
             let remainder_h = target_height - base_h * n_rows as u32;
             (0..n_rows)
                 .map(|i| base_h + if i == 0 { remainder_h } else { 0 })
                 .collect()
         } else {
-            vec![target_height]
+            let mut heights = vec![0; usize::from(n_rows)];
+            heights[0] = target_height;
+            heights
         };
 
         // 서브셀의 col_span/row_span 분배 (grid_cols를 m_cols개에 분배)

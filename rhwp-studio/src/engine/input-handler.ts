@@ -4486,7 +4486,7 @@ export class InputHandler {
   }
 
   /**
-   * 본문 최외곽 표의 {구역, 문단, 컨트롤, 앵커 문자 오프셋} 캐시.
+   * 본문 최외곽 표의 {구역, 문단, 컨트롤, 앵커 논리 오프셋} 캐시.
    * getControls() 는 문서 전체를 순회·직렬화하므로 매번 부르지 않고 문서 변경
    * (afterEdit 계열 → clearTableResizeRuntimeCache) 때 비운다.
    * getControls() 의 para 는 모든 document.sections[*].paragraphs 를 가로지르는
@@ -4511,7 +4511,7 @@ export class InputHandler {
           if (c.para >= starts[s]) { sec = s; break; }
         }
         const para = c.para - starts[sec];
-        const off = this.wasm.getControlTextPositions(sec, para)[c.controlIndex];
+        const off = this.wasm.getControlLogicalPositions(sec, para)[c.controlIndex];
         if (off !== undefined) tables.push({ sec, para, ci: c.controlIndex, off });
       }
     } catch { /* 캐시 없이 빈 목록 */ }

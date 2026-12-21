@@ -37,6 +37,9 @@ impl EqLayout {
     /// 독립 Print의 HYhwpEQ·HancomEQN 첨자는 명목 크기의 0.68배다.
     /// 다른 face의 계약과 실제 자식 상자의 글자 크기는 보존한다.
     pub(super) fn script_font_size(&self, fs: f64) -> f64 {
+        if self.legacy_ole {
+            return (fs * 0.625).round().max(1.0);
+        }
         fs * if self.legacy_math_face {
             // 같은 스크립트의 빈 버전/Version 60을 독립 Print로 대조한 표시 세대.
             0.64
@@ -121,13 +124,19 @@ impl EqLayout {
             // outline advance (Print: =/+/-/% full em; TIMES .68em).
             run.width = self.text_width(text, fs, false);
         }
+        let baseline = if self.legacy_ole {
+            run.baseline_shift = 0.0;
+            (fs * super::TEXT_BASELINE).round()
+        } else {
+            fs * super::TEXT_BASELINE
+        };
         Some(LayoutBox {
             font_size: fs,
             x: 0.0,
             y: 0.0,
             width: run.width,
             height: fs,
-            baseline: fs * super::TEXT_BASELINE,
+            baseline,
             kind: LayoutKind::HancomGlyphs(run),
         })
     }

@@ -1532,6 +1532,7 @@ struct RunEmitVars<'a> {
     stored_equation_center: Option<f64>,
     raw_lh: f64,
     alignment: crate::model::style::Alignment,
+    auto_left_tab_position: Option<f64>,
     auto_tab_right: bool,
     available_width: f64,
     text_start_offset: f64,
@@ -9056,8 +9057,13 @@ impl LayoutEngine {
             let needs_justify_spacing =
                 (needs_justify && !ends_at_right_tab) || negative_justified_last_line;
             // 실제 배치할 run 분할이 확정된 뒤 같은 소유 배열을 만든다.
-            let saved_left_tabs = (needs_justify
-                && has_tabs
+            let auto_left_tab_position = styles
+                .para_styles
+                .get(composed.para_style_id as usize)
+                .filter(|style| style.auto_tab_left && style.indent < 0.0)
+                .map(|style| style.margin_left - style.indent);
+            let saved_left_tabs = (has_tabs
+                && (needs_justify || auto_left_tab_position.is_some())
                 && (profile.hwp5_stored_pagination_layout() || profile.hwpx_stored_layout())
                 && !profile.session_edited())
             .then(|| {
@@ -9067,18 +9073,16 @@ impl LayoutEngine {
                     comp_line,
                     line_idx,
                     stored_tab_index_before_line(composed, comp_line),
+                    auto_left_tab_position.is_some(),
                 )
             })
             .flatten();
+            // 저장 왼쪽 탭이 있으면 정렬과 실제 배치 모두 그 전진폭을 사용한다.
+            let auto_left_tab_position =
+                auto_left_tab_position.filter(|_| saved_left_tabs.is_none());
             let unjustified_leading_spaces = if let Some(tabs) = saved_left_tabs {
                 fixed_tab_prefix_by_run(&leading_space_plan.line, tabs)
-            } else if needs_justify_spacing
-                && has_tabs
-                && styles
-                    .para_styles
-                    .get(composed.para_style_id as usize)
-                    .is_some_and(|style| style.auto_tab_left && style.indent < 0.0)
-            {
+            } else if needs_justify_spacing && has_tabs && auto_left_tab_position.is_some() {
                 fixed_tab_prefix_by_run(&leading_space_plan.line, 1)
             } else if needs_justify_spacing
                 && !is_hancom_company_pua_logo_line
@@ -9353,6 +9357,18 @@ impl LayoutEngine {
                         center_excludes_trailing_ws,
                         estimate_text_width_exact,
                     )
+                } else if alignment == Alignment::Right
+                    && soft_wrap_separator_width > 0.0
+                    && !self.profile.get().session_edited()
+                    && self.profile.get().hwp5_stored_pagination_layout()
+                    && para.is_some_and(|p| {
+                        line_tac_offsets_for_width.iter().any(|(_, _, ci)| {
+                            matches!(p.controls.get(*ci), Some(Control::Picture(pic)) if pic.common.treat_as_char)
+                        })
+                    })
+                    && comp_line.runs.iter().any(|run| !run.text.trim().is_empty())
+                {
+                    soft_wrap_separator_width
                 } else {
                     0.0
                 };
@@ -9555,6 +9571,7 @@ impl LayoutEngine {
                     stored_equation_center,
                     raw_lh,
                     alignment,
+                    auto_left_tab_position,
                     auto_tab_right,
                     available_width,
                     text_start_offset,
@@ -10427,6 +10444,7 @@ impl LayoutEngine {
             stored_equation_center,
             raw_lh,
             alignment,
+            auto_left_tab_position,
             auto_tab_right,
             available_width,
             text_start_offset,
@@ -10572,11 +10590,7 @@ impl LayoutEngine {
             text_style.default_tab_width = tab_width;
             text_style.tab_stops = tab_stops.to_vec();
             text_style.auto_tab_right = auto_tab_right;
-            text_style.auto_left_tab_position = styles
-                .para_styles
-                .get(composed.para_style_id as usize)
-                .filter(|style| style.auto_tab_left && style.indent < 0.0)
-                .map(|style| style.margin_left - style.indent);
+            text_style.auto_left_tab_position = auto_left_tab_position;
             text_style.available_width = available_width;
             text_style.text_start_offset = text_start_offset;
             // 저장 탭의 순번은 런과 글자 모양 경계를 넘어 이어진다.
@@ -11089,14 +11103,12 @@ impl LayoutEngine {
                 // 글자 배경도 이 줄의 실제 run 상자를 소비한다. 글자 크기나 줄이
                 // 달라져도 종류를 단색으로 축소하지 않고 원래 BorderFill을 그린다.
                 if let Some(bf_idx) = run_border_fill_id.checked_sub(1) {
-                    line_node
-                        .children
-                        .extend(Self::border_fill_background_nodes(
-                            tree,
-                            styles.border_styles.get(usize::from(bf_idx)),
-                            BoundingBox::new(x, text_y, full_width, line_height),
-                            bin_data_content.unwrap_or_default(),
-                        ));
+                    line_node.children.extend(self.border_fill_background_nodes(
+                        tree,
+                        styles.border_styles.get(usize::from(bf_idx)),
+                        BoundingBox::new(x, text_y, full_width, line_height),
+                        bin_data_content.unwrap_or_default(),
+                    ));
                 }
 
                 // 형광펜 배경 사각형 (RangeTag type=2)
@@ -11768,6 +11780,7 @@ impl LayoutEngine {
                                     y,
                                     object_baseline,
                                     shape,
+                                    bin_data_content,
                                 ) + margin_top
                             };
                             // 인라인 좌표 등록 → shape_layout.rs에서 이 Shape를 스킵
@@ -13526,6 +13539,7 @@ impl LayoutEngine {
                                 vars.y,
                                 baseline,
                                 shape,
+                                bin_data_content,
                             ) + margin_top;
                             tree.set_inline_shape_position(
                                 vars.section_index,

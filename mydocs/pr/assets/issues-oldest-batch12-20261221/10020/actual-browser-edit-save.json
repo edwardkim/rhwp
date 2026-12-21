@@ -1,0 +1,50 @@
+[
+  {
+    "file": "2022년 국립국어원 업무계획.hwp",
+    "before": 35,
+    "edited": 35,
+    "editChanged": [
+      3
+    ],
+    "repeated": [
+      {
+        "format": "hwp",
+        "firstPages": 35,
+        "secondPages": 35,
+        "firstChanged": [],
+        "secondChanged": []
+      },
+      {
+        "format": "hwpx",
+        "firstPages": 35,
+        "secondPages": 35,
+        "firstChanged": [],
+        "secondChanged": []
+      }
+    ]
+  },
+  {
+    "file": "synam-001.hwp",
+    "before": 35,
+    "edited": 35,
+    "editChanged": [
+      1
+    ],
+    "repeated": [
+      {
+        "format": "hwp",
+        "firstPages": 35,
+        "secondPages": 35,
+        "firstChanged": [],
+        "secondChanged": []
+      },
+      {
+        "format": "hwpx",
+        "firstPages": 35,
+        "secondPages": 35,
+        "firstChanged": [],
+        "secondChanged": []
+      }
+    ]
+  }
+]

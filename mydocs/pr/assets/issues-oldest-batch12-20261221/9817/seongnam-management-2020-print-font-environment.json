@@ -1,0 +1,28 @@
+{
+  "id": "seongnam-management-2020-print-symbol-scoped",
+  "preserveSourceMetrics": true,
+  "substitutions": {},
+  "trueTypeFaces": [
+    "Gulim",
+    "Haansoft Batang"
+  ],
+  "documentSubstitutions": [
+    {
+      "languageSlot": 1,
+      "fontId": 16,
+      "source": "한양신명조",
+      "target": "Gulim",
+      "query": "Gulim",
+      "programId": "sweep-6ff0f49540efc2a6fd980d95e3d930635635b082dd1c10d31fe81b7971d7fdab"
+    },
+    {
+      "languageSlot": 5,
+      "fontId": 15,
+      "source": "한양신명조",
+      "target": "Haansoft Batang",
+      "query": "한컴바탕",
+      "programId": "sweep-35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+      "preserveSourceMetrics": false
+    }
+  ]
+}

@@ -101,7 +101,7 @@ impl LayoutEngine {
         is_header: bool,
         list_attr: u32,
         band_height_hu: u32,
-    ) {
+    ) -> f64 {
         // 머리말·꼬리말의 문단 장식은 본문/부모 셀의 수집 큐와 다른 소유다.
         let parent_border_ranges = std::mem::take(&mut *self.para_border_ranges.borrow_mut());
         let parent_border_override = self.border_box_override.replace(None);
@@ -209,8 +209,20 @@ impl LayoutEngine {
             }
             + stored_mixed_footer_leading;
         let frame = self.header_footer_frame(area, is_header);
+        // 저장 줄이 차지하는 아래끝. 공백뿐인 줄은 그릴 글리프가 없어도 줄 상자를 가지므로
+        // 그린 개체의 bbox 만으로는 꼬리말 내용 높이를 알 수 없다(세로 정렬 기준).
+        let mut occupied_bottom = f64::MIN;
         for (i, para) in hf_paragraphs.iter().enumerate() {
             let paragraph_origin_y = y_offset;
+            if let (Some(first), Some(last)) = (para.line_segs.first(), para.line_segs.last()) {
+                occupied_bottom = occupied_bottom.max(
+                    paragraph_origin_y
+                        + hwpunit_to_px(
+                            last.vertical_pos - first.vertical_pos + last.line_height,
+                            self.dpi,
+                        ),
+                );
+            }
             // 테이블 컨트롤이 있으면 테이블 렌더링
             let has_table = para.controls.iter().any(|c| matches!(c, Control::Table(_)));
             let has_shape = para.controls.iter().any(|c| matches!(c, Control::Shape(_)));
@@ -367,6 +379,29 @@ impl LayoutEngine {
                             Self::standalone_table_char_border_fill(Some(para), t.as_ref(), styles),
                         );
                     }
+                }
+                // 부동 표는 원래 문단의 글줄을 대체하지 않는다. 표의 끝은 다음 문단의
+                // 진행에만 반영하고, 같은 문단의 글은 저장된 줄 원점에서 그린다.
+                if para_has_visible_text(para)
+                    && para.controls.iter().all(|control| {
+                        !matches!(control, Control::Table(table) if table.common.treat_as_char)
+                    })
+                {
+                    let comp = self.compose_header_footer_paragraph(para, page_number, styles);
+                    let text_end = self.layout_paragraph(
+                        tree,
+                        area_node,
+                        para,
+                        Some(&comp),
+                        styles,
+                        area,
+                        paragraph_origin_y,
+                        0,
+                        usize::MAX - i,
+                        None,
+                        None,
+                    );
+                    y_offset = y_offset.max(text_end);
                 }
             } else if has_picture {
                 // Picture 컨트롤이 있는 문단
@@ -711,6 +746,7 @@ impl LayoutEngine {
         );
         *self.para_border_ranges.borrow_mut() = parent_border_ranges;
         self.border_box_override.set(parent_border_override);
+        occupied_bottom
     }
 
     /// 자리차지 도형을 원래 문단 원점에 한 번 배치한다. 그 바깥 상자를 재조판

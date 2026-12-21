@@ -761,8 +761,9 @@ impl TypesetEngine {
         {
             // 유효성이 확인된 첫 개체 상자는 원점과 사용하지 않은 띠를 함께 소유한다.
             // 표 앞에 제목 줄이 있는 경우에도 같은 소유 관계를 적용한다.
-            let top =
-                st.current_height + caption_extra + host_before_overhead + vert_offset_overhead;
+            // 배치 상자의 위끝은 위 캡션을 담는 상자의 위끝이다. paint 가 그 안에 캡션을 놓고
+            // 표를 캡션 아래에서 시작하므로 여기서 캡션 높이를 더하면 두 번 내려간다.
+            let top = st.current_height + host_before_overhead + vert_offset_overhead;
             fragment_placement = Some(crate::renderer::float_placement::ParagraphFloatPlacement {
                 flow: crate::renderer::float_placement::ParagraphFloatFlow::NextLine,
                 anchor_y: st.current_height,
@@ -1312,7 +1313,54 @@ impl TypesetEngine {
                         });
                 // 다음 문단이 새 쪽의 시작인 경우에도, 이 조각이 원본 저장
                 // 프레임 재시작으로 열렸다면 선언 행의 잔여를 현재 쪽에 수용한다.
-                let next_para_room = next_para_room.or_else(|| {
+                let terminal_saved_room = (st.profile.hwp5_stored_pagination_layout()
+                    && !st.profile.session_edited()
+                    && st.col_count == 1
+                    && table.caption.is_none()
+                    && !self.render_normalization.table_text_reflowed(table))
+                .then(|| {
+                    let next = input.source.paragraphs_all.get(para_idx + 1)?;
+                    let [line] = next.line_segs.as_slice() else {
+                        return None;
+                    };
+                    let cell = &table.cells[0];
+                    let &start = start_cut.first()?;
+                    if !next.text.trim().is_empty()
+                        || !next.controls.is_empty()
+                        || next.stored_text_partition_is_dirty()
+                        || is_synthetic_line_seg(line)
+                        || !layout_engine
+                            .cell_unit_opens_stored_page_frame(cell, table, styles, start)
+                    {
+                        return None;
+                    }
+                    let top = st.current_height
+                        + hwpunit_to_px(i32::from(table.outer_margin_top), self.dpi);
+                    let margin = hwpunit_to_px(i32::from(table.outer_margin_bottom), self.dpi);
+                    let next_origin = hwpunit_to_px(line.vertical_pos, self.dpi);
+                    let physical = next_origin - top - margin;
+                    // 반복된 쪽 프레임의 상자 합에는 후속 빈 줄의 앞 간격이
+                    // 포함될 수 있다. 그 간격을 더한 실제 물리 끝이 행 잔여와
+                    // 2 HU 이내로 일치할 때만 원본 물리 상자를 확정한다.
+                    let next_before = styles
+                        .para_styles
+                        .get(next.para_shape_id as usize)?
+                        .spacing_before;
+                    let height =
+                        if (physical + next_before - remainder).abs() <= 2.01 * self.dpi / 7200.0 {
+                            physical
+                        } else if (physical - remainder).abs() <= 1.0 {
+                            remainder
+                        } else {
+                            return None;
+                        };
+                    (height >= partial_height
+                        && height <= avail_for_rows
+                        && next_origin <= st.available_height())
+                    .then_some(height - partial_height)
+                })
+                .flatten();
+                let next_para_room = terminal_saved_room.or(next_para_room).or_else(|| {
                     let next = input.source.paragraphs_all.get(para_idx + 1)?;
                     let line = next.line_segs.first()?;
                     let cell = &table.cells[0];

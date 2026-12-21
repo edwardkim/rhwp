@@ -497,8 +497,25 @@ pub(super) fn draw_image_bytes(
     // [#3460] HWPX BinData 는 SVG 를 그대로 담는다(`<hc:img>` → `Format="svg"`). skia 디코더는
     // SVG 를 읽지 못해 종전에는 회색 자리표시자만 남았다. 같은 모듈의 resvg 로 목적지 크기에
     // 맞춰 먼저 래스터화하면 이후 크롭·채움·효과 경로를 그대로 탈 수 있다.
-    let svg_size = crate::renderer::svg_fragment::is_svg_prefix(bytes)
-        .then(|| (width, height, canvas_raster_scale(canvas)));
+    let svg_size = crate::renderer::svg_fragment::is_svg_prefix(bytes).then(|| {
+        // 타일은 셀 경계에서 잘린다. 셀 크기로 먼저 축소하면 반복 셰이더가
+        // 원래 간격으로 다시 확대할 때 얇은 선이 흐려진다.
+        let tile = matches!(
+            fill_mode,
+            Some(
+                ImageFillMode::TileAll
+                    | ImageFillMode::TileHorzTop
+                    | ImageFillMode::TileHorzBottom
+                    | ImageFillMode::TileVertLeft
+                    | ImageFillMode::TileVertRight
+            )
+        );
+        let (w, h) = original_size
+            .filter(|_| tile && crop.is_none())
+            .map(|(w, h)| (w as f32, h as f32))
+            .unwrap_or((width, height));
+        (w, h, canvas_raster_scale(canvas))
+    });
     let binary_effect =
         matches!(effect, ImageEffect::BlackWhite | ImageEffect::Pattern8x8).then_some(effect);
     // 같은 원본의 중립 캐시가 색조 변환을 우회하지 않도록 변환 조건도 구분한다.

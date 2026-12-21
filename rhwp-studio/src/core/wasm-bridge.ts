@@ -1885,6 +1885,17 @@ export class WasmBridge {
     } catch { return []; }
   }
 
+  /** 문단 내 컨트롤의 캐럿 논리 위치 배열 반환 */
+  getControlLogicalPositions(sec: number, para: number): number[] {
+    if (!this.doc) return [];
+    if (typeof this.doc.getControlLogicalPositions !== 'function') {
+      return this.getControlTextPositions(sec, para);
+    }
+    try {
+      return JSON.parse(this.doc.getControlLogicalPositions(sec, para));
+    } catch { return []; }
+  }
+
   /** 본문 텍스트 오프셋을 글자처럼 취급한 개체까지 한 칸씩 센 논리 오프셋으로 바꾼다. */
   textToLogicalOffset(sec: number, para: number, textOffset: number): number {
     if (!this.doc) throw new Error('문서가 로드되지 않았습니다');

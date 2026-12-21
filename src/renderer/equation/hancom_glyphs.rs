@@ -158,6 +158,9 @@ pub(crate) fn semantic_fallback_glyph(family: &str, encoded: char) -> Option<(ch
     if !hancom_eqn && !family.eq_ignore_ascii_case(FONT_FAMILY) {
         return None;
     }
+    if family.eq_ignore_ascii_case(FONT_FAMILY) && encoded == '\u{e05b}' {
+        return Some(('∫', false));
+    }
     let maps = MAPPINGS.get_or_init(|| {
         let build = |extended: bool| {
             let mut map = Mappings::new();

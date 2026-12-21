@@ -44,6 +44,7 @@ pub(super) fn saved_left_tab_count(
     line: &ComposedLine,
     line_index: usize,
     first_tab: usize,
+    allow_leading: bool,
 ) -> Option<usize> {
     let stored = paragraph.line_segs.get(line_index)?;
     if paragraph.stored_text_partition_is_dirty()
@@ -58,7 +59,7 @@ pub(super) fn saved_left_tab_count(
         .enumerate()
         .filter(|(_, ch)| *ch == '\t')
         .last()?;
-    if !characters().take(last).any(|ch| !ch.is_whitespace()) {
+    if !allow_leading && !characters().take(last).any(|ch| !ch.is_whitespace()) {
         return None;
     }
     let count = characters().filter(|&ch| ch == '\t').count();

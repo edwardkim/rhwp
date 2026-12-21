@@ -2,7 +2,7 @@
 use super::{EqLayout, LayoutBox, LayoutKind};
 impl EqLayout {
     pub(super) fn matrix_cell_frame(&self, cell: &LayoutBox, fs: f64) -> (f64, f64) {
-        if !(self.hancom_eqn || self.hancom_math_face) {
+        if self.legacy_ole || !(self.hancom_eqn || self.hancom_math_face) {
             return (cell.height, cell.baseline);
         }
         // 높이·기준선은 두 수식 face가 같은 구조 프레임을 쓴다(hancom_frame 근거).

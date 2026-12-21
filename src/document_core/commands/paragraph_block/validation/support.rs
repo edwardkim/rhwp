@@ -259,7 +259,7 @@ impl<'a> Scan<'a, '_> {
                     );
                 }
                 if (f.raw_parameters_xml.is_some() || !f.parameters.is_empty())
-                    && !plain_hyperlink_parameters(f)
+                    && !plain_command_parameters(f)
                 {
                     return Err(self.unsupported("unvalidated field parameters"));
                 }
@@ -342,16 +342,18 @@ impl<'a> Scan<'a, '_> {
     }
 }
 
-/// HWPX represents a plain hyperlink command as one named string. This is not
+/// HWPX represents a plain hyperlink or ClickHere command as one named string. This is not
 /// permission to copy opaque XML: both typed data and any verbatim cache must
 /// agree with the serializer's reference-free canonical representation.
-fn plain_hyperlink_parameters(field: &Field) -> bool {
-    if field.field_type != FieldType::Hyperlink
-        || field
-            .parameters
-            .name
-            .as_deref()
-            .is_some_and(|name| !name.is_empty())
+fn plain_command_parameters(field: &Field) -> bool {
+    if !matches!(
+        field.field_type,
+        FieldType::Hyperlink | FieldType::ClickHere
+    ) || field
+        .parameters
+        .name
+        .as_deref()
+        .is_some_and(|name| !name.is_empty())
     {
         return false;
     }

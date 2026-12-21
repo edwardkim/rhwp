@@ -2668,7 +2668,7 @@ impl Paragraph {
             .filter(|fr| {
                 fr.start_char_idx == split_pos
                     && fr.end_char_idx == split_pos
-                    && self.spanning_field_id(fr.control_idx).is_some()
+                    && matches!(self.controls.get(fr.control_idx), Some(Control::Field(field)) if field.field_type == FieldType::Bookmark && field.field_id != 0)
             })
             .map(|fr| fr.control_idx)
             .collect();
@@ -2940,12 +2940,12 @@ impl Paragraph {
         }
         for fr in &self.field_ranges {
             if empty_blocks.contains(&fr.control_idx) {
-                if let Some(field_id) = self.spanning_field_id(fr.control_idx) {
+                if let Some((field_id, ctrl_id)) = self.spanning_field_id(fr.control_idx) {
                     new_orphan_ends.push(OrphanFieldEnd {
                         char_idx: 0,
                         begin_id_ref: field_id,
                         field_id: fr.end_field_id,
-                        begin_ctrl_id: crate::parser::tags::FIELD_BOOKMARK,
+                        begin_ctrl_id: ctrl_id,
                         ..Default::default()
                     });
                 }
@@ -2961,14 +2961,14 @@ impl Paragraph {
             } else if fr.end_char_idx <= split_pos {
                 // 완전히 원래 문단 쪽
                 kept_field_ranges.push(fr.clone());
-            } else if let Some(field_id) = self.spanning_field_id(fr.control_idx) {
-                // 블록 책갈피는 한컴처럼 두 문단에 걸친다. 시작은 이 문단에 남고 끝 표지는
+            } else if let Some((field_id, ctrl_id)) = self.spanning_field_id(fr.control_idx) {
+                // 블록 책갈피와 채운 누름틀은 한컴처럼 두 문단에 걸친다. 시작은 이 문단에 남고 끝 표지는
                 // 새 문단의 고아 끝이 된다(끝 슬롯은 자리 그대로 새 문단에 있다).
                 new_orphan_ends.push(OrphanFieldEnd {
                     char_idx: fr.end_char_idx - split_pos,
                     begin_id_ref: field_id,
                     field_id: fr.end_field_id,
-                    begin_ctrl_id: crate::parser::tags::FIELD_BOOKMARK,
+                    begin_ctrl_id: ctrl_id,
                     ..Default::default()
                 });
             } else {
@@ -3140,16 +3140,15 @@ impl Paragraph {
         new_para
     }
 
-    /// 문단을 나눠도 두 문단에 걸쳐 남는 필드(블록 책갈피 `%bmk`)면 그 인스턴스 ID.
-    ///
-    /// 고아 끝 표지는 이 ID로 짝을 찾으므로 ID가 없는 필드는 걸치게 두지 않는다. 누름틀·
-    /// 하이퍼링크 같은 다른 필드는 지금처럼 나눈 자리에서 끝낸다.
-    fn spanning_field_id(&self, control_idx: usize) -> Option<u32> {
+    /// 문단을 나눠도 양쪽에 걸쳐 남는 필드의 인스턴스 ID와 원래 컨트롤 코드.
+    /// 고아 끝 표지는 이 ID로 짝을 찾으므로 ID가 없는 필드에는 적용하지 않는다.
+    fn spanning_field_id(&self, control_idx: usize) -> Option<(u32, u32)> {
         match self.controls.get(control_idx) {
             Some(Control::Field(field))
-                if field.field_type == FieldType::Bookmark && field.field_id != 0 =>
+                if matches!(field.field_type, FieldType::Bookmark | FieldType::ClickHere)
+                    && field.field_id != 0 =>
             {
-                Some(field.field_id)
+                Some((field.field_id, field.ctrl_id))
             }
             _ => None,
         }
@@ -3982,7 +3981,9 @@ impl Paragraph {
     /// 분배한다. FIELD_END·제목 차례 표시는 원시 슬롯을 차지하지만 `controls[]`의
     /// 개체가 아니므로 뒤 개체의 위치를 가져가면 안 된다.
     ///
-    /// `char_offsets` 가 비어있는 폴백 경로에서는 본문 흐름에서 1칸을 차지하는
+    /// 텍스트가 비어 있으면 모든 개체의 텍스트 인덱스는 0이다. 개체 사이의 편집 위치는
+    /// `logical_control_positions`가 구분한다. 텍스트는 있지만 `char_offsets`가 비어있는
+    /// 폴백 경로에서는 본문 흐름에서 1칸을 차지하는
     /// Shape/Table/Picture/Equation/Footnote/Endnote 만 폭 1을 가산하고,
     /// 그 외 컨트롤은 모두 position 0 에 누적된다 (정밀도 손실 분기).
     ///
@@ -3997,6 +3998,45 @@ impl Paragraph {
         }
     }
 
+    /// 기존 개체 편집 API의 위치 규약을 보존한다. 글자 없는 문단에서도
+    /// 떠 있는 그림·표 등의 순서를 지정할 수 있도록 기존 폴백 순번을 쓴다.
+    /// 공개 control_text_positions와 캐럿 논리 좌표는 각각의 계약을 유지한다.
+    pub(crate) fn control_edit_positions(&self) -> Vec<usize> {
+        if self.char_offsets.is_empty() {
+            match self.control_positions_without_offsets(&crate::storage::Unbounded) {
+                Ok(positions) => positions,
+                Err(never) => match never {},
+            }
+        } else {
+            self.control_text_positions()
+        }
+    }
+
+    fn control_positions_without_offsets<S: crate::storage::Storage>(
+        &self,
+        storage: &S,
+    ) -> Result<Vec<usize>, S::Error> {
+        let mut pos = 0usize;
+        let mut positions = storage.vec(self.controls.len())?;
+        for ctrl in &self.controls {
+            positions.push(pos);
+            if matches!(
+                ctrl,
+                Control::Shape(_)
+                    | Control::Table(_)
+                    | Control::Picture(_)
+                    | Control::Equation(_)
+                    | Control::Form(_)
+                    | Control::Footnote(_)
+                    | Control::Endnote(_)
+                    | Control::AutoNumber(_)
+            ) {
+                pos += 1;
+            }
+        }
+        Ok(positions)
+    }
+
     pub(crate) fn try_control_text_positions<S: crate::storage::Storage>(
         &self,
         storage: &S,
@@ -4008,28 +4048,14 @@ impl Paragraph {
             return storage.vec(0);
         }
 
-        if offsets.is_empty() {
-            // char_offsets가 없는 경우: 인라인 컨트롤을 순차적으로 배치
-            // secd/cold 등 비인라인 컨트롤은 position 0, 인라인 컨트롤은 순차 증가
-            let mut pos = 0usize;
+        if self.text.is_empty() && offsets.is_empty() {
             let mut positions = storage.vec(total_controls)?;
-            for ctrl in &self.controls {
-                positions.push(pos);
-                if matches!(
-                    ctrl,
-                    Control::Shape(_)
-                        | Control::Table(_)
-                        | Control::Picture(_)
-                        | Control::Equation(_)
-                        | Control::Form(_)
-                        | Control::Footnote(_)
-                        | Control::Endnote(_)
-                        | Control::AutoNumber(_)
-                ) {
-                    pos += 1;
-                }
-            }
+            positions.resize(total_controls, 0);
             return Ok(positions);
+        }
+
+        if offsets.is_empty() {
+            return self.control_positions_without_offsets(storage);
         }
 
         let chars: Vec<char> = storage.collect(self.text.chars())?;

@@ -1,0 +1,125 @@
+{
+  "source_head": "e19126739b15bb41792a1b2141237e2448074e87",
+  "candidate_head": "2d5c0a40f4c089d01ba5b5df393399c813b5b37c",
+  "previous_head": "e45504ef5c26088f8526d8b69a5bc863426deb28",
+  "source_wasm_sha256": "52a114a02a20c286a285178bcb36b222dec807034cd0f6310530fe104d18c4f5",
+  "candidate_wasm_sha256": "ffb17de77b431b46c16f71502abe00030edced45c327ae1515a9f645c60c4834",
+  "candidate_native_sha256": "c121d2df9c2d3a8262cbff46292027ad883cde07ae24b604f9b5d257fe0f4bef",
+  "fonts": [
+    {
+      "name": "H2GTRE.TTF",
+      "source_sha256": "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171",
+      "actual_sha256": "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171",
+      "exact": true
+    },
+    {
+      "name": "H2GTRM.TTF",
+      "source_sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5",
+      "actual_sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5",
+      "exact": true
+    },
+    {
+      "name": "HANBatang.ttf",
+      "source_sha256": "0dbeb7b129fcec63f8d6b7f1d3b5bb991c1d599e725286518ccc598de643f014",
+      "actual_sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104",
+      "exact": false
+    },
+    {
+      "name": "HBATANG.TTF",
+      "source_sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+      "actual_sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+      "exact": true
+    },
+    {
+      "name": "HYWULM.TTF",
+      "source_sha256": "b6e5c595d3b8986aa31830c228cdf30abefcb182bcfe1c016f464fd8395679b0",
+      "actual_sha256": "b6e5c595d3b8986aa31830c228cdf30abefcb182bcfe1c016f464fd8395679b0",
+      "exact": true
+    }
+  ],
+  "original_environment_sha256": "87b6c468b49d6cb18f7f124f6900f61076c4f60526f872b5b47a42c5ec82a28e",
+  "mac_environment_sha256": "3f05ad6c130a72d5626d58c6f5ec714a5d03edeeeaeb13c8d442a9fa520faa06",
+  "cases": [
+    {
+      "backend": "native",
+      "key": "urban",
+      "before": [
+        "96.48",
+        "97.50"
+      ],
+      "candidate": [
+        "99.98",
+        "100.00"
+      ],
+      "before_png_identical": false,
+      "base": [
+        "96.48",
+        "97.50"
+      ]
+    },
+    {
+      "backend": "native",
+      "key": "control",
+      "before": [
+        "100.00",
+        "99.98"
+      ],
+      "candidate": [
+        "100.00",
+        "99.98"
+      ],
+      "before_png_identical": true,
+      "base": [
+        "100.00",
+        "99.98"
+      ]
+    },
+    {
+      "backend": "wasm",
+      "key": "urban",
+      "before": [
+        "96.52",
+        "97.55"
+      ],
+      "candidate": [
+        "99.98",
+        "100.00"
+      ],
+      "before_png_identical": false,
+      "source_same_condition": [
+        "99.98",
+        "100.00"
+      ],
+      "source_png_identical": true,
+      "base": [
+        "96.52",
+        "97.55"
+      ]
+    },
+    {
+      "backend": "wasm",
+      "key": "control",
+      "before": [
+        "99.86",
+        "99.98"
+      ],
+      "candidate": [
+        "99.86",
+        "99.98"
+      ],
+      "before_png_identical": true,
+      "source_same_condition": [
+        "99.86",
+        "99.98"
+      ],
+      "source_png_identical": true,
+      "base": [
+        "99.86",
+        "99.98"
+      ]
+    }
+  ],
+  "base_head": "69604b1408d2ba01fb7b45e74d67055624ed8fc6",
+  "base_native_sha256": "7bdd0c07be49ed8706297c623d0f685a8764addded292fe1c57721db4348704c",
+  "base_wasm_sha256": "28108a00d0b18b4e831cc66fb6311db9bc97207abda643699544df72cc49daaf"
+}

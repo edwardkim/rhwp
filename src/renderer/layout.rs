@@ -1749,7 +1749,7 @@ pub(crate) fn stored_pushed_anchor_line_offset_hu(
 }
 
 /// 그림 위·아래 캡션은 그림과 함께 세로 공간을 차지한다. 좌우 캡션은 제외한다.
-fn picture_vertical_caption_hu(picture: &crate::model::image::Picture, dpi: f64) -> i64 {
+pub(crate) fn picture_vertical_caption_hu(picture: &crate::model::image::Picture, dpi: f64) -> i64 {
     use crate::model::shape::CaptionDirection;
     let Some(caption) = picture.caption.as_ref() else {
         return 0;
@@ -7531,6 +7531,7 @@ impl LayoutEngine {
         // HWP5(`parser/control.rs`)·HWPX(`parser/hwpx/section.rs` 의 `2 << 21`) 양쪽이
         // 같은 자리에 싣는다.
         let mut footer_valign: u32 = 0;
+        let mut footer_line_bottom = f64::MIN;
         if !hidden {
             if let Some(hf_ref) = &page_content.active_footer {
                 {
@@ -7545,7 +7546,7 @@ impl LayoutEngine {
                                 outer_control_index: hf_ref.control_index,
                                 kind: crate::renderer::render_tree::HeaderFooterKind::Footer,
                             };
-                            self.layout_header_footer_paragraphs(
+                            footer_line_bottom = self.layout_header_footer_paragraphs(
                                 tree,
                                 &mut footer_node,
                                 &footer.paragraphs,
@@ -7584,7 +7585,10 @@ impl LayoutEngine {
                 .children
                 .iter()
                 .map(|c| c.bbox.y + c.bbox.height)
-                .fold(f64::MIN, f64::max);
+                .fold(f64::MIN, f64::max)
+                // 그린 글리프가 없는 공백 줄도 줄 상자를 차지한다(쪽번호 아래 띠 도형만
+                // 그려진 문단의 공백 줄이 내용 아래끝이다).
+                .max(footer_line_bottom);
             let slack = band_bottom - content_bottom;
             // 내용이 밴드보다 크면 종전대로 위에서 시작한다 — 위로 밀어 올리지 않는다.
             let dy = if slack > 0.0 {
@@ -8507,7 +8511,13 @@ impl LayoutEngine {
                 .and_then(|top| {
                     paragraph_border::standalone_tac_outline_end(para, ps, styles, top, self.dpi)
                 })
-                .map_or(bottom, |outline_end| bottom.max(outline_end));
+                .map_or(bottom, |outline_end| {
+                    if ps.border_ignore_margin {
+                        outline_end
+                    } else {
+                        bottom.max(outline_end)
+                    }
+                });
             let line_index = composed
                 .and_then(|cp| {
                     crate::renderer::composer::composed_tac_line_assignment(para, cp)
@@ -9015,7 +9025,7 @@ impl LayoutEngine {
                         if bottom <= top {
                             continue;
                         }
-                        let mut band_nodes = Self::border_fill_background_nodes(
+                        let mut band_nodes = self.border_fill_background_nodes(
                             tree,
                             style,
                             BoundingBox::new(range.1, top, range.3, bottom - top),
@@ -9577,7 +9587,18 @@ impl LayoutEngine {
                         // floating table is a Shape item with no flow advance.
                         col_content.items.iter().any(|item| {
                             matches!(item, PageItem::FullParagraph { para_index: owner } if owner == para_index)
-                        }).then_some(line.vertical_pos)
+                        }).then(|| {
+                            let spacing = styles.para_styles.get(para.para_shape_id as usize)
+                                .map_or(0, |style| px_to_hwpunit(style.spacing_before, self.dpi));
+                            if spacing > 0 && line.vertical_pos == spacing
+                                && para.controls.iter().any(|control| matches!(control, Control::Table(table)
+                                    if matches!(table.common.vert_rel_to, VertRelTo::Page | VertRelTo::Paper)))
+                            {
+                                0
+                            } else {
+                                line.vertical_pos
+                            }
+                        })
                     }
                     // PartialTable/other Shape: 지연 보정 사용
                     _ => None,
@@ -12094,6 +12115,61 @@ impl LayoutEngine {
                 &col_content.stored_column_top_spacings,
                 &col_content.float_pushed_line_spacings,
             );
+            if let PageItem::Table {
+                para_index,
+                control_index,
+            } = item
+            {
+                let host = &paragraphs[*para_index];
+                if self.profile.get().hwp5_stored_pagination_layout()
+                    && !self.profile.get().session_edited()
+                    && !host.stored_text_partition_is_dirty()
+                    && host.text.is_empty()
+                    && *control_index == 1
+                {
+                    if let (
+                        [line],
+                        [Control::Picture(picture), Control::Table(table)],
+                        Some(next),
+                    ) = (
+                        host.line_segs.as_slice(),
+                        host.controls.as_slice(),
+                        paragraphs
+                            .get(*para_index + 1)
+                            .and_then(|p| p.line_segs.first()),
+                    ) {
+                        let common = &picture.common;
+                        let (_, height) = picture_flow_frame_size_hu(picture);
+                        let picture_top =
+                            i64::from(line.vertical_pos) + i64::from(common.vertical_offset as i32);
+                        let picture_end =
+                            picture_top + i64::from(height) + i64::from(common.margin.bottom);
+                        let source_end = col_area.y + hwpunit_to_px(next.vertical_pos, self.dpi);
+                        if table.common.treat_as_char
+                            && !common.treat_as_char
+                            && common.text_wrap == TextWrap::TopAndBottom
+                            && common.vert_rel_to == VertRelTo::Para
+                            && common.vert_align == VertAlign::Top
+                            && common.flow_with_text
+                            && !common.allow_overlap
+                            && (line.tag | next.tag)
+                                & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY
+                                == 0
+                            && picture_top
+                                >= i64::from(line.vertical_pos) + i64::from(line.line_height)
+                            && picture_end == i64::from(next.vertical_pos)
+                            && (item_start_y_for_band - source_end).abs() <= self.dpi / 7200.0
+                            && (new_y
+                                - source_end
+                                - hwpunit_to_px(i32::from(table.outer_margin_top), self.dpi))
+                            .abs()
+                                <= self.dpi / 7200.0
+                        {
+                            new_y = item_start_y_for_band;
+                        }
+                    }
+                }
+            }
             if let Some(line) = saved_mixed_line {
                 new_y = col_area.y
                     + hwpunit_to_px(

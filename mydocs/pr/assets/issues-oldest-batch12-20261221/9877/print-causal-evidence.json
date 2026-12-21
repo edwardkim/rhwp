@@ -1,0 +1,63 @@
+{
+  "original_vs_no_autonum": {
+    "pdf_a": "hwp_table_test-2024.pdf",
+    "pdf_b": "master-no-autonum-controlled-2024.pdf",
+    "sha256_a": "5d0c0388a9437745a24749751059f3a5dc95b9372f0fd8c7b492f63ca1417df6",
+    "sha256_b": "33aa4071209604dfabcee5e8dfa4cb8043a43fc979f7f2c26effa2d397026111",
+    "pages": [
+      {
+        "page": 1,
+        "different_pixels": 0,
+        "difference_bbox": null
+      },
+      {
+        "page": 2,
+        "different_pixels": 0,
+        "difference_bbox": null
+      },
+      {
+        "page": 3,
+        "different_pixels": 0,
+        "difference_bbox": null
+      }
+    ]
+  },
+  "resaved_setting_on_vs_off": {
+    "pdf_a": "master-resave-2024.pdf",
+    "pdf_b": "master-print-autoheadnote-off-2024.pdf",
+    "sha256_a": "632cb4e412e28bccd54f62a017f1f2456b94e7804f39f72c3fa38589f0714c9d",
+    "sha256_b": "b8fdc4cddbb668ea597cca15e0b7c3450d0b08dfff4db19da0bc83163c9df136",
+    "pages": [
+      {
+        "page": 1,
+        "different_pixels": 31,
+        "difference_bbox": [
+          674,
+          65,
+          680,
+          74
+        ]
+      },
+      {
+        "page": 2,
+        "different_pixels": 44,
+        "difference_bbox": [
+          673,
+          65,
+          680,
+          74
+        ]
+      },
+      {
+        "page": 3,
+        "different_pixels": 43,
+        "difference_bbox": [
+          673,
+          65,
+          680,
+          74
+        ]
+      }
+    ]
+  }
+}
