@@ -10,7 +10,9 @@ fn first_run_y(node: &RenderNode, para: usize) -> Option<f64> {
     {
         return Some(node.bbox.y);
     }
-    node.children.iter().find_map(|child| first_run_y(child, para))
+    node.children
+        .iter()
+        .find_map(|child| first_run_y(child, para))
 }
 
 #[test]

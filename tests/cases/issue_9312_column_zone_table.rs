@@ -24,11 +24,25 @@ fn new_column_zone_uses_section_spacing_and_drops_old_exclusion() {
         let doc = DocumentCore::from_bytes(&std::fs::read(path).unwrap()).unwrap();
         assert_eq!(doc.page_count(), 2, "{name}");
         let root = doc.build_page_render_tree(0).unwrap().root;
-        let mark = find(&root, &|n| matches!(&n.node_type, RenderNodeType::TextRun(run)
-            if run.text == "MARK")).unwrap();
-        let table = find(&root, &|n| matches!(&n.node_type, RenderNodeType::Table(t)
-            if t.para_index == Some(3))).unwrap();
-        assert!((mark.bbox.y - mark_y).abs() <= 0.5, "{name}: {:?}", mark.bbox);
-        assert!((table.bbox.y - left_table_y).abs() <= 0.5, "{name}: {:?}", table.bbox);
+        let mark = find(&root, &|n| {
+            matches!(&n.node_type, RenderNodeType::TextRun(run)
+            if run.text == "MARK")
+        })
+        .unwrap();
+        let table = find(&root, &|n| {
+            matches!(&n.node_type, RenderNodeType::Table(t)
+            if t.para_index == Some(3))
+        })
+        .unwrap();
+        assert!(
+            (mark.bbox.y - mark_y).abs() <= 0.5,
+            "{name}: {:?}",
+            mark.bbox
+        );
+        assert!(
+            (table.bbox.y - left_table_y).abs() <= 0.5,
+            "{name}: {:?}",
+            table.bbox
+        );
     }
 }

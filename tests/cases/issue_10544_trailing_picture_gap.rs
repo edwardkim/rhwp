@@ -18,12 +18,21 @@ fn trailing_picture_reserves_band_after_following_heading() {
     let doc = DocumentCore::from_bytes(&std::fs::read(path).unwrap()).unwrap();
     assert_eq!(doc.page_count(), 3);
     let root = doc.build_page_render_tree(1).unwrap().root;
-    let picture = find(&root, &|n| matches!(&n.node_type, RenderNodeType::Image(img)
-        if img.para_index == Some(58) && img.control_index == Some(0))).unwrap();
-    let heading = find(&root, &|n| matches!(&n.node_type, RenderNodeType::TextRun(run)
-        if run.para_index == Some(60) && run.text.contains("2.3.4"))).unwrap();
-    let following = find(&root, &|n| matches!(&n.node_type, RenderNodeType::TextRun(run)
-        if run.para_index == Some(61) && !run.text.trim().is_empty())).unwrap();
+    let picture = find(&root, &|n| {
+        matches!(&n.node_type, RenderNodeType::Image(img)
+        if img.para_index == Some(58) && img.control_index == Some(0))
+    })
+    .unwrap();
+    let heading = find(&root, &|n| {
+        matches!(&n.node_type, RenderNodeType::TextRun(run)
+        if run.para_index == Some(60) && run.text.contains("2.3.4"))
+    })
+    .unwrap();
+    let following = find(&root, &|n| {
+        matches!(&n.node_type, RenderNodeType::TextRun(run)
+        if run.para_index == Some(61) && !run.text.trim().is_empty())
+    })
+    .unwrap();
     assert!((heading.bbox.y - 447.6).abs() <= 0.5);
     assert!(heading.bbox.y + heading.bbox.height <= picture.bbox.y + 0.5);
     assert!((following.bbox.y - 589.0).abs() <= 0.5);
