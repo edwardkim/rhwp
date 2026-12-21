@@ -1,0 +1,192 @@
+// Re-render a saved print frame with one text call omitted at a time.
+// No byte from these rerenders enters the measured PNG or the print tree.
+import {readFontProbe} from './visual-sweep-font-probe.mjs';
+
+// Only the function below runs inside Chromium. Keep all its dependencies local.
+export async function inspectInk({number, scale, targets, alternatives}) {
+  const source = document.getElementById('page');
+  const {width, height} = source;
+  const documentCore = globalThis.sweepDocument;
+  if (!Array.isArray(targets) || !targets.length || targets.length > 128) {
+    throw Error('Select 1 to 128 ink samples per page');
+  }
+  for (const {x, y, glyph} of targets) {
+    if (![x, y].every(Number.isInteger) || x < 0 || x >= width || y < 0 || y >= height ||
+        typeof glyph !== 'string' || Array.from(glyph).length !== 1) throw Error('Invalid ink sample');
+  }
+  const rgba = canvas => {
+    const context = canvas.getContext('2d');
+    if (context.isContextLost?.()) throw Error('Lost canvas while inspecting ink');
+    return context.getImageData(0, 0, width, height).data;
+  };
+  const before = rgba(source);
+  const level = (buffer, idx) => {
+    const alpha = buffer[idx + 3];
+    const value = Math.min(buffer[idx], buffer[idx + 1], buffer[idx + 2]);
+    return Math.round((value * alpha + 255 * (255 - alpha)) / 255);
+  };
+  const originalLevels = targets.map(({x, y}) => level(before, (width * y + x) * 4));
+  const calls = [];
+  const jobs = [];
+  const methods = ['fillText', 'strokeText'];
+  const prototype = CanvasRenderingContext2D.prototype;
+  const originals = new Map(methods.map(name => [name, prototype[name]]));
+  const programs = [];
+  let canvas, count, skip, first, forced;
+  function replay(omitted, record, override) {
+    canvas = document.createElement('canvas');
+    const context = canvas.getContext('2d', {willReadFrequently: true});
+    if (!context.getContextAttributes().willReadFrequently) throw Error('Missing repeated readback');
+    count = 0;
+    skip = omitted;
+    first = record;
+    forced = override;
+    documentCore.renderPageToCanvasFilteredWithProfile(number - 1, canvas, scale, 'all', 'print');
+    if (canvas.width !== width || canvas.height !== height || count !== calls.length) {
+      throw Error('Print replay changed dimensions or draw order');
+    }
+    const after = rgba(canvas);
+    if (omitted === -1 && !after.every((v, i) => before[i] === v)) throw Error('Control replay did not match the original frame');
+    return after;
+  }
+  try {
+    for (const [method, draw] of originals) {
+      prototype[method] = function (...args) {
+        if (this.canvas !== canvas) return draw.apply(this, args);
+        const id = count++;
+        const [text, x, y] = args;
+        const transform = this.getTransform();
+        const signature = JSON.stringify([method, args, this.font, ...transform.toFloat64Array()]);
+        if (!first && calls[id] !== signature) throw Error('Text calls changed during ink inspection');
+        if (first) {
+          calls.push(signature);
+          const interested = targets.filter(t => String(text).includes(t.glyph));
+          if (interested.length) {
+            const measure = this.measureText(String(text));
+            const xs = [x - measure.actualBoundingBoxLeft, x + measure.actualBoundingBoxRight];
+            const ys = [y - measure.actualBoundingBoxAscent, y + measure.actualBoundingBoxDescent];
+            const corners = xs.flatMap(x => ys.map(y => transform.transformPoint({x, y})));
+            const limits = [Math.min(...corners.map(p => p.x)), Math.min(...corners.map(p => p.y)),
+              Math.max(...corners.map(p => p.x)), Math.max(...corners.map(p => p.y))];
+            const origin = transform.transformPoint({x, y});
+            // Loose neighborhood only. An omitted-call difference is the evidence.
+            const near = interested.filter(t => t.x >= limits[0] - 10 && t.x <= limits[2] + 10 &&
+              t.y >= limits[1] - 10 && t.y <= limits[3] + 10);
+            if (near.length) {
+              jobs.push({id, method, length: Array.from(String(text)).length, font: this.font,
+                glyphs: [...new Set(near.map(t => t.glyph))], origin: [origin.x, origin.y], limits});
+            }
+          }
+        }
+        if (id !== skip) return draw.apply(this, args);
+        if (forced) {
+          this.save();
+          try {
+            this.font = forced;
+            if (!this.font.includes('InkReview_')) throw Error('The selected face was not applied');
+            return draw.apply(this, args);
+          } finally {
+            this.restore();
+          }
+        }
+      };
+    }
+    replay(-1, true);
+    if (!calls.length || jobs.length > 96) throw Error('Select a smaller ink neighborhood or verify canvas text calls');
+    if (jobs.length * alternatives.length > 128) throw Error('Too many single-call font controls');
+    for (const {sha256, url, weight, style} of alternatives) {
+      const response = await fetch(url);
+      if (!response.ok) throw Error('Missing font program for ink inspection');
+      const data = await response.arrayBuffer();
+      const digest = await crypto.subtle.digest('SHA-256', data);
+      const hex = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+      if (hex !== sha256) throw Error('Ink inspection received a different font program');
+      const face = new FontFace('InkReview_' + sha256, data, {weight: String(weight), style});
+      await face.load();
+      document.fonts.add(face);
+      programs.push({sha256, face});
+    }
+    for (const job of jobs) {
+      const after = replay(job.id, false);
+      let changed = 0;
+      const removed = [];
+      for (let idx = 0; idx < before.length; idx += 4) {
+        if (before[idx] === after[idx] && before[idx + 1] === after[idx + 1] &&
+            before[idx + 2] === after[idx + 2] && before[idx + 3] === after[idx + 3]) continue;
+        const from = level(before, idx), to = level(after, idx);
+        if (from !== to) changed++;
+        if (from < 232 && to >= 232) removed.push([(idx / 4) % width, Math.floor(idx / (4 * width))]);
+      }
+      job.changed = changed;
+      job.removed = removed.length;
+      job.samples = [];
+      targets.forEach(({x, y, glyph}, i) => {
+        if (!job.glyphs.includes(glyph) || !removed.length) return;
+        let d2 = Infinity;
+        const nearest = [];
+        for (const [rx, ry] of removed) {
+          const delta = (rx - x) ** 2 + (ry - y) ** 2;
+          if (delta < d2) {
+            d2 = delta;
+            nearest.length = 0;
+          }
+          if (delta === d2) nearest.push([rx, ry]);
+        }
+        const to = level(after, (width * y + x) * 4);
+        job.samples.push({i, after: to, d2, nearest: nearest[0], tied: nearest.slice(1)});
+      });
+      job.controls = [];
+      if (job.length === 1 && changed) {
+        const prefix = job.font.match(/^.*?\dpx\s+/)?.[0];
+        if (prefix) for (const {sha256, face} of programs) {
+          const css = prefix + face.family;
+          const controlled = replay(job.id, false, css);
+          let differences = 0;
+          for (let idx = 0; idx < before.length; idx += 4) {
+            if (before[idx] !== controlled[idx] || before[idx + 1] !== controlled[idx + 1] ||
+                before[idx + 2] !== controlled[idx + 2] || before[idx + 3] !== controlled[idx + 3]) differences++;
+          }
+          job.controls.push({sha256, css, differences});
+        }
+      }
+    }
+    replay(-1, false);
+    return {number, width, height, calls: calls.length, targets, originalLevels, jobs};
+  } finally {
+    for (const [method, draw] of originals) prototype[method] = draw;
+    // The caller checks the temporary aliases with CDP, then removes them before the next page.
+    globalThis.reviewInkFaces = programs.map(p => p.face);
+  }
+}
+
+export async function readInkProbe(page, input, ids, supplied, loaded) {
+  if (!Array.isArray(ids) || ids.length > 8 || ids.some(id => typeof id !== 'string' || !/^[0-9a-f]{64}$/.test(id))) {
+    throw Error('Choose up to eight SHA-256 values for font controls');
+  }
+  const alternatives = Array.from(new Set(ids), sha256 => {
+    const record = supplied.find(face => face.sha256 === sha256);
+    if (!record || !loaded.some(face => face.sha256 === sha256)) {
+      throw Error('Only loaded font programs can be used as controls');
+    }
+    const {url, weight, style} = record;
+    return {sha256, url, weight, style};
+  });
+  try {
+    const trace = await page.evaluate(inspectInk, {...input, alternatives});
+    trace.resolved = [];
+    // CSS on a span is supporting evidence. Compare RGBA from each actual Canvas call too.
+    for (const symbol of new Set(input.targets.map(t => t.glyph))) {
+      const requested = trace.jobs.filter(job => job.glyphs.includes(symbol))
+        .flatMap(job => [job.font, ...job.controls.map(c => c.css)]);
+      await page.evaluate(fonts => { globalThis.reviewGlyphRequests = new Set(fonts); }, requested);
+      trace.resolved.push(await readFontProbe(page, symbol));
+    }
+    return trace;
+  } finally {
+    await page.evaluate(() => {
+      for (const face of globalThis.reviewInkFaces ?? []) document.fonts.delete(face);
+      delete globalThis.reviewInkFaces;
+      delete globalThis.reviewGlyphRequests;
+    });
+  }
+}

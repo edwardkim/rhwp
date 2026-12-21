@@ -570,6 +570,18 @@ async function main() {
           const bytes = Buffer.from(result.png, 'base64');
           if (!bytes.subarray(0, 8).equals(Buffer.from([137,80,78,71,13,10,26,10]))) throw Error(`p${number} PNG signature 손상`);
           const suffix = String(number).padStart(3, '0');
+          // This optional diagnostic runs after PNG capture and never replaces its output.
+          if (process.env.RHWP_REVIEW_INK_PIXELS) {
+            const targets = JSON.parse(process.env.RHWP_REVIEW_INK_PIXELS)[number];
+            if (targets) {
+              if (glyph) throw Error('Run the CSS and ink probes separately');
+              const {readInkProbe} = await import('./visual-sweep-ink-probe.mjs');
+              const ids = JSON.parse(process.env.RHWP_REVIEW_INK_PROGRAMS || '[]');
+              const trace = await readInkProbe(page, {number, scale: settings.scale, targets},
+                ids, workerFonts, fontInfo.loaded);
+              writeFileSync(join(output, 'ink-' + suffix + '.json'), JSON.stringify(trace, null, 2));
+            }
+          }
           writeFileSync(join(output, 'rhwp_png', `rhwp_${suffix}.png`), bytes);
           writeFileSync(join(output, 'render_tree', `render_tree_${suffix}.json`), result.tree);
           pageRecords.push({page: number, pngSha256: sha(bytes), width: result.width, height: result.height,
