@@ -1,5 +1,5 @@
 {
-  "render_product_head": "8e4d207f11105b2c8e70abfa6b26bdbe487dd6ae",
+  "render_product_head": "8397026e2cd8947b60c21fa40da54c5d38563b2d",
   "official_baseline_sha256": "4159dd6d767ac9a01de23fb5976d222573f1a56324b72e31fdef31d9c2c5adc2",
   "manifest_sha256": "d14c4b1d39d2ebb30840164d8cdda976d10697209a2a9f4b936393beccf57451",
   "documents": 24,
@@ -10,7 +10,8 @@
   "missing": 0,
   "reuse_scope": {
     "equation_source_inspection": "sample16 has fraction frames baseline 67; agri has baseline 66, no leading dual-limit integrals. No other protected documents contain equations. Source information and full page tree were inspected.",
-    "source_metadata_required": "HWP5 saved major 7..9 and bold U+2022 with full ratio and negative spacing. HWP3 sample10 and 2024 handbook excluded by source type/version."
+    "source_metadata_required": "HWP5 saved major 7..9 and bold U+2022 with full ratio and negative spacing. HWP3 sample10 and 2024 handbook excluded by source type/version.",
+    "final_routing_correction": "원시 제어 슬롯 기반 수식 소유 줄 보정. 수식이 있는 보호문서 4개 및 모든 직접 비교 입력의 최종 Native dump-pages 전체 바이트 동일. 수식 원본 2020·2024 Native/fresh WASM 전쪽 PNG·TSV도 동일. final-routing-identity.json 참조."
   },
   "results": [
     {
