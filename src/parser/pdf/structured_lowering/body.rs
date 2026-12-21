@@ -201,11 +201,10 @@ fn prepare<'a>(
     {
         return Err("source text clip requires positional editable owner".into());
     }
-    if p.span_indices.iter().any(|&i| {
-        page.span_fonts[i]
-            .as_ref()
-            .is_some_and(|font| !font.type3_empty_unicode.is_empty())
-    }) {
+    if p.span_indices
+        .iter()
+        .any(|&i| has_type3_empty_character(page, i))
+    {
         return Err("mixed Type3 paint requires per-character positional owner".into());
     }
     let allocation = Allocation(&page.import_budget);

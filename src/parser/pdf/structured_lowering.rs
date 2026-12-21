@@ -37,6 +37,15 @@ struct SourceStyles {
 
 type GlyphWidthKey = (u32, usize, char, Option<(u8, i8)>);
 
+fn has_type3_empty_character(page: &ExtractedPage, span: usize) -> bool {
+    page.span_fonts[span].as_ref().is_some_and(|font| {
+        page.spans[span]
+            .text
+            .chars()
+            .any(|ch| font.type3_empty_unicode.binary_search(&ch).is_ok())
+    })
+}
+
 type StyleCheckpoint = (usize, usize, usize, usize);
 fn checkpoint(doc: &Document, typography: &std::cell::RefCell<Vec<Value>>) -> StyleCheckpoint {
     (
@@ -1553,11 +1562,7 @@ impl TableBuilder<'_> {
             .filter(|((table, _), _)| *table == candidate)
             .flat_map(|(_, region)| &region.paragraphs)
             .flat_map(|p| &p.span_indices)
-            .any(|&i| {
-                page.span_fonts[i]
-                    .as_ref()
-                    .is_some_and(|font| !font.type3_empty_unicode.is_empty())
-            })
+            .any(|&i| has_type3_empty_character(page, i))
         {
             return Err("mixed Type3 paint requires per-character positional owner".into());
         }
