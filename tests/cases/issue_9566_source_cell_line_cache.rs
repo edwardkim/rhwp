@@ -1,4 +1,8 @@
 //! 관계형·고정형: 실제 원본 및 독립 기대값 검증.
+//! 주석 갱신 2026-12-22T11:52:22+09:00. 직전 파일 커밋 2026-12-22T11:46:36+09:00 3d4260ecf30352dced9e61c14b5a1fc20303e96a.
+//! 위 또는 아래 안 여백만 키운 편집본은 실제 대상 셀의 높이와 다음 표까지의 간격을 비교한다.
+//! 독립 인쇄 결과가 없는 편집본의 절대 위치는 고정하지 않는다.
+//!
 //! 주석 갱신 2026-12-21T15:09:45+09:00. 직전 파일 커밋 2026-12-21T04:50:53+09:00 69604b1408d2ba01fb7b45e74d67055624ed8fc6.
 //! 측정일 2026-12-20, 96 DPI Visual Sweep raw 실루엣: 9566, Native 2쪽 최저 99.64%, fresh WASM 2쪽 최저 99.53%.
 //! Native 쪽별 점수: 99.64, 100.00%.
@@ -184,6 +188,51 @@ fn chart_and_following_table(root: &RenderNode) -> (&RenderNode, &RenderNode) {
             .unwrap()
     };
     (table_at(19), table_at(20))
+}
+
+#[test]
+fn vertical_padding_keeps_the_following_table_outside_the_grown_chart() {
+    for (index, row, col) in [(11, 0, 11), (88, 2, 8)] {
+        for spec in [r#"{"paddingTop":2400}"#, r#"{"paddingBottom":2400}"#] {
+            let mut doc =
+                DocumentCore::from_bytes(include_bytes!("../../samples/multi-table-001.hwp"))
+                    .unwrap();
+            let geometry = |doc: &DocumentCore| {
+                let page = doc.build_page_render_tree(1).unwrap();
+                let (chart, next) = chart_and_following_table(&page.root);
+                let target = chart.children.iter().find(|node| {
+                    matches!(&node.node_type, RenderNodeType::TableCell(c) if c.row == row && c.col == col)
+                }).unwrap();
+                (
+                    target.bbox.height,
+                    next.bbox.y - (chart.bbox.y + chart.bbox.height),
+                )
+            };
+            let (initial, gap) = geometry(&doc);
+            assert!(gap > 0.0);
+            let check = |doc: &DocumentCore, step: &str| {
+                let (height, gap) = geometry(doc);
+                assert!(
+                    height > initial,
+                    "{step} 셀 {index} {spec} 높이 {initial} → {height}"
+                );
+                assert!(gap >= -1e-6, "{step} 셀 {index} {spec} 표 사이 간격 {gap}");
+            };
+
+            doc.set_cell_properties_native(0, 19, 0, index, spec)
+                .unwrap();
+            check(&doc, "편집 직후");
+            let mut fresh = DocumentCore::new_empty();
+            fresh.set_document(doc.document().clone());
+            check(&fresh, "새 조판");
+            for (step, bytes) in [
+                ("HWP", doc.export_hwp_with_adapter_snapshot().unwrap()),
+                ("HWPX", doc.export_hwpx_native().unwrap()),
+            ] {
+                check(&DocumentCore::from_bytes(&bytes).unwrap(), step);
+            }
+        }
+    }
 }
 
 fn check_rewrapped_chart(shorter_by: u32) {
