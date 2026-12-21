@@ -1,0 +1,1242 @@
+[
+  {
+    "key": "lab11",
+    "backend": "native",
+    "pages": 10,
+    "minimum": "99.67",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/issue9858/실험11 OP-Amp 미적분회로.hwp",
+      "sha256": "e086f1fddcb4153f8c8e5c5dc4922f320fd6af476f91f713c1e03eb4a739858a"
+    },
+    "pdf": {
+      "path": "pdf/issue9858/실험11 OP-Amp 미적분회로-2024.pdf",
+      "sha256": "5b585c640b743d454cdf862af62d0de17e4e37af1f4419c801b9b14a6964718f"
+    },
+    "render_source": "e45504ef5c26088f8526d8b69a5bc863426deb28",
+    "raster_backend": "native-skia",
+    "layout_generation": "2024",
+    "tsv_sha256": "693935ae4d364cf2c49879590963fca9194e537c4716bc7b619637522b9b295a",
+    "font_environment_sha256": null,
+    "font_program_count": 1,
+    "font_supply_sha256": "d2705ac933b28a69d89fac78d38a7f9e902b0174107095abf65904031a4eada9",
+    "same_score_as_r15": true,
+    "changed_png_pages": []
+  },
+  {
+    "key": "lab12",
+    "backend": "native",
+    "pages": 9,
+    "minimum": "99.78",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/issue9858/실험12 OP-Amp Oscillator.hwp",
+      "sha256": "cd7ca946b755f424d2c15f1b2b56cae8b9ffc4ee2c1e3e3c56f12d042f34cc3f"
+    },
+    "pdf": {
+      "path": "pdf/issue9858/실험12 OP-Amp Oscillator-2024.pdf",
+      "sha256": "89d1ba6f5ee12bcf636edc53564e4bad47c351031f81ff9945aa4dfb9dce2be7"
+    },
+    "render_source": "e45504ef5c26088f8526d8b69a5bc863426deb28",
+    "raster_backend": "native-skia",
+    "layout_generation": "2024",
+    "tsv_sha256": "75abc67a6d2a7bb067760a30ab6220acdfdcf4352e159b770ae62a4a2d9d68fe",
+    "font_environment_sha256": null,
+    "font_program_count": 1,
+    "font_supply_sha256": "d2705ac933b28a69d89fac78d38a7f9e902b0174107095abf65904031a4eada9",
+    "same_score_as_r15": true,
+    "changed_png_pages": []
+  },
+  {
+    "key": "lab6",
+    "backend": "native",
+    "pages": 11,
+    "minimum": "99.42",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/issue9858/실험6 Logic Gate.hwp",
+      "sha256": "40ba0449f8318aa84f525ef456138a89011cea62e69ec297b1cae9a88edc68d4"
+    },
+    "pdf": {
+      "path": "pdf/issue9858/실험6 Logic Gate-2024.pdf",
+      "sha256": "9a5294591ff1fa36178eff80864d39914296ed0823e8517a341e8de885f0f22e"
+    },
+    "render_source": "e45504ef5c26088f8526d8b69a5bc863426deb28",
+    "raster_backend": "native-skia",
+    "layout_generation": "2024",
+    "tsv_sha256": "4c8e8a7d16a0108bdf0b3b21f9cf22c574e63236af1e948802b948ef847516be",
+    "font_environment_sha256": null,
+    "font_program_count": 1,
+    "font_supply_sha256": "d2705ac933b28a69d89fac78d38a7f9e902b0174107095abf65904031a4eada9",
+    "same_score_as_r15": true,
+    "changed_png_pages": []
+  },
+  {
+    "key": "lab7",
+    "backend": "native",
+    "pages": 9,
+    "minimum": "99.93",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/issue9858/실험7 Digital 연산회로.hwp",
+      "sha256": "294b4b40bf82403b9dbc74fb43c6a471bf0c82161ae4a9816fe518bdaf541dd1"
+    },
+    "pdf": {
+      "path": "pdf/issue9858/실험7 Digital 연산회로-2024.pdf",
+      "sha256": "37507b6fdb7e381f25b91d69637892bd2c8f1628e8ffc43dd81aae4aca5735eb"
+    },
+    "render_source": "e45504ef5c26088f8526d8b69a5bc863426deb28",
+    "raster_backend": "native-skia",
+    "layout_generation": "2024",
+    "tsv_sha256": "91b732f8050b3376c75065f04ef5d8e10696e8797eb2fd12385fefa46e534076",
+    "font_environment_sha256": null,
+    "font_program_count": 1,
+    "font_supply_sha256": "d2705ac933b28a69d89fac78d38a7f9e902b0174107095abf65904031a4eada9",
+    "same_score_as_r15": true,
+    "changed_png_pages": []
+  },
+  {
+    "key": "06542",
+    "backend": "native",
+    "pages": 413,
+    "minimum": "98.20",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/issue9817/06542_seongnam_management_evaluation.hwp",
+      "sha256": "d0d97407f0ec3f76b1ae597f9407b9b2ef8ad46808227ecbcaf64cc5e32565ec"
+    },
+    "pdf": {
+      "path": "pdf/issue9817/06542_seongnam_management_evaluation-2020.pdf",
+      "sha256": "52142237d2eab19a5fbe3286f57554b138d2ae4d3bb6077ef82f02b660937956"
+    },
+    "render_source": "e45504ef5c26088f8526d8b69a5bc863426deb28",
+    "raster_backend": "native-skia",
+    "layout_generation": "2022",
+    "tsv_sha256": "fb736bb48f63fe4db7e80cd4913cb7d949ed3b896489d310c448483080afe2dd",
+    "font_environment_sha256": "b118349dace7666caf6997de82a9eaab7176733d7da210214b4da50ea2f1aaaa",
+    "font_program_count": 1060,
+    "font_supply_sha256": "dd87927d1aa1aa6eebc7380269315c395d33f8d88fa36a6bf65e663e07a9050d",
+    "same_score_as_r15": true,
+    "changed_png_pages": []
+  },
+  {
+    "key": "06675",
+    "backend": "native",
+    "pages": 332,
+    "minimum": "99.39",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/issue9817/06675_worker_welfare_indicators.hwp",
+      "sha256": "12c31154ebedd53400ebdebeda6c1cef811ba44a523081f75605ce5a750001ac"
+    },
+    "pdf": {
+      "path": "pdf/issue9817/06675_worker_welfare_indicators-2020.pdf",
+      "sha256": "41b4bcff8b7dd125a58721207292122e23d646834c0be0b584048d2f7443f16a"
+    },
+    "render_source": "e45504ef5c26088f8526d8b69a5bc863426deb28",
+    "raster_backend": "native-skia",
+    "layout_generation": "2022",
+    "tsv_sha256": "22d6c78470119641bfd75fc5dc2812e63c49f2c9adbe62e95d51f48eb734e666",
+    "font_environment_sha256": "2a6bde13d765365da701095a6537a79caed91e2882fab31c2a2da6a95bb61a7b",
+    "font_program_count": 1062,
+    "font_supply_sha256": "7e09791a591258f3d62aabb49f71f619edbae4f41ab3854e5c34bf221b76f26c",
+    "same_score_as_r15": true,
+    "changed_png_pages": []
+  },
+  {
+    "key": "06713",
+    "backend": "native",
+    "pages": 165,
+    "minimum": "99.69",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/issue9817/06713_wage_arrears_relief.hwp",
+      "sha256": "5ea0ccceca3c2fc8aabc675898b433b0144ec5501b88d21805e4306b2a196dbe"
+    },
+    "pdf": {
+      "path": "pdf/issue9817/06713_wage_arrears_relief-2020.pdf",
+      "sha256": "9b1ffd902ddae244f9a9384653cb8fe73a06e35edacf786ca63a30644be1c80e"
+    },
+    "render_source": "e45504ef5c26088f8526d8b69a5bc863426deb28",
+    "raster_backend": "native-skia",
+    "layout_generation": "2022",
+    "tsv_sha256": "620629c69afcfec3415c911ee39cea2d29e7aacb5921c44ad788a1f9c7122116",
+    "font_environment_sha256": "48b1fd6cf43221957a027247032672667fda5beebdbcbff3a29430ed059c66c3",
+    "font_program_count": 1062,
+    "font_supply_sha256": "7e09791a591258f3d62aabb49f71f619edbae4f41ab3854e5c34bf221b76f26c",
+    "same_score_as_r15": true,
+    "changed_png_pages": []
+  },
+  {
+    "key": "156488864",
+    "backend": "native",
+    "pages": 2,
+    "minimum": "99.64",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/issue9817/156488864_bar_exam.hwp",
+      "sha256": "4740dbd62105b448fbe17b35b3ebe751fa8098df5240f21bcc8943af075f0644"
+    },
+    "pdf": {
+      "path": "pdf/issue9817/156488864_bar_exam-2020.pdf",
+      "sha256": "ddca14e137034dbcf70afac3707204d49648edaf3397b337a07a572c22ad2f9e"
+    },
+    "render_source": "e45504ef5c26088f8526d8b69a5bc863426deb28",
+    "raster_backend": "native-skia",
+    "layout_generation": "2022",
+    "tsv_sha256": "f5b036bb59fb475d4e6d8f7482dfd55150d6e9a8479dcc87886ac5a40a874ca4",
+    "font_environment_sha256": null,
+    "font_program_count": 1060,
+    "font_supply_sha256": "dd87927d1aa1aa6eebc7380269315c395d33f8d88fa36a6bf65e663e07a9050d",
+    "same_score_as_r15": true,
+    "changed_png_pages": []
+  },
+  {
+    "key": "18287769",
+    "backend": "native",
+    "pages": 2,
+    "minimum": "98.86",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/issue9817/18287769_food_truck_form.hwp",
+      "sha256": "842f60f2eb1a1710507e2fcaf4b4b9d8dea7a91e7f66935502beef5a470bb472"
+    },
+    "pdf": {
+      "path": "pdf/issue9817/18287769_food_truck_form-2020.pdf",
+      "sha256": "998339f6a3c56608d16ef72c67a9db0ffadb93cea01868cb15a69fd6a48fddc3"
+    },
+    "render_source": "e45504ef5c26088f8526d8b69a5bc863426deb28",
+    "raster_backend": "native-skia",
+    "layout_generation": "2022",
+    "tsv_sha256": "a385851e0ef368e2de3ec533f7b33e7de558c1e50534858c0bf507932e9597fd",
+    "font_environment_sha256": null,
+    "font_program_count": 1060,
+    "font_supply_sha256": "dd87927d1aa1aa6eebc7380269315c395d33f8d88fa36a6bf65e663e07a9050d",
+    "same_score_as_r15": true,
+    "changed_png_pages": []
+  },
+  {
+    "key": "79536",
+    "backend": "native",
+    "pages": 2,
+    "minimum": "99.53",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/issue9817/79536_reason.hwp",
+      "sha256": "006db9ff7608759510d971b1af3a8fa2518f875c7d4f9d59b926344ba5a75ad6"
+    },
+    "pdf": {
+      "path": "pdf/issue9817/79536_reason-2020.pdf",
+      "sha256": "9a0e84b12cb1474ca2111f9dc037c60f98815baeb1f8515422fa91afa98b0d0d"
+    },
+    "render_source": "e45504ef5c26088f8526d8b69a5bc863426deb28",
+    "raster_backend": "native-skia",
+    "layout_generation": "2022",
+    "tsv_sha256": "55b97e5185a4ff9d9e3656ed839fd991b5b605bf2dd7f34e5fa4037622023b4d",
+    "font_environment_sha256": null,
+    "font_program_count": 1060,
+    "font_supply_sha256": "dd87927d1aa1aa6eebc7380269315c395d33f8d88fa36a6bf65e663e07a9050d",
+    "same_score_as_r15": true,
+    "changed_png_pages": []
+  },
+  {
+    "key": "unmunsan",
+    "backend": "native",
+    "pages": 21,
+    "minimum": "98.05",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/issue9817/unmunsan_ch5.hwp",
+      "sha256": "82144430430e859d9142ac541e9faec04b02e88de17bac8e3d8328f774f5f721"
+    },
+    "pdf": {
+      "path": "pdf/issue9817/unmunsan_ch5-2020.pdf",
+      "sha256": "1b2151598bb4114494a35963e2b9157a24177f6e81a110d894d2b483d67103b1"
+    },
+    "render_source": "e45504ef5c26088f8526d8b69a5bc863426deb28",
+    "raster_backend": "native-skia",
+    "layout_generation": "2022",
+    "tsv_sha256": "7542a2f52c699f2354230a92b54fa56d4d4cfcde10270bf0baea72a9acde7e70",
+    "font_environment_sha256": "d6d119cab5860faa0ee1481211f9a219b87dd5073e667869ed4a88038cf9a781",
+    "font_program_count": 14,
+    "font_supply_sha256": "e1dc02dd8722a90babad2c6b17b2c7dc2c82316654a1b11f25638d5459199e9a",
+    "same_score_as_r15": true,
+    "changed_png_pages": []
+  },
+  {
+    "key": "appendix",
+    "backend": "native",
+    "pages": 56,
+    "minimum": "99.57",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/docs1095/1057198.hwp",
+      "sha256": "0fa361e9551ca44466fe8b76fee3574bd6e14c4a55f7698aefe01421b019d123"
+    },
+    "pdf": {
+      "path": "pdf/docs1095/1057198-2024.pdf",
+      "sha256": "f387f574c8363a550dcb1aebde1ba92519dab2420207ed5abb6333e3f88f0496"
+    },
+    "render_source": "e45504ef5c26088f8526d8b69a5bc863426deb28",
+    "raster_backend": "native-skia",
+    "layout_generation": "2024",
+    "tsv_sha256": "9daf106ea4fa3f23e7be601a33df11711cb023a739c5bbf55deac2c6f27850cd",
+    "font_environment_sha256": "8566b81e765b40caa1767abd8de725dede12b0d416832e2fc89b8dcfc04ff1e7",
+    "font_program_count": 12,
+    "font_supply_sha256": "e032582aa3fa8ddb04dc01fb338e688071531207cad648e228f80d77af8a6c34",
+    "same_score_as_r15": true,
+    "changed_png_pages": []
+  },
+  {
+    "key": "81734",
+    "backend": "native",
+    "pages": 5,
+    "minimum": "99.66",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/issue9817/81734_reason.hwpx",
+      "sha256": "44a9b39cfa492d2748accd65bb35866f30597540b3b0a7093e8c8ad2a9943536"
+    },
+    "pdf": {
+      "path": "pdf/issue9817/81734_reason-2020.pdf",
+      "sha256": "95bc23fb0fc1f370ebe65cb9d4f3916b872256591aa318c6c9ff5f1abab82db9"
+    },
+    "render_source": "e45504ef5c26088f8526d8b69a5bc863426deb28",
+    "raster_backend": "native-skia",
+    "layout_generation": "2022",
+    "tsv_sha256": "6f888b92b4b3bf66d4eb91ee79eba49f79db083c160c9ce1bbe4d3251e1534e8",
+    "font_environment_sha256": null,
+    "font_program_count": 1060,
+    "font_supply_sha256": "dd87927d1aa1aa6eebc7380269315c395d33f8d88fa36a6bf65e663e07a9050d",
+    "same_score_as_r15": true,
+    "changed_png_pages": []
+  },
+  {
+    "key": "156365417",
+    "backend": "native",
+    "pages": 8,
+    "minimum": "99.48",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/issue9673/156365417_moj_foreign_entertainer_rights.hwp",
+      "sha256": "2a29576a924cb16db34757bcaabeccf61eb4e6666153942732d8e11245d3d4bc"
+    },
+    "pdf": {
+      "path": "pdf/issue9673/156365417_moj_foreign_entertainer_rights-2020.pdf",
+      "sha256": "981d3876254a22b5c361b6b0a5d22d15b15b9c70d3a8121e105da0b864698425"
+    },
+    "render_source": "e45504ef5c26088f8526d8b69a5bc863426deb28",
+    "raster_backend": "native-skia",
+    "layout_generation": "2022",
+    "tsv_sha256": "0d1132cb2e81d3df4ffa3d9a50326c7b34a9c392832bff836b5a49fa19037b4e",
+    "font_environment_sha256": null,
+    "font_program_count": 1060,
+    "font_supply_sha256": "dd87927d1aa1aa6eebc7380269315c395d33f8d88fa36a6bf65e663e07a9050d",
+    "same_score_as_r15": true,
+    "changed_png_pages": []
+  },
+  {
+    "key": "positive-float",
+    "backend": "native",
+    "pages": 2,
+    "minimum": "100.00",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/issue1639_empty_host_positive_only_float.hwpx",
+      "sha256": "0a5b9c730ea1c1b8b99dd5e07d1e75bc775c20dc4a76a6dc23dcb4c71b1f4d3c"
+    },
+    "pdf": {
+      "path": "pdf/issue1639_empty_host_positive_only_float-hwpx-2020.pdf",
+      "sha256": "5808dc782743d432780e19ff4d5b59d1f17d9dcae70d460b36d6c47b93f0a131"
+    },
+    "render_source": "e45504ef5c26088f8526d8b69a5bc863426deb28",
+    "raster_backend": "native-skia",
+    "layout_generation": "2022",
+    "tsv_sha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690",
+    "font_environment_sha256": null,
+    "font_program_count": 1060,
+    "font_supply_sha256": "dd87927d1aa1aa6eebc7380269315c395d33f8d88fa36a6bf65e663e07a9050d",
+    "same_score_as_r15": true,
+    "changed_png_pages": []
+  },
+  {
+    "key": "negative-float",
+    "backend": "native",
+    "pages": 2,
+    "minimum": "100.00",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/issue1639_empty_host_negative_offset_float.hwpx",
+      "sha256": "c204fbe9e4daf2f99eae9905f82da1bfbd54c72984e4711fe6e0b000e13d372b"
+    },
+    "pdf": {
+      "path": "pdf/issue1639_empty_host_negative_offset_float-hwpx-2020.pdf",
+      "sha256": "bb110766a93edb663dee3db372a66b835601048b8ea14dc353a1d5ac22d44283"
+    },
+    "render_source": "e45504ef5c26088f8526d8b69a5bc863426deb28",
+    "raster_backend": "native-skia",
+    "layout_generation": "2022",
+    "tsv_sha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690",
+    "font_environment_sha256": null,
+    "font_program_count": 1060,
+    "font_supply_sha256": "dd87927d1aa1aa6eebc7380269315c395d33f8d88fa36a6bf65e663e07a9050d",
+    "same_score_as_r15": true,
+    "changed_png_pages": []
+  },
+  {
+    "key": "interim-report",
+    "backend": "native",
+    "pages": 141,
+    "minimum": "99.31",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/issue10573/interim_report.hwp",
+      "sha256": "cf1b6adf0ba2472103d312449f12342cfffe85a0744dc95785ccfb744b221b09"
+    },
+    "pdf": {
+      "path": "pdf/issue10573/interim_report-2020.pdf",
+      "sha256": "ce205893b9786d29cd0e0c51fa5a989ddb70695d8d01bcf564a5074054b2f768"
+    },
+    "render_source": "e45504ef5c26088f8526d8b69a5bc863426deb28",
+    "raster_backend": "native-skia",
+    "layout_generation": "2022",
+    "tsv_sha256": "687a3eb5a5ea84d5f76f1ba57674d80b9be1752b6f023aaabd9802ca2f54ea0b",
+    "font_environment_sha256": "430f8434510422be363e7d9f6f21f157f0676351b72fff28a18f6354ebf0a5db",
+    "font_program_count": 52,
+    "font_supply_sha256": "c7adc311facb0e0f5ed096c14929b51dd58d1bf4ba9377a32755671bab5bea3a",
+    "print_bmp_full_color": true,
+    "font_programs": [
+      {
+        "name": "Gulim.ttf",
+        "sha256": "6ff0f49540efc2a6fd980d95e3d930635635b082dd1c10d31fe81b7971d7fdab"
+      },
+      {
+        "name": "H2HDRM-variant-2.TTF",
+        "sha256": "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831"
+      },
+      {
+        "name": "H2MJRE.TTF",
+        "sha256": "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002"
+      },
+      {
+        "name": "H2MJSM.TTF",
+        "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc"
+      },
+      {
+        "name": "HANBatang.ttf",
+        "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+      },
+      {
+        "name": "HANBatangB.ttf",
+        "sha256": "0d355f9766ffd1c7ec7648260611ddea9e12ea3c610423e552d52b921fc0f29f"
+      },
+      {
+        "name": "HANDotum.ttf",
+        "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+      },
+      {
+        "name": "HANDotumB.ttf",
+        "sha256": "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51"
+      },
+      {
+        "name": "HBATANG.TTF",
+        "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+      },
+      {
+        "name": "HDOTUM.TTF",
+        "sha256": "63738010103c4b6b33c3b67ae07668f0ec215948804b5a130354c6076cc8e3d0"
+      },
+      {
+        "name": "HYHWPEQ.TTF",
+        "sha256": "a3a3cd992a89ac38e7707b58143ebdb1da9511d3c462f019cda7f92c30467807"
+      },
+      {
+        "name": "batang.TTC",
+        "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+      },
+      {
+        "name": "gulim.ttc",
+        "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+      },
+      {
+        "name": "malgun.ttf",
+        "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+      },
+      {
+        "name": "malgunbd.ttf",
+        "sha256": "a541834fb9cdde9bd6d2c3ff1565cb0bb5ccf7a15e4e9daf2cb58d9b1cf282aa"
+      },
+      {
+        "name": "malgunsl.ttf",
+        "sha256": "a7217a2e590c86141bddadc74a2bcdff2efe210db48469a77a749e0446d91ea9"
+      },
+      {
+        "name": "pala.ttf",
+        "sha256": "e47d594e2e2bc31b28f87b6f66483d32f925843ceb002f919c7a403aca48813d"
+      },
+      {
+        "name": "palab.ttf",
+        "sha256": "8e14668bbae03f78ed668dbe3261218881960dcd9fb80ad6c1d1dfb4226a57c3"
+      },
+      {
+        "name": "palabi.ttf",
+        "sha256": "d0e722b91ffd5391cc2e7d6e976f274d5aee9fe0b8d0fedfffe093763e695cde"
+      },
+      {
+        "name": "palai.ttf",
+        "sha256": "99f0af2d1941707fecda23da38bafbed5144a73a3720d773c05b9d4c445920ed"
+      },
+      {
+        "name": "wingding.ttf",
+        "sha256": "9bcd6064e3b52fa30a347edd6e82506e2ec8b1602930b423c629a82c10468a5b"
+      },
+      {
+        "name": "H2HDRM.TTF",
+        "sha256": "a3f57b4cb4292977479c1511b52997daadaf04c37f180ff05ab152c4d12ccaf5"
+      },
+      {
+        "name": "HMKMM_MAC.TTF",
+        "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+      },
+      {
+        "name": "HYMJRE_MAC.TTF",
+        "sha256": "c31bfab2e19969cc91a0b6f84e5848d10f1948ee374809049ec0e2a439897042"
+      },
+      {
+        "name": "ENMJ-small.otf",
+        "sha256": "ec4de33ea3ed69abb15ff19a27371e852f7829aa7b4265af90696b7eb0ddd65f"
+      },
+      {
+        "name": "ENSMJ-small.otf",
+        "sha256": "f09e4fd50d3027bccfce855c7ac279757402077d56ae0ef574e12d64e7d8aa2d"
+      },
+      {
+        "name": "ENSMJI.otf",
+        "sha256": "229f3fe5a5bac5edaf47960cdb58ad74d2ed6f27da2883e2f333d7eb52206bf5"
+      },
+      {
+        "name": "FLMJ-small.otf",
+        "sha256": "ca1f4b3787b92d9ceff686ccc8ce352c789b854bbf02d01197fd3b7b97baae0e"
+      },
+      {
+        "name": "FLSMJ-small.otf",
+        "sha256": "297b2d904118e8f244b12f8999c02250cd9a7ce84286be8b4ddfc0148b42255b"
+      },
+      {
+        "name": "HGMJ-small.otf",
+        "sha256": "352fc08acc3b2c4970c518f98190e0de61f438ecb1c7cb6d55d28d1738a93287"
+      },
+      {
+        "name": "HGSMJ.otf",
+        "sha256": "15c7548e28a7f572397045167197a81d4a31724b4e19761f86683e0d64d717db"
+      },
+      {
+        "name": "HJMJ-small.otf",
+        "sha256": "aa1589490d42490aed6972a7436ccccc47b84b0e589f638ef5900d844b4597ba"
+      },
+      {
+        "name": "HJSMJ.otf",
+        "sha256": "27b6e0469e10fd658d23bf52d8bb8ab33d72a7df592b540467572cc54f523ad3"
+      },
+      {
+        "name": "HMEPO.otf",
+        "sha256": "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9"
+      },
+      {
+        "name": "HMEPOB.otf",
+        "sha256": "1fbe58016299c2b44b3a297dc45d759c02f892e07ed41e493db882e8f1e83bf6"
+      },
+      {
+        "name": "HMEPOBI.otf",
+        "sha256": "fb55c8090400e3a44c3917b80a0dc5e5c52ea3ee93ccfaab2dd357fb6f710470"
+      },
+      {
+        "name": "HMEPOI.otf",
+        "sha256": "a0706e9eddd7b0b5950b734bcdc999cae82d68fb0b0bc0c41df34f92b25d4739"
+      },
+      {
+        "name": "HMKMM.otf",
+        "sha256": "8d06bb46caeb52559e10ee299c2164c7ea6d68e01b5622a5a8f9fa9838179204"
+      },
+      {
+        "name": "HMKSM-small.otf",
+        "sha256": "99760ec20c65744bb9ae997b3b9f6b28ae4eebac7a80b202e24a32430537c33d"
+      },
+      {
+        "name": "JPMJ-small.otf",
+        "sha256": "ef83c9a3a54c617ab830fdca218b6178ed87ef7b1ef014c9882b95f27e59400c"
+      },
+      {
+        "name": "JPSMJ-small.otf",
+        "sha256": "683987bbc5ac0788bd6e2b10c003e0bdd7c758fe9c7b751d5d0a2b68c8213f8a"
+      },
+      {
+        "name": "SPMJ-small.otf",
+        "sha256": "16dbe01c8c2f4c171c9f4bb9ebf3cef16f0a96a634774d44832ad47a05fcc834"
+      },
+      {
+        "name": "SPSMJ-small.otf",
+        "sha256": "a637fd85a142991eb28c173af224bc49a4522b0a61cece72d6236c3fb57da497"
+      },
+      {
+        "name": "USER-small.otf",
+        "sha256": "c44793675f20c634a48aee1023a4d72e95010eb3e5a4c3ade2d90ce714243ece"
+      },
+      {
+        "name": "Arial.ttf",
+        "sha256": "525979822591a3447cfc49d943d6f7683508e25543407871c0ed8fed05fd2bd9"
+      },
+      {
+        "name": "Arial Bold.ttf",
+        "sha256": "d72db21f9242aedd6b917d8549ad5921766b24d5f8d0becfda2ff4c620b3c2e0"
+      },
+      {
+        "name": "Arial Italic.ttf",
+        "sha256": "ce1d2f1ab89db45f9796100eee960f5702a40e84c225c2b48c3ec3e81d153f98"
+      },
+      {
+        "name": "Arial Bold Italic.ttf",
+        "sha256": "374b0190a9844343110d8f8ed1818117a4591803d022bbb2bd189d63a681e731"
+      },
+      {
+        "name": "Times New Roman.ttf",
+        "sha256": "f3b4ffff71c2a0c7227d37497683b2498fb2d0a4e8beae26f022e3ccfcaabfa3"
+      },
+      {
+        "name": "Times New Roman Bold.ttf",
+        "sha256": "50f5b1f27b7d34621090e437e8b1dd4510a22d2823fc876b3286bed327b64bbb"
+      },
+      {
+        "name": "Times New Roman Italic.ttf",
+        "sha256": "7bb99c3a67697fbce15ab66d806d9a2151432ce1dab2eaba4156e1251da486c0"
+      },
+      {
+        "name": "Times New Roman Bold Italic.ttf",
+        "sha256": "906157e8294fdf168d83002eaabde01c2d30fc3f44977be89e33fa22f262002a"
+      }
+    ],
+    "source_report_declines_count": 36,
+    "source_report_increases_count": 19
+  },
+  {
+    "key": "lab11",
+    "backend": "wasm",
+    "pages": 10,
+    "minimum": "99.69",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/issue9858/실험11 OP-Amp 미적분회로.hwp",
+      "sha256": "e086f1fddcb4153f8c8e5c5dc4922f320fd6af476f91f713c1e03eb4a739858a"
+    },
+    "pdf": {
+      "path": "pdf/issue9858/실험11 OP-Amp 미적분회로-2024.pdf",
+      "sha256": "5b585c640b743d454cdf862af62d0de17e4e37af1f4419c801b9b14a6964718f"
+    },
+    "render_source": "e45504ef5c26088f8526d8b69a5bc863426deb28",
+    "raster_backend": "wasm-canvas2d",
+    "layout_generation": "2024",
+    "tsv_sha256": "2b90fa67fc4d95d4f7ffde9aa3d40143276ebaef94998234361c3d18eca5f1f5",
+    "font_environment_sha256": null,
+    "font_program_count": 1,
+    "font_supply_sha256": "d2705ac933b28a69d89fac78d38a7f9e902b0174107095abf65904031a4eada9",
+    "same_score_as_r15": true,
+    "changed_png_pages": []
+  },
+  {
+    "key": "lab12",
+    "backend": "wasm",
+    "pages": 9,
+    "minimum": "99.65",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/issue9858/실험12 OP-Amp Oscillator.hwp",
+      "sha256": "cd7ca946b755f424d2c15f1b2b56cae8b9ffc4ee2c1e3e3c56f12d042f34cc3f"
+    },
+    "pdf": {
+      "path": "pdf/issue9858/실험12 OP-Amp Oscillator-2024.pdf",
+      "sha256": "89d1ba6f5ee12bcf636edc53564e4bad47c351031f81ff9945aa4dfb9dce2be7"
+    },
+    "render_source": "e45504ef5c26088f8526d8b69a5bc863426deb28",
+    "raster_backend": "wasm-canvas2d",
+    "layout_generation": "2024",
+    "tsv_sha256": "125c387d10cf90ab6b82d77a97bedc424f72466d168e25f656c19900adc60f20",
+    "font_environment_sha256": null,
+    "font_program_count": 1,
+    "font_supply_sha256": "d2705ac933b28a69d89fac78d38a7f9e902b0174107095abf65904031a4eada9",
+    "same_score_as_r15": true,
+    "changed_png_pages": []
+  },
+  {
+    "key": "lab6",
+    "backend": "wasm",
+    "pages": 11,
+    "minimum": "99.40",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/issue9858/실험6 Logic Gate.hwp",
+      "sha256": "40ba0449f8318aa84f525ef456138a89011cea62e69ec297b1cae9a88edc68d4"
+    },
+    "pdf": {
+      "path": "pdf/issue9858/실험6 Logic Gate-2024.pdf",
+      "sha256": "9a5294591ff1fa36178eff80864d39914296ed0823e8517a341e8de885f0f22e"
+    },
+    "render_source": "e45504ef5c26088f8526d8b69a5bc863426deb28",
+    "raster_backend": "wasm-canvas2d",
+    "layout_generation": "2024",
+    "tsv_sha256": "e3a6efdfd130bb03585b57f79f127193b2f728db4576ea002931963e0216764b",
+    "font_environment_sha256": null,
+    "font_program_count": 1,
+    "font_supply_sha256": "d2705ac933b28a69d89fac78d38a7f9e902b0174107095abf65904031a4eada9",
+    "same_score_as_r15": true,
+    "changed_png_pages": []
+  },
+  {
+    "key": "lab7",
+    "backend": "wasm",
+    "pages": 9,
+    "minimum": "99.91",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/issue9858/실험7 Digital 연산회로.hwp",
+      "sha256": "294b4b40bf82403b9dbc74fb43c6a471bf0c82161ae4a9816fe518bdaf541dd1"
+    },
+    "pdf": {
+      "path": "pdf/issue9858/실험7 Digital 연산회로-2024.pdf",
+      "sha256": "37507b6fdb7e381f25b91d69637892bd2c8f1628e8ffc43dd81aae4aca5735eb"
+    },
+    "render_source": "e45504ef5c26088f8526d8b69a5bc863426deb28",
+    "raster_backend": "wasm-canvas2d",
+    "layout_generation": "2024",
+    "tsv_sha256": "e0e8c936112fc7b7fe2ffe1eb566669e795fb9e386674fd8dd721c6dc588f945",
+    "font_environment_sha256": null,
+    "font_program_count": 1,
+    "font_supply_sha256": "d2705ac933b28a69d89fac78d38a7f9e902b0174107095abf65904031a4eada9",
+    "same_score_as_r15": true,
+    "changed_png_pages": []
+  },
+  {
+    "key": "18287769",
+    "backend": "wasm",
+    "pages": 2,
+    "minimum": "98.85",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/issue9817/18287769_food_truck_form.hwp",
+      "sha256": "842f60f2eb1a1710507e2fcaf4b4b9d8dea7a91e7f66935502beef5a470bb472"
+    },
+    "pdf": {
+      "path": "pdf/issue9817/18287769_food_truck_form-2020.pdf",
+      "sha256": "998339f6a3c56608d16ef72c67a9db0ffadb93cea01868cb15a69fd6a48fddc3"
+    },
+    "render_source": "e45504ef5c26088f8526d8b69a5bc863426deb28",
+    "raster_backend": "wasm-canvas2d",
+    "layout_generation": "2022",
+    "tsv_sha256": "2f790d92e8e0c251caf057e932aa4e874b6c3683786cf33b742d76b244c891b2",
+    "font_environment_sha256": null,
+    "font_program_count": 11,
+    "font_supply_sha256": "51c8715300d52517ac92cb407ff23dc9bdf030102d0b665682946fdfdb716d3e",
+    "same_score_as_r15": true,
+    "changed_png_pages": []
+  },
+  {
+    "key": "positive-float",
+    "backend": "wasm",
+    "pages": 2,
+    "minimum": "100.00",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/issue1639_empty_host_positive_only_float.hwpx",
+      "sha256": "0a5b9c730ea1c1b8b99dd5e07d1e75bc775c20dc4a76a6dc23dcb4c71b1f4d3c"
+    },
+    "pdf": {
+      "path": "pdf/issue1639_empty_host_positive_only_float-hwpx-2020.pdf",
+      "sha256": "5808dc782743d432780e19ff4d5b59d1f17d9dcae70d460b36d6c47b93f0a131"
+    },
+    "render_source": "e45504ef5c26088f8526d8b69a5bc863426deb28",
+    "raster_backend": "wasm-canvas2d",
+    "layout_generation": "2022",
+    "tsv_sha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690",
+    "font_environment_sha256": null,
+    "font_program_count": 1060,
+    "font_supply_sha256": "dd87927d1aa1aa6eebc7380269315c395d33f8d88fa36a6bf65e663e07a9050d",
+    "same_score_as_r15": true,
+    "changed_png_pages": []
+  },
+  {
+    "key": "negative-float",
+    "backend": "wasm",
+    "pages": 2,
+    "minimum": "100.00",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/issue1639_empty_host_negative_offset_float.hwpx",
+      "sha256": "c204fbe9e4daf2f99eae9905f82da1bfbd54c72984e4711fe6e0b000e13d372b"
+    },
+    "pdf": {
+      "path": "pdf/issue1639_empty_host_negative_offset_float-hwpx-2020.pdf",
+      "sha256": "bb110766a93edb663dee3db372a66b835601048b8ea14dc353a1d5ac22d44283"
+    },
+    "render_source": "e45504ef5c26088f8526d8b69a5bc863426deb28",
+    "raster_backend": "wasm-canvas2d",
+    "layout_generation": "2022",
+    "tsv_sha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690",
+    "font_environment_sha256": null,
+    "font_program_count": 1060,
+    "font_supply_sha256": "dd87927d1aa1aa6eebc7380269315c395d33f8d88fa36a6bf65e663e07a9050d",
+    "same_score_as_r15": true,
+    "changed_png_pages": []
+  },
+  {
+    "key": "appendix",
+    "backend": "wasm",
+    "pages": 56,
+    "minimum": "99.55",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/docs1095/1057198.hwp",
+      "sha256": "0fa361e9551ca44466fe8b76fee3574bd6e14c4a55f7698aefe01421b019d123"
+    },
+    "pdf": {
+      "path": "pdf/docs1095/1057198-2024.pdf",
+      "sha256": "f387f574c8363a550dcb1aebde1ba92519dab2420207ed5abb6333e3f88f0496"
+    },
+    "render_source": "e45504ef5c26088f8526d8b69a5bc863426deb28",
+    "raster_backend": "wasm-canvas2d",
+    "layout_generation": "2024",
+    "tsv_sha256": "5946ab2aa0a513fe2d22d8d56af862c50826f83c545b1db1047cc84ab1e1c081",
+    "font_environment_sha256": "8566b81e765b40caa1767abd8de725dede12b0d416832e2fc89b8dcfc04ff1e7",
+    "font_program_count": 16,
+    "font_supply_sha256": "cb46006cb4026231cf0484efdcd824d234bf39ee98cd7362ea983a976f12ee42",
+    "same_score_as_r15": true,
+    "changed_png_pages": []
+  },
+  {
+    "key": "06542",
+    "backend": "wasm",
+    "pages": 413,
+    "minimum": "98.23",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/issue9817/06542_seongnam_management_evaluation.hwp",
+      "sha256": "d0d97407f0ec3f76b1ae597f9407b9b2ef8ad46808227ecbcaf64cc5e32565ec"
+    },
+    "pdf": {
+      "path": "pdf/issue9817/06542_seongnam_management_evaluation-2020.pdf",
+      "sha256": "52142237d2eab19a5fbe3286f57554b138d2ae4d3bb6077ef82f02b660937956"
+    },
+    "render_source": "e45504ef5c26088f8526d8b69a5bc863426deb28",
+    "raster_backend": "wasm-canvas2d",
+    "layout_generation": "2022",
+    "tsv_sha256": "5431bcbc68089ed607f4d90b517d3138cec9df668fa2826155b4ed171142c0e9",
+    "font_environment_sha256": "b118349dace7666caf6997de82a9eaab7176733d7da210214b4da50ea2f1aaaa",
+    "font_program_count": 63,
+    "font_supply_sha256": "20e2efeb64d2f0a2cecb45b173e2accb737c3c9fe85ad5c38990a1a129fa32cf",
+    "same_score_as_r15": true,
+    "changed_png_pages": [
+      1
+    ]
+  },
+  {
+    "key": "06713",
+    "backend": "wasm",
+    "pages": 165,
+    "minimum": "99.69",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/issue9817/06713_wage_arrears_relief.hwp",
+      "sha256": "5ea0ccceca3c2fc8aabc675898b433b0144ec5501b88d21805e4306b2a196dbe"
+    },
+    "pdf": {
+      "path": "pdf/issue9817/06713_wage_arrears_relief-2020.pdf",
+      "sha256": "9b1ffd902ddae244f9a9384653cb8fe73a06e35edacf786ca63a30644be1c80e"
+    },
+    "render_source": "e45504ef5c26088f8526d8b69a5bc863426deb28",
+    "raster_backend": "wasm-canvas2d",
+    "layout_generation": "2022",
+    "tsv_sha256": "c291a9cf0baf031d356bd9b8922ed874b9bfaca9078aebe29cfc42d2c0d8ba1d",
+    "font_environment_sha256": "318ef39f7a2ce2a3e5b7f03a5dbd9958de19a627e004fa421e4a7077f7f70852",
+    "font_program_count": 94,
+    "font_supply_sha256": "b84f5865d029d43b0e20367fc9a50504de80539081a3f38cd68f985b9d815ed0",
+    "same_score_as_r15": true,
+    "changed_png_pages": []
+  },
+  {
+    "key": "156488864",
+    "backend": "wasm",
+    "pages": 2,
+    "minimum": "99.67",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/issue9817/156488864_bar_exam.hwp",
+      "sha256": "4740dbd62105b448fbe17b35b3ebe751fa8098df5240f21bcc8943af075f0644"
+    },
+    "pdf": {
+      "path": "pdf/issue9817/156488864_bar_exam-2020.pdf",
+      "sha256": "ddca14e137034dbcf70afac3707204d49648edaf3397b337a07a572c22ad2f9e"
+    },
+    "render_source": "e45504ef5c26088f8526d8b69a5bc863426deb28",
+    "raster_backend": "wasm-canvas2d",
+    "layout_generation": "2022",
+    "tsv_sha256": "9c142115176007fa3a79764d6cae8c3af4abb55e3ee7a1c52ac8a2598e1034b5",
+    "font_environment_sha256": null,
+    "font_program_count": 71,
+    "font_supply_sha256": "5c000f665425357fd194d38020855dfe746040a53c573122caf50f1c400c0509",
+    "same_score_as_r15": true,
+    "changed_png_pages": []
+  },
+  {
+    "key": "79536",
+    "backend": "wasm",
+    "pages": 2,
+    "minimum": "99.53",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/issue9817/79536_reason.hwp",
+      "sha256": "006db9ff7608759510d971b1af3a8fa2518f875c7d4f9d59b926344ba5a75ad6"
+    },
+    "pdf": {
+      "path": "pdf/issue9817/79536_reason-2020.pdf",
+      "sha256": "9a0e84b12cb1474ca2111f9dc037c60f98815baeb1f8515422fa91afa98b0d0d"
+    },
+    "render_source": "e45504ef5c26088f8526d8b69a5bc863426deb28",
+    "raster_backend": "wasm-canvas2d",
+    "layout_generation": "2022",
+    "tsv_sha256": "55b97e5185a4ff9d9e3656ed839fd991b5b605bf2dd7f34e5fa4037622023b4d",
+    "font_environment_sha256": null,
+    "font_program_count": 53,
+    "font_supply_sha256": "268ebe35f9b33c87f1b8816f0f6e8373d8f45b0b172d3d6b8de647ade36ff930",
+    "same_score_as_r15": true,
+    "changed_png_pages": []
+  },
+  {
+    "key": "unmunsan",
+    "backend": "wasm",
+    "pages": 21,
+    "minimum": "98.95",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/issue9817/unmunsan_ch5.hwp",
+      "sha256": "82144430430e859d9142ac541e9faec04b02e88de17bac8e3d8328f774f5f721"
+    },
+    "pdf": {
+      "path": "pdf/issue9817/unmunsan_ch5-2020.pdf",
+      "sha256": "1b2151598bb4114494a35963e2b9157a24177f6e81a110d894d2b483d67103b1"
+    },
+    "render_source": "e45504ef5c26088f8526d8b69a5bc863426deb28",
+    "raster_backend": "wasm-canvas2d",
+    "layout_generation": "2022",
+    "tsv_sha256": "047503679ae017b4bcc554c77aa552acefd3a5c9b6f8b913c4546fd7cc881d97",
+    "font_environment_sha256": null,
+    "font_program_count": 14,
+    "font_supply_sha256": "e1dc02dd8722a90babad2c6b17b2c7dc2c82316654a1b11f25638d5459199e9a",
+    "same_score_as_r15": true,
+    "changed_png_pages": []
+  },
+  {
+    "key": "81734",
+    "backend": "wasm",
+    "pages": 5,
+    "minimum": "99.66",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/issue9817/81734_reason.hwpx",
+      "sha256": "44a9b39cfa492d2748accd65bb35866f30597540b3b0a7093e8c8ad2a9943536"
+    },
+    "pdf": {
+      "path": "pdf/issue9817/81734_reason-2020.pdf",
+      "sha256": "95bc23fb0fc1f370ebe65cb9d4f3916b872256591aa318c6c9ff5f1abab82db9"
+    },
+    "render_source": "e45504ef5c26088f8526d8b69a5bc863426deb28",
+    "raster_backend": "wasm-canvas2d",
+    "layout_generation": "2022",
+    "tsv_sha256": "6f888b92b4b3bf66d4eb91ee79eba49f79db083c160c9ce1bbe4d3251e1534e8",
+    "font_environment_sha256": null,
+    "font_program_count": 45,
+    "font_supply_sha256": "1bcd1b6eb7a9af878d32d0bb6aed28f4e7595f26b17364f1ea4a1ab19953b604",
+    "same_score_as_r15": true,
+    "changed_png_pages": []
+  },
+  {
+    "key": "156365417",
+    "backend": "wasm",
+    "pages": 8,
+    "minimum": "99.49",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/issue9673/156365417_moj_foreign_entertainer_rights.hwp",
+      "sha256": "2a29576a924cb16db34757bcaabeccf61eb4e6666153942732d8e11245d3d4bc"
+    },
+    "pdf": {
+      "path": "pdf/issue9673/156365417_moj_foreign_entertainer_rights-2020.pdf",
+      "sha256": "981d3876254a22b5c361b6b0a5d22d15b15b9c70d3a8121e105da0b864698425"
+    },
+    "render_source": "e45504ef5c26088f8526d8b69a5bc863426deb28",
+    "raster_backend": "wasm-canvas2d",
+    "layout_generation": "2022",
+    "tsv_sha256": "2a2b2bf5f81769e08551cdebad2a13eda74ecb5329468b28e0558886badbe3ba",
+    "font_environment_sha256": null,
+    "font_program_count": 80,
+    "font_supply_sha256": "fbd1b1f8b1247c75eb90e0c057be5dbcead60d853f60dc0d6919ddab5ec30d51",
+    "same_score_as_r15": true,
+    "changed_png_pages": []
+  },
+  {
+    "key": "06675",
+    "backend": "wasm",
+    "pages": 332,
+    "minimum": "99.42",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/issue9817/06675_worker_welfare_indicators.hwp",
+      "sha256": "12c31154ebedd53400ebdebeda6c1cef811ba44a523081f75605ce5a750001ac"
+    },
+    "pdf": {
+      "path": "pdf/issue9817/06675_worker_welfare_indicators-2020.pdf",
+      "sha256": "41b4bcff8b7dd125a58721207292122e23d646834c0be0b584048d2f7443f16a"
+    },
+    "render_source": "e45504ef5c26088f8526d8b69a5bc863426deb28",
+    "raster_backend": "wasm-canvas2d",
+    "layout_generation": "2022",
+    "tsv_sha256": "583748cf4a31846eea333ec5893c577326afec6fdc1f75ce311711781454fe84",
+    "font_environment_sha256": null,
+    "font_program_count": 57,
+    "font_supply_sha256": "aff589c8e5188aed4ddc892cd6135e3cba6ce8de31969de1cd71a7f288c7dbe7",
+    "same_score_as_r15": true,
+    "changed_png_pages": []
+  },
+  {
+    "key": "interim-report",
+    "backend": "wasm",
+    "pages": 141,
+    "minimum": "99.30",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/issue10573/interim_report.hwp",
+      "sha256": "cf1b6adf0ba2472103d312449f12342cfffe85a0744dc95785ccfb744b221b09"
+    },
+    "pdf": {
+      "path": "pdf/issue10573/interim_report-2020.pdf",
+      "sha256": "ce205893b9786d29cd0e0c51fa5a989ddb70695d8d01bcf564a5074054b2f768"
+    },
+    "render_source": "e45504ef5c26088f8526d8b69a5bc863426deb28",
+    "raster_backend": "wasm-canvas2d",
+    "layout_generation": "2022",
+    "tsv_sha256": "010af872813ffa3124cdb0d4b6ff4a745ff1e777a94ad2e013a39bc69158c40d",
+    "font_environment_sha256": null,
+    "font_program_count": 52,
+    "font_supply_sha256": "c7adc311facb0e0f5ed096c14929b51dd58d1bf4ba9377a32755671bab5bea3a",
+    "print_bmp_full_color": true,
+    "font_programs": [
+      {
+        "name": "Gulim.ttf",
+        "sha256": "6ff0f49540efc2a6fd980d95e3d930635635b082dd1c10d31fe81b7971d7fdab"
+      },
+      {
+        "name": "H2HDRM-variant-2.TTF",
+        "sha256": "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831"
+      },
+      {
+        "name": "H2MJRE.TTF",
+        "sha256": "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002"
+      },
+      {
+        "name": "H2MJSM.TTF",
+        "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc"
+      },
+      {
+        "name": "HANBatang.ttf",
+        "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+      },
+      {
+        "name": "HANBatangB.ttf",
+        "sha256": "0d355f9766ffd1c7ec7648260611ddea9e12ea3c610423e552d52b921fc0f29f"
+      },
+      {
+        "name": "HANDotum.ttf",
+        "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+      },
+      {
+        "name": "HANDotumB.ttf",
+        "sha256": "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51"
+      },
+      {
+        "name": "HBATANG.TTF",
+        "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+      },
+      {
+        "name": "HDOTUM.TTF",
+        "sha256": "63738010103c4b6b33c3b67ae07668f0ec215948804b5a130354c6076cc8e3d0"
+      },
+      {
+        "name": "HYHWPEQ.TTF",
+        "sha256": "a3a3cd992a89ac38e7707b58143ebdb1da9511d3c462f019cda7f92c30467807"
+      },
+      {
+        "name": "batang.TTC",
+        "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+      },
+      {
+        "name": "gulim.ttc",
+        "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+      },
+      {
+        "name": "malgun.ttf",
+        "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+      },
+      {
+        "name": "malgunbd.ttf",
+        "sha256": "a541834fb9cdde9bd6d2c3ff1565cb0bb5ccf7a15e4e9daf2cb58d9b1cf282aa"
+      },
+      {
+        "name": "malgunsl.ttf",
+        "sha256": "a7217a2e590c86141bddadc74a2bcdff2efe210db48469a77a749e0446d91ea9"
+      },
+      {
+        "name": "pala.ttf",
+        "sha256": "e47d594e2e2bc31b28f87b6f66483d32f925843ceb002f919c7a403aca48813d"
+      },
+      {
+        "name": "palab.ttf",
+        "sha256": "8e14668bbae03f78ed668dbe3261218881960dcd9fb80ad6c1d1dfb4226a57c3"
+      },
+      {
+        "name": "palabi.ttf",
+        "sha256": "d0e722b91ffd5391cc2e7d6e976f274d5aee9fe0b8d0fedfffe093763e695cde"
+      },
+      {
+        "name": "palai.ttf",
+        "sha256": "99f0af2d1941707fecda23da38bafbed5144a73a3720d773c05b9d4c445920ed"
+      },
+      {
+        "name": "wingding.ttf",
+        "sha256": "9bcd6064e3b52fa30a347edd6e82506e2ec8b1602930b423c629a82c10468a5b"
+      },
+      {
+        "name": "H2HDRM.TTF",
+        "sha256": "a3f57b4cb4292977479c1511b52997daadaf04c37f180ff05ab152c4d12ccaf5"
+      },
+      {
+        "name": "HMKMM_MAC.TTF",
+        "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+      },
+      {
+        "name": "HYMJRE_MAC.TTF",
+        "sha256": "c31bfab2e19969cc91a0b6f84e5848d10f1948ee374809049ec0e2a439897042"
+      },
+      {
+        "name": "ENMJ-small.otf",
+        "sha256": "ec4de33ea3ed69abb15ff19a27371e852f7829aa7b4265af90696b7eb0ddd65f"
+      },
+      {
+        "name": "ENSMJ-small.otf",
+        "sha256": "f09e4fd50d3027bccfce855c7ac279757402077d56ae0ef574e12d64e7d8aa2d"
+      },
+      {
+        "name": "ENSMJI.otf",
+        "sha256": "229f3fe5a5bac5edaf47960cdb58ad74d2ed6f27da2883e2f333d7eb52206bf5"
+      },
+      {
+        "name": "FLMJ-small.otf",
+        "sha256": "ca1f4b3787b92d9ceff686ccc8ce352c789b854bbf02d01197fd3b7b97baae0e"
+      },
+      {
+        "name": "FLSMJ-small.otf",
+        "sha256": "297b2d904118e8f244b12f8999c02250cd9a7ce84286be8b4ddfc0148b42255b"
+      },
+      {
+        "name": "HGMJ-small.otf",
+        "sha256": "352fc08acc3b2c4970c518f98190e0de61f438ecb1c7cb6d55d28d1738a93287"
+      },
+      {
+        "name": "HGSMJ.otf",
+        "sha256": "15c7548e28a7f572397045167197a81d4a31724b4e19761f86683e0d64d717db"
+      },
+      {
+        "name": "HJMJ-small.otf",
+        "sha256": "aa1589490d42490aed6972a7436ccccc47b84b0e589f638ef5900d844b4597ba"
+      },
+      {
+        "name": "HJSMJ.otf",
+        "sha256": "27b6e0469e10fd658d23bf52d8bb8ab33d72a7df592b540467572cc54f523ad3"
+      },
+      {
+        "name": "HMEPO.otf",
+        "sha256": "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9"
+      },
+      {
+        "name": "HMEPOB.otf",
+        "sha256": "1fbe58016299c2b44b3a297dc45d759c02f892e07ed41e493db882e8f1e83bf6"
+      },
+      {
+        "name": "HMEPOBI.otf",
+        "sha256": "fb55c8090400e3a44c3917b80a0dc5e5c52ea3ee93ccfaab2dd357fb6f710470"
+      },
+      {
+        "name": "HMEPOI.otf",
+        "sha256": "a0706e9eddd7b0b5950b734bcdc999cae82d68fb0b0bc0c41df34f92b25d4739"
+      },
+      {
+        "name": "HMKMM.otf",
+        "sha256": "8d06bb46caeb52559e10ee299c2164c7ea6d68e01b5622a5a8f9fa9838179204"
+      },
+      {
+        "name": "HMKSM-small.otf",
+        "sha256": "99760ec20c65744bb9ae997b3b9f6b28ae4eebac7a80b202e24a32430537c33d"
+      },
+      {
+        "name": "JPMJ-small.otf",
+        "sha256": "ef83c9a3a54c617ab830fdca218b6178ed87ef7b1ef014c9882b95f27e59400c"
+      },
+      {
+        "name": "JPSMJ-small.otf",
+        "sha256": "683987bbc5ac0788bd6e2b10c003e0bdd7c758fe9c7b751d5d0a2b68c8213f8a"
+      },
+      {
+        "name": "SPMJ-small.otf",
+        "sha256": "16dbe01c8c2f4c171c9f4bb9ebf3cef16f0a96a634774d44832ad47a05fcc834"
+      },
+      {
+        "name": "SPSMJ-small.otf",
+        "sha256": "a637fd85a142991eb28c173af224bc49a4522b0a61cece72d6236c3fb57da497"
+      },
+      {
+        "name": "USER-small.otf",
+        "sha256": "c44793675f20c634a48aee1023a4d72e95010eb3e5a4c3ade2d90ce714243ece"
+      },
+      {
+        "name": "Arial.ttf",
+        "sha256": "525979822591a3447cfc49d943d6f7683508e25543407871c0ed8fed05fd2bd9"
+      },
+      {
+        "name": "Arial Bold.ttf",
+        "sha256": "d72db21f9242aedd6b917d8549ad5921766b24d5f8d0becfda2ff4c620b3c2e0"
+      },
+      {
+        "name": "Arial Italic.ttf",
+        "sha256": "ce1d2f1ab89db45f9796100eee960f5702a40e84c225c2b48c3ec3e81d153f98"
+      },
+      {
+        "name": "Arial Bold Italic.ttf",
+        "sha256": "374b0190a9844343110d8f8ed1818117a4591803d022bbb2bd189d63a681e731"
+      },
+      {
+        "name": "Times New Roman.ttf",
+        "sha256": "f3b4ffff71c2a0c7227d37497683b2498fb2d0a4e8beae26f022e3ccfcaabfa3"
+      },
+      {
+        "name": "Times New Roman Bold.ttf",
+        "sha256": "50f5b1f27b7d34621090e437e8b1dd4510a22d2823fc876b3286bed327b64bbb"
+      },
+      {
+        "name": "Times New Roman Italic.ttf",
+        "sha256": "7bb99c3a67697fbce15ab66d806d9a2151432ce1dab2eaba4156e1251da486c0"
+      },
+      {
+        "name": "Times New Roman Bold Italic.ttf",
+        "sha256": "906157e8294fdf168d83002eaabde01c2d30fc3f44977be89e33fa22f262002a"
+      }
+    ],
+    "source_report_declines_count": 61,
+    "source_report_increases_count": 12
+  }
+]
