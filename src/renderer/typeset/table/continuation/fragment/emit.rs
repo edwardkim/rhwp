@@ -1571,7 +1571,8 @@ impl TypesetEngine {
                 match whole_successor_flow_end {
                     Some(end) => st.align_flow_to(end),
                     None => st.advance_flow_by(
-                        partial_height
+                        caption_extra
+                            + partial_height
                             + host_spacing_total
                             + (terminal_occupancy - host_spacing_after_in_total).max(0.0),
                     ),
