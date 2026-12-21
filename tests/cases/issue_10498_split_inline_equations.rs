@@ -5,12 +5,12 @@ use rhwp::renderer::render_tree::{EquationNode, RenderNode, RenderNodeType};
 use std::path::Path;
 
 fn leading_integral(node: &RenderNode) -> Option<&EquationNode> {
-    if let RenderNodeType::Equation(equation) = &node.node_type {
-        if equation.script.starts_with("int _{- inf}") {
-            return Some(equation);
+    match &node.node_type {
+        RenderNodeType::Equation(equation) if equation.script.starts_with("int _{- inf}") => {
+            Some(equation)
         }
+        _ => node.children.iter().find_map(leading_integral),
     }
-    node.children.iter().find_map(leading_integral)
 }
 
 #[test]
