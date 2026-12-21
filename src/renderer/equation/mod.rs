@@ -639,6 +639,31 @@ pub(crate) fn layout_for_paint(
         }
         return result;
     }
+    // FROM/TO limit notation can retain an operator-only saved HWP frame.
+    // Hancom paints the two-limit expression from the natural frame origin
+    // even when its upper/lower limits exceed that nominal inline box.
+    let first = match ast.ungrouped() {
+        ast::EqNode::Row(items) => items.first().map(ast::EqNode::ungrouped),
+        node => Some(node),
+    };
+    if equation.uses_hyhwpeq_font()
+        && equation.common.treat_as_char
+        && !equation.common.size_protect
+        && matches!(first, Some(ast::EqNode::BigOp { symbol, sub: Some(_), sup: Some(_) })
+            if symbol == "∑" || symbol == "∏")
+        && result.height > super::hwpunit_to_px(equation.common.height as i32, dpi)
+        && document_script::contains_command_candidate(&equation.script, b"FROM")
+        && document_script::contains_command_candidate(&equation.script, b"TO")
+    {
+        let tokens = document_script::tokenize(&equation.script);
+        if ["FROM", "TO"].iter().all(|name| {
+            tokens.iter().any(|token| {
+                token.ty == tokenizer::TokenType::Command && token.value.eq_ignore_ascii_case(name)
+            })
+        }) {
+            return result;
+        }
+    }
     result.y = inline_baseline_px(equation, &result, dpi) / scale - result.baseline;
     result
 }

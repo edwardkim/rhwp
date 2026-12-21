@@ -396,7 +396,11 @@ impl EqParser {
     fn parse_limit(&mut self, is_upper: bool) -> EqNode {
         let mut sub = None;
 
-        if self.current_type() == TokenType::Subscript {
+        if self.current_type() == TokenType::Subscript
+            || (self.document_terms
+                && self.current_type() == TokenType::Command
+                && self.current_value().eq_ignore_ascii_case("FROM"))
+        {
             self.pos += 1;
             sub = Some(Box::new(self.parse_script_operand(false)));
         }

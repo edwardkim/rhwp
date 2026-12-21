@@ -31,6 +31,11 @@ impl EqParser {
     }
 
     pub(super) fn parse_command_inner(&mut self, cmd: &str, attach_scripts: bool) -> EqNode {
+        // 한컴 Print에서 큰 연산자가 소비하지 않은 FROM은 이후 입력을 표시하지 않는다.
+        if self.document_terms && cmd.eq_ignore_ascii_case("FROM") {
+            self.stopped_document_input = true;
+            return EqNode::Empty;
+        }
         // 문서 tokenizer가 표시한 명시적 LaTeX 근호만 각괄호 지수를 쓴다.
         let explicit_root = cmd
             .strip_prefix('\\')
