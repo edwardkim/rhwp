@@ -237,9 +237,18 @@ pub(super) fn extract(
         let handle = &handles[index];
         let next_barrier = barriers.partition_point(|order| order <= &handle.source_order);
         let mut end = index + 1;
-        if index >= ordinary_until && handle.bits_per_component == 1 && handle.opacity != 0.0 {
+        let indexed = handle.bits_per_component == 8
+            && handle.color_space == pdf_oxide::extractors::images::ColorSpace::Indexed;
+        if index >= ordinary_until
+            && handle.opacity != 0.0
+            && (handle.bits_per_component == 1 || indexed)
+        {
             while end < handles.len()
-                && handle.same_stencil_tile_source(&handles[end])
+                && if indexed {
+                    handles[end - 1].consecutive_indexed_strip(&handles[end])
+                } else {
+                    handle.same_stencil_tile_source(&handles[end])
+                }
                 && barriers
                     .get(next_barrier)
                     .is_none_or(|order| order > &handles[end].source_order)
@@ -263,10 +272,17 @@ pub(super) fn extract(
             }
             if let Some(image) = checked(
                 pdf,
-                pdf_oxide::extractors::images::PdfImageHandle::decode_stencil_tiles(
-                    &handles[index..end],
-                    remaining.min(budget.policy.max_image_pixels as u64),
-                ),
+                if indexed {
+                    pdf_oxide::extractors::images::PdfImageHandle::decode_indexed_strips(
+                        &handles[index..end],
+                        remaining.min(budget.policy.max_image_pixels as u64),
+                    )
+                } else {
+                    pdf_oxide::extractors::images::PdfImageHandle::decode_stencil_tiles(
+                        &handles[index..end],
+                        remaining.min(budget.policy.max_image_pixels as u64),
+                    )
+                },
                 "image_decode",
                 page,
             )? {

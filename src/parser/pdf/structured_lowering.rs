@@ -1546,6 +1546,21 @@ impl TableBuilder<'_> {
         {
             return Err("source text clip requires positional editable owner".into());
         }
+        if page
+            .recognition
+            .cells
+            .iter()
+            .filter(|((table, _), _)| *table == candidate)
+            .flat_map(|(_, region)| &region.paragraphs)
+            .flat_map(|p| &p.span_indices)
+            .any(|&i| {
+                page.span_fonts[i]
+                    .as_ref()
+                    .is_some_and(|font| !font.type3_empty_unicode.is_empty())
+            })
+        {
+            return Err("mixed Type3 paint requires per-character positional owner".into());
+        }
         let fixed_lines = true;
         let mut stroke_styles = BTreeSet::new();
         for c in *controls {

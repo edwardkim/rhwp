@@ -42,6 +42,8 @@ pub struct FontInfo {
     pub subtype: String,
     /// Every CharProc is proven to contain metrics only; searchable text paints no glyph.
     pub type3_metrics_only: bool,
+    /// Unicode scalars with an unambiguous non-painting source Type3 CharProc.
+    pub type3_empty_unicode: Vec<char>,
     /// Encoding information
     pub encoding: Encoding,
     /// ToUnicode CMap (character code to Unicode mapping)
@@ -1576,11 +1578,16 @@ impl FontInfo {
             None
         };
 
-        let type3_metrics_only = subtype == "Type3" && super::type3_empty::proven_empty(dict, doc)?;
-        Ok(FontInfo {
+        let (type3_metrics_only, empty_codes) = if subtype == "Type3" {
+            super::type3_empty::proven_empty(dict, doc, &diff_glyph_names)?
+        } else {
+            (false, [false; 256])
+        };
+        let mut info = FontInfo {
             base_font,
             subtype,
             type3_metrics_only,
+            type3_empty_unicode: Vec::new(),
             encoding,
             to_unicode,
             font_weight,
@@ -1621,7 +1628,14 @@ impl FontInfo {
             cid_vertical_metrics,
             cid_default_vertical_metrics,
             cjk_substitution,
-        })
+        };
+        if !type3_metrics_only {
+            if let Some(budget) = doc.import_budget() {
+                info.type3_empty_unicode =
+                    super::type3_empty::unambiguous_unicode(&info, &empty_codes, budget)?;
+            }
+        }
+        Ok(info)
     }
 
     /// Parse encoding from an encoding object.
@@ -6946,6 +6960,7 @@ mod tests {
             base_font: "Times-Bold".to_string(),
             subtype: "Type1".to_string(),
             type3_metrics_only: false,
+            type3_empty_unicode: Vec::new(),
             encoding: Encoding::Standard("WinAnsiEncoding".to_string()),
             to_unicode: None,
             font_weight: Some(700),
@@ -6993,6 +7008,7 @@ mod tests {
             base_font: "Helvetica".to_string(),
             subtype: "Type1".to_string(),
             type3_metrics_only: false,
+            type3_empty_unicode: Vec::new(),
             encoding: Encoding::Standard("WinAnsiEncoding".to_string()),
             to_unicode: None,
             font_weight: Some(400),
@@ -7043,6 +7059,7 @@ mod tests {
             base_font: "Times-Italic".to_string(),
             subtype: "Type1".to_string(),
             type3_metrics_only: false,
+            type3_empty_unicode: Vec::new(),
             encoding: Encoding::Standard("WinAnsiEncoding".to_string()),
             to_unicode: None,
             font_weight: None,
@@ -7090,6 +7107,7 @@ mod tests {
             base_font: "Courier-Oblique".to_string(),
             subtype: "Type1".to_string(),
             type3_metrics_only: false,
+            type3_empty_unicode: Vec::new(),
             encoding: Encoding::Standard("WinAnsiEncoding".to_string()),
             to_unicode: None,
             font_weight: None,
@@ -7143,6 +7161,7 @@ mod tests {
             base_font: "CustomFont".to_string(),
             subtype: "Type1".to_string(),
             type3_metrics_only: false,
+            type3_empty_unicode: Vec::new(),
             encoding: Encoding::Standard("WinAnsiEncoding".to_string()),
             to_unicode: Some(LazyCMap::new(cmap_data.to_vec())),
             font_weight: None,
@@ -7197,6 +7216,7 @@ mod tests {
             base_font: "Times-Roman".to_string(),
             subtype: "Type1".to_string(),
             type3_metrics_only: false,
+            type3_empty_unicode: Vec::new(),
             encoding: Encoding::Standard("WinAnsiEncoding".to_string()),
             to_unicode: None,
             font_weight: None,
@@ -7250,6 +7270,7 @@ mod tests {
             base_font: "CIDFont".to_string(),
             subtype: "Type0".to_string(),
             type3_metrics_only: false,
+            type3_empty_unicode: Vec::new(),
             encoding: Encoding::Identity,
             to_unicode: None,
             font_weight: None,
@@ -7301,6 +7322,7 @@ mod tests {
             base_font: "TimesRoman".to_string(),
             subtype: "Type1".to_string(),
             type3_metrics_only: false,
+            type3_empty_unicode: Vec::new(),
             encoding: Encoding::Identity,
             to_unicode: None,
             font_weight: None,
@@ -7450,6 +7472,7 @@ mod tests {
             base_font: "Test".to_string(),
             subtype: "Type1".to_string(),
             type3_metrics_only: false,
+            type3_empty_unicode: Vec::new(),
             encoding: Encoding::Standard("WinAnsiEncoding".to_string()),
             to_unicode: None,
             font_weight: None,
@@ -7589,6 +7612,7 @@ mod tests {
             base_font: "CustomFont".to_string(),
             subtype: "Type1".to_string(),
             type3_metrics_only: false,
+            type3_empty_unicode: Vec::new(),
             encoding: Encoding::Custom(custom_map),
             to_unicode: None,
             font_weight: None,
@@ -7646,6 +7670,7 @@ mod tests {
             base_font: "Helvetica".to_string(),
             subtype: "Type1".to_string(),
             type3_metrics_only: false,
+            type3_empty_unicode: Vec::new(),
             encoding: Encoding::Standard("WinAnsiEncoding".to_string()),
             to_unicode: None,
             font_weight: None,    // No explicit weight
@@ -7696,6 +7721,7 @@ mod tests {
             base_font: "Helvetica".to_string(),
             subtype: "Type1".to_string(),
             type3_metrics_only: false,
+            type3_empty_unicode: Vec::new(),
             encoding: Encoding::Standard("WinAnsiEncoding".to_string()),
             to_unicode: None,
             font_weight: None,
@@ -7750,6 +7776,7 @@ mod tests {
             base_font: "UnknownFont".to_string(),
             subtype: "Type1".to_string(),
             type3_metrics_only: false,
+            type3_empty_unicode: Vec::new(),
             encoding: Encoding::Standard("WinAnsiEncoding".to_string()),
             to_unicode: None,
             font_weight: None,
@@ -7800,6 +7827,7 @@ mod tests {
             base_font: "UnknownFont".to_string(),
             subtype: "Type1".to_string(),
             type3_metrics_only: false,
+            type3_empty_unicode: Vec::new(),
             encoding: Encoding::Standard("WinAnsiEncoding".to_string()),
             to_unicode: None,
             font_weight: None,
@@ -7850,6 +7878,7 @@ mod tests {
             base_font: "UnknownFont".to_string(),
             subtype: "Type1".to_string(),
             type3_metrics_only: false,
+            type3_empty_unicode: Vec::new(),
             encoding: Encoding::Standard("WinAnsiEncoding".to_string()),
             to_unicode: None,
             font_weight: None,
@@ -7904,6 +7933,7 @@ mod tests {
             base_font: "Helvetica-Bold".to_string(), // Name says Bold
             subtype: "Type1".to_string(),
             type3_metrics_only: false,
+            type3_empty_unicode: Vec::new(),
             encoding: Encoding::Standard("WinAnsiEncoding".to_string()),
             to_unicode: None,
             font_weight: Some(300), // But explicit weight is Light
@@ -7954,6 +7984,7 @@ mod tests {
             base_font: "Helvetica".to_string(), // Name says Normal
             subtype: "Type1".to_string(),
             type3_metrics_only: false,
+            type3_empty_unicode: Vec::new(),
             encoding: Encoding::Standard("WinAnsiEncoding".to_string()),
             to_unicode: None,
             font_weight: None,    // No explicit weight
@@ -8004,6 +8035,7 @@ mod tests {
             base_font: "Helvetica-Bold".to_string(),
             subtype: "Type1".to_string(),
             type3_metrics_only: false,
+            type3_empty_unicode: Vec::new(),
             encoding: Encoding::Standard("WinAnsiEncoding".to_string()),
             to_unicode: None,
             font_weight: None,
@@ -8058,6 +8090,7 @@ mod tests {
             base_font: "Helvetica-Black".to_string(),
             subtype: "Type1".to_string(),
             type3_metrics_only: false,
+            type3_empty_unicode: Vec::new(),
             encoding: Encoding::Standard("WinAnsiEncoding".to_string()),
             to_unicode: None,
             font_weight: None,
@@ -8107,6 +8140,7 @@ mod tests {
             base_font: "Arial-ExtraBold".to_string(),
             subtype: "Type1".to_string(),
             type3_metrics_only: false,
+            type3_empty_unicode: Vec::new(),
             encoding: Encoding::Standard("WinAnsiEncoding".to_string()),
             to_unicode: None,
             font_weight: None,
@@ -8156,6 +8190,7 @@ mod tests {
             base_font: "TimesNewRoman-Bold".to_string(),
             subtype: "Type1".to_string(),
             type3_metrics_only: false,
+            type3_empty_unicode: Vec::new(),
             encoding: Encoding::Standard("WinAnsiEncoding".to_string()),
             to_unicode: None,
             font_weight: None,
@@ -8205,6 +8240,7 @@ mod tests {
             base_font: "Arial-SemiBold".to_string(),
             subtype: "Type1".to_string(),
             type3_metrics_only: false,
+            type3_empty_unicode: Vec::new(),
             encoding: Encoding::Standard("WinAnsiEncoding".to_string()),
             to_unicode: None,
             font_weight: None,
@@ -8254,6 +8290,7 @@ mod tests {
             base_font: "Roboto-Medium".to_string(),
             subtype: "Type1".to_string(),
             type3_metrics_only: false,
+            type3_empty_unicode: Vec::new(),
             encoding: Encoding::Standard("WinAnsiEncoding".to_string()),
             to_unicode: None,
             font_weight: None,
@@ -8303,6 +8340,7 @@ mod tests {
             base_font: "Helvetica-Light".to_string(),
             subtype: "Type1".to_string(),
             type3_metrics_only: false,
+            type3_empty_unicode: Vec::new(),
             encoding: Encoding::Standard("WinAnsiEncoding".to_string()),
             to_unicode: None,
             font_weight: None,
@@ -8352,6 +8390,7 @@ mod tests {
             base_font: "Roboto-ExtraLight".to_string(),
             subtype: "Type1".to_string(),
             type3_metrics_only: false,
+            type3_empty_unicode: Vec::new(),
             encoding: Encoding::Standard("WinAnsiEncoding".to_string()),
             to_unicode: None,
             font_weight: None,
@@ -8401,6 +8440,7 @@ mod tests {
             base_font: "HelveticaNeue-Thin".to_string(),
             subtype: "Type1".to_string(),
             type3_metrics_only: false,
+            type3_empty_unicode: Vec::new(),
             encoding: Encoding::Standard("WinAnsiEncoding".to_string()),
             to_unicode: None,
             font_weight: None,
@@ -8450,6 +8490,7 @@ mod tests {
             base_font: "Helvetica".to_string(),
             subtype: "Type1".to_string(),
             type3_metrics_only: false,
+            type3_empty_unicode: Vec::new(),
             encoding: Encoding::Standard("WinAnsiEncoding".to_string()),
             to_unicode: None,
             font_weight: None,
@@ -8747,6 +8788,7 @@ mod tests {
             base_font: "CIDFont".to_string(),
             subtype: "Type0".to_string(),
             type3_metrics_only: false,
+            type3_empty_unicode: Vec::new(),
             encoding: Encoding::Identity,
             to_unicode: None,
             font_weight: None,
@@ -8808,6 +8850,7 @@ mod tests {
             base_font: "CIDFont".to_string(),
             subtype: "Type0".to_string(),
             type3_metrics_only: false,
+            type3_empty_unicode: Vec::new(),
             encoding: Encoding::Identity,
             to_unicode: None,
             font_weight: None,
@@ -8865,6 +8908,7 @@ mod tests {
             base_font: "SimpleFont".to_string(),
             subtype: "Type1".to_string(),
             type3_metrics_only: false,
+            type3_empty_unicode: Vec::new(),
             encoding: Encoding::Standard("WinAnsiEncoding".to_string()),
             to_unicode: None,
             font_weight: None,
@@ -8928,6 +8972,7 @@ mod tests {
             base_font: "CJKFont".to_string(),
             subtype: "Type0".to_string(),
             type3_metrics_only: false,
+            type3_empty_unicode: Vec::new(),
             encoding: Encoding::Identity,
             to_unicode: None,
             font_weight: None,
@@ -8996,6 +9041,7 @@ mod tests {
             base_font: "TestFont".to_string(),
             subtype: "Type1".to_string(),
             type3_metrics_only: false,
+            type3_empty_unicode: Vec::new(),
             encoding: Encoding::Standard("WinAnsiEncoding".to_string()),
             to_unicode: None,
             font_weight: None,
@@ -11180,6 +11226,7 @@ mod tests {
             base_font: "Times-Roman".to_string(),
             subtype: "Type1".to_string(),
             type3_metrics_only: false,
+            type3_empty_unicode: Vec::new(),
             encoding: Encoding::Standard("WinAnsiEncoding".to_string()),
             to_unicode: None,
             font_weight: None,
@@ -11238,6 +11285,7 @@ mod tests {
             base_font: "Courier".to_string(),
             subtype: "Type1".to_string(),
             type3_metrics_only: false,
+            type3_empty_unicode: Vec::new(),
             encoding: Encoding::Standard("WinAnsiEncoding".to_string()),
             to_unicode: None,
             font_weight: None,
@@ -11292,6 +11340,7 @@ mod tests {
             base_font: "Times-Roman".to_string(),
             subtype: "Type1".to_string(),
             type3_metrics_only: false,
+            type3_empty_unicode: Vec::new(),
             encoding: Encoding::Standard("WinAnsiEncoding".to_string()),
             to_unicode: None,
             font_weight: None,
@@ -11344,6 +11393,7 @@ mod tests {
             base_font: "MyCustomFont".to_string(),
             subtype: "Type1".to_string(),
             type3_metrics_only: false,
+            type3_empty_unicode: Vec::new(),
             encoding: Encoding::Standard("WinAnsiEncoding".to_string()),
             to_unicode: None,
             font_weight: None,
@@ -11402,6 +11452,7 @@ mod tests {
             base_font: "Helvetica".to_string(),
             subtype: "Type1".to_string(),
             type3_metrics_only: false,
+            type3_empty_unicode: Vec::new(),
             encoding: Encoding::Standard("WinAnsiEncoding".to_string()),
             to_unicode: None,
             font_weight: Some(400),
@@ -11550,6 +11601,7 @@ mod tests {
             base_font: "TestType0Font".to_string(),
             subtype: "Type0".to_string(),
             type3_metrics_only: false,
+            type3_empty_unicode: Vec::new(),
             // Mirror the real parser (`parse_encoding`): a `/Identity-H` or
             // `/Identity-V` encoding name resolves to `Encoding::Identity`, not
             // `Encoding::Standard("Identity-H")` — production never produces the

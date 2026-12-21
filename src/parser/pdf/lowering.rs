@@ -570,19 +570,19 @@ pub(super) fn lower(
         cs.italic = span.is_italic;
         cs.text_color = rgb(span.color);
         cs.text_paint = page.span_paints[span_index];
-        // Type3 metrics-only glyph programs carry searchable text without ink.
-        // Retain the strings/advances in editable IR, but do not invent a second
-        // glyph from a host fallback font over the PDF's independent artwork.
+        // Keep searchable text and advances without inventing ink for an empty
+        // source glyph. Mixed Type3 runs below use a dedicated character shape.
+        let invisible_paint = Some(crate::model::text_paint::TextPaint {
+            fill: false,
+            width_mpt: 0,
+            stroke_color: 0,
+            fill_alpha: 0,
+            stroke_alpha: 0,
+            line_join: 0,
+            miter_limit_milli: 10_000,
+        });
         if scoped_font.is_some_and(|font| font.type3_metrics_only) {
-            cs.text_paint = Some(crate::model::text_paint::TextPaint {
-                fill: false,
-                width_mpt: 0,
-                stroke_color: 0,
-                fill_alpha: 0,
-                stroke_alpha: 0,
-                line_join: 0,
-                miter_limit_milli: 10_000,
-            });
+            cs.text_paint = invisible_paint;
         }
         // PDF space advances belong to the source font/text state, not HWP's
         // default half-em space. Select the existing common IR contract only
@@ -666,6 +666,46 @@ pub(super) fn lower(
             super::allocation::Allocation(&page.import_budget),
         )?;
         let mut paragraph = text_para(text, shape, width, height, baseline, allocation)?;
+        if let Some(font) = scoped_font.filter(|font| !font.type3_empty_unicode.is_empty()) {
+            let hidden = |ch| font.type3_empty_unicode.binary_search(&ch).is_ok();
+            if paragraph.text.chars().any(hidden) {
+                let mut hidden_key = key;
+                hidden_key.7 = invisible_paint;
+                let invisible_shape = if let Some(&id) = source_shapes.get(&hidden_key) {
+                    id
+                } else {
+                    let mut invisible = allocation
+                        .clone_record(&doc.doc_info.char_shapes[shape as usize])
+                        .map_err(message)?;
+                    invisible.text_paint = invisible_paint;
+                    let id = doc.doc_info.char_shapes.len() as u32;
+                    allocation
+                        .push(&mut doc.doc_info.char_shapes, invisible)
+                        .map_err(message)?;
+                    allocation
+                        .insert(&mut source_shapes, hidden_key, id)
+                        .map_err(message)?;
+                    id
+                };
+                paragraph.char_shapes.clear();
+                let mut previous = None;
+                for (ch, &offset) in paragraph.text.chars().zip(&paragraph.char_offsets) {
+                    let id = if hidden(ch) { invisible_shape } else { shape };
+                    if previous != Some(id) {
+                        allocation
+                            .push(
+                                &mut paragraph.char_shapes,
+                                CharShapeRef {
+                                    start_pos: offset,
+                                    char_shape_id: id,
+                                },
+                            )
+                            .map_err(message)?;
+                        previous = Some(id);
+                    }
+                }
+            }
+        }
         paragraph.para_shape_id = single_line_id;
         paragraph.char_count_msb = true;
         let mut rect = RectangleShape {
