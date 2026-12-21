@@ -87,6 +87,13 @@ const SUBMODE_GLOBAL_COMMANDS = new Set([
   'edit:redo',
   'edit:goto',
   'edit:select-all',
+  'insert:fixed-width-space',
+  'insert:non-breaking-space',
+]);
+
+const SPECIAL_SPACE_COMMANDS = new Set([
+  'insert:fixed-width-space',
+  'insert:non-breaking-space',
 ]);
 
 /**
@@ -962,6 +969,21 @@ export function onKeyDown(this: any, e: KeyboardEvent): void {
         return;
       }
     }
+    // 한글 IME 조합 중 Alt/Alt+Shift 단축키(반띄움 Alt+Space, 글자/문단 모양, 위/아래 첨자, 장평/자간 등)도
+    // 물리 e.code로 가로채 macOS Option 문자 삽입을 막고 커맨드로 실행한다.
+    // 표 밖 Alt+Delete/Alt+Backspace는 단어 삭제 경로를 보존한다.
+    const isAltWordKeyInIme = e.altKey && (
+      e.key === 'Backspace' ||
+      (e.key === 'Delete' && !this.cursor.isInCell())
+    );
+    if (e.altKey && !e.ctrlKey && !e.metaKey && !isAltWordKeyInIme && this.dispatcher) {
+      const cmdId = matchShortcut(e, defaultShortcuts);
+      if (cmdId) {
+        e.preventDefault();
+        this.dispatcher.dispatch(cmdId);
+        return;
+      }
+    }
     const navCodes = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown',
                       'Home', 'End', 'Escape', 'Enter', 'Tab',
                       'PageUp', 'PageDown'];
@@ -988,6 +1010,15 @@ export function onKeyDown(this: any, e: KeyboardEvent): void {
     } else {
       this.flushDeferredPaginationIfNeeded('before-navigation', false);
     }
+  }
+
+  // 독립적인 일반 문자 키 입력이 시작되면 직전 조기 확정 조합의 지연 가드를 해제한다.
+  // (chord 2번째 키와 IME 이벤트는 위에서 이미 반환했고, 수정자 동반 단축키는 제외한다.)
+  if (!this.isComposing && !e.ctrlKey && !e.metaKey && !e.altKey
+    && e.key !== 'Process' && e.key.length === 1) {
+    this._lastComposedText = '';
+    this._pendingEarlyCompositionEnd = false;
+    this._earlyCommittedComposition = null;
   }
 
   // ─── 4. PgUp/PgDn 화면 이동 ───────────────────────────────
@@ -1200,7 +1231,7 @@ export function onKeyDown(this: any, e: KeyboardEvent): void {
           try {
             // [Task #2337] 삭제 텍스트를 반환에서 확보해 역연산 기록. Backspace → undo 후 커서 fnOff.
             const res = this.wasm.deleteTextInFootnote(target.sectionIdx, target.paraIdx, target.controlIdx, innerParaIdx, fnOff - 1, 1);
-            this.executeOperation({ kind: 'record', command: new DeleteTextInFootnoteCommand(target, innerParaIdx, fnOff - 1, res.deletedText ?? '', fnOff) });
+            this.executeOperation({ kind: 'record', command: new DeleteTextInFootnoteCommand(target, innerParaIdx, fnOff - 1, res.deletedText ?? '', fnOff, res.restoreText) });
             this.cursor.setFnCursorPosition(innerParaIdx, fnOff - 1);
             this.afterEdit();
           } catch { /* ignore */ }
@@ -1220,7 +1251,7 @@ export function onKeyDown(this: any, e: KeyboardEvent): void {
           // 문단 끝(삭제 대상 없음)에서는 clamp 로 실삭제 0 → 유령 undo 엔트리를 만들지
           // 않도록 실제로 삭제됐을 때만 기록한다(HF Delete 의 charCount 가드와 동형).
           if (res.deletedText) {
-            this.executeOperation({ kind: 'record', command: new DeleteTextInFootnoteCommand(target, innerParaIdx, fnOff, res.deletedText, fnOff) });
+            this.executeOperation({ kind: 'record', command: new DeleteTextInFootnoteCommand(target, innerParaIdx, fnOff, res.deletedText, fnOff, res.restoreText) });
           }
           this.afterEdit();
         } catch { /* ignore */ }
@@ -1337,6 +1368,11 @@ export function onKeyDown(this: any, e: KeyboardEvent): void {
     // — 차트뿐 아니라 그림·도형 공통으로 개체 속성이 열리지 않던 원인.
     {
       const cmdId = matchShortcut(e, defaultShortcuts);
+      if (cmdId && SPECIAL_SPACE_COMMANDS.has(cmdId)) {
+        // 개체 선택 중 특수 빈칸 단축키는 선택을 풀거나 본문에 삽입하지 않고 소비한다.
+        e.preventDefault();
+        return;
+      }
       if (cmdId && this.dispatcher?.isEnabled?.(cmdId)) {
         e.preventDefault();
         this.dispatcher.dispatch(cmdId);
@@ -1398,6 +1434,13 @@ export function onKeyDown(this: any, e: KeyboardEvent): void {
     }
     // 수정자 키만 누른 경우 무시
     if (e.key === 'Shift' || e.key === 'Control' || e.key === 'Alt' || e.key === 'Meta') return;
+    {
+      const cmdId = matchShortcut(e, defaultShortcuts);
+      if (cmdId && SPECIAL_SPACE_COMMANDS.has(cmdId)) {
+        e.preventDefault();
+        return;
+      }
+    }
     // 그 외 키 → 표 객체 선택 해제 후 기본 키 처리
     this.cursor.exitTableObjectSelection();
     this.eventBus.emit('table-object-selection-changed', false);
@@ -1483,10 +1526,15 @@ export function onKeyDown(this: any, e: KeyboardEvent): void {
       this.updateCellSelection();
       return;
     }
-    // M/S 셀 명령은 한글 IME의 Process/물리 code를 보존하기 위해 조기 resolver가 소유한다.
-    if (e.altKey && !e.ctrlKey && !e.metaKey) {
+    // M/S/H/W 셀 명령은 한글 IME의 Process/물리 code를 보존하기 위해 조기 resolver가 소유한다.
+    {
       const cmdId = matchShortcut(e, defaultShortcuts);
-      if (cmdId === 'edit:format-copy') {
+      if (cmdId && SPECIAL_SPACE_COMMANDS.has(cmdId)) {
+        // F5 셀 블록 중 특수 빈칸 단축키는 셀 선택을 해제하거나 문자를 넣지 않고 소비한다.
+        e.preventDefault();
+        return;
+      }
+      if (e.altKey && !e.ctrlKey && !e.metaKey && cmdId === 'edit:format-copy') {
         e.preventDefault();
         this.dispatcher?.dispatch(cmdId);
         return;

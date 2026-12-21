@@ -25,6 +25,7 @@ import type { WasmBridge } from '@/core/wasm-bridge';
 import type { InputHandler } from '@/engine/input-handler';
 import { SetObjectPropsCommand, SetZOrderCommand, type RefreshPolicy } from '@/engine/command';
 import { getObjectProps, setObjectProps, type ObjectPropsRef } from '@/engine/object-props';
+import { detectPlatformKind } from '@/engine/navigation-keymap';
 
 import { t } from '../../i18n/index.ts';
 /** 스텁 커맨드 생성 헬퍼 */
@@ -342,6 +343,42 @@ export const insertCommands: CommandDef[] = [
         symbolsDialog = new SymbolsDialog(services);
       }
       symbolsDialog.show();
+    },
+  },
+  {
+    id: 'insert:fixed-width-space',
+    label: t('command.insert.fixedWidthSpace.label'),
+    // Windows/Linux 브라우저는 Alt+Space가 OS 창 메뉴에 가로채이므로 한컴독스 웹 표준 Ctrl+Space 표기
+    get shortcutLabel() {
+      return detectPlatformKind() === 'mac' ? 'Alt+Space' : 'Ctrl+Space';
+    },
+    canExecute: (ctx) =>
+      ctx.hasDocument && ctx.isEditable
+      && !ctx.inTableObjectSelection && !ctx.inPictureObjectSelection && !ctx.inCellSelectionMode,
+    execute(services) {
+      const ih = services.getInputHandler();
+      if (!ih) return;
+      // HWP5 제어 코드 31(0x001F)을 전달해 코어가 리터럴 U+2007이 아닌
+      // 고정폭 빈칸(0.25em 반띄움 · HWPX <hp:fwSpace/> · HWP5 0x001F)으로 기록하게 한다.
+      // executeOperation / afterEdit 경로가 성공 시에만 document-changed 를 발생시킨다.
+      ih.insertPlainText('\u001F');
+      ih.focus();
+    },
+  },
+  {
+    id: 'insert:non-breaking-space',
+    label: t('command.insert.nonBreakingSpace.label'),
+    shortcutLabel: 'Ctrl+Alt+Space',
+    canExecute: (ctx) =>
+      ctx.hasDocument && ctx.isEditable
+      && !ctx.inTableObjectSelection && !ctx.inPictureObjectSelection && !ctx.inCellSelectionMode,
+    execute(services) {
+      const ih = services.getInputHandler();
+      if (!ih) return;
+      // HWP5 제어 코드 30(0x001E)을 전달해 코어가 리터럴 U+00A0이 아닌
+      // 묶음 빈칸 제어 출처(HWPX <hp:nbSpace/> · HWP5 0x001E)로 기록하게 한다.
+      ih.insertPlainText('\u001E');
+      ih.focus();
     },
   },
   hyperlinkCommand,

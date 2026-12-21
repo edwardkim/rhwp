@@ -15,6 +15,8 @@ import {
   DeleteTextInHeaderFooterCommand,
   MergeParagraphInHeaderFooterCommand,
   InsertTextInFootnoteCommand,
+  SnapshotCommand,
+  applyCharShapeModsToRange,
   insertTextWithMutationEffects,
   deleteTextWithMutationEffects,
   replaceTextWithMutationEffects,
@@ -230,7 +232,7 @@ export function handleBackspace(this: any, pos: DocumentPosition, inCell: boolea
       // [Task #2337] 삭제 텍스트를 WASM 반환에서 확보해 역연산(재삽입) 기록. Backspace 이므로
       // undo 후 커서는 hfOff(삭제 전 위치)로 복귀.
       const res = JSON.parse(this.wasm.deleteTextInHeaderFooter(target.sectionIdx, isHeader, target.applyTo, paraIdx, hfOff - 1, 1));
-      this.executeOperation({ kind: 'record', command: new DeleteTextInHeaderFooterCommand(target, paraIdx, hfOff - 1, res.deletedText ?? '', hfOff) });
+      this.executeOperation({ kind: 'record', command: new DeleteTextInHeaderFooterCommand(target, paraIdx, hfOff - 1, res.deletedText ?? '', hfOff, res.restoreText) });
       this.cursor.setHfCursorPosition(paraIdx, hfOff - 1);
       this.afterEdit();
     } else if (paraIdx > 0) {
@@ -303,7 +305,7 @@ export function handleDelete(this: any, pos: DocumentPosition, inCell: boolean):
       if (hfOff < info.charCount) {
         // Delete(forward): 커서는 hfOff 유지 → undo 후에도 hfOff.
         const res = JSON.parse(this.wasm.deleteTextInHeaderFooter(target.sectionIdx, isHeader, target.applyTo, paraIdx, hfOff, 1));
-        this.executeOperation({ kind: 'record', command: new DeleteTextInHeaderFooterCommand(target, paraIdx, hfOff, res.deletedText ?? '', hfOff) });
+        this.executeOperation({ kind: 'record', command: new DeleteTextInHeaderFooterCommand(target, paraIdx, hfOff, res.deletedText ?? '', hfOff, res.restoreText) });
         this.afterEdit();
       } else if (paraIdx + 1 < info.paraCount) {
         // 문단 끝에서 Delete → 다음 문단(paraIdx+1)을 현재 문단으로 병합. 병합 전 커서는 (paraIdx, 끝).
@@ -375,6 +377,7 @@ function clearCellBlockLetterImeFollowup(this: any): void {
   this.compositionBodyLogical = false;
   this._lastCompositionText = '';
   this._lastComposedText = '';
+  this._earlyCommittedComposition = null;
   this.caret.hideComposition();
   this.resetRawTextMutationEffects();
 }
@@ -386,6 +389,9 @@ export function onCompositionStart(this: any): void {
     return;
   }
 
+  this._pendingEarlyCompositionEnd = false;
+  this._earlyCommittedComposition = null;
+  this._lastComposedText = '';
   this.resetRawTextMutationEffects();
   this.headerFooterSelectionComposition = false;
   // [#7489] null = 첫 조합 글자가 들어올 때 덮어쓸 글자를 정한다. 선택을 지웠으면 덮어쓰지 않는다.
@@ -423,6 +429,8 @@ export function onCompositionStart(this: any): void {
   }
 
   this.isComposing = true;
+  this._lastComposedText = '';
+  this._earlyCommittedComposition = null;
   this.compositionAreaTextStart = null;
   this.compositionBodyLogical = !this.cursor.isInHeaderFooter()
     && !this.cursor.isInFootnote()
@@ -461,9 +469,116 @@ function stillAtComposition(ih: any, anchor: DocumentPosition, length: number, t
     && ih.getTextAt(anchor, length) === text;
 }
 
-export function onCompositionEnd(this: any, event?: CompositionEvent): void {
-  if (this._cellBlockLetterImeGuard?.consume('compositionend', this.textarea.value)) {
+export function onCompositionEnd(this: any, event?: CompositionEvent): InsertTextCommand | undefined {
+  if (this._cellBlockLetterImeGuard?.consume('compositionend', event?.data || this.textarea.value)) {
     clearCellBlockLetterImeFollowup.call(this);
+    return;
+  }
+  // 단축키(Ctrl+Space/Alt+Space/Ctrl+Z/Chord 등)가 finalizeCompositionBeforeCommand로 조합을 먼저 확정한 뒤
+  // 뒤따르는 브라우저 native compositionend는 _lastComposedText 유령 input 중복 가드를 유지한다.
+  //   1) _pendingEarlyCompositionEnd가 켜져 있으면 완성 문자열(하→한, ㅎ→하, ㅏ→하 등 모두 포함)을
+  //      승격 가능 여부·blur 여부·중간 커맨드 여부와 무관하게 _lastComposedText로 동기화해 유령 input을 1회 차단한다.
+  //   2) [#10395] 이력·편집 문맥이 일치할 때만 원래 anchor에 직접 승격하고 예약 서식(#4162/#8146)과
+  //      후속 덮어쓰기 조각(#7489)·스냅샷(미주·각주·감추기 등)을 원자적으로 함께 갱신한다.
+  if (!this.isComposing && !this.compositionAnchor && this.compositionLength === 0) {
+    const pendingEarlyEnd = this._pendingEarlyCompositionEnd === true;
+    const early = this._earlyCommittedComposition;
+    this._pendingEarlyCompositionEnd = false;
+    this._earlyCommittedComposition = null;
+    const nativeFinal = event?.data || this.textarea?.value || '';
+    if (pendingEarlyEnd && nativeFinal) {
+      this._lastComposedText = nativeFinal;
+    }
+    if (early && event?.data && this.active && !this._isIOS) {
+      const upgraded = hangulCompositionText(early.text, event.data);
+      if (upgraded !== early.text) {
+        this._lastComposedText = upgraded;
+        const expectedTop = early.followupCommand ?? early.command;
+        const historyMatches = Boolean(expectedTop)
+          && (!this.history?.peekUndoTop || this.history.peekUndoTop() === expectedTop);
+        const isSnapshotFollowup = early.followupCommand instanceof SnapshotCommand;
+        const allowNoteSnapshotUpgrade = isSnapshotFollowup
+          && (early.followupCommand.type === 'snapshot:insertEndnote'
+            || early.followupCommand.type === 'snapshot:insertFootnote');
+        const isInsertFollowup = early.followupCommand instanceof InsertTextCommand;
+        const supportedFollowup = early.followupCommand === null
+          || isSnapshotFollowup
+          || isInsertFollowup;
+        const curPos = this.cursor?.getPosition?.();
+        const inSameEditingMode = !this.cursor?.isInHeaderFooter?.()
+          && !this.cursor?.isInFootnote?.();
+        const sameOwner = !curPos || (
+          curPos.sectionIndex === early.anchor.sectionIndex
+          && curPos.paragraphIndex === early.anchor.paragraphIndex
+          && curPos.parentParaIndex === early.anchor.parentParaIndex
+          && curPos.controlIndex === early.anchor.controlIndex
+          && curPos.cellIndex === early.anchor.cellIndex
+          && curPos.cellParaIndex === early.anchor.cellParaIndex
+        );
+        const modeOk = allowNoteSnapshotUpgrade ? true : (inSameEditingMode && sameOwner);
+        if (early.allowUpgrade
+          && supportedFollowup
+          && historyMatches
+          && modeOk
+          && (canUseLocalBodyTextReplace(early.anchor, 1, upgraded) || canUseDeferredCellTextReplace(early.anchor, 1, upgraded))
+          && (this.canDeleteTextInFormMode ? this.canDeleteTextInFormMode(early.anchor, 1) : true)
+          && this.getTextAt(early.anchor, 1) === early.text) {
+          const applyDirectUpgrade = (): TextMutationEffects => {
+            const eff = replaceTextWithMutationEffects(this.wasm, early.anchor, 1, upgraded);
+            this.rawTextMutationEffects?.add?.(eff);
+            if (early.charFormat) {
+              applyCharShapeModsToRange(
+                this.wasm,
+                early.anchor,
+                early.anchor.charOffset,
+                early.anchor.charOffset + 1,
+                early.charFormat,
+              );
+            }
+            return eff;
+          };
+          this.resetRawTextMutationEffects();
+          let upgradedOk = false;
+          let boundaryHandled = false;
+          if (isSnapshotFollowup) {
+            const snapEffects = (early.followupCommand as SnapshotCommand).refreshBeforeForPriorUpgrade(
+              this.wasm,
+              applyDirectUpgrade,
+              () => this.getTextAt(early.anchor, 1) === early.text,
+            );
+            this.history?.reconcileSnapshotBudget?.(this.wasm);
+            if (snapEffects !== null) {
+              upgradedOk = true;
+              const normalizedEffects = early.charFormat && snapEffects.affectedPageIndex !== undefined && !snapEffects.documentPaginationPending
+                ? IMMEDIATE_TEXT_MUTATION_EFFECTS
+                : early.charFormat
+                  ? { ...snapEffects, affectedPageIndex: undefined, bodyParagraph: undefined, focusedCursorGeometry: undefined }
+                  : snapEffects;
+              boundaryHandled = this.prepareTextMutationBeforeCursor?.(normalizedEffects) ?? false;
+            }
+          } else if (isInsertFollowup && (early.followupCommand as InsertTextCommand).hasDeleteFragments()) {
+            const fragEffects = (early.followupCommand as InsertTextCommand).refreshFragmentForPriorUpgrade(
+              this.wasm,
+              applyDirectUpgrade,
+            );
+            this.history?.reconcileSnapshotBudget?.(this.wasm);
+            if (fragEffects !== null) {
+              upgradedOk = true;
+              boundaryHandled = this.prepareTextMutationBeforeCursor?.(fragEffects) ?? false;
+            }
+          } else {
+            applyDirectUpgrade();
+            boundaryHandled = this.consumeRawTextMutationBeforeCursor?.(Boolean(early.charFormat)) ?? false;
+            upgradedOk = true;
+          }
+          if (upgradedOk) {
+            early.command?.upgradeComposedCharAt?.(early.anchor, early.text, upgraded);
+            this.afterEdit(!boundaryHandled);
+          }
+        }
+      }
+    }
+    this.textarea.value = '';
     return;
   }
 
@@ -521,6 +636,7 @@ export function onCompositionEnd(this: any, event?: CompositionEvent): void {
   // 조합 중 WASM 직접 호출로 이미 문서에 삽입된 텍스트를
   // Command로 기록하여 Undo 가능하게 한다.
   // [Task #2337] 머리말/꼬리말·각주 모드도 이제 기록한다(본문 스냅샷 undo 의 무언 파괴 차단).
+  let recordedBodyCommand: InsertTextCommand | undefined;
   if (anchor && finalLength > 0 && !headerFooterSelectionComposition) {
     if (this.cursor.isInHeaderFooter()) {
       // HF 는 신뢰할 텍스트 read 가 없어 getTextAt(본문 리더)을 쓸 수 없으므로 조합 텍스트
@@ -556,12 +672,13 @@ export function onCompositionEnd(this: any, event?: CompositionEvent): void {
       if (recorded) {
         // execute() 없이 히스토리에만 기록 (텍스트는 이미 문서에 있음). 덮어쓴 글자와 덮기 전
         // 문단 조각도 함께 기록해 한 번의 되돌리기로 되살린다.
+        recordedBodyCommand = new InsertTextCommand(
+          anchor, insertedText, undefined, this.getPendingCharShape?.(),
+          covered, fragmentId === null ? [] : [fragmentId], bodyLogical,
+        );
         this.executeOperation({
           kind: 'record',
-          command: new InsertTextCommand(
-            anchor, insertedText, undefined, this.getPendingCharShape?.(),
-            covered, fragmentId === null ? [] : [fragmentId], bodyLogical,
-          ),
+          command: recordedBodyCommand,
         });
       } else {
         if (bodyLogical) this._lastComposedText = '';
@@ -584,6 +701,7 @@ export function onCompositionEnd(this: any, event?: CompositionEvent): void {
       this._imeNavigationGuard?.reset();
     }
   }
+  return recordedBodyCommand;
 }
 
 export function getTextAt(this: any, pos: DocumentPosition, count: number): string {
@@ -668,13 +786,13 @@ function applyIOSBufferCorrection(this: any, value: string): void {
   });
 }
 
-export function onInput(this: any, e?: InputEvent, committed?: string): void {
-  if (!this.active) return;
+export function onInput(this: any, e?: InputEvent, committed?: string): boolean {
+  if (!this.active) return false;
 
   if (this._cellBlockLetterImeGuard?.consume('input', this.textarea.value)) {
     e?.preventDefault();
     clearCellBlockLetterImeFollowup.call(this);
-    return;
+    return false;
   }
 
   const value = normalizeTextNewlines(this.textarea.value);
@@ -688,7 +806,7 @@ export function onInput(this: any, e?: InputEvent, committed?: string): void {
     const beforePageIndex = this.cursor.getRect()?.pageIndex;
     if (!this.canInsertTextInFormMode?.(anchor)) {
       this.textarea.value = '';
-      return;
+      return false;
     }
     // Chrome은 확정 직전 같은 조합 문자열을 input으로 다시 보낸다. 문서와 캐럿이
     // 실제로 그 범위를 가리키면 compositionend에서 이력만 기록하면 된다.
@@ -699,7 +817,7 @@ export function onInput(this: any, e?: InputEvent, committed?: string): void {
       && !this.cursor.isInHeaderFooter() && !this.cursor.isInFootnote()
       && !this.getPendingCharShape?.() && !this.cursor.hasSelection()
       && stillAtComposition(this, anchor, length, text)) {
-      return;
+      return false;
     }
     this.resetRawTextMutationEffects();
 
@@ -724,14 +842,14 @@ export function onInput(this: any, e?: InputEvent, committed?: string): void {
       this.replaceTextAtRaw(anchor, this.compositionLength, text);
     } catch (err) {
       // 이미 입력한 모음의 확정 보정만 실패했다. 현재 캐럿에 다시 넣으면 두 글자가 된다.
-      if (committed !== undefined) return;
+      if (committed !== undefined) return false;
       if (this.compositionBodyLogical) {
         // 이 경로는 조각을 복구했으므로 같은 앵커에서 다음 조합 갱신을 받는다.
         console.warn('[InputHandler] 개체 뒤 조합 갱신 실패 — 이전 입력 유지:', err);
         this.textarea.value = this._lastCompositionText || '';
         this.prepareTextMutationBeforeCursor(IMMEDIATE_TEXT_MUTATION_EFFECTS);
         this.afterEdit();
-        return;
+        return false;
       }
       // wasm 의 deferred replace 범위 가드가 거부하면(외부 변이로 앵커·길이가 낡은
       // 경합) 여기서 던진 채 두면 onInput 전체가 죽어 조합 추적이 낡은 값으로
@@ -760,7 +878,7 @@ export function onInput(this: any, e?: InputEvent, committed?: string): void {
       } catch (err2) {
         console.warn('[InputHandler] 조합 재정박 삽입 실패 — 이번 업데이트 무시:', err2);
         this.textarea.value = '';
-        return;
+        return false;
       }
     }
     // 다음 조합 업데이트의 삭제 count는 scalar 단위다.
@@ -789,99 +907,117 @@ export function onInput(this: any, e?: InputEvent, committed?: string): void {
       beforePageIndex,
       afterPageIndex,
     }, boundaryHandled);
-    return;
+    return true;
   }
 
   // iOS 폴백: Safari의 한국어 키보드는 조합 이벤트 없이 deleteContentBackward와
   // insertText를 연속 발생시킨다. 실제 입력에서 받침 이동은 마지막 문자소를
   // 두 문자소로 바꾼다. 확정 앞부분과 마지막 조합만 분리해 역연산으로 기록한다.
   if (this._isIOS && !this.isComposing) {
-    // contentEditable의 줄 끝 공백은 다음 입력까지 NBSP로 표현된다.
-    const value = normalizeTextNewlines(this.textarea.value).replace(/\u00a0/g, ' ');
-    if (!this._iosAnchor) {
-      if (!value) return;
-      this._iosRequiresFullRefresh = false;
-      this._iosBeforePageIndex = this.cursor.getRect()?.pageIndex;
-      if (this.cursor.isInHeaderFooter()) {
-        this._iosAnchor = { ...this.cursor.getPosition(), charOffset: this.cursor.hfCharOffset };
-      } else if (this.cursor.isInFootnote()) {
-        this._iosAnchor = { ...this.cursor.getPosition(), charOffset: this.cursor.fnCharOffset };
-      } else {
-        this._iosAnchor = this.prepareClickHereInputPosition?.() ?? this.cursor.getPosition();
+    if (committed === undefined) {
+      // contentEditable의 줄 끝 공백은 다음 입력까지 NBSP로 표현된다.
+      const value = normalizeTextNewlines(this.textarea.value).replace(/\u00a0/g, ' ');
+      if (!this._iosAnchor) {
+        if (!value) return false;
+        this._iosRequiresFullRefresh = false;
+        this._iosBeforePageIndex = this.cursor.getRect()?.pageIndex;
+        if (this.cursor.isInHeaderFooter()) {
+          this._iosAnchor = { ...this.cursor.getPosition(), charOffset: this.cursor.hfCharOffset };
+        } else if (this.cursor.isInFootnote()) {
+          this._iosAnchor = { ...this.cursor.getPosition(), charOffset: this.cursor.fnCharOffset };
+        } else {
+          this._iosAnchor = this.prepareClickHereInputPosition?.() ?? this.cursor.getPosition();
+        }
+        this._iosRequestedOffset = this._iosAnchor.charOffset;
+        this._iosLength = 0;
+        this._iosCommittedText = '';
       }
-      this._iosRequestedOffset = this._iosAnchor.charOffset;
-      this._iosLength = 0;
-      this._iosCommittedText = '';
-    }
-    if (!value.startsWith(this._iosCommittedText)) {
-      applyIOSBufferCorrection.call(this, value);
-      return;
-    }
-    const text = value.slice(this._iosCommittedText.length);
-    if (!this.canInsertTextInFormMode?.(this._iosAnchor)
-      || (this._iosLength > 0 && !this.canDeleteTextInFormMode?.(this._iosAnchor, this._iosLength))) {
-      finishIOSInput.call(this);
-      return;
-    }
-    if (text === this._iosPrevText) return;
-    this.resetRawTextMutationEffects();
+      if (!value.startsWith(this._iosCommittedText)) {
+        applyIOSBufferCorrection.call(this, value);
+        return true;
+      }
+      const text = value.slice(this._iosCommittedText.length);
+      if (!this.canInsertTextInFormMode?.(this._iosAnchor)
+        || (this._iosLength > 0 && !this.canDeleteTextInFormMode?.(this._iosAnchor, this._iosLength))) {
+        finishIOSInput.call(this);
+        return false;
+      }
+      if (text === this._iosPrevText) return false;
+      this.resetRawTextMutationEffects();
 
-    this.replaceTextAtRaw(this._iosAnchor, this._iosLength, text);
-    this._iosLength = charCount(text);
-    this._iosPrevText = text;
+      this.replaceTextAtRaw(this._iosAnchor, this._iosLength, text);
+      this._iosLength = charCount(text);
+      this._iosPrevText = text;
 
-    const boundaryHandled = this.consumeRawTextMutationBeforeCursor();
-    this._iosRequiresFullRefresh = this._iosRequiresFullRefresh || boundaryHandled;
+      const boundaryHandled = this.consumeRawTextMutationBeforeCursor();
+      this._iosRequiresFullRefresh = this._iosRequiresFullRefresh || boundaryHandled;
 
-    const iosAnchor = this._iosAnchor;
-    const newOffset = iosAnchor.charOffset + this._iosLength;
-    if (this.cursor.isInHeaderFooter()) {
-      this.cursor.setHfCursorPosition(this.cursor.hfParaIdx, newOffset);
-    } else if (this.cursor.isInFootnote()) {
-      this.cursor.setFnCursorPosition(this.cursor.fnInnerParaIdx, newOffset);
-    } else {
-      this.cursor.moveTo({ ...iosAnchor, charOffset: newOffset });
+      const iosAnchor = this._iosAnchor;
+      const newOffset = iosAnchor.charOffset + this._iosLength;
+      if (this.cursor.isInHeaderFooter()) {
+        this.cursor.setHfCursorPosition(this.cursor.hfParaIdx, newOffset);
+      } else if (this.cursor.isInFootnote()) {
+        this.cursor.setFnCursorPosition(this.cursor.fnInnerParaIdx, newOffset);
+      } else {
+        this.cursor.moveTo({ ...iosAnchor, charOffset: newOffset });
+      }
+
+      // 한 키 입력이 새 음절을 시작하면 앞 문자소는 확정된다. 중간 삭제 이벤트가
+      // 빈 suffix를 내보낼 때에는 기록하지 않고 뒤따르는 삽입을 기다린다.
+      const units = graphemes(text);
+      if (units.length > 1) {
+        const stable = units.slice(0, -1).join('');
+        this._iosCommittedText += stable;
+        this._iosAnchor = { ...iosAnchor, charOffset: iosAnchor.charOffset + charCount(stable) };
+        this._iosPrevText = units[units.length - 1];
+        this._iosLength = charCount(this._iosPrevText);
+        const requestedOffset = this._iosRequestedOffset;
+        this._iosRequestedOffset = undefined;
+        this.executeOperation({ kind: 'record', command: iosInsertCommand.call(this, iosAnchor, stable, requestedOffset) });
+      }
+
+      const iosAfterPos = this.cursor.getPosition();
+      const beforePageIndex = this._iosBeforePageIndex;
+      const afterPageIndex = this.cursor.getRect()?.pageIndex;
+      const requiresFullRefresh = this._iosRequiresFullRefresh;
+      this._iosRequiresFullRefresh = false;
+      this.afterTextInputEdit(iosAnchor, iosAfterPos, {
+        insertedText: text,
+        beforePageIndex,
+        afterPageIndex,
+      }, requiresFullRefresh);
+      this.textarea.focus();
+      return true;
     }
-
-    // 한 키 입력이 새 음절을 시작하면 앞 문자소는 확정된다. 중간 삭제 이벤트가
-    // 빈 suffix를 내보낼 때에는 기록하지 않고 뒤따르는 삽입을 기다린다.
-    const units = graphemes(text);
-    if (units.length > 1) {
-      const stable = units.slice(0, -1).join('');
-      this._iosCommittedText += stable;
-      this._iosAnchor = { ...iosAnchor, charOffset: iosAnchor.charOffset + charCount(stable) };
-      this._iosPrevText = units[units.length - 1];
-      this._iosLength = charCount(this._iosPrevText);
-      const requestedOffset = this._iosRequestedOffset;
-      this._iosRequestedOffset = undefined;
-      this.executeOperation({ kind: 'record', command: iosInsertCommand.call(this, iosAnchor, stable, requestedOffset) });
-    }
-
-    const iosAfterPos = this.cursor.getPosition();
-    const beforePageIndex = this._iosBeforePageIndex;
-    const afterPageIndex = this.cursor.getRect()?.pageIndex;
-    const requiresFullRefresh = this._iosRequiresFullRefresh;
-    this._iosRequiresFullRefresh = false;
-    this.afterTextInputEdit(iosAnchor, iosAfterPos, {
-      insertedText: text,
-      beforePageIndex,
-      afterPageIndex,
-    }, requiresFullRefresh);
-    this.textarea.focus();
-    return;
   }
 
   // 일반 입력 (비조합) → Command로 실행
-  if (!text) return;
+  if (!text) return false;
 
   // 더블 자음 분리 방지: compositionEnd 직후 유령 input 이벤트 감지
-  // 각주/머리말꼬리말 모드에서 조합 완료 직후 동일 텍스트가 오면 무시
-  if (this._lastComposedText && text === this._lastComposedText) {
+  // 각주/머리말꼬리말 모드 및 단축키 조합 확정 직후 동일 텍스트가 오면 무시
+  if (committed === undefined) {
+    // 조기 확정 뒤 브라우저 native compositionend가 아직 도착하기 전에 재전달되는
+    // 조합 미리보기 input(isComposing=true / insertCompositionText)은 대기 중인
+    // compositionend 가드(_pendingEarlyCompositionEnd / _earlyCommittedComposition)를
+    // 유지한 채 소비한다.
+    if (this._pendingEarlyCompositionEnd
+      && (e?.isComposing === true || e?.inputType === 'insertCompositionText')) {
+      this.textarea.value = '';
+      return false;
+    }
+    if (this._lastComposedText && text === this._lastComposedText) {
+      this._lastComposedText = '';
+      if (!this._pendingEarlyCompositionEnd) {
+        this._earlyCommittedComposition = null;
+      }
+      this.textarea.value = '';
+      return false;
+    }
     this._lastComposedText = '';
-    this.textarea.value = '';
-    return;
+    this._pendingEarlyCompositionEnd = false;
+    this._earlyCommittedComposition = null;
   }
-  this._lastComposedText = '';
   this.textarea.value = '';
 
   // 머리말/꼬리말 편집 모드
@@ -892,7 +1028,7 @@ export function onInput(this: any, e?: InputEvent, committed?: string): void {
         this.replaceHeaderFooterSelection(text, {
           operationType: 'replaceSelectionInHeaderFooter',
         });
-        return;
+        return true;
       }
       const target = {
         sectionIdx: this.cursor.hfSectionIdx, isHeader, applyTo: this.cursor.hfApplyTo,
@@ -906,22 +1042,22 @@ export function onInput(this: any, e?: InputEvent, committed?: string): void {
       this.executeOperation({ kind: 'record', command: new InsertTextInHeaderFooterCommand(target, paraIdx, charOffset, text, insertedAt) });
       this.cursor.setHfCursorPosition(paraIdx, result.charOffset);
       this.afterEdit();
+      return true;
     } catch (err) {
       console.error('[HF-input] insertTextInHeaderFooter 실패:', err);
+      return false;
     }
-    return;
   }
 
   // 각주 편집 모드
   if (this.cursor.isInFootnote()) {
-    insertFootnoteText.call(this, text);
-    return;
+    return insertFootnoteText.call(this, text);
   }
 
   // 누름틀 정규화는 선택을 해제할 수 있으므로 지원 범위를 먼저 검사한다.
   if (this.cursor.hasSelection() && !this.canDeleteSelectionInFormMode?.()) {
     this.textarea.value = '';
-    return;
+    return false;
   }
 
   // 선택 영역이 있으면 먼저 삭제
@@ -936,7 +1072,7 @@ export function onInput(this: any, e?: InputEvent, committed?: string): void {
   }
   if (!this.canInsertTextInFormMode?.(insertPos)) {
     this.textarea.value = '';
-    return;
+    return false;
   }
   // [#4162] 선택 없이 지정한 서식은 예약(pending)돼 있다 — 있으면 삽입 커맨드에 실어 보낸다.
   const replaced = hadSelection ? '' : overwrittenTextAt.call(this, insertPos, text);
@@ -947,10 +1083,102 @@ export function onInput(this: any, e?: InputEvent, committed?: string): void {
   if (refreshClickHereGuide) {
     this.refreshClickHereAfterFirstInput?.();
   }
+  return true;
+}
+
+/**
+ * 단축키·코드(Chord)·특수 빈칸 실행 직전에 진행 중인 IME 조합을 원래 편집 문맥에서 확정한다.
+ * - allowSyllableUpgrade=true: 직후 native compositionend.data에만 완성 음절이 도착하는 IME(#10395)
+ *   에서 조기 확정된 1글자를 완성 음절로 승격할 수 있도록 앵커와 이력 커맨드를 보관한다.
+ */
+export function finalizeCompositionBeforeCommand(
+  this: any,
+  opts?: { allowSyllableUpgrade?: boolean },
+): boolean {
+  if (!this.isComposing) return false;
+  const anchor = this.compositionAnchor;
+  const inHeaderFooter = Boolean(this.cursor?.isInHeaderFooter?.());
+  const inFootnote = Boolean(this.cursor?.isInFootnote?.());
+  const prevText = this._lastCompositionText || '';
+  const canUpgrade = opts?.allowSyllableUpgrade === true
+    && Boolean(anchor)
+    && !this._isIOS
+    && this.compositionLength === 1
+    && !anchor.isTextBox
+    && !this.compositionBodyLogical
+    && !this.cursor.hasSelection()
+    && !inHeaderFooter
+    && !inFootnote;
+  const prevAnchor = anchor ? { ...anchor } : null;
+  const pendingShape = canUpgrade ? this.getPendingCharShape?.() : undefined;
+
+  this._earlyCommittedComposition = null;
+  this._pendingEarlyCompositionEnd = false;
+  const recordedCmd = onCompositionEnd.call(this);
+  const undoTop = this.history?.peekUndoTop?.();
+  const trackedCmd = undoTop instanceof InsertTextCommand ? undoTop : (recordedCmd ?? null);
+  const rawFormat = recordedCmd?.getCharFormat?.() ?? trackedCmd?.getCharFormat?.() ?? pendingShape;
+  const clonedFormat = rawFormat
+    ? {
+        ...rawFormat,
+        ...(rawFormat.fontSlotIds ? { fontSlotIds: [...rawFormat.fontSlotIds] } : {}),
+      }
+    : undefined;
+  this._pendingEarlyCompositionEnd = Boolean(prevText);
+  this._earlyCommittedComposition = (canUpgrade && prevText && prevAnchor && trackedCmd)
+    ? {
+        anchor: prevAnchor,
+        text: prevText,
+        command: trackedCmd,
+        followupCommand: null,
+        charFormat: clonedFormat,
+        allowUpgrade: true,
+      }
+    : null;
+  return true;
+}
+
+/**
+ * 확정 텍스트를 현재 편집 문맥(본문·셀·글상자·머리말/꼬리말·각주)에 삽입하고
+ * 실행 취소 이력에 기록한다. 조합 중이면 먼저 조합을 확정한 뒤 이어서 삽입한다.
+ */
+export function insertCommittedText(this: any, text: string): boolean {
+  if (!this.active || !text) return false;
+  const wasComposing = finalizeCompositionBeforeCommand.call(this, { allowSyllableUpgrade: true });
+  if (this._isIOS && this._iosAnchor) {
+    finishIOSInput.call(this);
+  }
+  // 조기 확정 뒤 브라우저 native compositionend가 아직 대기 중이면 후속 커맨드(연속 빈칸 등)가
+  // _lastComposedText와 1회 억제 플래그를 지우지 않게 유지하고, 문서 승격만 안전하게 비활성화한다.
+  if (!wasComposing) {
+    if (!this._pendingEarlyCompositionEnd) {
+      this._lastComposedText = '';
+    }
+    if (this._earlyCommittedComposition) {
+      this._earlyCommittedComposition.allowUpgrade = false;
+    }
+  }
+  this.textarea.value = '';
+  const runInsert = () => onInput.call(this, undefined, text) === true;
+  const inserted = wasComposing && this.captureEarlyCompositionFollowup
+    ? this.captureEarlyCompositionFollowup(runInsert)
+    : runInsert();
+  if (wasComposing && this._earlyCommittedComposition) {
+    if (inserted) {
+      const topAfter = this.history?.peekUndoTop?.();
+      if (this._earlyCommittedComposition.followupCommand === null
+        && topAfter && topAfter !== this._earlyCommittedComposition.command) {
+        this._earlyCommittedComposition.followupCommand = topAfter;
+      }
+    } else {
+      this._earlyCommittedComposition.allowUpgrade = false;
+    }
+  }
+  return inserted;
 }
 
 /** 각주·미주의 일반 입력과 Tab은 같은 저장·히스토리 경로를 공유한다. */
-export function insertFootnoteText(this: any, text: string): void {
+export function insertFootnoteText(this: any, text: string): boolean {
   try {
     const target = {
       sectionIdx: this.cursor.fnSectionIdx, paraIdx: this.cursor.fnParaIdx, controlIdx: this.cursor.fnControlIdx,
@@ -963,8 +1191,10 @@ export function insertFootnoteText(this: any, text: string): void {
     this.executeOperation({ kind: 'record', command: new InsertTextInFootnoteCommand(target, innerParaIdx, charOffset, text, insertedAt) });
     this.cursor.setFnCursorPosition(innerParaIdx, result.charOffset);
     this.afterEdit();
+    return true;
   } catch (err) {
     console.error('[FN-input] insertTextInFootnote 실패:', err);
+    return false;
   }
 }
 

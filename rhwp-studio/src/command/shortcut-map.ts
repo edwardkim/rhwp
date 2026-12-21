@@ -8,6 +8,8 @@ export interface ShortcutDef {
   code?: string;
   /** Ctrl (Windows) 또는 Meta (Mac) */
   ctrl?: boolean;
+  /** 물리 Ctrl만 허용(Meta 비허용) — Windows/Linux Ctrl+Space 등 Meta와 분리해야 하는 단축키 */
+  ctrlOnly?: boolean;
   shift?: boolean;
   alt?: boolean;
   /** 특정 플랫폼에서만 활성화해야 하는 단축키 */
@@ -83,6 +85,17 @@ export const defaultShortcuts: [ShortcutDef, string][] = [
 
   // 입력
   [{ key: 'f10', alt: true }, 'insert:symbols'],
+  // 한컴 2022 · 한컴독스 웹 고정폭 빈칸(반띄움)
+  // - Windows/Linux 브라우저: Alt+Space는 OS 창 시스템 메뉴(WM_SYSCOMMAND)가 가로채므로
+  //   한컴독스/웹한글 공식 웹 단축키인 Ctrl+Space(ctrlOnly, platform: 'other')를 기본 지원한다.
+  //   (macOS Cmd+Space Spotlight · Ctrl+Space 입력소스 전환 및 비-Mac Meta+Space와 충돌 방지)
+  // - macOS(Option+Space, e.key='\u00A0'·code='Space')·PWA·크로스플랫폼 보조: Alt+Space / Alt+Shift+Space.
+  [{ key: ' ', code: 'Space', ctrlOnly: true, platform: 'other' }, 'insert:fixed-width-space'],
+  [{ key: ' ', code: 'Space', alt: true }, 'insert:fixed-width-space'],
+  [{ key: ' ', code: 'Space', alt: true, shift: true }, 'insert:fixed-width-space'],
+  // 한컴 호환 묶음 빈칸(Ctrl+Alt+Space) 및 OS 비충돌 보조(Ctrl/Cmd+Shift+Space).
+  [{ key: ' ', code: 'Space', ctrl: true, alt: true }, 'insert:non-breaking-space'],
+  [{ key: ' ', code: 'Space', ctrl: true, shift: true }, 'insert:non-breaking-space'],
 
   // 쪽
   [{ key: 'enter', ctrl: true }, 'page:break'],
@@ -151,8 +164,12 @@ export function matchShortcut(
 
   for (const [def, cmdId] of shortcuts) {
     if (def.platform && def.platform !== platform) continue;
-    if (def.ctrl && !ctrlOrMeta) continue;
-    if (!def.ctrl && ctrlOrMeta) continue;
+    if (def.ctrlOnly) {
+      if (!e.ctrlKey || e.metaKey) continue;
+    } else {
+      if (def.ctrl && !ctrlOrMeta) continue;
+      if (!def.ctrl && ctrlOrMeta) continue;
+    }
     if ((def.shift ?? false) !== e.shiftKey) continue;
     if ((def.alt ?? false) !== e.altKey) continue;
     if (eventKey === def.key) return cmdId;

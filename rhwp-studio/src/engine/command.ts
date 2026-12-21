@@ -595,11 +595,14 @@ export function replaceTextWithMutationEffects(
 
 /**
  * [#7489] 글자를 덮어쓰기 직전 문단을 조각으로 잡는다. 지운 글자를 다시 끼워 넣으면 링크·누름틀
- * 범위와 글자 모양이 되살아나지 않으므로, 되돌릴 때 이 조각으로 문단을 통째로 돌려놓는다.
- * 캡션은 hyperlinkTarget 대상이 아니어서 null 이다(글자 역연산으로 되돌린다).
+ * 범위와 글자 모양·특수 빈칸 제어 출처가 되살아나지 않으므로, 되돌릴 때 이 조각으로 문단을
+ * 통째로 돌려놓는다. 캡션도 상위 문단 조각으로 함께 보존한다.
  */
 export function captureTextFragment(wasm: WasmBridge, pos: DocumentPosition): number | null {
-  if (pos.cellIndex === 65534 || pos.cellPath?.some(entry => entry.cellIndex === 65534)) return null;
+  if (pos.cellIndex === 65534 || pos.cellPath?.some(entry => entry.cellIndex === 65534)) {
+    const ownerPara = pos.parentParaIndex ?? pos.paragraphIndex;
+    return wasm.captureDeleteRange(pos.sectionIndex, ownerPara, ownerPara);
+  }
   const target = hyperlinkTarget(pos);
   return wasm.captureDeleteRange(target.section, target.para, target.para);
 }
@@ -720,12 +723,19 @@ export class InsertTextCommand implements EditCommand {
     this.steps = [[this.text, replacedText]];
   }
 
+  /** [#7489 · #10395] 조각 재캡처 실패 시 소비된 fragmentId 대신 원문 상태를 보존하는 폴백 스냅샷. */
+  private fallbackSnapshotId: number | null = null;
+
   getCharFormat(): Partial<CharProperties> | undefined {
     return this.charFormat;
   }
 
   execute(wasm: WasmBridge): DocumentPosition {
     this.lastMutationEffects = NO_TEXT_MUTATION_EFFECTS;
+    if (this.fallbackSnapshotId !== null) {
+      try { wasm.discardSnapshot(this.fallbackSnapshotId); } catch { /* ignore */ }
+      this.fallbackSnapshotId = null;
+    }
     if (!this.replacedText && !isCell(this.position)
       && wasm.hasBodyInlineCaretSlots?.(this.position.sectionIndex, this.position.paragraphIndex)) {
       this.bodyLogical = true;
@@ -797,6 +807,13 @@ export class InsertTextCommand implements EditCommand {
       this.discard(wasm);
       return { ...this.position };
     }
+    if (this.fallbackSnapshotId !== null) {
+      const snapId = this.fallbackSnapshotId;
+      this.fallbackSnapshotId = null;
+      wasm.restoreSnapshot(snapId);
+      try { wasm.discardSnapshot(snapId); } catch { /* ignore */ }
+      return { ...this.position };
+    }
     // [#2337-review] 삭제 count 는 char(Unicode scalar) 단위다. UTF-16 length 를 넘기면
     // astral 문자에서 실제보다 많이 지워 인접 문자를 잃는다 → HF/FN 과 동일하게 charCount.
     // 문단 끝의 개체 뒤 입력은 텍스트 끝에 들어가므로 실제 삽입 시작에서 지운다.
@@ -817,10 +834,173 @@ export class InsertTextCommand implements EditCommand {
   discard(wasm: WasmBridge): void {
     for (const id of this.fragmentIds) wasm.discardDeleteFragment(id);
     this.fragmentIds = [];
+    if (this.fallbackSnapshotId !== null) {
+      try { wasm.discardSnapshot(this.fallbackSnapshotId); } catch { /* ignore */ }
+      this.fallbackSnapshotId = null;
+    }
+  }
+
+  /** [Task #2328] 복구 폴백 스냅샷이 살아 있으면 CommandHistory 스냅샷 예산 계산에 포함한다. */
+  snapshotResourceCount(): number {
+    return this.fallbackSnapshotId !== null ? 1 : 0;
+  }
+
+  hasDeleteFragments(): boolean {
+    return this.fragmentIds.length > 0;
+  }
+
+  /**
+   * [#7489 · #10395] 수정(덮어쓰기) 모드에서 직전 조기 확정 1글자 뒤에 특수 빈칸을
+   * 덮어써 문단 조각(fragmentIds)을 저장한 직후, native compositionend.data로 앞 글자가
+   * 완성 음절로 승격되면 보관된 조각과 현재 문단을 원자적으로 함께 갱신해 Undo/Redo
+   * 정합성과 지연 페이지네이션 효과를 모두 보존한다.
+   */
+  refreshFragmentForPriorUpgrade(
+    wasm: WasmBridge,
+    applyUpgrade: () => TextMutationEffects | void,
+  ): TextMutationEffects | null {
+    if (this.fragmentIds.length === 0) return null;
+
+    const oldFragmentId = this.fragmentIds[0];
+    let liveBackupId: number | null = null;
+    let restoredOld = false;
+    let oldBackupId: number | null = null;
+    let nextFragmentId: number | null = null;
+
+    try {
+      liveBackupId = captureTextFragment(wasm, this.position);
+      if (liveBackupId === null) return null;
+
+      wasm.restoreDeleteFragment(oldFragmentId);
+      restoredOld = true;
+      // 복원 직후 원본 조각을 즉시 재캡처해 후속 단계가 실패해도 Undo 조각이 소실되지 않게 한다.
+      oldBackupId = captureTextFragment(wasm, this.position);
+      if (oldBackupId === null) {
+        throw new Error('failed to re-capture rollback delete fragment');
+      }
+
+      const upgradeEffects = applyUpgrade() ?? NO_TEXT_MUTATION_EFFECTS;
+      nextFragmentId = captureTextFragment(wasm, this.position);
+      if (nextFragmentId === null) {
+        throw new Error('failed to capture upgraded delete fragment');
+      }
+
+      const replayEffects = new TextMutationEffectAccumulator();
+      let charOffset = this.position.charOffset;
+      let latestPending = upgradeEffects.documentPaginationPending;
+      let latestCompleted = upgradeEffects.paginationCompleted;
+      let anyFlowChanged = upgradeEffects.flowChanged;
+      for (const [text, replaced] of this.steps) {
+        const stepEff = replaceTextWithMutationEffects(
+          wasm,
+          { ...this.position, charOffset },
+          charCount(replaced),
+          text,
+        );
+        replayEffects.add(stepEff);
+        anyFlowChanged = anyFlowChanged || stepEff.flowChanged;
+        if (stepEff.documentPaginationPending) {
+          latestPending = true;
+          latestCompleted = false;
+        } else if (stepEff.paginationCompleted) {
+          latestPending = false;
+          latestCompleted = true;
+        }
+        charOffset += charCount(text);
+      }
+      let finalEffects: TextMutationEffects = {
+        ...replayEffects.consume(),
+        flowChanged: anyFlowChanged,
+        documentPaginationPending: latestPending,
+        paginationCompleted: latestCompleted,
+      };
+      if (this.charFormat && !this.bodyLogical && charOffset > this.position.charOffset) {
+        applyCharShapeModsToRange(wasm, this.position, this.position.charOffset, charOffset, this.charFormat);
+        if (finalEffects.affectedPageIndex !== undefined) {
+          finalEffects = {
+            ...finalEffects,
+            affectedPageIndex: undefined,
+            bodyParagraph: undefined,
+            focusedCursorGeometry: undefined,
+          };
+        }
+      }
+
+      const [, ...mergedIds] = this.fragmentIds;
+      for (const id of mergedIds) {
+        try { wasm.discardDeleteFragment(id); } catch { /* ignore */ }
+      }
+      this.fragmentIds = [nextFragmentId];
+      nextFragmentId = null;
+      try { wasm.discardDeleteFragment(liveBackupId); } catch { /* ignore */ }
+      liveBackupId = null;
+      try { wasm.discardDeleteFragment(oldBackupId); } catch { /* ignore */ }
+      oldBackupId = null;
+      return finalEffects;
+    } catch {
+      if (nextFragmentId !== null) {
+        try { wasm.discardDeleteFragment(nextFragmentId); } catch { /* ignore */ }
+      }
+      if (restoredOld) {
+        if (oldBackupId !== null) {
+          this.fragmentIds[0] = oldBackupId;
+          oldBackupId = null;
+        } else {
+          // 2차 재캡처 자체가 실패해 oldFragmentId가 소비된 직후에는 현재 라이브 문서가
+          // 곧 원본(복원된 oldFragmentId) 상태다. 스냅샷 폴백을 확보하고 소비된 ID를 제거한다.
+          if (this.fallbackSnapshotId === null && typeof wasm.saveSnapshot === 'function') {
+            try { this.fallbackSnapshotId = wasm.saveSnapshot(); } catch { /* replacedText 폴백 */ }
+          }
+          const [, ...mergedIds] = this.fragmentIds;
+          for (const id of mergedIds) {
+            try { wasm.discardDeleteFragment(id); } catch { /* ignore */ }
+          }
+          this.fragmentIds = [];
+        }
+        if (liveBackupId !== null) {
+          try { wasm.restoreDeleteFragment(liveBackupId); } catch { /* ignore */ }
+        }
+      } else if (liveBackupId !== null) {
+        try { wasm.discardDeleteFragment(liveBackupId); } catch { /* ignore */ }
+      }
+      return null;
+    }
+  }
+
+  /**
+   * [#10395] 단축키로 조기 확정된 조합 1글자(예: 중성 'ㅏ')가 직후 native compositionend.data에서
+   * 완성 음절(예: '하')로 승격될 때 이력 커맨드의 끝 1글자도 문서와 일치시킨다.
+   * 직전 입력과 병합된 InsertTextCommand에도 안전하게 동작한다.
+   */
+  upgradeComposedCharAt(anchor: DocumentPosition, expected: string, next: string): boolean {
+    if (this.bodyLogical || charCount(expected) !== 1 || charCount(next) !== 1) return false;
+    if (anchor.sectionIndex !== this.position.sectionIndex) return false;
+    if (anchor.paragraphIndex !== this.position.paragraphIndex) return false;
+    if (isCell(this.position) !== isCell(anchor)) return false;
+    if (isCell(this.position)) {
+      if (anchor.parentParaIndex !== this.position.parentParaIndex) return false;
+      if (anchor.controlIndex !== this.position.controlIndex) return false;
+      if (anchor.cellIndex !== this.position.cellIndex) return false;
+      if (anchor.cellParaIndex !== this.position.cellParaIndex) return false;
+    }
+    const lastOffset = this.position.charOffset + charCount(this.text) - 1;
+    if (anchor.charOffset !== lastOffset) return false;
+    if (!this.text.endsWith(expected) || this.steps.length === 0) return false;
+    const lastStep = this.steps[this.steps.length - 1];
+    if (!lastStep[0].endsWith(expected)) return false;
+    const normalized = normalizeTextNewlines(next);
+    if (charCount(normalized) !== 1) return false;
+    this.text = this.text.slice(0, this.text.length - expected.length) + normalized;
+    this.steps[this.steps.length - 1] = [
+      lastStep[0].slice(0, lastStep[0].length - expected.length) + normalized,
+      lastStep[1],
+    ];
+    return true;
   }
 
   mergeWith(other: EditCommand): EditCommand | null {
     if (!(other instanceof InsertTextCommand)) return null;
+    if (this.fallbackSnapshotId !== null || other.fallbackSnapshotId !== null) return null;
     if (other.bodyLogical !== this.bodyLogical) return null;
     // 같은 문단/셀인지 확인
     if (other.position.sectionIndex !== this.position.sectionIndex) return null;
@@ -837,8 +1017,15 @@ export class InsertTextCommand implements EditCommand {
     if (other.position.charOffset !== expectedOffset) return null;
     // 300ms 이내
     if (other.timestamp - this.timestamp > 300) return null;
-    // 줄바꿈/탭 포함 시 병합 불가
-    if (other.text.includes('\n') || other.text.includes('\t')) return null;
+    // 줄바꿈/탭/고정폭·묶음 빈칸 포함 시 병합 불가 (단일 실행 취소 단위 유지)
+    if (
+      this.text.includes('\n') || this.text.includes('\t')
+      || this.text.includes('\u001E') || this.text.includes('\u001F')
+      || this.text.includes('\u2007') || this.text.includes('\u00A0')
+      || other.text.includes('\n') || other.text.includes('\t')
+      || other.text.includes('\u001E') || other.text.includes('\u001F')
+      || other.text.includes('\u2007') || other.text.includes('\u00A0')
+    ) return null;
     // [#4162] 예약 글자 모양이 다르면 하나의 undo 단위로 묶지 않는다
     if (!sameCharFormat(this.charFormat, other.charFormat)) return null;
 
@@ -918,15 +1105,20 @@ export class DeleteTextCommand implements EditCommand {
     // 캡션은 hyperlinkTarget의 지원 대상이 아니며 기존 문자 역연산을 유지한다.
     const isCaption = this.position.cellIndex === 65534
       || this.position.cellPath?.some(entry => entry.cellIndex === 65534);
+    const hasSpecialSpace = this.deletedText.includes('\u2007') || this.deletedText.includes('\u00A0');
     if (!isCaption && this.count > 0) {
       const target = hyperlinkTarget(this.position);
       const start = this.position.charOffset;
       const end = start + this.count;
       const context = wasm.getHyperlinkContext(target);
       if (context.links.some(link => start < link.end && link.start < end)
-        || touchesMemoAnchor(wasm.getMemoAnchors(), target, start, end)) {
+        || touchesMemoAnchor(wasm.getMemoAnchors(), target, start, end)
+        || hasSpecialSpace) {
         this.fragmentId = wasm.captureDeleteRange(target.section, target.para, target.para);
       }
+    } else if (isCaption && this.count > 0 && hasSpecialSpace) {
+      const ownerPara = this.position.parentParaIndex ?? this.position.paragraphIndex;
+      this.fragmentId = wasm.captureDeleteRange(this.position.sectionIndex, ownerPara, ownerPara);
     }
     try {
       this.lastMutationEffects = deleteTextWithMutationEffects(wasm, this.position, this.count);
@@ -1805,6 +1997,7 @@ export class DeleteTextInHeaderFooterCommand implements EditCommand {
   readonly type = 'deleteTextInHeaderFooter';
   readonly timestamp = Date.now();
   private lastContext: EditContext;
+  private restoreText: string;
 
   constructor(
     private target: HeaderFooterEditTarget,
@@ -1813,7 +2006,9 @@ export class DeleteTextInHeaderFooterCommand implements EditCommand {
     private deletedText: string,
     /** undo(재삽입) 후 커서 오프셋 — 삭제 방향에 따라 호출부가 정한다(Backspace: charOffset+len, Delete: charOffset). */
     private cursorBeforeOffset: number,
+    restoreText?: string,
   ) {
+    this.restoreText = restoreText ?? deletedText;
     this.lastContext = hfEditContext(target, paraIdx, charOffset);
   }
 
@@ -1824,7 +2019,7 @@ export class DeleteTextInHeaderFooterCommand implements EditCommand {
   }
 
   undo(wasm: WasmBridge): DocumentPosition {
-    wasm.insertTextInHeaderFooter(this.target.sectionIdx, this.target.isHeader, this.target.applyTo, this.paraIdx, this.charOffset, this.deletedText);
+    wasm.insertTextInHeaderFooter(this.target.sectionIdx, this.target.isHeader, this.target.applyTo, this.paraIdx, this.charOffset, this.restoreText);
     this.lastContext = hfEditContext(this.target, this.paraIdx, this.cursorBeforeOffset);
     return hfFnStubPosition(this.target.sectionIdx);
   }
@@ -1940,6 +2135,7 @@ export class DeleteTextInFootnoteCommand implements EditCommand {
   readonly type = 'deleteTextInFootnote';
   readonly timestamp = Date.now();
   private lastContext: EditContext;
+  private restoreText: string;
 
   constructor(
     private target: FootnoteEditTarget,
@@ -1947,7 +2143,9 @@ export class DeleteTextInFootnoteCommand implements EditCommand {
     private charOffset: number,
     private deletedText: string,
     private cursorBeforeOffset: number,
+    restoreText?: string,
   ) {
+    this.restoreText = restoreText ?? deletedText;
     this.lastContext = fnEditContext(target, innerParaIdx, charOffset);
   }
 
@@ -1958,7 +2156,7 @@ export class DeleteTextInFootnoteCommand implements EditCommand {
   }
 
   undo(wasm: WasmBridge): DocumentPosition {
-    wasm.insertTextInFootnote(this.target.sectionIdx, this.target.paraIdx, this.target.controlIdx, this.innerParaIdx, this.charOffset, this.deletedText);
+    wasm.insertTextInFootnote(this.target.sectionIdx, this.target.paraIdx, this.target.controlIdx, this.innerParaIdx, this.charOffset, this.restoreText);
     this.lastContext = fnEditContext(this.target, this.innerParaIdx, this.cursorBeforeOffset);
     return hfFnStubPosition(this.target.sectionIdx);
   }
@@ -3308,6 +3506,57 @@ export class SnapshotCommand implements EditCommand {
   /** [Task #2370] operation 이 `null` 을 반환해 기록이 취소된 명령인가. */
   isNoOp(): boolean {
     return this.noOp;
+  }
+
+  /**
+   * [#10395] 스냅샷 명령(예: 각주·미주 삽입, 감추기 등) 직전에 조기 확정된 본문 1글자가 직후
+   * native compositionend.data로 완성 음절로 승격될 때, before 스냅샷과 현재 문단을 원자적으로
+   * 함께 갱신해 Undo 시 미완성 모음으로 되돌아가지 않게 한다.
+   */
+  refreshBeforeForPriorUpgrade(
+    wasm: WasmBridge,
+    applyUpgrade: () => TextMutationEffects | void,
+    verifyAnchor?: () => boolean,
+  ): TextMutationEffects | null {
+    if (!this.executed || this.beforeId === null || this.afterId !== null) return null;
+    if (typeof wasm.saveSnapshot !== 'function' || typeof wasm.restoreSnapshot !== 'function') {
+      return null;
+    }
+    const oldBeforeId = this.beforeId;
+    let liveAfterId: number | null = null;
+    let nextBeforeId: number | null = null;
+    try {
+      liveAfterId = wasm.saveSnapshot();
+      wasm.restoreSnapshot(oldBeforeId);
+      if (verifyAnchor && !verifyAnchor()) {
+        wasm.restoreSnapshot(liveAfterId);
+        return null;
+      }
+      applyUpgrade();
+      nextBeforeId = wasm.saveSnapshot();
+      wasm.restoreSnapshot(liveAfterId);
+      if (verifyAnchor && !verifyAnchor()) {
+        throw new Error('live anchor mismatch during snapshot refresh');
+      }
+      const liveEffects = applyUpgrade() ?? IMMEDIATE_TEXT_MUTATION_EFFECTS;
+      // 두 승격이 모두 성공한 뒤에만 beforeId를 교체하고 이전 스냅샷을 폐기한다.
+      this.beforeId = nextBeforeId;
+      nextBeforeId = null;
+      try { wasm.discardSnapshot(oldBeforeId); } catch { /* ignore */ }
+      return liveEffects;
+    } catch {
+      if (nextBeforeId !== null) {
+        try { wasm.discardSnapshot(nextBeforeId); } catch { /* ignore */ }
+      }
+      if (liveAfterId !== null) {
+        try { wasm.restoreSnapshot(liveAfterId); } catch { /* ignore */ }
+      }
+      return null;
+    } finally {
+      if (liveAfterId !== null) {
+        try { wasm.discardSnapshot(liveAfterId); } catch { /* ignore */ }
+      }
+    }
   }
 
   undo(wasm: WasmBridge): DocumentPosition {
