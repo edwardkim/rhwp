@@ -1,6 +1,6 @@
 import type { CommandDef } from '../types';
 import { FieldEditDialog } from '@/ui/field-edit-dialog';
-import { FindDialog, navigateToSearchHit } from '@/ui/find-dialog';
+import { FindDialog, navigateToSearchHit, nextSearchPosition } from '@/ui/find-dialog';
 import { GotoDialog } from '@/ui/goto-dialog';
 import { HistoryDialog } from '@/ui/history-dialog';
 import { CompareDialog } from '@/ui/compare-dialog';
@@ -152,12 +152,12 @@ export const editCommands: CommandDef[] = [
         // 대화상자 없이 WASM 직접 검색
         const ih = services.getInputHandler();
         if (!ih) return;
-        const pos = ih.getCursorPosition();
+        const pos = nextSearchPosition(ih);
         const result = services.wasm.searchText(
           FindDialog.lastQuery, pos.sectionIndex, pos.paragraphIndex,
           pos.charOffset, true, FindDialog.lastCaseSensitive,
           // [#3865] 대화상자와 같은 범위를 본다 — 한쪽만 셀을 다루면 같은 문서에서
-          // Ctrl+F 는 표 안을 찾는데 F3 는 못 찾는 상태가 된다.
+          // Ctrl+F는 표 안을 찾는데 Ctrl+L은 못 찾는 상태가 된다.
           true,
         );
         // 이동 규칙도 대화상자와 공유한다(셀 매치는 셀 좌표로 간다).
