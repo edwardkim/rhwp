@@ -51,7 +51,11 @@
         "99.98",
         "100.00"
       ],
-      "before_png_identical": false
+      "before_png_identical": false,
+      "base": [
+        "96.48",
+        "97.50"
+      ]
     },
     {
       "backend": "native",
@@ -64,7 +68,11 @@
         "100.00",
         "99.98"
       ],
-      "before_png_identical": true
+      "before_png_identical": true,
+      "base": [
+        "100.00",
+        "99.98"
+      ]
     },
     {
       "backend": "wasm",
@@ -82,7 +90,11 @@
         "99.98",
         "100.00"
       ],
-      "source_png_identical": true
+      "source_png_identical": true,
+      "base": [
+        "96.52",
+        "97.55"
+      ]
     },
     {
       "backend": "wasm",
@@ -100,7 +112,14 @@
         "99.86",
         "99.98"
       ],
-      "source_png_identical": true
+      "source_png_identical": true,
+      "base": [
+        "99.86",
+        "99.98"
+      ]
     }
-  ]
+  ],
+  "base_head": "69604b1408d2ba01fb7b45e74d67055624ed8fc6",
+  "base_native_sha256": "7bdd0c07be49ed8706297c623d0f685a8764addded292fe1c57721db4348704c",
+  "base_wasm_sha256": "28108a00d0b18b4e831cc66fb6311db9bc97207abda643699544df72cc49daaf"
 }
