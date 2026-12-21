@@ -489,5 +489,256 @@
     "r8": "94208b90313be13aaa7c99b8f4ea89c22c96f8f030df0275b75c264e14d76607",
     "r10": "05498235a3a8a4265d467c4b902ca9bdd1b2a2d194355c5b32199049fe5000cd",
     "r12": "4dadf66cbd4b49d03d694a3f4c499ffaf9dfaafbbb760a42174aaaf9450c9e79"
-  }
+  },
+  "final_source_sha": "38543250c748cc4aaa5a243961418637cce1f11b",
+  "final_native_binary_sha256": "3128c835cf6505c10c1ed69ccf4ce25a512cd954a9ff1e49cb65e9e1d8b7223d",
+  "final_geometry_audit": "final-routing-identity.json",
+  "final_target_pages": [
+    {
+      "key": "outline",
+      "backend": "native",
+      "exit": 0,
+      "pages": [
+        3,
+        4,
+        5
+      ],
+      "checks": [
+        {
+          "page": 3,
+          "prior_percent": "100.00",
+          "final_percent": "100.00",
+          "same_png": true,
+          "same_pixels": true
+        },
+        {
+          "page": 4,
+          "prior_percent": "100.00",
+          "final_percent": "100.00",
+          "same_png": true,
+          "same_pixels": true
+        },
+        {
+          "page": 5,
+          "prior_percent": "100.00",
+          "final_percent": "100.00",
+          "same_png": true,
+          "same_pixels": true
+        }
+      ],
+      "same": true
+    },
+    {
+      "key": "spec13",
+      "backend": "native",
+      "exit": 0,
+      "pages": [
+        19,
+        20,
+        21
+      ],
+      "checks": [
+        {
+          "page": 19,
+          "prior_percent": "100.00",
+          "final_percent": "100.00",
+          "same_png": true,
+          "same_pixels": true
+        },
+        {
+          "page": 20,
+          "prior_percent": "100.00",
+          "final_percent": "100.00",
+          "same_png": true,
+          "same_pixels": true
+        },
+        {
+          "page": 21,
+          "prior_percent": "99.92",
+          "final_percent": "99.92",
+          "same_png": true,
+          "same_pixels": true
+        }
+      ],
+      "same": true
+    },
+    {
+      "key": "agri-vocational",
+      "backend": "native",
+      "exit": 0,
+      "pages": [
+        153,
+        154,
+        155,
+        156,
+        371,
+        372,
+        373,
+        374,
+        375,
+        450,
+        451,
+        452,
+        503,
+        504,
+        505,
+        512,
+        513,
+        514,
+        516,
+        517,
+        518
+      ],
+      "checks": [
+        {
+          "page": 153,
+          "prior_percent": "100.00",
+          "final_percent": "100.00",
+          "same_png": true,
+          "same_pixels": true
+        },
+        {
+          "page": 154,
+          "prior_percent": "100.00",
+          "final_percent": "100.00",
+          "same_png": true,
+          "same_pixels": true
+        },
+        {
+          "page": 155,
+          "prior_percent": "100.00",
+          "final_percent": "100.00",
+          "same_png": true,
+          "same_pixels": true
+        },
+        {
+          "page": 156,
+          "prior_percent": "100.00",
+          "final_percent": "100.00",
+          "same_png": true,
+          "same_pixels": true
+        },
+        {
+          "page": 371,
+          "prior_percent": "100.00",
+          "final_percent": "100.00",
+          "same_png": true,
+          "same_pixels": true
+        },
+        {
+          "page": 372,
+          "prior_percent": "99.93",
+          "final_percent": "99.93",
+          "same_png": true,
+          "same_pixels": true
+        },
+        {
+          "page": 373,
+          "prior_percent": "100.00",
+          "final_percent": "100.00",
+          "same_png": true,
+          "same_pixels": true
+        },
+        {
+          "page": 374,
+          "prior_percent": "100.00",
+          "final_percent": "100.00",
+          "same_png": true,
+          "same_pixels": true
+        },
+        {
+          "page": 375,
+          "prior_percent": "100.00",
+          "final_percent": "100.00",
+          "same_png": true,
+          "same_pixels": true
+        },
+        {
+          "page": 450,
+          "prior_percent": "100.00",
+          "final_percent": "100.00",
+          "same_png": true,
+          "same_pixels": true
+        },
+        {
+          "page": 451,
+          "prior_percent": "99.98",
+          "final_percent": "99.98",
+          "same_png": true,
+          "same_pixels": true
+        },
+        {
+          "page": 452,
+          "prior_percent": "100.00",
+          "final_percent": "100.00",
+          "same_png": true,
+          "same_pixels": true
+        },
+        {
+          "page": 503,
+          "prior_percent": "100.00",
+          "final_percent": "100.00",
+          "same_png": true,
+          "same_pixels": true
+        },
+        {
+          "page": 504,
+          "prior_percent": "100.00",
+          "final_percent": "100.00",
+          "same_png": true,
+          "same_pixels": true
+        },
+        {
+          "page": 505,
+          "prior_percent": "100.00",
+          "final_percent": "100.00",
+          "same_png": true,
+          "same_pixels": true
+        },
+        {
+          "page": 512,
+          "prior_percent": "100.00",
+          "final_percent": "100.00",
+          "same_png": true,
+          "same_pixels": true
+        },
+        {
+          "page": 513,
+          "prior_percent": "100.00",
+          "final_percent": "100.00",
+          "same_png": true,
+          "same_pixels": true
+        },
+        {
+          "page": 514,
+          "prior_percent": "100.00",
+          "final_percent": "100.00",
+          "same_png": true,
+          "same_pixels": true
+        },
+        {
+          "page": 516,
+          "prior_percent": "100.00",
+          "final_percent": "100.00",
+          "same_png": true,
+          "same_pixels": true
+        },
+        {
+          "page": 517,
+          "prior_percent": "100.00",
+          "final_percent": "100.00",
+          "same_png": true,
+          "same_pixels": true
+        },
+        {
+          "page": 518,
+          "prior_percent": "99.96",
+          "final_percent": "99.96",
+          "same_png": true,
+          "same_pixels": true
+        }
+      ],
+      "same": true
+    }
+  ]
 }
