@@ -272,3 +272,48 @@ mod command_case {
         );
     }
 }
+
+#[test]
+fn issue_10148_inline_pipe_and_vert_share_the_source_glyph_and_advance() {
+    use rhwp::renderer::equation::layout::{LayoutBox, LayoutKind};
+    use rhwp::renderer::render_tree::{RenderNode, RenderNodeType};
+    fn equations<'a>(node: &'a RenderNode, result: &mut Vec<(&'a str, &'a LayoutBox)>) {
+        if let RenderNodeType::Equation(eq) = &node.node_type {
+            result.push((&eq.script, &eq.layout_box));
+        }
+        for child in &node.children {
+            equations(child, result);
+        }
+    }
+    fn source_pipe(node: &LayoutBox) -> usize {
+        match &node.kind {
+            LayoutKind::HancomGlyphs(run) => {
+                run.glyphs.chars().filter(|&ch| ch == '\u{e04d}').count()
+            }
+            LayoutKind::Row(children) => children.iter().map(source_pipe).sum(),
+            LayoutKind::FontStyle { body, .. } | LayoutKind::Paren { body, .. } => {
+                source_pipe(body)
+            }
+            _ => 0,
+        }
+    }
+    let core = rhwp::DocumentCore::from_bytes(include_bytes!(
+        "../../samples/issue10148/repro_inline_pipe_vert.hwpx"
+    ))
+    .unwrap();
+    let page = core.build_page_render_tree(0).unwrap();
+    let mut runs = Vec::new();
+    equations(&page.root, &mut runs);
+    assert_eq!(
+        runs.iter().map(|(s, _)| *s).collect::<Vec<_>>(),
+        ["P ( A | B )", "P ( A vert B )", "vert", "|"]
+    );
+    assert!((runs[0].1.width - runs[1].1.width).abs() < 0.001);
+    for (_, layout) in &runs {
+        assert_eq!(source_pipe(layout), 1);
+    }
+    // 한컴 2024 Print의 1100 HU 독립 단독 수식은 3px(225 HU) 전진한다.
+    for (_, layout) in &runs[2..] {
+        assert!((layout.width - 3.0).abs() < 0.01, "width {}", layout.width);
+    }
+}

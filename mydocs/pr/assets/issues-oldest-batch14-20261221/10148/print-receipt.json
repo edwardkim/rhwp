@@ -1,0 +1,19 @@
+{
+  "job_id": "a7235cd6-5984-4e5b-87f4-e05ca9868a46",
+  "engine": "2024",
+  "hancom_version": "13.0.0.4225",
+  "pdf_print_method": 0,
+  "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+  "pdf_page_count": 1,
+  "elapsed_ms": 17604,
+  "files": [
+    {
+      "path": "samples/issue10148/repro_inline_pipe_vert.hwpx",
+      "sha256": "b5b1acfe9bf7d56b3b744f33316aef09e2ab2ce05e3e4922c78ffa67cb6bf6da"
+    },
+    {
+      "path": "pdf/issue10148/repro_inline_pipe_vert-2024.pdf",
+      "sha256": "925eea75e36288c78f9cdd34abc417459a282bc87badaf5afa0f1441d93227f3"
+    }
+  ]
+}
