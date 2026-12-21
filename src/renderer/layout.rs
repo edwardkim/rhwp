@@ -8043,7 +8043,19 @@ impl LayoutEngine {
                     && new_zone_first_para
                         .and_then(|index| super::inline_heading_boundary(paragraphs, index))
                         .is_some();
-                if col_content.zone_y_offset > 0.0 && owns_narrative_boundary {
+                let owns_shared_gap = new_zone_first_para
+                    .and_then(|index| paragraphs.get(index))
+                    .and_then(|next| {
+                        super::shared_column_transition_gap_px(
+                            prev_zone_was_solo,
+                            prev_zone_design_px,
+                            next,
+                            self.section_column_spacing_hu.get(),
+                            self.dpi,
+                        )
+                    })
+                    .is_some();
+                if col_content.zone_y_offset > 0.0 && (owns_narrative_boundary || owns_shared_gap) {
                     // 소유한 경계는 쪽 수용 단계에서 확정한 단 원점을 그대로 사용한다.
                     current_zone_start_y = zone_layout.body_area.y + col_content.zone_y_offset;
                 } else if col_content.zone_y_offset > 0.0 {

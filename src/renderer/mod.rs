@@ -3533,6 +3533,28 @@ pub(crate) fn solo_zone_pad_px(
     hwpunit_to_px(spacing, dpi)
 }
 
+/// 단일 단과 다단이 같은 가로 간격을 공유하면 새 영역의 세로 간격은 구역 속성이다.
+/// #9312의 독립 한컴 출력에서 sameGap 변경은 y에 영향이 없고 spaceColumns만 영향이 있다.
+pub(crate) fn shared_column_transition_gap_px(
+    previous_single: bool,
+    previous_design_px: f64,
+    next: &crate::model::paragraph::Paragraph,
+    section_spacing_hu: Option<i32>,
+    dpi: f64,
+) -> Option<f64> {
+    let gap = section_spacing_hu.filter(|&gap| gap >= 0)?;
+    if !previous_single || previous_design_px <= 0.0 {
+        return None;
+    }
+    next.controls
+        .iter()
+        .any(|control| {
+            matches!(control, crate::model::control::Control::ColumnDef(cd) if cd.column_count > 1
+            && (hwpunit_to_px(cd.spacing as i32, dpi) - previous_design_px).abs() < 1e-6)
+        })
+        .then(|| hwpunit_to_px(gap, dpi))
+}
+
 /// 명시 단나누기가 다단에서 다음 다단 밴드를 시작할 때 저장 한 줄 간격.
 pub(crate) fn multicol_band_break_pad_px(dpi: f64) -> f64 {
     hwpunit_to_px(1500, dpi)

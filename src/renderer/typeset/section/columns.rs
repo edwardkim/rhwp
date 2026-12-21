@@ -306,15 +306,21 @@ impl TypesetEngine {
                 self.dpi,
             )
         });
+        let transition_gap = crate::renderer::shared_column_transition_gap_px(
+            st.col_count == 1,
+            st.current_zone_design_spacing_px,
+            &paragraphs[para_idx],
+            self.section_column_spacing_hu.get(),
+            self.dpi,
+        )
+        .unwrap_or(st.current_zone_design_spacing_px / 2.0 + new_ds / 2.0 + solo_zone_pad);
         let candidate_offset = st.current_zone_y_offset
             + inline_heading_transition.map_or_else(
                 || {
                     (vpos_zone_height - blank_tail_excess - header_entry_pad.unwrap_or(0.0) * 2.0)
                         .max(0.0)
                         + tac_band_extra
-                        + st.current_zone_design_spacing_px / 2.0
-                        + new_ds / 2.0
-                        + solo_zone_pad
+                        + transition_gap
                 },
                 |(bottom, gap)| {
                     // 이미 수용한 표 또는 글줄의 물리 끝에서 단 사이 간격을 한 번 소비한다.
