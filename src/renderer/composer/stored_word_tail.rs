@@ -320,6 +320,35 @@ pub(crate) fn project_current_body_box_rows_with_storage<S: crate::storage::Stor
     })
 }
 
+/// 대체 글꼴로 본문 줄 수가 달라지면 바뀐 줄과 뒤 문단의 원점을 함께 갱신한다.
+/// 줄이 다른 단·쪽에 걸치면 두 원점의 차이는 한 문단의 전진이 아니다.
+pub(crate) fn project_resupplied_body_rows_with_storage<S: crate::storage::Storage>(
+    para: &Paragraph,
+    box_: &ParagraphBox,
+    styles: &ResolvedStyleSet,
+    dpi: f64,
+    storage: &S,
+) -> Result<Option<(Vec<LineSeg>, Vec<(u32, SpaceMetric)>)>, S::Error> {
+    if !styles.hangul2024_layout
+        || !styles.stored_rows_before_hancom_2024
+        || para.line_segs.len() < 2
+        || !para.controls.is_empty()
+        || para.text.chars().any(char::is_control)
+        || !stored_rows_match_paragraph_box(para, box_)
+        || super::stored_row_fragments::crosses_physical_frame(para)
+    {
+        return Ok(None);
+    }
+    let composed = super::compose_paragraph_in_context_with_storage(para, styles, storage)?;
+    if !super::stored_advances_changed(&composed, styles, storage)? {
+        return Ok(None);
+    }
+    let frame = box_.frame(para.line_segs[0].vertical_pos);
+    let projected =
+        project_stored_rows_with_storage(para, &frame, styles, dpi, false, true, storage)?;
+    Ok(projected.filter(|(rows, _)| rows.len() != para.line_segs.len()))
+}
+
 /// 원본 TTF로 잰 같은 상자에서 저장 경계가 본문을 먼저 끊었는지 확인한다.
 /// 줄 수 감소나 글꼴 이름만으로 캐시를 버리지 않는다. 대체 선언과 달리 원본
 /// 프로그램을 실제 측정에 사용하고, 새 채움이 그 경계의 글자를 앞줄에 보존해야 한다.
