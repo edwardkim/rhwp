@@ -469,14 +469,12 @@ impl ChartScales {
                     primary.max = max;
                 }
                 let percent = axis.format_code.as_deref().is_some_and(|s| s.contains('%'));
-                let horizontal_value = horizontal
-                    && !chart.is_3d
-                    && !percent
-                    && grouping != BarGrouping::PercentStacked;
+                let explicit_numeric_scale =
+                    !chart.is_3d && !percent && grouping != BarGrouping::PercentStacked;
                 let span = primary.max - primary.min;
                 if let Some(step) = axis.major_unit.filter(|step| {
                     // 범위보다 지나치게 작은 단위는 측정 가능한 눈금 수를 넘어선다.
-                    horizontal_value
+                    explicit_numeric_scale
                         && step.is_finite()
                         && *step > 0.0
                         && span / step <= MAX_TICK_INTERVALS
@@ -491,7 +489,7 @@ impl ChartScales {
                 } else if axis.minimum.is_some() || axis.maximum.is_some() {
                     primary.step = if chart.is_3d && !horizontal {
                         automatic_3d_vertical(primary.min, primary.max, height, font).step
-                    } else if horizontal_value && span > 0.0 {
+                    } else if horizontal && explicit_numeric_scale && span > 0.0 {
                         // 양 끝은 저장 범위를 그대로 쓰고, 단위만 자동 축과 같은 글자 폭으로 고른다.
                         nice_steps(span)
                             .take_while(|step| *step <= span)
@@ -502,6 +500,14 @@ impl ChartScales {
                                     &label_width,
                                 )
                             })
+                            .unwrap_or(span)
+                    } else if explicit_numeric_scale && span > 0.0 {
+                        let limit = (height.abs() / (axis_line_height(font) * 1.5))
+                            .floor()
+                            .clamp(3.0, 10.0);
+                        nice_steps(span)
+                            .take_while(|step| *step <= span)
+                            .find(|step| span / step <= limit + 1e-9)
                             .unwrap_or(span)
                     } else {
                         span / if percent { 5.0 } else { ticks }
