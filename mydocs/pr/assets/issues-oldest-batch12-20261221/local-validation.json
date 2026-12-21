@@ -1,11 +1,23 @@
 {
-  "product_head": "e45504ef5c26088f8526d8b69a5bc863426deb28",
+  "new_sample_security": {
+    "inputs": [
+      "samples/docs1095/1057198.hwp",
+      "samples/docs1188/43722.hwp",
+      "samples/issue10573/interim_report.hwp",
+      "samples/issue9817/06542_seongnam_management_evaluation.hwp",
+      "samples/issue9817/06675_worker_welfare_indicators.hwp",
+      "samples/issue9817/06713_wage_arrears_relief.hwp"
+    ],
+    "documents": 6,
+    "tests_passed": 6
+  },
+  "product_head": "2d5c0a40f4c089d01ba5b5df393399c813b5b37c",
   "full_nextest": {
-    "run": 15724,
-    "passed": 15724,
+    "run": 15727,
+    "passed": 15727,
     "failed": 0,
     "skipped": 43,
-    "log_sha256": "f75c01a2ab10712ee373718efbc6e6f7fa04143c67bbda758e5fdf571582d23b"
+    "log_sha256": "13d48166ed83afa495a3326b60956b08677ac58cab593a0521cc09bf714af5fe"
   },
   "native_skia": {
     "native-skia-lib": {
@@ -123,15 +135,18 @@
     "passed": 3002,
     "skipped": 2,
     "failed": 0,
-    "log_sha256": "7b134aa9e5d139f717f7f640cfc8b50840a9fac59245d9299341b7d737f81116",
+    "log_sha256": "9813ba00f8eade92e05fd0738d8352da25a6aace2647a34d83c91d8bfbebc66f",
     "actual_paths": {
       "wasm-edit": 0,
+      "studio-tests": 0,
       "studio-build": 0,
       "studio-selection-e2e": 0,
-      "studio-10020-e2e": 0
+      "studio-10020-e2e": 0,
+      "studio-cover": 0
     }
   },
   "gates": {
+    "suite-generator": 0,
     "full-nextest": 0,
     "native-skia-lib": 0,
     "skia-cli_exit_codes_native": 0,
@@ -163,41 +178,46 @@
     "doc-tests": 0,
     "new-sample-security": 0
   },
-  "native_binary_sha256": "f19843fae6e2968d3e2023fd83509c67f0fc1cc460f5f0a63ecea7667024f32d",
-  "wasm_sha256": "4902afc721c6147f280bb179994506a1e3dbb4325be3c4d07bf1ec1386ef45a8",
+  "suite_manifest": {
+    "prepare_log_sha256": "546c52dad6fa05d787baddb108f43356814288ef598ad5c616205a65432c9147",
+    "check_log_sha256": "03fa3cf2f996ef532cf4234f233db2b4098d50474c65c49b25ed61108bfa23e5",
+    "generator_tests_log_sha256": "5dd2d2e68a4340fd2ba8c60670f91b418622b08e6d970d01f2dcfab9bf114c63"
+  },
+  "native_binary_sha256": "c121d2df9c2d3a8262cbff46292027ad883cde07ae24b604f9b5d257fe0f4bef",
+  "wasm_sha256": "ffb17de77b431b46c16f71502abe00030edced45c327ae1515a9f645c60c4834",
   "local_wasm_build": "host wasm-pack --no-opt per local Mac instructions; optimized CI remains required",
   "log_sha256": {
-    "full-nextest": "f75c01a2ab10712ee373718efbc6e6f7fa04143c67bbda758e5fdf571582d23b",
-    "native-skia-lib": "f30121d00a1f6ad78fb2d47f241160680f7f852d6ad588d77e15d0775594f2ea",
+    "full-nextest": "13d48166ed83afa495a3326b60956b08677ac58cab593a0521cc09bf714af5fe",
+    "native-skia-lib": "2b5fceef4d21a45b940e3b64dac7e5790ca140e1bd45ba56796b95b3b7f97588",
     "fmt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "clippy": "cbc7e7f7300028a7349567771da726f3d4d0d452e9f5232afe3d6919557dec89",
-    "wasm-clippy": "1ffb9e73c05a67e13db99cf39147cfeef1b2f87e1832e27787d5127614fa7aae",
-    "workspace-build": "6d75a47b846801eeba3a03cbfe1ef53fb6c210d4e472a54a5a509f60643b0b45",
-    "workspace-clippy": "f10b2d8deceb043e5c9ceac460b7cc53e328b3609c5c119bfeaf4f760fa7e39d",
-    "doc-tests": "ca9e943dec67a91af9f5ce862919a58b93f8cddadb5444533e0f2869f0fa2736",
-    "new-sample-security": "9fd159d7df99a441303b64a114487cacb1aacfc23b93951dfd1ed18e587abade",
-    "skia-cli_exit_codes_native": "832998cbfb8aa2dd3ade0d1faefc1c75e648e35118971d0ecee42bb4831ef80d",
-    "skia-issue_1144_native": "7acd4026ac7146a8db9c3b5e9a36a107420dca5903e26cdd4016fbe65be84e29",
-    "skia-issue_2225_missing_picture_placeholder": "3d729854f9c3f16d85874aeb0600de13528c916e60b6df2a59cbf6c00704f222",
-    "skia-render_p37_direct_pdf_export": "b2742a153ef5675abc639619329dae3f576e201c4293cd58c2d3ff87c0925324",
-    "skia-issue_7950_pdf_paint": "33baaeaed8b78e3201f275187169f59748d5a34a271db86f2d902fd35328073a",
-    "skia-issue_2083_hide_fill_page_background": "f7a3681034e98df73136e5c44b5dc3ea95ba3bb352173aba4814c7dd389721af",
-    "skia-issue_2292_chart_png_clip": "3ef34b811dca46713e5b6a939d0a63b0ce5b03680e9f055cf28a66d388658e1e",
-    "skia-issue_2293_chart_png_text": "44cbbf2907b606a53fc90669c3488e6f812bfe39e2d7ca614cdb27c711867b74",
-    "skia-issue_7820_sixel_contract": "2f906783ae530edffd3ee8d0fe3a21306bb37ecfc9d6c81f1a3cb91f1ba12f93",
-    "skia-issue_8150_kitty_contract": "5fa101ee877ad83e44757b3f0e4723244d9934de51eb38a2228129dad3e2b7e3",
-    "skia-issue_4961_font_decision_trace": "75def23bfe03401e2433e218190fcece0755d5245821cc2fde182b46cf01187a",
-    "skia-issue_7902_original_frame_and_content": "b4d3ba50989d87afcd2b24cc174555236f3249a43a3f3124a9d3a5d085845ed9",
-    "skia-issue_8160_hwp2022_paragraph_relations": "6f880d4d4c915793f340b0924de0b7d79392e770d458619999c255f89bf1e37c",
-    "skia-native_fractional_glyph_origin": "a961dbc5d87ecd9592ea3d7dd4a37ec58bb8045a0041b99a60c5d606594b76bd",
-    "skia-skia_native_glyph_replay": "762441a6e939c74cfb74601fb7785c7b000acebb5cf2ccd0cfc35c01ec5aa295",
-    "skia-issue_8153_opaque_mixed_axis_image_sampling": "503ffbc2b8412fdb5015329fab05398e8795bb7bf36d139a3f9b3f40c93215b2",
-    "skia-issue_8153_print_glyph_geometry": "7ac110740376006e032d174996b339ce6197cbfec228ca555fe68ee934233116",
-    "skia-issue_8153_symbol_fallback": "3eff459c3ce0191890b745d67a637d0eecc70b9df3cfcfb6724cee3f962cf1e0",
-    "skia-issue_536_native_region_cache": "2981c7332f4f8d5391dfc456d735db7cd76ca8f85ef04796d03eb40c0bb60aba",
-    "skia-skia_region_plan": "78445cdcbb2f3ba3701d0a0f330db28f0360c0d59e5b84d78313ff635c786f88",
-    "skia-skia_host_surface": "5970e71b1873fc3553c233f3835a609491e34f8265c498f9eef51eb3876cdc45",
-    "native-build": "4a3b0755b8732cbff6856b0e7ec5190e3d89f5721c31488aa9b12dce908cc6e8",
-    "fresh-wasm": "4614610858ff19f693195f4b3a630b56057b4bf758ec97865bf56e4782463eb8"
+    "clippy": "b68302618c11efbca342b4ec5625f877258c712259d354bab70b6f783c5df4ff",
+    "wasm-clippy": "48e15957a47adb48283efe7d0417b4af11494b51c9f2bcf40b504ce971900339",
+    "workspace-build": "d5347994f773968e0376cbb337d7681532a23bf9b7765785e01a564d75749e2e",
+    "workspace-clippy": "835ff92e0f8b4b3ef766120cb118d58958ddee95645e02e5b1232a15d3ebff06",
+    "doc-tests": "c4bf9f7ec287d02cdd5701d18eff5ffbe5198c0f8278bc95800eaab10b4a9350",
+    "new-sample-security": "97a5133835cc3ec6d237d379f9ed96c5df3f88fa4cf61b1fc513acd2950bfaf5",
+    "skia-cli_exit_codes_native": "ece4d27d052d747972514900fac3b8184e4bb2eadd84d0603e59984a36ef1a8d",
+    "skia-issue_1144_native": "3a0a84ee3d23d5727ad705b0a434c982c599ee75e32687911d98709c4a34e29b",
+    "skia-issue_2225_missing_picture_placeholder": "2f926a164074c1f92830752b2582bdd15557f0a9b7f55bccaf296c56b266ef1d",
+    "skia-render_p37_direct_pdf_export": "28f5e6ee9991c869733a1c676e9af52898b89c798721c2218e2b7caeb7a21319",
+    "skia-issue_7950_pdf_paint": "417a3643fe8968eaf26707af5e9f0b023bffaa1ae9da62c9ca3d208cfc03a042",
+    "skia-issue_2083_hide_fill_page_background": "7e0dabee1e868cf1c2be9415f66ff2d016d3ce61a9866cf24197d470a6e21895",
+    "skia-issue_2292_chart_png_clip": "2581ff7412a05aee8b3cdb2a1db4f37570126342b31f519d4dcbe82f01bca31c",
+    "skia-issue_2293_chart_png_text": "d505affc234790ae5e600ff29ff8a86b06d0ec44bf0e7599421a870633c6bb82",
+    "skia-issue_7820_sixel_contract": "5e99764268ab7ee405a9d2c5fdc8203785e41cd9cc4c940f61a3ff60fe73f755",
+    "skia-issue_8150_kitty_contract": "dd2a4d36069af58012e7086e596c96b260aef8cabd13548dfab4e9088ade3853",
+    "skia-issue_4961_font_decision_trace": "a2fe5d3a5e06c903289c97d29fab730d505505a0da08bbcf501dd21efb976a34",
+    "skia-issue_7902_original_frame_and_content": "504f30978a026ee4ac40c7f0c4c938ee5e6cb8a5a83f02007bcaf7ea6b8448c3",
+    "skia-issue_8160_hwp2022_paragraph_relations": "cc6434b96a3b66333b3ed5b069ac3fa11c2395c31838543b5451c963d5c7ed12",
+    "skia-native_fractional_glyph_origin": "2ceca5fcd9e4d97f02636c86b5a5157adf2b80602277941e112a865b3d8074ca",
+    "skia-skia_native_glyph_replay": "a256e4d97a01714d6b271d198a8bd912a3ea73d26b7b360a2b9dacb2501c6172",
+    "skia-issue_8153_opaque_mixed_axis_image_sampling": "23e6f2e69e75ad08c391759ab7d73b0a239d5ea48f60fdc42460a2c99b255ef2",
+    "skia-issue_8153_print_glyph_geometry": "2653d413e1250fee26d793e56e41e16a6c6818e4793f04d3888af8792bb0ea77",
+    "skia-issue_8153_symbol_fallback": "27a5abc5afcd9cf8ea0ba295e91e26c43187376851ce86ebe15b2a6036ec79c3",
+    "skia-issue_536_native_region_cache": "bd2d45fbbc4d2c294c941ec5defc54e40fce9a930fee2438e7a81a7cea2c0b0b",
+    "skia-skia_region_plan": "f79162b37a4fb4efc6bb80a4b767a1725370f9052b65a255db656996d04fa4d1",
+    "skia-skia_host_surface": "193f16d9c2d8ddc658a4d67ef53243c7566c19aae08f7a2a852d4bafe4f5cbbe",
+    "native-build": "ad3e7c572b8203ff371e2dbe942a6a75b6cc03338cb89af7cc30e782f970fa19",
+    "fresh-wasm": "e52cd20927a494f5c686fc1118215e4ba7162f057849917014cba20cdae2cd31"
   }
 }
