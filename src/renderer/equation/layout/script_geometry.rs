@@ -53,6 +53,15 @@ impl EqLayout {
         self.hancom_math_face
             .then(|| super::super::logical_font_frame::superscript_shift(base, sup, fs, self.dpi))
             .flatten()
+            .or_else(|| {
+                (self.hancom_math_face && !self.legacy_math_face)
+                    .then(|| {
+                        super::super::script_fraction_frame::source_ink_shift(
+                            base, sup, fs, self.dpi,
+                        )
+                    })
+                    .flatten()
+            })
             .unwrap_or_else(|| {
                 (fs * SUPERSCRIPT_SHIFT_UP)
                     .max(sup.height - sup.baseline + fs * SUPERSCRIPT_BOTTOM_MIN)

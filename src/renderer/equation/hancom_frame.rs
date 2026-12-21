@@ -91,6 +91,15 @@ pub(super) fn metrics(value: &LayoutBox, fs: f64, dpi: f64) -> Option<(f64, f64)
             Some(quantized_frame(height + band, baseline + band))
         }
         LayoutKind::Fraction { numer, denom, .. } => fraction(numer, denom, fs, dpi),
+        LayoutKind::Subscript { base, sub }
+            if super::logical_font_frame::font_line(sub, sub.font_size)
+                && matches!(&sub.kind, LayoutKind::Space(_)) =>
+        {
+            let (height, baseline) = metrics(base, fs, dpi)?;
+            let (plain_height, _) = super::font_frame_metrics::line_at_dpi(fs, dpi)?;
+            let (script_height, _) = super::font_frame_metrics::subscript_at_dpi(fs, dpi)?;
+            Some((height + (script_height - plain_height).max(0.0), baseline))
+        }
         LayoutKind::Subscript { .. } | LayoutKind::SubSup { .. } => {
             let (height, baseline) = super::logical_font_frame::metrics_at_dpi(value, fs, dpi)?;
             // 저장 프레임은 기준선을 전체 높이의 정수 백분율로 기록한다.

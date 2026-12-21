@@ -60,3 +60,28 @@ fn containing_legacy_reservation_keeps_natural_paint_origin() {
         }
     }
 }
+
+#[test]
+fn character_border_uses_the_line_baseline_above_ordinary_ascent() {
+    let core = DocumentCore::from_bytes(include_bytes!(
+        "../../samples/issue10146/repro_unpositioned_eq_nolineseg.hwpx"
+    ))
+    .unwrap();
+    let tree = core.build_page_render_tree(0).unwrap();
+    fn line_edges(node: &RenderNode, y: &mut Vec<f64>) {
+        if let RenderNodeType::Line(edge) = &node.node_type {
+            if (edge.y2 - edge.y1).abs() < 0.01 && (edge.x2 - edge.x1).abs() > 200.0 {
+                y.push(edge.y1);
+            }
+        }
+        for child in &node.children {
+            line_edges(child, y);
+        }
+    }
+    let mut edges = Vec::new();
+    line_edges(&tree.root, &mut edges);
+    edges.sort_by(f64::total_cmp);
+    assert_eq!(edges.len(), 2, "{edges:?}");
+    assert!((edges[0] - 135.53).abs() <= 1.0, "{edges:?}");
+    assert!((edges[1] - 175.33).abs() <= 1.0, "{edges:?}");
+}

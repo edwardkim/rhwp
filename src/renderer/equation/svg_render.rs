@@ -384,6 +384,7 @@ fn render_box(
             op_x,
             op_y,
             op_baseline,
+            source_glyph,
             ..
         } => {
             let is_integral = super::layout::is_integral_symbol(symbol);
@@ -391,7 +392,12 @@ fn render_box(
             let op_fs = *op_font_size;
             let esc = escape_xml(symbol);
 
-            if is_integral {
+            if let Some(glyph) = crate::renderer::equation::hancom_glyphs::available_operator_glyph(
+                source_glyph.as_deref(),
+                svg.source_covers,
+            ) {
+                render_box(svg, glyph, x, y, color, fs, false, false);
+            } else if is_integral {
                 // 적분: 기호는 왼쪽, 첨자는 오른쪽 위/아래 (nolimits).
                 // Task #1317: 폰트 `<text>` 대신 stroke path 로 렌더(geom SSOT).
                 svg.content

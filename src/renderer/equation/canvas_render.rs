@@ -375,6 +375,7 @@ fn render_box(
             op_x,
             op_y,
             op_baseline,
+            source_glyph,
             ..
         } => {
             // [Issue #900] svg_render.rs BigOp arm 과 동기화 (commit 292dbbef).
@@ -385,7 +386,12 @@ fn render_box(
             let op_fs = *op_font_size;
             set_font(ctx, op_fs, false, false);
             ctx.set_fill_style_str(color);
-            if is_integral {
+            if let Some(glyph) = crate::renderer::equation::hancom_glyphs::available_operator_glyph(
+                source_glyph.as_deref(),
+                ctx.source_covers,
+            ) {
+                render_box(ctx, glyph, x, y, color, fs, false, false);
+            } else if is_integral {
                 // Task #1317: 적분 기호는 stroke path 로 렌더(geom SSOT).
                 draw_integral(ctx, x + op_x, y + op_y, fs, color);
             } else {

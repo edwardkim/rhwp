@@ -6546,7 +6546,7 @@ impl LayoutEngine {
         }
 
         if let Some(borders) = borders {
-            borders.finish(tree, line_node);
+            borders.finish(tree, line_node, baseline);
         }
 
         if defer_empty_line_control_marker
@@ -12306,7 +12306,7 @@ impl LayoutEngine {
             char_x_map.push((char_offset - emitted_inline_slots, x));
         }
         if let Some(borders) = borders {
-            borders.finish(tree, line_node);
+            borders.finish(tree, line_node, baseline);
         }
         RunEmitState {
             x,

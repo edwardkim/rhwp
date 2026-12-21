@@ -3507,6 +3507,7 @@ fn write_equation_layout_kind(buf: &mut String, layout: &LayoutBox) {
             op_x,
             op_y,
             op_baseline,
+            source_glyph,
         } => {
             let _ = write!(
                 buf,
@@ -3516,6 +3517,7 @@ fn write_equation_layout_kind(buf: &mut String, layout: &LayoutBox) {
             if crate::renderer::equation::layout::is_integral_symbol(symbol) {
                 write_integral_geometry(buf, font_size);
             }
+            write_optional_equation_box(buf, "sourceGlyph", source_glyph.as_deref());
             write_optional_equation_box(buf, "sub", sub.as_deref());
             write_optional_equation_box(buf, "sup", sup.as_deref());
             buf.push('}');

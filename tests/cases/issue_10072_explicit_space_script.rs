@@ -40,6 +40,7 @@ fn explicit_script_spaces_keep_fraction_denominators_and_sum_limits() {
     assert!(has_kind(&boxes[3], "BigOp"));
     let big_op = &boxes[3].to_string();
     assert!(!big_op.contains("\"sup\":null"), "{big_op}");
+    assert!(big_op.contains("\u{e067}"), "{big_op}");
     assert!(!boxes[4].to_string().contains("!="));
     assert_eq!(parse("a != 1"), parse("a neq 1"));
 }

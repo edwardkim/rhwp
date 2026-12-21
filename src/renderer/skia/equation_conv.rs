@@ -383,12 +383,18 @@ fn render_box(
             op_x,
             op_y,
             op_baseline,
+            source_glyph,
             ..
         } => {
             let is_integral = is_integral_symbol(symbol);
             // 생산 단계에서 확정한 표시 글자 크기와 원점을 소비한다.
             let op_fs = *op_font_size;
-            if is_integral {
+            if let Some(glyph) = crate::renderer::equation::hancom_glyphs::available_operator_glyph(
+                source_glyph.as_deref(),
+                Some(&|family, ch| source_face_covers(fonts, family, ch)),
+            ) {
+                render_box(canvas, fonts, glyph, x, y, color, fs, false, false);
+            } else if is_integral {
                 // Task #1317: 적분 기호는 stroke path 로 렌더(geom SSOT).
                 draw_integral(canvas, x + op_x, y + op_y, fs, color);
             } else {

@@ -138,11 +138,31 @@ impl EqLayout {
                 op_x: (max_w - glyph_w) / 2.0,
                 op_y: 0.0,
                 op_baseline: op_baseline + head,
+                source_glyph: None,
                 sub: sub_laid.map(Box::new),
                 sup: sup_laid.map(Box::new),
             },
         };
-        self.with_hancom_limit_frame(value, max_w, fs)
+        let mut value = self.with_hancom_limit_frame(value, max_w, fs);
+        if self.hancom_math_face && !self.legacy_math_face && !self.legacy_hft_metrics {
+            // 원본 HYhwpEQ의 합·곱은 실제 PUA를 1.8em으로 그린다.
+            // 공개 글꼴의 축소된 대체 윤곽과 기존 전진/흐름 계약도 유지한다.
+            use super::super::hancom_glyphs::Role;
+            if let Some(mut glyph) =
+                self.layout_hancom_glyphs(symbol, Role::BigOperator, fs * 1.8, 0.0)
+            {
+                glyph.x = (max_w - glyph.width) / 2.0;
+                // 두 원본 큰 연산자의 bbox y=2..702/1024의 중심을
+                // 본문 수학 축에 맞춘다. 일반 글리프의 baseline과 섞지 않는다.
+                glyph.y = value.baseline - self.math_axis_height(fs)
+                    + glyph.font_size * 352.0 / 1024.0
+                    - glyph.baseline;
+                if let LayoutKind::BigOp { source_glyph, .. } = &mut value.kind {
+                    *source_glyph = Some(Box::new(glyph));
+                }
+            }
+        }
+        value
     }
 
     /// 한컴 합·곱 프레임과 원본 face 연산자 기하를 함께 쓰는 수식 face.
@@ -226,6 +246,7 @@ impl EqLayout {
                 op_x: placed.base.x,
                 op_y: placed.base.y,
                 op_baseline: placed.baseline,
+                source_glyph: None,
                 sub: placed.sub.map(Box::new),
                 sup: placed.sup.map(Box::new),
             },

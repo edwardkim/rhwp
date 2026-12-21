@@ -5344,14 +5344,16 @@ export class CanvasKitLayerRenderer {
       case 'bigOp': {
         const opSize = layout.kind.opFontSize ?? fontSize * 1.5;
         const supHeight = layout.kind.sup ? layout.kind.sup.height + fontSize * 0.05 : 0;
-        const symbolDrawn = layout.kind.integralGeometry
+        const sourceDrawn = layout.kind.sourceGlyph
+          ? child(layout.kind.sourceGlyph, fontSize, false, false) : false;
+        const symbolDrawn = sourceDrawn || (layout.kind.integralGeometry
           ? this.drawEquationIntegral(canvas, layout.kind.integralGeometry, x + (layout.kind.opX ?? 0), y + (layout.kind.opY ?? 0), color)
           : this.drawEquationText(
             canvas, layout.kind.symbol, x + (layout.kind.opX ?? 0),
             y + (layout.kind.opBaseline ?? (supHeight + opSize * 0.8)),
             opSize, color, false, false,
             layout.kind.opWidth ?? layout.width, false,
-          );
+          ));
         const supDrawn = layout.kind.sup
           ? child(layout.kind.sup, fontSize * 0.7, false, false)
           : true;
