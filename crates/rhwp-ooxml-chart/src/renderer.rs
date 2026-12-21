@@ -2722,7 +2722,7 @@ fn swatch_kind(chart: &OoxmlChart, s: &OoxmlSeries, i: usize) -> SwatchKind {
     }
 }
 
-/// 범례 항목 목록 `(라벨, 색상, 스와치 형태)`. pie는 카테고리별, 그 외는 시리즈별
+/// 범례 항목 목록 `(라벨, 색상, 스와치 형태)`. pie와 점별 색을 지정한 단일 막대는 카테고리별
 /// (색·글리프 매핑 후 `legend_order_reversed`면 역순 나열).
 fn legend_items(chart: &OoxmlChart) -> Vec<(String, u32, SwatchKind)> {
     match chart.chart_type {
@@ -2745,6 +2745,33 @@ fn legend_items(chart: &OoxmlChart) -> Vec<(String, u32, SwatchKind)> {
                         .collect()
                 })
                 .unwrap_or_default()
+        }
+        OoxmlChartType::Column | OoxmlChartType::Bar
+            if chart.series.len() == 1 && !chart.series[0].point_colors.is_empty() =>
+        {
+            // 한컴 2020 Print에서 단일 막대의 dPt 색상 지정은 범례의 소유자를
+            // 계열에서 항목으로 전환한다. 면색과 별개로 지정되지 않은 항목
+            // 키에는 원래 계열의 팔레트 색을 쓴다.
+            let series = &chart.series[0];
+            let default_color = palette(series.source_index.unwrap_or(0) as usize);
+            series
+                .values
+                .iter()
+                .enumerate()
+                .map(|(index, _)| {
+                    let label = chart
+                        .categories
+                        .get(index)
+                        .cloned()
+                        .unwrap_or_else(|| format!("항목 {}", index + 1));
+                    let color = series
+                        .point_colors
+                        .get(&index)
+                        .copied()
+                        .unwrap_or(default_color);
+                    (label, color, SwatchKind::Square)
+                })
+                .collect()
         }
         _ => {
             let mut items: Vec<(String, u32, SwatchKind)> = chart
