@@ -777,6 +777,7 @@ pub(crate) fn parse_tab_stops_json(json: &str) -> Option<Vec<crate::model::style
                 let fill_type = json_u8(obj, "fill").unwrap_or(0);
                 tabs.push(TabItem {
                     position,
+                    hwpx_case_position_char: false,
                     tab_type,
                     fill_type,
                 });

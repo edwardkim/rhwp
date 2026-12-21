@@ -824,7 +824,7 @@ where
 ///
 /// `parse_tab_def` 의 정확한 역. 파서는 HwpUnitChar `case` 값을 ×2 하여 IR 에
 /// 적재하므로(`stored = case × 2`, parser/hwpx/header.rs:1789), 역으로:
-///   - `case`(HwpUnitChar) 값 = 저장값 / 2, `unit="HWPUNIT"` 동반
+///   - `case`(HwpUnitChar) 값 = 저장값 / 2, 항목별 CHAR 또는 HWPUNIT 동반
 ///   - `default` 값 = 저장값 그대로
 ///
 /// 종전엔 switch 없이 `hh:tabItem` 만 방출해 한컴 원본의 구조가 소실됐다
@@ -865,7 +865,7 @@ where
 }
 
 /// `<hh:tabItem>` 한 개. `half=true` 면 HwpUnitChar case 용으로 저장값의 절반과
-/// `unit="HWPUNIT"` 를 쓴다.
+/// 원래 항목의 단위를 쓴다. HWP에서 온 탭과 새 항목의 기본 단위는 HWPUNIT이다.
 fn write_tab_item<W: Write, S: crate::storage::Storage>(
     w: &mut Writer<W>,
     tab: &crate::model::style::TabItem,
@@ -881,11 +881,20 @@ where
         ("pos", pos.as_str()),
         ("type", tab_type_str(tab.tab_type)),
         ("leader", tab_leader_str(tab.fill_type)),
-        ("unit", "HWPUNIT"),
+        ("unit", hwpx_case_unit(tab.hwpx_case_position_char)),
     ];
     let attrs = &attrs[..if half { 4 } else { 3 }];
     empty_tag(w, "hh:tabItem", attrs, storage)?;
     Ok(())
+}
+
+/// HwpUnitChar 분기의 저장 단위는 default에서 복원한 홀수 위치나 간격과 독립적이다.
+fn hwpx_case_unit(char_unit: bool) -> &'static str {
+    if char_unit {
+        "CHAR"
+    } else {
+        "HWPUNIT"
+    }
 }
 
 fn tab_type_str(t: u8) -> &'static str {
@@ -1461,11 +1470,7 @@ where
             ("value", &xml_value(storage, value)?),
             (
                 "unit",
-                if case && ps.hwpx_case_line_spacing_char {
-                    "CHAR"
-                } else {
-                    "HWPUNIT"
-                },
+                hwpx_case_unit(case && ps.hwpx_case_line_spacing_char),
             ),
         ],
         storage,
@@ -2386,6 +2391,7 @@ mod tests {
         let mut td = TabDef::default();
         td.tabs = vec![TabItem {
             position: 3288,
+            hwpx_case_position_char: false,
             tab_type: 0,
             fill_type: 0,
         }];

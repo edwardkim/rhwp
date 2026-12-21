@@ -609,6 +609,9 @@ pub struct TabDef {
 pub struct TabItem {
     /// 탭 위치
     pub position: HwpUnit,
+    /// HwpUnitChar 분기의 이 탭 위치에 CHAR가 명시된 경우에만 보존한다.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub hwpx_case_position_char: bool,
     /// 탭 종류 (0: 왼쪽, 1: 오른쪽, 2: 가운데, 3: 소수점)
     pub tab_type: u8,
     /// 채움 종류
@@ -618,6 +621,7 @@ pub struct TabItem {
 impl PartialEq for TabItem {
     fn eq(&self, other: &Self) -> bool {
         self.position == other.position
+            && self.hwpx_case_position_char == other.hwpx_case_position_char
             && self.tab_type == other.tab_type
             && self.fill_type == other.fill_type
     }

@@ -587,6 +587,7 @@ fn test_serialize_tab_def() {
         attr: 0x03,
         tabs: vec![crate::model::style::TabItem {
             position: 7200,
+            hwpx_case_position_char: false,
             tab_type: 0,
             fill_type: 0,
         }],
