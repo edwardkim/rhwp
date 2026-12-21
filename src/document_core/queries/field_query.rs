@@ -3315,6 +3315,48 @@ mod tests {
     }
 
     #[test]
+    fn issue10192_caption_public_setters_survive_reopen() {
+        let data = include_bytes!("../../../samples/issue10192/caption-fields.hwpx");
+        let mut core = DocumentCore::from_bytes(data).unwrap();
+        let fields = core.collect_all_fields();
+        let captions: Vec<String> = fields
+            .iter()
+            .filter_map(|field| field.field.field_name())
+            .filter(|name| name.starts_with("TABLE_CAP") || name.starts_with("PIC_CAP"))
+            .map(str::to_owned)
+            .collect();
+        assert_eq!(captions.len(), 3);
+        assert_eq!(fields.len(), 6);
+        for name in &captions {
+            core.set_field_value_by_name_at(name, 0, "Updated").unwrap();
+        }
+        for data in [
+            core.export_hwp_native().unwrap(),
+            core.export_hwpx_native().unwrap(),
+        ] {
+            let reopened = DocumentCore::from_bytes(&data).unwrap();
+            let fields = reopened.collect_all_fields();
+            for name in &captions {
+                let field = fields
+                    .iter()
+                    .find(|field| field.field.field_name() == Some(name.as_str()))
+                    .unwrap();
+                assert_eq!(field.value, "Updated");
+            }
+            assert_eq!(
+                fields
+                    .iter()
+                    .filter(|field| field
+                        .field
+                        .field_name()
+                        .is_some_and(|name| name.starts_with("CELL")))
+                    .count(),
+                3
+            );
+        }
+    }
+
+    #[test]
     fn list_ids_run_depth_first_from_two() {
         // 한글2022 실측 규칙: 셀에 번호를 준 **뒤** 그 셀 안으로 내려간다. 바깥 셀을 모두
         // 세고 나서 안으로 들어가면 중첩 표에서 번호가 어긋난다(3중 중첩 문서로 확인).
