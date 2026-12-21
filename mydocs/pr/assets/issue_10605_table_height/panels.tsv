@@ -1,0 +1,5 @@
+document	backend	page	silhouette_raw_match_percent	pixel_match_percent	visual_accuracy_proxy_percent
+text-hwpx	native	1	100.0	99.66347	18.06505
+gap-hwpx	native	1	100.0	99.32437	9.63819
+text-hwpx	wasm	1	100.0	99.66381	18.14703
+gap-hwpx	wasm	1	100.0	99.32437	9.63819

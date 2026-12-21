@@ -10,6 +10,7 @@ use crate::model::control::Control;
 use crate::model::document::Document;
 use crate::model::paragraph::Paragraph;
 use crate::model::table::Table;
+use crate::renderer::float_placement::is_new_table_laid_out_by_rows;
 use crate::renderer::height_measurer::{HeightMeasurer, MeasuredTable};
 use crate::renderer::px_to_hwpunit;
 
@@ -29,20 +30,14 @@ fn grown(declared: u32, content: u32) -> Option<u32> {
 /// 쪽 밖으로 나간다. 파일에서 읽은 표의 높이는 한컴 조판값이므로 줄이지 않는다.
 fn saved_height(table: &Table, content: u32) -> Option<u32> {
     let declared = table.common.height;
-    // 화소로 잰 행 합을 HWPUNIT으로 되돌리며 1이 모자랄 수 있다. 그 차이로는 고쳐 쓰지 않는다.
-    if content.saturating_add(1) < declared && is_new_table_laid_out_by_rows(table) {
-        return Some(content);
+    if is_new_table_laid_out_by_rows(table) {
+        // 누적 행 높이는 행 사이의 간격까지만 담는다. 표 외곽에는 첫 행 위와
+        // 마지막 행 아래의 간격도 포함한다(측정의 declared_table_body_height).
+        let height = content.saturating_add_signed(table.outer_cell_spacing_hu());
+        // 화소에서 HWPUNIT으로 되돌리며 1이 모자란 경우는 그대로 둔다.
+        return (height > declared || height.saturating_add(1) < declared).then_some(height);
     }
     grown(declared, content)
-}
-
-fn is_new_table_laid_out_by_rows(table: &Table) -> bool {
-    table
-        .cells
-        .iter()
-        .flat_map(|cell| &cell.paragraphs)
-        .any(|paragraph| paragraph.created_table_cell)
-        && crate::renderer::float_placement::reflow_table_uses_row_height_constraints(table)
 }
 
 /// rhwp가 이번 세션에 다시 짠 칸 문단이 있는 표인가. 한컴이 저장한 줄을 그대로 가진 표는 그
