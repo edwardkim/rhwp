@@ -1373,7 +1373,7 @@ jobs:
         run: df -h || true
 
       - name: Rust build cache
-        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2.9.3 이후 workspace root key 보정
+        uses: Swatinem/rust-cache@df37377b3192c40600c03a34012e0a8131f55926 # v2.9.3 이후 workspace root key 보정
         with:
           shared-key: ubuntu-24.04-lint
           save-if: ${{ env.SEED_RUST_CACHE }}
@@ -1672,7 +1672,7 @@ jobs:
       # Linux-cargo-* namespace 대신 Native Skia 전용 shared key를 사용한다.
       # PR은 읽기 전용이며 신뢰 브랜치의 명시적 수동 실행만 캐시를 저장한다.
       - name: Rust build cache
-        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2.9.3 이후 workspace root key 보정
+        uses: Swatinem/rust-cache@df37377b3192c40600c03a34012e0a8131f55926 # v2.9.3 이후 workspace root key 보정
         with:
           shared-key: ubuntu-24.04-native-skia
           save-if: ${{ env.SEED_RUST_CACHE }}
