@@ -3058,11 +3058,17 @@ impl DocumentCore {
         let Some(section) = self.document.sections.get_mut(section_idx) else {
             return;
         };
+        // 각주·바탕쪽 편집은 문단마다 원본이 갖던 용지를 바꾸지 않는다.
+        let preserve_pages = section.first_source_page_def().is_some();
         let section_def = section.section_def.clone();
         for paragraph in &mut section.paragraphs {
             for control in &mut paragraph.controls {
                 if let Control::SectionDef(control_section_def) = control {
-                    **control_section_def = section_def.clone();
+                    let mut updated = section_def.clone();
+                    if preserve_pages {
+                        updated.page_def = control_section_def.page_def.clone();
+                    }
+                    **control_section_def = updated;
                 }
             }
         }

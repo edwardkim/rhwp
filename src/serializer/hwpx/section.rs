@@ -745,7 +745,7 @@ where
     // linesegarray 치환을 콘텐츠(run 시퀀스) 삽입보다 먼저 두어, 콘텐츠에 포함된
     // 중첩 linesegarray(각주·머리말 등)가 anchor 탐색을 오염시키지 않도록 한다.
     let mut out = replace_first_linesegs_with_storage(EMPTY_SECTION_XML, &first_linesegs, storage)?;
-    out = replace_page_pr_with_storage(&out, &section.section_def.page_def, storage)?;
+    out = replace_page_pr_with_storage(&out, section.first_page_def_for_export(), storage)?;
     // 쪽 테두리/배경 — 템플릿의 하드코딩 borderFillIDRef="1"(테두리 없음)을 IR 값으로
     // 치환한다. 누락 시 문서의 쪽 테두리가 소실되어 외곽 4선 노드가 사라진다(#1388 동형).
     out = replace_page_border_fill_with_storage(&out, &section.section_def, storage)?;

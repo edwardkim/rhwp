@@ -395,6 +395,73 @@ pub struct Section {
     pub raw_provenance: Option<crate::model::raw_provenance::SectionSeal>,
 }
 
+impl Section {
+    /// 유효 용지는 원본을 열면 마지막, 나눈 직후에는 첫 정의와 일치한다.
+    /// 다시 연 구역을 합치면 앞 구역의 유효값이 중간에 남을 수도 있다.
+    /// 각 문단에서 정의를 하나씩 내보낼 수 있고 유효값이 원본과 일치할 때만
+    /// 문단마다 보관된 용지 설정을 사용한다.
+    pub(crate) fn first_source_page_def(&self) -> Option<&PageDef> {
+        use super::control::Control;
+
+        fn page_def(control: &Control) -> Option<&PageDef> {
+            match control {
+                Control::SectionDef(def) => Some(&def.page_def),
+                _ => None,
+            }
+        }
+
+        let effective = &self.section_def.page_def;
+        let (first, rest) = self.paragraphs.split_first()?;
+        let mut leading = first.controls.iter().filter_map(page_def);
+        let page = leading.next()?;
+        if leading.next().is_some()
+            || page.layout_stored_size() != (page.width, page.height)
+            || effective.layout_stored_size() != (effective.width, effective.height)
+        {
+            return None;
+        }
+
+        // 구역 메타만 직접 바꿨다면 변경값을 우선한다. 방향은 landscape로
+        // 비교하고 조판 전용 하단 허용치는 비교하지 않는다.
+        let matches_effective = |p: &PageDef| {
+            p.width == effective.width
+                && p.height == effective.height
+                && p.margin_left == effective.margin_left
+                && p.margin_right == effective.margin_right
+                && p.margin_top == effective.margin_top
+                && p.margin_bottom == effective.margin_bottom
+                && p.margin_header == effective.margin_header
+                && p.margin_footer == effective.margin_footer
+                && p.margin_gutter == effective.margin_gutter
+                && p.landscape == effective.landscape
+                && p.binding == effective.binding
+                && (p.attr & !1) == (effective.attr & !1)
+        };
+
+        // 한 문단에 여러 정의가 있으면 HWPX가 첫 secPr만 기록하므로
+        // 마지막 설정이 사라지지 않게 기존 유효값을 우선한다.
+        let mut has_later = false;
+        let mut represented = matches_effective(page);
+        for paragraph in rest {
+            let mut pages = paragraph.controls.iter().filter_map(page_def);
+            if let Some(next) = pages.next() {
+                if pages.next().is_some() {
+                    return None;
+                }
+                has_later = true;
+                represented = represented || matches_effective(next);
+            }
+        }
+
+        (has_later && represented).then_some(page)
+    }
+
+    pub(crate) fn first_page_def_for_export(&self) -> &PageDef {
+        self.first_source_page_def()
+            .unwrap_or(&self.section_def.page_def)
+    }
+}
+
 /// HWP5 구역 정의 속성 bit 20-21 값과 쪽 번호 종류(`page_num_type`, 1=홀수·2=짝수)를 서로 바꾼다.
 /// 한컴 12.30은 HWP에 홀수 시작을 2, 짝수 시작을 1로 쓴다(HWPX `ODD`·`EVEN` 저장본을 HWP로 저장해 확인).
 /// 서로 맞바꾸기라 읽기와 쓰기에 함께 쓴다.
