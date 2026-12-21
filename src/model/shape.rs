@@ -547,6 +547,9 @@ impl DrawingObjAttr {
 /// 글상자 (그리기 개체 내 텍스트)
 #[derive(Debug, Default, Clone, serde::Serialize)]
 pub struct TextBox {
+    /// HWPX drawText의 양식 편집 허용 여부.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub editable: bool,
     /// 열기 시 글꼴 줄 높이를 복원한 경우에만 원본 글줄로 렌더링 높이를 계산한다.
     #[serde(skip)]
     pub font_line_heights_refreshed: bool,
