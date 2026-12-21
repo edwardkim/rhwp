@@ -2,7 +2,7 @@
 
 ## 최종 판정
 
-**승인.** 공식 한컴 인쇄 전쪽 시각 검증, 보호문서 및 최종 일반 회귀·Native Skia 사전 검사를 완료했다. 통합 PR의 최신 head GitHub CI 완료 후 병합한다.
+**승인.** 공식 한컴 인쇄 전쪽 시각 검증, 보호문서 및 최종 일반 회귀·Native Skia 사전 검사를 완료했다. 통합 PR #10633 코드 head의 GitHub CI 성공 35개·생략 7개·실패 0개를 확인했다. [CI 결과](../assets/issues-oldest-batch15-20261222/code-ci.json). trailing 검증 뒤 병합한다.
 
 ## 접수 정보
 
