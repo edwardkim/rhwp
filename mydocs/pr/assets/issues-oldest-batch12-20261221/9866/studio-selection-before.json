@@ -1,0 +1,58 @@
+{
+  "wasm_product_head": "a3b3ee3d5a154cadb0477cd85713d457720a56da",
+  "wasm_sha256": "f7b80a506931becac22674517325a546c6301d458184238a63a1e65b770ad48b",
+  "verification": "actual Studio with legacy WASM and compatibility fallback",
+  "result": {
+    "tableIndices": [
+      3,
+      4
+    ],
+    "textOffsets": [
+      0,
+      0
+    ],
+    "logicalOffsets": [
+      0,
+      0
+    ],
+    "actual": [
+      [
+        {
+          "pageIndex": 0,
+          "x": 39.3,
+          "y": 41.6,
+          "width": 715.9000000000001,
+          "height": 1035.5
+        },
+        {
+          "pageIndex": 1,
+          "x": 51.1,
+          "y": 41.6,
+          "width": 706.8,
+          "height": 1002.3000000000001
+        }
+      ],
+      []
+    ],
+    "expected": [
+      [
+        {
+          "pageIndex": 0,
+          "x": 39.3,
+          "y": 41.6,
+          "width": 715.9000000000001,
+          "height": 1035.5
+        }
+      ],
+      [
+        {
+          "pageIndex": 1,
+          "x": 51.1,
+          "y": 41.6,
+          "width": 706.8,
+          "height": 1002.3000000000001
+        }
+      ]
+    ]
+  }
+}
