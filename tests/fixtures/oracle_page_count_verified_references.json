@@ -31,6 +31,15 @@
       "evidence": "mydocs/pr/assets/integration-20261218-10501-10510-10512/claims/spectrum/native/silhouette.tsv"
     },
     {
+      "sample": "samples/docs20/receipt.hwp",
+      "source_sha256": "f0ab5ecdf00aad516b6200ba9eab9e5bdfc6c5d1ad1334495103f9a47c0642bf",
+      "pdf": "pdf/docs20/receipt-2022.pdf",
+      "pdf_sha256": "55c685e8a6afa0ee4776b08e6897b4f74541a783fcf9b382ff2d6b77698f0c6c",
+      "pages": 2,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/verification/docs20/README.md"
+    },
+    {
       "sample": "samples/hwpspec.hwp",
       "source_sha256": "64df877f3c4accda0111ecf39d837da889741bb821b220cf61b6c126dc88364d",
       "pdf": "pdf/issue7772/hwpspec-hancom-one-up-2024.pdf",
