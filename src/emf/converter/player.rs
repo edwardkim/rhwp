@@ -13,16 +13,16 @@ use super::device_context::{DcStack, DeviceContext, GraphicsObject, ObjectTable}
 use super::svg::{colorref_to_rgb, escape_xml, SvgBuilder};
 
 use base64::Engine;
-use unicode_segmentation::UnicodeSegmentation;
 
-/// OutputDx는 UTF-16 코드 단위의 전진이다. 결합 문자와 서로게이트 쌍을
-/// 분리하지 않고 다음 글자 원점을 구할 때 해당 단위의 전진을 모두 더한다.
-fn positioned_text(t: &ExtTextOut, dc: &DeviceContext) -> Option<String> {
+/// SVG가 연속 공백을 합치거나 대체 글꼴의 공백 폭을 사용해도 뒤의 단어는
+/// 저장된 셀에서 시작해야 한다. 단어 안의 글리프 조합과 커닝은 유지한다.
+fn text_with_word_positions(t: &ExtTextOut, dc: &DeviceContext) -> Option<String> {
     // TA_LEFT, TA_NOUPDATECP의 가로쓰기만 Reference.x가 첫 셀의 원점이다.
     const TA_UPDATECP: u32 = 0x0001;
     const TA_HORIZONTAL_MASK: u32 = 0x0006;
     const TA_RTLREADING: u32 = 0x0100;
     if t.dx.is_empty()
+        || !t.text.trim_end_matches(' ').contains(' ')
         || dc.text_align & (TA_UPDATECP | TA_HORIZONTAL_MASK | TA_RTLREADING) != 0
         || dc
             .font
@@ -34,9 +34,14 @@ fn positioned_text(t: &ExtTextOut, dc: &DeviceContext) -> Option<String> {
     let mut dx = t.dx.iter();
     let mut x = i64::from(t.reference.x);
     let mut spans = String::new();
-    for cluster in t.text.graphemes(true) {
-        write!(spans, "<tspan x=\"{x}\">{}</tspan>", escape_xml(cluster)).ok()?;
-        for _ in cluster.encode_utf16() {
+    for part in t.text.split_inclusive(' ') {
+        if part == " " {
+            spans.push(' ');
+        } else {
+            write!(spans, "<tspan x=\"{x}\">{}</tspan>", escape_xml(part)).ok()?;
+        }
+        // OutputDx의 단위는 UTF-16 코드 단위다. 서로게이트 쌍은 두 칸을 소비한다.
+        for _ in part.encode_utf16() {
             x += i64::from(*dx.next()?);
         }
     }
@@ -317,7 +322,7 @@ impl Player {
         } else {
             0
         };
-        let (space, text) = match positioned_text(t, dc) {
+        let (space, text) = match text_with_word_positions(t, dc) {
             Some(spans) => (" xml:space=\"preserve\"", spans),
             None => ("", escape_xml(&t.text)),
         };
