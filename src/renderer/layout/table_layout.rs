@@ -65,7 +65,10 @@ pub(super) mod unit_diagnostics;
 mod wrapper_cell_viewport;
 pub(super) use stored_nested_host_flow::StoredNestedHostFlow;
 
-use super::super::composer::{compose_paragraph, ComposedLine, ComposedParagraph};
+use super::super::composer::{
+    compose_paragraph, owned_tac_prefix_rows, stored_owned_tac_line, ComposedLine,
+    ComposedParagraph,
+};
 use super::super::height_measurer::{
     fit_measured_table_declared_tail_to_declared_height,
     fit_measured_table_nested_tail_to_declared_height,
@@ -11542,9 +11545,18 @@ content_cell_y + pad_top + match cell.vertical_align {
                                 // (공개 결재 문서 본문 칸 문단 3: 커서가 줄 위끝보다 4.8px 위).
                                 let reflowed_first_unit = start_line == 0
                                     && crate::renderer::para_has_no_stored_line_segs(para);
+                                // 공백·표식 줄 뒤의 표도 같은 조각에서 자기 줄을 단독으로
+                                // 소유하면 그 줄이 이미 문단 위 간격을 소비했다. 저장 위치가
+                                // 되감긴 이어받기 줄에는 앞 조각의 원점을 적용하지 않는다.
+                                let after_prefix = stored_owned_tac_line(para, ctrl_idx)
+                                    .is_some_and(|(owner, _)| {
+                                        own_line == Some(owner)
+                                            && owned_tac_prefix_rows(para, owner)
+                                    });
                                 let table_anchor_y =
                                     if crate::renderer::composer::stored_first_tac_line(para)
                                         .is_some()
+                                        || after_prefix
                                         || reflowed_first_unit
                                     {
                                         cell_node.children[paragraph_children_start..]
