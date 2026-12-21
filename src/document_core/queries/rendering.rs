@@ -7706,14 +7706,14 @@ impl DocumentCore {
                         )?;
                     }
                     if projected.is_none() {
-                        projected = crate::renderer::composer::inline_box_rows::normalized_host_with_table_height_with_storage(paragraph, &self.styles, |table, ci| {
+                        projected = crate::renderer::composer::inline_box_rows::normalized_host_with_table_height_with_storage(paragraph, &self.styles, profile.hwp5_stored_pagination_layout(), |table, ci, _| {
                             let measured = crate::renderer::height_measurer::HeightMeasurer::new(self.dpi)
                                 .with_stored_geometry_policy(profile.stored_geometry_policy())
                                 .with_native_hwp5(profile.hwp5_stored_pagination_layout())
                                 .with_hwpx_stored_layout(profile.hwpx_stored_layout())
                                 .with_session_edited(profile.session_edited())
                                 .measure_table_with_storage(table, 0, ci, &self.styles, storage)?;
-                            Ok((measured.total_height.is_finite() && measured.total_height > 0.0).then(|| crate::renderer::px_to_hwpunit(measured.total_height, self.dpi)))
+                            Ok(crate::renderer::composer::inline_box_rows::InlineTableHeight::measured(&measured, self.dpi))
                         }, storage)?;
                     }
                     let mut extra = 0;

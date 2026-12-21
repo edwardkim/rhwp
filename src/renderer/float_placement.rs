@@ -19,13 +19,15 @@ mod stored_opening_row_frame;
 mod stored_row_grid;
 mod stored_rowspan_frame;
 pub(crate) use stored_rowspan_frame::{
-    closed_sparse_text_rows, mark_stored_row_owners, sparse_text_rows_at_height,
+    closed_sparse_text_rows, mark_stored_row_owners, solve_sparse_text_rows, sparse_text_rows,
+    sparse_text_rows_at_height, SparseTextRows,
 };
 mod stored_table_source;
 pub(crate) use column_ole::column_ole_placement;
 pub(crate) use stored_float_rows::{owns_embedded_float_bands, stored_float_row_span_hu};
 pub(crate) use stored_nested_host::{stored_nested_host_content_bottom, stored_nested_host_frame};
 pub(crate) use stored_opening_row_frame::{stored_plain_opening_row_frame, StoredOpeningRowFrame};
+pub(crate) use stored_table_source::unchanged_split_source;
 pub(crate) use stored_table_source::{
     stored_complete_table_source_is_current, stored_line_origins_are_current,
     stored_plain_table_source_is_current,
@@ -828,6 +830,38 @@ fn stored_hwpx_inline_row_height(table: &Table) -> Option<i32> {
     (end == height).then_some(height)
 }
 
+/// 한 칸 표의 가운데 정렬된 어울림 그림은 폭 없는 빈 저장 줄과 같은
+/// 원점을 쓴다. 한컴 인쇄본에서 바깥 표 선언은 그림과 안 여백이 들어가는
+/// 한 셀 선언보다 작을 수 있다. 그림 배치와 같은 흐름 오프셋으로 증명한다.
+fn stored_single_picture_end_hu(para: &Paragraph) -> Option<i32> {
+    let [Control::Picture(picture)] = para.controls.as_slice() else {
+        return None;
+    };
+    let [line] = para.line_segs.as_slice() else {
+        return None;
+    };
+    let common = &picture.common;
+    if !para.text.is_empty()
+        || line.segment_width != 0
+        || common.treat_as_char
+        || !common.flow_with_text
+        || common.allow_overlap
+        || common.text_wrap != TextWrap::Square
+        || common.vert_rel_to != VertRelTo::Para
+        || common.vert_align != VertAlign::Top
+        || common.margin.top != 0
+        || common.margin.bottom != 0
+        || picture.caption.is_some()
+        || picture.shape_attr.rotation_angle.rem_euclid(360) != 0
+    {
+        return None;
+    }
+    let (_, height) = picture_flow_frame_size_hu(picture);
+    (height > 0)
+        .then_some(height)?
+        .checked_add(cell_wrap_vertical_offset_hu(common))
+}
+
 /// An original plain grid can close its final cell's unused band at the
 /// object boundary while preserving every preceding saved row boundary.
 /// Certify all ink and active padding before shortening that final band.
@@ -885,7 +919,18 @@ pub(crate) fn stored_plain_object_row_frame_heights(table: &Table) -> Option<Vec
     }
     rows[row_count - 1] = closing;
     for cell in &table.cells {
-        let ink = stored_plain_cell_ink_height_with_empty_lines(cell, 0, centered_single_cell)?;
+        let ink = stored_cell_ink_height(cell, 0, centered_single_cell, |para| {
+            if para.controls.is_empty() {
+                Some(0)
+            } else if centered_single_cell
+                && cell.paragraphs.len() == 1
+                && table.common.height_criterion == crate::model::shape::SizeCriterion::Absolute
+            {
+                stored_single_picture_end_hu(para)
+            } else {
+                None
+            }
+        })?;
         let padding = cell.effective_padding(&table.padding);
         if plain_square && (padding.top < 0 || padding.bottom < 0) {
             return None;
@@ -2083,6 +2128,24 @@ fn stored_table_line_successor_advance(
         return None;
     };
     let successor = next.line_segs.first()?;
+    if line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0 {
+        return None;
+    }
+    inline_table_line_advance(host, table, line, next, successor, styles, dpi)
+}
+
+/// 저장 줄 또는 셀의 첫 합성 줄을 뒤 문단의 저장 위치와 대조한다.
+/// 합성 줄은 셀의 첫 문단임을 확인한 경로에서만 전달한다.
+pub(super) fn inline_table_line_advance(
+    host: &Paragraph,
+    table: &Table,
+    line: &crate::model::paragraph::LineSeg,
+    next: &Paragraph,
+    successor: &crate::model::paragraph::LineSeg,
+    styles: &crate::renderer::style_resolver::ResolvedStyleSet,
+    dpi: f64,
+) -> Option<f64> {
+    use crate::model::paragraph::LineSeg;
     if !table.common.treat_as_char
         || table.common.height == 0
         || host
@@ -2093,7 +2156,6 @@ fn stored_table_line_successor_advance(
         || next.stored_text_partition_is_dirty()
         || host.cell_format_vpos_dirty
         || next.cell_format_vpos_dirty
-        || line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
         || successor.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
         || line.line_height <= 0
     {
@@ -2110,23 +2172,32 @@ fn stored_table_line_successor_advance(
     {
         return None;
     }
-    let after = styles
-        .para_styles
-        .get(host.para_shape_id as usize)?
-        .spacing_after;
+    let host_style = styles.para_styles.get(host.para_shape_id as usize)?;
+    let after = host_style.spacing_after;
     let before = styles
         .para_styles
         .get(next.para_shape_id as usize)?
         .spacing_before;
     let advance = line.line_height.checked_add(line.line_spacing)?;
-    let delta = crate::renderer::composer::stored_tac_successor_delta_hu(
-        host,
-        line,
-        successor,
-        super::px_to_hwpunit(after + before, dpi),
-    )?;
-    (delta == advance.checked_add(super::px_to_hwpunit(after + before, dpi))?)
-        .then(|| hwpunit_to_px(advance, dpi) + after)
+    let gap = super::px_to_hwpunit(after + before, dpi);
+    let delta = if line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0 {
+        // 첫 합성 줄은 셀의 0에서 시작한다. 뒤 저장 줄이 앞 간격, 개체 상자,
+        // 음수 줄간격과 문단 간격의 합에 정확히 닿을 때만 겹침을 인정한다.
+        if line.vertical_pos != 0
+            || line.line_spacing >= 0
+            || advance <= 0
+            || successor.vertical_pos <= 0
+            || successor.line_height <= 0
+        {
+            return None;
+        }
+        successor
+            .vertical_pos
+            .checked_sub(super::px_to_hwpunit(host_style.spacing_before, dpi))?
+    } else {
+        crate::renderer::composer::stored_tac_successor_delta_hu(host, line, successor, gap)?
+    };
+    (delta == advance.checked_add(gap)?).then(|| hwpunit_to_px(advance, dpi) + after)
 }
 
 /// 칸 문단의 '겹침 허용 안 함' 어울림 그림을 쌓은 결과.
@@ -11582,6 +11653,42 @@ pub(crate) fn stored_block_cell_flow(
     }
 }
 
+/// 앞의 빈 줄 전진이 마지막 표 앵커를 정확히 닫으면, 문단과 함께 흐르는
+/// 비겹침 표가 위로 돌아갈 별도의 저장 슬롯은 없다. 이때 폭 없는 앵커와
+/// 중첩 표는 같은 흐름 원점을 쓴다. 표 앞에 실제 내용이나 이웃 개체가
+/// 있거나 저장 줄이 끊겼다면 부호 있는 기존 앵커 배치가 판단한다.
+fn terminal_table_shares_empty_host(paragraphs: &[Paragraph]) -> bool {
+    let Some((last, prefix)) = paragraphs.split_last() else {
+        return false;
+    };
+    let [Control::Table(table)] = last.controls.as_slice() else {
+        return false;
+    };
+    if !table.common.flow_with_text
+        || table.common.allow_overlap
+        || prefix.is_empty()
+        || prefix.iter().any(|p| !p.controls.is_empty())
+        || !matches!(last.line_segs.as_slice(), [line] if line.segment_width == 0)
+    {
+        return false;
+    }
+    let mut origin = 0_i64;
+    for para in paragraphs {
+        let [line] = para.line_segs.as_slice() else {
+            return false;
+        };
+        if !para.text.is_empty()
+            || para.column_type != crate::model::paragraph::ColumnBreakType::None
+            || line.line_height <= 0
+            || i64::from(line.vertical_pos) != origin
+        {
+            return false;
+        }
+        origin += i64::from(line.line_height) + i64::from(line.line_spacing);
+    }
+    true
+}
+
 pub(crate) fn stored_block_cell_flow_with_storage<S: crate::storage::Storage>(
     paragraphs: &[Paragraph],
     styles: &super::style_resolver::ResolvedStyleSet,
@@ -11610,12 +11717,9 @@ pub(crate) fn stored_block_cell_flow_with_storage<S: crate::storage::Storage>(
                             || t.common.treat_as_char
                             || t.common.text_wrap != TextWrap::TopAndBottom
                             || t.common.vert_rel_to != VertRelTo::Para
-                            // This plan advances from the host's top. An
-                            // upward or non-top anchor has a signed placement
-                            // interval, not a block starting at that cursor;
-                            // preserve its stored anchor/extent path instead.
                             || t.common.vert_align != VertAlign::Top
-                            || signed_hwpunit(t.common.vertical_offset) < 0
+                            || (signed_hwpunit(t.common.vertical_offset) < 0
+                                && !terminal_table_shares_empty_host(paragraphs))
                             || t.caption.is_some()
                     }
                     Control::Field(_) => false,

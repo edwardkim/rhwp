@@ -84,10 +84,16 @@ pub(crate) fn recompose_cell_lines_with_nested_tables_with_storage<S: crate::sto
         super::inline_box_rows::normalized_host_with_table_height_with_storage(
             source,
             styles,
-            |table, _| {
-                let measured = nested_height(table)?;
-                Ok((measured.is_finite() && measured > 0.0)
-                    .then(|| crate::renderer::px_to_hwpunit(measured, dpi)))
+            native_hwp5,
+            |table, _, require_row_frames| {
+                // 이 경로는 높이만 돌려준다. 행 프레임이 꼭 필요하면 중첩 표를 다시 재지 않는다.
+                if require_row_frames {
+                    return Ok(None);
+                }
+                Ok(super::inline_box_rows::InlineTableHeight::height_only(
+                    nested_height(table)?,
+                    dpi,
+                ))
             },
             storage,
         )?
