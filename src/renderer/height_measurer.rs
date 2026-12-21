@@ -5875,6 +5875,12 @@ let body_height=match nested_body_heights
             }
         }
 
+        crate::renderer::layout::LayoutEngine::seed_reflowed_span_row_floors(
+            table,
+            &mut row_heights,
+            &mut content_row_floor,
+            self.dpi,
+        );
         let initial_span_rows = crate::storage::try_clone(&row_heights, storage)?;
         let mut span_content_requirements = Vec::new();
         // 2-b단계: 병합 셀에서 미지 행 높이를 반복적으로 해결
