@@ -11,7 +11,7 @@ use super::byte_writer::{char_to_wchar, ByteWriter};
 pub use super::char_shape::serialize_char_shape;
 use super::record_writer::write_record;
 
-use crate::model::bin_data::{BinData, BinDataType};
+use crate::model::bin_data::{BinData, BinDataCompression, BinDataStatus, BinDataType};
 use crate::model::document::{DocInfo, DocProperties};
 use crate::model::raw_provenance;
 use crate::model::style::{
@@ -387,7 +387,26 @@ fn write_serialize_bin_data<W: std::io::Write>(
     bin_data: &BinData,
     w: &mut ByteWriter<W>,
 ) -> std::io::Result<()> {
-    w.write_u16(bin_data.attr)?;
+    // Reconstructed records must declare the same kind, compression and
+    // status as the typed body and the BinData stream writer. Keep reserved
+    // bits; untouched original records are handled by the raw-record gate.
+    let kind = match bin_data.data_type {
+        BinDataType::Link => 0,
+        BinDataType::Embedding => 1,
+        BinDataType::Storage => 2,
+    };
+    let compression = match bin_data.compression {
+        BinDataCompression::Default => 0,
+        BinDataCompression::Compress => 1,
+        BinDataCompression::NoCompress => 2,
+    };
+    let status = match bin_data.status {
+        BinDataStatus::NotAccessed => 0,
+        BinDataStatus::Success => 1,
+        BinDataStatus::Error => 2,
+        BinDataStatus::Ignored => 3,
+    };
+    w.write_u16((bin_data.attr & !0x033f) | kind | (compression << 4) | (status << 8))?;
 
     match bin_data.data_type {
         BinDataType::Link => {
