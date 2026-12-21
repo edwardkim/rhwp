@@ -79,6 +79,11 @@ export class CommandHistory {
     }
   }
 
+  /** 이력 등록 이후 커맨드가 복구 스냅샷을 추가 확보한 경우 예산을 재강제한다. */
+  reconcileSnapshotBudget(wasm: WasmBridge): void {
+    this.enforceSnapshotBudget(wasm);
+  }
+
   /**
    * [Task #5769] undo 직후의 예산 강제.
    *
