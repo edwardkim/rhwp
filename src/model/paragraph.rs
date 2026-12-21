@@ -1987,6 +1987,16 @@ impl Paragraph {
         new_text: &str,
         after_inline_control: bool,
     ) -> usize {
+        self.insert_text_at_stream_offset(char_offset, new_text, after_inline_control, None)
+    }
+
+    fn insert_text_at_stream_offset(
+        &mut self,
+        char_offset: usize,
+        new_text: &str,
+        after_inline_control: bool,
+        replacement_start: Option<u32>,
+    ) -> usize {
         if new_text.is_empty() {
             return char_offset.min(self.text.chars().count());
         }
@@ -2267,6 +2277,10 @@ impl Paragraph {
             } else {
                 utf16_insert_pos
             };
+
+        // 값을 바꿀 때는 삭제 전 첫 글자의 위치가 시작·끝 슬롯 사이의 정확한 원점이다.
+        // 삭제 뒤 같은 글자 위치에 모인 슬롯들로 다시 추론하면 앞이나 뒤에 놓일 수 있다.
+        let utf16_insert_pos = replacement_start.unwrap_or(utf16_insert_pos);
 
         // HWP5 특수 빈칸 제어 코드(0x001F 고정폭 빈칸, 0x001E 묶음 빈칸)는 IR 표준
         // 표시 문자(U+2007, U+00A0)로 정규화하되 각 제어 표기 출처를 유지한다.
@@ -3735,6 +3749,54 @@ impl Paragraph {
             .collect();
     }
 
+    /// 필드 값과 양쪽 표지의 글자 모양을 한 번에 옮긴다. 지우고 넣는 사이에
+    /// 값과 끝 표지가 같은 위치에 모이면 일반 삭제의 중복 제거로 한쪽을 잃는다.
+    /// #7866처럼 글자는 순번대로 잇고, 끼어 있는 슬롯은 place와 같이 새 값 뒤로 보낸다.
+    fn take_field_replacement_shapes(
+        &mut self,
+        at: usize,
+        old: &[char],
+        value: &str,
+    ) -> Option<(u32, Vec<CharShapeRef>)> {
+        let offsets = self.char_offsets.get(at..at + old.len())?;
+        let &first = offsets.first()?;
+        let mut inserted_units = 0u32;
+        let mut starts = Vec::with_capacity(old.len());
+        for (ordinal, ch) in value.chars().enumerate() {
+            if ordinal < old.len() {
+                starts.push(first.checked_add(inserted_units)?);
+            }
+            inserted_units = inserted_units.checked_add(Self::char_stream_len(ch))?;
+        }
+        let mut shapes = std::mem::take(&mut self.char_shapes);
+        let mut ordinal = 0;
+        let mut removed_units = 0;
+        shapes.retain_mut(|shape| {
+            let pos = shape.start_pos;
+            if pos < first {
+                return true;
+            }
+            while ordinal < offsets.len() && offsets[ordinal] < pos {
+                removed_units += Self::char_stream_len(old[ordinal]);
+                ordinal += 1;
+            }
+            if offsets.get(ordinal) == Some(&pos) {
+                let Some(&start) = starts.get(ordinal) else {
+                    return false;
+                };
+                shape.start_pos = start;
+            } else {
+                // 앞서 제거한 글자만 빼야 문자 사이·뒤의 제어 슬롯 폭이 남는다.
+                shape.start_pos = pos
+                    .saturating_sub(removed_units)
+                    .saturating_add(inserted_units);
+            }
+            true
+        });
+        shapes.sort_by_key(|shape| shape.start_pos);
+        Some((first, shapes))
+    }
+
     /// 글자 `char_offset..+delete_count` 를 `text` 로 바꾸고 실제로 지운 글자 수를 돌려준다.
     /// 누름틀 경계와 다른 컨트롤의 원시 슬롯은 바꾸기 전 자리를 지킨다.
     ///
@@ -3945,11 +4007,31 @@ impl Paragraph {
             }
         };
 
+        let replaces_field_value = active.is_some_and(|ci| {
+            ranges.iter().any(|range| {
+                range.control_idx == ci
+                    && range.start_char_idx == at
+                    && range.end_char_idx == at + deleted
+            })
+        });
+        let replacement = if replaces_field_value && deleted > 0 && inserted > 0 {
+            self.take_field_replacement_shapes(at, &chars[at..at + deleted], text)
+        } else {
+            None
+        };
         if deleted > 0 {
             self.delete_text_at(at, deleted);
         }
         if inserted > 0 {
-            self.insert_text_at_caret(at, text, after_inline_control);
+            self.insert_text_at_stream_offset(
+                at,
+                text,
+                after_inline_control,
+                replacement.as_ref().map(|(start, _)| *start),
+            );
+        }
+        if let Some((_, shapes)) = replacement {
+            self.char_shapes = shapes;
         }
         self.field_ranges = (ranges.iter().enumerate())
             .map(|(ri, r)| FieldRange {
