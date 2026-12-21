@@ -236,6 +236,105 @@ pub fn check_package(hwpx_bytes: &[u8], doc: &Document) -> PackageCheckReport {
     report
 }
 
+/// HWPX의 실제 그림 참조를 manifest와 ZIP 자산에 대조한 결과.
+#[derive(Debug, Default, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PictureAssetReport {
+    pub embedded_references: usize,
+    pub external_references: usize,
+    pub placeholder_references: usize,
+    pub unresolved_references: Vec<String>,
+}
+
+/// 저장 전 IR 동등성만으로는 입력에서 이미 누락된 그림을 발견하지 못한다.
+/// 직렬화된 평문 패키지에서 참조별 manifest ID와 실제 ZIP 멤버를 확인한다.
+/// 외부 연결 경로는 접근하지 않고, 참조 ID 자체가 빈 placeholder는 구분한다.
+pub fn check_picture_assets(hwpx_bytes: &[u8]) -> Result<PictureAssetReport, String> {
+    use quick_xml::{events::Event, Reader};
+    use std::collections::BTreeMap;
+
+    let mut archive = zip::ZipArchive::new(Cursor::new(hwpx_bytes)).map_err(|e| e.to_string())?;
+    let hpf = read_entry_string(&mut archive, "Contents/content.hpf")?;
+    let mut manifest = BTreeMap::new();
+    let mut reader = Reader::from_str(&hpf);
+    loop {
+        match reader.read_event().map_err(|e| e.to_string())? {
+            Event::Start(element) | Event::Empty(element)
+                if element.local_name().as_ref() == "item" =>
+            {
+                let mut id = String::new();
+                let mut href = String::new();
+                let mut external = false;
+                for attr in element.attributes() {
+                    let attr = attr.map_err(|e| e.to_string())?;
+                    match attr.key.local_name().as_ref() {
+                        "id" => id = attr.value.into_owned(),
+                        "href" => href = attr.value.into_owned(),
+                        "isEmbeded" => external = attr.value.as_ref() == "0",
+                        _ => {}
+                    }
+                }
+                manifest.insert(id, (href, external));
+            }
+            Event::Eof => break,
+            _ => {}
+        }
+    }
+
+    let names: Vec<String> = archive
+        .file_names()
+        .map(|name| name.map(|name| name.into_owned()))
+        .collect::<Result<_, _>>()
+        .map_err(|e| e.to_string())?;
+    let mut report = PictureAssetReport::default();
+    for name in names
+        .iter()
+        .filter(|name| name.starts_with("Contents/") && name.ends_with(".xml"))
+    {
+        let xml = read_entry_string(&mut archive, name)?;
+        let mut reader = Reader::from_str(&xml);
+        loop {
+            match reader.read_event().map_err(|e| e.to_string())? {
+                Event::Start(element) | Event::Empty(element)
+                    if element.local_name().as_ref() == "img" =>
+                {
+                    let mut reference = None;
+                    for attr in element.attributes() {
+                        let attr = attr.map_err(|e| e.to_string())?;
+                        if attr.key.local_name().as_ref() == "binaryItemIDRef" {
+                            reference = Some(attr.value.into_owned());
+                            break;
+                        }
+                    }
+                    let Some(id) = reference else { continue };
+                    if id.is_empty() {
+                        report.placeholder_references += 1;
+                        continue;
+                    }
+                    match manifest.get(&id) {
+                        Some((href, true)) if !href.is_empty() => {
+                            report.external_references += 1;
+                        }
+                        Some((href, false)) if !href.is_empty() => {
+                            if archive.by_name(href).is_ok_and(|entry| entry.size() > 0) {
+                                report.embedded_references += 1;
+                            } else {
+                                report.unresolved_references.push(id);
+                            }
+                        }
+                        _ => report.unresolved_references.push(id),
+                    }
+                }
+                Event::Eof => break,
+                _ => {}
+            }
+        }
+    }
+    report.unresolved_references.sort();
+    report.unresolved_references.dedup();
+    Ok(report)
+}
+
 /// `Contents/section{숫자}.xml` 형태인지 확인.
 fn is_section_entry_name(name: &str) -> bool {
     name.strip_prefix("Contents/section")

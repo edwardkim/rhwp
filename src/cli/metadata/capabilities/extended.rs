@@ -120,7 +120,7 @@ pub(super) fn extend(commands: &mut Vec<serde_json::Value>) {
                 "format",
                 "bytes",
                 "verify",
-                "verifyPages",
+                "verifyPages", "imageAssets",
             ],
         ),
         {

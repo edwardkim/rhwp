@@ -273,7 +273,7 @@ pub(super) fn extend(tools: &mut Vec<serde_json::Value>) {
             }),
             "export-hwpx",
             serde_json::json!(["export-hwpx", "{path}", "{output}", "--verify", "--json"]),
-            &["schemaVersion", "source", "output", "format", "bytes", "verify", "verifyPages"],
+            &["schemaVersion", "source", "output", "format", "bytes", "verify", "verifyPages", "imageAssets"],
         ),
         tool(
             "hwp_convert_hwp5",
