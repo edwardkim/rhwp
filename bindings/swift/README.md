@@ -30,12 +30,15 @@ struct DocumentScreen: View {
 
 ## AppKit 문서 창
 
+[AppKit 참조 구현과 빠른 시작](../../apps/AppKit/README.md)에서 공개 HWPX 신청서를 열고,
+표 셀에 한글을 입력한 뒤 HWP로 저장해 다시 여는 과정을 따라 할 수 있습니다.
+
 AppKit과 WinUI는 같은 Rust `DocumentCore`와
 `native_host`를 C ABI로 호출할 수 있습니다. 문서 모델, 편집 명령, Skia 렌더링, revision과
 저장 토큰은 공통이며, 파일 패널·메뉴·입력기·접근성 요소는 앱에서 연결합니다. Apple 빌드는
 `rhwp-native-ffi`의 `native-skia` 기능으로 네이티브 라이브러리를 링크합니다.
 
-### 첫 AppKit 구현 범위
+### AppKit 연동 순서
 
 1. `NSWindow`의 `NSScrollView`에 페이지 뷰를 넣고 `NSOpenPanel`로 HWP/HWPX를 엽니다.
    `Rhwp.sessionCapabilities()`에서 `abiVersion == 1`, `worker`,
@@ -63,7 +66,7 @@ AppKit과 WinUI는 같은 Rust `DocumentCore`와
    확대·스크롤·편집이 바뀌면 화면 좌표와 트리를 함께 갱신합니다.
 
 Swift 바인딩의 `session*`과 `hostRequest`는 현재 JSON 및 바이트 전달을 지원합니다.
-worker 수명·응답의 Swift 타입, 창·툴바, 입력기, AppKit 접근성은 구현 대상입니다.
+참조 앱에서 워커 수명과 응답 타입, 창·도구 막대, 입력기와 접근성을 연결합니다.
 텍스트 검색에는 `workerTextSearch`, 기본 글자·문단 서식에는 `basicTextFormatting`,
 클립보드에는 `copySelection`·`cutSelection`·`pasteText`·`pasteHtml`을 사용할 수 있습니다.
 공통 기능으로 제공되는 범위와 제약은 [Native 호스트 계약](../README.md#전용-문서-worker-p59)을
@@ -72,7 +75,7 @@ worker 수명·응답의 Swift 타입, 창·툴바, 입력기, AppKit 접근성�
 ### 검증 경로
 
 같은 SHA로 빌드한 Skia 라이브러리에 [Native 계약 테스트](../Native/tests)를 실행하고,
-`swift test`에서 Swift 바인딩의 링크·호출을 확인합니다. AppKit 창을 추가하면 공개 HWP 및 HWPX로
+`swift test`에서 Swift 바인딩의 링크·호출을 확인합니다. AppKit 창에서는 공개 HWP 및 HWPX로
 파일 열기, 쪽 이동, Retina 좌표, 한국어 조합과 실행 취소, 저장 후 재열기, 복구,
 VoiceOver의 중첩 표 탐색을 macOS에서 확인합니다.
 
