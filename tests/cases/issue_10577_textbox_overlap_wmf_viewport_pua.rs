@@ -2,8 +2,8 @@
 //! 주석 갱신: 2026-12-21T13:13:13+09:00 (새 파일, 직전 파일 커밋 없음).
 //! 측정: 2026-12-21, 96dpi, scripts/visual_sweep.py --silhouette-only 의 silhouette_raw_match_percent(2px 실루엣), 기준 PDF 는 한/글 2020 Print(pdf/issue10577/ip_statistics_final_report-2020.pdf, 전 202쪽, 저장 제품 한/글 2010).
 //! 대상 쪽 Native / fresh WASM: 127쪽 100.00 / 100.00(수정 전 47.73), 44쪽 99.99 / 100.00(수정 전 95.07), 151쪽 95.18 / 94.91(수정 전 87.22 — 남은 차이는 위 표 WMF 굵은 글꼴 합성 굵기, 배치 아님). 151쪽 WMF 검사는 98% 미만이라 px 를 고정하지 않고 그림 안 상대 영역만 본다
-//! 전 202쪽 최저: Native 92.37%(93쪽), fresh WASM 92.88%(93쪽). 98% 미만 Native 93·98·133·151쪽, Native 넷은 수정 전에도 98% 미만이던 별개 원인이다. WASM 은 그에 더해 90쪽 96.84%(Native 98.68%, 수정 전 Native 97.74%; 글줄은 일치하고 화면 캡처 비트맵 축소 차이만 남음 — 수정 전 WASM 값은 측정하지 않았다). 수정 전 devel 69604b1408 Native 최저 47.73%(127쪽).
-//! 측정 source: cace917b4e(코드는 1ed0faa346 과 같음). 증거: mydocs/pr/assets/issue_10577/{native,wasm,base-native}/ip_statistics_final_report_silhouette.tsv, png/review_*.png·overlay_*.png.
+//! 전 202쪽 최저: Native 92.37%(93쪽), fresh WASM 92.88%(93쪽). 98% 미만 Native 93·98·133·151쪽, Native 넷은 수정 전에도 98% 미만이던 별개 원인이다. WASM 은 그에 더해 90쪽 96.84%(Native 98.68%, 수정 전 Native 97.74%; 글줄은 일치하고 화면 캡처 비트맵 축소 차이만 남음 — 수정 전 WASM 값은 측정하지 않았다). 수정 전 devel 19bfdc969d Native 최저 47.73%(127쪽, 69604b1408 과 같음).
+//! 측정 source: devel 19bfdc969d 위로 리베이스한 4bf4dec69b(리베이스 전 cace917b4e 와 쪽별 값 동일). 증거: mydocs/pr/assets/issue_10577/{native,wasm,base-native}/ip_statistics_final_report_silhouette.tsv, png/review_*.png·overlay_*.png.
 #![cfg(not(target_arch = "wasm32"))]
 
 use std::path::Path;
