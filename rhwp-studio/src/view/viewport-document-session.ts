@@ -112,8 +112,10 @@ export async function openViewportDocument(
       return view.session.save(sourceFormat);
     },
     schedule: options.schedule,
+    isDocumentBusy: () => view.hasPendingTextEdits,
     onStatus: state => { if (state.state === 'error') reportError(state.error); },
   });
+  const stopRecoveryActivity = recovery.trackActivity(dialog);
   function beforeUnload(event: BeforeUnloadEvent): void {
     if (change !== saved || view.hasPendingTextEdits) { event.preventDefault(); event.returnValue = ''; }
   }
@@ -122,6 +124,7 @@ export async function openViewportDocument(
     active = false;
     window.removeEventListener('beforeunload', beforeUnload);
     options.signal.removeEventListener('abort', abort);
+    stopRecoveryActivity();
     recovery.dispose();
     view.close();
     dialog.remove();

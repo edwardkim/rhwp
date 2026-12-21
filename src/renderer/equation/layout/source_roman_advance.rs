@@ -3,8 +3,17 @@
 //! 14 크기의 glyph 원점을 측정했다. 마지막 glyph는 정상 캐시의 잔여 점유다.
 //! 폰트 바이트·윤곽이나 실물 문단 좌표를 포함하지 않는다.
 
+// 4·6·28·30px 행은 독립 한컴 2024 Print (50개 합성 프로브와 θ 대조군)에서 측정했다.
 // 논리 크기, A..Z, a..z, θ. 전진 1단위는 75 HWPUNIT이다.
-const ADVANCES: [[u8; 54]; 11] = [
+const ADVANCES: [[u8; 54]; 15] = [
+    [
+        4, 3, 3, 3, 3, 3, 3, 3, 3, 2, 2, 3, 3, 4, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 3, 3, 3, 2, 2, 2,
+        2, 2, 2, 2, 2, 1, 1, 2, 1, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2,
+    ],
+    [
+        6, 5, 4, 4, 4, 4, 4, 4, 5, 2, 3, 5, 4, 6, 5, 4, 4, 4, 4, 4, 5, 5, 4, 6, 4, 4, 4, 3, 3, 3,
+        3, 3, 2, 3, 3, 2, 2, 3, 2, 5, 3, 3, 3, 3, 3, 3, 2, 3, 3, 5, 4, 4, 3, 3,
+    ],
     [
         8, 6, 5, 5, 6, 5, 5, 6, 6, 3, 4, 6, 5, 7, 6, 6, 5, 6, 5, 5, 6, 6, 6, 8, 5, 5, 5, 4, 4, 4,
         4, 4, 3, 4, 4, 2, 2, 4, 2, 7, 4, 4, 4, 4, 3, 4, 3, 4, 4, 6, 5, 5, 4, 4,
@@ -52,6 +61,16 @@ const ADVANCES: [[u8; 54]; 11] = [
         10, 14, 14, 21, 15, 15, 12, 12,
     ],
     [
+        28, 21, 19, 19, 20, 19, 18, 20, 21, 11, 13, 21, 18, 26, 21, 20, 18, 20, 19, 18, 21, 21, 20,
+        27, 19, 19, 18, 14, 15, 14, 15, 15, 11, 15, 15, 8, 8, 15, 8, 23, 15, 15, 15, 15, 12, 14,
+        11, 15, 15, 22, 16, 16, 13, 13,
+    ],
+    [
+        30, 23, 20, 20, 21, 20, 19, 21, 23, 11, 14, 23, 19, 27, 23, 21, 19, 21, 20, 19, 23, 23, 21,
+        29, 20, 20, 19, 15, 16, 15, 16, 16, 11, 16, 16, 9, 9, 16, 9, 25, 16, 16, 16, 16, 12, 15,
+        11, 16, 16, 24, 17, 17, 14, 14,
+    ],
+    [
         32, 24, 21, 21, 23, 21, 20, 23, 24, 12, 15, 24, 20, 29, 24, 23, 20, 23, 21, 20, 24, 24, 23,
         31, 21, 21, 20, 16, 17, 16, 17, 17, 12, 17, 17, 9, 9, 17, 9, 27, 17, 17, 17, 17, 13, 16,
         12, 17, 17, 25, 19, 19, 15, 15,
@@ -64,19 +83,22 @@ pub(in crate::renderer::equation) fn measured(text: &str, fs: f64, dpi: f64) -> 
     if text == "∠" && size == 2200 {
         return Some(crate::renderer::hwpunit_to_px(2250, dpi));
     }
-    let logical_size = (size.checked_add(75)? / 150) * 2;
-    let row = ADVANCES
-        .iter()
-        .find(|row| u32::from(row[0]) == logical_size)?;
+    let logical_size = super::super::font_frame_metrics::logical_size_at_dpi(fs, dpi)?;
     let ch = text.chars().next()?;
     if text.chars().count() != 1 {
         return None;
     }
+    if ch == '∠' {
+        let advance = i32::try_from(logical_size.checked_mul(75)?).ok()?;
+        return Some(crate::renderer::hwpunit_to_px(advance, dpi));
+    }
+    let row = ADVANCES
+        .iter()
+        .find(|row| u32::from(row[0]) == logical_size)?;
     let advance = match ch {
         'A'..='Z' => u32::from(row[1 + ch as usize - 'A' as usize]),
         'a'..='z' => u32::from(row[27 + ch as usize - 'a' as usize]),
         'θ' => u32::from(row[53]),
-        '∠' => logical_size,
         _ => return None,
     };
     Some(crate::renderer::hwpunit_to_px((advance * 75) as i32, dpi))

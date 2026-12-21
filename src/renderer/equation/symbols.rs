@@ -13,7 +13,10 @@ pub(crate) fn is_logical_symbol(symbol: &str) -> bool {
 
 /// 이항 산술 기호는 직접 Unicode로 입력해도 문자 식별자와 분리한다.
 pub(crate) fn is_binary_symbol(symbol: &str) -> bool {
-    matches!(symbol, "+" | "-" | "−" | "±" | "∓" | "×" | "÷" | "∙" | "⋅")
+    matches!(
+        symbol,
+        "+" | "-" | "−" | "±" | "∓" | "×" | "÷" | "∙" | "⋅" | "∘"
+    )
 }
 
 /// 피연산자를 비교하는 관계 기호. 명령 표기와 직접 Unicode 표기에 같은 간격을 준다.

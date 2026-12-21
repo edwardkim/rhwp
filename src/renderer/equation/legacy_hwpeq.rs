@@ -213,6 +213,26 @@ impl Cursor {
                     out.push_str(denominator.trim());
                     out.push_str("} ");
                 }
+                "SUM" => {
+                    self.consume_command(&name);
+                    let lower = self.parse_sequence(true, depth + 1)?;
+                    let upper = self.parse_sequence(true, depth + 1)?;
+                    let operand = self.parse_sequence(true, depth + 1)?;
+                    out.push_str(" sum_{");
+                    out.push_str(lower.trim());
+                    out.push_str("}^{");
+                    out.push_str(upper.trim());
+                    out.push_str("} {");
+                    out.push_str(operand.trim());
+                    out.push_str("} ");
+                }
+                "SQRT" => {
+                    self.consume_command(&name);
+                    let operand = self.parse_sequence(true, depth + 1)?;
+                    out.push_str(" sqrt {");
+                    out.push_str(operand.trim());
+                    out.push_str("} ");
+                }
                 "INT" => {
                     self.consume_command(&name);
                     let start = self.pos;

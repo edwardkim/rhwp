@@ -68,6 +68,7 @@ pub(super) fn inline_equations_explain_row(
     para: &Paragraph,
     seg: &crate::model::paragraph::LineSeg,
     max_fs: f64,
+    text_spacing_fs: f64,
     ls_type: LineSpacingType,
     ls_val: f64,
     dpi: f64,
@@ -82,7 +83,7 @@ pub(super) fn inline_equations_explain_row(
     let text = super::composer::frame_metrics_for_line(max_fs, max_fs, ls_type, ls_val, dpi);
     let mut height = text.line_height;
     let mut baseline = text.baseline_distance;
-    let mut spacing_fs = max_fs;
+    let mut spacing_fs = max_fs.max(text_spacing_fs);
     for control in &para.controls {
         let Control::Equation(eq) = control else {
             continue;
@@ -177,6 +178,7 @@ pub(crate) fn stored_line_ladder_is_uniform_filler(
             && !inline_equations_explain_row(
                 para,
                 seg,
+                max_fs,
                 max_fs,
                 ls_type,
                 ls_val,

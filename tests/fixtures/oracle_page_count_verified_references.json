@@ -31,6 +31,15 @@
       "evidence": "mydocs/pr/assets/integration-20261218-10501-10510-10512/claims/spectrum/native/silhouette.tsv"
     },
     {
+      "sample": "samples/docs462/consent.hwp",
+      "source_sha256": "8fc70594879c49425b6a73d0531bee8aa201752bea0cbfdf133d7f3ef0263007",
+      "pdf": "pdf/docs462/consent-2022.pdf",
+      "pdf_sha256": "044acc41b2d0a65d8e640af66de294bea1d5b98332bb8bf8fc6115750a3b9393",
+      "pages": 1,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/verification/docs462/README.md"
+    },
+    {
       "sample": "samples/hwpspec.hwp",
       "source_sha256": "64df877f3c4accda0111ecf39d837da889741bb821b220cf61b6c126dc88364d",
       "pdf": "pdf/issue7772/hwpspec-hancom-one-up-2024.pdf",
@@ -286,6 +295,25 @@
       "pages": 415,
       "provenance": "desktop_hancom_print",
       "evidence": "mydocs/pr/assets/issues7739_7743_20261119/analysis.md"
+    },
+    {
+      "sample": "samples/aggregate-capacity/251926.hwp",
+      "source_sha256": "61bf3fbf8b7ee37d8d393b2aac77453ffb1e3db59adde3f96a6f54446e222596",
+      "pdf": "pdf/aggregate-capacity/251926-2024.pdf",
+      "pdf_sha256": "9f857a15c8a906a0289256b8f973c588ce0264cec8d8d7cce6fa91457639b2b0",
+      "pages": 4,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/aggregate-capacity/native.tsv",
+      "logical_page_comparison": {
+        "native": {
+          "tsv": "mydocs/pr/assets/aggregate-capacity/native.tsv",
+          "sha256": "5e242a0e90aa8127d125f55064be159fc56a67aacea9ee897f97126b981f2744"
+        },
+        "wasm": {
+          "tsv": "mydocs/pr/assets/aggregate-capacity/wasm.tsv",
+          "sha256": "745a6561f8717c4e450da70ebadb745e516f3b2c2e14ed3d590cf754b0feb571"
+        }
+      }
     },
     {
       "sample": "samples/basic/issue2007_nested_cell_pagination_42065.hwp",

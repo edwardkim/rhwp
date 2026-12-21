@@ -1,0 +1,23 @@
+{
+  "product_head": "4dc364405a38aa9b0a6451b8b617493c5e807e0e",
+  "canonical_table": "mydocs/pr/assets/visual-protected-baseline/final.tsv",
+  "canonical_table_sha256": "4159dd6d767ac9a01de23fb5976d222573f1a56324b72e31fdef31d9c2c5adc2",
+  "backends": {
+    "native": {
+      "documents": 24,
+      "pages": 2632,
+      "declines": 0,
+      "increases": 0,
+      "result": "protected/native-results.json"
+    },
+    "wasm": {
+      "documents": 24,
+      "pages": 2632,
+      "declines": 0,
+      "increases": 0,
+      "result": "protected/wasm-results.json"
+    }
+  },
+  "total_pages": 5264,
+  "baseline_update_required": false
+}

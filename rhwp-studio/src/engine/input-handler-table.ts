@@ -782,6 +782,40 @@ export function updateMoveDrag(this: any, e: MouseEvent): void {
     this.moveDragState.hasMoved = true;
   }
 
+  // 독립 TAC 표는 문단 사이에 놓는다. 드래그 중에는 대상 위치만 표시한다.
+  if (this.moveDragState.reorderStandalone) {
+    const state = this.moveDragState;
+    state.beforePara = undefined;
+    this.tableObjectRenderer?.clearDragPreview();
+    try {
+      const hit = this.wasm.hitTest(pi, px, py);
+      const ref = state.tableRef;
+      if (hit.sectionIndex !== ref.sec) return;
+      const targetPara = hit.parentParaIndex ?? hit.paragraphIndex;
+      if (targetPara === ref.ppi) return;
+      let top: number;
+      let bottom: number;
+      if (hit.parentParaIndex !== undefined && hit.controlIndex !== undefined && !hit.isTextBox) {
+        const bbox = this.wasm.getTableBBoxAtPage(ref.sec, targetPara, hit.controlIndex, pi);
+        top = bbox.y;
+        bottom = bbox.y + bbox.height;
+      } else {
+        const rect = this.wasm.getCursorRect(ref.sec, targetPara, hit.parentParaIndex === undefined ? hit.charOffset : 0);
+        if (rect.pageIndex !== pi) return;
+        top = rect.y;
+        bottom = rect.y + rect.height;
+      }
+      const after = py > (top + bottom) / 2;
+      const before = targetPara + (after ? 1 : 0);
+      if (before < 1 || before > this.wasm.getParagraphCount(ref.sec) || before === ref.ppi || before === ref.ppi + 1) return;
+      state.beforePara = before;
+      this.tableObjectRenderer?.renderSizeGuides(cx, po + (after ? bottom : top) * zoom, false, true);
+    } catch (err) {
+      console.warn('[InputHandler] 독립 표 놓기 위치 조회 실패:', err);
+    }
+    return;
+  }
+
   // 이전 위치와의 차이를 HWPUNIT으로 변환 (1px = 7200/96 = 75 HWPUNIT)
   const deltaXpx = px - this.moveDragState.lastPageX;
   const deltaYpx = py - this.moveDragState.lastPageY;
@@ -810,6 +844,18 @@ export function updateMoveDrag(this: any, e: MouseEvent): void {
 
 export function finishMoveDrag(this: any): void {
   const state = this.moveDragState;
+
+  this.tableObjectRenderer?.clearDragPreview();
+  if (state?.reorderStandalone && state.beforePara !== undefined) {
+    const { tableRef, beforePara } = state;
+    this.executeOperation({ kind: 'snapshot', operationType: 'moveStandaloneTable', operation: (wasm: WasmBridge) => {
+      const result = wasm.moveStandaloneTable(tableRef.sec, tableRef.ppi, tableRef.ci, beforePara);
+      this.cursor.exitTableObjectSelection();
+      this.tableObjectRenderer?.clear();
+      this.eventBus.emit('table-object-selection-changed', false);
+      return { sectionIndex: tableRef.sec, paragraphIndex: result.ppi, charOffset: 0 };
+    }});
+  }
 
   // Undo 기록: 드래그 전체를 하나의 명령으로 기록
   if (state) {

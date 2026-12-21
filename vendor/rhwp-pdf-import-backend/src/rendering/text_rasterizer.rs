@@ -2213,6 +2213,7 @@ mod tests {
             base_font: "TestVertical".to_string(),
             subtype: "Type0".to_string(),
             type3_metrics_only: false,
+            type3_empty_unicode: Vec::new(),
             encoding: Encoding::Identity,
             to_unicode: None,
             font_weight: None,

@@ -1,0 +1,99 @@
+{
+  "coords": {
+    "before": {
+      "paragraphs": [
+        {
+          "text": "first",
+          "table": false
+        },
+        {
+          "text": "",
+          "table": true
+        },
+        {
+          "text": "after",
+          "table": false
+        },
+        {
+          "text": "last",
+          "table": false
+        }
+      ],
+      "pages": 1
+    },
+    "from": {
+      "x": 650.20625,
+      "y": 333.05
+    },
+    "to": {
+      "x": 371.70624999999995,
+      "y": 403.04
+    }
+  },
+  "dragging": {
+    "state": {
+      "paragraphs": [
+        {
+          "text": "first",
+          "table": false
+        },
+        {
+          "text": "",
+          "table": true
+        },
+        {
+          "text": "after",
+          "table": false
+        },
+        {
+          "text": "last",
+          "table": false
+        }
+      ],
+      "pages": 1
+    },
+    "drop": 4
+  },
+  "after": {
+    "paragraphs": [
+      {
+        "text": "first",
+        "table": false
+      },
+      {
+        "text": "after",
+        "table": false
+      },
+      {
+        "text": "last",
+        "table": false
+      },
+      {
+        "text": "",
+        "table": true
+      }
+    ],
+    "pages": 1
+  },
+  "undone": {
+    "paragraphs": [
+      {
+        "text": "first",
+        "table": false
+      },
+      {
+        "text": "",
+        "table": true
+      },
+      {
+        "text": "after",
+        "table": false
+      },
+      {
+        "text": "last",
+        "table": false
+      }
+    ],
+    "pages": 1
+  }
+}

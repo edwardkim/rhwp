@@ -1,0 +1,392 @@
+{
+  "product_head": "4dc364405a38aa9b0a6451b8b617493c5e807e0e",
+  "results": [
+    {
+      "pr": 10610,
+      "source_head": "4b31236e66862975967cbb13ea086387054ed132",
+      "backend": "native",
+      "key": "technology-survey",
+      "reference_kind": "same_environment_source_head",
+      "reference_tsv": "pr10610/source/native/technology-survey/silhouette.tsv",
+      "candidate_tsv": "pr10610/final/native/technology-survey/silhouette.tsv",
+      "pages": [
+        {
+          "page": 1,
+          "reference": 99.96,
+          "candidate": 99.96,
+          "author": 99.95
+        },
+        {
+          "page": 2,
+          "reference": 99.68,
+          "candidate": 99.68,
+          "author": 99.7
+        },
+        {
+          "page": 3,
+          "reference": 99.89,
+          "candidate": 99.89,
+          "author": 99.91
+        },
+        {
+          "page": 4,
+          "reference": 99.96,
+          "candidate": 99.96,
+          "author": 99.95
+        }
+      ],
+      "declines": [],
+      "author_tsv": "pr10610/author/native/technology-survey/silhouette.tsv",
+      "png_byte_identical": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "source_png_sha256": [
+        "bf95003050a6787df0a2be258fa1774cd2acc4ff84382c8056a54cb78782f2c6",
+        "3906170c2a3dba11643b6487911d33b79e6c6904ed0484129cf019206d6a8616",
+        "f6f783541b5fd5aec153597aa581aded93360f5f0ffe5edf2165116dd3d0b337",
+        "6922863725928e1e33ec062b08820fa00c6836f34a596f23507ae9f2b0729508"
+      ],
+      "candidate_png_sha256": [
+        "bf95003050a6787df0a2be258fa1774cd2acc4ff84382c8056a54cb78782f2c6",
+        "3906170c2a3dba11643b6487911d33b79e6c6904ed0484129cf019206d6a8616",
+        "f6f783541b5fd5aec153597aa581aded93360f5f0ffe5edf2165116dd3d0b337",
+        "6922863725928e1e33ec062b08820fa00c6836f34a596f23507ae9f2b0729508"
+      ]
+    },
+    {
+      "pr": 10610,
+      "source_head": "4b31236e66862975967cbb13ea086387054ed132",
+      "backend": "wasm",
+      "key": "technology-survey",
+      "reference_kind": "same_environment_source_head",
+      "reference_tsv": "pr10610/source/wasm/technology-survey/silhouette.tsv",
+      "candidate_tsv": "pr10610/final/wasm/technology-survey/silhouette.tsv",
+      "pages": [
+        {
+          "page": 1,
+          "reference": 99.95,
+          "candidate": 99.95,
+          "author": 99.92
+        },
+        {
+          "page": 2,
+          "reference": 99.69,
+          "candidate": 99.69,
+          "author": 99.68
+        },
+        {
+          "page": 3,
+          "reference": 99.89,
+          "candidate": 99.89,
+          "author": 99.8
+        },
+        {
+          "page": 4,
+          "reference": 99.96,
+          "candidate": 99.96,
+          "author": 99.89
+        }
+      ],
+      "declines": [],
+      "author_tsv": "pr10610/author/wasm/technology-survey/silhouette.tsv",
+      "png_byte_identical": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "source_png_sha256": [
+        "e057b56cb6587d9430f85066eb1fc978bb335f83510aff47ef35d53ed583dfde",
+        "a8b97ccb8fdae567d41e3a6bc3296949f2df5505be94813eada87d9e59e97d60",
+        "f3b759592000518943ff0f49530cd2ed6ce0811dea316f53d60d1dbe487ba180",
+        "b2237dfcf0bede09f4b410d3291d203ef3fcca089820ceb31351321764752646"
+      ],
+      "candidate_png_sha256": [
+        "e057b56cb6587d9430f85066eb1fc978bb335f83510aff47ef35d53ed583dfde",
+        "a8b97ccb8fdae567d41e3a6bc3296949f2df5505be94813eada87d9e59e97d60",
+        "f3b759592000518943ff0f49530cd2ed6ce0811dea316f53d60d1dbe487ba180",
+        "b2237dfcf0bede09f4b410d3291d203ef3fcca089820ceb31351321764752646"
+      ]
+    },
+    {
+      "pr": 10611,
+      "source_head": "c8d63cca0659e359058b78beaaca8c415f71fc63",
+      "backend": "native",
+      "key": "flag-act-author-option",
+      "reference_kind": "author_submitted_no_decline",
+      "reference_tsv": "pr10611/author/native/flag-act-author-option/silhouette.tsv",
+      "candidate_tsv": "pr10611/final/native/flag-act-author-option/silhouette.tsv",
+      "pages": [
+        {
+          "page": 1,
+          "reference": 100.0,
+          "candidate": 100.0,
+          "author": 100.0
+        },
+        {
+          "page": 2,
+          "reference": 99.67,
+          "candidate": 99.67,
+          "author": 99.67
+        },
+        {
+          "page": 3,
+          "reference": 98.08,
+          "candidate": 98.08,
+          "author": 98.08
+        }
+      ],
+      "declines": [],
+      "author_tsv": "pr10611/author/native/flag-act-author-option/silhouette.tsv"
+    },
+    {
+      "pr": 10611,
+      "source_head": "c8d63cca0659e359058b78beaaca8c415f71fc63",
+      "backend": "wasm",
+      "key": "flag-act-author-option",
+      "reference_kind": "same_environment_source_head",
+      "reference_tsv": "pr10611/source/wasm/flag-act-author-option/silhouette.tsv",
+      "candidate_tsv": "pr10611/final/wasm/flag-act-author-option/silhouette.tsv",
+      "pages": [
+        {
+          "page": 1,
+          "reference": 100.0,
+          "candidate": 100.0,
+          "author": 100.0
+        },
+        {
+          "page": 2,
+          "reference": 99.64,
+          "candidate": 99.64,
+          "author": 99.67
+        },
+        {
+          "page": 3,
+          "reference": 98.1,
+          "candidate": 98.1,
+          "author": 98.09
+        }
+      ],
+      "declines": [],
+      "author_tsv": "pr10611/author/wasm/flag-act-author-option/silhouette.tsv",
+      "png_byte_identical": [
+        true,
+        true,
+        true
+      ],
+      "source_png_sha256": [
+        "7b6c7536384dee5aaee47776dc57a509f8dcdd0bd2c839bd470a474b800fa0bc",
+        "fd6e172eecd72f67c6d9a17a0e3a5fd575cead758e8388bba07b60e2ad2c72ad",
+        "c56455e1590ff8fcb9d8b6d3426a4034284bf8f974f63a22edab01a7ef51801a"
+      ],
+      "candidate_png_sha256": [
+        "7b6c7536384dee5aaee47776dc57a509f8dcdd0bd2c839bd470a474b800fa0bc",
+        "fd6e172eecd72f67c6d9a17a0e3a5fd575cead758e8388bba07b60e2ad2c72ad",
+        "c56455e1590ff8fcb9d8b6d3426a4034284bf8f974f63a22edab01a7ef51801a"
+      ]
+    },
+    {
+      "pr": 10617,
+      "source_head": "ccafb592260bfcd51c896e68539bd093ef991812",
+      "backend": "native",
+      "key": "consent-2024",
+      "reference_kind": "same_environment_source_head",
+      "reference_tsv": "pr10617/source/native/consent-2024/silhouette.tsv",
+      "candidate_tsv": "pr10617/final/native/consent-2024/silhouette.tsv",
+      "pages": [
+        {
+          "page": 1,
+          "reference": 98.56,
+          "candidate": 98.56
+        }
+      ],
+      "declines": [],
+      "png_byte_identical": [
+        true
+      ],
+      "source_png_sha256": [
+        "e507653c6921d74c7a332e157eecaa1de4233cc974f834a3742806aa3b170499"
+      ],
+      "candidate_png_sha256": [
+        "e507653c6921d74c7a332e157eecaa1de4233cc974f834a3742806aa3b170499"
+      ]
+    },
+    {
+      "pr": 10617,
+      "source_head": "ccafb592260bfcd51c896e68539bd093ef991812",
+      "backend": "native",
+      "key": "consent-source",
+      "reference_kind": "same_environment_source_head",
+      "reference_tsv": "pr10617/source/native/consent-source/silhouette.tsv",
+      "candidate_tsv": "pr10617/final/native/consent-source/silhouette.tsv",
+      "pages": [
+        {
+          "page": 1,
+          "reference": 99.94,
+          "candidate": 99.94,
+          "author": 99.94
+        }
+      ],
+      "declines": [],
+      "author_tsv": "pr10617/author/native/consent-source/silhouette.tsv",
+      "png_byte_identical": [
+        true
+      ],
+      "source_png_sha256": [
+        "e507653c6921d74c7a332e157eecaa1de4233cc974f834a3742806aa3b170499"
+      ],
+      "candidate_png_sha256": [
+        "e507653c6921d74c7a332e157eecaa1de4233cc974f834a3742806aa3b170499"
+      ]
+    },
+    {
+      "pr": 10617,
+      "source_head": "ccafb592260bfcd51c896e68539bd093ef991812",
+      "backend": "wasm",
+      "key": "consent-2024",
+      "reference_kind": "same_environment_source_head",
+      "reference_tsv": "pr10617/source/wasm/consent-2024/silhouette.tsv",
+      "candidate_tsv": "pr10617/final/wasm/consent-2024/silhouette.tsv",
+      "pages": [
+        {
+          "page": 1,
+          "reference": 98.56,
+          "candidate": 98.56
+        }
+      ],
+      "declines": [],
+      "png_byte_identical": [
+        true
+      ],
+      "source_png_sha256": [
+        "bbb20c0e20c7f28f2ca2421b11e1c6981953d72686df5293ab73e115f3725322"
+      ],
+      "candidate_png_sha256": [
+        "bbb20c0e20c7f28f2ca2421b11e1c6981953d72686df5293ab73e115f3725322"
+      ]
+    },
+    {
+      "pr": 10617,
+      "source_head": "ccafb592260bfcd51c896e68539bd093ef991812",
+      "backend": "wasm",
+      "key": "consent-source",
+      "reference_kind": "same_environment_source_head",
+      "reference_tsv": "pr10617/source/wasm/consent-source/silhouette.tsv",
+      "candidate_tsv": "pr10617/final/wasm/consent-source/silhouette.tsv",
+      "pages": [
+        {
+          "page": 1,
+          "reference": 99.94,
+          "candidate": 99.94,
+          "author": 99.96
+        }
+      ],
+      "declines": [],
+      "author_tsv": "pr10617/author/wasm/consent-source/silhouette.tsv",
+      "png_byte_identical": [
+        true
+      ],
+      "source_png_sha256": [
+        "a1c6af764a446823397c44a982285111fd794aedd5d942d97e0004b6f1bed093"
+      ],
+      "candidate_png_sha256": [
+        "a1c6af764a446823397c44a982285111fd794aedd5d942d97e0004b6f1bed093"
+      ]
+    },
+    {
+      "pr": 10619,
+      "source_head": "56adf81604e1aafea110f5f9ecc354373ef5bbf9",
+      "backend": "native",
+      "key": "aggregate-capacity",
+      "reference_kind": "author_submitted_no_decline",
+      "reference_tsv": "pr10619/author/native/aggregate-capacity/silhouette.tsv",
+      "candidate_tsv": "pr10619/final/native/aggregate-capacity/silhouette.tsv",
+      "pages": [
+        {
+          "page": 1,
+          "reference": 98.27,
+          "candidate": 98.36,
+          "author": 98.27
+        },
+        {
+          "page": 2,
+          "reference": 99.22,
+          "candidate": 99.26,
+          "author": 99.22
+        },
+        {
+          "page": 3,
+          "reference": 99.21,
+          "candidate": 99.25,
+          "author": 99.21
+        },
+        {
+          "page": 4,
+          "reference": 98.59,
+          "candidate": 98.66,
+          "author": 98.59
+        }
+      ],
+      "declines": [],
+      "author_tsv": "pr10619/author/native/aggregate-capacity/silhouette.tsv"
+    },
+    {
+      "pr": 10619,
+      "source_head": "56adf81604e1aafea110f5f9ecc354373ef5bbf9",
+      "backend": "wasm",
+      "key": "aggregate-capacity",
+      "reference_kind": "same_environment_source_head",
+      "reference_tsv": "pr10619/source/wasm/aggregate-capacity/silhouette.tsv",
+      "candidate_tsv": "pr10619/final/wasm/aggregate-capacity/silhouette.tsv",
+      "pages": [
+        {
+          "page": 1,
+          "reference": 98.33,
+          "candidate": 98.33,
+          "author": 98.37
+        },
+        {
+          "page": 2,
+          "reference": 99.25,
+          "candidate": 99.25,
+          "author": 99.28
+        },
+        {
+          "page": 3,
+          "reference": 99.24,
+          "candidate": 99.24,
+          "author": 99.27
+        },
+        {
+          "page": 4,
+          "reference": 98.64,
+          "candidate": 98.64,
+          "author": 98.65
+        }
+      ],
+      "declines": [],
+      "author_tsv": "pr10619/author/wasm/aggregate-capacity/silhouette.tsv",
+      "png_byte_identical": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "source_png_sha256": [
+        "bf725ff54d2e25a6ee93232acfae10fa97d0c6309bcf3113214fae597c652952",
+        "c6bc48b713ba2265e31a1cc6fde3c3eb6fbf77aa813167f37835197ffe972b56",
+        "81a77285f886f8e42ebe53ae699ec09fe2e8cf685ee24fce9af2021c7e262298",
+        "0693532150d5feb83df262105a74d672213007a6edd52318c6d1796229995fb8"
+      ],
+      "candidate_png_sha256": [
+        "bf725ff54d2e25a6ee93232acfae10fa97d0c6309bcf3113214fae597c652952",
+        "c6bc48b713ba2265e31a1cc6fde3c3eb6fbf77aa813167f37835197ffe972b56",
+        "81a77285f886f8e42ebe53ae699ec09fe2e8cf685ee24fce9af2021c7e262298",
+        "0693532150d5feb83df262105a74d672213007a6edd52318c6d1796229995fb8"
+      ]
+    }
+  ]
+}

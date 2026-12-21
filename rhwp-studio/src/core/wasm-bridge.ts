@@ -268,7 +268,7 @@ function installCanvasFontSubstitution(): void {
   canvasFontSubstitutionInstalled = true;
 }
 
-import { declaredOpenTypeProgram, prepareDeclaredFontPrograms, type DocumentFontSelectionPlan } from './declared-font-environment';
+import { invalidateDeclaredOtfPrograms, prepareDeclaredOtfPrograms, prepareDeclaredFontPrograms, type DocumentFontSelectionPlan } from './declared-font-environment';
 import { prepareDeclaredHostFontPrograms } from './declared-host-font-programs';
 import { documentFontPreferences, applyDocumentFontPreferences } from './document-font-preferences.ts';
 
@@ -307,6 +307,7 @@ export class WasmBridge {
     }
     this.hostLayoutFamilies.clear();
     this.nativePuaFonts.clear(this.doc as unknown as NativePuaFontDocument | null);
+    invalidateDeclaredOtfPrograms(this.doc as unknown as NativePuaFontDocument | null);
     this.canvasFontGeneration += 1;
     this.invalidateCanvasMetrics();
   }
@@ -351,6 +352,7 @@ export class WasmBridge {
     if (!await this.metafileFonts.prepare(doc as unknown as MetafileFontDocument | null,
       metafileFontGeneration, () => current() && this.canvasFontGeneration === metafileFontGeneration)) return false;
     if (backend === 'canvas2d' && hasHostFontProvider()) {
+      invalidateDeclaredOtfPrograms(doc as unknown as NativePuaFontDocument | null);
       // 호스트 공급자는 아래 페이지별 요청으로 수식 원 face를 등록한다.
       this.equationSourceFonts.clear(doc as unknown as EquationSourceFontDocument | null);
       const generation = getHostFontState().generation;
@@ -380,11 +382,7 @@ export class WasmBridge {
       // Browser-local programs own the common portable advances on both renderers.
       // Canvas2D supplemental metrics remain a separate, screen-only contract.
       if (!hasHostFontProvider()) {
-        const otfDoc = doc as unknown as NativePuaFontDocument | null;
-        otfDoc?.prepareNativeOtfFonts?.(raw => {
-          const request = JSON.parse(raw) as {family: string; source_ttf?: boolean};
-          return declaredOpenTypeProgram(request.family, Boolean(request.source_ttf));
-        });
+        prepareDeclaredOtfPrograms(doc as unknown as NativePuaFontDocument | null, fonts);
       }
     }
     if (!metricDoc || !current()) return false;
@@ -2662,6 +2660,15 @@ export class WasmBridge {
     return JSON.parse(
       this.doc.scaleTableByPath(sec, parentPara, pathJson, Math.round(newWidth), Math.round(newHeight)),
     );
+  }
+
+  canMoveStandaloneTable(sec: number, parentPara: number, controlIdx: number): boolean {
+    return (this.doc as any)?.canMoveStandaloneTable?.(sec, parentPara, controlIdx) ?? false;
+  }
+
+  moveStandaloneTable(sec: number, parentPara: number, controlIdx: number, beforePara: number): { ok: boolean; ppi: number; ci: number } {
+    if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
+    return JSON.parse((this.doc as any).moveStandaloneTable(sec, parentPara, controlIdx, beforePara));
   }
 
   moveTableOffset(sec: number, parentPara: number, controlIdx: number, deltaH: number, deltaV: number): { ok: boolean; ppi: number; ci: number } {

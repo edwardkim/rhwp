@@ -1,0 +1,213 @@
+[
+  {
+    "stem": "widow-reopen",
+    "before": {
+      "pages": 3,
+      "starts": [
+        {
+          "list": 0,
+          "para": 0,
+          "pos": 16
+        },
+        {
+          "list": 0,
+          "para": 1,
+          "pos": 559
+        },
+        {
+          "list": 0,
+          "para": 3,
+          "pos": 0
+        }
+      ]
+    },
+    "result": "{\"ok\":true,\"charOffset\":602,\"newLength\":1}",
+    "after": {
+      "pages": 3,
+      "starts": [
+        {
+          "list": 0,
+          "para": 0,
+          "pos": 16
+        },
+        {
+          "list": 0,
+          "para": 1,
+          "pos": 559
+        },
+        {
+          "list": 0,
+          "para": 3,
+          "pos": 0
+        }
+      ]
+    },
+    "reopened": {
+      "pages": 3,
+      "starts": [
+        {
+          "list": 0,
+          "para": 0,
+          "pos": 16
+        },
+        {
+          "list": 0,
+          "para": 1,
+          "pos": 559
+        },
+        {
+          "list": 0,
+          "para": 3,
+          "pos": 0
+        }
+      ]
+    }
+  },
+  {
+    "stem": "widow-edit",
+    "before": {
+      "pages": 2,
+      "starts": [
+        {
+          "list": 0,
+          "para": 0,
+          "pos": 16
+        },
+        {
+          "list": 0,
+          "para": 1,
+          "pos": 559
+        }
+      ]
+    },
+    "result": "{\"ok\":true,\"charOffset\":602,\"newLength\":1}",
+    "after": {
+      "pages": 2,
+      "starts": [
+        {
+          "list": 0,
+          "para": 0,
+          "pos": 16
+        },
+        {
+          "list": 0,
+          "para": 1,
+          "pos": 559
+        }
+      ]
+    },
+    "reopened": {
+      "pages": 2,
+      "starts": [
+        {
+          "list": 0,
+          "para": 0,
+          "pos": 16
+        },
+        {
+          "list": 0,
+          "para": 1,
+          "pos": 559
+        }
+      ]
+    }
+  },
+  {
+    "stem": "widow-offset",
+    "before": {
+      "pages": 2,
+      "starts": [
+        {
+          "list": 0,
+          "para": 0,
+          "pos": 16
+        },
+        {
+          "list": 0,
+          "para": 1,
+          "pos": 559
+        }
+      ]
+    },
+    "result": "{\"ok\":true,\"charOffset\":602,\"newLength\":1}",
+    "after": {
+      "pages": 2,
+      "starts": [
+        {
+          "list": 0,
+          "para": 0,
+          "pos": 16
+        },
+        {
+          "list": 0,
+          "para": 1,
+          "pos": 559
+        }
+      ]
+    },
+    "reopened": {
+      "pages": 2,
+      "starts": [
+        {
+          "list": 0,
+          "para": 0,
+          "pos": 16
+        },
+        {
+          "list": 0,
+          "para": 1,
+          "pos": 559
+        }
+      ]
+    }
+  },
+  {
+    "stem": "widow-off",
+    "before": {
+      "pages": 2,
+      "starts": [
+        {
+          "list": 0,
+          "para": 0,
+          "pos": 16
+        },
+        {
+          "list": 0,
+          "para": 1,
+          "pos": 602
+        }
+      ]
+    },
+    "result": "{\"ok\":true,\"charOffset\":602,\"newLength\":1}",
+    "after": {
+      "pages": 2,
+      "starts": [
+        {
+          "list": 0,
+          "para": 0,
+          "pos": 16
+        },
+        {
+          "list": 0,
+          "para": 1,
+          "pos": 602
+        }
+      ]
+    },
+    "reopened": {
+      "pages": 2,
+      "starts": [
+        {
+          "list": 0,
+          "para": 0,
+          "pos": 16
+        },
+        {
+          "list": 0,
+          "para": 1,
+          "pos": 602
+        }
+      ]
+    }
+  }
+]

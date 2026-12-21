@@ -2,7 +2,7 @@
 //!
 //! 문서 전체에서 필드를 재귀 탐색하여 조회·설정하는 기능을 제공한다.
 
-use crate::document_core::DocumentCore;
+use crate::document_core::{DocumentCore, TABLE_CAPTION_CELL_SENTINEL};
 use crate::error::HwpError;
 use crate::model::control::{Control, Field, FieldType};
 use crate::model::event::DocumentEvent;
@@ -21,13 +21,13 @@ pub struct FieldLocation {
 /// 중첩 경로 항목 (표 셀 또는 글상자 내부)
 #[derive(Debug, Clone)]
 pub enum NestedEntry {
-    /// 표 셀: (control_index, cell_index, para_index)
+    /// 표 셀: (control_index, cell_index, para_index). 65534는 표 캡션이다.
     TableCell {
         control_index: usize,
         cell_index: usize,
         para_index: usize,
     },
-    /// 글상자: (control_index, para_index)
+    /// 글상자 또는 그림 캡션: (control_index, para_index)
     TextBox {
         control_index: usize,
         para_index: usize,
@@ -824,8 +824,14 @@ impl DocumentCore {
         for (control_index, cell_index, para_index) in path {
             let ctrl = para.controls.get(*control_index)?;
             para = match ctrl {
+                Control::Table(table) if *cell_index == TABLE_CAPTION_CELL_SENTINEL => {
+                    table.caption.as_ref()?.paragraphs.get(*para_index)?
+                }
                 Control::Table(table) => {
                     table.cells.get(*cell_index)?.paragraphs.get(*para_index)?
+                }
+                Control::Picture(pic) if *cell_index == 0 => {
+                    pic.caption.as_ref()?.paragraphs.get(*para_index)?
                 }
                 // 그리기 개체는 글상자와 캡션을 연다 — 둘째 칸이 그중 몇 번째인지다.
                 // 여기가 표만 알던 탓에 글상자·캡션 리스트는 **자리가 있어도 못 닿았다**
@@ -950,135 +956,15 @@ impl DocumentCore {
         location: &FieldLocation,
         value: &str,
     ) -> Result<(), HwpError> {
-        if location.nested_path.is_empty() {
-            return Err(HwpError::InvalidField(
-                "셀 필드 위치에 중첩 경로 없음".into(),
-            ));
-        }
-        let sec = self
-            .document
-            .sections
-            .get_mut(location.section_index)
-            .ok_or_else(|| HwpError::InvalidField("구역 초과".into()))?;
-        let mut para: &mut Paragraph = sec
+        let cell = self.cell_at_location_mut(location)?;
+        let cell_para = cell
             .paragraphs
-            .get_mut(location.para_index)
-            .ok_or_else(|| HwpError::InvalidField("문단 초과".into()))?;
-
-        // 마지막 항목 직전까지 중첩 탐색
-        for (i, entry) in location.nested_path[..location.nested_path.len() - 1]
-            .iter()
-            .enumerate()
-        {
-            para = match entry {
-                NestedEntry::TableCell {
-                    control_index,
-                    cell_index,
-                    para_index,
-                } => {
-                    let ctrl = para.controls.get_mut(*control_index).ok_or_else(|| {
-                        HwpError::InvalidField(format!(
-                            "경로[{}]: 컨트롤 인덱스 {} 초과",
-                            i, control_index
-                        ))
-                    })?;
-                    if let Control::Table(ref mut table) = ctrl {
-                        let cell = table.cells.get_mut(*cell_index).ok_or_else(|| {
-                            HwpError::InvalidField(format!(
-                                "경로[{}]: 셀 인덱스 {} 초과",
-                                i, cell_index
-                            ))
-                        })?;
-                        cell.paragraphs.get_mut(*para_index).ok_or_else(|| {
-                            HwpError::InvalidField(format!(
-                                "경로[{}]: 셀 문단 인덱스 {} 초과",
-                                i, para_index
-                            ))
-                        })?
-                    } else {
-                        return Err(HwpError::InvalidField(format!(
-                            "경로[{}]: controls[{}]가 Table이 아님",
-                            i, control_index
-                        )));
-                    }
-                }
-                NestedEntry::TextBox {
-                    control_index,
-                    para_index,
-                } => {
-                    let ctrl = para.controls.get_mut(*control_index).ok_or_else(|| {
-                        HwpError::InvalidField(format!(
-                            "경로[{}]: 컨트롤 인덱스 {} 초과",
-                            i, control_index
-                        ))
-                    })?;
-                    if let Control::Shape(ref mut shape) = ctrl {
-                        let drawing = shape.drawing_mut().ok_or_else(|| {
-                            HwpError::InvalidField(format!(
-                                "경로[{}]: Shape에 DrawingObjAttr 없음",
-                                i
-                            ))
-                        })?;
-                        let tb = drawing.text_box.as_mut().ok_or_else(|| {
-                            HwpError::InvalidField(format!("경로[{}]: Shape에 TextBox 없음", i))
-                        })?;
-                        tb.paragraphs.get_mut(*para_index).ok_or_else(|| {
-                            HwpError::InvalidField(format!(
-                                "경로[{}]: 글상자 문단 인덱스 {} 초과",
-                                i, para_index
-                            ))
-                        })?
-                    } else {
-                        return Err(HwpError::InvalidField(format!(
-                            "경로[{}]: controls[{}]가 Shape가 아님",
-                            i, control_index
-                        )));
-                    }
-                }
-            };
-        }
-
-        // 마지막 항목: 셀의 첫 문단 텍스트를 교체
-        let last_idx = location.nested_path.len() - 1;
-        let last = location.nested_path.last().unwrap();
-        match last {
-            NestedEntry::TableCell {
-                control_index,
-                cell_index,
-                ..
-            } => {
-                let ctrl = para.controls.get_mut(*control_index).ok_or_else(|| {
-                    HwpError::InvalidField(format!(
-                        "경로[{}]: 컨트롤 인덱스 {} 초과",
-                        last_idx, control_index
-                    ))
-                })?;
-                if let Control::Table(ref mut table) = ctrl {
-                    let cell = table.cells.get_mut(*cell_index).ok_or_else(|| {
-                        HwpError::InvalidField(format!(
-                            "경로[{}]: 셀 인덱스 {} 초과",
-                            last_idx, cell_index
-                        ))
-                    })?;
-                    let cell_para = cell.paragraphs.first_mut().ok_or_else(|| {
-                        HwpError::InvalidField(format!(
-                            "경로[{}]: 셀 필드에 편집할 문단 없음",
-                            last_idx
-                        ))
-                    })?;
-                    let old_len = cell_para.text.chars().count();
-                    cell_para.replace_text_keeping_slots(0, old_len, value, None, false);
-                    cell_para.replace_line_segs(Vec::new());
-                    Ok(())
-                } else {
-                    Err(HwpError::InvalidField(format!(
-                        "경로[{}]: controls[{}]가 Table이 아님",
-                        last_idx, control_index
-                    )))
-                }
-            }
-            _ => Err(HwpError::InvalidField("셀 필드가 아닌 위치".into())),
-        }
+            .first_mut()
+            .ok_or_else(|| HwpError::InvalidField("셀 필드에 편집할 문단 없음".into()))?;
+        let old_len = cell_para.text.chars().count();
+        cell_para.replace_text_keeping_slots(0, old_len, value, None, false);
+        cell_para.replace_line_segs(Vec::new());
+        Ok(())
     }
 
     /// 필드 위치에서 텍스트를 교체한다.
@@ -1235,6 +1121,18 @@ impl DocumentCore {
                         ))
                     })?;
                     if let Control::Table(ref mut table) = ctrl {
+                        if *cell_index == TABLE_CAPTION_CELL_SENTINEL {
+                            let caption = table.caption.as_mut().ok_or_else(|| {
+                                HwpError::InvalidField(format!("경로[{}]: 표 캡션 없음", i))
+                            })?;
+                            para = caption.paragraphs.get_mut(*para_index).ok_or_else(|| {
+                                HwpError::InvalidField(format!(
+                                    "경로[{}]: 표 캡션 문단 범위 초과",
+                                    i
+                                ))
+                            })?;
+                            continue;
+                        }
                         let cell = table.cells.get_mut(*cell_index).ok_or_else(|| {
                             HwpError::InvalidField(format!(
                                 "경로[{}]: 셀 인덱스 {} 초과",
@@ -1264,7 +1162,14 @@ impl DocumentCore {
                             i, control_index
                         ))
                     })?;
-                    if let Control::Shape(ref mut shape) = ctrl {
+                    if let Control::Picture(pic) = ctrl {
+                        let caption = pic.caption.as_mut().ok_or_else(|| {
+                            HwpError::InvalidField(format!("경로[{}]: 그림 캡션 없음", i))
+                        })?;
+                        caption.paragraphs.get_mut(*para_index).ok_or_else(|| {
+                            HwpError::InvalidField(format!("경로[{}]: 그림 캡션 문단 범위 초과", i))
+                        })?
+                    } else if let Control::Shape(ref mut shape) = ctrl {
                         let drawing = shape.drawing_mut().ok_or_else(|| {
                             HwpError::InvalidField(format!(
                                 "경로[{}]: Shape에 DrawingObjAttr 없음",
@@ -1825,6 +1730,18 @@ fn collect_fields_from_paragraph(
     for (ci, ctrl) in para.controls.iter().enumerate() {
         match ctrl {
             Control::Table(table) => {
+                if let Some(caption) = &table.caption {
+                    collect_caption_fields(
+                        &caption.paragraphs,
+                        base_location,
+                        list_id,
+                        host_para_index,
+                        ci,
+                        Some(TABLE_CAPTION_CELL_SENTINEL),
+                        walk,
+                        result,
+                    );
+                }
                 for (cell_i, cell) in table.cells.iter().enumerate() {
                     // 셀에 먼저 번호를 주고 **그 다음** 셀 안으로 내려간다(깊이 우선).
                     let cell_list_id = walk.alloc();
@@ -1908,6 +1825,20 @@ fn collect_fields_from_paragraph(
                     }
                 }
             }
+            Control::Picture(pic) => {
+                if let Some(caption) = &pic.caption {
+                    collect_caption_fields(
+                        &caption.paragraphs,
+                        base_location,
+                        list_id,
+                        host_para_index,
+                        ci,
+                        None,
+                        walk,
+                        result,
+                    );
+                }
+            }
             Control::Shape(shape) => {
                 // 글상자도 리스트 하나를 차지한다(한글2022 실측: 표 12칸 다음 글상자가
                 // 그 자리에서 아이디를 받고, 그 뒤 표가 이어받는다). **캡션도 마찬가지다** —
@@ -1946,6 +1877,49 @@ fn collect_fields_from_paragraph(
             }
             _ => {}
         }
+    }
+}
+
+// 캡션도 한글의 리스트 좌표를 차지한다. 표 캡션은 셀 센티널, 그림 캡션은
+// 개체의 첫 텍스트 리스트로 접근한다. 두 경로 모두 기존 편집 API와 일치한다.
+fn collect_caption_fields(
+    paragraphs: &[Paragraph],
+    base_location: &FieldLocation,
+    host_list_id: u32,
+    host_para_index: usize,
+    control_index: usize,
+    table_caption_index: Option<usize>,
+    walk: &mut ListWalk,
+    result: &mut Vec<FieldInfo>,
+) {
+    let list_id = walk.alloc();
+    walk.lists.push(ListEntry {
+        list_id,
+        is_cell: false,
+        host_list_id,
+        section_index: base_location.section_index,
+        host_para_index,
+        control_index,
+        cell_index: table_caption_index.unwrap_or(0),
+        para_count: paragraphs.len(),
+        grid: None,
+    });
+    for para_index in 0..paragraphs.len() {
+        let mut location = base_location.clone();
+        location.nested_path.push(match table_caption_index {
+            Some(cell_index) => NestedEntry::TableCell {
+                control_index,
+                cell_index,
+                para_index,
+            },
+            None => NestedEntry::TextBox {
+                control_index,
+                para_index,
+            },
+        });
+        collect_fields_from_paragraph(
+            paragraphs, para_index, &location, list_id, para_index, walk, result,
+        );
     }
 }
 
@@ -2544,7 +2518,11 @@ fn para_at_location<'a>(core: &'a DocumentCore, location: &FieldLocation) -> Opt
             } => {
                 let ctrl = para.controls.get(*control_index)?;
                 if let Control::Table(table) = ctrl {
-                    table.cells.get(*cell_index)?.paragraphs.get(*para_index)?
+                    if *cell_index == TABLE_CAPTION_CELL_SENTINEL {
+                        table.caption.as_ref()?.paragraphs.get(*para_index)?
+                    } else {
+                        table.cells.get(*cell_index)?.paragraphs.get(*para_index)?
+                    }
                 } else {
                     return None;
                 }
@@ -2554,7 +2532,9 @@ fn para_at_location<'a>(core: &'a DocumentCore, location: &FieldLocation) -> Opt
                 para_index,
             } => {
                 let ctrl = para.controls.get(*control_index)?;
-                if let Control::Shape(shape) = ctrl {
+                if let Control::Picture(pic) = ctrl {
+                    pic.caption.as_ref()?.paragraphs.get(*para_index)?
+                } else if let Control::Shape(shape) = ctrl {
                     shape
                         .drawing()?
                         .text_box

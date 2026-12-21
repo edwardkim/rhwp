@@ -549,6 +549,7 @@ export class CanvasView {
     }
     for (const payload of pages) this.refreshInvalidatedPage(payload, !!changed);
     this.scheduleTextEditRefreshFrame();
+    if (this.textEditRefreshRafId === null) this.eventBus.emit('document-activity-completed');
   }
 
   private async selectMutationRevision(editedPage: number | null = null, paragraph?: BodyParagraphAddress): Promise<PreparedRevision | null> {
@@ -2364,6 +2365,7 @@ export class CanvasView {
       for (const [pendingPageIndex, pendingContext] of pending) {
         this.refreshInvalidatedPageNow(pendingPageIndex, pendingContext);
       }
+      this.eventBus.emit('document-activity-completed');
     });
   }
 
@@ -2690,6 +2692,13 @@ export class CanvasView {
       this.viewportManager.setScrollTop(this.virtualScroll.getPageOffset(pageIndex));
     }
     return true;
+  }
+
+  /** 현재 편집이 요청한 조판·글꼴 준비·가시 쪽 갱신이 아직 끝나지 않았다. */
+  get hasPendingDocumentRefresh(): boolean {
+    return this.rendererSelectionPending || this.fullMutationRefreshPending
+      || this.pendingPageMutationRefreshes.length > 0
+      || (!document.hidden && (this.pendingTextEditRefreshes.size > 0 || this.textEditRefreshRafId !== null));
   }
 
   getRenderBackend(): RenderBackend {

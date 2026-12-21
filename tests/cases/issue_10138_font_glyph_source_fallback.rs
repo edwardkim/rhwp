@@ -175,11 +175,7 @@ fn print_svg_percent_falls_back_only_without_source_coverage() {
         .register_text_font_glyph_coverage_native("HYhwpEQ", LAST_RESORT, 0)
         .unwrap());
     let supplied = render(&core, RenderProfile::Print);
-    assert_eq!(
-        render(&core, RenderProfile::Screen),
-        screen,
-        "화면 프로필은 커버리지와 무관"
-    );
+    let screen_supplied = render(&core, RenderProfile::Screen);
 
     #[derive(Debug, PartialEq)]
     struct Glyph {
@@ -206,34 +202,37 @@ fn print_svg_percent_falls_back_only_without_source_coverage() {
             })
             .collect::<Vec<_>>()
     };
-    let missing_glyphs = percent_glyphs(&missing);
-    let supplied_glyphs = percent_glyphs(&supplied);
-    assert_eq!(missing_glyphs.len(), 1, "{missing_glyphs:?}");
-    assert_eq!(supplied_glyphs.len(), 1, "{supplied_glyphs:?}");
-    // 커버리지 없음: 한컴 Print와 같은 문자를 공개 수식 글꼴 사슬로 그린다.
-    assert_eq!(missing_glyphs[0].text, "%");
-    assert!(
-        missing_glyphs[0].family.starts_with("'Latin Modern Math',"),
-        "{:?}",
-        missing_glyphs[0]
-    );
-    assert!(!missing_glyphs[0].italic);
-    // 커버리지 있음: 원 face 코드와 producer의 글꼴 목록을 그대로 쓴다.
-    assert_eq!(supplied_glyphs[0].text, "\u{e042}");
-    assert!(
-        supplied_glyphs[0].family.starts_with("HYhwpEQ,"),
-        "{:?}",
-        supplied_glyphs[0]
-    );
-    // 어느 face로 그리든 원점·기준선·크기는 producer 값 그대로다.
-    assert_eq!(missing_glyphs[0].geometry, supplied_glyphs[0].geometry);
-    // 커버리지가 없는 인쇄 SVG에는 원 face 코드가 남지 않는다(글리프 런 포함).
-    assert!(
-        !missing
-            .chars()
-            .any(|c| ('\u{e000}'..='\u{f8ff}').contains(&c)),
-        "원 face 코드가 남음"
-    );
+    // #10243: 화면·인쇄 프로필에 동일한 원 face 공급 및 대체 계약을 검사한다.
+    for (missing, supplied) in [(&missing, &supplied), (&screen, &screen_supplied)] {
+        let missing_glyphs = percent_glyphs(missing);
+        let supplied_glyphs = percent_glyphs(supplied);
+        assert_eq!(missing_glyphs.len(), 1, "{missing_glyphs:?}");
+        assert_eq!(supplied_glyphs.len(), 1, "{supplied_glyphs:?}");
+        // 커버리지 없음: 한컴 Print와 같은 문자를 공개 수식 글꼴 사슬로 그린다.
+        assert_eq!(missing_glyphs[0].text, "%");
+        assert!(
+            missing_glyphs[0].family.starts_with("'Latin Modern Math',"),
+            "{:?}",
+            missing_glyphs[0]
+        );
+        assert!(!missing_glyphs[0].italic);
+        // 커버리지 있음: 원 face 코드와 producer의 글꼴 목록을 그대로 쓴다.
+        assert_eq!(supplied_glyphs[0].text, "\u{e042}");
+        assert!(
+            supplied_glyphs[0].family.starts_with("HYhwpEQ,"),
+            "{:?}",
+            supplied_glyphs[0]
+        );
+        // 어느 face로 그리든 원점·기준선·크기는 producer 값 그대로다.
+        assert_eq!(missing_glyphs[0].geometry, supplied_glyphs[0].geometry);
+        // 커버리지가 없는 인쇄 SVG에는 원 face 코드가 남지 않는다(글리프 런 포함).
+        assert!(
+            !missing
+                .chars()
+                .any(|c| ('\u{e000}'..='\u{f8ff}').contains(&c)),
+            "원 face 코드가 남음"
+        );
+    }
 }
 
 #[test]
@@ -249,11 +248,7 @@ fn print_svg_relation_arrow_pieces_use_the_source_ink_frame_only_without_source_
         .register_text_font_glyph_coverage_native("HYhwpEQ", LAST_RESORT, 0)
         .unwrap());
     let supplied = render(&core, RenderProfile::Print);
-    assert_eq!(
-        render(&core, RenderProfile::Screen),
-        screen,
-        "화면 프로필은 커버리지와 무관"
-    );
+    let screen_supplied = render(&core, RenderProfile::Screen);
 
     let number = |text: &str| text.trim().parse::<f64>().unwrap();
     // "translate(a,b) scale(s,1)" → (a, b, s). 둘 중 하나라도 없으면 화살표 조각의 출력이 아니다.
@@ -274,89 +269,92 @@ fn print_svg_relation_arrow_pieces_use_the_source_ink_frame_only_without_source_
         scale: f64,
         fs: f64,
     }
-    // 원 face를 등록한 조건: 조각은 원 코드 그대로다. 위치·배율·크기를 기대 잉크 범위의 기준으로 쓴다.
-    let document = roxmltree::Document::parse(&supplied).unwrap();
-    let pieces: Vec<Piece> = document
-        .descendants()
-        .filter(|element| element.has_tag_name("text"))
-        .filter_map(|element| {
-            let glyph = element.text()?.chars().next()?;
-            ARROW_INK.iter().any(|(code, _)| *code == glyph).then(|| {
-                let fs = number(element.attribute("font-size").unwrap());
-                let (x, baseline, scale) = match element.attribute("transform") {
-                    Some(value) => transform(value).unwrap(),
-                    None => (
-                        number(element.attribute("x").unwrap()),
-                        number(element.attribute("y").unwrap()),
-                        1.0,
-                    ),
-                };
-                assert!(element
-                    .attribute("font-family")
-                    .unwrap()
-                    .eq_ignore_ascii_case("HyhwpEQ"));
-                Piece {
-                    glyph,
-                    x,
-                    baseline,
-                    scale,
-                    fs,
-                }
+    // #10243: 화면·인쇄 프로필에 동일한 원 face 공급 및 대체 계약을 검사한다.
+    for (missing, supplied) in [(&missing, &supplied), (&screen, &screen_supplied)] {
+        // 원 face를 등록한 조건: 조각은 원 코드 그대로다. 위치·배율·크기를 기대 잉크 범위의 기준으로 쓴다.
+        let document = roxmltree::Document::parse(supplied).unwrap();
+        let pieces: Vec<Piece> = document
+            .descendants()
+            .filter(|element| element.has_tag_name("text"))
+            .filter_map(|element| {
+                let glyph = element.text()?.chars().next()?;
+                ARROW_INK.iter().any(|(code, _)| *code == glyph).then(|| {
+                    let fs = number(element.attribute("font-size").unwrap());
+                    let (x, baseline, scale) = match element.attribute("transform") {
+                        Some(value) => transform(value).unwrap(),
+                        None => (
+                            number(element.attribute("x").unwrap()),
+                            number(element.attribute("y").unwrap()),
+                            1.0,
+                        ),
+                    };
+                    assert!(element
+                        .attribute("font-family")
+                        .unwrap()
+                        .eq_ignore_ascii_case("HyhwpEQ"));
+                    Piece {
+                        glyph,
+                        x,
+                        baseline,
+                        scale,
+                        fs,
+                    }
+                })
             })
-        })
-        .collect();
-    assert_eq!(pieces.len(), 4, "화살표 둘의 몸통·머리: {pieces:?}");
+            .collect();
+        assert_eq!(pieces.len(), 4, "화살표 둘의 몸통·머리: {pieces:?}");
 
-    // 원 face가 없는 조건: 원 face 코드가 하나도 남지 않는다(글리프 런 포함).
-    assert!(
-        !missing
-            .chars()
-            .any(|c| ('\u{e000}'..='\u{f8ff}').contains(&c)),
-        "원 face 코드가 남음"
-    );
-    // 조각마다 같은 원점·배율의 윤곽이 있고, 그 잉크 범위가 HYhwpEQ 글리프 bbox와 같다.
-    let document = roxmltree::Document::parse(&missing).unwrap();
-    let paths: Vec<((f64, f64, f64), [f64; 4])> = document
-        .descendants()
-        .filter(|element| element.has_tag_name("path"))
-        .filter_map(|element| {
-            let (tx, ty, scale) = transform(element.attribute("transform")?)?;
-            let numbers: Vec<f64> = element
-                .attribute("d")?
-                .split(|c: char| c.is_ascii_alphabetic() || c == ' ' || c == ',')
-                .filter(|part| !part.is_empty())
-                .map(number)
-                .collect();
-            let (xs, ys): (Vec<f64>, Vec<f64>) = numbers
-                .chunks(2)
-                .map(|pair| (tx + pair[0] * scale, ty + pair[1]))
-                .unzip();
-            let min = |values: &[f64]| values.iter().copied().fold(f64::INFINITY, f64::min);
-            let max = |values: &[f64]| values.iter().copied().fold(f64::NEG_INFINITY, f64::max);
-            Some(((tx, ty, scale), [min(&xs), min(&ys), max(&xs), max(&ys)]))
-        })
-        .collect();
-    for piece in &pieces {
-        let unit = piece.fs / 1024.0;
-        let [x0, y0, x1, y1] = arrow_ink(piece.glyph);
-        let expected = [
-            piece.x + x0 * unit * piece.scale,
-            piece.baseline - y1 * unit,
-            piece.x + x1 * unit * piece.scale,
-            piece.baseline - y0 * unit,
-        ];
-        let found = paths.iter().find(|((tx, _, scale), _)| {
-            (tx - piece.x).abs() < 0.01 && (scale - piece.scale).abs() < 1e-6
-        });
-        let Some((_, bbox)) = found else {
-            panic!("{piece:?}의 윤곽이 없음");
-        };
+        // 원 face가 없는 조건: 원 face 코드가 하나도 남지 않는다(글리프 런 포함).
         assert!(
-            bbox.iter()
-                .zip(expected)
-                .all(|(actual, expected)| (actual - expected).abs() < 0.02),
-            "{piece:?}: 윤곽 잉크 {bbox:?} / HYhwpEQ 잉크 {expected:?}"
+            !missing
+                .chars()
+                .any(|c| ('\u{e000}'..='\u{f8ff}').contains(&c)),
+            "원 face 코드가 남음"
         );
+        // 조각마다 같은 원점·배율의 윤곽이 있고, 그 잉크 범위가 HYhwpEQ 글리프 bbox와 같다.
+        let document = roxmltree::Document::parse(missing).unwrap();
+        let paths: Vec<((f64, f64, f64), [f64; 4])> = document
+            .descendants()
+            .filter(|element| element.has_tag_name("path"))
+            .filter_map(|element| {
+                let (tx, ty, scale) = transform(element.attribute("transform")?)?;
+                let numbers: Vec<f64> = element
+                    .attribute("d")?
+                    .split(|c: char| c.is_ascii_alphabetic() || c == ' ' || c == ',')
+                    .filter(|part| !part.is_empty())
+                    .map(number)
+                    .collect();
+                let (xs, ys): (Vec<f64>, Vec<f64>) = numbers
+                    .chunks(2)
+                    .map(|pair| (tx + pair[0] * scale, ty + pair[1]))
+                    .unzip();
+                let min = |values: &[f64]| values.iter().copied().fold(f64::INFINITY, f64::min);
+                let max = |values: &[f64]| values.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+                Some(((tx, ty, scale), [min(&xs), min(&ys), max(&xs), max(&ys)]))
+            })
+            .collect();
+        for piece in &pieces {
+            let unit = piece.fs / 1024.0;
+            let [x0, y0, x1, y1] = arrow_ink(piece.glyph);
+            let expected = [
+                piece.x + x0 * unit * piece.scale,
+                piece.baseline - y1 * unit,
+                piece.x + x1 * unit * piece.scale,
+                piece.baseline - y0 * unit,
+            ];
+            let found = paths.iter().find(|((tx, _, scale), _)| {
+                (tx - piece.x).abs() < 0.01 && (scale - piece.scale).abs() < 1e-6
+            });
+            let Some((_, bbox)) = found else {
+                panic!("{piece:?}의 윤곽이 없음");
+            };
+            assert!(
+                bbox.iter()
+                    .zip(expected)
+                    .all(|(actual, expected)| (actual - expected).abs() < 0.02),
+                "{piece:?}: 윤곽 잉크 {bbox:?} / HYhwpEQ 잉크 {expected:?}"
+            );
+        }
     }
 }
 

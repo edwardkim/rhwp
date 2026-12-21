@@ -99,6 +99,7 @@ test('the latest renderer selection paints every page edited while preparation w
     const preparations = [deferred<unknown>(), deferred<unknown>(), deferred<unknown>()];
     const frames: FrameRequestCallback[] = [];
     const paints: Array<[number, unknown]> = [];
+    const events: string[] = [];
     globalThis.requestAnimationFrame = callback => frames.push(callback);
     let selectionCount = 0;
     const view = Object.assign(Object.create(CanvasView.prototype), {
@@ -117,6 +118,7 @@ test('the latest renderer selection paints every page edited while preparation w
       pages: [{}, {}],
       wasm: { pageCount: 2 },
       cancelTextEditStaticLayerVerification() {},
+      eventBus: { emit: (event: string) => events.push(event) },
       refreshPages: () => assert.fail('only edited pages should repaint'),
       refreshInvalidatedPageNow: (page: number, context: { focusedPagePatch?: unknown }) => {
         paints.push([page, context.focusedPagePatch]);
@@ -135,6 +137,7 @@ test('the latest renderer selection paints every page edited while preparation w
     preparations[1].resolve(null);
     await superseded;
     assert.deepEqual(paints, []);
+    assert.deepEqual(events, [], '이전 렌더러 준비 중에는 작업 완료를 알리지 않는다');
     view.rendererSelectionPending = false;
     preparations[2].resolve({ selection: {} });
     await latest;
@@ -144,6 +147,7 @@ test('the latest renderer selection paints every page edited while preparation w
       [0, { pageIndex: 0, x: 5, y: 5, width: 15, height: 15 }],
       [1, undefined],
     ]);
+    assert.deepEqual(events, ['document-activity-completed']);
   } finally {
     if (originalFrame) globalThis.requestAnimationFrame = originalFrame;
     else Reflect.deleteProperty(globalThis, 'requestAnimationFrame');
@@ -258,6 +262,7 @@ test('rapid page-only refreshes preserve their full-page and renderer fallbacks'
         assert.equal(f.frames.length, 1);
         f.frames[0](0);
         assert.deepEqual(f.paints, [[0, undefined]]);
+        assert.deepEqual(f.events, ['document-activity-completed']);
       },
     );
 
@@ -281,7 +286,7 @@ test('rapid page-only refreshes preserve their full-page and renderer fallbacks'
       f.view.wasm.pageCount = 3;
       f.complete(0);
       await update;
-      assert.deepEqual(f.events, ['refresh-pages']);
+      assert.deepEqual(f.events, ['refresh-pages', 'document-activity-completed']);
       assert.deepEqual(f.paints, []);
       assert.equal(f.frames.length, 0);
     });

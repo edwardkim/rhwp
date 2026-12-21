@@ -1055,6 +1055,7 @@ fn try_char_style_to_text_style<S: crate::renderer::style_resolver::storage::Sto
                 .copied()
                 .unwrap_or_default(),
             source_font_is_ttf: cs.source_ttf_for_lang(lang_index),
+            replay_hangul_bold: lang_index == 0 && cs.replay_hangul_bold,
             // 원본 굵기 전진의 확인에는 공급 프로그램의 신원만 필요하다.
             // 표시용 치환에 자연 폭을 허용하지 않은 슬롯도 전진 확인은 같은 프로그램을 쓴다.
             h2gtrm_faux_bold_tracking: cs.requests_h2gtrm_bold_tracking(lang_index)
@@ -3353,7 +3354,11 @@ fn measure_scalar_advance<'a>(
     // 표시용 TTF의 bold 메트릭이나 배분 자간과 구분하고 원본 자간을 함께 소비한다.
     let font_tracking =
         if include_hft_bold_tracking && style.bold && !c.is_whitespace() && !c.is_control() {
-            if otf_advance.is_some() {
+            // #1185 저장 줄 확인용 사본에서만 옛 굵기 전진을 재생한다.
+            // 공백과 영문은 각 글꼴의 원래 전진을 유지한다.
+            if style.replay_hangul_bold && ('가'..='힣').contains(&c) {
+                font_size * 0.05
+            } else if otf_advance.is_some() {
                 // 합성 굵기는 실제 글꼴 폭을 바꾸지 않는다. 원본에 독립적으로
                 // 확인된 꾸밈 전진 계약이 있는 경우에만 추가 폭을 적용한다.
                 if otf_metrics.is_some_and(|font| font.needs_faux_bold(c)) {

@@ -5407,6 +5407,37 @@ impl HwpDocument {
         .map_err(|e| e.into())
     }
 
+    #[wasm_bindgen(js_name = canMoveStandaloneTable)]
+    pub fn can_move_standalone_table(
+        &self,
+        section_idx: u32,
+        para_idx: u32,
+        control_idx: u32,
+    ) -> bool {
+        self.can_move_standalone_table_native(
+            section_idx as usize,
+            para_idx as usize,
+            control_idx as usize,
+        )
+    }
+
+    #[wasm_bindgen(js_name = moveStandaloneTable)]
+    pub fn move_standalone_table(
+        &mut self,
+        section_idx: u32,
+        para_idx: u32,
+        control_idx: u32,
+        before_para_idx: u32,
+    ) -> Result<String, JsValue> {
+        self.move_standalone_table_native(
+            section_idx as usize,
+            para_idx as usize,
+            control_idx as usize,
+            before_para_idx as usize,
+        )
+        .map_err(|e| e.into())
+    }
+
     /// 표의 위치 오프셋(vertical_offset, horizontal_offset)을 이동한다.
     ///
     /// delta_h, delta_v: HWPUNIT 단위 이동량 (양수=오른쪽/아래, 음수=왼쪽/위)
