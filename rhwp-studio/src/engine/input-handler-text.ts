@@ -914,21 +914,7 @@ export function onInput(this: any, e?: InputEvent, committed?: string): void {
 
   // 각주 편집 모드
   if (this.cursor.isInFootnote()) {
-    try {
-      const target = {
-        sectionIdx: this.cursor.fnSectionIdx, paraIdx: this.cursor.fnParaIdx, controlIdx: this.cursor.fnControlIdx,
-        footnoteIndex: this.cursor.fnFootnoteIndex, pageNum: this.cursor.fnPageNum,
-      };
-      const innerParaIdx = this.cursor.fnInnerParaIdx;
-      const charOffset = this.cursor.fnCharOffset;
-      const result = this.wasm.insertTextInFootnote(target.sectionIdx, target.paraIdx, target.controlIdx, innerParaIdx, charOffset, text);
-      const insertedAt = result.charOffset - charCount(text);
-      this.executeOperation({ kind: 'record', command: new InsertTextInFootnoteCommand(target, innerParaIdx, charOffset, text, insertedAt) });
-      this.cursor.setFnCursorPosition(innerParaIdx, result.charOffset);
-      this.afterEdit();
-    } catch (err) {
-      console.error('[FN-input] insertTextInFootnote 실패:', err);
-    }
+    insertFootnoteText.call(this, text);
     return;
   }
 
@@ -960,6 +946,25 @@ export function onInput(this: any, e?: InputEvent, committed?: string): void {
   });
   if (refreshClickHereGuide) {
     this.refreshClickHereAfterFirstInput?.();
+  }
+}
+
+/** 각주·미주의 일반 입력과 Tab은 같은 저장·히스토리 경로를 공유한다. */
+export function insertFootnoteText(this: any, text: string): void {
+  try {
+    const target = {
+      sectionIdx: this.cursor.fnSectionIdx, paraIdx: this.cursor.fnParaIdx, controlIdx: this.cursor.fnControlIdx,
+      footnoteIndex: this.cursor.fnFootnoteIndex, pageNum: this.cursor.fnPageNum,
+    };
+    const innerParaIdx = this.cursor.fnInnerParaIdx;
+    const charOffset = this.cursor.fnCharOffset;
+    const result = this.wasm.insertTextInFootnote(target.sectionIdx, target.paraIdx, target.controlIdx, innerParaIdx, charOffset, text);
+    const insertedAt = result.charOffset - charCount(text);
+    this.executeOperation({ kind: 'record', command: new InsertTextInFootnoteCommand(target, innerParaIdx, charOffset, text, insertedAt) });
+    this.cursor.setFnCursorPosition(innerParaIdx, result.charOffset);
+    this.afterEdit();
+  } catch (err) {
+    console.error('[FN-input] insertTextInFootnote 실패:', err);
   }
 }
 

@@ -2,7 +2,7 @@ import { isBodyControl } from './picture-hit-policy';
 /** input-handler keyboard methods — extracted from InputHandler class */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import { InsertTextCommand, InsertLineBreakCommand, InsertTabCommand, SplitParagraphCommand, SplitParagraphInCellCommand, InsertTextInHeaderFooterCommand, SplitParagraphInHeaderFooterCommand, SplitParagraphInFootnoteCommand, InsertTextInFootnoteCommand, DeleteTextInFootnoteCommand, MergeParagraphInFootnoteCommand, cellParaIndexOf } from './command';
+import { InsertTextCommand, InsertLineBreakCommand, InsertTabCommand, SplitParagraphCommand, SplitParagraphInCellCommand, InsertTextInHeaderFooterCommand, SplitParagraphInHeaderFooterCommand, SplitParagraphInFootnoteCommand, DeleteTextInFootnoteCommand, MergeParagraphInFootnoteCommand, cellParaIndexOf } from './command';
 import { matchShortcut, defaultShortcuts } from '@/command/shortcut-map';
 import {
   resolveCellBlockCtrlShiftS,
@@ -28,6 +28,7 @@ import { userSettings } from '@/core/user-settings';
 import { scrollByPageStep, type PageScrollDirection } from '@/view/page-scroll';
 import { emitHeaderFooterModeChanged } from './header-footer-mode';
 import { readTableCellInfosByPath, withCellPathTarget } from './cell-block-format';
+import { insertFootnoteText } from './input-handler-text';
 
 const RHWP_CLIPBOARD_MARKER_RE = /<!--\s*rhwp-studio-clipboard:([A-Za-z0-9._:-]+)\s*-->/;
 const PAGINATION_BOUNDARY_KEYS = new Set([
@@ -1163,21 +1164,7 @@ export function onKeyDown(this: any, e: KeyboardEvent): void {
     if (e.key === 'Tab' && !e.ctrlKey && !e.metaKey && !e.altKey) {
       e.preventDefault();
       if (e.shiftKey) return;
-      try {
-        const target = {
-          sectionIdx: this.cursor.fnSectionIdx, paraIdx: this.cursor.fnParaIdx,
-          controlIdx: this.cursor.fnControlIdx, footnoteIndex: this.cursor.fnFootnoteIndex,
-          pageNum: this.cursor.fnPageNum,
-        };
-        const innerParaIdx = this.cursor.fnInnerParaIdx;
-        const charOffset = this.cursor.fnCharOffset;
-        const result = this.wasm.insertTextInFootnote(target.sectionIdx, target.paraIdx, target.controlIdx, innerParaIdx, charOffset, '\t');
-        this.executeOperation({ kind: 'record', command: new InsertTextInFootnoteCommand(target, innerParaIdx, charOffset, '\t', result.charOffset - 1) });
-        this.cursor.setFnCursorPosition(innerParaIdx, result.charOffset);
-        this.afterEdit();
-      } catch (err) {
-        console.error('[FN-input] 탭 삽입 실패:', err);
-      }
+      insertFootnoteText.call(this, '\t');
       return;
     }
 
