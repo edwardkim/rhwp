@@ -153,6 +153,16 @@ static ORIGINAL_GLYPH_METRICS: &[OriginalGlyphMetric] = &[
         advance_units: 605,
         em_units: 1000,
     },
+    // #10507: 한컴 2020 교원능력평가 p38에서 굵은 10pt·장평 90% 슬래시의
+    // 다음 한글 원점은 7.20~7.36px 전진한다. 표시용 굴림의 반각 폭과 구분한다.
+    OriginalGlyphMetric {
+        face: "HCI Poppy",
+        bold: true,
+        italic: false,
+        character: '/',
+        advance_units: 605,
+        em_units: 1000,
+    },
     // worklife_balance_index_156607916-2020.pdf p4/p5 T10의
     // ToUnicode 002B와 Widths605/FontMatrix.001. 대체 Palatino의
     // 0.5em으로 재면 괄호 안 다음 숫자가 기호마다 약1.75CSSpx 당겨진다.

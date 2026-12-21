@@ -1,0 +1,27 @@
+//! 교원능력평가 설문지 38쪽의 HCI Poppy 굵은 슬래시와 원 99.
+#![cfg(not(target_arch = "wasm32"))]
+
+use rhwp::parser::tags::{hancom_symbol_to_plane15, plane15_to_hancom_symbol};
+use rhwp::renderer::layout::{EmbeddedTextMeasurer, TextMeasurer};
+use rhwp::renderer::TextStyle;
+
+#[test]
+fn legacy_circled_digit_matches_hancom_2020_resave() {
+    assert_eq!(hancom_symbol_to_plane15(0xA291), Some(0xF0291));
+    assert_eq!(plane15_to_hancom_symbol(0xF0291), Some(0xA291));
+}
+
+#[test]
+fn bold_poppy_slash_preserves_original_print_advance() {
+    let style = TextStyle {
+        font_family: "Gulim".into(),
+        font_size: 1000.0 * 96.0 / 7200.0,
+        ratio: 90.0,
+        bold: true,
+        original_glyph_metric_family: Some("HCI Poppy".to_owned().into()),
+        ..Default::default()
+    };
+    let positions = EmbeddedTextMeasurer.compute_char_positions("/", &style);
+    let expected = style.font_size * 0.605 * 0.9;
+    assert!((positions[1] - expected).abs() < 0.05);
+}
