@@ -2589,7 +2589,7 @@ impl LayoutEngine {
                         false,
                         Some(placement.spacing),
                         None,
-                        false,
+                        None,
                     );
                     if shape.number_code_superscript && numbered.is_some() {
                         shrink_footnote_number(

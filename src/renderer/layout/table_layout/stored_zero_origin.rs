@@ -167,7 +167,6 @@ impl LayoutEngine {
     ) -> Option<SavedZeroOriginWitness> {
         let profile = self.profile.get();
         if !(profile.hwp5_stored_pagination_layout() || profile.hwpx_stored_layout())
-            || profile.session_edited()
             || self
                 .render_normalization
                 .borrow()
@@ -228,6 +227,9 @@ impl LayoutEngine {
                     })
                 })
         }) {
+            return None;
+        }
+        if profile.session_edited() && !self.original_rowbreak_source(table) {
             return None;
         }
         if self.row_shared_zero_origin_frame_peer(table, cell) {

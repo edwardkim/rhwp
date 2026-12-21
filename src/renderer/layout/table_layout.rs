@@ -13523,7 +13523,7 @@ impl LayoutEngine {
                                 - hwpunit_to_px(para.line_segs[0].vertical_pos, self.dpi)
                         })
                         .or_else(|| stored_inline_frame.map(|_| text_y_start)),
-                    cell.line_wrap == crate::model::table::CELL_LINE_WRAP_SQUEEZE,
+                    Some((table, cell)),
                 );
                 self.keep_continuation_column_top_spacing_before
                     .set(previous_keep_spacing);
@@ -13669,7 +13669,7 @@ impl LayoutEngine {
                         false,
                         None,
                         stored_text_origin,
-                        cell.line_wrap == crate::model::table::CELL_LINE_WRAP_SQUEEZE,
+                        Some((table, cell)),
                     );
                     if stored_before_visible_host.is_some() {
                         para_y = host_text_end;
@@ -31706,6 +31706,23 @@ impl LayoutEngine {
         )
     }
 
+    /// 다른 본문 편집 뒤에도 원본 HWP의 행 나눔 근거가 남아 있는가.
+    /// 표와 자식의 원본 레코드·저장 줄은 불변 표 범위에서 검사한다.
+    /// 현재 조판에서 새로 배정한 줄은 그때마다 따로 배제한다.
+    fn original_rowbreak_source(&self, table: &crate::model::table::Table) -> bool {
+        self.profile.get().native_hwp5_layout()
+            && table.layout_page_break() == TablePageBreak::RowBreak
+            && crate::renderer::float_placement::is_para_topbottom_float(&table.common)
+            && table.common.flow_with_text
+            && !table.common.allow_overlap
+            && self
+                .render_normalization
+                .borrow()
+                .stored_opening_row_host(table)
+                .is_some()
+            && self.table_row_heights.source_is_current(table)
+    }
+
     /// 저장 호스트 줄과 float가 공유하는 중첩 표 원점 및 점유 끝점.
     /// 줄 배치 뒤 커서에 offset을 더하지 않고 제어 문자가 속한 줄을 기준으로 삼는다.
     /// 빈 호스트 문단의 저장 줄이 앞 줄 끝과 자기 표의 바깥 상자를 닫은 자리에 있는가.
@@ -31752,7 +31769,6 @@ impl LayoutEngine {
             .is_some_and(|start| para_index + 1 < start);
         if !(self.profile.get().hwp5_stored_pagination_layout()
             || self.profile.get().hwpx_stored_layout())
-            || (self.profile.get().session_edited() && !source_prefix)
             || para.cell_format_vpos_dirty
             || para
                 .controls
@@ -31760,6 +31776,9 @@ impl LayoutEngine {
                 .filter(|c| matches!(c, Control::Table(_)))
                 .count()
                 != 1
+            || (self.profile.get().session_edited()
+                && !source_prefix
+                && !(self.original_rowbreak_source(parent) && self.original_rowbreak_source(child)))
         {
             return None;
         }

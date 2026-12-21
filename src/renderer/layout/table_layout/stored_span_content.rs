@@ -719,7 +719,11 @@ impl LayoutEngine {
         true
     }
 
-    pub(super) fn stored_plain_text_cell_frame(&self, table: &Table, cell: &Cell) -> bool {
+    pub(in crate::renderer::layout) fn stored_plain_text_cell_frame(
+        &self,
+        table: &Table,
+        cell: &Cell,
+    ) -> bool {
         self.stored_body_text_cell_frame(table, cell)
             && cell
                 .paragraphs
@@ -772,6 +776,8 @@ impl LayoutEngine {
                             && line.line_spacing >= 0
                     })
             })
+            && (!profile.session_edited()
+                || (cell.row_span == 1 && self.original_rowbreak_source(table)))
     }
 
     /// 원본 문단 안의 컷은 온전한 저장 슬롯을 예약한다. 문단 끝에서는
