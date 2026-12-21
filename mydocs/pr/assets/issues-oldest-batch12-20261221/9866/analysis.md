@@ -13,3 +13,5 @@ R15 최소 글꼴 전체 실행(15,720건)에서 기존 #8199의 `picture_before
 R16 집중 회귀 19건은 모두 통과했다. 추가 호출부 조사에서 Studio 본문 표 선택 강조만 `getControlTextPositions` 결과를 논리 캐럿 범위와 비교함을 확인했다. 이 경우 빈 문단의 두 표에 같은 원문자 위치 0을 주면 어느 표를 선택했는지 구별하지 못한다. 기존 `Paragraph::logical_control_positions`를 WASM 조회로 노출하고 해당 Studio 소비자에 연결한다. 여권발급신청서에서 두 표의 원문자 좌표는 `[0, 0]`, 캐럿 좌표는 `[0, 1]`로 구분되어야 한다. 실제 Studio에서 한 표씩 선택한 하이라이트 영역이 각각의 셀 bbox 합집합과 같은지 검사하는 E2E를 추가했다. Native 제품 경로는 그대로이며 현재 Native 전체 회귀를 계속 수행한다.
 
 실제 Chrome에서 보정 전 WASM(`f7b80a50…`)을 로드한 E2E는 두 표의 텍스트 위치 `[0, 0]`에 따라 첫 번째 선택이 서로 다른 2쪽의 표를 모두 포함하고, 두 번째 선택은 아무 영역도 포함하지 않는 결함으로 실패했다. [실제 이전 결과](studio-selection-before.json). 이전 공개 WASM을 사용하는 호스트의 조회 동작은 호환 폴백으로 보존한다.
+
+#10576을 포함한 최종 fresh WASM `4902afc7…`에서 Node의 실제 WASM API로 세 그림 삽입 위치, 두 수식의 원문자 오프셋 및 F11 탐색, HWP·HWPX 각각 두 차례 재저장을 모두 확인했다. [저장 결과](actual-wasm-edit-save.json). 실제 Studio의 두 표 선택 강조도 각 1쪽의 셀 bbox 합집합과 정확히 일치했다. [보정 후](studio-selection-after.json). Studio production build와 #10020의 35쪽 원본 두 종 반복 저장 E2E도 통과했다.

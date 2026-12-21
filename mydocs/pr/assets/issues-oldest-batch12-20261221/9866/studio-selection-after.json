@@ -1,0 +1,59 @@
+{
+  "product_head": "e45504ef5c26088f8526d8b69a5bc863426deb28",
+  "wasm_sha256": "4902afc721c6147f280bb179994506a1e3dbb4325be3c4d07bf1ec1386ef45a8",
+  "verification": "actual Studio Chrome",
+  "result": {
+    "tableIndices": [
+      3,
+      4
+    ],
+    "textOffsets": [
+      0,
+      0
+    ],
+    "logicalOffsets": [
+      0,
+      1
+    ],
+    "actual": [
+      [
+        {
+          "pageIndex": 0,
+          "x": 39.3,
+          "y": 41.6,
+          "width": 715.9000000000001,
+          "height": 1035.5
+        }
+      ],
+      [
+        {
+          "pageIndex": 1,
+          "x": 51.1,
+          "y": 41.6,
+          "width": 706.8,
+          "height": 1002.3000000000001
+        }
+      ]
+    ],
+    "expected": [
+      [
+        {
+          "pageIndex": 0,
+          "x": 39.3,
+          "y": 41.6,
+          "width": 715.9000000000001,
+          "height": 1035.5
+        }
+      ],
+      [
+        {
+          "pageIndex": 1,
+          "x": 51.1,
+          "y": 41.6,
+          "width": 706.8,
+          "height": 1002.3000000000001
+        }
+      ]
+    ]
+  }
+}
