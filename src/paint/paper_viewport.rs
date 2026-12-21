@@ -817,7 +817,7 @@ impl PagePaintContext {
         rect: &mut RectangleNode,
         pixel: Option<f64>,
         in_shape_group: bool,
-        device_alpha_bands: bool,
+        fill_only_hairline: bool,
     ) {
         let (Some(width_hu), Some(pixel)) = (
             rect.picture_border_width_hu,
@@ -835,8 +835,9 @@ impl PagePaintContext {
         {
             return;
         }
-        if width_hu == 0 && device_alpha_bands {
-            // 59043 Print의 알파 장치 띠에는 한 픽셀의 채움 테두리가 붙는다.
+        if width_hu == 0 && fill_only_hairline {
+            // 알파 장치 띠와 채움 전용 작업은 폭 0을 한 칸의 폐곡선으로 채운다.
+            // 별도 pen을 추가하면 raster 최소 선폭만큼 더 진해진다.
             rect.style.stroke_width = pixel;
         } else {
             // 편람 Print의 독립 불투명 그림은 한 픽셀의 채움과 외곽선을 함께 그린다.
