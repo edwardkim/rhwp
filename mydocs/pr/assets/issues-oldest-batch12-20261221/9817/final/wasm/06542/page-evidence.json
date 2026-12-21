@@ -1,5 +1,11 @@
 [
   {
+    "page": 1,
+    "score": 100.0,
+    "raw_sha256": "1e4842cdab7e6903f7228af1d5fbddbacb1de1d9e603f2d192a4986e5fccbbbb",
+    "pdf_sha256": "18bf3b23f8869661b62acddce478b7bfefd53a9959713b447c4aef767a421d4f"
+  },
+  {
     "page": 40,
     "score": 100.0,
     "raw_sha256": "c2bb2468af2472b3c3ae7d0d487229360fe16a4415b18e1a1c67a7c0d773ac1e",

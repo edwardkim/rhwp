@@ -83,3 +83,5 @@ R14에서는 저장 줄이 없는 단일 TAC 그림의 앞 간격을 저장 줄 
 | [81734](final/wasm/81734/silhouette.tsv) | 5 | 99.66% | 0 |
 | [156365417](final/wasm/156365417/silhouette.tsv) | 8 | 99.49% | 0 |
 | [06675](final/wasm/06675/silhouette.tsv) | 332 | 99.42% | 0 |
+
+#10576 포함 뒤 Native 전 16종 1,049쪽의 PNG 해시는 R15와 모두 동일했다. WASM의 성남시 경영평가 보고서 `06542`는 전 413쪽의 판정값이 같았으나 1쪽의 안티앨리어싱 픽셀이 달랐다. 확대에서 글자 위치·윤곽 및 PDF와의 실루엣 일치율 100.00%를 확인하여 최종 출력의 [review](final/wasm/06542/review-001.png)와 [overlay](final/wasm/06542/overlay-001.png)를 추가했다.
