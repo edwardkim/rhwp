@@ -368,16 +368,13 @@ impl TypesetEngine {
                         self.dpi,
                     );
                     let closing_box = rest - v.unreserved_outer_bottom - fragment_bottom_inset;
-                    // 저장 HWPX의 자리차지 어울림 표도 noAdjust가 지정한
-                    // 물리 하단에 내용이 들어오면 해당 행을 이 쪽에서 닫는다.
+                    // 닫는 선 규칙은 저장 형식이 아니라 한/글 조판 규칙이다 — 저장 조판을 쓰는
+                    // HWPX 도 HWP5 와 같이 적용한다(#10623, 한/글 2020: 조달청 기술자문위원회
+                    // 규정 HWPX 58쪽 117×3 표 행 59 — 병합 부족분 1132HU 를 받은 선언 45.9px 가
+                    // 남은 30.2px 를 넘지만 내용 18.4px 가 닫는 선 안에 들어 58쪽에서 닫힌다).
+                    // 예전에는 HWPX 중 자리차지 어울림 표(#7808)만 열려 있었다.
                     let stored_closing_frame = st.profile.hwp5_stored_pagination_layout()
-                        || (st.profile.hwpx_stored_layout()
-                            && (table.attr | table.raw_table_record_attr) & 0x08 != 0
-                            && crate::renderer::float_placement::square_float_outer_margin_top_hu(
-                                table,
-                            )
-                            .is_some()
-                            && layout_engine.table_uses_stored_fragment_coordinates(table));
+                        || st.profile.hwpx_stored_layout();
                     if v.is_continuation
                         && !source_certified_band
                         && !table::scan::row::retains_blank_tail(&probe, visible_height, rest)
