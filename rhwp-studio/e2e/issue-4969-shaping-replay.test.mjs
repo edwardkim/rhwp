@@ -584,6 +584,22 @@ try {
         report,
       )];
       assert.deepEqual(select(fallback), [run], text);
+      // A single scalar can still be detached from the glyph's original source span.
+      const replacement = text === 'A' ? 'é' : 'A';
+      const rebound = verticalFixture(verticalResources.faceKey, replacement, 11232, 2).verticalFallback;
+      for (const stale of [
+        { ...fallback, text: replacement },
+        rebound,
+        { ...fallback, source: { ...fallback.source, utf16Range: { start: 1, end: 2 } } },
+        { ...fallback, source: { ...fallback.source, stableSourceKey: 'different' } },
+      ]) {
+        const before = checks;
+        const reports = [];
+        assert.deepEqual(select(stale, report => reports.push(report)), [stale], text);
+        assert.equal(checks, before, 'reject stale source spans before a cached glyph is consulted');
+        assert.deepEqual(reports[0].rejectedVariants[0].reasons, ['boundedVerticalGlyphRunTupleMismatch']);
+        assert.deepEqual(select(fallback), [run], 'the original binding is still replayable');
+      }
       if (text === '𠀀') {
         // Two BMP scalars can have exactly the same UTF-8/UTF-16 lengths as one supplementary scalar.
         for (const change of [

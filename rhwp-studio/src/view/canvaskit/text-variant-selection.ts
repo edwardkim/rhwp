@@ -21,12 +21,20 @@ export function staticSvgPathLayersAreReplayable(
 }
 
 function hasBoundedVerticalFallback(run: LayerGlyphRunOp, fallback: LayerPaintOp | undefined): boolean {
-  if (fallback?.type !== 'textRun' || !fallback.source || fallback.source.id !== run.source?.id
+  if (fallback?.type !== 'textRun' || !fallback.source || !run.source
     || typeof fallback.text !== 'string') return false;
+  const source = fallback.source;
   // Four UTF-8 bytes / two UTF-16 units may also encode two BMP scalars.
   const scalar = fallback.text.codePointAt(0);
-  return scalar !== undefined && (scalar < 0xd800 || scalar > 0xdfff)
-    && fallback.text.length === (scalar > 0xffff ? 2 : 1);
+  if (scalar === undefined || (scalar >= 0xd800 && scalar <= 0xdfff)
+    || fallback.text.length !== (scalar > 0xffff ? 2 : 1)) return false;
+  // Check the actual scalar and both declarations before consulting a cached glyph.
+  const utf8 = scalar <= 0x7f ? 1 : scalar <= 0x7ff ? 2 : scalar <= 0xffff ? 3 : 4;
+  return source.id === run.source.id && source.stableSourceKey === run.source.stableSourceKey
+    && source.utf8Range?.start === 0 && source.utf8Range.end === utf8
+    && source.utf16Range?.start === 0 && source.utf16Range.end === fallback.text.length
+    && run.source.utf8Range?.start === 0 && run.source.utf8Range.end === utf8
+    && run.source.utf16Range?.start === 0 && run.source.utf16Range.end === fallback.text.length;
 }
 
 export function selectLayerTextVariantsForLeaf(

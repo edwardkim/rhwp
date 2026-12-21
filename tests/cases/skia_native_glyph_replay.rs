@@ -1,5 +1,5 @@
 //! 관계형: 합성 TextRun·공개 fixture 글꼴의 glyph coverage·replay와 typed 실패를 검사한다.
-//! 주석 갱신: 2026-11-10T09:15:00+09:00; #8856 연속 그림자의 실제 엄격 재생 검사를 추가했다.
+//! 주석 갱신 2026-12-22T08:41:20+09:00. 직전 파일 변경 2026-12-22T08:41:18+09:00 (858bb641c9e4f8d62d50f0e4c27c0341c56cb88a).
 //! 입력은 파일 내부 합성 문서·PageLayerTree 또는 저장소의 허가된 글꼴 fixture다.
 //! API·소유·자원/합성 paint 계약이며 실물 문서 페이지의 조판 위치를 고정하지 않는다.
 //! 이 assertion의 독립 한컴 PDF 대비 Native/fresh WASM raw 측정값은 비해당이다.
@@ -1090,6 +1090,38 @@ fn bounded_vertical_replay_checks_source_scalars_before_a_cached_glyph_is_select
     );
     assert!(positive.diagnostics.native_glyph_rejections.is_empty());
 
+    let uncached = SkiaLayerRenderer::new().with_cache_limits(0, 0);
+    // Keep the glyph and its ID intact. Neither a stale TextRun span nor one
+    // rebound to different text is proof that this glyph still represents it.
+    for case in ["text", "rebound", "utf16", "key"] {
+        let mut stale = supplementary.clone();
+        let PaintOp::TextRun { run, source, .. } = &mut ops_mut(&mut stale)[0] else {
+            unreachable!()
+        };
+        match case {
+            "text" => run.text = "A".into(),
+            "rebound" => {
+                run.text = "A".into();
+                *source = Some(TextSourceSpan::for_text_run(0, run));
+            }
+            "utf16" => source.as_mut().unwrap().utf16_range = TextSourceRange::new(1, 3),
+            _ => source.as_mut().unwrap().stable_source_key = Some("different".into()),
+        }
+        stale.text_sources = TextSourceTable::from_layer_node(&stale.root);
+        // Native preparation validates the canonical source table before
+        // selecting any cached variant. Do not paint a stale run or its glyph.
+        for renderer in [&renderer, &uncached] {
+            assert!(
+                matches!(
+                    renderer.render_raster_with_options(&stale, RasterRenderOptions::default()),
+                    Err(rhwp::HwpError::RenderError(reason))
+                        if reason.contains("invalid PageLayerTree text contract")
+                ),
+                "{case}"
+            );
+        }
+    }
+
     let mut multiple = supplementary.clone();
     rebind(&mut multiple, "éé");
     // The resource/run declaration is unchanged: both strings occupy four
@@ -1099,7 +1131,6 @@ fn bounded_vertical_replay_checks_source_scalars_before_a_cached_glyph_is_select
     let mut fallback = multiple.clone();
     ops_mut(&mut fallback).retain(|op| matches!(op, PaintOp::TextRun { .. }));
     let expected = render(&fallback);
-    let uncached = SkiaLayerRenderer::new().with_cache_limits(0, 0);
     for renderer in [&renderer, &uncached] {
         for _ in 0..2 {
             let output = renderer
