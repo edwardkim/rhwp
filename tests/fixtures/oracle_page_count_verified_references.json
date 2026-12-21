@@ -288,6 +288,25 @@
       "evidence": "mydocs/pr/assets/issues7739_7743_20261119/analysis.md"
     },
     {
+      "sample": "samples/aggregate-capacity/251926.hwp",
+      "source_sha256": "61bf3fbf8b7ee37d8d393b2aac77453ffb1e3db59adde3f96a6f54446e222596",
+      "pdf": "pdf/aggregate-capacity/251926-2024.pdf",
+      "pdf_sha256": "9f857a15c8a906a0289256b8f973c588ce0264cec8d8d7cce6fa91457639b2b0",
+      "pages": 4,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/verification/aggregate-capacity/native.tsv",
+      "logical_page_comparison": {
+        "native": {
+          "tsv": "mydocs/verification/aggregate-capacity/native.tsv",
+          "sha256": "5e242a0e90aa8127d125f55064be159fc56a67aacea9ee897f97126b981f2744"
+        },
+        "wasm": {
+          "tsv": "mydocs/verification/aggregate-capacity/wasm.tsv",
+          "sha256": "745a6561f8717c4e450da70ebadb745e516f3b2c2e14ed3d590cf754b0feb571"
+        }
+      }
+    },
+    {
       "sample": "samples/basic/issue2007_nested_cell_pagination_42065.hwp",
       "source_sha256": "bebd4ce3691246b0fb3ae332e1d40bc51d9035cddb9fc3d378466b6a8a2b5626",
       "pdf": "pdf/review-integration-20261026/issue2007_nested_cell_pagination_42065-2020.pdf",
