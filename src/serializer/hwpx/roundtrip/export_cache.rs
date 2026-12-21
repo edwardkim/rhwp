@@ -12,23 +12,35 @@ use crate::model::{
 /// 원본 IR 보존 검사의 `diff_documents`는 그대로 엄격하게 비교한다.
 /// 문서·저장 바이트를 바꾸지 않으며 다른 속성의 차이는 제거하지 않는다.
 pub fn diff_exported_hwpx_documents(expected: &Document, actual: &Document) -> IrDiff {
-    diff_projected(expected, actual, LinePolicy::Hwpx)
+    diff_projected(expected, actual, LinePolicy::HwpxExpected, LinePolicy::Hwpx)
 }
 
 #[derive(Clone, Copy)]
 enum LinePolicy {
     Hwpx,
     Hwp,
+    HwpxExpected,
+    HwpExpected,
 }
 
-fn diff_projected(expected: &Document, actual: &Document, policy: LinePolicy) -> IrDiff {
+fn diff_projected(
+    expected: &Document,
+    actual: &Document,
+    expected_policy: LinePolicy,
+    actual_policy: LinePolicy,
+) -> IrDiff {
     let mut expected = expected.clone();
     let mut actual = actual.clone();
-    for document in [&mut expected, &mut actual] {
+    // 한쪽만 적용되는 메모 변환은 원본 사본에만 반영한다.
+    // 저장기와 공유하는 일반 줄 투영이나 재파싱 결과에 적용하면 손실을 가린다.
+    for (document, policy) in [
+        (&mut expected, expected_policy),
+        (&mut actual, actual_policy),
+    ] {
         for section in &mut document.sections {
             policy.body(&mut section.paragraphs);
             for master in &mut section.section_def.master_pages {
-                policy.nested(&mut master.paragraphs);
+                policy.outside_memo_tail().nested(&mut master.paragraphs);
             }
         }
     }
@@ -40,7 +52,7 @@ fn diff_projected(expected: &Document, actual: &Document, policy: LinePolicy) ->
 /// 그 밖의 HWP 저장은 종전대로 `diff_documents` 로 엄격하게 비교한다.
 pub fn diff_exported_hwp_documents(expected: &Document, actual: &Document) -> IrDiff {
     if actual.hwpx_origin_keeps_source_lines() {
-        diff_projected(expected, actual, LinePolicy::Hwp)
+        diff_projected(expected, actual, LinePolicy::HwpExpected, LinePolicy::Hwp)
     } else {
         diff_documents(expected, actual)
     }
@@ -57,6 +69,14 @@ pub(crate) fn project_body_paragraphs(paragraphs: &mut [Paragraph]) {
 }
 
 impl LinePolicy {
+    // section_tail::collect가 탐색하지 않는 하위 트리에는 HWP 메모 저장 규칙을 적용하지 않는다.
+    fn outside_memo_tail(self) -> Self {
+        match self {
+            Self::HwpExpected => Self::Hwp,
+            other => other,
+        }
+    }
+
     fn nested(self, paragraphs: &mut [Paragraph]) {
         self.project(paragraphs, false);
     }
@@ -69,7 +89,7 @@ impl LinePolicy {
 
     fn project(self, paragraphs: &mut [Paragraph], body_uses_source_frames: bool) {
         for para in paragraphs {
-            if matches!(self, Self::Hwpx) {
+            if matches!(self, Self::Hwpx | Self::HwpxExpected) {
                 super::normalize_cell_line_tags(para);
             }
             // #5847: 임시 재조판 줄은 파일에 싣지 않는다. 정상 원본 줄은 유지한다.
@@ -108,8 +128,29 @@ impl LinePolicy {
                     Control::Footer(footer) => self.nested(&mut footer.paragraphs),
                     Control::Footnote(note) => self.nested(&mut note.paragraphs),
                     Control::Endnote(note) => self.nested(&mut note.paragraphs),
-                    Control::HiddenComment(comment) => self.nested(&mut comment.paragraphs),
-                    Control::Field(field) => self.nested(&mut field.memo_paragraphs),
+                    Control::HiddenComment(comment) => {
+                        self.outside_memo_tail().nested(&mut comment.paragraphs)
+                    }
+                    Control::Field(field) => {
+                        self.outside_memo_tail().nested(&mut field.memo_paragraphs);
+                        match self {
+                            Self::HwpxExpected => {
+                                if let Some(xml) =
+                                    super::super::field::generated_memo_parameters(field)
+                                {
+                                    field.raw_parameters_xml = Some(xml);
+                                }
+                            }
+                            // try_serialize_memo_tail은 MEMO_LIST 바로 아래 문단의
+                            // PARA_LINE_SEG만 생략한다. 문단과 그 자식은 그대로 비교한다.
+                            Self::HwpExpected if field.has_memo_tail() => {
+                                for para in &mut field.memo_paragraphs {
+                                    para.line_segs.clear();
+                                }
+                            }
+                            _ => {}
+                        }
+                    }
                     _ => {}
                 }
             }
@@ -118,7 +159,7 @@ impl LinePolicy {
 
     fn project_caption(self, caption: &mut Option<Caption>) {
         if let Some(caption) = caption {
-            self.nested(&mut caption.paragraphs);
+            self.outside_memo_tail().nested(&mut caption.paragraphs);
         }
     }
 
