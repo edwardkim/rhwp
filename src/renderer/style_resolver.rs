@@ -826,6 +826,42 @@ pub(crate) fn resolve_styles_with_environment(
         Ok(()) => (),
         Err(never) => match never {},
     }
+    // 문서 이슈 #1185. 옛 저장 줄의 굵기 전진 여부는 문단 전체를 다시
+    // 끊어 대조한다. FACE_NAME의 유형만으로 저장 줄을 폐기하지 않는다.
+    if styles.hangul2024_layout
+        && document.provenance.format == crate::model::provenance::SourceFormat::Hwp5
+        && document.provenance.stored_rows_before_hancom_2020
+        && !styles.word_compat_target
+    {
+        for (cs, shape) in styles
+            .char_styles
+            .iter_mut()
+            .zip(&document.doc_info.char_shapes)
+        {
+            let face = document
+                .doc_info
+                .font_faces
+                .first()
+                .and_then(|fonts| fonts.get(shape.font_ids[0] as usize));
+            cs.legacy_bold_candidate = cs.bold
+                && !cs.italic
+                && !cs.source_hft_for_lang(0)
+                && cs.metric_face_for_lang(0).is_none()
+                && cs.font_metric_trusted_for_lang(0)
+                && !cs
+                    .font_families_natural_program_metrics
+                    .first()
+                    .copied()
+                    .unwrap_or(false)
+                && face.is_some_and(|font| {
+                    !font.is_embedded
+                        && font.alt_type == 1
+                        && font.native_program.is_none()
+                        && matches!(font.name.as_str(), "휴먼명조" | "휴먼고딕")
+                        && primary_font_name(cs.font_family_for_lang(0)) == font.name
+                });
+        }
+    }
     match source_program_rows::refresh_with_storage(
         &document.doc_info,
         &mut styles,
@@ -1374,6 +1410,8 @@ pub(crate) fn try_resolve_single_char_style<A: storage::Storage>(
         font_families_preserve_glyph_ink: vec![false; LANG_COUNT],
         font_families_natural_program_metrics: vec![false; LANG_COUNT],
         selected_natural_hangul_truetype: false,
+        legacy_bold_candidate: false,
+        replay_hangul_bold: false,
         latin_decimal_halfwidth: false,
         font_families_hft_fullwidth_dot,
         ascii_punct_latin_slot,
