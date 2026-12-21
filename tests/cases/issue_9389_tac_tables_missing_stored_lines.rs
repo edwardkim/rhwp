@@ -42,6 +42,10 @@ fn tables_keep_physical_row_origin_when_saved_row_is_overfull() {
             (b.x - reference.x).abs() <= 1.0,
             "physical table row x: {b:?} / {reference:?}"
         );
+        assert!(
+            (b.y - reference.y).abs() <= 1.0,
+            "physical table row y: {b:?} / {reference:?}"
+        );
         assert!((b.width - reference.width).abs() <= 1.0);
     }
 }

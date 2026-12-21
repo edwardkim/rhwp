@@ -7265,8 +7265,20 @@ impl DocumentCore {
             } else {
                 None
             };
-            let source_paragraphs = stored_equation_ladder
+            let stored_tac_rows = if profile.hwpx_container() && !profile.session_edited() {
+                crate::renderer::render_normalization::stored_tac_rows::normalize_with_storage(
+                    stored_equation_ladder
+                        .as_deref()
+                        .or(cached_frames.as_deref())
+                        .unwrap_or(relative_source),
+                    storage,
+                )?
+            } else {
+                None
+            };
+            let source_paragraphs = stored_tac_rows
                 .as_deref()
+                .or(stored_equation_ladder.as_deref())
                 .or(cached_frames.as_deref())
                 .unwrap_or(relative_source);
             let body_area = PageAreas::from_page_def(pd).body_area;
@@ -7391,6 +7403,7 @@ impl DocumentCore {
             let paragraph_geometry_changed = relative_tables.is_some()
                 || cached_frames.is_some()
                 || stored_equation_ladder.is_some()
+                || stored_tac_rows.is_some()
                 || stored_word_tails.is_some()
                 || math_textboxes.is_some()
                 || math_tables.is_some();
