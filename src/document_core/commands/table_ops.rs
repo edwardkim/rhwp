@@ -2016,6 +2016,7 @@ impl DocumentCore {
                 HwpError::RenderError(format!("셀 인덱스 {} 범위 초과", cell_idx))
             })?;
             target_bf_before = cell.border_fill_id;
+            let vertical_padding = cell.effective_vertical_padding_hu(&table.padding);
 
             if let Some(v) = top_u32("width") {
                 needs_reflow |= cell.width != v;
@@ -2045,6 +2046,8 @@ impl DocumentCore {
                 needs_reflow |= cell.apply_inner_margin != v;
                 cell.set_apply_inner_margin(v);
             }
+            // 셀 고유 여백이 꺼져 있으면 저장값 변경만으로 원본 줄을 무효화하지 않는다.
+            needs_reflow |= cell.effective_vertical_padding_hu(&table.padding) != vertical_padding;
             if let Some(v) = top_u8("verticalAlign") {
                 cell.vertical_align = match v {
                     1 => crate::model::table::VerticalAlign::Center,
