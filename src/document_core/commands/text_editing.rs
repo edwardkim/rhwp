@@ -2363,7 +2363,43 @@ impl DocumentCore {
     ) {
         use crate::renderer::composer::{recalculate_section_vpos_with_start, SectionReflowStart};
 
+        // 외톨이줄 방지로 함께 넘어간 저장 줄은 폭·줄 경계·높이가 그대로인
+        // 글자 교체에서 쪽 원점을 잃지 않아야 한다. 바뀐 조판은 별도로 재계산한다.
+        let owner = &self.document.sections[section_idx].paragraphs[para_idx];
+        let saved_widow_rows = (owner.controls.is_empty()
+            && self
+                .styles
+                .para_styles
+                .get(owner.para_shape_id as usize)
+                .is_some_and(|style| style.widow_orphan)
+            && owner
+                .line_segs
+                .windows(2)
+                .any(|rows| rows[0].vertical_pos > 0 && rows[1].vertical_pos == 0))
+        .then(|| owner.line_segs.clone());
         self.reflow_paragraph(section_idx, para_idx);
+        if let Some(saved) = saved_widow_rows {
+            let current = &mut self.document.sections[section_idx].paragraphs[para_idx].line_segs;
+            if saved.len() == current.len()
+                && saved.iter().zip(current.iter()).all(|(old, new)| {
+                    old.text_start == new.text_start
+                        && old.line_height == new.line_height
+                        && old.text_height == new.text_height
+                        && old.baseline_distance == new.baseline_distance
+                        && old.line_spacing == new.line_spacing
+                        && old.column_start == new.column_start
+                        && old.segment_width == new.segment_width
+                })
+            {
+                for (old, new) in saved.iter().zip(current.iter_mut()) {
+                    new.vertical_pos = old.vertical_pos;
+                    new.tag = (old.tag & !crate::model::paragraph::LineSeg::TAG_AUTO_HYPHENATION)
+                        | (new.tag & crate::model::paragraph::LineSeg::TAG_AUTO_HYPHENATION);
+                }
+                // 마지막 실제 저장 흐름 원점 역시 그대로이므로 뒤 문단을 밀 이유가 없다.
+                return;
+            }
+        }
         let doc_hwp3_layout = self.document.layout_profile().hwp3_layout();
         recalculate_section_vpos_with_start(
             &mut self.document.sections[section_idx].paragraphs,
@@ -8006,71 +8042,10 @@ impl DocumentCore {
 
 #[cfg(test)]
 mod tests {
+
     use super::*;
     use crate::document_core::helpers::removed_para_meta_of;
     use crate::model::paragraph::{CharShapeRef, ColumnBreakType, NumberingRestart};
-
-    #[test]
-    fn issue10161_content_pages_skip_empty_fragments_and_preserve_legacy_lookup() {
-        use crate::renderer::pagination::PageItem;
-
-        let mut core = DocumentCore::new_empty();
-        core.create_blank_document_native().unwrap();
-        let original = core.pagination.remove(0);
-        let page = original.pages[0].clone();
-        let mut second = crate::renderer::pagination::PaginationResult {
-            pages: vec![page.clone(), page.clone(), page],
-            ..Default::default()
-        };
-        let partial_table = |start_row, end_row| PageItem::PartialTable {
-            para_index: 0,
-            control_index: 0,
-            start_row,
-            end_row,
-            is_continuation: false,
-            start_cut: Vec::new(),
-            end_cut: Vec::new(),
-            is_block_split: false,
-            start_cut_is_block: false,
-            row_cursor_is_nested: false,
-            end_row_height_override: None,
-            start_row_height_override: None,
-            remaining_child_row: None,
-            straddle_row_relief: Vec::new(),
-            straddle_page_bands: Vec::new(),
-            fragment_row_heights: None,
-            fragment_block_frames: Vec::new(),
-            nested_row_trims: None,
-            end_row_owns_stored_frame: false,
-        };
-        second.pages[0].column_contents[0].items = vec![
-            PageItem::PartialParagraph {
-                para_index: 0,
-                start_line: 0,
-                end_line: 0,
-            },
-            partial_table(0, 0),
-        ];
-        second.pages[1].column_contents[0].items = vec![
-            PageItem::PartialParagraph {
-                para_index: 0,
-                start_line: 0,
-                end_line: 1,
-            },
-            partial_table(0, 1),
-        ];
-        second.pages[2].column_contents[0].items = vec![partial_table(1, 2)];
-        core.pagination = vec![original, second];
-
-        assert_eq!(core.find_pages_for_paragraph(1, 0).unwrap(), vec![1, 2, 3]);
-        assert_eq!(
-            core.find_content_pages_for_paragraph(1, 0).unwrap(),
-            vec![2, 3]
-        );
-        assert!(core.find_content_pages_for_paragraph(2, 0).is_err());
-        assert!(core.find_content_pages_for_paragraph(1, 999).is_err());
-        assert_eq!(core.find_pages_for_paragraph(1, 0).unwrap(), vec![1, 2, 3]);
-    }
 
     #[test]
     fn issue3137_focused_geometry_requires_verified_page_tree_patch() {

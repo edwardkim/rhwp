@@ -387,6 +387,11 @@ pub(super) fn place_split_paragraph_with_storage<S: crate::storage::Storage>(
 
         let base_available_height = st.base_available_height();
         let hwp5_stored_pagination = st.profile.hwp5_stored_pagination_layout();
+        let widow_orphan = para.controls.is_empty()
+            && styles
+                .para_styles
+                .get(para.para_shape_id as usize)
+                .is_some_and(|style| style.widow_orphan);
         let scan_with = |avail: f64, cap: Option<usize>| {
             let forced = match (fragment_forced_break_line, cap) {
                 (Some(line), Some(cap)) => Some(line.min(cap)),
@@ -411,7 +416,7 @@ pub(super) fn place_split_paragraph_with_storage<S: crate::storage::Storage>(
                 &line_scan_page,
                 dpi,
             );
-            let boundary = split::refine_split_boundary(
+            let mut boundary = split::refine_split_boundary(
                 para,
                 fmt,
                 paragraphs.get(para_idx + 1),
@@ -426,6 +431,14 @@ pub(super) fn place_split_paragraph_with_storage<S: crate::storage::Storage>(
                     cumulative,
                 },
             );
+            if widow_orphan
+                && forced.is_none()
+                && boundary.end_line + 1 == line_count
+                && boundary.end_line > cursor_line + 1
+            {
+                boundary.end_line -= 1;
+                boundary.cumulative = fmt.line_advances_sum(cursor_line..boundary.end_line);
+            }
             (boundary, used_saved_tail_vpos_fit)
         };
         // 이 조각의 앞 줄이 참조한 각주는 뒤 줄보다 먼저 쪽 아래를 차지한다.

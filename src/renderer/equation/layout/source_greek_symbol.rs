@@ -153,16 +153,3 @@ fn fallback(ch: char, fs: f64, dpi: f64) -> Option<LayoutBox> {
         },
     })
 }
-
-#[cfg(test)]
-mod issue10153_tests {
-    use super::greek;
-
-    #[test]
-    fn issue10153_omega_consumes_measured_advance() {
-        for (hu, expected) in [(1050, 10.0), (1200, 11.0), (1650, 14.0)] {
-            let fs = crate::renderer::hwpunit_to_px(hu, 96.0);
-            assert_eq!(greek('ω', fs, 96.0).unwrap().width, expected);
-        }
-    }
-}

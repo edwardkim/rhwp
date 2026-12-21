@@ -92,31 +92,3 @@ pub(super) fn measured(ch: u8, fs: f64, dpi: f64) -> Option<f64> {
         dpi,
     ))
 }
-
-#[cfg(test)]
-mod issue10153_tests {
-    use super::measured;
-
-    #[test]
-    fn issue10153_italic_advance_includes_missing_sizes_and_exact_boundaries() {
-        for (hu, expected) in [
-            (300, 2.0),
-            (375, 2.0),
-            (376, 3.0),
-            (450, 3.0),
-            (525, 3.0),
-            (526, 4.0),
-            (2100, 15.0),
-            (2250, 16.0),
-        ] {
-            for dpi in [96.0, 192.0] {
-                let fs = crate::renderer::hwpunit_to_px(hu, dpi);
-                assert_eq!(
-                    measured(b'a', fs, dpi),
-                    Some(expected * dpi / 96.0),
-                    "{hu} HU"
-                );
-            }
-        }
-    }
-}

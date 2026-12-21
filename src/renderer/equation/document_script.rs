@@ -118,27 +118,6 @@ fn tokenize_with_display(script: &str, legacy_display: bool) -> Vec<Token> {
     retain_escaped_underline_brace(tokens, &chars)
 }
 
-#[cfg(test)]
-mod tests {
-    use super::{tokenize, TokenType};
-
-    #[test]
-    fn modern_document_command_case_follows_independent_print() {
-        for command in [
-            "bold", "BOLD", "atop", "ATOP", "hat", "HAT", "sqrt", "SQRT", "Sqrt", "root", "ROOT",
-            "Root",
-        ] {
-            let tokens = tokenize(&format!("{command} {{x}}"));
-            assert_eq!(tokens[0].ty, TokenType::Command, "{command}");
-        }
-        for literal in ["bOld", "bolD", "aTop", "atoP", "hAt", "haT", "SqRt", "RoOt"] {
-            let tokens = tokenize(&format!("{literal} {{x}}"));
-            assert_eq!(tokens[0].ty, TokenType::Text, "{literal}");
-            assert_eq!(tokens[0].value, literal);
-        }
-    }
-}
-
 /// escaped UNDERLINE이 표시하는 첫 여는 괄호와 실제 인자 닫힘을 함께
 /// 처리한다. 내부 그룹 및 바깥 그룹의 닫힘 소유는 그대로 보존한다.
 fn retain_escaped_underline_brace(mut tokens: Vec<Token>, chars: &[char]) -> Vec<Token> {

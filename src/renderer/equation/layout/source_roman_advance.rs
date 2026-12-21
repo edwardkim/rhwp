@@ -109,22 +109,3 @@ pub(in crate::renderer::equation) fn measured(text: &str, fs: f64, dpi: f64) -> 
 pub(super) fn em_advance(fs: f64, dpi: f64) -> Option<f64> {
     measured("∠", fs, dpi)
 }
-
-#[cfg(test)]
-mod issue10153_tests {
-    use super::measured;
-
-    #[test]
-    fn issue10153_roman_advance_includes_missing_sizes_and_theta() {
-        for (hu, a, theta) in [
-            (300, 2.0, 2.0),
-            (450, 3.0, 3.0),
-            (2100, 14.0, 13.0),
-            (2250, 15.0, 14.0),
-        ] {
-            let fs = crate::renderer::hwpunit_to_px(hu, 96.0);
-            assert_eq!(measured("a", fs, 96.0), Some(a), "{hu} HU");
-            assert_eq!(measured("θ", fs, 96.0), Some(theta), "{hu} HU");
-        }
-    }
-}

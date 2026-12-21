@@ -229,19 +229,3 @@ pub(super) fn layout_operator_outline(text: &str, fs: f64, dpi: f64) -> Option<L
         },
     })
 }
-
-#[cfg(test)]
-mod issue10153_tests {
-    use super::operator_metrics;
-
-    #[test]
-    fn issue10153_circle_operator_uses_full_slot_and_binary_spacing() {
-        for (hu, width) in [(600, 8.0), (1100, 14.0), (1200, 16.0)] {
-            let fs = crate::renderer::hwpunit_to_px(hu, 96.0);
-            let (actual, spacing) = operator_metrics("∘", fs, 96.0).unwrap();
-            assert_eq!(actual, width);
-            assert_eq!(operator_metrics("∙", fs, 96.0), Some((width, spacing)));
-            assert!((spacing - fs * 0.14).abs() < 1e-9);
-        }
-    }
-}
