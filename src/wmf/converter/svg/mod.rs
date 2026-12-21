@@ -1320,14 +1320,20 @@ impl crate::wmf::converter::Player for SVGPlayer {
         };
         let fill_rule = self.context_current.poly_fill_rule();
 
+        let dest = self.context_current.blit_dest_rect(
+            record.x_left,
+            record.y_left,
+            record.width,
+            record.height,
+        );
         let rect = Node::new("rect")
             .set("fill", fill.as_str())
             .set("fill-rule", fill_rule.as_str())
             .set("stroke", "none")
-            .set("x", record.x_left)
-            .set("y", record.y_left)
-            .set("height", record.height)
-            .set("width", record.width);
+            .set("x", dest.x)
+            .set("y", dest.y)
+            .set("height", dest.height)
+            .set("width", dest.width);
 
         self.push_element(record_number, rect);
 
