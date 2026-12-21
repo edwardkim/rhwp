@@ -15,7 +15,7 @@ use std::io::Write;
 
 use quick_xml::Writer;
 
-use crate::model::document::{DocInfo, DocProperties, Document};
+use crate::model::document::{DocInfo, DocProperties, Document, LinkInheritance};
 use crate::model::document_compatibility::DocumentCompatibility;
 use crate::model::style::{
     border_width_mm_str, para_line_wrap_str, Alignment, BorderFill, BorderLine, BorderLineType,
@@ -148,7 +148,7 @@ where
                 DocumentCompatibility::from_records(&doc.doc_info),
                 storage,
             )?;
-            write_doc_option(&mut w, storage)?;
+            write_doc_option(&mut w, LinkInheritance::from_document(doc), storage)?;
             write_track_change_config(&mut w, doc.doc_info.track_change_flags(), storage)?;
         }
     }
@@ -1659,6 +1659,7 @@ where
 
 fn write_doc_option<W: Write, S: crate::storage::Storage>(
     w: &mut Writer<W>,
+    link: LinkInheritance,
     storage: &S,
 ) -> Result<(), SerializeError>
 where
@@ -1668,7 +1669,11 @@ where
     empty_tag(
         w,
         "hh:linkinfo",
-        &[("path", ""), ("pageInherit", "0"), ("footnoteInherit", "0")],
+        &[
+            ("path", ""),
+            ("pageInherit", if link.page { "1" } else { "0" }),
+            ("footnoteInherit", if link.footnote { "1" } else { "0" }),
+        ],
         storage,
     )?;
     end_tag(w, "hh:docOption", storage)?;

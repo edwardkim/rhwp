@@ -10,17 +10,18 @@
 //! ```
 //!
 //! HWPX 컨테이너에 동등 데이터가 있으면 (Preview, Scripts) 변환·passthrough,
-//! 없으면 (HwpSummary, DocOptions/_LinkDoc, Scripts/JScriptVersion) 정적
+//! 없으면 (HwpSummary, Scripts/JScriptVersion) 정적
 //! fallback (`saved/blank2010.hwp` 추출) 사용.
 //!
 //! Stage 2.1 = HWPX 컨테이너 → extra_streams (정공법, Preview/Scripts).
-//! Stage 2.2 (본 모듈) = 정적 fallback (HwpSummary/DocOptions/JScriptVersion).
+//! Stage 2.2 (본 모듈) = 정적 fallback (HwpSummary/JScriptVersion).
 
 use super::reader::HwpxReader;
+use crate::model::document::{DocInfo, LinkInheritance};
 
 // [Task #852 Stage 2.2] 정적 fallback 자산.
 //
-// HWPX 컨테이너에 동등 데이터가 없는 contract 스트림 3 개를 `samples/form-01.hwp`
+// 기본값과 구버전 판별에 필요한 스트림 3개를 `samples/form-01.hwp`
 // (한컴 정답지) 및 `saved/blank2010.hwp` 에서 사전 추출. 변환 결과가 한컴
 // 호환을 보장하기 위한 최소 contract.
 //
@@ -28,12 +29,11 @@ use super::reader::HwpxReader;
 //   title/creator/subject 등 OLE Property Set. HWPX content.hpf opf:metadata
 //   기반 패치는 후속 task.
 // - doc_options_link_doc.bin (524 B) — `saved/blank2010.hwp` 추출. UTF-16 LE
-//   임시 파일 경로 메타.
+//   구버전 변환본 판별용으로만 사용한다.
 // - scripts_jscript_version.bin (13 B) — `saved/blank2010.hwp` 추출.
 //   `cd 64 80 00 ...` 13 바이트 헤더.
 const FALLBACK_HWP_SUMMARY: &[u8] = include_bytes!("blank2010_assets/hwp_summary_information.bin");
-const FALLBACK_DOC_OPTIONS_LINK_DOC: &[u8] =
-    include_bytes!("blank2010_assets/doc_options_link_doc.bin");
+const LEGACY_LINK_DOC: &[u8] = include_bytes!("blank2010_assets/doc_options_link_doc.bin");
 const FALLBACK_SCRIPTS_JSCRIPT_VERSION: &[u8] =
     include_bytes!("blank2010_assets/scripts_jscript_version.bin");
 /// [Task #852 Stage 2.2] HWPX 컨테이너에 `Scripts/sourceScripts` 가 없는 경우
@@ -46,6 +46,41 @@ const FALLBACK_SCRIPTS_DEFAULT_JSCRIPT: &[u8] =
 const FALLBACK_PRV_TEXT: &[u8] = include_bytes!("blank2010_assets/prvtext.bin");
 /// HWPX 컨테이너에 `Preview/PrvImage.png` 가 없을 때 fallback (5126 byte, blank PNG).
 const FALLBACK_PRV_IMAGE: &[u8] = include_bytes!("blank2010_assets/prvimage.bin");
+
+/// v0.9.3까지의 rhwp HWPX 변환본은 blank2010의 고정 스트림과
+/// DOC_DATA의 두 인쇄 항목에 대신 기록한 이어받기 값을 함께 갖는다.
+/// 출처 마커와 고정 스트림이 둘 다 있는 이전 저장본에만 적용한다.
+pub(in crate::parser) fn restore_legacy_link(streams: &mut [(String, Vec<u8>)], info: &DocInfo) {
+    let Some((_, bytes)) = streams
+        .iter_mut()
+        .find(|(path, data)| path == LinkInheritance::STREAM && data.as_slice() == LEGACY_LINK_DOC)
+    else {
+        return;
+    };
+    let Some(data) = info
+        .extra_records
+        .iter()
+        .find(|r| r.tag_id == crate::parser::tags::HWPTAG_DOC_DATA && r.level == 0)
+        .map(|r| &r.data)
+    else {
+        return;
+    };
+    use crate::parser::doc_info::doc_data_value;
+    let (Some(page @ 0..=1), Some(footnote @ 0..=1)) = (
+        doc_data_value(data, crate::model::document::HWP5_DOC_DATA_KEY_PRINT_METHOD),
+        doc_data_value(data, 0x0007_4010),
+    ) else {
+        return;
+    };
+    if *data != super::header::print_data(page, footnote) {
+        return;
+    }
+    *bytes = LinkInheritance {
+        page: page != 0,
+        footnote: footnote != 0,
+    }
+    .stream();
+}
 
 /// HWPX 컨테이너 → HWP OLE 스트림 매핑 결과
 pub(super) struct ContractStreams {
@@ -61,10 +96,11 @@ pub(super) struct ContractStreams {
 /// - `Scripts/headerScripts` → 정적 fallback 사용 (Stage 2.2)
 ///
 /// HWPX 에 동등 파일이 없으면 해당 스트림은 생략. cfb_writer 가 한컴 정답지
-/// 와 비교하여 추가 fallback (HwpSummary / DocOptions/_LinkDoc) 가 필요.
+/// 와 비교하여 추가 fallback (HwpSummary) 가 필요.
 pub(super) fn extract_contract_streams(
     reader: &mut HwpxReader,
     max_preview_image_bytes: usize,
+    link: LinkInheritance,
 ) -> ContractStreams {
     let mut streams = Vec::new();
 
@@ -114,7 +150,7 @@ pub(super) fn extract_contract_streams(
         scripts_default_jscript,
     ));
 
-    // [Stage 2.2] HWPX 컨테이너에 동등 데이터가 없는 contract 3 스트림 fallback.
+    // [Stage 2.2] 문서 연결 스트림과 두 기본 스트림을 추가한다.
     // 한컴 정답지가 모든 HWP 파일에 요구하는 최소 OLE Property Set / 메타.
     //
     // 주의: 스트림 경로는 OLE 표준의 `\x05` 선두 prefix (Property Set 표시) 가
@@ -125,10 +161,7 @@ pub(super) fn extract_contract_streams(
         "/HwpSummaryInformation".to_string(),
         FALLBACK_HWP_SUMMARY.to_vec(),
     ));
-    streams.push((
-        "/DocOptions/_LinkDoc".to_string(),
-        FALLBACK_DOC_OPTIONS_LINK_DOC.to_vec(),
-    ));
+    streams.push((LinkInheritance::STREAM.to_string(), link.stream()));
     streams.push((
         "/Scripts/JScriptVersion".to_string(),
         FALLBACK_SCRIPTS_JSCRIPT_VERSION.to_vec(),

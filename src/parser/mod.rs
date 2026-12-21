@@ -584,6 +584,10 @@ fn parse_hwp_with_cfb(
         .iter()
         .any(|(p, _)| p == crate::model::document::HWPX_ORIGIN_STREAM_PATH);
 
+    if is_hwpx_variant {
+        hwpx::contract_streams::restore_legacy_link(&mut extra_streams, &doc_info);
+    }
+
     let mut doc = Document {
         memo_parents: Vec::new(),
         header: model_header,
