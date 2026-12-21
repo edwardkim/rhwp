@@ -48,6 +48,11 @@ pub(super) fn operator_metrics(text: &str, fs: f64, dpi: f64) -> Option<(f64, f6
         "≤" | "≥" => (1024, 0.21),
         "≠" => (1024, 0.15),
         "×" => (831, 0.14),
+        // 독립 한컴 2020 Print: 점열은 양옆 0.21em, 작은 합집합/교집합은
+        // HYhwpEQ의 한 em 글리프만 전진한다. LDOTS는 한컴바탕 전진이다.
+        "⋯" => (1024, 0.21),
+        "…" => (850, 0.21),
+        "∩" | "∪" => (1024, 0.0),
         // 독립 6/9/12/18pt Print와 설치 HYhwpEQ의 UPM 1024 전진폭.
         "±" => (831, 0.14),
         "∓" => (1024, 0.14),
@@ -124,7 +129,26 @@ pub(super) fn layout(text: &str, fs: f64, dpi: f64) -> Option<LayoutBox> {
             },
         });
     }
-    if matches!(text, "±" | "∓" | "∙" | "⋅") {
+    if text == "…" {
+        let (width, _) = operator_metrics(text, fs, dpi)?;
+        return Some(LayoutBox {
+            font_size: fs,
+            x: 0.0,
+            y: 0.0,
+            width,
+            height: fs * 1.35,
+            baseline: fs * 0.8,
+            kind: LayoutKind::HancomGlyphs(super::super::hancom_glyphs::GlyphRun {
+                font_family: "Haansoft Batang",
+                glyphs: text.to_owned(),
+                positions: vec![0.0],
+                shears: vec![0.0],
+                width,
+                baseline_shift: fs * 0.35,
+            }),
+        });
+    }
+    if matches!(text, "±" | "∓" | "∙" | "⋅" | "⋯" | "∩" | "∪") {
         let (width, _) = operator_metrics(text, fs, dpi)?;
         return Some(LayoutBox {
             font_size: fs,

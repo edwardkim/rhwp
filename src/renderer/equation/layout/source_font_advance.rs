@@ -48,7 +48,7 @@ pub(super) fn vertical_slot(fs: f64, dpi: f64) -> Option<f64> {
     let size = super::super::font_frame_metrics::base_unit_at_dpi(fs, dpi);
     let advance = match size {
         900 => 450,
-        1100 => 525,
+        1000 | 1100 => 525,
         1600 => 900,
         2200 => 1125,
         _ => return None,

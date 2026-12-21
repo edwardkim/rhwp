@@ -251,6 +251,12 @@ impl EqParser {
         {
             let body = self.parse_single_or_group();
             let body = self.finish_command_atom(body, attach_scripts);
+            // 한컴 문서의 OVERLINE과 BAR는 같은 장식 전진 및 선을 사용한다.
+            let deco = if self.document_terms && deco == symbols::DecoKind::Overline {
+                symbols::DecoKind::Bar
+            } else {
+                deco
+            };
             return EqNode::Decoration {
                 kind: deco,
                 body: Box::new(body),
@@ -310,8 +316,8 @@ impl EqParser {
 
         if is_function(cmd) {
             let func_name = lookup_function(cmd).unwrap_or(cmd).to_string();
-            // 함수명 뒤 Thin 공백은 종전대로 소비하되, 바로 뒤가 첨자면 남겨서
-            // try_parse_scripts 가 폭을 보존하며 결합하게 한다(#5534).
+            // 문서의 함수 뒤 명시 Thin은 독립 Print에서 BaseUnit/8만큼 전진한다.
+            // 바로 뒤 첨자는 기존 결합 경로가 폭을 포함한다(#5534).
             if attach_scripts
                 && self.current_type() == TokenType::Whitespace
                 && self.current_value() == "`"
@@ -319,7 +325,7 @@ impl EqParser {
                 let after_space_is_script = self.tokens.get(self.pos + 1).is_some_and(|t| {
                     t.ty == TokenType::Subscript || t.ty == TokenType::Superscript
                 });
-                if !after_space_is_script {
+                if !after_space_is_script && !self.document_terms {
                     self.pos += 1;
                 }
             }
