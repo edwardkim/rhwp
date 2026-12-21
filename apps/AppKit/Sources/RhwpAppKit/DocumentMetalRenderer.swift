@@ -68,7 +68,9 @@ private final class MetalSymbols {
 
     init?() {
         var info = Dl_info()
-        guard dladdr(unsafeBitCast(rhwp_string_free, to: UnsafeRawPointer.self), &info) != 0,
+        // dladdr needs the C entry point, not a Swift closure with a context.
+        let freeString: @convention(c) (UnsafeMutablePointer<CChar>?) -> Void = rhwp_string_free
+        guard dladdr(unsafeBitCast(freeString, to: UnsafeRawPointer.self), &info) != 0,
               let path = info.dli_fname, let library = dlopen(path, RTLD_LAZY | RTLD_LOCAL) else { return nil }
         func symbol<T>(_ name: String, _: T.Type) -> T? {
             dlsym(library, name).map { unsafeBitCast($0, to: T.self) }
