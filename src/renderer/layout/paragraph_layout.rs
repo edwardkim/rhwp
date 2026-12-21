@@ -4256,6 +4256,8 @@ impl LayoutEngine {
             occupied_width += estimate_text_width(&text, &style);
         }
         let mut last_inline_object_pos = None;
+        let mut inline_table_count = 0;
+        let mut other_inline_object = false;
         for (index, control) in para.controls.iter().enumerate() {
             if owners.get(index).copied().flatten() != Some(owner) {
                 continue;
@@ -4292,6 +4294,11 @@ impl LayoutEngine {
                 ),
                 _ => continue,
             };
+            if matches!(control, Control::Table(_)) {
+                inline_table_count += 1;
+            } else {
+                other_inline_object = true;
+            }
             occupied_width += width;
             last_inline_object_pos =
                 Some(last_inline_object_pos.unwrap_or(0).max(positions[index]));
@@ -4366,6 +4373,18 @@ impl LayoutEngine {
             styled_left,
             (area.width - styled_left - style.margin_right).max(0.0),
         ));
+        // An overfull saved row of tables in an empty host cannot certify
+        // a shared horizontal pen. Pagination emits those tables separately;
+        // preserve the ordinary per-table alignment instead of carrying a pen
+        // from a different physical row (and potentially a different page).
+        if para.text.is_empty()
+            && stored.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+            && inline_table_count > 1
+            && !other_inline_object
+            && occupied_width > width + hwpunit_to_px(1, self.dpi)
+        {
+            return None;
+        }
         let free_width = (width - occupied_width).max(0.0);
         let alignment = match style.alignment {
             Alignment::Center | Alignment::Distribute => free_width / 2.0,
