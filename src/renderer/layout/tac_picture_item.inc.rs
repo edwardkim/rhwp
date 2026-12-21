@@ -78,6 +78,16 @@ impl LayoutEngine {
         let _ = is_single_pic;
         let comp = composed.get(para_index);
         let owner_line = control_line_seg_index(para, control_index);
+        // 저장 줄 없는 개체 전용 문단도 재조판으로 표와 그림의 독립 줄을 갖는다.
+        // 앞 표 줄은 이미 흐름에서 소비했으므로 그림 줄의 원점에서 다시 더하지 않는다.
+        let composed_picture_line = owner_line.filter(|&line| {
+            line > 0
+                && crate::renderer::para_has_composed_object_rows(para)
+                && para.controls.iter().take(control_index).enumerate().any(|(ci, control)| {
+                    matches!(control, Control::Table(table) if table.common.treat_as_char)
+                        && control_line_seg_index(para, ci).is_some_and(|owner| owner < line)
+                })
+        }).and_then(|line| para.line_segs.get(line));
         // 앞 쪽에서 끝난 같은 문단의 표 줄은 다음 쪽 그림의 원점과 전진량에 포함하지 않는다.
         let restarted_line = owner_line
             .and_then(|line| line.checked_sub(1))
@@ -108,7 +118,7 @@ impl LayoutEngine {
             }
         };
         // [#8441] 저장 줄 사다리로 정한 줄 위치가 있으면 그것이 원점이다.
-        let default_pic_y = if restarted_line.is_some() {
+        let default_pic_y = if restarted_line.is_some() || composed_picture_line.is_some() {
             y_offset
         } else {
             stored_line_y.unwrap_or_else(|| {
@@ -307,6 +317,7 @@ impl LayoutEngine {
 
         let line_advance = || {
             restarted_line
+                .or(composed_picture_line)
                 .or_else(|| para.line_segs.first())
                 .map(|line| hwpunit_to_px(line.line_height + line.line_spacing, self.dpi))
                 .unwrap_or(pic_h)

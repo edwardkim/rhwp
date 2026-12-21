@@ -17,9 +17,10 @@ fn find<'a>(node: &'a RenderNode, pred: &dyn Fn(&RenderNode) -> bool) -> Option<
 }
 
 fn text_y(root: &RenderNode, text: &str) -> f64 {
-    find(root, &|node| {
-        matches!(&node.node_type, RenderNodeType::TextRun(run) if run.text.contains(text))
-    })
+    find(
+        root,
+        &|node| matches!(&node.node_type, RenderNodeType::TextRun(run) if run.text.contains(text)),
+    )
     .unwrap_or_else(|| panic!("글줄 누락: {text}"))
     .bbox
     .y

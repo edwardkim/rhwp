@@ -5121,9 +5121,22 @@ pub(crate) fn empty_host_line_absorbed_by_topbottom_float(
     }
     let seg = &para.line_segs[0];
     let offset = crate::renderer::float_placement::signed_hwpunit(common.vertical_offset);
-    seg.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
-        && seg.segment_width == 0
-        && (0..seg.line_height.max(1)).contains(&offset)
+    let stored_absorbed = seg.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY
+        == 0
+        && seg.segment_width == 0;
+    // No-LINE_SEG HWPX reflow creates a nominal blank line even for a
+    // full-column, zero-offset picture that owns the complete line band.
+    // The blank cannot coexist with that picture in the same vertical slot.
+    let computed_absorbed = seg.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY
+        != 0
+        && offset == 0
+        && common.flow_with_text
+        && seg.segment_width > 0
+        && common.width >= seg.segment_width as u32
+        && common.height >= seg.line_height.max(1) as u32
+        && matches!(para.controls.as_slice(), [crate::model::control::Control::Picture(pic)]
+                if pic.caption.is_none());
+    (stored_absorbed || computed_absorbed) && (0..seg.line_height.max(1)).contains(&offset)
 }
 
 /// 글 없는 host 의 줄 상자가 자기 문단 기준 위아래 개체의 띠 **위에** 따로 놓이는가 — 세로

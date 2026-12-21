@@ -98,6 +98,14 @@ impl ComposedParagraph {
                     )
                 })
                 .collect()
+        } else if crate::renderer::para_has_composed_object_rows(para)
+            && self.lines.len() == para.line_segs.len()
+        {
+            // 저장 줄 없이 재조판한 개체 전용 문단은 모든 개체의 문자 위치가 0이다.
+            // 생성한 줄의 원시 제어 슬롯을 사용해 서로 다른 줄을 구별한다.
+            (0..para.controls.len())
+                .map(|index| crate::renderer::layout::control_line_seg_index(para, index))
+                .collect()
         } else if crate::renderer::para_has_no_stored_line_segs(para) {
             // 합성 줄은 저장 캐시로 수용하지 않는다. 대신 조합기가 이미 발행한
             // 줄의 글자 범위로 개체의 실제 줄 소속을 정해 측정과 전체·부분 배치가 공유한다.
