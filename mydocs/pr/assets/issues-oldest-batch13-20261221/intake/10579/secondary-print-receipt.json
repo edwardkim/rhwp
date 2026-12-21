@@ -1,0 +1,28 @@
+{
+  "job_id": "68f289aa-037f-4faf-a362-c9874723835e",
+  "engine": "2024",
+  "status": "succeeded",
+  "target": "pdf",
+  "elapsed_seconds": 16,
+  "result": {
+    "backend": "hwp-managed-direct-dll-host",
+    "hancom_version": "13.0.0.4225",
+    "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+    "pdf_print_method": 0,
+    "logical_page_count": null,
+    "pdf_page_count": 2,
+    "bytes": 67406
+  },
+  "files": [
+    {
+      "path": "samples/policy-research-review/1371000-201100058-evaluation-result.hwp",
+      "sha256": "4234359b6f99d06ef8d33e50a7f060a6174373cb0fdda7b975028375ec99c41e",
+      "bytes": 10752
+    },
+    {
+      "path": "pdf/policy-research-review/1371000-201100058-evaluation-result-2024.pdf",
+      "sha256": "342698b5adf2299a6e772dcd6393aa8a13a958a2b70c2eb6b726a5202bb9eb98",
+      "bytes": 67406
+    }
+  ]
+}
