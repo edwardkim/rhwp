@@ -755,6 +755,7 @@ fn parse_tab_def(data: &[u8]) -> Result<TabDef, DocInfoError> {
         }
         tabs.push(TabItem {
             position: r.read_u32().unwrap_or(0),
+            hwpx_case_position_char: false,
             tab_type: r.read_u8().unwrap_or(0),
             fill_type: r.read_u8().unwrap_or(0),
         });

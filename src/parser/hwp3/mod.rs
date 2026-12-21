@@ -960,6 +960,7 @@ fn convert_para_shape_with_layout_contract(
         };
         tab_items.push(crate::model::style::TabItem {
             position: hwp3_tab_position_to_ir(t.position),
+            hwpx_case_position_char: false,
             tab_type: t.tab_type,
             fill_type,
         });

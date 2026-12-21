@@ -1516,6 +1516,7 @@ impl DocumentCore {
                 attr: 0,
                 tabs: vec![TabItem {
                     position: text_width as u32,
+                    hwpx_case_position_char: false,
                     tab_type: 1, // 오른쪽 정렬 탭
                     fill_type: 0,
                 }],
