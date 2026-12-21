@@ -39,6 +39,7 @@ export interface AutosaveManagerOptions {
    * 막기 위한 fail-closed 조건이다 (#5992).
    */
   isRecoveryBlocked?: () => boolean;
+  isDocumentBusy?: () => boolean;
   debounceMs?: number;
   minSaveIntervalMs?: number;
   schedule?: Partial<AutosaveScheduleSettings>;
@@ -66,6 +67,7 @@ export class AutosaveManager {
   private readonly exportBytes: () => Uint8Array | Promise<Uint8Array>;
   private readonly protectDraft?: (draft: AutosaveDraft) => Promise<AutosaveDraft>;
   private readonly isRecoveryBlocked: () => boolean;
+  private readonly isDocumentBusy: () => boolean;
   private readonly now: () => number;
   private readonly idFactory: () => string;
   private readonly store: AutosaveStoreLike;
@@ -74,7 +76,12 @@ export class AutosaveManager {
 
   private current: CurrentDocument | null = null;
   private idleTimer: ReturnType<typeof setTimeout> | null = null;
+  private idleReason: string | null = null;
   private recoveryTimer: ReturnType<typeof setTimeout> | null = null;
+  private activityEndTimer: ReturnType<typeof setTimeout> | null = null;
+  private lastActivityAt = 0;
+  private readonly activePointers = new Set<number>();
+  private composing = false;
   private lastSavedAt = 0;
   private saving = false;
   private pendingReason: string | null = null;
@@ -86,6 +93,7 @@ export class AutosaveManager {
     this.exportBytes = options.exportBytes;
     this.protectDraft = options.protectDraft;
     this.isRecoveryBlocked = options.isRecoveryBlocked ?? (() => false);
+    this.isDocumentBusy = options.isDocumentBusy ?? (() => false);
     this.scheduleSettings = normalizeSchedule({
       recoveryEnabled: true,
       recoveryIntervalMs: options.minSaveIntervalMs ?? DEFAULT_RECOVERY_INTERVAL_MS,
@@ -118,13 +126,64 @@ export class AutosaveManager {
     const offChanged = eventBus.on('document-changed', (reason) => {
       this.schedule(reasonText(reason, 'document-changed'));
     });
+    const offLayout = eventBus.on('document-layout-refreshed', () => this.noteActivity());
+    const offRenderer = eventBus.on('renderer-selection-changed', () => this.noteActivity());
+    const offActivity = eventBus.on('document-activity-completed', () => this.noteActivity());
 
     return () => {
       offDirty();
       offMutated();
       offChanged();
+      offLayout();
+      offRenderer();
+      offActivity();
       this.dispose();
     };
+  }
+
+  /** 입력 중에는 편집 내용이 바뀌지 않아도 유휴 시간을 다시 센다. */
+  trackActivity(target: EventTarget): () => void {
+    const events = ['keydown', 'keyup', 'beforeinput', 'input', 'pointerdown',
+      'pointermove', 'pointerup', 'pointercancel', 'lostpointercapture', 'wheel',
+      'scroll', 'compositionstart', 'compositionupdate', 'compositionend'];
+    const handle = (event: Event) => {
+      if (event.type === 'pointerdown') this.activePointers.add((event as PointerEvent).pointerId);
+      if (['pointerup', 'pointercancel', 'lostpointercapture'].includes(event.type)) {
+        this.activePointers.delete((event as PointerEvent).pointerId);
+      }
+      if (event.type === 'compositionstart') this.composing = true;
+      if (event.type === 'compositionend') this.composing = false;
+      this.noteActivity();
+    };
+    const blur = () => {
+      this.activePointers.clear();
+      this.composing = false;
+      this.noteActivity();
+    };
+    for (const event of events) target.addEventListener(event, handle, { capture: true, passive: true });
+    if (typeof window !== 'undefined') window.addEventListener('blur', blur);
+    return () => {
+      for (const event of events) target.removeEventListener(event, handle, true);
+      if (typeof window !== 'undefined') window.removeEventListener('blur', blur);
+      this.activePointers.clear();
+      this.composing = false;
+      if (this.activityEndTimer !== null) clearTimeout(this.activityEndTimer);
+      this.activityEndTimer = null;
+    };
+  }
+
+  private noteActivity(): void {
+    this.lastActivityAt = this.now();
+    if (!this.current) return;
+    if (this.idleReason !== null) this.armIdleTimer(this.idleReason);
+    // 캡처 단계에서 받은 이벤트가 긴 동기 작업을 시작할 수 있다. 다음 태스크까지
+    // 기다린 뒤 작업 종료 시점을 기록한다. 이미 만료된 idle timer도 이 경계를 기다린다.
+    if (this.activityEndTimer !== null) clearTimeout(this.activityEndTimer);
+    this.activityEndTimer = setTimeout(() => {
+      this.activityEndTimer = null;
+      this.lastActivityAt = this.now();
+      if (this.idleReason !== null) this.armIdleTimer(this.idleReason);
+    }, 0);
   }
 
   async beginDocument(meta: AutosaveDocumentMeta, options: { discardPreviousDraft?: boolean } = {}): Promise<string> {
@@ -133,6 +192,7 @@ export class AutosaveManager {
     this.cancelTimers();
     this.pendingReason = null;
     this.lastSavedAt = 0;
+    this.lastActivityAt = this.now();
     this.current = {
       draftId: meta.draftId ?? this.idFactory(),
       fileName: meta.fileName,
@@ -167,12 +227,10 @@ export class AutosaveManager {
     const settings = this.scheduleSettings;
     if (!settings.recoveryEnabled && !settings.idleEnabled) return;
 
+    this.lastActivityAt = this.now();
+
     if (settings.idleEnabled) {
-      this.cancelIdleTimer();
-      this.idleTimer = setTimeout(() => {
-        this.idleTimer = null;
-        void this.flushNow(reason);
-      }, settings.idleDelayMs);
+      this.armIdleTimer(reason);
     }
 
     if (settings.recoveryEnabled && !this.recoveryTimer) {
@@ -180,9 +238,36 @@ export class AutosaveManager {
       const delay = Math.max(0, settings.recoveryIntervalMs - elapsed);
       this.recoveryTimer = setTimeout(() => {
         this.recoveryTimer = null;
-        void this.flushNow('recovery-interval');
+        this.flushAutomatic('recovery-interval', false);
       }, delay);
     }
+  }
+
+  private armIdleTimer(reason: string, delay = this.scheduleSettings.idleDelayMs): void {
+    this.cancelIdleTimer();
+    this.idleReason = reason;
+    this.idleTimer = setTimeout(() => {
+      this.idleTimer = null;
+      this.idleReason = null;
+      this.flushAutomatic(reason, true);
+    }, delay);
+  }
+
+  private flushAutomatic(reason: string, idle: boolean): void {
+    const busy = this.activityEndTimer !== null || this.composing
+      || this.activePointers.size > 0 || this.isDocumentBusy();
+    if (busy) this.lastActivityAt = this.now();
+    const quiet = !this.scheduleSettings.idleEnabled
+      || this.now() - this.lastActivityAt >= this.scheduleSettings.idleDelayMs;
+    if (busy || !quiet) {
+      if (idle) this.armIdleTimer(reason, Math.max(1, this.scheduleSettings.idleDelayMs));
+      else this.recoveryTimer = setTimeout(() => {
+        this.recoveryTimer = null;
+        this.flushAutomatic(reason, false);
+      }, Math.max(1, this.scheduleSettings.idleDelayMs));
+      return;
+    }
+    void this.flushNow(reason);
   }
 
   async flushNow(reason = 'manual'): Promise<void> {
@@ -263,9 +348,12 @@ export class AutosaveManager {
   dispose(): void {
     this.cancelTimers();
     this.pendingReason = null;
+    if (this.activityEndTimer !== null) clearTimeout(this.activityEndTimer);
+    this.activityEndTimer = null;
   }
 
   private cancelIdleTimer(): void {
+    this.idleReason = null;
     if (!this.idleTimer) return;
     clearTimeout(this.idleTimer);
     this.idleTimer = null;

@@ -152,6 +152,7 @@ const autosaveManager = new AutosaveManager({
   exportBytes: () => wasm.exportHwp(),
   // No plaintext persistence: protected documents need a session-only recovery key.
   isRecoveryBlocked: () => wasm.requiresPasswordForSave && !wasm.recoveryCipher,
+  isDocumentBusy: () => canvasView?.hasPendingDocumentRefresh ?? false,
   protectDraft: async draft => {
     if (!wasm.requiresPasswordForSave) return draft;
     const cipher = wasm.recoveryCipher;
@@ -162,6 +163,7 @@ const autosaveManager = new AutosaveManager({
   onStatus: handleAutosaveStatus,
 });
 autosaveManager.connect(eventBus);
+autosaveManager.trackActivity(document);
 wasm.onRecoveryProtectionChanged = () => { void autosaveManager.discardCurrentDraft('protection-changed'); };
 initThemeSync((effective, mode) => {
   eventBus.emit('theme-changed', { mode, effective });
