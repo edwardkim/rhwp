@@ -40,6 +40,15 @@
       "evidence": "mydocs/pr/assets/integration-20261218-10501-10510-10512/claims/spectrum/native/silhouette.tsv"
     },
     {
+      "sample": "samples/docs20/receipt.hwp",
+      "source_sha256": "f0ab5ecdf00aad516b6200ba9eab9e5bdfc6c5d1ad1334495103f9a47c0642bf",
+      "pdf": "pdf/docs20/receipt-2022.pdf",
+      "pdf_sha256": "55c685e8a6afa0ee4776b08e6897b4f74541a783fcf9b382ff2d6b77698f0c6c",
+      "pages": 2,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/verification/docs20/README.md"
+    },
+    {
       "sample": "samples/docs462/consent.hwp",
       "source_sha256": "8fc70594879c49425b6a73d0531bee8aa201752bea0cbfdf133d7f3ef0263007",
       "pdf": "pdf/docs462/consent-2022.pdf",
