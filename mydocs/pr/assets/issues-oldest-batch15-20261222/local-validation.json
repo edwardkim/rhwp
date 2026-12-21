@@ -287,5 +287,13 @@
       "log": "final-10613-note-e2e-v2.log",
       "sha256": "532483a2c80f0f26e7827e7e68836c568782b9ee61e451003d29a750b529e58b"
     }
+  },
+  "protected_gate_python_contracts": {
+    "ci_failure_job": "https://github.com/edwardkim/rhwp/actions/runs/50884177546/job/157063675298",
+    "cause": "Protected baseline was raised while two fixed consumers still recorded its previous SHA-256. Both consumers now match the measured table and manifest.",
+    "passed": 292,
+    "failed": 0,
+    "log_sha256": "58008db1ff5a05b23944884048009530ca412949ed099125886982a23cbf65e7",
+    "rust_and_wasm_source_reused": "Only Python reference SHA and validation documentation changed."
   }
 }

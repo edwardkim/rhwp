@@ -680,6 +680,10 @@ remote push, PR 생성, ready 전환, merge 승인과는 별개다.
 렌더링 baseline·golden·래칫 허용치 변경은 위 테스트 통과만으로 수용하지 않는다.
 [조판 규칙과 기준값 변경 증거](visual_fixture_evidence.md#조판-규칙과-기준값-변경-증거)를 확인하고,
 역할에 관계없이 [공통 준수 검토](intake_and_review.md#27-조판-원칙-준수-검토)에 근거와 판정을 남긴다.
+정본 보호 `final.tsv`를 갱신하면 `manifest.json`의 `table_sha256`, `scripts/visual_sweep_handbook.py`의
+`BASELINE_SHA`, `scripts/data/contributor_visual_gate.json`의 `baseline_sha256`를 같은 실측 SHA-256으로
+함께 갱신한다. 해당 PR을 제출하기 전에 CI의 `Validate Visual Sweep PNG contracts`와 같은
+`python -m unittest discover -s scripts/tests -p 'test_visual_sweep*.py'`를 CI에 고정된 Python 의존성으로 실행한다.
 
 분할·이어받기 변경은 [공통 입증 절차](../../../AGENTS.md#분할이어받기-변경의-입증)의 작은 경계
 검사와 영향 페이지 Visual Sweep을 먼저 수행해 수정 방향을 확인한다. 그 뒤 위 범위별 필수 검증을

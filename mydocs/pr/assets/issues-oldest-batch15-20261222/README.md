@@ -39,3 +39,11 @@
 [검증 결과 및 로그 해시](local-validation.json). 전체 일반 회귀 15,793건 전부 통과, 기존 skip 43건, 신규/변경 sample 17건 보안 검사 및 SVG snapshot 통과. Native Skia 라이브러리 2건 및 CI 대응 21개 그룹 220건, focused 60건, Studio npm 3,004건(기존 skip 2건), TypeScript·실제 브라우저 E2E·형식·Native/WASM/workspace Clippy·doc test·release·workspace 빌드 통과.
 
 초기 전체 회귀에서 발견한 수식 소유·위임 분류·필드 사전 누락을 보정했다. 다음 전체 실행에서 Native Skia 병행 빌드가 공용 CLI 실행 파일을 교체해 발생한 5건은 다른 Cargo 작업을 종료한 뒤 전체 15,793건을 단독으로 재실행해 모두 통과했다.
+
+## 한컴 인쇄 출처
+
+[실제 MCP 종료·다운로드 기록 12쌍과 원 PR PDF 3종](print-terminal-pairs.json)에 원본과 PDF SHA-256, 실제 Hancom PDF Creator/Producer, 쪽수, 인쇄 method 0, 작업 ID, 서버 출력 모드와 전처리 표식을 보존했다. 원 PR의 IP 통계 보고서 2020 PDF는 제공된 파일의 원래 SHA와 Creator/Producer를 확인하고 재사용했다. 별도로 재출력한 다른 PDF의 job ID를 원 PR PDF에 연결하지 않았다.
+
+서버가 `scripts_disabled`로 기록한 HWP는 원본 CFB의 Scripts 스트림을 실제 검사했다. 비어 있는 기본 스크립트 또는 문서 참조 선언과 내용 없는 `OnDocument_New` 이벤트뿐이고, 문서 내용·조판을 변경하는 명령은 존재하지 않았다. `none`으로 기록된 HWPX는 원본 그대로 인쇄했다. 다운로드 상태 및 실제 바이트의 SHA-256과 쪽수를 대조했다. 이 자료는 저장소에 수록된 검증 근거이며, 요청 옵션과 무가공 서버 증명이 모두 필요한 자동 재사용용 `cases-v1` 영수증과 동일한 것으로 간주하지 않는다.
+
+PR #10633의 최초 CI에서 기준 상향 후 공통 보호 해시 참조 두 곳의 이전 값이 검출됐다. `visual_sweep_handbook.py`와 `contributor_visual_gate.json`을 새 TSV 및 manifest의 실측 SHA와 일치시켰으며 CI와 같은 Python Visual Sweep 계약 검사 292건을 모두 통과했다. Rust/WASM 소스, 공식 기준 TSV, 실제 시각 증적은 동일하다.
