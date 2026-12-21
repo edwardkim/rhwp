@@ -1,6 +1,6 @@
 # 한컴 2024 호환 모드의 첫 표 배치
 
-2026-12-18 Native 및 2026-12-21 fresh WASM · 코드 `d5199f123d0d868874fc8809a04298857e0eceac` · 기준 `4929585ada7e2fb2c9dcc9ae2aaba55cd1f52b6a`
+2026-12-21 Native 및 fresh WASM · 코드 `6f1a34918aaae69910905d95de3b684fa1e3e48b` · 기준 `4929585ada7e2fb2c9dcc9ae2aaba55cd1f52b6a`
 
 [문서 이슈 1251](https://github.com/planet6897/rhwp-issue-docs/issues/1251)은 한컴 2020 기준으로 종료됐다. 여기서는 같은 원본의 한컴 2024 Print와 명시적 2024 호환 모드를 비교했다. 기본 모드에서는 수정 전후 13쪽의 렌더 트리가 모두 같다.
 
@@ -19,9 +19,15 @@
 
 [행정업무운영 편람 Native 383쪽](handbook.tsv)은 최저 99.97%로 정본 대비 하락이 없었다.
 
+## 최신 devel과의 병합 검증
+
+`devel@69604b1408`과 병합한 결과에서 [5G 보도자료의 회귀 검사](https://github.com/edwardkim/rhwp/blob/69604b1408d2ba01fb7b45e74d67055624ed8fc6/tests/cases/docs_1169_spectrum.rs)가 실패했다. 첫 표의 앵커를 회수한 뒤 후속 표의 조판과 그리기가 같은 원점과 줄 끝을 공유하지 않아 보도 일시 표와 담당 부서 표가 약 4.7px 겹쳤다. 첫 표의 실제 저장 줄 원점과 수용 위치를 `StoredColumnFrame`에 함께 기록했다. 같은 단의 후속 표가 이 기준과 일치하고 줄 전진이 양수이면 음수 줄간격을 포함한 끝 위치를 그리기에 전달한다.
+
+기존 검사와 한컴 2024 인쇄본의 기준을 유지했다. 두 표의 시작점 차이가 저장 줄 전진 4,140 HU(55.2px)와 일치하고 경계선이 맞닿는다. 수정 전후의 코드를 같은 devel에 각각 병합하고 글꼴을 동일하게 공급해 Native 96 DPI에서 5쪽을 대조했다. 1쪽은 97.17%에서 99.88%로 개선됐고 2~5쪽은 각각 99.84%, 99.86%, 99.82%, 99.92%로 유지됐다. 방과후학교 13쪽의 Native PNG는 기존 제출본과 모두 동일했다.
+
 ## SHA-256
 
-- Native 실행 파일 `2ca6a547a3317800021d33c02baf8ecbf3be0953c63446e54ceffcc9b223110f`
-- fresh WASM `ad3cbe6640962bbbfd696c9ef327278490c44144d7390efd5ca035ca79732515`
+- Native 실행 파일 `6e5d0e5c61972853b1108fe0291eb2863f07a03a6bfafd22f238efbd11f45d48`
+- fresh WASM `f6a3297cec1663443fd591a91f3791abd7427dd592cd2cad016c3bf6e9dbdeb6`
 - 원본 `f718f8fb07379eb2cbc8bf03ab07f080820e728e7ad7793b09b56934761a3d63`
 - 한컴 2024 PDF `48945eaf1f97f84bd750e10a736c4e960430fcb4454f823ad9b04b57554e7c8e`
