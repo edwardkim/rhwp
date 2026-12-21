@@ -37,3 +37,8 @@
 | [lab12](final/wasm/lab12/silhouette.tsv) | 9 | 99.65% | 0 |
 | [lab6](final/wasm/lab6/silhouette.tsv) | 11 | 99.40% | 0 |
 | [lab7](final/wasm/lab7/silhouette.tsv) | 9 | 99.91% | 0 |
+
+## 최종 통합 후보 재검증
+
+원 PR #10575·#10576·#10581 통합 제품 `2d5c0a40f4c089d01ba5b5df393399c813b5b37c`의 최소 글꼴 전체 회귀 15,727건이 모두 통과했다(정상 생략 43건). 이전 집중 검사에서 남았던 별도 수식 기대형 오류와 통합 회귀도 해결되어 최종 전체 검증에 반영됐다.
+해당 직접 시각 검증 대상은 Native와 fresh WASM에서 모두 전쪽 98% 이상이며, 최종 재출력 PNG는 직전 검증과 전부 일치했다. [최종 전쪽 비교](../direct-validation.json).
