@@ -1907,7 +1907,7 @@ jobs:
         env:
           CARGO_TARGET_DIR: ${{ runner.temp }}/appkit-target
         run: |
-          cargo build --locked --profile release-test -p rhwp-native-ffi --features native-skia-metal
+          cargo rustc --locked --profile release-test -p rhwp-native-ffi --lib --features native-skia-metal -- -C strip=none
           apps/AppKit/check.sh "$CARGO_TARGET_DIR/release-test"
 
   frontend-unit-gates:

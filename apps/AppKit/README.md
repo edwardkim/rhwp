@@ -12,7 +12,7 @@ macOS 12 이상, Swift 5.9 이상을 지원하는 Xcode와 macOS SDK, 저장소�
 
 ```sh
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$PWD/target/pr-review}"
-cargo build --locked --profile release-test -p rhwp-native-ffi --features native-skia-metal
+cargo rustc --locked --profile release-test -p rhwp-native-ffi --lib --features native-skia-metal -- -C strip=none
 lib_dir="$CARGO_TARGET_DIR/release-test"
 mkdir -p output
 demo=$(mktemp -d "$PWD/output/appkit.XXXXXXXX")
@@ -20,6 +20,10 @@ apps/AppKit/build-app.sh "$lib_dir/librhwp_native_ffi.dylib" "$demo/RhwpAppKit.a
 cp samples/issue5599_oracle/3191107_leave_request_form.hwpx "$demo/example.hwpx"
 open -a "$demo/RhwpAppKit.app" "$demo/example.hwpx"
 ```
+
+위 명령은 AppKit에 연결하는 Native 라이브러리에만 `strip=none`을 적용합니다.
+Apple 링커에서 `mis-aligned LINKEDIT string pool` 오류가 나면 같은 명령으로 라이브러리를
+다시 만든 뒤 앱을 빌드하세요. 공용 빌드 프로필과 공식 배포 설정은 그대로 유지됩니다.
 
 신청서 첫 쪽이 보이면 다음 순서로 확인합니다.
 

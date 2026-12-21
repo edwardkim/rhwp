@@ -590,7 +590,7 @@ class CiImpactWorkflowTests(unittest.TestCase):
         job = self._job("appkit-reference")
         for setting in ("if: needs.preflight.outputs.appkit_required == 'true'",
                         "runs-on: macos-15", "contents: read", "persist-credentials: false",
-                        "--features native-skia-metal", "apps/AppKit/check.sh"):
+                        "--features native-skia-metal -- -C strip=none", "apps/AppKit/check.sh"):
             self.assertIn(setting, job)
         for forbidden in ("secrets.", "upload-artifact", "contents: write", "id-token: write"):
             self.assertNotIn(forbidden, job)
