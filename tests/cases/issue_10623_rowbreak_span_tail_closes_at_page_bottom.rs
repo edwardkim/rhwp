@@ -1,9 +1,9 @@
 //! 관계형·고정형: RowBreak 표 쪽 끝의 병합 묶음 마지막 행은 선언 높이(병합 부족분 포함)가 남은 띠를 넘어도 내용이 비끝 조각 닫는 선 안에 들면 그 쪽에서 닫히고 다음 쪽은 다음 행부터 잇는다(관계형). 내용이 닫는 선을 넘으면 그 쪽에서 닫지 않고 다음 쪽이 같은 행을 이어받는다(관계형 반례). 전체 쪽수 71쪽은 고정형이다.
-//! 주석 갱신: MEASURED_AT (새 파일, 직전 파일 커밋 없음).
-//! 측정: MEASURED_DATE, 96dpi, scripts/visual_sweep.py --silhouette-only 의 silhouette_raw_match_percent(2px 실루엣), 기준 PDF 는 한/글 2020 Print(pdf/issue10623/procurement_tech_advisory_rules-2020.pdf, 전 71쪽, 저장 제품 한/글 2020 11.0.0.8808).
-//! TARGET_LINE
-//! MIN_LINE
-//! SOURCE_LINE
+//! 주석 갱신: 2026-12-22T03:03:57+09:00 (새 파일, 직전 파일 커밋 없음).
+//! 측정: 2026-12-22, 96dpi, scripts/visual_sweep.py --silhouette-only 의 silhouette_raw_match_percent(2px 실루엣), 기준 PDF 는 한/글 2020 Print(pdf/issue10623/procurement_tech_advisory_rules-2020.pdf, 전 71쪽, 저장 제품 한/글 2020 11.0.0.8808).
+//! 대상 쪽 Native / fresh WASM: 58쪽 100.00 / 100.00(수정 전 Native 98.22), 59쪽 100.00 / 100.00(수정 전 56.73 — 수정 전에는 행 59 가 59쪽으로 넘어가 59~72쪽이 한 행씩 밀렸다). 58쪽은 양쪽 100.00% 지만 px 좌표는 고정하지 않고 조각 행 범위·컷·내용 순서만 본다.
+//! 전 71쪽 최저: Native 99.71%(63쪽), fresh WASM 99.72%(63쪽), 98% 미만 0쪽. 수정 전 devel 2e6d839302 Native 는 72쪽(쪽수 불일치)으로 1~71쪽 비교 최저 21.59%(62쪽), 59~71쪽 21~62%; 수정 전 대비 쪽별 하락 0쪽(수정 전 WASM 전쪽은 측정하지 않았다).
+//! 측정 source: 1c1755852f(수정) 위 시험 커밋, base devel 2e6d839302. 증거: mydocs/pr/assets/issue_10623/{native,wasm,base-native}/procurement_tech_advisory_rules_silhouette.tsv, png/review_05{8,9}.png·overlay_05{8,9}.png.
 #![cfg(not(target_arch = "wasm32"))]
 
 use std::path::Path;
