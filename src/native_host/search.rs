@@ -12,7 +12,7 @@ use super::{NativeDocumentSession, NativeHostError};
 use crate::document_core::native_interaction::{
     NativeCellPathEntry, NativeTextPosition, NativeTextSelection, NATIVE_CELL_PATH_MAX_DEPTH,
 };
-use crate::document_core::queries::search_query::find_matches_limited;
+use crate::document_core::queries::search_query::SearchPattern;
 use crate::DocumentCore;
 
 pub const MAX_SEARCH_QUERY_BYTES: usize = 256;
@@ -246,16 +246,13 @@ impl NativeDocumentSession {
             truncated: index.truncated,
             omitted_content: index.omitted_content,
         };
+        let pattern = SearchPattern::new(&request.query, request.case_sensitive);
         let mut skip = offset;
         let core = self.document();
         for (position, text) in &index.paragraphs {
             let remaining = request.max_matches - result.matches.len();
-            let spans = find_matches_limited(
-                text,
-                &request.query,
-                request.case_sensitive,
-                skip.saturating_add(remaining + 1).min(text.len()),
-            );
+            let spans = pattern
+                .find_matches_limited(text, skip.saturating_add(remaining + 1).min(text.len()));
             if spans.is_empty() {
                 continue;
             }
