@@ -4,6 +4,9 @@
 //! 대상 쪽 Native / fresh WASM: 14쪽 100.00 / 100.00, 15쪽 100.00 / 100.00, 23쪽 100.00 / 100.00, 27쪽 100.00 / 100.00, 28쪽 99.89 / 99.90.
 //! 전 30쪽 최저: Native 99.89%, fresh WASM 99.89%(수정 전 devel a9d1557860 Native 최저 27.87%, 23쪽).
 //! 측정 source: 66a34ffd00. 증거: mydocs/pr/assets/issue_10555/{native,wasm,base-native}/artist_rights_act_comparison_silhouette.tsv, png/review_*.png·overlay_*.png.
+//! 편집 검사 추가 2026-12-22T04:53:38+09:00. 직전 파일 변경 a69ac5d2f1d7f831be3862c96e9f9add6efd7b0f 2026-12-21T07:06:02+09:00.
+//! 위 인쇄 점수는 편집 전 원본에 해당한다. 추가 검사는 다른 문단 입력 전후의
+//! 행 조각·저장 줄 전진·앵커·다음 문단과 셀 자체를 고친 결과를 대조한다.
 #![cfg(not(target_arch = "wasm32"))]
 
 use std::path::Path;
@@ -263,4 +266,191 @@ fn nested_row_pieces_and_closing_empty_line_keep_stored_boxes() {
         (total - declared).abs() <= 1.5,
         "행 6 조각 {pieces:?} 합 {total:.1} = 선언 {declared:.1}"
     );
+}
+
+/// pi=5는 아래 세 표와 다른 본문 문단이다. 빈 일괄 편집이 쪽을 다시 조판해도
+/// 이미 확정한 표 조각 및 그 다음 글줄의 위치가 달라지면 안 된다.
+fn compare_after_unrelated_edit(measure: impl Fn(&DocumentCore) -> Vec<f64>) {
+    let mut core = load();
+    let original = measure(&core);
+    core.insert_text_native(0, 5, 1, "가").expect("본문 삽입");
+    let before = measure(&core);
+    assert_eq!(original.len(), before.len());
+    assert!(
+        original
+            .iter()
+            .zip(&before)
+            .all(|(a, b)| (a - b).abs() < PX_PER_HU),
+        "원본 {original:?}, 다른 본문에 삽입한 직후 {before:?}"
+    );
+    core.begin_batch_native().unwrap();
+    core.end_batch_native().unwrap();
+    assert_eq!(core.page_count(), PDF_PAGES);
+    let after = measure(&core);
+    assert_eq!(before.len(), after.len());
+    assert!(
+        before
+            .iter()
+            .zip(&after)
+            .all(|(a, b)| (a - b).abs() < PX_PER_HU),
+        "본문 삽입 직후 {before:?}, 빈 일괄 편집 뒤 {after:?}"
+    );
+}
+
+#[test]
+fn unrelated_edit_keeps_split_row_frames_and_lines() {
+    compare_after_unrelated_edit(|core| {
+        let mut bounds = Vec::new();
+        for page in [9, 12] {
+            let tree = core.build_page_render_tree(page).unwrap();
+            let table = top_table(&tree.root, TABLE_PARA).unwrap();
+            bounds.push(table.bbox.height);
+            let mut lines = Vec::new();
+            collect_lines(table, &mut lines);
+            bounds.push(lines.first().expect("첫 글줄").y);
+            bounds.push(lines.last().expect("마지막 글줄").y);
+        }
+        bounds
+    });
+}
+
+#[test]
+fn unrelated_edit_keeps_pre_emitted_anchor_spent() {
+    compare_after_unrelated_edit(|core| {
+        let tree = core.build_page_render_tree(22).unwrap();
+        let table = top_table(&tree.root, 2).unwrap();
+        vec![table.bbox.y, table.bbox.height]
+    });
+}
+
+#[test]
+fn unrelated_edit_keeps_closing_row_and_following_body() {
+    fn body_line(node: &RenderNode) -> Option<f64> {
+        match &node.node_type {
+            RenderNodeType::Table(_) => None,
+            RenderNodeType::TextLine(t) if t.para_index == Some(10) => Some(node.bbox.y),
+            _ => node.children.iter().find_map(body_line),
+        }
+    }
+    compare_after_unrelated_edit(|core| {
+        let tree = core.build_page_render_tree(27).unwrap();
+        let table = top_table(&tree.root, 7).unwrap();
+        vec![
+            table.bbox.height,
+            body_line(&tree.root).expect("뒤따르는 본문"),
+        ]
+    });
+}
+
+/// 표 자체의 줄을 다시 나눴을 때는 원본과 같은 빈 호스트로 간주하지 않는다.
+/// 표의 첫 조각과 다음 쪽으로 넘어가는 줄도 새 내용으로 다시 결정해야 한다.
+#[test]
+fn editing_the_deferred_table_keeps_its_paragraph_offset() {
+    let mut core = load();
+    let original_lines = model_table(&core, 2).cells[0].paragraphs[0].line_segs.len();
+    let text = "추가 문장을 넣어 줄을 늘리는 시험입니다. ".repeat(8);
+    core.insert_text_in_cell_by_path(0, 2, &[(0, 0, 0)], 0, &text)
+        .expect("23쪽 표의 첫 셀에 삽입");
+    for batch in [false, true] {
+        if batch {
+            core.begin_batch_native().unwrap();
+            core.end_batch_native().unwrap();
+        }
+        let table = model_table(&core, 2);
+        assert!(table.cells[0].paragraphs[0].line_segs.len() > original_lines);
+        let tree = core.build_page_render_tree(22).unwrap();
+        let body = body_of(&tree.root).unwrap();
+        let frame = top_table(&tree.root, 2).expect("편집한 표 첫 조각").bbox;
+        let y = body.y
+            + (f64::from(table.outer_margin_top) + f64::from(table.common.vertical_offset))
+                * PX_PER_HU;
+        assert!(
+            (frame.y - y).abs() < 1.0,
+            "표 안을 고쳐 새로 배치하면 오프셋을 사용한다. 실제 {}, 기대 {y}",
+            frame.y
+        );
+        assert!(frame.y + frame.height <= body.y + body.height + 0.5);
+    }
+}
+
+/// 행 19의 가운데 칸 첫 줄은 10pt 상자에 11pt 문자가 있고,
+/// 다음 저장 줄이 1,600HU 전진을 입증한다. 글꼴에 맞춰 다시 키우면
+/// 뒤 두 줄이 160HU씩 밀린다. 한/글 2020 Print 22쪽의 둘째 줄 기준선은
+/// 96dpi에서 417.69px로, 원본 배치의 417.79px에 가깝다.
+#[test]
+fn unrelated_edit_keeps_attested_cell_line_advance() {
+    compare_after_unrelated_edit(|core| {
+        let tree = core.build_page_render_tree(21).unwrap();
+        let table = top_table(&tree.root, TABLE_PARA).unwrap();
+        let cell = table.children.iter().find(|n|
+            matches!(&n.node_type,RenderNodeType::TableCell(c) if c.row == 19 && c.col == TEXT_COL)
+        ).expect("22쪽 가운데 칸");
+        let mut lines = Vec::new();
+        collect_lines(cell, &mut lines);
+        lines.sort_by(|a, b| a.y.total_cmp(&b.y));
+        assert_eq!(lines.len(), 3);
+        let pitch = vec![
+            lines[0].height,
+            lines[1].y - lines[0].y,
+            lines[2].y - lines[1].y,
+        ];
+        for (observed, units) in pitch.iter().zip([1000.0, 1600.0, 1760.0]) {
+            assert!(
+                (observed - units * PX_PER_HU).abs() < PX_PER_HU,
+                "첫 줄 높이와 두 전진 {pitch:?}, 저장값 {units}HU"
+            );
+        }
+        pitch
+    });
+}
+
+/// 수정을 시작한 뒤 앞선 조각을 그렸는지와 관계없이 중첩 셀의
+/// 새 줄들이 같은 쪽에 같은 순서로 나타나야 한다.
+#[test]
+fn drawing_untouched_pieces_does_not_freeze_later_nested_edits() {
+    let render = |warm: bool| {
+        let mut core = load();
+        core.insert_text_native(0, 5, 1, "가").unwrap();
+        core.begin_batch_native().unwrap();
+        core.end_batch_native().unwrap();
+        if warm {
+            for page in 25..=27 {
+                core.build_page_render_tree(page).unwrap();
+            }
+        }
+        let Control::Table(child) = &model_table(&core, 7).cells[0].paragraphs[8].controls[0]
+        else {
+            panic!("중첩 표")
+        };
+        let ci = child
+            .cells
+            .iter()
+            .position(|c| c.row == 6 && c.col == 1)
+            .unwrap();
+        let before = child.cells[ci].paragraphs[0].line_segs.len();
+        let more = "추가 문장을 넣어 줄을 늘리는 시험입니다. ".repeat(4);
+        core.insert_text_in_cell_by_path(0, 7, &[(0, 0, 8), (0, ci, 0)], 0, &more)
+            .unwrap();
+        let Control::Table(child) = &model_table(&core, 7).cells[0].paragraphs[8].controls[0]
+        else {
+            panic!("중첩 표")
+        };
+        assert!(child.cells[ci].paragraphs[0].line_segs.len() > before);
+        assert!(core.page_count() > PDF_PAGES);
+        (25..core.page_count())
+            .map(|page| {
+                core.render_page_svg_layer_with_profile_native(
+                    page,
+                    rhwp::paint::RenderProfile::Print,
+                )
+                .unwrap()
+            })
+            .collect::<Vec<_>>()
+    };
+    let cold = render(false);
+    let warm = render(true);
+    assert_eq!(cold.len(), warm.len());
+    for (idx, (a, b)) in cold.iter().zip(&warm).enumerate() {
+        assert!(a == b, "{}쪽의 중첩 셀 편집 결과가 다름", idx + 26);
+    }
 }

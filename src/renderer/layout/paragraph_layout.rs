@@ -3941,7 +3941,7 @@ impl LayoutEngine {
                             .map_or(0.0, |s| s.spacing_after),
                     }),
                 None,
-                false,
+                None,
             );
             return;
         }
@@ -6342,7 +6342,7 @@ impl LayoutEngine {
                 recomposed.is_some() && crate::renderer::para_has_no_stored_line_segs(para),
                 vertical_spacing.or(flow_spacing),
                 None,
-                false,
+                None,
             );
         }
 
@@ -6961,7 +6961,7 @@ impl LayoutEngine {
             false,
             None,
             None,
-            false,
+            None,
         )
     }
 
@@ -6989,11 +6989,12 @@ impl LayoutEngine {
         computed_body_rows: bool,
         vertical_spacing: Option<ParagraphVerticalSpacing>,
         stored_cell_content_origin: Option<f64>,
-        cell_line_wrap_squeeze: bool,
+        cell_owner: Option<(&crate::model::table::Table, &crate::model::table::Cell)>,
     ) -> f64 {
         // 원본이 저장한 줄은 기존 저장 줄 배치 규칙을 따른다. 편집으로 생성한
         // 줄과 HWPX로 저장하면서 줄 정보가 생략된 문단은 같은 셀 정책으로 맞춘다.
-        let squeeze_reflowed_cell = cell_line_wrap_squeeze
+        let squeeze_reflowed_cell = cell_owner
+            .is_some_and(|(_, cell)| cell.line_wrap == crate::model::table::CELL_LINE_WRAP_SQUEEZE)
             && para.is_some_and(crate::renderer::para_has_no_stored_line_segs);
         // 저장 vpos가 없는 것은 첫 문단의 앞 간격이 0이라는 증거가 아니다.
         // 실제 셀의 순수 재조판 텍스트는 측정/컷 원장과 같은 flow-before를 쓴다.
@@ -7025,6 +7026,16 @@ impl LayoutEngine {
                     0.0
                 },
             })
+        });
+        // [#10555] 다른 문단의 편집만으로 저장 글줄이 전진 근거를 잃지 않는다.
+        // 렌더용으로 교체한 줄과 새로 조판한 셀은 기존 글꼴 보정을 따른다.
+        // 작은 저장 상자를 실제로 만난 문단에서 한 번만 원본을 확인한다.
+        let original_cell = std::cell::LazyCell::new(|| {
+            composed.frame_geometry.is_none()
+                && para.is_some_and(|p| !p.rebuilt_source_line_frame && p.controls.is_empty())
+                && cell_owner.is_some_and(|(table, cell)| {
+                    cell.text_direction == 0 && self.stored_plain_text_cell_frame(table, cell)
+                })
         });
         let frame_paragraph = para.map(|source| composed.paragraph_with_frame_geometry(source));
         let para = frame_paragraph.as_deref();
@@ -7913,13 +7924,25 @@ impl LayoutEngine {
                     if !text_before_picture_line
                         && max_fs > 0.0
                         && raw_lh < max_fs
-                        && !self.profile.get().session_edited()
                         && para.is_some_and(|p| {
-                            crate::renderer::stored_line_advance_attested(
+                            if !crate::renderer::stored_line_advance_attested(
                                 p,
                                 line_idx,
                                 comp_line.line_height,
-                            )
+                            ) {
+                                return false;
+                            }
+                            if !self.profile.get().session_edited() {
+                                return true;
+                            }
+                            // 위 검증은 겹친 줄도 받는다. 편집 뒤에는 다음 줄이
+                            // 저장 상자와 간격의 합만큼 정확히 전진한 경우만 쓴다.
+                            let line = &p.line_segs[line_idx];
+                            let next = &p.line_segs[line_idx + 1];
+                            line.line_spacing == comp_line.line_spacing
+                                && i64::from(next.vertical_pos) - i64::from(line.vertical_pos)
+                                    == i64::from(line.line_height) + i64::from(line.line_spacing)
+                                && *original_cell
                         })
                     {
                         return (raw_lh, hwpunit_to_px(comp_line.line_spacing, self.dpi));

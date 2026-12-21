@@ -7986,10 +7986,51 @@ impl TypesetEngine {
         // `prefill_computed_deferred_float` 가 따로 맡는다.
         // 호스트 줄 하나가 이 표 하나만 소유할 때로 한정한다. 같은 문단의 다른 표가 앞서 이어진
         // 경우 호스트 글줄과 뒤 문단은 이미 그 표의 흐름에서 놓였다.
+        // 여러 쪽에 걸친 앞 표의 마지막 조각 뒤에 남은 빈 기준 줄은
+        // 표가 다음 쪽에서 시작하기 전에 문단 기준 오프셋을 이미 소비한다.
+        // 다른 문단을 편집한 경우에도 원본 표와 그 기준 줄이 함께 남아야 한다.
+        let original_continuation_host = || {
+            let Some(PageItem::PartialTable {
+                para_index,
+                control_index,
+                end_row,
+                is_continuation: true,
+                end_cut,
+                ..
+            }) = st.current_items.last()
+            else {
+                return false;
+            };
+            let Some(Control::Table(previous)) = paragraphs_all
+                .get(*para_index)
+                .and_then(|p| p.controls.get(*control_index))
+            else {
+                return false;
+            };
+            // 셀 편집 뒤에도 공통 속성과 셀의 원본 dirty 비트는 그대로일 수 있다.
+            // 앞 표와 현재 표의 재조판 기록을 각각 확인한다.
+            st.profile.native_hwp5_layout()
+                && *para_index + 1 == para_idx
+                && *end_row == usize::from(previous.row_count)
+                && end_cut.is_empty()
+                && host_seg.vertical_pos == 0
+                && signed_hwpunit(table.common.vertical_offset) > 0
+                && !self.render_normalization.table_text_reflowed(previous)
+                && !self.render_normalization.table_text_reflowed(table)
+                && crate::renderer::float_placement::stored_hwpx_cut_owns_outer_frame(
+                    true, para, table,
+                )
+                && table.raw_ctrl_seal.is_some_and(|seal| {
+                    seal == crate::model::raw_provenance::record_digest(&table.common)
+                })
+                && crate::renderer::float_placement::stored_plain_table_source_is_current(previous)
+                && !previous.has_edited_cell_lines()
+                && !table.has_edited_cell_lines()
+        };
         let empty_stored_host = !para_has_visible_text(para)
             && matches!(para.controls.as_slice(), [Control::Table(_)])
             && (st.profile.hwp5_stored_pagination_layout() || st.profile.hwpx_stored_layout())
-            && !st.profile.session_edited()
+            && (!st.profile.session_edited() || original_continuation_host())
             && !para.stored_text_partition_is_dirty()
             && para.line_segs.iter().all(|ls| !is_synthetic_line_seg(ls));
         if !para_has_visible_text(para) && !empty_stored_host {
