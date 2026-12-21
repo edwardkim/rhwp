@@ -427,6 +427,9 @@ export class InputHandler {
     lastPageY: number;
     totalDeltaH: number;  // 누적 HWPUNIT 델타 (Undo용)
     totalDeltaV: number;
+    reorderStandalone?: boolean;
+    beforePara?: number;
+    hasMoved?: boolean;
   } | null = null;
 
   /**

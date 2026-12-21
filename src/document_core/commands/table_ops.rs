@@ -3688,6 +3688,74 @@ impl DocumentCore {
         super::super::helpers::json_i32(json, key)
     }
 
+    /// 구역 정의나 다른 본문 내용을 옮기지 않고, 표 하나를 담은 TAC 문단을 이동할 수 있는지.
+    pub fn can_move_standalone_table_native(
+        &self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        control_idx: usize,
+    ) -> bool {
+        parent_para_idx > 0 && self.document.sections.get(section_idx)
+            .and_then(|section| section.paragraphs.get(parent_para_idx))
+            .is_some_and(|para| {
+                control_idx == 0 && para.controls.len() == 1
+                    && para.text.chars().all(|ch| ch == '\u{fffc}')
+                    && matches!(&para.controls[0], Control::Table(table) if table.common.treat_as_char)
+            })
+    }
+
+    /// 표 문단을 같은 구역의 지정한 문단 앞(구역 끝 포함)으로 통째로 이동한다.
+    /// `before_para_idx`는 이동 전 문단 번호다. 이웃 문단과 개체 자체의 속성을 유지한다.
+    pub fn move_standalone_table_native(
+        &mut self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        control_idx: usize,
+        before_para_idx: usize,
+    ) -> Result<String, HwpError> {
+        if !self.can_move_standalone_table_native(section_idx, parent_para_idx, control_idx) {
+            return Err(HwpError::RenderError(
+                "이동할 수 있는 독립 표 문단이 아닙니다".into(),
+            ));
+        }
+        let count = self.document.sections[section_idx].paragraphs.len();
+        if before_para_idx == 0 || before_para_idx > count {
+            return Err(HwpError::RenderError(
+                "표 문단의 이동 위치가 범위를 벗어났습니다".into(),
+            ));
+        }
+        let target = if before_para_idx > parent_para_idx {
+            before_para_idx - 1
+        } else {
+            before_para_idx
+        };
+        if target != parent_para_idx {
+            self.materialize_managed_cell_metrics_for_edit(section_idx);
+            let first = target.min(parent_para_idx);
+            let last = target.max(parent_para_idx);
+            let hwp3_layout = self.document.layout_profile().hwp3_layout();
+            let section = &mut self.document.sections[section_idx];
+            let para = section.paragraphs.remove(parent_para_idx);
+            section.paragraphs.insert(target, para);
+            section.raw_stream = None;
+            crate::renderer::composer::recalculate_section_vpos(
+                &mut section.paragraphs,
+                first,
+                Some(first..last + 1),
+                None,
+                &self.styles,
+                self.dpi,
+                hwp3_layout,
+            );
+            self.recompose_section(section_idx);
+            self.paginate_if_needed();
+        }
+        Ok(format!(
+            "{{\"ok\":true,\"ppi\":{},\"ci\":{}}}",
+            target, control_idx
+        ))
+    }
+
     /// 표 위치 오프셋을 이동한다 (네이티브).
     ///
     /// treat_as_char(본문배치) 표의 경우, v_offset이 현재 줄 높이를 넘으면
@@ -5158,6 +5226,64 @@ mod tests {
         assert_eq!(common.width, 9000, "width at [12..16]");
         assert_eq!(common.height, 3000, "height at [16..20]");
         assert_eq!(common.horizontal_offset, 0, "h_offset at [8..12] untouched");
+    }
+}
+
+#[cfg(test)]
+mod standalone_table_move_tests {
+    use super::*;
+
+    #[test]
+    fn issue10130_move_standalone_table_retains_other_paragraphs_and_reopens() {
+        let mut core = DocumentCore::new_empty();
+        core.create_blank_document_native().unwrap();
+        core.insert_text_native(0, 0, 0, "first").unwrap();
+        core.insert_paragraph_native(0, 1).unwrap();
+        core.insert_paragraph_native(0, 2).unwrap();
+        core.insert_text_native(0, 2, 0, "after").unwrap();
+        core.insert_paragraph_native(0, 3).unwrap();
+        core.insert_text_native(0, 3, 0, "last").unwrap();
+        core.create_table_ex_native(0, 1, 0, 3, 3, true, None, None)
+            .unwrap();
+        let paragraphs = &core.document.sections[0].paragraphs;
+        let host = paragraphs
+            .iter()
+            .position(|p| p.controls.iter().any(|c| matches!(c, Control::Table(_))))
+            .unwrap();
+        let count = paragraphs.len();
+        assert!(core.can_move_standalone_table_native(0, host, 0));
+        let non_table = |core: &DocumentCore| {
+            core.document.sections[0]
+                .paragraphs
+                .iter()
+                .filter(|p| !p.controls.iter().any(|c| matches!(c, Control::Table(_))))
+                .map(|p| {
+                    (
+                        p.text.clone(),
+                        p.para_shape_id,
+                        p.style_id,
+                        p.controls.len(),
+                    )
+                })
+                .collect::<Vec<_>>()
+        };
+        let before = non_table(&core);
+        let pages = core.page_count();
+        assert!(core.move_standalone_table_native(0, host, 0, 0).is_err());
+        core.move_standalone_table_native(0, host, 0, count)
+            .unwrap();
+        assert_eq!(core.document.sections[0].paragraphs.len(), count);
+        assert_eq!(non_table(&core), before);
+        assert!(core.can_move_standalone_table_native(0, count - 1, 0));
+        assert_eq!(core.page_count(), pages);
+        let mut reopened = DocumentCore::from_bytes(&core.export_hwp_native().unwrap()).unwrap();
+        assert_eq!(non_table(&reopened), before);
+        assert_eq!(reopened.page_count(), pages);
+        reopened
+            .move_standalone_table_native(0, count - 1, 0, 1)
+            .unwrap();
+        assert!(reopened.can_move_standalone_table_native(0, 1, 0));
+        assert_eq!(non_table(&reopened), before);
     }
 }
 

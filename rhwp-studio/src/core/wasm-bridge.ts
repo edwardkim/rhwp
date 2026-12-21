@@ -2662,6 +2662,15 @@ export class WasmBridge {
     );
   }
 
+  canMoveStandaloneTable(sec: number, parentPara: number, controlIdx: number): boolean {
+    return (this.doc as any)?.canMoveStandaloneTable?.(sec, parentPara, controlIdx) ?? false;
+  }
+
+  moveStandaloneTable(sec: number, parentPara: number, controlIdx: number, beforePara: number): { ok: boolean; ppi: number; ci: number } {
+    if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
+    return JSON.parse((this.doc as any).moveStandaloneTable(sec, parentPara, controlIdx, beforePara));
+  }
+
   moveTableOffset(sec: number, parentPara: number, controlIdx: number, deltaH: number, deltaV: number): { ok: boolean; ppi: number; ci: number } {
     if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
     return JSON.parse(this.doc.moveTableOffset(sec, parentPara, controlIdx, deltaH, deltaV));
