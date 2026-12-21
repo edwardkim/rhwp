@@ -7134,12 +7134,13 @@ impl TypesetEngine {
             let occupied = i64::from(table.common.height)
                 + i64::from(table.outer_margin_top)
                 + i64::from(table.outer_margin_bottom);
-            // 앞 표가 확정한 단 축에 놓인 후속 표는 음수 줄간격도
-            // 줄 전진의 일부다. 원점 대조를 통과한 줄만 그 끝을 공유한다.
-            let follows_stored_frame = line.line_spacing < 0
+            // 2024 조판에서 실제로 앵커를 회수한 단만 옮겨진 원점을 쓴다.
+            // 회수하지 않은 단은 음수 간격이 있는 표의 기존 배치를 유지한다.
+            let follows_reclaimed_frame = line.line_spacing < 0
+                && st.hangul2024_reclaimed > 0.0
                 && i64::from(line.line_height) + i64::from(line.line_spacing) > 0
                 && st.stored_tac_line_frame(para, None, styles).is_some();
-            ((line.line_spacing >= 0 || follows_stored_frame)
+            ((line.line_spacing >= 0 || follows_reclaimed_frame)
                 && i64::from(line.line_height) == occupied
                 && (fmt.line_heights[owner] - hwpunit_to_px(line.line_height, self.dpi)).abs()
                     <= self.dpi / 7200.0
