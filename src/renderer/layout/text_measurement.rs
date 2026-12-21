@@ -2604,16 +2604,20 @@ fn measure_scalar_advance<'a>(
             && original_glyph_face.map(String::as_str) == Some("한양신명조"))
         .then(|| font_metrics_data::find_metric_decision("Haansoft Batang", false, false))
         .flatten();
-        // 구형 HWP5에서 세 글꼴 슬롯이 독립적이다. 한컴 2020 Print의
-        // 중첩 표 T7은 U+2027에 반각을 쓰고, 농업·화학 보고서는 좁은
-        // 대체 획을 그려도 다음 비공백 글자를 반각 원점에 놓는다.
-        let saved_symbol_point_em = (style.legacy_hft_symbol_point
-            && source_hft
+        let sinmyeongjo_symbol = source_hft
             && !style.natural_program_metrics
             && !style.italic
+            && original_glyph_face.map(String::as_str) == Some("한양신명조");
+        // 구형 HWP5의 반각 기호와 한글 2024에서 원본 기호를 그린 경우다.
+        // #1180 26쪽의 Type3 U+2027은 /Widths 500이다. 한컴 2020의
+        // 한컴바탕 대체 전진은 기존 글꼴 표에서 구한다(#10151).
+        let saved_symbol_point_em = (sinmyeongjo_symbol
             && chars[i] == '\u{2027}'
-            && original_glyph_face.map(String::as_str) == Some("한양신명조"))
-        .then_some(0.5);
+            && (style.legacy_hft_symbol_point
+                || (style.hangul2024_layout
+                    && !style.source_hwp3_hft_bold
+                    && !style.glyph_fallback_advance_explicit)))
+            .then_some(0.5);
         // 한컴 2024 Print 는 한컴바탕(HFT 가 아닌 선언)의 낫표 「」 와 겹낫표형 괄호 【】 를
         // 함초롬바탕 프로그램으로 그리고 그 전진(500/1000em)을 쓴다. 한컴 2020·2022 Print 는
         // 같은 글자를 Haansoft Batang 의 1em 으로 그린다.
@@ -2670,10 +2674,6 @@ fn measure_scalar_advance<'a>(
         // HWP3 원본(과 그 변환본)의 HFT 슬롯은 한컴 2020 도 원본 프로그램으로 1em 을
         // 전진한다(SO-SUEOP 엔진 2020 재출력 26·31쪽 `∙` 7.92pt @ 7.92pt, 이름 없는 Type3).
         // `•` 대체 판정과 같은 `source_hwp3_hft_bold` 원본 계약으로 구분한다.
-        let sinmyeongjo_symbol = source_hft
-            && !style.natural_program_metrics
-            && !style.italic
-            && original_glyph_face.map(String::as_str) == Some("한양신명조");
         let round_marker = matches!(chars[i], '\u{2218}' | '\u{2219}');
         // 한/글 2007 HWP5의 음수 자간 원형 기호는 한컴 2020 Print에서도
         // 원본 칸으로 전진한다(농업직업교육 보고서 198·476·485쪽).

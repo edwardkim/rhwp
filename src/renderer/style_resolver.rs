@@ -642,12 +642,34 @@ pub(crate) fn resolve_styles_with_environment(
                             },
                         )
                     });
+                    // 원본의 실제 폭 표가 있는 TTF에서 전진 보존을 선택하면
+                    // 문서가 지정한 별도 표시용 TTF가 원본 조판 폭을 덮지 않는다.
+                    let measured_source_ttf = original.alt_type == Some(1)
+                        && source_metric_table.is_some()
+                        && source_font.is_some_and(|face| face.native_program.is_none())
+                        && source_font
+                            .and_then(|font| font.subst_font.as_ref())
+                            .is_some_and(|sub| {
+                                sub.font_type == 1
+                                    && !sub.is_embedded
+                                    && source_face.is_some_and(|source| {
+                                        source != sub.face.trim()
+                                            && environment.and_then(|env| {
+                                                env.selected_program_query_for(
+                                                    source,
+                                                    lang,
+                                                    shape.font_ids[lang],
+                                                )
+                                            }) == Some(sub.face.trim())
+                                    })
+                            });
                     // 자동 표시용 선택은 저장된 원본 HFT 메트릭의 변경이 아니다.
                     let keep_source_metrics = !primary_true_type_program
                         && preserve_source_metrics
                         && (original.alt_type == Some(2)
                             || style.font_families_source_hft[lang]
                             || gulim_with_hanyang_metrics
+                            || measured_source_ttf
                             || verified_legacy_widths_with_explicit_fallback)
                         && original.embedded != Some(true)
                         && (source_metric_table.is_some()
