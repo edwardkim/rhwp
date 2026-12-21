@@ -2556,8 +2556,14 @@ fn measure_scalar_advance<'a>(
             '\u{2022}' | '\u{2219}' => {
                 // 한컴 2020 Print: 한글 2010 계열 저장본의 기호 슬롯 굵은 •도
                 // 한컴바탕으로 공급된다(지식재산 통계 보고서 133쪽, 12pt에서 5.16pt 전진).
+                // 장평 90%, 자간 0%인 화학물질 보고서 91쪽의 굵은 기호는
+                // 원본 칸을 유지한다. 구형의 추가 보정은 확인된 전각 장평·음수 자간에 한정한다.
                 (style.hangul2024_layout
-                    || (style.legacy_hft_symbol_point && style.bold && chars[i] == '\u{2022}'))
+                    || (style.legacy_hft_symbol_point
+                        && style.bold
+                        && style.ratio == 1.0
+                        && style.letter_spacing < 0.0
+                        && chars[i] == '\u{2022}'))
                     && !style.source_hwp3_hft_bold
                     && !style.latin_slot_gulim_supply
                     && (supplied_batang
