@@ -854,11 +854,11 @@ pub(crate) fn resolve_styles_with_environment(
         Ok(()) => (),
         Err(never) => match never {},
     }
-    // 문서 이슈 #1185. 옛 저장 줄의 굵기 전진 여부는 문단 전체를 다시
-    // 끊어 대조한다. FACE_NAME의 유형만으로 저장 줄을 폐기하지 않는다.
+    // #1185·#1180의 한글 2010·2022 저장본도 인쇄 세대가 바뀌면
+    // 굵기 전진이 달라진다. 문단 전체의 저장 경계를 재현해야만 갱신한다.
     if styles.hangul2024_layout
         && document.provenance.format == crate::model::provenance::SourceFormat::Hwp5
-        && document.provenance.stored_rows_before_hancom_2020
+        && styles.stored_rows_before_hancom_2024
         && !styles.word_compat_target
     {
         for (cs, shape) in styles
