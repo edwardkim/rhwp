@@ -8,6 +8,21 @@ fn issue10192_caption_public_setters_survive_reopen() {
     let data = include_bytes!("../../samples/issue10192/caption-fields.hwpx");
     let mut core = DocumentCore::from_bytes(data).unwrap();
     let (fields, lists) = core.collect_fields_and_lists();
+    let names: Vec<_> = fields
+        .iter()
+        .map(|field| field.field.field_name().unwrap())
+        .collect();
+    assert_eq!(
+        names,
+        [
+            "TABLE_CAP0",
+            "CELL1",
+            "CELL2",
+            "PIC_CAP3",
+            "TABLE_CAP4",
+            "CELL5"
+        ]
+    );
     for field in &fields {
         let list = lists
             .iter()
