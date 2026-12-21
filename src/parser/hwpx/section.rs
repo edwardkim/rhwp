@@ -5498,6 +5498,9 @@ fn parse_ctrl(
                     b"hiddenComment" => {
                         let ctrl = parse_ctrl_hidden_comment(reader)?;
                         controls.push(ctrl);
+                        // 숨은 설명의 본문은 subList에만 있다. 바깥 문단에는
+                        // tcmt의 8유닛 자리만 두어 저장할 때의 제어 순서를 보존한다.
+                        text_parts.push("\u{0002}".to_string());
                     }
                     // 찾아보기 표식 — 책갈피와 같이 8 유닛 자리를 차지한다. 한컴 산출물
                     // 실측(06926 section3 문단 347): 텍스트 342자에 표식 3개인데 lineseg
