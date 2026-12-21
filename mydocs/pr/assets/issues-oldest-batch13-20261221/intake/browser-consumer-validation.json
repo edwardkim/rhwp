@@ -1,0 +1,1226 @@
+{
+  "product_head": "0002ca6849018a194b892136a215c3c28455ee46",
+  "normal_local_detection": {
+    "browser": "Chrome/159.0.8154.112",
+    "wasm_hashes": [
+      "1a8ddff96a4e6fea1562307c201c482fbd1705bfe32aab55df068443fca49f56"
+    ],
+    "profiles": [
+      "screen",
+      "print"
+    ],
+    "local_font_records": [
+      1635
+    ],
+    "captured": 60,
+    "actual_backend_counts": {
+      "canvas2d": 24,
+      "canvaskit-compat": 18,
+      "canvaskit-default": 18
+    },
+    "fallback": [
+      {
+        "sample": "10077-equations",
+        "profile": "screen",
+        "backend": "canvaskit-compat",
+        "actual": "canvas2d",
+        "evidence": {
+          "reason": "canvaskitResourcePreparationFailed",
+          "missingFonts": [
+            "HancomEQN"
+          ],
+          "actualBackend": "canvas2d"
+        }
+      },
+      {
+        "sample": "10077-equations",
+        "profile": "screen",
+        "backend": "canvaskit-default",
+        "actual": "canvas2d",
+        "evidence": {
+          "reason": "canvaskitResourcePreparationFailed",
+          "missingFonts": [
+            "HancomEQN"
+          ],
+          "actualBackend": "canvas2d"
+        }
+      },
+      {
+        "sample": "10077-equations",
+        "profile": "print",
+        "backend": "canvaskit-compat",
+        "actual": "canvas2d",
+        "evidence": {
+          "reason": "canvaskitResourcePreparationFailed",
+          "missingFonts": [
+            "HancomEQN"
+          ],
+          "actualBackend": "canvas2d"
+        }
+      },
+      {
+        "sample": "10077-equations",
+        "profile": "print",
+        "backend": "canvaskit-default",
+        "actual": "canvas2d",
+        "evidence": {
+          "reason": "canvaskitResourcePreparationFailed",
+          "missingFonts": [
+            "HancomEQN"
+          ],
+          "actualBackend": "canvas2d"
+        }
+      }
+    ],
+    "fallback_checks": {
+      "total": 4,
+      "passed": 4,
+      "failed": 0
+    },
+    "parity_mode": "reportOnly",
+    "parity": {
+      "total": 36,
+      "compared": 36,
+      "passed": 20,
+      "failed": 16,
+      "missing": 0,
+      "errors": 0,
+      "identityMismatches": 0
+    },
+    "parity_by_category": [
+      {
+        "category": "batch13",
+        "total": 20,
+        "compared": 20,
+        "passed": 20,
+        "failed": 0,
+        "missing": 0,
+        "errors": 0,
+        "identityMismatches": 0,
+        "worstSelectedDiffRatio": 0.002121526421422702,
+        "worstTolerantDiffRatio": 0.002121526421422702,
+        "worstMaxChannelDelta": 255
+      },
+      {
+        "category": "source-pr",
+        "total": 16,
+        "compared": 16,
+        "passed": 0,
+        "failed": 16,
+        "missing": 0,
+        "errors": 0,
+        "identityMismatches": 0,
+        "worstSelectedDiffRatio": 0.11132064458483187,
+        "worstTolerantDiffRatio": 0.11132064458483187,
+        "worstMaxChannelDelta": 255
+      }
+    ],
+    "hard_replay_violations": 0,
+    "captures": [
+      {
+        "sample": "10072-equations",
+        "page": 1,
+        "profile": "screen",
+        "requested_backend": "canvas2d",
+        "actual_backend": "canvas2d",
+        "artifact": {
+          "sha256": "fe0c001a1fc8abae66551632752e4cc531f7386fd26618b4c803e805bdf63afd",
+          "sizeBytes": 9991,
+          "width": 794,
+          "height": 1123
+        }
+      },
+      {
+        "sample": "10072-equations",
+        "page": 1,
+        "profile": "screen",
+        "requested_backend": "canvaskit-compat",
+        "actual_backend": "canvaskit-compat",
+        "artifact": {
+          "sha256": "0038b82530da7bda2dd28a7143216d091c8c21d56363e6926733a07bd9dcf557",
+          "sizeBytes": 9530,
+          "width": 794,
+          "height": 1123
+        }
+      },
+      {
+        "sample": "10072-equations",
+        "page": 1,
+        "profile": "screen",
+        "requested_backend": "canvaskit-default",
+        "actual_backend": "canvaskit-default",
+        "artifact": {
+          "sha256": "0038b82530da7bda2dd28a7143216d091c8c21d56363e6926733a07bd9dcf557",
+          "sizeBytes": 9530,
+          "width": 794,
+          "height": 1123
+        }
+      },
+      {
+        "sample": "10072-equations",
+        "page": 1,
+        "profile": "print",
+        "requested_backend": "canvas2d",
+        "actual_backend": "canvas2d",
+        "artifact": {
+          "sha256": "fa59cf475c8b13e927c22b262bdfc9aae7cf2b38d6db89cfcfc1b9c57f4f7325",
+          "sizeBytes": 9764,
+          "width": 794,
+          "height": 1122
+        }
+      },
+      {
+        "sample": "10072-equations",
+        "page": 1,
+        "profile": "print",
+        "requested_backend": "canvaskit-compat",
+        "actual_backend": "canvaskit-compat",
+        "artifact": {
+          "sha256": "cc6e0681f8dde5982824682e673dcc0140521327c0254fc346efa1a71bc666cf",
+          "sizeBytes": 9310,
+          "width": 794,
+          "height": 1122
+        }
+      },
+      {
+        "sample": "10072-equations",
+        "page": 1,
+        "profile": "print",
+        "requested_backend": "canvaskit-default",
+        "actual_backend": "canvaskit-default",
+        "artifact": {
+          "sha256": "cc6e0681f8dde5982824682e673dcc0140521327c0254fc346efa1a71bc666cf",
+          "sizeBytes": 9310,
+          "width": 794,
+          "height": 1122
+        }
+      },
+      {
+        "sample": "10075-mixed-inline",
+        "page": 1,
+        "profile": "screen",
+        "requested_backend": "canvas2d",
+        "actual_backend": "canvas2d",
+        "artifact": {
+          "sha256": "56c298ee4055a20afe036c948299685f47dd29cae3a02fde315ae9e6f6b68cd8",
+          "sizeBytes": 9400,
+          "width": 794,
+          "height": 1123
+        }
+      },
+      {
+        "sample": "10075-mixed-inline",
+        "page": 1,
+        "profile": "screen",
+        "requested_backend": "canvaskit-compat",
+        "actual_backend": "canvaskit-compat",
+        "artifact": {
+          "sha256": "2fc440e2e700f866fe71a9b3f99bfaa5d469094bfeb05dbeb10d1863a8752f0b",
+          "sizeBytes": 8926,
+          "width": 794,
+          "height": 1123
+        }
+      },
+      {
+        "sample": "10075-mixed-inline",
+        "page": 1,
+        "profile": "screen",
+        "requested_backend": "canvaskit-default",
+        "actual_backend": "canvaskit-default",
+        "artifact": {
+          "sha256": "2fc440e2e700f866fe71a9b3f99bfaa5d469094bfeb05dbeb10d1863a8752f0b",
+          "sizeBytes": 8926,
+          "width": 794,
+          "height": 1123
+        }
+      },
+      {
+        "sample": "10075-mixed-inline",
+        "page": 1,
+        "profile": "print",
+        "requested_backend": "canvas2d",
+        "actual_backend": "canvas2d",
+        "artifact": {
+          "sha256": "98cb5237f01cee1e108c23f3b4afd0705e10ef705020ea18647d1db5a9c1604b",
+          "sizeBytes": 9153,
+          "width": 794,
+          "height": 1122
+        }
+      },
+      {
+        "sample": "10075-mixed-inline",
+        "page": 1,
+        "profile": "print",
+        "requested_backend": "canvaskit-compat",
+        "actual_backend": "canvaskit-compat",
+        "artifact": {
+          "sha256": "86c7cde6360a208908553c15c8bce08b4ffaa032585e3fac2fe0a66ad5656b1f",
+          "sizeBytes": 8686,
+          "width": 794,
+          "height": 1122
+        }
+      },
+      {
+        "sample": "10075-mixed-inline",
+        "page": 1,
+        "profile": "print",
+        "requested_backend": "canvaskit-default",
+        "actual_backend": "canvaskit-default",
+        "artifact": {
+          "sha256": "86c7cde6360a208908553c15c8bce08b4ffaa032585e3fac2fe0a66ad5656b1f",
+          "sizeBytes": 8686,
+          "width": 794,
+          "height": 1122
+        }
+      },
+      {
+        "sample": "10077-equations",
+        "page": 1,
+        "profile": "screen",
+        "requested_backend": "canvas2d",
+        "actual_backend": "canvas2d",
+        "artifact": {
+          "sha256": "89baeeb76ac23ee266cf610a9a12e6ecd52145590df97bebf1ffc5a40a8229c2",
+          "sizeBytes": 12111,
+          "width": 794,
+          "height": 1123
+        }
+      },
+      {
+        "sample": "10077-equations",
+        "page": 1,
+        "profile": "screen",
+        "requested_backend": "canvaskit-compat",
+        "actual_backend": "canvas2d",
+        "artifact": {
+          "sha256": "89baeeb76ac23ee266cf610a9a12e6ecd52145590df97bebf1ffc5a40a8229c2",
+          "sizeBytes": 12111,
+          "width": 794,
+          "height": 1123
+        }
+      },
+      {
+        "sample": "10077-equations",
+        "page": 1,
+        "profile": "screen",
+        "requested_backend": "canvaskit-default",
+        "actual_backend": "canvas2d",
+        "artifact": {
+          "sha256": "89baeeb76ac23ee266cf610a9a12e6ecd52145590df97bebf1ffc5a40a8229c2",
+          "sizeBytes": 12111,
+          "width": 794,
+          "height": 1123
+        }
+      },
+      {
+        "sample": "10077-equations",
+        "page": 1,
+        "profile": "print",
+        "requested_backend": "canvas2d",
+        "actual_backend": "canvas2d",
+        "artifact": {
+          "sha256": "02e7ba834908b617e392f6ff7844a7f9b4cf8f94a12edf1284feb7643f96badf",
+          "sizeBytes": 11894,
+          "width": 794,
+          "height": 1122
+        }
+      },
+      {
+        "sample": "10077-equations",
+        "page": 1,
+        "profile": "print",
+        "requested_backend": "canvaskit-compat",
+        "actual_backend": "canvas2d",
+        "artifact": {
+          "sha256": "02e7ba834908b617e392f6ff7844a7f9b4cf8f94a12edf1284feb7643f96badf",
+          "sizeBytes": 11894,
+          "width": 794,
+          "height": 1122
+        }
+      },
+      {
+        "sample": "10077-equations",
+        "page": 1,
+        "profile": "print",
+        "requested_backend": "canvaskit-default",
+        "actual_backend": "canvas2d",
+        "artifact": {
+          "sha256": "02e7ba834908b617e392f6ff7844a7f9b4cf8f94a12edf1284feb7643f96badf",
+          "sizeBytes": 11894,
+          "width": 794,
+          "height": 1122
+        }
+      },
+      {
+        "sample": "10121-equations",
+        "page": 1,
+        "profile": "screen",
+        "requested_backend": "canvas2d",
+        "actual_backend": "canvas2d",
+        "artifact": {
+          "sha256": "b110134e1a32c42dec5741129f396125b6f3fa8064417c2f9b58bb6da93cbc51",
+          "sizeBytes": 8747,
+          "width": 794,
+          "height": 1123
+        }
+      },
+      {
+        "sample": "10121-equations",
+        "page": 1,
+        "profile": "screen",
+        "requested_backend": "canvaskit-compat",
+        "actual_backend": "canvaskit-compat",
+        "artifact": {
+          "sha256": "5b8e69aa763031fb8d4fb4a30ad749d707e6b9c3045dadfea26497b7548de0d9",
+          "sizeBytes": 8435,
+          "width": 794,
+          "height": 1123
+        }
+      },
+      {
+        "sample": "10121-equations",
+        "page": 1,
+        "profile": "screen",
+        "requested_backend": "canvaskit-default",
+        "actual_backend": "canvaskit-default",
+        "artifact": {
+          "sha256": "5b8e69aa763031fb8d4fb4a30ad749d707e6b9c3045dadfea26497b7548de0d9",
+          "sizeBytes": 8435,
+          "width": 794,
+          "height": 1123
+        }
+      },
+      {
+        "sample": "10121-equations",
+        "page": 1,
+        "profile": "print",
+        "requested_backend": "canvas2d",
+        "actual_backend": "canvas2d",
+        "artifact": {
+          "sha256": "5eebacdf659a55969f7e351fa33d11ae4594cdfa5b5e5279bec4b38b9a7b7213",
+          "sizeBytes": 8502,
+          "width": 794,
+          "height": 1122
+        }
+      },
+      {
+        "sample": "10121-equations",
+        "page": 1,
+        "profile": "print",
+        "requested_backend": "canvaskit-compat",
+        "actual_backend": "canvaskit-compat",
+        "artifact": {
+          "sha256": "254ac499982162c570edc32d46da08d745ba04b1d16724455087ed7690dfc3cd",
+          "sizeBytes": 8181,
+          "width": 794,
+          "height": 1122
+        }
+      },
+      {
+        "sample": "10121-equations",
+        "page": 1,
+        "profile": "print",
+        "requested_backend": "canvaskit-default",
+        "actual_backend": "canvaskit-default",
+        "artifact": {
+          "sha256": "254ac499982162c570edc32d46da08d745ba04b1d16724455087ed7690dfc3cd",
+          "sizeBytes": 8181,
+          "width": 794,
+          "height": 1122
+        }
+      },
+      {
+        "sample": "repro_a_nols",
+        "page": 1,
+        "profile": "screen",
+        "requested_backend": "canvas2d",
+        "actual_backend": "canvas2d",
+        "artifact": {
+          "sha256": "eb06dedb2e78101746491025e6330f0c8ff9006fee7fce2a5649fce05ebe971d",
+          "sizeBytes": 12335,
+          "width": 794,
+          "height": 1123
+        }
+      },
+      {
+        "sample": "repro_a_nols",
+        "page": 1,
+        "profile": "screen",
+        "requested_backend": "canvaskit-compat",
+        "actual_backend": "canvaskit-compat",
+        "artifact": {
+          "sha256": "a5ea82084f076aab2fd3462c61f43a6517932bd2c4e959644893a6aebe5b7358",
+          "sizeBytes": 10786,
+          "width": 794,
+          "height": 1123
+        }
+      },
+      {
+        "sample": "repro_a_nols",
+        "page": 1,
+        "profile": "screen",
+        "requested_backend": "canvaskit-default",
+        "actual_backend": "canvaskit-default",
+        "artifact": {
+          "sha256": "a5ea82084f076aab2fd3462c61f43a6517932bd2c4e959644893a6aebe5b7358",
+          "sizeBytes": 10786,
+          "width": 794,
+          "height": 1123
+        }
+      },
+      {
+        "sample": "repro_a_nols",
+        "page": 1,
+        "profile": "print",
+        "requested_backend": "canvas2d",
+        "actual_backend": "canvas2d",
+        "artifact": {
+          "sha256": "8b4a5fd9c2046ad6f10ff619ce069f3904002b7e3110bbe2c4aa35a2ccee953b",
+          "sizeBytes": 12094,
+          "width": 794,
+          "height": 1122
+        }
+      },
+      {
+        "sample": "repro_a_nols",
+        "page": 1,
+        "profile": "print",
+        "requested_backend": "canvaskit-compat",
+        "actual_backend": "canvaskit-compat",
+        "artifact": {
+          "sha256": "2ad41d912c3f2beae025e93e84651015c292aba11074b0e2d5cd1f1734a853a7",
+          "sizeBytes": 10540,
+          "width": 794,
+          "height": 1122
+        }
+      },
+      {
+        "sample": "repro_a_nols",
+        "page": 1,
+        "profile": "print",
+        "requested_backend": "canvaskit-default",
+        "actual_backend": "canvaskit-default",
+        "artifact": {
+          "sha256": "2ad41d912c3f2beae025e93e84651015c292aba11074b0e2d5cd1f1734a853a7",
+          "sizeBytes": 10540,
+          "width": 794,
+          "height": 1122
+        }
+      },
+      {
+        "sample": "repro_unpositioned_eq_nolineseg",
+        "page": 1,
+        "profile": "screen",
+        "requested_backend": "canvas2d",
+        "actual_backend": "canvas2d",
+        "artifact": {
+          "sha256": "e5489aff4493d6ec54ec6f558e7d401b398a51ba1f6c9d7b55a74c319aca4b62",
+          "sizeBytes": 9911,
+          "width": 794,
+          "height": 1123
+        }
+      },
+      {
+        "sample": "repro_unpositioned_eq_nolineseg",
+        "page": 1,
+        "profile": "screen",
+        "requested_backend": "canvaskit-compat",
+        "actual_backend": "canvaskit-compat",
+        "artifact": {
+          "sha256": "ba22fcb6dcdcdc3310febb97c17e0b36e82585ee378a1ac239fe16bf10e30241",
+          "sizeBytes": 9226,
+          "width": 794,
+          "height": 1123
+        }
+      },
+      {
+        "sample": "repro_unpositioned_eq_nolineseg",
+        "page": 1,
+        "profile": "screen",
+        "requested_backend": "canvaskit-default",
+        "actual_backend": "canvaskit-default",
+        "artifact": {
+          "sha256": "ba22fcb6dcdcdc3310febb97c17e0b36e82585ee378a1ac239fe16bf10e30241",
+          "sizeBytes": 9226,
+          "width": 794,
+          "height": 1123
+        }
+      },
+      {
+        "sample": "repro_unpositioned_eq_nolineseg",
+        "page": 1,
+        "profile": "print",
+        "requested_backend": "canvas2d",
+        "actual_backend": "canvas2d",
+        "artifact": {
+          "sha256": "8faba037e90e50436fab898452ff58302936d75122d0db142c5a96a185625992",
+          "sizeBytes": 9611,
+          "width": 794,
+          "height": 1122
+        }
+      },
+      {
+        "sample": "repro_unpositioned_eq_nolineseg",
+        "page": 1,
+        "profile": "print",
+        "requested_backend": "canvaskit-compat",
+        "actual_backend": "canvaskit-compat",
+        "artifact": {
+          "sha256": "f9276bdde38a066a27cf676de1ada9c2930682a8d4a70acbfd9a0bd36641624b",
+          "sizeBytes": 8920,
+          "width": 794,
+          "height": 1122
+        }
+      },
+      {
+        "sample": "repro_unpositioned_eq_nolineseg",
+        "page": 1,
+        "profile": "print",
+        "requested_backend": "canvaskit-default",
+        "actual_backend": "canvaskit-default",
+        "artifact": {
+          "sha256": "f9276bdde38a066a27cf676de1ada9c2930682a8d4a70acbfd9a0bd36641624b",
+          "sizeBytes": 8920,
+          "width": 794,
+          "height": 1122
+        }
+      },
+      {
+        "sample": "afterschool",
+        "page": 1,
+        "profile": "screen",
+        "requested_backend": "canvas2d",
+        "actual_backend": "canvas2d",
+        "artifact": {
+          "sha256": "73a1729311047913495285b7e5b4ea0b33cf3e2c21e17ab8e03789627afc04ad",
+          "sizeBytes": 183648,
+          "width": 794,
+          "height": 1123
+        }
+      },
+      {
+        "sample": "afterschool",
+        "page": 1,
+        "profile": "screen",
+        "requested_backend": "canvaskit-compat",
+        "actual_backend": "canvaskit-compat",
+        "artifact": {
+          "sha256": "d15a1668f9e20c6b3b83251dbd701402b5ce4d11c4506b1301439e3dcebad8fe",
+          "sizeBytes": 170340,
+          "width": 794,
+          "height": 1123
+        }
+      },
+      {
+        "sample": "afterschool",
+        "page": 1,
+        "profile": "screen",
+        "requested_backend": "canvaskit-default",
+        "actual_backend": "canvaskit-default",
+        "artifact": {
+          "sha256": "45df47691d83805406fccce5308a4ede290f5789ac207dc337b75c2897157220",
+          "sizeBytes": 168123,
+          "width": 794,
+          "height": 1123
+        }
+      },
+      {
+        "sample": "afterschool",
+        "page": 1,
+        "profile": "print",
+        "requested_backend": "canvas2d",
+        "actual_backend": "canvas2d",
+        "artifact": {
+          "sha256": "b4d0b43fd397b5b48ea8111cdea737fdcd5c3b1f7e7444eb59fdfebc44339717",
+          "sizeBytes": 190894,
+          "width": 794,
+          "height": 1122
+        }
+      },
+      {
+        "sample": "afterschool",
+        "page": 1,
+        "profile": "print",
+        "requested_backend": "canvaskit-compat",
+        "actual_backend": "canvaskit-compat",
+        "artifact": {
+          "sha256": "d50749155c04dfb14fae8875a7df416d675adf45d5e5f64554132567f156f4fe",
+          "sizeBytes": 173262,
+          "width": 794,
+          "height": 1122
+        }
+      },
+      {
+        "sample": "afterschool",
+        "page": 1,
+        "profile": "print",
+        "requested_backend": "canvaskit-default",
+        "actual_backend": "canvaskit-default",
+        "artifact": {
+          "sha256": "d50749155c04dfb14fae8875a7df416d675adf45d5e5f64554132567f156f4fe",
+          "sizeBytes": 173262,
+          "width": 794,
+          "height": 1122
+        }
+      },
+      {
+        "sample": "evaluation-result",
+        "page": 2,
+        "profile": "screen",
+        "requested_backend": "canvas2d",
+        "actual_backend": "canvas2d",
+        "artifact": {
+          "sha256": "0429805a7fe00c835a427c7f0ff70b6aa71d343e49974b4f5ddb1404cf856331",
+          "sizeBytes": 124936,
+          "width": 794,
+          "height": 1123
+        }
+      },
+      {
+        "sample": "evaluation-result",
+        "page": 2,
+        "profile": "screen",
+        "requested_backend": "canvaskit-compat",
+        "actual_backend": "canvaskit-compat",
+        "artifact": {
+          "sha256": "696b54123d4becd77f65a38354a6e6ac651ffce2b778b98cc48b689771f5a0b2",
+          "sizeBytes": 113022,
+          "width": 794,
+          "height": 1123
+        }
+      },
+      {
+        "sample": "evaluation-result",
+        "page": 2,
+        "profile": "screen",
+        "requested_backend": "canvaskit-default",
+        "actual_backend": "canvaskit-default",
+        "artifact": {
+          "sha256": "696b54123d4becd77f65a38354a6e6ac651ffce2b778b98cc48b689771f5a0b2",
+          "sizeBytes": 113022,
+          "width": 794,
+          "height": 1123
+        }
+      },
+      {
+        "sample": "evaluation-result",
+        "page": 2,
+        "profile": "print",
+        "requested_backend": "canvas2d",
+        "actual_backend": "canvas2d",
+        "artifact": {
+          "sha256": "f680a22d5ac488aa002f71a81161d0a53a78d4aeb810fbd63822d1319327e177",
+          "sizeBytes": 123685,
+          "width": 794,
+          "height": 1122
+        }
+      },
+      {
+        "sample": "evaluation-result",
+        "page": 2,
+        "profile": "print",
+        "requested_backend": "canvaskit-compat",
+        "actual_backend": "canvaskit-compat",
+        "artifact": {
+          "sha256": "28fcdbf8668dfd57c0c1df2b7bd8ee514ee4fec4b9c316f8cd05caac720436df",
+          "sizeBytes": 111832,
+          "width": 794,
+          "height": 1122
+        }
+      },
+      {
+        "sample": "evaluation-result",
+        "page": 2,
+        "profile": "print",
+        "requested_backend": "canvaskit-default",
+        "actual_backend": "canvaskit-default",
+        "artifact": {
+          "sha256": "28fcdbf8668dfd57c0c1df2b7bd8ee514ee4fec4b9c316f8cd05caac720436df",
+          "sizeBytes": 111832,
+          "width": 794,
+          "height": 1122
+        }
+      },
+      {
+        "sample": "cabinet",
+        "page": 2,
+        "profile": "screen",
+        "requested_backend": "canvas2d",
+        "actual_backend": "canvas2d",
+        "artifact": {
+          "sha256": "ea64d022ab6b5152720673ec6e8d97974d1145841fd288367c28409f9b846ed6",
+          "sizeBytes": 253399,
+          "width": 794,
+          "height": 1123
+        }
+      },
+      {
+        "sample": "cabinet",
+        "page": 2,
+        "profile": "screen",
+        "requested_backend": "canvaskit-compat",
+        "actual_backend": "canvaskit-compat",
+        "artifact": {
+          "sha256": "1d5fe56caa9e9e3019060f0427a6c77cc62b50b897035fbfea5d76342c90aab4",
+          "sizeBytes": 234069,
+          "width": 794,
+          "height": 1123
+        }
+      },
+      {
+        "sample": "cabinet",
+        "page": 2,
+        "profile": "screen",
+        "requested_backend": "canvaskit-default",
+        "actual_backend": "canvaskit-default",
+        "artifact": {
+          "sha256": "1d5fe56caa9e9e3019060f0427a6c77cc62b50b897035fbfea5d76342c90aab4",
+          "sizeBytes": 234069,
+          "width": 794,
+          "height": 1123
+        }
+      },
+      {
+        "sample": "cabinet",
+        "page": 2,
+        "profile": "print",
+        "requested_backend": "canvas2d",
+        "actual_backend": "canvas2d",
+        "artifact": {
+          "sha256": "9628c0885b012e9c74aaa43d798be58339bf5c83cd9c51e932fbbf4a4b239b8e",
+          "sizeBytes": 266257,
+          "width": 794,
+          "height": 1122
+        }
+      },
+      {
+        "sample": "cabinet",
+        "page": 2,
+        "profile": "print",
+        "requested_backend": "canvaskit-compat",
+        "actual_backend": "canvaskit-compat",
+        "artifact": {
+          "sha256": "e6420f1a4c8bb5dd5ba1a48c73fe964aca93877cf8cbe5694d32817c71ec1e60",
+          "sizeBytes": 230823,
+          "width": 794,
+          "height": 1122
+        }
+      },
+      {
+        "sample": "cabinet",
+        "page": 2,
+        "profile": "print",
+        "requested_backend": "canvaskit-default",
+        "actual_backend": "canvaskit-default",
+        "artifact": {
+          "sha256": "e6420f1a4c8bb5dd5ba1a48c73fe964aca93877cf8cbe5694d32817c71ec1e60",
+          "sizeBytes": 230823,
+          "width": 794,
+          "height": 1122
+        }
+      },
+      {
+        "sample": "spectrum",
+        "page": 1,
+        "profile": "screen",
+        "requested_backend": "canvas2d",
+        "actual_backend": "canvas2d",
+        "artifact": {
+          "sha256": "ff018b05cf07a0383a674b8dbbd48c3d9e9fe7682825e1bf3bae9a9b27efcd71",
+          "sizeBytes": 164955,
+          "width": 794,
+          "height": 1123
+        }
+      },
+      {
+        "sample": "spectrum",
+        "page": 1,
+        "profile": "screen",
+        "requested_backend": "canvaskit-compat",
+        "actual_backend": "canvaskit-compat",
+        "artifact": {
+          "sha256": "c9a056d268b8cfe425c53c957675429680232f69ed9c23336e3cafd1877c53e7",
+          "sizeBytes": 152799,
+          "width": 794,
+          "height": 1123
+        }
+      },
+      {
+        "sample": "spectrum",
+        "page": 1,
+        "profile": "screen",
+        "requested_backend": "canvaskit-default",
+        "actual_backend": "canvaskit-default",
+        "artifact": {
+          "sha256": "650e8c4a7ca3c9c9e45cf7b25ba1175cc4b3015544ce8b6d89da6851ee2d8b45",
+          "sizeBytes": 147560,
+          "width": 794,
+          "height": 1123
+        }
+      },
+      {
+        "sample": "spectrum",
+        "page": 1,
+        "profile": "print",
+        "requested_backend": "canvas2d",
+        "actual_backend": "canvas2d",
+        "artifact": {
+          "sha256": "aa9ac3a3034f547b6d8a4023354e7d78c049459e3786a32bb91fe0d58b5228c3",
+          "sizeBytes": 164614,
+          "width": 794,
+          "height": 1122
+        }
+      },
+      {
+        "sample": "spectrum",
+        "page": 1,
+        "profile": "print",
+        "requested_backend": "canvaskit-compat",
+        "actual_backend": "canvaskit-compat",
+        "artifact": {
+          "sha256": "f65386e770f20d522201582496b09c430acb298ccee37af7b774032fdf041801",
+          "sizeBytes": 150256,
+          "width": 794,
+          "height": 1122
+        }
+      },
+      {
+        "sample": "spectrum",
+        "page": 1,
+        "profile": "print",
+        "requested_backend": "canvaskit-default",
+        "actual_backend": "canvaskit-default",
+        "artifact": {
+          "sha256": "f65386e770f20d522201582496b09c430acb298ccee37af7b774032fdf041801",
+          "sizeBytes": 150256,
+          "width": 794,
+          "height": 1122
+        }
+      }
+    ]
+  },
+  "hancom_equation_font_supplied": {
+    "method": "검증 브라우저의 Local Font Access 결과에 원본 HancomEQN 프로그램 한 개를 추가 공급. 로컬 OS 설치 및 제품 코드는 변경하지 않음.",
+    "font_sha256": "9683b9dafd30cdd011101d2a870bf82630fa341c09668b9f432c52a945ae7f82",
+    "browser": "Chrome/159.0.8154.112",
+    "wasm_hashes": [
+      "1a8ddff96a4e6fea1562307c201c482fbd1705bfe32aab55df068443fca49f56"
+    ],
+    "profiles": [
+      "screen",
+      "print"
+    ],
+    "local_font_records": [
+      1636
+    ],
+    "captured": 6,
+    "actual_backend_counts": {
+      "canvas2d": 2,
+      "canvaskit-compat": 2,
+      "canvaskit-default": 2
+    },
+    "fallback": [],
+    "fallback_checks": {
+      "total": 0,
+      "passed": 0,
+      "failed": 0
+    },
+    "parity_mode": "reportOnly",
+    "parity": {
+      "total": 4,
+      "compared": 4,
+      "passed": 4,
+      "failed": 0,
+      "missing": 0,
+      "errors": 0,
+      "identityMismatches": 0
+    },
+    "parity_by_category": [
+      {
+        "category": "batch13",
+        "total": 4,
+        "compared": 4,
+        "passed": 4,
+        "failed": 0,
+        "missing": 0,
+        "errors": 0,
+        "identityMismatches": 0,
+        "worstSelectedDiffRatio": 0.001619768585244952,
+        "worstTolerantDiffRatio": 0.001619768585244952,
+        "worstMaxChannelDelta": 255
+      }
+    ],
+    "hard_replay_violations": 0,
+    "captures": [
+      {
+        "sample": "10077-equations",
+        "page": 1,
+        "profile": "screen",
+        "requested_backend": "canvas2d",
+        "actual_backend": "canvas2d",
+        "artifact": {
+          "sha256": "095221c9723825c1e977027b5e9b8421ee67d9b1c16d4127ba65223ec59db044",
+          "sizeBytes": 12713,
+          "width": 794,
+          "height": 1123
+        }
+      },
+      {
+        "sample": "10077-equations",
+        "page": 1,
+        "profile": "screen",
+        "requested_backend": "canvaskit-compat",
+        "actual_backend": "canvaskit-compat",
+        "artifact": {
+          "sha256": "604e9782076a8a2e0bb0a8cec7c7746820de4413e21240e7f3a0618deceaf3d6",
+          "sizeBytes": 11428,
+          "width": 794,
+          "height": 1123
+        }
+      },
+      {
+        "sample": "10077-equations",
+        "page": 1,
+        "profile": "screen",
+        "requested_backend": "canvaskit-default",
+        "actual_backend": "canvaskit-default",
+        "artifact": {
+          "sha256": "604e9782076a8a2e0bb0a8cec7c7746820de4413e21240e7f3a0618deceaf3d6",
+          "sizeBytes": 11428,
+          "width": 794,
+          "height": 1123
+        }
+      },
+      {
+        "sample": "10077-equations",
+        "page": 1,
+        "profile": "print",
+        "requested_backend": "canvas2d",
+        "actual_backend": "canvas2d",
+        "artifact": {
+          "sha256": "90cfba21d4771255cd7a94e2c2aaf72fdab3c5d93af2d43eb5c09ad97b3289f1",
+          "sizeBytes": 12499,
+          "width": 794,
+          "height": 1122
+        }
+      },
+      {
+        "sample": "10077-equations",
+        "page": 1,
+        "profile": "print",
+        "requested_backend": "canvaskit-compat",
+        "actual_backend": "canvaskit-compat",
+        "artifact": {
+          "sha256": "f676d38d4c421c1504aa5b2a6eee5b51c454727d3427ab43590343dfa7ec496b",
+          "sizeBytes": 11214,
+          "width": 794,
+          "height": 1122
+        }
+      },
+      {
+        "sample": "10077-equations",
+        "page": 1,
+        "profile": "print",
+        "requested_backend": "canvaskit-default",
+        "actual_backend": "canvaskit-default",
+        "artifact": {
+          "sha256": "f676d38d4c421c1504aa5b2a6eee5b51c454727d3427ab43590343dfa7ec496b",
+          "sizeBytes": 11214,
+          "width": 794,
+          "height": 1122
+        }
+      }
+    ]
+  },
+  "source_pr_browser_parity_base_engine_comparison": {
+    "engine_head": "f6b98eddf30265ef308cd05471065ca655442e9b",
+    "engine_wasm_sha256": "cb47ea36b73532b1049e29e7d121279a6e8945e344aa0aeebda399ac673fc8d5",
+    "studio_head": "0002ca6849018a194b892136a215c3c28455ee46",
+    "method": "동일 후보 Studio에 기준 devel WASM 패키지를 Vite 로컬 별칭으로 연결하고 Chrome 로컬 글꼴 인식을 재실행했다.",
+    "summary_before": {
+      "total": 16,
+      "compared": 16,
+      "passed": 0,
+      "failed": 16,
+      "missing": 0,
+      "errors": 0,
+      "identityMismatches": 0
+    },
+    "summary_after": {
+      "category": "source-pr",
+      "total": 16,
+      "compared": 16,
+      "passed": 0,
+      "failed": 16,
+      "missing": 0,
+      "errors": 0,
+      "identityMismatches": 0,
+      "worstSelectedDiffRatio": 0.11132064458483187,
+      "worstTolerantDiffRatio": 0.11132064458483187,
+      "worstMaxChannelDelta": 255
+    },
+    "rows": [
+      {
+        "sample": "afterschool",
+        "page": 1,
+        "profile": "screen",
+        "target_backend": "canvaskit-compat",
+        "before_diff_pixels": 60559,
+        "after_diff_pixels": 60559,
+        "before_diff_ratio": 0.06791699096742936,
+        "after_diff_ratio": 0.06791699096742936
+      },
+      {
+        "sample": "afterschool",
+        "page": 1,
+        "profile": "screen",
+        "target_backend": "canvaskit-default",
+        "before_diff_pixels": 61790,
+        "after_diff_pixels": 61790,
+        "before_diff_ratio": 0.06929755894049539,
+        "after_diff_ratio": 0.06929755894049539
+      },
+      {
+        "sample": "afterschool",
+        "page": 1,
+        "profile": "print",
+        "target_backend": "canvaskit-compat",
+        "before_diff_pixels": 64908,
+        "after_diff_pixels": 64908,
+        "before_diff_ratio": 0.07285927881571681,
+        "after_diff_ratio": 0.07285927881571681
+      },
+      {
+        "sample": "afterschool",
+        "page": 1,
+        "profile": "print",
+        "target_backend": "canvaskit-default",
+        "before_diff_pixels": 64908,
+        "after_diff_pixels": 64908,
+        "before_diff_ratio": 0.07285927881571681,
+        "after_diff_ratio": 0.07285927881571681
+      },
+      {
+        "sample": "evaluation-result",
+        "page": 2,
+        "profile": "screen",
+        "target_backend": "canvaskit-compat",
+        "before_diff_pixels": 44462,
+        "after_diff_pixels": 44598,
+        "before_diff_ratio": 0.04986418620508668,
+        "after_diff_ratio": 0.05001671036782996
+      },
+      {
+        "sample": "evaluation-result",
+        "page": 2,
+        "profile": "screen",
+        "target_backend": "canvaskit-default",
+        "before_diff_pixels": 44462,
+        "after_diff_pixels": 44598,
+        "before_diff_ratio": 0.04986418620508668,
+        "after_diff_ratio": 0.05001671036782996
+      },
+      {
+        "sample": "evaluation-result",
+        "page": 2,
+        "profile": "print",
+        "target_backend": "canvaskit-compat",
+        "before_diff_pixels": 44312,
+        "after_diff_pixels": 44452,
+        "before_diff_ratio": 0.04974025332596973,
+        "after_diff_ratio": 0.0498974034312603
+      },
+      {
+        "sample": "evaluation-result",
+        "page": 2,
+        "profile": "print",
+        "target_backend": "canvaskit-default",
+        "before_diff_pixels": 44312,
+        "after_diff_pixels": 44452,
+        "before_diff_ratio": 0.04974025332596973,
+        "after_diff_ratio": 0.0498974034312603
+      },
+      {
+        "sample": "cabinet",
+        "page": 2,
+        "profile": "screen",
+        "target_backend": "canvaskit-compat",
+        "before_diff_pixels": 96608,
+        "after_diff_pixels": 96608,
+        "before_diff_ratio": 0.10834598760516878,
+        "after_diff_ratio": 0.10834598760516878
+      },
+      {
+        "sample": "cabinet",
+        "page": 2,
+        "profile": "screen",
+        "target_backend": "canvaskit-default",
+        "before_diff_pixels": 96608,
+        "after_diff_pixels": 96608,
+        "before_diff_ratio": 0.10834598760516878,
+        "after_diff_ratio": 0.10834598760516878
+      },
+      {
+        "sample": "cabinet",
+        "page": 2,
+        "profile": "print",
+        "target_backend": "canvaskit-compat",
+        "before_diff_pixels": 99172,
+        "after_diff_pixels": 99172,
+        "before_diff_ratio": 0.11132064458483187,
+        "after_diff_ratio": 0.11132064458483187
+      },
+      {
+        "sample": "cabinet",
+        "page": 2,
+        "profile": "print",
+        "target_backend": "canvaskit-default",
+        "before_diff_pixels": 99172,
+        "after_diff_pixels": 99172,
+        "before_diff_ratio": 0.11132064458483187,
+        "after_diff_ratio": 0.11132064458483187
+      },
+      {
+        "sample": "spectrum",
+        "page": 1,
+        "profile": "screen",
+        "target_backend": "canvaskit-compat",
+        "before_diff_pixels": 62470,
+        "after_diff_pixels": 62470,
+        "before_diff_ratio": 0.0700601797542118,
+        "after_diff_ratio": 0.0700601797542118
+      },
+      {
+        "sample": "spectrum",
+        "page": 1,
+        "profile": "screen",
+        "target_backend": "canvaskit-default",
+        "before_diff_pixels": 62602,
+        "after_diff_pixels": 62602,
+        "before_diff_ratio": 0.07020821791216851,
+        "after_diff_ratio": 0.07020821791216851
+      },
+      {
+        "sample": "spectrum",
+        "page": 1,
+        "profile": "print",
+        "target_backend": "canvaskit-compat",
+        "before_diff_pixels": 60819,
+        "after_diff_pixels": 60819,
+        "before_diff_ratio": 0.06826937324048007,
+        "after_diff_ratio": 0.06826937324048007
+      },
+      {
+        "sample": "spectrum",
+        "page": 1,
+        "profile": "print",
+        "target_backend": "canvaskit-default",
+        "before_diff_pixels": 60819,
+        "after_diff_pixels": 60819,
+        "before_diff_ratio": 0.06826937324048007,
+        "after_diff_ratio": 0.06826937324048007
+      }
+    ],
+    "interpretation": "Report-only의 네 원 PR 문서 간 백엔드 차이는 기준 엔진에도 존재한다. 12개 대조의 차이 픽셀 수는 동일하고, #10579 평가결과서의 나머지 4개는 저장 줄·표 배치 보정 후 136~140픽셀 정도 달라진다. 이 문서의 독립 2024 Print 전쪽 raw 최저는 Native 99.85%, fresh WASM 99.80%로 개선되었다."
+  }
+}

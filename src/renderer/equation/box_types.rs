@@ -103,6 +103,8 @@ pub enum LayoutKind {
         op_x: f64,
         op_y: f64,
         op_baseline: f64,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        source_glyph: Option<Box<LayoutBox>>,
         sub: Option<Box<LayoutBox>>,
         sup: Option<Box<LayoutBox>>,
     },

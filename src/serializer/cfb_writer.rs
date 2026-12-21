@@ -369,9 +369,13 @@ where
     // HWP5 네이티브 왕복은 DOCUMENT_PROPERTIES 를 raw 로 통과시키므로 불일치가
     // 왕복해도 남는다 — 그래서 모델이 아니라 방출 바이트를 고친다.
     let emitted_sections = section_bytes_list.len().min(u16::MAX as usize) as u16;
-    let mut doc_info_bytes =
-        super::doc_info::try_serialize_doc_info(&doc.doc_info, &doc.doc_properties, storage)
-            .map_err(storage_error)?;
+    let mut doc_info_bytes = super::doc_info::try_serialize_doc_info(
+        &doc.doc_info,
+        &doc.doc_properties,
+        Some(&doc.header.version),
+        storage,
+    )
+    .map_err(storage_error)?;
     if doc.doc_properties.section_count != emitted_sections {
         // raw 통과(스트림·레코드) 경로에서도 다른 바이트를 건드리지 않도록 국소 패치.
         // 레코드가 없는 병리적 스트림에서만 모델 writer 로 재생성한다.
@@ -379,9 +383,13 @@ where
             let mut props = doc.doc_properties.clone();
             props.section_count = emitted_sections;
             props.raw_data = None;
-            doc_info_bytes =
-                super::doc_info::try_serialize_doc_info(&doc.doc_info, &props, storage)
-                    .map_err(storage_error)?;
+            doc_info_bytes = super::doc_info::try_serialize_doc_info(
+                &doc.doc_info,
+                &props,
+                Some(&doc.header.version),
+                storage,
+            )
+            .map_err(storage_error)?;
         }
     }
 

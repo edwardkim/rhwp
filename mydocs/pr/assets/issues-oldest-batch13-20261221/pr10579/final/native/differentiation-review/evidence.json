@@ -1,0 +1,46 @@
+{
+  "group": "source",
+  "issue_or_pr": "pr10579",
+  "key": "differentiation-review",
+  "backend": "native",
+  "render_product_head": "0002ca6849018a194b892136a215c3c28455ee46",
+  "pages": 2,
+  "minimum": "100.00",
+  "below_98": [],
+  "hwp": {
+    "path": "samples/policy-research-review/differentiation-review.hwp",
+    "sha256": "7cd2dee5f0d214d9dfff6a5c8d6d7201c9780a079399d9e4a62983fb09861a43"
+  },
+  "pdf": {
+    "path": "pdf/policy-research-review/differentiation-review.pdf",
+    "sha256": "cc76ea44fb6a2416f25d921b6bce14ee9d665a8775da813d51c2d0b035f9308f"
+  },
+  "comparison_profile": "print",
+  "layout_generation": "2024",
+  "raster_backend": "native-skia",
+  "tsv": "pr10579/final/native/differentiation-review/silhouette.tsv",
+  "tsv_sha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690",
+  "base_pages_measured": 0,
+  "base_minimum": null,
+  "maximum_devel_decline_pp": 0.0,
+  "measurements": [
+    {
+      "page": 1,
+      "raw_percent": 100.0,
+      "display_percent": "100.00",
+      "raw_sha256": "bbe02997d50d406a14214d6d9a71928a229a8c2b23ef8de255002bcaf5b114b6",
+      "pdf_sha256": "e28dd8c3df492f80de35e894c4810c6b554b422852e0175661a48c7b91eb82f9",
+      "unmatched_pixels": 0,
+      "base_raw_percent": null
+    },
+    {
+      "page": 2,
+      "raw_percent": 100.0,
+      "display_percent": "100.00",
+      "raw_sha256": "0f3cdbb7f6847de92fbe37653e2e20413a3de7336208969273276caea7ba6740",
+      "pdf_sha256": "796e1ee47617c0e83f1e06276fbd89d18bc29c6d3abf9b3892a89237f447a3b3",
+      "unmatched_pixels": 0,
+      "base_raw_percent": null
+    }
+  ]
+}

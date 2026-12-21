@@ -97,6 +97,7 @@ function hancomEquationFamilies(root: LayerEquationLayoutBox | undefined): Set<s
       case 'subscript': stack.push(kind.base, kind.sub); break;
       case 'subSup': stack.push(kind.base, kind.sub, kind.sup); break;
       case 'bigOp':
+        if (kind.sourceGlyph) stack.push(kind.sourceGlyph);
         if (kind.sub) stack.push(kind.sub);
         if (kind.sup) stack.push(kind.sup);
         break;

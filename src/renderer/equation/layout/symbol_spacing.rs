@@ -6,7 +6,7 @@ use super::{estimate_text_width, source_font_symbol, EqLayout, EqNode, LayoutBox
 fn operator(node: &EqNode) -> bool {
     matches!(node.ungrouped(), EqNode::Symbol(s) | EqNode::MathSymbol(s)
         if super::super::hancom_glyphs::is_operator(s) || super::super::symbols::is_binary_symbol(s)
-            || matches!(s.as_str(), "=" | "≠" | "<" | ">" | "≤" | "≥"))
+            || matches!(s.as_str(), "=" | "≠" | "<" | ">" | "≤" | "≥" | "⋯" | "…" | "∩" | "∪"))
 }
 
 /// 명시적인 공백은 자동 연산자 간격을 지우는 인접 경계가 아니다.

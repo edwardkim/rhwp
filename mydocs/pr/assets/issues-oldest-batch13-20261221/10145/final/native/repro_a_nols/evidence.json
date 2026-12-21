@@ -1,0 +1,37 @@
+{
+  "group": "direct",
+  "issue_or_pr": "10145",
+  "key": "repro_a_nols",
+  "backend": "native",
+  "render_product_head": "0002ca6849018a194b892136a215c3c28455ee46",
+  "pages": 1,
+  "minimum": "100.00",
+  "below_98": [],
+  "hwp": {
+    "path": "samples/issue10145/repro_a_nols.hwp",
+    "sha256": "c111a0861788196cbc78dc5f71038f328b740bbf2d98e24ea33fa564578e62d0"
+  },
+  "pdf": {
+    "path": "pdf/issue10145/repro_a_nols-2020.pdf",
+    "sha256": "bff9f58aff6638a5769e8c3fe586026797beabebf411f01d7a839db1d7195b66"
+  },
+  "comparison_profile": "print",
+  "layout_generation": "2022",
+  "raster_backend": "native-skia",
+  "tsv": "10145/final/native/repro_a_nols/silhouette.tsv",
+  "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+  "base_pages_measured": 1,
+  "base_minimum": "25.13",
+  "maximum_devel_decline_pp": 0.0,
+  "measurements": [
+    {
+      "page": 1,
+      "raw_percent": 100.0,
+      "display_percent": "100.00",
+      "raw_sha256": "5d0dc6df899e1e5fd6555db0552421464ca2f2c6d8c06b6ea2c41dc998020c35",
+      "pdf_sha256": "fca4574156d4e0f6bf6b340cfd85a15ff499962b69e9c458e00c2aa298f41334",
+      "unmatched_pixels": 0,
+      "base_raw_percent": 25.12802
+    }
+  ]
+}

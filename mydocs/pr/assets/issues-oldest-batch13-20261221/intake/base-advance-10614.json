@@ -1,0 +1,336 @@
+{
+  "base_at_intake": "f6b98eddf30265ef308cd05471065ca655442e9b",
+  "latest_devel": "a0cf95476704dca723b46e99681375d154241cd1",
+  "candidate_head": "0002ca6849018a194b892136a215c3c28455ee46",
+  "merge_tree": "80a500da75bc5bebff4f12ea02dc46fafded54cb",
+  "source_pr": 10614,
+  "source_head": "10d364d39b671349b48a6290b0e199e406eab696",
+  "source_pr_merged": true,
+  "overlapping_files": [
+    "src/renderer/float_placement.rs"
+  ],
+  "source_files": [
+    {
+      "path": "bindings/Native/tests/native_commands_contract.py",
+      "new_devel_blob": "2c89b86e28ed3181c607c1ee81c62878d216caaf",
+      "merge_tree_blob": "2c89b86e28ed3181c607c1ee81c62878d216caaf",
+      "identical": true
+    },
+    {
+      "path": "src/document_core/commands/document/grown_table_heights.rs",
+      "new_devel_blob": "349a5e795eaa78ed2ee9a4aaafcd11ce8be10879",
+      "merge_tree_blob": "349a5e795eaa78ed2ee9a4aaafcd11ce8be10879",
+      "identical": true
+    },
+    {
+      "path": "src/document_core/commands/table_ops.rs",
+      "new_devel_blob": "c3ebdabfae9c176e66eb8ea1ac8fee4a50f94866",
+      "merge_tree_blob": "c3ebdabfae9c176e66eb8ea1ac8fee4a50f94866",
+      "identical": true
+    },
+    {
+      "path": "src/native_host/table_object.rs",
+      "new_devel_blob": "84321a30cbed0d383a4f9c479e8f05070aa2403e",
+      "merge_tree_blob": "84321a30cbed0d383a4f9c479e8f05070aa2403e",
+      "identical": true
+    },
+    {
+      "path": "src/renderer/float_placement.rs",
+      "new_devel_blob": "5188c9a16db6f7db3e1f107181cbe95fdeaaeb1e",
+      "merge_tree_blob": "a4e11c840ad93bd7795cc3599c82a33c485f4f0e",
+      "identical": false
+    }
+  ],
+  "decision": "원 작성자의 PR #10614에서 일반 병합 완료. 중복 체리픽 없이 최신 upstream/devel의 병합 트리에서 소스 보존 확인.",
+  "overlap_analysis": "float_placement.rs에서 #10614는 새 표의 행 기반 배치 판정 함수만 추가했고, 후보가 변경한 ParagraphFloatFlow::AbsoluteOverlay 및 paragraph_end 분기는 그 함수와 별개다. 새 표의 명시 크기·저장·Native 계약 테스트 4개 경로는 upstream/devel과 병합 트리 blob이 동일하다.",
+  "static_fixture_premerge_candidate": {
+    "head": "0002ca6849018a194b892136a215c3c28455ee46",
+    "scope": "원 PR에 보관된 입력을 통합 후보의 고정 렌더러로 출력한 추가 비교. 실제 저장 명령의 새 구현은 #10614 원 PR의 테스트에 속한다.",
+    "results": {
+      "native": {
+        "documents": 9,
+        "pages": 10,
+        "cases": [
+          {
+            "case": "text-hwpx",
+            "pages": [
+              1
+            ],
+            "minimum_raw": 100.0,
+            "input_sha256": "098e180a7d9f0fcc692452b413c3c5ff09704dc5488e74d765c5ff4cd3b6ad5b",
+            "pdf_sha256": "18558f221b18021b8f4fbd74d91ff046c26c2664d33bac05e1e1195ace13b13c",
+            "font_programs": [
+              {
+                "name": "HANBatang.ttf",
+                "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+              }
+            ]
+          },
+          {
+            "case": "text-hwp",
+            "pages": [
+              1
+            ],
+            "minimum_raw": 100.0,
+            "input_sha256": "4a1ca8277e27f6f2693e839269a11f9cf97bb855b956eb6e41ce7320498e8a7f",
+            "pdf_sha256": "ac5e62c84124c862d7ea784522f86e64a6976e5dc93c85ad2ef9151f0906ab2c",
+            "font_programs": [
+              {
+                "name": "HANBatang.ttf",
+                "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+              }
+            ]
+          },
+          {
+            "case": "gap-hwpx",
+            "pages": [
+              1
+            ],
+            "minimum_raw": 100.0,
+            "input_sha256": "94e0dfa71eae12c987161b9a6d0c2586e0b14ef49acc476858e7c9637ff26f12",
+            "pdf_sha256": "8eb4f5e210ca7882ebf862a20f2793a4426995b47ed380716463a63afb9e2fbe",
+            "font_programs": [
+              {
+                "name": "HANBatang.ttf",
+                "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+              }
+            ]
+          },
+          {
+            "case": "gap-hwp",
+            "pages": [
+              1
+            ],
+            "minimum_raw": 100.0,
+            "input_sha256": "53fc4f3630d4b2136a1f2358a01921f9b09e4bdab607ed222c052ac2ee780313",
+            "pdf_sha256": "966893e5b40e6cb4878bb459d5eb25f44ce1f938175a963155dd39f831181374",
+            "font_programs": [
+              {
+                "name": "HANBatang.ttf",
+                "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+              }
+            ]
+          },
+          {
+            "case": "large-hwpx",
+            "pages": [
+              1
+            ],
+            "minimum_raw": 100.0,
+            "input_sha256": "21f169327b40110f57cefb6e7350f2b736237031fc47e5f8b761fdbaff2b6295",
+            "pdf_sha256": "ddf479eb3e852eb36ad249d02c409b0a9a90333d664ae88334f349ef09d7740f",
+            "font_programs": [
+              {
+                "name": "HANBatang.ttf",
+                "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+              }
+            ]
+          },
+          {
+            "case": "large-hwp",
+            "pages": [
+              1
+            ],
+            "minimum_raw": 100.0,
+            "input_sha256": "de3c771dfb8627e89a79c1551e71c22ae9ab0fb02bfd3f92b9479ea3acffd6a0",
+            "pdf_sha256": "03a2071d41ad1fca7d5e6fc0a03ad0e3b069433ff21e80c2ac46e57556725eb0",
+            "font_programs": [
+              {
+                "name": "HANBatang.ttf",
+                "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+              }
+            ]
+          },
+          {
+            "case": "contract-hwpx",
+            "pages": [
+              1
+            ],
+            "minimum_raw": 100.0,
+            "input_sha256": "739aeb90f21cf1249866811b1a5c52ab9f3a0a3798104a26e48d143a35475692",
+            "pdf_sha256": "be726eca381ea7c0ed1ef3ea8df87dbd405f2ef2a6c05dc0e100702d4aa685f3",
+            "font_programs": [
+              {
+                "name": "HANBatang.ttf",
+                "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+              }
+            ]
+          },
+          {
+            "case": "contract-hwp",
+            "pages": [
+              1
+            ],
+            "minimum_raw": 100.0,
+            "input_sha256": "7312430a5c58c60e7f2f8f860eb5a2e0856b1d477a2eeeb30803087ed3ad238c",
+            "pdf_sha256": "038cf0029982624503b5a29306e41c7cbd70f314356039e78a2d06f9460a524e",
+            "font_programs": [
+              {
+                "name": "HANBatang.ttf",
+                "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+              }
+            ]
+          },
+          {
+            "case": "small-text-table",
+            "pages": [
+              1,
+              2
+            ],
+            "minimum_raw": 100.0,
+            "input_sha256": "ed4ce3cd974f0f88e5062c7b5955a5cc55ef1908b24b4137274d73dfa3042d50",
+            "pdf_sha256": "dd8dd0f0fe8a87dcb35d01f3fcfdfead999dc07e7295fd4b7e40500680efb29e",
+            "font_programs": [
+              {
+                "name": "HANBatang.ttf",
+                "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+              }
+            ]
+          }
+        ]
+      },
+      "wasm": {
+        "documents": 9,
+        "pages": 10,
+        "cases": [
+          {
+            "case": "text-hwpx",
+            "pages": [
+              1
+            ],
+            "minimum_raw": 100.0,
+            "input_sha256": "098e180a7d9f0fcc692452b413c3c5ff09704dc5488e74d765c5ff4cd3b6ad5b",
+            "pdf_sha256": "18558f221b18021b8f4fbd74d91ff046c26c2664d33bac05e1e1195ace13b13c",
+            "font_programs": [
+              {
+                "name": "HANBatang.ttf",
+                "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+              }
+            ]
+          },
+          {
+            "case": "text-hwp",
+            "pages": [
+              1
+            ],
+            "minimum_raw": 100.0,
+            "input_sha256": "4a1ca8277e27f6f2693e839269a11f9cf97bb855b956eb6e41ce7320498e8a7f",
+            "pdf_sha256": "ac5e62c84124c862d7ea784522f86e64a6976e5dc93c85ad2ef9151f0906ab2c",
+            "font_programs": [
+              {
+                "name": "HANBatang.ttf",
+                "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+              }
+            ]
+          },
+          {
+            "case": "gap-hwpx",
+            "pages": [
+              1
+            ],
+            "minimum_raw": 100.0,
+            "input_sha256": "94e0dfa71eae12c987161b9a6d0c2586e0b14ef49acc476858e7c9637ff26f12",
+            "pdf_sha256": "8eb4f5e210ca7882ebf862a20f2793a4426995b47ed380716463a63afb9e2fbe",
+            "font_programs": [
+              {
+                "name": "HANBatang.ttf",
+                "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+              }
+            ]
+          },
+          {
+            "case": "gap-hwp",
+            "pages": [
+              1
+            ],
+            "minimum_raw": 100.0,
+            "input_sha256": "53fc4f3630d4b2136a1f2358a01921f9b09e4bdab607ed222c052ac2ee780313",
+            "pdf_sha256": "966893e5b40e6cb4878bb459d5eb25f44ce1f938175a963155dd39f831181374",
+            "font_programs": [
+              {
+                "name": "HANBatang.ttf",
+                "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+              }
+            ]
+          },
+          {
+            "case": "large-hwpx",
+            "pages": [
+              1
+            ],
+            "minimum_raw": 100.0,
+            "input_sha256": "21f169327b40110f57cefb6e7350f2b736237031fc47e5f8b761fdbaff2b6295",
+            "pdf_sha256": "ddf479eb3e852eb36ad249d02c409b0a9a90333d664ae88334f349ef09d7740f",
+            "font_programs": [
+              {
+                "name": "HANBatang.ttf",
+                "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+              }
+            ]
+          },
+          {
+            "case": "large-hwp",
+            "pages": [
+              1
+            ],
+            "minimum_raw": 100.0,
+            "input_sha256": "de3c771dfb8627e89a79c1551e71c22ae9ab0fb02bfd3f92b9479ea3acffd6a0",
+            "pdf_sha256": "03a2071d41ad1fca7d5e6fc0a03ad0e3b069433ff21e80c2ac46e57556725eb0",
+            "font_programs": [
+              {
+                "name": "HANBatang.ttf",
+                "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+              }
+            ]
+          },
+          {
+            "case": "contract-hwpx",
+            "pages": [
+              1
+            ],
+            "minimum_raw": 100.0,
+            "input_sha256": "739aeb90f21cf1249866811b1a5c52ab9f3a0a3798104a26e48d143a35475692",
+            "pdf_sha256": "be726eca381ea7c0ed1ef3ea8df87dbd405f2ef2a6c05dc0e100702d4aa685f3",
+            "font_programs": [
+              {
+                "name": "HANBatang.ttf",
+                "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+              }
+            ]
+          },
+          {
+            "case": "contract-hwp",
+            "pages": [
+              1
+            ],
+            "minimum_raw": 100.0,
+            "input_sha256": "7312430a5c58c60e7f2f8f860eb5a2e0856b1d477a2eeeb30803087ed3ad238c",
+            "pdf_sha256": "038cf0029982624503b5a29306e41c7cbd70f314356039e78a2d06f9460a524e",
+            "font_programs": [
+              {
+                "name": "HANBatang.ttf",
+                "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+              }
+            ]
+          },
+          {
+            "case": "small-text-table",
+            "pages": [
+              1,
+              2
+            ],
+            "minimum_raw": 100.0,
+            "input_sha256": "ed4ce3cd974f0f88e5062c7b5955a5cc55ef1908b24b4137274d73dfa3042d50",
+            "pdf_sha256": "dd8dd0f0fe8a87dcb35d01f3fcfdfead999dc07e7295fd4b7e40500680efb29e",
+            "font_programs": [
+              {
+                "name": "HANBatang.ttf",
+                "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

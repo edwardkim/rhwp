@@ -39,6 +39,7 @@ e2e 스크립트의 **단일 권위 목록**이다. 파일 추가/변경/폐기 
 | `canvaskit-periodic-borders-issue7998.test.mjs` | 상시 | active | 기존 CanvasKit 주기 테두리의 실제 dash 소비와 잉크 검사 | pdf/issue7998/periodic-borders/native-dot-widths.hwpx | 수동 | 기준 devel의 목록 누락 보완, 테스트 구현 변경 없음 |
 | `autosave-recovery.test.mjs` | 상시 | active | Task #1448 — 미저장 문서 자동 백업 복구 E2E | — | 수동 |  |
 | `blogform.test.mjs` | 상시 | active | BlogForm_BookReview.hwp 누름틀 안내문 | BlogForm_BookReview.hwp | 수동 |  |
+| `body-char-format-batch-issue10604.test.mjs` | 상시 | active | #10604 본문 여러 문단 글자 서식의 batch 한 번 적용, 실행 취소·다시 실행, 문단 하나의 종전 경로, HWP·HWPX 재열기 | 새 문서 | npm e2e:issue-10604 | dev server 필요 — run-with-vite.mjs 경유 |
 | `body-outside-click-fallback.test.mjs` | 진단 | hold | 보류 ② 본문 외곽 클릭 fallback 결함 — 가설 (b) master page 글상자 hit 확정 e2e | hwpctl_Action_Table__v1.1.hwp | 수동 | legacy-name · 보류② 이슈 종속 |
 | `body-plain-text-paste-issue8197.test.mjs` | 상시 | active | #8197 본문 400문단 배치, 형식별 재저장·복구·Undo/Redo·선택 대체 | 합성 평문 | 수동 | 실제 붙여넣기 이벤트와 WASM |
 | `bridge-lifecycle.test.mjs` | 상시 | active | Studio Bridge — 부모 페이지에서 createStudio 로 chrome·커맨드·hwpctrl 제어와 destroy 회수 | table-001.hwp | npm e2e:bridge |  |

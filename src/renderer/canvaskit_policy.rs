@@ -2174,9 +2174,16 @@ fn canvaskit_equation_layout_is_supported(layout: &LayoutBox) -> bool {
                     && child(sup, remaining_nodes)
             }
             LayoutKind::BigOp {
-                symbol, sub, sup, ..
+                symbol,
+                source_glyph,
+                sub,
+                sup,
+                ..
             } => {
                 text_supported(symbol)
+                    && source_glyph
+                        .as_deref()
+                        .is_none_or(|item| child(item, remaining_nodes))
                     && sub
                         .as_deref()
                         .is_none_or(|item| child(item, remaining_nodes))

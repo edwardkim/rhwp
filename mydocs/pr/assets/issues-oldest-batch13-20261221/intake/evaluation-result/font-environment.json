@@ -1,0 +1,12 @@
+{
+  "id": "evaluation-result-hancom-2024-print",
+  "substitutions": {},
+  "glyphFallbacks": {
+    "한양신명조": [
+      "Haansoft Batang"
+    ],
+    "HY Sinmyeongjo": [
+      "Haansoft Batang"
+    ]
+  }
+}

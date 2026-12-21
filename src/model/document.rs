@@ -265,6 +265,9 @@ pub struct DocInfo {
     pub bullet_count: u32,
     /// MemoShape 개수 (ID_MAPPINGS에 포함, 현재 파싱 미지원이지만 보존 필요)
     pub memo_shape_count: u32,
+    /// ID_MAPPINGS의 변경 추적 정의·작성자 개수 (원본 보존).
+    pub track_change_count: u32,
+    pub track_change_author_count: u32,
     /// HWPX 헤더 `<hh:refList>` 안의 `<hh:memoProperties>...</hh:memoProperties>`
     /// (또는 자기닫힘) 블록을 원본 그대로 보존한다. `extra_records`의
     /// HWPTAG_MEMO_SHAPE 바이너리는 hwpx→hwp5 변환 전용이라 hwpx→hwpx

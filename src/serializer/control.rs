@@ -3283,7 +3283,8 @@ fn serialize_list_header_with_paragraphs(
     records: &mut Vec<Record>,
 ) {
     let mut w = ByteWriter::new();
-    w.write_u16(paragraphs.len() as u16).unwrap();
+    // 독립 한컴 HWP의 tcmt LIST_HEADER: 4바이트 문단 수 슬롯과 4바이트 속성.
+    w.write_u32(paragraphs.len() as u32).unwrap();
     w.write_u32(0).unwrap(); // list_attr
 
     records.push(Record {
@@ -3293,7 +3294,7 @@ fn serialize_list_header_with_paragraphs(
         data: w.into_bytes(),
     });
 
-    serialize_paragraph_list(paragraphs, level + 1, records);
+    serialize_paragraph_list(paragraphs, level, records);
 }
 
 struct HeaderFooterListLayout {

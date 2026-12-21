@@ -319,6 +319,8 @@ impl Allocation<'_> {
             raw_stream,
             bullet_count: _,
             memo_shape_count: _,
+            track_change_count: _,
+            track_change_author_count: _,
             memo_properties_xml,
             distribute_doc_data_removed: _,
             raw_stream_dirty: _,

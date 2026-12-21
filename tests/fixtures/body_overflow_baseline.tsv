@@ -345,3 +345,8 @@ issue8483/research-536.hwp	1
 issue9817/unmunsan_ch5.hwp	2
 # #8329: 동일한 익명 원본의 기존 글상자 3.465px 본문 하단 초과 (기준/후보 1).
 issue8329/meal-table-anonymous.hwpx	1
+
+# #10579 신규 공개 원본 평가결과서 2쪽: 기준과 후보의 표 하단은 본문 바닥(1009.12px) 아래 35.23px로 같다.
+# 한컴 2024 Print·Native·fresh WASM의 아래 괘선은 모두 y=1042~1043px, raw 99.85%/99.80%.
+# 근거: mydocs/pr/assets/issues-oldest-batch13-20261221/intake/pr10579-body-overflow-baseline.json.
+policy-research-review/1371000-201100058-evaluation-result.hwp	1

@@ -964,7 +964,9 @@ impl EqLayout {
                 fs * 0.5
             }
             SpaceKind::Normal => fs * 0.33,
-            SpaceKind::Thin if self.hancom_math_face || self.implicit_legacy_font => {
+            SpaceKind::Thin
+                if self.hancom_math_face || self.hancom_eqn || self.implicit_legacy_font =>
+            {
                 // 한컴의 명시적 Thin은 BaseUnit/8을 정수 HWPUNIT로 게시한다.
                 let size = super::font_frame_metrics::base_unit_at_dpi(fs, self.dpi);
                 super::super::hwpunit_to_px((size / 8) as i32, self.dpi)

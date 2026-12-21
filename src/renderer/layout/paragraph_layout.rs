@@ -1502,6 +1502,7 @@ struct EquationTacLineVars {
     effective_col_x: f64,
     y: f64,
     baseline: f64,
+    mixed_object_center: Option<f64>,
     line_height: f64,
     line_spacing_px: f64,
     col_area_y: f64,
@@ -5975,7 +5976,21 @@ impl LayoutEngine {
                 styles.para_styles.get(comp_ref.para_style_id as usize),
                 start_line,
             )
-            .or(stored_axis_spacing);
+            .or(stored_axis_spacing)
+            .or_else(|| {
+                if self.profile.get().hwp5_stored_pagination_layout()
+                    && start_line == 0
+                    && (y_start - col_area.y).abs() < 0.5
+                {
+                    crate::renderer::reflow_spacing::top_inline_equation_spacing(
+                        para,
+                        styles.para_styles.get(comp_ref.para_style_id as usize),
+                        self.dpi,
+                    )
+                } else {
+                    None
+                }
+            });
             return self.layout_composed_paragraph_in_frame(
                 None,
                 tree,
@@ -6308,6 +6323,7 @@ impl LayoutEngine {
             effective_col_x,
             y,
             baseline,
+            mixed_object_center,
             line_height,
             line_spacing_px,
             col_area_y,
@@ -6456,7 +6472,11 @@ impl LayoutEngine {
                         crate::renderer::equation::inline_box::horizontal_metrics(eq);
                     let content_x = inline_metrics.content_origin_x(inline_x, self.dpi);
                     let content_width = hwpunit_to_px(inline_metrics.content_width_hwp, self.dpi);
-                    let eq_y = row_y + baseline - eq_baseline;
+                    let eq_y = if let Some(center) = mixed_object_center {
+                        row_y + center - eq_h * 0.5
+                    } else {
+                        row_y + baseline - eq_baseline
+                    };
                     let (eq_cell_idx, eq_cell_para_idx) = if let Some(ref ctx) = cell_ctx {
                         (
                             ctx.path.first().map(|e| e.cell_index),
@@ -6515,12 +6535,18 @@ impl LayoutEngine {
                         );
                     }
                     row_inline_x[tac_row] += tac_w;
+                } else if matches!(p.controls.get(tac_ci), Some(Control::Shape(shape)) if shape.common().treat_as_char)
+                {
+                    // The shape's own painter uses the same row slot. Its width
+                    // still precedes any equation that follows it on this row.
+                    let tac_row = tac_row_for(tac_k).min(row_inline_x.len() - 1);
+                    row_inline_x[tac_row] += tac_w;
                 }
             }
         }
 
         if let Some(borders) = borders {
-            borders.finish(tree, line_node);
+            borders.finish(tree, line_node, baseline);
         }
 
         if defer_empty_line_control_marker
@@ -6710,9 +6736,14 @@ impl LayoutEngine {
             para_style.map(|s| s.spacing_before).unwrap_or(0.0),
             self.use_hwp3_origin_flow_spacing_before.get(),
         );
-        let spacing_before = self
+        // 확정 앞 간격의 owner 는 본문 흐름의 문단 번호다. 표 칸·글상자 안 문단은 같은
+        // `para_index` 자리에 칸 안 문단 번호를 넘기므로 그 값을 소비하지 않는다
+        // (문서 이슈 #607: 쪽 첫 표 host 문단 1 의 앞 간격 20px 이 칸 안 둘째 문단에 더해졌다).
+        let confirmed_paragraph_spacing = self
             .confirmed_paragraph_spacing
             .get()
+            .filter(|_| cell_ctx.is_none());
+        let spacing_before = confirmed_paragraph_spacing
             .filter(|(owner, _)| *owner == para_index)
             .map_or(spacing_before, |(_, before)| before);
         let spacing_after = para_style.map(|s| s.spacing_after).unwrap_or(0.0);
@@ -6870,10 +6901,7 @@ impl LayoutEngine {
             if !is_column_top
                 || keep_continuation_spacing_before
                 || reapply_snap_spacing_before
-                || self
-                    .confirmed_paragraph_spacing
-                    .get()
-                    .is_some_and(|(owner, _)| owner == para_index)
+                || confirmed_paragraph_spacing.is_some_and(|(owner, _)| owner == para_index)
             {
                 y += spacing_before;
             } else if para_index == 0 && !suppress_column_top_vpos_fallback {
@@ -7595,6 +7623,13 @@ impl LayoutEngine {
                     .unwrap_or(false);
             // 도형의 흐름 높이가 저장 프레임이 아니라 `current_height` 에서 오는 줄은
             // 저장 줄 높이를 그대로 둔다 (아래 baseline 정렬 축소 제외).
+            let mixed_equation_shape_line = para.is_some_and(|p| {
+                line_tac_offsets.iter().any(|(_, _, ci)| {
+                    matches!(p.controls.get(*ci), Some(Control::Equation(e)) if e.common.treat_as_char)
+                }) && line_tac_offsets.iter().any(|(_, _, ci)| {
+                    matches!(p.controls.get(*ci), Some(Control::Shape(shape)) if shape.common().treat_as_char)
+                })
+            });
             let empty_tac_guide_has_explicit_shape_height = empty_tac_guide_line
                 && para.is_some_and(|p| {
                     line_tac_offsets.iter().any(|(_, _, ci)| {
@@ -7651,6 +7686,7 @@ impl LayoutEngine {
                 // line box를 font 높이로 접지 않는다. 큰 inline 도형과 글자가 같은
                 // 줄에 있는 경우에도 저장 baseline이 최종 글자 위치의 기준이다.
                 && empty_tac_guide_line
+                && !mixed_equation_shape_line
                 // 완전한 제어 전용 저장 스트림은 원시 슬롯으로 이 줄의 실제
                 // 개체 소유를 확인했다. 이 줄을 guide로 접으면 측정이 예약한
                 // 개체 높이를 배치가 버리고 뒤 표를 개체 위로 당긴다.
@@ -7754,26 +7790,46 @@ impl LayoutEngine {
                         })
                 }))
             .then_some(hwpunit_to_px(comp_line.baseline_distance, self.dpi));
-            let stored_equation_center = stored_object_center.filter(|_| {
-                !runs_all_whitespace
-                    && !has_tac_shape
-                    && max_fs > 0.0
-                    && para.is_some_and(|p| {
-                        line_tac_offsets_for_width.iter().all(|(_, _, ci)| {
-                            matches!(p.controls.get(*ci), Some(Control::Equation(e))
+            // Mixed inline content shares the author-selected vertical alignment.
+            // For an unsaved/reflowed row, the measured line box supplies the center.
+            let mixed_object_center = (mixed_equation_shape_line
+                && para_style.is_some_and(|style| style.vertical_alignment == 2))
+            .then(|| stored_object_center.unwrap_or(raw_lh * 0.5));
+            let stored_equation_center = stored_object_center
+                .filter(|_| {
+                    !runs_all_whitespace
+                        && !has_tac_shape
+                        && max_fs > 0.0
+                        && para.is_some_and(|p| {
+                            line_tac_offsets_for_width.iter().all(|(_, _, ci)| {
+                                matches!(p.controls.get(*ci), Some(Control::Equation(e))
                                 if e.common.treat_as_char)
+                            })
                         })
-                    })
-            });
-            let stored_shape_center = stored_object_center.filter(|_| {
-                has_tac_shape && para.is_some_and(|p| {
+                })
+                .or(mixed_object_center);
+            let shape_only_objects = has_tac_shape
+                && !line_tac_offsets_for_width.is_empty()
+                && para.is_some_and(|p| {
                     line_tac_offsets_for_width.iter().all(|(_, _, ci)| {
                         matches!(p.controls.get(*ci), Some(Control::Shape(shape))
                             if shape.common().treat_as_char
-                              && !matches!(shape.as_ref(), crate::model::shape::ShapeObject::Picture(_)))
+                            && !matches!(shape.as_ref(), crate::model::shape::ShapeObject::Picture(_)))
                     })
-                })
-            });
+                });
+            // 재조판한 가운데 정렬의 텍스트·도형 줄에도 저장 줄과 같은 정렬점을
+            // 적용한다. 한컴 재저장본은 줄 높이 1560HU, BL 780HU를 발행한다.
+            // 구성에서 예약한 상자 중심을 쓰므로 도형 높이나 텍스트 점유는 바꾸지 않는다.
+            let regenerated_shape_center = (shape_only_objects
+                && para_style.is_some_and(|style| style.vertical_alignment == 2)
+                && para.is_some_and(|p| {
+                    crate::renderer::composer::line_metrics_regenerated(p, line_idx)
+                }))
+            .then_some(raw_lh * 0.5);
+            let stored_shape_center = stored_object_center
+                .filter(|_| shape_only_objects)
+                .or(regenerated_shape_center)
+                .or(mixed_object_center);
             // [#1248] 그림만 실린 가운데 정렬 저장 줄도 같은 정렬점이다. 그림 상자는
             // 기존 개체 기준선으로 줄 상자를 채우고, 글자는 그 중심에서 0.35em 아래에
             // 기준선을 둔다(한/글 2020 Print: 버튼 그림 줄의 글자 상자가 그림 중앙).
@@ -9809,6 +9865,7 @@ impl LayoutEngine {
                     effective_col_x,
                     y,
                     baseline,
+                    mixed_object_center,
                     line_height,
                     line_spacing_px,
                     col_area_y: col_area.y,
@@ -12249,7 +12306,7 @@ impl LayoutEngine {
             char_x_map.push((char_offset - emitted_inline_slots, x));
         }
         if let Some(borders) = borders {
-            borders.finish(tree, line_node);
+            borders.finish(tree, line_node, baseline);
         }
         RunEmitState {
             x,
@@ -13515,6 +13572,18 @@ impl LayoutEngine {
                         // [Issue #476] 빈 문단 + 인라인 Shape: inline_pos 등록 후 shape_layout 이 그리도록 위임.
                         // 등록하지 않으면 layout_shape 가 inline_pos=None 으로 받아 fallback 위치에 그리거나,
                         // #476 의 fallback 차단 분기로 박스가 누락된다.
+                        if matches!(ctrl, Control::Equation(eq) if eq.common.treat_as_char)
+                            && line_tac_offsets.iter().any(|(_, _, ci)| {
+                                matches!(p.controls.get(*ci), Some(Control::Shape(shape)) if shape.common().treat_as_char)
+                            })
+                        {
+                            // The equation is drawn in the equation pass, but
+                            // its inline width must be consumed before placing the shape.
+                            img_x += tac_w;
+                            empty_line_mark_x = img_x;
+                            empty_line_logical_end += 1;
+                            continue;
+                        }
                         if let Control::Shape(shape) = ctrl {
                             let common = shape.common();
                             // [#5789] 빈 run 줄은 max_fs=0 이라 vars.baseline 이 0 으로

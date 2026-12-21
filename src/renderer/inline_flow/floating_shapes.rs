@@ -143,7 +143,14 @@ pub(crate) fn resolve_with_storage<S: crate::storage::Storage>(
                     FloatingShapePlacement {
                         control,
                         placement: ParagraphFloatPlacement {
-                            flow: ParagraphFloatFlow::AbsolutePageFrame,
+                            flow: if matches!(
+                                c.text_wrap,
+                                TextWrap::BehindText | TextWrap::InFrontOfText
+                            ) {
+                                ParagraphFloatFlow::AbsoluteOverlay
+                            } else {
+                                ParagraphFloatFlow::AbsolutePageFrame
+                            },
                             anchor_y: item.y,
                             table_left: Some(left + hwpunit_to_px(i32::from(m.left), frame.dpi)),
                             table_top: top + hwpunit_to_px(i32::from(m.top), frame.dpi),

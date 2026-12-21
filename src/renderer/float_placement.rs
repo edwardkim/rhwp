@@ -5978,6 +5978,8 @@ pub enum ParagraphFloatFlow {
     },
     /// 용지 기준 프레임은 쪽 시작 본문을 예약하되 뒤 호스트 글줄을 되감지 않는다.
     AbsolutePageFrame,
+    /// 글앞·글뒤 개체의 확정된 원점. 본문 배제 및 시작/끝 전진을 소유하지 않는다.
+    AbsoluteOverlay,
 }
 
 /// 뒤 호스트의 용지 기준 자리차지 도형과 본문 재시작이 같은 상자를 닫는 경우.
@@ -8832,7 +8834,9 @@ impl ParagraphFloatPlacement {
     /// Repeated consumers must not add that reservation a second time.
     pub fn paragraph_end(self, text_flow_end: f64, spacing_after: f64) -> f64 {
         match self.flow {
-            ParagraphFloatFlow::Exclusion | ParagraphFloatFlow::StoredSquareWrap => text_flow_end,
+            ParagraphFloatFlow::Exclusion
+            | ParagraphFloatFlow::StoredSquareWrap
+            | ParagraphFloatFlow::AbsoluteOverlay => text_flow_end,
             ParagraphFloatFlow::StoredBelowSquare { line_advance } => {
                 self.occupied_bottom + line_advance
             }

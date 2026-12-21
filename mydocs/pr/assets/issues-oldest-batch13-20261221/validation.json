@@ -1,0 +1,315 @@
+{
+  "product_head": "0002ca6849018a194b892136a215c3c28455ee46",
+  "native_sha256": "198a388fbcadbb091b521c1a11e0ed87e0ab723e346d9c2253d82a39ee38a322",
+  "wasm_sha256": "1a8ddff96a4e6fea1562307c201c482fbd1705bfe32aab55df068443fca49f56",
+  "full_regression": {
+    "original_count": 15752,
+    "original_pass": 15750,
+    "original_fail": 2,
+    "reruns_pass": 2,
+    "skipped": 43,
+    "failed_original_tests": [
+      "body_overflow_baseline::body_overflow_does_not_grow_partition_13",
+      "ir_field_sweep_baseline::ir_field_sweep_does_not_regress"
+    ],
+    "original_log_sha256": "5572faa512732b139d8a6666a135a5e075413f1205319432c4cfcf433d330a4d",
+    "rerun_logs_sha256": {
+      "final-body-overflow-rerun.log": "cf9d7d85bf0d8896d244d09e474edc801ce4d36381c9e5f69f582bcdfe7390a5",
+      "final-ir-sweep-rerun.log": "85c644f70ed6d16c125107e67aad5ee2ac006902aa2e706628815e53ea6743e4"
+    },
+    "fix_scope": "new corpus fixture-ledger expected records only; original devel and candidate same behavior, same-binary reruns"
+  },
+  "followup_stages": [
+    {
+      "stage": "final-security-samples",
+      "exit": 0,
+      "time": "2026-12-21T18:24:56+09:00",
+      "log_sha256": "89385390323497ecf68d3d87b6db08a7b80e5ead5e3b97ee76ab5cb29364cb01"
+    },
+    {
+      "stage": "final-skia-build",
+      "exit": 0,
+      "time": "2026-12-21T18:35:18+09:00",
+      "log_sha256": "8f36a87c71dbc8755ae1205e645be1807994335c107b3fdd3a90d1c2d1cd85cb"
+    },
+    {
+      "stage": "final-skia-lib",
+      "exit": 0,
+      "time": "2026-12-21T18:35:42+09:00",
+      "log_sha256": "71a2958c2374306c7e6e2d2d6f797c52d50ef8e0e8b8ebe61d6e73a83441f11c"
+    },
+    {
+      "stage": "final-skia-cli_exit_codes_native",
+      "exit": 0,
+      "time": "2026-12-21T18:35:49+09:00",
+      "log_sha256": "4e76cf785ee9b283e4b14b10329451e3f793662a663e23ec9c24cbd5f6e24933"
+    },
+    {
+      "stage": "final-skia-issue_1144_native",
+      "exit": 0,
+      "time": "2026-12-21T18:35:55+09:00",
+      "log_sha256": "1052c0462529bdea89af2e14035bc12f583880f28de5e7d677f3a0452467cfe6"
+    },
+    {
+      "stage": "final-skia-issue_2225_missing_picture_placeholder",
+      "exit": 0,
+      "time": "2026-12-21T18:36:03+09:00",
+      "log_sha256": "72fa4f9bdc7370513f406db7fe28136a966837dedb946daf1fe9d261ee5f5525"
+    },
+    {
+      "stage": "final-skia-render_p37_direct_pdf_export",
+      "exit": 0,
+      "time": "2026-12-21T18:36:10+09:00",
+      "log_sha256": "19409e6a3dd6e7b1d6f64f29ab9dd423a0f62ca5644c6a890d0f892c5285773e"
+    },
+    {
+      "stage": "final-skia-issue_7950_pdf_paint",
+      "exit": 0,
+      "time": "2026-12-21T18:36:16+09:00",
+      "log_sha256": "87bcf0e6f7ca3eba737fd083c04132dd04fb81c2379cb8b098e3edf2fbe94c17"
+    },
+    {
+      "stage": "final-skia-issue_2083_hide_fill_page_background",
+      "exit": 0,
+      "time": "2026-12-21T18:36:19+09:00",
+      "log_sha256": "4a7c0869457c67f0f111ed2a508d108613f6f73ab4e784c71aaa1ef37e62dc5e"
+    },
+    {
+      "stage": "final-skia-issue_2292_chart_png_clip",
+      "exit": 0,
+      "time": "2026-12-21T18:36:21+09:00",
+      "log_sha256": "4d6101d1f62ef7a1a28d5c44c8d05d8b9b188fa0d4271fe56359265fbefb91b4"
+    },
+    {
+      "stage": "final-skia-issue_2293_chart_png_text",
+      "exit": 0,
+      "time": "2026-12-21T18:36:25+09:00",
+      "log_sha256": "9da92c5b46322e05b05c833017b30967f09211f4cd8c3722ef4c27a8b0219481"
+    },
+    {
+      "stage": "final-skia-issue_7820_sixel_contract",
+      "exit": 0,
+      "time": "2026-12-21T18:36:33+09:00",
+      "log_sha256": "001e55215d74561cf31ef38405eed5feeb791b9b131a303a83492ae4365c6ccb"
+    },
+    {
+      "stage": "final-skia-issue_8150_kitty_contract",
+      "exit": 0,
+      "time": "2026-12-21T18:36:37+09:00",
+      "log_sha256": "cd7074eaadb50d2dd96ffeaf0c112201b99dce8e8a4248033a8c3224a738235c"
+    },
+    {
+      "stage": "final-skia-issue_4961_font_decision_trace",
+      "exit": 0,
+      "time": "2026-12-21T18:36:42+09:00",
+      "log_sha256": "329a792e8f8039758d091900908444368f085ed7cd139ccc756261ff83aca0a9"
+    },
+    {
+      "stage": "final-skia-issue_7902_original_frame_and_content",
+      "exit": 0,
+      "time": "2026-12-21T18:36:55+09:00",
+      "log_sha256": "583ed7bf2e37969de2f81235bfa7701ffbadfcec1df9b4941a514d68295428f3"
+    },
+    {
+      "stage": "final-skia-issue_8160_hwp2022_paragraph_relations",
+      "exit": 0,
+      "time": "2026-12-21T18:36:59+09:00",
+      "log_sha256": "f95e9d5d57d53d06fca76906c443f800688cda862f8ea507f5173f07a8a17864"
+    },
+    {
+      "stage": "final-skia-native_fractional_glyph_origin",
+      "exit": 0,
+      "time": "2026-12-21T18:37:01+09:00",
+      "log_sha256": "902b4e16de6b94f7703b0457135cfa072acaca114f4b71643657039f9f9ad370"
+    },
+    {
+      "stage": "final-skia-skia_native_glyph_replay",
+      "exit": 0,
+      "time": "2026-12-21T18:37:04+09:00",
+      "log_sha256": "0c11dd21178c510e4076fff76b178481be9bd104c4953be8b320032824739b83"
+    },
+    {
+      "stage": "final-skia-issue_8153_opaque_mixed_axis_image_sampling",
+      "exit": 0,
+      "time": "2026-12-21T18:37:11+09:00",
+      "log_sha256": "6959a4756b1144925a36e73e28780749204d5404b36d9ae12bff60d918ac3ae9"
+    },
+    {
+      "stage": "final-skia-issue_8153_print_glyph_geometry",
+      "exit": 0,
+      "time": "2026-12-21T18:37:16+09:00",
+      "log_sha256": "eda12cfc74461a25c33f99c592d6856a399c7919e6abc1976d15084ce1ee0739"
+    },
+    {
+      "stage": "final-skia-issue_8153_symbol_fallback",
+      "exit": 0,
+      "time": "2026-12-21T18:37:19+09:00",
+      "log_sha256": "b64acc3187673dcea5059613c7f2a3d96b8b5fc3dde94abf186768d6ed5b7c18"
+    },
+    {
+      "stage": "final-skia-issue_536_native_region_cache",
+      "exit": 0,
+      "time": "2026-12-21T18:37:26+09:00",
+      "log_sha256": "a5b73585fd64945dbca07b80899470a85c33418cc256476e6c8edda7746763af"
+    },
+    {
+      "stage": "final-skia-skia_region_plan",
+      "exit": 0,
+      "time": "2026-12-21T18:37:30+09:00",
+      "log_sha256": "4a34070207e0c09a8a0a4a87e0313a95fb6b07146389acc70ed65c09c1d89763"
+    },
+    {
+      "stage": "final-skia-skia_host_surface",
+      "exit": 0,
+      "time": "2026-12-21T18:37:33+09:00",
+      "log_sha256": "56acb30a80541ed46fb944a5f451c6fb63a4d9b8f7747fe02f28b9e50f2a2aa8"
+    },
+    {
+      "stage": "final-fmt",
+      "exit": 0,
+      "time": "2026-12-21T18:38:08+09:00",
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "stage": "final-clippy-native",
+      "exit": 0,
+      "time": "2026-12-21T18:40:48+09:00",
+      "log_sha256": "1b2fe22e575b9227ef027f7b133814288dc94ce062758487f70501f65a892655"
+    },
+    {
+      "stage": "final-clippy-wasm",
+      "exit": 0,
+      "time": "2026-12-21T18:41:57+09:00",
+      "log_sha256": "4d69bfb58677129b4be1c3a956d31b04299a6479229ecd82721b50b0ca68fb85"
+    },
+    {
+      "stage": "final-workspace-build",
+      "exit": 0,
+      "time": "2026-12-21T18:44:06+09:00",
+      "log_sha256": "e1b70c309a491e9d5834e4de6c732e923611ac378255475fc3382e583bbfd81a"
+    },
+    {
+      "stage": "final-clippy-workspace",
+      "exit": 0,
+      "time": "2026-12-21T18:45:37+09:00",
+      "log_sha256": "8535c2d23366707e3d7a39564a5c532baaf314bba3325b0ece896c6b62a446c7"
+    },
+    {
+      "stage": "final-doc-test",
+      "exit": 0,
+      "time": "2026-12-21T18:47:21+09:00",
+      "log_sha256": "7d4a9f62be3f5a560c05ec1d9ea0b21ef654423f53fd121fe7f2780508d32248"
+    },
+    {
+      "stage": "final-manifest-check",
+      "exit": 0,
+      "time": "2026-12-21T18:47:24+09:00",
+      "log_sha256": "b518e97153166d759f393e346e464985b38c40b075631c420ae8213f39481b4b"
+    },
+    {
+      "stage": "final-unit-tier-check",
+      "exit": 0,
+      "time": "2026-12-21T18:48:00+09:00",
+      "log_sha256": "a4dc4312336cf12ee7e66dee5704bdb43f7a5e40ce9c563ae293127cec2303a4"
+    }
+  ],
+  "protected": {
+    "native": {
+      "documents": 24,
+      "pages": 2632,
+      "declines": 0,
+      "increases": 1
+    },
+    "wasm": {
+      "documents": 24,
+      "pages": 2632,
+      "declines": 0,
+      "increases": 1
+    }
+  },
+  "direct": {
+    "native": {
+      "documents": 23,
+      "pages": 45,
+      "minimum": 98.64
+    },
+    "wasm": {
+      "documents": 23,
+      "pages": 45,
+      "minimum": 98.69
+    }
+  },
+  "handbook_contract": 21,
+  "contributor_contract": 11,
+  "contributor_gate": 8,
+  "studio": {
+    "unit_pass": 3002,
+    "unit_skipped": 2,
+    "e2e_assertions": 15,
+    "typecheck": "passed",
+    "build": "passed"
+  },
+  "base_advance_10615": {
+    "pr": 10615,
+    "previous_devel": "a0cf95476704dca723b46e99681375d154241cd1",
+    "latest_devel": "6c6f1dcd56a4ed9cf5da142418af34ba8ebb76f2",
+    "candidate_head": "d44ab77ebab7be47a45723796d9e2a98b7cf27df",
+    "merge_tree_before": "3f2ba930c2c6b3daa0431b3540230081665d8c6e",
+    "merge_tree_after": "80e04876581c5b2ce2debae62f1c0fb9a63a23b0",
+    "changed_paths": [
+      ".github/workflows/ci.yml",
+      "ROADMAP.md",
+      "apps/AppKit/.gitignore",
+      "apps/AppKit/Info.plist",
+      "apps/AppKit/Package.swift",
+      "apps/AppKit/QuickLook/Preview-Info.plist",
+      "apps/AppKit/QuickLook/PreviewProvider.swift",
+      "apps/AppKit/QuickLook/QuickLook.entitlements",
+      "apps/AppKit/QuickLook/Thumbnail-Info.plist",
+      "apps/AppKit/QuickLook/ThumbnailProvider.swift",
+      "apps/AppKit/README.md",
+      "apps/AppKit/Sources/RhwpAppKit/CellAppearance.swift",
+      "apps/AppKit/Sources/RhwpAppKit/CellAppearanceSheet.swift",
+      "apps/AppKit/Sources/RhwpAppKit/DocumentAccessibility.swift",
+      "apps/AppKit/Sources/RhwpAppKit/DocumentFile.swift",
+      "apps/AppKit/Sources/RhwpAppKit/DocumentMetalRenderer.swift",
+      "apps/AppKit/Sources/RhwpAppKit/DocumentPageStrip.swift",
+      "apps/AppKit/Sources/RhwpAppKit/DocumentPageView.swift",
+      "apps/AppKit/Sources/RhwpAppKit/DocumentRecovery.swift",
+      "apps/AppKit/Sources/RhwpAppKit/EditableObjectProperties.swift",
+      "apps/AppKit/Sources/RhwpAppKit/EditingTools.swift",
+      "apps/AppKit/Sources/RhwpAppKit/EditorSmoke.swift",
+      "apps/AppKit/Sources/RhwpAppKit/InsertPalette.swift",
+      "apps/AppKit/Sources/RhwpAppKit/InsertPaletteSheet.swift",
+      "apps/AppKit/Sources/RhwpAppKit/NativeEditor.swift",
+      "apps/AppKit/Sources/RhwpAppKit/NativeViewer.swift",
+      "apps/AppKit/Sources/RhwpAppKit/ObjectEditingTools.swift",
+      "apps/AppKit/Sources/RhwpAppKit/PictureProperties.swift",
+      "apps/AppKit/Sources/RhwpAppKit/QuickLookRenderer.swift",
+      "apps/AppKit/Sources/RhwpAppKit/ReaderPreferences.swift",
+      "apps/AppKit/Sources/RhwpAppKit/RecentDocuments.swift",
+      "apps/AppKit/Sources/RhwpAppKit/Resources/InsertPalette.json",
+      "apps/AppKit/Sources/RhwpAppKit/ViewerWindow.swift",
+      "apps/AppKit/Sources/RhwpAppKit/main.swift",
+      "apps/AppKit/Tests/Fixtures/picture-without-editable-body.hwpx",
+      "apps/AppKit/Tests/RhwpAppKitTests/CellAppearanceTests.swift",
+      "apps/AppKit/Tests/RhwpAppKitTests/DocumentMetalTests.swift",
+      "apps/AppKit/Tests/RhwpAppKitTests/DocumentViewportTests.swift",
+      "apps/AppKit/Tests/RhwpAppKitTests/EditableObjectPropertyTests.swift",
+      "apps/AppKit/Tests/RhwpAppKitTests/InsertPaletteTests.swift",
+      "apps/AppKit/Tests/RhwpAppKitTests/QuickLookRendererTests.swift",
+      "apps/AppKit/Tests/RhwpAppKitTests/ReaderPreferencesTests.swift",
+      "apps/AppKit/Tests/RhwpAppKitTests/RecentDocumentsTests.swift",
+      "apps/AppKit/Tests/fonts.conf",
+      "apps/AppKit/build-app.sh",
+      "apps/AppKit/check.sh",
+      "bindings/swift/README.md",
+      "scripts/tests/test_ci_impact_workflow.py"
+    ],
+    "tree_delta_matches_pr": true,
+    "candidate_changed_paths": 836,
+    "overlap": [],
+    "common_renderer_input_changes": [],
+    "decision": "기존 Native/fresh WASM, 보호 및 Rust/Studio 검증 증적 재사용. CI 정의의 AppKit 신규 게이트는 실제 merge CI로 확인."
+  }
+}

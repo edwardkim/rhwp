@@ -1,0 +1,102 @@
+[
+  {
+    "name": "HANBatang.ttf",
+    "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104",
+    "bytes": 28413328
+  },
+  {
+    "name": "HANBatangB.ttf",
+    "sha256": "0d355f9766ffd1c7ec7648260611ddea9e12ea3c610423e552d52b921fc0f29f",
+    "bytes": 30692160
+  },
+  {
+    "name": "HANDotum.ttf",
+    "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898",
+    "bytes": 22252900
+  },
+  {
+    "name": "HANDotumB.ttf",
+    "sha256": "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51",
+    "bytes": 31085224
+  },
+  {
+    "name": "HBATANG.TTF",
+    "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+    "bytes": 32361044
+  },
+  {
+    "name": "HDOTUM.TTF",
+    "sha256": "63738010103c4b6b33c3b67ae07668f0ec215948804b5a130354c6076cc8e3d0",
+    "bytes": 23878424
+  },
+  {
+    "name": "batang.TTC",
+    "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89",
+    "bytes": 16271112
+  },
+  {
+    "name": "gulim.ttc",
+    "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226",
+    "bytes": 13531200
+  },
+  {
+    "name": "H2MJSM.TTF",
+    "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc",
+    "bytes": 5403260
+  },
+  {
+    "name": "H2GTRM.TTF",
+    "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5",
+    "bytes": 3274536
+  },
+  {
+    "name": "H2HDRM-variant-2.TTF",
+    "sha256": "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831",
+    "bytes": 1169072
+  },
+  {
+    "name": "malgun.ttf",
+    "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c",
+    "bytes": 13457164
+  },
+  {
+    "name": "malgunbd.ttf",
+    "sha256": "a541834fb9cdde9bd6d2c3ff1565cb0bb5ccf7a15e4e9daf2cb58d9b1cf282aa",
+    "bytes": 12598360
+  },
+  {
+    "name": "HMKMM_MAC.TTF",
+    "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f",
+    "bytes": 1827672
+  },
+  {
+    "name": "HMKMOLD_MAC.TTF",
+    "sha256": "43fcb2a88b484f396329a907fa43bad1c164abf10c5b230b0f69c2140edc0119",
+    "bytes": 1057468
+  },
+  {
+    "name": "HMKMG_MAC.TTF",
+    "sha256": "1ad2053ba5c5268420e252f0d9343f155fb3c749c0bbb179ba95dabd35e088f8",
+    "bytes": 1338724
+  },
+  {
+    "name": "SPMJ.otf",
+    "sha256": "bb971d01e852991e2971677c54072d34583f5e8025fdfa09bc47d48393aade90",
+    "bytes": 17136792
+  },
+  {
+    "name": "SPSMJ.otf",
+    "sha256": "c41deae5ce6fbfa00dede0973d8536d627b39e03ffbea837512f5d0c7cb85d5a",
+    "bytes": 22041080
+  },
+  {
+    "name": "SPJGT.otf",
+    "sha256": "d3ca0cd148c7191669cb599cb4bb5602261810750114d5d1dd7b5a44b2745f2c",
+    "bytes": 5084600
+  },
+  {
+    "name": "HMEPO.otf",
+    "sha256": "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9",
+    "bytes": 28112
+  }
+]

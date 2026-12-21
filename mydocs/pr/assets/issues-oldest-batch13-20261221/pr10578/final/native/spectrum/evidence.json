@@ -1,0 +1,73 @@
+{
+  "group": "source",
+  "issue_or_pr": "pr10578",
+  "key": "spectrum",
+  "backend": "native",
+  "render_product_head": "0002ca6849018a194b892136a215c3c28455ee46",
+  "pages": 5,
+  "minimum": "99.82",
+  "below_98": [],
+  "hwp": {
+    "path": "samples/docs1169/spectrum.hwp",
+    "sha256": "30274d35d8ab0c2008f4da0d2801a6ee9c2599c107bc63e99b9a6609892348b0"
+  },
+  "pdf": {
+    "path": "pdf/docs1169/spectrum-2024.pdf",
+    "sha256": "f16e3873dfc805c7c51426218863e57cd8b9af936e77d521690b8ce758bdc429"
+  },
+  "comparison_profile": "print",
+  "layout_generation": "2024",
+  "raster_backend": "native-skia",
+  "tsv": "pr10578/final/native/spectrum/silhouette.tsv",
+  "tsv_sha256": "754d5f5696d99aad7fd28397b6caa37d91adf7d07c935db67c60cec3cafa57ee",
+  "base_pages_measured": 5,
+  "base_minimum": "99.82",
+  "maximum_devel_decline_pp": 0.00048,
+  "measurements": [
+    {
+      "page": 1,
+      "raw_percent": 99.95672,
+      "display_percent": "99.96",
+      "raw_sha256": "d20b5c2e446502d0e340c9bed54a1b017e522cae5b5516791ba08900da46929e",
+      "pdf_sha256": "117e411b2ee29272cca33a5a4d2b7f5144398451d04dcc50aed49cdfb62ec4bc",
+      "unmatched_pixels": 41,
+      "base_raw_percent": 99.9572
+    },
+    {
+      "page": 2,
+      "raw_percent": 99.81901,
+      "display_percent": "99.82",
+      "raw_sha256": "2bf4fcc9ca607a7218c1f6e5c42dc992688c209bcca6690ba8b2ff4f2127fabd",
+      "pdf_sha256": "94adeaa3a931aa15e2af4575736f4ad0d08f187b85865ddd98f4e0e129be085f",
+      "unmatched_pixels": 157,
+      "base_raw_percent": 99.81901
+    },
+    {
+      "page": 3,
+      "raw_percent": 99.8992,
+      "display_percent": "99.90",
+      "raw_sha256": "ebe93b778ca78ee39fef7359d2156604158f3b68fd508fab707c9e1fac9d4b4a",
+      "pdf_sha256": "7722fc07debab8363357ee4235fed2d7a0551c026c35bdf641ce6936648a3dcf",
+      "unmatched_pixels": 101,
+      "base_raw_percent": 99.8992
+    },
+    {
+      "page": 4,
+      "raw_percent": 99.85988,
+      "display_percent": "99.86",
+      "raw_sha256": "343970e18098a61250f3852895b0afac7bbf91acd370e1f8fad0fe8fe95cb644",
+      "pdf_sha256": "2caa167ba4bb37e5853b31147145926e54f2837c6a0f06582c9f17cc1bc5831b",
+      "unmatched_pixels": 116,
+      "base_raw_percent": 99.85988
+    },
+    {
+      "page": 5,
+      "raw_percent": 99.91653,
+      "display_percent": "99.92",
+      "raw_sha256": "ddc431caab89cfb62eef82ca3e30c08729fa5e2dd0ce255db677b2ae9213191d",
+      "pdf_sha256": "39460b855f6e08aa63e1d82c5f65880371c125138c8e960e62bdf7266cf1fe52",
+      "unmatched_pixels": 15,
+      "base_raw_percent": 99.91653
+    }
+  ]
+}

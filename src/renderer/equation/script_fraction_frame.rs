@@ -85,3 +85,77 @@ pub(super) fn shift(base: &LayoutBox, sup: &LayoutBox, fs: f64, dpi: f64) -> Opt
     let (_, baseline) = frame(base, sup, fs, dpi)?;
     Some(baseline - sup.baseline)
 }
+
+/// 독립 한컴 2020 Print의 기본 글자 기준선에서 분수 첨자 분자까지의 거리(HU).
+/// 같은 BaseUnit에서 괄호 안의 본체가 커지면 이미 놓인 가장 높은 글자 위에도
+/// 원래 글자 크기의 어센트가 남는다. 단순 본체와 복합 괄호의 네 크기에서 확인했다.
+pub(super) fn source_ink_shift(
+    base: &LayoutBox,
+    sup: &LayoutBox,
+    fs: f64,
+    dpi: f64,
+) -> Option<f64> {
+    if !fraction_line(sup, sup.font_size) {
+        return None;
+    }
+    let unit = super::font_frame_metrics::base_unit_at_dpi(fs, dpi);
+    let plain_hu = match unit {
+        900 => 1175,
+        1100 => 1463,
+        1200 => 1619,
+        1500 => 2062,
+        _ => return None,
+    };
+    fn numerator(value: &LayoutBox, y: f64) -> Option<f64> {
+        let y = y + value.y;
+        match &value.kind {
+            LayoutKind::Fraction { numer, .. } => Some(y + numer.y + numer.baseline),
+            LayoutKind::Row(items) => items.iter().find_map(|item| numerator(item, y)),
+            _ => None,
+        }
+    }
+    fn highest_ink(value: &LayoutBox, y: f64, top: &mut f64) {
+        let y = y + value.y;
+        match &value.kind {
+            LayoutKind::HancomGlyphs(run) => {
+                // Print의 작은 글자 위 공간은 실제 글자 크기의 약 0.9em이다.
+                *top = top.min(y + value.baseline + run.baseline_shift - value.font_size * 0.9);
+            }
+            LayoutKind::Row(items) => {
+                for item in items {
+                    highest_ink(item, y, top);
+                }
+            }
+            LayoutKind::Superscript { base, sup } => {
+                highest_ink(base, y, top);
+                highest_ink(sup, y, top);
+            }
+            LayoutKind::Subscript { base, sub } => {
+                highest_ink(base, y, top);
+                highest_ink(sub, y, top);
+            }
+            LayoutKind::Fraction { numer, denom, .. } => {
+                highest_ink(numer, y, top);
+                highest_ink(denom, y, top);
+            }
+            LayoutKind::Paren { body, .. }
+            | LayoutKind::Sqrt { body, .. }
+            | LayoutKind::Color { body, .. }
+            | LayoutKind::FontStyle { body, .. } => {
+                highest_ink(body, y, top);
+            }
+            _ => {}
+        }
+    }
+    let plain = crate::renderer::hwpunit_to_px(plain_hu, dpi);
+    let displacement = if matches!(&base.kind, LayoutKind::Paren { .. }) {
+        let mut top = base.baseline - plain;
+        highest_ink(base, -base.y, &mut top);
+        base.baseline - top
+    } else if super::fraction_sup_frame::ordinary_line(base, fs) {
+        plain
+    } else {
+        return None;
+    };
+    Some(displacement - sup.baseline + numerator(sup, -sup.y)?)
+}

@@ -1,0 +1,2100 @@
+[
+  {
+    "group": "direct",
+    "issue_or_pr": "10031",
+    "key": "10031-auto",
+    "backend": "native",
+    "render_product_head": "0002ca6849018a194b892136a215c3c28455ee46",
+    "pages": 1,
+    "minimum": "99.98",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/issue10031/10031-auto.hwpx",
+      "sha256": "3401af19df3f9483f2f80736cda6ad191c4fa6f2415e955acbd7e8cdc6c98f00"
+    },
+    "pdf": {
+      "path": "pdf/issue10031/10031-auto-2020.pdf",
+      "sha256": "b66999fbe484ca9e4ae9f2f1bf15bcc1fdb4cdfc1524fc4d5cc10f34493d316d"
+    },
+    "comparison_profile": "print",
+    "layout_generation": "2022",
+    "raster_backend": "native-skia",
+    "tsv": "10031/final/native/10031-auto/silhouette.tsv",
+    "tsv_sha256": "327242518ff447fe082cf12cdb70a8e590ca8d1e18d7570fb3d1f19742f7d1aa",
+    "base_pages_measured": 1,
+    "base_minimum": "99.98",
+    "maximum_devel_decline_pp": 0.0,
+    "measurements": [
+      {
+        "page": 1,
+        "raw_percent": 99.98348,
+        "display_percent": "99.98",
+        "raw_sha256": "eac3ef3cb025a8a9b5029b6c6245d9e7b5cbe9e400590bbbefd537f1761403d9",
+        "pdf_sha256": "0cb4134399ed7a6626b65bb2689754385045478213b7835f3765eea94e78b284",
+        "unmatched_pixels": 4,
+        "base_raw_percent": 99.98348
+      }
+    ]
+  },
+  {
+    "group": "direct",
+    "issue_or_pr": "10031",
+    "key": "10031-axis",
+    "backend": "native",
+    "render_product_head": "0002ca6849018a194b892136a215c3c28455ee46",
+    "pages": 1,
+    "minimum": "99.98",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/issue10031/10031-axis.hwpx",
+      "sha256": "11baaad72a0921b7693746dae46c7020f00cf7fa171cb294e4bc93130649299a"
+    },
+    "pdf": {
+      "path": "pdf/issue10031/10031-axis-2020.pdf",
+      "sha256": "b9c4923d47a24f83efd0329c9c6edc53fde00bb4dc7179ac2717b2704723f492"
+    },
+    "comparison_profile": "print",
+    "layout_generation": "2022",
+    "raster_backend": "native-skia",
+    "tsv": "10031/final/native/10031-axis/silhouette.tsv",
+    "tsv_sha256": "327242518ff447fe082cf12cdb70a8e590ca8d1e18d7570fb3d1f19742f7d1aa",
+    "base_pages_measured": 1,
+    "base_minimum": "77.06",
+    "maximum_devel_decline_pp": 0.0,
+    "measurements": [
+      {
+        "page": 1,
+        "raw_percent": 99.98348,
+        "display_percent": "99.98",
+        "raw_sha256": "eac3ef3cb025a8a9b5029b6c6245d9e7b5cbe9e400590bbbefd537f1761403d9",
+        "pdf_sha256": "0cb4134399ed7a6626b65bb2689754385045478213b7835f3765eea94e78b284",
+        "unmatched_pixels": 4,
+        "base_raw_percent": 77.06429
+      }
+    ]
+  },
+  {
+    "group": "direct",
+    "issue_or_pr": "10031",
+    "key": "10031-color",
+    "backend": "native",
+    "render_product_head": "0002ca6849018a194b892136a215c3c28455ee46",
+    "pages": 1,
+    "minimum": "99.26",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/issue10031/10031-color.hwpx",
+      "sha256": "3ffc1f3a213b7076ba731e43c345c6460e9765249a4dbb0a3f9a6bea93b8b0b9"
+    },
+    "pdf": {
+      "path": "pdf/issue10031/10031-color-2020.pdf",
+      "sha256": "95a47f2fd258baa62edd6b4033a5d8e391525df090dce728f3466ae7da2d45f3"
+    },
+    "comparison_profile": "print",
+    "layout_generation": "2022",
+    "raster_backend": "native-skia",
+    "tsv": "10031/final/native/10031-color/silhouette.tsv",
+    "tsv_sha256": "cbb953743316d43270bec032598741c60c59e2f6c2060f46cf821bc4b7cca6b6",
+    "base_pages_measured": 1,
+    "base_minimum": "69.34",
+    "maximum_devel_decline_pp": 0.0,
+    "measurements": [
+      {
+        "page": 1,
+        "raw_percent": 99.25548,
+        "display_percent": "99.26",
+        "raw_sha256": "7ad2ca858bdc57e046fe4f472ada6d0661f649ca5f4fcf91efdc78a48c46dd62",
+        "pdf_sha256": "c4a2c523cbe067aab97c2b945a088f1aa5f5609779c23d327e3f2726990fbf84",
+        "unmatched_pixels": 124,
+        "base_raw_percent": 69.34499
+      }
+    ]
+  },
+  {
+    "group": "direct",
+    "issue_or_pr": "10031",
+    "key": "10031-max-only",
+    "backend": "native",
+    "render_product_head": "0002ca6849018a194b892136a215c3c28455ee46",
+    "pages": 1,
+    "minimum": "99.98",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/issue10031/10031-max-only.hwpx",
+      "sha256": "b2d24938475b781417158dbdf0136b445313890d01a4ef7f84a0083675924b0b"
+    },
+    "pdf": {
+      "path": "pdf/issue10031/10031-max-only-2020.pdf",
+      "sha256": "5ceb17c3f04b078b2536c25bdf4071a52b64e8bd5799cf8d711d1f800238752d"
+    },
+    "comparison_profile": "print",
+    "layout_generation": "2022",
+    "raster_backend": "native-skia",
+    "tsv": "10031/final/native/10031-max-only/silhouette.tsv",
+    "tsv_sha256": "327242518ff447fe082cf12cdb70a8e590ca8d1e18d7570fb3d1f19742f7d1aa",
+    "base_pages_measured": 1,
+    "base_minimum": "77.06",
+    "maximum_devel_decline_pp": 0.0,
+    "measurements": [
+      {
+        "page": 1,
+        "raw_percent": 99.98348,
+        "display_percent": "99.98",
+        "raw_sha256": "eac3ef3cb025a8a9b5029b6c6245d9e7b5cbe9e400590bbbefd537f1761403d9",
+        "pdf_sha256": "0cb4134399ed7a6626b65bb2689754385045478213b7835f3765eea94e78b284",
+        "unmatched_pixels": 4,
+        "base_raw_percent": 77.06429
+      }
+    ]
+  },
+  {
+    "group": "direct",
+    "issue_or_pr": "10072",
+    "key": "10072-equations",
+    "backend": "native",
+    "render_product_head": "0002ca6849018a194b892136a215c3c28455ee46",
+    "pages": 1,
+    "minimum": "98.64",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/issue10072/10072-equations.hwpx",
+      "sha256": "f8e405f598dd1b2eacdfe30e2c8ffa8f68a33a729b11f674dd1c13e678611a94"
+    },
+    "pdf": {
+      "path": "pdf/issue10072/10072-equations-2020.pdf",
+      "sha256": "798ff5aff36ed4bfabb447bb7686ce51ef533c64d79d7b01d8eff57fbb3ed9d2"
+    },
+    "comparison_profile": "print",
+    "layout_generation": "2022",
+    "raster_backend": "native-skia",
+    "tsv": "10072/final/native/10072-equations/silhouette.tsv",
+    "tsv_sha256": "6894d087a03df8e5aa25cdbae9279d76010b6b623d0754744f75d35de5fc431a",
+    "base_pages_measured": 1,
+    "base_minimum": "21.50",
+    "maximum_devel_decline_pp": 0.0,
+    "measurements": [
+      {
+        "page": 1,
+        "raw_percent": 98.64048,
+        "display_percent": "98.64",
+        "raw_sha256": "4cc70e3e5c2a79a4f3469ca58ce36c58df3cade7a3679c3278a512ff71224f43",
+        "pdf_sha256": "2f157e25af25813cfc331ba0b20cec8084cf528664dd651078fc2c0019f8676a",
+        "unmatched_pixels": 18,
+        "base_raw_percent": 21.49877
+      }
+    ]
+  },
+  {
+    "group": "direct",
+    "issue_or_pr": "10074",
+    "key": "10074-1col-same",
+    "backend": "native",
+    "render_product_head": "0002ca6849018a194b892136a215c3c28455ee46",
+    "pages": 1,
+    "minimum": "100.00",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/issue10074/10074-1col-same.hwpx",
+      "sha256": "d044aa45cb28fa5fe4aeed92bc44630cd87ada7719ce8fc276b9005f057b067b"
+    },
+    "pdf": {
+      "path": "pdf/issue10074/10074-1col-same-2020.pdf",
+      "sha256": "441eb4f6569a8dae54e88f9eef984b36980b4f7010be3fe8d10e1c5338dcf6d7"
+    },
+    "comparison_profile": "print",
+    "layout_generation": "2022",
+    "raster_backend": "native-skia",
+    "tsv": "10074/final/native/10074-1col-same/silhouette.tsv",
+    "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "base_pages_measured": 1,
+    "base_minimum": "51.21",
+    "maximum_devel_decline_pp": 0.0,
+    "measurements": [
+      {
+        "page": 1,
+        "raw_percent": 100.0,
+        "display_percent": "100.00",
+        "raw_sha256": "b4a3d3fb1297d164ab11bff3963100347172fc2bbf7bfd149f000c3681ead393",
+        "pdf_sha256": "70157675258ca23de8f711149d5f4f343a821b6e530010533a780fdde8abc478",
+        "unmatched_pixels": 0,
+        "base_raw_percent": 51.21481
+      }
+    ]
+  },
+  {
+    "group": "direct",
+    "issue_or_pr": "10074",
+    "key": "10074-1col-split",
+    "backend": "native",
+    "render_product_head": "0002ca6849018a194b892136a215c3c28455ee46",
+    "pages": 1,
+    "minimum": "100.00",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/issue10074/10074-1col-split.hwpx",
+      "sha256": "29e7b2e63ba68229204648142497c5f7fe3835301f947eb1d12d0688d5cefb22"
+    },
+    "pdf": {
+      "path": "pdf/issue10074/10074-1col-split-2020.pdf",
+      "sha256": "6712c41255a073693250cb089314607b93bde080f8af0ae89a6c6b46821b773b"
+    },
+    "comparison_profile": "print",
+    "layout_generation": "2022",
+    "raster_backend": "native-skia",
+    "tsv": "10074/final/native/10074-1col-split/silhouette.tsv",
+    "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "base_pages_measured": 1,
+    "base_minimum": "100.00",
+    "maximum_devel_decline_pp": 0.0,
+    "measurements": [
+      {
+        "page": 1,
+        "raw_percent": 100.0,
+        "display_percent": "100.00",
+        "raw_sha256": "b4a3d3fb1297d164ab11bff3963100347172fc2bbf7bfd149f000c3681ead393",
+        "pdf_sha256": "70157675258ca23de8f711149d5f4f343a821b6e530010533a780fdde8abc478",
+        "unmatched_pixels": 0,
+        "base_raw_percent": 100.0
+      }
+    ]
+  },
+  {
+    "group": "direct",
+    "issue_or_pr": "10074",
+    "key": "10074-2col-same",
+    "backend": "native",
+    "render_product_head": "0002ca6849018a194b892136a215c3c28455ee46",
+    "pages": 1,
+    "minimum": "100.00",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/issue10074/10074-2col-same.hwpx",
+      "sha256": "ca87d041c3d30d5017f6e8e82d8a3c9a2b4e290509c63ef965f45c6f3ba641ca"
+    },
+    "pdf": {
+      "path": "pdf/issue10074/10074-2col-same-2020.pdf",
+      "sha256": "708662f8761e30def42f87f462947f19cdb85c74b6bb1bcb4142124b23725ee4"
+    },
+    "comparison_profile": "print",
+    "layout_generation": "2022",
+    "raster_backend": "native-skia",
+    "tsv": "10074/final/native/10074-2col-same/silhouette.tsv",
+    "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "base_pages_measured": 1,
+    "base_minimum": "63.33",
+    "maximum_devel_decline_pp": 0.0,
+    "measurements": [
+      {
+        "page": 1,
+        "raw_percent": 100.0,
+        "display_percent": "100.00",
+        "raw_sha256": "26e489be835e3a5811dae3b51b1627bcb8497e2d88814f523dc7449c0ae92c4a",
+        "pdf_sha256": "c19af1a618ccfb0e901e3690b7af0de06f2451820b5233e71ed5af1b62e8d41e",
+        "unmatched_pixels": 0,
+        "base_raw_percent": 63.33233
+      }
+    ]
+  },
+  {
+    "group": "direct",
+    "issue_or_pr": "10074",
+    "key": "10074-2col-split",
+    "backend": "native",
+    "render_product_head": "0002ca6849018a194b892136a215c3c28455ee46",
+    "pages": 1,
+    "minimum": "100.00",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/issue10074/10074-2col-split.hwpx",
+      "sha256": "0a810cd68a7593f9e879f0955a429661f3fd768418977edda6a6b6b116c87b9d"
+    },
+    "pdf": {
+      "path": "pdf/issue10074/10074-2col-split-2020.pdf",
+      "sha256": "23f15aa2c20e5439f07ddd94b1468d2b4ea3ad6df637062a48a58f6bb81396c5"
+    },
+    "comparison_profile": "print",
+    "layout_generation": "2022",
+    "raster_backend": "native-skia",
+    "tsv": "10074/final/native/10074-2col-split/silhouette.tsv",
+    "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "base_pages_measured": 1,
+    "base_minimum": "100.00",
+    "maximum_devel_decline_pp": 0.0,
+    "measurements": [
+      {
+        "page": 1,
+        "raw_percent": 100.0,
+        "display_percent": "100.00",
+        "raw_sha256": "26e489be835e3a5811dae3b51b1627bcb8497e2d88814f523dc7449c0ae92c4a",
+        "pdf_sha256": "c19af1a618ccfb0e901e3690b7af0de06f2451820b5233e71ed5af1b62e8d41e",
+        "unmatched_pixels": 0,
+        "base_raw_percent": 100.0
+      }
+    ]
+  },
+  {
+    "group": "direct",
+    "issue_or_pr": "10075",
+    "key": "10075-mixed-inline",
+    "backend": "native",
+    "render_product_head": "0002ca6849018a194b892136a215c3c28455ee46",
+    "pages": 1,
+    "minimum": "99.14",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/issue10075/10075-mixed-inline.hwpx",
+      "sha256": "996537459d2924af915502b0ea32d9e1b9bdd4c13d91d34c1fad3d2354da2ad6"
+    },
+    "pdf": {
+      "path": "pdf/issue10075/10075-mixed-inline-2020.pdf",
+      "sha256": "b36118d65c67f0c1209475efd6ed8036879816ef8c2de7bf2050da61562370be"
+    },
+    "comparison_profile": "print",
+    "layout_generation": "2022",
+    "raster_backend": "native-skia",
+    "tsv": "10075/final/native/10075-mixed-inline/silhouette.tsv",
+    "tsv_sha256": "9eabbd299db4740de47d91d443416868d2123356d77a1b3742746129fb875618",
+    "base_pages_measured": 1,
+    "base_minimum": "42.04",
+    "maximum_devel_decline_pp": 0.0,
+    "measurements": [
+      {
+        "page": 1,
+        "raw_percent": 99.14271,
+        "display_percent": "99.14",
+        "raw_sha256": "5f406f9e5f3b80f5a770b38f5cb38badd84672f20a5b3ae3b3698412a46764b5",
+        "pdf_sha256": "2fb177a1bc88f653731b9aacd9188cbf6efced5e28a47ae530a340900b853052",
+        "unmatched_pixels": 17,
+        "base_raw_percent": 42.03725
+      }
+    ]
+  },
+  {
+    "group": "direct",
+    "issue_or_pr": "10077",
+    "key": "10077-equations",
+    "backend": "native",
+    "render_product_head": "0002ca6849018a194b892136a215c3c28455ee46",
+    "pages": 1,
+    "minimum": "100.00",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/issue10077/10077-equations.hwpx",
+      "sha256": "c422bef726c3a16d438b4e88fb3c54b14210d10efcecb1705bf2f53a625f4e3e"
+    },
+    "pdf": {
+      "path": "pdf/issue10077/10077-equations-2020.pdf",
+      "sha256": "588b162d929a80d8dfb52dd619fa3b90dea7b6c7e93aa7801ff2f63b5a8a6e33"
+    },
+    "comparison_profile": "print",
+    "layout_generation": "2022",
+    "raster_backend": "native-skia",
+    "tsv": "10077/final/native/10077-equations/silhouette.tsv",
+    "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "base_pages_measured": 1,
+    "base_minimum": "92.55",
+    "maximum_devel_decline_pp": 0.0,
+    "measurements": [
+      {
+        "page": 1,
+        "raw_percent": 100.0,
+        "display_percent": "100.00",
+        "raw_sha256": "12f14fdd584137a54adbe2540c910bc44139ce1b5555789c530be24bb90912b4",
+        "pdf_sha256": "229b2caaa59d23698a4782c9252d0b97e0498de16ee7147ac2f7124ab5785fa4",
+        "unmatched_pixels": 0,
+        "base_raw_percent": 92.55424
+      }
+    ]
+  },
+  {
+    "group": "direct",
+    "issue_or_pr": "10121",
+    "key": "10121-equations",
+    "backend": "native",
+    "render_product_head": "0002ca6849018a194b892136a215c3c28455ee46",
+    "pages": 1,
+    "minimum": "100.00",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/issue10121/10121-equations.hwpx",
+      "sha256": "fbe63d9e413e905e9100146c8055eba9294dc7490d0052e8de6d691c81c56cfa"
+    },
+    "pdf": {
+      "path": "pdf/issue10121/10121-equations-2020.pdf",
+      "sha256": "5446498cf05b485081f0a71e57cb5ca532d4df5ffc1d40f3186fccfc4a7dca8c"
+    },
+    "comparison_profile": "print",
+    "layout_generation": "2022",
+    "raster_backend": "native-skia",
+    "tsv": "10121/final/native/10121-equations/silhouette.tsv",
+    "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "base_pages_measured": 1,
+    "base_minimum": "86.95",
+    "maximum_devel_decline_pp": 0.0,
+    "measurements": [
+      {
+        "page": 1,
+        "raw_percent": 100.0,
+        "display_percent": "100.00",
+        "raw_sha256": "e64e58c1cf2e774be30f22e8b4b2dcb8d242e14b70967b54350839886db716d7",
+        "pdf_sha256": "3988d42e6bd8e4abc4553c87330fcd8a6e5014b3aff9b22ddc221414ddbe94b9",
+        "unmatched_pixels": 0,
+        "base_raw_percent": 86.95187
+      }
+    ]
+  },
+  {
+    "group": "direct",
+    "issue_or_pr": "10145",
+    "key": "repro_a_nols",
+    "backend": "native",
+    "render_product_head": "0002ca6849018a194b892136a215c3c28455ee46",
+    "pages": 1,
+    "minimum": "100.00",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/issue10145/repro_a_nols.hwp",
+      "sha256": "c111a0861788196cbc78dc5f71038f328b740bbf2d98e24ea33fa564578e62d0"
+    },
+    "pdf": {
+      "path": "pdf/issue10145/repro_a_nols-2020.pdf",
+      "sha256": "bff9f58aff6638a5769e8c3fe586026797beabebf411f01d7a839db1d7195b66"
+    },
+    "comparison_profile": "print",
+    "layout_generation": "2022",
+    "raster_backend": "native-skia",
+    "tsv": "10145/final/native/repro_a_nols/silhouette.tsv",
+    "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "base_pages_measured": 1,
+    "base_minimum": "25.13",
+    "maximum_devel_decline_pp": 0.0,
+    "measurements": [
+      {
+        "page": 1,
+        "raw_percent": 100.0,
+        "display_percent": "100.00",
+        "raw_sha256": "5d0dc6df899e1e5fd6555db0552421464ca2f2c6d8c06b6ea2c41dc998020c35",
+        "pdf_sha256": "fca4574156d4e0f6bf6b340cfd85a15ff499962b69e9c458e00c2aa298f41334",
+        "unmatched_pixels": 0,
+        "base_raw_percent": 25.12802
+      }
+    ]
+  },
+  {
+    "group": "direct",
+    "issue_or_pr": "10145",
+    "key": "repro_a_withls",
+    "backend": "native",
+    "render_product_head": "0002ca6849018a194b892136a215c3c28455ee46",
+    "pages": 1,
+    "minimum": "100.00",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/issue10145/repro_a_withls.hwp",
+      "sha256": "12f1e3f826e5182287e137e52b6730b94ab9914ed8ca2bb30b63578f5bf35c8a"
+    },
+    "pdf": {
+      "path": "pdf/issue10145/repro_a_withls-2020.pdf",
+      "sha256": "34299e387e5e97ef113a17f6c0f7f324569652ec71f07d9a09f313490c29ba00"
+    },
+    "comparison_profile": "print",
+    "layout_generation": "2022",
+    "raster_backend": "native-skia",
+    "tsv": "10145/final/native/repro_a_withls/silhouette.tsv",
+    "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "base_pages_measured": 1,
+    "base_minimum": "25.13",
+    "maximum_devel_decline_pp": 0.0,
+    "measurements": [
+      {
+        "page": 1,
+        "raw_percent": 100.0,
+        "display_percent": "100.00",
+        "raw_sha256": "5d0dc6df899e1e5fd6555db0552421464ca2f2c6d8c06b6ea2c41dc998020c35",
+        "pdf_sha256": "fca4574156d4e0f6bf6b340cfd85a15ff499962b69e9c458e00c2aa298f41334",
+        "unmatched_pixels": 0,
+        "base_raw_percent": 25.12802
+      }
+    ]
+  },
+  {
+    "group": "direct",
+    "issue_or_pr": "10146",
+    "key": "repro_unpositioned_eq_nolineseg",
+    "backend": "native",
+    "render_product_head": "0002ca6849018a194b892136a215c3c28455ee46",
+    "pages": 1,
+    "minimum": "100.00",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/issue10146/repro_unpositioned_eq_nolineseg.hwpx",
+      "sha256": "68f46741ee657adbe9660470262602497e8e620702ed24b417ca58305f336151"
+    },
+    "pdf": {
+      "path": "pdf/issue10146/repro_unpositioned_eq_nolineseg-2020.pdf",
+      "sha256": "051da78c919ea627485de6ccc595b968cfe13cce18c559584d3971769b87182f"
+    },
+    "comparison_profile": "print",
+    "layout_generation": "2022",
+    "raster_backend": "native-skia",
+    "tsv": "10146/final/native/repro_unpositioned_eq_nolineseg/silhouette.tsv",
+    "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "base_pages_measured": 1,
+    "base_minimum": "47.72",
+    "maximum_devel_decline_pp": 0.0,
+    "measurements": [
+      {
+        "page": 1,
+        "raw_percent": 100.0,
+        "display_percent": "100.00",
+        "raw_sha256": "67de3f467d21c3dab3382a24d219c3d3f4615cc7d5b35bd97fe8aae6df8c6bdb",
+        "pdf_sha256": "07b7828f93fac77634eb50c58667441f046d8f7096048490ba6220b23787896c",
+        "unmatched_pixels": 0,
+        "base_raw_percent": 47.71965
+      }
+    ]
+  },
+  {
+    "group": "direct",
+    "issue_or_pr": "10031",
+    "key": "10031-auto",
+    "backend": "wasm",
+    "render_product_head": "0002ca6849018a194b892136a215c3c28455ee46",
+    "pages": 1,
+    "minimum": "99.99",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/issue10031/10031-auto.hwpx",
+      "sha256": "3401af19df3f9483f2f80736cda6ad191c4fa6f2415e955acbd7e8cdc6c98f00"
+    },
+    "pdf": {
+      "path": "pdf/issue10031/10031-auto-2020.pdf",
+      "sha256": "b66999fbe484ca9e4ae9f2f1bf15bcc1fdb4cdfc1524fc4d5cc10f34493d316d"
+    },
+    "comparison_profile": "print",
+    "layout_generation": "2022",
+    "raster_backend": "wasm-canvas2d",
+    "tsv": "10031/final/wasm/10031-auto/silhouette.tsv",
+    "tsv_sha256": "986a0b62cd22d43909fa3bca1257b95a11d7985707fa83f124d2703da8f149fb",
+    "base_pages_measured": 1,
+    "base_minimum": "99.99",
+    "maximum_devel_decline_pp": 0.0,
+    "measurements": [
+      {
+        "page": 1,
+        "raw_percent": 99.99175,
+        "display_percent": "99.99",
+        "raw_sha256": "70219b8e4d5f000c9f3d88ab969433bf004a8f815916c6d7a1428b4f11298609",
+        "pdf_sha256": "0cb4134399ed7a6626b65bb2689754385045478213b7835f3765eea94e78b284",
+        "unmatched_pixels": 2,
+        "base_raw_percent": 99.99175
+      }
+    ]
+  },
+  {
+    "group": "direct",
+    "issue_or_pr": "10031",
+    "key": "10031-axis",
+    "backend": "wasm",
+    "render_product_head": "0002ca6849018a194b892136a215c3c28455ee46",
+    "pages": 1,
+    "minimum": "99.99",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/issue10031/10031-axis.hwpx",
+      "sha256": "11baaad72a0921b7693746dae46c7020f00cf7fa171cb294e4bc93130649299a"
+    },
+    "pdf": {
+      "path": "pdf/issue10031/10031-axis-2020.pdf",
+      "sha256": "b9c4923d47a24f83efd0329c9c6edc53fde00bb4dc7179ac2717b2704723f492"
+    },
+    "comparison_profile": "print",
+    "layout_generation": "2022",
+    "raster_backend": "wasm-canvas2d",
+    "tsv": "10031/final/wasm/10031-axis/silhouette.tsv",
+    "tsv_sha256": "986a0b62cd22d43909fa3bca1257b95a11d7985707fa83f124d2703da8f149fb",
+    "base_pages_measured": 1,
+    "base_minimum": "77.05",
+    "maximum_devel_decline_pp": 0.0,
+    "measurements": [
+      {
+        "page": 1,
+        "raw_percent": 99.99175,
+        "display_percent": "99.99",
+        "raw_sha256": "70219b8e4d5f000c9f3d88ab969433bf004a8f815916c6d7a1428b4f11298609",
+        "pdf_sha256": "0cb4134399ed7a6626b65bb2689754385045478213b7835f3765eea94e78b284",
+        "unmatched_pixels": 2,
+        "base_raw_percent": 77.05044
+      }
+    ]
+  },
+  {
+    "group": "direct",
+    "issue_or_pr": "10031",
+    "key": "10031-color",
+    "backend": "wasm",
+    "render_product_head": "0002ca6849018a194b892136a215c3c28455ee46",
+    "pages": 1,
+    "minimum": "99.27",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/issue10031/10031-color.hwpx",
+      "sha256": "3ffc1f3a213b7076ba731e43c345c6460e9765249a4dbb0a3f9a6bea93b8b0b9"
+    },
+    "pdf": {
+      "path": "pdf/issue10031/10031-color-2020.pdf",
+      "sha256": "95a47f2fd258baa62edd6b4033a5d8e391525df090dce728f3466ae7da2d45f3"
+    },
+    "comparison_profile": "print",
+    "layout_generation": "2022",
+    "raster_backend": "wasm-canvas2d",
+    "tsv": "10031/final/wasm/10031-color/silhouette.tsv",
+    "tsv_sha256": "d62328bd636b836e5a832b8059d9c7d5de96d3a62de6407f9fc48d604302eb16",
+    "base_pages_measured": 1,
+    "base_minimum": "69.39",
+    "maximum_devel_decline_pp": 0.0,
+    "measurements": [
+      {
+        "page": 1,
+        "raw_percent": 99.27134,
+        "display_percent": "99.27",
+        "raw_sha256": "b589ec05f6bea895bb1b7861665b58e50faf4f5a7fab6247254e9646097f4f52",
+        "pdf_sha256": "c4a2c523cbe067aab97c2b945a088f1aa5f5609779c23d327e3f2726990fbf84",
+        "unmatched_pixels": 122,
+        "base_raw_percent": 69.38675
+      }
+    ]
+  },
+  {
+    "group": "direct",
+    "issue_or_pr": "10031",
+    "key": "10031-max-only",
+    "backend": "wasm",
+    "render_product_head": "0002ca6849018a194b892136a215c3c28455ee46",
+    "pages": 1,
+    "minimum": "99.99",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/issue10031/10031-max-only.hwpx",
+      "sha256": "b2d24938475b781417158dbdf0136b445313890d01a4ef7f84a0083675924b0b"
+    },
+    "pdf": {
+      "path": "pdf/issue10031/10031-max-only-2020.pdf",
+      "sha256": "5ceb17c3f04b078b2536c25bdf4071a52b64e8bd5799cf8d711d1f800238752d"
+    },
+    "comparison_profile": "print",
+    "layout_generation": "2022",
+    "raster_backend": "wasm-canvas2d",
+    "tsv": "10031/final/wasm/10031-max-only/silhouette.tsv",
+    "tsv_sha256": "986a0b62cd22d43909fa3bca1257b95a11d7985707fa83f124d2703da8f149fb",
+    "base_pages_measured": 1,
+    "base_minimum": "77.05",
+    "maximum_devel_decline_pp": 0.0,
+    "measurements": [
+      {
+        "page": 1,
+        "raw_percent": 99.99175,
+        "display_percent": "99.99",
+        "raw_sha256": "70219b8e4d5f000c9f3d88ab969433bf004a8f815916c6d7a1428b4f11298609",
+        "pdf_sha256": "0cb4134399ed7a6626b65bb2689754385045478213b7835f3765eea94e78b284",
+        "unmatched_pixels": 2,
+        "base_raw_percent": 77.05044
+      }
+    ]
+  },
+  {
+    "group": "direct",
+    "issue_or_pr": "10072",
+    "key": "10072-equations",
+    "backend": "wasm",
+    "render_product_head": "0002ca6849018a194b892136a215c3c28455ee46",
+    "pages": 1,
+    "minimum": "98.69",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/issue10072/10072-equations.hwpx",
+      "sha256": "f8e405f598dd1b2eacdfe30e2c8ffa8f68a33a729b11f674dd1c13e678611a94"
+    },
+    "pdf": {
+      "path": "pdf/issue10072/10072-equations-2020.pdf",
+      "sha256": "798ff5aff36ed4bfabb447bb7686ce51ef533c64d79d7b01d8eff57fbb3ed9d2"
+    },
+    "comparison_profile": "print",
+    "layout_generation": "2022",
+    "raster_backend": "wasm-canvas2d",
+    "tsv": "10072/final/wasm/10072-equations/silhouette.tsv",
+    "tsv_sha256": "b09c7e7db2a6d7380473e0e0e2249953c2def409bf24991323fe1fda81edfbc6",
+    "base_pages_measured": 1,
+    "base_minimum": "22.81",
+    "maximum_devel_decline_pp": 0.0,
+    "measurements": [
+      {
+        "page": 1,
+        "raw_percent": 98.68709,
+        "display_percent": "98.69",
+        "raw_sha256": "8b9c4145fc30efbf9782c6e730dcc52157c4629bb153103d021c1539007320c3",
+        "pdf_sha256": "2f157e25af25813cfc331ba0b20cec8084cf528664dd651078fc2c0019f8676a",
+        "unmatched_pixels": 18,
+        "base_raw_percent": 22.81437
+      }
+    ]
+  },
+  {
+    "group": "direct",
+    "issue_or_pr": "10074",
+    "key": "10074-1col-same",
+    "backend": "wasm",
+    "render_product_head": "0002ca6849018a194b892136a215c3c28455ee46",
+    "pages": 1,
+    "minimum": "100.00",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/issue10074/10074-1col-same.hwpx",
+      "sha256": "d044aa45cb28fa5fe4aeed92bc44630cd87ada7719ce8fc276b9005f057b067b"
+    },
+    "pdf": {
+      "path": "pdf/issue10074/10074-1col-same-2020.pdf",
+      "sha256": "441eb4f6569a8dae54e88f9eef984b36980b4f7010be3fe8d10e1c5338dcf6d7"
+    },
+    "comparison_profile": "print",
+    "layout_generation": "2022",
+    "raster_backend": "wasm-canvas2d",
+    "tsv": "10074/final/wasm/10074-1col-same/silhouette.tsv",
+    "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "base_pages_measured": 1,
+    "base_minimum": "51.20",
+    "maximum_devel_decline_pp": 0.0,
+    "measurements": [
+      {
+        "page": 1,
+        "raw_percent": 100.0,
+        "display_percent": "100.00",
+        "raw_sha256": "de149cbb57c01ea8ed2b0018e88d6c42c758a3011792784cbff0e29bccb66579",
+        "pdf_sha256": "70157675258ca23de8f711149d5f4f343a821b6e530010533a780fdde8abc478",
+        "unmatched_pixels": 0,
+        "base_raw_percent": 51.20424
+      }
+    ]
+  },
+  {
+    "group": "direct",
+    "issue_or_pr": "10074",
+    "key": "10074-1col-split",
+    "backend": "wasm",
+    "render_product_head": "0002ca6849018a194b892136a215c3c28455ee46",
+    "pages": 1,
+    "minimum": "100.00",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/issue10074/10074-1col-split.hwpx",
+      "sha256": "29e7b2e63ba68229204648142497c5f7fe3835301f947eb1d12d0688d5cefb22"
+    },
+    "pdf": {
+      "path": "pdf/issue10074/10074-1col-split-2020.pdf",
+      "sha256": "6712c41255a073693250cb089314607b93bde080f8af0ae89a6c6b46821b773b"
+    },
+    "comparison_profile": "print",
+    "layout_generation": "2022",
+    "raster_backend": "wasm-canvas2d",
+    "tsv": "10074/final/wasm/10074-1col-split/silhouette.tsv",
+    "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "base_pages_measured": 1,
+    "base_minimum": "100.00",
+    "maximum_devel_decline_pp": 0.0,
+    "measurements": [
+      {
+        "page": 1,
+        "raw_percent": 100.0,
+        "display_percent": "100.00",
+        "raw_sha256": "de149cbb57c01ea8ed2b0018e88d6c42c758a3011792784cbff0e29bccb66579",
+        "pdf_sha256": "70157675258ca23de8f711149d5f4f343a821b6e530010533a780fdde8abc478",
+        "unmatched_pixels": 0,
+        "base_raw_percent": 100.0
+      }
+    ]
+  },
+  {
+    "group": "direct",
+    "issue_or_pr": "10074",
+    "key": "10074-2col-same",
+    "backend": "wasm",
+    "render_product_head": "0002ca6849018a194b892136a215c3c28455ee46",
+    "pages": 1,
+    "minimum": "100.00",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/issue10074/10074-2col-same.hwpx",
+      "sha256": "ca87d041c3d30d5017f6e8e82d8a3c9a2b4e290509c63ef965f45c6f3ba641ca"
+    },
+    "pdf": {
+      "path": "pdf/issue10074/10074-2col-same-2020.pdf",
+      "sha256": "708662f8761e30def42f87f462947f19cdb85c74b6bb1bcb4142124b23725ee4"
+    },
+    "comparison_profile": "print",
+    "layout_generation": "2022",
+    "raster_backend": "wasm-canvas2d",
+    "tsv": "10074/final/wasm/10074-2col-same/silhouette.tsv",
+    "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "base_pages_measured": 1,
+    "base_minimum": "63.30",
+    "maximum_devel_decline_pp": 0.0,
+    "measurements": [
+      {
+        "page": 1,
+        "raw_percent": 100.0,
+        "display_percent": "100.00",
+        "raw_sha256": "5e9372f92cbd136cb1f6d31795227a99a0d588ee66d7ed2378620b5a67b69e3e",
+        "pdf_sha256": "c19af1a618ccfb0e901e3690b7af0de06f2451820b5233e71ed5af1b62e8d41e",
+        "unmatched_pixels": 0,
+        "base_raw_percent": 63.29971
+      }
+    ]
+  },
+  {
+    "group": "direct",
+    "issue_or_pr": "10074",
+    "key": "10074-2col-split",
+    "backend": "wasm",
+    "render_product_head": "0002ca6849018a194b892136a215c3c28455ee46",
+    "pages": 1,
+    "minimum": "100.00",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/issue10074/10074-2col-split.hwpx",
+      "sha256": "0a810cd68a7593f9e879f0955a429661f3fd768418977edda6a6b6b116c87b9d"
+    },
+    "pdf": {
+      "path": "pdf/issue10074/10074-2col-split-2020.pdf",
+      "sha256": "23f15aa2c20e5439f07ddd94b1468d2b4ea3ad6df637062a48a58f6bb81396c5"
+    },
+    "comparison_profile": "print",
+    "layout_generation": "2022",
+    "raster_backend": "wasm-canvas2d",
+    "tsv": "10074/final/wasm/10074-2col-split/silhouette.tsv",
+    "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "base_pages_measured": 1,
+    "base_minimum": "100.00",
+    "maximum_devel_decline_pp": 0.0,
+    "measurements": [
+      {
+        "page": 1,
+        "raw_percent": 100.0,
+        "display_percent": "100.00",
+        "raw_sha256": "5e9372f92cbd136cb1f6d31795227a99a0d588ee66d7ed2378620b5a67b69e3e",
+        "pdf_sha256": "c19af1a618ccfb0e901e3690b7af0de06f2451820b5233e71ed5af1b62e8d41e",
+        "unmatched_pixels": 0,
+        "base_raw_percent": 100.0
+      }
+    ]
+  },
+  {
+    "group": "direct",
+    "issue_or_pr": "10075",
+    "key": "10075-mixed-inline",
+    "backend": "wasm",
+    "render_product_head": "0002ca6849018a194b892136a215c3c28455ee46",
+    "pages": 1,
+    "minimum": "99.11",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/issue10075/10075-mixed-inline.hwpx",
+      "sha256": "996537459d2924af915502b0ea32d9e1b9bdd4c13d91d34c1fad3d2354da2ad6"
+    },
+    "pdf": {
+      "path": "pdf/issue10075/10075-mixed-inline-2020.pdf",
+      "sha256": "b36118d65c67f0c1209475efd6ed8036879816ef8c2de7bf2050da61562370be"
+    },
+    "comparison_profile": "print",
+    "layout_generation": "2022",
+    "raster_backend": "wasm-canvas2d",
+    "tsv": "10075/final/wasm/10075-mixed-inline/silhouette.tsv",
+    "tsv_sha256": "b289ccbf6042390c5904d9005728f6106b9e67c1d0207ba774472571769bcc12",
+    "base_pages_measured": 1,
+    "base_minimum": "42.21",
+    "maximum_devel_decline_pp": 0.0,
+    "measurements": [
+      {
+        "page": 1,
+        "raw_percent": 99.11023,
+        "display_percent": "99.11",
+        "raw_sha256": "68ceee884bb32913cb0019bea0b3be55865df0eb2ca8077b3420824dac921fb8",
+        "pdf_sha256": "2fb177a1bc88f653731b9aacd9188cbf6efced5e28a47ae530a340900b853052",
+        "unmatched_pixels": 18,
+        "base_raw_percent": 42.20705
+      }
+    ]
+  },
+  {
+    "group": "direct",
+    "issue_or_pr": "10077",
+    "key": "10077-equations",
+    "backend": "wasm",
+    "render_product_head": "0002ca6849018a194b892136a215c3c28455ee46",
+    "pages": 1,
+    "minimum": "100.00",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/issue10077/10077-equations.hwpx",
+      "sha256": "c422bef726c3a16d438b4e88fb3c54b14210d10efcecb1705bf2f53a625f4e3e"
+    },
+    "pdf": {
+      "path": "pdf/issue10077/10077-equations-2020.pdf",
+      "sha256": "588b162d929a80d8dfb52dd619fa3b90dea7b6c7e93aa7801ff2f63b5a8a6e33"
+    },
+    "comparison_profile": "print",
+    "layout_generation": "2022",
+    "raster_backend": "wasm-canvas2d",
+    "tsv": "10077/final/wasm/10077-equations/silhouette.tsv",
+    "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "base_pages_measured": 1,
+    "base_minimum": "92.91",
+    "maximum_devel_decline_pp": 0.0,
+    "measurements": [
+      {
+        "page": 1,
+        "raw_percent": 100.0,
+        "display_percent": "100.00",
+        "raw_sha256": "9f543ce86d9958737e756f88deb7c2ad0caa072384d1366e99532e3fcd6455e4",
+        "pdf_sha256": "229b2caaa59d23698a4782c9252d0b97e0498de16ee7147ac2f7124ab5785fa4",
+        "unmatched_pixels": 0,
+        "base_raw_percent": 92.90814
+      }
+    ]
+  },
+  {
+    "group": "direct",
+    "issue_or_pr": "10121",
+    "key": "10121-equations",
+    "backend": "wasm",
+    "render_product_head": "0002ca6849018a194b892136a215c3c28455ee46",
+    "pages": 1,
+    "minimum": "100.00",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/issue10121/10121-equations.hwpx",
+      "sha256": "fbe63d9e413e905e9100146c8055eba9294dc7490d0052e8de6d691c81c56cfa"
+    },
+    "pdf": {
+      "path": "pdf/issue10121/10121-equations-2020.pdf",
+      "sha256": "5446498cf05b485081f0a71e57cb5ca532d4df5ffc1d40f3186fccfc4a7dca8c"
+    },
+    "comparison_profile": "print",
+    "layout_generation": "2022",
+    "raster_backend": "wasm-canvas2d",
+    "tsv": "10121/final/wasm/10121-equations/silhouette.tsv",
+    "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "base_pages_measured": 1,
+    "base_minimum": "87.32",
+    "maximum_devel_decline_pp": 0.0,
+    "measurements": [
+      {
+        "page": 1,
+        "raw_percent": 100.0,
+        "display_percent": "100.00",
+        "raw_sha256": "ad90108afa559eba4d0c6b5138d4f3df06974223d370ccb2285a835d8ad58279",
+        "pdf_sha256": "3988d42e6bd8e4abc4553c87330fcd8a6e5014b3aff9b22ddc221414ddbe94b9",
+        "unmatched_pixels": 0,
+        "base_raw_percent": 87.31959
+      }
+    ]
+  },
+  {
+    "group": "direct",
+    "issue_or_pr": "10145",
+    "key": "repro_a_nols",
+    "backend": "wasm",
+    "render_product_head": "0002ca6849018a194b892136a215c3c28455ee46",
+    "pages": 1,
+    "minimum": "100.00",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/issue10145/repro_a_nols.hwp",
+      "sha256": "c111a0861788196cbc78dc5f71038f328b740bbf2d98e24ea33fa564578e62d0"
+    },
+    "pdf": {
+      "path": "pdf/issue10145/repro_a_nols-2020.pdf",
+      "sha256": "bff9f58aff6638a5769e8c3fe586026797beabebf411f01d7a839db1d7195b66"
+    },
+    "comparison_profile": "print",
+    "layout_generation": "2022",
+    "raster_backend": "wasm-canvas2d",
+    "tsv": "10145/final/wasm/repro_a_nols/silhouette.tsv",
+    "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "base_pages_measured": 1,
+    "base_minimum": "25.64",
+    "maximum_devel_decline_pp": 0.0,
+    "measurements": [
+      {
+        "page": 1,
+        "raw_percent": 100.0,
+        "display_percent": "100.00",
+        "raw_sha256": "1eb6ec7da00c82d76fa626c88e9fa73b3772abf7fa81091524ee26504e712220",
+        "pdf_sha256": "fca4574156d4e0f6bf6b340cfd85a15ff499962b69e9c458e00c2aa298f41334",
+        "unmatched_pixels": 0,
+        "base_raw_percent": 25.63923
+      }
+    ]
+  },
+  {
+    "group": "direct",
+    "issue_or_pr": "10145",
+    "key": "repro_a_withls",
+    "backend": "wasm",
+    "render_product_head": "0002ca6849018a194b892136a215c3c28455ee46",
+    "pages": 1,
+    "minimum": "100.00",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/issue10145/repro_a_withls.hwp",
+      "sha256": "12f1e3f826e5182287e137e52b6730b94ab9914ed8ca2bb30b63578f5bf35c8a"
+    },
+    "pdf": {
+      "path": "pdf/issue10145/repro_a_withls-2020.pdf",
+      "sha256": "34299e387e5e97ef113a17f6c0f7f324569652ec71f07d9a09f313490c29ba00"
+    },
+    "comparison_profile": "print",
+    "layout_generation": "2022",
+    "raster_backend": "wasm-canvas2d",
+    "tsv": "10145/final/wasm/repro_a_withls/silhouette.tsv",
+    "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "base_pages_measured": 1,
+    "base_minimum": "25.64",
+    "maximum_devel_decline_pp": 0.0,
+    "measurements": [
+      {
+        "page": 1,
+        "raw_percent": 100.0,
+        "display_percent": "100.00",
+        "raw_sha256": "1eb6ec7da00c82d76fa626c88e9fa73b3772abf7fa81091524ee26504e712220",
+        "pdf_sha256": "fca4574156d4e0f6bf6b340cfd85a15ff499962b69e9c458e00c2aa298f41334",
+        "unmatched_pixels": 0,
+        "base_raw_percent": 25.63923
+      }
+    ]
+  },
+  {
+    "group": "direct",
+    "issue_or_pr": "10146",
+    "key": "repro_unpositioned_eq_nolineseg",
+    "backend": "wasm",
+    "render_product_head": "0002ca6849018a194b892136a215c3c28455ee46",
+    "pages": 1,
+    "minimum": "100.00",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/issue10146/repro_unpositioned_eq_nolineseg.hwpx",
+      "sha256": "68f46741ee657adbe9660470262602497e8e620702ed24b417ca58305f336151"
+    },
+    "pdf": {
+      "path": "pdf/issue10146/repro_unpositioned_eq_nolineseg-2020.pdf",
+      "sha256": "051da78c919ea627485de6ccc595b968cfe13cce18c559584d3971769b87182f"
+    },
+    "comparison_profile": "print",
+    "layout_generation": "2022",
+    "raster_backend": "wasm-canvas2d",
+    "tsv": "10146/final/wasm/repro_unpositioned_eq_nolineseg/silhouette.tsv",
+    "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "base_pages_measured": 1,
+    "base_minimum": "47.60",
+    "maximum_devel_decline_pp": 0.0,
+    "measurements": [
+      {
+        "page": 1,
+        "raw_percent": 100.0,
+        "display_percent": "100.00",
+        "raw_sha256": "154612b2ee77aa97c0ad6ba954827c1ff74924da01e19f03c349e05d2fc2d585",
+        "pdf_sha256": "07b7828f93fac77634eb50c58667441f046d8f7096048490ba6220b23787896c",
+        "unmatched_pixels": 0,
+        "base_raw_percent": 47.59519
+      }
+    ]
+  },
+  {
+    "group": "source",
+    "issue_or_pr": "pr10578",
+    "key": "afterschool",
+    "backend": "native",
+    "render_product_head": "0002ca6849018a194b892136a215c3c28455ee46",
+    "pages": 13,
+    "minimum": "99.94",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/afterschool/1030205.hwp",
+      "sha256": "f718f8fb07379eb2cbc8bf03ab07f080820e728e7ad7793b09b56934761a3d63"
+    },
+    "pdf": {
+      "path": "pdf/afterschool/1030205-2024.pdf",
+      "sha256": "48945eaf1f97f84bd750e10a736c4e960430fcb4454f823ad9b04b57554e7c8e"
+    },
+    "comparison_profile": "print",
+    "layout_generation": "2024",
+    "raster_backend": "native-skia",
+    "tsv": "pr10578/final/native/afterschool/silhouette.tsv",
+    "tsv_sha256": "348fc2c827159d744c4936c2afcd4199859d8fefe3659964bddacb3fffe43faf",
+    "base_pages_measured": 13,
+    "base_minimum": "86.29",
+    "maximum_devel_decline_pp": 0.0,
+    "measurements": [
+      {
+        "page": 1,
+        "raw_percent": 99.99721,
+        "display_percent": "100.00",
+        "raw_sha256": "df35d8ad1eb437081737a061071a70e7c4fd50ebe9b5186eda37aaece98647db",
+        "pdf_sha256": "8d69ccce31d99f10807f156b0655701ca6f5e2144e9a366d2fb68cf2f6829e41",
+        "unmatched_pixels": 4,
+        "base_raw_percent": 86.28905
+      },
+      {
+        "page": 2,
+        "raw_percent": 99.99931,
+        "display_percent": "100.00",
+        "raw_sha256": "c5a11c5b71e5f9c9d927d1ff07581bc71dbbcf66c8f5bb1b624e7c0395c24980",
+        "pdf_sha256": "0a696b36d93ec9ccc784efd0a2cf212d394824b03f8b922263061e6ab63cb124",
+        "unmatched_pixels": 2,
+        "base_raw_percent": 99.99931
+      },
+      {
+        "page": 3,
+        "raw_percent": 99.94588,
+        "display_percent": "99.95",
+        "raw_sha256": "f5fec9aacd41ebafe4455556ef9f2752ee6265d065ed950258535a0b44d72a8b",
+        "pdf_sha256": "434885754311807e51f69404ac7b2a5865712b0015eb634c700e4a38ab11e914",
+        "unmatched_pixels": 25,
+        "base_raw_percent": 99.94588
+      },
+      {
+        "page": 4,
+        "raw_percent": 99.94137,
+        "display_percent": "99.94",
+        "raw_sha256": "09122b127fb23e6aad0b489ab30f74bbfd2645e38729b5611b64c3be011f0312",
+        "pdf_sha256": "e19fa183bf3d1377e281a17efd878f1849e841ef93a72517865c5b8926cf9abe",
+        "unmatched_pixels": 19,
+        "base_raw_percent": 99.94137
+      },
+      {
+        "page": 5,
+        "raw_percent": 99.99471,
+        "display_percent": "99.99",
+        "raw_sha256": "a90684a1033ec866abded86fb4f3ddb627c67e7ee6a05320a27add2956d87fbd",
+        "pdf_sha256": "7f485fb9177dbdf0ad9336964f8f7dd6e276b0e31296a0082806462e963c0c70",
+        "unmatched_pixels": 4,
+        "base_raw_percent": 99.99471
+      },
+      {
+        "page": 6,
+        "raw_percent": 100.0,
+        "display_percent": "100.00",
+        "raw_sha256": "8499c9fa0dc04df5ab3b6fe706a16488ca3440d411ed155ed862401678639a85",
+        "pdf_sha256": "676bd0ed2971ed51004081542b43e91ededdd599323becea298bbd0ca5b8a1ca",
+        "unmatched_pixels": 0,
+        "base_raw_percent": 100.0
+      },
+      {
+        "page": 7,
+        "raw_percent": 99.99963,
+        "display_percent": "100.00",
+        "raw_sha256": "c8c3e5323d8fe7915a356dca53ece64dc4d7008f8480b9a8db08566fb2ceb90a",
+        "pdf_sha256": "4c8b2e90a48d2cc5dab3e76b61495bc7836dc24bead2e79c5559456c6aa3bc11",
+        "unmatched_pixels": 1,
+        "base_raw_percent": 99.99963
+      },
+      {
+        "page": 8,
+        "raw_percent": 100.0,
+        "display_percent": "100.00",
+        "raw_sha256": "109ea99a6a28689ee67b21518dae4247a097868c7072cb037895ca2ce942b257",
+        "pdf_sha256": "ae8beb294dd1150e6c2b62025636b01c8114ea41657d2bea66d5fd3527b32cb5",
+        "unmatched_pixels": 0,
+        "base_raw_percent": 100.0
+      },
+      {
+        "page": 9,
+        "raw_percent": 100.0,
+        "display_percent": "100.00",
+        "raw_sha256": "b1828e9f5dc646670945f6765f6696ed0720a704859b1702bce04ee40ae83b2e",
+        "pdf_sha256": "5a1d61075f94486cc768f4261c4c9afe8c356c87850a96e941a5a6cd337effac",
+        "unmatched_pixels": 0,
+        "base_raw_percent": 100.0
+      },
+      {
+        "page": 10,
+        "raw_percent": 100.0,
+        "display_percent": "100.00",
+        "raw_sha256": "97dcae913d3dc6a37b75a47b204460ce10b1ea51ff606051a8073a3639b88bc0",
+        "pdf_sha256": "12c27746f95e5b3223ff7333e9bac1282736a612750e829f8dc2136f7ed09731",
+        "unmatched_pixels": 0,
+        "base_raw_percent": 100.0
+      },
+      {
+        "page": 11,
+        "raw_percent": 100.0,
+        "display_percent": "100.00",
+        "raw_sha256": "fc74d912163b82bc68556ea4767e93f3a667956fc0f523c8a8e5914f85ff85f3",
+        "pdf_sha256": "bf6ffad78e6432b055b78ef31b8b31581f998adc1585377a5d760e09e9aa9dbe",
+        "unmatched_pixels": 0,
+        "base_raw_percent": 100.0
+      },
+      {
+        "page": 12,
+        "raw_percent": 100.0,
+        "display_percent": "100.00",
+        "raw_sha256": "bd262cbcab8f3bc9af88d27684b6094d0c025c4f72105fae021b041b9fc58daa",
+        "pdf_sha256": "e635a5d145c55965216eb4df272cb5f41aaafff6ff2a8eda75e557a8472a5af4",
+        "unmatched_pixels": 0,
+        "base_raw_percent": 100.0
+      },
+      {
+        "page": 13,
+        "raw_percent": 100.0,
+        "display_percent": "100.00",
+        "raw_sha256": "49a7e45ff41b53da06320dd9f5de838e17c96e00a736571156da5b896a1e2d76",
+        "pdf_sha256": "bc64be771f5975bfa7314854d983a08a669d195d0fc77feb874eb8e057c7176e",
+        "unmatched_pixels": 0,
+        "base_raw_percent": 100.0
+      }
+    ]
+  },
+  {
+    "group": "source",
+    "issue_or_pr": "pr10578",
+    "key": "spectrum",
+    "backend": "native",
+    "render_product_head": "0002ca6849018a194b892136a215c3c28455ee46",
+    "pages": 5,
+    "minimum": "99.82",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/docs1169/spectrum.hwp",
+      "sha256": "30274d35d8ab0c2008f4da0d2801a6ee9c2599c107bc63e99b9a6609892348b0"
+    },
+    "pdf": {
+      "path": "pdf/docs1169/spectrum-2024.pdf",
+      "sha256": "f16e3873dfc805c7c51426218863e57cd8b9af936e77d521690b8ce758bdc429"
+    },
+    "comparison_profile": "print",
+    "layout_generation": "2024",
+    "raster_backend": "native-skia",
+    "tsv": "pr10578/final/native/spectrum/silhouette.tsv",
+    "tsv_sha256": "754d5f5696d99aad7fd28397b6caa37d91adf7d07c935db67c60cec3cafa57ee",
+    "base_pages_measured": 5,
+    "base_minimum": "99.82",
+    "maximum_devel_decline_pp": 0.00048,
+    "measurements": [
+      {
+        "page": 1,
+        "raw_percent": 99.95672,
+        "display_percent": "99.96",
+        "raw_sha256": "d20b5c2e446502d0e340c9bed54a1b017e522cae5b5516791ba08900da46929e",
+        "pdf_sha256": "117e411b2ee29272cca33a5a4d2b7f5144398451d04dcc50aed49cdfb62ec4bc",
+        "unmatched_pixels": 41,
+        "base_raw_percent": 99.9572
+      },
+      {
+        "page": 2,
+        "raw_percent": 99.81901,
+        "display_percent": "99.82",
+        "raw_sha256": "2bf4fcc9ca607a7218c1f6e5c42dc992688c209bcca6690ba8b2ff4f2127fabd",
+        "pdf_sha256": "94adeaa3a931aa15e2af4575736f4ad0d08f187b85865ddd98f4e0e129be085f",
+        "unmatched_pixels": 157,
+        "base_raw_percent": 99.81901
+      },
+      {
+        "page": 3,
+        "raw_percent": 99.8992,
+        "display_percent": "99.90",
+        "raw_sha256": "ebe93b778ca78ee39fef7359d2156604158f3b68fd508fab707c9e1fac9d4b4a",
+        "pdf_sha256": "7722fc07debab8363357ee4235fed2d7a0551c026c35bdf641ce6936648a3dcf",
+        "unmatched_pixels": 101,
+        "base_raw_percent": 99.8992
+      },
+      {
+        "page": 4,
+        "raw_percent": 99.85988,
+        "display_percent": "99.86",
+        "raw_sha256": "343970e18098a61250f3852895b0afac7bbf91acd370e1f8fad0fe8fe95cb644",
+        "pdf_sha256": "2caa167ba4bb37e5853b31147145926e54f2837c6a0f06582c9f17cc1bc5831b",
+        "unmatched_pixels": 116,
+        "base_raw_percent": 99.85988
+      },
+      {
+        "page": 5,
+        "raw_percent": 99.91653,
+        "display_percent": "99.92",
+        "raw_sha256": "ddc431caab89cfb62eef82ca3e30c08729fa5e2dd0ce255db677b2ae9213191d",
+        "pdf_sha256": "39460b855f6e08aa63e1d82c5f65880371c125138c8e960e62bdf7266cf1fe52",
+        "unmatched_pixels": 15,
+        "base_raw_percent": 99.91653
+      }
+    ]
+  },
+  {
+    "group": "source",
+    "issue_or_pr": "pr10579",
+    "key": "differentiation-review",
+    "backend": "native",
+    "render_product_head": "0002ca6849018a194b892136a215c3c28455ee46",
+    "pages": 2,
+    "minimum": "100.00",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/policy-research-review/differentiation-review.hwp",
+      "sha256": "7cd2dee5f0d214d9dfff6a5c8d6d7201c9780a079399d9e4a62983fb09861a43"
+    },
+    "pdf": {
+      "path": "pdf/policy-research-review/differentiation-review.pdf",
+      "sha256": "cc76ea44fb6a2416f25d921b6bce14ee9d665a8775da813d51c2d0b035f9308f"
+    },
+    "comparison_profile": "print",
+    "layout_generation": "2024",
+    "raster_backend": "native-skia",
+    "tsv": "pr10579/final/native/differentiation-review/silhouette.tsv",
+    "tsv_sha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690",
+    "base_pages_measured": 0,
+    "base_minimum": null,
+    "maximum_devel_decline_pp": 0.0,
+    "measurements": [
+      {
+        "page": 1,
+        "raw_percent": 100.0,
+        "display_percent": "100.00",
+        "raw_sha256": "bbe02997d50d406a14214d6d9a71928a229a8c2b23ef8de255002bcaf5b114b6",
+        "pdf_sha256": "e28dd8c3df492f80de35e894c4810c6b554b422852e0175661a48c7b91eb82f9",
+        "unmatched_pixels": 0,
+        "base_raw_percent": null
+      },
+      {
+        "page": 2,
+        "raw_percent": 100.0,
+        "display_percent": "100.00",
+        "raw_sha256": "0f3cdbb7f6847de92fbe37653e2e20413a3de7336208969273276caea7ba6740",
+        "pdf_sha256": "796e1ee47617c0e83f1e06276fbd89d18bc29c6d3abf9b3892a89237f447a3b3",
+        "unmatched_pixels": 0,
+        "base_raw_percent": null
+      }
+    ]
+  },
+  {
+    "group": "source",
+    "issue_or_pr": "pr10579",
+    "key": "evaluation-result",
+    "backend": "native",
+    "render_product_head": "0002ca6849018a194b892136a215c3c28455ee46",
+    "pages": 2,
+    "minimum": "99.85",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/policy-research-review/1371000-201100058-evaluation-result.hwp",
+      "sha256": "4234359b6f99d06ef8d33e50a7f060a6174373cb0fdda7b975028375ec99c41e"
+    },
+    "pdf": {
+      "path": "pdf/policy-research-review/1371000-201100058-evaluation-result-2024.pdf",
+      "sha256": "342698b5adf2299a6e772dcd6393aa8a13a958a2b70c2eb6b726a5202bb9eb98"
+    },
+    "comparison_profile": "print",
+    "layout_generation": "2024",
+    "raster_backend": "native-skia",
+    "tsv": "pr10579/final/native/evaluation-result/silhouette.tsv",
+    "tsv_sha256": "8a5d33d9d4c9920b5ca963c3a053c4d32162b12ddc3b5b2aadb3de9c87e0af6f",
+    "base_pages_measured": 2,
+    "base_minimum": "79.47",
+    "maximum_devel_decline_pp": 0.0,
+    "measurements": [
+      {
+        "page": 1,
+        "raw_percent": 100.0,
+        "display_percent": "100.00",
+        "raw_sha256": "61d4511b14bc10bed1c94e3f4d36276b4979042c45e4bf2261aa3ead00122c2f",
+        "pdf_sha256": "301d1967f99a265059b9836fb7ed5b016e0c94596cb7666e4df0e2dfadb249d7",
+        "unmatched_pixels": 0,
+        "base_raw_percent": 100.0
+      },
+      {
+        "page": 2,
+        "raw_percent": 99.84692,
+        "display_percent": "99.85",
+        "raw_sha256": "1bea7de1931712f87582796b124a1ab961a28e3823ef30654bc31fd7bf817027",
+        "pdf_sha256": "5cc7f59d4cbab38524a975fbfe90f72ed3333b705376762c5bf0968a2325d245",
+        "unmatched_pixels": 104,
+        "base_raw_percent": 79.46939
+      }
+    ]
+  },
+  {
+    "group": "source",
+    "issue_or_pr": "pr10603",
+    "key": "cabinet-2020",
+    "backend": "native",
+    "render_product_head": "0002ca6849018a194b892136a215c3c28455ee46",
+    "pages": 3,
+    "minimum": "99.96",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/docs1167/cabinet.hwpx",
+      "sha256": "f060a77122e619720efa469b3289bbf6152846c8e51f8d9ec2644f4b56cfeda1"
+    },
+    "pdf": {
+      "path": "pdf/docs1167/cabinet-hwpx-2020.pdf",
+      "sha256": "423bbcdadaf5e58ea4a7c020e8981052727517c90c99107714d8149e1c47824b"
+    },
+    "comparison_profile": "print",
+    "layout_generation": "2022",
+    "raster_backend": "native-skia",
+    "tsv": "pr10603/final/native/cabinet-2020/silhouette.tsv",
+    "tsv_sha256": "36df3978d7415b66b0c3593196ff36887d9c9cb959d2543ce4236132539126cb",
+    "base_pages_measured": 3,
+    "base_minimum": "99.96",
+    "maximum_devel_decline_pp": 0.0,
+    "measurements": [
+      {
+        "page": 1,
+        "raw_percent": 99.96253,
+        "display_percent": "99.96",
+        "raw_sha256": "10aa5a818d1462993343c63f1f877eba3077b4bc5375649e79fcb13effe90b8a",
+        "pdf_sha256": "b2e76758a3ef7a0c010e7c689c90eae16d8abd08813c5e92c037fa3c1e719a5e",
+        "unmatched_pixels": 43,
+        "base_raw_percent": 99.96253
+      },
+      {
+        "page": 2,
+        "raw_percent": 99.98124,
+        "display_percent": "99.98",
+        "raw_sha256": "58d2d53bf43ce5f95d578e5befe8feb0f34740e1416f5cfabc7961c3d5ccc225",
+        "pdf_sha256": "2c9d301e2a5e807ad895cd1ea599dacd15d8229fa3eb0cf9939b47981533e8f9",
+        "unmatched_pixels": 22,
+        "base_raw_percent": 99.98124
+      },
+      {
+        "page": 3,
+        "raw_percent": 99.97527,
+        "display_percent": "99.98",
+        "raw_sha256": "c40ce41b31eed38231fa8f426b9a884384d28f57380416901ad5e14a73f031ce",
+        "pdf_sha256": "8f88ba141a2b3d2e648aacb8aad2da0d0ed37841ac1d2e1c0f1a917d56b4c5de",
+        "unmatched_pixels": 22,
+        "base_raw_percent": 99.97527
+      }
+    ]
+  },
+  {
+    "group": "source",
+    "issue_or_pr": "pr10603",
+    "key": "cabinet-2024",
+    "backend": "native",
+    "render_product_head": "0002ca6849018a194b892136a215c3c28455ee46",
+    "pages": 3,
+    "minimum": "100.00",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/docs1167/cabinet.hwpx",
+      "sha256": "f060a77122e619720efa469b3289bbf6152846c8e51f8d9ec2644f4b56cfeda1"
+    },
+    "pdf": {
+      "path": "pdf/docs1167/cabinet-hwpx-2024.pdf",
+      "sha256": "97a6e03312012c0c28bb96724ed4ec9833ae406cdf9a8964edae03aaa3ae5d92"
+    },
+    "comparison_profile": "print",
+    "layout_generation": "2024",
+    "raster_backend": "native-skia",
+    "tsv": "pr10603/final/native/cabinet-2024/silhouette.tsv",
+    "tsv_sha256": "371cf5ea8358d027c470b21e0b8714a382cc0234194d53e1de889f530e9f09af",
+    "base_pages_measured": 3,
+    "base_minimum": "54.26",
+    "maximum_devel_decline_pp": 0.0,
+    "measurements": [
+      {
+        "page": 1,
+        "raw_percent": 100.0,
+        "display_percent": "100.00",
+        "raw_sha256": "a2438f515d89c1627114e5264c960fcdc3a97db521bd05fa43305c8138a77698",
+        "pdf_sha256": "3f7e07d1840389dab54bca8318b186e729009ef1e12efaa02bf1d9ad3c0b226b",
+        "unmatched_pixels": 0,
+        "base_raw_percent": 65.20063
+      },
+      {
+        "page": 2,
+        "raw_percent": 100.0,
+        "display_percent": "100.00",
+        "raw_sha256": "8de8c595cd4be75aa07ae4f736c2e6487a8d1495379bc61e6fb8c9e2c5df3a68",
+        "pdf_sha256": "d76409ad28cc771d32aa34ab6d20b5a2b4151a6bbcb75567c86a069119db9f0d",
+        "unmatched_pixels": 0,
+        "base_raw_percent": 54.2568
+      },
+      {
+        "page": 3,
+        "raw_percent": 100.0,
+        "display_percent": "100.00",
+        "raw_sha256": "1d248f5f9a2286d79f21a7df55d047c25cf05af0897bb2bbe214e162010fe46a",
+        "pdf_sha256": "33961e7cf32e2c8819ba5b066fa2957cec1a400a30655ee41a4fb4b22b2e3d95",
+        "unmatched_pixels": 0,
+        "base_raw_percent": 61.23229
+      }
+    ]
+  },
+  {
+    "group": "source",
+    "issue_or_pr": "pr10609",
+    "key": "airport-2022-reference",
+    "backend": "native",
+    "render_product_head": "0002ca6849018a194b892136a215c3c28455ee46",
+    "pages": 1,
+    "minimum": "100.00",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/docs123/airport.hwpx",
+      "sha256": "ffa22e976b2cf7af5e3fbfa80678efd71e5acce4dc0bf8486630c79d3f06e15b"
+    },
+    "pdf": {
+      "path": "pdf/docs123/airport-2022.pdf",
+      "sha256": "aac0c1e380df87309e7797260a68a24a38c6a3003c21f986babb0a0d6aae897d"
+    },
+    "comparison_profile": "print",
+    "layout_generation": "2022",
+    "raster_backend": "native-skia",
+    "tsv": "pr10609/final/native/airport-2022-reference/silhouette.tsv",
+    "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "base_pages_measured": 1,
+    "base_minimum": "56.64",
+    "maximum_devel_decline_pp": 0.0,
+    "measurements": [
+      {
+        "page": 1,
+        "raw_percent": 100.0,
+        "display_percent": "100.00",
+        "raw_sha256": "b6016a8512749a952c4849d6666d02c6e1dbf89c69d70dd34f77655a21b213f8",
+        "pdf_sha256": "647cb8ce80105e5eb22443a5f0f40b628c18780b7290afa2eceade3db5d0b729",
+        "unmatched_pixels": 0,
+        "base_raw_percent": 56.63821
+      }
+    ]
+  },
+  {
+    "group": "source",
+    "issue_or_pr": "pr10609",
+    "key": "airport-2024",
+    "backend": "native",
+    "render_product_head": "0002ca6849018a194b892136a215c3c28455ee46",
+    "pages": 1,
+    "minimum": "99.99",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/docs123/airport.hwpx",
+      "sha256": "ffa22e976b2cf7af5e3fbfa80678efd71e5acce4dc0bf8486630c79d3f06e15b"
+    },
+    "pdf": {
+      "path": "pdf/docs123/airport-2024.pdf",
+      "sha256": "74d8e381f1b77dd2be5265c62f8f2b65e681192aafd0ce0c697850eeb87a0620"
+    },
+    "comparison_profile": "print",
+    "layout_generation": "2024",
+    "raster_backend": "native-skia",
+    "tsv": "pr10609/final/native/airport-2024/silhouette.tsv",
+    "tsv_sha256": "efdf06002e37b77a85af345f503b6404993715f552f1443c5f34b2e2673a555e",
+    "base_pages_measured": 1,
+    "base_minimum": "56.90",
+    "maximum_devel_decline_pp": 0.0,
+    "measurements": [
+      {
+        "page": 1,
+        "raw_percent": 99.9934,
+        "display_percent": "99.99",
+        "raw_sha256": "7da8e7073cc03b19918926f7f73e9626fb2ed3bb8b1cac756e4af065b60a2862",
+        "pdf_sha256": "4007cd419a7f3c8551e3d3091a379d8d3f09b5da7df2a1cef830eeda82118e59",
+        "unmatched_pixels": 5,
+        "base_raw_percent": 56.90051
+      }
+    ]
+  },
+  {
+    "group": "source",
+    "issue_or_pr": "pr10578",
+    "key": "afterschool",
+    "backend": "wasm",
+    "render_product_head": "0002ca6849018a194b892136a215c3c28455ee46",
+    "pages": 13,
+    "minimum": "99.94",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/afterschool/1030205.hwp",
+      "sha256": "f718f8fb07379eb2cbc8bf03ab07f080820e728e7ad7793b09b56934761a3d63"
+    },
+    "pdf": {
+      "path": "pdf/afterschool/1030205-2024.pdf",
+      "sha256": "48945eaf1f97f84bd750e10a736c4e960430fcb4454f823ad9b04b57554e7c8e"
+    },
+    "comparison_profile": "print",
+    "layout_generation": "2024",
+    "raster_backend": "wasm-canvas2d",
+    "tsv": "pr10578/final/wasm/afterschool/silhouette.tsv",
+    "tsv_sha256": "348fc2c827159d744c4936c2afcd4199859d8fefe3659964bddacb3fffe43faf",
+    "base_pages_measured": 13,
+    "base_minimum": "86.35",
+    "maximum_devel_decline_pp": 0.0,
+    "measurements": [
+      {
+        "page": 1,
+        "raw_percent": 99.99724,
+        "display_percent": "100.00",
+        "raw_sha256": "b37a99bdcb5d6002bd7496d0f2655235e1ceaee7049360834b6223c886978c1a",
+        "pdf_sha256": "8d69ccce31d99f10807f156b0655701ca6f5e2144e9a366d2fb68cf2f6829e41",
+        "unmatched_pixels": 4,
+        "base_raw_percent": 86.34847
+      },
+      {
+        "page": 2,
+        "raw_percent": 99.99725,
+        "display_percent": "100.00",
+        "raw_sha256": "e2f3eaee07282a15ea1e1d7e0b50500f1191b6319cbfa8f3e6501ff006f8c993",
+        "pdf_sha256": "0a696b36d93ec9ccc784efd0a2cf212d394824b03f8b922263061e6ab63cb124",
+        "unmatched_pixels": 8,
+        "base_raw_percent": 99.99725
+      },
+      {
+        "page": 3,
+        "raw_percent": 99.94568,
+        "display_percent": "99.95",
+        "raw_sha256": "04773f189decc8d21b6b9046928574cbf4c42ebe5d37550f7b2ebf9ffa1f98d6",
+        "pdf_sha256": "434885754311807e51f69404ac7b2a5865712b0015eb634c700e4a38ab11e914",
+        "unmatched_pixels": 25,
+        "base_raw_percent": 99.94568
+      },
+      {
+        "page": 4,
+        "raw_percent": 99.94267,
+        "display_percent": "99.94",
+        "raw_sha256": "002a25edfaf5fe3fb736420b4da6447c778974ebe3dc0bc81ca31e43048c2102",
+        "pdf_sha256": "e19fa183bf3d1377e281a17efd878f1849e841ef93a72517865c5b8926cf9abe",
+        "unmatched_pixels": 19,
+        "base_raw_percent": 99.94267
+      },
+      {
+        "page": 5,
+        "raw_percent": 99.99471,
+        "display_percent": "99.99",
+        "raw_sha256": "4aa5e39c5f20161e518e387e306a22ac2988177a384b9a1e3af9ec788ccedcb0",
+        "pdf_sha256": "7f485fb9177dbdf0ad9336964f8f7dd6e276b0e31296a0082806462e963c0c70",
+        "unmatched_pixels": 4,
+        "base_raw_percent": 99.99471
+      },
+      {
+        "page": 6,
+        "raw_percent": 100.0,
+        "display_percent": "100.00",
+        "raw_sha256": "75550301162c9802599b8a9884cee151dec12438dd8d615fcdf01a5004beb8b1",
+        "pdf_sha256": "676bd0ed2971ed51004081542b43e91ededdd599323becea298bbd0ca5b8a1ca",
+        "unmatched_pixels": 0,
+        "base_raw_percent": 100.0
+      },
+      {
+        "page": 7,
+        "raw_percent": 99.99925,
+        "display_percent": "100.00",
+        "raw_sha256": "c2e625156d9a3decae646c631030554ef5c6109deed4371cb21e5b6e3f511336",
+        "pdf_sha256": "4c8b2e90a48d2cc5dab3e76b61495bc7836dc24bead2e79c5559456c6aa3bc11",
+        "unmatched_pixels": 2,
+        "base_raw_percent": 99.99925
+      },
+      {
+        "page": 8,
+        "raw_percent": 100.0,
+        "display_percent": "100.00",
+        "raw_sha256": "aa8b31f1ea8fd17d9619f64f6dd538bbe867614dc4edb4963360ebeffc60ad66",
+        "pdf_sha256": "ae8beb294dd1150e6c2b62025636b01c8114ea41657d2bea66d5fd3527b32cb5",
+        "unmatched_pixels": 0,
+        "base_raw_percent": 100.0
+      },
+      {
+        "page": 9,
+        "raw_percent": 100.0,
+        "display_percent": "100.00",
+        "raw_sha256": "18deb21c9b66ae634c2177c53ebdfbf09648c2a0c66658284ba6314ec9463d16",
+        "pdf_sha256": "5a1d61075f94486cc768f4261c4c9afe8c356c87850a96e941a5a6cd337effac",
+        "unmatched_pixels": 0,
+        "base_raw_percent": 100.0
+      },
+      {
+        "page": 10,
+        "raw_percent": 100.0,
+        "display_percent": "100.00",
+        "raw_sha256": "7a001a7e4f9db5c195a363bb2a3d6b3c6af1f41ff796551bc3303b944bda88ad",
+        "pdf_sha256": "12c27746f95e5b3223ff7333e9bac1282736a612750e829f8dc2136f7ed09731",
+        "unmatched_pixels": 0,
+        "base_raw_percent": 100.0
+      },
+      {
+        "page": 11,
+        "raw_percent": 100.0,
+        "display_percent": "100.00",
+        "raw_sha256": "efbdc45cc22054ce2cfd0c7ced299423a6a3363b8859efabaf7002e674d5e5b7",
+        "pdf_sha256": "bf6ffad78e6432b055b78ef31b8b31581f998adc1585377a5d760e09e9aa9dbe",
+        "unmatched_pixels": 0,
+        "base_raw_percent": 100.0
+      },
+      {
+        "page": 12,
+        "raw_percent": 100.0,
+        "display_percent": "100.00",
+        "raw_sha256": "5c64ed23dfaa6143f951a2da95ffa06efdf65488a509cf2ebc3ea91e1280b8be",
+        "pdf_sha256": "e635a5d145c55965216eb4df272cb5f41aaafff6ff2a8eda75e557a8472a5af4",
+        "unmatched_pixels": 0,
+        "base_raw_percent": 100.0
+      },
+      {
+        "page": 13,
+        "raw_percent": 100.0,
+        "display_percent": "100.00",
+        "raw_sha256": "ae8a115fdcb3c2439afbe450df126cb90d2f43ab2ce6c7b94fdaa9f675e79f4c",
+        "pdf_sha256": "bc64be771f5975bfa7314854d983a08a669d195d0fc77feb874eb8e057c7176e",
+        "unmatched_pixels": 0,
+        "base_raw_percent": 100.0
+      }
+    ]
+  },
+  {
+    "group": "source",
+    "issue_or_pr": "pr10578",
+    "key": "spectrum",
+    "backend": "wasm",
+    "render_product_head": "0002ca6849018a194b892136a215c3c28455ee46",
+    "pages": 5,
+    "minimum": "99.82",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/docs1169/spectrum.hwp",
+      "sha256": "30274d35d8ab0c2008f4da0d2801a6ee9c2599c107bc63e99b9a6609892348b0"
+    },
+    "pdf": {
+      "path": "pdf/docs1169/spectrum-2024.pdf",
+      "sha256": "f16e3873dfc805c7c51426218863e57cd8b9af936e77d521690b8ce758bdc429"
+    },
+    "comparison_profile": "print",
+    "layout_generation": "2024",
+    "raster_backend": "wasm-canvas2d",
+    "tsv": "pr10578/final/wasm/spectrum/silhouette.tsv",
+    "tsv_sha256": "5639d16a0a8cc2f0989f8c50a98748455f1a6ebbe7d9ce99390b3e32672f5a1d",
+    "base_pages_measured": 5,
+    "base_minimum": "99.82",
+    "maximum_devel_decline_pp": 0.00034,
+    "measurements": [
+      {
+        "page": 1,
+        "raw_percent": 99.96935,
+        "display_percent": "99.97",
+        "raw_sha256": "5179046a159274a4e7ab7a2ea564ba07b477d6ca2d7c728b4399e7ae385b5552",
+        "pdf_sha256": "117e411b2ee29272cca33a5a4d2b7f5144398451d04dcc50aed49cdfb62ec4bc",
+        "unmatched_pixels": 29,
+        "base_raw_percent": 99.96969
+      },
+      {
+        "page": 2,
+        "raw_percent": 99.81863,
+        "display_percent": "99.82",
+        "raw_sha256": "cf2dd08e1fbf264bb81924f3874a878e4ba5b4581a3341178696a16ebcc00a2e",
+        "pdf_sha256": "94adeaa3a931aa15e2af4575736f4ad0d08f187b85865ddd98f4e0e129be085f",
+        "unmatched_pixels": 158,
+        "base_raw_percent": 99.81863
+      },
+      {
+        "page": 3,
+        "raw_percent": 99.85119,
+        "display_percent": "99.85",
+        "raw_sha256": "36f7174befe4b1636efb851e71bec5bb9ca832ad6cdd318494bb66e5dd542130",
+        "pdf_sha256": "7722fc07debab8363357ee4235fed2d7a0551c026c35bdf641ce6936648a3dcf",
+        "unmatched_pixels": 150,
+        "base_raw_percent": 99.85119
+      },
+      {
+        "page": 4,
+        "raw_percent": 99.86058,
+        "display_percent": "99.86",
+        "raw_sha256": "f70b02b80d84fbd2f33c12a63a8179881082edd2f369f492a158ecd3444bf53f",
+        "pdf_sha256": "2caa167ba4bb37e5853b31147145926e54f2837c6a0f06582c9f17cc1bc5831b",
+        "unmatched_pixels": 116,
+        "base_raw_percent": 99.86058
+      },
+      {
+        "page": 5,
+        "raw_percent": 99.91692,
+        "display_percent": "99.92",
+        "raw_sha256": "2b6d9e4402b741bd9d728f37993ab4d79c8187e47cabd3e2a19c1abf8c247e2b",
+        "pdf_sha256": "39460b855f6e08aa63e1d82c5f65880371c125138c8e960e62bdf7266cf1fe52",
+        "unmatched_pixels": 15,
+        "base_raw_percent": 99.91692
+      }
+    ]
+  },
+  {
+    "group": "source",
+    "issue_or_pr": "pr10579",
+    "key": "differentiation-review",
+    "backend": "wasm",
+    "render_product_head": "0002ca6849018a194b892136a215c3c28455ee46",
+    "pages": 2,
+    "minimum": "100.00",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/policy-research-review/differentiation-review.hwp",
+      "sha256": "7cd2dee5f0d214d9dfff6a5c8d6d7201c9780a079399d9e4a62983fb09861a43"
+    },
+    "pdf": {
+      "path": "pdf/policy-research-review/differentiation-review.pdf",
+      "sha256": "cc76ea44fb6a2416f25d921b6bce14ee9d665a8775da813d51c2d0b035f9308f"
+    },
+    "comparison_profile": "print",
+    "layout_generation": "2024",
+    "raster_backend": "wasm-canvas2d",
+    "tsv": "pr10579/final/wasm/differentiation-review/silhouette.tsv",
+    "tsv_sha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690",
+    "base_pages_measured": 0,
+    "base_minimum": null,
+    "maximum_devel_decline_pp": 0.0,
+    "measurements": [
+      {
+        "page": 1,
+        "raw_percent": 100.0,
+        "display_percent": "100.00",
+        "raw_sha256": "b65320bab83fa637bbc354cb4b6cb2c4d6118dfeb29bc4e0f00f9f044c070fe3",
+        "pdf_sha256": "e28dd8c3df492f80de35e894c4810c6b554b422852e0175661a48c7b91eb82f9",
+        "unmatched_pixels": 0,
+        "base_raw_percent": null
+      },
+      {
+        "page": 2,
+        "raw_percent": 100.0,
+        "display_percent": "100.00",
+        "raw_sha256": "f2f00db481db7dd301cab4049b434df87eb1ac57fe78c78db2ee6081daafb8c2",
+        "pdf_sha256": "796e1ee47617c0e83f1e06276fbd89d18bc29c6d3abf9b3892a89237f447a3b3",
+        "unmatched_pixels": 0,
+        "base_raw_percent": null
+      }
+    ]
+  },
+  {
+    "group": "source",
+    "issue_or_pr": "pr10579",
+    "key": "evaluation-result",
+    "backend": "wasm",
+    "render_product_head": "0002ca6849018a194b892136a215c3c28455ee46",
+    "pages": 2,
+    "minimum": "99.80",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/policy-research-review/1371000-201100058-evaluation-result.hwp",
+      "sha256": "4234359b6f99d06ef8d33e50a7f060a6174373cb0fdda7b975028375ec99c41e"
+    },
+    "pdf": {
+      "path": "pdf/policy-research-review/1371000-201100058-evaluation-result-2024.pdf",
+      "sha256": "342698b5adf2299a6e772dcd6393aa8a13a958a2b70c2eb6b726a5202bb9eb98"
+    },
+    "comparison_profile": "print",
+    "layout_generation": "2024",
+    "raster_backend": "wasm-canvas2d",
+    "tsv": "pr10579/final/wasm/evaluation-result/silhouette.tsv",
+    "tsv_sha256": "76b25278712b7e2a7647ebc27ade08766b662a2a2d95975782240ec9f73dd9db",
+    "base_pages_measured": 2,
+    "base_minimum": "79.59",
+    "maximum_devel_decline_pp": 0.0,
+    "measurements": [
+      {
+        "page": 1,
+        "raw_percent": 100.0,
+        "display_percent": "100.00",
+        "raw_sha256": "468955df978f547d5150a67d1fe0c2742a9eaac883cb8696b9a2fce3e9f50b13",
+        "pdf_sha256": "301d1967f99a265059b9836fb7ed5b016e0c94596cb7666e4df0e2dfadb249d7",
+        "unmatched_pixels": 0,
+        "base_raw_percent": 100.0
+      },
+      {
+        "page": 2,
+        "raw_percent": 99.80052,
+        "display_percent": "99.80",
+        "raw_sha256": "688390400c2f7138389418b779c61d698d4512707de3074cf652e8355fb66e7e",
+        "pdf_sha256": "5cc7f59d4cbab38524a975fbfe90f72ed3333b705376762c5bf0968a2325d245",
+        "unmatched_pixels": 137,
+        "base_raw_percent": 79.58754
+      }
+    ]
+  },
+  {
+    "group": "source",
+    "issue_or_pr": "pr10603",
+    "key": "cabinet-2020",
+    "backend": "wasm",
+    "render_product_head": "0002ca6849018a194b892136a215c3c28455ee46",
+    "pages": 3,
+    "minimum": "99.96",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/docs1167/cabinet.hwpx",
+      "sha256": "f060a77122e619720efa469b3289bbf6152846c8e51f8d9ec2644f4b56cfeda1"
+    },
+    "pdf": {
+      "path": "pdf/docs1167/cabinet-hwpx-2020.pdf",
+      "sha256": "423bbcdadaf5e58ea4a7c020e8981052727517c90c99107714d8149e1c47824b"
+    },
+    "comparison_profile": "print",
+    "layout_generation": "2022",
+    "raster_backend": "wasm-canvas2d",
+    "tsv": "pr10603/final/wasm/cabinet-2020/silhouette.tsv",
+    "tsv_sha256": "36df3978d7415b66b0c3593196ff36887d9c9cb959d2543ce4236132539126cb",
+    "base_pages_measured": 3,
+    "base_minimum": "99.96",
+    "maximum_devel_decline_pp": 0.0,
+    "measurements": [
+      {
+        "page": 1,
+        "raw_percent": 99.96254,
+        "display_percent": "99.96",
+        "raw_sha256": "781d0de62c88868df321a56f7a195194870285772315821b9939d64dde16548e",
+        "pdf_sha256": "b2e76758a3ef7a0c010e7c689c90eae16d8abd08813c5e92c037fa3c1e719a5e",
+        "unmatched_pixels": 43,
+        "base_raw_percent": 99.96254
+      },
+      {
+        "page": 2,
+        "raw_percent": 99.98124,
+        "display_percent": "99.98",
+        "raw_sha256": "2a9c4a675a37315474d6a87320de1d2ad78da7d38751da76d84d5ba4f8dc0bd3",
+        "pdf_sha256": "2c9d301e2a5e807ad895cd1ea599dacd15d8229fa3eb0cf9939b47981533e8f9",
+        "unmatched_pixels": 22,
+        "base_raw_percent": 99.98124
+      },
+      {
+        "page": 3,
+        "raw_percent": 99.97528,
+        "display_percent": "99.98",
+        "raw_sha256": "fc14a640ec74add8e535446f9d6fb2afb6e314a41ca73d293a61b4ab0f386ecf",
+        "pdf_sha256": "8f88ba141a2b3d2e648aacb8aad2da0d0ed37841ac1d2e1c0f1a917d56b4c5de",
+        "unmatched_pixels": 22,
+        "base_raw_percent": 99.97528
+      }
+    ]
+  },
+  {
+    "group": "source",
+    "issue_or_pr": "pr10603",
+    "key": "cabinet-2024",
+    "backend": "wasm",
+    "render_product_head": "0002ca6849018a194b892136a215c3c28455ee46",
+    "pages": 3,
+    "minimum": "100.00",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/docs1167/cabinet.hwpx",
+      "sha256": "f060a77122e619720efa469b3289bbf6152846c8e51f8d9ec2644f4b56cfeda1"
+    },
+    "pdf": {
+      "path": "pdf/docs1167/cabinet-hwpx-2024.pdf",
+      "sha256": "97a6e03312012c0c28bb96724ed4ec9833ae406cdf9a8964edae03aaa3ae5d92"
+    },
+    "comparison_profile": "print",
+    "layout_generation": "2024",
+    "raster_backend": "wasm-canvas2d",
+    "tsv": "pr10603/final/wasm/cabinet-2024/silhouette.tsv",
+    "tsv_sha256": "371cf5ea8358d027c470b21e0b8714a382cc0234194d53e1de889f530e9f09af",
+    "base_pages_measured": 3,
+    "base_minimum": "54.27",
+    "maximum_devel_decline_pp": 0.0,
+    "measurements": [
+      {
+        "page": 1,
+        "raw_percent": 100.0,
+        "display_percent": "100.00",
+        "raw_sha256": "2c8c3c6481b88ca8327ba4b7b5273eeabbf33a35d87a23ca71f501e26388ba28",
+        "pdf_sha256": "3f7e07d1840389dab54bca8318b186e729009ef1e12efaa02bf1d9ad3c0b226b",
+        "unmatched_pixels": 0,
+        "base_raw_percent": 65.22069
+      },
+      {
+        "page": 2,
+        "raw_percent": 100.0,
+        "display_percent": "100.00",
+        "raw_sha256": "6dcfc53181cca98e056b3d4bea9751f7c88a0bd8d3da3bd1aee6698612a4b4ce",
+        "pdf_sha256": "d76409ad28cc771d32aa34ab6d20b5a2b4151a6bbcb75567c86a069119db9f0d",
+        "unmatched_pixels": 0,
+        "base_raw_percent": 54.26768
+      },
+      {
+        "page": 3,
+        "raw_percent": 100.0,
+        "display_percent": "100.00",
+        "raw_sha256": "62519be75bd7bff73772b98efb47fc60887ec1883b26c128a2f937fd9b2c06d3",
+        "pdf_sha256": "33961e7cf32e2c8819ba5b066fa2957cec1a400a30655ee41a4fb4b22b2e3d95",
+        "unmatched_pixels": 0,
+        "base_raw_percent": 61.22636
+      }
+    ]
+  },
+  {
+    "group": "source",
+    "issue_or_pr": "pr10609",
+    "key": "airport-2022-reference",
+    "backend": "wasm",
+    "render_product_head": "0002ca6849018a194b892136a215c3c28455ee46",
+    "pages": 1,
+    "minimum": "100.00",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/docs123/airport.hwpx",
+      "sha256": "ffa22e976b2cf7af5e3fbfa80678efd71e5acce4dc0bf8486630c79d3f06e15b"
+    },
+    "pdf": {
+      "path": "pdf/docs123/airport-2022.pdf",
+      "sha256": "aac0c1e380df87309e7797260a68a24a38c6a3003c21f986babb0a0d6aae897d"
+    },
+    "comparison_profile": "print",
+    "layout_generation": "2022",
+    "raster_backend": "wasm-canvas2d",
+    "tsv": "pr10609/final/wasm/airport-2022-reference/silhouette.tsv",
+    "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "base_pages_measured": 1,
+    "base_minimum": "56.81",
+    "maximum_devel_decline_pp": 0.0,
+    "measurements": [
+      {
+        "page": 1,
+        "raw_percent": 100.0,
+        "display_percent": "100.00",
+        "raw_sha256": "e8ccfc8380f73627d2c889ee5c2949487dc20093e01ff1acf981c2bb9a96512e",
+        "pdf_sha256": "647cb8ce80105e5eb22443a5f0f40b628c18780b7290afa2eceade3db5d0b729",
+        "unmatched_pixels": 0,
+        "base_raw_percent": 56.81215
+      }
+    ]
+  },
+  {
+    "group": "source",
+    "issue_or_pr": "pr10609",
+    "key": "airport-2024",
+    "backend": "wasm",
+    "render_product_head": "0002ca6849018a194b892136a215c3c28455ee46",
+    "pages": 1,
+    "minimum": "99.99",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/docs123/airport.hwpx",
+      "sha256": "ffa22e976b2cf7af5e3fbfa80678efd71e5acce4dc0bf8486630c79d3f06e15b"
+    },
+    "pdf": {
+      "path": "pdf/docs123/airport-2024.pdf",
+      "sha256": "74d8e381f1b77dd2be5265c62f8f2b65e681192aafd0ce0c697850eeb87a0620"
+    },
+    "comparison_profile": "print",
+    "layout_generation": "2024",
+    "raster_backend": "wasm-canvas2d",
+    "tsv": "pr10609/final/wasm/airport-2024/silhouette.tsv",
+    "tsv_sha256": "efdf06002e37b77a85af345f503b6404993715f552f1443c5f34b2e2673a555e",
+    "base_pages_measured": 1,
+    "base_minimum": "57.10",
+    "maximum_devel_decline_pp": 0.0,
+    "measurements": [
+      {
+        "page": 1,
+        "raw_percent": 99.99343,
+        "display_percent": "99.99",
+        "raw_sha256": "cea5406507a8056a2b60b590f551977a634996c289e5fab2ecf8c9ccc0429e1c",
+        "pdf_sha256": "4007cd419a7f3c8551e3d3091a379d8d3f09b5da7df2a1cef830eeda82118e59",
+        "unmatched_pixels": 5,
+        "base_raw_percent": 57.10432
+      }
+    ]
+  }
+]

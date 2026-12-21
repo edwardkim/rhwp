@@ -1,0 +1,37 @@
+{
+  "group": "direct",
+  "issue_or_pr": "10072",
+  "key": "10072-equations",
+  "backend": "native",
+  "render_product_head": "0002ca6849018a194b892136a215c3c28455ee46",
+  "pages": 1,
+  "minimum": "98.64",
+  "below_98": [],
+  "hwp": {
+    "path": "samples/issue10072/10072-equations.hwpx",
+    "sha256": "f8e405f598dd1b2eacdfe30e2c8ffa8f68a33a729b11f674dd1c13e678611a94"
+  },
+  "pdf": {
+    "path": "pdf/issue10072/10072-equations-2020.pdf",
+    "sha256": "798ff5aff36ed4bfabb447bb7686ce51ef533c64d79d7b01d8eff57fbb3ed9d2"
+  },
+  "comparison_profile": "print",
+  "layout_generation": "2022",
+  "raster_backend": "native-skia",
+  "tsv": "10072/final/native/10072-equations/silhouette.tsv",
+  "tsv_sha256": "6894d087a03df8e5aa25cdbae9279d76010b6b623d0754744f75d35de5fc431a",
+  "base_pages_measured": 1,
+  "base_minimum": "21.50",
+  "maximum_devel_decline_pp": 0.0,
+  "measurements": [
+    {
+      "page": 1,
+      "raw_percent": 98.64048,
+      "display_percent": "98.64",
+      "raw_sha256": "4cc70e3e5c2a79a4f3469ca58ce36c58df3cade7a3679c3278a512ff71224f43",
+      "pdf_sha256": "2f157e25af25813cfc331ba0b20cec8084cf528664dd651078fc2c0019f8676a",
+      "unmatched_pixels": 18,
+      "base_raw_percent": 21.49877
+    }
+  ]
+}

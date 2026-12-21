@@ -1,0 +1,28 @@
+{
+  "job_id": "3d96d851-0e54-4f19-8990-d0d0a833a99e",
+  "engine": "2024",
+  "status": "succeeded",
+  "target": "pdf",
+  "elapsed_seconds": 17,
+  "result": {
+    "backend": "hwp-managed-direct-dll-host",
+    "hancom_version": "13.0.0.4225",
+    "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+    "pdf_print_method": 0,
+    "logical_page_count": null,
+    "pdf_page_count": 1,
+    "bytes": 179256
+  },
+  "files": [
+    {
+      "path": "samples/docs123/airport.hwpx",
+      "sha256": "ffa22e976b2cf7af5e3fbfa80678efd71e5acce4dc0bf8486630c79d3f06e15b",
+      "bytes": 501727
+    },
+    {
+      "path": "pdf/docs123/airport-2024.pdf",
+      "sha256": "74d8e381f1b77dd2be5265c62f8f2b65e681192aafd0ce0c697850eeb87a0620",
+      "bytes": 179256
+    }
+  ]
+}

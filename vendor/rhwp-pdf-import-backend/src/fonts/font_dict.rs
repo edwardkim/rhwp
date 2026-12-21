@@ -1120,46 +1120,48 @@ impl FontInfo {
             .get("ToUnicode")
             .and_then(|obj| obj.as_reference())
         {
-            let stream_opt = match doc.load_object(cmap_ref) {
-                Ok(cmap_obj) => {
-                    match doc.decode_stream_with_encryption(&cmap_obj, cmap_ref) {
-                        Ok(data) => Some(data),
-                        Err(e) => {
-                            log::warn!(
-                                "Font '{}': Failed to decrypt/decode ToUnicode CMap stream {:?}: {}",
-                                base_font, cmap_ref, e
-                            );
-                            None
-                        },
-                    }
-                },
-                Err(e) => {
-                    log::warn!(
-                        "Font '{}': Failed to load ToUnicode CMap object {:?}: {}",
-                        base_font,
-                        cmap_ref,
-                        e
-                    );
-                    None
-                },
-            };
+            doc.cached_import_tounicode(cmap_ref, || {
+                let stream_opt = match doc.load_object(cmap_ref) {
+                    Ok(cmap_obj) => {
+                        match doc.decode_stream_with_encryption(&cmap_obj, cmap_ref) {
+                            Ok(data) => Some(data),
+                            Err(e) => {
+                                log::warn!(
+                                    "Font '{}': Failed to decrypt/decode ToUnicode CMap stream {:?}: {}",
+                                    base_font, cmap_ref, e
+                                );
+                                None
+                            },
+                        }
+                    },
+                    Err(e) => {
+                        log::warn!(
+                            "Font '{}': Failed to load ToUnicode CMap object {:?}: {}",
+                            base_font,
+                            cmap_ref,
+                            e
+                        );
+                        None
+                    },
+                };
 
-            if let Some(stream_bytes) = stream_opt {
-                // Store raw bytes for lazy parsing — LazyCMap handles errors on first access.
-                // Skipping eager validation avoids parsing every CMap twice.
-                log::info!(
-                    "ToUnicode CMap stream loaded for font '{}': {} bytes (lazy parsing enabled)",
-                    base_font,
-                    stream_bytes.len()
-                );
-                Some(match doc.import_budget() {
-                    Some(budget) => LazyCMap::new_with_budget(stream_bytes, Arc::clone(budget))?,
-                    None => LazyCMap::new(stream_bytes),
+                Ok(if let Some(stream_bytes) = stream_opt {
+                    // Store raw bytes for lazy parsing — LazyCMap handles errors on first access.
+                    // Skipping eager validation avoids parsing every CMap twice.
+                    log::info!(
+                        "ToUnicode CMap stream loaded for font '{}': {} bytes (lazy parsing enabled)",
+                        base_font,
+                        stream_bytes.len()
+                    );
+                    Some(match doc.import_budget() {
+                        Some(budget) => LazyCMap::new_with_budget(stream_bytes, Arc::clone(budget))?,
+                        None => LazyCMap::new(stream_bytes),
+                    })
+                } else {
+                    // Specific error already logged above in the match arms
+                    None
                 })
-            } else {
-                // Specific error already logged above in the match arms
-                None
-            }
+            })?
         } else {
             if subtype == "Type0" {
                 let msg = format!("Type0 font '{}' has no ToUnicode entry!", base_font);

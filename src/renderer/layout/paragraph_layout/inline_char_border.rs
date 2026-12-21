@@ -127,8 +127,13 @@ impl<'a> EquationBorders<'a> {
         self.boxes.push((id, bounds));
     }
 
-    pub(super) fn finish(self, tree: &mut PageLayoutContext, line: &mut RenderNode) {
-        for (id, bounds) in self.boxes {
+    pub(super) fn finish(self, tree: &mut PageLayoutContext, line: &mut RenderNode, baseline: f64) {
+        for (id, mut bounds) in self.boxes {
+            // 한컴 2020 Print의 수식 혼합 글자 테두리는 일반 85% 어센트로
+            // 줄 상자를 잡는다. 수식 기준선이 그보다 높으면 글자와 같은
+            // 기준선까지 테두리를 아래로 옮긴다. 70%·85%는 원점을 유지한다.
+            // 2400/2962/3500HU, 기준선 70/85/94% 대조에서 확인한 규칙이다.
+            bounds.y += (baseline - bounds.height * 0.85).max(0.0);
             paint(tree, line, self.styles, id, bounds);
         }
     }

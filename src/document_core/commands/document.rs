@@ -3817,6 +3817,7 @@ impl DocumentCore {
         let rebuilt = crate::serializer::doc_info::try_serialize_doc_info(
             &doc.doc_info,
             &doc.doc_properties,
+            Some(&doc.header.version),
             storage,
         )?;
         doc.doc_info.raw_stream = Some(rebuilt);

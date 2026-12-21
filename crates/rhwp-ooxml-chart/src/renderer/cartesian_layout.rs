@@ -156,10 +156,21 @@ const FLOOR_MIN_STEPS_BELOW_MAX: f64 = 3.3;
 
 /// 주어진 단위로 만든 자동 축. `floor` 가 있으면 그 값에서, 없으면 0(또는 음수 최솟값)에서 시작한다.
 fn scale_with_step(floor: Option<f64>, min: f64, max: f64, span: f64, step: f64) -> ValueScale {
+    scale_with_floor_steps(floor, min, max, span, step, FLOOR_MIN_STEPS_BELOW_MAX)
+}
+
+fn scale_with_floor_steps(
+    floor: Option<f64>,
+    min: f64,
+    max: f64,
+    span: f64,
+    step: f64,
+    minimum_steps: f64,
+) -> ValueScale {
     if let Some(floor) = floor {
         let top = (max / step - 1e-9).ceil() * step;
         let bottom = (floor / step + 1e-9).floor() * step;
-        let lowest = ((max - step * FLOOR_MIN_STEPS_BELOW_MAX) / step + 1e-9).floor() * step;
+        let lowest = ((max - step * minimum_steps) / step + 1e-9).floor() * step;
         return ValueScale {
             min: bottom.min(lowest),
             max: if top - max <= step * (0.2 + 1e-9) {
@@ -226,7 +237,20 @@ fn automatic_scale(
     if length.abs() <= f64::EPSILON {
         return ValueScale::from_tuple((0.0, 0.0, 1.0));
     }
-    let floor = positive_axis_floor(data_min, max);
+    // Hancom 2020 Print의 밀집된 큰 양수 세로축은 범위의 10%를
+    // 최솟값 아래에 확보하고 그 단위로 내린다. 2520..2900 및
+    // 252..290은 각각 2400..3000, 240..300이다. 이 경우 기존의
+    // 3.3칸 강제 확장은 실제 축보다 한 칸을 더 만들 수 있다.
+    let clustered_large_vertical = vertical
+        && data_min > 0.0
+        && max >= 100.0
+        && max > data_min
+        && (max - data_min) / max < 1.0 / 6.0;
+    let floor = if clustered_large_vertical {
+        Some(data_min - (max - data_min) * 0.1)
+    } else {
+        positive_axis_floor(data_min, max)
+    };
     let min = floor.unwrap_or(min.min(0.0));
     let max = max.max(0.0);
     let span = (max - min).max(f64::EPSILON);
@@ -236,7 +260,14 @@ fn automatic_scale(
             .floor()
             .clamp(3.0, 10.0);
         return nice_steps(span)
-            .map(|step| scale_with_step(floor, min, max, span, step))
+            .map(|step| {
+                let minimum_steps = if clustered_large_vertical {
+                    0.0
+                } else {
+                    FLOOR_MIN_STEPS_BELOW_MAX
+                };
+                scale_with_floor_steps(floor, min, max, span, step, minimum_steps)
+            })
             .find(|scale| (scale.max - scale.min) / scale.step <= limit + 1e-9)
             .unwrap_or_else(|| ValueScale::from_tuple((min, max, span)));
     }
@@ -469,14 +500,12 @@ impl ChartScales {
                     primary.max = max;
                 }
                 let percent = axis.format_code.as_deref().is_some_and(|s| s.contains('%'));
-                let horizontal_value = horizontal
-                    && !chart.is_3d
-                    && !percent
-                    && grouping != BarGrouping::PercentStacked;
+                let explicit_numeric_scale =
+                    !chart.is_3d && !percent && grouping != BarGrouping::PercentStacked;
                 let span = primary.max - primary.min;
                 if let Some(step) = axis.major_unit.filter(|step| {
                     // 범위보다 지나치게 작은 단위는 측정 가능한 눈금 수를 넘어선다.
-                    horizontal_value
+                    explicit_numeric_scale
                         && step.is_finite()
                         && *step > 0.0
                         && span / step <= MAX_TICK_INTERVALS
@@ -491,7 +520,7 @@ impl ChartScales {
                 } else if axis.minimum.is_some() || axis.maximum.is_some() {
                     primary.step = if chart.is_3d && !horizontal {
                         automatic_3d_vertical(primary.min, primary.max, height, font).step
-                    } else if horizontal_value && span > 0.0 {
+                    } else if horizontal && explicit_numeric_scale && span > 0.0 {
                         // 양 끝은 저장 범위를 그대로 쓰고, 단위만 자동 축과 같은 글자 폭으로 고른다.
                         nice_steps(span)
                             .take_while(|step| *step <= span)
@@ -502,6 +531,14 @@ impl ChartScales {
                                     &label_width,
                                 )
                             })
+                            .unwrap_or(span)
+                    } else if explicit_numeric_scale && span > 0.0 {
+                        let limit = (height.abs() / (axis_line_height(font) * 1.5))
+                            .floor()
+                            .clamp(3.0, 10.0);
+                        nice_steps(span)
+                            .take_while(|step| *step <= span)
+                            .find(|step| span / step <= limit + 1e-9)
                             .unwrap_or(span)
                     } else {
                         span / if percent { 5.0 } else { ticks }

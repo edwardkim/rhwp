@@ -3052,21 +3052,12 @@ fn stored_rewind_boundary_matches_current_flow(
 
 /// 값이 있는 가장 가까운 앞 문단의 마지막 저장 줄 `(vpos, vpos + line_height)`.
 fn preceding_stored_line_span(paragraphs: &[Paragraph], para_idx: usize) -> Option<(i32, i32)> {
-    paragraphs[..para_idx.min(paragraphs.len())]
-        .iter()
-        .rev()
-        .find_map(|p| {
-            p.line_segs
-                .iter()
-                .rev()
-                .find(|s| !is_synthetic_line_seg(s))
-                .map(|s| {
-                    (
-                        s.vertical_pos,
-                        s.vertical_pos.saturating_add(s.line_height.max(0)),
-                    )
-                })
-        })
+    preceding_stored_line(paragraphs, para_idx).map(|(_, s)| {
+        (
+            s.vertical_pos,
+            s.vertical_pos.saturating_add(s.line_height.max(0)),
+        )
+    })
 }
 
 fn last_stored_vpos(para: &Paragraph) -> Option<i32> {
@@ -3080,10 +3071,42 @@ fn last_stored_vpos(para: &Paragraph) -> Option<i32> {
 /// 값이 있는 가장 가까운 앞 문단의 마지막 저장 `vpos` — 직전 문단이 비어 line_segs 가
 /// 없을 수 있다.
 fn preceding_stored_vpos(paragraphs: &[Paragraph], para_idx: usize) -> Option<i32> {
+    preceding_stored_line(paragraphs, para_idx).map(|(_, seg)| seg.vertical_pos)
+}
+
+/// 값이 있는 가장 가까운 앞 문단의 (문단 번호, 마지막 저장 줄).
+fn preceding_stored_line(paragraphs: &[Paragraph], para_idx: usize) -> Option<(usize, &LineSeg)> {
     paragraphs[..para_idx.min(paragraphs.len())]
         .iter()
+        .enumerate()
         .rev()
-        .find_map(last_stored_vpos)
+        .find_map(|(index, para)| {
+            para.line_segs
+                .iter()
+                .rev()
+                .find(|seg| !is_synthetic_line_seg(seg))
+                .map(|seg| (index, seg))
+        })
+}
+
+/// 저장 줄이 같은 쪽 앞 문단의 마지막 저장 줄 상자 안에서 시작하는가.
+///
+/// 한/글 저장 사다리에서 다음 줄은 앞 줄 위끝에서 적어도 그 줄이 스스로 전진한
+/// 거리 뒤에 놓인다. 그 거리는 줄 높이(글자 높이가 더 작으면 글자 높이)에
+/// 음수 줄 간격만 더한 값이다(#9353 음수 줄 간격, 문서 이슈 #322 글자 높이 전진).
+/// 그보다 앞에서 시작한 줄은 앞 줄과 겹친 자기모순 좌표라 물리 쪽 frame의 증거가
+/// 아니다(문서 이슈 #607 과제 차별성 검토보고서: 제목 줄 vpos 1000 lh 1400 ls 840
+/// 뒤의 TAC 표 줄 vpos 1500 — 한/글 2024 Print 는 표를 다음 쪽에 둔다).
+fn stored_line_starts_inside_preceding_line(previous: &LineSeg, line: &LineSeg) -> bool {
+    let start = i64::from(previous.vertical_pos);
+    let next = i64::from(line.vertical_pos);
+    let own_height = if previous.text_height > 0 {
+        previous.line_height.min(previous.text_height)
+    } else {
+        previous.line_height
+    };
+    let min_advance = i64::from(own_height) + i64::from(previous.line_spacing.min(0));
+    previous.line_height > 0 && start < next && next < start + min_advance
 }
 
 /// 단일 개체 줄의 단 원점은 바로 앞 문단의 유효한 저장 줄과 대조한다.
@@ -4710,8 +4733,9 @@ impl TypesetEngine {
         composed: Option<&ComposedParagraph>,
         next_para: Option<&Paragraph>,
         // [#3837] 값이 있는 가장 가까운 앞 문단의 마지막 저장 vpos.
-        prev_stored_vpos: Option<i32>,
+        prev_stored_line: Option<(usize, &LineSeg)>,
     ) {
+        let prev_stored_vpos = prev_stored_line.map(|(_, seg)| seg.vertical_pos);
         // [Task #1152] 호스트 문단의 intra-paragraph vpos-reset 가드.
         // empty-text host paragraph 가 N controls + N line_segs 1:1 매핑이고,
         // 현재 TAC 표의 매핑 line_seg(ctrl_idx>0) 의 vpos==0 이면 HWP 가 "이 표를
@@ -4886,6 +4910,7 @@ impl TypesetEngine {
                 fmt.line_advances_sum(rows)
             }
         };
+        let mut reclaimed_frame = None;
         let table_height = if tac_count > 1 {
             // [#2322] 마지막 TAC 판정은 개수 기반(prior_tac) — tac_seg_idx 는
             // 선행 텍스트 줄 오프셋을 포함하므로 count 비교에 쓰지 않는다.
@@ -5001,6 +5026,30 @@ impl TypesetEngine {
             // 저장 vpos 되감김 경계의 재적합 자격으로 적립한다.
             let reclaimed = (0..tac_seg_idx).map(|li| fmt.line_advance(li)).sum::<f64>();
             st.record_reclaimed_host_spacing(reclaimed);
+            // 단 첫 원본 줄에서 빈 앵커를 회수하면 독립 표 줄의 원점은
+            // 저장 vpos가 아니라 단 시작점이다. 앞 개체가 소유한 줄이나
+            // 중간 문단의 제어 줄에는 이 단 원점을 적용하지 않는다.
+            if st.current_items.is_empty()
+                && st.current_height == 0.0
+                && para.text.is_empty()
+                && para
+                    .line_segs
+                    .first()
+                    .is_some_and(|line| line.vertical_pos == 0)
+            {
+                // 실제 표 줄의 저장 원점을 단 시작점에 대응시킨다. 후속 표도
+                // 같은 축에서 저장 줄의 전진과 음수 간격을 한 번만 소비한다.
+                let lines = crate::renderer::composer::stored_tac_lines(para);
+                reclaimed_frame = match lines.as_deref() {
+                    Some([line]) if line.control == ctrl_idx && line.top > 0 => {
+                        Some(super::float_placement::StoredColumnFrame {
+                            source_origin_hu: line.top,
+                            column_anchor_y: st.current_height,
+                        })
+                    }
+                    _ => None,
+                };
+            }
             if std::env::var("RHWP_DIAG_COMPAT24").is_ok() {
                 eprintln!(
                     "DIAG_COMPAT24 pi={para_idx} ci={ctrl_idx} anchor_reclaim={reclaimed:.1} \
@@ -5014,6 +5063,13 @@ impl TypesetEngine {
             fmt.height_for_fit
         } else {
             ft.total_height
+        };
+        // 단 첫 독립 표의 배치에는 줄 끝에서 복원할 간격을 제외한
+        // 내용 높이를 전달한다. 앵커 회수량과 줄 뒤 간격을 섞지 않는다.
+        let table_height = if reclaimed_frame.is_some() {
+            fmt.line_content_height(tac_seg_idx..fmt.line_heights.len(), 0.0)
+        } else {
+            table_height
         };
         // [#2319] 저장 lineseg 없는(기계생성) 문단은 fresh 컴포즈가 tac 표 높이를
         // 줄에 반영하지 못해, 위 fmt 기반 분기가 텍스트 줄높이(예: 17.3px)를
@@ -5181,13 +5237,14 @@ impl TypesetEngine {
             hwpunit_to_px(frame.object_advance_hu, self.dpi)
         });
         // 앞선 TAC 소유 줄은 이미 각자의 표 경로에서 소비됐다.
-        let before_text: f64 = if owned_row.is_some() || numbered_stack.is_some() {
-            0.0
-        } else {
-            (0..tac_table_line_idx.unwrap_or(0))
-                .map(|line| fmt.line_advance(line))
-                .sum()
-        };
+        let before_text: f64 =
+            if reclaimed_frame.is_some() || owned_row.is_some() || numbered_stack.is_some() {
+                0.0
+            } else {
+                (0..tac_table_line_idx.unwrap_or(0))
+                    .map(|line| fmt.line_advance(line))
+                    .sum()
+            };
         let advance = hwpunit_to_px(
             (table.common.width as i32)
                 .saturating_add(i32::from(table.outer_margin_left))
@@ -5320,6 +5377,17 @@ impl TypesetEngine {
         let current_page_vpos_base = st.vpos_page_base.unwrap_or(0);
         let saved_tac_table_bottom_fits = !hwpx_rowbreak_tac_missing_owned_line
             && !table_outgrew_saved_row
+            && !para
+                .line_segs
+                .get(tac_seg_idx)
+                .zip(prev_stored_line)
+                .is_some_and(|(seg, (previous_index, previous))| {
+                    // 앞 문단이 이 쪽에 놓였을 때만 두 저장 좌표가 같은 쪽 축이다.
+                    st.current_items
+                        .iter()
+                        .any(|item| page_item_para_index(item) == Some(previous_index))
+                        && stored_line_starts_inside_preceding_line(previous, seg)
+                })
             && Some(current_page_vpos_base)
                 .and_then(|base| {
                     para.line_segs
@@ -5471,6 +5539,8 @@ impl TypesetEngine {
         } else {
             fmt.spacing_before
         };
+        let owns_flow_origin =
+            reclaimed_frame.is_some() || marker_prefix.is_some_and(|prefix| prefix.numbering_line);
         if let Some(mut placement) = side_wrap_placement {
             st.advance_flow_by(placement.clearance);
             let placement_column = st.inline_flow_column();
@@ -5519,7 +5589,7 @@ impl TypesetEngine {
             let owns_vertical_frame = st.profile.session_edited()
                 || stored_vertical_pen.is_some()
                 || owns_numbered_row
-                || marker_prefix.is_some_and(|prefix| prefix.numbering_line);
+                || owns_flow_origin;
             st.record_inline_placement(
                 (para_idx, ctrl_idx),
                 super::float_placement::InlineBoxPlacement {
@@ -5529,16 +5599,12 @@ impl TypesetEngine {
                     clearance: 0.0,
                     advance_end: owns_vertical_frame.then_some(st.current_height + table_height),
                     stored_horizontal_pen: Some(row.horizontal_pen),
-                    stored_column_frame: None,
+                    stored_column_frame: reclaimed_frame,
                 },
             );
         }
-        if side_wrap_placement.is_none()
-            && owned_row.is_none()
-            && marker_prefix.is_some_and(|prefix| prefix.numbering_line)
-        {
-            // 첫 표의 가로 pen을 저장 줄이 소유하지 않아도, 번호 줄 뒤의
-            // 세로 pen과 점유 끝은 같은 배치 결과를 소비한다.
+        if side_wrap_placement.is_none() && owned_row.is_none() && owns_flow_origin {
+            // 가로 pen이 없어도 흐름이 확정한 세로 원점과 점유 끝을 전달한다.
             st.record_inline_placement(
                 (para_idx, ctrl_idx),
                 super::float_placement::InlineBoxPlacement {
@@ -5548,7 +5614,7 @@ impl TypesetEngine {
                     resolved_x: false,
                     advance_end: Some(st.current_height + table_height),
                     stored_horizontal_pen: None,
-                    stored_column_frame: None,
+                    stored_column_frame: reclaimed_frame,
                 },
             );
         }
@@ -7222,7 +7288,13 @@ impl TypesetEngine {
             let occupied = i64::from(table.common.height)
                 + i64::from(table.outer_margin_top)
                 + i64::from(table.outer_margin_bottom);
-            (line.line_spacing >= 0
+            // 2024 조판에서 실제로 앵커를 회수한 단만 옮겨진 원점을 쓴다.
+            // 회수하지 않은 단은 음수 간격이 있는 표의 기존 배치를 유지한다.
+            let follows_reclaimed_frame = line.line_spacing < 0
+                && st.hangul2024_reclaimed > 0.0
+                && i64::from(line.line_height) + i64::from(line.line_spacing) > 0
+                && st.stored_tac_line_frame(para, None, styles).is_some();
+            ((line.line_spacing >= 0 || follows_reclaimed_frame)
                 && i64::from(line.line_height) == occupied
                 && (fmt.line_heights[owner] - hwpunit_to_px(line.line_height, self.dpi)).abs()
                     <= self.dpi / 7200.0
@@ -9975,7 +10047,11 @@ mod tests {
             crate::renderer::px_to_hwpunit(layout.available_body_height(), DEFAULT_DPI);
         let table_height = 10_072;
         let table_vpos = body_height_hu - table_height;
-        let lead_height = table_vpos + 900;
+        // 앞 줄의 흐름 끝(줄 높이 + 줄 간격)은 표 줄 위끝보다 900HU 아래다(흐름 드리프트).
+        // 저장 사다리 자체는 겹치지 않는다: 줄 상자(vpos + lh)는 표 줄 위끝 앞에서 끝난다.
+        // 앞 줄 상자 안에서 시작한 자기모순 표 줄은 frame 증거가 아니다(문서 이슈 #607).
+        let lead_height = table_vpos - 300;
+        let lead_spacing = 1200;
         let paras = vec![
             Paragraph {
                 text: "lead".to_string(),
@@ -9983,6 +10059,7 @@ mod tests {
                     vertical_pos: 0,
                     line_height: lead_height,
                     text_height: lead_height,
+                    line_spacing: lead_spacing,
                     ..Default::default()
                 }],
                 ..Default::default()

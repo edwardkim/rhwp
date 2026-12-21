@@ -33,6 +33,17 @@ impl EqParser {
                 if next_pos < self.tokens.len() {
                     let next_ty = self.tokens[next_pos].ty;
                     if next_ty == TokenType::Subscript || next_ty == TokenType::Superscript {
+                        // 아래첨자 뒤 명시 공백은 다음 위첨자의 독립 기저다.
+                        // 기존 아래첨자의 높이를 위첨자 기저에 합치면 전체
+                        // 수식 기준선까지 달라진다. ~와 마찬가지로 공백을
+                        // 다음 atom이 소유하게 하고 첫 첨자를 여기서 확정한다.
+                        if self.document_terms
+                            && has_sub
+                            && !has_sup
+                            && next_ty == TokenType::Superscript
+                        {
+                            break;
+                        }
                         self.pos += 1; // Thin 공백 소비 (폭은 아래에서 보존)
                         result = EqNode::Row(vec![result, EqNode::Space(SpaceKind::Thin)]);
                     }
@@ -88,10 +99,11 @@ impl EqParser {
                     self.current_type(),
                     TokenType::RBrace
                         | TokenType::RBracket
-                        | TokenType::Whitespace
                         | TokenType::Subscript
                         | TokenType::Superscript
                 )
+                || (self.current_type() == TokenType::Whitespace
+                    && !matches!(self.current_value(), "`" | "~"))
                 || (!self.legacy_display && self.current_type() == TokenType::RParen))
         {
             self.stopped_document_input = true;

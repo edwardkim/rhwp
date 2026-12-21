@@ -1,0 +1,37 @@
+{
+  "group": "source",
+  "issue_or_pr": "pr10609",
+  "key": "airport-2024",
+  "backend": "wasm",
+  "render_product_head": "0002ca6849018a194b892136a215c3c28455ee46",
+  "pages": 1,
+  "minimum": "99.99",
+  "below_98": [],
+  "hwp": {
+    "path": "samples/docs123/airport.hwpx",
+    "sha256": "ffa22e976b2cf7af5e3fbfa80678efd71e5acce4dc0bf8486630c79d3f06e15b"
+  },
+  "pdf": {
+    "path": "pdf/docs123/airport-2024.pdf",
+    "sha256": "74d8e381f1b77dd2be5265c62f8f2b65e681192aafd0ce0c697850eeb87a0620"
+  },
+  "comparison_profile": "print",
+  "layout_generation": "2024",
+  "raster_backend": "wasm-canvas2d",
+  "tsv": "pr10609/final/wasm/airport-2024/silhouette.tsv",
+  "tsv_sha256": "efdf06002e37b77a85af345f503b6404993715f552f1443c5f34b2e2673a555e",
+  "base_pages_measured": 1,
+  "base_minimum": "57.10",
+  "maximum_devel_decline_pp": 0.0,
+  "measurements": [
+    {
+      "page": 1,
+      "raw_percent": 99.99343,
+      "display_percent": "99.99",
+      "raw_sha256": "cea5406507a8056a2b60b590f551977a634996c289e5fab2ecf8c9ccc0429e1c",
+      "pdf_sha256": "4007cd419a7f3c8551e3d3091a379d8d3f09b5da7df2a1cef830eeda82118e59",
+      "unmatched_pixels": 5,
+      "base_raw_percent": 57.10432
+    }
+  ]
+}

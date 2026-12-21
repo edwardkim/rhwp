@@ -423,6 +423,10 @@ pub struct PdfDocument {
     /// Arc-wrapped to eliminate deep cloning when populating per-page TextExtractor.
     /// Bounded at 512 entries — TeX PDFs can create unique font objects per page.
     font_cache: Mutex<BoundedEntryCache<ObjectRef, Arc<crate::fonts::FontInfo>>>,
+    /// Within a limited import, identical indirect ToUnicode references share the
+    /// raw stream, lazy parse result and cumulative CMap charge. The request
+    /// budget bounds the retained streams and collection entries.
+    import_tounicode_cache: Mutex<HashMap<ObjectRef, crate::fonts::cmap::LazyCMap>>,
     /// Cached font sets keyed by /Font dictionary ObjectRef.
     /// Pages sharing the same /Font dict skip the entire load_fonts() loop.
     /// Bounded at 256 entries.
@@ -1413,6 +1417,7 @@ impl PdfDocument {
             import_budget: import_budget.clone(),
             header_offset,
             font_cache: Mutex::new(BoundedEntryCache::with_budget(512, import_budget.clone())),
+            import_tounicode_cache: Mutex::new(HashMap::new()),
             font_set_cache: Mutex::new(BoundedEntryCache::with_budget(256, import_budget.clone())),
             font_fingerprint_cache: Mutex::new(BoundedEntryCache::with_budget(
                 256,
@@ -20067,6 +20072,33 @@ impl PdfDocument {
         } else {
             Ok(obj.clone())
         }
+    }
+
+    pub(crate) fn cached_import_tounicode(
+        &self,
+        reference: ObjectRef,
+        load: impl FnOnce() -> Result<Option<crate::fonts::cmap::LazyCMap>>,
+    ) -> Result<Option<crate::fonts::cmap::LazyCMap>> {
+        let Some(budget) = self.import_budget() else {
+            return load();
+        };
+        budget.check()?;
+        // Keep the lookup and cold decode atomic. Cloning LazyCMap shares its
+        // parsed Arc, so concurrent consumers also pay for parsing only once.
+        let mut cache = self.import_tounicode_cache.lock_or_recover();
+        if let Some(cmap) = cache.get(&reference) {
+            return Ok(Some(cmap.clone()));
+        }
+        let cmap = load()?;
+        if let Some(cmap) = &cmap {
+            crate::fonts::allocation::CollectionAllocation(Some(budget)).insert(
+                &mut cache,
+                reference,
+                cmap.clone(),
+            );
+        }
+        budget.check()?;
+        Ok(cmap)
     }
 
     /// Look up a font from the per-document `font_cache`, parsing and inserting

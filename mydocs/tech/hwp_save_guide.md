@@ -180,14 +180,14 @@ LineSeg[0]:
 | Footer | 0x0010 | 'foot' | CTRL_HEADER → LIST_HEADER → Paragraphs | L+1 → L+2 |
 | Footnote | 0x0011 | 'fn  ' | CTRL_HEADER → LIST_HEADER → Paragraphs | L+1 → L+2 |
 | Endnote | 0x0011 | 'en  ' | CTRL_HEADER → LIST_HEADER → Paragraphs | L+1 → L+2 |
-| HiddenComment | 0x000F | 'tcmt' | CTRL_HEADER → LIST_HEADER → Paragraphs | L+1 → L+2 |
+| HiddenComment | 0x000F | 'tcmt' | CTRL_HEADER → LIST_HEADER → Paragraphs | L+1 → L+2 (LIST_HEADER와 PARA_HEADER 같은 레벨) |
 | AutoNumber | 0x0012 | - | CTRL_HEADER만 | L+1 |
 | NewNumber | 0x0012 | - | CTRL_HEADER만 | L+1 |
 | PageNumberPos | 0x0015 | - | CTRL_HEADER만 | L+1 |
 | PageHide | 0x0015 | - | CTRL_HEADER만 | L+1 |
 | Bookmark | 0x0016 | - | CTRL_HEADER만 | L+1 |
 | Field | 0x0003 | '%hlk' 등 | CTRL_HEADER → [CTRL_DATA] | L+1 → L+2 |
-| Equation | 0x000B | 'eqed' | CTRL_HEADER → SHAPE_COMPONENT → EQ_EDIT | L+1 → L+2 → L+3 |
+| Equation | 0x000B | 'eqed' | CTRL_HEADER → [Caption] → EQ_EDIT | L+1 → L+2 |
 
 SectionDef의 `CTRL_DATA`는 선택적이며, canonical payload는 `CTRL_HEADER`의 첫 직접 자식 위치에
 둔다. HWP5 파서에서는 첫 중첩 `CTRL_HEADER` 전에 나타나는 첫 직접 자식 payload를
@@ -211,9 +211,10 @@ TABLE (level L+2)
   ├ row_sizes: i16[row_count] (2×N)
   └ border_fill_id: u16 (2)
 LIST_HEADER (level L+2) ← 셀별 반복
-  ├ n_paragraphs: u16 (2)
-  ├ list_attr: u32 (4)
-  ├ width_ref: u16 (2)
+  ├ 문단 수 슬롯: u16 문단 수 + u16 예약 (4)
+  ├ 속성: u32 (4)
+  │  기존 모델은 8바이트를 n_paragraphs(u16), list_attr(u32), width_ref(u16)로 나눠 보존한다.
+  │  따라서 속성의 낮은 16비트는 list_attr의 높은 16비트에, 높은 16비트는 width_ref에 위치한다.
   ├ col/row/col_span/row_span: u16×4 (8)
   ├ width/height: u32×2 (8)
   ├ padding: i16×4 (8)
