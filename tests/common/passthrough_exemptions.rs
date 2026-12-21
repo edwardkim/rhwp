@@ -1095,6 +1095,30 @@ const EXEMPT: &[(&str, &str, Exempt, &str)] = &[
     ),
     (
         "queries/bookmark_query.rs",
+        "insert_index_mark_native",
+        Exempt::DelegatesTo("insert_index_mark_by_path_native"),
+        "본문 색인 삽입을 경로 공통 편집으로 위임한다.",
+    ),
+    (
+        "queries/bookmark_query.rs",
+        "insert_index_mark_by_path_native",
+        Exempt::DelegatesTo("bookmark_edited"),
+        "색인 삽입 뒤 공통 편집 후처리가 구역 raw_stream을 비우고 다시 조판한다.",
+    ),
+    (
+        "queries/bookmark_query.rs",
+        "remove_index_mark_native",
+        Exempt::DelegatesTo("remove_index_mark_by_path_native"),
+        "본문 색인 삭제를 경로 공통 편집으로 위임한다.",
+    ),
+    (
+        "queries/bookmark_query.rs",
+        "remove_index_mark_by_path_native",
+        Exempt::DelegatesTo("bookmark_edited"),
+        "색인 삭제 뒤 공통 편집 후처리가 구역 raw_stream을 비우고 다시 조판한다.",
+    ),
+    (
+        "queries/bookmark_query.rs",
         "add_block_bookmark_native",
         Exempt::DelegatesTo("bookmark_edited"),
         "블록 책갈피를 넣은 뒤 주소 공통 후처리에 맡긴다. 그 helper가 구역 raw_stream을 비우고 다시 조판한다(바탕쪽은 구역 정의도 옮긴다).",

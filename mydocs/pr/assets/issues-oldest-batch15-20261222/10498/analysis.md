@@ -20,3 +20,5 @@
 | 2024 | [99.64%](split-equation-2024/native/silhouette.tsv) | [99.65%](split-equation-2024/wasm/silhouette.tsv) | [Native](split-equation-2024/native/review/review_002.png) · [WASM](split-equation-2024/wasm/review/review_002.png) |
 
 렌더링 소스 `8e4d207f11105b2c8e70abfa6b26bdbe487dd6ae`의 [래스터 해시 기록](review-raster-identity.json)으로 전쪽 수치와 비교 이미지를 연결했다.
+
+전체 회귀에서 기존 시험지 `3-11월_실전_통합_2022.hwp`의 8쪽 왼쪽 단과 오른쪽 단 사이에 분할된 문단 393의 수식 15개가 모두 왼쪽 단 Shape 항목으로 잘못 이동했고, 원본 1723개 대비 실제 출력 1735개가 됐다. `try_identify_inline_controls`의 `line_index`는 각 컨트롤의 실제 위치가 아닌 공통 초기값 0으로 생성하는 값이다. 이를 수식의 원시 제어 슬롯을 저장/재조판 줄 경계에 투영하는 기존 공통 함수로 교체한다. 원본 시험지의 전쪽 수식 집합과 #10498의 9개 수식 소유 쪽을 동시에 검사한다.
