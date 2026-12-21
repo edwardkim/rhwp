@@ -561,9 +561,13 @@ pub(crate) fn layout_for_paint(
         );
         return result;
     }
-    if declared_frame::retains_unpositioned_host_frame(equation) {
-        // 호스트의 기준선은 선언 상자를 배치한다. 상자 안의 자연 표시 원점을
-        // 같은 기준선에 다시 맞추면 예약 높이가 큰 수식의 글리프가 내려간다.
+    if declared_frame::retains_unpositioned_host_frame(equation)
+        && (equation.common.size_protect
+            || result.width <= super::hwpunit_to_px(equation.common.width as i32, dpi))
+    {
+        // 표시를 담는 선언 상자는 자연 원점을 보존한다. 반대로 현재 수식
+        // 전진도 수용하지 못하는 저장 상자는 표시 기준선의 근거가 아니다.
+        // 호스트 예약은 그대로 두고 일반 기준선 투영으로 표시만 정렬한다.
         return result;
     }
     let fs = super::hwpunit_to_px(equation.font_size as i32, dpi);
