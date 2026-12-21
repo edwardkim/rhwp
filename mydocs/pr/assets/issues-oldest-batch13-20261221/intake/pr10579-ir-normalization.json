@@ -1,0 +1,32 @@
+{
+  "fixture": "samples/policy-research-review/1371000-201100058-evaluation-result.hwp",
+  "fixture_sha256": "4234359b6f99d06ef8d33e50a7f060a6174373cb0fdda7b975028375ec99c41e",
+  "base_head": "f6b98eddf30265ef308cd05471065ca655442e9b",
+  "candidate_head": "0002ca6849018a194b892136a215c3c28455ee46",
+  "method": "실제 공개 CLI에서 구역 0 문단 0의 첫 글자 위치에 Z를 삽입하고 삭제한 HWP를 원본과 ir-sweep 대조",
+  "base_categories": {
+    "sections[].paragraphs[].controls[].section_def.raw_ctrl_extra.len": 1,
+    "sections[].section_def.raw_ctrl_extra.len": 1
+  },
+  "candidate_categories": {
+    "sections[].paragraphs[].controls[].section_def.raw_ctrl_extra.len": 1,
+    "sections[].section_def.raw_ctrl_extra.len": 1
+  },
+  "value_examples": [
+    {
+      "left": "0",
+      "path": "sections[0].section_def.raw_ctrl_extra.len",
+      "right": "10"
+    },
+    {
+      "left": "0",
+      "path": "sections[0].paragraphs[0].controls[0].section_def.raw_ctrl_extra.len",
+      "right": "10"
+    }
+  ],
+  "new_ratchet_rows": [
+    "hwp5rb\tpolicy-research-review/1371000-201100058-evaluation-result.hwp\tsections[].paragraphs[].controls[].section_def.raw_ctrl_extra.len\t1",
+    "hwp5rb\tpolicy-research-review/1371000-201100058-evaluation-result.hwp\tsections[].section_def.raw_ctrl_extra.len\t1"
+  ],
+  "decision": "src/serializer/control.rs 기존 구역 직렬화가 빈 SectionDef 확장 영역에 10바이트 대표 언어·기본 확장값을 공급한다. 동일 원본 devel과 후보의 두 표현이 0→10으로 같으므로 신규 입력 행만 추가한다."
+}

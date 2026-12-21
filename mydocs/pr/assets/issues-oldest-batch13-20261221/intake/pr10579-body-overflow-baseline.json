@@ -1,0 +1,135 @@
+{
+  "base_head": "f6b98eddf30265ef308cd05471065ca655442e9b",
+  "candidate_head": "0002ca6849018a194b892136a215c3c28455ee46",
+  "base": {
+    "emptyPageCount": 0,
+    "hasSignal": true,
+    "mode": "single",
+    "offCanvasCount": 0,
+    "overflowCount": 1,
+    "overflowTolerancePx": 2.0,
+    "overlapCount": 0,
+    "overlapTolerancePx": 2.0,
+    "pageCount": 2,
+    "pageFilter": null,
+    "pages": [
+      {
+        "emptyPage": false,
+        "offCanvas": [],
+        "overflow": [
+          {
+            "bbox": {
+              "h": 915.76,
+              "w": 643.2,
+              "x": 77.45333333333333,
+              "y": 128.5866666666667
+            },
+            "boundary": {
+              "h": 895.7333333333333,
+              "w": 642.5333333333334,
+              "x": 75.58666666666667,
+              "y": 113.38666666666667
+            },
+            "maxOver": 35.2266666666668,
+            "nodeType": "Table",
+            "overBottom": 35.2266666666668,
+            "overLeft": 0.0,
+            "overRight": 2.533333333333303,
+            "overTop": 0.0,
+            "path": "Page/Body/Column0/Table0"
+          }
+        ],
+        "overlap": [],
+        "page": 1,
+        "storedLineEscape": [],
+        "textOverlap": []
+      }
+    ],
+    "schemaVersion": "1.0",
+    "source": "samples/policy-research-review/1371000-201100058-evaluation-result.hwp",
+    "storedLineEscapeCount": 0,
+    "storedLineTolerancePx": 0.5,
+    "strict": false,
+    "textOverlapCount": 0,
+    "types": null,
+    "untrustedContent": false,
+    "untrustedFields": []
+  },
+  "candidate": {
+    "emptyPageCount": 0,
+    "hasSignal": true,
+    "mode": "single",
+    "offCanvasCount": 0,
+    "overflowCount": 1,
+    "overflowTolerancePx": 2.0,
+    "overlapCount": 0,
+    "overlapTolerancePx": 2.0,
+    "pageCount": 2,
+    "pageFilter": null,
+    "pages": [
+      {
+        "emptyPage": false,
+        "offCanvas": [],
+        "overflow": [
+          {
+            "bbox": {
+              "h": 915.76,
+              "w": 643.2,
+              "x": 77.45333333333333,
+              "y": 128.5866666666667
+            },
+            "boundary": {
+              "h": 895.7333333333333,
+              "w": 642.5333333333334,
+              "x": 75.58666666666667,
+              "y": 113.38666666666667
+            },
+            "maxOver": 35.2266666666668,
+            "nodeType": "Table",
+            "overBottom": 35.2266666666668,
+            "overLeft": 0.0,
+            "overRight": 2.533333333333303,
+            "overTop": 0.0,
+            "path": "Page/Body/Column0/Table0"
+          }
+        ],
+        "overlap": [],
+        "page": 1,
+        "storedLineEscape": [],
+        "textOverlap": []
+      }
+    ],
+    "schemaVersion": "1.0",
+    "source": "samples/policy-research-review/1371000-201100058-evaluation-result.hwp",
+    "storedLineEscapeCount": 0,
+    "storedLineTolerancePx": 0.5,
+    "strict": false,
+    "textOverlapCount": 0,
+    "types": null,
+    "untrustedContent": false,
+    "untrustedFields": []
+  },
+  "reference": {
+    "input_sha256": "4234359b6f99d06ef8d33e50a7f060a6174373cb0fdda7b975028375ec99c41e",
+    "page": 2,
+    "print_source": "Hancom 2024 Print",
+    "dpi": 96,
+    "bottom_border_dark_pixels": {
+      "native": [
+        1042,
+        1043
+      ],
+      "wasm": [
+        1042,
+        1043
+      ],
+      "pdf": [
+        1042,
+        1043
+      ]
+    },
+    "native_raw_percent": 99.85,
+    "wasm_raw_percent": 99.8
+  },
+  "decision": "새 corpus 원본의 기존 의도된 표 하단 넘침 1건만 원장에 등록. 독립 PDF와 양 렌더러의 하단 괘선이 같은 두 픽셀에 있다. 제품과 공차 변경 없음."
+}

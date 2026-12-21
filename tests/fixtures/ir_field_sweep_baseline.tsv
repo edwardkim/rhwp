@@ -707,3 +707,5 @@ hwpx	korean-public-institutions/mogef-family-announcement-2026.hwpx	sections[].p
 hwpx	korean-public-institutions/mogef-family-announcement-2026.hwpx	sections[].paragraphs[].raw_header_extra[]	80
 hwpx	korean-public-institutions/nas-agricultural-environment-2025.hwpx	sections[].paragraphs[].controls[].cells[].paragraphs[].raw_header_extra[]	199
 hwpx	korean-public-institutions/nas-agricultural-environment-2025.hwpx	sections[].paragraphs[].raw_header_extra[]	75
+hwp5rb	policy-research-review/1371000-201100058-evaluation-result.hwp	sections[].paragraphs[].controls[].section_def.raw_ctrl_extra.len	1
+hwp5rb	policy-research-review/1371000-201100058-evaluation-result.hwp	sections[].section_def.raw_ctrl_extra.len	1
