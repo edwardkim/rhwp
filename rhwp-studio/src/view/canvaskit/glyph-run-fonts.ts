@@ -211,7 +211,8 @@ export class CanvasKitGlyphRunFontCache {
     if (!boundedVertical && run.orientation !== 'horizontal') {
       return reject('verticalGlyphOrientationAuthorityPending');
     }
-    if (!boundedVertical && run.glyphTransforms?.length) {
+    // Native strict replay requires the field to be absent, even for an empty array.
+    if (!boundedVertical && run.glyphTransforms !== undefined) {
       return reject('glyphTransformAuthorityPending');
     }
     if (typeof instance.syntheticBold !== 'boolean' || typeof instance.syntheticItalic !== 'boolean') {
