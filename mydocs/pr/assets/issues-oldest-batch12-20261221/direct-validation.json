@@ -1402,5 +1402,60 @@
     "font_supply_sha256": "ba83bb32271d9aa4a3065e8a87edf358ab2b324639e9e1242d44464cef3b4056",
     "r19_run_manifest_sha256": "f18131ce909e734d7fc51ce619fdaf53f0896d37f681478e35ddc7b479080bc6",
     "evidence": "pr10581/wasm/control"
+  },
+  {
+    "key": "appendix-save-control",
+    "backend": "native",
+    "pages": 8,
+    "minimum": "99.82",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/hwpx/opengov/36382669_결재문서본문_’26년 제3차 강사선정 심의회 운영결과.hwpx",
+      "sha256": "0f2ae84c476985c6966a1950b8339d339b5099dc3d3d7bc915e7a99823edc524"
+    },
+    "pdf": {
+      "path": "pdf/issue7702/36382669_instructor_selection_result-2024.pdf",
+      "sha256": "8fcbf5353a6497ee0674aa781c1434c86db279acda2f0354998a95d420f64f6a"
+    },
+    "render_source": "2d5c0a40f4c089d01ba5b5df393399c813b5b37c",
+    "raster_backend": "native-skia",
+    "layout_generation": "2024",
+    "tsv_sha256": "5fe2e38328ce21ee5c2fd8d1b471190ea1936dac455b35afa204c6b647b54585",
+    "font_environment_sha256": null,
+    "font_program_count": 1,
+    "font_supply_sha256": "f7bd6a91261eeb4e65bd7bae198ad81da8bde94022ac02a1568fbffbce297e8d",
+    "same_score_as_r15": true,
+    "changed_png_pages": [],
+    "evidence": "pr10575/control/native"
+  },
+  {
+    "key": "appendix-save-control",
+    "backend": "wasm",
+    "pages": 8,
+    "minimum": "99.81",
+    "below_98": [],
+    "hwp": {
+      "path": "samples/hwpx/opengov/36382669_결재문서본문_’26년 제3차 강사선정 심의회 운영결과.hwpx",
+      "sha256": "0f2ae84c476985c6966a1950b8339d339b5099dc3d3d7bc915e7a99823edc524"
+    },
+    "pdf": {
+      "path": "pdf/issue7702/36382669_instructor_selection_result-2024.pdf",
+      "sha256": "8fcbf5353a6497ee0674aa781c1434c86db279acda2f0354998a95d420f64f6a"
+    },
+    "render_source": "2d5c0a40f4c089d01ba5b5df393399c813b5b37c",
+    "raster_backend": "wasm-canvas2d",
+    "layout_generation": "2024",
+    "tsv_sha256": "4cff606ecbe55c8e777290496e838e9b31b5ed918c1341456af9f36d574b390b",
+    "font_environment_sha256": null,
+    "font_program_count": 18,
+    "font_supply_sha256": "420e96ab5f1f719c9fab5acc7584ca9e1ac674d99caa9c192f88ac24e079cc1a",
+    "same_score_as_r15": true,
+    "changed_png_pages": [
+      1,
+      3,
+      5,
+      7
+    ],
+    "evidence": "pr10575/control/wasm"
   }
 ]
