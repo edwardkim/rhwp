@@ -23,7 +23,8 @@ import type { WasmBridge } from '@/core/wasm-bridge';
 import { tableObjectClipboardTarget } from './table-object-clipboard-target';
 import { inlineOfficeClipboardImages, liftImagesToBlockLevel, needsRtfImageInlining } from './office-clipboard-images';
 import { unsupportedHwpJsonControls } from './hwpjson-paste-guard';
-import { sanitizeOfficeHtmlForCore } from './office-html-sanitize';
+import { prepareOfficeHtmlForCore } from './office-html-sanitize';
+import { userSettings } from '@/core/user-settings';
 import { scrollByPageStep, type PageScrollDirection } from '@/view/page-scroll';
 import { emitHeaderFooterModeChanged } from './header-footer-mode';
 import { readTableCellInfosByPath, withCellPathTarget } from './cell-block-format';
@@ -2331,7 +2332,7 @@ function pasteHwpJsonModel(this: any, model: string, hasSelection: boolean): boo
 
 /** jb: 외부 HTML 붙여넣기 본체 — 코어 정리 → pasteHtml → 실패 시 text/plain 폴백. */
 function pasteExternalHtml(this: any, html: string, text: string, hasSelection: boolean): void {
-  const htmlForCore = sanitizeOfficeHtmlForCore(html);
+  const htmlForCore = prepareOfficeHtmlForCore(html, userSettings.getAll().import.defaultHtmlTableBorder);
   console.debug(`[paste] HTML 붙여넣기 시작: 원본 ${html.length}자 → 정리 ${htmlForCore.length}자, img ${(htmlForCore.match(/<img\b/gi) ?? []).length}개`);
   let htmlPasted = false;
   let selectionConsumed = false;

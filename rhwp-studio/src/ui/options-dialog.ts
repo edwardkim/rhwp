@@ -29,6 +29,7 @@ export class OptionsDialog extends ModalDialog {
   private idleSaveEnabledCheck!: HTMLInputElement;
   private idleDelayInput!: HTMLInputElement;
   private viewportLayoutCheck!: HTMLInputElement;
+  private defaultHtmlTableBorderCheck!: HTMLInputElement;
   private pdfPrintGuidanceCheck!: HTMLInputElement;
   private pdfImportEditableRadio!: HTMLInputElement;
 
@@ -322,7 +323,14 @@ export class OptionsDialog extends ModalDialog {
     this.viewportLayoutCheck.id = 'opt-viewport-layout';
     this.viewportLayoutCheck.checked = userSettings.getAll().import.viewportLayout;
     layoutLabel.append(this.viewportLayoutCheck, i18nText('dialog.options.viewportLayout'));
-    panel.append(layoutLabel, saveSection);
+    const tableBorderLabel = document.createElement('label');
+    tableBorderLabel.className = 'dialog-row opt-row';
+    this.defaultHtmlTableBorderCheck = document.createElement('input');
+    this.defaultHtmlTableBorderCheck.type = 'checkbox';
+    this.defaultHtmlTableBorderCheck.id = 'opt-default-html-table-border';
+    this.defaultHtmlTableBorderCheck.checked = userSettings.getAll().import.defaultHtmlTableBorder;
+    tableBorderLabel.append(this.defaultHtmlTableBorderCheck, i18nText('dialog.options.defaultHtmlTableBorder'));
+    panel.append(layoutLabel, tableBorderLabel, saveSection);
 
     const pdfSection = document.createElement('div');
     pdfSection.className = 'dialog-section';
@@ -411,6 +419,7 @@ export class OptionsDialog extends ModalDialog {
       idleDelaySeconds: clampInteger(this.idleDelayInput.value, 10, 5, 600),
     });
     userSettings.setViewportLayout(this.viewportLayoutCheck.checked);
+    userSettings.setDefaultHtmlTableBorder(this.defaultHtmlTableBorderCheck.checked);
     userSettings.setShowPdfPrintGuidance(this.pdfPrintGuidanceCheck.checked);
     userSettings.setPdfImportLayout(this.pdfImportEditableRadio.checked ? 'editable' : 'fidelity');
     this.eventBus?.emit('autosave-settings-changed', { source: 'options-dialog' });
