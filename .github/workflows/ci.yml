@@ -1927,8 +1927,27 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
-          cache: npm
-          cache-dependency-path: rhwp-studio/package-lock.json
+          package-manager-cache: false
+
+      - name: Resolve npm cache directory
+        id: npm_cache_dir
+        run: echo "path=$(npm config get cache)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore frontend npm cache
+        id: npm_cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        # setup-node가 저장한 Linux x64 캐시와 같은 경로와 lockfile 순서를 사용한다.
+        # 두 작업은 npm 다운로드만 공유하고 각자 npm ci를 실행한다.
+        with: &frontend-npm-cache
+          path: ${{ steps.npm_cache_dir.outputs.path }}
+          key: >-
+            node-cache-${{ runner.os }}-x64-npm-${{ hashFiles(
+            'rhwp-studio/package-lock.json',
+            'rhwp-chrome/package-lock.json',
+            'rhwp-firefox/package-lock.json',
+            'rhwp-vscode/package-lock.json',
+            'scripts/frontend-metrics/package-lock.json') }}
+          restore-keys: node-cache-${{ runner.os }}-x64-npm-
 
       - name: Install Studio dependencies
         run: npm --prefix rhwp-studio ci
@@ -2030,13 +2049,16 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
-          cache: npm
-          cache-dependency-path: |
-            rhwp-studio/package-lock.json
-            rhwp-chrome/package-lock.json
-            rhwp-firefox/package-lock.json
-            rhwp-vscode/package-lock.json
-            scripts/frontend-metrics/package-lock.json
+          package-manager-cache: false
+
+      - name: Resolve npm cache directory
+        id: npm_cache_dir
+        run: echo "path=$(npm config get cache)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore frontend npm cache
+        id: npm_cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with: *frontend-npm-cache
 
       - name: Install frontend package dependencies
         run: |
@@ -2161,6 +2183,16 @@ jobs:
 
       - name: Verify font asset contracts
         run: node --test scripts/frontend-font-assets.test.mjs
+
+      - name: Save frontend npm cache
+        if: >-
+          github.event_name == 'workflow_dispatch' && inputs.release_grade != true &&
+          (github.ref == 'refs/heads/devel' || github.ref == 'refs/heads/main') &&
+          steps.npm_cache.outputs.cache-hit != 'true' && steps.npm_cache.outputs.cache-primary-key != ''
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.npm_cache_dir.outputs.path }}
+          key: ${{ steps.npm_cache.outputs.cache-primary-key }}
 
       - name: Save frontend WASM cargo cache
         if: >-
