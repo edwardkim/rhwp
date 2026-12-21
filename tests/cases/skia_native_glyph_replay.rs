@@ -1834,3 +1834,68 @@ mod installed_character_fallback {
         }
     }
 }
+
+#[test]
+fn horizontal_glyph_replay_requires_absent_transforms_and_no_vertical_claim() {
+    use rhwp::renderer::layer_renderer::{
+        analyze_text_variant_selection, TextVariantSelectionOptions, VariantSelectionBackend,
+    };
+    let regular = glyph_tree(TTC, 1, '\u{e104}');
+    let fallback = render(&fallback_tree());
+    for case in [
+        "regular",
+        "empty-transforms",
+        "vertical-variant-only",
+        "vertical-reason-only",
+    ] {
+        let mut tree = regular.clone();
+        let run = glyph_mut(&mut tree);
+        match case {
+            "vertical-variant-only" => run.variant.variant_id = "verticalGlyphRun".into(),
+            "vertical-reason-only" => {
+                run.diagnostics.reason = Some("boundedVerticalHwp5TableCellV1".into())
+            }
+            "empty-transforms" => run.glyph_transforms = Some(vec![]),
+            "regular" => (),
+            _ => unreachable!(),
+        }
+        let strict = case == "regular";
+        let diagnostics = TextV2Diagnostics::from_layer_tree_with_profile(
+            &tree,
+            TextV2CompatibilityProfile::FallbackFreeStrict,
+        );
+        let expected = if strict {
+            TextVariantKind::GlyphRun
+        } else {
+            TextVariantKind::TextRun
+        };
+        let original = render(&tree);
+        let checked = proof(&tree);
+        for backend in [
+            VariantSelectionBackend::NativeSkia,
+            VariantSelectionBackend::CanvasKitBrowser,
+        ] {
+            let report = analyze_text_variant_selection(
+                &tree,
+                TextVariantSelectionOptions {
+                    backend,
+                    ..TextVariantSelectionOptions::canvaskit()
+                },
+            );
+            assert_eq!(report.len(), 1);
+            assert_eq!(report[0].selected_variant_kind, Some(expected), "{case}");
+        }
+        assert_eq!(diagnostics.slot_diagnostics.len(), 1);
+        assert_eq!(
+            diagnostics.slot_diagnostics[0].strict_variant_available, strict,
+            "{case}"
+        );
+        assert_eq!(checked.contract_replayable, strict, "{case}");
+        assert_eq!(checked.typeface_constructible, strict, "{case}");
+        if !strict {
+            assert_same_pixels(original, fallback.clone());
+        } else {
+            assert_selected(&tree);
+        }
+    }
+}

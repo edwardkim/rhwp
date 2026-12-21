@@ -1,3 +1,6 @@
+//! 관계형·고정형. 합성 입력과 공개 글꼴로 글리프 원문, 회전, 대체 경로를 대조한다.
+//! 주석 갱신 2026-12-22T08:41:16+09:00. 직전 파일 변경 2026-11-19T03:00:33+09:00 (dc5f347ae87f5156247ea14d40ab2b61209b6fc8).
+//! 실제 문서의 출력 위치를 고정하지 않으므로 이 검사에는 인쇄본 대비 실루엣 측정값을 적용하지 않는다.
 //! Issue #4969 W10-Q1/Q4-A~C: exact-source shaping request는 bounded·fail-closed하고,
 //! vertical output과 dormant geometry는 하나의 결정적 glyph/position/bbox owner를 가져야 한다.
 
@@ -1991,11 +1994,22 @@ fn issue_4969_q4_d0_red_vertical_glyph_run_publication_is_absent() {
 
 #[test]
 fn issue_4969_q4_d0_red_canvaskit_vertical_feature_detection_is_absent() {
+    let paint = include_str!("../../src/paint/paint_op.rs");
+    let producer = include_str!("../../src/paint/shaping_glyph_vertical.rs");
     let rust_policy = include_str!("../../src/renderer/layer_renderer.rs");
     let studio_replay = include_str!("../../rhwp-studio/src/view/canvaskit/glyph-run-fonts.ts");
-    assert!(
-        rust_policy.contains("boundedVerticalHwp5TableCellV1")
-            && studio_replay.contains("boundedVerticalHwp5TableCellV1"),
-        "Q4-D4 red: Rust and Studio CanvasKit feature detection are not implemented"
-    );
+    for (key, value) in [
+        ("BOUNDED_VERTICAL_REASON", "boundedVerticalHwp5TableCellV1"),
+        ("VERTICAL_VARIANT", "verticalGlyphRun"),
+    ] {
+        let marker = format!("LayerGlyphRunPaint::{key}");
+        assert!(
+            producer.contains(&marker) && rust_policy.contains(&marker),
+            "{key}"
+        );
+        assert!(
+            paint.contains(value) && studio_replay.contains(value),
+            "{value}"
+        );
+    }
 }

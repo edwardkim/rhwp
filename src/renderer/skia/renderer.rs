@@ -189,8 +189,7 @@ fn prepare_native_glyph_run(
     let mut contract_reasons = BTreeSet::new();
     let mut construction_reasons = BTreeSet::new();
 
-    let vertical_declared =
-        run.diagnostics.reason.as_deref() == Some("boundedVerticalHwp5TableCellV1");
+    let vertical_declared = run.declares_bounded_vertical();
     let bounded_vertical =
         is_bounded_vertical_hwp5_replay_candidate(run, VariantSelectionBackend::NativeSkia);
     if vertical_declared && !bounded_vertical {
@@ -1864,8 +1863,7 @@ impl SkiaLayerRenderer {
                                     // represent one supplementary scalar or
                                     // multiple BMP scalars. The source span
                                     // alone cannot prove the producer subset.
-                                    if run.diagnostics.reason.as_deref()
-                                        == Some("boundedVerticalHwp5TableCellV1")
+                                    if run.declares_bounded_vertical()
                                         && fallback_sources.get(&run.source.id.0) != Some(&true)
                                     {
                                         return Err(NativeGlyphPreparationFailure::GlyphRunRejected(

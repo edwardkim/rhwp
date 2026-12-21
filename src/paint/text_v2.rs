@@ -552,6 +552,7 @@ fn glyph_run_diagnostics_are_strict(diagnostics: &GlyphRunDiagnostics) -> bool {
 
 fn glyph_run_is_strict(run: &LayerGlyphRunPaint, resources: &ResourceArena) -> bool {
     glyph_run_diagnostics_are_strict(&run.diagnostics)
+        && !run.declares_bounded_vertical()
         && matches!(run.orientation, GlyphRunOrientation::Horizontal)
         && run.paint_style.is_simple_glyph_run_replay()
         && run.shape_key.font_instance.variations.is_empty()
@@ -577,7 +578,9 @@ fn glyph_run_fallback_reason(
     if matches!(run.orientation, GlyphRunOrientation::MixedPerGlyph) {
         return Some("mixedPerGlyphAuthorityPending".to_string());
     }
-    if !matches!(run.orientation, GlyphRunOrientation::Horizontal) {
+    if run.declares_bounded_vertical()
+        || !matches!(run.orientation, GlyphRunOrientation::Horizontal)
+    {
         return Some("verticalGlyphOrientationAuthorityPending".to_string());
     }
     if run.glyph_transforms.is_some() {
