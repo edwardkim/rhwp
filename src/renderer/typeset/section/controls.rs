@@ -461,20 +461,32 @@ impl TypesetEngine {
                                 continue;
                             }
                         }
-                        let routed =
-                            if crate::renderer::pagination::is_routable_anchored_picture_or_shape(
-                                ctrl,
-                            ) {
-                                crate::renderer::pagination::find_inline_control_target_page(
-                                    &st.pages,
-                                    &st.current_items,
-                                    para_idx,
-                                    ctrl_idx,
-                                    para,
-                                )
-                            } else {
-                                None
-                            };
+                        let routed = match ctrl {
+                            // 수식도 글자처럼 취급하면 실제 인라인 줄에 속한다. 현재
+                            // composition의 줄 인덱스는 분할된 문단과 같은 좌표계다.
+                            Control::Equation(eq) if eq.common.treat_as_char => {
+                                let owner = composed.get(para_idx).and_then(|paragraph| {
+                                    paragraph.inline_controls.iter().find(|owner| {
+                                        owner.control_index == ctrl_idx
+                                            && owner.line_index < paragraph.lines.len()
+                                    })
+                                });
+                                match owner {
+                                    Some(owner) => crate::renderer::pagination::find_inline_line_target_page(
+                                        &st.pages, &st.current_items, para_idx, owner.line_index,
+                                    ),
+                                    None => crate::renderer::pagination::find_inline_control_target_page_with_storage(
+                                        &st.pages, &st.current_items, para_idx, ctrl_idx, para, storage,
+                                    )?,
+                                }
+                            }
+                            _ if crate::renderer::pagination::is_routable_anchored_picture_or_shape(ctrl) => {
+                                crate::renderer::pagination::find_inline_control_target_page_with_storage(
+                                    &st.pages, &st.current_items, para_idx, ctrl_idx, para, storage,
+                                )?
+                            }
+                            _ => None,
+                        };
                         let item = PageItem::Shape {
                             para_index: para_idx,
                             control_index: ctrl_idx,
