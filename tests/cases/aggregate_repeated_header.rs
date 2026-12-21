@@ -1,10 +1,10 @@
 //! 관계형(제목 행 반복·행 소속·포함·순서) 및 고정형(쪽수). 문서 이슈 #1184.
-//! 주석 갱신 2026-12-21T16:46:40+09:00
+//! 주석 갱신 2026-12-21T18:58:03+09:00
 //! 2026-12-21 한컴 2024 Print pdf/aggregate-capacity/251926-2024.pdf 대조.
 //! visual_sweep.py --silhouette-only, 96 DPI, 색상 경계 보정 전 2px 내용 실루엣
 //! silhouette_raw_match_percent. 총 4쪽의 Native Skia 98.27%, 99.22%, 99.21%, 98.59%.
 //! fresh WASM 98.37%, 99.28%, 99.27%, 98.65%. 전쪽 최저 Native 98.27%, fresh WASM 98.37%.
-//! 근거 mydocs/verification/aggregate-capacity/native.tsv 및 mydocs/verification/aggregate-capacity/wasm.tsv.
+//! 근거 mydocs/pr/assets/aggregate-capacity/native.tsv 및 mydocs/pr/assets/aggregate-capacity/wasm.tsv.
 //! 원본 첫 조각 높이 41,875 HU는 제목 행 4,235 HU와 본문 10행의 합이다.
 //! 독립 인쇄본의 표지에는 표 조각이 없고 2~4쪽마다 제목 행의 등록번호 두 줄이 함께 나온다.
 #![cfg(not(target_arch = "wasm32"))]
