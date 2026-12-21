@@ -2374,10 +2374,21 @@ fn measure_scalar_advance<'a>(
         } else {
             font_size * 0.25
         };
-        let applied_letter_spacing_px =
-            glyph_letter_spacing(style.letter_spacing, base_width_px * ratio, font_size);
-        let final_width_px =
-            base_width_px * ratio + applied_letter_spacing_px + style.extra_char_spacing;
+        // 코드 31과 fwSpace도 일반 공백과 같은 장치 단위에서 1/4em을
+        // 먼저 내리고 장평과 자간을 적용한다. 리터럴의 숫자 폭은 유지한다.
+        let advance = base_width_px * ratio;
+        let glyph_advance = if style.literal_figure_space {
+            advance + glyph_letter_spacing(style.letter_spacing, advance, font_size)
+        } else {
+            let spacing = if font_size > 0.0 {
+                style.letter_spacing / font_size
+            } else {
+                0.0
+            };
+            hancom_device_advance_px(0.25, font_size, ratio, spacing, true)
+        };
+        let applied_letter_spacing_px = glyph_advance - advance;
+        let final_width_px = glyph_advance + style.extra_char_spacing;
         return CharWidthDecision {
             width_source: if style.literal_figure_space {
                 "literalFigureSpace"
@@ -3890,12 +3901,13 @@ fn is_unicode_halfwidth_form(c: char) -> bool {
 /// 다만 휴먼명조·HY헤드라인M 에서는 한글이 전폭을 쓴다 (#6060). 메트릭 DB 의
 /// 「 폭은 두 계열 모두 `em_size` 이므로 일괄 반각 오버레이가 아니라 글꼴별로
 /// 갈라야 한다.
-/// 한컴 2024 Print 가 한컴바탕 선언에서 함초롬바탕으로 공급하는 것을 확인한 글리프
-/// (낫표 「」, 괄호 【】, 한점 리더 ․).
+/// 한컴 2024 Print에서 함초롬바탕이 공급하는 글리프 후보.
+/// 원래 글꼴과 슬롯은 hancom2024_resupplies_glyph에서 구분한다.
 pub(crate) fn is_hancom2024_hcr_supplied_glyph(c: char) -> bool {
     matches!(
         c,
-        '\u{2024}' | '\u{300C}' | '\u{300D}' | '\u{3010}' | '\u{3011}'
+        '\u{2024}' | '\u{2027}' | '\u{300C}' | '\u{300D}' | '\u{3010}' | '\u{3011}' | '\u{278A}'
+            ..='\u{2793}'
     )
 }
 
@@ -3904,10 +3916,24 @@ pub(crate) fn is_hancom2024_hcr_supplied_glyph(c: char) -> bool {
 pub(crate) fn hancom2024_resupplies_glyph(style: &TextStyle, c: char) -> bool {
     if !is_hancom2024_hcr_supplied_glyph(c)
         || !style.hangul2024_layout
-        || style.source_font_is_hft
         || style.natural_program_metrics
         || style.italic
     {
+        return false;
+    }
+    if matches!(c, '\u{278A}'..='\u{2793}') {
+        // 한글 2024는 한양신명조 HFT 기호 슬롯의 음각 고딕 원문자를
+        // 함초롬바탕으로 공급한다. 별도 글리프 공급자를 지정한 경우는 보존한다.
+        return style.source_font_is_hft
+            && !style.source_hwp3_hft_bold
+            && !style.glyph_fallback_advance_explicit
+            && style
+                .original_glyph_metric_family
+                .as_deref()
+                .map(String::as_str)
+                == Some("한양신명조");
+    }
+    if style.source_font_is_hft {
         return false;
     }
     let metric_family = style
@@ -3917,6 +3943,11 @@ pub(crate) fn hancom2024_resupplies_glyph(style: &TextStyle, c: char) -> bool {
     let face = css_primary_face(crate::renderer::legacy_font_advances::measurement_face(
         metric_family,
     ));
+    // 한글 2024에서 한컴 윤고딕 240의 가운뎃점 U+2027은
+    // 함초롬바탕의 289/1000em 글리프로 공급된다.
+    if c == '\u{2027}' {
+        return !style.glyph_fallback_advance_explicit && face == "한컴 윤고딕 240";
+    }
     // 굴림체의 cmap에는 한점 리더가 없다. 한글 2024는 이 글자만
     // 함초롬바탕으로 공급한다. 괄호·낫표의 고정폭 동작은 보존한다.
     face == "한컴바탕" || (c == '\u{2024}' && matches!(face, "굴림체" | "GulimChe"))

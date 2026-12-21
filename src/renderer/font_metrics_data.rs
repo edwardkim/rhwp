@@ -217,6 +217,9 @@ fn verified_ring_operator(metric: &FontMetric, ch: char) -> Option<u16> {
     match (metric.name, metric.em_size, metric.bold, metric.italic, ch) {
         ("Gulim", 1024, false, false, '\u{2218}') => Some(0),
         ("Haansoft Dotum", 1024, false, false, '\u{2218}') => Some(512), // HDOTUM.ttf 63738010
+        // 한글 2024 Print의 음각 고딕 원문자. HANBatang.ttf 0dbeb7b1과
+        // HANBatangB.ttf 91da0dde의 cmap과 hmtx가 모두 970/1000이다.
+        ("HCR Batang", 1000, _, false, '\u{278A}'..='\u{2793}') => Some(970),
         ("HCR Batang", 1000, false, false, '\u{2218}' | '\u{26AA}') => Some(970), // HANBatang.ttf c5d54476
         _ => None,
     }
