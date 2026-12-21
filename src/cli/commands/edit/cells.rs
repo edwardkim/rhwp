@@ -3,7 +3,8 @@ use std::{fs, path::Path, process};
 use rhwp::{provenance, schema_registry::ENVELOPE_SCHEMA_VERSION};
 
 use super::runtime::{
-    edit_output_format, edit_serialize, edit_verify_report, finish_edit_write, EditOutputFormat,
+    edit_output_format, edit_serialize, edit_verify_report_with, finish_edit_write,
+    EditOutputFormat,
 };
 use super::tables::{
     resolve_cell_target, resolve_table_cell, CellResolveError, CellTarget, TableAddress,
@@ -381,7 +382,17 @@ pub(super) fn edit_set_cell(args: &[String]) -> i32 {
         if verify_mode {
             let cross = out_format == EditOutputFormat::Hwp
                 && rhwp::parser::detect_format(&bytes) == rhwp::parser::FileFormat::Hwpx;
-            let (report, failed) = edit_verify_report(&doc, &out_bytes, cross);
+            // 저장 시 중복 쪽 번호가 접히면 표의 컨트롤 인덱스가 달라질 수 있다.
+            // 사용자가 지정한 표 주소와 행·열로 다시 찾아 실제 값도 확인한다.
+            let (report, failed) = edit_verify_report_with(&doc, &out_bytes, cross, |reopened| {
+                let Ok((saved, _, _)) = resolve_cell_target(reopened, &table_no, row, col) else {
+                    return false;
+                };
+                saved.cell(reopened).is_some_and(|cell| {
+                    cell.paragraphs.first().is_some_and(|p| p.text == new_text)
+                        && cell.paragraphs.iter().skip(1).all(|p| p.text.is_empty())
+                })
+            });
             verify_report = report;
             verify_failed = failed;
         }

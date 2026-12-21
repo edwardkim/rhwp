@@ -51,6 +51,26 @@ fn parse_conversion_verify_args<'a>(
     Ok((positionals, options))
 }
 
+/// 편집과 변환 모두 실제 HWPX 저장기가 접은 쪽 번호(#6869)와 합성 줄(#8306),
+/// 원본 줄 캐시(#8310)를 같은 기준으로 비교한다. 형식 간 예외는 출처별로 한정한다.
+pub(super) fn verify_hwpx_export(
+    doc: &rhwp::wasm_api::HwpDocument,
+    reloaded: &rhwp::wasm_api::HwpDocument,
+    source: rhwp::parser::FileFormat,
+) -> rhwp::serializer::hwpx::roundtrip::IrDiff {
+    use rhwp::parser::FileFormat;
+    use rhwp::serializer::hwpx::roundtrip as rt;
+
+    let expected = rt::hwpx_export_expected_document(&doc.hwpx_export_expected_document());
+    let actual = rt::hwpx_export_expected_document(reloaded.document());
+    let diff = rt::diff_exported_hwpx_documents(&expected, &actual);
+    match source {
+        FileFormat::Hwp => rt::strip_hwp_to_hwpx_noise(diff),
+        FileFormat::Hwp3 => rt::strip_hwp3_to_hwpx_noise(&expected, &actual, diff),
+        _ => diff,
+    }
+}
+
 fn print_ir_verify_failure(diff: &rhwp::serializer::hwpx::roundtrip::IrDiff, converted: &str) {
     eprintln!(
         "검증 실패(--verify): {} 재파싱 후 IR 차이 {}건",
@@ -590,39 +610,7 @@ pub(crate) fn export_hwpx(args: &[String]) -> i32 {
                     }
 
                     if verify_options.verify {
-                        // [#8306] 저장기의 의도된 정규화(#6869 쪽 번호 위치 접기, 합성 줄
-                        // 생략)를 같은 규칙으로 양쪽에 적용해 비교한다. 합성 줄은 파일에
-                        // 저장된 값이 아니라 rhwp 가 불러올 때 만드는 값이라 재파싱 쪽에도
-                        // 다시 생긴다.
-                        let expected =
-                            rhwp::serializer::hwpx::roundtrip::hwpx_export_expected_document(
-                                &doc.hwpx_export_expected_document(),
-                            );
-                        let reloaded_comparable =
-                            rhwp::serializer::hwpx::roundtrip::hwpx_export_expected_document(
-                                reloaded.document(),
-                            );
-                        // 저장 정규화와 저장 줄 캐시 계약을 모두 적용한다 (#8306, #8310).
-                        let diff = rhwp::serializer::hwpx::roundtrip::diff_exported_hwpx_documents(
-                            &expected,
-                            &reloaded_comparable,
-                        );
-                        // HWP 계열은 HWPX와 표현 자리가 다른 필드 메타데이터가 있고,
-                        // HWP3에는 하이퍼텍스트·빈 그림 imgRect의 추가 정규화가 있다.
-                        // 실제 내용·배치 차이는 계속 검출한다 (#3739).
-                        let diff = match source_format {
-                            rhwp::parser::FileFormat::Hwp => {
-                                rhwp::serializer::hwpx::roundtrip::strip_hwp_to_hwpx_noise(diff)
-                            }
-                            rhwp::parser::FileFormat::Hwp3 => {
-                                rhwp::serializer::hwpx::roundtrip::strip_hwp3_to_hwpx_noise(
-                                    &expected,
-                                    &reloaded_comparable,
-                                    diff,
-                                )
-                            }
-                            _ => diff,
-                        };
+                        let diff = verify_hwpx_export(&doc, &reloaded, source_format);
                         if !diff.is_empty() {
                             print_ir_verify_failure(&diff, &output_path.display().to_string());
                             verify_report = serde_json::json!({
