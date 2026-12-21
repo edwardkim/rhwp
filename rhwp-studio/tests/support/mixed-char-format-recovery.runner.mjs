@@ -37,6 +37,8 @@ function fixture(cell = false) {
   const rollbackError = new Error('restore paragraph 1');
   const flags = { apply: false, restore: new Set(), capture: false, batchFailures: new Set() };
   let batches = 0;
+  let batchDepth = 0;
+  const unbatched = [];
   const wasm = {
     // [#7002 후속] 예산은 코어 상한에서 파생된다(history.ts snapshotIdBudget).
     // 이 더블은 스냅샷을 쓰지 않지만 execute 가 예산 강제를 거치므로 값이 필요하다.
@@ -47,19 +49,25 @@ function fixture(cell = false) {
       return structuredClone(state[p]);
     },
     applyCharFormat: (_, p) => {
+      if (batchDepth === 0) unbatched.push(p);
       // 실패한 호출도 변경했을 수 있다.
       state[p] = state[p].map(r => ({ ...r, charShapeId: r.charShapeId + 10 }));
       if (flags.apply && p === 2) throw applyError;
     },
     setCharShapeRuns: (_, p, _s, _e, runs) => {
+      if (batchDepth === 0) unbatched.push(p);
       restores.push(p);
       if (flags.restore.has(p)) throw rollbackError;
       state[p] = structuredClone(runs);
     },
     runInBatch: fn => {
       batches++;
+      batchDepth++;
       try { return fn(); }
-      finally { if (flags.batchFailures.has(batches)) throw new Error(`endBatch ${batches}`); }
+      finally {
+        batchDepth--;
+        if (flags.batchFailures.has(batches)) throw new Error(`endBatch ${batches}`);
+      }
     },
   };
   const from = pos(0, 0), to = pos(2, 3);
@@ -76,7 +84,7 @@ function fixture(cell = false) {
   }
   return { state, before, restores, flags, wasm, applyError, rollbackError,
     history: new CommandHistory(), command: new ApplyCharFormatCommand(from, to, { shadeColor: '#ffff00' }),
-    batches: () => batches };
+    batches: () => batches, unbatched };
 }
 
 for (const cell of [false, true]) {
@@ -110,7 +118,31 @@ for (const cell of [false, true]) {
   assert.deepEqual(f.state, f.before);
   f.history.redo(f.wasm);
   assert.deepEqual(f.state, after);
-  assert.equal(f.batches() > 0, cell);
+  // [#10604] 본문의 여러 문단도 셀처럼 batch로 묶는다.
+  assert.ok(f.batches() > 0, '본문의 여러 문단도 batch로 묶는다');
+  assert.deepEqual(f.unbatched, [], 'batch 밖에서 문단을 바꾸지 않는다');
+}
+
+// [#10604] 여러 문단의 적용·Undo·Redo는 각각 batch 한 번이다. 묶지 않으면 엔진이 문단마다
+// 구역 전체를 다시 조판한다(문단 수 × 구역 조판).
+for (const cell of [false, true]) {
+  const f = fixture(cell);
+  f.history.execute(f.command, f.wasm);
+  assert.equal(f.batches(), 1, '적용은 batch 한 번');
+  f.history.undo(f.wasm);
+  assert.equal(f.batches(), 2, 'Undo도 batch 한 번');
+  f.history.redo(f.wasm);
+  assert.equal(f.batches(), 3, 'Redo도 batch 한 번');
+  assert.deepEqual(f.unbatched, []);
+}
+// 본문 문단 하나의 서식은 종전대로 batch 없이 적용한다.
+{
+  const f = fixture();
+  f.history.execute(new ApplyCharFormatCommand(pos(1, 0), pos(1, 3), { bold: true }), f.wasm);
+  f.history.undo(f.wasm);
+  f.history.redo(f.wasm);
+  assert.equal(f.batches(), 0);
+  assert.deepEqual(f.unbatched, [1, 1, 1]);
 }
 
 {
@@ -126,16 +158,16 @@ for (const cell of [false, true]) {
   assert.equal(f.history.canUndo(), false, 'rollback 성공은 실패 command를 기록하지 않는다');
 }
 
-// 셀 batch 종료 오류도 원래 적용/복원 오류와 함께 복구 경계에서 처리한다.
-{
-  const f = fixture(true);
+// batch 종료 오류도 원래 적용/복원 오류와 함께 복구 경계에서 처리한다(셀, [#10604] 본문 여러 문단).
+for (const cell of [false, true]) {
+  const f = fixture(cell);
   f.flags.batchFailures.add(1);
   assert.throws(() => f.history.execute(f.command, f.wasm), e => e.cause?.message === 'endBatch 1');
   assert.deepEqual(f.state, f.before, 'batch 종료 실패도 최초 적용을 rollback한다');
   assert.equal(f.history.canUndo(), false);
 }
-{
-  const f = fixture(true);
+for (const cell of [false, true]) {
+  const f = fixture(cell);
   f.flags.apply = true;
   f.flags.restore.add(1);
   f.flags.batchFailures = new Set([1, 2]);

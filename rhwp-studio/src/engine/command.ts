@@ -1348,6 +1348,17 @@ interface ParaFormatEntry {
   afterRuns?: CharShapeRun[];
 }
 
+/**
+ * 글자 서식을 문단마다 거는 반복을 `runInBatch`로 묶을지 정한다.
+ *
+ * 묶지 않으면 문단 하나를 걸 때마다 구역 전체를 다시 조판한다(문단 수 × 구역 조판).
+ * 셀 안 선택과 본문의 여러 문단은 묶어 `endBatch`에서 한 번만 조판하고,
+ * 본문 문단 하나는 종전 경로를 유지한다.
+ */
+export function batchesCharFormat(inCell: boolean, paragraphCount: number): boolean {
+  return inCell || paragraphCount > 1;
+}
+
 export class ApplyCharFormatCommand implements EditCommand {
   readonly type = 'applyCharFormat';
   readonly timestamp = Date.now();
@@ -1420,7 +1431,7 @@ export class ApplyCharFormatCommand implements EditCommand {
       }
     };
     try {
-      if (cell) wasm.runInBatch(apply);
+      if (batchesCharFormat(cell, this.entries.length)) wasm.runInBatch(apply);
       else apply();
     } catch (error) { applyFailures.push(error); }
     if (applyFailures.length > 0) {
@@ -1433,7 +1444,7 @@ export class ApplyCharFormatCommand implements EditCommand {
       };
       if (attempted.length > 0) {
         try {
-          if (cell) wasm.runInBatch(rollback);
+          if (batchesCharFormat(cell, attempted.length)) wasm.runInBatch(rollback);
           else rollback();
         } catch (error) { failures.push(error); }
       }
@@ -1482,7 +1493,7 @@ export class ApplyCharFormatCommand implements EditCommand {
       }
     };
     try {
-      if (isCell(this.start)) wasm.runInBatch(restore);
+      if (batchesCharFormat(isCell(this.start), this.entries.length)) wasm.runInBatch(restore);
       else restore();
     } catch (error) { failures.push(error); }
     this.recoveryNeeded = failures.length > 0;
