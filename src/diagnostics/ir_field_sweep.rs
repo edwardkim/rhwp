@@ -953,6 +953,7 @@ fn sweep_caption_paragraphs(
 /// 표 — `..` 없는 철저 구조 분해. 필드가 추가되면 컴파일이 깨진다.
 fn sweep_table(base: &str, a: &Table, b: &Table, out: &mut DivergenceCollector) {
     let Table {
+        hwpx_label,
         attr,
         row_count,
         col_count,
@@ -984,6 +985,7 @@ fn sweep_table(base: &str, a: &Table, b: &Table, out: &mut DivergenceCollector) 
         };
     }
     f!(attr);
+    f!(hwpx_label);
     f!(row_count);
     f!(col_count);
     f!(cell_spacing);

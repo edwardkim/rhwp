@@ -763,6 +763,7 @@ impl DocumentCore {
             raw_table_record_attr: 2 | (u32::from(repeat_header) << 2),
             // [#3570] 한컴은 TABLE 레코드를 zone 개수까지만 쓴다 — 여분 2바이트 없음.
             raw_table_record_extra: Vec::new(),
+            hwpx_label: None,
             layout_page_break_cache: Default::default(),
         };
         table.rebuild_grid();
@@ -1150,6 +1151,7 @@ impl DocumentCore {
             raw_table_record_attr: 0x04000006,
             // [#3570] 한컴은 TABLE 레코드를 zone 개수까지만 쓴다 — 여분 2바이트 없음.
             raw_table_record_extra: Vec::new(),
+            hwpx_label: None,
             layout_page_break_cache: Default::default(),
         };
         table.rebuild_grid();

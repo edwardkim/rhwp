@@ -1437,6 +1437,20 @@ fn parse_sec_pr_children(
                 let ename = e.name();
                 let local = local_name(ename.as_ref());
                 match local {
+                    b"parameterset" => {
+                        sec_def.hwpx_parameter_set = Some(Box::new(super::property::read(
+                            "hp:parameterset",
+                            e,
+                            reader,
+                        )?))
+                    }
+                    b"presentation" => {
+                        sec_def.hwpx_presentation = Some(Box::new(super::property::read(
+                            "hp:presentation",
+                            e,
+                            reader,
+                        )?))
+                    }
                     b"pagePr" => parse_page_pr(e, &mut sec_def.page_def),
                     b"margin" => parse_page_margin(e, &mut sec_def.page_def),
                     b"grid" => parse_grid(e, sec_def),
@@ -1469,6 +1483,14 @@ fn parse_sec_pr_children(
                 let ename = e.name();
                 let local = local_name(ename.as_ref());
                 match local {
+                    b"parameterset" => {
+                        sec_def.hwpx_parameter_set =
+                            Some(Box::new(super::property::empty("hp:parameterset", e)))
+                    }
+                    b"presentation" => {
+                        sec_def.hwpx_presentation =
+                            Some(Box::new(super::property::empty("hp:presentation", e)))
+                    }
                     b"pagePr" => parse_page_pr(e, &mut sec_def.page_def),
                     b"margin" => parse_page_margin(e, &mut sec_def.page_def),
                     b"grid" => parse_grid(e, sec_def),
@@ -2602,6 +2624,10 @@ fn parse_table(
                 let cname = ce.name();
                 let local = local_name(cname.as_ref());
                 match local {
+                    b"label" => {
+                        table.hwpx_label =
+                            Some(Box::new(super::property::read("hp:label", ce, reader)?))
+                    }
                     b"tr" => {
                         physical_rows += 1;
                         inside_row = true;
@@ -2623,6 +2649,9 @@ fn parse_table(
                 let cname = ce.name();
                 let local = local_name(cname.as_ref());
                 match local {
+                    b"label" => {
+                        table.hwpx_label = Some(Box::new(super::property::empty("hp:label", ce)))
+                    }
                     b"tr" => physical_rows += 1,
                     b"tc" => all_cells_inside_rows = false,
                     b"sz" => {
@@ -3332,6 +3361,7 @@ fn parse_picture(
     let mut href: Option<String> = None;
     let mut picture_instance_id = 0;
     let mut effects = PictureEffects::default();
+    let mut parameter_set = None;
     let mut reverse = false;
     let mut lock = false;
 
@@ -3426,6 +3456,13 @@ fn parse_picture(
                 let cname = ce.name();
                 let local = local_name(cname.as_ref());
                 match local {
+                    b"parameterset" => {
+                        parameter_set = Some(Box::new(if self_closing {
+                            super::property::empty("hp:parameterset", ce)
+                        } else {
+                            super::property::read("hp:parameterset", ce, reader)?
+                        }));
+                    }
                     b"lineShape" => {
                         // A picture outline shares the drawing line contract.
                         // A zero width still has a style; absence and NONE do
@@ -3727,6 +3764,7 @@ fn parse_picture(
     }
     pic.instance_id = picture_instance_id;
     pic.effects = effects;
+    pic.hwpx_parameter_set = parameter_set;
     pic.caption = caption;
     pic.img_dim = img_dim;
     pic.reverse = reverse;
@@ -3741,6 +3779,19 @@ fn parse_picture_effects(reader: &mut Reader<&[u8]>) -> Result<PictureEffects, H
 
     loop {
         match reader.read_event_into(&mut buf) {
+            Ok(Event::Start(ref e)) if local_name(e.name().as_ref()) == b"glow" => {
+                effects.glow = Some(Box::new(super::property::read("hp:glow", e, reader)?));
+            }
+            Ok(Event::Empty(ref e)) if local_name(e.name().as_ref()) == b"glow" => {
+                effects.glow = Some(Box::new(super::property::empty("hp:glow", e)));
+            }
+            Ok(Event::Start(ref e)) if local_name(e.name().as_ref()) == b"reflection" => {
+                effects.reflection =
+                    Some(Box::new(super::property::read("hp:reflection", e, reader)?));
+            }
+            Ok(Event::Empty(ref e)) if local_name(e.name().as_ref()) == b"reflection" => {
+                effects.reflection = Some(Box::new(super::property::empty("hp:reflection", e)));
+            }
             Ok(Event::Start(ref e)) if local_name(e.name().as_ref()) == b"shadow" => {
                 effects.shadow = Some(parse_picture_shadow(e, reader)?);
             }
@@ -6589,7 +6640,7 @@ fn open_param_frame<'a>(
 /// 극단적으로 깊게 중첩할 수 있다. 트리 빌더는 반복 스택이라 네이티브 스택은
 /// 당장 안 넘지만, 만든 `Parameter::List` 트리는 이후 render/Drop 이 재귀한다.
 /// 실문서는 두세 단계를 넘지 않는다. 8 도 넉넉하고, 여기서는 그 위에 여유를 둔다.
-const MAX_LIST_PARAM_DEPTH: usize = 32;
+pub(super) const MAX_LIST_PARAM_DEPTH: usize = 32;
 
 /// 새 `listParam` 을 열기 직전 — 이미 열린 List 프레임(루트 + 조상 listParam)이
 /// 상한에 있으면 파싱 오류. 조용히 자르지 않는다(#4436).

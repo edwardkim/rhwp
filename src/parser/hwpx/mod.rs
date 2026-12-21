@@ -15,6 +15,7 @@ pub(super) mod contract_streams;
 mod crypto;
 pub mod header;
 mod namespaces;
+mod property;
 pub mod reader;
 pub mod section;
 mod tracked_changes;
