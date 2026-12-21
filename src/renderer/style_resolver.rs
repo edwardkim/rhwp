@@ -1057,8 +1057,12 @@ fn has_own_metric_table(face: &&str, bold: bool, italic: bool) -> bool {
     }
     crate::renderer::font_metrics_data::find_metric_decision(face, bold, italic).is_some_and(
         |decision| {
-            decision.alias_rule_id.is_none()
-                && decision.metric.bold == bold
+            // #7196·#8575의 이름 연결은 같은 프로그램의 한국어·영어 표기다.
+            // 다른 글꼴의 전진을 빌리는 규칙은 원본 폭 표로 승격하지 않는다.
+            matches!(
+                decision.alias_rule_id,
+                None | Some("rule.rust-metric.ygodic230-name" | "rule.rust-metric.ygodic250-name")
+            ) && decision.metric.bold == bold
                 && decision.metric.italic == italic
         },
     )
