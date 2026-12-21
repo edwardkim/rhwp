@@ -9957,8 +9957,9 @@ impl LayoutEngine {
             };
             if matches!(item, PageItem::Shape { para_index, control_index }
                 if col_content.paragraph_float_placements.get(&(*para_index, *control_index))
-                    .is_some_and(|placement| placement.flow
-                        == super::float_placement::ParagraphFloatFlow::AbsolutePageFrame))
+                    .is_some_and(|placement| matches!(placement.flow,
+                        super::float_placement::ParagraphFloatFlow::AbsolutePageFrame
+                        | super::float_placement::ParagraphFloatFlow::AbsoluteOverlay)))
             {
                 // 별도 도형 pass가 원래 용지 기하로 그린다. 개체의 뒤 호스트를
                 // 현재 본문 문단으로 기록하면 이어지는 조각의 기저가 다시 오염된다.
@@ -20345,7 +20346,11 @@ impl LayoutEngine {
                 .paragraph_float_placements
                 .get(&(para_index, control_index))
                 .filter(|placement| {
-                    placement.flow == super::float_placement::ParagraphFloatFlow::AbsolutePageFrame
+                    matches!(
+                        placement.flow,
+                        super::float_placement::ParagraphFloatFlow::AbsolutePageFrame
+                            | super::float_placement::ParagraphFloatFlow::AbsoluteOverlay
+                    )
                 })
                 .and_then(|placement| {
                     placement
