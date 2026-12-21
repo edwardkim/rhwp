@@ -3,7 +3,7 @@
 //! header.xml은 글꼴, 글자모양, 문단모양, 스타일, 테두리/배경 등
 //! 문서 전체에서 참조하는 리소스 테이블을 포함한다.
 
-use quick_xml::events::{BytesStart, Event};
+use quick_xml::events::{BytesStart, BytesText, Event};
 use quick_xml::Reader;
 
 use crate::model::document::{DocInfo, DocProperties, LinkInheritance, RawRecord};
@@ -223,12 +223,8 @@ pub(super) fn parse_hwpx_header_with_plain_margin_units(
         .hwpx_head_tail
         .as_deref()
         .map_or((xml, 1), |tail| (tail, 0));
-    let target = header_element(settings, depth, b"compatibleDocument").and_then(|(node, _)| {
-        node.attributes()
-            .flatten()
-            .find(|a| a.key.as_ref() == "targetProgram")
-            .and_then(|a| CompatibilityTarget::from_xml(&attr_str(&a)))
-    });
+    let target = header_element(settings, depth, b"compatibleDocument")
+        .and_then(|(node, _)| compatibility_target(&node));
     if let Some(data) = forbidden_word_record(settings, depth) {
         // 금칙 문자는 DOC_DATA의 자식이다. docOption이 없어도 한컴은 기본 묶음을 쓴다.
         if !doc_info
@@ -294,12 +290,51 @@ fn extract_head_tail(xml: &str) -> Option<String> {
     Some(xml[start..end].to_string())
 }
 
+fn compatibility_target(node: &BytesStart<'_>) -> Option<CompatibilityTarget> {
+    node.attributes()
+        .flatten()
+        .find(|a| a.key.as_ref() == "targetProgram")
+        .and_then(|a| CompatibilityTarget::from_xml(&attr_str(&a)))
+}
+
+/// 대상 프로그램과 그 바로 아래 layoutCompatibility에 열거된 설정만 읽는다.
+/// 명시적으로 비운 목록도 보존하며, 해석할 수 없는 목록을 일부만 옮기지 않는다.
+pub(crate) fn explicit_layout(
+    tail: &str,
+) -> Option<crate::model::document_compatibility::DocumentCompatibility> {
+    let (node, children) = header_element(tail, 0, b"compatibleDocument")?;
+    let (_, flags) = header_element(&children, 0, b"layoutCompatibility")?;
+    let mut layout = crate::model::document_compatibility::DocumentCompatibility {
+        target: compatibility_target(&node)?,
+        flags: [0; 5],
+    };
+    let mut reader = Reader::from_str(&flags);
+    loop {
+        let event = reader.read_event().ok()?;
+        match &event {
+            Event::Start(e) | Event::Empty(e) => {
+                layout.set_xml_flag(local_name(e.name().as_ref()))?;
+                if matches!(event, Event::Start(_))
+                    && !reader.read_text(e.name()).ok()?.trim().is_empty()
+                {
+                    return None;
+                }
+            }
+            Event::Comment(_) => {}
+            Event::Text(t) if t.trim().is_empty() => {}
+            Event::Eof => return Some(layout),
+            _ => return None,
+        }
+    }
+}
+
 /// 한컴의 FORBIDDEN_CHAR는 UTF-16 코드 단위 수 네 개 뒤에 각 목록의 본문을 잇는다.
 /// HWPX에서는 빈 목록도 한 칸(IAA=)으로 자리를 지킨다. itemCnt로 메모리를 예약하지 않는다.
 fn forbidden_word_record(xml: &str, depth: usize) -> Option<Vec<u8>> {
     use base64::{engine::general_purpose::STANDARD, Engine as _};
 
-    let (list, mut reader) = header_element(xml, depth, b"forbiddenWordList")?;
+    let (list, children) = header_element(xml, depth, b"forbiddenWordList")?;
+    let mut reader = Reader::from_str(&children);
     let count = list
         .attributes()
         .flatten()
@@ -329,10 +364,9 @@ fn forbidden_word_record(xml: &str, depth: usize) -> Option<Vec<u8>> {
             Event::Empty(item) if local_name(item.name().as_ref()) == b"forbiddenWord" => {
                 index += 1
             }
-            Event::End(node) if node.name() == list.name() => {
-                return (index > 0 && index == count).then_some(data)
-            }
-            Event::Comment(_) | Event::Text(_) => {}
+            Event::Eof => return (index > 0 && index == count).then_some(data),
+            Event::Comment(_) => {}
+            Event::Text(t) if t.trim().is_empty() => {}
             _ => return None,
         }
     }
@@ -343,15 +377,21 @@ fn header_element<'a>(
     xml: &'a str,
     parent_depth: usize,
     name: &[u8],
-) -> Option<(BytesStart<'a>, Reader<&'a [u8]>)> {
+) -> Option<(BytesStart<'a>, BytesText<'a>)> {
     let mut reader = Reader::from_str(xml);
     let mut depth = 0usize;
     loop {
         match reader.read_event().ok()? {
-            Event::Start(node) | Event::Empty(node)
+            Event::Start(node)
                 if depth == parent_depth && local_name(node.name().as_ref()) == name =>
             {
-                return Some((node, reader));
+                let children = reader.read_text(node.name()).ok()?;
+                return Some((node, children));
+            }
+            Event::Empty(node)
+                if depth == parent_depth && local_name(node.name().as_ref()) == name =>
+            {
+                return Some((node, BytesText::new("")));
             }
             Event::Start(_) => depth += 1,
             Event::End(_) => depth = depth.saturating_sub(1),

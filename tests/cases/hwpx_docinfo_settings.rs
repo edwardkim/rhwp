@@ -120,3 +120,78 @@ fn invalid_record_lengths_never_export_partial_strings() {
         assert!(!header(&doc).contains("forbiddenWord"));
     }
 }
+
+fn word_source(flags: &str) -> DocumentCore {
+    let core = document(&format!(
+        r#"<hh:compatibleDocument targetProgram="MS_WORD">
+        <hh:layoutCompatibility>{flags}</hh:layoutCompatibility></hh:compatibleDocument>{LINK}"#
+    ));
+    DocumentCore::from_bytes(&core.export_hwpx_native().unwrap()).unwrap()
+}
+
+fn exported_flags(core: &DocumentCore) -> Vec<String> {
+    let xml = header(core);
+    let tree = roxmltree::Document::parse(&xml).unwrap();
+    tree.descendants()
+        .find(|p| p.has_tag_name("layoutCompatibility"))
+        .unwrap()
+        .children()
+        .filter(|e| e.is_element())
+        .map(|e| e.tag_name().name().to_owned())
+        .collect()
+}
+
+#[test]
+fn hwp_keeps_the_word_preset_while_xml_recovers_only_the_requested_flags() {
+    let preset = [
+        0xe3, 9, 0, 0, 0xff, 0xf8, 0xcd, 0, 0x4f, 0, 0, 0, 0xec, 7, 0, 0, 0, 0, 0, 0,
+    ];
+    for flags in [
+        "",
+        "<hh:applyTabPosBasedOnSegment/>",
+        "<hh:applyTabPosBasedOnSegment></hh:applyTabPosBasedOnSegment><hh:breakTabOverLine/>",
+    ] {
+        let mut core = word_source(flags);
+        let expected = exported_flags(&core);
+        for _ in 0..2 {
+            core = DocumentCore::from_bytes(&core.export_hwp_with_adapter().unwrap()).unwrap();
+            assert_eq!(record(&core, 30), [2, 0, 0, 0]);
+            assert_eq!(record(&core, 31), preset);
+            assert_eq!(exported_flags(&core), expected);
+            core = DocumentCore::from_bytes(&core.export_hwpx_native().unwrap()).unwrap();
+        }
+    }
+}
+
+#[test]
+fn modified_or_truncated_word_settings_cannot_revive_a_previous_xml_flag() {
+    let source = word_source("<hh:applyTabPosBasedOnSegment/>");
+    let hwp = source.export_hwp_with_adapter().unwrap();
+    for tag in [30, 31, 0] {
+        let mut core = DocumentCore::from_bytes(&hwp).unwrap();
+        let doc = core.document_mut();
+        if tag == 0 {
+            doc.extra_streams
+                .iter_mut()
+                .find(|(p, _)| p == "/RhwpLayoutFlags")
+                .unwrap()
+                .1
+                .truncate(7);
+        } else {
+            let r = doc
+                .doc_info
+                .extra_records
+                .iter_mut()
+                .find(|r| r.tag_id == tag)
+                .unwrap();
+            r.data.fill(0);
+        }
+        let flags = exported_flags(&core);
+        assert!(!flags.iter().any(|flag| flag == "applyTabPosBasedOnSegment"));
+        if tag == 31 {
+            assert!(flags.is_empty());
+        } else {
+            assert!(flags.iter().any(|flag| flag == "breakTabOverLine"));
+        }
+    }
+}
