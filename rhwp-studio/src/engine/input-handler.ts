@@ -689,6 +689,7 @@ export class InputHandler {
     this.onIMEWindowBlurBound = () => {
       this._imeNavigationGuard.reset();
       this._earlyCommittedComposition = null;
+      _keyboard.clearPendingChords(this);
     };
     this.onInputBound = this.onInput.bind(this);
     this.onCompositionStartBound = this.onCompositionStart.bind(this);
@@ -697,6 +698,7 @@ export class InputHandler {
       this.finishIOSInput();
       this._imeNavigationGuard.reset();
       this._earlyCommittedComposition = null;
+      _keyboard.clearPendingChords(this);
       this.flushDeferredPaginationIfNeeded('input-blur', false);
     };
     this.onCopyBound = this.onCopy.bind(this);

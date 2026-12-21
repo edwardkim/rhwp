@@ -212,7 +212,7 @@ const catalog = {
   "command.insert.shape.tooltip": "도형",
   "command.insert.symbols.label": "문자표",
   "command.insert.symbols.toolbarLabel": "문자표",
-  "command.insert.symbols.tooltip": "문자표 (Alt+F10)",
+  "command.insert.symbols.tooltip": "문자표 (Ctrl+F10)",
   "command.insert.fixedWidthSpace.label": "고정폭 빈칸",
   "command.insert.nonBreakingSpace.label": "묶음 빈칸",
   "command.insert.textbox.label": "글상자",

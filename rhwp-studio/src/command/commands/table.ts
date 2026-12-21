@@ -408,12 +408,14 @@ function equalizeSelectedCellBlock(services: CommandServices, axis: 'width' | 'h
 
 export const tableCommands: CommandDef[] = [
   { id: 'table:create', label: t('command.table.create.label'), icon: 'icon-table',
+    shortcutLabel: 'Ctrl+M,T',
     opensDialog: true,
     // [#8262] 표 칸 안에서도 만든다(깊이 무관). 글상자 안은 아직 받지 않는다.
     canExecute: (ctx) => ctx.hasDocument,
     execute(services, params) {
       const ih = services.getInputHandler();
       if (!ih) return;
+      if (ih.isInSeparateCaretSpace?.() || (ih as any).cursor?.isInHeaderFooter?.() || (ih as any).cursor?.isInFootnote?.()) return;
       const pos = ih.getCursorPosition();
       if (pos.isTextBox) return;
       const inCell = pos.parentParaIndex !== undefined;
@@ -422,6 +424,7 @@ export const tableCommands: CommandDef[] = [
       dialog.onApply = (rows, cols, options?: TableCreateOptions) => {
         const ih2 = services.getInputHandler();
         if (!ih2) return;
+        if (ih2.isInSeparateCaretSpace?.() || (ih2 as any).cursor?.isInHeaderFooter?.() || (ih2 as any).cursor?.isInFootnote?.()) return;
         safeTableOp(() => ih2.executeOperation({
           kind: 'snapshot',
           operationType: 'createTable',
@@ -463,6 +466,7 @@ export const tableCommands: CommandDef[] = [
     id: 'table:cell-props',
     opensDialog: true,
     label: t('command.table.cellProps.label'),
+    shortcutLabel: 'P',
     canExecute: (ctx) => ctx.inTable || ctx.inCellSelectionMode || ctx.inTableObjectSelection,
     execute(services) {
       const ih = services.getInputHandler();
