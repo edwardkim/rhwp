@@ -25,17 +25,21 @@ fn stored_row_position(paragraph: &Paragraph, row: usize) -> Option<i32> {
     }
 }
 
-fn page_first_paragraph(items: &[PageItem]) -> Option<usize> {
+fn page_first_row(items: &[PageItem]) -> Option<(usize, usize)> {
     items.iter().find_map(|item| match item {
+        PageItem::PartialParagraph {
+            para_index,
+            start_line,
+            ..
+        } => Some((*para_index, *start_line)),
         PageItem::FullParagraph { para_index }
-        | PageItem::PartialParagraph { para_index, .. }
         | PageItem::Table { para_index, .. }
         | PageItem::PartialTable {
             para_index,
             is_continuation: false,
             ..
         }
-        | PageItem::Shape { para_index, .. } => Some(*para_index),
+        | PageItem::Shape { para_index, .. } => Some((*para_index, 0)),
         // A continued table host's coordinates belong to the preceding page.
         PageItem::PartialTable {
             is_continuation: true,
@@ -58,7 +62,7 @@ impl TypesetEngine {
         let Some(y) = stored_row_position(para, last) else {
             return true;
         };
-        let Some(first) = page_first_paragraph(items) else {
+        let Some((first, first_row)) = page_first_row(items) else {
             return false;
         };
         // Reflow replaces the saved provenance even when the row is unchanged.
@@ -68,7 +72,7 @@ impl TypesetEngine {
         }
         let Some(top) = paragraphs
             .get(first)
-            .and_then(|p| stored_row_position(p, 0))
+            .and_then(|p| stored_row_position(p, first_row))
         else {
             return true;
         };
@@ -123,10 +127,12 @@ impl TypesetEngine {
         // page_top_vpos 는 current_items 의 첫 item para_index 를 통해 즉시 계산
         // (TypesetState 필드 추적은 typeset_paragraph 내부 페이지 flush 와 동기 안 됨).
         let _: () = if !st.current_items.is_empty() && st.wrap_around_cs < 0 && st.col_count == 1 {
-            let page_first_para_idx = page_first_paragraph(&st.current_items);
-            let page_top_vpos_opt = page_first_para_idx
-                .and_then(|pi| paragraphs.get(pi))
-                .and_then(|paragraph| stored_row_position(paragraph, 0));
+            // 이어받은 문단은 현재 쪽에 배출한 첫 줄부터 저장 원점을 잰다 (#9382).
+            let page_top_vpos_opt = page_first_row(&st.current_items).and_then(|(pi, row)| {
+                paragraphs
+                    .get(pi)
+                    .and_then(|paragraph| stored_row_position(paragraph, row))
+            });
             if let Some(page_top_vpos) = page_top_vpos_opt {
                 let Some(last_index) = para.line_segs.len().checked_sub(1) else {
                     return Ok(());

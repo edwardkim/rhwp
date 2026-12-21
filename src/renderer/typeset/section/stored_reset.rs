@@ -591,7 +591,13 @@ impl TypesetEngine {
                 // Plain-text near-top source resets were evaluated against the
                 // accepted stored origin above. Explicit zero/shape/column
                 // boundaries retain their separate ownership contracts.
+                let stale_continuous_text_reset =
+                    crate::renderer::typeset::paragraph::stored_lines::continued_text_reset_is_stale(
+                        profile, st.col_count, &st.current_items, paragraphs, para_idx,
+                        st.current_height, st.available_height(), self.dpi,
+                    );
                 let trigger = trigger
+                    && !stale_continuous_text_reset
                     && !boundary.reconsider_synthetic_break
                     && !reset_consumed_by_empty_prefix
                     && !st.stored_paragraph_boundary_already_open(paragraphs, para_idx)
