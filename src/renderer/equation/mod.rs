@@ -606,6 +606,27 @@ pub(crate) fn layout_for_paint(
         // 본문 기준선에 다시 맞추면 큰 예약 프레임 안의 위쪽 배치가 사라진다.
         return result;
     }
+    // The editor's unmeasured compound frames use a nominal 85% host
+    // baseline. Hancom Print paints their math at the natural frame origin;
+    // the nominal percentage only reserves the inline line. Confirm the
+    // producer's complete frame before using this contract.
+    if equation.uses_hyhwpeq_font()
+        && equation.common.treat_as_char
+        && !equation.common.size_protect
+        && equation.baseline == 85
+        && !is_simple_box_expression(&result)
+        && {
+            let (width, height, baseline) = flow_metrics_hwp(equation);
+            let (_, _, declared_baseline) = declared_flow_metrics(equation);
+            width == equation.common.width
+                && height == equation.common.height
+                && baseline.abs_diff(declared_baseline) <= 1
+        }
+        && (equation.common.width, equation.common.height)
+            == intrinsic_size_hwp(&equation.script, equation.font_size)
+    {
+        return result;
+    }
     result.y = inline_baseline_px(equation, &result, dpi) / scale - result.baseline;
     result
 }
