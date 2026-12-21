@@ -141,7 +141,7 @@ fn stored_decoration_host_line_advance_hu(
     };
     let (host_vpos, host_line_height, host_line_spacing) = real_first(para)?;
     let (next_vpos, _, _) = real_first(next)?;
-    let delta = next_vpos - host_vpos;
+    let delta = next_vpos.checked_sub(host_vpos)?;
     if delta <= 0 {
         return None;
     }
@@ -159,9 +159,11 @@ fn stored_decoration_host_line_advance_hu(
             })
             .unwrap_or(0)
     };
-    let expected = host_line_height
-        + host_line_spacing.max(0)
-        + spacing_hu(para, true)
-        + spacing_hu(next, false);
-    ((delta - expected).abs() <= 1).then_some(delta)
+    // 글 뒤·글 앞 표의 높이와 별개로 빈 문단의 줄은 음수 간격만큼
+    // 덜 전진할 수 있다. 다음 저장 원점이 그 전진을 확인할 때만 쓴다.
+    let expected = i64::from(host_line_height)
+        + i64::from(host_line_spacing)
+        + i64::from(spacing_hu(para, true))
+        + i64::from(spacing_hu(next, false));
+    (expected > 0 && (i64::from(delta) - expected).abs() <= 1).then_some(delta)
 }
