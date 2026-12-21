@@ -691,7 +691,11 @@ where
         start_tag_attrs_with_storage(
             w,
             "hp:drawText",
-            &[("lastWidth", &lw), ("name", ""), ("editable", "0")],
+            &[
+                ("lastWidth", &lw),
+                ("name", ""),
+                ("editable", bool01(tb.editable)),
+            ],
             storage,
         )?;
 

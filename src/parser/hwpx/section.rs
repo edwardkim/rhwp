@@ -4980,8 +4980,13 @@ fn parse_shape_object(
                         border_line = parse_line_shape_attr(ce);
                     }
                     b"drawText" => {
-                        let mut tb = TextBox::default();
-                        tb.max_width = common.width;
+                        let mut tb = TextBox {
+                            max_width: common.width,
+                            editable: ce.attributes().flatten().any(|attr| {
+                                attr.key.as_ref().as_bytes() == b"editable" && parse_bool(&attr)
+                            }),
+                            ..Default::default()
+                        };
                         // `<hp:drawText/>` 는 글이 없는 빈 글상자다 — 자식만 건너뛰고
                         // 글상자 자체는 남긴다(도형의 HWP5 저장 종류가 바뀌지 않도록).
                         if !self_closing {
