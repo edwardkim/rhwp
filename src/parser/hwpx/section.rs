@@ -842,6 +842,7 @@ fn parse_paragraph_body(
     let mut text_parts: Vec<String> = Vec::new();
     // 각 요소의 조각·스칼라 위치를 실제 모델 문자 위치로 투영할 때 사용한다.
     let mut nb_space_parts: Vec<(usize, usize)> = Vec::new();
+    let mut surrogate_parts = Vec::new();
     let mut current_char_shape_id: u32 = 0;
     let mut char_shape_changes: Vec<(u32, u32)> = Vec::new(); // (utf16_pos, char_shape_id)
                                                               // 템플릿 첫 run 의 secPr/colPr 뒤에는 같은 charPrIDRef 의 텍스트 run 이 한 번 더
@@ -921,6 +922,12 @@ fn parse_paragraph_body(
                             para.control_mask |= 1u32 << 0x001F;
                         }
                         let part_base = text_parts.len();
+                        surrogate_parts.extend(
+                            content
+                                .surrogate_parts
+                                .into_iter()
+                                .map(|(part, byte, unit)| (part_base + part, byte, unit)),
+                        );
                         nb_space_parts.extend(
                             content
                                 .nb_space_parts
@@ -1263,6 +1270,7 @@ fn parse_paragraph_body(
     let mut nb_space_control_indices = Vec::new();
     let mut utf16_pos: u32 = 0;
 
+    let mut surrogate_parts = surrogate_parts.into_iter().peekable();
     for (part_index, part) in text_parts.iter().enumerate() {
         match part.as_str() {
             "\u{0002}" | "\u{0003}" | "\u{0004}" => {
@@ -1298,7 +1306,14 @@ fn parse_paragraph_body(
                 utf16_pos += 8;
             }
             _ => {
-                for (index, c) in part.chars().enumerate() {
+                for (index, (byte, c)) in part.char_indices().enumerate() {
+                    if c == crate::parser::body_text::UNPAIRED_SURROGATE_CHAR {
+                        if let Some((_, _, unit)) = surrogate_parts
+                            .next_if(|&(owner, offset, _)| (owner, offset) == (part_index, byte))
+                        {
+                            para.unpaired_surrogates.push((char_offsets.len(), unit));
+                        }
+                    }
                     if nb_space_parts.contains(&(part_index, index)) {
                         nb_space_control_indices.push(char_offsets.len());
                     }
@@ -2304,6 +2319,8 @@ struct ParsedTextContent {
     fixed_space_element: bool,
     literal_figure_spaces: Vec<usize>,
     nb_space_parts: Vec<(usize, usize)>,
+    /// 텍스트 조각 번호, 조각 안의 바이트 위치, 원본 UTF-16 코드 단위.
+    surrogate_parts: Vec<(usize, usize, u16)>,
 }
 
 fn visible_text_part_len(parts: &[String]) -> usize {
@@ -2346,13 +2363,34 @@ fn read_text_content_with_tabs(reader: &mut Reader<&[u8]>) -> Result<ParsedTextC
     let mut tab_ext_buf: Vec<[u16; 7]> = Vec::new();
     let mut saw_nb_space_element = false;
     let mut nb_space_parts = Vec::new();
+    let mut surrogate_parts = Vec::new();
     let mut saw_hyphen_element = false;
     let mut saw_fixed_space_element = false;
     let mut literal_figure_spaces = Vec::new();
     let mut buf = Vec::new();
 
     loop {
-        match reader.read_event_into(&mut buf) {
+        let event = reader.read_event_into(&mut buf);
+        let is_start = matches!(event, Ok(Event::Start(_)));
+        match event {
+            Ok(Event::Empty(ref ce) | Event::Start(ref ce))
+                if local_name(ce.name().as_ref()) == b"unknownch" =>
+            {
+                // XML에 직접 쓸 수 없는 단독 서로게이트 한 유닛. 앞뒤의 실제 □와 구분한다.
+                if let Some(unit) = ce
+                    .attributes()
+                    .flatten()
+                    .find(|a| a.key.as_ref().as_bytes() == b"unknownchar")
+                    .and_then(|a| attr_str(&a).parse::<u16>().ok())
+                    .filter(|unit| (0xD800..=0xDFFF).contains(unit))
+                {
+                    surrogate_parts.push((parts.len(), text.len(), unit));
+                    text.push(crate::parser::body_text::UNPAIRED_SURROGATE_CHAR);
+                }
+                if is_start {
+                    skip_element(reader, b"unknownch")?;
+                }
+            }
             Ok(Event::Text(ref t)) => {
                 append_literal_text(&mut text, &parts, &mut literal_figure_spaces, t.as_ref());
             }
@@ -2477,6 +2515,7 @@ fn read_text_content_with_tabs(reader: &mut Reader<&[u8]>) -> Result<ParsedTextC
         fixed_space_element: saw_fixed_space_element,
         literal_figure_spaces,
         nb_space_parts,
+        surrogate_parts,
     })
 }
 
