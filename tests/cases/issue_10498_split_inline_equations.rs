@@ -1,6 +1,17 @@
 //! 관계형·고정형: 분할 문단의 인라인 수식은 실제 줄의 쪽에 각각 한 번 등록된다.
 
+use rhwp::renderer::equation::{layout::EqLayout, parser};
+use rhwp::renderer::render_tree::{EquationNode, RenderNode, RenderNodeType};
 use std::path::Path;
+
+fn leading_integral(node: &RenderNode) -> Option<&EquationNode> {
+    if let RenderNodeType::Equation(equation) = &node.node_type {
+        if equation.script.starts_with("int _{- inf}") {
+            return Some(equation);
+        }
+    }
+    node.children.iter().find_map(leading_integral)
+}
 
 #[test]
 fn equations_follow_their_inline_lines_across_page_boundary() {
@@ -25,5 +36,17 @@ fn equations_follow_their_inline_lines_across_page_boundary() {
     assert_eq!(
         equation_pages,
         (0..9).map(|control| (1, control)).collect::<Vec<_>>()
+    );
+
+    // The unmeasured producer frame uses the generic integral's large-operator
+    // baseline. The body paint is aligned to its axis, within the same outer box.
+    let tree = document.build_page_render_tree(1).unwrap();
+    let equation = leading_integral(&tree.root).expect("integral on page 2");
+    let actual = &equation.layout_box;
+    let producer = EqLayout::new(actual.font_size).layout(&parser::parse(&equation.script));
+    let expected_body_baseline = producer.baseline - actual.font_size * 0.25;
+    assert!(
+        (actual.y + actual.baseline - expected_body_baseline).abs() < 1e-6,
+        "integral's stored host baseline must not lower its body"
     );
 }
