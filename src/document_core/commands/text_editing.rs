@@ -6809,11 +6809,32 @@ impl DocumentCore {
 
     // ─── Phase 2 Native: 커서/히트 테스트 API ────────────────────
 
-    /// 문단이 포함된 글로벌 페이지 번호 목록을 반환한다.
-    pub(crate) fn find_pages_for_paragraph(
+    /// 문단이 포함된 문서 전체 기준 페이지 번호(0부터 시작)를 반환한다.
+    /// 커서·검색에 필요한 내용 없는 자리 항목도 포함하며 조판 결과만 읽는다.
+    pub fn find_pages_for_paragraph(
         &self,
         section_idx: usize,
         para_idx: usize,
+    ) -> Result<Vec<u32>, HwpError> {
+        self.find_paragraph_pages(section_idx, para_idx, false)
+    }
+
+    /// 문단의 내용이 배치된 문서 전체 기준 페이지 번호(0부터 시작)를 반환한다.
+    /// 조판 경계의 0줄·0행 자리 항목을 제외하며 문서 상태는 변경하지 않는다.
+    /// 기존 커서와 검색용 조회에는 영향을 주지 않는다.
+    pub fn find_content_pages_for_paragraph(
+        &self,
+        section_idx: usize,
+        para_idx: usize,
+    ) -> Result<Vec<u32>, HwpError> {
+        self.find_paragraph_pages(section_idx, para_idx, true)
+    }
+
+    fn find_paragraph_pages(
+        &self,
+        section_idx: usize,
+        para_idx: usize,
+        content_only: bool,
     ) -> Result<Vec<u32>, HwpError> {
         if section_idx >= self.pagination.len() {
             return Err(HwpError::RenderError(format!(
@@ -6836,15 +6857,20 @@ impl DocumentCore {
                                 } => Some(*para_index),
                                 crate::renderer::pagination::PageItem::PartialParagraph {
                                     para_index,
-                                    ..
-                                } => Some(*para_index),
+                                    start_line,
+                                    end_line,
+                                } => {
+                                    (!content_only || end_line > start_line).then_some(*para_index)
+                                }
                                 crate::renderer::pagination::PageItem::Table {
                                     para_index, ..
                                 } => Some(*para_index),
                                 crate::renderer::pagination::PageItem::PartialTable {
                                     para_index,
+                                    start_row,
+                                    end_row,
                                     ..
-                                } => Some(*para_index),
+                                } => (!content_only || end_row > start_row).then_some(*para_index),
                                 crate::renderer::pagination::PageItem::Shape {
                                     para_index, ..
                                 } => Some(*para_index),
@@ -6873,9 +6899,11 @@ impl DocumentCore {
                     for wp in &pr.wrap_around_paras {
                         if wp.para_index == para_idx {
                             // 표 호스트 문단의 페이지에서 렌더링됨
-                            if let Ok(table_pages) =
-                                self.find_pages_for_paragraph(section_idx, wp.table_para_index)
-                            {
+                            if let Ok(table_pages) = self.find_paragraph_pages(
+                                section_idx,
+                                wp.table_para_index,
+                                content_only,
+                            ) {
                                 return Ok(table_pages);
                             }
                         }
@@ -7978,6 +8006,68 @@ mod tests {
     use super::*;
     use crate::document_core::helpers::removed_para_meta_of;
     use crate::model::paragraph::{CharShapeRef, ColumnBreakType, NumberingRestart};
+
+    #[test]
+    fn issue10161_content_pages_skip_empty_fragments_and_preserve_legacy_lookup() {
+        use crate::renderer::pagination::PageItem;
+
+        let mut core = DocumentCore::new_empty();
+        core.create_blank_document_native().unwrap();
+        let original = core.pagination.remove(0);
+        let page = original.pages[0].clone();
+        let mut second = crate::renderer::pagination::PaginationResult {
+            pages: vec![page.clone(), page.clone(), page],
+            ..Default::default()
+        };
+        let partial_table = |start_row, end_row| PageItem::PartialTable {
+            para_index: 0,
+            control_index: 0,
+            start_row,
+            end_row,
+            is_continuation: false,
+            start_cut: Vec::new(),
+            end_cut: Vec::new(),
+            is_block_split: false,
+            start_cut_is_block: false,
+            row_cursor_is_nested: false,
+            end_row_height_override: None,
+            start_row_height_override: None,
+            remaining_child_row: None,
+            straddle_row_relief: Vec::new(),
+            straddle_page_bands: Vec::new(),
+            fragment_row_heights: None,
+            fragment_block_frames: Vec::new(),
+            nested_row_trims: None,
+            end_row_owns_stored_frame: false,
+        };
+        second.pages[0].column_contents[0].items = vec![
+            PageItem::PartialParagraph {
+                para_index: 0,
+                start_line: 0,
+                end_line: 0,
+            },
+            partial_table(0, 0),
+        ];
+        second.pages[1].column_contents[0].items = vec![
+            PageItem::PartialParagraph {
+                para_index: 0,
+                start_line: 0,
+                end_line: 1,
+            },
+            partial_table(0, 1),
+        ];
+        second.pages[2].column_contents[0].items = vec![partial_table(1, 2)];
+        core.pagination = vec![original, second];
+
+        assert_eq!(core.find_pages_for_paragraph(1, 0).unwrap(), vec![1, 2, 3]);
+        assert_eq!(
+            core.find_content_pages_for_paragraph(1, 0).unwrap(),
+            vec![2, 3]
+        );
+        assert!(core.find_content_pages_for_paragraph(2, 0).is_err());
+        assert!(core.find_content_pages_for_paragraph(1, 999).is_err());
+        assert_eq!(core.find_pages_for_paragraph(1, 0).unwrap(), vec![1, 2, 3]);
+    }
 
     #[test]
     fn issue3137_focused_geometry_requires_verified_page_tree_patch() {
