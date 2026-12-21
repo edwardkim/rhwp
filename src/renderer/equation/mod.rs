@@ -353,6 +353,13 @@ fn compute_simple_math_frame_metrics(
     if equation.common.height < height || (!include_current && equation.common.height == height) {
         return None;
     }
+    // 원본의 선언 높이가 논리 글꼴 프레임과 한 격자 이내로만 차이나면
+    // 이미 성립하는 호스트 줄 예약을 줄이지 않는다. 큰 낡은 상자는 종전처럼 재계산한다.
+    if declared_frame::has_unpositioned_source_frame(equation)
+        && equation.common.height.saturating_sub(height) <= 75
+    {
+        return None;
+    }
     // 높이가 무효여도 미지원 구조의 폭까지 무효라고 추정하지 않는다.
     // 독립 한컴 전진폭을 확인한 일반 글자 줄만 paint와 같은 논리 폭으로 재발행한다.
     let width = if advance_contract::has_source_advances(&ast) {
@@ -561,7 +568,16 @@ pub(crate) fn layout_for_paint(
         );
         return result;
     }
-    if declared_frame::retains_unpositioned_host_frame(equation)
+    if (declared_frame::retains_unpositioned_host_frame(equation)
+        || ((declared_frame::has_unpositioned_source_frame(equation)
+            // 독립 한컴 재저장·Print의 작은 4·6px 글줄도 선언 상자 안에서
+            // 자연 원점부터 표시한다. 원본 줄이 이미 계산된 경우에도 동일하다.
+            || matches!(font_frame_metrics::logical_size_at_dpi(result.font_size, dpi), Some(4 | 6)))
+            && equation.uses_hyhwpeq_font()
+            && equation.common.treat_as_char
+            && is_simple_box_expression(&result)
+            && equation.common.height > equation.font_size
+            && flow_metrics_hwp(equation) == declared_flow_metrics(equation)))
         && (equation.common.size_protect
             || result.width <= super::hwpunit_to_px(equation.common.width as i32, dpi))
     {
