@@ -7,6 +7,7 @@ import './print-primary-glyph-geometry.browser.mjs';
 import './split-otf-canvas.browser.mjs';
 import './implicit-wingdings-marker.browser.mjs';
 import './faux-bold-outline-canvas.browser.mjs';
+import './visual-sweep-ink-probe.test.mjs';
 // 실제 Chrome·FontFace·공개 Noto 글꼴로 PNG exporter의 글꼴 연결을 검사한다.
 // 아래 어댑터 계약과 가져온 WASM의 인쇄용 글꼴 선택을 각각 검사한다.
 import assert from 'node:assert/strict';
