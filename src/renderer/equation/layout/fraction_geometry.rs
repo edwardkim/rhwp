@@ -169,7 +169,13 @@ impl EqLayout {
             hancom_position(&mut n_box, &mut d_box, fs, self.dpi)
         } else {
             self.hancom_math_face
-                .then(|| source_position(&mut n_box, &mut d_box, fs, self.dpi))
+                .then(|| {
+                    // HYhwpEQ와 HancomEQN은 검증된 구조 프레임을 공유한다.
+                    // 단순 줄 전용 판정이 첨자·근호가 섞인 가로 피연산자를
+                    // 수용하지 못해도 검증된 복합 프레임을 먼저 소비한다.
+                    source_position(&mut n_box, &mut d_box, fs, self.dpi)
+                        .or_else(|| hancom_position(&mut n_box, &mut d_box, fs, self.dpi))
+                })
                 .flatten()
         };
         let (total_h, baseline) =

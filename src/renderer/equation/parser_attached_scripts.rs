@@ -33,21 +33,18 @@ impl EqParser {
                 if next_pos < self.tokens.len() {
                     let next_ty = self.tokens[next_pos].ty;
                     if next_ty == TokenType::Subscript || next_ty == TokenType::Superscript {
-                        self.pos += 1; // Thin 공백 소비 (폭은 아래에서 보존)
-                                       // 아래첨자 뒤 명시 공백과 위첨자는 순서대로 전진한다.
-                                       // 공통 기저에 공백을 넣으면 이미 수집한 아래첨자까지 이동하고
-                                       // 두 첨자가 같은 열에 그려진다.
+                        // 아래첨자 뒤 명시 공백은 다음 위첨자의 독립 기저다.
+                        // 기존 아래첨자의 높이를 위첨자 기저에 합치면 전체
+                        // 수식 기준선까지 달라진다. ~와 마찬가지로 공백을
+                        // 다음 atom이 소유하게 하고 첫 첨자를 여기서 확정한다.
                         if self.document_terms
                             && has_sub
                             && !has_sup
                             && next_ty == TokenType::Superscript
                         {
-                            result = EqNode::Subscript {
-                                base: Box::new(result),
-                                sub: Box::new(sub.take().unwrap_or(EqNode::Empty)),
-                            };
-                            has_sub = false;
+                            break;
                         }
+                        self.pos += 1; // Thin 공백 소비 (폭은 아래에서 보존)
                         result = EqNode::Row(vec![result, EqNode::Space(SpaceKind::Thin)]);
                     }
                 }

@@ -37,3 +37,16 @@ fn equation_then_inline_rectangle_share_source_row_and_center() {
         );
     }
 }
+
+#[test]
+fn unstored_centered_shape_and_text_share_the_saved_print_row() {
+    let core = DocumentCore::from_bytes(include_bytes!(
+        "../../samples/issue10075/10075-mixed-inline.hwpx"
+    ))
+    .unwrap();
+    let page = core.build_page_render_tree(0).unwrap();
+    let rect = find(&page.root, 2, false).unwrap();
+    // Hancom 2020 re-save: third host vpos 5660 HU, row height 1560 HU,
+    // with the original 35mm body origin. Print rectangle top is 207.73px.
+    assert!((rect.y - 207.733333).abs() <= 1.0, "{rect:?}");
+}

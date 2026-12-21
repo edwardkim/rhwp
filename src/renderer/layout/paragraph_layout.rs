@@ -7808,15 +7808,28 @@ impl LayoutEngine {
                         })
                 })
                 .or(mixed_object_center);
-            let stored_shape_center = stored_object_center.filter(|_| {
-                has_tac_shape && para.is_some_and(|p| {
+            let shape_only_objects = has_tac_shape
+                && !line_tac_offsets_for_width.is_empty()
+                && para.is_some_and(|p| {
                     line_tac_offsets_for_width.iter().all(|(_, _, ci)| {
                         matches!(p.controls.get(*ci), Some(Control::Shape(shape))
                             if shape.common().treat_as_char
-                              && !matches!(shape.as_ref(), crate::model::shape::ShapeObject::Picture(_)))
+                            && !matches!(shape.as_ref(), crate::model::shape::ShapeObject::Picture(_)))
                     })
-                })
-            }).or(mixed_object_center);
+                });
+            // 재조판한 가운데 정렬의 텍스트·도형 줄에도 저장 줄과 같은 정렬점을
+            // 적용한다. 한컴 재저장본은 줄 높이 1560HU, BL 780HU를 발행한다.
+            // 구성에서 예약한 상자 중심을 쓰므로 도형 높이나 텍스트 점유는 바꾸지 않는다.
+            let regenerated_shape_center = (shape_only_objects
+                && para_style.is_some_and(|style| style.vertical_alignment == 2)
+                && para.is_some_and(|p| {
+                    crate::renderer::composer::line_metrics_regenerated(p, line_idx)
+                }))
+            .then_some(raw_lh * 0.5);
+            let stored_shape_center = stored_object_center
+                .filter(|_| shape_only_objects)
+                .or(regenerated_shape_center)
+                .or(mixed_object_center);
             // [#1248] 그림만 실린 가운데 정렬 저장 줄도 같은 정렬점이다. 그림 상자는
             // 기존 개체 기준선으로 줄 상자를 채우고, 글자는 그 중심에서 0.35em 아래에
             // 기준선을 둔다(한/글 2020 Print: 버튼 그림 줄의 글자 상자가 그림 중앙).
