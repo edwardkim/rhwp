@@ -2,7 +2,7 @@
 
 제보자의 재현 스크립트를 기준 CLI와 저장소 `samples/text-align-2.hwp`에 실행했다. 결과는 3쪽이다. 기준판의 장문은 문단 번호 41로 만들어졌고, 2쪽의 `PartialParagraph`는 줄 0..11, 3쪽의 `PartialParagraph`는 줄 11..12이다. 9개 수식 `Shape`가 모두 3쪽에 등록돼 제보와 같은 소유 쪽 오류를 재현했다.
 
-`pagination.rs`의 인라인 개체 쪽 라우팅과 `typeset/section/controls.rs`의 조판 단계가 수식을 같은 인라인 소유 계약으로 처리하는지 확인한다. 일반 문단·그림·도형, 저장 줄 및 합성 줄의 기존 동작을 보존하면서 실제 앵커 줄 소유 쪽을 공통으로 사용해야 한다. 재현 입력의 한컴 2024 인쇄 요청은 진행 중이다.
+`pagination.rs`의 인라인 개체 쪽 라우팅과 `typeset/section/controls.rs`의 조판 단계가 수식을 같은 인라인 소유 계약으로 처리하는지 확인한다. 일반 문단·그림·도형, 저장 줄 및 합성 줄의 기존 동작을 보존하면서 실제 앵커 줄 소유 쪽을 공통으로 사용해야 한다. 재현 입력은 한컴 2020 및 2024에서 독립 인쇄했다.
 
 기준: `upstream/devel` `2edbfad2c835dbf6c030ebbe1e11f17b02ae1e60`. 현재 검증 브랜치 `review/integration-20261222-batch15`의 원 PR 적용 head는 `ab98d865872e2602cbb58fa0212fe36231a43fbb`이다.
 
@@ -12,4 +12,11 @@
 
 실제 `build_page_render_tree`의 적분 루트는 `Row` 첫 항목의 `SubSup { base: MathSymbol("∫"), ... }`이다. 본체 자연 기준선은 23.333px이고 저장 85% 기준선을 다시 투영한 `layout_box.y`가 +6.027px였음이 확인됐다. 앞선 `BigOp` 판정은 적용되지 않았기 때문에 원점이 그대로였다. 실제 `SubSup` 구조를 식별해 일반 단일식 판정에서도 이 특수 호스트 기준선을 분리한다. 목표 내부 원점은 추정 생산 기준선 - 수학 축 - 본체 기준선인 -3.333px이다.
 
-최종 Native 실제 출력에서 한컴 2020 Print(2022 호환) 전쪽 최저 99.57%, 한컴 2024 Print(2024 호환) 전쪽 최저 99.64%로 개선됐다. 양쪽 모두 3쪽이며 98% 미만은 없다. [한컴 2020 대조 PDF](../../../../pdf/issue10498/repro_split_eq-2020.pdf) · [한컴 2024 대조 PDF](../../../../pdf/issue10498/repro_split_eq-2024.pdf). fresh WASM 결과를 같은 입력에서 검증한다.
+최종 Native 실제 출력에서 한컴 2020 Print(2022 호환) 전쪽 최저 99.57%, 한컴 2024 Print(2024 호환) 전쪽 최저 99.64%로 개선됐다. 양쪽 모두 3쪽이며 98% 미만은 없다. [한컴 2020 대조 PDF](../../../../pdf/issue10498/repro_split_eq-2020.pdf) · [한컴 2024 대조 PDF](../../../../pdf/issue10498/repro_split_eq-2024.pdf). fresh WASM의 동일 입력 전 3쪽 최저는 각각 99.58%, 99.65%이다. 4개 출력 조건 모두 쪽수는 3쪽이고, 98% 미만은 0쪽이다. 2쪽 확대 비교에서 적분 표시 원점과 호스트 줄 소유가 개선됐음을 확인했다.
+
+| 한컴 인쇄 기준 | Native 전쪽 TSV | WASM 전쪽 TSV | 2쪽 확대 비교 |
+|---|---|---|---|
+| 2020 | [99.57%](split-equation-2020/native/silhouette.tsv) | [99.58%](split-equation-2020/wasm/silhouette.tsv) | [Native](split-equation-2020/native/review/review_002.png) · [WASM](split-equation-2020/wasm/review/review_002.png) |
+| 2024 | [99.64%](split-equation-2024/native/silhouette.tsv) | [99.65%](split-equation-2024/wasm/silhouette.tsv) | [Native](split-equation-2024/native/review/review_002.png) · [WASM](split-equation-2024/wasm/review/review_002.png) |
+
+렌더링 소스 `8e4d207f11105b2c8e70abfa6b26bdbe487dd6ae`의 [래스터 해시 기록](review-raster-identity.json)으로 전쪽 수치와 비교 이미지를 연결했다.

@@ -1,0 +1,110 @@
+[
+  {
+    "key": "split-equation-2020",
+    "backend": "native",
+    "page": 1,
+    "raw": "100.00",
+    "rhwp_sha256": "fd58230bc751ff5a6068b38f336099f970ecb11d03ff89cd3f5f57b938eacc98",
+    "pdf_png_sha256": "7f66c01d25e5c744eca33ef04e507afec0dad1281da8c79c6c098cb69893d424",
+    "source": "8e4d207f11105b2c8e70abfa6b26bdbe487dd6ae"
+  },
+  {
+    "key": "split-equation-2020",
+    "backend": "native",
+    "page": 2,
+    "raw": "99.57",
+    "rhwp_sha256": "6ff48cd311a2e0dd06f1d77d2889b13951bcb277224cc2514a39c677a3700480",
+    "pdf_png_sha256": "4a592b57e8211c52f2f7b81facae591b7a44fe8c17812003cc4408db69b3b9ca",
+    "source": "8e4d207f11105b2c8e70abfa6b26bdbe487dd6ae"
+  },
+  {
+    "key": "split-equation-2020",
+    "backend": "native",
+    "page": 3,
+    "raw": "100.00",
+    "rhwp_sha256": "df8cdb15808d0a1b5144360f295aa993900aad8f9b9e4c4d8dd9aa3ab4fa301e",
+    "pdf_png_sha256": "4bd6abca1463813160e1dee39293b3e7e037db49a5a12563ab19ee2d2055731a",
+    "source": "8e4d207f11105b2c8e70abfa6b26bdbe487dd6ae"
+  },
+  {
+    "key": "split-equation-2020",
+    "backend": "wasm",
+    "page": 1,
+    "raw": "100.00",
+    "rhwp_sha256": "5278e98ce87d8a46ce05b1362d6a9a8c9665bc66b1de1eda6ebe4901c9d7fdea",
+    "pdf_png_sha256": "7f66c01d25e5c744eca33ef04e507afec0dad1281da8c79c6c098cb69893d424",
+    "source": "8e4d207f11105b2c8e70abfa6b26bdbe487dd6ae"
+  },
+  {
+    "key": "split-equation-2020",
+    "backend": "wasm",
+    "page": 2,
+    "raw": "99.58",
+    "rhwp_sha256": "aa0b5564443eb772c56621d20eedebe4c596137b56beca3946748d999f309352",
+    "pdf_png_sha256": "4a592b57e8211c52f2f7b81facae591b7a44fe8c17812003cc4408db69b3b9ca",
+    "source": "8e4d207f11105b2c8e70abfa6b26bdbe487dd6ae"
+  },
+  {
+    "key": "split-equation-2020",
+    "backend": "wasm",
+    "page": 3,
+    "raw": "100.00",
+    "rhwp_sha256": "adf017f6cc3e6f2d3bc1a7d6c1cdada98a2b95abd79aa8bb0c45d4e9211652eb",
+    "pdf_png_sha256": "4bd6abca1463813160e1dee39293b3e7e037db49a5a12563ab19ee2d2055731a",
+    "source": "8e4d207f11105b2c8e70abfa6b26bdbe487dd6ae"
+  },
+  {
+    "key": "split-equation-2024",
+    "backend": "native",
+    "page": 1,
+    "raw": "100.00",
+    "rhwp_sha256": "744b39dfebce343567beb9f12a3164446460c71eb5c63504babd38741f49bcd5",
+    "pdf_png_sha256": "7f66c01d25e5c744eca33ef04e507afec0dad1281da8c79c6c098cb69893d424",
+    "source": "8e4d207f11105b2c8e70abfa6b26bdbe487dd6ae"
+  },
+  {
+    "key": "split-equation-2024",
+    "backend": "native",
+    "page": 2,
+    "raw": "99.64",
+    "rhwp_sha256": "a94a94ae24353fa18f5957e15578472a80b57a1dbb6259bc11dd0c5599887607",
+    "pdf_png_sha256": "4a592b57e8211c52f2f7b81facae591b7a44fe8c17812003cc4408db69b3b9ca",
+    "source": "8e4d207f11105b2c8e70abfa6b26bdbe487dd6ae"
+  },
+  {
+    "key": "split-equation-2024",
+    "backend": "native",
+    "page": 3,
+    "raw": "100.00",
+    "rhwp_sha256": "a1bf4723da912c837122c329cbbdcaa670d08f9bc262d43c175b3694b00dec70",
+    "pdf_png_sha256": "4bd6abca1463813160e1dee39293b3e7e037db49a5a12563ab19ee2d2055731a",
+    "source": "8e4d207f11105b2c8e70abfa6b26bdbe487dd6ae"
+  },
+  {
+    "key": "split-equation-2024",
+    "backend": "wasm",
+    "page": 1,
+    "raw": "100.00",
+    "rhwp_sha256": "a4c7ec306026702e06cb9940212226b8d4242ed19bc03950daa9c8e7c66c8e88",
+    "pdf_png_sha256": "7f66c01d25e5c744eca33ef04e507afec0dad1281da8c79c6c098cb69893d424",
+    "source": "8e4d207f11105b2c8e70abfa6b26bdbe487dd6ae"
+  },
+  {
+    "key": "split-equation-2024",
+    "backend": "wasm",
+    "page": 2,
+    "raw": "99.65",
+    "rhwp_sha256": "acb2dd7fc3e29aa026ca1bbe4c0b0239808b1323c56953863ec7706ada458a98",
+    "pdf_png_sha256": "4a592b57e8211c52f2f7b81facae591b7a44fe8c17812003cc4408db69b3b9ca",
+    "source": "8e4d207f11105b2c8e70abfa6b26bdbe487dd6ae"
+  },
+  {
+    "key": "split-equation-2024",
+    "backend": "wasm",
+    "page": 3,
+    "raw": "100.00",
+    "rhwp_sha256": "0e631336fe790eca9604394222f12eb26a298fc5ea06004317e4305953b4f20d",
+    "pdf_png_sha256": "4bd6abca1463813160e1dee39293b3e7e037db49a5a12563ab19ee2d2055731a",
+    "source": "8e4d207f11105b2c8e70abfa6b26bdbe487dd6ae"
+  }
+]
