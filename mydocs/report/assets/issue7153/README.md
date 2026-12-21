@@ -89,3 +89,14 @@ python3 scripts/visual_sweep.py "${common[@]}" --wasm-pkg "$PWD/pkg" --out outpu
 두 pr-1674 형식에서 바뀐 11쪽은 U+F06C를 포함한다. 변경은 각 렌더러에서 16픽셀이며 Native 99.81%, WASM 99.89%를 유지했다. HWPX 3쪽은 대상 기호가 없고 기준과 수정본의 PNG가 Native와 WASM에서 각각 같다. 이 쪽만 두 경로 모두 90% 미만이다.
 
 3쪽 첫 표의 위치·높이는 HWP와 HWPX가 같다. 그 뒤 문단 위치는 HWP 484.8px, HWPX 454.3px다. HWPX 저장 줄 시작점 차이 2,784 HWPUNIT에서 뒤 문단 앞 간격 500을 빼면 2,284가 된다. 줄 높이 1,400과 줄간격 884의 합으로 96 DPI에서 30.45px다. 표 마지막 조각 뒤의 앵커 줄과 문단 간격을 따로 검토해야 한다. 기호 처리에서 표 위치를 보정하지 않았다. 이 쪽은 제출 승인이나 예외를 받지 않았다.
+
+[#1686](https://github.com/edwardkim/rhwp/issues/1686)과 [해결 PR #1722](https://github.com/edwardkim/rhwp/pull/1722)에서는 같은 문서의 표 순서와 쪽수를 고쳤다. 현재 두 경로 모두 35쪽이고 ‘다. 우대요건 등’은 3쪽에 있다. 이번에 확인한 차이는 그 문단의 세로 위치다.
+
+## 브라우저에서 저장한 파일의 한컴 재출력
+
+공개 HWPX의 첫 번째 본문 줄에서 A 앞에 Z 한 글자를 넣었다. 한쪽은 원본 XML에서 같은 위치에 직접 Z를 넣은 대조군이고, 다른 쪽은 브라우저에서 rhwp의 편집 API로 입력하고 HWP와 HWPX 각각 한 번 저장한 뒤 다시 열어 두 번째로 저장한 네 파일이다. 모두 한컴 2020으로 열어 PDF로 저장한 뒤 같은 해상도의 PDFium RGB 픽셀을 비교했다.
+
+- 96 DPI(794×1,122)와 288 DPI(2,380×3,364)에서 네 파일의 차이는 각각 0픽셀이다. 독립 대조군의 RGB SHA-256은 각각 `0ef19d9611fa6b51673f4a04a63afa65eb55babbe27f07a6d8339086d7a4371c`, `dd7f0d3bcba44cbb130d1a7cd8ea0024764ac1cf1b69b44b7e48e1060d808b50`다.
+- rhwp로도 네 저장본을 각각 열었다. 독립 대조군의 PDF 대비 96 DPI 실루엣은 Native·fresh WASM에서 각각 1쪽 전부 100.00%다. [저장본별 SHA-256과 결과](roundtrip.tsv)
+
+![한컴 재출력. 왼쪽부터 독립 편집본, 두 번째 HWP, 두 번째 HWPX](hancom-roundtrip.png)
