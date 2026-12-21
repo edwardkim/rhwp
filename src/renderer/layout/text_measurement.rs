@@ -2686,6 +2686,11 @@ fn measure_scalar_advance<'a>(
             // 지정된 공급자가 실제로 선택된 원형 기호만 그 프로그램의 폭을 쓴다.
             (sinmyeongjo_symbol
                 && (chars[i] == '\u{FFED}' && !style.bold
+                    // #1180 한글 2024 인쇄본의 원본 □는 Type3 전각이다.
+                    || (chars[i] == '\u{25A1}'
+                        && !style.bold
+                        && !style.source_hwp3_hft_bold
+                        && !style.glyph_fallback_advance_explicit)
                     || (round_marker && glyph_supplier.is_none())))
             .then_some(1.0)
         } else {
@@ -3458,6 +3463,17 @@ fn measure_scalar_advance<'a>(
                     0.0
                 }
             } else if source_hft_metric
+                // HCI Poppy의 굵은 가운뎃점은 /Widths 384를 유지하고
+                // 원본 HFT의 굵기 전진만 더한다(#1180 10·11·20쪽).
+                || (c == '·'
+                    && style.hangul2024_layout
+                    && style.source_font_is_hft
+                    && !style.source_hwp3_hft_bold
+                    && !style.italic
+                    && !style.natural_program_metrics
+                    && !style.glyph_fallback_advance_explicit
+                    && style.original_glyph_metric_family.as_deref().map(String::as_str)
+                        == Some("HCI Poppy"))
                 // 9/11/13pt 한컴 Print 굵기 대조의 음절 원점 전진을 유지한다.
                 // 주 TrueType은 한글 음절 U+AC00..U+D7A3 전부를 직접 공급한다.
                 || (latin.is_none()
