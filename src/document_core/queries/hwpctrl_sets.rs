@@ -11,7 +11,7 @@ use crate::document_core::queries::field_query::{
     shape_lists, stream_len, word_end_from, word_starts, ListEntry, EXTENDED_CTRL_UNITS,
     ROOT_LIST_ID,
 };
-use crate::document_core::DocumentCore;
+use crate::document_core::{DocumentCore, TABLE_CAPTION_CELL_SENTINEL};
 use crate::error::HwpError;
 use crate::model::control::{AutoNumber, AutoNumberType, Control};
 use crate::model::page::ColumnDef;
@@ -316,12 +316,28 @@ fn collect_controls(
         let child_of = |cell_index: usize| lists.find(at, ci, cell_index);
         match ctrl {
             Control::Table(table) => {
+                if let Some(caption) = &table.caption {
+                    if let Some(child) = child_of(TABLE_CAPTION_CELL_SENTINEL) {
+                        for (pi, paragraph) in caption.paragraphs.iter().enumerate() {
+                            collect_controls(paragraph, at.nested(child, pi), lists, items);
+                        }
+                    }
+                }
                 for (cell_index, cell) in table.cells.iter().enumerate() {
                     let Some(child) = child_of(cell_index) else {
                         continue;
                     };
                     for (pi, cell_para) in cell.paragraphs.iter().enumerate() {
                         collect_controls(cell_para, at.nested(child, pi), lists, items);
+                    }
+                }
+            }
+            Control::Picture(picture) => {
+                if let Some(caption) = &picture.caption {
+                    if let Some(child) = child_of(0) {
+                        for (pi, paragraph) in caption.paragraphs.iter().enumerate() {
+                            collect_controls(paragraph, at.nested(child, pi), lists, items);
+                        }
                     }
                 }
             }

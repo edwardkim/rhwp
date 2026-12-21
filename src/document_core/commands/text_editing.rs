@@ -4176,6 +4176,9 @@ impl DocumentCore {
                 return Self::cell_metrics_for_control(control, cell_idx);
             }
             para = match control {
+                Control::Table(t) if cell_idx == super::super::TABLE_CAPTION_CELL_SENTINEL => {
+                    t.caption.as_ref()?.paragraphs.get(cell_para_idx)?
+                }
                 Control::Table(t) => t.cells.get(cell_idx)?.paragraphs.get(cell_para_idx)?,
                 Control::Shape(s) => super::super::helpers::get_textbox_at(s, cell_idx)?
                     .paragraphs
