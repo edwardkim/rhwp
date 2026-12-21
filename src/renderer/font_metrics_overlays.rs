@@ -14,7 +14,6 @@ pub(crate) fn implicit_symbol_advance_em(character: char) -> Option<f64> {
         return Some(advance);
     }
     match character {
-        '\u{F09E}' | '\u{F0A0}' => Some(312.0 / 1000.0),
         // 웹한글기안기 인쇄는 Wingdings 원문자·체크 상자를 문서 글꼴과
         // 상관없이 Haan Wings로 그린다. 내장 글꼴 폭: 0x80~0x95 /W891,
         // 0xFE /W892 (1000 단위). 표시용 ①·☑ 의 전각 폭을 빌리지 않는다.
