@@ -1055,6 +1055,11 @@ fn try_char_style_to_text_style<S: crate::renderer::style_resolver::storage::Sto
                 .copied()
                 .unwrap_or_default(),
             source_font_is_ttf: cs.source_ttf_for_lang(lang_index),
+            fallback_heavy_face: cs
+                .fallback_heavy_faces
+                .get(lang_index)
+                .copied()
+                .unwrap_or(false),
             replay_hangul_bold: lang_index == 0 && cs.replay_hangul_bold,
             // 원본 굵기 전진의 확인에는 공급 프로그램의 신원만 필요하다.
             // 표시용 치환에 자연 폭을 허용하지 않은 슬롯도 전진 확인은 같은 프로그램을 쓴다.
