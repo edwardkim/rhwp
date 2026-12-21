@@ -5976,7 +5976,21 @@ impl LayoutEngine {
                 styles.para_styles.get(comp_ref.para_style_id as usize),
                 start_line,
             )
-            .or(stored_axis_spacing);
+            .or(stored_axis_spacing)
+            .or_else(|| {
+                if self.profile.get().hwp5_stored_pagination_layout()
+                    && start_line == 0
+                    && (y_start - col_area.y).abs() < 0.5
+                {
+                    crate::renderer::reflow_spacing::top_inline_equation_spacing(
+                        para,
+                        styles.para_styles.get(comp_ref.para_style_id as usize),
+                        self.dpi,
+                    )
+                } else {
+                    None
+                }
+            });
             return self.layout_composed_paragraph_in_frame(
                 None,
                 tree,
