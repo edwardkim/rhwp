@@ -79,6 +79,7 @@ fn literal(value: &LayoutBox, out: &mut String) {
                     '\u{e048}' => '+' as u32,
                     '\u{e046}' => '-' as u32,
                     '\u{e047}' => '=' as u32,
+                    '\u{e04d}' => '|' as u32,
                     '\u{e055}' => '<' as u32,
                     '\u{e056}' => '>' as u32,
                     _ => glyph as u32,

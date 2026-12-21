@@ -2,6 +2,8 @@
 //! Stage 165의 Native/fresh WASM 전쪽 최저 98.50470%를 확인했다.
 //! 윤곽 표시의 두 검사는 issue_7642_dyad_outline_paint의 새 이름으로 이관했다.
 //! 실물 문서의 절대 픽셀이나 SVG 해시 대신 소유·기준선·탭 격자를 검사한다.
+//! 2026-12-21 #10243 동일 문서 한컴 2020 Print 1쪽 Native 99.67%, fresh WASM 99.45%.
+//! 근거 mydocs/pr/assets/issues-oldest-batch14-20261221/10243/final.
 #![cfg(not(target_arch = "wasm32"))]
 
 use rhwp::document_core::DocumentCore;

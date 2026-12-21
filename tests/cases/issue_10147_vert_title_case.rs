@@ -8,6 +8,9 @@
 //! case-control.hwpx 전체 1쪽, 1쪽 및 전쪽 최저 Native 100.00%·fresh WASM 100.00%.
 //! 근거 mydocs/pr/assets/rionhwang0-20261213/maintainer.tsv 및 같은 폴더의 print-receipts.json.
 //!
+//! 2026-12-21 #10148 원본·독립 한컴 2024 재저장본 2쪽 Native/fresh WASM 모두 100.00%.
+//! 근거 mydocs/pr/assets/issues-oldest-batch14-20261221/10148/final.
+//!
 //! [#10147] 수식 `Vert`(첫 글자만 대문자)는 `VERT` 와 같은 이중 세로선이다.
 //!
 //! 이슈의 한/글 2022 실측(`C14_VERT_TITLE`)에서 `Vert` 는 이중 세로선 한 글자로

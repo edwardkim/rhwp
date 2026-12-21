@@ -1,7 +1,7 @@
 //! 고정형: 공개 수식 파서에서 중첩 TAB 인자와 현행 문법의 AST가 일치해야 한다.
 //! 주석 갱신: 2026-12-21T21:50:00+09:00.
 //! 근거: mydocs/pr/assets/issues-oldest-batch14-20261221/10383/analysis.md.
-//! AST 구조의 계약을 검사하며 시각 출력은 실제 OLE 합성 문서로 별도 검증한다.
+//! AST 구조의 계약을 검사하며 실제 OLE 합성 문서 4쪽 한컴 2020 Print 대조 최저 Native/fresh WASM 각각 99.60%.
 use rhwp::renderer::equation::parser::parse;
 
 #[test]

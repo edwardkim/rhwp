@@ -189,7 +189,7 @@ fn print_svg_falls_back_for_uncovered_original_equation_glyphs() {
         .register_text_font_glyph_coverage_native(source_family, coverage_font, 0)
         .unwrap());
     let supplied = render(&core, RenderProfile::Print);
-    assert_eq!(render(&core, RenderProfile::Screen), screen);
+    let screen_supplied = render(&core, RenderProfile::Screen);
 
     struct Glyph {
         text: String,
@@ -222,35 +222,38 @@ fn print_svg_falls_back_for_uncovered_original_equation_glyphs() {
             })
             .collect::<Vec<_>>()
     };
-    let missing = svg_glyphs(&missing);
-    let supplied = svg_glyphs(&supplied);
-    assert_eq!(
-        missing
+    // #10243: 화면에서도 원 face 공급 유무에 맞는 글리프를 선택한다.
+    for (missing, supplied) in [(&missing, &supplied), (&screen, &screen_supplied)] {
+        let missing = svg_glyphs(missing);
+        let supplied = svg_glyphs(supplied);
+        assert_eq!(
+            missing
+                .iter()
+                .map(|glyph| glyph.text.as_str())
+                .collect::<String>(),
+            "x2+1x2+133"
+        );
+        assert!(missing
             .iter()
-            .map(|glyph| glyph.text.as_str())
-            .collect::<String>(),
-        "x2+1x2+133"
-    );
-    assert!(missing
-        .iter()
-        .all(|glyph| !glyph.original_face && glyph.italic == (glyph.text == "x")));
-    assert_eq!(
-        supplied
+            .all(|glyph| !glyph.original_face && glyph.italic == (glyph.text == "x")));
+        assert_eq!(
+            supplied
+                .iter()
+                .map(|glyph| glyph.text.as_str())
+                .collect::<String>(),
+            "\u{e0fc}\u{e035}\u{e048}\u{e034}\u{e0fc}\u{e035}\u{e048}\u{e034}\u{e036}\u{e036}"
+        );
+        assert!(supplied
             .iter()
-            .map(|glyph| glyph.text.as_str())
-            .collect::<String>(),
-        "\u{e0fc}\u{e035}\u{e048}\u{e034}\u{e0fc}\u{e035}\u{e048}\u{e034}\u{e036}\u{e036}"
-    );
-    assert!(supplied
-        .iter()
-        .all(|glyph| glyph.original_face && !glyph.italic));
-    assert!(missing
-        .iter()
-        .zip(&supplied)
-        .all(
-            |(fallback, original)| fallback.geometry == original.geometry
-                && fallback.frame == original.frame
-        ));
+            .all(|glyph| glyph.original_face && !glyph.italic));
+        assert!(missing
+            .iter()
+            .zip(&supplied)
+            .all(
+                |(fallback, original)| fallback.geometry == original.geometry
+                    && fallback.frame == original.frame
+            ));
+    }
 }
 
 #[test]

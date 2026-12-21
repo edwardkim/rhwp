@@ -1,5 +1,6 @@
 //! 관계형·고정형: 합성 PDF의 이미지 샘플과 활성 문자 페인트 계약. 화면 px 고정 없음.
 //! 주석 갱신: 2026-12-21T21:30:00+09:00.
+//! 독립 합성 PDF 1쪽 직접 비교 Native 99.95%, fresh WASM 99.94%.
 //! 근거: mydocs/pr/assets/issues-oldest-batch14-20261221/10154/analysis.md.
 #![cfg(feature = "pdf-import")]
 use rhwp::{

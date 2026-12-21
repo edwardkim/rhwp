@@ -1,7 +1,7 @@
 //! 관계형: 문서의 정상 수식 명령과 혼합 철자가 실제 공개 렌더 트리에서 다른 구조를 갖는지 확인.
 //! 주석 갱신: 2026-12-21T21:31:00+09:00.
 //! 독립 한컴 Print 측정 근거: mydocs/pr/assets/issues-oldest-batch14-20261221/10147/analysis.md.
-//! 화면 절대 좌표를 고정하지 않는다. Native/fresh WASM 전쪽 시각 검증은 별도 수행한다.
+//! 화면 절대 좌표를 고정하지 않는다. 한컴 2020·2024 Print 직접 비교 3쪽 최저 Native/fresh WASM 각각 99.63%.
 use rhwp::{
     renderer::{
         equation::layout::{LayoutBox, LayoutKind},

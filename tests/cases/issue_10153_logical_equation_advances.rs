@@ -1,7 +1,7 @@
 //! 관계형·고정형: 공개 수식 삽입 및 렌더 트리의 논리 글리프 전진 계약.
 //! 주석 갱신: 2026-12-21T21:31:00+09:00.
 //! 독립 한컴 2024 Print 글리프 전진 실측 근거: mydocs/pr/assets/issues-oldest-batch14-20261221/10153/analysis.md.
-//! 논리 전진을 검증하며 화면 절대 좌표는 고정하지 않는다. 전쪽 시각 검증은 별도로 진행한다.
+//! 논리 전진을 검증하며 화면 절대 좌표는 고정하지 않는다. 12쪽 최저 Native 99.65%, fresh WASM 99.59%.
 use rhwp::{
     renderer::{
         equation::layout::LayoutBox,

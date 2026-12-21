@@ -1,6 +1,6 @@
 //! 고정형: 한컴 2024 Print와 원본·독립 재저장본의 수식 행 높이·간격 계약.
 //! 주석 갱신: 2026-12-21T22:07:00+09:00.
-//! 실제 Native 12쪽 전부 100.00% 확인. fresh WASM 결과 최종 증적 참조.
+//! 원본·독립 재저장본 2쪽 전부 Native/fresh WASM 100.00% 확인.
 //! 근거: mydocs/pr/assets/issues-oldest-batch14-20261221/10148/analysis.md 및 10153/analysis.md.
 use rhwp::renderer::render_tree::{RenderNode, RenderNodeType};
 use rhwp::DocumentCore;
