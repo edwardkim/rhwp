@@ -4789,7 +4789,7 @@ impl TypesetEngine {
                         + i64::from(before.line_spacing)
                         == i64::from(after.vertical_pos)
             });
-        let mut reclaimed_anchor_row = false;
+        let mut reclaimed_frame = None;
         // 다중 TAC 표: LINE_SEG 기반 개별 높이 계산
         let table_height = if tac_count > 1 {
             // [#2322] 마지막 TAC 판정은 개수 기반(prior_tac) — tac_seg_idx 는
@@ -4918,13 +4918,27 @@ impl TypesetEngine {
             // 단 첫 원본 줄에서 빈 앵커를 회수하면 독립 표 줄의 원점은
             // 저장 vpos가 아니라 단 시작점이다. 앞 개체가 소유한 줄이나
             // 중간 문단의 제어 줄에는 이 단 원점을 적용하지 않는다.
-            reclaimed_anchor_row = st.current_items.is_empty()
+            if st.current_items.is_empty()
                 && st.current_height == 0.0
                 && para.text.is_empty()
-                && para.line_segs.first().is_some_and(|line| line.vertical_pos == 0)
-                && crate::renderer::composer::stored_tac_lines(para).is_some_and(|lines| {
-                    matches!(lines.as_slice(), [line] if line.control == ctrl_idx && line.top > 0)
-                });
+                && para
+                    .line_segs
+                    .first()
+                    .is_some_and(|line| line.vertical_pos == 0)
+            {
+                // 실제 표 줄의 저장 원점을 단 시작점에 대응시킨다. 후속 표도
+                // 같은 축에서 저장 줄의 전진과 음수 간격을 한 번만 소비한다.
+                let lines = crate::renderer::composer::stored_tac_lines(para);
+                reclaimed_frame = match lines.as_deref() {
+                    Some([line]) if line.control == ctrl_idx && line.top > 0 => {
+                        Some(super::float_placement::StoredColumnFrame {
+                            source_origin_hu: line.top,
+                            column_anchor_y: st.current_height,
+                        })
+                    }
+                    _ => None,
+                };
+            }
             if std::env::var("RHWP_DIAG_COMPAT24").is_ok() {
                 eprintln!(
                     "DIAG_COMPAT24 pi={para_idx} ci={ctrl_idx} anchor_reclaim={reclaimed:.1} \
@@ -4943,7 +4957,7 @@ impl TypesetEngine {
         };
         // 단 첫 독립 표의 배치에는 줄 끝에서 복원할 간격을 제외한
         // 내용 높이를 전달한다. 앵커 회수량과 줄 뒤 간격을 섞지 않는다.
-        let table_height = if reclaimed_anchor_row {
+        let table_height = if reclaimed_frame.is_some() {
             fmt.line_content_height(tac_seg_idx..fmt.line_heights.len(), 0.0)
         } else {
             table_height
@@ -5115,7 +5129,7 @@ impl TypesetEngine {
         });
         // 앞선 TAC 소유 줄은 이미 각자의 표 경로에서 소비됐다.
         let before_text: f64 =
-            if reclaimed_anchor_row || owned_row.is_some() || numbered_stack.is_some() {
+            if reclaimed_frame.is_some() || owned_row.is_some() || numbered_stack.is_some() {
                 0.0
             } else {
                 (0..tac_table_line_idx.unwrap_or(0))
@@ -5367,7 +5381,7 @@ impl TypesetEngine {
             fmt.spacing_before
         };
         let owns_flow_origin =
-            reclaimed_anchor_row || marker_prefix.is_some_and(|prefix| prefix.numbering_line);
+            reclaimed_frame.is_some() || marker_prefix.is_some_and(|prefix| prefix.numbering_line);
         if let Some(mut placement) = side_wrap_placement {
             st.advance_flow_by(placement.clearance);
             let placement_column = st.inline_flow_column();
@@ -5426,7 +5440,7 @@ impl TypesetEngine {
                     clearance: 0.0,
                     advance_end: owns_vertical_frame.then_some(st.current_height + table_height),
                     stored_horizontal_pen: Some(row.horizontal_pen),
-                    stored_column_frame: None,
+                    stored_column_frame: reclaimed_frame,
                 },
             );
         }
@@ -5441,7 +5455,7 @@ impl TypesetEngine {
                     resolved_x: false,
                     advance_end: Some(st.current_height + table_height),
                     stored_horizontal_pen: None,
-                    stored_column_frame: None,
+                    stored_column_frame: reclaimed_frame,
                 },
             );
         }
@@ -7120,7 +7134,12 @@ impl TypesetEngine {
             let occupied = i64::from(table.common.height)
                 + i64::from(table.outer_margin_top)
                 + i64::from(table.outer_margin_bottom);
-            (line.line_spacing >= 0
+            // 앞 표가 확정한 단 축에 놓인 후속 표는 음수 줄간격도
+            // 줄 전진의 일부다. 원점 대조를 통과한 줄만 그 끝을 공유한다.
+            let follows_stored_frame = line.line_spacing < 0
+                && i64::from(line.line_height) + i64::from(line.line_spacing) > 0
+                && st.stored_tac_line_frame(para, None, styles).is_some();
+            ((line.line_spacing >= 0 || follows_stored_frame)
                 && i64::from(line.line_height) == occupied
                 && (fmt.line_heights[owner] - hwpunit_to_px(line.line_height, self.dpi)).abs()
                     <= self.dpi / 7200.0
