@@ -301,7 +301,7 @@ extension ViewerWindow {
         performEdit(followCaret: false) { try $0.deletePicture(original) }
     }
 
-    @objc func showPictureProperties(_ sender: NSMenuItem) {
+    @MainActor @objc func showPictureProperties(_ sender: NSMenuItem) {
         guard let original = sender.representedObject as? ViewerPictureProperties,
               document?.matchesEditingContext(original.page.document) == true,
               window.attachedSheet == nil else { return }

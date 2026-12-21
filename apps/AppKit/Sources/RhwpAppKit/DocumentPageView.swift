@@ -311,14 +311,14 @@ final class PageView: NSView, NSTextInputClient {
             }
             return
         }
-        guard let edit = input.commit(text, replacementRange: replacementRange) else { NSBeep(); return }
+        guard let edit = input.commit(text, replacementRange: replacementRange) else { NSSound.beep(); return }
         controller.performEdit { try $0.applyInput(input, edit: edit) }
     }
 
     func setMarkedText(_ value: Any, selectedRange: NSRange, replacementRange: NSRange) {
         guard let text = plainText(value), let input, let controller else { return }
         guard let edit = input.mark(text, selectedRange: selectedRange, replacementRange: replacementRange) else {
-            NSBeep()
+            NSSound.beep()
             return
         }
         controller.performEdit { try $0.applyInput(input, edit: edit) }

@@ -609,7 +609,7 @@ final class ViewerWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSM
 
     func showEditorError(_ error: Error) {
         pageLabel.stringValue = error.localizedDescription
-        NSBeep()
+        NSSound.beep()
     }
 
     @discardableResult
