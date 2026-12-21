@@ -1408,6 +1408,7 @@ fn parse_para_shape_switch(
                         b"lineSpacing" => {
                             let mut ls_type = None;
                             let mut ls_val = None;
+                            let mut char_unit = false;
                             for attr in ce.attributes().flatten() {
                                 match attr.key.as_ref().as_bytes() {
                                     b"type" => {
@@ -1424,10 +1425,12 @@ fn parse_para_shape_switch(
                                         });
                                     }
                                     b"value" => ls_val = Some(parse_i32(&attr)),
+                                    b"unit" => char_unit = attr_str(&attr) == "CHAR",
                                     _ => {}
                                 }
                             }
                             if in_hwpunitchar_case {
+                                ps.hwpx_case_line_spacing_char = char_unit;
                                 if let Some(t) = ls_type {
                                     ps.line_spacing_type = t;
                                 }
