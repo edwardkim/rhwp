@@ -156,8 +156,8 @@ impl From<RenderBackendError> for HwpError {
 /// - 모든 좌표와 치수는 **px** 다. `PaintOp::bounds()` 의 `BoundingBox` 도 px 다.
 /// - 원점은 **페이지 왼쪽 위**, **y 는 아래로 증가**한다.
 ///   (`crate::paint::PAGE_LAYER_TREE_COORDINATE_SYSTEM == "page-top-left-y-down"`)
-/// - 좌표는 **페이지 절대 좌표**다. 그룹·클립 조상에 따른 누적 변환이 없다 —
-///   `PaintOp` 는 이미 평탄화된 leaf op 이기 때문이다.
+/// - 개별 `draw` 호출은 페이지 절대 좌표를 쓴다. 트리를 직접 재생하는 백엔드는
+///   그룹의 변환과 클립을 해당 하위 트리에만 적용한다.
 /// - 백엔드가 자기 형식 단위(pt, device px, mm)로 바꾸는 것은 백엔드 내부 일이며,
 ///   그 변환 계수는 이 trait 표면에 드러나지 않는다.
 ///
@@ -192,6 +192,17 @@ pub trait RenderBackend {
     ///
     /// 소비자는 백엔드 종류로 `match` 하지 말고 이 값을 **질의**해서 분기한다.
     fn capabilities(&self) -> BackendCapabilities;
+
+    /// 트리 한 장을 열고 그린 뒤 닫는다. 기본 구현은 재생 순서대로 `draw` 를 호출한다.
+    ///
+    /// 그룹 변환이나 클립을 지원하는 백엔드는 트리를 직접 재생하면서
+    /// `begin_page` 와 `end_page` 의 생명주기 검사를 동일하게 지켜야 한다.
+    fn replay_layer_tree(&mut self, tree: &PageLayerTree) -> Result<(), Self::Error>
+    where
+        Self::Error: From<RenderBackendError>,
+    {
+        super::util::replay_leaf_page(self, tree)
+    }
 
     /// 새 페이지를 연다. 이미 열린 페이지가 있으면 오류다.
     fn begin_page(&mut self, size: PageSize) -> Result<(), Self::Error>;
