@@ -3959,10 +3959,11 @@ pub(crate) fn hancom2024_resupplies_glyph(style: &TextStyle, c: char) -> bool {
     let face = css_primary_face(crate::renderer::legacy_font_advances::measurement_face(
         metric_family,
     ));
-    // 한글 2024에서 한컴 윤고딕 240의 가운뎃점 U+2027은
-    // 함초롬바탕의 289/1000em 글리프로 공급된다.
-    if c == '\u{2027}' {
-        return !style.glyph_fallback_advance_explicit && face == "한컴 윤고딕 240";
+    // 한컴 윤고딕의 누락 기호는 함초롬바탕의 289/1000em 글리프다.
+    // 한글 2024 인쇄본에서 230의 두 기호와 240의 가운뎃점을 확인했다.
+    if c == '\u{2027}' || (c == '\u{2024}' && face == "한컴 윤고딕 230") {
+        return !style.glyph_fallback_advance_explicit
+            && matches!(face, "한컴 윤고딕 230" | "한컴 윤고딕 240");
     }
     // 굴림체의 cmap에는 한점 리더가 없다. 한글 2024는 이 글자만
     // 함초롬바탕으로 공급한다. 괄호·낫표의 고정폭 동작은 보존한다.
