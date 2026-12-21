@@ -28167,7 +28167,6 @@ impl LayoutEngine {
                 && self.native_saved_two_line_row_frame(table, row, styles)
         });
         if !(profile.hwpx_stored_layout() || profile.hwp5_stored_pagination_layout())
-            || profile.session_edited()
             || self
                 .render_normalization
                 .borrow()
@@ -28186,6 +28185,8 @@ impl LayoutEngine {
             || end_cut.is_empty()
             || end_row == 0
             || table.row_count <= 1
+            || (profile.session_edited()
+                && !self.unchanged_row_cut(table, end_row - 1, end_cut, styles, true))
             // 종료 컷보다 앞에서 완결된 제목 병합은 이어받는 행의 소유를 바꾸지 않는다.
             || (!two_line_source_cut && table.cells.iter().any(|cell| {
                 if cell.row_span <= 1
@@ -29568,6 +29569,81 @@ impl LayoutEngine {
             StoredPlainRestartCut::ContentFit,
             None,
         )
+    }
+
+    /// 편집 범위 밖의 행이라도 실제로 선택한 두 문단의 저장 경계만 인정한다.
+    /// 같은 행의 다른 되감김이나 쪽에 맞춰 선택한 임의의 컷은 근거가 아니다.
+    fn unchanged_split_restart(
+        &self,
+        table: &crate::model::table::Table,
+        cell: &crate::model::table::Cell,
+        before: &CellUnit,
+        after: &CellUnit,
+        allow_inline_tables: bool,
+    ) -> bool {
+        let profile = self.profile.get();
+        if !profile.native_hwp5_layout()
+            || !profile.session_edited()
+            || !after.hard_break_before
+            || after.para_idx != before.para_idx + 1
+            || after.vis_start != 0
+            || before.vis_start >= before.vis_end
+            || after.vis_end == 0
+        {
+            return false;
+        }
+        let (Some(previous), Some(next)) = (
+            cell.paragraphs.get(before.para_idx),
+            cell.paragraphs.get(after.para_idx),
+        ) else {
+            return false;
+        };
+        // 저장된 줄과 단절점이 그대로인 표에서는 새 문단이 다른 들여쓰기로
+        // 시작해도 같은 셀이다. 앞 문단이 양의 높이에서 끝나고 바로 뒤의
+        // 문단이 0에서 시작한 경우만 허용한다. 매 문단의 0 원점은 제외한다.
+        before.vis_end == previous.line_segs.len()
+            && previous.controls.is_empty()
+            && next.controls.is_empty()
+            && previous
+                .line_segs
+                .last()
+                .is_some_and(|s| s.vertical_pos > 0)
+            && next.line_segs.first().is_some_and(|s| s.vertical_pos == 0)
+            && crate::renderer::float_placement::unchanged_split_source(
+                table,
+                usize::from(cell.row),
+                allow_inline_tables,
+                &self.render_normalization.borrow(),
+            )
+    }
+
+    fn unchanged_row_cut(
+        &self,
+        table: &crate::model::table::Table,
+        row: usize,
+        cut: &[usize],
+        styles: &ResolvedStyleSet,
+        allow_inline_tables: bool,
+    ) -> bool {
+        if !self.profile.get().session_edited() || cut.is_empty() {
+            return false;
+        }
+        self.indexed_row_cut_cell_order(table, row)
+            .into_iter()
+            .zip(cut)
+            .any(|(index, &end)| {
+                let cell = &table.cells[index];
+                let units = self.cell_units(cell, table, styles);
+                end > 0
+                    && end < units.len()
+                    && self.unchanged_split_restart(
+                        table,
+                        cell,
+                        &units[end - 1],
+                        &units[end],
+                        allow_inline_tables,
+                    )
+            })
     }
 
     /// 문단 첫 줄의 새 원점이 셀 좌표 재시작인가. 앞 문단도 같은 셀 좌표(첫 줄 양수
