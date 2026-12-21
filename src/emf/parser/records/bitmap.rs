@@ -31,10 +31,58 @@ pub struct StretchDIBits {
     pub y_dest: i32,
     pub cx_dest: i32,
     pub cy_dest: i32,
+    /// MS-EMF 2.3.1.7의 BitBltRasterOperation.
+    pub raster_operation: u32,
     /// BITMAPINFO 섹션 바이트 (BITMAPINFOHEADER + 팔레트).
     pub bmi: Vec<u8>,
     /// 픽셀 비트.
     pub bits: Vec<u8>,
+}
+
+impl StretchDIBits {
+    /// 목적 색 D가 무엇이든 D | 0 = D, D & 255 = D인 전송만 판별한다.
+    /// 모든 원본 픽셀이 항등원이면 확대·축소 후에도 목적 색이 그대로다.
+    pub(crate) fn preserves_destination(&self) -> bool {
+        let neutral = match self.raster_operation {
+            0x00EE0086 => 0,   // SRCPAINT
+            0x008800C6 => 255, // SRCAND
+            _ => return false,
+        };
+        let Some(header) = self.bmi.first_chunk::<40>() else {
+            return false;
+        };
+        let size = read_u32(&header[..4]) as usize;
+        let width = read_i32(&header[4..8]);
+        let height = read_i32(&header[8..12]).unsigned_abs() as usize;
+        // BITMAPINFOHEADER 계열의 압축되지 않은 직접 색상(BI_RGB)만 해석한다.
+        if !(40..=self.bmi.len()).contains(&size)
+            || width <= 0
+            || height == 0
+            || u16::from_le_bytes([header[12], header[13]]) != 1
+            || read_u32(&header[16..20]) != 0
+        {
+            return false;
+        }
+        let pixel_size = match u16::from_le_bytes([header[14], header[15]]) {
+            24 => 3,
+            32 => 4,
+            _ => return false,
+        };
+        let Some(row_bytes) = (width as usize).checked_mul(pixel_size) else {
+            return false;
+        };
+        let Some(stride) = row_bytes.checked_next_multiple_of(4) else {
+            return false;
+        };
+        let rows = self.bits.chunks_exact(stride);
+        // 24비트 행 끝의 패딩과 32비트 픽셀의 상위 바이트는 색상이 아니다.
+        rows.len() >= height
+            && rows.take(height).all(|row| {
+                row[..row_bytes]
+                    .chunks_exact(pixel_size)
+                    .all(|pixel| pixel[..3] == [neutral; 3])
+            })
+    }
 }
 
 /// EMR_CREATEDIBPATTERNBRUSHPT의 장치 비트맵 브러시 원본.
@@ -125,6 +173,7 @@ pub fn parse(payload: &[u8]) -> Result<StretchDIBits, Error> {
     let cb_bmi = read_u32(&payload[44..48]) as usize;
     let off_bits = read_u32(&payload[48..52]) as usize;
     let cb_bits = read_u32(&payload[52..56]) as usize;
+    let raster_operation = read_u32(&payload[60..64]);
     let cx_dest = read_i32(&payload[64..68]);
     let cy_dest = read_i32(&payload[68..72]);
 
@@ -137,6 +186,7 @@ pub fn parse(payload: &[u8]) -> Result<StretchDIBits, Error> {
         y_dest,
         cx_dest,
         cy_dest,
+        raster_operation,
         bmi: bmi.to_vec(),
         bits: bits.to_vec(),
     })
