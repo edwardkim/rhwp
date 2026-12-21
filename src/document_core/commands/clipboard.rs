@@ -140,6 +140,19 @@ fn recompute_clipboard_control_mask(para: &Paragraph) -> u32 {
     if para.text.contains('\n') {
         mask |= 1u32 << 0x000A;
     }
+    if para.has_fixed_width_space_control() && para.control_mask & (1u32 << 0x001F) != 0 {
+        mask |= 1u32 << 0x001F;
+    }
+    let has_nb_control = match &para.nb_space_control_indices {
+        Some(indices) => !indices.is_empty(),
+        None => para.control_mask & (1u32 << 0x001E) != 0 && para.text.contains('\u{00A0}'),
+    };
+    if has_nb_control {
+        mask |= 1u32 << 0x001E;
+    }
+    if para.control_mask & (1u32 << 0x0018) != 0 && para.text.contains('\u{00AD}') {
+        mask |= 1u32 << 0x0018;
+    }
     mask
 }
 

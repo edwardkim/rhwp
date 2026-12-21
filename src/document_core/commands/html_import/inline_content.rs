@@ -117,6 +117,9 @@ impl DocumentCore {
         }
 
         para.text = full_text;
+        // HTML에서 직접 가져온 U+2007은 제어 고정폭 빈칸이 아니라 리터럴 문자로 출처를 기록해
+        // 단일·다문단 붙여넣기 및 병합 경로 어디서도 `<hp:fwSpace/>`로 오승격되지 않게 한다.
+        para.mark_all_figure_spaces_literal();
         // [#3494] char_count 는 문단 종결자를 포함한다 (model/paragraph.rs:1042).
         para.char_count = para.text.encode_utf16().count() as u32 + 1;
         para.char_offsets = para

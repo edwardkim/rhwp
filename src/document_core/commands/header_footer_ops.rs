@@ -432,6 +432,7 @@ impl DocumentCore {
             .skip(actual_offset)
             .take(count)
             .collect();
+        let restore_text = hf_para.deleted_restore_text(actual_offset, count);
         hf_para.delete_text_at_removing_owned_controls(actual_offset, count);
 
         // 리플로우
@@ -456,10 +457,19 @@ impl DocumentCore {
                 inserted_end_para: hf_para_idx,
                 inserted_end_offset: actual_offset,
             });
+        let restore_field = if restore_text != deleted_text {
+            format!(
+                ",\"restoreText\":\"{}\"",
+                super::super::helpers::json_escape(&restore_text)
+            )
+        } else {
+            String::new()
+        };
         Ok(super::super::helpers::json_ok_with(&format!(
-            "\"charOffset\":{},\"deletedText\":\"{}\"",
+            "\"charOffset\":{},\"deletedText\":\"{}\"{}",
             actual_offset,
-            super::super::helpers::json_escape(&deleted_text)
+            super::super::helpers::json_escape(&deleted_text),
+            restore_field
         )))
     }
 
