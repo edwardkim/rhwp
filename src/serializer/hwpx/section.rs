@@ -1461,10 +1461,12 @@ pub(crate) struct InlineCursor<'a> {
     pub nb_space_as_element: bool,
     /// 리터럴 문자는 고정폭 빈칸 요소와 구분하여 원래 표기로 저장한다.
     pub literal_figure_spaces: &'a [usize],
+    /// HWPX 원본에서 unknownch로 기록한 표시 문자의 스칼라 위치와 코드 단위.
+    pub unknown_chars: &'a [(usize, u16)],
     /// 개별 문자 출처를 확인한 문단은 문단 단위 신호보다 이 위치를 우선한다.
     pub nb_space_control_indices: Option<&'a [usize]>,
     /// 개체로 방출해 텍스트 커서에서 소비하지 않은 모델 자리표 수.
-    pub nb_space_skipped_source_scalars: usize,
+    pub skipped_source_scalars: usize,
 }
 
 impl InlineCursor<'_> {
@@ -1698,6 +1700,27 @@ where
                     .push_str(&mut t_xml, "<hp:lineBreak/>")
                     .map_err(xml_error)?;
             }
+            crate::parser::body_text::UNPAIRED_SURROGATE_CHAR => {
+                let source_index = cursor.char_idx - 1 + cursor.skipped_source_scalars;
+                if let Ok(i) = cursor
+                    .unknown_chars
+                    .binary_search_by_key(&source_index, |&(index, _)| index)
+                {
+                    flush_buf_with_storage(&mut t_xml, &mut buf, storage)?;
+                    let unit = cursor.unknown_chars[i].1;
+                    storage
+                        .push_str(
+                            &mut t_xml,
+                            &xml_value(
+                                storage,
+                                format_args!(r#"<hp:unknownch unknownchar="{unit}"/>"#),
+                            )?,
+                        )
+                        .map_err(xml_error)?;
+                } else {
+                    storage.push_char(&mut buf, c).map_err(xml_error)?;
+                }
+            }
             // HWP 코드 31과 fwSpace 요소는 기존 요소 표기를 유지한다(#4675).
             // 실제 리터럴 U+2007은 다른 문자 폭 계약이므로 요소로 바꾸지 않는다.
             '\u{2007}' => {
@@ -1725,9 +1748,7 @@ where
                     cursor.nb_space_as_element,
                     |indices| {
                         indices
-                            .binary_search(
-                                &(cursor.char_idx - 1 + cursor.nb_space_skipped_source_scalars),
-                            )
+                            .binary_search(&(cursor.char_idx - 1 + cursor.skipped_source_scalars))
                             .is_ok()
                     },
                 ) =>
@@ -2556,6 +2577,11 @@ where
         // [#5174] 같은 계약 — 출처가 제어·요소 표기였던 문단만 `<hp:nbSpace/>` 로 되돌린다.
         nb_space_as_element: para.control_mask & (1u32 << 0x001E) != 0,
         literal_figure_spaces: &para.literal_figure_spaces,
+        unknown_chars: if ctx.restore_unknown_chars {
+            &para.unpaired_surrogates
+        } else {
+            &[]
+        },
         nb_space_control_indices: para.nb_space_control_indices.as_deref(),
         ..Default::default()
     };
@@ -2935,7 +2961,7 @@ where
             )?;
             slot_idx += 1;
             expected_utf16_pos = expected_utf16_pos.saturating_add(8);
-            cursor.nb_space_skipped_source_scalars += 1;
+            cursor.skipped_source_scalars += 1;
             continue;
         }
 
@@ -3014,7 +3040,7 @@ where
             )?;
             slot_idx += 1;
             expected_utf16_pos = expected_utf16_pos.saturating_add(8);
-            cursor.nb_space_skipped_source_scalars += 1;
+            cursor.skipped_source_scalars += 1;
             continue;
         }
 
