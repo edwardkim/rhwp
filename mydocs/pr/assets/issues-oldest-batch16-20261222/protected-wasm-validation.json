@@ -1,0 +1,573 @@
+{
+  "datasets": 24,
+  "pages": 2632,
+  "declines": 0,
+  "increases": 0,
+  "r12_wasm_sha256": "e63f53a2207f62bcb2688b69ad5891b61b1f4b891462229ea920059a5432262c",
+  "final_wasm_sha256": "0e244744c6fe1ce74a77f457c5ba215d16b4cc0fa648a8b25776edc94bb00dad",
+  "final_focus": [
+    {
+      "key": "outline",
+      "backend": "wasm",
+      "exit": 0,
+      "pages": [
+        3,
+        4,
+        5
+      ],
+      "checks": [
+        {
+          "page": 3,
+          "prior_percent": "100.00",
+          "final_percent": "100.00",
+          "same_png": true,
+          "same_pixels": true
+        },
+        {
+          "page": 4,
+          "prior_percent": "100.00",
+          "final_percent": "100.00",
+          "same_png": true,
+          "same_pixels": true
+        },
+        {
+          "page": 5,
+          "prior_percent": "100.00",
+          "final_percent": "100.00",
+          "same_png": true,
+          "same_pixels": true
+        }
+      ],
+      "same": true
+    },
+    {
+      "key": "spec13",
+      "backend": "wasm",
+      "exit": 0,
+      "pages": [
+        19,
+        20,
+        21
+      ],
+      "checks": [
+        {
+          "page": 19,
+          "prior_percent": "100.00",
+          "final_percent": "100.00",
+          "same_png": true,
+          "same_pixels": true
+        },
+        {
+          "page": 20,
+          "prior_percent": "100.00",
+          "final_percent": "100.00",
+          "same_png": true,
+          "same_pixels": true
+        },
+        {
+          "page": 21,
+          "prior_percent": "99.92",
+          "final_percent": "99.92",
+          "same_png": true,
+          "same_pixels": true
+        }
+      ],
+      "same": true
+    },
+    {
+      "key": "agri-vocational",
+      "backend": "wasm",
+      "exit": 0,
+      "pages": [
+        153,
+        154,
+        155,
+        156,
+        371,
+        372,
+        373,
+        374,
+        375,
+        450,
+        451,
+        452,
+        503,
+        504,
+        505,
+        512,
+        513,
+        514,
+        516,
+        517,
+        518
+      ],
+      "checks": [
+        {
+          "page": 153,
+          "prior_percent": "100.00",
+          "final_percent": "100.00",
+          "same_png": true,
+          "same_pixels": true
+        },
+        {
+          "page": 154,
+          "prior_percent": "100.00",
+          "final_percent": "100.00",
+          "same_png": true,
+          "same_pixels": true
+        },
+        {
+          "page": 155,
+          "prior_percent": "100.00",
+          "final_percent": "100.00",
+          "same_png": true,
+          "same_pixels": true
+        },
+        {
+          "page": 156,
+          "prior_percent": "100.00",
+          "final_percent": "100.00",
+          "same_png": true,
+          "same_pixels": true
+        },
+        {
+          "page": 371,
+          "prior_percent": "100.00",
+          "final_percent": "100.00",
+          "same_png": true,
+          "same_pixels": true
+        },
+        {
+          "page": 372,
+          "prior_percent": "99.93",
+          "final_percent": "99.93",
+          "same_png": true,
+          "same_pixels": true
+        },
+        {
+          "page": 373,
+          "prior_percent": "100.00",
+          "final_percent": "100.00",
+          "same_png": true,
+          "same_pixels": true
+        },
+        {
+          "page": 374,
+          "prior_percent": "100.00",
+          "final_percent": "100.00",
+          "same_png": true,
+          "same_pixels": true
+        },
+        {
+          "page": 375,
+          "prior_percent": "100.00",
+          "final_percent": "100.00",
+          "same_png": true,
+          "same_pixels": true
+        },
+        {
+          "page": 450,
+          "prior_percent": "100.00",
+          "final_percent": "100.00",
+          "same_png": true,
+          "same_pixels": true
+        },
+        {
+          "page": 451,
+          "prior_percent": "99.98",
+          "final_percent": "99.98",
+          "same_png": true,
+          "same_pixels": true
+        },
+        {
+          "page": 452,
+          "prior_percent": "100.00",
+          "final_percent": "100.00",
+          "same_png": true,
+          "same_pixels": true
+        },
+        {
+          "page": 503,
+          "prior_percent": "100.00",
+          "final_percent": "100.00",
+          "same_png": true,
+          "same_pixels": true
+        },
+        {
+          "page": 504,
+          "prior_percent": "100.00",
+          "final_percent": "100.00",
+          "same_png": true,
+          "same_pixels": true
+        },
+        {
+          "page": 505,
+          "prior_percent": "100.00",
+          "final_percent": "100.00",
+          "same_png": true,
+          "same_pixels": true
+        },
+        {
+          "page": 512,
+          "prior_percent": "100.00",
+          "final_percent": "100.00",
+          "same_png": true,
+          "same_pixels": true
+        },
+        {
+          "page": 513,
+          "prior_percent": "100.00",
+          "final_percent": "100.00",
+          "same_png": true,
+          "same_pixels": true
+        },
+        {
+          "page": 514,
+          "prior_percent": "100.00",
+          "final_percent": "100.00",
+          "same_png": true,
+          "same_pixels": true
+        },
+        {
+          "page": 516,
+          "prior_percent": "100.00",
+          "final_percent": "100.00",
+          "same_png": true,
+          "same_pixels": true
+        },
+        {
+          "page": 517,
+          "prior_percent": "100.00",
+          "final_percent": "100.00",
+          "same_png": true,
+          "same_pixels": true
+        },
+        {
+          "page": 518,
+          "prior_percent": "99.96",
+          "final_percent": "99.96",
+          "same_png": true,
+          "same_pixels": true
+        }
+      ],
+      "same": true
+    }
+  ],
+  "final_geometry_audit": "final-routing-identity.json",
+  "results": [
+    {
+      "key": "yeongwol",
+      "backend": "wasm",
+      "exit": 0,
+      "pages": 4,
+      "actual_pages": 4,
+      "minimum": 100.0,
+      "declines": [],
+      "increases": [],
+      "missing": [],
+      "tsv": "protected/wasm/yeongwol.tsv",
+      "tsv_sha256": "4475a64f14dc6abd397b9c38d09fd626931074cd6cd12472af9ac2c101c929a1"
+    },
+    {
+      "key": "seo-body-list-typed",
+      "backend": "wasm",
+      "exit": 0,
+      "pages": 1,
+      "actual_pages": 1,
+      "minimum": 100.0,
+      "declines": [],
+      "increases": [],
+      "missing": [],
+      "tsv": "protected/wasm/seo-body-list-typed.tsv",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    },
+    {
+      "key": "handbook-hwp",
+      "backend": "wasm",
+      "exit": 0,
+      "pages": 383,
+      "actual_pages": 383,
+      "minimum": 99.96,
+      "declines": [],
+      "increases": [],
+      "missing": [],
+      "tsv": "protected/wasm/handbook-hwp.tsv",
+      "tsv_sha256": "42d98e13b63b2cdaa6b49f2b313e53fd2b281214a5b4b46caeabc92ab186b97a"
+    },
+    {
+      "key": "seo-helvetica-styles",
+      "backend": "wasm",
+      "exit": 0,
+      "pages": 1,
+      "actual_pages": 1,
+      "minimum": 100.0,
+      "declines": [],
+      "increases": [],
+      "missing": [],
+      "tsv": "protected/wasm/seo-helvetica-styles.tsv",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    },
+    {
+      "key": "sample16-hwpx",
+      "backend": "wasm",
+      "exit": 0,
+      "pages": 64,
+      "actual_pages": 64,
+      "minimum": 99.97,
+      "declines": [],
+      "increases": [],
+      "missing": [],
+      "tsv": "protected/wasm/sample16-hwpx.tsv",
+      "tsv_sha256": "355bd7db77b7b2cf65bd32d526a8b8676d41ce63233a127b072ce8c5c06cae39"
+    },
+    {
+      "key": "sample16-hwp2022",
+      "backend": "wasm",
+      "exit": 0,
+      "pages": 64,
+      "actual_pages": 64,
+      "minimum": 99.97,
+      "declines": [],
+      "increases": [],
+      "missing": [],
+      "tsv": "protected/wasm/sample16-hwp2022.tsv",
+      "tsv_sha256": "2fde839d6e31df3b962909d373a8119dfe06e582f3d5e8f771060a809b653360"
+    },
+    {
+      "key": "seo-re-03-latin",
+      "backend": "wasm",
+      "exit": 0,
+      "pages": 1,
+      "actual_pages": 1,
+      "minimum": 100.0,
+      "declines": [],
+      "increases": [],
+      "missing": [],
+      "tsv": "protected/wasm/seo-re-03-latin.tsv",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    },
+    {
+      "key": "angle-narrow",
+      "backend": "wasm",
+      "exit": 0,
+      "pages": 1,
+      "actual_pages": 1,
+      "minimum": 100.0,
+      "declines": [],
+      "increases": [],
+      "missing": [],
+      "tsv": "protected/wasm/angle-narrow.tsv",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    },
+    {
+      "key": "outline",
+      "backend": "wasm",
+      "exit": 0,
+      "pages": 9,
+      "actual_pages": 9,
+      "minimum": 100.0,
+      "declines": [],
+      "increases": [],
+      "missing": [],
+      "tsv": "protected/wasm/outline.tsv",
+      "tsv_sha256": "46ca210065f8f67bc6a79bfc1aeca1b1d36505f9c8749da7c93ff198a3c40675"
+    },
+    {
+      "key": "issue8040-insert",
+      "backend": "wasm",
+      "exit": 0,
+      "pages": 4,
+      "actual_pages": 4,
+      "minimum": 99.79,
+      "declines": [],
+      "increases": [],
+      "missing": [],
+      "tsv": "protected/wasm/issue8040-insert.tsv",
+      "tsv_sha256": "bea123a423b4e4d3d04fc071cb9c776240ed298ed16033187bd90a9c06a54481"
+    },
+    {
+      "key": "nested",
+      "backend": "wasm",
+      "exit": 0,
+      "pages": 17,
+      "actual_pages": 17,
+      "minimum": 99.82,
+      "declines": [],
+      "increases": [],
+      "missing": [],
+      "tsv": "protected/wasm/nested.tsv",
+      "tsv_sha256": "1393b352e05b236475f59ca6b1b2b86bec199b8a4213248b17a3ac205f448291"
+    },
+    {
+      "key": "sample16-hwp2024",
+      "backend": "wasm",
+      "exit": 0,
+      "pages": 64,
+      "actual_pages": 64,
+      "minimum": 99.97,
+      "declines": [],
+      "increases": [],
+      "missing": [],
+      "tsv": "protected/wasm/sample16-hwp2024.tsv",
+      "tsv_sha256": "355bd7db77b7b2cf65bd32d526a8b8676d41ce63233a127b072ce8c5c06cae39"
+    },
+    {
+      "key": "handbook-hwpx",
+      "backend": "wasm",
+      "exit": 0,
+      "pages": 383,
+      "actual_pages": 383,
+      "minimum": 99.96,
+      "declines": [],
+      "increases": [],
+      "missing": [],
+      "tsv": "protected/wasm/handbook-hwpx.tsv",
+      "tsv_sha256": "42d98e13b63b2cdaa6b49f2b313e53fd2b281214a5b4b46caeabc92ab186b97a"
+    },
+    {
+      "key": "issue7905",
+      "backend": "wasm",
+      "exit": 0,
+      "pages": 6,
+      "actual_pages": 6,
+      "minimum": 98.82,
+      "declines": [],
+      "increases": [],
+      "missing": [],
+      "tsv": "protected/wasm/issue7905.tsv",
+      "tsv_sha256": "97a0b2dee69a002f9f747d368e3862c2e035ad7da763b85e9d834b41c2bd07e7"
+    },
+    {
+      "key": "sample10",
+      "backend": "wasm",
+      "exit": 0,
+      "pages": 763,
+      "actual_pages": 763,
+      "minimum": 99.57,
+      "declines": [],
+      "increases": [],
+      "missing": [],
+      "tsv": "protected/wasm/sample10.tsv",
+      "first_sweep_exit": 1,
+      "repair": "protected/sample10-linked/audit.json",
+      "tsv_sha256": "4e519b6639b1e7483ac1682c4be6b44030dbb7896e487eb98a22a55136c9e081"
+    },
+    {
+      "key": "issue8040-insert-delete",
+      "backend": "wasm",
+      "exit": 0,
+      "pages": 4,
+      "actual_pages": 4,
+      "minimum": 99.79,
+      "declines": [],
+      "increases": [],
+      "missing": [],
+      "tsv": "protected/wasm/issue8040-insert-delete.tsv",
+      "tsv_sha256": "bea123a423b4e4d3d04fc071cb9c776240ed298ed16033187bd90a9c06a54481"
+    },
+    {
+      "key": "seo-pic-crop-01",
+      "backend": "wasm",
+      "exit": 0,
+      "pages": 1,
+      "actual_pages": 1,
+      "minimum": 100.0,
+      "declines": [],
+      "increases": [],
+      "missing": [],
+      "tsv": "protected/wasm/seo-pic-crop-01.tsv",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    },
+    {
+      "key": "seo-shape-group-02",
+      "backend": "wasm",
+      "exit": 0,
+      "pages": 1,
+      "actual_pages": 1,
+      "minimum": 100.0,
+      "declines": [],
+      "increases": [],
+      "missing": [],
+      "tsv": "protected/wasm/seo-shape-group-02.tsv",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    },
+    {
+      "key": "chemical",
+      "backend": "wasm",
+      "exit": 0,
+      "pages": 103,
+      "actual_pages": 103,
+      "minimum": 99.65,
+      "declines": [],
+      "increases": [],
+      "missing": [],
+      "tsv": "protected/wasm/chemical.tsv",
+      "tsv_sha256": "c1216111701f1353d02cfb4cbbca746114c1d1e43d2acee9944b777fb3123d21"
+    },
+    {
+      "key": "spec13",
+      "backend": "wasm",
+      "exit": 0,
+      "pages": 71,
+      "actual_pages": 71,
+      "minimum": 99.92,
+      "declines": [],
+      "increases": [],
+      "missing": [],
+      "tsv": "protected/wasm/spec13.tsv",
+      "tsv_sha256": "8872491efcc58b013f7647fcabdf0c9be12fdf14677b74410227ab3c4cdb477e"
+    },
+    {
+      "key": "outline-demo",
+      "backend": "wasm",
+      "exit": 0,
+      "pages": 3,
+      "actual_pages": 3,
+      "minimum": 100.0,
+      "declines": [],
+      "increases": [],
+      "missing": [],
+      "tsv": "protected/wasm/outline-demo.tsv",
+      "tsv_sha256": "371cf5ea8358d027c470b21e0b8714a382cc0234194d53e1de889f530e9f09af"
+    },
+    {
+      "key": "decree",
+      "backend": "wasm",
+      "exit": 0,
+      "pages": 74,
+      "actual_pages": 74,
+      "minimum": 99.98,
+      "declines": [],
+      "increases": [],
+      "missing": [],
+      "tsv": "protected/wasm/decree.tsv",
+      "tsv_sha256": "71762c0b40f0cb54b8b352b2c6865fbe64bc9c3a3d1f8e469f6e33541bdf2ed5"
+    },
+    {
+      "key": "outline-minimal",
+      "backend": "wasm",
+      "exit": 0,
+      "pages": 1,
+      "actual_pages": 1,
+      "minimum": 100.0,
+      "declines": [],
+      "increases": [],
+      "missing": [],
+      "tsv": "protected/wasm/outline-minimal.tsv",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    },
+    {
+      "key": "agri-vocational",
+      "backend": "wasm",
+      "exit": 0,
+      "pages": 609,
+      "actual_pages": 609,
+      "minimum": 99.29,
+      "declines": [],
+      "increases": [],
+      "missing": [],
+      "tsv": "protected/wasm/agri-vocational.tsv",
+      "tsv_sha256": "71cb113b1eba34108736c5d4b634e18f1c398ccec0aa521b17832ae7ac264183"
+    }
+  ]
+}
