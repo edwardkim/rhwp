@@ -180,7 +180,8 @@ pub(crate) fn saved_ole_bitmap_covers_frame(bytes: &[u8], width: f64, height: f6
             if !bitmap.bits.is_empty()
                 && bitmap.x_dest == bounds.left && bitmap.y_dest == bounds.top
                 && f64::from(bitmap.cx_dest) > bounds_width
-                && f64::from(bitmap.cy_dest) > bounds_height)
+                && f64::from(bitmap.cy_dest) > bounds_height
+                && !bitmap.preserves_destination())
     })
 }
 
