@@ -1,0 +1,125 @@
+{
+  "input_sha256": "b20d6f80338091e0fe4e3ab8da27a007966384d263c814aad5c18b0768b391f4",
+  "pdf_sha256": "f8b7d74cdbc0da587c0dcb7dd19876da464b46ad84240c5b23dcb9f40a2c6148",
+  "job_id": "d8fd9136-d4d2-4200-90bb-0e91f21a23d2",
+  "engine": "2020",
+  "output_mode": "hancom2020_pdf_driver_one_up",
+  "print_method": 0,
+  "download_sha256": "f8b7d74cdbc0da587c0dcb7dd19876da464b46ad84240c5b23dcb9f40a2c6148",
+  "source": "Hancom 2020 print",
+  "pdf_font": "HCI Poppy Type0 / descendant Type1, W[3]=416; TJ adjustments and explicit next text matrix origins",
+  "old_type3_reference": "mydocs/pr/assets/issue_8160/poppy-ascii-neutral-advances.tsv",
+  "cases": [
+    {
+      "mode": "all",
+      "ratio": 90,
+      "text": "O/O",
+      "size_pt": 10,
+      "pdf_font": "HCI Poppy",
+      "pdf_advance_pt": 5.39667,
+      "advance_em": 0.59963
+    },
+    {
+      "mode": "all",
+      "ratio": 90,
+      "text": "가/나",
+      "size_pt": 10,
+      "pdf_font": "HCI Poppy",
+      "pdf_advance_pt": 5.39708,
+      "advance_em": 0.59967
+    },
+    {
+      "mode": "all",
+      "ratio": 90,
+      "text": "가/O",
+      "size_pt": 10,
+      "pdf_font": "HCI Poppy",
+      "pdf_advance_pt": 5.51697,
+      "advance_em": 0.613
+    },
+    {
+      "mode": "all",
+      "ratio": 100,
+      "text": "O/O",
+      "size_pt": 10,
+      "pdf_font": "HCI Poppy",
+      "pdf_advance_pt": 6.1171,
+      "advance_em": 0.61171
+    },
+    {
+      "mode": "all",
+      "ratio": 100,
+      "text": "가/나",
+      "size_pt": 10,
+      "pdf_font": "HCI Poppy",
+      "pdf_advance_pt": 6.11669,
+      "advance_em": 0.61167
+    },
+    {
+      "mode": "all",
+      "ratio": 100,
+      "text": "가/O",
+      "size_pt": 10,
+      "pdf_font": "HCI Poppy",
+      "pdf_advance_pt": 6.1171,
+      "advance_em": 0.61171
+    },
+    {
+      "mode": "mixed",
+      "ratio": 90,
+      "text": "O/O",
+      "size_pt": 10,
+      "pdf_font": "HCI Poppy",
+      "pdf_advance_pt": 5.39667,
+      "advance_em": 0.59963
+    },
+    {
+      "mode": "mixed",
+      "ratio": 90,
+      "text": "가/나",
+      "size_pt": 10,
+      "pdf_font": "HCI Poppy",
+      "pdf_advance_pt": 5.39708,
+      "advance_em": 0.59967
+    },
+    {
+      "mode": "mixed",
+      "ratio": 90,
+      "text": "가/O",
+      "size_pt": 10,
+      "pdf_font": "HCI Poppy",
+      "pdf_advance_pt": 5.51697,
+      "advance_em": 0.613
+    },
+    {
+      "mode": "mixed",
+      "ratio": 100,
+      "text": "O/O",
+      "size_pt": 10,
+      "pdf_font": "HCI Poppy",
+      "pdf_advance_pt": 6.1171,
+      "advance_em": 0.61171
+    },
+    {
+      "mode": "mixed",
+      "ratio": 100,
+      "text": "가/나",
+      "size_pt": 10,
+      "pdf_font": "HCI Poppy",
+      "pdf_advance_pt": 6.11669,
+      "advance_em": 0.61167
+    },
+    {
+      "mode": "mixed",
+      "ratio": 100,
+      "text": "가/O",
+      "size_pt": 10,
+      "pdf_font": "HCI Poppy",
+      "pdf_advance_pt": 6.1171,
+      "advance_em": 0.61171
+    }
+  ],
+  "input": "mydocs/pr/assets/issues-oldest-batch16-20261222/poppy-slash-probe.hwpx",
+  "reference_pdf": "pdf/issue10507/poppy-slash-probe-2020.pdf",
+  "purpose": "Current Hancom print program and actual slash advance diagnostic, distinct from historical Type3 source metrics."
+}

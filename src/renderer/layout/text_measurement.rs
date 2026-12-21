@@ -1055,6 +1055,12 @@ fn try_char_style_to_text_style<S: crate::renderer::style_resolver::storage::Sto
                 .copied()
                 .unwrap_or_default(),
             source_font_is_ttf: cs.source_ttf_for_lang(lang_index),
+            source_latin_slot_differs: cs
+                .original_glyph_metric_face_for_lang(1)
+                .unwrap_or_else(|| css_primary_face(cs.font_family_for_lang(1)))
+                != cs
+                    .original_glyph_metric_face_for_lang(0)
+                    .unwrap_or_else(|| css_primary_face(cs.font_family_for_lang(0))),
             fallback_heavy_face: cs
                 .fallback_heavy_faces
                 .get(lang_index)
@@ -2717,10 +2723,11 @@ fn measure_scalar_advance<'a>(
                 }
             })
             .or_else(|| {
-                // #10507: 한컴 2020의 HFT 선언 굵은 HCI Poppy 슬래시는 605/1000em 전진한다.
-                // sample16 HWP2022의 S/W 제목은 같은 이름의 TTF 선언이어서
-                // 기존 전진을 사용한다. 한컴 2024 Print의 규칙도 별도로 유지한다.
+                // #10507: 혼합 한글·영문 슬롯의 한컴 2020 굵은 HCI Poppy 슬래시는
+                // 대체 글리프를 쓰면서 605/1000em 전진한다. 단일 원본 프로그램의
+                // 굵은 151/512em(#8160)과 명시 TTF·한컴 2024 규칙은 유지한다.
                 (!style.hangul2024_layout
+                    && style.source_latin_slot_differs
                     && source_hft
                     && !style.source_hwp3_hft_bold
                     && style.bold
