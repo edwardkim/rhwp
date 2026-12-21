@@ -1,7 +1,7 @@
 {
-  "render_product_head": "a3b3ee3d5a154cadb0477cd85713d457720a56da",
-  "native_binary_sha256": "0c651b87dd8ee8ec3d20e94a6653efb4802023817621e1122eab2010973281e2",
-  "wasm_sha256": "f7b80a506931becac22674517325a546c6301d458184238a63a1e65b770ad48b",
+  "render_product_head": "e45504ef5c26088f8526d8b69a5bc863426deb28",
+  "native_binary_sha256": "f19843fae6e2968d3e2023fd83509c67f0fc1cc460f5f0a63ecea7667024f32d",
+  "wasm_sha256": "4902afc721c6147f280bb179994506a1e3dbb4325be3c4d07bf1ec1386ef45a8",
   "manifest_sha256": "d71dcfc998cdfee568b4dc257ece1848497f588ed7ee0f744adc9d4482dc4444",
   "official_baseline_sha256": "10130670f3ef2b4624d0bf7c8aa5418eac949a90f52f554fa71f14b1e2da36eb",
   "native": {
@@ -4701,7 +4701,7 @@
       "dpi": 96,
       "font_supply_sha256": "0908a57cf7471007d55e331b1c13e000147dfc6e2aeb805828c1815105aa5727",
       "font_program_count": 204,
-      "sweep_recorded_git_head": "a3b3ee3d5a154cadb0477cd85713d457720a56da",
+      "sweep_recorded_git_head": "2c6e366f0b0aa9f24a885076c5c76de471052f4b",
       "raster_backend": "native-skia",
       "document_page_counts": {
         "rhwp": 4,
@@ -4733,7 +4733,7 @@
       "dpi": 96,
       "font_supply_sha256": "f7bd6a91261eeb4e65bd7bae198ad81da8bde94022ac02a1568fbffbce297e8d",
       "font_program_count": 1,
-      "sweep_recorded_git_head": "a3b3ee3d5a154cadb0477cd85713d457720a56da",
+      "sweep_recorded_git_head": "2c6e366f0b0aa9f24a885076c5c76de471052f4b",
       "raster_backend": "native-skia",
       "document_page_counts": {
         "rhwp": 1,
@@ -4768,7 +4768,7 @@
       "dpi": 96,
       "font_supply_sha256": "97333a95aae88a2492a82e9e829258b91a6702e4e8838f6435e9a495277d304e",
       "font_program_count": 48,
-      "sweep_recorded_git_head": "a3b3ee3d5a154cadb0477cd85713d457720a56da",
+      "sweep_recorded_git_head": "2c6e366f0b0aa9f24a885076c5c76de471052f4b",
       "raster_backend": "native-skia",
       "document_page_counts": {
         "rhwp": 383,
@@ -4803,7 +4803,7 @@
       "dpi": 96,
       "font_supply_sha256": "529bd3ec8959ab2d87ee1da789f618d02364ed9f99bec3c5b3556a44240f0900",
       "font_program_count": 5,
-      "sweep_recorded_git_head": "a3b3ee3d5a154cadb0477cd85713d457720a56da",
+      "sweep_recorded_git_head": "2c6e366f0b0aa9f24a885076c5c76de471052f4b",
       "raster_backend": "native-skia",
       "document_page_counts": {
         "rhwp": 1,
@@ -4838,7 +4838,7 @@
       "dpi": 96,
       "font_supply_sha256": "478e2489332c65c96529fa6bdafb0608a903476e14c63b14ffdf621a1ca0cee0",
       "font_program_count": 61,
-      "sweep_recorded_git_head": "a3b3ee3d5a154cadb0477cd85713d457720a56da",
+      "sweep_recorded_git_head": "2c6e366f0b0aa9f24a885076c5c76de471052f4b",
       "raster_backend": "native-skia",
       "document_page_counts": {
         "rhwp": 64,
@@ -4873,7 +4873,7 @@
       "dpi": 96,
       "font_supply_sha256": "478e2489332c65c96529fa6bdafb0608a903476e14c63b14ffdf621a1ca0cee0",
       "font_program_count": 61,
-      "sweep_recorded_git_head": "a3b3ee3d5a154cadb0477cd85713d457720a56da",
+      "sweep_recorded_git_head": "2c6e366f0b0aa9f24a885076c5c76de471052f4b",
       "raster_backend": "native-skia",
       "document_page_counts": {
         "rhwp": 64,
@@ -4905,7 +4905,7 @@
       "dpi": 96,
       "font_supply_sha256": "f7bd6a91261eeb4e65bd7bae198ad81da8bde94022ac02a1568fbffbce297e8d",
       "font_program_count": 1,
-      "sweep_recorded_git_head": "a3b3ee3d5a154cadb0477cd85713d457720a56da",
+      "sweep_recorded_git_head": "2c6e366f0b0aa9f24a885076c5c76de471052f4b",
       "raster_backend": "native-skia",
       "document_page_counts": {
         "rhwp": 1,
@@ -4937,7 +4937,7 @@
       "dpi": 96,
       "font_supply_sha256": "f7bd6a91261eeb4e65bd7bae198ad81da8bde94022ac02a1568fbffbce297e8d",
       "font_program_count": 1,
-      "sweep_recorded_git_head": "a3b3ee3d5a154cadb0477cd85713d457720a56da",
+      "sweep_recorded_git_head": "2c6e366f0b0aa9f24a885076c5c76de471052f4b",
       "raster_backend": "native-skia",
       "document_page_counts": {
         "rhwp": 1,
@@ -4972,7 +4972,7 @@
       "dpi": 96,
       "font_supply_sha256": "d2d583156de8c7307775858c7ad344517609543566d701ab197a532a96ec2e42",
       "font_program_count": 43,
-      "sweep_recorded_git_head": "a3b3ee3d5a154cadb0477cd85713d457720a56da",
+      "sweep_recorded_git_head": "2c6e366f0b0aa9f24a885076c5c76de471052f4b",
       "raster_backend": "native-skia",
       "document_page_counts": {
         "rhwp": 9,
@@ -5007,7 +5007,7 @@
       "dpi": 96,
       "font_supply_sha256": "f384b5fa40b78edc72b752bf95a61639a73b3f2b83b7d15f9abb08baff4ad84d",
       "font_program_count": 47,
-      "sweep_recorded_git_head": "a3b3ee3d5a154cadb0477cd85713d457720a56da",
+      "sweep_recorded_git_head": "2c6e366f0b0aa9f24a885076c5c76de471052f4b",
       "raster_backend": "native-skia",
       "document_page_counts": {
         "rhwp": 4,
@@ -5042,7 +5042,7 @@
       "dpi": 96,
       "font_supply_sha256": "a500efb6a3a1aa3a68044ae3c49ba8326c1acf30819706c88797e91a99b81b82",
       "font_program_count": 22,
-      "sweep_recorded_git_head": "a3b3ee3d5a154cadb0477cd85713d457720a56da",
+      "sweep_recorded_git_head": "2c6e366f0b0aa9f24a885076c5c76de471052f4b",
       "raster_backend": "native-skia",
       "document_page_counts": {
         "rhwp": 17,
@@ -5077,7 +5077,7 @@
       "dpi": 96,
       "font_supply_sha256": "478e2489332c65c96529fa6bdafb0608a903476e14c63b14ffdf621a1ca0cee0",
       "font_program_count": 61,
-      "sweep_recorded_git_head": "a3b3ee3d5a154cadb0477cd85713d457720a56da",
+      "sweep_recorded_git_head": "2c6e366f0b0aa9f24a885076c5c76de471052f4b",
       "raster_backend": "native-skia",
       "document_page_counts": {
         "rhwp": 64,
@@ -5112,7 +5112,7 @@
       "dpi": 96,
       "font_supply_sha256": "97333a95aae88a2492a82e9e829258b91a6702e4e8838f6435e9a495277d304e",
       "font_program_count": 48,
-      "sweep_recorded_git_head": "a62f998ee7418ca9143160879ac0f7fc062fbf07",
+      "sweep_recorded_git_head": "2c6e366f0b0aa9f24a885076c5c76de471052f4b",
       "raster_backend": "native-skia",
       "document_page_counts": {
         "rhwp": 383,
@@ -5144,7 +5144,7 @@
       "dpi": 96,
       "font_supply_sha256": "630e3b12b7cf183cfae3b40868c292593f4f20efdb03d1d393a3d8f6fff48f37",
       "font_program_count": 27,
-      "sweep_recorded_git_head": "4c658bf8094582272559f6c7407cef0fc8049990",
+      "sweep_recorded_git_head": "2c6e366f0b0aa9f24a885076c5c76de471052f4b",
       "raster_backend": "native-skia",
       "document_page_counts": {
         "rhwp": 6,
@@ -5179,7 +5179,7 @@
       "dpi": 96,
       "font_supply_sha256": "c9c1a60129134593df650d492cb5ee2f71ccd8b514cedc66c79df49c607c197f",
       "font_program_count": 80,
-      "sweep_recorded_git_head": "4c658bf8094582272559f6c7407cef0fc8049990",
+      "sweep_recorded_git_head": "2c6e366f0b0aa9f24a885076c5c76de471052f4b",
       "raster_backend": "native-skia",
       "document_page_counts": {
         "rhwp": 763,
@@ -5214,7 +5214,7 @@
       "dpi": 96,
       "font_supply_sha256": "f384b5fa40b78edc72b752bf95a61639a73b3f2b83b7d15f9abb08baff4ad84d",
       "font_program_count": 47,
-      "sweep_recorded_git_head": "20308590aac1b135cde3e1d83b686f0bb691d432",
+      "sweep_recorded_git_head": "6b7d2a027fcc765b45c5c49cfd712b4bb28929eb",
       "raster_backend": "native-skia",
       "document_page_counts": {
         "rhwp": 4,
@@ -5246,7 +5246,7 @@
       "dpi": 96,
       "font_supply_sha256": "f7bd6a91261eeb4e65bd7bae198ad81da8bde94022ac02a1568fbffbce297e8d",
       "font_program_count": 1,
-      "sweep_recorded_git_head": "20308590aac1b135cde3e1d83b686f0bb691d432",
+      "sweep_recorded_git_head": "6b7d2a027fcc765b45c5c49cfd712b4bb28929eb",
       "raster_backend": "native-skia",
       "document_page_counts": {
         "rhwp": 1,
@@ -5278,7 +5278,7 @@
       "dpi": 96,
       "font_supply_sha256": "f7bd6a91261eeb4e65bd7bae198ad81da8bde94022ac02a1568fbffbce297e8d",
       "font_program_count": 1,
-      "sweep_recorded_git_head": "20308590aac1b135cde3e1d83b686f0bb691d432",
+      "sweep_recorded_git_head": "6b7d2a027fcc765b45c5c49cfd712b4bb28929eb",
       "raster_backend": "native-skia",
       "document_page_counts": {
         "rhwp": 1,
@@ -5313,7 +5313,7 @@
       "dpi": 96,
       "font_supply_sha256": "8a3ebecce3b0c31b705c9b0c14727db67bae5773e3efcec95bdc7b2637ac9750",
       "font_program_count": 47,
-      "sweep_recorded_git_head": "20308590aac1b135cde3e1d83b686f0bb691d432",
+      "sweep_recorded_git_head": "6b7d2a027fcc765b45c5c49cfd712b4bb28929eb",
       "raster_backend": "native-skia",
       "document_page_counts": {
         "rhwp": 103,
@@ -5345,7 +5345,7 @@
       "dpi": 96,
       "font_supply_sha256": "2fe321743c06c47272e7c7d4b121b8718f0ad84b7adaeab7c2c5da034dd0cd66",
       "font_program_count": 10,
-      "sweep_recorded_git_head": "20308590aac1b135cde3e1d83b686f0bb691d432",
+      "sweep_recorded_git_head": "6b7d2a027fcc765b45c5c49cfd712b4bb28929eb",
       "raster_backend": "native-skia",
       "document_page_counts": {
         "rhwp": 71,
@@ -5377,7 +5377,7 @@
       "dpi": 96,
       "font_supply_sha256": "0c5cf4aa55e117c8fcaad195b018c21a1297c55fa3d13651afeed1ad07a15b45",
       "font_program_count": 10,
-      "sweep_recorded_git_head": "20308590aac1b135cde3e1d83b686f0bb691d432",
+      "sweep_recorded_git_head": "fcb3e09588092cbdd6e6e51aef6cb3446e09bc15",
       "raster_backend": "native-skia",
       "document_page_counts": {
         "rhwp": 3,
@@ -5412,7 +5412,7 @@
       "dpi": 96,
       "font_supply_sha256": "0e2eef409d830367b20c65325f3891df165a9e84dd1235993e8a0b18052bd428",
       "font_program_count": 7,
-      "sweep_recorded_git_head": "20308590aac1b135cde3e1d83b686f0bb691d432",
+      "sweep_recorded_git_head": "fcb3e09588092cbdd6e6e51aef6cb3446e09bc15",
       "raster_backend": "native-skia",
       "document_page_counts": {
         "rhwp": 74,
@@ -5444,7 +5444,7 @@
       "dpi": 96,
       "font_supply_sha256": "0c5cf4aa55e117c8fcaad195b018c21a1297c55fa3d13651afeed1ad07a15b45",
       "font_program_count": 10,
-      "sweep_recorded_git_head": "20308590aac1b135cde3e1d83b686f0bb691d432",
+      "sweep_recorded_git_head": "fcb3e09588092cbdd6e6e51aef6cb3446e09bc15",
       "raster_backend": "native-skia",
       "document_page_counts": {
         "rhwp": 1,
@@ -5479,7 +5479,7 @@
       "dpi": 96,
       "font_supply_sha256": "f98e838ce6689e18c0a1933b3685e3034bf7db499d2a14f3e4e2b2611f687300",
       "font_program_count": 52,
-      "sweep_recorded_git_head": "20308590aac1b135cde3e1d83b686f0bb691d432",
+      "sweep_recorded_git_head": "fcb3e09588092cbdd6e6e51aef6cb3446e09bc15",
       "raster_backend": "native-skia",
       "document_page_counts": {
         "rhwp": 609,
@@ -5514,7 +5514,7 @@
       "dpi": 96,
       "font_supply_sha256": "8570f4c4cda452ee071adfadd16671490f723d59d96397698911a7810059b092",
       "font_program_count": 203,
-      "sweep_recorded_git_head": "a3b3ee3d5a154cadb0477cd85713d457720a56da",
+      "sweep_recorded_git_head": "2c6e366f0b0aa9f24a885076c5c76de471052f4b",
       "raster_backend": "wasm-canvas2d",
       "document_page_counts": {
         "rhwp": 4,
@@ -5546,7 +5546,7 @@
       "dpi": 96,
       "font_supply_sha256": "f7bd6a91261eeb4e65bd7bae198ad81da8bde94022ac02a1568fbffbce297e8d",
       "font_program_count": 1,
-      "sweep_recorded_git_head": "a3b3ee3d5a154cadb0477cd85713d457720a56da",
+      "sweep_recorded_git_head": "2c6e366f0b0aa9f24a885076c5c76de471052f4b",
       "raster_backend": "wasm-canvas2d",
       "document_page_counts": {
         "rhwp": 1,
@@ -5581,7 +5581,7 @@
       "dpi": 96,
       "font_supply_sha256": "a86462c9b8d56d19801bcd1723782cd14fc1e9733d7ad4d48398cdabfbcaf345",
       "font_program_count": 50,
-      "sweep_recorded_git_head": "a3b3ee3d5a154cadb0477cd85713d457720a56da",
+      "sweep_recorded_git_head": "2c6e366f0b0aa9f24a885076c5c76de471052f4b",
       "raster_backend": "wasm-canvas2d",
       "document_page_counts": {
         "rhwp": 383,
@@ -5613,7 +5613,7 @@
       "dpi": 96,
       "font_supply_sha256": "529bd3ec8959ab2d87ee1da789f618d02364ed9f99bec3c5b3556a44240f0900",
       "font_program_count": 5,
-      "sweep_recorded_git_head": "a62f998ee7418ca9143160879ac0f7fc062fbf07",
+      "sweep_recorded_git_head": "6b7d2a027fcc765b45c5c49cfd712b4bb28929eb",
       "raster_backend": "wasm-canvas2d",
       "document_page_counts": {
         "rhwp": 1,
@@ -5648,7 +5648,7 @@
       "dpi": 96,
       "font_supply_sha256": "478e2489332c65c96529fa6bdafb0608a903476e14c63b14ffdf621a1ca0cee0",
       "font_program_count": 61,
-      "sweep_recorded_git_head": "a62f998ee7418ca9143160879ac0f7fc062fbf07",
+      "sweep_recorded_git_head": "6b7d2a027fcc765b45c5c49cfd712b4bb28929eb",
       "raster_backend": "wasm-canvas2d",
       "document_page_counts": {
         "rhwp": 64,
@@ -5683,7 +5683,7 @@
       "dpi": 96,
       "font_supply_sha256": "478e2489332c65c96529fa6bdafb0608a903476e14c63b14ffdf621a1ca0cee0",
       "font_program_count": 61,
-      "sweep_recorded_git_head": "a62f998ee7418ca9143160879ac0f7fc062fbf07",
+      "sweep_recorded_git_head": "6b7d2a027fcc765b45c5c49cfd712b4bb28929eb",
       "raster_backend": "wasm-canvas2d",
       "document_page_counts": {
         "rhwp": 64,
@@ -5715,7 +5715,7 @@
       "dpi": 96,
       "font_supply_sha256": "f7bd6a91261eeb4e65bd7bae198ad81da8bde94022ac02a1568fbffbce297e8d",
       "font_program_count": 1,
-      "sweep_recorded_git_head": "a62f998ee7418ca9143160879ac0f7fc062fbf07",
+      "sweep_recorded_git_head": "6b7d2a027fcc765b45c5c49cfd712b4bb28929eb",
       "raster_backend": "wasm-canvas2d",
       "document_page_counts": {
         "rhwp": 1,
@@ -5747,7 +5747,7 @@
       "dpi": 96,
       "font_supply_sha256": "f7bd6a91261eeb4e65bd7bae198ad81da8bde94022ac02a1568fbffbce297e8d",
       "font_program_count": 1,
-      "sweep_recorded_git_head": "a62f998ee7418ca9143160879ac0f7fc062fbf07",
+      "sweep_recorded_git_head": "6b7d2a027fcc765b45c5c49cfd712b4bb28929eb",
       "raster_backend": "wasm-canvas2d",
       "document_page_counts": {
         "rhwp": 1,
@@ -5782,7 +5782,7 @@
       "dpi": 96,
       "font_supply_sha256": "d2d583156de8c7307775858c7ad344517609543566d701ab197a532a96ec2e42",
       "font_program_count": 43,
-      "sweep_recorded_git_head": "a62f998ee7418ca9143160879ac0f7fc062fbf07",
+      "sweep_recorded_git_head": "6b7d2a027fcc765b45c5c49cfd712b4bb28929eb",
       "raster_backend": "wasm-canvas2d",
       "document_page_counts": {
         "rhwp": 9,
@@ -5814,7 +5814,7 @@
       "dpi": 96,
       "font_supply_sha256": "c41074e233d21f4a1cd80087bf37c9391ced5976c2aa79b0c24291585e26f826",
       "font_program_count": 46,
-      "sweep_recorded_git_head": "a62f998ee7418ca9143160879ac0f7fc062fbf07",
+      "sweep_recorded_git_head": "6b7d2a027fcc765b45c5c49cfd712b4bb28929eb",
       "raster_backend": "wasm-canvas2d",
       "document_page_counts": {
         "rhwp": 4,
@@ -5849,7 +5849,7 @@
       "dpi": 96,
       "font_supply_sha256": "a500efb6a3a1aa3a68044ae3c49ba8326c1acf30819706c88797e91a99b81b82",
       "font_program_count": 22,
-      "sweep_recorded_git_head": "a62f998ee7418ca9143160879ac0f7fc062fbf07",
+      "sweep_recorded_git_head": "6b7d2a027fcc765b45c5c49cfd712b4bb28929eb",
       "raster_backend": "wasm-canvas2d",
       "document_page_counts": {
         "rhwp": 17,
@@ -5884,7 +5884,7 @@
       "dpi": 96,
       "font_supply_sha256": "478e2489332c65c96529fa6bdafb0608a903476e14c63b14ffdf621a1ca0cee0",
       "font_program_count": 61,
-      "sweep_recorded_git_head": "a62f998ee7418ca9143160879ac0f7fc062fbf07",
+      "sweep_recorded_git_head": "6b7d2a027fcc765b45c5c49cfd712b4bb28929eb",
       "raster_backend": "wasm-canvas2d",
       "document_page_counts": {
         "rhwp": 64,
@@ -5919,7 +5919,7 @@
       "dpi": 96,
       "font_supply_sha256": "a86462c9b8d56d19801bcd1723782cd14fc1e9733d7ad4d48398cdabfbcaf345",
       "font_program_count": 50,
-      "sweep_recorded_git_head": "4c658bf8094582272559f6c7407cef0fc8049990",
+      "sweep_recorded_git_head": "6b7d2a027fcc765b45c5c49cfd712b4bb28929eb",
       "raster_backend": "wasm-canvas2d",
       "document_page_counts": {
         "rhwp": 383,
@@ -5951,7 +5951,7 @@
       "dpi": 96,
       "font_supply_sha256": "630e3b12b7cf183cfae3b40868c292593f4f20efdb03d1d393a3d8f6fff48f37",
       "font_program_count": 27,
-      "sweep_recorded_git_head": "6b4db5808f3562c64ce3b7bb6e55c0cc46e9e3ea",
+      "sweep_recorded_git_head": "fcb3e09588092cbdd6e6e51aef6cb3446e09bc15",
       "raster_backend": "wasm-canvas2d",
       "document_page_counts": {
         "rhwp": 6,
@@ -5983,7 +5983,7 @@
       "dpi": 96,
       "font_supply_sha256": "e21047cd30c58518afbfd174be1bf246f6ea4c2119e7c6c3048c1e1d61a8d263",
       "font_program_count": 66,
-      "sweep_recorded_git_head": "6b4db5808f3562c64ce3b7bb6e55c0cc46e9e3ea",
+      "sweep_recorded_git_head": "fcb3e09588092cbdd6e6e51aef6cb3446e09bc15",
       "raster_backend": "wasm-canvas2d",
       "document_page_counts": {
         "rhwp": 763,
@@ -6015,7 +6015,7 @@
       "dpi": 96,
       "font_supply_sha256": "c41074e233d21f4a1cd80087bf37c9391ced5976c2aa79b0c24291585e26f826",
       "font_program_count": 46,
-      "sweep_recorded_git_head": "20308590aac1b135cde3e1d83b686f0bb691d432",
+      "sweep_recorded_git_head": "c04d823caaaa09d2c0a1f8087f147c878937d7b4",
       "raster_backend": "wasm-canvas2d",
       "document_page_counts": {
         "rhwp": 4,
@@ -6047,7 +6047,7 @@
       "dpi": 96,
       "font_supply_sha256": "f7bd6a91261eeb4e65bd7bae198ad81da8bde94022ac02a1568fbffbce297e8d",
       "font_program_count": 1,
-      "sweep_recorded_git_head": "20308590aac1b135cde3e1d83b686f0bb691d432",
+      "sweep_recorded_git_head": "c04d823caaaa09d2c0a1f8087f147c878937d7b4",
       "raster_backend": "wasm-canvas2d",
       "document_page_counts": {
         "rhwp": 1,
@@ -6079,7 +6079,7 @@
       "dpi": 96,
       "font_supply_sha256": "f7bd6a91261eeb4e65bd7bae198ad81da8bde94022ac02a1568fbffbce297e8d",
       "font_program_count": 1,
-      "sweep_recorded_git_head": "20308590aac1b135cde3e1d83b686f0bb691d432",
+      "sweep_recorded_git_head": "c04d823caaaa09d2c0a1f8087f147c878937d7b4",
       "raster_backend": "wasm-canvas2d",
       "document_page_counts": {
         "rhwp": 1,
@@ -6114,7 +6114,7 @@
       "dpi": 96,
       "font_supply_sha256": "a858a9d34d8d79d14a8f94abc26bb8c0001e1b2eb7c75816929394f602d97381",
       "font_program_count": 48,
-      "sweep_recorded_git_head": "20308590aac1b135cde3e1d83b686f0bb691d432",
+      "sweep_recorded_git_head": "c04d823caaaa09d2c0a1f8087f147c878937d7b4",
       "raster_backend": "wasm-canvas2d",
       "document_page_counts": {
         "rhwp": 103,
@@ -6146,7 +6146,7 @@
       "dpi": 96,
       "font_supply_sha256": "91e2f2fcf5ff98d59ac837d1085385975ef3258c2da1bb3e2f572beecb240926",
       "font_program_count": 11,
-      "sweep_recorded_git_head": "20308590aac1b135cde3e1d83b686f0bb691d432",
+      "sweep_recorded_git_head": "c04d823caaaa09d2c0a1f8087f147c878937d7b4",
       "raster_backend": "wasm-canvas2d",
       "document_page_counts": {
         "rhwp": 71,
@@ -6178,7 +6178,7 @@
       "dpi": 96,
       "font_supply_sha256": "0c5cf4aa55e117c8fcaad195b018c21a1297c55fa3d13651afeed1ad07a15b45",
       "font_program_count": 10,
-      "sweep_recorded_git_head": "20308590aac1b135cde3e1d83b686f0bb691d432",
+      "sweep_recorded_git_head": "c04d823caaaa09d2c0a1f8087f147c878937d7b4",
       "raster_backend": "wasm-canvas2d",
       "document_page_counts": {
         "rhwp": 3,
@@ -6213,7 +6213,7 @@
       "dpi": 96,
       "font_supply_sha256": "c7b0a9f8fbd302d446e41f5c28865edfc6e6b21839700af3230448f2d9685699",
       "font_program_count": 11,
-      "sweep_recorded_git_head": "20308590aac1b135cde3e1d83b686f0bb691d432",
+      "sweep_recorded_git_head": "c04d823caaaa09d2c0a1f8087f147c878937d7b4",
       "raster_backend": "wasm-canvas2d",
       "document_page_counts": {
         "rhwp": 74,
@@ -6245,7 +6245,7 @@
       "dpi": 96,
       "font_supply_sha256": "0c5cf4aa55e117c8fcaad195b018c21a1297c55fa3d13651afeed1ad07a15b45",
       "font_program_count": 10,
-      "sweep_recorded_git_head": "20308590aac1b135cde3e1d83b686f0bb691d432",
+      "sweep_recorded_git_head": "c04d823caaaa09d2c0a1f8087f147c878937d7b4",
       "raster_backend": "wasm-canvas2d",
       "document_page_counts": {
         "rhwp": 1,
@@ -6280,7 +6280,7 @@
       "dpi": 96,
       "font_supply_sha256": "b28a4e1ce8da661aaa20eea861d56cfdc868049d8b2e8d131fe1db8dda9a8fea",
       "font_program_count": 53,
-      "sweep_recorded_git_head": "5f98e9c4d373ad2f6477e71234b1401f8d6fc750",
+      "sweep_recorded_git_head": "c04d823caaaa09d2c0a1f8087f147c878937d7b4",
       "raster_backend": "wasm-canvas2d",
       "document_page_counts": {
         "rhwp": 609,
