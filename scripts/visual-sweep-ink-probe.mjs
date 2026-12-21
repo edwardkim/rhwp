@@ -2,15 +2,25 @@
 // No byte from these rerenders enters the measured PNG or the print tree.
 import {readFontProbe} from './visual-sweep-font-probe.mjs';
 
+export function inkProbeSettings(env) {
+  if (!env.RHWP_REVIEW_INK_PIXELS && !env.RHWP_REVIEW_INK_PROGRAMS) return null;
+  if (env.RHWP_REVIEW_FONT_GLYPH) throw Error('Run the CSS and ink probes separately');
+  const pages = JSON.parse(env.RHWP_REVIEW_INK_PIXELS || 'null');
+  if (!pages || typeof pages !== 'object' || Array.isArray(pages) || !Object.keys(pages).length ||
+      Object.entries(pages).some(([page, targets]) => !/^[1-9]\d*$/.test(page) ||
+        !Number.isSafeInteger(Number(page)) || !Array.isArray(targets) || !targets.length || targets.length > 128)) {
+    throw Error('Set RHWP_REVIEW_INK_PIXELS to a map of 1-based pages to 1–128 samples each');
+  }
+  return {pages, programs: JSON.parse(env.RHWP_REVIEW_INK_PROGRAMS || '[]')};
+}
+
 // Only the function below runs inside Chromium. Keep all its dependencies local.
-export async function inspectInk({number, scale, targets, alternatives}) {
+async function inspectInk({number, scale, targets, alternatives}) {
   const source = document.getElementById('page');
   const {width, height} = source;
   const documentCore = globalThis.sweepDocument;
-  if (!Array.isArray(targets) || !targets.length || targets.length > 128) {
-    throw Error('Select 1 to 128 ink samples per page');
-  }
-  for (const {x, y, glyph} of targets) {
+  for (const target of targets) {
+    const {x, y, glyph} = target ?? {};
     if (![x, y].every(Number.isInteger) || x < 0 || x >= width || y < 0 || y >= height ||
         typeof glyph !== 'string' || Array.from(glyph).length !== 1) throw Error('Invalid ink sample');
   }
@@ -26,33 +36,19 @@ export async function inspectInk({number, scale, targets, alternatives}) {
     return Math.round((value * alpha + 255 * (255 - alpha)) / 255);
   };
   const originalLevels = targets.map(({x, y}) => level(before, (width * y + x) * 4));
+  const indexed = targets.map(({x, y, glyph}, i) => ({x, y, glyph, i}));
   const calls = [];
   const jobs = [];
-  const methods = ['fillText', 'strokeText'];
-  const prototype = CanvasRenderingContext2D.prototype;
-  const originals = new Map(methods.map(name => [name, prototype[name]]));
   const programs = [];
-  let canvas, count, skip, first, forced;
-  function replay(omitted, record, override) {
-    canvas = document.createElement('canvas');
+  function replay(skip, first, forced) {
+    const canvas = document.createElement('canvas');
     const context = canvas.getContext('2d', {willReadFrequently: true});
     if (!context.getContextAttributes().willReadFrequently) throw Error('Missing repeated readback');
-    count = 0;
-    skip = omitted;
-    first = record;
-    forced = override;
-    documentCore.renderPageToCanvasFilteredWithProfile(number - 1, canvas, scale, 'all', 'print');
-    if (canvas.width !== width || canvas.height !== height || count !== calls.length) {
-      throw Error('Print replay changed dimensions or draw order');
-    }
-    const after = rgba(canvas);
-    if (omitted === -1 && !after.every((v, i) => before[i] === v)) throw Error('Control replay did not match the original frame');
-    return after;
-  }
-  try {
-    for (const [method, draw] of originals) {
-      prototype[method] = function (...args) {
-        if (this.canvas !== canvas) return draw.apply(this, args);
+    let count = 0;
+    // Intercept only this replay. The captured Canvas and other contexts keep their own methods.
+    for (const method of ['fillText', 'strokeText']) {
+      const draw = context[method];
+      context[method] = function (...args) {
         const id = count++;
         const [text, x, y] = args;
         const transform = this.getTransform();
@@ -60,7 +56,7 @@ export async function inspectInk({number, scale, targets, alternatives}) {
         if (!first && calls[id] !== signature) throw Error('Text calls changed during ink inspection');
         if (first) {
           calls.push(signature);
-          const interested = targets.filter(t => String(text).includes(t.glyph));
+          const interested = indexed.filter(t => String(text).includes(t.glyph));
           if (interested.length) {
             const measure = this.measureText(String(text));
             const xs = [x - measure.actualBoundingBoxLeft, x + measure.actualBoundingBoxRight];
@@ -74,7 +70,8 @@ export async function inspectInk({number, scale, targets, alternatives}) {
               t.y >= limits[1] - 10 && t.y <= limits[3] + 10);
             if (near.length) {
               jobs.push({id, method, length: Array.from(String(text)).length, font: this.font,
-                glyphs: [...new Set(near.map(t => t.glyph))], origin: [origin.x, origin.y], limits});
+                glyphs: [...new Set(near.map(t => t.glyph))], targetIndices: near.map(t => t.i),
+                origin: [origin.x, origin.y], limits});
             }
           }
         }
@@ -91,6 +88,19 @@ export async function inspectInk({number, scale, targets, alternatives}) {
         }
       };
     }
+    documentCore.renderPageToCanvasFilteredWithProfile(number - 1, canvas, scale, 'all', 'print');
+    if (canvas.width !== width || canvas.height !== height || count !== calls.length) {
+      throw Error('Print replay changed dimensions or draw order');
+    }
+    const after = rgba(canvas);
+    if (skip === -1 && !after.every((v, i) => before[i] === v)) throw Error('Control replay did not match the original frame');
+    return after;
+  }
+  // The exporter observes Canvas font assignments while preparing the print page.
+  // A temporary font alias must never enter the worker's observed supply.
+  const requested = globalThis.sweepRequestedFonts;
+  if (requested) globalThis.sweepRequestedFonts = new Set();
+  try {
     replay(-1, true);
     if (!calls.length || jobs.length > 96) throw Error('Select a smaller ink neighborhood or verify canvas text calls');
     if (jobs.length * alternatives.length > 128) throw Error('Too many single-call font controls');
@@ -120,8 +130,9 @@ export async function inspectInk({number, scale, targets, alternatives}) {
       job.changed = changed;
       job.removed = removed.length;
       job.samples = [];
-      targets.forEach(({x, y, glyph}, i) => {
-        if (!job.glyphs.includes(glyph) || !removed.length) return;
+      // Multiple occurrences of the same glyph can be far apart on a page.
+      for (const i of removed.length ? job.targetIndices : []) {
+        const {x, y} = targets[i];
         let d2 = Infinity;
         const nearest = [];
         for (const [rx, ry] of removed) {
@@ -134,7 +145,7 @@ export async function inspectInk({number, scale, targets, alternatives}) {
         }
         const to = level(after, (width * y + x) * 4);
         job.samples.push({i, after: to, d2, nearest: nearest[0], tied: nearest.slice(1)});
-      });
+      }
       job.controls = [];
       if (job.length === 1 && changed) {
         const prefix = job.font.match(/^.*?\dpx\s+/)?.[0];
@@ -151,11 +162,13 @@ export async function inspectInk({number, scale, targets, alternatives}) {
       }
     }
     replay(-1, false);
-    return {number, width, height, calls: calls.length, targets, originalLevels, jobs};
+    const trace = {number, width, height, calls: calls.length, targets, originalLevels, jobs};
+    return {trace, faces: programs.map(p => p.face)};
+  } catch (error) {
+    for (const {face} of programs) document.fonts.delete(face);
+    throw error;
   } finally {
-    for (const [method, draw] of originals) prototype[method] = draw;
-    // The caller checks the temporary aliases with CDP, then removes them before the next page.
-    globalThis.reviewInkFaces = programs.map(p => p.face);
+    if (requested) globalThis.sweepRequestedFonts = requested;
   }
 }
 
@@ -171,22 +184,25 @@ export async function readInkProbe(page, input, ids, supplied, loaded) {
     const {url, weight, style} = record;
     return {sha256, url, weight, style};
   });
+  // Keep the temporary faces alive only while CDP resolves the CSS requests.
+  const result = await page.evaluateHandle(inspectInk, {...input, alternatives});
   try {
-    const trace = await page.evaluate(inspectInk, {...input, alternatives});
+    const trace = await result.evaluate(value => value.trace);
     trace.resolved = [];
     // CSS on a span is supporting evidence. Compare RGBA from each actual Canvas call too.
     for (const symbol of new Set(input.targets.map(t => t.glyph))) {
       const requested = trace.jobs.filter(job => job.glyphs.includes(symbol))
         .flatMap(job => [job.font, ...job.controls.map(c => c.css)]);
-      await page.evaluate(fonts => { globalThis.reviewGlyphRequests = new Set(fonts); }, requested);
-      trace.resolved.push(await readFontProbe(page, symbol));
+      trace.resolved.push(await readFontProbe(page, symbol, requested));
     }
     return trace;
   } finally {
-    await page.evaluate(() => {
-      for (const face of globalThis.reviewInkFaces ?? []) document.fonts.delete(face);
-      delete globalThis.reviewInkFaces;
-      delete globalThis.reviewGlyphRequests;
-    });
+    try {
+      await result.evaluate(({faces}) => {
+        for (const face of faces) document.fonts.delete(face);
+      });
+    } finally {
+      await result.dispose();
+    }
   }
 }
