@@ -1,14 +1,28 @@
 import type { CommandServices } from '@/command/types';
+import type { InputHandler } from '@/engine/input-handler';
 import type { SearchResult, ReplaceResult, ReplaceAllResult } from '@/core/types';
 
 import { t } from '../i18n/index.ts';
 export type FindMode = 'find' | 'replace';
 
+/** searchText는 기준 위치보다 뒤에서 시작하는 매치만 찾는다.
+ * 선택의 끝은 열린 경계라서 바로 이어지는 다음 낱말의 시작일 수 있다. */
+export function nextSearchPosition(ih: InputHandler) {
+  const pos = ih.getCursorPosition();
+  const selection = ih.getSelection();
+  if (selection && selection.start.sectionIndex === pos.sectionIndex
+      && selection.start.paragraphIndex === pos.paragraphIndex
+      && selection.start.charOffset < pos.charOffset && selection.end.charOffset === pos.charOffset) {
+    return { ...pos, charOffset: pos.charOffset - 1 };
+  }
+  return pos;
+}
+
 /**
  * [#3865] 검색 히트로 커서를 옮기고 매치를 선택 표시한다.
  *
- * 찾기 대화상자와 대화상자 없는 "찾기 다음"(F3) 이 **같은 이동 규칙을 써야** 한다.
- * 한쪽만 셀을 다루면 같은 문서에서 Ctrl+F 는 표 안을 찾는데 F3 는 못 찾는 상태가 된다.
+ * 찾기 대화상자와 대화상자 없는 다시 찾기(Ctrl+L)는 같은 이동 규칙을 쓴다.
+ * 한쪽만 셀을 다루면 같은 문서에서 Ctrl+F 는 표 안을 찾는데 Ctrl+L은 못 찾는 상태가 된다.
  *
  * 표 셀 매치는 `cellContext` 가 셀 안 문단을 지목한다. 이때 `paragraphIndex` 는 표가
  * 놓인 바깥 문단이고, 실제 캐럿 위치는 `cellIndex` 계열 필드가 정한다.
@@ -388,7 +402,7 @@ export class FindDialog {
 
     const ih = this.services.getInputHandler();
     if (!ih) return;
-    const pos = ih.getCursorPosition();
+    const pos = forward ? nextSearchPosition(ih) : ih.getCursorPosition();
 
     // 역방향 검색 시: 현재 선택 영역의 시작 위치를 기준으로 해야
     // 현재 매치를 건너뛰고 이전 매치를 찾을 수 있다.

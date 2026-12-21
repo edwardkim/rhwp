@@ -1,0 +1,193 @@
+input	source	query	action	output	round	count	codepoints	bold_positions
+mixed	hwp	PUA	find	hwp	1	2	F53A AE00 20 2F 20 1112 119E 11AB AE00	5,6,7,8
+mixed	hwp	PUA	find	hwp	2	2	F53A AE00 20 2F 20 1112 119E 11AB AE00	5,6,7,8
+mixed	hwp	PUA	find	hwpx	1	2	F53A AE00 20 2F 20 1112 119E 11AB AE00	5,6,7,8
+mixed	hwp	PUA	find	hwpx	2	2	F53A AE00 20 2F 20 1112 119E 11AB AE00	5,6,7,8
+mixed	hwp	PUA	first	hwp	1	1	BC14 AFC8 20 2F 20 1112 119E 11AB AE00	5,6,7,8
+mixed	hwp	PUA	first	hwp	2	1	BC14 AFC8 20 2F 20 1112 119E 11AB AE00	5,6,7,8
+mixed	hwp	PUA	first	hwpx	1	1	BC14 AFC8 20 2F 20 1112 119E 11AB AE00	5,6,7,8
+mixed	hwp	PUA	first	hwpx	2	1	BC14 AFC8 20 2F 20 1112 119E 11AB AE00	5,6,7,8
+mixed	hwp	PUA	second	hwp	1	1	F53A AE00 20 2F 20 BC14 AFC8	5,6
+mixed	hwp	PUA	second	hwp	2	1	F53A AE00 20 2F 20 BC14 AFC8	5,6
+mixed	hwp	PUA	second	hwpx	1	1	F53A AE00 20 2F 20 BC14 AFC8	5,6
+mixed	hwp	PUA	second	hwpx	2	1	F53A AE00 20 2F 20 BC14 AFC8	5,6
+mixed	hwp	PUA	all	hwp	1	0	BC14 AFC8 20 2F 20 BC14 AFC8	5,6
+mixed	hwp	PUA	all	hwp	2	0	BC14 AFC8 20 2F 20 BC14 AFC8	5,6
+mixed	hwp	PUA	all	hwpx	1	0	BC14 AFC8 20 2F 20 BC14 AFC8	5,6
+mixed	hwp	PUA	all	hwpx	2	0	BC14 AFC8 20 2F 20 BC14 AFC8	5,6
+mixed	hwp	jamo	find	hwp	1	2	F53A AE00 20 2F 20 1112 119E 11AB AE00	5,6,7,8
+mixed	hwp	jamo	find	hwp	2	2	F53A AE00 20 2F 20 1112 119E 11AB AE00	5,6,7,8
+mixed	hwp	jamo	find	hwpx	1	2	F53A AE00 20 2F 20 1112 119E 11AB AE00	5,6,7,8
+mixed	hwp	jamo	find	hwpx	2	2	F53A AE00 20 2F 20 1112 119E 11AB AE00	5,6,7,8
+mixed	hwp	jamo	first	hwp	1	1	BC14 AFC8 20 2F 20 1112 119E 11AB AE00	5,6,7,8
+mixed	hwp	jamo	first	hwp	2	1	BC14 AFC8 20 2F 20 1112 119E 11AB AE00	5,6,7,8
+mixed	hwp	jamo	first	hwpx	1	1	BC14 AFC8 20 2F 20 1112 119E 11AB AE00	5,6,7,8
+mixed	hwp	jamo	first	hwpx	2	1	BC14 AFC8 20 2F 20 1112 119E 11AB AE00	5,6,7,8
+mixed	hwp	jamo	second	hwp	1	1	F53A AE00 20 2F 20 BC14 AFC8	5,6
+mixed	hwp	jamo	second	hwp	2	1	F53A AE00 20 2F 20 BC14 AFC8	5,6
+mixed	hwp	jamo	second	hwpx	1	1	F53A AE00 20 2F 20 BC14 AFC8	5,6
+mixed	hwp	jamo	second	hwpx	2	1	F53A AE00 20 2F 20 BC14 AFC8	5,6
+mixed	hwp	jamo	all	hwp	1	0	BC14 AFC8 20 2F 20 BC14 AFC8	5,6
+mixed	hwp	jamo	all	hwp	2	0	BC14 AFC8 20 2F 20 BC14 AFC8	5,6
+mixed	hwp	jamo	all	hwpx	1	0	BC14 AFC8 20 2F 20 BC14 AFC8	5,6
+mixed	hwp	jamo	all	hwpx	2	0	BC14 AFC8 20 2F 20 BC14 AFC8	5,6
+mixed	hwpx	PUA	find	hwp	1	2	F53A AE00 20 2F 20 1112 119E 11AB AE00	5,6,7,8
+mixed	hwpx	PUA	find	hwp	2	2	F53A AE00 20 2F 20 1112 119E 11AB AE00	5,6,7,8
+mixed	hwpx	PUA	find	hwpx	1	2	F53A AE00 20 2F 20 1112 119E 11AB AE00	5,6,7,8
+mixed	hwpx	PUA	find	hwpx	2	2	F53A AE00 20 2F 20 1112 119E 11AB AE00	5,6,7,8
+mixed	hwpx	PUA	first	hwp	1	1	BC14 AFC8 20 2F 20 1112 119E 11AB AE00	5,6,7,8
+mixed	hwpx	PUA	first	hwp	2	1	BC14 AFC8 20 2F 20 1112 119E 11AB AE00	5,6,7,8
+mixed	hwpx	PUA	first	hwpx	1	1	BC14 AFC8 20 2F 20 1112 119E 11AB AE00	5,6,7,8
+mixed	hwpx	PUA	first	hwpx	2	1	BC14 AFC8 20 2F 20 1112 119E 11AB AE00	5,6,7,8
+mixed	hwpx	PUA	second	hwp	1	1	F53A AE00 20 2F 20 BC14 AFC8	5,6
+mixed	hwpx	PUA	second	hwp	2	1	F53A AE00 20 2F 20 BC14 AFC8	5,6
+mixed	hwpx	PUA	second	hwpx	1	1	F53A AE00 20 2F 20 BC14 AFC8	5,6
+mixed	hwpx	PUA	second	hwpx	2	1	F53A AE00 20 2F 20 BC14 AFC8	5,6
+mixed	hwpx	PUA	all	hwp	1	0	BC14 AFC8 20 2F 20 BC14 AFC8	5,6
+mixed	hwpx	PUA	all	hwp	2	0	BC14 AFC8 20 2F 20 BC14 AFC8	5,6
+mixed	hwpx	PUA	all	hwpx	1	0	BC14 AFC8 20 2F 20 BC14 AFC8	5,6
+mixed	hwpx	PUA	all	hwpx	2	0	BC14 AFC8 20 2F 20 BC14 AFC8	5,6
+mixed	hwpx	jamo	find	hwp	1	2	F53A AE00 20 2F 20 1112 119E 11AB AE00	5,6,7,8
+mixed	hwpx	jamo	find	hwp	2	2	F53A AE00 20 2F 20 1112 119E 11AB AE00	5,6,7,8
+mixed	hwpx	jamo	find	hwpx	1	2	F53A AE00 20 2F 20 1112 119E 11AB AE00	5,6,7,8
+mixed	hwpx	jamo	find	hwpx	2	2	F53A AE00 20 2F 20 1112 119E 11AB AE00	5,6,7,8
+mixed	hwpx	jamo	first	hwp	1	1	BC14 AFC8 20 2F 20 1112 119E 11AB AE00	5,6,7,8
+mixed	hwpx	jamo	first	hwp	2	1	BC14 AFC8 20 2F 20 1112 119E 11AB AE00	5,6,7,8
+mixed	hwpx	jamo	first	hwpx	1	1	BC14 AFC8 20 2F 20 1112 119E 11AB AE00	5,6,7,8
+mixed	hwpx	jamo	first	hwpx	2	1	BC14 AFC8 20 2F 20 1112 119E 11AB AE00	5,6,7,8
+mixed	hwpx	jamo	second	hwp	1	1	F53A AE00 20 2F 20 BC14 AFC8	5,6
+mixed	hwpx	jamo	second	hwp	2	1	F53A AE00 20 2F 20 BC14 AFC8	5,6
+mixed	hwpx	jamo	second	hwpx	1	1	F53A AE00 20 2F 20 BC14 AFC8	5,6
+mixed	hwpx	jamo	second	hwpx	2	1	F53A AE00 20 2F 20 BC14 AFC8	5,6
+mixed	hwpx	jamo	all	hwp	1	0	BC14 AFC8 20 2F 20 BC14 AFC8	5,6
+mixed	hwpx	jamo	all	hwp	2	0	BC14 AFC8 20 2F 20 BC14 AFC8	5,6
+mixed	hwpx	jamo	all	hwpx	1	0	BC14 AFC8 20 2F 20 BC14 AFC8	5,6
+mixed	hwpx	jamo	all	hwpx	2	0	BC14 AFC8 20 2F 20 BC14 AFC8	5,6
+pua-twice	hwp	PUA	find	hwp	1	2	F53A AE00 20 2F 20 F53A AE00	5,6
+pua-twice	hwp	PUA	find	hwp	2	2	F53A AE00 20 2F 20 F53A AE00	5,6
+pua-twice	hwp	PUA	find	hwpx	1	2	F53A AE00 20 2F 20 F53A AE00	5,6
+pua-twice	hwp	PUA	find	hwpx	2	2	F53A AE00 20 2F 20 F53A AE00	5,6
+pua-twice	hwp	PUA	first	hwp	1	1	BC14 AFC8 20 2F 20 F53A AE00	5,6
+pua-twice	hwp	PUA	first	hwp	2	1	BC14 AFC8 20 2F 20 F53A AE00	5,6
+pua-twice	hwp	PUA	first	hwpx	1	1	BC14 AFC8 20 2F 20 F53A AE00	5,6
+pua-twice	hwp	PUA	first	hwpx	2	1	BC14 AFC8 20 2F 20 F53A AE00	5,6
+pua-twice	hwp	PUA	second	hwp	1	1	F53A AE00 20 2F 20 BC14 AFC8	5,6
+pua-twice	hwp	PUA	second	hwp	2	1	F53A AE00 20 2F 20 BC14 AFC8	5,6
+pua-twice	hwp	PUA	second	hwpx	1	1	F53A AE00 20 2F 20 BC14 AFC8	5,6
+pua-twice	hwp	PUA	second	hwpx	2	1	F53A AE00 20 2F 20 BC14 AFC8	5,6
+pua-twice	hwp	PUA	all	hwp	1	0	BC14 AFC8 20 2F 20 BC14 AFC8	5,6
+pua-twice	hwp	PUA	all	hwp	2	0	BC14 AFC8 20 2F 20 BC14 AFC8	5,6
+pua-twice	hwp	PUA	all	hwpx	1	0	BC14 AFC8 20 2F 20 BC14 AFC8	5,6
+pua-twice	hwp	PUA	all	hwpx	2	0	BC14 AFC8 20 2F 20 BC14 AFC8	5,6
+pua-twice	hwp	jamo	find	hwp	1	2	F53A AE00 20 2F 20 F53A AE00	5,6
+pua-twice	hwp	jamo	find	hwp	2	2	F53A AE00 20 2F 20 F53A AE00	5,6
+pua-twice	hwp	jamo	find	hwpx	1	2	F53A AE00 20 2F 20 F53A AE00	5,6
+pua-twice	hwp	jamo	find	hwpx	2	2	F53A AE00 20 2F 20 F53A AE00	5,6
+pua-twice	hwp	jamo	first	hwp	1	1	BC14 AFC8 20 2F 20 F53A AE00	5,6
+pua-twice	hwp	jamo	first	hwp	2	1	BC14 AFC8 20 2F 20 F53A AE00	5,6
+pua-twice	hwp	jamo	first	hwpx	1	1	BC14 AFC8 20 2F 20 F53A AE00	5,6
+pua-twice	hwp	jamo	first	hwpx	2	1	BC14 AFC8 20 2F 20 F53A AE00	5,6
+pua-twice	hwp	jamo	second	hwp	1	1	F53A AE00 20 2F 20 BC14 AFC8	5,6
+pua-twice	hwp	jamo	second	hwp	2	1	F53A AE00 20 2F 20 BC14 AFC8	5,6
+pua-twice	hwp	jamo	second	hwpx	1	1	F53A AE00 20 2F 20 BC14 AFC8	5,6
+pua-twice	hwp	jamo	second	hwpx	2	1	F53A AE00 20 2F 20 BC14 AFC8	5,6
+pua-twice	hwp	jamo	all	hwp	1	0	BC14 AFC8 20 2F 20 BC14 AFC8	5,6
+pua-twice	hwp	jamo	all	hwp	2	0	BC14 AFC8 20 2F 20 BC14 AFC8	5,6
+pua-twice	hwp	jamo	all	hwpx	1	0	BC14 AFC8 20 2F 20 BC14 AFC8	5,6
+pua-twice	hwp	jamo	all	hwpx	2	0	BC14 AFC8 20 2F 20 BC14 AFC8	5,6
+pua-twice	hwpx	PUA	find	hwp	1	2	F53A AE00 20 2F 20 F53A AE00	5,6
+pua-twice	hwpx	PUA	find	hwp	2	2	F53A AE00 20 2F 20 F53A AE00	5,6
+pua-twice	hwpx	PUA	find	hwpx	1	2	F53A AE00 20 2F 20 F53A AE00	5,6
+pua-twice	hwpx	PUA	find	hwpx	2	2	F53A AE00 20 2F 20 F53A AE00	5,6
+pua-twice	hwpx	PUA	first	hwp	1	1	BC14 AFC8 20 2F 20 F53A AE00	5,6
+pua-twice	hwpx	PUA	first	hwp	2	1	BC14 AFC8 20 2F 20 F53A AE00	5,6
+pua-twice	hwpx	PUA	first	hwpx	1	1	BC14 AFC8 20 2F 20 F53A AE00	5,6
+pua-twice	hwpx	PUA	first	hwpx	2	1	BC14 AFC8 20 2F 20 F53A AE00	5,6
+pua-twice	hwpx	PUA	second	hwp	1	1	F53A AE00 20 2F 20 BC14 AFC8	5,6
+pua-twice	hwpx	PUA	second	hwp	2	1	F53A AE00 20 2F 20 BC14 AFC8	5,6
+pua-twice	hwpx	PUA	second	hwpx	1	1	F53A AE00 20 2F 20 BC14 AFC8	5,6
+pua-twice	hwpx	PUA	second	hwpx	2	1	F53A AE00 20 2F 20 BC14 AFC8	5,6
+pua-twice	hwpx	PUA	all	hwp	1	0	BC14 AFC8 20 2F 20 BC14 AFC8	5,6
+pua-twice	hwpx	PUA	all	hwp	2	0	BC14 AFC8 20 2F 20 BC14 AFC8	5,6
+pua-twice	hwpx	PUA	all	hwpx	1	0	BC14 AFC8 20 2F 20 BC14 AFC8	5,6
+pua-twice	hwpx	PUA	all	hwpx	2	0	BC14 AFC8 20 2F 20 BC14 AFC8	5,6
+pua-twice	hwpx	jamo	find	hwp	1	2	F53A AE00 20 2F 20 F53A AE00	5,6
+pua-twice	hwpx	jamo	find	hwp	2	2	F53A AE00 20 2F 20 F53A AE00	5,6
+pua-twice	hwpx	jamo	find	hwpx	1	2	F53A AE00 20 2F 20 F53A AE00	5,6
+pua-twice	hwpx	jamo	find	hwpx	2	2	F53A AE00 20 2F 20 F53A AE00	5,6
+pua-twice	hwpx	jamo	first	hwp	1	1	BC14 AFC8 20 2F 20 F53A AE00	5,6
+pua-twice	hwpx	jamo	first	hwp	2	1	BC14 AFC8 20 2F 20 F53A AE00	5,6
+pua-twice	hwpx	jamo	first	hwpx	1	1	BC14 AFC8 20 2F 20 F53A AE00	5,6
+pua-twice	hwpx	jamo	first	hwpx	2	1	BC14 AFC8 20 2F 20 F53A AE00	5,6
+pua-twice	hwpx	jamo	second	hwp	1	1	F53A AE00 20 2F 20 BC14 AFC8	5,6
+pua-twice	hwpx	jamo	second	hwp	2	1	F53A AE00 20 2F 20 BC14 AFC8	5,6
+pua-twice	hwpx	jamo	second	hwpx	1	1	F53A AE00 20 2F 20 BC14 AFC8	5,6
+pua-twice	hwpx	jamo	second	hwpx	2	1	F53A AE00 20 2F 20 BC14 AFC8	5,6
+pua-twice	hwpx	jamo	all	hwp	1	0	BC14 AFC8 20 2F 20 BC14 AFC8	5,6
+pua-twice	hwpx	jamo	all	hwp	2	0	BC14 AFC8 20 2F 20 BC14 AFC8	5,6
+pua-twice	hwpx	jamo	all	hwpx	1	0	BC14 AFC8 20 2F 20 BC14 AFC8	5,6
+pua-twice	hwpx	jamo	all	hwpx	2	0	BC14 AFC8 20 2F 20 BC14 AFC8	5,6
+jamo-twice	hwp	PUA	find	hwp	1	2	1112 119E 11AB AE00 20 2F 20 1112 119E 11AB AE00	7,8,9,10
+jamo-twice	hwp	PUA	find	hwp	2	2	1112 119E 11AB AE00 20 2F 20 1112 119E 11AB AE00	7,8,9,10
+jamo-twice	hwp	PUA	find	hwpx	1	2	1112 119E 11AB AE00 20 2F 20 1112 119E 11AB AE00	7,8,9,10
+jamo-twice	hwp	PUA	find	hwpx	2	2	1112 119E 11AB AE00 20 2F 20 1112 119E 11AB AE00	7,8,9,10
+jamo-twice	hwp	PUA	first	hwp	1	1	BC14 AFC8 20 2F 20 1112 119E 11AB AE00	5,6,7,8
+jamo-twice	hwp	PUA	first	hwp	2	1	BC14 AFC8 20 2F 20 1112 119E 11AB AE00	5,6,7,8
+jamo-twice	hwp	PUA	first	hwpx	1	1	BC14 AFC8 20 2F 20 1112 119E 11AB AE00	5,6,7,8
+jamo-twice	hwp	PUA	first	hwpx	2	1	BC14 AFC8 20 2F 20 1112 119E 11AB AE00	5,6,7,8
+jamo-twice	hwp	PUA	second	hwp	1	1	1112 119E 11AB AE00 20 2F 20 BC14 AFC8	7,8
+jamo-twice	hwp	PUA	second	hwp	2	1	1112 119E 11AB AE00 20 2F 20 BC14 AFC8	7,8
+jamo-twice	hwp	PUA	second	hwpx	1	1	1112 119E 11AB AE00 20 2F 20 BC14 AFC8	7,8
+jamo-twice	hwp	PUA	second	hwpx	2	1	1112 119E 11AB AE00 20 2F 20 BC14 AFC8	7,8
+jamo-twice	hwp	PUA	all	hwp	1	0	BC14 AFC8 20 2F 20 BC14 AFC8	5,6
+jamo-twice	hwp	PUA	all	hwp	2	0	BC14 AFC8 20 2F 20 BC14 AFC8	5,6
+jamo-twice	hwp	PUA	all	hwpx	1	0	BC14 AFC8 20 2F 20 BC14 AFC8	5,6
+jamo-twice	hwp	PUA	all	hwpx	2	0	BC14 AFC8 20 2F 20 BC14 AFC8	5,6
+jamo-twice	hwp	jamo	find	hwp	1	2	1112 119E 11AB AE00 20 2F 20 1112 119E 11AB AE00	7,8,9,10
+jamo-twice	hwp	jamo	find	hwp	2	2	1112 119E 11AB AE00 20 2F 20 1112 119E 11AB AE00	7,8,9,10
+jamo-twice	hwp	jamo	find	hwpx	1	2	1112 119E 11AB AE00 20 2F 20 1112 119E 11AB AE00	7,8,9,10
+jamo-twice	hwp	jamo	find	hwpx	2	2	1112 119E 11AB AE00 20 2F 20 1112 119E 11AB AE00	7,8,9,10
+jamo-twice	hwp	jamo	first	hwp	1	1	BC14 AFC8 20 2F 20 1112 119E 11AB AE00	5,6,7,8
+jamo-twice	hwp	jamo	first	hwp	2	1	BC14 AFC8 20 2F 20 1112 119E 11AB AE00	5,6,7,8
+jamo-twice	hwp	jamo	first	hwpx	1	1	BC14 AFC8 20 2F 20 1112 119E 11AB AE00	5,6,7,8
+jamo-twice	hwp	jamo	first	hwpx	2	1	BC14 AFC8 20 2F 20 1112 119E 11AB AE00	5,6,7,8
+jamo-twice	hwp	jamo	second	hwp	1	1	1112 119E 11AB AE00 20 2F 20 BC14 AFC8	7,8
+jamo-twice	hwp	jamo	second	hwp	2	1	1112 119E 11AB AE00 20 2F 20 BC14 AFC8	7,8
+jamo-twice	hwp	jamo	second	hwpx	1	1	1112 119E 11AB AE00 20 2F 20 BC14 AFC8	7,8
+jamo-twice	hwp	jamo	second	hwpx	2	1	1112 119E 11AB AE00 20 2F 20 BC14 AFC8	7,8
+jamo-twice	hwp	jamo	all	hwp	1	0	BC14 AFC8 20 2F 20 BC14 AFC8	5,6
+jamo-twice	hwp	jamo	all	hwp	2	0	BC14 AFC8 20 2F 20 BC14 AFC8	5,6
+jamo-twice	hwp	jamo	all	hwpx	1	0	BC14 AFC8 20 2F 20 BC14 AFC8	5,6
+jamo-twice	hwp	jamo	all	hwpx	2	0	BC14 AFC8 20 2F 20 BC14 AFC8	5,6
+jamo-twice	hwpx	PUA	find	hwp	1	2	1112 119E 11AB AE00 20 2F 20 1112 119E 11AB AE00	7,8,9,10
+jamo-twice	hwpx	PUA	find	hwp	2	2	1112 119E 11AB AE00 20 2F 20 1112 119E 11AB AE00	7,8,9,10
+jamo-twice	hwpx	PUA	find	hwpx	1	2	1112 119E 11AB AE00 20 2F 20 1112 119E 11AB AE00	7,8,9,10
+jamo-twice	hwpx	PUA	find	hwpx	2	2	1112 119E 11AB AE00 20 2F 20 1112 119E 11AB AE00	7,8,9,10
+jamo-twice	hwpx	PUA	first	hwp	1	1	BC14 AFC8 20 2F 20 1112 119E 11AB AE00	5,6,7,8
+jamo-twice	hwpx	PUA	first	hwp	2	1	BC14 AFC8 20 2F 20 1112 119E 11AB AE00	5,6,7,8
+jamo-twice	hwpx	PUA	first	hwpx	1	1	BC14 AFC8 20 2F 20 1112 119E 11AB AE00	5,6,7,8
+jamo-twice	hwpx	PUA	first	hwpx	2	1	BC14 AFC8 20 2F 20 1112 119E 11AB AE00	5,6,7,8
+jamo-twice	hwpx	PUA	second	hwp	1	1	1112 119E 11AB AE00 20 2F 20 BC14 AFC8	7,8
+jamo-twice	hwpx	PUA	second	hwp	2	1	1112 119E 11AB AE00 20 2F 20 BC14 AFC8	7,8
+jamo-twice	hwpx	PUA	second	hwpx	1	1	1112 119E 11AB AE00 20 2F 20 BC14 AFC8	7,8
+jamo-twice	hwpx	PUA	second	hwpx	2	1	1112 119E 11AB AE00 20 2F 20 BC14 AFC8	7,8
+jamo-twice	hwpx	PUA	all	hwp	1	0	BC14 AFC8 20 2F 20 BC14 AFC8	5,6
+jamo-twice	hwpx	PUA	all	hwp	2	0	BC14 AFC8 20 2F 20 BC14 AFC8	5,6
+jamo-twice	hwpx	PUA	all	hwpx	1	0	BC14 AFC8 20 2F 20 BC14 AFC8	5,6
+jamo-twice	hwpx	PUA	all	hwpx	2	0	BC14 AFC8 20 2F 20 BC14 AFC8	5,6
+jamo-twice	hwpx	jamo	find	hwp	1	2	1112 119E 11AB AE00 20 2F 20 1112 119E 11AB AE00	7,8,9,10
+jamo-twice	hwpx	jamo	find	hwp	2	2	1112 119E 11AB AE00 20 2F 20 1112 119E 11AB AE00	7,8,9,10
+jamo-twice	hwpx	jamo	find	hwpx	1	2	1112 119E 11AB AE00 20 2F 20 1112 119E 11AB AE00	7,8,9,10
+jamo-twice	hwpx	jamo	find	hwpx	2	2	1112 119E 11AB AE00 20 2F 20 1112 119E 11AB AE00	7,8,9,10
+jamo-twice	hwpx	jamo	first	hwp	1	1	BC14 AFC8 20 2F 20 1112 119E 11AB AE00	5,6,7,8
+jamo-twice	hwpx	jamo	first	hwp	2	1	BC14 AFC8 20 2F 20 1112 119E 11AB AE00	5,6,7,8
+jamo-twice	hwpx	jamo	first	hwpx	1	1	BC14 AFC8 20 2F 20 1112 119E 11AB AE00	5,6,7,8
+jamo-twice	hwpx	jamo	first	hwpx	2	1	BC14 AFC8 20 2F 20 1112 119E 11AB AE00	5,6,7,8
+jamo-twice	hwpx	jamo	second	hwp	1	1	1112 119E 11AB AE00 20 2F 20 BC14 AFC8	7,8
+jamo-twice	hwpx	jamo	second	hwp	2	1	1112 119E 11AB AE00 20 2F 20 BC14 AFC8	7,8
+jamo-twice	hwpx	jamo	second	hwpx	1	1	1112 119E 11AB AE00 20 2F 20 BC14 AFC8	7,8
+jamo-twice	hwpx	jamo	second	hwpx	2	1	1112 119E 11AB AE00 20 2F 20 BC14 AFC8	7,8
+jamo-twice	hwpx	jamo	all	hwp	1	0	BC14 AFC8 20 2F 20 BC14 AFC8	5,6
+jamo-twice	hwpx	jamo	all	hwp	2	0	BC14 AFC8 20 2F 20 BC14 AFC8	5,6
+jamo-twice	hwpx	jamo	all	hwpx	1	0	BC14 AFC8 20 2F 20 BC14 AFC8	5,6
+jamo-twice	hwpx	jamo	all	hwpx	2	0	BC14 AFC8 20 2F 20 BC14 AFC8	5,6
