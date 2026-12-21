@@ -63,6 +63,15 @@ pub(super) fn base_unit_at_dpi(fs: f64, dpi: f64) -> u32 {
     (fs * crate::renderer::HWPUNIT_PER_INCH / dpi).round() as u32
 }
 
+/// 현대 수식의 논리 크기는 150 HU 구간의 정확한 중간점에서 아래 짝수 픽셀을 유지한다.
+pub(super) fn logical_size_at_dpi(fs: f64, dpi: f64) -> Option<u32> {
+    if !fs.is_finite() || fs <= 0.0 || !dpi.is_finite() || dpi <= 0.0 {
+        return None;
+    }
+    let size = base_unit_at_dpi(fs, dpi);
+    Some(((size.checked_add(74)? / 150) * 2).max(2))
+}
+
 pub(super) fn for_size(fs: f64) -> Option<FontFrameMetrics> {
     let hu = base_unit_at_dpi(fs, crate::renderer::DEFAULT_DPI);
     let row = METRICS.iter().find(|row| row[0] == hu)?;

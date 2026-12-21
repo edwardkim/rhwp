@@ -58,7 +58,7 @@ pub(super) fn operator_metrics(text: &str, fs: f64, dpi: f64) -> Option<(f64, f6
         "∓" => (1024, 0.14),
         // 독립 9/11/16/22pt Print: BULLET은 U+2219, CDOT은 U+22C5다.
         // 같은 논리 em 전진을 갖지만 CDOT에는 이항 자동 여백이 없다.
-        "∙" => (1024, 0.14),
+        "∙" | "∘" => (1024, 0.14),
         "⋅" => (1024, 0.0),
         // slash는 이항 연산자 여백이 없는 수학 구분자다.
         "/" => (512, 0.0),
@@ -148,7 +148,7 @@ pub(super) fn layout(text: &str, fs: f64, dpi: f64) -> Option<LayoutBox> {
             }),
         });
     }
-    if matches!(text, "±" | "∓" | "∙" | "⋅" | "⋯" | "∩" | "∪") {
+    if matches!(text, "±" | "∓" | "∙" | "⋅" | "∘" | "⋯" | "∩" | "∪") {
         let (width, _) = operator_metrics(text, fs, dpi)?;
         return Some(LayoutBox {
             font_size: fs,
@@ -228,4 +228,20 @@ pub(super) fn layout_operator_outline(text: &str, fs: f64, dpi: f64) -> Option<L
             outline: Some(commands),
         },
     })
+}
+
+#[cfg(test)]
+mod issue10153_tests {
+    use super::operator_metrics;
+
+    #[test]
+    fn issue10153_circle_operator_uses_full_slot_and_binary_spacing() {
+        for (hu, width) in [(600, 8.0), (1100, 14.0), (1200, 16.0)] {
+            let fs = crate::renderer::hwpunit_to_px(hu, 96.0);
+            let (actual, spacing) = operator_metrics("∘", fs, 96.0).unwrap();
+            assert_eq!(actual, width);
+            assert_eq!(operator_metrics("∙", fs, 96.0), Some((width, spacing)));
+            assert!((spacing - fs * 0.14).abs() < 1e-9);
+        }
+    }
 }

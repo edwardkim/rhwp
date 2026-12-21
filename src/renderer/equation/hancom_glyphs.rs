@@ -33,7 +33,7 @@ pub(super) enum Role {
 pub(super) fn is_operator(text: &str) -> bool {
     matches!(
         text,
-        "+" | "-" | "=" | ":" | "<" | ">" | "×" | "÷" | "≤" | "≥"
+        "+" | "-" | "=" | ":" | "<" | ">" | "×" | "÷" | "≤" | "≥" | "∘"
     )
 }
 
@@ -392,7 +392,11 @@ pub(super) fn measure(
     if text.is_empty() || !fs.is_finite() || fs <= 0.0 || !dpi.is_finite() || dpi <= 0.0 {
         return None;
     }
-    let logical_size = (fs * 48.0 / dpi).round().max(1.0) * 2.0;
+    let logical_size = if font_family == "HancomEQN" {
+        (fs * 48.0 / dpi).round().max(1.0) * 2.0
+    } else {
+        f64::from(super::font_frame_metrics::logical_size_at_dpi(fs, dpi)?)
+    };
     let mut glyphs = String::new();
     let mut positions = Vec::new();
     let mut shears = Vec::new();
