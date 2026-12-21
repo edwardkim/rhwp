@@ -22,6 +22,15 @@
       }
     },
     {
+      "sample": "samples/docs103/notice.hwp",
+      "source_sha256": "c9d9f2e7f3c83ba3959a2f7eef92656f7e04889b1f26690c9d251d76515aa3ba",
+      "pdf": "pdf/docs103/notice-2022.pdf",
+      "pdf_sha256": "09c83b97326401034c6487f9c33726cd3b29df9167643d0a4ebd594f7d3d7c9e",
+      "pages": 1,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/verification/docs103/README.md"
+    },
+    {
       "sample": "samples/docs1169/spectrum.hwp",
       "source_sha256": "30274d35d8ab0c2008f4da0d2801a6ee9c2599c107bc63e99b9a6609892348b0",
       "pdf": "pdf/docs1169/spectrum-2024.pdf",
