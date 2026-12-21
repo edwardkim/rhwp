@@ -107,6 +107,10 @@ pub struct StoredGeometryPolicy {
     /// OWPML 셀의 현재 속성이 계산 가능한 내용 프레임의 폭을 소유한다.
     /// 원 HWP5와 그 marker HWPX의 저장 행 소유권과 구분한다.
     pub(crate) hwpx_cell_geometry: bool,
+    /// HWP3 원본만 저장 줄의 들여쓰기 표지를 최소 셀 폭과 함께 사용한다.
+    pub(crate) hwp3_native: bool,
+    /// 원 HWP5와 그 저장 행을 물려받은 HWPX의 셀 줄 상자 계약.
+    pub(crate) hwp5_stored_rows: bool,
     /// [#7702] 저장 줄이 한/글 2020 이전 제품의 줄 나눔이다.
     pub(crate) stored_rows_before_hancom_2020: bool,
 }
@@ -117,6 +121,8 @@ impl From<bool> for StoredGeometryPolicy {
             preserve_hwp3_origins,
             requires_realign: false,
             hwpx_cell_geometry: false,
+            hwp3_native: false,
+            hwp5_stored_rows: false,
             stored_rows_before_hancom_2020: false,
         }
     }
@@ -230,6 +236,8 @@ impl LayoutCompatibilityProfile {
             preserve_hwp3_origins: self.legacy_hwp3_stored_geometry(),
             requires_realign: self.hwp3_external_realign,
             hwpx_cell_geometry: self.hwpx_stored_layout,
+            hwp3_native: self.hwp3_native_layout(),
+            hwp5_stored_rows: self.hwp5_stored_pagination_layout(),
             stored_rows_before_hancom_2020: self.stored_rows_before_hancom_2020,
         }
     }

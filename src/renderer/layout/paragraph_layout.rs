@@ -6795,19 +6795,18 @@ impl LayoutEngine {
         let alignment = para_style
             .map(|s| s.alignment)
             .unwrap_or(Alignment::Justify);
-        let stored_minimum_cell_width = (self.profile.get().native_hwp5_layout()
-            || self.profile.get().hwp3_native_layout())
-            && cell_ctx.as_ref().is_some_and(|context| !context.in_textbox)
-            && para.is_some_and(|source| {
-                crate::renderer::composer::stored_minimum_cell_row_width(
-                    source,
-                    col_area.width,
-                    para_style,
-                    self.dpi,
-                    self.profile.get().hwp3_native_layout(),
-                )
-                .is_some()
-            });
+        let stored_minimum_cell_width =
+            cell_ctx.as_ref().is_some_and(|context| !context.in_textbox)
+                && para.is_some_and(|source| {
+                    crate::renderer::composer::stored_minimum_cell_row_width(
+                        self.profile.get().stored_geometry_policy(),
+                        source,
+                        col_area.width,
+                        para_style,
+                        self.dpi,
+                    )
+                    .is_some()
+                });
         let spacing_before = crate::renderer::hwp3_variant_flow_spacing_before(
             para_style.map(|s| s.spacing_before).unwrap_or(0.0),
             self.use_hwp3_origin_flow_spacing_before.get(),

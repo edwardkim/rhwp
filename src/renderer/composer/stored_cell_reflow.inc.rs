@@ -1005,17 +1005,22 @@ pub(crate) const HANGUL_MIN_CELL_LINE_WIDTH_HWPUNIT: i32 = 1440;
 /// #9709 원본 31쪽의 7pt 숫자·라벨 칸은 안쪽 폭이 약 1740HU이고
 /// 문단 왼쪽 여백은 1500HU다. 한/글은 안쪽 왼끝부터 1440HU로 줄을
 /// 저장하고 그 상자에 가운데 정렬한다. 여백을 다시 적용하면 700도
-/// 세 줄로 잘린다. 편집된 줄이나 실제 들여쓰기가 있는 줄은 제외한다.
+/// 세 줄로 잘린다. 편집된 줄은 제외한다. #8123의 HWP3 원본은 첫 줄
+/// 들여쓰기를 기록한 경우에도 이 상자를 사용한다.
 pub(crate) fn stored_minimum_cell_row_width(
+    policy: crate::model::provenance::StoredGeometryPolicy,
     paragraph: &Paragraph,
     content_width: f64,
     style: Option<&crate::renderer::style_resolver::ResolvedParaStyle>,
     dpi: f64,
-    hwp3_native: bool,
 ) -> Option<i32> {
     let style = style?;
     let minimum = HANGUL_MIN_CELL_LINE_WIDTH_HWPUNIT;
-    ((style.indent == 0.0 || (hwp3_native && style.indent > 0.0))
+    // 문서 #1293: HWP5에서 내보낸 HWPX도 같은 저장 행의 시작점과 폭을 가진다.
+    // 일반 HWPX와 다시 조판할 줄에는 이 상자를 적용하지 않는다.
+    ((policy.hwp5_stored_rows || policy.hwp3_native)
+        && !policy.requires_realign
+        && (style.indent == 0.0 || (policy.hwp3_native && style.indent > 0.0))
         && style.margin_left > 0.0
         && matches!(style.head_type, crate::model::style::HeadType::None)
         && crate::renderer::px_to_hwpunit(content_width, dpi) >= minimum
@@ -1027,7 +1032,7 @@ pub(crate) fn stored_minimum_cell_row_width(
             line.column_start == 0
                 && line.segment_width == minimum
                 && line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
-                && (hwp3_native || line.tag & LineSeg::TAG_INDENTATION == 0)
+                && (policy.hwp3_native || line.tag & LineSeg::TAG_INDENTATION == 0)
         }))
     .then_some(minimum)
 }
