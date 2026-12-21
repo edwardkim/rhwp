@@ -29,10 +29,17 @@ after scaling. `intersection()` returns exclusive page-pixel copy bounds or
 `None` for a wholly off-page request. Output pixels outside the page retain the
 requested transparent, white, or explicit opaque background.
 
-The renderer consumes this same plan. It keeps the full page's surface size,
-device origin, transform, and clip before copying the intersection. This
-preserves exact full-page crop pixels at fractional scales; translating replay
-onto a small surface can change Skia antialiasing. It is not subtree culling.
+Exact requests retain the page's device origin and transform. Even an integer
+translation can change Skia antialiasing. A one-shot Screen replay may omit
+trailing rows and columns when the renderer can preserve every clip or ink
+extent that reaches the guarded window. The proof uses the actual rectangular
+clips and conservative bounds of supported untransformed shapes. Solid paper
+fills are local. Estimated text boxes cannot establish visibility.
+
+Unbounded drawing outside these clips, unsupported transforms, a request
+reaching the bottom-right corner, and other profiles use a complete raster.
+The allocation-free plan always budgets the full page. Neither its resource
+limits nor the pixel windows change.
 
 Limits apply independently:
 
@@ -152,10 +159,11 @@ Rejected and no-op font updates preserve them.
 Before a cacheable miss allocates its surface, the least recently used entries
 are released until the new raster fits both the combined byte limit and the
 four-entry cap. The planner also checks all remaining images plus the new
-working raster and output against the 128 MiB bitmap limit. An oversized page
-preserves the existing bypass behavior: all retained images are released before
-it renders, and its snapshot is discarded afterward. No new tile origin or
-translated-surface rasterization is introduced.
+working raster and output against the 128 MiB bitmap limit. Cacheable misses
+still create complete snapshots to serve future windows. When the full page
+exceeds the retention limit, including a disabled cache, all retained images
+are released and the one-shot rule above applies. A smaller temporary raster
+never enters the cache, even if it fits.
 
 Cold-key off-page requests do not replay and preserve useful cached pages when
 all retained images plus output fit the bitmap limit. A warm read counts all
@@ -166,9 +174,10 @@ exclude earlier output buffers still owned by callers and Skia intermediates.
 
 `region_cache_stats()` exposes current entries/retained bytes and lifetime hit,
 miss, replay, eviction, invalidation, oversized-bypass, and cold-key off-page
-counters. Replay counts successful page rasterizations; hits count successful
-matching snapshot reads. Clearing the cache preserves lifetime counters. These
-are Rust host diagnostics; this change adds no C ABI or wire command.
+counters. Replay counts successful exact rasterizations. `exact_replay_pixels`
+accumulates their actual N32 surface area in pixels, including complete draws
+whose readback was cancelled. A warm snapshot read adds a hit and no working
+pixels. Clearing the cache preserves the lifetime counters.
 
 `tests/cases/issue_536_native_region_cache.rs` compares cold/warm AA, gradient,
 clip, fractional scale, and padding pixels with independently rendered full

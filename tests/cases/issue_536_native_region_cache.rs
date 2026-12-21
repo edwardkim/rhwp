@@ -1124,6 +1124,135 @@ fn page_bytes(session: &NativeDocumentSession, page: u32, scale: f64) -> usize {
 }
 
 #[test]
+fn transient_exact_windows_keep_clipped_ink_and_fractional_page_pixels() {
+    let renderer = SkiaLayerRenderer::new().with_cache_limits(0, 0);
+    // The fractional clip protects a translucent ellipse and a gradient.
+    // Disabling it must not substitute the layer's estimated layout bounds.
+    let mut tree = page();
+    for scale in [0.75, 1.0, 1.25, 2.0] {
+        for clip in [true, false] {
+            tree.output_options.clip_enabled = clip;
+            let options = RasterRenderOptions {
+                scale,
+                transparent: true,
+                ..Default::default()
+            };
+            let full = renderer.render_pixels_with_options(&tree, options).unwrap();
+            for region in [
+                request(),
+                RasterRegion {
+                    x: -2.25,
+                    y: -1.5,
+                    ..request()
+                },
+                RasterRegion {
+                    x: 37.5,
+                    y: 25.5,
+                    ..request()
+                },
+            ] {
+                let actual = renderer
+                    .render_region_pixels_with_options(&tree, region, options)
+                    .unwrap();
+                assert_crop(&full, &actual, [0; 4]);
+            }
+        }
+    }
+}
+
+#[test]
+fn transient_exact_regions_keep_origin_and_never_enter_the_page_cache() {
+    let session = session(false);
+    for (limit, scale) in [
+        (0, 1.0),
+        (64 * 1024, 1.25),
+        (DEFAULT_REGION_CACHE_BYTES, 2.0),
+    ] {
+        session.set_region_cache_limit(limit).unwrap();
+        let page = session.render_page(0, scale).unwrap();
+        let size = session.page_size(0).unwrap();
+        let page_pixels = page_bytes(&session, 0, scale) as u64 / 4;
+        assert!(page_pixels * 4 > limit as u64);
+        // The first window is in the paper margin. The last one must reach
+        // the bottom-right page corner and include clear padding beyond it.
+        for (index, region) in [
+            request(),
+            RasterRegion {
+                x: -3.5,
+                y: -0.25,
+                ..request()
+            },
+            RasterRegion {
+                x: 509.75 / scale,
+                y: 511.75 / scale,
+                ..request()
+            },
+            RasterRegion {
+                x: size.width - 1.,
+                y: size.height - 1.,
+                ..request()
+            },
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let before = session.region_cache_stats();
+            let frame = session.render_region(0, region, scale).unwrap();
+            let after = session.region_cache_stats();
+            assert_eq!(after.replays, before.replays + 1);
+            assert_eq!(after.bypassed_oversized, before.bypassed_oversized + 1);
+            assert_eq!(
+                (after.entries, after.retained_bytes, after.tile_entries),
+                (0, 0, 0)
+            );
+            let work = after.exact_replay_pixels - before.exact_replay_pixels;
+            assert!(work > 0 && work <= page_pixels);
+            if index < 2 {
+                assert!(
+                    work < page_pixels / 4,
+                    "margin used {work} of {page_pixels}"
+                );
+            } else if index == 3 {
+                assert_eq!(work, page_pixels);
+            }
+            assert_crop(
+                &page.pixels,
+                &RasterRegionPixels {
+                    pixels: frame.pixels,
+                    origin_x: frame.origin_x,
+                    origin_y: frame.origin_y,
+                },
+                [255; 4],
+            );
+        }
+    }
+    session
+        .set_region_cache_limit(DEFAULT_REGION_CACHE_BYTES)
+        .unwrap();
+    let before = session.region_cache_stats();
+    session.render_region(0, request(), 1.).unwrap();
+    let cold = session.region_cache_stats();
+    assert_eq!(cold.entries, 1);
+    assert_eq!(
+        cold.exact_replay_pixels - before.exact_replay_pixels,
+        page_bytes(&session, 0, 1.) as u64 / 4
+    );
+    session
+        .render_region(
+            0,
+            RasterRegion {
+                x: 510.,
+                ..request()
+            },
+            1.,
+        )
+        .unwrap();
+    let warm = session.region_cache_stats();
+    assert_eq!(warm.hits, cold.hits + 1);
+    assert_eq!(warm.exact_replay_pixels, cold.exact_replay_pixels);
+}
+
+#[test]
 fn native_regions_replay_once_then_reuse_one_bounded_page_for_moving_windows() {
     let session = session(false);
     let scale = 0.75;
