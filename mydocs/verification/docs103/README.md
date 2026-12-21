@@ -1,5 +1,7 @@
 # 국민권익위원회 인사 자료의 병합 셀과 로고 정렬
 
+> 통합 검토(2026-12-22): 한컴 2020 11.0.0.9172의 `Hancom PDF` Print [공식 대조본](../../../pdf/docs103/notice-2020.pdf)과 최신 후보 전쪽 결과는 [PR #10621 리뷰](../../pr/archives/pr_10621_review.md)에 있다. 아래의 2022 PDF와 비교 수치는 원 PR 제출 당시의 기록으로 보존한다.
+
 [문서 #103](https://github.com/planet6897/rhwp-issue-docs/issues/103)의 [원본 자료](https://github.com/planet6897/rhwp-issue-docs/tree/859602b22ba403c362ade7d7a7f70a70d8d572d5/oracle10k/01239_156465340)는 한글 2010에서 저장한 HWP5다. [원본](../../../samples/docs103/notice.hwp)과 한컴 2022 12.0.0.4547의 [독립 Print PDF](../../../pdf/docs103/notice-2022.pdf)를 Git 객체 ID로 대조했다. 2026-12-21에 96 DPI, `--silhouette-only --compat 2022`로 양쪽 모두 1쪽 전체를 측정했다. 아래 수치는 색상 경계 보정 전 2px 실루엣 일치율이다.
 
 | 경로 | 기준 | 수정 후 | 전쪽 대조 |

@@ -1,5 +1,7 @@
 # 복제본 반출(획득) 확인서의 날짜와 서명란
 
+> 통합 검토(2026-12-22): 한컴 2020 11.0.0.9172의 `Hancom PDF` Print [공식 대조본](../../../pdf/docs20/receipt-2020.pdf)과 최신 후보 전쪽 결과는 [PR #10625 리뷰](../../pr/archives/pr_10625_review.md)에 있다. 아래의 2022 PDF와 비교 수치는 원 PR 제출 당시의 기록으로 보존한다.
+
 [문서 #20](https://github.com/planet6897/rhwp-issue-docs/issues/20)의 [원본 자료](https://github.com/planet6897/rhwp-issue-docs/tree/859602b22ba403c362ade7d7a7f70a70d8d572d5/oracle10k/00225_3205887)에서 [HWP5](../../../samples/docs20/receipt.hwp)와 [독립 인쇄본](../../../pdf/docs20/receipt-2022.pdf)을 가져와 각각 Git 객체 ID를 확인했다. 원본은 한글 2010에서 저장한 별지 제106호 서식이다. 인쇄본 파일명에는 2020이 있지만 PDF Creator와 원본 기록은 모두 Hwp 2022 12.0.0.4547이다.
 
 2026-12-21, 96 DPI, `visual_sweep.py --silhouette-only --compat 2022`로 원본과 출력 두 쪽을 대조했다. 색상 경계 보정 전 2px 실루엣 일치율을 TSV의 소수 둘째 자리 표시값으로 기록했다. 글자 획의 농도와 가장자리는 다를 수 있다.
