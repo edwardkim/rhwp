@@ -1,0 +1,37 @@
+{
+  "group": "direct",
+  "issue_or_pr": "10031",
+  "key": "10031-color",
+  "backend": "wasm",
+  "render_product_head": "0002ca6849018a194b892136a215c3c28455ee46",
+  "pages": 1,
+  "minimum": "99.27",
+  "below_98": [],
+  "hwp": {
+    "path": "samples/issue10031/10031-color.hwpx",
+    "sha256": "3ffc1f3a213b7076ba731e43c345c6460e9765249a4dbb0a3f9a6bea93b8b0b9"
+  },
+  "pdf": {
+    "path": "pdf/issue10031/10031-color-2020.pdf",
+    "sha256": "95a47f2fd258baa62edd6b4033a5d8e391525df090dce728f3466ae7da2d45f3"
+  },
+  "comparison_profile": "print",
+  "layout_generation": "2022",
+  "raster_backend": "wasm-canvas2d",
+  "tsv": "10031/final/wasm/10031-color/silhouette.tsv",
+  "tsv_sha256": "d62328bd636b836e5a832b8059d9c7d5de96d3a62de6407f9fc48d604302eb16",
+  "base_pages_measured": 1,
+  "base_minimum": "69.39",
+  "maximum_devel_decline_pp": 0.0,
+  "measurements": [
+    {
+      "page": 1,
+      "raw_percent": 99.27134,
+      "display_percent": "99.27",
+      "raw_sha256": "b589ec05f6bea895bb1b7861665b58e50faf4f5a7fab6247254e9646097f4f52",
+      "pdf_sha256": "c4a2c523cbe067aab97c2b945a088f1aa5f5609779c23d327e3f2726990fbf84",
+      "unmatched_pixels": 122,
+      "base_raw_percent": 69.38675
+    }
+  ]
+}

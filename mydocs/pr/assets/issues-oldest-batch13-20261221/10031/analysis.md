@@ -12,6 +12,22 @@
 
 데이터 크기만 조정한 독립 Print의 축은 2520~2900에서 2400~3000(200 단위), 252~290에서 240~300(20 단위), 2.52~2.9에서 2.2~3(0.2 단위), 2200~2900에서 0~4000(1000 단위)이다. 기존 큰 양수 근접 축의 5% 여유와 최소 3.3칸 조합은 첫 대조군에서 2500~3000(100 단위)을 만들었다. 큰 양수 세로축의 여유와 칸 수 계산을 보정하고 점별 색 범례 소유자를 공유 배치에서 처리하는 후보를 검사한다. 기존 #8678 및 #5447의 축 회귀 검사도 함께 실행해야 한다.
 
-추가 후보의 전체 페이지 일치율은 아직 측정하지 않았다.
+추가 후보의 전체 페이지 일치율은 아래에 기록한다.
 
 최소 글꼴 환경에서 새 색상·값축 검사와 기존 #8678·#5447 검사 10건을 실행해 모두 통과했다. Native/fresh WASM 시각 비교는 최종 수정본에서 이어서 수행한다.
+
+
+## 최종 직접 검증
+
+제품 코드 `0002ca6849018a194b892136a215c3c28455ee46`, 기준 `f6b98eddf30265ef308cd05471065ca655442e9b`. 실제 데스크톱 한컴 Print PDF를 96 DPI raw 2px 실루엣으로 비교했다. 전쪽 비교 결과의 소수 두 자리 표시값 기준으로 98% 미달이 없다.
+
+| 문서 | 출력 | 기준 최저 | 후보 최저 | 증적 |
+| --- | --- | --- | --- | --- |
+| 10031-auto | native | 99.98% | 99.98% | [TSV](final/native/10031-auto/silhouette.tsv) · [review](final/native/10031-auto/review-001.png) · [overlay](final/native/10031-auto/overlay-001.png) |
+| 10031-axis | native | 77.06% | 99.98% | [TSV](final/native/10031-axis/silhouette.tsv) · [review](final/native/10031-axis/review-001.png) · [overlay](final/native/10031-axis/overlay-001.png) |
+| 10031-color | native | 69.34% | 99.26% | [TSV](final/native/10031-color/silhouette.tsv) · [review](final/native/10031-color/review-001.png) · [overlay](final/native/10031-color/overlay-001.png) |
+| 10031-max-only | native | 77.06% | 99.98% | [TSV](final/native/10031-max-only/silhouette.tsv) · [review](final/native/10031-max-only/review-001.png) · [overlay](final/native/10031-max-only/overlay-001.png) |
+| 10031-auto | wasm | 99.99% | 99.99% | [TSV](final/wasm/10031-auto/silhouette.tsv) · [review](final/wasm/10031-auto/review-001.png) · [overlay](final/wasm/10031-auto/overlay-001.png) |
+| 10031-axis | wasm | 77.05% | 99.99% | [TSV](final/wasm/10031-axis/silhouette.tsv) · [review](final/wasm/10031-axis/review-001.png) · [overlay](final/wasm/10031-axis/overlay-001.png) |
+| 10031-color | wasm | 69.39% | 99.27% | [TSV](final/wasm/10031-color/silhouette.tsv) · [review](final/wasm/10031-color/review-001.png) · [overlay](final/wasm/10031-color/overlay-001.png) |
+| 10031-max-only | wasm | 77.05% | 99.99% | [TSV](final/wasm/10031-max-only/silhouette.tsv) · [review](final/wasm/10031-max-only/review-001.png) · [overlay](final/wasm/10031-max-only/overlay-001.png) |

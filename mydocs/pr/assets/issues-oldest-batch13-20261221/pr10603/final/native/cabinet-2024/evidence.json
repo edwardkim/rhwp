@@ -1,0 +1,55 @@
+{
+  "group": "source",
+  "issue_or_pr": "pr10603",
+  "key": "cabinet-2024",
+  "backend": "native",
+  "render_product_head": "0002ca6849018a194b892136a215c3c28455ee46",
+  "pages": 3,
+  "minimum": "100.00",
+  "below_98": [],
+  "hwp": {
+    "path": "samples/docs1167/cabinet.hwpx",
+    "sha256": "f060a77122e619720efa469b3289bbf6152846c8e51f8d9ec2644f4b56cfeda1"
+  },
+  "pdf": {
+    "path": "pdf/docs1167/cabinet-hwpx-2024.pdf",
+    "sha256": "97a6e03312012c0c28bb96724ed4ec9833ae406cdf9a8964edae03aaa3ae5d92"
+  },
+  "comparison_profile": "print",
+  "layout_generation": "2024",
+  "raster_backend": "native-skia",
+  "tsv": "pr10603/final/native/cabinet-2024/silhouette.tsv",
+  "tsv_sha256": "371cf5ea8358d027c470b21e0b8714a382cc0234194d53e1de889f530e9f09af",
+  "base_pages_measured": 3,
+  "base_minimum": "54.26",
+  "maximum_devel_decline_pp": 0.0,
+  "measurements": [
+    {
+      "page": 1,
+      "raw_percent": 100.0,
+      "display_percent": "100.00",
+      "raw_sha256": "a2438f515d89c1627114e5264c960fcdc3a97db521bd05fa43305c8138a77698",
+      "pdf_sha256": "3f7e07d1840389dab54bca8318b186e729009ef1e12efaa02bf1d9ad3c0b226b",
+      "unmatched_pixels": 0,
+      "base_raw_percent": 65.20063
+    },
+    {
+      "page": 2,
+      "raw_percent": 100.0,
+      "display_percent": "100.00",
+      "raw_sha256": "8de8c595cd4be75aa07ae4f736c2e6487a8d1495379bc61e6fb8c9e2c5df3a68",
+      "pdf_sha256": "d76409ad28cc771d32aa34ab6d20b5a2b4151a6bbcb75567c86a069119db9f0d",
+      "unmatched_pixels": 0,
+      "base_raw_percent": 54.2568
+    },
+    {
+      "page": 3,
+      "raw_percent": 100.0,
+      "display_percent": "100.00",
+      "raw_sha256": "1d248f5f9a2286d79f21a7df55d047c25cf05af0897bb2bbe214e162010fe46a",
+      "pdf_sha256": "33961e7cf32e2c8819ba5b066fa2957cec1a400a30655ee41a4fb4b22b2e3d95",
+      "unmatched_pixels": 0,
+      "base_raw_percent": 61.23229
+    }
+  ]
+}

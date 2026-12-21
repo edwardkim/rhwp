@@ -1,0 +1,37 @@
+{
+  "group": "direct",
+  "issue_or_pr": "10031",
+  "key": "10031-axis",
+  "backend": "wasm",
+  "render_product_head": "0002ca6849018a194b892136a215c3c28455ee46",
+  "pages": 1,
+  "minimum": "99.99",
+  "below_98": [],
+  "hwp": {
+    "path": "samples/issue10031/10031-axis.hwpx",
+    "sha256": "11baaad72a0921b7693746dae46c7020f00cf7fa171cb294e4bc93130649299a"
+  },
+  "pdf": {
+    "path": "pdf/issue10031/10031-axis-2020.pdf",
+    "sha256": "b9c4923d47a24f83efd0329c9c6edc53fde00bb4dc7179ac2717b2704723f492"
+  },
+  "comparison_profile": "print",
+  "layout_generation": "2022",
+  "raster_backend": "wasm-canvas2d",
+  "tsv": "10031/final/wasm/10031-axis/silhouette.tsv",
+  "tsv_sha256": "986a0b62cd22d43909fa3bca1257b95a11d7985707fa83f124d2703da8f149fb",
+  "base_pages_measured": 1,
+  "base_minimum": "77.05",
+  "maximum_devel_decline_pp": 0.0,
+  "measurements": [
+    {
+      "page": 1,
+      "raw_percent": 99.99175,
+      "display_percent": "99.99",
+      "raw_sha256": "70219b8e4d5f000c9f3d88ab969433bf004a8f815916c6d7a1428b4f11298609",
+      "pdf_sha256": "0cb4134399ed7a6626b65bb2689754385045478213b7835f3765eea94e78b284",
+      "unmatched_pixels": 2,
+      "base_raw_percent": 77.05044
+    }
+  ]
+}

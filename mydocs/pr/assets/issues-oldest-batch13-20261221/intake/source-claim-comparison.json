@@ -1,0 +1,496 @@
+[
+  {
+    "backend": "native",
+    "key": "afterschool",
+    "source_tsv": "mydocs/verification/afterschool/native.tsv",
+    "source_tsv_sha256": "53a2e85d2dabba965e660fecf5ce0fb74ea532cc71f429dcbf06cf93897c6423",
+    "pages": [
+      {
+        "page": 1,
+        "original": "100.00",
+        "candidate": "100.00",
+        "original_decline": false,
+        "base": "86.29",
+        "base_png_equal": false
+      },
+      {
+        "page": 2,
+        "original": "100.00",
+        "candidate": "100.00",
+        "original_decline": false,
+        "base": "100.00",
+        "base_png_equal": true
+      },
+      {
+        "page": 3,
+        "original": "99.93",
+        "candidate": "99.95",
+        "original_decline": false,
+        "base": "99.95",
+        "base_png_equal": true
+      },
+      {
+        "page": 4,
+        "original": "99.94",
+        "candidate": "99.94",
+        "original_decline": false,
+        "base": "99.94",
+        "base_png_equal": true
+      },
+      {
+        "page": 5,
+        "original": "99.99",
+        "candidate": "99.99",
+        "original_decline": false,
+        "base": "99.99",
+        "base_png_equal": true
+      },
+      {
+        "page": 6,
+        "original": "100.00",
+        "candidate": "100.00",
+        "original_decline": false,
+        "base": "100.00",
+        "base_png_equal": true
+      },
+      {
+        "page": 7,
+        "original": "100.00",
+        "candidate": "100.00",
+        "original_decline": false,
+        "base": "100.00",
+        "base_png_equal": true
+      },
+      {
+        "page": 8,
+        "original": "100.00",
+        "candidate": "100.00",
+        "original_decline": false,
+        "base": "100.00",
+        "base_png_equal": true
+      },
+      {
+        "page": 9,
+        "original": "100.00",
+        "candidate": "100.00",
+        "original_decline": false,
+        "base": "100.00",
+        "base_png_equal": true
+      },
+      {
+        "page": 10,
+        "original": "100.00",
+        "candidate": "100.00",
+        "original_decline": false,
+        "base": "100.00",
+        "base_png_equal": true
+      },
+      {
+        "page": 11,
+        "original": "100.00",
+        "candidate": "100.00",
+        "original_decline": false,
+        "base": "100.00",
+        "base_png_equal": true
+      },
+      {
+        "page": 12,
+        "original": "100.00",
+        "candidate": "100.00",
+        "original_decline": false,
+        "base": "100.00",
+        "base_png_equal": true
+      },
+      {
+        "page": 13,
+        "original": "100.00",
+        "candidate": "100.00",
+        "original_decline": false,
+        "base": "100.00",
+        "base_png_equal": true
+      }
+    ],
+    "environment_differences": [],
+    "unexplained_original_declines": []
+  },
+  {
+    "backend": "native",
+    "key": "differentiation-review",
+    "source_tsv": "mydocs/pr/assets/policy-research-review/native.tsv",
+    "source_tsv_sha256": "6e25da9b0e1ebd71abc0500c2dfccfb6b6f3943ee3cc4d4dbbd54b13dc82506c",
+    "pages": [
+      {
+        "page": 1,
+        "original": "97.58",
+        "candidate": "100.00",
+        "original_decline": false,
+        "base": null,
+        "base_png_equal": null
+      },
+      {
+        "page": 2,
+        "original": "99.98",
+        "candidate": "100.00",
+        "original_decline": false,
+        "base": null,
+        "base_png_equal": null
+      }
+    ],
+    "environment_differences": [],
+    "unexplained_original_declines": []
+  },
+  {
+    "backend": "native",
+    "key": "cabinet-2020",
+    "source_tsv": "mydocs/pr/assets/issue_1167_cabinet/native/after-2020.tsv",
+    "source_tsv_sha256": "ac05c0bb9ba6f6d074df8b0b543580878dfd9a6e69013271504f5a23854a3e2a",
+    "pages": [
+      {
+        "page": 1,
+        "original": "99.99",
+        "candidate": "99.96",
+        "original_decline": true,
+        "base": "99.96",
+        "base_png_equal": true
+      },
+      {
+        "page": 2,
+        "original": "100.00",
+        "candidate": "99.98",
+        "original_decline": true,
+        "base": "99.98",
+        "base_png_equal": true
+      },
+      {
+        "page": 3,
+        "original": "99.99",
+        "candidate": "99.98",
+        "original_decline": true,
+        "base": "99.98",
+        "base_png_equal": true
+      }
+    ],
+    "environment_differences": [
+      {
+        "page": 1,
+        "original": "99.99",
+        "candidate": "99.96",
+        "original_decline": true,
+        "base": "99.96",
+        "base_png_equal": true
+      },
+      {
+        "page": 2,
+        "original": "100.00",
+        "candidate": "99.98",
+        "original_decline": true,
+        "base": "99.98",
+        "base_png_equal": true
+      },
+      {
+        "page": 3,
+        "original": "99.99",
+        "candidate": "99.98",
+        "original_decline": true,
+        "base": "99.98",
+        "base_png_equal": true
+      }
+    ],
+    "unexplained_original_declines": []
+  },
+  {
+    "backend": "native",
+    "key": "cabinet-2024",
+    "source_tsv": "mydocs/pr/assets/issue_1167_cabinet/native/after-2024.tsv",
+    "source_tsv_sha256": "2c27966906ffe6cb8ea91ec70946a9e08713943800a880d98c6023f7f9aace33",
+    "pages": [
+      {
+        "page": 1,
+        "original": "99.99",
+        "candidate": "100.00",
+        "original_decline": false,
+        "base": "65.20",
+        "base_png_equal": false
+      },
+      {
+        "page": 2,
+        "original": "100.00",
+        "candidate": "100.00",
+        "original_decline": false,
+        "base": "54.26",
+        "base_png_equal": false
+      },
+      {
+        "page": 3,
+        "original": "100.00",
+        "candidate": "100.00",
+        "original_decline": false,
+        "base": "61.23",
+        "base_png_equal": false
+      }
+    ],
+    "environment_differences": [],
+    "unexplained_original_declines": []
+  },
+  {
+    "backend": "native",
+    "key": "airport-2022-reference",
+    "source_tsv": "mydocs/verification/docs123/native.tsv",
+    "source_tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "pages": [
+      {
+        "page": 1,
+        "original": "100.00",
+        "candidate": "100.00",
+        "original_decline": false,
+        "base": "56.64",
+        "base_png_equal": false
+      }
+    ],
+    "environment_differences": [],
+    "unexplained_original_declines": []
+  },
+  {
+    "backend": "wasm",
+    "key": "afterschool",
+    "source_tsv": "mydocs/verification/afterschool/wasm.tsv",
+    "source_tsv_sha256": "53a2e85d2dabba965e660fecf5ce0fb74ea532cc71f429dcbf06cf93897c6423",
+    "pages": [
+      {
+        "page": 1,
+        "original": "100.00",
+        "candidate": "100.00",
+        "original_decline": false,
+        "base": "86.35",
+        "base_png_equal": false
+      },
+      {
+        "page": 2,
+        "original": "100.00",
+        "candidate": "100.00",
+        "original_decline": false,
+        "base": "100.00",
+        "base_png_equal": true
+      },
+      {
+        "page": 3,
+        "original": "99.93",
+        "candidate": "99.95",
+        "original_decline": false,
+        "base": "99.95",
+        "base_png_equal": true
+      },
+      {
+        "page": 4,
+        "original": "99.94",
+        "candidate": "99.94",
+        "original_decline": false,
+        "base": "99.94",
+        "base_png_equal": true
+      },
+      {
+        "page": 5,
+        "original": "99.99",
+        "candidate": "99.99",
+        "original_decline": false,
+        "base": "99.99",
+        "base_png_equal": true
+      },
+      {
+        "page": 6,
+        "original": "100.00",
+        "candidate": "100.00",
+        "original_decline": false,
+        "base": "100.00",
+        "base_png_equal": true
+      },
+      {
+        "page": 7,
+        "original": "100.00",
+        "candidate": "100.00",
+        "original_decline": false,
+        "base": "100.00",
+        "base_png_equal": true
+      },
+      {
+        "page": 8,
+        "original": "100.00",
+        "candidate": "100.00",
+        "original_decline": false,
+        "base": "100.00",
+        "base_png_equal": true
+      },
+      {
+        "page": 9,
+        "original": "100.00",
+        "candidate": "100.00",
+        "original_decline": false,
+        "base": "100.00",
+        "base_png_equal": true
+      },
+      {
+        "page": 10,
+        "original": "100.00",
+        "candidate": "100.00",
+        "original_decline": false,
+        "base": "100.00",
+        "base_png_equal": true
+      },
+      {
+        "page": 11,
+        "original": "100.00",
+        "candidate": "100.00",
+        "original_decline": false,
+        "base": "100.00",
+        "base_png_equal": true
+      },
+      {
+        "page": 12,
+        "original": "100.00",
+        "candidate": "100.00",
+        "original_decline": false,
+        "base": "100.00",
+        "base_png_equal": true
+      },
+      {
+        "page": 13,
+        "original": "100.00",
+        "candidate": "100.00",
+        "original_decline": false,
+        "base": "100.00",
+        "base_png_equal": true
+      }
+    ],
+    "environment_differences": [],
+    "unexplained_original_declines": []
+  },
+  {
+    "backend": "wasm",
+    "key": "differentiation-review",
+    "source_tsv": "mydocs/pr/assets/policy-research-review/wasm.tsv",
+    "source_tsv_sha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690",
+    "pages": [
+      {
+        "page": 1,
+        "original": "100.00",
+        "candidate": "100.00",
+        "original_decline": false,
+        "base": null,
+        "base_png_equal": null
+      },
+      {
+        "page": 2,
+        "original": "100.00",
+        "candidate": "100.00",
+        "original_decline": false,
+        "base": null,
+        "base_png_equal": null
+      }
+    ],
+    "environment_differences": [],
+    "unexplained_original_declines": []
+  },
+  {
+    "backend": "wasm",
+    "key": "cabinet-2020",
+    "source_tsv": "mydocs/pr/assets/issue_1167_cabinet/wasm/after-2020.tsv",
+    "source_tsv_sha256": "44d0dfe43f92b58468a932c4ec522bf697c971d81b02e47e377b3bd2b0b1579d",
+    "pages": [
+      {
+        "page": 1,
+        "original": "99.99",
+        "candidate": "99.96",
+        "original_decline": true,
+        "base": "99.96",
+        "base_png_equal": true
+      },
+      {
+        "page": 2,
+        "original": "100.00",
+        "candidate": "99.98",
+        "original_decline": true,
+        "base": "99.98",
+        "base_png_equal": true
+      },
+      {
+        "page": 3,
+        "original": "99.98",
+        "candidate": "99.98",
+        "original_decline": false,
+        "base": "99.98",
+        "base_png_equal": true
+      }
+    ],
+    "environment_differences": [
+      {
+        "page": 1,
+        "original": "99.99",
+        "candidate": "99.96",
+        "original_decline": true,
+        "base": "99.96",
+        "base_png_equal": true
+      },
+      {
+        "page": 2,
+        "original": "100.00",
+        "candidate": "99.98",
+        "original_decline": true,
+        "base": "99.98",
+        "base_png_equal": true
+      }
+    ],
+    "unexplained_original_declines": []
+  },
+  {
+    "backend": "wasm",
+    "key": "cabinet-2024",
+    "source_tsv": "mydocs/pr/assets/issue_1167_cabinet/wasm/after-2024.tsv",
+    "source_tsv_sha256": "685078aa3c743a3166104268ebdb78663cd8c275111784f368ece5522164af24",
+    "pages": [
+      {
+        "page": 1,
+        "original": "99.97",
+        "candidate": "100.00",
+        "original_decline": false,
+        "base": "65.22",
+        "base_png_equal": false
+      },
+      {
+        "page": 2,
+        "original": "99.99",
+        "candidate": "100.00",
+        "original_decline": false,
+        "base": "54.27",
+        "base_png_equal": false
+      },
+      {
+        "page": 3,
+        "original": "99.99",
+        "candidate": "100.00",
+        "original_decline": false,
+        "base": "61.23",
+        "base_png_equal": false
+      }
+    ],
+    "environment_differences": [],
+    "unexplained_original_declines": []
+  },
+  {
+    "backend": "wasm",
+    "key": "airport-2022-reference",
+    "source_tsv": "mydocs/verification/docs123/wasm.tsv",
+    "source_tsv_sha256": "561d4d47f78b0b8ae70ad6ec8d29c3a170ad0b344a57e00d42aeefb8a4787c99",
+    "pages": [
+      {
+        "page": 1,
+        "original": "99.97",
+        "candidate": "100.00",
+        "original_decline": false,
+        "base": "56.81",
+        "base_png_equal": false
+      }
+    ],
+    "environment_differences": [],
+    "unexplained_original_declines": []
+  }
+]

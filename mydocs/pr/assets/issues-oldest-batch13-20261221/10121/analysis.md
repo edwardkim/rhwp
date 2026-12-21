@@ -7,3 +7,13 @@
 한컴 2020 글리프 원점 간격은 백틱 5.1572pt, 물결표 9.2350pt이다. 실제 문서 렌더 트리의 첨자 원점 차이를 96dpi에서 1px 허용으로 검사해 통과했다.
 
 독립 한컴 2020 재저장본은 세 줄 모두 1600HU, BL 1360HU, 간격 600HU를 유지한다. 첫 식은 얇은 명시 공백 뒤 위첨자를 이미 확정된 아래첨자 전체를 기저로 중첩해 표시 기준선을 약 3px 내렸다. 두 번째 식의 ~는 독립 공백 atom이 위첨자를 소유하여 원래 baseline을 거의 유지했다. 얇은 공백도 아래첨자 뒤에서는 동일한 독립 소유로 파싱하되 가로 폭은 원래 얇은 공백 폭을 쓴다. 기존 일반 첨자 결합 및 첫 첨자 앞 공백 처리는 유지한다.
+
+
+## 최종 직접 검증
+
+제품 코드 `0002ca6849018a194b892136a215c3c28455ee46`, 기준 `f6b98eddf30265ef308cd05471065ca655442e9b`. 실제 데스크톱 한컴 Print PDF를 96 DPI raw 2px 실루엣으로 비교했다. 전쪽 비교 결과의 소수 두 자리 표시값 기준으로 98% 미달이 없다.
+
+| 문서 | 출력 | 기준 최저 | 후보 최저 | 증적 |
+| --- | --- | --- | --- | --- |
+| 10121-equations | native | 86.95% | 100.00% | [TSV](final/native/10121-equations/silhouette.tsv) · [review](final/native/10121-equations/review-001.png) · [overlay](final/native/10121-equations/overlay-001.png) |
+| 10121-equations | wasm | 87.32% | 100.00% | [TSV](final/wasm/10121-equations/silhouette.tsv) · [review](final/wasm/10121-equations/review-001.png) · [overlay](final/wasm/10121-equations/overlay-001.png) |

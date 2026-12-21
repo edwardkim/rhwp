@@ -12,7 +12,7 @@
 
 - [final.tsv](final.tsv): 입력·기준 PDF·backend·페이지별 공식 두 자리 raw 보호값.
 - [manifest.json](manifest.json): 입력/PDF SHA-256·크기·측정 조건·전쪽 수·출처 commit/TSV/열/해시와 중복 제거 내역.
-- TSV SHA-256: `10130670f3ef2b4624d0bf7c8aa5418eac949a90f52f554fa71f14b1e2da36eb`.
+- TSV SHA-256: `4159dd6d767ac9a01de23fb5976d222573f1a56324b72e31fdef31d9c2c5adc2`.
 - 입력 24개, Native/fresh WASM 각 24개 데이터셋·2,632쪽, 총 48개 데이터셋·5,264행.
 - 최초 통합 당시 수용 자료 56개 데이터셋 중 중복 20개를 정리했다. 이전 자료보다 공식 표시값이 낮아진 페이지는 0쪽이다.
 
@@ -320,3 +320,13 @@ PDF에서 이름 없는 Type 3으로 기록된 글자 중 2,492자는 새 PDF에
 ## 2026-12-17 기여 PR 10건 통합 보호값 상승
 
 코드 `04c9a39052cf34864d211d4e3edb5f68f77b7e71`에서 48개 데이터셋 5,264행 검증을 완료했다. 하락과 누락은 각각 0행이며 중첩 표 5·8·9쪽, 농업직업교육 보고서 84·312·577쪽의 Native·WASM 12행을 상향했다. [전쪽 검증](../integration_20261217_10442_10453/protected-validation.json) · [변경 영수증](updates/integration-20261217-10442-10453.json).
+
+
+## 2026-12-21 오래된 이슈 13차 보호 기준 상향
+
+동일 원본과 한컴 Print를 대상으로 Native·fresh WASM 5,264행을 검증해 하락·누락 0행, 2행의 상승을 확인했다.
+
+- `agri-vocational` native 196쪽 99.73% → 99.74%.
+- `agri-vocational` wasm 196쪽 99.74% → 99.75%.
+
+[전쪽 검증](../issues-oldest-batch13-20261221/protected-validation.json) · [갱신 영수증](updates/issues-oldest-batch13-20261221.json).

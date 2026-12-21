@@ -1,0 +1,33 @@
+{
+  "accepted_at": "2026-12-21T18:42:27.073979+09:00",
+  "code_commit": "0002ca6849018a194b892136a215c3c28455ee46",
+  "previous_table_sha256": "10130670f3ef2b4624d0bf7c8aa5418eac949a90f52f554fa71f14b1e2da36eb",
+  "table_sha256": "4159dd6d767ac9a01de23fb5976d222573f1a56324b72e31fdef31d9c2c5adc2",
+  "evaluated_row_count": 5264,
+  "increased_row_count": 2,
+  "decreased_row_count": 0,
+  "unchanged_row_count": 5262,
+  "condition_evidence": "mydocs/pr/assets/issues-oldest-batch13-20261221/protected-validation.json",
+  "condition_evidence_sha256": "94c1ec5cec0e12786a32da01e14ff7791da13aa7877c342497c67ff4fcd86ba9",
+  "acceptance_basis": "동일 원본·독립 한컴 Print·글꼴 공급의 최종 Native/fresh WASM 전쪽 실측 상승값 반영",
+  "changed_rows": [
+    {
+      "key": "agri-vocational",
+      "document_id": "1ee41a26e439ec23",
+      "backend": "native",
+      "page": 196,
+      "official": "99.73",
+      "display": "99.74",
+      "delta": "0.01"
+    },
+    {
+      "key": "agri-vocational",
+      "document_id": "1ee41a26e439ec23",
+      "backend": "wasm",
+      "page": 196,
+      "official": "99.74",
+      "display": "99.75",
+      "delta": "0.01"
+    }
+  ]
+}

@@ -1,0 +1,77 @@
+[
+  {
+    "key": "10031-auto",
+    "same": true,
+    "final": 99.98348
+  },
+  {
+    "key": "10031-axis",
+    "same": true,
+    "final": 99.98348
+  },
+  {
+    "key": "10031-color",
+    "same": true,
+    "final": 99.25548
+  },
+  {
+    "key": "10031-max-only",
+    "same": true,
+    "final": 99.98348
+  },
+  {
+    "key": "10072-equations",
+    "same": true,
+    "final": 98.64048
+  },
+  {
+    "key": "10074-1col-same",
+    "same": true,
+    "final": 100.0
+  },
+  {
+    "key": "10074-1col-split",
+    "same": true,
+    "final": 100.0
+  },
+  {
+    "key": "10074-2col-same",
+    "same": true,
+    "final": 100.0
+  },
+  {
+    "key": "10074-2col-split",
+    "same": true,
+    "final": 100.0
+  },
+  {
+    "key": "10075-mixed-inline",
+    "same": true,
+    "final": 99.14271
+  },
+  {
+    "key": "10077-equations",
+    "same": true,
+    "final": 100.0
+  },
+  {
+    "key": "10121-equations",
+    "same": true,
+    "final": 100.0
+  },
+  {
+    "key": "repro_a_nols",
+    "same": true,
+    "final": 100.0
+  },
+  {
+    "key": "repro_a_withls",
+    "same": true,
+    "final": 100.0
+  },
+  {
+    "key": "repro_unpositioned_eq_nolineseg",
+    "same": true,
+    "final": 100.0
+  }
+]

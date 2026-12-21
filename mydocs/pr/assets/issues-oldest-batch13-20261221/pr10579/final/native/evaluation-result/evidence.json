@@ -1,0 +1,46 @@
+{
+  "group": "source",
+  "issue_or_pr": "pr10579",
+  "key": "evaluation-result",
+  "backend": "native",
+  "render_product_head": "0002ca6849018a194b892136a215c3c28455ee46",
+  "pages": 2,
+  "minimum": "99.85",
+  "below_98": [],
+  "hwp": {
+    "path": "samples/policy-research-review/1371000-201100058-evaluation-result.hwp",
+    "sha256": "4234359b6f99d06ef8d33e50a7f060a6174373cb0fdda7b975028375ec99c41e"
+  },
+  "pdf": {
+    "path": "pdf/policy-research-review/1371000-201100058-evaluation-result-2024.pdf",
+    "sha256": "342698b5adf2299a6e772dcd6393aa8a13a958a2b70c2eb6b726a5202bb9eb98"
+  },
+  "comparison_profile": "print",
+  "layout_generation": "2024",
+  "raster_backend": "native-skia",
+  "tsv": "pr10579/final/native/evaluation-result/silhouette.tsv",
+  "tsv_sha256": "8a5d33d9d4c9920b5ca963c3a053c4d32162b12ddc3b5b2aadb3de9c87e0af6f",
+  "base_pages_measured": 2,
+  "base_minimum": "79.47",
+  "maximum_devel_decline_pp": 0.0,
+  "measurements": [
+    {
+      "page": 1,
+      "raw_percent": 100.0,
+      "display_percent": "100.00",
+      "raw_sha256": "61d4511b14bc10bed1c94e3f4d36276b4979042c45e4bf2261aa3ead00122c2f",
+      "pdf_sha256": "301d1967f99a265059b9836fb7ed5b016e0c94596cb7666e4df0e2dfadb249d7",
+      "unmatched_pixels": 0,
+      "base_raw_percent": 100.0
+    },
+    {
+      "page": 2,
+      "raw_percent": 99.84692,
+      "display_percent": "99.85",
+      "raw_sha256": "1bea7de1931712f87582796b124a1ab961a28e3823ef30654bc31fd7bf817027",
+      "pdf_sha256": "5cc7f59d4cbab38524a975fbfe90f72ed3333b705376762c5bf0968a2325d245",
+      "unmatched_pixels": 104,
+      "base_raw_percent": 79.46939
+    }
+  ]
+}
