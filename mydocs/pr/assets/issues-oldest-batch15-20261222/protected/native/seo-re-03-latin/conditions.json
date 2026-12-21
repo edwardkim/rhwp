@@ -1,0 +1,38 @@
+{
+  "key": "seo-re-03-latin",
+  "backend": "native",
+  "input": {
+    "path": "samples/re-03-latin-only-hancom.hwp",
+    "sha256": "52b8da3a7cd5625a5e9624aaa532be5faa29d9fc0fc96cc982109729d53cb09f",
+    "bytes": 9216
+  },
+  "pdf": {
+    "path": "pdf/re-03-latin-only-hancom-hwp-2020.pdf",
+    "sha256": "d82ea49f681c651d090a11f58ffb9db1a0ae2e37ff71b016400870432f7e53e3",
+    "bytes": 11752
+  },
+  "environment": null,
+  "compat": "2022",
+  "dpi": 96,
+  "pages": 1,
+  "minimum": "100.00",
+  "render_source": "fb34028b3ce0ac943cb0e78cc0878dd8bfec1f2b",
+  "review_code_commit": "8e4d207f11105b2c8e70abfa6b26bdbe487dd6ae",
+  "reuse_reason": "전쪽 렌더 트리에 변경 대상 수식 및 구형 HWP5 글머리표가 없음. HWP3 및 한컴 2024 저장본은 구형 HWP5 조건 밖. 이후 직렬화 신규 모델과 UI, 문서 변경은 읽기/인쇄에 영향 없음.",
+  "font_program_count": 1,
+  "font_programs": [
+    {
+      "filename": "HBATANG.TTF",
+      "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+    }
+  ],
+  "font_supply_sha256": "3014401338c0270bff21d16a67a2c024d363549043a22be9c07e90daf26a1bca",
+  "binary_sha256": "28ace791a85267818e9fe4d2a8a43c829bb0ccd6366b6f666fa546d0102cdb50",
+  "run_manifest_sha256": "18c017659f4e470f7d5aed7226a86e97ed803f57c69d730df2557dc11bc19937",
+  "silhouette_manifest_sha256": "9f2281fcb8d802f2c9b57cbeb28e0af1da392fc1a163dad518da1e0ffaeb4409",
+  "tsv": "mydocs/pr/assets/issues-oldest-batch15-20261222/protected/native/seo-re-03-latin.tsv",
+  "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+  "declines": [],
+  "increases": [],
+  "exit": 0
+}

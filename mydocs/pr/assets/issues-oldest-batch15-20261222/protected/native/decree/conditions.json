@@ -1,0 +1,65 @@
+{
+  "key": "decree",
+  "backend": "native",
+  "input": {
+    "path": "samples/issue6776/78494-virtual-convergence-industry-decree.hwpx",
+    "sha256": "5090e9d20ce75814febeb4b79e106ea6abfd2546e511f229900d137d42623617",
+    "bytes": 576512
+  },
+  "pdf": {
+    "path": "pdf/78494-virtual-convergence-industry-decree-2020.pdf",
+    "sha256": "367fb3749f571521eef2036fe4327ce5b9cf6b7728966257328c1144f08ff8c9",
+    "bytes": 745736
+  },
+  "environment": {
+    "path": "mydocs/verification/protected-font-supply/environments/decree-native.json",
+    "sha256": "751a9c20401b9da40d711240848035806055b7dcd4830e9339d9801fb6031fcf"
+  },
+  "compat": "2022",
+  "dpi": 96,
+  "pages": 74,
+  "minimum": "99.98",
+  "render_source": "fb34028b3ce0ac943cb0e78cc0878dd8bfec1f2b",
+  "review_code_commit": "8e4d207f11105b2c8e70abfa6b26bdbe487dd6ae",
+  "reuse_reason": "전쪽 렌더 트리에 변경 대상 수식 및 구형 HWP5 글머리표가 없음. HWP3 및 한컴 2024 저장본은 구형 HWP5 조건 밖. 이후 직렬화 신규 모델과 UI, 문서 변경은 읽기/인쇄에 영향 없음.",
+  "font_program_count": 7,
+  "font_programs": [
+    {
+      "filename": "HMKMM_MAC.TTF",
+      "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+    },
+    {
+      "filename": "H2MJSM.TTF",
+      "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc"
+    },
+    {
+      "filename": "H2GTRE.TTF",
+      "sha256": "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171"
+    },
+    {
+      "filename": "H2HDRM-variant-2.TTF",
+      "sha256": "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831"
+    },
+    {
+      "filename": "pala.ttf",
+      "sha256": "e47d594e2e2bc31b28f87b6f66483d32f925843ceb002f919c7a403aca48813d"
+    },
+    {
+      "filename": "HMKMG_MAC.TTF",
+      "sha256": "1ad2053ba5c5268420e252f0d9343f155fb3c749c0bbb179ba95dabd35e088f8"
+    },
+    {
+      "filename": "HBATANG.TTF",
+      "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+    }
+  ],
+  "font_supply_sha256": "b24e0d21fb32ae8b925dfa5ace194e32712c2c859455f139b90aacf4908a3d77",
+  "binary_sha256": "28ace791a85267818e9fe4d2a8a43c829bb0ccd6366b6f666fa546d0102cdb50",
+  "run_manifest_sha256": "0147e51e79d939f379ffc1b270e07fe6705011e77f13d9ed6607787b383eed31",
+  "silhouette_manifest_sha256": "5b3ea4bc6d861e0376c4317123738797ea7da6fc714bcc6ee135971a609b38c9",
+  "tsv": "mydocs/pr/assets/issues-oldest-batch15-20261222/protected/native/decree.tsv",
+  "tsv_sha256": "71762c0b40f0cb54b8b352b2c6865fbe64bc9c3a3d1f8e469f6e33541bdf2ed5",
+  "declines": [],
+  "increases": [],
+  "exit": 0
+}

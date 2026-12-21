@@ -1,0 +1,38 @@
+{
+  "key": "seo-body-list-typed",
+  "backend": "wasm",
+  "input": {
+    "path": "tests/fixtures/issue_8109_saved_fonts/body-list-typed-hwp.hwp",
+    "sha256": "ebe04aa214d85ca3f472083ae749f534de446ecf6f58eec532a6c2149839e687",
+    "bytes": 4096
+  },
+  "pdf": {
+    "path": "pdf/issue8109/print/body-list-typed-hwp-2020.pdf",
+    "sha256": "d4c80383b977a0f61e057adadb9f302d591bbb26e0917c61128ee36d37aed5b3",
+    "bytes": 19110
+  },
+  "environment": null,
+  "compat": "2022",
+  "dpi": 96,
+  "pages": 1,
+  "minimum": "100.00",
+  "render_source": "a2d03fbf4bd7ff47914331caf9840efda774e60f",
+  "review_code_commit": "8e4d207f11105b2c8e70abfa6b26bdbe487dd6ae",
+  "reuse_reason": "전쪽 렌더 트리에 변경 대상 구형 HWP5 글머리표 없음. sample16 수식은 baseline 67인 분수이며 최종 추정 적분 조건에 해당하지 않음.",
+  "font_program_count": 1,
+  "font_programs": [
+    {
+      "filename": "HBATANG.TTF",
+      "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+    }
+  ],
+  "font_supply_sha256": "3014401338c0270bff21d16a67a2c024d363549043a22be9c07e90daf26a1bca",
+  "binary_sha256": "727da57ea11c1fd2b8181d06f928b36fbe069560a44b11c7891d2eeae8b5d269",
+  "run_manifest_sha256": "c7a3599c7df66f860b9f582e8e761b0604ae57485d7969f37bd4f9e628794132",
+  "silhouette_manifest_sha256": "fc1fc2b3ff41d0471e7275fb5d129012fbdc3f531591b8cccd1ac5c66e4b769d",
+  "tsv": "mydocs/pr/assets/issues-oldest-batch15-20261222/protected/wasm/seo-body-list-typed.tsv",
+  "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+  "declines": [],
+  "increases": [],
+  "exit": 0
+}

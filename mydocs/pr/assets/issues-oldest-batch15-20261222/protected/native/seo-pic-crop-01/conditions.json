@@ -1,0 +1,38 @@
+{
+  "key": "seo-pic-crop-01",
+  "backend": "native",
+  "input": {
+    "path": "samples/pic-crop-01.hwp",
+    "sha256": "3b5afbe4cdb18faa49452a9cbed770d5caa27aed2f83b708e9ab8516c65ebf4c",
+    "bytes": 131072
+  },
+  "pdf": {
+    "path": "pdf/pic-crop-01-2022.pdf",
+    "sha256": "4ae5f6f8bc308bedf16fbca139de448c42d29b42bbba22221f4a1acc9694c4d3",
+    "bytes": 19211
+  },
+  "environment": null,
+  "compat": "2022",
+  "dpi": 96,
+  "pages": 1,
+  "minimum": "100.00",
+  "render_source": "fb34028b3ce0ac943cb0e78cc0878dd8bfec1f2b",
+  "review_code_commit": "8e4d207f11105b2c8e70abfa6b26bdbe487dd6ae",
+  "reuse_reason": "전쪽 렌더 트리에 변경 대상 수식 및 구형 HWP5 글머리표가 없음. HWP3 및 한컴 2024 저장본은 구형 HWP5 조건 밖. 이후 직렬화 신규 모델과 UI, 문서 변경은 읽기/인쇄에 영향 없음.",
+  "font_program_count": 1,
+  "font_programs": [
+    {
+      "filename": "HBATANG.TTF",
+      "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+    }
+  ],
+  "font_supply_sha256": "3014401338c0270bff21d16a67a2c024d363549043a22be9c07e90daf26a1bca",
+  "binary_sha256": "28ace791a85267818e9fe4d2a8a43c829bb0ccd6366b6f666fa546d0102cdb50",
+  "run_manifest_sha256": "3b2857c0a3848277cd36ab6136a930fa1332c24615d1a461d9e740f39b350adc",
+  "silhouette_manifest_sha256": "7fa15aa7be4f24e3c7c118535f74dad82a3183c268342a3b49cee3091e8373cd",
+  "tsv": "mydocs/pr/assets/issues-oldest-batch15-20261222/protected/native/seo-pic-crop-01.tsv",
+  "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+  "declines": [],
+  "increases": [],
+  "exit": 0
+}

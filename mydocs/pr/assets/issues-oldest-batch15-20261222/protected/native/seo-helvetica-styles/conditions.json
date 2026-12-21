@@ -1,0 +1,57 @@
+{
+  "key": "seo-helvetica-styles",
+  "backend": "native",
+  "input": {
+    "path": "tests/fixtures/issue_8109_saved_fonts/control-styles-hwp.hwp",
+    "sha256": "2095908091871ec5ff78c4bd225779029646258bfd543e4e6afde7f36550f7da",
+    "bytes": 4096
+  },
+  "pdf": {
+    "path": "pdf/issue8109/print/control-styles-hwp-2020.pdf",
+    "sha256": "fd8672dcb24dd7bb1d50983b0545033e7c2513bbb2ecfc48edde1cb4e77058ba",
+    "bytes": 43664
+  },
+  "environment": {
+    "path": "mydocs/verification/protected-font-supply/environments/seo-helvetica-styles-native.json",
+    "sha256": "1aa4baa41c9959c3f56e39e6e1496210c8bcc3821e76bd5cfeb900bb49ea265c"
+  },
+  "compat": "2022",
+  "dpi": 96,
+  "pages": 1,
+  "minimum": "100.00",
+  "render_source": "fb34028b3ce0ac943cb0e78cc0878dd8bfec1f2b",
+  "review_code_commit": "8e4d207f11105b2c8e70abfa6b26bdbe487dd6ae",
+  "reuse_reason": "전쪽 렌더 트리에 변경 대상 수식 및 구형 HWP5 글머리표가 없음. HWP3 및 한컴 2024 저장본은 구형 HWP5 조건 밖. 이후 직렬화 신규 모델과 UI, 문서 변경은 읽기/인쇄에 영향 없음.",
+  "font_program_count": 5,
+  "font_programs": [
+    {
+      "filename": "HBATANG.TTF",
+      "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+    },
+    {
+      "filename": "Arial.ttf",
+      "sha256": "525979822591a3447cfc49d943d6f7683508e25543407871c0ed8fed05fd2bd9"
+    },
+    {
+      "filename": "Arial Bold.ttf",
+      "sha256": "d72db21f9242aedd6b917d8549ad5921766b24d5f8d0becfda2ff4c620b3c2e0"
+    },
+    {
+      "filename": "Arial Bold Italic.ttf",
+      "sha256": "374b0190a9844343110d8f8ed1818117a4591803d022bbb2bd189d63a681e731"
+    },
+    {
+      "filename": "Arial Italic.ttf",
+      "sha256": "ce1d2f1ab89db45f9796100eee960f5702a40e84c225c2b48c3ec3e81d153f98"
+    }
+  ],
+  "font_supply_sha256": "0cadf439f6e3241bb9db98f9fec6b0900e1c7c9e0c8b3d94c81eb560de452d82",
+  "binary_sha256": "28ace791a85267818e9fe4d2a8a43c829bb0ccd6366b6f666fa546d0102cdb50",
+  "run_manifest_sha256": "a8633581920fc301ac341ea70e43d53b6d6d16bb2207ace65859a80c1d5b527c",
+  "silhouette_manifest_sha256": "2cabaca7a6e515d3b077b3e88180c137c00a027e038d576aff94cf4bead6b133",
+  "tsv": "mydocs/pr/assets/issues-oldest-batch15-20261222/protected/native/seo-helvetica-styles.tsv",
+  "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+  "declines": [],
+  "increases": [],
+  "exit": 0
+}
