@@ -3679,8 +3679,12 @@ fn stored_empty_square_picture_cell_frame(
 /// 빈 그림 앵커와 뒤 문단의 저장 위치가 함께 증명하는 셀 내용 끝점.
 /// 다음 문단이 그림 바닥 뒤에서 시작하면 그 전진량에 그림이 이미 포함된다.
 /// 편집·합성 줄·겹침 허용 그림·다른 개체가 있으면 이 원본 흐름을 사용하지 않는다.
-pub(crate) fn stored_picture_cell_content_end_hu(cell: &crate::model::table::Cell) -> Option<i32> {
-    stored_picture_cell_flow(cell).map(|flow| flow.content_end_hu)
+pub(crate) fn stored_picture_cell_content_end_hu(
+    cell: &crate::model::table::Cell,
+    styles: &super::style_resolver::ResolvedStyleSet,
+    dpi: f64,
+) -> Option<i32> {
+    stored_picture_cell_flow(cell, styles, dpi).map(|flow| flow.content_end_hu)
 }
 
 pub(crate) struct StoredPictureCellFlow {
@@ -3713,6 +3717,8 @@ impl StoredPictureCellFlow {
 
 pub(crate) fn stored_picture_cell_flow(
     cell: &crate::model::table::Cell,
+    styles: &super::style_resolver::ResolvedStyleSet,
+    dpi: f64,
 ) -> Option<StoredPictureCellFlow> {
     use crate::model::paragraph::LineSeg;
     if cell.text_direction != 0 || cell.dirty_flag || cell.paragraphs.is_empty() {
@@ -3734,9 +3740,23 @@ pub(crate) fn stored_picture_cell_flow(
             || line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
             || line.line_height <= 0
             || line.vertical_pos < end
-            || (index == 0 && line.vertical_pos != 0)
         {
             return None;
+        }
+        // 문단 기준 그림은 첫 글줄의 앞 간격 전부터 시작한다(#8427).
+        // 폭 없는 앵커 한 줄의 저장 위치가 문단 앞 간격으로 설명될 때만
+        // 원점을 분리한다. 줄 끝은 아래에서 원래의 세로 위치로 계산한다.
+        if index == 0 && line.vertical_pos != 0 {
+            let before = styles
+                .para_styles
+                .get(para.para_shape_id as usize)?
+                .spacing_before;
+            if line.segment_width != 0
+                || para.controls.len() != 1
+                || line.vertical_pos != super::px_to_hwpunit(before, dpi)
+            {
+                return None;
+            }
         }
         // 저장 줄이 직전 그림 끝에서 첫 그림의 전체 띠만큼 전진했다면
         // 그 줄은 첫 그림 뒤의 앵커다. 그림에 그 전진량을 다시 얹지 않는다.
@@ -3747,9 +3767,10 @@ pub(crate) fn stored_picture_cell_flow(
             signed_hwpunit(picture.common.vertical_offset)
                 .checked_add(signed_hwpunit(picture.common.height))
         });
-        let origin = if index > 0
-            && first_band
-                .is_some_and(|band| band > 0 && end.checked_add(band) == Some(line.vertical_pos))
+        let origin = if index == 0 {
+            0
+        } else if first_band
+            .is_some_and(|band| band > 0 && end.checked_add(band) == Some(line.vertical_pos))
         {
             end
         } else {
