@@ -36,7 +36,12 @@ impl LayoutEngine {
                         .any(|control| matches!(control, Control::Table(_)))
                 })
         }) {
-            let trailing = self.nested_cut_terminal_line_spacing(table, cell, window);
+            let trailing = self.nested_cut_terminal_line_spacing(
+                table,
+                cell,
+                window,
+                units.get(lo + window.len()),
+            );
             window.iter().map(|unit| unit.height).sum::<f64>()
                 + self.nested_continuation_header_height(cell, &units, lo, styles)
                 - trailing.max(self.continued_cut_nested_atom_tail(
@@ -63,11 +68,11 @@ impl LayoutEngine {
         table: &crate::model::table::Table,
         cell: &crate::model::table::Cell,
         selected: &[CellUnit],
+        next: Option<&CellUnit>,
     ) -> f64 {
         use crate::model::paragraph::LineSeg;
         let profile = self.profile.get();
         if !(profile.hwpx_stored_layout() || profile.hwp5_stored_pagination_layout())
-            || profile.session_edited()
             || self
                 .render_normalization
                 .borrow()
@@ -100,6 +105,16 @@ impl LayoutEngine {
             return 0.0;
         };
         if line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0 || line.line_height <= 0 {
+            return 0.0;
+        }
+        // 본문만 바꾼 뒤에도 원본 첫 조각의 끝에서 다음 쪽으로 넘어갈 간격은
+        // 같은 정렬 높이에서 뺀다. 임의로 자른 줄·실제 셀 편집에는 적용하지 않는다.
+        if profile.session_edited()
+            && !(selected
+                .first()
+                .is_some_and(|u| u.para_idx == 0 && u.vis_start == 0)
+                && next.is_some_and(|u| self.unchanged_split_restart(table, cell, last, u, true)))
+        {
             return 0.0;
         }
         let advance = super::hwpunit_to_px(line.line_height, self.dpi)

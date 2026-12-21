@@ -190,6 +190,7 @@ impl LayoutEngine {
         &self,
         table: &'a Table,
         row: usize,
+        boundary: Option<(&[usize], &ResolvedStyleSet)>,
     ) -> Option<Vec<&'a Cell>> {
         if !self.stored_row_boxes_exceed_first_frame(table)
             || table.cells.iter().any(|cell| {
@@ -207,11 +208,15 @@ impl LayoutEngine {
             .collect();
         cells.sort_by_key(|cell| cell.col);
         (!cells.is_empty()
-            && cells.iter().all(|cell| {
-                cell.row_span == 1
-                    && cell.height <= i32::MAX as u32
-                    && self.stored_plain_text_cell_frame(table, cell)
-            }))
+            && cells
+                .iter()
+                .all(|cell| cell.row_span == 1 && cell.height <= i32::MAX as u32)
+            && (cells
+                .iter()
+                .all(|cell| self.stored_plain_text_cell_frame(table, cell))
+                || boundary.is_some_and(|(cut, styles)| {
+                    self.unchanged_row_cut(table, row, cut, styles, false)
+                })))
         .then_some(cells)
     }
 
@@ -258,7 +263,7 @@ impl LayoutEngine {
         cut: &[usize],
         styles: &ResolvedStyleSet,
     ) -> Option<Vec<&'a Cell>> {
-        self.original_ordinary_row_cells(table, row)
+        self.original_ordinary_row_cells(table, row, Some((cut, styles)))
             .or_else(|| self.completed_ordinary_minimum_cells(table, row, cut, styles))
     }
 
@@ -269,7 +274,7 @@ impl LayoutEngine {
         row: usize,
         styles: &ResolvedStyleSet,
     ) -> bool {
-        self.original_ordinary_row_cells(table, row)
+        self.original_ordinary_row_cells(table, row, None)
             .is_some_and(|cells| {
                 let cut: Vec<_> = cells
                     .iter()
@@ -297,8 +302,30 @@ impl LayoutEngine {
         styles: &ResolvedStyleSet,
     ) -> Option<f64> {
         if !self.stored_plain_text_cell_frame(table, cell) {
-            return None;
+            if !self.profile.get().session_edited() {
+                return None;
+            }
+            let units = self.cell_units(cell, table, styles);
+            if ![start, end].iter().any(|&at| {
+                at > 0
+                    && at < units.len()
+                    && self.unchanged_split_restart(table, cell, &units[at - 1], &units[at], false)
+            }) {
+                return None;
+            }
         }
+        self.checked_cell_cut_content_height(table, cell, start, end, styles)
+    }
+
+    // 호출자가 행 전체 또는 해당 셀의 원본 글줄과 컷을 이미 확인했다.
+    fn checked_cell_cut_content_height(
+        &self,
+        table: &Table,
+        cell: &Cell,
+        start: usize,
+        end: usize,
+        styles: &ResolvedStyleSet,
+    ) -> Option<f64> {
         let units = self.cell_units(cell, table, styles);
         let selected = units.get(start..end)?;
         let Some(last) = selected.last() else {
@@ -353,9 +380,8 @@ impl LayoutEngine {
             bounds.push(units.len());
             let content = bounds.windows(2).try_fold(0.0_f64, |sum, frame| {
                 Some(
-                    sum + self.stored_ordinary_cell_cut_content_height(
-                        table, cell, frame[0], frame[1], styles,
-                    )?,
+                    sum + self
+                        .checked_cell_cut_content_height(table, cell, frame[0], frame[1], styles)?,
                 )
             })?;
             let padding = cell.effective_padding(&table.padding);
@@ -374,6 +400,19 @@ impl LayoutEngine {
         styles: &ResolvedStyleSet,
     ) -> Option<f64> {
         let cells = self.ordinary_row_cells_for_cut(table, row, end, styles)?;
+        self.checked_ordinary_cut_height(table, &cells, start, end, styles)
+    }
+
+    // 남은 내용을 모두 쓰는 경우에도 출발 컷에서 인증한 같은 행 소유자를 쓴다.
+    // 행 끝은 다음 쪽을 여는 경계가 아니므로 다시 인증하지 않는다.
+    fn checked_ordinary_cut_height(
+        &self,
+        table: &Table,
+        cells: &[&Cell],
+        start: &[usize],
+        end: &[usize],
+        styles: &ResolvedStyleSet,
+    ) -> Option<f64> {
         if end.len() != cells.len() {
             return None;
         }
@@ -384,7 +423,7 @@ impl LayoutEngine {
                 let from = start.get(index).copied().unwrap_or(0);
                 let to = end[index];
                 let content =
-                    self.stored_ordinary_cell_cut_content_height(table, cell, from, to, styles)?;
+                    self.checked_cell_cut_content_height(table, cell, from, to, styles)?;
                 let padding = cell.effective_padding(&table.padding);
                 let physical = if to > from {
                     content
@@ -561,7 +600,7 @@ impl LayoutEngine {
                 height
             }
         };
-        let content = self.stored_ordinary_row_cut_height(table, row, start, end, styles)?;
+        let content = self.checked_ordinary_cut_height(table, &cells, start, end, styles)?;
         let profile = self.profile.get();
         // 현재 조각의 글줄과 안 여백이 칸의 선언 높이를 이미 채웠다. 저장 쪽
         // 경계 사이에서 남은 내용 요구량은 이후 조각이 쓰므로, 이 조각에서
@@ -686,7 +725,7 @@ impl LayoutEngine {
         // 같은 행을 다시 나누면 이전 조각까지 차감한 커서의 물리 잔여를 쓴다.
         // 원본 전체 높이로 돌아가 이미 소비한 공간을 다시 예약하지 않는다.
         let full = carried.unwrap_or(declared);
-        let content = self.stored_ordinary_row_cut_height(table, row, cut, &end, styles)?;
+        let content = self.checked_ordinary_cut_height(table, &cells, cut, &end, styles)?;
         // [#10555] 선언이 내용보다 작은 행이 여러 쪽에 걸쳐 이어받은 잔여(`carried`)는 내용
         // 합이다 — 빈 띠가 없어 남은 물리 상자 = 남은 글줄. 가운데 조각이 자기 컷 내용에서
         // 닫혀 수용분이 줄어도 그 차이를 잔여로 넘기지 않는다. 한 번만 나뉘는 행(이어받은
@@ -721,7 +760,7 @@ impl LayoutEngine {
         cut: &[usize],
         styles: &ResolvedStyleSet,
     ) -> Option<f64> {
-        let cells = self.original_ordinary_row_cells(table, row)?;
+        let cells = self.original_ordinary_row_cells(table, row, Some((cut, styles)))?;
         if cells.len() != cut.len() {
             return None;
         }
@@ -781,7 +820,7 @@ impl LayoutEngine {
         tail: f64,
         styles: &ResolvedStyleSet,
     ) -> bool {
-        let Some(cells) = self.original_ordinary_row_cells(table, row) else {
+        let Some(cells) = self.original_ordinary_row_cells(table, row, Some((cut, styles))) else {
             return false;
         };
         if cells.len() != cut.len() || tail <= 0.0 {

@@ -17,12 +17,16 @@ pub(crate) fn stored_complete_table_source_is_current(table: &Table) -> bool {
     stored_table_source_is_current(table, true)
 }
 
-fn stored_table_source_is_current(table: &Table, include_nested_tables: bool) -> bool {
+fn stored_table_header_is_current(table: &Table) -> bool {
     table
         .raw_ctrl_seal
         .is_some_and(|sealed| sealed == record_digest(&table.common))
         && table.caption.is_none()
         && !table.cells.is_empty()
+}
+
+fn stored_table_source_is_current(table: &Table, include_nested_tables: bool) -> bool {
+    stored_table_header_is_current(table)
         && table.cells.iter().all(|cell| {
             !cell.dirty_flag
                 && !cell.paragraphs.is_empty()
@@ -46,6 +50,66 @@ fn stored_table_source_is_current(table: &Table, include_nested_tables: bool) ->
                                     && crate::renderer::cell_control_is_text_metadata(control)
                             }
                         })
+                })
+        })
+}
+
+/// 본문의 다른 글줄을 편집한 뒤에도 저장한 표의 분할을 뒷받침할 수 있는가.
+/// 실제 선택한 컷과 물리 예산은 각 분할 경로에서 별도로 확인한다.
+pub(crate) fn unchanged_split_source(
+    table: &Table,
+    row: usize,
+    allow_inline_tables: bool,
+    normalization: &crate::renderer::render_normalization::RenderNormalizationOverlay,
+) -> bool {
+    fn original(p: &Paragraph) -> bool {
+        !p.cell_lines_edited
+            && !p.rebuilt_source_line_frame
+            && p.layout_space_metrics.is_empty()
+            && !p.layout_object_projection
+            && !p.layout_float_band
+    }
+
+    if table.row_count <= 1
+        || table.layout_page_break() != TablePageBreak::RowBreak
+        || !super::is_para_topbottom_float(&table.common)
+        || normalization.table_text_reflowed(table)
+        || normalization.row_frame_reflowed(table, row)
+    {
+        return false;
+    }
+    stored_table_header_is_current(table)
+        && table.cells.iter().all(|cell| {
+            cell.row_span == 1
+                && !cell.dirty_flag
+                && !normalization.cell_frame_reflowed(table, cell)
+                && !cell.paragraphs.is_empty()
+                && cell.paragraphs.iter().all(|p| {
+                    if !original(p) || !stored_cell_lines_are_current(p) {
+                        return false;
+                    }
+                    match p.controls.as_slice() {
+                        [] => true,
+                        // 첫 조각에서 자식 표 하나로 닫힌 저장 줄은 쪼개지지 않는다.
+                        [Control::Table(child)] if allow_inline_tables => {
+                            let outer_height = i64::from(child.common.height)
+                                + i64::from(child.outer_margin_top)
+                                + i64::from(child.outer_margin_bottom);
+                            p.text.is_empty()
+                                && child.common.treat_as_char
+                                && child.common.height > 0
+                                && child.outer_margin_top >= 0
+                                && child.outer_margin_bottom >= 0
+                                && matches!(p.line_segs.as_slice(), [line] if i64::from(line.line_height) == outer_height)
+                                && stored_plain_table_source_is_current(child)
+                                && !normalization.table_text_reflowed(child)
+                                && child.cells.iter().all(|c| {
+                                    !normalization.cell_frame_reflowed(child, c)
+                                        && c.paragraphs.iter().all(original)
+                                })
+                        }
+                        _ => false,
+                    }
                 })
         })
 }
