@@ -1822,5 +1822,25 @@
       "same_tsv": true,
       "changed_pages": []
     }
+  ],
+  "restored_controls_wasm": [
+    {
+      "key": "unmunsan",
+      "backend": "wasm",
+      "pages": 21,
+      "base_min": 98.95,
+      "candidate_min": 98.95,
+      "declines": [],
+      "changed_png_pages": []
+    },
+    {
+      "key": "shortcut",
+      "backend": "wasm",
+      "pages": 7,
+      "base_min": 97.11,
+      "candidate_min": 97.11,
+      "declines": [],
+      "changed_png_pages": []
+    }
   ]
 }
