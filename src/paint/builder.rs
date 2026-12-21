@@ -53,6 +53,7 @@ pub struct LayerBuilder {
     hancom2024_print_bitmap: bool,
     print_png_rgb555: Option<bool>,
     print_bmp_full_color: bool,
+    fill_only_hairline_picture_borders: bool,
     metafile_fonts: super::metafile_fonts::MetafileFonts,
     prior_print_solid_fill: bool,
     hangul2024_print: bool,
@@ -79,6 +80,7 @@ impl LayerBuilder {
             hancom2024_print_bitmap: false,
             print_png_rgb555: None,
             print_bmp_full_color: false,
+            fill_only_hairline_picture_borders: false,
             metafile_fonts: Default::default(),
             prior_print_solid_fill: false,
             hangul2024_print: false,
@@ -113,6 +115,11 @@ impl LayerBuilder {
 
     pub(crate) fn with_print_png_rgb555(mut self, enabled: Option<bool>) -> Self {
         self.print_png_rgb555 = enabled;
+        self
+    }
+
+    pub(crate) fn with_fill_only_hairline_picture_borders(mut self, enabled: bool) -> Self {
+        self.fill_only_hairline_picture_borders = enabled && self.profile == RenderProfile::Print;
         self
     }
 
@@ -641,7 +648,11 @@ impl LayerBuilder {
                         &mut rect,
                         Some(self.layout_dpi / crate::renderer::print_picture_pen::DEVICE_DPI),
                         self.shape_group_depth > 0,
-                        image_owner.is_some_and(|owner| owner.device_alpha_bands),
+                        image_owner.is_some_and(|owner| {
+                            owner.device_alpha_bands
+                                || (self.fill_only_hairline_picture_borders
+                                    && self.shape_group_depth == 0)
+                        }),
                     );
                 }
                 let image_frame = image_owner.map(|frame| {
