@@ -1,5 +1,6 @@
 //! 관계형·고정형: 합성 Skia surface의 상대 paint·host 상태 복원과 지정한 내부 색상·거부 경계를 검사한다.
-//! 주석 갱신: 2026-11-07T16:41:01+09:00; 직전 파일 커밋: 2026-11-07T05:31:30+09:00 (101899925c90cd050d66659e65440d5acb1e995f).
+//! 주석 갱신 2026-12-22T08:42:20+09:00. 직전 파일 변경 2026-12-22T08:40:45+09:00 (8dbae6350042daa8d45284f3c5dba9727c042fb8).
+//! 합성 사각형의 가는 테두리와 인쇄 클립 경계는 직접 재생과 원자적 재생의 장치 픽셀로 대조한다.
 //! 입력은 파일 내부 합성 문서·PageLayerTree 또는 저장소의 허가된 글꼴 fixture다.
 //! API·소유·자원/합성 paint 계약이며 실물 문서 페이지의 조판 위치를 고정하지 않는다.
 //! 이 assertion의 독립 한컴 PDF 대비 Native/fresh WASM raw 측정값은 비해당이다.
@@ -760,4 +761,52 @@ fn host_atomic_replay_matches_direct_paint_under_device_transforms_and_clip() {
             );
         }
     }
+}
+
+fn assert_host_raster_edge(page: &PageLayerTree, x: usize, y: usize) {
+    let renderer = SkiaLayerRenderer::new();
+    let mut direct = surface();
+    let mut atomic = surface();
+    renderer
+        .render_to_surface_strict(&mut direct, page, Default::default())
+        .unwrap();
+    renderer
+        .render_to_surface_atomic(&mut atomic, page, Default::default())
+        .unwrap();
+    for (mode, output) in [("direct", &mut direct), ("atomic", &mut atomic)] {
+        assert_eq!(pixel(output, x, y), [255, 0, 0, 255], "{mode}");
+        assert_eq!(pixel(output, x - 1, y), [255, 0, 255, 255], "{mode}");
+    }
+    assert!(pixels(&mut direct) == pixels(&mut atomic));
+}
+
+#[test]
+fn host_atomic_replay_keeps_the_device_pixel_floor_for_thin_strokes() {
+    // A stroke centered on x = 4.5 covers pixel 4 on a raster host.
+    let style = ShapeStyle {
+        stroke_color: Some(0x0000ff),
+        stroke_width: 0.125,
+        ..Default::default()
+    };
+    let page = tree(vec![PaintOp::rectangle(
+        BoundingBox::new(4.5, 2.5, 10.0, 9.0),
+        RectangleNode::new(0.0, style, None),
+    )]);
+    assert_host_raster_edge(&page, 4, 7);
+}
+
+#[test]
+fn host_atomic_replay_keeps_fractional_print_clips_on_the_host_pixel_grid() {
+    // A Print raster clip covers every device pixel touched by its bounds.
+    let bounds = BoundingBox::new(0.0, 0.0, 24.0, 18.0);
+    let mut page = tree(vec![rect(bounds, 0x0000ff)]);
+    page.profile = rhwp::paint::RenderProfile::Print;
+    page.root = LayerNode::clip_rect(
+        bounds,
+        None,
+        BoundingBox::new(3.75, 2.75, 9.5, 7.5),
+        page.root,
+        ClipKind::Generic,
+    );
+    assert_host_raster_edge(&page, 3, 6);
 }
