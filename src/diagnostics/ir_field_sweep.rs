@@ -1050,6 +1050,7 @@ fn sweep_cell(base: &str, a: &Cell, b: &Cell, out: &mut DivergenceCollector) {
         is_header,
         raw_list_extra,
         field_name,
+        sub_list_metatag,
         dirty_flag,
     } = a;
 
@@ -1074,6 +1075,7 @@ fn sweep_cell(base: &str, a: &Cell, b: &Cell, out: &mut DivergenceCollector) {
     f!(is_header);
     f!(raw_list_extra);
     f!(field_name);
+    f!(sub_list_metatag);
     f!(dirty_flag);
 
     sweep_paragraphs(

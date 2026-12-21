@@ -435,33 +435,36 @@ pub(super) fn write_sub_list_with_storage<W: Write, S: crate::storage::Storage>(
 where
     S::Error: std::fmt::Display,
 {
-    start_tag_attrs_with_storage(
-        w,
-        "hp:subList",
-        &[
-            ("id", ""),
-            (
-                "textDirection",
-                // [#8334] HWP5 셀 방향 값 2 는 세로 영문 세움(`VERTICALALL`)이다.
-                match cell.text_direction {
-                    1 => "VERTICAL",
-                    2 => "VERTICALALL",
-                    _ => "HORIZONTAL",
-                },
-            ),
-            // [#4898] 종전엔 상수 "BREAK" 였다 — 원본이 SQUEEZE 인 셀도 BREAK 로 굳어
-            // x2x 왕복에서 조용히 소실됐다(코퍼스 표본 3,019회). IR 값을 그대로 되돌린다.
-            ("lineWrap", cell_line_wrap_str(cell.line_wrap)),
-            ("vertAlign", cell_vert_align_str(cell.vertical_align)),
-            ("linkListIDRef", "0"),
-            ("linkListNextIDRef", "0"),
-            ("textWidth", "0"),
-            ("textHeight", "0"),
-            ("hasTextRef", "0"),
-            ("hasNumRef", "0"),
-        ],
-        storage,
-    )?;
+    let attrs = [
+        ("id", ""),
+        (
+            "textDirection",
+            // [#8334] HWP5 셀 방향 값 2 는 세로 영문 세움(`VERTICALALL`)이다.
+            match cell.text_direction {
+                1 => "VERTICAL",
+                2 => "VERTICALALL",
+                _ => "HORIZONTAL",
+            },
+        ),
+        // [#4898] 종전엔 상수 "BREAK" 였다 — 원본이 SQUEEZE 인 셀도 BREAK 로 굳어
+        // x2x 왕복에서 조용히 소실됐다(코퍼스 표본 3,019회). IR 값을 그대로 되돌린다.
+        ("lineWrap", cell_line_wrap_str(cell.line_wrap)),
+        ("vertAlign", cell_vert_align_str(cell.vertical_align)),
+        ("linkListIDRef", "0"),
+        ("linkListNextIDRef", "0"),
+        ("textWidth", "0"),
+        ("textHeight", "0"),
+        ("hasTextRef", "0"),
+        ("hasNumRef", "0"),
+    ];
+    if let Some(tag) = cell.sub_list_metatag.as_deref() {
+        let tagged = storage
+            .collect(attrs.into_iter().chain([("metatag", tag)]))
+            .map_err(xml_error)?;
+        start_tag_attrs_with_storage(w, "hp:subList", &tagged, storage)?;
+    } else {
+        start_tag_attrs_with_storage(w, "hp:subList", &attrs, storage)?;
+    }
 
     write_sub_list_paragraphs_with_storage(w, &cell.paragraphs, ctx, storage)?;
 
