@@ -47,4 +47,19 @@ Native에서 새 표의 높이를 직접 늘린 경우, 저장할 때 높이가 
 - 같은 수정 소스로 Native Skia와 Docker 최적화 WASM을 빌드했다. Chrome에서 새 패키지를 사용했다. `scripts/visual_sweep.py --silhouette-only`로 96dpi, 호환 모드 2022에서 각 10쪽을 대조했다. Native와 WASM 모두 전쪽 `silhouette_raw_match_percent`가 100.00%이며 2px 범위를 벗어난 화소와 누락된 쪽이 없다. 이 지표에서는 안티앨리어싱과 이모지 내부 색조가 달라도 같은 실루엣으로 판정할 수 있다. 첫 칸의 글자, 가로 괘선과 외곽 위치를 별도로 확인했다.
 - 공급한 글꼴의 SHA-256은 `HANBatang.ttf`가 `c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104`, `seguiemj.ttf`가 `451df9bb5546055af625ff86aa72695df43e8e170b4c6c1316fe44e9c7a22f7c`다. 글꼴 파일은 포함하지 않았다.
 - `cargo fmt --all -- --check`, Rust 검사 목록 대조와 변경 공백 검사가 통과했다. Docker는 레지스트리의 brotli 인덱스 캐시 쓰기 경고가 있었으며 잠금 파일을 유지하고 `wasm-opt`까지 성공했다. 로컬 nextest 0.9.137은 저장소 권장 0.9.140보다 낮아 CI 시간 관측 프로필의 JUnit 옵션 경고가 있었다.
-- 이 기록은 #10605와 #9598의 연동 경로를 확인한 결과다. 전체 회귀, 공식 Native Skia 전체 검사, 정본 보호 문서 전쪽과 제출용 lint는 별도 제출 검증으로 남는다. #10605와 원 PR은 열어 두었다.
+
+## 제출 검증
+
+#10607의 의존성 변경과 #10608의 기록을 포함한 `f6b98eddf30265ef308cd05471065ca655442e9b` 위에 다시 적용했다. 최초 수정 `083d0e902c`에 해당하는 구현은 `b5772b4ba03dffd389cd9214cf7950b7486a13f2`다. 아래 두 소스에서 별도로 빌드했다. 검증 뒤 추가한 파일은 제출 증적과 문서다.
+
+| 소스 | Native Skia CLI SHA-256 | 최적화 WASM SHA-256 | JS SHA-256 |
+| --- | --- | --- | --- |
+| `f6b98eddf30265ef308cd05471065ca655442e9b` | `dd5602a04ece689bae8715c0975ab57407b3cef64e6f83f6b34f0203cc2fbf3f` | `d6bc46f45d2c01d50a63e0fff05e10a71802501e3e60749aba2c7f21c1ac41e9` | `bed87470d256a7426b657ed048b4d241c69a882a4b481c9305dbdbc8304958b2` |
+| `de6aa6bcc48ad099a4c47be07ee6c4cb952bd561` | `59758d55e5fedfd5526d3306eb151d8dcc251d8802dfd2d92bd505576deed6a9` | `6a9816aea318bf5dd0968f3a77c5220ef4939b7845146b5171220a2aea167270` | `bed87470d256a7426b657ed048b4d241c69a882a4b481c9305dbdbc8304958b2` |
+
+- 공개 글꼴 5개를 노출한 Linux에서 전체 nextest 15,736건 통과, 43건 제외. 집중 회귀 56건 통과. [Native Skia 실행 내역](assets/issue10605/skia.tsv)은 라이브러리 4개와 CI 통합 모듈 21개에서 4,259건 통과, 기존 무시 11건이다. 초기 격리 환경에서 누락된 의존성은 잠금 파일로 미리 받아 재실행했다.
+- `cargo fmt --all -- --check`, Native·wasm32·workspace 전체 타깃 Clippy의 `-D warnings`, workspace 빌드, Rust 검사 목록 대조와 한컴 인쇄 영수증 목록 확인이 통과했다.
+- #9598의 로컬 예제와 합친 트리 `986d0e423df6e2361787b950f36471e3eb849f79`의 macOS arm64 Metal 검사와 Linux 검사에서 저장 22건을 다시 비교했다. Swift 4건씩과 AppKit Linux 23건·Mac 24건, Mac 창에서 27개 항목이 통과했다. 한글 조합은 AppKit 입력 메서드 호출로 확인했다. 시스템 한국어 입력기의 후보 창, VoiceOver와 Finder 확장 활성화는 이 검사로 확인할 수 없다.
+- [입력별 증적](assets/issue10605/README.md)과 한컴 인쇄를 새 빌드로 측정했다. 9개 문서의 Native와 브라우저 각 10쪽에서 96dpi·2px 실루엣 일치율은 모두 100.00%였다. 이 값은 원시 픽셀 일치율과 구분한다.
+- [보호 문서 측정 내역](assets/issue10605/protected-inventory.tsv) · [전쪽 점수와 PNG 해시](assets/issue10605/protected-compared.tsv). 문서 24종의 Native와 WASM 각 2,632쪽에서 기준과 후보의 점수 및 PNG SHA-256이 모두 일치했다. 공식 하한 미달은 Native 431쪽, WASM 210쪽이며 최저 97.27%다. 이번 제출에서는 양쪽이 같은 기존 차이만 수용했다. 새 하락, 출력 변화, 누락은 모두 0건이다.
+- 농업직업교육 보고서 609쪽에는 지정 해시의 `MG.TTF`를 확보하지 못해 두 소스와 양쪽 렌더러에 같은 `MunhwaGothicStd-Regular.otf`(`2a21cc8f1ec413efbdc5dfbc792724d14bc9345b8ab3e6e39de903ff68de9c62`)를 공급했다. 1,218쌍의 일치를 조건으로 이번에만 허용했다. 공식 하한과 공급 목록을 바꾸지 않았다.
