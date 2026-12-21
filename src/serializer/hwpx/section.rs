@@ -2451,8 +2451,7 @@ where
                     let slot = occupies_hwpx_slot_axis(c);
                     // [#4388] Unknown 은 슬롯이 아니므로 이 실제 배제 지점에서 직접
                     // 경고한다. HWP3 Hyperlink은 occupies_hwpx_slot_axis가 HWPX field로
-                    // 승격해 보존한다. HiddenComment 등 다른 non-slot 컨트롤은 이 헬퍼가
-                    // 내부적으로 무시한다.
+                    // 승격해 보존한다. 숨은 설명도 제어 위치를 차지한다.
                     if !slot {
                         warn_if_unrepresentable_in_hwpx(c);
                     }
@@ -3790,15 +3789,9 @@ where
         //     966행 근처 주석)만 소비하고 XML 은 별도 경로(`<hp:secPr>` 섹션 템플릿)가
         //     방출한다 — 여기서 다시 방출하면 중복이 된다. warn 헬퍼도 이 변형은
         //     무시한다.
-        //   - `HiddenComment`: 이제 위 `render_hidden_comment` arm 이 방출한다.
-        //     종전 주석은 "폭이 0이라 이 함수에 거의 도달하지 않는다"고 봤지만 그건
-        //     **HWPX 파서 기준**이었다. HWP5 에서 `tcmt` 는 8유닛 확장 컨트롤이라
-        //     h2x 경로에서는 정상적으로 슬롯에 들어와 여기 도달한다 — 실측(08361
-        //     문단 0.0: `cc=33, text_len=0, controls=4` = 4×8+1)이 이를 보인다.
-        //     방출 arm 이 없던 탓에 10k 스윕에서 숨은 설명이 통째로 사라졌고
-        //     (`tcmt` CTRL_DIFF 13경로), 내용이 본문의 대부분인 문서는 96.9% 를
-        //     잃었다(06397). x2x 축(HWPX 파서가 위치 마커를 push 하지 않아 폭 0)은
-        //     여전히 별도 작업이 필요하다.
+        //   - `HiddenComment`는 HWP5와 HWPX의 바깥 문단에서 8유닛을 차지하고
+        //     위 숨은 설명 분기가 별도 문단 목록을 쓴다. HWP3는 원래 이 자리가
+        //     없어서 제어 위치가 맞지 않을 때도 설명을 보존한다(#4776).
         c => {
             if let Some(xml) = preserved_object_xml(c) {
                 storage.push_str(out, xml).map_err(xml_error)?;
