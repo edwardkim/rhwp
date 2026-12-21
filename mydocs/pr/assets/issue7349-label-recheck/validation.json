@@ -1,0 +1,18 @@
+{
+  "issue": 7349,
+  "prior_merge": "505661360e9a2d596f55300d0cb0c5222f0e14b4",
+  "verified_product": "7f3e46a7a559e8cb905b667dbcd7a397cfc713a7",
+  "native_binary_sha256": "9223060806a1256a4ec66e9e138d3fa7a4e61d2db4db79b1db1cd8fdff1bf64d",
+  "wasm_sha256": "531720347cc543b24f8b7b6ffae176047ba1fbe54b90b4a735407cff1e6870cf",
+  "input": "samples/issue6782/1480000-201900042-chemical-product-labeling-study.hwp",
+  "reference_pdf": "pdf/1480000-201900042-chemical-product-labeling-study-2020.pdf",
+  "page": 14,
+  "raw_percent": 100.0,
+  "label_tests": {
+    "passed": 7,
+    "failed": 0
+  },
+  "overlay_title": "chemical-rewind-WASM (WASM) p014",
+  "overlay_footer_contains_full_raw_score": true,
+  "review_footer_contains_full_raw_score": true
+}

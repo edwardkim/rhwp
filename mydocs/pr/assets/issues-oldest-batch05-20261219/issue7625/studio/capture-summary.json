@@ -1,0 +1,62 @@
+{
+  "source_head": "6a96212766",
+  "wasm_sha256": "7aa0a205d4e4e5bdcf4b7eb3bdf0dca8142d8c214ad069fe1d0c5b37e3824b85",
+  "browserVersion": "Chrome/159.0.8154.112",
+  "captureError": null,
+  "results": [
+    {
+      "backend": "canvas2d",
+      "actualBackend": "canvas2d",
+      "profile": "screen",
+      "fontFallback": null,
+      "page": 2,
+      "png": "canvas2d-screen.png",
+      "sha256": "d73579c900851c5266f1f96b0e40b0e49c729ca847822fb053188dbae8157e67"
+    },
+    {
+      "backend": "canvaskit-compat",
+      "actualBackend": "canvaskit-compat",
+      "profile": "screen",
+      "fontFallback": null,
+      "page": 2,
+      "png": "canvaskit-compat-screen.png",
+      "sha256": "b6ecee100c76e882aeec785b79256fba8521e91eadd5ca78858bc21f12ad42bd"
+    },
+    {
+      "backend": "canvaskit-default",
+      "actualBackend": "canvaskit-default",
+      "profile": "screen",
+      "fontFallback": null,
+      "page": 2,
+      "png": "canvaskit-default-screen.png",
+      "sha256": "b6ecee100c76e882aeec785b79256fba8521e91eadd5ca78858bc21f12ad42bd"
+    },
+    {
+      "backend": "canvas2d",
+      "actualBackend": "canvas2d",
+      "profile": "print",
+      "fontFallback": null,
+      "page": 2,
+      "png": "canvas2d-print.png",
+      "sha256": "d0d80d72c4c0ba617f43e2fddb753c2263b0b48b11e952f9e955a32654f772be"
+    },
+    {
+      "backend": "canvaskit-compat",
+      "actualBackend": "canvaskit-compat",
+      "profile": "print",
+      "fontFallback": null,
+      "page": 2,
+      "png": "canvaskit-compat-print.png",
+      "sha256": "6b52f69f1da8068fea05e78d412fd1ac16d07ed498c895903e4e0bba2b1d3bf5"
+    },
+    {
+      "backend": "canvaskit-default",
+      "actualBackend": "canvaskit-default",
+      "profile": "print",
+      "fontFallback": null,
+      "page": 2,
+      "png": "canvaskit-default-print.png",
+      "sha256": "6b52f69f1da8068fea05e78d412fd1ac16d07ed498c895903e4e0bba2b1d3bf5"
+    }
+  ]
+}

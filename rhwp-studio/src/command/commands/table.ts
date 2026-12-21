@@ -27,9 +27,6 @@ import type { CellPathEntry, DocumentPosition } from '@/core/types';
 const inTable = (ctx: EditorContext) => ctx.inTable;
 const inTableOrCellSelection = (ctx: EditorContext) => ctx.inTable || ctx.inCellSelectionMode;
 const hasMultiCellSelection = (ctx: EditorContext) => ctx.hasMultiCellSelection;
-// HWP/HWPX cannot persist independent per-row or per-column geometry. Keep
-// commands that require that representation unavailable at command routing.
-const localTableGeometryCanPersist = () => false;
 
 type CellRange = { startRow: number; startCol: number; endRow: number; endCol: number };
 type TableDimensions = { rowCount: number; colCount: number; cellCount: number };
@@ -299,7 +296,7 @@ function applyTableDeleteRowColumn(
   if (!ctx) return;
   const { ih, pos, cellInfo } = ctx;
   const nested = isNestedPath(pos.cellPath);
-  safeTableOp(() => ih.executeOperation({
+  const deleted = safeTableOp(() => ih.executeOperation({
     kind: 'snapshot',
     operationType: mode === 'row' ? 'deleteTableRow' : 'deleteTableColumn',
     operation: (wasm) => {
@@ -326,6 +323,8 @@ function applyTableDeleteRowColumn(
       return { ...pos, charOffset: 0, ...corrected };
     },
   }), '줄/칸 지우기');
+  // 셀 선택 표시는 DOM 오버레이라 구조가 바뀌어도 스스로 사라지지 않는다.
+  if (deleted) ih.exitCellSelectionMode();
   restoreEditorFocus(ih);
 }
 
@@ -361,6 +360,50 @@ function createTableInCell(
     cellParaIndex: outer.cellParaIndex,
     cellPath: result.cellPath,
   };
+}
+
+function equalizeSelectedCellBlock(services: CommandServices, axis: 'width' | 'height'): void {
+  const ih = services.getInputHandler();
+  if (!ih) return;
+  const selection = ih.getResolvedCellSelection();
+  const ctx = ih.getCellTableContext();
+  if (!selection || selection.cellIndices.length < 2 || !ctx || hasNonRectangularCellSelection(ih)) return;
+  const { range } = selection;
+  const { sec, ppi, ci, cellPath } = ctx;
+  const cursor = ih.getCursorPosition();
+  const nested = isNestedPath(cellPath);
+  const sameTable = cursor.sectionIndex === sec && cursor.parentParaIndex === ppi
+    && cursor.controlIndex === ci
+    && (nested ? isSameNestedTablePath(cellPath, cursor.cellPath) : !isNestedPath(cursor.cellPath));
+  const cursorCell = cursor.cellPath?.at(-1)?.cellIndex ?? cursor.cellIndex;
+  const keepCursor = sameTable && cursorCell !== undefined && selection.cellIndices.includes(cursorCell);
+  const oldCell = keepCursor ? cursorCell! : selection.cellIndices[0];
+  const paraIndex = keepCursor ? cursor.cellPath?.at(-1)?.cellParaIndex ?? cursor.cellParaIndex ?? 0 : 0;
+  let changed = false;
+  const succeeded = safeTableOp(() => ih.executeOperation({
+    kind: 'snapshot',
+    operationType: 'equalizeTableCellSizes',
+    operation: (wasm) => {
+      const { startRow, startCol, endRow, endCol } = range;
+      const result = nested
+        ? wasm.equalizeTableCellSizesByPath(sec, ppi, cellPath!, startRow, startCol, endRow, endCol, axis)
+        : wasm.equalizeTableCellSizes(sec, ppi, ci, startRow, startCol, endRow, endCol, axis);
+      if (!result.ok) throw new Error('셀 크기를 같게 맞출 수 없습니다.');
+      if (!result.changed) return null;
+      const cellIndex = result.cellMap[oldCell];
+      const targetPath = cellPath && withCellPathTarget(cellPath, cellIndex, paraIndex);
+      changed = true;
+      return {
+        sectionIndex: sec, parentParaIndex: ppi, controlIndex: ci,
+        paragraphIndex: paraIndex, charOffset: keepCursor ? cursor.charOffset : 0,
+        cellIndex: targetPath?.[0].cellIndex ?? cellIndex,
+        cellParaIndex: targetPath?.[0].cellParaIndex ?? paraIndex,
+        cellPath: targetPath,
+        ...(nested && cursor.isTextBox ? { isTextBox: true } : {}),
+      };
+    },
+  }), '셀 크기를 같게 맞추기');
+  if (succeeded && changed) ih.exitCellSelectionMode();
 }
 
 export const tableCommands: CommandDef[] = [
@@ -971,7 +1014,7 @@ export const tableCommands: CommandDef[] = [
       }
       if (pos.parentParaIndex === undefined || pos.controlIndex === undefined) return;
       const nested = isNestedPath(pos.cellPath);
-      safeTableOp(() => ih.executeOperation({
+      const deleted = safeTableOp(() => ih.executeOperation({
         kind: 'snapshot',
         operationType: 'deleteTable',
         operation: (wasm) => {
@@ -984,6 +1027,7 @@ export const tableCommands: CommandDef[] = [
           return { sectionIndex: pos.sectionIndex, paragraphIndex: pos.parentParaIndex!, charOffset: 0 };
         },
       }), '표 지우기');
+      if (deleted) ih.exitCellSelectionMode();
     },
   },
   {
@@ -1037,15 +1081,15 @@ export const tableCommands: CommandDef[] = [
     id: 'table:cell-height-equal',
     label: t('command.table.cellHeightEqual.label'),
     shortcutLabel: 'H',
-    canExecute: localTableGeometryCanPersist,
-    execute() {},
+    canExecute: hasMultiCellSelection,
+    execute(services) { equalizeSelectedCellBlock(services, 'height'); },
   },
   {
     id: 'table:cell-width-equal',
     label: t('command.table.cellWidthEqual.label'),
     shortcutLabel: 'W',
-    canExecute: localTableGeometryCanPersist,
-    execute() {},
+    canExecute: hasMultiCellSelection,
+    execute(services) { equalizeSelectedCellBlock(services, 'width'); },
   },
   {
     id: 'table:formula',

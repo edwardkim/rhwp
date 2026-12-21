@@ -1,0 +1,29 @@
+{
+  "backend": "native",
+  "input": {
+    "path": "tests/fixtures/issue_8109_saved_fonts/body-list-typed-hwp.hwp",
+    "sha256": "ebe04aa214d85ca3f472083ae749f534de446ecf6f58eec532a6c2149839e687",
+    "bytes": 4096
+  },
+  "pdf": {
+    "path": "pdf/issue8109/print/body-list-typed-hwp-2020.pdf",
+    "sha256": "d4c80383b977a0f61e057adadb9f302d591bbb26e0917c61128ee36d37aed5b3",
+    "bytes": 19110
+  },
+  "compat": "2022",
+  "dpi": 96,
+  "font_environment": null,
+  "font_programs": [
+    {
+      "name": "HBATANG.TTF",
+      "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+    }
+  ],
+  "linked_images": [],
+  "profile": "print",
+  "radius_px": 2,
+  "sweep_recorded_head": "5f254cf366011a8020f9fb8dfc11b2050de199d5",
+  "native_binary_sha256": "33453502b4b959be44eeb237711472a1e7afc8ab61ea1d47c88aaa995f951b14",
+  "raster_backend": "native-skia",
+  "render_code_commit": "5f254cf366011a8020f9fb8dfc11b2050de199d5"
+}

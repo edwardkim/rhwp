@@ -122,6 +122,33 @@ impl EqLayout {
         }
         let n = self.layout_node(numer, fs);
         let d = self.layout_node(denom, fs);
+        if self.legacy_ole {
+            let mut n_box = n;
+            let mut d_box = d;
+            let pad = (fs / 4.0).round();
+            let w = n_box.width.max(d_box.width) + 2.0 * pad;
+            n_box.x = ((w - n_box.width) / 2.0).floor();
+            d_box.x = ((w - d_box.width) / 2.0).floor();
+            let rule_y = n_box.height + 1.0;
+            d_box.y = rule_y + 1.0;
+            let baseline = rule_y + (fs / 4.0).round();
+            return LayoutBox {
+                font_size: fs,
+                x: 0.0,
+                y: 0.0,
+                width: w,
+                height: d_box.y + d_box.height,
+                baseline,
+                kind: LayoutKind::Fraction {
+                    numer: Box::new(n_box),
+                    denom: Box::new(d_box),
+                    axis_height: baseline - rule_y,
+                    rule_start: 1.0,
+                    rule_end: w - 1.0,
+                    rule_thickness: 1.0,
+                },
+            };
+        }
 
         // 한컴이 새로 생성한 단순 분수는 반각 숫자와 양쪽 1/4 em을 예약한다.
         // 세로 기준선 간격과 수평 괘선 여백을 같은 임의 비율로 묶지 않는다.

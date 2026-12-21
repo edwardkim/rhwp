@@ -77,6 +77,19 @@ impl SkiaLayerRenderer {
         tree: &PageLayerTree,
         options: SkiaSurfaceRenderOptions,
     ) -> LayerRenderResult<()> {
+        self.render_to_canvas_strict_counted(canvas, tree, options, None)
+            .map(|_| ())
+    }
+
+    // Only the GL tile presenter supplies a clip in canonical device pixels.
+    // Record the entire page per plane, then apply that clip at playback.
+    pub(crate) fn render_to_canvas_strict_counted(
+        &self,
+        canvas: &Canvas,
+        tree: &PageLayerTree,
+        options: SkiaSurfaceRenderOptions,
+        tile_clip: Option<Rect>,
+    ) -> LayerRenderResult<usize> {
         let invalid = || HwpError::RenderError("invalid Skia host surface geometry".into());
         let scale = options.scale as f32;
         let origin_x = options.origin_x as f32;
@@ -119,7 +132,10 @@ impl SkiaLayerRenderer {
         }
         let _restore = AutoCanvasRestore::guard(canvas, true);
         // Shared replay validates first, before the host transform, clip or clear.
-        self.render_page_to_canvas_strict(tree, fallback_raster_scale, || {
+        self.render_page_to_canvas_strict(tree, fallback_raster_scale, tile_clip.is_some(), || {
+            if let Some(clip) = tile_clip {
+                canvas.clip_rect(clip, None, false);
+            }
             canvas.concat(&placement);
             canvas.clip_rect(page, None, false);
             if let Some(color) = options.background_color {

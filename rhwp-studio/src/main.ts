@@ -1032,7 +1032,32 @@ const GLOBAL_VIEW_SHORTCUTS = new Set([
  * 예: 문서 미로드 상태에서도 Alt+N(새 문서), Ctrl+O(열기) 등.
  */
 function setupGlobalShortcuts(): void {
+  // Dialog·커맨드 팔레트·찾기 창(포커스가 안에 있을 때)은 전파를 끊고 입력란의 기본 키 동작은
+  // 허용하므로, 아래 bubble 단계의 저장 처리에 닿지 않는다. 화면을 덮는 Dialog·커맨드 팔레트는
+  // 저장을 실행하지 않고 브라우저의 페이지 저장만 차단한다. 찾기 창은 편집과 함께 쓰는 비모달
+  // 창이므로 여기서 문서 저장을 실행한다.
   document.addEventListener('keydown', (e) => {
+    if (!(e.ctrlKey || e.metaKey) || matchShortcut(e, defaultShortcuts) !== 'file:save') return;
+    if (document.querySelector('.modal-overlay, .cp-overlay')) {
+      e.preventDefault();
+    } else if (e.target instanceof Element && e.target.closest('.find-dialog')) {
+      e.preventDefault();
+      if (!e.repeat) dispatcher.dispatch('file:save');
+    }
+  }, true);
+  document.addEventListener('keydown', (e) => {
+    // Ctrl+S를 놓치면 브라우저의 페이지 저장(HTML)이 열린다. 편집기 textarea가 이미 처리한 키를
+    // 빼고, 툴바 입력란을 포함해 포커스가 어디에 있든 문서 저장으로 보낸다.
+    if ((e.ctrlKey || e.metaKey) && !e.defaultPrevented
+      && matchShortcut(e, defaultShortcuts) === 'file:save') {
+      e.preventDefault();
+      if (e.repeat || document.querySelector('.modal-overlay')) return;
+      // 줄 간격 직접 입력·양식 칸처럼 blur 때 값을 확정하는 입력란이 있으므로, 메뉴로 저장할 때
+      // 클릭이 포커스를 가져가는 것과 같이 먼저 포커스를 빼서 값을 문서에 반영한 뒤 저장한다.
+      (document.activeElement as HTMLElement | null)?.blur?.();
+      dispatcher.dispatch('file:save');
+      return;
+    }
     // 네이티브 입력 및 contentEditable 내부의 키는 해당 요소가 소유한다.
     if (isTextEditingTarget(e.target)) return;
 
@@ -1071,6 +1096,7 @@ function setupGlobalShortcuts(): void {
     if (inputHandler?.isActive()) {
       const commandId = matchShortcut(e, defaultShortcuts);
       if (commandId === 'edit:undo' || commandId === 'edit:redo') {
+        if (document.querySelector('.modal-overlay')) return;
         const result = dispatcher.dispatchWithResult(commandId);
         if (result.ok || result.reason === 'threw') e.preventDefault();
       } else if (commandId === 'edit:select-all') {
@@ -1387,17 +1413,8 @@ function setupEventListeners(): void {
     const relevant = !changedNames || localFontNamesIntersect(wasm.getDocumentFontCandidates(), changedNames);
     const documentGeneration = wasm.documentGeneration;
 
-    if (canvasView.getRenderBackend() === 'canvaskit') {
-      // CanvasKit은 browser CSS를 쓰지 않으므로 local SFNT 준비가 끝난 뒤 helper가 한 번 갱신한다.
-      if (relevant) {
-        wasm.invalidateCanvasMetricFonts();
-        wasm.refreshLayout();
-        prepareCanvasKitLocalFonts(currentDocumentFonts, true);
-      }
-      return;
-    }
-    // 새로 감지한 프로그램을 문서의 자동 글꼴 환경에도 반영한다.
-    void wasm.prepareDeclaredFontEnvironment('canvas2d').then(changed => {
+    // 새로 감지한 프로그램을 두 backend의 공통 조판 환경에도 반영한다.
+    void wasm.prepareDeclaredFontEnvironment(canvasView.getRenderBackend()).then(changed => {
       if (!canvasView || wasm.pageCount === 0 || wasm.documentGeneration !== documentGeneration) return;
       if (!changed && !relevant) return;
       if (!changed) {
@@ -1410,7 +1427,11 @@ function setupEventListeners(): void {
         ...(info.fontsUsed ?? []),
         ...(info.fontSubstitutions ?? []).map(([, target]) => target),
       ])];
-      eventBus.emit('document-view-changed');
+      if (canvasView.getRenderBackend() === 'canvaskit') {
+        prepareCanvasKitLocalFonts(currentDocumentFonts, true);
+      } else {
+        eventBus.emit('document-view-changed');
+      }
     }).catch(error => console.warn('[LocalFonts] View refresh failed:', error));
   });
 

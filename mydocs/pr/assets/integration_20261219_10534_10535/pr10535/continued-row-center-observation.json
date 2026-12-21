@@ -1,0 +1,34 @@
+{
+  "source_before": "ff7a47d8a89465fc355621176c6f275500a75962",
+  "input": {
+    "path": "samples/issue10528/self_employed_ecosystem_report.hwp",
+    "sha256": "4d10599fbf30b8cd65fc37e5f1efe34f5de1c62d1a28ca70664f9a72827105ce"
+  },
+  "pdf": {
+    "path": "pdf/issue10528/self_employed_ecosystem_report-2020.pdf",
+    "sha256": "0889bf5b01688ebfb42e56c3dde64ba40aff4f1432ce3b2bb4b6c3e245e55396"
+  },
+  "page": 69,
+  "section": 1,
+  "parent_paragraph": 811,
+  "row": 3,
+  "column": 2,
+  "stored_height_hu": 950,
+  "stored_spacing_hu": 380,
+  "stored_padding_top_bottom_hu": [
+    141,
+    141
+  ],
+  "pdf_baseline_pt": 112.43712615966797,
+  "before_alignment": "DIAG_CELL_ALIGN row=3 col=2 cut=Some((2, 18446744073709551615)) align=Top cell_y=134.146667 text_y=136.026667 cell_h=111.506667 pad=3.760000 content=0.000000 centered=0.000000 owners=[(\"mixed_declared\", false), (\"declared_opening\", false), (\"atomic_opening\", false), (\"atomic_suffix\", false), (\"frame\", false), (\"ordinary\", false), (\"opening\", false), (\"closing\", false), (\"full_width\", false), (\"restart_span\", false), (\"complete_suffix\", false), (\"reflow_content\", false), (\"stored_page_content\", false), (\"stored_mixed\", false), (\"cut_frame\", false)]",
+  "before_test": {
+    "passed": 2,
+    "failed": 1,
+    "top_px": 1.88,
+    "bottom_px": 8.293
+  },
+  "after_test": {
+    "passed": 3,
+    "failed": 0
+  }
+}

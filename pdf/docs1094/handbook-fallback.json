@@ -1,0 +1,415 @@
+{
+  "id": "handbook-kopub-glyph-fallback-control",
+  "substitutions": {
+    "KoPub돋움체 Bold": "KoPubDotum Bold",
+    "KoPub돋움체 Light": "KoPubDotum Light",
+    "KoPub돋움체 Medium": "KoPubDotum Medium",
+    "KoPub바탕체 Bold": "KoPubBatang Bold",
+    "KoPub바탕체 Light": "KoPubBatang Light",
+    "KoPub바탕체 Medium": "KoPubBatang Medium"
+  },
+  "selectedPrograms": {
+    "KoPub돋움체 Bold": {
+      "query": "KoPub돋움체 Bold",
+      "family": "KoPubDotum Bold",
+      "programId": "sweep-967efe18063dd971c63dde3e8fcb247e0fcf16486a24ba2e284a716e44b90275",
+      "trueType": true,
+      "openTypeCff": false
+    },
+    "KoPub돋움체 Light": {
+      "query": "KoPub돋움체 Light",
+      "family": "KoPubDotum Light",
+      "programId": "sweep-018a0f18613a98d446696ea3d36194e288d5d8004aa58327789c830f6179e23d",
+      "trueType": true,
+      "openTypeCff": false
+    },
+    "KoPub돋움체 Medium": {
+      "query": "KoPub돋움체 Medium",
+      "family": "KoPubDotum Medium",
+      "programId": "sweep-d0adfdcb40b7e73389128cc0222b53a91e5aa0e653f89967485a1f8b46124eb7",
+      "trueType": true,
+      "openTypeCff": false
+    },
+    "KoPub바탕체 Bold": {
+      "query": "KoPub바탕체 Bold",
+      "family": "KoPubBatang Bold",
+      "programId": "sweep-94de26a11aa25619526ac8183fde4f46e74e22c527acb42aea2e93f5313bbc5b",
+      "trueType": true,
+      "openTypeCff": false
+    },
+    "KoPub바탕체 Light": {
+      "query": "KoPub바탕체 Light",
+      "family": "KoPubBatang Light",
+      "programId": "sweep-b7438d61595fe9584706ab2cb3c9aa2acdc486d61c8299374a30b3e77bc2045f",
+      "trueType": true,
+      "openTypeCff": false
+    },
+    "KoPub바탕체 Medium": {
+      "query": "KoPub바탕체 Medium",
+      "family": "KoPubBatang Medium",
+      "programId": "sweep-7a798592beb0d35bb557b010c2794cbcc988e89fcbcee0eb5edbb35161141ab4",
+      "trueType": true,
+      "openTypeCff": false
+    }
+  },
+  "trueTypeFaces": [
+    "HCR Batang",
+    "KoPubBatang Bold",
+    "KoPubBatang Light",
+    "KoPubBatang Medium",
+    "KoPubDotum Bold",
+    "KoPubDotum Light",
+    "KoPubDotum Medium"
+  ],
+  "preserveSourceMetrics": true,
+  "documentSubstitutions": [
+    {
+      "languageSlot": 2,
+      "fontId": 7,
+      "source": "-윤명조120",
+      "target": "HCR Batang",
+      "programId": "sweep-2d9a6fc7545efc7eef039c1134ebead1c981bec47b5caafe3239e28b50de09ee",
+      "query": "함초롬바탕"
+    },
+    {
+      "languageSlot": 2,
+      "fontId": 8,
+      "source": "-윤명조140",
+      "target": "HCR Batang",
+      "programId": "sweep-2d9a6fc7545efc7eef039c1134ebead1c981bec47b5caafe3239e28b50de09ee",
+      "query": "함초롬바탕"
+    },
+    {
+      "languageSlot": 2,
+      "fontId": 9,
+      "source": "정부상징 부처명_16040911",
+      "target": "HCR Batang",
+      "programId": "sweep-2d9a6fc7545efc7eef039c1134ebead1c981bec47b5caafe3239e28b50de09ee",
+      "query": "함초롬바탕"
+    },
+    {
+      "languageSlot": 2,
+      "fontId": 16,
+      "source": "Yoon가변 윤명조 120_TT",
+      "target": "HCR Batang",
+      "programId": "sweep-2d9a6fc7545efc7eef039c1134ebead1c981bec47b5caafe3239e28b50de09ee",
+      "query": "함초롬바탕"
+    }
+  ],
+  "documentGlyphFallbacks": [
+    {
+      "faces": [
+        "HCRBatang"
+      ],
+      "fontId": 4,
+      "languageSlot": 0,
+      "source": "-윤고딕120"
+    },
+    {
+      "faces": [
+        "HCRBatang"
+      ],
+      "fontId": 10,
+      "languageSlot": 0,
+      "source": "KoPub돋움체 Bold"
+    },
+    {
+      "faces": [
+        "NotoSansKRExtraLight",
+        "HCRBatang"
+      ],
+      "fontId": 11,
+      "languageSlot": 0,
+      "source": "KoPub돋움체 Light"
+    },
+    {
+      "faces": [
+        "HCRBatang"
+      ],
+      "fontId": 12,
+      "languageSlot": 0,
+      "source": "KoPub돋움체 Medium"
+    },
+    {
+      "faces": [
+        "HCRBatang"
+      ],
+      "fontId": 13,
+      "languageSlot": 0,
+      "source": "KoPub바탕체 Bold"
+    },
+    {
+      "faces": [
+        "HCRBatang"
+      ],
+      "fontId": 14,
+      "languageSlot": 0,
+      "source": "KoPub바탕체 Light"
+    },
+    {
+      "faces": [
+        "HCRBatang"
+      ],
+      "fontId": 15,
+      "languageSlot": 0,
+      "source": "KoPub바탕체 Medium"
+    },
+    {
+      "faces": [
+        "HCRBatang"
+      ],
+      "fontId": 10,
+      "languageSlot": 1,
+      "source": "Dinbol"
+    },
+    {
+      "faces": [
+        "HCRBatang"
+      ],
+      "fontId": 11,
+      "languageSlot": 1,
+      "source": "KoPub돋움체 Bold"
+    },
+    {
+      "faces": [
+        "HCRBatang"
+      ],
+      "fontId": 12,
+      "languageSlot": 1,
+      "source": "KoPub돋움체 Light"
+    },
+    {
+      "faces": [
+        "HCRBatang"
+      ],
+      "fontId": 13,
+      "languageSlot": 1,
+      "source": "KoPub돋움체 Medium"
+    },
+    {
+      "faces": [
+        "HCRBatang"
+      ],
+      "fontId": 14,
+      "languageSlot": 1,
+      "source": "KoPub바탕체 Bold"
+    },
+    {
+      "faces": [
+        "HCRBatang"
+      ],
+      "fontId": 15,
+      "languageSlot": 1,
+      "source": "KoPub바탕체 Light"
+    },
+    {
+      "faces": [
+        "HCRBatang"
+      ],
+      "fontId": 16,
+      "languageSlot": 1,
+      "source": "KoPub바탕체 Medium"
+    },
+    {
+      "faces": [
+        "HCRBatang"
+      ],
+      "fontId": 10,
+      "languageSlot": 3,
+      "source": "KoPub돋움체 Bold"
+    },
+    {
+      "faces": [
+        "HCRBatang"
+      ],
+      "fontId": 11,
+      "languageSlot": 3,
+      "source": "KoPub돋움체 Light"
+    },
+    {
+      "faces": [
+        "HCRBatang"
+      ],
+      "fontId": 12,
+      "languageSlot": 3,
+      "source": "KoPub돋움체 Medium"
+    },
+    {
+      "faces": [
+        "HCRBatang"
+      ],
+      "fontId": 13,
+      "languageSlot": 3,
+      "source": "KoPub바탕체 Bold"
+    },
+    {
+      "faces": [
+        "HCRBatang"
+      ],
+      "fontId": 14,
+      "languageSlot": 3,
+      "source": "KoPub바탕체 Light"
+    },
+    {
+      "faces": [
+        "HCRBatang"
+      ],
+      "fontId": 15,
+      "languageSlot": 3,
+      "source": "KoPub바탕체 Medium"
+    },
+    {
+      "faces": [
+        "HCRBatang"
+      ],
+      "fontId": 7,
+      "languageSlot": 4,
+      "source": "KoPub돋움체 Bold"
+    },
+    {
+      "faces": [
+        "HCRBatang"
+      ],
+      "fontId": 8,
+      "languageSlot": 4,
+      "source": "KoPub돋움체 Light"
+    },
+    {
+      "faces": [
+        "HCRBatang"
+      ],
+      "fontId": 9,
+      "languageSlot": 4,
+      "source": "KoPub돋움체 Medium"
+    },
+    {
+      "faces": [
+        "HCRBatang"
+      ],
+      "fontId": 10,
+      "languageSlot": 4,
+      "source": "KoPub바탕체 Bold"
+    },
+    {
+      "faces": [
+        "HCRBatang"
+      ],
+      "fontId": 11,
+      "languageSlot": 4,
+      "source": "KoPub바탕체 Light"
+    },
+    {
+      "faces": [
+        "HCRBatang"
+      ],
+      "fontId": 12,
+      "languageSlot": 4,
+      "source": "KoPub바탕체 Medium"
+    },
+    {
+      "faces": [
+        "HCRBatang"
+      ],
+      "fontId": 6,
+      "languageSlot": 5,
+      "source": "-윤고딕120"
+    },
+    {
+      "faces": [
+        "HCRBatang"
+      ],
+      "fontId": 9,
+      "languageSlot": 5,
+      "source": "KoPub돋움체 Bold"
+    },
+    {
+      "faces": [
+        "HCRBatang"
+      ],
+      "fontId": 10,
+      "languageSlot": 5,
+      "source": "KoPub돋움체 Light"
+    },
+    {
+      "faces": [
+        "HCRBatang"
+      ],
+      "fontId": 11,
+      "languageSlot": 5,
+      "source": "KoPub돋움체 Medium"
+    },
+    {
+      "faces": [
+        "HCRBatang"
+      ],
+      "fontId": 12,
+      "languageSlot": 5,
+      "source": "KoPub바탕체 Bold"
+    },
+    {
+      "faces": [
+        "Noto Serif",
+        "HCRBatang"
+      ],
+      "fontId": 13,
+      "languageSlot": 5,
+      "source": "KoPub바탕체 Light"
+    },
+    {
+      "faces": [
+        "HCRBatang"
+      ],
+      "fontId": 14,
+      "languageSlot": 5,
+      "source": "KoPub바탕체 Medium"
+    },
+    {
+      "faces": [
+        "HCRBatang"
+      ],
+      "fontId": 7,
+      "languageSlot": 6,
+      "source": "KoPub돋움체 Bold"
+    },
+    {
+      "faces": [
+        "HCRBatang"
+      ],
+      "fontId": 8,
+      "languageSlot": 6,
+      "source": "KoPub돋움체 Light"
+    },
+    {
+      "faces": [
+        "HCRBatang"
+      ],
+      "fontId": 9,
+      "languageSlot": 6,
+      "source": "KoPub돋움체 Medium"
+    },
+    {
+      "faces": [
+        "HCRBatang"
+      ],
+      "fontId": 10,
+      "languageSlot": 6,
+      "source": "KoPub바탕체 Bold"
+    },
+    {
+      "faces": [
+        "HCRBatang"
+      ],
+      "fontId": 11,
+      "languageSlot": 6,
+      "source": "KoPub바탕체 Light"
+    },
+    {
+      "faces": [
+        "HCRBatang"
+      ],
+      "fontId": 12,
+      "languageSlot": 6,
+      "source": "KoPub바탕체 Medium"
+    }
+  ]
+}

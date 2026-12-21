@@ -1,0 +1,199 @@
+{
+  "id": "wage-arrears-relief-2020-print-programs",
+  "preserveSourceMetrics": true,
+  "substitutions": {},
+  "trueTypeFaces": [
+    "Haansoft Batang"
+  ],
+  "documentSubstitutions": [
+    {
+      "languageSlot": 0,
+      "fontId": 4,
+      "source": "나눔명조",
+      "target": "Haansoft Batang",
+      "query": "한컴바탕",
+      "programId": "sweep-35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+      "preserveSourceMetrics": true
+    },
+    {
+      "languageSlot": 0,
+      "fontId": 5,
+      "source": "나눔명조 ExtraBold",
+      "target": "Haansoft Batang",
+      "query": "한컴바탕",
+      "programId": "sweep-35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+      "preserveSourceMetrics": true
+    },
+    {
+      "languageSlot": 1,
+      "fontId": 3,
+      "source": "나눔명조",
+      "target": "Haansoft Batang",
+      "query": "한컴바탕",
+      "programId": "sweep-35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+      "preserveSourceMetrics": true
+    },
+    {
+      "languageSlot": 1,
+      "fontId": 4,
+      "source": "나눔명조 ExtraBold",
+      "target": "Haansoft Batang",
+      "query": "한컴바탕",
+      "programId": "sweep-35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+      "preserveSourceMetrics": true
+    },
+    {
+      "languageSlot": 2,
+      "fontId": 4,
+      "source": "나눔명조",
+      "target": "Haansoft Batang",
+      "query": "한컴바탕",
+      "programId": "sweep-35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+      "preserveSourceMetrics": true
+    },
+    {
+      "languageSlot": 2,
+      "fontId": 5,
+      "source": "나눔명조 ExtraBold",
+      "target": "Haansoft Batang",
+      "query": "한컴바탕",
+      "programId": "sweep-35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+      "preserveSourceMetrics": true
+    },
+    {
+      "languageSlot": 3,
+      "fontId": 4,
+      "source": "나눔명조",
+      "target": "Haansoft Batang",
+      "query": "한컴바탕",
+      "programId": "sweep-35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+      "preserveSourceMetrics": true
+    },
+    {
+      "languageSlot": 3,
+      "fontId": 5,
+      "source": "나눔명조 ExtraBold",
+      "target": "Haansoft Batang",
+      "query": "한컴바탕",
+      "programId": "sweep-35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+      "preserveSourceMetrics": true
+    },
+    {
+      "languageSlot": 4,
+      "fontId": 4,
+      "source": "나눔명조",
+      "target": "Haansoft Batang",
+      "query": "한컴바탕",
+      "programId": "sweep-35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+      "preserveSourceMetrics": true
+    },
+    {
+      "languageSlot": 4,
+      "fontId": 5,
+      "source": "나눔명조 ExtraBold",
+      "target": "Haansoft Batang",
+      "query": "한컴바탕",
+      "programId": "sweep-35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+      "preserveSourceMetrics": true
+    },
+    {
+      "languageSlot": 5,
+      "fontId": 3,
+      "source": "나눔명조",
+      "target": "Haansoft Batang",
+      "query": "한컴바탕",
+      "programId": "sweep-35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+      "preserveSourceMetrics": true
+    },
+    {
+      "languageSlot": 5,
+      "fontId": 4,
+      "source": "나눔명조 ExtraBold",
+      "target": "Haansoft Batang",
+      "query": "한컴바탕",
+      "programId": "sweep-35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+      "preserveSourceMetrics": true
+    },
+    {
+      "languageSlot": 6,
+      "fontId": 4,
+      "source": "나눔명조",
+      "target": "Haansoft Batang",
+      "query": "한컴바탕",
+      "programId": "sweep-35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+      "preserveSourceMetrics": true
+    },
+    {
+      "languageSlot": 6,
+      "fontId": 5,
+      "source": "나눔명조 ExtraBold",
+      "target": "Haansoft Batang",
+      "query": "한컴바탕",
+      "programId": "sweep-35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+      "preserveSourceMetrics": true
+    },
+    {
+      "languageSlot": 0,
+      "fontId": 16,
+      "source": "KoPubWorld바탕체_Pro Bold",
+      "target": "Haansoft Batang",
+      "query": "한컴바탕",
+      "programId": "sweep-35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+      "preserveSourceMetrics": true
+    },
+    {
+      "languageSlot": 1,
+      "fontId": 15,
+      "source": "KoPubWorld바탕체_Pro Bold",
+      "target": "Haansoft Batang",
+      "query": "한컴바탕",
+      "programId": "sweep-35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+      "preserveSourceMetrics": true
+    },
+    {
+      "languageSlot": 2,
+      "fontId": 15,
+      "source": "KoPubWorld바탕체_Pro Bold",
+      "target": "Haansoft Batang",
+      "query": "한컴바탕",
+      "programId": "sweep-35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+      "preserveSourceMetrics": true
+    },
+    {
+      "languageSlot": 3,
+      "fontId": 15,
+      "source": "KoPubWorld바탕체_Pro Bold",
+      "target": "Haansoft Batang",
+      "query": "한컴바탕",
+      "programId": "sweep-35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+      "preserveSourceMetrics": true
+    },
+    {
+      "languageSlot": 4,
+      "fontId": 15,
+      "source": "KoPubWorld바탕체_Pro Bold",
+      "target": "Haansoft Batang",
+      "query": "한컴바탕",
+      "programId": "sweep-35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+      "preserveSourceMetrics": true
+    },
+    {
+      "languageSlot": 5,
+      "fontId": 14,
+      "source": "KoPubWorld바탕체_Pro Bold",
+      "target": "Haansoft Batang",
+      "query": "한컴바탕",
+      "programId": "sweep-35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+      "preserveSourceMetrics": true
+    },
+    {
+      "languageSlot": 6,
+      "fontId": 15,
+      "source": "KoPubWorld바탕체_Pro Bold",
+      "target": "Haansoft Batang",
+      "query": "한컴바탕",
+      "programId": "sweep-35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+      "preserveSourceMetrics": true
+    }
+  ]
+}

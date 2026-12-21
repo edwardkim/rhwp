@@ -44,7 +44,10 @@ pub fn parse_control(ctrl_id: u32, ctrl_data: &[u8], child_records: &[Record]) -
         tags::CTRL_EQUATION => parse_equation_control(ctrl_data, child_records),
         tags::CTRL_FORM => parse_form_control(ctrl_data, child_records),
         id if tags::is_field_ctrl_id(id) => parse_field_control(id, ctrl_data),
-        _ => Control::Unknown(UnknownControl { ctrl_id }),
+        _ => Control::Unknown(UnknownControl {
+            ctrl_id,
+            ..Default::default()
+        }),
     }
 }
 

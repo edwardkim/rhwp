@@ -954,6 +954,9 @@ fn legacy_bold_tracking_requires_verified_source_and_program() {
     for (id, label, accepted) in [
         (name_id::FAMILY, "Sinmyeong Junggothic", true),
         (name_id::TYPOGRAPHIC_FAMILY, "딸기", true),
+        (name_id::FAMILY, "HY Gyeonmyeongjo", true),
+        (name_id::TYPOGRAPHIC_FAMILY, "한양견명조", true),
+        (name_id::FULL_NAME, "HY Gyeonmyeongjo", false),
         (name_id::FULL_NAME, "Senaru", false),
         (name_id::POST_SCRIPT_NAME, "Senaru", false),
         (name_id::FAMILY, "Unverified CFF", false),

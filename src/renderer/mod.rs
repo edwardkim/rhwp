@@ -71,7 +71,7 @@ pub(crate) mod legacy_ascii_evidence;
 pub(crate) mod legacy_font_advances;
 pub(crate) mod legacy_font_outline;
 pub(crate) mod line_style;
-mod measured_glyph_supplier;
+pub(crate) mod measured_glyph_supplier;
 pub(crate) mod metafile_geometry;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod native_webfonts;
@@ -112,6 +112,7 @@ pub mod sixel;
 pub(crate) mod stored_frame_boundary;
 pub(crate) mod stored_picture_metrics;
 mod stroke_pattern;
+pub(crate) mod symbol_slot_supply;
 pub(crate) use stroke_pattern::char_outline_stroke;
 pub(crate) mod table_row_frame;
 pub(crate) mod text_font_coverage;
@@ -368,6 +369,9 @@ pub struct TextStyle {
     /// 리터럴 공백에 선택한 실제 슬롯 프로그램의 전진폭(em).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub literal_figure_space_em: Option<f64>,
+    /// 혼자 남은 하위 서로게이트에서 온 `□`. 한/글처럼 글리프만 그리고 전진하지 않는다.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub unpaired_low_surrogate: bool,
     /// 원본과 분리된 세션의 첨자 조판 계약이다.
     #[serde(skip)]
     pub script_metrics: script_metrics::ScriptMetricsContract,
@@ -420,6 +424,9 @@ pub struct TextStyle {
     /// 표시용 대체 face와 구분한 원본 언어 슬롯의 HFT 선언이다.
     #[serde(skip_serializing)]
     pub source_font_is_hft: bool,
+    /// 원본 언어 슬롯에 선언한 HFT 프로그램의 기호 글리프 묶음(#8315).
+    #[serde(skip)]
+    pub hft_symbol_program: symbol_slot_supply::HftSymbolProgram,
     /// 유형 미상과 구별한 원본 언어 슬롯의 명시적 TTF 선언이다.
     #[serde(skip_serializing)]
     pub source_font_is_ttf: bool,
@@ -665,7 +672,7 @@ pub struct TextStyle {
     #[serde(skip_serializing)]
     pub ascii_punct_latin: Option<Box<LatinSlotMetrics>>,
 }
-crate::storage::clone_fields!(TextStyle, {literal_soft_hyphen, text_paint, continuous_shadow, inherited_half_space_em, script_metrics, shadow_offset_percent, space_compression, literal_figure_space, literal_figure_space_em, native_pua_metrics, native_otf_metrics, bidi_layout, emphasis_skip_first_cluster, top_underline_font_size, top_underline_phase, underline_line_descent, supplemental_metrics, isolated_jamo_font, font_family, font_size, fixed_glyph_advances, source_font_is_hft, source_font_is_ttf, selected_primary_font_program, source_verified_hft_bold_tracking, source_hwp3_hft_bold, hangul2024_layout, modern_hft_triangle_advance, legacy_hft_symbol_point, preserve_hwp2007_hft_round_marker, h2gtrm_faux_bold_tracking, resolved_font_size, print_ink_font_size, font_position, hft_print_frame, print_text_device_frame, source_dc_frame, preserve_glyph_ink, natural_program_metrics, latin_decimal_halfwidth, color, bold, italic, underline, strikethrough, kerning, letter_spacing, ratio, default_tab_width, tab_stops, auto_tab_right, auto_left_tab_position, available_width, line_x_offset, text_start_offset, right_tab_block_width_override, tab_leaders, inline_tabs, extra_word_spacing, unjustified_leading_spaces, extra_char_spacing, cell_advance_scale, extra_dash_advance, outline_type, shadow_type, shadow_color, shadow_offset_x, shadow_offset_y, emboss, engrave, superscript, subscript, emphasis_dot, underline_shape, strike_shape, underline_color, strike_color, shade_color, font_metric_trusted, glyph_fallback_advance_explicit, latin_slot_gulim_supply, metric_font_family, original_glyph_metric_family, font_space_em, layout_half_space, layout_half_space_em, regenerated_font_metrics, hft_hangul_face, hft_font_face, hft_fullwidth_dot, ascii_punct_latin});
+crate::storage::clone_fields!(TextStyle, {hft_symbol_program, literal_soft_hyphen, text_paint, continuous_shadow, inherited_half_space_em, script_metrics, shadow_offset_percent, space_compression, literal_figure_space, literal_figure_space_em, unpaired_low_surrogate, native_pua_metrics, native_otf_metrics, bidi_layout, emphasis_skip_first_cluster, top_underline_font_size, top_underline_phase, underline_line_descent, supplemental_metrics, isolated_jamo_font, font_family, font_size, fixed_glyph_advances, source_font_is_hft, source_font_is_ttf, selected_primary_font_program, source_verified_hft_bold_tracking, source_hwp3_hft_bold, hangul2024_layout, modern_hft_triangle_advance, legacy_hft_symbol_point, preserve_hwp2007_hft_round_marker, h2gtrm_faux_bold_tracking, resolved_font_size, print_ink_font_size, font_position, hft_print_frame, print_text_device_frame, source_dc_frame, preserve_glyph_ink, natural_program_metrics, latin_decimal_halfwidth, color, bold, italic, underline, strikethrough, kerning, letter_spacing, ratio, default_tab_width, tab_stops, auto_tab_right, auto_left_tab_position, available_width, line_x_offset, text_start_offset, right_tab_block_width_override, tab_leaders, inline_tabs, extra_word_spacing, unjustified_leading_spaces, extra_char_spacing, cell_advance_scale, extra_dash_advance, outline_type, shadow_type, shadow_color, shadow_offset_x, shadow_offset_y, emboss, engrave, superscript, subscript, emphasis_dot, underline_shape, strike_shape, underline_color, strike_color, shade_color, font_metric_trusted, glyph_fallback_advance_explicit, latin_slot_gulim_supply, metric_font_family, original_glyph_metric_family, font_space_em, layout_half_space, layout_half_space_em, regenerated_font_metrics, hft_hangul_face, hft_font_face, hft_fullwidth_dot, ascii_punct_latin});
 
 /// [#7418] 영문 슬롯의 기본 메트릭 — [`TextStyle::ascii_punct_latin`] 참조.
 #[derive(Debug, Clone, PartialEq)]
@@ -882,6 +889,7 @@ impl Default for TextStyle {
             font_family: String::new(),
             font_size: 0.0,
             fixed_glyph_advances: false,
+            hft_symbol_program: Default::default(),
             source_font_is_hft: false,
             source_font_is_ttf: false,
             selected_primary_font_program: None,
@@ -954,6 +962,7 @@ impl Default for TextStyle {
             regenerated_font_metrics: false,
             literal_figure_space: false,
             literal_figure_space_em: None,
+            unpaired_low_surrogate: false,
             hft_hangul_face: false,
             hft_font_face: false,
             hft_fullwidth_dot: false,
@@ -2011,9 +2020,14 @@ pub(crate) use stored_line_ladder::stored_line_ladder_is_uniform_filler;
 /// 다시 뽑는다. 그러나 한/글이 저장한 줄이고 다음 줄이 정확히 `vpos + lh + ls` 에
 /// 놓였다면 그 줄 상자는 한/글 자신의 배치 기록이다(issue-docs #243 pi=250: 첫 줄
 /// lh 780·ls 548, 다음 줄 vpos 차 1328 — 한컴 2024 Print 의 줄 간격도 같다).
+///
+/// `composed_line_height` 는 지금 재는 조합 줄의 높이(HU)다. 저장 줄이 입증하는 것은 그 줄 상자뿐이므로
+/// 조합이 높이를 바꾼 줄에는 쓰지 않는다. 전폭 표가 혼자 차지한 줄에서 내려온 글줄은 높이를 다시 뽑으라는
+/// 자리표시(400HU)를 갖는데, 이것을 입증된 줄로 읽으면 다음 줄이 글자 높이보다 좁게 붙는다.
 pub(crate) fn stored_line_advance_attested(
     para: &crate::model::paragraph::Paragraph,
     line_idx: usize,
+    composed_line_height: i32,
 ) -> bool {
     use crate::model::paragraph::LineSeg;
     if para.stored_text_partition_is_dirty() || para.cell_format_vpos_dirty {
@@ -2028,6 +2042,7 @@ pub(crate) fn stored_line_advance_attested(
     let stored = |seg: &LineSeg| seg.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0;
     stored(line)
         && stored(next)
+        && line.line_height == composed_line_height
         && line.line_height > 0
         && line.line_spacing >= 0
         && next.text_start > line.text_start
@@ -2245,6 +2260,12 @@ pub(crate) fn cell_paragraph_spacing_before(
 #[inline]
 pub(crate) fn para_has_no_stored_line_segs(p: &crate::model::paragraph::Paragraph) -> bool {
     p.line_segs.is_empty() || p.line_segs.iter().all(|s| s.tag & 0x8000_0000 != 0)
+}
+
+/// 공백뿐이어도 강제 줄바꿈은 앞뒤 줄 상자를 만든다. 이때는 빈 문단의
+/// 한 줄 대체 메트릭으로 덮어쓰지 않고 재조판한 줄별 메트릭을 유지한다.
+pub(crate) fn is_single_blank_line_text(text: &str) -> bool {
+    text.trim().is_empty() && !text.contains('\n')
 }
 
 /// [#8810] 저장 줄 없는 **글** 문단 — 저장 뒤 글을 고치고 줄 정보를 지운 문단이다.
@@ -2868,20 +2889,31 @@ pub(crate) fn cell_vpos_ladder_is_intact(
 pub(crate) fn stored_cell_monotonic_flow_end_hu(
     paragraphs: &[crate::model::paragraph::Paragraph],
 ) -> Option<i32> {
-    let mut last: Option<(i32, i32)> = None; // (vpos, 그 vpos 줄들의 최대 끝)
+    // (vpos, 실제 줄 끝, 음수 줄간격이 허용하는 다음 줄 원점)
+    let mut last: Option<(i32, i32, i32)> = None;
     for seg in paragraphs.iter().flat_map(|para| para.line_segs.iter()) {
         if seg.vertical_pos < 0 || seg.line_height <= 0 {
             continue;
         }
         let end = seg.vertical_pos.saturating_add(seg.line_height);
+        let next_origin = end.saturating_add(seg.line_spacing.min(0));
         last = match last {
-            None => Some((seg.vertical_pos, end)),
-            Some((vpos, _)) if seg.vertical_pos > vpos => Some((seg.vertical_pos, end)),
-            Some((vpos, prev_end)) if seg.vertical_pos == vpos => Some((vpos, prev_end.max(end))),
+            None => Some((seg.vertical_pos, end, next_origin)),
+            Some((vpos, _, min_origin)) if seg.vertical_pos > vpos => {
+                // 단순히 시작 좌표가 증가한다는 이유로 큰 개체 줄의
+                // 점유를 버리지 않는다. 겹침은 저장 음수 간격이 설명해야 한다.
+                if seg.vertical_pos < min_origin {
+                    return None;
+                }
+                Some((seg.vertical_pos, end, next_origin))
+            }
+            Some((vpos, prev_end, min_origin)) if seg.vertical_pos == vpos => {
+                Some((vpos, prev_end.max(end), min_origin.max(next_origin)))
+            }
             Some(_) => return None,
         };
     }
-    last.map(|(_, end)| end)
+    last.map(|(_, end, _)| end)
 }
 
 /// [#6923] 이 칸의 저장 사다리가 **줄 상자를 계통적으로 겹쳐** 적었는가.
@@ -3159,9 +3191,54 @@ pub(crate) fn tac_table_host_line_metrics(
         .fold(None, |acc: Option<f64>, h| {
             Some(acc.map_or(h, |a| a.max(h)))
         })?;
+    Some(
+        tac_table_affect_line_spacing_metrics(para, dpi, styles, para_style).unwrap_or((
+            height,
+            tac_object_stack_line_leading_px(para, styles, para_style),
+        )),
+    )
+}
+
+/// #8320: a single fresh TAC table with affectLSpacing uses the object frame
+/// instead of the host font for percentage leading. Shared by synthesis,
+/// measurement, and paint. Based on the public #8320 reproduction and patch.
+pub(crate) fn tac_table_affect_line_spacing_metrics(
+    para: &crate::model::paragraph::Paragraph,
+    dpi: f64,
+    styles: &crate::renderer::style_resolver::ResolvedStyleSet,
+    para_style: Option<&crate::renderer::style_resolver::ResolvedParaStyle>,
+) -> Option<(f64, f64)> {
+    use crate::model::control::Control;
+    if !para_has_no_stored_line_segs(para) || !para.text.is_empty() {
+        return None;
+    }
+    let [Control::Table(table)] = para.controls.as_slice() else {
+        return None;
+    };
+    if !table.common.treat_as_char || !table.common.affect_line_spacing {
+        return None;
+    }
+    let style = para_style?;
+    if style.line_spacing_type != LineSpacingType::Percent
+        || !style.line_spacing.is_finite()
+        || style.line_spacing <= 100.0
+    {
+        return None;
+    }
+    let char_shape_id = para
+        .char_shape_id_at(0)
+        .or_else(|| para.char_shapes.first().map(|shape| shape.char_shape_id))?;
+    let font_size = styles.char_styles.get(char_shape_id as usize)?.font_size;
+    let frame_hu = i64::from(table.common.height)
+        + i64::from(table.outer_margin_top)
+        + i64::from(table.outer_margin_bottom);
+    let frame = hwpunit_to_px(i32::try_from(frame_hu).ok()?, dpi);
+    if !font_size.is_finite() || font_size <= 0.0 || frame <= font_size {
+        return None;
+    }
     Some((
-        height,
-        tac_object_stack_line_leading_px(para, styles, para_style),
+        hwpunit_to_px(i32::try_from(table.common.height).ok()?, dpi),
+        frame * (style.line_spacing - 100.0) / 100.0,
     ))
 }
 
@@ -3759,7 +3836,10 @@ pub(crate) fn square_table_left_lane_end(host: &crate::model::paragraph::Paragra
     let table = tables.next()?;
     let first = host.line_segs.first()?;
     if tables.next().is_some()
-        || table.common.horz_rel_to != HorzRelTo::Para
+        || !matches!(
+            table.common.horz_rel_to,
+            HorzRelTo::Para | HorzRelTo::Column
+        )
         || table.common.horz_align != HorzAlign::Left
         || host.stored_text_partition_is_dirty()
         || host.cell_format_vpos_dirty
@@ -3767,12 +3847,17 @@ pub(crate) fn square_table_left_lane_end(host: &crate::model::paragraph::Paragra
     {
         return None;
     }
-    let end = first
-        .column_start
-        .checked_add(crate::renderer::float_placement::signed_hwpunit(
-            table.common.horizontal_offset,
-        ))?
-        .checked_sub(i32::from(table.outer_margin_left))?;
+    let offset = crate::renderer::float_placement::signed_hwpunit(table.common.horizontal_offset);
+    // 단 기준 오프셋은 단 시작에서 바깥 여백 상자의 왼쪽 변까지의 거리다.
+    // 문단 기준의 기존 저장 줄 계약은 host 시작 및 왼쪽 여백을 함께 소비한다.
+    let end = if table.common.horz_rel_to == HorzRelTo::Column {
+        offset
+    } else {
+        first
+            .column_start
+            .checked_add(offset)?
+            .checked_sub(i32::from(table.outer_margin_left))?
+    };
     (end > 0).then_some(end)
 }
 
@@ -5183,6 +5268,66 @@ pub(crate) fn stored_gap_holds_own_topbottom_object(
         dpi,
     );
     gap >= object_height_px - PUSHDOWN_GAP_TOL_PX && band <= gap + PUSHDOWN_GAP_TOL_PX
+}
+
+/// 같은 문단에 함께 앵커된 문단 기준 자리차지 그림·도형이 저장 gap 을 함께 연다.
+/// 저장 줄은 `문단 원점 + 가장 큰 띠` 이므로 각 개체의 위끝은 문단 원점 + 자기 오프셋이다.
+/// 자기 띠가 가장 큰 띠보다 짧은 개체를 저장 줄 윗변에 바닥 맞추면 그 차이만큼 내려간다.
+/// 돌려주는 값은 저장 줄 윗변에서 문단 원점까지 더 올라가야 할 HU 이며, 앞 흐름 끝을
+/// 넘지 않는다(gap 이 담지 못한 형제 띠로 원점을 추정하지 않는다).
+pub(crate) fn coanchored_topbottom_band_excess_hu(
+    paragraphs: &[crate::model::paragraph::Paragraph],
+    para_index: usize,
+    control_index: usize,
+    dpi: f64,
+) -> i32 {
+    use crate::model::control::Control;
+    use crate::model::shape::{CommonObjAttr, TextWrap, VertRelTo};
+    let Some(para) = paragraphs.get(para_index) else {
+        return 0;
+    };
+    let band = |control: &Control| -> Option<i64> {
+        let (common, caption): (&CommonObjAttr, i64) = match control {
+            Control::Picture(picture) => (
+                &picture.common,
+                crate::renderer::layout::picture_vertical_caption_hu(picture, dpi),
+            ),
+            Control::Shape(shape) => (shape.common(), 0),
+            _ => return None,
+        };
+        (!common.treat_as_char
+            && common.vert_rel_to == VertRelTo::Para
+            && common.text_wrap == TextWrap::TopAndBottom)
+            .then(|| {
+                i64::from(
+                    crate::renderer::float_placement::signed_hwpunit(common.vertical_offset).max(0),
+                ) + i64::from(common.height)
+                    + i64::from(common.margin.top)
+                    + i64::from(common.margin.bottom)
+                    + caption
+            })
+    };
+    let Some(own) = para.controls.get(control_index).and_then(band) else {
+        return 0;
+    };
+    let widest = para
+        .controls
+        .iter()
+        .enumerate()
+        .filter(|(index, _)| *index != control_index)
+        .filter_map(|(_, control)| band(control))
+        .max()
+        .unwrap_or(own);
+    let (Some(line), Some(prev_end)) = (
+        para.line_segs
+            .first()
+            .map(|seg| i64::from(seg.vertical_pos)),
+        stored_previous_flow_end_hu(paragraphs, para_index).map(i64::from),
+    ) else {
+        return 0;
+    };
+    let room = line - prev_end - own;
+    i32::try_from((widest - own).clamp(0, room.max(0))).unwrap_or(0)
 }
 
 /// [#6888] **자기 앵커보다 아래로 떨어진 자리차지(TopAndBottom) 개체**인가.

@@ -8,7 +8,7 @@
 기존 8개 패키지의 source 선별을 Cargo manifest에도 반영했다. 이후 #8183의 codec/resource
 4개, #8191의 JPEG encoder 1개와 #8174의 qcms 1개가 추가돼 현재 `source-policy.json`의
 후보는 14개다. 기존 8개의 Cargo/registry 소비, #8183 이후 12개의 source 검사와 현재
-14개 후보의 실제 소비 검증을 구분한다. 본체의 현행 준비 버전은 0.9.2다. 첫 crates.io 게시는 0.9.0에서 시작했다. source 사전 검사 통과와 실제 게시 완료는 구분한다. 사용자용 API·feature·설치 안내는
+14개 후보의 실제 소비 검증을 구분한다. 본체의 현행 준비 버전은 0.9.3다. 첫 crates.io 게시는 0.9.0에서 시작했다. source 사전 검사 통과와 실제 게시 완료는 구분한다. 사용자용 API·feature·설치 안내는
 [패키지 README](README_PACKAGE.md)에 둔다. 이 사전 검사 자체는 실제 Cargo 검증을 실행하지 않는다.
 
 #8160의 인쇄 JPEG encoder fork `rhwp-jpeg-encoder`도 실제 path 의존성과 source 사전 검사에 포함한다.
@@ -32,6 +32,13 @@ untracked 파일은 들어가지 않는다. 변경 source를 검사하려면 해
 
 출력은 저장소의 ignored `output/` 아래에만 쓴다. 제품 source·manifest·lock·Cargo cache·
 feature·인증·GitHub 설정을 수정하지 않고 registry에도 접속하지 않는다.
+
+## 문단 끝 기호 글꼴
+
+소스 검사와 Cargo 패키지에 문단 끝 기호용 `RHWPParagraphMark-Regular.ttf`, Noto Sans Math의
+OFL 고지와 파생 과정을 기록한 `scripts/generate-paragraph-mark-font.py`를 함께 넣는다.
+엔진은 미리 생성한 TTF를 읽는다. 글꼴을 다시 만들 때는 해당 릴리즈 태그의 저장소에서
+`assets/fonts/NotoSansMath-Regular.woff2`와 스크립트를 함께 사용한다. 원본 웹폰트는 웹 배포에 유지한다.
 
 ## 검사 범위
 

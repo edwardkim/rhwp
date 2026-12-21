@@ -259,12 +259,6 @@ export const formatCommands: CommandDef[] = [
       if (!savedSel) return;
       const dialog = new CharShapeDialog(services.wasm, services.eventBus);
       dialog.onApply = (mods) => {
-        // fontName → fontId 변환 (WASM parse_char_shape_mods는 fontId만 인식)
-        if (mods.fontName) {
-          const fontId = services.wasm.findOrCreateFontId(mods.fontName);
-          if (fontId >= 0) mods.fontId = fontId;
-          delete mods.fontName;
-        }
         ih.applyCharPropsToRange(savedSel.start, savedSel.end, mods);
       };
       dialog.onClose = () => ih.focus();

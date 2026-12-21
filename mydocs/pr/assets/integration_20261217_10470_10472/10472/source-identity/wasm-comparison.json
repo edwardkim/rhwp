@@ -1,0 +1,503 @@
+{
+  "original_sha": "f4a0e945f506e35c34b16bda9632a5fbd22d442f",
+  "candidate_sha": "7e4e5514cfa2d55f781b5d593f5096e9b5ceb552",
+  "source_wasm_sha256": "dfeeb760c8bd8588130746b06d375077765b5b9403e60b07197b289a46014b34",
+  "cases": [
+    {
+      "key": "acrc-2024",
+      "pages": 40,
+      "different_pixels": [],
+      "declines": [],
+      "rows": [
+        {
+          "page": 1,
+          "original": "100.00",
+          "candidate": "100.00",
+          "same_pixels": true
+        },
+        {
+          "page": 2,
+          "original": "100.00",
+          "candidate": "100.00",
+          "same_pixels": true
+        },
+        {
+          "page": 3,
+          "original": "100.00",
+          "candidate": "100.00",
+          "same_pixels": true
+        },
+        {
+          "page": 4,
+          "original": "100.00",
+          "candidate": "100.00",
+          "same_pixels": true
+        },
+        {
+          "page": 5,
+          "original": "100.00",
+          "candidate": "100.00",
+          "same_pixels": true
+        },
+        {
+          "page": 6,
+          "original": "99.99",
+          "candidate": "99.99",
+          "same_pixels": true
+        },
+        {
+          "page": 7,
+          "original": "99.82",
+          "candidate": "99.82",
+          "same_pixels": true
+        },
+        {
+          "page": 8,
+          "original": "99.24",
+          "candidate": "99.24",
+          "same_pixels": true
+        },
+        {
+          "page": 9,
+          "original": "100.00",
+          "candidate": "100.00",
+          "same_pixels": true
+        },
+        {
+          "page": 10,
+          "original": "100.00",
+          "candidate": "100.00",
+          "same_pixels": true
+        },
+        {
+          "page": 11,
+          "original": "100.00",
+          "candidate": "100.00",
+          "same_pixels": true
+        },
+        {
+          "page": 12,
+          "original": "98.94",
+          "candidate": "98.94",
+          "same_pixels": true
+        },
+        {
+          "page": 13,
+          "original": "100.00",
+          "candidate": "100.00",
+          "same_pixels": true
+        },
+        {
+          "page": 14,
+          "original": "100.00",
+          "candidate": "100.00",
+          "same_pixels": true
+        },
+        {
+          "page": 15,
+          "original": "99.27",
+          "candidate": "99.27",
+          "same_pixels": true
+        },
+        {
+          "page": 16,
+          "original": "99.81",
+          "candidate": "99.81",
+          "same_pixels": true
+        },
+        {
+          "page": 17,
+          "original": "100.00",
+          "candidate": "100.00",
+          "same_pixels": true
+        },
+        {
+          "page": 18,
+          "original": "98.79",
+          "candidate": "98.79",
+          "same_pixels": true
+        },
+        {
+          "page": 19,
+          "original": "99.64",
+          "candidate": "99.64",
+          "same_pixels": true
+        },
+        {
+          "page": 20,
+          "original": "99.66",
+          "candidate": "99.66",
+          "same_pixels": true
+        },
+        {
+          "page": 21,
+          "original": "99.71",
+          "candidate": "99.71",
+          "same_pixels": true
+        },
+        {
+          "page": 22,
+          "original": "99.67",
+          "candidate": "99.67",
+          "same_pixels": true
+        },
+        {
+          "page": 23,
+          "original": "100.00",
+          "candidate": "100.00",
+          "same_pixels": true
+        },
+        {
+          "page": 24,
+          "original": "100.00",
+          "candidate": "100.00",
+          "same_pixels": true
+        },
+        {
+          "page": 25,
+          "original": "98.25",
+          "candidate": "98.25",
+          "same_pixels": true
+        },
+        {
+          "page": 26,
+          "original": "99.75",
+          "candidate": "99.75",
+          "same_pixels": true
+        },
+        {
+          "page": 27,
+          "original": "99.92",
+          "candidate": "99.92",
+          "same_pixels": true
+        },
+        {
+          "page": 28,
+          "original": "100.00",
+          "candidate": "100.00",
+          "same_pixels": true
+        },
+        {
+          "page": 29,
+          "original": "99.60",
+          "candidate": "99.60",
+          "same_pixels": true
+        },
+        {
+          "page": 30,
+          "original": "99.97",
+          "candidate": "99.97",
+          "same_pixels": true
+        },
+        {
+          "page": 31,
+          "original": "100.00",
+          "candidate": "100.00",
+          "same_pixels": true
+        },
+        {
+          "page": 32,
+          "original": "99.08",
+          "candidate": "99.08",
+          "same_pixels": true
+        },
+        {
+          "page": 33,
+          "original": "99.36",
+          "candidate": "99.36",
+          "same_pixels": true
+        },
+        {
+          "page": 34,
+          "original": "100.00",
+          "candidate": "100.00",
+          "same_pixels": true
+        },
+        {
+          "page": 35,
+          "original": "100.00",
+          "candidate": "100.00",
+          "same_pixels": true
+        },
+        {
+          "page": 36,
+          "original": "99.90",
+          "candidate": "99.90",
+          "same_pixels": true
+        },
+        {
+          "page": 37,
+          "original": "99.96",
+          "candidate": "99.96",
+          "same_pixels": true
+        },
+        {
+          "page": 38,
+          "original": "99.96",
+          "candidate": "99.96",
+          "same_pixels": true
+        },
+        {
+          "page": 39,
+          "original": "100.00",
+          "candidate": "100.00",
+          "same_pixels": true
+        },
+        {
+          "page": 40,
+          "original": "99.83",
+          "candidate": "99.83",
+          "same_pixels": true
+        }
+      ]
+    },
+    {
+      "key": "acrc-2020",
+      "pages": 40,
+      "different_pixels": [],
+      "declines": [],
+      "rows": [
+        {
+          "page": 1,
+          "original": "99.99",
+          "candidate": "99.99",
+          "same_pixels": true
+        },
+        {
+          "page": 2,
+          "original": "99.92",
+          "candidate": "99.92",
+          "same_pixels": true
+        },
+        {
+          "page": 3,
+          "original": "99.92",
+          "candidate": "99.92",
+          "same_pixels": true
+        },
+        {
+          "page": 4,
+          "original": "99.99",
+          "candidate": "99.99",
+          "same_pixels": true
+        },
+        {
+          "page": 5,
+          "original": "100.00",
+          "candidate": "100.00",
+          "same_pixels": true
+        },
+        {
+          "page": 6,
+          "original": "100.00",
+          "candidate": "100.00",
+          "same_pixels": true
+        },
+        {
+          "page": 7,
+          "original": "99.85",
+          "candidate": "99.85",
+          "same_pixels": true
+        },
+        {
+          "page": 8,
+          "original": "99.26",
+          "candidate": "99.26",
+          "same_pixels": true
+        },
+        {
+          "page": 9,
+          "original": "99.98",
+          "candidate": "99.98",
+          "same_pixels": true
+        },
+        {
+          "page": 10,
+          "original": "99.95",
+          "candidate": "99.95",
+          "same_pixels": true
+        },
+        {
+          "page": 11,
+          "original": "99.93",
+          "candidate": "99.93",
+          "same_pixels": true
+        },
+        {
+          "page": 12,
+          "original": "98.69",
+          "candidate": "98.69",
+          "same_pixels": true
+        },
+        {
+          "page": 13,
+          "original": "99.99",
+          "candidate": "99.99",
+          "same_pixels": true
+        },
+        {
+          "page": 14,
+          "original": "99.95",
+          "candidate": "99.95",
+          "same_pixels": true
+        },
+        {
+          "page": 15,
+          "original": "99.27",
+          "candidate": "99.27",
+          "same_pixels": true
+        },
+        {
+          "page": 16,
+          "original": "99.78",
+          "candidate": "99.78",
+          "same_pixels": true
+        },
+        {
+          "page": 17,
+          "original": "99.99",
+          "candidate": "99.99",
+          "same_pixels": true
+        },
+        {
+          "page": 18,
+          "original": "99.01",
+          "candidate": "99.01",
+          "same_pixels": true
+        },
+        {
+          "page": 19,
+          "original": "99.78",
+          "candidate": "99.78",
+          "same_pixels": true
+        },
+        {
+          "page": 20,
+          "original": "99.91",
+          "candidate": "99.91",
+          "same_pixels": true
+        },
+        {
+          "page": 21,
+          "original": "99.94",
+          "candidate": "99.94",
+          "same_pixels": true
+        },
+        {
+          "page": 22,
+          "original": "99.64",
+          "candidate": "99.64",
+          "same_pixels": true
+        },
+        {
+          "page": 23,
+          "original": "99.98",
+          "candidate": "99.98",
+          "same_pixels": true
+        },
+        {
+          "page": 24,
+          "original": "99.79",
+          "candidate": "99.79",
+          "same_pixels": true
+        },
+        {
+          "page": 25,
+          "original": "98.36",
+          "candidate": "98.36",
+          "same_pixels": true
+        },
+        {
+          "page": 26,
+          "original": "99.90",
+          "candidate": "99.90",
+          "same_pixels": true
+        },
+        {
+          "page": 27,
+          "original": "99.92",
+          "candidate": "99.92",
+          "same_pixels": true
+        },
+        {
+          "page": 28,
+          "original": "100.00",
+          "candidate": "100.00",
+          "same_pixels": true
+        },
+        {
+          "page": 29,
+          "original": "99.86",
+          "candidate": "99.86",
+          "same_pixels": true
+        },
+        {
+          "page": 30,
+          "original": "99.97",
+          "candidate": "99.97",
+          "same_pixels": true
+        },
+        {
+          "page": 31,
+          "original": "99.97",
+          "candidate": "99.97",
+          "same_pixels": true
+        },
+        {
+          "page": 32,
+          "original": "99.80",
+          "candidate": "99.80",
+          "same_pixels": true
+        },
+        {
+          "page": 33,
+          "original": "98.87",
+          "candidate": "98.87",
+          "same_pixels": true
+        },
+        {
+          "page": 34,
+          "original": "99.95",
+          "candidate": "99.95",
+          "same_pixels": true
+        },
+        {
+          "page": 35,
+          "original": "100.00",
+          "candidate": "100.00",
+          "same_pixels": true
+        },
+        {
+          "page": 36,
+          "original": "99.90",
+          "candidate": "99.90",
+          "same_pixels": true
+        },
+        {
+          "page": 37,
+          "original": "99.85",
+          "candidate": "99.85",
+          "same_pixels": true
+        },
+        {
+          "page": 38,
+          "original": "100.00",
+          "candidate": "100.00",
+          "same_pixels": true
+        },
+        {
+          "page": 39,
+          "original": "100.00",
+          "candidate": "100.00",
+          "same_pixels": true
+        },
+        {
+          "page": 40,
+          "original": "99.99",
+          "candidate": "99.99",
+          "same_pixels": true
+        }
+      ]
+    }
+  ]
+}

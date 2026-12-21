@@ -9,6 +9,7 @@
 #include <stdexcept>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 #include "../common/gpu_cache_metrics.h"
 
@@ -150,6 +151,15 @@ class RasterRegistry {
   // Must be called exclusively by the same raster OS thread. Returns either a
   // newly committed target or its last-good target after a replay rejection.
   Target populate(const std::shared_ptr<Shared>&, std::shared_ptr<Context>);
+  // The Flutter callback supplies the GL guard. Keep the portable registry
+  // independent of epoxy and guard every operation that can touch GL.
+  template <typename Guard>
+  Target populate_guarded(const std::shared_ptr<Shared>& state, std::shared_ptr<Context> context) {
+    const auto cached = reusable_front(state, *context);
+    if (cached.texture) return cached;
+    Guard restore;
+    return populate(state, std::move(context));
+  }
   void drain_retired(const std::shared_ptr<Shared>& sampled);
   static size_t live_slots();
   static size_t pending_retire();
@@ -159,6 +169,8 @@ class RasterRegistry {
   struct Slot;
   std::vector<std::unique_ptr<Slot>> slots_;
   std::thread::id owner_ = std::this_thread::get_id();
+  void check_owner() const;
+  Target reusable_front(const std::shared_ptr<Shared>& state, const Context& context) const;
   void retire(size_t index, bool thread_exit);
 };
 

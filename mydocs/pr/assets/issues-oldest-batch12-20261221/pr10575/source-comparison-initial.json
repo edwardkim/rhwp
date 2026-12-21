@@ -1,0 +1,36 @@
+{
+  "native": {
+    "pages": 56,
+    "source_min": "99.57",
+    "candidate_min": "99.57",
+    "same": 55,
+    "declines": [],
+    "increases": [
+      [
+        51,
+        "99.91",
+        "99.92"
+      ]
+    ]
+  },
+  "wasm": {
+    "pages": 56,
+    "source_min": "99.56",
+    "candidate_min": "99.55",
+    "same": 54,
+    "declines": [
+      [
+        8,
+        "99.56",
+        "99.55"
+      ]
+    ],
+    "increases": [
+      [
+        40,
+        "99.89",
+        "99.90"
+      ]
+    ]
+  }
+}

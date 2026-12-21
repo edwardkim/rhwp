@@ -1,0 +1,10 @@
+(!) Failed to run dependency scan. Skipping dependency pre-bundling. Error: The following dependencies are imported but could not be resolved:
+
+  @rhwp/hwpctrl/studio-plugin (imported by /Users/tsjang/rhwp/rhwp-studio/src/main.ts)
+
+Are they installed?
+    at file:///Users/tsjang/rhwp/rhwp-studio/node_modules/vite/dist/node/chunks/node.js:29782:33
+    at async file:///Users/tsjang/rhwp/rhwp-studio/node_modules/vite/dist/node/chunks/node.js:36378:15
+[InputHandler] 문단 서식 Undo/Redo: unsupported context
+[InputHandler] 문단 서식 Undo/Redo: unsupported context
+NESTED_PARAGRAPH_FORMAT_OK: depth 2/3, block/range/caret, captions, undo/redo, HWP/HWPX

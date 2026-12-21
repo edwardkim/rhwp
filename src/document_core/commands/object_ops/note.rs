@@ -429,10 +429,7 @@ impl DocumentCore {
                             if is_before {
                                 count += 1;
                             } else if is_same {
-                                let positions =
-                                    crate::document_core::helpers::find_control_text_positions(
-                                        para,
-                                    );
+                                let positions = para.control_edit_positions();
                                 let pos = positions.get(ci).copied().unwrap_or(usize::MAX);
                                 if pos <= char_offset {
                                     count += 1;
@@ -450,10 +447,7 @@ impl DocumentCore {
                         Control::Table(table)
                             if is_before
                                 || (is_same && {
-                                    let positions =
-                                        crate::document_core::helpers::find_control_text_positions(
-                                            para,
-                                        );
+                                    let positions = para.control_edit_positions();
                                     positions.get(ci).copied().unwrap_or(usize::MAX) <= char_offset
                                 }) =>
                         {
@@ -471,10 +465,7 @@ impl DocumentCore {
                         Control::Shape(shape)
                             if is_before
                                 || (is_same && {
-                                    let positions =
-                                        crate::document_core::helpers::find_control_text_positions(
-                                            para,
-                                        );
+                                    let positions = para.control_edit_positions();
                                     positions.get(ci).copied().unwrap_or(usize::MAX) <= char_offset
                                 }) =>
                         {
@@ -516,7 +507,7 @@ impl DocumentCore {
 
         // 삽입 위치 결정 (char_offset 기준)
         let insert_idx = {
-            let positions = crate::document_core::helpers::find_control_text_positions(paragraph);
+            let positions = paragraph.control_edit_positions();
             let mut idx = paragraph.controls.len();
             for (i, &pos) in positions.iter().enumerate() {
                 if pos > char_offset {
@@ -660,7 +651,8 @@ impl DocumentCore {
         // 번호는 넣은 뒤 구역의 각주 모양대로 다시 매긴다.
         let footnote = self.new_footnote(section_idx, 1, fallback);
         let para = self.get_cell_paragraph_mut_by_path(section_idx, parent_para_idx, path)?;
-        let insert_idx = crate::document_core::helpers::find_control_text_positions(para)
+        let insert_idx = para
+            .control_edit_positions()
             .iter()
             .position(|&pos| pos > char_offset)
             .unwrap_or(para.controls.len());
@@ -794,7 +786,8 @@ impl DocumentCore {
         let (endnote, number_format_code, prefix_char, suffix_char) =
             self.new_endnote(section_idx, fallback);
         let para = self.get_cell_paragraph_mut_by_path(section_idx, parent_para_idx, path)?;
-        let insert_idx = crate::document_core::helpers::find_control_text_positions(para)
+        let insert_idx = para
+            .control_edit_positions()
             .iter()
             .position(|&pos| pos > char_offset)
             .unwrap_or(para.controls.len());
@@ -902,7 +895,7 @@ impl DocumentCore {
         let paragraph = &mut self.document.sections[section_idx].paragraphs[para_idx];
 
         let insert_idx = {
-            let positions = crate::document_core::helpers::find_control_text_positions(paragraph);
+            let positions = paragraph.control_edit_positions();
             let mut idx = paragraph.controls.len();
             for (i, &pos) in positions.iter().enumerate() {
                 if pos > char_offset {

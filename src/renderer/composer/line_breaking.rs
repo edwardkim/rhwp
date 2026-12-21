@@ -4,7 +4,7 @@
 //! 한글 어절/글자, 영어 단어/하이픈, CJK 개별 분할을 지원한다.
 
 use super::picture_anchor_projection::{self, FramePurpose};
-use super::supplemental_clusters::ParagraphMetricScope;
+use super::supplemental_clusters::{ParagraphMetricScope, SourceScalars};
 use super::{char_lang_slot, find_active_char_shape, is_lang_neutral, ComposedParagraph};
 use crate::model::control::{Control, CTRL_CHAR_CODE_UNITS};
 use crate::model::paragraph::{CharShapeRef, ColumnBreakType, LineSeg, Paragraph, SpaceMetric};
@@ -391,6 +391,81 @@ pub(crate) fn is_line_end_forbidden(ch: char) -> bool {
     )
 }
 
+/// HWP 5 문단 모양 속성 2의 bit 4(영문), bit 5(숫자).
+/// 한컴 Print의 ‘제0712호’, ‘비타민 A와’는 경계마다 한글 전각의
+/// 1/4만큼 전진한다. 공백이나 구두점이 끼면 직접 맞닿은 쌍이 아니다.
+impl ResolvedParaStyle {
+    pub(crate) fn automatic_gap(
+        &self,
+        a: char,
+        b: char,
+        offsets: &[u32],
+        right: usize,
+        hangul_size: impl FnOnce(bool) -> f64,
+    ) -> f64 {
+        // 보이는 글자 사이에 본문 제어 문자가 있으면 같은 경계가 아니다.
+        if right == 0
+            || offsets
+                .get(right - 1)
+                .zip(offsets.get(right))
+                .is_some_and(|(&prev, &next)| prev.checked_add(1) != Some(next))
+        {
+            return 0.0;
+        }
+        let enabled = |c: char| {
+            (self.auto_space_kr_en && c.is_ascii_alphabetic())
+                || (self.auto_space_kr_num && c.is_ascii_digit())
+        };
+        if enabled(b) && is_hangul(a) && a != 'ㆍ' {
+            hangul_size(true) / 4.0
+        } else if enabled(a) && is_hangul(b) && b != 'ㆍ' {
+            hangul_size(false) / 4.0
+        } else {
+            0.0
+        }
+    }
+}
+
+/// 원문 문자 경계별 전진폭. 새 줄 첫 토큰은 앞 글자와 분리됐으므로 제외한다.
+fn paragraph_gaps<S: Storage>(
+    para: &Paragraph,
+    chars: &[char],
+    styles: &ResolvedStyleSet,
+    storage: &S,
+) -> Result<Vec<i32>, S::Error> {
+    let Some(style) = styles
+        .para_styles
+        .get(para.para_shape_id as usize)
+        .filter(|s| s.auto_space_kr_en || s.auto_space_kr_num)
+    else {
+        return Ok(Vec::new());
+    };
+    let mut gaps = Vec::new();
+    for (idx, pair) in chars.windows(2).enumerate() {
+        let gap = style.automatic_gap(pair[0], pair[1], &para.char_offsets, idx + 1, |left| {
+            let pos = if left { idx } else { idx + 1 };
+            let offset = para.char_offsets.get(pos).copied().unwrap_or(pos as u32);
+            token_line_font_size(styles, find_active_char_shape(&para.char_shapes, offset))
+        });
+        if gap > 0.0 {
+            if gaps.is_empty() {
+                gaps = storage.vec(chars.len())?;
+                gaps.resize(chars.len(), 0);
+            }
+            gaps[idx + 1] = to_hwp(gap);
+        }
+    }
+    Ok(gaps)
+}
+
+fn leading_gap(gaps: &[i32], start: usize, line_start: usize) -> i32 {
+    if start > line_start {
+        gaps.get(start).copied().unwrap_or(0)
+    } else {
+        0
+    }
+}
+
 /// 한글 음절/자모 여부 (옛한글 확장 자모 포함)
 fn is_hangul(ch: char) -> bool {
     ('\u{AC00}'..='\u{D7A3}').contains(&ch)       // 한글 음절
@@ -455,7 +530,7 @@ pub(crate) fn tokenize_paragraph(
         SpaceMetric::Stored,
         &[],
         false,
-        &[],
+        SourceScalars::default(),
     )
 }
 
@@ -545,7 +620,7 @@ pub(crate) fn text_word_ranges_with_storage<S: crate::storage::Storage>(
             SpaceMetric::Stored,
             &[],
             para.control_mask & (1 << 0x18) != 0,
-            &para.literal_figure_spaces,
+            SourceScalars::of(para),
             storage,
         )?
         .into_iter()
@@ -568,7 +643,7 @@ fn tokenize_paragraph_with_regenerated_space_metric(
     space_metric: SpaceMetric,
     inline_controls: &[FlowInlineControl],
     soft_hyphen_control: bool,
-    literal_figure_spaces: &[usize],
+    source_scalars: SourceScalars<'_>,
 ) -> Vec<BreakToken> {
     match try_tokenize_paragraph_with_regenerated_space_metric(
         text_chars,
@@ -580,7 +655,7 @@ fn tokenize_paragraph_with_regenerated_space_metric(
         space_metric,
         inline_controls,
         soft_hyphen_control,
-        literal_figure_spaces,
+        source_scalars,
         &crate::renderer::style_resolver::storage::Unbounded,
     ) {
         Ok(tokens) => tokens,
@@ -600,7 +675,7 @@ fn try_tokenize_paragraph_with_regenerated_space_metric<
     space_metric: SpaceMetric,
     inline_controls: &[FlowInlineControl],
     soft_hyphen_control: bool,
-    literal_figure_spaces: &[usize],
+    source_scalars: SourceScalars<'_>,
     storage: &S,
 ) -> Result<Vec<BreakToken>, S::Error> {
     let text_len = text_chars.len();
@@ -612,7 +687,7 @@ fn try_tokenize_paragraph_with_regenerated_space_metric<
     let mut i = 0;
     let metric_scope = ParagraphMetricScope::try_new(text_chars, styles, storage)?
         .with_space_metric(space_metric)
-        .with_literal_figure_spaces(literal_figure_spaces);
+        .with_source_scalars(source_scalars);
     let mut current_lang: usize = 0;
     // 같은 숫자열의 끝은 한 번만 찾는다. 긴 숫자열을 글자마다 재탐색하지 않는다.
     let mut numeric_closer_end = 0;
@@ -1282,7 +1357,7 @@ fn prepare_paragraph_projection(
     let mut base_positions = Vec::with_capacity(text_chars.len().saturating_add(1));
     let metric_scope = ParagraphMetricScope::new(text_chars, styles)
         .with_space_metric(space_metric)
-        .with_literal_figure_spaces(&para.literal_figure_spaces);
+        .with_source_scalars(SourceScalars::of(para));
     let mut kerning_scalar_styles = Vec::with_capacity(text_chars.len());
     let mut shaping_scalar_styles = Vec::with_capacity(text_chars.len());
     let mut hard_boundaries = vec![false; text_chars.len().saturating_add(1)];
@@ -1784,6 +1859,7 @@ fn new_word_natural_before_hwp(
     tokens: &[BreakToken],
     token_idx: usize,
     line_start: usize,
+    gaps: &[i32],
 ) -> Option<i32> {
     let mut k = token_idx;
     while k > 0 {
@@ -1795,7 +1871,7 @@ fn new_word_natural_before_hwp(
     if k == token_idx {
         return None;
     }
-    let width = recalc_width_hwp(tokens, k, line_start);
+    let width = recalc_width_hwp(tokens, k, line_start, gaps);
     (width > 0).then_some(width)
 }
 
@@ -1847,7 +1923,7 @@ fn resolved_letter_spacing_px(
     shapes: &[CharShapeRef],
     styles: &ResolvedStyleSet,
     space: SpaceMetric,
-    literal_figure_spaces: &[usize],
+    source_scalars: SourceScalars<'_>,
 ) -> Vec<f64> {
     match try_resolved_letter_spacing_px(
         chars,
@@ -1855,7 +1931,7 @@ fn resolved_letter_spacing_px(
         shapes,
         styles,
         space,
-        literal_figure_spaces,
+        source_scalars,
         &Unbounded,
     ) {
         Ok(values) => values,
@@ -1869,13 +1945,13 @@ fn try_resolved_letter_spacing_px<S: Storage>(
     char_shapes: &[CharShapeRef],
     styles: &ResolvedStyleSet,
     space_metric: SpaceMetric,
-    literal_figure_spaces: &[usize],
+    source_scalars: SourceScalars<'_>,
     storage: &S,
 ) -> Result<Vec<f64>, S::Error> {
     let mut lang = 0usize;
     let metric_scope = ParagraphMetricScope::try_new(text_chars, styles, storage)?
         .with_space_metric(space_metric)
-        .with_literal_figure_spaces(literal_figure_spaces);
+        .with_source_scalars(source_scalars);
     let mut values = storage.vec(text_chars.len())?;
     for (idx, ch) in text_chars.iter().enumerate() {
         let utf16_pos = char_offsets.get(idx).copied().unwrap_or(idx as u32);
@@ -1922,7 +1998,7 @@ fn try_resolved_paragraph_letter_spacing<S: Storage>(
         &para.char_shapes,
         styles,
         space_metric,
-        &para.literal_figure_spaces,
+        SourceScalars::of(para),
         storage,
     )?;
     for (position, value) in &para.layout_field_values {
@@ -2279,6 +2355,7 @@ fn fill_lines(
         korean_break_unit,
         condense_min_space,
         letter_spacing_px,
+        &[],
         initial_start_idx,
         initial_is_first_line,
         allow_metric_tolerance,
@@ -2299,6 +2376,7 @@ fn try_fill_lines<S: Storage>(
     korean_break_unit: u8,
     condense_min_space: u8,
     letter_spacing_px: &[f64],
+    gaps: &[i32],
     initial_start_idx: usize,
     initial_is_first_line: bool,
     allow_metric_tolerance: bool,
@@ -2318,6 +2396,7 @@ fn try_fill_lines<S: Storage>(
         korean_break_unit,
         condense_min_space,
         letter_spacing_px,
+        gaps,
         &mut cursor,
         kerning.as_deref_mut(),
     ) {
@@ -2337,6 +2416,7 @@ fn fill_one_interval(
     korean_break_unit: u8,
     condense_min_space: u8,
     letter_spacing_px: &[f64],
+    gaps: &[i32],
     cursor: &mut FillCursor,
     mut kerning: Option<&mut crate::renderer::kerning::KerningParagraphBreakSession<'_, '_, '_>>,
 ) -> Option<FilledInterval> {
@@ -2759,7 +2839,8 @@ fn fill_one_interval(
                                 to_hwp(char_w_px)
                             });
                         let current_width = eff_w(cursor.is_first_line);
-                        let candidate_base = cursor.lw + char_w;
+                        let advance = char_w + leading_gap(gaps, ci, cursor.line_start_idx);
+                        let candidate_base = cursor.lw + advance;
                         let candidate_width = if let Some(session) = kerning.as_deref_mut() {
                             candidate_base
                                 + to_hwp(
@@ -2786,7 +2867,7 @@ fn fill_one_interval(
                                 termination: FillTermination::IntervalFull,
                             });
                         }
-                        cursor.lw += char_w;
+                        cursor.lw += advance;
                         ci += 1;
                     }
                     cursor.fallback_char_idx = None;
@@ -2815,7 +2896,8 @@ fn fill_one_interval(
                     cursor.line_max_fs = *max_font_size;
                 }
 
-                let w_hwp = to_hwp(*base_width);
+                let gap = leading_gap(gaps, *start_idx, cursor.line_start_idx);
+                let w_hwp = to_hwp(*base_width) + gap;
                 let effective_width = eff_w(cursor.is_first_line);
                 // 전진폭은 유지하며 일반 자동 줄 경계 비교에서만 후보의 끝 자간을 뺀다.
                 // 작성된 줄바꿈 또는 문단 끝의 압축 자간은 전진폭으로 판정한다.
@@ -2913,7 +2995,11 @@ fn fill_one_interval(
                                 next_start += 1;
                             }
                             cursor.line_start_idx = next_start;
-                            cursor.lw = recalc_width_hwp(tokens, ti, next_start);
+                            cursor.lw = recalc_width_hwp(tokens, ti, next_start, gaps);
+                            // 이전 줄에서 후보 앞에 있던 글자가 이월되지 않으면 그 간격도 제거한다.
+                            let moved_gap = leading_gap(gaps, *start_idx, next_start);
+                            let w_hwp = w_hwp - gap + moved_gap;
+                            let w_hwp_fit = FitWidthHwp(w_hwp_fit.0 - gap + moved_gap);
                             cursor.line_condense_budget =
                                 recalc_condense_budget(tokens, ti, next_start, condense_min_space);
                             cursor.line_max_fs = *max_font_size;
@@ -2974,7 +3060,12 @@ fn fill_one_interval(
                                 ),
                                 cursor.line_condense_budget,
                                 eff_w(false),
-                                new_word_natural_before_hwp(tokens, ti, cursor.line_start_idx),
+                                new_word_natural_before_hwp(
+                                    tokens,
+                                    ti,
+                                    cursor.line_start_idx,
+                                    gaps,
+                                ),
                             ) {
                                 cursor.lw += w_hwp;
                                 cursor.token_index += 1;
@@ -3213,7 +3304,7 @@ fn fill_lines_before_cursor(
                 // 이 글자를 포함한 후 break point 갱신 (end_idx 사용)
                 // → 초과 시 이 글자까지 L0에 포함하고 다음 토큰부터 다음 줄
                 let effective_width = eff_w(is_first_line);
-                let new_word_natural = new_word_natural_before_hwp(tokens, ti, line_start_idx);
+                let new_word_natural = new_word_natural_before_hwp(tokens, ti, line_start_idx, &[]);
                 let token_fits = text_token_fits_line_hwp(
                     lw,
                     FitWidthHwp(w_hwp),
@@ -3255,7 +3346,7 @@ fn fill_lines_before_cursor(
                                 next_start += 1;
                             }
                             line_start_idx = next_start;
-                            lw = recalc_width_hwp(tokens, ti, next_start);
+                            lw = recalc_width_hwp(tokens, ti, next_start, &[]);
                             line_condense_budget =
                                 recalc_condense_budget(tokens, ti, next_start, condense_min_space);
                             line_max_fs = *max_font_size;
@@ -3278,7 +3369,7 @@ fn fill_lines_before_cursor(
                                 FitWidthHwp(w_hwp),
                                 line_condense_budget,
                                 eff_w(false),
-                                new_word_natural_before_hwp(tokens, ti, line_start_idx),
+                                new_word_natural_before_hwp(tokens, ti, line_start_idx, &[]),
                             ) {
                                 lw += w_hwp;
                                 continue;
@@ -3348,7 +3439,12 @@ fn fill_lines_before_cursor(
 }
 
 /// 줄 바꿈 지점 이후 토큰의 누적 폭 재계산 (HWPUNIT)
-fn recalc_width_hwp(tokens: &[BreakToken], current_token_idx: usize, new_line_start: usize) -> i32 {
+fn recalc_width_hwp(
+    tokens: &[BreakToken],
+    current_token_idx: usize,
+    new_line_start: usize,
+    gaps: &[i32],
+) -> i32 {
     let mut w = 0i32;
     for t in &tokens[..current_token_idx] {
         match t {
@@ -3357,7 +3453,7 @@ fn recalc_width_hwp(tokens: &[BreakToken], current_token_idx: usize, new_line_st
                 base_width,
                 ..
             } if *start_idx >= new_line_start => {
-                w += to_hwp(*base_width);
+                w += to_hwp(*base_width) + leading_gap(gaps, *start_idx, new_line_start);
             }
             BreakToken::Space { idx, width, .. } if *idx >= new_line_start => {
                 w += to_hwp(*width);
@@ -4630,7 +4726,7 @@ fn inline_control_requires_own_line(
     };
     let scope = ParagraphMetricScope::new(text_chars, styles)
         .with_space_metric(space_metric)
-        .with_literal_figure_spaces(&para.literal_figure_spaces);
+        .with_source_scalars(SourceScalars::of(para));
     let width_of = |range: Range<usize>| {
         let text: String = text_chars[range.clone()].iter().collect();
         to_hwp(measure_token_width(
@@ -5087,7 +5183,12 @@ fn reflow_indentation_pattern(
             .iter()
             .skip(1)
             .any(|line| line.tag & LineSeg::TAG_INDENTATION != 0);
-        (false, hancom_record && continuation_indented)
+        // A merge retains only the host's first line. Its saved paragraph head
+        // still owns the hanging indent when reflow creates continuation lines.
+        // A multi-line source with explicit cleared continuation flags remains
+        // authoritative.
+        let head_only = stored.len() == 1 && stored[0].tag & LineSeg::TAG_PARAGRAPH_HEAD != 0;
+        (false, hancom_record && (continuation_indented || head_only))
     } else if !indent_leaves_line_room_hwp(to_hwp(indent), line_width_hwp) {
         (false, false)
     } else {
@@ -5228,6 +5329,40 @@ pub(crate) fn layout_paragraph_in_frame_with_storage<S: Storage>(
     )
 }
 
+/// 번호 문단 첫 줄의 미주 참조와 글자처럼 취급 수식은 같은 인라인 폭을 소비한다.
+pub(super) fn supports_numbered_note_text_frame(para: &Paragraph) -> bool {
+    let positions = para.control_text_positions();
+    let mut leading_note = false;
+    for (index, control) in para.controls.iter().enumerate() {
+        match control {
+            Control::Endnote(_) if positions.get(index) == Some(&0) => leading_note = true,
+            Control::Equation(equation) if equation.common.treat_as_char => {}
+            other if control_is_width_neutral_marker(other) => {}
+            _ => return false,
+        }
+    }
+    leading_note && !para.text.is_empty()
+}
+
+pub(super) fn layout_numbered_note_in_frame_with_storage<S: Storage>(
+    para: &Paragraph,
+    frame: &mut LayoutFrame,
+    styles: &ResolvedStyleSet,
+    dpi: f64,
+    storage: &S,
+) -> Result<Option<Vec<LineSeg>>, S::Error> {
+    try_layout_paragraph_in_frame_impl(
+        para,
+        frame,
+        styles,
+        dpi,
+        true,
+        FrameStart::Scalar(0),
+        FramePurpose::StoredNumberedNoteReflow,
+        storage,
+    )
+}
+
 /// 일반 본문 수용 조건을 유지하고 원본 선두 번호와 그림 앵커만 조회한다.
 pub(crate) fn layout_picture_anchor_in_frame(
     para: &Paragraph,
@@ -5340,6 +5475,7 @@ fn try_layout_paragraph_in_frame_impl<S: Storage>(
                 || no_ls_inline_object_host_fill(para)
         }
         FramePurpose::PictureAnchor => picture_anchor_projection::admits(para),
+        FramePurpose::StoredNumberedNoteReflow => supports_numbered_note_text_frame(para),
     };
     if !supported {
         return Ok(None);
@@ -5436,7 +5572,10 @@ fn try_layout_paragraph_in_frame_impl<S: Storage>(
     } else {
         flow_inline_controls_with_storage(para, styles, storage)?
     };
-    if purpose == FramePurpose::PictureAnchor {
+    if matches!(
+        purpose,
+        FramePurpose::PictureAnchor | FramePurpose::StoredNumberedNoteReflow
+    ) {
         let prefix = crate::renderer::layout::leading_endnote_prefix_geometry(para, styles, 0);
         if prefix.advance > 0.0 && prefix.height > 0.0 {
             if std::env::var_os("RHWP_PICTURE_ANCHOR_DEBUG").is_some() {
@@ -5484,7 +5623,7 @@ fn try_layout_paragraph_in_frame_impl<S: Storage>(
         space_metric,
         &inline_controls,
         para.control_mask & (1 << 0x18) != 0,
-        &para.literal_figure_spaces,
+        SourceScalars::of(para),
         storage,
     )?;
     apply_resolved_field_tokens_with_storage(para, styles, &inline_controls, &mut tokens, storage)?;
@@ -5530,7 +5669,7 @@ fn try_layout_paragraph_in_frame_impl<S: Storage>(
             SpaceMetric::Stored,
             &inline_controls,
             para.control_mask & (1 << 0x18) != 0,
-            &para.literal_figure_spaces,
+            SourceScalars::of(para),
             storage,
         )?;
         apply_resolved_field_tokens_with_storage(
@@ -5544,6 +5683,7 @@ fn try_layout_paragraph_in_frame_impl<S: Storage>(
         Ok(tokens)
     })
     .transpose()?;
+    let gaps = paragraph_gaps(para, &text_chars, styles, storage)?;
     let mut letter_spacing_px =
         try_resolved_paragraph_letter_spacing(para, &text_chars, styles, space_metric, storage)?;
     if projected.is_some() {
@@ -5554,6 +5694,13 @@ fn try_layout_paragraph_in_frame_impl<S: Storage>(
     // 글자 토큰은 크기 0 을 대체 크기(12px)로 세므로, 모든 글자가 크기 0 인 문단은
     // 줄의 글자 높이를 0 으로 되돌린다(한컴: 이 문단은 줄간격 설정만 남는다).
     let zero_size_paragraph = explicit_zero_size_paragraph(para, styles);
+    // A floating object's anchor character owns its font height even when
+    // an exclusion frame composes the row instead of scalar reflow.
+    let floating_anchors = if frame.models_exclusions() {
+        floating_anchor_char_font_sizes_with_storage(para, styles, storage)?
+    } else {
+        Vec::new()
+    };
     let header_footer_anchors = header_footer_anchor_font_sizes(para, styles, storage)?;
     let fallback_font_size = if para.text.is_empty() {
         let size = para
@@ -5778,6 +5925,7 @@ fn try_layout_paragraph_in_frame_impl<S: Storage>(
                             korean_break_unit,
                             condense_min_space,
                             &letter_spacing_px,
+                            &gaps,
                             &mut replay,
                             None,
                         )?;
@@ -5802,6 +5950,7 @@ fn try_layout_paragraph_in_frame_impl<S: Storage>(
                             korean_break_unit,
                             condense_min_space,
                             &letter_spacing_px,
+                            &gaps,
                             &mut cursor,
                             kerning_break_session.as_mut(),
                         ) else {
@@ -5826,6 +5975,12 @@ fn try_layout_paragraph_in_frame_impl<S: Storage>(
                             maximum_font_size = maximum_font_size.max(size);
                         }
                     }
+                    maximum_font_size = maximum_font_size.max(floating_anchor_font_size_px(
+                        &floating_anchors,
+                        line.start_idx..line.end_idx,
+                        filled.termination == FillTermination::ParagraphEnd,
+                        text_chars.len(),
+                    ));
                     maximum_font_size = maximum_font_size.max(floating_anchor_font_size_px(
                         &header_footer_anchors,
                         line.start_idx..line.end_idx,
@@ -6711,6 +6866,13 @@ fn layout_picture_band_impl(
             .map(|row| row.vertical_pos)?;
         let exclusion = match control {
             Control::Picture(picture) => {
+                // Empty block anchors are owned by the existing picture-flow
+                // path. The exclusion band owns rows only when text wraps.
+                if host.text.trim().is_empty()
+                    && crate::renderer::float_placement::is_para_topbottom_float(&picture.common)
+                {
+                    return None;
+                }
                 crate::renderer::float_placement::resolve_picture_exclusion(
                     picture,
                     column_horizontal.clone(),
@@ -7253,6 +7415,9 @@ fn try_reflow_line_segs_impl<S: Storage>(
             }
             storage.push(&mut line_specs, (line_start, line_width, line_height))?;
 
+            let fresh_tac_metric = crate::renderer::tac_table_affect_line_spacing_metrics(
+                para, dpi, styles, para_style,
+            );
             let orig_line_segs = storage.collect(para.line_segs.iter().cloned())?;
             let mut new_line_segs = storage.vec(line_specs.len())?;
             // 개체만 있는 줄도 줄간격 기준은 **그 문단의 글자모양 크기**다. 한컴은 개체 높이를
@@ -7291,6 +7456,9 @@ fn try_reflow_line_segs_impl<S: Storage>(
                     };
                 }
                 apply_inline_control_line_height(&mut seg, height_hwp);
+                if let Some((_, leading)) = fresh_tac_metric {
+                    seg.line_spacing = crate::renderer::px_to_hwpunit(leading, dpi);
+                }
                 word_compat_object_row(para, styles, ls_type, dpi, &mut seg, height_hwp);
                 storage.push(&mut new_line_segs, seg)?;
             }
@@ -7490,7 +7658,7 @@ fn try_reflow_line_segs_impl<S: Storage>(
         reflow_space_metric,
         &inline_controls,
         para.control_mask & (1 << 0x18) != 0,
-        &para.literal_figure_spaces,
+        SourceScalars::of(para),
         storage,
     )?;
     apply_resolved_field_tokens_with_storage(para, styles, &inline_controls, &mut tokens, storage)?;
@@ -7595,6 +7763,7 @@ fn try_reflow_line_segs_impl<S: Storage>(
         )
         .ok()
     });
+    let gaps = paragraph_gaps(para, &text_chars, styles, storage)?;
     let mut line_breaks = try_fill_lines(
         &tokens[token_start..],
         &text_chars,
@@ -7611,6 +7780,7 @@ fn try_reflow_line_segs_impl<S: Storage>(
             reflow_space_metric,
             storage,
         )?,
+        &gaps,
         reflow_start_idx,
         reflow_is_first_line,
         // A split supplies the new cell's physical box, just like Frame fill.
@@ -7643,6 +7813,7 @@ fn try_reflow_line_segs_impl<S: Storage>(
                 reflow_space_metric,
                 storage,
             )?,
+            &gaps,
             reflow_start_idx,
             reflow_is_first_line,
             !split_stale_cell_reflow,
@@ -7857,7 +8028,52 @@ fn try_reflow_line_segs_impl<S: Storage>(
         new_line_segs.push(make_line_seg(0, font_size));
     }
 
-    if forced_inline_line.is_none() && inline_controls.is_empty() {
+    if let Some(line) = line_breaks.last().filter(|_| {
+        occupied_controls.len() > 1
+            && text_len > 0
+            && inline_controls.is_empty()
+            && occupied_controls
+                .iter()
+                .all(|(position, ..)| *position == text_len)
+    }) {
+        // A terminal sequence has distinct object slots even though all of
+        // them share the same scalar offset. Reflow the physical rows in slot
+        // order so their heights cannot consume the preceding text line.
+        let scope = ParagraphMetricScope::new(&text_chars, styles)
+            .with_space_metric(reflow_space_metric)
+            .with_source_scalars(SourceScalars::of(para));
+        let text: String = text_chars[line.start_idx..line.end_idx].iter().collect();
+        let mut width = to_hwp(measure_token_width(
+            &scope,
+            &text,
+            line.start_idx,
+            &para.char_offsets,
+            &para.char_shapes,
+            styles,
+            0,
+            &[],
+        ));
+        for &(_, start, object_width, height) in &occupied_controls {
+            let indent = if new_line_segs.len() == 1 && reflow_is_first_line {
+                table_indent_px.max(0.0)
+            } else {
+                (-table_indent_px).max(0.0)
+            };
+            let available = to_hwp((available_width_px - indent).max(1.0));
+            if width > 0
+                && width.saturating_add(object_width)
+                    > available.saturating_add(line_break_tolerance_hwp(available))
+            {
+                storage.reserve(&mut new_line_segs, 1)?;
+                new_line_segs.push(make_line_seg(start, line.max_font_size));
+                width = 0;
+            }
+            if let Some(seg) = new_line_segs.last_mut() {
+                apply_inline_control_line_height(seg, height);
+            }
+            width = width.saturating_add(object_width);
+        }
+    } else if forced_inline_line.is_none() && inline_controls.is_empty() {
         for &(position, _, _, height_hwp) in &occupied_controls {
             // 명시적 개행으로 정해진 개체 줄에 높이를 싣는다. 최초 줄에 일괄
             // 적용하면 표 앞 제목이 표 줄로 오인되어 표 뒤로 재배치된다.
@@ -8167,7 +8383,23 @@ pub(crate) fn recalculate_section_vpos_with_start(
                 }
                 _ => 0,
             };
-            next_vpos.saturating_add(gap).saturating_add(occupied) - current_start
+            // A newly projected block-picture band starts at its own local
+            // origin. Its first row already includes the reserved lead.
+            let band_lead = if pi == start_para
+                && is_ignored(pi)
+                && prev_idx.is_some()
+                && paragraphs[pi].layout_float_band
+                && hosts_para_topbottom_object(&paragraphs[pi])
+            {
+                current_start.max(0)
+            } else {
+                0
+            };
+            next_vpos
+                .saturating_add(gap)
+                .saturating_add(occupied)
+                .saturating_add(band_lead)
+                - current_start
         } else {
             // 미변조 연속 경계 — 직전 delta 캐리로 기존 간격을 정확히 보존.
             prev_delta
@@ -8179,6 +8411,11 @@ pub(crate) fn recalculate_section_vpos_with_start(
 
         let mut tail_delta = delta;
         if delta != 0 {
+            // Preserve the fact that this stored paragraph moved during an edit.
+            // Saving can then publish a new page origin from actual pagination.
+            if start_stored_end.is_some() && !para_modified && is_original_lineseg {
+                paragraphs[pi].stored_flow_shifted = true;
+            }
             let mut saved_line_end = None;
             let text_only = paragraphs[pi].controls.is_empty();
             for seg in &mut paragraphs[pi].line_segs {
@@ -8347,6 +8584,7 @@ mod fill_cursor_tests {
             TabFill::default_only(default_tab_width),
             korean_break_unit,
             condense_min_space,
+            &[],
             &[],
             &mut cursor,
             None,
@@ -8683,7 +8921,7 @@ mod frame_reflow_tests {
             SpaceMetric::Stored,
             &[],
             para.control_mask & (1 << 0x18) != 0,
-            &para.literal_figure_spaces,
+            SourceScalars::of(para),
         );
         let line_breaks = fill_lines_before_cursor(
             &tokens,

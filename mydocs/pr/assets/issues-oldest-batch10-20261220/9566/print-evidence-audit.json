@@ -1,0 +1,21 @@
+[
+  {
+    "sample": "samples/multi-table-001.hwp",
+    "pdf": "pdf/issue9566/multi-table-001-2020.pdf",
+    "resolverCandidate": false,
+    "status": "candidate",
+    "print": null,
+    "sampleHash": {
+      "state": "match",
+      "recordedSha256": "9a539633f2bf684fa01e2a76b002e2f36ad01304a3f8fe5856e106674eef1188",
+      "actualSha256": "9a539633f2bf684fa01e2a76b002e2f36ad01304a3f8fe5856e106674eef1188",
+      "actualBytes": 32768
+    },
+    "pdfHash": {
+      "state": "match",
+      "recordedSha256": "2476450d15f761d25f45e564cfce5f00ee9732d0d2f3041651ab9d5504dbb376",
+      "actualSha256": "2476450d15f761d25f45e564cfce5f00ee9732d0d2f3041651ab9d5504dbb376",
+      "actualBytes": 127616
+    }
+  }
+]

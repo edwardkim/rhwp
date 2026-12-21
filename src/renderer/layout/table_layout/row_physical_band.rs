@@ -702,7 +702,7 @@ impl LayoutEngine {
                 self.physical_cut_trailing_trim(child, cell, &units, start, end, styles)
             }
         };
-        trailing + self.continued_cut_nested_atom_tail(cell, &units, start, end, styles)
+        trailing.max(self.continued_cut_nested_atom_tail(cell, &units, start, end, styles))
     }
 
     /// 실제 칸별 안여백과 같은 컷의 내용 점유로 물리 밴드 안의 유닛을 고른다.

@@ -1,0 +1,165 @@
+{
+  "codeCorrection": "d4e543a0cb307d4208de2261b6ccb7ec06f8c562",
+  "visualBuild": "a0f4d057589ef417c1a04108672a6f0d4440414c",
+  "nextestSummary": "Summary [ 486.893s] 15500 tests run: 15500 passed (1 slow), 43 skipped",
+  "gates": [
+    {
+      "name": "full-nextest",
+      "exit": 0,
+      "seconds": 1345.51
+    },
+    {
+      "name": "fmt",
+      "exit": 0,
+      "seconds": 16.03
+    },
+    {
+      "name": "root-clippy",
+      "exit": 0,
+      "seconds": 29.66
+    },
+    {
+      "name": "wasm-clippy",
+      "exit": 0,
+      "seconds": 26.63
+    },
+    {
+      "name": "workspace-build",
+      "exit": 0,
+      "seconds": 65.67
+    },
+    {
+      "name": "workspace-clippy",
+      "exit": 0,
+      "seconds": 83.58
+    },
+    {
+      "name": "manifest",
+      "exit": 0,
+      "seconds": 2.88
+    },
+    {
+      "name": "unit-tiers",
+      "exit": 0,
+      "seconds": 24.64
+    },
+    {
+      "name": "native-skia-lib",
+      "exit": 0,
+      "seconds": 271.45
+    },
+    {
+      "name": "skia-cli_exit_codes_native",
+      "exit": 0,
+      "seconds": 232.13
+    },
+    {
+      "name": "skia-issue_1144_native",
+      "exit": 0,
+      "seconds": 5.2
+    },
+    {
+      "name": "skia-issue_2225_missing_picture_placeholder",
+      "exit": 0,
+      "seconds": 16.35
+    },
+    {
+      "name": "skia-render_p37_direct_pdf_export",
+      "exit": 0,
+      "seconds": 14.51
+    },
+    {
+      "name": "skia-issue_7950_pdf_paint",
+      "exit": 0,
+      "seconds": 16.67
+    },
+    {
+      "name": "skia-issue_2083_hide_fill_page_background",
+      "exit": 0,
+      "seconds": 11.78
+    },
+    {
+      "name": "skia-issue_2292_chart_png_clip",
+      "exit": 0,
+      "seconds": 2.09
+    },
+    {
+      "name": "skia-issue_2293_chart_png_text",
+      "exit": 0,
+      "seconds": 16.44
+    },
+    {
+      "name": "skia-issue_7820_sixel_contract",
+      "exit": 0,
+      "seconds": 12.77
+    },
+    {
+      "name": "skia-issue_8150_kitty_contract",
+      "exit": 0,
+      "seconds": 13.05
+    },
+    {
+      "name": "skia-issue_4961_font_decision_trace",
+      "exit": 0,
+      "seconds": 10.76
+    },
+    {
+      "name": "skia-issue_7902_original_frame_and_content",
+      "exit": 0,
+      "seconds": 6.3
+    },
+    {
+      "name": "skia-issue_8160_hwp2022_paragraph_relations",
+      "exit": 0,
+      "seconds": 17.97
+    },
+    {
+      "name": "skia-native_fractional_glyph_origin",
+      "exit": 0,
+      "seconds": 14.14
+    },
+    {
+      "name": "skia-skia_native_glyph_replay",
+      "exit": 0,
+      "seconds": 17.38
+    },
+    {
+      "name": "skia-issue_8153_opaque_mixed_axis_image_sampling",
+      "exit": 0,
+      "seconds": 13.28
+    },
+    {
+      "name": "skia-issue_8153_print_glyph_geometry",
+      "exit": 0,
+      "seconds": 1.75
+    },
+    {
+      "name": "skia-issue_8153_symbol_fallback",
+      "exit": 0,
+      "seconds": 1.38
+    },
+    {
+      "name": "skia-issue_536_native_region_cache",
+      "exit": 0,
+      "seconds": 13.3
+    },
+    {
+      "name": "skia-skia_region_plan",
+      "exit": 0,
+      "seconds": 16.58
+    },
+    {
+      "name": "skia-skia_host_surface",
+      "exit": 0,
+      "seconds": 1.73
+    }
+  ],
+  "newSampleSecurity": {
+    "count": 16,
+    "exit": 0
+  },
+  "contributorVisualGate": {
+    "count": 8,
+    "exit": 0
+  }
+}

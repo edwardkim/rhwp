@@ -1,0 +1,112 @@
+{
+  "source": "aaa3f4f6d1b3b6f1563c03389b9625e87b7548e1",
+  "review_head": "6fc5c95e43901f1af69c17a981e7aaf6d30c4f90",
+  "final_head": "a6dd19aed87c4322ce67fe5c2d5e850e107abde5",
+  "input": {
+    "path": "samples/pr4093/outline_navigation_table_cell_number.hwpx",
+    "sha256": "a033627d1c48817201bee8edd1b2d71b8c49a407af97346b6f1c7fb912602b1c",
+    "bytes": 7755
+  },
+  "pdf": {
+    "path": "pdf/issue7382-regression-review/outline_navigation_table_cell_number-2020.pdf",
+    "sha256": "7e92550f0724026b7c88d1f843411b7ace744cce273f614e338cbd55d40eba81",
+    "bytes": 14962
+  },
+  "backend": "native",
+  "profile": "print",
+  "compat": "2022",
+  "dpi": 96,
+  "font_environment": null,
+  "font_programs": [
+    {
+      "filename": "HANBatang.ttf",
+      "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+    },
+    {
+      "filename": "HANBatangB.ttf",
+      "sha256": "0d355f9766ffd1c7ec7648260611ddea9e12ea3c610423e552d52b921fc0f29f"
+    },
+    {
+      "filename": "HANDotum.ttf",
+      "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+    },
+    {
+      "filename": "HANDotumB.ttf",
+      "sha256": "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51"
+    },
+    {
+      "filename": "KHANB.otf",
+      "sha256": "54defb06a2bee47d6b9bf26dee07750dae82e8bf79df23998ae9d35e80aa7e51"
+    },
+    {
+      "filename": "KHANENGB.otf",
+      "sha256": "68b4fadbf336d77cd9b75315c3fce450e1480b750039d491b510534e43a6edcf"
+    },
+    {
+      "filename": "KHANENGL.otf",
+      "sha256": "5f8fd932f55c644ea1829df515ab3ab2c9dd4dc4e44511f8e20626c8fc5b4da4"
+    },
+    {
+      "filename": "KHANENGM.otf",
+      "sha256": "a14aebc96e4b35f48d2158c93f24e281adc2afdb770d9db6d91f9b0b3617622b"
+    },
+    {
+      "filename": "KHANL.otf",
+      "sha256": "d7c1da3956396bea8cb6f6108a2647bf2bcbe811a9809f73de0b5d1ba86a2313"
+    },
+    {
+      "filename": "KHANM.otf",
+      "sha256": "99e93efdc83e14953fc26b096ed0fd77b5614f715af52704e9735554a65f79b9"
+    }
+  ],
+  "rasterizer": {
+    "program": "pypdfium2",
+    "backend": "pdfium",
+    "policy": "pdfium_smooth_rgb_exact_dpi_v2",
+    "antialias": {
+      "text": true,
+      "image": true,
+      "path": true
+    },
+    "coordinate_transform": {
+      "scale": "dpi/72 on both axes",
+      "buffer_extent": "ceil(page_points*dpi/72)",
+      "annotations": true
+    },
+    "script_sha256": "07c52ba9c3bf83d0d8554ea73e22ee441dc79b4009fcd1a130bad00d25f56030",
+    "available": true,
+    "executable": "python3.12",
+    "executable_sha256": "dcebc9a450a63fcc1801995f64c59705dd5eaddb26bcd817b7bfcee5d9b7300e",
+    "library": "libpdfium.dylib",
+    "library_sha256": "33c98063af28c0b7cbf8227f4422bf5c15942df2455cf7f0a5dce3dc601d52b0",
+    "version": "153.0.7999.0",
+    "wrapper_version": "5.13.0",
+    "version_exit_code": 0
+  },
+  "sweep_script": {
+    "path": "scripts/visual_sweep.py",
+    "sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb"
+  },
+  "image_decoding": {
+    "alpha_background": "#ffffff",
+    "script_sha256": "319623fb7f2f32c82a006c2170ba580d02f1a93c1d0b910a48d5fa3a0b2ecfa6",
+    "pillow_version": "12.3.0",
+    "pillow_core_sha256": "ee754300d3bda6413b80ddabe3a7ed7b419e1b0468bf2830e2b19fe68f14be42",
+    "zlib_version": "1.3.1.zlib-ng"
+  },
+  "native_binary_sha256": "53b7cd58485021cadb2ebf29fa148e4d74ba2bd0654818753efdb692aeabd502",
+  "results": {
+    "key": "outline-minimal",
+    "backend": "native",
+    "exit": 0,
+    "seconds": 3.3,
+    "source": "aaa3f4f6d1b3b6f1563c03389b9625e87b7548e1",
+    "review_head": "6fc5c95e43901f1af69c17a981e7aaf6d30c4f90",
+    "declines_from_previous": [],
+    "below_official": [],
+    "raises": [],
+    "pages": 1,
+    "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "minimum": "100.00"
+  }
+}

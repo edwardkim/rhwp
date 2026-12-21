@@ -483,6 +483,15 @@ struct LenientDirectoryEntry {
     obj_type: u8,
 }
 
+/// 섹터 SID `n` 의 파일 오프셋 `(n + 1) × 섹터 크기` (MS-CFB 2.2).
+///
+/// 헤더 구조체는 512바이트지만 헤더가 섹터 하나를 통째로 차지한다. v4(4,096바이트 섹터)는
+/// 헤더 뒤 3,584바이트가 0 으로 채워지고 섹터 0 이 4,096 에서 시작한다. `512 + n × 섹터 크기`
+/// 는 v3 에서만 같은 값이다. 파일에서 온 SID 라 wasm32(usize 32비트)에서 넘치지 않게 checked 로 센다.
+fn sector_offset(sid: u32, sector_size: usize) -> Option<usize> {
+    (sid as usize).checked_add(1)?.checked_mul(sector_size)
+}
+
 impl LenientCfbReader {
     const END_OF_CHAIN: u32 = 0xFFFFFFFE;
     const FREE_SECT: u32 = 0xFFFFFFFF;
@@ -559,10 +568,11 @@ impl LenientCfbReader {
                 if !visited_difat.insert(dsid) {
                     break;
                 }
-                let off = 512 + dsid as usize * sector_size;
-                if off + sector_size > data.len() {
+                let Some(off) = sector_offset(dsid, sector_size)
+                    .filter(|off| off.saturating_add(sector_size) <= data.len())
+                else {
                     break;
-                }
+                };
                 let entries_per = sector_size / 4 - 1;
                 for i in 0..entries_per {
                     let eoff = off + i * 4;
@@ -596,10 +606,11 @@ impl LenientCfbReader {
         // FAT 빌드
         let mut fat = Vec::new();
         for &fsid in &fat_sector_ids {
-            let off = 512 + fsid as usize * sector_size;
-            if off + sector_size > data.len() {
+            let Some(off) = sector_offset(fsid, sector_size)
+                .filter(|off| off.saturating_add(sector_size) <= data.len())
+            else {
                 continue;
-            }
+            };
             let entries = sector_size / 4;
             for i in 0..entries {
                 let eoff = off + i * 4;
@@ -726,10 +737,11 @@ impl LenientCfbReader {
             if !visited.insert(sid) {
                 break;
             } // 순환 방지
-            let off = 512 + sid as usize * sector_size;
-            if off + sector_size > data.len() {
+            let Some(off) = sector_offset(sid, sector_size)
+                .filter(|off| off.saturating_add(sector_size) <= data.len())
+            else {
                 break;
-            }
+            };
             result.extend_from_slice(&data[off..off + sector_size]);
             if (sid as usize) < fat.len() {
                 sid = fat[sid as usize];
@@ -758,10 +770,11 @@ impl LenientCfbReader {
             if !visited.insert(sid) {
                 break;
             }
-            let off = 512 + sid as usize * sector_size;
-            if off + sector_size > data.len() {
+            let Some(off) = sector_offset(sid, sector_size)
+                .filter(|off| off.saturating_add(sector_size) <= data.len())
+            else {
                 break;
-            }
+            };
             let remaining = size - result.len();
             let take = remaining.min(sector_size);
             result.extend_from_slice(&data[off..off + take]);
@@ -1135,11 +1148,9 @@ impl LenientCfbReader {
 /// `serializer::mini_cfb::build_cfb_with_root_clsid` 다.
 ///
 /// 전체 파싱을 하지 않는다 — 헤더 두 필드만 본다. `_uSectorShift`(0x1E)로 섹터 크기를,
-/// `_sectDirStart`(0x30)로 첫 디렉터리 섹터 SID 를 구한다. 헤더가 앞 512바이트를 차지하므로
-/// 섹터 SID `n` 의 파일 오프셋은 `512 + n * sector_size` 이고, 루트는 그 섹터의 0번 엔트리다.
-/// 헤더 크기는 CFB v3/v4 모두 512바이트다. 따라서 v3(512B sector)에서는
-/// `(n + 1) * sector_size` 와 우연히 같지만, v4(4096B sector)에서는 반드시 헤더 512바이트를
-/// 별도로 더해야 한다.
+/// `_sectDirStart`(0x30)로 첫 디렉터리 섹터 SID 를 구한다. 헤더가 섹터 하나를 차지하므로
+/// 섹터 SID `n` 의 파일 오프셋은 [`sector_offset`] 의 `(n + 1) * sector_size` 이고(MS-CFB 2.2,
+/// v4 는 헤더 512바이트 뒤 3,584바이트가 0), 루트는 그 섹터의 0번 엔트리다.
 ///
 /// 형식이 어긋나면 `None` 을 돌려주고 패닉하지 않는다. 패닉은 WASM 모듈 전체를 죽여 편집 중인
 /// 다른 문서까지 잃게 하므로, `LenientCfbReader::open` 의 섹터 지수 검증과 같은 근거로 전 구간에
@@ -1155,12 +1166,10 @@ pub fn root_clsid(cfb: &[u8]) -> Option<[u8; 16]> {
         return None;
     }
     let sector_size = 1usize << sector_shift;
-    let dir_start = u32::from_le_bytes(cfb[0x30..0x34].try_into().ok()?) as usize;
+    let dir_start = u32::from_le_bytes(cfb[0x30..0x34].try_into().ok()?);
     // ENDOFCHAIN(0xFFFFFFFE) 같은 특수값과 거대 SID 는 checked 연산이 걸러낸다.
     // wasm32 에서는 usize 가 32비트라 곱셈이 실제로 넘칠 수 있어 checked_mul 이 필수다.
-    let at = 512usize
-        .checked_add(dir_start.checked_mul(sector_size)?)?
-        .checked_add(80)?;
+    let at = sector_offset(dir_start, sector_size)?.checked_add(80)?;
     let end = at.checked_add(16)?;
     if end > cfb.len() {
         return None;
@@ -1345,8 +1354,8 @@ mod tests {
 
     #[test]
     fn root_clsid_reads_v4_directory_after_fixed_header() {
-        // CFB v4도 헤더는 512B이며 첫 섹터는 그 직후에 시작한다. SID=1인 디렉터리는
-        // 512 + 1 * 4096에 있으므로 `(SID + 1) * 4096`로 계산하면 다른 위치를 읽는다.
+        // CFB v4 는 헤더가 섹터 하나(4096B)를 차지하고 섹터 0 이 4096 에서 시작한다(MS-CFB 2.2).
+        // SID=1인 디렉터리는 (1 + 1) * 4096 에 있다.
         const CLSID: [u8; 16] = [
             0x37, 0xa1, 0x3d, 0x4c, 0x90, 0xdc, 0xb9, 0x47, 0x9b, 0xed, 0x59, 0xda, 0xe3, 0x52,
             0xa2, 0x80,
@@ -1357,8 +1366,8 @@ mod tests {
         let mut d = minimal_header();
         d[30..32].copy_from_slice(&12u16.to_le_bytes());
         d[48..52].copy_from_slice(&(DIRECTORY_SID as u32).to_le_bytes());
-        d.resize(512 + (DIRECTORY_SID + 1) * SECTOR_SIZE, 0);
-        let directory = 512 + DIRECTORY_SID * SECTOR_SIZE;
+        d.resize((DIRECTORY_SID + 2) * SECTOR_SIZE, 0);
+        let directory = (DIRECTORY_SID + 1) * SECTOR_SIZE;
         d[directory + 80..directory + 96].copy_from_slice(&CLSID);
 
         assert_eq!(root_clsid(&d), Some(CLSID));

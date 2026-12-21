@@ -57,6 +57,32 @@ fn sparse_hits_promote_through_shared_borrows_and_release_lru_entries() {
 }
 
 #[test]
+fn page_count_limit_reduces_retention_without_removing_the_byte_budget() {
+    let unit = page_cost::<usize>(16);
+    let mut pages = PageCache::new(3 * unit);
+    for page in 0..3 {
+        pages.insert(page, page, 16);
+    }
+    assert_eq!(pages.get(0), Some(&0));
+    pages.set_max_pages(2);
+    assert!(pages.get(1).is_none());
+    pages.insert(3, 3, 16);
+    assert!(pages.get(2).is_none());
+    assert_eq!(retained(&pages), 2 * unit);
+    pages.clear();
+    for page in 4..7 {
+        pages.insert(page, page, 16);
+    }
+    assert!(pages.get(4).is_none());
+    pages.set_max_pages(0);
+    pages.insert(7, 7, 16);
+    assert_eq!(retained(&pages), 3 * unit);
+    pages.insert(8, 8, 16);
+    assert!(pages.get(5).is_none());
+    assert_eq!(retained(&pages), 3 * unit);
+}
+
+#[test]
 fn cell_patch_recharges_changed_children_without_mutating_a_borrowed_tree() {
     let unit = page_cost::<Arc<String>>(3);
     let mut pages = PageCache::new(2 * unit);

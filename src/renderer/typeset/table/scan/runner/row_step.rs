@@ -335,7 +335,25 @@ impl TypesetEngine {
                     // 다음 쪽으로 넘긴다.
                     // 저장 근거가 이 행의 컷을 증언하면 추정 문턱(`MIN_TOP_KEEP_PX`) 대신 그 컷을
                     // 따른다: 내용은 다 들고, 남은 빈 띠는 다음 조각이 잇는다.
-                    let source_certified_band = v.source_carried_band_row == Some(r)
+                    // [#10528] 이 행에서 **끝나는** 걸침 칸의 저장 글줄이 칸 안에서 쪽 프레임을
+                    // 다시 시작했다면(vpos 되감김) 저장본은 그 칸의 꼬리를 다음 쪽으로 넘겼다.
+                    // 이 행을 여기서 닫으면 꼬리를 이을 조각이 없어 표 밖으로 넘쳐 그려진다.
+                    // 행의 일반 칸 내용은 이 쪽에 다 들고, 남은 띠는 다음 조각이 같은 행에서
+                    // 잇는다(한/글 2020: 자영업 생태계 보고서 부록 1 표 행 84~85 걸침 칸 4줄 중
+                    // 3줄은 113쪽, `ls[3]` 되감김 뒤 「명시」는 114쪽 행 85 이어진 조각).
+                    let span_tail_records_page_reset = table
+                        .cells
+                        .iter()
+                        .filter(|cell| {
+                            cell.row_span > 1
+                                && (cell.row as usize) < r
+                                && cell.row as usize + cell.row_span as usize - 1 == r
+                        })
+                        .any(|cell| {
+                            layout_engine.cell_records_internal_page_reset(cell, table, styles)
+                        });
+                    let source_certified_band = (v.source_carried_band_row == Some(r)
+                        || span_tail_records_page_reset)
                         && probe.fully_consumed
                         && visible_height <= rest + 0.5;
                     // 걸침 칸 안의 행은 선언 높이가 넘쳐도 내용이 비끝 조각 상자 아래(본문 아래 −
@@ -414,8 +432,8 @@ impl TypesetEngine {
                 // 프레임을 다시 시작했다면(vpos 되감김) 저장본은 그 칸을 이 쪽 경계에서 나눴다.
                 // 이 행에서 닫히는 일반 칸 내용이 남은 공간에 들면 행을 쪽 바닥에서 닫고, 병합
                 // 칸의 나머지는 걸침 셀 원장이 다음 조각에 잇는다(한/글 2020: HPV 코호트 보고서
-                // 77쪽 구역 2 표 20행 선언 1650HU → 1560HU, 병합 칸 첫 줄만 77쪽). 되감김 기록이
-                // 없으면 내용이 들어도 행을 통째로 넘긴다(1480000-201900510 113쪽 27행).
+                // 77쪽 구역 2 표 20행 선언 1650HU → 1560HU, 병합 칸 첫 줄만 77쪽). 병합 칸에
+                // 내용이 남으면 저장 재시작 근거 없이 분할하지 않는다.
                 if mt.allows_row_break_split()
                     && can_intra_split
                     && r > cursor_row
@@ -457,7 +475,18 @@ impl TypesetEngine {
                             probe.fully_consumed
                         );
                     }
-                    if span_records_page_reset
+                    // 병합 칸까지 모두 들어가면 다음 행에는 병합 영역만 이어진다.
+                    // 이때는 다음 쪽에 재시작할 글줄 자체가 없다.
+                    // 첫 조각은 호스트의 저장 프레임과 후속 문단이 행 경계를
+                    // 결정하므로 본문 잔여만으로 그 경계를 바꾸지 않는다.
+                    let complete_source_row = is_continuation
+                        && !span_records_page_reset
+                        && ordinary_fit
+                        && probe.fully_consumed
+                        && layout_engine.stored_complete_source_row_content_fits(
+                            table, r, cursor_row, cut_row_h, rest, styles,
+                        );
+                    if (span_records_page_reset || complete_source_row)
                         && ordinary_fit
                         && probe.fully_consumed
                         && visible_height <= rest + 0.5
@@ -1551,7 +1580,13 @@ impl TypesetEngine {
                             &res.end_cut,
                             styles,
                         )
-                        .is_some_and(|height| height <= avail_for_rows - consumed - cs_before)
+                        .is_some_and(|height| {
+                            // 선언 높이 초과 경로와 같은 HWPUNIT 경계로 판정한다.
+                            layout_engine.row_content_fits_page_rest(
+                                height,
+                                avail_for_rows - consumed - cs_before,
+                            )
+                        })
                 {
                     // 한 줄은 온전히 소유하고, 선언 높이의 빈 꼬리만 다음 쪽으로 넘긴다.
                     // 내용 컷과 실제 물리 상자는 refit 뒤 공통 쪽 경계에서 확정한다.

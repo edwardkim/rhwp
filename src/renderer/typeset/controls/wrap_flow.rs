@@ -23,13 +23,26 @@ pub(in crate::renderer::typeset) fn place(
     if st.following_wrap_active()
         && has_table
         && !wrap_match::classify(para, paragraphs, page_def, st.following_wrap_band()).matched
-        && stored_line_starts_below_square_frame(
+        && (stored_line_starts_below_square_frame(
             para,
             paragraphs.get(st.following_wrap_band().anchor_para),
             styles,
             engine.dpi,
-        )
+        ) || (!para.stored_text_partition_is_dirty()
+            && !para.cell_format_vpos_dirty
+            && para
+                .line_segs
+                .first()
+                .is_some_and(|line| !crate::renderer::typeset::is_synthetic_line_seg(line))
+            && wrap_tail::mismatch_starts_new_page(
+                para,
+                paragraphs,
+                para_idx,
+                st.following_wrap_has_items(),
+                st.following_wrap_column_count(),
+            )))
     {
+        // #9660: 저장 첫 줄이 새 쪽으로 되감긴 경우도 이전 띠를 먼저 닫는다.
         // 표를 가진 문단도 저장 첫 줄이 어울림 표 바깥 상자 아래에 있으면 표 옆이 아니라
         // 띠 아래에서 시작한다. 글 문단의 매칭 실패와 같이 띠를 닫아 흐름을 띠 바닥으로
         // 올린다. 저장 줄이 상자 옆(띠 안)이면 그대로 둔다(20261189 출입증: 두 장의 증이

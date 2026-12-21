@@ -1,0 +1,110 @@
+{
+  "cases": [
+    {
+      "input": "samples/issue6907/grouped-later-master.hwpx",
+      "input_sha256": "7ea4cfe209b152bd054936ee581d6916fc78ad14d92eac10693a01c7b2a484a1",
+      "pdf": "pdf/issue6907/grouped-later-master-2024.pdf",
+      "pdf_sha256": "87bf27f5e4b00cf9d8b4e6fbfb0ce9c9b84637d1a3fe452f79b15f9540fdf2c1",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2024",
+        "job_id": "1df577b3-13ef-4fee-a5b3-888b19075748",
+        "print_result": {
+          "job_id": "1df577b3-13ef-4fee-a5b3-888b19075748",
+          "status": "success",
+          "engine": "2024",
+          "engine_profile": "2024",
+          "hancom_version": "13.0.0.4225",
+          "backend": "hwp-managed-direct-dll-host",
+          "input_format": "hwpx",
+          "format": "pdf",
+          "bytes": 13696,
+          "pdf_page_count": 2,
+          "logical_page_count": null,
+          "elapsed_ms": 13682,
+          "worker_elapsed_ms": 12737,
+          "worker_bits": 32,
+          "font_scope": {
+            "mode": "session0",
+            "status": "verified",
+            "profile_source": "protected_config",
+            "session_id": 0,
+            "mapped_font_count": 2,
+            "registered_font_count": 2,
+            "failed_font_count": 0,
+            "parent_visibility": "verified",
+            "child_visibility": "verified"
+          },
+          "input_preprocess": "none",
+          "pdf_print_method": 0,
+          "pdf_output_mode": "hancom2024_pdf_driver_one_up"
+        },
+        "download_result": {
+          "job_id": "1df577b3-13ef-4fee-a5b3-888b19075748",
+          "engine": "2024",
+          "hancom_version": "13.0.0.4225",
+          "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 2,
+          "size": 13696,
+          "sha256": "87bf27f5e4b00cf9d8b4e6fbfb0ce9c9b84637d1a3fe452f79b15f9540fdf2c1"
+        },
+        "request_options": {}
+      }
+    },
+    {
+      "input": "samples/issue6907/grouped-without-refs.hwpx",
+      "input_sha256": "d118faa9a1512e268d5346f7ba77e0712031e92146493bea426294ab3ed010d2",
+      "pdf": "pdf/issue6907/grouped-without-refs-2024.pdf",
+      "pdf_sha256": "d30e9b81852bca58fdbadc7c153dccbd19bc03525b1b119b4e9834535d56b32a",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2024",
+        "job_id": "c4446790-ab34-45ad-a7bb-8066dc97c38e",
+        "print_result": {
+          "job_id": "c4446790-ab34-45ad-a7bb-8066dc97c38e",
+          "status": "success",
+          "engine": "2024",
+          "engine_profile": "2024",
+          "hancom_version": "13.0.0.4225",
+          "backend": "hwp-managed-direct-dll-host",
+          "input_format": "hwpx",
+          "format": "pdf",
+          "bytes": 12832,
+          "pdf_page_count": 2,
+          "logical_page_count": null,
+          "elapsed_ms": 13859,
+          "worker_elapsed_ms": 12347,
+          "worker_bits": 32,
+          "font_scope": {
+            "mode": "session0",
+            "status": "verified",
+            "profile_source": "protected_config",
+            "session_id": 0,
+            "mapped_font_count": 2,
+            "registered_font_count": 2,
+            "failed_font_count": 0,
+            "parent_visibility": "verified",
+            "child_visibility": "verified"
+          },
+          "input_preprocess": "none",
+          "pdf_print_method": 0,
+          "pdf_output_mode": "hancom2024_pdf_driver_one_up"
+        },
+        "download_result": {
+          "job_id": "c4446790-ab34-45ad-a7bb-8066dc97c38e",
+          "engine": "2024",
+          "hancom_version": "13.0.0.4225",
+          "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 2,
+          "size": 12832,
+          "sha256": "d30e9b81852bca58fdbadc7c153dccbd19bc03525b1b119b4e9834535d56b32a"
+        },
+        "request_options": {}
+      }
+    }
+  ]
+}

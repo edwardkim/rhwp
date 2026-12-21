@@ -204,7 +204,7 @@ test('표 줄/칸 추가·지우기 대표 메뉴에 한컴 단축키를 표시�
   assert.match(inputHandler, /commandId: 'table:delete-row-col'/);
   assertShowsText(table, '행/열 바꿈 복사');
   assertShowsText(table, '행/열 바꿈 붙여넣기');
-  assert.doesNotMatch(table, /id: 'table:transpose-copy'[\s\S]*?ih\.exitCellSelectionMode\(\)/);
+  assert.doesNotMatch(table, /id: 'table:transpose-copy'(?:(?!\bid: ')[\s\S])*?ih\.exitCellSelectionMode\(\)/);
   assert.match(table, /id: 'table:transpose-paste'[\s\S]*?isInCellSelectionMode/);
   assert.match(table, /id: 'table:transpose-paste'[\s\S]*?transposeTableCellsInPlace/);
   assert.match(table, /id: 'table:transpose-paste'[\s\S]*?range\.startRow[\s\S]*?range\.startCol/);
@@ -245,6 +245,6 @@ test('표 줄/칸 메뉴는 macOS에서 Option 기호로 표시한다', () => {
     );
 
     assert.equal(insertItem.shortcut?.textContent, '⌥Enter');
-    assert.equal(deleteItem.shortcut?.textContent, '⌥Delete');
+    assert.equal(deleteItem.shortcut?.textContent, '⌥+fn+Delete');
   });
 });

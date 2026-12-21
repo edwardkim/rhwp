@@ -47,11 +47,25 @@ jobs:
       adapter_required: ${{ needs.trusted_postmerge_reuse.outputs.reuse == 'true' && 'false' || steps.finalize.outputs.adapter_required || 'true' }}
       reason: ${{ needs.trusted_postmerge_reuse.outputs.reuse == 'true' && needs.trusted_postmerge_reuse.outputs.reason || steps.finalize.outputs.reason || 'preflight-unavailable' }}
     steps:
+      - name: Check out trusted CI impact classifier
+        id: checkout-impact-classifier
+        if: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'devel' && needs.trusted_postmerge_reuse.outputs.reuse != 'true' }}
+        continue-on-error: true
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: .trusted-ci-impact
+          persist-credentials: false
+          sparse-checkout: scripts/ci-impact-classifier.cjs
+          sparse-checkout-cone-mode: false
+
       # 문서 전용 PR 또는 검증된 코드 후보 뒤의 review-only tail에서는 stable check
       # 이름을 유지하고 worker만 skip한다. API·계보·후보 run 판정은 fail-closed다.
       - name: Classify review-only or trusted trailing review tail
         id: classify
         continue-on-error: true
+        env:
+          TRUSTED_CLASSIFIER_CHECKOUT: ${{ steps.checkout-impact-classifier.outcome }}
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
@@ -90,7 +104,7 @@ jobs:
                 || isSuiteManifestPath(file.previous_filename || '')) {
                 return false;
               }
-              if (filename === 'AGENTS.md' || filename === 'CLAUDE.md') {
+              if (['AGENTS.md', 'CLAUDE.md', 'README.md', 'README_EN.md'].includes(filename)) {
                 return !file.previous_filename
                   && (file.status === 'added' || file.status === 'modified');
               }
@@ -201,6 +215,18 @@ jobs:
             ))) {
               setResult(true, 'adapter-execution-surface-change');
               return;
+            }
+
+            if (process.env.TRUSTED_CLASSIFIER_CHECKOUT === 'success') {
+              try {
+                const { isFrontendOnlyChange } = require(`${process.env.GITHUB_WORKSPACE}/.trusted-ci-impact/scripts/ci-impact-classifier.cjs`);
+                if (isFrontendOnlyChange({ eventName: context.eventName, files })) {
+                  setResult(false, 'frontend-only-no-rust-adapter-impact');
+                  return;
+                }
+              } catch (error) {
+                core.warning(`Trusted frontend impact classification unavailable: ${error.message}`);
+              }
             }
 
             // 이미 검증된 테스트 목록 입력만 별도 증거로 재사용한다. 실행 정의 가드는 유지한다.

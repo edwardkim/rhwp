@@ -469,3 +469,21 @@ fn compatibility_pdf_keeps_the_fallback_text_surface() {
         "compatibility PDF must preserve U+E104 in the searchable text surface"
     );
 }
+
+#[test]
+fn issue_9309_file_snapshot_keeps_ttc_text_across_pages() {
+    let fixture = TempFontFile::new("exact-face.ttc", EXACT_FACE_FIXTURE);
+    let svg = r#"<svg xmlns="http://www.w3.org/2000/svg" width="120" height="40">
+            <text x="4" y="24" font-family="RHWP Exact Face Zero">&#xE104;</text>
+        </svg>"#;
+    let mut options = PdfExportOptions::default();
+    options.font_paths.push(fixture.dir.clone());
+    let pages = vec![svg.to_owned(), svg.to_owned()];
+    let first = svgs_to_pdf_with_options(&pages, &options).unwrap();
+    let second = svgs_to_pdf_with_options(&pages, &options).unwrap();
+    assert_eq!(
+        first, second,
+        "reusing a TTC program must preserve deterministic PDF bytes"
+    );
+    assert!(tounicode_contains(&first, b"<E104>"));
+}

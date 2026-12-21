@@ -1,0 +1,78 @@
+{
+  "pr": 10490,
+  "original_head": "1caf1ac32a2fae206b4085ae376935b9e23f6580",
+  "candidate_render_head": "a0f4d057589ef417c1a04108672a6f0d4440414c",
+  "base_head": "86920b7ac43a241b458f7e28ed1918a5f7d51b8d",
+  "source_input": "samples/issue10466/cell-picture-negative-offset-row-boundary.hwpx",
+  "source_input_sha256": "23b5ad7aa2bb186ae33876abc135e5f17aed14dbbce23ed9afd91195cf04f54b",
+  "reference_pdf": "pdf/issue10466/cell-picture-negative-offset-row-boundary-2024.pdf",
+  "reference_pdf_sha256": "5464b704ce77e1a801d3cc24a18f23b9af36a6bc96ab1b9e11076c065af9912c",
+  "compat": 2024,
+  "dpi": 96,
+  "font_programs": [
+    {
+      "filename": "HANBatang.ttf",
+      "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+    },
+    {
+      "filename": "HANBatangB.ttf",
+      "sha256": "0d355f9766ffd1c7ec7648260611ddea9e12ea3c610423e552d52b921fc0f29f"
+    },
+    {
+      "filename": "HANDotum.ttf",
+      "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+    },
+    {
+      "filename": "HANDotumB.ttf",
+      "sha256": "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51"
+    }
+  ],
+  "results": {
+    "native": {
+      "pages": 2,
+      "minimum": 100.0,
+      "tsv_sha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690",
+      "representative_pages": [
+        {
+          "page": 1,
+          "raw_sha256": "73a678b6a80868384266f9a70b1df520cb605c19e64818ad8f18cfc15aa28da4",
+          "pdf_png_sha256": "e422484df9b3b03d752fd1a7feb783f5426c2cf9fc2a3b9ae262fd1d3676f4ee",
+          "overlay_sha256": "a4c563c63cbd641d034cac33b482ec59afa935ac5fbf22051bc56e474fa4d71a",
+          "review_sha256": "53cfa69b1d2fecfc4c654969ea0c70f643eb2416455f7975cfa5896d1603a92b"
+        },
+        {
+          "page": 2,
+          "raw_sha256": "d6d4cfbf8577c05e96a4d3feca10f5533b95b8a86a5dbc773cbecb4630e1f142",
+          "pdf_png_sha256": "246b656a5bcdb16c4518f1f3f913a10ba57a6d90cf40a76698402805719a115e",
+          "overlay_sha256": "4cab9c6b5d8ccde0ca50353fb577cca61506fc3c55af3e44d7e85f6b9a6461c4",
+          "review_sha256": "9042ab7b582bb3838018c39eb5363e21288904b6c9afa3c5666e3617241241e1"
+        }
+      ]
+    },
+    "wasm": {
+      "pages": 2,
+      "minimum": 100.0,
+      "tsv_sha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690",
+      "representative_pages": [
+        {
+          "page": 1,
+          "raw_sha256": "84418a31e3e15267dfd852a3ec224e2d8615bd6ec07f45c034fa7a5c05ef0854",
+          "pdf_png_sha256": "e422484df9b3b03d752fd1a7feb783f5426c2cf9fc2a3b9ae262fd1d3676f4ee",
+          "overlay_sha256": "c88d50763de744280870965cc88fa5d9774f1db1c14468fe47cb9277e2cd5e8c",
+          "review_sha256": "ee1bcdb5acaf42a122fe873f71d0ec1bceecbe992252c6a5a1cca45439099b5b"
+        },
+        {
+          "page": 2,
+          "raw_sha256": "fd9fa065ede02524e46a11e11d04450fa40a65a66cfe61e18ec33be7f578917b",
+          "pdf_png_sha256": "246b656a5bcdb16c4518f1f3f913a10ba57a6d90cf40a76698402805719a115e",
+          "overlay_sha256": "c0c5da558a9ab4c804665936cfb2357832f22d3750833c9d2f9021a04c2d5e87",
+          "review_sha256": "ec36ce880790ace81386089ec6cf4c857b3546879e09c5c3441356a27e1c7412"
+        }
+      ]
+    }
+  },
+  "replacement_reference": {
+    "original": "pdf/issue10466/cell-picture-negative-offset-row-boundary-2022.pdf",
+    "candidate_pdf_sha256": "5464b704ce77e1a801d3cc24a18f23b9af36a6bc96ab1b9e11076c065af9912c"
+  }
+}

@@ -1,3 +1,7 @@
+//! 관계형·고정형: 실제 원본 및 독립 기대값 검증.
+//! 주석 갱신: 2026-12-20 21:57 KST (+0900). 이전 변경: 3019282f7d 2026-12-03T10:01:52+09:00.
+//! 시각 측정: 비해당(문서 편집·반복 저장의 구조 계약). 근거: mydocs/pr/assets/issues-oldest-batch11-20261220/9630/analysis.md.
+//!
 //! [#9630] 문단 끝에서 끝나는 웹 링크의 끝에 친 글은 링크 범위(`field_ranges`)로는 링크 밖이지만, 원시 위치
 //! (`char_offsets`)는 링크 끝 표지(FIELD_END) 앞, 곧 원시 스트림의 링크 안에 놓였다. 두 정보가 어긋난 채 링크의
 //! 글을 지우고(빈 링크) 친 글 사이에 개체를 넣으면, 개체 자리를 원시 위치로 정해 컨트롤 순서가 틀어지고 저장본에서
@@ -447,6 +451,38 @@ fn typing_before_an_inline_shape_after_a_link_end_keeps_raw_slots() {
     link(&mut doc, 1, 3);
     shape_at(&mut doc, 3);
     typing_before_shape_matches_saved("링크 끝 = 도형 자리", doc, 3);
+}
+
+#[test]
+fn typing_before_table_with_following_empty_link_keeps_both_field_slots() {
+    let mut doc = blank_doc("");
+    doc.insert_text_logical(0, 0, 0, "나한입력").unwrap();
+    doc.create_table_native(0, 0, 14, 2, 2).unwrap();
+    doc.replace_body_text_local_native(0, 2, 0, 0, "나가")
+        .unwrap();
+    doc.create_table_native(0, 2, 1, 2, 2).unwrap();
+    doc.insert_hyperlink_native(&HyperlinkTarget::body(0, 5), 0, 1, URI)
+        .unwrap();
+    doc.merge_paragraph_native(0, 1).unwrap();
+    doc.delete_range_native(0, 3, 0, 4, 3, None).unwrap();
+    doc.delete_range_native(0, 2, 1, 3, 3, None).unwrap();
+    doc.merge_paragraph_native(0, 1).unwrap();
+    assert_eq!(links(&doc), vec![(1, (0, 0))]);
+    assert!(doc.document().sections[0].paragraphs[1].text.is_empty());
+    doc.replace_body_text_local_native(0, 1, 0, 0, "한집")
+        .unwrap();
+    assert_eq!(links(&doc), vec![(1, (2, 2))]);
+    for (format, saved) in reopened(&doc) {
+        assert_eq!(links(&saved), links(&doc), "{format}: empty link survives");
+        let bytes = if format == "HWP" {
+            saved.export_hwp_native()
+        } else {
+            saved.export_hwpx_native()
+        }
+        .unwrap();
+        let again = DocumentCore::from_bytes(&bytes).unwrap();
+        assert_eq!(links(&again), links(&doc), "{format}: repeated save");
+    }
 }
 
 #[test]

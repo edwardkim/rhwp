@@ -1,0 +1,90 @@
+{
+  "checked": 14,
+  "all_match": true,
+  "files": [
+    {
+      "path": "samples/issue7587/track_change_deleted_sections.hwp",
+      "sha256": "f7d540d228b27985eb3d1b36837fa60c67edabf0fb92f364a0658063cf20aac7",
+      "bytes": 544256,
+      "committed_equal": true
+    },
+    {
+      "path": "pdf/issue7587/track_change_deleted_sections_no_scripts-2020.pdf",
+      "sha256": "5ea0c24d0397c2e538918f833d0aeb9f4b4cb5a3a1a1ba9fe6aa8865d89e1641",
+      "bytes": 44634,
+      "committed_equal": true
+    },
+    {
+      "path": "samples/issue7623/issue7623.hwp",
+      "sha256": "79c01785769c01ddafb32ae6a5f2c42e8411a0166b32f52457fd7e8f3f1ccede",
+      "bytes": 34304,
+      "committed_equal": true
+    },
+    {
+      "path": "pdf/issue7623/issue7623_no_scripts-2020.pdf",
+      "sha256": "e7dd1c4290aa4f912e9e22bb637322d1c26654ddad43ca890af9b0dbac867bd2",
+      "bytes": 27816,
+      "committed_equal": true
+    },
+    {
+      "path": "samples/issue7500/tac_table_host_spaces.hwp",
+      "sha256": "401167ad369e1f15f9ee05ae6a22f36dd36878d0b6da9fa8acf7af24f665b93e",
+      "bytes": 18432,
+      "committed_equal": true
+    },
+    {
+      "path": "pdf/tac_table_host_spaces-2020.pdf",
+      "sha256": "a5fafb93187518791a346b832037fb38563c3a0d46a89f21cf3367de84d898f0",
+      "bytes": 67881,
+      "committed_equal": true
+    },
+    {
+      "path": "samples/issue7500/picture_band_cell_spaces.hwp",
+      "sha256": "70c76b83f86a9d5ee4bd619c32f60c22d16ae406fb7bed452b766e8838d207bb",
+      "bytes": 13312,
+      "committed_equal": true
+    },
+    {
+      "path": "pdf/pr7518_review/print-20261024/picture_band_cell_spaces-2020.pdf",
+      "sha256": "c6709ccaf2a16bb79355c6f338039349fc2b7def9df3f55d504323ae7b3b7fc5",
+      "bytes": 122082,
+      "committed_equal": true
+    },
+    {
+      "path": "mydocs/pr/assets/issues-oldest-batch04-20261219/issue7528/field-check.hwp",
+      "sha256": "bc0e0f0539a51c1a8d64144ae1c19a8272121574e19d3e581e9977972cf67a15",
+      "bytes": 13312,
+      "committed_equal": true
+    },
+    {
+      "path": "pdf/issue7528/field-check-hwp-2024.pdf",
+      "sha256": "c5fa3fb3f3dbc39bbfa6aea0729bf09fd1b142488a457aaddddcf212d493847c",
+      "bytes": 16218,
+      "committed_equal": true
+    },
+    {
+      "path": "mydocs/pr/assets/issues-oldest-batch04-20261219/issue7528/field-check.hwpx",
+      "sha256": "da4abab976bab0f786375bc0babd6b9fc4a9292254a41993284252739aae67fb",
+      "bytes": 7828,
+      "committed_equal": true
+    },
+    {
+      "path": "pdf/issue7528/field-check-hwpx-2024.pdf",
+      "sha256": "ab0cca94c77b3b5b21ba4121f9ddc533860b2746673a2e3bdbe806ce9cccd7ef",
+      "bytes": 15383,
+      "committed_equal": true
+    },
+    {
+      "path": "samples/issue7587/track_change_deleted_sections_no_scripts.hwp",
+      "sha256": "8a9fe41752163a3872f7372dfc81300fb5dc637c2d2b99c53069881a5814dc06",
+      "bytes": 544256,
+      "committed_equal": true
+    },
+    {
+      "path": "samples/issue7623/issue7623_no_scripts.hwp",
+      "sha256": "bc24964d8d991391aef599592a4b6201ac242eea727bd32fa48699e8ad41d005",
+      "bytes": 34304,
+      "committed_equal": true
+    }
+  ]
+}

@@ -1,0 +1,60 @@
+[
+  {
+    "backend": "native",
+    "pages": [
+      {
+        "page": 1,
+        "candidate": 88.47939,
+        "base": 88.47939,
+        "raw_png_equal": true
+      },
+      {
+        "page": 2,
+        "candidate": 100.0,
+        "base": 100.0,
+        "raw_png_equal": true
+      },
+      {
+        "page": 3,
+        "candidate": 100.0,
+        "base": 100.0,
+        "raw_png_equal": true
+      },
+      {
+        "page": 4,
+        "candidate": 99.49808,
+        "base": 99.49808,
+        "raw_png_equal": true
+      }
+    ]
+  },
+  {
+    "backend": "wasm",
+    "pages": [
+      {
+        "page": 1,
+        "candidate": 88.50727,
+        "base": 88.50727,
+        "raw_png_equal": true
+      },
+      {
+        "page": 2,
+        "candidate": 100.0,
+        "base": 100.0,
+        "raw_png_equal": true
+      },
+      {
+        "page": 3,
+        "candidate": 100.0,
+        "base": 100.0,
+        "raw_png_equal": true
+      },
+      {
+        "page": 4,
+        "candidate": 99.55039,
+        "base": 99.55039,
+        "raw_png_equal": true
+      }
+    ]
+  }
+]

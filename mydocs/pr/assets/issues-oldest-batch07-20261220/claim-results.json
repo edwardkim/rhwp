@@ -1,0 +1,142 @@
+[
+  {
+    "issue": 8143,
+    "key": "extended-alphabetic",
+    "input": "samples/issue8143/extended-alphabetic.hwpx",
+    "pdf": "pdf/issue8143/extended-alphabetic-2024.pdf",
+    "source_sha256": "c81166c50fd8db60e5be3bf8123429669f260af360ec8493b46dd82956946f62",
+    "pdf_sha256": "2808b4cb8890264eda5c5a88419b66b5123fc6046866c7ff40f50122aef7082f",
+    "source_code": "eef3979b1d18f9699ce7ef673b9b544c2654a7dc",
+    "comparisons": {
+      "native-base": {
+        "pages": 1,
+        "min_raw": 80.79006,
+        "tsv": "mydocs/pr/assets/issues-oldest-batch07-20261220/cases/8143/native/base/silhouette.tsv",
+        "tsv_sha256": "26e7684098a63ae6dce8e45e797894a3f26cc8d32689e965e8a2c7626202ab0d"
+      },
+      "native-fourth": {
+        "pages": 1,
+        "min_raw": 100.0,
+        "tsv": "mydocs/pr/assets/issues-oldest-batch07-20261220/cases/8143/native/candidate/silhouette.tsv",
+        "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+      },
+      "wasm-base": {
+        "pages": 1,
+        "min_raw": 80.98859,
+        "tsv": "mydocs/pr/assets/issues-oldest-batch07-20261220/cases/8143/wasm/base/silhouette.tsv",
+        "tsv_sha256": "ce81776d6fecc3805038147c3609681d77f8b133cc4843f736c0f41b6c53a9d9"
+      },
+      "wasm-fourth": {
+        "pages": 1,
+        "min_raw": 100.0,
+        "tsv": "mydocs/pr/assets/issues-oldest-batch07-20261220/cases/8143/wasm/candidate/silhouette.tsv",
+        "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+      }
+    }
+  },
+  {
+    "issue": 8320,
+    "key": "hancom-affect-spacing-135",
+    "input": "samples/issue8320/hancom-affect-spacing-135.hwpx",
+    "pdf": "pdf/issue8320/hancom-affect-spacing-135-2024.pdf",
+    "source_sha256": "73dcd6f1ea4834b40b472bc767c8ee237dac04f6f065eea73b79ceb81c865b7f",
+    "pdf_sha256": "024847134ff57594080f7eb16667cad84644e9df7e5ac2bd370a8957739bc5b8",
+    "source_code": "eef3979b1d18f9699ce7ef673b9b544c2654a7dc",
+    "comparisons": {
+      "native-base": {
+        "pages": 1,
+        "min_raw": 0.0,
+        "tsv": "mydocs/pr/assets/issues-oldest-batch07-20261220/cases/8320/native/base/silhouette.tsv",
+        "tsv_sha256": "bcafc2ec3f9860e05f1ee8694c70eb366d808dfd0ef67758c9fbaada30e731aa"
+      },
+      "native-fourth": {
+        "pages": 1,
+        "min_raw": 100.0,
+        "tsv": "mydocs/pr/assets/issues-oldest-batch07-20261220/cases/8320/native/candidate/silhouette.tsv",
+        "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+      },
+      "wasm-base": {
+        "pages": 1,
+        "min_raw": 0.0,
+        "tsv": "mydocs/pr/assets/issues-oldest-batch07-20261220/cases/8320/wasm/base/silhouette.tsv",
+        "tsv_sha256": "bcafc2ec3f9860e05f1ee8694c70eb366d808dfd0ef67758c9fbaada30e731aa"
+      },
+      "wasm-fourth": {
+        "pages": 1,
+        "min_raw": 100.0,
+        "tsv": "mydocs/pr/assets/issues-oldest-batch07-20261220/cases/8320/wasm/candidate/silhouette.tsv",
+        "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+      }
+    }
+  },
+  {
+    "issue": 8322,
+    "key": "cell-floating-table",
+    "input": "samples/issue8322/cell-floating-table.hwpx",
+    "pdf": "pdf/issue8322/cell-floating-table-2024.pdf",
+    "source_sha256": "f43c72ec73e8ee09390df2cde2191e3a865a357974e9d61387b7b04720b9fccc",
+    "pdf_sha256": "6eec549c083981f221d2313e6d8b3eed2b45746810bb36e468d3f1301e0811a9",
+    "source_code": "eef3979b1d18f9699ce7ef673b9b544c2654a7dc",
+    "comparisons": {
+      "native-base": {
+        "pages": 1,
+        "min_raw": 94.18755,
+        "tsv": "mydocs/pr/assets/issues-oldest-batch07-20261220/cases/8322/native/base/silhouette.tsv",
+        "tsv_sha256": "8e11f33b75b51a2d34dd63ce34a9ff1d496d0c5ac98ed66f241ce6d183064677"
+      },
+      "native-fourth": {
+        "pages": 1,
+        "min_raw": 100.0,
+        "tsv": "mydocs/pr/assets/issues-oldest-batch07-20261220/cases/8322/native/candidate/silhouette.tsv",
+        "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+      },
+      "wasm-base": {
+        "pages": 1,
+        "min_raw": 94.19147,
+        "tsv": "mydocs/pr/assets/issues-oldest-batch07-20261220/cases/8322/wasm/base/silhouette.tsv",
+        "tsv_sha256": "8e11f33b75b51a2d34dd63ce34a9ff1d496d0c5ac98ed66f241ce6d183064677"
+      },
+      "wasm-fourth": {
+        "pages": 1,
+        "min_raw": 100.0,
+        "tsv": "mydocs/pr/assets/issues-oldest-batch07-20261220/cases/8322/wasm/candidate/silhouette.tsv",
+        "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+      }
+    }
+  },
+  {
+    "issue": 8323,
+    "key": "nested-group-textbox",
+    "input": "samples/issue8323/nested-group-textbox.hwpx",
+    "pdf": "pdf/issue8323/nested-group-textbox-2024.pdf",
+    "source_sha256": "fa9658439e7ae2b961594727a5ee317b0e239f3f6796313c0b45941073cef564",
+    "pdf_sha256": "eaf3d85fb33a46b6e05baaf015c6e0e71961883ac7a0cd1c256f36a065939a59",
+    "source_code": "eef3979b1d18f9699ce7ef673b9b544c2654a7dc",
+    "comparisons": {
+      "native-base": {
+        "pages": 1,
+        "min_raw": 25.29025,
+        "tsv": "mydocs/pr/assets/issues-oldest-batch07-20261220/cases/8323/native/base/silhouette.tsv",
+        "tsv_sha256": "34b39feb672ac383cde91196c0988dc47e4614d71b7b978ba40b8d84eaff4f8e"
+      },
+      "native-fourth": {
+        "pages": 1,
+        "min_raw": 100.0,
+        "tsv": "mydocs/pr/assets/issues-oldest-batch07-20261220/cases/8323/native/candidate/silhouette.tsv",
+        "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+      },
+      "wasm-base": {
+        "pages": 1,
+        "min_raw": 24.7551,
+        "tsv": "mydocs/pr/assets/issues-oldest-batch07-20261220/cases/8323/wasm/base/silhouette.tsv",
+        "tsv_sha256": "74f9c4a1e214316e7eb25e8db4f7801acaef0b5da48000c05d55eca5d51a4eff"
+      },
+      "wasm-fourth": {
+        "pages": 1,
+        "min_raw": 100.0,
+        "tsv": "mydocs/pr/assets/issues-oldest-batch07-20261220/cases/8323/wasm/candidate/silhouette.tsv",
+        "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+      }
+    }
+  }
+]

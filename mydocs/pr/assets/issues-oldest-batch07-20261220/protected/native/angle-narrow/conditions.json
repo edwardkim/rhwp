@@ -1,0 +1,29 @@
+{
+  "source": "eef3979b1d18f9699ce7ef673b9b544c2654a7dc",
+  "sweep_recorded_head": "eef3979b1d18f9699ce7ef673b9b544c2654a7dc",
+  "input": {
+    "path": "mydocs/pr/assets/issue_8371/angle-narrow/angle-2400.hwpx",
+    "sha256": "16accd1b849e2c8e90071b0979df8d9bbf7ad0b4d265a3a6ad73c40bd32c5de5",
+    "bytes": 6848
+  },
+  "pdf": {
+    "path": "mydocs/pr/assets/issue_8371/angle-narrow/angle-2400-2020.pdf",
+    "sha256": "c6f881cfc1fc0412ae39152526ab8259dc51d4520494bbb8527b08aa2db76712",
+    "bytes": 10328
+  },
+  "backend": "native",
+  "profile": "print",
+  "compat": "2022",
+  "dpi": 96,
+  "radius_px": 2,
+  "font_environment": null,
+  "font_programs": [
+    {
+      "name": "HBATANG.TTF",
+      "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+    }
+  ],
+  "linked_images": [],
+  "native_binary_sha256": "762ae2d4f2e788771de2b99e1ced86b70b7b1d267378d745cfa3bd9ba5287898",
+  "raster_backend": "native-skia"
+}

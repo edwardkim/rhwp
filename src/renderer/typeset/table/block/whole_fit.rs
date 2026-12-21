@@ -254,6 +254,164 @@ impl TypesetEngine {
         })
     }
 
+    /// 페이지 기준 장식 호스트가 원본 쪽 축을 열면, 뒤의 표가 닫는 저장
+    /// 프레임을 같은 축에서 계산한다. 표의 양쪽 여백과 호스트 글줄은 한 번만 소유한다.
+    #[allow(clippy::too_many_arguments)]
+    fn stored_overlay_page_table_frame(
+        &self,
+        st: &TypesetState,
+        paragraphs: &[crate::model::paragraph::Paragraph],
+        para_idx: usize,
+        ctrl_idx: usize,
+        table: &crate::model::table::Table,
+        measured_height: f64,
+        host_spacing_before: f64,
+        styles: &crate::renderer::style_resolver::ResolvedStyleSet,
+    ) -> Option<crate::renderer::float_placement::ParagraphFloatPlacement> {
+        use crate::model::{
+            control::Control,
+            paragraph::Paragraph,
+            shape::{TextWrap, VertAlign, VertRelTo},
+        };
+        use crate::renderer::float_placement::{ParagraphFloatFlow, ParagraphFloatPlacement};
+        let PageItem::Shape {
+            para_index: opener, ..
+        } = st.current_items.first()?
+        else {
+            return None;
+        };
+        let opening = paragraphs.get(*opener)?;
+        let opening_line = crate::renderer::float_placement::stored_overlay_host_flow_line(
+            opening,
+            paragraphs.get(opener + 1),
+        )?;
+        let opening_before = styles
+            .para_styles
+            .get(opening.para_shape_id as usize)?
+            .spacing_before;
+        if !st.profile.hwp5_stored_pagination_layout()
+            || st.current_zone_y_offset != 0.0
+            || opening_line.vertical_pos <= 0
+            || opening_line.vertical_pos != crate::renderer::px_to_hwpunit(opening_before, self.dpi)
+            || !opening.controls.iter().any(|control| {
+                matches!(control, Control::Table(table)
+                if matches!(table.common.vert_rel_to, VertRelTo::Page | VertRelTo::Paper))
+            })
+            || !is_para_topbottom_float(&table.common)
+            || !table.common.flow_with_text
+            || table.common.vert_align != VertAlign::Top
+            || table.caption.is_some()
+            || table.common.height == 0
+            || (measured_height * 7200.0 / self.dpi).round() != f64::from(table.common.height)
+        {
+            return None;
+        }
+        let host = paragraphs.get(para_idx)?;
+        let next = paragraphs.get(para_idx + 1)?;
+        let prev = paragraphs.get(para_idx.checked_sub(1)?)?;
+        let valid = |p: &Paragraph| {
+            !p.stored_text_partition_is_dirty()
+                && !p.cell_format_vpos_dirty
+                && p.line_segs.len() == 1
+                && !is_synthetic_line_seg(&p.line_segs[0])
+        };
+        if !valid(host) || !valid(next) || !valid(prev) || ctrl_idx != 0 {
+            return None;
+        }
+        let line = &host.line_segs[0];
+        let following = &next.line_segs[0];
+        let previous = &prev.line_segs[0];
+        fn single_flow_table(p: &Paragraph) -> Option<&crate::model::table::Table> {
+            let Control::Table(t) = p.controls.first()? else {
+                return None;
+            };
+            (is_para_topbottom_float(&t.common) && t.caption.is_none()
+                && p.controls.iter().skip(1).all(|control| matches!(control, Control::Footer(_))
+                    || matches!(control, Control::Shape(shape) if !shape.common().treat_as_char
+                        && matches!(shape.common().text_wrap, TextWrap::InFrontOfText | TextWrap::BehindText))))
+                .then_some(t.as_ref())
+        }
+        let extent = |t: &crate::model::table::Table| {
+            i64::from(signed_hwpunit(t.common.vertical_offset))
+                + i64::from(t.outer_margin_top)
+                + i64::from(t.common.height)
+                + i64::from(t.outer_margin_bottom)
+        };
+        single_flow_table(host)?;
+        let anchor = i64::from(line.vertical_pos);
+        let following_origin = i64::from(following.vertical_pos);
+        let prior_table_end =
+            single_flow_table(prev).map(|t| i64::from(previous.vertical_pos) + extent(t));
+        let (origin, end, host_origin, successor_origin) = if !host.text.trim().is_empty()
+            && previous.vertical_pos + previous.line_height + previous.line_spacing
+                == line.vertical_pos
+            && anchor + extent(table) == following_origin
+            && signed_hwpunit(table.common.vertical_offset) >= line.line_height
+        {
+            (
+                anchor,
+                following_origin,
+                Some(anchor),
+                Some(following_origin),
+            )
+        } else if host.text.is_empty()
+            && line.segment_width == 0
+            && prior_table_end == Some(anchor)
+            && following_origin < anchor
+        {
+            let origin = anchor
+                - i64::from(crate::renderer::px_to_hwpunit(
+                    host_spacing_before,
+                    self.dpi,
+                ));
+            (origin, origin + extent(table), None, None)
+        } else if host.text.is_empty()
+            && line.segment_width == 0
+            && host.controls.len() == 1
+            && previous.vertical_pos + previous.line_height + previous.line_spacing
+                == line.vertical_pos
+            && next.text.is_empty()
+            && next.controls.len() > 1
+            && single_flow_table(next)
+                .is_some_and(|t| anchor + extent(table) + extent(t) == following_origin)
+        {
+            (anchor, anchor + extent(table), None, None)
+        } else if host.text.is_empty()
+            && host.controls.len() > 1
+            && prev.text.is_empty()
+            && single_flow_table(prev).is_some_and(|t| {
+                i64::from(previous.vertical_pos) + extent(t) + extent(table) == anchor
+            })
+            && anchor + i64::from(line.line_height) + i64::from(line.line_spacing)
+                == following_origin
+        {
+            (
+                anchor - extent(table),
+                following_origin,
+                Some(anchor),
+                Some(following_origin),
+            )
+        } else {
+            return None;
+        };
+        let top = origin
+            + i64::from(signed_hwpunit(table.common.vertical_offset))
+            + i64::from(table.outer_margin_top);
+        let px = |hu: i64| hu as f64 * self.dpi / 7200.0;
+        if top < 0 || px(end) > st.available_height() || px(end) < st.current_height {
+            return None;
+        }
+        Some(ParagraphFloatPlacement {
+            flow: ParagraphFloatFlow::NextLine,
+            anchor_y: px(origin),
+            stored_host_origin: host_origin.map(px),
+            stored_successor_line_origin: successor_origin.map(px),
+            table_left: None,
+            table_top: px(top),
+            occupied_bottom: px(end),
+        })
+    }
+
     /// 원본 호스트와 뒤 저장 줄이 닫는 전체 개체 프레임을 조회한다.
     /// 수용 예산 때문에 유효 원점을 버리지 않는다. 호출자가 같은 하단으로 fit을 판정한다.
     #[allow(clippy::too_many_arguments)]
@@ -288,10 +446,49 @@ impl TypesetEngine {
                     ctrl_idx,
                     effective_height,
                     self.dpi,
-                )
+                ).or_else(|| {
+                    // 새 단 첫 빈 호스트의 저장 줄은 앞 간격 뒤이지만 개체는
+                    // 단 위끝에서 오프셋을 잰다. 다음 저장 줄과 전체 바깥 상자가
+                    // 정확히 닫힐 때만 같은 원점을 예약과 paint에 공급한다.
+                    let [line] = para.line_segs.as_slice() else { return None; };
+                    if line.vertical_pos != crate::renderer::px_to_hwpunit(host_spacing_before, self.dpi) {
+                        return None;
+                    }
+                    crate::renderer::float_placement::ParagraphFloatPlacement::from_empty_stored_ladder_host(
+                        para, next, table, 0.0, host_spacing_before, effective_height, false, self.dpi,
+                    )
+                })
             })
             .flatten();
-        let mut placement = opening
+        let overlay_frame = self.stored_overlay_page_table_frame(
+            st,
+            paragraphs,
+            para_idx,
+            ctrl_idx,
+            table,
+            effective_height,
+            host_spacing_before,
+            styles,
+        );
+        let mut placement = overlay_frame
+            .or_else(|| {
+                (para_idx == 0
+                    && st
+                        .current_items
+                        .iter()
+                        .all(|item| matches!(item, PageItem::Table { para_index: 0, .. })))
+                .then(|| {
+                    crate::renderer::float_placement::stored_opening_serial_table_stack_frame(
+                        para,
+                        next,
+                        ctrl_idx,
+                        effective_height,
+                        self.dpi,
+                    )
+                })
+                .flatten()
+            })
+            .or(opening)
             .or_else(|| {
                 crate::renderer::float_placement::stored_float_frame_before_tac_line(
                     para,
@@ -313,6 +510,17 @@ impl TypesetEngine {
                 )
             })
             .or_else(|| {
+                crate::renderer::float_placement::stored_captioned_table_after_host_frame(
+                    para,
+                    next,
+                    ctrl_idx,
+                    table,
+                    effective_height,
+                    st.vpos_page_base.unwrap_or(0),
+                    self.dpi,
+                )
+            })
+            .or_else(|| {
                 crate::renderer::float_placement::stored_empty_control_table_frame(
                     para,
                     next,
@@ -323,7 +531,6 @@ impl TypesetEngine {
                     // 글줄 호스트의 상대 원점처럼 page base를 다시 빼지 않는다.
                     0,
                     self.dpi,
-                    st.profile.hwpx_stored_layout(),
                 )
             })
             .or_else(|| {

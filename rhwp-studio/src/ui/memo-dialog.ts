@@ -1,5 +1,5 @@
 import { ModalDialog } from './dialog';
-import { countMemoReplies, type MemoEdit, type MemoInfo } from '@/core/memo-editor';
+import { countMemoReplies, formatMemoDate, type MemoEdit, type MemoInfo } from '@/core/memo-editor';
 import { showConfirm } from './confirm-dialog';
 import { t } from '../i18n/index.ts';
 
@@ -132,7 +132,7 @@ export class MemoDialog extends ModalDialog {
       const fields = [
         memo.parentId === null ? '' : t('dialog.memo.reply'),
         memo.author || t('dialog.memo.noAuthor'),
-        memo.date?.replace('T', ' ').slice(0, 16),
+        formatMemoDate(memo.date),
         page === null ? '' : t('dialog.memo.page', { p1: page }),
         memo.paraIndex === null ? '' : t(target?.type === 'cell' ? 'dialog.memo.areaCell'
           : target?.type === 'textbox' ? 'dialog.memo.areaTextBox' : 'dialog.memo.areaBody'),

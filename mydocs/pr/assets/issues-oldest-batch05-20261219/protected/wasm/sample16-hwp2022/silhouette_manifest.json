@@ -1,0 +1,1585 @@
+{
+  "key": "sample16-hwp2022",
+  "mode": "silhouette_only",
+  "run_state": "complete",
+  "requested_pages": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    59,
+    60,
+    61,
+    62,
+    63,
+    64
+  ],
+  "completed_pages": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    59,
+    60,
+    61,
+    62,
+    63,
+    64
+  ],
+  "missing_pages": [],
+  "tsv": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/silhouette.tsv",
+  "tsv_sha256": "2fde839d6e31df3b962909d373a8119dfe06e582f3d5e8f771060a809b653360",
+  "dpi": 96,
+  "radius_px": 2,
+  "inputs": [
+    {
+      "page": 1,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/rhwp_png/rhwp_001.png",
+      "rhwp_sha256": "dcbd9ff37febbd0ab24c40f875cec140aa34e40c705af60a597b6d86c6105793",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/pdf_png/pdf-001.png",
+      "pdf_sha256": "3b89c85f5d040784116957be06ec420d4084cb93554edfe2363cec9e569fb270"
+    },
+    {
+      "page": 2,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/rhwp_png/rhwp_002.png",
+      "rhwp_sha256": "1ea1c54b970616b5c226c7f48bd9a28415de55b09af5331607f9592fda40986e",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/pdf_png/pdf-002.png",
+      "pdf_sha256": "26e73babb4f886739bffd92fb8e0de4419add646a71f4a5741b8fd8380903fa0"
+    },
+    {
+      "page": 3,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/rhwp_png/rhwp_003.png",
+      "rhwp_sha256": "eef002c4f6f8e77194ca093e18dd51ceed95fe74b2b951d055a98c66268cb300",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/pdf_png/pdf-003.png",
+      "pdf_sha256": "33b19747d35c0ad109d6be24435fdb897ed4c41a0cbf826d16845c554cd2e7c2"
+    },
+    {
+      "page": 4,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/rhwp_png/rhwp_004.png",
+      "rhwp_sha256": "47918962c5cc6ab33de48cbda1732cc515050b415604367c72dfba83080650b6",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/pdf_png/pdf-004.png",
+      "pdf_sha256": "17337735bff0d4bcf18a94f94495ba721dd4bb4708a6de19ef8e06d2fb764b8a"
+    },
+    {
+      "page": 5,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/rhwp_png/rhwp_005.png",
+      "rhwp_sha256": "b16690118cb4fdc66928e20d80554b66ca3ff0f97488d556d2a4181e89a41884",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/pdf_png/pdf-005.png",
+      "pdf_sha256": "4c8642e1e2c2cc1e0ed07d699ab442bf585c11b408ba376277760a7cc5aab160"
+    },
+    {
+      "page": 6,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/rhwp_png/rhwp_006.png",
+      "rhwp_sha256": "667e02b7102cc2ea4d932cceb8f7fa3ee078e07b7329f8ce1a3fa3825e49f462",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/pdf_png/pdf-006.png",
+      "pdf_sha256": "169012a61e3bde218129c3cc95eb20516e3c85f06049f51a3fb18f713c862725"
+    },
+    {
+      "page": 7,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/rhwp_png/rhwp_007.png",
+      "rhwp_sha256": "ef8ffc9ca9a0cf09c9737759f6aba162f7d7399cea0a5789a122becede231a50",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/pdf_png/pdf-007.png",
+      "pdf_sha256": "ea84c94a3d6d157a8ceab3b76489e03a8004b0cca3833390de496f131fd18c68"
+    },
+    {
+      "page": 8,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/rhwp_png/rhwp_008.png",
+      "rhwp_sha256": "8f5055020101d922f1ab63411b5144453da0ad32db7bb97ddf5c3e77a2ff2177",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/pdf_png/pdf-008.png",
+      "pdf_sha256": "d6e988dc2c7256bd079c4aaeb2a5219e5ff36be86e9dd29db9461a039025a972"
+    },
+    {
+      "page": 9,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/rhwp_png/rhwp_009.png",
+      "rhwp_sha256": "38d38cd06e3497f51917c5ba81bb6893ab288af54a9663275e4fd028419e47c9",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/pdf_png/pdf-009.png",
+      "pdf_sha256": "dda7f7d1d7ee47415a56d2686038d61f1ba3c4e949e73405cbd227f571a92b50"
+    },
+    {
+      "page": 10,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/rhwp_png/rhwp_010.png",
+      "rhwp_sha256": "9339d8465f533f4388ae7702d2b681f15095e4ae08ea7c1f8e7b7bbc18b9cb21",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/pdf_png/pdf-010.png",
+      "pdf_sha256": "a01cd6a41c09dba8e68d80090a7a626417233e71af50dad0b9c206ca5ab74cfe"
+    },
+    {
+      "page": 11,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/rhwp_png/rhwp_011.png",
+      "rhwp_sha256": "e3e9bf2601390f37cc80e34f282811417558b03bb202ae7883eb3fe4704cb555",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/pdf_png/pdf-011.png",
+      "pdf_sha256": "44290e11914cff83a4126ebf8efb6d3176a4a6917d3e4899ebb49dc44f01fa1d"
+    },
+    {
+      "page": 12,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/rhwp_png/rhwp_012.png",
+      "rhwp_sha256": "f48f5b1eedbd697bc7c489792d99ae84fac1939282c809996d53d3f22f3d0818",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/pdf_png/pdf-012.png",
+      "pdf_sha256": "cb2b38131573f01648ceeda8dcfc0012a633e27854bbc1c836d1c2e27334a43e"
+    },
+    {
+      "page": 13,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/rhwp_png/rhwp_013.png",
+      "rhwp_sha256": "69bda0850097b69c6ad328c646c366632baff36f806c093d2e80fe06b26b9c12",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/pdf_png/pdf-013.png",
+      "pdf_sha256": "2336bd30bf33c2ac6036164f9115caaa83975acf7f84193da3d514513e7a15c8"
+    },
+    {
+      "page": 14,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/rhwp_png/rhwp_014.png",
+      "rhwp_sha256": "eb934309549123eb3a36f6bb8220ea5eee746b9df8adf2419062878ee86f99e7",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/pdf_png/pdf-014.png",
+      "pdf_sha256": "cf6043cd76ad888e3b168dbd5870a63c97fe5ba118af98ecd8fac3d0a50c37d6"
+    },
+    {
+      "page": 15,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/rhwp_png/rhwp_015.png",
+      "rhwp_sha256": "684cb8d4b7fe3c3100c1b041cd92c386a12de5558945103b0167def63126e512",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/pdf_png/pdf-015.png",
+      "pdf_sha256": "a7da903b546db0898333771a04ee57269ca51e79ce6359203c0be151f74ab560"
+    },
+    {
+      "page": 16,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/rhwp_png/rhwp_016.png",
+      "rhwp_sha256": "caa8858275553a02382e73ef6a5bb0ba7fc0f38fda80a2c8e44a1e4d50f0c2c6",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/pdf_png/pdf-016.png",
+      "pdf_sha256": "eea2a6a8c18e59887e9fe0892a4c7facfd7555e0006c160552915af96a68b601"
+    },
+    {
+      "page": 17,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/rhwp_png/rhwp_017.png",
+      "rhwp_sha256": "65283b8d328799edcd0233a37ba2bed7e7624ed0b0ad51ab1be00b5c6f088435",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/pdf_png/pdf-017.png",
+      "pdf_sha256": "f7f1fcf8f557d794deee6e71e448333e6ff8b9cfa9fafeffc107d663431011fd"
+    },
+    {
+      "page": 18,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/rhwp_png/rhwp_018.png",
+      "rhwp_sha256": "889d6a40ff8c61823b44f04beb0299f860996a4d05f49cf8e044d500e6b42cee",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/pdf_png/pdf-018.png",
+      "pdf_sha256": "1d9ff0da92b93681f2e7a9fb5c6619a7c8e68b0d034b66564b152bc3a0090d00"
+    },
+    {
+      "page": 19,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/rhwp_png/rhwp_019.png",
+      "rhwp_sha256": "ab067b19f20fe10383c55224917d657335fb6d026503f6e6e15146fdde393aff",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/pdf_png/pdf-019.png",
+      "pdf_sha256": "c45352f6e12f5c0f4a45f9d356f626bc547f8bcaa9b00f744aa9b1b5d84ee287"
+    },
+    {
+      "page": 20,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/rhwp_png/rhwp_020.png",
+      "rhwp_sha256": "8ade5906188c51c9e5e03fa60f645e4469624214151d4b628e0076f335b32a5d",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/pdf_png/pdf-020.png",
+      "pdf_sha256": "d8cd81e2b1a0c18fc18c9bdd1a4d4e57be0709696f83a10e5159346149af70d7"
+    },
+    {
+      "page": 21,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/rhwp_png/rhwp_021.png",
+      "rhwp_sha256": "a58bffc3d60a2d8fd7554c5dd1c1b3e12963c4110c3e7c207f6e0bedb51bdedd",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/pdf_png/pdf-021.png",
+      "pdf_sha256": "e763d6861115c876e170248425ccc20d5108074b6aac0b5e74787c350c9f6464"
+    },
+    {
+      "page": 22,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/rhwp_png/rhwp_022.png",
+      "rhwp_sha256": "2102f17d87aab3af01bb15c6394185c7067a385b7a8cd2a72d35957bfdba07bd",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/pdf_png/pdf-022.png",
+      "pdf_sha256": "c45f6e3b811fe7f3c64195d27a1dc10e5b17e277898d937ae58ce094fa9039f1"
+    },
+    {
+      "page": 23,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/rhwp_png/rhwp_023.png",
+      "rhwp_sha256": "e4938980093ec43c13a8a2b0e0d0fd8ee43300788e56d98551c9f4fe74ecbf2c",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/pdf_png/pdf-023.png",
+      "pdf_sha256": "2dfae5814a380a6a1dad6ab43d92da6fa5ca7875f3094d6966bb2499d1557671"
+    },
+    {
+      "page": 24,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/rhwp_png/rhwp_024.png",
+      "rhwp_sha256": "50ea3600bf22376546bbfcc0960568224347935abf6ee39cf13720229769ecbc",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/pdf_png/pdf-024.png",
+      "pdf_sha256": "6a9286766bf2f42b6bad433ace31008127f78b61908e786cb94ece8019dd2f8d"
+    },
+    {
+      "page": 25,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/rhwp_png/rhwp_025.png",
+      "rhwp_sha256": "24ba4745eee36a7a4ad999c01a15a29b4b82f2238e1faba6bbacce781a95dbc2",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/pdf_png/pdf-025.png",
+      "pdf_sha256": "040d96dc16305963c730d77284e3ed685ec59147e0519d34eab2a8029723223e"
+    },
+    {
+      "page": 26,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/rhwp_png/rhwp_026.png",
+      "rhwp_sha256": "35ecad9b900616a9a8ee44701bdf6e1cff10bd36e294f0b4a0708e99cb663002",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/pdf_png/pdf-026.png",
+      "pdf_sha256": "3aa9c7f25ccbad32c4251b85f58af8c100108f75d030e1524bb009d3b7e26ad3"
+    },
+    {
+      "page": 27,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/rhwp_png/rhwp_027.png",
+      "rhwp_sha256": "f51a836c5183d5ea4bb59d48982febd2114ea61ab46bae48d4b3427b08e37602",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/pdf_png/pdf-027.png",
+      "pdf_sha256": "019fed843e893325179cc0d9985ff5306ade3f3c121edf94594e900d04b38a00"
+    },
+    {
+      "page": 28,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/rhwp_png/rhwp_028.png",
+      "rhwp_sha256": "1d61da853bc9e8ba55d97dae238b7f2565a6064d7f51fe2077ea78ccddfa993a",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/pdf_png/pdf-028.png",
+      "pdf_sha256": "1e1a015560fe4f903622ab0a8e8687fc24bf0c0964b32ca3d026407b267759b7"
+    },
+    {
+      "page": 29,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/rhwp_png/rhwp_029.png",
+      "rhwp_sha256": "823fc806a01a9372216db19aaab1f94723b35ef3688d08a89beb1c13bdd4249c",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/pdf_png/pdf-029.png",
+      "pdf_sha256": "3b0a719c85db6698ac7fb426d367de7e56f1f2046b187512449b00e89f24c782"
+    },
+    {
+      "page": 30,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/rhwp_png/rhwp_030.png",
+      "rhwp_sha256": "4aa9caf3fb500cc96a71cce265919ebf10a45d1f9c6de7c20b7a793e02cd27d7",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/pdf_png/pdf-030.png",
+      "pdf_sha256": "a000a2738e71c990f376829f68858d44380c411b0ec3548741f421b84e6b3fc1"
+    },
+    {
+      "page": 31,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/rhwp_png/rhwp_031.png",
+      "rhwp_sha256": "6c49a0496054632453ee83dba25d83b4b0f1620633157b714fd248cefe775429",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/pdf_png/pdf-031.png",
+      "pdf_sha256": "8c61a73f20b1c7caa410272a6dd6c19c27b93a01fd02ff7b62c32e81d549e777"
+    },
+    {
+      "page": 32,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/rhwp_png/rhwp_032.png",
+      "rhwp_sha256": "a4c93dc0f90650951aac2b3c2a17655fa334f6bcf8eb412d2cd26c74879f2c25",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/pdf_png/pdf-032.png",
+      "pdf_sha256": "e9d4067699a1009c72cc9582c856073b444d085023beb508741ee45860e7753d"
+    },
+    {
+      "page": 33,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/rhwp_png/rhwp_033.png",
+      "rhwp_sha256": "c2e89184182f28fe8e1ba72851bb2d48c302476770da832573c5c494c45faac3",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/pdf_png/pdf-033.png",
+      "pdf_sha256": "119459a57054ef50b122b4aee7845af33159ecab67255f94aef5f41c7b4e2cf2"
+    },
+    {
+      "page": 34,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/rhwp_png/rhwp_034.png",
+      "rhwp_sha256": "c5264d18e026682e6baff3e20940aafa69cbd07c3cac5e878b39588d4ec4c146",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/pdf_png/pdf-034.png",
+      "pdf_sha256": "4efc5b6e3ce413d9f43e457a21a554bbccbc083d610c409141e89d74062926c6"
+    },
+    {
+      "page": 35,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/rhwp_png/rhwp_035.png",
+      "rhwp_sha256": "aac42939bd264f7d773306d7369b5816c56a7cbd57c32e590938c72fc6e4b984",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/pdf_png/pdf-035.png",
+      "pdf_sha256": "bede549bf173d6ed2157b03db3d9b4316add547fb131ff0e482f9470c65f65e0"
+    },
+    {
+      "page": 36,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/rhwp_png/rhwp_036.png",
+      "rhwp_sha256": "f2140e41648dc508274b25e4873de007c6418e2de71e768b8c237433d3e6bc71",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/pdf_png/pdf-036.png",
+      "pdf_sha256": "e440b5035e5c0341c4f92d9cb46bd002e95ec0ddd7eb1a1c1497c1504fa46fcc"
+    },
+    {
+      "page": 37,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/rhwp_png/rhwp_037.png",
+      "rhwp_sha256": "637eb2cb40703558389a44501be055f565de30d80e1cf8bd4fd7dd5e47fd9905",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/pdf_png/pdf-037.png",
+      "pdf_sha256": "134045a26509884a069a5aff532df8b1e41ba02ad673cd255cdbcb07038092c1"
+    },
+    {
+      "page": 38,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/rhwp_png/rhwp_038.png",
+      "rhwp_sha256": "4d1044966230c2e8dc61517821716c17815d15625c8c4571590ad8b0f5b14654",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/pdf_png/pdf-038.png",
+      "pdf_sha256": "e7c2fc4f391fb1bef6005fed2854feb5f9b5cb493aba6a5bcef5646737c988a1"
+    },
+    {
+      "page": 39,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/rhwp_png/rhwp_039.png",
+      "rhwp_sha256": "047d0d7bfe4abe14398fcf960cd50485797acb95a75a002c162dd82b4877dc8b",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/pdf_png/pdf-039.png",
+      "pdf_sha256": "ba9968c477161b30c4828e87a40808c27f98fbb7ff7dab1715258785e588812e"
+    },
+    {
+      "page": 40,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/rhwp_png/rhwp_040.png",
+      "rhwp_sha256": "7f7d406275b7734cdc9b443f201cb3aa1ea504170c8e839f84be22b1ec0db64f",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/pdf_png/pdf-040.png",
+      "pdf_sha256": "ab623a1e51ce4a9264d7402320bd27ae57d325ecc2a496f0812ef671ec95dedc"
+    },
+    {
+      "page": 41,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/rhwp_png/rhwp_041.png",
+      "rhwp_sha256": "64c5846e8d87fe373dfc3a2dc63d63502ff6291547b30fc61d736a83048dbe66",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/pdf_png/pdf-041.png",
+      "pdf_sha256": "a0b76d2fbb82940b12ea4c059dc7f255464d1cdcfc0802ba01ce6317f91cbaa9"
+    },
+    {
+      "page": 42,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/rhwp_png/rhwp_042.png",
+      "rhwp_sha256": "e22e93ac33d7f705ade76cba5e64609953cc9b5d5e721464fb4084d20cb49fb6",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/pdf_png/pdf-042.png",
+      "pdf_sha256": "23c04706f81670d00ce127a962a47d8fd7dc80938d6b234b2e4e240895769d63"
+    },
+    {
+      "page": 43,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/rhwp_png/rhwp_043.png",
+      "rhwp_sha256": "8af6f0e78724f427bca02e4c4af90ad1d5387a22991f8ed15b181e5c7fb8dc6c",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/pdf_png/pdf-043.png",
+      "pdf_sha256": "ed92e1e7f4a0171dc200367be8bd2bc896d7e3c8b15dd6dbcd46b92f99ae1472"
+    },
+    {
+      "page": 44,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/rhwp_png/rhwp_044.png",
+      "rhwp_sha256": "6f10faa8059b518dfa2afb4e79aec294c4894a2e250544e6dbf2dd0bb6fd6263",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/pdf_png/pdf-044.png",
+      "pdf_sha256": "b49f0d8d25be439006441b61765b9f4a2df11e29286f7ddf4a5a53e34dcc93fc"
+    },
+    {
+      "page": 45,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/rhwp_png/rhwp_045.png",
+      "rhwp_sha256": "dc5346bccf8fac33985ea2e7ff66159e08bfdc7d3740888d4d99d679b8514c1e",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/pdf_png/pdf-045.png",
+      "pdf_sha256": "57038367bbbee420c1cc9c34b14437908568595d0f264b6c669bc0f64d41ad46"
+    },
+    {
+      "page": 46,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/rhwp_png/rhwp_046.png",
+      "rhwp_sha256": "575b0668210af5cf0d1a813dbc54bc29f892ff57c2470dcb6936444d6741430f",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/pdf_png/pdf-046.png",
+      "pdf_sha256": "0ec8cc55dece69822f97042a939fec82f83793bc94cfc9562a38f8d593e46a6d"
+    },
+    {
+      "page": 47,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/rhwp_png/rhwp_047.png",
+      "rhwp_sha256": "6cbb860da9ad9fe6a679bea00347cddb3f83fe74c07b5180a6c7512eb50403b2",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/pdf_png/pdf-047.png",
+      "pdf_sha256": "aea2a6d22ecdd393bd1632f53054ef1a871649d94f109482f2f4dc9f5e10557a"
+    },
+    {
+      "page": 48,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/rhwp_png/rhwp_048.png",
+      "rhwp_sha256": "d51e304a2e40f41be561fadd76cac88a8a488bde28601ce6a2234fbd2605d311",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/pdf_png/pdf-048.png",
+      "pdf_sha256": "41eb576f77306f567474b82aa0da9593fb940eaa5ee6185de56fd0085c3b74cd"
+    },
+    {
+      "page": 49,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/rhwp_png/rhwp_049.png",
+      "rhwp_sha256": "dd71de59f0fea29004f31026d11a2293dbfb194d7bd1abc40b00c5198dee229d",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/pdf_png/pdf-049.png",
+      "pdf_sha256": "51f7423c8fbad30342198cedf16e98987bb9195a00e947a87b27a8f9555ca63b"
+    },
+    {
+      "page": 50,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/rhwp_png/rhwp_050.png",
+      "rhwp_sha256": "f0be0ffa0abc66ab4772d014361a26955cd1b0820f28aca47941703ffd4d1f8b",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/pdf_png/pdf-050.png",
+      "pdf_sha256": "26529228278c80199c87d5c2850f65ae5ed6798ca594c2c7f16abb5b06c8c225"
+    },
+    {
+      "page": 51,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/rhwp_png/rhwp_051.png",
+      "rhwp_sha256": "8710358a146cc144d1c017a6161a27244c35c8a40d0a2a83ef63256f93e9e0cb",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/pdf_png/pdf-051.png",
+      "pdf_sha256": "a36f252d7fb97f16cb23ad66011459de77bc3f2d9f5853c38e1b823677a3eacb"
+    },
+    {
+      "page": 52,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/rhwp_png/rhwp_052.png",
+      "rhwp_sha256": "b091332854ce231497614f6f767d53b395e915d8acdb5b77200204d3104f3050",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/pdf_png/pdf-052.png",
+      "pdf_sha256": "237ac2a8d6893ad05e076512a7118cf1a8b4371f763f3a93e6125783e6a0ea48"
+    },
+    {
+      "page": 53,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/rhwp_png/rhwp_053.png",
+      "rhwp_sha256": "71861355f22c3781061202eeebb63fc60f638eaab5310e5fc298fc6543affdf6",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/pdf_png/pdf-053.png",
+      "pdf_sha256": "8bc3afd2e53a10e32597675f1b2343bd660fdeb6b8e98e3c63afaf766eccb7a2"
+    },
+    {
+      "page": 54,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/rhwp_png/rhwp_054.png",
+      "rhwp_sha256": "4cb5981a0cfff24d53c9d79fb64516f4559723bf6b57b92fbc0416c6844f4e51",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/pdf_png/pdf-054.png",
+      "pdf_sha256": "dbb136fada4c2c11361a6b3a0fb52548573471fbc2415838cc233f67b06dcd08"
+    },
+    {
+      "page": 55,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/rhwp_png/rhwp_055.png",
+      "rhwp_sha256": "b6d3a19509d142a7a3a78a7441c0d678b31b26b42874bc09a9c58d0f31e84620",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/pdf_png/pdf-055.png",
+      "pdf_sha256": "bbb19a940379cf80655038de30f5c6e9509553829a9ed5a8ad3306e7c23501f3"
+    },
+    {
+      "page": 56,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/rhwp_png/rhwp_056.png",
+      "rhwp_sha256": "69a31381d01b341aecd4ad2736db68ce22393a9bcd3a6dfbee5484a526f4231e",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/pdf_png/pdf-056.png",
+      "pdf_sha256": "5b9be962327d2f900b23416fba4f9222cc8aa3bb43049eb34b01d9bd5b9c30b5"
+    },
+    {
+      "page": 57,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/rhwp_png/rhwp_057.png",
+      "rhwp_sha256": "ace2ae0c7d1dc00b06e68d601486d7bd875cecaa3e8bbf4be605012c8baf3b4c",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/pdf_png/pdf-057.png",
+      "pdf_sha256": "529b0335ffdcbfc1f18b86f16a2333a4ccb24caa8103d53adc319b0d5e0283f1"
+    },
+    {
+      "page": 58,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/rhwp_png/rhwp_058.png",
+      "rhwp_sha256": "f578fcce3e6b7f9a52230f5cd0d91a939a3de88ebdda31b1d057f133e4475cee",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/pdf_png/pdf-058.png",
+      "pdf_sha256": "249da812268246a1c2271791ca8e82c3aa7cdf3ec1e92c10571fe149a6f60882"
+    },
+    {
+      "page": 59,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/rhwp_png/rhwp_059.png",
+      "rhwp_sha256": "664aa788aeb8992283d88088d194637ab12026a7b3ff39ecf08cb5a9100e29c3",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/pdf_png/pdf-059.png",
+      "pdf_sha256": "008d9772ec625b9ab9f489c9551ae78a661e4c5113a4f6e7636e900189642583"
+    },
+    {
+      "page": 60,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/rhwp_png/rhwp_060.png",
+      "rhwp_sha256": "706f939f3e76fb2faed84a720883583dc6908a6d6ba30f358f32a547334488ab",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/pdf_png/pdf-060.png",
+      "pdf_sha256": "ad9761c212d49d3b23b8170f65ac341bc122598803e8690cc3f00d99d2524883"
+    },
+    {
+      "page": 61,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/rhwp_png/rhwp_061.png",
+      "rhwp_sha256": "b243495a07412525d68fd7edc62f6f709b6c27609c2bfc6fd5828e130b0226e1",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/pdf_png/pdf-061.png",
+      "pdf_sha256": "165c5fc36c9afad34cdaf3130a55d2a145f251c83df2f688521d89feca78bced"
+    },
+    {
+      "page": 62,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/rhwp_png/rhwp_062.png",
+      "rhwp_sha256": "e976e021642d945dc99e01bd7299c4745403b786cd18c8334fb0e29f440c2ffd",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/pdf_png/pdf-062.png",
+      "pdf_sha256": "198354c9c1f41d8747065ee4180066d7d215616c00be8f157a8247da9dca221e"
+    },
+    {
+      "page": 63,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/rhwp_png/rhwp_063.png",
+      "rhwp_sha256": "2c059df785bdefc1495b198e35cf45c1e7c714548a8f95465f7f30fb5d6888c0",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/pdf_png/pdf-063.png",
+      "pdf_sha256": "c86eecf964beb82e6466e28e0938043791ef588fadf60f780f56906d9c8729c5"
+    },
+    {
+      "page": 64,
+      "rhwp_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/rhwp_png/rhwp_064.png",
+      "rhwp_sha256": "1c475acf28068ca34009160ba71f07241f1a3427faa64f4ed8076944f61b4094",
+      "pdf_png": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/pdf_png/pdf-064.png",
+      "pdf_sha256": "6f9df86c13e29a1c913f44df28ee684ac4ece96c8efd139917e070bb7b26c5ba"
+    }
+  ],
+  "metrics": [
+    {
+      "page": 1,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 61724,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 2,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 65891,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 3,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 127673,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 4,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 96029,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 5,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 105703,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 6,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.96597,
+      "silhouette_raw_unmatched_pixels": 38,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 111650,
+      "tolerant_content_match_percent": 99.96597
+    },
+    {
+      "page": 7,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 81527,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 8,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 120645,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 9,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 62120,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 10,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 82889,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 11,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 86278,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 12,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 104089,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 13,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 129715,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 14,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 100452,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 15,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 98691,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 16,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 76665,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 17,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 92691,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 18,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 277317,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 19,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 218815,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 20,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 288621,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 21,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 130616,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 22,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 120358,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 23,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 112921,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 24,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 113746,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 25,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 98668,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 26,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 128795,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 27,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 161112,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 28,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 157378,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 29,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 109905,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 30,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 122490,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 31,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 135238,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 32,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 171344,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 33,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 139333,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 34,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 57752,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 35,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 163311,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 36,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 153735,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 37,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 135248,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 38,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 77588,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 39,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 94984,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 40,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 110584,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 41,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 46191,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 42,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 141156,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 43,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 125528,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 44,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 97478,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 45,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 153714,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 46,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 168075,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 47,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 188961,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 48,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 180356,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 49,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 152590,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 50,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 203267,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 51,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 50138,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 52,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 115581,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 53,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 120549,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 54,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 50285,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 55,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 92846,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 56,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 90703,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 57,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 131790,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 58,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 50533,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 59,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 146305,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 60,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 60389,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 61,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 48506,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 62,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 70658,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 63,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 22108,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 64,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 32158,
+      "tolerant_content_match_percent": 100.0
+    }
+  ],
+  "silhouette_method": "threshold_boundary_color_support_v1",
+  "image_decoding": {
+    "alpha_background": "#ffffff",
+    "script_sha256": "319623fb7f2f32c82a006c2170ba580d02f1a93c1d0b910a48d5fa3a0b2ecfa6",
+    "pillow_version": "12.3.0",
+    "pillow_core_sha256": "ee754300d3bda6413b80ddabe3a7ed7b419e1b0468bf2830e2b19fe68f14be42",
+    "zlib_version": "1.3.1.zlib-ng"
+  },
+  "color_tolerance": 32,
+  "pr_review_gate": {
+    "status": "not_evaluated",
+    "metric": "silhouette_raw_match_percent",
+    "minimum_silhouette_raw_match_percent": 90.0,
+    "below_threshold_pages": [],
+    "unavailable_metric_pages": [],
+    "font_mismatch_evidence": null,
+    "document_page_counts": {
+      "rhwp": 64,
+      "pdf": 64
+    },
+    "page_count_mismatch": false,
+    "reason": "실루엣 보조값만 산출; 직접 시각·각주·본문 소유 검토 필요"
+  },
+  "provenance": {
+    "hwp": {
+      "path": "samples/hwp3-sample16-hwp5-2022.hwp",
+      "sha256": "fec3671c9a83cb8388cbdaab38754cb17a8da54d0314ca7e3f56860e871506fe"
+    },
+    "pdf": {
+      "path": "pdf/hwp3-sample16-hwp5-2022-hwp-2020.pdf",
+      "sha256": "c4e05635726869d737f1640db4e4f29c868df9e1c31e350b0b06e115fd210b33"
+    },
+    "git_head": "6a96212766d8a216cb89c6dfd8471e0ee6911799",
+    "sweep_script": {
+      "path": "scripts/visual_sweep.py",
+      "sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb"
+    },
+    "image_decoding": {
+      "alpha_background": "#ffffff",
+      "script_sha256": "319623fb7f2f32c82a006c2170ba580d02f1a93c1d0b910a48d5fa3a0b2ecfa6",
+      "pillow_version": "12.3.0",
+      "pillow_core_sha256": "ee754300d3bda6413b80ddabe3a7ed7b419e1b0468bf2830e2b19fe68f14be42",
+      "zlib_version": "1.3.1.zlib-ng"
+    },
+    "svg_rasterizer": null,
+    "pdf_rasterizer": {
+      "program": "pypdfium2",
+      "backend": "pdfium",
+      "policy": "pdfium_smooth_rgb_exact_dpi_v2",
+      "antialias": {
+        "text": true,
+        "image": true,
+        "path": true
+      },
+      "coordinate_transform": {
+        "scale": "dpi/72 on both axes",
+        "buffer_extent": "ceil(page_points*dpi/72)",
+        "annotations": true
+      },
+      "script_sha256": "07c52ba9c3bf83d0d8554ea73e22ee441dc79b4009fcd1a130bad00d25f56030",
+      "available": true,
+      "executable": "/Users/tsjang/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/bin/python3.12",
+      "executable_sha256": "dcebc9a450a63fcc1801995f64c59705dd5eaddb26bcd817b7bfcee5d9b7300e",
+      "library": "/Users/tsjang/rhwp/venv/lib/python3.12/site-packages/pypdfium2_raw/libpdfium.dylib",
+      "library_sha256": "33c98063af28c0b7cbf8227f4422bf5c15942df2455cf7f0a5dce3dc601d52b0",
+      "version": "153.0.7999.0",
+      "wrapper_version": "5.13.0",
+      "version_exit_code": 0
+    },
+    "comparison_profile": "print",
+    "rhwp_binary": {
+      "configured": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/candidate/rhwp",
+      "path": "output/issue-triage-20261219/batch-005/candidate/rhwp",
+      "sha256": "c519839a7570e8859fc96eb14345624b2664c3486e0a62b3f0d90f0fdd51c726"
+    },
+    "raster_backend": "wasm-canvas2d",
+    "png_exporter_sha256": "57f6a3ef8b3563edbb7865a295cfb7c693e3831facaf2e212c1d17a48056e4b3",
+    "layout_generation": "2022",
+    "font_environment": {
+      "path": "/Users/tsjang/rhwp/mydocs/verification/protected-font-supply/environments/sample16-hwp2022.json",
+      "sha256": "e64dc04a55787efcbd55dcddd9f7a9fc8454a1df06a20c4cd9e99c9dd88de36b"
+    },
+    "wasm": {
+      "files": [
+        {
+          "path": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/candidate/wasm-pkg/rhwp.js",
+          "sha256": "e9690f3bb17d20b923c80fddf9857871e3583240f3855eda96e73a3e6aa7f4c7"
+        },
+        {
+          "path": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/candidate/wasm-pkg/rhwp_bg.wasm",
+          "sha256": "7aa0a205d4e4e5bdcf4b7eb3bdf0dca8142d8c214ad069fe1d0c5b37e3824b85"
+        }
+      ],
+      "exporter_sha256": "ebcdb7963e53661795e0678181131c936021ab7ef6cbed5f09abac0d41ddaa6f",
+      "font_registration_sha256": "1e1ea69321114bd6d8878e583932972655ae95687fb25b93edd651809f5bcc27",
+      "comparison_profile": "print",
+      "font_policy": "document embedded glyph resources; requested Canvas families supplied once per worker",
+      "render_tree": "WASM getPageRenderTree"
+    },
+    "font_supply": {
+      "mode": "direct-font-programs",
+      "source": "explicit",
+      "files": [
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/ENGGT.otf",
+          "sha256": "c099ad117b17b45a368c9ba6410e96c37db224f3933e0a16e420e9c589824dbc"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/ENGRP.otf",
+          "sha256": "1afc79099f3cb55e27134b0f1d2e44f93209d7f1d11ea8d6cc3965d533d3402f"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/ENGS.otf",
+          "sha256": "ea450837fd4484b8cbd5b7dc4fe4faaedd17622e7b01b7d9267f27a945bbe5ff"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/ENJGT-small.otf",
+          "sha256": "25dc3c5c9fd7e414ba9791a578845315916e13bf8e09ccf76e0101c6bab04659"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/ENMJ-small.otf",
+          "sha256": "ec4de33ea3ed69abb15ff19a27371e852f7829aa7b4265af90696b7eb0ddd65f"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/ENSMJ-small.otf",
+          "sha256": "f09e4fd50d3027bccfce855c7ac279757402077d56ae0ef574e12d64e7d8aa2d"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/ENSMJI.otf",
+          "sha256": "229f3fe5a5bac5edaf47960cdb58ad74d2ed6f27da2883e2f333d7eb52206bf5"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/ENSS.otf",
+          "sha256": "2011bfdfb46fa6e00489b96ff32e6eb4e8ac73208f8ee02607327dfc4fa2bf32"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/FLMJ-small.otf",
+          "sha256": "ca1f4b3787b92d9ceff686ccc8ce352c789b854bbf02d01197fd3b7b97baae0e"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/FLSMJ-small.otf",
+          "sha256": "297b2d904118e8f244b12f8999c02250cd9a7ce84286be8b4ddfc0148b42255b"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HCENGRP.otf",
+          "sha256": "1a71389d2bb867b56bf5636bd466fd5d7ea26e68b4e611bad4a4030e2f179871"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HCENTGT.otf",
+          "sha256": "ae612e74421f66c837a96ebf93b157201300f31f3c8a407303f151e30e8def3a"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HCHGGRP.otf",
+          "sha256": "59af30d754ea9ac1b124c89cb74bcf415d9d2ea28e22b6bb851f3e856ea1caaf"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HCHGTGT.otf",
+          "sha256": "b996f5a9b30e44e29ae0cc5f71c4951d0ff8dccf485ec1c64ff6d74c03651305"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HCHJTGT.otf",
+          "sha256": "848db11cdadf4b1853ca2b126640c19a45a57321dd4b1c1764ca5550d670730b"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HCJPTGT.otf",
+          "sha256": "cc4d296f331cfb82c93c7ee01f3f74ac43ee03107bcb4f00d4861c1e52fde39e"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HCSPGRP.otf",
+          "sha256": "6c9dc470c35b6b2ba85be3e7d22938aa27ec7a102fb36bb9ac877721210c79b0"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HCSPTGT.otf",
+          "sha256": "4dad113cafbbdd95d00dd5617ef97b1c16504df350147ad1830dee1b125069a2"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HGGGT.otf",
+          "sha256": "7ddf9d71ea24e29e7f24e6b9dcf232364a527719e85b03038701128170f1a9ac"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HGGRP.otf",
+          "sha256": "0f93032d14f1b3e28320deb79e4c5cb6051206b8c8b8d08e9fafbb6fdc4c79d3"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HGGS.otf",
+          "sha256": "05ea7807959beb7d0cecc7f8e65cad578b3ffd27ae9cde9530f3d5c6c66fcf7e"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HGMJ.otf",
+          "sha256": "c44347aa258458e70f8edc543eff361872ec37378aab004fda12de51a00ad10a"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HGSMJ-small.otf",
+          "sha256": "ce22772ec45d28db48094d8097e7fcfed53f3f29b5dda936b623ee37accd8bc0"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HJJGT.otf",
+          "sha256": "f4715201daf50c651535cc3aeb2f85bae7205a29fc2d9f8175609404c2f44459"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HJMJ-small.otf",
+          "sha256": "aa1589490d42490aed6972a7436ccccc47b84b0e589f638ef5900d844b4597ba"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HJSMJ-small.otf",
+          "sha256": "fface3ab6e93ee8fa9ba67bfaf79065f73226099ab9845c6eb93a6b5199fc2c9"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HMEHL.otf",
+          "sha256": "934139053f6630c2b71261e3be931a62f188dd440e3988611cf9be3f7a74d8c6"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HMEPO.otf",
+          "sha256": "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HMKMG.otf",
+          "sha256": "c6aa2c74e35f13867fc88a35f0812a7972cb2bd90c9bf1d7bdd917a145838455"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HMKOLD.otf",
+          "sha256": "ba1397394863a14e27fbc4cf04468ed71efdafee036131e944ea6b0d762f3efb"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/HMKSM.otf",
+          "sha256": "54bd19dfa7ff3c37d7184394263ab683c32953dd2e24cdc8c2bb0d6c714e9ae3"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/JPJGT-small.otf",
+          "sha256": "dbe024359d0d21b7b152cc4a1233601503f0a4f340d0ecc5ce9b48626147ff63"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/JPMJ-small.otf",
+          "sha256": "ef83c9a3a54c617ab830fdca218b6178ed87ef7b1ef014c9882b95f27e59400c"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/JPSMJ-small.otf",
+          "sha256": "683987bbc5ac0788bd6e2b10c003e0bdd7c758fe9c7b751d5d0a2b68c8213f8a"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/SPJGT-small.otf",
+          "sha256": "484d604651628146dc9b3be7906db40f19657933ed30532ad1fd4874407c9480"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/SPMJ-small.otf",
+          "sha256": "16dbe01c8c2f4c171c9f4bb9ebf3cef16f0a96a634774d44832ad47a05fcc834"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/SPSMJ-small.otf",
+          "sha256": "a637fd85a142991eb28c173af224bc49a4522b0a61cece72d6236c3fb57da497"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/TAENMREN.otf",
+          "sha256": "c7c8b31276c2f5ae6cb3e83fce595e82a7d607744ba556ad9e5e026cc277b42d"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/TAENMRKR.otf",
+          "sha256": "3d200c6e1c95bbae958141ccf2427463aa563dbc3c4dc34bd541ec8f8ff916a8"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/TESEMEN.otf",
+          "sha256": "1dade78c323bae772e415e14ae8b19a6d3b8a669b30915c0e9555c0520309db6"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/TESEMHG.otf",
+          "sha256": "332672e2ce7dcf8bf6d154e6511aef3c529521fddc854b769a4f157054af4416"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/TESEMHJ.otf",
+          "sha256": "7aa7722b28fa4df853423b6f74082da4ce4cd9cb5a578233075e859ae98f6528"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/TESMJEN.otf",
+          "sha256": "0898ea00d6302450fb4a729d3d77a9f837260b1fed0ae928d534422d3d233019"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/TESMJHG.otf",
+          "sha256": "5b0ed794395cc3404ddf9b362d9297420df831f70e20dde6db92469cec4ddcdf"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/TESMJJP.otf",
+          "sha256": "98852e7431519f153a31fbd324213a00935d9ec152abc4903d02e2095614111c"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/TESSMEN.otf",
+          "sha256": "d33bda726b4eba581344dc26e43afcfea0f5da6a4707666faf0bdb8fea7c6f2a"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/TESSMHG.otf",
+          "sha256": "281893f4f1e561c70d23f5a1010d84169192e7a34d1cddb5a356f3e867e0d4a1"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/TETGTEN.otf",
+          "sha256": "0ab5aa81522ffc98b8fac1b3b25da5cb9bef63877660e3ec463c5e129d723eed"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/TETGTHG.otf",
+          "sha256": "0c60512db7341a1106bdf0225027f0f3d45cd38ab0923cfff97d60a79b8d9bbc"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/TETGTHJ.otf",
+          "sha256": "666d71ac1fdc41d5e6dc4a71d3d4be645870db2ff2b4fb8daf51092ec193cc6e"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/TETGTJP.otf",
+          "sha256": "84d6e9674c79660ee566e2caa8a4a256a6dc8a83ef2d15e157c457a9f2c43c7f"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/rhwp-hft-v4/USER-small.otf",
+          "sha256": "c44793675f20c634a48aee1023a4d72e95010eb3e5a4c3ade2d90ce714243ece"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HBATANG.TTF",
+          "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/office2024-ttf-v5.2/HMKMM_MAC.TTF",
+          "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HYHWPEQ.TTF",
+          "sha256": "a3a3cd992a89ac38e7707b58143ebdb1da9511d3c462f019cda7f92c30467807"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/gulim.ttc",
+          "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/batang.TTC",
+          "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+        },
+        {
+          "path": "/System/Library/Fonts/Supplemental/Arial.ttf",
+          "sha256": "525979822591a3447cfc49d943d6f7683508e25543407871c0ed8fed05fd2bd9"
+        },
+        {
+          "path": "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
+          "sha256": "d72db21f9242aedd6b917d8549ad5921766b24d5f8d0becfda2ff4c620b3c2e0"
+        },
+        {
+          "path": "/System/Library/Fonts/Supplemental/Arial Bold Italic.ttf",
+          "sha256": "374b0190a9844343110d8f8ed1818117a4591803d022bbb2bd189d63a681e731"
+        },
+        {
+          "path": "/System/Library/Fonts/Supplemental/Arial Italic.ttf",
+          "sha256": "ce1d2f1ab89db45f9796100eee960f5702a40e84c225c2b48c3ec3e81d153f98"
+        }
+      ]
+    }
+  },
+  "checkpoint": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-005/protected/wasm/sample16-hwp2022/silhouette-checkpoint.json"
+}

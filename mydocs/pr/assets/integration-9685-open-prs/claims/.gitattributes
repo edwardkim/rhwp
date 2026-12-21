@@ -1,0 +1,2 @@
+# 원 PR이 제출한 TSV와 실제 검증 TSV의 바이트를 보존한다.
+**/*.tsv -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol

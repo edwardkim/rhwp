@@ -360,9 +360,13 @@ fn escape_outside_cp949(text: &str) -> String {
     out
 }
 
-/// 문단 번호·글머리표 조각의 종류 번호. 한글은 이것을 `GetTextFile` 의 글에만 싣고 훑기
-/// (`GetText`)에는 내지 않으므로 훑기 목록에서는 거른다.
-const SCAN_KIND_PARA_HEAD: u8 = 3;
+/// 자동으로 매긴 번호(문단 번호·글머리표, 각주·미주 번호) 조각의 종류 번호. 한글은 이것을
+/// `GetTextFile` 의 글에만 싣고 훑기(`GetText`)에는 내지 않으므로 훑기 목록에서는 거른다.
+const SCAN_KIND_NUMBER: u8 = 3;
+
+/// 리스트 표에 없는 리스트의 번호. 각주·미주와 그림 캡션은 커서 좌표의 번호를 받지 않지만
+/// 글은 훑는다. 표에 없는 값이라 [`ChildLists::find`] 가 다른 리스트로 착각하지 않는다.
+const UNLISTED_LIST_ID: u32 = u32::MAX;
 
 /// 글에 싣는 문단 번호·글머리표. 한글은 빈 번호에도 본문과의 빈칸을 남기고, Wingdings 코드로
 /// 저장된 글머리표는 같은 모양의 보통 글자로 바꿔 낸다(웹한글 10.80 실측).
@@ -380,6 +384,62 @@ fn para_head_text(marker: &str) -> String {
     text
 }
 
+/// 각주·미주의 번호 글. 화면에 그리는 것과 같은 규칙으로 만든다. 다른 컨트롤이면 `None`.
+fn note_number_text(ctrl: &Control) -> Option<String> {
+    use crate::model::control::AutoNumberType;
+    use crate::renderer::note_marker;
+    match ctrl {
+        Control::Footnote(note) => Some(note_marker::text(
+            &note.paragraphs,
+            AutoNumberType::Footnote,
+            note.number,
+            note.number_shape,
+            note.before_decoration_letter,
+            note.after_decoration_letter,
+        )),
+        Control::Endnote(note) => Some(note_marker::text(
+            &note.paragraphs,
+            AutoNumberType::Endnote,
+            note.number,
+            note.number_shape,
+            note.before_decoration_letter,
+            note.after_decoration_letter,
+        )),
+        _ => None,
+    }
+}
+
+/// 자동 번호 컨트롤이 글에 싣는 주석 번호. 주석 안이면 그 주석의 번호(`owner`), 밖이면 저장된
+/// 번호다. 쪽·그림·표 번호는 한글이 글로 내지 않는다(웹한글 10.80 실측).
+fn auto_note_number(
+    auto: &crate::model::control::AutoNumber,
+    owner: Option<&str>,
+) -> Option<String> {
+    use crate::model::control::AutoNumberType;
+    if !matches!(
+        auto.number_type,
+        AutoNumberType::Footnote | AutoNumberType::Endnote
+    ) {
+        return None;
+    }
+    match owner {
+        Some(number) => Some(number.to_string()),
+        None => {
+            crate::renderer::note_marker::page_number_display(auto, u32::from(auto.assigned_number))
+        }
+    }
+}
+
+/// 그림의 캡션 문단. 표 캡션은 한글이 글로 내지 않아 찾지 않는다(웹한글 10.80 실측).
+fn picture_caption(picture: &crate::model::image::Picture) -> Vec<(usize, &[Paragraph])> {
+    match &picture.caption {
+        Some(caption) if !caption.paragraphs.is_empty() => {
+            vec![(0, caption.paragraphs.as_slice())]
+        }
+        _ => Vec::new(),
+    }
+}
+
 /// 스캔 항목 하나를 담는다. 상태는 **앞 항목과의 관계**라 넣는 자리에서 정한다.
 ///
 /// - 문단이 바뀌면 3, 같은 문단 안에서 이어지면 2.
@@ -389,9 +449,12 @@ fn scan_push(items: &mut Vec<(u8, String, u8)>, state: u8, text: String) {
 }
 
 /// 문단 하나를 스캔 차례로 푼다 — 글은 개체에서 끊기고, 개체 속을 돈 뒤 이어진다.
+///
+/// `note_number` 는 각주·미주의 첫 문단에만 준다. 그 문단의 자동 번호 자리에 싣는다.
 fn scan_paragraph(
     para: &Paragraph,
     at: ParaAddress,
+    note_number: Option<&str>,
     lists: &ChildLists,
     items: &mut Vec<(u8, String, u8)>,
 ) {
@@ -416,7 +479,7 @@ fn scan_paragraph(
     }
 
     if let crate::model::paragraph::NumberingMarker::Text(marker, _) = &para.numbering_marker {
-        items.push((state, para_head_text(marker), SCAN_KIND_PARA_HEAD));
+        items.push((state, para_head_text(marker), SCAN_KIND_NUMBER));
     }
 
     let control_positions = para.control_text_positions();
@@ -479,8 +542,12 @@ fn scan_paragraph(
                 })
                 .collect(),
             Control::Shape(shape) => shape_lists(shape),
+            Control::Picture(picture) => picture_caption(picture),
+            Control::Footnote(note) => vec![(0, note.paragraphs.as_slice())],
+            Control::Endnote(note) => vec![(0, note.paragraphs.as_slice())],
             _ => Vec::new(),
         };
+        let child_number = note_number_text(ctrl);
         // 구역·단 정의는 위에서 이미 항목을 냈다.
         if matches!(ctrl, Control::SectionDef(_) | Control::ColumnDef(_)) {
             continue;
@@ -498,14 +565,30 @@ fn scan_paragraph(
         let here = (original + shift_for(original)).min(chars.len());
         let run: String = chars[cut.min(here)..here].iter().collect();
         // 리스트를 여는 개체(표·글상자) 앞 조각은 줄이 되고, 인라인 개체(수식) 앞 조각은
-        // 안 된다 — `GetTextFile` 이 그 둘을 다르게 잇는다(실측).
-        items.push((state, run, if nested.is_empty() { 2 } else { 0 }));
+        // 안 된다 — `GetTextFile` 이 그 둘을 다르게 잇는다(실측). 각주·미주는 리스트를 열지만
+        // 번호가 글에 바로 붙으므로 앞 조각이 줄이 되지 않는다.
+        let inline = nested.is_empty() || child_number.is_some();
+        items.push((state, run, if inline { 2 } else { 0 }));
         state = 2;
-        // 개체가 소유한 8유닛 자리표만 소비하고 일반 U+FFFC 문자는 보존한다.
-        let owns_marker = matches!(
-            ctrl,
-            Control::Table(_) | Control::Shape(_) | Control::Picture(_) | Control::Equation(_)
-        ) && raw.get(original) == Some(&'\u{FFFC}')
+        if let Some(number) = &child_number {
+            items.push((state, number.clone(), SCAN_KIND_NUMBER));
+        }
+        if let Control::AutoNumber(auto) = ctrl {
+            if let Some(number) = auto_note_number(auto, note_number) {
+                items.push((state, number, SCAN_KIND_NUMBER));
+            }
+        }
+        // 개체가 소유한 8유닛 자리표만 소비하고 일반 U+FFFC 문자는 보존한다. 자동 번호의
+        // 자리표는 빈칸이며 같은 폭으로 가린다.
+        let marker = match ctrl {
+            Control::Table(_) | Control::Shape(_) | Control::Picture(_) | Control::Equation(_) => {
+                Some(&'\u{FFFC}')
+            }
+            Control::AutoNumber(_) => Some(&' '),
+            _ => None,
+        };
+        let owns_marker = marker.is_some()
+            && raw.get(original) == marker
             && para.char_offsets.get(original).is_some_and(|start| {
                 para.char_offsets
                     .get(original + 1)
@@ -520,13 +603,23 @@ fn scan_paragraph(
             continue;
         }
         let mut entered = false;
+        let unlisted = list_id == UNLISTED_LIST_ID
+            || matches!(
+                ctrl,
+                Control::Picture(_) | Control::Footnote(_) | Control::Endnote(_)
+            );
         for (node, paragraphs) in nested {
-            let Some(child_list) = lists.find(at, ci, node) else {
+            let child_list = if unlisted {
+                UNLISTED_LIST_ID
+            } else if let Some(listed) = lists.find(at, ci, node) {
+                listed
+            } else {
                 continue;
             };
             for (pi, child_para) in paragraphs.iter().enumerate() {
                 let before = items.len();
-                scan_paragraph(child_para, at.nested(child_list, pi), lists, items);
+                let number = child_number.as_deref().filter(|_| pi == 0);
+                scan_paragraph(child_para, at.nested(child_list, pi), number, lists, items);
                 // **개체의 맨 첫 항목만** 진입 상태로 바꾼다. 그 뒤 문단들은 자기 자리대로
                 // (같은 리스트의 다음 문단이면 3) 두어야 한다 — 여기서 전부 2 로 덮었다가
                 // 글상자 안 문단들이 어긋났다.
@@ -535,7 +628,7 @@ fn scan_paragraph(
                 // 5 다(실측: 같은 표라도 본문에 있으면 4, 글상자 안에 있으면 5).
                 if !entered {
                     let mut entered_items = items[before..].iter_mut();
-                    if let Some(first) = entered_items.find(|i| i.2 != SCAN_KIND_PARA_HEAD) {
+                    if let Some(first) = entered_items.find(|i| i.2 != SCAN_KIND_NUMBER) {
                         first.0 = if list_id == ROOT_LIST_ID { 4 } else { 5 };
                     }
                     entered = true;
@@ -828,13 +921,13 @@ impl DocumentCore {
                     section_index,
                     host_para_index,
                 };
-                scan_paragraph(para, at, &lists, &mut items);
+                scan_paragraph(para, at, None, &lists, &mut items);
                 para_in_body += 1;
             }
         }
         let body: Vec<String> = items
             .iter()
-            .filter(|(_, _, kind)| *kind != SCAN_KIND_PARA_HEAD)
+            .filter(|(_, _, kind)| *kind != SCAN_KIND_NUMBER)
             .map(|(state, text, kind)| {
                 format!(
                     "{{\"state\":{},\"kind\":{},\"text\":{}}}",
@@ -866,7 +959,7 @@ impl DocumentCore {
                     section_index,
                     host_para_index,
                 };
-                scan_paragraph(para, at, &lists, &mut items);
+                scan_paragraph(para, at, None, &lists, &mut items);
                 para_in_body += 1;
             }
         }
@@ -878,7 +971,7 @@ impl DocumentCore {
             out.push_str(text);
             // 인라인 개체(수식 따위) 앞 조각은 **줄을 만들지 않는다** — 그 개체는 줄 안에 있다.
             // 표·글상자처럼 리스트를 여는 개체 앞 조각만 줄이 된다.
-            if !matches!(*kind, 2 | SCAN_KIND_PARA_HEAD) && !text.ends_with("\r\n") {
+            if !matches!(*kind, 2 | SCAN_KIND_NUMBER) && !text.ends_with("\r\n") {
                 out.push_str("\r\n");
             }
         }

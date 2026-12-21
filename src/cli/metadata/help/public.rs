@@ -261,7 +261,7 @@ pub(super) fn print() {
     );
     println!("                              예: --fallback-sans \"Apple SD Gothic Neo\"");
     println!();
-    println!("  extract-pages <입력> <출력.hwp> --from N --to M [--json]");
+    println!("  extract-pages <입력> <출력.hwp|.hwpx> --from N --to M [--json]");
     println!("      쪽 범위만 남겨 저장 (대형 문서 결함 이분법·부분 발췌)");
     println!();
     println!("      --from <N>              시작 쪽 (1부터, 기본: 1)");

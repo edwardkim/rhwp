@@ -757,21 +757,26 @@ fn serialize_fill<W: std::io::Write>(
     w: &mut ByteWriter<W>,
     fill: &crate::model::style::Fill,
 ) -> std::io::Result<()> {
+    // HWP 5 표 28의 단색·무늬와 그림은 독립 비트다. parse_fill과 같은
+    // 순서로 그림 앞에 바탕을 쓰고, 채우기를 지운 뒤 남은 색은 쓰지 않는다.
     let fill_type_val: u32 = match fill.fill_type {
         FillType::None => 0,
         FillType::Solid => 1,
+        FillType::Image if fill.solid.is_some() => 3,
         FillType::Image => 2,
         FillType::Gradient => 4,
     };
     w.write_u32(fill_type_val)?;
+    if fill_type_val & 0x01 != 0 {
+        if let Some(ref solid) = fill.solid {
+            w.write_color_ref(solid.background_color)?;
+            w.write_color_ref(solid.pattern_color)?;
+            w.write_i32(solid.pattern_type)?;
+        }
+    }
 
     match fill.fill_type {
         FillType::Solid => {
-            if let Some(ref solid) = fill.solid {
-                w.write_color_ref(solid.background_color)?;
-                w.write_color_ref(solid.pattern_color)?;
-                w.write_i32(solid.pattern_type)?;
-            }
             // 추가 채우기 속성: size(u32) = 0, 이어서 미확인 바이트로 alpha(u8).
             // hwplib 및 parse_fill(additional_size 만큼 skip 후 종류별 1바이트를
             // alpha 로 읽음)과 정합. 종전엔 size=1·0x00 을 내보내 skip 이 alpha
@@ -808,11 +813,13 @@ fn serialize_fill<W: std::io::Write>(
                 w.write_u8(img.effect)?;
                 w.write_u16(img.bin_data_id)?;
             }
-            // 추가 채우기 속성: size(u32) = 0, 이어서 미확인 바이트로 alpha(u8).
-            // parse_fill 의 image(0x02) 경로가 종류별 1바이트를 alpha 로 읽으므로
-            // 이 바이트가 없으면 EOF 로 alpha 가 0 이 됐다.
+            // 추가 속성 크기 뒤에 채움 종류마다 한 바이트씩 쓴다.
+            // 복합 채움의 alpha는 winBrush 값이며 그림에는 별도 투명도가 없다.
             w.write_u32(0)?;
             w.write_u8(fill.alpha)?;
+            if fill.solid.is_some() {
+                w.write_u8(0)?;
+            }
         }
         FillType::None => {
             // 추가 채우기 속성: size(u32) = 0
@@ -957,6 +964,19 @@ fn write_serialize_bullet<W: std::io::Write>(
     }
 
     // 체크 글머리표 문자 (WCHAR)
+    if bullet.check_bullet_char != '\0'
+        || bullet.raw_data.as_ref().is_some_and(|raw| raw.len() >= 25)
+    {
+        w.write_u8(
+            bullet
+                .raw_data
+                .as_ref()
+                .filter(|raw| raw.len() >= 25)
+                .and_then(|raw| raw.get(22))
+                .copied()
+                .unwrap_or(0),
+        )?;
+    }
     w.write_u16(char_to_wchar(bullet.check_bullet_char))?;
 
     Ok(())
@@ -1373,7 +1393,10 @@ pub fn surgical_update_section_count(
         ));
     }
 
-    let data_off = doc_props_pos.data_offset;
+    let data_off = doc_props_pos.data_offset
+        + crate::parser::doc_info::document_properties_fields_offset(
+            doc_props_pos.data_size as usize,
+        );
     doc_info_stream[data_off..data_off + 2].copy_from_slice(&section_count.to_le_bytes());
 
     Ok(())
@@ -1389,7 +1412,10 @@ pub(crate) fn raw_caret_range(raw_stream: &[u8]) -> Result<std::ops::Range<usize
         .find(|r| r.tag_id == tags::HWPTAG_DOCUMENT_PROPERTIES)
         .ok_or_else(|| "DOCUMENT_PROPERTIES 레코드를 찾을 수 없음".to_string())?;
 
-    let data_off = doc_props_pos.data_offset;
+    let data_off = doc_props_pos.data_offset
+        + crate::parser::doc_info::document_properties_fields_offset(
+            doc_props_pos.data_size as usize,
+        );
     if doc_props_pos.data_size < 26 {
         return Err(format!(
             "DOCUMENT_PROPERTIES 데이터 크기 부족: {} < 26",

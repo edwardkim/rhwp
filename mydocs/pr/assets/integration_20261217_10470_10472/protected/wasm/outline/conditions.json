@@ -1,0 +1,264 @@
+{
+  "key": "outline",
+  "backend": "wasm",
+  "input": {
+    "path": "samples/task3307/issue3307_outline_number.hwpx",
+    "sha256": "28a60bd05e152fd5292bdc8b75c6dbd980a04375c0d8890b752e32017fd1731d",
+    "bytes": 57890
+  },
+  "pdf": {
+    "path": "pdf/task3307/issue3307_outline_number-2020.pdf",
+    "sha256": "0b176d3020e89d6a896b4efcab87bb9683298ea10b8593ad799bf99009668acb",
+    "bytes": 237518
+  },
+  "compat": "2022",
+  "dpi": 96,
+  "font_environment": {
+    "path": "mydocs/verification/protected-font-supply/environments/outline-qualified-v4.json",
+    "sha256": "13eb8aa5afd6f9d0dd93311770f146ab68807052652d14998a47c840ef301f26"
+  },
+  "fonts": [
+    {
+      "filename": "ENGGT.otf",
+      "sha256": "c099ad117b17b45a368c9ba6410e96c37db224f3933e0a16e420e9c589824dbc"
+    },
+    {
+      "filename": "ENJGT-small.otf",
+      "sha256": "25dc3c5c9fd7e414ba9791a578845315916e13bf8e09ccf76e0101c6bab04659"
+    },
+    {
+      "filename": "ENJGTI.otf",
+      "sha256": "36188d18bd11b51746401d4f72aad912a97ad11f7ebeed3c7a7e9ff28b8c4899"
+    },
+    {
+      "filename": "ENMJ-small.otf",
+      "sha256": "ec4de33ea3ed69abb15ff19a27371e852f7829aa7b4265af90696b7eb0ddd65f"
+    },
+    {
+      "filename": "ENSMJ-small.otf",
+      "sha256": "f09e4fd50d3027bccfce855c7ac279757402077d56ae0ef574e12d64e7d8aa2d"
+    },
+    {
+      "filename": "ENSMJI.otf",
+      "sha256": "229f3fe5a5bac5edaf47960cdb58ad74d2ed6f27da2883e2f333d7eb52206bf5"
+    },
+    {
+      "filename": "FLMJ-small.otf",
+      "sha256": "ca1f4b3787b92d9ceff686ccc8ce352c789b854bbf02d01197fd3b7b97baae0e"
+    },
+    {
+      "filename": "FLSMJ-small.otf",
+      "sha256": "297b2d904118e8f244b12f8999c02250cd9a7ce84286be8b4ddfc0148b42255b"
+    },
+    {
+      "filename": "HCENSMJ.otf",
+      "sha256": "3b63c6f60bd0bcb559b205b833cef218a445373f83fc16a9256adc2e00fa925d"
+    },
+    {
+      "filename": "HCHGSMJ.otf",
+      "sha256": "a7f3809e4573fc6815c06c23a56d8bc7521d70528a7e1904de3e337e521196bf"
+    },
+    {
+      "filename": "HCHJSMJ.otf",
+      "sha256": "16f256dbff0aac2c2c614affef4250ea963a05c664e672207fd5f1f96e1d32d2"
+    },
+    {
+      "filename": "HCSPSMJ.otf",
+      "sha256": "87cf537d95ce4ee1fec5f009fbefef5b97e38c2a4de7306745b625c853536138"
+    },
+    {
+      "filename": "HGGGT.otf",
+      "sha256": "7ddf9d71ea24e29e7f24e6b9dcf232364a527719e85b03038701128170f1a9ac"
+    },
+    {
+      "filename": "HGJGT.otf",
+      "sha256": "5afa75ee9c67f4d53e8181fa484332aebfc2af0273e1fe1bd4db8dd4dd72327f"
+    },
+    {
+      "filename": "HGMJ.otf",
+      "sha256": "c44347aa258458e70f8edc543eff361872ec37378aab004fda12de51a00ad10a"
+    },
+    {
+      "filename": "HGSMJ-small.otf",
+      "sha256": "ce22772ec45d28db48094d8097e7fcfed53f3f29b5dda936b623ee37accd8bc0"
+    },
+    {
+      "filename": "HJJGT.otf",
+      "sha256": "f4715201daf50c651535cc3aeb2f85bae7205a29fc2d9f8175609404c2f44459"
+    },
+    {
+      "filename": "HJMJ-small.otf",
+      "sha256": "aa1589490d42490aed6972a7436ccccc47b84b0e589f638ef5900d844b4597ba"
+    },
+    {
+      "filename": "HJSMJ-small.otf",
+      "sha256": "fface3ab6e93ee8fa9ba67bfaf79065f73226099ab9845c6eb93a6b5199fc2c9"
+    },
+    {
+      "filename": "HMEHL.otf",
+      "sha256": "934139053f6630c2b71261e3be931a62f188dd440e3988611cf9be3f7a74d8c6"
+    },
+    {
+      "filename": "HMEPO.otf",
+      "sha256": "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9"
+    },
+    {
+      "filename": "HMKSM.otf",
+      "sha256": "54bd19dfa7ff3c37d7184394263ab683c32953dd2e24cdc8c2bb0d6c714e9ae3"
+    },
+    {
+      "filename": "JPJGT-small.otf",
+      "sha256": "dbe024359d0d21b7b152cc4a1233601503f0a4f340d0ecc5ce9b48626147ff63"
+    },
+    {
+      "filename": "JPMJ-small.otf",
+      "sha256": "ef83c9a3a54c617ab830fdca218b6178ed87ef7b1ef014c9882b95f27e59400c"
+    },
+    {
+      "filename": "JPSMJ-small.otf",
+      "sha256": "683987bbc5ac0788bd6e2b10c003e0bdd7c758fe9c7b751d5d0a2b68c8213f8a"
+    },
+    {
+      "filename": "SPJGT-small.otf",
+      "sha256": "484d604651628146dc9b3be7906db40f19657933ed30532ad1fd4874407c9480"
+    },
+    {
+      "filename": "SPMJ-small.otf",
+      "sha256": "16dbe01c8c2f4c171c9f4bb9ebf3cef16f0a96a634774d44832ad47a05fcc834"
+    },
+    {
+      "filename": "SPSMJ-small.otf",
+      "sha256": "a637fd85a142991eb28c173af224bc49a4522b0a61cece72d6236c3fb57da497"
+    },
+    {
+      "filename": "TETGREN.otf",
+      "sha256": "a14db9e4419ff604dd48deed0a72414834424e71523f9f144071d2864903846c"
+    },
+    {
+      "filename": "TETGRHG.otf",
+      "sha256": "890b0778ece8988716b7ac83a1fc3ea0dd1ad662f006ac9ce11b18e9cfc60d91"
+    },
+    {
+      "filename": "TETGRSP.otf",
+      "sha256": "e3043147e8d1ec5d08470ca7905a0f4d796592160d9514c1d11a80d0160fa8de"
+    },
+    {
+      "filename": "TETGTEN.otf",
+      "sha256": "0ab5aa81522ffc98b8fac1b3b25da5cb9bef63877660e3ec463c5e129d723eed"
+    },
+    {
+      "filename": "TETGTHG.otf",
+      "sha256": "0c60512db7341a1106bdf0225027f0f3d45cd38ab0923cfff97d60a79b8d9bbc"
+    },
+    {
+      "filename": "TETGTHJ.otf",
+      "sha256": "666d71ac1fdc41d5e6dc4a71d3d4be645870db2ff2b4fb8daf51092ec193cc6e"
+    },
+    {
+      "filename": "TETGTJP.otf",
+      "sha256": "84d6e9674c79660ee566e2caa8a4a256a6dc8a83ef2d15e157c457a9f2c43c7f"
+    },
+    {
+      "filename": "TETGTJPV.otf",
+      "sha256": "d2b34326833975c4efa8544fea4fb5c995da1b73930f9c4dcfd883cb56a062e1"
+    },
+    {
+      "filename": "USER-small.otf",
+      "sha256": "c44793675f20c634a48aee1023a4d72e95010eb3e5a4c3ade2d90ce714243ece"
+    },
+    {
+      "filename": "HBATANG.TTF",
+      "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+    },
+    {
+      "filename": "HMKMM_MAC.TTF",
+      "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+    },
+    {
+      "filename": "KoPubWorld Batang Light.ttf",
+      "sha256": "e3ee21a86b6a6728c567a95aaebd8883480f27ce4f230207b0d7266b5cb3fb18"
+    },
+    {
+      "filename": "gulim.ttc",
+      "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+    },
+    {
+      "filename": "batang.TTC",
+      "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+    },
+    {
+      "filename": "NotoSansKR-Regular.ttf",
+      "sha256": "af6268b76ab738e0d8a7ffaa149480d949898443dc11560f9262c3d3c1893834"
+    }
+  ],
+  "rasterizer": {
+    "program": "pypdfium2",
+    "backend": "pdfium",
+    "policy": "pdfium_smooth_rgb_exact_dpi_v2",
+    "antialias": {
+      "text": true,
+      "image": true,
+      "path": true
+    },
+    "coordinate_transform": {
+      "scale": "dpi/72 on both axes",
+      "buffer_extent": "ceil(page_points*dpi/72)",
+      "annotations": true
+    },
+    "script_sha256": "07c52ba9c3bf83d0d8554ea73e22ee441dc79b4009fcd1a130bad00d25f56030",
+    "available": true,
+    "executable": "python3.12",
+    "executable_sha256": "dcebc9a450a63fcc1801995f64c59705dd5eaddb26bcd817b7bfcee5d9b7300e",
+    "library": "libpdfium.dylib",
+    "library_sha256": "33c98063af28c0b7cbf8227f4422bf5c15942df2455cf7f0a5dce3dc601d52b0",
+    "version": "153.0.7999.0",
+    "wrapper_version": "5.13.0",
+    "version_exit_code": 0
+  },
+  "sweep_script": {
+    "path": "scripts/visual_sweep.py",
+    "sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb"
+  },
+  "image_decoding": {
+    "alpha_background": "#ffffff",
+    "script_sha256": "319623fb7f2f32c82a006c2170ba580d02f1a93c1d0b910a48d5fa3a0b2ecfa6",
+    "pillow_version": "12.3.0",
+    "pillow_core_sha256": "ee754300d3bda6413b80ddabe3a7ed7b419e1b0468bf2830e2b19fe68f14be42",
+    "zlib_version": "1.3.1.zlib-ng"
+  },
+  "wasm": {
+    "files": [
+      {
+        "path": "rhwp.js",
+        "sha256": "b1aa02b39f769410ba5d22e8ca8043dcac0d5c2ae99511bab98acb7d5d64086c"
+      },
+      {
+        "path": "rhwp_bg.wasm",
+        "sha256": "4cf7ed677e9fdab4bda40e60ccc77c4b0e789acad09c42c4d246dd1188c84b82"
+      }
+    ],
+    "exporter_sha256": "ebcdb7963e53661795e0678181131c936021ab7ef6cbed5f09abac0d41ddaa6f",
+    "font_registration_sha256": "1e1ea69321114bd6d8878e583932972655ae95687fb25b93edd651809f5bcc27",
+    "comparison_profile": "print",
+    "font_policy": "document embedded glyph resources; requested Canvas families supplied once per worker",
+    "render_tree": "WASM getPageRenderTree"
+  },
+  "native_binary_sha256": "029375f076cca08e13e3cee657708e7e863f289a542b689fcbc3fe2aec3fc2bd",
+  "results": {
+    "key": "outline",
+    "backend": "wasm",
+    "exit": 0,
+    "seconds": 10.4,
+    "pages": 9,
+    "minimum": 100.0,
+    "below_98": [],
+    "missing": [],
+    "extra": [],
+    "declines": [],
+    "below_official": [],
+    "raises": [],
+    "source": "7e4e5514cfa2d55f781b5d593f5096e9b5ceb552",
+    "tsv_sha256": "46ca210065f8f67bc6a79bfc1aeca1b1d36505f9c8749da7c93ff198a3c40675",
+    "previous_tsv_sha256": "46ca210065f8f67bc6a79bfc1aeca1b1d36505f9c8749da7c93ff198a3c40675"
+  }
+}

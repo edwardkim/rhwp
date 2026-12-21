@@ -7,7 +7,7 @@ include = [
     "/README.md"
 ]
 name = "rhwp-contracts"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 description = "Shared schema, ontology, and provenance contracts for rhwp"
 license = "MIT"

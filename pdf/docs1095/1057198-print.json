@@ -1,0 +1,59 @@
+{
+  "status": "succeeded",
+  "job_id": "c1702117-38ba-47a5-82f1-c0e7153abe2a",
+  "created_at": "2026-12-20T14:38:33.338Z",
+  "completed_at": "2026-12-20T14:39:40.870Z",
+  "output_bytes": 624192,
+  "delivery": {
+    "status": "downloaded",
+    "saved_at": "2026-12-20T14:39:48.529Z"
+  },
+  "result": {
+    "job_id": "c1702117-38ba-47a5-82f1-c0e7153abe2a",
+    "engine": "2024",
+    "hancom_version": "13.0.0.4225",
+    "pdf_print_method": 0,
+    "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+    "pdf_page_count": 56,
+    "logical_page_count": null,
+    "input_preprocess": "scripts_disabled",
+    "bytes": 624192
+  },
+  "source": "samples/docs1095/1057198.hwp",
+  "source_sha256": "0fa361e9551ca44466fe8b76fee3574bd6e14c4a55f7698aefe01421b019d123",
+  "pdf": "pdf/docs1095/1057198-2024.pdf",
+  "pdf_sha256": "f387f574c8363a550dcb1aebde1ba92519dab2420207ed5abb6333e3f88f0496",
+  "request_options": {
+    "timeout_seconds": 1800
+  },
+  "font_sha256": {
+    "GmarketSansTTFBold.ttf": "ff7c354dd1a324e4cecc1223c4f71e74fa81be7027e0c7f6324c475909cacefc",
+    "GmarketSansTTFLight.ttf": "7e8e8c70349ed94acf3ea4c6962a56417fdfa0a8803bc6cf9dc36324d5656849",
+    "GmarketSansTTFMedium.ttf": "c6b9a2c10bfdb55975948ce191f9cf638955b5cfdc99149969add5b579262fc1",
+    "HBATANG.TTF": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+    "HMKMRHD.TTF": "950272dc7af1fb7cdd4c33f74f0619256b9ac84d5d3815f1c295b590bd2243e2",
+    "KoPubWorld Batang Bold.ttf": "72122f815cad001c97269bb99337647336b5597d2c3f749a49fb879c9e6ae9ff",
+    "KoPubWorld Batang Light.ttf": "e3ee21a86b6a6728c567a95aaebd8883480f27ce4f230207b0d7266b5cb3fb18",
+    "KoPubWorld Batang Medium.ttf": "f2c31ffd195ea0fe74c9e720592930ed528c52ee7876baffaeff24d42c133d6d",
+    "KoPubWorld Dotum Bold.ttf": "896a4952ab3c28108c095c638548989a82295cf644bcced1d4c53f5616a90db6",
+    "KoPubWorld Dotum Light.ttf": "069494cce21a4222c88e537f256b6f46fee209375aba769f82431b2d382bc84f",
+    "KoPubWorld Dotum Medium.ttf": "6269624bd0c5ae8746a8e731b8087f056088af930a7bbc0efb76902bf732a293"
+  },
+  "additional_font_sha256": [
+    "f40f958a1dd2310490030505337433de9244d5d8b30b3ae2bc8592689cdbc2c8",
+    "9d0ccb452d2d1b3f585b0179a52be072db95b2a05cd9e47f9be76e594a15fe57",
+    "2d9a6fc7545efc7eef039c1134ebead1c981bec47b5caafe3239e28b50de09ee",
+    "af6268b76ab738e0d8a7ffaa149480d949898443dc11560f9262c3d3c1893834",
+    "7a7c63f2c8394dd85870dd22734a2fb479ced783b913141445adf0c8e9b99ebc"
+  ],
+  "fixed": {
+    "source_commit": "094db08e0691b60ac1f6b0b88924007d24aa940c",
+    "native_sha256": "709a9e27e55f4808a332f334ef461458e8faefd7b7c338b2d79682ed84e8d13a",
+    "wasm_sha256": "f2ea5756536b40832a71e0353b32d814e4f52bad0933a707169db3ee76afddf2"
+  },
+  "devel": {
+    "source_commit": "a9d15578607feb54139c52fb5f0808f01454e95c",
+    "native_sha256": "9d4c6c90484940484a3f0ce75ddaf9713194a7bc99a0d6daf7d3b8830c6c791e",
+    "wasm_sha256": "941270140a18a5503d7d6618c3dc5481a3a5eeaca64fa5221795b9b6f53a22de"
+  }
+}

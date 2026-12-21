@@ -1,0 +1,123 @@
+{
+  "schema_version": 2,
+  "key": "local",
+  "provenance": {
+    "hwp": {
+      "path": "output/issue-triage-20261219/batch-003/r4-final/7484-wasm-r3/local-reopen-2.hwpx",
+      "sha256": "0d1f732639466e0ff74ed9fc9be6c32c4afef82d062fecbe31a3f40c393d6d3d"
+    },
+    "pdf": {
+      "path": "pdf/issue7484/wrap-repro-edited-2024.pdf",
+      "sha256": "5494ea7be610f86156025c5d86dd601a831e4d32aeb4603b6286ffdb3accc0ee"
+    },
+    "git_head": "9924f997cbca3adf21caeca5b1462320ce854ae4",
+    "sweep_script": {
+      "path": "scripts/visual_sweep.py",
+      "sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb"
+    },
+    "image_decoding": {
+      "alpha_background": "#ffffff",
+      "script_sha256": "319623fb7f2f32c82a006c2170ba580d02f1a93c1d0b910a48d5fa3a0b2ecfa6",
+      "pillow_version": "12.3.0",
+      "pillow_core_sha256": "ee754300d3bda6413b80ddabe3a7ed7b419e1b0468bf2830e2b19fe68f14be42",
+      "zlib_version": "1.3.1.zlib-ng"
+    },
+    "svg_rasterizer": null,
+    "pdf_rasterizer": {
+      "program": "pypdfium2",
+      "backend": "pdfium",
+      "policy": "pdfium_smooth_rgb_exact_dpi_v2",
+      "antialias": {
+        "text": true,
+        "image": true,
+        "path": true
+      },
+      "coordinate_transform": {
+        "scale": "dpi/72 on both axes",
+        "buffer_extent": "ceil(page_points*dpi/72)",
+        "annotations": true
+      },
+      "script_sha256": "07c52ba9c3bf83d0d8554ea73e22ee441dc79b4009fcd1a130bad00d25f56030",
+      "available": true,
+      "executable": "/Users/tsjang/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/bin/python3.12",
+      "executable_sha256": "dcebc9a450a63fcc1801995f64c59705dd5eaddb26bcd817b7bfcee5d9b7300e",
+      "library": "/Users/tsjang/rhwp/venv/lib/python3.12/site-packages/pypdfium2_raw/libpdfium.dylib",
+      "library_sha256": "33c98063af28c0b7cbf8227f4422bf5c15942df2455cf7f0a5dce3dc601d52b0",
+      "version": "153.0.7999.0",
+      "wrapper_version": "5.13.0",
+      "version_exit_code": 0
+    },
+    "comparison_profile": "print",
+    "rhwp_binary": {
+      "configured": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-003/r4-final/candidate/rhwp",
+      "path": "output/issue-triage-20261219/batch-003/r4-final/candidate/rhwp",
+      "sha256": "d5bd205f4106eea8061787f787d050c14980df6a4f859ed130694bdf5e41b779"
+    },
+    "raster_backend": "wasm-canvas2d",
+    "png_exporter_sha256": "57f6a3ef8b3563edbb7865a295cfb7c693e3831facaf2e212c1d17a48056e4b3",
+    "layout_generation": "2024",
+    "wasm": {
+      "files": [
+        {
+          "path": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-003/r4-final/candidate/wasm-pkg/rhwp.js",
+          "sha256": "ac1d85a0471c20b3929d06c49e199b40c0819c4ffaf389a08b1fd73b31b9abee"
+        },
+        {
+          "path": "/Users/tsjang/rhwp/output/issue-triage-20261219/batch-003/r4-final/candidate/wasm-pkg/rhwp_bg.wasm",
+          "sha256": "ee65c70daa5ffc033d10045168528bfaeffd60c3510c361dfc41e421b68df528"
+        }
+      ],
+      "exporter_sha256": "ebcdb7963e53661795e0678181131c936021ab7ef6cbed5f09abac0d41ddaa6f",
+      "font_registration_sha256": "1e1ea69321114bd6d8878e583932972655ae95687fb25b93edd651809f5bcc27",
+      "comparison_profile": "print",
+      "font_policy": "document embedded glyph resources; requested Canvas families supplied once per worker",
+      "render_tree": "WASM getPageRenderTree"
+    },
+    "font_supply": {
+      "mode": "direct-font-programs",
+      "source": "explicit",
+      "files": [
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HANBatang.ttf",
+          "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+        },
+        {
+          "path": "/Users/tsjang/Library/Fonts/hancom-windows-font/HANBatangB.ttf",
+          "sha256": "0d355f9766ffd1c7ec7648260611ddea9e12ea3c610423e552d52b921fc0f29f"
+        }
+      ]
+    }
+  },
+  "dpi": 96,
+  "pixel_diff_threshold": 32,
+  "font_mismatch_evidence": null,
+  "requested_pages": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "requested_page_shards": [
+    [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ]
+  ],
+  "run_state": "complete",
+  "document_page_counts": {
+    "rhwp": 9,
+    "pdf": 9
+  }
+}

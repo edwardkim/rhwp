@@ -16,7 +16,7 @@ use super::{footnote_separator_length_px, LayoutEngine, ParagraphVerticalSpacing
 use crate::model::bin_data::BinDataContent;
 use crate::model::control::Control;
 use crate::model::footnote::{FootnoteShape, NumberFormat};
-use crate::model::paragraph::Paragraph;
+use crate::model::paragraph::{LineSeg, Paragraph};
 use crate::model::shape::{
     Caption, CaptionDirection, CommonObjAttr, HorzAlign, TextWrap, VertAlign, VertRelTo,
 };
@@ -347,6 +347,7 @@ fn footnote_composed_with_number(
             number.text = " ".to_string();
             number.display_text = Some(number_text.trim_end().to_string());
             number.footnote_marker = number_marker;
+            crate::renderer::composer::keep_label_out_of_symbol_slot(&mut number);
             pieces.push(number);
             if local + 1 < chars.len() {
                 let mut after = run;
@@ -367,6 +368,7 @@ fn footnote_composed_with_number(
             number.footnote_marker = number_marker;
             number.char_overlap = None;
             number.inserted_control_text = true;
+            crate::renderer::composer::keep_label_out_of_symbol_slot(&mut number);
             line.runs.insert(0, number);
         }
     }
@@ -1083,12 +1085,23 @@ impl LayoutEngine {
                 ..ImageNode::new(bin_data_id, image_data)
             })
         };
-        let img_node = RenderNode::new(
+        let mut img_node = RenderNode::new(
             img_id,
             node_type,
             BoundingBox::new(adjusted_pic_x, pic_y, pic_width, pic_height),
         );
 
+        // 어울림 그림과 표가 같은 단에서 겹치면 둘 다 문서의 개체 순서로 그린다.
+        // 그림에 층 정보가 없으면 뒤에 삽입한 그림도 표보다 먼저 그려진다.
+        if !picture.common.treat_as_char
+            && picture.common.text_wrap == crate::model::shape::TextWrap::Square
+        {
+            img_node.set_layer(Self::render_layer_from_common(
+                &picture.common,
+                para_index,
+                control_index,
+            ));
+        }
         parent_node.children.push(img_node);
         let mut content_bottom = pic_y + pic_height;
 
@@ -1939,6 +1952,7 @@ impl LayoutEngine {
         styles: &ResolvedStyleSet,
         fragment: Option<FootnoteFragment>,
         number_drawn: bool,
+        last_note_paragraph: bool,
         selected: std::ops::Range<usize>,
         relative_y: f64,
         area_width: f64,
@@ -1970,7 +1984,19 @@ impl LayoutEngine {
                 )
                 .max(0.0);
             }
-            if selected.end == composed.lines.len().max(1) {
+            let terminal_saved_note = last_note_paragraph
+                && fragment.is_none()
+                && self.profile.get().hwp5_stored_pagination_layout()
+                && !self.profile.get().session_edited()
+                && !para.stored_text_partition_is_dirty()
+                && para.controls.is_empty()
+                && !para.line_segs.is_empty()
+                && para.line_segs.len() == composed.lines.len()
+                && para
+                    .line_segs
+                    .iter()
+                    .all(|line| line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0);
+            if selected.end == composed.lines.len().max(1) && !terminal_saved_note {
                 spacing.after = style.map_or(0.0, |style| style.spacing_after).max(0.0);
             }
         }
@@ -2124,7 +2150,7 @@ impl LayoutEngine {
         let mut total = origin_y;
         let mut flat_line = 0usize;
         let mut number_drawn = false;
-        for para in paragraphs {
+        for (index, para) in paragraphs.iter().enumerate() {
             let composed = compose_footnote_paragraph(para, area_width, styles, self.dpi);
             let line_count = composed.lines.len().max(1);
             let para_start = flat_line;
@@ -2140,6 +2166,7 @@ impl LayoutEngine {
                 styles,
                 fragment,
                 number_drawn,
+                index + 1 == paragraphs.len(),
                 selected_start..selected_end,
                 total,
                 area_width,
@@ -2284,6 +2311,7 @@ impl LayoutEngine {
                     styles,
                     fn_ref.fragment,
                     number_drawn,
+                    p_idx + 1 == fn_paras.len(),
                     selected_start..selected_end,
                     y - fn_area.y,
                     fn_area.width,

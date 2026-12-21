@@ -115,12 +115,13 @@ fn print_jpeg_plan<'a>(
     if !nominal_width.is_finite() || nominal_width <= 0.0 {
         return None;
     }
-    let quality = if mime == "image/jpeg" {
-        // 원본 JPEG의 품질은 정수 화면 폭이 아닌 실제 인쇄 폭(pt)으로 정한다.
-        // 1px 미만 절삭도 팔레트 품질 경계(70→71)를 바꿀 수 있다.
-        super::print_codec::requested_quality(target.width * 72.0 / dpi, width)
+    let source_width = source_window.map_or(width, |[left, _, right, _]| right - left);
+    // 원본 RGB를 전송하는 BMP와 JPEG는 실제 인쇄 폭(pt)과 전송 창의
+    // 픽셀 폭으로 품질을 구한다. 먼저 화면 폭을 정수로 잘라 버리면
+    // 1px 미만 차이로 양자화 표와 팔레트 경계까지 달라진다.
+    let quality = if mime == "image/jpeg" || retain_rgb {
+        super::print_codec::requested_quality(target.width * 72.0 / dpi, source_width)
     } else {
-        let source_width = source_window.map_or(width, |[left, _, right, _]| right - left);
         (75.0 * nominal_width / f64::from(source_width))
             .floor()
             .clamp(35.0, 75.0) as u8

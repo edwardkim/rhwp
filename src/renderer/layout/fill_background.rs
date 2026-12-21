@@ -22,8 +22,34 @@ pub(super) fn paragraph_fill_line_index(para: Option<&Paragraph>, mut index: usi
     index
 }
 
+// 바둑판식 채우기는 셀에서 잘리기 전의 그림 크기로 반복한다.
+// EMF의 Frame은 0.01mm 단위이므로 원본 장치의 픽셀 좌표로 변환한다.
+fn emf_tile_size(
+    data: &[u8],
+    mode: crate::model::style::ImageFillMode,
+    dpi: f64,
+) -> Option<(f64, f64)> {
+    use crate::model::style::ImageFillMode::{
+        TileAll, TileHorzBottom, TileHorzTop, TileVertLeft, TileVertRight,
+    };
+    if !matches!(
+        mode,
+        TileAll | TileHorzTop | TileHorzBottom | TileVertLeft | TileVertRight
+    ) || crate::renderer::image_resolver::detect_image_mime_type(data) != "image/x-emf"
+    {
+        return None;
+    }
+    let mut cursor = crate::emf::parser::Cursor::new(data);
+    cursor.peek_record_header().ok()?;
+    let (_, _, width, height) = crate::emf::Header::read(&mut cursor).ok()?.device_frame()?;
+    // 한 픽셀도 없는 프레임은 반복 단위로 쓰지 않는다.
+    let scale = dpi / 96.0;
+    (width >= 1.0 && height >= 1.0).then_some((width * scale, height * scale))
+}
+
 impl LayoutEngine {
     pub(super) fn border_fill_background_nodes(
+        &self,
         tree: &mut PageLayoutContext,
         style: Option<&ResolvedBorderStyle>,
         bounds: BoundingBox,
@@ -56,6 +82,7 @@ impl LayoutEngine {
                     tree.next_id(),
                     RenderNodeType::Image(ImageNode {
                         fill_mode: Some(fill.fill_mode),
+                        original_size: emf_tile_size(&bytes, fill.fill_mode, self.dpi),
                         brightness,
                         contrast,
                         effect: fill.effect,

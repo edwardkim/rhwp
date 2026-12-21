@@ -77,6 +77,40 @@ pub(super) fn extend(tools: &mut Vec<serde_json::Value>) {
             &["schemaVersion", "source", "image", "section", "paragraph", "offset", "x", "y", "width", "height", "binDataId", "ctrl", "table", "row", "col", "cellPara", "cellCtrl", "dryRun", "changedPages", "output", "outputFormat", "verify"],
         ),
         tool_with_optional_args(
+            "hwp_replace_image",
+            "기존 본문 또는 표 칸 그림의 이미지를 교체한다. 그림 틀 크기, 위치, 소속 및 캡션은 유지하고 새 이미지 전체를 틀에 맞춘다. 본문은 section/paragraph/ctrl, 칸은 table/row/col/cellPara/ctrl로 지정한다.",
+            serde_json::json!({
+                "type": "object",
+                "properties": {
+                    "path": { "type": "string" },
+                    "image": { "type": "string" },
+                    "section": { "type": "integer", "minimum": 0 },
+                    "paragraph": { "type": "integer", "minimum": 0 },
+                    "ctrl": { "type": "integer", "minimum": 0 },
+                    "table": { "type": "integer", "minimum": 0 },
+                    "row": { "type": "integer", "minimum": 0 },
+                    "col": { "type": "integer", "minimum": 0 },
+                    "cellPara": { "type": "integer", "minimum": 0 },
+                    "output": { "type": "string" },
+                    "dryRun": { "type": "boolean" }
+                },
+                "required": ["path", "image", "ctrl"],
+            }),
+            "edit",
+            serde_json::json!(["edit", "replace-image", "{path}", "--image", "{image}", "--ctrl", "{ctrl}", "--json"]),
+            serde_json::json!([
+                { "when": "section", "args": ["--section", "{section}"] },
+                { "when": "paragraph", "args": ["--para", "{paragraph}"] },
+                { "when": "table", "args": ["--table", "{table}"] },
+                { "when": "row", "args": ["--row", "{row}"] },
+                { "when": "col", "args": ["--col", "{col}"] },
+                { "when": "cellPara", "args": ["--cell-para", "{cellPara}"] },
+                { "when": "output", "args": ["-o", "{output}"] },
+                { "when": "dryRun", "args": ["--dry-run"] }
+            ]),
+            &["schemaVersion", "source", "image", "section", "paragraph", "ctrl", "table", "row", "col", "cellPara", "cellCtrl", "binDataId", "dryRun", "changedPages", "output", "outputFormat", "verify"],
+        ),
+        tool_with_optional_args(
             "hwp_delete_picture",
             "본문 그림 컨트롤을 지운다. section/para/ctrl 은 0 기준. 코어 delete_picture_control_native 배선.",
             serde_json::json!({

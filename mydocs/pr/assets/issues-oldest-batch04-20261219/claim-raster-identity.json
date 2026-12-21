@@ -1,0 +1,146 @@
+[
+  {
+    "backend": "native",
+    "key": "issue7587-track_change_deleted_sections_no_scripts",
+    "previous_minimum": 99.84,
+    "final_minimum": 99.84,
+    "all_identical": true,
+    "pages": [
+      {
+        "page": 1,
+        "previous_sha256": "2ad18003f07abf7980ebbed1126555371f6917975d19d1fed8fc84d8e76c5957",
+        "final_sha256": "2ad18003f07abf7980ebbed1126555371f6917975d19d1fed8fc84d8e76c5957",
+        "identical": true
+      },
+      {
+        "page": 2,
+        "previous_sha256": "b210b15f84ba34bb93ef0de7b91f0496ef0f33e7fbe663a094da6a99f3ceb8ae",
+        "final_sha256": "b210b15f84ba34bb93ef0de7b91f0496ef0f33e7fbe663a094da6a99f3ceb8ae",
+        "identical": true
+      }
+    ]
+  },
+  {
+    "backend": "native",
+    "key": "issue7623-issue7623_no_scripts",
+    "previous_minimum": 100.0,
+    "final_minimum": 100.0,
+    "all_identical": true,
+    "pages": [
+      {
+        "page": 1,
+        "previous_sha256": "3d3ca6006ce4ee84703aebc0d1ee3f556ba863f1d92a61dcb21136ae78001327",
+        "final_sha256": "3d3ca6006ce4ee84703aebc0d1ee3f556ba863f1d92a61dcb21136ae78001327",
+        "identical": true
+      }
+    ]
+  },
+  {
+    "backend": "native",
+    "key": "issue7500-tac_table_host_spaces",
+    "previous_minimum": 100.0,
+    "final_minimum": 100.0,
+    "all_identical": true,
+    "pages": [
+      {
+        "page": 1,
+        "previous_sha256": "24d5da6e6188af4f689f890581dc70418283266b14ac1dea1e71bd61afefdc48",
+        "final_sha256": "24d5da6e6188af4f689f890581dc70418283266b14ac1dea1e71bd61afefdc48",
+        "identical": true
+      }
+    ]
+  },
+  {
+    "backend": "native",
+    "key": "issue7500-picture_band_cell_spaces",
+    "previous_minimum": 100.0,
+    "final_minimum": 100.0,
+    "all_identical": true,
+    "pages": [
+      {
+        "page": 1,
+        "previous_sha256": "7a674a4023dade183db80cd16b0db8f449d3922340d6e629d39f0d3811994d25",
+        "final_sha256": "7a674a4023dade183db80cd16b0db8f449d3922340d6e629d39f0d3811994d25",
+        "identical": true
+      },
+      {
+        "page": 2,
+        "previous_sha256": "de6949dd442d9dd7050abf68856c108da229227928684b076beb51da3d40b7a2",
+        "final_sha256": "de6949dd442d9dd7050abf68856c108da229227928684b076beb51da3d40b7a2",
+        "identical": true
+      }
+    ]
+  },
+  {
+    "backend": "wasm",
+    "key": "issue7587-track_change_deleted_sections_no_scripts",
+    "previous_minimum": 99.79,
+    "final_minimum": 99.79,
+    "all_identical": true,
+    "pages": [
+      {
+        "page": 1,
+        "previous_sha256": "054d98bb9dbcb8e49cad0cd382d3a9d424d25138cf2a2cfa5f670033ea11e1ed",
+        "final_sha256": "054d98bb9dbcb8e49cad0cd382d3a9d424d25138cf2a2cfa5f670033ea11e1ed",
+        "identical": true
+      },
+      {
+        "page": 2,
+        "previous_sha256": "c8c2b7ec8df924d1ff5c2ed2f0cc14034763b1e01c43f21f0f93e0cbfb2518e3",
+        "final_sha256": "c8c2b7ec8df924d1ff5c2ed2f0cc14034763b1e01c43f21f0f93e0cbfb2518e3",
+        "identical": true
+      }
+    ]
+  },
+  {
+    "backend": "wasm",
+    "key": "issue7623-issue7623_no_scripts",
+    "previous_minimum": 100.0,
+    "final_minimum": 100.0,
+    "all_identical": true,
+    "pages": [
+      {
+        "page": 1,
+        "previous_sha256": "54208c6bcb3a95680221b5061ec797776618aabc0019d123d5e26f1c4e8c5a0c",
+        "final_sha256": "54208c6bcb3a95680221b5061ec797776618aabc0019d123d5e26f1c4e8c5a0c",
+        "identical": true
+      }
+    ]
+  },
+  {
+    "backend": "wasm",
+    "key": "issue7500-tac_table_host_spaces",
+    "previous_minimum": 100.0,
+    "final_minimum": 100.0,
+    "all_identical": true,
+    "pages": [
+      {
+        "page": 1,
+        "previous_sha256": "ab0781b9f73d7081e2158b3d616f5c72a90c16628a686793aaa9bc46e0239bf6",
+        "final_sha256": "ab0781b9f73d7081e2158b3d616f5c72a90c16628a686793aaa9bc46e0239bf6",
+        "identical": true
+      }
+    ]
+  },
+  {
+    "backend": "wasm",
+    "key": "issue7500-picture_band_cell_spaces",
+    "previous_minimum": 100.0,
+    "final_minimum": 100.0,
+    "all_identical": true,
+    "pages": [
+      {
+        "page": 1,
+        "previous_sha256": "6de45196816352550a829fa258547cb062662abe62bf9ab663198d30b7b8c5e3",
+        "final_sha256": "6de45196816352550a829fa258547cb062662abe62bf9ab663198d30b7b8c5e3",
+        "identical": true
+      },
+      {
+        "page": 2,
+        "previous_sha256": "441f2d87c4eaaf0cf7ca52144668bddee280d60631b63acac97618e8e27c4353",
+        "final_sha256": "441f2d87c4eaaf0cf7ca52144668bddee280d60631b63acac97618e8e27c4353",
+        "identical": true
+      }
+    ]
+  }
+]

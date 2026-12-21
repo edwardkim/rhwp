@@ -1,0 +1,23 @@
+[
+  {
+    "path": "mydocs/pr/assets/consumer-price-proposal/handbook-native.tsv",
+    "submitted_sha256": "280777dbf3a6e56df074f3924abf14042b7badea426ec412d050c4a55e08f6d7",
+    "normalized_sha256": "261cbaa3c053a992e7058701416c4b38fb504bef61e8df22e44e5c5e7fb9a590",
+    "rows": 384,
+    "changed_crlf": 384
+  },
+  {
+    "path": "mydocs/pr/assets/consumer-price-proposal/native.tsv",
+    "submitted_sha256": "e2ada9d1cd91d36bc61167e8b3d02e35f86d2d22770799b9957be549acefaf75",
+    "normalized_sha256": "922e35d7efa51ab470cb658431e6a5904227a8143144d4ff3679a7e982e4a2eb",
+    "rows": 3,
+    "changed_crlf": 3
+  },
+  {
+    "path": "mydocs/pr/assets/consumer-price-proposal/wasm.tsv",
+    "submitted_sha256": "e0f73d1fefa218bb637efe95203002691d478cf461a606e6013a1bbe1cc5a582",
+    "normalized_sha256": "2ae292a86a052dac55a1e5c7a4ccaa276f78a1285e7aa64f47897fb574c6670c",
+    "rows": 3,
+    "changed_crlf": 3
+  }
+]

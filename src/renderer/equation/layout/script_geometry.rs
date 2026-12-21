@@ -65,6 +65,10 @@ impl EqLayout {
         sub: &LayoutBox,
         fs: f64,
     ) -> (f64, f64) {
+        if self.legacy_ole {
+            let y = base.baseline + (fs * 3.0 / 16.0).round() - sub.baseline;
+            return (y, base.height.max(y + sub.height));
+        }
         if self.implicit_legacy_font {
             // 독립 10/20pt Print의 한글·수학 본체와 첨자 사이 논리 기준선을 구분한다.
             let shift = if super::implicit_legacy::has_cjk(base) {

@@ -1,0 +1,10 @@
+{
+  "head": "98313b3bb3d0fe22c0d0e3ce3b2780fe239b56f5",
+  "native_build_source": "85e4305ad4a8c849a7d66e308a93464755b3edde",
+  "wasm_build_source": "9924f997cbca3adf21caeca5b1462320ce854ae4",
+  "artifact_sha256": {
+    "rhwp": "d5bd205f4106eea8061787f787d050c14980df6a4f859ed130694bdf5e41b779",
+    "wasm-pkg/rhwp_bg.wasm": "ee65c70daa5ffc033d10045168528bfaeffd60c3510c361dfc41e421b68df528",
+    "wasm-pkg/rhwp.js": "ac1d85a0471c20b3929d06c49e199b40c0819c4ffaf389a08b1fd73b31b9abee"
+  }
+}

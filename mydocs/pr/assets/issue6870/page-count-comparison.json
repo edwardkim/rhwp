@@ -1,0 +1,10 @@
+{
+  "base_source": "b92932c176d99ec3f2d7e8f441d19b2c7fca0354",
+  "base_native_pages": 4,
+  "base_wasm_pages": 4,
+  "hancom_print_pages": 3,
+  "candidate_native_pages": 3,
+  "candidate_wasm_pages": 3,
+  "base_tsv_scope": "비교 가능 1~3쪽만 진단, 전체 쪽수 불일치 자체가 실패",
+  "rebase_product_tree_identical": true
+}

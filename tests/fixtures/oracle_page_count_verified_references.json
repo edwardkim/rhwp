@@ -22,6 +22,15 @@
       }
     },
     {
+      "sample": "samples/docs1169/spectrum.hwp",
+      "source_sha256": "30274d35d8ab0c2008f4da0d2801a6ee9c2599c107bc63e99b9a6609892348b0",
+      "pdf": "pdf/docs1169/spectrum-2024.pdf",
+      "pdf_sha256": "f16e3873dfc805c7c51426218863e57cd8b9af936e77d521690b8ce758bdc429",
+      "pages": 5,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/integration-20261218-10501-10510-10512/claims/spectrum/native/silhouette.tsv"
+    },
+    {
       "sample": "samples/hwpspec.hwp",
       "source_sha256": "64df877f3c4accda0111ecf39d837da889741bb821b220cf61b6c126dc88364d",
       "pdf": "pdf/issue7772/hwpspec-hancom-one-up-2024.pdf",
@@ -37,6 +46,62 @@
         "wasm": {
           "tsv": "mydocs/pr/assets/issue7772/hwpspec-wasm.tsv",
           "sha256": "0b1c1cb3fe554efa3d7b4e2023458095ffac078c9539cf043c9f6397312798d9"
+        }
+      }
+    },
+    {
+      "sample": "samples/issue10486/cheongju-taxi-p29-30.hwp",
+      "source_sha256": "befcafdd76f3fd3760718ad7e9083821cdd4bc21befd8c1578f40ad07a332d8d",
+      "pdf": "pdf/issue10486/cheongju-taxi-p29-30-hancom2020.pdf",
+      "pdf_sha256": "3e275a2ed137ba05f10f232e1157afeaaea5b8f9f2663249a91c4d653d360971",
+      "pages": 3,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/integration-20261218-10501-10510-10512/claims/taxi/native/silhouette.tsv"
+    },
+    {
+      "sample": "samples/issue10486/cheongju-taxi-report-173p.hwp",
+      "source_sha256": "6d049fbb7e55f418174dbbea28097c801048b66882f5bd4479acb033297e2f2c",
+      "pdf": "pdf/issue10486/cheongju-taxi-report-173p-2020.pdf",
+      "pdf_sha256": "ba8b22876eebc11b3f0c1b6462de007f64f5efb94c6096931546b8a54224dc87",
+      "pages": 173,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/integration-20261218-10501-10510-10512/claims/taxi-full/native/silhouette.tsv"
+    },
+    {
+      "sample": "samples/issue10506/teacher-eval-survey-p12-13.hwp",
+      "source_sha256": "383ffefd9e3dcead24f16225552852af06e5ce81b37201f01e6b63d353d16d91",
+      "pdf": "pdf/issue10506/teacher-eval-survey-p12-13-hancom2020.pdf",
+      "pdf_sha256": "9a2b58f7c78ecda309e80605b99c81051d32315686f3571830f890fdbe2f17f3",
+      "pages": 4,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/integration-20261218-10501-10510-10512/claims/teacher-eval-survey-p12-13/native/silhouette.tsv",
+      "logical_page_comparison": {
+        "native": {
+          "tsv": "mydocs/pr/assets/integration-20261218-10501-10510-10512/claims/teacher-eval-survey-p12-13/native/silhouette.tsv",
+          "sha256": "7f348f48ab87bd4961f97d5a29e161ef29bff4defc1cc9d6d01de81084900179"
+        },
+        "wasm": {
+          "tsv": "mydocs/pr/assets/integration-20261218-10501-10510-10512/claims/teacher-eval-survey-p12-13/wasm/silhouette.tsv",
+          "sha256": "7c16c4400c40860dc2562a8a25bd79877cf65174f8601bdc9ca7376061768d6c"
+        }
+      }
+    },
+    {
+      "sample": "samples/issue10506/teacher-eval-survey-table-p19.hwp",
+      "source_sha256": "da89968c87e0841e14fa87f23e2691d0da53384244f3e35f1d1fd065dffb150d",
+      "pdf": "pdf/issue10506/teacher-eval-survey-table-p19-hancom2020.pdf",
+      "pdf_sha256": "b1c99f300bc4ba1e5776d655e2bbb0b224a03dba1a1d480f1310ce4c4d3bb1e1",
+      "pages": 3,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/integration-20261218-10501-10510-10512/claims/teacher-eval-survey-table-p19/native/silhouette.tsv",
+      "logical_page_comparison": {
+        "native": {
+          "tsv": "mydocs/pr/assets/integration-20261218-10501-10510-10512/claims/teacher-eval-survey-table-p19/native/silhouette.tsv",
+          "sha256": "b43797af30aff43dd5d42de51f6cab7f713c0b8c8222353b5a356ceff14ec84d"
+        },
+        "wasm": {
+          "tsv": "mydocs/pr/assets/integration-20261218-10501-10510-10512/claims/teacher-eval-survey-table-p19/wasm/silhouette.tsv",
+          "sha256": "6b6c986c99f0b5163e21cf4988202ce1e72bdbf999a3478abe4867b54486aa92"
         }
       }
     },
@@ -1130,6 +1195,431 @@
       "pages": 2,
       "provenance": "desktop_hancom_print",
       "evidence": "mydocs/pr/assets/issue_9702/integration/hwpx-native-silhouette.tsv"
+    },
+    {
+      "sample": "samples/issue6805/repro_floating_pic.hwpx",
+      "source_sha256": "1bcddc21514a1236d5f64994549d278cafd97d21954485a415e2c12b9d638d6a",
+      "pdf": "pdf/issue6805/repro_floating_pic-2020.pdf",
+      "pdf_sha256": "3d32b6b55ee7ca348989e6d4e3a818e3690bfa8bd8afe04e435fddee4c603a9f",
+      "pages": 6,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/issue6805/README.md"
+    },
+    {
+      "sample": "samples/issue6565/four-inline-tables.hwpx",
+      "source_sha256": "863c81c21ffb322ed7bb2ee02785c23fea5c5b8d08d08046d1c463d3d767421e",
+      "pdf": "pdf/issue6565/four-inline-tables-2020.pdf",
+      "pdf_sha256": "995d706376b036bf852c25ea90747e91616080b704ad56ba1f1446eddf7a3d98",
+      "pages": 1,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/issue6565/native/silhouette.tsv"
+    },
+    {
+      "sample": "samples/issue6870/repro_floating_table.hwpx",
+      "source_sha256": "c0e3e00fc0cb820784ad1daa3a77b1926c5f68e09f16bef5996097af87259241",
+      "pdf": "pdf/issue6870/repro_floating_table-2020.pdf",
+      "pdf_sha256": "2a7797e7ed0f2ecce88193bee7f99540d3356690595fb9cf965f73b52481c2f8",
+      "pages": 3,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/issue6870/native/silhouette.tsv"
+    },
+    {
+      "sample": "samples/issue6907/grouped-later-master.hwpx",
+      "source_sha256": "7ea4cfe209b152bd054936ee581d6916fc78ad14d92eac10693a01c7b2a484a1",
+      "pdf": "pdf/issue6907/grouped-later-master-2024.pdf",
+      "pdf_sha256": "87bf27f5e4b00cf9d8b4e6fbfb0ce9c9b84637d1a3fe452f79b15f9540fdf2c1",
+      "pages": 2,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/issue6907/candidate/native/grouped-later-master/silhouette.tsv"
+    },
+    {
+      "sample": "samples/issue6907/grouped-without-refs.hwpx",
+      "source_sha256": "d118faa9a1512e268d5346f7ba77e0712031e92146493bea426294ab3ed010d2",
+      "pdf": "pdf/issue6907/grouped-without-refs-2024.pdf",
+      "pdf_sha256": "d30e9b81852bca58fdbadc7c153dccbd19bc03525b1b119b4e9834535d56b32a",
+      "pages": 2,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/issue6907/candidate/native/grouped-without-refs/silhouette.tsv"
+    },
+    {
+      "sample": "samples/issue10528/self_employed_ecosystem_report.hwp",
+      "source_sha256": "4d10599fbf30b8cd65fc37e5f1efe34f5de1c62d1a28ca70664f9a72827105ce",
+      "pdf": "pdf/issue10528/self_employed_ecosystem_report-2020.pdf",
+      "pdf_sha256": "0889bf5b01688ebfb42e56c3dde64ba40aff4f1432ce3b2bb4b6c3e245e55396",
+      "pages": 130,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/integration_20261219_10534_10535/pr10535/self-employed/native/silhouette.tsv",
+      "logical_page_comparison": {
+        "native": {
+          "tsv": "mydocs/pr/assets/integration_20261219_10534_10535/pr10535/self-employed/native/silhouette.tsv",
+          "sha256": "f63d4e41c3f0d8c545c9103fd3e194f6fd512813756b2451067bfe7ed6b9b2f6"
+        },
+        "wasm": {
+          "tsv": "mydocs/pr/assets/integration_20261219_10534_10535/pr10535/self-employed/wasm/silhouette.tsv",
+          "sha256": "49ab75e23a37aa4386779647bce98e5244519f35d8a7924e24805139a6e9a7f6"
+        }
+      }
+    },
+    {
+      "sample": "samples/issue7826/개원중(2023-1-2-F-1) - B(42.7) - 상(16명).hwpx",
+      "source_sha256": "a04002efb53ddb23e95b6f45b75deccfc8d810d32033f3d107241d17919366b8",
+      "pdf": "pdf/issue7826/7826-2020.pdf",
+      "pdf_sha256": "05051eb67f3e188c06bb74e202e27e4dc46a6bc9bb9d577f3a03053736edc15d",
+      "pages": 9,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/issues-oldest-batch06-20261219/cases/7826-gulim/native/silhouette.tsv",
+      "logical_page_comparison": {
+        "native": {
+          "tsv": "mydocs/pr/assets/issues-oldest-batch06-20261219/cases/7826-gulim/native/silhouette.tsv",
+          "sha256": "35d506fee0b52848e75a300f77248f18fdd409118618299f0035d61a5befdba4"
+        },
+        "wasm": {
+          "tsv": "mydocs/pr/assets/issues-oldest-batch06-20261219/cases/7826-gulim/wasm/silhouette.tsv",
+          "sha256": "fb5c9ac9610b3c0e84c8bfe939795da52df73e1d17ce895b886834bca26170b9"
+        }
+      }
+    },
+    {
+      "sample": "samples/issue8084/8084-r2-edited.hwp",
+      "source_sha256": "f375a2b22e56b0aa74cd6cda33ed4b227304dbfa9fab73053ab954cf3fd6cd12",
+      "pdf": "pdf/issue8084/8084-r2-edited-2020.pdf",
+      "pdf_sha256": "047abc49f24312bc261e64b8cb8501c46844164bae6eaab31f5f724b6733c7aa",
+      "pages": 7,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/issues-oldest-batch06-20261219/cases/8084-edited/native/silhouette.tsv",
+      "logical_page_comparison": {
+        "native": {
+          "tsv": "mydocs/pr/assets/issues-oldest-batch06-20261219/cases/8084-edited/native/silhouette.tsv",
+          "sha256": "04a7e280637cf842b190f8c7978f149e30d3cc0625014f90650234041e3a1502"
+        },
+        "wasm": {
+          "tsv": "mydocs/pr/assets/issues-oldest-batch06-20261219/cases/8084-edited/wasm/silhouette.tsv",
+          "sha256": "04a7e280637cf842b190f8c7978f149e30d3cc0625014f90650234041e3a1502"
+        }
+      }
+    },
+    {
+      "sample": "samples/issue7282/kgs-paper-template-dummy_no_scripts.hwp",
+      "source_sha256": "15177325df31d27bba3ab07ff7ab5b85eebfe38f94402b9e41c34033259e2a79",
+      "pdf": "pdf/issue7282/kgs-paper-template-dummy_no_scripts-2020.pdf",
+      "pdf_sha256": "fbea25214b4a3a3e3d2d032d2bbd9d87933a7fdc2b43fcd2b79fd933f685a2b8",
+      "pages": 3,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/issues-oldest-batch06-20261219/cases/kgs/native/silhouette.tsv",
+      "logical_page_comparison": {
+        "native": {
+          "tsv": "mydocs/pr/assets/issues-oldest-batch06-20261219/cases/kgs/native/silhouette.tsv",
+          "sha256": "486954de5dde5b6d9779730fd7ddd98f120b04eb0707a9df3cad0936332a0cb8"
+        },
+        "wasm": {
+          "tsv": "mydocs/pr/assets/issues-oldest-batch06-20261219/cases/kgs/wasm/silhouette.tsv",
+          "sha256": "6ed10216a0ce3a3083e977f3b25358d7008cb344a5b4b01587a1a2bc751f3edd"
+        }
+      }
+    },
+    {
+      "sample": "samples/issue7535/g3_0927.hwpx",
+      "source_sha256": "e1b3ab54a44165084999fc94ba22367a554582427137621a61fce9731949f63e",
+      "pdf": "pdf/issue7535/g3_0927-2024.pdf",
+      "pdf_sha256": "09a0dd2fd48857b42eec3e8f17a6d3eab583280f5e6a933ede15bd526b323f11",
+      "pages": 6,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/issues-oldest-batch06-20261219/cases/7535a/native/silhouette.tsv",
+      "logical_page_comparison": {
+        "native": {
+          "tsv": "mydocs/pr/assets/issues-oldest-batch06-20261219/cases/7535a/native/silhouette.tsv",
+          "sha256": "cdcf3e026b8de27abee1649a14fc0767bd3b6d02806046e34dcc9164c24df91f"
+        },
+        "wasm": {
+          "tsv": "mydocs/pr/assets/issues-oldest-batch06-20261219/cases/7535a/wasm/silhouette.tsv",
+          "sha256": "cdcf3e026b8de27abee1649a14fc0767bd3b6d02806046e34dcc9164c24df91f"
+        }
+      }
+    },
+    {
+      "sample": "samples/issue7535/g3_05.hwpx",
+      "source_sha256": "334993532a8122943ad4f3cfdef35157917d5a5cee5b3bd6172d3d340c719752",
+      "pdf": "pdf/issue7535/g3_05-2024.pdf",
+      "pdf_sha256": "6475d5d40a2265c5001e02ecab83588000d4b2d6b63324c561d7d8ffc0a16737",
+      "pages": 6,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/issues-oldest-batch06-20261219/cases/7535b/native/silhouette.tsv",
+      "logical_page_comparison": {
+        "native": {
+          "tsv": "mydocs/pr/assets/issues-oldest-batch06-20261219/cases/7535b/native/silhouette.tsv",
+          "sha256": "cdcf3e026b8de27abee1649a14fc0767bd3b6d02806046e34dcc9164c24df91f"
+        },
+        "wasm": {
+          "tsv": "mydocs/pr/assets/issues-oldest-batch06-20261219/cases/7535b/wasm/silhouette.tsv",
+          "sha256": "cdcf3e026b8de27abee1649a14fc0767bd3b6d02806046e34dcc9164c24df91f"
+        }
+      }
+    },
+    {
+      "sample": "samples/issue7536/g3.hwpx",
+      "source_sha256": "1705e92f50dcd544fa4c6172b6a09ed9f27fac1459e460be052349e03098eb10",
+      "pdf": "pdf/issue7536/g3-2024.pdf",
+      "pdf_sha256": "972f36fdfb1041bfe206f8314e8d26f9b8827866440975fd664234bb565e9659",
+      "pages": 6,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/issues-oldest-batch06-20261219/cases/7536/native/silhouette.tsv",
+      "logical_page_comparison": {
+        "native": {
+          "tsv": "mydocs/pr/assets/issues-oldest-batch06-20261219/cases/7536/native/silhouette.tsv",
+          "sha256": "cdcf3e026b8de27abee1649a14fc0767bd3b6d02806046e34dcc9164c24df91f"
+        },
+        "wasm": {
+          "tsv": "mydocs/pr/assets/issues-oldest-batch06-20261219/cases/7536/wasm/silhouette.tsv",
+          "sha256": "cdcf3e026b8de27abee1649a14fc0767bd3b6d02806046e34dcc9164c24df91f"
+        }
+      }
+    },
+    {
+      "sample": "samples/issue7537/ent_out.hwpx",
+      "source_sha256": "122b0404c986afe66df4dcf1e53e5eaea64a3129674d5ccb131b6a28a1d78a11",
+      "pdf": "pdf/issue7537/ent_out-2024.pdf",
+      "pdf_sha256": "14feb63b3bf090b70e7b2ffe15acdc06e4aa6ddcea4b9ddc009a9011bc6d548a",
+      "pages": 6,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/issues-oldest-batch06-20261219/cases/7537/native/silhouette.tsv",
+      "logical_page_comparison": {
+        "native": {
+          "tsv": "mydocs/pr/assets/issues-oldest-batch06-20261219/cases/7537/native/silhouette.tsv",
+          "sha256": "cdcf3e026b8de27abee1649a14fc0767bd3b6d02806046e34dcc9164c24df91f"
+        },
+        "wasm": {
+          "tsv": "mydocs/pr/assets/issues-oldest-batch06-20261219/cases/7537/wasm/silhouette.tsv",
+          "sha256": "cdcf3e026b8de27abee1649a14fc0767bd3b6d02806046e34dcc9164c24df91f"
+        }
+      }
+    },
+    {
+      "sample": "samples/payment-notice/notice.hwp",
+      "source_sha256": "4d124d82456fc50c532067a992d10f7ac8d1939074906053038021ee746235c5",
+      "pdf": "pdf/payment-notice/notice-2024.pdf",
+      "pdf_sha256": "50e91c41c4e50e8373a5cde88c236081984c8ca3d81f8688ac573a4d3a39ec44",
+      "pages": 1,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/issues-oldest-batch06-20261219/cases/10540-notice/native/silhouette.tsv",
+      "logical_page_comparison": {
+        "native": {
+          "tsv": "mydocs/pr/assets/issues-oldest-batch06-20261219/cases/10540-notice/native/silhouette.tsv",
+          "sha256": "986a0b62cd22d43909fa3bca1257b95a11d7985707fa83f124d2703da8f149fb"
+        },
+        "wasm": {
+          "tsv": "mydocs/pr/assets/issues-oldest-batch06-20261219/cases/10540-notice/wasm/silhouette.tsv",
+          "sha256": "986a0b62cd22d43909fa3bca1257b95a11d7985707fa83f124d2703da8f149fb"
+        }
+      }
+    },
+    {
+      "sample": "samples/register-paper-table/register.hwp",
+      "source_sha256": "505ec2e5623184ff8f446c6e32b8a787b8613379988d52214890342c0fc7feff",
+      "pdf": "pdf/register-paper-table/register-2024.pdf",
+      "pdf_sha256": "f436b960f3038359b6bddf884ee1cca46cdeb0711c1cd3b6c185d80c3ae5d150",
+      "pages": 2,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/issues-oldest-batch06-20261219/cases/10541-register/native/silhouette.tsv",
+      "logical_page_comparison": {
+        "native": {
+          "tsv": "mydocs/pr/assets/issues-oldest-batch06-20261219/cases/10541-register/native/silhouette.tsv",
+          "sha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690"
+        },
+        "wasm": {
+          "tsv": "mydocs/pr/assets/issues-oldest-batch06-20261219/cases/10541-register/wasm/silhouette.tsv",
+          "sha256": "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690"
+        }
+      }
+    },
+    {
+      "sample": "samples/issue7793/7793-body.hwpx",
+      "source_sha256": "e42967753fdcc3d799334d9f2f02e24d0a945568a8214a7c352e4dcc6243a18a",
+      "pdf": "pdf/issue7793/7793-body-2024.pdf",
+      "pdf_sha256": "9843893bac1efffb1923f2eb2edf2d1c890e89e199b67868e9321a354449b992",
+      "pages": 1,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/issues-oldest-batch06-20261219/cases/7793-body/native/silhouette.tsv",
+      "logical_page_comparison": {
+        "native": {
+          "tsv": "mydocs/pr/assets/issues-oldest-batch06-20261219/cases/7793-body/native/silhouette.tsv",
+          "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+        },
+        "wasm": {
+          "tsv": "mydocs/pr/assets/issues-oldest-batch06-20261219/cases/7793-body/wasm/silhouette.tsv",
+          "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+        }
+      }
+    },
+    {
+      "sample": "samples/issue7793/7793-center.hwpx",
+      "source_sha256": "09ccdd9549bb9af6b480eea6b95bf1cb3a367084934e9bd200641a56093fefda",
+      "pdf": "pdf/issue7793/7793-center-2024.pdf",
+      "pdf_sha256": "e364aa784df7d178b7aa81014200dacf200466bcc7ac544827b591b932d1ee77",
+      "pages": 1,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/issues-oldest-batch06-20261219/cases/7793-center/native/silhouette.tsv",
+      "logical_page_comparison": {
+        "native": {
+          "tsv": "mydocs/pr/assets/issues-oldest-batch06-20261219/cases/7793-center/native/silhouette.tsv",
+          "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+        },
+        "wasm": {
+          "tsv": "mydocs/pr/assets/issues-oldest-batch06-20261219/cases/7793-center/wasm/silhouette.tsv",
+          "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+        }
+      }
+    },
+    {
+      "sample": "samples/issue7793/7793-cell.hwpx",
+      "source_sha256": "426a276710356680e3bed484a0ad56c1e7a9dca46c4b8aaac654d0f763959321",
+      "pdf": "pdf/issue7793/7793-cell-2024.pdf",
+      "pdf_sha256": "784270d17634017b53dd94c0ad55a197e38b388c58962211c4b92bc74ba7998e",
+      "pages": 1,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/issues-oldest-batch06-20261219/cases/7793-cell/native/silhouette.tsv",
+      "logical_page_comparison": {
+        "native": {
+          "tsv": "mydocs/pr/assets/issues-oldest-batch06-20261219/cases/7793-cell/native/silhouette.tsv",
+          "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+        },
+        "wasm": {
+          "tsv": "mydocs/pr/assets/issues-oldest-batch06-20261219/cases/7793-cell/wasm/silhouette.tsv",
+          "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+        }
+      }
+    },
+    {
+      "sample": "samples/issue7282/wide_paper_table_two_columns.hwp",
+      "source_sha256": "2400c5a5dd0e6d734d422cea83597c6216341584814e973fc477c37637bb8150",
+      "pdf": "pdf/issue7282/wide_paper_table_two_columns-2020.pdf",
+      "pdf_sha256": "53c2a848ee52b4e5d51e85d1c0d82af57a6fd3fd64b31f9b3595f72b43be3bc3",
+      "pages": 2,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/issues-oldest-batch06-20261219/cases/7282-wide/native/silhouette.tsv",
+      "logical_page_comparison": {
+        "native": {
+          "tsv": "mydocs/pr/assets/issues-oldest-batch06-20261219/cases/7282-wide/native/silhouette.tsv",
+          "sha256": "38032f484fe23c1a30149bfd9b01ddb3c053e6bc9a2fff2412fb700096e01951"
+        },
+        "wasm": {
+          "tsv": "mydocs/pr/assets/issues-oldest-batch06-20261219/cases/7282-wide/wasm/silhouette.tsv",
+          "sha256": "38032f484fe23c1a30149bfd9b01ddb3c053e6bc9a2fff2412fb700096e01951"
+        }
+      }
+    },
+    {
+      "sample": "samples/issue7535/7535-edited.hwpx",
+      "source_sha256": "e9c72ef60231d74978a05dc2167f89b4b57a3d6a46776c921a777e3f7089e957",
+      "pdf": "pdf/issue7535/7535-edited-2024.pdf",
+      "pdf_sha256": "ade44b0f70776e9eb38a1723ecb1818697762f3c9efd9aa7b40092aec095b644",
+      "pages": 5,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/issues-oldest-batch06-20261219/cases/7535-edited/native/silhouette.tsv",
+      "logical_page_comparison": {
+        "native": {
+          "tsv": "mydocs/pr/assets/issues-oldest-batch06-20261219/cases/7535-edited/native/silhouette.tsv",
+          "sha256": "651306476c87a371f9fe4a04366e2fc908ec9241fb4ab9918c6652f0cee0ac50"
+        },
+        "wasm": {
+          "tsv": "mydocs/pr/assets/issues-oldest-batch06-20261219/cases/7535-edited/wasm/silhouette.tsv",
+          "sha256": "651306476c87a371f9fe4a04366e2fc908ec9241fb4ab9918c6652f0cee0ac50"
+        }
+      }
+    },
+    {
+      "sample": "samples/issue7536/7536-edited.hwpx",
+      "source_sha256": "4a3cb9f9cb2051469791a59d7b4c0a7bcf74aab6a14e5ca13d7be63feca96331",
+      "pdf": "pdf/issue7536/7536-edited-2024.pdf",
+      "pdf_sha256": "b6445008c7211cc0d27aa17e1ae3e89cacf0950a77c3a61316483ec2b9639ab6",
+      "pages": 6,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/issues-oldest-batch06-20261219/cases/7536-edited/native/silhouette.tsv",
+      "logical_page_comparison": {
+        "native": {
+          "tsv": "mydocs/pr/assets/issues-oldest-batch06-20261219/cases/7536-edited/native/silhouette.tsv",
+          "sha256": "cdcf3e026b8de27abee1649a14fc0767bd3b6d02806046e34dcc9164c24df91f"
+        },
+        "wasm": {
+          "tsv": "mydocs/pr/assets/issues-oldest-batch06-20261219/cases/7536-edited/wasm/silhouette.tsv",
+          "sha256": "cdcf3e026b8de27abee1649a14fc0767bd3b6d02806046e34dcc9164c24df91f"
+        }
+      }
+    },
+    {
+      "sample": "samples/issue8143/extended-alphabetic.hwpx",
+      "source_sha256": "c81166c50fd8db60e5be3bf8123429669f260af360ec8493b46dd82956946f62",
+      "pdf": "pdf/issue8143/extended-alphabetic-2024.pdf",
+      "pdf_sha256": "2808b4cb8890264eda5c5a88419b66b5123fc6046866c7ff40f50122aef7082f",
+      "pages": 1,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/issues-oldest-batch07-20261220/cases/8143/native/candidate/silhouette.tsv",
+      "logical_page_comparison": {
+        "native": {
+          "tsv": "mydocs/pr/assets/issues-oldest-batch07-20261220/cases/8143/native/candidate/silhouette.tsv",
+          "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+        },
+        "wasm": {
+          "tsv": "mydocs/pr/assets/issues-oldest-batch07-20261220/cases/8143/wasm/candidate/silhouette.tsv",
+          "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+        }
+      }
+    },
+    {
+      "sample": "samples/issue8320/hancom-affect-spacing-135.hwpx",
+      "source_sha256": "73dcd6f1ea4834b40b472bc767c8ee237dac04f6f065eea73b79ceb81c865b7f",
+      "pdf": "pdf/issue8320/hancom-affect-spacing-135-2024.pdf",
+      "pdf_sha256": "024847134ff57594080f7eb16667cad84644e9df7e5ac2bd370a8957739bc5b8",
+      "pages": 1,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/issues-oldest-batch07-20261220/cases/8320/native/candidate/silhouette.tsv",
+      "logical_page_comparison": {
+        "native": {
+          "tsv": "mydocs/pr/assets/issues-oldest-batch07-20261220/cases/8320/native/candidate/silhouette.tsv",
+          "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+        },
+        "wasm": {
+          "tsv": "mydocs/pr/assets/issues-oldest-batch07-20261220/cases/8320/wasm/candidate/silhouette.tsv",
+          "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+        }
+      }
+    },
+    {
+      "sample": "samples/issue8322/cell-floating-table.hwpx",
+      "source_sha256": "f43c72ec73e8ee09390df2cde2191e3a865a357974e9d61387b7b04720b9fccc",
+      "pdf": "pdf/issue8322/cell-floating-table-2024.pdf",
+      "pdf_sha256": "6eec549c083981f221d2313e6d8b3eed2b45746810bb36e468d3f1301e0811a9",
+      "pages": 1,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/issues-oldest-batch07-20261220/cases/8322/native/candidate/silhouette.tsv",
+      "logical_page_comparison": {
+        "native": {
+          "tsv": "mydocs/pr/assets/issues-oldest-batch07-20261220/cases/8322/native/candidate/silhouette.tsv",
+          "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+        },
+        "wasm": {
+          "tsv": "mydocs/pr/assets/issues-oldest-batch07-20261220/cases/8322/wasm/candidate/silhouette.tsv",
+          "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+        }
+      }
+    },
+    {
+      "sample": "samples/issue8323/nested-group-textbox.hwpx",
+      "source_sha256": "fa9658439e7ae2b961594727a5ee317b0e239f3f6796313c0b45941073cef564",
+      "pdf": "pdf/issue8323/nested-group-textbox-2024.pdf",
+      "pdf_sha256": "eaf3d85fb33a46b6e05baaf015c6e0e71961883ac7a0cd1c256f36a065939a59",
+      "pages": 1,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/issues-oldest-batch07-20261220/cases/8323/native/candidate/silhouette.tsv",
+      "logical_page_comparison": {
+        "native": {
+          "tsv": "mydocs/pr/assets/issues-oldest-batch07-20261220/cases/8323/native/candidate/silhouette.tsv",
+          "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+        },
+        "wasm": {
+          "tsv": "mydocs/pr/assets/issues-oldest-batch07-20261220/cases/8323/wasm/candidate/silhouette.tsv",
+          "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+        }
+      }
     }
   ]
 }

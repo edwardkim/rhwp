@@ -243,6 +243,29 @@ def run(library, document):
             same_pixels(cold_pixels, target.pixels(), "cold versus warm cache")
             assert repeated["tileCache"]["hits"] > first["tileCache"]["hits"]
             assert repeated["tileCache"]["canonicalReplays"] == first["tileCache"]["canonicalReplays"]
+            # The first four 128px tiles also cover a 32px scroll. Move far
+            # enough to miss the next row while retaining both old rows.
+            view += 1
+            stamp = configure(worker, info, view=view)
+            before = cached.info()
+            scrolled = render_pair(target, direct, cached, stamp, [placement(snapshot, 0, -96)],
+                                   "partial miss on integer scroll")
+            same_pixels(pixel_region(cold_pixels, 0, 96, 256, 96),
+                        pixel_region(target.pixels(), 0, 0, 256, 96),
+                        "partial miss preserves cached overlap and seams")
+            previous, current = before["tileCache"], scrolled["tileCache"]
+            assert current["hits"] - previous["hits"] == 4, current
+            assert current["misses"] - previous["misses"] == 2, current
+            assert current["canonicalReplays"] == previous["canonicalReplays"] + 1, current
+            assert current["viewportFallbacks"] == previous["viewportFallbacks"], current
+            cold_nodes = first["canonicalLayerNodesReplayed"]
+            assert before["canonicalLayerNodesReplayed"] == cold_nodes, before
+            partial_nodes = scrolled["canonicalLayerNodesReplayed"] - cold_nodes
+            # A picture hit visits only the root of each nonempty replay plane.
+            assert 0 < partial_nodes <= 4 and partial_nodes < cold_nodes, (cold_nodes, partial_nodes)
+            assert cached.info()["canonicalLayerNodesReplayed"] == scrolled["canonicalLayerNodesReplayed"]
+            target.comparisons.append({"case": "canonical tree visits", "cold": cold_nodes,
+                                       "partialMiss": partial_nodes})
             for label, pages in transformed_pages(snapshot):
                 view += 1
                 stamp = configure(worker, info, view=view)

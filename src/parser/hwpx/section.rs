@@ -49,7 +49,15 @@ use super::HwpxError;
 
 /// section*.xml을 파싱하여 Section 모델로 변환한다.
 pub fn parse_hwpx_section(xml: &str) -> Result<Section, HwpxError> {
-    let mut section = Section::default();
+    // A section fragment without secPr opens at Hancom's default A4 page
+    // geometry. Explicit section attributes continue to replace the fallback.
+    let mut section = Section {
+        section_def: SectionDef {
+            page_def: PageDef::a4_default(),
+            ..SectionDef::default()
+        },
+        ..Section::default()
+    };
     let mut reader = Reader::from_str(xml);
     let mut buf = Vec::new();
 
@@ -681,6 +689,65 @@ impl Drop for SectionLinesegScope {
     }
 }
 
+/// Keep an unsupported art object on its original paragraph slot, without
+/// interpreting its style or applying untrusted markup as a drawing command.
+fn parse_text_art(
+    start: &quick_xml::events::BytesStart<'_>,
+    reader: &mut Reader<&[u8]>,
+    self_closing: bool,
+) -> Result<Control, HwpxError> {
+    let name = start.name().as_ref().to_owned();
+    let mut tag = start.to_owned();
+    let namespace_key = name
+        .split_once(':')
+        .map(|(prefix, _)| format!("xmlns:{prefix}"))
+        .unwrap_or_else(|| "xmlns".to_owned());
+    if namespace_key != "xmlns:hp"
+        && !tag
+            .attributes()
+            .flatten()
+            .any(|attr| attr.key.as_ref() == namespace_key.as_str())
+    {
+        tag.push_attribute((
+            namespace_key.as_str(),
+            "http://www.hancom.co.kr/hwpml/2011/paragraph",
+        ));
+    }
+    let mut writer = quick_xml::Writer::new(Vec::new());
+    if self_closing {
+        writer
+            .write_event(Event::Empty(tag))
+            .map_err(|error| HwpxError::XmlError(error.to_string()))?;
+    } else {
+        writer
+            .write_event(Event::Start(tag.clone()))
+            .map_err(|error| HwpxError::XmlError(error.to_string()))?;
+        let mut depth = 1usize;
+        while depth > 0 {
+            let event = reader
+                .read_event()
+                .map_err(|error| HwpxError::XmlError(error.to_string()))?;
+            match &event {
+                Event::Start(_) => depth += 1,
+                Event::End(_) => depth -= 1,
+                Event::Eof | Event::DocType(_) | Event::Decl(_) => {
+                    return Err(HwpxError::XmlError("invalid textart subtree".to_owned()))
+                }
+                _ => {}
+            }
+            writer
+                .write_event(event)
+                .map_err(|error| HwpxError::XmlError(error.to_string()))?;
+        }
+    }
+    let xml = String::from_utf8(writer.into_inner())
+        .map_err(|error| HwpxError::XmlError(error.to_string()))?;
+    Ok(Control::Unknown(crate::model::control::UnknownControl {
+        ctrl_id: 0,
+        text_art_xml: Some(xml),
+    }))
+}
+
 fn parse_paragraph(
     e: &quick_xml::events::BytesStart,
     reader: &mut Reader<&[u8]>,
@@ -869,6 +936,11 @@ fn parse_paragraph_body(
                         push_object_slot_placeholder(&mut text_parts);
                         para.controls.push(Control::Table(Box::new(table)));
                     }
+                    b"textart" => {
+                        let control = parse_text_art(ce, reader, false)?;
+                        push_object_slot_placeholder(&mut text_parts);
+                        para.controls.push(control);
+                    }
                     b"pic" => {
                         // 이미지 파싱
                         let pic = parse_picture(ce, reader)?;
@@ -1042,6 +1114,11 @@ fn parse_paragraph_body(
                         char_shape_changes.push((utf16_pos, current_char_shape_id));
                     }
                     // 줄바꿈은 hp:t의 인라인 요소로만 처리한다.
+                    b"textart" => {
+                        let control = parse_text_art(ce, reader, true)?;
+                        push_object_slot_placeholder(&mut text_parts);
+                        para.controls.push(control);
+                    }
                     b"softHyphen" => {
                         text_parts.push("\n".to_string());
                     }
@@ -1147,6 +1224,9 @@ fn parse_paragraph_body(
             // 텍스트에는 들어가지 않는다. fieldRange는 visual_text 좌표를 쓰므로 여기서
             // 센티널 길이를 더하면 그 뒤 fieldBegin/fieldEnd가 두 글자 밀린다.
             TITLE_MARK_PART_IGNORE | TITLE_MARK_PART_KEEP => {}
+            // [#9685] 형광펜 표지도 같은 센티널이다. 시작 표지는 색 값까지 9글자라, 세면 저장할
+            // 때마다 그 뒤 필드 범위가 밀리고 늘어난다.
+            p if p.starts_with(MARKPEN_BEGIN_PART_PREFIX) || p == MARKPEN_END_PART => {}
             _ => {
                 visible_char_idx += part.chars().count();
             }
@@ -1285,15 +1365,8 @@ fn parse_paragraph_body(
 
         if break_type != 0 {
             para.raw_break_type = break_type;
-            para.column_type = if break_type & 0x04 != 0 {
-                crate::model::paragraph::ColumnBreakType::Page
-            } else if break_type & 0x08 != 0 {
-                crate::model::paragraph::ColumnBreakType::Column
-            } else if break_type & 0x01 != 0 {
-                crate::model::paragraph::ColumnBreakType::Section
-            } else {
-                crate::model::paragraph::ColumnBreakType::MultiColumn
-            };
+            para.column_type =
+                crate::model::paragraph::ColumnBreakType::from_raw_break_type(break_type);
         }
     }
 
@@ -7159,6 +7232,7 @@ fn parse_equation(
         raw_ctrl_seal: None,
         unpositioned_host_frame_seal: None,
         legacy_source_frame_seal: None,
+        implicit_source_frame: None,
     };
     equation.retain_legacy_source_frame();
     Ok(Control::Equation(Box::new(equation)))

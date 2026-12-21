@@ -1,0 +1,29 @@
+[
+  {
+    "name": "above",
+    "result": "{\"ok\":true,\"rowCount\":3,\"colCount\":2}"
+  },
+  {
+    "name": "below",
+    "result": "{\"ok\":true,\"rowCount\":3,\"colCount\":2}"
+  },
+  {
+    "name": "twice",
+    "result": [
+      "{\"ok\":true,\"rowCount\":3,\"colCount\":2}",
+      "{\"ok\":true,\"rowCount\":4,\"colCount\":2}"
+    ]
+  },
+  {
+    "name": "delete",
+    "result": "{\"ok\":true,\"rowCount\":1,\"colCount\":2}"
+  },
+  {
+    "name": "split",
+    "result": "{\"ok\":true,\"cellCount\":5}"
+  },
+  {
+    "name": "merge",
+    "result": "{\"ok\":true,\"cellCount\":1}"
+  }
+]

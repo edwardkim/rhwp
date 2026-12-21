@@ -1,0 +1,14 @@
+{
+  "original_source_head": "5c516b1e72973d49a6d8c7761eb30d356408aefd",
+  "candidate_native_head": "158bfb2db3a7f4568800aabb18360e33179eb228",
+  "candidate_wasm_head": "4f642d980e3c064f6f836b9078751215a4d269d7",
+  "original_binary": "8cfea803136440ddde0312720fe2088dfc3d0491e38dc9935785d0cc84517978",
+  "original_wasm": "b6661851365fcd4a3d21b733ce89aac4014187fe9af6a53d09cf51e01b49b61a",
+  "candidate_binary": "fae155a289942b0920c10e7f8446e2f0b1d15b7b60c9ede41ff14c1239c66c5b",
+  "candidate_wasm": "8bd069f04e4dcc958f6128d51e852d8281e61a8e0f74f6f71f197b713674273d",
+  "native_build_seconds": 239,
+  "build_environment": "macOS arm64, native-skia release-test, fresh web/no-opt WASM; cargo jobs 8; shared target/pr-review serial builds",
+  "source_input_sha_verified": true,
+  "wasm_compile_seconds": 620,
+  "wasm_build_seconds": 623
+}

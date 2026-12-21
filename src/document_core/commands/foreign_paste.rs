@@ -11,7 +11,7 @@ use crate::model::control::Control;
 use crate::model::document::Document;
 use crate::model::event::DocumentEvent;
 use crate::model::image::Picture;
-use crate::model::paragraph::{CharShapeRef, Paragraph};
+use crate::model::paragraph::{CharShapeRef, ColumnBreakType, Paragraph};
 use crate::model::shape::ShapeObject;
 use crate::model::style::HeadType;
 use crate::renderer::composer::restamp_indentation;
@@ -28,7 +28,7 @@ impl crate::document_core::DocumentCore {
     /// 2. **참조 재작성** — 외부 문단과 그 컨트롤(표 셀·그림·도형·캡션·각주·머리말 …)이
     ///    물고 있는 id 를 대응표로 전부 바꾼다. 재귀로 들어가지 않으면 셀 안 글자가
     ///    엉뚱한 글꼴로 그려진다.
-    /// 3. **삽입** — `paste_internal_native` 와 같은 방식으로 커서에서 문단을 나눠 끼우고
+    /// 3. **삽입** — 글자와 인라인 개체를 하나씩 세는 논리 캐럿에서 문단을 나눠 끼우고
     ///    reflow · vpos 재계산 · 재구성을 돌린다.
     ///
     /// 반환: `{"ok":true,"paraIdx":N,"charOffset":M}` 형태의 JSON 문자열.
@@ -109,8 +109,15 @@ impl crate::document_core::DocumentCore {
             ctx.paragraphs(&mut foreign_paras);
         }
         // 구역 정의(secd)·단 정의(cold)는 본문 한가운데 놓일 수 없으므로 떼어낸다.
-        for para in &mut foreign_paras {
+        for (index, para) in foreign_paras.iter_mut().enumerate() {
             strip_section_scoped_controls(para);
+            // 후속 구역의 시작은 대상 구역 안에서 명시적인 쪽 경계가 된다.
+            // SectionDef가 없는 상태로 Section 표식을 남기면 HWPX 저장에서 사라진다.
+            if index > 0 && para.column_type == ColumnBreakType::Section {
+                para.column_type = ColumnBreakType::Page;
+                para.raw_break_type = (para.raw_break_type & !0x01) | 0x04;
+                para.page_break_synthesized = false;
+            }
         }
         // 외부/HTML 붙여넣기는 메모 본문을 싣지 않는다. 앵커만 남기면 본문 없는
         // 메모 필드가 되므로 필드를 떼고 글자만 남긴다.
@@ -172,7 +179,10 @@ impl crate::document_core::DocumentCore {
 
             let target = &mut self.document.sections[section_idx].paragraphs[para_idx];
             let caret_base = super::text_editing::insertion_caret_base(target, char_offset);
-            let inserted_at = target.insert_text_from_paragraph(char_offset, &foreign_paras[0]);
+            let (text_offset, after_control) =
+                super::super::helpers::logical_to_text_offset(target, char_offset);
+            let inserted_at = target.insert_text_at_caret(text_offset, &text, after_control);
+            target.inherit_inserted_text_controls(&foreign_paras[0], inserted_at);
             self.apply_clipboard_char_shapes(
                 section_idx,
                 para_idx,

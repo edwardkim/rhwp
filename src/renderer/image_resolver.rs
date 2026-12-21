@@ -3,6 +3,7 @@ use std::io::Cursor;
 
 mod print_alpha;
 mod print_alpha_2024;
+pub(crate) use print_alpha_2024::single_pixel_transfer_frame;
 mod print_alpha_core;
 mod print_alpha_device;
 mod print_crop;
@@ -174,6 +175,7 @@ enum Conversion {
         contrast: i8,
     },
     WmfSvg,
+    OleWmfSvg,
     WmfPictureTone {
         brightness: i8,
         contrast: i8,
@@ -342,10 +344,28 @@ pub(crate) fn wmf_svg_player(enhanced: Option<&[u8]>) -> crate::wmf::converter::
 
 /// WMF 바이트를 SVG로 변환한다. 실패 시 None 반환.
 pub(crate) fn convert_wmf_to_svg(data: &[u8]) -> Option<Vec<u8>> {
+    convert_wmf(data, false)
+}
+
+/// Placeable OLE의 목적 extent는 WMF 창을 투영한다. 글자 셀이나 외곽선이
+/// 그 창보다 조금 크다는 이유로 전체 본체를 축소하지 않는다.
+pub(crate) fn convert_ole_wmf_to_svg(data: &[u8]) -> Option<Vec<u8>> {
+    convert_wmf(data, data.starts_with(&[0xD7, 0xCD, 0xC6, 0x9A]))
+}
+
+fn convert_wmf(data: &[u8], fixed_window: bool) -> Option<Vec<u8>> {
     use crate::wmf::converter::WMFConverter;
-    memoized(Conversion::WmfSvg, data, || {
+    let conversion = if fixed_window {
+        Conversion::OleWmfSvg
+    } else {
+        Conversion::WmfSvg
+    };
+    memoized(conversion, data, || {
         let enhanced = crate::parser::ole_container::emf_from_wmf_comment_chunks(data);
-        let player = wmf_svg_player(enhanced.as_deref());
+        let mut player = wmf_svg_player(enhanced.as_deref());
+        if fixed_window {
+            player = player.with_fixed_window();
+        }
         let converter = WMFConverter::new(data, player);
         let fallback = converter.run().ok()?;
         // 표준 WMFC만 복원한다. 알 수 없는 escape나 불완전한 EMF+를 부분 표시하지 않는다.

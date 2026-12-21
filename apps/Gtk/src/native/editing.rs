@@ -83,6 +83,21 @@ pub(super) struct EditorInfo {
     selection: Option<Selection>,
 }
 
+impl EditorInfo {
+    fn check_paste_target(&self, page: u32, (source, selection): &(Page, Selection)) -> Result<()> {
+        // A queued caret move can change the selection without advancing the revision.
+        ensure!(
+            source.index == page
+                && source.document.target == self.document.target
+                && source.document.font_generation == self.document.font_generation
+                && self.selection.as_ref() == Some(selection)
+                && self.composition_id.is_none(),
+            "붙여넣을 위치가 변경되었습니다. 다시 시도해 주세요."
+        );
+        Ok(())
+    }
+}
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum PointSelection {
     Caret,
@@ -147,7 +162,10 @@ pub enum Edit {
     Clipboard {
         cut: bool,
     },
-    Paste(String),
+    Paste {
+        target: (Page, Selection),
+        text: String,
+    },
 }
 
 pub struct EditReceipt {
@@ -155,6 +173,12 @@ pub struct EditReceipt {
     pub editor: EditorView,
     pub clipboard: Option<String>,
     pub error: Option<String>,
+}
+
+impl EditReceipt {
+    pub fn save_completed(&self) -> bool {
+        self.error.is_none() && !self.editor.dirty && !self.editor.composing
+    }
 }
 
 impl Worker {
@@ -312,7 +336,10 @@ impl Worker {
             Edit::Clipboard { cut } => {
                 json!({"op": if cut { "cutSelection" } else { "copySelection" }})
             }
-            Edit::Paste(text) => json!({"op": "pasteText", "text": text}),
+            Edit::Paste { target, text } => {
+                info.check_paste_target(page, &target)?;
+                json!({"op": "pasteText", "text": text})
+            }
             Edit::Accessible(..) | Edit::FinishComposition { .. } | Edit::Point { .. } => {
                 unreachable!()
             }
@@ -478,8 +505,76 @@ impl Worker {
 }
 
 #[cfg(test)]
-mod word_tests {
+mod tests {
     use super::*;
+
+    #[test]
+    fn only_a_clean_acknowledged_save_can_resume_a_document_transition() {
+        let mut receipt = EditReceipt {
+            page: Page {
+                document: serde_json::from_value(json!({
+                    "documentId": 1, "revision": 2, "fontGeneration": 3, "pageCount": 1,
+                }))
+                .unwrap(),
+                index: 0,
+                size: super::super::PageSize {
+                    width: 100.0,
+                    height: 200.0,
+                },
+            },
+            editor: EditorView::default(),
+            clipboard: None,
+            error: Some("원본이 외부에서 바뀌었습니다.".into()),
+        };
+        assert!(!receipt.save_completed());
+        receipt.error = None;
+        receipt.editor.dirty = true;
+        assert!(!receipt.save_completed());
+        receipt.editor.dirty = false;
+        receipt.editor.composing = true;
+        assert!(!receipt.save_completed());
+        receipt.editor.composing = false;
+        assert!(receipt.save_completed());
+    }
+
+    #[test]
+    fn pending_paste_requires_the_original_selection_and_idle_ime() {
+        let mut info: EditorInfo = serde_json::from_value(json!({
+            "documentId": 1, "revision": 2, "fontGeneration": 3, "pageCount": 2,
+            "isDirty": false,
+            "selection": {
+                "anchor": {"section": 0, "paragraph": 1, "scalarOffset": 0, "cellPath": []},
+                "focus": {"section": 0, "paragraph": 1, "scalarOffset": 4, "cellPath": []}
+            }
+        }))
+        .unwrap();
+        let page = Page {
+            document: info.document,
+            index: 0,
+            size: super::super::PageSize {
+                width: 100.0,
+                height: 200.0,
+            },
+        };
+        let target = (page, info.selection.clone().unwrap());
+        info.check_paste_target(0, &target).unwrap();
+        assert!(info.check_paste_target(1, &target).is_err());
+        info.selection.as_mut().unwrap().anchor.scalar_offset = 4;
+        assert!(info.check_paste_target(0, &target).is_err());
+        info.selection = Some(target.1.clone());
+        info.composition_id = Some(7);
+        assert!(info.check_paste_target(0, &target).is_err());
+        info.composition_id = None;
+        info.document.font_generation += 1;
+        assert!(info.check_paste_target(0, &target).is_err());
+        info.document = page.document;
+        info.document.target.revision += 1;
+        assert!(info.check_paste_target(0, &target).is_err());
+        info.document = page.document;
+        info.document.target.document_id += 1;
+        assert!(info.check_paste_target(0, &target).is_err());
+    }
+
     #[test]
     fn unicode_boundaries_keep_native_scalar_offsets_and_table_position() {
         let position = Position {

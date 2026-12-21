@@ -1,0 +1,18 @@
+{
+  "base_reference": "25036b860d62d9ab1fa9a55805fe1931296e90f5",
+  "latest_devel": "a9d15578607feb54139c52fb5f0808f01454e95c",
+  "base_binary_sha256": "b5034fc64bb6859031b8ca557e6834ad027fc6a923ac25584e74cf30f1f5331f",
+  "base_pages": 3,
+  "prior_integrated_pages": 3,
+  "pdf_pages": 2,
+  "base_raw": [
+    {
+      "page": 2,
+      "sha256": "68906bf2f7fa108f09b265b02654efb4517a1e40b1aadd0e1eaf26d14b4166d8"
+    },
+    {
+      "page": 3,
+      "sha256": "5e09897305b63250fb9de93a0340a1af3427bc1eb68132a1c094c5f40ba8312c"
+    }
+  ]
+}

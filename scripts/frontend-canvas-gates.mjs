@@ -66,7 +66,11 @@ export async function runBrowserSuites(url, output, withStudio, env = process.en
   }
   const tasks = [runCanvas()];
   if (withStudio) {
-    tasks.push(suite('undo-depth-issue5769.test.mjs', shared), suite('responsive.test.mjs', shared));
+    tasks.push(
+      suite('undo-depth-issue5769.test.mjs', shared),
+      suite('responsive.test.mjs', shared),
+      suite('save-shortcut-browser-default.test.mjs', shared),
+    );
   }
   const results = await Promise.allSettled(tasks);
   const errors = results.filter(r => r.status === 'rejected').map(r => r.reason);

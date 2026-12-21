@@ -84,6 +84,8 @@ fn fallback_program_does_not_borrow_verified_tracking_in_centered_layout() {
         ("딸기", "Strawberry"),
         ("Strawberry", "Strawberry"),
         ("신명 중고딕", "Sinmyeong Junggothic"),
+        ("한양견명조", "HY Gyeonmyeongjo"),
+        ("HY Gyeonmyeongjo", "HY Gyeonmyeongjo"),
     ] {
         for size in [1200, 1800, 2400] {
             let regular = render(source, 2, family, CFF, "가 가", size, false);
@@ -127,6 +129,7 @@ fn fallback_program_does_not_borrow_verified_tracking_in_centered_layout() {
 fn unverified_source_program_and_real_bold_keep_their_own_advances() {
     for (source, source_type, family, real_bold) in [
         ("딸기", 1, "Strawberry", false),
+        ("HY Gyeonmyeongjo", 1, "HY Gyeonmyeongjo", false),
         ("Unverified declaration", 2, "Strawberry", false),
         ("딸기", 2, "Unverified CFF", false),
         ("딸기", 2, "Strawberry", true),

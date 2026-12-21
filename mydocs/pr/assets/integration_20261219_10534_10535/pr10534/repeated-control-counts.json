@@ -1,0 +1,152 @@
+[
+  {
+    "file": "cycle-hwp-0.hwpx",
+    "sha256": "6b0494da67eef29291e6f34e10b592ee528353364f83d83a851b0bf1427fb6f8",
+    "controls": {
+      "footNote": 1,
+      "endNote": 1,
+      "autoNum": 2,
+      "header": 1,
+      "equation": 1,
+      "bookmark": 1,
+      "compose": 1,
+      "tbl": 12,
+      "pic": 1
+    },
+    "matches_previous_bytes": true
+  },
+  {
+    "file": "cycle-hwp-1.hwpx",
+    "sha256": "6b0494da67eef29291e6f34e10b592ee528353364f83d83a851b0bf1427fb6f8",
+    "controls": {
+      "footNote": 1,
+      "endNote": 1,
+      "autoNum": 2,
+      "header": 1,
+      "equation": 1,
+      "bookmark": 1,
+      "compose": 1,
+      "tbl": 12,
+      "pic": 1
+    },
+    "matches_previous_bytes": true
+  },
+  {
+    "file": "cycle-hwp-2.hwpx",
+    "sha256": "6b0494da67eef29291e6f34e10b592ee528353364f83d83a851b0bf1427fb6f8",
+    "controls": {
+      "footNote": 1,
+      "endNote": 1,
+      "autoNum": 2,
+      "header": 1,
+      "equation": 1,
+      "bookmark": 1,
+      "compose": 1,
+      "tbl": 12,
+      "pic": 1
+    },
+    "matches_previous_bytes": true
+  },
+  {
+    "file": "cycle-hwpx-0.hwpx",
+    "sha256": "c12affef4746f573f207b9153c3587e61c79b36b6a970c410c0dc4700c686e1d",
+    "controls": {
+      "footNote": 1,
+      "endNote": 1,
+      "autoNum": 2,
+      "header": 1,
+      "equation": 1,
+      "bookmark": 1,
+      "compose": 1,
+      "tbl": 12,
+      "pic": 1
+    },
+    "matches_previous_bytes": true
+  },
+  {
+    "file": "cycle-hwpx-1.hwpx",
+    "sha256": "c12affef4746f573f207b9153c3587e61c79b36b6a970c410c0dc4700c686e1d",
+    "controls": {
+      "footNote": 1,
+      "endNote": 1,
+      "autoNum": 2,
+      "header": 1,
+      "equation": 1,
+      "bookmark": 1,
+      "compose": 1,
+      "tbl": 12,
+      "pic": 1
+    },
+    "matches_previous_bytes": true
+  },
+  {
+    "file": "cycle-hwpx-2.hwpx",
+    "sha256": "c12affef4746f573f207b9153c3587e61c79b36b6a970c410c0dc4700c686e1d",
+    "controls": {
+      "footNote": 1,
+      "endNote": 1,
+      "autoNum": 2,
+      "header": 1,
+      "equation": 1,
+      "bookmark": 1,
+      "compose": 1,
+      "tbl": 12,
+      "pic": 1
+    },
+    "matches_previous_bytes": true
+  },
+  {
+    "file": "page-hide-hwp-0.hwpx",
+    "sha256": "0ca4644729e7bb63eba9f8b4dafd63b53ae2669d9695b204499bbb5c6d0be91c",
+    "controls": {
+      "pageHiding": 1,
+      "hidePageNum": "1"
+    },
+    "matches_previous_bytes": true
+  },
+  {
+    "file": "page-hide-hwp-1.hwpx",
+    "sha256": "0ca4644729e7bb63eba9f8b4dafd63b53ae2669d9695b204499bbb5c6d0be91c",
+    "controls": {
+      "pageHiding": 1,
+      "hidePageNum": "1"
+    },
+    "matches_previous_bytes": true
+  },
+  {
+    "file": "page-hide-hwp-2.hwpx",
+    "sha256": "0ca4644729e7bb63eba9f8b4dafd63b53ae2669d9695b204499bbb5c6d0be91c",
+    "controls": {
+      "pageHiding": 1,
+      "hidePageNum": "1"
+    },
+    "matches_previous_bytes": true
+  },
+  {
+    "file": "page-hide-hwpx-0.hwpx",
+    "sha256": "57b7cfe42084da8e36e82b9deabfe3dcdbcd44dc02a07bf71ac00705cf97893e",
+    "controls": {
+      "pageHiding": 1,
+      "hidePageNum": "1"
+    },
+    "matches_previous_bytes": true
+  },
+  {
+    "file": "page-hide-hwpx-1.hwpx",
+    "sha256": "57b7cfe42084da8e36e82b9deabfe3dcdbcd44dc02a07bf71ac00705cf97893e",
+    "controls": {
+      "pageHiding": 1,
+      "hidePageNum": "1"
+    },
+    "matches_previous_bytes": true
+  },
+  {
+    "file": "page-hide-hwpx-2.hwpx",
+    "sha256": "57b7cfe42084da8e36e82b9deabfe3dcdbcd44dc02a07bf71ac00705cf97893e",
+    "controls": {
+      "pageHiding": 1,
+      "hidePageNum": "1"
+    },
+    "matches_previous_bytes": true
+  }
+]

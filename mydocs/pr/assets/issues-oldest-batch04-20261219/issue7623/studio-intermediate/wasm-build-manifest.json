@@ -1,0 +1,15 @@
+{
+  "success": true,
+  "source_sha": "24f5254c059be5c57fd6b089db218d71a89f2e84",
+  "profile": "local release no-opt",
+  "artifacts": {
+    "rhwp_bg.wasm": {
+      "sha256": "01d072cf2cd7323f239ff14543afbbd92f736949901db332685b4914e5cd7a7a",
+      "bytes": 34883456
+    },
+    "rhwp.js": {
+      "sha256": "ac1d85a0471c20b3929d06c49e199b40c0819c4ffaf389a08b1fd73b31b9abee",
+      "bytes": 685099
+    }
+  }
+}

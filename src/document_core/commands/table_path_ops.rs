@@ -31,11 +31,54 @@ type CellPath = [(usize, usize, usize)];
 const DRAWN_BORDERS: &str = "칸 테두리를 개체로 그린 안쪽 표는 아직 고칠 수 없습니다";
 const CAPTION: &str = "안쪽 표의 캡션은 아직 넣거나 고칠 수 없습니다";
 
+/// [#10403] 표 선언 너비 기준 목표를 칸 너비 합 목표로 바꾼다. 선언 너비와 칸 합이 원래 다르면 그 차이를 둔다.
+fn width_target(table: &Table, target: u32) -> i64 {
+    let declared = i64::from(table.common.width);
+    if declared > 0 {
+        i64::from(target) - (declared - super::table_scale::widest_row_width(table))
+    } else {
+        i64::from(target)
+    }
+}
+
+/// [#10403] 표 선언 높이 기준 목표를 그려진 줄 합 목표로 바꾼다. 선언 높이와 그려진 높이가 원래 다르면 그 차이를
+/// 둔다(`with_path_heights` 가 표 높이를 편집 전 높이 + 내용 변화로 적으므로 그래야 표 높이가 목표와 같아진다).
+fn height_target(table: &Table, target: u32, drawn_rows: &[i64]) -> i64 {
+    let drawn_total: i64 = drawn_rows.iter().sum();
+    if table.common.height > 0 && drawn_total > 0 {
+        i64::from(target) - (i64::from(table.common.height) - drawn_total)
+    } else {
+        i64::from(target)
+    }
+}
+
+/// [#10403] 표 선언 너비를 적는다(HWP 저장용 원본 바이트 포함).
+fn set_declared_width(table: &mut Table, width: u32) {
+    use crate::model::shape::common_obj_offsets;
+    table.common.width = width;
+    if table.raw_ctrl_data.len() >= common_obj_offsets::WIDTH.end {
+        table.raw_ctrl_data[common_obj_offsets::WIDTH].copy_from_slice(&width.to_le_bytes());
+    }
+}
+
 fn error(message: impl Into<String>) -> HwpError {
     HwpError::RenderError(message.into())
 }
 
 /// 안쪽 표가 든 문단까지의 경로와 대상 표의 컨트롤 번호.
+/// 문단 `para` 의 `control_idx` 표가 놓인 저장 줄에 다른 글자처럼 취급 개체(수식·각주 등)도 있는가.
+fn shares_stored_line(para: &Paragraph, control_idx: usize) -> bool {
+    use crate::renderer::layout::control_line_seg_index;
+    let Some(row) = control_line_seg_index(para, control_idx) else {
+        return false;
+    };
+    para.controls.iter().enumerate().any(|(index, control)| {
+        index != control_idx
+            && control.is_logical_inline()
+            && control_line_seg_index(para, index) == Some(row)
+    })
+}
+
 fn split_path(path: &CellPath) -> Result<(&CellPath, usize), HwpError> {
     let (&(control_idx, _, _), steps) = path
         .split_last()
@@ -292,8 +335,9 @@ impl DocumentCore {
     /// `edit` 전후에 `path`의 각 단계가 가리키는 표(글상자 단계는 건너뜀)의 행 내용 높이를
     /// 재고, 그 차이만큼 안쪽에서 바깥쪽으로 표 높이와 저장 줄·뒤 문단 vpos를 옮긴다
     /// (`with_nested_structure` 설명). 표 나누기·붙이기 경로판은 대상 표가 놓인 칸까지의
-    /// 경로로 불러 그 칸을 품은 표들을 맞춘다.
-    fn with_path_heights<R>(
+    /// 경로로 불러 그 칸을 품은 표들을 맞춘다. 본문 표의 줄 넣기·지우기(평면 호출)는 길이 1 경로로
+    /// 불러 같은 규칙으로 표 높이를 적는다(#9803).
+    pub(super) fn with_path_heights<R>(
         &mut self,
         section_idx: usize,
         parent_para_idx: usize,
@@ -456,7 +500,14 @@ impl DocumentCore {
             Some(Control::Table(table)) if tac_height(table).is_some()
         );
         if treat_as_char && height != declared {
-            move_host_row(paragraphs, host_idx, control_idx, declared, height);
+            // 수식·양식 등 다른 글자처럼 취급 개체와 함께 쓰는 저장 줄은 표 높이만으로 갱신할 수
+            // 없다(`delete_table_row_native` 의 소유 줄 조건과 같은 규칙). 표 높이만 적는다.
+            let shares_line = paragraphs
+                .get(host_idx)
+                .is_some_and(|para| shares_stored_line(para, control_idx));
+            if !shares_line {
+                move_host_row(paragraphs, host_idx, control_idx, declared, height);
+            }
         } else if height != declared {
             move_block_below(paragraphs, host_idx, control_idx, declared, height);
         }
@@ -799,12 +850,26 @@ impl DocumentCore {
                 merge_first,
             );
         }
-        let answer = self.nested_split(section_idx, parent_para_idx, path, |t| {
-            t.split_cell_into(row, col, n_rows, m_cols, equal_row_height, merge_first)
-        })?;
+        let cell_count =
+            self.with_nested_structure(section_idx, parent_para_idx, path, |doc, control_idx| {
+                doc.split_table_cell_into_edit(
+                    section_idx,
+                    parent_para_idx,
+                    control_idx,
+                    row,
+                    col,
+                    n_rows,
+                    m_cols,
+                    equal_row_height,
+                    merge_first,
+                )
+            })?;
         self.document.sections[section_idx].raw_stream = None;
         self.finish_nested_table_edit(section_idx, parent_para_idx, path);
-        Ok(answer)
+        Ok(crate::document_core::helpers::json_ok_with(&format!(
+            "\"cellCount\":{}",
+            cell_count
+        )))
     }
 
     /// 경로가 가리키는 표의 범위 셀을 N줄 × M칸으로 나눈다 (`split_table_cells_in_range_native`의 경로판).
@@ -900,6 +965,266 @@ impl DocumentCore {
         self.document.sections[section_idx].raw_stream = None;
         self.finish_nested_table_edit(section_idx, parent_para_idx, path);
         Ok(answer)
+    }
+
+    /// 경로가 가리키는 표에서 셀 블록의 너비 또는 높이를 같게 맞춘다
+    /// (`equalize_table_cell_sizes_native`의 경로판).
+    ///
+    /// 높이는 안쪽 표를 지금 조판 정책의 측정기로 재어 그린 행 경계를 얻는다. 블록의 셀이 이미
+    /// 거의 같은 크기면 문서를 바꾸지 않고 평면과 같은 무변화 응답을 돌려준다. 바뀐 표와 그
+    /// 표를 품은 표들의 높이는 다른 구조 편집과 같이 `with_nested_structure`가 맞춘다.
+    pub fn equalize_table_cell_sizes_by_path_native(
+        &mut self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        path: &CellPath,
+        block: (u16, u16, u16, u16),
+        axis: crate::model::table::CellSizeAxis,
+    ) -> Result<String, HwpError> {
+        if let [(control_idx, _, _)] = *path {
+            return self.equalize_table_cell_sizes_native(
+                section_idx,
+                parent_para_idx,
+                control_idx,
+                block,
+                axis,
+            );
+        }
+        let (host, control_idx) = self.nested_table_host(section_idx, parent_para_idx, path)?;
+        if table_has_border_paint(host, control_idx) {
+            return Err(error(DRAWN_BORDERS));
+        }
+        let table = self.nested_table(section_idx, parent_para_idx, path)?;
+        let bounds = match axis {
+            crate::model::table::CellSizeAxis::Width => table.column_bounds(),
+            crate::model::table::CellSizeAxis::Height => Some(self.drawn_row_bounds(table, None)),
+        };
+        // 문서를 건드리기 전에 사본으로 거절·무변화를 가린다.
+        if table
+            .clone()
+            .equalize_cell_block_for_edit(axis, block, bounds.as_deref())
+            .map_err(error)?
+            .is_none()
+        {
+            return Ok(super::table_ops::equalize_unchanged(table));
+        }
+        let answer =
+            self.with_nested_structure(section_idx, parent_para_idx, path, |doc, control_idx| {
+                doc.equalize_cell_block_edit(
+                    section_idx,
+                    parent_para_idx,
+                    control_idx,
+                    block,
+                    axis,
+                    bounds.as_deref(),
+                )?
+                .ok_or_else(|| error("셀 크기를 같게 맞추지 못했습니다"))
+            })?;
+        self.document.sections[section_idx].raw_stream = None;
+        self.finish_nested_table_edit(section_idx, parent_para_idx, path);
+        Ok(answer)
+    }
+
+    /// [#10403] 표 개체 손잡이(e·s·se) 끌기 — 경로가 가리키는 표를 새 표 크기로 비례 조절한다.
+    ///
+    /// 규칙(한/글 2022 실측)은 `table_scale.rs` 머리말에 있다. `path` 는 표까지의 셀 경로(깊이 1 이면 본문 표).
+    /// - `new_width` = 새 표 너비(HWPUNIT, 표 선언 너비 기준). `None` 이면 너비 그대로(s 손잡이).
+    /// - `new_height` = 새 표 높이(HWPUNIT, 표 선언 높이 기준). `None` 이면 높이 그대로(e 손잡이).
+    ///   선언 크기와 칸 합(그려진 줄 합)이 원래 다른 표는 그 차이를 두고 칸을 맞춘다. 최소에 걸리면 목표보다 크다.
+    ///
+    /// 표 안의 표는 바깥 칸에 막히지 않는다. 바깥 표의 칸 크기는 그대로 두고, 표 높이(sz)만 안쪽에서 바깥쪽으로
+    /// 내용이 달라진 만큼 다시 적는다(`with_path_heights`, 다른 경로판 구조 편집과 같음).
+    /// 반환: `{"ok":true,"changed":bool}`.
+    pub fn scale_table_by_path_native(
+        &mut self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        path: &CellPath,
+        new_width: Option<u32>,
+        new_height: Option<u32>,
+    ) -> Result<String, HwpError> {
+        use super::table_scale::{scale_heights, scale_widths, widest_row_width};
+        const UNCHANGED: &str = "{\"ok\":true,\"changed\":false}";
+        if path.is_empty() {
+            return Err(error("경로가 비어있습니다"));
+        }
+        let depth = path.len() - 1;
+        let table = self
+            .path_table(section_idx, parent_para_idx, path, depth)
+            .ok_or_else(|| error("경로가 가리키는 표가 없습니다"))?;
+        // 보호는 바깥 표가 아닌 실제 조절 대상에서 확인한다. 그대로인 축을 다시
+        // 계산하면 내용에 밀린 행의 초과 높이가 칸의 선언 높이에 더해질 수 있다.
+        let new_width = new_width.filter(|&w| w != table.common.width);
+        let new_height = new_height.filter(|&h| h != table.common.height);
+        if table.common.size_protect || (new_width.is_none() && new_height.is_none()) {
+            return Ok(UNCHANGED.to_string());
+        }
+        let measurer = self.table_content_measurer();
+        // 끌기 전 그려진 줄 높이(내용에 밀려 선언보다 긴 줄 포함). 측정기는 줄을 표 높이까지 늘려 재므로
+        // 표 높이를 0 으로 둔 사본을 잰다(`path_table_content` 와 같은 방식).
+        let drawn_rows: Vec<i64> = match new_height {
+            Some(_) => {
+                let mut probe = table.clone();
+                probe.common.height = 0;
+                self.measured_rows_hu(&measurer, &probe)
+            }
+            None => Vec::new(),
+        };
+
+        // 문서를 건드리기 전에 사본으로 무변화를 가린다.
+        let mut trial = table.clone();
+        let width_deltas = new_width.and_then(|target| {
+            let target = width_target(&trial, target);
+            scale_widths(&mut trial, target)
+        });
+        let trial_height = new_height.map(|target| height_target(&trial, target, &drawn_rows));
+        let height_may_change = trial_height.is_some_and(|target| {
+            // 늘리는 쪽은 바닥이 없으니 사본으로 바로 안다. 줄이는 쪽은 바닥을 재야 하므로 바뀐다고 본다.
+            let mut probe = trial.clone();
+            scale_heights(&mut probe, target, &drawn_rows, &[])
+        });
+        if width_deltas.is_none() && !height_may_change {
+            return Ok(UNCHANGED.to_string());
+        }
+
+        let changed = self.with_path_heights(section_idx, parent_para_idx, path, |doc| {
+            let mut changed = false;
+            if let Some(target) = new_width {
+                let table =
+                    doc.resolve_table_mut_by_cell_path(section_idx, parent_para_idx, path)?;
+                let declared = i64::from(table.common.width);
+                let widest_before = widest_row_width(table);
+                if let Some(deltas) = scale_widths(table, width_target(table, target)) {
+                    changed = true;
+                    // 표 선언 너비 = 처음 선언 너비 + 가장 넓은 줄의 너비 변화(`apply_cell_resize_updates` 와 같은 규칙).
+                    let widest_after = widest_row_width(table);
+                    let width = if declared > 0 {
+                        declared + widest_after - widest_before
+                    } else {
+                        widest_after
+                    };
+                    set_declared_width(table, width.clamp(1, i64::from(u32::MAX)) as u32);
+                    let reflow: Vec<(usize, usize)> = deltas
+                        .iter()
+                        .enumerate()
+                        .filter(|(_, &d)| d != 0)
+                        .filter_map(|(i, _)| Some((i, table.cells.get(i)?.paragraphs.len())))
+                        .collect();
+                    doc.reflow_scaled_table_cells(section_idx, parent_para_idx, path, &reflow);
+                }
+            }
+            if let Some(target) = new_height {
+                let table =
+                    doc.resolve_table_mut_by_cell_path(section_idx, parent_para_idx, path)?;
+                let rows_target = height_target(table, target, &drawn_rows);
+                let drawn_total: i64 = drawn_rows.iter().sum();
+                // 줄일 때만 칸마다 자기 내용 높이(너비를 바꾼 뒤의 줄바꿈 기준)를 잰다.
+                let shrinking = rows_target < drawn_total;
+                let floors = if shrinking {
+                    let table = doc
+                        .path_table(section_idx, parent_para_idx, path, depth)
+                        .ok_or_else(|| error("경로가 가리키는 표가 없습니다"))?;
+                    doc.cell_content_floors_hu(&measurer, table)
+                } else {
+                    Vec::new()
+                };
+                let table =
+                    doc.resolve_table_mut_by_cell_path(section_idx, parent_para_idx, path)?;
+                changed |= scale_heights(table, rows_target, &drawn_rows, &floors);
+            }
+            Ok(changed)
+        })?;
+        if !changed {
+            return Ok(UNCHANGED.to_string());
+        }
+        self.document.sections[section_idx].raw_stream = None;
+        if depth == 0 {
+            self.recompose_section(section_idx);
+            self.paginate_if_needed();
+        } else {
+            self.finish_nested_table_edit(section_idx, parent_para_idx, path);
+        }
+        Ok("{\"ok\":true,\"changed\":true}".to_string())
+    }
+
+    /// `table` 의 줄 높이(HWPUNIT)를 `measurer` 로 잰다.
+    fn measured_rows_hu(
+        &self,
+        measurer: &crate::renderer::height_measurer::HeightMeasurer,
+        table: &Table,
+    ) -> Vec<i64> {
+        measurer
+            .measure_table(table, 0, 0, &self.styles)
+            .row_heights
+            .iter()
+            .map(|&px| i64::from(crate::renderer::px_to_hwpunit(px, self.dpi).max(0)))
+            .collect()
+    }
+
+    /// 칸마다 자기 내용 높이(HWPUNIT) — 칸 하나만 든 1×1 표로 잰다. 표를 칸 수만큼 복제하지 않게 칸 없는
+    /// 뼈대를 한 번만 만든다.
+    fn cell_content_floors_hu(
+        &self,
+        measurer: &crate::renderer::height_measurer::HeightMeasurer,
+        table: &Table,
+    ) -> Vec<i64> {
+        let mut skeleton = table.clone();
+        skeleton.cells.clear();
+        skeleton.row_count = 1;
+        skeleton.col_count = 1;
+        skeleton.common.height = 0;
+        table
+            .cells
+            .iter()
+            .map(|cell| {
+                let mut probe = skeleton.clone();
+                let mut one = cell.clone();
+                one.row = 0;
+                one.col = 0;
+                one.row_span = 1;
+                one.col_span = 1;
+                one.height = 0;
+                probe.cells = vec![one];
+                probe.rebuild_grid();
+                probe.rebuild_row_sizes();
+                self.measured_rows_hu(measurer, &probe)
+                    .first()
+                    .copied()
+                    .unwrap_or(0)
+            })
+            .collect()
+    }
+
+    /// 너비가 바뀐 칸 문단을 다시 나눈다 — 본문 표는 평면, 표 안의 표는 안쪽 칸 폭 기준 경로판
+    /// (`resize_table_cells_by_cell_path_native` 와 같음).
+    fn reflow_scaled_table_cells(
+        &mut self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        path: &CellPath,
+        reflow: &[(usize, usize)],
+    ) {
+        let Some(&(control_idx, _, _)) = path.last() else {
+            return;
+        };
+        if path.len() == 1 {
+            self.reflow_table_cell_paragraphs(section_idx, parent_para_idx, control_idx, reflow);
+            return;
+        }
+        let depth = path.len() - 1;
+        let mut inner_path: Vec<(usize, usize, usize)> = path[..depth].to_vec();
+        inner_path.push((control_idx, 0, 0));
+        for &(cell_idx, para_count) in reflow {
+            for cell_para_idx in 0..para_count {
+                inner_path[depth] = (control_idx, cell_idx, cell_para_idx);
+                self.reflow_cell_paragraph_by_path(
+                    section_idx,
+                    parent_para_idx,
+                    &inner_path,
+                    cell_para_idx,
+                );
+            }
+        }
     }
 
     /// 경로가 가리키는 표의 셀 속성을 수정한다 (`set_cell_properties_native`의 경로판).

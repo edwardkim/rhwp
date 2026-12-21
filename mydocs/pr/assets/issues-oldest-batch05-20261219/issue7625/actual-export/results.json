@@ -1,0 +1,18 @@
+{
+  "direct": {
+    "pdf_sha256": "7f9e5ee76ec2652be8c2534598c419fb1ddfd0290e8754a66d0b4200f442f5a6",
+    "tsv": "direct/silhouette.tsv",
+    "raw_pngs": {
+      "rhwp-001.png": "953be27485ee1a6f0f3345ef9eb7f79ffa24ebe09c5b08a2a825d65f9c9413f0",
+      "rhwp-002.png": "5b6845ef687ddc38fbe1bf06e0c738838b921037ce885bb636c84d9e32641a06"
+    }
+  },
+  "svg": {
+    "pdf_sha256": "d56282a2adb2827fb4599e56172c36dc7b22e68eb06f0ce45d9acbf823f4bf1b",
+    "tsv": "svg/silhouette.tsv",
+    "raw_pngs": {
+      "rhwp-001.png": "c0fafece629882811d0d439dff08b9dbdcb27c3376c25d98bb17017bff8903ae",
+      "rhwp-002.png": "1d9f79da7efface823d5e337ab7f129e93c14bf8e1035df10450e0d6a24a3473"
+    }
+  }
+}

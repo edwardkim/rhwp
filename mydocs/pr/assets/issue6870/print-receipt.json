@@ -1,0 +1,57 @@
+{
+  "cases": [
+    {
+      "input": "samples/issue6870/repro_floating_table.hwpx",
+      "input_sha256": "c0e3e00fc0cb820784ad1daa3a77b1926c5f68e09f16bef5996097af87259241",
+      "pdf": "pdf/issue6870/repro_floating_table-2020.pdf",
+      "pdf_sha256": "2a7797e7ed0f2ecce88193bee7f99540d3356690595fb9cf965f73b52481c2f8",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "ae30997e-05fb-40ce-9148-25b96c3e15fb",
+        "print_result": {
+          "job_id": "ae30997e-05fb-40ce-9148-25b96c3e15fb",
+          "status": "success",
+          "engine": "2020",
+          "engine_profile": "2020",
+          "hancom_version": "11.0.0.9172",
+          "backend": "hwp-automation-local-server",
+          "input_format": "hwpx",
+          "format": "pdf",
+          "bytes": 54941,
+          "pdf_page_count": 3,
+          "logical_page_count": 3,
+          "elapsed_ms": 11603,
+          "worker_elapsed_ms": 11198,
+          "worker_bits": 32,
+          "font_scope": {
+            "mode": "session0",
+            "status": "verified",
+            "profile_source": "protected_config",
+            "session_id": 0,
+            "mapped_font_count": 2,
+            "registered_font_count": 2,
+            "failed_font_count": 0,
+            "parent_visibility": "verified",
+            "child_visibility": "verified"
+          },
+          "input_preprocess": "none",
+          "pdf_print_method": 0,
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up"
+        },
+        "download_result": {
+          "job_id": "ae30997e-05fb-40ce-9148-25b96c3e15fb",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 3,
+          "size": 54941,
+          "sha256": "2a7797e7ed0f2ecce88193bee7f99540d3356690595fb9cf965f73b52481c2f8"
+        },
+        "request_options": {}
+      }
+    }
+  ]
+}

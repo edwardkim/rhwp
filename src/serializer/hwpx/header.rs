@@ -1222,6 +1222,11 @@ where
     let condense = xml_value(storage, (ps.attr1 >> 9) & 0x7f)?;
     let font_line_height = xml_value(storage, (ps.attr1 >> 22) & 1)?;
     let snap_to_grid = xml_value(storage, (ps.attr1 >> 8) & 1)?;
+    let checked = if ps.attr2 & crate::model::style::PARA_ATTR2_CHECKED_BULLET != 0 {
+        "1"
+    } else {
+        "0"
+    };
     start_tag_attrs(
         w,
         "hh:paraPr",
@@ -1232,7 +1237,7 @@ where
             ("fontLineHeight", &font_line_height),
             ("snapToGrid", &snap_to_grid),
             ("suppressLineNumbers", "0"),
-            ("checked", "0"),
+            ("checked", checked),
         ],
         storage,
     )?;

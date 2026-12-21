@@ -1570,6 +1570,16 @@ impl SvgRenderer {
             }
         }
 
+        let group_transform = match &node.node_type {
+            RenderNodeType::Group(group) => group.paint_transform,
+            _ => None,
+        };
+        if let Some([a, b, c, d, e, f]) = group_transform {
+            self.output.push_str(&format!(
+                "<g transform=\"matrix({a} {b} {c} {d} {e} {f})\">\n"
+            ));
+        }
+
         // [Issue #1167] 자식을 z-order plane 순서로 순회한다.
         // SVG 는 후순위가 위로 합성되므로, BehindText 그림(워터마크)은 본문(Flow)
         // 보다 먼저, InFrontOfText 그림(직인 등)은 본문보다 나중에 그려야 한다.
@@ -1592,6 +1602,10 @@ impl SvgRenderer {
             for child in &node.children {
                 self.render_node(child);
             }
+        }
+
+        if group_transform.is_some() {
+            self.output.push_str("</g>\n");
         }
 
         // 디버그 오버레이: skip 깊이 복원
@@ -4770,14 +4784,18 @@ pub(crate) fn compute_image_crop_src(
                     .then(|| crop_end as f64 / img_px)
                     .filter(|scale| scale.is_finite() && *scale > 0.0)
             };
-            match (axis_scale(cl, cr, img_w_px), axis_scale(ct, cb, img_h_px)) {
-                (Some(sx), Some(sy)) => {
-                    let scale = sx.max(sy);
-                    Some((scale, scale))
-                }
-                (Some(scale), None) | (None, Some(scale)) => Some((scale, scale)),
-                (None, None) => None,
-            }
+            let scale = match (axis_scale(cl, cr, img_w_px), axis_scale(ct, cb, img_h_px)) {
+                (Some(sx), Some(sy)) => sx.max(sy),
+                (Some(scale), None) | (None, Some(scale)) => scale,
+                (None, None) => return None,
+            };
+            // 한 축의 0 시작 끝점을 전체 범위로 본 가정은 다른 축의 자르기 끝점이
+            // 디코딩 그림 밖으로 나가면 성립하지 않는다(그 축도 잘린 경계였다).
+            // 자르기 창은 그림 안에 있어야 하므로 이 후보를 버리고 표준 단위로 간다.
+            // 운문산 5장 17쪽 그림: 아래 끝 116537/1632px = 71.4 이면 오른쪽 끝
+            // 115155 가 1612px 로 1550px 그림을 넘는다. 75 HU/px 면 1535·1554px.
+            let within = |end: i32, img_px: f64| f64::from(end) / scale <= img_px + 1.0;
+            (within(cr, img_w_px) && within(cb, img_h_px)).then_some((scale, scale))
         })
         .unwrap_or((HU_PER_PX, HU_PER_PX));
     let src_x = cl as f64 / scale_x;

@@ -484,6 +484,7 @@ impl Allocation<'_> {
         walk_ref(paragraphs, &self, |node| {
             if let RefNode::Paragraph(para) = node {
                 self.payload::<usize>(para.literal_figure_spaces.len())?;
+                self.payload::<(usize, u16)>(para.unpaired_surrogates.len())?;
                 self.payload::<(u32, crate::model::paragraph::SpaceMetric)>(
                     para.layout_space_metrics.len(),
                 )?;

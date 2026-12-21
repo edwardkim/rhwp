@@ -218,3 +218,33 @@ Type 4 상수는 소수 네 자리로 기록되므로 각 RGB 채널을 원래 8
 
 합성 굵기에서 보이는 글리프 윤곽선을 유지하고 글자층에는 원문을 한 번
 기록한다. 일반적인 CFF와 가변 글꼴은 Skia의 글꼴 기록 경로를 유지한다.
+
+## Direct PDF와 한컴 Print 전쪽 대조
+
+`export-pdf --backend direct --profile print`는 호환 세대를 생략하면 2022로
+동작한다. 2024 인쇄본과 비교할 때는 같은 세대를 지정한다. 세대에 따라
+용지와 그림의 장치 좌표뿐 아니라 조판도 달라질 수 있다.
+
+[전쪽 대조 도구](../../scripts/visual_sweep_direct_pdf.py)는
+[보호 목록](../pr/assets/visual-protected-baseline/manifest.json)에 등록된
+원본과 독립 PDF의 SHA-256 쌍을 찾는다. 두 백엔드의 인쇄 조건이 일치하면
+그 세대로 Direct PDF를 생성한다. 실행에는 `native-skia` 빌드의 CLI,
+Visual Sweep의 Pillow·pypdfium2 및 Poppler의 `pdftotext`가 필요하다.
+다음 예시는 저장소 루트에서 실행한다. `RHWP_BIN`은 검사할 실행 파일의 경로로
+설정하고, 매번 새 출력 디렉터리를 지정한다.
+
+```bash
+python3 scripts/visual_sweep_direct_pdf.py --rhwp-bin "$RHWP_BIN" \
+  --hwp 'samples/2025 행정업무운영 편람(최종).hwp' \
+  --pdf 'pdf/2025 행정업무운영 편람(최종)-hwp-kopub-2024.pdf' \
+  --out output/direct-handbook
+```
+
+- `export.json`에 CLI 응답과 글꼴 정보를 남긴다. 원본과 출력의 쪽 수,
+  쪽 순서, 내보내기 완료 여부를 확인한 뒤 전쪽을 비교한다.
+- `direct_pdf.json`은 실행 명령과 해시, 호환 세대, PDF 안의 래스터 해상도
+  144dpi, 양쪽 PDF를 읽은 PDFium의 신원과 비교 해상도 96dpi를 기록한다.
+- `silhouette.tsv`의 `silhouette_raw_match_percent`와 `direct.txt`를
+  같은 입력·글꼴·세대·도구로 생성한 기준판과 비교한다. 쪽 번호는 1부터 센다.
+  인쇄본과의 차이를 조사하는 보조 진단이며 Native·fresh WASM 제출 검증은
+  별도로 수행한다. [편람 사례](../report/task_m100_10461_report.md)를 참고한다.

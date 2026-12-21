@@ -1,0 +1,14 @@
+{
+  "code_sha": "b3a648b64b8b420895b372195a5fee0f9521d779",
+  "base_sha": "4c2b23ac86c12319856a49f3b2d947d5c48c139b",
+  "os": "macOS arm64",
+  "command": "env -u RHWP_FONT_PATH CARGO_BUILD_JOBS=8 sandbox-exec -f minimal-font.sb cargo nextest run --locked --cargo-profile release-test --target-dir target/pr-review --tests --no-fail-fast",
+  "exit": 0,
+  "passed": 15667,
+  "failed": 0,
+  "slow": 2,
+  "skipped": 43,
+  "elapsed_seconds": 746.285,
+  "log_sha256": "6df6297ff06d138d57b8ed15fbb5a912dc4a7c9381bb24f3c2f211097ea2d955",
+  "font_isolation": "Denied additional /Library/Fonts and ~/Library/Fonts and direct ttfs except public opensource/redistributable; service lookup blocked; system fonts preserved."
+}

@@ -1,0 +1,14 @@
+[
+  {
+    "path": "~/Library/Fonts/hancom-windows-font/gulim.ttc",
+    "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226",
+    "glyphs": 95,
+    "mismatches": []
+  },
+  {
+    "path": "~/Library/Fonts/hancom-windows-font/Gulim.ttf",
+    "sha256": "6ff0f49540efc2a6fd980d95e3d930635635b082dd1c10d31fe81b7971d7fdab",
+    "glyphs": 95,
+    "mismatches": []
+  }
+]

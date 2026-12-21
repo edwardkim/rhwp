@@ -36,10 +36,17 @@ pub(crate) fn payload(
     // 창을 자르는 단계에서 명시한 색상 정책을 조판 세대로 덮어쓰지 않는다.
     let format = match detect_image_mime_type(source) {
         "image/bmp" if print_2024 => image::ImageFormat::Bmp,
+        "image/gif" if print_2024 => image::ImageFormat::Gif,
         "image/png" => image::ImageFormat::Png,
         _ => return None,
     };
-    let rgb555 = format != image::ImageFormat::Png || print_png_rgb555.unwrap_or(true);
+    // GIF의 색인 팔레트는 이미 256색 이하다. 자른 뒤 보간한 RGB에
+    // 다시 RGB555 디더링을 적용하면 원본에 없는 무늬를 만든다.
+    let rgb555 = match format {
+        image::ImageFormat::Gif => false,
+        image::ImageFormat::Png => print_png_rgb555.unwrap_or(true),
+        _ => true,
+    };
     let header = super::canvaskit_encoded_image_header(source)?;
     if !header.is_within_decode_limits() {
         return None;
@@ -51,7 +58,7 @@ pub(crate) fn payload(
     } else {
         // 원색 PNG의 장치 창도 공통 crop 경계를 쓴다. 기준 크기가 없는
         // HWP는 SourceWindow가 원본 화소 크기에서 경계를 복원한다.
-        if !print_2024 || rgb555 || image.crop.is_none() {
+        if !print_2024 || format != image::ImageFormat::Png || rgb555 || image.crop.is_none() {
             return None;
         }
         let window =
@@ -112,7 +119,7 @@ pub(crate) fn payload(
             if print_2024 && rgb555 {
                 return print_alpha::encode_planes(resized, quality, |channel, _| channel);
             }
-            // 불투명 PNG는 선택한 색상 정책을 적용한 장치 창을 JPEG로 보낸다.
+            // 불투명 그림은 선택한 색상 정책을 적용한 장치 창을 JPEG로 보낸다.
             if rgb555 {
                 super::print_rgb555::quantize(resized.as_mut(), width, height)?;
             }

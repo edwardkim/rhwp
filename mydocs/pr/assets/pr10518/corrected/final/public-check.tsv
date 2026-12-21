@@ -1,0 +1,9 @@
+document	backend	input	status	raw_min	pages	tsv_path	tsv_sha256
+52ee61fe7201e36b	native	samples/re-03-latin-only-hancom.hwp	passed	100.0	1	public/52ee61fe7201e36b-native.tsv	75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466
+52ee61fe7201e36b	wasm	samples/re-03-latin-only-hancom.hwp	passed	100.0	1	public/52ee61fe7201e36b-wasm.tsv	75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466
+59f6ab1155623bda	native	mydocs/pr/assets/issue_8371/angle-narrow/angle-2400.hwpx	passed	100.0	1	public/59f6ab1155623bda-native.tsv	75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466
+59f6ab1155623bda	wasm	mydocs/pr/assets/issue_8371/angle-narrow/angle-2400.hwpx	passed	100.0	1	public/59f6ab1155623bda-wasm.tsv	75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466
+cdacd874b6e6ac66	native	samples/pic-crop-01.hwp	passed	99.99756	1	public/cdacd874b6e6ac66-native.tsv	75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466
+cdacd874b6e6ac66	wasm	samples/pic-crop-01.hwp	passed	99.99756	1	public/cdacd874b6e6ac66-wasm.tsv	75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466
+d03a9dde3d5dc7ac	native	samples/shape-group-02.hwp	passed	100.0	1	public/d03a9dde3d5dc7ac-native.tsv	75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466
+d03a9dde3d5dc7ac	wasm	samples/shape-group-02.hwp	passed	100.0	1	public/d03a9dde3d5dc7ac-wasm.tsv	75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466

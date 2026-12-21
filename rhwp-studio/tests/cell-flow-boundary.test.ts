@@ -460,7 +460,7 @@ test('depth-1 IME replace는 atomic deferred mutation 한 번만 사용한다', 
   );
   assert.deepEqual(wasm.calls, [{
     name: 'replace-deferred',
-    args: [0, 5, 2, 3, 0, 7, 1, '하'],
+    args: [0, 5, 2, 3, 0, 7, 1, '하', true],
   }]);
 });
 
@@ -805,6 +805,6 @@ test('flat와 중첩 셀 입력 Undo는 본문 길이를 묻지 않고 기존 �
     assert.deepEqual(command.undo(wasm), position);
     assert.deepEqual(wasm.calls.at(-1), position.cellPath.length > 1
       ? { name: 'delete-path', args: [0, 5, JSON.stringify(position.cellPath), 7, 1, true] }
-      : { name: 'delete-cell', args: [0, 5, 2, 3, 0, 7, 1] });
+      : { name: 'delete-cell', args: [0, 5, 2, 3, 0, 7, 1, true] });
   }
 });

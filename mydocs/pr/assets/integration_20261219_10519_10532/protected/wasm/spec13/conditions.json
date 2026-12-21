@@ -1,0 +1,118 @@
+{
+  "source": "3391853362da35da0c72c16b85a467fb8a2452cb",
+  "sweep_recorded_head": "cc88a738bdfa5b3a2773aabf60e4076c664ab7f6",
+  "input": {
+    "path": "samples/한글문서파일형식_5.0_revision1.3.hwp",
+    "sha256": "f21edf2138e134702366f2fb6a2ab082b05c6dcb42216ec4fa2575ed292efd1d"
+  },
+  "pdf": {
+    "path": "pdf/한글문서파일형식_5.0_revision1.3-hancom-official.pdf",
+    "sha256": "1d1da9e6fe22563ae2c5285bbbfc6762974fb7f002278084cbc11e5266bdc782"
+  },
+  "backend": "wasm",
+  "profile": "print",
+  "compat": "2022",
+  "dpi": 96,
+  "radius_px": 2,
+  "font_environment": null,
+  "font_programs": [
+    {
+      "name": "RHWPOldHangul-Regular.woff2",
+      "sha256": "1a45a61e9a320c1bc62ca1401f7b23ceffffe8133dc2a9650ad4e12524f8dcab"
+    },
+    {
+      "name": "HANBatang.ttf",
+      "sha256": "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104"
+    },
+    {
+      "name": "HANDotum.ttf",
+      "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898"
+    },
+    {
+      "name": "HBATANG.TTF",
+      "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+    },
+    {
+      "name": "HYGTRE_MAC.TTF",
+      "sha256": "5277e990b1d956cebe9ab722af163be67e3c1386359de78096800285a308e6f0"
+    },
+    {
+      "name": "HanSantteutDotum-Bold.ttf",
+      "sha256": "b7c90dadfc6459cba605d8556ac281bc205141c5e58c51b6d9fa9e8c5f78c5bc"
+    },
+    {
+      "name": "HanSantteutDotum-Regular.ttf",
+      "sha256": "423874746eb96c13b5255599135447312ed50c624d252eea1c6f3c67a83b681d"
+    },
+    {
+      "name": "HANBatangB.ttf",
+      "sha256": "0d355f9766ffd1c7ec7648260611ddea9e12ea3c610423e552d52b921fc0f29f"
+    },
+    {
+      "name": "HANDotumB.ttf",
+      "sha256": "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51"
+    },
+    {
+      "name": "HDOTUM.TTF",
+      "sha256": "63738010103c4b6b33c3b67ae07668f0ec215948804b5a130354c6076cc8e3d0"
+    },
+    {
+      "name": "wingding.ttf",
+      "sha256": "9bcd6064e3b52fa30a347edd6e82506e2ec8b1602930b423c629a82c10468a5b"
+    }
+  ],
+  "binary": {
+    "configured": "output/pr-review/integration-20261219-10519-10532/after-tracking/candidate/rhwp",
+    "path": "output/pr-review/integration-20261219-10519-10532/after-tracking/candidate/rhwp",
+    "sha256": "e1bcb0353570722c3a20cb851b365e5dc3fcb38b871f9f9566201931e29782ae"
+  },
+  "wasm": {
+    "files": [
+      {
+        "path": "output/pr-review/integration-20261219-10519-10532/after-tracking/candidate/wasm-pkg/rhwp.js",
+        "sha256": "e9690f3bb17d20b923c80fddf9857871e3583240f3855eda96e73a3e6aa7f4c7"
+      },
+      {
+        "path": "output/pr-review/integration-20261219-10519-10532/after-tracking/candidate/wasm-pkg/rhwp_bg.wasm",
+        "sha256": "eccfbaab2c89033c5212efc9ffbccd8e7f7ed1c636b3c3f70ebfe5d386973baa"
+      }
+    ],
+    "exporter_sha256": "ebcdb7963e53661795e0678181131c936021ab7ef6cbed5f09abac0d41ddaa6f",
+    "font_registration_sha256": "1e1ea69321114bd6d8878e583932972655ae95687fb25b93edd651809f5bcc27",
+    "comparison_profile": "print",
+    "font_policy": "document embedded glyph resources; requested Canvas families supplied once per worker",
+    "render_tree": "WASM getPageRenderTree"
+  },
+  "linked_images": [],
+  "pdf_rasterizer": {
+    "program": "pypdfium2",
+    "backend": "pdfium",
+    "policy": "pdfium_smooth_rgb_exact_dpi_v2",
+    "antialias": {
+      "text": true,
+      "image": true,
+      "path": true
+    },
+    "coordinate_transform": {
+      "scale": "dpi/72 on both axes",
+      "buffer_extent": "ceil(page_points*dpi/72)",
+      "annotations": true
+    },
+    "script_sha256": "07c52ba9c3bf83d0d8554ea73e22ee441dc79b4009fcd1a130bad00d25f56030",
+    "available": true,
+    "executable": "~/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/bin/python3.12",
+    "executable_sha256": "dcebc9a450a63fcc1801995f64c59705dd5eaddb26bcd817b7bfcee5d9b7300e",
+    "library": "venv/lib/python3.12/site-packages/pypdfium2_raw/libpdfium.dylib",
+    "library_sha256": "33c98063af28c0b7cbf8227f4422bf5c15942df2455cf7f0a5dce3dc601d52b0",
+    "version": "153.0.7999.0",
+    "wrapper_version": "5.13.0",
+    "version_exit_code": 0
+  },
+  "sweep_script": {
+    "path": "scripts/visual_sweep.py",
+    "sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb"
+  },
+  "measurement_manifest_sha256": "5115226a53f39e70ec07432c1453d9a51053a7b1f97867eef1162c1ef86781d5",
+  "tsv_sha256": "8872491efcc58b013f7647fcabdf0c9be12fdf14677b74410227ab3c4cdb477e",
+  "page_count": 71
+}

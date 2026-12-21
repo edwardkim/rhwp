@@ -159,6 +159,8 @@ pub(in crate::renderer::typeset) struct StateView {
     /// Task #321: col 0 상단의 body-wide TopAndBottom 표/도형이 차지하는 높이 (px).
     /// col 1 이상으로 advance 시 zone_y_offset에 반영.
     pub(in crate::renderer::typeset) pending_body_wide_top_reserve: f64,
+    /// Stored full-width Square band whose physical first column was reserved.
+    pub(in crate::renderer::typeset) stored_square_section_flow: bool,
     /// visible text host 의 양수 offset 자리차지 표가 후속 문단을 밀어내는 구간.
     pub(in crate::renderer::typeset) visible_float_exclusions: Vec<VisibleFloatExclusion>,
     /// [#7696] 현재 단에 방출된 쪽·종이 기준 자리차지 그림·도형의 세로 밴드(단 상대).
@@ -264,6 +266,9 @@ pub(in crate::renderer::typeset) struct StateView {
     /// [Task #1755] 이월 전 쪽에 host 텍스트 줄을 PartialParagraph 로 pre-emit 한 문단 —
     /// layout 의 마지막 fragment 뒤 host 렌더 억제 신호(PaginationResult 로 전달).
     pub(in crate::renderer::typeset) pre_emitted_host_paras: std::collections::HashSet<usize>,
+    /// [#10555] 앞 쪽에 먼저 낸 host 글줄 상자(끝 줄간격 제외)가 그 쪽 본문 안에서 닫힌 문단.
+    /// 표만 다음 쪽으로 넘어갔으므로 문단 기준 세로 오프셋은 앞 쪽 앵커에서 쓰였다.
+    pub(in crate::renderer::typeset) offset_spent_hosts: std::collections::HashSet<usize>,
     /// 저장 사다리가 호스트 줄 중간에서 다음 쪽으로 되감아 앞 줄만 이월 전 쪽에 낸 문단의 남은
     /// 줄 범위. 이월한 표를 놓은 뒤 그 아래에서 낸다(#9698).
     pub(in crate::renderer::typeset) pre_emitted_host_tails:

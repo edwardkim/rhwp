@@ -1,0 +1,124 @@
+{
+  "base": "0846847824ee07b2bf28b709d9ab077ff9a8ae99",
+  "product_source": "6a96212766d8a216cb89c6dfd8471e0ee6911799",
+  "product_source_unchanged_since_build": true,
+  "artifact_identity": {
+    "native_sha256": "c519839a7570e8859fc96eb14345624b2664c3486e0a62b3f0d90f0fdd51c726",
+    "wasm": {
+      "profile": "Mac local release no-opt",
+      "source_sha": "6a96212766d8a216cb89c6dfd8471e0ee6911799",
+      "artifacts": {
+        "rhwp_bg.wasm": {
+          "sha256": "7aa0a205d4e4e5bdcf4b7eb3bdf0dca8142d8c214ad069fe1d0c5b37e3824b85",
+          "bytes": 34893469
+        },
+        "rhwp.js": {
+          "sha256": "e9690f3bb17d20b923c80fddf9857871e3583240f3855eda96e73a3e6aa7f4c7",
+          "bytes": 685661
+        }
+      }
+    }
+  },
+  "full_nextest": {
+    "initial": {
+      "tests": 15538,
+      "passed": 15537,
+      "failed": 1,
+      "skipped": 43,
+      "seconds": 750.216
+    },
+    "failure": "issue_1017::issue_1017_baked_watermark_is_raw_ordered_after_text_but_marked_behind_text",
+    "correction": "68f4a9e3dd, test helper traverses both actual clipPath and clipRect; prior paint order assertions preserved; exact base and candidate PNGs identical",
+    "focused_final": {
+      "passed": 2,
+      "failed": 0,
+      "same_failure_covered": true
+    },
+    "status": "whole run plus focused test-only correction; not one all-pass run"
+  },
+  "focused_new_cases": {
+    "passed": 8,
+    "failed": 0
+  },
+  "native_skia_lib": {
+    "passed": 4037,
+    "failed": 0,
+    "ignored": 11
+  },
+  "native_skia_ci_modules": {
+    "modules": 21,
+    "passed": 220,
+    "failed": 0,
+    "counts": {
+      "cli_exit_codes_native": 3,
+      "issue_1144_native": 1,
+      "issue_2225_missing_picture_placeholder": 2,
+      "render_p37_direct_pdf_export": 51,
+      "issue_7950_pdf_paint": 4,
+      "issue_2083_hide_fill_page_background": 1,
+      "issue_2292_chart_png_clip": 1,
+      "issue_2293_chart_png_text": 2,
+      "issue_7820_sixel_contract": 7,
+      "issue_8150_kitty_contract": 8,
+      "issue_4961_font_decision_trace": 12,
+      "issue_7902_original_frame_and_content": 7,
+      "issue_8160_hwp2022_paragraph_relations": 4,
+      "native_fractional_glyph_origin": 7,
+      "skia_native_glyph_replay": 26,
+      "issue_8153_opaque_mixed_axis_image_sampling": 2,
+      "issue_8153_print_glyph_geometry": 9,
+      "issue_8153_symbol_fallback": 2,
+      "issue_536_native_region_cache": 48,
+      "skia_region_plan": 10,
+      "skia_host_surface": 13
+    }
+  },
+  "minimal_font_isolation": "minimal-font-isolation.json",
+  "studio": {
+    "passed": 2988,
+    "failed": 0,
+    "skipped": 2,
+    "tsc": 0,
+    "actual_backend_captures": "issue7625/studio/capture-summary.json"
+  },
+  "protected": "protected/validation.json",
+  "contributor": "contributor-validation.json",
+  "actual_export": "issue7625/actual-export/results.json",
+  "prior_watermark_identity": "issue1017/comparison.json",
+  "official_print_receipts": "print-receipts.json",
+  "issue_dispositions": {
+    "fixed": [
+      7625,
+      7634,
+      7636
+    ],
+    "previously_resolved": [
+      7632,
+      7637
+    ],
+    "retain": [
+      7639,
+      7666,
+      7683,
+      7684,
+      7688
+    ]
+  },
+  "rust_checks": {
+    "suite_prepare": 0,
+    "manifest_base_check": 0,
+    "unit_tier_base_check": 0,
+    "fmt": 0,
+    "native_clippy": 0,
+    "wasm_clippy": 0,
+    "workspace_clippy": 0,
+    "workspace_build": 0,
+    "doc_tests": 0
+  },
+  "markdown_links": 0,
+  "doc_tests": {
+    "passed": 8,
+    "failed": 0,
+    "ignored": 3
+  }
+}

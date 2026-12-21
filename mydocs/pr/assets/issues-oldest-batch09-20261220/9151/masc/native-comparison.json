@@ -1,0 +1,50 @@
+[
+  {
+    "kind": "column",
+    "backend": "base-native",
+    "raw": 61.98793,
+    "diagnostic": 72.88028
+  },
+  {
+    "kind": "column",
+    "backend": "native",
+    "raw": 99.2486,
+    "diagnostic": 99.2486
+  },
+  {
+    "kind": "bar",
+    "backend": "base-native",
+    "raw": 50.18038,
+    "diagnostic": 50.28276
+  },
+  {
+    "kind": "bar",
+    "backend": "native",
+    "raw": 99.6557,
+    "diagnostic": 99.6557
+  },
+  {
+    "kind": "line",
+    "backend": "base-native",
+    "raw": 34.1985,
+    "diagnostic": 53.99646
+  },
+  {
+    "kind": "line",
+    "backend": "native",
+    "raw": 99.90861,
+    "diagnostic": 99.91775
+  },
+  {
+    "kind": "pie",
+    "backend": "base-native",
+    "raw": 72.65365,
+    "diagnostic": 72.65797
+  },
+  {
+    "kind": "pie",
+    "backend": "native",
+    "raw": 100.0,
+    "diagnostic": 100.0
+  }
+]

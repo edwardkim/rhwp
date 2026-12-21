@@ -1,0 +1,78 @@
+[
+  {
+    "pr": 10482,
+    "source": "f65764ce993f0de493158d689defbb8d639de798",
+    "native_build_host": "macOS",
+    "native_sha256": "52cadbd2b3b7910730974fbda7375b00be57949d0445235d2ee2bf4666ca4d88",
+    "wasm_build_host": "ubuntu-ted3",
+    "wasm_files": [
+      {
+        "sha256": "b1aa02b39f769410ba5d22e8ca8043dcac0d5c2ae99511bab98acb7d5d64086c",
+        "file": "rhwp.js"
+      },
+      {
+        "sha256": "2c9361d9bd299da10e882e826afc61ab2b240b7850216e10024c2b7f82e05128",
+        "file": "rhwp_bg.wasm"
+      }
+    ],
+    "render_host": "macOS",
+    "wasm_opt": false
+  },
+  {
+    "pr": 10484,
+    "source": "265fb3ba3c24dcdb93e56c1831673ede84e7dc51",
+    "native_build_host": "macOS",
+    "native_sha256": "63cec614e567a1b7aa4fa5b7d6aa849374a42912cd80c2a5978d0407c6c36676",
+    "wasm_build_host": "ubuntu-ted3",
+    "wasm_files": [
+      {
+        "sha256": "b1aa02b39f769410ba5d22e8ca8043dcac0d5c2ae99511bab98acb7d5d64086c",
+        "file": "rhwp.js"
+      },
+      {
+        "sha256": "af040b71a8caac64cddb11322e754e4833216e85382d5922953cafd5107f7597",
+        "file": "rhwp_bg.wasm"
+      }
+    ],
+    "render_host": "macOS",
+    "wasm_opt": false
+  },
+  {
+    "pr": 10488,
+    "source": "a65456067d5166141666f405c78c279bf1fbd9ff",
+    "native_build_host": "macOS",
+    "native_sha256": "96be6a36160480678e1f071c7da918560576c938e9069903141ef7b4ce8bc7bc",
+    "wasm_build_host": "ubuntu-ted4",
+    "wasm_files": [
+      {
+        "sha256": "b1aa02b39f769410ba5d22e8ca8043dcac0d5c2ae99511bab98acb7d5d64086c",
+        "file": "rhwp.js"
+      },
+      {
+        "sha256": "f3497a6d3d3d13dd8c6d8a9e799cff86f6e42f4cf4043e685fa219b22858a6bf",
+        "file": "rhwp_bg.wasm"
+      }
+    ],
+    "render_host": "macOS",
+    "wasm_opt": false
+  },
+  {
+    "pr": 10492,
+    "source": "290e45d623ac0a13718ac63b6da1981b18f47bc5",
+    "native_build_host": "macOS",
+    "native_sha256": "b3a923dbe8ed1517b9b6346b67e390e56ef218b55f9ef662c44f776a663487aa",
+    "wasm_build_host": "ubuntu-ted4",
+    "wasm_files": [
+      {
+        "sha256": "783d97de8f528466173c43bb1e245defabfaef72f5e7065191a5c668beecff22",
+        "file": "rhwp.js"
+      },
+      {
+        "sha256": "a466e35082f6179cc462cebed9c996a54f425300db0c50ee44e1f049c4ed8576",
+        "file": "rhwp_bg.wasm"
+      }
+    ],
+    "render_host": "macOS",
+    "wasm_opt": false
+  }
+]

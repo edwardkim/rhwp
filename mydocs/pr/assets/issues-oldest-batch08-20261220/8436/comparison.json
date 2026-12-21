@@ -1,0 +1,51 @@
+{
+  "devel": "4834687802133464f826036681cbf48dc55bcab1",
+  "input_sha256": "ef7cb8f2734ca48f59cdfb8eac8eb2930832ecb4c9908c3092e77b0a786b5d89",
+  "pdf_sha256": "84a804c581f5fa71bd1b04ba9ff0fa7c7ffc9ad69d22b2aa4061fce190f1a6a3",
+  "pages": {
+    "base-native": [
+      {
+        "page": 1,
+        "silhouette_raw_match_percent": 100.0
+      },
+      {
+        "page": 2,
+        "silhouette_raw_match_percent": 100.0
+      },
+      {
+        "page": 3,
+        "silhouette_raw_match_percent": 100.0
+      },
+      {
+        "page": 4,
+        "silhouette_raw_match_percent": 100.0
+      },
+      {
+        "page": 5,
+        "silhouette_raw_match_percent": 100.0
+      }
+    ],
+    "base-wasm": [
+      {
+        "page": 1,
+        "silhouette_raw_match_percent": 100.0
+      },
+      {
+        "page": 2,
+        "silhouette_raw_match_percent": 100.0
+      },
+      {
+        "page": 3,
+        "silhouette_raw_match_percent": 100.0
+      },
+      {
+        "page": 4,
+        "silhouette_raw_match_percent": 100.0
+      },
+      {
+        "page": 5,
+        "silhouette_raw_match_percent": 100.0
+      }
+    ]
+  }
+}

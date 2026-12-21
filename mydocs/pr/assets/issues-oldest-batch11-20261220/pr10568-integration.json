@@ -1,0 +1,111 @@
+{
+  "source_pr": 10568,
+  "source_head": "5c516b1e72973d49a6d8c7761eb30d356408aefd",
+  "base": "a9d15578607feb54139c52fb5f0808f01454e95c",
+  "integrated_head_before_record": "89f02cde7f312b703ffc496d9eadd28deec5905f",
+  "commits": [
+    {
+      "source_sha": "993c7df7d6379f2f32db156a5a97dc1fc4b942f9",
+      "integrated_sha": "3485af250c5197dba0daa0375f20569471ac4eb7",
+      "subject": "perf(table): 큰 표의 저장 행 경계 검사에서 전체 셀과 앞 행의 반복 순회를 줄임"
+    },
+    {
+      "source_sha": "b46c18359b115b41b41da012d55dd0e0678e138f",
+      "integrated_sha": "7ff23eda92eded2c1acf67ded7709eb77633f423",
+      "subject": "표 셀의 저장된 문단 끝 두 줄에 외톨이 줄 보호 적용"
+    },
+    {
+      "source_sha": "e3598074ae18f745fbea2989d49aa52a9a9f45f6",
+      "integrated_sha": "b11dd8ab4519ee71f57bd6f8bd4f39b222f3fabc",
+      "subject": "병합 셀의 저장 내용이 모두 들어가는 시작 행을 쪽 끝에서 분할"
+    },
+    {
+      "source_sha": "175ba81e4cba8635a761fd1be9c7e0983e4da790",
+      "integrated_sha": "3ad7f03d4c3c801ae861937154f983ed36cd2df3",
+      "subject": "첫 표 조각의 저장 경계를 보존하고 이어지는 조각에만 내용 완결 판정 적용"
+    },
+    {
+      "source_sha": "04beb87cef5b9dd1e122597ecf3dc70362ae3199",
+      "integrated_sha": "f7d8d4ced6603c3cf750241f269a07eb99ccd6bd",
+      "subject": "저장된 공백 한 줄의 셀 여백과 쪽 끝 한 줄의 엄격한 수용 경계 보존"
+    },
+    {
+      "source_sha": "df19230621f67e517b3bd59ecd08134b14c42ee0",
+      "integrated_sha": "7de136a5e43e3cde902fccb49ada1191dd882890",
+      "subject": "한글과 영문·숫자 자동 간격을 줄 채우기와 정렬 및 배치에 반영"
+    },
+    {
+      "source_sha": "f1e13aa639663cbdc689b165639134dcbccb7dba",
+      "integrated_sha": "0dd8151f0b860a8f6bb4090a00705e10de434973",
+      "subject": "관세율표 자동 간격 관계형 회귀와 한컴 대조 자료 추가"
+    },
+    {
+      "source_sha": "b93113a71a2f0c80faa6578ceecf06aab66141b4",
+      "integrated_sha": "f9f1ad2c69c4cbf21e154eda678af8ecb2831bb3",
+      "subject": "공유 가로선에서 우선한 굵은 획의 물리 열 경계 유지"
+    },
+    {
+      "source_sha": "3fe7a235b957283603bb69f33336285b8bd70484",
+      "integrated_sha": "5c6f341edce2a92f31b0d0b5f1a24547f9554192",
+      "subject": "한글과 영문·숫자 사이에서 자동으로 줄이 바뀌면 앞줄의 양쪽 정렬에 간격 반영"
+    },
+    {
+      "source_sha": "6ebbfd0b75330647f4f8e1e4b49d004acbbe45de",
+      "integrated_sha": "61640948ecd2e842a5cc3fbc41ba8d531c6616c1",
+      "subject": "관세율표 공유선과 줄 끝 자동 간격 회귀 검사 및 전쪽 대조 결과 추가"
+    },
+    {
+      "source_sha": "7e919f4aaf2151116c85f4b57796bfc26ada1a61",
+      "integrated_sha": "d040a388b52063c9307557f9d3505d0c1546104f",
+      "subject": "글꼴 대체로 갱신하는 줄을 저장된 경계와 다시 만나는 구간으로 제한"
+    },
+    {
+      "source_sha": "63f9d186f7b4f9565eec70a0ca27d9113eeaca82",
+      "integrated_sha": "3fa768ac269f37a67f9e735b0c4b9aa39324a2e8",
+      "subject": "편람 272쪽의 글꼴 대체 줄 경계 회귀와 전쪽 검증 자료 추가"
+    },
+    {
+      "source_sha": "5c516b1e72973d49a6d8c7761eb30d356408aefd",
+      "integrated_sha": "253859b8b93bc75f506b62d31517886b31f616d4",
+      "subject": "문서 이슈 1094의 관세율표 쪽 경계와 리베이스 후 전쪽 대조 결과 기록"
+    }
+  ],
+  "conflicts": [
+    {
+      "path": "src/renderer/style_resolver/resolved.rs",
+      "previous_issue": 9656,
+      "integrated_commit": "d3355297b894c599f49c5c8874a7f4d5fd2d90c3",
+      "resolution": "Preserve checked_bullet and both automatic-spacing fields in the storage clone."
+    },
+    {
+      "path": "src/renderer/composer/stored_word_tail.rs",
+      "previous_issue": 9707,
+      "integrated_commit": "3dec6765dbe41ee1ececa42576becb0ec57cdefd",
+      "resolution": "Preserve source PR shared-boundary segment projection and MissingTrueTypeReplacement detection plus numbered-cell natural rows."
+    }
+  ],
+  "pre_integration_head": "76b65c09844e032a2f3588e9d8eca2dba60fd56f",
+  "pre_integration_regression": {
+    "passed": 15688,
+    "failed": 0,
+    "skipped": 43,
+    "seconds": 556.191
+  },
+  "pre_integration_protected": {
+    "native": {
+      "documents": 24,
+      "pages": 2632,
+      "declines": 0
+    },
+    "wasm": {
+      "documents": 24,
+      "pages": 2632,
+      "declines": 0
+    }
+  },
+  "current_validation": {
+    "suite_manifest": "passed",
+    "fmt": "passed",
+    "visual_and_regression": "pending"
+  }
+}

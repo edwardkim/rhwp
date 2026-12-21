@@ -48,6 +48,23 @@ fn restarts_after_first_line(cell: &Cell) -> bool {
         && first.segment_width == next.segment_width
 }
 
+/// A shared opening needs restarts in two distinct columns of the same row.
+/// Find those rows once, independently of cell order. The frame check still
+/// validates the full row, including spanning cells reflowed from above.
+pub(crate) fn stored_span_opening_rows(table: &Table) -> impl Iterator<Item = usize> {
+    let mut first_columns = std::collections::BTreeMap::new();
+    let mut rows = BTreeSet::new();
+    for cell in &table.cells {
+        if cell.row_span > 1 && restarts_after_first_line(cell) {
+            let first = first_columns.entry(cell.row).or_insert(cell.col);
+            if *first != cell.col {
+                rows.insert(usize::from(cell.row));
+            }
+        }
+    }
+    rows.into_iter()
+}
+
 pub(crate) fn stored_span_opening_frame(
     table: &Table,
     row: usize,

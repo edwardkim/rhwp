@@ -1,0 +1,190 @@
+{
+  "command": "scripts/visual_sweep_contributor.py",
+  "status": "passed",
+  "results": [
+    {
+      "document_id": "52ee61fe7201e36b",
+      "input": "samples/re-03-latin-only-hancom.hwp",
+      "backend": "native",
+      "status": "passed",
+      "minimum": "100.0",
+      "pages": 1,
+      "source_head": "ffc977a7412a729267ce95a1a6ac3be576d6f65e",
+      "files": {
+        "silhouette.tsv": {
+          "path": "52ee61fe7201e36b/native/silhouette.tsv",
+          "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+        },
+        "review-001.png": {
+          "path": "52ee61fe7201e36b/native/review-001.png",
+          "sha256": "49935d41c419bd1cc88f5a8d0190b16e9563e008afff1014a387b534b5f63dd1"
+        },
+        "overlay-001.png": {
+          "path": "52ee61fe7201e36b/native/overlay-001.png",
+          "sha256": "0e56e339a6adfce4dc553e8f6b450b3ca6e4cba79719eb281b486bf4830cfdda"
+        }
+      }
+    },
+    {
+      "document_id": "52ee61fe7201e36b",
+      "input": "samples/re-03-latin-only-hancom.hwp",
+      "backend": "wasm",
+      "status": "passed",
+      "minimum": "100.0",
+      "pages": 1,
+      "source_head": "ffc977a7412a729267ce95a1a6ac3be576d6f65e",
+      "files": {
+        "silhouette.tsv": {
+          "path": "52ee61fe7201e36b/wasm/silhouette.tsv",
+          "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+        },
+        "review-001.png": {
+          "path": "52ee61fe7201e36b/wasm/review-001.png",
+          "sha256": "25224b8741c849565dd5caf7fc7f24142d419b38dcdd83b20a6097b7ec8cdc48"
+        },
+        "overlay-001.png": {
+          "path": "52ee61fe7201e36b/wasm/overlay-001.png",
+          "sha256": "006388167529e41fc485d153c25a3126b68de94c64e93c71d5658a8a9a193181"
+        }
+      }
+    },
+    {
+      "document_id": "59f6ab1155623bda",
+      "input": "mydocs/pr/assets/issue_8371/angle-narrow/angle-2400.hwpx",
+      "backend": "native",
+      "status": "passed",
+      "minimum": "100.0",
+      "pages": 1,
+      "source_head": "ffc977a7412a729267ce95a1a6ac3be576d6f65e",
+      "files": {
+        "silhouette.tsv": {
+          "path": "59f6ab1155623bda/native/silhouette.tsv",
+          "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+        },
+        "review-001.png": {
+          "path": "59f6ab1155623bda/native/review-001.png",
+          "sha256": "818c70b1fc5bc73707814542690aaf48eef03b678c01689f134a30b22a6ccf49"
+        },
+        "overlay-001.png": {
+          "path": "59f6ab1155623bda/native/overlay-001.png",
+          "sha256": "808acb57ff94ed420a517fb3ad7948da5eb38311ca148b5b1630498ae634805f"
+        }
+      }
+    },
+    {
+      "document_id": "59f6ab1155623bda",
+      "input": "mydocs/pr/assets/issue_8371/angle-narrow/angle-2400.hwpx",
+      "backend": "wasm",
+      "status": "passed",
+      "minimum": "100.0",
+      "pages": 1,
+      "source_head": "ffc977a7412a729267ce95a1a6ac3be576d6f65e",
+      "files": {
+        "silhouette.tsv": {
+          "path": "59f6ab1155623bda/wasm/silhouette.tsv",
+          "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+        },
+        "review-001.png": {
+          "path": "59f6ab1155623bda/wasm/review-001.png",
+          "sha256": "f3b4c82f3cbca12bb9432c0d0434f8975e991dc8b7489fe0d17c61e4a1198958"
+        },
+        "overlay-001.png": {
+          "path": "59f6ab1155623bda/wasm/overlay-001.png",
+          "sha256": "d0fefc1b033697de789fc359f70c4aee197d2dcc3bb054f0ed0b72ff1da497e4"
+        }
+      }
+    },
+    {
+      "document_id": "cdacd874b6e6ac66",
+      "input": "samples/pic-crop-01.hwp",
+      "backend": "native",
+      "status": "passed",
+      "minimum": "99.99756",
+      "pages": 1,
+      "source_head": "ffc977a7412a729267ce95a1a6ac3be576d6f65e",
+      "files": {
+        "silhouette.tsv": {
+          "path": "cdacd874b6e6ac66/native/silhouette.tsv",
+          "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+        },
+        "review-001.png": {
+          "path": "cdacd874b6e6ac66/native/review-001.png",
+          "sha256": "3378bb8d13e33ad5b489cdbaa984a858e5fa3daca065daf31bb4e78a34ac24f4"
+        },
+        "overlay-001.png": {
+          "path": "cdacd874b6e6ac66/native/overlay-001.png",
+          "sha256": "314766c826e572c83a7d5fe77114b705a4a23d74e340bc82bcc63dc31084d264"
+        }
+      }
+    },
+    {
+      "document_id": "cdacd874b6e6ac66",
+      "input": "samples/pic-crop-01.hwp",
+      "backend": "wasm",
+      "status": "passed",
+      "minimum": "99.99756",
+      "pages": 1,
+      "source_head": "ffc977a7412a729267ce95a1a6ac3be576d6f65e",
+      "files": {
+        "silhouette.tsv": {
+          "path": "cdacd874b6e6ac66/wasm/silhouette.tsv",
+          "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+        },
+        "review-001.png": {
+          "path": "cdacd874b6e6ac66/wasm/review-001.png",
+          "sha256": "df382d91c9cb2c639c8c8827a0d055df958bb1371588b4ed8d020e4ac610e219"
+        },
+        "overlay-001.png": {
+          "path": "cdacd874b6e6ac66/wasm/overlay-001.png",
+          "sha256": "a21a9570edb3b0066068ab8b50bc70dc6ed279653062185de3bb9c3a98d7f154"
+        }
+      }
+    },
+    {
+      "document_id": "d03a9dde3d5dc7ac",
+      "input": "samples/shape-group-02.hwp",
+      "backend": "native",
+      "status": "passed",
+      "minimum": "100.0",
+      "pages": 1,
+      "source_head": "ffc977a7412a729267ce95a1a6ac3be576d6f65e",
+      "files": {
+        "silhouette.tsv": {
+          "path": "d03a9dde3d5dc7ac/native/silhouette.tsv",
+          "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+        },
+        "review-001.png": {
+          "path": "d03a9dde3d5dc7ac/native/review-001.png",
+          "sha256": "bcb32370b753938d7548a917756d37f347b70f4405a3a216438e8f3ee99a96a6"
+        },
+        "overlay-001.png": {
+          "path": "d03a9dde3d5dc7ac/native/overlay-001.png",
+          "sha256": "e797119b77a3299abf1fda162fc409effd936fe94bed1f79915db9cbb1485c36"
+        }
+      }
+    },
+    {
+      "document_id": "d03a9dde3d5dc7ac",
+      "input": "samples/shape-group-02.hwp",
+      "backend": "wasm",
+      "status": "passed",
+      "minimum": "100.0",
+      "pages": 1,
+      "source_head": "ffc977a7412a729267ce95a1a6ac3be576d6f65e",
+      "files": {
+        "silhouette.tsv": {
+          "path": "d03a9dde3d5dc7ac/wasm/silhouette.tsv",
+          "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+        },
+        "review-001.png": {
+          "path": "d03a9dde3d5dc7ac/wasm/review-001.png",
+          "sha256": "b475d3c10ac63d70e535ab4b24140ab499f5e02487090942d9ed2a9094843e62"
+        },
+        "overlay-001.png": {
+          "path": "d03a9dde3d5dc7ac/wasm/overlay-001.png",
+          "sha256": "e0f09bf3c445b59b977215787777a664fb56d49bba045e5cee860c22c2376d56"
+        }
+      }
+    }
+  ]
+}

@@ -2,6 +2,7 @@
 #include <stdatomic.h>
 #include <stdint.h>
 #include <stddef.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -13,6 +14,10 @@ static atomic_int wrong_thread;
 static atomic_int worker_releases;
 static atomic_int buffer_releases;
 static atomic_int allow_finish = 1;
+static atomic_int wait_capability = 1;
+static atomic_int ready_ms = -1;
+static atomic_int poll_count;
+static atomic_int last_wait_ms;
 static atomic_int snapshot_poll;
 static atomic_int snapshot_releases;
 static atomic_int snapshot_live;
@@ -35,6 +40,8 @@ static char* result(const char* value) { return result_kind(value, 0); }
 
 char* rhwp_session_capabilities(void) {
   on_owner = 1;
+  if (atomic_load(&wait_capability))
+    return result("{\"ok\":true,\"worker\":true,\"nativeSkia\":true,\"workerWait\":true}");
   return result("{\"ok\":true,\"worker\":true,\"nativeSkia\":true}");
 }
 void rhwp_string_free(char* string) {
@@ -48,14 +55,31 @@ char* rhwp_native_host_request(const uint8_t* input, size_t length, const uint8_
   if (!check()) return result("{\"ok\":false,\"code\":\"wrongThread\"}");
   if (length >= 2048) return result("{\"ok\":false}");
   char json[2048]; memcpy(json, input, length); json[length] = 0;
-  if (strstr(json, "workerCreate")) { worker = 1; return result("{\"ok\":true,\"worker\":11}"); }
+  if (strstr(json, "workerCreate")) {
+    char reply[64];
+    ++worker;
+    snprintf(reply, sizeof(reply), "{\"ok\":true,\"worker\":%d}", 10 + worker);
+    return result(reply);
+  }
   if (strstr(json, "workerClose")) { closing = 1; return result("{\"ok\":true,\"isFinished\":false}"); }
   if (strstr(json, "workerStatus")) return result(closing && atomic_load(&allow_finish)
       ? "{\"ok\":true,\"isFinished\":true}" : "{\"ok\":true,\"isFinished\":false}");
   if (strstr(json, "workerRelease") && closing && atomic_load(&allow_finish)) {
-    worker = 0; atomic_fetch_add(&worker_releases, 1); return result("{\"ok\":true}");
+    --worker; atomic_fetch_add(&worker_releases, 1); return result("{\"ok\":true}");
   }
   if (strstr(json, "workerPoll") && worker) {
+    if (atomic_load(&ready_ms) >= 0) {
+      /* Model a completion inside or outside the requested wait, without
+       * sleeping or depending on the host scheduler. */
+      const char* key = "\"waitMs\":";
+      const char* field = strstr(json, key);
+      int wait = field ? atoi(field + strlen(key)) : 0;
+      atomic_store(&last_wait_ms, wait);
+      atomic_fetch_add(&poll_count, 1);
+      return result(wait >= atomic_load(&ready_ms)
+          ? "{\"ok\":true,\"completion\":{\"ok\":true,\"requestId\":1}}"
+          : "{\"ok\":true,\"completion\":null}");
+    }
     if (atomic_load(&snapshot_poll)) {
       atomic_fetch_add(&snapshot_live, 1);
       return result("{\"ok\":true,\"completion\":{\"ok\":true,\"requestId\":1,\"kind\":\"renderSnapshot\",\"snapshot\":77}}");
@@ -74,6 +98,14 @@ char* rhwp_session_buffer_release(uint64_t buffer) {
   if (!check() || buffer != 42 || !buffer_live) return result("{\"ok\":false,\"code\":\"invalidBuffer\"}");
   buffer_live = 0; atomic_fetch_add(&buffer_releases, 1); return result("{\"ok\":true}");
 }
+void mock_wait_capability(int enabled) { atomic_store(&wait_capability, enabled); }
+void mock_ready_ms(int delay) {
+  atomic_store(&ready_ms, delay);
+  atomic_store(&poll_count, 0);
+  atomic_store(&last_wait_ms, -1);
+}
+int mock_poll_count(void) { return atomic_load(&poll_count); }
+int mock_last_wait_ms(void) { return atomic_load(&last_wait_ms); }
 int mock_wrong_thread_calls(void) { return atomic_load(&wrong_thread); }
 int mock_worker_releases(void) { return atomic_load(&worker_releases); }
 int mock_buffer_releases(void) { return atomic_load(&buffer_releases); }

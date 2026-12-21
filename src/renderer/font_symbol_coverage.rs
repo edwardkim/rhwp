@@ -10,6 +10,7 @@ use ttf_parser::{CFFError, Face, GlyphId, OutlineBuilder, Tag};
 use unicode_properties::{GeneralCategory, UnicodeGeneralCategory};
 
 const HYPHENATION_POINT: char = '\u{2027}';
+const BULLET: char = '\u{2022}';
 
 /// 실제 프로그램의 cmap로 요청 글리프 공급을 확인한다. 파일·별칭·캐시를 바꾸지 않는다.
 pub fn font_supports_text(data: &[u8], face_index: u32, text: &str) -> bool {
@@ -55,7 +56,8 @@ fn font_missing_text_impl(
 
 pub fn is_visible_symbol(character: char) -> bool {
     // 가운뎃점은 문장부호이며 일부 HFT 변환 글꼴에는 폭만 남아 있다.
-    if character == HYPHENATION_POINT {
+    // NanumSquare contains an empty mapped bullet in TTF and CFF programs.
+    if matches!(character, HYPHENATION_POINT | BULLET) {
         return true;
     }
     // Unicode BRAILLE PATTERN BLANK는 OtherSymbol이지만 본래 빈 칸이다.
@@ -130,7 +132,7 @@ pub fn empty_symbol_codepoints(data: &[u8], face_index: u32) -> BTreeSet<u32> {
             })
             .as_slice()
     } else if cff.is_some() {
-        &[HYPHENATION_POINT]
+        &[HYPHENATION_POINT, BULLET]
     } else {
         return empty;
     };

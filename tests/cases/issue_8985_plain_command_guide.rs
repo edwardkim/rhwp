@@ -95,12 +95,27 @@ fn unfilled_plain_command_body_guide_is_not_printed() {
     let core = core(BODY);
     assert_eq!(core.page_count(), 2, "한컴 Print 2쪽");
 
-    let body2 = plain_command_fields(&core)
-        .into_iter()
-        .find(|(command, _, _)| command == "본문내용을 입력하세요;")
+    let fields: Value = serde_json::from_str(&core.get_field_list_json()).expect("field json");
+    let fields = fields.as_array().expect("field list");
+    // 원본에는 command와 fieldid가 같지만 begin ID, 이름, dirty 상태가 다른 두 누름틀이 있다.
+    // 문단을 건너는 「본문」도 조회할 수 있게 됐으므로 이름으로 각각을 확인한다.
+    let body = fields
+        .iter()
+        .find(|field| field["name"] == "본문")
+        .expect("본문 누름틀");
+    let body2 = fields
+        .iter()
+        .find(|field| field["name"] == "본문2")
         .expect("본문2 누름틀");
-    assert_eq!(body2.1, "본문내용을 입력하세요", "첫 `;` 항목이 안내문");
-    assert_eq!(body2.2, "", "미기입 안내문은 값이 아니다");
+    assert_eq!(body["command"], "본문내용을 입력하세요;");
+    assert_eq!(body["guide"], "본문내용을 입력하세요");
+    assert_eq!(body["value"], "  끝.", "문단을 건너는 기입 값 보존");
+    assert_eq!(body2["command"], "본문내용을 입력하세요;");
+    assert_eq!(
+        body2["guide"], "본문내용을 입력하세요",
+        "첫 `;` 항목이 안내문"
+    );
+    assert_eq!(body2["value"], "", "미기입 안내문은 값이 아니다");
 
     let texts = printed_texts(&core, 1);
     assert!(

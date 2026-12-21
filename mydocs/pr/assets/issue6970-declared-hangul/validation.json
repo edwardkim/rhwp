@@ -1,0 +1,333 @@
+{
+  "candidate_source": "47301da415c28f9f9d6ae0558833768ef5a90e75",
+  "base": "fd22752d2e77ca99d06eea3b0f1ba3230a615d82",
+  "product_source": "04d0b947e61c93e7accd578d42084d9d59c5e3cb",
+  "native_sha256": "274031bf65d8c256250e8b4da7dc53c6a68ff016088dd9b9ddba9d9d38775855",
+  "wasm_sha256": "5dae7d5bb8f15d904347f5d3ca10bc52ad4c602ec4a794abe74995e83ac3618f",
+  "full_nextest": {
+    "summary": "Summary [ 739.288s] 15467 tests run: 15467 passed (3 slow), 43 skipped",
+    "macos_minimal_fonts": "same isolated OS base-font profile as #10487"
+  },
+  "rust_gates": [
+    {
+      "name": "full-nextest",
+      "exit": 0,
+      "seconds": 1634.12
+    },
+    {
+      "name": "fmt",
+      "exit": 0,
+      "seconds": 30.28
+    },
+    {
+      "name": "root-clippy",
+      "exit": 0,
+      "seconds": 56.12
+    },
+    {
+      "name": "wasm-clippy",
+      "exit": 0,
+      "seconds": 53.63
+    },
+    {
+      "name": "workspace-build",
+      "exit": 0,
+      "seconds": 63.18
+    },
+    {
+      "name": "workspace-clippy",
+      "exit": 0,
+      "seconds": 79.2
+    },
+    {
+      "name": "manifest",
+      "exit": 0,
+      "seconds": 8.37
+    },
+    {
+      "name": "unit-tiers",
+      "exit": 0,
+      "seconds": 59.34
+    },
+    {
+      "name": "native-skia-lib",
+      "exit": 0,
+      "seconds": 428.79
+    },
+    {
+      "name": "skia-cli_exit_codes_native",
+      "exit": 0,
+      "seconds": 209.46
+    },
+    {
+      "name": "skia-issue_1144_native",
+      "exit": 0,
+      "seconds": 3.39
+    },
+    {
+      "name": "skia-issue_2225_missing_picture_placeholder",
+      "exit": 0,
+      "seconds": 17.97
+    },
+    {
+      "name": "skia-render_p37_direct_pdf_export",
+      "exit": 0,
+      "seconds": 13.57
+    },
+    {
+      "name": "skia-issue_7950_pdf_paint",
+      "exit": 0,
+      "seconds": 13.92
+    },
+    {
+      "name": "skia-issue_2083_hide_fill_page_background",
+      "exit": 0,
+      "seconds": 13.43
+    },
+    {
+      "name": "skia-issue_2292_chart_png_clip",
+      "exit": 0,
+      "seconds": 13.86
+    },
+    {
+      "name": "skia-issue_2293_chart_png_text",
+      "exit": 0,
+      "seconds": 15.95
+    },
+    {
+      "name": "skia-issue_7820_sixel_contract",
+      "exit": 0,
+      "seconds": 14.56
+    },
+    {
+      "name": "skia-issue_8150_kitty_contract",
+      "exit": 0,
+      "seconds": 1.97
+    },
+    {
+      "name": "skia-issue_4961_font_decision_trace",
+      "exit": 0,
+      "seconds": 12.72
+    },
+    {
+      "name": "skia-issue_7902_original_frame_and_content",
+      "exit": 0,
+      "seconds": 19.96
+    },
+    {
+      "name": "skia-issue_8160_hwp2022_paragraph_relations",
+      "exit": 0,
+      "seconds": 13.11
+    },
+    {
+      "name": "skia-native_fractional_glyph_origin",
+      "exit": 0,
+      "seconds": 11.82
+    },
+    {
+      "name": "skia-skia_native_glyph_replay",
+      "exit": 0,
+      "seconds": 2.24
+    },
+    {
+      "name": "skia-issue_8153_opaque_mixed_axis_image_sampling",
+      "exit": 0,
+      "seconds": 2.53
+    },
+    {
+      "name": "skia-issue_8153_print_glyph_geometry",
+      "exit": 0,
+      "seconds": 0.93
+    },
+    {
+      "name": "skia-issue_8153_symbol_fallback",
+      "exit": 0,
+      "seconds": 0.85
+    },
+    {
+      "name": "skia-issue_536_native_region_cache",
+      "exit": 0,
+      "seconds": 1.78
+    },
+    {
+      "name": "skia-skia_region_plan",
+      "exit": 0,
+      "seconds": 1.29
+    },
+    {
+      "name": "skia-skia_host_surface",
+      "exit": 0,
+      "seconds": 1.4
+    }
+  ],
+  "skia_results": [
+    {
+      "name": "native-skia-lib",
+      "passed": 4037,
+      "failed": 0,
+      "ignored": 11
+    },
+    {
+      "name": "skia-cli_exit_codes_native",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_1144_native",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_2225_missing_picture_placeholder",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-render_p37_direct_pdf_export",
+      "passed": 51,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_7950_pdf_paint",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_2083_hide_fill_page_background",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_2292_chart_png_clip",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_2293_chart_png_text",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_7820_sixel_contract",
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_8150_kitty_contract",
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_4961_font_decision_trace",
+      "passed": 12,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_7902_original_frame_and_content",
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_8160_hwp2022_paragraph_relations",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-native_fractional_glyph_origin",
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-skia_native_glyph_replay",
+      "passed": 26,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_8153_opaque_mixed_axis_image_sampling",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_8153_print_glyph_geometry",
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_8153_symbol_fallback",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_536_native_region_cache",
+      "passed": 48,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-skia_region_plan",
+      "passed": 10,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-skia_host_surface",
+      "passed": 13,
+      "failed": 0,
+      "ignored": 0
+    }
+  ],
+  "skia_totals": {
+    "passed": 4257,
+    "failed": 0,
+    "ignored": 11
+  },
+  "protected": {
+    "path": "protected/comparison.json",
+    "pages": 5264,
+    "declines": 0,
+    "raises": 0
+  },
+  "contributor_gate": {
+    "path": "contributor-gate/comparison.json",
+    "pass": 8,
+    "fail": 0
+  },
+  "rebase": {
+    "old_base": "fd22752d2e77ca99d06eea3b0f1ba3230a615d82",
+    "new_base": "e6a677951b4bc4eda044fbd47e1d4dc4a6c1c680",
+    "old_candidate": "4999973a60a5d29372f34153f257deef939a59c0",
+    "new_candidate": "23aa989f561ce911afc08bcba1b0e663aa068748",
+    "conflicts": 0,
+    "range_diff": [
+      "1:  e3b795aea0 = 1:  d291485ec8 분석: #6970 선언한 함초롬돋움 대체 전진과 원본 Arial cmap",
+      "2:  04d0b947e6 = 2:  3577ef3a9b 수정: Arial 결측 현대 한글의 선언 대체 글꼴 전진 사용",
+      "3:  47301da415 = 3:  d4328ac431 검사: #6970 독립 Print의 제목 위치와 대체 한글 전진 복원",
+      "4:  dfabb7daa3 = 4:  01e57e1af6 검증: #6970 원본 전쪽 Native와 fresh WASM 100% 증적",
+      "5:  65ab95d7fe = 5:  8d179cfdfe 검증: #6970 정본 보호 5,264쪽과 기여자 공통 검사 보존",
+      "6:  4999973a60 = 6:  23aa989f56 검토: #6970 최종 독립 인쇄·회귀 및 보호검증"
+    ],
+    "changed_paths": [
+      "M\tmydocs/orders/20261218.md",
+      "R063\tmydocs/pr/issue_7288_review.md\tmydocs/pr/archives/pr_10496_review.md"
+    ],
+    "validation_reuse": "Incoming #10496 already present in old parent at its code head. Only today-work and review archive move differ; product source, test source and protection inputs are identical."
+  }
+}

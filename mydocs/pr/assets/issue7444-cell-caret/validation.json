@@ -1,0 +1,262 @@
+{
+  "base": "4929585ada7e2fb2c9dcc9ae2aaba55cd1f52b6a",
+  "productHead": "48ef906fc7bbe2078689da8b135f5fb8fc058a4c",
+  "evidenceAndTestFormattingHead": "d266320d94b9fb8ae91b220f6e02ee586ef122bd",
+  "fullNextest": {
+    "passed": 15460,
+    "failed": 0,
+    "skipped": 46,
+    "seconds": 385.876,
+    "minimalFont": true
+  },
+  "nativeSkia": {
+    "passed": 4257,
+    "failed": 0,
+    "ignored": 12
+  },
+  "studio": {
+    "passed": 2985,
+    "failed": 0,
+    "skipped": 2,
+    "typecheckExit": 0,
+    "productionBuildExit": 0,
+    "freshWasmLocalNoOpt": true
+  },
+  "rustGates": [
+    {
+      "name": "native-skia-bin",
+      "exit": 0,
+      "seconds": 102.86
+    },
+    {
+      "name": "prepare-skia",
+      "exit": 0,
+      "seconds": 5.0
+    },
+    {
+      "name": "native-skia-lib",
+      "exit": 0,
+      "seconds": 224.2,
+      "passed": 4037,
+      "failed": 0,
+      "ignored": 12
+    },
+    {
+      "name": "skia-cli_exit_codes_native",
+      "exit": 0,
+      "seconds": 202.83,
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_1144_native",
+      "exit": 0,
+      "seconds": 4.03,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_2225_missing_picture_placeholder",
+      "exit": 0,
+      "seconds": 18.09,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-render_p37_direct_pdf_export",
+      "exit": 0,
+      "seconds": 15.2,
+      "passed": 51,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_7950_pdf_paint",
+      "exit": 0,
+      "seconds": 14.05,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_2083_hide_fill_page_background",
+      "exit": 0,
+      "seconds": 12.96,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_2292_chart_png_clip",
+      "exit": 0,
+      "seconds": 15.81,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_2293_chart_png_text",
+      "exit": 0,
+      "seconds": 14.41,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_7820_sixel_contract",
+      "exit": 0,
+      "seconds": 19.64,
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_8150_kitty_contract",
+      "exit": 0,
+      "seconds": 14.69,
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_4961_font_decision_trace",
+      "exit": 0,
+      "seconds": 1.64,
+      "passed": 12,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_7902_original_frame_and_content",
+      "exit": 0,
+      "seconds": 18.88,
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_8160_hwp2022_paragraph_relations",
+      "exit": 0,
+      "seconds": 1.74,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-native_fractional_glyph_origin",
+      "exit": 0,
+      "seconds": 11.89,
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-skia_native_glyph_replay",
+      "exit": 0,
+      "seconds": 15.29,
+      "passed": 26,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_8153_opaque_mixed_axis_image_sampling",
+      "exit": 0,
+      "seconds": 15.91,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_8153_print_glyph_geometry",
+      "exit": 0,
+      "seconds": 1.53,
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_8153_symbol_fallback",
+      "exit": 0,
+      "seconds": 13.28,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-issue_536_native_region_cache",
+      "exit": 0,
+      "seconds": 13.6,
+      "passed": 48,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-skia_region_plan",
+      "exit": 0,
+      "seconds": 1.38,
+      "passed": 10,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "skia-skia_host_surface",
+      "exit": 0,
+      "seconds": 1.42,
+      "passed": 13,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "fmt",
+      "exit": 0,
+      "seconds": 14.63
+    },
+    {
+      "name": "root-clippy",
+      "exit": 0,
+      "seconds": 42.32
+    },
+    {
+      "name": "wasm-clippy",
+      "exit": 0,
+      "seconds": 39.88
+    },
+    {
+      "name": "workspace-build",
+      "exit": 0,
+      "seconds": 55.61
+    },
+    {
+      "name": "workspace-clippy",
+      "exit": 0,
+      "seconds": 58.45
+    },
+    {
+      "name": "suite-manifest",
+      "exit": 0,
+      "seconds": 0.81
+    },
+    {
+      "name": "diff-check",
+      "exit": 0,
+      "seconds": 0.06
+    }
+  ],
+  "repairNotes": [
+    "rustfmt applied only to the new #7483 test formatting.",
+    "Generated integration harnesses were refreshed with --prepare after formatting; final manifest check passed; generated files are not committed."
+  ],
+  "evidenceHashes": {
+    "mydocs/pr/assets/issue7483-axis-line/native/overlay-001.png": "9b290e1b03995637ce3d94aa0870a81d8771f3d33abf104ec54dfdc98e14b377",
+    "mydocs/pr/assets/issue7483-axis-line/native/pdf-001.png": "23f1c60ad02da513abf81513183f629aed5933c2e5fe990956a76a16915df4a6",
+    "mydocs/pr/assets/issue7483-axis-line/native/raw-001.png": "22efa6674342f67edb56fb541e0a23f281084fd79fc5ad483247e69bf2680d74",
+    "mydocs/pr/assets/issue7483-axis-line/native/review-001.png": "07e57992c3d4e921d98bdf2baf580c8e1b364e53a70c2db523b8d672fbc5f9ad",
+    "mydocs/pr/assets/issue7483-axis-line/wasm/overlay-001.png": "91311d7fa3b41fcbd090c7c92d200495aa35db2b4b265eeb26cb147b4c8a4bff",
+    "mydocs/pr/assets/issue7483-axis-line/wasm/pdf-001.png": "23f1c60ad02da513abf81513183f629aed5933c2e5fe990956a76a16915df4a6",
+    "mydocs/pr/assets/issue7483-axis-line/wasm/raw-001.png": "ef7e6264aca4d69e1f59ba6fd7b7df98ade8d5dc658e6b14f74548d11f61ffa8",
+    "mydocs/pr/assets/issue7483-axis-line/wasm/review-001.png": "a35b7cdb3c7290dcc483b118575c7cee60b30b36e4af59486410fba53eafee0a"
+  }
+}

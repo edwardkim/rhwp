@@ -331,6 +331,40 @@ impl LayoutEngine {
         )
     }
 
+    /// 행 전체 글줄과 안 여백의 높이.
+    /// 저장 쪽 되감김으로 나뉜 각 물리 프레임은 자기 마지막 줄간격 없이 닫히므로
+    /// 칸 내용은 프레임별 컷 내용의 합이다(편람 HWPX 327쪽 22행: 연속 합 68195HU는
+    /// 선언 68028HU보다 크지만 되감김 두 곳의 줄간격 472HU를 빼면 선언 안에 든다).
+    fn stored_ordinary_row_content(
+        &self,
+        table: &Table,
+        cells: &[&Cell],
+        styles: &ResolvedStyleSet,
+    ) -> Option<f64> {
+        cells.iter().try_fold(0.0_f64, |height, cell| {
+            let units = self.cell_units(cell, table, styles);
+            if units.is_empty() {
+                return Some(height);
+            }
+            let mut bounds: Vec<usize> = (1..units.len())
+                .filter(|&index| units[index].page_frame_reset_before)
+                .collect();
+            bounds.insert(0, 0);
+            bounds.push(units.len());
+            let content = bounds.windows(2).try_fold(0.0_f64, |sum, frame| {
+                Some(
+                    sum + self.stored_ordinary_cell_cut_content_height(
+                        table, cell, frame[0], frame[1], styles,
+                    )?,
+                )
+            })?;
+            let padding = cell.effective_padding(&table.padding);
+            let physical = content
+                + hwpunit_to_px(i32::from(padding.top) + i32::from(padding.bottom), self.dpi);
+            Some(height.max(physical))
+        })
+    }
+
     pub(crate) fn stored_ordinary_row_cut_height(
         &self,
         table: &Table,
@@ -427,6 +461,49 @@ impl LayoutEngine {
         Some(hwpunit_to_px(table.common.height as i32, self.dpi))
     }
 
+    /// 인라인 양식이 실제 줄 폭에 따라 다음 물리 쪽까지 이어질 때는
+    /// 글줄 컷과 행 상자의 바닥이 별도다. 전체 폭 칸의 같은 문단 안에서
+    /// 저장 또는 재조판된 다음 유닛을 확인한 경우만 물리 여백을 예약한다.
+    pub(crate) fn form_row_cut_owns_page_end(
+        &self,
+        table: &Table,
+        row: usize,
+        end: &[usize],
+        styles: &ResolvedStyleSet,
+    ) -> bool {
+        let mut cells = table.cells.iter().filter(|cell| {
+            usize::from(cell.row) <= row && row < usize::from(cell.row) + usize::from(cell.row_span)
+        });
+        let (Some(cell), [cut]) = (cells.next(), end) else {
+            return false;
+        };
+        if cells.next().is_some()
+            || usize::from(cell.row) != row
+            || cell.row_span != 1
+            || cell.col != 0
+            || cell.col_span != table.col_count
+            || cell.vertical_align != crate::model::table::VerticalAlign::Top
+        {
+            return false;
+        }
+        let units = self.cell_units(cell, table, styles);
+        let Some((previous, next)) = cut
+            .checked_sub(1)
+            .and_then(|before| units.get(before).zip(units.get(*cut)))
+        else {
+            return false;
+        };
+        previous.para_idx == next.para_idx
+            && previous.vis_end == next.vis_start
+            && (next.page_frame_reset_before || next.reflowed_line_slot)
+            && cell.paragraphs.get(next.para_idx).is_some_and(|paragraph| {
+                paragraph.controls.len() > 1
+                    && paragraph.controls.iter().all(|control| {
+                        matches!(control, crate::model::control::Control::Form(form) if form.common.treat_as_char)
+                    })
+            })
+    }
+
     /// 저장 컷과 같은 물리 상자를 첫 조각·이어받기에서 예약한다.
     /// 이어받은 상자는 앞 조각을 차감한 동일 행의 잔여만 사용한다.
     pub(crate) fn stored_ordinary_row_end_frame(
@@ -469,6 +546,17 @@ impl LayoutEngine {
                     && !self.row_cut_consumes_all_ordinary_units(table, row, end, styles)
             }) {
                 height.min((declared - before).max(0.0))
+            } else if !self.row_cut_consumes_all_ordinary_units(table, row, end, styles)
+                && self
+                    .stored_ordinary_row_content(table, &cells, styles)
+                    .is_some_and(|content| declared <= content)
+            {
+                // [#10555] 행 높이는 max(선언, 내용)이다. 선언이 내용보다 작으면 빈 띠가 없어
+                // 이어받은 잔여는 모두 이후 조각의 글줄이다. 끝 컷 뒤에 내용이 남은 가운데
+                // 조각의 상자는 이 컷의 내용에서 닫는다 — 본문 끝까지 늘리면 가운데 정렬
+                // 칸의 글줄이 남는 띠 절반만큼 내려간다(예술인권리보장법 3단 비교 14·15쪽:
+                // 한/글 2020 표 아래 선 653·650px = 위 선 + 내용 517.9·514.4px).
+                0.0
             } else {
                 height
             }
@@ -599,7 +687,20 @@ impl LayoutEngine {
         // 원본 전체 높이로 돌아가 이미 소비한 공간을 다시 예약하지 않는다.
         let full = carried.unwrap_or(declared);
         let content = self.stored_ordinary_row_cut_height(table, row, cut, &end, styles)?;
-        let remaining = (full - accepted).max(content);
+        // [#10555] 선언이 내용보다 작은 행이 여러 쪽에 걸쳐 이어받은 잔여(`carried`)는 내용
+        // 합이다 — 빈 띠가 없어 남은 물리 상자 = 남은 글줄. 가운데 조각이 자기 컷 내용에서
+        // 닫혀 수용분이 줄어도 그 차이를 잔여로 넘기지 않는다. 한 번만 나뉘는 행(이어받은
+        // 잔여 없음)은 선언 상자에서 첫 수용분을 뺀 몫을 유지한다(71352 43쪽: 선언 7762HU 가
+        // 쪽 경계에서 접힌 줄 간격만큼 남은 글줄보다 3.4px 크고 한/글이 그 상자를 그린다).
+        let remaining = if carried.is_some()
+            && self
+                .stored_ordinary_row_content(table, &cells, styles)
+                .is_some_and(|whole| declared <= whole)
+        {
+            content
+        } else {
+            (full - accepted).max(content)
+        };
         // 저장 여부와 무관하게 이미 끝난 내용 뒤의 한 줄 이하 빈 꼬리는
         // 새 행 프레임을 열지 않는다. 큰 독립 최소와 미소비 내용은 보존한다.
         if self.row_cut_consumes_all_ordinary_units(table, row, cut, styles)

@@ -22,6 +22,46 @@ fn page_outputs(core: &DocumentCore, profile: RenderProfile) -> [String; 3] {
 }
 
 #[test]
+fn releasing_render_storage_preserves_content_and_page_generations() {
+    let core = pages::core(3, "ABC");
+    let profile = RenderProfile::Screen;
+    let original = page_outputs(&core, profile);
+    let before = generations(&core);
+    let first = core
+        .build_page_layer_tree_shared_with_profile(0, profile)
+        .unwrap();
+    let second = core
+        .build_page_layer_tree_shared_with_profile(1, profile)
+        .unwrap();
+    core.release_page_cache(0);
+    let recreated = core
+        .build_page_layer_tree_shared_with_profile(0, profile)
+        .unwrap();
+    assert!(!Arc::ptr_eq(&first, &recreated));
+    assert!(Arc::ptr_eq(
+        &second,
+        &core
+            .build_page_layer_tree_shared_with_profile(1, profile)
+            .unwrap()
+    ));
+    core.set_render_cache_limit(1);
+    let first = core
+        .build_page_layer_tree_shared_with_profile(0, profile)
+        .unwrap();
+    core.build_page_layer_tree_shared_with_profile(1, profile)
+        .unwrap();
+    assert!(!Arc::ptr_eq(
+        &first,
+        &core
+            .build_page_layer_tree_shared_with_profile(0, profile)
+            .unwrap()
+    ));
+    core.clear_render_caches();
+    assert_eq!(page_outputs(&core, profile), original);
+    assert_eq!(generations(&core), before);
+}
+
+#[test]
 fn local_edit_keeps_sibling_screen_trees_but_rechecks_print_history() {
     let mut core = pages::core(3, "ABC");
     let before = generations(&core);

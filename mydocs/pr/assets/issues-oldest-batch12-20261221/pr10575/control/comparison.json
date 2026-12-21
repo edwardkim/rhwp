@@ -1,0 +1,81 @@
+{
+  "scope": "same font supply, same input/reference, base and candidate",
+  "pages": 8,
+  "minimum": "99.81",
+  "same_tsv": true,
+  "png_equal_pages": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "source_narrow_supply": {
+    "native": {
+      "pages": 8,
+      "identical_pngs": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "same_tsv": true
+    },
+    "wasm": {
+      "pages": 8,
+      "identical_pngs": [
+        1,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "same_tsv": true
+    }
+  },
+  "final_r19": {
+    "product_head": "2d5c0a40f4c089d01ba5b5df393399c813b5b37c",
+    "cases": [
+      {
+        "backend": "native",
+        "exit": 0,
+        "pages": 8,
+        "minimum": 99.82,
+        "same_tsv_as_r15": true,
+        "same_tsv_as_base": true,
+        "png_changes_vs_r15": [],
+        "png_changes_vs_base": []
+      },
+      {
+        "backend": "wasm",
+        "exit": 0,
+        "pages": 8,
+        "minimum": 99.81,
+        "same_tsv_as_r15": true,
+        "same_tsv_as_base": true,
+        "png_changes_vs_r15": [
+          1,
+          3,
+          5,
+          7
+        ],
+        "png_changes_vs_base": [
+          1,
+          3,
+          5,
+          7
+        ]
+      }
+    ],
+    "wasm_pixel_review": "R19 1쪽 제목/하단 글꼴의 획 경계 및 3·5·7쪽 페이지 번호의 안티앨리어싱 차이. 글자·위치·쪽수·raw 표시값은 유지되며 직접 비교했다."
+  }
+}

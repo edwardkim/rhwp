@@ -1,0 +1,40 @@
+[
+  {
+    "backend": "native",
+    "pages": 227,
+    "baseline_minimum": "51.05",
+    "candidate_minimum": "51.05",
+    "declines": [],
+    "raises": [
+      [
+        191,
+        "99.62",
+        "100.00"
+      ],
+      [
+        192,
+        "98.17",
+        "98.50"
+      ]
+    ]
+  },
+  {
+    "backend": "wasm",
+    "pages": 227,
+    "baseline_minimum": "51.75",
+    "candidate_minimum": "51.75",
+    "declines": [],
+    "raises": [
+      [
+        191,
+        "99.63",
+        "100.00"
+      ],
+      [
+        192,
+        "98.15",
+        "98.51"
+      ]
+    ]
+  }
+]

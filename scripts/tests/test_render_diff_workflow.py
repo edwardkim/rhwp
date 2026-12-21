@@ -197,6 +197,22 @@ class WasmBuildMeasurementTests(unittest.TestCase):
         self.assertTrue(all(value is None for name, value in
                             self.measurement.intervals({}, 1).items()))
 
+    def test_preinstalled_bindgen_without_installation_message(self):
+        events, commands = {}, {}
+        for elapsed, line in [
+            (1, "[INFO]: Compiling to Wasm..."),
+            (501, '[INFO wasm_pack::child] Running "/cargo/bin/wasm-bindgen" "--version"'),
+            (502, '[INFO wasm_pack::child] Running "/cargo/bin/wasm-bindgen" "rhwp.wasm" "--target" "web"'),
+            (503, "[INFO]: Optimizing wasm binaries with `wasm-opt`..."),
+            (537, "[INFO]: Done in 8m 55s"),
+        ]:
+            self.measurement.observe(line, elapsed, events, commands)
+        self.assertEqual(commands["wasm-bindgen"][-2:], ["--target", "web"])
+        self.assertEqual(self.measurement.intervals(events, 538), {
+            "preparation": 1, "cargo": 500, "bindgen_setup_and_run": 2,
+            "wasm_opt_and_finalize": 34, "after_package": 1,
+        })
+
     def test_release_workflow_preserves_development_and_deployment_routes(self):
         workflow = WORKFLOW_PATH.read_text()
         self.assertIn('python3 scripts/measure_render_diff_wasm.py --profile "$RHWP_WASM_PROFILE"', workflow)

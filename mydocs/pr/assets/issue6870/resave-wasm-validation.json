@@ -1,0 +1,27 @@
+{
+  "product_source": "24dbe0e0b7b120856b21f23e8a3955d330bd3590",
+  "wasm_sha256": "531720347cc543b24f8b7b6ffae176047ba1fbe54b90b4a735407cff1e6870cf",
+  "pages": [
+    {
+      "page": 1,
+      "raw_wasm_sha256": "e8709f34db778d776372756fe2569933f7b5958ea1b0a56cbbbd236ccfcbaf5f",
+      "resaved_raw_wasm_sha256": "8c838129b4b217fd620d4c26e0cd77c97793d007219b17b0211e691e3ce0d895",
+      "pdf_png_sha256": "4a670c423131947ae5c69fb77f5fb36fc8ca3005be488592246a291b9b0e6793",
+      "resaved_pdf_png_sha256": "4a670c423131947ae5c69fb77f5fb36fc8ca3005be488592246a291b9b0e6793"
+    },
+    {
+      "page": 2,
+      "raw_wasm_sha256": "a3cd0ccf551fd50f4ed5735c6330a97d5bc00e13dd64a315b96f6da1741687d2",
+      "resaved_raw_wasm_sha256": "d8bac1ed9c2caca54cd375d2602adb3e14604dcff61a707af4650022dae137c7",
+      "pdf_png_sha256": "c8820914f2bfc18ac7157910a1a3349e47016fcf4fbd2c5992fd6caf92bb140d",
+      "resaved_pdf_png_sha256": "c8820914f2bfc18ac7157910a1a3349e47016fcf4fbd2c5992fd6caf92bb140d"
+    },
+    {
+      "page": 3,
+      "raw_wasm_sha256": "f7bdd99fda16b57787c5e8e088a528a016a8d81f81ef681fc9c4447f9819a43e",
+      "resaved_raw_wasm_sha256": "4d7e30ed9d0c81a68da274760fd4360821867e5a32e346c45c463f9b5c843b58",
+      "pdf_png_sha256": "05b4487ea57a7e7e6bf02041a5c9648002c30b076a694651c34a22a8d97e41cc",
+      "resaved_pdf_png_sha256": "05b4487ea57a7e7e6bf02041a5c9648002c30b076a694651c34a22a8d97e41cc"
+    }
+  ]
+}

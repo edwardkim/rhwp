@@ -1,0 +1,59 @@
+{
+  "cases": [
+    {
+      "input": "samples/issue6565/four-inline-tables.hwpx",
+      "input_sha256": "863c81c21ffb322ed7bb2ee02785c23fea5c5b8d08d08046d1c463d3d767421e",
+      "pdf": "pdf/issue6565/four-inline-tables-2020.pdf",
+      "pdf_sha256": "995d706376b036bf852c25ea90747e91616080b704ad56ba1f1446eddf7a3d98",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "5878ec22-c666-423d-9263-fcaeaf37ebe7",
+        "print_result": {
+          "job_id": "5878ec22-c666-423d-9263-fcaeaf37ebe7",
+          "status": "success",
+          "engine": "2020",
+          "engine_profile": "2020",
+          "hancom_version": "11.0.0.9172",
+          "backend": "hwp-automation-local-server",
+          "input_format": "hwpx",
+          "format": "pdf",
+          "bytes": 10403,
+          "pdf_page_count": 1,
+          "logical_page_count": 1,
+          "elapsed_ms": 10080,
+          "worker_elapsed_ms": 9648,
+          "worker_bits": 32,
+          "font_scope": {
+            "mode": "session0",
+            "status": "verified",
+            "profile_source": "protected_config",
+            "session_id": 0,
+            "mapped_font_count": 2,
+            "registered_font_count": 2,
+            "failed_font_count": 0,
+            "parent_visibility": "verified",
+            "child_visibility": "verified"
+          },
+          "input_preprocess": "none",
+          "pdf_print_method": 0,
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up"
+        },
+        "download_result": {
+          "job_id": "5878ec22-c666-423d-9263-fcaeaf37ebe7",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 1,
+          "size": 10403,
+          "sha256": "995d706376b036bf852c25ea90747e91616080b704ad56ba1f1446eddf7a3d98"
+        },
+        "request_options": {
+          "timeout_seconds": 900
+        }
+      }
+    }
+  ]
+}

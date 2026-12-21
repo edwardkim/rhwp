@@ -1,0 +1,8 @@
+PASS: F5 selects one cell
+PASS: Shift+Right expands from the original anchor
+PASS: expanded selection retains its anchor
+PASS: previous text remains underlined; new empty paragraph is not underlined
+PASS: HWP and HWPX preserve the empty paragraph format
+PASS: typing after Enter respects the staged format
+PASS: cell split preserves previous text and new empty paragraph format
+PASS: cell typing keeps the selected format after Enter

@@ -761,8 +761,9 @@ impl TypesetEngine {
         {
             // 유효성이 확인된 첫 개체 상자는 원점과 사용하지 않은 띠를 함께 소유한다.
             // 표 앞에 제목 줄이 있는 경우에도 같은 소유 관계를 적용한다.
-            let top =
-                st.current_height + caption_extra + host_before_overhead + vert_offset_overhead;
+            // 배치 상자의 위끝은 위 캡션을 담는 상자의 위끝이다. paint 가 그 안에 캡션을 놓고
+            // 표를 캡션 아래에서 시작하므로 여기서 캡션 높이를 더하면 두 번 내려간다.
+            let top = st.current_height + host_before_overhead + vert_offset_overhead;
             fragment_placement = Some(crate::renderer::float_placement::ParagraphFloatPlacement {
                 flow: crate::renderer::float_placement::ParagraphFloatFlow::NextLine,
                 anchor_y: st.current_height,
@@ -1258,6 +1259,7 @@ impl TypesetEngine {
                 return TableContinuationIteration::Complete;
             }
             let mut terminal_successor_gap = None;
+            let mut relocated_box = None;
 
             // 나머지 전부가 현재 페이지에 들어감
             let bottom_caption_extra = if !caption_is_top {
@@ -1311,7 +1313,54 @@ impl TypesetEngine {
                         });
                 // 다음 문단이 새 쪽의 시작인 경우에도, 이 조각이 원본 저장
                 // 프레임 재시작으로 열렸다면 선언 행의 잔여를 현재 쪽에 수용한다.
-                let next_para_room = next_para_room.or_else(|| {
+                let terminal_saved_room = (st.profile.hwp5_stored_pagination_layout()
+                    && !st.profile.session_edited()
+                    && st.col_count == 1
+                    && table.caption.is_none()
+                    && !self.render_normalization.table_text_reflowed(table))
+                .then(|| {
+                    let next = input.source.paragraphs_all.get(para_idx + 1)?;
+                    let [line] = next.line_segs.as_slice() else {
+                        return None;
+                    };
+                    let cell = &table.cells[0];
+                    let &start = start_cut.first()?;
+                    if !next.text.trim().is_empty()
+                        || !next.controls.is_empty()
+                        || next.stored_text_partition_is_dirty()
+                        || is_synthetic_line_seg(line)
+                        || !layout_engine
+                            .cell_unit_opens_stored_page_frame(cell, table, styles, start)
+                    {
+                        return None;
+                    }
+                    let top = st.current_height
+                        + hwpunit_to_px(i32::from(table.outer_margin_top), self.dpi);
+                    let margin = hwpunit_to_px(i32::from(table.outer_margin_bottom), self.dpi);
+                    let next_origin = hwpunit_to_px(line.vertical_pos, self.dpi);
+                    let physical = next_origin - top - margin;
+                    // 반복된 쪽 프레임의 상자 합에는 후속 빈 줄의 앞 간격이
+                    // 포함될 수 있다. 그 간격을 더한 실제 물리 끝이 행 잔여와
+                    // 2 HU 이내로 일치할 때만 원본 물리 상자를 확정한다.
+                    let next_before = styles
+                        .para_styles
+                        .get(next.para_shape_id as usize)?
+                        .spacing_before;
+                    let height =
+                        if (physical + next_before - remainder).abs() <= 2.01 * self.dpi / 7200.0 {
+                            physical
+                        } else if (physical - remainder).abs() <= 1.0 {
+                            remainder
+                        } else {
+                            return None;
+                        };
+                    (height >= partial_height
+                        && height <= avail_for_rows
+                        && next_origin <= st.available_height())
+                    .then_some(height - partial_height)
+                })
+                .flatten();
+                let next_para_room = terminal_saved_room.or(next_para_room).or_else(|| {
                     let next = input.source.paragraphs_all.get(para_idx + 1)?;
                     let line = next.line_segs.first()?;
                     let cell = &table.cells[0];
@@ -1409,6 +1458,41 @@ impl TypesetEngine {
                         )
                     })
                     .map(|gap| st.current_height + whole_box_bottom + gap);
+                // 호스트 줄을 앞 쪽에 남기고 넘어온 표는 호스트의 줄·뒤 간격을 그 쪽에서 이미
+                // 썼다. 새 쪽의 첫 본문 문단 줄이 표 바깥 상자 아래끝에 저장돼 있으면 그 줄이
+                // 흐름을 잇고 앞 간격은 다시 붙지 않는다(07255 16쪽: 283 + 17602 + 283 + 283 +
+                // 15526 + 283 = 문단 38 저장 vpos 34260).
+                relocated_box = (whole_successor_flow_end.is_none()
+                    && st.pre_emitted_host_paras.contains(&para_idx)
+                    && st.col_count == 1
+                    && st.profile.hwp5_stored_pagination_layout()
+                    && !st.profile.session_edited()
+                    && table.caption.is_none()
+                    && crate::renderer::float_placement::is_para_topbottom_float(&table.common))
+                .then(|| {
+                    let outer_top = hwpunit_to_px(i32::from(table.outer_margin_top), self.dpi);
+                    let outer_bottom =
+                        hwpunit_to_px(i32::from(table.outer_margin_bottom), self.dpi);
+                    let top = st.current_height + outer_top;
+                    let bottom = top + partial_height + outer_bottom;
+                    let (_, next) =
+                        st.table_flow_successor(para_idx, input.source.paragraphs_all)?;
+                    let line = next.line_segs.first()?;
+                    (next.column_type == crate::model::paragraph::ColumnBreakType::None
+                        && !next.stored_text_partition_is_dirty()
+                        && !next.cell_format_vpos_dirty
+                        && !is_synthetic_line_seg(line)
+                        && (hwpunit_to_px(line.vertical_pos, self.dpi) - bottom).abs()
+                            <= hwpunit_to_px(2, self.dpi))
+                    .then(|| {
+                        let before = styles
+                            .para_styles
+                            .get(next.para_shape_id as usize)
+                            .map_or(0.0, |style| style.spacing_before.max(0.0));
+                        (top, bottom, before)
+                    })
+                })
+                .flatten();
                 // [#9698] 저장 되감김 뒤 호스트 줄은 넘긴 표 아래에 놓인다.
                 let host_tail = st.take_pre_emitted_host_tail(para_idx);
                 // 새 쪽을 여는 문단 전체가 표 아래로 밀린 저장 사다리도 같은 형상이다. 첫 줄
@@ -1710,6 +1794,23 @@ impl TypesetEngine {
                 true,
                 terminal_successor_gap,
             );
+            if let Some((table_top, bottom, spacing_before)) = relocated_box {
+                st.record_paragraph_float_placement(
+                    (para_idx, ctrl_idx),
+                    crate::renderer::float_placement::ParagraphFloatPlacement {
+                        flow: crate::renderer::float_placement::ParagraphFloatFlow::NextLine,
+                        anchor_y: fragment_flow_start,
+                        stored_host_origin: None,
+                        stored_successor_line_origin: Some(bottom),
+                        table_left: None,
+                        table_top,
+                        occupied_bottom: bottom,
+                    },
+                );
+                // 호스트 뒤 간격은 앞 쪽에서 끝났다. 배치가 읽는 문단 끝도 상자 아래끝이다.
+                st.record_stored_paragraph_flow_end(para_idx, bottom);
+                st.align_flow_to(bottom - spacing_before);
+            }
             // [#7677] 쪽을 넘겨 온 표의 마지막 조각 뒤 host 글줄은 여기서 흐름에 예약한다 —
             // 흐름은 방금 조각 하단 + 바깥 아래 여백에 섰다(한/글이 그 줄을 두는 자리).
             if is_continuation && input.prepared.computed_host_tail.is_none() {
@@ -1738,7 +1839,8 @@ impl TypesetEngine {
                         input.source.paragraphs_all,
                         para_idx,
                         table,
-                        st.profile.hwp5_stored_pagination_layout()
+                        (st.profile.hwp5_stored_pagination_layout()
+                            || st.profile.hwpx_stored_layout())
                             && !st.profile.session_edited()
                             && !st.current_endnote_flow
                             && continuation_at_column_top,
@@ -3839,7 +3941,7 @@ fn stored_page_opening_host_below_table(
 /// 공백만 든 host 의 저장 글줄이 이어진 쪽으로 되감겼을 때 다음 문단의 저장 원점(px).
 /// 저장 사다리가 그 줄을 앞 문단보다 앞 좌표로 되감아 새 쪽에 두고, 다음 문단이 그 줄
 /// 끝(줄간격 포함) 아래에서 이어질 때만 돌려준다. 그 쪽의 저장 좌표는 단 맨 위 기준이다.
-fn stored_blank_host_successor_origin(
+pub(super) fn stored_blank_host_successor_origin(
     paragraphs: &[crate::model::paragraph::Paragraph],
     para_idx: usize,
     table: &crate::model::table::Table,

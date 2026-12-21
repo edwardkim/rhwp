@@ -1,0 +1,54 @@
+[
+  {
+    "sample": "s13_1350",
+    "before": 41954,
+    "after": 41954,
+    "exportHwp": [
+      41954,
+      41954
+    ],
+    "exportHwpx": [
+      41954,
+      41954
+    ]
+  },
+  {
+    "sample": "s13_1366",
+    "before": 41954,
+    "after": 41954,
+    "exportHwp": [
+      41954,
+      41954
+    ],
+    "exportHwpx": [
+      41954,
+      41954
+    ]
+  },
+  {
+    "sample": "s14_1382",
+    "before": 41954,
+    "after": 41954,
+    "exportHwp": [
+      41954,
+      41954
+    ],
+    "exportHwpx": [
+      41954,
+      41954
+    ]
+  },
+  {
+    "sample": "s14_1400",
+    "before": 41954,
+    "after": 41954,
+    "exportHwp": [
+      41954,
+      41954
+    ],
+    "exportHwpx": [
+      41954,
+      41954
+    ]
+  }
+]

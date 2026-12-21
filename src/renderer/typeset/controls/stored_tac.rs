@@ -58,6 +58,7 @@ pub(in crate::renderer::typeset) struct StoredTacPage {
 pub(super) struct StoredTacPlan {
     pub lines: Vec<StoredTacLine>,
     origin: f64,
+    horizontal_pens: Vec<(usize, f64)>,
     pub(super) source_frame: Option<StoredColumnFrame>,
 }
 
@@ -1118,13 +1119,16 @@ pub(super) fn prepare(
                 }
             }
             let origin = flow_origin.max(saved_origin);
+            let shares_stored_row = lines.windows(2).any(|pair| pair[0].top == pair[1].top);
             let measured_fits = lines.iter().all(|line| {
                 let Some(Control::Table(table)) = para.controls.get(line.control) else {
                     return false;
                 };
-                // 새로 수용한 단일 빈 줄/공백 캐리어의 각주 예약은
-                // 일반 경로가 담당한다. 기존 복수 제어 줄의 처리는 유지한다.
-                if (lines.len() == 1 || !para.text.is_empty()) && table_has_notes(table) {
+                // 단일 빈 줄, 공백 캐리어, 같은 줄의 표 그룹은 각주 예약을
+                // 일반 경로에 맡긴다. 기존의 서로 다른 복수 저장 줄 처리는 유지한다.
+                if (lines.len() == 1 || !para.text.is_empty() || shares_stored_row)
+                    && table_has_notes(table)
+                {
                     return false;
                 }
                 measured_tables
@@ -1194,9 +1198,40 @@ pub(super) fn prepare(
                     page.vpos_page_base
                         .filter(|_| (origin - saved_origin).abs() <= dpi / 7200.0)
                 };
+                let mut horizontal_pens = Vec::new();
+                for group in lines.chunk_by(|left, right| left.top == right.top) {
+                    if group.len() < 2 {
+                        continue;
+                    }
+                    let owner =
+                        crate::renderer::layout::control_line_seg_index(para, group[0].control)?;
+                    let outer_width = |line: &StoredTacLine| -> Option<f64> {
+                        let Control::Table(table) = para.controls.get(line.control)? else {
+                            return None;
+                        };
+                        Some(
+                            hwpunit_to_px(table.common.width as i32, dpi)
+                                + hwpunit_to_px(
+                                    i32::from(table.outer_margin_left)
+                                        + i32::from(table.outer_margin_right),
+                                    dpi,
+                                ),
+                        )
+                    };
+                    let widths = group.iter().map(outer_width).collect::<Option<Vec<_>>>()?;
+                    let row_width = widths.iter().sum();
+                    let mut pen = owned_row::stored_row_horizontal_pen(
+                        para, owner, row_width, 0.0, styles, dpi,
+                    )?;
+                    for (line, width) in group.iter().zip(widths) {
+                        horizontal_pens.push((line.control, pen));
+                        pen += width;
+                    }
+                }
                 return Some(StoredTacPlan {
                     lines,
                     origin,
+                    horizontal_pens,
                     source_frame: source_origin.map(|source_origin_hu| StoredColumnFrame {
                         source_origin_hu,
                         column_anchor_y: page.vpos_col_anchor,
@@ -1239,7 +1274,11 @@ impl StoredTacPlan {
                 clearance: 0.0,
                 resolved_x: false,
                 advance_end: Some(end),
-                stored_horizontal_pen: None,
+                stored_horizontal_pen: self
+                    .horizontal_pens
+                    .iter()
+                    .find(|(control, _)| *control == line.control)
+                    .map(|(_, pen)| *pen),
                 stored_column_frame: self.source_frame,
             },
             end,

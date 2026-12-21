@@ -109,12 +109,21 @@ await init({ module_or_path: '/rhwp_bg.wasm' });
 
 ### 문서 로드
 
-```javascript
-// 파일 입력에서 로드
-const doc = new HwpDocument(new Uint8Array(buffer));
+초기화 후 아래 두 방법 중 하나로 문서를 엽니다. 사용을 마치면 `doc.free()`를 호출하세요.
 
-// fetch로 로드
+**파일 선택** — 빠른 시작의 파일 입력에서 사용자가 파일을 선택한 뒤 실행합니다.
+
+```javascript
+const file = document.getElementById('file-input').files[0];
+if (!file) throw new Error('파일을 선택하세요.');
+const doc = new HwpDocument(new Uint8Array(await file.arrayBuffer()));
+```
+
+**URL** — 서버에서 문서 파일을 가져옵니다.
+
+```javascript
 const resp = await fetch('/sample.hwp');
+if (!resp.ok) throw new Error(`문서 요청 실패 (HTTP ${resp.status})`);
 const doc = new HwpDocument(new Uint8Array(await resp.arrayBuffer()));
 ```
 

@@ -743,6 +743,21 @@ impl PaintOp {
                         serde_json::to_string(&pua_candidates).unwrap()
                     );
                 }
+                if !run.is_vertical && run.char_overlap.is_none() && pua_candidates.is_empty() {
+                    let families: Vec<_> =
+                        crate::renderer::measured_glyph_supplier::layer_families(
+                            &run.style,
+                            display_text.as_deref().unwrap_or(&run.text),
+                        )
+                        .collect();
+                    if !families.is_empty() {
+                        let _ = write!(
+                            buf,
+                            ",\"glyphPaintFamilies\":{}",
+                            serde_json::to_string(&families).unwrap()
+                        );
+                    }
+                }
                 buf.push_str(",\"placement\":");
                 write_text_run_placement(buf, *bbox, run);
                 buf.push_str(",\"clusters\":");

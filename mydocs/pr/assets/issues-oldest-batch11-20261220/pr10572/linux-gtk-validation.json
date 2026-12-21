@@ -1,0 +1,177 @@
+{
+  "source_head": "7c6ac939b9fc4850cc7ae277d6b8bd00c7460faa",
+  "validation_source_head": "ce811c15235902ffc925cb616dd123208f5b0875",
+  "gtk_version": "4.22.4",
+  "native_ffi_sha256": "dc910cd9b132b52148d29cb5596ac17a49fb33950e19491f517fa312f2ea3536",
+  "gtk_binary_sha256": "3e3e321fb4b1075d00df0bb1971aaac7a3e4f145d257289d951f4be9e531bdf9",
+  "host": "ubuntu-ted",
+  "os": "Linux 7.0.0-44-generic x86_64 GNU/Linux",
+  "rustc": "rustc 1.93.1 (01f6ddf75 2026-02-11) (built from a source tarball)",
+  "backend": "Xvfb X11; IBus; AT-SPI; native-skia release FFI",
+  "gates": {
+    "native-ffi-build": 0,
+    "gtk-fmt": 0,
+    "gtk-build": 0,
+    "gtk-test": 0,
+    "gtk-clippy": 0,
+    "gtk-preview": 0
+  },
+  "gtk_tests": 22,
+  "gtk_preview": "17 pages; 1→2→1; pending cancellation",
+  "fixture_sha256": "0b250ddb5a578a6a278cbbc90779d2236fcfa454b9e455124d033bf9cec1df8b",
+  "hwp_derivative": {
+    "bytes": 14848,
+    "format": "hwp5",
+    "output": "local HWP derivative",
+    "passwordProtected": false,
+    "schemaVersion": "1.0",
+    "source": "samples/issue5599_oracle/3191107_leave_request_form.hwpx",
+    "untrustedContent": false,
+    "untrustedFields": [],
+    "verify": {
+      "diffCount": 0,
+      "identical": true
+    },
+    "verifyPages": {
+      "after": 1,
+      "before": 1,
+      "identical": true
+    },
+    "wasDistribution": false
+  },
+  "hwpx_ui_results": [
+    {
+      "test": "geometry",
+      "canvas": [
+        0,
+        0,
+        955,
+        1155
+      ],
+      "point": [
+        322,
+        413
+      ],
+      "title": "edit-form.hwpx — RHWP"
+    },
+    {
+      "test": "stale-delayed-paste-cancelled",
+      "sha256": "5f1686d2bfb015fcc6c9a78f843f9600a40499eb16f4453955761efed68bd9c3",
+      "q_count_delta": 1,
+      "Z_count_delta": 0,
+      "name_cell": "   q            "
+    },
+    {
+      "test": "same-selection-delayed-paste-success",
+      "sha256": "372f240a5d3df0213acb7acc5c9f2fb49625687d79484f21085b19bc8a58ba43",
+      "name_cell": "   Zq            "
+    },
+    {
+      "test": "close-cancel-keeps-edits",
+      "sha256": "372f240a5d3df0213acb7acc5c9f2fb49625687d79484f21085b19bc8a58ba43"
+    },
+    {
+      "test": "save-then-close",
+      "sha256": "bfcc3e5ebada20dc50191b008aefcbc2ffc28434c80515acba75eedd8cc45de1"
+    },
+    {
+      "test": "reopened-saved-document",
+      "sha256": "bfcc3e5ebada20dc50191b008aefcbc2ffc28434c80515acba75eedd8cc45de1",
+      "name_cell": "   Zq            x",
+      "title": "edit-form.hwpx — RHWP"
+    },
+    {
+      "test": "save-then-new",
+      "sha256": "810064fb2eeae68521f1177cb2a1cc5e3bb9409d9a58a964a53b914770256959",
+      "name_cell": "   yZq            x",
+      "title": "새 문서.hwpx — RHWP"
+    },
+    {
+      "test": "failed-save-keeps-document",
+      "external_sha256": "c0d613d4cc5259c9da77a58fc56f830b981eccd649cbe3e8fd98b5ce01d68fa1",
+      "title": "edit-form.hwpx * — RHWP"
+    }
+  ],
+  "hwp_ui_results": [
+    {
+      "test": "hwp-first-save",
+      "sha256": "3490777ec74f7efd19613dd5c1161c92b65e5bfe338036c6e662507aab6708d0"
+    },
+    {
+      "test": "hwp-second-save",
+      "sha256": "ed9f5864576657ee81391ca6e198632c6b035b56923e8612c3b9003afce7df3d"
+    },
+    {
+      "test": "hwp-save-then-quit",
+      "sha256": "24e3f9be95cfa0121c6783a97aeb9e1593513780215814b4333d5d1a1be53e5e"
+    }
+  ],
+  "hwp_reopened_native_text": [
+    {
+      "stage": 1,
+      "sha256": "3490777ec74f7efd19613dd5c1161c92b65e5bfe338036c6e662507aab6708d0",
+      "pages": 1,
+      "text_lines": 41,
+      "changed_lines": [
+        7
+      ],
+      "name_cell": "   q            "
+    },
+    {
+      "stage": 2,
+      "sha256": "ed9f5864576657ee81391ca6e198632c6b035b56923e8612c3b9003afce7df3d",
+      "pages": 1,
+      "text_lines": 41,
+      "changed_lines": [
+        7
+      ],
+      "name_cell": "   xq            "
+    },
+    {
+      "stage": 3,
+      "sha256": "24e3f9be95cfa0121c6783a97aeb9e1593513780215814b4333d5d1a1be53e5e",
+      "pages": 1,
+      "text_lines": 41,
+      "changed_lines": [
+        7
+      ],
+      "name_cell": "   xyq            "
+    }
+  ],
+  "harness_initial_failures": "AT-SPI GTK4 button role and Xvfb focus/portal automation; corrected harness; final HWPX/HWP runs exited 0",
+  "logs_sha256": {
+    "gtk-build.log": "7387c92e8cd6b7651747bd7c4adcb81bc41cc2256471d5e728d3b09e5c3b8fea",
+    "gtk-clippy.log": "82f9cdf86395bd11503193e5d5a737f0ee2cf50ca1a52d487d2c53806aeef620",
+    "gtk-fmt.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "gtk-preview.log": "1080647023526f2095e3be0dfb6196faee7227395295d5de28907697ae2432ab",
+    "gtk-test.log": "b966b72cd3130b6d5e024414d3ccb3740003a4bb54194a30ee9e09344982738f",
+    "native-ffi-build.log": "d2bcb81e087a1a05bc4d5bb5ab225dcc47a4047c87700dedd21096f32ebb6f42"
+  },
+  "ui_logs_sha256": {
+    "hwpx": "2e289e226ff0c44d2e1d01c1a35f9109a7a0ba949e77f75f5d6f710547d266bf",
+    "hwp": "838b0bc7dbabb132690227006c58a772873d4ea05d961e7f8af6e9c3c511c19f",
+    "open": "a4aa0a78b2c4bd2bc8f636277baa3c41defd11eb3427b0d3bf249933305e9ec8",
+    "save_as": "0b70f35beba4882d557da4714eb02534afc2a96de02b09976b9c2a34e50d6a61"
+  },
+  "ui_open_results": [
+    {
+      "test": "save-then-open-other",
+      "saved_sha256": "5f1686d2bfb015fcc6c9a78f843f9600a40499eb16f4453955761efed68bd9c3",
+      "opened_sha256": "0b250ddb5a578a6a278cbbc90779d2236fcfa454b9e455124d033bf9cec1df8b",
+      "name_cell": "   q            ",
+      "title": "other-form.hwpx — RHWP"
+    }
+  ],
+  "ui_saveas_results": [
+    {
+      "test": "save-as-cancel-preserves-new-document",
+      "title": "새 문서.hwpx * — RHWP"
+    },
+    {
+      "test": "save-as-resumes-new-once",
+      "sha256": "8e8082e4ba751c15b31734fbd7cb8074c26b19f745cfb9dcf39ee1fa1c698df4",
+      "title": "새 문서.hwpx — RHWP",
+      "saved_text": "q"
+    }
+  ]
+}

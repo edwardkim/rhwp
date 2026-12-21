@@ -1,0 +1,53 @@
+{
+  "rebase": {
+    "old_base": "25036b860d62d9ab1fa9a55805fe1931296e90f5",
+    "new_base": "0532563b384e545b97b9cc808dafdae29fd93993",
+    "candidate_after_compat_and_fmt": "59d3f2b3d3f16e01dee6a95074696958be615613",
+    "conflicts": false,
+    "range_diff_equal": 24
+  },
+  "incoming10566": {
+    "merge": "0532563b384e545b97b9cc808dafdae29fd93993",
+    "functional_change": "renderer_baseline.py calls shared run-with-vite.mjs for sequential browser captures",
+    "candidate_script_sha256": "8c9675cf73fefcf63c2a0250816763fe84fb7a6d21b2012d48523cf41f21a0be",
+    "python_contracts_passed": 11,
+    "actual_two_captures": [
+      {
+        "run": 1,
+        "sample": "paragraph-line-basic",
+        "profile": "screen",
+        "surface": "software",
+        "browser": "Chrome/159.0.8154.112",
+        "captures": 3,
+        "capture_error": null,
+        "vite_port": 7791,
+        "listening_after_exit": false,
+        "report_sha256": "7196c6b6bb47c1767757d9251805676c4db907f5c6bdb4cbe2d96018a669279f"
+      },
+      {
+        "run": 2,
+        "sample": "paragraph-line-basic",
+        "profile": "screen",
+        "surface": "software",
+        "browser": "Chrome/159.0.8154.112",
+        "captures": 3,
+        "capture_error": null,
+        "vite_port": 7791,
+        "listening_after_exit": false,
+        "report_sha256": "04fad87f96e1bebcd1c685157718861682461d78260cf2cccb1c9aadd83a4e90"
+      }
+    ],
+    "wasm_package_sha256": "311c095156d8bc7ec0be2a2ca9dc8b12a1a7009bfb9073b0850b2eb51fcc60e7",
+    "scope": "Vite runner lifecycle only, existing fresh WASM package"
+  },
+  "incoming10567": {
+    "merge": "a9d15578607feb54139c52fb5f0808f01454e95c",
+    "changed_paths": [
+      "mydocs/orders/20261220.md",
+      "mydocs/pr/archives/pr_10566_review.md"
+    ],
+    "merge_tree": "f11246b4e73ab6d4ffd3b59663c761868895145c",
+    "conflicts": false,
+    "product_or_verification_runtime_change": false
+  }
+}

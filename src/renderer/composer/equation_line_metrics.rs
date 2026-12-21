@@ -228,7 +228,34 @@ fn try_refresh_rows<S: crate::storage::Storage>(
                         })
             })
             .map_or(0, |source| source.text_height);
-        let text_height = text_height.max(stored_text_strut_height);
+        // A visible paragraph number is also text occupying the first line.
+        // It is emitted separately from composed runs, so a larger number's
+        // font must be included before an inline equation refreshes the row.
+        let numbering_height = (line_index == 0)
+            .then(|| {
+                use crate::model::style::HeadType;
+                let style = styles.para_styles.get(para.para_shape_id as usize)?;
+                if style.head_type != HeadType::Number {
+                    return None;
+                }
+                let number = styles
+                    .numberings
+                    .get(usize::from(style.numbering_id.checked_sub(1)?))?;
+                let level =
+                    usize::from(style.para_level).min(crate::model::style::NUMBERING_LEVELS - 1);
+                if number.level_formats[level].is_empty() {
+                    return None;
+                }
+                let font = styles
+                    .char_styles
+                    .get(number.heads[level].char_shape_id as usize)?;
+                Some(px_to_hwpunit(font.font_size, dpi))
+            })
+            .flatten()
+            .unwrap_or(0);
+        let text_height = text_height
+            .max(stored_text_strut_height)
+            .max(numbering_height);
         let text_ascent = (f64::from(text_height) * 0.85).round() as i32;
         let text_descent = text_height - text_ascent;
         if !has_equation && !has_form && text_height == 0 {

@@ -10,6 +10,8 @@ pub(crate) enum SourceProgramRowOwner {
     StoredFallback(Box<ResolvedCharStyle>),
     /// 언어 슬롯에 실제 대체 프로그램과 그 자연 전진을 명시했다.
     ScopedNaturalReplacement,
+    /// The original TTF is absent and its actual substitute owns new text flow.
+    MissingTrueTypeReplacement,
 }
 
 pub(super) fn refresh_with_storage<S: storage::Storage>(
@@ -61,6 +63,24 @@ pub(super) fn refresh_with_storage<S: storage::Storage>(
                 continue;
             };
             let primary = primary_font_name(style.font_family_for_lang(language));
+            if font.alt_type == 1
+                && !font.is_embedded
+                && style.font_families_natural_program_metrics[language]
+                && environment.is_some_and(|env| {
+                    env.has_missing_ttf_natural_replacement(
+                        &font.name,
+                        language,
+                        shape.font_ids[language],
+                    )
+                })
+            {
+                storage.insert_map(
+                    std::sync::Arc::make_mut(&mut styles.source_program_projection_slots),
+                    (shape_id as u32, language),
+                    SourceProgramRowOwner::MissingTrueTypeReplacement,
+                )?;
+                continue;
+            }
             if !font.is_embedded
                 && style.font_families_natural_program_metrics[language]
                 && environment.is_some_and(|env| {

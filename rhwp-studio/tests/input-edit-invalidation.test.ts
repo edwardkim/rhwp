@@ -335,7 +335,9 @@ test('body edit results drive Studio repaint and pagination scheduling', async (
     await t.test('formatting during a composition invalidates the earlier single-page result', () => {
       const { handler, events } = handlerFor({ ...settled, affectedPageIndex: 0 }, 0);
       handler.getPendingCharShape = () => ({ fontSize: 20 });
-      handler.advancePendingCharShapeAnchor = () => {};
+      handler.cursor.getPosition = () => after;
+      const anchorMoves: unknown[][] = [];
+      handler.advancePendingCharShapeAnchor = (...args: unknown[]) => anchorMoves.push(args);
       const formatCalls: unknown[][] = [];
       handler.wasm.applyCharFormat = (...args: unknown[]) => formatCalls.push(args);
       handler.rawTextMutationEffects.add(replaceBodyTextWithMutationEffects(handler.wasm, before, 0, '가'));
@@ -343,6 +345,7 @@ test('body edit results drive Studio repaint and pagination scheduling', async (
       const characterFormatApplied = handler.applyPendingCharShapeToRange(before, 1);
       assert.deepEqual(formatCalls, [[0, 7, 10, 11, '{"fontSize":20}']]);
       assert.equal(characterFormatApplied, true);
+      assert.deepEqual(anchorMoves, [[after, after]]);
       const boundary = handler.consumeRawTextMutationBeforeCursor(characterFormatApplied);
       handler.afterTextInputEdit(before, after, { insertedText: '가' }, boundary);
       assert.deepEqual(events, [
@@ -429,7 +432,7 @@ test('document pagination은 작은 문서의 120ms idle과 명시 boundary에�
   assert.match(inputHandlerSource, /private onInputBlurBound: \(\) => void;/);
   assert.match(
     inputHandlerSource,
-    /this\.onInputBlurBound = \(\) => \{\s*this\._imeNavigationGuard\.reset\(\);\s*this\.flushDeferredPaginationIfNeeded\('input-blur', false\);\s*\};/,
+    /this\.onInputBlurBound = \(\) => \{\s*this\.finishIOSInput\(\);\s*this\._imeNavigationGuard\.reset\(\);\s*this\.flushDeferredPaginationIfNeeded\('input-blur', false\);\s*\};/,
   );
   assert.match(inputHandlerSource, /this\.textarea\.addEventListener\('blur', this\.onInputBlurBound\);/);
   assert.match(inputHandlerSource, /this\.textarea\.removeEventListener\('blur', this\.onInputBlurBound\);/);

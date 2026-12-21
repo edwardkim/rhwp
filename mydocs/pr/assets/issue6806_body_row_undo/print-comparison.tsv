@@ -1,0 +1,9 @@
+phase	backend	input	page	silhouette_raw_match_percent
+base	native	original	4	99.47
+candidate	native	original	4	99.47
+candidate	native	undo-hwp	4	99.47
+candidate	native	undo-hwpx	4	99.47
+base	wasm	original	4	99.48
+candidate	wasm	original	4	99.48
+candidate	wasm	undo-hwp	4	99.48
+candidate	wasm	undo-hwpx	4	99.48

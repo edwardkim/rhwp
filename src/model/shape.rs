@@ -759,6 +759,46 @@ impl ShapeObject {
         (self.common().height as i32)
             .max(current)
             .max(self.restricted_textbox_table_height_hu().unwrap_or(0))
+            .max(self.inline_textbox_stored_content_height_hu().unwrap_or(0))
+    }
+
+    /// 글자처럼 취급한 글상자가 저장 글줄과 위·아래 안 여백으로 차지하는 높이.
+    ///
+    /// 인쇄는 크기 보호가 없는 인라인 글상자를 내용 끝까지 늘려 그린다
+    /// (`expand_inline_textbox_to_content`). 한/글도 그 높이로 줄을 세운다 — 2009 교원능력평가
+    /// 여론조사 12쪽: 공통 높이 8657HU 인 글상자의 저장 글줄 끝 9600+1200 과 안 여백 283+283 의
+    /// 합 11366HU 가 개체만 있는 host 줄의 저장 높이와 같다. 줄 높이·기준선 정렬이 늘어난
+    /// 상자를 소비하도록 흐름 높이에 포함한다.
+    fn inline_textbox_stored_content_height_hu(&self) -> Option<i32> {
+        let common = self.common();
+        let drawing = self.drawing()?;
+        let text_box = drawing.text_box.as_ref()?;
+        let attr = &drawing.shape_attr;
+        if !common.treat_as_char
+            || common.size_protect
+            || attr.rotation_angle != 0
+            || attr.render_b != 0.0
+            || attr.render_c != 0.0
+            || text_box.list_attr & 0x07 != 0
+            || text_box.paragraphs.is_empty()
+            || text_box.paragraphs.iter().any(|para| {
+                para.line_segs.is_empty()
+                    || para.stored_text_partition_is_dirty()
+                    || para.line_segs.iter().any(|line| {
+                        line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY
+                            != 0
+                    })
+            })
+        {
+            return None;
+        }
+        let content_end = text_box
+            .paragraphs
+            .iter()
+            .flat_map(|para| para.line_segs.iter())
+            .map(|line| line.vertical_pos.saturating_add(line.line_height))
+            .max()?;
+        content_end.checked_add(i32::from(text_box.margin_top) + i32::from(text_box.margin_bottom))
     }
 
     /// 첫 빈 앵커의 한 행 표를 글상자 안에 제한할 때 필요한 최소 프레임.

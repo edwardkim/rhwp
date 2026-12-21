@@ -188,3 +188,15 @@ fn normal_non_inline_header_tables_keep_their_owner_and_complete_cell_contents()
         assert_eq!(text(table), "머리말 자리 차지 표");
     }
 }
+
+#[test]
+fn text_and_floating_table_share_the_header_paragraph_without_losing_text() {
+    let mut core = open("non-inline-header-table.hwpx");
+    core.insert_text_in_header_footer_native(0, true, 0, 0, 0, "공통 머리말")
+        .unwrap();
+    let tree = core.build_page_render_tree(0).unwrap();
+    let header = find(&tree.root, |kind| matches!(kind, RenderNodeType::Header)).unwrap();
+    let table = find(header, |kind| matches!(kind, RenderNodeType::Table(_))).unwrap();
+    assert_eq!(text(table), "머리말 자리 차지 표");
+    assert_eq!(text(header).matches("공통 머리말").count(), 1);
+}

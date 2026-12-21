@@ -25,6 +25,10 @@ impl TypesetEngine {
             .prepared
             .layout_engine
             .table_rows_scope(source.table);
+        let _row_heights = continuation_context
+            .prepared
+            .layout_engine
+            .table_row_heights_scope(source.table, source.styles);
         // [#2424 Stage C] Native caller는 step을 동기 drain한다. 각 step은 budget만큼의
         // fragment만 처리하며 cursor와 shadow page-flow state는 context에 남는다.
         while !continuation_context.is_complete() {
@@ -66,6 +70,10 @@ impl TypesetEngine {
             .prepared
             .layout_engine
             .table_rows_scope(table);
+        let _row_heights = continuation_context
+            .prepared
+            .layout_engine
+            .table_row_heights_scope(table, styles);
         // [Issue #4326] 이 continuation이 방출하는 모든 PartialTable의 start_row/end_row/
         // start_cut/end_cut은 `row_geometry_table` 기준(투명 1×1 래퍼를 벗긴 표일 수
         // 있다)이다. 렌더러가 `end_row <= table.row_count` 로 값을 되추론하던 것을,

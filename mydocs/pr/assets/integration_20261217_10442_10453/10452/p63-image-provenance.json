@@ -1,0 +1,21 @@
+{
+  "source": {
+    "hash": "2454ffdfda2f5b0e1110b6718b94d39cf2c4f5337a8d9bc63ef0694e59e9a12b",
+    "bytes": 41419,
+    "size": [
+      381,
+      336
+    ]
+  },
+  "print": {
+    "hash": "e1060f3c3a8cb72f66c195f6b764058df2b43a349eab653c51354cac1b6cc4f3",
+    "bytes": 18612,
+    "size": [
+      381,
+      336
+    ]
+  },
+  "different_pixels": 93842,
+  "mean_abs_rgb_delta": 4.224313106694996,
+  "max_channel_delta": 92
+}

@@ -271,6 +271,12 @@ impl PageControlEvents {
             Control::PageNumCtrl(ctrl) => {
                 storage.push(&mut self.parity_adjusts, (page, ctrl.page_starts_on))?;
             }
+            // [#10455] 칸 안의 쪽 번호 위치도 다른 칸 안 쪽 제어와 같이 표의 첫 배치 쪽부터
+            // 적용한다. 본문 문단의 제어는 호출부가 직접 모은다.
+            Control::PageNumberPos(position) => storage.push(
+                &mut self.positions,
+                (page, crate::storage::try_clone(position, storage)?),
+            )?,
             Control::Shape(_) => visit_hides(control, 0, &mut None, &mut |hide, _, _| {
                 storage.push(
                     &mut self.hides,

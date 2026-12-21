@@ -1,0 +1,273 @@
+{
+  "variant": "base",
+  "packageSha256": "5dae7d5bb8f15d904347f5d3ca10bc52ad4c602ec4a794abe74995e83ac3618f",
+  "keepWithAnchor": [
+    {
+      "name": "createTable",
+      "before": false,
+      "after": true,
+      "saves": [
+        {
+          "round": 1,
+          "hwp": false,
+          "hwpx": true
+        },
+        {
+          "round": 2,
+          "hwp": false,
+          "hwpx": true
+        }
+      ]
+    },
+    {
+      "name": "createTableEx",
+      "before": false,
+      "after": true,
+      "saves": [
+        {
+          "round": 1,
+          "hwp": false,
+          "hwpx": true
+        },
+        {
+          "round": 2,
+          "hwp": false,
+          "hwpx": true
+        }
+      ]
+    },
+    {
+      "name": "pasteHtml",
+      "before": false,
+      "after": true,
+      "saves": [
+        {
+          "round": 1,
+          "hwp": false,
+          "hwpx": true
+        },
+        {
+          "round": 2,
+          "hwp": false,
+          "hwpx": true
+        }
+      ]
+    }
+  ],
+  "markpen": [
+    {
+      "format": "exportHwp",
+      "round": 0,
+      "links": [
+        {
+          "start": 9,
+          "end": 54,
+          "value": "ransplantliving.org/living-donation/    생존장기기"
+        }
+      ]
+    },
+    {
+      "format": "exportHwp",
+      "round": 1,
+      "links": [
+        {
+          "start": 9,
+          "end": 54,
+          "value": "ransplantliving.org/living-donation/    생존장기기"
+        }
+      ]
+    },
+    {
+      "format": "exportHwp",
+      "round": 2,
+      "links": [
+        {
+          "start": 9,
+          "end": 54,
+          "value": "ransplantliving.org/living-donation/    생존장기기"
+        }
+      ]
+    },
+    {
+      "format": "exportHwp",
+      "round": 3,
+      "links": [
+        {
+          "start": 9,
+          "end": 54,
+          "value": "ransplantliving.org/living-donation/    생존장기기"
+        }
+      ]
+    },
+    {
+      "format": "exportHwpx",
+      "round": 0,
+      "links": [
+        {
+          "start": 9,
+          "end": 54,
+          "value": "ransplantliving.org/living-donation/    생존장기기"
+        }
+      ]
+    },
+    {
+      "format": "exportHwpx",
+      "round": 1,
+      "links": [
+        {
+          "start": 9,
+          "end": 63,
+          "value": "ransplantliving.org/living-donation/    생존장기기증 관련 UNOS"
+        }
+      ]
+    },
+    {
+      "format": "exportHwpx",
+      "round": 2,
+      "links": [
+        {
+          "start": 9,
+          "end": 72,
+          "value": ""
+        }
+      ]
+    },
+    {
+      "format": "exportHwpx",
+      "round": 3,
+      "links": [
+        {
+          "start": 9,
+          "end": 78,
+          "value": ""
+        }
+      ]
+    }
+  ],
+  "equalize": [
+    {
+      "name": "merged",
+      "axis": "height",
+      "expected": false,
+      "result": {
+        "ok": true,
+        "rowCount": 4,
+        "colCount": 3,
+        "cellMap": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ]
+      },
+      "unchangedBytes": false
+    },
+    {
+      "name": "s13_1350",
+      "axis": "height",
+      "expected": false,
+      "result": {
+        "ok": true,
+        "rowCount": 5,
+        "colCount": 2,
+        "cellMap": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "unchangedBytes": false
+    },
+    {
+      "name": "s13_1366",
+      "axis": "height",
+      "expected": true,
+      "result": {
+        "ok": true,
+        "rowCount": 5,
+        "colCount": 2,
+        "cellMap": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "unchangedBytes": false
+    },
+    {
+      "name": "s14_1382",
+      "axis": "height",
+      "expected": false,
+      "result": {
+        "ok": true,
+        "rowCount": 3,
+        "colCount": 2,
+        "cellMap": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      "unchangedBytes": false
+    },
+    {
+      "name": "s14_1400",
+      "axis": "height",
+      "expected": true,
+      "result": {
+        "ok": true,
+        "rowCount": 3,
+        "colCount": 2,
+        "cellMap": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      "unchangedBytes": false
+    },
+    {
+      "name": "s15_1",
+      "axis": "width",
+      "expected": false,
+      "result": {
+        "ok": true,
+        "rowCount": 1,
+        "colCount": 3,
+        "cellMap": [
+          0,
+          1,
+          2
+        ]
+      },
+      "unchangedBytes": false
+    },
+    {
+      "name": "s15_2",
+      "axis": "width",
+      "expected": true,
+      "result": {
+        "ok": true,
+        "rowCount": 1,
+        "colCount": 3,
+        "cellMap": [
+          0,
+          1,
+          2
+        ]
+      },
+      "unchangedBytes": false
+    }
+  ]
+}

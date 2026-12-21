@@ -124,6 +124,56 @@ pub(crate) fn is_svg_prefix(data: &[u8]) -> bool {
     false
 }
 
+/// Keep chart strokes and text in the page's integer raster window. This avoids
+/// rendering a fractional object-sized image and resampling it onto the page.
+pub(crate) fn chart_print_window(
+    fragment: &str,
+    x: f64,
+    y: f64,
+    w: f64,
+    h: f64,
+) -> Option<[f64; 4]> {
+    if !fragment.starts_with("<g class=\"hwp-ooxml-chart\">")
+        || ![x, y, w, h].into_iter().all(f64::is_finite)
+        || w <= 0.0
+        || h <= 0.0
+    {
+        return None;
+    }
+    let left = (x - 0.5).floor();
+    let top = (y - 0.5).floor();
+    Some([
+        left,
+        top,
+        (x + w + 0.5).ceil() - left,
+        (y + h + 0.5).ceil() - top,
+    ])
+}
+
+/// Hancom Print emits charts as full-width horizontal raster bands. Map the
+/// plot, labels and legend to the integer horizontal device window. The outer
+/// stroke belongs to the chart object and stays at its stored page coordinates,
+/// including where the object meets the body clip. Keep vertical page positions
+/// of the bands intact.
+pub(crate) fn wrap_chart_print_fragment(
+    fragment: &str,
+    x: f64,
+    w: f64,
+    window: [f64; 4],
+) -> String {
+    let [left, top, width, height] = window;
+    let scale = width / (w + 1.0);
+    let translate = left - (x - 0.5) * scale;
+    // This token is emitted only by the chart generator. The stored source
+    // XML and vector output retain their original geometry.
+    let content = fragment.replacen(
+        "<g class=\"hwp-chart-content\"",
+        &format!("<g class=\"hwp-chart-content\" transform=\"matrix({scale:.8} 0 0 1 {translate:.8} 0)\""),
+        1,
+    );
+    wrap_svg_fragment(&content, left, top, width, height)
+}
+
 /// SVG 조각을 완전한 `<svg>` 루트 문서로 래핑한다.
 ///
 /// RenderNodeType::RawSvg 의 조각 (EMF/OOXML 등) 은 좌표계가 **페이지 절대좌표**

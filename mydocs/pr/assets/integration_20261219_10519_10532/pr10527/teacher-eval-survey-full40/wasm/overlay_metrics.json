@@ -1,0 +1,143 @@
+{
+  "summary": {
+    "compared_pages": 3,
+    "average_silhouette_raw_match_percent": 100.0,
+    "worst_silhouette_raw_match_percent": 100.0,
+    "pixel_diff_threshold": 32,
+    "average_pixel_match_percent": 96.0559,
+    "worst_pixel_match_percent": 95.78669,
+    "average_ink_match_percent": 33.87605,
+    "worst_ink_match_percent": 31.55298,
+    "average_visual_accuracy_proxy_percent": 33.87605,
+    "worst_visual_accuracy_proxy_percent": 31.55298,
+    "average_tolerant_content_match_percent": 100.0,
+    "worst_tolerant_content_match_percent": 100.0,
+    "worst_pages": [
+      19,
+      33,
+      26
+    ]
+  },
+  "pages": [
+    {
+      "page": 19,
+      "rhwp_png": "/Users/tsjang/rhwp/output/pr-review/integration-20261219-10519-10532/after-tracking/claims/candidate/wasm/teacher-eval-survey-full40/rhwp_png/rhwp_019.png",
+      "pdf_png": "/Users/tsjang/rhwp/output/pr-review/integration-20261219-10519-10532/after-tracking/claims/candidate/wasm/teacher-eval-survey-full40/pdf_png/pdf-019.png",
+      "overlay_png": "/Users/tsjang/rhwp/mydocs/pr/assets/integration_20261219_10519_10532/pr10527/teacher-eval-survey-full40/wasm/overlay_019.png",
+      "width": 794,
+      "height": 1122,
+      "pixel_diff_threshold": 32,
+      "overlay_color_legend": {
+        "rhwp_only": "blue",
+        "pdf_only": "red",
+        "both_different": "orange",
+        "matching": "gray"
+      },
+      "total_pixels": 890868,
+      "diff_pixels": 31077,
+      "diff_ratio": 0.03488396,
+      "pixel_match_percent": 96.5116,
+      "ink_union_pixels": 45403,
+      "ink_diff_pixels": 31077,
+      "ink_diff_ratio": 0.68447019,
+      "ink_match_percent": 31.55298,
+      "visual_accuracy_proxy_percent": 31.55298,
+      "tolerant_content_match_radius_px": 2,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 45403,
+      "tolerant_content_match_percent": 100.0,
+      "mean_abs_channel_delta": 3.646,
+      "max_channel_delta": 255,
+      "diff_bbox": [
+        94,
+        45,
+        698,
+        1083
+      ]
+    },
+    {
+      "page": 26,
+      "rhwp_png": "/Users/tsjang/rhwp/output/pr-review/integration-20261219-10519-10532/after-tracking/claims/candidate/wasm/teacher-eval-survey-full40/rhwp_png/rhwp_026.png",
+      "pdf_png": "/Users/tsjang/rhwp/output/pr-review/integration-20261219-10519-10532/after-tracking/claims/candidate/wasm/teacher-eval-survey-full40/pdf_png/pdf-026.png",
+      "overlay_png": "/Users/tsjang/rhwp/mydocs/pr/assets/integration_20261219_10519_10532/pr10527/teacher-eval-survey-full40/wasm/overlay_026.png",
+      "width": 794,
+      "height": 1122,
+      "pixel_diff_threshold": 32,
+      "overlay_color_legend": {
+        "rhwp_only": "blue",
+        "pdf_only": "red",
+        "both_different": "orange",
+        "matching": "gray"
+      },
+      "total_pixels": 890868,
+      "diff_pixels": 37535,
+      "diff_ratio": 0.04213307,
+      "pixel_match_percent": 95.78669,
+      "ink_union_pixels": 59256,
+      "ink_diff_pixels": 37535,
+      "ink_diff_ratio": 0.63343796,
+      "ink_match_percent": 36.6562,
+      "visual_accuracy_proxy_percent": 36.6562,
+      "tolerant_content_match_radius_px": 2,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 59256,
+      "tolerant_content_match_percent": 100.0,
+      "mean_abs_channel_delta": 4.382,
+      "max_channel_delta": 255,
+      "diff_bbox": [
+        94,
+        45,
+        696,
+        1083
+      ]
+    },
+    {
+      "page": 33,
+      "rhwp_png": "/Users/tsjang/rhwp/output/pr-review/integration-20261219-10519-10532/after-tracking/claims/candidate/wasm/teacher-eval-survey-full40/rhwp_png/rhwp_033.png",
+      "pdf_png": "/Users/tsjang/rhwp/output/pr-review/integration-20261219-10519-10532/after-tracking/claims/candidate/wasm/teacher-eval-survey-full40/pdf_png/pdf-033.png",
+      "overlay_png": "/Users/tsjang/rhwp/mydocs/pr/assets/integration_20261219_10519_10532/pr10527/teacher-eval-survey-full40/wasm/overlay_033.png",
+      "width": 794,
+      "height": 1122,
+      "pixel_diff_threshold": 32,
+      "overlay_color_legend": {
+        "rhwp_only": "blue",
+        "pdf_only": "red",
+        "both_different": "orange",
+        "matching": "gray"
+      },
+      "total_pixels": 890868,
+      "diff_pixels": 36798,
+      "diff_ratio": 0.04130578,
+      "pixel_match_percent": 95.86942,
+      "ink_union_pixels": 55268,
+      "ink_diff_pixels": 36798,
+      "ink_diff_ratio": 0.66581023,
+      "ink_match_percent": 33.41898,
+      "visual_accuracy_proxy_percent": 33.41898,
+      "tolerant_content_match_radius_px": 2,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 55268,
+      "tolerant_content_match_percent": 100.0,
+      "mean_abs_channel_delta": 4.091,
+      "max_channel_delta": 255,
+      "diff_bbox": [
+        94,
+        45,
+        698,
+        1083
+      ]
+    }
+  ]
+}

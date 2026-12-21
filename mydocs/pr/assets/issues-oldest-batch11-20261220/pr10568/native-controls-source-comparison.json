@@ -1,0 +1,164 @@
+[
+  {
+    "key": "73498",
+    "exit": 0,
+    "pages": 56,
+    "minimum": "99.13",
+    "below_98": [],
+    "declines": [
+      {
+        "page": 1,
+        "source": "100.00",
+        "candidate": "99.98"
+      },
+      {
+        "page": 2,
+        "source": "99.97",
+        "candidate": "99.89"
+      },
+      {
+        "page": 7,
+        "source": "99.90",
+        "candidate": "99.87"
+      },
+      {
+        "page": 10,
+        "source": "99.31",
+        "candidate": "99.29"
+      },
+      {
+        "page": 15,
+        "source": "99.99",
+        "candidate": "99.98"
+      },
+      {
+        "page": 21,
+        "source": "100.00",
+        "candidate": "99.99"
+      },
+      {
+        "page": 24,
+        "source": "100.00",
+        "candidate": "99.99"
+      },
+      {
+        "page": 25,
+        "source": "100.00",
+        "candidate": "99.99"
+      },
+      {
+        "page": 28,
+        "source": "99.36",
+        "candidate": "99.22"
+      },
+      {
+        "page": 32,
+        "source": "100.00",
+        "candidate": "99.99"
+      },
+      {
+        "page": 35,
+        "source": "99.98",
+        "candidate": "99.97"
+      },
+      {
+        "page": 36,
+        "source": "99.98",
+        "candidate": "99.97"
+      },
+      {
+        "page": 41,
+        "source": "99.98",
+        "candidate": "99.95"
+      },
+      {
+        "page": 45,
+        "source": "99.99",
+        "candidate": "99.98"
+      },
+      {
+        "page": 50,
+        "source": "99.48",
+        "candidate": "99.46"
+      },
+      {
+        "page": 51,
+        "source": "100.00",
+        "candidate": "99.96"
+      },
+      {
+        "page": 53,
+        "source": "100.00",
+        "candidate": "99.97"
+      },
+      {
+        "page": 55,
+        "source": "100.00",
+        "candidate": "99.99"
+      }
+    ],
+    "increases": [
+      {
+        "page": 34,
+        "source": "99.20",
+        "candidate": "99.21"
+      },
+      {
+        "page": 46,
+        "source": "99.12",
+        "candidate": "99.13"
+      }
+    ]
+  },
+  {
+    "key": "82846",
+    "exit": 0,
+    "pages": 20,
+    "minimum": "98.79",
+    "below_98": [],
+    "declines": [
+      {
+        "page": 1,
+        "source": "100.00",
+        "candidate": "99.95"
+      },
+      {
+        "page": 2,
+        "source": "100.00",
+        "candidate": "99.96"
+      },
+      {
+        "page": 3,
+        "source": "100.00",
+        "candidate": "99.98"
+      },
+      {
+        "page": 4,
+        "source": "98.80",
+        "candidate": "98.79"
+      },
+      {
+        "page": 9,
+        "source": "99.21",
+        "candidate": "99.19"
+      },
+      {
+        "page": 15,
+        "source": "99.39",
+        "candidate": "99.37"
+      },
+      {
+        "page": 17,
+        "source": "99.97",
+        "candidate": "99.96"
+      }
+    ],
+    "increases": [
+      {
+        "page": 11,
+        "source": "99.93",
+        "candidate": "99.94"
+      }
+    ]
+  }
+]

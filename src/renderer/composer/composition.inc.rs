@@ -144,6 +144,7 @@ fn try_synthesize_marker_paragraph<S: crate::storage::Storage>(
     )?;
 
     let mut literal_figure_spaces = Vec::new();
+    let mut unpaired_surrogates = Vec::new();
 
     // 첫 visible char 전 leading gap (좁힘 가드에서 계산한 n_leading 재사용)
     for i in 0..n_leading {
@@ -156,6 +157,13 @@ fn try_synthesize_marker_paragraph<S: crate::storage::Storage>(
         let ch = chars.get(i).copied().unwrap_or(' ');
         if para.literal_figure_spaces.binary_search(&i).is_ok() {
             storage.push(&mut literal_figure_spaces, new_offsets.len())?;
+        }
+        if let Ok(found) = para
+            .unpaired_surrogates
+            .binary_search_by_key(&i, |&(position, _)| position)
+        {
+            let (_, unit) = para.unpaired_surrogates[found];
+            storage.push(&mut unpaired_surrogates, (new_offsets.len(), unit))?;
         }
         storage.push(&mut new_offsets, off)?;
         storage.push_char(&mut new_text, ch)?;
@@ -202,6 +210,7 @@ fn try_synthesize_marker_paragraph<S: crate::storage::Storage>(
     synth.text = new_text;
     synth.char_offsets = new_offsets;
     synth.literal_figure_spaces = literal_figure_spaces;
+    synth.unpaired_surrogates = unpaired_surrogates;
     Ok(Some(synth))
 }
 
@@ -346,8 +355,8 @@ fn try_compose_paragraph_with_owners<S: crate::storage::Storage>(
                     if t.common.treat_as_char
                         && (table_owner == caption_paragraph::BlockTableOwner::Paragraph
                             || frame_tables.iter().any(|&(owner, _)| owner == i)
-                            || super::height_measurer::is_tac_table_inline_in_para(
-                                t, seg_width, para,
+                            || super::height_measurer::is_tac_table_inline_in_styled_para(
+                                t, seg_width, para, metric_styles,
                             )) =>
                 {
                     // [#5785 후속] 선언 폭 우선.
@@ -394,7 +403,7 @@ fn try_compose_paragraph_with_owners<S: crate::storage::Storage>(
             Control::Table(t)
                 if t.common.treat_as_char
                     && !tac_controls.iter().any(|(_, _, ci)| *ci == i)
-                    && !super::height_measurer::is_tac_table_inline_in_para(t, seg_width, para) =>
+                    && !super::height_measurer::is_tac_table_inline_in_styled_para(t, seg_width, para, metric_styles) =>
             {
                 tac_positions.get(i).copied()
             }
@@ -480,9 +489,9 @@ fn try_compose_paragraph_with_owners<S: crate::storage::Storage>(
         )?;
     }
 
-    supplemental_clusters::preserve_literal_spaces_with_storage(
+    supplemental_clusters::preserve_source_scalars_with_storage(
         &mut composed,
-        &para.literal_figure_spaces,
+        supplemental_clusters::SourceScalars::of(para),
         storage,
     )?;
 

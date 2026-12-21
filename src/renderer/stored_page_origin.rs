@@ -357,6 +357,27 @@ pub(crate) fn stored_first_margin_is_page_relative(
         && !first.cell_format_vpos_dirty
         && !next.cell_format_vpos_dirty
         && next.controls.is_empty();
+    // 빈 host 의 저장 줄이 앞 간격 뒤에 있고 표 바깥 상자가 문단 윗변(원점 0)에서 다음 저장 줄을
+    // 닫아도 같은 증거다. 앵커 줄은 표에 흡수돼 표보다 위에 있을 필요가 없다(03791 3쪽 pi=24:
+    // 줄 vpos 500 = 앞 간격, 566 + 12294 + 566 = 다음 저장 vpos 13426, 한/글 2020 Print 위 괘선
+    // 116.0px = 본문 위끝 + 566HU).
+    let first_before_hu = i64::from(crate::renderer::px_to_hwpunit(first_before, dpi));
+    let anchor_box_closes_next = first.text.is_empty()
+        && next.controls.is_empty()
+        && !first.stored_text_partition_is_dirty()
+        && !next.stored_text_partition_is_dirty()
+        && !first.cell_format_vpos_dirty
+        && !next.cell_format_vpos_dirty
+        && matches!(first.controls.as_slice(), [Control::Table(table)]
+        if crate::renderer::stored_float_anchor::stored_box_below_paragraph_top_hu(
+            first, Some(next), table, first_before_hu,
+        )
+        .is_some()
+            && super::float_placement::is_para_topbottom_float(&table.common)
+            || super::float_placement::stored_empty_host_frame::stored_outer_box_owns_negative_offset(
+                first, next, table, first_seg.vertical_pos, next_seg.vertical_pos,
+                first_before_hu,
+            ));
     // [#8997] 빈 host 줄을 흡수한 문단 기준 그림의 바깥 상자도 다음 저장 줄을 닫으면 같은
     // 증거다. 첫 줄 vpos 는 앞 간격(쪽 원점 0 + 앞 간격)이고, 상자는 문단 시작(원점 0)에서
     // 오프셋·위 여백 뒤에 놓인다(1543000-202100035 s2 pi952: 줄 vpos 500 = 앞 간격, 다음
@@ -442,9 +463,18 @@ pub(crate) fn stored_first_margin_is_page_relative(
     // 명시적으로 새 쪽을 여는 본문 제목의 끝 도형이 저장 글줄 안에 들어가면
     // 도형을 위한 별도 세로 밴드는 없다. 다음 문단이 저장 간격을 완전히 닫을 때
     // 첫 줄 앞 여백은 쪽 원점부터의 거리다.
+    // [#10537] 자연 쪽 경계의 제목도 같다. 줄 안에 드는 글머리 도형(❑ 묶음, 높이 = 줄 높이)
+    // 뒤를 개체 없는 글 문단이 같은 저장 간격으로 닫으면 별도 밴드도 후속 개체 축도 없다
+    // (식약처 제안요청서 9쪽 pi=113: 줄 vpos 2000 = 앞 간격, 2000 + 1575 + 1200 + 다음 앞 간격
+    // 1200 = 다음 저장 vpos 5975, 한/글 2020 Print 제목 글자 위끝 91.41pt = 본문 위끝 70.87pt
+    // + 앞 간격 20pt). 다음 문단이 개체를 가지면 그 개체가 원점을 함께 소유하므로(#6797 7쪽)
+    // 명시적 쪽 나눔의 끝 도형만 받는다.
     let inline_title_fits_line = match (first.line_segs.as_slice(), first.controls.as_slice()) {
         ([line], [Control::Shape(shape)])
-            if first.column_type == crate::model::paragraph::ColumnBreakType::Page
+            if ((first.column_type == crate::model::paragraph::ColumnBreakType::Page
+                && first.control_text_positions().first()
+                    == Some(&first.text.chars().count()))
+                || next.controls.is_empty())
                 && shape.common().treat_as_char
                 && !shape.common().affect_line_spacing
                 && shape.common().vertical_offset == 0
@@ -454,8 +484,7 @@ pub(crate) fn stored_first_margin_is_page_relative(
                 && !next.stored_text_partition_is_dirty()
                 && !next.cell_format_vpos_dirty
                 && complete_margin_step
-                && !first.text.trim().is_empty()
-                && first.control_text_positions()[0] == first.text.chars().count() =>
+                && !first.text.trim().is_empty() =>
         {
             let frame = i64::from(shape.flow_height_hu())
                 + i64::from(shape.common().margin.top)
@@ -481,6 +510,7 @@ pub(crate) fn stored_first_margin_is_page_relative(
         && first_before > 0.5
         && first_margin_matches
         && (float_closes_next
+            || anchor_box_closes_next
             || picture_closes_next
             || complete_margin_step
             || next_margin_step

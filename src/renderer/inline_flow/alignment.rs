@@ -101,9 +101,9 @@ pub(super) fn gaps_with_storage<S: crate::storage::Storage>(
     Ok(gaps)
 }
 
-/// [planet6897/rhwp-issue-docs#497] 가운데 정렬 문단 끝 줄의 말미 공백 상자 수.
+/// [planet6897/rhwp-issue-docs#497] 가운데·오른쪽 정렬 문단 끝 줄의 말미 공백 상자 수.
 ///
-/// 한/글은 가운데 정렬 줄의 폭에서 마지막 글자·개체 **뒤** 공백을 뺀다. 본문 글줄
+/// 한/글은 가운데·오른쪽 정렬 줄의 폭에서 마지막 글자·개체 **뒤** 공백을 뺀다. 본문 글줄
 /// 경로의 `center_alignment_excludes_trailing_space` ·
 /// `trailing_space_width_after_last_inline_object`(#5820·#6173·#7081)와 같은 규칙이다:
 /// 줄에 가시 글자나 개체가 있어야 하고(공백만인 줄은 그대로), 밑줄 친 말미 공백은
@@ -114,13 +114,17 @@ pub(super) fn gaps_with_storage<S: crate::storage::Storage>(
 /// 실측 `18561241_[별표 8]` pi=4(`[TAC 표][공백][공백]`, 가운데 정렬, 저장 줄 없음):
 /// 한/글 2022 Print 의 표 왼쪽 괘선 x=100.7~101.1px 는 표+바깥여백만 가운데 둔 값이다.
 /// 첫 공백을 폭에 넣으면 97.05px 로 4px 왼쪽에 놓인다.
+/// 오른쪽 정렬도 한글 2024 인쇄본에서 표 뒤 공백 수가 달라도 표 바깥 여백의
+/// 오른쪽 끝이 단의 오른쪽 끝과 일치한다. 공백 상자 자체는 보존한다.
 pub(super) fn paragraph_end_aligned_trailing_spaces(
     row: &[InlineFlowBox],
     chars: &[char],
     alignment: Alignment,
     underlined: impl Fn(u32) -> bool,
 ) -> usize {
-    if alignment != Alignment::Center || !super::separator_spaces::has_flow_content(row, chars) {
+    if !matches!(alignment, Alignment::Center | Alignment::Right)
+        || !super::separator_spaces::has_flow_content(row, chars)
+    {
         return 0;
     }
     row.iter()

@@ -1,13 +1,14 @@
 //! 관계형·고정형 검사. 문서 이슈 #1094 중첩 표의 셀 안에서 쪽을 넘기는 문구의 순서와 소속.
-//! 주석 갱신 2026-12-16 19:23 KST.
-//! 직전 변경 18396cfe24c1a8f66bc218de75ac6632dd85beab (2026-12-16 16:31:48 KST).
-//! 2026-12-16 측정. 한컴 2020 Print PDF와 96 DPI, 경계 보정 전 2px 실루엣 일치율.
+//! 주석 갱신 2026-12-18 20:10 KST.
+//! 직전 변경 95e22bb207239163399e99de426ee3bcc6f6d5fb (2026-12-17 02:02:55 KST).
+//! 2026-12-16 측정, 2026-12-18 재측정 동일. 한컴 2020 Print PDF와 96 DPI, 경계 보정 전 2px 실루엣 일치율.
 //! Native / fresh WASM 순서. 출처와 전쪽 TSV는 pdf/docs1094/README.md 참조.
 //! 73498.hwp 전체 56쪽 최저 99.12 / 99.15%. 32·37·38쪽 각 100.00 / 100.00%,
 //! 33쪽 99.90 / 99.90%. 82846.hwpx 전체 20쪽 최저 98.80 / 98.80%.
 //! 4쪽 98.80 / 98.80%, 5·8쪽 각 100.00 / 100.00%, 9쪽 99.21 / 99.14%,
 //! 10쪽 99.84 / 99.84%, 11쪽 99.93 / 99.93%.
 
+use rhwp::diagnostics::perf_counters::thread_table_row_height_solves;
 use rhwp::document_core::DocumentCore;
 use rhwp::renderer::{
     font_environment::FontEnvironment,
@@ -127,4 +128,43 @@ fn forest_rules_continue_in_each_owning_cell() {
         "상산림경영기술자(국유림만해당한다)",
         2,
     );
+}
+
+fn count_tables(paragraphs: &[rhwp::model::paragraph::Paragraph]) -> usize {
+    paragraphs
+        .iter()
+        .flat_map(|para| &para.controls)
+        .map(|control| match control {
+            rhwp::model::control::Control::Table(table) => {
+                1 + table
+                    .cells
+                    .iter()
+                    .map(|cell| count_tables(&cell.paragraphs))
+                    .sum::<usize>()
+            }
+            _ => 0,
+        })
+        .sum()
+}
+
+// 쪽 나누기 두 번(기본 조판, 인쇄 글꼴 설정)의 준비 범위와 스캔 범위가 표마다 행 높이를
+// 한 번씩 푼다. 컷 후보마다 다시 풀던 때는 73498이 714회, 82846이 1,042회였다.
+#[test]
+fn a_nested_table_is_not_solved_again_for_every_cut_candidate() {
+    for (file, pages) in [("73498.hwp", 56), ("82846.hwpx", 20)] {
+        let before = thread_table_row_height_solves();
+        let doc = open(file, pages);
+        let solves = thread_table_row_height_solves() - before;
+        let tables: usize = doc
+            .document()
+            .sections
+            .iter()
+            .map(|section| count_tables(&section.paragraphs))
+            .sum();
+        assert!(tables > 0, "{file}");
+        assert!(
+            solves <= 4 * tables as u64,
+            "{file} 표 {tables}개의 행 높이를 {solves}회 풀었다"
+        );
+    }
 }

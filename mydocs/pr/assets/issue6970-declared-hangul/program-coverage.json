@@ -1,0 +1,48 @@
+[
+  {
+    "sha256": "525979822591a3447cfc49d943d6f7683508e25543407871c0ed8fed05fd2bd9",
+    "upem": 2048,
+    "hangul_syllables": 0,
+    "hangul_advances": [],
+    "filename": "Arial.ttf"
+  },
+  {
+    "sha256": "d72db21f9242aedd6b917d8549ad5921766b24d5f8d0becfda2ff4c620b3c2e0",
+    "upem": 2048,
+    "hangul_syllables": 0,
+    "hangul_advances": [],
+    "filename": "Arial Bold.ttf"
+  },
+  {
+    "sha256": "ce1d2f1ab89db45f9796100eee960f5702a40e84c225c2b48c3ec3e81d153f98",
+    "upem": 2048,
+    "hangul_syllables": 0,
+    "hangul_advances": [],
+    "filename": "Arial Italic.ttf"
+  },
+  {
+    "sha256": "374b0190a9844343110d8f8ed1818117a4591803d022bbb2bd189d63a681e731",
+    "upem": 2048,
+    "hangul_syllables": 0,
+    "hangul_advances": [],
+    "filename": "Arial Bold Italic.ttf"
+  },
+  {
+    "sha256": "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898",
+    "upem": 1000,
+    "hangul_syllables": 11172,
+    "hangul_advances": [
+      970
+    ],
+    "filename": "HANDotum.ttf"
+  },
+  {
+    "sha256": "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51",
+    "upem": 1000,
+    "hangul_syllables": 11172,
+    "hangul_advances": [
+      970
+    ],
+    "filename": "HANDotumB.ttf"
+  }
+]

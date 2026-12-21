@@ -23,6 +23,48 @@ fn device_pattern() -> Vec<u8> {
     encoded.into_inner()
 }
 
+#[test]
+fn hancom2024_single_translucent_pixel_uses_transfer_grid_and_original_clip() {
+    use rhwp::paint::LayerBuilder;
+    use rhwp::renderer::render_tree::{PageRenderTree, RenderNode, RenderNodeType};
+
+    // The 2024 Print PDFs for #7535/#7536/#7537 transfer the 1x1 source on
+    // the first complete source-pixel grid point and clip it to the picture.
+    let source = image::RgbaImage::from_pixel(1, 1, image::Rgba([255, 255, 0, 127]));
+    let mut png = std::io::Cursor::new(Vec::new());
+    source.write_to(&mut png, image::ImageFormat::Png).unwrap();
+    let mut tree = PageRenderTree::new(0, 320.0, 320.0);
+    tree.root.children.push(RenderNode::new(
+        1,
+        RenderNodeType::Image(ImageNode::new(1, Some(png.into_inner()))),
+        BoundingBox::new(20.0, 30.0, 100.0, 80.0),
+    ));
+    let renderer = SkiaLayerRenderer::new();
+    let output = |profile| {
+        let mut builder = LayerBuilder::new(profile).with_hancom2024_print_bitmap(true);
+        let raster = renderer
+            .render_raster_with_options(
+                &builder.build(&tree),
+                RasterRenderOptions {
+                    transparent: false,
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+        image::load_from_memory(&raster.bytes).unwrap().to_rgba8()
+    };
+    let print = output(RenderProfile::Print);
+    let screen = output(RenderProfile::Screen);
+    let colored = |img: &image::RgbaImage, x: u32, y: u32| {
+        (y..y + 5).any(|row| (x..x + 5).any(|col| img.get_pixel(col, row)[2] < 240))
+    };
+    assert!(colored(&screen, 40, 40));
+    assert!(!colored(&print, 40, 40));
+    assert!(colored(&print, 105, 85));
+    assert!(!colored(&print, 125, 85));
+    assert!(!colored(&print, 105, 115));
+}
+
 fn replay(
     renderer: &SkiaLayerRenderer,
     bytes: &[u8],

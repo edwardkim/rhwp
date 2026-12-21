@@ -30,6 +30,12 @@ pub(crate) fn implicit_symbol_advance_em(character: char) -> Option<f64> {
         // A854/A855 프로그램을 사용한다. /W512, UPEM1024이며 표시용
         // 전각 흰 겹낫표의 폭으로 원본 반각 전진을 덮어쓰지 않는다.
         '\u{F0854}' | '\u{F0855}' => Some(0.5),
+        // 한컴 PUA 선문자(가로선·관계도)는 표시할 때만 box drawing 으로 낮춘다(`map_pua_bullet_char`).
+        // 원본 선 glyph의 전진은 0.5em 이다. 2009 교원능력평가 여론조사 응답자 특성표(굴림체 7.2pt,
+        // 원본 A811·A81A 등)는 한컴 2020·2024 Print 모두 61자 윗줄이 x 255–547px(4.8px = 0.5em)다.
+        // 표시용 ─ 의 GulimChe 전각 메트릭으로 원본 반각 전진을 덮어쓰지 않는다.
+        // [#10524] F0811~F081B 묶음 전체가 HBATANG hmtx 512/1024 다.
+        '\u{F080F}' | '\u{F0811}'..='\u{F081B}' => Some(0.5),
         // 편람의 한컴 2020·2024 Print는 원 PUA 삼각 기호를
         // Haansoft Batang CID13, /W500으로 출력한다. 실제 원 프로그램을
         // 준비한 경우의 전진은 앞선 native_pua_metrics가 소유하고,
@@ -248,7 +254,14 @@ pub(crate) fn has_declared_original_glyph_metrics(face: &str) -> bool {
     has_original_glyph_metrics(face)
         || matches!(
             face,
-            "한양신명조" | "한양중고딕" | "고딕" | "명조" | "산세리프" | "필기" | "HCI Hollyhock"
+            "한양신명조"
+                | "한양중고딕"
+                | "고딕"
+                | "명조"
+                | "산세리프"
+                | "필기"
+                | "HCI Hollyhock"
+                | "양재 튼튼B"
         )
 }
 
@@ -260,6 +273,20 @@ pub(crate) fn declared_hft_glyph_advance_em(
     character: char,
 ) -> Option<f64> {
     match (face, bold, italic, character) {
+        // #8481 재해병사 보고서 한컴 2024 Print 2쪽 T3(19 0 R).
+        // ToUnicode와 Widths, 각 CharProc의 d1 및 FontMatrix 0.001이
+        // 일치하는 보통체 글자만 사용한다. 공백은 문서의 공백 설정을 따른다.
+        ("양재 튼튼B", false, false, ch) => {
+            let width = match ch {
+                '0' | '1' | '2' | '7' => 597,
+                '“' | '”' => 461,
+                '(' | ')' => 346,
+                ':' => 330,
+                '.' => 307,
+                _ => return None,
+            };
+            Some(f64::from(width) / 1000.0)
+        }
         // #8480 06978 한컴 Print 145쪽 T18(Type3 508)의 ToUnicode(2298)와
         // Widths(2297), FontMatrix=.001. 보통체에서 확인한 문자만 사용한다.
         // 공백은 줄 정렬과 HFT 공백 폭 경로에 맡긴다.
@@ -376,6 +403,12 @@ pub(crate) fn declared_original_glyph_advance_em(
         {
             return Some(f64::from(width) / 1000.0);
         }
+    }
+    // [#10343] 상주시 사업계획서 1쪽의 한컴 2024 Print 는 한양신명조 HFT `ø`(U+00F8)를
+    // Type3 로 그리고 /Widths 519/1000em 만큼 전진한다. 폭 표에 없는 글자를 표시용
+    // 대체 프로그램의 전각으로 재지 않는다.
+    if face == "한양신명조" && !bold && !italic && character == '\u{00F8}' {
+        return Some(0.519);
     }
     // 농업직업교육 보고서 274쪽의 기호 슬롯 U+2023은 한컴바탕으로 그린다.
     // 원본에 공백이 없고 Print의 첫 한글 원점까지는 기호 자간을 적용한 1em이다.

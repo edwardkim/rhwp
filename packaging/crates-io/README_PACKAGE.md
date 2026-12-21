@@ -3,17 +3,22 @@
 HWP/HWPX 문서의 파싱·편집·저장·렌더링을 Rust 애플리케이션과 자동화 작업에 연결합니다.
 주 사용자는 문서 처리 기능을 자신의 프로그램에 포함하는 Rust 개발자와 CLI 자동화 사용자입니다.
 
-**0.9.0부터 crates.io 배포를 제공합니다.** 아래 예제는 공개 registry에 0.9.2 후보를
-사용합니다. 해당 버전이 아직 조회되지 않는 배포 진행 중에는 같은 버전의 소스를 빌드할 수 있습니다.
-[게시 버전과 소스](https://github.com/edwardkim/rhwp/releases/tag/v0.9.2)를 확인하세요.
+아래 예제는 `rhwp 0.9.3`과 Rust 1.93.1 이상을 기준으로 합니다.
+[릴리즈 노트와 소스](https://github.com/edwardkim/rhwp/releases/tag/v0.9.3)에서 변경 사항을 확인하세요.
+
+## 0.9.2에서 이전할 때
+
+`rhwp::renderer::render_tree::EquationNode`를 직접 만들면 `svg_content`와 `layout_box`의 초기값에
+`.into()`를 적용합니다. 각각 `Arc<str>`와 `Arc<LayoutBox>`로 공유됩니다. 직렬화 형식은 유지됩니다.
+[전체 변경과 이전 방법](https://github.com/edwardkim/rhwp/blob/v0.9.3/CHANGELOG.md)을 참고하세요.
 
 ## Rust에서 구조 읽기와 저장
 
-게시 후에는 Cargo 의존성으로 사용합니다.
+프로젝트의 `Cargo.toml`에 `rhwp`를 추가합니다.
 
 ```toml
 [dependencies]
-rhwp = "0.9.2"
+rhwp = "0.9.3"
 ```
 
 구조만 필요하면 core 세션을 만들지 않고 parser가 반환한 공통 Document IR을 사용합니다.
@@ -91,10 +96,10 @@ core를 열면 스타일 해소·줄 구성·페이지 계산을 수행합니다
 
 ## CLI 설치와 자동화
 
-게시 후 주 CLI만 설치하는 명령은 다음과 같습니다.
+`rhwp` CLI를 설치한 뒤 문서 정보 조회, 텍스트 추출, PDF 가져오기 등을 실행할 수 있습니다.
 
 ```sh
-cargo install rhwp --version 0.9.2 --locked --bin rhwp
+cargo install rhwp --version 0.9.3 --locked --bin rhwp
 rhwp info input.hwpx --json
 rhwp export-text input.hwpx --json
 rhwp import-pdf input.pdf output.hwpx --resource-profile constrained --json
@@ -106,7 +111,7 @@ rhwp mcp-serve
 PNG·direct PDF·Sixel·Kitty가 필요하면 설치 시 `--features native-skia`를 추가합니다.
 PDF 입력을 제외한 주 CLI에는 `--no-default-features --features wasm-api`를 사용합니다.
 한글 폰트 등 출력 환경은 `--font-path`와
-[CLI 매뉴얼](https://github.com/edwardkim/rhwp/blob/devel/mydocs/manual/cli_commands.md)을 따릅니다.
+[CLI 매뉴얼](https://github.com/edwardkim/rhwp/blob/v0.9.3/mydocs/manual/cli_commands.md)을 따릅니다.
 
 소스 작업공간에서 개발 도구는 다음처럼 빌드합니다.
 
@@ -122,9 +127,9 @@ PDF 가져오기·JBIG2·JPEG 2000·ICC 색 변환을 기본 포함하며, 손�
 직접 Rust 호출만으로 서비스 격리가 구성되거나 전체 heap·CPU 상한이 보장되지는 않습니다.
 파서·제품 요청·host 각각의 한도와 책임을 구분해야 합니다.
 현행 제한과 일반 미지원의 차이는
-[보안 제한 현황](https://github.com/edwardkim/rhwp/blob/devel/mydocs/manual/security_feature_limits.md)에 있습니다.
-[PDF 개발자 시작 안내](https://github.com/edwardkim/rhwp/blob/devel/mydocs/manual/pdf_developer_onboarding.md)와
-[English quick start](https://github.com/edwardkim/rhwp/blob/devel/mydocs/manual/pdf_developer_onboarding_EN.md)에
+[보안 제한 현황](https://github.com/edwardkim/rhwp/blob/v0.9.3/mydocs/manual/security_feature_limits.md)에 있습니다.
+[PDF 개발자 시작 안내](https://github.com/edwardkim/rhwp/blob/v0.9.3/mydocs/manual/pdf_developer_onboarding.md)와
+[English quick start](https://github.com/edwardkim/rhwp/blob/v0.9.3/mydocs/manual/pdf_developer_onboarding_EN.md)에
 CLI·Rust·WASM·Worker 예제, 암호 입력·배치 선택·한도 오류 대응을 정리했습니다.
 
 Rust에서 직접 PDF를 가져올 때도 같은 요청 정책을 전달할 수 있습니다.
@@ -150,25 +155,23 @@ Landlock·seccomp 제한과 합성 비공개 파일·네트워크 차단을 직�
 해당 Linux `import-pdf`도 같은 confinement를 사용하며 필요한 커널 기능이 없으면 실패합니다.
 한도 항목과 CLI 옵션,
 WASM의 `resourceProfile`·`resourceLimits` 및 중단 가능한 Worker 사용은
-[PDF 자원 정책 가이드](https://github.com/edwardkim/rhwp/blob/devel/mydocs/manual/pdf_resource_policies.md)를 따릅니다.
+[PDF 자원 정책 가이드](https://github.com/edwardkim/rhwp/blob/v0.9.3/mydocs/manual/pdf_resource_policies.md)를 따릅니다.
 
 F07 명령 단추의 제한된 실행기와 F08 암호화 복구 저장소는 Studio의 브라우저 기능입니다.
 Rust crate에는 양식·스크립트의 보존과 주소 기반 조회·갱신 경로가 있으며, 일반 JScript 실행기를
 제공하는 것은 아닙니다. Studio의 실행 허용·세션 키·복구와 host 책임은
-[Studio 문서 기능 가이드](https://github.com/edwardkim/rhwp/blob/devel/mydocs/manual/studio_document_features.md)에 있습니다.
-
-이 README의 0.9.2 설치 예시는 해당 버전이 공개된 뒤 사용할 수 있습니다.
+[Studio 문서 기능 가이드](https://github.com/edwardkim/rhwp/blob/v0.9.3/mydocs/manual/studio_document_features.md)에 있습니다.
 
 MIT 라이선스와 포함된 font·fork의 고지를 함께 확인하세요. 본체와 보정 fork의 source 출처·고지를
 유지하며, 공식 upstream 패키지와 rhwp의 보정 패키지를 구분합니다.
 
-로컬 source CLI 설치는 `cargo install --path . --locked --bin rhwp`로 기본 기능을 포함합니다.
-Rust 앱은 `rhwp = { path = "/path/to/rhwp" }`로 소비할 수 있습니다. 해당 버전의 실제
-registry 게시 뒤에만 `path`를 게시 버전으로 대체합니다. 명시적인 개발용 제외 구성은
-`default-features = false`와 `pdf-import`·`pdf-jbig2`·`pdf-jpeg2000`·`pdf-icc`의 조합으로 정합니다.
+로컬 소스에서 CLI를 설치하려면 저장소 루트에서 `cargo install --path . --locked --bin rhwp`를 실행합니다.
+Rust 앱에서 로컬 소스를 사용하려면 버전 대신 `rhwp = { path = "/path/to/rhwp" }`를 지정합니다.
+필요한 PDF 기능만 선택하려면 `default-features = false`를 설정하고
+`pdf-import`·`pdf-jbig2`·`pdf-jpeg2000`·`pdf-icc`를 조합합니다.
 CLI의 제외 빌드는 `wasm-api`도 필요합니다. Cargo feature는 의존성 사이에서 합산됩니다.
 `parserAllocationBoundsProven=false`는 유지하며 자세한 설치·WASM·오류 안내는
-[PDF 이미지 코덱 가이드](https://github.com/edwardkim/rhwp/blob/devel/mydocs/manual/pdf_image_codecs.md)를 참고하세요.
+[PDF 이미지 코덱 가이드](https://github.com/edwardkim/rhwp/blob/v0.9.3/mydocs/manual/pdf_image_codecs.md)를 참고하세요.
 
 ## 0.9.x Rust 호환 계약
 
@@ -184,5 +187,4 @@ PDF의 `PdfImportOptions`·`PdfImportPolicy`/`PdfImportProfile`과 지원 조회
 개발 도구와 숨겨진 worker 프로토콜은 이 Rust 소스 호환 계약의 대상이 아닙니다.
 공개 `pub`라는 이유만으로 전체 표면의 안정성을 약속하지 않습니다. JS 앱은 별도의
 WASM facade 계약을 사용하고, Rust WASM 소비자는 자신의 start를 소유할 수 있습니다.
-지원표·공개 전 점검·부분 실패 복구는
-[crates.io 수동 운영 가이드](https://github.com/edwardkim/rhwp/blob/devel/mydocs/manual/crates_io_guide.md)를 따릅니다.
+지원 범위와 설치 방법은 [crates.io 가이드](https://github.com/edwardkim/rhwp/blob/v0.9.3/mydocs/manual/crates_io_guide.md)에서 확인하세요.

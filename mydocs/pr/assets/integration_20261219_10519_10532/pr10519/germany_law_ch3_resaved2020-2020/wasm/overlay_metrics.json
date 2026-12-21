@@ -1,0 +1,143 @@
+{
+  "summary": {
+    "compared_pages": 3,
+    "average_silhouette_raw_match_percent": 99.52188,
+    "worst_silhouette_raw_match_percent": 98.84798,
+    "pixel_diff_threshold": 32,
+    "average_pixel_match_percent": 93.72481,
+    "worst_pixel_match_percent": 92.02014,
+    "average_ink_match_percent": 24.57391,
+    "worst_ink_match_percent": 22.69678,
+    "average_visual_accuracy_proxy_percent": 24.57391,
+    "worst_visual_accuracy_proxy_percent": 22.69678,
+    "average_tolerant_content_match_percent": 99.52188,
+    "worst_tolerant_content_match_percent": 98.84798,
+    "worst_pages": [
+      11,
+      3,
+      1
+    ]
+  },
+  "pages": [
+    {
+      "page": 1,
+      "rhwp_png": "/Users/tsjang/rhwp/output/pr-review/integration-20261219-10519-10532/after-tracking/claims/candidate/wasm/germany_law_ch3_resaved2020-2020/rhwp_png/rhwp_001.png",
+      "pdf_png": "/Users/tsjang/rhwp/output/pr-review/integration-20261219-10519-10532/after-tracking/claims/candidate/wasm/germany_law_ch3_resaved2020-2020/pdf_png/pdf-001.png",
+      "overlay_png": "/Users/tsjang/rhwp/mydocs/pr/assets/integration_20261219_10519_10532/pr10519/germany_law_ch3_resaved2020-2020/wasm/overlay_001.png",
+      "width": 794,
+      "height": 1122,
+      "pixel_diff_threshold": 32,
+      "overlay_color_legend": {
+        "rhwp_only": "blue",
+        "pdf_only": "red",
+        "both_different": "orange",
+        "matching": "gray"
+      },
+      "total_pixels": 890868,
+      "diff_pixels": 25761,
+      "diff_ratio": 0.02891674,
+      "pixel_match_percent": 97.10833,
+      "ink_union_pixels": 34694,
+      "ink_diff_pixels": 25761,
+      "ink_diff_ratio": 0.74252032,
+      "ink_match_percent": 25.74797,
+      "visual_accuracy_proxy_percent": 25.74797,
+      "tolerant_content_match_radius_px": 2,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.951,
+      "silhouette_raw_unmatched_pixels": 17,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 34694,
+      "tolerant_content_match_percent": 99.951,
+      "mean_abs_channel_delta": 3.126,
+      "max_channel_delta": 255,
+      "diff_bbox": [
+        121,
+        90,
+        698,
+        983
+      ]
+    },
+    {
+      "page": 3,
+      "rhwp_png": "/Users/tsjang/rhwp/output/pr-review/integration-20261219-10519-10532/after-tracking/claims/candidate/wasm/germany_law_ch3_resaved2020-2020/rhwp_png/rhwp_003.png",
+      "pdf_png": "/Users/tsjang/rhwp/output/pr-review/integration-20261219-10519-10532/after-tracking/claims/candidate/wasm/germany_law_ch3_resaved2020-2020/pdf_png/pdf-003.png",
+      "overlay_png": "/Users/tsjang/rhwp/mydocs/pr/assets/integration_20261219_10519_10532/pr10519/germany_law_ch3_resaved2020-2020/wasm/overlay_003.png",
+      "width": 794,
+      "height": 1122,
+      "pixel_diff_threshold": 32,
+      "overlay_color_legend": {
+        "rhwp_only": "blue",
+        "pdf_only": "red",
+        "both_different": "orange",
+        "matching": "gray"
+      },
+      "total_pixels": 890868,
+      "diff_pixels": 71090,
+      "diff_ratio": 0.07979858,
+      "pixel_match_percent": 92.02014,
+      "ink_union_pixels": 95138,
+      "ink_diff_pixels": 71090,
+      "ink_diff_ratio": 0.74723034,
+      "ink_match_percent": 25.27697,
+      "visual_accuracy_proxy_percent": 25.27697,
+      "tolerant_content_match_radius_px": 2,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 99.76665,
+      "silhouette_raw_unmatched_pixels": 222,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 95138,
+      "tolerant_content_match_percent": 99.76665,
+      "mean_abs_channel_delta": 8.333,
+      "max_channel_delta": 255,
+      "diff_bbox": [
+        121,
+        90,
+        701,
+        1001
+      ]
+    },
+    {
+      "page": 11,
+      "rhwp_png": "/Users/tsjang/rhwp/output/pr-review/integration-20261219-10519-10532/after-tracking/claims/candidate/wasm/germany_law_ch3_resaved2020-2020/rhwp_png/rhwp_011.png",
+      "pdf_png": "/Users/tsjang/rhwp/output/pr-review/integration-20261219-10519-10532/after-tracking/claims/candidate/wasm/germany_law_ch3_resaved2020-2020/pdf_png/pdf-011.png",
+      "overlay_png": "/Users/tsjang/rhwp/mydocs/pr/assets/integration_20261219_10519_10532/pr10519/germany_law_ch3_resaved2020-2020/wasm/overlay_011.png",
+      "width": 794,
+      "height": 1122,
+      "pixel_diff_threshold": 32,
+      "overlay_color_legend": {
+        "rhwp_only": "blue",
+        "pdf_only": "red",
+        "both_different": "orange",
+        "matching": "gray"
+      },
+      "total_pixels": 890868,
+      "diff_pixels": 70860,
+      "diff_ratio": 0.0795404,
+      "pixel_match_percent": 92.04596,
+      "ink_union_pixels": 91665,
+      "ink_diff_pixels": 70860,
+      "ink_diff_ratio": 0.77303224,
+      "ink_match_percent": 22.69678,
+      "visual_accuracy_proxy_percent": 22.69678,
+      "tolerant_content_match_radius_px": 2,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 98.84798,
+      "silhouette_raw_unmatched_pixels": 1056,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 91665,
+      "tolerant_content_match_percent": 98.84798,
+      "mean_abs_channel_delta": 9.078,
+      "max_channel_delta": 255,
+      "diff_bbox": [
+        121,
+        90,
+        698,
+        1001
+      ]
+    }
+  ]
+}

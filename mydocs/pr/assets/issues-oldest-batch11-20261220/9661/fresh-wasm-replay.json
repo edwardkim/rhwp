@@ -1,0 +1,85 @@
+[
+  {
+    "issue": 9661,
+    "before": {
+      "width": 59528,
+      "height": 84186,
+      "marginLeft": 8504,
+      "marginRight": 8504,
+      "marginTop": 5668,
+      "marginBottom": 4252,
+      "marginHeader": 4252,
+      "marginFooter": 4252,
+      "marginGutter": 0,
+      "landscape": false,
+      "binding": 0
+    },
+    "edited": {
+      "width": 59528,
+      "height": 84186,
+      "marginLeft": 7087,
+      "marginRight": 8504,
+      "marginTop": 5668,
+      "marginBottom": 4252,
+      "marginHeader": 4252,
+      "marginFooter": 4252,
+      "marginGutter": 0,
+      "landscape": true,
+      "binding": 0
+    },
+    "stages": {
+      "Hwp1": {
+        "width": 59528,
+        "height": 84186,
+        "marginLeft": 7087,
+        "marginRight": 8504,
+        "marginTop": 5668,
+        "marginBottom": 4252,
+        "marginHeader": 4252,
+        "marginFooter": 4252,
+        "marginGutter": 0,
+        "landscape": true,
+        "binding": 0
+      },
+      "Hwp2": {
+        "width": 59528,
+        "height": 84186,
+        "marginLeft": 7087,
+        "marginRight": 8504,
+        "marginTop": 5668,
+        "marginBottom": 4252,
+        "marginHeader": 4252,
+        "marginFooter": 4252,
+        "marginGutter": 0,
+        "landscape": true,
+        "binding": 0
+      },
+      "Hwpx1": {
+        "width": 59528,
+        "height": 84186,
+        "marginLeft": 7087,
+        "marginRight": 8504,
+        "marginTop": 5668,
+        "marginBottom": 4252,
+        "marginHeader": 4252,
+        "marginFooter": 4252,
+        "marginGutter": 0,
+        "landscape": true,
+        "binding": 0
+      },
+      "Hwpx2": {
+        "width": 59528,
+        "height": 84186,
+        "marginLeft": 7087,
+        "marginRight": 8504,
+        "marginTop": 5668,
+        "marginBottom": 4252,
+        "marginHeader": 4252,
+        "marginFooter": 4252,
+        "marginGutter": 0,
+        "landscape": true,
+        "binding": 0
+      }
+    }
+  }
+]

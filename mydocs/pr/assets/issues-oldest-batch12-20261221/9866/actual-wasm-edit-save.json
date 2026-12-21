@@ -1,0 +1,864 @@
+[
+  {
+    "offset": 0,
+    "original": {
+      "pages": 2,
+      "controls": [
+        {
+          "id": "secd",
+          "index": 0,
+          "description": "구역 정의"
+        },
+        {
+          "id": "cold",
+          "index": 1,
+          "description": "단 정의"
+        },
+        {
+          "id": "gso",
+          "index": 2,
+          "description": "사각형"
+        },
+        {
+          "id": "tbl",
+          "index": 3,
+          "description": "표"
+        },
+        {
+          "id": "tbl",
+          "index": 4,
+          "description": "표"
+        }
+      ]
+    },
+    "edited": {
+      "pages": 2,
+      "controls": [
+        {
+          "id": "secd",
+          "index": 0,
+          "description": "구역 정의"
+        },
+        {
+          "id": "cold",
+          "index": 1,
+          "description": "단 정의"
+        },
+        {
+          "id": "gso",
+          "index": 2,
+          "description": "사각형"
+        },
+        {
+          "id": "gso",
+          "index": 3,
+          "description": "그림"
+        },
+        {
+          "id": "tbl",
+          "index": 4,
+          "description": "표"
+        },
+        {
+          "id": "tbl",
+          "index": 5,
+          "description": "표"
+        }
+      ]
+    },
+    "inserted": {
+      "ok": true,
+      "paraIdx": 0,
+      "controlIdx": 3,
+      "logicalOffset": 1
+    },
+    "saves": [
+      {
+        "format": "hwp",
+        "first": {
+          "pages": 2,
+          "controls": [
+            {
+              "id": "secd",
+              "index": 0,
+              "description": "구역 정의"
+            },
+            {
+              "id": "cold",
+              "index": 1,
+              "description": "단 정의"
+            },
+            {
+              "id": "gso",
+              "index": 2,
+              "description": "사각형"
+            },
+            {
+              "id": "gso",
+              "index": 3,
+              "description": "그림"
+            },
+            {
+              "id": "tbl",
+              "index": 4,
+              "description": "표"
+            },
+            {
+              "id": "tbl",
+              "index": 5,
+              "description": "표"
+            }
+          ]
+        },
+        "second": {
+          "pages": 2,
+          "controls": [
+            {
+              "id": "secd",
+              "index": 0,
+              "description": "구역 정의"
+            },
+            {
+              "id": "cold",
+              "index": 1,
+              "description": "단 정의"
+            },
+            {
+              "id": "gso",
+              "index": 2,
+              "description": "사각형"
+            },
+            {
+              "id": "gso",
+              "index": 3,
+              "description": "그림"
+            },
+            {
+              "id": "tbl",
+              "index": 4,
+              "description": "표"
+            },
+            {
+              "id": "tbl",
+              "index": 5,
+              "description": "표"
+            }
+          ]
+        }
+      },
+      {
+        "format": "hwpx",
+        "first": {
+          "pages": 2,
+          "controls": [
+            {
+              "id": "secd",
+              "index": 0,
+              "description": "구역 정의"
+            },
+            {
+              "id": "cold",
+              "index": 1,
+              "description": "단 정의"
+            },
+            {
+              "id": "gso",
+              "index": 2,
+              "description": "사각형"
+            },
+            {
+              "id": "gso",
+              "index": 3,
+              "description": "그림"
+            },
+            {
+              "id": "tbl",
+              "index": 4,
+              "description": "표"
+            },
+            {
+              "id": "tbl",
+              "index": 5,
+              "description": "표"
+            }
+          ]
+        },
+        "second": {
+          "pages": 2,
+          "controls": [
+            {
+              "id": "secd",
+              "index": 0,
+              "description": "구역 정의"
+            },
+            {
+              "id": "cold",
+              "index": 1,
+              "description": "단 정의"
+            },
+            {
+              "id": "gso",
+              "index": 2,
+              "description": "사각형"
+            },
+            {
+              "id": "gso",
+              "index": 3,
+              "description": "그림"
+            },
+            {
+              "id": "tbl",
+              "index": 4,
+              "description": "표"
+            },
+            {
+              "id": "tbl",
+              "index": 5,
+              "description": "표"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "offset": 1,
+    "original": {
+      "pages": 2,
+      "controls": [
+        {
+          "id": "secd",
+          "index": 0,
+          "description": "구역 정의"
+        },
+        {
+          "id": "cold",
+          "index": 1,
+          "description": "단 정의"
+        },
+        {
+          "id": "gso",
+          "index": 2,
+          "description": "사각형"
+        },
+        {
+          "id": "tbl",
+          "index": 3,
+          "description": "표"
+        },
+        {
+          "id": "tbl",
+          "index": 4,
+          "description": "표"
+        }
+      ]
+    },
+    "edited": {
+      "pages": 2,
+      "controls": [
+        {
+          "id": "secd",
+          "index": 0,
+          "description": "구역 정의"
+        },
+        {
+          "id": "cold",
+          "index": 1,
+          "description": "단 정의"
+        },
+        {
+          "id": "gso",
+          "index": 2,
+          "description": "사각형"
+        },
+        {
+          "id": "tbl",
+          "index": 3,
+          "description": "표"
+        },
+        {
+          "id": "gso",
+          "index": 4,
+          "description": "그림"
+        },
+        {
+          "id": "tbl",
+          "index": 5,
+          "description": "표"
+        }
+      ]
+    },
+    "inserted": {
+      "ok": true,
+      "paraIdx": 0,
+      "controlIdx": 4,
+      "logicalOffset": 2
+    },
+    "saves": [
+      {
+        "format": "hwp",
+        "first": {
+          "pages": 2,
+          "controls": [
+            {
+              "id": "secd",
+              "index": 0,
+              "description": "구역 정의"
+            },
+            {
+              "id": "cold",
+              "index": 1,
+              "description": "단 정의"
+            },
+            {
+              "id": "gso",
+              "index": 2,
+              "description": "사각형"
+            },
+            {
+              "id": "tbl",
+              "index": 3,
+              "description": "표"
+            },
+            {
+              "id": "gso",
+              "index": 4,
+              "description": "그림"
+            },
+            {
+              "id": "tbl",
+              "index": 5,
+              "description": "표"
+            }
+          ]
+        },
+        "second": {
+          "pages": 2,
+          "controls": [
+            {
+              "id": "secd",
+              "index": 0,
+              "description": "구역 정의"
+            },
+            {
+              "id": "cold",
+              "index": 1,
+              "description": "단 정의"
+            },
+            {
+              "id": "gso",
+              "index": 2,
+              "description": "사각형"
+            },
+            {
+              "id": "tbl",
+              "index": 3,
+              "description": "표"
+            },
+            {
+              "id": "gso",
+              "index": 4,
+              "description": "그림"
+            },
+            {
+              "id": "tbl",
+              "index": 5,
+              "description": "표"
+            }
+          ]
+        }
+      },
+      {
+        "format": "hwpx",
+        "first": {
+          "pages": 2,
+          "controls": [
+            {
+              "id": "secd",
+              "index": 0,
+              "description": "구역 정의"
+            },
+            {
+              "id": "cold",
+              "index": 1,
+              "description": "단 정의"
+            },
+            {
+              "id": "gso",
+              "index": 2,
+              "description": "사각형"
+            },
+            {
+              "id": "tbl",
+              "index": 3,
+              "description": "표"
+            },
+            {
+              "id": "gso",
+              "index": 4,
+              "description": "그림"
+            },
+            {
+              "id": "tbl",
+              "index": 5,
+              "description": "표"
+            }
+          ]
+        },
+        "second": {
+          "pages": 2,
+          "controls": [
+            {
+              "id": "secd",
+              "index": 0,
+              "description": "구역 정의"
+            },
+            {
+              "id": "cold",
+              "index": 1,
+              "description": "단 정의"
+            },
+            {
+              "id": "gso",
+              "index": 2,
+              "description": "사각형"
+            },
+            {
+              "id": "tbl",
+              "index": 3,
+              "description": "표"
+            },
+            {
+              "id": "gso",
+              "index": 4,
+              "description": "그림"
+            },
+            {
+              "id": "tbl",
+              "index": 5,
+              "description": "표"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "offset": 2,
+    "original": {
+      "pages": 2,
+      "controls": [
+        {
+          "id": "secd",
+          "index": 0,
+          "description": "구역 정의"
+        },
+        {
+          "id": "cold",
+          "index": 1,
+          "description": "단 정의"
+        },
+        {
+          "id": "gso",
+          "index": 2,
+          "description": "사각형"
+        },
+        {
+          "id": "tbl",
+          "index": 3,
+          "description": "표"
+        },
+        {
+          "id": "tbl",
+          "index": 4,
+          "description": "표"
+        }
+      ]
+    },
+    "edited": {
+      "pages": 2,
+      "controls": [
+        {
+          "id": "secd",
+          "index": 0,
+          "description": "구역 정의"
+        },
+        {
+          "id": "cold",
+          "index": 1,
+          "description": "단 정의"
+        },
+        {
+          "id": "gso",
+          "index": 2,
+          "description": "사각형"
+        },
+        {
+          "id": "tbl",
+          "index": 3,
+          "description": "표"
+        },
+        {
+          "id": "tbl",
+          "index": 4,
+          "description": "표"
+        },
+        {
+          "id": "gso",
+          "index": 5,
+          "description": "그림"
+        }
+      ]
+    },
+    "inserted": {
+      "ok": true,
+      "paraIdx": 0,
+      "controlIdx": 5,
+      "logicalOffset": 3
+    },
+    "saves": [
+      {
+        "format": "hwp",
+        "first": {
+          "pages": 2,
+          "controls": [
+            {
+              "id": "secd",
+              "index": 0,
+              "description": "구역 정의"
+            },
+            {
+              "id": "cold",
+              "index": 1,
+              "description": "단 정의"
+            },
+            {
+              "id": "gso",
+              "index": 2,
+              "description": "사각형"
+            },
+            {
+              "id": "tbl",
+              "index": 3,
+              "description": "표"
+            },
+            {
+              "id": "tbl",
+              "index": 4,
+              "description": "표"
+            },
+            {
+              "id": "gso",
+              "index": 5,
+              "description": "그림"
+            }
+          ]
+        },
+        "second": {
+          "pages": 2,
+          "controls": [
+            {
+              "id": "secd",
+              "index": 0,
+              "description": "구역 정의"
+            },
+            {
+              "id": "cold",
+              "index": 1,
+              "description": "단 정의"
+            },
+            {
+              "id": "gso",
+              "index": 2,
+              "description": "사각형"
+            },
+            {
+              "id": "tbl",
+              "index": 3,
+              "description": "표"
+            },
+            {
+              "id": "tbl",
+              "index": 4,
+              "description": "표"
+            },
+            {
+              "id": "gso",
+              "index": 5,
+              "description": "그림"
+            }
+          ]
+        }
+      },
+      {
+        "format": "hwpx",
+        "first": {
+          "pages": 2,
+          "controls": [
+            {
+              "id": "secd",
+              "index": 0,
+              "description": "구역 정의"
+            },
+            {
+              "id": "cold",
+              "index": 1,
+              "description": "단 정의"
+            },
+            {
+              "id": "gso",
+              "index": 2,
+              "description": "사각형"
+            },
+            {
+              "id": "tbl",
+              "index": 3,
+              "description": "표"
+            },
+            {
+              "id": "tbl",
+              "index": 4,
+              "description": "표"
+            },
+            {
+              "id": "gso",
+              "index": 5,
+              "description": "그림"
+            }
+          ]
+        },
+        "second": {
+          "pages": 2,
+          "controls": [
+            {
+              "id": "secd",
+              "index": 0,
+              "description": "구역 정의"
+            },
+            {
+              "id": "cold",
+              "index": 1,
+              "description": "단 정의"
+            },
+            {
+              "id": "gso",
+              "index": 2,
+              "description": "사각형"
+            },
+            {
+              "id": "tbl",
+              "index": 3,
+              "description": "표"
+            },
+            {
+              "id": "tbl",
+              "index": 4,
+              "description": "표"
+            },
+            {
+              "id": "gso",
+              "index": 5,
+              "description": "그림"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "case": "two-equations",
+    "before": {
+      "positions": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "next": {
+        "type": "equation",
+        "sec": 0,
+        "para": 0,
+        "ci": 3,
+        "charPos": 1
+      },
+      "controls": [
+        {
+          "id": "secd",
+          "index": 0,
+          "description": "구역 정의"
+        },
+        {
+          "id": "cold",
+          "index": 1,
+          "description": "단 정의"
+        },
+        {
+          "id": "eqed",
+          "index": 2,
+          "description": "수식"
+        },
+        {
+          "id": "eqed",
+          "index": 3,
+          "description": "수식"
+        }
+      ]
+    },
+    "saves": [
+      {
+        "format": "hwp",
+        "first": {
+          "positions": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "next": {
+            "type": "equation",
+            "sec": 0,
+            "para": 0,
+            "ci": 3,
+            "charPos": 1
+          },
+          "controls": [
+            {
+              "id": "secd",
+              "index": 0,
+              "description": "구역 정의"
+            },
+            {
+              "id": "cold",
+              "index": 1,
+              "description": "단 정의"
+            },
+            {
+              "id": "eqed",
+              "index": 2,
+              "description": "수식"
+            },
+            {
+              "id": "eqed",
+              "index": 3,
+              "description": "수식"
+            }
+          ]
+        },
+        "second": {
+          "positions": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "next": {
+            "type": "equation",
+            "sec": 0,
+            "para": 0,
+            "ci": 3,
+            "charPos": 1
+          },
+          "controls": [
+            {
+              "id": "secd",
+              "index": 0,
+              "description": "구역 정의"
+            },
+            {
+              "id": "cold",
+              "index": 1,
+              "description": "단 정의"
+            },
+            {
+              "id": "eqed",
+              "index": 2,
+              "description": "수식"
+            },
+            {
+              "id": "eqed",
+              "index": 3,
+              "description": "수식"
+            }
+          ]
+        }
+      },
+      {
+        "format": "hwpx",
+        "first": {
+          "positions": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "next": {
+            "type": "equation",
+            "sec": 0,
+            "para": 0,
+            "ci": 3,
+            "charPos": 1
+          },
+          "controls": [
+            {
+              "id": "secd",
+              "index": 0,
+              "description": "구역 정의"
+            },
+            {
+              "id": "cold",
+              "index": 1,
+              "description": "단 정의"
+            },
+            {
+              "id": "eqed",
+              "index": 2,
+              "description": "수식"
+            },
+            {
+              "id": "eqed",
+              "index": 3,
+              "description": "수식"
+            }
+          ]
+        },
+        "second": {
+          "positions": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "next": {
+            "type": "equation",
+            "sec": 0,
+            "para": 0,
+            "ci": 3,
+            "charPos": 1
+          },
+          "controls": [
+            {
+              "id": "secd",
+              "index": 0,
+              "description": "구역 정의"
+            },
+            {
+              "id": "cold",
+              "index": 1,
+              "description": "단 정의"
+            },
+            {
+              "id": "eqed",
+              "index": 2,
+              "description": "수식"
+            },
+            {
+              "id": "eqed",
+              "index": 3,
+              "description": "수식"
+            }
+          ]
+        }
+      }
+    ]
+  }
+]

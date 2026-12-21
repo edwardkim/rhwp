@@ -1,0 +1,57 @@
+{
+  "ref": [
+    {
+      "sec": 0,
+      "ppi": 236,
+      "ci": 0,
+      "width": 16416,
+      "height": 7296
+    },
+    {
+      "sec": 0,
+      "ppi": 280,
+      "ci": 0,
+      "width": 17262,
+      "height": 7694
+    },
+    {
+      "sec": 0,
+      "ppi": 289,
+      "ci": 0,
+      "width": 10584,
+      "height": 6716
+    },
+    {
+      "sec": 0,
+      "ppi": 408,
+      "ci": 0,
+      "width": 12558,
+      "height": 18921
+    },
+    {
+      "sec": 0,
+      "ppi": 427,
+      "ci": 0,
+      "width": 21861,
+      "height": 19383
+    }
+  ],
+  "expected": {
+    "hwp": "fccd6f03e9c6c44511e22cf6274d15a6ff569b15fcb0110e61c2b40c29813e50",
+    "hwpx": "84ca95d48dedf4965e67d4067ffa7131a7e18f1d7f251941d145650f7207536f"
+  },
+  "edited": {
+    "hwp": "d0e5155e7581e77d14777aba95fe414386378c029b29edf59deb9b6ac6b2929a",
+    "hwpx": "80d98b0f638af2b8d9a204cf5dbb533b53126dae406dc8a09abfab0a242335b4"
+  },
+  "undo": {
+    "hwp": "fccd6f03e9c6c44511e22cf6274d15a6ff569b15fcb0110e61c2b40c29813e50",
+    "hwpx": "84ca95d48dedf4965e67d4067ffa7131a7e18f1d7f251941d145650f7207536f"
+  },
+  "redo": {
+    "hwp": "d0e5155e7581e77d14777aba95fe414386378c029b29edf59deb9b6ac6b2929a",
+    "hwpx": "80d98b0f638af2b8d9a204cf5dbb533b53126dae406dc8a09abfab0a242335b4"
+  },
+  "undoEqual": true,
+  "redoEqual": true
+}

@@ -78,12 +78,22 @@ pub(crate) fn stored_empty_anchor_stack_closes_at_outer_box(
     table: &Table,
     para_spacing_before_hu: i64,
 ) -> bool {
+    crate::renderer::float_placement::is_para_topbottom_float(&table.common)
+        && stored_float_box_closes_at_next_host(para, next, table, para_spacing_before_hu)
+}
+
+/// 위 등식만 본다. 앞 표의 배치 종류(자리차지·어울림)는 소비자가 정한다.
+fn stored_float_box_closes_at_next_host(
+    para: &Paragraph,
+    next: &Paragraph,
+    table: &Table,
+    para_spacing_before_hu: i64,
+) -> bool {
     use crate::model::control::Control;
-    use crate::renderer::float_placement::{
-        is_para_topbottom_float, para_relative_float_table_host,
-    };
-    if !is_para_topbottom_float(&table.common)
-        || !para_relative_float_table_host(para)
+    use crate::renderer::float_placement::para_relative_float_table_host;
+    if table.common.treat_as_char
+        || table.common.vert_rel_to != crate::model::shape::VertRelTo::Para
+        || crate::renderer::layout::para_has_non_whitespace_text(para)
         || !para_relative_float_table_host(next)
         || para.stored_text_partition_is_dirty()
         || para.cell_format_vpos_dirty
@@ -120,6 +130,34 @@ pub(crate) fn stored_empty_anchor_stack_closes_at_outer_box(
     }
 }
 
+/// 앞 빈 앵커 표의 확정 상자가 뒤 문단의 **줄**에서 닫혔을 때, 흐름을 뒤 문단의 **윗변**으로
+/// 되돌리는 거리(px).
+///
+/// 저장 상자의 끝은 뒤 문단의 첫 줄이고 문단 윗변은 거기서 앞 간격만큼 위다. 뒤 문단이 문단 기준
+/// 자리차지 표의 host 이면 표의 세로 오프셋을 그 윗변에서 잰다(01770 변호사법 보도자료 1쪽:
+/// 줄 20384 − 앞 간격 1000 + 오프셋 1966 + 위 여백 138 = 21488, 한/글 2020 Print 위 괘선 380.7px).
+/// 글 문단은 줄 원점을 그대로 쓰므로 대상이 아니다. 조판과 그리기가 같은 값을 소비한다.
+/// 상자 끝은 호출자가 이미 확정했으므로 옆 차선이 없는 어울림 표도 같다(농촌진흥청 보도자료
+/// 1쪽: 어울림 머리 표 141 + 15567 + 141 = 뒤 줄 15849, 제목 표 원점 15849 − 앞 간격 300).
+pub(crate) fn closed_stack_successor_lift_px(
+    para: &Paragraph,
+    next: &Paragraph,
+    table: &Table,
+    styles: &crate::renderer::style_resolver::ResolvedStyleSet,
+    dpi: f64,
+) -> Option<f64> {
+    let spacing_before = |p: &Paragraph| {
+        styles
+            .para_styles
+            .get(p.para_shape_id as usize)
+            .map_or(0.0, |style| style.spacing_before.max(0.0))
+    };
+    let host_spacing_hu = i64::from(crate::renderer::px_to_hwpunit(spacing_before(para), dpi));
+    let lift = spacing_before(next);
+    (lift > 0.0 && stored_float_box_closes_at_next_host(para, next, table, host_spacing_hu))
+        .then_some(lift)
+}
+
 /// 저장 host 기준의 표 윗변 offset 과 흐름 점유 끝(HWPUNIT).
 ///
 /// 저장 사다리가 무엇을 쟀는지에 따라 `vpos` 의 뜻이 갈린다.
@@ -139,11 +177,17 @@ pub(crate) fn stored_empty_anchor_stack_closes_at_outer_box(
 ///
 /// 두 코호트는 같은 문서·같은 선언 여백(283HU)이고 사다리 간격만 다르다. 점유 끝은
 /// 양쪽 모두 바뀌지 않으므로 예약 높이는 그대로다.
+///
+/// 문단 앞 간격이 있으면 저장 `vpos` 는 문단 윗변에서 그 간격만큼 아래인 **줄**이다. 표는
+/// 문단 윗변에서 재므로 사다리 간격은 `높이 + 위 + 아래 − 앞 간격` 이고 윗변은
+/// `vpos − 앞 간격 + om_top` 이다. 위 「높이 + 66HU」 무리가 이 형상이다(566 − 앞 간격 500).
+/// 03761 이유서 1쪽: 앞 간격 300, 줄 300 → 뒤 줄 6460 = 0 + 283 + 5894 + 283, 한/글 2020
+/// Print 위 괘선 112.2px = 본문 108.5 + 283HU.
 pub(crate) fn stored_topbottom_object_span(
     para: &Paragraph,
     next_para: Option<&Paragraph>,
     table: &Table,
-    hwpx_object_frame: bool,
+    para_spacing_before_hu: i64,
 ) -> (i64, i64) {
     if let Some(outer_box_height) = stored_topbottom_flow_advance_hu(para, next_para, table) {
         // 닫힌 세로 바깥 상자의 위여백은 좌우 여백과 별개다.
@@ -155,6 +199,13 @@ pub(crate) fn stored_topbottom_object_span(
             0
         };
         (top + offset, outer_box_height)
+    } else if let Some(occupied) =
+        stored_box_below_paragraph_top_hu(para, next_para, table, para_spacing_before_hu)
+    {
+        (
+            stored_outer_box_table_top_hu(table) - para_spacing_before_hu,
+            occupied,
+        )
     } else {
         let top = -i64::from(table.outer_margin_top);
         (
@@ -162,6 +213,27 @@ pub(crate) fn stored_topbottom_object_span(
             top + i64::from(table.common.height) + i64::from(table.outer_margin_bottom),
         )
     }
+}
+
+/// 저장 줄이 문단 앞 간격 뒤에 있고 바깥 상자가 문단 윗변에서 뒤 줄까지 정확히 닫힐 때,
+/// 저장 줄에서 잰 상자 끝(HWPUNIT). 앞 간격이 없으면 `stored_topbottom_flow_advance_hu` 가 맡는다.
+pub(crate) fn stored_box_below_paragraph_top_hu(
+    para: &Paragraph,
+    next_para: Option<&Paragraph>,
+    table: &Table,
+    para_spacing_before_hu: i64,
+) -> Option<i64> {
+    if para_spacing_before_hu <= 0 || table.common.vertical_offset != 0 {
+        return None;
+    }
+    let occupied = i64::from(table.common.height)
+        + i64::from(table.outer_margin_top)
+        + i64::from(table.outer_margin_bottom)
+        - para_spacing_before_hu;
+    let current = stored_vpos(para)?;
+    let next = next_para.and_then(stored_vpos)?;
+    (current >= para_spacing_before_hu && (next - current - occupied).abs() <= 1)
+        .then_some(occupied)
 }
 
 /// 다음 저장 줄로 인증된 바깥 상자 안에서 표 본체가 시작하는 위치.
@@ -268,7 +340,7 @@ pub(crate) fn stored_ladder_leaves_object_room(
     next_para: Option<&Paragraph>,
     table: &Table,
 ) -> bool {
-    let (_, occupied_bottom) = stored_topbottom_object_span(para, next_para, table, false);
+    let (_, occupied_bottom) = stored_topbottom_object_span(para, next_para, table, 0);
     let need = occupied_bottom.max(0);
     match (stored_vpos(para), next_para.and_then(stored_vpos)) {
         (Some(current), Some(next)) => next - current >= need,
@@ -286,7 +358,7 @@ pub(crate) fn stored_single_topbottom_top_px(
     table: &Table,
     available_px: f64,
     dpi: f64,
-    hwpx_object_frame: bool,
+    para_spacing_before_hu: i64,
 ) -> Option<f64> {
     // 문단 기준 세로 오프셋이 걸린 개체는 상자 윗변이 `앵커 + 오프셋` 이라 이 산식이
     // 성립하지 않는다. 오프셋을 더해 읽을 근거(정본 실측)가 없으므로 흐름 배치에 맡긴다.
@@ -302,10 +374,13 @@ pub(crate) fn stored_single_topbottom_top_px(
     if next <= current {
         return None;
     }
-    if !stored_ladder_leaves_object_room(para, next_para, table) {
+    if stored_box_below_paragraph_top_hu(para, next_para, table, para_spacing_before_hu).is_none()
+        && !stored_ladder_leaves_object_room(para, next_para, table)
+    {
         return None;
     }
-    let (top_offset, _) = stored_topbottom_object_span(para, next_para, table, hwpx_object_frame);
+    let (top_offset, _) =
+        stored_topbottom_object_span(para, next_para, table, para_spacing_before_hu);
     let top = hwpunit_to_px((current + top_offset) as i32, dpi);
     let bottom = top + hwpunit_to_px(table.common.height as i32, dpi);
     // 본문 안에 온전히 드는 앵커만 물리 좌표로 읽는다.

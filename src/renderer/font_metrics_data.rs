@@ -199,7 +199,10 @@ impl FontMetric {
             .or_else(|| math_symbol_blocks::width(self, ch))
             .or_else(|| supplementary_pictographs::width(self, ch))
             .or_else(|| contextual_scripts::width(self, ch))
-            .or_else(|| symbol_slot_chars::width(self, ch))
+            .or_else(|| {
+                symbol_slot_chars::width(self, ch)
+                    .filter(|_| !super::symbol_slot_supply::glyph_not_used(self.name, ch))
+            })
     }
 }
 
@@ -213,7 +216,7 @@ fn verified_ring_operator(metric: &FontMetric, ch: char) -> Option<u16> {
     match (metric.name, metric.em_size, metric.bold, metric.italic, ch) {
         ("Gulim", 1024, false, false, '\u{2218}') => Some(0),
         ("Haansoft Dotum", 1024, false, false, '\u{2218}') => Some(512), // HDOTUM.ttf 63738010
-        ("HCR Batang", 1000, false, false, '\u{2218}') => Some(970),     // HANBatang.ttf c5d54476
+        ("HCR Batang", 1000, false, false, '\u{2218}' | '\u{26AA}') => Some(970), // HANBatang.ttf c5d54476
         _ => None,
     }
 }
@@ -232,7 +235,7 @@ pub(crate) fn verified_metric_has_glyph(metric: &FontMetric, ch: char) -> Option
         .or_else(|| math_symbol_blocks::entry(metric, ch).map(|(present, _)| present))
         .or_else(|| supplementary_pictographs::entry(metric, ch).map(|(present, _)| present))
         .or_else(|| contextual_scripts::entry(metric, ch).map(|(present, _)| present))
-        .or_else(|| symbol_slot_chars::entry(metric, ch).map(|(present, _)| present))
+        .or_else(|| verified_symbol_slot_glyph(metric, ch))
 }
 
 /// DB 항목이 없어도 확인한 원 face의 cmap은 독립적으로 조회한다.
@@ -266,8 +269,26 @@ pub(crate) fn verified_program_glyph_fallback_families(face: &str) -> &'static [
         // HDOTUM에 맡긴다. 같은 공급자를 실제 paint 후보에도 전달한다.
         // [#8619] Dotum 도 같은 gulim.ttc 의 U+2024 결측이며 독립 Print 는 HDOTUM 으로 그린다.
         Some("Gulim" | "Dotum") => &["Haansoft Dotum"],
+        Some("Malgun Gothic") => &["HCR Dotum"],
         _ => &[],
     }
+}
+
+/// 수집한 프로그램의 cmap 에 기호 슬롯 글자가 있는지. 수집하지 않은 글꼴·글자는 `None` 이다.
+pub(crate) fn symbol_slot_table_glyph(metric: &FontMetric, ch: char) -> Option<bool> {
+    symbol_slot_chars::entry(metric, ch).map(|(present, _)| present)
+}
+
+/// 확인한 프로그램에 기호 슬롯 글자의 글리프가 있는지. 글리프가 있어도 한컴 Print 가 다른
+/// 프로그램으로 그리는 글자는 공급 근거로 쓰지 않도록 `None` 이다.
+pub(crate) fn verified_symbol_slot_glyph(metric: &FontMetric, ch: char) -> Option<bool> {
+    let present = symbol_slot_table_glyph(metric, ch)?;
+    (!present || !super::symbol_slot_supply::glyph_not_used(metric.name, ch)).then_some(present)
+}
+
+/// 한컴 2020·2024 Print 로 전진을 잰 기호 슬롯 글자인지.
+pub(crate) fn is_measured_symbol_slot_char(ch: char) -> bool {
+    symbol_slot_chars::contains(ch)
 }
 
 /// 원 프로그램의 결측과 독립 Print의 공급 face를 함께 확인한 기호만 해소한다.
@@ -347,6 +368,12 @@ pub(crate) fn verified_missing_glyph_supplier(
         // 맑은 고딕 Regular에는 U+21B3가 없다. 76076의 독립 한컴 2020·2024
         // Print는 모두 함초롬돋움의 화살표를 사용하고 970/1000em으로 전진한다.
         ("Malgun Gothic", 2048, false, false, '\u{21B3}') => Some("HCR Dotum"),
+        // 자영업 생태계 보고서 69쪽 한컴 2020 Print에서 중점 15개가
+        // 함초롬돋움으로 그려진다. 맑은 고딕 Regular의 cmap 결측도 확인했다.
+        ("Malgun Gothic", 2048, false, false, '\u{30FB}') => Some("HCR Dotum"),
+        // multi-table-001 2쪽의 예산 항목 7개: 맑은 고딕 원본에는
+        // U+22C5가 없고 한컴 2020 Print는 함초롬돋움(970/1000em)을 사용한다.
+        ("Malgun Gothic", 2048, false, false, '\u{22C5}') => Some("HCR Dotum"),
         // 치유농업 계획 33쪽과 보통·굵은 대조 인쇄에서 맑은 고딕의
         // U+2218은 함초롬돋움으로 출력된다. 일반 원·불릿의 폭은 유지한다.
         ("Malgun Gothic", 2048, _, false, '\u{2218}') => Some("HCR Dotum"),

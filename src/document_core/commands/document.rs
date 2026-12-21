@@ -9,6 +9,7 @@ mod metafile_fonts;
 mod nested_row_page_starts;
 mod reflowed_table_frames;
 mod section_activation;
+mod stale_table_heights;
 mod word_compatibility_cache;
 
 use crate::diagnostics::open_timings::NativeOpenTimings;
@@ -614,6 +615,7 @@ impl DocumentCore {
         };
 
         tac_cache_repair::repair(&mut doc.document, &doc.styles, DEFAULT_DPI);
+        doc.refresh_stale_table_heights();
         doc.rebuild_embedded_exact_font_sources();
         doc.repair_reparsed_split_cell_cache();
         if viewport {
@@ -1082,12 +1084,17 @@ impl DocumentCore {
                     && current_single_column
                     && !stored_for_other_width
                     && cell_grid.is_none()
-                    && crate::renderer::composer::reflow_overfull_terminal_inline_shape(
+                    && (crate::renderer::composer::reflow_overfull_terminal_inline_shape(
                         para,
                         &paragraph_box,
                         styles,
                         dpi,
-                    )
+                    ) || crate::renderer::composer::reflow_overfull_terminal_inline_table(
+                        para,
+                        &paragraph_box,
+                        styles,
+                        dpi,
+                    ))
                 {
                     changed_body_lines[pi] = true;
                     reflowed_paras.insert(pi);
@@ -2439,10 +2446,19 @@ impl DocumentCore {
                         .any(|control| {
                             matches!(control, Control::Shape(_)) && control_owns_body_band(control)
                         });
-                if host_has_band_shape
+                let host_has_block_picture = !host.text.trim().is_empty()
+                    && host.controls.iter().any(|control| {
+                        matches!(control, Control::Picture(picture)
+                            if crate::renderer::float_placement::is_para_topbottom_float(&picture.common))
+                    });
+                if (host_has_band_shape
                     && band_paragraphs
                         .iter()
-                        .all(|paragraph| paragraph.line_segs.is_empty())
+                        .all(|paragraph| paragraph.line_segs.is_empty()))
+                    || (host_has_block_picture
+                        && band_paragraphs
+                            .iter()
+                            .all(crate::renderer::para_has_no_stored_line_segs))
                 {
                     // 줄이 하나도 없다(HWPX) — 렌더 프레임 대신 밴드 소유자가 줄을 낸다.
                     for (paragraph, (line_segs, space_metrics)) in section.paragraphs[range.clone()]
@@ -2451,7 +2467,19 @@ impl DocumentCore {
                     {
                         paragraph.publish_float_band_rows(line_segs, space_metrics);
                     }
-                    min_projected.get_or_insert(range.start);
+                    if host_has_block_picture {
+                        crate::renderer::composer::recalculate_section_vpos(
+                            &mut section.paragraphs,
+                            range.start,
+                            Some(range.clone()),
+                            None,
+                            styles,
+                            dpi,
+                            hwp3_layout,
+                        );
+                    } else {
+                        min_projected.get_or_insert(range.start);
+                    }
                 } else if band_paragraphs
                     .iter()
                     .all(crate::renderer::para_has_no_stored_line_segs)
@@ -3151,10 +3179,7 @@ impl DocumentCore {
                 .get(index)
                 .and_then(|section| section.raw_stream.as_deref())
                 .is_some_and(|body| {
-                    self.document.extra_streams.iter().any(|(path, marker)| {
-                        path == crate::model::line_seg_tags::HWP_STREAM
-                            && crate::model::line_seg_tags::authenticates_section(marker, body)
-                    })
+                    crate::model::line_seg_tags::owns_managed_cache(&self.document, body)
                 })
     }
 

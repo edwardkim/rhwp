@@ -4,7 +4,7 @@ use crate::model::{control::Control, paragraph::Paragraph, shape::ShapeObject};
 use crate::renderer::{
     canvas_text_font::CanvasTextFont,
     composer::compose_paragraph_for_metric_requests,
-    layout::{resolved_to_text_style, trace_char_width_decisions},
+    layout::{char_width_decisions_without_advances, resolved_to_text_style},
     supplemental_metrics::{
         accepts_prepared_glyph_advance, MetricContext, MetricError, SupplementalMetric,
         MAX_SUPPLEMENTAL_ENTRIES, MAX_SUPPLEMENTAL_KEY_BYTES,
@@ -73,7 +73,7 @@ impl Collector<'_> {
                     }
                     let mut style = run.text_style(&self.core.styles);
                     style.supplemental_metrics = None;
-                    let decisions = trace_char_width_decisions(&run.text, &style);
+                    let decisions = char_width_decisions_without_advances(&run.text, &style);
                     let mut index = 0;
                     for cluster in run.text.graphemes(true) {
                         let count = cluster.chars().count();
@@ -93,13 +93,19 @@ impl Collector<'_> {
                             .descriptor()
                             .to_owned();
                         // Validate the same style/scalar/descriptor contract before exposing a request.
-                        let metric = SupplementalMetric::from_canvas_measurement(
+                        let metric = match SupplementalMetric::from_canvas_measurement(
                             &style,
                             cluster,
                             &font,
                             font.clone(),
                             0.0,
-                        )?;
+                        ) {
+                            Ok(metric) => metric,
+                            // An unmeasurable source run keeps its portable layout.
+                            // Other valid requests in the document must still be collected.
+                            Err(MetricError::InvalidStyle) => continue,
+                            Err(error) => return Err(error),
+                        };
                         let key = metric.request_key();
                         if self.entries.contains_key(&key) {
                             continue;

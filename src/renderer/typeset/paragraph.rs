@@ -69,6 +69,40 @@ fn record_note_body_rows<S: crate::storage::Storage>(
 /// 다단 fit은 단별 저장 줄 축에서 후행 간격을 별도로 계상한다.
 /// 전역 본문 축이 없다는 이유만으로 그 간격을 다시 더하면 단이 조기에 닫힌다.
 /// 실제 dirty 사다리·빈 float lane·후속 스냅 철회는 여전히 복원 불가로 소비한다.
+/// Once a reduced Square frame has required physical reflow, an overlong
+/// original column ladder cannot authorize dropping its trailing line gaps.
+fn stored_column_source_exceeds_body(
+    paragraphs: &[Paragraph],
+    start: usize,
+    body_height: f64,
+    dpi: f64,
+) -> bool {
+    let body_end = crate::renderer::px_to_hwpunit(body_height, dpi);
+    let mut previous = None;
+    for (index, para) in paragraphs.iter().enumerate().skip(start) {
+        if (index != start && para.column_type != crate::model::paragraph::ColumnBreakType::None)
+            || para.stored_text_partition_is_dirty()
+            || para.cell_format_vpos_dirty
+            || para.line_segs.is_empty()
+        {
+            return false;
+        }
+        for line in &para.line_segs {
+            if super::is_synthetic_line_seg(line)
+                || line.line_height <= 0
+                || previous.is_some_and(|last| line.vertical_pos < last)
+            {
+                return false;
+            }
+            if line.vertical_pos.saturating_add(line.line_height) > body_end {
+                return true;
+            }
+            previous = Some(line.vertical_pos);
+        }
+    }
+    false
+}
+
 fn spacing_restoration_unavailable(
     st: &TypesetState,
     paragraphs: &[Paragraph],
@@ -77,6 +111,12 @@ fn spacing_restoration_unavailable(
     dpi: f64,
 ) -> bool {
     st.vpos_ladder_dirty
+        // The shared Square band shortened both physical columns. Stored
+        // column resets in the old full-height frame cannot restore trimmed
+        // line gaps during fitting; consume those gaps once in the flow.
+        || (st.stored_square_section_flow && st.col_count > 1
+            && (st.pending_body_wide_top_reserve > 0.0
+                || stored_column_source_exceeds_body(paragraphs, para_idx, st.base_available_height(), dpi)))
         || (st.col_count == 1 && st.vpos_page_base.or(st.vpos_lazy_base).is_none())
         || !spacing_trim_restorable(paragraphs, para_idx)
         || next_boundary_reverts_spacing_trim(

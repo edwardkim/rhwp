@@ -1,4 +1,4 @@
-use super::{Viewer, Work};
+use super::{DocumentTransition, Viewer, Work};
 use crate::native::{Edit, EditReceipt, PointSelection};
 use gtk::gdk;
 use gtk::glib;
@@ -36,8 +36,12 @@ impl Viewer {
             edit_menu.append(Some(title), Some(&format!("win.{action}")));
         }
         menu.append_section(Some("편집"), &edit_menu);
-        self.action(app, "save", &["<Primary>s"], |ui| ui.save_document(None));
-        self.action(app, "save-as", &["<Primary><Shift>s"], Self::choose_save);
+        self.action(app, "save", &["<Primary>s"], |ui| {
+            ui.save_document(None, None)
+        });
+        self.action(app, "save-as", &["<Primary><Shift>s"], |ui| {
+            ui.choose_save(None)
+        });
         self.action(app, "undo", &["<Primary>z"], |ui| {
             ui.reset_ime();
             ui.queue_edit(Edit::Undo);
@@ -198,16 +202,12 @@ impl Viewer {
             if viewer.close_approved.get() {
                 return glib::Propagation::Proceed;
             }
-            if viewer.state.borrow().file_busy() {
+            if viewer.file_request_blocked() {
                 viewer.show_status("현재 문서 작업이 끝난 뒤 창을 닫아 주세요.");
                 return glib::Propagation::Stop;
             }
             if viewer.has_unsaved_edits() {
-                viewer.confirm_discard(|viewer| {
-                    viewer.clear_recovery();
-                    viewer.close_approved.set(true);
-                    viewer.window.close();
-                });
+                viewer.confirm_transition(DocumentTransition::CloseWindow);
                 return glib::Propagation::Stop;
             }
             glib::Propagation::Proceed
@@ -462,7 +462,7 @@ impl Viewer {
         if state.file_busy() {
             return;
         }
-        if matches!(&edit, Edit::Insert(text) | Edit::Preedit(text) | Edit::Paste(text) if text.len() > MAX_INPUT_BYTES)
+        if matches!(&edit, Edit::Insert(text) | Edit::Preedit(text) | Edit::Paste { text, .. } if text.len() > MAX_INPUT_BYTES)
         {
             drop(state);
             self.show_status("한 번에 입력할 수 있는 텍스트가 너무 깁니다.");
@@ -511,25 +511,37 @@ impl Viewer {
     }
 
     fn paste(self: &Rc<Self>) {
+        let Some(target) = self.insertion_target() else {
+            return;
+        };
+        if self.maybe_composing() || self.state.borrow().requested_page != target.0.index {
+            return;
+        }
         let weak = Rc::downgrade(self);
-        let page = self.state.borrow().page;
         self.window
             .clipboard()
             .read_text_async(gio::Cancellable::NONE, move |result| {
                 let Some(viewer) = weak.upgrade() else { return };
-                let current = viewer.state.borrow().page;
-                if current
-                    .zip(page)
-                    .is_some_and(|(current, old)| current.same_content(old))
-                    && let Ok(Some(text)) = result
-                {
-                    viewer.queue_edit(Edit::Paste(text.to_string()));
+                let Ok(Some(text)) = result else { return };
+                if text.is_empty() {
+                    return;
                 }
+                if !viewer.insert_target_matches(&target)
+                    || viewer.maybe_composing()
+                    || viewer.state.borrow().requested_page != target.0.index
+                {
+                    viewer.show_status("붙여넣을 위치가 변경되었습니다. 다시 시도해 주세요.");
+                    return;
+                }
+                viewer.queue_edit(Edit::Paste {
+                    target,
+                    text: text.to_string(),
+                });
             });
     }
 
-    fn choose_save(self: &Rc<Self>) {
-        if self.chooser.borrow().is_some() || self.state.borrow().file_busy() {
+    fn choose_save(self: &Rc<Self>, then: Option<DocumentTransition>) {
+        if self.file_request_blocked() {
             return;
         }
         let Some(source) = self.state.borrow().source.clone() else {
@@ -561,12 +573,14 @@ impl Viewer {
             let _ = chooser.set_current_folder(Some(&gio::File::for_path(parent)));
         }
         let weak = Rc::downgrade(self);
+        let then = std::cell::RefCell::new(then);
         chooser.connect_response(move |dialog, response| {
             let Some(viewer) = weak.upgrade() else { return };
             viewer.chooser.take();
+            let then = then.take();
             if response == gtk::ResponseType::Accept {
                 if let Some(path) = dialog.file().and_then(|file| file.path()) {
-                    viewer.save_document(Some(path));
+                    viewer.save_document(Some(path), then);
                 } else {
                     viewer.show_status("로컬 저장 경로를 확인할 수 없습니다.");
                 }
@@ -576,22 +590,31 @@ impl Viewer {
         chooser.show();
     }
 
-    fn save_document(self: &Rc<Self>, path: Option<PathBuf>) {
+    fn save_document(self: &Rc<Self>, path: Option<PathBuf>, then: Option<DocumentTransition>) {
+        if self.file_request_blocked() {
+            return;
+        }
         if path.is_none() && self.state.borrow().needs_save_as {
-            self.choose_save();
+            self.choose_save(then);
             return;
         }
         let state = self.state.borrow();
-        let Some(page) = state.page.filter(|_| !state.file_busy()) else {
+        let Some(page) = state.page else {
             return;
         };
-        if path.is_none() && !state.editor.dirty && !state.editor.composing && !state.edit_busy() {
+        if then.is_none()
+            && path.is_none()
+            && !state.editor.dirty
+            && !state.editor.composing
+            && !state.edit_busy()
+        {
             return;
         }
         drop(state);
         self.reset_ime();
         self.begin_file_action(Work::Save {
             path,
+            then,
             page: page.index,
         });
     }
@@ -613,8 +636,14 @@ impl Viewer {
         state.editor.dirty || state.editor.composing || state.edit_busy()
     }
 
-    pub(super) fn confirm_discard<F: FnOnce(&Rc<Self>) + 'static>(self: &Rc<Self>, discard: F) {
-        if self.confirming_discard.replace(true) {
+    pub(super) fn file_request_blocked(&self) -> bool {
+        self.confirming_transition.get()
+            || self.chooser.borrow().is_some()
+            || self.state.borrow().file_busy()
+    }
+
+    pub(super) fn confirm_transition(self: &Rc<Self>, transition: DocumentTransition) {
+        if self.confirming_transition.replace(true) {
             return;
         }
         let dialog = gtk::MessageDialog::builder()
@@ -622,25 +651,40 @@ impl Viewer {
             .transient_for(&self.window)
             .message_type(gtk::MessageType::Warning)
             .text("저장하지 않은 편집 내용이 있습니다.")
-            .secondary_text("문서를 유지한 채 저장하려면 취소를 누르세요.")
+            .secondary_text("계속하기 전에 현재 문서를 저장하시겠습니까?")
             .build();
         dialog.add_button("취소", gtk::ResponseType::Cancel);
         dialog.add_button("저장하지 않음", gtk::ResponseType::Reject);
+        dialog.add_button("저장", gtk::ResponseType::Accept);
         dialog.set_default_response(gtk::ResponseType::Cancel);
         let weak = Rc::downgrade(self);
-        let discard = std::cell::RefCell::new(Some(discard));
+        let transition = std::cell::RefCell::new(Some(transition));
         dialog.connect_response(move |dialog, response| {
+            let Some(transition) = transition.take() else {
+                return;
+            };
             dialog.close();
             if let Some(viewer) = weak.upgrade() {
-                viewer.confirming_discard.set(false);
-                if response == gtk::ResponseType::Reject
-                    && let Some(discard) = discard.take()
-                {
-                    discard(&viewer);
+                viewer.confirming_transition.set(false);
+                match response {
+                    gtk::ResponseType::Accept => viewer.save_document(None, Some(transition)),
+                    gtk::ResponseType::Reject => viewer.complete_transition(transition),
+                    _ => {}
                 }
             }
         });
         dialog.present();
+    }
+
+    pub(super) fn complete_transition(self: &Rc<Self>, transition: DocumentTransition) {
+        match transition {
+            DocumentTransition::File(work) => self.begin_file_action(*work),
+            DocumentTransition::CloseWindow => {
+                self.clear_recovery();
+                self.close_approved.set(true);
+                self.window.close();
+            }
+        }
     }
 
     pub(super) fn apply_edit_receipt(&self, receipt: EditReceipt) {

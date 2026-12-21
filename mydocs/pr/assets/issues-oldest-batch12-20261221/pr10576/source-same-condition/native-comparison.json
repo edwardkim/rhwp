@@ -1,0 +1,14 @@
+{
+  "source_head": "3c89bf8b027493021149c6229b0fc9fbd4a23442",
+  "candidate_head": "e45504ef5c26088f8526d8b69a5bc863426deb28",
+  "source_native_sha256": "3ca653fd8df4c3f6a94f43efa967fe1657f0ae416424aabcad09c762c61e9c6f",
+  "candidate_native_sha256": "f19843fae6e2968d3e2023fd83509c67f0fc1cc460f5f0a63ecea7667024f32d",
+  "source_min": "99.31",
+  "candidate_min": "99.31",
+  "pages": 141,
+  "same_scores": 141,
+  "declines": [],
+  "increases": [],
+  "png_changed_pages": [],
+  "exit": 0
+}

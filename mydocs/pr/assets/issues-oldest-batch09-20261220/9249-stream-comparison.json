@@ -1,0 +1,74 @@
+[
+  {
+    "file": "mix-shape-01.hwp",
+    "stream": "\u0005HwpSummaryInformation",
+    "source_bytes": 465,
+    "saved_bytes": 465,
+    "same": true,
+    "sha256": "e10bc7b96175bd2cb1031c58b0bd48763b310473cc24eaadb311af0ed3360259",
+    "repeat_same": true
+  },
+  {
+    "file": "mix-shape-01.hwp",
+    "stream": "DocOptions/_LinkDoc",
+    "source_bytes": 524,
+    "saved_bytes": 524,
+    "same": true,
+    "sha256": "9d8f8d120461afa3803a94bd458378ea144f7063d747aafc6b3faf65176e5de1",
+    "repeat_same": true
+  },
+  {
+    "file": "mix-shape-01.hwp",
+    "stream": "Scripts/DefaultJScript",
+    "source_bytes": 136,
+    "saved_bytes": 136,
+    "same": true,
+    "sha256": "1aa01fb10197cfd3ef4406d62e34b98717d4793e9e756c9e0cf32a1c055612c9",
+    "repeat_same": true
+  },
+  {
+    "file": "mix-shape-01.hwp",
+    "stream": "Scripts/JScriptVersion",
+    "source_bytes": 13,
+    "saved_bytes": 13,
+    "same": true,
+    "sha256": "1322438fbe7c693f50ae634db95d80567379557dea3a970e75d06e63a0e16b55",
+    "repeat_same": true
+  },
+  {
+    "file": "tac-case-001.hwp",
+    "stream": "\u0005HwpSummaryInformation",
+    "source_bytes": 457,
+    "saved_bytes": 457,
+    "same": true,
+    "sha256": "77ed0efffe873b22c5c57bb39e67de749b81e6f7c5f47666f52322ef76082652",
+    "repeat_same": true
+  },
+  {
+    "file": "tac-case-001.hwp",
+    "stream": "DocOptions/_LinkDoc",
+    "source_bytes": 524,
+    "saved_bytes": 524,
+    "same": true,
+    "sha256": "83bdf323f2defa0396535db151875adbe032d900fbee0798df4c01ab8e1ddd6f",
+    "repeat_same": true
+  },
+  {
+    "file": "tac-case-001.hwp",
+    "stream": "Scripts/DefaultJScript",
+    "source_bytes": 16,
+    "saved_bytes": 16,
+    "same": true,
+    "sha256": "1b4833c1d5a47fcf6cc76e769cf6b12b27401152387d99dfd313469881bcf590",
+    "repeat_same": true
+  },
+  {
+    "file": "tac-case-001.hwp",
+    "stream": "Scripts/JScriptVersion",
+    "source_bytes": 13,
+    "saved_bytes": 13,
+    "same": true,
+    "sha256": "1322438fbe7c693f50ae634db95d80567379557dea3a970e75d06e63a0e16b55",
+    "repeat_same": true
+  }
+]

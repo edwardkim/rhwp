@@ -99,6 +99,7 @@ fn try_compose_lines<S: crate::storage::Storage>(
                             space_metric: crate::renderer::composer::SpaceMetric::Stored,
                             regenerated_font_metrics: false,
                             literal_figure_space: false,
+                            unpaired_low_surrogate: false,
                             literal_soft_hyphen: false,
                         },
                     )?;
@@ -405,6 +406,7 @@ fn try_split_by_char_shapes<S: crate::storage::Storage>(
             space_metric: crate::renderer::composer::SpaceMetric::Stored,
             regenerated_font_metrics: false,
             literal_figure_space: false,
+            unpaired_low_surrogate: false,
             literal_soft_hyphen: false,
         });
         return try_split_runs_by_lang(initial, storage);
@@ -478,6 +480,7 @@ fn try_split_by_char_shapes<S: crate::storage::Storage>(
             space_metric: crate::renderer::composer::SpaceMetric::Stored,
             regenerated_font_metrics: false,
             literal_figure_space: false,
+            unpaired_low_surrogate: false,
             literal_soft_hyphen: false,
         });
         return try_split_runs_by_lang(initial, storage);
@@ -522,6 +525,7 @@ fn try_split_by_char_shapes<S: crate::storage::Storage>(
                         space_metric: crate::renderer::composer::SpaceMetric::Stored,
                         regenerated_font_metrics: false,
                         literal_figure_space: false,
+                        unpaired_low_surrogate: false,
                         literal_soft_hyphen: false,
                     },
                 )?;
@@ -551,6 +555,7 @@ fn try_split_by_char_shapes<S: crate::storage::Storage>(
                     space_metric: crate::renderer::composer::SpaceMetric::Stored,
                     regenerated_font_metrics: false,
                     literal_figure_space: false,
+                    unpaired_low_surrogate: false,
                     literal_soft_hyphen: false,
                 },
             );
@@ -574,6 +579,7 @@ fn try_split_by_char_shapes<S: crate::storage::Storage>(
                 space_metric: crate::renderer::composer::SpaceMetric::Stored,
                 regenerated_font_metrics: false,
                 literal_figure_space: false,
+                unpaired_low_surrogate: false,
                 literal_soft_hyphen: false,
             },
         )?;
@@ -683,6 +689,7 @@ pub(crate) fn try_split_runs_by_lang<S: crate::storage::Storage>(
                             space_metric: run.space_metric,
                             regenerated_font_metrics: run.regenerated_font_metrics,
                             literal_figure_space: run.literal_figure_space,
+                            unpaired_low_surrogate: run.unpaired_low_surrogate,
                             literal_soft_hyphen: run.literal_soft_hyphen,
                         },
                     )?;
@@ -710,6 +717,7 @@ pub(crate) fn try_split_runs_by_lang<S: crate::storage::Storage>(
                     space_metric: run.space_metric,
                     regenerated_font_metrics: run.regenerated_font_metrics,
                     literal_figure_space: run.literal_figure_space,
+                    unpaired_low_surrogate: run.unpaired_low_surrogate,
                     literal_soft_hyphen: run.literal_soft_hyphen,
                 },
             )?;

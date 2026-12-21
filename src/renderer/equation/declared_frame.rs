@@ -35,19 +35,26 @@ pub(super) fn retains_unpositioned_host_frame(equation: &Equation) -> bool {
         .is_some_and(|source| source.legacy_layout && source.signature == frame_signature(equation))
 }
 
-/// 원본 서명은 보존하고 명시적으로 선택한 목표 조판 세대만 전달한다.
+/// 원본 서명을 보존하고 수식 프레임의 조판 세대가 바뀐 구역을 반환한다.
 pub(crate) fn set_generation(
     document: &mut crate::model::document::Document,
     hangul2024: bool,
-) -> bool {
+) -> Vec<usize> {
     use crate::model::control::Control;
     use crate::model::identity::walk::{walk, Node};
 
-    let mut changed = false;
-    for section in &mut document.sections {
+    let mut changed_sections = Vec::new();
+    for (index, section) in document.sections.iter_mut().enumerate() {
+        let mut changed = false;
         walk(&mut section.paragraphs, |node| {
             if let Node::Control(Control::Equation(equation)) = node {
-                if let Some(source) = &mut equation.unpositioned_host_frame_seal {
+                for source in [
+                    &mut equation.unpositioned_host_frame_seal,
+                    &mut equation.implicit_source_frame,
+                ]
+                .into_iter()
+                .flatten()
+                {
                     changed |= source.legacy_layout == hangul2024;
                     source.legacy_layout = !hangul2024;
                 }
@@ -55,6 +62,9 @@ pub(crate) fn set_generation(
             Ok(())
         })
         .expect("목표 수식 세대 전달은 실패하지 않는다");
+        if changed {
+            changed_sections.push(index);
+        }
     }
-    changed
+    changed_sections
 }

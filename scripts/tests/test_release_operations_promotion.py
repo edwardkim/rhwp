@@ -41,14 +41,14 @@ class ReleaseOperationsPromotionTests(unittest.TestCase):
             self.assertTrue((ROOT / path).is_file())
         for name in (
             "test_postmerge_duration_workflow", "test_trusted_postmerge_ci_reuse_workflow",
-            "test_cancel_stale_pr_runs_workflow",
+            "test_cancel_stale_pr_runs_workflow", "test_cache_sweep_workflow",
         ):
             self.assertIn(f"scripts.tests.{name}", self.adapter)
 
     def test_each_metadata_workflow_requires_exact_adapter_evidence(self):
         for name in (
             "issue-form-labels", "refresh-nextest-duration", "trusted-postmerge-ci-reuse",
-            "release-operations-contracts", "cancel-stale-pr-runs",
+            "release-operations-contracts", "cancel-stale-pr-runs", "cache-generation-sweep",
         ):
             entry = self.policy[f".github/workflows/{name}.yml"]
             self.assertEqual(entry["evidencePath"], CALLER)
@@ -58,6 +58,19 @@ class ReleaseOperationsPromotionTests(unittest.TestCase):
             self.assertEqual(entry["allowedActors"], ["edwardkim"])
             self.assertIn("permissions", entry["sensitiveSurfaces"])
         self.assertEqual(self.policy[ADAPTER]["executionMode"], "contracts-only")
+
+    def test_wasm_pack_installation_uses_the_real_package_build_without_publishing(self):
+        install = self.policy[".github/actions/install-wasm-pack/action.yml"]
+        verify = self.policy[".github/actions/verify-release-wasm/action.yml"]
+        self.assertEqual(install["executionMode"], "verify-only")
+        self.assertEqual(install["evidencePath"], ".github/workflows/npm-publish.yml")
+        self.assertIn("Build WASM", install["requiredJobs"])
+        self.assertIn("release-wasm-validation", install["requiredArtifacts"])
+        self.assertIn("cache", install["sensitiveSurfaces"])
+        for field in ("requiredSkippedJobs", "requiredVerdictArtifact", "allowedEvents", "allowedActors"):
+            self.assertEqual(install[field], verify[field])
+        caller = (ROOT / install["evidencePath"]).read_text()
+        self.assertIn("uses: ./.github/actions/install-wasm-pack", caller)
 
     def test_print_receipt_evidence_requires_real_devel_only_job(self):
         path = ".github/workflows/print-receipt-index.yml"
@@ -102,7 +115,7 @@ class ReleaseOperationsPromotionTests(unittest.TestCase):
         runs = []
         for name in (
             "issue-form-labels", "refresh-nextest-duration", "trusted-postmerge-ci-reuse",
-            "release-operations-contracts", "cancel-stale-pr-runs",
+            "release-operations-contracts", "cancel-stale-pr-runs", "cache-generation-sweep",
         ):
             path = f".github/workflows/{name}.yml"
             digest = hashlib.sha256((ROOT / path).read_bytes()).hexdigest()

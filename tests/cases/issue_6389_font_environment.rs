@@ -33,3 +33,57 @@ fn issue_6389_environment_rejects_invalid_declarations_and_active_batches() {
     assert!(core.set_font_environment(Some(environment())).is_err());
     assert!(core.font_environment().is_none());
 }
+
+#[test]
+fn same_family_print_slots_keep_independent_advance_policies() {
+    // #9817, 한컴 2020 Print 339쪽: 'VI.'는 굴림이 원본 전진을 보존해
+    // 그리며, 기호 슬롯 '‧'는 한컴바탕의 178/1024em으로 전진한다.
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let path = root.join("samples/issue9817/06542_seongnam_management_evaluation.hwp");
+    let mut core = DocumentCore::from_bytes(&std::fs::read(path).unwrap()).unwrap();
+    let declaration = std::fs::read_to_string(root.join(
+        "mydocs/pr/assets/issues-oldest-batch12-20261221/9817/seongnam-management-2020-print-font-environment.json",
+    )).unwrap();
+    let scoped: serde_json::Value = serde_json::from_str(&declaration).unwrap();
+    let mut preserved = scoped.clone();
+    preserved["documentSubstitutions"][1]
+        .as_object_mut()
+        .unwrap()
+        .remove("preserveSourceMetrics");
+    let advances = |core: &DocumentCore| {
+        let trace: serde_json::Value = serde_json::from_str(
+            &core
+                .get_font_decision_trace_native(338, r#"{"maxCharacters":200}"#)
+                .unwrap(),
+        )
+        .unwrap();
+        let records = trace["records"].as_array().unwrap();
+        let advance = |character: char| {
+            let record = records
+                .iter()
+                .find(|record| record["source"]["codePoint"] == u32::from(character))
+                .unwrap();
+            record["layoutMetric"]["baseAdvanceHwpunit"]
+                .as_f64()
+                .unwrap()
+        };
+        (advance('V'), advance('‧'))
+    };
+    core.set_font_environment(Some(
+        FontEnvironment::from_json(&preserved.to_string()).unwrap(),
+    ))
+    .unwrap();
+    let original = advances(&core);
+    core.set_font_environment(Some(FontEnvironment::from_json(&declaration).unwrap()))
+        .unwrap();
+    let changed = advances(&core);
+    assert_eq!(original.0, changed.0, "영문 원본 전진을 보존한다");
+    assert!(
+        (changed.1 - 2000.0 * 178.0 / 1024.0).abs() <= 1.0,
+        "기호 공급 전진: {changed:?}"
+    );
+    assert!(
+        original.1 > changed.1,
+        "구형 원본 반각 전진과 공급 전진을 구분한다"
+    );
+}

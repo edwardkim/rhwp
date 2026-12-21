@@ -1104,6 +1104,7 @@ fn parse_para_text_reference(data: &[u8]) -> ParaTextParts {
     let mut orphan_field_ends: Vec<OrphanFieldEnd> = Vec::new();
     let mut nb_space_control = false;
     let mut literal_figure_spaces = Vec::new();
+    let mut unpaired_surrogates = Vec::new();
     let mut nb_space_control_indices = Vec::new();
     let mut pos = 0;
     // 확장 컨트롤(extended) 카운터 → controls[] 인덱스와 1:1 대응
@@ -1283,6 +1284,9 @@ fn parse_para_text_reference(data: &[u8]) -> ParaTextParts {
                 if c == '\u{2007}' {
                     literal_figure_spaces.push(char_count);
                 }
+                if (0xD800..0xE000).contains(&ch) {
+                    unpaired_surrogates.push((char_count, ch));
+                }
                 char_offsets.push(code_unit_pos);
                 text.push(c);
                 char_count += 1;
@@ -1294,6 +1298,7 @@ fn parse_para_text_reference(data: &[u8]) -> ParaTextParts {
     ParaTextParts {
         text,
         literal_figure_spaces,
+        unpaired_surrogates,
         char_offsets,
         field_ranges,
         tab_extended,
@@ -1335,6 +1340,11 @@ fn assert_decode_identical(data: &[u8]) {
     assert_eq!(
         new.literal_figure_spaces, reference.literal_figure_spaces,
         "리터럴 FIGURE SPACE 출처 불일치: {:02x?}",
+        data
+    );
+    assert_eq!(
+        new.unpaired_surrogates, reference.unpaired_surrogates,
+        "짝 없는 서로게이트 출처 불일치: {:02x?}",
         data
     );
     assert_eq!(

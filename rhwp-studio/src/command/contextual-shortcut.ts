@@ -10,14 +10,14 @@ export type ContextualShortcutResolution =
   | null;
 
 export type CellBlockLetterShortcutResolution =
-  | { kind: 'dispatch'; commandId: 'table:cell-split' | 'table:cell-merge' }
+  | { kind: 'dispatch'; commandId: 'table:cell-split' | 'table:cell-merge' | 'table:cell-height-equal' | 'table:cell-width-equal' }
   | null;
 
 type CellBlockLetterImeGuardState = 'idle' | 'armed' | 'composition';
 type CellBlockLetterImeFollowupEvent = 'compositionstart' | 'input' | 'compositionend';
 
 /**
- * 한글 IME의 물리 S/M keydown은 preventDefault 뒤에도 composition/input을 이어서 낼 수 있다.
+ * 한글 IME의 물리 S/M/H/W keydown은 preventDefault 뒤에도 composition/input을 이어서 낼 수 있다.
  * 셀 명령으로 소비한 IME keydown만 arm하고, 그 한 조합 스트림을 문서 입력 경로에서 격리한다.
  */
 export class CellBlockLetterImeGuard {
@@ -29,6 +29,8 @@ export class CellBlockLetterImeGuard {
   ): boolean {
     const imeOwned = event.key === 'ㄴ'
       || event.key === 'ㅡ'
+      || event.key === 'ㅗ'
+      || event.key === 'ㅈ'
       || event.key === 'Process'
       || event.isComposing
       || event.keyCode === 229;
@@ -88,7 +90,7 @@ export function resolveCellBlockCtrlShiftS(
 }
 
 /**
- * F5 셀 블록의 수정자 없는 물리 S/M을 입력 언어와 무관하게 셀 명령으로 해석한다.
+ * F5 셀 블록의 수정자 없는 물리 S/M/H/W을 입력 언어와 무관하게 셀 명령으로 해석한다.
  * Shift는 대문자 S/M 입력에 쓰일 수 있어 허용하고, Ctrl/Meta/Alt가 있으면 다른 단축키
  * 소유권을 침범하지 않는다. `Process`는 code가 실제 물리 키를 알려줄 때만 처리한다.
  */
@@ -105,6 +107,12 @@ export function resolveCellBlockLetterShortcut(
   }
   if (key === 'm' || event.key === 'ㅡ' || code === 'keym') {
     return { kind: 'dispatch', commandId: 'table:cell-merge' };
+  }
+  if (key === 'h' || event.key === 'ㅗ' || code === 'keyh') {
+    return { kind: 'dispatch', commandId: 'table:cell-height-equal' };
+  }
+  if (key === 'w' || event.key === 'ㅈ' || code === 'keyw') {
+    return { kind: 'dispatch', commandId: 'table:cell-width-equal' };
   }
   return null;
 }

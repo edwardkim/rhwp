@@ -423,7 +423,7 @@ export class CursorState {
     try {
       const paraCount = this.wasm.getParagraphCount(pos.sectionIndex);
       if (pos.paragraphIndex < 0 || pos.paragraphIndex >= paraCount) return false;
-      const len = this.wasm.getParagraphLength(pos.sectionIndex, pos.paragraphIndex);
+      const len = this.wasm.getParagraphLength(pos.sectionIndex, pos.paragraphIndex, true);
       return pos.charOffset >= 0 && pos.charOffset <= len;
     } catch {
       // 조회 자체가 실패하면 그 위치를 실재한다고 말할 수 없다.
@@ -861,9 +861,9 @@ export class CursorState {
       if (useCellPath) {
         const path = cellPath!;
         const p = path.map((e, i) => i < path.length - 1 ? e : { ...e, cellParaIndex: paraIdx });
-        return this.wasm.getCellParagraphLengthByPath(sec, ppi!, JSON.stringify(p));
+        return this.wasm.getCellParagraphLengthByPath(sec, ppi!, JSON.stringify(p), true);
       }
-      return this.wasm.getCellParagraphLength(sec, ppi!, ci!, cei!, paraIdx);
+      return this.wasm.getCellParagraphLength(sec, ppi!, ci!, cei!, paraIdx, true);
     };
     const getParaCount = (): number => {
       if (useCellPath) {
@@ -1117,7 +1117,7 @@ export class CursorState {
       const paraCount = this.wasm.getParagraphCount(lastSec);
       if (paraCount > 0) {
         const lastPara = paraCount - 1;
-        const paraLen = this.wasm.getParagraphLength(lastSec, lastPara);
+        const paraLen = this.wasm.getParagraphLength(lastSec, lastPara, true);
         this.position = { sectionIndex: lastSec, paragraphIndex: lastPara, charOffset: paraLen };
       } else {
         this.position = { sectionIndex: lastSec, paragraphIndex: 0, charOffset: 0 };
@@ -1190,7 +1190,7 @@ export class CursorState {
           } else {
             // 문서 마지막 문단 끝
             const lastPara = paraCount - 1;
-            const paraLen = this.wasm.getParagraphLength(sec, lastPara);
+            const paraLen = this.wasm.getParagraphLength(sec, lastPara, true);
             this.position = { ...pos, paragraphIndex: lastPara, charOffset: paraLen };
           }
         }
@@ -1407,7 +1407,7 @@ export class CursorState {
         const paraCount = this.wasm.getCellParagraphCountByPath(sec, ppi, JSON.stringify(basePath));
         const lastCpi = paraCount > 0 ? paraCount - 1 : 0;
         const lastPath = cellPath.map((e, i) => i < cellPath.length - 1 ? e : { ...e, cellIndex: targetCellIdx, cellParaIndex: lastCpi });
-        const lastParaLen = this.wasm.getCellParagraphLengthByPath(sec, ppi, JSON.stringify(lastPath));
+        const lastParaLen = this.wasm.getCellParagraphLengthByPath(sec, ppi, JSON.stringify(lastPath), true);
         this.position = {
           sectionIndex: sec, paragraphIndex: lastCpi, charOffset: lastParaLen,
           parentParaIndex: ppi, controlIndex: cellPath[0].controlIndex,
@@ -1424,7 +1424,7 @@ export class CursorState {
       if (where === 'end') {
         const paraCount = this.wasm.getCellParagraphCount(sec, ppi, ci!, targetCellIdx);
         const lastCpi = paraCount > 0 ? paraCount - 1 : 0;
-        const lastParaLen = this.wasm.getCellParagraphLength(sec, ppi, ci!, targetCellIdx, lastCpi);
+        const lastParaLen = this.wasm.getCellParagraphLength(sec, ppi, ci!, targetCellIdx, lastCpi, true);
         this.position = {
           sectionIndex: sec, paragraphIndex: lastCpi, charOffset: lastParaLen,
           parentParaIndex: ppi, controlIndex: ci, cellIndex: targetCellIdx, cellParaIndex: lastCpi,
@@ -1463,8 +1463,8 @@ export class CursorState {
         cellPath.map((e, i) => i < cellPath.length - 1 ? e : { ...e, cellParaIndex: cpi });
       const lastPath = pathAtCpi(lastCpi);
       const lastLen = lastPath && useCellPath
-        ? this.wasm.getCellParagraphLengthByPath(sec, ppi, JSON.stringify(lastPath))
-        : this.wasm.getCellParagraphLength(sec, ppi, outer.controlIndex, outer.cellIndex, lastCpi);
+        ? this.wasm.getCellParagraphLengthByPath(sec, ppi, JSON.stringify(lastPath), true)
+        : this.wasm.getCellParagraphLength(sec, ppi, outer.controlIndex, outer.cellIndex, lastCpi, true);
       const atCpi = (cpi: number, charOffset: number): DocumentPosition => ({
         ...pos,
         paragraphIndex: cpi,
@@ -1794,13 +1794,13 @@ export class CursorState {
         this.position = { ...pos, charOffset: end };
       } else if (this._expandPhase === 3) {
         // 문단 전체 선택
-        const paraLen = this.wasm.getParagraphLength(sec, para);
+        const paraLen = this.wasm.getParagraphLength(sec, para, true);
         this.anchor = { ...pos, charOffset: 0 };
         this.position = { ...pos, charOffset: paraLen };
       } else if (this._expandPhase === 4) {
         // 구역 전체 선택
         const paraCount = this.wasm.getParagraphCount(sec);
-        const lastParaLen = this.wasm.getParagraphLength(sec, paraCount - 1);
+        const lastParaLen = this.wasm.getParagraphLength(sec, paraCount - 1, true);
         this.anchor = { sectionIndex: sec, paragraphIndex: 0, charOffset: 0 };
         this.position = { sectionIndex: sec, paragraphIndex: paraCount - 1, charOffset: lastParaLen };
       } else {
@@ -1808,7 +1808,7 @@ export class CursorState {
         const secCount = this.wasm.getSectionCount();
         const lastSec = secCount - 1;
         const lastParaCount = this.wasm.getParagraphCount(lastSec);
-        const lastParaLen = this.wasm.getParagraphLength(lastSec, lastParaCount - 1);
+        const lastParaLen = this.wasm.getParagraphLength(lastSec, lastParaCount - 1, true);
         this.anchor = { sectionIndex: 0, paragraphIndex: 0, charOffset: 0 };
         this.position = { sectionIndex: lastSec, paragraphIndex: lastParaCount - 1, charOffset: lastParaLen };
         this._expandPhase = 5; // cap

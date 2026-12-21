@@ -1,0 +1,62 @@
+[
+  {
+    "name": "suite-prepare",
+    "exit": 0,
+    "expected": true,
+    "tail": "[RustTestSuite] \uc790\ub3d9 \ubc30\uc815: tests/cases/issue_6923_wrapper_fragment_page_frame.rs -> regression_suite_022\n[RustTestSuite] \uc790\ub3d9 \ubc30\uc815: tests/cases/issue_6923_wrapper_table_stored_page_frame.rs -> regression_suite_010\n[RustTestSuite] \uc0c8 test source \uc5c6\uc74c\n[RustTestSuite] \uc0dd\uc131: 28 harnesses, 20 exceptions\n[RustTestSuite] \ud655\uc778 \uc644\ub8cc: 2968 sources / 12011 static test attrs / 28 suites + 20 exceptions = 48/48 integration targets / nextest \ucd5c\uc18c 6288 cases / weight 2571340..2576185"
+  },
+  {
+    "name": "fmt",
+    "exit": 0,
+    "expected": true,
+    "tail": ""
+  },
+  {
+    "name": "diff-after-normalize",
+    "exit": 0,
+    "expected": true,
+    "tail": ""
+  },
+  {
+    "name": "clippy",
+    "exit": 0,
+    "expected": true,
+    "tail": "    Checking embedded-io v0.7.1\n    Checking rhwp-pdf-import-backend v0.3.78-rhwp.2 (/Users/tsjang/rhwp/vendor/rhwp-pdf-import-backend)\n    Checking rustls-webpki v0.103.16\n    Checking ureq v3.6.0\n    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1m 35s"
+  },
+  {
+    "name": "clippy-wasm",
+    "exit": 0,
+    "expected": true,
+    "tail": "    Checking web-time v1.1.0\n    Checking web-sys v0.3.104\n    Checking cfb v0.17.0\n    Checking rhwp-pdf-import-backend v0.3.78-rhwp.2 (/Users/tsjang/rhwp/vendor/rhwp-pdf-import-backend)\n    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1m 11s"
+  },
+  {
+    "name": "clippy-workspace",
+    "exit": 0,
+    "expected": true,
+    "tail": "    Checking skrifa v0.50.0\n    Checking skera v0.10.0\n    Checking rhwp v0.9.2 (/Users/tsjang/rhwp)\n    Checking rhwp-native-ffi v0.1.0 (/Users/tsjang/rhwp/bindings/Native)\n    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1m 32s"
+  },
+  {
+    "name": "clippy-no-default",
+    "exit": 0,
+    "expected": true,
+    "tail": "    Checking rhwp-password-crypto v0.1.1 (/Users/tsjang/rhwp/crates/rhwp-password-crypto)\n    Checking resvg v0.45.1\n    Checking resvg v0.47.0\n    Checking rhwp-svg2pdf v0.13.0-rhwp.1 (/Users/tsjang/rhwp/vendor/svg2pdf)\n    Finished `dev` profile [unoptimized + debuginfo] target(s) in 47.73s"
+  },
+  {
+    "name": "tree-default",
+    "exit": 0,
+    "expected": true,
+    "tail": "ureq v3.6.0"
+  },
+  {
+    "name": "tree-no-default",
+    "exit": 101,
+    "expected": true,
+    "tail": "error: package ID specification `ureq` did not match any packages\n\nhelp: a package with a similar name exists: `aes`"
+  },
+  {
+    "name": "suite-check",
+    "exit": 0,
+    "expected": true,
+    "tail": "[RustTestSuite] \ud655\uc778 \uc644\ub8cc: 2968 sources / 12011 static test attrs / 28 suites + 20 exceptions = 48/48 integration targets / nextest \ucd5c\uc18c 6288 cases / weight 2571340..2576185"
+  }
+]

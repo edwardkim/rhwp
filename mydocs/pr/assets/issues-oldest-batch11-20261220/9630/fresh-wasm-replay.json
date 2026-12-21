@@ -1,0 +1,737 @@
+[
+  {
+    "name": "original-1",
+    "stages": {
+      "edited": {
+        "fields": [
+          {
+            "fieldId": 1,
+            "fieldType": "hyperlink",
+            "cellField": false,
+            "name": "",
+            "guide": "",
+            "command": "https\\://example.com/a;1;0;0;",
+            "value": "",
+            "location": {
+              "sectionIndex": 0,
+              "paraIndex": 0
+            },
+            "startCharIdx": 0,
+            "endCharIdx": 0,
+            "editableInForm": false,
+            "listId": 0,
+            "paraInList": 0,
+            "startPos": 24,
+            "endPos": 24,
+            "controlIndex": 2
+          }
+        ],
+        "memos": []
+      },
+      "Hwp1": {
+        "fields": [
+          {
+            "fieldId": 1,
+            "fieldType": "hyperlink",
+            "cellField": false,
+            "name": "",
+            "guide": "",
+            "command": "https\\://example.com/a;1;0;0;",
+            "value": "",
+            "location": {
+              "sectionIndex": 0,
+              "paraIndex": 0
+            },
+            "startCharIdx": 0,
+            "endCharIdx": 0,
+            "editableInForm": false,
+            "listId": 0,
+            "paraInList": 0,
+            "startPos": 24,
+            "endPos": 24,
+            "controlIndex": 2
+          }
+        ],
+        "memos": []
+      },
+      "Hwp2": {
+        "fields": [
+          {
+            "fieldId": 1,
+            "fieldType": "hyperlink",
+            "cellField": false,
+            "name": "",
+            "guide": "",
+            "command": "https\\://example.com/a;1;0;0;",
+            "value": "",
+            "location": {
+              "sectionIndex": 0,
+              "paraIndex": 0
+            },
+            "startCharIdx": 0,
+            "endCharIdx": 0,
+            "editableInForm": false,
+            "listId": 0,
+            "paraInList": 0,
+            "startPos": 24,
+            "endPos": 24,
+            "controlIndex": 2
+          }
+        ],
+        "memos": []
+      },
+      "Hwpx1": {
+        "fields": [
+          {
+            "fieldId": 1,
+            "fieldType": "hyperlink",
+            "cellField": false,
+            "name": "",
+            "guide": "",
+            "command": "https\\://example.com/a;1;0;0;",
+            "value": "",
+            "location": {
+              "sectionIndex": 0,
+              "paraIndex": 0
+            },
+            "startCharIdx": 0,
+            "endCharIdx": 0,
+            "editableInForm": false,
+            "listId": 0,
+            "paraInList": 0,
+            "startPos": 24,
+            "endPos": 24,
+            "controlIndex": 2
+          }
+        ],
+        "memos": []
+      },
+      "Hwpx2": {
+        "fields": [
+          {
+            "fieldId": 1,
+            "fieldType": "hyperlink",
+            "cellField": false,
+            "name": "",
+            "guide": "",
+            "command": "https\\://example.com/a;1;0;0;",
+            "value": "",
+            "location": {
+              "sectionIndex": 0,
+              "paraIndex": 0
+            },
+            "startCharIdx": 0,
+            "endCharIdx": 0,
+            "editableInForm": false,
+            "listId": 0,
+            "paraInList": 0,
+            "startPos": 24,
+            "endPos": 24,
+            "controlIndex": 2
+          }
+        ],
+        "memos": []
+      }
+    }
+  },
+  {
+    "name": "original-2",
+    "stages": {
+      "edited": {
+        "fields": [
+          {
+            "fieldId": 1,
+            "fieldType": "hyperlink",
+            "cellField": false,
+            "name": "",
+            "guide": "",
+            "command": "https\\://example.com/2;1;0;0;",
+            "value": "",
+            "location": {
+              "sectionIndex": 0,
+              "paraIndex": 1
+            },
+            "startCharIdx": 2,
+            "endCharIdx": 2,
+            "editableInForm": false,
+            "listId": 0,
+            "paraInList": 1,
+            "startPos": 18,
+            "endPos": 18,
+            "controlIndex": 1
+          }
+        ],
+        "memos": []
+      },
+      "Hwp1": {
+        "fields": [
+          {
+            "fieldId": 1,
+            "fieldType": "hyperlink",
+            "cellField": false,
+            "name": "",
+            "guide": "",
+            "command": "https\\://example.com/2;1;0;0;",
+            "value": "",
+            "location": {
+              "sectionIndex": 0,
+              "paraIndex": 1
+            },
+            "startCharIdx": 2,
+            "endCharIdx": 2,
+            "editableInForm": false,
+            "listId": 0,
+            "paraInList": 1,
+            "startPos": 18,
+            "endPos": 18,
+            "controlIndex": 1
+          }
+        ],
+        "memos": []
+      },
+      "Hwp2": {
+        "fields": [
+          {
+            "fieldId": 1,
+            "fieldType": "hyperlink",
+            "cellField": false,
+            "name": "",
+            "guide": "",
+            "command": "https\\://example.com/2;1;0;0;",
+            "value": "",
+            "location": {
+              "sectionIndex": 0,
+              "paraIndex": 1
+            },
+            "startCharIdx": 2,
+            "endCharIdx": 2,
+            "editableInForm": false,
+            "listId": 0,
+            "paraInList": 1,
+            "startPos": 18,
+            "endPos": 18,
+            "controlIndex": 1
+          }
+        ],
+        "memos": []
+      },
+      "Hwpx1": {
+        "fields": [
+          {
+            "fieldId": 1,
+            "fieldType": "hyperlink",
+            "cellField": false,
+            "name": "",
+            "guide": "",
+            "command": "https\\://example.com/2;1;0;0;",
+            "value": "",
+            "location": {
+              "sectionIndex": 0,
+              "paraIndex": 1
+            },
+            "startCharIdx": 2,
+            "endCharIdx": 2,
+            "editableInForm": false,
+            "listId": 0,
+            "paraInList": 1,
+            "startPos": 18,
+            "endPos": 18,
+            "controlIndex": 1
+          }
+        ],
+        "memos": []
+      },
+      "Hwpx2": {
+        "fields": [
+          {
+            "fieldId": 1,
+            "fieldType": "hyperlink",
+            "cellField": false,
+            "name": "",
+            "guide": "",
+            "command": "https\\://example.com/2;1;0;0;",
+            "value": "",
+            "location": {
+              "sectionIndex": 0,
+              "paraIndex": 1
+            },
+            "startCharIdx": 2,
+            "endCharIdx": 2,
+            "editableInForm": false,
+            "listId": 0,
+            "paraInList": 1,
+            "startPos": 18,
+            "endPos": 18,
+            "controlIndex": 1
+          }
+        ],
+        "memos": []
+      }
+    }
+  },
+  {
+    "name": "original-3",
+    "stages": {
+      "edited": {
+        "fields": [
+          {
+            "fieldId": 1,
+            "fieldType": "hyperlink",
+            "cellField": false,
+            "name": "",
+            "guide": "",
+            "command": "https\\://example.com/9;1;0;0;",
+            "value": "",
+            "location": {
+              "sectionIndex": 0,
+              "paraIndex": 0
+            },
+            "startCharIdx": 0,
+            "endCharIdx": 0,
+            "editableInForm": false,
+            "listId": 0,
+            "paraInList": 0,
+            "startPos": 24,
+            "endPos": 24,
+            "controlIndex": 2
+          }
+        ],
+        "memos": []
+      },
+      "Hwp1": {
+        "fields": [
+          {
+            "fieldId": 1,
+            "fieldType": "hyperlink",
+            "cellField": false,
+            "name": "",
+            "guide": "",
+            "command": "https\\://example.com/9;1;0;0;",
+            "value": "",
+            "location": {
+              "sectionIndex": 0,
+              "paraIndex": 0
+            },
+            "startCharIdx": 0,
+            "endCharIdx": 0,
+            "editableInForm": false,
+            "listId": 0,
+            "paraInList": 0,
+            "startPos": 24,
+            "endPos": 24,
+            "controlIndex": 2
+          }
+        ],
+        "memos": []
+      },
+      "Hwp2": {
+        "fields": [
+          {
+            "fieldId": 1,
+            "fieldType": "hyperlink",
+            "cellField": false,
+            "name": "",
+            "guide": "",
+            "command": "https\\://example.com/9;1;0;0;",
+            "value": "",
+            "location": {
+              "sectionIndex": 0,
+              "paraIndex": 0
+            },
+            "startCharIdx": 0,
+            "endCharIdx": 0,
+            "editableInForm": false,
+            "listId": 0,
+            "paraInList": 0,
+            "startPos": 24,
+            "endPos": 24,
+            "controlIndex": 2
+          }
+        ],
+        "memos": []
+      },
+      "Hwpx1": {
+        "fields": [
+          {
+            "fieldId": 1,
+            "fieldType": "hyperlink",
+            "cellField": false,
+            "name": "",
+            "guide": "",
+            "command": "https\\://example.com/9;1;0;0;",
+            "value": "",
+            "location": {
+              "sectionIndex": 0,
+              "paraIndex": 0
+            },
+            "startCharIdx": 0,
+            "endCharIdx": 0,
+            "editableInForm": false,
+            "listId": 0,
+            "paraInList": 0,
+            "startPos": 24,
+            "endPos": 24,
+            "controlIndex": 2
+          }
+        ],
+        "memos": []
+      },
+      "Hwpx2": {
+        "fields": [
+          {
+            "fieldId": 1,
+            "fieldType": "hyperlink",
+            "cellField": false,
+            "name": "",
+            "guide": "",
+            "command": "https\\://example.com/9;1;0;0;",
+            "value": "",
+            "location": {
+              "sectionIndex": 0,
+              "paraIndex": 0
+            },
+            "startCharIdx": 0,
+            "endCharIdx": 0,
+            "editableInForm": false,
+            "listId": 0,
+            "paraInList": 0,
+            "startPos": 24,
+            "endPos": 24,
+            "controlIndex": 2
+          }
+        ],
+        "memos": []
+      }
+    }
+  },
+  {
+    "name": "overlap",
+    "stages": {
+      "edited": {
+        "fields": [
+          {
+            "fieldId": 1,
+            "fieldType": "hyperlink",
+            "cellField": false,
+            "name": "",
+            "guide": "",
+            "command": "https\\://example.com/a;1;0;0;",
+            "value": "링크",
+            "location": {
+              "sectionIndex": 0,
+              "paraIndex": 0
+            },
+            "startCharIdx": 3,
+            "endCharIdx": 5,
+            "editableInForm": false,
+            "listId": 0,
+            "paraInList": 0,
+            "startPos": 27,
+            "endPos": 29,
+            "controlIndex": 2
+          },
+          {
+            "fieldId": 2,
+            "fieldType": "memo",
+            "cellField": false,
+            "name": "",
+            "guide": "",
+            "command": "MEMO/65535/1/3571040752/31297663/a/\\;;",
+            "value": "크 메",
+            "location": {
+              "sectionIndex": 0,
+              "paraIndex": 0
+            },
+            "startCharIdx": 4,
+            "endCharIdx": 7,
+            "editableInForm": true,
+            "listId": 0,
+            "paraInList": 0,
+            "startPos": 36,
+            "endPos": 39,
+            "controlIndex": 3
+          }
+        ],
+        "memos": [
+          {
+            "id": 2,
+            "index": 1,
+            "parentId": null,
+            "author": "a",
+            "date": "2026-12-20T12:44:19.727Z",
+            "text": "m",
+            "place": "body",
+            "sectionIndex": 0,
+            "paraIndex": 0,
+            "startCharIdx": 4,
+            "endCharIdx": 7,
+            "path": null,
+            "page": 1,
+            "editable": true,
+            "readOnlyReason": null
+          }
+        ]
+      },
+      "Hwp1": {
+        "fields": [
+          {
+            "fieldId": 1,
+            "fieldType": "hyperlink",
+            "cellField": false,
+            "name": "",
+            "guide": "",
+            "command": "https\\://example.com/a;1;0;0;",
+            "value": "링크",
+            "location": {
+              "sectionIndex": 0,
+              "paraIndex": 0
+            },
+            "startCharIdx": 3,
+            "endCharIdx": 5,
+            "editableInForm": false,
+            "listId": 0,
+            "paraInList": 0,
+            "startPos": 27,
+            "endPos": 29,
+            "controlIndex": 2
+          },
+          {
+            "fieldId": 2,
+            "fieldType": "memo",
+            "cellField": false,
+            "name": "",
+            "guide": "",
+            "command": "MEMO/65535/1/3571040752/31297663/a/\\;;",
+            "value": "크 메",
+            "location": {
+              "sectionIndex": 0,
+              "paraIndex": 0
+            },
+            "startCharIdx": 4,
+            "endCharIdx": 7,
+            "editableInForm": true,
+            "listId": 0,
+            "paraInList": 0,
+            "startPos": 36,
+            "endPos": 39,
+            "controlIndex": 3
+          }
+        ],
+        "memos": [
+          {
+            "id": 2,
+            "index": 1,
+            "parentId": null,
+            "author": "a",
+            "date": "2026-12-20T12:44:19.727Z",
+            "text": "m",
+            "place": "body",
+            "sectionIndex": 0,
+            "paraIndex": 0,
+            "startCharIdx": 4,
+            "endCharIdx": 7,
+            "path": null,
+            "page": 1,
+            "editable": true,
+            "readOnlyReason": null
+          }
+        ]
+      },
+      "Hwp2": {
+        "fields": [
+          {
+            "fieldId": 1,
+            "fieldType": "hyperlink",
+            "cellField": false,
+            "name": "",
+            "guide": "",
+            "command": "https\\://example.com/a;1;0;0;",
+            "value": "링크",
+            "location": {
+              "sectionIndex": 0,
+              "paraIndex": 0
+            },
+            "startCharIdx": 3,
+            "endCharIdx": 5,
+            "editableInForm": false,
+            "listId": 0,
+            "paraInList": 0,
+            "startPos": 27,
+            "endPos": 29,
+            "controlIndex": 2
+          },
+          {
+            "fieldId": 2,
+            "fieldType": "memo",
+            "cellField": false,
+            "name": "",
+            "guide": "",
+            "command": "MEMO/65535/1/3571040752/31297663/a/\\;;",
+            "value": "크 메",
+            "location": {
+              "sectionIndex": 0,
+              "paraIndex": 0
+            },
+            "startCharIdx": 4,
+            "endCharIdx": 7,
+            "editableInForm": true,
+            "listId": 0,
+            "paraInList": 0,
+            "startPos": 36,
+            "endPos": 39,
+            "controlIndex": 3
+          }
+        ],
+        "memos": [
+          {
+            "id": 2,
+            "index": 1,
+            "parentId": null,
+            "author": "a",
+            "date": "2026-12-20T12:44:19.727Z",
+            "text": "m",
+            "place": "body",
+            "sectionIndex": 0,
+            "paraIndex": 0,
+            "startCharIdx": 4,
+            "endCharIdx": 7,
+            "path": null,
+            "page": 1,
+            "editable": true,
+            "readOnlyReason": null
+          }
+        ]
+      },
+      "Hwpx1": {
+        "fields": [
+          {
+            "fieldId": 1,
+            "fieldType": "hyperlink",
+            "cellField": false,
+            "name": "",
+            "guide": "",
+            "command": "https\\://example.com/a;1;0;0;",
+            "value": "링크",
+            "location": {
+              "sectionIndex": 0,
+              "paraIndex": 0
+            },
+            "startCharIdx": 3,
+            "endCharIdx": 5,
+            "editableInForm": false,
+            "listId": 0,
+            "paraInList": 0,
+            "startPos": 27,
+            "endPos": 29,
+            "controlIndex": 2
+          },
+          {
+            "fieldId": 2,
+            "fieldType": "memo",
+            "cellField": false,
+            "name": "",
+            "guide": "",
+            "command": "MEMO/65535/1/3571040752/31297663/a/\\;;",
+            "value": "크 메",
+            "location": {
+              "sectionIndex": 0,
+              "paraIndex": 0
+            },
+            "startCharIdx": 4,
+            "endCharIdx": 7,
+            "editableInForm": true,
+            "listId": 0,
+            "paraInList": 0,
+            "startPos": 36,
+            "endPos": 39,
+            "controlIndex": 3
+          }
+        ],
+        "memos": [
+          {
+            "id": 2,
+            "index": 1,
+            "parentId": null,
+            "author": "a",
+            "date": "2026-12-20T12:44:19.727Z",
+            "text": "m",
+            "place": "body",
+            "sectionIndex": 0,
+            "paraIndex": 0,
+            "startCharIdx": 4,
+            "endCharIdx": 7,
+            "path": null,
+            "page": 1,
+            "editable": true,
+            "readOnlyReason": null
+          }
+        ]
+      },
+      "Hwpx2": {
+        "fields": [
+          {
+            "fieldId": 1,
+            "fieldType": "hyperlink",
+            "cellField": false,
+            "name": "",
+            "guide": "",
+            "command": "https\\://example.com/a;1;0;0;",
+            "value": "링크",
+            "location": {
+              "sectionIndex": 0,
+              "paraIndex": 0
+            },
+            "startCharIdx": 3,
+            "endCharIdx": 5,
+            "editableInForm": false,
+            "listId": 0,
+            "paraInList": 0,
+            "startPos": 27,
+            "endPos": 29,
+            "controlIndex": 2
+          },
+          {
+            "fieldId": 2,
+            "fieldType": "memo",
+            "cellField": false,
+            "name": "",
+            "guide": "",
+            "command": "MEMO/65535/1/3571040752/31297663/a/\\;;",
+            "value": "크 메",
+            "location": {
+              "sectionIndex": 0,
+              "paraIndex": 0
+            },
+            "startCharIdx": 4,
+            "endCharIdx": 7,
+            "editableInForm": true,
+            "listId": 0,
+            "paraInList": 0,
+            "startPos": 36,
+            "endPos": 39,
+            "controlIndex": 3
+          }
+        ],
+        "memos": [
+          {
+            "id": 2,
+            "index": 1,
+            "parentId": null,
+            "author": "a",
+            "date": "2026-12-20T12:44:19.727Z",
+            "text": "m",
+            "place": "body",
+            "sectionIndex": 0,
+            "paraIndex": 0,
+            "startCharIdx": 4,
+            "endCharIdx": 7,
+            "path": null,
+            "page": 1,
+            "editable": true,
+            "readOnlyReason": null
+          }
+        ]
+      }
+    }
+  }
+]

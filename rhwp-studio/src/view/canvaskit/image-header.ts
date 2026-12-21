@@ -13,6 +13,8 @@ export interface EncodedImageDimensions {
 
 export interface EncodedImageHeader extends EncodedImageDimensions {
   format: EncodedImageFormat;
+  /** SVG의 소수 CSS 길이를 브라우저가 정수 픽셀로 반올림한 크기. */
+  roundedSvgSize?: EncodedImageDimensions;
 }
 
 export function encodedImageHeader(bytes: Uint8Array): EncodedImageHeader | null {
@@ -223,6 +225,11 @@ export function decodedImageMatchesEncodedHeader(
   return (
     width === header.width
     && height === header.height
+  ) || (
+    header.format === 'svg'
+    && header.roundedSvgSize !== undefined
+    && width === header.roundedSvgSize.width
+    && height === header.roundedSvgSize.height
   ) || (
     header.format === 'jpeg'
     && width === header.height

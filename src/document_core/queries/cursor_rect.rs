@@ -628,6 +628,11 @@ impl DocumentCore {
                             );
                         }
                     }
+                    // 변환 묶음의 자식 좌표는 논리 상자다. 원본 개체의 물리
+                    // 커서 경계를 그 좌표로 다시 덮지 않는다.
+                    if group_node.paint_transform.is_some() {
+                        return;
+                    }
                 }
                 RenderNodeType::Rectangle(rect_node) => {
                     if rect_node.section_index == Some(sec) && rect_node.para_index == Some(para) {
@@ -3690,6 +3695,8 @@ impl DocumentCore {
             .set_hidden_empty_paras(&pr.hidden_empty_paras);
         self.layout_engine
             .set_pre_emitted_host_paras(&pr.pre_emitted_host_paras);
+        self.layout_engine
+            .set_offset_spent_hosts(&pr.offset_spent_hosts);
         self.layout_engine.set_pre_emitted_host_heights(
             &pr.pre_emitted_host_heights,
             &pr.pre_emitted_host_content_heights,

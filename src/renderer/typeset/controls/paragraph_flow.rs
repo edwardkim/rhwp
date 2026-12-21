@@ -155,6 +155,13 @@ pub(in crate::renderer::typeset) fn place_with_storage<S: crate::storage::Storag
             crate::renderer::hwpunit_to_px(line.line_height.max(0), engine.dpi)
         });
     let host_col_w = st.prepare_table_paragraph_column(tac_line_probe, para_idx);
+    if tac_line_probe > 0.0 {
+        let spacing_before = styles
+            .para_styles
+            .get(para.para_shape_id as usize)
+            .map_or(0.0, |style| style.spacing_before);
+        st.resolve_computed_float_table_line(para_idx, spacing_before, tac_line_probe);
+    }
     if st.place_mixed_host_line(para_idx, para, styles, measured_tables, engine.dpi) {
         return Ok(());
     }

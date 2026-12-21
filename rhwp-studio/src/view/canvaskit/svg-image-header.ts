@@ -129,9 +129,17 @@ export function parseSvgImageHeader(bytes: Uint8Array): EncodedImageHeader | nul
   }
 
   const dimensions = resolveSvgDimensions(width, height, viewBox);
-  return dimensions === null
-    ? null
-    : { format: 'svg', width: dimensions[0], height: dimensions[1] };
+  if (!dimensions) return null;
+  // 자원 한도는 올림한 픽셀 수로 검사하고 실제 디코딩은 두 축의 반올림 결과도 허용한다.
+  const header: EncodedImageHeader = {
+    format: 'svg', width: Math.ceil(dimensions[0]), height: Math.ceil(dimensions[1]),
+  };
+  const roundedWidth = Math.round(dimensions[0]);
+  const roundedHeight = Math.round(dimensions[1]);
+  if (roundedWidth !== header.width || roundedHeight !== header.height) {
+    header.roundedSvgSize = { width: roundedWidth, height: roundedHeight };
+  }
+  return header;
 }
 
 /** Build admission-only text; the decoder still receives the original bytes.
@@ -289,5 +297,5 @@ function resolveSvgDimensions(
 }
 
 function finiteSvgDimension(value: number): number | null {
-  return Number.isFinite(value) && value > 0 && value <= 0xffffffff ? Math.ceil(value) : null;
+  return Number.isFinite(value) && value > 0 && value <= 0xffffffff ? value : null;
 }

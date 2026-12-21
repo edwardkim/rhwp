@@ -34,7 +34,8 @@ export const defaultShortcuts: [ShortcutDef, string][] = [
   [{ key: 'ㅜ', alt: true }, 'file:new-doc'],
   [{ key: 'o', ctrl: true }, 'file:open'],
   [{ key: 'ㅐ', ctrl: true }, 'file:open'],
-  [{ key: 's', ctrl: true }, 'file:save'],
+  // 놓치면 브라우저의 페이지 저장(HTML)이 열리므로 한글 IME('ㄴ'/Process)도 물리 KeyS로 잡는다.
+  [{ key: 's', code: 'KeyS', ctrl: true }, 'file:save'],
   // [Task #833] Ctrl+Shift+S → 다른 이름으로 저장 (한글 IME 'ㄴ'/Process 도 함께).
   [{ key: 's', code: 'KeyS', ctrl: true, shift: true }, 'file:save-as'],
   [{ key: 'ㄴ', ctrl: true, shift: true }, 'file:save-as'],

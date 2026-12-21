@@ -1,0 +1,385 @@
+{
+  "base": "0aff2078838df9bcac115b68f3d9997b5fe1884f",
+  "code_head": "c5747177cc4cead3b305d25d86a717aa27966d77",
+  "full_nextest": {
+    "pass": 15524,
+    "fail": 0,
+    "skipped": 43,
+    "slow": 2,
+    "seconds": 725.037,
+    "isolated_minimal_fonts": true
+  },
+  "skia": {
+    "pass": 4257,
+    "fail": 0,
+    "modules": [
+      {
+        "module": "native-skia-lib",
+        "pass": 4037,
+        "fail": 0,
+        "ignored": 11
+      },
+      {
+        "module": "skia-cli_exit_codes_native",
+        "pass": 3,
+        "fail": 0,
+        "ignored": 0
+      },
+      {
+        "module": "skia-issue_1144_native",
+        "pass": 1,
+        "fail": 0,
+        "ignored": 0
+      },
+      {
+        "module": "skia-issue_2083_hide_fill_page_background",
+        "pass": 1,
+        "fail": 0,
+        "ignored": 0
+      },
+      {
+        "module": "skia-issue_2225_missing_picture_placeholder",
+        "pass": 2,
+        "fail": 0,
+        "ignored": 0
+      },
+      {
+        "module": "skia-issue_2292_chart_png_clip",
+        "pass": 1,
+        "fail": 0,
+        "ignored": 0
+      },
+      {
+        "module": "skia-issue_2293_chart_png_text",
+        "pass": 2,
+        "fail": 0,
+        "ignored": 0
+      },
+      {
+        "module": "skia-issue_4961_font_decision_trace",
+        "pass": 12,
+        "fail": 0,
+        "ignored": 0
+      },
+      {
+        "module": "skia-issue_536_native_region_cache",
+        "pass": 48,
+        "fail": 0,
+        "ignored": 0
+      },
+      {
+        "module": "skia-issue_7820_sixel_contract",
+        "pass": 7,
+        "fail": 0,
+        "ignored": 0
+      },
+      {
+        "module": "skia-issue_7902_original_frame_and_content",
+        "pass": 7,
+        "fail": 0,
+        "ignored": 0
+      },
+      {
+        "module": "skia-issue_7950_pdf_paint",
+        "pass": 4,
+        "fail": 0,
+        "ignored": 0
+      },
+      {
+        "module": "skia-issue_8150_kitty_contract",
+        "pass": 8,
+        "fail": 0,
+        "ignored": 0
+      },
+      {
+        "module": "skia-issue_8153_opaque_mixed_axis_image_sampling",
+        "pass": 2,
+        "fail": 0,
+        "ignored": 0
+      },
+      {
+        "module": "skia-issue_8153_print_glyph_geometry",
+        "pass": 9,
+        "fail": 0,
+        "ignored": 0
+      },
+      {
+        "module": "skia-issue_8153_symbol_fallback",
+        "pass": 2,
+        "fail": 0,
+        "ignored": 0
+      },
+      {
+        "module": "skia-issue_8160_hwp2022_paragraph_relations",
+        "pass": 4,
+        "fail": 0,
+        "ignored": 0
+      },
+      {
+        "module": "skia-native_fractional_glyph_origin",
+        "pass": 7,
+        "fail": 0,
+        "ignored": 0
+      },
+      {
+        "module": "skia-render_p37_direct_pdf_export",
+        "pass": 51,
+        "fail": 0,
+        "ignored": 0
+      },
+      {
+        "module": "skia-skia_host_surface",
+        "pass": 13,
+        "fail": 0,
+        "ignored": 0
+      },
+      {
+        "module": "skia-skia_native_glyph_replay",
+        "pass": 26,
+        "fail": 0,
+        "ignored": 0
+      },
+      {
+        "module": "skia-skia_region_plan",
+        "pass": 10,
+        "fail": 0,
+        "ignored": 0
+      }
+    ]
+  },
+  "local_gates": [
+    {
+      "name": "focused",
+      "exit": 0,
+      "seconds": 558.76
+    },
+    {
+      "name": "full-nextest",
+      "exit": 0,
+      "seconds": 733.05
+    },
+    {
+      "name": "fmt",
+      "exit": 0,
+      "seconds": 14.9
+    },
+    {
+      "name": "root-clippy",
+      "exit": 0,
+      "seconds": 110.68
+    },
+    {
+      "name": "wasm-clippy",
+      "exit": 0,
+      "seconds": 67.31
+    },
+    {
+      "name": "workspace-build",
+      "exit": 0,
+      "seconds": 116.96
+    },
+    {
+      "name": "workspace-clippy",
+      "exit": 0,
+      "seconds": 103.31
+    },
+    {
+      "name": "manifest",
+      "exit": 0,
+      "seconds": 1.07
+    },
+    {
+      "name": "unit-tiers",
+      "exit": 0,
+      "seconds": 24.71
+    },
+    {
+      "name": "native-skia-lib",
+      "exit": 0,
+      "seconds": 242.26
+    },
+    {
+      "name": "skia-cli_exit_codes_native",
+      "exit": 0,
+      "seconds": 248.75
+    },
+    {
+      "name": "skia-issue_1144_native",
+      "exit": 0,
+      "seconds": 6.42
+    },
+    {
+      "name": "skia-issue_2225_missing_picture_placeholder",
+      "exit": 0,
+      "seconds": 17.95
+    },
+    {
+      "name": "skia-render_p37_direct_pdf_export",
+      "exit": 0,
+      "seconds": 2.68
+    },
+    {
+      "name": "skia-issue_7950_pdf_paint",
+      "exit": 0,
+      "seconds": 13.98
+    },
+    {
+      "name": "skia-issue_2083_hide_fill_page_background",
+      "exit": 0,
+      "seconds": 21.08
+    },
+    {
+      "name": "skia-issue_2292_chart_png_clip",
+      "exit": 0,
+      "seconds": 2.36
+    },
+    {
+      "name": "skia-issue_2293_chart_png_text",
+      "exit": 0,
+      "seconds": 28.06
+    },
+    {
+      "name": "skia-issue_7820_sixel_contract",
+      "exit": 0,
+      "seconds": 19.39
+    },
+    {
+      "name": "skia-issue_8150_kitty_contract",
+      "exit": 0,
+      "seconds": 22.88
+    },
+    {
+      "name": "skia-issue_4961_font_decision_trace",
+      "exit": 0,
+      "seconds": 3.28
+    },
+    {
+      "name": "skia-issue_7902_original_frame_and_content",
+      "exit": 0,
+      "seconds": 12.22
+    },
+    {
+      "name": "skia-issue_8160_hwp2022_paragraph_relations",
+      "exit": 0,
+      "seconds": 26.23
+    },
+    {
+      "name": "skia-native_fractional_glyph_origin",
+      "exit": 0,
+      "seconds": 15.82
+    },
+    {
+      "name": "skia-skia_native_glyph_replay",
+      "exit": 0,
+      "seconds": 26.67
+    },
+    {
+      "name": "skia-issue_8153_opaque_mixed_axis_image_sampling",
+      "exit": 0,
+      "seconds": 26.86
+    },
+    {
+      "name": "skia-issue_8153_print_glyph_geometry",
+      "exit": 0,
+      "seconds": 24.0
+    },
+    {
+      "name": "skia-issue_8153_symbol_fallback",
+      "exit": 0,
+      "seconds": 18.85
+    },
+    {
+      "name": "skia-issue_536_native_region_cache",
+      "exit": 0,
+      "seconds": 17.09
+    },
+    {
+      "name": "skia-skia_region_plan",
+      "exit": 0,
+      "seconds": 12.04
+    },
+    {
+      "name": "skia-skia_host_surface",
+      "exit": 0,
+      "seconds": 15.12
+    }
+  ],
+  "build": {
+    "rhwp": "b657262a20b0d9d3be23051a5793e3172fa4e4e193f3b4d35064528c917fcb27",
+    "pkg/rhwp_bg.wasm": "e415e340e05b6a463505f72f6005215791025240976da514923991e255bc9070",
+    "pkg/rhwp.js": "ac1d85a0471c20b3929d06c49e199b40c0819c4ffaf389a08b1fd73b31b9abee"
+  },
+  "protected_total_comparisons": 5264,
+  "protected_reuse": {
+    "render_build_source": "d9eef0ba22be804f66ee91a46a2bd2f99faa906c",
+    "code_head": "72c093e10749fad5c7e593ee850fcaab1091c61d",
+    "changed_product_paths": [
+      "src/model/table.rs"
+    ],
+    "change_scope": "Table::split_cell_into, private position_column_split_plan, ColumnSplitPlan; changes reached only from editing calls",
+    "render_diff_sha256": "bac2b3a34290c7a51f0a3bdea43936d9d4a95d7b1c6b74a033acc205873efd3f",
+    "prior_binary_hashes": {
+      "rhwp": "ae4db00961699de64485b2e9759f8d42d3d2e2bea99cf7f737153307329be4b7",
+      "pkg/rhwp_bg.wasm": "b9713739a04f992c4c4639e9199f7fdee588b1c47deac47980fcb1ccf3fb086a",
+      "pkg/rhwp.js": "ac1d85a0471c20b3929d06c49e199b40c0819c4ffaf389a08b1fd73b31b9abee"
+    },
+    "followup": [
+      {
+        "backend": "native",
+        "key": "nested",
+        "pages": 17,
+        "different_png_pages": [],
+        "tsv_equal": true
+      },
+      {
+        "backend": "native",
+        "key": "issue7905",
+        "pages": 6,
+        "different_png_pages": [],
+        "tsv_equal": true
+      },
+      {
+        "backend": "wasm",
+        "key": "nested",
+        "pages": 17,
+        "different_png_pages": [],
+        "tsv_equal": true
+      },
+      {
+        "backend": "wasm",
+        "key": "issue7905",
+        "pages": 6,
+        "different_png_pages": [],
+        "tsv_equal": true
+      }
+    ],
+    "final_binary_hashes": {
+      "rhwp": "b657262a20b0d9d3be23051a5793e3172fa4e4e193f3b4d35064528c917fcb27",
+      "pkg/rhwp_bg.wasm": "e415e340e05b6a463505f72f6005215791025240976da514923991e255bc9070",
+      "pkg/rhwp.js": "ac1d85a0471c20b3929d06c49e199b40c0819c4ffaf389a08b1fd73b31b9abee"
+    }
+  },
+  "actual_edit_split": 13,
+  "source_prs": [
+    10501,
+    10510,
+    10512,
+    10513,
+    10514,
+    10516,
+    10517
+  ],
+  "original_10510_native_pages": 5,
+  "original_10510_native_equal_png": 5,
+  "original_10516_pages": 100,
+  "original_10516_declines": 0,
+  "original_10516_equal_png": 100,
+  "studio_canvaskit_after_font": 4,
+  "pdf_reprints": 6,
+  "final_reference_pdf_validation": "reference-reprint-validation.json",
+  "oracle_after_reference_refresh": {
+    "pass": 17,
+    "fail": 0,
+    "binary_sha256": "4557f33a7c3c4ca9171c4f568bf70b6bead9751187d227e22749bda890f79282"
+  }
+}

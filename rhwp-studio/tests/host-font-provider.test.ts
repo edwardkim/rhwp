@@ -188,6 +188,25 @@ test('paint requests prepare declared family fallbacks with the same style and n
   } finally { await setHostFontProvider(null); }
 });
 
+test('#7623 measured scalar supplier is prepared independently of the source run family', async () => {
+  const f = fixture();
+  f.replace({ revision: 'measured-supplier', faces: [...f.snapshot().faces, {
+    id: 'supplied', family: 'Measured Supplier', fullName: 'Measured Supplier Regular',
+    postscriptName: 'MeasuredSupplier-Regular', style: 'Regular', weight: 400, slant: 'normal',
+  }] });
+  const bounds = { x: 0, y: 0, width: 200, height: 100 };
+  const tree: PageLayerTree = { pageWidth: 200, pageHeight: 100,
+    root: { kind: 'leaf', bounds, ops: [{ type: 'textRun', text: '⚪ ', bbox: bounds,
+      style: { fontFamily: 'Host Only' }, glyphPaintFamilies: [[0, 'Measured Supplier']],
+    }] } };
+  try {
+    await setHostFontProvider(f.provider);
+    assert.deepEqual(collectHostFontRequests(tree).map(record => record.hostReference?.face.id),
+      ['regular', 'supplied']);
+    assert.equal(f.reads(), 0);
+  } finally { await setHostFontProvider(null); }
+});
+
 test('Hancom equation glyphs request their actual regular host face without reading bytes', async () => {
   const f = fixture();
   const equationFace = { id: 'equation', family: 'HyhwpEQ', fullName: 'HyhwpEQ',

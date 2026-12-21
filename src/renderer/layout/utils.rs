@@ -417,7 +417,14 @@ pub(crate) fn drawing_to_shape_style(
     //   bit 26-29: 화살표 끝 크기
     //   bit 30:    시작 화살표 채움
     //   bit 31:    끝 화살표 채움
-    let shape_line_type = border.attr & 0x3F;
+    // #8483: $unk의 선 정보는 보존된 원본 도형의 속성이다. 파서가
+    // 공통 속성을 담는 사각형에는 그 선을 그릴 윤곽이 없다. 실제
+    // $rec과 $col의 선, 개체의 배치 영역과 문단은 그대로 유지한다.
+    let shape_line_type = if drawing.shape_attr.ctrl_id == crate::parser::tags::SHAPE_UNKNOWN_ID {
+        0
+    } else {
+        border.attr & 0x3F
+    };
     let (mut stroke_width, mut stroke_color) = if shape_line_type == 0 {
         // 선 종류 "없음" → 테두리 그리지 않음
         (0.0, None)

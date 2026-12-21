@@ -527,6 +527,12 @@ pub struct ActiveFieldInfo {
 }
 
 impl DocumentCore {
+    /// 쪽을 그리는 조판 엔진의 주소 키 메모가 쥔 키 가운데 문서 원본과 정규화 사본
+    /// 밖의 주소 수. 복제본의 주소가 키로 남으면 해제 뒤 다른 개체가 그 값을 읽는다.
+    pub fn layout_memo_keys_outside_source(&self) -> usize {
+        self.layout_engine.memo_keys_outside_source()
+    }
+
     /// 총 페이지 수를 반환한다.
     pub fn page_count(&self) -> u32 {
         self.pagination
@@ -693,10 +699,17 @@ impl DocumentCore {
     }
 
     pub(crate) fn rebuild_resolved_styles(&mut self) -> bool {
-        let equation_frames_changed = crate::renderer::equation::declared_frame::set_generation(
+        let equation_sections = crate::renderer::equation::declared_frame::set_generation(
             &mut self.document,
             self.hangul2024_compat,
         );
+        // 줄을 다시 구성해도 선택 측정에 이전 세대의 셀 높이가 남을 수 있다.
+        // 수식 소유 구역만 문단과 표를 함께 다시 측정한다.
+        for &index in &equation_sections {
+            if let Some(bits) = self.dirty_paragraphs.get_mut(index) {
+                *bits = None;
+            }
+        }
         // 정규화한 줄과 인라인 프레임은 현재 글꼴 메트릭·DPI에서 파생된다.
         // source revision이 같아도 스타일 재해소 뒤에는 이전 투영을 재사용하지 않는다.
         self.render_normalization.sections.fill_with(|| None);
@@ -711,7 +724,7 @@ impl DocumentCore {
             &mut self.document.sections,
             &self.styles,
         );
-        equation_frames_changed
+        !equation_sections.is_empty()
     }
 
     /// 호환 전환 양방향 모두 2024 쪽의 글꼴 선택으로 저장 줄 변경 대상을 찾는다.

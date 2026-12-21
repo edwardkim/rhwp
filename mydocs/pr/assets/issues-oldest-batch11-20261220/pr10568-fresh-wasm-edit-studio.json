@@ -1,0 +1,1595 @@
+{
+  "native_source_commit": "158bfb2db3a7f4568800aabb18360e33179eb228",
+  "wasm_source_commit": "4f642d980e3c064f6f836b9078751215a4d269d7",
+  "studio_build": "PASS",
+  "studio_e2e": "PASS",
+  "studio_screenshots": [
+    {
+      "name": "issue-9767-height.png",
+      "sha256": "455f1b076eedcd113b2aa0f8e67f1b79949f444ab149b1d0a55f401b68266eba",
+      "matches_prior_committed_png": true
+    },
+    {
+      "name": "issue-9767-nested.png",
+      "sha256": "58f7c505e7a680005dc6f6517edc9f4a99b49f28402ccb5fdfcac505a4abde4c",
+      "matches_prior_committed_png": true
+    },
+    {
+      "name": "issue-9767-width.png",
+      "sha256": "3da4fd1e88767a911e25c9373f9e64e47d7b9858d26633e5bab473b279db408f",
+      "matches_prior_committed_png": true
+    }
+  ],
+  "saved_xml": [
+    {
+      "case": "9767-edited-1.hwpx",
+      "geometry": [
+        3,
+        4,
+        3846,
+        20889,
+        [
+          [
+            0,
+            0,
+            1,
+            1,
+            6463,
+            282
+          ],
+          [
+            0,
+            1,
+            1,
+            1,
+            6463,
+            282
+          ],
+          [
+            0,
+            2,
+            1,
+            2,
+            6463,
+            282
+          ],
+          [
+            1,
+            0,
+            1,
+            1,
+            6463,
+            282
+          ],
+          [
+            1,
+            1,
+            1,
+            2,
+            7213,
+            282
+          ],
+          [
+            1,
+            3,
+            1,
+            1,
+            7213,
+            282
+          ],
+          [
+            2,
+            0,
+            1,
+            1,
+            6463,
+            282
+          ],
+          [
+            2,
+            1,
+            1,
+            2,
+            7213,
+            282
+          ],
+          [
+            2,
+            3,
+            1,
+            1,
+            7213,
+            282
+          ]
+        ]
+      ]
+    },
+    {
+      "case": "9767-edited-2.hwpx",
+      "geometry": [
+        3,
+        4,
+        3846,
+        20889,
+        [
+          [
+            0,
+            0,
+            1,
+            1,
+            6463,
+            282
+          ],
+          [
+            0,
+            1,
+            1,
+            1,
+            6463,
+            282
+          ],
+          [
+            0,
+            2,
+            1,
+            2,
+            6463,
+            282
+          ],
+          [
+            1,
+            0,
+            1,
+            1,
+            6463,
+            282
+          ],
+          [
+            1,
+            1,
+            1,
+            2,
+            7213,
+            282
+          ],
+          [
+            1,
+            3,
+            1,
+            1,
+            7213,
+            282
+          ],
+          [
+            2,
+            0,
+            1,
+            1,
+            6463,
+            282
+          ],
+          [
+            2,
+            1,
+            1,
+            2,
+            7213,
+            282
+          ],
+          [
+            2,
+            3,
+            1,
+            1,
+            7213,
+            282
+          ]
+        ]
+      ]
+    },
+    {
+      "case": "9767-edited-from-hwp-1.hwpx",
+      "geometry": [
+        3,
+        4,
+        3846,
+        20889,
+        [
+          [
+            0,
+            0,
+            1,
+            1,
+            6463,
+            282
+          ],
+          [
+            0,
+            1,
+            1,
+            1,
+            6463,
+            282
+          ],
+          [
+            0,
+            2,
+            1,
+            2,
+            6463,
+            282
+          ],
+          [
+            1,
+            0,
+            1,
+            1,
+            6463,
+            282
+          ],
+          [
+            1,
+            1,
+            1,
+            2,
+            7213,
+            282
+          ],
+          [
+            1,
+            3,
+            1,
+            1,
+            7213,
+            282
+          ],
+          [
+            2,
+            0,
+            1,
+            1,
+            6463,
+            282
+          ],
+          [
+            2,
+            1,
+            1,
+            2,
+            7213,
+            282
+          ],
+          [
+            2,
+            3,
+            1,
+            1,
+            7213,
+            282
+          ]
+        ]
+      ]
+    },
+    {
+      "case": "9767-edited-from-hwp-2.hwpx",
+      "geometry": [
+        3,
+        4,
+        3846,
+        20889,
+        [
+          [
+            0,
+            0,
+            1,
+            1,
+            6463,
+            282
+          ],
+          [
+            0,
+            1,
+            1,
+            1,
+            6463,
+            282
+          ],
+          [
+            0,
+            2,
+            1,
+            2,
+            6463,
+            282
+          ],
+          [
+            1,
+            0,
+            1,
+            1,
+            6463,
+            282
+          ],
+          [
+            1,
+            1,
+            1,
+            2,
+            7213,
+            282
+          ],
+          [
+            1,
+            3,
+            1,
+            1,
+            7213,
+            282
+          ],
+          [
+            2,
+            0,
+            1,
+            1,
+            6463,
+            282
+          ],
+          [
+            2,
+            1,
+            1,
+            2,
+            7213,
+            282
+          ],
+          [
+            2,
+            3,
+            1,
+            1,
+            7213,
+            282
+          ]
+        ]
+      ]
+    },
+    {
+      "case": "9749-edited-1.hwpx",
+      "cell_height": "282",
+      "flow_with_text": "1",
+      "table_height": "3846"
+    },
+    {
+      "case": "9749-edited-2.hwpx",
+      "cell_height": "282",
+      "flow_with_text": "1",
+      "table_height": "3846"
+    },
+    {
+      "case": "9749-edited-from-hwp-1.hwpx",
+      "cell_height": "282",
+      "flow_with_text": "1",
+      "table_height": "3846"
+    },
+    {
+      "case": "9749-edited-from-hwp-2.hwpx",
+      "cell_height": "282",
+      "flow_with_text": "1",
+      "table_height": "3846"
+    },
+    {
+      "case": "9803-above.hwpx",
+      "geometry": [
+        3,
+        2,
+        10458,
+        41954,
+        [
+          [
+            0,
+            0,
+            1,
+            1,
+            20977,
+            282
+          ],
+          [
+            0,
+            1,
+            1,
+            1,
+            20977,
+            282
+          ],
+          [
+            1,
+            0,
+            1,
+            1,
+            20977,
+            282
+          ],
+          [
+            1,
+            1,
+            1,
+            1,
+            20977,
+            282
+          ],
+          [
+            2,
+            0,
+            1,
+            1,
+            20977,
+            282
+          ],
+          [
+            2,
+            1,
+            1,
+            1,
+            20977,
+            282
+          ]
+        ]
+      ]
+    },
+    {
+      "case": "9803-below.hwpx",
+      "geometry": [
+        3,
+        2,
+        10458,
+        41954,
+        [
+          [
+            0,
+            0,
+            1,
+            1,
+            20977,
+            282
+          ],
+          [
+            0,
+            1,
+            1,
+            1,
+            20977,
+            282
+          ],
+          [
+            1,
+            0,
+            1,
+            1,
+            20977,
+            282
+          ],
+          [
+            1,
+            1,
+            1,
+            1,
+            20977,
+            282
+          ],
+          [
+            2,
+            0,
+            1,
+            1,
+            20977,
+            282
+          ],
+          [
+            2,
+            1,
+            1,
+            1,
+            20977,
+            282
+          ]
+        ]
+      ]
+    },
+    {
+      "case": "9803-twice.hwpx",
+      "geometry": [
+        4,
+        2,
+        11740,
+        41954,
+        [
+          [
+            0,
+            0,
+            1,
+            1,
+            20977,
+            282
+          ],
+          [
+            0,
+            1,
+            1,
+            1,
+            20977,
+            282
+          ],
+          [
+            1,
+            0,
+            1,
+            1,
+            20977,
+            282
+          ],
+          [
+            1,
+            1,
+            1,
+            1,
+            20977,
+            282
+          ],
+          [
+            2,
+            0,
+            1,
+            1,
+            20977,
+            282
+          ],
+          [
+            2,
+            1,
+            1,
+            1,
+            20977,
+            282
+          ],
+          [
+            3,
+            0,
+            1,
+            1,
+            20977,
+            282
+          ],
+          [
+            3,
+            1,
+            1,
+            1,
+            20977,
+            282
+          ]
+        ]
+      ]
+    },
+    {
+      "case": "9803-delete.hwpx",
+      "geometry": [
+        1,
+        2,
+        1282,
+        41954,
+        [
+          [
+            0,
+            0,
+            1,
+            1,
+            20977,
+            282
+          ],
+          [
+            0,
+            1,
+            1,
+            1,
+            20977,
+            282
+          ]
+        ]
+      ]
+    },
+    {
+      "case": "9803-split.hwpx",
+      "geometry": [
+        3,
+        2,
+        9176,
+        41954,
+        [
+          [
+            0,
+            0,
+            2,
+            1,
+            20977,
+            282
+          ],
+          [
+            0,
+            1,
+            1,
+            1,
+            20977,
+            1282
+          ],
+          [
+            1,
+            1,
+            1,
+            1,
+            20977,
+            6612
+          ],
+          [
+            2,
+            0,
+            1,
+            1,
+            20977,
+            282
+          ],
+          [
+            2,
+            1,
+            1,
+            1,
+            20977,
+            282
+          ]
+        ]
+      ]
+    },
+    {
+      "case": "9803-merge.hwpx",
+      "geometry": [
+        1,
+        1,
+        12694,
+        41954,
+        [
+          [
+            0,
+            0,
+            1,
+            1,
+            41954,
+            564
+          ]
+        ]
+      ]
+    }
+  ],
+  "wasm_api": {
+    "9630-original": [
+      {
+        "name": "original-1",
+        "stages": {
+          "edited": {
+            "fields": [
+              {
+                "fieldId": 1,
+                "fieldType": "hyperlink",
+                "cellField": false,
+                "name": "",
+                "guide": "",
+                "command": "https\\://example.com/a;1;0;0;",
+                "value": "",
+                "location": {
+                  "sectionIndex": 0,
+                  "paraIndex": 0
+                },
+                "startCharIdx": 0,
+                "endCharIdx": 0,
+                "editableInForm": false,
+                "listId": 0,
+                "paraInList": 0,
+                "startPos": 24,
+                "endPos": 24,
+                "controlIndex": 2
+              }
+            ],
+            "memos": []
+          },
+          "Hwp1": {
+            "fields": [
+              {
+                "fieldId": 1,
+                "fieldType": "hyperlink",
+                "cellField": false,
+                "name": "",
+                "guide": "",
+                "command": "https\\://example.com/a;1;0;0;",
+                "value": "",
+                "location": {
+                  "sectionIndex": 0,
+                  "paraIndex": 0
+                },
+                "startCharIdx": 0,
+                "endCharIdx": 0,
+                "editableInForm": false,
+                "listId": 0,
+                "paraInList": 0,
+                "startPos": 24,
+                "endPos": 24,
+                "controlIndex": 2
+              }
+            ],
+            "memos": []
+          },
+          "Hwp2": {
+            "fields": [
+              {
+                "fieldId": 1,
+                "fieldType": "hyperlink",
+                "cellField": false,
+                "name": "",
+                "guide": "",
+                "command": "https\\://example.com/a;1;0;0;",
+                "value": "",
+                "location": {
+                  "sectionIndex": 0,
+                  "paraIndex": 0
+                },
+                "startCharIdx": 0,
+                "endCharIdx": 0,
+                "editableInForm": false,
+                "listId": 0,
+                "paraInList": 0,
+                "startPos": 24,
+                "endPos": 24,
+                "controlIndex": 2
+              }
+            ],
+            "memos": []
+          },
+          "Hwpx1": {
+            "fields": [
+              {
+                "fieldId": 1,
+                "fieldType": "hyperlink",
+                "cellField": false,
+                "name": "",
+                "guide": "",
+                "command": "https\\://example.com/a;1;0;0;",
+                "value": "",
+                "location": {
+                  "sectionIndex": 0,
+                  "paraIndex": 0
+                },
+                "startCharIdx": 0,
+                "endCharIdx": 0,
+                "editableInForm": false,
+                "listId": 0,
+                "paraInList": 0,
+                "startPos": 24,
+                "endPos": 24,
+                "controlIndex": 2
+              }
+            ],
+            "memos": []
+          },
+          "Hwpx2": {
+            "fields": [
+              {
+                "fieldId": 1,
+                "fieldType": "hyperlink",
+                "cellField": false,
+                "name": "",
+                "guide": "",
+                "command": "https\\://example.com/a;1;0;0;",
+                "value": "",
+                "location": {
+                  "sectionIndex": 0,
+                  "paraIndex": 0
+                },
+                "startCharIdx": 0,
+                "endCharIdx": 0,
+                "editableInForm": false,
+                "listId": 0,
+                "paraInList": 0,
+                "startPos": 24,
+                "endPos": 24,
+                "controlIndex": 2
+              }
+            ],
+            "memos": []
+          }
+        }
+      },
+      {
+        "name": "original-2",
+        "stages": {
+          "edited": {
+            "fields": [
+              {
+                "fieldId": 1,
+                "fieldType": "hyperlink",
+                "cellField": false,
+                "name": "",
+                "guide": "",
+                "command": "https\\://example.com/2;1;0;0;",
+                "value": "",
+                "location": {
+                  "sectionIndex": 0,
+                  "paraIndex": 1
+                },
+                "startCharIdx": 2,
+                "endCharIdx": 2,
+                "editableInForm": false,
+                "listId": 0,
+                "paraInList": 1,
+                "startPos": 18,
+                "endPos": 18,
+                "controlIndex": 1
+              }
+            ],
+            "memos": []
+          },
+          "Hwp1": {
+            "fields": [
+              {
+                "fieldId": 1,
+                "fieldType": "hyperlink",
+                "cellField": false,
+                "name": "",
+                "guide": "",
+                "command": "https\\://example.com/2;1;0;0;",
+                "value": "",
+                "location": {
+                  "sectionIndex": 0,
+                  "paraIndex": 1
+                },
+                "startCharIdx": 2,
+                "endCharIdx": 2,
+                "editableInForm": false,
+                "listId": 0,
+                "paraInList": 1,
+                "startPos": 18,
+                "endPos": 18,
+                "controlIndex": 1
+              }
+            ],
+            "memos": []
+          },
+          "Hwp2": {
+            "fields": [
+              {
+                "fieldId": 1,
+                "fieldType": "hyperlink",
+                "cellField": false,
+                "name": "",
+                "guide": "",
+                "command": "https\\://example.com/2;1;0;0;",
+                "value": "",
+                "location": {
+                  "sectionIndex": 0,
+                  "paraIndex": 1
+                },
+                "startCharIdx": 2,
+                "endCharIdx": 2,
+                "editableInForm": false,
+                "listId": 0,
+                "paraInList": 1,
+                "startPos": 18,
+                "endPos": 18,
+                "controlIndex": 1
+              }
+            ],
+            "memos": []
+          },
+          "Hwpx1": {
+            "fields": [
+              {
+                "fieldId": 1,
+                "fieldType": "hyperlink",
+                "cellField": false,
+                "name": "",
+                "guide": "",
+                "command": "https\\://example.com/2;1;0;0;",
+                "value": "",
+                "location": {
+                  "sectionIndex": 0,
+                  "paraIndex": 1
+                },
+                "startCharIdx": 2,
+                "endCharIdx": 2,
+                "editableInForm": false,
+                "listId": 0,
+                "paraInList": 1,
+                "startPos": 18,
+                "endPos": 18,
+                "controlIndex": 1
+              }
+            ],
+            "memos": []
+          },
+          "Hwpx2": {
+            "fields": [
+              {
+                "fieldId": 1,
+                "fieldType": "hyperlink",
+                "cellField": false,
+                "name": "",
+                "guide": "",
+                "command": "https\\://example.com/2;1;0;0;",
+                "value": "",
+                "location": {
+                  "sectionIndex": 0,
+                  "paraIndex": 1
+                },
+                "startCharIdx": 2,
+                "endCharIdx": 2,
+                "editableInForm": false,
+                "listId": 0,
+                "paraInList": 1,
+                "startPos": 18,
+                "endPos": 18,
+                "controlIndex": 1
+              }
+            ],
+            "memos": []
+          }
+        }
+      },
+      {
+        "name": "original-3",
+        "stages": {
+          "edited": {
+            "fields": [
+              {
+                "fieldId": 1,
+                "fieldType": "hyperlink",
+                "cellField": false,
+                "name": "",
+                "guide": "",
+                "command": "https\\://example.com/9;1;0;0;",
+                "value": "",
+                "location": {
+                  "sectionIndex": 0,
+                  "paraIndex": 0
+                },
+                "startCharIdx": 0,
+                "endCharIdx": 0,
+                "editableInForm": false,
+                "listId": 0,
+                "paraInList": 0,
+                "startPos": 24,
+                "endPos": 24,
+                "controlIndex": 2
+              }
+            ],
+            "memos": []
+          },
+          "Hwp1": {
+            "fields": [
+              {
+                "fieldId": 1,
+                "fieldType": "hyperlink",
+                "cellField": false,
+                "name": "",
+                "guide": "",
+                "command": "https\\://example.com/9;1;0;0;",
+                "value": "",
+                "location": {
+                  "sectionIndex": 0,
+                  "paraIndex": 0
+                },
+                "startCharIdx": 0,
+                "endCharIdx": 0,
+                "editableInForm": false,
+                "listId": 0,
+                "paraInList": 0,
+                "startPos": 24,
+                "endPos": 24,
+                "controlIndex": 2
+              }
+            ],
+            "memos": []
+          },
+          "Hwp2": {
+            "fields": [
+              {
+                "fieldId": 1,
+                "fieldType": "hyperlink",
+                "cellField": false,
+                "name": "",
+                "guide": "",
+                "command": "https\\://example.com/9;1;0;0;",
+                "value": "",
+                "location": {
+                  "sectionIndex": 0,
+                  "paraIndex": 0
+                },
+                "startCharIdx": 0,
+                "endCharIdx": 0,
+                "editableInForm": false,
+                "listId": 0,
+                "paraInList": 0,
+                "startPos": 24,
+                "endPos": 24,
+                "controlIndex": 2
+              }
+            ],
+            "memos": []
+          },
+          "Hwpx1": {
+            "fields": [
+              {
+                "fieldId": 1,
+                "fieldType": "hyperlink",
+                "cellField": false,
+                "name": "",
+                "guide": "",
+                "command": "https\\://example.com/9;1;0;0;",
+                "value": "",
+                "location": {
+                  "sectionIndex": 0,
+                  "paraIndex": 0
+                },
+                "startCharIdx": 0,
+                "endCharIdx": 0,
+                "editableInForm": false,
+                "listId": 0,
+                "paraInList": 0,
+                "startPos": 24,
+                "endPos": 24,
+                "controlIndex": 2
+              }
+            ],
+            "memos": []
+          },
+          "Hwpx2": {
+            "fields": [
+              {
+                "fieldId": 1,
+                "fieldType": "hyperlink",
+                "cellField": false,
+                "name": "",
+                "guide": "",
+                "command": "https\\://example.com/9;1;0;0;",
+                "value": "",
+                "location": {
+                  "sectionIndex": 0,
+                  "paraIndex": 0
+                },
+                "startCharIdx": 0,
+                "endCharIdx": 0,
+                "editableInForm": false,
+                "listId": 0,
+                "paraInList": 0,
+                "startPos": 24,
+                "endPos": 24,
+                "controlIndex": 2
+              }
+            ],
+            "memos": []
+          }
+        }
+      },
+      {
+        "name": "overlap",
+        "stages": {
+          "edited": {
+            "fields": [
+              {
+                "fieldId": 1,
+                "fieldType": "hyperlink",
+                "cellField": false,
+                "name": "",
+                "guide": "",
+                "command": "https\\://example.com/a;1;0;0;",
+                "value": "링크",
+                "location": {
+                  "sectionIndex": 0,
+                  "paraIndex": 0
+                },
+                "startCharIdx": 3,
+                "endCharIdx": 5,
+                "editableInForm": false,
+                "listId": 0,
+                "paraInList": 0,
+                "startPos": 27,
+                "endPos": 29,
+                "controlIndex": 2
+              },
+              {
+                "fieldId": 2,
+                "fieldType": "memo",
+                "cellField": false,
+                "name": "",
+                "guide": "",
+                "command": "MEMO/65535/1/758881312/31297678/a/\\;;",
+                "value": "크 메",
+                "location": {
+                  "sectionIndex": 0,
+                  "paraIndex": 0
+                },
+                "startCharIdx": 4,
+                "endCharIdx": 7,
+                "editableInForm": true,
+                "listId": 0,
+                "paraInList": 0,
+                "startPos": 36,
+                "endPos": 39,
+                "controlIndex": 3
+              }
+            ],
+            "memos": [
+              {
+                "id": 2,
+                "index": 1,
+                "parentId": null,
+                "author": "a",
+                "date": "2026-12-20T14:27:00.962Z",
+                "text": "m",
+                "place": "body",
+                "sectionIndex": 0,
+                "paraIndex": 0,
+                "startCharIdx": 4,
+                "endCharIdx": 7,
+                "path": null,
+                "page": 1,
+                "editable": true,
+                "readOnlyReason": null
+              }
+            ]
+          },
+          "Hwp1": {
+            "fields": [
+              {
+                "fieldId": 1,
+                "fieldType": "hyperlink",
+                "cellField": false,
+                "name": "",
+                "guide": "",
+                "command": "https\\://example.com/a;1;0;0;",
+                "value": "링크",
+                "location": {
+                  "sectionIndex": 0,
+                  "paraIndex": 0
+                },
+                "startCharIdx": 3,
+                "endCharIdx": 5,
+                "editableInForm": false,
+                "listId": 0,
+                "paraInList": 0,
+                "startPos": 27,
+                "endPos": 29,
+                "controlIndex": 2
+              },
+              {
+                "fieldId": 2,
+                "fieldType": "memo",
+                "cellField": false,
+                "name": "",
+                "guide": "",
+                "command": "MEMO/65535/1/758881312/31297678/a/\\;;",
+                "value": "크 메",
+                "location": {
+                  "sectionIndex": 0,
+                  "paraIndex": 0
+                },
+                "startCharIdx": 4,
+                "endCharIdx": 7,
+                "editableInForm": true,
+                "listId": 0,
+                "paraInList": 0,
+                "startPos": 36,
+                "endPos": 39,
+                "controlIndex": 3
+              }
+            ],
+            "memos": [
+              {
+                "id": 2,
+                "index": 1,
+                "parentId": null,
+                "author": "a",
+                "date": "2026-12-20T14:27:00.962Z",
+                "text": "m",
+                "place": "body",
+                "sectionIndex": 0,
+                "paraIndex": 0,
+                "startCharIdx": 4,
+                "endCharIdx": 7,
+                "path": null,
+                "page": 1,
+                "editable": true,
+                "readOnlyReason": null
+              }
+            ]
+          },
+          "Hwp2": {
+            "fields": [
+              {
+                "fieldId": 1,
+                "fieldType": "hyperlink",
+                "cellField": false,
+                "name": "",
+                "guide": "",
+                "command": "https\\://example.com/a;1;0;0;",
+                "value": "링크",
+                "location": {
+                  "sectionIndex": 0,
+                  "paraIndex": 0
+                },
+                "startCharIdx": 3,
+                "endCharIdx": 5,
+                "editableInForm": false,
+                "listId": 0,
+                "paraInList": 0,
+                "startPos": 27,
+                "endPos": 29,
+                "controlIndex": 2
+              },
+              {
+                "fieldId": 2,
+                "fieldType": "memo",
+                "cellField": false,
+                "name": "",
+                "guide": "",
+                "command": "MEMO/65535/1/758881312/31297678/a/\\;;",
+                "value": "크 메",
+                "location": {
+                  "sectionIndex": 0,
+                  "paraIndex": 0
+                },
+                "startCharIdx": 4,
+                "endCharIdx": 7,
+                "editableInForm": true,
+                "listId": 0,
+                "paraInList": 0,
+                "startPos": 36,
+                "endPos": 39,
+                "controlIndex": 3
+              }
+            ],
+            "memos": [
+              {
+                "id": 2,
+                "index": 1,
+                "parentId": null,
+                "author": "a",
+                "date": "2026-12-20T14:27:00.962Z",
+                "text": "m",
+                "place": "body",
+                "sectionIndex": 0,
+                "paraIndex": 0,
+                "startCharIdx": 4,
+                "endCharIdx": 7,
+                "path": null,
+                "page": 1,
+                "editable": true,
+                "readOnlyReason": null
+              }
+            ]
+          },
+          "Hwpx1": {
+            "fields": [
+              {
+                "fieldId": 1,
+                "fieldType": "hyperlink",
+                "cellField": false,
+                "name": "",
+                "guide": "",
+                "command": "https\\://example.com/a;1;0;0;",
+                "value": "링크",
+                "location": {
+                  "sectionIndex": 0,
+                  "paraIndex": 0
+                },
+                "startCharIdx": 3,
+                "endCharIdx": 5,
+                "editableInForm": false,
+                "listId": 0,
+                "paraInList": 0,
+                "startPos": 27,
+                "endPos": 29,
+                "controlIndex": 2
+              },
+              {
+                "fieldId": 2,
+                "fieldType": "memo",
+                "cellField": false,
+                "name": "",
+                "guide": "",
+                "command": "MEMO/65535/1/758881312/31297678/a/\\;;",
+                "value": "크 메",
+                "location": {
+                  "sectionIndex": 0,
+                  "paraIndex": 0
+                },
+                "startCharIdx": 4,
+                "endCharIdx": 7,
+                "editableInForm": true,
+                "listId": 0,
+                "paraInList": 0,
+                "startPos": 36,
+                "endPos": 39,
+                "controlIndex": 3
+              }
+            ],
+            "memos": [
+              {
+                "id": 2,
+                "index": 1,
+                "parentId": null,
+                "author": "a",
+                "date": "2026-12-20T14:27:00.962Z",
+                "text": "m",
+                "place": "body",
+                "sectionIndex": 0,
+                "paraIndex": 0,
+                "startCharIdx": 4,
+                "endCharIdx": 7,
+                "path": null,
+                "page": 1,
+                "editable": true,
+                "readOnlyReason": null
+              }
+            ]
+          },
+          "Hwpx2": {
+            "fields": [
+              {
+                "fieldId": 1,
+                "fieldType": "hyperlink",
+                "cellField": false,
+                "name": "",
+                "guide": "",
+                "command": "https\\://example.com/a;1;0;0;",
+                "value": "링크",
+                "location": {
+                  "sectionIndex": 0,
+                  "paraIndex": 0
+                },
+                "startCharIdx": 3,
+                "endCharIdx": 5,
+                "editableInForm": false,
+                "listId": 0,
+                "paraInList": 0,
+                "startPos": 27,
+                "endPos": 29,
+                "controlIndex": 2
+              },
+              {
+                "fieldId": 2,
+                "fieldType": "memo",
+                "cellField": false,
+                "name": "",
+                "guide": "",
+                "command": "MEMO/65535/1/758881312/31297678/a/\\;;",
+                "value": "크 메",
+                "location": {
+                  "sectionIndex": 0,
+                  "paraIndex": 0
+                },
+                "startCharIdx": 4,
+                "endCharIdx": 7,
+                "editableInForm": true,
+                "listId": 0,
+                "paraInList": 0,
+                "startPos": 36,
+                "endPos": 39,
+                "controlIndex": 3
+              }
+            ],
+            "memos": [
+              {
+                "id": 2,
+                "index": 1,
+                "parentId": null,
+                "author": "a",
+                "date": "2026-12-20T14:27:00.962Z",
+                "text": "m",
+                "place": "body",
+                "sectionIndex": 0,
+                "paraIndex": 0,
+                "startCharIdx": 4,
+                "endCharIdx": 7,
+                "path": null,
+                "page": 1,
+                "editable": true,
+                "readOnlyReason": null
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "9661": [
+      {
+        "issue": 9661,
+        "before": {
+          "width": 59528,
+          "height": 84186,
+          "marginLeft": 8504,
+          "marginRight": 8504,
+          "marginTop": 5668,
+          "marginBottom": 4252,
+          "marginHeader": 4252,
+          "marginFooter": 4252,
+          "marginGutter": 0,
+          "landscape": false,
+          "binding": 0
+        },
+        "edited": {
+          "width": 59528,
+          "height": 84186,
+          "marginLeft": 7087,
+          "marginRight": 8504,
+          "marginTop": 5668,
+          "marginBottom": 4252,
+          "marginHeader": 4252,
+          "marginFooter": 4252,
+          "marginGutter": 0,
+          "landscape": true,
+          "binding": 0
+        },
+        "stages": {
+          "Hwp1": {
+            "width": 59528,
+            "height": 84186,
+            "marginLeft": 7087,
+            "marginRight": 8504,
+            "marginTop": 5668,
+            "marginBottom": 4252,
+            "marginHeader": 4252,
+            "marginFooter": 4252,
+            "marginGutter": 0,
+            "landscape": true,
+            "binding": 0
+          },
+          "Hwp2": {
+            "width": 59528,
+            "height": 84186,
+            "marginLeft": 7087,
+            "marginRight": 8504,
+            "marginTop": 5668,
+            "marginBottom": 4252,
+            "marginHeader": 4252,
+            "marginFooter": 4252,
+            "marginGutter": 0,
+            "landscape": true,
+            "binding": 0
+          },
+          "Hwpx1": {
+            "width": 59528,
+            "height": 84186,
+            "marginLeft": 7087,
+            "marginRight": 8504,
+            "marginTop": 5668,
+            "marginBottom": 4252,
+            "marginHeader": 4252,
+            "marginFooter": 4252,
+            "marginGutter": 0,
+            "landscape": true,
+            "binding": 0
+          },
+          "Hwpx2": {
+            "width": 59528,
+            "height": 84186,
+            "marginLeft": 7087,
+            "marginRight": 8504,
+            "marginTop": 5668,
+            "marginBottom": 4252,
+            "marginHeader": 4252,
+            "marginFooter": 4252,
+            "marginGutter": 0,
+            "landscape": true,
+            "binding": 0
+          }
+        }
+      }
+    ],
+    "9749-9767": [
+      {
+        "issue": 9749,
+        "result": {
+          "ok": true,
+          "paraIdx": 1,
+          "controlIdx": 0,
+          "logicalOffset": 2
+        },
+        "changed": {
+          "ok": true
+        }
+      },
+      {
+        "issue": 9767,
+        "result": {
+          "ok": true,
+          "changed": true,
+          "rowCount": 3,
+          "colCount": 4,
+          "cellMap": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ]
+        },
+        "repeat": {
+          "ok": true,
+          "changed": false,
+          "rowCount": 3,
+          "colCount": 4,
+          "cellMap": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ]
+        }
+      }
+    ],
+    "9803": [
+      {
+        "name": "above",
+        "result": "{\"ok\":true,\"rowCount\":3,\"colCount\":2}"
+      },
+      {
+        "name": "below",
+        "result": "{\"ok\":true,\"rowCount\":3,\"colCount\":2}"
+      },
+      {
+        "name": "twice",
+        "result": [
+          "{\"ok\":true,\"rowCount\":3,\"colCount\":2}",
+          "{\"ok\":true,\"rowCount\":4,\"colCount\":2}"
+        ]
+      },
+      {
+        "name": "delete",
+        "result": "{\"ok\":true,\"rowCount\":1,\"colCount\":2}"
+      },
+      {
+        "name": "split",
+        "result": "{\"ok\":true,\"cellCount\":5}"
+      },
+      {
+        "name": "merge",
+        "result": "{\"ok\":true,\"cellCount\":1}"
+      }
+    ],
+    "7536-9803": [
+      {
+        "issue": 7536,
+        "merge": {
+          "ok": true,
+          "cellCount": 1
+        },
+        "split": {
+          "ok": true,
+          "cellCount": 2
+        }
+      },
+      {
+        "issue": 9803,
+        "merge": {
+          "ok": true,
+          "cellCount": 1
+        }
+      }
+    ]
+  }
+}

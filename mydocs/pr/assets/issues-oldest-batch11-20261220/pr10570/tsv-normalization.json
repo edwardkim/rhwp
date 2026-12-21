@@ -1,0 +1,23 @@
+[
+  {
+    "path": "mydocs/pr/assets/nars-mediation-conference/handbook-native.tsv",
+    "submitted_sha256": "280777dbf3a6e56df074f3924abf14042b7badea426ec412d050c4a55e08f6d7",
+    "normalized_sha256": "261cbaa3c053a992e7058701416c4b38fb504bef61e8df22e44e5c5e7fb9a590",
+    "rows": 384,
+    "changed_crlf": 384
+  },
+  {
+    "path": "mydocs/pr/assets/nars-mediation-conference/native.tsv",
+    "submitted_sha256": "123efdd9e1db2fbd0b9bc1fedba82d92c7755d0db5d6c4cef6b0f084006e92c9",
+    "normalized_sha256": "8dc747824f7ae13c33d69bce1021420307a8727de438792283494dff2046830d",
+    "rows": 3,
+    "changed_crlf": 3
+  },
+  {
+    "path": "mydocs/pr/assets/nars-mediation-conference/wasm.tsv",
+    "submitted_sha256": "bfd16a6ea6c99cfefc056b07b573bd3b42efaffa4f380dd5619b428800f34bcf",
+    "normalized_sha256": "55d86c309d72ca675e1aadf1eec767696b61c39f7b06092ee78f56607a811c3a",
+    "rows": 3,
+    "changed_crlf": 3
+  }
+]

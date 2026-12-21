@@ -1,0 +1,122 @@
+[
+  {
+    "page": 56,
+    "name": "BIN0001.bmp",
+    "size": [
+      978,
+      680
+    ],
+    "source_colors": 3361,
+    "source_sha256": "a88d9253d069bcb8b7fd41e0d650e041ca66daf19574c8815c1286e8a4b9107e",
+    "reference_jpeg_quality": 42,
+    "reference_jpeg_sampling": 2,
+    "width_pt": 416.8060073852539,
+    "full_color_print_quality": 42,
+    "matches_quality": true
+  },
+  {
+    "page": 59,
+    "name": "BIN0002.bmp",
+    "size": [
+      373,
+      352
+    ],
+    "source_colors": 943,
+    "source_sha256": "2f7b25b76e9b623ecb491f4cc093bc261b367d3f65e800a87e1827504f5fa9da",
+    "reference_jpeg_quality": 72,
+    "reference_jpeg_sampling": 2,
+    "width_pt": 268.88001251220703,
+    "full_color_print_quality": 72,
+    "matches_quality": true
+  },
+  {
+    "page": 61,
+    "name": "BIN0003.bmp",
+    "size": [
+      1275,
+      544
+    ],
+    "source_colors": 29963,
+    "source_sha256": "cf832258b35d370e24e7c584e3621f41f15d4f6bf03bd969ccb2fa0152ac38b1",
+    "reference_jpeg_quality": 35,
+    "reference_jpeg_sampling": 2,
+    "width_pt": 412.01099014282227,
+    "full_color_print_quality": 35,
+    "matches_quality": true
+  },
+  {
+    "page": 62,
+    "name": "BIN0004.bmp",
+    "size": [
+      570,
+      281
+    ],
+    "source_colors": 1002,
+    "source_sha256": "0044672243331d61d6ef55204be4b6c39fe83b22ebf259c2af70fa0095fc46e8",
+    "reference_jpeg_quality": 67,
+    "reference_jpeg_sampling": 2,
+    "width_pt": 382.04199981689453,
+    "full_color_print_quality": 67,
+    "matches_quality": true
+  },
+  {
+    "page": 63,
+    "name": "BIN0005.bmp",
+    "size": [
+      591,
+      321
+    ],
+    "source_colors": 1319,
+    "source_sha256": "39c48334f24b622db6ff04759bd998cfe2327d5d460099aefe4cc664a27fbf0b",
+    "reference_jpeg_quality": 49,
+    "reference_jpeg_sampling": 2,
+    "width_pt": 424.7179946899414,
+    "full_color_print_quality": 49,
+    "matches_quality": true
+  },
+  {
+    "page": 64,
+    "name": "BIN0006.bmp",
+    "size": [
+      413,
+      359
+    ],
+    "source_colors": 2000,
+    "source_sha256": "9864d0bd7f26b806d419b950607e258eb816c192849ca821b5c10f90571671ca",
+    "reference_jpeg_quality": 56,
+    "reference_jpeg_sampling": 2,
+    "width_pt": 231.47901153564453,
+    "full_color_print_quality": 56,
+    "matches_quality": true
+  },
+  {
+    "page": 66,
+    "name": "BIN0007.bmp",
+    "size": [
+      539,
+      395
+    ],
+    "source_colors": 40721,
+    "source_sha256": "17933e532271d2ffc7f4683fc1100bf05aff3b7fe6754f1716ddcdd4ab4e7a8c",
+    "reference_jpeg_quality": 35,
+    "reference_jpeg_sampling": 2,
+    "width_pt": 175.49697875976562,
+    "full_color_print_quality": 35,
+    "matches_quality": true
+  },
+  {
+    "page": 66,
+    "name": "BIN0008.bmp",
+    "size": [
+      229,
+      233
+    ],
+    "source_colors": 13338,
+    "source_sha256": "b858fc8dc8d0daea35b530a7a8793c6fbd9da27fd8d0654b4a4ac355e85b4298",
+    "reference_jpeg_quality": 51,
+    "reference_jpeg_sampling": 2,
+    "width_pt": 171.42200469970703,
+    "full_color_print_quality": 51,
+    "matches_quality": true
+  }
+]

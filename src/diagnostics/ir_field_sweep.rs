@@ -638,6 +638,7 @@ fn sweep_paragraph(base: &str, a: &Paragraph, b: &Paragraph, out: &mut Divergenc
         rebuilt_source_line_frame: _,
         // 렌더 흐름 투영 전의 원점은 원본 IR 속성이 아니다.
         layout_stored_first_origin: _,
+        layout_owns_row_height: _,
         // 로드 후 재구성된 본문 축의 조판 전용 출처는 원본 IR 비교 대상이 아니다.
         layout_rebased_body_axis: _,
         // [#5961] 저장 lineseg 의 축 보정폭 — 출처 컨테이너가 결정하는 IR 전용 부수
@@ -647,6 +648,9 @@ fn sweep_paragraph(base: &str, a: &Paragraph, b: &Paragraph, out: &mut Divergenc
         text,
         char_offsets,
         literal_figure_spaces,
+        // HWPX 는 짝 없는 서로게이트를 담지 못해 `□` 로 적는다. 두 형식에서 출처가
+        // 정당하게 다르므로 비교하지 않는다. 글자 자체는 text 가 비교한다.
+        unpaired_surrogates: _,
         nb_space_control_indices,
         char_shapes,
         line_segs,

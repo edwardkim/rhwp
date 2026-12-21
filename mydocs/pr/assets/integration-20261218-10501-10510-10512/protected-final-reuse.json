@@ -1,0 +1,49 @@
+{
+  "render_build_source": "d9eef0ba22be804f66ee91a46a2bd2f99faa906c",
+  "code_head": "72c093e10749fad5c7e593ee850fcaab1091c61d",
+  "changed_product_paths": [
+    "src/model/table.rs"
+  ],
+  "change_scope": "Table::split_cell_into, private position_column_split_plan, ColumnSplitPlan; changes reached only from editing calls",
+  "render_diff_sha256": "bac2b3a34290c7a51f0a3bdea43936d9d4a95d7b1c6b74a033acc205873efd3f",
+  "prior_binary_hashes": {
+    "rhwp": "ae4db00961699de64485b2e9759f8d42d3d2e2bea99cf7f737153307329be4b7",
+    "pkg/rhwp_bg.wasm": "b9713739a04f992c4c4639e9199f7fdee588b1c47deac47980fcb1ccf3fb086a",
+    "pkg/rhwp.js": "ac1d85a0471c20b3929d06c49e199b40c0819c4ffaf389a08b1fd73b31b9abee"
+  },
+  "followup": [
+    {
+      "backend": "native",
+      "key": "nested",
+      "pages": 17,
+      "different_png_pages": [],
+      "tsv_equal": true
+    },
+    {
+      "backend": "native",
+      "key": "issue7905",
+      "pages": 6,
+      "different_png_pages": [],
+      "tsv_equal": true
+    },
+    {
+      "backend": "wasm",
+      "key": "nested",
+      "pages": 17,
+      "different_png_pages": [],
+      "tsv_equal": true
+    },
+    {
+      "backend": "wasm",
+      "key": "issue7905",
+      "pages": 6,
+      "different_png_pages": [],
+      "tsv_equal": true
+    }
+  ],
+  "final_binary_hashes": {
+    "rhwp": "b657262a20b0d9d3be23051a5793e3172fa4e4e193f3b4d35064528c917fcb27",
+    "pkg/rhwp_bg.wasm": "e415e340e05b6a463505f72f6005215791025240976da514923991e255bc9070",
+    "pkg/rhwp.js": "ac1d85a0471c20b3929d06c49e199b40c0819c4ffaf389a08b1fd73b31b9abee"
+  }
+}

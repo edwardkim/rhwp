@@ -279,3 +279,37 @@ pub(super) fn project(node: &EqNode, value: &mut LayoutBox, width: f64) -> bool 
     value.width = width;
     true
 }
+
+/// 선택 문자열이 생략된 여러 줄 수식은 가장 긴 행의 전진폭을 공유한다.
+/// 행마다 따로 맞추면 짧은 행의 들여쓰기와 아래첨자 원점이 어긋난다.
+/// 글자 크기와 세로 메트릭은 유지하고 가로 원점과 전진만 선언 좌표계로 옮긴다.
+pub(super) fn project_implicit_rows(value: &mut LayoutBox, width: f64) {
+    fn project_box(value: &mut LayoutBox, scale: f64) {
+        value.x *= scale;
+        value.width *= scale;
+        match &mut value.kind {
+            LayoutKind::HancomGlyphs(run) => {
+                for x in &mut run.positions {
+                    *x *= scale;
+                }
+                run.width *= scale;
+            }
+            LayoutKind::Row(items) => {
+                for item in items {
+                    project_box(item, scale);
+                }
+            }
+            LayoutKind::Subscript { base, sub } => {
+                project_box(base, scale);
+                project_box(sub, scale);
+            }
+            LayoutKind::Color { body, .. } | LayoutKind::FontStyle { body, .. } => {
+                project_box(body, scale);
+            }
+            _ => {}
+        }
+    }
+    if value.width > 0.0 && width > 0.0 {
+        project_box(value, width / value.width);
+    }
+}

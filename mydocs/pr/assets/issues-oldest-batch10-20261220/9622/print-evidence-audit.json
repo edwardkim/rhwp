@@ -1,0 +1,40 @@
+[
+  {
+    "sample": "mydocs/pr/assets/issues-oldest-batch10-20261220/9622/deleteRange.hwp",
+    "pdf": "pdf/issue9622/deleteRange-2020.pdf",
+    "resolverCandidate": false,
+    "status": "candidate",
+    "print": null,
+    "sampleHash": {
+      "state": "match",
+      "recordedSha256": "3d8755b19b20be39b0a396d2d205e1ec3ecb3d9ed7d4c8e024d87eccce05f2c0",
+      "actualSha256": "3d8755b19b20be39b0a396d2d205e1ec3ecb3d9ed7d4c8e024d87eccce05f2c0",
+      "actualBytes": 13824
+    },
+    "pdfHash": {
+      "state": "match",
+      "recordedSha256": "61ab8266462f11fcb491fb9a90ea20356a638ba13c39d9c22c07a24c57bdabb0",
+      "actualSha256": "61ab8266462f11fcb491fb9a90ea20356a638ba13c39d9c22c07a24c57bdabb0",
+      "actualBytes": 71700
+    }
+  },
+  {
+    "sample": "mydocs/pr/assets/issues-oldest-batch10-20261220/9622/deleteText-print-input.hwp",
+    "pdf": "pdf/issue9622/deleteText-2020.pdf",
+    "resolverCandidate": false,
+    "status": "candidate",
+    "print": null,
+    "sampleHash": {
+      "state": "match",
+      "recordedSha256": "19563e89b997ac734c0404dae4c7ec2822d413cd8d4560c49558a4cf39666ac0",
+      "actualSha256": "19563e89b997ac734c0404dae4c7ec2822d413cd8d4560c49558a4cf39666ac0",
+      "actualBytes": 13824
+    },
+    "pdfHash": {
+      "state": "match",
+      "recordedSha256": "df2e52369b4fa59697d0bc682eac1690b44fc1a8a730bbea63578b30e3160ca9",
+      "actualSha256": "df2e52369b4fa59697d0bc682eac1690b44fc1a8a730bbea63578b30e3160ca9",
+      "actualBytes": 71701
+    }
+  }
+]

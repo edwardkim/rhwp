@@ -9,8 +9,8 @@ pub mod state;
 pub mod text;
 
 use super::objects::{Header, LogBrush, LogFontW, LogPen, PointL, RectL, SizeL, XForm};
-pub use bitmap::DibPatternBrush;
 pub use bitmap::StretchDIBits;
+pub use bitmap::{DibPatternBrush, PatternBlt};
 pub use text::ExtTextOut;
 
 /// 파싱된 EMF 레코드.
@@ -145,6 +145,7 @@ pub enum Record {
 
     // 비트맵 (단계 13)
     StretchDIBits(StretchDIBits),
+    PatternBlt(PatternBlt),
 
     /// 미분기 레코드. `payload`는 type/size 8B를 제외한 나머지.
     Unknown {

@@ -1,0 +1,59 @@
+[
+  {
+    "run": "base-tools-all-rows-wide",
+    "pages": [
+      {
+        "page": 1,
+        "raw": 83.22736
+      }
+    ]
+  },
+  {
+    "run": "candidate-r2-all-rows-wide",
+    "pages": [
+      {
+        "page": 1,
+        "raw": 100.0
+      }
+    ]
+  },
+  {
+    "run": "base-tools-law-2024",
+    "pages": [
+      {
+        "page": 1,
+        "raw": 83.75792
+      },
+      {
+        "page": 2,
+        "raw": 54.70916
+      }
+    ]
+  },
+  {
+    "run": "candidate-r4-law-2024",
+    "pages": [
+      {
+        "page": 1,
+        "raw": 99.82858
+      },
+      {
+        "page": 2,
+        "raw": 100.0
+      }
+    ]
+  },
+  {
+    "run": "candidate-r4-law-2020",
+    "pages": [
+      {
+        "page": 1,
+        "raw": 99.82858
+      },
+      {
+        "page": 2,
+        "raw": 100.0
+      }
+    ]
+  }
+]

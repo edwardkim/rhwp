@@ -92,6 +92,7 @@ function fixture(keyboard: any, copy: (this: any, e: any) => boolean, mode: Mode
     isFormMode: () => false,
     wasm,
     cursor: {
+      isInCellSelectionMode: () => false,
       isInHeaderFooter: () => mode === 'headerFooter',
       isInPictureObjectSelection: () => mode === 'object',
       getSelectedPictureRef: () => state.selected ? ref : null,
@@ -161,9 +162,9 @@ test('ClipboardEvent 잘라내기는 이번 복사가 성공한 뒤에만 문서
         assert.equal(withoutMarker(f.clipboard.get('text/html')!), html);
         assert.match(f.clipboard.get('text/html')!, /<!--rhwp-studio-clipboard:/);
         assert.equal(f.copyCalls[0].name, mode);
-        const expectedArgs = mode === 'body' ? [2, 3, 5, 4, 7]
-          : mode === 'cell' ? [2, 8, 1, 6, 3, 5, 4, 7]
-            : [2, 8, JSON.stringify(nestedPath), 3, 5, 4, 7];
+        const expectedArgs = mode === 'body' ? [2, 3, 5, 4, 7, true]
+          : mode === 'cell' ? [2, 8, 1, 6, 3, 5, 4, 7, true]
+            : [2, 8, JSON.stringify(nestedPath), 3, 5, 4, 7, true];
         assert.deepEqual(f.copyCalls[0].args, expectedArgs);
         f.calls.length = 0;
         f.cut();

@@ -48,6 +48,12 @@ test('한글 IME의 Ctrl+A를 물리 KeyA로 모두 선택에 매핑한다', () 
   assert.equal(command({ key: 'ㅂ', code: 'KeyQ', ctrlKey: true }), null);
 });
 
+test('한글 IME의 Ctrl+S를 물리 KeyS로 저장에 매핑한다', () => {
+  assert.equal(command({ key: 's', code: 'KeyS', ctrlKey: true }), 'file:save');
+  assert.equal(command({ key: 'ㄴ', code: 'KeyS', ctrlKey: true }), 'file:save');
+  assert.equal(command({ key: 'Process', code: 'KeyS', ctrlKey: true }), 'file:save');
+});
+
 test('한글 IME의 Ctrl+Shift+S를 물리 KeyS로 다른 이름으로 저장에 매핑한다', () => {
   assert.equal(
     command({ key: 'Process', code: 'KeyS', ctrlKey: true, shiftKey: true }),

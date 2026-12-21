@@ -35,41 +35,58 @@
 //!
 //! # 적용 범위
 //!
-//! 게이트는 **`\TAB` 이 있는 스크립트**뿐이다. 현행 문법 스크립트는 `\TAB` 을 쓰지 않으며
-//! (`fixtures/catalog.tsv` 머리말: *"Scripts must not contain TAB"*) 정규화를 통과하지 않는다.
-//! `A \CDOT 1=A` 처럼 역슬래시는 쓰되 `\TAB` 이 없는 스크립트도 종전 경로 그대로다.
+//! 자동 판정은 `\TAB` 또는 `\RTN`이다. 출처가 옛 OLE Contents로 확인된
+//! 스크립트는 인자 없는 `\CDOT`도 옛 명령으로 처리한다.
 //!
-//! **미포함**: `&=&` 정렬과 `\RTN` 줄바꿈이 함께 오는 eqalign 형태(원본 4개 스크립트,
-//! `\BAR A \CDOT B \TAB &=& … \RTN …`)는 이 변경이 다루지 않는다. `\RTN` 은 행 구분자
-//! `#` 로만 옮기고 eqalign 로 감싸지 않는다 — 감싸는 규칙의 독립 근거가 아직 없다.
+//! #9858의 한컴 2024 Print에서 `\INT 0 \TAB t \TAB`은 적분 하한·상한이고,
+//! `&=&` 또는 `&=-`로 시작하는 후속 `\RTN` 행은 등호를 공유하는 정렬식이다.
 
 /// `\TAB` 을 쓰는 레거시 hwpeq5 스크립트면 현행 문법으로 옮긴 문자열을 준다.
 ///
 /// 현행 문법 스크립트에는 `None` 을 주어 호출부가 원문을 그대로 쓰게 한다.
 pub(crate) fn normalize(script: &str) -> Option<String> {
-    if !has_tab_command(script) {
+    normalize_with_origin(script, false)
+}
+
+pub(crate) fn normalize_ole(script: &str) -> Option<String> {
+    normalize_with_origin(script, true)
+}
+
+fn normalize_with_origin(script: &str, legacy_ole: bool) -> Option<String> {
+    let has_rows = has_command(script, "RTN");
+    if !has_command(script, "TAB") && !has_rows && !(legacy_ole && has_command(script, "CDOT")) {
         return None;
     }
     let chars: Vec<char> = script.chars().collect();
-    let mut cursor = Cursor { chars, pos: 0 };
-    cursor.parse_sequence(false, 0)
+    let mut cursor = Cursor {
+        chars,
+        pos: 0,
+        has_rows,
+        has_alignment: false,
+    };
+    let body = cursor.parse_sequence(false, 0)?;
+    Some(if cursor.has_alignment {
+        format!("eqalign {{{body}}}")
+    } else {
+        body
+    })
 }
 
-/// `\TAB` 명령이 들어 있는지. `\TABLE` 같은 더 긴 이름은 세지 않는다.
-fn has_tab_command(script: &str) -> bool {
+/// 따옴표 밖의 완전한 레거시 명령을 찾는다. 더 긴 명령 이름은 세지 않는다.
+fn has_command(script: &str, command: &str) -> bool {
     let bytes: Vec<char> = script.chars().collect();
+    let command: Vec<char> = command.chars().collect();
     let mut quoted = false;
     let mut i = 0;
-    while i + 3 < bytes.len() {
+    while i + command.len() < bytes.len() {
+        let end = i + 1 + command.len();
         if bytes[i] == '"' {
             quoted = !quoted;
         }
         if !quoted
             && bytes[i] == '\\'
-            && bytes[i + 1] == 'T'
-            && bytes[i + 2] == 'A'
-            && bytes[i + 3] == 'B'
-            && bytes.get(i + 4).is_none_or(|c| !c.is_ascii_alphanumeric())
+            && bytes[i + 1..end] == command
+            && bytes.get(end).is_none_or(|c| !c.is_ascii_alphanumeric())
         {
             return true;
         }
@@ -81,6 +98,8 @@ fn has_tab_command(script: &str) -> bool {
 struct Cursor {
     chars: Vec<char>,
     pos: usize,
+    has_rows: bool,
+    has_alignment: bool,
 }
 
 impl Cursor {
@@ -135,6 +154,19 @@ impl Cursor {
                 }
                 continue;
             }
+            if depth == 0 && self.chars[self.pos] == '&' {
+                if self.has_rows {
+                    self.has_alignment = true;
+                    out.push('&');
+                }
+                self.pos += 1;
+                // 레거시 등호 양쪽 구분자는 등호의 공유 경계를 뜻한다.
+                if self.chars.get(self.pos..self.pos + 2) == Some(&['=', '&']) {
+                    out.push('=');
+                    self.pos += 2;
+                }
+                continue;
+            }
             let Some(name) = self.peek_command() else {
                 // `\(` 는 알파벳이 아니라 위에서 안 걸린다.
                 if self.chars[self.pos] == '\\' && self.chars.get(self.pos + 1) == Some(&'(') {
@@ -180,6 +212,26 @@ impl Cursor {
                     out.push_str("} over {");
                     out.push_str(denominator.trim());
                     out.push_str("} ");
+                }
+                "INT" => {
+                    self.consume_command(&name);
+                    let start = self.pos;
+                    let lower = self.parse_sequence(true, depth + 1)?;
+                    let lower_closed = self.pos >= 4
+                        && self.chars[self.pos - 4..self.pos] == ['\\', 'T', 'A', 'B'];
+                    let upper = self.parse_sequence(true, depth + 1)?;
+                    let upper_closed = self.pos >= 4
+                        && self.chars[self.pos - 4..self.pos] == ['\\', 'T', 'A', 'B'];
+                    if lower_closed && upper_closed && !upper.trim().is_empty() {
+                        out.push_str(" int_{");
+                        out.push_str(lower.trim());
+                        out.push_str("}^{");
+                        out.push_str(upper.trim());
+                        out.push_str("} ");
+                    } else {
+                        self.pos = start;
+                        out.push_str(" int ");
+                    }
                 }
                 "BAR" => {
                     self.consume_command(&name);

@@ -74,6 +74,19 @@ const doc3 = HwpDocument.openWithPassword(
 정확한 시그니처·반환은 패키지의 `rhwp.d.ts`(타입 정의)를 본다. IDE 자동완성으로 인자
 이름과 타입이 표시된다.
 
+### 문단 앞 쪽 나눔 해제 (#7636)
+
+`clearPageBreakAtParagraphStart(section, para)`는 지정한 본문 문단의 명시적 쪽 나눔
+속성을 해제하고 문서를 다시 조판한다. 구역과 문단 인덱스는 0부터 시작한다.
+
+```ts
+const changed = doc.clearPageBreakAtParagraphStart(0, 3);
+```
+
+명시적 쪽 나눔을 해제했으면 `true`, 이미 해제되어 있으면 `false`를 반환한다.
+단·구역·다단 나눔 속성과 문단의 텍스트·서식은 유지한다. 잘못된 주소에는 JavaScript 예외가 발생한다.
+자연스럽게 다음 쪽으로 넘어간 문단에는 해제할 명시적 속성이 없으므로 `false`를 반환한다.
+
 ### 웹 하이퍼링크 (#6963)
 
 새 문서의 저장 왕복은 Studio와 같은 `createBlankDocument()` 템플릿 경로를 사용한다.
@@ -145,6 +158,22 @@ const text = doc.getTextInCellByPath(0, 3, JSON.stringify([
   path[0], { controlIndex: 0, cellIndex: 5, cellParaIndex: 0 },
 ]), 0, 100);
 ```
+
+### 칸의 글자 범위와 논리 캐럿 범위 (#7444)
+
+기존 `getCellParagraphLengthByPath`, `getTextInCellByPath`, `deleteRangeInCellByPath`는
+글자 축을 사용한다. 화면의 캐럿 위치는 글자처럼 취급하는 그림 등 인라인 개체도 한 칸씩 센다.
+캐럿 축의 길이는 `getCellLogicalLengthByPath`로 조회한다. 선택 삭제에는
+`deleteRangeInCellByPathLogical`을 사용하며, 시작·끝 문단 인덱스 및 오프셋은
+최내곽 셀의 논리 범위를 나타낸다.
+
+예를 들어 칸에 `3[그림]0`이 있으면 문자 수는 2이고 논리 길이는 3이다.
+같은 문단의 범위 1..2는 그림만, 2..3은 마지막 글자만 선택한다.
+`copySelectionInCellByPathLogical`과 같은 논리 축으로 범위를 주고,
+복사 성공 후 `getClipboardText`와 `getClipboardHtml`로 같은 선택 조각의
+일반 텍스트와 HTML을 읽는다. 직접 호출에서 개체 삭제를 되돌려야 할 경우
+호출 전 문서 snapshot을 보존한다.
+기존 문자 입력 및 조회 호출자의 동작은 그대로 유지된다.
 
 ## 3. 래퍼(Builder) 패턴 권장
 
