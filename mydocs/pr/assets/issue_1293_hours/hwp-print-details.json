@@ -1,0 +1,42 @@
+{
+  "supplementary": [
+    {
+      "input": "samples/docs1293/hours.hwp",
+      "input_sha256": "362377088181443e6965a689f77aed6bf451fc29ce76fac51966e3ccc1770de5",
+      "pdf": "pdf/docs1293/hours-hwp-2020.pdf",
+      "pdf_sha256": "d497fd07edd199540ff78cb17026d9d3d8db2f29b960cab67ac44ceaf8614305",
+      "default_jscript_deflated_sha256": "1b4833c1d5a47fcf6cc76e769cf6b12b27401152387d99dfd313469881bcf590",
+      "default_jscript_hex": "00000000000000000000000000000000ffffffff",
+      "print_result": {
+        "job_id": "5bd85ebe-3464-46a2-89ba-6cbe7e8e6ffb",
+        "engine": "2020",
+        "hancom_version": "11.0.0.9172",
+        "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+        "pdf_print_method": 0,
+        "input_preprocess": "scripts_disabled",
+        "pdf_page_count": 1,
+        "size": 96228,
+        "sha256": "d497fd07edd199540ff78cb17026d9d3d8db2f29b960cab67ac44ceaf8614305"
+      }
+    },
+    {
+      "input": "samples/docs1293/insurance.hwp",
+      "input_sha256": "1d53f69f2f171c0ccfa00e90bb67af9cc214806ba4814d275ec01693b914aa9d",
+      "pdf": "pdf/docs1293/insurance-hwp-2020.pdf",
+      "pdf_sha256": "6c3f8fe3f27f2f3e529a58409895083019df0606b6eca5468237d791f6f3acf8",
+      "default_jscript_deflated_sha256": "1b4833c1d5a47fcf6cc76e769cf6b12b27401152387d99dfd313469881bcf590",
+      "default_jscript_hex": "00000000000000000000000000000000ffffffff",
+      "print_result": {
+        "job_id": "4a7978c2-a8d2-4b2d-99ee-e1aefdbb84b4",
+        "engine": "2020",
+        "hancom_version": "11.0.0.9172",
+        "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+        "pdf_print_method": 0,
+        "input_preprocess": "scripts_disabled",
+        "pdf_page_count": 3,
+        "size": 102810,
+        "sha256": "6c3f8fe3f27f2f3e529a58409895083019df0606b6eca5468237d791f6f3acf8"
+      }
+    }
+  ]
+}
