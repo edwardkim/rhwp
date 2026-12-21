@@ -474,7 +474,19 @@ impl LayoutEngine {
                                     || (placement.flow == super::float_placement::ParagraphFloatFlow::Exclusion
                                         && placement.stored_host_origin.is_some()));
                             let (vpos_accounts_for_height, pic_y) = stored_picture
-                                .map(|placement| (false, col_area.y + placement.anchor_y))
+                                 .map(|placement| {
+                                    let anchor = if placement.flow == super::float_placement::ParagraphFloatFlow::Exclusion
+                                        && pic.common.text_wrap == TextWrap::TopAndBottom
+                                    {
+                                        picture_footnote::emitted_text_line_top(
+                                            &col_node.children, page_content.section_index,
+                                            para_index, para.line_segs.len() - 1,
+                                        ).unwrap_or(col_area.y + placement.anchor_y)
+                                    } else {
+                                        col_area.y + placement.anchor_y
+                                    };
+                                    (false, anchor)
+                                })
                                 .unwrap_or((
                                     vpos_accounts_for_height,
                                     // [#8852] 저장 프레임이 없는 문단 기준 자리차지 그림은 '쪽 영역

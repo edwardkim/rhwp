@@ -10120,6 +10120,17 @@ impl LayoutEngine {
             // TopAndBottom 글상자: 앵커 문단에 도달하면 y_offset을 글상자 하단 아래로 점프
             let mut shape_jumped = false;
             for &(anchor_pi, bottom_y) in &shape_reserved {
+                // A confirmed trailing picture gap owns its band after the
+                // host line. Do not let the old absolute pre-reservation
+                // jump the host or its following text to the picture bottom.
+                if col_content.paragraph_float_placements.get(&(anchor_pi, 0))
+                    .is_some_and(|placement| placement.flow == super::float_placement::ParagraphFloatFlow::Exclusion
+                        && placement.stored_host_origin.is_some()
+                        && matches!(paragraphs[anchor_pi].controls.as_slice(), [Control::Picture(pic)]
+                            if pic.common.text_wrap == TextWrap::TopAndBottom))
+                {
+                    continue;
+                }
                 if stored_topbottom_owner.is_some_and(|(pi, _)| pi == anchor_pi)
                     && item_para == anchor_pi
                 {
@@ -14667,6 +14678,28 @@ impl LayoutEngine {
                 // [#5929] 어울림 그림은 흐름 y 를 되돌리므로, 후속 T&B 표가
                 // 그림 페인트 bbox 를 피할 수 있게 exclusion 을 남긴다.
                 if let Some(para) = ctx.paragraphs.get(*para_index) {
+                    if let Some(placement) = ctx.paragraph_float_placements
+                        .get(&(*para_index, *control_index))
+                        .filter(|placement| placement.flow == super::float_placement::ParagraphFloatFlow::Exclusion
+                            && placement.stored_host_origin.is_some()
+                            && matches!(para.controls.get(*control_index), Some(Control::Picture(pic))
+                                if pic.common.text_wrap == TextWrap::TopAndBottom))
+                    {
+                        if let Some(bbox) = find_painted_control_bbox(col_node, *para_index, *control_index) {
+                            let Control::Picture(pic) = &para.controls[*control_index] else {
+                                unreachable!("confirmed picture placement");
+                            };
+                            let top = bbox.y - hwpunit_to_px(i32::from(pic.common.margin.top), self.dpi);
+                            visible_float_exclusions.push(VisibleFloatExclusion {
+                                fixed_textbox: false,
+                                top,
+                                bottom: top + placement.occupied_bottom - placement.table_top,
+                                owner_para: *para_index,
+                                blocks_text: true,
+                                owner_stored_origin: None,
+                            });
+                        }
+                    }
                     if let Some(zone) = square_picture_side_wrap_exclusion(
                         para,
                         *para_index,

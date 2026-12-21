@@ -534,6 +534,33 @@ impl TypesetEngine {
                                 || (st.pages.len(), st.current_column)
                                     == (picture_host_origin.0, picture_host_origin.1))
                         {
+                            if let Some(placement) =
+                                crate::renderer::float_placement::trailing_picture_gap_placement(
+                                    para,
+                                    &paragraphs[para_idx + 1..],
+                                    ctrl_idx,
+                                    picture_host_origin.2,
+                                    self.dpi,
+                                )
+                                .filter(|p| {
+                                    p.occupied_bottom <= st.available_height()
+                                        && p.table_top >= st.current_height
+                                })
+                            {
+                                st.record_paragraph_float_placement_with_storage(
+                                    (para_idx, ctrl_idx),
+                                    placement,
+                                    storage,
+                                )?;
+                                st.add_visible_float_exclusion(
+                                    super::super::VisibleFloatExclusion {
+                                        para_index: para_idx,
+                                        top: placement.table_top,
+                                        bottom: placement.occupied_bottom,
+                                    },
+                                );
+                                continue;
+                            }
                             let host_style = styles.para_styles.get(para.para_shape_id as usize);
                             if let Some(placements) =
                                 crate::renderer::float_placement::stored_picture_stack_before_host(

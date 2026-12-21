@@ -5934,6 +5934,107 @@ pub(crate) fn captioned_para_table_frame(
     })
 }
 
+/// A trailing picture is anchored to the stored line containing its control.
+/// Reserve its band only when the following stored text can use the gap.
+pub(crate) fn trailing_picture_gap_placement(
+    host: &Paragraph,
+    following: &[Paragraph],
+    control_index: usize,
+    host_y: f64,
+    dpi: f64,
+) -> Option<ParagraphFloatPlacement> {
+    let [Control::Picture(picture)] = host.controls.as_slice() else {
+        return None;
+    };
+    let common = &picture.common;
+    if control_index != 0
+        || picture.caption.is_some()
+        || common.treat_as_char
+        || !common.flow_with_text
+        || common.allow_overlap
+        || common.vert_rel_to != VertRelTo::Para
+        || common.vert_align != VertAlign::Top
+        || common.horz_rel_to != HorzRelTo::Column
+        || common.text_wrap != TextWrap::TopAndBottom
+        || host.stored_text_partition_is_dirty()
+        || host.text.trim().is_empty()
+        || host.line_segs.len() < 2
+    {
+        return None;
+    }
+    let index = super::layout::control_line_seg_index(host, control_index)?;
+    if index + 1 != host.line_segs.len() {
+        return None;
+    }
+    let first = host.line_segs.first()?;
+    let owner = host.line_segs.get(index)?;
+    if host.line_segs.iter().any(|line| {
+        line.line_height <= 0
+            || line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+    }) || host.line_segs.windows(2).any(|pair| {
+        pair[1].vertical_pos
+            != pair[0]
+                .vertical_pos
+                .saturating_add(pair[0].line_height)
+                .saturating_add(pair[0].line_spacing)
+    }) {
+        return None;
+    }
+    let anchor_delta = owner.vertical_pos.checked_sub(first.vertical_pos)?;
+    let offset = body_para_topbottom_vertical_offset_hu(common);
+    let band_top = owner.vertical_pos.checked_add(offset)?;
+    // Confirm a visible successor line genuinely fits in the gap before the
+    // picture. The saved text ladder must still be continuous up to that line.
+    let mut expected = owner
+        .vertical_pos
+        .checked_add(owner.line_height)?
+        .checked_add(owner.line_spacing)?;
+    let mut visible_fits = false;
+    for paragraph in following {
+        if !paragraph.controls.is_empty()
+            || paragraph.stored_text_partition_is_dirty()
+            || paragraph.column_type != crate::model::paragraph::ColumnBreakType::None
+        {
+            break;
+        }
+        for line in &paragraph.line_segs {
+            if line.vertical_pos != expected
+                || line.line_height <= 0
+                || line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+            {
+                return None;
+            }
+            if line.vertical_pos.checked_add(line.line_height)? > band_top {
+                if !visible_fits {
+                    return None;
+                }
+                let anchor_y = host_y + hwpunit_to_px(anchor_delta, dpi);
+                let top = anchor_y + hwpunit_to_px(offset, dpi);
+                let height = hwpunit_to_px(common.height as i32, dpi)
+                    + hwpunit_to_px(
+                        i32::from(common.margin.top) + i32::from(common.margin.bottom),
+                        dpi,
+                    );
+                return Some(ParagraphFloatPlacement {
+                    flow: ParagraphFloatFlow::Exclusion,
+                    anchor_y,
+                    stored_host_origin: Some(host_y),
+                    stored_successor_line_origin: None,
+                    table_left: None,
+                    table_top: top,
+                    occupied_bottom: top + height,
+                });
+            }
+            visible_fits |= !paragraph.text.trim().is_empty();
+            expected = line
+                .vertical_pos
+                .checked_add(line.line_height)?
+                .checked_add(line.line_spacing)?;
+        }
+    }
+    None
+}
+
 /// A following flow table must preserve the accepted end of earlier flow
 /// frames, including their outer margins and a stored inline line's trailing
 /// advance. Painted borders alone do not carry that reservation. Exclusion-only
