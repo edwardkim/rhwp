@@ -514,13 +514,9 @@ pub(crate) fn used_font_families(
                 pending.push(sub);
                 pending.push(sup);
             }
-            LayoutKind::BigOp {
-                source_glyph,
-                sub,
-                sup,
-                ..
-            } => {
-                pending.extend(source_glyph.as_deref());
+            LayoutKind::BigOp { sub, sup, .. } => {
+                // The original operator glyph is optional. All renderers retain
+                // the public operator fallback when that font is unavailable.
                 pending.extend(sub.as_deref());
                 pending.extend(sup.as_deref());
             }

@@ -44,3 +44,44 @@ fn explicit_script_spaces_keep_fraction_denominators_and_sum_limits() {
     assert!(!boxes[4].to_string().contains("!="));
     assert_eq!(parse("a != 1"), parse("a neq 1"));
 }
+
+#[test]
+fn optional_sum_glyph_does_not_require_private_font_in_canvaskit_preflight() {
+    use rhwp::model::control::Control;
+    use rhwp::paint::RenderProfile;
+
+    let mut core = DocumentCore::new_empty();
+    core.create_blank_document_native().unwrap();
+    core.insert_equation_native(0, 0, 0, "sum", 1100, 0)
+        .unwrap();
+    let control = core.document().sections[0].paragraphs[0]
+        .controls
+        .iter()
+        .position(|item| matches!(item, Control::Equation(_)))
+        .unwrap();
+    core.set_equation_properties_native(0, 0, control, None, None, r#"{"fontName":"HYhwpEQ"}"#)
+        .unwrap();
+    let page = core.build_page_render_tree(0).unwrap();
+    let mut boxes = Vec::new();
+    equations(&page.root, &mut boxes);
+    assert_eq!(boxes.len(), 1);
+    assert!(boxes[0].to_string().contains("\u{e067}"), "{}", boxes[0]);
+    let report: serde_json::Value = serde_json::from_str(
+        &core
+            .get_canvaskit_document_preflight_native("default", RenderProfile::Screen)
+            .unwrap(),
+    )
+    .unwrap();
+    assert!(
+        !report["requiredFontFamilies"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|family| {
+                family
+                    .as_str()
+                    .is_some_and(|name| name.eq_ignore_ascii_case("HyhwpEQ"))
+            }),
+        "{report}"
+    );
+}
