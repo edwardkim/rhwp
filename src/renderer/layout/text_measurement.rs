@@ -3148,7 +3148,8 @@ fn measure_scalar_advance<'a>(
             // 찍고 다음 공백까지 117/117 단위 = 18.72px). 반각 폴백이면 줄 전체가 8px
             // 왼쪽으로 쏠린다. 전각 갈래는 캔버스 보충 측정(heuristicHalfwidth 전용)
             // 대상에서도 빠진다.
-            || is_orphan_ideographic_variation_selector(chars, i)
+            // 소유자 없는 보충 사용자 영역 B 문자도 같은 glyph 0 을 1em 으로 찍는다.
+            || is_hancom_print_glyph_zero(chars, i)
             // 한컴 Print의 HFT 기호 슬롯에서 원본 폭을 찾지 못한 ∼와 ※는
             // 전각으로 전진한다. 실제 글리프 메트릭이 있으면 위의 hit 또는
             // 아래의 준비된 OTF 전진이 우선한다.
@@ -3991,6 +3992,17 @@ pub(crate) fn is_ideographic_variation_pair(chars: &[char], start: usize) -> boo
 pub(crate) fn is_orphan_ideographic_variation_selector(chars: &[char], i: usize) -> bool {
     is_ideographic_variation_selector(chars[i])
         && (i == 0 || !is_ideographic_variation_pair(chars, i - 1))
+}
+
+/// 한컴 Print 가 대체 글꼴의 glyph 0(Haansoft Batang `.notdef`, 1024/1024 전진)으로
+/// 찍는 소유자 없는 문자. 고친 기저 한자가 없는 이체자 선택자와 보충 사용자 영역 B
+/// (U+100000–10FFFD) 문자다. 보충 영역 B 는 rhwp 의 한컴 기호 대응·동봉 PUA·원 PUA
+/// 프로그램 어느 것도 소유하지 않으며, 독립 한컴 2020 Print(2010 저장 보고서
+/// 1430000-201200027, 44쪽 등 휴먼명조 run 의 U+100089 글머리)는 이를 내장 부분 글꼴의
+/// CID 0 빈 네모로 1em 전진에 찍었다. 실제 글꼴 메트릭이 있으면 그 결과가 먼저 이긴다.
+pub(crate) fn is_hancom_print_glyph_zero(chars: &[char], i: usize) -> bool {
+    is_orphan_ideographic_variation_selector(chars, i)
+        || ('\u{100000}'..='\u{10FFFD}').contains(&chars[i])
 }
 
 /// 한컴이 전각으로 처리하는 기호 (메트릭 폴백 시 font_size 사용)
