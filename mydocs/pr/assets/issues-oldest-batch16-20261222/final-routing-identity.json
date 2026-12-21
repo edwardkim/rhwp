@@ -1757,5 +1757,70 @@
       "declines": [],
       "changed_png_pages": []
     }
+  ],
+  "final_wasm_claim_checks": [
+    {
+      "key": "9312-zone",
+      "pages": 2,
+      "minimum": 100.0,
+      "same_tsv": true,
+      "changed_pages": []
+    },
+    {
+      "key": "9312-tac",
+      "pages": 2,
+      "minimum": 100.0,
+      "same_tsv": true,
+      "changed_pages": []
+    },
+    {
+      "key": "9312-gap",
+      "pages": 2,
+      "minimum": 100.0,
+      "same_tsv": true,
+      "changed_pages": []
+    },
+    {
+      "key": "9312-space",
+      "pages": 2,
+      "minimum": 100.0,
+      "same_tsv": true,
+      "changed_pages": []
+    },
+    {
+      "key": "9387-repro30-hwp",
+      "pages": 2,
+      "minimum": 100.0,
+      "same_tsv": true,
+      "changed_pages": []
+    },
+    {
+      "key": "9387-repro30-hwpx",
+      "pages": 2,
+      "minimum": 100.0,
+      "same_tsv": true,
+      "changed_pages": []
+    },
+    {
+      "key": "9387-repro33-hwp",
+      "pages": 2,
+      "minimum": 100.0,
+      "same_tsv": true,
+      "changed_pages": []
+    },
+    {
+      "key": "9387-repro33-hwpx",
+      "pages": 2,
+      "minimum": 100.0,
+      "same_tsv": true,
+      "changed_pages": []
+    },
+    {
+      "key": "10507",
+      "pages": 40,
+      "minimum": 98.02,
+      "same_tsv": true,
+      "changed_pages": []
+    }
   ]
 }
