@@ -1,0 +1,41 @@
+{
+  "cases": [
+    {
+      "input": "samples/docs1167/cabinet.hwpx",
+      "input_sha256": "f060a77122e619720efa469b3289bbf6152846c8e51f8d9ec2644f4b56cfeda1",
+      "pdf": "pdf/docs1167/cabinet-hwpx-2020.pdf",
+      "pdf_sha256": "423bbcdadaf5e58ea4a7c020e8981052727517c90c99107714d8149e1c47824b",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "c3108b2f-0a25-4fd9-875e-a6942d519d8a",
+        "print_result": {
+          "job_id": "c3108b2f-0a25-4fd9-875e-a6942d519d8a",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 3,
+          "comment": "한컴 PDF 출력의 글꼴 이름 공백 문법 오류를 보정했습니다. PDF 구조 및 전체 쪽 검사를 통과했습니다.",
+          "bytes": 91624
+        },
+        "download_result": {
+          "job_id": "c3108b2f-0a25-4fd9-875e-a6942d519d8a",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 3,
+          "comment": "한컴 PDF 출력의 글꼴 이름 공백 문법 오류를 보정했습니다. PDF 구조 및 전체 쪽 검사를 통과했습니다.",
+          "size": 91624,
+          "sha256": "423bbcdadaf5e58ea4a7c020e8981052727517c90c99107714d8149e1c47824b"
+        },
+        "request_options": {
+          "timeout_seconds": 1800
+        }
+      }
+    }
+  ]
+}
