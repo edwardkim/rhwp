@@ -37,5 +37,7 @@ fn editing_last_row_preserves_the_span_only_row_floor() {
 #[test]
 fn unedited_original_table_heights_are_preserved() {
     assert_eq!(stored_height(&open("s29-merged-big.hwpx")), 3946);
-    assert_eq!(stored_height(&open("s29-emptyrow-two.hwpx")), 4046);
+    // The unchanged fixture deliberately declares 9999 HU; its reflowed
+    // display height is 4046 HU, but saving must preserve the source frame.
+    assert_eq!(stored_height(&open("s29-emptyrow-two.hwpx")), 9999);
 }
