@@ -136,6 +136,10 @@ samples/docs1169/spectrum.hwp	5	5
 # 검증한 과거 경로: pdf/docs20/receipt-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
 samples/docs20/receipt.hwp	2	2
 # 검증한 과거 경로: pdf/docs462/consent-2022.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/docs1293/hours.hwp	1	1
+samples/docs1293/hours.hwpx	1	1
+samples/docs1293/insurance.hwp	3	3
+samples/docs1293/insurance.hwpx	3	3
 samples/docs462/consent.hwp	1	1
 samples/draw-group.hwp	1	1
 samples/endnote-01.hwp	5	5
