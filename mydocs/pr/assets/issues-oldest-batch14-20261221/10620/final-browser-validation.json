@@ -1,0 +1,75 @@
+{
+  "product_head": "4dc364405a38aa9b0a6451b8b617493c5e807e0e",
+  "font_program_catalog_files": 75,
+  "initial_state_equal": true,
+  "stages": [
+    {
+      "name": "bold",
+      "forced_registration_ms": 776,
+      "final_ms": 167,
+      "same_state": true,
+      "baseline_state": {
+        "bold": true,
+        "pages": 77,
+        "imageSHA256": "6b736c5034026086d1775ea717dd721dbd55ca1f41a20196e7a4cc08f19066d1",
+        "hwpSHA256": "3bf073bfbd705f05871f4dd6ee8030cb1a7145636ce47cc2d58348f86d11de23",
+        "requestSHA256": "d7f160ee827ec63ecf63edfcfc38b1e6cf841e51da441dfc605ccbc75153c57d"
+      },
+      "final_state": {
+        "bold": true,
+        "pages": 77,
+        "imageSHA256": "6b736c5034026086d1775ea717dd721dbd55ca1f41a20196e7a4cc08f19066d1",
+        "hwpSHA256": "3bf073bfbd705f05871f4dd6ee8030cb1a7145636ce47cc2d58348f86d11de23",
+        "requestSHA256": "d7f160ee827ec63ecf63edfcfc38b1e6cf841e51da441dfc605ccbc75153c57d"
+      }
+    },
+    {
+      "name": "undo",
+      "forced_registration_ms": 794,
+      "final_ms": 112,
+      "same_state": true,
+      "baseline_state": {
+        "bold": false,
+        "pages": 77,
+        "imageSHA256": "1a40d75f94d237c45b4ad285432c1a58d1d8e8976bcba5df22fb785db0241fe9",
+        "hwpSHA256": "8434326b6b9a490ff619d61c8ad103185f8e7903d6a298439b6d44390b32347b",
+        "requestSHA256": "d7f160ee827ec63ecf63edfcfc38b1e6cf841e51da441dfc605ccbc75153c57d"
+      },
+      "final_state": {
+        "bold": false,
+        "pages": 77,
+        "imageSHA256": "1a40d75f94d237c45b4ad285432c1a58d1d8e8976bcba5df22fb785db0241fe9",
+        "hwpSHA256": "8434326b6b9a490ff619d61c8ad103185f8e7903d6a298439b6d44390b32347b",
+        "requestSHA256": "d7f160ee827ec63ecf63edfcfc38b1e6cf841e51da441dfc605ccbc75153c57d"
+      }
+    },
+    {
+      "name": "redo",
+      "forced_registration_ms": 784,
+      "final_ms": 128,
+      "same_state": true,
+      "baseline_state": {
+        "bold": true,
+        "pages": 77,
+        "imageSHA256": "6b736c5034026086d1775ea717dd721dbd55ca1f41a20196e7a4cc08f19066d1",
+        "hwpSHA256": "3bf073bfbd705f05871f4dd6ee8030cb1a7145636ce47cc2d58348f86d11de23",
+        "requestSHA256": "d7f160ee827ec63ecf63edfcfc38b1e6cf841e51da441dfc605ccbc75153c57d"
+      },
+      "final_state": {
+        "bold": true,
+        "pages": 77,
+        "imageSHA256": "6b736c5034026086d1775ea717dd721dbd55ca1f41a20196e7a4cc08f19066d1",
+        "hwpSHA256": "3bf073bfbd705f05871f4dd6ee8030cb1a7145636ce47cc2d58348f86d11de23",
+        "requestSHA256": "d7f160ee827ec63ecf63edfcfc38b1e6cf841e51da441dfc605ccbc75153c57d"
+      }
+    }
+  ],
+  "autosave": {
+    "input_events": 28,
+    "saves_during_work": 0,
+    "saves_after_idle": 1,
+    "idle_ms": 10041.5,
+    "bytes": 379904,
+    "pages": 77
+  }
+}
