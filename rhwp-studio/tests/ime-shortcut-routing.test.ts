@@ -15,6 +15,6 @@ test('IME 조합 분기는 Ctrl+E 내용 지우기를 구분하고 나머지 단
   const imeBranch = source.slice(imeStart, imeEnd);
   assert.match(
     imeBranch,
-    /if \(\(e\.ctrlKey \|\| e\.metaKey\) && this\.dispatcher\) \{\s*const cmdId = matchShortcut\(e, defaultShortcuts\);\s*if \(cmdId\) \{\s*e\.preventDefault\(\);\s*if \(cmdId === 'edit:delete' && this\.cursor\.isInCellSelectionMode\(\) && e\.ctrlKey && !e\.metaKey\) \{[\s\S]*?this\.clearSelectedCellBlock\(\);[\s\S]*?return;\s*\}\s*this\.dispatcher\.dispatch\(cmdId\);\s*return;/,
+    /if \(\(e\.ctrlKey \|\| e\.metaKey\) && this\.dispatcher\) \{\s*const cmdId = matchShortcut\(e, defaultShortcuts\);\s*if \(cmdId\) \{\s*e\.preventDefault\(\);\s*if \(cmdId === 'edit:delete' && this\.cursor\.isInCellSelectionMode\(\) && e\.ctrlKey && !e\.metaKey\) \{[\s\S]*?this\.clearSelectedCellBlock\(\);[\s\S]*?return;\s*\}\s*const willExecute = cmdId === 'edit:undo' \|\| \(this\.dispatcher\.isEnabled\?\.\(cmdId\) \?\? true\);\s*if \(!SPECIAL_SPACE_COMMANDS\.has\(cmdId\) && willExecute\) \{\s*this\.finalizeCompositionBeforeCommand\?\.\(\{ allowSyllableUpgrade: cmdId !== 'edit:undo' \}\);\s*\}\s*this\.dispatcher\.dispatch\(cmdId\);\s*return;/,
   );
 });

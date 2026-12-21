@@ -114,6 +114,7 @@
     "e2e:issue-8905": "node e2e/run-with-vite.mjs -- node e2e/about-dialog-issue8905.test.mjs --mode=headless",
     "e2e:select-all-cmd-a": "node e2e/run-with-vite.mjs -- node e2e/select-all-cmd-a.test.mjs --mode=headless",
     "e2e:special-space-shortcuts": "node e2e/run-with-vite.mjs -- node e2e/special-space-shortcuts.test.mjs --mode=headless",
+    "e2e:hangul-2022-shortcuts": "node e2e/run-with-vite.mjs -- node e2e/hangul-2022-shortcuts.test.mjs --mode=headless",
     "e2e:glyph-outline-portable-geometry": "node e2e/run-with-vite.mjs -- node e2e/glyph-outline-portable-geometry.test.mjs"
   },
   "devDependencies": {

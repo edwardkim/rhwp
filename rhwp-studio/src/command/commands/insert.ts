@@ -88,6 +88,10 @@ function insertNote(
 ): void {
   const ih = services.getInputHandler();
   if (!ih) return;
+  const cursor = (ih as any).cursor;
+  if (cursor?.isInHeaderFooter?.() || cursor?.isInFootnote?.()) return;
+  const curPos = ih.getCursorPosition();
+  if (curPos.parentParaIndex !== undefined || curPos.isTextBox) return;
   const pos = ih.getPosition();
   let result: { ok: boolean; paraIdx: number; controlIdx: number } | undefined;
   ih.executeOperation({
@@ -126,6 +130,7 @@ export const insertCommands: CommandDef[] = [
     id: 'insert:image',
     label: t('command.insert.image.label'),
     icon: 'icon-image',
+    shortcutLabel: 'Ctrl+M,I',
     canExecute: (ctx) => ctx.hasDocument,
     execute(services) {
       const ih = services.getInputHandler();
@@ -220,7 +225,7 @@ export const insertCommands: CommandDef[] = [
     id: 'insert:field',
     opensDialog: true,
     label: t('command.insert.field.label'),
-    shortcutLabel: 'Ctrl+K+E',
+    shortcutLabel: 'Ctrl+K,E',
     canExecute: (ctx) => ctx.hasDocument && !ctx.isFormMode,
     // 이름·안내문·메모 등을 매개변수로 받으면 대화상자 없이 캐럿 위치에 바로 넣는다.
     runsWithoutDialog: (params) => hasFieldInsertParams(params),
@@ -288,7 +293,10 @@ export const insertCommands: CommandDef[] = [
     id: 'insert:footnote',
     label: t('command.insert.footnote.label'),
     icon: 'icon-footnote',
-    canExecute: (ctx) => ctx.hasDocument,
+    canExecute: (ctx) =>
+      ctx.hasDocument && ctx.isEditable
+      && !ctx.inTable && !ctx.inCellSelectionMode
+      && !ctx.inTableObjectSelection && !ctx.inPictureObjectSelection,
     execute(services) {
       insertNote(services, 'footnote');
     },
@@ -297,7 +305,11 @@ export const insertCommands: CommandDef[] = [
     id: 'insert:endnote',
     label: t('command.insert.endnote.label'),
     icon: 'icon-endnote',
-    canExecute: (ctx) => ctx.hasDocument,
+    shortcutLabel: 'Ctrl+M,E',
+    canExecute: (ctx) =>
+      ctx.hasDocument && ctx.isEditable
+      && !ctx.inTable && !ctx.inCellSelectionMode
+      && !ctx.inTableObjectSelection && !ctx.inPictureObjectSelection,
     execute(services) {
       insertNote(services, 'endnote');
     },
@@ -336,7 +348,7 @@ export const insertCommands: CommandDef[] = [
     opensDialog: true,
     label: t('command.insert.symbols.label'),
     icon: 'icon-symbols',
-    shortcutLabel: 'Alt+F10',
+    shortcutLabel: 'Ctrl+F10',
     canExecute: (ctx) => ctx.hasDocument,
     execute(services) {
       if (!symbolsDialog) {

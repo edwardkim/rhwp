@@ -212,7 +212,7 @@ const catalog = {
   "command.insert.shape.tooltip": "Shape",
   "command.insert.symbols.label": "Symbol",
   "command.insert.symbols.toolbarLabel": "Symbol",
-  "command.insert.symbols.tooltip": "Symbol (Alt+F10)",
+  "command.insert.symbols.tooltip": "Symbol (Ctrl+F10)",
   "command.insert.fixedWidthSpace.label": "Fixed-width Space",
   "command.insert.nonBreakingSpace.label": "Non-breaking Space",
   "command.insert.textbox.label": "Text Box",

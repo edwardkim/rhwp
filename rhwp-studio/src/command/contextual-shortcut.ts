@@ -10,14 +10,22 @@ export type ContextualShortcutResolution =
   | null;
 
 export type CellBlockLetterShortcutResolution =
-  | { kind: 'dispatch'; commandId: 'table:cell-split' | 'table:cell-merge' | 'table:cell-height-equal' | 'table:cell-width-equal' }
+  | {
+      kind: 'dispatch';
+      commandId:
+        | 'table:cell-split'
+        | 'table:cell-merge'
+        | 'table:cell-props'
+        | 'table:cell-height-equal'
+        | 'table:cell-width-equal';
+    }
   | null;
 
 type CellBlockLetterImeGuardState = 'idle' | 'armed' | 'composition';
 type CellBlockLetterImeFollowupEvent = 'compositionstart' | 'input' | 'compositionend';
 
 /**
- * 한글 IME의 물리 S/M/H/W keydown은 preventDefault 뒤에도 composition/input을 이어서 낼 수 있다.
+ * 한글 IME의 물리 S/M/P/H/W keydown은 preventDefault 뒤에도 composition/input을 이어서 낼 수 있다.
  * 셀 명령으로 소비한 IME keydown만 arm하고, 그 한 조합 스트림을 문서 입력 경로에서 격리한다.
  */
 export class CellBlockLetterImeGuard {
@@ -29,6 +37,7 @@ export class CellBlockLetterImeGuard {
   ): boolean {
     const imeOwned = event.key === 'ㄴ'
       || event.key === 'ㅡ'
+      || event.key === 'ㅔ'
       || event.key === 'ㅗ'
       || event.key === 'ㅈ'
       || event.key === 'Process'
@@ -90,8 +99,8 @@ export function resolveCellBlockCtrlShiftS(
 }
 
 /**
- * F5 셀 블록의 수정자 없는 물리 S/M/H/W을 입력 언어와 무관하게 셀 명령으로 해석한다.
- * Shift는 대문자 S/M 입력에 쓰일 수 있어 허용하고, Ctrl/Meta/Alt가 있으면 다른 단축키
+ * F5 셀 블록의 수정자 없는 물리 S/M/P/H/W를 입력 언어와 무관하게 셀 명령으로 해석한다.
+ * Shift는 대문자 입력에 쓰일 수 있어 허용하고, Ctrl/Meta/Alt가 있으면 다른 단축키
  * 소유권을 침범하지 않는다. `Process`는 code가 실제 물리 키를 알려줄 때만 처리한다.
  */
 export function resolveCellBlockLetterShortcut(
@@ -101,17 +110,40 @@ export function resolveCellBlockLetterShortcut(
   if (!context.inCellSelectionMode || event.ctrlKey || event.metaKey || event.altKey) return null;
 
   const key = event.key.toLowerCase();
-  const code = event.code.toLowerCase();
-  if (key === 's' || event.key === 'ㄴ' || code === 'keys') {
+  // 1단계: 논리 영문자 및 두벌식 자모 우선 (비-QWERTY 배열에서 key='h'+code='KeyP' 등이
+  // 물리 코드에 가려 #9767 높이/너비 균등화와 충돌하지 않도록 한다).
+  if (key === 's' || event.key === 'ㄴ') {
     return { kind: 'dispatch', commandId: 'table:cell-split' };
   }
-  if (key === 'm' || event.key === 'ㅡ' || code === 'keym') {
+  if (key === 'm' || event.key === 'ㅡ') {
     return { kind: 'dispatch', commandId: 'table:cell-merge' };
   }
-  if (key === 'h' || event.key === 'ㅗ' || code === 'keyh') {
+  if (key === 'p' || event.key === 'ㅔ') {
+    return { kind: 'dispatch', commandId: 'table:cell-props' };
+  }
+  if (key === 'h' || event.key === 'ㅗ') {
     return { kind: 'dispatch', commandId: 'table:cell-height-equal' };
   }
-  if (key === 'w' || event.key === 'ㅈ' || code === 'keyw') {
+  if (key === 'w' || event.key === 'ㅈ') {
+    return { kind: 'dispatch', commandId: 'table:cell-width-equal' };
+  }
+
+  // 2단계: 비-ASCII 영문자(한글 IME 'Process' 등)일 때만 물리 e.code로 폴백한다.
+  if (/^[a-z]$/.test(key)) return null;
+  const code = event.code.toLowerCase();
+  if (code === 'keys') {
+    return { kind: 'dispatch', commandId: 'table:cell-split' };
+  }
+  if (code === 'keym') {
+    return { kind: 'dispatch', commandId: 'table:cell-merge' };
+  }
+  if (code === 'keyp') {
+    return { kind: 'dispatch', commandId: 'table:cell-props' };
+  }
+  if (code === 'keyh') {
+    return { kind: 'dispatch', commandId: 'table:cell-height-equal' };
+  }
+  if (code === 'keyw') {
     return { kind: 'dispatch', commandId: 'table:cell-width-equal' };
   }
   return null;

@@ -73,6 +73,7 @@ export const formatCommands: CommandDef[] = [
   {
     id: 'format:superscript',
     label: t('command.format.superscript.registryLabel'),
+    shortcutLabel: 'Alt+Shift+P',
     canExecute: (ctx) => ctx.hasDocument,
     execute(services) {
       services.getInputHandler()?.toggleFormat('superscript');
@@ -81,6 +82,7 @@ export const formatCommands: CommandDef[] = [
   {
     id: 'format:subscript',
     label: t('command.format.subscript.registryLabel'),
+    shortcutLabel: 'Alt+Shift+S',
     canExecute: (ctx) => ctx.hasDocument,
     execute(services) {
       services.getInputHandler()?.toggleFormat('subscript');
@@ -300,6 +302,7 @@ export const formatCommands: CommandDef[] = [
   {
     id: 'format:toggle-numbering',
     label: t('command.format.toggleNumbering.registryLabel'),
+    shortcutLabel: 'Ctrl+Shift+Insert',
     canExecute: (ctx) => ctx.hasDocument,
     execute(services) {
       services.getInputHandler()?.toggleNumbering();
@@ -478,16 +481,23 @@ export const formatCommands: CommandDef[] = [
         return;
       }
 
-      // 표 선택 시
+      // 표 선택 시 (본문에서 표 외곽을 직접 클릭한 경우에도 selectedTableRef로 연다.
+      // 직전 커서가 다른 표의 큰 셀 인덱스를 가리킬 수 있으므로 table.ts와 동일하게 0을 사용한다.)
       if (ih.isInTableObjectSelection()) {
         const ref = ih.getSelectedTableRef();
+        if (ref) {
+          const tableCtx = { sec: ref.sec, ppi: ref.ppi, ci: ref.ci, cellPath: ref.cellPath };
+          const dialog = new TableCellPropsDialog(services.wasm, services.eventBus, tableCtx, 0, 'table', services);
+          dialog.show();
+          return;
+        }
         const pos = ih.getCursorPosition();
         if (pos.parentParaIndex === undefined || pos.controlIndex === undefined || pos.cellIndex === undefined) return;
         const tableCtx = {
-          sec: ref?.sec ?? pos.sectionIndex,
-          ppi: ref?.ppi ?? pos.parentParaIndex,
-          ci: ref?.ci ?? pos.controlIndex,
-          cellPath: ref?.cellPath ?? pos.cellPath,
+          sec: pos.sectionIndex,
+          ppi: pos.parentParaIndex,
+          ci: pos.controlIndex,
+          cellPath: pos.cellPath,
         };
         const dialog = new TableCellPropsDialog(services.wasm, services.eventBus, tableCtx, pos.cellIndex, 'table', services);
         dialog.show();
