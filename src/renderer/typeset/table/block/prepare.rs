@@ -1340,7 +1340,18 @@ impl TypesetEngine {
                 layout_engine.reflow_cellbreak_row_host_band_height(row_geometry_table, 0, styles);
             let atomic_band_h = atomic_host_band_h.unwrap_or(split_unit_h);
             let unit_fits_fresh_page = atomic_band_h <= fresh_row_budget;
-            let intra_row_cut_here = !atomic_rule_applies || !unit_fits_fresh_page;
+            let first_row_is_repeated_header = row_geometry_table.repeat_header
+                && row_geometry_table
+                    .cells
+                    .iter()
+                    .any(|cell| cell.row == 0 && cell.is_header);
+            // 반복할 첫 제목 행을 쪼개면 다음 쪽의 시작 행도 0이 되어 제목 전체를
+            // 반복할 수 없다. 새 단에 들어가는 행은 통째로 넘긴다. 저장된 내부 분할과
+            // 새 단보다 높은 행은 기존 컷을 사용한다.
+            let keep_opening_header =
+                first_row_is_repeated_header && row_count > 1 && !stored_declares_table_split;
+            let intra_row_cut_here =
+                !(atomic_rule_applies || keep_opening_header) || !unit_fits_fresh_page;
             let first_row_splittable = (first_block_is_single_row || !first_block_protected)
                 && can_intra_split
                 && intra_row_cut_here
@@ -1449,11 +1460,6 @@ impl TypesetEngine {
             // 머리 행은 본문 행 없이 쪽 끝에 홀로 남지 않는다 — 다음 조각이 같은 머리 행을 다시
             // 그리므로 그 조각은 머리만 두 번 나오는 빈 조각이다(한/글 2020: 1740000 중간보고서
             // 59쪽 31×6 표, 첫 행 머리 행이 남은 30.9px 에 내용이 들어도 표 전체가 60쪽에서 시작).
-            let first_row_is_repeated_header = row_geometry_table.repeat_header
-                && row_geometry_table
-                    .cells
-                    .iter()
-                    .any(|cell| cell.row == 0 && cell.is_header);
             // 저장 줄이 앞 문단보다 위로 되감기면 한/글은 이 호스트를 다음 쪽에서 시작했다 — 그
             // 기록이 쪽 경계다(경찰대학 발전방안 57→58쪽 <표 19> 4×3 표: 호스트 vpos 6198 <
             // 앞 문단 49523, 남은 25.3px 에 첫 행 내용이 들어도 표는 58쪽에서 시작).
